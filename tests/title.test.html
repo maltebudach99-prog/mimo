@@ -205,6 +205,140 @@
       assert(cold, 'im Spiel verändert');
     });
 
+    await test('Weltszenen: jede Welt eigene Daten, nur bekannte Bausteine, jede sieht anders aus; freier Platz schlicht', () => {
+      const S = G.titleData.scenes;
+      const kinds = new Set(G.TitleBackdrop.kinds);
+      const seen = new Set();
+      const picture = (scene) => {
+        const b = new G.TitleBackdrop();
+        b.build(scene, { w: 400, h: 300, hy: 120, narrow: false, navBottom: 0 }, 1, 1);
+        const cv = doc.createElement('canvas');
+        cv.width = 400; cv.height = 300;
+        b.update(0.1);
+        b.draw(cv.getContext('2d'), 1, 1, true);
+        return { b, data: cv.getContext('2d').getImageData(0, 80, 400, 4).data };
+      };
+      for (const w of G.worldData.worlds) assert(S[w.id], 'keine Szene: ' + w.id);
+      for (const [id, scene] of Object.entries(S)) {
+        for (const l of scene.layers) assert(kinds.has(l.kind), `${id}: unbekannter Baustein ${l.kind}`);
+        const [r, , b] = [1, 3, 5].map((i) => parseInt(scene.sky[scene.sky.length - 1][1].slice(i, i + 2), 16));
+        assert(r > b * 1.3, id + ': Horizont nicht warm');
+        seen.add(picture(scene).data.join());
+      }
+      assert(seen.size === Object.keys(S).length, 'Szenen gleichen sich');
+      // Neue Welt nur über Daten: Gewitterwolken, ferne Blitze, Windstreifen
+      const storm = picture({
+        sky: S.default.sky, glow: '#ffaa5a', horizon: 0.3, ground: S.default.ground, embers: [], emberCount: 0,
+        layers: [{ kind: 'clouds', color: '#2a2a3a', count: 5, y: [0, 0.5], size: 0.3, seed: 1 }],
+        drift: [{ count: 10, colors: ['#ffffff'], size: [1, 2], vx: [200, 260], vy: [10, 20], area: [0, 1], alpha: 0.4, stretch: 50 }],
+        flash: { color: '#cfe0ff', every: [2, 3], x: [0.2, 0.8], top: 0 },
+      }).b;
+      assert(storm.drift.length === 10 && storm.bolt.time > 5, 'Windstreifen');
+      for (let i = 0; i < 40; i++) storm.update(0.1);
+      assert(storm.bolt.time < 5 && storm.bolt.points[15] > 0, 'kein Blitz');
+      assert(g.title.scene.scene() === S.mimo, 'Szene des Platzes');
+      g.title.select(3);
+      assert(g.title.scene.scene() === S.default && !g.title.scene.model, 'freier Platz');
+      g.title.select(1);
+    });
+
+    await test('Banner mit Anfangsbuchstaben, je besiegtem Weltboss eine Trophäe mit eigenem Symbol', () => {
+      for (const w of G.worldData.worlds) assert(G.icons.has('trophy-' + w.boss), 'kein Symbol: ' + w.boss);
+      const sc = g.title.scene;
+      assert(sc.model.initial === 'T' && sc.model.trophies.length === 6, `${sc.model.initial} / ${sc.model.trophies}`);
+      const m = Object.assign({}, sc.model, { name: ' élan', bosses: ['ice'] });
+      sc.setModel(m);
+      assert(m.initial === 'É' && m.trophies.join() === 'trophy-frostGiant', m.initial + m.trophies);
+      for (const cls of G.classOrder) { // Buchstabe hebt sich vom Tuch ab
+        const c = G.titleData.bannerColors[cls] || [G.classes[cls].colors.body, G.classes[cls].colors.trim];
+        const l = c.map((x) => [1, 3, 5].reduce((sum, i, k) => sum + parseInt(x.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0));
+        assert(l[1] - l[0] > 60, 'Banner schlecht lesbar: ' + cls);
+      }
+      g.title.refresh();
+    });
+
+    await test('Texte direkt auf dem Bild (Plätze, Untertitel, Fußzeile) in jeder Szene lesbar', () => {
+      const sc = g.title.scene;
+      const lum = (r, gr, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b); };
+      const canvas = $('title-canvas').getBoundingClientRect();
+      let worst = 99, where = '';
+      for (const id of Object.keys(G.titleData.scenes)) {
+        sc.setModel(Object.assign({}, sc.model, { worldId: id }));
+        for (const el of doc.querySelectorAll('.title-tagline, .title-right h2, .title-foot a, #title-version')) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          const px = sc.ctx.getImageData(Math.round((r.left - canvas.left) * sc.dpr), Math.round((r.top - canvas.top) * sc.dpr), Math.round(r.width * sc.dpr), Math.round(r.height * sc.dpr)).data;
+          let sum = 0;
+          for (let i = 0; i < px.length; i += 4) sum += lum(px[i], px[i + 1], px[i + 2]);
+          const c = W.getComputedStyle(el).color.match(/\d+/g).map(Number);
+          const k = (lum(c[0], c[1], c[2]) + 0.05) / (sum / (px.length / 4) + 0.05);
+          if (k < worst) { worst = k; where = `${id} ${el.className || el.id || el.tagName}`; }
+        }
+      }
+      g.title.refresh();
+      assert(worst >= 4.5, `${worst.toFixed(1)} (${where})`);
+      return `kleinster Kontrast ${worst.toFixed(1)} : 1 (${where})`;
+    });
+
+    await test('Handy und Steam Deck: Reihenfolge, nichts abgeschnitten, Scrollen zeichnet nichts neu, langsame Geräte', async () => {
+      const top = (id) => $(id).getBoundingClientRect().top;
+      const sc = g.title.scene;
+      const fits = () => {
+        for (const el of doc.querySelectorAll('#title button:not(.orbit-key), #title-caption, .title-news, .title-foot a')) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          assert(r.left >= 0 && r.right <= W.innerWidth + 0.5 && el.scrollWidth <= el.clientWidth + 2 + (el.tagName === 'A' ? 999 : 0), `${W.innerWidth} px: ${el.id || el.className || el.textContent}`);
+        }
+      };
+      for (const width of [320, 390, 600]) {
+        frame.style.width = width + 'px';
+        frame.style.height = '760px';
+        await wait(150);
+        fits();
+        assert(top('title-play') < top('title-credits-open') && top('title-credits-open') < top('title-stage') && top('title-stage') < top('title-caption') && top('title-caption') < top('title-slots'), 'Reihenfolge');
+        for (const el of doc.querySelectorAll('#title .title-menu, #title-play, .title-slot')) assert(el.getBoundingClientRect().height >= 44, 'zu klein zum Tippen: ' + el.id);
+        for (const p of sc.spots) assert(p.x - p.r >= -1 && p.x + p.r <= width + 1, `${width} px: Symbol außerhalb: ${p.slot}`);
+        assert(sc.h >= $('title-stage').getBoundingClientRect().bottom + g.title.root.scrollTop, 'Bild endet vor der Figur');
+      }
+      let builds = 0;
+      sc.backdrop.build = function (...a) { builds++; return G.TitleBackdrop.prototype.build.apply(this, a); };
+      const cy = sc.cy;
+      g.title.root.scrollTop = 200;
+      await wait(150);
+      assert(g.title.root.scrollTop > 100 && Math.abs(sc.cy - cy) < 1 && builds === 0, 'Scrollen zeichnet neu');
+      const p = sc.spot('weapon'), r = $('title-canvas').getBoundingClientRect();
+      assert(sc.slotAt(p.x + r.left, p.y + r.top), 'Tippen trifft nach dem Scrollen nicht');
+      const orbitKey = g.title.orbitKeys[G.itemData.slotOrder.indexOf('weapon')];
+      orbitKey.focus();
+      const tip = $('title-tooltip').getBoundingClientRect();
+      assert(tip.width && tip.left >= 0 && tip.right <= W.innerWidth && tip.top >= 0 && tip.bottom <= W.innerHeight, 'Tooltip außerhalb');
+      orbitKey.blur();
+      g.title.root.scrollTop = 0;
+      delete sc.backdrop.build;
+      sc.resolution = 1;
+      sc.dpr = 2;
+      sc._slow.frames = sc._slow.time = 0;
+      for (let i = 0; i < 38; i++) sc._watchSpeed(40);
+      assert(sc.resolution === 0.75, 'Auflösung sinkt nicht: ' + sc.resolution);
+      sc.resolution = 1;
+      frame.style.width = '1280px';
+      frame.style.height = '800px';
+      await wait(150);
+      fits();
+      assert(g.title.root.scrollHeight <= 800, 'Steam Deck scrollt: ' + g.title.root.scrollHeight);
+      for (const el of doc.querySelectorAll('#title small, .title-news li, #title-caption p, .title-foot a')) assert(parseFloat(W.getComputedStyle(el).fontSize) >= 15, 'Schrift zu klein: ' + el.textContent);
+    });
+
+    await test('Datenschutz Abschnitt 5 nennt genau die Speicherschlüssel des Spiels', async () => {
+      const page = await fetch('../datenschutz.html').then((r) => r.text()).catch(() => null);
+      if (page === null) return 'übersprungen: Datei ist per Doppelklick nicht lesbar, run-tests.ps1 prüft es';
+      const part = page.slice(page.indexOf('<h2>5.'), page.indexOf('<h2>6.'));
+      const named = new Set(part.match(/magierballerung\.[a-z0-9.]*[a-z0-9]/g));
+      const used = new Set([...C.slotKeys.flatMap((k) => [k.storageKey, k.backupKey]), C.preBackupKey, C.globalKey, C.slotsKey]);
+      assert([...named].sort().join() === [...used].sort().join(), `Text: ${[...named]} / Code: ${[...used]}`);
+      return `${used.size} Schlüssel`;
+    });
+
     await test('Effektqualität „Niedrig“: Bild steht still', async () => {
       g.settings.set('quality', 'low');
       const o = g.title.scene.orbit, t = g.title.scene.time;
@@ -365,17 +499,19 @@
       const rgb = (s) => s.match(/[\d.]+/g).map(Number);
       const lum = ([r, gr, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b); };
       const fonts = new Set();
+      const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+      const brightest = Object.values(G.titleData.scenes).flatMap((x) => x.sky.map((k) => hex(k[1]))).sort((x, y) => lum(y) - lum(x))[0];
       let worst = 99;
       for (const el of doc.querySelectorAll('#title strong, #title small, #title-play, .title-menu > span, .title-news li, .title-news h2, .title-link, #title-caption h2, #title-caption p')) {
         if (!el.getClientRects().length) continue;
         const st = W.getComputedStyle(el);
         fonts.add(st.fontFamily);
-        // Hintergrund: nächste gefüllte Fläche, halbdurchsichtige über dem hellsten Himmelston (#c8683a)
+        // Hintergrund: nächste gefüllte Fläche, halbdurchsichtige über dem hellsten Himmelston aller Szenen
         let bg = null;
         for (let e = el; e && !bg; e = e.parentElement) {
           const s = W.getComputedStyle(e);
           if (e === $('title-play')) bg = [240, 166, 60];
-          else { const c = rgb(s.backgroundColor); const a = c.length > 3 ? c[3] : 1; if (a > 0.5) bg = c.slice(0, 3).map((v, i) => v * a + [200, 104, 58][i] * (1 - a)); }
+          else { const c = rgb(s.backgroundColor); const a = c.length > 3 ? c[3] : 1; if (a > 0.5) bg = c.slice(0, 3).map((v, i) => v * a + brightest[i] * (1 - a)); }
         }
         const a = lum(rgb(st.color)), b = lum(bg);
         worst = Math.min(worst, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));

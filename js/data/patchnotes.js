@@ -19,6 +19,9 @@
         ],
         Verbesserungen: [
           'Der Titelbildschirm zeigt deine Figur jetzt größer ausgearbeitet auf einem Steinpodest am Lagerfeuer, und jeder Gegenstand hat dort ein eigenes gezeichnetes Symbol.',
+          'Der Hintergrund des Titelbildschirms passt jetzt zu der Welt, in der du gerade spielst. Neben dem Podest steht dein Banner mit deinem Anfangsbuchstaben, davor je besiegtem Endboss eine Trophäe.',
+          'Der Titelbildschirm ist für Handy und Steam Deck angepasst: größere Knöpfe und Schrift, ruhiges Scrollen; auf langsamen Geräten sinkt die Auflösung des Bildes von selbst.',
+          'Die Datenschutzerklärung beschreibt die drei Spielstand-Plätze und ihre Sicherungskopien.',
           'Der Magier trägt jetzt Petrol und Gold statt Violett – samt Zaubergeschoss, Arkanem Strahl, Schattenkugel und Schwarzem Loch. So unterscheidet er sich klar vom Nekromanten.',
           'Schwarzes Loch und Schattenkugel verdecken keine Gegner, Vorwarnungen und Beute mehr: Ihre Flächen sind fast durchsichtig und liegen unter den Gegnern, der Rand zeigt weiter genau den Wirkbereich.',
           'MIMO-Ausrüstung behält die Farbe deiner Klasse: Rüstung, Umhang und Stoff sind nicht mehr bei allen dunkelviolett. Regenbogenkanten, Leuchten und Sterne bleiben.',

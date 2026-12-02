@@ -7,7 +7,7 @@
   const TAU = Math.PI * 2;
   // Maße in Vielfachen von this.size
   const PODIUM = { rx: 1.5, ry: 0.4, height: 0.24 };
-  const LAYER = { w: 5.4, up: 2.6, down: 1.9 }; // Zwischenbild für Figur und Gefährten (nimmt den Feuerschein an)
+  const LAYER = { w: 5.4, alone: 4.2, up: 2.6, down: 1.9 }; // Zwischenbild für Figur und Gefährten (nimmt den Feuerschein an)
 
   const ha = (hex, a) => G.enemyVisuals.hexAlpha(hex, a);
 
@@ -31,13 +31,21 @@
       this.embers = [];
       this.company = [];
       this.layer = document.createElement('canvas');
-      this._frame =this._frame.bind(this);
+      this.backdrop = new G.TitleBackdrop();
+      this.dirty = true;     // Hintergrund neu zeichnen
+      this.resolution = 1;   // sinkt auf langsamen Geräten (siehe _watchSpeed)
+      this._slow = { frames: 0, time: 0 };
+      this._frame = this._frame.bind(this);
       this._onResize = () => this.resize();
     }
 
-    // model: { classDef, look, inventory, worldId } oder null (freier Platz)
+    // model: { classDef, look, inventory, worldId, name, bosses } oder null (freier Platz); bosses = Welten mit besiegtem Endboss
     setModel(model) {
       this.model = model;
+      if (model) {
+        model.initial = Array.from(Array.from((model.name || '').trim() || 'M')[0].toLocaleUpperCase())[0];
+        model.trophies = (model.bosses || []).map((id) => 'trophy-' + G.worldData.byId[id].boss).filter(G.icons.has);
+      }
       this.company = [];
       const s = model && model.classDef.summons;
       if (s) {
@@ -47,7 +55,7 @@
           this.company.push({ x: 0, y: 0, prevX: 0, prevY: 0, side: i % 2 || ids.length === 1 ? 1 : -1, radius: def.radius, anim: i * 1.7, facing: Math.PI / 2, lunge: 0, visual: def.visual });
         });
       }
-      this._background = null;
+      this.dirty = true;
       this.draw();
     }
 
@@ -57,6 +65,7 @@
       window.addEventListener('resize', this._onResize);
       this.resize();
       this._last = performance.now();
+      this._slow.frames = this._slow.time = 0;
       this._raf = requestAnimationFrame(this._frame);
     }
 
@@ -64,7 +73,9 @@
       this.running = false;
       cancelAnimationFrame(this._raf);
       window.removeEventListener('resize', this._onResize);
-      this._background = null;
+      this.backdrop.release();
+      this.dirty = true;
+      this.canvas.width = this.canvas.height = 0;
       this.layer.width = this.layer.height = 0; // Speicher freigeben, solange gespielt wird
     }
 
@@ -72,16 +83,43 @@
       return this.mode() !== 'low' && !this.reduced.matches;
     }
 
+    // Die Zeichenfläche liegt im scrollenden Inhalt und reicht mindestens bis unter die Figur: Beim Scrollen (Handy)
+    // verschiebt der Browser das fertige Bild, es muss nichts neu gezeichnet werden.
     resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, G.config.render.maxPixelRatio);
-      this.dpr = dpr;
-      this.w = this.canvas.clientWidth || window.innerWidth;
-      this.h = this.canvas.clientHeight || window.innerHeight;
-      this.canvas.width = Math.round(this.w * dpr);
-      this.canvas.height = Math.round(this.h * dpr);
-      this._background = null;
+      const root = this.canvas.parentElement;
+      const w = root.clientWidth || window.innerWidth;
+      const stage = this.stage.getBoundingClientRect();
+      const bottom = stage.bottom - root.getBoundingClientRect().top + root.scrollTop;
+      const h = Math.max(root.clientHeight || window.innerHeight, w < 900 ? Math.ceil(bottom + 130) : 0);
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, G.config.render.maxPixelRatio) * this.resolution);
+      // Handy: Die Adressleiste blendet sich beim Scrollen ein und aus – dafür nicht alles neu zeichnen
+      const bar = w < 900 && w === this.w && dpr === this.dpr && h <= this.h && this.h - h < 160 && this.canvas.width > 0;
+      if (!bar) {
+        this.dpr = dpr;
+        this.w = w;
+        this.h = h;
+        this.canvas.style.height = `${h}px`;
+        this.canvas.width = Math.round(w * dpr);
+        this.canvas.height = Math.round(h * dpr);
+        this.dirty = true;
+      }
       this.layout();
       this.draw();
+    }
+
+    // Läuft das Bild dauerhaft unter etwa 40 Bildern je Sekunde, sinkt die Auflösung stufenweise (Handy bleibt flüssig)
+    _watchSpeed(ms) {
+      const s = this._slow;
+      if (ms > 250) return; // Tab war im Hintergrund
+      s.frames++;
+      s.time += ms;
+      if (s.time < 1500) return;
+      const slow = s.time / s.frames > 25;
+      s.frames = s.time = 0;
+      if (slow && this.dpr > 1) {
+        this.resolution *= 0.75;
+        this.resize();
+      }
     }
 
     // Lage der Figur aus der freien Fläche zwischen den Menüs (nur bei Größenänderung/neuem Inhalt)
@@ -90,16 +128,20 @@
       const s = this.stage.getBoundingClientRect();
       const w = Math.max(200, s.width);
       const h = Math.max(220, s.height);
+      const size = Math.min(w / 5.6, h / 4.7); // Radius der Figur samt Rand
+      const cy = s.top - c.top + h / 2 - size * 0.15; // unten Platz für die Trophäen
+      if (cy !== this.cy) this.dirty = true; // der Horizont richtet sich auf schmalen Bildschirmen nach der Figur
       this.cx = s.left - c.left + w / 2;
-      this.cy = s.top - c.top + h / 2;
-      this.size = Math.min(w / 5.6, h / 4.5); // Radius der Figur samt Rand
+      this.cy = cy;
+      this.stageTop = s.top - c.top;
+      this.size = size;
       this.rx = Math.min(w * 0.42, this.size * 2.7);
       this.ry = Math.min(h * 0.4, this.size * 1.72);
       this.footY = this.cy + this.size * 0.92; // Mitte der Podestfläche, hier stehen die Füße
       this.heroScale = this.size / (G.config.player.radius * 1.95);
       this.heroY = this.footY - this.heroScale * G.config.player.radius * 1.4;
       this.fireX = this.cx - this.rx * 0.98;
-      this.fireY = this.cy + this.ry + this.size * 0.34;
+      this.fireY = this.cy + this.ry + this.size * 0.4;
       this._placeOrbit();
     }
 
@@ -107,7 +149,7 @@
     anchor(index) {
       const a = Math.PI / 2 + (TAU * index) / this.spots.length;
       const s = this.stage.getBoundingClientRect();
-      return { x: s.width / 2 + Math.cos(a) * this.rx, y: s.height / 2 + Math.sin(a) * this.ry };
+      return { x: s.width / 2 + Math.cos(a) * this.rx, y: this.cy - this.stageTop + Math.sin(a) * this.ry };
     }
 
     _placeOrbit() {
@@ -148,8 +190,11 @@
     _frame(now) {
       if (!this.running) return;
       const dt = Math.min(0.05, (now - this._last) / 1000);
+      const ms = now - this._last;
       this._last = now;
       if (this.animated()) {
+        this._watchSpeed(ms);
+        this.backdrop.update(dt);
         this.time += dt;
         if (!this.highlight) {
           this.orbit = (this.orbit + dt * 0.12) % TAU;
@@ -167,18 +212,22 @@
       if (!this.running || !this.w) return;
       const ctx = this.ctx;
       const scene = this.scene();
-      if (!this._background) this._background = this._paintBackground(scene);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(this._background, 0, 0);
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (this.dirty) {
+        this.dirty = false;
+        this._buildBackdrop(scene);
+      }
+      this.backdrop.draw(ctx, this.time, this.dpr, this.animated());
       const def = this.model ? this.model.classDef : null;
       const color = def ? this.data.runeColors[def.id] || def.colors.accent : '#c9a27a';
       this.flick = this.animated() ? 0.5 + 0.28 * Math.sin(this.time * 9) + 0.22 * Math.sin(this.time * 15.7) : 0.5;
       this._drawFire(ctx);
+      if (this.model) this._drawBanner(ctx);
       this._drawPodium(ctx, color);
+      if (scene.candles) this._drawCandles(ctx, scene.candles);
       if (this.model) {
         for (const p of this.order) if (p.depth < 0.5) this._drawSpot(ctx, p);
         this._drawFigures(ctx, color);
+        this._drawTrophies(ctx);
         for (const p of this.order) if (p.depth >= 0.5) this._drawSpot(ctx, p);
       }
       if (this.animated()) this._drawEmbers(ctx);
@@ -189,52 +238,152 @@
       return (id && this.data.scenes[id]) || this.data.scenes.default;
     }
 
-    // Unbewegter Hintergrund, einmal gezeichnet
-    _paintBackground(scene) {
-      const cv = document.createElement('canvas');
-      cv.width = this.canvas.width;
-      cv.height = this.canvas.height;
-      const ctx = cv.getContext('2d');
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      const { w, h } = this;
-      const sky = ctx.createLinearGradient(0, 0, 0, h);
-      for (const [at, color] of scene.sky) sky.addColorStop(at, color);
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
-      // feste Pseudo-Zufallswerte: gleiche Sterne bei jeder Größenänderung
-      const rnd = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-      for (let i = 0; i < scene.stars; i++) {
-        ctx.fillStyle = `rgba(255, 232, 205, ${0.15 + 0.5 * rnd(i + 0.3)})`;
-        ctx.beginPath();
-        ctx.arc(rnd(i) * w, rnd(i + 99) * h * 0.38, 0.6 + rnd(i + 7) * 0.9, 0, TAU);
-        ctx.fill();
-      }
-      const hy = h * scene.horizon;
-      const glow = ctx.createRadialGradient(w / 2, hy, 0, w / 2, hy, w * 0.5);
-      glow.addColorStop(0, scene.glow);
-      glow.addColorStop(1, 'rgba(255, 170, 90, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-      scene.hills.forEach((color, k) => {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w + 12; x += 12) {
-          const u = x / Math.max(w, 900);
-          ctx.lineTo(x, hy - h * (0.045 - k * 0.03) - Math.sin(u * 9 + k * 2.4) * h * 0.022 - Math.sin(u * 23 + k) * h * 0.008);
-        }
-        ctx.lineTo(w, h);
-        ctx.fill();
-      });
-      const ground = ctx.createLinearGradient(0, hy, 0, h);
-      ground.addColorStop(0, 'rgba(42, 26, 28, 0.2)');
-      ground.addColorStop(0.25, '#21161a');
-      ground.addColorStop(1, '#0f0b0e');
-      ctx.fillStyle = ground;
-      ctx.fillRect(0, hy, w, h - hy);
-      return cv;
+    // Hintergrund neu zeichnen: nur bei neuer Größe, Szene, Lage der Figur oder Effektqualität
+    _buildBackdrop(scene) {
+      const narrow = this.w < 900; // wie in style.css: alles untereinander
+      const geo = {
+        w: this.w, h: this.h, narrow,
+        hy: narrow ? this.cy - this.size * 0.4 : this.h * scene.horizon,
+        navBottom: this.stageTop,
+      };
+      this.canvas.parentElement.style.backgroundColor = scene.ground[1]; // unterhalb des Bildes (Handy)
+      this.backdrop.build(scene, geo, this.dpr, this.animated() ? this.quality().density : 0.6);
     }
 
+    // Banner in Klassenfarbe mit dem Anfangsbuchstaben des Spielernamens, rechts hinter dem Podest
+    _drawBanner(ctx) {
+      const s = this.size;
+      const { classDef, initial } = this.model;
+      const [cloth, trim] = this.data.bannerColors[classDef.id] || [classDef.colors.body, classDef.colors.trim];
+      const x = this.cx + s * 1.68;
+      const foot = this.footY + s * 0.1;
+      const top = foot - s * 2.02;
+      const w = s * 0.36; // halbe Breite
+      const len = s * 1.2;
+      const wind = this.animated() ? Math.sin(this.time * 1.3) : 0.3;
+      const sway = s * 0.05 * wind;
+      ctx.save();
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.beginPath();
+      ctx.ellipse(x + s * 0.1, foot, s * 0.3, s * 0.07, 0, 0, TAU);
+      ctx.fill();
+      const pole = (x1, y1, x2, y2) => {
+        for (const [color, k] of [['#150d14', 0.1], ['#7a4c2c', 0.062]]) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = s * k;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      };
+      pole(x, foot, x, top - s * 0.08);
+      // Tuch mit zwei Spitzen
+      const y = top + s * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(x - w, y);
+      ctx.lineTo(x + w, y);
+      ctx.bezierCurveTo(x + w + sway, y + len * 0.4, x + w - sway, y + len * 0.7, x + w + sway * 1.6, y + len);
+      ctx.lineTo(x + sway * 1.4, y + len * 0.8);
+      ctx.lineTo(x - w + sway * 1.6, y + len);
+      ctx.bezierCurveTo(x - w - sway, y + len * 0.7, x - w + sway, y + len * 0.4, x - w, y);
+      ctx.closePath();
+      ctx.lineWidth = s * 0.1;
+      ctx.strokeStyle = '#150d14';
+      ctx.stroke();
+      ctx.fillStyle = cloth;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      const light = ctx.createLinearGradient(x - w, 0, x + w, 0); // Feuerschein von links, Falte in der Mitte
+      light.addColorStop(0, `rgba(255, 190, 110, ${0.3 + 0.08 * this.flick})`);
+      light.addColorStop(0.45, 'rgba(255, 170, 90, 0.05)');
+      light.addColorStop(0.7, 'rgba(14, 4, 18, 0.12)');
+      light.addColorStop(1, 'rgba(14, 4, 18, 0.42)');
+      ctx.fillStyle = light;
+      ctx.fillRect(x - w * 1.4, y, w * 2.8, len * 1.1);
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = s * 0.05;
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.82, y);
+      ctx.bezierCurveTo(x - w * 0.82 + sway, y + len * 0.4, x - w * 0.82 - sway, y + len * 0.7, x - w * 0.82 + sway * 1.6, y + len * 0.9);
+      ctx.lineTo(x + sway * 1.4, y + len * 0.71);
+      ctx.lineTo(x + w * 0.82 + sway * 1.6, y + len * 0.9);
+      ctx.bezierCurveTo(x + w * 0.82 - sway, y + len * 0.7, x + w * 0.82 + sway, y + len * 0.4, x + w * 0.82, y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = `800 ${Math.round(s * 0.5)}px system-ui, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = s * 0.07;
+      ctx.strokeStyle = 'rgba(21, 13, 20, 0.75)';
+      ctx.strokeText(initial, x + sway * 0.3, y + len * 0.39);
+      ctx.fillStyle = trim;
+      ctx.fillText(initial, x + sway * 0.3, y + len * 0.39);
+      pole(x - w * 1.16, top + s * 0.04, x + w * 1.16, top + s * 0.04);
+      for (const [px, py, r] of [[x, top - s * 0.12, 0.085], [x - w * 1.2, top + s * 0.04, 0.06], [x + w * 1.2, top + s * 0.04, 0.06]]) {
+        ctx.beginPath();
+        ctx.arc(px, py, s * r, 0, TAU);
+        ctx.fillStyle = '#e8b23e';
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, s * 0.018);
+        ctx.strokeStyle = '#150d14';
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Vor dem Podest: je besiegtem Weltboss eine Trophäe; die Mitte bleibt für das vorderste Ausrüstungssymbol frei
+    _drawTrophies(ctx) {
+      const list = this.model.trophies;
+      const s = this.size;
+      const half = Math.ceil(list.length / 2);
+      const gap = Math.min(0.47, 1.45 / Math.max(half, 1));
+      for (let i = 0; i < list.length; i++) {
+        const k = i < half ? half - 1 - i : i - half; // Abstand zur Mitte
+        const x = this.cx + (i < half ? -1 : 1) * (0.64 + gap * k) * s;
+        const y = this.footY + s * (1.17 - 0.06 * k);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(x + s * 0.05, y + s * 0.24, s * 0.22, s * 0.055, 0, 0, TAU);
+        ctx.fill();
+        G.icons.draw(ctx, list[i], x, y, s * 0.54, null, this.dpr);
+      }
+    }
+
+    _drawCandles(ctx, c) {
+      const s = this.size;
+      c.spots.forEach(([dx, dy, height], i) => {
+        const x = this.cx + dx * s;
+        const y = this.footY + dy * s;
+        const top = y - height * s;
+        const f = this.animated() ? 0.5 + 0.3 * Math.sin(this.time * 7 + i * 2.1) + 0.2 * Math.sin(this.time * 13 + i) : 0.5;
+        const R = s * (0.62 + 0.06 * f);
+        const g = ctx.createRadialGradient(x, top, 0, x, top, R);
+        g.addColorStop(0, ha(c.color, 0.5));
+        g.addColorStop(1, ha(c.color, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(x - R, top - R, R * 2, R * 2);
+        const b = s * 0.055;
+        ctx.fillStyle = '#150d14';
+        ctx.fillRect(x - b - 1.5, top - 1.5, b * 2 + 3, height * s + 3);
+        ctx.fillStyle = '#d9c8c4';
+        ctx.fillRect(x - b, top, b * 2, height * s);
+        ctx.fillStyle = 'rgba(40, 16, 50, 0.45)';
+        ctx.fillRect(x + b * 0.2, top, b * 0.8, height * s);
+        for (const [color, k] of [[c.color, 1], [c.core, 0.5]]) {
+          const fh = s * 0.19 * k * (0.85 + 0.3 * f);
+          const fw = s * 0.05 * k;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(x, top - fh);
+          ctx.quadraticCurveTo(x + fw * 2, top - fh * 0.3, x, top);
+          ctx.quadraticCurveTo(x - fw * 2, top - fh * 0.3, x, top - fh);
+          ctx.fill();
+        }
+      });
+    }
     _drawFire(ctx) {
       const s = this.size;
       const x = this.fireX;
@@ -389,9 +538,10 @@
       back.addColorStop(1, ha(color, 0));
       ctx.fillStyle = back;
       ctx.fillRect(this.cx - s * 1.6, this.heroY - s * 1.6, s * 3.2, s * 3.2);
-      const left = this.cx - (LAYER.w / 2) * s;
+      const wide = this.company.length ? LAYER.w : LAYER.alone;
+      const left = this.cx - (wide / 2) * s;
       const top = this.footY - LAYER.up * s;
-      const w = LAYER.w * s;
+      const w = wide * s;
       const h = (LAYER.up + LAYER.down) * s;
       const pw = Math.ceil(w * this.dpr);
       const ph = Math.ceil(h * this.dpr);
@@ -490,7 +640,7 @@
 
     _updateEmbers(dt) {
       const scene = this.scene();
-      const want = Math.round(scene.emberCount * this.quality().density);
+      const want = Math.round(scene.emberCount * this.quality().density * (this.w < 640 ? 0.6 : 1));
       while (this.embers.length < want) this.embers.push({ x: 0, y: 0, vx: 0, vy: 0, life: Math.random() * -5, max: 1, size: 1, color: '' });
       this.embers.length = want;
       for (const e of this.embers) {

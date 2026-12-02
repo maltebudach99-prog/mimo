@@ -40,7 +40,7 @@
       frame.src = '../index.html';
       document.body.appendChild(frame);
       let W = null;
-      for (let i = 0; i < 150 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+      for (let i = 0; i < 150 && !(W && W.G && W.G.game && W.document.readyState === 'complete'); i++) { await wait(100); W = frame.contentWindow; } // erst fertig geladen nimmt der Dialog Klicks an
       assert(W && W.G && W.G.game, 'Spiel nicht geladen');
       const started = W.G.game.title.play(slot);
       return { W, G: W.G, g: W.G.game, started, quit(write) {

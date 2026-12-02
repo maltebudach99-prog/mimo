@@ -874,7 +874,7 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
   display: grid; grid-template: "nav center right" 1fr "foot foot foot" auto / 288px minmax(0, 1fr) 264px; gap: 0 12px;
 }
 #title button, .title-overlay button, .title-overlay input { font-family: inherit; }
-#title-canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+#title-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* Höhe setzt titleScene.resize() */
 .title-side, .title-center, .title-foot { position: relative; }
 .title-side { grid-area: nav; display: flex; flex-direction: column; gap: 8px; padding: 24px 0 12px 24px; justify-content: center; }
 .title-right { grid-area: right; padding: 24px 24px 12px 0; }
@@ -963,13 +963,57 @@ body.title-open #patchnotes :is(.pn-title, .pn-intro) { color: #ffe9d2; }
 body.title-open #patchnotes .pn-badge { color: #2a1605; background: #f5b24c; }
 body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18px; }
 
-/* Schmal (einfache Anordnung untereinander; Feinschliff Handy/Steam Deck folgt in Etappe 0c) */
+/* Schmal: alles untereinander (titleScene.js rechnet mit derselben Grenze von 900 px) */
 @media (max-width: 899px) {
   #title { grid-template: "nav" auto "center" auto "right" auto "foot" auto / minmax(0, 1fr); padding: 0 16px; }
   .title-side, .title-right { padding: 16px 0 0; }
   .title-logo { font-size: 46px; }
   .title-center { min-height: auto; padding-top: 12px; }
   #title-stage { flex: none; height: 380px; }
+  #title-caption { position: relative; }
+}
+/* Handy: Menü oben (2 × 2), Figur in der Mitte, Spielstände darunter, Patchnotes-Karte zuletzt */
+@media (max-width: 639px) {
+  #title {
+    grid-template: "logo logo" auto "tag tag" auto "play play" auto "m1 m2" auto "m3 m4" auto "center center" auto "right right" auto "news news" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px; align-content: start; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  #title-nav { display: contents; }
+  #title-nav > * { position: relative; }
+  .title-logo { grid-area: logo; font-size: 44px; text-align: center; text-indent: 0.16em; }
+  .title-tagline { grid-area: tag; margin: -4px 0 2px; text-align: center; text-indent: 0.2em; }
+  #title .title-play { grid-area: play; min-height: 54px; }
+  #title-manage { grid-area: m1; }
+  #title-patchnotes { grid-area: m2; }
+  #title-settings { grid-area: m3; }
+  #title-credits-open { grid-area: m4; }
+  #title .title-menu { gap: 8px; min-height: 48px; padding: 8px 10px; font-size: 15px; }
+  #title .title-badge { position: absolute; right: -4px; top: -8px; }
+  .title-news { grid-area: news; margin-top: 10px; }
+  .title-news ul, .title-news h2 { font-size: 15px; }
+  #title .title-link { min-height: 44px; font-size: 16px; }
+  .title-center { padding-top: 0; }
+  #title-stage { height: min(86vw, 400px); }
+  #title-caption { padding: 8px 16px 10px; }
+  #title-caption h2 { font-size: 22px; }
+  #title-caption p { font-size: 15px; text-wrap: balance; }
+  #title-caption p span { white-space: nowrap; }
+  .title-right { padding-top: 8px; }
+  .title-slot { min-height: 56px; }
+  .title-slot small { font-size: 14px; }
+  .title-foot { flex-wrap: wrap; gap: 4px 18px; padding-bottom: 16px; }
+  .title-foot .legal-links a { display: inline-block; padding: 10px 4px; }
+}
+/* Steam Deck und kleine Laptops: größere Schrift, 1280 × 800 auf 7 Zoll */
+@media (min-width: 900px) and (max-width: 1366px) and (min-height: 721px) {
+  #title .title-menu, .title-slot { font-size: 17px; }
+  .title-news ul { font-size: 15px; }
+  .title-news h2, #title .title-link, .title-foot { font-size: 16px; }
+  .title-slot small { font-size: 15px; }
+  .title-right h2 { font-size: 18px; }
+  #title-caption p { font-size: 17px; }
+  .title-tagline { font-size: 15px; }
 }
 @media (min-width: 900px) and (max-height: 720px) {
   .title-logo { font-size: 48px; }

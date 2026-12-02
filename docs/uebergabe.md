@@ -17,30 +17,33 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 14 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 23 Seiten, 477/477 grün nach Etappe 0b (02.12.2026); nach 0c Teil 1b die 14 betroffenen Seiten grün
+- Tests: 23 Seiten, 477/477 grün nach Etappe 0b; nach 0c Teil 2 die betroffenen Seiten grün (title, slots, patchnotes, i18n, release,
+  umzug, worlds, save, abilities, polish, talentblocks)
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Etappe 0c Teil 2 (Weltszenen, Banner, Trophäen, Datenschutz, Handy/Steam Deck) – erst nach OK des Nutzers
-**0a, 0b, 0c Teil 1 (freigegeben) und Teil 1b sind fertig; Teil 1b wartet auf die Abnahme.** Form und Proportionen der Titelfigur bleiben.
-Teil 1: Detailstufe in `equipmentLook.js`, Podest mit Feuerschein, gezeichnete Symbole (`js/data/icons.js`, `js/ui/icons.js`), Kurztexte
-`short` in `patchnotes.js`, warme Dialoge. Teil 1b: Wolf und Schattenritter mit Detailstufe, Magier in Petrol/Gold (eigene Elemente `arcane`
-und `void`; `force` = alte Farbe für die anderen Klassen), MIMO-Rüstung/Umhang/Stoff in Klassenfarbe (Waffen und Schild bleiben kosmisch).
-Pixelvergleich: Nekromant, Gegner, Verbündete im Spiel und Legendär der anderen Klassen unverändert. Details: `docs/technik.md` Abschnitt 7.
-Bilder: `Ausgaben/0.4-0c1b-*.png`. Offen: Symbole für Robe, Kapuze und Zauberbuch sind für alle Klassen violett; Teile aus der
-MIMO-Welt mit Seltenheit Normal bis Legendär bleiben dunkelviolett (Herkunftsfarbe, bewusst nicht geändert).Start: Titelbildschirm → `title.play(slot)` → `playSlot()` →
-`loop.start()`. Dateien: `js/ui/titleScreen.js` (DOM), `titleScene.js` (Canvas), `slotManager.js` (Verwaltung), `focusNav.js`
-(Pfeile/Enter/Esc; `move()`, `activate()`, `back()` für Etappe B), `js/data/titleData.js` (Szenen, Mitwirkende), `js/save/slots.js`.
-Testseiten mit Spiel-iframe starten über `G.game.title.play(1)` und schützen eigene Stände mit `tests/save-keys.js`.
-Für 0c Teil 2:
-1. Szenen je Welt-ID in `G.titleData.scenes` (heute nur `default`: warme Dämmerung), Banner mit Anfangsbuchstabe, Trophäen je
-   besiegtem Weltboss (`summary.bosses` liegt bereit).
-2. Handy (Menü oben, Figur, Plätze darunter; Anordnung steht, Feinschliff fehlt) und Steam Deck; danach Testpunkt Handy-Leistung 1.
-3. **Datenschutz Abschnitt 5** steht freigegeben in `entwurf/datenschutz-0.4-abschnitt5.md` (mit den zwei Änderungen des Nutzers,
-   Häkchen standardmäßig aus): am Ende von Etappe 0 wörtlich in `datenschutz.html` einbauen, „Stand“-Datum aktualisieren, Test
-   Schlüssel ↔ Text ergänzen. Abweichungen nennen, nicht selbst umformulieren. **Ohne diesen Text kein Release von 0.4.**
-4. Mitwirkende: LAYU + ALTCHA (`vendor/altcha/LICENSE.txt`), **keine Tester-Zeile** (kommt später).
-5. Echter Spielstand: sobald er da ist, anonymisierte Fixture `save-v0.3.js` (Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
+## Nächster Schritt: Abnahme von 0c Teil 2 durch den Nutzer, dann Etappe A (erst nach OK)
+**Etappe 0 ist fertig gebaut (0a, 0b, 0c Teil 1, 1b, 2); Teil 2 wartet auf die Abnahme.** Form und Proportionen der Titelfigur bleiben.
+Teil 2: Weltszenen als Daten (`js/data/titleData.js` → `js/ui/titleBackdrop.js`), Banner, Trophäen (`trophy-<Boss-ID>` in
+`js/data/icons.js`), Handy- und Steam-Deck-Anordnung, Datenschutz Abschnitt 5 wörtlich eingebaut (Test Schlüssel ↔ Text in `title`).
+Korrekturen davor (eigener Commit): MIMO-Brustplatte, Symbole, Schwarzes Loch/Schattenkugel durchsichtig und unter den Gegnern.
+Details: `docs/technik.md` Abschnitt 7. Bilder: `Ausgaben/0.4-0c2-*.png`.
+Start: Titelbildschirm → `title.play(slot)` → `playSlot()` → `loop.start()`. Dateien: `js/ui/titleScreen.js` (DOM), `titleScene.js` und
+`titleBackdrop.js` (Canvas), `slotManager.js` (Verwaltung), `focusNav.js` (Pfeile/Enter/Esc; `move()`, `activate()`, `back()` für
+Etappe B), `js/save/slots.js`. Testseiten mit Spiel-iframe starten über `G.game.title.play(1)` (erst bei `readyState` complete klicken)
+und schützen eigene Stände mit `tests/save-keys.js`.
+Offen:
+1. **Nutzer: Testpunkt Handy-Leistung 1** (Titelbildschirm 2 min offen lassen, danach Welle 20+). Auf echten Geräten noch nicht geprüft.
+2. **Nekromant, gemeldet, nicht geändert (Entscheidung des Nutzers):** Talent „Schattenhauptmann“ (`js/data/talents.js:637`, `scale: 2`)
+   zeichnet einen Diener doppelt so groß, fast schwarz und ÜBER Gegnern und Vorwarnungen (`main.js`: `summons.render` nach
+   `enemySystem.render`), dazu ein Lichthof mit 1,8-fachem Radius. Auch Schattenkoloss; Fluchfeld (`abilities.js`, `curse`) 27–43 % dunkel.
+3. Datenschutz: „Stand“ ist der 2. Dezember 2026 – beim Release von 0.4 prüfen. Abweichungen zur Umsetzung (dem Nutzer genannt): Knopf
+   heißt „Spielstände“, erst das Fenster „Spielstände verwalten“; der Merker in `magierballerung.slots` heißt „erledigt“ und ist auch
+   gesetzt, wenn keine Sicherung nötig war.
+4. Etappe C: Sturmgipfel-Szene nur als Daten ergänzen (`clouds`, `flash`, `drift` mit `stretch`), Symbol `trophy-<Boss-ID>`.
+5. Mitwirkende: LAYU + ALTCHA (`vendor/altcha/LICENSE.txt`), **keine Tester-Zeile** (kommt später).
+6. Echter Spielstand: sobald er da ist, anonymisierte Fixture `save-v0.3.js` (Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
+7. Teile aus der MIMO-Welt mit Seltenheit Normal bis Legendär bleiben dunkelviolett (Herkunftsfarbe, bewusst nicht geändert).
 Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
 - `docs/feedback-0.4.md` – Beschlüsse: Ultimative als 4. Wahl auf Ebene 6 (inkl. Jagdmond/Kriegsbanner),
   Seelenklinge → Seelenraub, Sturmgipfel-Versatz vor MIMO, Balance-Notizen

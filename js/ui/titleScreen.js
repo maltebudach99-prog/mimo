@@ -45,7 +45,10 @@
         quality: () => settings.qualityPreset(),
         mode: () => settings.get('quality'),
       });
-      settings.onChange(() => { if (this.isOpen) this.scene.draw(); });
+      settings.onChange(() => {
+        this.scene.dirty = true; // Zahl der Schwebeteilchen hängt an der Effektqualität
+        if (this.isOpen) this.scene.draw();
+      });
       this.manager = new G.SlotManager({ slots, saveManager, onChanged: () => this.refresh() });
 
       this.playButton.addEventListener('click', () => this.play(this.selected));
@@ -69,12 +72,8 @@
       this.stage.addEventListener('pointerdown', (e) => this._showSlot(this.scene.slotAt(e.clientX, e.clientY)));
       this.stage.addEventListener('pointerleave', () => this._showSlot(null));
       window.addEventListener('resize', () => { if (this.isOpen) this._placeOrbitKeys(); });
-      // Schmale Bildschirme scrollen: Die gezeichnete Figur folgt ihrer Fläche
-      this.root.addEventListener('scroll', () => {
-        this._showSlot(null);
-        this.scene.layout();
-        this.scene.draw();
-      }, { passive: true });
+      // Schmale Bildschirme scrollen: Das Bild scrollt mit, nur der Tooltip (feste Lage) verschwindet
+      this.root.addEventListener('scroll', () => this._showSlot(null), { passive: true });
       // Anderer Tab hat etwas geändert
       window.addEventListener('storage', () => { if (this.isOpen) this.refresh(); });
     }
@@ -150,14 +149,14 @@
         inv.classIdProvider = () => s.classId;
         if (p.save.data.inventory) inv.deserialize(p.save.data.inventory);
         this.inventory = inv;
-        this.scene.setModel({ classDef, look: G.equipmentLook.build(s.classId, (slot) => inv.appearanceItem(slot), { bare: true }), inventory: inv, worldId: s.world });
+        this.scene.setModel({ classDef, look: G.equipmentLook.build(s.classId, (slot) => inv.appearanceItem(slot), { bare: true }), inventory: inv, worldId: s.world, name: s.name || G.questData.defaultName, bosses: s.bosses });
         const minutes = Math.floor(s.playTime / 60);
         const line2 = G.t('title.heroWorld', {
           world: s.world ? G.worldData.byId[s.world].name : '–', wave: s.wave,
           time: G.t('title.playTime', { hours: Math.floor(minutes / 60), minutes: minutes % 60 }),
         });
         this.caption.innerHTML = `<h2>${esc(s.name || G.questData.defaultName)}</h2>` +
-          `<p><strong>${esc(G.t('title.slotSub', { class: classDef.name, level: s.level }))}${s.prestige > 0 ? ' · ' + G.t('save.previewPrestige', { level: s.prestige }) : ''}</strong></p><p>${esc(line2)}</p>`;
+          `<p><strong>${esc(G.t('title.slotSub', { class: classDef.name, level: s.level }))}${s.prestige > 0 ? ' · ' + G.t('save.previewPrestige', { level: s.prestige }) : ''}</strong></p><p>${line2.split(' · ').map((x) => `<span>${esc(x)}</span>`).join(' · ')}</p>`;
       }
       this.scene.layout();
       this.scene.draw();

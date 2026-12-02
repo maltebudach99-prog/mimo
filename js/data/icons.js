@@ -9,7 +9,7 @@
 
   const palette = {
     ink: '#150d14', steel: '#b9c6d2', gold: '#e8b23e', wood: '#8a5a30', leather: '#a8713c', tan: '#d9a066',
-    petrol: '#127477', sand: '#b3a892', bone: '#efe4c8', paper: '#f4e6c6', shadow: '#5b35a8', iron: '#6f7d8c',
+    petrol: '#127477', sand: '#b3a892', leaf: '#5d9a4c', ember: '#d24a30', ice: '#9fdcf5', amethyst: '#8f63dc', cosmos: '#43257a', stone: '#7d6d70', bone: '#efe4c8', paper: '#f4e6c6', shadow: '#5b35a8', iron: '#6f7d8c',
     dark: '#2a1c26', light: 'rgba(255, 250, 235, 0.75)', shade: 'rgba(24, 10, 30, 0.35)', line: 'rgba(60, 35, 30, 0.75)',
   };
 
@@ -32,6 +32,9 @@
     }
     return d + 'Z';
   }
+
+  // Sockel der Boss-Trophäen
+  const plinth = [['M14 50L50 50L54 61L10 61Z', 'stone'], ['M17 44L47 44L47 51L17 51Z', 'gold']];
 
   const icons = {
     // Waffen: Krieger
@@ -73,6 +76,13 @@
     // Ringe
     ring: [[disc(32, 41, 16.5), 'gold', 7], ['M21 5L43 5L51 15L32 32L13 15Z', 'accent'], ['M13 15L51 15M25 15L32 31L39 15L32 6Z', 'light!', 1.4]],
     signet: [[disc(32, 42, 15.5), 'gold', 8], ['M15 6L49 6L49 22L32 35L15 22Z', 'gold'], ['M21 11L43 11L43 20L32 28L21 20Z', 'dark'], [star(32, 18, 8, 0.4, 4), 'accent']],
+    // Trophäen der Endbosse (Titelbildschirm): „trophy-“ + Boss-ID aus worlds.js
+    'trophy-forestSpirit': [...plinth, ['M22 18C14 16 10 10 10 3M14 12L6 11M42 18C50 16 54 10 54 3M50 12L58 11', 'wood', 4], ['M32 8C46 12 50 24 44 35L32 46L20 35C14 24 18 12 32 8Z', 'leaf'], ['M32 13L32 40', 'shade!', 2], [disc(25.5, 26, 3.2), 'paper'], [disc(38.5, 26, 3.2), 'paper']],
+    'trophy-demonDragon': [...plinth, ['M20 17C12 14 8 8 9 1C14 7 20 8 26 11ZM44 17C52 14 56 8 55 1C50 7 44 8 38 11Z', 'bone'], ['M32 9C42 9 49 16 47 25L40 45L24 45L17 25C15 16 22 9 32 9Z', 'ember'], ['M21 22L29 26L22 28ZM43 22L35 26L42 28Z', 'gold'], [disc(28.5, 39, 1.6), 'ink!'], [disc(35.5, 39, 1.6), 'ink!']],
+    'trophy-frostGiant': [...plinth, ['M15 22L20 6L27 14L32 2L37 14L44 6L49 22Z', 'ice'], ['M16 20L48 20L46 38L38 46L26 46L18 38Z', 'steel'], ['M21 26L29 28M43 26L35 28', 'ink!', 3], ['M22 36L26 46L32 40L38 46L42 36Z', 'paper']],
+    'trophy-boneKing': [...plinth, ['M32 13C44 13 49 20 49 28C49 34 46 37 42 38L41 46L23 46L22 38C18 37 15 34 15 28C15 20 20 13 32 13Z', 'bone'], [disc(25, 28, 4.6), 'ink!'], [disc(39, 28, 4.6), 'ink!'], ['M32 32L34.5 37L29.5 37Z', 'ink!'], ['M28 41L28 46M32 41L32 46M36 41L36 46', 'line!', 1.6], ['M17 17L15 3L24 9L32 1L40 9L49 3L47 17Z', 'gold']],
+    'trophy-crystalWarden': [...plinth, ['M20 45L12 26L18 15L26 24L28 45Z', 'petrol'], ['M44 45L52 28L47 18L38 26L36 45Z', 'ice'], ['M24 45L22 18L32 2L42 18L40 45Z', 'amethyst'], ['M32 6L32 43M22.5 18L32 23L41.5 18', 'light!', 1.6]],
+    'trophy-mimoGuardian': [...plinth, [disc(32, 24, 17), 'cosmos'], [star(32, 24, 15, 0.4, 5), 'gold'], [disc(32, 25, 3.4), 'paper'], ['M9 33C16 43 48 35 56 16', 'gold', 3]],
     // Menü (Titelbildschirm)
     menuSaves: [['M7 29C7 14 14 9 21 9L43 9C50 9 57 14 57 29Z', 'wood'], ['M7 28L57 28L57 55L7 55Z', 'wood'], ['M17 10L17 54M47 10L47 54M7 29L57 29', 'gold', 4], ['M25 23L39 23L39 38L32 42L25 38Z', 'gold'], [disc(32, 31, 3), 'ink!']],
     menuNotes: [['M15 8L50 8L50 48L15 48Z', 'paper'], ['M10 5L54 5L54 13L10 13Z', 'tan'], ['M10 47L54 47L54 57L10 57Z', 'tan'], ['M22 21L43 21M22 29L43 29M22 37L36 37', 'line!', 3], [disc(44, 46, 6.5), 'accent']],
