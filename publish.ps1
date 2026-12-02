@@ -37,7 +37,7 @@ $tmp = Join-Path $env:TEMP 'mimo-publish'
 New-Item -ItemType Directory -Force $tmp | Out-Null
 
 # Nicht hochladen: lokale Hilfsdateien
-$skipDirs = @('.claude', '.git', '.vscode', '.idea', 'node_modules', 'Ausgaben') # Ausgaben/ = lokale Arbeitsnotizen, nie hochladen
+$skipDirs = @('.claude', '.git', '.vscode', '.idea', 'node_modules', 'Ausgaben', 'entwurf') # Ausgaben/ = lokale Arbeitsnotizen, entwurf/ = noch nicht freigegebene Seiten – nie hochladen
 $skipFiles = @('Magierballerung', 'Thumbs.db', 'desktop.ini', '.DS_Store')
 
 function Invoke-Gh([string]$method, [string]$path, $body, [switch]$AllowFail) {
