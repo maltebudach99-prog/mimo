@@ -4,26 +4,41 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## ⛔ SPERRE für 0.4
+**0.4 wird nicht veröffentlicht, bevor der echte Spielstand des Nutzers mit der neuen Version getestet wurde.** Er liefert den
+`.mbsave`-Export später nach (`Ausgaben/`, nie hochladen). Bei „Patch hochladen“: daran erinnern und **anhalten**. Die
+künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer.
+
 ## Stand
 - Live: **0.3.3 „MIMO“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.3.3`).
   HTTPS erzwungen, `www` leitet um. Impressum, Datenschutzerklärung und Kontaktformular (Formdall) sind live.
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
-- Speicherformat `CURRENT_VERSION` 13; Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js` (nie ändern)
-- Tests: 21 Seiten, 433/433 grün beim Release 0.3.3
+- Speicherformat `CURRENT_VERSION` 14 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+  `-v0.3-kuenstlich.js` (nie ändern)
+- Tests: 22 Seiten, 460/460 grün nach Etappe 0a (02.12.2026)
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Etappe 0, Teil 0a (Speicher)
-`docs/patch-0.4-plan.md` ist freigegeben, alle 12 Entscheidungen wie empfohlen. **Noch kein Spielcode.**
-1. **Wartet auf:** `.mbsave`-Export des Nutzers in `Ausgaben/` (nie hochladen). Daraus anonymisierte Fixture in `entwurf/`
-   erzeugen, ersetzte Felder zeigen, erst nach OK nach `tests/fixtures/save-v0.3.js` (Plan 0.1 Punkt 1).
-2. Danach Plätze und Tests, erst dann Optik.
-3. **Wartet auf Freigabe:** Datenschutz Abschnitt 5, Entwurf `entwurf/datenschutz-0.4-abschnitt5.md` (nur lokal); muss
-   zusammen mit Etappe 0 live gehen. Offen darin: Häkchen „Sicherungskopie auch löschen“.
-4. Mitwirkende: LAYU + ALTCHA; Tester-Spitznamen noch nicht genannt (ohne Angabe keine Zeile).
-
+## Nächster Schritt: Etappe 0b (Anzeige + Verwaltung) – erst nach OK des Nutzers
+**0a (Speicher) ist fertig:** `js/save/slots.js` (`G.SaveSlots`: Vorschau, Kopieren, Löschen, Import, Umbenennen, Sicherung je
+Platz, einmalige Sicherung `.pre04`, Gerätestand), `saveManager.js` (ohne Platz kein Schreiben, `openSlot`, `locked`, `hold`,
+`serializeGlobal`/`applyGlobal`), `playSlot()` in `main.js`. Tests: `slots`, `save`, `release`, `umzug`.
+Für 0b noch offen:
+1. `main.js` startet heute direkt mit `playSlot(slots.selected())` (= Platz 1). Der Titelbildschirm ersetzt diesen Aufruf; die
+   Testseiten mit iframe müssen dann `playSlot(1)` selbst auslösen. Sie schützen eigene Stände über `tests/save-keys.js`.
+2. Umzug (`#umzug`) geht heute in den geöffneten Platz (mit Rückfrage, wenn belegt oder gesperrt) → Auswahl des Zielplatzes.
+3. Gesperrter Platz: heute Hinweis + Auswege im Pausenmenü → eigene Karte. Hinweis bei zwei Tabs fehlt noch.
+4. Verwaltung nur auf dem Titel (kein Platz aktiv). Häkchen „Sicherungskopie auch löschen“ = `remove(slot, { withBackup })`,
+   **standardmäßig aus**. Für `.pre04` gibt es `preBackupText()`, aber noch keinen Weg im Spiel, sie zurückzuholen.
+5. **Datenschutz Abschnitt 5 ist freigegeben** (`entwurf/datenschutz-0.4-abschnitt5.md`): zusammen mit Etappe 0 wörtlich
+   einbauen, „Stand“-Datum aktualisieren, Test Schlüssel ↔ Text ergänzen. Abweichungen dem Nutzer nennen, nicht selbst
+   umformulieren. Gemeldet, Antwort offen: Jeder Spielstand enthält auch die zuletzt gesehenen Patchnotes als Kopie (Text
+   nennt nur Einstellungen und Rangliste); Zurücksetzen eines unlesbaren Stands behält eine vorhandene lesbare Sicherung
+   statt des unlesbaren Texts.
+6. Mitwirkende: LAYU + ALTCHA, **keine Tester-Zeile** (kommt später).
+7. Echter Spielstand: sobald er da ist, anonymisierte Fixture `save-v0.3.js` (Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
 Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
 - `docs/feedback-0.4.md` – Beschlüsse: Ultimative als 4. Wahl auf Ebene 6 (inkl. Jagdmond/Kriegsbanner),
   Seelenklinge → Seelenraub, Sturmgipfel-Versatz vor MIMO, Balance-Notizen
@@ -81,7 +96,7 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
 - `js/systems/summons.js` / `js/systems/allyAI.js` / `js/data/summons.js` – Verbündete
 - `js/data/mastery.js` / `js/systems/mastery.js` – Klassen-Meisterschaft
 - `js/data/worlds.js`, `js/data/waves.js`, `js/systems/waves.js`, `js/data/balance.js` – Welten, Wellen, Balance
-- `js/save/saveManager.js`, `js/save/migrations.js`, `js/save/transfer.js` – Speichern, Export/Import, Umzug
+- `js/save/saveManager.js`, `js/save/slots.js`, `js/save/migrations.js`, `js/save/transfer.js` – Speichern, Plätze, Umzug
 - `js/data/config.js` – Version, Speicherschlüssel, `G.legal` (Impressum/Datenschutz/Kontakt)
 - `umzug/` – Umzugsseite der alten Adresse (`publish.ps1 -MovePage`); `impressum.html`, `datenschutz.html`,
   `kontakt.html`, `vendor/altcha/` – Rechtsseiten und Kontaktformular
@@ -93,4 +108,4 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
 - Während der Arbeit nur betroffene Seiten: `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Only talents,abilities`
 - Alle Seiten nur vor „Patch hochladen“ (einige Minuten); Seiten mit Spiel-iframe laufen in Echtzeit
 - Seiten: abilities, allies, balance, classes, crafting, enemies, game, i18n, items, mastery, patchnotes, polish,
-  quests, release, save, shop, talentblocks, talents, talenttrees, umzug, worlds
+  quests, release, save, shop, slots, talentblocks, talents, talenttrees, umzug, worlds

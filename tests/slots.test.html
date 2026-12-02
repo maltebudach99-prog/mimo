@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests – Spielstand-Plätze</title>
+  <style>
+    body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { position: absolute; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Tests: Spielstand-Plätze (0.4, Etappe 0)</h1>
+  <p class="note">Prüft Plätze, einmalige Sicherung, Gerätestand, Vorschau und Verwaltung – mit Ständen aus 0.0 bis 0.3.3.
+    Deine eigenen Spielstände werden vorher gesichert und danach wiederhergestellt.</p>
+  <div id="summary">läuft …</div>
+  <ul id="results"></ul>
+
+  <script src="save-keys.js"></script>
+  <script src="fixtures/save-v0.0.js"></script>
+  <script src="fixtures/save-v0.1.js"></script>
+  <script src="fixtures/save-v0.2.js"></script>
+  <script src="fixtures/save-v0.3-kuenstlich.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    function throws(fn, what) { let t = null; try { fn(); } catch (e) { t = e; } assert(t && t.name === 'SaveError', (what || '') + ' nicht abgelehnt' + (t ? ': ' + t.message : '')); }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    SaveKeys.isolate();
+
+    // Spiel starten (frischer iframe = neue Sitzung) und wieder beenden, ohne dass es noch etwas schreibt
+    async function boot() {
+      const frame = document.createElement('iframe');
+      frame.src = '../index.html';
+      document.body.appendChild(frame);
+      let W = null;
+      for (let i = 0; i < 150 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+      assert(W && W.G && W.G.game, 'Spiel nicht geladen');
+      return { W, G: W.G, g: W.G.game, quit(write) {
+        W.G.game.saveManager.stopAutosave();
+        if (write) W.G.game.saveManager.save('close');
+        W.G.game.saveManager.save = () => true;
+        frame.remove();
+      } };
+    }
+    const base = await boot();
+    const G = base.G;
+    const C = G.config.save;
+    const parse = G.SaveFormat.parseSaveText;
+    const RAW = { '0.0': window.SAVE_V0_0, '0.1': window.SAVE_V0_1, '0.2': window.SAVE_V0_2, '0.3': window.SAVE_V0_3_FULL, leer: window.SAVE_V0_3_EMPTY };
+    for (const k of Object.keys(RAW)) RAW[k] = JSON.stringify(parse(RAW[k]));
+    const K = (n) => C.slotKeys[n - 1];
+
+    // Speicher im Arbeitsspeicher. full: Set von Schlüsseln, die „Speicher voll“ melden; readOnly: jedes Schreiben wirft
+    function memory(init) {
+      const map = new Map(Object.entries(init || {}));
+      const s = {
+        map, full: new Set(), readOnly: false,
+        getItem: (k) => (map.has(k) ? map.get(k) : null),
+        setItem: (k, v) => { if (s.readOnly) throw new Error('SCHREIBZUGRIFF ' + k); if (s.full.has(k)) throw new Error('voll'); map.set(k, String(v)); },
+        removeItem: (k) => { if (s.readOnly) throw new Error('SCHREIBZUGRIFF ' + k); map.delete(k); },
+        dump: () => JSON.stringify([...map.entries()].sort()),
+      };
+      return s;
+    }
+    const slotsOn = (storage, active) => new G.SaveSlots({ gameId: G.config.gameId, config: C, migrations: G.saveMigrations, storage, summarize: G.summarizeSave, activeSlot: () => active || null });
+
+    await test('Schlüssel: Platz 1 unverändert, alle Schlüssel verschieden', () => {
+      assert(K(1).storageKey === 'magierballerung.save' && K(1).backupKey === 'magierballerung.save.backup', 'Platz 1');
+      assert(K(1).storageKey === C.storageKey && K(1).backupKey === C.backupKey && C.slotKeys.length === 3, 'Config');
+      const all = C.slotKeys.flatMap((k) => [k.storageKey, k.backupKey]).concat(C.preBackupKey, C.slotsKey, C.globalKey);
+      assert(new Set(all).size === 9 && all.every((k) => k.startsWith('magierballerung.')), all.join());
+      return all.join(', ');
+    });
+
+    await test('Vorschau liest nur: kein Schreibzugriff, alle Rohtexte bleiben Byte für Byte gleich', () => {
+      for (const ver of Object.keys(RAW)) {
+        const st = memory({ [K(1).storageKey]: RAW[ver], [K(2).storageKey]: '{Murks', [K(3).storageKey]: JSON.stringify({ game: G.config.gameId, version: 999, data: {} }) });
+        st.readOnly = true;
+        const before = st.dump();
+        const s = slotsOn(st);
+        const [a, b, c] = s.list();
+        const raw = JSON.parse(RAW[ver]);
+        assert(a.status === 'ok' && a.summary.classId === raw.data.player.classId && a.summary.level === raw.data.progression.level, ver + ': ' + JSON.stringify(a.summary));
+        assert(a.protectedItems === raw.data.inventory.items.filter((i) => i.rarity === 'legendary' || i.rarity === 'mimo').length, ver + ': Legendär/MIMO');
+        assert(a.save.version === G.saveMigrations.CURRENT_VERSION, 'Kopie nicht migriert');
+        assert(b.status === 'unreadable' && c.status === 'newer', b.status + '/' + c.status);
+        s.globalData(); s.selected(); s.exportString(1, '0.4');
+        assert(st.dump() === before, ver + ': verändert');
+      }
+      assert(slotsOn(memory()).list().every((p) => p.status === 'empty'), 'leer');
+    });
+
+    await test('Einmalige Sicherung: genau einmal, nie überschrieben, nur für alte Stände', () => {
+      const st = memory({ [K(1).storageKey]: RAW['0.3'] });
+      const s = slotsOn(st);
+      assert(s.ensurePreBackup() === 'done' && st.getItem(C.preBackupKey) === RAW['0.3'], 'nicht angelegt');
+      st.setItem(K(1).storageKey, RAW['0.1']);
+      assert(s.ensurePreBackup() === 'none' && st.getItem(C.preBackupKey) === RAW['0.3'], 'überschrieben');
+      st.removeItem(C.slotsKey); // Merker verloren: vorhandene Sicherung bleibt trotzdem
+      assert(s.ensurePreBackup() === 'none' && st.getItem(C.preBackupKey) === RAW['0.3'], 'ohne Merker überschrieben');
+      const fresh = memory();
+      assert(slotsOn(fresh).ensurePreBackup() === 'none' && fresh.getItem(C.preBackupKey) === null, 'neuer Spieler');
+      const v14 = memory({ [K(1).storageKey]: JSON.stringify({ game: G.config.gameId, version: 14, data: {} }) });
+      assert(slotsOn(v14).ensurePreBackup() === 'none' && v14.getItem(C.preBackupKey) === null, 'Stand aus 0.4');
+      const broken = memory({ [K(1).storageKey]: '{Murks' });
+      assert(slotsOn(broken).ensurePreBackup() === 'done' && broken.getItem(C.preBackupKey) === '{Murks', 'unlesbarer Stand');
+      const full = memory({ [K(1).storageKey]: RAW['0.3'] });
+      full.full.add(C.preBackupKey);
+      const before = full.dump();
+      assert(slotsOn(full).ensurePreBackup() === 'failed' && full.dump() === before, 'Speicher voll');
+      full.full.clear();
+      assert(slotsOn(full).ensurePreBackup() === 'done', 'zweiter Versuch');
+    });
+
+    await test('Kopieren: eigener Stand, Quelle unverändert, belegter Platz nur bewusst und mit Sicherung', () => {
+      const st = memory({ [K(1).storageKey]: RAW['0.3'], [K(2).storageKey]: RAW['0.1'] });
+      const s = slotsOn(st);
+      s.copy(1, 3);
+      assert(st.getItem(K(1).storageKey) === RAW['0.3'], 'Quelle verändert');
+      const c = s.read(3).save;
+      assert(c.data.inventory.items.length === 117 && c.data.leaderboard.currentRunId === null, 'Kopie');
+      let before = st.dump();
+      throws(() => s.copy(1, 2), 'belegter Platz');
+      throws(() => s.copy(2, 1), 'belegter Platz 1');
+      assert(st.dump() === before, 'trotz Ablehnung verändert');
+      s.copy(1, 2, { overwrite: true });
+      assert(st.getItem(K(2).backupKey) === RAW['0.1'] && s.preview(2).summary.level === 78, 'Überschreiben ohne Sicherung');
+      st.setItem(K(1).storageKey, '{Murks');
+      throws(() => s.copy(1, 3, { overwrite: true }), 'unlesbare Quelle');
+    });
+
+    await test('Löschen: Sicherungskopie bleibt; mit Häkchen weg (Platz 1 auch „vor 0.4“); Rest unberührt', () => {
+      const st = memory({ [K(1).storageKey]: RAW['0.3'], [K(2).storageKey]: RAW['0.1'], [K(2).backupKey]: 'alt' });
+      const s = slotsOn(st);
+      s.ensurePreBackup();
+      s.ensureGlobal();
+      const runs = s.globalData().leaderboard.runs.length;
+      s.remove(2);
+      assert(st.getItem(K(2).storageKey) === null && st.getItem(K(2).backupKey) === RAW['0.1'], 'Sicherung');
+      s.restoreBackup(2);
+      assert(st.getItem(K(2).storageKey) === RAW['0.1'] && st.getItem(K(2).backupKey) === null, 'Wiederherstellen');
+      s.remove(2, { withBackup: true });
+      assert(st.getItem(K(2).storageKey) === null && st.getItem(K(2).backupKey) === null, 'mit Häkchen');
+      assert(st.getItem(K(1).storageKey) === RAW['0.3'] && st.getItem(C.preBackupKey) === RAW['0.3'], 'Platz 1 angefasst');
+      s.remove(1);
+      assert(st.getItem(K(1).backupKey) === RAW['0.3'] && st.getItem(C.preBackupKey) === RAW['0.3'], 'Platz 1 ohne Häkchen');
+      s.remove(1, { withBackup: true }); // leerer Platz: nur noch die Sicherungen entfernen
+      assert(st.getItem(K(1).backupKey) === null && st.getItem(C.preBackupKey) === null, 'Platz 1 mit Häkchen');
+      const d = s.globalData();
+      assert(d.settings.quality === 'medium' && d.leaderboard.runs.length === runs && d.leaderboard.runs.every((r) => !r.slot), 'Einstellungen/Rangliste');
+      assert([...st.map.keys()].sort().join() === [C.globalKey, C.slotsKey].sort().join(), 'übrig: ' + [...st.map.keys()].join());
+    });
+
+    await test('Speicher voll: Löschen, Kopieren, Import und Tauschen lassen alles, wie es war', () => {
+      const init = { [K(1).storageKey]: RAW['0.3'], [K(2).storageKey]: RAW['0.1'], [K(2).backupKey]: RAW['0.2'] };
+      for (const fullKey of [K(2).backupKey, K(2).storageKey]) {
+        for (const [name, run] of [
+          ['Kopieren', (s) => s.copy(1, 2, { overwrite: true })],
+          ['Import', (s) => s.importTo(2, window.SAVE_V0_0, { overwrite: true })],
+          ['Tauschen', (s) => s.restoreBackup(2)],
+          ['Löschen', (s) => s.remove(2)],
+        ]) {
+          if (name === 'Löschen' && fullKey === K(2).storageKey) continue; // braucht den Platz selbst nicht
+          const st = memory(init);
+          const s = slotsOn(st);
+          s.ensureGlobal();
+          const before = st.dump();
+          st.full.add(fullKey);
+          // Ist nur der Platz „voll“, muss die alte Sicherung wieder da sein
+          throws(() => run(s), `${name} (${fullKey})`);
+          assert(st.dump() === before, `${name} (${fullKey}): verändert`);
+        }
+      }
+    });
+
+    await test('Import in einen Platz, Umbenennen, gespielter Platz ist geschützt', () => {
+      const st = memory({ [K(1).storageKey]: RAW['0.3'] });
+      const s = slotsOn(st, 1);
+      for (const code of [window.SAVE_V0_0, window.SAVE_V0_1, window.SAVE_V0_2, window.SAVE_V0_3_EMPTY]) s.importTo(2, code, { overwrite: true });
+      assert(s.preview(2).summary.level === 1, 'Import');
+      const before = st.dump();
+      throws(() => s.importTo(2, window.SAVE_V0_3_FULL), 'belegt');
+      throws(() => s.importTo(3, window.SAVE_V0_3_FULL.slice(0, -20)), 'beschädigt');
+      throws(() => s.remove(1), 'gespielter Platz');
+      throws(() => s.copy(2, 1, { overwrite: true }), 'gespielter Platz');
+      throws(() => s.rename(1, 'x'), 'gespielter Platz');
+      assert(st.dump() === before, 'verändert');
+      s.rename(2, '  <b>Zweitheld Übermut mit langem Namen');
+      assert(s.preview(2).summary.name === 'bZweitheld Übermut m', s.preview(2).summary.name);
+      s.rename(2, '  ');
+      assert(s.preview(2).summary.name === G.questData.defaultName, 'leerer Name');
+      s.importTo(3, s.exportString(1, '0.4'));
+      assert(s.preview(3).summary.level === 78 && s.preview(3).protectedItems === 31, 'Rundreise');
+    });
+
+    await test('Rangliste: zusammenführen ohne Doppelte, eigener Eintrag je Platz, laufende Einträge überstehen das Kürzen', () => {
+      const run = (id, date, wave, slot) => ({ id, classId: 'mage', wave, level: wave, date, title: null, world: null, prestige: 0, slot });
+      const lb = new G.Leaderboard({ size: 10 });
+      lb.deserialize({ runs: [run(1, 'a', 9, 1), run(2, 'neu', 4, null)], nextId: 3, currentRunId: 1 });
+      lb.applyGlobal({ runs: [run(1, 'b', 5, 2), run(7, 'a', 8, 1)], nextId: 8 }, { slot: 1 });
+      assert(lb.runs.length === 3 && new Set(lb.runs.map((r) => r.id)).size === 3, JSON.stringify(lb.runs));
+      assert(lb.current().date === 'a' && lb.current().wave === 9 && lb.current().slot === 1, 'laufender Eintrag');
+      assert(lb.runs.find((r) => r.date === 'b').slot === 2, 'Platz 2 verloren');
+      // derselbe Durchlauf läuft schon in Platz 2 → hier kein gemeinsamer Eintrag
+      const lb2 = new G.Leaderboard({ size: 10 });
+      lb2.deserialize({ runs: [run(1, 'b', 5, 2)], nextId: 2, currentRunId: 1 });
+      lb2.applyGlobal({ runs: [run(1, 'b', 5, 2)], nextId: 2 }, { slot: 3 });
+      assert(lb2.currentRunId === null && lb2.runs.length === 1 && lb2.runs[0].slot === 2, 'geteilt');
+      // 60 bessere Einträge verdrängen den schwachen laufenden Eintrag von Platz 2 nicht
+      for (let i = 0; i < 60; i++) { lb2.startRun('mage', new Date(2026, 0, 1, 0, i)); lb2.update(20 + i, 5); }
+      assert(lb2.runs.some((r) => r.slot === 2) && lb2.runs.length <= 52, 'gekürzt: ' + lb2.runs.length);
+      assert(lb2.runs.filter((r) => r.slot === 3).length === 1, 'mehrere laufende Einträge');
+    });
+    base.quit();
+
+    // ---------- Echte Spielstarts ----------
+    for (const ver of ['0.0', '0.1', '0.2', '0.3', 'leer']) {
+      await test(`Start mit Stand ${ver} (wie beim Update auf 0.4): vollständig in Platz 1, Sicherungen angelegt`, async () => {
+        SaveKeys.clear();
+        localStorage.setItem(K(1).storageKey, RAW[ver]);
+        const b = await boot();
+        const raw = JSON.parse(RAW[ver]).data;
+        try {
+          assert(b.g.saveManager.slot === 1 && b.g.player.classId === raw.player.classId, 'Klasse');
+          assert(b.g.progression.level >= raw.progression.level && b.g.progression.glueglue >= raw.progression.glueglue, 'Fortschritt');
+          for (const it of raw.inventory.items) assert(b.g.inventory.get(it.id), 'Item ' + it.id);
+          assert(localStorage.getItem(C.preBackupKey) === RAW[ver] && localStorage.getItem(K(1).backupKey) === RAW[ver], 'Sicherungen');
+          const stored = JSON.parse(localStorage.getItem(K(1).storageKey));
+          assert(stored.version === G.saveMigrations.CURRENT_VERSION, 'Format ' + stored.version);
+          const dev = JSON.parse(localStorage.getItem(C.globalKey)).data;
+          for (const k of Object.keys(raw.settings)) assert(dev.settings[k] === raw.settings[k], 'Einstellung ' + k);
+          for (const r of raw.leaderboard.runs) assert(dev.leaderboard.runs.some((x) => x.date === r.date && x.wave >= r.wave), 'Rangliste');
+          assert(b.g.leaderboard.current().slot === 1, 'laufender Eintrag ohne Platz');
+        } finally { b.quit(); }
+      });
+    }
+
+    await test('Platz 2 neu: keine Meisterschaft, Items oder Stufen von Platz 1, aber gleiche Einstellungen und Rangliste', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, RAW['0.3']);
+      (await boot()).quit(true);
+      const slot1 = localStorage.getItem(K(1).storageKey);
+      localStorage.setItem(C.slotsKey, JSON.stringify({ selected: 2, preBackup: true }));
+      const b = await boot();
+      try {
+        const g = b.g;
+        assert(g.saveManager.slot === 2 && !g.player.classId && g.progression.level === 1 && g.inventory.count === 0, 'nicht leer');
+        assert(Object.keys(g.mastery.classes).length === 0 && !g.mastery.thirdPage && g.prestige.level === 0, 'Meisterschaft/Prestige übernommen');
+        assert(g.settings.get('quality') === 'medium' && g.settings.get('masterVolume') === 0.35 && g.leaderboard.runs.length === 3, 'Gerätestand');
+        g.skillTree.setClass('mage'); g.player.setClass('mage'); g.leaderboard.startRun('mage');
+        g.settings.set('masterVolume', 0.1);
+        g.saveManager.save('test');
+        assert(g.leaderboard.runs.filter((r) => r.slot).map((r) => r.slot).sort().join() === '1,2', 'laufende Einträge');
+        let threw = false;
+        try { g.playSlot(1); } catch (e) { threw = true; }
+        assert(threw, 'Platzwechsel ohne Neuladen möglich');
+      } finally { b.quit(); }
+      assert(localStorage.getItem(K(1).storageKey) === slot1, 'Platz 1 verändert');
+      // zurück zu Platz 1: eigener Fortschritt, geänderte Einstellung gilt für alle Plätze
+      localStorage.setItem(C.slotsKey, JSON.stringify({ selected: 1, preBackup: true }));
+      const a = await boot();
+      try {
+        assert(a.g.player.classId === 'necromancer' && a.g.mastery.classes.necromancer.level === 8 && a.g.prestige.level === 2, 'Platz 1');
+        assert(a.g.settings.get('masterVolume') === 0.1 && a.g.leaderboard.runs.length === 4 && a.g.leaderboard.current().classId === 'necromancer', 'Gerätestand');
+      } finally { a.quit(); }
+    });
+
+    await test('Import im Spiel: Einstellungen des Geräts bleiben, Rangliste wird zusammengeführt', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, RAW['0.3']);
+      const b = await boot();
+      try {
+        b.g.saveManager.importString(window.SAVE_V0_2);
+        assert(b.g.player.classId === 'beastmaster' && b.g.settings.get('masterVolume') === 0.35, 'Einstellungen');
+        assert(b.g.leaderboard.runs.length >= 4 && b.g.leaderboard.runs.filter((r) => r.slot === 1).length === 1, 'Rangliste');
+        b.g.saveManager.restoreBackup();
+        assert(b.g.player.classId === 'necromancer' && b.g.inventory.count >= 117 && b.g.mastery.classes.necromancer.level === 8, 'Sicherung');
+      } finally { b.quit(); }
+    });
+
+    await test('Stand aus neuerer Version und unlesbarer Stand: Spiel startet, Schließen und Autosave lassen ihn unberührt', async () => {
+      for (const raw of [JSON.stringify({ game: G.config.gameId, version: 999, savedAt: null, data: {} }), '{Murks']) {
+        SaveKeys.clear();
+        localStorage.setItem(K(1).storageKey, raw);
+        const b = await boot();
+        b.g.saveManager.save('autosave');
+        b.W.dispatchEvent(new b.W.Event('pagehide'));
+        const now = localStorage.getItem(K(1).storageKey);
+        b.quit();
+        assert(b.g.saveManager.locked && now === raw && localStorage.getItem(K(1).storageKey) === raw, 'überschrieben: ' + raw.slice(0, 20));
+      }
+    });
+
+    await test('Speicher voll beim ersten Start: nichts wird geschrieben, bis die Rückfrage beantwortet ist', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, RAW['0.3']);
+      // Speicher wirklich füllen (Grenze des Browsers), damit die Sicherung nicht mehr hineinpasst
+      let size = 4 * 1024 * 1024;
+      let n = 0;
+      while (size > 256) { try { localStorage.setItem('magierballerung.test-fuellung' + n, 'x'.repeat(size)); n++; } catch (e) { size >>= 1; } }
+      const b = await boot();
+      try {
+        assert(b.G.confirmDialog.isOpen() && b.g.saveManager.hold && b.g.loop.paused, 'keine Rückfrage');
+        b.g.saveManager.save('autosave');
+        assert(localStorage.getItem(K(1).storageKey) === RAW['0.3'], 'überschrieben');
+        for (let i = 0; i < n; i++) localStorage.removeItem('magierballerung.test-fuellung' + i);
+        b.W.document.getElementById('confirm-cancel').click();
+        await wait(50);
+        assert(!b.g.saveManager.hold && JSON.parse(localStorage.getItem(K(1).storageKey)).version === G.saveMigrations.CURRENT_VERSION, 'danach nicht gespeichert');
+      } finally { b.quit(); }
+    });
+
+    await test('Größe: großer Spielstand passt mehrfach in den Browser-Speicher (ca. 5 Mio. Zeichen)', () => {
+      const one = RAW['0.3'].length;
+      const perItem = JSON.stringify(JSON.parse(RAW['0.3']).data.inventory.items).length / 117;
+      const big = one + perItem * (G.itemData.capacity - 117);
+      assert(big * 7 + 50000 < 5000000 * 0.5, 'zu groß: ' + Math.round(big));
+      return `117 Items: ${Math.round(one / 1000)} Tsd. Zeichen, volles Inventar (${G.itemData.capacity}): ca. ${Math.round(big / 1000)} Tsd., 7 Kopien: ca. ${Math.round(big * 7 / 1000)} Tsd.`;
+    });
+
+    SaveKeys.restore();
+    await test('Eigene Spielstände wiederhergestellt', () => {
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML =
+      `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

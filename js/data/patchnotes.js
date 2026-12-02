@@ -7,6 +7,21 @@
 
   const versions = [
     {
+      version: '0.4',
+      date: null,
+      title: 'Sturmgipfel',
+      sections: {
+        Verbesserungen: [
+          'Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.',
+          'Beim Importieren bleiben deine Einstellungen auf diesem Gerät erhalten, und die Ranglisten werden zusammengeführt.',
+          'Ist der Speicher des Browsers voll, wird beim Importieren und Zurücksetzen nichts mehr ohne Sicherung ersetzt.',
+        ],
+        Fehlerbehebungen: [
+          'Spielstände aus einer neueren Spielversion oder beschädigte Spielstände werden nicht mehr überschrieben: Sie bleiben liegen, bis du bewusst importierst, die Sicherung wiederherstellst oder neu beginnst.',
+        ],
+      },
+    },
+    {
       version: '0.3.3',
       date: '02.12.2026',
       title: 'MIMO',

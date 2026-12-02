@@ -5,6 +5,11 @@ Beschlüsse: `docs/feedback-0.4.md`, `docs/welten/sturmgipfel.md` (entschieden, 
 Speicherformat heute `CURRENT_VERSION` 13. Jede Etappe endet mit Tests (`tests/run-tests.ps1 -Only …`),
 CHANGELOG/Patchnotes-Eintrag (wortgleich), Commit und Update von `docs/uebergabe.md`. Neue Texte nur über `G.t()`.
 
+**⛔ SPERRE:** 0.4 wird nicht veröffentlicht, bevor der echte Spielstand des Nutzers mit der neuen Version getestet wurde. Bei
+„Patch hochladen“ daran erinnern und anhalten. Die künstliche Testvorlage ersetzt diesen Test nicht.
+
+**Stand:** 0a (Speicher + Tests) fertig am 02.12.2026, danach 0b nach OK des Nutzers.
+
 | Etappe | Inhalt | Speicher | Aufwand |
 |---|---|---|---|
 | 0 | Titelbildschirm, 3 Spielstand-Plätze | 13 → 14 + globaler Schlüssel | groß (2–3 Sitzungen) |
@@ -21,7 +26,9 @@ CHANGELOG/Patchnotes-Eintrag (wortgleich), Commit und Update von `docs/uebergabe
 `Ausgaben/prompts-0.4.md` 1b). Eine Lösung für Web, Desktop und App. Nichts wird geladen oder geschrieben, bis „Spielen“.
 
 ### 0.1 Schutz des heutigen Spielstands (zuerst bauen, vor jeder Anzeige)
-1. **Fixture zuerst:** echten 0.3.3-Stand als `tests/fixtures/save-v0.3.js` ablegen, bevor sich das Format ändert.
+0. **Künstliche Testvorlage (erledigt):** `tests/fixtures/save-v0.3-kuenstlich.js`, mit dem echten 0.3.3-Code erzeugt, bevor sich
+   der Speicher geändert hat: ein voller Stand (Stufe 78) und ein fast leerer (Stufe 1). Der echte Stand folgt (Punkt 1, SPERRE).
+1. **Echte Fixture (folgt):** echten 0.3.3-Stand als `tests/fixtures/save-v0.3.js` ablegen, bevor sich das Format ändert.
    Quelle ist der Export des Nutzers in `Ausgaben/` (**nie hochladen**, nie woandershin im Projekt kopieren). Daraus eine
    anonymisierte Fixture: Spielername (Stand und `summary`), Namen in der Rangliste (falls vorhanden; heute stehen dort nur
    Klasse, Werte, Titel-ID) und alle weiteren Freitexte (z. B. Namen der Talentseiten) ersetzen, Prüfsumme neu berechnen.
@@ -83,7 +90,7 @@ Testbar: Der Speicher im Test wirft bei jedem `setItem`/`removeItem`; die Rohtex
   Platz nur nach Rückfrage und mit Sicherung. Das Fragment wird weiter sofort aus der Adresse entfernt.
 - **Datenschutz:** `datenschutz.html` Abschnitt 5 nennt die Speicherschlüssel und muss **zusammen mit Etappe 0 live gehen**
   (neue Schlüssel, Löschen einzelner Plätze, was danach gespeichert bleibt). Wortlaut erst nach Freigabe des Nutzers
-  einbauen. Im Entwurf vorgeschlagen und noch offen: Häkchen „Sicherungskopie auch löschen“ beim Löschen eines Platzes (bei
+  einbauen. Freigegeben am 02.12.2026, samt (standardmäßig nicht angehaktem) Häkchen „Sicherungskopie auch löschen“ beim Löschen eines Platzes (bei
   Platz 1 auch `magierballerung.save.pre04`). Ein Test vergleicht die Schlüssel im Code mit denen in Abschnitt 5.
 - Patchnotes öffnen sich nicht mehr von selbst, stattdessen „NEU“-Abzeichen (Entscheidung 4).
 - Die Fokus-Navigation (`js/ui/focusNav.js`: Pfeile, Enter, Zurück) entsteht hier und ist dieselbe, die B für alle Menüs nutzt.

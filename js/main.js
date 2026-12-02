@@ -402,21 +402,21 @@
   // ----- Speichersystem -----
   const saveManager = new G.SaveManager({
     gameId: cfg.gameId,
-    storageKey: cfg.save.storageKey,
-    backupKey: cfg.save.backupKey,
+    globalKey: cfg.save.globalKey, // Platz (Schlüssel) legt erst playSlot() fest, vorher wird nichts geschrieben
+    keepDevice: () => !!player.classId || slots.list().some((s) => s.slot !== saveManager.slot && s.status !== 'empty'),
     autosaveIntervalMs: cfg.save.autosaveIntervalMs,
     exportFilePrefix: cfg.save.exportFilePrefix,
     migrations: G.saveMigrations,
     gameVersion: G.VERSION,
-    // Vorschau vor dem Import und Kopf der .mbsave-Datei (nur Anzeige)
-    summarize: (data) => ({
-      classId: data.player && G.classes[data.player.classId] ? data.player.classId : null,
-      level: data.progression ? data.progression.level : 0,
-      wave: data.waves ? data.waves.wave : 0,
-      world: data.worlds && G.worldData.byId[data.worlds.current] ? data.worlds.current : null,
-      prestige: data.prestige ? data.prestige.level || 0 : 0,
-      name: data.stats && typeof data.stats.playerName === 'string' ? data.stats.playerName : '',
-    }),
+    summarize: G.summarizeSave, // Vorschau vor dem Import und Kopf der .mbsave-Datei (nur Anzeige)
+  });
+  const slots = new G.SaveSlots({
+    gameId: cfg.gameId,
+    config: cfg.save,
+    migrations: G.saveMigrations,
+    storage: saveManager.storage,
+    summarize: G.summarizeSave,
+    activeSlot: () => saveManager.slot,
   });
 
   // ----- Wellen -----
@@ -886,7 +886,7 @@
       classSelect.close();
       loop.setPaused(false, 'classSelect');
       // Spielstand von vor der Rangliste: laufenden Durchlauf jetzt beginnen
-      if (!leaderboard.current()) leaderboard.startRun(player.classId);
+      if (!leaderboard.current()) leaderboard.startRun(player.classId, undefined, prestige.level);
       stats.highestLevel = Math.max(stats.highestLevel, progression.level);
       stats.highestWave = Math.max(stats.highestWave, waves.wave);
       updateRun();
@@ -909,13 +909,41 @@
   });
   saveManager.on('error', ({ message }) => G.toast(message, 'error', 6000));
 
-  const loadResult = saveManager.load();
-  if (loadResult.status === 'loaded') G.toast(G.t('toast.loaded'), 'success');
-  else if (loadResult.status === 'migrated') G.toast(G.t('toast.migrated', { version: loadResult.fromVersion }), 'success');
-  else if (loadResult.status === 'new') {
-    G.toast(G.t('toast.newGame'), 'info');
-    saveManager.save('new');
+  // Platz öffnen und spielen (einmal pro Sitzung; Platzwechsel = Seite neu laden). Reihenfolge wichtig:
+  // einmalige Sicherung → Gerätestand → Laden (kann migrieren und schreiben) → Autosave.
+  let preBackupAnswer = null; // offene Rückfrage (siehe offerPreBackup)
+  function playSlot(slot) {
+    const { storageKey, backupKey } = slots.keys(slot);
+    saveManager.openSlot(slot, storageKey, backupKey);
+    const pre = slots.ensurePreBackup();
+    if (pre === 'failed') saveManager.hold = true; // nichts schreiben, bis der Spieler geantwortet hat
+    else {
+      slots.select(slot);
+      slots.ensureGlobal();
+    }
+    const result = saveManager.load();
+    if (result.status === 'loaded') G.toast(G.t('toast.loaded'), 'success');
+    else if (result.status === 'migrated') G.toast(G.t('toast.migrated', { version: result.fromVersion }), 'success');
+    else if (result.status === 'new') {
+      G.toast(G.t('toast.newGame'), 'info');
+      saveManager.save('new');
+    }
+    if (pre === 'failed') preBackupAnswer = offerPreBackup(slots.rawText(1)).then(() => slots.select(slot));
+    saveManager.startAutosave();
+    return result;
   }
+
+  // Speicher voll: Rohtext als Datei anbieten (lässt sich wie jeder Export importieren), danach normal weiterspeichern
+  async function offerPreBackup(raw) {
+    loop.setPaused(true, 'preBackup');
+    const ok = await G.confirmDialog({ title: G.t('slots.preFailTitle'), text: G.t('slots.preFailText'), confirmLabel: G.t('slots.preFailOk'), danger: false });
+    if (ok) saveManager.downloadText(raw);
+    saveManager.hold = false;
+    loop.setPaused(false, 'preBackup');
+    saveManager.save('migration');
+  }
+
+  playSlot(slots.selected());
 
   const saveMenu = new G.SaveMenu({
     saveManager,
@@ -933,6 +961,7 @@
   // Prüfung wie beim Import (Prüfsumme, Spiel, Migration). Ohne eigenen Fortschritt auf diesem Gerät direkt übernehmen,
   // sonst erst nach Rückfrage – vorher legt importInspected eine Sicherung des bisherigen Stands an.
   async function receiveTransfer(payload) {
+    await preBackupAnswer;
     let info;
     try {
       info = saveManager.inspectImport(await G.saveTransfer.decode(payload));
@@ -940,7 +969,7 @@
       G.toast(G.t('transfer.failed', { error: err.message }), 'error', 9000);
       return false;
     }
-    if (player.classId) {
+    if (player.classId || saveManager.locked) {
       const here = { summary: saveManager.summarize(saveManager.createSnapshot().data), savedAt: saveManager.lastSavedAt };
       const ok = await G.confirmDialog({
         title: G.t('transfer.confirmTitle'),
@@ -952,7 +981,12 @@
         return false;
       }
     }
-    saveManager.importInspected(info);
+    try {
+      saveManager.importInspected(info);
+    } catch (err) {
+      G.toast(G.t('transfer.failed', { error: err.message }), 'error', 9000);
+      return false;
+    }
     G.toast(G.t('transfer.done'), 'success', 6000);
     return true;
   }
@@ -995,9 +1029,8 @@
   for (const el of document.querySelectorAll('.overlay')) overlayObserver.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 
   applySettings();
-  saveManager.startAutosave();
   loop.start();
 
   // Für Tests in der Browser-Konsole
-  G.game = { receiveTransfer, loop, saveManager, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery };
+  G.game = { receiveTransfer, loop, saveManager, slots, playSlot, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery };
 })();

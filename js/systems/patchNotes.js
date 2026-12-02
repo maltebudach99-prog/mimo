@@ -57,6 +57,15 @@
     deserialize(d) {
       this.lastSeen = isVersion(d.lastSeen) ? d.lastSeen : null;
     }
+
+    // Gerätestand (für alle Plätze), siehe SettingsSystem
+    serializeGlobal() {
+      return this.serialize();
+    }
+
+    applyGlobal(d, { adopt }) {
+      if (d && !adopt && isVersion(d.lastSeen)) this.lastSeen = d.lastSeen;
+    }
   }
 
   G.PatchNotesSystem = PatchNotesSystem;

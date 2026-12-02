@@ -10,6 +10,12 @@
 // Format im localStorage:
 //   { game: 'magierballerung', version: 1, savedAt: '2026-…', data: { player: {...}, ... } }
 //
+// Plätze (ab 0.4, js/save/slots.js): Ohne aktiven Platz (storageKey null, Titelbildschirm) wird nichts geschrieben;
+// openSlot() legt genau einen Platz fest. Neuere oder unlesbare Stände sperren den Platz (locked): Geschrieben wird erst
+// nach bewusster Wahl (Import, Sicherung, Zurücksetzen).
+// Gerätestand (globalKey): Systeme mit serializeGlobal()/applyGlobal(daten, { slot, adopt }) teilen Werte zwischen den
+// Plätzen (Einstellungen, Rangliste, gesehene Patchnotes). Sie stehen zusätzlich in jedem Spielstand.
+//
 // Export (ab 0.3, Datei „.mbsave“ und kopierbarer Text – gleicher Inhalt, taugt später als Steam-Cloud-Datei):
 //   'MBSAVE2:' + Base64(JSON { game, format: 2, gameVersion, savedAt, summary, checksum, save })
 //   save = Spielstand wie oben, checksum = FNV-1a (32 Bit, hex) über JSON.stringify(save) – erkennt beschädigte
@@ -21,6 +27,7 @@
   const EXPORT_PREFIX = 'MAGIERBALLERUNG-SAVE:'; // bis 0.2 (wird weiter gelesen)
   const MBSAVE_PREFIX = 'MBSAVE2:';               // ab 0.3
   const FILE_EXTENSION = '.mbsave';
+  const GLOBAL_FORMAT = 1;                        // Gerätestand (globalKey)
 
   class SaveError extends Error {
     constructor(message) {
@@ -68,6 +75,11 @@
       current = next;
     }
     return { save: current, fromVersion, migrated: version !== fromVersion };
+  }
+
+  // Gültiger Spielstand aus einer neueren Spielversion?
+  function isNewerSave(save, gameId, version) {
+    return isPlainObject(save) && save.game === gameId && Number.isInteger(save.version) && save.version > version;
   }
 
   // Prüfsumme FNV-1a (32 Bit) als 8-stellige Hexzahl
@@ -146,8 +158,15 @@
   class SaveManager {
     constructor(options) {
       this.gameId = options.gameId;
-      this.storageKey = options.storageKey;
-      this.backupKey = options.backupKey;
+      this.storageKey = options.storageKey || null; // null = kein Platz aktiv
+      this.backupKey = options.backupKey || null;
+      this.slot = options.storageKey ? 1 : null;
+      this.globalKey = options.globalKey || null;
+      // () => true: Das Gerät hat schon einen Spielstand → Import ändert Einstellungen/gesehene Patchnotes nicht
+      this.keepDevice = options.keepDevice || (() => true);
+      this.locked = null; // Meldung, wenn der Platz nicht überschrieben werden darf
+      this.hold = false;  // true: Speichern ruht, bis eine Rückfrage beantwortet ist
+      this._globalText = null;
       this.autosaveIntervalMs = options.autosaveIntervalMs;
       this.exportFilePrefix = options.exportFilePrefix || 'spielstand';
       this.version = options.migrations.CURRENT_VERSION;
@@ -165,6 +184,15 @@
       this._onVisibilityChange = () => {
         if (document.visibilityState === 'hidden') this.save('hidden');
       };
+    }
+
+    // Legt den Platz für diese Sitzung fest. Wechsel nur über Neuladen der Seite, sonst würden sich Plätze vermischen
+    // (reset() von Meisterschaft, Rangliste und Einstellungen behält absichtlich Werte).
+    openSlot(slot, storageKey, backupKey) {
+      if (this.storageKey && this.storageKey !== storageKey) throw new Error('Es ist schon ein anderer Platz aktiv.');
+      this.slot = slot;
+      this.storageKey = storageKey;
+      this.backupKey = backupKey;
     }
 
     // ----- Registrierung & Events -----
@@ -199,6 +227,12 @@
     }
 
     save(reason = 'manual') {
+      if (!this.storageKey || this.hold) return false;
+      if (this.locked) {
+        // Nicht bei jedem Autosave melden, nur wenn jemand bewusst speichert oder neu beginnt
+        if (reason === 'manual' || reason === 'class') this._emit('error', { action: 'save', message: this.locked });
+        return false;
+      }
       if (!this.storage) {
         this._emit('error', { action: 'save', message: G.t('saveError.noStorageSave') });
         return false;
@@ -206,6 +240,7 @@
       try {
         this.storage.setItem(this.storageKey, JSON.stringify(this.createSnapshot()));
         this.lastSavedAt = new Date();
+        this._saveGlobal();
         this._emit('saved', { reason });
         return true;
       } catch (err) {
@@ -215,9 +250,54 @@
       }
     }
 
+    // ----- Gerätestand (für alle Plätze) -----
+
+    _collectGlobal() {
+      const data = {};
+      for (const [key, system] of this.systems) if (system.serializeGlobal) data[key] = system.serializeGlobal();
+      return data;
+    }
+
+    // Gespeicherter Gerätestand oder null (fehlt/unlesbar)
+    readGlobal() {
+      if (!this.storage || !this.globalKey) return null;
+      try {
+        const g = JSON.parse(this.storage.getItem(this.globalKey));
+        return isPlainObject(g) && g.game === this.gameId && isPlainObject(g.data) ? g : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    _saveGlobal() {
+      if (!this.storage || !this.globalKey) return;
+      const text = JSON.stringify({ game: this.gameId, format: GLOBAL_FORMAT, data: this._collectGlobal() });
+      if (text === this._globalText) return; // unverändert
+      const stored = this.readGlobal();
+      if (stored && stored.format > GLOBAL_FORMAT) return; // von einer neueren Spielversion: nicht überschreiben
+      try {
+        this.storage.setItem(this.globalKey, text);
+        this._globalText = text;
+      } catch (err) {
+        // Speicher voll: Der Platz selbst ist gespeichert und enthält dieselben Werte noch einmal
+      }
+    }
+
+    // device: Gerätestand ({ systemKey: Daten }) oder null; adopt: Werte aus dem geladenen Stand gelten für das Gerät
+    _applyGlobal(device, adopt) {
+      if (!this.globalKey) return;
+      for (const [key, system] of this.systems) {
+        if (system.applyGlobal) system.applyGlobal((device && device[key]) || null, { slot: this.slot, adopt: !!adopt });
+      }
+    }
+
     // ----- Laden -----
 
     load() {
+      if (!this.storageKey) throw new Error('Kein Platz aktiv.');
+      this.locked = null;
+      const stored = this.readGlobal();
+      const device = stored ? stored.data : null;
       if (!this.storage) {
         this._resetSystems();
         this._emit('error', { action: 'load', message: G.t('saveError.noStorageLoad') });
@@ -227,34 +307,37 @@
       const raw = this.storage.getItem(this.storageKey);
       if (raw === null) {
         this._resetSystems();
+        this._applyGlobal(device);
         return this._finishLoad('new');
       }
 
+      let prepared;
+      let parsed;
       try {
-        let parsed;
         try {
           parsed = JSON.parse(raw);
         } catch (err) {
           throw new SaveError(G.t('saveError.corruptStored'));
         }
-        const prepared = this._prepare(parsed);
-        this._applyData(prepared.save.data);
-        if (prepared.migrated) {
-          this._writeBackup(raw); // Original vor der Migration aufbewahren
-          this.save('migration');
-          return this._finishLoad('migrated', { fromVersion: prepared.fromVersion });
-        }
-        this.lastSavedAt = parsed.savedAt ? new Date(parsed.savedAt) : null;
-        return this._finishLoad('loaded');
+        prepared = this._prepare(parsed);
       } catch (err) {
-        this._writeBackup(raw);
+        // Neuere oder unlesbare Stände bleiben unverändert liegen, der Platz wird gesperrt
+        const status = isNewerSave(parsed, this.gameId, this.version) ? 'newer' : 'corrupt';
         this._resetSystems();
-        this._emit('error', {
-          action: 'load',
-          message: G.t('saveError.startedNew', { error: err.message }),
-        });
-        return this._finishLoad('corrupt');
+        this._applyGlobal(device);
+        this.locked = G.t('saveError.locked', { error: err.message });
+        this._emit('error', { action: 'load', message: this.locked });
+        return this._finishLoad(status);
       }
+      const complete = this._applyData(prepared.save.data);
+      this._applyGlobal(device);
+      if (prepared.migrated || !complete) this._writeBackup(raw); // Original aufbewahren
+      if (prepared.migrated) {
+        this.save('migration');
+        return this._finishLoad('migrated', { fromVersion: prepared.fromVersion });
+      }
+      this.lastSavedAt = parsed.savedAt ? new Date(parsed.savedAt) : null;
+      return this._finishLoad('loaded');
     }
 
     _finishLoad(status, extra) {
@@ -289,6 +372,7 @@
           message: G.t('saveError.partial', { keys: failed.join(', ') }),
         });
       }
+      return failed.length === 0;
     }
 
     _resetSystems() {
@@ -297,21 +381,44 @@
 
     // ----- Sicherung (ein Slot) -----
 
+    // false = Sicherung konnte nicht geschrieben werden (Speicher voll)
     _writeBackup(raw) {
-      if (!this.storage || raw == null) return;
+      if (!this.storage || !this.backupKey || raw == null) return true;
       try {
         this.storage.setItem(this.backupKey, raw);
+        return true;
       } catch (err) {
-        // Sicherung ist optional – Fehler hier dürfen das Spiel nicht blockieren.
+        return false; // beim Laden ohne Folgen; vor dem Überschreiben siehe _backupCurrentState
       }
     }
 
-    _backupCurrentState() {
-      this._writeBackup(JSON.stringify(this.createSnapshot()));
+    // Vor dem Überschreiben (Import, Wiederherstellen, Zurücksetzen): Ohne Sicherung wird nichts ersetzt.
+    // Gesperrter Platz: Gesichert wird der liegende Rohtext, nicht der leere Spielzustand. Ist er unlesbar, bleibt eine
+    // vorhandene lesbare Sicherung stehen (außer sie wird gerade zurückgeholt: force).
+    _backupCurrentState(force) {
+      let raw;
+      if (this.locked && this.storage) {
+        raw = this.storage.getItem(this.storageKey);
+        const backup = this.storage.getItem(this.backupKey);
+        if (!force && this._readable(backup) && !this._readable(raw)) return;
+      } else {
+        raw = JSON.stringify(this.createSnapshot());
+      }
+      if (!this._writeBackup(raw)) throw new SaveError(G.t('saveError.backupFailed'));
+    }
+
+    // Lesbar = gültiger Spielstand, auch aus einer neueren Spielversion
+    _readable(raw) {
+      try {
+        validateSave(JSON.parse(raw), this.gameId);
+        return true;
+      } catch (err) {
+        return false;
+      }
     }
 
     hasBackup() {
-      return !!this.storage && this.storage.getItem(this.backupKey) !== null;
+      return !!this.storage && !!this.backupKey && this.storage.getItem(this.backupKey) !== null;
     }
 
     // Tauscht aktuellen Stand und Sicherung (zweimal ausführen = rückgängig).
@@ -319,8 +426,11 @@
       const raw = this.storage && this.storage.getItem(this.backupKey);
       if (!raw) throw new SaveError(G.t('saveError.noBackup'));
       const prepared = this._prepare(parseSaveText(raw));
-      this._backupCurrentState();
+      const device = this._collectGlobal();
+      this._backupCurrentState(true);
+      this.locked = null;
       this._applyData(prepared.save.data);
+      this._applyGlobal(device);
       this.save('restore');
       return this._finishLoad('restored');
     }
@@ -361,7 +471,11 @@
     }
 
     downloadExport() {
-      const blob = new Blob([this.exportString()], { type: 'text/plain;charset=utf-8' });
+      this.downloadText(this.exportString());
+    }
+
+    downloadText(text) {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -380,8 +494,12 @@
 
     importInspected(info) {
       const prepared = info.prepared;
+      const device = this._collectGlobal();
+      const adopt = !this.keepDevice();
       this._backupCurrentState();
+      this.locked = null;
       this._applyData(prepared.save.data);
+      this._applyGlobal(device, adopt);
       this.save('import');
       return this._finishLoad('imported', { fromVersion: prepared.fromVersion });
     }
@@ -390,6 +508,7 @@
 
     resetAll() {
       this._backupCurrentState();
+      this.locked = null;
       if (this.storage) this.storage.removeItem(this.storageKey);
       this._resetSystems();
       this.save('reset');
@@ -418,5 +537,5 @@
 
   G.SaveError = SaveError;
   G.SaveManager = SaveManager;
-  G.SaveFormat = Object.freeze({ EXPORT_PREFIX, MBSAVE_PREFIX, FILE_EXTENSION, validateSave, migrateSave, parseSaveText, checksum, buildEnvelope });
+  G.SaveFormat = Object.freeze({ EXPORT_PREFIX, MBSAVE_PREFIX, FILE_EXTENSION, validateSave, migrateSave, isNewerSave, parseSaveText, checksum, buildEnvelope, GLOBAL_FORMAT });
 })();

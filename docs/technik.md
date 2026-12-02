@@ -11,6 +11,11 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 - Kurzlebige Objekte (Projektile, Effekte, Schadenszahlen) nur über `G.Pool`.
 - Ereignisse: Systeme melden Spielereignisse über `G.EventBus` (in main.js verdrahtet: enemyKilled, waveStarted, waveCompleted, levelUp, chestOpened, itemFound, glueglueGained, abilityUsed, …). Statistik, Quests und Rangliste hören nur zu – neue Zähler/Quests dort anbinden, nicht in die Spiellogik einbauen.
 
+- Spielstand-Plätze (ab 0.4): Schlüssel in `G.config.save` (`slotKeys`, `preBackupKey`, `slotsKey`, `globalKey`); neue Schlüssel immer auch in
+  `datenschutz.html` Abschnitt 5. `js/save/slots.js` verwaltet nicht gespielte Plätze, der SaveManager nur den geöffneten (`openSlot`, einmal pro
+  Sitzung; Wechsel = Seite neu laden). `locked` = neuerer/unlesbarer Stand, wird erst durch Import/Sicherung/Zurücksetzen ersetzt.
+  Werte für alle Plätze: im System `serializeGlobal()` und `applyGlobal(daten, { slot, adopt })` ergänzen (settings, leaderboard, patchnotes).
+- Testseiten mit Spiel-iframe: `tests/save-keys.js` einbinden (`SaveKeys.isolate()` vor dem Laden, `SaveKeys.restore()` am Ende).
 ## 2. Kampf, Zielen & Spielerwerte
 - Zielen: Mausposition immer über `camera.screenToWorld()` in Weltkoordinaten umrechnen (nie Bildschirmkoordinaten direkt mit Weltpositionen vergleichen).
 - Kampfziele (Puppen, später Monster) brauchen: `x, y, radius, isAlive(), takeDamage(amount), update(dt), render(ctx)` und werden mit `combat.addTarget()` angemeldet.

@@ -49,6 +49,15 @@
         if (typeof def[key] === typeof d[key]) this.set(key, d[key]);
       }
     }
+
+    // Gerätestand (für alle Plätze): gewinnt gegen die Kopie im Spielstand; adopt = Import auf einem neuen Gerät
+    serializeGlobal() {
+      return this.serialize();
+    }
+
+    applyGlobal(d, { adopt }) {
+      if (d && !adopt) this.deserialize(d);
+    }
   }
 
   G.SettingsSystem = SettingsSystem;

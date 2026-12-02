@@ -304,7 +304,12 @@
       });
       if (!ok) return;
       const wipeMastery = this.mastery && G.confirmDialog.checked;
-      this.save.resetAll();
+      try {
+        this.save.resetAll();
+      } catch (err) {
+        G.toast(err.message, 'error', 6000); // Sicherung nicht möglich → nichts zurückgesetzt
+        return;
+      }
       // Meisterschaft übersteht das Zurücksetzen – außer mit Häkchen
       if (wipeMastery) {
         this.mastery.wipe();

@@ -15,6 +15,7 @@
   <div id="summary">läuft …</div>
   <ul id="results"></ul>
 
+  <script src="save-keys.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -26,10 +27,7 @@
     function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
     const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps * Math.max(1, Math.abs(b));
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    const KEYS = ['magierballerung.save', 'magierballerung.save.backup'];
-    const backup = {};
-    for (const k of KEYS) backup[k] = localStorage.getItem(k);
+    SaveKeys.isolate();
     const frame = document.createElement('iframe');
     frame.src = '../index.html';
     document.body.appendChild(frame);
@@ -147,9 +145,9 @@
     });
 
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
-    for (const k of KEYS) { if (backup[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, backup[k]); }
+    SaveKeys.restore();
     await test('Eigener Spielstand wiederhergestellt', () => {
-      for (const k of KEYS) assert(localStorage.getItem(k) === backup[k], k);
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
     });
 
     const passed = results.filter((r) => r.ok).length;

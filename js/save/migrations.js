@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 13,
+    CURRENT_VERSION: 14,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -153,6 +153,15 @@
       // kein laufender Lauf); die aktuelle Saison wird beim Laden aus der Uhr bestimmt.
       12: function (save) {
         if (!save.data.mastery) save.data.mastery = { season: 0, maxTime: 0, thirdPage: false, classes: {}, run: null };
+        return save;
+      },
+      // 13 → 14 (Spielversion 0.4): drei Spielstand-Plätze. Der laufende Ranglisten-Eintrag merkt sich seinen Platz
+      // (alte Stände gehören immer zu Platz 1). Den Gerätestand legt der Startablauf an (js/save/slots.js).
+      13: function (save) {
+        const lb = save.data.leaderboard;
+        if (lb && Array.isArray(lb.runs)) {
+          for (const r of lb.runs) if (r && typeof r === 'object') r.slot = r.id === lb.currentRunId ? 1 : null;
+        }
         return save;
       },
     }),
