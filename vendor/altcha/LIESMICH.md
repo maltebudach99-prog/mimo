@@ -7,5 +7,5 @@
 - Geprüft: keine Nachlade-Imports, Netzwerkzugriff nur auf die eingestellte `challenge`-Adresse (kein `verifyUrl`
   gesetzt), Rechen-Worker aus eingebettetem Code, Cookie nur bei aktiver Option `setCookie` (hier nicht gesetzt).
 - Lizenz: ALTCHA ist Open Source unter der MIT-Lizenz (https://github.com/altcha-org/altcha), Svelte ebenfalls MIT.
-  Den Lizenztext vor einer Veröffentlichung auf Steam/als App mit ausliefern.
+  Die Lizenztexte liegen in `LICENSE.txt` (verlinkt unter 
 - Aktualisieren: neue Version von derselben Adresse laden, erneut prüfen (Netzwerk/Cookies), Datum oben anpassen.

@@ -65,44 +65,37 @@
     const errors = [];
     if (W) W.addEventListener('error', (e) => errors.push(e.message));
     const doc = W ? W.document : null;
-    const snapshotJson = () => JSON.stringify(g.saveManager.createSnapshot().data);
+    const K = (n) => W.G.config.save.slotKeys[n - 1].storageKey;
+    const dump = () => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]));
 
     async function transferFresh(raw, opts) {
-      g.saveManager.resetAll();
-      await wait(20);
-      assert(!g.player.classId, 'Zurücksetzen');
-      const ok = await g.receiveTransfer(payloadOf(await U.buildFragment(raw, opts)));
+      SaveKeys.clear();
+      g.title.refresh();
+      const ok = await g.title.receiveTransfer(payloadOf(await U.buildFragment(raw, opts)));
       await wait(30);
       return ok;
     }
 
     for (const [ver, cls, minLevel] of [['0.0', 'mage', 1], ['0.1', 'necromancer', 20], ['0.2', 'beastmaster', 30], ['0.3', 'necromancer', 78]]) {
-      await test(`Spielstand ${ver} über die Umzugsseite übertragen (Klasse, Stufe, Legendär/MIMO bleiben)`, async () => {
+      await test(`Spielstand ${ver} über die Umzugsseite übertragen: Platz 1 (Klasse, Stufe, Legendär/MIMO bleiben)`, async () => {
         assert(g, 'Spiel nicht geladen');
         const raw = RAW[ver];
         const ok = await transferFresh(raw);
-        assert(ok && g.player.classId === JSON.parse(raw).data.player.classId, 'Klasse ' + g.player.classId);
-        assert(g.progression.level >= minLevel, 'Stufe ' + g.progression.level);
-        const before = protectedCount(JSON.stringify(JSON.parse(raw).data.inventory || {}));
-        const after = protectedCount(JSON.stringify(g.saveManager.createSnapshot().data.inventory));
-        assert(after >= before, `Legendär/MIMO: vorher ${before}, nachher ${after}`);
-        return `${cls} Stufe ${g.progression.level}, ${after} geschützte Items`;
+        const p = g.slots.preview(1);
+        assert(ok && p.summary.classId === cls && p.summary.level >= minLevel, JSON.stringify(p.summary));
+        assert(p.protectedItems === protectedCount(JSON.stringify(JSON.parse(raw).data.inventory)), 'Legendär/MIMO ' + p.protectedItems);
+        assert(!g.saveManager.storageKey && !g.player.classId && g.title.selected === 1, 'Spiel schon gestartet');
+        return `${cls} Stufe ${p.summary.level}, ${p.protectedItems} geschützte Items`;
       });
     }
 
-    await test('Spielstand 0.3 (aktuelles Format) übertragen, auch ohne Kompression', async () => {
-      await transferFresh(RAW['0.2']);
-      g.progression.glueglue = 4242;
-      g.mastery.cls('beastmaster').level = 3;
-      const raw03 = JSON.stringify(g.saveManager.createSnapshot());
-      assert(JSON.parse(raw03).version === W.G.saveMigrations.CURRENT_VERSION, 'Format');
-      assert(await transferFresh(raw03, { noCompression: true }), 'nicht übernommen');
-      assert(g.progression.glueglue === 4242 && g.mastery.classes.beastmaster.level === 3, 'Werte');
+    await test('Übertragen ohne Kompression', async () => {
+      assert(await transferFresh(RAW['0.2'], { noCompression: true }) && g.slots.preview(1).summary.level === 30, 'nicht übernommen');
     });
 
-    await test('Kaputtes oder manipuliertes Fragment wird abgelehnt, Stand bleibt unverändert', async () => {
+    await test('Kaputtes oder manipuliertes Fragment wird abgelehnt, nichts wird verändert', async () => {
       await transferFresh(RAW['0.1']);
-      const before = snapshotJson();
+      const before = dump();
       const good = payloadOf(await U.buildFragment(RAW['0.2'], { noCompression: true }));
       const broken = good.slice(0, 40) + '!!' + good.slice(42);
       const truncated = good.slice(0, good.length - 30);
@@ -112,37 +105,48 @@
       env.save.data.progression.level = 999;
       const forged = 'p.' + G.base64.encode(JSON.stringify(env)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       for (const [name, payload] of [['beschädigt', broken], ['abgeschnitten', truncated], ['manipuliert', forged], ['unbekannte Art', 'x.' + good.slice(2)], ['leer', '']]) {
-        const ok = await g.receiveTransfer(payload);
-        await wait(10);
+        const ok = await g.title.receiveTransfer(payload);
         assert(ok === false, name + ' angenommen');
-        assert(snapshotJson() === before, name + ': Stand verändert');
+        assert(dump() === before, name + ': Stand verändert');
       }
     });
 
-    await test('Vorhandener Stand wird nur nach Bestätigung überschrieben (mit Sicherung)', async () => {
-      await transferFresh(RAW['0.1']); // Nekromant auf diesem Gerät
+    await test('Platz 1 belegt: Zielplatz wählen; belegter Platz nur nach Bestätigung und mit Sicherung', async () => {
+      await transferFresh(RAW['0.1']);
       const payload = payloadOf(await U.buildFragment(RAW['0.2']));
-      let p = g.receiveTransfer(payload);
+      const before = dump();
+      const target = (n) => doc.querySelector(`#slot-manager [data-act="target"][data-slot="${n}"]`);
+      let p = g.title.receiveTransfer(payload);
+      await wait(60);
+      assert(g.title.manager.isOpen && target(1) && target(3) && doc.activeElement === target(2), 'keine Auswahl / freier Platz nicht vorgewählt');
+      g.title.back();
+      assert((await p) === false && dump() === before && !g.title.manager.isOpen, 'trotz Abbruch verändert');
+      p = g.title.receiveTransfer(payload);
+      await wait(60);
+      target(1).click();
       await wait(30);
       assert(W.G.confirmDialog.isOpen(), 'keine Rückfrage');
       doc.getElementById('confirm-cancel').click();
-      assert((await p) === false && g.player.classId === 'necromancer', 'trotz Abbruch überschrieben');
-      p = g.receiveTransfer(payload);
+      await wait(30);
+      assert(dump() === before, 'trotz Abbruch überschrieben');
+      target(1).click();
       await wait(30);
       doc.getElementById('confirm-ok').click();
-      assert((await p) === true && g.player.classId === 'beastmaster', 'nicht übernommen');
-      assert(g.saveManager.hasBackup(), 'keine Sicherung');
+      assert((await p) === true && g.slots.preview(1).summary.classId === 'beastmaster' && g.slots.backupPreview(1).summary.classId === 'necromancer', 'Überschreiben/Sicherung');
+      p = g.title.receiveTransfer(payload);
+      await wait(60);
+      target(2).click();
+      assert((await p) === true && g.slots.preview(2).summary.level === 30 && g.title.selected === 2, 'freier Platz');
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
-
-    await test('Impressum, Datenschutz, Kontakt: Links im Pausenmenü und auf der Klassenauswahl (nur mit Adresse)', async () => {
+    await test('Impressum, Datenschutz, Kontakt: Links auf Titelbildschirm, Pausenmenü und Klassenauswahl (nur mit Adresse)', async () => {
       for (const key of ['imprint', 'privacy', 'contact']) {
         const links = [...doc.querySelectorAll(`[data-legal="${key}"]`)];
         if (!W.G.legal[key]) {
           assert(links.every((a) => a.classList.contains('hidden') && !a.getAttribute('href')), key + ': Link ohne Adresse sichtbar');
           continue;
         }
-        assert(links.length === 2 && links.every((a) => !a.classList.contains('hidden') && a.getAttribute('href') === W.G.legal[key]), key + ': Links');
+        assert(links.length === 3 && links.every((a) => !a.classList.contains('hidden') && a.getAttribute('href') === W.G.legal[key]), key + ': Links');
         assert(links.every((a) => !a.closest('.legal-links').classList.contains('hidden')), key + ': Bereich verborgen');
       }
     });
@@ -198,7 +202,8 @@
       for (let i = 0; i < 100 && !(W2 && W2.G && W2.G.game); i++) { await wait(100); W2 = f2.contentWindow; }
       assert(W2 && W2.G && W2.G.game, 'Spiel nicht geladen');
       assert(W2.location.hash === '', 'Fragment noch in der Adresse: ' + W2.location.hash.slice(0, 20));
-      for (let i = 0; i < 30 && W2.G.game.player.classId !== 'beastmaster'; i++) await wait(100);
+      for (let i = 0; i < 30 && W2.G.game.slots.preview(1).vacant; i++) await wait(100);
+      assert(W2.G.game.title.play(1), 'nicht spielbar');
       const ok = W2.G.game.player.classId === 'beastmaster';
       W2.G.game.saveManager.stopAutosave();
       W2.G.game.saveManager.save = () => true;

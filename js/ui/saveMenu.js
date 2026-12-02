@@ -22,9 +22,11 @@
 
   class SaveMenu {
     // mastery (optional): Klassen-Meisterschaft – „Lauf beenden“ und Häkchen „Auch Meisterschaft löschen“
-    constructor({ saveManager, loop, input, playStats, settings, canOpenSettings, onSettingsChanged, mastery, onEndRun }) {
+    constructor({ saveManager, loop, input, playStats, settings, canOpenSettings, onSettingsChanged, mastery, onEndRun, onToTitle }) {
       this.mastery = mastery || null;
       this.onEndRun = onEndRun || null;
+      this.onToTitle = onToTitle || null;
+      this.settingsOnly = false; // auf dem Titelbildschirm: nur die Einstellungen, 
       this.save = saveManager;
       this.loop = loop;
       this.input = input;
@@ -115,8 +117,17 @@
       this.root.classList.remove('hidden');
     }
 
+    openSettingsOnly() {
+      this.settingsOnly = true;
+      this.root.classList.add('settings-only');
+      this.open();
+      this.showView('settings');
+    }
+
     close() {
       this.isOpen = false;
+      this.settingsOnly = false;
+      this.root.classList.remove('settings-only');
       this.root.classList.add('hidden');
       this.loop.setPaused(false, 'menu');
     }
@@ -184,7 +195,8 @@
           this.showView('import');
           break;
         case 'back':
-          this.showView('main');
+          if (this.settingsOnly) this.close();
+          else this.showView('main');
           break;
         case 'copy-export':
           await this._copyExport();
@@ -201,6 +213,9 @@
           break;
         case 'reset':
           await this._reset();
+          break;
+        case 'to-title':
+          if (this.onToTitle) await this.onToTitle();
           break;
         case 'end-run':
           await this._endRun();

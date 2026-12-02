@@ -40,6 +40,7 @@
     document.body.appendChild(frame);
     let W = null;
     for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    if (W && W.G && W.G.game) W.G.game.title.play(1); // Titelbildschirm → Platz 1
     const errors = [];
     if (W) {
       W.addEventListener('error', (e) => errors.push(e.message));

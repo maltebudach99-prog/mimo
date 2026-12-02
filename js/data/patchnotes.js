@@ -11,7 +11,13 @@
       date: null,
       title: 'Sturmgipfel',
       sections: {
+        Neu: [
+          'Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.',
+          'Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.',
+        ],
         Verbesserungen: [
+          'Nach einem Update öffnen sich die Patchnotes nicht mehr von selbst. Ein „NEU“-Abzeichen auf dem Titelbildschirm zeigt dir, dass es Neues gibt.',
+          'Über das Menü (Esc) kommst du zurück zum Titelbildschirm.',
           'Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.',
           'Beim Importieren bleiben deine Einstellungen auf diesem Gerät erhalten, und die Ranglisten werden zusammengeführt.',
           'Ist der Speicher des Browsers voll, wird beim Importieren und Zurücksetzen nichts mehr ohne Sicherung ersetzt.',

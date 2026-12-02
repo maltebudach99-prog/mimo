@@ -35,14 +35,15 @@
     SaveKeys.isolate();
 
     // Spiel starten (frischer iframe = neue Sitzung) und wieder beenden, ohne dass es noch etwas schreibt
-    async function boot() {
+    async function boot(slot = 1) {
       const frame = document.createElement('iframe');
       frame.src = '../index.html';
       document.body.appendChild(frame);
       let W = null;
       for (let i = 0; i < 150 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
       assert(W && W.G && W.G.game, 'Spiel nicht geladen');
-      return { W, G: W.G, g: W.G.game, quit(write) {
+      const started = W.G.game.title.play(slot);
+      return { W, G: W.G, g: W.G.game, started, quit(write) {
         W.G.game.saveManager.stopAutosave();
         if (write) W.G.game.saveManager.save('close');
         W.G.game.saveManager.save = () => true;
@@ -158,6 +159,50 @@
       assert([...st.map.keys()].sort().join() === [C.globalKey, C.slotsKey].sort().join(), 'übrig: ' + [...st.map.keys()].join());
     });
 
+    await test('Sicherung von vor 0.4 zurückholen: aktueller Stand wird Sicherung, sie selbst bleibt erhalten', () => {
+      const st = memory({ [K(1).storageKey]: RAW['0.3'] });
+      const s = slotsOn(st);
+      assert(s.preBackupPreview() === null, 'Eintrag ohne Sicherung');
+      throws(() => s.restorePreBackup(), 'ohne Sicherung');
+      s.ensurePreBackup();
+      st.setItem(K(1).storageKey, RAW['0.1']);
+      const p = s.preBackupPreview();
+      assert(p.summary.classId === 'necromancer' && p.summary.level === 78 && p.savedAt, 'Vorschau');
+      s.restorePreBackup();
+      assert(s.preview(1).summary.level === 78 && s.read(1).save.data.inventory.items.length === 117, 'nicht wiederhergestellt');
+      assert(st.getItem(K(1).backupKey) === RAW['0.1'] && st.getItem(C.preBackupKey) === RAW['0.3'], 'Sicherungen');
+      // Export der Sicherung: unveränderter Text, lässt sich wieder importieren
+      s.importTo(2, s.preBackupText());
+      assert(s.preview(2).summary.level === 78, 'Export');
+      // zweites Mal (Platz 1 leer) und bei vollem Speicher
+      s.remove(1);
+      s.restorePreBackup();
+      assert(s.preview(1).summary.level === 78, 'leerer Platz');
+      st.full.add(K(1).backupKey);
+      st.setItem(K(1).storageKey, RAW['0.2']);
+      const before = st.dump();
+      throws(() => s.restorePreBackup(), 'Speicher voll');
+      assert(st.dump() === before, 'trotz Fehler verändert');
+      const broken = memory({ [K(1).storageKey]: RAW['0.2'], [C.preBackupKey]: '{Murks' });
+      assert(slotsOn(broken).preBackupPreview().status === 'unreadable', 'unlesbar');
+      throws(() => slotsOn(broken).restorePreBackup(), 'unlesbar');
+      assert(broken.getItem(K(1).storageKey) === RAW['0.2'], 'Platz verändert');
+      throws(() => slotsOn(st, 1).restorePreBackup(), 'gespielter Platz');
+    });
+
+    await test('Freier Platz: Stand ohne Klasse gilt als frei und verdrängt keine Sicherung', () => {
+      const blank = JSON.parse(RAW.leer);
+      blank.data.player.classId = null;
+      const st = memory({ [K(1).storageKey]: JSON.stringify(blank), [K(1).backupKey]: RAW['0.3'], [K(2).storageKey]: RAW['0.1'] });
+      const s = slotsOn(st);
+      assert(s.preview(1).vacant && !s.preview(2).vacant && s.preview(3).vacant, 'frei/belegt');
+      s.copy(2, 1);
+      assert(s.preview(1).summary.level === 20 && st.getItem(K(1).backupKey) === RAW['0.3'], 'Sicherung verdrängt');
+      blank.data.mastery.classes = { mage: { level: 2 } };
+      st.setItem(K(3).storageKey, JSON.stringify(blank));
+      assert(!s.preview(3).vacant, 'Meisterschaft übersehen');
+    });
+
     await test('Speicher voll: Löschen, Kopieren, Import und Tauschen lassen alles, wie es war', () => {
       const init = { [K(1).storageKey]: RAW['0.3'], [K(2).storageKey]: RAW['0.1'], [K(2).backupKey]: RAW['0.2'] };
       for (const fullKey of [K(2).backupKey, K(2).storageKey]) {
@@ -247,8 +292,7 @@
       localStorage.setItem(K(1).storageKey, RAW['0.3']);
       (await boot()).quit(true);
       const slot1 = localStorage.getItem(K(1).storageKey);
-      localStorage.setItem(C.slotsKey, JSON.stringify({ selected: 2, preBackup: true }));
-      const b = await boot();
+      const b = await boot(2);
       try {
         const g = b.g;
         assert(g.saveManager.slot === 2 && !g.player.classId && g.progression.level === 1 && g.inventory.count === 0, 'nicht leer');
@@ -259,12 +303,11 @@
         g.saveManager.save('test');
         assert(g.leaderboard.runs.filter((r) => r.slot).map((r) => r.slot).sort().join() === '1,2', 'laufende Einträge');
         let threw = false;
-        try { g.playSlot(1); } catch (e) { threw = true; }
+        try { g.saveManager.openSlot(1, K(1).storageKey, K(1).backupKey); } catch (e) { threw = true; }
         assert(threw, 'Platzwechsel ohne Neuladen möglich');
       } finally { b.quit(); }
       assert(localStorage.getItem(K(1).storageKey) === slot1, 'Platz 1 verändert');
       // zurück zu Platz 1: eigener Fortschritt, geänderte Einstellung gilt für alle Plätze
-      localStorage.setItem(C.slotsKey, JSON.stringify({ selected: 1, preBackup: true }));
       const a = await boot();
       try {
         assert(a.g.player.classId === 'necromancer' && a.g.mastery.classes.necromancer.level === 8 && a.g.prestige.level === 2, 'Platz 1');
@@ -285,7 +328,7 @@
       } finally { b.quit(); }
     });
 
-    await test('Stand aus neuerer Version und unlesbarer Stand: Spiel startet, Schließen und Autosave lassen ihn unberührt', async () => {
+    await test('Stand aus neuerer Version und unlesbarer Stand: Titelbildschirm startet ihn nicht, Schließen und Autosave lassen ihn unberührt', async () => {
       for (const raw of [JSON.stringify({ game: G.config.gameId, version: 999, savedAt: null, data: {} }), '{Murks']) {
         SaveKeys.clear();
         localStorage.setItem(K(1).storageKey, raw);
@@ -294,7 +337,7 @@
         b.W.dispatchEvent(new b.W.Event('pagehide'));
         const now = localStorage.getItem(K(1).storageKey);
         b.quit();
-        assert(b.g.saveManager.locked && now === raw && localStorage.getItem(K(1).storageKey) === raw, 'überschrieben: ' + raw.slice(0, 20));
+        assert(!b.started && !b.g.saveManager.storageKey && now === raw && localStorage.getItem(K(1).storageKey) === raw, 'überschrieben: ' + raw.slice(0, 20));
       }
     });
 

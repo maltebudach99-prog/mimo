@@ -91,5 +91,8 @@
     return obj;
   }
 
-  G.summonData = deepFreeze({ souls, allies, servants, defs });
+  // Titelbildschirm: Wesen neben der Figur. Klassen mit Bestie zeigen classes.js summons.beast, Seelensammler diese Diener.
+  const titleServants = ['shadowKnight', 'shadowKnight'];
+
+  G.summonData = deepFreeze({ souls, allies, servants, defs, titleServants });
 })();

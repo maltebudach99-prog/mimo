@@ -2,7 +2,7 @@
 // Reine Speicher-Logik ohne DOM – der Titelbildschirm (Etappe 0b) nutzt genau diese Funktionen.
 //
 // Geschrieben wird nur in: select(), ensurePreBackup(), ensureGlobal(), copy(), remove(), restoreBackup(), importTo(),
-// rename(). Alles andere (preview, list, rawText, globalData …) liest nur.
+// rename(), restorePreBackup(), updateGlobal(). Alles andere (preview, list, rawText, globalData …) liest nur.
 // Der gerade gespielte Platz gehört dem SaveManager: Verwaltungsfunktionen lehnen ihn ab.
 (function () {
   'use strict';
@@ -147,6 +147,11 @@
       if (data) this._writeGlobal(data);
     }
 
+    // Einzelne Werte ändern, ohne dass ein Platz gespielt wird (Einstellungen/gesehene Patchnotes auf dem Titelbildschirm)
+    updateGlobal(changes) {
+      if (this.storage) this._writeGlobal(Object.assign({}, this.globalData(), changes));
+    }
+
     _writeGlobal(data) {
       let stored = null;
       try {
@@ -198,9 +203,24 @@
     }
 
     // Angaben für die Platz-Karte. save: migrierte Kopie (z. B. für das Aussehen der Figur)
+    // vacant: leer oder nur geöffnet, ohne je eine Klasse zu wählen („Neues Spiel“)
     preview(slot) {
-      const { status, save } = this.read(slot);
-      const out = { slot, status, save, summary: null, savedAt: null, protectedItems: 0, hasBackup: this._get(this.keys(slot).backupKey) !== null };
+      return Object.assign({ slot, hasBackup: this._get(this.keys(slot).backupKey) !== null }, this._previewText(this.rawText(slot)));
+    }
+
+    backupPreview(slot) {
+      return this._previewText(this._get(this.keys(slot).backupKey));
+    }
+
+    // Einmalige Sicherung von vor 0.4: wie preview(), null = gibt es nicht
+    preBackupPreview() {
+      const raw = this.preBackupText();
+      return raw === null ? null : this._previewText(raw);
+    }
+
+    _previewText(raw) {
+      const { status, save } = this._readText(raw);
+      const out = { status, save, summary: null, savedAt: null, protectedItems: 0, vacant: status === 'empty' || this._isVacant(save) };
       if (!save) return out;
       out.savedAt = save.savedAt || null;
       try {
@@ -212,6 +232,22 @@
         out.save = null;
       }
       return out;
+    }
+
+    _isVacant(save) {
+      if (!save || (save.data.player && save.data.player.classId)) return false;
+      const { mastery, inventory, progression } = save.data;
+      const has = (v) => Array.isArray(v) && v.length > 0;
+      return !(mastery && mastery.classes && Object.keys(mastery.classes).length) && !has(inventory && inventory.items) && !(progression && progression.level > 1);
+    }
+
+    // Alten Text als Sicherung des Platzes ablegen. Ein leerer oder unlesbarer Stand verdrängt keine lesbare Sicherung.
+    _backup(slot, raw) {
+      const key = this.keys(slot).backupKey;
+      const old = this._readText(raw);
+      const worse = old.status === 'unreadable' || this._isVacant(old.save);
+      if (worse && ['ok', 'newer'].includes(this._readText(this._get(key)).status)) return;
+      this._set(key, raw);
     }
 
     list() {
@@ -239,9 +275,9 @@
     _put(slot, save, overwrite) {
       const k = this.keys(slot);
       const old = this._get(k.storageKey);
-      if (old !== null && !overwrite) throw new G.SaveError(G.t('slots.occupied'));
+      if (old !== null && !overwrite && !this._isVacant(this._readText(old).save)) throw new G.SaveError(G.t('slots.occupied'));
       const oldBackup = this._get(k.backupKey);
-      if (old !== null) this._set(k.backupKey, old);
+      if (old !== null) this._backup(slot, old);
       try {
         this._set(k.storageKey, JSON.stringify(save));
       } catch (err) {
@@ -263,13 +299,19 @@
       this._put(to, save, overwrite);
     }
 
-    // Prüft wie ein Import im Spiel (Format, Prüfsumme, Migration). Wirft SaveError, ohne etwas zu ändern.
-    importTo(slot, text, { overwrite = false } = {}) {
-      this._editable(slot);
+    // Import prüfen, ohne etwas zu ändern: wirft SaveError, sonst Angaben wie preview()
+    inspect(text) {
       const parsed = F.parseSaveText(text);
       F.validateSave(parsed, this.gameId);
       const { save } = F.migrateSave(parsed, this.migrations.CURRENT_VERSION, this.migrations.steps);
       F.validateSave(save, this.gameId);
+      return this._previewText(JSON.stringify(save));
+    }
+
+    // Prüft wie ein Import im Spiel (Format, Prüfsumme, Migration). Wirft SaveError, ohne etwas zu ändern.
+    importTo(slot, text, { overwrite = false } = {}) {
+      this._editable(slot);
+      const { save } = this.inspect(text);
       this.ensureGlobal(); // Gerätestand vorher festhalten: Einstellungen bleiben wie auf dem Gerät
       this._put(slot, save, overwrite);
     }
@@ -304,10 +346,21 @@
           this._setMeta({ preBackup: true });
         }
       } else if (raw !== null) {
-        this._set(k.backupKey, raw);
+        this._backup(slot, raw);
       }
       this.storage.removeItem(k.storageKey);
       this._endRuns(slot);
+    }
+
+    // Einmalige Sicherung von vor 0.4 zurück in Platz 1. Der aktuelle Stand wird vorher zur Sicherungskopie des Platzes,
+    // die Sicherung von vor 0.4 bleibt liegen.
+    restorePreBackup() {
+      this._editable(1);
+      const { status, save } = this._readText(this.preBackupText());
+      if (status === 'empty') throw new G.SaveError(G.t('saveError.noBackup'));
+      if (!save) throw new G.SaveError(G.t('saveError.corruptStored'));
+      this.ensureGlobal();
+      this._put(1, save, true);
     }
 
     // Tauscht Platz und Sicherung (leerer Platz: Sicherung wird zum Spielstand)

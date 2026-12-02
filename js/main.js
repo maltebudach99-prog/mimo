@@ -7,6 +7,10 @@
   // Umzug 0.3.3: Spielstand aus dem Adress-Fragment (#umzug=…) holen und das Fragment SOFORT aus der Adresse entfernen
   const transferPayload = G.saveTransfer.takeFromLocation(window.location, window.history);
 
+  // Fokus-Navigation des Titelbildschirms; zuerst angelegt, damit dort keine Spieltaste und kein Menükürzel dazwischenkommt
+  let title = null;
+  const focusNav = new G.FocusNav({ isActive: () => !!title && title.isOpen, root: () => title.focusRoot(), onBack: () => title.back() });
+
   // ----- Canvas -----
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -408,6 +412,7 @@
     exportFilePrefix: cfg.save.exportFilePrefix,
     migrations: G.saveMigrations,
     gameVersion: G.VERSION,
+    hasProgress: () => !!player.classId || Object.keys(mastery.classes).length > 0, // sonst bleibt ein freier Platz frei
     summarize: G.summarizeSave, // Vorschau vor dem Import und Kopf der .mbsave-Datei (nur Anzeige)
   });
   const slots = new G.SaveSlots({
@@ -761,12 +766,13 @@
     loop,
     input,
     canOpen: canOpenMenu,
-    onSeen: () => saveManager.save('patchnotes'),
+    onSeen: () => {
+      if (title.isOpen) {
+        slots.updateGlobal({ patchnotes: patchNotes.serializeGlobal() });
+        title.refresh();
+      } else saveManager.save('patchnotes');
+    },
   });
-  // Nach einem Update einmal automatisch zeigen (erst wenn eine Klasse gewählt ist)
-  function showPatchNotesIfNew() {
-    if (player.classId && patchNotes.shouldShow() && !patchNotesMenu.isOpen) patchNotesMenu.open(true);
-  }
   menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu);
 
   progression.onLevelUp = (level, gained) => {
@@ -838,7 +844,6 @@
       loop.setPaused(false, 'classSelect');
       saveManager.save('class');
       G.toast(G.t('toast.classChosen', { name: player.classDef.name }), 'success');
-      showPatchNotesIfNew();
     },
   });
 
@@ -902,7 +907,6 @@
     companions.snapToPlayer();
     worlds.checkUnlocks();
     crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
-    showPatchNotesIfNew();
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);
@@ -911,7 +915,6 @@
 
   // Platz öffnen und spielen (einmal pro Sitzung; Platzwechsel = Seite neu laden). Reihenfolge wichtig:
   // einmalige Sicherung → Gerätestand → Laden (kann migrieren und schreiben) → Autosave.
-  let preBackupAnswer = null; // offene Rückfrage (siehe offerPreBackup)
   function playSlot(slot) {
     const { storageKey, backupKey } = slots.keys(slot);
     saveManager.openSlot(slot, storageKey, backupKey);
@@ -928,7 +931,7 @@
       G.toast(G.t('toast.newGame'), 'info');
       saveManager.save('new');
     }
-    if (pre === 'failed') preBackupAnswer = offerPreBackup(slots.rawText(1)).then(() => slots.select(slot));
+    if (pre === 'failed') offerPreBackup(slots.rawText(1)).then(() => slots.select(slot));
     saveManager.startAutosave();
     return result;
   }
@@ -943,7 +946,23 @@
     saveManager.save('migration');
   }
 
-  playSlot(slots.selected());
+  // Zurück zum Titelbildschirm: speichern und Seite neu laden (einzige sichere Trennung der Plätze)
+  async function backToTitle() {
+    const saved = saveManager.save('title');
+    if (!saved && player.classId) {
+      const ok = await G.confirmDialog({ title: G.t('title.leaveTitle'), text: G.t('title.leaveText'), confirmLabel: G.t('title.leaveOk') });
+      if (!ok) return;
+    }
+    window.location.reload();
+  }
+
+  // Derselbe Platz in einem zweiten Tab: einmal warnen, sonst überschreiben sich die Stände gegenseitig
+  let warnedTab = false;
+  window.addEventListener('storage', (e) => {
+    if (warnedTab || !saveManager.storageKey || e.key !== saveManager.storageKey) return;
+    warnedTab = true;
+    G.toast(G.t('slots.otherTab'), 'error', 12000);
+  });
 
   const saveMenu = new G.SaveMenu({
     saveManager,
@@ -952,47 +971,16 @@
     playStats,
     settings,
     canOpenSettings: () => !upgradeChoice.isOpen && !menus.some((m) => m.isOpen) && !loop.pauseReasons.has('classSelect'),
-    onSettingsChanged: () => saveManager.save('settings'),
+    onSettingsChanged: () => {
+      if (title.isOpen) slots.updateGlobal({ settings: settings.serializeGlobal() });
+      else saveManager.save('settings');
+    },
+    onToTitle: backToTitle,
     mastery,
     onEndRun: () => events.emit('runEndRequested'),
   });
 
-  // ----- Umzug 0.3.3: mitgebrachten Spielstand übernehmen -----
-  // Prüfung wie beim Import (Prüfsumme, Spiel, Migration). Ohne eigenen Fortschritt auf diesem Gerät direkt übernehmen,
-  // sonst erst nach Rückfrage – vorher legt importInspected eine Sicherung des bisherigen Stands an.
-  async function receiveTransfer(payload) {
-    await preBackupAnswer;
-    let info;
-    try {
-      info = saveManager.inspectImport(await G.saveTransfer.decode(payload));
-    } catch (err) {
-      G.toast(G.t('transfer.failed', { error: err.message }), 'error', 9000);
-      return false;
-    }
-    if (player.classId || saveManager.locked) {
-      const here = { summary: saveManager.summarize(saveManager.createSnapshot().data), savedAt: saveManager.lastSavedAt };
-      const ok = await G.confirmDialog({
-        title: G.t('transfer.confirmTitle'),
-        text: G.t('transfer.confirmText', { incoming: G.savePreviewText(info), here: G.savePreviewText(here) }),
-        confirmLabel: G.t('transfer.confirmOk'),
-      });
-      if (!ok) {
-        G.toast(G.t('transfer.kept'), 'info', 5000);
-        return false;
-      }
-    }
-    try {
-      saveManager.importInspected(info);
-    } catch (err) {
-      G.toast(G.t('transfer.failed', { error: err.message }), 'error', 9000);
-      return false;
-    }
-    G.toast(G.t('transfer.done'), 'success', 6000);
-    return true;
-  }
-  if (transferPayload) receiveTransfer(transferPayload);
-
-  // Impressum/Datenschutz (Pausenmenü, Klassenauswahl): Links erscheinen erst, wenn in config.js (G.legal) eine Adresse
+  // Impressum/Datenschutz (Titelbildschirm, Pausenmenü, Klassenauswahl): Links erscheinen erst, wenn in config.js (G.legal) eine Adresse
   // steht – keine Platzhalter
   for (const a of document.querySelectorAll('[data-legal]')) {
     const url = G.legal && G.legal[a.dataset.legal];
@@ -1028,9 +1016,30 @@
   });
   for (const el of document.querySelectorAll('.overlay')) overlayObserver.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 
+  // ----- Titelbildschirm -----
+  // Einstellungen und gesehene Patchnotes des Geräts nur lesen; geladen und geschrieben wird erst mit „Spielen“
+  const device = slots.globalData();
+  if (device && device.settings) settings.deserialize(device.settings);
+  if (device && device.patchnotes) patchNotes.deserialize(device.patchnotes);
+  patchNotes.markNewPlayer();
   applySettings();
-  loop.start();
+  title = new G.TitleScreen({
+    slots,
+    settings,
+    patchNotes,
+    patchNotesMenu,
+    saveMenu,
+    saveManager,
+    onPlay(slot) {
+      loop.setPaused(false, 'title');
+      playSlot(slot);
+      loop.start();
+    },
+  });
+  loop.setPaused(true, 'title');
+  title.open();
+  if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { receiveTransfer, loop, saveManager, slots, playSlot, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery };
 })();

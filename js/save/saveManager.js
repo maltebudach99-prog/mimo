@@ -164,6 +164,8 @@
       this.globalKey = options.globalKey || null;
       // () => true: Das Gerät hat schon einen Spielstand → Import ändert Einstellungen/gesehene Patchnotes nicht
       this.keepDevice = options.keepDevice || (() => true);
+      // () => true: Es gibt Fortschritt. Ein leerer Platz wird erst dann beschrieben (bleibt sonst frei)
+      this.hasProgress = options.hasProgress || (() => true);
       this.locked = null; // Meldung, wenn der Platz nicht überschrieben werden darf
       this.hold = false;  // true: Speichern ruht, bis eine Rückfrage beantwortet ist
       this._globalText = null;
@@ -235,6 +237,10 @@
       }
       if (!this.storage) {
         this._emit('error', { action: 'save', message: G.t('saveError.noStorageSave') });
+        return false;
+      }
+      if (!this.hasProgress() && this.storage.getItem(this.storageKey) === null) {
+        this._saveGlobal();
         return false;
       }
       try {

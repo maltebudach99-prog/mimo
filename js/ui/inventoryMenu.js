@@ -568,5 +568,6 @@
   }
 
   G.InventoryMenu = InventoryMenu;
+  G.itemInfoHtml = itemInfoHtml; // auch für die Tooltips auf dem Titelbildschirm
   G.itemText = Object.freeze({ itemInfoHtml, fmtStat });
 })();

@@ -17,28 +17,24 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 14 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 22 Seiten, 460/460 grün nach Etappe 0a (02.12.2026)
+- Tests: 23 Seiten, 477/477 grün nach Etappe 0b (02.12.2026)
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Etappe 0b (Anzeige + Verwaltung) – erst nach OK des Nutzers
-**0a (Speicher) ist fertig:** `js/save/slots.js` (`G.SaveSlots`: Vorschau, Kopieren, Löschen, Import, Umbenennen, Sicherung je
-Platz, einmalige Sicherung `.pre04`, Gerätestand), `saveManager.js` (ohne Platz kein Schreiben, `openSlot`, `locked`, `hold`,
-`serializeGlobal`/`applyGlobal`), `playSlot()` in `main.js`. Tests: `slots`, `save`, `release`, `umzug`.
-Für 0b noch offen:
-1. `main.js` startet heute direkt mit `playSlot(slots.selected())` (= Platz 1). Der Titelbildschirm ersetzt diesen Aufruf; die
-   Testseiten mit iframe müssen dann `playSlot(1)` selbst auslösen. Sie schützen eigene Stände über `tests/save-keys.js`.
-2. Umzug (`#umzug`) geht heute in den geöffneten Platz (mit Rückfrage, wenn belegt oder gesperrt) → Auswahl des Zielplatzes.
-3. Gesperrter Platz: heute Hinweis + Auswege im Pausenmenü → eigene Karte. Hinweis bei zwei Tabs fehlt noch.
-4. Verwaltung nur auf dem Titel (kein Platz aktiv). Häkchen „Sicherungskopie auch löschen“ = `remove(slot, { withBackup })`,
-   **standardmäßig aus**. Für `.pre04` gibt es `preBackupText()`, aber noch keinen Weg im Spiel, sie zurückzuholen.
-5. **Datenschutz Abschnitt 5 ist freigegeben** (`entwurf/datenschutz-0.4-abschnitt5.md`): zusammen mit Etappe 0 wörtlich
-   einbauen, „Stand“-Datum aktualisieren, Test Schlüssel ↔ Text ergänzen. Abweichungen dem Nutzer nennen, nicht selbst
-   umformulieren. Gemeldet, Antwort offen: Jeder Spielstand enthält auch die zuletzt gesehenen Patchnotes als Kopie (Text
-   nennt nur Einstellungen und Rangliste); Zurücksetzen eines unlesbaren Stands behält eine vorhandene lesbare Sicherung
-   statt des unlesbaren Texts.
-6. Mitwirkende: LAYU + ALTCHA, **keine Tester-Zeile** (kommt später).
-7. Echter Spielstand: sobald er da ist, anonymisierte Fixture `save-v0.3.js` (Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
+## Nächster Schritt: Etappe 0c (Weltszenen, Handy/Steam Deck) – erst nach OK des Nutzers
+**0a (Speicher) und 0b (Anzeige + Verwaltung) sind fertig.** Start: Titelbildschirm → `title.play(slot)` → `playSlot()` →
+`loop.start()`. Dateien: `js/ui/titleScreen.js` (DOM), `titleScene.js` (Canvas), `slotManager.js` (Verwaltung), `focusNav.js`
+(Pfeile/Enter/Esc; `move()`, `activate()`, `back()` für Etappe B), `js/data/titleData.js` (Szenen, Mitwirkende), `js/save/slots.js`.
+Testseiten mit Spiel-iframe starten über `G.game.title.play(1)` und schützen eigene Stände mit `tests/save-keys.js`.
+Für 0c:
+1. Szenen je Welt-ID in `G.titleData.scenes` (heute nur `default`: warme Dämmerung), Banner mit Anfangsbuchstabe, Trophäen je
+   besiegtem Weltboss (`summary.bosses` liegt bereit).
+2. Handy (Menü oben, Figur, Plätze darunter; Anordnung steht, Feinschliff fehlt) und Steam Deck; danach Testpunkt Handy-Leistung 1.
+3. **Datenschutz Abschnitt 5** steht freigegeben in `entwurf/datenschutz-0.4-abschnitt5.md` (mit den zwei Änderungen des Nutzers,
+   Häkchen standardmäßig aus): am Ende von Etappe 0 wörtlich in `datenschutz.html` einbauen, „Stand“-Datum aktualisieren, Test
+   Schlüssel ↔ Text ergänzen. Abweichungen nennen, nicht selbst umformulieren. **Ohne diesen Text kein Release von 0.4.**
+4. Mitwirkende: LAYU + ALTCHA (`vendor/altcha/LICENSE.txt`), **keine Tester-Zeile** (kommt später).
+5. Echter Spielstand: sobald er da ist, anonymisierte Fixture `save-v0.3.js` (Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
 Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
 - `docs/feedback-0.4.md` – Beschlüsse: Ultimative als 4. Wahl auf Ebene 6 (inkl. Jagdmond/Kriegsbanner),
   Seelenklinge → Seelenraub, Sturmgipfel-Versatz vor MIMO, Balance-Notizen
@@ -58,7 +54,7 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
   `js/data/waves.js:42`, `maxAliveCap`)
 - Nach dem nächsten Spieltest nachjustieren: `js/data/balance.js:16` (Gegner), Noten der Meisterschaft
   `js/data/mastery.js:23`; Nekromant/Bestienzähmer prüfen (Verbündete fallen seit 0.3)
-- ALTCHA-Lizenztext (MIT) für Steam/App mit ausliefern: `vendor/altcha/LIESMICH.md`
+- ✔ ALTCHA-Lizenztext (MIT, samt Svelte) liegt in `vendor/altcha/LICENSE.txt`; für Steam/App mit ausliefern
 - `README.md` liegt nur online in `mimo` (aus dem Anlegen des Repos) – harmlos, bei Gelegenheit löschen
   (`publish.ps1` löscht nichts, siehe unten)
 
@@ -108,4 +104,4 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
 - Während der Arbeit nur betroffene Seiten: `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Only talents,abilities`
 - Alle Seiten nur vor „Patch hochladen“ (einige Minuten); Seiten mit Spiel-iframe laufen in Echtzeit
 - Seiten: abilities, allies, balance, classes, crafting, enemies, game, i18n, items, mastery, patchnotes, polish,
-  quests, release, save, shop, slots, talentblocks, talents, talenttrees, umzug, worlds
+  quests, release, save, shop, slots, talentblocks, talents, talenttrees, title, umzug, worlds

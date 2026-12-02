@@ -8,7 +8,8 @@ CHANGELOG/Patchnotes-Eintrag (wortgleich), Commit und Update von `docs/uebergabe
 **⛔ SPERRE:** 0.4 wird nicht veröffentlicht, bevor der echte Spielstand des Nutzers mit der neuen Version getestet wurde. Bei
 „Patch hochladen“ daran erinnern und anhalten. Die künstliche Testvorlage ersetzt diesen Test nicht.
 
-**Stand:** 0a (Speicher + Tests) fertig am 02.12.2026, danach 0b nach OK des Nutzers.
+**Stand:** 0a (Speicher) und 0b (Anzeige + Verwaltung, Sicherung von vor 0.4 wiederherstellbar) fertig am 02.12.2026. 0c nach OK des
+Nutzers; Banner und Trophäen kommen mit den Weltszenen in 0c.
 
 | Etappe | Inhalt | Speicher | Aufwand |
 |---|---|---|---|

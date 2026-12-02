@@ -130,6 +130,7 @@
     document.body.appendChild(frame);
     let W = null;
     for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    if (W && W.G && W.G.game) W.G.game.title.play(1); // Titelbildschirm → Platz 1
     const g = W && W.G && W.G.game;
     const errors = [];
     if (W) W.addEventListener('error', (e) => errors.push(e.message));
@@ -147,11 +148,13 @@
       assert(g.patchNotesMenu && g.patchNotes, 'Menü nicht verdrahtet');
     });
 
-    await test('Spiel: alter 0.0-Spielstand öffnet die Patchnotes nach einem Update einmal', async () => {
+    await test('Spiel: nach einem Update öffnen sich die Patchnotes nicht von selbst, beim Ansehen steht ', async () => {
       g.patchNotes.currentVersion = '0.1'; // Update auf 0.1 simulieren
       g.saveManager.importString(window.SAVE_V0_0);
       await wait(30);
-      assert(g.patchNotesMenu.isOpen && shown('patchnotes'), 'nicht automatisch geöffnet');
+      assert(!g.patchNotesMenu.isOpen && g.patchNotes.shouldShow(), 'öffnet sich von selbst');
+      g.patchNotesMenu.open(true); // wie der Knopf auf dem Titelbildschirm
+      assert(g.patchNotesMenu.isOpen && shown('patchnotes'), 'nicht geöffnet');
       assert(doc.getElementById('patchnotes-subtitle').textContent === 'Neu in Version 0.1', 'Überschrift: ' + doc.getElementById('patchnotes-subtitle').textContent);
       assert(doc.querySelector('#patchnotes-content .pn-new'), 'neue Version nicht hervorgehoben');
       key('Escape');

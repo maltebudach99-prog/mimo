@@ -51,6 +51,48 @@
   <!-- Touch: Fähigkeits-Buttons (nur auf Touch-Geräten sichtbar, js/ui/touchControls.js) -->
   <div id="touch-abilities" class="touch-abilities hidden"></div>
 
+  <!-- Titelbildschirm (js/ui/titleScreen.js, Zeichnung: js/ui/titleScene.js) -->
+  <div id="title" class="hidden">
+    <canvas id="title-canvas" aria-hidden="true"></canvas>
+    <nav id="title-nav" class="title-side">
+      <h1 class="title-logo" translate="no">MIMO</h1>
+      <p class="title-tagline" data-i18n="title.tagline">FANTASY-SURVIVAL</p>
+      <button type="button" id="title-play" class="title-play"></button>
+      <button type="button" id="title-manage" class="title-menu" data-icon="💾"><span data-i18n="title.saves">Spielstände</span></button>
+      <button type="button" id="title-patchnotes" class="title-menu" data-icon="📰"><span data-i18n="title.patchnotes">Patchnotes</span><span id="title-badge" class="title-badge hidden" data-i18n="title.new">NEU</span></button>
+      <button type="button" id="title-settings" class="title-menu" data-icon="⚙️"><span data-i18n="pause.settings">Einstellungen</span></button>
+      <button type="button" id="title-credits-open" class="title-menu" data-icon="⭐"><span data-i18n="title.credits">Mitwirkende</span></button>
+      <section class="title-news">
+        <h2 id="title-news-head"></h2>
+        <ul id="title-news-list"></ul>
+        <button type="button" id="title-news-all" class="title-link" data-i18n="title.allNotes">Alle Patchnotes ›</button>
+      </section>
+    </nav>
+    <main class="title-center">
+      <div id="title-stage"></div>
+      <div id="title-caption"></div>
+    </main>
+    <aside class="title-side title-right">
+      <h2 data-i18n="title.saves">Spielstände</h2>
+      <div id="title-slots"></div>
+    </aside>
+    <footer class="title-foot">
+      <span class="legal-links hidden"><a class="hidden" data-legal="imprint" target="_blank" rel="noopener" data-i18n="legal.imprint">Impressum</a> <a class="hidden" data-legal="privacy" target="_blank" rel="noopener" data-i18n="legal.privacy">Datenschutz</a> <a class="hidden" data-legal="contact" target="_blank" rel="noopener" data-i18n="legal.contact">Kontakt</a></span>
+      <span id="title-version"></span>
+    </footer>
+    <div id="title-tooltip" class="inv-tooltip hidden"></div>
+  </div>
+  <div id="slot-manager" class="overlay title-overlay hidden" role="dialog" aria-modal="true" aria-label="Spielstände verwalten" data-i18n-aria="title.manage">
+    <div class="panel" id="slot-manager-content"></div>
+  </div>
+  <div id="title-credits" class="overlay title-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="title-credits-head">
+    <div class="panel panel-small">
+      <h2 id="title-credits-head" data-i18n="title.credits">Mitwirkende</h2>
+      <dl id="title-credits-list"></dl>
+      <div class="row"><button type="button" id="title-credits-close" data-i18n="common.back">Zurück</button></div>
+    </div>
+  </div>
+
   <div id="menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="panel">
       <h1 id="menu-title" data-i18n="pause.title">Pause</h1>
@@ -64,6 +106,7 @@
         <button type="button" data-action="show-export" data-i18n="pause.export">Spielstand exportieren</button>
         <button type="button" data-action="show-import" data-i18n="pause.import">Spielstand importieren</button>
         <button type="button" data-action="restore-backup" id="btn-restore" class="hidden" data-i18n="pause.restore">Sicherung wiederherstellen</button>
+        <button type="button" data-action="to-title" data-i18n="pause.toTitle">Zum Titelbildschirm</button>
         <button type="button" data-action="reset" class="danger" data-i18n="pause.reset">Spielstand zurücksetzen</button>
       </div>
 
@@ -323,6 +366,7 @@
   <script src="js/data/config.js"></script>
   <script src="js/data/lang/de.js"></script>
   <script src="js/core/i18n.js"></script>
+  <script src="js/data/titleData.js"></script>
   <script src="js/data/balance.js"></script>
   <script src="js/data/classes.js"></script>
   <script src="js/data/trainingGround.js"></script>
@@ -410,6 +454,10 @@
   <script src="js/ui/patchNotesMenu.js"></script>
   <script src="js/ui/classSelect.js"></script>
   <script src="js/ui/saveMenu.js"></script>
+  <script src="js/ui/focusNav.js"></script>
+  <script src="js/ui/titleScene.js"></script>
+  <script src="js/ui/slotManager.js"></script>
+  <script src="js/ui/titleScreen.js"></script>
   <script src="js/ui/touchControls.js"></script>
   <script src="js/main.js"></script>
 </body>
