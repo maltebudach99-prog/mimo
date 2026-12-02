@@ -226,7 +226,11 @@
 
   const abilities = new G.AbilitySystem({ player, combat, enemySystem, world, skillTree, data: G.abilityData });
   abilities.onMessage = (text) => combat.showText(player.x, player.y - player.radius - 14, text, 'info');
-  abilities.onCast = (id) => events.emit('abilityUsed', { id });
+  const ultimatePortrait = new G.UltimatePortrait({ settings, camera, enemySystem });
+  abilities.onCast = (id) => {
+    events.emit('abilityUsed', { id });
+    if (G.abilityData.byId[id].ultimate) ultimatePortrait.show();
+  };
   abilities.particles = particles;
   abilities.audio = audio;
   abilities.camera = camera;
@@ -331,6 +335,7 @@
     talentFx.update(dt);
     mastery.update(dt);
     enemySystem.update(dt);
+    ultimatePortrait.update();
     combat.update(dt);
     particles.update(dt);
     pickups.update(dt);
@@ -852,6 +857,7 @@
     onSelect(classId) {
       skillTree.setClass(classId);
       player.setClass(classId);
+      ultimatePortrait.load(classId);
       inventory.refresh();
       player.refreshBonuses(true);
       leaderboard.startRun(classId);
@@ -897,6 +903,8 @@
     // Fähigkeitenbaum gehört zur Klasse (alter Spielstand ohne Baum → leerer Baum für diese Klasse)
     if (player.classId && skillTree.classId !== player.classId) skillTree.setClass(player.classId);
     if (!player.classId) skillTree.reset();
+    ultimatePortrait.hide();
+    ultimatePortrait.load(player.classId);
     skillTree.sync();    // Fähigkeiten, die mit der Stufe freigeschaltet sind, auf freie Plätze
     talents.validate();  // Verteilung passt nicht (mehr) zu den Punkten → Seite leeren
     if (player.classDef) {
@@ -1060,5 +1068,5 @@
   if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait };
 })();

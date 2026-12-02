@@ -761,6 +761,19 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
   #confirm #confirm-text { margin: 4px 0 10px; }
 }
 
+/* Porträt der Ultimativen: schräger Streifen am Rand zwischen oberem HUD und Ausrüstungsleiste, unter Knöpfen und Menüs */
+#ultimate-portrait {
+  position: fixed; left: 0; top: 100px; bottom: 160px; width: clamp(100px, 17vw, 270px); z-index: 7; opacity: 0; pointer-events: none;
+  max-height: min(520px, calc(clamp(100px, 17vw, 270px) * 2)); clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%); background: #ffd23f;
+}
+#ultimate-portrait.right { left: auto; right: 0; clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%); }
+#ultimate-portrait img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%;
+  clip-path: polygon(0 4px, calc(100% - 5px) 4px, calc(72% - 5px) calc(100% - 4px), 0 calc(100% - 4px));
+}
+#ultimate-portrait.right img { clip-path: polygon(calc(28% + 5px) 4px, 100% 4px, 100% calc(100% - 4px), 5px calc(100% - 4px)); }
+@media (max-height: 480px) { #ultimate-portrait { top: 78px; bottom: 142px; } }
+
 /* Touch: Fähigkeits-Buttons unten rechts */
 .touch-abilities { position: fixed; right: 14px; bottom: 96px; z-index: 8; display: grid; grid-template-columns: repeat(2, 58px); gap: 10px; }
 .touch-ability {

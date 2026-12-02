@@ -396,6 +396,36 @@
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
 
+    await test('Porträt der Ultimativen: Bild geladen, abschaltbar, weicht Vorwarnungen aus, verdeckt nie die Bildmitte', async () => {
+      const U = g.ultimatePortrait;
+      const files = G.classOrder.map((c) => G.classes[c].portrait);
+      assert(files.every((f, i) => f === `assets/portraets/${G.classOrder[i]}.jpg`), files.join());
+      for (const c of G.classOrder) assert(await U.load(c), 'Bild fehlt: ' + c);
+      g.enemySystem.clear();
+      g.settings.set('ultimatePortrait', false);
+      assert(!U.show(), 'trotz Einstellung');
+      g.settings.set('ultimatePortrait', true);
+      assert(U.show() && U.side === 'left', 'nicht links');
+      const r = U._rect('left'), m = W.innerWidth / 2;
+      assert(r.x1 < m - 60 && U._rect('right').x0 > m + 60 && r.y0 >= 60, 'verdeckt die Bildmitte');
+      const warn = (side) => { const q = U._rect(side); g.enemySystem.spawnGroundAoe(g.camera.renderX + (q.x0 + q.x1) / 2, g.camera.renderY + (q.y0 + q.y1) / 2, 40, 5, 0, null); };
+      warn('left');
+      U.update();
+      assert(U.side === null, 'bleibt über neuer Vorwarnung');
+      assert(U.show() && U.side === 'right', 'weicht nicht nach rechts aus');
+      warn('right');
+      assert(!U.show(), 'verdeckt Vorwarnung');
+      g.enemySystem.clear();
+      // Fehlendes Bild: läuft ohne Einblendung weiter
+      U.src = '';
+      const old = G.classes;
+      G.classes = { x: { portrait: 'assets/portraets/gibtsnicht.jpg' } };
+      const ok = await U.load('x');
+      G.classes = old;
+      assert(!ok && !U.show(), 'fehlendes Bild');
+      await U.load(g.player.classId);
+    });
+
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
     SaveKeys.restore();

@@ -120,6 +120,7 @@
     quality: 'high',
     damageNumbers: true,
     screenShake: true,
+    ultimatePortrait: true, // ab 0.4; fehlt in älteren Ständen → Standard
   };
 
   function deepFreeze(obj) {

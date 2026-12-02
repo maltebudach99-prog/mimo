@@ -231,6 +231,7 @@
     'settings.qualityHigh': 'Hoch',
     'settings.damageNumbers': 'Schadenszahlen anzeigen',
     'settings.screenShake': 'Bildschirmwackeln',
+    'settings.ultimatePortrait': 'Porträt bei ultimativen Fähigkeiten',
     'settings.note': 'Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.',
     'common.back': 'Zurück',
     'export.hint': 'Kopiere den Code oder lade ihn als Datei herunter.',

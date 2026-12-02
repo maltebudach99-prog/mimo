@@ -9,6 +9,7 @@
   G.classes = Object.freeze({
     mage: Object.freeze({
       id: 'mage',
+      portrait: 'assets/portraets/mage.jpg',
       name: 'Magier',
       description: 'Mächtige Zauber aus der Ferne. Explodierende Geschosse treffen Gruppen – aber wenig Verteidigung und das Mana ist begrenzt.',
       traits: Object.freeze(['Magieschaden', 'Explosion trifft Gruppen', 'Jeder Zauber kostet Mana']),
@@ -35,6 +36,7 @@
 
     warrior: Object.freeze({
       id: 'warrior',
+      portrait: 'assets/portraets/warrior.jpg',
       name: 'Krieger',
       description: 'Hält viel aus. Weite Schwerthiebe in Zielrichtung treffen alle Gegner im Bogen vor ihm.',
       traits: Object.freeze(['Nahkampf', 'Trifft mehrere Gegner gleichzeitig', 'Hohe Rüstung']),
@@ -62,6 +64,7 @@
 
     ranger: Object.freeze({
       id: 'ranger',
+      portrait: 'assets/portraets/ranger.jpg',
       name: 'Waldläufer',
       description: 'Schnell und präzise. Schießt Pfeile in rascher Folge mit hoher Chance auf kritische Treffer.',
       traits: Object.freeze(['Fernkampf', 'Sehr hohe Angriffsgeschwindigkeit', 'Kritische Treffer: ×2,2 Schaden']),
@@ -88,6 +91,7 @@
 
     necromancer: Object.freeze({
       id: 'necromancer',
+      portrait: 'assets/portraets/necromancer.jpg',
       name: 'Nekromant',
       description: 'Ein düsterer Schattenbeschwörer. Besiegte Gegner hinterlassen Seelen, die er als Schattendiener für sich kämpfen lässt.',
       traits: Object.freeze(['Erweckt Seelen als Schattendiener', 'Magieschaden, schnelle Schattenklingen', 'Wenig Rüstung, nutzt Mana']),
@@ -116,6 +120,7 @@
 
     beastmaster: Object.freeze({
       id: 'beastmaster',
+      portrait: 'assets/portraets/beastmaster.jpg',
       name: 'Bestienzähmer',
       description: 'Kämpft Seite an Seite mit seinem treuen Gefährten, einem Wolf, den er befehligt und stärkt. Seine Peitsche trifft auf Abstand.',
       traits: Object.freeze(['Treuer Wolf kämpft immer mit', 'Peitsche mit langer Reichweite', 'Robust, ohne Mana']),
@@ -144,6 +149,6 @@
     }),
   });
 
-  // Reihenfolge in der Klassenauswahl
+  // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional) · Reihenfolge in der Klassenauswahl
   G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster']);
 })();
