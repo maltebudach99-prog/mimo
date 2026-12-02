@@ -145,15 +145,18 @@
       this[timeKey] = Math.max(this[timeKey], e.duration);
     }
 
-    // Markierung/Fluch: { id, duration, taken?, dealt?, color? } – erhöht erlittenen bzw. senkt verursachten Schaden
+    // Markierung/Fluch: { id, duration, taken?, dealt?, color?, max?, shape? } – erhöht erlittenen bzw. senkt verursachten
+    // Schaden; mit max: stapelt sich je Anwendung bis max (Verbrauch: consumeMark)
     applyMark(m) {
       if (!this.alive) return;
       if (!this.marks) this.marks = {};
       let cur = this.marks[m.id];
       if (!cur) {
-        cur = this.marks[m.id] = { time: 0, taken: 1, dealt: 1, color: '#ffd23f' };
+        cur = this.marks[m.id] = { time: 0, taken: 1, dealt: 1, color: '#ffd23f', stacks: 0, shape: null };
         this.markCount++;
       }
+      cur.stacks = cur.time > 0 ? Math.min(m.max || 1, cur.stacks + 1) : 1;
+      cur.shape = m.shape || null;
       cur.time = Math.max(cur.time, m.duration);
       cur.taken = m.taken || 1;
       cur.dealt = m.dealt || 1;
@@ -175,6 +178,17 @@
       }
       this.markTaken = t;
       this.markDealt = d;
+    }
+
+    // Markierung entfernen; gibt die Stapel zurück
+    consumeMark(id) {
+      if (!this.hasMark(id)) return 0;
+      const m = this.marks[id];
+      const n = m.stacks;
+      m.time = 0;
+      m.stacks = 0;
+      this._recomputeMarks();
+      return n;
     }
 
     hasMark(id) {

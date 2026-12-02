@@ -128,7 +128,7 @@
       const g = this._gear();
       const comp = this.companion ? this.companion.critChanceAdd() : 0;
       const pres = this.prestige ? this.prestige.critChanceAdd() : 0;
-      return Math.min(0.95, base + (this.upgrades ? this.upgrades.critChanceAdd() : 0) + (g ? g.critChance / 100 : 0) + comp + pres + this._talent('critChance'));
+      return Math.min(0.95, base + (this.upgrades ? this.upgrades.critChanceAdd() : 0) + (g ? g.critChance / 100 : 0) + comp + pres + this._talent('critChance') + (this.buffs.critChance || 0));
     }
 
     getCritMultiplier() {

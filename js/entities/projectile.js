@@ -65,6 +65,7 @@
       this.executeThreshold = spec.executeThreshold || 0;
       this.executeMultiplier = spec.executeMultiplier || 1;
       this.kind = spec.kind;
+      this.style = null; // Aussehen durch eine Stärkung (ARROW_KINDS), setzt fireProjectiles
       this.ground = !!(ORB_KINDS[spec.kind] && ORB_KINDS[spec.kind].ground); // unter den Gegnern zeichnen
       this.x = this.prevX = x;
       this.y = this.prevY = y;
@@ -96,6 +97,7 @@
       const x = this.prevX + (this.x - this.prevX) * alpha;
       const y = this.prevY + (this.y - this.prevY) * alpha;
       const orb = ORB_KINDS[this.kind];
+      if (this.style && !orb && this.kind !== 'magicBolt') return renderArrow(ctx, this, x, y, ARROW_KINDS[this.style]);
       const tint = this.element && this.element !== 'physical' && (this.kind === 'magicBolt' || this.kind === 'arrow') ? elementStyle(this.element) : null;
       if (tint) {
         // Normalangriff übernimmt das Element der Waffe (z. B. Feuerstab → Feuerball-Spur)

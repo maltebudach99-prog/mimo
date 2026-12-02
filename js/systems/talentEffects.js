@@ -388,7 +388,7 @@
 
     // Fähigkeits-Stärkung (AbilitySystem) oder Talent-Stärkung aktiv?
     hasBuff(id) {
-      if (this.abilities && this.abilities.buffs.some((b) => b.id === id)) return true;
+      if (this.abilities && (this.abilities.buffs.some((b) => b.id === id) || this.abilities.fields.some((f) => f.id === id))) return true;
       return this.buffs.some((b) => b.id === id);
     }
 
@@ -574,6 +574,7 @@
 
     // Gegner gestorben (alle Ursachen: Treffer, Schaden über Zeit, Verbündete, Explosionen)
     onEnemyDeath(e) {
+      if (this.abilities) this.abilities.onEnemyKilled(e); // Felder (z. B. Kriegsbanner) halten länger
       this._sync();
       const list = this.buckets.enemyDeath;
       if (!list.length) return;

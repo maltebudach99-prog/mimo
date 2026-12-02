@@ -648,6 +648,22 @@
         if (m.time <= 0) continue;
         const mx = x - 6 + k * 12;
         const my = y - r - 14;
+        if (m.shape === 'moon') {
+          // Mondmal: kleine Sichel, ab 2 Stapeln mit Anzahl
+          ctx.beginPath();
+          ctx.arc(mx, my, 5.5, 0.6, TAU - 0.6);
+          ctx.quadraticCurveTo(mx - 2.5, my, mx + 4.5, my + 3.1);
+          ctx.fillStyle = m.color;
+          ctx.fill();
+          if (m.stacks > 1) {
+            ctx.font = 'bold 10px system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(m.stacks, mx + 6, my);
+          }
+          k += m.stacks > 1 ? 2 : 1;
+          continue;
+        }
         ctx.beginPath();
         ctx.moveTo(mx, my - 5);
         ctx.lineTo(mx + 4, my);

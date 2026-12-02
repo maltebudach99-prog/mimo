@@ -10,6 +10,13 @@
 //                 summon:  mode 'raise' (Seelen erwecken: radius, maxMinions, duration, power) oder
 //                          'conjure' (feste Gestalt aus js/data/summons.js: conjure, count, range, duration, power)
 //                 command: Klassenbestie springt aufs Ziel (damage, radius, range)
+//                 field:   ortsfestes Feld (z. B. Banner): Schockwelle beim Aufstellen (damage, effects), solange es steht
+//                          fieldDamageMult/fieldAttackSpeedMult/fieldTakenMult für den Spieler im Kreis, fieldSlow
+//                          (Tempofaktor) für Gegner im Kreis, extendPerKill/extendMax (s), finalDamage am Ende
+//                 buff:    auch critChance; Schüsse: shotCount/shotSpread/shotPierce/shotStyle (jedes eigene Geschoss teilt
+//                          sich); markOnHit { id, duration, max, color, shape } = Stapel je Treffer, dazu strikeDamage =
+//                          Schlag auf alle Markierten am Ende (je Stapel)
+//   castSound     Klang beim Wirken (effects.js sounds)
 //   knockback     (nova/zone/…) Stärke des Rückstoßes, sonst Standard
 //   branch        Richtung im Fähigkeitenbaum (nur Klassen mit branches, siehe unten)
 //   unlockLevel   ab dieser Stufe verfügbar (Rang 1); danach alle RANK_EVERY_LEVELS Stufen ein Rang mehr

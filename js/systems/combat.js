@@ -128,13 +128,23 @@
     fireProjectiles(spec, player, angle, count, spreadDeg, damage, damageType, opts) {
       const spread = spreadDeg * DEG;
       const offset = player.radius + 4;
+      // Zeitweise geteilte Schüsse (Stärkung, z. B. Jagdmond): nur eigene Schüsse, nicht Verbündete/Folgeeffekte
+      const b = player === this.player && !opts.noProc && player.buffs && player.buffs.shotCount > 1 ? player.buffs : null;
+      const split = b ? b.shotCount : 1;
+      const splitSpread = b ? b.shotSpread * DEG : 0;
       for (let k = 0; k < count; k++) {
-        const a = count > 1 ? angle - spread / 2 + (spread * k) / (count - 1) : angle;
-        const p = this.projectiles.acquire();
-        if (!p) return;
-        const dx = Math.cos(a);
-        const dy = Math.sin(a);
-        p.launch(spec, player.x + dx * offset, player.y + dy * offset, dx, dy, damage, damageType, opts);
+        const base = count > 1 ? angle - spread / 2 + (spread * k) / (count - 1) : angle;
+        for (let j = 0; j < split; j++) {
+          const a = split > 1 ? base - splitSpread / 2 + (splitSpread * j) / (split - 1) : base;
+          const p = this.projectiles.acquire();
+          if (!p) return;
+          const dx = Math.cos(a);
+          const dy = Math.sin(a);
+          p.launch(spec, player.x + dx * offset, player.y + dy * offset, dx, dy, damage, damageType, opts);
+          if (!b) continue;
+          p.style = b.shotStyle;
+          if (p.pierce >= 0 && p.splashRadius <= 0) p.pierce = b.shotPierce < 0 ? -1 : p.pierce + b.shotPierce; // Explosionen durchbohren nicht
+        }
       }
     }
 
@@ -175,6 +185,7 @@
       if (crit && this.camera && amount >= (target.maxHp || Infinity) * 0.25) this.camera.shake(0.12);
       const killed = wasAlive && !target.isAlive();
       if (pl && !opts.noProc) {
+        if (pl.buffs && pl.buffs.markOnHit && target.applyMark && target.isAlive()) target.applyMark(pl.buffs.markOnHit); // z. B. Mondmal
         // Lebensraub nur aus eigenen Treffern (Patch 0.2: nicht mehr aus Schaden von Verbündeten/Folgeeffekten)
         const ls = pl.getLifesteal();
         if (ls > 0) pl.heal(amount * ls);

@@ -43,6 +43,14 @@
     if (s.pull) lines.push(G.t('skills.statPull'));
     if (s.finalDamage) lines.push(G.t('skills.statFinalDamage', { value: fmt(s.finalDamage) }));
     if (s.knockback) lines.push(G.t('skills.statKnockback'));
+    if (s.critChance) lines.push(G.t('skills.statCritChance', { value: pct(s.critChance) }));
+    if (s.shotCount > 1) lines.push(G.t('skills.statShots', { count: s.shotCount }));
+    if (s.strikeDamage) lines.push(G.t('skills.statStrike', { value: fmt(s.strikeDamage), max: s.markOnHit.max }));
+    if (def.type === 'field') {
+      lines.push(G.t('skills.statDuration', { value: fmt(s.duration) }));
+      lines.push(G.t('skills.statField', { damage: pct(s.fieldDamageMult - 1), speed: pct(s.fieldAttackSpeedMult - 1), taken: pct(1 - s.fieldTakenMult), slow: pct(1 - s.fieldSlow) }));
+      if (s.extendPerKill) lines.push(G.t('skills.statExtend', { value: fmt(s.extendPerKill), max: fmt(s.extendMax) }));
+    }
     if (def.type === 'summon' && s.mode === 'raise') lines.push(G.t('skills.statRaise', { count: Math.floor(s.maxMinions), duration: s.duration > 1e6 ? G.t('skills.permanent') : G.t('skills.seconds', { value: fmt(s.duration) }) }));
     if (def.type === 'sacrifice') lines.push(G.t('skills.statSacrifice', { value: pct(s.healPerMinion) }));
     if (def.type === 'summon' && s.mode === 'conjure') lines.push(G.t('skills.statConjure', { count: s.count, duration: fmt(s.duration) }));
