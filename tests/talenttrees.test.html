@@ -483,6 +483,42 @@
       assert(env.summons.count('servant') === 0, 'Diener erweckt');
     });
 
+    test('Krieger – Kriegsbanner: wählbar, Schockwelle betäubt 1 s, Kreiswirkung, Kills verlängern, Ende mit Schockwelle', () => {
+      const env = makeEnv('warrior');
+      pick(env, 'warrior', 'weapons', 'weapons_ultimate');
+      const U = AD.ULTIMATE_SLOT;
+      const s = env.skillTree.getAbilityStats('warBanner');
+      assert(s.duration === 10 && s.extendMax === 5 && s.radius === 270 && s.cooldown >= 60, JSON.stringify(s));
+      const a = enemy(env, 150, 0);
+      assert(env.abilities.tryCast(U, { x: 0, y: 0 }) === 'ok', 'nicht gewirkt');
+      assert(a.hp < a.maxHp && a.stunTime >= 1 && env.fx.hasBuff('warBanner'), 'Schockwelle');
+      near(env.player.buffs.damageMult, 1.3, 1e-9, 'Schaden');
+      near(env.player.buffs.attackSpeedMult, 1.25, 1e-9, 'Tempo');
+      near(env.player.buffs.damageTakenMult, 0.7, 1e-9, 'erlittener Schaden');
+      for (let k = 0; k < 20; k++) env.combat.dealDamage(enemy(env, 60, 0, 'goblin', 1), 10, O());
+      tick(env, 0.05, { playerUpdate: false });
+      near(env.abilities.fields[0].remaining, 14.95, 1e-6, 'Verlängerung höchstens +5 s');
+      a.hp = a.maxHp;
+      tick(env, 15.1, { playerUpdate: false });
+      assert(env.abilities.fields.length === 0 && a.hp < a.maxHp, 'Ende');
+    });
+
+    test('Waldläufer – Jagdmond: 3 durchbohrende Pfeile, Mondmale, Mondfall je Stapel', () => {
+      const env = makeEnv('ranger');
+      pick(env, 'ranger', 'marksman', 'marksman_ultimate');
+      const count = () => { env.combat.projectiles.releaseAll(); env.combat.performAttack(env.player); return env.combat.projectiles.active.length; };
+      const n = count();
+      assert(env.abilities.tryCast(AD.ULTIMATE_SLOT, { x: 0, y: 0 }) === 'ok', 'nicht gewirkt');
+      assert(count() === 3 * n && env.combat.projectiles.active.every((p) => p.style === 'moonArrow' && (p.pierce >= 2 || p.pierce < 0)), 'Pfeile');
+      env.combat.projectiles.releaseAll();
+      const t = enemy(env, 500, 0);
+      for (let k = 0; k < 15; k++) env.combat.dealDamage(t, 1, O());
+      assert(t.marks.moonMark.stacks === 10, 'Mondmale: ' + t.marks.moonMark.stacks);
+      const hp = t.hp;
+      tick(env, env.skillTree.getAbilityStats('huntMoon').duration + 0.05, { playerUpdate: false });
+      assert(t.hp < hp - 300 && !t.hasMark('moonMark'), 'Mondfall: ' + (hp - t.hp));
+    });
+
     test('Schattenmonarch aktiv: Normalangriff-Kill wird für 8 s zum Schattendiener, höchstens maxHard', () => {
       const env = makeEnv('necromancer');
       pick(env, 'necromancer', 'ruler', 'ruler_ultimate');

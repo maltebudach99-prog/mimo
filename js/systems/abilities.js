@@ -819,9 +819,12 @@
 
     // ---------- Darstellung ----------
 
-    renderGround(ctx) {
+    // camX/camY/viewW/viewH: sichtbarer Ausschnitt (für den Himmel des Jagdmonds)
+    renderGround(ctx, camX, camY, viewW, viewH) {
       const list = this.zones.active;
       const t = performance.now() / 1000;
+      if (viewW) for (let i = 0; i < this.buffs.length; i++) if (this.buffs[i].stats.sky === 'moon') this._renderMoon(ctx, this.buffs[i], camX, camY, viewW, viewH);
+      for (let i = 0; i < this.fields.length; i++) if (this.fields[i].stats.visual === 'banner') this._renderBanner(ctx, this.fields[i], t);
       // Umschalt-Auren (z. B. Frostwirbel): kreisende Bögen um den Spieler
       for (const id in this.toggles) {
         const tg = this.toggles[id];
@@ -975,6 +978,125 @@
         }
       }
       this._renderGroundFx(ctx);
+    }
+
+    // Jagdmond: nachtblauer Schleier und großer, blasser Mond oben im Bild – unter Gegnern, Vorwarnungen und Beute-Text
+    _renderMoon(ctx, b, x, y, w, h) {
+      const k = Math.min(1, (b.stats.duration - b.remaining) / 0.6, b.remaining / 0.5);
+      if (k <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.fillStyle = 'rgba(14, 24, 70, 0.3)';
+      ctx.fillRect(x, y, w, h);
+      const r = Math.min(150, Math.min(w, h) * 0.2);
+      const mx = x + w * 0.5;
+      const my = y + h * 0.2 + (1 - k) * 60;
+      ctx.beginPath();
+      ctx.arc(mx, my, r * 1.35, 0, TAU);
+      ctx.fillStyle = 'rgba(201, 220, 255, 0.07)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mx, my, r, 0, TAU);
+      ctx.fillStyle = 'rgba(223, 233, 255, 0.2)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(223, 233, 255, 0.5)';
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(120, 140, 190, 0.16)';
+      ctx.beginPath();
+      ctx.arc(mx - r * 0.35, my - r * 0.2, r * 0.22, 0, TAU);
+      ctx.moveTo(mx + r * 0.6, my + r * 0.3);
+      ctx.arc(mx + r * 0.3, my + r * 0.3, r * 0.3, 0, TAU);
+      ctx.moveTo(mx + r * 0.38, my - r * 0.45);
+      ctx.arc(mx + r * 0.25, my - r * 0.45, r * 0.13, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Kriegsbanner: Boden golden/stahlgrau und fast durchsichtig, Rot nur im Stoff (darf nie wie eine Gegner-Vorwarnung aussehen)
+    _renderBanner(ctx, f, t) {
+      const r = f.stats.radius;
+      const k = Math.min(1, f.age / 0.25); // Banner fährt in den Boden
+      const last = f.remaining < 2 ? 0.55 + 0.45 * Math.sin(t * 12) : 1; // letzte 2 s: Rand blinkt
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, r, 0, TAU);
+      ctx.fillStyle = 'rgba(154, 164, 178, 0.1)';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = `rgba(224, 176, 74, ${0.9 * last})`;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, r * 0.9, 0, TAU);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(190, 200, 214, 0.5)';
+      ctx.stroke();
+      // kreisende Runen zwischen den beiden Ringen
+      ctx.strokeStyle = 'rgba(240, 200, 110, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a = t * 0.25 + (TAU * i) / 12;
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const x = f.x + c * r * 0.95;
+        const y = f.y + s * r * 0.95;
+        ctx.moveTo(x - c * 6, y - s * 6);
+        ctx.lineTo(x + c * 6, y + s * 6);
+        ctx.moveTo(x - s * 4, y + c * 4);
+        ctx.lineTo(x + (i % 2 ? c * 6 : s * 4), y + (i % 2 ? s * 6 : -c * 4));
+      }
+      ctx.stroke();
+      // Stange und wehender Stoff (leicht durchsichtig, damit Beute und Gegner dahinter erkennbar bleiben)
+      const lift = (1 - k) * 160;
+      const top = f.y - 118 - lift;
+      ctx.save();
+      ctx.globalAlpha = 0.85 * k;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y + 2, 16, 6, 0, 0, TAU);
+      ctx.fill();
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#4a525e';
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y - lift);
+      ctx.lineTo(f.x, top);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#9aa4b2';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(f.x + 2, top + 6);
+      for (let i = 1; i <= 6; i++) ctx.lineTo(f.x + 2 + i * 10, top + 6 + Math.sin(t * 5 + i * 0.8) * i * 0.9);
+      ctx.lineTo(f.x + 48, top + 32 + Math.sin(t * 5 + 4) * 4);
+      for (let i = 6; i >= 1; i--) ctx.lineTo(f.x + 2 + i * 10, top + 58 + Math.sin(t * 5 + i * 0.8) * i * 0.9);
+      ctx.lineTo(f.x + 2, top + 58);
+      ctx.closePath();
+      ctx.fillStyle = '#9c2f2a';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#c4ccd4';
+      ctx.stroke();
+      // goldenes Schwert-Zeichen auf dem Stoff
+      const ex = f.x + 24;
+      const ey = top + 32 + Math.sin(t * 5 + 1.8) * 2;
+      ctx.strokeStyle = '#f0c86e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey - 15);
+      ctx.lineTo(ex, ey + 15);
+      ctx.moveTo(ex - 8, ey + 6);
+      ctx.lineTo(ex + 8, ey + 6);
+      ctx.stroke();
+      // Spitze
+      ctx.fillStyle = '#f0c86e';
+      ctx.beginPath();
+      ctx.moveTo(f.x, top - 16);
+      ctx.lineTo(f.x + 6, top);
+      ctx.lineTo(f.x - 6, top);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
     // Schockwellen von Feldern und Lichtsäulen: unter Gegnern und Vorwarnungen, durchsichtig

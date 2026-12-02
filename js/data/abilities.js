@@ -16,7 +16,8 @@
 //                 buff:    auch critChance; Schüsse: shotCount/shotSpread/shotPierce/shotStyle (jedes eigene Geschoss teilt
 //                          sich); markOnHit { id, duration, max, color, shape } = Stapel je Treffer, dazu strikeDamage =
 //                          Schlag auf alle Markierten am Ende (je Stapel)
-//   castSound     Klang beim Wirken (effects.js sounds)
+//                 castSound (buff/field): Klang beim Wirken (effects.js sounds)
+//                 sky (buff): 'moon' = Mond und nachtblauer Ton, unter Gegnern und Vorwarnungen
 //   knockback     (nova/zone/…) Stärke des Rückstoßes, sonst Standard
 //   branch        Richtung im Fähigkeitenbaum (nur Klassen mit branches, siehe unten)
 //   unlockLevel   ab dieser Stufe verfügbar (Rang 1); danach alle RANK_EVERY_LEVELS Stufen ein Rang mehr
@@ -586,6 +587,38 @@
   // die 4. Wahl auf Ebene 6 jedes Talentbaums – talents.js erzeugt sie daraus. Klassen ohne Eintrag: keine 4. Wahl, kein Knopf.
   // talentEffects (optional): Auslöser wie bei Talenten (talents.js: effects), gelten, solange die Ultimative gewählt ist.
   const ultimates = {
+    warrior: {
+      id: 'warBanner', icon: '🚩', color: '#e0b04a', unlockLevel: 18,
+      get name() { return G.t('ability.warBanner.name'); },
+      get description() { return G.t('ability.warBanner.text'); },
+      type: 'field', cooldown: 70,
+      params: {
+        duration: 10, radius: 230, damage: 60, effects: { stun: { duration: 1 } },
+        fieldDamageMult: 1.3, fieldAttackSpeedMult: 1.25, fieldTakenMult: 0.7, fieldSlow: 0.7,
+        extendPerKill: 0.5, extendMax: 5, finalDamage: 120, visual: 'banner', castSound: 'warHorn',
+      },
+      perRank: { damage: 0.12, finalDamage: 15 },
+      milestones: {
+        3: { get text() { return G.t('ability.warBanner.rank3'); }, changes: { radius: 40 } },
+        5: { get text() { return G.t('ability.warBanner.rank5'); }, changes: { healOnCast: 0.2 } },
+      },
+    },
+    ranger: {
+      id: 'huntMoon', icon: '🌙', color: '#c9dcff', unlockLevel: 18,
+      get name() { return G.t('ability.huntMoon.name'); },
+      get description() { return G.t('ability.huntMoon.text'); },
+      type: 'buff', cooldown: 75,
+      params: {
+        duration: 8, critChance: 0.25, shotCount: 3, shotSpread: 14, shotPierce: 2, shotStyle: 'moonArrow',
+        markOnHit: { id: 'moonMark', duration: 20, max: 10, color: '#dfe9ff', shape: 'moon' },
+        strikeDamage: 22, sky: 'moon', castSound: 'moonRise',
+      },
+      perRank: { strikeDamage: 3 },
+      milestones: {
+        3: { get text() { return G.t('ability.huntMoon.rank3'); }, changes: { strikeDamage: 8 } },
+        5: { get text() { return G.t('ability.huntMoon.rank5'); }, changes: { duration: 2 } },
+      },
+    },
     mage: {
       id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
       description: 'Ultimative Fähigkeit: Zieht Gegner an der Mausposition zusammen und fügt laufend Schaden zu.',

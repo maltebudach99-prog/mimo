@@ -963,7 +963,7 @@
     for (const tree of byClass[classId]) {
       tree.tiers.forEach((list, i) => {
         if (tiers[i].kind === 'keystone') {
-          list.push({ id: `${tree.id}_ultimate`, name: u.name, icon: u.icon, text: u.description, grants: u.id, ultimate: true, effects: u.talentEffects || null });
+          list.push({ id: `${tree.id}_ultimate`, get name() { return u.name; }, icon: u.icon, get text() { return u.description; }, grants: u.id, ultimate: true, effects: u.talentEffects || null });
         }
       });
     }

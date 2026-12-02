@@ -126,17 +126,18 @@
         assert(JSON.stringify(names) === JSON.stringify(expected[c]), `${c}: ${names.join(', ')}`);
       }
       const ult = Object.keys(AD.ultimates).map((c) => `${c}:${AD.ultimates[c].id}`).join();
-      assert(ult === 'mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond', ult);
-      for (const c of Object.keys(AD.ultimates)) assert(AD.byId[AD.ultimates[c].id].ultimate && AD.byClass[c].length === 7, c);
+      assert(ult === 'warrior:warBanner,ranger:huntMoon,mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond', ult);
+      // Krieger und Waldläufer: 8 normale Fähigkeiten + neue Ultimative (Hinrichtung/Frostpfeil bleiben normal)
+      for (const c of Object.keys(AD.ultimates)) assert(AD.byId[AD.ultimates[c].id].ultimate && AD.byClass[c].length === (c === 'warrior' || c === 'ranger' ? 8 : 7), c);
     });
 
     test('Fähigkeitsdaten vollständig, schrittweise freigeschaltet', () => {
-      const types = ['projectile', 'chain', 'nova', 'zone', 'beam', 'melee', 'leap', 'dash', 'buff', 'summon', 'command'];
+      const types = ['projectile', 'chain', 'nova', 'zone', 'beam', 'melee', 'leap', 'dash', 'buff', 'summon', 'command', 'field'];
       for (const c of Object.keys(AD.byClass)) {
         let prev = 0;
         for (const a of AD.byClass[c].concat(AD.ultimates[c] || [])) {
           assert(types.includes(a.type), `${a.id}: Typ`);
-          assert(a.unlockLevel > prev, `${a.id}: Freischaltung nicht aufsteigend`);
+          assert(a.ultimate ? a.unlockLevel >= 18 : a.unlockLevel > prev, `${a.id}: Freischaltung nicht aufsteigend`);
           prev = a.unlockLevel;
           assert(a.cooldown > 0 && a.icon && a.description && a.color, `${a.id}: Felder`);
           assert(a.milestones[3] && a.milestones[5], `${a.id}: Meilensteine`);
@@ -299,7 +300,7 @@
             env2.player.maxMana = env2.player.mana = 9999;
             env2.abilities.tryCast(learnMax(env2, def.id), aim);
             const b = env2.player.buffs;
-            assert(b.damageMult !== 1 || b.damageTakenMult !== 1, `${def.id}: keine Stärkung`);
+            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0, `${def.id}: keine Stärkung`);
           } else if (def.type === 'dash') {
             assert(Math.hypot(env.player.x - px, env.player.y - py) > 200, `${def.id}: keine Bewegung`);
           } else {

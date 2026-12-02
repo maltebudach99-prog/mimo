@@ -55,6 +55,7 @@
     soulSpear: 'shadow', shadowLegion: 'shadow', curseField: 'shadow', shadowMonarch: 'shadow',
     sicEm: 'physical', thornWhip: 'nature', spearThrow: 'physical', ferocity: 'physical',
     packCall: 'nature', warHorn: 'physical', snareNet: 'nature', wildBond: 'nature',
+    warBanner: 'physical', huntMoon: 'force',
     phaseJump: 'arcane', winterStorm: 'ice', sacrifice: 'shadow', beastForm: 'nature', // durch Talente freigeschaltet
   };
 
@@ -97,6 +98,8 @@
     chestShake: { group: 'ui', type: 'noise', f: [900, 500], d: 0.05, v: 0.15, minGap: 0.08 },
     chestOpen: { group: 'ui', notes: [392, 523, 784], d: 0.11, type: 'sawtooth', v: 0.2, noise: 0.2, minGap: 0.3 },
     bossAppear: { group: 'sfx', type: 'sawtooth', f: [90, 40], d: 0.9, v: 0.35, noise: 0.3, minGap: 1 },
+    warHorn: { group: 'sfx', notes: [147, 196, 196], d: 0.28, type: 'sawtooth', v: 0.22, minGap: 1 },      // Kriegsbanner
+    moonRise: { group: 'sfx', notes: [440, 659, 880, 1319], d: 0.16, type: 'sine', v: 0.22, minGap: 1 },   // Jagdmond
     dash: { group: 'sfx', type: 'noise', f: [1200, 3000], d: 0.15, v: 0.2, minGap: 0.1 },
     menuOpen: { group: 'ui', type: 'sine', f: [520, 780], d: 0.08, v: 0.15, minGap: 0.08 },
     menuClick: { group: 'ui', type: 'triangle', f: [700, 600], d: 0.04, v: 0.12, minGap: 0.03 },

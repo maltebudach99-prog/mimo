@@ -155,6 +155,7 @@
     piercingArrow: { shaft: '#ffffff', head: '#ffffff', glow: 'rgba(255, 255, 255, 0.5)', width: 4 },
     preciseArrow: { shaft: '#ffe58a', head: '#ffd23f', glow: 'rgba(255, 210, 63, 0.55)', width: 3 },
     frostArrow: { shaft: '#bfe9ff', head: '#9fe0ff', glow: 'rgba(159, 224, 255, 0.55)', width: 2.5 },
+    moonArrow: { shaft: '#dfe9ff', head: '#ffffff', glow: 'rgba(201, 220, 255, 0.35)', width: 2.5, trail: 'rgba(201, 220, 255, 0.35)' }, // Jagdmond
     spear: { shaft: '#8b5a2b', head: '#d8dee6', glow: null, width: 3.5 },
     bladeWave: { shaft: '#dfe5ea', head: '#ffffff', glow: 'rgba(223, 229, 234, 0.6)', width: 7 }, // Talent „Klingenwelle“
   };
@@ -217,6 +218,15 @@
   function renderArrow(ctx, p, x, y, style) {
     const tailX = x - p.dirX * 20;
     const tailY = y - p.dirY * 20;
+    if (style.trail) { // Lichtschweif
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = style.trail;
+      ctx.beginPath();
+      ctx.moveTo(x - p.dirX * 52, y - p.dirY * 52);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
     if (style.glow) {
       ctx.fillStyle = style.glow;
       ctx.beginPath();

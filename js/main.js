@@ -354,7 +354,7 @@
     ctx.translate(-camera.renderX + camera.shakeX, -camera.renderY + camera.shakeY);
     world.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time);
     pickups.render(ctx);
-    abilities.renderGround(ctx);
+    abilities.renderGround(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     talentFx.renderGround(ctx); // Talent-Auren und Fallen
     combat.renderGround(ctx, alpha);
     combat.renderTargets(ctx);

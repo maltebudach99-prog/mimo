@@ -9,6 +9,8 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ### Neu
 - Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.
 - Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.
+- Neue ultimative Fähigkeit für den Krieger: Kriegsbanner. Schockwelle beim Aufstellen, im Bannerkreis bist du stärker und zäher, Kills im Kreis verlängern es, am Ende folgt eine zweite Schockwelle.
+- Neue ultimative Fähigkeit für den Waldläufer: Jagdmond. Jeder Schuss teilt sich in 3 durchbohrende Pfeile und setzt Mondmale, am Ende trifft der Mondfall alle markierten Gegner.
 - Ultimative Fähigkeiten: Schwarzes Loch (Magier), Schattenmonarch (Nekromant) und Bund der Wildnis (Bestienzähmer) haben einen eigenen Platz auf Taste 5 oder G, am Handy einen eigenen Knopf. Deine vier anderen Plätze bleiben frei.
 
 ### Balance

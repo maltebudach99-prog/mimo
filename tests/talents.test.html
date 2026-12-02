@@ -334,7 +334,8 @@
       assert(S.ultimate() === null && T.spentPoints() === 0, 'Prestige');
     });
 
-    test('Klassen ohne Ultimative (Krieger, Waldläufer): keine 4. Wahl, kein Platz', () => {
+    test('Jede Klasse hat genau eine Ultimative (240 Talente); Klassen ohne Eintrag hätten keine 4. Wahl', () => {
+      assert(G.classOrder.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 240, 'Talente: ' + Object.keys(TD.byId).length);
       for (const c of G.classOrder.filter((id) => !AD.ultimates[id])) {
         const env = makeEnv(c, 90, true);
         assert(env.skillTree.ultimateDef() === null && env.skillTree.ultimate() === null && env.skillTree.idAt(AD.ULTIMATE_SLOT) === null, c + ': Platz');
