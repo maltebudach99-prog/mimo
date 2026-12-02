@@ -608,6 +608,11 @@
     ],
   };
 
+  // Ultimative Fähigkeit je Klasse (höchstens eine): eigener Platz ULTIMATE_SLOT statt Platz 1–4. Freigeschaltet über
+  // die 4. Wahl auf Ebene 6 jedes Talentbaums – talents.js erzeugt sie daraus. Klassen ohne Eintrag: keine 4. Wahl, kein Knopf.
+  const ultimates = {
+  };
+
   const byClass = { mage, warrior, ranger, necromancer, beastmaster };
   const byId = {};
   for (const classId of Object.keys(byClass)) {
@@ -625,10 +630,21 @@
       byId[a.id] = a;
     }
   }
+  for (const classId of Object.keys(ultimates)) {
+    const a = ultimates[classId];
+    a.classId = classId;
+    a.maxRank = MAX_RANK;
+    a.talentOnly = true;
+    a.ultimate = true;
+    byId[a.id] = a;
+  }
 
+  const SLOT_COUNT = 4;
   G.abilityData = deepFreeze({
     MAX_RANK,
-    SLOT_COUNT: 4,
+    SLOT_COUNT,
+    ULTIMATE_SLOT: SLOT_COUNT, // Platznummer der Ultimativen (nach den frei belegbaren), für Tastatur, Touch und Controller gleich
+    ultimates,
     BASIC_MAX_RANK: MAX_RANK,
     // Ab Patch 0.2 steigen Ränge automatisch: Rang 1 bei Freischaltung, dann alle 7 Stufen +1
     // (Balance 0.2: 6 → 7, damit wie in 0.1 erst mit Stufe 46 alles voll ausgebaut ist)

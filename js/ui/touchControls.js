@@ -146,16 +146,18 @@
 
     refreshButtons() {
       if (!this.buttonsRoot || !this.enabled) return;
-      const slots = this.skillTree.slots;
+      const ultimate = this.skillTree.ultimate(); // eigener Knopf, nur wenn gewählt
+      const slots = ultimate ? this.skillTree.slots.concat(ultimate) : this.skillTree.slots;
       const key = slots.join(',');
       if (key !== this._slotKey) {
         this._slotKey = key;
         let html = '';
         for (let i = 0; i < slots.length; i++) {
           const def = slots[i] ? this.abilityData.byId[slots[i]] : null;
-          html += `<button type="button" class="touch-ability${def ? '' : ' empty'}" data-slot="${i}" aria-label="${def ? def.name : G.t('touch.emptySlot')}">${def ? def.icon : ''}<span class="hud-key">${i + 1}</span></button>`;
+          html += `<button type="button" class="touch-ability${def ? '' : ' empty'}${def && def.ultimate ? ' ultimate' : ''}" data-slot="${i}" aria-label="${def ? def.name : G.t('touch.emptySlot')}">${def ? def.icon : ''}<span class="hud-key">${i + 1}</span></button>`;
         }
         this.buttonsRoot.innerHTML = html;
+        this.buttonsRoot.classList.toggle('with-ultimate', !!ultimate);
         this._cooling = [];
       }
       const buttons = this.buttonsRoot.children;

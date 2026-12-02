@@ -254,8 +254,10 @@
   }
   settings.onChange(applySettings);
 
-  // Fähigkeiten: 1–4 oder Q/E/R/F (nur während das Spiel läuft)
-  const CAST_KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyQ: 0, KeyE: 1, KeyR: 2, KeyF: 3 };
+  // Fähigkeiten: 1–4 oder Q/E/R/F, Ultimative: 5 oder G (nur während das Spiel läuft).
+  // Alle Eingabegeräte wirken über abilities.queueCast(platz) – auch der Controller (Etappe B) und der Touch-Knopf.
+  const ULTIMATE_SLOT = G.abilityData.ULTIMATE_SLOT;
+  const CAST_KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: ULTIMATE_SLOT, KeyQ: 0, KeyE: 1, KeyR: 2, KeyF: 3, KeyG: ULTIMATE_SLOT };
   window.addEventListener('keydown', (e) => {
     const slot = CAST_KEYS[e.code];
     if (slot === undefined || e.repeat || loop.paused) return;

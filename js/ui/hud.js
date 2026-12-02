@@ -103,24 +103,34 @@
 
   // ---------- Fähigkeitenleiste (unten Mitte) ----------
 
-  const SLOT_KEYS = ['1 / Q', '2 / E', '3 / R', '4 / F'];
+  const SLOT_KEYS = ['1 / Q', '2 / E', '3 / R', '4 / F', '5 / G']; // letzter = Ultimative (nur wenn gewählt)
   const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
     if (!player.classDef || !skillTree.classId) return;
     const size = 52;
     const gap = 8;
-    const total = skillTree.slots.length * size + (skillTree.slots.length - 1) * gap;
+    const normal = skillTree.slots.length;
+    const ultimate = skillTree.ultimate(); // eigener Platz rechts, nur wenn gewählt
+    const count = ultimate ? normal + 1 : normal;
+    const total = count * size + (count - 1) * gap + (ultimate ? gap : 0);
     // Schmaler Bildschirm: nicht über den Lebensbalken (links bis x = 236) legen
     const x0 = Math.max((viewW - total) / 2, Math.min(252, viewW - total - 8));
     const y0 = viewH - size - 22;
     const data = G.abilityData.byId;
 
-    for (let i = 0; i < skillTree.slots.length; i++) {
-      const id = skillTree.slots[i];
-      const x = x0 + i * (size + gap);
+    for (let i = 0; i < count; i++) {
+      const isUltimate = i === normal;
+      const id = isUltimate ? ultimate : skillTree.slots[i];
+      const x = x0 + i * (size + gap) + (isUltimate ? gap : 0);
       ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
       ctx.fillRect(x, y0, size, size);
+      if (isUltimate) {
+        // goldener Rahmen außen; leuchtet heller, sobald sie bereit ist
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = abilities.cooldownFor(id) > 0 ? 'rgba(255, 210, 63, 0.35)' : '#ffd23f';
+        ctx.strokeRect(x - 2, y0 - 2, size + 4, size + 4);
+      }
       ctx.lineWidth = 2;
       ctx.strokeStyle = id ? data[id].color : '#30363d';
       ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);

@@ -7,7 +7,8 @@
 // Jede Klasse hat bis zu 3 Bäume mit 6 Ebenen (`tiers`):
 //   split     zwei Talente, zusammen höchstens `points` Punkte, frei verteilbar (Wert pro Punkt)
 //   choice    genau eines von drei Talenten (1 Punkt)
-//   keystone  Schlüsselstein: genau eines von drei, verändert eine Spielregel (1 Punkt)
+//   keystone  Schlüsselstein: genau eines von drei, verändert eine Spielregel (1 Punkt); als 4. Wahl die Ultimative der
+//             Klasse (ultimate: true, unten aus abilityData.ultimates erzeugt)
 // `requires` = Punkte, die in den Ebenen darunter im selben Baum liegen müssen.
 //
 // Ein Talent kann enthalten (bei split-Talenten unter `perPoint`, Werte × Punkte):
@@ -953,6 +954,19 @@
   }
 
   const byClass = { mage, warrior, ranger, necromancer, beastmaster };
+
+  // Ultimative als weitere Wahl auf der Schlüsselstein-Ebene jedes Baums (id „<baum>_ultimate“, steht in Spielständen).
+  // Nur für Klassen mit Eintrag in abilityData.ultimates – neue Klassen bekommen sie damit automatisch.
+  const ultimates = (G.abilityData && G.abilityData.ultimates) || {};
+  for (const classId of Object.keys(byClass)) {
+    const u = ultimates[classId];
+    if (!u) continue;
+    for (const tree of byClass[classId]) {
+      tree.tiers.forEach((list, i) => {
+        if (tiers[i].kind === 'keystone') list.push({ id: `${tree.id}_ultimate`, name: u.name, icon: u.icon, text: u.description, grants: u.id, ultimate: true });
+      });
+    }
+  }
 
   // Nachschlagetabelle: Talent-id → { talent, tree, tierIndex, classId }
   const byId = {};

@@ -76,6 +76,12 @@ button.danger:hover { background: #8a2626; }
 .skill-points { color: #ffd23f; font-weight: bold; margin: 0; flex: 1; }
 .small-button { padding: 6px 10px; font-size: 13px; }
 .skill-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.skill-slots.with-ultimate { grid-template-columns: repeat(5, 1fr); }
+.skill-slot.ultimate { border-color: #ffd23f; }
+@media (max-width: 699px) {
+  .skill-slots.with-ultimate { grid-template-columns: repeat(4, 1fr); }
+  .skill-slot.ultimate { grid-column: 1 / -1; }
+}
 .skill-slot { display: flex; align-items: center; gap: 8px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 6px 10px; }
 .slot-key { font-weight: bold; color: #8b949e; font-size: 12px; }
 .slot-icon { font-size: 22px; font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
@@ -753,6 +759,12 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
 .touch-ability.cooling { filter: grayscale(0.8) brightness(0.7); }
 .touch-ability.pressed { transform: scale(0.9); background: #373e47; }
 .touch-ability .hud-key { right: 50%; transform: translateX(50%); bottom: 3px; }
+/* Ultimative: eigener Knopf über den vier anderen, auf flachen Bildschirmen (Handy quer) links daneben */
+.touch-ability.ultimate { grid-column: 1 / -1; grid-row: 1; justify-self: center; border: 3px solid #ffd23f; }
+@media (max-height: 480px) {
+  .touch-ability.ultimate { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+  .touch-abilities.with-ultimate { grid-template-columns: repeat(3, 58px); }
+}
 
 /* An Touch angepasste Menüs: größere Ziele, scrollbare Fenster */
 @media (pointer: coarse) {
@@ -832,6 +844,10 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
 .talent.picked .talent-pts { color: #ffd23f; }
 .talent.keystone { border-style: dashed; }
 .talent.keystone.picked { border-style: solid; border-color: #ff7ad9; box-shadow: 0 0 10px rgba(255, 122, 217, 0.35); }
+.talent.ultimate { border-color: #a8873a; }
+.talent.ultimate.can { border-color: #5ee08a; }
+.talent.ultimate.picked { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255, 210, 63, 0.4); }
+.talent .talent-tag { font-size: 11px; color: #ffd23f; font-weight: 700; }
 .talent.selected { outline: 2px solid #ffd23f; outline-offset: 1px; }
 .talent-detail { position: sticky; bottom: 0; margin-top: 12px; padding: 12px; border-radius: 10px; background: #111824; border: 1px solid #30363d; border-left: 4px solid var(--skill-color, #ffd23f); display: flex; flex-direction: column; gap: 6px; }
 .talent-detail p { margin: 0; font-size: 13px; }

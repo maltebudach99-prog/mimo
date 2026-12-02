@@ -187,7 +187,7 @@
     tryCast(slot, aim) {
       const p = this.player;
       if (!p.classDef || p.dead) return 'dead';
-      const id = this.skillTree.slots[slot];
+      const id = this.skillTree.idAt(slot);
       if (!id) return 'empty';
       if (this.motion) return 'busy';
       const def = this.data.byId[id];
@@ -531,7 +531,7 @@
         const s = t.stats;
         // abgewählt (z. B. Talent entfernt) oder kein Mana mehr → aus
         const cost = (s.manaPerSecond || 0) * p.getManaCostMultiplier() * dt;
-        if (p.dead || !this.skillTree.slots.includes(id) || p.mana < cost) {
+        if (p.dead || !this.skillTree.isEquipped(id) || p.mana < cost) {
           this.toggles[id] = null;
           continue;
         }

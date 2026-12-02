@@ -6,7 +6,7 @@
   'use strict';
   const G = (window.G = window.G || {});
 
-  const SLOT_KEYS = ['1/Q', '2/E', '3/R', '4/F'];
+  const SLOT_KEYS = ['1/Q', '2/E', '3/R', '4/F', '5/G']; // letzter = Ultimative
 
   function fmt(n) {
     return String(Math.round(n * 10) / 10).replace('.', ',');
@@ -343,6 +343,14 @@
         }
         slots.appendChild(s);
       });
+      const ultDef = t.ultimateDef();
+      if (t.ultimate()) {
+        // fester Platz der Ultimativen: nur Anzeige, gewechselt wird im Talentbaum
+        slots.classList.add('with-ultimate');
+        const s = el('div', 'skill-slot ultimate');
+        s.append(el('span', 'slot-key', SLOT_KEYS[G.abilityData.ULTIMATE_SLOT]), el('span', 'slot-icon', ultDef.icon), el('span', 'slot-name', ultDef.name));
+        slots.appendChild(s);
+      }
       c.appendChild(slots);
 
       // Normalangriff
@@ -372,6 +380,15 @@
       } else {
         const grid = el('div', 'skill-grid');
         for (const def of t.abilities()) if (!def.talentOnly) grid.appendChild(this._abilityCard(def));
+        c.appendChild(grid);
+      }
+      // Ultimative der Klasse (auch sichtbar, wenn sie noch nicht gewählt ist)
+      if (ultDef) {
+        const headU = el('div', 'skill-branch ultimate');
+        headU.append(el('h2', null, G.t('skills.ultimateTitle')), el('p', 'muted', G.t('skills.ultimateHint')));
+        c.appendChild(headU);
+        const grid = el('div', 'skill-grid');
+        grid.appendChild(this._abilityCard(ultDef));
         c.appendChild(grid);
       }
       // Durch Talente freigeschaltete Fähigkeiten
@@ -476,7 +493,9 @@
         const unlocked = T.tierUnlocked(tree, ti);
         const row = el('div', `talent-tier tier-${tier.kind}${unlocked ? '' : ' locked'}`);
         const label = el('div', 'talent-tier-label', `E${ti + 1}`);
-        label.title = tier.kind === 'split' ? G.t('talents.tierSplit', { points: tier.points }) : tier.kind === 'keystone' ? G.t('talents.tierKeystone') : G.t('talents.tierChoice');
+        label.title = tier.kind === 'split' ? G.t('talents.tierSplit', { points: tier.points })
+          : list.some((t) => t.ultimate) ? G.t('talents.tierUltimate')
+            : tier.kind === 'keystone' ? G.t('talents.tierKeystone') : G.t('talents.tierChoice');
         row.appendChild(label);
         const items = el('div', 'talent-items');
         for (const t of list) {
@@ -485,11 +504,13 @@
           if (pts > 0) cls.push('picked');
           else if (T.canAdd(t.id)) cls.push('can');
           if (tier.kind === 'keystone') cls.push('keystone');
+          if (t.ultimate) cls.push('ultimate');
           if (this.selected === t.id) cls.push('selected');
           const b = el('button', cls.join(' '));
           b.type = 'button';
           b.append(el('span', 'talent-icon', t.icon || '•'), el('span', 'talent-name', t.name));
           if (tier.kind === 'split') b.appendChild(el('span', 'talent-pts', `${pts}/${tier.points}`));
+          if (t.ultimate) b.appendChild(el('span', 'talent-tag', G.t('talents.kindUltimate')));
           b.title = talentText(t, pts);
           b.addEventListener('click', () => {
             this.selected = t.id;
@@ -518,10 +539,14 @@
       box.style.setProperty('--skill-color', info.tree.color || '#ffd23f');
       const head = el('div', 'skill-card-head');
       head.append(el('span', 'skill-icon', t.icon || '•'), el('strong', null, t.name));
-      const kind = tier.kind === 'split' ? G.t('talents.kindSplit', { points: pts, max: tier.points }) : tier.kind === 'keystone' ? G.t('talents.kindKeystone') : G.t('talents.kindChoice');
+      const kind = t.ultimate ? G.t('talents.kindUltimate') : tier.kind === 'split' ? G.t('talents.kindSplit', { points: pts, max: tier.points }) : tier.kind === 'keystone' ? G.t('talents.kindKeystone') : G.t('talents.kindChoice');
       head.appendChild(el('span', 'muted small', G.t('talents.detailHead', { tree: info.tree.name, tier: info.tierIndex + 1, kind })));
       box.appendChild(head);
       box.appendChild(el('p', 'skill-desc', talentText(t, pts)));
+      if (t.ultimate) {
+        const def = G.abilityData.byId[t.grants];
+        box.appendChild(el('p', 'skill-stats', G.t('talents.ultimateInfo', { key: SLOT_KEYS[G.abilityData.ULTIMATE_SLOT], stats: summarize(def, this.tree.previewStats(def.id, Math.max(1, this.tree.autoRank(def.id)))) })));
+      }
       if (tier.kind === 'split' && t.valuePerPoint) box.appendChild(el('p', 'skill-stats', G.t('talents.perPoint', { text: t.text.replace('{v}', fmt(t.valuePerPoint)) })));
       if (!T.tierUnlocked(info.tree, info.tierIndex)) box.appendChild(el('p', 'skill-lock', G.t('talents.needsPoints', { points: tier.requires })));
 
@@ -575,7 +600,7 @@
       card.appendChild(this._cardHeader(def.icon, def.name, rank, def.maxRank));
       card.appendChild(el('p', 'skill-desc', def.description));
       if (!unlocked) {
-        card.appendChild(el('p', 'skill-lock', G.t('skills.unlockAt', { level: def.unlockLevel })));
+        card.appendChild(el('p', 'skill-lock', def.ultimate ? G.t('skills.ultimateLocked') : G.t('skills.unlockAt', { level: def.unlockLevel })));
       }
       const stats = rank > 0 ? t.getAbilityStats(def.id) : t.previewStats(def.id, 1);
       card.appendChild(el('p', 'skill-stats', (rank > 0 ? G.t('skills.currentStats', { stats: summarize(def, stats) }) : G.t('skills.rank1Stats', { stats: summarize(def, stats) }))));
@@ -589,7 +614,9 @@
       card.appendChild(this._milestones(def.milestones, rank));
 
       const actions = el('div', 'skill-actions');
-      if (rank > 0) {
+      if (rank > 0 && def.ultimate) {
+        actions.appendChild(el('span', 'muted', G.t('skills.ultimateSlot', { key: SLOT_KEYS[G.abilityData.ULTIMATE_SLOT] })));
+      } else if (rank > 0) {
         const equip = el('div', 'skill-equip');
         equip.appendChild(el('span', 'muted', G.t('skills.slot')));
         for (let i = 0; i < t.slots.length; i++) {
