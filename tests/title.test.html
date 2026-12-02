@@ -257,6 +257,39 @@
       g.title.refresh();
     });
 
+    await test('Trophäen liegen frei unter den vorderen Symbolen; keine Zeile der Angaben beginnt oder endet mit „·“', async () => {
+      const sc = g.title.scene;
+      const icons = G.icons;
+      for (const [w, h] of [[320, 700], [360, 740], [390, 844], [600, 900], [1600, 900], [1280, 800]]) {
+        frame.style.width = w + 'px';
+        frame.style.height = h + 'px';
+        await wait(150);
+        const at = [];
+        G.icons = Object.assign({}, icons, { draw: (ctx, id, x, y, size) => at.push({ x, y, size }) });
+        try { sc._drawTrophies(sc.ctx); } finally { G.icons = icons; }
+        assert(at.length === 6, 'Anzahl');
+        const orbit = sc.orbit;
+        let worst = 99;
+        for (let a = 0; a < 40; a++) {
+          sc.orbit = (a / 40) * Math.PI * 2;
+          sc._placeOrbit();
+          for (const p of sc.spots) for (const t of at) {
+            const dx = Math.max(0, Math.abs(p.x - t.x) - t.size * 0.4), dy = Math.max(0, Math.abs(p.y - t.y) - t.size / 2);
+            worst = Math.min(worst, (Math.hypot(dx, dy) - p.r) / sc.size);
+          }
+        }
+        sc.orbit = orbit;
+        sc._placeOrbit();
+        assert(worst >= 0, `${w}×${h}: verdeckt (${worst.toFixed(2)})`);
+        const r = $('title-canvas').getBoundingClientRect(), cap = $('title-caption').getBoundingClientRect();
+        for (const t of at) assert(t.y + t.size / 2 + r.top <= cap.top + 2, `${w}×${h}: Trophäe unter den Angaben`);
+        for (const i of $('title-caption').querySelectorAll('i')) {
+          const same = Math.abs(i.previousElementSibling.offsetTop - i.nextElementSibling.offsetTop) < 4;
+          assert(same === (i.textContent.trim() === '·'), `${w} px: Trenner am Umbruch`);
+        }
+      }
+    });
+
     await test('Texte direkt auf dem Bild (Plätze, Untertitel, Fußzeile) in jeder Szene lesbar', () => {
       const sc = g.title.scene;
       const lum = (r, gr, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b); };

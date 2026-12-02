@@ -913,6 +913,8 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
 #title-stage { position: relative; flex: 1; min-height: 280px; touch-action: pan-y; }
 #title .orbit-key { position: absolute; width: 40px; height: 40px; padding: 0; opacity: 0; pointer-events: none; }
 #title-caption { align-self: center; max-width: 100%; margin: 6px 0 4px; padding: 10px 26px 12px; text-align: center; background: rgba(22, 15, 20, 0.82); border-radius: 12px; }
+#title-caption p span { white-space: nowrap; }
+#title-caption p i { font-style: inherit; }
 #title-caption h2 { margin: 0; font-size: 26px; color: #fff; overflow-wrap: anywhere; }
 #title-caption p { margin: 3px 0 0; font-size: 15px; color: #ffe9d2; }
 .title-foot { grid-area: foot; display: flex; justify-content: center; align-items: center; gap: 18px; padding: 8px 16px 12px; font-size: 14px; color: #f3dfca; }
@@ -998,7 +1000,6 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
   #title-caption { padding: 8px 16px 10px; }
   #title-caption h2 { font-size: 22px; }
   #title-caption p { font-size: 15px; text-wrap: balance; }
-  #title-caption p span { white-space: nowrap; }
   .title-right { padding-top: 8px; }
   .title-slot { min-height: 56px; }
   .title-slot small { font-size: 14px; }

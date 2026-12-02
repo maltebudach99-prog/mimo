@@ -8,6 +8,9 @@
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // Angaben mit „·“: Teile bleiben zusammen, den Trenner am Zeilenumbruch entfernt _breakCaption()
+  const parts = (text) => text.split(' · ').map((x) => `<span>${esc(x)}</span>`).join('<i> · </i>');
+
   // Angaben eines Platzes als Text (Platz-Liste, Verwaltung, Rückfragen) → { name, sub }
   G.slotLabel = function slotLabel(p) {
     if (p.status === 'newer') return { name: G.t('title.slotNewer'), sub: G.t('title.slotNewerSub') };
@@ -71,7 +74,11 @@
       this.stage.addEventListener('pointermove', (e) => this._showSlot(this.scene.slotAt(e.clientX, e.clientY)));
       this.stage.addEventListener('pointerdown', (e) => this._showSlot(this.scene.slotAt(e.clientX, e.clientY)));
       this.stage.addEventListener('pointerleave', () => this._showSlot(null));
-      window.addEventListener('resize', () => { if (this.isOpen) this._placeOrbitKeys(); });
+      window.addEventListener('resize', () => {
+        if (!this.isOpen) return;
+        this._breakCaption();
+        this._placeOrbitKeys();
+      });
       // Schmale Bildschirme scrollen: Das Bild scrollt mit, nur der Tooltip (feste Lage) verschwindet
       this.root.addEventListener('scroll', () => this._showSlot(null), { passive: true });
       // Anderer Tab hat etwas geändert
@@ -156,8 +163,9 @@
           time: G.t('title.playTime', { hours: Math.floor(minutes / 60), minutes: minutes % 60 }),
         });
         this.caption.innerHTML = `<h2>${esc(s.name || G.questData.defaultName)}</h2>` +
-          `<p><strong>${esc(G.t('title.slotSub', { class: classDef.name, level: s.level }))}${s.prestige > 0 ? ' · ' + G.t('save.previewPrestige', { level: s.prestige }) : ''}</strong></p><p>${line2.split(' · ').map((x) => `<span>${esc(x)}</span>`).join(' · ')}</p>`;
+          `<p><strong>${parts(G.t('title.slotSub', { class: classDef.name, level: s.level }) + (s.prestige > 0 ? ' · ' + G.t('save.previewPrestige', { level: s.prestige }) : ''))}</strong></p><p>${parts(line2)}</p>`;
       }
+      this._breakCaption();
       this.scene.layout();
       this.scene.draw();
       this._placeOrbitKeys();
@@ -165,6 +173,15 @@
         const item = this.inventory && this.inventory.equippedItem(b.dataset.slot);
         b.disabled = !this.inventory;
         b.setAttribute('aria-label', `${G.itemData.slots[b.dataset.slot].name}: ${item ? this.inventory.displayName(item) : G.t('title.slotUnused')}`);
+      }
+    }
+
+    // Kein „·“ am Anfang oder Ende einer Zeile: Wo die Angaben umbrechen, ersetzt ein fester Umbruch den Trenner
+    _breakCaption() {
+      const seps = [...this.caption.querySelectorAll('i')];
+      for (const i of seps) i.textContent = ' · ';
+      for (const i of seps) {
+        if (i.nextElementSibling.offsetTop > i.previousElementSibling.offsetTop + 4) i.innerHTML = '<br>';
       }
     }
 

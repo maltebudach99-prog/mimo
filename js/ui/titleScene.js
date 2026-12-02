@@ -128,8 +128,8 @@
       const s = this.stage.getBoundingClientRect();
       const w = Math.max(200, s.width);
       const h = Math.max(220, s.height);
-      const size = Math.min(w / 5.6, h / 4.7); // Radius der Figur samt Rand
-      const cy = s.top - c.top + h / 2 - size * 0.15; // unten Platz für die Trophäen
+      const size = Math.min(w / 5.6, h / 4.9); // Radius der Figur samt Rand
+      const cy = s.top - c.top + h / 2 - size * 0.37; // unten Platz für die Trophäen
       if (cy !== this.cy) this.dirty = true; // der Horizont richtet sich auf schmalen Bildschirmen nach der Figur
       this.cx = s.left - c.left + w / 2;
       this.cy = cy;
@@ -343,7 +343,7 @@
       for (let i = 0; i < list.length; i++) {
         const k = i < half ? half - 1 - i : i - half; // Abstand zur Mitte
         const x = this.cx + (i < half ? -1 : 1) * (0.64 + gap * k) * s;
-        const y = this.footY + s * (1.17 - 0.06 * k);
+        const y = this.footY + s * (1.57 - 0.06 * k);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
         ctx.beginPath();
         ctx.ellipse(x + s * 0.05, y + s * 0.24, s * 0.22, s * 0.055, 0, 0, TAU);
