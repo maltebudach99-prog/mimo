@@ -17,19 +17,26 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 15 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 23 Seiten; nach Etappe A Teil 1 die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
+- Tests: 23 Seiten; nach Etappe A Teil 2 (Schritt 1–3) die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Abnahme von Etappe A Teil 1 durch den Nutzer, danach „A Teil 2“ (neue Sitzung)
-**A Teil 1 ist gebaut** (`docs/technik.md` Abschnitt 4 „Ultimative“): Platz 5/G + Touch-Knopf, 4. Wahl auf Ebene 6 für Magier, Nekromant und
+## Nächster Schritt: OK des Nutzers zu den Abklingzeiten (A Teil 2, Schritt 4)
+**A Teil 2, Schritt 1–3 ist gebaut** (Bausteine, Kriegsbanner, Jagdmond, Porträt-Einblendung; `docs/technik.md` Abschnitt 4).
+**Schritt 4 wartet auf das OK:** Tabelle in `Ausgaben/0.4-a2-messung-ultimative.md`, noch nichts übernommen. Nach dem OK: Werte in
+`ultimates` (abilities.js) eintragen, beim Schwarzen Loch `cooldown` aus `perRank` und in `milestones` 5 `finalDamage` 350 samt Text, für den
+Jagdmond den Baustein `shotDamage` (Schadensfaktor geteilter Schüsse) in `_recomputeBuffs`/`fireProjectiles` + Test ergänzen; die Tests
+`abilities` (Wirkwerte Schwarzes Loch) und `talenttrees` anpassen, CHANGELOG/Patchnotes „Balance“, danach nachmessen
+(`Ausgaben/messung/`: `mess.txt` mit `__CAND__`/`__ONLY__` ersetzen, starten über `shot.ps1 -Script … -Out …`).
+Drop-Raten und allgemeine Schwierigkeit NICHT ändern (Beschluss). Offene Frage: starke Ausreißer unter den Schlüsselsteinen (siehe Tabelle) in Etappe E?
+Handy-Korrekturen (Hinweis, Talentbaum quer, HUD oben, Fähigkeiten-Menü) sind eingebaut. Bilder: `Ausgaben/0.4-a2-*.png`. Aufgefallen, nicht
+geändert: Die große Einblendung „Welle X geschafft!“ ist auf dem Handy hochkant breiter als der Bildschirm.
+**A Teil 1 ist abgenommen** (`docs/technik.md` Abschnitt 4 „Ultimative“): Platz 5/G + Touch-Knopf, 4. Wahl auf Ebene 6 für Magier, Nekromant und
 Bestienzähmer (234 Talente), Seelenklinge = Seelenraub, Ewiger Monarch, Schwerkraftbrunnen, Migration 14 → 15 mit Hinweis.
 Bilder: `Ausgaben/0.4-a1-*.png`, Verbündete bei Treffern: `Ausgaben/0.4-0c4-*.png`. Der Stand `Ausgaben/spielstand-0.3.3-magier-stufe10.mbsave`
 wurde lokal geladen: alles gleich. Die SPERRE oben bleibt trotzdem.
-Für Teil 2: Krieger und Waldläufer brauchen nur einen Eintrag in `ultimates` (abilities.js) plus die neuen Bausteine; dann prüft
-`talents.test` automatisch 240 Talente. In `release.test` den Test „Krieger und Waldläufer: Umstellung ändert nichts“ behalten (die
-Migration betrifft sie nicht), in `abilities.test` die Liste der Ultimativen ergänzen. Abklingzeiten sind noch die alten (20–30 s).
+In `release.test` den Test „Krieger und Waldläufer: Umstellung ändert nichts“ behalten (die Migration betrifft sie nicht).
 **Etappe 0 ist komplett abgenommen.** Form und Proportionen der Titelfigur bleiben.
 Teil 2: Weltszenen als Daten (`js/data/titleData.js` → `js/ui/titleBackdrop.js`), Banner, Trophäen (`trophy-<Boss-ID>` in
 `js/data/icons.js`), Handy- und Steam-Deck-Anordnung, Datenschutz Abschnitt 5 wörtlich eingebaut (Test Schlüssel ↔ Text in `title`).
