@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIMO ist umgezogen – mimofantasy.de</title>
+  <meta name="description" content="MIMO (früher Magierballerung) ist jetzt unter mimofantasy.de zu finden. Nimm deinen Spielstand mit einem Klick mit.">
+  <meta name="theme-color" content="#0d1117">
+  <meta property="og:title" content="MIMO ist umgezogen">
+  <meta property="og:description" content="Das Spiel heißt jetzt MIMO und ist unter mimofantasy.de zu finden.">
+  <meta property="og:url" content="https://mimofantasy.de/">
+  <meta property="og:image" content="https://mimofantasy.de/assets/preview.jpg">
+  <link rel="canonical" href="https://mimofantasy.de/">
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0d1117; color: #e6edf3; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 520px; padding: 28px; text-align: center; }
+    h1 { font-size: 40px; margin: 0 0 4px; background: linear-gradient(90deg, #d8b4ff, #7fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .sub { color: #ffd23f; font-weight: 600; margin: 0 0 18px; }
+    .box { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 18px; margin: 16px 0; }
+    button, a.button { display: inline-block; margin: 6px; padding: 12px 20px; border-radius: 10px; border: 1px solid #30363d; background: #21262d; color: #e6edf3; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .primary { background: #6f42c1; border-color: #8957e5; }
+    .muted { color: #8b949e; font-size: 14px; }
+    .error { color: #ff7b72; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>MIMO ist umgezogen</h1>
+    <p class="sub">Magierballerung heißt jetzt MIMO – neue Adresse: <strong>mimofantasy.de</strong></p>
+
+    <div id="with-save" class="box hidden">
+      <p>Auf diesem Gerät liegt dein Spielstand<span id="save-info"></span>.</p>
+      <button type="button" id="take" class="primary">Spielstand mitnehmen</button>
+      <button type="button" id="download">Als Datei herunterladen</button>
+      <p class="muted">„Spielstand mitnehmen“ öffnet mimofantasy.de und übergibt deinen Stand direkt im Browser – er wird an keinen Server gesendet. Klappt das nicht, lade die Datei herunter und importiere sie auf mimofantasy.de im Menü (Esc) unter „Spielstand importieren“. Dein Stand hier bleibt unverändert erhalten.</p>
+      <p id="error" class="error" role="alert"></p>
+    </div>
+
+    <div id="without-save" class="box hidden">
+      <p>Auf diesem Gerät wurde kein Spielstand gefunden.</p>
+      <a class="button primary" href="https://mimofantasy.de/">Zu MIMO auf mimofantasy.de</a>
+    </div>
+
+    <p class="muted">Bitte speichere dir die neue Adresse: <a href="https://mimofantasy.de/" style="color:#7fe3ff">https://mimofantasy.de/</a></p>
+    <p class="muted"><a href="https://mimofantasy.de/impressum.html" style="color:#8b949e">Impressum</a> · <a href="https://mimofantasy.de/datenschutz.html" style="color:#8b949e">Datenschutz</a> · <a href="https://mimofantasy.de/kontakt.html" style="color:#8b949e">Kontakt</a></p>
+  </main>
+  <script src="umzug.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const U = window.MimoUmzug;
+    const $ = (id) => document.getElementById(id);
+    let raw = null;
+    try { raw = window.localStorage.getItem(U.STORAGE_KEY); } catch (err) { raw = null; }
+    let info = null;
+    if (raw) { try { info = U.summary(raw); } catch (err) { info = null; } }
+    if (!info) { $('without-save').classList.remove('hidden'); return; }
+    $('with-save').classList.remove('hidden');
+    const parts = [];
+    if (info.name) parts.push(info.name);
+    if (info.level) parts.push('Stufe ' + info.level);
+    if (info.wave) parts.push('Welle ' + info.wave);
+    if (parts.length) $('save-info').textContent = ' (' + parts.join(', ') + ')';
+
+    $('take').addEventListener('click', async () => {
+      $('error').textContent = '';
+      try {
+        const url = await U.transferUrl(raw);
+        if (url.length > U.MAX_URL_LENGTH) {
+          $('error').textContent = 'Dein Spielstand ist zu groß für die direkte Übergabe. Bitte lade ihn als Datei herunter und importiere ihn auf mimofantasy.de.';
+          return;
+        }
+        window.location.href = url;
+      } catch (err) {
+        $('error').textContent = 'Die Übergabe hat nicht geklappt. Bitte lade den Spielstand als Datei herunter.';
+      }
+    });
+
+    $('download').addEventListener('click', () => {
+      try {
+        const blob = new Blob([U.fileText(raw)], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mimo-spielstand_umzug.mbsave';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        $('error').textContent = 'Die Datei konnte nicht erstellt werden.';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests – Umzug nach mimofantasy.de (0.3.3)</title>
+  <style>
+    body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { position: absolute; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Tests: Spielstand-Umzug (Umzugsseite → neue Seite)</h1>
+  <p class="note">Dein eigener lokaler Spielstand wird vorher gesichert und danach wiederhergestellt.</p>
+  <div id="summary">läuft …</div>
+  <ul id="results"></ul>
+
+  <script src="../js/utils/base64.js"></script>
+  <script src="../umzug/umzug.js"></script>
+  <script src="fixtures/save-v0.0.js"></script>
+  <script src="fixtures/save-v0.1.js"></script>
+  <script src="fixtures/save-v0.2.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const U = window.MimoUmzug;
+    const KEYS = ['magierballerung.save', 'magierballerung.save.backup'];
+    const backup = {};
+    for (const k of KEYS) backup[k] = localStorage.getItem(k);
+
+    // Rohtext wie im localStorage der alten Adresse (aus den echten Export-Codes der Fixtures)
+    const rawOf = (code) => G.base64.decode(code.slice('MAGIERBALLERUNG-SAVE:'.length));
+    const RAW = { '0.0': rawOf(window.SAVE_V0_0), '0.1': rawOf(window.SAVE_V0_1), '0.2': rawOf(window.SAVE_V0_2) };
+    const protectedCount = (dataJson) => (dataJson.match(/"rarity":"(legendary|mimo)"/g) || []).length;
+    const payloadOf = (fragment) => fragment.slice((U.FRAGMENT_KEY + '=').length);
+
+    await test('Umzugsseite: Fragment für mimofantasy.de, komprimiert und unkomprimiert, nur Base64url-Zeichen', async () => {
+      const url = await U.transferUrl(RAW['0.2']);
+      assert(url.indexOf('https://mimofantasy.de/#umzug=') === 0, url.slice(0, 40));
+      const z = await U.buildFragment(RAW['0.2']);
+      const p = await U.buildFragment(RAW['0.2'], { noCompression: true });
+      assert(/^umzug=[zp]\.[A-Za-z0-9_-]+$/.test(z) && /^umzug=p\.[A-Za-z0-9_-]+$/.test(p), 'Zeichen');
+      assert(z.length < p.length || z.startsWith('umzug=p.'), 'Kompression');
+      let threw = false;
+      try { await U.buildFragment('{"game":"anderesSpiel","data":{}}'); } catch (e) { threw = true; }
+      assert(threw, 'fremdes Spiel nicht abgelehnt');
+      return `0.2-Stand: ${p.length} Zeichen unkomprimiert, ${z.length} komprimiert`;
+    });
+
+    // ---------- Im echten Spiel ----------
+    const frame = document.createElement('iframe');
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    let W = null;
+    for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    const g = W && W.G && W.G.game;
+    const errors = [];
+    if (W) W.addEventListener('error', (e) => errors.push(e.message));
+    const doc = W ? W.document : null;
+    const snapshotJson = () => JSON.stringify(g.saveManager.createSnapshot().data);
+
+    async function transferFresh(raw, opts) {
+      g.saveManager.resetAll();
+      await wait(20);
+      assert(!g.player.classId, 'Zurücksetzen');
+      const ok = await g.receiveTransfer(payloadOf(await U.buildFragment(raw, opts)));
+      await wait(30);
+      return ok;
+    }
+
+    for (const [ver, cls, minLevel] of [['0.0', 'mage', 1], ['0.1', 'necromancer', 20], ['0.2', 'beastmaster', 30]]) {
+      await test(`Spielstand ${ver} über die Umzugsseite übertragen (Klasse, Stufe, Legendär/MIMO bleiben)`, async () => {
+        assert(g, 'Spiel nicht geladen');
+        const raw = RAW[ver];
+        const ok = await transferFresh(raw);
+        assert(ok && g.player.classId === JSON.parse(raw).data.player.classId, 'Klasse ' + g.player.classId);
+        assert(g.progression.level >= minLevel, 'Stufe ' + g.progression.level);
+        const before = protectedCount(JSON.stringify(JSON.parse(raw).data.inventory || {}));
+        const after = protectedCount(JSON.stringify(g.saveManager.createSnapshot().data.inventory));
+        assert(after >= before, `Legendär/MIMO: vorher ${before}, nachher ${after}`);
+        return `${cls} Stufe ${g.progression.level}, ${after} geschützte Items`;
+      });
+    }
+
+    await test('Spielstand 0.3 (aktuelles Format) übertragen, auch ohne Kompression', async () => {
+      await transferFresh(RAW['0.2']);
+      g.progression.glueglue = 4242;
+      g.mastery.cls('beastmaster').level = 3;
+      const raw03 = JSON.stringify(g.saveManager.createSnapshot());
+      assert(JSON.parse(raw03).version === W.G.saveMigrations.CURRENT_VERSION, 'Format');
+      assert(await transferFresh(raw03, { noCompression: true }), 'nicht übernommen');
+      assert(g.progression.glueglue === 4242 && g.mastery.classes.beastmaster.level === 3, 'Werte');
+    });
+
+    await test('Kaputtes oder manipuliertes Fragment wird abgelehnt, Stand bleibt unverändert', async () => {
+      await transferFresh(RAW['0.1']);
+      const before = snapshotJson();
+      const good = payloadOf(await U.buildFragment(RAW['0.2'], { noCompression: true }));
+      const broken = good.slice(0, 40) + '!!' + good.slice(42);
+      const truncated = good.slice(0, good.length - 30);
+      // Hülle mit richtiger Prüfsumme bauen, danach Werte ändern (Prüfsumme passt nicht mehr)
+      const save = JSON.parse(RAW['0.2']);
+      const env = { game: save.game, format: 2, gameVersion: null, savedAt: save.savedAt, summary: null, checksum: U.checksum(JSON.stringify(save)), save };
+      env.save.data.progression.level = 999;
+      const forged = 'p.' + G.base64.encode(JSON.stringify(env)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      for (const [name, payload] of [['beschädigt', broken], ['abgeschnitten', truncated], ['manipuliert', forged], ['unbekannte Art', 'x.' + good.slice(2)], ['leer', '']]) {
+        const ok = await g.receiveTransfer(payload);
+        await wait(10);
+        assert(ok === false, name + ' angenommen');
+        assert(snapshotJson() === before, name + ': Stand verändert');
+      }
+    });
+
+    await test('Vorhandener Stand wird nur nach Bestätigung überschrieben (mit Sicherung)', async () => {
+      await transferFresh(RAW['0.1']); // Nekromant auf diesem Gerät
+      const payload = payloadOf(await U.buildFragment(RAW['0.2']));
+      let p = g.receiveTransfer(payload);
+      await wait(30);
+      assert(W.G.confirmDialog.isOpen(), 'keine Rückfrage');
+      doc.getElementById('confirm-cancel').click();
+      assert((await p) === false && g.player.classId === 'necromancer', 'trotz Abbruch überschrieben');
+      p = g.receiveTransfer(payload);
+      await wait(30);
+      doc.getElementById('confirm-ok').click();
+      assert((await p) === true && g.player.classId === 'beastmaster', 'nicht übernommen');
+      assert(g.saveManager.hasBackup(), 'keine Sicherung');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+    });
+
+    await test('Impressum, Datenschutz, Kontakt: Links im Pausenmenü und auf der Klassenauswahl (nur mit Adresse)', async () => {
+      for (const key of ['imprint', 'privacy', 'contact']) {
+        const links = [...doc.querySelectorAll(`[data-legal="${key}"]`)];
+        if (!W.G.legal[key]) {
+          assert(links.every((a) => a.classList.contains('hidden') && !a.getAttribute('href')), key + ': Link ohne Adresse sichtbar');
+          continue;
+        }
+        assert(links.length === 2 && links.every((a) => !a.classList.contains('hidden') && a.getAttribute('href') === W.G.legal[key]), key + ': Links');
+        assert(links.every((a) => !a.closest('.legal-links').classList.contains('hidden')), key + ': Bereich verborgen');
+      }
+    });
+
+    // Fremde Ressourcen = src/href (außer Links zum Anklicken) auf andere Server
+    const externalResources = (html) => [...html.matchAll(/<(script|link|img|iframe|source|video|audio)\b[^>]*\b(src|href)="((?:https?:)?\/\/[^"]+)"/gi)].map((m) => m[3]);
+    async function page(path) {
+      try { return await (await fetch('../' + path)).text(); } catch (e) { return null; }
+    }
+
+    await test('Rechtsseiten: Pflichtangaben, keine Ressourcen von fremden Servern', async () => {
+      const imp = await page('impressum.html'), ds = await page('datenschutz.html');
+      if (imp === null || ds === null) return 'übersprungen (kein Dateizugriff)';
+      assert(imp.includes('Angaben gemäß § 5 DDG') && imp.includes('§ 18 Abs. 2 MStV') && imp.includes('kontakt.html') && imp.includes('datenschutz.html'), 'Impressum');
+      assert(ds.includes('magierballerung.save') && ds.includes('magierballerung.save.backup'), 'Datenschutz nennt die Speicherschlüssel nicht');
+      assert(ds.includes(W.G.config.save.storageKey) && ds.includes(W.G.config.save.backupKey), 'Speicherschlüssel weichen ab');
+      assert(ds.includes('Formdall') && ds.includes('impressum.html'), 'Datenschutz');
+      for (const [name, html] of [['Impressum', imp], ['Datenschutz', ds]]) assert(externalResources(html).length === 0, name + ': ' + externalResources(html).join(', '));
+    });
+
+    await test('Kontaktformular: Formdall-Endpunkt, Pflichtfelder, ALTCHA selbst ausgeliefert, Honeypot eingebaut', async () => {
+      const html = await page('kontakt.html');
+      if (html === null) return 'übersprungen (kein Dateizugriff)';
+      const d = new DOMParser().parseFromString(html, 'text/html');
+      const form = d.querySelector('form');
+      assert(form && /^https:\/\/api\.formdall\.de\/api\/v1\/f\/[A-Za-z0-9]+$/.test(form.getAttribute('action')) && form.method.toLowerCase() === 'post', 'Endpunkt');
+      assert(d.querySelector('input[name="email"][type="email"][required]') && d.querySelector('textarea[name="message"][required]'), 'Pflichtfelder');
+      assert(d.querySelector('input[name="name"]') && !d.querySelector('input[name="name"][required]'), 'Name muss freiwillig sein');
+      const widget = d.querySelector('altcha-widget');
+      assert(widget && widget.getAttribute('challenge') === 'https://api.formdall.de/api/v1/altcha/challenge' && widget.getAttribute('name') === 'altcha', 'ALTCHA');
+      assert(externalResources(html).length === 0 && d.querySelector('script[src="vendor/altcha/widget.js"]'), 'Skript von fremdem Server: ' + externalResources(html).join(', '));
+      assert(/Mit dem Absenden werden deine Angaben zur Bearbeitung deiner Anfrage verarbeitet\. Mehr dazu\s+in der <a href="datenschutz\.html">Datenschutzerklärung<\/a>\./.test(html), 'Pflicht-Hinweis');
+      const vendor = await page('vendor/altcha/widget.js');
+      assert(vendor && vendor.length > 10000, 'vendor/altcha/widget.js fehlt');
+      // Sperre: Das versteckte Honeypot-Feld aus dem Formdall-Einbettungscode muss enthalten und leer sein
+      const hp = d.querySelector('input[name="_url"]');
+      assert(!html.includes('HONEYPOT: hier') && hp && hp.type === 'text' && !hp.value && hp.getAttribute('tabindex') === '-1' && hp.getAttribute('aria-hidden') === 'true', 'Honeypot-Feld fehlt oder ist falsch');
+      assert(!hp.closest('[hidden]') && !hp.hasAttribute('required'), 'Honeypot darf nicht Pflicht sein');
+      const order = [...form.querySelectorAll('input[name], textarea[name]')].map((e) => e.name);
+      assert(order.indexOf('email') < order.indexOf('message') && order.indexOf('email') >= 0, 'Feldreihenfolge (Antwortadresse = erste E-Mail)');
+    });
+
+    // Erstes Spiel stilllegen (darf nicht mehr speichern)
+    if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
+
+    await test('Neue Seite mit #umzug=…: Fragment sofort aus der Adresse entfernt, Stand übernommen', async () => {
+      for (const k of KEYS) localStorage.removeItem(k);
+      const url = await U.transferUrl(RAW['0.2']);
+      const f2 = document.createElement('iframe');
+      f2.src = '../index.html#' + url.split('#')[1];
+      document.body.appendChild(f2);
+      let W2 = null;
+      for (let i = 0; i < 100 && !(W2 && W2.G && W2.G.game); i++) { await wait(100); W2 = f2.contentWindow; }
+      assert(W2 && W2.G && W2.G.game, 'Spiel nicht geladen');
+      assert(W2.location.hash === '', 'Fragment noch in der Adresse: ' + W2.location.hash.slice(0, 20));
+      for (let i = 0; i < 30 && W2.G.game.player.classId !== 'beastmaster'; i++) await wait(100);
+      const ok = W2.G.game.player.classId === 'beastmaster';
+      W2.G.game.saveManager.stopAutosave();
+      W2.G.game.saveManager.save = () => true;
+      assert(ok, 'Stand nicht übernommen');
+    });
+
+    await test('Umzugsseite zeigt „Spielstand mitnehmen“ nur mit Spielstand, sonst den Link', async () => {
+      localStorage.setItem(KEYS[0], RAW['0.1']);
+      const f3 = document.createElement('iframe');
+      f3.src = '../umzug/index.html';
+      document.body.appendChild(f3);
+      await wait(600);
+      const d3 = f3.contentWindow.document;
+      assert(!d3.getElementById('with-save').classList.contains('hidden') && d3.getElementById('without-save').classList.contains('hidden'), 'mit Spielstand');
+      assert(d3.getElementById('save-info').textContent.includes('Schattenheld'), 'Vorschau ' + d3.getElementById('save-info').textContent);
+      localStorage.removeItem(KEYS[0]);
+      f3.contentWindow.location.reload();
+      await wait(600);
+      const d4 = f3.contentWindow.document;
+      assert(d4.getElementById('with-save').classList.contains('hidden') && !d4.getElementById('without-save').classList.contains('hidden'), 'ohne Spielstand');
+    });
+
+    for (const k of KEYS) { if (backup[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, backup[k]); }
+    await test('Eigener Spielstand wiederhergestellt', () => {
+      for (const k of KEYS) assert(localStorage.getItem(k) === backup[k], k);
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML =
+      `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>
