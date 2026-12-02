@@ -14,6 +14,19 @@
     }
   }
 
+  // Glüglü mit Tausenderpunkten, ab 1 Billion gekürzt. Text nur neu bauen, wenn sich der Betrag ändert.
+  const gold = { amount: -1, text: '' };
+  function goldText(amount) {
+    if (gold.amount !== amount) {
+      gold.amount = amount;
+      const value = amount < 1e12
+        ? amount.toLocaleString('de-DE')
+        : amount.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 2 });
+      gold.text = G.t('hud.glueglue', { amount: value });
+    }
+    return gold.text;
+  }
+
   function renderProgress(ctx, progression, prestigeLevel) {
     const x = 16;
     const y = 16;
@@ -30,21 +43,22 @@
     ctx.fillStyle = '#e6edf3';
     ctx.fillText(levelText, x, y + 12);
 
-    // Glüglü mit Münzsymbol
-    const coinX = x + w - 70;
+    // Glüglü mit Münzsymbol: eigene Zeile unter der XP-Leiste, damit auch große Beträge nie in die Wellenanzeige laufen
+    const coinX = x + 7;
+    const coinY = y + 40;
     ctx.beginPath();
-    ctx.arc(coinX, y + 7, 7, 0, Math.PI * 2);
+    ctx.arc(coinX, coinY + 7, 7, 0, Math.PI * 2);
     ctx.fillStyle = '#ffd23f';
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#a57a00';
     ctx.stroke();
-    const gText = G.t('hud.glueglue', { amount: progression.glueglue });
+    const gText = goldText(progression.glueglue);
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.strokeText(gText, coinX + 12, y + 12);
+    ctx.strokeText(gText, coinX + 12, coinY + 12);
     ctx.fillStyle = '#ffd23f';
-    ctx.fillText(gText, coinX + 12, y + 12);
+    ctx.fillText(gText, coinX + 12, coinY + 12);
 
     ctx.font = '11px system-ui, sans-serif';
     ctx.textAlign = 'center';

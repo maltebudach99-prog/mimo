@@ -309,7 +309,12 @@
       const key = G.talentData.byClass.mage.find((t) => t.id === 'fire').tiers[5][0].id;
       assert(T.points(key) === 1, 'Schlüsselstein weg');
       const text = await pending();
-      assert(text.includes(G.t('notice.keystone', { name: 'Schwarzes Loch' })), text);
+      assert(text.includes(G.t('notice.keystone', { name: 'Schwarzes Loch' })) && text.startsWith(G.t('toast.migrated')), text);
+      // Solange der Hinweis offen ist, steht das Spiel
+      const time0 = g.playStats ? g.playStats.playTime : 0;
+      const count0 = g.waves.countdown;
+      await wait(400);
+      assert(g.loop.paused && g.loop.pauseReasons.has('notice') && g.waves.countdown === count0 && (!g.playStats || g.playStats.playTime === time0), 'Spiel läuft hinter dem Hinweis weiter');
       const stored = () => JSON.parse(localStorage.getItem(G.config.save.storageKey));
       g.saveManager.save('test');
       assert(stored().version === G.saveMigrations.CURRENT_VERSION && stored().data.skills.notice, 'Merker nicht gespeichert');

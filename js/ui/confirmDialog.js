@@ -30,7 +30,7 @@
     document.getElementById('confirm-cancel').textContent = cancelLabel || G.t('common.cancel');
     document.getElementById('confirm').classList.remove('hidden');
     document.getElementById('confirm-cancel').focus({ preventScroll: true }); // Sicherer Standard: Abbrechen
-    document.getElementById('confirm').scrollTop = 0; // lange Texte auf flachen Bildschirmen von oben lesen
+    document.getElementById('confirm-text').scrollTop = 0; // lange Texte von oben lesen
     return new Promise((resolve) => {
       pendingResolve = resolve;
     });

@@ -6,7 +6,7 @@
 
   // Text passend zum Stand: was sich ändert, was frei ist, wie man an die Ultimative kommt
   function noticeText(notice, skillTree, talents) {
-    const lines = [];
+    const lines = [G.t('toast.migrated')]; // steht hier statt als Meldung, damit nichts verdeckt wird
     const def = skillTree.ultimateDef();
     if (notice.ultimate && def) {
       lines.push(G.t('notice.ultimate', { name: def.name }));
@@ -42,18 +42,21 @@
       this.input = input;
       this.canShow = canShow;
       this.onConfirmed = onConfirmed;
+      this._run = 0; // Nummer des zuletzt gezeigten Hinweises
     }
 
     async showIfPending() {
       const notice = this.skillTree.notice;
       if (!notice || G.confirmDialog.isOpen() || !this.canShow()) return;
       const text = noticeText(notice, this.skillTree, this.talents);
+      const run = ++this._run;
       this.input.clear();
       this.loop.setPaused(true, 'notice');
       const ok = await G.confirmDialog({
         title: G.t('notice.title'), text, danger: false,
         confirmLabel: G.t('notice.openTalents'), cancelLabel: G.t('notice.later'),
       });
+      if (run !== this._run) return; // schon der nächste Hinweis offen (anderer Stand geladen): dessen Pause gilt weiter
       this.loop.setPaused(false, 'notice');
       // null = von einer anderen Abfrage verdrängt: Hinweis bleibt offen (nächster Start)
       if (ok === null) return;

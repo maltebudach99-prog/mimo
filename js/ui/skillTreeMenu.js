@@ -102,7 +102,8 @@
     return t.text.replace('{v}', fmt(t.valuePerPoint * Math.max(1, points)));
   }
 
-  const NARROW = 640; // ab hier ein Baum pro Reiter (Handy)
+  // Handy: ein Baum pro Reiter (hochkant, und quer, weil dort das Detailfeld daneben steht)
+  const isNarrow = () => window.innerWidth < 640 || (window.innerHeight <= 480 && window.innerWidth < 1000);
 
   // Texte des Reiters „Meisterschaft“ (Funktionen: Schlüssel fest im Code, Sprachwechsel greift)
   const BADGE_TEXT = {
@@ -156,7 +157,7 @@
       }, true);
       // Wechsel zwischen Handy- und Desktop-Ansicht (nur Ereignis, nicht im Game Loop)
       window.addEventListener('resize', () => {
-        if (this.isOpen && (window.innerWidth < NARROW) !== this._narrow) this.render();
+        if (this.isOpen && isNarrow() !== this._narrow) this.render();
       });
     }
 
@@ -205,7 +206,7 @@
       const t = this.tree;
       const c = this.content;
       c.textContent = '';
-      this._narrow = window.innerWidth < NARROW;
+      this._narrow = isNarrow();
       if (!t.classId) return;
 
       // Kopf mit Reitern
@@ -473,10 +474,10 @@
       trees.forEach((tree, i) => {
         if (!this._narrow || i === this.treeTab) wrap.appendChild(this._treeColumn(tree));
       });
-      c.appendChild(wrap);
-
       // Detailfeld (Touch: Tippen wählt, Knöpfe ändern)
-      c.appendChild(this._talentDetail());
+      const body = el('div', 'talent-body');
+      body.append(wrap, this._talentDetail());
+      c.appendChild(body);
     }
 
     _treeColumn(tree) {

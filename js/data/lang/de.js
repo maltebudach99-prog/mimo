@@ -78,7 +78,7 @@
     'toast.classChosen': 'Du spielst jetzt als {name}.',
     'toast.autosaved': 'Automatisch gespeichert.',
     'toast.loaded': 'Spielstand geladen.',
-    'toast.migrated': 'Spielstand von Format {version} aktualisiert.',
+    'toast.migrated': 'Dein Spielstand wurde für die neue Version übernommen.',
     'toast.newGame': 'Neues Spiel gestartet.',
     'defeat.text': 'Du bist in Welle {wave} gefallen. Höchste geschaffte Welle: {best}.',
 

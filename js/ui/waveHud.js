@@ -6,6 +6,8 @@
 
   const BANNER_DURATION = 2.8;
   const BOSS_INTRO_DURATION = 3;
+  const LEFT_EDGE = 244; // bis hier reichen Stufe, XP und Glüglü (HUD-Einheiten)
+  const HALF = 92;       // halbe Breite der Wellenanzeige
 
   function outlinedText(ctx, text, x, y, fill, strokeWidth) {
     ctx.lineWidth = strokeWidth;
@@ -20,6 +22,34 @@
       this.queue = [];
       this.banner = null;
       this.bossIntro = null; // { name, title, time } – große Namenseinblendung beim Boss-Auftritt
+      this.centerX = 0;
+      this.top = 0;          // > 0: kein Platz neben den Menüknöpfen → einzeilig darunter
+      // Lage der Menüknöpfe nur bei Änderungen messen, nie im Game Loop
+      this.buttons = { left: Infinity, bottom: 0 };
+      const el = document.querySelector('.hud-buttons');
+      if (el) {
+        const measure = () => {
+          const r = el.getBoundingClientRect();
+          this.buttons.left = r.width > 0 ? r.left : Infinity;
+          this.buttons.bottom = r.bottom;
+        };
+        window.addEventListener('resize', measure);
+        if (window.ResizeObserver) new ResizeObserver(measure).observe(el);
+        measure();
+      }
+    }
+
+    // Freien Platz zwischen Stufenanzeige und Menüknöpfen suchen: Bildmitte, sonst Mitte der Lücke, sonst darunter
+    place(viewW, scale) {
+      const right = Math.min(viewW, this.buttons.left / scale - 8);
+      this.top = 0;
+      this.centerX = viewW / 2;
+      if (this.centerX - HALF >= LEFT_EDGE && this.centerX + HALF <= right) return;
+      if (right - LEFT_EDGE >= HALF * 2) this.centerX = (LEFT_EDGE + right) / 2;
+      else {
+        this.top = this.buttons.bottom / scale + 4;
+        this.centerX = (LEFT_EDGE + viewW) / 2;
+      }
     }
 
     // Boss-Auftritt: Name fährt mit Balken von den Seiten ein (unabhängig von den Bannern)
@@ -53,20 +83,22 @@
       this._scale = scale || 1;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      if (worldName) {
+      const cx = this.centerX || viewW / 2;
+      const compact = this.top > 0;
+      if (worldName && !compact) {
         ctx.font = 'bold 12px system-ui, sans-serif';
-        outlinedText(ctx, worldName.toUpperCase(), viewW / 2, 13, '#c9d1d9', 3);
+        outlinedText(ctx, worldName.toUpperCase(), cx, 13, '#c9d1d9', 3);
       }
 
-      // Aktuelle Welle (oben Mitte, groß)
+      // Aktuelle Welle (oben Mitte, groß; ohne Platz kleiner unter den Menüknöpfen)
       const boss = waves.isBossWave(waves.wave);
-      ctx.font = 'bold 34px system-ui, sans-serif';
-      outlinedText(ctx, G.t('wave.title', { wave: waves.wave }), viewW / 2, 46, boss ? '#ff7a5a' : '#ffffff', 5);
+      ctx.font = compact ? 'bold 22px system-ui, sans-serif' : 'bold 34px system-ui, sans-serif';
+      outlinedText(ctx, G.t('wave.title', { wave: waves.wave }), cx, compact ? this.top + 18 : 46, boss ? '#ff7a5a' : '#ffffff', compact ? 4 : 5);
       ctx.font = '14px system-ui, sans-serif';
       let info = '';
       if (waves.state === 'countdown') info = G.t('wave.countdown', { seconds: Math.ceil(waves.countdown) });
       else if (waves.state === 'active') info = G.t('wave.remaining', { count: waves.remainingEnemies() });
-      if (info) outlinedText(ctx, info, viewW / 2, 66, '#c9d1d9', 3);
+      if (info) outlinedText(ctx, info, cx, compact ? this.top + 35 : 66, '#c9d1d9', 3);
 
       // Großer Lebensbalken für Boss / Mini-Boss
       const f = enemySystem.featured;
@@ -75,7 +107,7 @@
         const w = Math.min(isBoss ? 620 : 420, viewW - (viewW < 700 ? 160 : 40)); // schmal: Platz für die Buttons rechts
         const h = isBoss ? 20 : 14;
         const x = (viewW - w) / 2;
-        const y = 92;
+        const y = compact ? this.top + 60 : 92;
         ctx.font = `bold ${isBoss ? 18 : 15}px system-ui, sans-serif`;
         const label = f.enraged ? G.t('wave.bossEnraged', { name: f.def.name }) : f.def.name;
         outlinedText(ctx, label, viewW / 2, y - 6, isBoss ? '#ffb07a' : '#ffd23f', 4);

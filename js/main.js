@@ -394,6 +394,7 @@
     G.renderEquipmentBar(ctx, hudW, hudH, player, inventory, playStats.playTime);
     // Questliste nur, wenn Platz ist (sonst über J / 📜 erreichbar)
     if (player.classDef && viewWidth >= 700 && viewHeight >= 520) G.renderQuestTracker(ctx, hudW, quests);
+    waveHud.place(hudW, hudScale);
     waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, worlds.current().name, hudScale);
     if (hudScale !== 1) ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (touchControls) touchControls.render(ctx);
@@ -943,7 +944,7 @@
     }
     const result = saveManager.load();
     if (result.status === 'loaded') G.toast(G.t('toast.loaded'), 'success');
-    else if (result.status === 'migrated') G.toast(G.t('toast.migrated', { version: result.fromVersion }), 'success');
+    else if (result.status === 'migrated' && !skillTree.notice) G.toast(G.t('toast.migrated'), 'success'); // sonst steht es im Hinweis
     else if (result.status === 'new') {
       G.toast(G.t('toast.newGame'), 'info');
       saveManager.save('new');
