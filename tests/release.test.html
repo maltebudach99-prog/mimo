@@ -354,6 +354,7 @@
       assert(Object.keys(pages[1].points).length === 2 * Object.keys(base).length, 'anderer Baum verändert');
       const text = await pending();
       assert(text.includes('Seite 1: 7 Punkte, Seite 2: 1 Punkt, Seite 3: 5 Punkte'), text);
+      assert(text.includes(G.t('notice.place', { name: 'Schattenmonarch', tree: 'Schattenkrieger' })), 'freie Punkte reichen: ' + text);
       assert(g.talents.availablePoints() === 30 - 11, 'frei: ' + g.talents.availablePoints());
     });
 

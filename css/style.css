@@ -78,9 +78,12 @@ button.danger:hover { background: #8a2626; }
 .skill-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
 .skill-slots.with-ultimate { grid-template-columns: repeat(5, 1fr); }
 .skill-slot.ultimate { border-color: #ffd23f; }
-@media (max-width: 699px) {
-  .skill-slots.with-ultimate { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) {
+  .skill-slots.with-ultimate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skill-slot.ultimate { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) {
+  .skill-slots, .skill-slots.with-ultimate { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
 .skill-slot { display: flex; align-items: center; gap: 8px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 6px 10px; }
 .slot-key { font-weight: bold; color: #8b949e; font-size: 12px; }

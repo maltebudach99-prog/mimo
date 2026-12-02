@@ -37,6 +37,7 @@
           'Verbündete blitzen bei einem Treffer nicht mehr rot auf, sondern weiß, Schattenwesen hellviolett. Ihr heller Rand bleibt dabei sichtbar.',
           'MIMO-Ausrüstung behält die Farbe deiner Klasse: Rüstung, Umhang und Stoff sind nicht mehr bei allen dunkelviolett. Regenbogenkanten, Leuchten und Sterne bleiben.',
           'Nach einem Update öffnen sich die Patchnotes nicht mehr von selbst. Ein „NEU“-Abzeichen auf dem Titelbildschirm zeigt dir, dass es Neues gibt.',
+          'Auf dem Handy passen die Fähigkeiten-Plätze im Menü „Fähigkeiten und Talente“ jetzt in die Breite.',
           'Über das Menü (Esc) kommst du zurück zum Titelbildschirm.',
           'Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.',
           'Beim Importieren bleiben deine Einstellungen auf diesem Gerät erhalten, und die Ranglisten werden zusammengeführt.',

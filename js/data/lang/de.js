@@ -754,6 +754,7 @@
     'notice.missing': { one: 'Dir fehlt noch {count} Talentpunkt: Du brauchst {need} Punkte in einem Baum. Punkte gibt es alle {per} Stufen und für den ersten Sieg über jeden Welt-Endboss.', other: 'Dir fehlen noch {count} Talentpunkte: Du brauchst {need} Punkte in einem Baum. Punkte gibt es alle {per} Stufen und für den ersten Sieg über jeden Welt-Endboss.' },
     'notice.keystone': 'Dein Schlüsselstein bleibt gewählt. Zwischen den Wellen kannst du ihn jederzeit kostenlos gegen „{name}“ tauschen.',
     'notice.ready': 'Du hast genug Punkte: Wähle „{name}“ jetzt auf Ebene 6.',
+    'notice.place': 'Deine freien Talentpunkte reichen aus: Verteile sie im Baum „{tree}“, dann kannst du dort auf Ebene 6 „{name}“ wählen.',
     'notice.redistribute': 'Du hast genug Talentpunkte, aber sie sind auf mehrere Bäume verteilt. Verteile sie zwischen den Wellen kostenlos um: {need} Punkte in einem Baum schalten die Ultimative frei.',
     'notice.soulBlade': '„Seelenklinge“ gibt jetzt 2 % Leben und 3 Mana je Kill mit dem Normalangriff; Schattendiener erweckst du so nur noch, während der Schattenmonarch aktiv ist. Deine Punkte aus Ebene 4 bis 6 des Baums „Schattenkrieger“ sind deshalb frei: {pages}. Alle anderen Punkte bleiben verteilt.',
     'notice.pagePoints': { one: '{page}: {count} Punkt', other: '{page}: {count} Punkte' },

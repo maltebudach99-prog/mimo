@@ -15,15 +15,22 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
-- Speicherformat `CURRENT_VERSION` 14 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Speicherformat `CURRENT_VERSION` 15 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 23 Seiten, 477/477 grün nach Etappe 0b; nach 0c Teil 2 die betroffenen Seiten grün (title, slots, patchnotes, i18n, release,
-  umzug, worlds, save, abilities, polish, talentblocks)
+- Tests: 23 Seiten; nach Etappe A Teil 1 die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
+  release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Etappe A (neue Sitzung, Start durch den Nutzer)
-**Etappe 0 ist fertig gebaut (0a, 0b, 0c Teil 1, 1b, 2) und vom Nutzer abgenommen; die Korrekturen danach sind eingebaut.** Form und Proportionen der Titelfigur bleiben.
+## Nächster Schritt: Abnahme von Etappe A Teil 1 durch den Nutzer, danach „A Teil 2“ (neue Sitzung)
+**A Teil 1 ist gebaut** (`docs/technik.md` Abschnitt 4 „Ultimative“): Platz 5/G + Touch-Knopf, 4. Wahl auf Ebene 6 für Magier, Nekromant und
+Bestienzähmer (234 Talente), Seelenklinge = Seelenraub, Ewiger Monarch, Schwerkraftbrunnen, Migration 14 → 15 mit Hinweis.
+Bilder: `Ausgaben/0.4-a1-*.png`, Verbündete bei Treffern: `Ausgaben/0.4-0c4-*.png`. Der Stand `Ausgaben/spielstand-0.3.3-magier-stufe10.mbsave`
+wurde lokal geladen: alles gleich. Die SPERRE oben bleibt trotzdem.
+Für Teil 2: Krieger und Waldläufer brauchen nur einen Eintrag in `ultimates` (abilities.js) plus die neuen Bausteine; dann prüft
+`talents.test` automatisch 240 Talente. In `release.test` den Test „Krieger und Waldläufer: Umstellung ändert nichts“ behalten (die
+Migration betrifft sie nicht), in `abilities.test` die Liste der Ultimativen ergänzen. Abklingzeiten sind noch die alten (20–30 s).
+**Etappe 0 ist komplett abgenommen.** Form und Proportionen der Titelfigur bleiben.
 Teil 2: Weltszenen als Daten (`js/data/titleData.js` → `js/ui/titleBackdrop.js`), Banner, Trophäen (`trophy-<Boss-ID>` in
 `js/data/icons.js`), Handy- und Steam-Deck-Anordnung, Datenschutz Abschnitt 5 wörtlich eingebaut (Test Schlüssel ↔ Text in `title`).
 Korrekturen davor (eigener Commit): MIMO-Brustplatte, Symbole, Schwarzes Loch/Schattenkugel durchsichtig und unter den Gegnern.
