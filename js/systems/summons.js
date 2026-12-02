@@ -16,7 +16,7 @@
       this.particles = null; // optional: G.ParticleSystem
       this.onMessage = null; // (text) => void
       this.pool = new G.Pool(
-        () => ({ kind: '', def: null, visual: null, x: 0, y: 0, prevX: 0, prevY: 0, radius: 10, facing: 0, anim: 0, cooldown: 0, lunge: 0, life: 0, maxLife: 0, power: 1, focus: null, fade: 0, category: '', tag: '', scale: 1, lastTarget: null, slot: 0, hpFrac: 1, hpMult: 1, gen: 0, hurt: 0 }),
+        () => ({ kind: '', def: null, visual: null, x: 0, y: 0, prevX: 0, prevY: 0, radius: 10, facing: 0, anim: 0, cooldown: 0, lunge: 0, life: 0, maxLife: 0, power: 1, focus: null, fade: 0, category: '', tag: '', lastTarget: null, slot: 0, hpFrac: 1, hpMult: 1, gen: 0, hurt: 0 }),
         8,
         data.servants.maxHard + 8
       );
@@ -34,7 +34,7 @@
       this.beastDown = [0, 0];       // Sekunden bis zur Rückkehr der gefallenen Bestie (je Platz)
       // Talent „Dornenfell“: Rückschaden ohne Folgeeffekte
       this._thornOpts = { critChance: 0, critMultiplier: 1, noProc: true, source: 'talent', allyKind: 'beast' };
-      this._renderOpts = { alpha: 1, scale: 1, armor: false, hurt: false };
+      this._renderOpts = { alpha: 1, scale: 1, armor: false, hurt: false, rim: null, softGlow: false };
     }
 
     // ---------- Leben (Patch 0.3: Gegner greifen Verbündete an) ----------
@@ -285,7 +285,6 @@
       s.focus = null;
       s.fade = 0;
       s.tag = '';
-      s.scale = 1;
       s.lastTarget = null;
       s.slot = 0;
       s.hpFrac = 1;
@@ -385,10 +384,7 @@
           const s = this._spawn('beast', def, this.player.x - 36, this.player.y + 18 + slot * 20, Infinity, 1);
           if (s) {
             s.slot = slot;
-            if (slot > 0) {
-              s.scale = 0.75;
-              s.radius = Math.round(s.radius * 0.75);
-            }
+            if (slot > 0) s.radius = Math.round(s.radius * 0.75);
           }
           break;
         }
@@ -527,25 +523,38 @@
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      const b = this.player.buffs || {};
       const list = this.pool.active;
-      const o = this._renderOpts;
-      const armored = this._talent('beastArmor') > 0; // Talent „Kriegsbestie“: sichtbare Rüstungsteile
-      for (let i = 0; i < list.length; i++) {
-        const s = list[i];
-        const fadeIn = Math.min(1, (s.maxLife - s.life) / 0.3);
-        const fadeOut = s.life === Infinity ? 1 : Math.min(1, s.life / 0.6);
-        // Größe: Bestie wächst durch Stärkungen und Talente (z. B. „Uralte Bestie“), einzelne Wesen über s.scale
-        const scale = (s.kind === 'beast' ? (b.beastScale || 1) * (1 + this._talent('beastScale')) : 1) * (s.scale || 1);
-        o.alpha = Math.min(fadeIn || 1, fadeOut);
-        o.scale = scale;
-        o.armor = armored && s.kind === 'beast';
-        o.hurt = s.hurt > 0;
-        G.allyAI.render(ctx, s, s.visual, alpha, o);
-        if (s.hpFrac < 1) this._renderHpBar(ctx, s, alpha, scale);
-      }
+      for (let i = 0; i < list.length; i++) if (!this._isShadow(list[i])) this._renderAlly(ctx, list[i], alpha);
+      for (let i = 0; i < list.length; i++) if (list[i].hpFrac < 1) this._renderHpBar(ctx, list[i], alpha, this._drawScale(list[i]));
     }
 
+    // Unter Gegnern, Vorwarnungen und Schadenszahlen: Schattendiener, Ritter, Koloss, Klon (verdecken sonst zu viel)
+    renderGround(ctx, alpha) {
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) if (this._isShadow(list[i])) this._renderAlly(ctx, list[i], alpha);
+    }
+
+    _isShadow(s) {
+      return s.kind !== 'beast' && s.visual.glow === this.data.servants.palette.glow;
+    }
+
+    // Nur die Bestie wächst rein optisch (Stärkungen, Talente wie „Uralte Bestie“). Alle anderen Größen stecken schon in s.radius.
+    _drawScale(s) {
+      return s.kind === 'beast' ? ((this.player.buffs && this.player.buffs.beastScale) || 1) * (1 + this._talent('beastScale')) : 1;
+    }
+
+    _renderAlly(ctx, s, alpha) {
+      const o = this._renderOpts;
+      const fadeIn = Math.min(1, (s.maxLife - s.life) / 0.3);
+      const fadeOut = s.life === Infinity ? 1 : Math.min(1, s.life / 0.6);
+      o.alpha = Math.min(fadeIn || 1, fadeOut);
+      o.scale = this._drawScale(s);
+      o.armor = s.kind === 'beast' && this._talent('beastArmor') > 0; // Talent „Kriegsbestie“: sichtbare Rüstungsteile
+      o.hurt = s.hurt > 0;
+      o.rim = this._isShadow(s) ? this.data.servants.rim : null;
+      o.softGlow = s.tag === 'captain';
+      G.allyAI.render(ctx, s, s.visual, alpha, o);
+    }
     // Kleiner Lebensbalken über beschädigten Verbündeten (reines Zeichnen, keine Allokation)
     _renderHpBar(ctx, s, alpha, scale) {
       const x = s.prevX + (s.x - s.prevX) * alpha;

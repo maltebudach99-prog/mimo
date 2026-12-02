@@ -356,6 +356,7 @@
     talentFx.renderGround(ctx); // Talent-Auren und Fallen
     combat.renderGround(ctx, alpha);
     combat.renderTargets(ctx);
+    summons.renderGround(ctx, alpha); // Schattendiener unter Gegnern und Vorwarnungen
     enemySystem.render(ctx, alpha, camera.renderX, camera.renderY, viewWidth, viewHeight);
     summons.render(ctx, alpha);
     companions.render(ctx, alpha);

@@ -330,6 +330,17 @@
       near(maxHpOf(env, s), base * 1.2, 1e-6, 'Dienerleben');
       near(maxHpOf(env, c), base * 1.2 * 3, 1e-6, 'Hauptmann-Leben');
       assert(c.radius === Math.round(r0 * 2), 'Größe ' + c.radius);
+      // Gezeichnet genau in Größe der Trefferfläche, unter den Gegnern; heller Rand, schwacher Lichthof nur beim Hauptmann
+      const drawn = [];
+      const ai = G.allyAI;
+      G.allyAI = Object.assign({}, ai, { render: (ctx, e, v, alpha, o) => drawn.push({ e, r: e.radius * o.scale, rim: o.rim, soft: o.softGlow }) });
+      try {
+        env.summons.renderGround({}, 1);
+        const n = drawn.length;
+        env.summons.render(document.createElement('canvas').getContext('2d'), 1);
+        assert(n === 2 && drawn.length === 2, 'Ebene: ' + n + '/' + drawn.length);
+      } finally { G.allyAI = ai; }
+      for (const d of drawn) assert(d.r === d.e.radius && d.rim === SD.servants.rim && d.soft === (d.e === c), 'Zeichnung ' + d.r + ' statt ' + d.e.radius);
     });
 
     test('Aussehen: Schattendiener schwarz-violett, gezähmte Gegner („Ruf der Wildnis“) behalten ihre Farben', () => {

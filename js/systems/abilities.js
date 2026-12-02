@@ -805,13 +805,13 @@
             }
             break;
           case 'curse': {
-            // Fluchfeld: dunkler Kreis mit kreisenden Runen
+            // Fluchfeld: fast durchsichtiger Kreis mit klarem Rand und kreisenden Runen
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
-            ctx.fillStyle = `rgba(20, 10, 40, ${0.35 + 0.08 * Math.sin(t * 5)})`;
+            ctx.fillStyle = `rgba(20, 10, 40, ${0.14 + 0.03 * Math.sin(t * 5)})`;
             ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = ha(z.color, 0.8);
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = ha('#a98bff', 0.95);
             ctx.stroke();
             ctx.fillStyle = ha('#8f6bff', 0.85);
             for (let k = 0; k < 6; k++) {

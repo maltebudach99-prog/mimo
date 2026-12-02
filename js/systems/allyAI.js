@@ -103,10 +103,18 @@
     ctx.ellipse(x, e.y + (opts && opts.detail ? r * 1.3 : 8), r, r * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
     if (!(opts && opts.noGlow)) { // Titelbildschirm leuchtet selbst (weich)
-      ctx.fillStyle = ha(v.glow, 0.18 + 0.08 * Math.sin(e.anim * 4));
+      const soft = opts && opts.softGlow; // große Diener: kleiner, schwacher Lichthof
+      ctx.fillStyle = ha(v.glow, (0.18 + 0.08 * Math.sin(e.anim * 4)) * (soft ? 0.4 : 1));
       ctx.beginPath();
-      ctx.arc(x, y, r * 1.8, 0, Math.PI * 2);
+      ctx.arc(x, y, r * (soft ? 1.3 : 1.8), 0, Math.PI * 2);
       ctx.fill();
+    }
+    if (opts && opts.rim) {
+      ctx.strokeStyle = opts.rim;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r * (e.lunge > 0 ? 1.12 : 1) * (v.shape === 'dragon' ? 1.2 : 1) + 3, 0, Math.PI * 2); // knapp außerhalb des Körpers, auch beim Zuschlagen
+      ctx.stroke();
     }
     ctx.save();
     ctx.translate(x, y);

@@ -24,6 +24,7 @@
           'Die Datenschutzerklärung beschreibt die drei Spielstand-Plätze und ihre Sicherungskopien.',
           'Der Magier trägt jetzt Petrol und Gold statt Violett – samt Zaubergeschoss, Arkanem Strahl, Schattenkugel und Schwarzem Loch. So unterscheidet er sich klar vom Nekromanten.',
           'Schwarzes Loch und Schattenkugel verdecken keine Gegner, Vorwarnungen und Beute mehr: Ihre Flächen sind fast durchsichtig und liegen unter den Gegnern, der Rand zeigt weiter genau den Wirkbereich.',
+          'Nekromant: Schattendiener, Schattenkoloss und Fluchfeld verdecken keine Gegner und Vorwarnungen mehr. Schattenwesen tragen einen hellen violetten Rand, das Fluchfeld ist fast durchsichtig mit klarem Rand.',
           'MIMO-Ausrüstung behält die Farbe deiner Klasse: Rüstung, Umhang und Stoff sind nicht mehr bei allen dunkelviolett. Regenbogenkanten, Leuchten und Sterne bleiben.',
           'Nach einem Update öffnen sich die Patchnotes nicht mehr von selbst. Ein „NEU“-Abzeichen auf dem Titelbildschirm zeigt dir, dass es Neues gibt.',
           'Über das Menü (Esc) kommst du zurück zum Titelbildschirm.',
@@ -33,6 +34,7 @@
         ],
         Fehlerbehebungen: [
           'Spielstände aus einer neueren Spielversion oder beschädigte Spielstände werden nicht mehr überschrieben: Sie bleiben liegen, bis du bewusst importierst, die Sicherung wiederherstellst oder neu beginnst.',
+          'Der Schattenhauptmann ist jetzt wirklich doppelt so groß gezeichnet, nicht viermal so groß. Auch andere vergrößerte oder verkleinerte Verbündete (Elite-Diener, zweite Bestie) haben jetzt genau die Größe ihrer Trefferfläche. Werte bleiben gleich.',
         ],
       },
     },

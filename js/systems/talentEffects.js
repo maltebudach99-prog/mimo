@@ -975,10 +975,7 @@
             s.life *= a.lifeMult;
             s.maxLife *= a.lifeMult;
           }
-          if (a.scale) {
-            s.scale *= a.scale;
-            s.radius = Math.round(s.radius * a.scale);
-          }
+          if (a.scale) s.radius = Math.round(s.radius * a.scale); // Trefferfläche und Zeichnung
           break;
         }
         case 'raiseFrom':
