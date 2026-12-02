@@ -58,7 +58,7 @@
 
     // Kugel am Stab; leuchtet beim Zaubern auf
     const glow = casting ? 1 - progress : 0;
-    circle(ctx, tipX, handY, 9 + 10 * glow, `rgba(127, 227, 255, ${0.18 + 0.4 * glow})`, null);
+    circle(ctx, tipX, handY, 9 + 10 * glow, `rgba(127, 245, 228, ${0.18 + 0.4 * glow})`, null);
     circle(ctx, tipX, handY, 4 + 2 * glow, c.accent, '#ffffff', 1);
     if (casting && progress < 0.5) {
       circle(ctx, tipX, handY, 6 + 30 * progress, null, `rgba(255, 255, 255, ${1 - progress * 2})`, 2);

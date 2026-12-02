@@ -138,7 +138,7 @@
   // Farben der Fähigkeits-Geschosse
   const ORB_KINDS = {
     fireball: { glow: 'rgba(255, 120, 30, 0.35)', core: '#ff7a1a', center: '#fff3a0', trail: 'rgba(255, 90, 20, 0.4)' },
-    shadowOrb: { glow: 'rgba(110, 50, 200, 0.35)', core: '#4a1f8a', center: '#c58bff', trail: 'rgba(80, 30, 150, 0.35)' },
+    shadowOrb: { glow: 'rgba(18, 116, 119, 0.45)', core: '#053a40', center: '#ffcf6a', trail: 'rgba(3, 40, 46, 0.5)' },
     shadowBolt: { glow: 'rgba(143, 107, 255, 0.3)', core: '#2a1450', center: '#6fd3ff', trail: 'rgba(91, 42, 158, 0.4)' },
     shadowBlade: { glow: 'rgba(143, 107, 255, 0.35)', core: '#5b2a9e', center: '#d8ccff', trail: 'rgba(20, 16, 31, 0.55)' },
     soulSpear: { glow: 'rgba(111, 211, 255, 0.35)', core: '#3a1f80', center: '#6fd3ff', trail: 'rgba(143, 107, 255, 0.45)' },
@@ -180,21 +180,21 @@
     // Schweif
     ctx.lineCap = 'round';
     ctx.lineWidth = p.radius * 1.2;
-    ctx.strokeStyle = 'rgba(127, 227, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(47, 214, 196, 0.4)';
     ctx.beginPath();
     ctx.moveTo(x - p.dirX * 26, y - p.dirY * 26);
     ctx.lineTo(x, y);
     ctx.stroke();
     // Leuchten + Kern
-    ctx.fillStyle = 'rgba(160, 120, 255, 0.35)';
+    ctx.fillStyle = 'rgba(224, 176, 74, 0.35)';
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 1.9, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#7fe3ff';
+    ctx.fillStyle = '#2fd6c4';
     ctx.beginPath();
     ctx.arc(x, y, p.radius, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#fff0c0';
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 0.45, 0, TAU);
     ctx.fill();

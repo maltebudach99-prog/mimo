@@ -4,6 +4,8 @@
   'use strict';
   const G = (window.G = window.G || {});
 
+  // colors.cosmic (optional): Farben der MIMO-Ausrüstung, sonst aus body/outline abgeleitet (js/entities/equipmentLook.js).
+  // light/dark = Verlauf der Rüstung, cloth = Stoff und Schuhe, cape = Umhang, plate = Schulterplatten und Helm
   G.classes = Object.freeze({
     mage: Object.freeze({
       id: 'mage',
@@ -28,7 +30,7 @@
         animTime: 0.25,
         projectile: Object.freeze({ kind: 'magicBolt', speed: 560, radius: 9, range: 700, splashRadius: 55 }),
       }),
-      colors: Object.freeze({ body: '#6a3fc4', trim: '#d9b8ff', accent: '#7fe3ff', outline: '#2b1659' }),
+      colors: Object.freeze({ body: '#127477', trim: '#e0b04a', accent: '#7ff5e4', outline: '#03191d' }),
     }),
 
     warrior: Object.freeze({
@@ -55,7 +57,7 @@
         range: 100,          // Reichweite ab Körpermitte
         arcDegrees: 130,     // Breite des Schlagbogens
       }),
-      colors: Object.freeze({ body: '#7d8894', trim: '#dfe5ea', accent: '#b8322a', outline: '#2c3238' }),
+      colors: Object.freeze({ body: '#7d8894', trim: '#dfe5ea', accent: '#b8322a', outline: '#2c3238', cosmic: Object.freeze({ cape: '#7a1f1a' }) }),
     }),
 
     ranger: Object.freeze({
@@ -109,7 +111,7 @@
       }),
       // Schattenernte: besiegte Gegner hinterlassen Seelen (js/systems/summons.js)
       summons: Object.freeze({ souls: true }),
-      colors: Object.freeze({ body: '#14101f', trim: '#5b2a9e', accent: '#8f6bff', outline: '#05030a', glow: '#6fd3ff' }),
+      colors: Object.freeze({ body: '#14101f', trim: '#5b2a9e', accent: '#8f6bff', outline: '#05030a', glow: '#6fd3ff', cosmic: Object.freeze({ light: '#5a2a9a', dark: '#140726', cloth: '#1a0a33', cape: '#140726', plate: '#2a1050' }) }),
     }),
 
     beastmaster: Object.freeze({

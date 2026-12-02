@@ -100,7 +100,7 @@
     if (opts && opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
     ctx.beginPath();
-    ctx.ellipse(x, e.y + 8, r, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, e.y + (opts && opts.detail ? r * 1.3 : 8), r, r * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
     if (!(opts && opts.noGlow)) { // Titelbildschirm leuchtet selbst (weich)
       ctx.fillStyle = ha(v.glow, 0.18 + 0.08 * Math.sin(e.anim * 4));
@@ -113,7 +113,8 @@
     if (v.ghost) ctx.globalAlpha *= 0.65;
     if (e.lunge > 0) ctx.scale(1.12, 1.12);
     ctx.rotate(e.facing);
-    G.enemyVisuals.SHAPES[v.shape](ctx, r, e.anim, v);
+    if (opts && opts.detail) G.enemyVisuals.drawDetail(ctx, v.shape, r, e.anim, v); // große Ansicht (Titelbildschirm)
+    else G.enemyVisuals.SHAPES[v.shape](ctx, r, e.anim, v);
     // Rüstungsteile (Talent „Kriegsbestie“): Stahlplatte auf dem Rücken mit Nieten
     if (opts && opts.armor) {
       ctx.fillStyle = '#9aa4b2';

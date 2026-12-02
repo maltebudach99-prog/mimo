@@ -7,7 +7,11 @@
   const TAU = Math.PI * 2;
   const OUTLINE = 'rgba(0, 0, 0, 0.6)';
 
+  // Detailstufe (drawDetail, nur Titelbildschirm): Zeichenhilfen aus equipmentLook.js; im Spiel immer null
+  let pen = null;
+
   function circle(ctx, x, y, r, fill, stroke, lw) {
+    if (pen) return pen.circle(ctx, x, y, r, fill, stroke === OUTLINE ? null : stroke, lw);
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     if (fill) {
@@ -27,7 +31,15 @@
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
-    ctx.stroke();
+    if (pen) pen.edge(ctx);
+    else ctx.stroke();
+  }
+
+  // Fläche füllen; in der Detailstufe mit Umriss und Schattierung
+  function solid(ctx, fill, x, y, size) {
+    pen.contour(ctx, 2.2);
+    ctx.fillStyle = pen.tone(ctx, fill, x, y, size);
+    ctx.fill();
   }
 
   function eyes(ctx, x, spread, size, color) {
@@ -159,7 +171,130 @@
     }
   }
 
+  // Dieselbe Gestalt wie drawHumanoid, zum Betrachter gewandt: Füße vorn, Kopf zurück, Waffe aufrecht
+  function detailHumanoid(ctx, r, t, v) {
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(r * 1.2, s * r * 0.4, r * 0.34, r * 0.28, 0, 0, TAU);
+      solid(ctx, v.skin, r * 1.2, s * r * 0.4, r * 0.35);
+    }
+    ctx.beginPath(); // zerfranster Waffenrock
+    ctx.moveTo(0, -r * 0.8);
+    ctx.lineTo(r * 1.15, -r * 0.95);
+    for (let k = 1; k <= 6; k++) ctx.lineTo(r * (k % 2 ? 0.92 : 1.15), r * (-0.95 + k * 0.316));
+    ctx.lineTo(0, r * 0.8);
+    ctx.closePath();
+    solid(ctx, v.body, r * 0.5, 0, r);
+    ctx.save(); // aufrechte Waffe in der rechten Hand
+    ctx.translate(r * 0.45, r * 1.1);
+    ctx.rotate(Math.PI - 0.2);
+    ctx.translate(-r * 0.3, -r * 0.8);
+    drawWeapon(ctx, r, v, t);
+    ctx.restore();
+    circle(ctx, 0, 0, r * 0.92, v.body);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = v.glow;
+    ctx.globalAlpha *= 0.75;
+    ctx.beginPath(); // leuchtende Risse in der Rüstung
+    ctx.moveTo(r * 0.3, -r * 0.35);
+    ctx.lineTo(r * 0.5, -r * 0.1);
+    ctx.lineTo(r * 0.42, r * 0.1);
+    ctx.lineTo(r * 0.72, r * 0.35);
+    ctx.stroke();
+    ctx.globalAlpha /= 0.75;
+    for (const s of [-1, 1]) {
+      circle(ctx, -r * 0.05, s * r * 0.85, r * 0.36, v.skin, v.glow, 0.8);
+      circle(ctx, r * 0.45, s * r * 1.1, r * 0.24, v.skin);
+    }
+    ctx.translate(-r * 0.7, 0);
+    ctx.scale(1.25, 1.25);
+    if (v.headgear !== 'hood' && v.headgear !== 'witch' && v.headgear !== 'helmet') circle(ctx, 0, 0, r * 0.55, v.skin);
+    drawHeadgear(ctx, r, v);
+    if (v.headgear === 'helmet') { // Sehschlitz
+      ctx.beginPath();
+      ctx.ellipse(r * 0.22, 0, r * 0.13, r * 0.4, 0, 0, TAU);
+      ctx.fillStyle = pen.INK;
+      ctx.fill();
+    }
+    pen.circle(ctx, r * 0.22, 0, r * 0.42, hexAlpha(v.glow, 0.45));
+    pen.eyes(ctx, r * 0.22, r * 0.17, Math.max(1.1, r * 0.08), v.eyes);
+  }
+
+  // Dieselbe Gestalt wie drawQuadruped, sitzend und zum Betrachter gewandt
+  function detailQuadruped(ctx, r, t, v) {
+    if (v.tail) {
+      const wag = Math.sin(t * 3) * r * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.95, -r * 0.5);
+      ctx.quadraticCurveTo(r * 1.1, -r * 1.5, r * 0.1, -r * 1.45 + wag);
+      ctx.quadraticCurveTo(r * 0.5, -r * 1.05, r * 0.5, -r * 0.5);
+      ctx.closePath();
+      solid(ctx, v.body, r * 0.6, -r, r * 0.7);
+    }
+    for (const s of [-1, 1]) { // Hinterläufe
+      ctx.beginPath();
+      ctx.ellipse(r * 0.75, s * r * 0.62, r * 0.5, r * 0.36, 0, 0, TAU);
+      solid(ctx, v.body, r * 0.75, s * r * 0.62, r * 0.5);
+    }
+    ctx.beginPath();
+    ctx.ellipse(r * 0.25, 0, r * 0.95, r * 0.68, 0, 0, TAU);
+    solid(ctx, v.body, r * 0.25, 0, r);
+    for (const s of [-1, 1]) { // Vorderläufe mit Pfoten
+      ctx.beginPath();
+      ctx.ellipse(r * 0.85, s * r * 0.27, r * 0.5, r * 0.2, 0, 0, TAU);
+      solid(ctx, v.body, r * 0.85, s * r * 0.27, r * 0.45);
+      circle(ctx, r * 1.25, s * r * 0.29, r * 0.22, v.accent);
+    }
+    ctx.beginPath(); // Brustfell mit Zacken
+    ctx.moveTo(-r * 0.2, -r * 0.45);
+    for (let k = 0; k <= 4; k++) ctx.lineTo(r * (k % 2 ? 0.5 : 0.28 + (k === 2 ? 0.42 : 0)), r * (-0.45 + k * 0.225));
+    ctx.lineTo(-r * 0.2, r * 0.45);
+    ctx.closePath();
+    solid(ctx, v.accent, r * 0.1, 0, r * 0.6);
+    if (v.ears) {
+      for (const s of [-1, 1]) {
+        for (const [k, fill] of [[1, v.body], [0.55, v.accent]]) {
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.95, s * r * (0.42 - 0.26 * k));
+          ctx.lineTo(-r * (1.05 + 0.65 * k), s * r * 0.6);
+          ctx.lineTo(-r * 0.8, s * r * (0.42 + 0.24 * k));
+          ctx.closePath();
+          solid(ctx, fill, -r * 1.1, s * r * 0.5, r * 0.4);
+        }
+      }
+    }
+    ctx.beginPath(); // Kopf mit Backenfell
+    ctx.moveTo(-r * 1.1, 0);
+    ctx.quadraticCurveTo(-r * 1.1, r * 0.6, -r * 0.6, r * 0.68);
+    ctx.lineTo(-r * 0.4, r * 0.8);
+    ctx.lineTo(-r * 0.2, r * 0.42);
+    ctx.quadraticCurveTo(0, 0, -r * 0.2, -r * 0.42);
+    ctx.lineTo(-r * 0.4, -r * 0.8);
+    ctx.lineTo(-r * 0.6, -r * 0.68);
+    ctx.quadraticCurveTo(-r * 1.1, -r * 0.6, -r * 1.1, 0);
+    ctx.closePath();
+    solid(ctx, v.body, -r * 0.55, 0, r * 0.75);
+    ctx.beginPath(); // Schnauze
+    ctx.ellipse(-r * 0.22, 0, r * 0.3, r * 0.27, 0, 0, TAU);
+    solid(ctx, v.accent, -r * 0.22, 0, r * 0.32);
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.36, 0, r * 0.1, r * 0.15, 0, 0, TAU);
+    ctx.fillStyle = pen.INK;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = pen.INK;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.3, 0);
+    ctx.lineTo(-r * 0.12, 0);
+    ctx.stroke();
+    for (const s of [-1, 1]) {
+      circle(ctx, -r * 0.6, s * r * 0.32, Math.max(1.4, r * 0.12), v.eyes);
+      circle(ctx, -r * 0.59, s * r * 0.31, Math.max(0.7, r * 0.055), '#1a1010');
+    }
+  }
+
   function drawHumanoid(ctx, r, t, v) {
+    if (pen) return detailHumanoid(ctx, r, t, v);
     const sway = Math.sin(t * 8) * 0.06;
     ctx.rotate(sway);
     if (v.headgear === 'cape') {
@@ -180,6 +315,7 @@
   }
 
   function drawQuadruped(ctx, r, t, v) {
+    if (pen) return detailQuadruped(ctx, r, t, v);
     const step = Math.sin(t * 14) * r * 0.25;
     if (v.tail) {
       const wag = Math.sin(t * 9) * r * 0.4;
@@ -413,6 +549,14 @@
     dragon: drawDragon,
     crystal: drawCrystal,
   };
+
+  // Detailstufe für große Ansichten (Verbündete auf dem Titelbildschirm), Blick in +x = zum Betrachter
+  function drawDetail(ctx, shape, r, t, v) {
+    G.equipmentLook.withDetail((tools) => {
+      pen = tools;
+      try { SHAPES[shape](ctx, r, t, v); } finally { pen = null; }
+    });
+  }
 
   // "#rrggbb" → "rgba(r, g, b, a)" (Ergebnis wird zwischengespeichert, keine Allokation pro Frame)
   const alphaCache = new Map();
@@ -678,6 +822,6 @@
   }
 
   G.enemyVisuals = Object.freeze({
-    SHAPES, draw, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    SHAPES, drawDetail, draw, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
   });
 })();

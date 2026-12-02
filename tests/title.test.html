@@ -160,6 +160,41 @@
       }
     });
 
+    await test('Verbündete: Detailstufe nur auf dem Titelbildschirm, Spielansicht danach unverändert', () => {
+      const cv = doc.createElement('canvas');
+      cv.width = cv.height = 160;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      for (const id of ['beastWolf', ...G.summonData.titleServants]) {
+        const d = G.summonData.defs[id];
+        const shot = (opts) => {
+          ctx.clearRect(0, 0, 160, 160);
+          G.allyAI.render(ctx, { x: 80, y: 80, prevX: 80, prevY: 80, radius: 24, anim: 1, lunge: 0, facing: Math.PI / 2 }, d.visual, 1, opts);
+          return ctx.getImageData(0, 0, 160, 160).data.join();
+        };
+        const plain = shot(null);
+        assert(shot({ detail: true }) !== plain && shot(null) === plain, id);
+      }
+    });
+
+    await test('Klassenfarben: MIMO-Rüstung je Klasse verschieden, Magier und Nekromant teilen keine Elemente', () => {
+      const cv = doc.createElement('canvas');
+      cv.width = cv.height = 120;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const seen = new Set();
+      for (const cls of G.classOrder) {
+        const look = G.equipmentLook.build(cls, (s) => (s === 'armor' ? { baseId: 'plate', rarity: 'mimo', world: 'mimo', ilvl: 60 } : null));
+        ctx.clearRect(0, 0, 120, 120);
+        G.equipmentLook.draw(ctx, look, G.classes[cls], 60, 60, 24, 0, 0, -1, { time: 1, walk: 0, res: 1 });
+        seen.add(ctx.getImageData(44, 48, 1, 1).data.join());
+      }
+      assert(seen.size === G.classOrder.length, 'gleiche Farben: ' + [...seen].join(' | '));
+      const E = G.effectData.abilityElements;
+      const used = (c) => new Set(G.abilityData.byClass[c].map((a) => E[a.id]));
+      const mage = used('mage');
+      for (const e of used('necromancer')) assert(!mage.has(e), 'gemeinsames Element: ' + e);
+      assert(G.effectData.elements[E.rulersHand].color === '#7fe3ff' && G.abilityData.byId.curseField.color === '#6a3fc4', 'Nekromant verändert');
+    });
+
     await test('Dialoge auf dem Titelbildschirm im warmen Stil, im Spiel unverändert', () => {
       const bg = (id) => W.getComputedStyle($(id).querySelector('.panel, .journal-panel')).backgroundColor;
       const warm = bg('slot-manager');

@@ -442,13 +442,13 @@
 
     _drawCompany(ctx) {
       if (!this.company.length) return;
-      const scale = this.heroScale * 0.6;
+      const scale = this.heroScale * 0.78;
       for (const c of this.company) {
         c.anim = this.animated() ? this.time * 0.8 + c.side : 1;
         ctx.save();
-        ctx.translate(this.cx + c.side * this.size * 1.36, this.footY - this.size * 0.2);
+        ctx.translate(this.cx + c.side * this.size * 1.36, this.footY - this.size * 0.42);
         ctx.scale(scale, scale);
-        G.allyAI.render(ctx, c, c.visual, 1, { noGlow: true });
+        G.allyAI.render(ctx, c, c.visual, 1, { noGlow: true, detail: true });
         ctx.restore();
       }
     }

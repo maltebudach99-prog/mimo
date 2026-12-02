@@ -37,7 +37,7 @@ Startwerte, im Balance-Durchgang gegen die Schlüsselsteine abgleichen. Beide mi
 
 Umsetzung aus vorhandenen Bausteinen (buff, zone, aura, Markierungen/Stapel, projectile mit count/pierce); fehlende Teile als wiederverwendbare Bausteine.
 
-## 1a. Neue Klassenfarbe für den Magier (Beschluss 02.12.2026, noch in 0.4)
+## 1a. Neue Klassenfarbe für den Magier (Beschluss 02.12.2026, noch in 0.4) – ✔ umgesetzt in Etappe 0c Teil 1b
 Grund: Magier und Nekromant sind beide violett. Der Nekromant behält Violett, der Magier bekommt **Petrol und Gold**.
 - Startwerte für `colors` (`js/data/classes.js:31`): body `#127477`, trim `#e0b04a`, accent `#7ff5e4`, outline `#03191d`.
 - Mitziehen: Figur und Ausrüstung, Podest auf dem Titelbildschirm, Klassenauswahl, HUD/Menüs, Grundangriff (`js/data/abilities.js:489`, `js/systems/combat.js:21`, `js/entities/projectile.js:193`), arkanes Element (`js/data/effects.js:37`).

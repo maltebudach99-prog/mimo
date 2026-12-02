@@ -765,19 +765,22 @@
             const grad = 0.35 + 0.1 * Math.sin(t * 6);
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
-            ctx.fillStyle = `rgba(30, 10, 60, ${grad})`;
+            ctx.fillStyle = `rgba(2, 14, 18, ${grad + 0.2})`;
             ctx.fill();
             for (let k = 0; k < 4; k++) {
               ctx.beginPath();
               ctx.arc(z.x, z.y, r * (0.3 + k * 0.17), -t * 4 + k, -t * 4 + k + 2.2);
               ctx.lineWidth = 3;
-              ctx.strokeStyle = ha(z.color, 0.8);
+              ctx.strokeStyle = ha(k % 2 && s.core ? s.core : z.color, 0.8);
               ctx.stroke();
             }
             ctx.beginPath();
-            ctx.arc(z.x, z.y, 14, 0, TAU);
+            ctx.arc(z.x, z.y, 18, 0, TAU);
             ctx.fillStyle = '#000000';
             ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = s.core || z.color;
+            ctx.stroke();
             break;
           }
           case 'arrows':
@@ -879,7 +882,12 @@
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(x2, y2);
         ctx.stroke();
-        ctx.lineWidth = s.width * 0.35;
+        if (s.core) { // zweite Farbe um den hellen Kern (Arkaner Strahl: Gold)
+          ctx.lineWidth = s.width * 0.55;
+          ctx.strokeStyle = s.core;
+          ctx.stroke();
+        }
+        ctx.lineWidth = s.width * (s.core ? 0.22 : 0.35);
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
       }

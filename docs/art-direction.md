@@ -11,6 +11,7 @@ Stand: 30.11.2026
 ## 1. Perspektive
 - **Draufsicht bleibt** (wie heute in `classVisuals.js` / `equipmentLook.js`). Figuren drehen sich zur Zielrichtung.
 - Kein Wechsel auf Schrägansicht – Zielen, sichtbare Ausrüstung und Treffer sind auf Draufsicht gebaut.
+- **Ausnahme Titelbildschirm** (Beschluss 02.12.2026): Dort dürfen die Figur und ihre Verbündeten schräg zum Betrachter stehen und ein Gesicht haben (Detailstufe in `equipmentLook.js` / `enemyVisuals.js`). Im Spiel bleibt die Draufsicht. Form und Proportionen der Titelfigur sind freigegeben.
 - Weiter **per Code gezeichnet** (Canvas, Offscreen-Cache), damit das System der sichtbaren Ausrüstung erhalten bleibt.
 
 ## 2. Stilformel
@@ -33,7 +34,7 @@ Optische Vorbilder (nur als Prinzip, keine Namen, Figuren oder Designs übernehm
 - **Von oben sichtbare Merkmale betonen:** Haare, Ohren, Hüte, Schulterpanzer, Umhänge, Schweife, Waffen. Gesichter nur in Porträts.
 - **Eigene Silhouette pro Klasse** – jede Klasse muss allein am Umriss erkennbar sein.
 - **Eigene Formsprache:** Krieger eckig/massiv, Magier spitz, Nekromant zackig/zerfetzt, Neunschweif rund/fließend, Bestienzähmer wild/fellig.
-- **Eigene Farbidentität:** keine zwei Klassen mit derselben Hauptfarbe.
+- **Eigene Farbidentität:** keine zwei Klassen mit derselben Hauptfarbe. MIMO-Ausrüstung verändert Kanten und Leuchten, aber nie die Klassenfarbe.
 - **Nachschwingende Bewegung:** Umhang, Haare, Schweife schwingen beim Laufen/Drehen nach; Figuren „atmen“ im Stand.
 - **Schatten unter jeder Figur** + leichte Umrisslinie.
 - **Designblatt pro Klasse:** Draufsicht im Spiel, Porträt, Farbpalette, Waffe, Posen (Angriff, Fähigkeit, Ultimative).
@@ -41,7 +42,7 @@ Optische Vorbilder (nur als Prinzip, keine Namen, Figuren oder Designs übernehm
 ### Farbidentitäten (bisher)
 | Klasse | Hauptfarben |
 |---|---|
-| Magier | Violett, Hellviolett, Cyan |
+| Magier | Petrol, Gold, Türkis |
 | Krieger | Stahlgrau, Weiß, Rot |
 | Waldläufer | Waldgrün, Hellgrün, Braun |
 | Nekromant | Fast-Schwarz, tiefes Violett, Violett-Blau-Leuchten |

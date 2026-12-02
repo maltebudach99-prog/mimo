@@ -71,10 +71,10 @@
       },
     },
     {
-      id: 'arcaneBeam', name: 'Arkaner Strahl', icon: '✨', color: '#d18bff', unlockLevel: 9,
+      id: 'arcaneBeam', name: 'Arkaner Strahl', icon: '✨', color: '#2fd6c4', unlockLevel: 9,
       description: 'Ein Strahl in Mausrichtung, der alles in seiner Bahn trifft. Du kannst währenddessen zielen.',
       type: 'beam', cooldown: 8, manaCost: 35,
-      params: { damage: 16, ticks: 8, interval: 0.12, length: 600, width: 26 },
+      params: { damage: 16, ticks: 8, interval: 0.12, length: 600, width: 26, core: '#ffd27a' },
       perRank: { damage: 0.12, length: 30 },
       milestones: {
         3: { text: 'Breiterer Strahl', changes: { width: 14 } },
@@ -82,7 +82,7 @@
       },
     },
     {
-      id: 'shadowOrb', name: 'Schattenkugel', icon: '🔮', color: '#9b59ff', unlockLevel: 12,
+      id: 'shadowOrb', name: 'Schattenkugel', icon: '🔮', color: '#2a9d9a', unlockLevel: 12,
       description: 'Eine langsame Kugel, die durch alle Gegner fliegt und sie verlangsamt.',
       type: 'projectile', cooldown: 10, manaCost: 35,
       params: { damage: 60, speed: 210, range: 850, radius: 22, kind: 'shadowOrb', pierce: -1, effects: { slow: { factor: 0.6, duration: 1.5 } } },
@@ -104,10 +104,10 @@
       },
     },
     {
-      id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#7a4dff', unlockLevel: 18,
+      id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
       description: 'Zieht Gegner an der Mausposition zusammen und fügt laufend Schaden zu.',
       type: 'zone', cooldown: 20, manaCost: 60,
-      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 14, radius: 150, pull: 260, visual: 'void' },
+      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 14, radius: 150, pull: 260, visual: 'void', core: '#e0b04a' },
       perRank: { damage: 0.15, radius: 8, cooldown: -0.04 },
       milestones: {
         3: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
@@ -486,7 +486,7 @@
   // Normalangriff: verändert die Werte aus js/data/classes.js (attack)
   const basicUpgrades = {
     mage: {
-      name: 'Zaubergeschoss', icon: '🔹', color: '#7fe3ff',
+      name: 'Zaubergeschoss', icon: '🔹', color: '#7ff5e4',
       perRank: { damage: 0.07, cooldown: -0.02 },
       milestones: {
         2: { text: 'Größere Explosion', changes: { projectile: { splashRadius: 15 } } },
@@ -555,7 +555,7 @@
   const talentAbilities = {
     mage: [
       {
-        id: 'phaseJump', name: 'Phasensprung', icon: '💫', color: '#d18bff', unlockLevel: 1,
+        id: 'phaseJump', name: 'Phasensprung', icon: '💫', color: '#2fd6c4', unlockLevel: 1,
         description: 'Teleportiert dich zur Mausposition (höchstens 220 weit). Unverwundbar während des Sprungs.',
         type: 'dash', cooldown: 8, manaCost: 15,
         params: { distance: 220, duration: 0.08, invulnerable: true, toAim: true },

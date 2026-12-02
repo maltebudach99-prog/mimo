@@ -18,9 +18,9 @@
   };
 
   const EXPLOSION_COLORS = {
-    magicBolt: '#7fe3ff',
+    magicBolt: '#3fd8c8',
     fireball: '#ff9a3a',
-    shadowOrb: '#9b59ff',
+    shadowOrb: '#e0b04a',
     explosiveArrow: '#ff7a3a',
     poisonArrow: '#7ddc3a',
     frostArrow: '#9fe0ff',
@@ -469,7 +469,7 @@
         }
         const outside = p.x < 0 || p.y < 0 || p.x > this.world.width || p.y > this.world.height;
         if (!alive || outside) {
-          if (p.kind === 'magicBolt') this.spawnEffect('fizzle', p.x, p.y, 14, 0.2, '#b9a3ff');
+          if (p.kind === 'magicBolt') this.spawnEffect('fizzle', p.x, p.y, 14, 0.2, '#e0b04a');
           this.projectiles.releaseAt(i);
         }
       }

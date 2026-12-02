@@ -374,7 +374,7 @@
       ],
     },
     {
-      id: 'arcane', name: 'Arkan', icon: '✨', color: '#d18bff',
+      id: 'arcane', name: 'Arkan', icon: '✨', color: '#2fd6c4',
       description: 'Mana, Krits und Zeit – reine Zauberkunst.',
       tiers: [
         [

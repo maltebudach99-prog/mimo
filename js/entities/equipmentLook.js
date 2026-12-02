@@ -241,9 +241,29 @@
 
   // ---------- Statische Ebenen (für den Cache) ----------
 
+  // MIMO verändert Kanten und Leuchten, aber nie die Klassenfarbe (colors.cosmic überschreibt einzelne Werte)
+  const cosmicCache = new Map();
+  function cosmic(def) {
+    let v = cosmicCache.get(def.id);
+    if (!v) {
+      const c = def.colors;
+      v = Object.assign({ light: c.body, dark: c.outline, cloth: mixHex(c.body, c.outline, 0.35), cape: mixHex(c.body, c.outline, 0.5), plate: mixHex(c.body, c.outline, 0.2) }, c.cosmic);
+      cosmicCache.set(def.id, v);
+    }
+    return v;
+  }
+
+  function mixHex(a, b, k) {
+    const x = parseInt(a.slice(1), 16);
+    const y = parseInt(b.slice(1), 16);
+    let out = 0;
+    for (const s of [16, 8, 0]) out |= Math.round(((x >> s) & 255) * (1 - k) + ((y >> s) & 255) * k) << s;
+    return '#' + out.toString(16).padStart(6, '0');
+  }
+
   function materialFor(p, def) {
     if (!p) return def.colors.body;
-    if (p.rank === 3) return '#1a0a33';
+    if (p.rank === 3) return cosmic(def).cloth;
     if (p.baseId === 'plate') return p.world === 'none' ? '#8a96a3' : p.metal;
     if (p.baseId === 'leather') return p.leather;
     return p.cloth || def.colors.body; // Robe: ohne Welt in Klassenfarbe
@@ -295,7 +315,7 @@
     ctx.quadraticCurveTo(-len * 0.6, wide * 1.15, r * 0.15, wide);
     ctx.closePath();
     contour(ctx, 3.4);
-    ctx.fillStyle = tone(ctx, p.rank === 3 ? '#140726' : p.cloth || def.colors.outline, -len * 0.4, 0, len);
+    ctx.fillStyle = tone(ctx, p.rank === 3 ? cosmic(def).cape : p.cloth || def.colors.outline, -len * 0.4, 0, len);
     ctx.fill();
     ctx.lineWidth = detail ? 1.3 : 2;
     ctx.strokeStyle = p.rank === 3 ? rainbowStroke(ctx, len) : trimColor(p, def.colors.outline);
@@ -322,7 +342,7 @@
 
   function drawShoulders(ctx, p, def, r) {
     const size = r * (0.26 + 0.045 * p.tier);
-    const fill = p.rank === 3 ? '#2a1050' : p.world === 'none' ? '#8a96a3' : p.metal;
+    const fill = p.rank === 3 ? cosmic(def).plate : p.world === 'none' ? '#8a96a3' : p.metal;
     for (const side of [-1, 1]) {
       circle(ctx, -r * 0.05, side * r * 0.86, size, fill, def.colors.outline, 2);
       if (p.trim) circle(ctx, -r * 0.05, side * r * 0.86, size - 2.5, null, p.trim === 'rainbow' ? rainbowStroke(ctx, size) : p.trim, 1.5);
@@ -455,8 +475,8 @@
       ctx.arc(0, 0, r - 1.5, 0, TAU);
       ctx.clip();
       const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
-      g.addColorStop(0, '#5a2a9a');
-      g.addColorStop(1, '#140726');
+      g.addColorStop(0, cosmic(def).light);
+      g.addColorStop(1, cosmic(def).dark);
       ctx.fillStyle = g;
       ctx.fillRect(-r, -r, r * 2, r * 2);
       cosmicSpecks(ctx, r, 18);
@@ -715,7 +735,7 @@
   function drawHelmet(ctx, p, def, r) {
     const c = def.colors;
     if (p.baseId === 'hood') {
-      const fill = p.rank === 3 ? '#1a0a33' : p.cloth || p.leather || c.outline;
+      const fill = p.rank === 3 ? cosmic(def).cloth : p.cloth || p.leather || c.outline;
       circle(ctx, -r * 0.18, 0, r * 0.62, fill, p.rank === 3 ? rainbowStroke(ctx, r) : trimColor(p, c.trim), 1.5);
       if (def.id === 'necromancer') {
         // Dunkles Gesicht mit leuchtenden Augen bleibt unter jeder Kapuze sichtbar
@@ -766,7 +786,7 @@
       return;
     }
     // Helm
-    const metal = p.rank === 3 ? '#2a1050' : p.world === 'none' ? '#a8b2bc' : p.metal;
+    const metal = p.rank === 3 ? cosmic(def).plate : p.world === 'none' ? '#a8b2bc' : p.metal;
     const size = r * (0.56 + 0.025 * p.tier);
     circle(ctx, 0, 0, size, metal, c.outline, 2);
     if (p.rank === 3) {
@@ -1163,7 +1183,7 @@
       }
       edge(ctx);
     }
-    circle(ctx, tipX, handY, 9 + 10 * glow + 5 * up, p && p.rank === 3 ? rainbowSoft(time, 0) : p ? ha(orbColor, 0.18 + 0.4 * glow) : `rgba(127, 227, 255, ${0.18 + 0.4 * glow})`, null);
+    circle(ctx, tipX, handY, 9 + 10 * glow + 5 * up, p && p.rank === 3 ? rainbowSoft(time, 0) : p ? ha(orbColor, 0.18 + 0.4 * glow) : `rgba(127, 245, 228, ${0.18 + 0.4 * glow})`, null);
     circle(ctx, tipX, handY, tipR + 2 * glow, orbColor, '#ffffff', 1);
     if (p && p.rank === 3) cosmicOrbiters(ctx, tipX, handY, 10, time);
     if (casting && progress < 0.5) circle(ctx, tipX, handY, 6 + 30 * progress, null, `rgba(255, 255, 255, ${1 - progress * 2})`, 2);
@@ -1449,7 +1469,7 @@
   function drawFeet(ctx, look, def, r, walk) {
     const p = look ? look.pieces.boots : null;
     const step = Math.sin(walk) * 4;
-    const fill = !p ? def.colors.outline : p.rank === 3 ? '#1a0a33' : p.baseId === 'sandals' ? '#a07a4a' : p.tier >= 2 ? (p.world === 'none' ? '#8a96a3' : p.metal) : p.leather;
+    const fill = !p ? def.colors.outline : p.rank === 3 ? cosmic(def).cloth : p.baseId === 'sandals' ? '#a07a4a' : p.tier >= 2 ? (p.world === 'none' ? '#8a96a3' : p.metal) : p.leather;
     const stroke = !p ? null : p.rank === 3 ? '#ff7ad9' : p.trim || null;
     for (const side of [-1, 1]) {
       ctx.beginPath();
@@ -1666,6 +1686,14 @@
     else drawMace(ctx, wp, col, r, time);
   }
 
+  // Zeichenhilfen der Detailstufe für andere Gestalten (js/entities/enemyVisuals.js: Verbündete auf dem Titelbildschirm)
+  const pen = Object.freeze({ INK, circle, tone, contour, edge, eyes });
+  function withDetail(fn) {
+    const before = detail;
+    detail = true;
+    try { fn(pen); } finally { detail = before; }
+  }
+
   // opts: { walk (Laufphase), time, res (Auflösung für den Cache), detail (große Ansicht) }
   function draw(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
     if (opts.detail) {
@@ -1738,5 +1766,5 @@
     ctx.restore();
   }
 
-  G.equipmentLook = Object.freeze({ build, draw, drawPlainFeet, pieceStyle, setInfo, stats, clearCache: () => cache.clear() });
+  G.equipmentLook = Object.freeze({ build, draw, drawPlainFeet, withDetail, pieceStyle, setInfo, stats, clearCache: () => cache.clear() });
 })();
