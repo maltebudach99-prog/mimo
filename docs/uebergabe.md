@@ -15,10 +15,15 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Freigabe des 0.4-Plans abwarten
-`docs/patch-0.4-plan.md` ist fertig (Etappen 0, A–E, 12 offene Entscheidungen mit Empfehlung am Ende). **Noch kein
-Spielcode.** Nach der Freigabe: Antworten im Plan als beschlossen eintragen, dann Etappe 0, Teil 0a (Speicher):
-zuerst die Fixture `tests/fixtures/save-v0.3.js` aus einem echten 0.3.3-Stand, dann Plätze und Tests, erst danach Optik.
+## Nächster Schritt: Etappe 0, Teil 0a (Speicher)
+`docs/patch-0.4-plan.md` ist freigegeben, alle 12 Entscheidungen wie empfohlen. **Noch kein Spielcode.**
+1. **Wartet auf:** `.mbsave`-Export des Nutzers in `Ausgaben/` (nie hochladen). Daraus anonymisierte Fixture in `entwurf/`
+   erzeugen, ersetzte Felder zeigen, erst nach OK nach `tests/fixtures/save-v0.3.js` (Plan 0.1 Punkt 1).
+2. Danach Plätze und Tests, erst dann Optik.
+3. **Wartet auf Freigabe:** Datenschutz Abschnitt 5, Entwurf `entwurf/datenschutz-0.4-abschnitt5.md` (nur lokal); muss
+   zusammen mit Etappe 0 live gehen. Offen darin: Häkchen „Sicherungskopie auch löschen“.
+4. Mitwirkende: LAYU + ALTCHA; Tester-Spitznamen noch nicht genannt (ohne Angabe keine Zeile).
+
 Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
 - `docs/feedback-0.4.md` – Beschlüsse: Ultimative als 4. Wahl auf Ebene 6 (inkl. Jagdmond/Kriegsbanner),
   Seelenklinge → Seelenraub, Sturmgipfel-Versatz vor MIMO, Balance-Notizen

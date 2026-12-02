@@ -1,6 +1,6 @@
 # Patch 0.4 – Plan (Titelbildschirm, Ultimative, Controller, Sturmgipfel)
 
-Stand 02.12.2026 · Branch `patch/0.4` · reiner Plan, noch kein Spielcode. Reihenfolge der Etappen = 0 → A → B → C → D → E.
+Stand 02.12.2026 · Branch `patch/0.4` · freigegeben am 02.12.2026. Reihenfolge der Etappen = 0 → A → B → C → D → E.
 Beschlüsse: `docs/feedback-0.4.md`, `docs/welten/sturmgipfel.md` (entschieden, hier nur umgesetzt). Elite-Varianten: 0.5.
 Speicherformat heute `CURRENT_VERSION` 13. Jede Etappe endet mit Tests (`tests/run-tests.ps1 -Only …`),
 CHANGELOG/Patchnotes-Eintrag (wortgleich), Commit und Update von `docs/uebergabe.md`. Neue Texte nur über `G.t()`.
@@ -21,10 +21,15 @@ CHANGELOG/Patchnotes-Eintrag (wortgleich), Commit und Update von `docs/uebergabe
 `Ausgaben/prompts-0.4.md` 1b). Eine Lösung für Web, Desktop und App. Nichts wird geladen oder geschrieben, bis „Spielen“.
 
 ### 0.1 Schutz des heutigen Spielstands (zuerst bauen, vor jeder Anzeige)
-1. **Fixture zuerst:** echten 0.3.3-Stand als `tests/fixtures/save-v0.3.js` ablegen, bevor sich das Format ändert
-   (gibt es noch nicht).
+1. **Fixture zuerst:** echten 0.3.3-Stand als `tests/fixtures/save-v0.3.js` ablegen, bevor sich das Format ändert.
+   Quelle ist der Export des Nutzers in `Ausgaben/` (**nie hochladen**, nie woandershin im Projekt kopieren). Daraus eine
+   anonymisierte Fixture: Spielername (Stand und `summary`), Namen in der Rangliste (falls vorhanden; heute stehen dort nur
+   Klasse, Werte, Titel-ID) und alle weiteren Freitexte (z. B. Namen der Talentseiten) ersetzen, Prüfsumme neu berechnen.
+   Entwurf in `entwurf/` erzeugen, **Liste der ersetzten Felder dem Nutzer zeigen**, erst nach seinem OK nach
+   `tests/fixtures/` verschieben und committen.
 2. **Schlüssel:** Platz 1 = `magierballerung.save` + `.backup` (unverändert). Platz 2/3 = `magierballerung.save.2` / `.3`
-   mit je eigenem `.backup`. Dazu `magierballerung.slots` (nur gewählter Platz) und `magierballerung.global`.
+   mit je eigenem `.backup`. Dazu `magierballerung.slots` (gewählter Platz, Merker „einmalige Sicherung angelegt“) und
+   `magierballerung.global`.
 3. **Einmalige Sicherung:** Vor dem ersten Schreiben durch 0.4 wird der Rohtext von Platz 1 nach
    `magierballerung.save.pre04` kopiert und danach nie überschrieben. Grund: `.backup` hat nur einen Platz und wird beim
    nächsten Import oder Zurücksetzen ersetzt. Scheitert die Kopie (Speicher voll), kommt ein Hinweis mit Export-Angebot.
@@ -76,6 +81,10 @@ Testbar: Der Speicher im Test wirft bei jedem `setItem`/`removeItem`; die Rohtex
   wiederherstellbar. Ein belegter Platz wird nie still überschrieben.
 - **Umzug (`#umzug`):** Platz 1 leer → direkt dorthin. Sonst Auswahl des Zielplatzes (freier Platz vorgewählt); belegter
   Platz nur nach Rückfrage und mit Sicherung. Das Fragment wird weiter sofort aus der Adresse entfernt.
+- **Datenschutz:** `datenschutz.html` Abschnitt 5 nennt die Speicherschlüssel und muss **zusammen mit Etappe 0 live gehen**
+  (neue Schlüssel, Löschen einzelner Plätze, was danach gespeichert bleibt). Wortlaut erst nach Freigabe des Nutzers
+  einbauen. Im Entwurf vorgeschlagen und noch offen: Häkchen „Sicherungskopie auch löschen“ beim Löschen eines Platzes (bei
+  Platz 1 auch `magierballerung.save.pre04`). Ein Test vergleicht die Schlüssel im Code mit denen in Abschnitt 5.
 - Patchnotes öffnen sich nicht mehr von selbst, stattdessen „NEU“-Abzeichen (Entscheidung 4).
 - Die Fokus-Navigation (`js/ui/focusNav.js`: Pfeile, Enter, Zurück) entsteht hier und ist dieselbe, die B für alle Menüs nutzt.
 
@@ -244,6 +253,8 @@ Schaden +16 / +15 / +13 %; Endboss-Leben Welle 10 +20 %. Ausgleich: bessere Belo
 ## E – Balance, Bugs, Patchnotes
 - Spieltest-Rückmeldungen: `balance.js`, Noten in `mastery.js` (neue `scoreFactor`), Nekromant/Bestienzähmer nach A neu messen,
   Ultimative gegen Schlüsselsteine, Sturmgipfel/MIMO-Übergang.
+- **Spieltest-Frage:** Die Ultimative gibt es erst ab ca. Stufe 36–54 (18 Punkte in einem Baum). So umgesetzt wie beschlossen;
+  Tester fragen, ob das zu spät kommt.
 - Abschnitt 1c aus `feedback-0.4.md` ist mit 0.3.1/0.3.2 umgesetzt; nur nachmessen (ca. 1 Legendäres pro 10 Wellen, auch mit
   Sturmgipfel).
 - Patchnotes/CHANGELOG glätten, `technik.md` (Plätze, Aktionen, Phasen, Besonderheiten), Fixtures, alle Testseiten.
@@ -252,12 +263,12 @@ Schaden +16 / +15 / +13 %; Endboss-Leben Welle 10 +20 %. Ausgleich: bessere Belo
 
 ---
 
-## Offene Entscheidungen (bitte mit Nummer antworten; „alle wie empfohlen“ reicht)
+## Entscheidungen (beschlossen 02.12.2026: 1-12 alle wie empfohlen, fett = gilt)
 1. **Rückkehr zum Titelbildschirm:** Seite neu laden oder im laufenden Spiel umschalten? → **Neu laden** – sicherste Trennung
    der Plätze; Nachteil: Browser-Vollbild endet dabei (Desktop-Version nicht betroffen).
 2. **Orbit:** 6 oder alle 7 Ausrüstungsplätze? → **Alle 7**, sonst fehlt ein Ring.
-3. **„Mitwirkende“:** Was soll drinstehen? → **Idee & Entwicklung (dein Name oder Künstlername – bitte nennen), Tester auf
-   Wunsch, ALTCHA-Lizenz (MIT)**. Ohne Angaben kommt der Knopf erst später, damit kein Platzhalter entsteht.
+3. **„Mitwirkende“:** → **Idee & Entwicklung: LAYU · ALTCHA-Lizenz (MIT)**. Keine echten Namen. Eine Tester-Zeile kommt nur
+   dazu, wenn der Nutzer Spitznamen nennt (noch keine genannt, kein Platzhalter).
 4. **Patchnotes nach Update:** automatisch öffnen oder nur „NEU“-Abzeichen + Karte auf dem Titel? → **Nur Abzeichen + Karte**;
    der Hinweis zu Ultimative/Seelenklinge erscheint trotzdem einmal.
 5. **„Ewiger Monarch“** (Schlüsselstein, sonst wirkungslos): → **Neuer Effekt, Name bleibt:** „Stirbt ein verfluchter Gegner
