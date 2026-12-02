@@ -354,6 +354,7 @@
     pickups.render(ctx);
     abilities.renderGround(ctx);
     talentFx.renderGround(ctx); // Talent-Auren und Fallen
+    combat.renderGround(ctx, alpha);
     combat.renderTargets(ctx);
     enemySystem.render(ctx, alpha, camera.renderX, camera.renderY, viewWidth, viewHeight);
     summons.render(ctx, alpha);

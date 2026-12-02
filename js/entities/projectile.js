@@ -7,6 +7,7 @@
   class Projectile {
     constructor() {
       this.kind = '';
+      this.ground = false;
       this.x = 0;
       this.y = 0;
       this.prevX = 0;
@@ -64,6 +65,7 @@
       this.executeThreshold = spec.executeThreshold || 0;
       this.executeMultiplier = spec.executeMultiplier || 1;
       this.kind = spec.kind;
+      this.ground = !!(ORB_KINDS[spec.kind] && ORB_KINDS[spec.kind].ground); // unter den Gegnern zeichnen
       this.x = this.prevX = x;
       this.y = this.prevY = y;
       this.dirX = dirX;
@@ -138,7 +140,8 @@
   // Farben der Fähigkeits-Geschosse
   const ORB_KINDS = {
     fireball: { glow: 'rgba(255, 120, 30, 0.35)', core: '#ff7a1a', center: '#fff3a0', trail: 'rgba(255, 90, 20, 0.4)' },
-    shadowOrb: { glow: 'rgba(18, 116, 119, 0.45)', core: '#053a40', center: '#ffcf6a', trail: 'rgba(3, 40, 46, 0.5)' },
+    // ground: liegt unter Gegnern und Vorwarnungen, fast durchsichtig mit klarem Rand (rim) und Ring
+    shadowOrb: { ground: true, glow: 'rgba(42, 157, 154, 0.14)', core: 'rgba(5, 58, 64, 0.28)', center: 'rgba(255, 207, 106, 0.3)', trail: 'rgba(18, 116, 119, 0.16)', rim: '#4fd6cf', ring: '#ffcf6a' },
     shadowBolt: { glow: 'rgba(143, 107, 255, 0.3)', core: '#2a1450', center: '#6fd3ff', trail: 'rgba(91, 42, 158, 0.4)' },
     shadowBlade: { glow: 'rgba(143, 107, 255, 0.35)', core: '#5b2a9e', center: '#d8ccff', trail: 'rgba(20, 16, 31, 0.55)' },
     soulSpear: { glow: 'rgba(111, 211, 255, 0.35)', core: '#3a1f80', center: '#6fd3ff', trail: 'rgba(143, 107, 255, 0.45)' },
@@ -170,10 +173,19 @@
     ctx.beginPath();
     ctx.arc(x, y, p.radius, 0, TAU);
     ctx.fill();
+    if (c.rim) {
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = c.rim;
+      ctx.stroke();
+    }
     ctx.fillStyle = c.center;
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 0.45, 0, TAU);
     ctx.fill();
+    if (c.ring) {
+      ctx.strokeStyle = c.ring;
+      ctx.stroke();
+    }
   }
 
   function renderMagicBolt(ctx, p, x, y) {

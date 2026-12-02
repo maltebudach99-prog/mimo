@@ -762,11 +762,14 @@
             }
             break;
           case 'void': {
-            const grad = 0.35 + 0.1 * Math.sin(t * 6);
+            // Fläche fast durchsichtig (Beute und Boden bleiben sichtbar), Wirkradius als klarer Rand
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
-            ctx.fillStyle = `rgba(2, 14, 18, ${grad + 0.2})`;
+            ctx.fillStyle = `rgba(2, 14, 18, ${0.16 + 0.03 * Math.sin(t * 6)})`;
             ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = ha(z.color, 0.9);
+            ctx.stroke();
             for (let k = 0; k < 4; k++) {
               ctx.beginPath();
               ctx.arc(z.x, z.y, r * (0.3 + k * 0.17), -t * 4 + k, -t * 4 + k + 2.2);
@@ -776,7 +779,7 @@
             }
             ctx.beginPath();
             ctx.arc(z.x, z.y, 18, 0, TAU);
-            ctx.fillStyle = '#000000';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
             ctx.fill();
             ctx.lineWidth = 3;
             ctx.strokeStyle = s.core || z.color;

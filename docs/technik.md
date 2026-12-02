@@ -53,6 +53,7 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 - Verbündete in der Detailstufe: `allyAI.render(…, { detail: true })` → `enemyVisuals.drawDetail` (Wolf sitzend, Humanoide stehend; nutzt `equipmentLook.withDetail`).
 - MIMO-Rüstung, Umhang, Stoff und Schuhe tragen die Klassenfarbe (`cosmic(def)` in `equipmentLook.js`, abgeleitet aus `body`/`outline`, einzelne Werte über `colors.cosmic` in `classes.js`). Waffen und Schild bleiben kosmisch.
 - Elemente (`effects.js`): `arcane` und `void` gehören dem Magier (Türkis/Gold, Petrol/Gold). Magische Fähigkeiten anderer Klassen nutzen `force`, der Nekromant `shadow`. Zweite Farbe eines Strahls oder Schwarzen Lochs: `params.core`.
+- Große Flächen des Spielers dürfen nichts verdecken: Füllung höchstens ca. 20 % deckend, Wirkbereich als klarer Rand, unter Gegnern zeichnen. Geschosse: `ground: true` in `ORB_KINDS` (`projectile.js`) → `combat.renderGround` statt `renderEffects`.
 - Gezeichnete Symbole: Daten `js/data/icons.js` (Pfade im Raster 64 × 64, Schlüssel = `baseId`), Zeichnen/Cache `js/ui/icons.js` (`G.icons.draw` fürs Canvas, `G.icons.element` fürs DOM). Neue Grundgegenstände brauchen dort einen Eintrag (Test `title`). Inventar und Shop stellen in 0.6 von Emojis darauf um.
 - Patchnotes-Karte auf dem Titelbildschirm: Feld `short` in `js/data/patchnotes.js` (höchstens 3 Zeilen mit je 45 Zeichen, nicht im CHANGELOG). Jede neue Version braucht es (Test `patchnotes`).
 

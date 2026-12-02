@@ -487,6 +487,12 @@
       this.damageNumbers.update(dt);
     }
 
+    // Unter Gegnern und Vorwarnungen: große, langsame Geschosse (Schattenkugel)
+    renderGround(ctx, alpha) {
+      const list = this.projectiles.active;
+      for (let i = 0; i < list.length; i++) if (list[i].ground) list[i].render(ctx, alpha);
+    }
+
     // Unter dem Spieler: Ziele
     renderTargets(ctx) {
       for (let i = 0; i < this.targets.length; i++) this.targets[i].render(ctx);
@@ -495,7 +501,7 @@
     // Über dem Spieler: Projektile, Effekte, Zahlen
     renderEffects(ctx, alpha) {
       const list = this.projectiles.active;
-      for (let i = 0; i < list.length; i++) list[i].render(ctx, alpha);
+      for (let i = 0; i < list.length; i++) if (!list[i].ground) list[i].render(ctx, alpha);
 
       const effects = this.effects.active;
       for (let i = 0; i < effects.length; i++) {

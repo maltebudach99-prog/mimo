@@ -253,6 +253,14 @@
     return v;
   }
 
+  // Kräftiger: Abstand jeder Farbe zum Grauwert vergrößern und etwas aufhellen
+  function vivid(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    const grey = (c[0] + c[1] + c[2]) / 3;
+    return '#' + c.map((v) => Math.max(0, Math.min(255, Math.round((grey + (v - grey) * (1 + k)) * (1 + k * 0.5)))).toString(16).padStart(2, '0')).join('');
+  }
+
   function mixHex(a, b, k) {
     const x = parseInt(a.slice(1), 16);
     const y = parseInt(b.slice(1), 16);
@@ -474,9 +482,12 @@
       ctx.beginPath();
       ctx.arc(0, 0, r - 1.5, 0, TAU);
       ctx.clip();
-      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
-      g.addColorStop(0, cosmic(def).light);
-      g.addColorStop(1, cosmic(def).dark);
+      const k = cosmic(def);
+      // Detailstufe: Licht auf der Brust statt im Nacken, Rand weniger dunkel – so bleibt die Klassenfarbe von vorne kräftig
+      const g = detail ? ctx.createRadialGradient(r * 0.35, r * 0.2, 1, r * 0.2, 0, r * 1.15) : ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
+      g.addColorStop(0, detail ? vivid(k.light, 0.35) : k.light);
+      if (detail) g.addColorStop(0.55, vivid(k.light, 0.12));
+      g.addColorStop(1, detail ? mixHex(k.light, k.dark, 0.6) : k.dark);
       ctx.fillStyle = g;
       ctx.fillRect(-r, -r, r * 2, r * 2);
       cosmicSpecks(ctx, r, 18);

@@ -325,6 +325,25 @@
       assert(Math.hypot(a.x - c.x, a.y - c.y) < d0 * 0.6, 'nicht angezogen');
     });
 
+    test('Schattenkugel wird unter Gegnern gezeichnet, andere Geschosse darüber; Wirkwerte unverändert', () => {
+      const env = makeEnv('mage', 20);
+      const c = env.combat;
+      const drawn = [];
+      for (const kind of ['shadowOrb', 'fireball']) {
+        const p = c.projectiles.acquire();
+        p.launch({ kind, speed: 1, radius: 5, range: 9 }, 0, 0, 1, 0, 1, 'ability', { critChance: 0, critMultiplier: 1 });
+        p.render = () => drawn.push(kind);
+      }
+      c.renderGround({}, 1);
+      assert(drawn.join() === 'shadowOrb', 'unten: ' + drawn);
+      c.effects.releaseAll();
+      c.damageNumbers.render = () => {};
+      c.renderEffects({}, 1);
+      assert(drawn.join() === 'shadowOrb,fireball', 'oben: ' + drawn);
+      const orb = G.abilityData.byId.shadowOrb.params, hole = G.abilityData.byId.blackHole.params;
+      assert(orb.radius === 22 && orb.damage === 60 && hole.radius === 150 && hole.damage === 14 && hole.pull === 260, 'Wirkwerte');
+    });
+
     test('Sprungschlag: landet am Ziel, im Sprung unverwundbar, betäubt', () => {
       const env = makeEnv('warrior', 20);
       const slot = learnMax(env, 'leapStrike');
