@@ -5,7 +5,9 @@
   'use strict';
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
-  const FONT = 'system-ui, "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  // Maße in Vielfachen von this.size
+  const PODIUM = { rx: 1.5, ry: 0.4, height: 0.24 };
+  const LAYER = { w: 5.4, up: 2.6, down: 1.9 }; // Zwischenbild für Figur und Gefährten (nimmt den Feuerschein an)
 
   const ha = (hex, a) => G.enemyVisuals.hexAlpha(hex, a);
 
@@ -28,7 +30,8 @@
       this.order = this.spots.slice(); // nach Tiefe sortiert
       this.embers = [];
       this.company = [];
-      this._frame = this._frame.bind(this);
+      this.layer = document.createElement('canvas');
+      this._frame =this._frame.bind(this);
       this._onResize = () => this.resize();
     }
 
@@ -41,7 +44,7 @@
         const ids = s.beast ? [s.beast] : s.souls ? G.summonData.titleServants : [];
         ids.forEach((id, i) => {
           const def = G.summonData.defs[id];
-          this.company.push({ x: 0, y: 0, prevX: 0, prevY: 0, side: i % 2 ? 1 : -1, radius: def.radius, anim: i * 1.7, facing: -Math.PI / 2, lunge: 0, visual: def.visual });
+          this.company.push({ x: 0, y: 0, prevX: 0, prevY: 0, side: i % 2 || ids.length === 1 ? 1 : -1, radius: def.radius, anim: i * 1.7, facing: Math.PI / 2, lunge: 0, visual: def.visual });
         });
       }
       this._background = null;
@@ -62,6 +65,7 @@
       cancelAnimationFrame(this._raf);
       window.removeEventListener('resize', this._onResize);
       this._background = null;
+      this.layer.width = this.layer.height = 0; // Speicher freigeben, solange gespielt wird
     }
 
     animated() {
@@ -91,6 +95,11 @@
       this.size = Math.min(w / 5.6, h / 4.5); // Radius der Figur samt Rand
       this.rx = Math.min(w * 0.42, this.size * 2.7);
       this.ry = Math.min(h * 0.4, this.size * 1.72);
+      this.footY = this.cy + this.size * 0.92; // Mitte der Podestfläche, hier stehen die Füße
+      this.heroScale = this.size / (G.config.player.radius * 1.95);
+      this.heroY = this.footY - this.heroScale * G.config.player.radius * 1.4;
+      this.fireX = this.cx - this.rx * 0.98;
+      this.fireY = this.cy + this.ry + this.size * 0.34;
       this._placeOrbit();
     }
 
@@ -162,13 +171,14 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(this._background, 0, 0);
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      const colors = this.model ? this.model.classDef.colors : null;
+      const def = this.model ? this.model.classDef : null;
+      const color = def ? this.data.runeColors[def.id] || def.colors.accent : '#c9a27a';
+      this.flick = this.animated() ? 0.5 + 0.28 * Math.sin(this.time * 9) + 0.22 * Math.sin(this.time * 15.7) : 0.5;
       this._drawFire(ctx);
-      this._drawPodium(ctx, colors ? colors.accent : '#c9a27a');
+      this._drawPodium(ctx, color);
       if (this.model) {
         for (const p of this.order) if (p.depth < 0.5) this._drawSpot(ctx, p);
-        this._drawCompany(ctx);
-        this._drawHero(ctx);
+        this._drawFigures(ctx, color);
         for (const p of this.order) if (p.depth >= 0.5) this._drawSpot(ctx, p);
       }
       if (this.animated()) this._drawEmbers(ctx);
@@ -227,9 +237,9 @@
 
     _drawFire(ctx) {
       const s = this.size;
-      const x = this.cx - this.rx * 0.98;
-      const y = this.cy + this.ry + s * 0.42;
-      const flick = this.animated() ? 0.5 + 0.28 * Math.sin(this.time * 9) + 0.22 * Math.sin(this.time * 15.7) : 0.5;
+      const x = this.fireX;
+      const y = this.fireY;
+      const flick = this.flick;
       const R = s * (3.3 + 0.2 * flick);
       const light = ctx.createRadialGradient(x, y, 0, x, y, R);
       light.addColorStop(0, `rgba(255, 160, 70, ${0.42 + 0.06 * flick})`);
@@ -258,51 +268,105 @@
         ctx.bezierCurveTo(x - fw * 1.4, y - fh * 0.3, x + sway - fw * 0.5, y - fh * 0.6, x, y - fh);
         ctx.fill();
       }
-      this.fireX = x;
-      this.fireY = y - s * 0.3;
     }
 
+    // Flaches Steinpodest in Schrägsicht: Schatten am Boden, Sockel, Mantel, Deckfläche mit Runen
     _drawPodium(ctx, color) {
       const s = this.size;
       const pulse = this.animated() ? 0.5 + 0.5 * Math.sin(this.time * 1.4) : 0.6;
+      const x = this.cx;
+      const y = this.footY;
+      const { rx, ry, height } = PODIUM;
+      const oval = (dy, k) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y + dy * s, rx * k * s, ry * k * s, 0, 0, TAU);
+      };
+      // Zylindermantel von Höhe top bis bottom
+      const wall = (top, bottom, k) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y + top * s, rx * k * s, ry * k * s, 0, Math.PI, 0, true);
+        ctx.ellipse(x, y + bottom * s, rx * k * s, ry * k * s, 0, 0, Math.PI);
+        ctx.closePath();
+      };
+      const stone = ctx.createLinearGradient(x - rx * s * 1.1, 0, x + rx * s * 1.1, 0); // zum Feuer hin warm und hell
+      stone.addColorStop(0, '#a8694a');
+      stone.addColorStop(0.3, '#6d4a42');
+      stone.addColorStop(0.65, '#42323a');
+      stone.addColorStop(1, '#241a22');
       ctx.save();
-      ctx.translate(this.cx, this.cy + s * 0.16);
-      ctx.scale(1, 0.78);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; // Schatten am Boden, darüber der Steinrand
+      // Schatten fällt vom Feuer weg
+      const shadow = ctx.createRadialGradient(0, 0, 0.6, 0, 0, 1);
+      shadow.addColorStop(0, 'rgba(0, 0, 0, 0.6)');
+      shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.save();
+      ctx.translate(x + s * 0.28, y + (height + 0.16) * s);
+      ctx.scale(rx * s * 1.42, ry * s * 1.45);
+      ctx.fillStyle = shadow;
       ctx.beginPath();
-      ctx.arc(0, s * 0.3, s * 1.64, 0, TAU);
+      ctx.arc(0, 0, 1, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = '#54403c';
-      ctx.beginPath();
-      ctx.arc(0, s * 0.18, s * 1.54, 0, TAU);
+      ctx.restore();
+      ctx.lineWidth = Math.max(1.5, s * 0.018);
+      ctx.strokeStyle = '#150d14';
+      for (const [top, bottom, k] of [[height * 0.62, height + 0.1, 1.12], [0, height * 0.72, 1]]) {
+        wall(top, bottom, k);
+        ctx.fillStyle = stone;
+        ctx.fill();
+        ctx.stroke();
+        // Fugen
+        ctx.beginPath();
+        for (let i = 1; i < 12; i++) {
+          const a = (Math.PI * (i + (k > 1 ? 0.5 : 0))) / 12;
+          const px = x + Math.cos(a) * rx * k * s;
+          const py = y + Math.sin(a) * ry * k * s;
+          ctx.moveTo(px, py + top * s);
+          ctx.lineTo(px, py + bottom * s);
+        }
+        ctx.globalAlpha = 0.55;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        oval(top, k);
+        ctx.fillStyle = k > 1 ? '#4d3a3c' : '#3a2b30';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 205, 150, 0.4)'; // Lichtkante
+        ctx.stroke();
+        ctx.strokeStyle = '#150d14';
+      }
+      // Deckfläche: Feuerschein von links, Klassenfarbe aus den Runen
+      oval(0, 1);
+      ctx.save();
+      ctx.clip();
+      const warm = ctx.createRadialGradient(x - rx * s, y + ry * s, 0, x - rx * s, y + ry * s, s * 2.5);
+      warm.addColorStop(0, `rgba(255, 160, 80, ${0.5 + 0.14 * this.flick})`);
+      warm.addColorStop(1, 'rgba(255, 130, 60, 0)');
+      ctx.fillStyle = warm;
       ctx.fill();
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.5);
-      g.addColorStop(0, '#4a3a3c');
-      g.addColorStop(1, '#241b20');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 1.5, 0, TAU);
-      ctx.fill();
-      const inner = ctx.createRadialGradient(0, 0, s * 0.2, 0, 0, s * 1.5);
-      inner.addColorStop(0, ha(color, 0.28 + 0.12 * pulse));
-      inner.addColorStop(1, ha(color, 0.04));
+      ctx.restore();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, ry / rx);
+      const inner = ctx.createRadialGradient(0, 0, s * 0.1, 0, 0, s * rx);
+      inner.addColorStop(0, ha(color, 0.3 + 0.1 * pulse));
+      inner.addColorStop(1, ha(color, 0.05));
       ctx.fillStyle = inner;
+      ctx.beginPath();
+      ctx.arc(0, 0, s * rx, 0, TAU);
       ctx.fill();
-      ctx.strokeStyle = ha(color, 0.55 + 0.35 * pulse);
-      ctx.lineWidth = Math.max(1.5, s * 0.035);
-      for (const r of [1.5, 1.16]) {
+      ctx.strokeStyle = ha(color, 0.5 + 0.3 * pulse);
+      ctx.lineWidth = Math.max(1.5, s * 0.03);
+      for (const r of [1.42, 1.1]) {
         ctx.beginPath();
         ctx.arc(0, 0, s * r, 0, TAU);
         ctx.stroke();
       }
       // Runen: kurze Striche in drei Formen
-      ctx.lineWidth = Math.max(1, s * 0.024);
+      ctx.lineWidth = Math.max(1.2, s * 0.028);
       const n = 16;
-      const u = s * 0.085;
+      const u = s * 0.1;
       for (let i = 0; i < n; i++) {
         ctx.save();
         ctx.rotate((TAU * i) / n - (this.animated() ? this.time * 0.05 : 0));
-        ctx.translate(0, -s * 1.33);
+        ctx.translate(0, -s * 1.26);
         ctx.beginPath();
         ctx.moveTo(0, -u);
         ctx.lineTo(0, u);
@@ -313,35 +377,78 @@
         ctx.restore();
       }
       ctx.restore();
+      ctx.restore();
+    }
+
+    // Figur und Gefährten entstehen auf einem Zwischenbild, damit der Feuerschein nur sie trifft (nicht den Hintergrund)
+    _drawFigures(ctx, color) {
+      const s = this.size;
+      // Gegenlicht in Klassenfarbe: hebt auch dunkle Figuren vom Hintergrund ab
+      const back = ctx.createRadialGradient(this.cx, this.heroY, s * 0.2, this.cx, this.heroY, s * 1.6);
+      back.addColorStop(0, ha(color, 0.4));
+      back.addColorStop(1, ha(color, 0));
+      ctx.fillStyle = back;
+      ctx.fillRect(this.cx - s * 1.6, this.heroY - s * 1.6, s * 3.2, s * 3.2);
+      const left = this.cx - (LAYER.w / 2) * s;
+      const top = this.footY - LAYER.up * s;
+      const w = LAYER.w * s;
+      const h = (LAYER.up + LAYER.down) * s;
+      const pw = Math.ceil(w * this.dpr);
+      const ph = Math.ceil(h * this.dpr);
+      if (this.layer.width !== pw || this.layer.height !== ph) {
+        this.layer.width = pw;
+        this.layer.height = ph;
+        this._layerCtx = this.layer.getContext('2d');
+      }
+      const c = this._layerCtx;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, pw, ph);
+      c.setTransform(this.dpr, 0, 0, this.dpr, -left * this.dpr, -top * this.dpr);
+      this._drawCompany(c);
+      this._drawHero(c);
+      c.globalCompositeOperation = 'source-atop';
+      const warm = c.createRadialGradient(this.fireX, this.fireY, s * 0.4, this.fireX, this.fireY, s * 3.7);
+      warm.addColorStop(0, `rgba(255, 150, 60, ${0.5 + 0.12 * this.flick})`);
+      warm.addColorStop(0.55, `rgba(255, 130, 50, ${0.2 + 0.08 * this.flick})`);
+      warm.addColorStop(1, 'rgba(255, 120, 50, 0)');
+      c.fillStyle = warm;
+      c.fillRect(left, top, w, h);
+      const cool = c.createLinearGradient(this.cx, 0, this.cx + s * 1.5, 0); // abgewandte Seite dunkler
+      cool.addColorStop(0, 'rgba(18, 8, 30, 0)');
+      cool.addColorStop(1, 'rgba(18, 8, 30, 0.24)');
+      c.fillStyle = cool;
+      c.fillRect(left, top, w, h);
+      c.globalCompositeOperation = 'source-over';
+      // Schatten der Figur auf dem Podest, vom Feuer weg
+      ctx.fillStyle = 'rgba(8, 3, 10, 0.5)';
+      ctx.beginPath();
+      ctx.ellipse(this.cx + s * 0.22, this.footY + s * 0.03, s * 0.78, s * 0.19, -0.05, 0, TAU);
+      ctx.fill();
+      ctx.drawImage(this.layer, left, top, pw / this.dpr, ph / this.dpr);
     }
 
     _drawHero(ctx) {
       const { classDef, look } = this.model;
-      const r = G.config.player.radius;
-      const breathe = this.animated() ? 1 + 0.014 * Math.sin(this.time * 2) : 1;
-      const scale = (this.size / (r * 1.75)) * breathe;
+      const breathe = this.animated() ? 0.008 * Math.sin(this.time * 2) : 0;
       ctx.save();
-      ctx.translate(this.cx, this.cy);
-      ctx.scale(scale, scale);
-      const aim = -Math.PI / 2; // Blick nach oben wie in der Inventar-Vorschau
+      ctx.translate(this.cx, this.footY);
+      ctx.scale(this.heroScale * (1 - breathe * 0.5), this.heroScale * (1 + breathe)); // atmet, Füße bleiben stehen
+      ctx.translate(0, (this.heroY - this.footY) / this.heroScale);
+      const aim = Math.PI / 2; // Blick nach unten zum Spieler
       // Cache-Auflösung ohne Atmen, sonst entstünde jeden Frame ein neues Cache-Bild
-      if (look) G.equipmentLook.draw(ctx, look, classDef, 0, 0, r, aim, aim, -1, { time: this.time, walk: 0, res: (this.size / (r * 1.75)) * this.dpr });
-      else G.classVisuals.draw(ctx, classDef, 0, 0, r, aim, aim, -1);
+      G.equipmentLook.draw(ctx, look, classDef, 0, 0, G.config.player.radius, aim, aim, -1, { time: this.time, walk: 0, res: this.heroScale * this.dpr, detail: true });
       ctx.restore();
     }
 
     _drawCompany(ctx) {
       if (!this.company.length) return;
-      const r = G.config.player.radius;
-      const scale = (this.size / (r * 1.75)) * 0.58;
+      const scale = this.heroScale * 0.6;
       for (const c of this.company) {
-        const x = this.cx + c.side * this.size * 1.72;
-        const y = this.cy + this.size * 0.7;
         c.anim = this.animated() ? this.time * 0.8 + c.side : 1;
         ctx.save();
-        ctx.translate(x, y);
+        ctx.translate(this.cx + c.side * this.size * 1.36, this.footY - this.size * 0.2);
         ctx.scale(scale, scale);
-        G.allyAI.render(ctx, c, c.visual, 1, null);
+        G.allyAI.render(ctx, c, c.visual, 1, { noGlow: true });
         ctx.restore();
       }
     }
@@ -367,11 +474,7 @@
       ctx.strokeStyle = color;
       ctx.stroke();
       if (item) {
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `${Math.round(r * 1.02)}px ${FONT}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(item.icon, p.x, p.y + r * 0.06);
+        G.icons.draw(ctx, item.baseId, p.x, p.y, r * 1.28, item.rarity === 'normal' ? null : color, this.dpr);
       }
       if (active) {
         ctx.strokeStyle = '#ffffff';
@@ -395,8 +498,8 @@
         if (e.life < 0) continue;
         if (e.life >= e.max || !e.color) {
           const fire = Math.random() < 0.6;
-          e.x = fire ? (this.fireX || 0) + (Math.random() - 0.5) * 24 : this.cx + (Math.random() - 0.5) * this.size * 5;
-          e.y = fire ? this.fireY || 0 : this.cy + this.size * (0.6 + Math.random());
+          e.x = fire ? this.fireX + (Math.random() - 0.5) * 24 : this.cx + (Math.random() - 0.5) * this.size * 5;
+          e.y = fire ? this.fireY - this.size * 0.3 : this.cy + this.size * (0.6 + Math.random());
           e.vx = (Math.random() - 0.4) * 16;
           e.vy = -22 - Math.random() * 38;
           e.max = 2.5 + Math.random() * 3;

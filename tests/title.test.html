@@ -117,6 +117,59 @@
       assert(tip.classList.contains('hidden'), 'Maus weg');
     });
 
+    await test('Symbole: für jeden Grundgegenstand gezeichnet, je Farbe/Auflösung nur einmal, keine Emojis im Menü', () => {
+      for (const id of [...Object.keys(G.itemData.bases), 'menuSaves', 'menuNotes', 'menuSettings', 'menuCredits']) {
+        assert(G.icons.has(id), 'kein Symbol: ' + id);
+        const cv = G.icons.canvas(id, 64, '#ff7ad9');
+        const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let n = 0;
+        for (let i = 3; i < px.length; i += 4) if (px[i] > 200) n++;
+        assert(n > cv.width * cv.height * 0.1, 'fast leer: ' + id);
+        const c = cv.width - 1; // Ecken und Rand frei = nichts abgeschnitten
+        for (let i = 0; i <= c; i++) for (const [x, y] of [[i, 0], [i, c], [0, i], [c, i]]) assert(px[(y * cv.width + x) * 4 + 3] < 130, 'abgeschnitten: ' + id);
+      }
+      const before = G.icons.stats.renders;
+      G.icons.canvas('sword', 60, '#ff7ad9');
+      assert(G.icons.stats.renders === before, 'Cache greift nicht');
+      assert(!G.icons.canvas('gibtsNicht', 64), 'unbekanntes Symbol');
+      assert(doc.querySelectorAll('#title-nav .title-menu > canvas.icon').length === 4, 'Menü-Symbole');
+      assert(!/\p{Extended_Pictographic}/u.test($('title-nav').textContent), 'Emoji im Menü');
+    });
+
+    await test('Detailstufe: alle 5 Klassen ohne Ausrüstung, mit jeder Waffe; Spielansicht bleibt davon unberührt', () => {
+      const cv = doc.createElement('canvas');
+      cv.width = cv.height = 240;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const shot = (look, cls, opts) => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, 240, 240);
+        G.equipmentLook.draw(ctx, look, G.classes[cls], 120, 120, 32, 1, 1, -1, Object.assign({ time: 1, walk: 0, res: 1 }, opts));
+        return ctx.getImageData(0, 0, 240, 240).data.join();
+      };
+      for (const cls of G.classOrder) {
+        assert(G.equipmentLook.build(cls, () => null) === null, 'im Spiel ohne Ausrüstung: Klassenaussehen');
+        const bare = shot(G.equipmentLook.build(cls, () => null, { bare: true }), cls, { detail: true });
+        for (const b of Object.values(G.itemData.bases)) {
+          if (b.classId !== cls) continue;
+          const look = G.equipmentLook.build(cls, (s) => (s === 'weapon' ? { baseId: b.id, rarity: 'legendary', world: 'ice', ilvl: 40, upgrade: 3, classId: cls } : null));
+          const plain = shot(look, cls);
+          const big = shot(look, cls, { detail: true });
+          assert(big !== plain && big !== bare, b.id + ': Detailstufe/Waffe nicht sichtbar');
+          assert(shot(look, cls) === plain, b.id + ': Detailstufe verändert die Spielansicht');
+        }
+      }
+    });
+
+    await test('Dialoge auf dem Titelbildschirm im warmen Stil, im Spiel unverändert', () => {
+      const bg = (id) => W.getComputedStyle($(id).querySelector('.panel, .journal-panel')).backgroundColor;
+      const warm = bg('slot-manager');
+      for (const id of ['menu', 'patchnotes', 'confirm']) assert(bg(id) === warm, `${id}: ${bg(id)} statt ${warm}`);
+      doc.body.classList.remove('title-open');
+      const cold = ['menu', 'patchnotes', 'confirm'].every((id) => bg(id) !== warm);
+      doc.body.classList.add('title-open');
+      assert(cold, 'im Spiel verändert');
+    });
+
     await test('Effektqualität „Niedrig“: Bild steht still', async () => {
       g.settings.set('quality', 'low');
       const o = g.title.scene.orbit, t = g.title.scene.time;
@@ -134,8 +187,8 @@
     await test('Patchnotes: Karte mit 3 Einträgen, „NEU“ bis zum Ansehen, Einstellungen wirken für das Gerät', async () => {
       const v = G.patchNotes.versions.find((x) => x.version === G.VERSION);
       const li = [...doc.querySelectorAll('#title-news-list li')].map((x) => x.textContent);
-      const all = G.patchNotes.sectionOrder.flatMap((n) => v.sections[n] || []);
-      assert(li.join('|') === all.slice(0, 3).join('|'), li.join('|'));
+      assert(li.length === 3 && li.join('|') === v.short.join('|'), li.join('|'));
+      for (const el of doc.querySelectorAll('#title-news-list li')) assert(el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1, 'abgeschnitten: ' + el.textContent);
       const slot1 = localStorage.getItem(K(1).storageKey);
       g.patchNotes.lastSeen = '0.1';
       g.title.refresh();

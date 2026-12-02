@@ -60,6 +60,7 @@
       $('title-settings').addEventListener('click', () => this.saveMenu.openSettingsOnly());
       $('title-credits-open').addEventListener('click', () => this._openCredits());
       $('title-credits-close').addEventListener('click', () => this._closeCredits());
+      for (const b of this.root.querySelectorAll('[data-icon]')) b.prepend(G.icons.element(b.dataset.icon, 26, '#ff7ad9'));
       this._buildNews();
       this._buildOrbitKeys();
 
@@ -149,7 +150,7 @@
         inv.classIdProvider = () => s.classId;
         if (p.save.data.inventory) inv.deserialize(p.save.data.inventory);
         this.inventory = inv;
-        this.scene.setModel({ classDef, look: G.equipmentLook.build(s.classId, (slot) => inv.appearanceItem(slot)), inventory: inv, worldId: s.world });
+        this.scene.setModel({ classDef, look: G.equipmentLook.build(s.classId, (slot) => inv.appearanceItem(slot), { bare: true }), inventory: inv, worldId: s.world });
         const minutes = Math.floor(s.playTime / 60);
         const line2 = G.t('title.heroWorld', {
           world: s.world ? G.worldData.byId[s.world].name : '–', wave: s.wave,
@@ -219,7 +220,7 @@
       const data = this.patchNotes.data;
       const v = data.versions.find((x) => x.version === G.VERSION);
       document.getElementById('title-news-head').textContent = G.t('patchnotes.newIn', { version: G.VERSION });
-      const items = v ? data.sectionOrder.flatMap((name) => v.sections[name] || []).slice(0, 3) : [];
+      const items = v ? v.short || [] : []; // Kurzzeilen, nie abgeschnitten; alles Weitere steht in den Patchnotes
       document.getElementById('title-news-list').innerHTML = items.map((t) => `<li>${esc(t)}</li>`).join('');
       document.getElementById('title-version').textContent = G.t('patchnotes.version', { version: G.VERSION });
     }

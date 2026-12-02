@@ -20,6 +20,8 @@
     }
   }
 
+  const plainCircle = circle;
+
   function easeOut(t) {
     return 1 - (1 - t) * (1 - t);
   }
@@ -235,8 +237,10 @@
     }
   }
 
-  function necroHood(ctx, def, r) {
+  // shape (optional, auch beastHead/furCloak): eigene Kreisfunktion, z. B. die Detailstufe aus equipmentLook.js
+  function necroHood(ctx, def, r, shape) {
     const c = def.colors;
+    const circle = shape || plainCircle;
     circle(ctx, -r * 0.1, 0, r * 0.66, '#0b0814', c.trim, 1.5);
     circle(ctx, r * 0.08, 0, r * 0.36, '#05030a', null); // dunkles Gesicht
     const glow = c.glow || c.accent;
@@ -277,7 +281,8 @@
     return a;
   }
 
-  function whipLash(ctx, def, r, angle, progress, lashColor) {
+  // edge (optional): Linienfunktion der Detailstufe; die Peitsche hängt dann in mehreren Schlaufen
+  function whipLash(ctx, def, r, angle, progress, lashColor, edge) {
     ctx.save();
     ctx.rotate(angle);
     ctx.lineCap = 'round';
@@ -286,9 +291,19 @@
     ctx.beginPath();
     ctx.moveTo(r * 0.4, 0);
     ctx.lineTo(r + 4, 0); // Griff
-    ctx.stroke();
+    if (edge) edge(ctx);
+    else ctx.stroke();
     ctx.lineWidth = 2;
     ctx.strokeStyle = lashColor || def.colors.trim;
+    if (edge) {
+      for (const [x, y, w, h] of [[r + 9, 5, 8, 7], [r + 8, 4, 6, 5], [r + 10, 7, 9, 6]]) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, w, h, 0.4, 0, TAU);
+        edge(ctx);
+      }
+      ctx.restore();
+      return;
+    }
     ctx.beginPath();
     ctx.moveTo(r + 4, 0);
     if (progress >= 0) {
@@ -303,8 +318,9 @@
     ctx.restore();
   }
 
-  function beastHead(ctx, def, r) {
+  function beastHead(ctx, def, r, shape) {
     const c = def.colors;
+    const circle = shape || plainCircle;
     // Wolfspelz mit Ohren und Schnauze nach vorne
     ctx.fillStyle = '#7a6a5a';
     for (const side of [-1, 1]) {
@@ -323,7 +339,8 @@
     ctx.fill();
   }
 
-  function furCloak(ctx, def, r) {
+  function furCloak(ctx, def, r, shape) {
+    const circle = shape || plainCircle;
     for (let k = 0; k < 5; k++) {
       const a = Math.PI - 0.9 + k * 0.45;
       circle(ctx, Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, r * 0.34, k % 2 ? '#a08a6a' : '#8a7458', null);

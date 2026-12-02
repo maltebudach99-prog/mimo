@@ -57,6 +57,16 @@
       return `${v.length} Versionen, Spielversion ${G.VERSION}`;
     });
 
+    await test('Kurztexte für den Titelbildschirm: höchstens 3 Zeilen mit je 45 Zeichen', () => {
+      for (const e of P.versions) {
+        if (!e.short) continue;
+        assert(Array.isArray(e.short) && e.short.length >= 1 && e.short.length <= 3, `Anzahl bei ${e.version}`);
+        for (const s of e.short) assert(typeof s === 'string' && s.trim() === s && s.length > 0 && s.length <= 45 && !/(…|\.\.\.)$/.test(s), `${e.version}: „${s}“ (${s.length} Zeichen)`);
+      }
+      // Spielversion und neueste Version (kommt als Nächstes auf die Karte) brauchen Kurztexte
+      for (const e of [P.versions[0], P.versions.find((x) => x.version === G.VERSION)]) assert(e.short, `Kurztexte fehlen bei ${e.version}`);
+    });
+
     await test('Popup-Logik: neuer Spieler nie, alter Stand einmal, danach nicht mehr', () => {
       const s = new G.PatchNotesSystem({ data: P, currentVersion: '0.1' });
       s.markNewPlayer();

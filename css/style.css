@@ -891,7 +891,7 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; text-align: left; font-weight: 600; color: #fff4e6;
   background: rgba(27, 18, 24, 0.9); border: 1px solid #6d5552; border-radius: 10px;
 }
-#title .title-menu::before { content: attr(data-icon); width: 22px; text-align: center; }
+.title-menu .icon { flex: none; margin: -3px 0; }
 #title .title-menu:hover, .title-slot:hover { background: #3a2830; border-color: #d9a066; }
 #title button:focus-visible, #title a:focus-visible, .title-overlay :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .title-badge { margin-left: auto; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #2b0a20; background: #ff7ad9; }
@@ -899,7 +899,7 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
 .title-news h2 { margin: 0 0 6px; font-size: 15px; color: #ffd27a; }
 .title-news ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: #fff0df; }
 .title-news li::before { content: '• '; color: #ffd27a; }
-.title-news li { margin-bottom: 4px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.title-news li { margin-bottom: 4px; }
 #title .title-link { padding: 4px 0; border: none; background: none; color: #ffd27a; font-size: 14px; font-weight: 600; }
 #title .title-link:hover { text-decoration: underline; }
 #title-slots, .slot-targets { display: flex; flex-direction: column; gap: 8px; }
@@ -941,6 +941,28 @@ body.title-open #menu, body.title-open #patchnotes, .title-overlay { z-index: 12
 #title-credits-list dd { margin: 2px 0 0; font-weight: 600; }
 #title-credits-list a { color: #ffd27a; }
 
+/* Dialoge, die auch im Spiel vorkommen (Einstellungen, Patchnotes, Rückfrage): nur auf dem Titelbildschirm warm wie die Verwaltung */
+body.title-open :is(#menu, #patchnotes, #confirm) { color: #fff4e6; background: rgba(12, 7, 10, 0.78); font-family: system-ui, "Segoe UI", sans-serif; }
+body.title-open :is(#menu, #confirm) .panel, body.title-open #patchnotes .journal-panel { background: #1d151b; border-color: #6d5552; }
+body.title-open :is(#menu, #patchnotes, #confirm) :is(h1, h2) { color: #ffd27a; }
+body.title-open :is(#menu, #patchnotes, #confirm) button { font-family: inherit; }
+body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip) { color: #fff4e6; background: #3a2a30; border-color: #7d625d; }
+body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip):hover { background: #4d383f; border-color: #d9a066; }
+body.title-open :is(#menu, #patchnotes, #confirm) :is(button, input, a, summary):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+body.title-open :is(#menu, #patchnotes) :is(.muted, .pn-date, .pn-section, summary, output) { color: #ecd9c6; }
+body.title-open #menu .setting-row { background: #2a1e20; border-color: #4a393c; }
+body.title-open #menu .setting-row input { accent-color: #f5b24c; }
+body.title-open #menu .chips { background: #0f0b0e; border-color: #6d5552; }
+body.title-open #menu .chip { color: #ecd9c6; }
+body.title-open #menu .chip.active { color: #2a1605; background: #f5b24c; }
+body.title-open #patchnotes .journal-head { border-color: #4a393c; }
+body.title-open #patchnotes .pn-card { background: #2a1e20; border-color: #4a393c; border-left-color: #a67a3c; }
+body.title-open #patchnotes .pn-card.pn-new { border-left-color: #ffd27a; }
+body.title-open #patchnotes .pn-card.pn-wip { border-left-color: #ff7ad9; }
+body.title-open #patchnotes :is(.pn-title, .pn-intro) { color: #ffe9d2; }
+body.title-open #patchnotes .pn-badge { color: #2a1605; background: #f5b24c; }
+body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18px; }
+
 /* Schmal (einfache Anordnung untereinander; Feinschliff Handy/Steam Deck folgt in Etappe 0c) */
 @media (max-width: 899px) {
   #title { grid-template: "nav" auto "center" auto "right" auto "foot" auto / minmax(0, 1fr); padding: 0 16px; }
@@ -953,5 +975,4 @@ body.title-open #menu, body.title-open #patchnotes, .title-overlay { z-index: 12
   .title-logo { font-size: 48px; }
   .title-side { gap: 6px; padding-top: 12px; }
   .title-tagline { margin-bottom: 6px; }
-  .title-news li { -webkit-line-clamp: 2; }
 }

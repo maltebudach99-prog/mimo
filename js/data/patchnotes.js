@@ -1,6 +1,7 @@
 // Patchnotes (reine Daten), neueste Version oben. Muss inhaltlich mit CHANGELOG.md übereinstimmen.
 // date: null = Version ist noch in Arbeit (wird beim Release gesetzt, zusammen mit G.VERSION).
 // Kategorien in dieser Reihenfolge: Neu, Balance, Verbesserungen, Fehlerbehebungen.
+// short (optional): höchstens 3 Kurzzeilen mit je höchstens 45 Zeichen für die Karte auf dem Titelbildschirm (nicht im CHANGELOG).
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -10,12 +11,14 @@
       version: '0.4',
       date: null,
       title: 'Sturmgipfel',
+      short: ['Neuer Titelbildschirm mit deiner Figur', 'Drei Plätze für Spielstände', 'Sicherungen einfach wiederherstellen'],
       sections: {
         Neu: [
           'Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.',
           'Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.',
         ],
         Verbesserungen: [
+          'Der Titelbildschirm zeigt deine Figur jetzt größer ausgearbeitet auf einem Steinpodest am Lagerfeuer, und jeder Gegenstand hat dort ein eigenes gezeichnetes Symbol.',
           'Nach einem Update öffnen sich die Patchnotes nicht mehr von selbst. Ein „NEU“-Abzeichen auf dem Titelbildschirm zeigt dir, dass es Neues gibt.',
           'Über das Menü (Esc) kommst du zurück zum Titelbildschirm.',
           'Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.',
@@ -31,6 +34,7 @@
       version: '0.3.3',
       date: '02.12.2026',
       title: 'MIMO',
+      short: ['Das Spiel heißt jetzt MIMO', 'Neue Adresse: mimofantasy.de', 'Dein Spielstand zieht mit um'],
       sections: {
         Neu: [
           'Das Spiel heißt jetzt MIMO und ist unter mimofantasy.de zu finden – bitte speichere dir die neue Adresse.',

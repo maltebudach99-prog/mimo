@@ -17,16 +17,23 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 14 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 23 Seiten, 477/477 grün nach Etappe 0b (02.12.2026)
+- Tests: 23 Seiten, 477/477 grün nach Etappe 0b (02.12.2026); nach 0c Teil 1 die 8 betroffenen Seiten grün
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Etappe 0c (Weltszenen, Handy/Steam Deck) – erst nach OK des Nutzers
-**0a (Speicher) und 0b (Anzeige + Verwaltung) sind fertig.** Start: Titelbildschirm → `title.play(slot)` → `playSlot()` →
+## Nächster Schritt: Etappe 0c Teil 2 (Weltszenen, Banner, Trophäen, Datenschutz, Handy/Steam Deck) – erst nach OK des Nutzers
+**0a, 0b und 0c Teil 1 (die Mitte) sind fertig; Teil 1 wartet auf die Abnahme.** Teil 1: Figur schaut zum Spieler, Detailstufe in
+`equipmentLook.js` (`detail: true`, Spielansicht pixelgleich geprüft), flaches Podest mit Feuerschein, gezeichnete Symbole
+(`js/data/icons.js`, `js/ui/icons.js`), Kurztexte `short` in `patchnotes.js`, warme Dialoge (`body.title-open` in `style.css`).
+Bilder: `Ausgaben/0.4-0c1-*.png` (zuerst `0.4-0c1-uebersicht.png`). Details: `docs/technik.md` Abschnitt 7.
+Offen zur Entscheidung: Auf dem Titelbildschirm steht die Figur leicht schräg mit Gesicht (Art-Direction: Draufsicht, Gesichter nur in Porträts).
+Noch nicht umgesetzt: neue Magierfarbe Petrol/Gold (`docs/feedback-0.4.md` Abschnitt 1a); Figur und Podest lesen die Klassenfarben aus
+`classes.js`, die MIMO-Rüstung ist aber weiter dunkelviolett wie im Spiel (Grundsatz „MIMO ändert nie die Klassenfarbe“ dort beachten).
+Wolf und Schattendiener sind dort noch die Draufsicht-Zeichnung aus dem Spiel. Start: Titelbildschirm → `title.play(slot)` → `playSlot()` →
 `loop.start()`. Dateien: `js/ui/titleScreen.js` (DOM), `titleScene.js` (Canvas), `slotManager.js` (Verwaltung), `focusNav.js`
 (Pfeile/Enter/Esc; `move()`, `activate()`, `back()` für Etappe B), `js/data/titleData.js` (Szenen, Mitwirkende), `js/save/slots.js`.
 Testseiten mit Spiel-iframe starten über `G.game.title.play(1)` und schützen eigene Stände mit `tests/save-keys.js`.
-Für 0c:
+Für 0c Teil 2:
 1. Szenen je Welt-ID in `G.titleData.scenes` (heute nur `default`: warme Dämmerung), Banner mit Anfangsbuchstabe, Trophäen je
    besiegtem Weltboss (`summary.bosses` liegt bereit).
 2. Handy (Menü oben, Figur, Plätze darunter; Anordnung steht, Feinschliff fehlt) und Steam Deck; danach Testpunkt Handy-Leistung 1.

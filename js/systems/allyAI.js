@@ -102,10 +102,12 @@
     ctx.beginPath();
     ctx.ellipse(x, e.y + 8, r, r * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = ha(v.glow, 0.18 + 0.08 * Math.sin(e.anim * 4));
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.8, 0, Math.PI * 2);
-    ctx.fill();
+    if (!(opts && opts.noGlow)) { // Titelbildschirm leuchtet selbst (weich)
+      ctx.fillStyle = ha(v.glow, 0.18 + 0.08 * Math.sin(e.anim * 4));
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.save();
     ctx.translate(x, y);
     if (v.ghost) ctx.globalAlpha *= 0.65;

@@ -37,6 +37,14 @@ Startwerte, im Balance-Durchgang gegen die Schlüsselsteine abgleichen. Beide mi
 
 Umsetzung aus vorhandenen Bausteinen (buff, zone, aura, Markierungen/Stapel, projectile mit count/pierce); fehlende Teile als wiederverwendbare Bausteine.
 
+## 1a. Neue Klassenfarbe für den Magier (Beschluss 02.12.2026, noch in 0.4)
+Grund: Magier und Nekromant sind beide violett. Der Nekromant behält Violett, der Magier bekommt **Petrol und Gold**.
+- Startwerte für `colors` (`js/data/classes.js:31`): body `#127477`, trim `#e0b04a`, accent `#7ff5e4`, outline `#03191d`.
+- Mitziehen: Figur und Ausrüstung, Podest auf dem Titelbildschirm, Klassenauswahl, HUD/Menüs, Grundangriff (`js/data/abilities.js:489`, `js/systems/combat.js:21`, `js/entities/projectile.js:193`), arkanes Element (`js/data/effects.js:37`).
+- Nicht ändern: Seltenheitsfarben, Nekromant (z. B. „Fluchfeld“ nutzt dasselbe `#6a3fc4`), Farben von Welten, Gegnern und Begleitern.
+- Muss im Kampf klar vom Grün des Waldläufers und vom Eisblau der Neunschweif (0.5) unterscheidbar sein.
+- Grundsatz für alle Klassen: MIMO verändert Kanten und Leuchten, aber nie die Klassenfarbe.
+
 ## 1b. Wellen-Versatz beim Einfügen des Sturmgipfels
 Seit 0.3 hat jede Welt einen `waveOffset` (Welle 1 einer neuen Welt ≈ Welle 13 der vorherigen). Der Sturmgipfel kommt **vor** die MIMO-Dimension (`docs/welten/sturmgipfel.md`). Deshalb bekommt der **Sturmgipfel den bisherigen Versatz der MIMO-Dimension**, und die **MIMO-Dimension rückt eine Stufe weiter** (+12). Nicht einfach `waveOffset 72` für den Sturmgipfel – das würde ihn schwerer als MIMO machen. Ebenso `scoreFactor` und Lebensfaktor (Variante B: +6 % je Welt) für beide Welten neu einordnen; Folgen für Spielstände in MIMO prüfen.
 
