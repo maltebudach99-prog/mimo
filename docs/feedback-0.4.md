@@ -18,6 +18,25 @@ Empfohlene Umsetzung (im 0.4-Plan bestätigen lassen):
 - Bestehende Spielstände: Wer die Ultimative heute schon nutzt, verliert sie bis zur Ebene 6 – in den Patchnotes klar erklären; ggf. Talentpunkte zurückerstatten, damit man neu verteilen kann.
 - Balance: Die Ultimative muss sich mit einem Schlüsselstein messen können (nicht deutlich stärker/schwächer).
 
+### Neue Ultimative für Waldläufer und Krieger (Beschluss 02.12.2026)
+Startwerte, im Balance-Durchgang gegen die Schlüsselsteine abgleichen. Beide mit Porträt-Einblendung.
+
+**Waldläufer – Jagdmond** (Dauer 8 s, Abklingzeit ca. 75 s)
+- Ein silberner Mond geht über dem Schlachtfeld auf.
+- Während des Jagdmonds: jeder Schuss teilt sich in 3 Pfeile, die Gegner durchbohren; +25 % Krit-Chance; jeder Treffer setzt ein stapelbares „Mondmal“.
+- Am Ende „Mondfall“: auf jeden markierten Gegner schlägt ein Lichtpfeil vom Himmel ein, stärker je Mondmal-Stapel.
+- Optik: Bild leicht nachtblau, großer Mond am Himmel, silberne Pfeile mit Lichtschweif, Mondmale als kleine Sicheln über den Gegnern, beim Mondfall Lichtsäulen.
+
+**Krieger – Kriegsbanner** (Dauer 10 s, Abklingzeit ca. 70 s)
+- Rammt ein riesiges Banner in den Boden: Schockwelle, betäubt Gegner im Umkreis 1 s (Bosse: Vorwarnung wird nicht abgebrochen).
+- Im Bannerkreis (großer Radius): +30 % Schaden, +25 % Angriffstempo, −30 % erlittener Schaden für den Krieger; Gegner im Kreis um 30 % verlangsamt.
+- Jeder Kill im Kreis verlängert das Banner um 0,5 s (max. +5 s).
+- Am Ende zerbricht das Banner mit einer zweiten Schockwelle.
+- Stationär: bewusste Entscheidung, wo gekämpft wird.
+- Optik: wehendes Banner in Stahlgrau/Kriegerrot, goldener Runenkreis am Boden, Kriegshorn-Klang.
+
+Umsetzung aus vorhandenen Bausteinen (buff, zone, aura, Markierungen/Stapel, projectile mit count/pierce); fehlende Teile als wiederverwendbare Bausteine.
+
 ## 1b. Wellen-Versatz beim Einfügen des Sturmgipfels
 Seit 0.3 hat jede Welt einen `waveOffset` (Welle 1 einer neuen Welt ≈ Welle 13 der vorherigen). Der Sturmgipfel kommt **vor** die MIMO-Dimension (`docs/welten/sturmgipfel.md`). Deshalb bekommt der **Sturmgipfel den bisherigen Versatz der MIMO-Dimension**, und die **MIMO-Dimension rückt eine Stufe weiter** (+12). Nicht einfach `waveOffset 72` für den Sturmgipfel – das würde ihn schwerer als MIMO machen. Ebenso `scoreFactor` und Lebensfaktor (Variante B: +6 % je Welt) für beide Welten neu einordnen; Folgen für Spielstände in MIMO prüfen.
 
@@ -45,7 +64,7 @@ Problem aus dem Spieltest: „Seelenklinge“ (`nw_soulBlade`, Schattenkrieger E
 
 Beschluss:
 - **Der Effekt wandert auf den Schattenmonarchen:** Während der Schattenmonarch aktiv ist, werden Gegner, die du mit dem Normalangriff tötest, sofort zu Schattendienern (8 s). Harte Diener-Obergrenze gilt weiter.
-- **Seelenklinge bekommt einen neuen Effekt** (Name bleibt). Auswahl offen, Empfehlung A:
+- **Seelenklinge bekommt einen neuen Effekt** (Name bleibt). **Entschieden (02.12.2026): A „Seelenraub“.** Zur Info die Optionen:
   - A „Seelenraub“: Normalangriff-Kills heilen 2 % Leben und geben 3 Mana (Durchhalten).
   - B „Schattenmal“: Normalangriffe markieren 4 s, markierte Gegner nehmen +15 % Schaden von dir und deinen Dienern.
   - C „Seelenschnitt“: Jeder 5. Normalangriff entlädt einen Schattenbogen nach vorne.
