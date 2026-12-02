@@ -35,7 +35,8 @@ und schützen eigene Stände mit `tests/save-keys.js`.
 Offen:
 1. **Nutzer: Testpunkt Handy-Leistung 1** (Titelbildschirm 2 min offen lassen, danach Welle 20+). Auf echten Geräten noch nicht geprüft.
 2. **Nekromant, gemeldet, nicht geändert (Entscheidung des Nutzers):** Talent „Schattenhauptmann“ (`js/data/talents.js:637`, `scale: 2`)
-   zeichnet einen Diener doppelt so groß, fast schwarz und ÜBER Gegnern und Vorwarnungen (`main.js`: `summons.render` nach
+   zeichnet einen Diener **viermal statt doppelt** so groß (Fehler: `talentEffects.js:979-980` vergrößert `scale` UND `radius`, gezeichnet
+   wird `radius × scale`; ebenso `scale: 1.2` bei talents.js:765 und 0,75 in `summons.js:389`), fast schwarz und ÜBER Gegnern und Vorwarnungen (`main.js`: `summons.render` nach
    `enemySystem.render`), dazu ein Lichthof mit 1,8-fachem Radius. Auch Schattenkoloss; Fluchfeld (`abilities.js`, `curse`) 27–43 % dunkel.
 3. Datenschutz: „Stand“ ist der 2. Dezember 2026 – beim Release von 0.4 prüfen. Abweichungen zur Umsetzung (dem Nutzer genannt): Knopf
    heißt „Spielstände“, erst das Fenster „Spielstände verwalten“; der Merker in `magierballerung.slots` heißt „erledigt“ und ist auch
