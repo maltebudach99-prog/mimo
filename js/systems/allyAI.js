@@ -88,6 +88,15 @@
     }
   }
 
+  // Heller Rand knapp außerhalb des Körpers, auch beim Zuschlagen
+  function strokeRim(ctx, e, v, x, y, r, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(x, y, r * (e.lunge > 0 ? 1.12 : 1) * (v.shape === 'dragon' ? 1.2 : 1) + 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   // Zeichnet einen Verbündeten mit den Gestalten der Gegner (enemyVisuals.SHAPES)
   function render(ctx, e, v, alpha, opts) {
     const x = e.prevX + (e.x - e.prevX) * alpha;
@@ -109,13 +118,8 @@
       ctx.arc(x, y, r * (soft ? 1.3 : 1.8), 0, Math.PI * 2);
       ctx.fill();
     }
-    if (opts && opts.rim) {
-      ctx.strokeStyle = opts.rim;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(x, y, r * (e.lunge > 0 ? 1.12 : 1) * (v.shape === 'dragon' ? 1.2 : 1) + 3, 0, Math.PI * 2); // knapp außerhalb des Körpers, auch beim Zuschlagen
-      ctx.stroke();
-    }
+    const hurt = opts && opts.hurt;
+    if (opts && opts.rim && !hurt) strokeRim(ctx, e, v, x, y, r, opts.rim, 2.5);
     ctx.save();
     ctx.translate(x, y);
     if (v.ghost) ctx.globalAlpha *= 0.65;
@@ -139,15 +143,16 @@
       ctx.arc(r * 0.15, 0, r * 0.07, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Treffer: kurz rot aufblitzen
-    if (opts && opts.hurt) {
-      ctx.globalAlpha *= 0.45;
-      ctx.fillStyle = '#ff5a5a';
+    // Treffer: kurz hell aufblitzen (nie rot – Rot gehört den Gegnern), Schattenwesen hellviolett, sonst weiß
+    if (hurt) {
+      ctx.globalAlpha *= 0.5;
+      ctx.fillStyle = opts.rim || '#ffffff';
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+    if (hurt && opts.rim) strokeRim(ctx, e, v, x, y, r, opts.rim, 3.5); // Rand beim Aufblitzen über dem Körper: bleibt sichtbar
     ctx.globalAlpha = 1;
   }
 
