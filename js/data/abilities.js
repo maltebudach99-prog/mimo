@@ -103,17 +103,6 @@
         5: { text: 'Brennen stärker (20/s)', changes: { effects: { burn: { dps: 20, duration: 3 } } } },
       },
     },
-    {
-      id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
-      description: 'Zieht Gegner an der Mausposition zusammen und fügt laufend Schaden zu.',
-      type: 'zone', cooldown: 20, manaCost: 60,
-      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 14, radius: 150, pull: 260, visual: 'void', core: '#e0b04a' },
-      perRank: { damage: 0.15, radius: 8, cooldown: -0.04 },
-      milestones: {
-        3: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
-        5: { text: 'Explodiert am Ende (150 Schaden)', changes: { finalDamage: 150 } },
-      },
-    },
   ];
 
   const warrior = [
@@ -378,17 +367,6 @@
         5: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
       },
     },
-    {
-      id: 'shadowMonarch', name: 'Schattenmonarch', icon: '👑', color: '#8f6bff', unlockLevel: 18, branch: 'ruler',
-      description: 'Ultimative Fähigkeit: Eine dunkle Aura umgibt dich, deine Diener werden stärker und schneller.',
-      type: 'buff', cooldown: 30, manaCost: 60,
-      params: { duration: 8, minionDamageMult: 1.5, minionSpeedMult: 1.3, damageMult: 1.1, aura: '#8f6bff' },
-      perRank: { duration: 0.5, minionDamageMult: 0.05 },
-      milestones: {
-        3: { text: '5 % Lebensraub', changes: { lifesteal: 0.05 } },
-        5: { text: 'Bosse und Mini-Bosse hinterlassen Seelen (Diener für 8 s)', changes: { bossSouls: true } },
-      },
-    },
   ];
 
   // Bestienzähmer: befehligt und stärkt seinen Wolf (Klassenbestie), ruft das Rudel
@@ -468,17 +446,6 @@
       milestones: {
         3: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
         5: { text: 'Betäubt beim Fangen (0,5 s)', changes: { effects: { slow: { factor: 0.35, duration: 1.5 }, stun: { duration: 0.5 } } } },
-      },
-    },
-    {
-      id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#ffb36b', unlockLevel: 18,
-      description: 'Ultimative Fähigkeit: Du und dein Wolf werdet eins mit der Wildnis – er wächst, ihr werdet stärker und heilt euch durch Treffer.',
-      type: 'buff', cooldown: 30,
-      params: { duration: 10, damageMult: 1.15, lifesteal: 0.06, beastDamageMult: 1.8, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#ffb36b' },
-      perRank: { duration: 0.5, beastDamageMult: 0.05 },
-      milestones: {
-        3: { text: '−20 % erlittener Schaden', changes: { damageTakenMult: 0.8 } },
-        5: { text: 'Wirkt 4 s länger', changes: { duration: 4 } },
       },
     },
   ];
@@ -611,6 +578,39 @@
   // Ultimative Fähigkeit je Klasse (höchstens eine): eigener Platz ULTIMATE_SLOT statt Platz 1–4. Freigeschaltet über
   // die 4. Wahl auf Ebene 6 jedes Talentbaums – talents.js erzeugt sie daraus. Klassen ohne Eintrag: keine 4. Wahl, kein Knopf.
   const ultimates = {
+    mage: {
+      id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
+      description: 'Ultimative Fähigkeit: Zieht Gegner an der Mausposition zusammen und fügt laufend Schaden zu.',
+      type: 'zone', cooldown: 20, manaCost: 60,
+      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 14, radius: 150, pull: 260, visual: 'void', core: '#e0b04a' },
+      perRank: { damage: 0.15, radius: 8, cooldown: -0.04 },
+      milestones: {
+        3: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
+        5: { text: 'Explodiert am Ende (150 Schaden)', changes: { finalDamage: 150 } },
+      },
+    },
+    necromancer: {
+      id: 'shadowMonarch', name: 'Schattenmonarch', icon: '👑', color: '#8f6bff', unlockLevel: 18,
+      description: 'Ultimative Fähigkeit: Eine dunkle Aura umgibt dich, deine Diener werden stärker und schneller.',
+      type: 'buff', cooldown: 30, manaCost: 60,
+      params: { duration: 8, minionDamageMult: 1.5, minionSpeedMult: 1.3, damageMult: 1.1, aura: '#8f6bff' },
+      perRank: { duration: 0.5, minionDamageMult: 0.05 },
+      milestones: {
+        3: { text: '5 % Lebensraub', changes: { lifesteal: 0.05 } },
+        5: { text: 'Bosse und Mini-Bosse hinterlassen Seelen (Diener für 8 s)', changes: { bossSouls: true } },
+      },
+    },
+    beastmaster: {
+      id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#ffb36b', unlockLevel: 18,
+      description: 'Ultimative Fähigkeit: Du und dein Wolf werdet eins mit der Wildnis – er wächst, ihr werdet stärker und heilt euch durch Treffer.',
+      type: 'buff', cooldown: 30,
+      params: { duration: 10, damageMult: 1.15, lifesteal: 0.06, beastDamageMult: 1.8, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#ffb36b' },
+      perRank: { duration: 0.5, beastDamageMult: 0.05 },
+      milestones: {
+        3: { text: '−20 % erlittener Schaden', changes: { damageTakenMult: 0.8 } },
+        5: { text: 'Wirkt 4 s länger', changes: { duration: 4 } },
+      },
+    },
   };
 
   const byClass = { mage, warrior, ranger, necromancer, beastmaster };

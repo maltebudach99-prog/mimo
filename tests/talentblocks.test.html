@@ -528,7 +528,7 @@
       ] }, 60);
       const st = env.skillTree;
       near(st.getAbilityStats('meteor').radius, G.skillMath.computeAbilityStats(AD.byId.meteor, 5).radius * 1.5, 1e-6, 'Feuer-Radius');
-      assert(st.getAbilityStats('blackHole').ticks === G.skillMath.computeAbilityStats(AD.byId.blackHole, 5).ticks + 1, 'Zonen');
+      assert(st.getAbilityStats('fireRain').ticks === G.skillMath.computeAbilityStats(AD.byId.fireRain, 5).ticks + 1, 'Zonen');
       assert(st.getAbilityStats('arcaneBeam').radius === undefined, 'falsches Element');
       near(st.getBasicAttack().projectile.range, G.skillMath.computeBasicAttack(G.classes.mage.attack, AD.basicUpgrades.mage, 5).projectile.range * 1.5, 1e-6, 'verschachtelt');
     });

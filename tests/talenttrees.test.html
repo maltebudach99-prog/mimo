@@ -139,7 +139,7 @@
       for (let i = 0; i < n; i++) {
         if (o.move) env.player.x += o.move;
         if (o.attackEvery && i % o.attackEvery === 0) env.combat.performAttack(env.player);
-        if (o.castEvery && i % o.castEvery === 0) for (let s = 0; s < 4; s++) { env.player.mana = env.player.maxMana; env.abilities.tryCast(s, aim); }
+        if (o.castEvery && i % o.castEvery === 0) for (let s = 0; s <= AD.ULTIMATE_SLOT; s++) { env.player.mana = env.player.maxMana; env.abilities.tryCast(s, aim); }
         env.abilities.update(DT, aim);
         env.fx.update(DT);
         env.summons.update(DT);
@@ -154,11 +154,11 @@
 
     for (const classId of Object.keys(TD.byClass)) {
       for (const tr of TD.byClass[classId]) {
-        test(`${G.classes[classId].name} – ${tr.name}: 3 Aufbauten spielen ohne Fehler`, () => {
+        test(`${G.classes[classId].name} – ${tr.name}: alle Aufbauten (Schlüsselsteine, Ultimative) spielen ohne Fehler`, () => {
           let hits = 0;
-          for (let v = 0; v < 3; v++) {
+          for (let v = 0; v < tr.tiers[5].length; v++) {
             const env = makeEnv(classId);
-            fill(env, tr, v);
+            fill(env, tr, Math.min(v, 2), { 5: tr.tiers[5][v].id });
             env.fx.onWaveStart();
             const foes = [];
             for (let k = 0; k < 8; k++) foes.push(enemy(env, 90 + (k % 4) * 60, -120 + Math.floor(k / 4) * 240, k === 0 ? 'deathKnight' : 'goblin', k < 2 ? 1e6 : 400));

@@ -103,8 +103,11 @@
     // Ränge steigen automatisch mit der Stufe (ab 0.2): Stufe 60 = alles auf Rang 5
     function learnMax(env, id) {
       env.progression.level = 60;
+      // Ultimative schaltet ein Talent frei (hier nachgestellt), sie liegt auf ihrem eigenen Platz
+      if (AD.byId[id].ultimate) env.skillTree.mods = { version: 1, abilityModsFor: () => [], grants: () => [id] };
       env.skillTree.sync();
       assert(env.skillTree.rank(id) === AD.byId[id].maxRank, `${id} nicht auf Rang 5`);
+      if (AD.byId[id].ultimate) return AD.ULTIMATE_SLOT;
       const slot = env.skillTree.slots.indexOf(id);
       if (slot < 0) env.skillTree.equip(id, 0);
       return env.skillTree.slots.indexOf(id);
@@ -112,9 +115,9 @@
 
     // =================== Daten ===================
 
-    test('Je Klasse genau die 8 gewünschten Fähigkeiten', () => {
+    test('Je Klasse genau die 8 gewünschten Fähigkeiten (Ultimative getrennt)', () => {
       const expected = {
-        mage: ['Feuerball', 'Kettenblitz', 'Eisnova', 'Meteor', 'Arkaner Strahl', 'Schattenkugel', 'Feuerregen', 'Schwarzes Loch'],
+        mage: ['Feuerball', 'Kettenblitz', 'Eisnova', 'Meteor', 'Arkaner Strahl', 'Schattenkugel', 'Feuerregen'],
         warrior: ['Schwerthieb', 'Doppelschlag', 'Wirbelwind', 'Sprungschlag', 'Schildwall', 'Berserkerwut', 'Erdbeben', 'Hinrichtung'],
         ranger: ['Mehrfachschuss', 'Explosionspfeil', 'Giftpfeil', 'Pfeilhagel', 'Durchschlagender Pfeil', 'Schattenrolle', 'Präzisionsschuss', 'Frostpfeil'],
       };
@@ -122,13 +125,16 @@
         const names = AD.byClass[c].map((a) => a.name);
         assert(JSON.stringify(names) === JSON.stringify(expected[c]), `${c}: ${names.join(', ')}`);
       }
+      const ult = Object.keys(AD.ultimates).map((c) => `${c}:${AD.ultimates[c].id}`).join();
+      assert(ult === 'mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond', ult);
+      for (const c of Object.keys(AD.ultimates)) assert(AD.byId[AD.ultimates[c].id].ultimate && AD.byClass[c].length === 7, c);
     });
 
     test('Fähigkeitsdaten vollständig, schrittweise freigeschaltet', () => {
       const types = ['projectile', 'chain', 'nova', 'zone', 'beam', 'melee', 'leap', 'dash', 'buff', 'summon', 'command'];
       for (const c of Object.keys(AD.byClass)) {
         let prev = 0;
-        for (const a of AD.byClass[c]) {
+        for (const a of AD.byClass[c].concat(AD.ultimates[c] || [])) {
           assert(types.includes(a.type), `${a.id}: Typ`);
           assert(a.unlockLevel > prev, `${a.id}: Freischaltung nicht aufsteigend`);
           prev = a.unlockLevel;
@@ -188,7 +194,10 @@
       env.progression.level = 2 + 4 * N;
       assert(t.rank('fireball') === 5 && t.nextRankLevel('fireball') === null, 'Rang 5');
       env.progression.level = 18;
-      assert(t.isUnlocked('blackHole') && t.rank('blackHole') === 1);
+      assert(!t.isUnlocked('blackHole') && t.ultimate() === null && t.idAt(AD.ULTIMATE_SLOT) === null, 'Ultimative ohne Talent');
+      t.mods = { version: 1, abilityModsFor: () => [], grants: () => ['blackHole'] };
+      assert(t.isUnlocked('blackHole') && t.rank('blackHole') === 1 && t.idAt(AD.ULTIMATE_SLOT) === 'blackHole', 'mit Talent');
+      t.mods = null;
       assert(t.rankUpsAt(2 + N).some((r) => r.def.id === 'fireball' && r.rank === 2), 'Rangaufstieg wird gemeldet');
       // Werte folgen dem Rang (Cache wird bei Stufenwechsel neu berechnet)
       env.progression.level = 2;
@@ -269,7 +278,7 @@
       test(`Alle Fähigkeiten (${G.classes[classId].name}) wirken auf Rang 5`, () => {
         const done = [];
         let skipped = 0;
-        for (const def of AD.byClass[classId]) {
+        for (const def of AD.byClass[classId].concat(AD.ultimates[classId] || [])) {
           // Beschwören/Befehle brauchen das Bestien-/Diener-System → geprüft in tests/classes.test.html
           if (def.type === 'summon' || def.type === 'command') { skipped++; continue; }
           const env = makeEnv(classId, 60);
@@ -286,8 +295,9 @@
           assert(status === 'ok', `${def.id}: ${status}`);
           if (def.type === 'buff') {
             // Wirkung wurde während der Dauer angewendet → prüfen, dass die Stärkung existierte
-            const env2 = makeEnv(classId, 60); learnMax(env2, def.id);
-            env2.abilities.tryCast(env2.skillTree.slots.indexOf(def.id), aim);
+            const env2 = makeEnv(classId, 60);
+            env2.player.maxMana = env2.player.mana = 9999;
+            env2.abilities.tryCast(learnMax(env2, def.id), aim);
             const b = env2.player.buffs;
             assert(b.damageMult !== 1 || b.damageTakenMult !== 1, `${def.id}: keine Stärkung`);
           } else if (def.type === 'dash') {

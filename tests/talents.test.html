@@ -138,13 +138,13 @@
         assert(G.classes[classId], 'unbekannte Klasse ' + classId);
         const trees = TD.byClass[classId];
         assert(trees.length >= 1 && trees.length <= 3, classId + ': Anzahl Bäume');
-        const abilityIds = AD.byClass[classId].map((a) => a.id).concat((AD.talentAbilities[classId] || []).map((a) => a.id));
+        const abilityIds = AD.byClass[classId].map((a) => a.id).concat((AD.talentAbilities[classId] || []).concat(AD.ultimates[classId] || []).map((a) => a.id));
         for (const tree of trees) {
           assert(tree.id && tree.name && tree.icon && tree.description, tree.id + ': Felder');
           assert(tree.tiers.length === 6, tree.id + ': 6 Ebenen');
           tree.tiers.forEach((list, i) => {
             const kind = TD.tiers[i].kind;
-            assert(list.length === (kind === 'split' ? 2 : 3), `${tree.id} E${i + 1}: Anzahl`);
+            assert(list.length === (kind === 'split' ? 2 : kind === 'keystone' && AD.ultimates[classId] ? 4 : 3), `${tree.id} E${i + 1}: Anzahl`);
             for (const t of list) {
               n++;
               assert(!seen.has(t.id), 'doppelte ID ' + t.id);
@@ -177,7 +177,8 @@
                 }
                 if (p.stacks) checkStats(Object.assign({}, p.stacks.perStack, { damage: 0 }), 'Stapel');
                 for (const m of p.meters || []) { checkActions(m.onFull, 'Ladeanzeige'); checkActions(m.onTimeout, 'Ladeanzeige'); }
-                if (p.grants) assert(AD.talentAbilities[classId] && AD.talentAbilities[classId].some((a) => a.id === p.grants), `${t.id}: Fähigkeit ${p.grants} fehlt`);
+                if (p.ultimate) assert(p.grants === AD.ultimates[classId].id && t.id === tree.id + '_ultimate', t.id + ': Ultimative');
+                else if (p.grants) assert(AD.talentAbilities[classId] && AD.talentAbilities[classId].some((a) => a.id === p.grants), `${t.id}: Fähigkeit ${p.grants} fehlt`);
               }
               assert(TD.byId[t.id].tree === tree, t.id + ': Nachschlagetabelle');
             }
@@ -227,8 +228,8 @@
       }
     });
 
-    test('Talentbäume: alle 5 Klassen haben je 3 vollständige Bäume (225 Talente)', () => {
-      assert(Object.keys(TD.byId).length === 225, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
+    test('Talentbäume: alle 5 Klassen haben je 3 vollständige Bäume (225 Talente + 3 je Klasse mit Ultimativer)', () => {
+      assert(Object.keys(TD.byId).length === 225 + 3 * Object.keys(AD.ultimates).length, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
       for (const c of G.classOrder) {
         assert(TD.byClass[c] && TD.byClass[c].length === 3, c + ': ' + (TD.byClass[c] || []).length + ' Bäume');
       }
@@ -300,8 +301,49 @@
       near(p.getDamageMultiplier(), s0.dmg, 1e-9, 'Schaden nach Zurücksetzen');
     });
 
+    test('Ultimative als 4. Wahl auf Ebene 6: wählen, tauschen, eigener Platz, nie auf Platz 1–4', () => {
+      const env = makeEnv('mage', 90, true);
+      const T = env.talents;
+      const S = env.skillTree;
+      T.onChanged = () => S.sync();
+      const U = AD.ULTIMATE_SLOT;
+      const fire = TD.byClass.mage.find((t) => t.id === 'fire');
+      const key = fire.tiers[5][0].id;
+      assert(!T.canAdd('fire_ultimate'), 'ohne 17 Punkte wählbar');
+      fire.tiers.slice(0, 5).forEach((list, i) => { for (let k = 0; k < (TD.tiers[i].points || 1); k++) assert(T.add(list[0].id), list[0].id); });
+      const slots = S.slots.join();
+      assert(T.add(key) && !T.canAdd('fire_ultimate') && S.idAt(U) === null && env.abilities.tryCast(U, { x: 0, y: 0 }) === 'empty', 'Schlüsselstein und Ultimative zugleich');
+      const spent = T.spentPoints();
+      assert(T.switchTo('fire_ultimate') && T.points(key) === 0 && T.spentPoints() === spent, 'Tausch');
+      assert(S.ultimate() === 'blackHole' && S.idAt(U) === 'blackHole' && S.slots.join() === slots && S.isEquipped('blackHole'), 'Platz');
+      assert(!S.equip('blackHole', 0) && !S.equip('blackHole', U) && !S.slots.includes('blackHole'), 'auf Platz 1–4 gelegt');
+      env.player.mana = env.player.maxMana;
+      assert(env.abilities.tryCast(U, { x: env.player.x + 100, y: env.player.y }) === 'ok' && env.abilities.cooldownFor('blackHole') > 0, 'nicht gewirkt');
+      assert(S.rankUpsAt(18 + AD.RANK_EVERY_LEVELS).some((r) => r.def.id === 'blackHole' && r.rank === 2), 'Rangaufstieg');
+      // Speichern: nur das Talent steht im Stand; ein Platz mit Ultimativer wird nie übernommen
+      const d = S.serialize();
+      d.slots[0] = 'blackHole';
+      S.deserialize(d);
+      S.sync();
+      assert(!S.slots.includes('blackHole') && S.ultimate() === 'blackHole', 'nach dem Laden');
+      T.canRespec = () => false;
+      assert(!T.canSwitchTo(key), 'Tausch während der Welle');
+      T.canRespec = () => true;
+      assert(T.switchTo(key) && S.ultimate() === null && S.idAt(U) === null, 'Rücktausch');
+      T.resetForPrestige();
+      assert(S.ultimate() === null && T.spentPoints() === 0, 'Prestige');
+    });
+
+    test('Klassen ohne Ultimative (Krieger, Waldläufer): keine 4. Wahl, kein Platz', () => {
+      for (const c of G.classOrder.filter((id) => !AD.ultimates[id])) {
+        const env = makeEnv(c, 90, true);
+        assert(env.skillTree.ultimateDef() === null && env.skillTree.ultimate() === null && env.skillTree.idAt(AD.ULTIMATE_SLOT) === null, c + ': Platz');
+        for (const tr of TD.byClass[c]) assert(tr.tiers[5].length === 3 && !TD.byId[tr.id + '_ultimate'], tr.id);
+      }
+    });
+
     test('Namen „Klingensturm“ und „Schildstoß“ sind für spätere Klassen frei (Krieger: Klingenwirbel, Schildschlag)', () => {
-      const names = Object.values(TD.byId).map((e) => e.talent.name);
+      const names = Object.values(TD.byId).filter((e) => !e.talent.ultimate).map((e) => e.talent.name);
       assert(!names.includes('Klingensturm') && !names.includes('Schildstoß'), 'alter Name noch vergeben');
       assert(TD.byId.wa_bladeStorm.talent.name === 'Klingenwirbel' && TD.byId.wp_shieldBash.talent.name === 'Schildschlag', 'neue Namen');
       const all = new Set();
