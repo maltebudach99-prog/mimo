@@ -1,7 +1,7 @@
 # Übergabe – Stand 02.12.2026
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
-`docs/roadmap.md` (Fahrplan), `docs/patch-0.3-plan.md` (zuletzt umgesetzter Plan), `docs/klassen/` (Entwürfe 6–8),
+`docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
 ## Stand
@@ -15,10 +15,11 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Patch 0.4 starten (Controller & neue Welt, keine neue Klasse)
-Prompts in `Ausgaben/prompts-0.4.md`: **Prompt 1 = Plan** (`docs/patch-0.4-plan.md`, wie bei 0.3: Etappen mit
-Ziel/Dateien/Speicher/Tests/Aufwand/Risiken, offene Entscheidungen mit Empfehlung, kein Spielcode, auf Freigabe
-warten), **Prompt 1b = Titelbildschirm als Etappe 0**. Grundlagen:
+## Nächster Schritt: Freigabe des 0.4-Plans abwarten
+`docs/patch-0.4-plan.md` ist fertig (Etappen 0, A–E, 12 offene Entscheidungen mit Empfehlung am Ende). **Noch kein
+Spielcode.** Nach der Freigabe: Antworten im Plan als beschlossen eintragen, dann Etappe 0, Teil 0a (Speicher):
+zuerst die Fixture `tests/fixtures/save-v0.3.js` aus einem echten 0.3.3-Stand, dann Plätze und Tests, erst danach Optik.
+Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
 - `docs/feedback-0.4.md` – Beschlüsse: Ultimative als 4. Wahl auf Ebene 6 (inkl. Jagdmond/Kriegsbanner),
   Seelenklinge → Seelenraub, Sturmgipfel-Versatz vor MIMO, Balance-Notizen
 - `docs/welten/sturmgipfel.md` – neue Welt; kommt VOR die MIMO-Dimension: Sturmgipfel bekommt `waveOffset` 60,
@@ -31,10 +32,10 @@ warten), **Prompt 1b = Titelbildschirm als Etappe 0**. Grundlagen:
   quests, enemies, worlds, companions, summons, classes, upgrades, prestige, crafting, chests) – **nicht in Etappe E**
 
 ## Offene Punkte aus 0.3.3
-- Echter Umzug mit dem eigenen Spielstand des Nutzers prüfen (alte Adresse → „Spielstand mitnehmen“)
-- Testnachricht über https://mimofantasy.de/kontakt.html (Formdall lässt nur die echte Domain zu)
-- Handy-Leistung bei bis zu 80 Gegnern prüfen: `js/data/waves.js:42` (`maxAliveCap`), notfalls für schmale
-  Bildschirme senken
+- ✔ Vom Nutzer getestet, alles in Ordnung (02.12.2026): Umzug mit eigenem Spielstand, Testnachricht über das
+  Kontaktformular, Handy-Leistung bei vielen Gegnern
+- Handy-Leistung in 0.4 erneut prüfen lassen: nach Etappe 0 und nach C/D (Testpunkte im Plan; Stellschraube
+  `js/data/waves.js:42`, `maxAliveCap`)
 - Nach dem nächsten Spieltest nachjustieren: `js/data/balance.js:16` (Gegner), Noten der Meisterschaft
   `js/data/mastery.js:23`; Nekromant/Bestienzähmer prüfen (Verbündete fallen seit 0.3)
 - ALTCHA-Lizenztext (MIT) für Steam/App mit ausliefern: `vendor/altcha/LIESMICH.md`

@@ -81,6 +81,9 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - Altes Repository `magierballerung` einige Monate als Umzugsseite behalten, danach nur mit Zustimmung archivieren
 
 ### 0.4 – Controller & neue Welt (keine neue Klasse) – in Arbeit
+- Plan: `docs/patch-0.4-plan.md` (Etappen 0, A–E; wartet auf Freigabe)
+- **Titelbildschirm** mit 3 Spielstand-Plätzen und Charaktervorschau (Etappe 0)
+- **Ultimative** als 4. Wahl auf Ebene 6 der Talentbäume, neu: Kriegsbanner und Jagdmond (Etappe A)
 - Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`, Feedback: `docs/feedback-0.4.md`)
 - **Controller-Steuerung** (Xbox/PlayStation/Steam Deck), Menüs komplett per Controller bedienbar
 - Neue Welt mit eigenen Gegnern und Bossen
