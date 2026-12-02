@@ -577,6 +577,7 @@
 
   // Ultimative Fähigkeit je Klasse (höchstens eine): eigener Platz ULTIMATE_SLOT statt Platz 1–4. Freigeschaltet über
   // die 4. Wahl auf Ebene 6 jedes Talentbaums – talents.js erzeugt sie daraus. Klassen ohne Eintrag: keine 4. Wahl, kein Knopf.
+  // talentEffects (optional): Auslöser wie bei Talenten (talents.js: effects), gelten, solange die Ultimative gewählt ist.
   const ultimates = {
     mage: {
       id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
@@ -591,7 +592,7 @@
     },
     necromancer: {
       id: 'shadowMonarch', name: 'Schattenmonarch', icon: '👑', color: '#8f6bff', unlockLevel: 18,
-      description: 'Ultimative Fähigkeit: Eine dunkle Aura umgibt dich, deine Diener werden stärker und schneller.',
+      description: 'Ultimative Fähigkeit: Eine dunkle Aura umgibt dich, deine Diener werden stärker und schneller. Gegner, die du dabei mit dem Normalangriff tötest, werden für 8 s zu Schattendienern.',
       type: 'buff', cooldown: 30, manaCost: 60,
       params: { duration: 8, minionDamageMult: 1.5, minionSpeedMult: 1.3, damageMult: 1.1, aura: '#8f6bff' },
       perRank: { duration: 0.5, minionDamageMult: 0.05 },
@@ -599,6 +600,7 @@
         3: { text: '5 % Lebensraub', changes: { lifesteal: 0.05 } },
         5: { text: 'Bosse und Mini-Bosse hinterlassen Seelen (Diener für 8 s)', changes: { bossSouls: true } },
       },
+      talentEffects: [{ on: 'kill', if: { source: 'basic', buff: 'shadowMonarch' }, do: { type: 'raiseFrom', duration: 8 } }],
     },
     beastmaster: {
       id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#ffb36b', unlockLevel: 18,

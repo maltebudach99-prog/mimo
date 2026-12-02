@@ -308,7 +308,7 @@
       return false;
     }
 
-    // Diener direkt aus einem besiegten Gegner erwecken (z. B. „Seelenklinge“, „Ruf der Wildnis“)
+    // Diener direkt aus einem besiegten Gegner erwecken (z. B. „Schattenmonarch“, „Ruf der Wildnis“)
     raiseFrom(enemy, duration, power, look) {
       if (!enemy || !enemy.def) return null;
       const cat = enemy.def.category;

@@ -393,7 +393,7 @@
         ],
         [
           { id: 'ma_phase', name: 'Phasensprung', icon: '💫', text: 'Neue Fähigkeit: Teleport zur Mausposition (220 weit, 8 s Abklingzeit).', grants: 'phaseJump' },
-          { id: 'ma_gravity', name: 'Schwerkraftbrunnen', icon: '🌀', text: 'Schwarzes Loch: +30 % Radius und Zugkraft.', abilityMods: [{ target: 'blackHole', mult: { radius: 0.3, pull: 0.3 } }] },
+          { id: 'ma_gravity', name: 'Schwerkraftbrunnen', icon: '🌀', text: 'Flächenzauber: +15 % Radius. Schwarzes Loch: +30 % Radius und Zugkraft.', abilityMods: [{ target: '@type:zone', mult: { radius: 0.15 } }, { target: '@type:nova', mult: { radius: 0.15 } }, { target: 'blackHole', mult: { radius: 1.3 / 1.15 - 1, pull: 0.3 } }] },
           { id: 'ma_overload', name: 'Überladung', icon: '⚡', text: '+20 % Schaden, solange dein Mana über 80 % liegt.', conditional: [{ if: { manaAbove: 0.8 }, stats: { damage: 0.2 } }] },
         ],
         [
@@ -697,8 +697,8 @@
           },
           {
             id: 'nw_soulBlade', name: 'Seelenklinge', icon: '⚔️',
-            text: 'Tötest du einen Gegner mit dem Normalangriff, wird er sofort zum Schattendiener (15 s).',
-            effects: [{ on: 'kill', if: { source: 'basic' }, do: { type: 'raiseFrom', duration: 15 } }],
+            text: 'Seelenraub: Tötest du einen Gegner mit dem Normalangriff, erhältst du 2 % Leben und 3 Mana.',
+            effects: [{ on: 'kill', if: { source: 'basic' }, do: [{ type: 'heal', fraction: 0.02 }, { type: 'mana', amount: 3 }] }],
           },
         ],
         [
@@ -773,9 +773,8 @@
         [
           {
             id: 'nr_eternal', name: 'Ewiger Monarch', icon: '👑',
-            text: 'Schattenmonarch: −40 % Abklingzeit, und jeder Kill während der Stärkung verlängert sie um 0,3 s (höchstens +6 s).',
-            abilityMods: [{ target: 'shadowMonarch', mult: { cooldown: -0.4 } }],
-            effects: [{ on: 'kill', if: { buff: 'shadowMonarch' }, do: { type: 'extendBuff', ability: 'shadowMonarch', seconds: 0.3, max: 6 } }],
+            text: 'Stirbt ein verfluchter Gegner durch dich, verkürzen sich alle Abklingzeiten um 0,5 s (höchstens 1,5 s pro Sekunde).',
+            effects: [{ on: 'kill', if: { targetStatus: CURSED }, capPerSecond: 3, do: { type: 'reduceCooldowns', seconds: 0.5 } }],
           },
           {
             id: 'nr_crown', name: 'Seelenkrone', icon: '💠',
@@ -963,7 +962,9 @@
     if (!u) continue;
     for (const tree of byClass[classId]) {
       tree.tiers.forEach((list, i) => {
-        if (tiers[i].kind === 'keystone') list.push({ id: `${tree.id}_ultimate`, name: u.name, icon: u.icon, text: u.description, grants: u.id, ultimate: true });
+        if (tiers[i].kind === 'keystone') {
+          list.push({ id: `${tree.id}_ultimate`, name: u.name, icon: u.icon, text: u.description, grants: u.id, ultimate: true, effects: u.talentEffects || null });
+        }
       });
     }
   }
