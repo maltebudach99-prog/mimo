@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 01.12.2026 · Live-Version: 0.3.2 (Tag `v0.3.2`) · in Arbeit: 0.4 (Branch `patch/0.4`)
+Stand: 02.12.2026 · Live-Version: 0.3.3 (Tag `v0.3.3`) unter https://mimofantasy.de/ · in Arbeit: 0.4 (Branch `patch/0.4`, Repository `mimo`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -74,9 +74,11 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - ✔ Mehr Gegner gleichzeitig (28 + 1,5/Welle, max. 80), schnelleres Erscheinen, Umzingelung ab Welle 4
 - ✔ Heilung am Wellenende 10 % statt 25 %; Gegnerschaden unverändert
 
-### 0.3.3 – Umzug nach mimofantasy.de & Name „MIMO“ (keine Spieländerungen) – vorbereitet, noch nicht veröffentlicht
-- Neues Repository `mimo` mit Custom Domain https://mimofantasy.de/, altes Repository wird Umzugsseite (Spielstand-Übergabe per Adress-Fragment)
-- Sichtbarer Name „MIMO“ (Titel, Linkvorschau, Manifest, Vorschaubild), Speicherschlüssel unverändert; Platz für Impressum/Datenschutz vorbereitet
+### 0.3.3 – Umzug nach mimofantasy.de & Name „MIMO“ (keine Spieländerungen) – ✔ veröffentlicht 02.12.2026 (Tag `v0.3.3`, Repository `mimo`)
+- ✔ Neues Repository `mimo` mit Custom Domain https://mimofantasy.de/; alte Adresse ist Umzugsseite (Spielstand-Übergabe per Adress-Fragment oder Datei)
+- ✔ Sichtbarer Name „MIMO“ (Titel, Linkvorschau, Manifest, Vorschaubild), Speicherschlüssel unverändert
+- ✔ Impressum, Datenschutzerklärung, Kontaktformular (Formdall, ALTCHA selbst ausgeliefert)
+- Altes Repository `magierballerung` einige Monate als Umzugsseite behalten, danach nur mit Zustimmung archivieren
 
 ### 0.4 – Controller & neue Welt (keine neue Klasse) – in Arbeit
 - Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`, Feedback: `docs/feedback-0.4.md`)

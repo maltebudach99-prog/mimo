@@ -5,16 +5,22 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/art-direction.md`.
 
 ## Stand
-- Live: **0.3.2 „Mehr Druck“** noch im ALTEN Repository `magierballerung` (Tag `v0.3.2`) –
-  https://maltebudach99-prog.github.io/magierballerung/
-- **`publish.ps1` zeigt seit 0.3.3 auf das NEUE Repository `maltebudach99-prog/mimo`** (angelegt 02.12.2026, öffentlich,
-  bisher nur README auf `main`). Arbeitsbranch dort: `patch/0.4` (0.4 noch nicht begonnen; Prompts in
+- Live: **0.3.3 „MIMO“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.3.3`,
+  Commit 6a39385, veröffentlicht 02.12.2026). HTTPS erzwungen, `www` leitet um.
+- Alte Adresse https://maltebudach99-prog.github.io/magierballerung/ = Umzugsseite (Commit 37c5dd3 im alten Repo,
+  keine Custom Domain!). Einige Monate behalten, danach nur mit Zustimmung archivieren.
+- `publish.ps1` zeigt auf `mimo`. Arbeitsbranch: `patch/0.4` (0.4 noch nicht begonnen; Prompts in
   `Ausgaben/prompts-0.4.md`)
 - Speicherformat `CURRENT_VERSION` 13; Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js` (nie ändern)
 - Tests: 21 Seiten (neu `umzug`), 430/430 grün (02.12.2026)
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers: nie hochladen (in `publish.ps1` ausgeschlossen), nie löschen
 
-## Release 0.3.3 „MIMO“ – umgesetzt, wartet auf DNS/HTTPS + „Patch hochladen“ + „Ja“
+## Release 0.3.3 „MIMO“ – veröffentlicht 02.12.2026
+- Geprüft nach dem Release: neue Seite (Spiel startet, 5 Klassenkarten, keine fehlenden Texte, Impressum/Datenschutz/
+  Kontakt/ALTCHA/Vorschaubild erreichbar), Umzugsseite (Titel, `umzug.js`, ohne Spielstand Link). **Offen:** echter
+  Umzug mit dem eigenen Spielstand des Nutzers (alte Adresse → „Spielstand mitnehmen“)
+- `-MovePage`-Prüfung verschärft (Groß-/Kleinschreibung, Spielskripte müssen erreichbar sein) – eine README mit
+  „mimo“ im Titel hatte die alte Prüfung getäuscht
 Plan freigegeben (Entscheidungen 1–8 wie empfohlen). Umgesetzt (keine Spieländerungen):
 - Name „MIMO“: `<title>`, Meta/Linkvorschau (og/twitter mit https://mimofantasy.de/, canonical), Manifest, neues
   `assets/preview.jpg`/`.png` (Nutzer prüft es noch), `gameTitle`, Export-Datei `mimo-spielstand_….mbsave`.

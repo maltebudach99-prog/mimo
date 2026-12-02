@@ -90,7 +90,9 @@ if ($MovePage) {
   } catch {
     throw "Abgebrochen: $siteUrl ist nicht erreichbar ($($_.Exception.Message)). Erst die neue Seite online bringen."
   }
-  if ($page.StatusCode -ne 200 -or $page.Content -notmatch '<title>MIMO') { throw "Abgebrochen: $siteUrl liefert nicht das Spiel MIMO." }
+  # Streng prüfen (Groß-/Kleinschreibung beachten): Titel des Spiels UND Spielskripte – eine README o. Ä. reicht nicht
+  if ($page.StatusCode -ne 200 -or $page.Content -cnotmatch '<title>MIMO – ' -or $page.Content -notmatch 'js/main\.js') { throw "Abgebrochen: $siteUrl liefert nicht das Spiel MIMO." }
+  try { $null = Invoke-WebRequest -UseBasicParsing -Uri ($siteUrl + 'js/save/transfer.js') -TimeoutSec 30 } catch { throw "Abgebrochen: $siteUrl liefert js/save/transfer.js nicht (Umzug würde scheitern)." }
   Write-Host "Neue Seite erreichbar: $siteUrl"
   $headSha = Get-BranchSha $liveBranch
   $headCommit = Invoke-Gh GET "repos/$repo/git/commits/$headSha" $null
