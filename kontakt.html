@@ -58,8 +58,8 @@
         <label for="c-message">Nachricht</label>
         <textarea id="c-message" name="message" required maxlength="5000"></textarea>
 
-        <!-- HONEYPOT: hier das versteckte Anti-Spam-Feld aus dem Formdall-Dashboard (Einbettungs-Code) unverändert einfügen.
-             Formdall veröffentlicht den Feldnamen nicht; ohne dieses Feld kann der Spamfilter Nachrichten still verwerfen. -->
+        <!-- Verstecktes Anti-Spam-Feld aus dem Formdall-Einbettungscode (muss leer bleiben, nicht ändern) -->
+        <input type="text" name="_url" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 
         <altcha-widget challenge="https://api.formdall.de/api/v1/altcha/challenge" name="altcha"></altcha-widget>
 

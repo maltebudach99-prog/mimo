@@ -134,8 +134,8 @@
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
 
-    await test('Impressum und Datenschutz: Links im Pausenmenü und auf der Klassenauswahl (nur mit Adresse)', async () => {
-      for (const key of ['imprint', 'privacy']) {
+    await test('Impressum, Datenschutz, Kontakt: Links im Pausenmenü und auf der Klassenauswahl (nur mit Adresse)', async () => {
+      for (const key of ['imprint', 'privacy', 'contact']) {
         const links = [...doc.querySelectorAll(`[data-legal="${key}"]`)];
         if (!W.G.legal[key]) {
           assert(links.every((a) => a.classList.contains('hidden') && !a.getAttribute('href')), key + ': Link ohne Adresse sichtbar');
@@ -176,8 +176,12 @@
       assert(/Mit dem Absenden werden deine Angaben zur Bearbeitung deiner Anfrage verarbeitet\. Mehr dazu\s+in der <a href="datenschutz\.html">Datenschutzerklärung<\/a>\./.test(html), 'Pflicht-Hinweis');
       const vendor = await page('vendor/altcha/widget.js');
       assert(vendor && vendor.length > 10000, 'vendor/altcha/widget.js fehlt');
-      // Sperre: Das versteckte Honeypot-Feld aus dem Formdall-Dashboard muss eingefügt sein, sonst nicht veröffentlichen
-      assert(!html.includes('HONEYPOT: hier'), 'Honeypot-Feld aus dem Formdall-Dashboard fehlt noch (Platzhalter in kontakt.html)');
+      // Sperre: Das versteckte Honeypot-Feld aus dem Formdall-Einbettungscode muss enthalten und leer sein
+      const hp = d.querySelector('input[name="_url"]');
+      assert(!html.includes('HONEYPOT: hier') && hp && hp.type === 'text' && !hp.value && hp.getAttribute('tabindex') === '-1' && hp.getAttribute('aria-hidden') === 'true', 'Honeypot-Feld fehlt oder ist falsch');
+      assert(!hp.closest('[hidden]') && !hp.hasAttribute('required'), 'Honeypot darf nicht Pflicht sein');
+      const order = [...form.querySelectorAll('input[name], textarea[name]')].map((e) => e.name);
+      assert(order.indexOf('email') < order.indexOf('message') && order.indexOf('email') >= 0, 'Feldreihenfolge (Antwortadresse = erste E-Mail)');
     });
 
     // Erstes Spiel stilllegen (darf nicht mehr speichern)

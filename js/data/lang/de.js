@@ -690,5 +690,6 @@
     'transfer.done': 'Willkommen bei MIMO! Dein Spielstand ist umgezogen.',
     'legal.imprint': 'Impressum',
     'legal.privacy': 'Datenschutz',
+    'legal.contact': 'Kontakt',
   };
 })();
