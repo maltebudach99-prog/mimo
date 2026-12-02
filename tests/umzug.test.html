@@ -134,16 +134,50 @@
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
 
-    await test('Impressum: Link im Pausenmenü und auf der Klassenauswahl, kein Datenschutz-Link ohne Adresse, Seite ohne externe Ressourcen', async () => {
-      const links = [...doc.querySelectorAll('[data-legal="imprint"]')];
-      assert(links.length === 2 && links.every((a) => !a.classList.contains('hidden') && a.getAttribute('href') === W.G.legal.imprint), 'Impressum-Links');
-      assert(links.every((a) => !a.closest('.legal-links').classList.contains('hidden')), 'Bereich verborgen');
-      const privacy = [...doc.querySelectorAll('[data-legal="privacy"]')];
-      assert(W.G.legal.privacy || privacy.every((a) => a.classList.contains('hidden') && !a.getAttribute('href')), 'Datenschutz-Link ohne Adresse sichtbar');
-      let html;
-      try { html = await (await fetch('../' + W.G.legal.imprint)).text(); } catch (e) { return 'Seite nicht lesbar (Dateizugriff)'; }
-      assert(html.includes('Angaben gemäß § 5 DDG') && html.includes('info@mimofantasy.de') && html.includes('§ 18 Abs. 2 MStV'), 'Pflichtangaben');
-      assert(!/(src|href)="(https?:)?\/\//.test(html.replace(/href="mailto:[^"]*"/g, '')), 'externe Ressource oder absoluter Link im Impressum');
+    await test('Impressum und Datenschutz: Links im Pausenmenü und auf der Klassenauswahl (nur mit Adresse)', async () => {
+      for (const key of ['imprint', 'privacy']) {
+        const links = [...doc.querySelectorAll(`[data-legal="${key}"]`)];
+        if (!W.G.legal[key]) {
+          assert(links.every((a) => a.classList.contains('hidden') && !a.getAttribute('href')), key + ': Link ohne Adresse sichtbar');
+          continue;
+        }
+        assert(links.length === 2 && links.every((a) => !a.classList.contains('hidden') && a.getAttribute('href') === W.G.legal[key]), key + ': Links');
+        assert(links.every((a) => !a.closest('.legal-links').classList.contains('hidden')), key + ': Bereich verborgen');
+      }
+    });
+
+    // Fremde Ressourcen = src/href (außer Links zum Anklicken) auf andere Server
+    const externalResources = (html) => [...html.matchAll(/<(script|link|img|iframe|source|video|audio)\b[^>]*\b(src|href)="((?:https?:)?\/\/[^"]+)"/gi)].map((m) => m[3]);
+    async function page(path) {
+      try { return await (await fetch('../' + path)).text(); } catch (e) { return null; }
+    }
+
+    await test('Rechtsseiten: Pflichtangaben, keine Ressourcen von fremden Servern', async () => {
+      const imp = await page('impressum.html'), ds = await page('datenschutz.html');
+      if (imp === null || ds === null) return 'übersprungen (kein Dateizugriff)';
+      assert(imp.includes('Angaben gemäß § 5 DDG') && imp.includes('§ 18 Abs. 2 MStV') && imp.includes('kontakt.html') && imp.includes('datenschutz.html'), 'Impressum');
+      assert(ds.includes('magierballerung.save') && ds.includes('magierballerung.save.backup'), 'Datenschutz nennt die Speicherschlüssel nicht');
+      assert(ds.includes(W.G.config.save.storageKey) && ds.includes(W.G.config.save.backupKey), 'Speicherschlüssel weichen ab');
+      assert(ds.includes('Formdall') && ds.includes('impressum.html'), 'Datenschutz');
+      for (const [name, html] of [['Impressum', imp], ['Datenschutz', ds]]) assert(externalResources(html).length === 0, name + ': ' + externalResources(html).join(', '));
+    });
+
+    await test('Kontaktformular: Formdall-Endpunkt, Pflichtfelder, ALTCHA selbst ausgeliefert, Honeypot eingebaut', async () => {
+      const html = await page('kontakt.html');
+      if (html === null) return 'übersprungen (kein Dateizugriff)';
+      const d = new DOMParser().parseFromString(html, 'text/html');
+      const form = d.querySelector('form');
+      assert(form && /^https:\/\/api\.formdall\.de\/api\/v1\/f\/[A-Za-z0-9]+$/.test(form.getAttribute('action')) && form.method.toLowerCase() === 'post', 'Endpunkt');
+      assert(d.querySelector('input[name="email"][type="email"][required]') && d.querySelector('textarea[name="message"][required]'), 'Pflichtfelder');
+      assert(d.querySelector('input[name="name"]') && !d.querySelector('input[name="name"][required]'), 'Name muss freiwillig sein');
+      const widget = d.querySelector('altcha-widget');
+      assert(widget && widget.getAttribute('challenge') === 'https://api.formdall.de/api/v1/altcha/challenge' && widget.getAttribute('name') === 'altcha', 'ALTCHA');
+      assert(externalResources(html).length === 0 && d.querySelector('script[src="vendor/altcha/widget.js"]'), 'Skript von fremdem Server: ' + externalResources(html).join(', '));
+      assert(/Mit dem Absenden werden deine Angaben zur Bearbeitung deiner Anfrage verarbeitet\. Mehr dazu\s+in der <a href="datenschutz\.html">Datenschutzerklärung<\/a>\./.test(html), 'Pflicht-Hinweis');
+      const vendor = await page('vendor/altcha/widget.js');
+      assert(vendor && vendor.length > 10000, 'vendor/altcha/widget.js fehlt');
+      // Sperre: Das versteckte Honeypot-Feld aus dem Formdall-Dashboard muss eingefügt sein, sonst nicht veröffentlichen
+      assert(!html.includes('HONEYPOT: hier'), 'Honeypot-Feld aus dem Formdall-Dashboard fehlt noch (Platzhalter in kontakt.html)');
     });
 
     // Erstes Spiel stilllegen (darf nicht mehr speichern)

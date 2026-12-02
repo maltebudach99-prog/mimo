@@ -29,13 +29,14 @@ Plan freigegeben (Entscheidungen 1–8 wie empfohlen). Umgesetzt (keine Spielän
 - Impressum: `impressum.html` (Text des Nutzers wortgleich, keine externen Ressourcen), `G.legal.imprint` =
   'impressum.html'; Links (`[data-legal]`) im Pausenmenü und auf der Klassenauswahl, Umzugsseite mit voller Adresse.
   Datenschutz: `G.legal.privacy` bleibt null (kein Link, keine Platzhalter), bis der Nutzer die Erklärung liefert
-- **Kontaktformular (Entwurf, NICHT veröffentlichen):** `entwurf/kontakt.html` (Ordner `entwurf/` lädt `publish.ps1`
-  nie hoch). Dienst Formdall (Deutschland, „nicht speichern – nur weiterleiten“, erlaubte Domains mimofantasy.de +
-  www), Endpunkt in der Datei, Senden per `fetch` mit Danke-/Fehlermeldungen, ALTCHA lädt `widget.js` von
-  api.formdall.de (laut Formdall ohne Cookies/Drittanbieter → in die Datenschutzerklärung). **Offen:** verstecktes
-  Honeypot-Feld aus dem Formdall-Dashboard (Feldname wird nicht veröffentlicht) an der markierten Stelle einfügen.
-  Freigabe zusammen mit der Datenschutzerklärung: Datei in den Projektstamm, Impressum-Zeile „Kontaktformular“ (als
-  Kommentar in `impressum.html`) wieder einfügen, `G.legal.privacy` setzen, Patchnotes ergänzen
+- **Datenschutzerklärung** `datenschutz.html` (Text des Nutzers wortgleich), `G.legal.privacy` = 'datenschutz.html';
+  Links „Impressum“/„Datenschutz“ im Pausenmenü, auf der Klassenauswahl, Umzugsseite (volle Adressen), Impressum-,
+  Datenschutz- und Kontaktseite. Abweichungen Text ↔ Umsetzung dem Nutzer gemeldet (nicht selbst umformuliert)
+- **Kontaktformular** `kontakt.html` (Formdall, „nicht speichern – nur weiterleiten“, Senden per `fetch`), ALTCHA-
+  Widget selbst ausgeliefert: `vendor/altcha/widget.js` (Version 3.2.1, geprüft, siehe `vendor/altcha/LIESMICH.md`);
+  nur die Rechenaufgabe kommt von api.formdall.de. Impressum verlinkt wieder `kontakt.html`.
+  **Offen (Release-Sperre):** verstecktes Honeypot-Feld aus dem Formdall-Dashboard an der markierten Stelle einfügen –
+  `tests/umzug.test.html` schlägt bis dahin absichtlich fehl. Ordner `entwurf/` bleibt in `publish.ps1` ausgeschlossen
 - CLAUDE.md (neue Adresse, Ausnahme Umzug, altes Repo nie Custom Domain, später archivieren), Patchnotes 0.3.3
   (Datum 02.12.2026, beim Release anpassen), Roadmap-Eintrag 0.3.3
 - **Schritte des Nutzers:** Domain im GitHub-Profil verifizieren (TXT `_github-pages-challenge-maltebudach99-prog`),

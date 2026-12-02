@@ -1,0 +1,123 @@
+<!doctype html>
+<!--
+  Kontaktformular (Release 0.3.3). Dienst: Formdall (Deutschland, „nicht speichern – nur weiterleiten“, erlaubte Domains
+  mimofantasy.de + www). Das ALTCHA-Widget wird selbst ausgeliefert (vendor/altcha/widget.js); nur die Rechenaufgabe
+  kommt von api.formdall.de. Datenschutz: datenschutz.html, Abschnitt 8.
+-->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontakt – MIMO</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <!-- ALTCHA-Widget, selbst ausgeliefert (kein Laden von fremden Servern; ohne Cookies) -->
+  <script async defer src="vendor/altcha/widget.js" type="module"></script>
+  <style>
+    body { margin: 0; background: #0d1117; color: #e6edf3; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { font-size: 34px; margin: 0 0 4px; background: linear-gradient(90deg, #d8b4ff, #ffffff, #7fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    a { color: #7fe3ff; }
+    .back { display: inline-block; margin-bottom: 20px; padding: 8px 14px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; color: #e6edf3; text-decoration: none; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 20px; }
+    label { display: block; font-weight: 600; margin: 14px 0 4px; }
+    .opt { color: #8b949e; font-weight: 400; }
+    input[type="text"], input[type="email"], textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #e6edf3; font: inherit; }
+    input:focus, textarea:focus { outline: none; border-color: #8957e5; }
+    textarea { min-height: 160px; resize: vertical; }
+    .hint { color: #8b949e; font-size: 14px; margin: 14px 0; }
+    button { margin-top: 8px; padding: 12px 22px; border-radius: 10px; border: 1px solid #8957e5; background: #6f42c1; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    button[disabled] { opacity: 0.6; cursor: default; }
+    .msg { margin-top: 14px; padding: 12px 14px; border-radius: 8px; }
+    .msg.ok { background: rgba(63, 185, 80, 0.15); border: 1px solid #3fb950; }
+    .msg.err { background: rgba(248, 81, 73, 0.12); border: 1px solid #f85149; }
+    .hidden { display: none; }
+    .legal { margin-top: 18px; text-align: center; font-size: 14px; }
+    .legal a { color: #8b949e; margin: 0 6px; }
+    altcha-widget { display: block; margin: 14px 0 4px; }
+    @media (max-width: 480px) { h1 { font-size: 28px; } main { padding: 20px 14px 36px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← Zurück zum Spiel</a>
+    <div class="card">
+      <h1>Kontakt</h1>
+      <p>Fragen, Fehler gefunden oder Ideen für MIMO? Schreib uns – du kannst uns auch direkt per E-Mail erreichen:
+        <a href="mailto:info@mimofantasy.de">info@mimofantasy.de</a></p>
+
+      <form id="contact" action="https://api.formdall.de/api/v1/f/V0gLP4jFHOcDGfgYBjSI1siJXvzIejZt9x3CHcka" method="POST">
+        <!-- Reihenfolge wichtig: Formdall nimmt die erste gültige E-Mail-Adresse als Antwortadresse (Reply-To) -->
+        <label for="c-name">Name <span class="opt">(freiwillig)</span></label>
+        <input type="text" id="c-name" name="name" maxlength="100" autocomplete="name">
+
+        <label for="c-email">E-Mail-Adresse</label>
+        <input type="email" id="c-email" name="email" required maxlength="200" autocomplete="email">
+
+        <label for="c-message">Nachricht</label>
+        <textarea id="c-message" name="message" required maxlength="5000"></textarea>
+
+        <!-- HONEYPOT: hier das versteckte Anti-Spam-Feld aus dem Formdall-Dashboard (Einbettungs-Code) unverändert einfügen.
+             Formdall veröffentlicht den Feldnamen nicht; ohne dieses Feld kann der Spamfilter Nachrichten still verwerfen. -->
+
+        <altcha-widget challenge="https://api.formdall.de/api/v1/altcha/challenge" name="altcha"></altcha-widget>
+
+        <p class="hint">Mit dem Absenden werden deine Angaben zur Bearbeitung deiner Anfrage verarbeitet. Mehr dazu
+          in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+
+        <button type="submit" id="c-send">Nachricht senden</button>
+        <div id="c-msg" class="msg hidden" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+    <p class="legal"><a href="impressum.html">Impressum</a> <a href="datenschutz.html">Datenschutz</a></p>
+  </main>
+  <script>
+  (function () {
+    'use strict';
+    const form = document.getElementById('contact');
+    const send = document.getElementById('c-send');
+    const box = document.getElementById('c-msg');
+    function show(text, ok) {
+      box.textContent = text;
+      box.className = 'msg ' + (ok ? 'ok' : 'err');
+    }
+    // Fehlertexte nach den Antworten von Formdall (docs.formdall.de/api/fehler)
+    const ERRORS = {
+      captcha_failed: 'Die Sicherheitsprüfung hat nicht geklappt. Bitte löse sie erneut und sende noch einmal.',
+      disposable_email: 'Bitte verwende eine dauerhafte E-Mail-Adresse.',
+      undeliverable_email: 'An diese E-Mail-Adresse kann nicht zugestellt werden. Bitte prüfe sie.',
+      quota_exceeded: 'Das Formular nimmt gerade keine Nachrichten an. Bitte schreib uns direkt an info@mimofantasy.de.',
+      form_blocked: 'Das Formular ist derzeit nicht aktiv. Bitte schreib uns direkt an info@mimofantasy.de.',
+      payload_too_large: 'Deine Nachricht ist zu lang.',
+      field_too_long: 'Deine Nachricht ist zu lang.',
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      send.disabled = true;
+      box.className = 'msg hidden';
+      try {
+        const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) });
+        let data = null;
+        try { data = await res.json(); } catch (err) { data = null; }
+        if (res.ok && data && data.success) {
+          form.reset();
+          show('Danke! Deine Nachricht ist angekommen. Wir melden uns so bald wie möglich.', true);
+          return;
+        }
+        if (res.status === 429 && !(data && data.error)) {
+          show('Zu viele Versuche in kurzer Zeit. Bitte warte eine Minute und versuche es dann erneut.', false);
+        } else {
+          show((data && ERRORS[data.error]) || 'Die Nachricht konnte nicht gesendet werden. Bitte versuche es später erneut oder schreib an info@mimofantasy.de.', false);
+        }
+      } catch (err) {
+        show('Keine Verbindung. Bitte prüfe deine Internetverbindung oder schreib an info@mimofantasy.de.', false);
+      } finally {
+        send.disabled = false;
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

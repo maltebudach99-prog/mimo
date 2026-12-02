@@ -9,7 +9,7 @@
 
   // Impressum und Datenschutz (Adressen der Seiten, z. B. 'impressum.html'). null = Link wird nicht angezeigt.
   // Inhalte liefert der Betreiber selbst – keine Platzhalter veröffentlichen.
-  G.legal = Object.freeze({ imprint: 'impressum.html', privacy: null }); // Datenschutz folgt, sobald die Erklärung fertig ist
+  G.legal = Object.freeze({ imprint: 'impressum.html', privacy: 'datenschutz.html' });
 
   G.config = Object.freeze({
     gameId: 'magierballerung', // interne Spiel-ID (Spielstände!) – bleibt trotz Umbenennung zu MIMO unverändert
