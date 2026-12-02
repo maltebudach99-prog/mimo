@@ -26,7 +26,13 @@ Plan freigegeben (Entscheidungen 1–8 wie empfohlen). Umgesetzt (keine Spielän
   `js/save/transfer.js` (Fragment sofort entfernen, entpacken) + `receiveTransfer` in `main.js` (inspectImport,
   Rückfrage nur bei vorhandenem Stand, Sicherung); Test `tests/umzug.test.html` (0.0/0.1/0.2/0.3, kaputt/manipuliert,
   Rückfrage, Fragment entfernt, Umzugsseite)
-- Impressum/Datenschutz: `G.legal` in `config.js` (null = Links unsichtbar), Links im Pausenmenü; Inhalte liefert der Nutzer
+- Impressum: `impressum.html` (Text des Nutzers wortgleich, keine externen Ressourcen), `G.legal.imprint` =
+  'impressum.html'; Links (`[data-legal]`) im Pausenmenü und auf der Klassenauswahl, Umzugsseite mit voller Adresse.
+  Datenschutz: `G.legal.privacy` bleibt null (kein Link, keine Platzhalter), bis der Nutzer die Erklärung liefert
+- **Kontaktformular offen:** wartet auf die Auswahl des Formular-Dienstes (vorgeschlagen: Formdall/Deutschland,
+  Formward/Schweden, SimplyForms/Tschechien mit Servern in Deutschland). Erst live schalten, wenn die
+  Datenschutzerklärung online ist. Achtung: Das Impressum verlinkt schon `kontakt.html` (Text des Nutzers) – vor dem
+  Release klären (Seite fertig oder Link-Zeile vorerst ohne Verweis)
 - CLAUDE.md (neue Adresse, Ausnahme Umzug, altes Repo nie Custom Domain, später archivieren), Patchnotes 0.3.3
   (Datum 02.12.2026, beim Release anpassen), Roadmap-Eintrag 0.3.3
 - **Schritte des Nutzers:** Domain im GitHub-Profil verifizieren (TXT `_github-pages-challenge-maltebudach99-prog`),

@@ -134,6 +134,18 @@
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
 
+    await test('Impressum: Link im Pausenmenü und auf der Klassenauswahl, kein Datenschutz-Link ohne Adresse, Seite ohne externe Ressourcen', async () => {
+      const links = [...doc.querySelectorAll('[data-legal="imprint"]')];
+      assert(links.length === 2 && links.every((a) => !a.classList.contains('hidden') && a.getAttribute('href') === W.G.legal.imprint), 'Impressum-Links');
+      assert(links.every((a) => !a.closest('.legal-links').classList.contains('hidden')), 'Bereich verborgen');
+      const privacy = [...doc.querySelectorAll('[data-legal="privacy"]')];
+      assert(W.G.legal.privacy || privacy.every((a) => a.classList.contains('hidden') && !a.getAttribute('href')), 'Datenschutz-Link ohne Adresse sichtbar');
+      let html;
+      try { html = await (await fetch('../' + W.G.legal.imprint)).text(); } catch (e) { return 'Seite nicht lesbar (Dateizugriff)'; }
+      assert(html.includes('Angaben gemäß § 5 DDG') && html.includes('info@mimofantasy.de') && html.includes('§ 18 Abs. 2 MStV'), 'Pflichtangaben');
+      assert(!/(src|href)="(https?:)?\/\//.test(html.replace(/href="mailto:[^"]*"/g, '')), 'externe Ressource oder absoluter Link im Impressum');
+    });
+
     // Erstes Spiel stilllegen (darf nicht mehr speichern)
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
 

@@ -861,3 +861,8 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
 .mastery-shop { margin-top: 14px; }
 .mastery-shop-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .confirm-check { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; cursor: pointer; }
+
+/* Impressum/Datenschutz – dezente Links (Pausenmenü, Klassenauswahl) */
+.legal-links { text-align: center; margin: 8px 0 0; }
+.legal-links a { color: #8b949e; margin: 0 6px; }
+.legal-links a:hover, .legal-links a:focus { color: #e6edf3; }

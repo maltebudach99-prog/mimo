@@ -13,6 +13,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ### Verbesserungen
 - Neuer Name und neues Vorschaubild auch beim Teilen des Links und auf dem Startbildschirm deines Handys.
 - Exportierte Spielstand-Dateien heißen jetzt „mimo-spielstand_…“. Ältere Dateien und Codes lassen sich weiter importieren.
+- Impressum ergänzt – zu finden im Menü (Esc) und auf der Klassenauswahl.
 
 ## 0.3.2 (01.12.2026) – Mehr Druck
 

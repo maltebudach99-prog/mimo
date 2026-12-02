@@ -958,14 +958,14 @@
   }
   if (transferPayload) receiveTransfer(transferPayload);
 
-  // Impressum/Datenschutz: Links erscheinen erst, wenn in config.js (G.legal) Adressen stehen – keine Platzhalter
-  for (const [id, key] of [['link-imprint', 'imprint'], ['link-privacy', 'privacy']]) {
-    const a = document.getElementById(id);
-    if (a && G.legal && G.legal[key]) {
-      a.href = G.legal[key];
-      a.classList.remove('hidden');
-      document.getElementById('legal-links').classList.remove('hidden');
-    }
+  // Impressum/Datenschutz (Pausenmenü, Klassenauswahl): Links erscheinen erst, wenn in config.js (G.legal) eine Adresse
+  // steht – keine Platzhalter
+  for (const a of document.querySelectorAll('[data-legal]')) {
+    const url = G.legal && G.legal[a.dataset.legal];
+    if (!url) continue;
+    a.href = url;
+    a.classList.remove('hidden');
+    a.closest('.legal-links').classList.remove('hidden');
   }
 
   // Touch-Steuerung (aktiv ab der ersten Berührung)
