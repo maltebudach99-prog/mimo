@@ -512,6 +512,7 @@
       player.refreshBonuses(false);
       waveHud.showBanner(u.name, u.text, '#ffd23f');
       saveManager.save('upgrade');
+      setTimeout(() => ultimateNotice.showIfPending(), 0); // wartet, bis keine Auswahl mehr offen ist
     },
   });
 
@@ -531,6 +532,17 @@
     input,
     canOpen: canOpenMenu,
     onChanged: () => saveManager.save('skills'),
+  });
+
+  // Einmaliger Hinweis für Spielstände von vor 0.4 (Merker aus der Migration)
+  const ultimateNotice = new G.UltimateNotice({
+    skillTree,
+    talents,
+    skillMenu,
+    loop,
+    input,
+    canShow: () => canOpenMenu() && !saveManager.hold,
+    onConfirmed: () => saveManager.save('notice'),
   });
 
   const inventoryMenu = new G.InventoryMenu({
@@ -911,6 +923,7 @@
     companions.snapToPlayer();
     worlds.checkUnlocks();
     crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
+    ultimateNotice.showIfPending();
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);
@@ -948,6 +961,7 @@
     saveManager.hold = false;
     loop.setPaused(false, 'preBackup');
     saveManager.save('migration');
+    ultimateNotice.showIfPending();
   }
 
   // Zurück zum Titelbildschirm: speichern und Seite neu laden (einzige sichere Trennung der Plätze)

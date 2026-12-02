@@ -126,6 +126,7 @@
       this.legacyBasicRank = 0;
       this.autoSlotted = [];     // schon einmal automatisch auf einen Platz gelegt (nicht erneut aufdrängen)
       this.slots = new Array(this.data.SLOT_COUNT).fill(null);
+      this.notice = null;        // { ultimate, soulBlade: [frei gewordene Punkte je Seite] } – einmaliger Hinweis aus Migration 14 → 15
       this._invalidate();
     }
 
@@ -307,19 +308,25 @@
     }
 
     serialize() {
-      return {
+      const out = {
         classId: this.classId,
         slots: this.slots.slice(),
         legacyRanks: Object.assign({}, this.legacyRanks),
         legacyBasicRank: this.legacyBasicRank,
         autoSlotted: this.autoSlotted.slice(),
       };
+      if (this.notice) out.notice = { ultimate: this.notice.ultimate, soulBlade: this.notice.soulBlade.slice() };
+      return out;
     }
 
     deserialize(d) {
       this.reset();
       if (!d.classId || !this.data.byClass[d.classId]) return;
       this.classId = d.classId;
+      if (d.notice && typeof d.notice === 'object') {
+        const list = Array.isArray(d.notice.soulBlade) ? d.notice.soulBlade : [];
+        this.notice = { ultimate: !!d.notice.ultimate, soulBlade: list.slice(0, 8).map((n) => (Number.isInteger(n) && n > 0 ? n : 0)) };
+      }
       // Bestandsschutz (nach Migration 11 → 12 in legacyRanks; ältere Form "ranks" wird ebenso gelesen)
       const legacy = d.legacyRanks || d.ranks;
       if (legacy && typeof legacy === 'object') {

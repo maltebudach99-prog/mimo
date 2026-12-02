@@ -9,6 +9,15 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ### Neu
 - Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.
 - Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.
+- Ultimative Fähigkeiten: Schwarzes Loch (Magier), Schattenmonarch (Nekromant) und Bund der Wildnis (Bestienzähmer) haben einen eigenen Platz auf Taste 5 oder G, am Handy einen eigenen Knopf. Deine vier anderen Plätze bleiben frei.
+
+### Balance
+- Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.
+- Lag sie auf einem deiner vier Plätze, rückt dort eine andere Fähigkeit nach. Beim ersten Start erklärt dir ein Hinweis, was sich bei dir ändert.
+- Nekromant: „Seelenklinge“ gibt jetzt 2 % Leben und 3 Mana, wenn du einen Gegner mit dem Normalangriff tötest. Wer sie gewählt hatte, bekommt die Punkte aus Ebene 4 bis 6 des Baums „Schattenkrieger“ zurück.
+- Nekromant: Während der Schattenmonarch aktiv ist, werden mit dem Normalangriff getötete Gegner für 8 s zu Schattendienern.
+- Nekromant: „Ewiger Monarch“ verkürzt jetzt alle Abklingzeiten um 0,5 s, wenn ein verfluchter Gegner durch dich stirbt (höchstens 1,5 s pro Sekunde).
+- Magier: „Schwerkraftbrunnen“ vergrößert jetzt auch alle anderen Flächenzauber um 15 %.
 
 ### Verbesserungen
 - Der Titelbildschirm zeigt deine Figur jetzt größer ausgearbeitet auf einem Steinpodest am Lagerfeuer, und jeder Gegenstand hat dort ein eigenes gezeichnetes Symbol.

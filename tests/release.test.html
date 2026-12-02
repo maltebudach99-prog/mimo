@@ -204,14 +204,166 @@
       return `${raw.items.length} Items`;
     });
 
-    await test('0.3.3 (künstlich): Talente auf drei Seiten und Fähigkeiten-Plätze bleiben', () => {
+    // Ebene 4–6 des Baums „Schattenkrieger“ (feste IDs wie in der Migration 14 → 15)
+    const UPPER = ['nw_double', 'nw_ambush', 'nw_soulBlade', 'nw_nightBlade', 'nw_armor', 'nw_dance', 'nw_nightBlades', 'nw_lone'];
+    await test('0.3.3 (künstlich): Talente auf drei Seiten bleiben, Seelenklinge gibt nur Ebene 4–6 zurück, Plätze bleiben', () => {
       const raw = G.SaveFormat.parseSaveText(window.SAVE_V0_3_FULL).data;
       const pages = g.talents.pages();
-      raw.talents.byClass.necromancer.pages.forEach((p, i) => {
-        for (const id of Object.keys(p.points)) assert(pages[i].points[id] === p.points[id], `Seite ${i + 1}: ${id}`);
+      const freed = raw.talents.byClass.necromancer.pages.map((p, i) => {
+        let n = 0;
+        const blade = p.points.nw_soulBlade > 0;
+        for (const id of Object.keys(p.points)) {
+          if (blade && UPPER.includes(id)) { n += p.points[id]; assert(!pages[i].points[id], `Seite ${i + 1}: ${id} nicht zurückgegeben`); }
+          else assert(pages[i].points[id] === p.points[id], `Seite ${i + 1}: ${id}`);
+        }
+        assert(Object.keys(pages[i].points).length > 0 && n <= 7, `Seite ${i + 1} leer oder zu viel zurück (${n})`);
+        return n;
       });
-      assert(g.talents.availablePoints() === 0 && g.talents.isPageUnlocked(2), 'Punkte');
+      assert(freed[0] > 0 && freed[1] > 0 && freed[2] === 0, 'Rückgabe ' + freed);
+      assert(g.talents.availablePoints() === freed[g.talents.activePageIndex()] && g.talents.isPageUnlocked(2), 'Punkte');
       assert(g.skillTree.slots.join() === raw.skills.slots.join(), 'Plätze ' + g.skillTree.slots.join());
+      assert(JSON.stringify(g.skillTree.notice) === JSON.stringify({ ultimate: true, soulBlade: freed }), JSON.stringify(g.skillTree.notice));
+      return 'frei je Seite: ' + freed.join(', ');
+    });
+
+    // ----- Ultimative (Migration 14 → 15): Fälle der Tabelle in docs/patch-0.4-plan.md Abschnitt A -----
+    const doc = W && W.document;
+    const $ = (id) => doc.getElementById(id);
+    const TREE = { mage: 'fire', necromancer: 'army', beastmaster: 'pack' };
+    const ULT = { mage: 'blackHole', necromancer: 'shadowMonarch', beastmaster: 'wildBond' };
+    // Punkte in einen Baum legen: Ebenen 0 … tiers−1 voll (je erstes Talent), optional Schlüsselstein
+    const treePoints = (cls, treeId, tiers, key) => {
+      const T = G.talentData;
+      const tr = T.byClass[cls].find((t) => t.id === treeId);
+      const pts = {};
+      for (let i = 0; i < tiers; i++) pts[tr.tiers[i][0].id] = T.tiers[i].points || 1;
+      if (key) pts[tr.tiers[5][0].id] = 1;
+      return pts;
+    };
+    // Alter Stand (Format 13) aus der künstlichen Vorlage, mit anderer Klasse/Stufe/Verteilung wie von Platz 1 geladen
+    const loadOld = (cls, level, bosses, points, slots) => {
+      const s = G.SaveFormat.parseSaveText(window.SAVE_V0_3_FULL);
+      const d = s.data;
+      d.player.classId = d.skills.classId = cls;
+      d.progression.level = level;
+      d.progression.xp = 0;
+      d.progression.bossKills = {};
+      for (const id of G.talentData.points.bossIds.slice(0, bosses)) d.progression.bossKills[id] = 1;
+      d.upgrades.pending = 0;
+      d.inventory.equipped = {};
+      const all = G.abilityData.byClass[cls].map((a) => a.id).concat(ULT[cls] || []);
+      d.skills.slots = slots || all.slice(0, 3).concat(ULT[cls] || all[3]);
+      d.skills.autoSlotted = all.filter((id) => G.abilityData.byId[id].unlockLevel <= level);
+      d.skills.legacyRanks = { [all[0]]: 2 };
+      d.talents = { byClass: { [cls]: { active: 0, pages: (points || [{}, {}, {}]).map((p, i) => ({ name: 'Seite ' + (i + 1), points: p })) } } };
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      localStorage.setItem(G.config.save.storageKey, JSON.stringify(s));
+      const r = g.saveManager.load();
+      assert(r.status === 'migrated' && r.fromVersion === 13, 'Laden: ' + r.status);
+      return d;
+    };
+    const pending = async () => {
+      for (let i = 0; i < 20 && g.upgradeChoice.isOpen; i++) g.upgradeChoice.choose(g.upgrades.offer[0]);
+      await wait(20);
+      return G.confirmDialog.isOpen() && $('confirm-title').textContent === G.t('notice.title') ? $('confirm-text').textContent : '';
+    };
+
+    await test('Ultimative – unter Stufe 18: nichts ändert sich, kein Hinweis', async () => {
+      const ids = G.abilityData.byClass.mage.slice(0, 4).map((a) => a.id);
+      loadOld('mage', 15, 0, null, ids);
+      assert(g.skillTree.notice === null && (await pending()) === '' && g.skillTree.slots.join() === ids.join(), 'verändert');
+    });
+
+    for (const cls of ['mage', 'necromancer', 'beastmaster']) {
+      await test(`Ultimative – ${G.classes[cls].name} Stufe 30, zu wenig Punkte: Platz wird neu gefüllt, Hinweis nennt fehlende Punkte`, async () => {
+        const raw = loadOld(cls, 30, 2, [treePoints(cls, TREE[cls], 3), {}, {}]);
+        const S = g.skillTree;
+        assert(!S.slots.includes(ULT[cls]) && S.ultimate() === null, 'Ultimative noch da');
+        assert(S.slots.every((id) => id) && S.slots.slice(0, 3).join() === raw.skills.slots.slice(0, 3).join(), 'Plätze ' + S.slots.join());
+        assert(S.legacyRanks[raw.skills.slots[0]] === 2, 'Bestandsschutz');
+        assert(JSON.stringify(g.talents.page().points) === JSON.stringify(raw.talents.byClass[cls].pages[0].points), 'Talente verändert');
+        const text = await pending();
+        const missing = 18 - g.talents.totalPoints();
+        assert(missing === 6 && text.includes(G.abilityData.byId[ULT[cls]].name) && text.includes(G.t('notice.missing', { count: 6, need: 18, per: 3 })), 'Hinweis: ' + text);
+      });
+    }
+
+    await test('Ultimative – 18+ Punkte auf mehrere Bäume verteilt: Hinweis „umverteilen“, danach wählbar', async () => {
+      loadOld('mage', 60, 0, [Object.assign(treePoints('mage', 'fire', 3), treePoints('mage', 'frost', 2), { ma_x: 0 }), {}, {}]);
+      const T = g.talents;
+      for (let i = 0; i < 5; i++) if (T.availablePoints() > 0) T.add(G.talentData.byClass.mage.find((t) => t.id === 'arcane').tiers[0][0].id);
+      const text = G.ultimateNoticeText(g.skillTree.notice, g.skillTree, T);
+      assert(T.totalPoints() === 20 && text.includes(G.t('notice.redistribute', { need: 18 })), text);
+      assert((await pending()) !== '', 'kein Hinweis');
+      g.waves.state = 'idle';
+      assert(T.resetPage(), 'zurücksetzen');
+      const pts = treePoints('mage', 'fire', 5);
+      for (const id of Object.keys(pts)) for (let k = 0; k < pts[id]; k++) T.add(id);
+      assert(G.ultimateNoticeText(g.skillTree.notice, g.skillTree, T).includes(G.t('notice.ready', { name: 'Schwarzes Loch' })), 'bereit');
+      assert(T.add('fire_ultimate') && g.skillTree.ultimate() === 'blackHole', 'nicht wählbar');
+    });
+
+    await test('Ultimative – Schlüsselstein gewählt: bleibt, Tausch zwischen den Wellen; Hinweis erst nach Bestätigung weg', async () => {
+      loadOld('mage', 78, 6, [treePoints('mage', 'fire', 5, true), {}, {}]);
+      const T = g.talents;
+      const key = G.talentData.byClass.mage.find((t) => t.id === 'fire').tiers[5][0].id;
+      assert(T.points(key) === 1, 'Schlüsselstein weg');
+      const text = await pending();
+      assert(text.includes(G.t('notice.keystone', { name: 'Schwarzes Loch' })), text);
+      const stored = () => JSON.parse(localStorage.getItem(G.config.save.storageKey));
+      g.saveManager.save('test');
+      assert(stored().version === G.saveMigrations.CURRENT_VERSION && stored().data.skills.notice, 'Merker nicht gespeichert');
+      g.saveManager.load(); // Neustart ohne Bestätigung: Merker noch da
+      assert(g.skillTree.notice && g.skillTree.notice.ultimate, 'Merker nach Neustart weg');
+      G.confirmDialog.cancel();
+      await wait(20);
+      assert((await pending()) !== '', 'Hinweis kommt nach dem Neustart nicht wieder');
+      $('confirm-ok').click(); // „Talente öffnen“
+      await wait(20);
+      assert(g.skillMenu.isOpen && g.skillMenu.tab === 'talents' && g.skillTree.notice === null && !stored().data.skills.notice, 'Bestätigung');
+      g.skillMenu.close();
+      g.saveManager.load();
+      assert((await pending()) === '', 'Hinweis erscheint noch einmal');
+      g.waves.state = 'idle';
+      assert(T.switchTo('fire_ultimate') && g.skillTree.ultimate() === 'blackHole' && T.points(key) === 0, 'Tausch');
+      // gewählte Ultimative übersteht Speichern und Laden
+      g.saveManager.save('test');
+      g.saveManager.load();
+      assert(g.skillTree.ultimate() === 'blackHole' && !g.skillTree.slots.includes('blackHole'), 'nach dem Laden');
+    });
+
+    await test('Ultimative – nach Prestige: Talente und Ultimative neu erspielen, Endboss-Punkte bleiben', () => {
+      g.talents.resetForPrestige();
+      g.progression.level = 1;
+      g.skillTree.resetForPrestige();
+      assert(g.skillTree.ultimate() === null && g.talents.spentPoints() === 0 && g.talents.totalPoints() === 6, 'Prestige');
+    });
+
+    await test('Seelenklinge-Rückgabe auf allen drei Seiten (Ebene 4, 5 und 6), keine Seite wird geleert', async () => {
+      const base = treePoints('necromancer', 'shadowWarrior', 3);
+      const p1 = Object.assign({}, base, { nw_soulBlade: 1, nw_nightBlade: 3, nw_armor: 2, nw_dance: 1 });
+      const p2 = Object.assign({}, base, { nw_soulBlade: 1 }, treePoints('necromancer', 'army', 3));
+      const p3 = Object.assign({}, base, { nw_soulBlade: 1, nw_armor: 4 });
+      loadOld('necromancer', 78, 6, [p1, p2, p3]);
+      const pages = g.talents.pages();
+      assert(JSON.stringify(g.skillTree.notice.soulBlade) === '[7,1,5]', JSON.stringify(g.skillTree.notice));
+      pages.forEach((p, i) => {
+        for (const id of Object.keys(base)) assert(p.points[id] === base[id], `Seite ${i + 1}: ${id} fehlt`);
+        assert(!UPPER.some((id) => p.points[id]), `Seite ${i + 1}: Rest aus Ebene 4–6`);
+      });
+      assert(Object.keys(pages[1].points).length === 2 * Object.keys(base).length, 'anderer Baum verändert');
+      const text = await pending();
+      assert(text.includes('Seite 1: 7 Punkte, Seite 2: 1 Punkt, Seite 3: 5 Punkte'), text);
+      assert(g.talents.availablePoints() === 30 - 11, 'frei: ' + g.talents.availablePoints());
+    });
+
+    await test('Krieger und Waldläufer: Umstellung ändert nichts, kein Hinweis', async () => {
+      for (const cls of ['warrior', 'ranger']) {
+        const raw = loadOld(cls, 78, 6, [treePoints(cls, G.talentData.byClass[cls][0].id, 5, true), {}, {}]);
+        assert(g.skillTree.notice === null && (await pending()) === '', cls + ': Hinweis');
+        assert(g.skillTree.slots.join() === raw.skills.slots.join() && JSON.stringify(g.talents.page().points) === JSON.stringify(raw.talents.byClass[cls].pages[0].points), cls);
+      }
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
 
     await test('0.3.3 (künstlich, fast leer): Stufe 1 ohne Items lädt fehlerfrei', () => {

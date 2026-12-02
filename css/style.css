@@ -749,6 +749,8 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
 .inv-doll-caption .set-full { color: #ffd23f; font-weight: 600; }
 .transmog-badge { font-size: 10px; color: #b48cff; }
 
+#confirm-text { white-space: pre-line; } /* Absätze im Hinweis zu den Ultimativen */
+
 /* Touch: Fähigkeits-Buttons unten rechts */
 .touch-abilities { position: fixed; right: 14px; bottom: 96px; z-index: 8; display: grid; grid-template-columns: repeat(2, 58px); gap: 10px; }
 .touch-ability {
