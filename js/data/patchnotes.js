@@ -24,6 +24,7 @@
           'Controller in allen Menüs: Steuerkreuz oder linker Stick wählt aus, A bestätigt, B geht zurück, LB und RB wechseln die Reiter, der rechte Stick scrollt. X legt Items an und ab und nimmt Talentpunkte zurück.',
           'Steuerung frei belegen: In den Einstellungen unter „Steuerung belegen“ legst du jede Aktion auf andere Tasten oder Controller-Knöpfe. Ist etwas schon belegt, fragt das Spiel, ob es tauschen soll. „Standard wiederherstellen“ setzt alles zurück.',
           'Schnellmenüs am Controller: Das Steuerkreuz öffnet im Kampf Talente, Inventar, Shop und Quests (die Richtung steht groß im Kampfbild), die Ansicht-Taste zeigt alle Menüs. Namen schreibst du mit einer Bildschirmtastatur.',
+          'Neue Welt: Sturmgipfel. Er liegt zwischen den Kristallhöhlen und der MIMO-Dimension und öffnet sich, sobald du den Kristallwächter besiegt hast. Der Erstsieg bringt 11.000 Glüglü und ein legendäres Item.',
         ],
         Balance: [
           'Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.',
@@ -36,6 +37,8 @@
           'Nekromant: Während der Schattenmonarch aktiv ist, werden mit dem Normalangriff getötete Gegner für 8 s zu Schattendienern.',
           'Nekromant: „Ewiger Monarch“ verkürzt jetzt alle Abklingzeiten um 0,5 s, wenn ein verfluchter Gegner durch dich stirbt (höchstens 1,5 s pro Sekunde).',
           'Magier: „Schwerkraftbrunnen“ vergrößert jetzt auch alle anderen Flächenzauber um 15 %.',
+          'Die MIMO-Dimension folgt jetzt auf den Sturmgipfel: Ihre Gegner haben rund 20 % mehr Leben und machen rund 15 % mehr Schaden, dafür gibt es mehr XP und Glüglü (×4 statt ×3,5) und höhere Item-Stufen (+18 statt +16).',
+          'Wer die MIMO-Dimension schon freigeschaltet hatte, behält den Zugang mit Welle und Bestwerten und kann auch den Sturmgipfel sofort betreten. Nach einem Prestige gilt die neue Reihenfolge.',
         ],
         Verbesserungen: [
           'Der Titelbildschirm zeigt deine Figur jetzt größer ausgearbeitet auf einem Steinpodest am Lagerfeuer, und jeder Gegenstand hat dort ein eigenes gezeichnetes Symbol.',

@@ -1036,6 +1036,7 @@
     worlds.checkUnlocks();
     crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
     ultimateNotice.showIfPending();
+    if (worlds.notice) G.toast(G.t('worlds.stormNotice'), 'info', 12000); // steht danach noch in der Weltkarte
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);

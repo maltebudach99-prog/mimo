@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 16,
+    CURRENT_VERSION: 17,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -206,6 +206,21 @@
         if (typeof s.aimAssist !== 'boolean') s.aimAssist = true;
         if (typeof s.deadzone !== 'number') s.deadzone = 0.2;
         if (typeof s.vibration !== 'boolean') s.vibration = true;
+        return save;
+      },
+      // 16 → 17 (Spielversion 0.4): Der Sturmgipfel liegt jetzt vor der MIMO-Dimension. Wer MIMO schon hatte, behält den Zugang
+      // (worlds.keepUnlocked, verfällt beim Prestige) und bekommt den Sturmgipfel gleich dazu. Wellen und Bestwerte bleiben.
+      16: function (save) {
+        const d = save.data;
+        const w = d.worlds;
+        if (!w || typeof w !== 'object') return save;
+        const best = (x) => (x && Number.isInteger(x.bestWave) ? x.bestWave : 0);
+        const stored = best(w.progress && w.progress.crystal);
+        const crystal = Math.max(stored, w.current === 'crystal' ? best(d.waves) : 0);
+        const known = Array.isArray(w.knownUnlocked) && w.knownUnlocked.includes('mimo');
+        const had = crystal >= 10 || known || w.current === 'mimo';
+        w.keepUnlocked = !had ? [] : stored >= 10 ? ['mimo'] : ['storm', 'mimo'];
+        w.notice = had;
         return save;
       },
     }),

@@ -18,6 +18,8 @@
       for (const w of this.data.worlds) this.progress[w.id] = { wave: 1, bestWave: 0 };
       this.firstBossKills = {};  // id → true
       this.knownUnlocked = { [this.data.defaultWorld]: true };
+      this.keepUnlocked = {};    // Bestandsschutz aus der Migration 16 → 17: id → true, verfällt beim Prestige
+      this.notice = false;       // Hinweis auf den Sturmgipfel noch nicht gelesen (bis zum Öffnen der Weltkarte)
     }
 
     current() {
@@ -38,7 +40,7 @@
     isUnlocked(id) {
       const w = this.data.byId[id];
       if (!w) return false;
-      if (!w.unlock) return true;
+      if (!w.unlock || this.keepUnlocked[id]) return true;
       return this.bestWave(w.unlock.world) >= w.unlock.bestWave;
     }
 
@@ -119,7 +121,10 @@
       this._syncCurrent();
       const progress = {};
       for (const id of Object.keys(this.progress)) progress[id] = Object.assign({}, this.progress[id]);
-      return { current: this.currentId, progress, firstBossKills: Object.assign({}, this.firstBossKills), knownUnlocked: Object.keys(this.knownUnlocked) };
+      return {
+        current: this.currentId, progress, firstBossKills: Object.assign({}, this.firstBossKills), knownUnlocked: Object.keys(this.knownUnlocked),
+        keepUnlocked: Object.keys(this.keepUnlocked), notice: this.notice,
+      };
     }
 
     deserialize(d) {
@@ -138,6 +143,8 @@
         for (const w of this.data.worlds) if (d.firstBossKills[w.id]) this.firstBossKills[w.id] = true;
       }
       if (Array.isArray(d.knownUnlocked)) for (const id of d.knownUnlocked) if (this.data.byId[id]) this.knownUnlocked[id] = true;
+      if (Array.isArray(d.keepUnlocked)) for (const id of d.keepUnlocked) if (this.data.byId[id]) this.keepUnlocked[id] = true;
+      this.notice = d.notice === true;
       // Gesperrte Welt im Spielstand (z. B. manipuliert) → Startwelt
       this.currentId = this.data.byId[d.current] ? d.current : this.data.defaultWorld;
       if (!this.isUnlocked(this.currentId)) this.currentId = this.data.defaultWorld;

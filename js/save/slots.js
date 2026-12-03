@@ -22,7 +22,8 @@
       prestige: data.prestige ? data.prestige.level || 0 : 0,
       name: data.stats && typeof data.stats.playerName === 'string' ? data.stats.playerName : '',
       playTime: data.meta && Number.isFinite(data.meta.playTime) ? data.meta.playTime : 0,
-      bosses: G.worldData.worlds.filter((w) => kills[w.boss] > 0).map((w) => w.id), // Welten mit besiegtem Endboss
+      // Welten mit besiegtem Endboss (teilen sich zwei Welten einen Boss, zählt er nur für die erste)
+      bosses: G.worldData.worlds.filter((w, i, all) => kills[w.boss] > 0 && all.findIndex((x) => x.boss === w.boss) === i).map((w) => w.id),
     };
   };
 

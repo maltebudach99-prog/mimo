@@ -15,7 +15,7 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
-- Speicherformat `CURRENT_VERSION` 16 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Speicherformat `CURRENT_VERSION` 17 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
@@ -27,13 +27,11 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: Test von Etappe B Teil 2 durch den Nutzer, danach Etappe C (neue Sitzung)
-**B Teil 2 ist gebaut** (3 Commits, `docs/technik.md` Abschnitt 9 „Steuerung“): alle Menüs per Controller (`focusNav`, Menü-Übersicht,
-Bildschirmtastatur), Texte und Symbole je Gerät (`controlTexts`), freie Belegung (`bindingsView`, Speicherformat bleibt 16). Geprüft nur
-mit simuliertem Controller in Edge. Bilder: `Ausgaben/0.4-b2-*.png`. **Nutzer testen lassen:** echter Controller in allen Menüs,
-Belegung, Tastatur/Maus wie gewohnt. Offen: „Datei wählen“ (Import) braucht per Controller je nach Browser doch Maus oder Tastatur.
+## Etappe B (Teil 1 und 2) ist abgenommen
+**Am 03.12.2026 vom Nutzer mit PS5-Controller getestet und abgenommen** (beide Teile). B Teil 2 (3 Commits, `docs/technik.md` Abschnitt 9 „Steuerung“): alle Menüs per Controller (`focusNav`, Menü-Übersicht,
+Bildschirmtastatur), Texte und Symbole je Gerät (`controlTexts`), freie Belegung (`bindingsView`, Speicherformat bleibt 16). Bilder: `Ausgaben/0.4-b2-*.png`. Offen: „Datei wählen“ (Import) braucht per Controller je nach Browser doch Maus oder Tastatur.
 Nachgebessert (1280×800): Kaufknöpfe im Shop auch mit der Maus ganz sichtbar, Inventar-Schließen fest oben rechts, Steuerkreuz-Symbole im
-Kampf-HUD größer. Der Test mit echtem Controller läuft beim Nutzer.
+Kampf-HUD größer.
 **B Teil 1 ist abgenommen** (03.12.2026, vom Nutzer mit PS5-Controller getestet: DualSense, Kabel, Opera; `docs/technik.md` Abschnitt 9 „Steuerung“): Aktionen statt fester Tasten, Speicherformat 16 (vollständig für Teil 1 und 2:
 `bindings`, `aimAssist`, `deadzone`, `vibration`), Controller im Kampf. Die Gamepad API ist unter `file://` in Edge verfügbar (geprüft ohne echten
 Controller); Firefox und Chrome waren nicht installiert. Xbox-Controller, Steam Deck und Bluetooth sind noch nicht getestet. Ohne Standard-Zuordnung kommt ein Hinweis statt falscher Knöpfe.

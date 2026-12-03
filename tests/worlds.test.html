@@ -116,8 +116,8 @@
 
     // =================== Welten: Daten ===================
 
-    test('6 Arenen mit eigenem Boss, Thema, Wetter und gültiger Monsterauswahl', () => {
-      assert(WD.worlds.map((w) => w.name).join() === 'Verzauberter Wald,Vulkanische Hölle,Eisreich,Schattenreich,Kristallhöhlen,MIMO-Dimension');
+    test('7 Arenen mit eigenem Boss, Thema, Wetter und gültiger Monsterauswahl', () => {
+      assert(WD.worlds.map((w) => w.name).join() === 'Verzauberter Wald,Vulkanische Hölle,Eisreich,Schattenreich,Kristallhöhlen,Sturmgipfel,MIMO-Dimension');
       const bosses = new Set();
       for (const w of WD.worlds) {
         assert(G.enemies[w.boss] && G.enemies[w.boss].category === 'boss', `${w.id}: Boss`);
@@ -128,9 +128,9 @@
         for (const k of w.theme.decorations.kinds) assert(G.worldDecorations[k], `${w.id}: Deko ${k}`);
         if (w.unlock) assert(WD.byId[w.unlock.world], `${w.id}: Freischaltung`);
       }
-      assert(bosses.size === 6, 'Bosse nicht verschieden');
+      assert(bosses.size === WD.worlds.length - 1, 'Bosse nicht verschieden'); // Sturmgipfel leiht bis Etappe D den Kristallwächter
       const pools = WD.worlds.map((w) => w.enemies.join());
-      assert(new Set(pools).size === 6, 'Monsterauswahl nicht verschieden');
+      assert(new Set(pools).size === WD.worlds.length, 'Monsterauswahl nicht verschieden');
     });
 
     test('Jede Welt erzeugt Wellen nur aus ihrer Monsterauswahl, mit eigenem Boss', () => {
@@ -222,6 +222,58 @@
       assert(w2.currentId === 'volcano' && w2.progress.volcano.wave === 6 && w2.progress.forest.bestWave === 10 && w2.firstBossKills.forest);
       w2.deserialize({ current: 'mimo', progress: {} });
       assert(w2.currentId === 'forest', 'gesperrte Welt geladen');
+    });
+
+    // Stand im Format 16 durch die Migration schicken und laden
+    function load16(worlds, waves) {
+      const r = G.SaveFormat.migrateSave({ game: 'magierballerung', version: 16, data: { worlds, waves } }, G.saveMigrations.CURRENT_VERSION, G.saveMigrations.steps);
+      const w = new G.WorldSystem({ data: WD });
+      w.deserialize(r.save.data.worlds);
+      return w;
+    }
+
+    test('Sturmgipfel vor MIMO: Kristall → Sturmgipfel → MIMO (neue Spielstände)', () => {
+      const env = makeEnv();
+      env.worlds.progress.crystal.bestWave = 10;
+      assert(env.worlds.isUnlocked('storm') && !env.worlds.isUnlocked('mimo'), 'MIMO ohne Sturmgipfel offen');
+      env.worlds.progress.storm.bestWave = 9;
+      assert(!env.worlds.isUnlocked('mimo'));
+      env.worlds.progress.storm.bestWave = 10;
+      assert(env.worlds.isUnlocked('mimo'), 'MIMO nach dem Sturmgipfel nicht offen');
+    });
+
+    test('Migration 16 → 17: Bestandsschutz für MIMO (alle Wege), Prestige beendet ihn', () => {
+      const cases = {
+        'Kristall-Bestwelle 10': [{ current: 'forest', progress: { crystal: { wave: 11, bestWave: 10 } }, knownUnlocked: ['forest'] }, { wave: 3, bestWave: 2 }],
+        'Kristall ist aktuelle Welt': [{ current: 'crystal', progress: { shadow: { wave: 11, bestWave: 10 }, crystal: { wave: 1, bestWave: 0 } } }, { wave: 12, bestWave: 11 }],
+        'MIMO bekannt': [{ current: 'forest', progress: {}, knownUnlocked: ['forest', 'mimo'] }, { wave: 1, bestWave: 0 }],
+        'MIMO ist aktuelle Welt': [{ current: 'mimo', progress: { mimo: { wave: 17, bestWave: 16 } } }, { wave: 17, bestWave: 16 }],
+      };
+      for (const name of Object.keys(cases)) {
+        const w = load16(cases[name][0], cases[name][1]);
+        assert(w.isUnlocked('mimo') && w.isUnlocked('storm') && w.notice, name);
+        assert(w.currentId === cases[name][0].current || name.startsWith('Kristall ist'), `${name}: aus ${w.currentId} geworfen`);
+        const again = new G.WorldSystem({ data: WD });
+        again.deserialize(JSON.parse(JSON.stringify(w.serialize())));
+        assert(again.isUnlocked('mimo') && again.notice, `${name}: nach Speichern/Laden verloren`);
+        if (name === 'MIMO ist aktuelle Welt') assert(w.progress.mimo.wave === 17 && w.progress.mimo.bestWave === 16, 'Welle/Bestwert');
+        w.reset();
+        assert(!w.isUnlocked('mimo') && !w.isUnlocked('storm') && !w.notice, `${name}: übersteht Prestige`);
+      }
+      const no = load16({ current: 'crystal', progress: { shadow: { wave: 11, bestWave: 10 }, crystal: { wave: 5, bestWave: 4 } }, knownUnlocked: ['forest', 'crystal'] }, { wave: 5, bestWave: 4 });
+      assert(!no.isUnlocked('mimo') && !no.isUnlocked('storm') && !no.notice, 'MIMO ohne Anspruch offen');
+    });
+
+    test('Weltkarte zeigt den Hinweis einmal (bis zum Schließen)', () => {
+      const env = makeEnv();
+      env.worlds.notice = true;
+      const menu = new G.WorldMenu({ worlds: env.worlds, waves: env.waves, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onSwitch: () => true });
+      menu.open();
+      assert(document.querySelector('#worlds-grid .world-notice').textContent.includes('Sturmgipfel'), 'Hinweis fehlt');
+      menu.close();
+      menu.open();
+      assert(!document.querySelector('#worlds-grid .world-notice') && !env.worlds.notice, 'Hinweis bleibt');
+      menu.close();
     });
 
     test('Migration 7 → 8: bisheriger Fortschritt gehört zum Wald', () => {
@@ -388,15 +440,15 @@
       return { paused: false, pauseReasons: new Set(), setPaused(p, r) { if (p) this.pauseReasons.add(r); else this.pauseReasons.delete(r); this.paused = this.pauseReasons.size > 0; } };
     }
 
-    test('Weltkarte: 6 Karten, gesperrte mit Bedingung, Wechsel per Klick', () => {
+    test('Weltkarte: 7 Karten, gesperrte mit Bedingung, Wechsel per Klick', () => {
       const env = makeEnv();
       env.waves.bestWave = 10;
       let switched = null;
       const menu = new G.WorldMenu({ worlds: env.worlds, waves: env.waves, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onSwitch: (id) => { switched = id; return env.worlds.switchTo(id); } });
       menu.open();
       const cards = document.querySelectorAll('#worlds-grid .world-card');
-      assert(cards.length === 6 && cards[0].classList.contains('current'));
-      assert(document.querySelectorAll('#worlds-grid .world-card.locked').length === 4);
+      assert(cards.length === 7 && cards[0].classList.contains('current'));
+      assert(document.querySelectorAll('#worlds-grid .world-card.locked').length === 5);
       assert(cards[2].querySelector('.world-unlock').textContent.includes('Vulkanische Hölle'));
       assert(cards[2].querySelector('[data-enter]').disabled && !cards[1].querySelector('[data-enter]').disabled);
       cards[1].querySelector('[data-enter]').click();

@@ -67,6 +67,7 @@
     close() {
       if (!this.isOpen) return;
       this.isOpen = false;
+      this.worlds.notice = false; // gelesen; gespeichert mit dem nächsten Speichern
       this.root.classList.add('hidden');
       this.loop.setPaused(false, 'worlds');
     }
@@ -87,6 +88,7 @@
     render() {
       const ws = this.worlds;
       const parts = [];
+      if (ws.notice) parts.push(`<p class="world-notice">${esc(G.t('worlds.stormNotice'))}</p>`);
       for (const w of G.worldData.worlds) {
         const unlocked = ws.isUnlocked(w.id);
         const current = ws.currentId === w.id;

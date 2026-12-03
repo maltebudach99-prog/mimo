@@ -534,6 +534,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 /* ===================== Weltkarte ===================== */
 #worlds, #companions { z-index: 9; background: rgba(4, 6, 10, 0.8); backdrop-filter: blur(3px); }
 .worlds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-rows: max-content; gap: 14px; align-content: start; }
+.world-notice { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-radius: 10px; background: #1c2438; border: 1px solid #f4e9b0; color: #f4efd8; font-size: 14px; }
 .world-card { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #0d1118; border: 1px solid #232a37; }
 .world-card.current { border-color: #3fb950; box-shadow: 0 0 0 1px #3fb950; }
 .world-card.locked .world-preview { filter: grayscale(0.85) brightness(0.55); }

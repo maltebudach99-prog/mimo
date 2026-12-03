@@ -183,6 +183,7 @@
       assert(g.stats.playerName === 'Testschatten' && g.worlds.currentId === 'mimo' && g.waves.wave === 17, 'Name/Welt/Welle');
       assert(g.prestige.level === 2 && g.prestige.ranks.damage === 4 && g.prestige.points === 3, 'Prestige');
       for (const w of G.worldData.worlds) assert(g.worlds.isUnlocked(w.id) && g.progression.bossKills[w.boss] >= raw.progression.bossKills[w.boss], w.id);
+      assert(g.worlds.keepUnlocked.mimo && g.worlds.notice && raw.worlds.progress.mimo.bestWave <= g.waves.bestWave && !g.worlds.firstBossKills.storm, 'Bestandsschutz MIMO');
       const m = g.mastery.classes.necromancer;
       assert(m.level === 8 && m.runs === 51 && m.bonuses.damage === 1 && m.bonuses.hp === 1 && g.mastery.thirdPage && g.mastery.run.waves === 2, 'Meisterschaft');
       for (const id of raw.companions.owned) assert(g.companions.isOwned(id), id);

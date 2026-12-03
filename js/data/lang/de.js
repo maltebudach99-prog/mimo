@@ -147,6 +147,9 @@
     'companions.locked': 'Gesperrt',
     'companions.unlocked': '✔ Freigeschaltet',
     // ----- Weltkarte -----
+    'world.storm.name': 'Sturmgipfel',
+    'world.storm.text': 'Felsinseln über dem Wolkenmeer. Der Wind schiebt, der Himmel schlägt zu – dahinter wartet nur noch der Kosmos.',
+    'worlds.stormNotice': '🌩️ Neu: Der Sturmgipfel liegt jetzt vor der MIMO-Dimension und ist für dich sofort offen. Deine MIMO-Dimension bleibt frei, Welle und Bestwerte behältst du. Dort sind die Gegner jetzt stärker (rund 20 % mehr Leben), dafür gibt es bessere Belohnungen.',
     'worlds.rewardEpic': 'episches Item',
     'worlds.rewardLegendary': 'legendäres Item',
     'worlds.rewardMimo': 'MIMO-Item',

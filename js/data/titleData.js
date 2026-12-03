@@ -102,6 +102,23 @@
       drift: [{ count: 30, colors: ['#8ff5ea', '#cfa8ff', '#ffe0b0'], size: [0.9, 1.9], vx: [-4, 4], vy: [-10, -3], area: [0.05, 0.9], alpha: 0.9, twinkle: 1.8, halo: 3.5 }],
       embers: FIRE, emberCount: 46,
     },
+    storm: { // Felsgipfel über dem Wolkenmeer, Sturmwolken, ferne Blitze, Windstreifen
+      sky: [[0, '#0f1422'], [0.4, '#252f49'], [0.76, '#5a5470'], [1, '#c98a63']],
+      glow: '#ffbf7a', horizon: 0.3,
+      layers: [
+        { kind: 'clouds', color: 'rgba(16, 21, 36, 0.6)', count: 8, y: [0.02, 0.3], size: 0.28, seed: 2 },
+        { kind: 'glow', x: 0.34, y: 0.75, r: 0.8, color: '#cbb6ff', alpha: 0.3, pulse: true },
+        { kind: 'glow', x: 0.7, y: 0.8, r: 0.7, color: '#fff0a8', alpha: 0.22, pulse: true },
+        { kind: 'peaks', color: '#3d4560', height: [0.4, 0.85], width: 0.75, seed: 6 },
+        { kind: 'clouds', color: 'rgba(98, 108, 140, 0.5)', count: 9, y: [0.78, 0.92], size: 0.2, seed: 5 },
+        { kind: 'peaks', color: '#272d42', height: [0.18, 0.5], width: 0.6, seed: 3 },
+        { kind: 'clouds', color: 'rgba(146, 150, 178, 0.45)', count: 10, y: [0.93, 1], size: 0.18, seed: 9 },
+      ],
+      ground: ['#232839', '#0d0f16'],
+      drift: [{ count: 16, colors: ['#dfe9f7', '#b9cde6'], size: [0.8, 1.5], vx: [230, 380], vy: [-12, 12], area: [0.08, 0.95], alpha: 0.4, twinkle: 1.4, stretch: 70 }],
+      flash: { color: '#fff3c0', every: [6, 12], x: [0.24, 0.78], top: 0.04 },
+      embers: FIRE, emberCount: 50,
+    },
     mimo: { // kosmisch, Sterne, Gold
       sky: [[0, '#0d0820'], [0.42, '#2a1648'], [0.78, '#6d3564'], [1, '#e0a04c']],
       glow: '#ffcf6a', horizon: 0.3,
