@@ -14,7 +14,7 @@
   const RECOVER = Object.freeze({
     melee: 0.25, shoot: 0.2, explode: 0, charge: 0.5, blink: 0.3,
     summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3, groundStrike: 0.4, strikeLine: 0.5,
-    tornado: 0.4, vortex: 0.6, rods: 0.5,
+    tornado: 0.4, vortex: 0.6, rods: 0.5, mapPattern: 0.5,
   });
   const SPOT_MARGIN = 60; // Blitzstäbe und Wirbel nie direkt am Kartenrand
 
@@ -153,6 +153,7 @@
       case 'tornado': return dist <= a.range && !!sys.hazards && sys.hazards.canAddTornados(a.count || 1);
       case 'vortex': return dist <= a.pullRadius && !!sys.hazards;
       case 'rods': return dist <= a.range && !!sys.hazards && sys.countMinions(e.serial) === 0 && sys.hazards.wallsOf(e.serial) === 0;
+      case 'mapPattern': return !!sys.hazards && !sys.hazards.patternBusy(); // ein kartenweites Muster gleichzeitig
       default: return dist <= (a.range || 600); // nova, slam, spiral, barrage
     }
   }
@@ -252,6 +253,9 @@
         if (sys.hazards) {
           for (let k = 0; k < e.spotCount; k++) sys.hazards.tornado(e.spots[2 * k], e.spots[2 * k + 1], a.tornado, actionDamage(e, a), e.serial);
         }
+        break;
+      case 'mapPattern': // kartenweit um das Ziel (Daten: js/data/mapPatterns.js)
+        if (sys.hazards) sys.hazards.mapPattern(G.mapPatterns[a.pattern], p.x, p.y, actionDamage(e, a), e.serial);
         break;
       case 'vortex': // Sog: e.stateDuration s ziehen, dann Druckwelle (updateChannel)
         e.state = 'channel';

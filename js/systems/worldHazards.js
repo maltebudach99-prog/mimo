@@ -18,7 +18,10 @@
 //                                              höchstens PULL_CAP → wer wegläuft, kommt immer frei
 //   wall(a, b, daten, damageMult, owner)       Stromwand zwischen zwei Gegnern (Blitzstäben); fällt weg, sobald einer stirbt.
 //                                              daten: { delay (Vorwarnung), life, width, hitEvery, damage }
-//   clearOwner(serial)                         Wirbel und Wände eines Gegners entfernen (bei seinem Tod)
+//   clearOwner(serial)                         Wirbel, Wände und Muster eines Gegners entfernen (bei seinem Tod)
+//   mapPattern(daten, x, y, damageMult, owner) kartenweites Muster um (x, y), Daten in js/data/mapPatterns.js; immer nur
+//                                              eines gleichzeitig (patternBusy()). Ruhepunkte/Lücken sind ab der Vorwarnung
+//                                              sichtbar, Treffer über enemySystem.hitArea() an Spieler und Verbündeten
 //
 // daten: { fromWave, fullWave, heavy, gust, strikes }
 //   interval [a, b]   Pause in Sekunden bei fromWave (a) bis fullWave (b), ±20 % Zufall
@@ -40,6 +43,9 @@
   const PULL_CAP = 0.6;        // stärkster Sog als Anteil des Lauftempos (alle Quellen zusammen)
   const TORNADO_CAP = 4;       // so viele Wirbel gleichzeitig
   const WIND = '#bfe9ff';      // Wind hellblau
+  const MAX_SAFE = 8;          // Ruhepunkte je Muster
+  const PATTERN_LINGER = 0.4;  // so lange bleibt ein Einschlagmuster nach dem Treffer sichtbar
+  const WALL_OUTER = 600;      // so weit über die Arena hinaus reicht die Sturmwand
 
   const lerp = (r, k) => r[0] + (r[1] - r[0]) * k;
   const jitter = () => 0.8 + Math.random() * 0.4;
@@ -60,6 +66,7 @@
       this.wind = { active: false, time: 0, data: null, heavy: null, dx: 1, dy: 0, angle: 0 };
       this.tornados = new G.Pool(() => ({ x: 0, y: 0, prevX: 0, prevY: 0, dirX: 1, dirY: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 4, TORNADO_CAP);
       this.walls = new G.Pool(() => ({ a: null, b: null, aSerial: 0, bSerial: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 8, 32);
+      this.patterns = new G.Pool(() => ({ data: null, x: 0, y: 0, time: 0, damage: 0, owner: 0, angle: 0, offset: 0, hit: false, hitTimer: 0, safe: new Float32Array(2 * MAX_SAFE), safeCount: 0 }), 1, 2);
       this.pullX = 0; // Sog dieses Ticks (Anteile des Lauftempos), angewandt in update()
       this.pullY = 0;
       this.cfg = null;
@@ -84,7 +91,178 @@
       this.bolts.releaseAll();
       this.tornados.releaseAll();
       this.walls.releaseAll();
+      this.patterns.releaseAll();
       this.pullX = this.pullY = 0;
+    }
+
+    // ---------- Kartenweite Muster (seit 0.4) ----------
+
+    patternBusy() {
+      return this.patterns.active.length > 0;
+    }
+
+    mapPattern(data, x, y, damageMult, owner) {
+      if (this.patternBusy()) return null;
+      const pt = this.patterns.acquire();
+      if (!pt) return null;
+      pt.data = data;
+      pt.x = x;
+      pt.y = y;
+      pt.time = 0;
+      pt.damage = (data.damage === undefined ? 1 : data.damage) * damageMult;
+      pt.owner = owner || 0;
+      pt.angle = Math.random() * Math.PI;
+      pt.offset = Math.random();
+      pt.hit = false;
+      pt.hitTimer = 0;
+      pt.safeCount = 0;
+      if (data.kind === 'field') this._planSafe(pt);
+      else if (data.kind === 'gale') {
+        this.gust(data.gust, Math.random() * TAU);
+        this.volley(x, y, data.debris.count, data.debris, damageMult);
+      }
+      if (this.audio) this.audio.play('windGust');
+      return pt;
+    }
+
+    // Ruhepunkte: der erste höchstens safe.near vom Spieler entfernt, die übrigen verteilt (nicht überlappend, auf der Karte)
+    _planSafe(pt) {
+      const s = pt.data.safe;
+      const W = this.world.width;
+      const H = this.world.height;
+      const m = s.radius + 10;
+      const n = Math.min(s.count, MAX_SAFE);
+      for (let k = 0; k < n; k++) {
+        for (let tries = 0; tries < 12; tries++) {
+          const a = Math.random() * TAU;
+          const d = k === 0 ? s.near * (0.45 + 0.55 * Math.random()) : s.radius * 2.5 + Math.random() * (s.spread - s.radius * 2.5);
+          let x = pt.x + Math.cos(a) * d;
+          let y = pt.y + Math.sin(a) * d;
+          if (k === 0) { // am Kartenrand nach innen ziehen, Abstand bleibt ≤ near
+            x = Math.max(m, Math.min(W - m, x));
+            y = Math.max(m, Math.min(H - m, y));
+          } else if (x < m || y < m || x > W - m || y > H - m) continue;
+          let free = true;
+          for (let i = 0; i < pt.safeCount && free; i++) free = (pt.safe[2 * i] - x) ** 2 + (pt.safe[2 * i + 1] - y) ** 2 >= (s.radius * 2.4) ** 2;
+          if (!free) continue;
+          pt.safe[2 * pt.safeCount] = x;
+          pt.safe[2 * pt.safeCount + 1] = y;
+          pt.safeCount++;
+          break;
+        }
+      }
+    }
+
+    _patternEnd(d) {
+      if (d.kind === 'wall') return d.windup + d.duration;
+      if (d.kind === 'gale') return d.gust.windup + d.gust.duration;
+      return d.windup + PATTERN_LINGER;
+    }
+
+    // Aktueller Radius der Sturmwand
+    wallRadius(pt) {
+      const d = pt.data;
+      return Math.max(d.minRadius, d.arena - d.speed * Math.max(0, pt.time - d.windup));
+    }
+
+    // Liegt (x, y) im gefährlichen Teil des Musters? r = Trefferrand des Ziels (wie bei allen Bodenangriffen)
+    inDanger(pt, x, y, r) {
+      const d = pt.data;
+      const dx = x - pt.x;
+      const dy = y - pt.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      switch (d.kind) {
+        case 'field': {
+          if (dist > d.arena) return false;
+          const sr = d.safe.radius - r; // ganz im Ruhepunkt
+          for (let i = 0; i < pt.safeCount; i++) {
+            const sx = x - pt.safe[2 * i];
+            const sy = y - pt.safe[2 * i + 1];
+            if (sx * sx + sy * sy <= sr * sr) return false;
+          }
+          return true;
+        }
+        case 'grid': {
+          if (dist > d.arena) return false;
+          const c = Math.cos(pt.angle);
+          const s = Math.sin(pt.angle);
+          const u = dx * c + dy * s + pt.offset * d.cell;
+          const v = -dx * s + dy * c + pt.offset * d.cell;
+          const half = d.width / 2 + r;
+          const du = Math.abs(u - Math.round(u / d.cell) * d.cell);
+          const dv = Math.abs(v - Math.round(v / d.cell) * d.cell);
+          return du <= half || dv <= half;
+        }
+        case 'rings': {
+          if (dist > d.arena) return false;
+          const period = d.band + d.gap;
+          const ph = (dist + pt.offset * period) % period; // Ringe liegen bei [0, band) jeder Periode
+          return ph < d.band + r || ph > period - r;
+        }
+        case 'wall':
+          return pt.time >= d.windup && dist >= this.wallRadius(pt) - r && dist <= d.arena + WALL_OUTER;
+        default:
+          return false;
+      }
+    }
+
+    _hitPattern(pt) {
+      const sys = this.enemySystem;
+      const p = this.player;
+      const r = p.radius * HIT_EDGE;
+      if (!p.dead && this.inDanger(pt, p.x, p.y, r)) sys.hitArea(p.x, p.y, 0, pt.damage, null, null, 0);
+      const allies = sys.allies;
+      if (allies) {
+        const list = allies.active;
+        for (let i = list.length - 1; i >= 0; i--) {
+          const s = list[i];
+          if (this.inDanger(pt, s.x, s.y, s.radius * HIT_EDGE)) sys.hitArea(s.x, s.y, 0, pt.damage, null, null, 0);
+        }
+      }
+    }
+
+    // Sichtbare Einschläge: zufällige gefährliche Punkte im Umkreis des Spielers (Bildschirm)
+    _patternBolts(pt) {
+      const d = pt.data;
+      const p = this.player;
+      let n = 0;
+      for (let tries = 0; tries < d.bolts * 4 && n < d.bolts; tries++) {
+        const a = Math.random() * TAU;
+        const dist = 60 + Math.random() * 640;
+        const x = p.x + Math.cos(a) * dist;
+        const y = p.y + Math.sin(a) * dist * 0.7;
+        if (!this.inDanger(pt, x, y, 0)) continue;
+        this._bolt(x, y, 52, x, y - 260);
+        if (this.particles && n % 3 === 0) this.particles.burst('stormSpark', x, y, 6);
+        n++;
+      }
+      if (this.audio) this.audio.play('thunder');
+      if (this.camera) this.camera.shake(0.35);
+    }
+
+    _updatePatterns(dt) {
+      const list = this.patterns.active;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const pt = list[i];
+        const d = pt.data;
+        pt.time += dt;
+        if (pt.time >= this._patternEnd(d)) {
+          this.patterns.releaseAt(i);
+          continue;
+        }
+        if (d.kind === 'wall') {
+          if (pt.time < d.windup) continue;
+          pt.hitTimer -= dt;
+          if (pt.hitTimer <= 0) {
+            pt.hitTimer = d.hitEvery;
+            this._hitPattern(pt);
+          }
+        } else if (d.kind !== 'gale' && !pt.hit && pt.time >= d.windup) {
+          pt.hit = true;
+          this._hitPattern(pt);
+          this._patternBolts(pt);
+        }
+      }
     }
 
     // ---------- Mini-Bosse: Wirbel, Sog, Stromwände ----------
@@ -149,6 +327,8 @@
       for (let i = t.length - 1; i >= 0; i--) if (t[i].owner === owner) this.tornados.releaseAt(i);
       const w = this.walls.active;
       for (let i = w.length - 1; i >= 0; i--) if (w[i].owner === owner) this.walls.releaseAt(i);
+      const m = this.patterns.active;
+      for (let i = m.length - 1; i >= 0; i--) if (m[i].owner === owner) this.patterns.releaseAt(i);
     }
 
     _wallIntact(w) {
@@ -399,6 +579,7 @@
       if (this.wind.active) this._updateWind(dt);
       if (this.tornados.active.length) this._updateTornados(dt);
       if (this.walls.active.length) this._updateWalls(dt);
+      if (this.patterns.active.length) this._updatePatterns(dt);
       this._applyPull(dt); // Sog der Wirbel und des Gegners (Aktion vortex), nach der eigenen Bewegung
       const list = this.strikes.active;
       for (let i = list.length - 1; i >= 0; i--) {
@@ -509,6 +690,7 @@
         ctx.lineTo(s.x, s.y);
         ctx.stroke();
       }
+      if (this.patterns.active.length) this._renderPatternGround(ctx);
       this._renderTornadoGround(ctx);
       this._renderWallWarnings(ctx);
       const w = this.wind;
@@ -540,6 +722,7 @@
       if (w.active) this._renderStreaks(ctx, viewX, viewY, viewW, viewH);
       if (this.walls.active.length) this._renderWalls(ctx);
       if (this.tornados.active.length) this._renderTornados(ctx);
+      if (this.patterns.active.length) this._renderPatternTop(ctx);
       const bolts = this.bolts.active;
       for (let i = 0; i < bolts.length; i++) this._renderBolt(ctx, bolts[i]);
     }
@@ -610,6 +793,134 @@
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    // Kartenweite Muster am Boden: Gefahr orange (wird bis zum Einschlag kräftiger), danach kurz hell nachglühend
+    _renderPatternGround(ctx) {
+      const list = this.patterns.active;
+      for (let i = 0; i < list.length; i++) {
+        const pt = list[i];
+        const d = pt.data;
+        if (d.kind === 'gale') continue; // Pfeile und Windstreifen zeichnet der Wind
+        const u = Math.min(1, pt.time / d.windup);
+        const struck = pt.time >= d.windup && d.kind !== 'wall';
+        const a = struck ? 0.5 * Math.max(0, 1 - (pt.time - d.windup) / PATTERN_LINGER) : 0.08 + 0.22 * u;
+        const fill = struck ? `rgba(255, 236, 160, ${a})` : `rgba(255, 90, 40, ${a})`;
+        ctx.save();
+        if (d.kind === 'field') {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
+          for (let k = 0; k < pt.safeCount; k++) {
+            ctx.moveTo(pt.safe[2 * k] + d.safe.radius, pt.safe[2 * k + 1]);
+            ctx.arc(pt.safe[2 * k], pt.safe[2 * k + 1], d.safe.radius, 0, TAU);
+          }
+          ctx.fillStyle = fill;
+          ctx.fill('evenodd');
+        } else if (d.kind === 'grid' || d.kind === 'rings') {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
+          ctx.clip();
+          ctx.strokeStyle = fill;
+          ctx.beginPath();
+          if (d.kind === 'grid') {
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(pt.angle);
+            ctx.lineWidth = d.width;
+            const n = Math.ceil(d.arena / d.cell) + 1;
+            for (let m = -n; m <= n; m++) {
+              const c = (m - pt.offset) * d.cell;
+              ctx.moveTo(c, -d.arena); ctx.lineTo(c, d.arena);
+              ctx.moveTo(-d.arena, c); ctx.lineTo(d.arena, c);
+            }
+            ctx.stroke();
+          } else {
+            const period = d.band + d.gap;
+            ctx.lineWidth = d.band;
+            const n = Math.ceil(d.arena / period) + 1;
+            for (let m = 0; m <= n; m++) {
+              const r = (m - pt.offset) * period + d.band / 2;
+              if (r <= d.band / 2) continue;
+              ctx.moveTo(pt.x + r, pt.y);
+              ctx.arc(pt.x, pt.y, r, 0, TAU);
+            }
+            ctx.stroke();
+          }
+        } else if (d.kind === 'wall' && pt.time >= d.windup) {
+          const R = this.wallRadius(pt);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, d.arena + WALL_OUTER, 0, TAU);
+          ctx.moveTo(pt.x + R, pt.y);
+          ctx.arc(pt.x, pt.y, R, 0, TAU);
+          ctx.fillStyle = 'rgba(28, 38, 66, 0.55)';
+          ctx.fill('evenodd');
+          ctx.lineCap = 'round';
+          for (let k = 0; k < 10; k++) { // drehende Windbänder in der Wand (Wind hellblau)
+            const start = this.time * 1.6 + (TAU * k) / 10;
+            ctx.strokeStyle = k % 2 ? 'rgba(191, 233, 255, 0.55)' : 'rgba(230, 247, 255, 0.35)';
+            ctx.lineWidth = 3 + (k % 3);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, R + 18 + (k % 4) * 22, start, start + 0.5);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(255, 110, 50, 0.85)'; // Rand der Gefahr
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, R, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (!struck && d.kind !== 'wall') { // Rand der Arena
+          ctx.strokeStyle = `rgba(255, 120, 50, ${0.3 + 0.5 * u})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Über allem: Ruhepunkte bzw. ruhige Mitte – immer sichtbar, auch unter Gegnern
+    _renderPatternTop(ctx) {
+      const list = this.patterns.active;
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 7);
+      for (let i = 0; i < list.length; i++) {
+        const pt = list[i];
+        const d = pt.data;
+        if (d.kind === 'field' && pt.time < d.windup) {
+          for (let k = 0; k < pt.safeCount; k++) {
+            const x = pt.safe[2 * k];
+            const y = pt.safe[2 * k + 1];
+            ctx.fillStyle = `rgba(157, 255, 200, ${0.1 + 0.08 * pulse})`;
+            ctx.strokeStyle = `rgba(220, 255, 236, ${0.7 + 0.3 * pulse})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(x, y, d.safe.radius, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+            ctx.lineWidth = 2;
+            ctx.beginPath(); // Kreuz in der Mitte: „hier hin“
+            ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y);
+            ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10);
+            ctx.stroke();
+          }
+        } else if (d.kind === 'wall') {
+          const R = pt.time < d.windup ? d.minRadius : Math.max(d.minRadius, this.wallRadius(pt));
+          ctx.setLineDash([10, 10]);
+          ctx.strokeStyle = `rgba(220, 255, 236, ${0.45 + 0.3 * pulse})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, d.minRadius, 0, TAU);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (pt.time < d.windup) { // Vorwarnung: hier beginnt die Wand
+            ctx.strokeStyle = `rgba(255, 120, 50, ${0.4 + 0.5 * (pt.time / d.windup)})`;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(R, d.arena), 0, TAU);
+            ctx.stroke();
+          }
+        }
+      }
     }
 
     // Stromwände in der Vorwarnung: gestrichelte orange Linie von Stab zu Stab
@@ -743,6 +1054,8 @@
   }
 
   WorldHazards.PULL_CAP = PULL_CAP;
+  WorldHazards.HIT_EDGE = HIT_EDGE;
+  WorldHazards.MAX_SAFE = MAX_SAFE;
   WorldHazards.TORNADO_CAP = TORNADO_CAP;
   G.WorldHazards = WorldHazards;
 })();

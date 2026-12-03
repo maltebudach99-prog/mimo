@@ -29,7 +29,7 @@ Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfi
 geschafft!“); nicht gebaut.
 
 ## Nächster Schritt: Nutzer testet Etappe D Teil 1, danach D Teil 2 (Aeryx, `mapPattern`, MIMO-Waffen-Bonus)
-**D Teil 1 ist gebaut, noch nicht abgenommen** (3 Commits, `docs/technik.md` Abschnitt 3 „Phasen“ und „Aktionen der Mini-Bosse“):
+**D Teil 1 ist abgenommen** (03.12.2026, vom Nutzer gespielt: „Spieltest war gut, passt alles“; 3 Commits, `docs/technik.md` Abschnitt 3 „Phasen“ und „Aktionen der Mini-Bosse“):
 1. Phasen-System `phases: [{ threshold, patterns|abilities, … }]`, `enrage` bleibt Sonderfall (intern eine Phase ohne Pause, alte Bosse
    unverändert). Boss-Balken zeigt alle Schwellen, Wechsel = Zustand `phase` (Standard 0,8 s), höchstens 1 s unverwundbar.
 2. Aktionen `tornado`, `vortex`, `rods` (Wirbel/Sog/Stromwände in `worldHazards.js`, Sog gedeckelt auf 60 % Lauftempo). Blitzstab

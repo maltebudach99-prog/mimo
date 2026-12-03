@@ -18,6 +18,7 @@
   <script src="../js/core/i18n.js"></script>
   <script src="../js/data/classes.js"></script>
   <script src="../js/data/enemies.js"></script>
+  <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/waves.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/utils/base64.js"></script>
@@ -707,6 +708,137 @@
       env.hz.stop(); env.sys.clear();
       assert(env.hz.tornados.active.length === 0 && env.hz.walls.active.length === 0 && env.hz.pullX === 0 && env.sys.props === 0 && env.sys.aliveCount() === 0, 'Reste nach stop/clear');
       assert(e2 && !env.sys.featured, 'Boss-Balken bleibt');
+    });
+
+    // ----- Kartenweite Muster (0.4 Teil D2): Daten js/data/mapPatterns.js, Logik worldHazards.mapPattern -----
+    const PATTERNS = Object.values(G.mapPatterns);
+    // Kürzester Weg aus der Gefahr: strahlenförmig in 72 Richtungen suchen (Spieler = Mustermitte, wie im Spiel)
+    function escapeDist(hz, pt, x, y, r) {
+      if (!hz.inDanger(pt, x, y, r)) return 0;
+      let best = Infinity;
+      for (let k = 0; k < 72; k++) {
+        const a = (k / 72) * Math.PI * 2;
+        for (let d = 2; d < best && d < 1200; d += 2) if (!hz.inDanger(pt, x + Math.cos(a) * d, y + Math.sin(a) * d, r)) { best = d; break; }
+      }
+      return best;
+    }
+
+    test('Kartenweite Muster: Daten vollständig, Vorwarnung ≥ 1 s, sichere Zone für die langsamste Klasse erreichbar (rechnerisch)', () => {
+      const env = withHazards(makeWorld('warrior', true));
+      const hz = env.hz, p = env.player;
+      const r = p.radius * G.WorldHazards.HIT_EDGE;
+      const notes = [];
+      for (const d of PATTERNS) {
+        assert(['field', 'grid', 'rings', 'wall', 'gale'].includes(d.kind), `${d.id}: Art ${d.kind}`);
+        assert(d.windup >= 1 && d.damage > 0, `${d.id}: Vorwarnung ${d.windup} s / Schaden`);
+        const way = SLOWEST * (d.windup - 0.25); // 0,25 s Reaktionszeit
+        if (d.kind === 'gale') {
+          // Trümmer gegen den Orkan: Weg mit dem eigenen Spieleranteil des Windes
+          const w = SLOWEST * (1 - d.gust.playerShare) * (d.debris.windup - 0.25);
+          assert(d.gust.playerShare < 1 && d.debris.windup >= 1 && w >= d.debris.radius + r, `${d.id}: Trümmer ${w.toFixed(0)} px < ${d.debris.radius + r}`);
+          assert(d.debris.gap >= 2 * p.radius, `${d.id}: Lücke zwischen den Trümmern zu klein`);
+          notes.push(`${d.id}: ${w.toFixed(0)}/${(d.debris.radius + r).toFixed(0)} px`);
+          continue;
+        }
+        if (d.kind === 'wall') {
+          assert(d.speed <= SLOWEST * 0.5 && d.minRadius >= 200 && d.minRadius < d.arena, `${d.id}: Wand ${d.speed} px/s, Mitte ${d.minRadius}`);
+          notes.push(`${d.id}: Wand ${d.speed}/${SLOWEST} px/s, Mitte ${d.minRadius}`);
+          continue;
+        }
+        if (d.kind === 'field') assert(d.safe.count >= 3 && d.safe.count <= G.WorldHazards.MAX_SAFE && d.safe.radius >= 2 * p.radius, `${d.id}: Ruhepunkte`);
+        // 60 echte Muster an verschiedenen Orten (auch Ecken): schlimmster Fluchtweg
+        let worst = 0;
+        const spots = [[W / 2, H / 2], [120, 120], [W - 120, H - 120], [W - 120, 120]];
+        for (let n = 0; n < 60; n++) {
+          const [x, y] = spots[n % 4];
+          hz.stop();
+          const pt = hz.mapPattern(d, x, y, 10, 1);
+          assert(pt, `${d.id}: startet nicht`);
+          worst = Math.max(worst, escapeDist(hz, pt, x, y, r));
+        }
+        hz.stop();
+        assert(worst <= way, `${d.id}: Fluchtweg ${worst.toFixed(0)} px > ${way.toFixed(0)} px`);
+        notes.push(`${d.id}: ${worst.toFixed(0)}/${way.toFixed(0)} px`);
+      }
+      return notes.join(' · ');
+    });
+
+    test('Kartenweite Muster: erst Vorwarnung, dann ein Treffer nur über hitArea; Ausweichen schützt; nur eines gleichzeitig', () => {
+      const notes = [];
+      for (const d of PATTERNS.filter((x) => x.kind !== 'gale')) {
+        // Stehen bleiben in der Gefahr
+        const env = withHazards(makeWorld('warrior', true));
+        const hz = env.hz, p = env.player;
+        const g = guardHits(env);
+        const r = p.radius * G.WorldHazards.HIT_EDGE;
+        const pt = hz.mapPattern(d, p.x, p.y, 10, 1);
+        assert(hz.patternBusy() && hz.mapPattern(G.mapPatterns.skyRift, p.x, p.y, 10, 1) === null, `${d.id}: zweites Muster gleichzeitig`);
+        // in die Gefahr stellen (Wand: an den Rand)
+        if (d.kind === 'wall') { p.x = pt.x + d.arena - 40; p.y = pt.y; }
+        else { let k = 0; while (!hz.inDanger(pt, p.x, p.y, r) && k++ < 400) p.x += 3; }
+        const hold = { x: p.x, y: p.y };
+        for (let t = 0; t < d.windup - DT * 1.5; t += DT) { hz.update(DT); p.x = hold.x; p.y = hold.y; }
+        assert(g.hits === 0, `${d.id}: trifft in der Vorwarnung`);
+        for (let t = 0; t < 1; t += DT) { hz.update(DT); p.x = hold.x; p.y = hold.y; }
+        assert(g.hits >= 1 && g.outside === 0, `${d.id}: ${g.hits} Treffer, außerhalb hitArea ${g.outside}`);
+        if (d.kind !== 'wall') assert(g.hits === 1, `${d.id}: ${g.hits} Treffer statt 1`);
+        // Ausweichen: rechtzeitig auf den nächsten sicheren Punkt
+        const env2 = withHazards(makeWorld('warrior', true));
+        const g2 = guardHits(env2);
+        const p2 = env2.player;
+        const pt2 = env2.hz.mapPattern(d, p2.x, p2.y, 10, 1);
+        let tx = p2.x, ty = p2.y;
+        if (d.kind === 'field') { tx = pt2.safe[0]; ty = pt2.safe[1]; }
+        else if (d.kind !== 'wall') {
+          let best = Infinity;
+          for (let k = 0; k < 72; k++) {
+            const a = (k / 72) * Math.PI * 2;
+            for (let s = 0; s < best && s < 1200; s += 2) {
+              const x = p2.x + Math.cos(a) * s, y = p2.y + Math.sin(a) * s;
+              if (!env2.hz.inDanger(pt2, x, y, r + 2)) { best = s; tx = x; ty = y; break; }
+            }
+          }
+        }
+        const total = (d.kind === 'wall' ? d.windup + 4 : d.windup + 0.6);
+        for (let t = 0; t < total; t += DT) {
+          if (t > 0.25) { const dx = tx - p2.x, dy = ty - p2.y, l = Math.hypot(dx, dy); if (l > 1) { const s = Math.min(l, SLOWEST * DT); p2.x += (dx / l) * s; p2.y += (dy / l) * s; } }
+          env2.hz.update(DT);
+        }
+        assert(g2.hits === 0, `${d.id}: trotz Ausweichen ${g2.hits} Treffer`);
+        notes.push(d.id);
+      }
+      return notes.join(', ');
+    });
+
+    test('Kartenweite Muster: Gegneraktion löst aus, Aufräumen bei Tod, Niederlage, Weltwechsel und Laden', () => {
+      const env = withHazards(makeWorld('warrior', true));
+      const PAT = { type: 'mapPattern', windup: 0.6, cooldown: 8, pattern: 'thunderNet' };
+      const e = caster(env, PAT, 300);
+      runH(env, PAT.windup + 0.2);
+      assert(env.hz.patterns.active.length === 1 && env.hz.patterns.active[0].owner === e.serial, 'Aktion startet kein Muster');
+      // Tod des Auslösers nimmt sein Muster mit, fremde bleiben
+      e.takeDamage(1e9);
+      runH(env, 0.05);
+      assert(env.hz.patterns.active.length === 0, 'Muster bleibt nach dem Tod');
+      env.hz.mapPattern(G.mapPatterns.stormHeart, env.player.x, env.player.y, 10, 999999);
+      env.hz.clearOwner(123);
+      assert(env.hz.patterns.active.length === 1, 'fremdes Muster entfernt');
+      // Orkan: Wind + Trümmer laufen über die vorhandenen Bausteine
+      env.hz.stop();
+      env.hz.mapPattern(G.mapPatterns.greatGale, env.player.x, env.player.y, 10, 7);
+      assert(env.hz.strikes.active.length >= 3, `Orkan ohne Trümmer (${env.hz.strikes.active.length})`);
+      env.hz.stop(); env.sys.clear();
+      assert(env.hz.patterns.active.length === 0 && env.hz.strikes.active.length === 0, 'Reste nach stop/clear');
+      // jedes Muster lässt sich in Vorwarnung, Treffer und Nachklang zeichnen
+      const ctx = document.createElement('canvas').getContext('2d');
+      for (const d of PATTERNS) {
+        env.hz.stop();
+        env.hz.mapPattern(d, env.player.x, env.player.y, 10, 7);
+        for (let t = 0; t < 4; t += 0.25) { for (let i = 0; i < 15; i++) env.hz.update(DT); env.hz.renderGround(ctx); env.hz.renderTop(ctx, env.player.x - 640, env.player.y - 400, 1280, 800); }
+      }
+      env.hz.stop();
+      // jedes in den Gegnerdaten genannte Muster existiert
+      for (const d of ENEMIES) for (const a of allActions(d)) if (a.type === 'mapPattern') assert(G.mapPatterns[a.pattern], `${d.id}: Muster ${a.pattern} fehlt`);
     });
 
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {
