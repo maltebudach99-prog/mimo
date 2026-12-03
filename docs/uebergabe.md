@@ -22,10 +22,10 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Test von Etappe B Teil 1 mit echtem Controller durch den Nutzer, danach B Teil 2 (neue Sitzung)
-**B Teil 1 ist gebaut** (`docs/technik.md` Abschnitt 9 „Steuerung“): Aktionen statt fester Tasten, Speicherformat 16 (vollständig für Teil 1 und 2:
+## Nächster Schritt: Etappe B Teil 2
+**B Teil 1 ist abgenommen** (03.12.2026, vom Nutzer mit PS5-Controller getestet: DualSense, Kabel, Opera; `docs/technik.md` Abschnitt 9 „Steuerung“): Aktionen statt fester Tasten, Speicherformat 16 (vollständig für Teil 1 und 2:
 `bindings`, `aimAssist`, `deadzone`, `vibration`), Controller im Kampf. Die Gamepad API ist unter `file://` in Edge verfügbar (geprüft ohne echten
-Controller); Firefox und Chrome waren nicht installiert. Ohne Standard-Zuordnung kommt ein Hinweis statt falscher Knöpfe.
+Controller); Firefox und Chrome waren nicht installiert. Xbox-Controller, Steam Deck und Bluetooth sind noch nicht getestet. Ohne Standard-Zuordnung kommt ein Hinweis statt falscher Knöpfe.
 **Für B Teil 2 offen:** Menüs per Controller (`focusNav.move/activate/back`, Aktionen `nav*`, `confirm`, `back`, `tabNext` sind schon belegt, aber
 noch nicht angeschlossen), Stufenaufstieg/Klassenwahl/Niederlage/Titelbildschirm brauchen bis dahin Maus oder Tastatur; X (Item-Aktion), Ansicht-Taste
 (Menü-Übersicht) und Steuerkreuz (Schnellmenüs) als Aktionen ergänzen; Symbole je Gerät statt `SLOT_KEYS`/`hud-key`/`pause.controls`; Oberfläche
