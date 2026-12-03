@@ -1,4 +1,4 @@
-// Einstellungen: Lautstärke, Effektqualität, Schadenszahlen, Bildschirmwackeln.
+// Einstellungen: Lautstärke, Effektqualität, Schadenszahlen, Bildschirmwackeln, Steuerung.
 // Werden gespeichert und überstehen "Spielstand zurücksetzen" (reset() behält die Werte).
 (function () {
   'use strict';
@@ -24,6 +24,7 @@
       let v = value;
       if (typeof def[key] === 'number') v = Math.max(0, Math.min(1, Number(value) || 0));
       else if (typeof def[key] === 'boolean') v = !!value;
+      else if (key === 'bindings') v = G.controls.normalize(value); // immer ein neues, geprüftes Objekt
       else if (key === 'quality' && !this.data.quality[value]) return false;
       this.values[key] = v;
       for (const fn of this.listeners) fn(key, v);

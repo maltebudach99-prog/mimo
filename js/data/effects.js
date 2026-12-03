@@ -121,6 +121,10 @@
     damageNumbers: true,
     screenShake: true,
     ultimatePortrait: true, // ab 0.4; fehlt in älteren Ständen → Standard
+    bindings: Object.freeze({}), // eigene Tasten-/Controller-Belegung, geprüft von js/core/controls.js
+    aimAssist: true,        // Controller: leichte Zielhilfe
+    deadzone: 0.2,          // Controller: Totzone der Sticks
+    vibration: true,        // Controller: Vibration
   };
 
   function deepFreeze(obj) {

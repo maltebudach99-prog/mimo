@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 15,
+    CURRENT_VERSION: 16,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -194,6 +194,18 @@
         });
         const lost = !!ultimate && !!d.progression && d.progression.level >= 18; // vorher ab Stufe 18 nutzbar
         if (s && (lost || freed.some((n) => n > 0))) s.notice = { ultimate: lost, soulBlade: freed };
+        return save;
+      },
+      // 15 → 16 (Spielversion 0.4): Steuerung in den Einstellungen – eigene Belegung (nur Abweichungen vom Standard, siehe
+      // js/core/controls.js) und Controller-Werte. Der Gerätestand (gilt für alle Plätze) ergänzt fehlende Werte beim Laden.
+      15: function (save) {
+        const d = save.data;
+        if (!d.settings || typeof d.settings !== 'object') d.settings = {}; // fehlende Werte → Standard
+        const s = d.settings;
+        if (!s.bindings || typeof s.bindings !== 'object' || Array.isArray(s.bindings)) s.bindings = {};
+        if (typeof s.aimAssist !== 'boolean') s.aimAssist = true;
+        if (typeof s.deadzone !== 'number') s.deadzone = 0.2;
+        if (typeof s.vibration !== 'boolean') s.vibration = true;
         return save;
       },
     }),

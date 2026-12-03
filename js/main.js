@@ -254,6 +254,7 @@
     combat.damageNumbers.enabled = settings.get('damageNumbers');
     camera.shakeEnabled = settings.get('screenShake');
     if (!camera.shakeEnabled) camera.trauma = 0;
+    G.controls.setBindings(settings.get('bindings'));
     audio.applyVolume();
   }
   settings.onChange(applySettings);

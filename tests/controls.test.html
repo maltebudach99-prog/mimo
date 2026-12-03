@@ -138,6 +138,41 @@
       for (const bad of [null, 7, 'x', [], { keys: null, pad: [] }, { keys: { toString: ['KeyX'] } }]) { C.setBindings(bad); assert(JSON.stringify(C.bindings) === '{}', JSON.stringify(bad)); }
     });
 
+    await test('Speicherformat 16: Belegung, Zielhilfe, Totzone, Vibration mit Standardwerten; Ungültiges wird ersetzt', () => {
+      const M = G.saveMigrations;
+      const mig = (settings) => G.SaveFormat.migrateSave({ game: G.config.gameId, version: 15, data: settings === undefined ? {} : { settings } }, 16, M.steps).save.data.settings;
+      assert(M.CURRENT_VERSION >= 16, 'Version');
+      assert(JSON.stringify(mig({ quality: 'low' })) === '{"quality":"low","bindings":{},"aimAssist":true,"deadzone":0.2,"vibration":true}', JSON.stringify(mig({ quality: 'low' })));
+      const own = mig({ bindings: { keys: { menuSkills: ['KeyZ'] } }, aimAssist: false, deadzone: 0.3, vibration: false });
+      assert(own.bindings.keys.menuSkills[0] === 'KeyZ' && !own.aimAssist && own.deadzone === 0.3 && !own.vibration, 'eigene Werte');
+      assert(mig(undefined).deadzone === 0.2 && JSON.stringify(mig({ bindings: [1] }).bindings) === '{}', 'fehlend/ungültig');
+    });
+
+    await test('Belegung und Controller-Werte überleben Speichern und Laden, gelten für das Gerät und überstehen „Zurücksetzen“', () => {
+      const S = g.settings;
+      S.set('bindings', { keys: { menuSkills: ['KeyZ'], quatsch: ['KeyX'] } });
+      S.set('aimAssist', false);
+      S.set('deadzone', 0.3);
+      S.set('vibration', false);
+      assert(C.keys('menuSkills').join() === 'KeyZ', 'wirkt nicht sofort');
+      g.saveManager.save('test');
+      const slot = JSON.parse(localStorage.getItem(G.config.save.storageKey)).data.settings;
+      const device = JSON.parse(localStorage.getItem(G.config.save.globalKey)).data.settings;
+      for (const d of [slot, device]) assert(JSON.stringify(d.bindings) === '{"keys":{"menuSkills":["KeyZ"]}}' && d.aimAssist === false && d.deadzone === 0.3 && d.vibration === false, JSON.stringify(d));
+      S.set('bindings', {});
+      S.set('deadzone', 0.2);
+      assert(C.keys('menuSkills').join() === 'KeyK', 'zurück auf Standard');
+      g.saveManager.load();
+      assert(C.keys('menuSkills').join() === 'KeyZ' && S.get('deadzone') === 0.3 && !S.get('aimAssist') && !S.get('vibration'), 'nach dem Laden');
+      S.set('bindings', null);
+      assert(JSON.stringify(S.get('bindings')) === '{}', 'null');
+      S.set('aimAssist', true);
+      S.set('deadzone', 0.2);
+      S.set('vibration', true);
+      g.saveManager.save('test');
+      assert(!g.loop.paused, 'pausiert: ' + [...g.loop.pauseReasons]);
+    });
+
     //MEHR
 
     await test('Keine Fehler im Spiel', () => assert(!errors.length, errors.join(' | ')));
