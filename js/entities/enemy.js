@@ -5,11 +5,14 @@
   const G = (window.G = window.G || {});
 
   const MAX_ACTIONS = 8;
+  const MAX_SPOTS = 8; // höchstens so viele Blitzstäbe/Wirbel je Aktion
   let nextSerial = 1;
 
   class Enemy {
     constructor() {
       this.cooldowns = new Float32Array(MAX_ACTIONS); // pro Aktion (attack = 0, abilities = 1…)
+      this.spots = new Float32Array(2 * MAX_SPOTS);   // Orte von Blitzstäben/Wirbeln, beim Ausholen festgelegt (seit 0.4)
+      this.spotCount = 0;
       this.def = null;
       this.alive = false;
       this.markTaken = 1;
@@ -54,6 +57,7 @@
       this.aimX = 0;     // Mitte der Blitzlinie (strikeLine), festgelegt beim Ausholen
       this.aimY = 0;
       this.aimStep = 0;  // Abstand ihrer Kreise
+      this.spotCount = 0;
       this.channelTimer = 0;
       this.channelAngle = 0;
       this.channelShots = 0;
@@ -119,7 +123,7 @@
 
     // Leichter Rückschlag weg von (fromX, fromY). Bosse kaum, Ansturm gar nicht.
     knockback(fromX, fromY, force) {
-      if (!this.alive || this.state === 'charge') return;
+      if (!this.alive || this.state === 'charge' || this.def.behavior === 'static') return; // Blitzstäbe stecken fest
       const cat = this.def.category;
       const k = cat === 'boss' ? 0.1 : cat === 'miniboss' ? 0.25 : cat === 'elite' || cat === 'strong' ? 0.5 : 1;
       const dx = this.x - fromX;
@@ -246,5 +250,6 @@
   }
 
   Enemy.MAX_ACTIONS = MAX_ACTIONS;
+  Enemy.MAX_SPOTS = MAX_SPOTS;
   G.Enemy = Enemy;
 })();

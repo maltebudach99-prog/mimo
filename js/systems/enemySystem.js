@@ -35,6 +35,7 @@
       this.allies = null;    // optional: G.SummonSystem – Gegner greifen auch Verbündete an (Patch 0.3)
 
       this.pool = new G.Pool(() => new G.Enemy(), 32, HARD_CAP);
+      this.props = 0; // aktive Hindernisse (def.prop, z. B. Blitzstäbe)
       this.hostile = new G.Pool(
         () => ({ kind: '', color: '', x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, angle: 0, radius: 0, damage: 0, effect: null, life: 0 }),
         64,
@@ -56,8 +57,9 @@
       return this.pool.active;
     }
 
+    // Ohne Hindernisse wie Blitzstäbe (def.prop): zählen nicht als Gegner der Welle
     aliveCount() {
-      return this.pool.active.length;
+      return this.pool.active.length - this.props;
     }
 
     canSpawnMore() {
@@ -75,6 +77,7 @@
       // Bosse/Mini-Bosse: eigenes Leben-Wachstum und Schaden ohne den Grundschaden-Faktor der Standardgegner
       const s = isBossLike && scaling.bossHpMult ? { hpMult: scaling.bossHpMult, damageMult: scaling.bossDamageMult || scaling.damageMult, rewardMult: scaling.rewardMult, itemLevel: scaling.itemLevel, rarityBoost: scaling.rarityBoost } : scaling;
       e.spawn(def, x, y, s, options);
+      if (def.prop) this.props++;
       if (isBossLike) this.featured = e;
       if (this.particles) this.particles.burst('spawn', x, y, isBossLike ? 30 : 8, def.visual.aura || null);
       if (def.category === 'boss') {
@@ -233,13 +236,21 @@
       this.groundAoes.releaseAll();
       this.effects.releaseAll();
       this.featured = null;
+      this.props = 0;
     }
 
     // ---------- Tod & Belohnung ----------
 
     _handleDeath(e) {
       const def = e.def;
+      if (def.prop) { // Hindernis (Blitzstab): zerfällt ohne Belohnung, Talente und Quests merken nichts
+        this.props--;
+        this.spawnEffect('death', e.x, e.y, e.radius + 6, 0.35, def.visual.accent || def.visual.body);
+        if (this.particles) this.particles.burst('stormSpark', e.x, e.y, 10);
+        return;
+      }
       if (e === this.featured) this.featured = null;
+      if (this.hazards && (def.category === 'boss' || def.category === 'miniboss')) this.hazards.clearOwner(e.serial); // Wirbel, Wände
       if (!e.noReward) this._grantRewards(e);
 
       if (def.onDeath && def.onDeath.split) {
@@ -385,16 +396,16 @@
           const pb = overlap - pa;
           const nx = dx / d;
           const ny = dy / d;
-          if (a.state !== 'charge') {
+          if (a.state !== 'charge' && a.def.behavior !== 'static') { // Blitzstäbe bleiben stehen
             a.x -= nx * pa;
             a.y -= ny * pa;
           }
-          if (b.state !== 'charge') {
+          if (b.state !== 'charge' && b.def.behavior !== 'static') {
             b.x += nx * pb;
             b.y += ny * pb;
           }
         }
-        if (a.state === 'charge') continue;
+        if (a.state === 'charge' || a.def.behavior === 'static') continue;
         const dx = a.x - p.x;
         const dy = a.y - p.y;
         const minD = a.radius + p.radius;

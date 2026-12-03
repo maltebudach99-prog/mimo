@@ -159,6 +159,7 @@
     'enemy.thunderShaman': 'Donnerschamane',
     'enemy.stormGolem': 'Blitzgolem',
     'enemy.thunderCloud': 'Gewitterwolke',
+    'enemy.lightningRod': 'Blitzstab',
     'material.thunderStone.name': 'Gewitterstein',
     'material.thunderStone.text': 'Knistert in der Hand. Vom Sturmgipfel.',
     'material.lightningHeart.name': 'Blitzherz',

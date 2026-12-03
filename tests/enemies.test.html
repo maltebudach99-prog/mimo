@@ -36,6 +36,7 @@
   <script src="../js/systems/pickups.js"></script>
   <script src="../js/systems/enemyAI.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
+  <script src="../js/systems/worldHazards.js"></script>
   <script src="../js/systems/waves.js"></script>
   <script>
     'use strict';
@@ -56,6 +57,22 @@
     const W = cfg.world.width, H = cfg.world.height;
     const S1 = { hpMult: 1, damageMult: 1, rewardMult: 1 };
     const ENEMIES = Object.values(G.enemies);
+    // Alle Aktionen eines Gegners: Grundangriff, Fähigkeiten, Bossmuster und die Listen aller Phasen
+    function allActions(d) {
+      const out = d.behavior === 'boss' ? [...d.patterns] : [d.attack, ...d.abilities];
+      for (const p of d.phases || []) out.push(...(p.patterns || []), ...(p.abilities || []));
+      if (d.enrage) out.push(...d.enrage.extraPatterns);
+      return out.filter(Boolean);
+    }
+    function withHazards(env) {
+      env.hz = new G.WorldHazards({ world: env.world, player: env.player, enemySystem: env.sys });
+      env.sys.hazards = env.hz;
+      return env;
+    }
+    function runH(env, seconds, each) {
+      const ticks = Math.round(seconds / DT);
+      for (let i = 0; i < ticks; i++) { env.sys.update(DT); env.hz.update(DT); if (each) each(i); }
+    }
 
     // Testwelt: Spieler in der Mitte, Gegnersystem, Fortschritt, Beute
     function makeWorld(classId = 'warrior', immortal = false) {
@@ -120,8 +137,8 @@
     });
 
     test('Jeder Gegner hat vollständige, gültige Werte', () => {
-      const behaviors = ['chase', 'zigzag', 'kite', 'boss'];
-      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine'];
+      const behaviors = ['chase', 'zigzag', 'kite', 'boss', 'static'];
+      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods'];
       const kinds = ['arrow', 'bone', 'feather', 'orb', 'shard'];
       for (const d of ENEMIES) {
         const id = d.id;
@@ -132,8 +149,8 @@
           const m = d.movement;
           assert(m && m.minRange < m.preferredRange && m.preferredRange < m.maxRange, `${id}: movement`);
         }
-        const list = d.behavior === 'boss' ? d.patterns : [d.attack, ...d.abilities];
-        for (const a of list) {
+        if (d.behavior === 'static') assert(d.prop && !d.spawn && d.lifetime > 0, `${id}: Hindernis braucht prop, lifetime und spawn: null`);
+        for (const a of allActions(d)) {
           assert(actions.includes(a.type), `${id}: Aktion ${a.type}`);
           assert(a.windup >= 0.2, `${id}: ${a.type} ohne ausreichende Vorwarnung (${a.windup})`);
           if (a.projectile) assert(kinds.includes(a.projectile.kind) && a.projectile.speed > 0, `${id}: Geschoss`);
@@ -527,6 +544,166 @@
       }
     });
 
+    // ----- Neue Aktionen (0.4 Teil D): Wirbel, Sog + Druckwelle, Blitzstäbe -----
+    const SLOWEST = Math.min(...Object.values(G.classes).map((c) => c.stats.speed));
+    const PULL_CAP = G.WorldHazards.PULL_CAP;
+    const T_DATA = { radius: 34, pullRadius: 240, pull: 0.45, speed: 50, turn: 1.4, life: 6, form: 0.7, hitEvery: 0.6, damage: 0.5 };
+    const TORNADO = { type: 'tornado', windup: 0.6, cooldown: 4, range: 700, count: 2, tornado: T_DATA };
+    const VORTEX = { type: 'vortex', windup: 0.7, cooldown: 6, duration: 1.8, pullRadius: 400, pull: 0.5, radius: 140, push: 200, damageMult: 1.2 };
+    const RODS = { type: 'rods', windup: 0.8, cooldown: 12, range: 700, count: 4, ring: 220, minion: 'lightningRod', wall: { delay: 1.2, life: 7, width: 10, hitEvery: 0.5, damage: 0.6 } };
+    function caster(env, action, dist = 260) {
+      const e = spawnDef(env, phaseDef({ abilities: [action], attack: Object.assign({}, MELEE, { range: 1 }) }));
+      e.x = e.prevX = env.player.x + dist;
+      e.speed = 0;
+      e.cooldowns.fill(0);
+      e.cooldowns[0] = 1e9; // kein Grundangriff (der trifft absichtlich ohne hitArea)
+      return e;
+    }
+    // Jeder Spielerschaden muss aus sys.hitArea() kommen
+    function guardHits(env) {
+      const g = { inside: 0, outside: 0, hits: 0 };
+      const real = env.sys.hitArea.bind(env.sys);
+      let depth = 0;
+      env.sys.hitArea = (...a) => { depth++; try { return real(...a); } finally { depth--; } };
+      const take = env.player.takeDamage.bind(env.player);
+      env.player.takeDamage = (...a) => { g.hits++; if (depth) g.inside++; else g.outside++; return take(...a); };
+      return g;
+    }
+
+    test('Neue Aktionen in den Daten: Vorwarnung ≥ 0,2 s, langsamer als jede Klasse, immer ein Ausweg (rechnerisch)', () => {
+      const notes = [];
+      for (const d of [...ENEMIES, phaseDef({ abilities: [TORNADO, VORTEX, RODS] })]) for (const a of allActions(d)) {
+        if (a.type === 'tornado') {
+          const t = a.tornado;
+          assert(a.windup >= 0.2 && t.form >= 0.2, `${d.id}: Wirbel ohne Vorwarnung`);
+          assert(t.speed < SLOWEST * (1 - PULL_CAP), `${d.id}: Wirbel ${t.speed} px/s holt die langsamste Klasse trotz Sog ein`);
+          assert(t.pull <= PULL_CAP && PULL_CAP < 1, `${d.id}: Sog zu stark`);
+          assert((a.count || 1) <= G.Enemy.MAX_SPOTS && (a.count || 1) <= G.WorldHazards.TORNADO_CAP, `${d.id}: zu viele Wirbel`);
+          notes.push(`${d.id}: Wirbel ${t.speed} px/s`);
+        } else if (a.type === 'vortex') {
+          // Schlimmster Fall: direkt am Gegner. Weg bis zur Druckwelle gegen den stärksten Sog, 0,25 s Reaktionszeit
+          const way = SLOWEST * (1 - PULL_CAP) * (a.windup + a.duration - 0.25);
+          assert(a.windup >= 0.2 && way >= a.radius + 20, `${d.id}: Sog ${way.toFixed(0)} px Weg < Druckwelle ${a.radius}`);
+          notes.push(`${d.id}: Sog ${way.toFixed(0)}/${a.radius} px`);
+        } else if (a.type === 'rods') {
+          const rod = G.enemies[a.minion];
+          const way = SLOWEST * (a.windup + a.wall.delay - 0.25);
+          assert(rod && rod.prop && rod.behavior === 'static', `${d.id}: ${a.minion} ist kein Hindernis`);
+          assert(a.windup >= 0.2 && a.wall.delay >= 0.2, `${d.id}: Stromwand ohne Vorwarnung`);
+          assert(way >= a.ring + 30, `${d.id}: aus der Mitte ${way.toFixed(0)} px < Ring ${a.ring}`);
+          assert(a.wall.delay + a.wall.life <= rod.lifetime && a.count >= 3 && a.count <= G.Enemy.MAX_SPOTS, `${d.id}: Wände/Stäbe`);
+          notes.push(`${d.id}: Ring ${a.ring}, Weg ${way.toFixed(0)} px`);
+        }
+      }
+      return notes.join(' · ');
+    });
+
+    test('Wirbel: Vorschau = Entstehungsort, folgt langsam, Sog lässt entkommen, Treffer nur über hitArea', () => {
+      const env = withHazards(makeWorld('warrior', true));
+      const p = env.player;
+      const g = guardHits(env);
+      const e = caster(env, TORNADO, 300);
+      let spots = null;
+      runH(env, 1, () => { if (!spots && e.state === 'windup' && e.action === TORNADO) spots = Array.from(e.spots.slice(0, 2 * e.spotCount)); });
+      assert(spots && spots.length === 4, 'keine Vorschau');
+      const t = env.hz.tornados.active;
+      assert(t.length === 2, `${t.length} Wirbel`);
+      for (let k = 0; k < 2; k++) assert(Math.hypot(t[k].x - spots[2 * k], t[k].y - spots[2 * k + 1]) < 30, 'Wirbel nicht am angekündigten Ort');
+      // Während der Entstehung zieht und trifft er nicht
+      const hp0 = p.hp, x0 = p.x;
+      env.hz.update(DT);
+      assert(p.hp === hp0 && Math.abs(p.x - x0) < 0.01, 'trifft schon in der Vorwarnung');
+      // Spieler steht im Sogbereich und läuft mit dem Tempo der langsamsten Klasse weg
+      env.sys.clear(); // nur die Wirbel bleiben
+      env.hz.tornados.releaseAt(1);
+      const w = t[0];
+      w.time = T_DATA.form; w.x = p.x - 120; w.y = p.y;
+      const d0 = Math.hypot(p.x - w.x, p.y - w.y);
+      for (let i = 0; i < 240; i++) { p.x += SLOWEST * DT; env.hz.update(DT); }
+      const d1 = Math.hypot(p.x - w.x, p.y - w.y);
+      assert(d1 > d0 + 150, `kommt nicht frei: ${d0.toFixed(0)} → ${d1.toFixed(0)} px`);
+      // Stillstehen im Kern: wird getroffen, aber nur über hitArea
+      w.x = p.x; w.y = p.y; w.time = T_DATA.form + 1;
+      for (let i = 0; i < 90; i++) env.hz.update(DT);
+      assert(g.hits > 0 && g.outside === 0, `Treffer ${g.hits}, außerhalb hitArea ${g.outside}`);
+      return `Abstand ${d0.toFixed(0)} → ${d1.toFixed(0)} px in 4 s`;
+    });
+
+    test('Sog + Druckwelle: Vorwarnung, wer wegläuft entkommt, wer stehen bleibt wird getroffen und weggestoßen', () => {
+      const env = withHazards(makeWorld('warrior', true));
+      const p = env.player;
+      const g = guardHits(env);
+      const e = caster(env, VORTEX, 120);
+      // Stehen bleiben
+      let warned = 0;
+      runH(env, VORTEX.windup + VORTEX.duration + 0.3, () => { if (e.action === VORTEX && (e.state === 'windup' || e.state === 'channel')) warned += DT; });
+      assert(warned >= VORTEX.windup + VORTEX.duration - 0.05, `Vorwarnung nur ${warned.toFixed(2)} s`);
+      assert(g.hits === 1 && g.outside === 0, `${g.hits} Treffer, außerhalb hitArea ${g.outside}`);
+      assert(Math.hypot(p.pushX || 0, p.pushY || 0) > 0 || Math.hypot(p.x - e.x, p.y - e.y) > 120, 'kein Stoß');
+      // Weglaufen (direkt neben dem Gegner)
+      const env2 = withHazards(makeWorld('warrior', true));
+      const g2 = guardHits(env2);
+      const e2 = caster(env2, VORTEX, 60);
+      const p2 = env2.player;
+      runH(env2, VORTEX.windup + VORTEX.duration + 0.3, (i) => { if (i > 15) { const dx = p2.x - e2.x, dy = p2.y - e2.y, l = Math.hypot(dx, dy) || 1; p2.x += (dx / l) * SLOWEST * DT; p2.y += (dy / l) * SLOWEST * DT; } });
+      assert(g2.hits === 0, 'trotz Weglaufen getroffen');
+      return `Abstand beim Knall ${Math.hypot(p2.x - e2.x, p2.y - e2.y).toFixed(0)} px (Druckwelle ${VORTEX.radius})`;
+    });
+
+    test('Blitzstäbe: Vorschau = Stäbe, Wände nach Vorwarnung, zerstörter Stab öffnet eine Lücke, keine Belohnung', () => {
+      const env = withHazards(makeWorld('warrior', true));
+      const p = env.player;
+      const g = guardHits(env);
+      const e = caster(env, RODS, 300);
+      let spots = null;
+      runH(env, RODS.windup + 0.2, () => { if (!spots && e.state === 'windup' && e.action === RODS) spots = Array.from(e.spots.slice(0, 2 * e.spotCount)); });
+      const rods = env.sys.enemies.filter((x) => x.def.id === 'lightningRod');
+      assert(spots && rods.length === RODS.count, `${rods.length} Stäbe`);
+      for (const r of rods) assert(spots.some((v, i) => i % 2 === 0 && Math.hypot(r.x - v, r.y - spots[i + 1]) < 1), 'Stab nicht am angekündigten Ort');
+      assert(env.hz.walls.active.length === RODS.count, `${env.hz.walls.active.length} Wände`);
+      assert(env.sys.aliveCount() === 1, `Stäbe zählen als Gegner: ${env.sys.aliveCount()}`);
+      assert(g.hits === 0, 'Wand trifft vor der Vorwarnung');
+      // Stab steht fest
+      const r0 = rods[0], rx = r0.x;
+      r0.knockback(r0.x - 50, r0.y, 400); env.sys.update(DT);
+      assert(r0.x === rx, 'Stab bewegt sich');
+      // Spieler in die Wand stellen: Treffer erst nach der Vorwarnung, nur über hitArea
+      const a = env.hz.walls.active[0];
+      p.x = (a.a.x + a.b.x) / 2; p.y = (a.a.y + a.b.y) / 2;
+      runH(env, RODS.wall.delay + 0.3, () => { p.x = (a.a.x + a.b.x) / 2; p.y = (a.a.y + a.b.y) / 2; });
+      assert(g.hits > 0 && g.outside === 0, `Wand: ${g.hits} Treffer, außerhalb hitArea ${g.outside}`);
+      // Stab zerstören: beide anliegenden Wände reißen auf, keine XP, kein Kill-Ereignis
+      const xp = env.progression.xp, kills = env.events.killed.length;
+      r0.takeDamage(1e9);
+      env.sys.update(DT); env.hz.update(DT);
+      assert(env.hz.walls.active.length === RODS.count - 2, `${env.hz.walls.active.length} Wände nach dem Zerstören`);
+      assert(!env.hz.walls.active.some((w) => w.a === r0 || w.b === r0), 'Wand am zerstörten Stab');
+      assert(env.progression.xp === xp && env.events.killed.length === kills && env.sys.props === RODS.count - 1, 'Belohnung/Zählung für den Stab');
+      // Nach der Lebenszeit vergehen Wände und Stäbe
+      e.cooldowns[1] = 1e9;
+      runH(env, G.enemies.lightningRod.lifetime);
+      assert(env.hz.walls.active.length === 0 && env.sys.props === 0, 'Stäbe/Wände bleiben');
+    });
+
+    test('Aufräumen: Tod des Mini-Bosses, Niederlage, Weltwechsel und Laden (stop + clear) entfernen Wirbel, Sog, Stäbe und Wände', () => {
+      const env = withHazards(makeWorld('warrior', true));
+      const e = caster(env, RODS, 300);
+      runH(env, RODS.windup + 0.1);
+      env.hz.tornado(e.x, e.y, T_DATA, 5, e.serial);
+      env.hz.tornado(e.x, e.y, T_DATA, 5, 999999); // fremder Wirbel bleibt
+      assert(env.sys.props === RODS.count && env.hz.walls.active.length && env.hz.tornados.active.length === 2);
+      e.takeDamage(1e9);
+      runH(env, 0.1);
+      assert(env.sys.props === 0 && env.hz.walls.active.length === 0 && env.hz.tornados.active.length === 1, `nach dem Tod: ${env.sys.props} Stäbe, ${env.hz.walls.active.length} Wände, ${env.hz.tornados.active.length} Wirbel`);
+      // Niederlage/Weltwechsel/Laden rufen hazards.stop() und enemySystem.clear()
+      const e2 = caster(env, RODS, 300);
+      runH(env, RODS.windup + 0.1);
+      env.hz.pull(env.player.x + 50, env.player.y, 200, 0.5);
+      env.hz.stop(); env.sys.clear();
+      assert(env.hz.tornados.active.length === 0 && env.hz.walls.active.length === 0 && env.hz.pullX === 0 && env.sys.props === 0 && env.sys.aliveCount() === 0, 'Reste nach stop/clear');
+      assert(e2 && !env.sys.featured, 'Boss-Balken bleibt');
+    });
+
     test('Boss besiegt: Trophäe, Münzregen, Diener verschwinden', () => {
       const env = makeWorld('warrior', true);
       const b = env.sys.spawnEnemy('boneKing', env.player.x + 250, env.player.y, S1);
@@ -550,13 +727,18 @@
       canvas.width = 400; canvas.height = 400;
       const ctx = canvas.getContext('2d');
       for (const d of ENEMIES) {
-        const env = makeWorld('mage', true);
+        const env = withHazards(makeWorld('mage', true)); // mit Gefahrensystem: auch Blitze, Wirbel, Sog und Stäbe
         const e = env.sys.spawnEnemy(d.id, env.player.x + 200, env.player.y, S1);
+        const draw = (alpha) => {
+          const vx = env.player.x - 200, vy = env.player.y - 200;
+          ctx.setTransform(1, 0, 0, 1, -vx, -vy);
+          env.hz.renderGround(ctx); env.sys.render(ctx, alpha, vx, vy, 400, 400); env.hz.renderTop(ctx, vx, vy, 400, 400);
+        };
         try {
-          run(env, 10, (i) => { if (i % 30 === 0) env.sys.render(ctx, 1, env.player.x - 200, env.player.y - 200, 400, 400); });
-          e.takeDamage(e.hp * 0.6); // Wut-Phase/Teilung auslösen
-          run(env, 5);
-          env.sys.render(ctx, 0.5, env.player.x - 200, env.player.y - 200, 400, 400);
+          runH(env, 10, (i) => { if (i % 30 === 0) draw(1); });
+          e.takeDamage(e.hp * 0.6); // Wut-Phase/Phasen/Teilung auslösen
+          runH(env, 5, (i) => { if (i % 30 === 0) draw(1); });
+          draw(0.5);
         } catch (err) {
           throw new Error(`${d.id}: ${err.message}`);
         }

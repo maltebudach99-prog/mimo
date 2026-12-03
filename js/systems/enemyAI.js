@@ -14,7 +14,36 @@
   const RECOVER = Object.freeze({
     melee: 0.25, shoot: 0.2, explode: 0, charge: 0.5, blink: 0.3,
     summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3, groundStrike: 0.4, strikeLine: 0.5,
+    tornado: 0.4, vortex: 0.6, rods: 0.5,
   });
+  const SPOT_MARGIN = 60; // Blitzstäbe und Wirbel nie direkt am Kartenrand
+
+  function setSpot(e, k, x, y, world) {
+    e.spots[2 * k] = Math.max(SPOT_MARGIN, Math.min(world.width - SPOT_MARGIN, x));
+    e.spots[2 * k + 1] = Math.max(SPOT_MARGIN, Math.min(world.height - SPOT_MARGIN, y));
+  }
+
+  // Orte für rods (Ring um das Ziel) und tornado (Fächer vor dem Gegner): beim Ausholen festgelegt,
+  // die Vorschau (enemyVisuals) zeigt genau diese Punkte
+  function planSpots(e, a, sys) {
+    const t = target(e, sys);
+    const n = Math.min(a.count || 1, e.spots.length / 2);
+    e.spotCount = n;
+    if (a.type === 'rods') {
+      const rot = Math.random() * TAU;
+      for (let k = 0; k < n; k++) {
+        const ang = rot + (TAU * k) / n;
+        setSpot(e, k, t.x + Math.cos(ang) * a.ring, t.y + Math.sin(ang) * a.ring, sys.world);
+      }
+      return;
+    }
+    const base = Math.atan2(t.y - e.y, t.x - e.x);
+    const d = e.radius + a.tornado.radius + 30;
+    for (let k = 0; k < n; k++) {
+      const ang = base + (k - (n - 1) / 2) * 0.9;
+      setSpot(e, k, e.x + Math.cos(ang) * d, e.y + Math.sin(ang) * d, sys.world);
+    }
+  }
 
   // Aktuelles Ziel (Spieler oder Verbündeter, gesetzt in update über sys.targetFor)
   function target(e, sys) {
@@ -121,6 +150,9 @@
       case 'summon': return sys.countMinions(e.serial) < a.maxMinions && sys.canSpawnMore();
       case 'groundStrike':
       case 'strikeLine': return dist <= a.range && !!sys.hazards && !sys.hazards.busy(a.strike.count * (a.lines || 1));
+      case 'tornado': return dist <= a.range && !!sys.hazards && sys.hazards.canAddTornados(a.count || 1);
+      case 'vortex': return dist <= a.pullRadius && !!sys.hazards;
+      case 'rods': return dist <= a.range && !!sys.hazards && sys.countMinions(e.serial) === 0 && sys.hazards.wallsOf(e.serial) === 0;
       default: return dist <= (a.range || 600); // nova, slam, spiral, barrage
     }
   }
@@ -142,6 +174,8 @@
       e.chargeDirX = dx / len;
       e.chargeDirY = dy / len;
       e.facing = Math.atan2(dy, dx);
+    } else if (a.type === 'rods' || a.type === 'tornado') {
+      planSpots(e, a, sys); // Vorschau = spätere Stäbe/Wände bzw. Wirbel
     }
   }
 
@@ -214,6 +248,30 @@
           for (let k = 0; k < (a.lines || 1); k++) sys.hazards.strikeLine(e.aimX, e.aimY, line + (k * Math.PI) / 2, a.strike, actionDamage(e, a), null, k > 0);
         }
         break;
+      case 'tornado': // wandernde Wirbel an den angekündigten Orten (count > 1: gefächert)
+        if (sys.hazards) {
+          for (let k = 0; k < e.spotCount; k++) sys.hazards.tornado(e.spots[2 * k], e.spots[2 * k + 1], a.tornado, actionDamage(e, a), e.serial);
+        }
+        break;
+      case 'vortex': // Sog: e.stateDuration s ziehen, dann Druckwelle (updateChannel)
+        e.state = 'channel';
+        e.stateTime = e.stateDuration = a.duration;
+        return;
+      case 'rods': { // Blitzstäbe im Ring, benachbarte verbinden sich zu Stromwänden
+        if (!sys.hazards) break;
+        let first = null;
+        let prev = null;
+        for (let k = 0; k < e.spotCount; k++) {
+          const rod = sys.spawnEnemy(a.minion, e.spots[2 * k], e.spots[2 * k + 1], e.scaling, { summoned: true, ownerSerial: e.serial, noReward: true });
+          if (!rod) break;
+          sys.spawnEffect('slam', rod.x, rod.y, 30, 0.3, '#ffe98a');
+          if (prev) sys.hazards.wall(prev, rod, a.wall, actionDamage(e, a), e.serial);
+          else first = rod;
+          prev = rod;
+        }
+        if (first && prev && first !== prev && e.spotCount > 2) sys.hazards.wall(prev, first, a.wall, actionDamage(e, a), e.serial); // Ring schließen
+        break;
+      }
       case 'charge':
         e.state = 'charge';
         e.stateTime = e.stateDuration = a.duration;
@@ -290,8 +348,28 @@
     enterRecover(e, a);
   }
 
+  // Druckwelle am Ende des Sogs: Schaden über hitArea, Stoß nur, wenn der Treffer beim Spieler ankam
+  function vortexBlast(e, sys, a) {
+    const p = sys.player;
+    const before = p.hp;
+    hitArea(sys, e.x, e.y, a.radius, actionDamage(e, a), a.effect || null, null);
+    if (a.push && p.hp < before) p.pushFrom(e.x, e.y, a.push);
+    sys.spawnEffect('slam', e.x, e.y, a.radius, 0.35, '#bfe9ff'); // Wind hellblau
+    if (sys.particles) sys.particles.burst('smoke', e.x, e.y, 10);
+    if (sys.camera) sys.camera.shake(0.3);
+  }
+
   function updateChannel(e, dt, sys) {
     const a = e.action;
+    if (a.type === 'vortex') {
+      if (sys.hazards) sys.hazards.pull(e.x, e.y, a.pullRadius, a.pull);
+      e.stateTime -= dt;
+      if (e.stateTime <= 0) {
+        vortexBlast(e, sys, a);
+        enterRecover(e, a);
+      }
+      return;
+    }
     e.channelTimer -= dt;
     if (a.type === 'spiral') {
       while (e.channelTimer <= 0) {
@@ -505,6 +583,13 @@
 
     // Zustände: Schaden über Zeit, Verlangsamung, Betäubung
     if (updateStatuses(e, dt, sys)) return; // gestorben
+    if (def.behavior === 'static') { // Blitzstab u. Ä.: steht nur da, vergeht nach def.lifetime s
+      if (def.lifetime && e.spawnAge >= def.lifetime) {
+        e.noReward = true;
+        e.alive = false;
+      }
+      return;
+    }
     checkPhase(e, sys);
     if (e.stunTime > 0) {
       e.stunTime -= dt;

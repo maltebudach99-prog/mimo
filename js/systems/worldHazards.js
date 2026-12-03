@@ -10,6 +10,16 @@
 //   discharge(x, y, radius, kette, damageMult) Entladung, die auf die nächsten Gegner überspringt
 //   Die letzten vier nutzt auch die Gegner-KI (Aktionen groundStrike, strikeLine, explode mit chain).
 //
+// Seit 0.4 Teil D (Mini-Bosse), ebenfalls von stop() aufgeräumt:
+//   tornado(x, y, daten, damageMult, owner)    wandernder Wirbel: folgt dem Spieler langsamer als jede Klasse, zieht an, trifft
+//                                              alle hitEvery s, was im Kern steht. daten: { radius, pullRadius, pull, speed, turn,
+//                                              life, form (Vorwarnung), hitEvery, damage }
+//   pull(x, y, radius, anteil)                 Sog zum Punkt für diesen Tick (Anteil am Lauftempo); alle Sogquellen zusammen
+//                                              höchstens PULL_CAP → wer wegläuft, kommt immer frei
+//   wall(a, b, daten, damageMult, owner)       Stromwand zwischen zwei Gegnern (Blitzstäben); fällt weg, sobald einer stirbt.
+//                                              daten: { delay (Vorwarnung), life, width, hitEvery, damage }
+//   clearOwner(serial)                         Wirbel und Wände eines Gegners entfernen (bei seinem Tod)
+//
 // daten: { fromWave, fullWave, heavy, gust, strikes }
 //   interval [a, b]   Pause in Sekunden bei fromWave (a) bis fullWave (b), ±20 % Zufall
 //   heavy             Anteil der Wirkung je Gegnerkategorie (Schub und Blitzschaden), sonst 1
@@ -27,6 +37,9 @@
   const STREAKS = 46;
   const HIT_EDGE = 0.5;       // Anteil des Spielerradius, der bei Einschlägen zählt (wie bei allen Bodenangriffen)
   const ENEMY_STRIKE_CAP = 36; // so viele Warnkreise gleichzeitig, dann warten Gegner mit neuen Blitzen
+  const PULL_CAP = 0.6;        // stärkster Sog als Anteil des Lauftempos (alle Quellen zusammen)
+  const TORNADO_CAP = 4;       // so viele Wirbel gleichzeitig
+  const WIND = '#bfe9ff';      // Wind hellblau
 
   const lerp = (r, k) => r[0] + (r[1] - r[0]) * k;
   const jitter = () => 0.8 + Math.random() * 0.4;
@@ -45,6 +58,10 @@
       this.strikes = new G.Pool(() => ({ x: 0, y: 0, radius: 0, delay: 0, time: 0, damage: 0, share: 0, heavy: null, linked: false, linkX: 0, linkY: 0, arc: false, silent: false }), 8, 96);
       this.bolts = new G.Pool(() => ({ x: 0, y: 0, fromX: 0, fromY: 0, radius: 0, time: 0, bend: new Float32Array(BOLT_POINTS) }), 8, 96);
       this.wind = { active: false, time: 0, data: null, heavy: null, dx: 1, dy: 0, angle: 0 };
+      this.tornados = new G.Pool(() => ({ x: 0, y: 0, prevX: 0, prevY: 0, dirX: 1, dirY: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 4, TORNADO_CAP);
+      this.walls = new G.Pool(() => ({ a: null, b: null, aSerial: 0, bSerial: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 8, 32);
+      this.pullX = 0; // Sog dieses Ticks (Anteile des Lauftempos), angewandt in update()
+      this.pullY = 0;
       this.cfg = null;
       this.time = 0;
     }
@@ -65,6 +82,170 @@
       this.wind.active = false;
       this.strikes.releaseAll();
       this.bolts.releaseAll();
+      this.tornados.releaseAll();
+      this.walls.releaseAll();
+      this.pullX = this.pullY = 0;
+    }
+
+    // ---------- Mini-Bosse: Wirbel, Sog, Stromwände ----------
+
+    tornado(x, y, data, damageMult, owner) {
+      const t = this.tornados.acquire();
+      if (!t) return null;
+      t.x = t.prevX = Math.max(data.radius, Math.min(this.world.width - data.radius, x));
+      t.y = t.prevY = Math.max(data.radius, Math.min(this.world.height - data.radius, y));
+      const dx = this.player.x - t.x;
+      const dy = this.player.y - t.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      t.dirX = dx / d;
+      t.dirY = dy / d;
+      t.time = 0;
+      t.hitTimer = 0;
+      t.damage = (data.damage === undefined ? 1 : data.damage) * damageMult;
+      t.owner = owner || 0;
+      t.data = data;
+      return t;
+    }
+
+    canAddTornados(n) {
+      return this.tornados.active.length + n <= TORNADO_CAP;
+    }
+
+    pull(x, y, radius, share) {
+      const p = this.player;
+      const dx = x - p.x;
+      const dy = y - p.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > radius * radius || d2 < 1) return;
+      const d = Math.sqrt(d2);
+      const k = share * (0.6 + 0.4 * (1 - d / radius)); // innen etwas stärker
+      this.pullX += (dx / d) * k;
+      this.pullY += (dy / d) * k;
+    }
+
+    wall(a, b, data, damageMult, owner) {
+      const w = this.walls.acquire();
+      if (!w) return null;
+      w.a = a;
+      w.b = b;
+      w.aSerial = a.serial;
+      w.bSerial = b.serial;
+      w.time = 0;
+      w.hitTimer = 0;
+      w.damage = (data.damage === undefined ? 1 : data.damage) * damageMult;
+      w.owner = owner || 0;
+      w.data = data;
+      return w;
+    }
+
+    wallsOf(owner) {
+      let n = 0;
+      for (let i = 0; i < this.walls.active.length; i++) if (this.walls.active[i].owner === owner) n++;
+      return n;
+    }
+
+    clearOwner(owner) {
+      const t = this.tornados.active;
+      for (let i = t.length - 1; i >= 0; i--) if (t[i].owner === owner) this.tornados.releaseAt(i);
+      const w = this.walls.active;
+      for (let i = w.length - 1; i >= 0; i--) if (w[i].owner === owner) this.walls.releaseAt(i);
+    }
+
+    _wallIntact(w) {
+      return w.a.alive && w.b.alive && w.a.serial === w.aSerial && w.b.serial === w.bSerial; // Pool: gleiche Instanz, anderer Gegner
+    }
+
+    _updateTornados(dt) {
+      const list = this.tornados.active;
+      const p = this.player;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const t = list[i];
+        const d = t.data;
+        t.prevX = t.x;
+        t.prevY = t.y;
+        t.time += dt;
+        if (t.time >= d.form + d.life) {
+          if (this.particles) this.particles.burst('smoke', t.x, t.y, 4);
+          this.tornados.releaseAt(i);
+          continue;
+        }
+        if (t.time < d.form) continue; // Vorwarnung: wächst nur, zieht und trifft noch nicht
+        // Langsam zum Spieler drehen (höchstens turn rad/s) und wandern
+        const dx = p.x - t.x;
+        const dy = p.y - t.y;
+        const want = Math.atan2(dy, dx);
+        const cur = Math.atan2(t.dirY, t.dirX);
+        let diff = want - cur;
+        if (diff > Math.PI) diff -= TAU;
+        else if (diff < -Math.PI) diff += TAU;
+        const turn = Math.max(-d.turn * dt, Math.min(d.turn * dt, diff));
+        t.dirX = Math.cos(cur + turn);
+        t.dirY = Math.sin(cur + turn);
+        t.x = Math.max(d.radius, Math.min(this.world.width - d.radius, t.x + t.dirX * d.speed * dt));
+        t.y = Math.max(d.radius, Math.min(this.world.height - d.radius, t.y + t.dirY * d.speed * dt));
+        this.pull(t.x, t.y, d.pullRadius, d.pull);
+        t.hitTimer -= dt;
+        if (t.hitTimer <= 0) {
+          t.hitTimer = d.hitEvery;
+          this.enemySystem.hitArea(t.x, t.y, d.radius, t.damage, null, null, HIT_EDGE); // Spieler und Verbündete im Kern
+        }
+        if (this.particles) this.particles.maybe(dt * 8, 'smoke', t.x + (Math.random() - 0.5) * d.radius, t.y + (Math.random() - 0.5) * d.radius);
+      }
+    }
+
+    _updateWalls(dt) {
+      const list = this.walls.active;
+      const p = this.player;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const w = list[i];
+        const d = w.data;
+        const intact = this._wallIntact(w);
+        w.time += dt;
+        if (!intact || w.time >= d.delay + d.life) {
+          if (!intact) { // Stab zerstört: die Wand reißt sichtbar auf
+            const mx = (w.a.x + w.b.x) / 2;
+            const my = (w.a.y + w.b.y) / 2;
+            if (this.particles) this.particles.burst('stormSpark', mx, my, 10);
+            this._bolt(mx, my, 26, mx, my);
+          }
+          this.walls.releaseAt(i);
+          continue;
+        }
+        if (w.time < d.delay) continue; // Vorwarnung: gestrichelte Linie
+        w.hitTimer -= dt;
+        if (w.hitTimer > 0 || p.dead) continue;
+        // Nächster Punkt der Wand zum Spieler; Treffer über hitArea (trifft dort auch Verbündete)
+        const ax = w.a.x;
+        const ay = w.a.y;
+        const sx = w.b.x - ax;
+        const sy = w.b.y - ay;
+        const len2 = sx * sx + sy * sy || 1;
+        const u = Math.max(0, Math.min(1, ((p.x - ax) * sx + (p.y - ay) * sy) / len2));
+        const cx = ax + sx * u;
+        const cy = ay + sy * u;
+        const reach = d.width + p.radius * HIT_EDGE;
+        if ((p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy) > reach * reach) continue;
+        w.hitTimer = d.hitEvery;
+        this.enemySystem.hitArea(cx, cy, d.width, w.damage, null, null, HIT_EDGE);
+        if (this.particles) this.particles.burst('stormSpark', cx, cy, 6);
+      }
+    }
+
+    // Gesammelter Sog dieses Ticks: höchstens PULL_CAP des Lauftempos, nie während Sprung/Rolle
+    _applyPull(dt) {
+      let x = this.pullX;
+      let y = this.pullY;
+      this.pullX = this.pullY = 0;
+      const len = Math.sqrt(x * x + y * y);
+      const p = this.player;
+      if (len <= 0 || p.dead || !p.classDef || p.movementLocked) return;
+      if (len > PULL_CAP) {
+        x *= PULL_CAP / len;
+        y *= PULL_CAP / len;
+      }
+      const step = p.getMoveSpeed() * dt;
+      p.x = Math.max(p.radius, Math.min(this.world.width - p.radius, p.x + x * step));
+      p.y = Math.max(p.radius, Math.min(this.world.height - p.radius, p.y + y * step));
     }
 
     // ---------- Auslösen ----------
@@ -216,6 +397,9 @@
         }
       }
       if (this.wind.active) this._updateWind(dt);
+      if (this.tornados.active.length) this._updateTornados(dt);
+      if (this.walls.active.length) this._updateWalls(dt);
+      this._applyPull(dt); // Sog der Wirbel und des Gegners (Aktion vortex), nach der eigenen Bewegung
       const list = this.strikes.active;
       for (let i = list.length - 1; i >= 0; i--) {
         const s = list[i];
@@ -255,7 +439,7 @@
       const enemies = this.enemySystem.enemies;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (e.alive && e.state !== 'charge') this._shift(e, step * this._weight(w.heavy, e));
+        if (e.alive && e.state !== 'charge' && e.def.behavior !== 'static') this._shift(e, step * this._weight(w.heavy, e)); // Blitzstäbe stecken fest
       }
       const allies = this.enemySystem.allies;
       if (allies) for (let i = 0; i < allies.active.length; i++) this._shift(allies.active[i], step);
@@ -325,6 +509,8 @@
         ctx.lineTo(s.x, s.y);
         ctx.stroke();
       }
+      this._renderTornadoGround(ctx);
+      this._renderWallWarnings(ctx);
       const w = this.wind;
       if (!w.active || w.time >= w.data.windup) return;
       // Pfeile in Windrichtung rund um den Spieler, laufen während der Vorwarnung los
@@ -352,8 +538,117 @@
     renderTop(ctx, viewX, viewY, viewW, viewH) {
       const w = this.wind;
       if (w.active) this._renderStreaks(ctx, viewX, viewY, viewW, viewH);
+      if (this.walls.active.length) this._renderWalls(ctx);
+      if (this.tornados.active.length) this._renderTornados(ctx);
       const bolts = this.bolts.active;
       for (let i = 0; i < bolts.length; i++) this._renderBolt(ctx, bolts[i]);
+    }
+
+    // Wirbel am Boden: Vorwarnung (oranger Kreis wächst zum Kern), danach hellblauer Sogbereich
+    _renderTornadoGround(ctx) {
+      const list = this.tornados.active;
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i];
+        const d = t.data;
+        if (t.time < d.form) {
+          const g = this._aoe || (this._aoe = { x: 0, y: 0, radius: 0, time: 0, delay: 1 }); // ohne Allokation je Bild
+          g.x = t.x; g.y = t.y; g.radius = d.radius; g.time = t.time; g.delay = d.form;
+          G.enemyVisuals.drawGroundAoe(ctx, g);
+          ctx.setLineDash([10, 8]);
+          ctx.strokeStyle = 'rgba(255, 130, 60, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, d.pullRadius, 0, TAU);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          continue;
+        }
+        ctx.setLineDash([14, 12]);
+        ctx.lineDashOffset = -this.time * 60;
+        ctx.strokeStyle = 'rgba(191, 233, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, d.pullRadius, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+        // Kern: hier trifft er (orange Rand wie alle Trefferflächen)
+        ctx.fillStyle = 'rgba(255, 90, 40, 0.12)';
+        ctx.strokeStyle = 'rgba(255, 120, 60, 0.6)';
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, d.radius, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Wirbel: drehende hellblaue Windbänder, die nach oben breiter werden
+    _renderTornados(ctx) {
+      const list = this.tornados.active;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i];
+        const d = t.data;
+        const grow = Math.min(1, t.time / d.form);
+        const fade = Math.min(1, (d.form + d.life - t.time) / 0.4);
+        const r = d.radius * (0.4 + 0.6 * grow);
+        ctx.globalAlpha = (0.35 + 0.65 * grow) * fade;
+        for (let k = 0; k < 5; k++) {
+          const lift = k * r * 0.42;
+          const rr = r * (0.55 + k * 0.22);
+          const a = this.time * (7 - k * 0.6) + k * 1.3;
+          ctx.strokeStyle = k % 2 ? WIND : '#e6f7ff';
+          ctx.lineWidth = 4.5 - k * 0.5;
+          ctx.beginPath();
+          ctx.ellipse(t.x + Math.sin(this.time * 3 + k) * 4, t.y - lift, rr, rr * 0.38, 0, a, a + 4.2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(120, 150, 180, 0.8)'; // mitgerissene Steinchen
+        for (let k = 0; k < 4; k++) {
+          const a = this.time * 5 + (TAU * k) / 4;
+          ctx.fillRect(t.x + Math.cos(a) * r * 0.9 - 2, t.y - r * 0.6 + Math.sin(a) * r * 0.35 - 2, 4, 4);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Stromwände in der Vorwarnung: gestrichelte orange Linie von Stab zu Stab
+    _renderWallWarnings(ctx) {
+      const list = this.walls.active;
+      if (!list.length) return;
+      ctx.setLineDash([12, 9]);
+      ctx.lineWidth = 3;
+      for (let i = 0; i < list.length; i++) {
+        const w = list[i];
+        if (w.time >= w.data.delay) continue;
+        ctx.strokeStyle = `rgba(255, 120, 50, ${0.45 + 0.5 * (w.time / w.data.delay)})`;
+        ctx.beginPath();
+        ctx.moveTo(w.a.x, w.a.y);
+        ctx.lineTo(w.b.x, w.b.y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // Aktive Stromwände: gelbweiße, zuckende Blitzbahn mit violettem Schein
+    _renderWalls(ctx) {
+      const list = this.walls.active;
+      const V = G.enemyVisuals;
+      for (let i = 0; i < list.length; i++) {
+        const w = list[i];
+        if (w.time < w.data.delay) continue;
+        const fade = Math.min(1, (w.data.delay + w.data.life - w.time) / 0.4);
+        ctx.globalAlpha = fade;
+        ctx.beginPath();
+        V.zap(ctx, w.a.x, w.a.y, w.b.x, w.b.y, w.data.width * 1.2, this.time + i);
+        V.strokeZap(ctx, '#fff6cf', 3);
+        ctx.beginPath();
+        V.zap(ctx, w.a.x, w.a.y, w.b.x, w.b.y, w.data.width * 0.8, this.time * 1.3 + i + 5);
+        ctx.strokeStyle = '#ffe98a';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
 
     _renderStreaks(ctx, viewX, viewY, viewW, viewH) {
@@ -447,5 +742,7 @@
     }
   }
 
+  WorldHazards.PULL_CAP = PULL_CAP;
+  WorldHazards.TORNADO_CAP = TORNADO_CAP;
   G.WorldHazards = WorldHazards;
 })();

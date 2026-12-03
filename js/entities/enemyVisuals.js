@@ -774,6 +774,42 @@
     }
   }
 
+  // Blitzstab (Draufsicht): Steinsockel mit Blitzrune, leuchtende Spitze, kleine Entladungen
+  function drawLightningRod(ctx, r, t, v) {
+    ctx.beginPath(); // Sockel: Achteck aus Gewitterstein
+    for (let k = 0; k < 8; k++) {
+      const a = (TAU * k) / 8 + TAU / 16;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = v.body;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath(); // Blitzrune
+    ctx.moveTo(-r * 0.15, -r * 0.7);
+    ctx.lineTo(r * 0.25, -r * 0.1);
+    ctx.lineTo(-r * 0.2, r * 0.05);
+    ctx.lineTo(r * 0.15, r * 0.7);
+    strokeZap(ctx, v.accent, 1.8);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 9);
+    circle(ctx, 0, 0, r * (0.75 + 0.15 * pulse), hexAlpha(v.accent, 0.22));
+    circle(ctx, 0, 0, r * 0.38, v.accent, OUTLINE, 1.5); // Spitze
+    circle(ctx, 0, 0, r * 0.18, v.eyes);
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const a = t * 2 + (TAU * k) / 3;
+      zap(ctx, Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35, r * 0.25, t + k);
+    }
+    ctx.strokeStyle = '#fff6cf';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
   function diamond(ctx, w, h, fill) {
     ctx.beginPath();
     ctx.moveTo(h, 0);
@@ -804,6 +840,7 @@
     shaman: drawShaman,
     stormGolem: drawStormGolem,
     thunderCloud: drawThunderCloud,
+    lightningRod: drawLightningRod,
   };
 
   // Detailstufe für große Ansichten (Verbündete auf dem Titelbildschirm), Blick in +x = zum Betrachter
@@ -977,8 +1014,8 @@
 
   // Warnung während der Vorbereitungszeit – zeigt, WO der Angriff gleich trifft
   function drawTelegraph(ctx, e, x, y) {
-    if (e.state !== 'windup' && e.state !== 'charge') return;
     const a = e.action;
+    if (e.state !== 'windup' && e.state !== 'charge' && !(e.state === 'channel' && a.type === 'vortex')) return;
     const progress = e.state === 'windup' ? 1 - e.stateTime / e.stateDuration : 1;
     const alpha = 0.15 + 0.35 * progress;
     ctx.save();
@@ -1036,6 +1073,58 @@
           }
         }
         ctx.stroke();
+        break;
+      }
+      case 'tornado': {
+        // Entstehungsorte: orange Kreise in Kerngröße, die sich füllen
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
+        const r = a.tornado.radius;
+        const sp = e.spots; // beim Ausholen festgelegt (enemyAI)
+        for (let k = 0; k < e.spotCount; k++) {
+          circle(ctx, sp[2 * k], sp[2 * k + 1], r, `rgba(255, 70, 40, ${alpha * 0.6})`, `rgba(255, 120, 60, ${0.5 + 0.5 * progress})`, 2.5);
+          circle(ctx, sp[2 * k], sp[2 * k + 1], r * progress, 'rgba(255, 120, 60, 0.25)');
+        }
+        break;
+      }
+      case 'vortex': {
+        // Sog: hellblaue Windbögen laufen zur Mitte; Druckwelle: oranger Kreis füllt sich bis zum Knall
+        const total = e.state === 'windup' ? progress * 0.3 : 0.3 + 0.7 * (1 - e.stateTime / e.stateDuration);
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 6; k++) {
+          const rr = a.pullRadius * (1 - ((e.animTime * 0.9 + k / 6) % 1));
+          const start = e.animTime * 3 + k * 1.1;
+          ctx.strokeStyle = hexAlpha('#bfe9ff', 0.15 + 0.4 * (1 - rr / a.pullRadius));
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(x, y, rr, start, start + 1.6);
+          ctx.stroke();
+        }
+        circle(ctx, x, y, a.radius, `rgba(255, 60, 30, ${0.08 + 0.2 * total})`, `rgba(255, 110, 50, ${0.5 + 0.5 * total})`, 3);
+        circle(ctx, x, y, a.radius * total, 'rgba(255, 140, 70, 0.22)');
+        break;
+      }
+      case 'rods': {
+        // Wo die Stäbe landen (orange Rauten) und wo sich die Stromwände schließen (gestrichelt)
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
+        ctx.setLineDash([12, 9]);
+        ctx.strokeStyle = `rgba(255, 120, 50, ${0.3 + 0.5 * progress})`;
+        ctx.lineWidth = 2.5;
+        const sp = e.spots;
+        const n = e.spotCount;
+        ctx.beginPath();
+        for (let k = 0; k <= n; k++) {
+          const i = (k % n) * 2;
+          if (k === 0) ctx.moveTo(sp[i], sp[i + 1]);
+          else ctx.lineTo(sp[i], sp[i + 1]);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let k = 0; k < n; k++) {
+          ctx.save();
+          ctx.translate(sp[2 * k], sp[2 * k + 1]);
+          diamond(ctx, 9 + 4 * progress, 9 + 4 * progress, `rgba(255, 120, 50, ${0.5 + 0.4 * progress})`);
+          ctx.restore();
+        }
         break;
       }
       default: {
@@ -1125,5 +1214,6 @@
 
   G.enemyVisuals = Object.freeze({
     SHAPES, drawDetail, draw, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    zap, strokeZap, // Blitzpfade (auch für Stromwände in worldHazards)
   });
 })();

@@ -11,7 +11,13 @@
 //   spawn      { minWave, threat, weight }; null = erscheint nur durch Beschwörung/Teilung
 //   rewards    { xp, glueglue: [min, max], glueglueChance, healChance, manaChance }
 //
-// Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage, groundStrike, strikeLine
+// Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage, groundStrike, strikeLine,
+//                  tornado, vortex, rods (seit 0.4, brauchen js/systems/worldHazards.js)
+//   tornado       wandernde Wirbel: count (Fächer vor dem Gegner), tornado { radius, pullRadius, pull, speed, turn, life, form, hitEvery, damage }
+//   vortex        Sog zum Gegner (duration s, pullRadius, pull = Anteil Lauftempo), danach Druckwelle radius mit push (Pixel)
+//   rods          count Blitzstäbe (minion, prop) im Ring (ring) um das Ziel, Stromwände wall { delay, life, width, hitEvery, damage }
+//   phases        Bosse/Mini-Bosse: [{ threshold, patterns?, abilities?, cooldownMultiplier?, speedMultiplier?, pause? }] (enemyAI)
+//   intro         Mini-Boss mit großer Namenseinblendung wie ein Endboss
 //   groundStrike  Blitze auf das Ziel: strike { radius, windup (Warnkreis), count, spread, gap }
 //   strikeLine    Blitzlinie durch das Ziel: strike { radius, windup, count (ungerade) }, lines: 2 = Kreuz
 //   explode       chain { count, range, heavy, strike }: Entladung springt auf die nächsten Gegner über
@@ -342,6 +348,16 @@
       spawn: { minWave: 20, threat: 12, weight: 2 },
       rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
       visual: { shape: 'thunderCloud', body: '#3d4a6e', accent: '#7486ad', eyes: '#fff0a8', warn: '#ff823c' },
+    },
+    // Hindernis (prop): steckt fest (behavior static), zählt nicht als Gegner der Welle, bringt nichts, vergeht nach lifetime s.
+    // Leben mit der Skalierung des Bosses, der ihn setzt (Aktion rods); Stromwände zwischen zwei Stäben: js/systems/worldHazards.js
+    lightningRod: {
+      get name() { return G.t('enemy.lightningRod'); }, category: 'normal', prop: true,
+      hp: 45, damage: 1, speed: 1, radius: 13, behavior: 'static', lifetime: 9.5,
+      attack: null,
+      spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'lightningRod', body: '#4a4470', accent: '#ffe98a', eyes: '#fff6cf' },
     },
 
     // ================= MINI-BOSSE (Welle 5, 15, 25, …) =================
