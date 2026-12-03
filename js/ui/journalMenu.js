@@ -87,18 +87,18 @@
         if (e.target.id === 'journal-name-save') this._saveName();
       });
       this.content.addEventListener('keydown', (e) => {
-        if (e.target.id === 'journal-name' && e.key === 'Enter') this._saveName();
+        if (e.target.id === 'journal-name' && G.controls.matches(e, 'submitText')) this._saveName();
       });
 
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
-          if (e.code === 'Escape' && this.isOpen) e.target.blur();
+          if (G.controls.matches(e, 'back') && this.isOpen) e.target.blur();
           return;
         }
-        if (e.code === 'KeyJ') {
+        if (G.controls.matches(e, 'menuJournal')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           this.close();
           e.stopImmediatePropagation();
           e.preventDefault();

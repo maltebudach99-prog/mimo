@@ -39,10 +39,10 @@
       });
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-        if (e.code === 'KeyM') {
+        if (G.controls.matches(e, 'menuWorlds')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           this.close();
           e.stopImmediatePropagation();
           e.preventDefault();

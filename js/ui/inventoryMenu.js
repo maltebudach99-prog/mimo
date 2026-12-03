@@ -100,10 +100,10 @@
       // Tasten in der Erfassungsphase (vor Pausenmenü/Fähigkeiten)
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-        if (e.code === 'KeyI') {
+        if (G.controls.matches(e, 'menuInventory')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           if (this.cleanupMode) this._exitCleanup();
           else this.close();
           e.stopImmediatePropagation();

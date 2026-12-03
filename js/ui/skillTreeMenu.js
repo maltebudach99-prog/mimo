@@ -150,14 +150,14 @@
       // Erfassungsphase: K, T und Esc hier behandeln, bevor das Pausenmenü reagiert
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-        if (e.code === 'KeyK') {
+        if (G.controls.matches(e, 'menuSkills')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'KeyT' && this.isOpen && this.talents && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'tabNext') && this.isOpen && this.talents && !G.confirmDialog.isOpen()) {
           const ids = this._tabIds();
           this.setTab(ids[(ids.indexOf(this.tab) + 1) % ids.length]);
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           this.close();
           e.stopImmediatePropagation();
           e.preventDefault();

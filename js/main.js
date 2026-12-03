@@ -258,13 +258,11 @@
   }
   settings.onChange(applySettings);
 
-  // Fähigkeiten: 1–4 oder Q/E/R/F, Ultimative: 5 oder G (nur während das Spiel läuft).
-  // Alle Eingabegeräte wirken über abilities.queueCast(platz) – auch der Controller (Etappe B) und der Touch-Knopf.
-  const ULTIMATE_SLOT = G.abilityData.ULTIMATE_SLOT;
-  const CAST_KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: ULTIMATE_SLOT, KeyQ: 0, KeyE: 1, KeyR: 2, KeyF: 3, KeyG: ULTIMATE_SLOT };
+  // Fähigkeiten und Ultimative per Tastatur (nur während das Spiel läuft).
+  // Alle Eingabegeräte wirken über abilities.queueCast(platz) – auch der Controller und der Touch-Knopf.
   window.addEventListener('keydown', (e) => {
-    const slot = CAST_KEYS[e.code];
-    if (slot === undefined || e.repeat || loop.paused) return;
+    const slot = G.controls.indexOf(e, G.controlData.abilityActions);
+    if (slot < 0 || e.repeat || loop.paused) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     abilities.queueCast(slot);
   });
@@ -295,7 +293,7 @@
   // ----- Debug-Anzeige (F3) -----
   let showDebug = false;
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'F3') {
+    if (G.controls.matches(e, 'debug')) {
       e.preventDefault();
       showDebug = !showDebug;
     }

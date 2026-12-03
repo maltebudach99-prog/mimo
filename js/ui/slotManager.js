@@ -202,7 +202,7 @@
         `<div class="row"><button type="button" data-act="back">${G.t('common.cancel')}</button><label class="button" tabindex="0">${G.t('import.chooseFile')}<input type="file" accept=".mbsave,.txt,.json,text/plain,application/json" hidden></label>` +
         `<button type="submit" class="primary">${G.t('import.button')}</button></div></form>`);
       const label = this.content.querySelector('label.button');
-      label.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') label.click(); });
+      label.addEventListener('keydown', (e) => { if (G.controls.matches(e, 'confirm')) label.click(); });
     }
 
     async _readFile(input) {

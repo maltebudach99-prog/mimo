@@ -4,7 +4,8 @@
   'use strict';
   const G = (window.G = window.G || {});
 
-  const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+  const NAV = ['navLeft', 'navRight', 'navUp', 'navDown'];
+  const DIRS = ['left', 'right', 'up', 'down'];
   const VEC = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
   const SELECTOR = 'button:not(:disabled), a[href], input:not(:disabled), textarea, select, summary, [tabindex="0"]';
 
@@ -23,12 +24,13 @@
       const el = e.target;
       const text = el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox', 'range', 'file'].includes(el.type)));
       const range = el && el.tagName === 'INPUT' && el.type === 'range';
-      if (e.code === 'Escape') {
+      const dir = G.controls.indexOf(e, NAV);
+      if (G.controls.matches(e, 'back')) {
         e.preventDefault();
         this.back();
-      } else if (DIRS[e.code] && !text && !(range && (e.code === 'ArrowLeft' || e.code === 'ArrowRight'))) {
+      } else if (dir >= 0 && !text && !(range && dir < 2)) { // links/rechts verstellt einen Regler
         e.preventDefault();
-        this.move(DIRS[e.code]);
+        this.move(DIRS[dir]);
       }
     }
 

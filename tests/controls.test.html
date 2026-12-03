@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests: Steuerung (Aktionen, Belegung, Controller)</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; background: #0d1117; color: #e6edf3; padding: 24px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { width: 1280px; height: 720px; border: 1px solid #30363d; }
+  </style>
+</head>
+<body>
+  <h1>Steuerung</h1>
+  <div id="summary"></div>
+  <ul id="results"></ul>
+  <script src="save-keys.js"></script>
+  <script src="fixtures/save-v0.3-kuenstlich.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const near = (a, b, e, msg) => assert(Math.abs(a - b) <= e, `${msg}: ${a} ≠ ${b}`);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    SaveKeys.isolate();
+    const frame = document.createElement('iframe');
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    let W = null;
+    for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    const G = W && W.G;
+    const g = G && G.game;
+    const doc = W && W.document;
+    const errors = [];
+    if (W) W.addEventListener('error', (e) => errors.push(e.message));
+    const key = (code, type = 'keydown', opt) => { const e = new W.KeyboardEvent(type, Object.assign({ code, bubbles: true, cancelable: true }, opt)); (doc.activeElement || doc.body).dispatchEvent(e); return e; };
+    const C = G && G.controls;
+    const D = G && G.controlData;
+
+    await test('Spiel startet, Klasse gewählt', () => {
+      assert(g, 'Spiel nicht geladen');
+      g.title.play(1);
+      [...doc.querySelectorAll('#class-cards button')].find((b) => b.textContent === `${G.classes.mage.name} wählen`).click();
+      assert(g.player.classId === 'mage' && !g.loop.paused, 'läuft nicht');
+    });
+
+    await test('Keine festen Tasten mehr im Spielcode (nur js/data/controls.js)', async () => {
+      const files = [...doc.querySelectorAll('script[src]')].map((s) => s.getAttribute('src')).filter((s) => s.startsWith('js/') && s !== 'js/data/controls.js' && !s.startsWith('js/data/lang/'));
+      const bad = [];
+      const patterns = [/\be\.(code|key)\s*[=!]==/, /\[\s*(e|ev|event)\.(code|key)\s*\]/, /['"](Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Escape|Numpad\w+|F\d{1,2}|Space|Enter)['"]/, /\b(Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Escape)\s*:/, /\.(keyCode|which)\b/];
+      for (const f of files) {
+        const text = await new Promise((ok, fail) => { const x = new XMLHttpRequest(); x.open('GET', '../' + f); x.onload = () => ok(x.responseText); x.onerror = () => fail(new Error('nicht lesbar: ' + f)); x.send(); });
+        assert(text.length > 50, 'leer: ' + f);
+        // e.key beim storage-Ereignis ist ein Speicherschlüssel, keine Taste
+        text.split('\n').forEach((line, i) => { if (!line.includes('saveManager.storageKey') && patterns.some((p) => p.test(line.replace(/\/\/.*$/, '')))) bad.push(`${f}:${i + 1}`); });
+      }
+      assert(!bad.length, bad.join(', '));
+      return `${files.length} Dateien`;
+    });
+
+    await test('Standardbelegung: gleiche Tasten wie bisher, keine Widersprüche', () => {
+      const old = { moveUp: 'KeyW,ArrowUp', moveDown: 'KeyS,ArrowDown', moveLeft: 'KeyA,ArrowLeft', moveRight: 'KeyD,ArrowRight', ability1: 'Digit1,KeyQ', ability2: 'Digit2,KeyE', ability3: 'Digit3,KeyR', ability4: 'Digit4,KeyF', ultimate: 'Digit5,KeyG', menuSkills: 'KeyK', menuInventory: 'KeyI', menuShop: 'KeyB', menuJournal: 'KeyJ', menuWorlds: 'KeyM', menuCompanions: 'KeyC', menuCrafting: 'KeyH', menuPrestige: 'KeyP', menuPatchnotes: 'KeyN', menuSettings: 'KeyO', tabNext: 'KeyT', back: 'Escape', debug: 'F3' };
+      for (const a of Object.keys(old)) assert(C.keys(a).join() === old[a], a + ': ' + C.keys(a));
+      const pad = { attack: 'RT', ability1: 'LT', ability2: 'LB', ability3: 'RB', ability4: 'A', ultimate: 'Y', back: 'B', pause: 'Menu' };
+      for (const a of Object.keys(pad)) assert(C.pad(a).join() === pad[a], a + ': ' + C.pad(a));
+      for (const d of ['keys', 'pad']) assert(!C.conflicts(d).length, d + ': ' + JSON.stringify(C.conflicts(d)));
+      assert(D.abilityActions.indexOf('ultimate') === G.abilityData.ULTIMATE_SLOT, 'Platz der Ultimativen');
+    });
+
+    await test('Tastatur: jedes Menü öffnet und schließt mit seiner Taste, Esc schließt und öffnet die Pause', () => {
+      const menus = { KeyK: g.skillMenu, KeyI: g.inventoryMenu, KeyB: g.shopMenu, KeyJ: g.journalMenu, KeyM: g.worldMenu, KeyC: g.companionMenu, KeyH: g.craftingMenu, KeyP: g.prestigeMenu, KeyN: g.patchNotesMenu, KeyO: g.saveMenu };
+      for (const code of Object.keys(menus)) {
+        doc.activeElement.blur();
+        key(code);
+        assert(menus[code].isOpen && g.loop.paused, code + ' öffnet nicht');
+        doc.activeElement.blur();
+        key(code);
+        assert(!menus[code].isOpen && !g.loop.paused, code + ' schließt nicht');
+        key(code);
+        doc.activeElement.blur();
+        key('Escape');
+        if (code === 'KeyO') key('Escape'); // Einstellungen → Pausenmenü → zu
+        assert(!menus[code].isOpen && !g.loop.paused, code + ': Esc');
+      }
+      key('Escape');
+      assert(g.saveMenu.isOpen && g.loop.paused, 'Esc öffnet die Pause nicht');
+      key('Escape');
+      assert(!g.saveMenu.isOpen && !g.loop.paused, 'Esc schließt die Pause nicht');
+      key('KeyK');
+      const tab = g.skillMenu.tab;
+      key('KeyT');
+      assert(g.skillMenu.tab !== tab, 'Reiter mit T');
+      key('KeyK');
+    });
+
+    await test('Tastatur und Maus im Kampf: Bewegung, Fähigkeiten, Angriff', () => {
+      doc.activeElement.blur();
+      for (const [code, x, y] of [['KeyW', 0, -1], ['ArrowDown', 0, 1], ['KeyA', -1, 0], ['ArrowRight', 1, 0]]) {
+        key(code);
+        const a = g.input.readMoveAxis();
+        assert(a.x === x && a.y === y, code);
+        key(code, 'keyup');
+      }
+      const cast = [];
+      const orig = g.abilities.queueCast;
+      g.abilities.queueCast = (s) => cast.push(s);
+      for (const code of ['Digit1', 'KeyE', 'KeyR', 'Digit4', 'Digit5', 'KeyG']) key(code);
+      key('KeyQ', 'keydown', { repeat: true });
+      g.abilities.queueCast = orig;
+      assert(cast.join() === '0,1,2,3,4,4', cast.join());
+      g.input.clear();
+      assert(!g.input.attackHeld(), 'Angriff ohne Taste');
+      g.input.mouse.leftDown = true;
+      assert(g.input.attackHeld(), 'Maus');
+      g.input.clear();
+    });
+
+    await test('Eigene Belegung wirkt; Unbekanntes, Festes und Widersprüche werden verworfen', () => {
+      C.setBindings({ keys: { menuSkills: ['KeyZ'], attack: ['Space'], quatsch: ['KeyX'], back: ['KeyV'], ability1: 'KeyU', ability2: [5] }, pad: { ultimate: ['RS'], ability1: ['Z'] } });
+      assert(JSON.stringify(C.bindings) === '{"keys":{"attack":["Space"],"menuSkills":["KeyZ"]},"pad":{"ultimate":["RS"]}}', JSON.stringify(C.bindings));
+      key('KeyK');
+      assert(!g.skillMenu.isOpen, 'alte Taste wirkt noch');
+      key('KeyZ');
+      assert(g.skillMenu.isOpen, 'neue Taste wirkt nicht');
+      key('KeyZ');
+      key('Space');
+      assert(g.input.attackHeld(), 'Angriff auf Leertaste');
+      key('Space', 'keyup');
+      assert(!g.input.attackHeld() && C.keys('back').join() === 'Escape', 'loslassen/fest');
+      // gleiche Taste im selben Bereich → Standard für dieses Gerät, das andere Gerät behält seine Änderung
+      C.setBindings({ keys: { ability1: ['KeyK'] }, pad: { ultimate: ['RS'] } });
+      assert(C.keys('ability1').join() === 'Digit1,KeyQ' && C.pad('ultimate').join() === 'RS', 'Widerspruch');
+      for (const bad of [null, 7, 'x', [], { keys: null, pad: [] }, { keys: { toString: ['KeyX'] } }]) { C.setBindings(bad); assert(JSON.stringify(C.bindings) === '{}', JSON.stringify(bad)); }
+    });
+
+    //MEHR
+
+    await test('Keine Fehler im Spiel', () => assert(!errors.length, errors.join(' | ')));
+
+    if (g) {
+      g.saveManager.stopAutosave();
+      g.saveManager.save = () => true;
+    }
+    SaveKeys.restore();
+    await test('Eigener Spielstand wiederhergestellt', () => assert(SaveKeys.difference() === null, SaveKeys.difference()));
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML = `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

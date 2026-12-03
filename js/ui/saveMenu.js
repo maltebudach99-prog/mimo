@@ -162,14 +162,14 @@
     }
 
     _onKeyDown(e) {
-      if (e.code === 'KeyO' && this.settings && !e.repeat) {
+      if (G.controls.matches(e, 'menuSettings') && this.settings && !e.repeat) {
         if (e.target && (e.target.tagName === 'INPUT' && e.target.type === 'text' || e.target.tagName === 'TEXTAREA')) return;
         if (G.confirmDialog.isOpen()) return;
         e.preventDefault();
         this.toggleSettings();
         return;
       }
-      if (e.code !== 'Escape') return;
+      if (!G.controls.matches(e, 'back')) return;
       e.preventDefault();
       if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
       else if (this.isOpen && this.currentView !== 'main') this.showView('main');

@@ -73,11 +73,11 @@
 
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-        if (e.code === 'KeyB') {
+        if (G.controls.matches(e, 'menuShop')) {
           if (this.isOpen && !this.stageOpen()) this.close();
           else if (!this.isOpen && !this.loop.paused && this.canOpen()) this.open();
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           if (this.animating) this._finishNow();
           else if (this.stageOpen()) this._closeStage();
           else this.close();

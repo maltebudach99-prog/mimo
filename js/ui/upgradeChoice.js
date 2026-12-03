@@ -19,7 +19,7 @@
       // Erfassungsphase: Tasten abfangen, bevor das Pausenmenü (Esc) oder Fähigkeiten reagieren
       window.addEventListener('keydown', (e) => {
         if (!this.isOpen) return;
-        const index = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
+        const index = G.controls.indexOf(e, ['choice1', 'choice2', 'choice3']);
         if (index >= 0 && this.upgrades.offer && this.upgrades.offer[index]) this.choose(this.upgrades.offer[index]);
         e.stopImmediatePropagation();
         e.preventDefault();

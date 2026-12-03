@@ -500,7 +500,7 @@
       // gedrückter Maustaste nicht von der Tick-Länge abhängt.
       this.attackCooldown -= dt;
       const attack = this.getBasicAttack();
-      if (input.mouse.leftDown && this.attackCooldown <= 0 && !this.movementLocked) {
+      if ((input.attackHeld ? input.attackHeld() : input.mouse.leftDown) && this.attackCooldown <= 0 && !this.movementLocked) {
         const manaCost = attack.manaCost * this.getManaCostMultiplier();
         if (this.mana >= manaCost) {
           this.mana -= manaCost;

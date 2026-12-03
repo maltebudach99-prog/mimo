@@ -1,18 +1,25 @@
-// Tastatur-Eingabe: merkt sich gedrückte Tasten (per KeyboardEvent.code, layoutunabhängig).
+// Eingabe: merkt sich gedrückte Tasten (per KeyboardEvent.code, layoutunabhängig), Maus und virtuelle Achse
+// (Touch-Joystick, linker Controller-Stick). Welche Taste was bedeutet, steht in js/data/controls.js.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
 
-  const BLOCK_DEFAULT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+  const BLOCK_DEFAULT = new Set(G.controlData.scrollKeys);
 
   function isTypingTarget(el) {
     return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
   }
 
   class Input {
+    // Dauerangriff: linke Maustaste, Finger, Angriffstaste oder Controller (padAttack setzt js/core/gamepad.js)
+    attackHeld() {
+      return this.mouse.leftDown || this.padAttack || G.controls.isHeld(this.down, 'attack');
+    }
+
     // canvas: Mausposition wird relativ zu diesem Element gemessen, Angriffe nur per Klick darauf.
     constructor(canvas) {
       this.down = new Set();
+      this.padAttack = false;
       this.axis = { x: 0, y: 0 }; // wird wiederverwendet, keine Allokation pro Frame
 
       // Mausposition in Bildschirm-Koordinaten (CSS-Pixel, relativ zum Canvas)
@@ -55,17 +62,19 @@
 
     clear() {
       this.down.clear();
+      this.padAttack = false;
       this.mouse.leftDown = false;
     }
 
-    // Bewegungsrichtung aus WASD / Pfeiltasten, auf Länge 1 normiert.
+    // Bewegungsrichtung aus den Bewegungstasten, auf Länge 1 normiert.
     readMoveAxis() {
       let x = 0;
       let y = 0;
-      if (this.down.has('KeyA') || this.down.has('ArrowLeft')) x -= 1;
-      if (this.down.has('KeyD') || this.down.has('ArrowRight')) x += 1;
-      if (this.down.has('KeyW') || this.down.has('ArrowUp')) y -= 1;
-      if (this.down.has('KeyS') || this.down.has('ArrowDown')) y += 1;
+      const C = G.controls;
+      if (C.isHeld(this.down, 'moveLeft')) x -= 1;
+      if (C.isHeld(this.down, 'moveRight')) x += 1;
+      if (C.isHeld(this.down, 'moveUp')) y -= 1;
+      if (C.isHeld(this.down, 'moveDown')) y += 1;
       if (x !== 0 && y !== 0) {
         x *= Math.SQRT1_2;
         y *= Math.SQRT1_2;
