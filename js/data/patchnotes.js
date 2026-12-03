@@ -27,6 +27,7 @@
           'Neue Welt: Sturmgipfel. Er liegt zwischen den Kristallhöhlen und der MIMO-Dimension und öffnet sich, sobald du den Kristallwächter besiegt hast. Der Erstsieg bringt 11.000 Glüglü und ein legendäres Item.',
           'Ausrüstung vom Sturmgipfel hat ein eigenes Aussehen mit Blitzadern und Gewitterglühen. Dazu kommen die Materialien Gewitterstein und Blitzherz mit zwei neuen Rezepten, darunter die legendären Sturmstiefel.',
           'Wetter auf dem Sturmgipfel: Windböen schieben dich und die Gegner in eine Richtung, Blitze schlagen in markierte Kreise ein und treffen alle darin – locke Gegner hinein. Beides beginnt ab Welle 3, kündigt sich immer an und ruht in Wellen mit Boss oder Mini-Boss.',
+          'Sechs Gegner leben auf dem Sturmgipfel: Der Funkenwicht explodiert, und die Entladung springt auf Nachbarn über. Der Windgeist stößt dich beim Treffer weg. Der Donnerschamane ruft Blitze auf deine Position. Der Blitzgolem schlägt auf den Boden und verschießt einen Funkenring. Die Gewitterwolke (Elite) zeichnet Blitzlinien und Kreuze. Die Sturmharpyie schießt Federn. Jeder Angriff kündigt sich in Rot oder Orange an.',
         ],
         Balance: [
           'Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.',

@@ -27,25 +27,34 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: Nutzer testet Etappe C Teil 1, danach Etappe C Teil 2 (neue Sitzung)
-**C Teil 1 ist gebaut** (3 Commits, `docs/technik.md` Abschnitt 3): Welt `storm` vor MIMO, Migration 16 → 17, Weltoptik, Windböen und
-Blitzeinschläge (`js/systems/worldHazards.js`). Alle Fixtures und `Ausgaben/spielstand-0.3.3-magier-stufe10.mbsave` laden fehlerfrei.
-Bilder: `Ausgaben/0.4-c1-*.png`. Teststände (Nekromant Stufe 78, im privaten Fenster importieren, nie hochladen):
-`Ausgaben/teststand-sturmgipfel-welle3.mbsave` (MIMO offen), `…-welle9.mbsave` (MIMO gesperrt, Welle 10 = Boss schaltet frei).
+## Nächster Schritt: Nutzer testet Etappe C Teil 2, danach Etappe D (neue Sitzung)
+**C Teil 1 ist abgenommen** (03.12.2026, vom Nutzer gespielt: „Der Sturmgipfel fühlt sich gut an“). Böen und Blitze außerhalb der
+Mini-Boss-Wellen bleiben, wie sie sind. Bilder: `Ausgaben/0.4-c1-*.png`.
+**C Teil 2 ist gebaut, noch nicht abgenommen** (4 Commits, `docs/technik.md` Abschnitt 3 „Blitze der Gegner“): Wetter ruht auch in Mini-Boss-Wellen;
+Aktionen `groundStrike`, `strikeLine`, Kette bei `explode`, `push`; sechs eigene Gegner (`sparkImp`, `windSpirit`, `stormHarpy`,
+`thunderShaman`, `stormGolem`, `thunderCloud`), alle geliehenen normalen Gegner sind raus. `stormHarpy` = Werte der Harpyie, eigene Optik;
+die Harpyie der anderen Welten ist unverändert. Die Gewitterwolke ist **Elite**, weil die Welt sonst keine hätte (Elite-Quests, Materialien).
+Bilder: `Ausgaben/0.4-c2-*.png`. Leistungstest (80 Gegner, Böe, Blitze) in `tests/worlds.test.html`; Zeichnen ohne Grafikkarte gemessen:
+9,0 ms je Bild statt 5,7 ms mit den geliehenen Gegnern, Logik unter 0,1 ms.
 
-**Zwischenstand, der noch ersetzt werden muss (Welt `storm` in `js/data/worlds.js`):**
-- **Teil 2 – Gegner:** `enemies` sind vorhandene Gegner (Harpyie, Blutfledermaus, Schattenwolf, Ork-Schläger, Dunkler Magier, Frosthexe,
-  Eisgolem, Minotaurus, Leerenpriester, Todesritter). Ersetzen durch Funkenwicht, Windgeist, Donnerschamane, Blitzgolem, Gewitterwolke;
-  **Harpyie bleibt** als Sturmharpyie. Für den Donnerschamanen `hazards.strike()` bzw. dieselbe Optik wiederverwenden.
+**Teststände in `Ausgaben/` (nie hochladen, im privaten Fenster importieren):**
+- `teststand-alles-<klasse>.mbsave` (magier, krieger, waldlaeufer, nekromant, bestienzaehmer): Stufe 100, volle MIMO-Ausrüstung +10, alle
+  Welten offen; alle starten im Sturmgipfel, Welle 3. **Auch Hilfe für die MIMO-Messung in Etappe E.** Sie ersetzen nicht den echten Spielstand,
+  die SPERRE oben bleibt.
+- `teststand-sturmgipfel-welle3.mbsave` (Nekromant Stufe 78, MIMO offen), `…-welle9.mbsave` (MIMO gesperrt, Welle 10 = Boss schaltet frei).
+
+**Zwischenstand, der in Etappe D noch ersetzt werden muss (Welt `storm` in `js/data/worlds.js`):**
 - **Etappe D – Mini-Bosse:** `minibosses` sind `giantTroll`, `orcWarlord` → Zyklonwächter, Blitzschmied.
 - **Etappe D – Endboss:** `boss` ist `crystalWarden` (wie in den Kristallhöhlen) → Aeryx. Dann auch: `bossIds` in `js/data/talents.js` (7. Boss;
   bis dahin kein Talentpunkt im Sturmgipfel), Symbol `trophy-<Boss-ID>` in `icons.js`, `rewards.bossBonus` (MIMO-Chance), in
   `tests/worlds.test.html` „Bosse nicht verschieden“ wieder `WD.worlds.length`, Trophäenzahlen in `title.test`/`release.test` prüfen.
 - `js/save/slots.js` (`bosses`): geteilter Boss zählt nur für die erste Welt; kann mit Aeryx bleiben (schadet nicht).
 - Teststände vor D können `firstBossKills.storm` schon gesetzt haben: Erstsieg über Aeryx mit frischem Stand testen.
-- Welttext, Weltkarte und Patchnotes nennen noch keine neuen Gegner und keinen neuen Boss: in Teil 2 und D ergänzen, `short` beim Release prüfen.
+- Welttext, Weltkarte und Patchnotes nennen noch keinen neuen Boss: in D ergänzen, `short` beim Release prüfen.
+- Wiederverwenden: `hazards.strikeLine()` (Donnernetz), `volley()`, `player.pushFrom()` (Druckwelle), `visual.warn`.
 
 **Für Etappe E notiert:** Werte der Gefahren (Schaden 16 × Wellenfaktor, 35 % Gegnerleben je Blitz, Häufigkeit) nach dem Spieltest prüfen.
+Ebenso Werte der sechs neuen Gegner und die Obergrenze von 36 Warnkreisen (`ENEMY_STRIKE_CAP`), falls es in hohen Wellen unübersichtlich wird.
 
 ## Etappe B (Teil 1 und 2) ist abgenommen
 **Am 03.12.2026 vom Nutzer mit PS5-Controller getestet und abgenommen** (beide Teile). B Teil 2 (3 Commits, `docs/technik.md` Abschnitt 9 „Steuerung“): alle Menüs per Controller (`focusNav`, Menü-Übersicht,

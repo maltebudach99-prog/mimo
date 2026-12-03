@@ -148,7 +148,7 @@
     'companions.unlocked': '✔ Freigeschaltet',
     // ----- Weltkarte -----
     'world.storm.name': 'Sturmgipfel',
-    'world.storm.text': 'Felsinseln über dem Wolkenmeer. Der Wind schiebt, der Himmel schlägt zu – dahinter wartet nur noch der Kosmos.',
+    'world.storm.text': 'Felsinseln über dem Wolkenmeer, Heimat von Windgeistern, Donnerschamanen und Gewitterwolken. Der Wind schiebt, der Himmel schlägt zu – dahinter wartet nur noch der Kosmos.',
     'enemy.sparkImp': 'Funkenwicht',
     'enemy.windSpirit': 'Windgeist',
     'enemy.stormHarpy': 'Sturmharpyie',
