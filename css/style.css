@@ -838,6 +838,21 @@ body[data-device="pad"] :is(.overlay, #title, #shop-stage) :focus {
 }
 body[data-device="pad"] .talent:focus { scroll-margin-bottom: 230px; }
 body[data-device="pad"] .talent-tier.locked .talent-items:focus-within { opacity: 0.85; }
+/* Texte je Gerät: Tastenhinweise nur dort, wo es sie gibt */
+body[data-device="touch"] .hud-key, .hud-key:empty, .pad-hint:empty { display: none; }
+body:not([data-device="keys"]) .keys-only { display: none; }
+#pad-legend {
+  position: fixed; left: 12px; bottom: 10px; z-index: 26; display: none; padding: 5px 12px; border-radius: 999px; pointer-events: none;
+  font-size: 13px; color: #e6edf3; background: rgba(5, 8, 12, 0.88); border: 1px solid #444c56;
+}
+body[data-device="pad"]:has(.overlay:not(.hidden), #title:not(.hidden)) #pad-legend { display: block; }
+/* Im Spiel: eigener Streifen unten, Menüs enden darüber */
+body[data-device="pad"]:not(.title-open) #pad-legend { left: 0; right: 0; bottom: 0; height: 36px; padding: 8px 16px; border-radius: 0; border-width: 1px 0 0; background: #05080c; }
+body[data-device="pad"]:not(.title-open) .overlay { bottom: 36px; }
+body[data-device="pad"]:not(.title-open) .panel:not(.skill-panel) { max-height: calc(100vh - 60px); }
+body[data-device="pad"]:not(.title-open) .shop-panel { max-height: calc(100vh - 52px); }
+body[data-device="pad"] .shop-chests { grid-auto-rows: max-content; } /* Karten nicht stauchen: Kaufknöpfe bleiben sichtbar */
+body[data-device="pad"]:not(.title-open) :is(.inv-panel, .journal-panel) { height: min(820px, calc(100vh - 52px)); }
 #menu-overview { z-index: 9; }
 .overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .overview-grid button { display: flex; align-items: center; gap: 12px; text-align: left; }

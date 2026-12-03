@@ -61,6 +61,15 @@
     debug: { context: 'global', keys: ['F3'], pad: [], fixed: true },
   };
 
+  // Beschriftungen (nur Anzeige, js/core/controlTexts.js). Kleingeschriebene Namen sind Textbausteine (G.t)
+  const padNames = {
+    xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', View: 'view', Menu: 'menu', LS: 'LS', RS: 'RS', Up: '✚↑', Down: '✚↓', Left: '✚←', Right: '✚→' },
+    playstation: { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Create', Menu: 'Options', LS: 'L3', RS: 'R3', Up: '✚↑', Down: '✚↓', Left: '✚←', Right: '✚→' },
+  };
+  const keySymbols = { Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+  const keyTexts = { Space: 'space', Enter: 'enter', ShiftLeft: 'shift', ShiftRight: 'shift', ControlLeft: 'ctrl', ControlRight: 'ctrl', AltLeft: 'alt', AltRight: 'alt' };
+  const qwertz = { KeyY: 'Z', KeyZ: 'Y', Minus: 'ß', Slash: '-', Semicolon: 'Ö', Quote: 'Ä', BracketLeft: 'Ü', Comma: ',', Period: '.' };
+
   for (const id of Object.keys(actions)) {
     const a = actions[id];
     Object.freeze(a.keys);
@@ -71,6 +80,10 @@
   G.controlData = Object.freeze({
     padButtons: Object.freeze(padButtons),
     actions: Object.freeze(actions),
+    padNames: Object.freeze(padNames),
+    keySymbols: Object.freeze(keySymbols),
+    keyTexts: Object.freeze(keyTexts),
+    qwertz: Object.freeze(qwertz),
     // Aktion → Fähigkeitenplatz (Reihenfolge = Platznummer, letzter = Ultimative)
     abilityActions: Object.freeze(['ability1', 'ability2', 'ability3', 'ability4', 'ultimate']),
     scrollKeys: Object.freeze(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']), // Seite soll dabei nicht scrollen

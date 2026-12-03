@@ -117,7 +117,7 @@
 
   // ---------- Fähigkeitenleiste (unten Mitte) ----------
 
-  const SLOT_KEYS = ['1 / Q', '2 / E', '3 / R', '4 / F', '5 / G']; // letzter = Ultimative (nur wenn gewählt)
+
   const EQUIP_RIGHT = 358; // so weit reicht die Ausrüstungsleiste samt Inventar-Füllstand
   const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
@@ -225,9 +225,10 @@
       ctx.textBaseline = 'top';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-      ctx.strokeText(SLOT_KEYS[i], x + size / 2, y0 + size + 3);
+      const keys = G.controlText.slotLabel(i); // zwischengespeichert, am Handy leer
+      ctx.strokeText(keys, x + size / 2, y0 + size + 3);
       ctx.fillStyle = '#c9d1d9';
-      ctx.fillText(SLOT_KEYS[i], x + size / 2, y0 + size + 3);
+      ctx.fillText(keys, x + size / 2, y0 + size + 3);
     }
 
     // Hinweis auf freie Talentpunkte (nur wenn die Klasse Talentbäume hat)
@@ -240,7 +241,7 @@
       ctx.globalAlpha = pulse;
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-      const txt = G.t('hud.talentPoints', { count: points });
+      const txt = G.t('hud.talentPoints', { count: points, key: G.controlText.hint('menuSkills') });
       // Über der Fähigkeitenleiste; ohne Mana liegt die Ausrüstungsleiste tiefer → Text rechts daneben halten
       const half = ctx.measureText(txt).width / 2 + 2;
       let tx = x0 + total / 2;
@@ -290,8 +291,8 @@
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
     const txt = full
-      ? G.t('hud.inventoryFull', { count: inventory.count, capacity: d.capacity })
-      : G.t('hud.inventory', { count: inventory.count, capacity: d.capacity });
+      ? G.t('hud.inventoryFull', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') })
+      : G.t('hud.inventory', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') });
     const tx = x0 + d.slotOrder.length * (size + gap) + 4;
     ctx.strokeText(txt, tx, y0 + size / 2);
     ctx.fillStyle = full ? '#ff7b72' : '#c9d1d9';
@@ -334,7 +335,7 @@
     ctx.textBaseline = 'top';
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.fillStyle = '#8b949e';
-    ctx.fillText(G.t('hud.quests'), x, y);
+    ctx.fillText(G.t('hud.quests', { key: G.controlText.tag('menuJournal') }), x, y);
     y += 16;
     for (let i = 0; i < active.length && i < 4; i++) {
       const info = quests.periodProgress(active[i]);

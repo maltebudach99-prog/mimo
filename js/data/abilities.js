@@ -47,7 +47,7 @@
     },
     {
       id: 'chainLightning', name: 'Kettenblitz', icon: '⚡', color: '#9fd8ff', unlockLevel: 3,
-      description: 'Ein Blitz springt vom Ziel nahe der Maus auf weitere Gegner über.',
+      description: 'Ein Blitz springt vom Ziel nahe dem Zielpunkt auf weitere Gegner über.',
       type: 'chain', cooldown: 6, manaCost: 25,
       params: { damage: 42, range: 520, jumps: 3, jumpRange: 210 },
       perRank: { damage: 0.12, jumpRange: 10 },
@@ -69,7 +69,7 @@
     },
     {
       id: 'meteor', name: 'Meteor', icon: '☄️', color: '#ff5a2a', unlockLevel: 7,
-      description: 'Ein Meteor schlägt nach kurzer Verzögerung an der Mausposition ein.',
+      description: 'Ein Meteor schlägt nach kurzer Verzögerung am Zielpunkt ein.',
       type: 'zone', cooldown: 12, manaCost: 40,
       params: { target: 'mouse', range: 650, delay: 0.9, ticks: 1, interval: 0.1, damage: 140, radius: 100, visual: 'meteor', effects: { burn: { dps: 12, duration: 3 } } },
       perRank: { damage: 0.15, radius: 6, cooldown: -0.04 },
@@ -80,7 +80,7 @@
     },
     {
       id: 'arcaneBeam', name: 'Arkaner Strahl', icon: '✨', color: '#2fd6c4', unlockLevel: 9,
-      description: 'Ein Strahl in Mausrichtung, der alles in seiner Bahn trifft. Du kannst währenddessen zielen.',
+      description: 'Ein Strahl in Zielrichtung, der alles in seiner Bahn trifft. Du kannst währenddessen zielen.',
       type: 'beam', cooldown: 8, manaCost: 35,
       params: { damage: 16, ticks: 8, interval: 0.12, length: 600, width: 26, core: '#ffd27a' },
       perRank: { damage: 0.12, length: 30 },
@@ -102,7 +102,7 @@
     },
     {
       id: 'fireRain', name: 'Feuerregen', icon: '🌋', color: '#ff9a3a', unlockLevel: 15,
-      description: 'Feuerbrocken regnen verteilt auf das Gebiet um die Maus.',
+      description: 'Feuerbrocken regnen verteilt auf das Gebiet um den Zielpunkt.',
       type: 'zone', cooldown: 14, manaCost: 45,
       params: { target: 'mouse', range: 650, count: 7, spread: 120, delay: 0.4, delaySpread: 1.2, ticks: 1, interval: 0.1, damage: 55, radius: 50, visual: 'fire', effects: { burn: { dps: 10, duration: 3 } } },
       perRank: { damage: 0.12, count: 1 },
@@ -116,7 +116,7 @@
   const warrior = [
     {
       id: 'heavySlash', name: 'Schwerthieb', icon: '🗡️', color: '#dfe5ea', unlockLevel: 2,
-      description: 'Ein mächtiger Hieb mit großer Reichweite in Mausrichtung.',
+      description: 'Ein mächtiger Hieb mit großer Reichweite in Zielrichtung.',
       type: 'melee', cooldown: 4,
       params: { damage: 70, range: 135, arc: 110, hits: 1, strikeInterval: 0.15 },
       perRank: { damage: 0.15, range: 6 },
@@ -149,7 +149,7 @@
     },
     {
       id: 'leapStrike', name: 'Sprungschlag', icon: '⤴️', color: '#ffb36b', unlockLevel: 7,
-      description: 'Springe zur Mausposition und betäube Gegner beim Aufprall. Unverwundbar im Sprung.',
+      description: 'Springe zum Zielpunkt und betäube Gegner beim Aufprall. Unverwundbar im Sprung.',
       type: 'leap', cooldown: 9,
       params: { range: 380, duration: 0.45, damage: 80, radius: 110, effects: { stun: { duration: 0.6 } } },
       perRank: { damage: 0.15, range: 20, cooldown: -0.04 },
@@ -207,7 +207,7 @@
   const ranger = [
     {
       id: 'multiShot', name: 'Mehrfachschuss', icon: '🏹', color: '#a7d98c', unlockLevel: 2,
-      description: 'Ein Fächer aus Pfeilen in Mausrichtung.',
+      description: 'Ein Fächer aus Pfeilen in Zielrichtung.',
       type: 'projectile', cooldown: 4,
       params: { damage: 14, speed: 900, range: 800, radius: 4, kind: 'arrow', count: 5, spread: 40 },
       perRank: { damage: 0.12 },
@@ -240,7 +240,7 @@
     },
     {
       id: 'arrowRain', name: 'Pfeilhagel', icon: '🌧️', color: '#d8c39a', unlockLevel: 7,
-      description: 'Ein Pfeilregen geht auf das Gebiet um die Maus nieder.',
+      description: 'Ein Pfeilregen geht auf das Gebiet um den Zielpunkt nieder.',
       type: 'zone', cooldown: 12,
       params: { target: 'mouse', range: 700, delay: 0.3, ticks: 10, interval: 0.2, damage: 16, radius: 110, visual: 'arrows' },
       perRank: { damage: 0.12, radius: 6 },
@@ -531,7 +531,7 @@
     mage: [
       {
         id: 'phaseJump', name: 'Phasensprung', icon: '💫', color: '#2fd6c4', unlockLevel: 1,
-        description: 'Teleportiert dich zur Mausposition (höchstens 220 weit). Unverwundbar während des Sprungs.',
+        description: 'Teleportiert dich zum Zielpunkt (höchstens 220 weit). Unverwundbar während des Sprungs.',
         type: 'dash', cooldown: 8, manaCost: 15,
         params: { distance: 220, duration: 0.08, invulnerable: true, toAim: true },
         perRank: { cooldown: -0.04, distance: 10 },
@@ -621,7 +621,7 @@
     },
     mage: {
       id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
-      description: 'Ultimative Fähigkeit: Zieht Gegner an der Mausposition zusammen und fügt laufend Schaden zu.',
+      description: 'Ultimative Fähigkeit: Zieht Gegner am Zielpunkt zusammen und fügt laufend Schaden zu.',
       type: 'zone', cooldown: 70, manaCost: 60,
       params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 21, radius: 180, pull: 260, visual: 'void', core: '#e0b04a' },
       perRank: { damage: 0.15, radius: 8 },

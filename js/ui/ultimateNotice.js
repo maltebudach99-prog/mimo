@@ -9,7 +9,7 @@
     const lines = [G.t('toast.migrated')]; // steht hier statt als Meldung, damit nichts verdeckt wird
     const def = skillTree.ultimateDef();
     if (notice.ultimate && def) {
-      lines.push(G.t('notice.ultimate', { name: def.name }));
+      lines.push(G.t('notice.ultimate', { name: def.name, how: G.controlText.ultimateHow() }));
       if (!skillTree.ultimate()) lines.push(stateText(def, talents));
     }
     const pages = talents.pages();

@@ -382,6 +382,61 @@
       assert(!P.rumble(1, 100) && calls.length === 1, 'mit Maus');
     });
 
+    await test('Texte je Gerät: Tastatur, Xbox, PlayStation, Touch wechseln mit der letzten Eingabe', async () => {
+      const T = G.controlText;
+      const hud = () => ['slotLabel'].map(() => [0, 1, 2, 3, 4].map(T.slotLabel).join(',')).join();
+      const pause = () => doc.querySelector('[data-control-text="pauseControls"]').textContent;
+      key('KeyX');
+      key('KeyX', 'keyup');
+      assert(C.device === 'keys' && doc.body.dataset.device === 'keys', 'Tastatur');
+      assert(hud() === '1 / Q,2 / E,3 / R,4 / F,5 / G', hud());
+      assert(T.hint('menuSkills') === '[K]' && T.tag('menuInventory') === ' [I]' && T.ultimateHow() === 'Taste 5 oder G', 'Hinweise');
+      assert(pause().startsWith('Bewegen: W A S D / ↑ ← ↓ → · Zielen: Maus') && pause().includes('Inventar: I') && pause().includes('Menü: Esc'), pause());
+      const btn = doc.getElementById('inventory-button');
+      assert(btn.title === 'Inventar (I)' && btn.querySelector('.hud-key').textContent === 'I', btn.title);
+      assert(doc.getElementById('inv-close').title === 'Schließen (I / Esc)', 'Schließen');
+      pads = [pad];
+      tap(pad, 'X');
+      assert(C.device === 'pad' && C.padType === 'xbox' && hud() === 'LT,LB,RB,A,Y', hud());
+      assert(T.hint('menuSkills') === '[✚↑]' && T.hint('menuPrestige') === '[Ansicht-Taste]' && T.tag('menuPrestige') === '', T.hint('menuPrestige'));
+      const id = pad.id;
+      pad.id = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';
+      tap(pad, 'X');
+      assert(hud() === 'L2,L1,R1,✕,△' && pause().includes('Pause: Options'), hud());
+      pad.id = id;
+      tap(pad, 'X');
+      // Touch: keine Tasten, keine Maus – auch nicht in Menüs und Beschreibungen
+      W.dispatchEvent(new W.PointerEvent('pointerdown', { pointerType: 'touch' }));
+      assert(C.device === 'touch' && hud() === ',,,,' && T.ultimateHow() === 'goldener Knopf' && T.hint('menuSkills') === '✦' && T.tag('menuJournal') === '', 'Touch');
+      const bad = /Maus|Klick|klick|Taste|\[[A-Z]\]|\(([A-Z]|Esc)( \/ Esc)?\)|\b5 ?\/ ?G\b|WASD|\bEsc\b/;
+      const found = [];
+      const old = g.progression.level;
+      g.progression.level = 60;
+      g.talents.grants = () => ['blackHole'];
+      for (const [m, tabs] of [['skillMenu', ['abilities', 'talents', 'mastery']], ['inventoryMenu', []], ['shopMenu', []], ['journalMenu', ['quests']], ['craftingMenu', ['recipes']], ['prestigeMenu', []], ['saveMenu', []]]) {
+        g[m].open();
+        for (const t of tabs.length ? tabs : [null]) {
+          if (t) { g[m].tab = t; g[m].render(); }
+          for (const line of g[m].root.innerText.split('\n')) if (bad.test(line)) found.push(`${m}: ${line.trim().slice(0, 60)}`);
+        }
+        g[m].close();
+      }
+      delete g.talents.grants;
+      g.progression.level = old;
+      const texts = JSON.stringify([G.abilityData, G.talentData]);
+      for (const x of texts.match(/[^"]*Maus[^"]*/g) || []) found.push(x);
+      assert(!found.length, found.join(' | '));
+      assert(W.getComputedStyle(btn.querySelector('.hud-key')).display === 'none', 'Tastenbuchstaben sichtbar');
+      // Maus: erst eine echte Bewegung schaltet um
+      const mv = (x) => W.dispatchEvent(new W.PointerEvent('pointermove', { pointerType: 'mouse', screenX: x, screenY: 5 }));
+      mv(100);
+      mv(100);
+      assert(C.device === 'touch', 'ohne Bewegung');
+      mv(130);
+      assert(C.device === 'keys', 'Maus');
+      tap(pad, 'X');
+    });
+
     // ---------- Menüs per Controller ----------
     const focusOk = () => {
       const el = doc.activeElement;

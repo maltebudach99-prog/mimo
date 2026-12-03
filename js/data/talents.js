@@ -392,7 +392,7 @@
           P('ma_reach', 'Weite', '📡', '+{v} % Reichweite und Geschossgeschwindigkeit', 4, { abilityMods: [{ target: '@all', mult: { range: 0.04, speed: 0.04, length: 0.04 } }, { target: '@basic', mult: { 'projectile.range': 0.04, 'projectile.speed': 0.04 } }] }),
         ],
         [
-          { id: 'ma_phase', name: 'Phasensprung', icon: '💫', text: 'Neue Fähigkeit: Teleport zur Mausposition (220 weit, 8 s Abklingzeit).', grants: 'phaseJump' },
+          { id: 'ma_phase', name: 'Phasensprung', icon: '💫', text: 'Neue Fähigkeit: Teleport zum Zielpunkt (220 weit, 8 s Abklingzeit).', grants: 'phaseJump' },
           { id: 'ma_gravity', name: 'Schwerkraftbrunnen', icon: '🌀', text: 'Flächenzauber: +15 % Radius. Schwarzes Loch: +30 % Radius und Zugkraft.', abilityMods: [{ target: '@type:zone', mult: { radius: 0.15 } }, { target: '@type:nova', mult: { radius: 0.15 } }, { target: 'blackHole', mult: { radius: 1.3 / 1.15 - 1, pull: 0.3 } }] },
           { id: 'ma_overload', name: 'Überladung', icon: '⚡', text: '+20 % Schaden, solange dein Mana über 80 % liegt.', conditional: [{ if: { manaAbove: 0.8 }, stats: { damage: 0.2 } }] },
         ],

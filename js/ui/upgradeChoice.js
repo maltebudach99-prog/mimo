@@ -56,7 +56,11 @@
         text.textContent = u.text;
         const stack = document.createElement('small');
         stack.className = 'muted';
-        stack.textContent = G.t('upgrade.stacks', { count: this.upgrades.stackCount(id), max: u.maxStacks, key: i + 1 });
+        stack.textContent = G.t('upgrade.stacks', { count: this.upgrades.stackCount(id), max: u.maxStacks });
+        const key = document.createElement('span');
+        key.className = 'keys-only';
+        key.textContent = G.t('upgrade.key', { key: i + 1 });
+        stack.appendChild(key);
         btn.append(icon, name, text, stack);
         btn.addEventListener('click', () => this.choose(id));
         this.cards.appendChild(btn);

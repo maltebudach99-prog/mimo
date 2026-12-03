@@ -107,6 +107,7 @@
         const first = this.index < 0;
         this.index = pad.index;
         this.pressed = {};
+        this.controls.setDevice('pad', PLAYSTATION.test(pad.id) ? 'playstation' : 'xbox'); // richtige Namen schon in der Meldung
         if (first && this.onConnect) this.onConnect();
       }
       const focus = this.hasFocus();

@@ -10,6 +10,8 @@
   // Fokus-Navigation (Titelbildschirm: Tastatur und Controller, Spielmenüs: Controller); zuerst angelegt, damit auf dem
   // Titelbildschirm keine Spieltaste und kein Menükürzel dazwischenkommt
   G.controls.watchInput();
+  G.controlText.refresh();
+  G.controlText.watchLayout();
   let title = null;
   const focusNav = new G.FocusNav({
     isActive: () => !!title && title.isOpen,
@@ -142,7 +144,7 @@
   pickups.onMaterial = (id, n) => crafting.addMaterial(id, n);
   crafting.onMaterial = (id, n) => events.emit('materialFound', { id, count: n });
   crafting.onDiscover = (r) => {
-    waveHud.showBanner(G.t('banner.recipe'), G.t('banner.recipeSub', { icon: r.icon, name: r.name }), '#ffb36b');
+    waveHud.showBanner(G.t('banner.recipe'), G.t('banner.recipeSub', { icon: r.icon, name: r.name, key: G.controlText.hint('menuCrafting') }), '#ffb36b');
     saveManager.save('recipe');
   };
   crafting.onCrafted = (r, res) => {
@@ -197,7 +199,7 @@
         }
         // Erster Sieg über einen Welt-Endboss: +1 Talentpunkt (bleibt auch nach Prestige)
         if (G.talentData.points.bossIds.includes(e.def.id) && progression.bossKills[e.def.id] === 1) {
-          waveHud.showBanner(G.t('banner.bossTalent'), G.t('banner.bossTalentSub', { name: e.def.name }), '#ffd23f');
+          waveHud.showBanner(G.t('banner.bossTalent'), G.t('banner.bossTalentSub', { name: e.def.name, key: G.controlText.hint('menuSkills') }), '#ffd23f');
           saveManager.save('talents');
         }
         companions.checkUnlocks(companionUnlockContext());
@@ -217,7 +219,7 @@
   pickups.goldMultProvider = () => companions.glueglueMult() * prestige.glueglueMult();
   enemySystem.dropBonusProvider = () => companions.dropBonus();
   companions.onUnlock = (def) => {
-    waveHud.showBanner(G.t('banner.companion'), G.t('banner.companionSub', { icon: def.icon, name: def.name }), def.visual.glow);
+    waveHud.showBanner(G.t('banner.companion'), G.t('banner.companionSub', { icon: def.icon, name: def.name, key: G.controlText.hint('menuCompanions') }), def.visual.glow);
     saveManager.save('companion');
   };
   // Beschworene Verbündete: Klassenbestie, Schattendiener, gerufene Wesen (js/systems/summons.js)
@@ -438,7 +440,7 @@
     },
     onNav: (dir) => focusNav.move(dir),
     onScroll: (px) => focusNav.scroll(px),
-    onConnect: () => G.toast(G.t('controller.connected'), 'info'),
+    onConnect: () => G.toast(G.t('controller.connected', { key: G.controlText.label('pause', 'pad') || '–' }), 'info'),
     onUnsupported: () => G.toast(G.t('controller.unsupported'), 'error', 8000),
     onLost() {
       G.toast(G.t('controller.lost'), 'error', 5000);
@@ -593,7 +595,7 @@
   waves.worlds = worlds;
   worlds.waves = waves;
   worlds.onUnlock = (w) => {
-    waveHud.showBanner(G.t('banner.worldUnlocked'), G.t('banner.worldUnlockedSub', { icon: w.icon, name: w.name }), '#7fe3ff');
+    waveHud.showBanner(G.t('banner.worldUnlocked'), G.t('banner.worldUnlockedSub', { icon: w.icon, name: w.name, key: G.controlText.hint('menuWorlds') }), '#7fe3ff');
   };
 
   // ----- Stufenaufstieg, Verbesserungen, Fähigkeitenbaum -----
@@ -854,7 +856,7 @@
     leaderboard.startRun(player.classId, undefined, prestige.level);
     updateRun();
     levelUpFx.trigger(player.x, player.y);
-    waveHud.showBanner(G.t('banner.prestige', { level: prestige.level }), G.t('banner.prestigeSub', { points }), '#ffd23f');
+    waveHud.showBanner(G.t('banner.prestige', { level: prestige.level }), G.t('banner.prestigeSub', { points, key: G.controlText.hint('menuPrestige') }), '#ffd23f');
     for (const t of newTitles) {
       waveHud.showBanner(G.t('banner.prestigeTitle'), G.t('banner.prestigeTitleSub', { title: G.titleName(t) }), '#ffd23f');
     }
@@ -915,7 +917,7 @@
     // Ränge steigen automatisch: neue Fähigkeiten und Rangaufstiege melden (bei mehreren Stufen auf einmal alle)
     for (let l = level - gained + 1; l <= level; l++) {
       for (const { def, rank } of skillTree.rankUpsAt(l)) {
-        if (rank === 1) waveHud.showBanner(G.t('banner.newAbility'), G.t('banner.newAbilitySub', { icon: def.icon, name: def.name }), def.color);
+        if (rank === 1) waveHud.showBanner(G.t('banner.newAbility'), G.t('banner.newAbilitySub', { icon: def.icon, name: def.name, key: G.controlText.hint('menuSkills') }), def.color);
         else {
           waveHud.showBanner(
             G.t('banner.rankUp', { icon: def.icon, name: def.name, rank }),

@@ -386,7 +386,7 @@
     _renderDetail() {
       const item = this.selectedId ? this.inv.get(this.selectedId) : null;
       if (!item) {
-        this.detailEl.innerHTML = `<div class="muted">${G.t('inv.detailHint')}</div>`;
+        this.detailEl.innerHTML = `<div class="muted">${G.controlText.html('invDetail')}</div>`;
         return;
       }
       const inv = this.inv;

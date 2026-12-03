@@ -36,18 +36,19 @@
   <canvas id="game"></canvas>
 
   <div class="hud-buttons">
-    <button id="patchnotes-button" class="hud-button" type="button" title="Patchnotes (N)" aria-label="Patchnotes" data-i18n-title="hudButton.patchnotesTitle" data-i18n-aria="hudButton.patchnotes">📰<span class="hud-key" translate="no">N</span></button>
-    <button id="prestige-button" class="hud-button" type="button" title="Prestige (P)" aria-label="Prestige" data-i18n-title="hudButton.prestigeTitle" data-i18n-aria="hudButton.prestige">🔱<span class="hud-key" translate="no">P</span></button>
-    <button id="crafting-button" class="hud-button" type="button" title="Crafting (H)" aria-label="Crafting" data-i18n-title="hudButton.craftingTitle" data-i18n-aria="hudButton.crafting">⚒️<span class="hud-key" translate="no">H</span></button>
-    <button id="worlds-button" class="hud-button" type="button" title="Weltkarte (M)" aria-label="Weltkarte" data-i18n-title="hudButton.worldsTitle" data-i18n-aria="hudButton.worlds">🗺️<span class="hud-key" translate="no">M</span></button>
-    <button id="companions-button" class="hud-button" type="button" title="Begleiter (C)" aria-label="Begleiter" data-i18n-title="hudButton.companionsTitle" data-i18n-aria="hudButton.companions">🐾<span class="hud-key" translate="no">C</span></button>
-    <button id="journal-button" class="hud-button" type="button" title="Quests & Erfolge (J)" aria-label="Quests und Erfolge" data-i18n-title="hudButton.journalTitle" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
-    <button id="shop-button" class="hud-button" type="button" title="Glüglü-Shop (B)" aria-label="Glüglü-Shop" data-i18n-title="hudButton.shopTitle" data-i18n-aria="hudButton.shop">🛒<span class="hud-key" translate="no">B</span></button>
-    <button id="inventory-button" class="hud-button" type="button" title="Inventar (I)" aria-label="Inventar" data-i18n-title="hudButton.inventoryTitle" data-i18n-aria="hudButton.inventory">🎒<span class="hud-key" translate="no">I</span></button>
-    <button id="skills-button" class="hud-button" type="button" title="Fähigkeiten und Talente (K)" aria-label="Fähigkeiten und Talente" data-i18n-title="hudButton.skillsTitle" data-i18n-aria="hudButton.skills">✦<span class="hud-key" translate="no">K</span></button>
-    <button id="menu-button" class="hud-button" type="button" title="Menü öffnen (Esc)" aria-label="Menü" data-i18n-title="hudButton.menuTitle" data-i18n-aria="hudButton.menu">☰<span class="hud-key" translate="no">Esc</span></button>
+    <button id="patchnotes-button" class="hud-button" type="button" data-menu-action="menuPatchnotes" aria-label="Patchnotes" data-i18n-aria="hudButton.patchnotes">📰<span class="hud-key" translate="no">N</span></button>
+    <button id="prestige-button" class="hud-button" type="button" data-menu-action="menuPrestige" aria-label="Prestige" data-i18n-aria="hudButton.prestige">🔱<span class="hud-key" translate="no">P</span></button>
+    <button id="crafting-button" class="hud-button" type="button" data-menu-action="menuCrafting" aria-label="Crafting" data-i18n-aria="hudButton.crafting">⚒️<span class="hud-key" translate="no">H</span></button>
+    <button id="worlds-button" class="hud-button" type="button" data-menu-action="menuWorlds" aria-label="Weltkarte" data-i18n-aria="hudButton.worlds">🗺️<span class="hud-key" translate="no">M</span></button>
+    <button id="companions-button" class="hud-button" type="button" data-menu-action="menuCompanions" aria-label="Begleiter" data-i18n-aria="hudButton.companions">🐾<span class="hud-key" translate="no">C</span></button>
+    <button id="journal-button" class="hud-button" type="button" data-menu-action="menuJournal" aria-label="Quests und Erfolge" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
+    <button id="shop-button" class="hud-button" type="button" data-menu-action="menuShop" aria-label="Glüglü-Shop" data-i18n-aria="hudButton.shop">🛒<span class="hud-key" translate="no">B</span></button>
+    <button id="inventory-button" class="hud-button" type="button" data-menu-action="menuInventory" aria-label="Inventar" data-i18n-aria="hudButton.inventory">🎒<span class="hud-key" translate="no">I</span></button>
+    <button id="skills-button" class="hud-button" type="button" data-menu-action="menuSkills" aria-label="Fähigkeiten und Talente" data-i18n-aria="hudButton.skills">✦<span class="hud-key" translate="no">K</span></button>
+    <button id="menu-button" class="hud-button" type="button" data-menu-action="pause" aria-label="Menü" data-i18n-aria="hudButton.menu">☰<span class="hud-key" translate="no">Esc</span></button>
   </div>
   <div id="toast-container" aria-live="polite"></div>
+  <div id="pad-legend" data-control-text="padLegend" aria-hidden="true"></div>
   <!-- Touch: Fähigkeits-Buttons (nur auf Touch-Geräten sichtbar, js/ui/touchControls.js) -->
   <div id="touch-abilities" class="touch-abilities hidden"></div>
 
@@ -160,7 +161,7 @@
         <button type="button" data-action="back" data-i18n="common.back">Zurück</button>
       </div>
 
-      <p class="muted small" data-i18n="pause.controls">Bewegen: WASD / Pfeiltasten · Zielen: Maus · Angreifen: linke Maustaste · Fähigkeiten: 1–4 / Q E R F · Ultimative: 5 / G · Fähigkeiten und Talente: K · Inventar: I · Shop: B · Quests: J · Welten: M · Begleiter: C · Crafting: H · Prestige: P · Patchnotes: N · Einstellungen: O · Menü: Esc · Debug: F3 · Handy: links ziehen = bewegen, rechts halten = angreifen, runde Buttons = Fähigkeiten</p>
+      <p class="muted small" data-control-text="pauseControls"></p>
       <p class="muted small legal-links hidden"><a class="hidden" data-legal="imprint" target="_blank" rel="noopener" data-i18n="legal.imprint">Impressum</a> <a class="hidden" data-legal="privacy" target="_blank" rel="noopener" data-i18n="legal.privacy">Datenschutz</a> <a class="hidden" data-legal="contact" target="_blank" rel="noopener" data-i18n="legal.contact">Kontakt</a></p>
     </div>
   </div>
@@ -170,7 +171,7 @@
       <h1 id="class-select-title" data-i18n="classSelect.title">Wähle deine Klasse</h1>
       <div id="class-cards"></div>
       <p class="muted small legal-links hidden"><a class="hidden" data-legal="imprint" target="_blank" rel="noopener" data-i18n="legal.imprint">Impressum</a> <a class="hidden" data-legal="privacy" target="_blank" rel="noopener" data-i18n="legal.privacy">Datenschutz</a> <a class="hidden" data-legal="contact" target="_blank" rel="noopener" data-i18n="legal.contact">Kontakt</a></p>
-      <p class="muted small" data-i18n="classSelect.controls">Bewegen: WASD / Pfeiltasten · Zielen: Maus · Angreifen: linke Maustaste (gedrückt halten für Dauerangriff) · Handy: links ziehen = bewegen, rechts tippen und halten = zielen und angreifen</p>
+      <p class="muted small" data-control-text="classControls"></p>
     </div>
   </div>
 
@@ -184,7 +185,7 @@
   <div id="skill-tree" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel skill-panel">
       <div id="skill-content"></div>
-      <p class="muted small" data-i18n="skills.footer">Fähigkeiten wirken mit 1–4 oder Q/E/R/F, die Ultimative mit 5 oder G · Reiter wechseln: T · Schließen: K oder Esc</p>
+      <p class="muted small" data-control-text="skillsFooter"></p>
     </div>
   </div>
 
@@ -198,7 +199,7 @@
         <div id="inv-equip" class="inv-equip"></div>
         <h2 data-i18n="inv.totals">Werte durch Ausrüstung</h2>
         <div id="inv-totals" class="inv-totals"></div>
-        <p class="muted small" data-i18n="inv.unequipHint">Rechtsklick auf einen Platz: ablegen</p>
+        <p class="muted small" data-control-text="invUnequip"></p>
       </aside>
       <section class="inv-right">
         <div class="inv-toolbar">
@@ -227,7 +228,7 @@
           <label class="inv-check"><input type="checkbox" id="inv-dup-only"> <span data-i18n="inv.duplicatesOnly">Nur Doppelte</span></label>
           <span id="inv-count" class="inv-count"></span>
           <button type="button" id="inv-cleanup" class="inv-cleanup-btn" data-i18n="inv.cleanup">🧹 Aufräumen</button>
-          <button type="button" id="inv-close" class="inv-close" title="Schließen (I / Esc)" data-i18n-title="inv.close">✕</button>
+          <button type="button" id="inv-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuInventory">✕</button>
         </div>
         <div id="inv-cleanup-bar" class="inv-cleanup-bar hidden">
           <span id="inv-cleanup-info"></span>
@@ -254,7 +255,7 @@
           <div class="luck-bar"><div id="shop-luck-fill" class="luck-fill"></div></div>
           <div class="luck-help" data-i18n="shop.luckHelp">+5 % nach jeder Kiste ohne Episch oder besser (max. +100 %). Erhöht Episch, Legendär (×1,5) und MIMO (×2). Wird nach einem epischen oder besseren Fund zurückgesetzt.</div>
         </div>
-        <button type="button" id="shop-close" class="inv-close" title="Schließen (B / Esc)" data-i18n-title="shop.close">✕</button>
+        <button type="button" id="shop-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuShop">✕</button>
       </header>
       <div id="shop-chests" class="shop-chests"></div>
     </div>
@@ -265,7 +266,7 @@
       <div id="stage-chest-wrap" class="stage-chest-wrap"></div>
       <div id="stage-particles" class="stage-particles"></div>
       <div id="stage-result" class="stage-result hidden"></div>
-      <div class="stage-hint" data-i18n="shop.skipHint">Klicken zum Überspringen</div>
+      <div class="stage-hint" data-control-text="shopSkip"></div>
     </div>
   </div>
 
@@ -281,7 +282,7 @@
           <button type="button" data-tab="stats" data-i18n="journal.tabStats">📊 Statistik</button>
           <button type="button" data-tab="leaderboard" data-i18n="journal.tabLeaderboard">🥇 Rangliste</button>
         </nav>
-        <button type="button" id="journal-close" class="inv-close" title="Schließen (J / Esc)" data-i18n-title="journal.close">✕</button>
+        <button type="button" id="journal-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuJournal">✕</button>
       </header>
       <div id="journal-content" class="journal-content"></div>
     </div>
@@ -292,7 +293,7 @@
       <header class="journal-head">
         <h1 id="worlds-title" data-i18n="worlds.title">🗺️ Weltkarte</h1>
         <p class="muted" style="flex:1;margin:0" data-i18n="worlds.subtitle">Jede Welt hat eigene Monster, einen eigenen Boss und eigenen Fortschritt. Besiege den Boss einer Welt, um die nächste freizuschalten.</p>
-        <button type="button" id="worlds-close" class="inv-close" title="Schließen (M / Esc)" data-i18n-title="worlds.close">✕</button>
+        <button type="button" id="worlds-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuWorlds">✕</button>
       </header>
       <div id="worlds-grid" class="worlds-grid journal-content"></div>
     </div>
@@ -304,7 +305,7 @@
         <h1 id="companions-title" data-i18n="companions.title">🐾 Begleiter</h1>
         <p class="muted" style="flex:1;margin:0" data-i18n="companions.subtitle">Ein Begleiter ist aktiv und folgt dir. Freischaltung über den Shop, Bosse oder Erfolge.</p>
         <div class="shop-wallet small-wallet"><span class="coin"></span><span id="companions-gold"></span></div>
-        <button type="button" id="companions-close" class="inv-close" title="Schließen (C / Esc)" data-i18n-title="companions.close">✕</button>
+        <button type="button" id="companions-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuCompanions">✕</button>
       </header>
       <div id="companions-grid" class="companions-grid journal-content"></div>
     </div>
@@ -320,7 +321,7 @@
           <button type="button" data-tab="materials" data-i18n="crafting.tabMaterials">🧺 Materialien</button>
         </nav>
         <div class="shop-wallet small-wallet"><span class="coin"></span><span id="crafting-gold"></span></div>
-        <button type="button" id="crafting-close" class="inv-close" title="Schließen (H / Esc)" data-i18n-title="crafting.close">✕</button>
+        <button type="button" id="crafting-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuCrafting">✕</button>
       </header>
       <div id="crafting-content" class="journal-content"></div>
     </div>
@@ -331,7 +332,7 @@
       <header class="journal-head">
         <h1 id="prestige-title" data-i18n="prestige.title">🔱 Prestige</h1>
         <p class="muted" style="flex:1;margin:0" data-i18n="prestige.subtitle">Ab Stufe 100: neu beginnen, stärker werden. Prestige-Punkte bringen dauerhafte Boni.</p>
-        <button type="button" id="prestige-close" class="inv-close" title="Schließen (P / Esc)" data-i18n-title="prestige.close">✕</button>
+        <button type="button" id="prestige-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuPrestige">✕</button>
       </header>
       <div id="prestige-content" class="journal-content"></div>
     </div>
@@ -342,7 +343,7 @@
       <header class="journal-head">
         <h1 id="patchnotes-title" data-i18n="patchnotes.title">📰 Patchnotes</h1>
         <p id="patchnotes-subtitle" class="muted" style="flex:1;margin:0"></p>
-        <button type="button" id="patchnotes-close" class="inv-close" title="Schließen (N / Esc)" data-i18n-title="patchnotes.close">✕</button>
+        <button type="button" id="patchnotes-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuPatchnotes">✕</button>
       </header>
       <div id="patchnotes-content" class="journal-content"></div>
     </div>
@@ -376,6 +377,7 @@
   <script src="js/data/controls.js"></script>
   <script src="js/core/controls.js"></script>
   <script src="js/core/gamepad.js"></script>
+  <script src="js/core/controlTexts.js"></script>
   <script src="js/data/titleData.js"></script>
   <script src="js/data/balance.js"></script>
   <script src="js/data/classes.js"></script>

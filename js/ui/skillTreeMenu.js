@@ -6,7 +6,6 @@
   'use strict';
   const G = (window.G = window.G || {});
 
-  const SLOT_KEYS = ['1/Q', '2/E', '3/R', '4/F', '5/G']; // letzter = Ultimative
 
   function fmt(n) {
     return String(Math.round(n * 10) / 10).replace('.', ',');
@@ -340,7 +339,7 @@
       const slots = el('div', 'skill-slots');
       t.slots.forEach((id, i) => {
         const s = el('div', 'skill-slot');
-        s.append(el('span', 'slot-key', SLOT_KEYS[i]), el('span', 'slot-icon', id ? G.abilityData.byId[id].icon : '–'), el('span', 'slot-name', id ? G.abilityData.byId[id].name : G.t('skills.empty')));
+        s.append(G.controlText.element('span', 'slot-key', 'slotKey', i), el('span', 'slot-icon', id ? G.abilityData.byId[id].icon : '–'), el('span', 'slot-name', id ? G.abilityData.byId[id].name : G.t('skills.empty')));
         if (id) {
           const rm = el('button', 'slot-remove', '×');
           rm.type = 'button';
@@ -358,7 +357,7 @@
         // fester Platz der Ultimativen: nur Anzeige, gewechselt wird im Talentbaum
         slots.classList.add('with-ultimate');
         const s = el('div', 'skill-slot ultimate');
-        s.append(el('span', 'slot-key', SLOT_KEYS[G.abilityData.ULTIMATE_SLOT]), el('span', 'slot-icon', ultDef.icon), el('span', 'slot-name', ultDef.name));
+        s.append(G.controlText.element('span', 'slot-key', 'slotKey', G.abilityData.ULTIMATE_SLOT), el('span', 'slot-icon', ultDef.icon), el('span', 'slot-name', ultDef.name));
         slots.appendChild(s);
       }
       c.appendChild(slots);
@@ -578,7 +577,7 @@
       box.appendChild(el('p', 'skill-desc', talentText(t, pts)));
       if (t.ultimate) {
         const def = G.abilityData.byId[t.grants];
-        box.appendChild(el('p', 'skill-stats', G.t('talents.ultimateInfo', { key: SLOT_KEYS[G.abilityData.ULTIMATE_SLOT], stats: summarize(def, this.tree.previewStats(def.id, Math.max(1, this.tree.autoRank(def.id)))) })));
+        box.appendChild(el('p', 'skill-stats', G.t('talents.ultimateInfo', { how: G.controlText.ultimateHow(), stats: summarize(def, this.tree.previewStats(def.id, Math.max(1, this.tree.autoRank(def.id)))) })));
       }
       if (tier.kind === 'split' && t.valuePerPoint) box.appendChild(el('p', 'skill-stats', G.t('talents.perPoint', { text: t.text.replace('{v}', fmt(t.valuePerPoint)) })));
       if (!T.tierUnlocked(info.tree, info.tierIndex)) box.appendChild(el('p', 'skill-lock', G.t('talents.needsPoints', { points: tier.requires })));
@@ -604,6 +603,7 @@
         btn(G.t('talents.choose'), T.canAdd(t.id), () => T.add(t.id));
       }
       box.appendChild(actions);
+      box.appendChild(G.controlText.element('p', 'muted small pad-hint', 'talentPad'));
       return box;
     }
 
@@ -648,12 +648,13 @@
 
       const actions = el('div', 'skill-actions');
       if (rank > 0 && def.ultimate) {
-        actions.appendChild(el('span', 'muted', G.t('skills.ultimateSlot', { key: SLOT_KEYS[G.abilityData.ULTIMATE_SLOT] })));
+        actions.appendChild(G.controlText.element('span', 'muted', 'ultimateSlot'));
       } else if (rank > 0) {
         const equip = el('div', 'skill-equip');
         equip.appendChild(el('span', 'muted', G.t('skills.slot')));
         for (let i = 0; i < t.slots.length; i++) {
-          const b = el('button', t.slots[i] === def.id ? 'slot-btn active' : 'slot-btn', SLOT_KEYS[i]);
+          const b = G.controlText.element('button', t.slots[i] === def.id ? 'slot-btn active' : 'slot-btn', 'slotKey', i);
+          b.dataset.ability = def.id;
           b.type = 'button';
           b.addEventListener('click', () => {
             t.equip(def.id, i);
