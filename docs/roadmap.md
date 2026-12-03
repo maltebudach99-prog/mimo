@@ -126,6 +126,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 
 ### 1.1+ – App
 - Android und iOS (z. B. per Capacitor), Touch-Steuerung ist bereits vorhanden
+- **Voller Fokus auf Mobil erst hier** (Beschluss 03.12.2026): bis dahin kein Handy-Feinschliff und keine Handy-Testpunkte, Touch muss aber weiter funktionieren
 - Anpassungen für kleine Bildschirme, Akku und Leistung
 
 ---

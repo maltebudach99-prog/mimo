@@ -853,6 +853,12 @@ body[data-device="pad"]:not(.title-open) .panel:not(.skill-panel) { max-height: 
 body[data-device="pad"]:not(.title-open) .shop-panel { max-height: calc(100vh - 52px); }
 body[data-device="pad"] .shop-chests { grid-auto-rows: max-content; } /* Karten nicht stauchen: Kaufknöpfe bleiben sichtbar */
 body[data-device="pad"]:not(.title-open) :is(.inv-panel, .journal-panel) { height: min(820px, calc(100vh - 52px)); }
+/* Steuerung belegen: Aktion | zwei Tasten | Controller-Knopf */
+#menu.wide .panel { width: min(680px, calc(100vw - 32px)); }
+.bindings-list { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 6px 8px; align-items: center; font-size: 14px; }
+.bind-keys { grid-column: span 2; }
+.bind { padding: 7px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bind.listening { border-color: #ffd23f; background: #3a3210; color: #ffd23f; }
 #menu-overview { z-index: 9; }
 .overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .overview-grid button { display: flex; align-items: center; gap: 12px; text-align: left; }

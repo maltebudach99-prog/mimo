@@ -612,6 +612,83 @@
       assert(!g.loop.paused, 'zu');
     });
 
+    await test('Belegen: alle Aktionen benannt, neue Taste wirkt sofort, Tausch-Frage, Festes gesperrt, Entf leert', async () => {
+      const S = g.saveMenu;
+      S.open();
+      S.showView('bindings');
+      const cell = (dev, id, i = 0) => doc.querySelector(`.bind[data-device="${dev}"][data-bind="${id}"][data-index="${i}"]`);
+      const press = async (dev, id, i, code) => { cell(dev, id, i).click(); key(code); await tick(); };
+      assert(!doc.getElementById('bindings-list').textContent.includes('⟦') && cell('keys', 'menuSkills').textContent === 'K', 'Anzeige');
+      await press('keys', 'menuSkills', 0, 'KeyX');
+      assert(C.keys('menuSkills').join() === 'KeyX' && !C.capture && cell('keys', 'menuSkills').textContent === 'X', 'frei: ' + C.keys('menuSkills'));
+      // schon belegt → Frage; Abbrechen ändert nichts, Tauschen gibt die alte Taste weiter
+      await press('keys', 'menuSkills', 0, 'KeyI');
+      assert(G.confirmDialog.isOpen() && doc.getElementById('confirm-text').textContent.includes('Inventar'), 'keine Frage');
+      G.confirmDialog.cancel();
+      await tick();
+      assert(C.keys('menuSkills').join() === 'KeyX' && C.keys('menuInventory').join() === 'KeyI', 'Abbrechen');
+      await press('keys', 'menuSkills', 0, 'KeyI');
+      doc.getElementById('confirm-ok').click();
+      await tick();
+      assert(C.keys('menuSkills').join() === 'KeyI' && C.keys('menuInventory').join() === 'KeyX', 'Tausch');
+      // andere Bereiche: T (Reiter) darf auch eine Fähigkeit sein
+      await press('keys', 'ability1', 1, 'KeyT');
+      assert(!G.confirmDialog.isOpen() && C.keys('ability1').join() === 'Digit1,KeyT', 'anderer Bereich');
+      for (const code of ['F3', 'Tab', 'F5']) { await press('keys', 'attack', 0, code); assert(!C.keys('attack').length, code + ' nicht gesperrt'); }
+      await press('keys', 'menuShop', 0, 'Space');
+      assert(C.keys('menuShop').join() === 'KeyB', 'Leertaste bestätigt in Menüs');
+      await press('keys', 'attack', 0, 'Space');
+      assert(C.keys('attack').join() === 'Space', 'Angriff auf Leertaste');
+      await press('keys', 'attack', 0, 'Escape');
+      assert(S.currentView === 'bindings' && C.keys('attack').join() === 'Space', 'Esc bricht ab');
+      await press('keys', 'attack', 0, 'Delete');
+      assert(!C.keys('attack').length, 'leeren');
+      await press('keys', 'moveUp', 0, 'ArrowUp');
+      assert(C.keys('moveUp').join() === 'ArrowUp,KeyW', 'eigenes zweites Feld');
+      // Controller belegt seine Knöpfe selbst
+      P.poll();
+      cell('pad', 'ability1').focus();
+      tap(pad, 'A');
+      assert(C.capture, 'wartet nicht');
+      tap(pad, 'RS');
+      await tick();
+      assert(C.pad('ability1').join() === 'RS' && !C.capture, 'Controller: ' + C.pad('ability1'));
+      cell('pad', 'menuWorlds').focus();
+      tap(pad, 'A');
+      tap(pad, 'Menu');
+      await tick();
+      assert(C.pad('pause').join() === 'Menu' && !C.pad('menuWorlds').length && S.isOpen, 'Pause ginge verloren');
+      cell('pad', 'ability2').focus();
+      tap(pad, 'A');
+      tap(pad, 'Y');
+      await tick();
+      assert(G.confirmDialog.isOpen(), 'Controller: keine Frage');
+      tap(pad, 'Right');
+      tap(pad, 'A');
+      await tick();
+      assert(C.pad('ability2').join() === 'Y' && C.pad('ultimate').join() === 'LB', 'Controller: Tausch');
+      // übersteht Speichern und Laden
+      g.saveManager.save('test');
+      const saved = JSON.stringify(C.bindings);
+      C.setBindings({});
+      g.saveManager.load();
+      assert(JSON.stringify(C.bindings) === saved && C.pad('ability2').join() === 'Y', 'nach dem Laden');
+      if (!S.isOpen) S.open();
+      S.showView('bindings');
+      await tick();
+      reachable();
+      doc.getElementById('bindings-reset').click();
+      doc.getElementById('confirm-ok').click();
+      await tick();
+      assert(JSON.stringify(C.bindings) === '{}' && JSON.stringify(g.settings.get('bindings')) === '{}', 'Standard');
+      tap(pad, 'B');
+      assert(S.currentView === 'settings', 'B: zurück zu den Einstellungen');
+      tap(pad, 'B');
+      tap(pad, 'B');
+      assert(!S.isOpen && !g.loop.paused, 'zu: ' + [...g.loop.pauseReasons]);
+      g.enemySystem.clear();
+    });
+
     await test('Name per Bildschirmtastatur: schreiben, löschen, höchstens 20 Zeichen, speichern', async () => {
       g.journalMenu.open('profile');
       await tick();

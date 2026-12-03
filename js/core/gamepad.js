@@ -131,6 +131,11 @@
       }
       this._writeMove(playing);
       this.input.padAttack = playing && this._held('attack');
+      if (this.controls.capture) { // Knopf wird gerade neu belegt: nichts auslösen, Gehaltenes erst loslassen
+        this.navWait = true;
+        if (hits && focus) this.controls.capture('pad', hits[0]);
+        return;
+      }
       if (hits && focus) {
         // Bereich vor dem ersten Druck festhalten: Ein Knopf, der ein Menü öffnet, wirkt nicht gleich auch darin
         const context = playing ? 'game' : 'menu';

@@ -6,6 +6,7 @@
 //   pad      Controller, Namen aus padButtons
 //   padContext  abweichender Bereich am Controller (Schnellmenüs: Steuerkreuz öffnet nur im Kampf, im Menü wählt es aus)
 //   padOnly  nur am Controller belegbar; keyFixed: am Controller fest der linke Stick, nur Tastatur belegbar
+//   required darf nicht leer werden (sonst käme man am Controller nicht mehr in die Pause)
 //   fixed    nicht umbelegbar (Zurück, Debug, Menü-Navigation)
 // Die Maus bleibt fest: linke Maustaste = Angriff, Mauszeiger = Zielen.
 (function () {
@@ -30,7 +31,7 @@
     ability4: { context: 'game', keys: ['Digit4', 'KeyF'], pad: ['A'] },
     ultimate: { context: 'game', keys: ['Digit5', 'KeyG'], pad: ['Y'] },
     // Pause: am Controller die Menü-Taste; auf der Tastatur übernimmt das die Zurück-Taste (Esc)
-    pause: { context: 'global', keys: [], pad: ['Menu'], padOnly: true },
+    pause: { context: 'global', keys: [], pad: ['Menu'], padOnly: true, required: true },
     menuOverview: { context: 'global', keys: [], pad: ['View'], padOnly: true }, // alle Menüs auf einen Blick
     // Menüs öffnen/schließen
     menuSkills: { context: 'global', padContext: 'game', keys: ['KeyK'], pad: ['Up'] },
@@ -59,6 +60,7 @@
     choice2: { context: 'choice', keys: ['Digit2'], pad: [], fixed: true },
     choice3: { context: 'choice', keys: ['Digit3'], pad: [], fixed: true },
     debug: { context: 'global', keys: ['F3'], pad: [], fixed: true },
+    clearBinding: { context: 'binding', keys: ['Delete', 'Backspace'], pad: [], fixed: true }, // beim Belegen: Feld leeren
   };
 
   // Beschriftungen (nur Anzeige, js/core/controlTexts.js). Kleingeschriebene Namen sind Textbausteine (G.t)
@@ -80,6 +82,7 @@
   G.controlData = Object.freeze({
     padButtons: Object.freeze(padButtons),
     actions: Object.freeze(actions),
+    reservedKeys: Object.freeze(['F5', 'F11', 'F12', 'Tab', 'MetaLeft', 'MetaRight', 'ContextMenu']), // gehören dem Browser
     padNames: Object.freeze(padNames),
     keySymbols: Object.freeze(keySymbols),
     keyTexts: Object.freeze(keyTexts),

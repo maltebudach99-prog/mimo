@@ -134,7 +134,16 @@
           <label class="setting-row setting-check"><span data-i18n="settings.vibration">Controller: Vibration</span><input type="checkbox" data-setting="vibration"></label>
           <label class="setting-row"><span data-i18n="settings.deadzone">Controller: Totzone der Sticks</span><input type="range" min="5" max="50" step="5" data-setting="deadzone"><output data-for="deadzone"></output></label>
         </div>
+        <button type="button" data-action="show-bindings" data-i18n="bindings.title">Steuerung belegen</button>
         <p class="muted small" data-i18n="settings.note">Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.</p>
+        <button type="button" data-action="back" data-i18n="common.back">Zurück</button>
+      </div>
+
+      <div class="menu-view hidden" data-view="bindings">
+        <h2 data-i18n="bindings.title">Steuerung belegen</h2>
+        <p id="bindings-hint" class="muted" role="status"></p>
+        <div id="bindings-list" class="bindings-list"></div>
+        <button type="button" id="bindings-reset" data-i18n="bindings.reset">Standard wiederherstellen</button>
         <button type="button" data-action="back" data-i18n="common.back">Zurück</button>
       </div>
 
@@ -469,6 +478,7 @@
   <script src="js/ui/prestigeMenu.js"></script>
   <script src="js/ui/patchNotesMenu.js"></script>
   <script src="js/ui/classSelect.js"></script>
+  <script src="js/ui/bindingsView.js"></script>
   <script src="js/ui/saveMenu.js"></script>
   <script src="js/ui/focusNav.js"></script>
   <script src="js/ui/padKeyboard.js"></script>

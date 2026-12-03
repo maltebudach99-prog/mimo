@@ -64,6 +64,9 @@
       const view = this.root.querySelector('.menu-view[data-view="settings"]');
       if (!view) return;
       this.settingsView = view;
+      this.bindings = document.getElementById('bindings-list')
+        ? new G.BindingsView({ settings: this.settings, onChanged: () => { if (this.onSettingsChanged) this.onSettingsChanged(); } })
+        : null; // fehlt in älteren Einbettungen (Testseiten)
       view.addEventListener('input', (e) => {
         const key = e.target.dataset && e.target.dataset.setting;
         if (!key) return;
@@ -128,6 +131,7 @@
     }
 
     close() {
+      if (this.bindings) this.bindings.stop();
       this.isOpen = false;
       this.settingsOnly = false;
       this.root.classList.remove('settings-only');
@@ -137,7 +141,8 @@
 
     // Eine Ebene zurück: Unteransicht → Hauptansicht → schließen
     back() {
-      if (this.currentView === 'main' || this.settingsOnly) this.close();
+      if (this.currentView === 'bindings') this.showView('settings');
+      else if (this.currentView === 'main' || this.settingsOnly) this.close();
       else this.showView('main');
     }
 
@@ -154,6 +159,9 @@
       if (name === 'main') this._refreshInfo();
       if (name === 'export') this.exportText.value = this.save.exportString();
       if (name === 'settings') this._refreshSettings();
+      if (this.bindings) this.bindings.stop();
+      if (name === 'bindings') this.bindings.open();
+      this.root.classList.toggle('wide', name === 'bindings');
       if (name === 'import') {
         this.importText.value = '';
         this.importError.textContent = '';
@@ -196,6 +204,9 @@
           break;
         case 'show-settings':
           this.showView('settings');
+          break;
+        case 'show-bindings':
+          this.showView('bindings');
           break;
         case 'show-export':
           this.showView('export');

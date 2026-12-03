@@ -11,6 +11,9 @@ CHANGELOG/Patchnotes-Eintrag (wortgleich), Commit und Update von `docs/uebergabe
 **Stand:** 0a (Speicher) und 0b (Anzeige + Verwaltung, Sicherung von vor 0.4 wiederherstellbar) fertig am 02.12.2026. 0c nach OK des
 Nutzers; Banner und Trophäen kommen mit den Weltszenen in 0c.
 
+**Beschluss 03.12.2026:** Voller Fokus auf Mobil erst mit der App nach 1.0. Für 0.4 entfallen Handy-Feinschliff und alle Testpunkte
+„Handy-Leistung“ (1, 2a, 2b) sowie „Handy“ in den Nutzertests. Touch muss weiter funktionieren.
+
 | Etappe | Inhalt | Speicher | Aufwand |
 |---|---|---|---|
 | 0 | Titelbildschirm, 3 Spielstand-Plätze | 13 → 14 + globaler Schlüssel | groß (2–3 Sitzungen) |

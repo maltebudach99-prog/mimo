@@ -16,6 +16,7 @@
       this.device = 'keys';  // zuletzt benutztes Gerät: 'keys' (Tastatur/Maus) | 'pad' | 'touch'
       this.padType = 'xbox'; // 'xbox' | 'playstation' (nur Anzeige)
       this.listeners = [];   // bei Wechsel von Gerät oder Belegung
+      this.capture = null;   // fn(gerät, eingabe): nächste Eingabe geht nur hierhin (js/ui/bindingsView.js)
       this.setBindings(null);
     }
 
@@ -53,6 +54,10 @@
       window.addEventListener('keydown', (e) => {
         const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
         if (e.code && !(typing && this.device === 'touch')) this.setDevice('keys'); // nicht bei der Bildschirmtastatur des Handys
+        if (!this.capture) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat && e.code) this.capture('keys', e.code);
       }, true);
     }
 
@@ -104,6 +109,42 @@
         }
       }
       return out;
+    }
+
+    // Neue Belegung planen, ohne etwas zu ändern: input (null = leeren) auf Feld index der Aktion.
+    //   lists = alle Listen des Geräts danach, moved = [{ action, input }] verlieren die Eingabe und bekommen dafür die alte
+    //   (input null = nichts), blocked = fest belegt, vom Browser gebraucht oder eine Pflichtaktion würde leer
+    planBinding(device, action, index, input) {
+      const acts = this.data.actions;
+      const lists = {};
+      for (const id of Object.keys(acts)) lists[id] = this.active[device][id].slice();
+      const list = lists[action];
+      const old = list[index];
+      const moved = [];
+      const blocked = { lists: null, moved, blocked: true };
+      const twin = input === null ? -1 : list.indexOf(input);
+      if (input === null) list.splice(index, 1);
+      else if (device === 'keys' && this.data.reservedKeys.includes(input) || !this._valid(device, input)) return blocked;
+      else if (twin >= 0) { // steht schon im anderen Feld derselben Aktion: Plätze tauschen
+        if (old !== undefined) [list[index], list[twin]] = [input, old];
+      } else {
+        list[Math.min(index, list.length)] = input;
+        for (const c of this.conflicts(device, lists)) {
+          const other = c.actions[0] === action ? c.actions[1] : c.actions[0];
+          if (acts[other].fixed) return blocked;
+          const l = lists[other];
+          l.splice(l.indexOf(input), 1);
+          let gets = null;
+          if (old !== undefined && !moved.some((m) => m.input)) {
+            l.push(old);
+            if (this.conflicts(device, lists).some((x) => x.input === old)) l.pop();
+            else gets = old;
+          }
+          moved.push({ action: other, input: gets });
+        }
+      }
+      if (Object.keys(acts).some((id) => acts[id].required && device === 'pad' && !lists[id].length)) return blocked;
+      return { lists, moved, blocked: false };
     }
 
     setBindings(raw) {

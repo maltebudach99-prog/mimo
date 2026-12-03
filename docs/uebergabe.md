@@ -17,25 +17,32 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 16 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 24 Seiten (neu: controls); nach Etappe B Teil 1 die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
+- Tests: 24 Seiten (neu: controls); nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Etappe B Teil 2
+## Beschluss Mobil (03.12.2026)
+**Voller Fokus auf Mobil kommt erst mit der App nach 1.0.** Bis dahin kein Handy-Feinschliff und keine Handy-Testpunkte für 0.4.
+Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
+geschafft!“); nicht gebaut.
+
+## Nächster Schritt: Test von Etappe B Teil 2 durch den Nutzer, danach Etappe C (neue Sitzung)
+**B Teil 2 ist gebaut** (3 Commits, `docs/technik.md` Abschnitt 9 „Steuerung“): alle Menüs per Controller (`focusNav`, Menü-Übersicht,
+Bildschirmtastatur), Texte und Symbole je Gerät (`controlTexts`), freie Belegung (`bindingsView`, Speicherformat bleibt 16). Geprüft nur
+mit simuliertem Controller in Edge. Bilder: `Ausgaben/0.4-b2-*.png`. **Nutzer testen lassen:** echter Controller in allen Menüs,
+Belegung, Tastatur/Maus wie gewohnt. Offen: „Datei wählen“ (Import) braucht per Controller je nach Browser doch Maus oder Tastatur.
+**Vorschlag (nicht umgesetzt):** Im Shop sind bei 1280×800 mit der Maus die Kaufknöpfe abgeschnitten; die Regel `grid-auto-rows` in
+`css/style.css` gilt bisher nur am Controller.
 **B Teil 1 ist abgenommen** (03.12.2026, vom Nutzer mit PS5-Controller getestet: DualSense, Kabel, Opera; `docs/technik.md` Abschnitt 9 „Steuerung“): Aktionen statt fester Tasten, Speicherformat 16 (vollständig für Teil 1 und 2:
 `bindings`, `aimAssist`, `deadzone`, `vibration`), Controller im Kampf. Die Gamepad API ist unter `file://` in Edge verfügbar (geprüft ohne echten
 Controller); Firefox und Chrome waren nicht installiert. Xbox-Controller, Steam Deck und Bluetooth sind noch nicht getestet. Ohne Standard-Zuordnung kommt ein Hinweis statt falscher Knöpfe.
-**Für B Teil 2 offen:** Menüs per Controller (`focusNav.move/activate/back`, Aktionen `nav*`, `confirm`, `back`, `tabNext` sind schon belegt, aber
-noch nicht angeschlossen), Stufenaufstieg/Klassenwahl/Niederlage/Titelbildschirm brauchen bis dahin Maus oder Tastatur; X (Item-Aktion), Ansicht-Taste
-(Menü-Übersicht) und Steuerkreuz (Schnellmenüs) als Aktionen ergänzen; Symbole je Gerät statt `SLOT_KEYS`/`hud-key`/`pause.controls`; Oberfläche
-zum Umbelegen mit `controls.conflicts()`.
+
 **Etappe A ist komplett** (Teil 2 abgenommen; Bausteine, Kriegsbanner, Jagdmond, Porträt-Einblendung: `docs/technik.md` Abschnitt 4).
 Abklingzeiten 70–75 s und neue Werte sind übernommen und nachgemessen: alle fünf Klassen im Schnitt innerhalb von ±15 %
 (`Ausgaben/0.4-a2-messung-ultimative.md`, Abschnitt „Nachmessung“). Messskript: `Ausgaben/messung/` (`mess.txt` mit `__CAND__`/`__ONLY__`
 ersetzen, starten über `shot.ps1 -Script … -Out …`). Drop-Raten und allgemeine Schwierigkeit NICHT ändern (Beschluss).
 Handy-Korrekturen sind eingebaut (auch „Welle geschafft!“ und „Talentpunkte frei“). Bilder: `Ausgaben/0.4-a2-*.png`, `0.4-a3-*.png`.
-Feste Tastentexte (nur Anzeige) stehen noch in `SLOT_KEYS` (`js/ui/hud.js`, `js/ui/skillTreeMenu.js`).
 
 **Für Etappe E notiert (bis dahin nichts ändern):**
 - Schlüsselsteine mit auffällig hohem Schaden in der Simulation. **Zuerst prüfen, ob es ein Fehler ist** (z. B. Auslöser zu oft, Explosion löst sich
@@ -60,7 +67,7 @@ Start: Titelbildschirm → `title.play(slot)` → `playSlot()` → `loop.start()
 Etappe B), `js/save/slots.js`. Testseiten mit Spiel-iframe starten über `G.game.title.play(1)` (erst bei `readyState` complete klicken)
 und schützen eigene Stände mit `tests/save-keys.js`.
 Offen:
-1. **Nutzer: Testpunkt Handy-Leistung 1** (Titelbildschirm 2 min offen lassen, danach Welle 20+). Auf echten Geräten noch nicht geprüft.
+1. Testpunkt Handy-Leistung 1 entfällt (Beschluss Mobil oben).
 2. Nekromant (erledigt): Größe von Verbündeten steckt nur noch in `s.radius`; Schattenwesen liegen unter Gegnern und Vorwarnungen
    (`summons.renderGround`, Rand `servants.rim`). Nach dem nächsten Spieltest fragen, ob Diener in dichten Gruppen gut genug zu sehen sind.
 3. Datenschutz: Abschnitt 5 mit den zwei Änderungen des Nutzers eingebaut, keine offenen Abweichungen. „Stand“ ist der
@@ -84,8 +91,7 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
 ## Offene Punkte aus 0.3.3
 - ✔ Vom Nutzer getestet, alles in Ordnung (02.12.2026): Umzug mit eigenem Spielstand, Testnachricht über das
   Kontaktformular, Handy-Leistung bei vielen Gegnern
-- Handy-Leistung in 0.4 erneut prüfen lassen: nach Etappe 0 und nach C/D (Testpunkte im Plan; Stellschraube
-  `js/data/waves.js:42`, `maxAliveCap`)
+- Handy-Leistung in 0.4 prüfen: entfällt (Beschluss Mobil oben). Stellschraube für später: `js/data/waves.js:42`, `maxAliveCap`
 - Nach dem nächsten Spieltest nachjustieren: `js/data/balance.js:16` (Gegner), Noten der Meisterschaft
   `js/data/mastery.js:23`; Nekromant/Bestienzähmer prüfen (Verbündete fallen seit 0.3)
 - ✔ ALTCHA-Lizenztext (MIT, samt Svelte) liegt in `vendor/altcha/LICENSE.txt`; für Steam/App mit ausliefern
