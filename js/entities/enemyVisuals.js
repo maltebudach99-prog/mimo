@@ -1028,21 +1028,24 @@
     ctx.lineTo(r * 0.25, -r * 0.05);
     strokeZap(ctx, v.accent, 2.4);
     circle(ctx, -r * 0.05, 0, r * (0.13 + 0.04 * pulse), hexAlpha(v.accent, 0.8)); // glühender Kern
-    // Kopf mit Federkamm
+    // Kopf mit Federkamm (über dem Kopf nach hinten gelegt, weht leicht)
+    circle(ctx, r * 0.85, 0, r * 0.36, v.body, OUTLINE, 2.5);
     for (let k = -2; k <= 2; k++) {
       ctx.save();
-      ctx.translate(r * 0.8, 0);
-      ctx.rotate(Math.PI + k * 0.28);
+      ctx.translate(r * 1.0, 0);
+      ctx.rotate(Math.PI + k * 0.3 + Math.sin(t * 5 + k) * 0.04);
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.07);
-      ctx.lineTo(r * (0.6 - Math.abs(k) * 0.1), 0);
-      ctx.lineTo(0, r * 0.07);
+      ctx.moveTo(0, -r * 0.08);
+      ctx.lineTo(r * (0.95 - Math.abs(k) * 0.14), 0);
+      ctx.lineTo(0, r * 0.08);
       ctx.closePath();
       ctx.fillStyle = k === 0 ? v.accent : v.crest;
       ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
       ctx.restore();
     }
-    circle(ctx, r * 0.85, 0, r * 0.36, v.body, OUTLINE, 2.5);
     ctx.beginPath(); // Hakenschnabel
     ctx.moveTo(r * 1.1, -r * 0.16);
     ctx.quadraticCurveTo(r * 1.5, -r * 0.1, r * 1.55, r * 0.06);

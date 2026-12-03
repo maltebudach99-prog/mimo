@@ -46,6 +46,8 @@
   const MAX_SAFE = 8;          // Ruhepunkte je Muster
   const PATTERN_LINGER = 0.4;  // so lange bleibt ein Einschlagmuster nach dem Treffer sichtbar
   const WALL_OUTER = 600;      // so weit über die Arena hinaus reicht die Sturmwand
+  const WALL_DASH = [10, 10];  // feste Strichmuster (keine neuen Arrays beim Zeichnen)
+  const NO_DASH = [];
 
   const lerp = (r, k) => r[0] + (r[1] - r[0]) * k;
   const jitter = () => 0.8 + Math.random() * 0.4;
@@ -804,9 +806,10 @@
         if (d.kind === 'gale') continue; // Pfeile und Windstreifen zeichnet der Wind
         const u = Math.min(1, pt.time / d.windup);
         const struck = pt.time >= d.windup && d.kind !== 'wall';
-        const a = struck ? 0.5 * Math.max(0, 1 - (pt.time - d.windup) / PATTERN_LINGER) : 0.08 + 0.22 * u;
-        const fill = struck ? `rgba(255, 236, 160, ${a})` : `rgba(255, 90, 40, ${a})`;
+        const a = struck ? 0.5 * Math.max(0, 1 - (pt.time - d.windup) / PATTERN_LINGER) : 0.12 + 0.26 * u;
+        const fill = struck ? '#ffeca0' : '#ff5a28';
         ctx.save();
+        ctx.globalAlpha = d.kind === 'wall' ? 1 : a;
         if (d.kind === 'field') {
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
@@ -870,11 +873,13 @@
         }
         ctx.restore();
         if (!struck && d.kind !== 'wall') { // Rand der Arena
-          ctx.strokeStyle = `rgba(255, 120, 50, ${0.3 + 0.5 * u})`;
+          ctx.globalAlpha = 0.3 + 0.5 * u;
+          ctx.strokeStyle = '#ff7832';
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
           ctx.stroke();
+          ctx.globalAlpha = 1;
         }
       }
     }
@@ -887,38 +892,44 @@
         const pt = list[i];
         const d = pt.data;
         if (d.kind === 'field' && pt.time < d.windup) {
-          for (let k = 0; k < pt.safeCount; k++) {
+          for (let k = 0; k < pt.safeCount; k++) { // Ruhepunkte: grün gefüllt, heller pulsierender Rand, Kreuz „hier hin“
             const x = pt.safe[2 * k];
             const y = pt.safe[2 * k + 1];
-            ctx.fillStyle = `rgba(157, 255, 200, ${0.1 + 0.08 * pulse})`;
-            ctx.strokeStyle = `rgba(220, 255, 236, ${0.7 + 0.3 * pulse})`;
-            ctx.lineWidth = 3;
+            ctx.globalAlpha = 0.3 + 0.12 * pulse;
+            ctx.fillStyle = '#5ee08a';
             ctx.beginPath();
             ctx.arc(x, y, d.safe.radius, 0, TAU);
             ctx.fill();
+            ctx.globalAlpha = 0.75 + 0.25 * pulse;
+            ctx.strokeStyle = '#dcffe9';
+            ctx.lineWidth = 4;
             ctx.stroke();
-            ctx.lineWidth = 2;
-            ctx.beginPath(); // Kreuz in der Mitte: „hier hin“
-            ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y);
-            ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10);
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y);
+            ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14);
             ctx.stroke();
           }
+          ctx.globalAlpha = 1;
         } else if (d.kind === 'wall') {
           const R = pt.time < d.windup ? d.minRadius : Math.max(d.minRadius, this.wallRadius(pt));
-          ctx.setLineDash([10, 10]);
-          ctx.strokeStyle = `rgba(220, 255, 236, ${0.45 + 0.3 * pulse})`;
+          ctx.setLineDash(WALL_DASH);
+          ctx.globalAlpha = 0.45 + 0.3 * pulse;
+          ctx.strokeStyle = '#dcffe9';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, d.minRadius, 0, TAU);
           ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.setLineDash(NO_DASH);
           if (pt.time < d.windup) { // Vorwarnung: hier beginnt die Wand
-            ctx.strokeStyle = `rgba(255, 120, 50, ${0.4 + 0.5 * (pt.time / d.windup)})`;
+            ctx.globalAlpha = 0.4 + 0.5 * (pt.time / d.windup);
+            ctx.strokeStyle = '#ff7832';
             ctx.lineWidth = 4;
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, Math.max(R, d.arena), 0, TAU);
             ctx.stroke();
           }
+          ctx.globalAlpha = 1;
         }
       }
     }
