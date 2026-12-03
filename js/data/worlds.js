@@ -106,7 +106,7 @@
       boss: 'crystalWarden', minibosses: ['giantTroll', 'orcWarlord'],
       rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' } },
       hazards: {
-        fromWave: 3, fullWave: 15, // selten am Anfang, am häufigsten ab fullWave; in Bosswellen aus
+        fromWave: 3, fullWave: 15, // selten am Anfang, am häufigsten ab fullWave; in Boss- und Mini-Boss-Wellen aus
         heavy: { strong: 0.5, elite: 0.5, miniboss: 0.25, boss: 0.1 },
         gust: { windup: 1.2, duration: 1.5, interval: [20, 11], playerShare: 0.4, enemySpeed: 90 },
         strikes: { windup: 1, interval: [10, 5], count: [2, 5], radius: 70, spread: 430, gap: 50, damage: 16, enemyShare: 0.35 },

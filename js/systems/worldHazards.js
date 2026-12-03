@@ -1,7 +1,7 @@
 // Gefahren der Umgebung (Windböen, Blitzeinschläge) – unabhängig von Welten und Wellen, damit Turm und Dungeons sie später
 // mit eigenen Daten nutzen können. Daten: Feld "hazards" an der Welt (js/data/worlds.js), verdrahtet in main.js.
 //
-//   begin(daten, { level, damageMult, boss })  startet die Automatik (level = Welle/Etage; unter fromWave und bei boss: aus)
+//   begin(daten, { level, damageMult, boss })  startet die Automatik (level = Welle/Etage; unter fromWave und bei boss, auch Mini-Boss: aus)
 //   stop()                                     beendet alles sofort (Wellenende, Niederlage, Weltwechsel, Laden)
 //   gust(daten, winkel) / strike(x, y, daten, damageMult)   einzeln auslösen, auch ohne Automatik
 //

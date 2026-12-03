@@ -157,7 +157,7 @@
     'recipe.stormBoots': 'Sturmstiefel',
     'worlds.stormNotice': '🌩️ Neu: Der Sturmgipfel liegt jetzt vor der MIMO-Dimension und ist für dich sofort offen. Deine MIMO-Dimension bleibt frei, Welle und Bestwerte behältst du. Dort sind die Gegner jetzt stärker (rund 20 % mehr Leben), dafür gibt es bessere Belohnungen.',
     'worlds.hazards': 'Besonderheit',
-    'worlds.hazardsStorm': 'Windböen und Blitzeinschläge ab Welle {wave} (nicht in Bosswellen)',
+    'worlds.hazardsStorm': 'Windböen und Blitzeinschläge ab Welle {wave} (nicht in Boss- und Mini-Boss-Wellen)',
     'msg.gust': 'Windböe!',
     'worlds.rewardEpic': 'episches Item',
     'worlds.rewardLegendary': 'legendäres Item',
