@@ -396,6 +396,52 @@
       visual: { shape: 'humanoid', body: '#3a2a1a', skin: '#4d7a2a', eyes: '#ff2a2a', weapon: 'axe', headgear: 'horns', aura: '#ff7a1a' },
     },
 
+    // ----- Mini-Bosse des Sturmgipfels (0.4): drei Phasen, große Einblendung, Aktionen tornado/vortex/rods -----
+    cycloneWarden: (() => {
+      const FIST = { type: 'melee', range: 22, windup: 0.6, cooldown: 1.6, aoe: 60, push: 90 };
+      const RUSH = { type: 'charge', windup: 0.8, cooldown: 6, speed: 600, duration: 0.6, minRange: 160, maxRange: 480, damageMult: 1.2 }; // stürmt im Wirbel heran
+      const TORNADO = { radius: 36, pullRadius: 230, pull: 0.4, speed: 55, turn: 1.3, life: 6, form: 0.8, hitEvery: 0.6, damage: 0.45 };
+      const VORTEX = { type: 'vortex', windup: 0.7, cooldown: 11, duration: 1.8, pullRadius: 420, pull: 0.5, radius: 140, push: 200, damageMult: 1.3 };
+      return {
+        get name() { return G.t('enemy.cycloneWarden'); }, category: 'miniboss', intro: true,
+        hp: 1150, damage: 27, speed: 100, radius: 34, behavior: 'chase',
+        attack: FIST,
+        abilities: [RUSH, { type: 'tornado', windup: 0.7, cooldown: 7, range: 700, count: 1, tornado: TORNADO }],
+        phases: [
+          // Phase 2: saugt alles zu sich und stößt es mit einer Druckwelle weg
+          { threshold: 0.6, abilities: [VORTEX, RUSH, { type: 'tornado', windup: 0.7, cooldown: 8, range: 700, count: 1, tornado: TORNADO }] },
+          // Phase 3: zwei Wirbel auf einmal, schneller
+          { threshold: 0.3, speedMultiplier: 1.1, cooldownMultiplier: 0.85,
+            abilities: [VORTEX, { type: 'tornado', windup: 0.7, cooldown: 8, range: 700, count: 2, tornado: TORNADO }, RUSH] },
+        ],
+        spawn: { minWave: 25 },
+        rewards: { xp: 230, glueglue: [55, 85], glueglueChance: 1, healChance: 1, manaChance: 1 },
+        visual: { shape: 'cycloneWarden', body: '#6f7f95', accent: '#bfe9ff', eyes: '#d8f3ff', warn: '#ff823c' },
+      };
+    })(),
+    stormSmith: (() => {
+      const HAMMER = { type: 'melee', range: 24, windup: 0.65, cooldown: 1.7, aoe: 70 };
+      const SPARKS = { type: 'groundStrike', range: 520, windup: 0.6, cooldown: 7, strike: { radius: 55, windup: 1, count: 4, spread: 220, gap: 50 } }; // Funkenregen
+      const WALL = { delay: 1.3, life: 7, width: 10, hitEvery: 0.5, damage: 0.5 };
+      const rods = (count, ring, cooldown) => ({ type: 'rods', windup: 0.8, cooldown, range: 600, count, ring, minion: 'lightningRod', wall: WALL });
+      return {
+        get name() { return G.t('enemy.stormSmith'); }, category: 'miniboss', intro: true,
+        hp: 1200, damage: 29, speed: 105, radius: 30, behavior: 'chase',
+        attack: HAMMER,
+        abilities: [rods(4, 230, 13), SPARKS],
+        phases: [
+          // Phase 2: mehr Stäbe, Blitzlinie
+          { threshold: 0.6, abilities: [rods(5, 240, 12), { type: 'strikeLine', range: 480, windup: 0.7, cooldown: 8, strike: { radius: 36, windup: 0.9, count: 7 } }, SPARKS] },
+          // Phase 3: Kreuz aus Blitzlinien, schneller
+          { threshold: 0.3, speedMultiplier: 1.1, cooldownMultiplier: 0.85,
+            abilities: [rods(6, 250, 11), { type: 'strikeLine', range: 480, windup: 0.8, cooldown: 9, lines: 2, strike: { radius: 36, windup: 1, count: 7 } }, SPARKS] },
+        ],
+        spawn: { minWave: 35 },
+        rewards: { xp: 240, glueglue: [60, 90], glueglueChance: 1, healChance: 1, manaChance: 1 },
+        visual: { shape: 'stormSmith', body: '#3d2f5c', accent: '#ffe98a', eyes: '#fff6cf', skin: '#d9a37c', beard: '#e8dcc0', warn: '#ff823c' },
+      };
+    })(),
+
     // ================= ENDBOSSE (alle 10 Wellen, Reihenfolge in js/data/waves.js) =================
     boneKing: {
       name: 'Knochenkönig Morvath', category: 'boss',

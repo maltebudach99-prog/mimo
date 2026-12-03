@@ -617,7 +617,12 @@
       env.sys.clear(); // nur die Wirbel bleiben
       env.hz.tornados.releaseAt(1);
       const w = t[0];
-      w.time = T_DATA.form; w.x = p.x - 120; w.y = p.y;
+      w.time = T_DATA.form; w.x = p.x - 120; w.y = p.y; w.dirX = 1; w.dirY = 0; // zeigt auf den Spieler
+      // Stehen bleiben: der Sog zieht heran (Spieler bewegt sich zum Wirbel)
+      const px = p.x;
+      for (let i = 0; i < 20; i++) env.hz.update(DT);
+      assert(p.x < px - 10, `kein Sog: ${(px - p.x).toFixed(1)} px`);
+      w.x = p.x - 120;
       const d0 = Math.hypot(p.x - w.x, p.y - w.y);
       for (let i = 0; i < 240; i++) { p.x += SLOWEST * DT; env.hz.update(DT); }
       const d1 = Math.hypot(p.x - w.x, p.y - w.y);
@@ -702,6 +707,30 @@
       env.hz.stop(); env.sys.clear();
       assert(env.hz.tornados.active.length === 0 && env.hz.walls.active.length === 0 && env.hz.pullX === 0 && env.sys.props === 0 && env.sys.aliveCount() === 0, 'Reste nach stop/clear');
       assert(e2 && !env.sys.featured, 'Boss-Balken bleibt');
+    });
+
+    test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {
+      const want = { cycloneWarden: ['tornado', 'vortex', 'charge'], stormSmith: ['rods', 'strikeLine', 'groundStrike'] };
+      const out = [];
+      for (const id of Object.keys(want)) {
+        const d = G.enemies[id];
+        assert(d.category === 'miniboss' && d.intro && d.hp >= 1100 && d.hp <= 1200, `${id}: Werte`);
+        assert(d.phases.length === 2 && G.enemyAI.phases(d).every((p) => p.invulnerable <= 1), `${id}: Phasen`);
+        const env = withHazards(makeWorld('warrior', true));
+        const e = env.sys.spawnEnemy(id, env.player.x + 280, env.player.y, S1);
+        assert(env.events.spawn.includes(id), `${id}: keine Einblendung`);
+        const used = new Set();
+        const step = () => { if (e.state === 'windup') used.add(e.action.type); };
+        runH(env, 14, step);
+        e.takeDamage(e.hp - e.maxHp * 0.55); // Phase 2
+        runH(env, 14, step);
+        e.takeDamage(e.hp - e.maxHp * 0.25); // Phase 3
+        runH(env, 14, step);
+        assert(e.alive && e.phase === 2 && env.events.phase.join() === '1,2', `${id}: Phasen ${env.events.phase.join()}`);
+        for (const t of want[id]) assert(used.has(t), `${id}: nutzt ${t} nicht (${[...used].join(', ')})`);
+        out.push(`${d.name}: ${[...used].join('/')}`);
+      }
+      return out.join(' | ');
     });
 
     test('Boss besiegt: Trophäe, Münzregen, Diener verschwinden', () => {

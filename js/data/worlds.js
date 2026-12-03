@@ -102,8 +102,8 @@
       unlock: { world: 'crystal', bestWave: 10 },
       difficulty: { hp: 1.3, damage: 1 }, waveOffset: 60, scoreFactor: 4, tierOffset: 20,
       enemies: ['sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],
-      // 0.4 Etappe D: geliehene Bosse, bis die eigenen fertig sind (siehe docs/uebergabe.md)
-      boss: 'crystalWarden', minibosses: ['giantTroll', 'orcWarlord'],
+      // 0.4 Etappe D: eigene Mini-Bosse; der Endboss ist noch geliehen, bis Aeryx fertig ist (Teil 2, siehe docs/uebergabe.md)
+      boss: 'crystalWarden', minibosses: ['cycloneWarden', 'stormSmith'],
       rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' } },
       hazards: {
         fromWave: 3, fullWave: 15, // selten am Anfang, am häufigsten ab fullWave; in Boss- und Mini-Boss-Wellen aus

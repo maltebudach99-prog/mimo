@@ -178,8 +178,8 @@
         audio.play('bossAppear', 0.7);
       },
       onBossSpawn(e) {
-        const key = e.def.category === 'boss' ? 'banner.bossIntro' : 'banner.minibossIntro';
-        waveHud.showBossIntro(e.def.name, G.t(key, { world: worlds.current().name }));
+        const world = { world: worlds.current().name };
+        waveHud.showBossIntro(e.def.name, e.def.category === 'boss' ? G.t('banner.bossIntro', world) : G.t('banner.minibossIntro', world));
       },
       onBossDefeated(e) {
         player.refreshBonuses(true); // Trophäe erhöht Leben → voll heilen

@@ -774,6 +774,142 @@
     }
   }
 
+  // Kantiger Felsbrocken (Vieleck mit festem Versatz je seed)
+  function rock(ctx, x, y, s, fill, seed) {
+    ctx.beginPath();
+    for (let k = 0; k < 7; k++) {
+      const a = (TAU * k) / 7 + seed;
+      const d = s * (0.82 + 0.18 * Math.sin(seed * 7.3 + k * 2.9));
+      if (k === 0) ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+      else ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // Zyklonwächter (Mini-Boss, freigegeben 03.12.2026): Steinwächter aus graublauen Felsbrocken, Windkern in der Brust,
+  // leuchtende hellblaue Augenschlitze, ringsum ein Windmantel aus unterschiedlich dicken hellblauen Bögen
+  function drawCycloneWarden(ctx, r, t, v) {
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 6; k++) { // Windmantel
+      const a = t * (2.2 + k * 0.35) * (k % 2 ? -1 : 1) + k * 1.7;
+      ctx.strokeStyle = hexAlpha(k % 3 === 0 ? '#e6f7ff' : v.accent, 0.55 + 0.35 * ((k + 1) % 2));
+      ctx.lineWidth = 2 + (k % 3) * 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (1.3 + 0.09 * k), a, a + 1.1 + 0.25 * (k % 3));
+      ctx.stroke();
+    }
+    const swing = Math.sin(t * 3.5) * r * 0.07;
+    for (const s of [-1, 1]) {
+      rock(ctx, r * 0.72 + s * swing, s * r * 0.9, r * 0.33, '#8494ab', 1.1 + s); // Fäuste
+      rock(ctx, -r * 0.1, s * r * 0.78, r * 0.52, '#5d6c82', 2.3 + s);          // große Schultern
+    }
+    rock(ctx, -r * 0.15, 0, r * 0.74, v.body, 0.4); // Rumpf
+    ctx.strokeStyle = 'rgba(20, 26, 40, 0.75)'; // Risse
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.7, -r * 0.2); ctx.lineTo(-r * 0.45, -r * 0.05); ctx.lineTo(-r * 0.5, r * 0.25);
+    ctx.moveTo(-r * 0.25, r * 0.55); ctx.lineTo(-r * 0.05, r * 0.4);
+    ctx.moveTo(-r * 0.2, -r * 0.62); ctx.lineTo(-r * 0.32, -r * 0.42);
+    ctx.stroke();
+    circle(ctx, r * 0.02, 0, r * 0.33, '#1b2333', OUTLINE, 2); // Windkern mit heller Spirale
+    ctx.strokeStyle = '#e6f7ff';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const a = -t * 6 + i * 0.55;
+      const d = r * 0.03 + i * r * 0.015;
+      if (i === 0) ctx.moveTo(r * 0.02 + Math.cos(a) * d, Math.sin(a) * d);
+      else ctx.lineTo(r * 0.02 + Math.cos(a) * d, Math.sin(a) * d);
+    }
+    ctx.stroke();
+    rock(ctx, r * 0.6, 0, r * 0.32, '#7d8ca3', 0.9); // kantiger Kopf
+    ctx.strokeStyle = v.eyes; // leuchtende Augenschlitze
+    ctx.lineWidth = Math.max(2, r * 0.07);
+    ctx.shadowColor = v.accent;
+    ctx.shadowBlur = 8;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(r * 0.7, s * r * 0.05);
+      ctx.lineTo(r * 0.8, s * r * 0.17);
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  // Blitzschmied (Mini-Boss, freigegeben 03.12.2026): gedrungener Zwerg, Schultern aus dunkelviolettem Gewitterstein mit
+  // gelbweißen Blitzadern, heller geflochtener Bart, grauer Helm mit Blitzstreifen, leuchtende Augen, Lederschürze mit
+  // goldener Schnalle; großer Blitzhammer mit Funken in der einen, Blitzstab mit leuchtender Spitze in der anderen Hand
+  function drawStormSmith(ctx, r, t, v) {
+    const swing = Math.sin(t * 3) * 0.12;
+    // Blitzstab (linke Hand, -y)
+    line(ctx, -r * 0.2, -r * 0.95, r * 1.35, -r * 1.0, '#2c2440', r * 0.13);
+    circle(ctx, r * 1.38, -r * 1.0, r * 0.16 + Math.sin(t * 10) * 1.2, v.accent, OUTLINE, 1.5);
+    ctx.beginPath();
+    for (let k = 0; k < 2; k++) zap(ctx, r * 1.38, -r * 1.0, r * (1.7 + 0.1 * k), -r * (1.25 - 0.5 * k), r * 0.12, t + k * 2);
+    ctx.strokeStyle = '#fff6cf';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Blitzhammer (rechte Hand, +y), schwingt leicht
+    ctx.save();
+    ctx.translate(r * 0.45, r * 0.9);
+    ctx.rotate(swing);
+    line(ctx, 0, 0, r * 1.05, 0, '#5a3d22', r * 0.14);
+    ctx.fillStyle = '#7a7f8c';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.fillRect(r * 0.9, -r * 0.34, r * 0.5, r * 0.68);
+    ctx.strokeRect(r * 0.9, -r * 0.34, r * 0.5, r * 0.68);
+    ctx.beginPath(); // Blitzrune auf dem Hammerkopf
+    ctx.moveTo(r * 1.08, -r * 0.24); ctx.lineTo(r * 1.2, -r * 0.02); ctx.lineTo(r * 1.1, r * 0.02); ctx.lineTo(r * 1.22, r * 0.24);
+    strokeZap(ctx, v.accent, 1.6);
+    ctx.beginPath(); // Funken am Kopf
+    for (let k = 0; k < 3; k++) {
+      const a = t * 4 + (TAU * k) / 3;
+      zap(ctx, r * 1.15 + Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, r * 1.15 + Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, r * 0.1, t + k);
+    }
+    ctx.strokeStyle = '#ffe98a';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+    // Schultern aus Gewitterstein mit Blitzadern
+    for (const s of [-1, 1]) {
+      plate(ctx, -r * 0.05, s * r * 0.7, r * 0.5, r * 0.38, v.body);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.4, s * r * 0.62); ctx.lineTo(-r * 0.15, s * r * 0.8); ctx.lineTo(-r * 0.05, s * r * 0.6); ctx.lineTo(r * 0.25, s * r * 0.78);
+      strokeZap(ctx, v.accent, 1.6);
+      circle(ctx, r * 0.45, s * r * 0.92, r * 0.17, v.skin, OUTLINE, 1.5); // Hände
+    }
+    circle(ctx, -r * 0.05, 0, r * 0.62, '#4b3a66', OUTLINE, 2); // gedrungener Rumpf
+    // Lederschürze mit goldener Schnalle
+    ctx.beginPath();
+    ctx.moveTo(r * 0.1, -r * 0.45);
+    ctx.lineTo(r * 0.55, -r * 0.35);
+    ctx.lineTo(r * 0.62, r * 0.35);
+    ctx.lineTo(r * 0.1, r * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = '#7a5232';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillRect(r * 0.22, -r * 0.09, r * 0.16, r * 0.18);
+    // Geflochtener Bart nach vorn
+    for (let k = 0; k < 4; k++) circle(ctx, r * (0.5 + k * 0.17), Math.sin(t * 2 + k) * r * 0.03, r * (0.2 - k * 0.03), v.beard, OUTLINE, 1.2);
+    circle(ctx, r * 1.08, 0, r * 0.06, '#c79a3a'); // Bartring
+    // Grauer Helm mit Blitzstreifen
+    circle(ctx, r * 0.18, 0, r * 0.4, '#8a909c', OUTLINE, 2);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.18, -r * 0.05); ctx.lineTo(r * 0.05, r * 0.06); ctx.lineTo(r * 0.12, -r * 0.06); ctx.lineTo(r * 0.36, r * 0.05);
+    strokeZap(ctx, v.accent, 2);
+    eyes(ctx, r * 0.44, r * 0.14, Math.max(2, r * 0.08), v.eyes); // leuchtende Augen
+  }
+
   // Blitzstab (Draufsicht): Steinsockel mit Blitzrune, leuchtende Spitze, kleine Entladungen
   function drawLightningRod(ctx, r, t, v) {
     ctx.beginPath(); // Sockel: Achteck aus Gewitterstein
@@ -841,6 +977,8 @@
     stormGolem: drawStormGolem,
     thunderCloud: drawThunderCloud,
     lightningRod: drawLightningRod,
+    cycloneWarden: drawCycloneWarden,
+    stormSmith: drawStormSmith,
   };
 
   // Detailstufe für große Ansichten (Verbündete auf dem Titelbildschirm), Blick in +x = zum Betrachter

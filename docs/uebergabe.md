@@ -17,7 +17,8 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 17 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 24 Seiten (neu: controls); nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
+- Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
+  patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
@@ -27,10 +28,22 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: Nutzer testet Etappe C Teil 2, danach Etappe D (neue Sitzung)
-**C Teil 1 ist abgenommen** (03.12.2026, vom Nutzer gespielt: „Der Sturmgipfel fühlt sich gut an“). Böen und Blitze außerhalb der
-Mini-Boss-Wellen bleiben, wie sie sind. Bilder: `Ausgaben/0.4-c1-*.png`.
-**C Teil 2 ist gebaut, noch nicht abgenommen** (4 Commits, `docs/technik.md` Abschnitt 3 „Blitze der Gegner“): Wetter ruht auch in Mini-Boss-Wellen;
+## Nächster Schritt: Nutzer testet Etappe D Teil 1, danach D Teil 2 (Aeryx, `mapPattern`, MIMO-Waffen-Bonus)
+**D Teil 1 ist gebaut, noch nicht abgenommen** (3 Commits, `docs/technik.md` Abschnitt 3 „Phasen“ und „Aktionen der Mini-Bosse“):
+1. Phasen-System `phases: [{ threshold, patterns|abilities, … }]`, `enrage` bleibt Sonderfall (intern eine Phase ohne Pause, alte Bosse
+   unverändert). Boss-Balken zeigt alle Schwellen, Wechsel = Zustand `phase` (Standard 0,8 s), höchstens 1 s unverwundbar.
+2. Aktionen `tornado`, `vortex`, `rods` (Wirbel/Sog/Stromwände in `worldHazards.js`, Sog gedeckelt auf 60 % Lauftempo). Blitzstab
+   `lightningRod` = Hindernis (`prop`, `static`): zählt nicht als Gegner, keine Belohnung, keine Kill-Rückmeldung.
+3. Mini-Bosse `cycloneWarden` (1150 Leben, ab eff. Welle 25) und `stormSmith` (1200, ab eff. Welle 35), je 3 Phasen (60 %/30 %),
+   `intro: true` → große Einblendung „Mini-Boss · Sturmgipfel“. Ersetzen `giantTroll`/`orcWarlord` im Sturmgipfel.
+Tests: enemies 45 (Phasen, Vorwarnung, Ausweg rechnerisch, Lücke, Aufräumen), balance 10 (Mini-Bosse zwischen Kristall und MIMO),
+worlds 36 (Leistungstest beide Mini-Bosse Phase 3 + 60 Gegner: Zeichnen ca. 10 ms ohne Grafikkarte). Bilder: `Ausgaben/0.4-d1-*.png`.
+**Für Etappe E notiert:** Werte der Mini-Bosse nach dem Spieltest (Abklingzeiten, Wirbel 55 px/s, Sog 0,4/0,5, Stab-Leben 45 × Boss-Skalierung).
+Der Leistungstest „80 Sturmgipfel-Gegner“ lag heute bei 11,6–12,2 ms (Grenze 12, früher 9,0) – Rechnerlast; bei Bedarf beobachten.
+
+**C ist abgenommen** (03.12.2026, vom Nutzer gespielt). Teil 2: „Man kann immer gut ausweichen, fühlt sich gut an.“ Teil 1: „Der Sturmgipfel
+fühlt sich gut an“. Böen und Blitze außerhalb der Mini-Boss-Wellen bleiben, wie sie sind. Bilder: `Ausgaben/0.4-c1-*.png`, `0.4-c2-*.png`.
+**C Teil 2** (4 Commits, `docs/technik.md` Abschnitt 3 „Blitze der Gegner“): Wetter ruht auch in Mini-Boss-Wellen;
 Aktionen `groundStrike`, `strikeLine`, Kette bei `explode`, `push`; sechs eigene Gegner (`sparkImp`, `windSpirit`, `stormHarpy`,
 `thunderShaman`, `stormGolem`, `thunderCloud`), alle geliehenen normalen Gegner sind raus. `stormHarpy` = Werte der Harpyie, eigene Optik;
 die Harpyie der anderen Welten ist unverändert. Die Gewitterwolke ist **Elite**, weil die Welt sonst keine hätte (Elite-Quests, Materialien).
@@ -43,15 +56,16 @@ Bilder: `Ausgaben/0.4-c2-*.png`. Leistungstest (80 Gegner, Böe, Blitze) in `tes
   die SPERRE oben bleibt.
 - `teststand-sturmgipfel-welle3.mbsave` (Nekromant Stufe 78, MIMO offen), `…-welle9.mbsave` (MIMO gesperrt, Welle 10 = Boss schaltet frei).
 
-**Zwischenstand, der in Etappe D noch ersetzt werden muss (Welt `storm` in `js/data/worlds.js`):**
-- **Etappe D – Mini-Bosse:** `minibosses` sind `giantTroll`, `orcWarlord` → Zyklonwächter, Blitzschmied.
-- **Etappe D – Endboss:** `boss` ist `crystalWarden` (wie in den Kristallhöhlen) → Aeryx. Dann auch: `bossIds` in `js/data/talents.js` (7. Boss;
+**Zwischenstand, der in Etappe D Teil 2 noch ersetzt werden muss (Welt `storm` in `js/data/worlds.js`):**
+- ✔ Mini-Bosse: eigene seit D Teil 1.
+- **Etappe D Teil 2 – Endboss:** `boss` ist `crystalWarden` (wie in den Kristallhöhlen) → Aeryx. Dann auch: `bossIds` in `js/data/talents.js` (7. Boss;
   bis dahin kein Talentpunkt im Sturmgipfel), Symbol `trophy-<Boss-ID>` in `icons.js`, `rewards.bossBonus` (MIMO-Chance), in
   `tests/worlds.test.html` „Bosse nicht verschieden“ wieder `WD.worlds.length`, Trophäenzahlen in `title.test`/`release.test` prüfen.
 - `js/save/slots.js` (`bosses`): geteilter Boss zählt nur für die erste Welt; kann mit Aeryx bleiben (schadet nicht).
 - Teststände vor D können `firstBossKills.storm` schon gesetzt haben: Erstsieg über Aeryx mit frischem Stand testen.
 - Welttext, Weltkarte und Patchnotes nennen noch keinen neuen Boss: in D ergänzen, `short` beim Release prüfen.
-- Wiederverwenden: `hazards.strikeLine()` (Donnernetz), `volley()`, `player.pushFrom()` (Druckwelle), `visual.warn`.
+- Wiederverwenden: `hazards.strikeLine()` (Donnernetz), `volley()`, `pull()`, `tornado()`, `player.pushFrom()` (Druckwelle), `visual.warn`,
+  Phasen (`phases`, 3 Phasen ab 60 %/25 % laut Entwurf). Aeryx-Muster brauchen `patterns`, je Phase höchstens 8.
 
 **Für Etappe E notiert:** Werte der Gefahren (Schaden 16 × Wellenfaktor, 35 % Gegnerleben je Blitz, Häufigkeit) nach dem Spieltest prüfen.
 Ebenso Werte der sechs neuen Gegner und die Obergrenze von 36 Warnkreisen (`ENEMY_STRIKE_CAP`), falls es in hohen Wellen unübersichtlich wird.

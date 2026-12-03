@@ -80,9 +80,9 @@
       if (def.prop) this.props++;
       if (isBossLike) this.featured = e;
       if (this.particles) this.particles.burst('spawn', x, y, isBossLike ? 30 : 8, def.visual.aura || null);
-      if (def.category === 'boss') {
-        if (this.audio) this.audio.play('bossAppear');
-        if (this.camera) this.camera.shake(0.6);
+      if (def.category === 'boss' || def.intro) { // intro: Mini-Boss mit großem Auftritt (seit 0.4)
+        if (this.audio) this.audio.play('bossAppear', def.category === 'boss' ? 1 : 0.8);
+        if (this.camera) this.camera.shake(def.category === 'boss' ? 0.6 : 0.4);
         if (this.callbacks.onBossSpawn) this.callbacks.onBossSpawn(e);
       }
       return e;

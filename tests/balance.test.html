@@ -64,6 +64,28 @@
       g.enemySystem.clear();
     });
 
+    await test('Mini-Bosse passend zur Welt: Sturmgipfel mit eigenen, stärker als die der Kristallhöhlen, nicht stärker als die der MIMO-Dimension', () => {
+      const W = G.worldData.byId;
+      const strength = (worldId, ids, wave) => { // Leben × Schaden in der ersten Mini-Boss-Welle der Welt
+        g.worlds.currentId = worldId;
+        const s = g.waves.scalingFor(wave);
+        return ids.map((id) => G.enemies[id].hp * s.bossHpMult * G.enemies[id].damage * s.bossDamageMult);
+      };
+      const storm = W.storm.minibosses;
+      const others = new Set(Object.values(W).filter((w) => w.id !== 'storm').flatMap((w) => w.minibosses));
+      for (const id of storm) {
+        assert(!others.has(id), `${id} ist geliehen`);
+        assert(G.enemies[id].hp >= 1100 && G.enemies[id].hp <= 1200, `${id}: Leben ${G.enemies[id].hp}`);
+      }
+      const wave = G.waveConfig.miniBossOffset;
+      const s = strength('storm', storm, wave), c = strength('crystal', W.crystal.minibosses, wave), m = strength('mimo', W.mimo.minibosses, wave);
+      g.worlds.currentId = 'forest';
+      assert(Math.min(...s) > Math.max(...c), `Sturmgipfel ${Math.min(...s).toFixed(0)} ≤ Kristallhöhlen ${Math.max(...c).toFixed(0)}`);
+      assert(Math.max(...s) <= Math.max(...m), `Sturmgipfel ${Math.max(...s).toFixed(0)} > MIMO ${Math.max(...m).toFixed(0)}`);
+      const k = (v) => (v / 1000).toFixed(0) + 'k';
+      return `Leben × Schaden in Welle ${wave}: Kristall bis ${k(Math.max(...c))}, Sturm ${s.map(k).join('/')}, MIMO bis ${k(Math.max(...m))}`;
+    });
+
     await test('balance.js vorhanden, alle Faktoren gültig (Gegner nie schwächer als die Grundwerte)', () => {
       assert(original, 'G.balance fehlt');
       for (const k of ['playerDamage', 'playerHp', 'enemyHp', 'enemyDamage', 'xpRate', 'dropChance', 'glueglue']) assert(typeof original[k] === 'number' && original[k] > 0, k + ' = ' + original[k]);

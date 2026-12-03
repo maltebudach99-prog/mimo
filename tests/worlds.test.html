@@ -604,6 +604,41 @@
       assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
       return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, höchstens ${circles} Warnkreise`;
     });
+
+    test('Leistung: beide Mini-Bosse (Phase 3) mit Wirbeln, Stäben, Stromwänden und 60 Sturmgipfel-Gegnern', () => {
+      const env = hazardEnv(), p = env.player;
+      env.sys.hazards = env.hz;
+      p.takeDamage = () => 1;
+      const ids = WD.byId.storm.enemies;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      const bosses = WD.byId.storm.minibosses.map((id, k) => env.sys.spawnEnemy(id, p.x + (k ? -260 : 260), p.y, S1));
+      for (const b of bosses) b.takeDamage(b.maxHp * 0.75); // gleich in die letzte Phase
+      const refill = () => { while (env.sys.aliveCount() < 62) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
+      let logic = 0, draw = 0, frames = 0, tornados = 0, walls = 0;
+      const ticks = 60 * 20;
+      for (let i = 0; i < ticks; i++) {
+        for (const b of bosses) if (b.alive) b.hp = Math.max(b.hp, b.maxHp * 0.2); // bleiben am Leben
+        refill();
+        let t0 = performance.now();
+        env.sys.update(DT); env.hz.update(DT);
+        logic += performance.now() - t0;
+        tornados = Math.max(tornados, env.hz.tornados.active.length);
+        walls = Math.max(walls, env.hz.walls.active.length);
+        if (i % 10) continue;
+        t0 = performance.now();
+        ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
+        if (i % 60 === 0) ctx.getImageData(0, 0, 1, 1);
+        draw += performance.now() - t0;
+        frames++;
+      }
+      assert(tornados >= 1 && walls >= 5, `Wirbel ${tornados}, Wände ${walls}`);
+      assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
+      assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, bis zu ${tornados} Wirbel und ${walls} Wände`;
+    });
     // =================== Begleiter ===================
 
     test('5 Begleiter mit eigenen Werten, Fähigkeiten und Freischaltungen', () => {
