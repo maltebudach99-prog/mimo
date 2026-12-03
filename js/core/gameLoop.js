@@ -13,6 +13,7 @@
       this.render = render;
       this.step = 1 / tickRate;
       this.maxFrameTime = maxFrameTime;
+      this.onFrame = null; // () => void, einmal pro Bild vor der Logik, auch in Pausen (Controller)
 
       this.running = false;
       this.paused = false;
@@ -70,6 +71,7 @@
         this._fpsTime = 0;
       }
 
+      if (this.onFrame) this.onFrame();
       if (!this.paused) {
         this.accumulator += frameTime;
         while (this.accumulator >= this.step) {

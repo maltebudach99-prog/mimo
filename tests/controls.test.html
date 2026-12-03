@@ -173,7 +173,239 @@
       assert(!g.loop.paused, 'pausiert: ' + [...g.loop.pauseReasons]);
     });
 
-    //MEHR
+    // ---------- Simulierter Controller ----------
+    const P = g && g.gamepad;
+    let pads = [];
+    let focus = true;
+    const fake = (index = 0, mapping = 'standard') => ({ index, id: 'Test ' + index + mapping, connected: true, mapping, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), effects: [], vibrationActuator: null });
+    const set = (pad, name, v) => { pad.buttons[D.padButtons[name]] = { pressed: v > 0.5, value: v }; };
+    const tap = (pad, name) => { set(pad, name, 1); P.poll(); set(pad, name, 0); P.poll(); };
+    let pad = null;
+    if (P) {
+      P.source = () => pads;
+      P.hasFocus = () => focus;
+      g.loop.onFrame = null; // nur noch von Hand abfragen
+      g.waves.update = () => {};
+      g.enemySystem.clear();
+    }
+
+    await test('Controller: wird pro Bild abgefragt (auch in Pausen), nicht in der Logik', () => {
+      let n = 0;
+      g.loop.onFrame = () => n++;
+      const raf = W.requestAnimationFrame;
+      W.requestAnimationFrame = () => 0;
+      const paused = g.loop.paused;
+      g.loop.setPaused(true, 'test');
+      g.loop._frame(g.loop.lastTime + 100);
+      g.loop.setPaused(false, 'test');
+      g.loop._frame(g.loop.lastTime + 100);
+      W.requestAnimationFrame = raf;
+      g.loop.onFrame = null;
+      assert(n === 2 && !paused, 'Aufrufe: ' + n);
+      g.loop.rafId = W.requestAnimationFrame(g.loop._frame);
+    });
+
+    await test('Controller: Verbinden, linker Stick mit Totzone, Tastatur hat Vorrang, Loslassen stoppt', () => {
+      pad = fake();
+      pads = [null, pad];
+      P.poll();
+      assert(P.index === -1, 'unbenutzter Controller übernimmt');
+      tap(pad, 'X');
+      assert(P.index === 0, 'nicht erkannt');
+      const axis = () => { P.poll(); const a = g.input.readMoveAxis(); return [a.x, a.y]; };
+      pad.axes = [0.15, 0.1, 0, 0];
+      assert(axis().join() === '0,0' && !g.input.virtualAxis.active, 'Totzone');
+      pad.axes = [0.6, 0, 0, 0];
+      near(axis()[0], 0.5, 1e-9, 'halbe Auslenkung');
+      pad.axes = [0.8, -0.8, 0, 0];
+      const d = axis();
+      near(Math.hypot(d[0], d[1]), 1, 1e-9, 'schräg höchstens 1');
+      g.settings.set('deadzone', 0.5);
+      pad.axes = [0.45, 0, 0, 0];
+      assert(axis()[0] === 0, 'größere Totzone');
+      g.settings.set('deadzone', 0.2);
+      pad.axes = [1, 0, 0, 0];
+      key('KeyA');
+      assert(axis()[0] === -1, 'Tastatur ohne Vorrang');
+      key('KeyA', 'keyup');
+      pad.axes = [0, 0, 0, 0];
+      assert(axis()[0] === 0 && !g.input.virtualAxis.active, 'läuft weiter');
+      // Touch-Joystick bleibt unberührt, solange der Stick ruht
+      g.input.virtualAxis.active = true;
+      g.input.virtualAxis.x = 0.7;
+      assert(axis()[0] === 0.7, 'Touch überschrieben');
+      g.input.virtualAxis.active = false;
+      g.input.virtualAxis.x = 0;
+    });
+
+    await test('Controller: Knöpfe lösen einmal aus, RT hält den Angriff, ohne Fokus und in Pausen nichts', () => {
+      const cast = [];
+      const orig = g.abilities.queueCast;
+      g.abilities.queueCast = (s) => cast.push(s);
+      for (const b of ['LT', 'LB', 'RB', 'A', 'Y']) { set(pad, b, 1); P.poll(); P.poll(); set(pad, b, 0); P.poll(); }
+      assert(cast.join() === '0,1,2,3,4', cast.join());
+      tap(pad, 'X');
+      tap(pad, 'B');
+      assert(cast.length === 5 && !g.loop.paused, 'X/B tun im Kampf noch nichts');
+      set(pad, 'RT', 0.2);
+      P.poll();
+      assert(!g.input.attackHeld(), 'Auslöser zu früh');
+      set(pad, 'RT', 0.6);
+      P.poll();
+      assert(g.input.attackHeld(), 'Angriff');
+      focus = false;
+      set(pad, 'A', 1);
+      P.poll();
+      assert(!g.input.attackHeld() && cast.length === 5, 'ohne Fokus');
+      focus = true;
+      P.poll();
+      assert(cast.length === 5 && g.input.attackHeld(), 'gehaltener Knopf löst nach dem Fokus aus');
+      set(pad, 'A', 0);
+      g.saveMenu.open();
+      P.poll();
+      tap(pad, 'A');
+      assert(!g.input.attackHeld() && cast.length === 5, 'in der Pause');
+      g.saveMenu.close();
+      set(pad, 'RT', 0);
+      P.poll();
+      g.abilities.queueCast = orig;
+    });
+
+    await test('Controller: Menü-Taste öffnet und schließt die Pause, schließt auch andere Menüs und Abfragen', () => {
+      tap(pad, 'Menu');
+      assert(g.saveMenu.isOpen && g.loop.paused, 'öffnet nicht');
+      tap(pad, 'Menu');
+      assert(!g.saveMenu.isOpen && !g.loop.paused, 'schließt nicht');
+      g.skillMenu.open();
+      tap(pad, 'Menu');
+      assert(!g.skillMenu.isOpen && !g.saveMenu.isOpen && !g.loop.paused, 'anderes Menü');
+      g.saveMenu.open();
+      G.confirmDialog({ title: 'T', text: 'T', confirmLabel: 'T' });
+      tap(pad, 'Menu');
+      assert(!G.confirmDialog.isOpen() && g.saveMenu.isOpen, 'Abfrage');
+      tap(pad, 'Menu');
+      assert(!g.loop.paused, 'Ende');
+    });
+
+    await test('Controller: rechter Stick zielt (Auslenkung = Entfernung), Maus und Controller wechseln sich ab', () => {
+      const p = g.player;
+      const A = { x: 0, y: 0 };
+      g.settings.set('aimAssist', false);
+      const aim = () => { P.poll(); P.aimPoint(p, g.combat.targetGroups, A); return [A.x - p.x, A.y - p.y]; };
+      pad.axes = [0, 0, 0, -1];
+      let v = aim();
+      near(v[0], 0, 1e-6, 'oben x');
+      near(v[1], -D.pad.aimMax, 1e-6, 'volle Entfernung');
+      pad.axes = [0, 0, 0.6, 0];
+      v = aim();
+      near(v[0], D.pad.aimMin + 0.5 * (D.pad.aimMax - D.pad.aimMin), 1e-6, 'halbe Entfernung');
+      pad.axes = [0, 0, 0, 0];
+      near(aim()[0], D.pad.aimIdle, 1e-6, 'Richtung bleibt');
+      pad.axes = [0, 1, 0, 0];
+      near(aim()[1], D.pad.aimIdle, 1e-6, 'Laufrichtung');
+      pad.axes = [0, 0, 1, 0];
+      P.poll();
+      assert(g.input.aimSource === 'pad', 'Quelle Controller');
+      g.loop.update(1 / 60);
+      near(p.aimAngle, 0, 0.02, 'Figur zielt');
+      const move = (x) => W.dispatchEvent(new W.MouseEvent('mousemove', { clientX: x, clientY: 50 }));
+      pad.axes = [0, 0, 0, 0];
+      move(300);
+      assert(g.input.aimSource === 'mouse', 'Quelle Maus');
+      pad.axes = [0, 0, 1, 0];
+      P.poll();
+      move(300);
+      assert(g.input.aimSource === 'pad', 'Maus ohne Bewegung übernimmt');
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+    });
+
+    await test('Controller: Zielhilfe zieht höchstens 8°, nur nahe Ziele, abschaltbar', () => {
+      const p = g.player;
+      const A = { x: 0, y: 0 };
+      const at = (deg, dist = 300) => [[{ x: p.x + Math.cos(deg * Math.PI / 180) * dist, y: p.y + Math.sin(deg * Math.PI / 180) * dist, isAlive: () => true }]];
+      const angle = (groups) => { P.poll(); P.aimPoint(p, groups, A); return Math.atan2(A.y - p.y, A.x - p.x) * 180 / Math.PI; };
+      pad.axes = [0, 0, 1, 0];
+      g.settings.set('aimAssist', true);
+      near(angle(at(5)), 5 * D.pad.assistStrength, 1e-6, 'zieht zum Ziel');
+      near(angle(at(-7.9)), -7.9 * D.pad.assistStrength, 1e-6, 'andere Seite');
+      near(angle(at(9)), 0, 1e-6, 'über 8°');
+      near(angle(at(5, 900)), 0, 1e-6, 'zu weit weg');
+      let max = 0;
+      for (let d = -20; d <= 20; d += 0.5) max = Math.max(max, Math.abs(angle(at(d))));
+      assert(max <= 8, 'mehr als 8°: ' + max);
+      g.settings.set('aimAssist', false);
+      near(angle(at(5)), 0, 1e-6, 'abgeschaltet');
+      g.settings.set('aimAssist', true);
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+    });
+
+    await test('Controller: Schwarzes Loch landet je nach Stick-Auslenkung nah oder fern', () => {
+      g.progression.level = 60;
+      g.skillTree.sync();
+      g.talents.grants = () => ['blackHole'];
+      const cast = (v) => {
+        pad.axes = [0, 0, v, 0];
+        P.poll();
+        g.player.mana = g.player.maxMana;
+        g.abilities.cooldowns.blackHole = 0;
+        g.abilities.zones.releaseAll();
+        tap(pad, 'Y');
+        g.loop.update(1 / 60);
+        const z = g.abilities.zones.active.find((x) => x.id === 'blackHole');
+        assert(z, 'nicht gewirkt');
+        return z.x - g.player.x;
+      };
+      const far = cast(1), close = cast(0.3);
+      assert(far > 550 && close < 200, `${Math.round(close)} / ${Math.round(far)}`);
+      delete g.talents.grants;
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+      for (let i = 0; i < 20 && g.upgradeChoice.isOpen; i++) g.upgradeChoice.choose(g.upgrades.offer[0]);
+      return `${Math.round(close)} / ${Math.round(far)} px`;
+    });
+
+    await test('Controller: Vibration nur mit Controller, abschaltbar', () => {
+      const calls = [];
+      pad.vibrationActuator = { playEffect: (type, o) => { calls.push(o); return Promise.reject(new Error('getrennt')); } };
+      tap(pad, 'X');
+      assert(P.rumble(2, 100) && calls[0].strongMagnitude === 1, 'keine Vibration');
+      g.settings.set('vibration', false);
+      assert(!P.rumble(1, 100), 'trotz Einstellung');
+      g.settings.set('vibration', true);
+      g.input.aimSource = 'mouse';
+      assert(!P.rumble(1, 100) && calls.length === 1, 'mit Maus');
+    });
+
+    await test('Controller: Trennen pausiert und stoppt alles, neu verbinden geht; unbekannte Zuordnung wird gemeldet', () => {
+      pad.axes = [1, 0, 0, 0];
+      set(pad, 'RT', 1);
+      P.poll();
+      assert(g.input.attackHeld() && g.input.virtualAxis.active, 'Ausgangslage');
+      pads = [];
+      P.poll();
+      assert(g.saveMenu.isOpen && g.loop.paused && !g.input.attackHeld() && !g.input.virtualAxis.active && P.index === -1, 'Trennen');
+      P.poll();
+      pad = fake(2);
+      pads = [pad];
+      tap(pad, 'Menu');
+      assert(P.index === 2 && !g.saveMenu.isOpen && !g.loop.paused, 'neu verbunden');
+      let n = 0;
+      const orig = P.onUnsupported;
+      P.onUnsupported = () => n++;
+      const odd = fake(3, '');
+      set(odd, 'A', 1);
+      pads = [pad, odd];
+      P.poll();
+      P.poll();
+      P.onUnsupported = orig;
+      assert(n === 1 && P.index === 2, 'unbekannte Zuordnung');
+      P.source = () => { throw new Error('gesperrt'); };
+      P.poll();
+      P.source = () => [];
+      if (g.saveMenu.isOpen) g.saveMenu.close();
+    });
 
     await test('Keine Fehler im Spiel', () => assert(!errors.length, errors.join(' | ')));
 

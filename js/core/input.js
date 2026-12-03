@@ -19,6 +19,7 @@
     // canvas: Mausposition wird relativ zu diesem Element gemessen, Angriffe nur per Klick darauf.
     constructor(canvas) {
       this.down = new Set();
+      this.aimSource = 'mouse'; // womit zuletzt gezielt wurde: 'mouse' (auch Touch) | 'pad'
       this.padAttack = false;
       this.axis = { x: 0, y: 0 }; // wird wiederverwendet, keine Allokation pro Frame
 
@@ -37,8 +38,12 @@
 
       window.addEventListener('mousemove', (e) => {
         const rect = canvas.getBoundingClientRect();
-        this.mouse.x = e.clientX - rect.left;
-        this.mouse.y = e.clientY - rect.top;
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        // Browser melden auch ohne Bewegung „mousemove“ (z. B. wenn ein Menü schließt)
+        if (x !== this.mouse.x || y !== this.mouse.y) this.aimSource = 'mouse';
+        this.mouse.x = x;
+        this.mouse.y = y;
         this.mouse.hasPosition = true;
       });
       canvas.addEventListener('mousedown', (e) => {
@@ -48,6 +53,7 @@
         this.mouse.y = e.clientY - rect.top;
         this.mouse.hasPosition = true;
         this.mouse.leftDown = true;
+        this.aimSource = 'mouse';
         e.preventDefault();
       });
       window.addEventListener('mouseup', (e) => {

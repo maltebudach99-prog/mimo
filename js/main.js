@@ -89,6 +89,7 @@
     if (amount >= 0.5) combat.showText(player.x, player.y - player.radius - 8, String(Math.round(amount)), 'player');
     if (amount >= 0.5) {
       audio.play('playerHurt');
+    gamepad.rumble(0.3 + Math.min(0.7, (amount / Math.max(1, player.maxHp)) * 3), 140);
       // starke Treffer (z. B. Bossangriffe) lassen den Bildschirm wackeln
       if (player.maxHp > 0 && amount >= player.maxHp * 0.08) camera.shake(Math.min(0.5, (amount / player.maxHp) * 2));
     }
@@ -229,7 +230,10 @@
   const ultimatePortrait = new G.UltimatePortrait({ settings, camera, enemySystem });
   abilities.onCast = (id) => {
     events.emit('abilityUsed', { id });
-    if (G.abilityData.byId[id].ultimate) ultimatePortrait.show();
+    if (G.abilityData.byId[id].ultimate) {
+      ultimatePortrait.show();
+      gamepad.rumble(0.8, 260);
+    }
   };
   abilities.particles = particles;
   abilities.audio = audio;
@@ -321,7 +325,9 @@
   function update(dt) {
     // Maus → Welt: muss jeden Tick neu berechnet werden, weil sich die Kamera
     // auch bewegt, wenn die Maus stillsteht.
-    if (input.mouse.hasPosition) {
+    if (input.aimSource === 'pad') {
+      gamepad.aimPoint(player, combat.targetGroups, aim);
+    } else if (input.mouse.hasPosition) {
       camera.screenToWorld(input.mouse.x, input.mouse.y, aim);
     } else {
       aim.x = player.x + Math.cos(player.aimAngle) * 100;
@@ -411,6 +417,36 @@
     tickRate: cfg.loop.tickRate,
     maxFrameTime: cfg.loop.maxFrameTime,
   });
+
+  // ----- Controller -----
+  const gamepad = new G.Gamepad({
+    controls: G.controls,
+    input,
+    settings,
+    isPlaying: () => !loop.paused,
+    onPress(action) {
+      if (action === 'pause') return togglePause();
+      const slot = loop.paused ? -1 : G.controlData.abilityActions.indexOf(action);
+      if (slot >= 0) abilities.queueCast(slot);
+    },
+    onConnect: () => G.toast(G.t('controller.connected'), 'info'),
+    onUnsupported: () => G.toast(G.t('controller.unsupported'), 'error', 8000),
+    onLost() {
+      G.toast(G.t('controller.lost'), 'error', 5000);
+      if (!loop.paused) saveMenu.open();
+    },
+  });
+  loop.onFrame = () => gamepad.poll();
+
+  // Menü-Taste: Pause öffnen/schließen; offene Abfragen und Menüs schließt sie ebenfalls
+  function togglePause() {
+    if (title.isOpen) return;
+    if (G.confirmDialog.isOpen()) return G.confirmDialog.cancel();
+    const open = menus.find((m) => m.isOpen);
+    if (open) open.close();
+    else if (saveMenu.isOpen) saveMenu.close();
+    else if (!loop.paused) saveMenu.open();
+  }
 
   // ----- Speichersystem -----
   const saveManager = new G.SaveManager({
@@ -1067,5 +1103,5 @@
   if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, aim };
 })();

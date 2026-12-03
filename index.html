@@ -129,6 +129,9 @@
           <label class="setting-row setting-check"><span data-i18n="settings.damageNumbers">Schadenszahlen anzeigen</span><input type="checkbox" data-setting="damageNumbers"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.screenShake">Bildschirmwackeln</span><input type="checkbox" data-setting="screenShake"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.ultimatePortrait">Porträt bei ultimativen Fähigkeiten</span><input type="checkbox" data-setting="ultimatePortrait"></label>
+          <label class="setting-row setting-check"><span data-i18n="settings.aimAssist">Controller: Zielhilfe</span><input type="checkbox" data-setting="aimAssist"></label>
+          <label class="setting-row setting-check"><span data-i18n="settings.vibration">Controller: Vibration</span><input type="checkbox" data-setting="vibration"></label>
+          <label class="setting-row"><span data-i18n="settings.deadzone">Controller: Totzone der Sticks</span><input type="range" min="5" max="50" step="5" data-setting="deadzone"><output data-for="deadzone"></output></label>
         </div>
         <p class="muted small" data-i18n="settings.note">Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.</p>
         <button type="button" data-action="back" data-i18n="common.back">Zurück</button>
@@ -372,6 +375,7 @@
   <script src="js/core/i18n.js"></script>
   <script src="js/data/controls.js"></script>
   <script src="js/core/controls.js"></script>
+  <script src="js/core/gamepad.js"></script>
   <script src="js/data/titleData.js"></script>
   <script src="js/data/balance.js"></script>
   <script src="js/data/classes.js"></script>

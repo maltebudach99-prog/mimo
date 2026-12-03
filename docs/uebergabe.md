@@ -15,21 +15,27 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
-- Speicherformat `CURRENT_VERSION` 15 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Speicherformat `CURRENT_VERSION` 16 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 23 Seiten; nach Etappe A Teil 2 die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
+- Tests: 24 Seiten (neu: controls); nach Etappe B Teil 1 die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: Etappe B (Controller + Tastenbelegung) in einer neuen Sitzung, Start durch den Nutzer
+## Nächster Schritt: Test von Etappe B Teil 1 mit echtem Controller durch den Nutzer, danach B Teil 2 (neue Sitzung)
+**B Teil 1 ist gebaut** (`docs/technik.md` Abschnitt 9 „Steuerung“): Aktionen statt fester Tasten, Speicherformat 16 (vollständig für Teil 1 und 2:
+`bindings`, `aimAssist`, `deadzone`, `vibration`), Controller im Kampf. Die Gamepad API ist unter `file://` in Edge verfügbar (geprüft ohne echten
+Controller); Firefox und Chrome waren nicht installiert. Ohne Standard-Zuordnung kommt ein Hinweis statt falscher Knöpfe.
+**Für B Teil 2 offen:** Menüs per Controller (`focusNav.move/activate/back`, Aktionen `nav*`, `confirm`, `back`, `tabNext` sind schon belegt, aber
+noch nicht angeschlossen), Stufenaufstieg/Klassenwahl/Niederlage/Titelbildschirm brauchen bis dahin Maus oder Tastatur; X (Item-Aktion), Ansicht-Taste
+(Menü-Übersicht) und Steuerkreuz (Schnellmenüs) als Aktionen ergänzen; Symbole je Gerät statt `SLOT_KEYS`/`hud-key`/`pause.controls`; Oberfläche
+zum Umbelegen mit `controls.conflicts()`.
 **Etappe A ist komplett** (Teil 2 abgenommen; Bausteine, Kriegsbanner, Jagdmond, Porträt-Einblendung: `docs/technik.md` Abschnitt 4).
 Abklingzeiten 70–75 s und neue Werte sind übernommen und nachgemessen: alle fünf Klassen im Schnitt innerhalb von ±15 %
 (`Ausgaben/0.4-a2-messung-ultimative.md`, Abschnitt „Nachmessung“). Messskript: `Ausgaben/messung/` (`mess.txt` mit `__CAND__`/`__ONLY__`
 ersetzen, starten über `shot.ps1 -Script … -Out …`). Drop-Raten und allgemeine Schwierigkeit NICHT ändern (Beschluss).
 Handy-Korrekturen sind eingebaut (auch „Welle geschafft!“ und „Talentpunkte frei“). Bilder: `Ausgaben/0.4-a2-*.png`, `0.4-a3-*.png`.
-Für Etappe B: Alle Eingaben für Fähigkeiten laufen über `abilities.queueCast(platz)`, Ultimative = `G.abilityData.ULTIMATE_SLOT`;
-feste Tastentexte stehen noch in `SLOT_KEYS` (`js/ui/hud.js`, `js/ui/skillTreeMenu.js`) und `CAST_KEYS` (`js/main.js`).
+Feste Tastentexte (nur Anzeige) stehen noch in `SLOT_KEYS` (`js/ui/hud.js`, `js/ui/skillTreeMenu.js`).
 
 **Für Etappe E notiert (bis dahin nichts ändern):**
 - Schlüsselsteine mit auffällig hohem Schaden in der Simulation. **Zuerst prüfen, ob es ein Fehler ist** (z. B. Auslöser zu oft, Explosion löst sich
@@ -131,5 +137,5 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
 - Immer über `tests/run-tests.ps1` – gibt nur „name: x/y bestanden“ bzw. die fehlgeschlagenen Prüfungen aus
 - Während der Arbeit nur betroffene Seiten: `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Only talents,abilities`
 - Alle Seiten nur vor „Patch hochladen“ (einige Minuten); Seiten mit Spiel-iframe laufen in Echtzeit
-- Seiten: abilities, allies, balance, classes, crafting, enemies, game, i18n, items, mastery, patchnotes, polish,
+- Seiten: abilities, allies, balance, classes, controls, crafting, enemies, game, i18n, items, mastery, patchnotes, polish,
   quests, release, save, shop, slots, talentblocks, talents, talenttrees, title, umzug, worlds

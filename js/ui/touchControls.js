@@ -109,6 +109,7 @@
       this.input.mouse.x = p.x;
       this.input.mouse.y = p.y;
       this.input.mouse.hasPosition = true;
+      this.input.aimSource = 'mouse';
     }
 
     _moveStick(p) {
