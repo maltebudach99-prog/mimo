@@ -338,6 +338,12 @@
       }
       ctx.stroke();
     }
+    if (p.world === 'storm' && p.rank !== 3) { // Blitz über dem Umhang
+      ctx.save();
+      ctx.translate(-len * 0.62, 0);
+      drawVeins(ctx, wide * 0.8);
+      ctx.restore();
+    }
     if (p.rank === 3) {
       ctx.save();
       ctx.clip();
@@ -556,6 +562,24 @@
         ctx.lineTo(x - 1.5, y + 2);
         ctx.stroke();
       }
+    }
+  }
+
+  // Sturmgipfel: Blitzadern auf der Rüstung (violetter Schein, gelbweißer Kern)
+  const VEINS = [
+    [-0.1, -0.85, 0.12, -0.6, 0, -0.48, 0.34, -0.2, 0.24, -0.06, 0.62, 0.12],
+    [0.2, 0.82, 0.3, 0.55, 0.1, 0.42, 0.28, 0.2],
+    [-0.75, 0.3, -0.48, 0.38, -0.4, 0.2, -0.16, 0.5],
+  ];
+  function drawVeins(ctx, r) {
+    ctx.lineJoin = 'miter';
+    ctx.lineCap = 'round';
+    for (const [color, width] of [['rgba(176, 140, 255, 0.55)', r * 0.17], ['#fff3bd', r * 0.06]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (const v of VEINS) for (let i = 0; i < v.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](v[i] * r, v[i + 1] * r);
+      ctx.stroke();
     }
   }
 
@@ -890,6 +914,7 @@
     if (shoulders && !detail) drawShoulders(ctx, armor, def, r);
     if (armor) drawArmor(ctx, armor, def, r);
     else drawDefaultBody(ctx, def, r);
+    if (armor && armor.world === 'storm') drawVeins(ctx, r);
     if (detail) {
       ctx.restore();
       if (shoulders) drawShoulders(ctx, armor, def, r);
@@ -939,7 +964,7 @@
     if (!p) return null;
     return {
       blade: p.rank === 3 ? '#e8d8ff' : p.world === 'none' ? '#e8edf2' : p.world === 'shadow' ? '#6a5a8a' : p.world === 'volcano' ? '#3a2a2a' : p.metal,
-      edge: p.rank === 3 ? '#ffffff' : p.world === 'volcano' ? '#ff7a1a' : '#59636d',
+      edge: p.rank === 3 ? '#ffffff' : p.world === 'volcano' ? '#ff7a1a' : p.world === 'storm' ? '#fff0a8' : '#59636d',
       wood: p.world === 'none' ? '#5a3a1e' : p.leather,
       trim: p.trim === 'rainbow' ? null : p.trim || '#c9a227',
       glow: p.glow,
@@ -1603,6 +1628,9 @@
         const a = time * 2.3;
         const s = 0.5 + 0.5 * Math.sin(time * 7);
         circle(ctx, Math.cos(a) * r * 0.6, Math.sin(a * 1.3) * r * 0.6, 1.5 + s, ha('#ffffff', 0.4 + 0.5 * s));
+      } else if (armor.world === 'storm' && !detail) { // Gewitterglühen: ruhiges Violett, kurzes helles Aufflackern
+        const s = Math.sin(time * 1.7) * Math.sin(time * 5.3);
+        circle(ctx, 0, 0, r - 1, null, s > 0.7 ? ha('#fff0a8', 0.75) : ha('#b08cff', 0.25 + 0.15 * s), 2);
       } else if (armor.world === 'volcano' && !detail) {
         circle(ctx, 0, 0, r - 2, null, ha('#ff7a1a', 0.2 + 0.2 * Math.sin(time * 5)), 2);
       }

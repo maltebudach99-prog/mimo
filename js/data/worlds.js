@@ -8,7 +8,7 @@
 //   tierOffset    Gegner werden so freigeschaltet, als wäre die Welle um diesen Wert höher
 //   enemies       Monsterauswahl (vorhandene Gegner), boss = Endboss alle 10 Wellen, minibosses
 //   rewards       multiplier (XP/Glüglü), itemLevelBonus, rarityBoost (bessere Drops), firstBoss (Erstsieg)
-//   theme         Hintergrund, Boden, Dekoration, Wetter/Partikel, Farbschleier
+//   theme         Hintergrund, Boden (ground.paint = gemalter Boden aus world.js), Dekoration, Wetter/Partikel, Farbschleier
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -106,9 +106,9 @@
       rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' } },
       theme: {
         background: '#0b101c',
-        ground: { base: '#2c3649', variant: '#323d52', border: '#f4e9b0' },
-        decorations: { kinds: ['frozenRock', 'deadTree'], density: 0.07 },
-        weather: [{ kind: 'fog', count: 9 }, { kind: 'sparkle', count: 20 }],
+        ground: { paint: 'skyIslands', base: '#343f55', variant: '#3a465e', border: '#f4e9b0', edge: '#56637e', cliff: '#232c40', cliffDark: '#171d2d', sea: '#28345a' },
+        decorations: { kinds: ['runePillar', 'stormRock', 'runePillar', 'cloudWisp'], density: 0.07 },
+        weather: [{ kind: 'stormCloud', count: 7 }, { kind: 'wind', count: 16 }],
         tint: 'rgba(40, 55, 100, 0.12)', vignette: 0.55,
       },
     },

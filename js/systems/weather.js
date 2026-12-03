@@ -16,6 +16,8 @@
     fog: { vx: [8, 22], vy: [-3, 3], size: [120, 220], parallax: 0.4, colors: ['rgba(60, 20, 90, 0.12)', 'rgba(20, 10, 40, 0.14)'] },
     mote: { vx: [-8, 8], vy: [-20, -6], size: [1.5, 3], parallax: 0.7, colors: ['#b98bff', '#7a4dff'] },
     sparkle: { vx: [-4, 4], vy: [-6, 2], size: [2, 4.5], parallax: 0.75, colors: ['#ffffff', '#9fe0ff', '#c79bff'] },
+    stormCloud: { vx: [30, 60], vy: [-4, 4], size: [130, 230], parallax: 0.4, colors: ['rgba(60, 72, 110, 0.1)', 'rgba(20, 26, 46, 0.13)'] },
+    wind: { vx: [380, 620], vy: [-14, 14], size: [26, 60], parallax: 0.8, colors: ['#dfe9f7', '#b9cde6'] },
     cosmic: { vx: [-18, 18], vy: [-18, 18], size: [1.5, 4], parallax: 0.6, colors: null },
   };
 
@@ -110,7 +112,7 @@
         }
         p.x += vx * dt - dx * k.parallax;
         p.y += p.vy * dt - dy * k.parallax;
-        const m = p.kind === 'fog' ? p.size : 12;
+        const m = k.size[1] > 12 ? p.size : 12; // große Teilchen (Nebel, Wolken, Windstreifen) ganz aus dem Bild laufen lassen
         if (p.x < -m) p.x += W + 2 * m;
         else if (p.x > W + m) p.x -= W + 2 * m;
         if (p.y < -m) p.y += H + 2 * m;
@@ -156,7 +158,14 @@
             ctx.fillRect(p.x, p.y, p.size, p.size);
             ctx.globalAlpha = 1;
             break;
+          case 'wind': // dünner Windstreifen in Flugrichtung
+            ctx.globalAlpha = 0.16 + 0.12 * Math.sin(p.phase * 3);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x - p.size, p.y, p.size * 2, 1.3);
+            ctx.globalAlpha = 1;
+            break;
           case 'fog':
+          case 'stormCloud':
             ctx.fillStyle = p.color;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, TAU);

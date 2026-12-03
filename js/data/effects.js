@@ -15,6 +15,7 @@
     arcaneSpark: { shape: 'line', life: [0.18, 0.4], speed: [120, 260], size: [4, 8], gravity: 0, drag: 4, colors: ['#7ff5e4', '#e0b04a', '#fff3c4'], glow: true },
     voidSmoke: { shape: 'smoke', life: [0.6, 1.1], speed: [8, 22], size: [4, 8], grow: 12, gravity: -15, drag: 1, colors: ['rgba(42, 157, 154, 0.2)', 'rgba(18, 116, 119, 0.18)', 'rgba(224, 176, 74, 0.2)'] },
     lightning: { shape: 'line', life: [0.12, 0.25], speed: [150, 300], size: [6, 10], gravity: 0, drag: 5, colors: ['#e8f6ff', '#9fd8ff'], glow: true },
+    stormSpark: { shape: 'line', life: [0.14, 0.3], speed: [110, 240], size: [5, 9], gravity: 0, drag: 5, colors: ['#fff6cf', '#fff0a8', '#c9a6ff'], glow: true }, // Sturmgipfel
     dust: { shape: 'smoke', life: [0.35, 0.6], speed: [6, 18], size: [2.5, 4.5], grow: 6, gravity: -4, drag: 2, colors: ['rgba(200, 190, 160, 0.3)'] },
     debris: { shape: 'square', life: [0.4, 0.8], speed: [60, 170], size: [2, 4.5], gravity: 160, drag: 2, colors: null },
     star: { shape: 'star', life: [0.6, 1.3], speed: [10, 50], size: [2.5, 4.5], gravity: 30, drag: 1, colors: ['#ffffff', '#fff3a0'], glow: true },
@@ -34,6 +35,7 @@
     fire: { color: '#ff7a1a', glow: '#ffb020', trail: 'ember', impact: 'ember', smoke: 'smoke' },
     ice: { color: '#9fe0ff', glow: '#e8f6ff', trail: 'frost', impact: 'shard' },
     lightning: { color: '#9fd8ff', glow: '#e8f6ff', trail: 'spark', impact: 'lightning' },
+    storm: { color: '#fff0a8', glow: '#c9a6ff', trail: 'stormSpark', impact: 'stormSpark' },
     shadow: { color: '#9b59ff', glow: '#c58bff', trail: 'shadowSmoke', impact: 'shadowSmoke' },
     crystal: { color: '#7fe3ff', glow: '#ffffff', trail: 'spark', impact: 'shard' },
     arcane: { color: '#2fd6c4', glow: '#ffd27a', trail: null, impact: 'arcaneSpark' }, // Magier: Türkis und Gold
@@ -67,6 +69,7 @@
     ice: { metal: '#a8c8e8', cloth: '#5a7fa8', leather: '#7a95b0', glow: '#9fe0ff', element: 'ice', fx: 'frost' },
     shadow: { metal: '#2a2236', cloth: '#3a1f50', leather: '#241a30', glow: '#b98bff', element: 'shadow', fx: 'shadowSmoke' },
     crystal: { metal: '#5ec8ff', cloth: '#2a4a7a', leather: '#2a3a5a', glow: '#7fe3ff', element: 'crystal', fx: 'spark' },
+    storm: { metal: '#66748f', cloth: '#303b5c', leather: '#33394f', glow: '#fff0a8', element: 'storm', fx: 'stormSpark' },
     mimo: { metal: '#2a1050', cloth: '#1a0a33', leather: '#1a0a33', glow: '#ff7ad9', element: 'rainbow', fx: 'rainbow' },
   };
 
