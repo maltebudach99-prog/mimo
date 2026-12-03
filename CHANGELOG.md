@@ -10,12 +10,16 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.
 - Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.
 - Neue ultimative Fähigkeit für den Krieger: Kriegsbanner. Schockwelle beim Aufstellen, im Bannerkreis bist du stärker und zäher, Kills im Kreis verlängern es, am Ende folgt eine zweite Schockwelle.
-- Neue ultimative Fähigkeit für den Waldläufer: Jagdmond. Jeder Schuss teilt sich in 3 durchbohrende Pfeile und setzt Mondmale, am Ende trifft der Mondfall alle markierten Gegner.
+- Neue ultimative Fähigkeit für den Waldläufer: Jagdmond. Jeder Schuss teilt sich in 3 durchbohrende Pfeile (je 60 % Schaden) und setzt Mondmale, am Ende trifft der Mondfall alle markierten Gegner.
 - Ultimative Fähigkeiten: Schwarzes Loch (Magier), Schattenmonarch (Nekromant) und Bund der Wildnis (Bestienzähmer) haben einen eigenen Platz auf Taste 5 oder G, am Handy einen eigenen Knopf. Deine vier anderen Plätze bleiben frei.
 - Beim Auslösen der ultimativen Fähigkeit erscheint am Bildrand kurz das Porträt deiner Klasse. In den Einstellungen abschaltbar.
 
 ### Balance
 - Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.
+- Ultimative Fähigkeiten sind jetzt seltene Höhepunkte: 70 s Abklingzeit (Jagdmond 75 s), dafür deutlich stärker.
+- Schwarzes Loch: Abklingzeit 20 → 70 s (wird nicht mehr je Rang kürzer), Schaden je Treffer 14 → 21, Radius 150 → 180, Schlussexplosion 150 → 350.
+- Schattenmonarch: Abklingzeit 30 → 70 s, Dauer 8 → 11 s, Diener +50 → +80 % Schaden, eigener Schaden +10 → +25 %.
+- Bund der Wildnis: Abklingzeit 30 → 70 s, Wolf +80 → +120 % Schaden, eigener Schaden +15 → +25 %.
 - Lag sie auf einem deiner vier Plätze, rückt dort eine andere Fähigkeit nach. Beim ersten Start erklärt dir ein Hinweis, was sich bei dir ändert.
 - Nekromant: „Seelenklinge“ gibt jetzt 2 % Leben und 3 Mana, wenn du einen Gegner mit dem Normalangriff tötest. Wer sie gewählt hatte, bekommt die Punkte aus Ebene 4 bis 6 des Baums „Schattenkrieger“ zurück.
 - Nekromant: Während der Schattenmonarch aktiv ist, werden mit dem Normalangriff getötete Gegner für 8 s zu Schattendienern.

@@ -44,7 +44,7 @@
     if (s.finalDamage) lines.push(G.t('skills.statFinalDamage', { value: fmt(s.finalDamage) }));
     if (s.knockback) lines.push(G.t('skills.statKnockback'));
     if (s.critChance) lines.push(G.t('skills.statCritChance', { value: pct(s.critChance) }));
-    if (s.shotCount > 1) lines.push(G.t('skills.statShots', { count: s.shotCount }));
+    if (s.shotCount > 1) lines.push(G.t('skills.statShots', { count: s.shotCount, damage: pct(s.shotDamage || 1) }));
     if (s.strikeDamage) lines.push(G.t('skills.statStrike', { value: fmt(s.strikeDamage), max: s.markOnHit.max }));
     if (def.type === 'field') {
       lines.push(G.t('skills.statDuration', { value: fmt(s.duration) }));

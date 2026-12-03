@@ -620,6 +620,11 @@
       const during = shots();
       assert(during.n === before.n * 3 && during.p.every((x) => x === before.p[0] + 2), JSON.stringify(during));
       const spec = { kind: 'arrow', speed: 500, radius: 4, range: 300 };
+      // shotDamage: Schadensfaktor nur für geteilte eigene Schüsse
+      env.player.buffs.shotDamage = 0.6;
+      const dmg = (o) => { env.combat.fireProjectiles(spec, env.player, 0, 1, 0, 10, 'ability', O(o)); const d = env.combat.projectiles.active.map((x) => x.damage); env.combat.projectiles.releaseAll(); return d; };
+      assert(dmg().every((d) => Math.abs(d - 6) < 1e-9) && dmg({ noProc: true })[0] === 10, 'shotDamage');
+      env.player.buffs.shotDamage = 1;
       env.combat.fireProjectiles(spec, env.player, 0, 1, 0, 5, 'talent', O({ noProc: true }));
       assert(shots().n === 1, 'Folgeschaden geteilt');
       env.combat.fireProjectiles(Object.assign({ pierce: -1 }, spec), env.player, 0, 1, 0, 5, 'ability', O());

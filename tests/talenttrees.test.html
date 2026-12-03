@@ -516,7 +516,7 @@
       assert(t.marks.moonMark.stacks === 10, 'Mondmale: ' + t.marks.moonMark.stacks);
       const hp = t.hp;
       tick(env, env.skillTree.getAbilityStats('huntMoon').duration + 0.05, { playerUpdate: false });
-      assert(t.hp < hp - 300 && !t.hasMark('moonMark'), 'Mondfall: ' + (hp - t.hp));
+      assert(t.hp <= hp - 270 && !t.hasMark('moonMark'), 'Mondfall: ' + (hp - t.hp));
     });
 
     test('Schattenmonarch aktiv: Normalangriff-Kill wird für 8 s zum Schattendiener, höchstens maxHard', () => {

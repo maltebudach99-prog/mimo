@@ -759,6 +759,7 @@
       out.shotCount = 1;        // jedes eigene Geschoss teilt sich (z. B. Jagdmond)
       out.shotSpread = 0;
       out.shotPierce = 0;
+      out.shotDamage = 1;
       out.shotStyle = null;
       out.markOnHit = null;     // Markierung, die jeder eigene Treffer setzt
       for (let i = 0; i < this.fields.length; i++) {
@@ -790,6 +791,7 @@
           out.shotCount = s.shotCount;
           out.shotSpread = s.shotSpread || 0;
           out.shotPierce = s.shotPierce || 0;
+          out.shotDamage = s.shotDamage || 1;
           out.shotStyle = s.shotStyle || null;
         }
         if (s.markOnHit) out.markOnHit = s.markOnHit;

@@ -352,7 +352,15 @@
       c.renderEffects({}, 1);
       assert(drawn.join() === 'shadowOrb,fireball', 'oben: ' + drawn);
       const orb = G.abilityData.byId.shadowOrb.params, hole = G.abilityData.byId.blackHole.params;
-      assert(orb.radius === 22 && orb.damage === 60 && hole.radius === 150 && hole.damage === 14 && hole.pull === 260, 'Wirkwerte');
+      assert(orb.radius === 22 && orb.damage === 60 && hole.radius === 180 && hole.damage === 21 && hole.pull === 260, 'Wirkwerte');
+      const U = AD.ultimates;
+      for (const c of Object.keys(U)) {
+        const cd = AD.ultimates[c].cooldown, r5 = G.skillMath.computeAbilityStats(U[c], 5).cooldown;
+        assert(cd >= 60 && cd <= 75 && r5 === cd, `${c}: Abklingzeit ${cd} / Rang 5 ${r5}`);
+      }
+      const moon5 = G.skillMath.computeAbilityStats(U.ranger, 5);
+      assert(moon5.strikeDamage === 14 + 4 * 2 + 5 && moon5.shotDamage === 0.6, 'Jagdmond');
+      assert(G.skillMath.computeAbilityStats(U.mage, 5).finalDamage === 350, 'Schlussexplosion');
     });
 
     test('Sprungschlag: landet am Ziel, im Sprung unverwundbar, betäubt', () => {

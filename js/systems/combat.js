@@ -132,6 +132,7 @@
       const b = player === this.player && !opts.noProc && player.buffs && player.buffs.shotCount > 1 ? player.buffs : null;
       const split = b ? b.shotCount : 1;
       const splitSpread = b ? b.shotSpread * DEG : 0;
+      if (b) damage *= b.shotDamage;
       for (let k = 0; k < count; k++) {
         const base = count > 1 ? angle - spread / 2 + (spread * k) / (count - 1) : angle;
         for (let j = 0; j < split; j++) {

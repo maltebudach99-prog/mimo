@@ -14,7 +14,7 @@
 //                          fieldDamageMult/fieldAttackSpeedMult/fieldTakenMult für den Spieler im Kreis, fieldSlow
 //                          (Tempofaktor) für Gegner im Kreis, extendPerKill/extendMax (s), finalDamage am Ende
 //                 buff:    auch critChance; Schüsse: shotCount/shotSpread/shotPierce/shotStyle (jedes eigene Geschoss teilt
-//                          sich); markOnHit { id, duration, max, color, shape } = Stapel je Treffer, dazu strikeDamage =
+//                          sich), shotDamage = Schadensfaktor je geteiltem Geschoss; markOnHit { id, duration, max, color, shape } = Stapel je Treffer, dazu strikeDamage =
 //                          Schlag auf alle Markierten am Ende (je Stapel)
 //                 castSound (buff/field): Klang beim Wirken (effects.js sounds)
 //                 sky (buff): 'moon' = Mond und nachtblauer Ton, unter Gegnern und Vorwarnungen
@@ -609,32 +609,32 @@
       get description() { return G.t('ability.huntMoon.text'); },
       type: 'buff', cooldown: 75,
       params: {
-        duration: 8, critChance: 0.25, shotCount: 3, shotSpread: 14, shotPierce: 2, shotStyle: 'moonArrow',
+        duration: 8, critChance: 0.25, shotCount: 3, shotSpread: 14, shotPierce: 2, shotDamage: 0.6, shotStyle: 'moonArrow',
         markOnHit: { id: 'moonMark', duration: 20, max: 10, color: '#dfe9ff', shape: 'moon' },
-        strikeDamage: 22, sky: 'moon', castSound: 'moonRise',
+        strikeDamage: 14, sky: 'moon', castSound: 'moonRise',
       },
-      perRank: { strikeDamage: 3 },
+      perRank: { strikeDamage: 2 },
       milestones: {
-        3: { get text() { return G.t('ability.huntMoon.rank3'); }, changes: { strikeDamage: 8 } },
+        3: { get text() { return G.t('ability.huntMoon.rank3'); }, changes: { strikeDamage: 5 } },
         5: { get text() { return G.t('ability.huntMoon.rank5'); }, changes: { duration: 2 } },
       },
     },
     mage: {
       id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
       description: 'Ultimative Fähigkeit: Zieht Gegner an der Mausposition zusammen und fügt laufend Schaden zu.',
-      type: 'zone', cooldown: 20, manaCost: 60,
-      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 14, radius: 150, pull: 260, visual: 'void', core: '#e0b04a' },
-      perRank: { damage: 0.15, radius: 8, cooldown: -0.04 },
+      type: 'zone', cooldown: 70, manaCost: 60,
+      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 21, radius: 180, pull: 260, visual: 'void', core: '#e0b04a' },
+      perRank: { damage: 0.15, radius: 8 },
       milestones: {
         3: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
-        5: { text: 'Explodiert am Ende (150 Schaden)', changes: { finalDamage: 150 } },
+        5: { text: 'Explodiert am Ende (350 Schaden)', changes: { finalDamage: 350 } },
       },
     },
     necromancer: {
       id: 'shadowMonarch', name: 'Schattenmonarch', icon: '👑', color: '#8f6bff', unlockLevel: 18,
       description: 'Ultimative Fähigkeit: Eine dunkle Aura umgibt dich, deine Diener werden stärker und schneller. Gegner, die du dabei mit dem Normalangriff tötest, werden für 8 s zu Schattendienern.',
-      type: 'buff', cooldown: 30, manaCost: 60,
-      params: { duration: 8, minionDamageMult: 1.5, minionSpeedMult: 1.3, damageMult: 1.1, aura: '#8f6bff' },
+      type: 'buff', cooldown: 70, manaCost: 60,
+      params: { duration: 11, minionDamageMult: 1.8, minionSpeedMult: 1.3, damageMult: 1.25, aura: '#8f6bff' },
       perRank: { duration: 0.5, minionDamageMult: 0.05 },
       milestones: {
         3: { text: '5 % Lebensraub', changes: { lifesteal: 0.05 } },
@@ -645,8 +645,8 @@
     beastmaster: {
       id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#ffb36b', unlockLevel: 18,
       description: 'Ultimative Fähigkeit: Du und dein Wolf werdet eins mit der Wildnis – er wächst, ihr werdet stärker und heilt euch durch Treffer.',
-      type: 'buff', cooldown: 30,
-      params: { duration: 10, damageMult: 1.15, lifesteal: 0.06, beastDamageMult: 1.8, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#ffb36b' },
+      type: 'buff', cooldown: 70,
+      params: { duration: 10, damageMult: 1.25, lifesteal: 0.06, beastDamageMult: 2.2, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#ffb36b' },
       perRank: { duration: 0.5, beastDamageMult: 0.05 },
       milestones: {
         3: { text: '−20 % erlittener Schaden', changes: { damageTakenMult: 0.8 } },
