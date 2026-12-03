@@ -887,6 +887,10 @@
     }
 
     if (e.flash > 0) circle(ctx, x, y, r, 'rgba(255, 255, 255, 0.55)');
+    if (e.invulnTime > 0) { // Phasenwechsel: schimmernde Hülle = gerade unverwundbar
+      const k = 0.5 + 0.5 * Math.sin(e.animTime * 18);
+      circle(ctx, x, y, r + 12, hexAlpha('#ffffff', 0.12 + 0.1 * k), hexAlpha('#ffffff', 0.55 + 0.35 * k), 3);
+    }
     drawStatuses(ctx, e, x, y, r);
   }
 

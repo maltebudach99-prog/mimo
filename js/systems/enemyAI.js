@@ -1,7 +1,7 @@
 // Gegner-KI: Bewegung (Verhalten), Auswahl und Ausführung von Aktionen (Angriffe, Fähigkeiten,
 // Boss-Muster). Arbeitet nur mit Daten aus js/data/enemies.js und der EnemySystem-Schnittstelle:
 //   sys.player, sys.world, sys.spawnHostile(), sys.spawnGroundAoe(), sys.spawnEnemy(),
-//   sys.countMinions(), sys.canSpawnMore(), sys.spawnEffect(), sys.onBossEnrage()
+//   sys.countMinions(), sys.canSpawnMore(), sys.spawnEffect(), sys.onBossEnrage(), sys.onBossPhase() (optional, seit 0.4)
 //   sys.hazards (js/systems/worldHazards.js): Blitze für groundStrike, strikeLine und explode mit chain (seit 0.4)
 //   Patch 0.3 (optional): sys.targetFor(e, dt), sys.damageTarget(), sys.hitArea(), sys.touching() –
 //   Ziel ist der Spieler oder ein Verbündeter (e.target); Flächenangriffe treffen alle.
@@ -339,17 +339,86 @@
     if (e.stateTime <= 0 || hitWall) enterRecover(e, a);
   }
 
+  // ---------- Phasen (seit 0.4) ----------
+  // def.phases: [{ threshold, patterns?, abilities?, cooldownMultiplier?, speedMultiplier?, pause? }], absteigende Schwellen.
+  // patterns (behavior 'boss') bzw. abilities (Abklingzeiten) ersetzen die bisherige Liste; fehlt sie, bleibt die alte.
+  // Beim Wechsel bricht die laufende Aktion ab, der Gegner hält pause Sekunden inne und ist höchstens MAX_INVULN lang unverwundbar.
+  // def.enrage ist der Sonderfall mit einer Schwelle: Liste wird ergänzt, keine Pause (Verhalten wie vor 0.4).
+  const MAX_INVULN = 1;
+  const DEFAULT_PAUSE = 0.8;
+  const phaseCache = new Map();
+
+  function phases(def) {
+    let list = phaseCache.get(def);
+    if (list !== undefined) return list;
+    list = null;
+    if (def.phases && def.phases.length) {
+      list = def.phases.map((p) => Object.freeze({
+        threshold: p.threshold,
+        patterns: p.patterns || null,
+        abilities: p.abilities || null,
+        cooldownMultiplier: p.cooldownMultiplier || 1,
+        speedMultiplier: p.speedMultiplier || 1,
+        pause: p.pause === undefined ? DEFAULT_PAUSE : p.pause,
+        invulnerable: Math.min(MAX_INVULN, p.pause === undefined ? DEFAULT_PAUSE : p.pause),
+        enrage: false,
+      }));
+    } else if (def.enrage) {
+      const r = def.enrage;
+      list = [Object.freeze({
+        threshold: r.threshold,
+        patterns: def.patterns ? def.patterns.concat(r.extraPatterns || []) : null,
+        abilities: null,
+        cooldownMultiplier: r.cooldownMultiplier,
+        speedMultiplier: r.speedMultiplier,
+        pause: 0,
+        invulnerable: 0,
+        enrage: true,
+      })];
+    }
+    if (list) Object.freeze(list);
+    phaseCache.set(def, list);
+    return list;
+  }
+
+  // Ist die nächste Schwelle erreicht? Wut nur aus der Bewegung heraus (wie vor 0.4), Phasen sofort.
+  function checkPhase(e, sys) {
+    const list = phases(e.def);
+    if (!list || e.phase >= list.length) return;
+    if (e.hp > e.maxHp * list[e.phase].threshold) return;
+    if (list[e.phase].enrage && e.state !== 'move') return;
+    let next = e.phase;
+    while (next < list.length && e.hp <= e.maxHp * list[next].threshold) next++; // großer Treffer: gleich in die tiefste Phase
+    enterPhase(e, sys, list, next);
+  }
+
+  function enterPhase(e, sys, list, next) {
+    const ph = list[next - 1];
+    e.phase = next;
+    e.cooldownMult = ph.cooldownMultiplier;
+    e.speed = e.def.speed * ph.speedMultiplier;
+    if (ph.patterns) e.patternList = ph.patterns;
+    if (ph.abilities) {
+      e.abilityList = ph.abilities;
+      for (let i = 1; i < e.cooldowns.length; i++) e.cooldowns[i] = 0.6 + 0.5 * i; // nicht alles gleich nach der Pause
+    }
+    if (ph.enrage) {
+      e.enraged = true;
+      sys.onBossEnrage(e);
+      return;
+    }
+    e.state = 'phase';
+    e.action = null;
+    e.stateTime = e.stateDuration = ph.pause;
+    e.invulnTime = ph.invulnerable;
+    e.patternIndex = 0;
+    if (sys.onBossPhase) sys.onBossPhase(e, next);
+  }
+
   // ---------- Boss ----------
 
   function updateBossPatterns(e, dt, sys, dist) {
     const def = e.def;
-    if (!e.enraged && def.enrage && e.hp <= e.maxHp * def.enrage.threshold) {
-      e.enraged = true;
-      e.cooldownMult = def.enrage.cooldownMultiplier;
-      e.speed = def.speed * def.enrage.speedMultiplier;
-      e.patternList = def.patterns.concat(def.enrage.extraPatterns);
-      sys.onBossEnrage(e);
-    }
     e.patternTimer -= dt;
     if (e.patternTimer > 0) return;
     // Nächstes ausführbares Muster suchen (z. B. Beschwörung überspringen, wenn genug Diener da sind)
@@ -403,7 +472,7 @@
       }
       if (changed) e._recomputeMarks();
     }
-    if (dps > 0) {
+    if (dps > 0 && !(e.invulnTime > 0)) {
       const dmg = dps * dt;
       e.hp -= dmg;
       e.dotAccum += dmg;
@@ -432,9 +501,11 @@
     if (e.flash > 0) e.flash -= dt;
     if (def.regen) e.heal(def.regen * e.scaling.hpMult * dt);
     for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] -= dt;
+    if (e.invulnTime > 0) e.invulnTime -= dt;
 
     // Zustände: Schaden über Zeit, Verlangsamung, Betäubung
     if (updateStatuses(e, dt, sys)) return; // gestorben
+    checkPhase(e, sys);
     if (e.stunTime > 0) {
       e.stunTime -= dt;
       if (e.state === 'charge' || e.state === 'channel') enterRecover(e, e.action);
@@ -465,8 +536,10 @@
           updateBossPatterns(e, dt, sys, dist);
         } else {
           let started = false;
-          for (let i = 0; i < def.abilities.length && !started; i++) {
-            const a = def.abilities[i];
+          const list = e.abilityList;
+          const n = Math.min(list.length, e.cooldowns.length - 1); // Platz 0 = Grundangriff
+          for (let i = 0; i < n && !started; i++) {
+            const a = list[i];
             if (e.cooldowns[i + 1] <= 0 && canUse(e, a, dist, sys)) {
               startAction(e, a, i + 1, sys);
               started = true;
@@ -486,6 +559,7 @@
         updateChannel(e, dt, sys);
         break;
       case 'recover':
+      case 'phase': // Phasenwechsel: kurz innehalten, danach weiter mit der neuen Liste
         e.stateTime -= dt;
         if (e.stateTime <= 0) {
           e.state = 'move';
@@ -496,5 +570,5 @@
     clampToWorld(e, sys.world);
   }
 
-  G.enemyAI = Object.freeze({ update, canUse, RECOVER });
+  G.enemyAI = Object.freeze({ update, canUse, phases, RECOVER, MAX_INVULN });
 })();

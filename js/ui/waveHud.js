@@ -110,18 +110,28 @@
         const x = (viewW - w) / 2;
         const y = compact ? this.top + 60 : 92;
         ctx.font = `bold ${isBoss ? 18 : 15}px system-ui, sans-serif`;
-        const label = f.enraged ? G.t('wave.bossEnraged', { name: f.def.name }) : f.def.name;
+        const phases = G.enemyAI.phases(f.def);
+        const stepped = f.phase > 0 && !f.enraged; // Phasen (seit 0.4); Wut zeigt weiter „wütend“
+        const label = f.enraged ? G.t('wave.bossEnraged', { name: f.def.name }) : stepped ? G.t('wave.bossPhase', { name: f.def.name, phase: f.phase + 1 }) : f.def.name;
         outlinedText(ctx, label, viewW / 2, y - 6, isBoss ? '#ffb07a' : '#ffd23f', 4);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
         ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
         ctx.fillStyle = '#3a1010';
         ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = f.enraged ? '#ff3b3b' : isBoss ? '#d6452f' : '#e0a030';
+        ctx.fillStyle = f.enraged || (stepped && f.phase >= 2) ? '#ff3b3b' : stepped ? '#ff6a2a' : isBoss ? '#d6452f' : '#e0a030';
         ctx.fillRect(x, y, (w * f.hp) / f.maxHp, h);
-        // Markierung für die Wut-Schwelle
-        if (f.def.enrage && !f.enraged) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-          ctx.fillRect(x + w * f.def.enrage.threshold - 1, y, 2, h);
+        if (f.invulnTime > 0) { // Phasenwechsel: Balken schimmert, solange er unverwundbar ist
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.fillRect(x, y, (w * f.hp) / f.maxHp, h);
+        }
+        // Alle Schwellen (Wut oder Phasen): kommende hell und mit Spitze, erreichte schwach
+        if (phases) {
+          for (let k = 0; k < phases.length; k++) {
+            const mx = Math.round(x + w * phases[k].threshold);
+            const reached = k < f.phase;
+            ctx.fillStyle = reached ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.85)';
+            ctx.fillRect(mx - 1, y - (reached ? 0 : 3), 2, h + (reached ? 0 : 6));
+          }
         }
         ctx.font = '12px system-ui, sans-serif';
         ctx.textBaseline = 'middle';

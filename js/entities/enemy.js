@@ -43,7 +43,7 @@
       this.strafeDir = Math.random() < 0.5 ? -1 : 1;
       this.strafeTimer = 1 + Math.random() * 2;
 
-      // Zustandsautomat: move | windup | charge | channel | recover
+      // Zustandsautomat: move | windup | charge | channel | recover | phase (Phasenwechsel)
       this.state = 'move';
       this.stateTime = 0;
       this.stateDuration = 0;
@@ -93,10 +93,14 @@
       this.retargetTimer = Math.random() * 0.5; // versetzt, damit nicht alle Gegner im selben Tick wählen
 
       this.patternList = def.patterns || null;
+      this.abilityList = def.abilities; // wechselt mit den Phasen (def.phases, seit 0.4)
       this.patternIndex = 0;
       this.patternTimer = 1.5;
       this.enraged = false;
+      this.phase = 0;        // Anzahl erreichter Phasen-Schwellen
+      this.invulnTime = 0;   // kurz unverwundbar beim Phasenwechsel
       this.cooldownMult = 1;
+      if (options && options.noReward) this.noReward = true;
     }
 
     isAlive() {
@@ -104,7 +108,7 @@
     }
 
     takeDamage(amount) {
-      if (!this.alive) return;
+      if (!this.alive || this.invulnTime > 0) return;
       this.hp -= amount;
       this.flash = 0.1;
       if (this.hp <= 0) {

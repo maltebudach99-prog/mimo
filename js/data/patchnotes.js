@@ -64,6 +64,7 @@
           'Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.',
           'Beim Importieren bleiben deine Einstellungen auf diesem Gerät erhalten, und die Ranglisten werden zusammengeführt.',
           'Ist der Speicher des Browsers voll, wird beim Importieren und Zurücksetzen nichts mehr ohne Sicherung ersetzt.',
+          'Der Lebensbalken von Bossen zeigt jetzt alle Schwellen, an denen sie stärker werden. Bosse mit mehreren Phasen halten beim Wechsel kurz inne und sind dabei höchstens 1 s unverwundbar (schimmernde Hülle).',
         ],
         Fehlerbehebungen: [
           'Spielstände aus einer neueren Spielversion oder beschädigte Spielstände werden nicht mehr überschrieben: Sie bleiben liegen, bis du bewusst importierst, die Sicherung wiederherstellst oder neu beginnst.',

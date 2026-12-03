@@ -13,7 +13,7 @@
   }
 
   class EnemySystem {
-    // callbacks: onKilled(enemy), onBossEnrage(enemy), onBossDefeated(enemy)
+    // callbacks: onKilled(enemy), onBossEnrage(enemy), onBossPhase(enemy, phase), onBossSpawn(enemy), onBossDefeated(enemy)
     // showText(x, y, text, style): optional, für Schaden-über-Zeit-Zahlen
     // itemDropper: optional, ItemGenerator (rollDrops) für Item-Drops
     constructor({ world, player, progression, pickups, callbacks, showText, itemDropper }) {
@@ -134,6 +134,12 @@
 
     onBossEnrage(e) {
       if (this.callbacks.onBossEnrage) this.callbacks.onBossEnrage(e);
+    }
+
+    // Phasenwechsel (def.phases): phase = Nummer der erreichten Schwelle (1, 2, …)
+    onBossPhase(e, phase) {
+      if (this.particles) this.particles.burst('spawn', e.x, e.y, 24, e.def.visual.aura || e.def.visual.accent || null);
+      if (this.callbacks.onBossPhase) this.callbacks.onBossPhase(e, phase);
     }
 
     // ---------- Ziele: Spieler oder Verbündete (Patch 0.3) ----------

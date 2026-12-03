@@ -154,6 +154,7 @@
     // opts: { critChance, critMultiplier, guaranteedCrit?, extraCritMult?, effects?,
     //         executeThreshold?, executeMultiplier? }. Gibt den Schaden zurück.
     dealDamage(target, baseDamage, opts) {
+      if (target.invulnTime > 0) return 0; // Boss im Phasenwechsel (höchstens 1 s): keine Zahlen, keine Auslöser
       // Talente: bedingter Schaden/Krit (z. B. gegen Elite, Fähigkeitsschaden, Stapel) – nur eigene Treffer
       const talentHit = !opts.noProc && this.talentFx;
       const critBonus = talentHit ? this.talentFx.critBonus(target, opts) : 0;

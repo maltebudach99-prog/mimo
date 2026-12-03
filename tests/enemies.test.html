@@ -68,12 +68,14 @@
       if (immortal) { player.maxHp = player.hp = 1e9; }
       const texts = [];
       const pickups = new G.PickupSystem({ data: G.pickupData, player, progression, showText: (x, y, t) => texts.push(t) });
-      const events = { killed: [], enrage: [], bossDefeated: [] };
+      const events = { killed: [], enrage: [], bossDefeated: [], phase: [], spawn: [] };
       const sys = new G.EnemySystem({
         world, player, progression, pickups,
         callbacks: {
           onKilled: (e) => events.killed.push(e.def.id),
           onBossEnrage: (e) => events.enrage.push(e.def.id),
+          onBossPhase: (e, n) => events.phase.push(n),
+          onBossSpawn: (e) => events.spawn.push(e.def.id),
           onBossDefeated: (e) => events.bossDefeated.push(e.def.id),
         },
       });
@@ -436,6 +438,93 @@
       env.sys.update(DT);
       assert(b.enraged && env.events.enrage[0] === 'crystalWarden');
       assert(b.patternList.length > before && b.speed > G.enemies.crystalWarden.speed);
+    });
+
+    // ----- Phasen (0.4) -----
+    const MELEE = { type: 'melee', range: 20, windup: 0.5, cooldown: 1 };
+    const NOVA = { type: 'nova', windup: 0.6, cooldown: 2, count: 8, projectile: { kind: 'orb', speed: 200, radius: 6, color: '#ffffff' }, range: 600 };
+    const SLAM = { type: 'slam', windup: 0.3, cooldown: 3, count: 1, radius: 60, delay: 0.8, spread: 0, range: 600 };
+    function phaseDef(extra) {
+      return Object.assign({ id: 'testPhases', name: 'Testwächter', category: 'miniboss', hp: 1000, damage: 10, speed: 100, radius: 30,
+        behavior: 'chase', attack: MELEE, abilities: [NOVA], rewards: { xp: 1, glueglue: [1, 1], glueglueChance: 0, healChance: 0, manaChance: 0 },
+        visual: { shape: 'golem', body: '#888888', accent: '#ffffff', eyes: '#ffffff' } }, extra);
+    }
+    function spawnDef(env, def) {
+      const e = env.sys.pool.acquire();
+      e.spawn(def, env.player.x + 250, env.player.y, S1);
+      env.sys.featured = e;
+      return e;
+    }
+
+    test('Phasen: Schwellen der Reihe nach, kurze Pause, höchstens 1 s unverwundbar, neue Fähigkeiten', () => {
+      const env = makeWorld('warrior', true);
+      const def = phaseDef({ phases: [{ threshold: 0.66, abilities: [SLAM], speedMultiplier: 1.2 }, { threshold: 0.33, abilities: [SLAM, NOVA], pause: 1.6, cooldownMultiplier: 0.7 }] });
+      const e = spawnDef(env, def);
+      run(env, 0.5);
+      e.takeDamage(e.maxHp * 0.36); // 64 % → Phase 2
+      env.sys.update(DT);
+      assert(e.phase === 1 && e.state === 'phase' && env.events.phase[0] === 1, `Phase ${e.phase}, Zustand ${e.state}`);
+      assert(e.abilityList[0] === SLAM && e.speed === def.speed * 1.2, 'neue Liste/Tempo fehlt');
+      assert(e.invulnTime > 0 && e.invulnTime <= G.enemyAI.MAX_INVULN, `unverwundbar ${e.invulnTime}`);
+      const hp = e.hp;
+      e.takeDamage(500);
+      e.applyStatus({ burn: { dps: 400, duration: 3 } });
+      env.sys.update(DT);
+      assert(e.hp === hp, 'Schaden trotz Phasenwechsel');
+      run(env, 1);
+      assert(e.state !== 'phase' && e.invulnTime <= 0, 'Pause endet nicht');
+      e.burnTime = 0;
+      // Lange Pause (1,6 s): trotzdem höchstens 1 s unverwundbar
+      e.takeDamage(e.hp - e.maxHp * 0.3);
+      env.sys.update(DT);
+      assert(e.phase === 2 && e.cooldownMult === 0.7 && e.abilityList.length === 2);
+      let invuln = 0, pause = 0;
+      run(env, 2, () => { if (e.invulnTime > 0) invuln += DT; if (e.state === 'phase') pause += DT; });
+      assert(invuln <= G.enemyAI.MAX_INVULN + 2 * DT, `${invuln.toFixed(2)} s unverwundbar`);
+      assert(pause > 1.4 && pause < 1.7, `Pause ${pause.toFixed(2)} s`);
+      return `Pause ${pause.toFixed(2)} s, davon ${invuln.toFixed(2)} s unverwundbar`;
+    });
+
+    test('Phasen: großer Treffer springt in die tiefste Phase; Bossmuster wechseln', () => {
+      const env = makeWorld('warrior', true);
+      const def = phaseDef({ category: 'boss', behavior: 'boss', movement: { preferredRange: 240, minRange: 160, maxRange: 360 }, patternPause: 0.8,
+        patterns: [NOVA, SLAM, MELEE], phases: [{ threshold: 0.6, patterns: [SLAM, NOVA] }, { threshold: 0.25, patterns: [NOVA], pause: 0.5 }] });
+      const e = spawnDef(env, def);
+      e.takeDamage(e.maxHp * 0.8);
+      env.sys.update(DT);
+      assert(e.phase === 2 && e.patternList.length === 1 && env.events.phase.length === 1 && env.events.phase[0] === 2, `Phase ${e.phase}`);
+      const used = new Set();
+      run(env, 6, () => { if (e.state === 'windup') used.add(e.action.type); });
+      assert(used.size === 1 && used.has('nova'), [...used].join(','));
+    });
+
+    test('Wut bleibt Sonderfall der Phasen: alte Bosse unverändert (keine Pause, keine Unverwundbarkeit)', () => {
+      for (const d of ENEMIES.filter((x) => x.enrage)) {
+        const ph = G.enemyAI.phases(d);
+        assert(ph.length === 1 && ph[0].enrage && ph[0].pause === 0 && ph[0].invulnerable === 0, d.id);
+        assert(ph[0].patterns.length === d.patterns.length + d.enrage.extraPatterns.length, `${d.id}: Muster`);
+      }
+      const env = makeWorld('warrior', true);
+      const b = env.sys.spawnEnemy('boneKing', env.player.x + 250, env.player.y, S1);
+      b.takeDamage(b.maxHp * 0.6);
+      env.sys.update(DT);
+      assert(b.enraged && b.state !== 'phase' && !(b.invulnTime > 0) && env.events.phase.length === 0);
+    });
+
+    test('Höchstens 8 Aktionen je Gegner und Phase (MAX_ACTIONS), Schwellen absteigend, jede Aktion mit Vorwarnung', () => {
+      const max = G.Enemy.MAX_ACTIONS;
+      for (const d of ENEMIES) {
+        if (d.attack || d.abilities.length) assert(d.abilities.length + 1 <= max, `${d.id}: ${d.abilities.length + 1} Aktionen`);
+        if (!d.phases) continue;
+        let last = 1;
+        for (const p of d.phases) {
+          assert(p.threshold > 0 && p.threshold < last, `${d.id}: Schwelle ${p.threshold}`);
+          last = p.threshold;
+          if (p.abilities) assert(p.abilities.length + 1 <= max, `${d.id}: Phase ${p.threshold} hat ${p.abilities.length + 1} Aktionen`);
+          if (p.patterns) assert(p.patterns.length > 0, `${d.id}: leere Muster`);
+          for (const a of [...(p.abilities || []), ...(p.patterns || [])]) assert(a.windup >= 0.2, `${d.id}: ${a.type} ohne Vorwarnung`);
+        }
+      }
     });
 
     test('Boss besiegt: Trophäe, Münzregen, Diener verschwinden', () => {

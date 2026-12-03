@@ -172,8 +172,14 @@
         camera.shake(0.5);
         audio.play('bossAppear', 0.7);
       },
+      onBossPhase(e, phase) {
+        waveHud.showBanner(G.t('banner.bossPhase', { name: e.def.name, phase: phase + 1 }), G.t('banner.bossPhaseSub'), '#ff8a3a');
+        camera.shake(0.5);
+        audio.play('bossAppear', 0.7);
+      },
       onBossSpawn(e) {
-        waveHud.showBossIntro(e.def.name, G.t('banner.bossIntro', { world: worlds.current().name }));
+        const key = e.def.category === 'boss' ? 'banner.bossIntro' : 'banner.minibossIntro';
+        waveHud.showBossIntro(e.def.name, G.t(key, { world: worlds.current().name }));
       },
       onBossDefeated(e) {
         player.refreshBonuses(true); // Trophäe erhöht Leben → voll heilen
