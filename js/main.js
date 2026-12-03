@@ -190,7 +190,17 @@
           '#ffd23f'
         );
         // Erstsieg über den Boss dieser Welt: Sonderbelohnung der Welt
-        if (worlds.registerBossKill(e.def.id)) {
+        const world = worlds.current();
+        const firstWin = worlds.registerBossKill(e.def.id);
+        // Zusatzwurf MIMO-Waffe (rewards.bossBonus): nur gegen den Weltboss selbst, nie gegen beschworene Gegner
+        if (e.def.id === world.boss && !e.summoned && player.classId) {
+          const bonus = itemGen.rollBossBonus(world, firstWin, waves.scaling.itemLevel, player.classId);
+          if (bonus) {
+            pickups.spawnItem(bonus, e.x, e.y, 80);
+            waveHud.showBanner(G.t('banner.mimoBonus'), G.t('banner.mimoBonusSub', { name: bonus.name }), '#ff7ad9');
+          }
+        }
+        if (firstWin) {
           const fb = worlds.current().rewards.firstBoss;
           progression.addGlueglue(fb.glueglue);
           if (player.classId) {
@@ -818,7 +828,7 @@
     return true;
   }
 
-  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, canOpen: canOpenMenu, onSwitch: switchWorld });
+  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, itemGen, canOpen: canOpenMenu, onSwitch: switchWorld });
   const companionMenu = new G.CompanionMenu({
     companions,
     progression,

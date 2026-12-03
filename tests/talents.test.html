@@ -215,7 +215,7 @@
       env.progression.bossKills.giantTroll = 5; // Mini-Boss zählt nicht
       assert(T.bossPoints() === 1 && T.totalPoints() === P.maxFromLevel + 1, 'Bosspunkte');
       for (const id of P.bossIds) env.progression.bossKills[id] = 1;
-      assert(T.totalPoints() === P.max && P.maxFromLevel + P.bossIds.length === P.max, 'Höchstwert 30');
+      assert(T.totalPoints() === P.max && P.maxFromLevel + P.bossIds.length === P.max, 'Höchstwert ' + P.max);
       return `Stufe 18 → ${Math.floor(18 / P.perLevels)} Punkte, alles: ${P.max}`;
     });
 

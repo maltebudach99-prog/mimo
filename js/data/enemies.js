@@ -12,9 +12,10 @@
 //   rewards    { xp, glueglue: [min, max], glueglueChance, healChance, manaChance }
 //
 // Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage, groundStrike, strikeLine,
-//                  tornado, vortex, rods (seit 0.4, brauchen js/systems/worldHazards.js)
+//                  tornado, vortex, rods, mapPattern (seit 0.4, brauchen js/systems/worldHazards.js)
 //   tornado       wandernde Wirbel: count (Fächer vor dem Gegner), tornado { radius, pullRadius, pull, speed, turn, life, form, hitEvery, damage }
 //   vortex        Sog zum Gegner (duration s, pullRadius, pull = Anteil Lauftempo), danach Druckwelle radius mit push (Pixel)
+//   mapPattern    kartenweites Muster um das Ziel: pattern = id aus js/data/mapPatterns.js (nur eines gleichzeitig)
 //   rods          count Blitzstäbe (minion, prop) im Ring (ring) um das Ziel, Stromwände wall { delay, life, width, hitEvery, damage }
 //   phases        Bosse/Mini-Bosse: [{ threshold, patterns?, abilities?, cooldownMultiplier?, speedMultiplier?, pause? }] (enemyAI)
 //   intro         Mini-Boss mit großer Namenseinblendung wie ein Endboss
@@ -549,6 +550,35 @@
     bossReward: { trophy: true, coinShower: 16 },
     visual: { shape: 'golem', body: '#cfe6ff', accent: '#6fa8ff', eyes: '#2a6fff', aura: '#9fe0ff' },
   };
+  // Sturmfürst Aeryx (0.4): Endboss des Sturmgipfels, drei Phasen mit kartenweiten Mustern (js/data/mapPatterns.js).
+  // Stärker als der Kristallwächter, schwächer als der MIMO-Wächter (prüft tests/balance.test.html).
+  enemies.aeryx = (() => {
+    const DIVE = { type: 'charge', windup: 0.9, speed: 700, duration: 0.7, damageMult: 1.3 }; // Sturzflug mit Vorwarnlinie
+    const FEATHERS = { type: 'nova', windup: 0.8, count: 20, projectile: P.stormFeather, damageMult: 0.6 }; // Federhagel im Kreis
+    const VOLLEY = { type: 'barrage', windup: 0.5, shots: 6, interval: 0.22, spread: 10, projectile: P.stormFeather };
+    const LINE = { type: 'strikeLine', range: 9999, windup: 0.7, strike: { radius: 36, windup: 0.9, count: 9 } };
+    const CROSS = { type: 'strikeLine', range: 9999, windup: 0.8, lines: 2, strike: { radius: 36, windup: 1, count: 9 } };
+    const pattern = (id) => ({ type: 'mapPattern', windup: 0.8, pattern: id });
+    return {
+      get name() { return G.t('enemy.aeryx'); }, category: 'boss',
+      hp: 3000, damage: 29, speed: 105, radius: 46, behavior: 'boss',
+      movement: { preferredRange: 240, minRange: 160, maxRange: 360 },
+      patternPause: 1.0,
+      // Phase 1 „Himmelsjagd“: Sturzflüge, Federhagel, Großer Sturmruf
+      patterns: [DIVE, FEATHERS, pattern('greatGale'), LINE, VOLLEY],
+      phases: [
+        // Phase 2 „Gewitter“ (ab 60 %): Blitzmuster auf dem Boden
+        { threshold: 0.6, patterns: [pattern('thunderNet'), FEATHERS, pattern('stormRings'), CROSS, pattern('skyRift'), VOLLEY] },
+        // Phase 3 „Auge des Sturms“ (ab 25 %): Sturmwand zieht sich zusammen, die Mitte bleibt ruhig
+        { threshold: 0.25, speedMultiplier: 1.1, cooldownMultiplier: 0.85,
+          patterns: [pattern('stormHeart'), FEATHERS, pattern('skyRift'), DIVE, pattern('thunderNet'), CROSS] },
+      ],
+      spawn: null,
+      rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+      bossReward: { trophy: true, coinShower: 22 },
+      visual: { shape: 'aeryx', body: '#5d6675', dark: '#3c4350', accent: '#fff2a8', crest: '#9fd8ff', beak: '#e8c46a', eyes: '#fff6cf', aura: '#9fd8ff' },
+    };
+  })();
   enemies.mimoGuardian = {
     name: 'MIMO-Wächter', category: 'boss',
     hp: 3200, damage: 30, speed: 110, radius: 44, behavior: 'boss',

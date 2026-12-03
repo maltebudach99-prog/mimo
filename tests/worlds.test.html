@@ -130,7 +130,7 @@
         for (const k of w.theme.decorations.kinds) assert(G.worldDecorations[k], `${w.id}: Deko ${k}`);
         if (w.unlock) assert(WD.byId[w.unlock.world], `${w.id}: Freischaltung`);
       }
-      assert(bosses.size === WD.worlds.length - 1, 'Bosse nicht verschieden'); // Sturmgipfel leiht bis Etappe D den Kristallwächter
+      assert(bosses.size === WD.worlds.length, 'Bosse nicht verschieden');
       const pools = WD.worlds.map((w) => w.enemies.join());
       assert(new Set(pools).size === WD.worlds.length, 'Monsterauswahl nicht verschieden');
     });
@@ -640,6 +640,92 @@
       assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
       return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, bis zu ${tornados} Wirbel und ${walls} Wände`;
     });
+
+    test('Leistung: Aeryx (Phase 3) mit kartenweitem Muster und 60 Sturmgipfel-Gegnern', () => {
+      const env = hazardEnv(), p = env.player;
+      env.sys.hazards = env.hz;
+      p.takeDamage = () => 1;
+      const ids = WD.byId.storm.enemies;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      const boss = env.sys.spawnEnemy('aeryx', p.x + 260, p.y, S1);
+      boss.takeDamage(boss.maxHp * 0.8); // gleich in die letzte Phase
+      const refill = () => { while (env.sys.aliveCount() < 61) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
+      let logic = 0, draw = 0, frames = 0, patternTicks = 0;
+      const kinds = new Set();
+      const ticks = 60 * 25;
+      for (let i = 0; i < ticks; i++) {
+        if (boss.alive) boss.hp = Math.max(boss.hp, boss.maxHp * 0.1);
+        refill();
+        let t0 = performance.now();
+        env.sys.update(DT); env.hz.update(DT);
+        logic += performance.now() - t0;
+        if (env.hz.patternBusy()) { patternTicks++; kinds.add(env.hz.patterns.active[0].data.kind); }
+        if (i % 10) continue;
+        t0 = performance.now();
+        ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
+        if (i % 60 === 0) ctx.getImageData(0, 0, 1, 1);
+        draw += performance.now() - t0;
+        frames++;
+      }
+      assert(boss.phase === 2 && patternTicks > 60 && kinds.has('wall'), `Phase ${boss.phase}, Muster ${patternTicks} Takte (${[...kinds].join('/')})`);
+      assert(env.hz.patterns.active.length + env.hz.patterns.free.length <= env.hz.patterns.maxSize, 'Muster-Pool gewachsen');
+      assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
+      assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, Muster: ${[...kinds].join('/')}`;
+    });
+
+    // =================== Sturmfürst Aeryx und MIMO-Zusatzwurf (0.4 Teil D2) ===================
+
+    test('Aeryx: Endboss des Sturmgipfels; Welttext und Weltkarte nennen ihn, Zusatzwurf im Menü = Wurfzahl', () => {
+      const storm = WD.byId.storm;
+      assert(storm.boss === 'aeryx' && G.enemies.aeryx.category === 'boss' && G.enemies.aeryx.name === G.t('enemy.aeryx'), 'Boss');
+      assert(storm.description.includes('Aeryx'), 'Welttext');
+      const env = makeEnv();
+      unlockAll(env);
+      const menu = new G.WorldMenu({ worlds: env.worlds, waves: env.waves, loop: stubLoop(), input: { clear() {} }, itemGen: env.gen, canOpen: () => true, onSwitch: () => true });
+      const pct = (v) => (Math.round(v * 1000) / 10).toLocaleString('de-DE');
+      menu.open();
+      let card = document.querySelector('#worlds-grid .world-storm');
+      assert(card.textContent.includes(G.enemies.aeryx.name), 'Weltkarte ohne Aeryx');
+      const row = () => card.querySelector('.world-mimo-bonus').textContent;
+      const first = G.t('worlds.mimoBonusFirst', { first: pct(env.gen.bossBonusChance(storm, true)), percent: pct(env.gen.bossBonusChance(storm, false)) });
+      assert(row().includes(first) && first.includes('15') && first.includes('5'), row());
+      assert(document.querySelectorAll('#worlds-grid .world-mimo-bonus').length === 1, 'Zusatzwurf bei anderen Welten');
+      menu.close();
+      env.worlds.firstBossKills.storm = true;
+      menu.open();
+      card = document.querySelector('#worlds-grid .world-storm');
+      assert(row().includes(G.t('worlds.mimoBonusValue', { percent: pct(env.gen.bossBonusChance(storm, false)) })), row());
+      menu.close();
+      return row();
+    });
+
+    test('MIMO-Zusatzwurf: würfelt genau die angezeigte Zahl, Waffe der eigenen Klasse vom Sturmgipfel, geschützt', () => {
+      const env = makeEnv();
+      const gen = env.gen;
+      const storm = WD.byId.storm;
+      gen.worldProvider = () => 'storm';
+      const c = gen.bossBonusChance(storm, false), f = gen.bossBonusChance(storm, true);
+      assert(c === 0.05 && f === 0.15, `Chancen ${c} / ${f}`);
+      for (const w of WD.worlds) if (w.id !== 'storm') assert(gen.bossBonusChance(w, true) === 0, `${w.id} hat einen Zusatzwurf`);
+      for (const cls of G.classOrder) {
+        const it = withRandom(c - 1e-6, () => gen.rollBossBonus(storm, false, 60, cls));
+        assert(it && it.rarity === 'mimo' && it.type === 'weapon' && it.classId === cls && it.world === 'storm', `${cls}: ${it && it.name}`);
+        assert(withRandom(c, () => gen.rollBossBonus(storm, false, 60, cls)) === null, `${cls}: würfelt über ${c}`);
+        assert(withRandom(f - 1e-6, () => gen.rollBossBonus(storm, true, 60, cls)) && withRandom(f, () => gen.rollBossBonus(storm, true, 60, cls)) === null, `${cls}: Erstsieg`);
+      }
+      assert(gen.rollBossBonus(storm, true, 60, null) === null, 'ohne Klasse');
+      assert(G.itemData.rarities.mimo.protected && G.itemData.rarities.legendary.protected, 'nicht geschützt');
+      // Statistik mit echtem Zufall
+      let hits = 0;
+      for (let i = 0; i < 20000; i++) if (gen.rollBossBonus(storm, false, 60, 'mage')) hits++;
+      near(hits / 20000, c, 0.008, 'Trefferquote');
+      return `${(hits / 200).toFixed(2)} % von 20.000 Würfen (Soll ${c * 100} %)`;
+    });
+
     // =================== Begleiter ===================
 
     test('5 Begleiter mit eigenen Werten, Fähigkeiten und Freischaltungen', () => {

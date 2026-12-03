@@ -946,6 +946,118 @@
     ctx.stroke();
   }
 
+  // Sturmfürst Aeryx: riesiger Donnervogel (Draufsicht, Blick in +x) – schiefergraue Schwingen mit gelbweißen Blitzadern,
+  // Fächerschwanz, Federkamm, Hakenschnabel, leuchtende Augen; zwischen den Flügelspitzen springen Funken
+  function drawAeryx(ctx, r, t, v) {
+    const flap = 0.5 + 0.5 * Math.sin(t * 3.2);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 7);
+    ctx.lineJoin = 'round';
+    // Fächerschwanz
+    for (let k = -3; k <= 3; k++) {
+      const a = Math.PI + k * 0.17 + Math.sin(t * 2 + k) * 0.03;
+      const len = r * (1.35 - Math.abs(k) * 0.08);
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.3, -r * 0.1);
+      ctx.quadraticCurveTo(len * 0.7, -r * 0.2, len + r * 0.1, 0);
+      ctx.quadraticCurveTo(len * 0.7, r * 0.2, r * 0.3, r * 0.1);
+      ctx.closePath();
+      ctx.fillStyle = k % 2 ? v.body : v.dark;
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      circle(ctx, len, 0, r * 0.07, v.accent);
+      ctx.restore();
+    }
+    // Schwingen: fünf Schwungfedern je Seite, Blitzader vom Bug zur Spitze
+    for (let si = 0; si < 2; si++) {
+      const s = si ? 1 : -1;
+      const span = r * (2.2 + 0.35 * flap);
+      for (let k = 4; k >= 0; k--) {
+        const tipX = -r * (0.15 + 0.32 * k) - r * 0.25 * flap;
+        const tipY = s * (span - k * r * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(r * 0.25 - r * 0.12 * k, s * r * 0.35);
+        ctx.quadraticCurveTo(tipX + r * 0.45, s * (r * 0.5 + (span - k * r * 0.22) * 0.55), tipX, tipY);
+        ctx.quadraticCurveTo(tipX - r * 0.15, s * (r * 0.4 + (span - k * r * 0.22) * 0.5), -r * 0.35 - r * 0.1 * k, s * r * 0.3);
+        ctx.closePath();
+        ctx.fillStyle = k % 2 ? v.dark : v.body;
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        circle(ctx, tipX, tipY, r * 0.06, '#fff6cf');
+      }
+      ctx.beginPath(); // Blitzader
+      ctx.moveTo(r * 0.15, s * r * 0.45);
+      ctx.lineTo(-r * 0.05, s * r * 0.95);
+      ctx.lineTo(r * 0.1, s * r * 1.15);
+      ctx.lineTo(-r * 0.25, s * r * 1.65);
+      ctx.lineTo(-r * 0.1, s * r * 1.8);
+      ctx.lineTo(-r * 0.4 - r * 0.2 * flap, s * span * 0.95);
+      strokeZap(ctx, v.accent, 2.2);
+    }
+    // Funken zwischen den Flügelspitzen (hinter dem Körper)
+    ctx.beginPath();
+    zap(ctx, -r * 0.5, -r * 1.9, -r * 1.1, -r * 0.6, r * 0.18, t);
+    zap(ctx, -r * 0.5, r * 1.9, -r * 1.1, r * 0.6, r * 0.18, t + 0.5);
+    ctx.strokeStyle = hexAlpha('#fff6cf', 0.5 + 0.4 * pulse);
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Körper
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.05, 0, r * 0.85, r * 0.55, 0, 0, TAU);
+    ctx.fillStyle = v.body;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    for (let k = 0; k < 3; k++) { // Brustfedern
+      ctx.beginPath();
+      ctx.arc(r * (0.25 - k * 0.28), 0, r * 0.3, -1.1, 1.1);
+      ctx.strokeStyle = v.dark;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.beginPath(); // Blitz über den Rücken
+    ctx.moveTo(-r * 0.75, 0);
+    ctx.lineTo(-r * 0.35, -r * 0.12);
+    ctx.lineTo(-r * 0.2, r * 0.1);
+    ctx.lineTo(r * 0.25, -r * 0.05);
+    strokeZap(ctx, v.accent, 2.4);
+    circle(ctx, -r * 0.05, 0, r * (0.13 + 0.04 * pulse), hexAlpha(v.accent, 0.8)); // glühender Kern
+    // Kopf mit Federkamm
+    for (let k = -2; k <= 2; k++) {
+      ctx.save();
+      ctx.translate(r * 0.8, 0);
+      ctx.rotate(Math.PI + k * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.07);
+      ctx.lineTo(r * (0.6 - Math.abs(k) * 0.1), 0);
+      ctx.lineTo(0, r * 0.07);
+      ctx.closePath();
+      ctx.fillStyle = k === 0 ? v.accent : v.crest;
+      ctx.fill();
+      ctx.restore();
+    }
+    circle(ctx, r * 0.85, 0, r * 0.36, v.body, OUTLINE, 2.5);
+    ctx.beginPath(); // Hakenschnabel
+    ctx.moveTo(r * 1.1, -r * 0.16);
+    ctx.quadraticCurveTo(r * 1.5, -r * 0.1, r * 1.55, r * 0.06);
+    ctx.lineTo(r * 1.1, r * 0.16);
+    ctx.closePath();
+    ctx.fillStyle = v.beak;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    circle(ctx, r * 0.98, -r * 0.17, r * (0.12 + 0.03 * pulse), hexAlpha(v.eyes, 0.35)); // Augenleuchten
+    circle(ctx, r * 0.98, r * 0.17, r * (0.12 + 0.03 * pulse), hexAlpha(v.eyes, 0.35));
+    eyes(ctx, r * 0.98, r * 0.17, Math.max(2, r * 0.07), v.eyes);
+  }
+
   function diamond(ctx, w, h, fill) {
     ctx.beginPath();
     ctx.moveTo(h, 0);
@@ -979,6 +1091,7 @@
     lightningRod: drawLightningRod,
     cycloneWarden: drawCycloneWarden,
     stormSmith: drawStormSmith,
+    aeryx: drawAeryx,
   };
 
   // Detailstufe für große Ansichten (Verbündete auf dem Titelbildschirm), Blick in +x = zum Betrachter

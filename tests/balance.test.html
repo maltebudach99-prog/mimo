@@ -86,6 +86,23 @@
       return `Leben × Schaden in Welle ${wave}: Kristall bis ${k(Math.max(...c))}, Sturm ${s.map(k).join('/')}, MIMO bis ${k(Math.max(...m))}`;
     });
 
+    await test('Endboss Aeryx: deutlich stärker als der Kristallwächter, deutlich schwächer als der MIMO-Wächter (Welle 10 der Welt)', () => {
+      const W = G.worldData.byId;
+      const strength = (worldId) => { // Leben × Schaden des Weltbosses in Welle 10 der Welt
+        g.worlds.currentId = worldId;
+        const s = g.waves.scalingFor(10);
+        const d = G.enemies[W[worldId].boss];
+        return d.hp * s.bossHpMult * d.damage * s.bossDamageMult;
+      };
+      const c = strength('crystal'), s = strength('storm'), m = strength('mimo');
+      g.worlds.currentId = 'forest';
+      assert(W.storm.boss === 'aeryx' && G.enemies.aeryx.hp === 3000 && G.enemies.aeryx.damage === 29, 'Startwerte');
+      assert(s >= c * 1.25, `Aeryx ${s.toFixed(0)} nicht deutlich über Kristallwächter ${c.toFixed(0)}`);
+      assert(s <= m * 0.8, `Aeryx ${s.toFixed(0)} nicht deutlich unter MIMO-Wächter ${m.toFixed(0)}`);
+      const k = (v) => (v / 1000).toFixed(0) + 'k';
+      return `Leben × Schaden: Kristallwächter ${k(c)}, Aeryx ${k(s)} (×${(s / c).toFixed(2)}), MIMO-Wächter ${k(m)} (×${(m / s).toFixed(2)} darüber)`;
+    });
+
     await test('balance.js vorhanden, alle Faktoren gültig (Gegner nie schwächer als die Grundwerte)', () => {
       assert(original, 'G.balance fehlt');
       for (const k of ['playerDamage', 'playerHp', 'enemyHp', 'enemyDamage', 'xpRate', 'dropChance', 'glueglue']) assert(typeof original[k] === 'number' && original[k] > 0, k + ' = ' + original[k]);

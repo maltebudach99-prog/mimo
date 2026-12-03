@@ -22,6 +22,8 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Wetter auf dem Sturmgipfel: Windböen schieben dich und die Gegner in eine Richtung, Blitze schlagen in markierte Kreise ein und treffen alle darin – locke Gegner hinein. Beides beginnt ab Welle 3, kündigt sich immer an und ruht in Wellen mit Boss oder Mini-Boss.
 - Sechs Gegner leben auf dem Sturmgipfel: Der Funkenwicht explodiert, und die Entladung springt auf Nachbarn über. Der Windgeist stößt dich beim Treffer weg. Der Donnerschamane ruft Blitze auf deine Position. Der Blitzgolem schlägt auf den Boden und verschießt einen Funkenring. Die Gewitterwolke (Elite) zeichnet Blitzlinien und Kreuze. Die Sturmharpyie schießt Federn. Jeder Angriff kündigt sich in Rot oder Orange an.
 - Zwei eigene Mini-Bosse auf dem Sturmgipfel, jeder mit drei Phasen und großem Auftritt: Der Zyklonwächter schickt wandernde Wirbel los, die dich anziehen, stürmt im Wirbel heran und saugt alles zu sich, bevor eine Druckwelle es wegstößt. Der Blitzschmied rammt Blitzstäbe im Ring um dich in den Boden, die sich zu Stromwänden verbinden – zerstörst du einen Stab, reißt die Wand auf. Dazu kommen Hammerschlag, Funkenregen und Blitzlinien. Wer wegläuft, kommt immer frei.
+- Neuer Endboss auf dem Sturmgipfel: Sturmfürst Aeryx, ein riesiger Donnervogel mit drei Phasen. Er jagt dich mit Sturzflügen, Federhagel und einem Orkan voller Trümmer, malt dann Blitzmuster über die ganze Arena – Donnernetz, Blitzkreise und den Himmelsriss mit wenigen sicheren Ruhepunkten – und zieht zuletzt eine Sturmwand um dich zusammen, deren Mitte ruhig bleibt. Jedes Muster kündigt sich über eine Sekunde vorher an und lässt immer einen Weg frei.
+- Jeder Sieg über Aeryx hat eine Chance von 5 % auf eine zusätzliche MIMO-Waffe für deine Klasse, beim Erstsieg 15 %. Die Chance steht in der Weltkarte.
 
 ### Balance
 - Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.
@@ -36,6 +38,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Magier: „Schwerkraftbrunnen“ vergrößert jetzt auch alle anderen Flächenzauber um 15 %.
 - Die MIMO-Dimension folgt jetzt auf den Sturmgipfel: Ihre Gegner haben rund 20 % mehr Leben und machen rund 15 % mehr Schaden, dafür gibt es mehr XP und Glüglü (×4 statt ×3,5) und höhere Item-Stufen (+18 statt +16).
 - Wer die MIMO-Dimension schon freigeschaltet hatte, behält den Zugang mit Welle und Bestwerten und kann auch den Sturmgipfel sofort betreten. Nach einem Prestige gilt die neue Reihenfolge.
+- Aeryx ist der siebte Welt-Endboss: Sein erster Sieg bringt dir einen Talentpunkt, insgesamt gibt es jetzt höchstens 31 statt 30.
 
 ### Verbesserungen
 - Der Titelbildschirm zeigt deine Figur jetzt größer ausgearbeitet auf einem Steinpodest am Lagerfeuer, und jeder Gegenstand hat dort ein eigenes gezeichnetes Symbol.

@@ -82,6 +82,7 @@
     'trophy-frostGiant': [...plinth, ['M15 22L20 6L27 14L32 2L37 14L44 6L49 22Z', 'ice'], ['M16 20L48 20L46 38L38 46L26 46L18 38Z', 'steel'], ['M21 26L29 28M43 26L35 28', 'ink!', 3], ['M22 36L26 46L32 40L38 46L42 36Z', 'paper']],
     'trophy-boneKing': [...plinth, ['M32 13C44 13 49 20 49 28C49 34 46 37 42 38L41 46L23 46L22 38C18 37 15 34 15 28C15 20 20 13 32 13Z', 'bone'], [disc(25, 28, 4.6), 'ink!'], [disc(39, 28, 4.6), 'ink!'], ['M32 32L34.5 37L29.5 37Z', 'ink!'], ['M28 41L28 46M32 41L32 46M36 41L36 46', 'line!', 1.6], ['M17 17L15 3L24 9L32 1L40 9L49 3L47 17Z', 'gold']],
     'trophy-crystalWarden': [...plinth, ['M20 45L12 26L18 15L26 24L28 45Z', 'petrol'], ['M44 45L52 28L47 18L38 26L36 45Z', 'ice'], ['M24 45L22 18L32 2L42 18L40 45Z', 'amethyst'], ['M32 6L32 43M22.5 18L32 23L41.5 18', 'light!', 1.6]],
+    'trophy-aeryx': [...plinth, ['M21 19L11 5L25 13ZM28 13L27 1L35 12ZM36 13L45 3L42 16Z', 'ice'], ['M18 24C18 14 26 9 34 10C44 11 48 18 48 26L44 34L40 46L24 46L20 34Z', 'steel'], ['M45 21L59 27L46 34Z', 'gold'], [disc(37, 22, 3.6), 'paper'], [disc(37.6, 22, 1.7), 'ink!'], ['M28 25L23 34L30 34L25 44', 'gold', 2.6]],
     'trophy-mimoGuardian': [...plinth, [disc(32, 24, 17), 'cosmos'], [star(32, 24, 15, 0.4, 5), 'gold'], [disc(32, 25, 3.4), 'paper'], ['M9 33C16 43 48 35 56 16', 'gold', 3]],
     // Menü (Titelbildschirm)
     menuSaves: [['M7 29C7 14 14 9 21 9L43 9C50 9 57 14 57 29Z', 'wood'], ['M7 28L57 28L57 55L7 55Z', 'wood'], ['M17 10L17 54M47 10L47 54M7 29L57 29', 'gold', 4], ['M25 23L39 23L39 38L32 42L25 38Z', 'gold'], [disc(32, 31, 3), 'ink!']],

@@ -508,7 +508,7 @@
     for (let tries = 0; tries < list.length; tries++) {
       const a = list[e.patternIndex % list.length];
       e.patternIndex++;
-      if (a.type !== 'summon' || canUse(e, a, dist, sys)) {
+      if ((a.type !== 'summon' && a.type !== 'mapPattern') || canUse(e, a, dist, sys)) { // volle Diener / laufendes Muster überspringen
         startAction(e, a, -1, sys);
         return;
       }

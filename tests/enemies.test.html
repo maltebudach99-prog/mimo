@@ -139,7 +139,7 @@
 
     test('Jeder Gegner hat vollständige, gültige Werte', () => {
       const behaviors = ['chase', 'zigzag', 'kite', 'boss', 'static'];
-      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods'];
+      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern'];
       const kinds = ['arrow', 'bone', 'feather', 'orb', 'shard'];
       for (const d of ENEMIES) {
         const id = d.id;
@@ -176,12 +176,12 @@
       }
     });
 
-    test('Endbosse: mindestens 3 verschiedene Angriffsmuster + Wut-Phase + Sonderbelohnung', () => {
+    test('Endbosse: mindestens 3 verschiedene Angriffsmuster + Wut-Phase (oder Phasen) + Sonderbelohnung', () => {
       const bosses = ENEMIES.filter((d) => d.category === 'boss');
       for (const b of bosses) {
         const types = new Set(b.patterns.map((p) => p.type));
         assert(types.size >= 3, `${b.id}: nur ${types.size} Mustertypen`);
-        assert(b.enrage && b.enrage.extraPatterns.length > 0, `${b.id}: keine Wut-Phase`);
+        assert((b.enrage && b.enrage.extraPatterns.length > 0) || (b.phases && b.phases.length >= 2 && b.phases.every((p) => p.patterns && p.patterns.length <= G.Enemy.MAX_ACTIONS)), `${b.id}: keine Wut-Phase/Phasen`);
         assert(b.bossReward && b.bossReward.trophy, `${b.id}: keine Sonderbelohnung`);
       }
       for (const id of G.waveConfig.bossRotation) assert(G.enemies[id] && G.enemies[id].category === 'boss', `Rotation: ${id}`);
@@ -841,6 +841,31 @@
       for (const d of ENEMIES) for (const a of allActions(d)) if (a.type === 'mapPattern') assert(G.mapPatterns[a.pattern], `${d.id}: Muster ${a.pattern} fehlt`);
     });
 
+    test('Sturmfürst Aeryx: 3000 Leben, Einblendung, Phasen bei 60/25 %, je Phase kartenweite Muster, räumt beim Tod auf', () => {
+      const d = G.enemies.aeryx;
+      assert(d.category === 'boss' && d.hp === 3000 && d.damage === 29 && d.bossReward.trophy, 'Werte');
+      assert(d.phases.map((p) => p.threshold).join() === '0.6,0.25' && G.enemyAI.phases(d).every((p) => p.invulnerable <= 1), 'Schwellen');
+      for (const list of [d.patterns, ...d.phases.map((p) => p.patterns)]) assert(list.length <= G.Enemy.MAX_ACTIONS && list.some((a) => a.type === 'mapPattern'), 'Phase ohne Muster');
+      assert(d.phases[1].patterns.some((a) => a.pattern === 'stormHeart') && !d.patterns.concat(d.phases[0].patterns).some((a) => a.pattern === 'stormHeart'), 'Gewitterherz nur in Phase 3');
+      assert(!allActions(d).some((a) => a.type === 'tornado' || a.type === 'vortex'), 'Sog zusammen mit Mustern');
+      const env = withHazards(makeWorld('warrior', true));
+      const e = env.sys.spawnEnemy('aeryx', env.player.x + 280, env.player.y, S1);
+      assert(env.events.spawn.includes('aeryx') && env.sys.featured === e, 'keine Einblendung / kein Balken');
+      const seen = [new Set(), new Set(), new Set()];
+      const step = () => { if (env.hz.patternBusy()) seen[e.phase].add(env.hz.patterns.active[0].data.id); };
+      runH(env, 30, step);
+      e.takeDamage(e.hp - e.maxHp * 0.55);
+      runH(env, 40, step);
+      e.takeDamage(e.hp - e.maxHp * 0.2);
+      runH(env, 40, step);
+      assert(e.alive && e.phase === 2 && env.events.phase.join() === '1,2', `Phasen ${env.events.phase.join()}`);
+      assert(seen[0].has('greatGale') && seen[1].size >= 2 && seen[2].has('stormHeart'), seen.map((s) => [...s].join('/')).join(' | '));
+      e.takeDamage(1e9);
+      runH(env, 0.1);
+      assert(env.hz.patterns.active.length === 0 && env.events.bossDefeated.includes('aeryx'), 'Muster bleibt nach dem Tod');
+      return seen.map((s, i) => `Phase ${i + 1}: ${[...s].join('/')}`).join(' | ');
+    });
+
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {
       const want = { cycloneWarden: ['tornado', 'vortex', 'charge'], stormSmith: ['rods', 'strikeLine', 'groundStrike'] };
       const out = [];
@@ -852,7 +877,8 @@
         const e = env.sys.spawnEnemy(id, env.player.x + 280, env.player.y, S1);
         assert(env.events.spawn.includes(id), `${id}: keine Einblendung`);
         const used = new Set();
-        const step = () => { if (e.state === 'windup') used.add(e.action.type); };
+        // alle 3 s auf Abstand gehen, damit auch Angriffe mit Mindestabstand (Sturmangriff ab 160 px) sicher vorkommen
+        const step = (i) => { if (e.state === 'windup') used.add(e.action.type); if (i % 180 === 179 && e.state === 'move') { env.player.x = e.x + 320; env.player.y = e.y; } };
         runH(env, 14, step);
         e.takeDamage(e.hp - e.maxHp * 0.55); // Phase 2
         runH(env, 14, step);

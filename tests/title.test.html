@@ -260,6 +260,9 @@
     await test('Trophäen liegen frei unter den vorderen Symbolen; keine Zeile der Angaben beginnt oder endet mit „·“', async () => {
       const sc = g.title.scene;
       const icons = G.icons;
+      const allWorlds = G.worldData.worlds.map((x) => x.id); // alle Weltbosse besiegt (seit 0.4: 7 Pokale mit Aeryx)
+      sc.setModel(Object.assign({}, sc.model, { bosses: allWorlds }));
+      assert(sc.model.trophies.length === allWorlds.length && new Set(sc.model.trophies).size === allWorlds.length, 'Pokale ' + sc.model.trophies);
       for (const [w, h] of [[320, 700], [360, 740], [390, 844], [600, 900], [1600, 900], [1280, 800]]) {
         frame.style.width = w + 'px';
         frame.style.height = h + 'px';
@@ -267,7 +270,7 @@
         const at = [];
         G.icons = Object.assign({}, icons, { draw: (ctx, id, x, y, size) => at.push({ x, y, size }) });
         try { sc._drawTrophies(sc.ctx); } finally { G.icons = icons; }
-        assert(at.length === 6, 'Anzahl');
+        assert(at.length === allWorlds.length, 'Anzahl ' + at.length);
         const orbit = sc.orbit;
         let worst = 99;
         for (let a = 0; a < 40; a++) {
@@ -288,6 +291,7 @@
           assert(same === (i.textContent.trim() === '·'), `${w} px: Trenner am Umbruch`);
         }
       }
+      g.title.refresh();
     });
 
     await test('Texte direkt auf dem Bild (Plätze, Untertitel, Fußzeile) in jeder Szene lesbar', () => {

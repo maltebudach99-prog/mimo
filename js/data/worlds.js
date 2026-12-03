@@ -7,7 +7,8 @@
 //   scoreFactor   Weltfaktor der Klassen-Meisterschaft (Wellenpunkte der Note)
 //   tierOffset    Gegner werden so freigeschaltet, als wäre die Welle um diesen Wert höher
 //   enemies       Monsterauswahl (vorhandene Gegner), boss = Endboss alle 10 Wellen, minibosses
-//   rewards       multiplier (XP/Glüglü), itemLevelBonus, rarityBoost (bessere Drops), firstBoss (Erstsieg)
+//   rewards       multiplier (XP/Glüglü), itemLevelBonus, rarityBoost (bessere Drops), firstBoss (Erstsieg),
+//                 bossBonus { mimoWeapon, firstWin } optional: Zusatzwurf MIMO-Waffe beim Sieg über den Weltboss (seit 0.4)
 //   hazards       (optional) Gefahren der Umgebung, Felder siehe js/systems/worldHazards.js
 //   theme         Hintergrund, Boden (ground.paint = gemalter Boden aus world.js), Dekoration, Wetter/Partikel, Farbschleier
 (function () {
@@ -102,9 +103,10 @@
       unlock: { world: 'crystal', bestWave: 10 },
       difficulty: { hp: 1.3, damage: 1 }, waveOffset: 60, scoreFactor: 4, tierOffset: 20,
       enemies: ['sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],
-      // 0.4 Etappe D: eigene Mini-Bosse; der Endboss ist noch geliehen, bis Aeryx fertig ist (Teil 2, siehe docs/uebergabe.md)
-      boss: 'crystalWarden', minibosses: ['cycloneWarden', 'stormSmith'],
-      rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' } },
+      // 0.4 Etappe D: eigene Mini-Bosse und Endboss Sturmfürst Aeryx
+      boss: 'aeryx', minibosses: ['cycloneWarden', 'stormSmith'],
+      // bossBonus: Zusatzwurf auf eine MIMO-Waffe bei jedem Sieg über den Weltboss (Erstsieg: firstWin), s. itemGen.bossBonusChance()
+      rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' }, bossBonus: { mimoWeapon: 0.05, firstWin: 0.15 } },
       hazards: {
         fromWave: 3, fullWave: 15, // selten am Anfang, am häufigsten ab fullWave; in Boss- und Mini-Boss-Wellen aus
         heavy: { strong: 0.5, elite: 0.5, miniboss: 0.25, boss: 0.1 },

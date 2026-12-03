@@ -980,7 +980,7 @@
   }
 
   G.talentData = deepFreeze({
-    points: { perLevels: 3, maxFromLevel: 24, max: 30, bossIds: ['forestSpirit', 'demonDragon', 'frostGiant', 'boneKing', 'crystalWarden', 'mimoGuardian'] },
+    points: { perLevels: 3, maxFromLevel: 24, max: 31, bossIds: ['forestSpirit', 'demonDragon', 'frostGiant', 'boneKing', 'crystalWarden', 'mimoGuardian', 'aeryx'] }, // 0.4: Aeryx = 7. Boss → 31
     tiers,
     pages: 3, // Talentseiten pro Klasse; die 3. Seite gibt es im Marken-Laden der Klassen-Meisterschaft (talents.pageLock)
     byClass,
