@@ -233,6 +233,7 @@
   hazards.particles = particles;
   hazards.audio = audio;
   hazards.camera = camera;
+  enemySystem.hazards = hazards; // Blitze der Gegner nutzen dieselben Einschläge
   hazards.onGust = () => combat.showText(player.x, player.y - player.radius - 24, G.t('msg.gust'), 'info');
 
   const companionUnlockContext = () => ({

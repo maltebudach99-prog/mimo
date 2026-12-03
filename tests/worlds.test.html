@@ -418,6 +418,139 @@
       assert(ctx.globalAlpha === 1, 'Deckkraft nicht zurückgesetzt');
     });
 
+    // ----- Blitze der Gegner (gleiche Einschläge wie beim Wetter) -----
+
+    const STRIKE = { radius: 60, windup: 1, count: 1, spread: 200, gap: 50 };
+    const LINE = { radius: 36, windup: 0.8, count: 7 };
+    // Gegner mit einer Test-Aktion, der sofort angreift
+    function caster(env, attack, dist = 200, id = 'darkMage') {
+      env.sys.hazards = env.hz;
+      const e = env.still(id, env.player.x + dist, env.player.y);
+      e.def = Object.assign({}, e.def, { attack, abilities: [] });
+      e.cooldowns[0] = 0;
+      return e;
+    }
+    const step = (env, sec, each) => { for (let i = 0; i < Math.round(sec / DT); i++) { env.sys.update(DT); env.hz.update(DT); if (each) each(i); } };
+
+    test('groundStrike: Ausholen, Warnkreis auf dem Ziel, dann Treffer – ohne Wetter und nie über sys.hitArea() hinweg', () => {
+      const env = hazardEnv(), p = env.player;
+      p.maxHp = p.hp = 1e6;
+      let areas = 0;
+      const real = env.sys.hitArea;
+      env.sys.hitArea = function (...a) { areas++; return real.apply(this, a); };
+      caster(env, { type: 'groundStrike', range: 500, windup: 0.4, cooldown: 99, strike: STRIKE });
+      step(env, 0.3);
+      assert(env.hz.strikes.active.length === 0, 'Einschlag ohne Ausholen');
+      step(env, 0.3);
+      const s = env.hz.strikes.active[0];
+      assert(s && s.x === p.x && s.y === p.y && !env.hz.cfg, 'Warnkreis nicht auf dem Ziel');
+      step(env, 0.5);
+      assert(p.hp === p.maxHp, 'Treffer vor Ablauf der Warnung');
+      step(env, 0.5);
+      assert(p.hp < p.maxHp && areas === 1, `Treffer fehlt (${areas})`);
+      // Betäubung bricht das Ausholen ab
+      const e2 = caster(env, { type: 'groundStrike', range: 500, windup: 0.4, cooldown: 99, strike: STRIKE });
+      step(env, 0.1);
+      e2.applyStatus({ stun: { duration: 2 } });
+      step(env, 0.8);
+      assert(env.hz.strikes.active.length === 0, 'Betäubung bricht nicht ab');
+    });
+
+    test('strikeLine: Linie steht ab dem Ausholen fest, trifft auf der ganzen Mittellinie genau einmal (auch Kreuz)', () => {
+      for (const lines of [1, 2]) {
+        const env = hazardEnv(), p = env.player, x0 = p.x, y0 = p.y;
+        let hits = 0;
+        p.takeDamage = () => { hits++; return 1; };
+        caster(env, { type: 'strikeLine', range: 500, windup: 0.5, cooldown: 99, lines, strike: LINE });
+        step(env, 0.2);
+        p.setPosition(x0, y0 + 300); // Ausweichen während des Ausholens
+        step(env, 0.4);
+        const list = env.hz.strikes.active;
+        assert(list.length === LINE.count * lines - (lines - 1), `${list.length} Kreise`);
+        assert(list.every((s) => Math.min(Math.abs(s.x - x0), Math.abs(s.y - y0)) < 1), 'Linie folgt dem Spieler');
+        const half = ((LINE.count - 1) / 2) * env.hz.lineStep(LINE);
+        for (let d = -half; d <= half; d += 7.3) {
+          const inside = list.filter((s) => Math.hypot(s.x - (x0 + d), s.y - y0) <= s.radius + p.radius * 0.5).length;
+          assert(inside === 1, `Punkt ${d.toFixed(0)} wird ${inside}× getroffen`);
+        }
+        p.setPosition(x0 + 30, y0);
+        step(env, 1);
+        assert(hits === 1 && list.length === 0, `${hits} Treffer`);
+      }
+      // Am Kartenrand entstehen keine verschobenen Kreise
+      const env = hazardEnv();
+      env.hz.strikeLine(20, 20, 0, LINE, 1);
+      assert(env.hz.strikes.active.length === 4 && new Set(env.hz.strikes.active.map((s) => s.x)).size === 4, 'Rand');
+    });
+
+    test('explode mit Kette: springt mit Warnkreis auf die nächsten Nachbarn, Bosse verlieren kaum Leben', () => {
+      const env = hazardEnv(), p = env.player;
+      p.setPosition(W / 2, H / 2 + 900); p.maxHp = p.hp = 1e6;
+      const chain = { count: 2, range: 200, heavy: { miniboss: 0.1 }, strike: { radius: 46, windup: 0.6, enemyShare: 0.2 } };
+      const e = caster(env, { type: 'explode', triggerRange: 2000, windup: 0.5, cooldown: 1, radius: 70, chain }, 0);
+      e.x = e.prevX = W / 2; e.y = e.prevY = H / 2;
+      const near1 = env.still('slime', e.x + 110, e.y), boss = env.still('giantTroll', e.x, e.y - 130), far = env.still('slime', e.x - 190, e.y), out = env.still('slime', e.x + 400, e.y);
+      step(env, 0.6);
+      assert(!e.alive && env.hz.strikes.active.length === 2 && env.hz.strikes.active.every((s) => s.arc && s.linked), 'Kette fehlt');
+      assert(near1.hp === near1.maxHp, 'Überschlag ohne Warnung');
+      p.setPosition(near1.x + 20, near1.y + 20);
+      step(env, 0.7);
+      assert(near1.hp < near1.maxHp && p.hp < p.maxHp && far.hp === far.maxHp && out.hp === out.maxHp, 'Ziele der Kette');
+      assert(boss.maxHp - boss.hp <= boss.maxHp * 0.021, 'Mini-Boss verliert zu viel');
+    });
+
+    test('Stoß bei Treffer: nur wenn der Treffer ankommt, begrenzt, mit Schutzzeit, nie aus der Karte', () => {
+      const env = hazardEnv(), p = env.player;
+      p.maxHp = p.hp = 1e6;
+      const still = { readMoveAxis: () => ({ x: 0, y: 0 }), mouse: { leftDown: false } };
+      const tick = (sec) => step(env, sec, () => p.update(DT, still, { x: 0, y: 0 }, env.combat));
+      const hit = { type: 'melee', range: 30, windup: 0.25, cooldown: 99, push: 110 };
+      caster(env, hit, 40);
+      const x0 = p.x;
+      tick(1.2);
+      assert(x0 - p.x > 70 && x0 - p.x < 130, `Stoß ${(x0 - p.x).toFixed(0)} px`);
+      p.pushFrom(p.x + 10, p.y, 100); const x1 = p.x; p.pushFrom(p.x + 10, p.y, 100);
+      tick(1);
+      assert(x1 - p.x < 120, 'zwei Stöße addieren sich');
+      const real = p.takeDamage;
+      p.takeDamage = () => 0; env.sys.clear();
+      caster(env, hit, 40);
+      const x2 = p.x;
+      tick(1);
+      assert(Math.abs(p.x - x2) < 1, 'Stoß trotz Ausweichen/Unverwundbarkeit');
+      p.takeDamage = real; env.sys.clear();
+      p.setPosition(p.radius + 5, 500); p.pushGuard = 0; p.pushFrom(p.x + 10, p.y, 200);
+      tick(0.5);
+      assert(p.x >= p.radius, 'aus der Karte gestoßen');
+      p.pushGuard = p.pushX = p.pushY = 0; p.movementLocked = true; p.pushFrom(p.x - 10, p.y, 200);
+      assert(p.pushX === 0, 'Stoß während des Sprungs');
+      p.movementLocked = false;
+    });
+
+    test('Blitze aller Gegner sind ausweichbar und begrenzt; ohne Gefahrensystem greift niemand damit an', () => {
+      const slowest = Math.min(...Object.values(G.classes).map((c) => c.stats.speed));
+      let n = 0;
+      for (const d of Object.values(G.enemies)) for (const a of [d.attack, ...d.abilities, ...(d.patterns || [])]) {
+        const s = a && (a.strike || (a.chain && a.chain.strike));
+        if (!s) continue;
+        n++;
+        const way = slowest * (1 - HZ.gust.playerShare) * (s.windup - 0.25);
+        assert(way >= s.radius, `${d.id}: Weg ${way.toFixed(0)} px < Radius ${s.radius}`);
+      }
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      for (let i = 0; i < 40; i++) caster(env, { type: 'groundStrike', range: 500, windup: 0.2, cooldown: 0.1, strike: STRIKE }, 150 + i);
+      let max = 0;
+      step(env, 4, () => { max = Math.max(max, env.hz.strikes.active.length); });
+      assert(max > 1 && max <= 40, `${max} Kreise`);
+      env.hz.stop(); env.sys.clear(); env.sys.hazards = null;
+      const e = env.still('darkMage', env.player.x + 100, env.player.y);
+      e.def = Object.assign({}, e.def, { attack: { type: 'strikeLine', range: 500, windup: 0.3, cooldown: 1, strike: LINE }, abilities: [] });
+      e.cooldowns[0] = 0;
+      for (let i = 0; i < 60; i++) env.sys.update(DT);
+      assert(e.state === 'move', 'greift ohne Gefahrensystem an');
+      return `${n} Blitz-Aktionen geprüft, höchstens ${max} Kreise gleichzeitig`;
+    });
     // =================== Begleiter ===================
 
     test('5 Begleiter mit eigenen Werten, Fähigkeiten und Freischaltungen', () => {

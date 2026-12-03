@@ -752,6 +752,32 @@
         circle(ctx, x, y, a.radius, `rgba(255, 90, 20, ${alpha * 0.6})`, `rgba(255, 200, 60, ${0.4 + 0.6 * progress})`, 3);
         circle(ctx, x, y, a.radius * progress, null, 'rgba(255, 255, 255, 0.7)', 2);
         break;
+      case 'groundStrike':
+        // Beschwört Blitze: oranger Ring zieht sich zusammen, danach erscheinen die Warnkreise am Boden
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
+        break;
+      case 'strikeLine': {
+        // Vorschau genau dort, wo gleich die Warnkreise der Linie (lines: 2 = Kreuz) liegen
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
+        const half = ((a.strike.count - 1) / 2) * e.aimStep;
+        ctx.translate(e.aimX, e.aimY);
+        ctx.rotate(Math.atan2(e.chargeDirY, e.chargeDirX));
+        ctx.strokeStyle = `rgba(255, 110, 60, ${0.35 + 0.5 * progress})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let k = 0; k < (a.lines || 1); k++) {
+          const c = k === 0 ? 1 : 0;
+          ctx.moveTo(-half * c, -half * (1 - c));
+          ctx.lineTo(half * c, half * (1 - c));
+          for (let i = 0; i < a.strike.count; i++) {
+            const d = -half + i * e.aimStep;
+            ctx.moveTo(d * c + a.strike.radius, d * (1 - c));
+            ctx.arc(d * c, d * (1 - c), a.strike.radius, 0, TAU);
+          }
+        }
+        ctx.stroke();
+        break;
+      }
       default: {
         // Fernkampf / Magie: leuchtender Ring, der sich zusammenzieht
         const color = e.def.visual.accent || e.def.visual.eyes;

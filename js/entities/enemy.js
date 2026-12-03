@@ -51,6 +51,9 @@
       this.chargeDirX = 0;
       this.chargeDirY = 0;
       this.chargeHit = false;
+      this.aimX = 0;     // Mitte der Blitzlinie (strikeLine), festgelegt beim Ausholen
+      this.aimY = 0;
+      this.aimStep = 0;  // Abstand ihrer Kreise
       this.channelTimer = 0;
       this.channelAngle = 0;
       this.channelShots = 0;

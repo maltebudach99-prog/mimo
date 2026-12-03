@@ -31,6 +31,7 @@
       this.particles = null; // optional: G.ParticleSystem (nur Anzeige)
       this.audio = null;     // optional: G.AudioSystem
       this.camera = null;    // optional: Bildschirmwackeln
+      this.hazards = null;   // optional: G.WorldHazards – Blitze der Gegner (ohne: diese Aktionen entfallen)
       this.allies = null;    // optional: G.SummonSystem – Gegner greifen auch Verbündete an (Patch 0.3)
 
       this.pool = new G.Pool(() => new G.Enemy(), 32, HARD_CAP);

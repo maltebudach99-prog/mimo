@@ -11,7 +11,11 @@
 //   spawn      { minWave, threat, weight }; null = erscheint nur durch Beschwörung/Teilung
 //   rewards    { xp, glueglue: [min, max], glueglueChance, healChance, manaChance }
 //
-// Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage
+// Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage, groundStrike, strikeLine
+//   groundStrike  Blitze auf das Ziel: strike { radius, windup (Warnkreis), count, spread, gap }
+//   strikeLine    Blitzlinie durch das Ziel: strike { radius, windup, count (ungerade) }, lines: 2 = Kreuz
+//   explode       chain { count, range, heavy, strike }: Entladung springt auf die nächsten Gegner über
+//   melee         push: Stoß des Spielers in Pixeln, wenn der Treffer ankommt
 //   Alle haben windup (Vorwarnzeit, in der der Angriff sichtbar angekündigt wird) und cooldown.
 //   effect: { poison: { dps, duration } } oder { slow: { factor, duration } }
 (function () {

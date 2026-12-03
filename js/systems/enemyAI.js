@@ -2,6 +2,7 @@
 // Boss-Muster). Arbeitet nur mit Daten aus js/data/enemies.js und der EnemySystem-Schnittstelle:
 //   sys.player, sys.world, sys.spawnHostile(), sys.spawnGroundAoe(), sys.spawnEnemy(),
 //   sys.countMinions(), sys.canSpawnMore(), sys.spawnEffect(), sys.onBossEnrage()
+//   sys.hazards (js/systems/worldHazards.js): Blitze für groundStrike, strikeLine und explode mit chain (seit 0.4)
 //   Patch 0.3 (optional): sys.targetFor(e, dt), sys.damageTarget(), sys.hitArea(), sys.touching() –
 //   Ziel ist der Spieler oder ein Verbündeter (e.target); Flächenangriffe treffen alle.
 (function () {
@@ -12,7 +13,7 @@
 
   const RECOVER = Object.freeze({
     melee: 0.25, shoot: 0.2, explode: 0, charge: 0.5, blink: 0.3,
-    summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3,
+    summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3, groundStrike: 0.4, strikeLine: 0.5,
   });
 
   // Aktuelles Ziel (Spieler oder Verbündeter, gesetzt in update über sys.targetFor)
@@ -118,6 +119,8 @@
         if (a.mode === 'away') return dist <= a.maxDist;
         return dist >= a.minDist;
       case 'summon': return sys.countMinions(e.serial) < a.maxMinions && sys.canSpawnMore();
+      case 'groundStrike':
+      case 'strikeLine': return dist <= a.range && !!sys.hazards && !sys.hazards.busy(a.strike.count * (a.lines || 1));
       default: return dist <= (a.range || 600); // nova, slam, spiral, barrage
     }
   }
@@ -127,9 +130,12 @@
     e.state = 'windup';
     e.stateTime = e.stateDuration = a.windup;
     if (index >= 0) e.cooldowns[index] = (a.cooldown || 0) * e.cooldownMult + a.windup;
-    if (a.type === 'charge') {
+    if (a.type === 'charge' || a.type === 'strikeLine') {
       // Richtung wird zu Beginn festgelegt und angezeigt → Spieler kann ausweichen
       const t = target(e, sys);
+      e.aimX = t.x;
+      e.aimY = t.y;
+      e.aimStep = a.strike && sys.hazards ? sys.hazards.lineStep(a.strike) : 0;
       const dx = t.x - e.x;
       const dy = t.y - e.y;
       const len = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -177,6 +183,7 @@
           dealt = hitTarget(sys, p, actionDamage(e, a), a.effect || null, e); // e = Nahkampf-Angreifer (Talente)
         }
         if (a.lifesteal && dealt > 0) e.heal(dealt * a.lifesteal);
+        if (a.push && dealt > 0 && p === sys.player) p.pushFrom(e.x, e.y, a.push); // nur wenn der Treffer ankam
         sys.spawnEffect(a.aoe ? 'slam' : 'slash', a.aoe ? e.x : e.x + Math.cos(toPlayer) * e.radius, a.aoe ? e.y : e.y + Math.sin(toPlayer) * e.radius, a.aoe ? a.aoe + e.radius : a.range + 10, 0.25, '#ffffff');
         break;
       }
@@ -191,12 +198,22 @@
       }
       case 'explode': {
         hitArea(sys, e.x, e.y, a.radius, actionDamage(e, a), a.effect || null, null); // Explosion trifft alle
-        sys.spawnEffect('explosion', e.x, e.y, a.radius, 0.35, '#ff7a1a');
         e.noReward = true; // selbst gesprengt = keine Belohnung
         e.hp = 0;
         e.alive = false;
+        if (a.chain && sys.hazards) sys.hazards.discharge(e.x, e.y, a.radius, a.chain, actionDamage(e, a)); // springt über
+        else sys.spawnEffect('explosion', e.x, e.y, a.radius, 0.35, '#ff7a1a');
         return;
       }
+      case 'groundStrike': // Einschläge auf der Position des Ziels (Warnkreise, Daten wie beim Wetter)
+        if (sys.hazards) sys.hazards.volley(p.x, p.y, a.strike.count, a.strike, actionDamage(e, a));
+        break;
+      case 'strikeLine': // Linie durch den zu Beginn festgelegten Punkt, lines: 2 = Kreuz
+        if (sys.hazards) {
+          const line = Math.atan2(e.chargeDirY, e.chargeDirX);
+          for (let k = 0; k < (a.lines || 1); k++) sys.hazards.strikeLine(e.aimX, e.aimY, line + (k * Math.PI) / 2, a.strike, actionDamage(e, a), null, k > 0);
+        }
+        break;
       case 'charge':
         e.state = 'charge';
         e.stateTime = e.stateDuration = a.duration;
