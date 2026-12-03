@@ -57,6 +57,7 @@
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/waves.js"></script>
   <script src="../js/systems/worlds.js"></script>
+  <script src="../js/systems/worldHazards.js"></script>
   <script src="../js/systems/weather.js"></script>
   <script src="../js/systems/allyAI.js"></script>
   <script src="../js/systems/companions.js"></script>
@@ -306,6 +307,115 @@
       }
       world.setTheme(null);
       assert(world.colors === cfg.world.colors, 'Standardfarben nicht wiederhergestellt');
+    });
+
+    // =================== Gefahren (Windböen, Blitze) ===================
+
+    const HZ = WD.byId.storm.hazards;
+    function hazardEnv() {
+      const env = makeEnv();
+      env.hz = new G.WorldHazards({ world: env.world, player: env.player, enemySystem: env.sys });
+      env.still = (id, x, y) => { const e = env.sys.spawnEnemy(id, x, y, S1); e.speed = 0; for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] = 1e9; return e; };
+      return env;
+    }
+
+    test('Gefahren: nur Sturmgipfel, ab Welle 3, nie in Bosswellen, häufiger bis Welle 15, Ende räumt auf', () => {
+      assert(WD.worlds.filter((w) => w.hazards).map((w) => w.id).join() === 'storm');
+      assert(HZ.fromWave === 3 && HZ.fullWave === 15 && HZ.gust.windup >= 1.2 && HZ.strikes.windup >= 1, 'Daten');
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      const count = (level, boss) => {
+        let gusts = 0, strikes = 0;
+        env.hz.onGust = () => gusts++;
+        const real = env.hz.strike;
+        env.hz.strike = function (...a) { strikes++; return real.apply(this, a); };
+        env.hz.begin(HZ, { level, damageMult: 1, boss });
+        for (let i = 0; i < 60 * 180; i++) env.hz.update(DT);
+        delete env.hz.strike;
+        return [gusts, strikes];
+      };
+      for (const [level, boss] of [[1, false], [2, false], [10, true], [20, true]]) assert(count(level, boss).join() === '0,0', `Welle ${level} nicht ruhig`);
+      const early = count(3, false), late = count(15, false), later = count(40, false);
+      assert(early[0] > 0 && early[1] > 0 && late[0] > early[0] && late[1] > early[1] * 2, `${early} → ${late}`);
+      assert(later[0] < late[0] * 1.5, 'nach Welle 15 weiter häufiger');
+      env.hz.gust(HZ.gust, 0); env.hz.strike(100, 100, HZ.strikes, 1);
+      env.hz.stop();
+      assert(!env.hz.wind.active && env.hz.strikes.active.length === 0 && !env.hz.cfg, 'stop() räumt nicht auf');
+      return `Böen/Blitze in 3 Minuten: Welle 3 ${early.join('/')}, Welle 15 ${late.join('/')}`;
+    });
+
+    test('Windböe: erst Vorwarnung, dann Schub auf Spieler und Gegner; höchstens 40 % des Lauftempos, Schwere weniger', () => {
+      const env = hazardEnv(), p = env.player;
+      const light = env.still('slime', p.x + 300, p.y + 200), heavy = env.still('giantTroll', p.x - 300, p.y - 200);
+      const x0 = p.x, l0 = light.x, h0 = heavy.x;
+      env.hz.gust(HZ.gust, 0, HZ.heavy);
+      for (let t = 0; t < HZ.gust.windup - 2 * DT; t += DT) env.hz.update(DT);
+      assert(p.x === x0 && light.x === l0, 'Schub schon in der Vorwarnung');
+      let max = 0;
+      for (let t = 0; t < HZ.gust.duration + 0.2; t += DT) { const b = p.x; env.hz.update(DT); max = Math.max(max, (p.x - b) / DT); }
+      assert(max > 0 && max <= p.getMoveSpeed() * 0.4 + 1e-6, `Schub ${max} bei Tempo ${p.getMoveSpeed()}`);
+      assert(light.x - l0 > 60 && heavy.x - h0 > 0 && heavy.x - h0 < (light.x - l0) * 0.5, `${light.x - l0} / ${heavy.x - h0}`);
+      assert(!env.hz.wind.active, 'Böe endet nicht');
+      return `Spieler ${(p.x - x0).toFixed(0)} px, leichter Gegner ${(light.x - l0).toFixed(0)} px, Troll ${(heavy.x - h0).toFixed(0)} px`;
+    });
+
+    test('Windböe: nie in eine nahe Kartenkante, niemand verlässt die Karte, Sprung bleibt unberührt', () => {
+      const env = hazardEnv(), p = env.player;
+      for (const [x, y, ang] of [[20, 20, Math.PI * 1.25], [W - 20, H - 20, Math.PI / 4]]) {
+        p.setPosition(x, y);
+        const e = env.still('slime', x < 100 ? 15 : W - 15, y < 100 ? 15 : H - 15);
+        env.hz.gust(HZ.gust, ang, HZ.heavy);
+        for (let i = 0; i < 180; i++) env.hz.update(DT);
+        assert(Math.hypot(p.x - x, p.y - y) > 20 && p.x >= p.radius && p.x <= W - p.radius, 'in die Ecke gedrückt');
+        assert(e.x >= e.radius && e.x <= W - e.radius && e.y >= e.radius && e.y <= H - e.radius, 'Gegner außerhalb');
+      }
+      p.setPosition(W / 2, H / 2); p.movementLocked = true;
+      env.hz.gust(HZ.gust, 0);
+      for (let i = 0; i < 180; i++) env.hz.update(DT);
+      assert(p.x === W / 2, 'Schub während des Sprungs');
+      p.movementLocked = false;
+    });
+
+    test('Blitzeinschlag: Warnkreis, dann Treffer auf Spieler und Gegner im Kreis; Schwere verlieren weniger', () => {
+      const env = hazardEnv(), p = env.player;
+      p.maxHp = p.hp = 1e6;
+      const inside = env.still('slime', p.x + 30, p.y), outside = env.still('slime', p.x + 260, p.y), boss = env.still('giantTroll', p.x, p.y - 40);
+      env.hz.strike(p.x, p.y, HZ.strikes, 2, HZ.heavy);
+      for (let t = 0; t < HZ.strikes.windup - 2 * DT; t += DT) env.hz.update(DT);
+      assert(p.hp === p.maxHp && inside.hp === inside.maxHp, 'Treffer vor Ablauf der Warnung');
+      for (let i = 0; i < 4; i++) env.hz.update(DT);
+      assert(p.hp < p.maxHp && outside.hp === outside.maxHp, 'Spieler nicht getroffen oder Gegner außerhalb getroffen');
+      near(inside.hp / inside.maxHp, 1 - HZ.strikes.enemyShare, 0.02, 'Gegner');
+      near(boss.hp / boss.maxHp, 1 - HZ.strikes.enemyShare * HZ.heavy.miniboss, 0.02, 'Mini-Boss');
+    });
+
+    test('Blitze sind fair: freier Weg zwischen den Kreisen, auch gegen den Wind rechtzeitig zu verlassen', () => {
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      env.hz.begin(HZ, { level: 15, damageMult: 1, boss: false });
+      const list = env.hz.strikes.active;
+      for (let n = 0; n < 60; n++) {
+        env.hz.strikes.releaseAll();
+        env.hz._volley();
+        assert(list.length >= 2, 'zu wenige');
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+          assert(Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y) >= 2 * HZ.strikes.radius + HZ.strikes.gap - 1, 'Kreise zu dicht');
+        }
+      }
+      const slowest = Math.min(...Object.values(G.classes).map((c) => c.stats.speed));
+      const way = slowest * (1 - HZ.gust.playerShare) * (HZ.strikes.windup - 0.25); // 0,25 s Reaktionszeit, voller Gegenwind
+      assert(way >= HZ.strikes.radius, `Weg ${way.toFixed(0)} px < Radius ${HZ.strikes.radius}`);
+      return `langsamste Klasse schafft gegen den Wind ${way.toFixed(0)} px, Radius ${HZ.strikes.radius}`;
+    });
+
+    test('Gefahren lassen sich zeichnen und legen im Dauerbetrieb nichts Neues an', () => {
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      const ctx = document.createElement('canvas').getContext('2d');
+      env.hz.begin(HZ, { level: 30, damageMult: 1, boss: false });
+      for (let i = 0; i < 60 * 60; i++) { env.hz.update(DT); if (i % 10 === 0) { env.hz.renderGround(ctx); env.hz.renderTop(ctx, 500, 500, 1280, 720); } }
+      assert(env.hz.strikes.free.length + env.hz.strikes.active.length <= 10, 'Pool wächst');
+      assert(ctx.globalAlpha === 1, 'Deckkraft nicht zurückgesetzt');
     });
 
     // =================== Begleiter ===================

@@ -113,6 +113,7 @@
                 `<div><span>${G.t('worlds.boss')}</span><strong>${esc(G.enemies[w.boss].name)}${bossDone ? ' ✔' : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.firstWin')}</span><strong class="${bossDone ? 'done' : ''}">${G.t('worlds.firstWinValue', { glueglue: first.glueglue.toLocaleString('de-DE'), item: RARITY_NAMES[first.item]() })}${bossDone ? G.t('worlds.received') : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.monsters')}</span><strong class="world-monsters">${esc(monsters.slice(0, 7).join(', '))}${monsters.length > 7 ? G.t('worlds.moreMonsters', { count: monsters.length - 7 }) : ''}</strong></div>` +
+                (w.hazards ? `<div><span>${G.t('worlds.hazards')}</span><strong>${G.t('worlds.hazardsStorm', { wave: w.hazards.fromWave })}</strong></div>` : '') +
               `</div>` +
               (unlocked
                 ? `<div class="world-progress">${G.t('worlds.progress', { best: `<strong>${best}</strong>`, wave: `<strong>${wave}</strong>` })}</div>`

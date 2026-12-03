@@ -8,6 +8,7 @@
 //   tierOffset    Gegner werden so freigeschaltet, als wäre die Welle um diesen Wert höher
 //   enemies       Monsterauswahl (vorhandene Gegner), boss = Endboss alle 10 Wellen, minibosses
 //   rewards       multiplier (XP/Glüglü), itemLevelBonus, rarityBoost (bessere Drops), firstBoss (Erstsieg)
+//   hazards       (optional) Gefahren der Umgebung, Felder siehe js/systems/worldHazards.js
 //   theme         Hintergrund, Boden (ground.paint = gemalter Boden aus world.js), Dekoration, Wetter/Partikel, Farbschleier
 (function () {
   'use strict';
@@ -104,6 +105,12 @@
       enemies: ['harpy', 'bloodBat', 'shadowWolf', 'orcBrute', 'darkMage', 'frostWitch', 'iceGolem', 'minotaur', 'voidPriest', 'deathKnight'],
       boss: 'crystalWarden', minibosses: ['giantTroll', 'orcWarlord'],
       rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' } },
+      hazards: {
+        fromWave: 3, fullWave: 15, // selten am Anfang, am häufigsten ab fullWave; in Bosswellen aus
+        heavy: { strong: 0.5, elite: 0.5, miniboss: 0.25, boss: 0.1 },
+        gust: { windup: 1.2, duration: 1.5, interval: [20, 11], playerShare: 0.4, enemySpeed: 90 },
+        strikes: { windup: 1, interval: [10, 5], count: [2, 5], radius: 70, spread: 430, gap: 50, damage: 16, enemyShare: 0.35 },
+      },
       theme: {
         background: '#0b101c',
         ground: { paint: 'skyIslands', base: '#343f55', variant: '#3a465e', border: '#f4e9b0', edge: '#56637e', cliff: '#232c40', cliffDark: '#171d2d', sea: '#28345a' },

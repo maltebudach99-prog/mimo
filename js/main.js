@@ -228,6 +228,13 @@
   enemySystem.allies = summons; // Gegner greifen auch Bestie, Diener und gerufene Wesen an (Patch 0.3)
   player.allies = summons;      // Talente „Treuer Gefährte“/„Seelenbund“
 
+  // Gefahren der Umgebung (Windböen, Blitze): Daten an der Welt, gestartet mit jeder Welle
+  const hazards = new G.WorldHazards({ world, player, enemySystem });
+  hazards.particles = particles;
+  hazards.audio = audio;
+  hazards.camera = camera;
+  hazards.onGust = () => combat.showText(player.x, player.y - player.radius - 24, G.t('msg.gust'), 'info');
+
   const companionUnlockContext = () => ({
     bossKills: progression.bossKills,
     challengesDone: quests.challengesDone,
@@ -264,6 +271,7 @@
     const q = settings.qualityPreset();
     particles.setQuality(q);
     weather.setDensity(q.weather);
+    hazards.density = q.weather;
     combat.damageNumbers.enabled = settings.get('damageNumbers');
     camera.shakeEnabled = settings.get('screenShake');
     if (!camera.shakeEnabled) camera.trauma = 0;
@@ -349,6 +357,7 @@
     talentFx.update(dt);
     mastery.update(dt);
     enemySystem.update(dt);
+    hazards.update(dt); // schiebt nach der eigenen Bewegung von Spieler, Verbündeten und Gegnern
     ultimatePortrait.update();
     combat.update(dt);
     particles.update(dt);
@@ -378,6 +387,7 @@
     combat.renderGround(ctx, alpha);
     combat.renderTargets(ctx);
     summons.renderGround(ctx, alpha); // Schattendiener unter Gegnern und Vorwarnungen
+    hazards.renderGround(ctx);
     enemySystem.render(ctx, alpha, camera.renderX, camera.renderY, viewWidth, viewHeight);
     summons.render(ctx, alpha);
     companions.render(ctx, alpha);
@@ -390,6 +400,7 @@
     abilities.renderTop(ctx);
     particles.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     combat.renderEffects(ctx, alpha);
+    hazards.renderTop(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     levelUpFx.renderWorld(ctx, player.x, player.y);
     ctx.restore();
     weather.render(ctx); // Wetter, Farbschleier und Vignette der Arena (Bildschirmkoordinaten)
@@ -545,6 +556,7 @@
         else if (info.miniboss) waveHud.showBanner(title, G.t('banner.waveMiniboss', { name: info.miniboss.name }), '#ffb07a');
         else waveHud.showBanner(title, wave === 1 ? G.t('banner.waveFirst') : G.t('banner.waveCount', { count: info.count }), '#ffffff');
         events.emit('waveStarted', { wave, world: worlds.currentId, classId: player.classId });
+        hazards.begin(worlds.current().hazards, { level: wave, damageMult: waves.scaling.damageMult, boss: !!info.boss });
         talentFx.onWaveStart(); // „1× pro Welle“-Talente wieder bereit
         updateRun();
       },
@@ -560,12 +572,14 @@
         );
         events.emit('waveCompleted', { wave });
         talentFx.onWaveEnd();
+        hazards.stop();
         summons.healAll(G.summonData.allies.waveClearHeal); // Verbündete erholen sich zwischen den Wellen
         worlds.checkUnlocks();
         saveManager.save('wave');
       },
       onDefeat(wave) {
         events.emit('defeat', { wave });
+        hazards.stop();
         updateRun();
         pickups.clear();
         combat.clearTransient();
@@ -777,6 +791,7 @@
   function switchWorld(id) {
     if (!worlds.switchTo(id)) return false;
     events.emit('worldSwitched', { world: id }); // Meisterschaft: Weltwechsel beendet den Lauf
+    hazards.stop();
     enemySystem.clear();
     pickups.clear(); // Legendär/MIMO vom Boden ins Inventar
     combat.clearTransient();
@@ -823,6 +838,7 @@
     const points = prestige.pointsFor(progression.level, stats.highestWave);
     const newTitles = prestige.advance(points);
     // Arena aufräumen (Legendär/MIMO vom Boden kommen ins Inventar, seltene Materialien in den Beutel)
+    hazards.stop();
     enemySystem.clear();
     pickups.clear();
     combat.clearTransient();
@@ -974,6 +990,7 @@
 
   // Nach jedem Laden/Import/Zurücksetzen: Welt aufräumen, Welle neu starten, Kamera springen
   saveManager.on('loaded', () => {
+    hazards.stop();
     enemySystem.clear();
     pickups.clear(false); // geladener Stand ist maßgeblich (Legendär/MIMO vom Boden wurden mitgespeichert)
     combat.clearTransient();
@@ -1172,5 +1189,5 @@
   if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim };
 })();

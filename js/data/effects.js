@@ -103,6 +103,8 @@
     bossAppear: { group: 'sfx', type: 'sawtooth', f: [90, 40], d: 0.9, v: 0.35, noise: 0.3, minGap: 1 },
     warHorn: { group: 'sfx', notes: [147, 196, 196], d: 0.28, type: 'sawtooth', v: 0.22, minGap: 1 },      // Kriegsbanner
     moonRise: { group: 'sfx', notes: [440, 659, 880, 1319], d: 0.16, type: 'sine', v: 0.22, minGap: 1 },   // Jagdmond
+    windGust: { group: 'sfx', type: 'noise', f: [300, 1400], d: 1.1, v: 0.22, minGap: 1 },   // Windböe zieht auf
+    thunder: { group: 'sfx', type: 'noise', f: [2600, 70], d: 0.45, v: 0.28, minGap: 0.12 }, // Blitzeinschlag
     dash: { group: 'sfx', type: 'noise', f: [1200, 3000], d: 0.15, v: 0.2, minGap: 0.1 },
     menuOpen: { group: 'ui', type: 'sine', f: [520, 780], d: 0.08, v: 0.15, minGap: 0.08 },
     menuClick: { group: 'ui', type: 'triangle', f: [700, 600], d: 0.04, v: 0.12, minGap: 0.03 },

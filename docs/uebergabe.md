@@ -27,6 +27,26 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
+## Nächster Schritt: Nutzer testet Etappe C Teil 1, danach Etappe C Teil 2 (neue Sitzung)
+**C Teil 1 ist gebaut** (3 Commits, `docs/technik.md` Abschnitt 3): Welt `storm` vor MIMO, Migration 16 → 17, Weltoptik, Windböen und
+Blitzeinschläge (`js/systems/worldHazards.js`). Alle Fixtures und `Ausgaben/spielstand-0.3.3-magier-stufe10.mbsave` laden fehlerfrei.
+Bilder: `Ausgaben/0.4-c1-*.png`. Teststände (Nekromant Stufe 78, im privaten Fenster importieren, nie hochladen):
+`Ausgaben/teststand-sturmgipfel-welle3.mbsave` (MIMO offen), `…-welle9.mbsave` (MIMO gesperrt, Welle 10 = Boss schaltet frei).
+
+**Zwischenstand, der noch ersetzt werden muss (Welt `storm` in `js/data/worlds.js`):**
+- **Teil 2 – Gegner:** `enemies` sind vorhandene Gegner (Harpyie, Blutfledermaus, Schattenwolf, Ork-Schläger, Dunkler Magier, Frosthexe,
+  Eisgolem, Minotaurus, Leerenpriester, Todesritter). Ersetzen durch Funkenwicht, Windgeist, Donnerschamane, Blitzgolem, Gewitterwolke;
+  **Harpyie bleibt** als Sturmharpyie. Für den Donnerschamanen `hazards.strike()` bzw. dieselbe Optik wiederverwenden.
+- **Etappe D – Mini-Bosse:** `minibosses` sind `giantTroll`, `orcWarlord` → Zyklonwächter, Blitzschmied.
+- **Etappe D – Endboss:** `boss` ist `crystalWarden` (wie in den Kristallhöhlen) → Aeryx. Dann auch: `bossIds` in `js/data/talents.js` (7. Boss;
+  bis dahin kein Talentpunkt im Sturmgipfel), Symbol `trophy-<Boss-ID>` in `icons.js`, `rewards.bossBonus` (MIMO-Chance), in
+  `tests/worlds.test.html` „Bosse nicht verschieden“ wieder `WD.worlds.length`, Trophäenzahlen in `title.test`/`release.test` prüfen.
+- `js/save/slots.js` (`bosses`): geteilter Boss zählt nur für die erste Welt; kann mit Aeryx bleiben (schadet nicht).
+- Teststände vor D können `firstBossKills.storm` schon gesetzt haben: Erstsieg über Aeryx mit frischem Stand testen.
+- Welttext, Weltkarte und Patchnotes nennen noch keine neuen Gegner und keinen neuen Boss: in Teil 2 und D ergänzen, `short` beim Release prüfen.
+
+**Für Etappe E notiert:** Werte der Gefahren (Schaden 16 × Wellenfaktor, 35 % Gegnerleben je Blitz, Häufigkeit) nach dem Spieltest prüfen.
+
 ## Etappe B (Teil 1 und 2) ist abgenommen
 **Am 03.12.2026 vom Nutzer mit PS5-Controller getestet und abgenommen** (beide Teile). B Teil 2 (3 Commits, `docs/technik.md` Abschnitt 9 „Steuerung“): alle Menüs per Controller (`focusNav`, Menü-Übersicht,
 Bildschirmtastatur), Texte und Symbole je Gerät (`controlTexts`), freie Belegung (`bindingsView`, Speicherformat bleibt 16). Bilder: `Ausgaben/0.4-b2-*.png`. Offen: „Datei wählen“ (Import) braucht per Controller je nach Browser doch Maus oder Tastatur.
