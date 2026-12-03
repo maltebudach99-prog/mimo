@@ -7,6 +7,7 @@
   const BANNER_DURATION = 2.8;
   const BOSS_INTRO_DURATION = 3;
   const LEFT_EDGE = 244; // bis hier reichen Stufe, XP und Glüglü (HUD-Einheiten)
+  const BANNER_MARGIN = 10; // Abstand der großen Einblendung zum Rand und zu den Menüknöpfen
   const HALF = 92;       // halbe Breite der Wellenanzeige
 
   function outlinedText(ctx, text, x, y, fill, strokeWidth) {
@@ -166,15 +167,28 @@
         const t = b.time;
         const alpha = Math.min(1, t / 0.3, (BANNER_DURATION - t) / 0.6);
         const scale = 1 + Math.max(0, 0.3 - t) * 1.2;
+        const y = viewH * 0.36;
+        // Reichen die Menüknöpfe bis zur Einblendung (Handy hochkant), bleibt sie links davon; zu lange Texte werden kleiner
+        const s = this._scale;
+        const right = this.buttons.bottom / s > y - 70 ? Math.min(viewW, this.buttons.left / s) : viewW;
+        const room = right - 2 * BANNER_MARGIN;
         ctx.save();
         ctx.globalAlpha = Math.max(0, alpha);
-        ctx.translate(viewW / 2, viewH * 0.36);
-        ctx.scale(scale, scale);
+        ctx.translate(right / 2, y);
         ctx.font = 'bold 64px system-ui, sans-serif';
+        if (b.titleW === undefined) b.titleW = ctx.measureText(b.title).width + 8;
+        const ts = Math.min(scale, room / b.titleW);
+        ctx.save();
+        ctx.scale(ts, ts);
         outlinedText(ctx, b.title, 0, 0, b.color, 8);
+        ctx.restore();
         if (b.subtitle) {
           ctx.font = 'bold 24px system-ui, sans-serif';
-          outlinedText(ctx, b.subtitle, 0, 40, '#ffffff', 5);
+          if (b.subtitleW === undefined) b.subtitleW = ctx.measureText(b.subtitle).width + 5;
+          const ss = Math.min(scale, room / b.subtitleW);
+          ctx.translate(0, 40 * scale);
+          ctx.scale(ss, ss);
+          outlinedText(ctx, b.subtitle, 0, 0, '#ffffff', 5);
         }
         ctx.restore();
       }

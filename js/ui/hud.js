@@ -118,6 +118,7 @@
   // ---------- Fähigkeitenleiste (unten Mitte) ----------
 
   const SLOT_KEYS = ['1 / Q', '2 / E', '3 / R', '4 / F', '5 / G']; // letzter = Ultimative (nur wenn gewählt)
+  const EQUIP_RIGHT = 358; // so weit reicht die Ausrüstungsleiste samt Inventar-Füllstand
   const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
@@ -240,9 +241,14 @@
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
       const txt = G.t('hud.talentPoints', { count: points });
-      ctx.strokeText(txt, viewW / 2, y0 - 8);
+      // Über der Fähigkeitenleiste; ohne Mana liegt die Ausrüstungsleiste tiefer → Text rechts daneben halten
+      const half = ctx.measureText(txt).width / 2 + 2;
+      let tx = x0 + total / 2;
+      if (player.maxMana <= 0) tx = Math.max(tx, EQUIP_RIGHT + half);
+      tx = Math.min(tx, viewW - 6 - half);
+      ctx.strokeText(txt, tx, y0 - 8);
       ctx.fillStyle = '#ffd23f';
-      ctx.fillText(txt, viewW / 2, y0 - 8);
+      ctx.fillText(txt, tx, y0 - 8);
       ctx.globalAlpha = 1;
     }
   }

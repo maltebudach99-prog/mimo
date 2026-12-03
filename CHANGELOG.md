@@ -39,6 +39,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Nach einem Update öffnen sich die Patchnotes nicht mehr von selbst. Ein „NEU“-Abzeichen auf dem Titelbildschirm zeigt dir, dass es Neues gibt.
 - Auf dem Handy passt das Menü „Fähigkeiten und Talente“ jetzt in die Breite. Im Querformat steht das Detailfeld neben dem Talentbaum, statt ihn zu verdecken.
 - Die Glüglü-Anzeige hat eine eigene Zeile mit Tausenderpunkten, und die Wellenanzeige weicht den Menüknöpfen aus: Auf dem Handy überdeckt sich oben nichts mehr.
+- Handy hochkant: Einblendungen wie „Welle geschafft!“ passen komplett auf den Bildschirm und liegen nicht mehr unter den Menüknöpfen. Der Hinweis auf freie Talentpunkte überdeckt die Ausrüstungsleiste nicht mehr.
 - Lange Hinweise und Abfragen zeigen ihre Knöpfe immer an, nur der Text scrollt.
 - Über das Menü (Esc) kommst du zurück zum Titelbildschirm.
 - Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.

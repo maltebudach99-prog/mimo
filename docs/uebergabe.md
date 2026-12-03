@@ -1,4 +1,4 @@
-# Übergabe – Stand 02.12.2026
+# Übergabe – Stand 03.12.2026
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
@@ -17,21 +17,28 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 15 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js` (nie ändern)
-- Tests: 23 Seiten; nach Etappe A Teil 2 (Schritt 1–3) die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
+- Tests: 23 Seiten; nach Etappe A Teil 2 die betroffenen Seiten grün (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
 - `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
   `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Nächster Schritt: OK des Nutzers zu den Abklingzeiten (A Teil 2, Schritt 4)
-**A Teil 2, Schritt 1–3 ist gebaut** (Bausteine, Kriegsbanner, Jagdmond, Porträt-Einblendung; `docs/technik.md` Abschnitt 4).
-**Schritt 4 wartet auf das OK:** Tabelle in `Ausgaben/0.4-a2-messung-ultimative.md`, noch nichts übernommen. Nach dem OK: Werte in
-`ultimates` (abilities.js) eintragen, beim Schwarzen Loch `cooldown` aus `perRank` und in `milestones` 5 `finalDamage` 350 samt Text, für den
-Jagdmond den Baustein `shotDamage` (Schadensfaktor geteilter Schüsse) in `_recomputeBuffs`/`fireProjectiles` + Test ergänzen; die Tests
-`abilities` (Wirkwerte Schwarzes Loch) und `talenttrees` anpassen, CHANGELOG/Patchnotes „Balance“, danach nachmessen
-(`Ausgaben/messung/`: `mess.txt` mit `__CAND__`/`__ONLY__` ersetzen, starten über `shot.ps1 -Script … -Out …`).
-Drop-Raten und allgemeine Schwierigkeit NICHT ändern (Beschluss). Offene Frage: starke Ausreißer unter den Schlüsselsteinen (siehe Tabelle) in Etappe E?
-Handy-Korrekturen (Hinweis, Talentbaum quer, HUD oben, Fähigkeiten-Menü) sind eingebaut. Bilder: `Ausgaben/0.4-a2-*.png`. Aufgefallen, nicht
-geändert: Die große Einblendung „Welle X geschafft!“ ist auf dem Handy hochkant breiter als der Bildschirm.
+## Nächster Schritt: Etappe B (Controller + Tastenbelegung) in einer neuen Sitzung, Start durch den Nutzer
+**Etappe A ist komplett** (Teil 2 abgenommen; Bausteine, Kriegsbanner, Jagdmond, Porträt-Einblendung: `docs/technik.md` Abschnitt 4).
+Abklingzeiten 70–75 s und neue Werte sind übernommen und nachgemessen: alle fünf Klassen im Schnitt innerhalb von ±15 %
+(`Ausgaben/0.4-a2-messung-ultimative.md`, Abschnitt „Nachmessung“). Messskript: `Ausgaben/messung/` (`mess.txt` mit `__CAND__`/`__ONLY__`
+ersetzen, starten über `shot.ps1 -Script … -Out …`). Drop-Raten und allgemeine Schwierigkeit NICHT ändern (Beschluss).
+Handy-Korrekturen sind eingebaut (auch „Welle geschafft!“ und „Talentpunkte frei“). Bilder: `Ausgaben/0.4-a2-*.png`, `0.4-a3-*.png`.
+Für Etappe B: Alle Eingaben für Fähigkeiten laufen über `abilities.queueCast(platz)`, Ultimative = `G.abilityData.ULTIMATE_SLOT`;
+feste Tastentexte stehen noch in `SLOT_KEYS` (`js/ui/hud.js`, `js/ui/skillTreeMenu.js`) und `CAST_KEYS` (`js/main.js`).
+
+**Für Etappe E notiert (bis dahin nichts ändern):**
+- Schlüsselsteine mit auffällig hohem Schaden in der Simulation. **Zuerst prüfen, ob es ein Fehler ist** (z. B. Auslöser zu oft, Explosion löst sich
+  selbst aus, oder nur ein Artefakt der Simulation mit dicht stehenden Dauergegnern), erst danach über Werte reden. Dauergegner/Gruppe gegen den Aufbau
+  ohne Schlüsselstein: Elementarköcher `rw_elementQuiver` (5466/4037 statt 1877/1458), Blutsturm `wb_bloodStorm` (3133/1583 statt 1748/1167),
+  Glutkern `mf_emberCore` (4031/1658 statt 2227/1566), Tödliches Gespann `bh_duo` (2872/2410 statt 1820/1723).
+- Bund der Wildnis: Selbstheilung im Spieltest beobachten (Simulation: heilt netto ca. 5,9 % Leben pro Sekunde, Schlüsselsteine ca. 2,0 %).
+- Kriegsbanner im Baum „Schutz“ gegen Gruppen +25 % (Schnitt der Klasse ist in Ordnung).
+
 **A Teil 1 ist abgenommen** (`docs/technik.md` Abschnitt 4 „Ultimative“): Platz 5/G + Touch-Knopf, 4. Wahl auf Ebene 6 für Magier, Nekromant und
 Bestienzähmer (234 Talente), Seelenklinge = Seelenraub, Ewiger Monarch, Schwerkraftbrunnen, Migration 14 → 15 mit Hinweis.
 Bilder: `Ausgaben/0.4-a1-*.png`, Verbündete bei Treffern: `Ausgaben/0.4-0c4-*.png`. Der Stand `Ausgaben/spielstand-0.3.3-magier-stufe10.mbsave`

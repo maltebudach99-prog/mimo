@@ -806,6 +806,7 @@ body.touch .hud-buttons { max-width: calc(100vw - 230px); }
   .hud-button { width: 40px; height: 40px; font-size: 18px; }
   #toast-container { left: 16px; right: auto; bottom: auto; top: 84px; align-items: flex-start; }
   .toast { font-size: 12px; padding: 6px 10px; max-width: 300px; }
+  .toast:nth-last-child(n+3) { display: none; }
 }
 @media (max-width: 720px) {
   .touch-abilities { grid-template-columns: repeat(2, 52px); }
