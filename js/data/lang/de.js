@@ -149,6 +149,12 @@
     // ----- Weltkarte -----
     'world.storm.name': 'Sturmgipfel',
     'world.storm.text': 'Felsinseln über dem Wolkenmeer. Der Wind schiebt, der Himmel schlägt zu – dahinter wartet nur noch der Kosmos.',
+    'enemy.sparkImp': 'Funkenwicht',
+    'enemy.windSpirit': 'Windgeist',
+    'enemy.stormHarpy': 'Sturmharpyie',
+    'enemy.thunderShaman': 'Donnerschamane',
+    'enemy.stormGolem': 'Blitzgolem',
+    'enemy.thunderCloud': 'Gewitterwolke',
     'material.thunderStone.name': 'Gewitterstein',
     'material.thunderStone.text': 'Knistert in der Hand. Vom Sturmgipfel.',
     'material.lightningHeart.name': 'Blitzherz',

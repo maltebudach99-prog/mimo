@@ -35,6 +35,8 @@
     ice: { kind: 'shard', speed: 380, radius: 5, color: '#9fe0ff' },
     crystal: { kind: 'shard', speed: 300, radius: 6, color: '#c79bff' },
     voidOrb: { kind: 'orb', speed: 240, radius: 8, color: '#c06bff' },
+    stormFeather: { kind: 'feather', speed: 360, radius: 4, color: '#bfe4ff' },
+    spark: { kind: 'orb', speed: 230, radius: 7, color: '#ffe98a' },
   };
 
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
@@ -280,6 +282,66 @@
       spawn: { minWave: 18, threat: 13, weight: 2 },
       rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.4 },
       visual: { shape: 'humanoid', body: '#1a1030', skin: '#bfaee0', eyes: '#c06bff', weapon: 'staff', headgear: 'hood', accent: '#c06bff', aura: '#c06bff' },
+    },
+
+    // ================= STURMGIPFEL (0.4) – Warnungen orange (visual.warn), Blitze gelbweiß, Wind hellblau =================
+    sparkImp: {
+      get name() { return G.t('enemy.sparkImp'); }, category: 'fast',
+      hp: 26, damage: 24, speed: 210, radius: 12, behavior: 'chase',
+      attack: {
+        type: 'explode', triggerRange: 45, windup: 0.75, radius: 72,
+        // Die Entladung springt auf bis zu 2 Nachbarn über (trifft sie und alle, die daneben stehen)
+        chain: { count: 2, range: 190, heavy: { strong: 0.5, elite: 0.5, miniboss: 0.1, boss: 0.05 }, strike: { radius: 46, windup: 0.75, damage: 0.6, enemyShare: 0.2 } },
+      },
+      spawn: { minWave: 15, threat: 2, weight: 6 },
+      rewards: { xp: 9, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'sparkImp', body: '#4b3d8f', accent: '#ffe98a', eyes: '#ffffff', warn: '#ff823c' },
+    },
+    windSpirit: {
+      get name() { return G.t('enemy.windSpirit'); }, category: 'fast',
+      hp: 40, damage: 9, speed: 205, radius: 14, behavior: 'zigzag',
+      attack: { type: 'melee', range: 10, windup: 0.3, cooldown: 1.3, push: 110 },
+      spawn: { minWave: 15, threat: 2.5, weight: 6 },
+      rewards: { xp: 10, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
+      visual: { shape: 'windSpirit', body: '#8fd6ff', accent: '#e6f7ff', eyes: '#17324f', warn: '#ff823c' },
+    },
+    stormHarpy: { // die Harpyie (gleiche Werte) im Sturmgefieder
+      get name() { return G.t('enemy.stormHarpy'); }, category: 'ranged',
+      hp: 36, damage: 7, speed: 175, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 280, minRange: 200, maxRange: 360 },
+      attack: { type: 'shoot', range: 440, windup: 0.4, cooldown: 2.2, count: 3, spread: 24, projectile: P.stormFeather },
+      spawn: { minWave: 16, threat: 3, weight: 4 },
+      rewards: { xp: 11, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'stormHarpy', body: '#55698c', accent: '#93a9cc', eyes: '#ffe14a', skin: '#e6c29a', warn: '#ff823c' },
+    },
+    thunderShaman: {
+      get name() { return G.t('enemy.thunderShaman'); }, category: 'magic',
+      hp: 75, damage: 14, speed: 142, radius: 15, behavior: 'kite',
+      movement: { preferredRange: 330, minRange: 240, maxRange: 410 },
+      attack: { type: 'groundStrike', range: 500, windup: 0.5, cooldown: 3.2, strike: { radius: 60, windup: 1, count: 1, spread: 200, gap: 50 } },
+      abilities: [{ type: 'groundStrike', range: 460, windup: 0.8, cooldown: 11, strike: { radius: 60, windup: 1.1, count: 3, spread: 260, gap: 50 } }],
+      spawn: { minWave: 17, threat: 5, weight: 3 },
+      rewards: { xp: 20, glueglue: [3, 6], glueglueChance: 0.85, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'shaman', body: '#3f4f86', skin: '#c9a184', eyes: '#fff0a8', weapon: 'stormStaff', headgear: 'feathers', accent: '#ffe98a', warn: '#ff823c' },
+    },
+    stormGolem: {
+      get name() { return G.t('enemy.stormGolem'); }, category: 'strong',
+      hp: 290, damage: 25, speed: 88, radius: 25, behavior: 'chase',
+      attack: { type: 'melee', range: 27, windup: 0.85, cooldown: 2.1, aoe: 80 },
+      abilities: [{ type: 'nova', windup: 0.9, cooldown: 7, count: 14, projectile: P.spark, damageMult: 0.5, range: 340 }], // Funkenring
+      spawn: { minWave: 18, threat: 7, weight: 3 },
+      rewards: { xp: 34, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'stormGolem', body: '#6f6aa0', accent: '#ffe98a', eyes: '#fff6cf', warn: '#ff823c' },
+    },
+    thunderCloud: {
+      get name() { return G.t('enemy.thunderCloud'); }, category: 'elite',
+      hp: 330, damage: 20, speed: 130, radius: 22, behavior: 'kite',
+      movement: { preferredRange: 290, minRange: 210, maxRange: 370 },
+      attack: { type: 'strikeLine', range: 480, windup: 0.6, cooldown: 3.6, strike: { radius: 36, windup: 0.8, count: 7 } },
+      abilities: [{ type: 'strikeLine', range: 440, windup: 0.8, cooldown: 10, lines: 2, strike: { radius: 36, windup: 0.9, count: 7 } }],
+      spawn: { minWave: 20, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'thunderCloud', body: '#3d4a6e', accent: '#7486ad', eyes: '#fff0a8', warn: '#ff823c' },
     },
 
     // ================= MINI-BOSSE (Welle 5, 15, 25, …) =================

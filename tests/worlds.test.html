@@ -551,6 +551,59 @@
       assert(e.state === 'move', 'greift ohne Gefahrensystem an');
       return `${n} Blitz-Aktionen geprüft, höchstens ${max} Kreise gleichzeitig`;
     });
+    test('Sturmgipfel-Gegner: eigene Monsterauswahl ohne geliehene, jede Waffe trifft, Elite für Quests und Materialien', () => {
+      const ids = WD.byId.storm.enemies;
+      const others = new Set(WD.worlds.filter((w) => w.id !== 'storm').flatMap((w) => w.enemies));
+      assert(ids.length === 6 && ids.every((id) => !others.has(id)), ids.join());
+      assert(ids.some((id) => G.enemies[id].category === 'elite'), 'keine Elite (Elite-Quests, seltene Materialien)');
+      const h = G.enemies.harpy, sh = G.enemies.stormHarpy;
+      for (const k of ['hp', 'damage', 'speed', 'radius', 'behavior']) assert(h[k] === sh[k], `Sturmharpyie: ${k}`);
+      const out = [];
+      for (const id of ids) {
+        const env = hazardEnv(), p = env.player;
+        env.sys.hazards = env.hz;
+        p.maxHp = p.hp = 1e6;
+        const e = env.sys.spawnEnemy(id, p.x + 220, p.y, S1);
+        for (let i = 0; i < 60 * 15; i++) { env.sys.update(DT); env.hz.update(DT); }
+        assert(p.hp < p.maxHp, `${id} trifft einen stehenden Spieler nie`);
+        assert(G.enemies[id].visual.warn, `${id}: Warnfarbe fehlt`);
+        out.push(`${e.def.name} ${Math.round(p.maxHp - p.hp)}`);
+      }
+      return `Schaden in 15 s: ${out.join(', ')}`;
+    });
+
+    test('Leistung: 80 Sturmgipfel-Gegner mit Böe und Blitzen (Logik und Zeichnen)', () => {
+      const env = hazardEnv(), p = env.player;
+      env.sys.hazards = env.hz;
+      p.takeDamage = () => 1;
+      const ids = WD.byId.storm.enemies.flatMap((id) => Array(G.enemies[id].spawn.weight).fill(id)); // Mischung wie in den Wellen
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      const refill = () => { while (env.sys.aliveCount() < 80) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
+      env.hz.begin(HZ, { level: 30, damageMult: 1, boss: false });
+      let logic = 0, draw = 0, frames = 0, circles = 0;
+      const ticks = 60 * 20;
+      for (let i = 0; i < ticks; i++) {
+        refill();
+        if (i % 180 === 0) env.hz.gust(HZ.gust, i, HZ.heavy);
+        let t0 = performance.now();
+        env.sys.update(DT); env.hz.update(DT);
+        logic += performance.now() - t0;
+        circles = Math.max(circles, env.hz.strikes.active.length);
+        if (i % 10) continue;
+        t0 = performance.now();
+        ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
+        if (i % 60 === 0) ctx.getImageData(0, 0, 1, 1); // Zeichenbefehle wirklich ausführen
+        draw += performance.now() - t0;
+        frames++;
+      }
+      assert(circles > 5 && circles <= 96, `${circles} Kreise`);
+      assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
+      assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, höchstens ${circles} Warnkreise`;
+    });
     // =================== Begleiter ===================
 
     test('5 Begleiter mit eigenen Werten, Fähigkeiten und Freischaltungen', () => {

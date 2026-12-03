@@ -101,8 +101,8 @@
       get description() { return G.t('world.storm.text'); },
       unlock: { world: 'crystal', bestWave: 10 },
       difficulty: { hp: 1.3, damage: 1 }, waveOffset: 60, scoreFactor: 4, tierOffset: 20,
-      // 0.4 Etappe C Teil 2 / D: vorhandene Gegner und Bosse, bis die eigenen fertig sind (siehe docs/uebergabe.md)
-      enemies: ['harpy', 'bloodBat', 'shadowWolf', 'orcBrute', 'darkMage', 'frostWitch', 'iceGolem', 'minotaur', 'voidPriest', 'deathKnight'],
+      enemies: ['sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],
+      // 0.4 Etappe D: geliehene Bosse, bis die eigenen fertig sind (siehe docs/uebergabe.md)
       boss: 'crystalWarden', minibosses: ['giantTroll', 'orcWarlord'],
       rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' } },
       hazards: {

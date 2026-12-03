@@ -99,6 +99,18 @@
         circle(ctx, r + 15, hy, glow, v.accent || '#ffffff');
         break;
       }
+      case 'stormStaff': {
+        // Stab mit Blitzspitze
+        line(ctx, r * 0.1, r * 0.95, r * 1.55, r * 0.7, '#6b5138', r * 0.17);
+        circle(ctx, r * 1.6, r * 0.69, r * 0.34, hexAlpha(v.accent, 0.35));
+        circle(ctx, r * 1.6, r * 0.69, r * 0.17, '#fffbe6');
+        ctx.beginPath();
+        zap(ctx, r * 1.6, r * 0.69, r * 2.05, r * (0.35 + 0.3 * Math.sin(t * 9)), r * 0.16, t);
+        ctx.strokeStyle = v.accent;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        break;
+      }
       case 'claws':
         for (const side of [-1, 1]) {
           for (let k = -1; k <= 1; k++) line(ctx, r * 0.5, side * r * 0.8 + k * 3, r + 7, side * r * 0.8 + k * 4, '#e8e0d0', 1.5);
@@ -150,6 +162,16 @@
           ctx.closePath();
           ctx.fill();
         }
+        break;
+      case 'feathers':
+        // Federkrone nach hinten, jede zweite Feder mit gelbweißer Spitze
+        for (let k = -2; k <= 2; k++) {
+          const a = Math.PI + k * 0.42;
+          const len = r * (1.35 - Math.abs(k) * 0.12);
+          line(ctx, Math.cos(a) * r * 0.35, Math.sin(a) * r * 0.35, Math.cos(a) * len, Math.sin(a) * len, k % 2 ? '#7fb6e8' : '#e8eefc', r * 0.2);
+          if (k % 2 === 0) circle(ctx, Math.cos(a) * len, Math.sin(a) * len, r * 0.11, v.accent);
+        }
+        line(ctx, r * 0.28, -r * 0.45, r * 0.28, r * 0.45, '#c9523a', r * 0.12); // Stirnband
         break;
       case 'witch':
         circle(ctx, 0, 0, hr * 1.35, '#1d2c4a', OUTLINE, 1.5);
@@ -524,6 +546,234 @@
     circle(ctx, 0, 0, r * 0.22 + Math.sin(t * 5) * 2, v.eyes);
   }
 
+  // ----- Sturmgipfel -----
+
+  // Zackige Linie von A nach B (nur Pfad); springt etwa 12-mal je Sekunde um, ohne Zufallszahlen je Bild
+  function zap(ctx, x1, y1, x2, y2, wild, t) {
+    const n = Math.floor(t * 12);
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    ctx.moveTo(x1, y1);
+    for (let k = 1; k < 4; k++) {
+      const off = Math.sin(n * 12.9 + k * 78.2 + x2) * wild;
+      ctx.lineTo(x1 + (dx * k) / 4 - (dy / len) * off, y1 + (dy * k) / 4 + (dx / len) * off);
+    }
+    ctx.lineTo(x2, y2);
+  }
+
+  // Blitzpfad zweimal ziehen: violetter Schein, gelbweißer Kern
+  function strokeZap(ctx, color, width) {
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(167, 125, 255, 0.55)';
+    ctx.lineWidth = width * 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  // Funkenwicht: kleiner Kobold aus Gewitterglut, rundum züngeln Blitze
+  function drawSparkImp(ctx, r, t, v) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 11);
+    circle(ctx, 0, 0, r * (1.45 + 0.15 * pulse), hexAlpha(v.accent, 0.2));
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const a = t * 1.5 + (TAU * k) / 4;
+      zap(ctx, Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, Math.cos(a) * r * 1.75, Math.sin(a) * r * 1.75, r * 0.28, t + k);
+    }
+    ctx.strokeStyle = v.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = v.body;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.5;
+    for (const s of [-1, 1]) { // spitze Ohren
+      ctx.beginPath();
+      ctx.moveTo(r * 0.35, s * r * 0.6);
+      ctx.lineTo(-r * 0.65, s * r * 1.35);
+      ctx.lineTo(-r * 0.35, s * r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    circle(ctx, 0, 0, r * 0.92, v.body, OUTLINE, 2);
+    circle(ctx, -r * 0.25, 0, r * (0.38 + 0.08 * pulse), v.accent); // glühender Kern
+    circle(ctx, -r * 0.25, 0, r * 0.2, '#ffffff');
+    eyes(ctx, r * 0.5, r * 0.34, r * 0.2, v.eyes);
+    eyes(ctx, r * 0.58, r * 0.32, r * 0.09, '#1b1436');
+  }
+
+  // Windgeist: durchscheinender Wirbel mit Schweif, zwei dunkle Augen
+  function drawWindSpirit(ctx, r, t, v) {
+    const sway = Math.sin(t * 7) * r * 0.35;
+    ctx.fillStyle = hexAlpha(v.body, 0.5);
+    ctx.beginPath(); // Schweif
+    ctx.moveTo(r * 0.2, -r * 0.85);
+    ctx.quadraticCurveTo(-r * 1.2, -r * 0.8 + sway, -r * 2.3, sway);
+    ctx.quadraticCurveTo(-r * 1.2, r * 0.8 + sway, r * 0.2, r * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    circle(ctx, 0, 0, r * 0.9, hexAlpha(v.body, 0.85), '#3a6d96', 2);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = v.accent;
+    for (let k = 0; k < 3; k++) { // umlaufende Windbögen
+      const a = t * (5 + k) + k * 2.1;
+      ctx.lineWidth = 3 - k * 0.6;
+      ctx.beginPath();
+      ctx.arc(-r * 0.12 * k, 0, r * (1.08 + 0.26 * k), a, a + 1.5);
+      ctx.stroke();
+    }
+    ctx.lineWidth = r * 0.13;
+    ctx.beginPath(); // Wirbel auf dem Rücken
+    ctx.arc(-r * 0.3, 0, r * 0.38, t * 6, t * 6 + 4.2);
+    ctx.stroke();
+    for (const s of [-1, 1]) { // schräge Augen
+      ctx.beginPath();
+      ctx.ellipse(r * 0.45, s * r * 0.32, r * 0.2, r * 0.12, s * 0.5, 0, TAU);
+      ctx.fillStyle = v.eyes;
+      ctx.fill();
+    }
+  }
+
+  // Sturmharpyie: Harpyie mit Schwungfedern und gelbweißen Spitzen
+  function drawStormHarpy(ctx, r, t, v) {
+    const flap = 0.55 + 0.45 * Math.sin(t * 16);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 4; k++) {
+        const x = -r * (0.1 + 0.38 * k);
+        const y = s * r * ((1.75 - 0.25 * k) * (0.85 + 0.5 * flap));
+        line(ctx, r * 0.15 - r * 0.18 * k, s * r * 0.3, x, y, k % 2 ? v.accent : v.body, r * 0.36);
+        circle(ctx, x, y, r * 0.13, '#ffe98a');
+      }
+    }
+    for (const s of [-0.35, 0, 0.35]) line(ctx, -r * 0.4, s * r, -r * 1.35, s * r * 1.9, v.accent, r * 0.2); // Schwanzfedern
+    circle(ctx, 0, 0, r * 0.75, v.body, OUTLINE, 2);
+    circle(ctx, r * 0.3, 0, r * 0.42, v.skin, OUTLINE, 1.5);
+    line(ctx, -r * 0.05, -r * 0.4, -r * 0.5, -r * 0.15, '#e6f7ff', r * 0.14); // Haarschopf
+    line(ctx, -r * 0.05, r * 0.4, -r * 0.5, r * 0.15, '#e6f7ff', r * 0.14);
+    eyes(ctx, r * 0.5, r * 0.2, Math.max(1.6, r * 0.11), v.eyes);
+  }
+
+  // Donnerschamane: gefranster Umhang mit Blitzstickerei, darüber die gewohnte Gestalt mit Federkrone und Blitzstab
+  function drawShaman(ctx, r, t, v) {
+    ctx.fillStyle = '#2b3157';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.3, -r * 1.05);
+    for (let k = 0; k <= 8; k++) ctx.lineTo(-r * (k % 2 ? 1.1 : 1.5), r * (-0.95 + k * 0.2375) + Math.sin(t * 4 + k) * r * 0.05);
+    ctx.lineTo(r * 0.3, r * 1.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = v.accent;
+    ctx.lineWidth = 1.6;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.35, s * r * 0.85);
+      ctx.lineTo(-r * 0.75, s * r * 0.6);
+      ctx.lineTo(-r * 0.7, s * r * 0.85);
+      ctx.lineTo(-r * 1.15, s * r * 0.68);
+      ctx.stroke();
+    }
+    drawHumanoid(ctx, r, t, v);
+  }
+
+  function plate(ctx, x, y, w, h, fill) {
+    ctx.beginPath();
+    ctx.moveTo(x - w, y - h * 0.5);
+    ctx.lineTo(x - w * 0.5, y - h);
+    ctx.lineTo(x + w * 0.6, y - h);
+    ctx.lineTo(x + w, y - h * 0.3);
+    ctx.lineTo(x + w, y + h * 0.4);
+    ctx.lineTo(x + w * 0.5, y + h);
+    ctx.lineTo(x - w * 0.6, y + h);
+    ctx.lineTo(x - w, y + h * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // Blitzgolem: Panzerplatten aus Gewitterstein, leuchtende Adern, Entladungen zwischen den Fäusten
+  function drawStormGolem(ctx, r, t, v) {
+    ctx.save();
+    ctx.rotate(Math.sin(t * 3) * 0.05);
+    const swing = Math.sin(t * 4) * r * 0.08;
+    plate(ctx, -r * 0.15, 0, r * 0.8, r * 0.95, v.body); // Rumpf
+    for (const s of [-1, 1]) {
+      plate(ctx, -r * 0.05, s * r * 0.92, r * 0.48, r * 0.36, '#544f80'); // Schulterplatten
+      plate(ctx, r * 0.72 + s * swing, s * r * 0.98, r * 0.34, r * 0.3, '#8d88bd'); // Fäuste
+    }
+    plate(ctx, r * 0.42, 0, r * 0.36, r * 0.36, '#9691c4'); // Kopf
+    ctx.beginPath(); // Blitzadern
+    ctx.moveTo(-r * 0.8, -r * 0.35);
+    ctx.lineTo(-r * 0.45, -r * 0.5);
+    ctx.lineTo(-r * 0.4, -r * 0.1);
+    ctx.lineTo(0, -r * 0.3);
+    ctx.moveTo(-r * 0.8, r * 0.4);
+    ctx.lineTo(-r * 0.5, r * 0.2);
+    ctx.lineTo(-r * 0.3, r * 0.55);
+    ctx.lineTo(0, r * 0.4);
+    ctx.moveTo(-r * 0.25, -r * 1.0);
+    ctx.lineTo(r * 0.05, -r * 0.85);
+    ctx.moveTo(-r * 0.25, r * 1.0);
+    ctx.lineTo(r * 0.05, r * 0.85);
+    strokeZap(ctx, v.accent, 2);
+    ctx.beginPath(); // Entladung zwischen den Fäusten
+    zap(ctx, r * 0.95, -r * 0.8, r * 0.95, r * 0.8, r * 0.22, t);
+    ctx.strokeStyle = v.eyes;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    eyes(ctx, r * 0.6, r * 0.16, Math.max(2, r * 0.09), v.eyes);
+    ctx.restore();
+  }
+
+  // Gewitterwolke: geballte Wolke mit Wetterleuchten im Inneren und finsterem Blick
+  const PUFFS = [[-0.75, -0.45, 0.55], [-0.75, 0.45, 0.55], [0, -0.75, 0.6], [0, 0.75, 0.6], [0.6, -0.4, 0.5], [0.6, 0.4, 0.5], [-0.2, 0, 0.85]];
+  function puffs(ctx, r, t, grow, from, step, fill) {
+    ctx.beginPath();
+    for (let k = from; k < PUFFS.length; k += step) {
+      const p = PUFFS[k];
+      const x = p[0] * r;
+      const size = (p[2] + 0.05 * Math.sin(t * 2 + k)) * r + grow;
+      ctx.moveTo(x + size, p[1] * r);
+      ctx.arc(x, p[1] * r, size, 0, TAU);
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function drawThunderCloud(ctx, r, t, v) {
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) { // Blitze rund um die Wolke
+      const a = 0.8 + (TAU * k) / 3 + Math.sin(t + k) * 0.3;
+      zap(ctx, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * r * 1.65, Math.sin(a) * r * 1.65, r * 0.2, t + k * 3);
+    }
+    ctx.strokeStyle = '#ffe98a';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    const flash = Math.max(0, Math.sin(t * 5) * Math.sin(t * 13));
+    puffs(ctx, r, t, 2.5, 0, 1, '#141a2c'); // dunkler Rand, dann Ballen in zwei Tönen
+    puffs(ctx, r, t, 0, 0, 2, '#4a5880');
+    puffs(ctx, r, t, 0, 1, 2, v.body);
+    circle(ctx, -r * 0.45, -r * 0.2, r * 0.42, hexAlpha(v.accent, 0.6));
+    circle(ctx, -r * 0.15, r * 0.4, r * 0.3, hexAlpha(v.accent, 0.5));
+    if (flash > 0.05) puffs(ctx, r, t, 0, 0, 1, hexAlpha('#b7a2ff', flash * 0.6)); // Wetterleuchten
+    for (const s of [-1, 1]) { // finstere Augen
+      ctx.beginPath();
+      ctx.moveTo(r * 0.85, s * r * 0.12);
+      ctx.lineTo(r * 0.4, s * r * 0.5);
+      ctx.lineTo(r * 0.42, s * r * 0.16);
+      ctx.closePath();
+      ctx.fillStyle = v.eyes;
+      ctx.fill();
+    }
+  }
+
   function diamond(ctx, w, h, fill) {
     ctx.beginPath();
     ctx.moveTo(h, 0);
@@ -548,6 +798,12 @@
     demon: drawDemon,
     dragon: drawDragon,
     crystal: drawCrystal,
+    sparkImp: drawSparkImp,
+    windSpirit: drawWindSpirit,
+    stormHarpy: drawStormHarpy,
+    shaman: drawShaman,
+    stormGolem: drawStormGolem,
+    thunderCloud: drawThunderCloud,
   };
 
   // Detailstufe für große Ansichten (Verbündete auf dem Titelbildschirm), Blick in +x = zum Betrachter
@@ -749,7 +1005,7 @@
         break;
       }
       case 'explode':
-        circle(ctx, x, y, a.radius, `rgba(255, 90, 20, ${alpha * 0.6})`, `rgba(255, 200, 60, ${0.4 + 0.6 * progress})`, 3);
+        circle(ctx, x, y, a.radius, `rgba(255, 90, 20, ${alpha * 0.6})`, e.def.visual.warn ? hexAlpha(e.def.visual.warn, 0.4 + 0.6 * progress) : `rgba(255, 200, 60, ${0.4 + 0.6 * progress})`, 3);
         circle(ctx, x, y, a.radius * progress, null, 'rgba(255, 255, 255, 0.7)', 2);
         break;
       case 'groundStrike':
@@ -780,7 +1036,7 @@
       }
       default: {
         // Fernkampf / Magie: leuchtender Ring, der sich zusammenzieht
-        const color = e.def.visual.accent || e.def.visual.eyes;
+        const color = e.def.visual.warn || e.def.visual.accent || e.def.visual.eyes;
         circle(ctx, x, y, e.radius + 6 + 18 * (1 - progress), null, hexAlpha(color, 0.4 + 0.5 * progress), 3);
       }
     }
