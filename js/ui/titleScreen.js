@@ -270,7 +270,7 @@
       if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
       else if (!this.credits.classList.contains('hidden')) this._closeCredits();
       else if (this.manager.isOpen) this.manager.back();
-      else if (this.saveMenu.isOpen) this.saveMenu.close();
+      else if (this.saveMenu.isOpen) this.saveMenu.back();
       else if (this.patchNotesMenu.isOpen) this.patchNotesMenu.close();
       else this.playButton.focus();
     }

@@ -13,7 +13,53 @@
     constructor(data) {
       this.data = data;
       this.active = { keys: {}, pad: {} };
+      this.device = 'keys';  // zuletzt benutztes Gerät: 'keys' (Tastatur/Maus) | 'pad' | 'touch'
+      this.padType = 'xbox'; // 'xbox' | 'playstation' (nur Anzeige)
+      this.listeners = [];   // bei Wechsel von Gerät oder Belegung
       this.setBindings(null);
+    }
+
+    onChange(fn) {
+      this.listeners.push(fn);
+    }
+
+    _notify() {
+      for (const fn of this.listeners) fn();
+    }
+
+    setDevice(device, padType = this.padType) {
+      if (device === this.device && padType === this.padType) return;
+      this.device = device;
+      this.padType = padType;
+      document.body.dataset.device = device;
+      this._notify();
+    }
+
+    // Gerät an der letzten Eingabe erkennen (der Controller meldet sich selbst, js/core/gamepad.js). Einmal beim Start.
+    watchInput() {
+      document.body.dataset.device = this.device;
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) this.setDevice('touch');
+      const opt = { capture: true, passive: true };
+      let x = null;
+      let y = null;
+      window.addEventListener('pointerdown', (e) => this.setDevice(e.pointerType === 'mouse' ? 'keys' : 'touch'), opt);
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        // Browser melden auch ohne Bewegung „pointermove“ (z. B. wenn ein Menü schließt)
+        if (x !== null && Math.abs(e.screenX - x) + Math.abs(e.screenY - y) > 2) this.setDevice('keys');
+        x = e.screenX;
+        y = e.screenY;
+      }, opt);
+      window.addEventListener('keydown', (e) => {
+        const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+        if (e.code && !(typing && this.device === 'touch')) this.setDevice('keys'); // nicht bei der Bildschirmtastatur des Handys
+      }, true);
+    }
+
+    // Bereich, in dem eine Aktion auf diesem Gerät gilt
+    contextOf(device, id) {
+      const a = this.data.actions[id];
+      return (device === 'pad' && a.padContext) || a.context;
     }
 
     _valid(device, input) {
@@ -50,7 +96,9 @@
         for (let j = i + 1; j < ids.length; j++) {
           const a = acts[ids[i]];
           const b = acts[ids[j]];
-          if (a.context !== b.context && a.context !== 'global' && b.context !== 'global') continue;
+          const ca = this.contextOf(device, ids[i]);
+          const cb = this.contextOf(device, ids[j]);
+          if (ca !== cb && ca !== 'global' && cb !== 'global') continue;
           if (a.fixed && b.fixed) continue; // feste Aktionen sind aufeinander abgestimmt (Enter in Menü und Textfeld)
           for (const input of list(ids[i])) if (list(ids[j]).includes(input)) out.push({ input, actions: [ids[i], ids[j]] });
         }
@@ -59,11 +107,13 @@
     }
 
     setBindings(raw) {
+      const before = JSON.stringify(this.bindings);
       this.bindings = this.normalize(raw);
       for (const device of DEVICES) {
         const changes = this.bindings[device] || {};
         for (const id of Object.keys(this.data.actions)) this.active[device][id] = changes[id] || this.data.actions[id][device];
       }
+      if (before !== JSON.stringify(this.bindings)) this._notify();
     }
 
     keys(action) {

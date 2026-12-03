@@ -222,6 +222,7 @@
       head.appendChild(el('h1', null, G.classes[t.classId].name));
       if (this.talents) {
         const tabs = el('div', 'skill-tabs');
+        tabs.dataset.tabs = '';
         tabs.setAttribute('role', 'tablist');
         const free = this.talents.trees().length ? this.talents.availablePoints() : 0;
         const labels = {
@@ -521,9 +522,23 @@
           if (tier.kind === 'split') b.appendChild(el('span', 'talent-pts', `${pts}/${tier.points}`));
           if (t.ultimate) b.appendChild(el('span', 'talent-tag', G.t('talents.kindUltimate')));
           b.title = talentText(t, pts);
+          b.dataset.talent = t.id;
           b.addEventListener('click', () => {
+            // Controller: Das Talent ist schon durch die Auswahl angezeigt, A vergibt direkt einen Punkt
+            if (G.controls.device === 'pad' && this.selected === t.id) {
+              if (T.canSwitchTo(t.id) ? T.switchTo(t.id) : T.add(t.id)) this._changed();
+              return;
+            }
             this.selected = t.id;
             this.render();
+          });
+          b.addEventListener('focus', () => {
+            if (G.controls.device === 'pad' && this.selected !== t.id) this._preview(t.id, b);
+          });
+          b.addEventListener('contextmenu', (e) => {
+            if (G.controls.device !== 'pad') return; // Rechtsklick bleibt ohne Wirkung
+            e.preventDefault();
+            if (T.remove(t.id)) this._changed();
           });
           items.appendChild(b);
         }
@@ -532,6 +547,15 @@
         col.appendChild(row);
       });
       return col;
+    }
+
+    // Controller: nur das Detailfeld tauschen (kein Neuaufbau des Baums bei jedem Schritt)
+    _preview(id, button) {
+      this.selected = id;
+      for (const b of this.content.querySelectorAll('.talent.selected')) b.classList.remove('selected');
+      button.classList.add('selected');
+      const old = this.content.querySelector('.talent-detail');
+      if (old) old.replaceWith(this._talentDetail());
     }
 
     _talentDetail() {

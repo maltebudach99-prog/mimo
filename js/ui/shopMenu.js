@@ -78,9 +78,7 @@
           else if (!this.isOpen && !this.loop.paused && this.canOpen()) this.open();
           e.preventDefault();
         } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
-          if (this.animating) this._finishNow();
-          else if (this.stageOpen()) this._closeStage();
-          else this.close();
+          this.back();
           e.stopImmediatePropagation();
           e.preventDefault();
         }
@@ -89,6 +87,13 @@
 
     stageOpen() {
       return !this.stage.classList.contains('hidden');
+    }
+
+    // Eine Ebene zurück: Animation überspringen → Ergebnis schließen → Shop schließen
+    back() {
+      if (this.animating) this._finishNow();
+      else if (this.stageOpen()) this._closeStage();
+      else this.close();
     }
 
     toggle() {
@@ -247,7 +252,7 @@
         (luckText ? `<div class="result-luck">${luckText}</div>` : '') +
         `<div class="result-actions">` +
           `<button type="button" data-action="equip" ${err ? `disabled title="${err}"` : ''}>${G.t('shop.equip')}</button>` +
-          `<button type="button" data-action="keep">${G.t('shop.keep')}</button>` +
+          `<button type="button" data-action="keep" data-focus>${G.t('shop.keep')}</button>` +
           `<button type="button" data-action="sell">${G.t('shop.sell', { amount: gold(sell) })}</button>` +
           `<button type="button" data-action="again" class="again" ${again ? '' : 'disabled'}>${G.t('shop.again', { price: gold(res.chest.price) })}</button>` +
         `</div>`;

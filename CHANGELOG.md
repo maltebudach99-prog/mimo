@@ -14,6 +14,8 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Ultimative Fähigkeiten: Schwarzes Loch (Magier), Schattenmonarch (Nekromant) und Bund der Wildnis (Bestienzähmer) haben einen eigenen Platz auf Taste 5 oder G, am Handy einen eigenen Knopf. Deine vier anderen Plätze bleiben frei.
 - Beim Auslösen der ultimativen Fähigkeit erscheint am Bildrand kurz das Porträt deiner Klasse. In den Einstellungen abschaltbar.
 - Controller im Kampf: linker Stick läuft, rechter Stick zielt (Auslenkung = Entfernung), RT greift an, LT, LB, RB und A wirken Fähigkeiten, Y die Ultimative, die Menü-Taste pausiert. Zielhilfe, Vibration und Totzone stehen in den Einstellungen.
+- Controller in allen Menüs: Steuerkreuz oder linker Stick wählt aus, A bestätigt, B geht zurück, LB und RB wechseln die Reiter, der rechte Stick scrollt. X legt Items an und ab und nimmt Talentpunkte zurück.
+- Schnellmenüs am Controller: Das Steuerkreuz öffnet im Kampf Talente, Inventar, Shop und Quests, die Ansicht-Taste zeigt alle Menüs. Namen schreibst du mit einer Bildschirmtastatur.
 
 ### Balance
 - Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.

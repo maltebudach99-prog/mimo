@@ -7,9 +7,16 @@
   // Umzug 0.3.3: Spielstand aus dem Adress-Fragment (#umzug=…) holen und das Fragment SOFORT aus der Adresse entfernen
   const transferPayload = G.saveTransfer.takeFromLocation(window.location, window.history);
 
-  // Fokus-Navigation des Titelbildschirms; zuerst angelegt, damit dort keine Spieltaste und kein Menükürzel dazwischenkommt
+  // Fokus-Navigation (Titelbildschirm: Tastatur und Controller, Spielmenüs: Controller); zuerst angelegt, damit auf dem
+  // Titelbildschirm keine Spieltaste und kein Menükürzel dazwischenkommt
+  G.controls.watchInput();
   let title = null;
-  const focusNav = new G.FocusNav({ isActive: () => !!title && title.isOpen, root: () => title.focusRoot(), onBack: () => title.back() });
+  const focusNav = new G.FocusNav({
+    isActive: () => !!title && title.isOpen,
+    root: () => (G.padKeyboard.isOpen() ? G.padKeyboard.root : title.isOpen ? title.focusRoot() : topMenu()),
+    onBack: () => menuBack(),
+    onText: (field) => G.padKeyboard.open(field),
+  });
 
   // ----- Canvas -----
   const canvas = document.getElementById('game');
@@ -423,12 +430,14 @@
     controls: G.controls,
     input,
     settings,
-    isPlaying: () => !loop.paused,
+    isPlaying: () => !loop.paused && !G.confirmDialog.isOpen(),
     onPress(action) {
-      if (action === 'pause') return togglePause();
+      if (PAD_ACTIONS[action]) return PAD_ACTIONS[action]();
       const slot = loop.paused ? -1 : G.controlData.abilityActions.indexOf(action);
       if (slot >= 0) abilities.queueCast(slot);
     },
+    onNav: (dir) => focusNav.move(dir),
+    onScroll: (px) => focusNav.scroll(px),
     onConnect: () => G.toast(G.t('controller.connected'), 'info'),
     onUnsupported: () => G.toast(G.t('controller.unsupported'), 'error', 8000),
     onLost() {
@@ -438,14 +447,64 @@
   });
   loop.onFrame = () => gamepad.poll();
 
+  // Controller-Knöpfe außerhalb der Fähigkeiten. Schnellmenüs wirken nur im Kampf (padContext), der Rest steht in focusNav.
+  const openIfPlaying = (menu) => { if (!loop.paused) menu.open(); };
+  const PAD_ACTIONS = {
+    pause: () => togglePause(),
+    menuOverview: () => { if (!title.isOpen) menuOverview.toggle(); },
+    menuSkills: () => openIfPlaying(skillMenu),
+    menuInventory: () => openIfPlaying(inventoryMenu),
+    menuShop: () => openIfPlaying(shopMenu),
+    menuJournal: () => openIfPlaying(journalMenu),
+    menuWorlds: () => openIfPlaying(worldMenu),
+    menuCompanions: () => openIfPlaying(companionMenu),
+    menuCrafting: () => openIfPlaying(craftingMenu),
+    menuPrestige: () => openIfPlaying(prestigeMenu),
+    menuPatchnotes: () => openIfPlaying(patchNotesMenu),
+    menuSettings: () => { if (!loop.paused) saveMenu.toggleSettings(); },
+    confirm: () => { if (performance.now() >= guardUntil) focusNav.activate(); },
+    back: () => focusNav.back(),
+    tabNext: () => focusNav.tab(1),
+    tabPrev: () => focusNav.tab(-1),
+    itemAction: () => focusNav.context(),
+  };
+
+  // Oberstes sichtbares Fenster (höchste Ebene, bei Gleichstand das spätere im Dokument)
+  let overlays = [];
+  function topMenu() {
+    let top = null;
+    let z = -1;
+    for (const el of overlays) {
+      if (el.classList.contains('hidden')) continue;
+      const n = Number(getComputedStyle(el).zIndex) || 0;
+      if (n < z) continue;
+      top = el;
+      z = n;
+    }
+    return top && top === shopMenu.root && shopMenu.stageOpen() ? shopMenu.stage : top;
+  }
+
+  let guardUntil = 0; // bis dahin löst A nichts aus
+
+  // B am Controller: schließt genau eine Ebene. Klassenwahl, Stufenaufstieg und Niederlage brauchen eine Entscheidung.
+  function menuBack() {
+    if (G.padKeyboard.isOpen()) return G.padKeyboard.close();
+    if (title.isOpen) return title.back();
+    if (G.confirmDialog.isOpen()) return G.confirmDialog.cancel();
+    const open = menus.find((m) => m.isOpen);
+    if (open) (open.back || open.close).call(open);
+    else if (saveMenu.isOpen) saveMenu.back();
+  }
+
   // Menü-Taste: Pause öffnen/schließen; offene Abfragen und Menüs schließt sie ebenfalls
   function togglePause() {
     if (title.isOpen) return;
+    if (G.padKeyboard.isOpen()) return G.padKeyboard.close();
     if (G.confirmDialog.isOpen()) return G.confirmDialog.cancel();
     const open = menus.find((m) => m.isOpen);
     if (open) open.close();
     else if (saveMenu.isOpen) saveMenu.close();
-    else if (!loop.paused) saveMenu.open();
+    else if (!loop.paused || !player.classId) saveMenu.open(); // auch bei der Klassenwahl (Spielstand importieren)
   }
 
   // ----- Speichersystem -----
@@ -830,7 +889,13 @@
       } else saveManager.save('patchnotes');
     },
   });
-  menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu);
+  const menuOverview = new G.MenuOverview({ loop, input, canOpen: () => !loop.paused && canOpenMenu() });
+  menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview);
+  overlays = [...document.querySelectorAll('.overlay')]; // alle Fenster sind jetzt angelegt
+  focusNav.watch(overlays, (el) => {
+    // Fenster, die mitten im Kampf aufgehen: A kurz sperren, sonst wählt ein laufender Tastendruck blind etwas aus
+    if (el.id === 'upgrade-choice' || el.id === 'defeat') guardUntil = performance.now() + G.controlData.pad.guard;
+  });
 
   progression.onLevelUp = (level, gained) => {
     events.emit('levelUp', { level, gained });
@@ -926,6 +991,7 @@
     companionMenu.close();
     craftingMenu.close();
     prestigeMenu.close();
+    menuOverview.close();
     patchNotesMenu.close(true); // ohne als gesehen zu markieren
     patchNotes.markNewPlayer(); // ganz neuer Spielstand: kein Popup für die aktuelle Version
     inventory.refresh();
@@ -1103,5 +1169,5 @@
   if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, aim };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim };
 })();

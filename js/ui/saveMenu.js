@@ -51,6 +51,9 @@
       });
       document.getElementById('menu-button').addEventListener('click', () => this.toggle());
       this.importFile.addEventListener('change', () => this._importFromFile());
+      // „Datei wählen“ ist ein <label>: per Tastatur genauso auslösen
+      const fileLabel = this.importFile.closest('label');
+      if (fileLabel) fileLabel.addEventListener('keydown', (e) => { if (G.controls.matches(e, 'confirm')) fileLabel.click(); });
       window.addEventListener('keydown', (e) => this._onKeyDown(e));
       if (this.settings) this._bindSettings();
     }
@@ -132,6 +135,12 @@
       this.loop.setPaused(false, 'menu');
     }
 
+    // Eine Ebene zurück: Unteransicht → Hauptansicht → schließen
+    back() {
+      if (this.currentView === 'main' || this.settingsOnly) this.close();
+      else this.showView('main');
+    }
+
     toggle() {
       if (this.isOpen) this.close();
       else this.open();
@@ -172,8 +181,8 @@
       if (!G.controls.matches(e, 'back')) return;
       e.preventDefault();
       if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
-      else if (this.isOpen && this.currentView !== 'main') this.showView('main');
-      else this.toggle();
+      else if (this.isOpen) this.back();
+      else this.open();
     }
 
     async handleAction(action) {
@@ -195,8 +204,7 @@
           this.showView('import');
           break;
         case 'back':
-          if (this.settingsOnly) this.close();
-          else this.showView('main');
+          this.back();
           break;
         case 'copy-export':
           await this._copyExport();

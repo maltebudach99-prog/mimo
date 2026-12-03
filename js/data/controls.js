@@ -4,6 +4,8 @@
 //            Dieselbe Taste darf in verschiedenen Bereichen vorkommen, nur nicht zweimal im selben (global gilt überall mit).
 //   keys     Tastatur, KeyboardEvent.code (unabhängig vom Tastaturlayout)
 //   pad      Controller, Namen aus padButtons
+//   padContext  abweichender Bereich am Controller (Schnellmenüs: Steuerkreuz öffnet nur im Kampf, im Menü wählt es aus)
+//   padOnly  nur am Controller belegbar; keyFixed: am Controller fest der linke Stick, nur Tastatur belegbar
 //   fixed    nicht umbelegbar (Zurück, Debug, Menü-Navigation)
 // Die Maus bleibt fest: linke Maustaste = Angriff, Mauszeiger = Zielen.
 (function () {
@@ -17,10 +19,10 @@
 
   const actions = {
     // Kampf
-    moveUp: { context: 'game', keys: ['KeyW', 'ArrowUp'], pad: [] }, // Controller: linker Stick
-    moveDown: { context: 'game', keys: ['KeyS', 'ArrowDown'], pad: [] },
-    moveLeft: { context: 'game', keys: ['KeyA', 'ArrowLeft'], pad: [] },
-    moveRight: { context: 'game', keys: ['KeyD', 'ArrowRight'], pad: [] },
+    moveUp: { context: 'game', keys: ['KeyW', 'ArrowUp'], pad: [], keyFixed: true }, // Controller: linker Stick
+    moveDown: { context: 'game', keys: ['KeyS', 'ArrowDown'], pad: [], keyFixed: true },
+    moveLeft: { context: 'game', keys: ['KeyA', 'ArrowLeft'], pad: [], keyFixed: true },
+    moveRight: { context: 'game', keys: ['KeyD', 'ArrowRight'], pad: [], keyFixed: true },
     attack: { context: 'game', keys: [], pad: ['RT'] }, // gehalten = Dauerangriff
     ability1: { context: 'game', keys: ['Digit1', 'KeyQ'], pad: ['LT'] },
     ability2: { context: 'game', keys: ['Digit2', 'KeyE'], pad: ['LB'] },
@@ -28,20 +30,23 @@
     ability4: { context: 'game', keys: ['Digit4', 'KeyF'], pad: ['A'] },
     ultimate: { context: 'game', keys: ['Digit5', 'KeyG'], pad: ['Y'] },
     // Pause: am Controller die Menü-Taste; auf der Tastatur übernimmt das die Zurück-Taste (Esc)
-    pause: { context: 'global', keys: [], pad: ['Menu'] },
+    pause: { context: 'global', keys: [], pad: ['Menu'], padOnly: true },
+    menuOverview: { context: 'global', keys: [], pad: ['View'], padOnly: true }, // alle Menüs auf einen Blick
     // Menüs öffnen/schließen
-    menuSkills: { context: 'global', keys: ['KeyK'], pad: [] },
-    menuInventory: { context: 'global', keys: ['KeyI'], pad: [] },
-    menuShop: { context: 'global', keys: ['KeyB'], pad: [] },
-    menuJournal: { context: 'global', keys: ['KeyJ'], pad: [] },
-    menuWorlds: { context: 'global', keys: ['KeyM'], pad: [] },
-    menuCompanions: { context: 'global', keys: ['KeyC'], pad: [] },
-    menuCrafting: { context: 'global', keys: ['KeyH'], pad: [] },
-    menuPrestige: { context: 'global', keys: ['KeyP'], pad: [] },
-    menuPatchnotes: { context: 'global', keys: ['KeyN'], pad: [] },
-    menuSettings: { context: 'global', keys: ['KeyO'], pad: [] },
+    menuSkills: { context: 'global', padContext: 'game', keys: ['KeyK'], pad: ['Up'] },
+    menuInventory: { context: 'global', padContext: 'game', keys: ['KeyI'], pad: ['Right'] },
+    menuShop: { context: 'global', padContext: 'game', keys: ['KeyB'], pad: ['Down'] },
+    menuJournal: { context: 'global', padContext: 'game', keys: ['KeyJ'], pad: ['Left'] },
+    menuWorlds: { context: 'global', padContext: 'game', keys: ['KeyM'], pad: [] },
+    menuCompanions: { context: 'global', padContext: 'game', keys: ['KeyC'], pad: [] },
+    menuCrafting: { context: 'global', padContext: 'game', keys: ['KeyH'], pad: [] },
+    menuPrestige: { context: 'global', padContext: 'game', keys: ['KeyP'], pad: [] },
+    menuPatchnotes: { context: 'global', padContext: 'game', keys: ['KeyN'], pad: [] },
+    menuSettings: { context: 'global', padContext: 'game', keys: ['KeyO'], pad: [] },
     // In Menüs
     tabNext: { context: 'menu', keys: ['KeyT'], pad: ['RB'] },
+    tabPrev: { context: 'menu', keys: [], pad: ['LB'], padOnly: true },
+    itemAction: { context: 'menu', keys: [], pad: ['X'], padOnly: true }, // Item an-/ablegen, Talentpunkt entfernen
     back: { context: 'menu', keys: ['Escape'], pad: ['B'], fixed: true },
     confirm: { context: 'menu', keys: ['Enter', 'Space'], pad: ['A'], fixed: true },
     submitText: { context: 'menu', keys: ['Enter', 'NumpadEnter'], pad: [], fixed: true }, // in Textfeldern (Leertaste schreibt)
@@ -73,6 +78,8 @@
     pad: Object.freeze({
       assistAngle: 8, assistStrength: 0.7, assistRange: 700, aimMin: 60, aimMax: 650, aimIdle: 250,
       deadzoneMin: 0.05, deadzoneMax: 0.5, triggerPress: 0.35,
+      navStick: 0.5, navDelay: 380, navRepeat: 110, scrollSpeed: 1100, // Menüs: Stick-Schwelle, Wiederholung (ms), Scrollen (px/s)
+      guard: 500, // so lange (ms) löst A bei plötzlich erscheinenden Fenstern (Stufenaufstieg, Niederlage) nichts aus
     }),
   });
 })();

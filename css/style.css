@@ -832,6 +832,22 @@ body.touch .hud-buttons { max-width: calc(100vw - 230px); }
 /* Während der Klassenwahl nur das Menü (Import eines Spielstands) zugänglich lassen */
 body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: none; }
 
+/* Controller: Auswahl immer deutlich sichtbar, Platz zu klebenden Feldern beim Scrollen */
+body[data-device="pad"] :is(.overlay, #title, #shop-stage) :focus {
+  outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 7px rgba(180, 140, 255, 0.65); scroll-margin: 70px 24px;
+}
+body[data-device="pad"] .talent:focus { scroll-margin-bottom: 230px; }
+body[data-device="pad"] .talent-tier.locked .talent-items:focus-within { opacity: 0.85; }
+#menu-overview { z-index: 9; }
+.overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.overview-grid button { display: flex; align-items: center; gap: 12px; text-align: left; }
+.overview-icon { width: 28px; font-size: 22px; text-align: center; font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
+#pad-keyboard { z-index: 25; }
+#pad-keyboard .panel { width: min(760px, calc(100vw - 32px)); }
+.pad-text { margin: 0 0 12px; padding: 10px 14px; font-size: 20px; min-height: 1.3em; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; }
+.pad-keys { display: flex; gap: 6px; margin-top: 6px; }
+.pad-keys button { flex: 1; min-width: 0; padding: 10px 4px; }
+
 /* ----- Patchnotes (gleicher Kartenstil wie Quests) ----- */
 .pn-intro { margin: 0 0 12px; color: #c9d1d9; }
 .pn-card { padding: 14px 16px; margin-bottom: 12px; border-radius: 12px; background: #0d1118; border: 1px solid #232a37; border-left: 4px solid #484f58; }

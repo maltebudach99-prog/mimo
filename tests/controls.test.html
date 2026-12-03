@@ -36,6 +36,7 @@
     const G = W && W.G;
     const g = G && G.game;
     const doc = W && W.document;
+    const tick = async () => { await wait(30); if (pads.length) P.poll(); }; // MutationObserver und Promises abwarten, ein Bild ohne Eingabe
     const errors = [];
     if (W) W.addEventListener('error', (e) => errors.push(e.message));
     const key = (code, type = 'keydown', opt) => { const e = new W.KeyboardEvent(type, Object.assign({ code, bubbles: true, cancelable: true }, opt)); (doc.activeElement || doc.body).dispatchEvent(e); return e; };
@@ -66,7 +67,7 @@
     await test('Standardbelegung: gleiche Tasten wie bisher, keine Widersprüche', () => {
       const old = { moveUp: 'KeyW,ArrowUp', moveDown: 'KeyS,ArrowDown', moveLeft: 'KeyA,ArrowLeft', moveRight: 'KeyD,ArrowRight', ability1: 'Digit1,KeyQ', ability2: 'Digit2,KeyE', ability3: 'Digit3,KeyR', ability4: 'Digit4,KeyF', ultimate: 'Digit5,KeyG', menuSkills: 'KeyK', menuInventory: 'KeyI', menuShop: 'KeyB', menuJournal: 'KeyJ', menuWorlds: 'KeyM', menuCompanions: 'KeyC', menuCrafting: 'KeyH', menuPrestige: 'KeyP', menuPatchnotes: 'KeyN', menuSettings: 'KeyO', tabNext: 'KeyT', back: 'Escape', debug: 'F3' };
       for (const a of Object.keys(old)) assert(C.keys(a).join() === old[a], a + ': ' + C.keys(a));
-      const pad = { attack: 'RT', ability1: 'LT', ability2: 'LB', ability3: 'RB', ability4: 'A', ultimate: 'Y', back: 'B', pause: 'Menu' };
+      const pad = { attack: 'RT', ability1: 'LT', ability2: 'LB', ability3: 'RB', ability4: 'A', ultimate: 'Y', back: 'B', pause: 'Menu', menuOverview: 'View', menuSkills: 'Up', menuInventory: 'Right', menuShop: 'Down', menuJournal: 'Left', tabPrev: 'LB', tabNext: 'RB', itemAction: 'X' };
       for (const a of Object.keys(pad)) assert(C.pad(a).join() === pad[a], a + ': ' + C.pad(a));
       for (const d of ['keys', 'pad']) assert(!C.conflicts(d).length, d + ': ' + JSON.stringify(C.conflicts(d)));
       assert(D.abilityActions.indexOf('ultimate') === G.abilityData.ULTIMATE_SLOT, 'Platz der Ultimativen');
@@ -246,7 +247,7 @@
       assert(cast.join() === '0,1,2,3,4', cast.join());
       tap(pad, 'X');
       tap(pad, 'B');
-      assert(cast.length === 5 && !g.loop.paused, 'X/B tun im Kampf noch nichts');
+      assert(cast.length === 5 && !g.loop.paused, 'X/B tun im Kampf nichts');
       set(pad, 'RT', 0.2);
       P.poll();
       assert(!g.input.attackHeld(), 'Auslöser zu früh');
@@ -263,7 +264,10 @@
       set(pad, 'A', 0);
       g.saveMenu.open();
       P.poll();
-      tap(pad, 'A');
+      set(pad, 'LT', 1);
+      P.poll();
+      set(pad, 'LT', 0);
+      P.poll();
       assert(!g.input.attackHeld() && cast.length === 5, 'in der Pause');
       g.saveMenu.close();
       set(pad, 'RT', 0);
@@ -376,6 +380,282 @@
       g.settings.set('vibration', true);
       g.input.aimSource = 'mouse';
       assert(!P.rumble(1, 100) && calls.length === 1, 'mit Maus');
+    });
+
+    // ---------- Menüs per Controller ----------
+    const focusOk = () => {
+      const el = doc.activeElement;
+      const root = g.focusNav.root();
+      assert(root && root.contains(el) && el !== root && el.getClientRects().length, 'kein Fokus: ' + (el && (el.id || el.tagName)) + ' in ' + (root && root.id));
+      const s = W.getComputedStyle(el);
+      assert(s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 3, 'Fokus nicht sichtbar: ' + (el.id || el.className));
+      return el;
+    };
+    // Alles per Steuerkreuz erreichbar? Breitensuche über die Richtungen
+    const reachable = (max = 60) => {
+      const nav = g.focusNav;
+      const all = nav.items();
+      const seen = new Set([doc.activeElement]);
+      const queue = [doc.activeElement];
+      while (queue.length) {
+        const el = queue.shift();
+        for (const d of ['left', 'right', 'up', 'down']) {
+          if (el.type === 'range' && (d === 'left' || d === 'right')) continue;
+          el.focus();
+          nav.move(d);
+          const n = doc.activeElement;
+          if (!seen.has(n)) { seen.add(n); queue.push(n); }
+        }
+      }
+      const miss = nav.items().filter((x) => !seen.has(x));
+      assert(!miss.length, 'nicht erreichbar: ' + miss.slice(0, 5).map((x) => x.id || x.className || x.textContent).join(', '));
+      return all.length;
+    };
+
+    await test('Menüs: jedes öffnen → Fokus sichtbar, alles erreichbar, B schließt, kein Knopf wirkt durch', async () => {
+      pads = [pad];
+      const counts = [];
+      const direct = { Up: g.skillMenu, Right: g.inventoryMenu, Down: g.shopMenu, Left: g.journalMenu, View: g.menuOverview, Menu: g.saveMenu };
+      for (const b of Object.keys(direct)) {
+        tap(pad, b);
+        assert(direct[b].isOpen, b + ' öffnet nicht');
+        await tick();
+        focusOk();
+        counts.push(reachable());
+        tap(pad, 'B');
+        assert(!direct[b].isOpen && !g.loop.paused, b + ': B schließt nicht');
+      }
+      for (const m of ['worldMenu', 'companionMenu', 'craftingMenu', 'prestigeMenu', 'patchNotesMenu']) {
+        tap(pad, 'View');
+        await tick();
+        const btn = [...g.menuOverview.root.querySelectorAll('button')].find((b) => b.dataset.button === { worldMenu: 'worlds', companionMenu: 'companions', craftingMenu: 'crafting', prestigeMenu: 'prestige', patchNotesMenu: 'patchnotes' }[m] + '-button');
+        btn.focus();
+        tap(pad, 'A');
+        assert(g[m].isOpen && !g.menuOverview.isOpen, m + ' aus der Übersicht');
+        await tick();
+        focusOk();
+        counts.push(reachable());
+        tap(pad, 'B');
+        assert(!g[m].isOpen && !g.loop.paused, m + ': B');
+      }
+      return counts.join('/') + ' Elemente';
+    });
+
+    await test('Menüs: Schultertasten wechseln Reiter in beide Richtungen (Fähigkeiten, Quests, Crafting, Inventar)', async () => {
+      for (const m of ['skillMenu', 'journalMenu', 'craftingMenu']) {
+        g[m].open();
+        await tick();
+        const t = g[m].tab;
+        tap(pad, 'RB');
+        const t2 = g[m].tab;
+        assert(t2 !== t, m + ' RB');
+        await tick();
+        assert(focusOk().classList.contains('active'), m + ': Fokus auf dem Reiter');
+        tap(pad, 'LB');
+        assert(g[m].tab === t, m + ' LB');
+        tap(pad, 'B');
+      }
+      g.inventoryMenu.open();
+      tap(pad, 'RB');
+      assert(g.inventoryMenu.filter.rarity === 'normal', 'Filter');
+      tap(pad, 'LB');
+      tap(pad, 'B');
+    });
+
+    await test('Inventar: Tooltip bei Auswahl, A wählt, X legt an und ab, Fokus bleibt auf dem Item', async () => {
+      const I = g.inventoryMenu;
+      const item = g.itemGen.generate({ rarity: 'epic', ilvl: 5, classId: 'mage' });
+      g.inventory.add(item, true);
+      I.open();
+      await tick();
+      const cell = () => I.gridEl.querySelector(`[data-id="${item.id}"]`);
+      cell().focus();
+      assert(!I.tooltip.classList.contains('hidden') && I.tooltip.dataset.id === item.id, 'Tooltip');
+      tap(pad, 'A');
+      await tick();
+      assert(I.selectedId === item.id && doc.activeElement === cell(), 'Auswahl/Fokus');
+      tap(pad, 'X');
+      await tick();
+      assert(g.inventory.isEquipped(item.id) && doc.activeElement === cell(), 'anlegen');
+      tap(pad, 'X');
+      assert(!g.inventory.isEquipped(item.id), 'ablegen');
+      I._enterCleanup();
+      tap(pad, 'B');
+      assert(I.isOpen && !I.cleanupMode, 'B beendet erst das Aufräumen');
+      const sel = doc.getElementById('inv-sort');
+      sel.focus();
+      tap(pad, 'A');
+      assert(I.sort === sel.value && sel.selectedIndex === 1, 'Auswahlfeld');
+      tap(pad, 'B');
+      assert(!I.isOpen, 'zu');
+    });
+
+    await test('Talentbaum: Auswahl zeigt das Detailfeld, A vergibt, X entfernt; Maus-Rechtsklick ändert nichts', async () => {
+      const M = g.skillMenu;
+      const old = g.progression.level;
+      g.progression.level = 60;
+      M.open('talents');
+      await tick();
+      const id = G.talentData && g.talents.trees()[0].tiers[0][0].id;
+      const btn = () => M.content.querySelector(`[data-talent="${id}"]`);
+      btn().focus();
+      assert(M.selected === id && M.content.querySelector('.talent-detail strong').textContent.length > 1, 'Detail');
+      const before = g.talents.points(id);
+      tap(pad, 'A');
+      await tick();
+      assert(g.talents.points(id) === before + 1 && doc.activeElement === btn(), 'A: ' + g.talents.points(id));
+      tap(pad, 'X');
+      await tick();
+      assert(g.talents.points(id) === before, 'X');
+      tap(pad, 'A');
+      C.setDevice('keys');
+      btn().dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true }));
+      btn().click();
+      assert(g.talents.points(id) === before + 1, 'Maus verändert Punkte');
+      C.setDevice('pad');
+      g.talents.remove(id);
+      M.close();
+      g.progression.level = old;
+    });
+
+    await test('Shop: A überspringt die Animation, danach ist „Behalten“ gewählt, B schließt Ergebnis und Shop', async () => {
+      const S = g.shopMenu;
+      g.progression.glueglue = 1e6;
+      tap(pad, 'Down');
+      await tick();
+      S.chestsEl.querySelector('[data-open]:not(:disabled)').focus();
+      tap(pad, 'A');
+      assert(S.animating, 'öffnet nicht');
+      await tick();
+      tap(pad, 'A');
+      await tick();
+      assert(!S.animating && focusOk().dataset.action === 'keep', 'Ergebnis');
+      tap(pad, 'B');
+      assert(S.isOpen && !S.stageOpen(), 'Ergebnis zu');
+      tap(pad, 'B');
+      assert(!S.isOpen && !g.loop.paused, 'Shop zu');
+    });
+
+    await test('Einstellungen: Regler per Links/Rechts, Häkchen mit A; B geht eine Ebene zurück', async () => {
+      g.saveMenu.toggleSettings();
+      await tick();
+      const range = doc.querySelector('[data-setting="deadzone"]');
+      range.focus();
+      const v = g.settings.get('deadzone');
+      tap(pad, 'Right');
+      near(g.settings.get('deadzone'), v + 0.05, 1e-9, 'Regler');
+      tap(pad, 'Left');
+      const check = doc.querySelector('[data-setting="screenShake"]');
+      check.focus();
+      const c = g.settings.get('screenShake');
+      tap(pad, 'A');
+      assert(g.settings.get('screenShake') === !c, 'Häkchen');
+      tap(pad, 'A');
+      tap(pad, 'B');
+      assert(g.saveMenu.isOpen && g.saveMenu.currentView === 'main', 'eine Ebene');
+      tap(pad, 'B');
+      assert(!g.loop.paused, 'zu');
+    });
+
+    await test('Name per Bildschirmtastatur: schreiben, löschen, höchstens 20 Zeichen, speichern', async () => {
+      g.journalMenu.open('profile');
+      await tick();
+      const field = doc.getElementById('journal-name');
+      field.focus();
+      tap(pad, 'A');
+      await tick();
+      assert(G.padKeyboard.isOpen() && focusOk().textContent === 'A', 'öffnet nicht');
+      reachable();
+      for (let i = 0; i < 25; i++) tap(pad, 'X');
+      assert(field.value === '', 'löschen: ' + field.value);
+      const press = (t) => { [...G.padKeyboard.root.querySelectorAll('button')].find((b) => b.textContent === t).focus(); tap(pad, 'A'); };
+      press('Ü'); press('B'); press('Groß/klein'); await tick(); press('ß');
+      assert(field.value === 'ÜBß', field.value);
+      for (let i = 0; i < 25; i++) press('x');
+      assert(field.value.length === 20, 'Länge');
+      tap(pad, 'B');
+      assert(!G.padKeyboard.isOpen() && g.journalMenu.isOpen, 'B schließt nur die Tastatur');
+      doc.getElementById('journal-name-save').focus();
+      tap(pad, 'A');
+      assert(g.stats.playerName.startsWith('ÜBß'), 'Name');
+      tap(pad, 'B');
+    });
+
+    await test('Stufenaufstieg und Niederlage: Fokus da, A erst nach kurzer Sperre, B tut nichts', async () => {
+      const U = g.upgradeChoice;
+      g.upgrades.pending = 1;
+      U.openIfPending();
+      await tick();
+      focusOk();
+      reachable();
+      tap(pad, 'B');
+      tap(pad, 'A');
+      assert(U.isOpen, 'sofort gewählt');
+      await wait(D.pad.guard);
+      tap(pad, 'A');
+      assert(!U.isOpen && !g.loop.paused, 'A wählt nicht');
+      g.waves.callbacks.onDefeat(3);
+      await tick();
+      assert(focusOk().id === 'defeat-retry', 'Niederlage');
+      tap(pad, 'B');
+      tap(pad, 'A');
+      assert(g.loop.paused, 'Sperre');
+      await wait(D.pad.guard);
+      tap(pad, 'A');
+      assert(!g.loop.paused, 'Neustart');
+      g.enemySystem.clear();
+    });
+
+    await test('Hinweis zur Ultimativen und Klassenauswahl per Controller', async () => {
+      const ok = G.confirmDialog({ title: 'T', text: 'Text', confirmLabel: 'Ja' });
+      await tick();
+      assert(focusOk().id === 'confirm-cancel', 'Abfrage');
+      tap(pad, 'Right');
+      tap(pad, 'A');
+      assert((await ok) === true, 'Bestätigen');
+      const sel = doc.getElementById('class-select');
+      g.loop.setPaused(true, 'classSelect');
+      sel.classList.remove('hidden');
+      await tick();
+      focusOk();
+      reachable();
+      tap(pad, 'B');
+      assert(!sel.classList.contains('hidden'), 'B schließt die Klassenwahl');
+      sel.classList.add('hidden');
+      g.loop.setPaused(false, 'classSelect');
+    });
+
+    await test('Stick im Menü: erst loslassen, dann ein Schritt, beim Halten Wiederholung; rechter Stick scrollt', async () => {
+      const moves = [];
+      const orig = P.onNav;
+      P.onNav = (d) => moves.push(d);
+      pad.axes = [0, 1, 0, 0];
+      P.poll();
+      g.skillMenu.open();
+      P.poll();
+      P.poll();
+      assert(!moves.length, 'gehaltener Laufstick wählt');
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+      pad.axes = [0, 1, 0, 0];
+      P.poll();
+      P.poll();
+      assert(moves.join() === 'down', moves.join());
+      await wait(D.pad.navDelay + 20);
+      P.poll();
+      assert(moves.join() === 'down,down', 'Wiederholung');
+      P.onNav = orig;
+      g.skillMenu.close();
+      g.patchNotesMenu.open();
+      await tick();
+      pad.axes = [0, 0, 0, 1];
+      P.poll();
+      await wait(30);
+      P.poll();
+      assert(g.patchNotesMenu.content.scrollTop > 5, 'scrollt nicht');
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+      g.patchNotesMenu.close();
     });
 
     await test('Controller: Trennen pausiert und stoppt alles, neu verbinden geht; unbekannte Zuordnung wird gemeldet', () => {

@@ -153,7 +153,7 @@
         <p class="muted" data-i18n="import.hint">Füge einen Spielstand-Code ein oder wähle eine Spielstand-Datei.</p>
         <textarea id="import-text" rows="6" spellcheck="false" placeholder="MBSAVE2:…" translate="no"></textarea>
         <div class="row">
-          <label class="button"><span data-i18n="import.chooseFile">Datei wählen</span><input type="file" id="import-file" accept=".mbsave,.txt,.json,text/plain,application/json" hidden></label>
+          <label class="button" tabindex="0"><span data-i18n="import.chooseFile">Datei wählen</span><input type="file" id="import-file" accept=".mbsave,.txt,.json,text/plain,application/json" hidden></label>
           <button type="button" data-action="do-import" data-i18n="import.button">Importieren</button>
         </div>
         <p id="import-error" class="error" role="alert"></p>
@@ -202,7 +202,7 @@
       </aside>
       <section class="inv-right">
         <div class="inv-toolbar">
-          <div id="inv-rarity-filter" class="chips">
+          <div id="inv-rarity-filter" class="chips" data-tabs>
             <button type="button" class="chip active" data-rarity="all" data-i18n="inv.filterAll">Alle</button>
             <button type="button" class="chip r-chip-normal" data-rarity="normal" data-i18n="rarity.normal">Normal</button>
             <button type="button" class="chip r-chip-epic" data-rarity="epic" data-i18n="rarity.epic">Episch</button>
@@ -273,7 +273,7 @@
     <div class="journal-panel">
       <header class="journal-head">
         <h1 id="journal-title" data-i18n="journal.title">Quests &amp; Erfolge</h1>
-        <nav id="journal-tabs" class="journal-tabs">
+        <nav id="journal-tabs" class="journal-tabs" data-tabs>
           <button type="button" data-tab="quests" data-i18n="journal.tabQuests">📜 Quests</button>
           <button type="button" data-tab="challenges" data-i18n="journal.tabChallenges">🎯 Herausforderungen</button>
           <button type="button" data-tab="secrets" data-i18n="journal.tabSecrets">🏆 Erfolge</button>
@@ -314,7 +314,7 @@
     <div class="journal-panel">
       <header class="journal-head">
         <h1 id="crafting-title" data-i18n="crafting.title">⚒️ Crafting</h1>
-        <nav id="crafting-tabs" class="journal-tabs">
+        <nav id="crafting-tabs" class="journal-tabs" data-tabs>
           <button type="button" data-tab="recipes" data-i18n="crafting.tabRecipes">📜 Rezepte</button>
           <button type="button" data-tab="upgrade" data-i18n="crafting.tabUpgrade">⬆️ Verbessern</button>
           <button type="button" data-tab="materials" data-i18n="crafting.tabMaterials">🧺 Materialien</button>
@@ -469,6 +469,8 @@
   <script src="js/ui/classSelect.js"></script>
   <script src="js/ui/saveMenu.js"></script>
   <script src="js/ui/focusNav.js"></script>
+  <script src="js/ui/padKeyboard.js"></script>
+  <script src="js/ui/menuOverview.js"></script>
   <script src="js/ui/titleBackdrop.js"></script>
   <script src="js/ui/titleScene.js"></script>
   <script src="js/ui/slotManager.js"></script>
