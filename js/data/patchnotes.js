@@ -23,7 +23,7 @@
           'Controller im Kampf: linker Stick läuft, rechter Stick zielt (Auslenkung = Entfernung), RT greift an, LT, LB, RB und A wirken Fähigkeiten, Y die Ultimative, die Menü-Taste pausiert. Zielhilfe, Vibration und Totzone stehen in den Einstellungen.',
           'Controller in allen Menüs: Steuerkreuz oder linker Stick wählt aus, A bestätigt, B geht zurück, LB und RB wechseln die Reiter, der rechte Stick scrollt. X legt Items an und ab und nimmt Talentpunkte zurück.',
           'Steuerung frei belegen: In den Einstellungen unter „Steuerung belegen“ legst du jede Aktion auf andere Tasten oder Controller-Knöpfe. Ist etwas schon belegt, fragt das Spiel, ob es tauschen soll. „Standard wiederherstellen“ setzt alles zurück.',
-          'Schnellmenüs am Controller: Das Steuerkreuz öffnet im Kampf Talente, Inventar, Shop und Quests, die Ansicht-Taste zeigt alle Menüs. Namen schreibst du mit einer Bildschirmtastatur.',
+          'Schnellmenüs am Controller: Das Steuerkreuz öffnet im Kampf Talente, Inventar, Shop und Quests (die Richtung steht groß im Kampfbild), die Ansicht-Taste zeigt alle Menüs. Namen schreibst du mit einer Bildschirmtastatur.',
         ],
         Balance: [
           'Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.',
@@ -53,6 +53,7 @@
           'Handy hochkant: Einblendungen wie „Welle geschafft!“ passen komplett auf den Bildschirm und liegen nicht mehr unter den Menüknöpfen. Der Hinweis auf freie Talentpunkte überdeckt die Ausrüstungsleiste nicht mehr.',
           'Lange Hinweise und Abfragen zeigen ihre Knöpfe immer an, nur der Text scrollt.',
           'Über das Menü kommst du zurück zum Titelbildschirm.',
+          'Im Shop sind die Kaufknöpfe auch auf kleineren Bildschirmen ganz zu sehen, und im Inventar bleibt der Schließen-Knopf immer oben rechts.',
           'Tastennamen und Symbole passen jetzt zu dem, womit du gerade spielst: Tastatur, Xbox- oder PlayStation-Controller, Touch. Am Handy stehen keine Tasten und keine „Mausposition“ mehr in den Texten.',
           'Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.',
           'Beim Importieren bleiben deine Einstellungen auf diesem Gerät erhalten, und die Ranglisten werden zusammengeführt.',

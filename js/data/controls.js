@@ -64,9 +64,10 @@
   };
 
   // Beschriftungen (nur Anzeige, js/core/controlTexts.js). Kleingeschriebene Namen sind Textbausteine (G.t)
+  // Hinter den Dreiecken links/rechts steht unsichtbar U+FE0E: Dreieck als Schriftzeichen statt als buntes Emoji
   const padNames = {
-    xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', View: 'view', Menu: 'menu', LS: 'LS', RS: 'RS', Up: '✚↑', Down: '✚↓', Left: '✚←', Right: '✚→' },
-    playstation: { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Create', Menu: 'Options', LS: 'L3', RS: 'R3', Up: '✚↑', Down: '✚↓', Left: '✚←', Right: '✚→' },
+    xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', View: 'view', Menu: 'menu', LS: 'LS', RS: 'RS', Up: '✚▲', Down: '✚▼', Left: '✚◀︎', Right: '✚▶︎' },
+    playstation: { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Create', Menu: 'Options', LS: 'L3', RS: 'R3', Up: '✚▲', Down: '✚▼', Left: '✚◀︎', Right: '✚▶︎' },
   };
   const keySymbols = { Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
   const keyTexts = { Space: 'space', Enter: 'enter', ShiftLeft: 'shift', ShiftRight: 'shift', ControlLeft: 'ctrl', ControlRight: 'ctrl', AltLeft: 'alt', AltRight: 'alt' };

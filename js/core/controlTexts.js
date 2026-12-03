@@ -1,6 +1,6 @@
 // Namen und Symbole der Steuerung passend zum zuletzt benutzten Gerät (Tastatur, Xbox, PlayStation, Touch) und zur Belegung.
 // Nie Tastennamen in Texte schreiben, sondern:
-//   Canvas/Meldungen  G.controlText.hint('menuSkills') → „[K]“, „[✚↑]“ oder am Handy das Symbol des Knopfes
+//   Canvas/Meldungen  G.controlText.hint('menuSkills') → „[K]“, „[✚▲]“ oder am Handy das Symbol des Knopfes
 //                     G.controlText.tag('menuSkills')  → „ [K]“ oder leer (am Handy)
 //   DOM               <… data-control-text="name"> (TEXTS unten), wird beim Geräte- oder Belegungswechsel nur dann neu gesetzt
 // Alles wird zwischengespeichert; im Game Loop entsteht kein neuer Text.

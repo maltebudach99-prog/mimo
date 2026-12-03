@@ -398,7 +398,7 @@
       pads = [pad];
       tap(pad, 'X');
       assert(C.device === 'pad' && C.padType === 'xbox' && hud() === 'LT,LB,RB,A,Y', hud());
-      assert(T.hint('menuSkills') === '[✚↑]' && T.hint('menuPrestige') === '[Ansicht-Taste]' && T.tag('menuPrestige') === '', T.hint('menuPrestige'));
+      assert(T.hint('menuSkills') === '[✚▲]' && T.hint('menuPrestige') === '[Ansicht-Taste]' && T.tag('menuPrestige') === '', T.hint('menuPrestige'));
       const id = pad.id;
       pad.id = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';
       tap(pad, 'X');
@@ -435,6 +435,25 @@
       mv(130);
       assert(C.device === 'keys', 'Maus');
       tap(pad, 'X');
+    });
+
+    await test('1280×800: Inventar-Schließen in der ersten Zeile, Kaufknöpfe im Shop auch mit der Maus ganz sichtbar', async () => {
+      frame.style.height = '800px';
+      C.setDevice('keys');
+      g.inventoryMenu.open();
+      await wait(300);
+      const r = (el) => el.getBoundingClientRect();
+      const close = r(doc.getElementById('inv-close'));
+      const chips = r(doc.getElementById('inv-rarity-filter'));
+      assert(Math.abs(close.top - chips.top) < 12 && close.left > r(doc.getElementById('inv-cleanup')).right, 'Schließen-Knopf');
+      assert(r(doc.getElementById('inv-cleanup')).top < chips.bottom, 'Aufräumen umgebrochen');
+      g.inventoryMenu.close();
+      g.shopMenu.open();
+      await wait(300);
+      for (const card of g.shopMenu.chestsEl.children) assert(r(card.querySelector('.shop-buy')).bottom <= r(card).bottom, 'Kaufknopf abgeschnitten');
+      g.shopMenu.close();
+      frame.style.height = '';
+      C.setDevice('pad');
     });
 
     // ---------- Menüs per Controller ----------

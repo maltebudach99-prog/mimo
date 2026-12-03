@@ -119,6 +119,9 @@
 
 
   const EQUIP_RIGHT = 358; // so weit reicht die Ausrüstungsleiste samt Inventar-Füllstand
+  const EQUIP_RIGHT_PAD = 430; // am Controller ist die Schrift dort größer
+  // Texte mit Tastenhinweis: am Controller größer, damit man die Richtung des Steuerkreuzes erkennt
+  const onPad = () => G.controls.device === 'pad';
   const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
@@ -220,7 +223,7 @@
         ctx.fillText('–', x + size / 2, y0 + size / 2);
       }
 
-      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.font = onPad() ? 'bold 14px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.lineWidth = 3;
@@ -235,7 +238,7 @@
     const points = player.talents && player.talents.trees().length ? player.talents.availablePoints() : 0;
     if (points > 0) {
       const pulse = 0.6 + 0.4 * Math.sin(pulseTime * 5);
-      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.font = onPad() ? 'bold 18px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.globalAlpha = pulse;
@@ -245,7 +248,7 @@
       // Über der Fähigkeitenleiste; ohne Mana liegt die Ausrüstungsleiste tiefer → Text rechts daneben halten
       const half = ctx.measureText(txt).width / 2 + 2;
       let tx = x0 + total / 2;
-      if (player.maxMana <= 0) tx = Math.max(tx, EQUIP_RIGHT + half);
+      if (player.maxMana <= 0) tx = Math.max(tx, (onPad() ? EQUIP_RIGHT_PAD : EQUIP_RIGHT) + half);
       tx = Math.min(tx, viewW - 6 - half);
       ctx.strokeText(txt, tx, y0 - 8);
       ctx.fillStyle = '#ffd23f';
@@ -285,7 +288,7 @@
     }
     // Inventar-Füllstand
     const full = inventory.isFull();
-    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.font = onPad() ? 'bold 15px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
@@ -333,9 +336,9 @@
     ctx.fillRect(x - 8, y - 4, w + 16, 18 + Math.min(4, active.length) * 30);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillStyle = '#8b949e';
-    ctx.fillText(G.t('hud.quests', { key: G.controlText.tag('menuJournal') }), x, y);
+    ctx.font = onPad() ? 'bold 15px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
+    ctx.fillStyle = onPad() ? '#e6edf3' : '#8b949e';
+    ctx.fillText(G.t('hud.quests', { key: G.controlText.tag('menuJournal') }), x, onPad() ? y - 4 : y);
     y += 16;
     for (let i = 0; i < active.length && i < 4; i++) {
       const info = quests.periodProgress(active[i]);

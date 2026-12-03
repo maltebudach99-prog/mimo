@@ -161,7 +161,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .tot-passive { padding: 4px 8px; border-radius: 6px; background: rgba(255, 122, 217, 0.12); color: #ff9ae4; font-weight: 600; }
 
 .inv-right { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 0; padding: 14px 16px 16px; gap: 10px; }
-.inv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inv-toolbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 42px; }
+.inv-toolbar .inv-close { position: absolute; top: 0; right: 0; } /* immer oben rechts, rutscht nie in eine eigene Zeile */
+.inv-toolbar .chip { padding-left: 9px; padding-right: 9px; }
 .chips { display: flex; gap: 4px; background: #0b0f15; padding: 3px; border-radius: 999px; border: 1px solid #232a37; }
 .chip { border: none; background: transparent; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #8b949e; }
 .chip.active { background: #263042; color: #fff; }
@@ -364,7 +366,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .luck-bar { height: 10px; background: #0b0f15; border-radius: 999px; overflow: hidden; border: 1px solid #2a3140; margin: 6px 0; }
 .luck-fill { height: 100%; width: 0; background: linear-gradient(90deg, #3fb950, #a6f36b); transition: width 0.4s; }
 .luck-help { font-size: 11px; color: #8b949e; }
-.shop-chests { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; padding: 16px 20px 20px; overflow-y: auto; }
+.shop-chests { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); grid-auto-rows: max-content; gap: 14px; padding: 16px 20px 20px; overflow-y: auto; } /* Karten nie stauchen: Kaufknöpfe bleiben sichtbar */
 .shop-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: #0d1118; border: 1px solid #232a37; overflow: hidden; }
 .shop-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 140px; background: radial-gradient(ellipse at 50% 75%, var(--card-glow, transparent), transparent 70%); opacity: 0.4; pointer-events: none; }
 .shop-card > * { position: relative; } /* Inhalt über dem Kartenschein */
@@ -839,6 +841,7 @@ body[data-device="pad"] :is(.overlay, #title, #shop-stage) :focus {
 body[data-device="pad"] .talent:focus { scroll-margin-bottom: 230px; }
 body[data-device="pad"] .talent-tier.locked .talent-items:focus-within { opacity: 0.85; }
 /* Texte je Gerät: Tastenhinweise nur dort, wo es sie gibt */
+body[data-device="pad"] .hud-button .hud-key { font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
 body[data-device="touch"] .hud-key, .hud-key:empty, .pad-hint:empty { display: none; }
 body:not([data-device="keys"]) .keys-only { display: none; }
 #pad-legend {
@@ -851,7 +854,7 @@ body[data-device="pad"]:not(.title-open) #pad-legend { left: 0; right: 0; bottom
 body[data-device="pad"]:not(.title-open) .overlay { bottom: 36px; }
 body[data-device="pad"]:not(.title-open) .panel:not(.skill-panel) { max-height: calc(100vh - 60px); }
 body[data-device="pad"]:not(.title-open) .shop-panel { max-height: calc(100vh - 52px); }
-body[data-device="pad"] .shop-chests { grid-auto-rows: max-content; } /* Karten nicht stauchen: Kaufknöpfe bleiben sichtbar */
+
 body[data-device="pad"]:not(.title-open) :is(.inv-panel, .journal-panel) { height: min(820px, calc(100vh - 52px)); }
 /* Steuerung belegen: Aktion | zwei Tasten | Controller-Knopf */
 #menu.wide .panel { width: min(680px, calc(100vw - 32px)); }

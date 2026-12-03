@@ -32,8 +32,8 @@ geschafft!“); nicht gebaut.
 Bildschirmtastatur), Texte und Symbole je Gerät (`controlTexts`), freie Belegung (`bindingsView`, Speicherformat bleibt 16). Geprüft nur
 mit simuliertem Controller in Edge. Bilder: `Ausgaben/0.4-b2-*.png`. **Nutzer testen lassen:** echter Controller in allen Menüs,
 Belegung, Tastatur/Maus wie gewohnt. Offen: „Datei wählen“ (Import) braucht per Controller je nach Browser doch Maus oder Tastatur.
-**Vorschlag (nicht umgesetzt):** Im Shop sind bei 1280×800 mit der Maus die Kaufknöpfe abgeschnitten; die Regel `grid-auto-rows` in
-`css/style.css` gilt bisher nur am Controller.
+Nachgebessert (1280×800): Kaufknöpfe im Shop auch mit der Maus ganz sichtbar, Inventar-Schließen fest oben rechts, Steuerkreuz-Symbole im
+Kampf-HUD größer. Der Test mit echtem Controller läuft beim Nutzer.
 **B Teil 1 ist abgenommen** (03.12.2026, vom Nutzer mit PS5-Controller getestet: DualSense, Kabel, Opera; `docs/technik.md` Abschnitt 9 „Steuerung“): Aktionen statt fester Tasten, Speicherformat 16 (vollständig für Teil 1 und 2:
 `bindings`, `aimAssist`, `deadzone`, `vibration`), Controller im Kampf. Die Gamepad API ist unter `file://` in Edge verfügbar (geprüft ohne echten
 Controller); Firefox und Chrome waren nicht installiert. Xbox-Controller, Steam Deck und Bluetooth sind noch nicht getestet. Ohne Standard-Zuordnung kommt ein Hinweis statt falscher Knöpfe.
