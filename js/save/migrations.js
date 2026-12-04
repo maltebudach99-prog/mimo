@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 17,
+    CURRENT_VERSION: 18,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -221,6 +221,13 @@
         const had = crystal >= 10 || known || w.current === 'mimo';
         w.keepUnlocked = !had ? [] : stored >= 10 ? ['mimo'] : ['storm', 'mimo'];
         w.notice = had;
+        return save;
+      },
+      // 17 → 18 (Spielversion 0.5): Statistik „Entfesselte besiegt“ (stats.unleashedKilled). Ältere Stände kannten keine
+      // Entfesselten → 0. Elite-Kills und Quest-Fortschritt bleiben unverändert.
+      17: function (save) {
+        const s = save.data.stats;
+        if (s && typeof s === 'object' && !(Number.isFinite(s.unleashedKilled) && s.unleashedKilled >= 0)) s.unleashedKilled = 0;
         return save;
       },
     }),

@@ -1365,12 +1365,12 @@
     ctx.restore();
   }
 
-  // Lebensbalken + Name (Elite) über dem Gegner
+  // Lebensbalken + Name (Elite, Mini-Boss) über dem Gegner; Entfesselte nur Balken + Symbol-Plaketten (kein Name, 0.5 B Teil 2)
   function drawOverhead(ctx, e, x, y) {
     const cat = e.def.category;
     const affixed = e.affixCount > 0;
-    const showName = cat === 'elite' || cat === 'miniboss' || affixed;
-    if (e.hp >= e.maxHp && !showName) return;
+    const showName = cat === 'elite' || cat === 'miniboss';
+    if (e.hp >= e.maxHp && !showName && !affixed) return;
     const w = Math.max(28, e.radius * 2.2);
     const bx = x - w / 2;
     const by = y - e.radius - (affixed ? 14 : 12); // Entfesselt: über dem Doppelring
@@ -1383,18 +1383,18 @@
       ctx.fillRect(bx, by, (w * e.shield) / e.shieldMax, 2);
     }
     if (showName) {
-      const name = affixed ? e.affixName : e.def.name;
+      const name = e.def.name;
       ctx.font = 'bold 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.lineWidth = 3;
-      ctx.strokeStyle = affixed ? 'rgba(42, 8, 6, 0.85)' : 'rgba(0, 0, 0, 0.75)'; // Entfesselt: dunkle Kontur #2a0806 (auch auf Eis lesbar)
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
       ctx.strokeText(name, x, by - 3);
-      ctx.fillStyle = cat === 'elite' ? '#ffd23f' : affixed ? '#ffb090' : '#ffb07a';
+      ctx.fillStyle = cat === 'elite' ? '#ffd23f' : '#ffb07a';
       ctx.fillText(name, x, by - 3);
-      // Symbol-Plaketten (max. 2) über dem Namen
-      if (affixed) kit.variantSymbols(ctx, x, by - 25, e.affixSymbols, e.affixCount);
     }
+    // Symbol-Plaketten (max. 2) direkt über dem Lebensbalken
+    if (affixed) kit.variantSymbols(ctx, x, by - 12, e.affixSymbols, e.affixCount);
   }
 
   function drawProjectile(ctx, h, x, y) {
@@ -1443,6 +1443,26 @@
         circle(ctx, fx.x, fx.y, Math.max(0.5, (fx.radius - 6) * (1 - t)), fx.color);
         circle(ctx, fx.x, fx.y, fx.radius * (1 + t), null, fx.color, 3);
         break;
+      case 'healPulse': // Entfesselt „heilt“: Ring läuft bis zum Heilradius, schwache Fläche (fx.color = artStyle.danger.variantHeal)
+        circle(ctx, fx.x, fx.y, fx.radius * (0.25 + 0.75 * t), hexAlpha(fx.color, 0.14), 'rgba(20, 30, 8, 0.6)', 5.5); // dunkle Kontur
+        circle(ctx, fx.x, fx.y, fx.radius * (0.25 + 0.75 * t), null, hexAlpha(fx.color, 0.95), 3);
+        break;
+      case 'healPlus': { // Plus über geheilten Gegnern, steigt auf
+        const y = fx.y - 14 * t;
+        const s = fx.radius;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(20, 30, 8, 0.7)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(fx.x - s, y); ctx.lineTo(fx.x + s, y);
+        ctx.moveTo(fx.x, y - s); ctx.lineTo(fx.x, y + s);
+        ctx.stroke();
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+        break;
+      }
       default: // blink, summon, hit
         circle(ctx, fx.x, fx.y, fx.radius * (0.4 + 0.8 * t), null, fx.color, 2.5);
     }

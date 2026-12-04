@@ -21,7 +21,7 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.5`** in `mimo` (`$devBranch` in `publish.ps1`; angelegt aus `main` nach dem Release). `patch/0.4` ist erledigt.
-- Speicherformat `CURRENT_VERSION` 17 (live: 17); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Speicherformat `CURRENT_VERSION` 18 (live: 17; Etappe C braucht dann 18 → 19); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
@@ -34,7 +34,22 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe B Teil 1 (Entfesselte Gegner + neue Warnkreise) – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe B Teil 1: …“)
+## Etappe B Teil 2 – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe B Teil 2: …“)
+- Neue Eigenschaften explodiert/teilt sich/heilt (Details `docs/technik.md` Abschnitt 3 „Teil 2“), gesperrte Paare heal+shield,
+  explode+split, Bosswellen ohne Entfesselte, Belohnung `reward { xp 1.5, glueglue 1.5, dropChance 1.25 }` (**Vorschlag, wartet
+  auf OK**), halbe Elite-Zählung (`eliteShare` 0,5), Statistik `unleashedKilled` → **Speicherformat 18** (Migration 17 → 18,
+  speicher-waechter: sicher). Kein Name mehr über Entfesselten. Sturmgipfel-Muster + Stromwand-Vorwarnung in Warnform,
+  Regenbogenkristall 50–320°. i18n-Fehler aus Teil 1 (`affix.prefix` dynamisch) behoben.
+- Tests: 13 Seiten 308/308 grün (enemies, worlds, balance, quests, game, polish, items, release, save, slots, patchnotes, mastery, i18n).
+- Bild: `Ausgaben/0.5-b2-kontaktbogen.png`, `0.5-b2-eigenschaften-1zu1.png` (art-director: bestanden; Heilpuls verstärkt, Kristall ab 50°).
+- balance-analyst: Legendär-Ziel gehalten (< +2 %), XP/Glüglü Wald +2,5 %, Sturmgipfel +6 %, MIMO +10 %; Elite-Quests Wald ×2,1,
+  Sturmgipfel ×1,8 (optional `eliteShare` 0,65). **Offen zur Entscheidung:** „schnell“ (×1,35) und „rasend“ umgehen die Tempo-Kappe
+  aus 0.3.2 (schnelle Gegner bis ≈ 317 bzw. 413 px/s) → Vorschlag: Kappe nach den Eigenschaften oder `fast` 1,2. Optional bei
+  MIMO-Spieltest: Explosion Radius 70 → 60 / Schaden 1 → 0,8 (gleichzeitige Explosionen stapeln).
+- Hinweis code-pruefer: Talent-Todeseffekte laufen auch bei Teilen (wie bei Schleim-Teilen) – bewusst so gelassen.
+- **Nächster Schritt:** Abnahme (Wald, Sturmgipfel, MIMO), Entscheidungen Belohnung/Tempo-Kappe/eliteShare, danach Etappe C.
+
+## Etappe B Teil 1 (Entfesselte Gegner + neue Warnkreise) – abgenommen über B Teil 2 (04.12.2026, Commit „0.5 Etappe B Teil 1: …“)
 - Entfesselte: Daten `js/data/affixes.js`, Logik `js/systems/affixes.js` (Details `docs/technik.md` Abschnitt 3); schnell, Schild,
   rasend; Chance 4 % (eff. Welle 8) → 15 % (40), MIMO ×1,75, zweite Eigenschaft ab eff. Welle 30 (12 %). Ausschlüsse Boss/Mini-Boss/
   Elite/Mini-Boss-Welle/Blitzstab/Beschwörung/Teilung. Zählen als Elite nur über `enemyKilled.affixed` (Quests, `elitesKilled`).

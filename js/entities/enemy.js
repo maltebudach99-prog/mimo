@@ -115,6 +115,10 @@
       this.affixName = '';
       this.affixFrenzy = null; // Daten der Eigenschaft „rasend“
       this.frenzied = false;
+      this.affixHeal = null;   // Daten der Eigenschaft „heilt“
+      this.healTimer = 0;
+      this.affixBlast = null;  // „explodiert beim Tod“
+      this.affixParts = null;  // „teilt sich beim Tod“
       this.shield = 0;         // muss zuerst gebrochen werden
       this.shieldMax = 0;
       if (options && options.noReward) this.noReward = true;

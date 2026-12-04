@@ -142,6 +142,20 @@
     }
   }
 
+  // Bausteine für frei geformte Warnungen (kartenweite Muster): wirken auf den aktuellen Pfad des Aufrufers.
+  // Reihenfolge wie bei warnCircle: warnFill → warnEdge (Außenpfad) → warnInner (nach innen versetzter Pfad).
+  function warnFill(ctx, progress, dense, evenodd) {
+    ctx.fillStyle = rgba(G.artStyle.danger.warnFill, fillAlpha(progress, dense));
+    if (evenodd) ctx.fill('evenodd');
+    else ctx.fill();
+  }
+  function warnEdge(ctx, progress, dense) {
+    warnStroke(ctx, progress, dense);
+  }
+  function warnInner(ctx, t) {
+    innerStroke(ctx, t);
+  }
+
   // ---------- Entfesselte Gegner (Stilblatt 14): rot-goldener Doppelring + bis zu 2 Symbole über dem Kopf ----------
   const SYMBOLS = Object.freeze({
     fast(ctx, x, y, s) { // zwei Pfeilspitzen
@@ -264,5 +278,8 @@
       ctx.drawImage(c, x + (i - (count - 1) / 2) * step - size / 2, y - size / 2, size, size);
     }
   }
-  G.drawKit = Object.freeze({ rgba, circlePath, circle, ring, warnCircle, warnRect, warnCone, variantRing, variantSymbols, prewarm, SYMBOLS });
+  G.drawKit = Object.freeze({
+    rgba, circlePath, circle, ring, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
+    variantRing, variantSymbols, prewarm, SYMBOLS,
+  });
 })();

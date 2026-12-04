@@ -24,6 +24,7 @@
       edgeDark: '#2a0806',    // dunkle Kontur außen, für helle Böden (Eis, Sturmgipfel)
       variant: '#ff3c28',     // Entfesselt: äußerer Ring
       variantGold: '#ffd23f', // Entfesselt: innerer Ring, Symbolrand
+      variantHeal: '#c8f04a', // Entfesselt „heilt“: Heilpuls und Plus – Limette, klar getrennt vom Grün „Sicherer Bereich“ #5ee08a
     },
 
     // Vorwarnungen (Abschnitt 13)

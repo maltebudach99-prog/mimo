@@ -225,6 +225,7 @@
         [G.t('stats.highestLevel'), num(Math.max(s.highestLevel, this.progression.level)), '⭐'],
         [G.t('stats.highestWave'), num(s.highestWave), '🌊'],
         [G.t('stats.monsters'), num(s.monstersKilled), '⚔️', G.t('stats.monstersSub', { elites: num(s.elitesKilled) })],
+        [G.t('stats.unleashed'), num(s.unleashedKilled), '⛓️', G.t('stats.unleashedSub')],
         [G.t('stats.bosses'), num(s.bossesKilled + s.minibossesKilled), '👑', G.t('stats.bossesSub', { bosses: num(s.bossesKilled), minibosses: num(s.minibossesKilled) })],
         [G.t('stats.items'), num(s.itemsFound), '🎒', G.t('stats.itemsSub', { normal: num(r.normal), epic: num(r.epic), legendary: num(r.legendary) })],
         [G.t('stats.chests'), num(s.chestsOpened), '🧰'],

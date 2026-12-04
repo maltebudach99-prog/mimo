@@ -64,10 +64,11 @@
         speedCap: s.speedCapFactor ? s.speedCapFactor * slowestSpeed() : Infinity,
         itemLevel: wave, // Gegenstandsstufe der Drops
         rarityBoost: 0,  // bessere Item-Seltenheit (Welt-Belohnung)
-        // Entfesselte Gegner (0.5): effektive Welle inkl. waveOffset, Welt, Mini-Boss-Welle gesperrt (js/systems/affixes.js)
+        // Entfesselte Gegner (0.5): effektive Welle inkl. waveOffset, Welt, Mini-Boss- und Bosswelle gesperrt (js/systems/affixes.js)
         affixWave: e + 1,
         affixWorld: this.worlds ? this.worlds.currentId : null,
         affixBlocked: this.isMiniBossWave(wave),
+        affixBossWave: this.isBossWave(wave),
       };
       if (this.worlds) {
         const diff = this.worlds.difficulty();

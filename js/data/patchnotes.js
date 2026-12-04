@@ -14,9 +14,18 @@
       short: ['Entfesselte Gegner ab Welle 8', 'Besser lesbare Warnkreise', 'Eigene Item-Symbole statt Emojis'],
       sections: {
         Neu: [
-          'Entfesselte Gegner: Ab Welle 8 (in schwereren Welten früher) tauchen manchmal entfesselte Varianten normaler Gegner auf. Du erkennst sie am rot-goldenen Doppelring und an Symbolen über dem Kopf. Sie haben besondere Eigenschaften: Schnell (läuft schneller), Schild (muss zuerst gebrochen werden) und Rasend (unter 30 % Leben schneller und stärker). Ab Welle 30 haben sie selten zwei Eigenschaften, in der MIMO-Dimension häufiger. Entfesselte zählen für Elite-Quests.',
+          'Entfesselte Gegner: Ab Welle 8 (in schwereren Welten früher) tauchen manchmal entfesselte Varianten normaler Gegner auf. Du erkennst sie am rot-goldenen Doppelring und an Symbolen über dem Kopf. Sie haben besondere Eigenschaften: Schnell (läuft schneller), Schild (muss zuerst gebrochen werden), Rasend (unter 30 % Leben schneller und stärker), Explodiert (beim Tod erscheint ein Warnkreis, nach einer Sekunde explodiert er – rechtzeitig raus), Teilt sich (zerfällt beim Tod in zwei kleinere Gegner) und Heilt (heilt Gegner in der Nähe in regelmäßigen Pulsen, erkennbar am Plus-Symbol und einem hellgrünen Ring; betäubte Heiler heilen nicht, Bosse werden nie geheilt). Ab Welle 30 haben sie selten zwei Eigenschaften, in der MIMO-Dimension häufiger – nie mehr als zwei. Besonders unfaire Paare (Heilt + Schild, Explodiert + Teilt sich) gibt es nicht.',
+          'Neue Statistik im Journal: „Entfesselte besiegt“.',
+        ],
+        Balance: [
+          'Entfesselte geben 50 % mehr Erfahrung und Glüglü und haben eine etwas höhere Beute-Chance (die Seltenheit bleibt gleich).',
+          'Für Elite-Quests und -Herausforderungen zählt ein Entfesselter als halber Elite-Kill (echte Elite zählen weiter ganz).',
+          'In Bosswellen erscheinen keine Entfesselten mehr (wie schon in Mini-Boss-Wellen).',
         ],
         Verbesserungen: [
+          'Entfesselte zeigen keinen Namen mehr über dem Kopf, nur noch den rot-goldenen Ring und ihre Symbole – im Gewühl deutlich übersichtlicher.',
+          'Die kartenweiten Angriffe im Sturmgipfel (Himmelsriss, Donnernetz, Blitzkreise, Gewitterherz) und die Vorwarnung der Stromwände nutzen jetzt dieselbe gut lesbare Warnform wie alle anderen Angriffe.',
+          'Die Regenbogenkristalle der MIMO-Dimension leuchten nicht mehr rot oder orange – keine Verwechslung mit Warnungen.',
           'Besser lesbare Warnkreise: Alle Angriffs- und Bodenwarnungen haben jetzt eine dunkle Kontur und einen hellen, pulsierenden Innenrand und sind auf jedem Boden (z. B. Vulkan, Sturmgipfel) gut zu sehen.',
           'Alle Ausrüstungsgegenstände haben eigene, gezeichnete Symbole statt Emojis – im Inventar, an der Ausrüstung, im Shop, beim Verbessern im Crafting, in der Ausrüstungsleiste im Kampf und als Beute am Boden. Im Shop, beim Verbessern, in der Ausrüstungsleiste und am Boden zeigt ein neuer Rahmen die Seltenheit: schlicht (Normal), violett leuchtend (Episch), Gold mit Eckzier (Legendär), Regenbogen mit Sternfunken (MIMO).',
           'Die Sandalen heißen jetzt Schleichschuhe – leise, weiche Lederschuhe. Vorhandene Sandalen werden automatisch umbenannt, Werte bleiben gleich.',

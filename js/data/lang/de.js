@@ -519,6 +519,8 @@
     'stats.highestWave': 'Höchste Welle',
     'stats.monsters': 'Getötete Monster',
     'stats.monstersSub': 'davon {elites} Elite',
+    'stats.unleashed': 'Entfesselte besiegt',
+    'stats.unleashedSub': 'zählen für Elite-Quests halb',
     'stats.bosses': 'Besiegte Bosse',
     'stats.bossesSub': '{bosses} Endbosse · {minibosses} Mini-Bosse',
     'stats.items': 'Gefundene Items',

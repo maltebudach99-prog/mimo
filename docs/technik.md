@@ -43,8 +43,22 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   Spawn-Optionen (Beschwörungen/Teilungen/Blitzstäbe nie), `tick` je Tick nur für Entfesselte (rasend). Werte leben auf dem gepoolten
   `Enemy` (`affixCount`, `affixIds`, `affixSymbols`, `affixName`, `shield`, …; `spawn` setzt zurück); Schild über `enemy.absorb()` –
   jeder Schaden am Gegner (auch DoT) muss darüber laufen. Neue Eigenschaft: Daten + ggf. Zweig in `apply`/`tick` + Symbol in
-  `drawKit.SYMBOLS`. Zählen als Elite nur über `enemyKilled.affixed` (Quests, `stats.elitesKilled`), nicht über `def.category`
-  (Loot, Talente, Crafting bleiben unverändert). Nichts gespeichert.
+  `drawKit.SYMBOLS`. Zählen als Elite nur über `enemyKilled.affixed`, nicht über `def.category` (Loot, Talente, Crafting bleiben
+  unverändert).
+  **Teil 2 (0.5):** sechs Eigenschaften (`fast`, `shield`, `frenzy`, `explode` mit `blast`, `split` mit `parts`, `heal` mit `heal`);
+  `forbiddenPairs` (heilt+Schild, explodiert+teilt sich) und `skipAttack`/`skipOnDeath` je Eigenschaft (Feuerwichtel explodiert
+  nicht zusätzlich, Schleime teilen sich nicht doppelt) prüft `_allowed` beim Würfeln und `apply`. Bosswellen gesperrt
+  (`exclude.bossWaves` ↔ `scaling.affixBossWave`). Beim Tod ruft `enemySystem._handleDeath` `affixes.onDeath(e, sys)` (nicht bei
+  `noReward`): **explodiert** = `spawnGroundAoe(…, blast = true)`, zählt in `enemySystem.blasts` und damit in `hazards.busy()`
+  (Obergrenze 36; ist sie voll, entfällt die Explosion), trifft nur Spieler/Verbündete → keine Kette; **teilt sich** = Teile über
+  `spawnEnemy` mit `{ summoned, noReward: true }` → nie entfesselt, nie erneut geteilt (Teile haben kein `affixParts`), keine Beute,
+  kein `enemyKilled`. **heilt** = `tick(e, dt, sys)` → `_tickHeal` (Puls alle `every` s, nicht sich selbst, keine Bosse/Mini-Bosse/
+  Hindernisse, höchstens `maxTargets`; `canAct(e)` = nicht betäubt – Mondbann ergänzt dort seinen Zustand), Effekte `healPulse`/
+  `healPlus` in `artStyle.danger.variantHeal`. Belohnung `reward { xp, glueglue, dropChance }` in `_grantRewards` (Seltenheit
+  unverändert). Kein Name über dem Kopf (nur Ring + Plaketten direkt über dem Lebensbalken); `affixName` bleibt für spätere Texte.
+  **Zählung:** `stats.elitesKilled` = nur echte Elite, `stats.unleashedKilled` = Entfesselte (Speicherformat 18, Migration 17 → 18);
+  Elite-Quests zählen einen Entfesselten mit `affixData.eliteShare` = 0,5 (`G.unleashedShare()` in `quests.js`),
+  Herausforderungen über `stats.eliteKills()` = Elite + ⌊Entfesselte × 0,5⌋.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.
@@ -122,13 +136,15 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
 - **Warnungen:** alle Gegner-Vorwarnungen (`drawTelegraph`: Nahkampf Kreis/Kegel, Ansturm, Explosion, Wirbel-Orte, Druckwelle) und
   Bodenflächen (`drawGroundAoe`, damit auch Welt-Einschläge) nutzen `warn*`. `dense` = ab `warn.denseFrom` gleichzeitigen Warnungen
   (`enemySystem.dense`, einmal je Tick in `update`): ohne orangen Rand und Fortschrittsring, Füllung +0,06 – nötig für die 12-ms-Grenze
-  (jeder Strich kostet beim Software-Rastern gleich viel; große Sprites und gebündelte Pfade waren langsamer). Weltmuster-
-  (`_renderPatternGround`) und Wand-Warnungen sind noch die alten Formen (offen).
+  (jeder Strich kostet beim Software-Rastern gleich viel; große Sprites und gebündelte Pfade waren langsamer). Kartenweite Muster
+  (`worldHazards._patternPath` + `drawKit.warnFill`/`warnEdge`/`warnInner` auf beliebigen Pfaden), Sturmwand-Rand und
+  Stromwand-Vorwarnung (`warnRect`) nutzen seit 0.5 B Teil 2 dieselbe Warnform. Regenbogenkristall der MIMO-Welt: nur Farbtöne
+  50–320° (`World.crystalHue`, Test in `worlds.test`).
 - **Entfesselt:** Ring und Plaketten sind einmal gerenderte kleine Sprites (doppelte Auflösung, je Radius bzw. Symbol) – Striche je Bild
   kosteten bei 80 Entfesselten ≈ 5 ms.
 - **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe/Ringe nur in Sprites), Zustand des Canvas
   zurücksetzen (`globalAlpha` des Aufrufers übernehmen; `lineCap`/`lineJoin`/Mischmodus zurück), nur zeichnen, nie Zustand verändern.
-- **Noch zusammenzulegen (Etappe C):** Gegnerschatten → `drawKit.shadow`, Weltmuster-Warnkreise → `warnCircle`/`warnRect`.
+- **Noch zusammenzulegen (Etappe C):** Gegnerschatten → `drawKit.shadow`.
 - **Geistfüchsin (Etappe C):** `drawFoxSpirit` wird `DRAWERS.foxspirit` in `classVisuals.js` (gleiche Signatur + `look`), Boden-
   ebene (`drawGround`: Schein, Zeichenkreis, Schatten) unter den Gegnern. `look` (Schweife, `swing`/`swingV`, `moving`, `time`,
   `awaken`) lebt am Spieler und wird nur in `update(dt)` über `updateLook(look, dt, vx, vy, facing, maxSpeed)` verändert.

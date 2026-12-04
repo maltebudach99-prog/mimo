@@ -1042,7 +1042,140 @@
       assert(sp('goblin', WS(7)).affixCount === 0, 'vor Welle 8');
       assert(sp('goblin', WS(20), { summoned: true }).affixCount === 0, 'Beschwörung');
       assert(sp('smallSlime', WS(20), { summoned: false }).affixCount === 0, 'geteilter Gegner');
+      assert(sp('goblin', WS(20, { affixBossWave: true })).affixCount === 0, 'Bosswelle');
       for (const id of ['deathKnight', 'giantTroll', 'boneKing', 'lightningRod']) assert(sp(id, WS(20)).affixCount === 0, id);
+    });
+
+    test('Entfesselt: gesperrte Paare nie zusammen, Eigenschaften nur passend (Feuerwichtel explodiert nicht, Schleim teilt sich nicht)', () => {
+      const a = affixSys();
+      for (const [x, y] of AD.forbiddenPairs) assert(AD.list[x] && AD.list[y], 'unbekanntes Paar ' + x + '/' + y);
+      const env = makeWorld('warrior', true);
+      env.sys.affixes = a;
+      let seed = 7;
+      a.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      const pairs = {};
+      const realRandom = a.random;
+      for (let i = 0; i < 3000; i++) {
+        const id = ['goblin', 'fireImp', 'slime'][i % 3];
+        let first = true;
+        a.random = () => (first ? ((first = false), 0) : realRandom()); // Chance immer, Rest zufällig
+        const e = env.sys.spawnEnemy(id, 300, 300, WS(40, { affixWave: 40 }));
+        a.random = realRandom;
+        const ids = e.affixIds.slice(0, e.affixCount);
+        if (id === 'fireImp') assert(ids.indexOf('explode') < 0, 'Feuerwichtel explodiert');
+        if (id === 'slime') assert(ids.indexOf('split') < 0, 'Schleim teilt sich');
+        for (const [x, y] of AD.forbiddenPairs) assert(!(ids.indexOf(x) >= 0 && ids.indexOf(y) >= 0), x + '+' + y);
+        if (ids.length === 2) pairs[ids.slice().sort().join('+')] = true;
+        e.alive = false; e.noReward = true; env.sys.update(DT);
+      }
+      assert(Object.keys(pairs).length >= 8, 'zu wenige Paare: ' + Object.keys(pairs).length);
+      return Object.keys(pairs).length + ' erlaubte Paare gesehen';
+    });
+
+    const pickOf2 = (id) => { const ids = Object.keys(AD.list); return (ids.indexOf(id) + 0.5) / ids.length; };
+
+    test('Entfesselt: explodiert beim Tod – Warnkreis, Explosion nach der Vorwarnung, keine Kette, zählt zur Obergrenze 36', () => {
+      const env = withHazards(makeWorld('warrior', false));
+      env.player.maxHp = env.player.hp = 1e6;
+      env.sys.affixes = affixSys([0, pickOf2('explode'), 1]);
+      const b = AD.list.explode.blast;
+      assert(b.delay >= 0.2, 'Vorwarnung zu kurz');
+      const p = env.player;
+      const e = env.sys.spawnEnemy('goblin', p.x + 30, p.y, WS(20));
+      const other = (env.sys.affixes = affixSys([0, pickOf2('explode'), 1]), env.sys.spawnEnemy('goblin', p.x + 50, p.y, WS(20)));
+      const otherHp = other.hp;
+      other.speed = 0; // steht außerhalb der Nahkampfreichweite, aber im Explosionskreis
+      e.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(env.sys.groundAoes.active.length === 1 && env.sys.blasts === 1, 'Warnkreis fehlt');
+      assert(env.hz.busy(36) && !env.hz.busy(35), 'zählt nicht zur Obergrenze'); // ohne Explosion wäre busy(36) noch frei
+      const hp0 = p.hp;
+      runH(env, b.delay * 0.8);
+      assert(p.hp === hp0, 'zu früh getroffen');
+      runH(env, b.delay * 0.4);
+      assert(p.hp < hp0, 'Explosion trifft nicht');
+      assert(env.sys.blasts === 0 && env.sys.groundAoes.active.length === 0, 'nicht aufgeräumt');
+      assert(other.alive && other.hp === otherHp, 'Kettenreaktion');
+      // Obergrenze voll → keine Explosion
+      env.hz.strikes.releaseAll();
+      for (let i = 0; i < 36; i++) { const s = env.hz.strikes.acquire(); s.time = 0; s.delay = 5; s.x = 0; s.y = 0; s.radius = 10; }
+      other.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(env.sys.blasts === 0, 'Explosion trotz voller Obergrenze');
+      // selbst gesprengter Gegner (noReward) explodiert nicht doppelt
+      env.hz.strikes.releaseAll();
+      env.sys.affixes = affixSys([0, pickOf2('explode'), 1]);
+      const self = env.sys.spawnEnemy('goblin', p.x + 30, p.y, WS(20));
+      self.noReward = true; self.alive = false;
+      env.sys.update(DT);
+      assert(env.sys.blasts === 0, 'noReward explodiert');
+    });
+
+    test('Entfesselt: teilt sich beim Tod – zwei kleinere Teile, nie erneut teilbar/entfesselt, Belohnung nur fürs Original', () => {
+      const env = makeWorld('warrior', true);
+      const xp = [];
+      env.progression.addXp = (n) => xp.push(n);
+      env.sys.affixes = affixSys([0, pickOf2('split'), 1]);
+      const e = env.sys.spawnEnemy('orcBrute', 300, 300, WS(20));
+      const parts = AD.list.split.parts;
+      e.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(xp.length === 1, 'Original ohne Belohnung');
+      const list = env.sys.enemies.filter((x) => x.alive && x.def.id === 'orcBrute');
+      assert(list.length === parts.count, list.length + ' Teile');
+      for (const t of list) {
+        assert(t.affixCount === 0 && t.noReward && t.radius < e.def.radius, 'Teil falsch');
+        assert(t.maxHp <= Math.ceil(e.maxHp * parts.hpFrac), 'Teil zu stark');
+      }
+      env.sys.affixes = affixSys([0]); // jeder Wurf träfe – Teile dürfen trotzdem nichts bekommen
+      for (const t of list) t.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(env.sys.enemies.filter((x) => x.alive).length === 0, 'erneut geteilt');
+      assert(xp.length === 1, 'Teile geben Belohnung');
+      assert(env.events.killed.length === 3, 'Tode ' + env.events.killed.length);
+    });
+
+    test('Entfesselt: heilt Gegner in der Nähe (gedeckelt, nicht sich selbst, keine Bosse, betäubt nicht)', () => {
+      const env = makeWorld('warrior', true);
+      const h = AD.list.heal.heal;
+      env.sys.affixes = affixSys([0, pickOf2('heal'), 1, 0]);
+      const healer = env.sys.spawnEnemy('goblin', 300, 300, WS(20));
+      env.sys.affixes.random = () => 1; // keine weiteren Entfesselten
+      const near = env.sys.spawnEnemy('orcBrute', 300 + h.radius * 0.5, 300, WS(20));
+      const far = env.sys.spawnEnemy('orcBrute', 300 + h.radius * 2.5, 300, WS(20));
+      const boss = env.sys.spawnEnemy('giantTroll', 300, 300 + h.radius * 0.5, WS(20));
+      for (const x of [healer, near, far, boss]) { x.hp = x.maxHp * 0.5; x.speed = 0; } // stehen still
+      const before = [healer, near, far, boss].map((x) => x.hp);
+      env.player.x = env.player.y = 50; // weit weg: niemand greift an
+      for (let i = 0; i < Math.round((h.every + 0.1) / DT); i++) env.sys.update(DT);
+      assert(near.hp > before[1] && near.hp <= before[1] + near.maxHp * h.frac + 1e-6, 'Nachbar geheilt ' + before[1] + ' → ' + near.hp);
+      assert(healer.hp === before[0], 'heilt sich selbst');
+      assert(far.hp === before[2], 'heilt zu weit');
+      const regen = (boss.def.regen || 0) * (Math.round((h.every + 0.1) / DT) * DT); // Riesentroll regeneriert selbst
+      assert(boss.hp <= before[3] + regen + 0.5, 'heilt Mini-Boss ' + before[3] + ' → ' + boss.hp);
+      const n0 = near.hp;
+      healer.applyStatus({ stun: { duration: h.every * 2 } });
+      for (let i = 0; i < Math.round((h.every + 0.1) / DT); i++) env.sys.update(DT);
+      assert(near.hp === n0, 'betäubt geheilt');
+      const fx = env.sys.effects.active.length;
+      return `+${(near.hp - before[1]).toFixed(1)} Leben je Puls, Effekte ${fx}`;
+    });
+
+    test('Entfesselt: Belohnung (XP/Glüglü/Drop-Chance etwas höher) aus den Daten', () => {
+      const r = AD.reward;
+      assert(r.xp > 1 && r.xp <= 2 && r.glueglue > 1 && r.glueglue <= 2, 'XP/Glüglü');
+      assert(r.dropChance > 1 && r.dropChance <= 1.5, 'Drop-Chance nur leicht');
+      const env = makeWorld('warrior', true);
+      const xp = [];
+      env.progression.addXp = (n) => xp.push(n);
+      env.sys.affixes = affixSys([0, pickOf2('fast'), 1]);
+      const s = WS(20, { rewardMult: 10 });
+      env.sys.spawnEnemy('orcBrute', 300, 300, s).takeDamage(1e9);
+      env.sys.affixes.random = () => 1;
+      env.sys.spawnEnemy('orcBrute', 300, 300, s).takeDamage(1e9);
+      env.sys.update(DT);
+      const base = Math.round(G.enemies.orcBrute.rewards.xp * 10);
+      assert(xp.indexOf(base) >= 0 && xp.indexOf(Math.round(base * r.xp)) >= 0, 'XP ' + xp.join('/'));
     });
 
     test('Entfesselt: Eigenschaften – schnell, Schild (auch gegen Schaden über Zeit), rasend unter 30 %; zwei erst ab Welle 30', () => {
@@ -1093,11 +1226,14 @@
       assert(again === e, 'nicht aus dem Pool');
       assert(again.affixCount === 0 && again.shield === 0 && !again.affixFrenzy && !again.frenzied && again.affixName === '' && again.affixSymbols[0] === null, 'Reste');
       assert(again.speed === G.enemies.goblin.speed, 'Tempo');
+      assert(!again.affixHeal && !again.affixBlast && !again.affixParts && again.healTimer === 0, 'Reste Teil 2');
       const w = makeWaves(env).waves;
       const s8 = w.scalingFor(8);
       assert(s8.affixWave === 8 && !s8.affixBlocked, 'Welle 8: ' + s8.affixWave);
       let mb = 1; while (!w.isMiniBossWave(mb)) mb++;
       assert(w.scalingFor(mb).affixBlocked, 'Mini-Boss-Welle ' + mb);
+      let bw = 1; while (!w.isBossWave(bw)) bw++;
+      assert(w.scalingFor(bw).affixBossWave && !s8.affixBossWave, 'Bosswelle ' + bw);
     });
 
     test('Leistung: 80 Entfesselte mit je 2 Eigenschaften und Warnungen zeichnen (Grenze 12 ms)', () => {

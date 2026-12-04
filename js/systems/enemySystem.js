@@ -44,10 +44,11 @@
         400
       );
       this.groundAoes = new G.Pool(
-        () => ({ x: 0, y: 0, radius: 0, delay: 0, time: 0, damage: 0, effect: null }),
+        () => ({ x: 0, y: 0, radius: 0, delay: 0, time: 0, damage: 0, effect: null, blast: false }),
         8,
         48
       );
+      this.blasts = 0; // aktive Explosionen Entfesselter (blast) – zählen zur Obergrenze der Warnkreise
       this.effects = new G.Pool(
         () => ({ kind: '', x: 0, y: 0, radius: 0, time: 0, duration: 0, color: '' }),
         16,
@@ -114,9 +115,12 @@
       h.life = PROJECTILE_DISTANCE / spec.speed;
     }
 
-    spawnGroundAoe(x, y, radius, delay, damage, effect) {
+    // blast: Explosion eines Entfesselten beim Tod (zählt in this.blasts)
+    spawnGroundAoe(x, y, radius, delay, damage, effect, blast) {
       const g = this.groundAoes.acquire();
       if (!g) return;
+      g.blast = !!blast;
+      if (g.blast) this.blasts++;
       g.x = Math.max(0, Math.min(this.world.width, x));
       g.y = Math.max(0, Math.min(this.world.height, y));
       g.radius = radius;
@@ -240,6 +244,12 @@
       this.effects.releaseAll();
       this.featured = null;
       this.props = 0;
+      this.blasts = 0;
+    }
+
+    // Explosion eines Entfesselten jetzt nicht möglich? Sie zählt zur Obergrenze von 36 Warnkreisen (worldHazards.busy)
+    blastBlocked() {
+      return !!this.hazards && this.hazards.busy(1);
     }
 
     // ---------- Tod & Belohnung ----------
@@ -255,6 +265,7 @@
       if (e === this.featured) this.featured = null;
       if (this.hazards && (def.category === 'boss' || def.category === 'miniboss')) this.hazards.clearOwner(e.serial); // Wirbel, Wände
       if (!e.noReward) this._grantRewards(e);
+      if (e.affixCount > 0 && this.affixes) this.affixes.onDeath(e, this); // Entfesselt: explodiert / teilt sich
 
       if (def.onDeath && def.onDeath.split) {
         const s = def.onDeath.split;
@@ -298,10 +309,11 @@
         this.progression.addXp(Math.max(1, Math.round(r.xp * mult * 0.25)));
         return;
       }
-      this.progression.addXp(Math.max(1, Math.round(r.xp * mult)));
+      const ar = this.affixes ? this.affixes.rewardFor(e) : null; // Entfesselt: etwas mehr XP/Glüglü, leicht höhere Drop-Chance
+      this.progression.addXp(Math.max(1, Math.round(r.xp * mult * (ar ? ar.xp : 1))));
 
       if (Math.random() < r.glueglueChance) {
-        const total = Math.max(1, Math.round(randInt(r.glueglue[0], r.glueglue[1]) * mult));
+        const total = Math.max(1, Math.round(randInt(r.glueglue[0], r.glueglue[1]) * mult * (ar ? ar.glueglue : 1)));
         const pieces = e.def.bossReward ? e.def.bossReward.coinShower : 1;
         const per = Math.max(1, Math.floor(total / pieces));
         let rest = total;
@@ -318,7 +330,7 @@
         // Boni: Welt (bessere Seltenheit) + Begleiter (mehr/bessere Items)
         const extra = this.dropBonusProvider ? this.dropBonusProvider() : null;
         const bonus = {
-          chanceMult: 1 + (extra ? extra.chance : 0),
+          chanceMult: (1 + (extra ? extra.chance : 0)) * (ar ? ar.dropChance : 1),
           rarityBoost: (e.scaling.rarityBoost || 0) + (extra ? extra.rarity : 0),
         };
         const items = this.itemDropper.rollDrops(e.def, e.scaling.itemLevel || 1, this.player.classId, bonus);
@@ -343,7 +355,7 @@
         const e = list[i];
         if (e.alive) {
           G.enemyAI.update(e, dt, this);
-          if (e.affixCount > 0 && this.affixes) this.affixes.tick(e);
+          if (e.affixCount > 0 && this.affixes) this.affixes.tick(e, dt, this);
           e.spawnAge += dt;
           if (e.knockX !== 0 || e.knockY !== 0) {
             e.x = Math.max(e.radius, Math.min(W - e.radius, e.x + e.knockX * dt));
@@ -361,7 +373,8 @@
           }
         }
         if (!e.alive) {
-          // _handleDeath hängt neue Gegner nur hinten an – e bleibt an Index i
+          // _handleDeath hängt neue Gegner (Teilung) nur hinten an – e bleibt an Index i; releaseAt holt dann einen
+          // frischen Teil an diese Stelle, der erst im nächsten Tick läuft (harmlos)
           this._handleDeath(e);
           this.pool.releaseAt(i);
         }
@@ -471,7 +484,8 @@
         this.hitArea(g.x, g.y, g.radius, g.damage, g.effect, null, 0.5); // Spieler und Verbündete
         this.spawnEffect('slam', g.x, g.y, g.radius, 0.3, '#ff6a3a');
         if (this.particles) this.particles.burst('debris', g.x, g.y, 8, '#8a5a3a');
-        if (this.camera && g.radius >= 70) this.camera.shake(0.25); // große Bossangriffe
+        if (this.camera && g.radius >= 70 && !g.blast) this.camera.shake(0.25); // große Bossangriffe
+        if (g.blast) this.blasts--;
         this.groundAoes.releaseAt(i);
       }
     }

@@ -250,6 +250,17 @@
       assert(env.worlds.isUnlocked('mimo'), 'MIMO nach dem Sturmgipfel nicht offen');
     });
 
+    test('Regenbogenkristall der MIMO-Welt wird nie rot oder orange (Stilblatt 13: Farbton nie 0–35°)', () => {
+      const seen = new Set();
+      for (let t = 0; t < 12; t += 0.013) for (const v of [0, 0.37, 0.81]) seen.add(G.World.crystalHue(t, v * 360));
+      for (const c of seen) {
+        const h = Number(/hsl\((\d+)/.exec(c)[1]);
+        assert(h >= 50 && h <= 330, 'Farbton ' + h); // 0–35° Rot/Orange, 40° Legendär-Bernstein
+      }
+      assert(seen.size >= 20, 'zu wenig Farben: ' + seen.size);
+      return seen.size + ' Farbtöne';
+    });
+
     test('Migration 16 → 17: Bestandsschutz für MIMO (alle Wege), Prestige beendet ihn', () => {
       const cases = {
         'Kristall-Bestwelle 10': [{ current: 'forest', progress: { crystal: { wave: 11, bestWave: 10 } }, knownUnlocked: ['forest'] }, { wave: 3, bestWave: 2 }],

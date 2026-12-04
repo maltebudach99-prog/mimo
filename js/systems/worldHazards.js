@@ -48,7 +48,6 @@
   const WALL_OUTER = 600;      // so weit über die Arena hinaus reicht die Sturmwand
   const WALL_DASH = [10, 10];  // feste Strichmuster (keine neuen Arrays beim Zeichnen)
   const NO_DASH = [];
-  const ROD_DASH = [12, 9];
   const GUST_DASH = [10, 8];
   const GUST_DASH2 = [14, 12];
 
@@ -396,7 +395,7 @@
           this.walls.releaseAt(i);
           continue;
         }
-        if (w.time < d.delay) continue; // Vorwarnung: gestrichelte Linie
+        if (w.time < d.delay) continue; // Vorwarnung: Warnstreifen (_renderWallWarnings)
         w.hitTimer -= dt;
         if (w.hitTimer > 0 || p.dead) continue;
         // Nächster Punkt der Wand zum Spieler; Treffer über hitArea (trifft dort auch Verbündete)
@@ -498,9 +497,9 @@
     }
 
     // Für Gegner: genug Warnkreise auf dem Feld? (Lesbarkeit; das Wetter der Welt ist davon unabhängig)
-    // Angekündigte Blitze (Gegner holen noch aus) zählen mit – sonst kämen viele Gegner gleichzeitig durch.
+    // Angekündigte Blitze (Gegner holen noch aus) und Explosionen Entfesselter (blasts) zählen mit – sonst kämen viele gleichzeitig durch.
     busy(count) {
-      let n = this.strikes.active.length + count;
+      let n = this.strikes.active.length + count + (this.enemySystem ? this.enemySystem.blasts || 0 : 0);
       const list = this.enemySystem ? this.enemySystem.enemies : null;
       if (list) {
         for (let i = 0; i < list.length && n <= ENEMY_STRIKE_CAP; i++) {
@@ -815,58 +814,78 @@
       ctx.globalAlpha = 1;
     }
 
-    // Kartenweite Muster am Boden: Gefahr orange (wird bis zum Einschlag kräftiger), danach kurz hell nachglühend
+    // Pfad der Gefahrenfläche eines Musters; grow < 0 verkleinert sie (für den hellen Innenrand der Warnform).
+    // grid: in lokalen Koordinaten (Aufrufer hat verschoben und gedreht). Füllregel: field/rings evenodd.
+    _patternPath(ctx, pt, d, grow) {
+      ctx.beginPath();
+      if (d.kind === 'field') {
+        ctx.arc(pt.x, pt.y, Math.max(1, d.arena + grow), 0, TAU);
+        const sr = d.safe.radius - grow;
+        for (let k = 0; k < pt.safeCount; k++) {
+          ctx.moveTo(pt.safe[2 * k] + sr, pt.safe[2 * k + 1]);
+          ctx.arc(pt.safe[2 * k], pt.safe[2 * k + 1], sr, 0, TAU);
+        }
+      } else if (d.kind === 'grid') {
+        const hw = Math.max(0.5, d.width / 2 + grow);
+        const n = Math.ceil(d.arena / d.cell) + 1;
+        for (let m = -n; m <= n; m++) {
+          const c = (m - pt.offset) * d.cell;
+          ctx.rect(c - hw, -d.arena, hw * 2, d.arena * 2);
+          ctx.rect(-d.arena, c - hw, d.arena * 2, hw * 2);
+        }
+      } else if (d.kind === 'rings') {
+        const period = d.band + d.gap;
+        const n = Math.ceil(d.arena / period) + 1;
+        for (let m = 0; m <= n; m++) {
+          const r = (m - pt.offset) * period + d.band / 2;
+          if (r <= d.band / 2) continue;
+          const ro = r + d.band / 2 + grow;
+          const ri = Math.max(0.5, r - d.band / 2 - grow);
+          ctx.moveTo(pt.x + ro, pt.y);
+          ctx.arc(pt.x, pt.y, ro, 0, TAU);
+          ctx.moveTo(pt.x + ri, pt.y);
+          ctx.arc(pt.x, pt.y, ri, 0, TAU);
+        }
+      }
+    }
+
+    // Kartenweite Muster am Boden: Vorwarnung in der gemeinsamen Warnform (drawKit, Stilblatt 13: Füllung wird bis zum
+    // Einschlag kräftiger, dunkle Kontur, oranger Rand, heller pulsierender Innenrand), danach kurz hell nachglühend
     _renderPatternGround(ctx) {
       const list = this.patterns.active;
+      const kit = G.drawKit;
+      const inset = G.artStyle.warn.innerInset;
+      const dense = this.enemySystem && this.enemySystem.dense !== undefined ? this.enemySystem.dense : 0;
       for (let i = 0; i < list.length; i++) {
         const pt = list[i];
         const d = pt.data;
         if (d.kind === 'gale') continue; // Pfeile und Windstreifen zeichnet der Wind
         const u = Math.min(1, pt.time / d.windup);
         const struck = pt.time >= d.windup && d.kind !== 'wall';
-        const a = struck ? 0.5 * Math.max(0, 1 - (pt.time - d.windup) / PATTERN_LINGER) : 0.12 + 0.26 * u;
-        const fill = struck ? '#ffeca0' : '#ff5a28';
+        const evenodd = d.kind !== 'grid';
         ctx.save();
-        ctx.globalAlpha = d.kind === 'wall' ? 1 : a;
-        if (d.kind === 'field') {
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
-          for (let k = 0; k < pt.safeCount; k++) {
-            ctx.moveTo(pt.safe[2 * k] + d.safe.radius, pt.safe[2 * k + 1]);
-            ctx.arc(pt.safe[2 * k], pt.safe[2 * k + 1], d.safe.radius, 0, TAU);
-          }
-          ctx.fillStyle = fill;
-          ctx.fill('evenodd');
-        } else if (d.kind === 'grid' || d.kind === 'rings') {
+        if (d.kind === 'grid' || d.kind === 'rings') { // nur innerhalb der Arena
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
           ctx.clip();
-          ctx.strokeStyle = fill;
-          ctx.beginPath();
-          if (d.kind === 'grid') {
-            ctx.translate(pt.x, pt.y);
-            ctx.rotate(pt.angle);
-            ctx.lineWidth = d.width;
-            const n = Math.ceil(d.arena / d.cell) + 1;
-            for (let m = -n; m <= n; m++) {
-              const c = (m - pt.offset) * d.cell;
-              ctx.moveTo(c, -d.arena); ctx.lineTo(c, d.arena);
-              ctx.moveTo(-d.arena, c); ctx.lineTo(d.arena, c);
-            }
-            ctx.stroke();
-          } else {
-            const period = d.band + d.gap;
-            ctx.lineWidth = d.band;
-            const n = Math.ceil(d.arena / period) + 1;
-            for (let m = 0; m <= n; m++) {
-              const r = (m - pt.offset) * period + d.band / 2;
-              if (r <= d.band / 2) continue;
-              ctx.moveTo(pt.x + r, pt.y);
-              ctx.arc(pt.x, pt.y, r, 0, TAU);
-            }
-            ctx.stroke();
-          }
-        } else if (d.kind === 'wall' && pt.time >= d.windup) {
+        }
+        if (d.kind === 'grid') {
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.angle);
+        }
+        if (struck) { // Nachglühen nach dem Einschlag
+          ctx.globalAlpha = 0.5 * Math.max(0, 1 - (pt.time - d.windup) / PATTERN_LINGER);
+          this._patternPath(ctx, pt, d, 0);
+          ctx.fillStyle = '#ffeca0';
+          if (evenodd) ctx.fill('evenodd');
+          else ctx.fill();
+        } else if (d.kind !== 'wall') {
+          this._patternPath(ctx, pt, d, 0);
+          kit.warnFill(ctx, u, dense, evenodd);
+          kit.warnEdge(ctx, u, dense);
+          this._patternPath(ctx, pt, d, -inset);
+          kit.warnInner(ctx, this.time);
+        } else if (pt.time >= d.windup) {
           const R = this.wallRadius(pt);
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, d.arena + WALL_OUTER, 0, TAU);
@@ -883,17 +902,19 @@
             ctx.arc(pt.x, pt.y, R + 18 + (k % 4) * 22, start, start + 0.5);
             ctx.stroke();
           }
-          ctx.strokeStyle = 'rgba(255, 110, 50, 0.85)'; // Rand der Gefahr
-          ctx.lineWidth = 4;
+          // Rand der Gefahr in der Warnform: dunkle Kontur + oranger Rand, heller Innenrand auf der Gefahrenseite (außen)
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, R, 0, TAU);
-          ctx.stroke();
+          kit.warnEdge(ctx, 1, dense);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, R + inset, 0, TAU);
+          kit.warnInner(ctx, this.time);
         }
         ctx.restore();
-        if (!struck && d.kind !== 'wall') { // Rand der Arena
+        if (!struck && (d.kind === 'grid' || d.kind === 'rings')) { // Rand der Arena (außerhalb sicher): nur dünn
           ctx.globalAlpha = 0.3 + 0.5 * u;
-          ctx.strokeStyle = '#ff7832';
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = G.artStyle.danger.warn;
+          ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
           ctx.stroke();
@@ -939,37 +960,38 @@
           ctx.arc(pt.x, pt.y, d.minRadius, 0, TAU);
           ctx.stroke();
           ctx.setLineDash(NO_DASH);
-          if (pt.time < d.windup) { // Vorwarnung: hier beginnt die Wand
-            ctx.globalAlpha = 0.4 + 0.5 * (pt.time / d.windup);
-            ctx.strokeStyle = '#ff7832';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, Math.max(R, d.arena), 0, TAU);
-            ctx.stroke();
-          }
           ctx.globalAlpha = 1;
+          if (pt.time < d.windup) { // Vorwarnung in der Warnform: hier beginnt die Wand (Gefahr außen)
+            const u = pt.time / d.windup;
+            const Rw = Math.max(R, d.arena);
+            const dense = this.enemySystem && this.enemySystem.dense !== undefined ? this.enemySystem.dense : 0;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Rw, 0, TAU);
+            G.drawKit.warnEdge(ctx, u, dense);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Rw + G.artStyle.warn.innerInset, 0, TAU);
+            G.drawKit.warnInner(ctx, this.time);
+          }
         }
       }
     }
 
-    // Stromwände in der Vorwarnung: gestrichelte orange Linie von Stab zu Stab
+    // Stromwände in der Vorwarnung: Streifen in der gemeinsamen Warnform (drawKit.warnRect) von Stab zu Stab,
+    // halbe Breite = data.width (wie beim Treffen; der Spielerrand HIT_EDGE kommt wie bei allen Warnkreisen dazu)
     _renderWallWarnings(ctx) {
       const list = this.walls.active;
       if (!list.length) return;
-      ctx.setLineDash(ROD_DASH);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#ff7832';
+      const es = this.enemySystem;
+      const dense = es && es.dense !== undefined ? es.dense : 0;
       for (let i = 0; i < list.length; i++) {
         const w = list[i];
         if (w.time >= w.data.delay) continue;
-        ctx.globalAlpha = 0.45 + 0.5 * (w.time / w.data.delay);
-        ctx.beginPath();
-        ctx.moveTo(w.a.x, w.a.y);
-        ctx.lineTo(w.b.x, w.b.y);
-        ctx.stroke();
+        const dx = w.b.x - w.a.x;
+        const dy = w.b.y - w.a.y;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 1) continue;
+        G.drawKit.warnRect(ctx, w.a.x, w.a.y, Math.atan2(dy, dx), len, Math.max(8, w.data.width), w.time / w.data.delay, this.time, dense);
       }
-      ctx.globalAlpha = 1;
-      ctx.setLineDash(NO_DASH);
     }
 
     // Aktive Stromwände: gelbweiße, zuckende Blitzbahn mit violettem Schein

@@ -4,6 +4,15 @@
   'use strict';
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
+  // Regenbogenkristall der MIMO-Welt: Farbtöne 50°–320°, nie Rot/Orange (Stilblatt 13: Kristalle sparen 0–35° aus,
+  // 40° wäre Legendär-Bernstein, Rot-Pink nah an 360° ebenfalls). Läuft hin und zurück, damit es keinen Sprung über Rot gibt.
+  const CRYSTAL_HUES = [];
+  for (let h = 50; h <= 320; h += 10) CRYSTAL_HUES.push(`hsl(${h}, 100%, 65%)`);
+  function crystalHue(t, offset) {
+    const n = CRYSTAL_HUES.length - 1;
+    const p = ((t * 120 + offset) % (2 * n * 10) + 2 * n * 10) % (2 * n * 10) / 10; // 0 … 2n
+    return CRYSTAL_HUES[Math.floor(p <= n ? p : 2 * n - p)];
+  }
 
   // Zeichenfunktionen für Dekorationen (Mittelpunkt x/y, Größe s, Zeit t, Variante v 0…1)
   const DECOR = {
@@ -178,8 +187,7 @@
       ctx.globalAlpha = 1;
     },
     rainbowCrystal(ctx, x, y, s, t, v) {
-      const hue = G.itemVisuals ? G.itemVisuals.HUES[G.itemVisuals.hue(t, v * 360)] : '#ff7ad9';
-      ctx.fillStyle = hue;
+      ctx.fillStyle = crystalHue(t, v * 360);
       ctx.globalAlpha = 0.85;
       ctx.beginPath();
       ctx.moveTo(x, y - s * 0.8);
@@ -461,6 +469,7 @@
     }
   }
 
+  World.crystalHue = crystalHue; // für tests/worlds.test.html (nie Rot/Orange)
   G.World = World;
   G.worldDecorations = DECOR;
 })();

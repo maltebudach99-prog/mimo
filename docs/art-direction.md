@@ -126,6 +126,7 @@ Werte als Daten: Vorschlag `js/data/artStyle.js` (Entwurf `entwurf/stilprobe/art
 | Warn-Innenrand | `#fff1e0` | heller Innenrand jeder Vorwarnung (neu, Abschnitt 13) |
 | Warn-Kontur | `#2a0806` (55 %) | dunkle Außenkontur, damit Warnungen auch auf hellem Boden (Eis) stehen |
 | Variante | `#ff3c28` außen + `#ffd23f` innen | Elite-Varianten (Abschnitt 14) |
+| Variante heilt | `#c8f04a` (Limette) | Heilpuls und Plus der Entfesselten (seit 0.5 B Teil 2; 70° Abstand zu „Sicherer Bereich“ `#5ee08a`) |
 | Körper | dunkel, gesättigt (z. B. `#2a2230`, `#3a140e`) | Gegnerkörper bleiben dunkel, Augen/Akzente leuchten. Ausnahme Feuerwesen (Feuerwichtel, Feuerdämon): gesättigt rot/orange erlaubt, aber nie mit hellem Innenrand oder 3-Hz-Puls (das bleibt der Warnung vorbehalten) |
 
 ### 11.2 Spieler / Verbündete – kühl oder hell
@@ -166,7 +167,7 @@ Bestienzähmer, Kragen der Geistfüchsin) bleiben kleine Stoff-/Fellflächen auf
 
 **Entscheidung:** Seltenheitsfarben werden nicht geändert (Regel des Projekts, Spieler kennen sie). Trennung über Form und
 Ort: Beute liegt klein mit Symbol/Leuchten am Boden, Warnungen sind große flache Flächen mit hellem Innenrand. Dazu in
-Etappe B: Explosionsrand `#ffc83c` → Warnorange (über `drawKit.warnCircle`), in 0.6 das Magier-Feuer (Abschnitt 18).
+✔ Etappe B: Explosionsrand `#ffc83c` → Warnorange (über `drawKit.warnCircle`, erledigt). In 0.6 das Magier-Feuer (Abschnitt 18).
 
 ### 11.5 UI (aus `css/style.css`)
 | Rolle | Wert |
@@ -229,15 +230,15 @@ Kontaktbogen: `Ausgaben/0.5-a-stilprobe-figur3.png`. Runde 1 (Maske/Helm) und Ru
   Warnung auf jedem Boden lesbar: hell innen auf dunklem Boden, dunkle Kontur auf hellem Boden.
 - **Weltdeko** (Lava, Glut, Kristalle, Runen): nie heller oder röter als eine Warnung; Deko pulsiert höchstens halb so stark wie
   eine Warnung und nie mit hellem Innenrand. **Kristalle nie rot oder orange** – auch der Regenbogenkristall der MIMO-Welt
-  spart 0–35° aus (heute läuft er durch alle Farbtöne → Etappe B/0.6).
+  spart 0–35° aus (✔ seit 0.5 B Teil 2: nur 50–320°, läuft hin und zurück; 40° wäre Legendär-Bernstein).
 - „Nie heller/röter als eine Warnung“ heißt messbar: Deko-Farbton außerhalb 0–30° **oder** Helligkeit (Methode Abschnitt 15)
   mindestens 15 Prozentpunkte unter dem Warnrand `#ff823c` und Deckkraft höchstens 60 %.
 - In dunklen Welten werden Warnungen, Gegner und Spieler **nach** der Abdunklung gezeichnet (nie im Dunkeln verstecken);
   abgedunkelt wird nur der Boden.
 - **Überlappende Warnungen:** Liegen 3 oder mehr Flächen übereinander, wird die Füllung je Fläche auf 25 % gedeckelt, Rand und
   Innenrand bleiben. Höchstens 36 Warnkreise gleichzeitig (besteht seit 0.4, `ENEMY_STRIKE_CAP`, Grund: Lesbarkeit und Leistung).
-- **Ausnahmen bis 0.6:** Magier-Feuer (Abschnitt 18) und der Explosionsrand `#ffc83c` (bis Etappe B) sind bekannte Verstöße
-  gegen die Rot/Orange-Regel; neue Inhalte dürfen sie nicht als Vorbild nehmen.
+- **Ausnahme bis 0.6:** Magier-Feuer (Abschnitt 18) ist ein bekannter Verstoß gegen die Rot/Orange-Regel; neue Inhalte dürfen
+  es nicht als Vorbild nehmen. (Der Explosionsrand `#ffc83c` ist seit 0.5 Etappe B Warnorange.)
 - Effekt-Budget je Effektqualität (Abschnitt 16), immer gegen volles Spielfeld messen.
 
 **Befund Vulkan (geprüft im echten Spiel, Bild `Ausgaben/0.5-a-vulkan-warnkreise-heute.png`):** Bestätigt. Der Explosionskreis

@@ -245,7 +245,57 @@ brauchen einen eigenen Namen im Spiel und im Code (Vorschlag intern `affixes`, i
 
 **Abnahme:** Nutzer spielt Wald, Sturmgipfel, MIMO – „mehr Abwechslung, aber fair“.
 
-### Prompt Etappe B Teil 1 (in VS Code nach `/clear`, wenn A2 abgenommen ist)
+### Prompt Etappe B Teil 2 (in VS Code nach `/clear`, wenn Teil 1 abgenommen ist; Punkte 1 und 5 vom Nutzer am 04.12.2026 entschieden)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe B“), sonst nichts auf Vorrat. Für diese Aufgabe zusätzlich:
+docs/art-direction.md Abschnitte 13 und 14, docs/technik.md Abschnitt 3 (Entfesselte, Warnkreise), js/data/affixes.js.
+
+Etappe B Teil 2 – Entfesselte: 3 weitere Eigenschaften, Belohnung, Balance, Restpunkte aus Teil 1.
+
+1. Entscheidungen aus Teil 1 (vom Nutzer):
+   a) Elite-Quests: ein Entfesselter zählt als HALBER Elite-Kill (Ziel: ca. 2–4× schneller statt 3–8×). Die Elite-Statistik im
+      Journal zählt Entfesselte getrennt („Entfesselte besiegt“), die bisherige Elite-Zahl nur echte Elite. Falls dafür ein
+      Zähler mit halben Schritten oder ein neues Feld gespeichert wird: Migration (CURRENT_VERSION 17 → 18, alte Schritte nie
+      ändern), alte Stände verlieren nichts.
+   b) Sturmgipfel/MIMO ab Welle 1 an der Obergrenze: so gewollt, nicht ändern.
+   c) Bosswellen: KEINE Entfesselten in Bosswellen (wie Mini-Boss-Wellen) – Bossmuster und Warnkreis-Obergrenze bleiben fair.
+2. Neue Eigenschaften (Daten in affixes.js, daten-designer):
+   - explodiert beim Tod: Vorwarnkreis in der neuen Warnform (Warnorange, nicht Legendär-Gelb), dann Explosion; zählt zur
+     Obergrenze von 36; keine Kettenreaktion zwischen Explodierenden.
+   - teilt sich beim Tod: zwei kleinere Gegner aus dem Pool, nie erneut teilbar, nie entfesselt, Belohnung nur fürs Original
+     (kein Ausnutzen über Teile), zählen nicht für Quests.
+   - heilt: heilt Gegner in der Nähe (sichtbarer Kreis/Strahl, Plus-Symbol), gedeckelt, heilt keine Bosse; verwirrte/
+     betäubte Heiler heilen nicht (Vorbereitung Mondbann in Etappe C).
+   - Höchstens 2 Eigenschaften; unfaire Paare sperren (mindestens heilt+Schild, explodiert+teilt sich) – balance-analyst prüft weitere.
+3. Belohnung: etwas mehr XP und Glüglü, leicht bessere Drop-Chance. Legendär-Ziel aus 0.3.1 (ca. 1 pro 10 Wellen) messen und
+   halten; Werte vorher als Vorschlag zeigen. Legendär-/MIMO-Items nie automatisch verkaufen/löschen.
+4. Restpunkte Teil 1: kartenweite Muster und Stromwand-Warnungen im Sturmgipfel auf die neue Warnform umstellen (Aeryx-Werte
+   und Muster-Timing NICHT ändern, nur Optik); Regenbogenkristall der MIMO-Welt darf nie rot werden (Stilblatt-Befund).
+5. Lesbarkeit (vom Nutzer entschieden): Entfesselte zeigen KEINEN Namen mehr über dem Kopf, nur Ring + Symbole; Namen wie
+   bisher nur bei Elite/Mini-Boss. Der Name „Entfesselter …“ bleibt dort, wo er nützt (z. B. Journal, Treffer-/Kill-Hinweis,
+   falls vorhanden). Bild mit 80 Gegnern in MIMO vorher/nachher in den Kontaktbogen.
+6. Bilder: Ausgaben/0.5-b2-*.png (ein Kontaktbogen: drei neue Eigenschaften, Sturmgipfel-Muster neu, 80 Gegner MIMO).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Logik der Eigenschaften, Zählung, Musteroptik, Commits.
+- daten-designer: affixes.js (neue Eigenschaften, Sperr-Paare, Belohnungswerte nach Freigabe).
+- balance-analyst: Belohnung + Legendär-Rate messen, Elite-Quest-Tempo mit halber Zählung, Gefahr von explodiert/heilt in
+  Sturmgipfel und MIMO (Welle 1, 10, 20).
+- art-director: Kontaktbogen gegen Stilblatt 13/14 (Explosion warnorange, Heilkreis nicht grün wie „Sicherer Bereich“
+  `#5ee08a` verwechselbar? – Farbe prüfen und vorschlagen).
+- speicher-waechter: Zählung/Statistik (Punkt 1a), Migration falls nötig, release.test mit allen Fixtures.
+- code-pruefer: nach dem Code (Pool für Teile, keine Allokation, keine Endlosketten).
+- tester: run-tests.ps1 -Only enemies,worlds,balance,quests,game,polish,items,release,save (Leistung 80 Gegner, 12 ms).
+- redakteur: Patchnotes + CHANGELOG wortgleich (Neu: weitere Eigenschaften; Balance: Belohnung, halbe Zählung).
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe B Teil 2: weitere Entfesselte-Eigenschaften und Belohnung"),
+docs/uebergabe.md kurz aktualisieren, danach auflisten, was geändert wurde und wie ich es im Spiel teste.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+### Prompt Etappe B Teil 1 (erledigt 04.12.2026, Commit a00d955)
 
 ```text
 Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe B“), sonst nichts auf Vorrat. Für diese Aufgabe zusätzlich:
