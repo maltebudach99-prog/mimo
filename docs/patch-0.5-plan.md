@@ -136,6 +136,16 @@ Effektqualität, Treffer-Stopp/Wackeln in den Einstellungen regelbar, gemessen g
 Für jeden Punkt angeben: kommt in Etappe C ins Spiel (für alle Klassen oder nur Geistfüchsin) oder erst in 0.6 – mir als
 Liste zeigen und auf Freigabe warten.
 
+Team (Agenten in .claude/agents, du bist die Projektleitung, kein Agent ruft publish.ps1 auf):
+- art-director: ZUERST parallel zwei Aufträge – (1) Abgleich der heutigen Spieloptik mit docs/art-direction.md (Farbrollen,
+  Lesbarkeit, Seltenheitsfarben vs. Gefahrfarbe, Warnkreise im Vulkanboden) und (2) kurzer Trendbericht: wie aktuelle Action-
+  Roguelikes/Survivors-Spiele Lesbarkeit bei vielen Gegnern, Treffer-Rückmeldung und Elite-Kennzeichnung lösen (mit Quellen,
+  nur Inspiration). Beide Ergebnisse fließen in Punkt 1 ein.
+- Du selbst: Stilblatt schreiben, Stilprobe und Zeichenhilfen bauen (Design-Arbeit bleibt bei dir).
+- code-pruefer: Zeichenhilfen und Stilprobe gegen die Projektregeln prüfen (Allokationen je Bild, wiederverwendbar für Etappe C).
+- art-director: am Ende Kontaktbogen und Stilblatt gegenlesen, bevor du sie mir zeigst.
+- Keine Spieländerung → tester, redakteur, speicher-waechter werden nicht gebraucht.
+
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
@@ -190,6 +200,16 @@ Setting passen (z. B. Kapuze 🧢, Sandalen 🩴, Stab 🦯, Speer 📌, Helm �
 7. Tests: run-tests.ps1 -Only items,shop,crafting,release,save,patchnotes. Patchnotes + CHANGELOG (Verbesserungen, wortgleich).
    Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe A2: eigene Item-Symbole"), docs/uebergabe.md kurz aktualisieren,
    danach auflisten, was geändert wurde und wie ich es testen kann.
+
+Team (Agenten in .claude/agents, du bist die Projektleitung, kein Agent ruft publish.ps1 auf):
+- speicher-waechter: ZUERST prüfen, ob Item-Namen/Symbole im Spielstand gespeichert sind und was die Umbenennung für alte
+  Stände bedeutet (Punkt 2) – parallel dazu ein Explore-Suchlauf nach allen Item-Emoji-Stellen (Punkt 3).
+- Du selbst: Zeichensystem der Symbole und Umstellung der Anzeige bauen (Logik bleibt bei dir).
+- daten-designer: drei Waffen-Basistypen der Geistfüchsin und die Symbol-Zuordnung je Basistyp in js/data/ eintragen (Punkt 4).
+- art-director: Kontaktbogen gegen das Stilblatt prüfen, bevor du ihn mir zeigst.
+- code-pruefer + speicher-waechter (parallel): fertige Änderung prüfen.
+- tester: -Only items,shop,crafting,release,save,patchnotes.
+- redakteur: Patchnotes/CHANGELOG (Verbesserungen, wortgleich) und den Namen „Schleichschuhe“ in allen Texten über G.t().
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
