@@ -138,9 +138,9 @@
       if (e.affixHeal && sys) this._tickHeal(e, dt, sys);
     }
 
-    // Kann der Gegner gerade handeln? Betäubt/eingefroren nicht. Mondbann (0.5 Etappe C) ergänzt hier seinen Zustand.
+    // Kann der Gegner gerade handeln? Betäubt/eingefroren oder verwirrt (Mondbann) nicht: Heiler heilen dann nicht.
     canAct(e) {
-      return e.stunTime <= 0;
+      return e.stunTime <= 0 && !(e.confuseTime > 0);
     }
 
     _tickHeal(e, dt, sys) {

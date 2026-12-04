@@ -56,7 +56,7 @@
       this.shieldCooldown = 0;     // Kosmischer Schild
       this.lastStandCooldown = 0;  // Letzter Widerstand
       this.passiveInvuln = 0;
-      this.buffs = { damageMult: 1, attackSpeedMult: 1, damageTakenMult: 1, moveSpeedMult: 1, lifesteal: 0, invulnerable: false, minionDamageMult: 1, minionSpeedMult: 1, beastDamageMult: 1, beastSpeedMult: 1, beastScale: 1, aura: null, basicOverride: null, transformScale: 1 };
+      this.buffs = { damageMult: 1, attackSpeedMult: 1, damageTakenMult: 1, moveSpeedMult: 1, lifesteal: 0, invulnerable: false, minionDamageMult: 1, minionSpeedMult: 1, beastDamageMult: 1, beastSpeedMult: 1, beastScale: 1, aura: null, basicOverride: null, transformScale: 1, transformForm: null, abilitySet: null, cooldownRate: 0 };
       this.movementLocked = false; // Sprung/Rolle bewegt den Spieler selbst
       this.pushX = 0;           // Stoß durch Gegnertreffer (pushFrom)
       this.pushY = 0;
@@ -525,7 +525,8 @@
       this._updatePush(dt);
       this.lookTime += dt;
       // Geistfüchsin: Nachschwingen der Schweife aus der echten Bewegung (auch Sprint/Stoß), Atmen im Stand
-      if (this.foxLook && dt > 0) G.classVisuals.updateLook(this.foxLook, dt, (this.x - this.prevX) / dt, (this.y - this.prevY) / dt, this.aimAngle, def.stats.speed);
+      // Verwandlung mit eigener Zeichnung (buffs.transformForm, z. B. Erwachen) blendet die Figur über
+      if (this.foxLook && dt > 0) G.classVisuals.updateLook(this.foxLook, dt, (this.x - this.prevX) / dt, (this.y - this.prevY) / dt, this.aimAngle, def.stats.speed, this.buffs.transformForm);
       this.refreshLook();
       this._emitLookParticles(dt);
 

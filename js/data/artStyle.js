@@ -76,7 +76,11 @@
       runClose: 0.15,        // Fächer schließt sich beim Laufen um 15 %
       swing: { stiffness: 38, damping: 7, perSpeed: 0.0022, max: 0.55, maxDt: 0.05 }, // Nachschwingen (Feder), dt begrenzt
       awakenScale: 1.3,      // Stilblatt: Verwandlung höchstens × 1,3
-      glow: { base: 3, perTail: 0.12, alpha: 0.18, awakenAlpha: 0.22 }, // Bodenschein: Radius × (base + perTail · n)
+      awakenForm: 'foxAwaken', // buffs.transformForm, bei der die Figur zur Fuchsgestalt wird (Ultimative „Erwachen“)
+      awakenBlend: 0.3,      // Sekunden für die Überblendung Grundform ↔ Erwachen
+      flame: { hz: 7, amp: 0.14 }, // lodernde Schweife im Erwachen: Länge flackert ± amp, versetzt je Schweif
+      spendTip: '#ffffff',   // Schweife, die eine aufladende Fähigkeit gleich verbraucht: Spitze weiß mit Schein
+      glow: { base: 3, perTail: 0.12, alpha: 0.18, awakenAlpha: 0.27 }, // Erwachen +15 % (art-director C2: Figur im Gewühl) // Bodenschein: Radius × (base + perTail · n)
     },
   });
 })();

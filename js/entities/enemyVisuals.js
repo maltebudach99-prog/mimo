@@ -6,6 +6,10 @@
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
   const OUTLINE = 'rgba(0, 0, 0, 0.6)';
+  // Verwirrung (Mondbann, 0.5 C Teil 2): Mondlicht-Lavendel – Farbe der Spielerseite, klar getrennt von Gefahr und Betäubung (gelb)
+  const CONFUSE_COLOR = '#c9d4ff';
+  const CONFUSE_FILL = '#eef2ff';
+  const CONFUSE_EDGE = 'rgba(11, 12, 16, 0.85)';
 
   // Detailstufe (drawDetail, nur Titelbildschirm): Zeichenhilfen aus equipmentLook.js; im Spiel immer null
   let pen = null;
@@ -1248,6 +1252,20 @@
       for (let k = 0; k < 2; k++) {
         const dy = y + ((t * 30 + k * 17) % (r * 1.2));
         circle(ctx, x - r * 0.3 + k * r * 0.6, dy, 2.2, 'rgba(200, 20, 30, 0.9)');
+      }
+    }
+    if (e.confuseTime > 0) {
+      // Verwirrt (Mondbann): zwei kreisende Mondsicheln über dem Kopf + blasser Mondlicht-Ring (Spielerseite, nie rot/orange)
+      kit.ring(ctx, x, y, r + 2, '#080a12', 0.6, 3); // dunkler Unterstrich: lesbar auch auf hellen Gegnern
+      kit.ring(ctx, x, y, r + 2, CONFUSE_COLOR, 0.85, 1.5);
+      ctx.fillStyle = CONFUSE_FILL;
+      ctx.strokeStyle = CONFUSE_EDGE;
+      ctx.lineWidth = 2.5;
+      for (let k = 0; k < 2; k++) {
+        const a = t * 4 + k * Math.PI;
+        kit.crescentPath(ctx, x + Math.cos(a) * r * 0.8, y - r - 10 + Math.sin(a) * 3, 7, a);
+        ctx.stroke();
+        ctx.fill();
       }
     }
     if (e.stunTime > 0) {

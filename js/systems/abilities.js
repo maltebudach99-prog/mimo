@@ -9,6 +9,9 @@
 //   dash        Rolle in Laufrichtung (unverwundbar, nächster Angriff kritisch)
 //   buff        Stärkung für eine Dauer (Schaden, Tempo, Schadensreduktion, Lebensraub, geteilte Schüsse, Markierungen)
 //   field       ortsfestes Feld mit Schockwelle, Wirkung im Kreis und Schlag am Ende (Banner)
+// Zusätze für alle Typen (0.5 C Teil 2): Aufladen (chargeTime, chargeMoveMult – erst nach der Ladezeit gewirkt, erneut drücken
+// bricht ab), Schweife verbrauchen (tailMin/tailMax/tailMult/tailsAfter über SpiritTails.spend). Verwandlung ist ein buff
+// (Bestienform, Erwachen): basicOverride (inherit), transformScale/transformForm, abilitySet, cooldownRate.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -19,7 +22,27 @@
   const FIELD_TICK = 0.25; // so oft frischt ein Feld die Verlangsamung auf
   const INT_FIELDS = { hits: true, count: true, ticks: true, jumps: true }; // perTail.add rundet diese ab
   // Zonen ohne Ring/Partikel/Klang je Treffer (Dauerflächen)
-  const QUIET_ZONES = { whirl: true, void: true, arrows: true, foxTrail: true };
+  const QUIET_ZONES = { whirl: true, void: true, arrows: true, foxTrail: true, moon: true };
+
+  // Blatt eines Werts für Schlüssel wie 'damage' oder 'projectile.splashRadius' (wie Talent-Mods in skillTree.js).
+  // Verschachtelte Objekte werden kopiert – nur beim Wirken auf einer Kopie benutzt, nie je Bild.
+  const _leaf = { o: null, k: '' };
+  function leafOf(s, key) {
+    if (key.indexOf('.') < 0) {
+      _leaf.o = s;
+      _leaf.k = key;
+      return _leaf;
+    }
+    const parts = key.split('.');
+    let o = s;
+    for (let i = 0; i < parts.length - 1; i++) {
+      o[parts[i]] = Object.assign({}, o[parts[i]] || {});
+      o = o[parts[i]];
+    }
+    _leaf.o = o;
+    _leaf.k = parts[parts.length - 1];
+    return _leaf;
+  }
 
   class AbilitySystem {
     constructor({ player, combat, enemySystem, world, skillTree, data }) {
@@ -63,6 +86,8 @@
       this.toggles = {};     // Fähigkeits-id → { stats, timer } solange eine Umschalt-Fähigkeit an ist
       this.empower = null;   // { damageMult, free } – nächster Zauber verstärkt (Talente)
       this.tails = null;     // optional: G.SpiritTails (Geistfüchsin: Werte je Schweif, def.perTail)
+      this.charging = null;  // Aufladen läuft: zeigt auf _charge (id, def, t, time, moveMult, spend), sonst null
+      this._charge = { id: '', def: null, t: 0, time: 0, moveMult: 1, spend: 0 };
       this._castCtx = { def: null, stats: null, fromX: 0, fromY: 0, toX: 0, toY: 0, aimX: 0, aimY: 0 };
     }
 
@@ -108,12 +133,34 @@
       const n = pt && this.tails ? this.tails.count : 0;
       if (!n) return stats;
       const s = Object.assign({}, stats);
-      if (pt.add) for (const k in pt.add) {
-        const v = (s[k] || 0) + pt.add[k] * n;
-        s[k] = INT_FIELDS[k] ? Math.floor(v + 1e-6) : v;
-      }
-      if (pt.mult) for (const k in pt.mult) if (typeof s[k] === 'number') s[k] *= 1 + pt.mult[k] * n;
+      this._tailMods(s, pt.add, pt.mult, n);
       return s;
+    }
+
+    // add/mult je Schweif auf die Kopie s anwenden (Schlüssel mit Punkt für verschachtelte Werte, z. B. 'effects.confuse.duration')
+    _tailMods(s, add, mult, n) {
+      if (add) for (const k in add) {
+        const l = leafOf(s, k);
+        const v = (l.o[l.k] || 0) + add[k] * n;
+        l.o[l.k] = INT_FIELDS[l.k] ? Math.floor(v + 1e-6) : v;
+      }
+      if (mult) for (const k in mult) {
+        const l = leafOf(s, k);
+        if (typeof l.o[l.k] === 'number') l.o[l.k] *= 1 + mult[k] * n;
+      }
+    }
+
+    // Werte beim Wirken: Rang/Talente, je Schweif, feste Werte aus einer Verwandlung (abilitySet, z. B. Peitsche 4 Schläge)
+    _castStats(def, id) {
+      let s = this._withTails(def, this.skillTree.getAbilityStats(id));
+      const set = this.player.buffs.abilitySet && this.player.buffs.abilitySet[id];
+      if (set) s = Object.assign({}, s, set);
+      return s;
+    }
+
+    // Wie viele Schweife diese Fähigkeit jetzt verbrauchen würde (Anzeige an Figur/Fähigkeitsleiste)
+    tailSpendFor(stats) {
+      return stats.tailMax > 0 && this.tails ? Math.min(stats.tailMax, this.tails.count) : 0;
     }
 
     // Talent „Arkanes Echo“: Fähigkeit kostenlos mit Schadensfaktor wiederholen (nur Schadensfähigkeiten)
@@ -206,7 +253,8 @@
       return out;
     }
 
-    // Gibt zurück: 'ok' | 'empty' | 'cooldown' | 'mana' | 'busy' | 'notarget' | 'dead'
+    // Gibt zurück: 'ok' | 'empty' | 'cooldown' | 'mana' | 'busy' | 'notarget' | 'dead' | 'tails' | 'cancel'
+    // Fähigkeiten mit chargeTime: 'ok' = Aufladen beginnt (Mana/Abklingzeit/Schweife erst beim Auslösen)
     tryCast(slot, aim) {
       const p = this.player;
       if (!p.classDef || p.dead) return 'dead';
@@ -214,6 +262,15 @@
       if (!id) return 'empty';
       if (this.motion) return 'busy';
       const def = this.data.byId[id];
+      // Aufladen läuft: dieselbe Taste bricht ab, jede andere Fähigkeit bricht ab und wird normal gewirkt
+      if (this.charging) {
+        const same = this.charging.id === id;
+        this._stopCharge();
+        if (same) {
+          this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.chargeCancel'), 'info');
+          return 'cancel';
+        }
+      }
       // Umschalt-Fähigkeit ausschalten: kostenlos, kurze Sperre gegen Doppeldruck
       if (def.type === 'toggle' && this.toggles[id]) {
         this.toggles[id] = null;
@@ -222,12 +279,36 @@
       }
       const max = this.maxCharges(id);
       if (max > 1 ? this.chargesFor(id) <= 0 : this.cooldownFor(id) > 0) return 'cooldown';
-      const stats = this._withTails(def, this.skillTree.getAbilityStats(id));
+      const stats = this._castStats(def, id);
+      if (!this._tailsReady(stats)) return 'tails';
       const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
       const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
       if (manaCost > p.mana) {
         this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.noMana'), 'info');
         return 'mana';
+      }
+      if (stats.chargeTime > 0) {
+        this._startCharge(def, stats);
+        return 'ok';
+      }
+      return this._commit(def, id, stats, aim, emp, manaCost);
+    }
+
+    // Pflicht-Schweife (tailMin, z. B. Erwachen nur bei 9) – sonst Hinweis
+    _tailsReady(stats) {
+      if (!(stats.tailMin > 0) || (this.tails && this.tails.count >= stats.tailMin)) return true;
+      if (this.onMessage) this.onMessage(G.t('msg.needTails', { count: stats.tailMin }));
+      return false;
+    }
+
+    // Wirken nach allen Prüfungen: Schweife verbrauchen (Werte je verbrauchtem Schweif), ausführen, Kosten und Abklingzeit
+    _commit(def, id, stats, aim, emp, manaCost) {
+      const p = this.player;
+      const max = this.maxCharges(id);
+      const spend = this.tailSpendFor(stats);
+      if (spend > 0 && stats.tailMult) {
+        stats = Object.assign({}, stats);
+        this._tailMods(stats, null, stats.tailMult, spend);
       }
       const ctx = this._castCtx;
       ctx.fromX = p.x;
@@ -238,6 +319,7 @@
         if (this.onMessage) this.onMessage(typeof result === 'string' ? result : G.t('msg.noTarget'));
         return 'notarget';
       }
+      if (this.tails && (spend > 0 || stats.tailsAfter !== undefined)) this.tails.spend(spend, stats.tailsAfter);
       if (emp) this.empower = null;
       p.mana -= manaCost;
       const cd = stats.cooldown * p.getCooldownMultiplier();
@@ -258,6 +340,59 @@
         this.talentFx.onCast(ctx);
       }
       return 'ok';
+    }
+
+    // ---------- Aufladen (Baustein, z. B. Geistkugel) ----------
+
+    _startCharge(def, stats) {
+      const c = this._charge;
+      c.id = def.id;
+      c.def = def;
+      c.t = 0;
+      c.time = stats.chargeTime;
+      c.moveMult = stats.chargeMoveMult || 1;
+      c.spend = this.tailSpendFor(stats);
+      this.charging = c;
+      if (this.tails) this.tails.setPreview(c.spend, 0);
+      this._recomputeBuffs();
+      this._sound('tailGrow', 0.4);
+    }
+
+    _stopCharge() {
+      if (!this.charging) return;
+      this.charging = null;
+      if (this.tails) this.tails.setPreview(0, 0);
+      this._recomputeBuffs();
+    }
+
+    // Je Tick: Fortschritt, Partikel; fertig → auslösen. Kosten, Abklingzeit und Schweife werden erst jetzt geprüft.
+    _updateCharge(dt, aim) {
+      const c = this.charging;
+      if (!c) return;
+      const p = this.player;
+      c.t += dt;
+      if (c.t < c.time) {
+        if (this.tails) this.tails.setPreview(this.tails.count < c.spend ? this.tails.count : c.spend, c.t / c.time);
+        if (this.particles && Math.random() < dt * 30) {
+          const a = Math.random() * TAU;
+          const d = 30 + Math.random() * 20;
+          this.particles.emit('foxfire', p.x + Math.cos(a) * d, p.y + Math.sin(a) * d);
+        }
+        return;
+      }
+      const def = c.def;
+      const id = c.id;
+      this._stopCharge();
+      if (!this.skillTree.isEquipped(id) || this.cooldownFor(id) > 0) return;
+      const stats = this._castStats(def, id);
+      if (!this._tailsReady(stats)) return;
+      const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
+      const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
+      if (manaCost > p.mana) {
+        this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.noMana'), 'info');
+        return;
+      }
+      this._commit(def, id, stats, aim, emp, manaCost);
     }
 
     _execute(def, stats, aim) {
@@ -382,8 +517,9 @@
           if (existing) {
             existing.remaining = stats.duration;
             existing.trail = this._trailZone(stats); // neues Objekt: liegende Spur-Zonen behalten ihre Werte
+            existing.basic = this._basicFor(stats);
           } else {
-            this.buffs.push({ id: def.id, stats, remaining: stats.duration, color, trailTimer: 0, pulseTimer: 0, trail: this._trailZone(stats) });
+            this.buffs.push({ id: def.id, stats, remaining: stats.duration, color, trailTimer: 0, pulseTimer: 0, trail: this._trailZone(stats), basic: this._basicFor(stats) });
           }
           if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
           this._recomputeBuffs();
@@ -410,6 +546,19 @@
         }
       }
       return true;
+    }
+
+    // Normalangriff während einer Verwandlung: basicOverride wie angegeben (Bestienform) oder mit inherit auf dem eigenen
+    // Grundangriff aufgebaut (Rang-Werte bleiben, Schaden × damageMult, Geschoss ergänzt) – einmal je Wirken
+    _basicFor(stats) {
+      const o = stats.basicOverride;
+      if (!o || !o.inherit) return o || null;
+      const p = this.player;
+      const base = p.skillTree && p.skillTree.classId === p.classId ? p.skillTree.getBasicAttack() : p.classDef.attack;
+      const out = Object.assign({}, base, o);
+      out.projectile = Object.assign({}, base.projectile, o.projectile);
+      out.damage = base.damage * (o.damageMult || 1);
+      return out;
     }
 
     // Werte der Bodenspur einer Stärkung (trailEvery …, z. B. Fuchsfährte) – einmal je Wirken, die Zonen eines Wirkens teilen sich das Objekt
@@ -580,7 +729,8 @@
     update(dt, aim) {
       const p = this.player;
       // Talente können Abklingzeiten schneller laufen lassen (z. B. „Zeitkrümmung“)
-      const cdDt = dt * (1 + (p._talent ? p._talent('cooldownRate') : 0));
+      // Verwandlungen ebenso (cooldownRate der Stärkung, z. B. Erwachen: 1 = doppelt so schnell)
+      const cdDt = dt * (1 + (p._talent ? p._talent('cooldownRate') : 0) + (p.buffs.cooldownRate || 0));
       for (const id in this.cooldowns) {
         if (this.cooldowns[id] > 0) {
           this.cooldowns[id] = Math.max(0, this.cooldowns[id] - cdDt);
@@ -594,6 +744,7 @@
       }
       this._updateToggles(dt);
       while (this.castQueue.length > 0) this.tryCast(this.castQueue.shift(), aim);
+      if (!p.dead) this._updateCharge(dt, aim);
       if (p.dead) {
         this.clear();
         return;
@@ -837,8 +988,11 @@
       out.beastSpeedMult = 1;
       out.beastScale = 1;
       out.aura = null;          // Leuchtfarbe um den Spieler (z. B. Schattenmonarch)
-      out.basicOverride = null; // Verwandlung: Normalangriff ersetzt (z. B. Talent „Bestienform“)
+      out.basicOverride = null; // Verwandlung: Normalangriff ersetzt (z. B. Talent „Bestienform“, Erwachen)
       out.transformScale = 1;
+      out.transformForm = null; // Verwandlung mit eigener Zeichnung der Klasse (z. B. 'foxAwaken')
+      out.abilitySet = null;    // feste Fähigkeitswerte während der Verwandlung (z. B. Peitsche immer 4 Schläge)
+      out.cooldownRate = 0;     // Abklingzeiten laufen schneller (+1 = doppelt so schnell)
       out.critChance = 0;
       out.shotCount = 1;        // jedes eigene Geschoss teilt sich (z. B. Jagdmond)
       out.shotSpread = 0;
@@ -856,8 +1010,11 @@
       let bossSouls = 0;
       for (let i = 0; i < this.buffs.length; i++) {
         const s = this.buffs[i].stats;
-        if (s.basicOverride) out.basicOverride = s.basicOverride;
+        if (s.basicOverride) out.basicOverride = this.buffs[i].basic || s.basicOverride;
         if (s.transformScale) out.transformScale = Math.max(out.transformScale, s.transformScale);
+        if (s.transformForm) out.transformForm = s.transformForm;
+        if (s.abilitySet) out.abilitySet = s.abilitySet;
+        if (s.cooldownRate) out.cooldownRate += s.cooldownRate;
         if (s.minionDamageMult) out.minionDamageMult *= s.minionDamageMult;
         if (s.minionSpeedMult) out.minionSpeedMult *= s.minionSpeedMult;
         if (s.beastDamageMult) out.beastDamageMult *= s.beastDamageMult;
@@ -880,6 +1037,7 @@
         }
         if (s.markOnHit) out.markOnHit = s.markOnHit;
       }
+      if (this.charging) out.moveSpeedMult *= this.charging.moveMult; // Aufladen: langsamer
       if (bossSouls > 0 && this.summons) this.summons.bossSoulTime = Math.max(this.summons.bossSoulTime, bossSouls);
       out.invulnerable = !!this.motion && (this.motion.type === 'leap' || !!this.motion.stats.invulnerable);
     }
@@ -898,6 +1056,8 @@
       this.beam = null;
       this.fields.length = 0;
       this.motion = null;
+      this.charging = null;
+      if (this.tails) this.tails.setPreview(0, 0);
       this.player.movementLocked = false;
       this.player.renderLift = 0;
       this._recomputeBuffs();
@@ -935,6 +1095,19 @@
             ctx.fill();
           }
         }
+      }
+      // Aufladen (z. B. Geistkugel): Ring zieht sich um den Spieler zusammen, voller Kreis = gleich fertig
+      if (this.charging) {
+        const c = this.charging;
+        const p = this.player;
+        const k = Math.min(1, c.t / c.time);
+        const col = c.def.color;
+        G.drawKit.ring(ctx, p.x, p.y, 58 - 30 * k, col, 0.35 + 0.5 * k, 2.5);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 62, -Math.PI / 2, -Math.PI / 2 + k * TAU);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = G.drawKit.rgba('#dffbff', 0.85);
+        ctx.stroke();
       }
       // Umschalt-Auren (z. B. Frostwirbel): kreisende Bögen um den Spieler
       for (const id in this.toggles) {
@@ -1079,6 +1252,29 @@
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
             ctx.stroke();
+            break;
+          }
+          case 'moon': {
+            // Mondbann: blasser Mondlichtkreis (durchsichtig, unter den Gegnern), klarer Rand und kreisende Sicheln.
+            // Nie gestrichelt (gestrichelter Ring = Verbündete, Stilblatt 11.2); verblasst zum Ende
+            const K = G.drawKit;
+            const fade = s.ticks > 0 ? Math.min(1, z.ticksLeft / s.ticks + 0.3) : 1;
+            K.circlePath(ctx, z.x, z.y, r);
+            ctx.fillStyle = K.rgba(z.color, (0.1 + 0.03 * Math.sin(t * 3)) * fade);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = K.rgba(z.color, 0.85 * fade);
+            ctx.stroke();
+            K.ring(ctx, z.x, z.y, r - 7, '#ffffff', 0.3 * fade, 1.5);
+            ctx.fillStyle = K.rgba('#eef2ff', 0.8 * fade);
+            for (let k = 0; k < 5; k++) {
+              const a = t * 0.9 + (TAU * k) / 5;
+              K.crescentPath(ctx, z.x + Math.cos(a) * r * 0.72, z.y + Math.sin(a) * r * 0.72, 7, a + Math.PI / 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = K.rgba('#eef2ff', 0.4 * fade);
+            K.crescentPath(ctx, z.x, z.y, 17, -0.6);
+            ctx.fill();
             break;
           }
           case 'foxTrail': {

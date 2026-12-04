@@ -236,7 +236,9 @@
     // Geistfüchsin (foxspirit): Talentbäume folgen in 0.5 Etappe C Teil 4 – bis dahin die einzige Klasse ohne Bäume
     const TREE_CLASSES = G.classOrder.filter((c) => TD.byClass[c]);
     test('Talentbäume: die ersten 5 Klassen haben je 3 vollständige Bäume (225 Talente + 3 je Klasse mit Ultimativer)', () => {
-      assert(Object.keys(TD.byId).length === 225 + 3 * Object.keys(AD.ultimates).length, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
+      // Grund-Ultimativen ohne Talent (innate, Geistfüchsin-Erwachen) erzeugen keine „<baum>_ultimate“-Talente
+      const viaTalent = Object.keys(AD.ultimates).filter((c) => !AD.ultimates[c].innate).length;
+      assert(Object.keys(TD.byId).length === 225 + 3 * viaTalent, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
       assert(G.classOrder.filter((c) => !TD.byClass[c]).join() === 'foxspirit', 'ohne Bäume: ' + G.classOrder.filter((c) => !TD.byClass[c]).join());
       for (const c of TREE_CLASSES) {
         assert(TD.byClass[c] && TD.byClass[c].length === 3, c + ': ' + (TD.byClass[c] || []).length + ' Bäume');

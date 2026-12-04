@@ -956,10 +956,11 @@
 
   // Ultimative als weitere Wahl auf der Schlüsselstein-Ebene jedes Baums (id „<baum>_ultimate“, steht in Spielständen).
   // Nur für Klassen mit Eintrag in abilityData.ultimates – neue Klassen bekommen sie damit automatisch.
+  // Ausnahme innate (Grund-Ultimative ohne Talent, Geistfüchsin): ihre Ultimativ-Talente sind Varianten (eigene Talente, Teil 4).
   const ultimates = (G.abilityData && G.abilityData.ultimates) || {};
   for (const classId of Object.keys(byClass)) {
     const u = ultimates[classId];
-    if (!u) continue;
+    if (!u || u.innate) continue;
     for (const tree of byClass[classId]) {
       tree.tiers.forEach((list, i) => {
         if (tiers[i].kind === 'keystone') {

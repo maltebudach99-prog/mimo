@@ -394,7 +394,7 @@
       // Ultimative der Klasse (auch sichtbar, wenn sie noch nicht gewählt ist)
       if (ultDef) {
         const headU = el('div', 'skill-branch ultimate');
-        headU.append(el('h2', null, G.t('skills.ultimateTitle')), el('p', 'muted', G.t('skills.ultimateHint')));
+        headU.append(el('h2', null, G.t('skills.ultimateTitle')), el('p', 'muted', ultDef.talentOnly ? G.t('skills.ultimateHint') : G.t('skills.ultimateHintInnate', { level: ultDef.unlockLevel })));
         c.appendChild(headU);
         const grid = el('div', 'skill-grid');
         grid.appendChild(this._abilityCard(ultDef));
@@ -650,7 +650,7 @@
       card.appendChild(this._cardHeader(def.icon, def.name, rank, def.maxRank));
       card.appendChild(el('p', 'skill-desc', def.description));
       if (!unlocked) {
-        card.appendChild(el('p', 'skill-lock', def.ultimate ? G.t('skills.ultimateLocked') : G.t('skills.unlockAt', { level: def.unlockLevel })));
+        card.appendChild(el('p', 'skill-lock', def.ultimate && def.talentOnly ? G.t('skills.ultimateLocked') : G.t('skills.unlockAt', { level: def.unlockLevel })));
       }
       const stats = rank > 0 ? t.getAbilityStats(def.id) : t.previewStats(def.id, 1);
       card.appendChild(el('p', 'skill-stats', (rank > 0 ? G.t('skills.currentStats', { stats: summarize(def, stats) }) : G.t('skills.rank1Stats', { stats: summarize(def, stats) }))));

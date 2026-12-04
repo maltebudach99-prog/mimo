@@ -5,8 +5,13 @@
 //   type          projectile | chain | nova | zone | beam | melee | leap | dash | buff | summon | command | toggle
 //                 dash:    toAim (Teleport zur Maus), nextAttackCrit, nextAttackCritBonus, resetAttack
 //                 toggle:  Dauer-Aura um den Spieler (radius, interval, damage, effects, manaPerSecond), an/aus
-//                 buff:    zusätzlich basicOverride (Normalangriff ersetzen) + transformScale (Verwandlung)
-//   charges       (über Talente) mehrere Aufladungen; pullIn: Nova zieht an statt zu stoßen
+//                 buff:    Verwandlung (ein Baustein für Bestienform und Erwachen): basicOverride (Normalangriff ersetzen;
+//                          inherit: true = auf dem eigenen Grundangriff aufbauen, damageMult), transformScale (Figur größer)
+//                          oder transformForm (eigene Zeichnung der Klasse), abilitySet { id: feste Werte }, cooldownRate
+//   chargeTime    Aufladen (alle Typen): erst nach chargeTime s gewirkt, dabei Tempo × chargeMoveMult; erneut drücken bricht ab
+//   tailMin/tailMax/tailMult/tailsAfter  Schweife der Geistfüchsin verbrauchen (Pflicht, höchstens, je Schweif, danach übrig)
+//   effects.confuse  Verwirrung: { duration, eliteFactor, hit, every, seekRange, bossSlow } (js/entities/enemy.js)
+//   charges      (über Talente) mehrere Aufladungen; pullIn: Nova zieht an statt zu stoßen
 //                 summon:  mode 'raise' (Seelen erwecken: radius, maxMinions, duration, power) oder
 //                          'conjure' (feste Gestalt aus js/data/summons.js: conjure, count, range, duration, power)
 //                 command: Klassenbestie springt aufs Ziel (damage, radius, range)
@@ -459,7 +464,8 @@
   ];
 
   // Geistfüchsin „Mondschweif“ (0.5, Entwurf docs/klassen/neunschweif.md). Teil 1: vier Fähigkeiten aus vorhandenen Bausteinen;
-  // Mondbann, Geistkugel und das Erwachen folgen in Etappe C Teil 2. Effekte eisblau/weiß, Element 'spirit' (Geistbrand = Brennen in Türkis).
+  // Teil 2: Mondbann (Verwirrung), Geistkugel (Aufladen, verbraucht Schweife), Erwachen (Ultimative unten in ultimates).
+  // Effekte eisblau/weiß, Element 'spirit' (Geistbrand = Brennen in Türkis).
   // perTail: Werte je Schweif (js/systems/spiritTails.js, angewandt beim Wirken): add = additiv je Schweif (ganzzahlige Felder
   // wie hits werden abgerundet), mult = Anteil je Schweif (0.04 = +4 %)
   const foxspirit = [
@@ -521,13 +527,51 @@
       params: {
         duration: 6, aura: '#5fe3f0',
         pulseRadius: 110, pulseInterval: 0.5, damage: 9, effects: { burn: { dps: 8, duration: 2 } },
-        healPerBurning: 0.003, healMax: 0.012,
+        healPerBurning: 0.003, healMax: 0.010, // Deckel 1,0 % je Puls (C Teil 2, vorher 1,2 %: mit Abklingzeit-Verkürzung fast Dauerheilung)
       },
       perRank: { damage: 0.12, pulseRadius: 5 },
       perTail: { mult: { pulseRadius: 0.05 } },
       milestones: {
         3: { get text() { return G.t('ability.spiritEmber.rank3'); }, changes: { pulseRadius: 20 } },
         5: { get text() { return G.t('ability.spiritEmber.rank5'); }, changes: { duration: 2 } },
+      },
+    },
+    {
+      id: 'moonBan', icon: '🌙', color: '#c9d4ff', unlockLevel: 10,
+      get name() { return G.t('ability.moonBan.name'); },
+      get description() { return G.t('ability.moonBan.text'); },
+      type: 'zone', cooldown: 18, manaCost: 30,
+      // Mondlichtkreis am Zielpunkt: je Treffer Verwirrung (Baustein confuse, js/entities/enemy.js + enemyAI.updateConfused).
+      // confuse: duration s; Elite/Entfesselte/Mini-Bosse × eliteFactor; Bosse nur verlangsamt (bossSlow);
+      // verwirrte Gegner schlagen alle every s den nächsten Gegner für hit × Spielerschaden (seekRange: Suchweite)
+      params: {
+        target: 'mouse', range: 560, delay: 0.25, ticks: 8, interval: 0.5, damage: 6, radius: 120, visual: 'moon',
+        effects: { confuse: { duration: 2.5, eliteFactor: 0.5, hit: 10, every: 1, seekRange: 320, bossSlow: { factor: 0.6, duration: 1 } } },
+      },
+      perRank: { damage: 0.12, radius: 5 },
+      perTail: { add: { 'effects.confuse.duration': 0.1 } }, // Dauer +0,1 s je Schweif
+      milestones: {
+        3: { get text() { return G.t('ability.moonBan.rank3'); }, changes: { radius: 20 } },
+        5: { get text() { return G.t('ability.moonBan.rank5'); }, changes: { ticks: 2 } },
+      },
+    },
+    {
+      id: 'spiritOrb', icon: '💠', color: '#9fe9f5', unlockLevel: 13,
+      get name() { return G.t('ability.spiritOrb.name'); },
+      get description() { return G.t('ability.spiritOrb.text'); },
+      type: 'projectile', cooldown: 20, manaCost: 35,
+      // Baustein Aufladen (chargeTime/chargeMoveMult, js/systems/abilities.js): erst nach chargeTime s gewirkt, dabei langsamer,
+      // erneut drücken bricht ab. Verbraucht beim Auslösen bis zu tailMax Schweife (tailMin = Pflicht), je Schweif tailMult
+      params: {
+        damage: 55, chargeTime: 1.2, chargeMoveMult: 0.5,
+        tailMin: 0, tailMax: 4, tailMult: { damage: 0.35, splashRadius: 0.08 },
+        kind: 'spiritOrb', speed: 300, radius: 14, range: 720, splashRadius: 110,
+        effects: { burn: { dps: 10, duration: 2 } },
+      },
+      perRank: { damage: 0.15 },
+      milestones: {
+        3: { get text() { return G.t('ability.spiritOrb.rank3'); }, changes: { splashRadius: 25 } },
+        5: { get text() { return G.t('ability.spiritOrb.rank5'); }, changes: { chargeTime: -0.3 } },
       },
     },
   ];
@@ -737,6 +781,27 @@
         5: { text: 'Wirkt 4 s länger', changes: { duration: 4 } },
       },
     },
+    // Geistfüchsin: Grund-Ultimative (innate = ohne Talent ab unlockLevel, Beschluss 04.12.2026). Nur bei tailMin Schweifen,
+    // verbraucht sie alle, danach tailsAfter. Verwandlung (gemeinsamer Baustein mit „Bestienform“): transformForm = eigene
+    // Zeichnung (classVisuals), basicOverride.inherit = Grundangriff mit Rang-Werten als Salve, abilitySet = feste Werte je
+    // Fähigkeit, cooldownRate = Abklingzeiten laufen schneller (1 = doppelt so schnell = −50 %)
+    foxspirit: {
+      id: 'foxAwaken', icon: '✨', color: '#5fe6ff', unlockLevel: 18, innate: true,
+      get name() { return G.t('ability.foxAwaken.name'); },
+      get description() { return G.t('ability.foxAwaken.text'); },
+      type: 'buff', cooldown: 20,
+      params: {
+        duration: 8, moveSpeedMult: 1.25, cooldownRate: 1, transformForm: 'foxAwaken', castSound: 'moonRise',
+        tailMin: 9, tailMax: 9, tailsAfter: 3,
+        basicOverride: { inherit: true, count: 3, spread: 18, damageMult: 0.6, projectile: { kind: 'foxfireSmall', radius: 6, homing: 6 } },
+        abilitySet: { tailWhip: { hits: 4 } },
+      },
+      perRank: { duration: 0.25 },
+      milestones: {
+        3: { get text() { return G.t('ability.foxAwaken.rank3'); }, changes: { damageMult: 1.1 } },
+        5: { get text() { return G.t('ability.foxAwaken.rank5'); }, changes: { duration: 2 } },
+      },
+    },
   };
 
   const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit };
@@ -760,7 +825,7 @@
     const a = ultimates[classId];
     a.classId = classId;
     a.maxRank = MAX_RANK;
-    a.talentOnly = true;
+    a.talentOnly = !a.innate; // innate: Grund-Ultimative der Klasse, ohne Talent ab unlockLevel (Geistfüchsin)
     a.ultimate = true;
     byId[a.id] = a;
   }

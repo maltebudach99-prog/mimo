@@ -467,6 +467,55 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 
 ---
 
+### Prompt Etappe C Teil 2 (in VS Code nach `/clear`, wenn C Teil 1 abgenommen ist; Punkt 0 und Erwachen-Vorschlag vom Nutzer am 04.12.2026 bestätigt)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe C“, Teil 2), sonst nichts auf Vorrat. Für diese Aufgabe
+zusätzlich: docs/klassen/neunschweif.md (Kernmechanik, Fähigkeiten, Im Spiel), docs/technik.md Abschnitt 4 (Bausteine,
+Ultimative, Verwandlung/Bestienform), docs/art-direction.md 12.1 und 13.
+
+Etappe C Teil 2 – Geistfüchsin: Mondbann, Geistkugel, Neunschwanz-Erwachen (neue Bausteine).
+
+0. Vorab aus Teil 1 (Entscheid des Nutzers):
+   a) Namen bleiben: MIMO-Item „Glöckchen des Mondschweifs“, Titel „Mondfürst/Mondfürstin“.
+   b) Geistglut-Heilung: Deckel 1,2 % → 1,0 % (Daten), damit sie mit Abklingzeit-Verkürzung nicht dauerhaft heilt.
+   c) Schaden bei 9 Schweifen (78 statt Magier 61,5): NICHT ändern – wird in Teil 4 mit dem ganzen Kit (Verbrauch durch
+      Geistkugel/Erwachen) gemessen und eingestellt.
+   d) Orange Segmente im MIMO-Seltenheitsring an Spielerfiguren: nicht ändern, als Aufgabe für 0.6 in docs/roadmap.md notieren.
+1. Neuer Baustein Verwirrung (wiederverwendbar, technik.md 4): verwirrte Gegner greifen den nächsten Gegner an (Schaden
+   gegen Gegner als Daten), Elite/Mini-Bosse kürzer, Bosse nur verlangsamt; verwirrte/betäubte Heiler-Entfesselte heilen nicht;
+   klar erkennbar (Symbol/Farbe nach Stilblatt, nie rot/orange auf Spielerseite). Fähigkeit Mondbann laut Klassenentwurf.
+2. Neuer Baustein Aufladen (klein, wiederverwendbar): Fähigkeit Geistkugel – 1,2 s aufladen (dabei langsamer, abbrechbar),
+   verbraucht bis zu 4 Schweife über die Schnittstelle aus Teil 1, je Schweif +35 % Schaden, mit 0 Schweifen schwach.
+   Vor dem Drücken an Figur/Fähigkeitsleiste sichtbar, wie viele Schweife verbraucht würden.
+3. Neunschwanz-Erwachen: Verwandlung GEMEINSAM mit „Bestienform“ des Bestienzähmers (kein zweites System, Bestienform darf sich
+   nicht verändern – Tests). Nur bei 9 Schweifen, ca. 8 s, Werte laut Klassenentwurf, danach 3 Schweife; Porträt-Einblendung
+   (0,5 s, abschaltbar), goldener Zeichenkreis. Optik: Befund „wirkt wie weißer Tropfen mit kleinem Kopf“ beheben (Rumpf
+   schlanker, Kopf größer, lodernde Schweife). Trefferkreis bleibt Radius 16.
+   Platz/Taste: prüfen, wie Ultimative heute an Platz 5/G und Ebene 6 hängen. Vorschlag: Erwachen ist die Grund-Ultimative
+   der Klasse auf G (nur bei 9 Schweifen auslösbar); die drei Ultimativ-Talente aus Teil 4 werden Varianten des Erwachens.
+   Falls das mit dem bestehenden System kollidiert: mir vor dem Bau einen Vorschlag zeigen.
+4. Speicher: voraussichtlich kein neues Format; sonst Migration + melden.
+5. Kontaktbogen Ausgaben/0.5-c2-*.png: Mondbann (verwirrte Gegner, Boss nur verlangsamt), Geistkugel mit 0/2/4 Schweifen,
+   Erwachen (Figur 1:1 und im Gewühl), Bestienform unverändert.
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Bausteine Verwirrung/Aufladen, gemeinsame Verwandlung, Erwachen, Commits.
+- daten-designer: Fähigkeitsdaten Mondbann/Geistkugel/Erwachen, Geistglut-Deckel (0b).
+- art-director: Kontaktbogen gegen Stilblatt und Abgrenzung (keine dunkle Kugel aus dem Maul, kein roter Mantel).
+- balance-analyst: Geistkugel-Schaden je Schweifzahl, Erwachen-Stärke, ob Sparen und Ausgeben sich beide lohnen (Richtwerte,
+  Feinschliff in Teil 4).
+- code-pruefer: nach dem Code (Bausteine wiederverwendbar, kein doppeltes System, keine Allokation im Game Loop).
+- speicher-waechter: nur falls gespeicherte Daten betroffen sind.
+- tester: run-tests.ps1 -Only classes,abilities,talents,talentblocks,allies,enemies,balance,controls,game,polish,release,save
+- redakteur: Patchnotes + CHANGELOG wortgleich (Neu: Mondbann, Geistkugel, Erwachen; Balance: Geistglut).
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 2: Mondbann, Geistkugel und Erwachen"),
+docs/uebergabe.md kurz aktualisieren, danach auflisten, was geändert wurde und wie ich es teste.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Etappe D – Desktop-Version (interner Test, nichts veröffentlichen)
 
 **Ziel:** prüfen, ob das Spiel als Desktop-Programm für Steam taugt. Kein Installer für Spieler, nichts hochladen.

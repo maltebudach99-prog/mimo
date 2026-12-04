@@ -212,6 +212,7 @@
       const s = this._statusScratch || (this._statusScratch = {
         burn: { dps: 0, duration: 0, stacks: 0 }, poison: { dps: 0, duration: 0, stacks: 0 }, bleed: { dps: 0, duration: 0, stacks: 0 },
         slow: { factor: 1, duration: 0 }, stun: { duration: 0, freeze: false, bossSlow: null }, mark: null,
+        confuse: { duration: 0, eliteFactor: 0.5, hit: 0, every: 1, seekRange: 0, bossSlow: null },
       });
       const out = this._statusOut || (this._statusOut = {});
       for (const k in out) out[k] = undefined;
@@ -257,6 +258,18 @@
         } else {
           out.mark = effects.mark;
         }
+      }
+      if (effects.confuse) {
+        // Verwirrung (Mondbann): Schläge gegen Gegner wachsen mit dem Spielerschaden; Dauer über Talentwert confuseDuration (Teil 4)
+        const c = effects.confuse;
+        const o = s.confuse;
+        o.duration = c.duration * (1 + pl._talent('confuseDuration'));
+        o.eliteFactor = c.eliteFactor === undefined ? 0.5 : c.eliteFactor;
+        o.hit = (c.hit || 0) * dmg;
+        o.every = c.every || 1;
+        o.seekRange = c.seekRange || 300;
+        o.bossSlow = c.bossSlow || null;
+        out.confuse = o;
       }
       target.applyStatus(out, opts && opts.element);
       if (this.talentFx && target.isAlive()) this.talentFx.onStatusApplied(target, out, opts);

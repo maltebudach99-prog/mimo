@@ -11,12 +11,16 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Neue Statistik im Journal: „Entfesselte besiegt“.
 - Neue Klasse: Geistfüchsin „Mondschweif“, die sechste Klasse. Eine magische Fernkämpferin mit Fuchsfeuer. Jede Welle startet sie mit einem Schweif; Treffer und Siege laden Geistenergie (Leiste über den Fähigkeiten), bis zu neun Schweife. Jeder Schweif macht sie stärker (+2 % Schaden, Chance auf ein zusätzliches zielsuchendes Fuchsfeuer) und verstärkt ihre Fähigkeiten: Fuchsfährte (Sprint mit Spur aus Geistfeuer), Schweifpeitsche (Rundumschlag, mehr Treffer je Schweif), Fuchsgebrüll (Kegel-Welle, betäubt, bricht Schilde doppelt so schnell) und Geistglut (Aura, die Gegner in Brand setzt und dich je brennendem Gegner leicht heilt).
 - Eigene Waffen der Geistfüchsin (Glöckchenstab, Fuchsmaske, Geisterfächer) können jetzt erbeutet werden; dazu das MIMO-Item „Glöckchen des Mondschweifs“. Talente der Geistfüchsin folgen in einem späteren Teil von 0.5.
+- Mondbann (Geistfüchsin, ab Stufe 10): Ein Kreis aus Mondlicht am Zielpunkt verwirrt Gegner 2,5 Sekunden (+0,1 Sekunden je Schweif) – sie greifen den nächsten Gegner an statt dich. Elite, Entfesselte und Mini-Bosse sind kürzer verwirrt, Bosse werden nur verlangsamt; verwirrte Heiler heilen nicht.
+- Geistkugel (Geistfüchsin, ab Stufe 13): Lädt 1,2 Sekunden auf (du bist dabei langsamer, erneutes Drücken bricht ab), dann fliegt eine große Kugel mit Explosion. Sie verbraucht bis zu 4 Schweife, je Schweif +35 % Schaden. Die Fähigkeitsleiste zeigt, wie viele Schweife sie verbrauchen würde.
+- Neunschwanz-Erwachen (Ultimative der Geistfüchsin, ab Stufe 18, ohne Talent auf Taste G / Platz 5): Nur mit 9 Schweifen. 8 Sekunden lang bist du eine große Fuchsgestalt: +25 % Tempo, der Geistfunke wird zur Fuchsfeuer-Salve, Abklingzeiten laufen doppelt so schnell und die Schweifpeitsche schlägt immer 4-mal. Mit Porträt-Einblendung (abschaltbar wie bei den anderen Ultimativen). Danach bleiben 3 Schweife.
 
 ### Balance
 - Entfesselte geben 50 % mehr Erfahrung und Glüglü und haben eine etwas höhere Beute-Chance (die Seltenheit bleibt gleich).
 - Für Elite-Quests und -Herausforderungen zählt ein Entfesselter als halber Elite-Kill (echte Elite zählen weiter ganz).
 - In Bosswellen erscheinen keine Entfesselten mehr (wie schon in Mini-Boss-Wellen).
 - Tempo-Kappe: Entfesselte Gegner mit „schnell“ oder „rasend“ werden nie schneller als die langsamste Klasse (normale Gegner weiterhin höchstens 90 %).
+- Geistglut: Die Heilung je Puls beträgt höchstens 1,0 % statt 1,2 % der Lebenspunkte.
 
 ### Verbesserungen
 - Entfesselte zeigen keinen Namen mehr über dem Kopf, nur noch den rot-goldenen Ring und ihre Symbole – im Gewühl deutlich übersichtlicher.

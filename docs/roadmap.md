@@ -100,6 +100,9 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 ### 0.6 – Turm, Visual-Overhaul Teil 1 & Steam-Shopseite
 - **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – aus 0.5 verschoben (Beschluss 04.12.2026), Beschluss: `docs/beschluss-turm-dungeons.md`
 - Visual-Overhaul Teil 1: Spielfiguren, Gegner, Effekte
+- **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
+  der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
+  wie beim Regenbogenkristall der MIMO-Welt)
 - **Material-Symbole** (Beschluss 04.12.2026, aus Etappe A2 von 0.5): die 20 Crafting-Materialien (`js/data/crafting.js`) und die Rezeptkarten
   bekommen gezeichnete Symbole im selben System wie die Items (`js/data/icons.js` / `G.icons`, Rahmen über `tier`) statt Emojis – Fundstellen:
   Boden (`pickups.js` `_renderMaterial`), Crafting-Lager/Kosten/Rezepte (`craftingMenu.js`), Banner „Neues Rezept“ (`main.js`)

@@ -2,7 +2,8 @@
 // Jede Welle beginnt mit tails.start Schweifen; eigene Treffer/Kills laden Geistenergie, je energyPerTail wächst ein
 // Schweif bis tails.max. Jeder Schweif gibt +damagePerTail Schaden (player.getDamageMultiplier) und verstärkt Fähigkeiten
 // mit perTail (js/systems/abilities.js). Beim Grundangriff je Schweif eine Chance auf ein zusätzliches Fuchsfeuer.
-// Nicht gespeichert (startet jede Welle neu). Verbrauch für Geistkugel/Erwachen (Teil 2): spend(n, keep).
+// Nicht gespeichert (startet jede Welle neu). Verbrauch (Geistkugel, Erwachen) über abilities.js: spend(n, after);
+// Vorschau beim Aufladen: setPreview(n, k).
 // Anzeige: Anzahl an der Figur (player.foxLook.tails, classVisuals), Energie in der Fähigkeitsleiste (hud.js).
 (function () {
   'use strict';
@@ -67,6 +68,14 @@
       this.energy = 0;
       this._syncLook(false);
       return used;
+    }
+
+    // Anzeige an der Figur, solange eine Fähigkeit mit Verbrauch auflädt (Geistkugel): n Schweife leuchten, k = Fortschritt 0 … 1
+    setPreview(n, k) {
+      const look = this.player.foxLook;
+      if (!look) return;
+      look.spend = n;
+      look.charge = k;
     }
 
     damageMult() {

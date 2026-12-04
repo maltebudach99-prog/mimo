@@ -34,7 +34,26 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe C Teil 1 – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe C Teil 1: Geistfüchsin spielbar“)
+## Etappe C Teil 2 – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe C Teil 2: Mondbann, Geistkugel und Erwachen“)
+- Teil 1 vom Nutzer abgenommen („Füchsin so abgenommen“). Beschlüsse 0a–0d umgesetzt: Namen bleiben, Geistglut `healMax` 0,010,
+  Schaden bei 9 Schweifen unverändert (Teil 4), MIMO-Ring ohne Orange → Roadmap 0.6.
+- Neue Bausteine (Doku `docs/technik.md` Abschnitt 4 „seit 0.5 C Teil 2“): Verwirrung `effects.confuse` (Mondbann), Aufladen
+  `chargeTime` (Geistkugel), Schweife verbrauchen `tailMin/tailMax/tailMult/tailsAfter`, Verwandlung = EIN Baustein mit Bestienform
+  (`transformForm`, `basicOverride.inherit`, `abilitySet`, `cooldownRate`; Bestienform per Test festgeschrieben), Grund-Ultimative
+  `innate` (Erwachen ab Stufe 18 auf G ohne Talent, talents.js erzeugt dafür keine `_ultimate`-Talente → Varianten in Teil 4).
+- Kein neues Speicherformat (bleibt 18; alles flüchtig, code-pruefer bestätigt → speicher-waechter nicht nötig).
+- Tests: 12 Seiten des Plans + patchnotes, i18n grün (neu in `abilities`: Verwirrung, Aufladen, Erwachen, Bestienform unverändert;
+  `talents` zählt innate-Ultimative nicht mit).
+- Bilder: `Ausgaben/0.5-c2-kontaktbogen.png`, `0.5-c2-geistkugel.png`, `0.5-c2-figur-1zu1.png`, `0.5-c2-nachbesserung.png`
+  (art-director: bestanden; nachgebessert: Verwirrungs-Sicheln größer mit dunkler Unterlage, Erwachen-Bodenschein +15 %).
+  Bildskript: Scratchpad `c2shots.js` über `Ausgaben/messung/shot.ps1`.
+- **Offen für Teil 4 (balance-analyst, nur Vorschläge, Nutzer entscheidet):** Geistkugel zu schwach gegen ein Ziel (0/2/4 Schweife
+  55/94/132; Vorschlag Grund 70, je Schweif +55 %, Abklingzeit 16 s) → Sparen ist heute klar stärker als Ausgeben; Erwachen-Zyklus
+  ≈ 30 s statt 70–75 s (Vorschlag Abklingzeit 20 → 45 s oder `tailsAfter` 3 → 1); `spend()` setzt angefangene Energie auf 0
+  (≈ 6 s versteckter Verlust bei der Geistkugel – Frage an den Nutzer); Mondbann so lassen.
+- **Nächster Schritt:** Abnahme durch den Nutzer, dann Etappe C Teil 3 (Spielgefühl).
+
+## Etappe C Teil 1 – abgenommen (04.12.2026, Commit „0.5 Etappe C Teil 1: Geistfüchsin spielbar“)
 - Beschlüsse Punkt 0: Belohnung bleibt, `eliteShare` 0,5 bleibt, **Tempo-Kappe nach den Eigenschaften** (`affixData.speedCapFactor` 1 ×
   langsamste Klasse; normale Gegner weiter 0,9; Test in `enemies`). 0d: „Entfesselter S…“ im B2-Kontaktbogen ist nur der Rand der
   VORHER-Kachel – kein Fehler.

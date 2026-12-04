@@ -358,19 +358,27 @@
   // updateLook verändert; ohne look (Klassenwahl, Inventar) zeigt sie eine ruhige Haltung mit 5 Schweifen.
   // Trefferfläche bleibt der Radius – Schweife und Erwachen sind nur Optik.
   const DEG = Math.PI / 180;
-  const STILL_LOOK = Object.freeze({ tails: 5, grow: 1, swing: 0, swingV: 0, moving: 0, time: 0, awaken: 0 });
+  const STILL_LOOK = Object.freeze({ tails: 5, grow: 1, swing: 0, swingV: 0, moving: 0, time: 0, awaken: 0, spend: 0, charge: 0 });
 
   function clamp01(v) {
     return v > 0 ? (v < 1 ? v : 1) : 0;
   }
 
   function createLook() {
-    return { tails: 1, grow: 1, swing: 0, swingV: 0, moving: 0, time: 0, awaken: 0, lastFacing: NaN };
+    // spend/charge: Vorschau beim Aufladen (SpiritTails.setPreview), awaken 0 … 1: Überblendung zur Fuchsgestalt
+    return { tails: 1, grow: 1, swing: 0, swingV: 0, moving: 0, time: 0, awaken: 0, spend: 0, charge: 0, lastFacing: NaN };
   }
 
-  // vx/vy: Laufgeschwindigkeit (px/s), facing: Blickwinkel, maxSpeed: Grundtempo der Klasse. Nur aus update(dt).
-  function updateLook(look, dt, vx, vy, facing, maxSpeed) {
-    const sw = G.artStyle.fox.swing;
+  // vx/vy: Laufgeschwindigkeit (px/s), facing: Blickwinkel, maxSpeed: Grundtempo der Klasse, form: buffs.transformForm
+  // (Verwandlung, gemeinsamer Baustein mit Bestienform). Nur aus update(dt).
+  function updateLook(look, dt, vx, vy, facing, maxSpeed, form) {
+    const fox = G.artStyle.fox;
+    const sw = fox.swing;
+    const aim = form === fox.awakenForm ? 1 : 0;
+    if (look.awaken !== aim) {
+      const step = dt / fox.awakenBlend;
+      look.awaken = aim > look.awaken ? Math.min(aim, look.awaken + step) : Math.max(aim, look.awaken - step);
+    }
     const h = Math.min(dt, sw.maxDt); // Feder bleibt bei Rucklern stabil
     look.time += dt;
     const c = Math.cos(facing), s = Math.sin(facing);
@@ -412,16 +420,18 @@
   // Lage eines Schweifs (beide Durchgänge): setzt die Transformation, Länge/Biegung in Modul-Variablen (keine Allokation)
   let tailLen = 0;
   let tailBend = 0;
-  function foxTailTransform(ctx, f, n, k, look, spread, lenN) {
+  function foxTailTransform(ctx, f, n, k, look, spread, lenN, flame) {
     const j = k % 2 === 0 ? k / 2 : n - 1 - (k - 1) / 2; // Reihenfolge außen → innen, Mitte zuletzt (oben)
     const u = n === 1 ? 0 : j / (n - 1) - 0.5;          // -0,5 … 0,5
     const lag = 0.6 + 0.8 * Math.abs(u);                 // äußere Schweife schwingen stärker nach
-    ctx.rotate(u * spread + look.swing * lag + 0.05 * Math.sin(look.time * 2.1 + j));
+    ctx.rotate(u * spread + look.swing * lag + 0.05 * Math.sin(look.time * 2.1 + j) + (flame ? 0.06 * Math.sin(look.time * 5.3 + j * 2.3) : 0));
     if (j === n - 1 && look.grow < 1 && n > 1) {
       const g = easeOut(look.grow);
       ctx.scale(g, g);
     }
     tailLen = n >= 5 && j % 2 === 1 ? lenN * (1 - f.tailStagger) : lenN;
+    if (flame) tailLen *= 1 + f.flame.amp * Math.sin(look.time * TAU * f.flame.hz * 0.5 + j * 1.7); // lodern
+    else if (k >= n - look.spend) tailLen *= 1 - 0.18 * look.charge; // Aufladen: verbrauchte Schweife ziehen sich zusammen
     tailBend = look.swing * lag * 0.9 * f.unit;
   }
 
@@ -437,19 +447,26 @@
     ctx.fillStyle = dim ? col.tailDim : col.tail;
     for (let k = 0; k < n; k++) {
       ctx.save();
-      foxTailTransform(ctx, f, n, k, look, spread, lenN);
+      foxTailTransform(ctx, f, n, k, look, spread, lenN, flame);
       foxPetalPath(ctx, tailLen, tailBend);
       ctx.fill();
       K.outline(ctx, ln.tail, f.tailOutline);
       ctx.restore();
     }
-    // 2. Durchgang: Spitzen voll deckend über allen Blättern (zählbar auch bei 9)
+    // 2. Durchgang: Spitzen voll deckend über allen Blättern (zählbar auch bei 9). Beim Aufladen leuchten die Schweife,
+    // die gleich verbraucht werden (look.spend, die innersten), weiß mit wachsendem Schein
     ctx.globalAlpha = a0;
-    ctx.fillStyle = flame ? col.tipFlame : col.tip;
+    const spendFrom = flame ? n : n - look.spend;
     for (let k = 0; k < n; k++) {
       ctx.save();
-      foxTailTransform(ctx, f, n, k, look, spread, lenN);
-      if (flame || n >= 7) K.groundGlow(ctx, tailBend, tailLen + 4, flame ? 16 : 9, col.fire, flame ? 0.75 : 0.5);
+      foxTailTransform(ctx, f, n, k, look, spread, lenN, flame);
+      if (k >= spendFrom) {
+        K.groundGlow(ctx, tailBend, tailLen + 4, 10 + 10 * look.charge, col.fire, 0.6 + 0.35 * look.charge);
+        ctx.fillStyle = f.spendTip;
+      } else {
+        if (flame || n >= 7) K.groundGlow(ctx, tailBend, tailLen + 4, flame ? 16 : 9, col.fire, flame ? 0.75 : 0.5);
+        ctx.fillStyle = flame ? col.tipFlame : col.tip;
+      }
       foxTipPath(ctx, tailLen, tailBend);
       ctx.fill();
       ctx.restore();
@@ -551,19 +568,31 @@
     ctx.fill();
   }
 
-  // Erwachen: große weiße Fuchsgestalt. Gegenüber dem Entwurf Rumpf schlanker und Kopf größer
-  // (Befund: wirkte in 1:1 wie ein Tropfen mit kleinem Kopf)
+  // Erwachen: große weiße Fuchsgestalt. Gegenüber dem Entwurf Rumpf schlanker (Taille, Hinterteil schmal) und Kopf deutlich
+  // größer, Schweife lodern (C Teil 2; Befund: wirkte in 1:1 wie ein Tropfen mit kleinem Kopf)
   function foxAwakened(ctx, f, look) {
     const col = f.colors, K = G.drawKit, ln = f.line;
     foxTails(ctx, f, 9, look, true);
     ctx.fillStyle = col.awakenFur;
-    ctx.beginPath(); // Rumpf mit Schulterpartie
-    ctx.ellipse(0, 9, 10, 14.5, 0, 0, TAU);
+    ctx.beginPath(); // schlanker Rumpf: Brust breit, Taille schmal, Hinterteil rund
+    ctx.moveTo(0, -6);
+    ctx.bezierCurveTo(9, -6, 9.5, 4, 6, 9);
+    ctx.bezierCurveTo(4.5, 12, 7.5, 18, 4, 21);
+    ctx.quadraticCurveTo(0, 23.5, -4, 21);
+    ctx.bezierCurveTo(-7.5, 18, -4.5, 12, -6, 9);
+    ctx.bezierCurveTo(-9.5, 4, -9, -6, 0, -6);
+    ctx.closePath();
     ctx.fill();
     K.outline(ctx, ln.body, col.outline);
+    ctx.beginPath(); // Rückenlinie
+    ctx.moveTo(0, -2);
+    ctx.lineTo(0, 15);
+    ctx.lineWidth = ln.hair;
+    ctx.strokeStyle = col.hairLine;
+    ctx.stroke();
     ctx.save();
     ctx.translate(0, -9);
-    ctx.scale(1.15, 1.15);
+    ctx.scale(1.32, 1.32);
     ctx.translate(0, 9);
     for (let side = -1; side <= 1; side += 2) { // große Ohren mit rosa Innenseite
       ctx.beginPath();

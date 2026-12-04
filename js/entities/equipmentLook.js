@@ -1637,13 +1637,18 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(aimAngle);
-    if (P.armor && P.armor.rank === 3) {
+    // Erwachen (Fuchsgestalt): Flügel, Füße und Waffe blenden aus
+    const a0 = ctx.globalAlpha;
+    const human = 1 - (opts.figure && opts.figure.awaken > 0 ? Math.min(1, opts.figure.awaken) : 0);
+    if (P.armor && P.armor.rank === 3 && human > 0) {
       ctx.save();
-      if (opts.detail) ctx.globalAlpha *= 0.6;
+      ctx.globalAlpha = a0 * human * (opts.detail ? 0.6 : 1);
       drawWings(ctx, look, r, time);
       ctx.restore();
     }
-    drawFeet(ctx, look, def, r, opts.walk || 0);
+    ctx.globalAlpha = a0 * human;
+    if (human > 0) drawFeet(ctx, look, def, r, opts.walk || 0);
+    ctx.globalAlpha = a0;
     ctx.restore();
     const gear = foxGear(look, def);
     if (opts.detail) {
@@ -1659,7 +1664,9 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(aimAngle);
-    drawFoxWeapon(ctx, P.weapon, def, r, progress, time);
+    ctx.globalAlpha = a0 * human;
+    if (human > 0) drawFoxWeapon(ctx, P.weapon, def, r, progress, time);
+    ctx.globalAlpha = a0;
     drawShimmer(ctx, look, def, r, time);
     ctx.restore();
   }

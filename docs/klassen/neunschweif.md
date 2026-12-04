@@ -38,8 +38,8 @@ Wendige Fernkampf-Zauberin und Täuscherin, die innerhalb einer Welle immer mäc
 - Von oben gut lesbar: große aufrechte Spitzohren mit rosa Innenseite, weißer Kopf mit goldener Stirnmarke, karmesinroter
   Kragen mit Goldrand, zwei türkise Fuchsfeuer an den Händen, weiße Blütenblatt-Schweife mit türkisen Spitzen.
 - Trefferfläche bleibt Radius 16; Schweife und Erwachen sind nur Optik.
-- **Offen für Etappe C:** Das Erwachen wirkt in 1:1 noch etwas wie ein weißer Tropfen mit kleinem Kopf – beim Einbau mit
-  Animation prüfen (Rumpf schlanker/Kopf größer).
+- ✔ Erledigt in C Teil 2: Erwachen mit schlankem Rumpf (Taille), Kopf × 1,32 und lodernden Schweifen – Tropfen-Befund behoben
+  (art-director, `Ausgaben/0.5-c2-figur-1zu1.png`).
 - Schweife schwingen beim Laufen nach; ein neuer Schweif fächert sich mit kleiner Animation auf.
 - Ab 7 Schweifen leichter Schein an den Schweifspitzen (Funken-Partikel erst mit Etappe C), bei 9 ein goldener Zeichenkreis am Boden (Erwachen bereit).
 - Türkiser Lichtschein am Boden – in dunklen Welten ist sie Lichtquelle.
@@ -66,6 +66,9 @@ Geisterschritt → durch Fuchsfährte ersetzt; Seelenhauch → Heilung steckt in
 **Bau-Reihenfolge (Plan 0.5, Etappe C):**
 - Teil 1 (ohne neue Bausteine): Geistfunke, Schweif-Mechanik, Fuchsfährte, Schweifpeitsche, Fuchsgebrüll, Geistglut.
 - Teil 2 (neue Bausteine): Mondbann (Verwirrung), Geistkugel (Aufladen), Neunschwanz-Erwachen (Verwandlung).
+
+**Beschluss 04.12.2026:** Das Erwachen ist die Grund-Ultimative der Klasse auf Platz 5/G (nur bei 9 Schweifen auslösbar). Die drei
+Ultimativ-Talente (4. Wahl auf Ebene 6) sind **Varianten des Erwachens**, keine eigenen Fähigkeiten. Geistglut-Heilung gedeckelt auf 1,0 %.
 
 ## Talentbäume (Format aus Patch 0.2, Ultimative als 4. Wahl auf Ebene 6 wie seit 0.4)
 - **Fuchsfeuer:** Geistfunke, Geistbrand, Geistglut, Fuchsfährte; Talent-Fähigkeit „Irrlichterkreis“ (Flammenring dehnt sich aus).

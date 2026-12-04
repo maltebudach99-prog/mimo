@@ -127,6 +127,9 @@
   // „5/9“ für die Schweif-Leiste, einmal erzeugt (keine Strings je Bild)
   const TAIL_LABELS = [];
   for (let i = 0; i <= 9; i++) TAIL_LABELS.push(i + '/9');
+  // „−4“: so viele Schweife verbraucht die Fähigkeit beim nächsten Wirken (Geistkugel, Erwachen)
+  const SPEND_LABELS = [];
+  for (let i = 0; i <= 9; i++) SPEND_LABELS.push('−' + i);
 
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
     if (!player.classDef || !skillTree.classId) return;
@@ -150,7 +153,10 @@
       if (isUltimate) {
         // goldener Rahmen außen; leuchtet heller, sobald sie bereit ist
         ctx.lineWidth = 3;
-        ctx.strokeStyle = abilities.cooldownFor(id) > 0 ? 'rgba(255, 210, 63, 0.35)' : '#ffd23f';
+        // Pflicht-Schweife fehlen (Erwachen): wie Abklingzeit gedämpft
+        const st = skillTree.getAbilityStats(id);
+        const waiting = abilities.cooldownFor(id) > 0 || (st.tailMin > 0 && (!abilities.tails || abilities.tails.count < st.tailMin));
+        ctx.strokeStyle = waiting ? 'rgba(255, 210, 63, 0.35)' : '#ffd23f';
         ctx.strokeRect(x - 2, y0 - 2, size + 4, size + 4);
       }
       ctx.lineWidth = 2;
@@ -204,6 +210,25 @@
           ctx.textBaseline = 'bottom';
           ctx.fillStyle = noMana ? '#ff7b72' : '#8fc8ff';
           ctx.fillText(String(Math.round(manaCost)), x + size - 4, y0 + size - 2);
+        }
+        // Schweife verbrauchen (Geistfüchsin): „−n“ links oben in Fuchsfeuer; fehlen Pflicht-Schweife (Erwachen nur bei 9),
+        // ist der Platz türkis abgedunkelt und zeigt „n/9“
+        if (stats.tailMax > 0 && abilities.tails && abilities.tails.data()) {
+          const have = abilities.tails.count;
+          const locked = stats.tailMin > have;
+          if (locked && cd <= 0) {
+            ctx.fillStyle = 'rgba(8, 40, 48, 0.6)';
+            ctx.fillRect(x + 2, y0 + 2, size - 4, size - 4);
+          }
+          ctx.font = 'bold 12px system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+          const lbl = locked ? TAIL_LABELS[Math.min(9, have)] : SPEND_LABELS[Math.min(9, abilities.tailSpendFor(stats))];
+          ctx.strokeText(lbl, x + 4, y0 + 3);
+          ctx.fillStyle = locked ? '#8fb8c0' : '#5fe3f0';
+          ctx.fillText(lbl, x + 4, y0 + 3);
         }
         // Aufladungen (Talente): Anzahl links oben
         if (stats.charges > 1) {

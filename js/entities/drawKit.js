@@ -345,8 +345,18 @@
       ctx.drawImage(c, x + (i - (count - 1) / 2) * step - size / 2, y - size / 2, size, size);
     }
   }
+  // Mondsichel als Pfad (Kreis R minus Kreis 0,8 R, um 0,55 R in Richtung rot versetzt; Schnittwinkel vorab gerechnet).
+  // rot = Richtung der Öffnung. Mondbann-Kreis und Verwirrungs-Symbol (0.5 C Teil 2) – nur Pfad, Farbe setzt der Aufrufer.
+  const CRESCENT_OUT = 0.924, CRESCENT_IN = 1.506, CRESCENT_D = 0.55, CRESCENT_R = 0.8;
+  function crescentPath(ctx, x, y, r, rot) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, rot + CRESCENT_OUT, rot + TAU - CRESCENT_OUT);
+    ctx.arc(x + Math.cos(rot) * r * CRESCENT_D, y + Math.sin(rot) * r * CRESCENT_D, r * CRESCENT_R, rot - CRESCENT_IN, rot + CRESCENT_IN, true);
+    ctx.closePath();
+  }
+
   G.drawKit = Object.freeze({
-    rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
+    rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS,
   });
 })();
