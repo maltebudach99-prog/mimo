@@ -1,0 +1,334 @@
+# Plan Patch 0.5 – „Neunschweif“ (freigegeben 04.12.2026)
+
+Stand: 04.12.2026 · Live: 0.4 (Tag `v0.4`) · Arbeitsbranch: `patch/0.5` · Speicherformat live: 17
+
+Umfang laut Beschluss 04.12.2026 (`docs/roadmap.md` Abschnitt 0.5): Neunschweif als Stilprobe, Art-Direction,
+Elite-Varianten, Desktop-Version (interner Test), Test mit dem weit gespielten Spielstand, Kleinkram.
+**Nicht in 0.5:** Turm (→ 0.6), Visual-Overhaul der bestehenden Klassen/Gegner (→ 0.6), Handy-Feinschliff (Beschluss Mobil).
+
+Grundsätze für alle Etappen:
+- Jede Etappe endet mit Commit(s) auf `patch/0.5`, Eintrag in `CHANGELOG.md` + `js/data/patchnotes.js` (wortgleich,
+  Abschnitt „0.5 (in Arbeit)“ beim ersten Eintrag anlegen) und kurzem Update von `docs/uebergabe.md`.
+- Jede Etappe wird vom Nutzer gespielt und abgenommen, bevor die nächste beginnt (wie in 0.4).
+- Drop-Raten und allgemeine Schwierigkeit bleiben (Beschluss 02.12.); Aeryx-Werte bleiben; MIMO-Endgame nur nach Beobachtung ändern.
+- Prompts je Etappe nach `/clear`, Start mit „Lies docs/uebergabe.md …“, Ende mit der Fahrplan-Zeile.
+
+---
+
+## Etappe 0 – Start & weit gespielter Spielstand (klein)
+
+**Ziel:** sauber in 0.5 starten und die aus 0.4 verschobene Absicherung nachholen.
+
+1. Stand prüfen: `publish.ps1 -DryRun` (Patch-Branch) und `-DryRun -Branch main` (Live) – beide müssen 0.4 zeigen.
+2. Abschnitt „## 0.5 (in Arbeit)“ in `CHANGELOG.md` und `{ version: '0.5', date: null }` in `patchnotes.js` anlegen.
+3. **Weit gespielter Spielstand des Nutzers** (sobald vorhanden):
+   - `.mbsave` nach `Ausgaben/`, lokal importieren (privates Fenster), Migration bis Format 17 prüfen: Welt, Welle,
+     Stufe/Prestige, Trophäen, Talente aller Seiten, Meisterschaft, jedes Legendär-/MIMO-Item.
+   - Anonymisierte Fixture `tests/fixtures/save-v0.3-nutzer.js` + Test in `release.test` (Werte nur als Mindestwerte).
+   - **Felder vor dem Commit dem Nutzer zeigen** (nichts Persönliches).
+   - Mit diesem Stand kurz in Sturmgipfel und MIMO spielen lassen (Bot oder Nutzer) – realer Vergleich zur Messung „Profil C“ aus 0.4.
+4. Falls der Stand noch fehlt: Etappe 0 Punkt 3 **blockiert nichts**, wird nachgeholt, sobald die Datei da ist – spätestens vor „Patch hochladen“.
+
+**Abnahme:** `release.test` grün mit neuer Fixture; Nutzer hat die Fixture-Felder gesehen.
+
+### Prompt Etappe 0 (in VS Code nach `/clear` einfügen)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe 0“ und „Entscheidungen“), sonst nichts auf Vorrat.
+
+Der Plan für 0.5 ist freigegeben (alle Entscheidungen getroffen). Klasse 6 heißt jetzt Geistfüchsin „Mondschweif“
+(Entwurf docs/klassen/neunschweif.md, Dateiname bleibt).
+
+Etappe 0:
+1. Stand prüfen: publish.ps1 -DryRun und publish.ps1 -DryRun -Branch main – beide müssen 0.4 zeigen. Ergebnis kurz melden.
+2. CHANGELOG.md: Abschnitt „## 0.5 (in Arbeit)“ anlegen; js/data/patchnotes.js: { version: '0.5', date: null } (wortgleich,
+   noch ohne Einträge bzw. so, dass tests/patchnotes.test.html grün bleibt).
+3. docs/roadmap.md Abschnitt 0.5 und Klassentabelle: Name „Geistfüchsin „Mondschweif““ eintragen (Arbeitstitel Neunschweif
+   in Klammern), Verweis auf docs/patch-0.5-plan.md. docs/uebergabe.md: „Nächster Schritt“ auf den Plan 0.5 umstellen.
+4. Weit gespielter Spielstand: Liegt eine neue .mbsave des Nutzers in Ausgaben/ (nicht teststand-*, nicht der Mitspieler-Stand
+   vom 03.12.)? Wenn nein: nur melden, nichts weiter – Punkt wird nachgeholt. Wenn ja: lokal im privaten Fenster importieren,
+   Migration bis Format 17 prüfen (Welt, Welle, Stufe/Prestige, Trophäen, alle Talentseiten, Meisterschaft, jedes Legendär-/
+   MIMO-Item), anonymisierte Fixture tests/fixtures/save-v0.3-nutzer.js + Test in release.test (Werte nur als Mindestwerte).
+   Die Felder der Fixture mir VOR dem Commit zeigen und auf OK warten.
+5. Tests nur betroffen: run-tests.ps1 -Only patchnotes,release
+6. Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe 0: Start, Plan und Klassenname"), docs/patch-0.5-plan.md und
+   docs/klassen/neunschweif.md mit hochladen. Danach kurz auflisten, was geändert wurde und wie ich es testen kann.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+---
+
+## Etappe A – Art-Direction festlegen (Dokument + Stilprobe, kein Umbau)
+
+**Ziel:** verbindliche Vorlage, nach der Neunschweif (und ab 0.6 alles andere) gebaut wird. Grundlage: `docs/art-direction.md`.
+
+1. `docs/art-direction.md` zu einem **Stilblatt** ausbauen (nur ergänzen):
+   - Farbpalette mit festen Werten: Hintergründe je Welt, Spielerseite (kühl), Gefahr (Rot/Orange), Seltenheiten
+     (Normal/Episch/Legendär/MIMO), Klassenfarben – keine Überschneidung (Neunschweif eisblau/türkis ≠ Nekromant violett ≠ Magier).
+   - Figuren-Proportionen in der Draufsicht (Kopf/Körper, Umriss, Mindestgröße in px, Lesbarkeit bei 80 Gegnern).
+   - Regeln für Effekte: Spieler-Effekte durchsichtig/unter Gegnern, Gefahren immer mit Vorwarnung in Rot/Orange, Leuchtringe.
+   - UI-Stil: Rahmen, Schriftgrößen, Symbole, Porträt-Einblendungen (Länge, abschaltbar).
+   - **Entscheidung Feuer-Orange:** Feuer-Talente/Feuerball des Magiers sind orange, Orange ist für Gegnergefahr reserviert →
+     festhalten, wie es in 0.6 umgestellt wird (in 0.5 nichts ändern).
+2. **Stilprobe** als Testseite in `entwurf/` (wird nie hochgeladen): Neunschweif-Figur in der Draufsicht mit 1, 5 und 9 Schweifen,
+   Erwachen, neben einem bestehenden Gegner und einer Vorwarnung – auf dunklem und hellem Weltboden.
+   Nutzer sieht einen **verkleinerten Kontaktbogen** (ein Bild) und gibt frei.
+3. **Spielgefühl (Wunsch des Nutzers 04.12.2026):** Das Visual-Update soll ein *noch besseres, schöneres* Spielgefühl geben – die
+   heutige Optik ist die Untergrenze, nicht das Ziel (Sturmgipfel = bisher bestes Beispiel). In der Stilprobe zusätzlich zeigen:
+   Treffer-Aufblitzen + kurzer Treffer-Stopp bei schweren Treffern, Gegner-Tod mit Auflösen statt Verschwinden, Pinselstrich-
+   Effekte, Licht am Boden (Spieler als Lichtquelle), verblassende Bodenspuren, Nachschwingen von Schweifen/Umhang, „Atmen“ im
+   Stand. Alles mit Budget je Effektqualität und gegen volles Spielfeld gemessen (12 ms). Was in der Probe überzeugt, kommt mit
+   der Geistfüchsin in Etappe C ins Spiel (erst für sie, gemeinsame Teile wie Treffer-Stopp/Tod/Licht für alle), der Rest in 0.6.
+4. Daraus gemeinsame Zeichenhilfen ableiten, die Neunschweif nutzt und 0.6 wiederverwendet (z. B. Umriss, Leuchtring,
+   Bodenschein) – als Daten + kleine Zeichenfunktionen, kein zweites Zeichensystem.
+
+**Abnahme:** Nutzer gibt Stilblatt und Kontaktbogen frei. **Keine Änderung an bestehenden Figuren.**
+
+### Prompt Etappe A (in VS Code nach `/clear` einfügen, wenn Etappe 0 abgenommen ist)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe A“), sonst nichts auf Vorrat. Für diese Aufgabe zusätzlich:
+docs/art-direction.md (ganz), docs/klassen/neunschweif.md (Abschnitte Optik, Im Spiel) und die Skizzenseite
+entwurf/art-direction-skizzen.html (Referenz aus dem Beratungs-Chat, wird nie hochgeladen; nur ansehen, nicht ins Spiel übernehmen).
+
+Etappe A – Art-Direction festlegen. KEINE Änderung an bestehenden Figuren, Gegnern oder Welten im Spiel.
+
+1. docs/art-direction.md zum verbindlichen Stilblatt ausbauen (nur ergänzen, bestehende Abschnitte behalten):
+   a) Farbrollen mit festen Hex-Werten: Gegner/Gefahr (Angriff, Warnung, Variante), Spieler/Verbündete, Klassen-Hauptfarben
+      (6 Klassen, „Neunschweif“ heißt jetzt Geistfüchsin „Mondschweif“), UI (Fläche, Feld, Text, Gold-Rahmen). Seltenheitsfarben
+      aus dem Code übernehmen und eintragen (nicht ändern), prüfen und melden, ob eine davon mit der Gefahrfarbe kollidiert.
+   b) Figuren in Draufsicht: Mindestgröße, Umrisslinie, Schatten, Formsprache je Klasse, Lesbarkeit bei 80 Gegnern.
+   c) Effekt-Regeln: eigene Effekte durchsichtig und unter Gegnern; Vorwarnungen IMMER mit hellem Innenrand + leichtem Pulsieren,
+      damit sie auf jedem Boden lesbar sind; Weltdeko (Lava, Kristalle) nie heller/röter als eine Warnung, Kristalle nie rot/orange.
+   d) Elite-Varianten-Kennzeichnung für Etappe B: rot-goldener Doppelring + Symbol über dem Kopf (max. 2), Symbole wie auf der
+      Skizzenseite (schnell, Schild, rasend, explodiert, teilt sich, heilt).
+   e) Weltstimmung: Sturmgipfel in die Tabelle aufnehmen; Helligkeitskurve der 7 Welten.
+   f) UI-Stil: dunkle halbtransparente Flächen, goldene Haarlinien, Schriftgrößen, Porträt-Einblendung (0,5 s, abschaltbar,
+      nur Ultimative/Bosse).
+   g) Feuer-Orange des Magiers: als Aufgabe für 0.6 festhalten (Vorschlag gold-weiße Flammen), in 0.5 nichts ändern.
+   h) Offene Punkte aktualisieren: Porträts für 0.5 per Code als Stilprobe; Künstler für Steam-Shopseite/Titelbild (0.6) bleibt offen.
+   i) Item-Symbole (Vorbereitung Etappe A2): Stilregeln für eigene, per Code gezeichnete Symbole statt System-Emojis
+      (Umriss, Schattierung, Seltenheit über Rahmen/Leuchten, Grundform je Typ gleich). Nur Regeln, noch keine Symbole bauen.
+2. Stilprobe im echten Spielstil als Testseite entwurf/stilprobe-geistfuechsin.html (nie hochladen, eigene Zeichenfunktionen
+   so schreiben, dass Etappe C sie wiederverwenden kann – keine zweite Zeichenwelt): Geistfüchsin in Draufsicht mit 1, 5, 9
+   Schweifen und Erwachen, mit Nachschwingen beim Laufen; daneben ein bestehender Gegner mit Variantenring und eine Vorwarnung,
+   auf Wald-, Vulkan-, Schatten- und MIMO-Boden. Ab 7 Schweifen wird die Figur sonst zum großen hellen Fächer → Schweife so
+   kürzen/abdunkeln, dass Gegner dahinter sichtbar bleiben; Größe der Figur wie die anderen Klassen.
+3. Gemeinsame Zeichenhilfen (Umriss, Schatten, Leuchtring/Bodenschein, Warnkreis mit hellem Innenrand) als kleine Funktionen +
+   Daten vorschlagen und in docs/technik.md (passender Abschnitt) beschreiben. Ins Spiel erst in Etappe B/C einbauen.
+4. Ein verkleinertes Bild (Kontaktbogen) der Stilprobe nach Ausgaben/0.5-a-stilprobe.png – mir zeigen und auf Freigabe warten.
+5. Keine Patchnotes nötig (nichts Spielbares). Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe A: Art-Direction-Stilblatt"),
+   entwurf/ bleibt ausgeschlossen. docs/uebergabe.md kurz aktualisieren. Danach auflisten, was geändert wurde und wie ich es prüfen kann.
+
+WICHTIG zu den Skizzen und zum Ziel: entwurf/art-direction-skizzen.html ist nur eine grobe Richtung aus dem Beratungs-Chat,
+keine Vorlage zum Nachbauen. Die heutige Spieloptik ist die UNTERGRENZE, nicht das Ziel: Das Visual-Update soll ein noch
+besseres, schöneres Spielgefühl geben. Der Sturmgipfel ist bisher das beste Beispiel (Weltstimmung, Detailgrad) – daran
+messen und darüber hinaus gehen. Weltstimmungen im Stilblatt aus der echten Spieloptik ableiten, nicht aus den Skizzen; aus
+den Skizzen nur die Regeln übernehmen (Farbrollen, Lesbarkeit der Warnkreise, Varianten-Kennzeichnung, Schweif-Fächer).
+Den Befund „Warnkreise im Vulkanboden schwer lesbar“ im echten Spiel prüfen (ein Bild) und melden.
+
+Spielgefühl (docs/patch-0.5-plan.md Etappe A Punkt 3): In der Stilprobe zusätzlich zeigen und im Stilblatt festhalten:
+Treffer-Aufblitzen + kurzer Treffer-Stopp bei schweren Treffern, Gegner-Tod mit Auflösen in Funken, Pinselstrich-Effekte,
+Licht am Boden (Spieler als Lichtquelle in dunklen Welten), verblassende Bodenspuren, Nachschwingen von Schweifen/Umhang,
+„Atmen“ im Stand. Über die vorhandenen Systeme (G.ParticleSystem, Effektqualität, camera.shake), mit Budget je
+Effektqualität, Treffer-Stopp/Wackeln in den Einstellungen regelbar, gemessen gegen volles Spielfeld (Grenze 12 ms).
+Für jeden Punkt angeben: kommt in Etappe C ins Spiel (für alle Klassen oder nur Geistfüchsin) oder erst in 0.6 – mir als
+Liste zeigen und auf Freigabe warten.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+---
+
+## Etappe A2 – Item-Designs (Wunsch des Nutzers 04.12.2026)
+
+**Anlass:** Die Items zeigen heute **System-Emojis** (`js/data/items.js`, `bases[].icon`), die nicht ins Fantasy-Setting passen
+und auf jedem Gerät anders aussehen – z. B. Kapuze = 🧢 Baseballkappe, Sandalen = 🩴 Badelatschen, Stab = 🦯 Blindenstock,
+Speer = 📌 Pinnnadel, Helm = 🪖 Armeehelm, Lederwams = 🦺 Warnweste, Langbogen = 🎯 Zielscheibe. Für Steam braucht es ohnehin
+einheitliche eigene Symbole.
+
+1. **Eigene Item-Symbole** für alle 28 Basistypen, per Code gezeichnet (Canvas/Vektor wie `js/data/icons.js`, gecacht), im Stil
+   des Stilblatts aus Etappe A: Umriss, 2–3 Schattierungen, Seltenheit über Rahmen/Leuchten (Normal schlicht, Episch, Legendär,
+   MIMO mit Kanten/Glanz) – die Grundform bleibt je Typ gleich.
+2. **Unpassende Typen umbenennen/umgestalten** (interne IDs bleiben, nur Anzeigename und Look): ✔ Sandalen → **„Schleichschuhe“** (entschieden
+   04.12.2026). Prüfen, ob Item-Namen im Spielstand gespeichert sind → dann Migration
+   bzw. Name beim Laden neu bilden; Legendär-/MIMO-Items dürfen dabei nichts verlieren (`release.test`).
+3. Alle übrigen Emoji-Stellen für Items finden (Inventar, Shop, Kisten, Crafting, Typ-Symbole, Tooltips, Weltkarte) und auf die
+   neuen Symbole umstellen – ein System, kein zweites.
+4. **Waffen der Geistfüchsin** gleich mit anlegen (3 Basistypen für Etappe C). ✔ Entschieden 04.12.2026: **Geisterfächer**
+   (Schaden), **Glöckchenstab** (magischer Schaden), **Fuchsmaske** (Mana).
+5. Sichtbare Ausrüstung **an der Figur** (`js/entities/equipmentLook.js`, z. B. Sandalen-Riemen) nur dort anpassen, wo ein Typ
+   umbenannt/umgestaltet wird; der große Umbau der Figuren-Ausrüstung kommt mit dem Visual-Overhaul der Figuren in 0.6.
+6. Kontaktbogen aller Symbole (ein verkleinertes Bild) zur Freigabe; Patchnotes „Verbesserungen“.
+
+**Abnahme:** Nutzer gibt den Symbol-Kontaktbogen frei und sieht die Symbole im Inventar/Shop.
+
+### Prompt Etappe A2 (Entwurf – vor dem Einsatz nach dem Bericht zu Etappe A prüfen; Namen vorher freigeben)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe A2“), sonst nichts auf Vorrat. Für diese Aufgabe
+zusätzlich: docs/art-direction.md (Abschnitt Item-Symbole aus Etappe A), docs/technik.md Abschnitt 7.
+
+Etappe A2 – Item-Designs. Die Items zeigen heute System-Emojis (js/data/items.js, bases[].icon), die nicht ins Fantasy-
+Setting passen (z. B. Kapuze 🧢, Sandalen 🩴, Stab 🦯, Speer 📌, Helm 🪖, Lederwams 🦺, Langbogen 🎯).
+
+1. Eigene, per Code gezeichnete Item-Symbole für alle Basistypen (gecacht, wie js/data/icons.js – ein System, kein zweites),
+   nach dem Stilblatt: Grundform je Typ gleich, Seltenheit (Normal, Episch, Legendär, MIMO) über Rahmen/Leuchten.
+2. Umbenennen (interne IDs bleiben, nur Anzeigename über G.t() und Look): Sandalen → „Schleichschuhe“ (Symbol: weiche, leise Lederschuhe;
+   Name im Spiel mit passender Endung, z. B. „Flinke Schleichschuhe“).
+   Vorher prüfen und melden, ob Item-Namen im Spielstand gespeichert sind; falls ja: Name beim Laden neu bilden oder Migration
+   (CURRENT_VERSION erhöhen, alte Schritte nie ändern). Legendär-/MIMO-Items dürfen nichts verlieren.
+3. Alle Item-Emoji-Stellen finden (Inventar, Shop, Kisten, Crafting, Typ-Symbole, Tooltips, Weltkarte, Patchnotes-Anzeige)
+   und auf die neuen Symbole umstellen; Liste der Fundstellen im Bericht.
+4. Drei Waffen-Basistypen der Geistfüchsin anlegen (Geisterfächer – Schaden, Glöckchenstab – magischer Schaden,
+   Fuchsmaske – Mana), classId wie in Etappe C festgelegt,
+   noch nicht droppbar, solange die Klasse nicht spielbar ist.
+5. Sichtbare Ausrüstung an der Figur (js/entities/equipmentLook.js) nur für umbenannte/umgestaltete Typen anpassen; der große
+   Umbau kommt in 0.6.
+6. Kontaktbogen aller Symbole (ein verkleinertes Bild) nach Ausgaben/0.5-a2-symbole.png – mir zeigen, auf Freigabe warten.
+7. Tests: run-tests.ps1 -Only items,shop,crafting,release,save,patchnotes. Patchnotes + CHANGELOG (Verbesserungen, wortgleich).
+   Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe A2: eigene Item-Symbole"), docs/uebergabe.md kurz aktualisieren,
+   danach auflisten, was geändert wurde und wie ich es testen kann.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+---
+
+## Etappe B – Elite-Varianten (zwei Teile)
+
+**Ziel:** mehr Abwechslung und Gefahr in Standardwellen (`docs/ideen-0.5.md`).
+
+**Achtung Begriff:** Es gibt schon **Elite-Gegner** (z. B. Gewitterwolke; Elite-Quests, Materialien). Die neuen Varianten
+brauchen einen eigenen Namen im Spiel und im Code (Vorschlag intern `affixes`, im Spiel z. B. „Verstärkt“ – siehe Entscheidungen).
+
+**Teil 1 – System + 3 Eigenschaften**
+- Datendatei `js/data/affixes.js`: Eigenschaften, Gewichte, Häufigkeit je Welle/Welt (steigend), Ausschlüsse
+  (keine Varianten bei Bossen, Mini-Bossen, in Mini-Boss-Wellen, bei Hindernissen wie Blitzstab).
+- Häufigkeit (beschlossen 04.12.2026), gerechnet mit der **effektiven Welle** (inkl. Welten-Versatz): ab eff. Welle 8 eine
+  Eigenschaft, Chance ca. 4 % steigend bis ca. 15 % (eff. Welle 40); ab eff. Welle 30 selten zwei Eigenschaften; MIMO-Dimension
+  zusätzlich ×1,5–2.
+- Logik getrennt (eigenes System, an Gegner-Erzeugung angehängt, Object Pooling, keine Allokation im Game Loop).
+- Erste drei: **schnell**, **Schild** (erst brechen), **rasend** (unter 30 % schneller/stärker).
+- Erkennbarkeit: Leuchtring/Umriss + Symbol über dem Kopf, nach Stilblatt aus Etappe A.
+- Tests: Häufigkeit, Ausschlüsse, Leistung (80 Gegner mit Varianten, Grenze 12 ms Zeichnen wie bisher).
+
+**Teil 2 – 3 weitere Eigenschaften + Belohnung + Balance**
+- **explodiert beim Tod** (Vorwarnkreis, zählt zur Obergrenze von 36 Warnkreisen), **teilt sich** (kleinere Gegner aus dem Pool,
+  keine Endlosteilung, kein Belohnungs-Ausnutzen), **heilt** Gegner in der Nähe (sichtbarer Strahl/Kreis).
+- Höchstens 2 Eigenschaften je Gegner; Kombinationen mit unfairer Wirkung sperren (z. B. heilt + Schild in hohen Wellen prüfen).
+- Belohnung: etwas mehr XP/Glüglü, **leicht** bessere Drop-Chance – Legendär-Ziel aus 0.3.1 (ca. 1 pro 10 Wellen) messen und halten.
+- In der MIMO-Dimension dürfen Varianten häufiger sein (MIMO soll schwer sein), sonst moderat.
+- Wiederverwendbar für den Turm (0.6: feste Ebenen-Regel).
+- Speicher: voraussichtlich **keine** Formatänderung (Varianten leben nur in der Welle). Falls Statistik/Quests dazukommen → Migration.
+
+**Abnahme:** Nutzer spielt Wald, Sturmgipfel, MIMO – „mehr Abwechslung, aber fair“.
+
+---
+
+## Etappe C – Neunschweif (drei Teile, Kern des Patches)
+
+**Ziel:** Klasse 6 vollständig, im Aufbau gleich wie die anderen fünf (8 Fähigkeiten, 3 Talentbäume mit Ultimativ-Wahl,
+Meisterschaft), im neuen Stil. Entwurf: `docs/klassen/neunschweif.md`. Checkliste neue Klasse: `docs/technik.md` Abschnitt 5.
+Abgrenzung beachten: keine zurückkehrende Kugel + Bezaubern + drei kreisende Fuchsfeuer + Dreifach-Sprint als Kombination.
+
+**Teil 1 – spielbar mit Kernmechanik**
+- Klassendaten, Auswahl im Titelbildschirm/Charaktervorschau, Porträt (Stil aus Etappe A).
+- Figur nach Stilprobe: Schweife fächern sich auf, Anzahl an der Figur ablesbar, Nachschwingen beim Laufen.
+- **Kernmechanik „Neun Schweife“**: 1 Schweif je Welle, Geistenergie aus Kills/Treffern, max. 9, Bonus je Schweif.
+- Grundangriff Geistfunke + Fuchsfährte, Schweifpeitsche, Fuchsgebrüll, Geistglut (brauchen keine neuen Bausteine;
+  Werte und Schweif-Bezug im Klassenentwurf).
+- Klassenname „Geistfüchsin „Mondschweif““ in Texten, Roadmap-Tabelle und Patchnotes; interne ID festlegen (Vorschlag `foxspirit`).
+- Speicher: neue Klasse in allen klassenbezogenen Slices (Talente, Meisterschaft, Plätze, Titel) – **`CURRENT_VERSION` 17 → 18 +
+  Migration**, falls Listen/Standardwerte je Klasse gespeichert werden; alte Stände unverändert laden (`release.test`).
+- Controller und Touch funktionieren für die neue Klasse (nichts verschlechtern).
+
+**Teil 2 – restliche Fähigkeiten + neue Bausteine**
+- Neue Talent-/Fähigkeits-Bausteine (in `docs/technik.md` Abschnitt 4 dokumentieren, wiederverwendbar):
+  **Illusion/Köder** (Trugbild), **Verwirrung** (Mondbann; Bosse nur verlangsamt), Verwandlung **gemeinsam** mit
+  „Bestienform“ des Bestienzähmers (kein zweites System).
+- Mondbann (Verwirrung), Geistkugel (Aufladen, verbraucht bis zu 4 Schweife), Ultimativ „Neunschwanz-Erwachen“ (verbraucht 9
+  Schweife, danach 3). Trugbild (Köder) und Irrlichterkreis kommen als Talent-Fähigkeiten in Teil 3.
+- Schweife verbrauchen/sparen: Fähigkeiten mit Verbrauch klar markieren (Anzeige an der Figur + Fähigkeitsleiste).
+- Erwachen: Porträt-Einblendung (ca. 0,5 s, abschaltbar), goldener Zeichenkreis, eisblaue Effekte.
+
+**Teil 3 – Talentbäume, Meisterschaft, Balance**
+- 3 Bäume (Fuchsfeuer, Trugbild, Erwachen), 6 Ebenen, Schlüsselsteine, Ultimativ als 4. Wahl auf Ebene 6 – Umfang wie die
+  anderen Klassen (ca. 45–47 Talente). Katalog vorher als Liste dem Nutzer zeigen (wie `docs/talentkatalog-0.2.md`).
+- Meisterschaft: Noten, Marken, Titel, Abzeichen für die neue Klasse.
+- Quests/Herausforderungen, die „alle Klassen“ verlangen: prüfen, dass bestehende Spieler nicht plötzlich zurückfallen.
+- Messung mit dem Messskript aus 0.4 (`Ausgaben/messung/`): Neunschweif im Schnitt ±15 % der anderen Klassen;
+  Erwachen nicht übermächtig, Sparen muss sich lohnen, Ausgeben auch.
+- Texte über `G.t()` (Deutsch mit Umlauten), Patchnotes.
+
+**Abnahme je Teil:** Nutzer spielt die Klasse; nach Teil 3 Spieltest Wald → Sturmgipfel → MIMO.
+
+---
+
+## Etappe D – Desktop-Version (interner Test, nichts veröffentlichen)
+
+**Ziel:** prüfen, ob das Spiel als Desktop-Programm für Steam taugt. Kein Installer für Spieler, nichts hochladen.
+
+- **Empfehlung: Electron** (gleicher Chromium auf allen Rechnern, Steam-Anbindung in 0.7 mit bekannten Bibliotheken einfacher;
+  Tauri ist kleiner, braucht aber Rust und nutzt das System-WebView). Entscheidung siehe unten.
+- Eigener Ordner (z. B. `desktop/`), Spiel selbst bleibt unverändert und läuft weiter per `file://` und unter mimofantasy.de.
+  Ordner in `publish.ps1` vom Web-Upload ausschließen oder nur auf dem Patch-Branch liegen lassen (klären).
+- Prüfpunkte: Vollbild/Fenster, Seitenverhältnisse (1280×800 = Steam Deck, 1920×1080, Ultrawide), Speichern als Datei im
+  Benutzerordner zusätzlich zu localStorage (Anbindung an `.mbsave`-Export, kein zweites Speicherformat),
+  Leistung (Zeichenzeit bei 80 Gegnern + Aeryx Phase 3 vs. Browser), Controller (DualSense), Beenden-Knopf statt Browser-Tab.
+- Ergebnis als kurzer Bericht in `docs/desktop-test-0.5.md` (was geht, was fehlt für 0.7 Steam-Integration).
+
+**Abnahme:** Nutzer startet die Desktop-Version einmal selbst und spielt eine Welle.
+
+---
+
+## Etappe E – Kleinkram, Beobachtung, Abschluss
+
+1. **Beobachten/Balance** (nur mit Anlass ändern, Werte vorher zeigen): Krieger am MIMO-Wächter (Nahkampf), Tödliches Gespann
+   (`ofBasic 2`), Blutmond 0,15 – Rückmeldungen der Spieler zu 0.4 und der echte Spielstand aus Etappe 0 als Grundlage.
+2. **Controller Xbox / Steam Deck:** nur testen, wenn das Gerät vorhanden ist; sonst weiter nicht zusagen. „Datei wählen“ (Import)
+   per Controller prüfen.
+3. **`publish.ps1`:** Hotfix-Branch von `main` (`patch/X.Y.Z`) bis zum Release unterstützen; Löschen online ermöglichen
+   (statt Handarbeit per gh-API); danach `README.md` online in `mimo` löschen.
+4. Kleine Verbesserungen aus 0.4 (nur nach OK): Sprite-Cache für Gegnerformen (Leistung), Markierung für Schattendiener in dichten
+   Gruppen, Hinweis auf der Weltkarte „MIMO wird je Welle steil schwerer“.
+5. Datenschutz-„Stand“ prüfen, falls sich durch Desktop/Neunschweif etwas ändert (voraussichtlich nicht).
+6. **Vor „Patch hochladen“:** alle Testseiten (`tests/run-tests.ps1`), Fixture des echten Stands vorhanden, Spieltest aller
+   6 Klassen, Patchnotes vollständig, Roadmap-Status – dann Ablauf laut `CLAUDE.md` (Version 0.5 + Datum, Zusammenfassung, „Ja“).
+
+---
+
+## Reihenfolge & Abhängigkeiten
+
+| Etappe | hängt ab von | kann parallel zu |
+|---|---|---|
+| 0 Start + Spielstand | Datei des Nutzers (Punkt 3) | allem (Punkt 3 jederzeit nachholbar) |
+| A Art-Direction | – | – |
+| A2 Item-Designs | A (Stilblatt) | – |
+| B Elite-Varianten | A (Erkennbarkeit nach Stilblatt) | – |
+| C Neunschweif | A (Stilprobe), A2 (Waffen-Symbole) | – |
+| D Desktop-Test | am besten nach C (fertiger Inhalt messen) | E |
+| E Kleinkram + Abschluss | B, C | D |
+
+VS Code arbeitet Etappen nacheinander ab (ein Schreiber pro Dateien). Empfohlene Folge: **0 → A → A2 → B → C1 → C2 → C3 → D → E**.
+B vor C, weil kleiner und es die Wellen für die Neunschweif-Balance schon realistisch macht.
+
+---
+
+## Entscheidungen, die der Nutzer treffen muss
+
+1. ✔ Entschieden 04.12.2026: **Geistfüchsin „Mondschweif“** (englisch später Spirit Fox „Moontail“). Interne ID neutral und
+   für immer fest (Vorschlag `foxspirit`), Anzeigename über `G.t()`.
+2. **Name der Elite-Varianten im Spiel** (offen). ✔ Entschieden 04.12.2026: Varianten **zählen für Elite-Quests**
+   (in B Teil 2 prüfen, ob Quest-Ziele dadurch zu schnell erreicht werden; Zielzahlen nur mit OK anpassen).
+3. ✔ Entschieden 04.12.2026: **Electron** für den Desktop-Test.
+4. ✔ Entschieden 04.12.2026: Varianten ab effektiver Welle 8 (Werte siehe Etappe B Teil 1).
+5. ✔ Entschieden 04.12.2026: Fähigkeiten Mondbann, Fuchsfährte, Schweifpeitsche, Fuchsgebrüll, Geistglut, Neunschwanz-Erwachen
+   + Grundangriff Geistfunke + Geistkugel (Schweif-Verbraucher) – Details `docs/klassen/neunschweif.md`.
+6. Offen (später, mit dem Talentkatalog in C Teil 3): Namen der drei Ultimativ-Talente.
+
+---
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller,
+Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.

@@ -50,7 +50,8 @@
       assert(first.version === '0.0' && first.title === 'Erste Veröffentlichung' && first.date, '0.0-Eintrag');
       for (const e of v) {
         for (const k of Object.keys(e.sections)) assert(P.sectionOrder.includes(k), `Unbekannte Kategorie „${k}“ in ${e.version}`);
-        assert(Object.values(e.sections).some((l) => l.length > 0), `Version ${e.version} ohne Einträge`);
+        // Version „in Arbeit“ (date: null) darf am Anfang noch leer sein
+        assert(!e.date || Object.values(e.sections).some((l) => l.length > 0), `Version ${e.version} ohne Einträge`);
       }
       const current = v.find((e) => e.version === G.VERSION);
       assert(current && current.date, `Aktuelle Version ${G.VERSION} fehlt oder hat kein Datum`);
@@ -64,7 +65,8 @@
         for (const s of e.short) assert(typeof s === 'string' && s.trim() === s && s.length > 0 && s.length <= 45 && !/(…|\.\.\.)$/.test(s), `${e.version}: „${s}“ (${s.length} Zeichen)`);
       }
       // Spielversion und neueste Version (kommt als Nächstes auf die Karte) brauchen Kurztexte
-      for (const e of [P.versions[0], P.versions.find((x) => x.version === G.VERSION)]) assert(e.short, `Kurztexte fehlen bei ${e.version}`);
+      // (Version „in Arbeit“ mit date: null braucht sie erst beim Release)
+for (const e of [P.versions[0], P.versions.find((x) => x.version === G.VERSION)]) assert(e.short || !e.date, `Kurztexte fehlen bei ${e.version}`);
     });
 
     await test('Popup-Logik: neuer Spieler nie, alter Stand einmal, danach nicht mehr', () => {

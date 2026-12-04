@@ -28,7 +28,7 @@ Stand: 04.12.2026 · Live-Version: 0.4 (Tag `v0.4`) unter https://mimofantasy.de
 | 3 | Waldläufer | Fernkampf | 0.0 | fertig |
 | 4 | Nekromant | Zauber/Beschwörer | 0.1 | fertig |
 | 5 | Bestienzähmer | Nahkampf + Bestie | 0.1 | fertig |
-| 6 | **Neunschweif** | Zauber/Täuscherin | 0.5 | Entwurf (`docs/klassen/neunschweif.md`), Stilprobe der Art-Direction |
+| 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
 | 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.7 | Entwurf (`docs/klassen/paladin.md`) |
 | 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.8 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
 
@@ -88,8 +88,9 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - **Controller-Steuerung**, Menüs komplett per Controller bedienbar, Tasten frei belegbar (geprüfte Geräte: siehe Patchnotes; Steam Deck/Xbox nicht zugesagt)
 - Neue Welt mit eigenen Gegnern und Bossen
 
-### 0.5 – Neunschweif (Stilprobe) & Desktop-Version
-- **Neunschweif** (Klasse 6) als Stilprobe der Art-Direction – erste Klasse im neuen Stil
+### 0.5 – Geistfüchsin „Mondschweif“ (Stilprobe) & Desktop-Version
+- Plan: `docs/patch-0.5-plan.md` (freigegeben 04.12.2026)
+- **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif, Klasse 6) als Stilprobe der Art-Direction – erste Klasse im neuen Stil
 - **Desktop-Version** (Electron oder Tauri, intern) testen: Vollbild, Speichern als Datei, Leistung
 - **Art-Direction festlegen:** Stil, Farbpalette, Figuren-Proportionen, UI-Stil – als Vorlage für alles Weitere (Grundlage steht bereits: `docs/art-direction.md` – Draufsicht, Anime-Proportionen, bedrohliche Monster, Stimmungskurve der Welten)
 - **Elite-Varianten** normaler Gegner (Zusatzeigenschaften) – Beschluss 02.12.2026, Ideen: `docs/ideen-0.5.md`

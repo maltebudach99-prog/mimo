@@ -30,7 +30,13 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: 0.5 beginnen (Plan mit dem Nutzer, siehe `docs/roadmap.md` Abschnitt 0.5)
+## Nächster Schritt: Plan 0.5 abarbeiten (`docs/patch-0.5-plan.md`, freigegeben 04.12.2026)
+**Stand 04.12.2026 Etappe 0:** Start erledigt (Abschnitt „0.5 (in Arbeit) – Mondschweif“ in CHANGELOG/Patchnotes, leer; Test
+`patchnotes` erlaubt leere Versionen mit `date: null`). Klasse 6 heißt **Geistfüchsin „Mondschweif“** (Entwurf `docs/klassen/neunschweif.md`).
+**Offen aus Etappe 0:** weit gespielter echter Spielstand fehlt noch in `Ausgaben/` (Punkt 3 des Plans, blockiert nichts, spätestens vor
+„Patch hochladen“). Danach Etappe A laut Plan.
+
+### Älterer Hinweis (04.12.2026)
 **Umfang 0.5 (Beschluss 04.12.2026):** Neunschweif, Art-Direction, Elite-Varianten (`docs/ideen-0.5.md`), Desktop-Version (interner
 Test), Test mit dem weit gespielten Spielstand. **Turm → 0.6 verschoben.**
 Zuerst: Test mit dem weit gespielten echten Spielstand (Fixture `save-v0.3-nutzer.js`). Beim ersten Eintrag in CHANGELOG/Patchnotes
