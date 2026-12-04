@@ -32,6 +32,10 @@
 - Tests nur über `tests/run-tests.ps1` (gibt nur eine Zusammenfassung aus): während der Arbeit nur die betroffenen Seiten (`-Only name1,name2`), alle Seiten nur vor „Patch hochladen“.
 - Am Ende jeder Etappe/Aufgabe `docs/uebergabe.md` kurz aktualisieren (Stand, nächste Schritte) – das ist die Übergabe an die nächste Sitzung.
 
+## Agenten-Team (`.claude/agents/`, nur lokal – `publish.ps1` lädt `.claude` nie hoch)
+- Der Hauptagent ist die Projektleitung und verteilt Arbeit an: `tester` (Haiku, Tests), `code-pruefer`, `speicher-waechter`, `balance-analyst`, `redakteur` (Patchnotes/Texte), `art-director` (Look + Branchen-Recherche im Web), `daten-designer` (Datenobjekte). Details: `docs/technik.md` Abschnitt 11.
+- Kein Agent darf `publish.ps1` aufrufen; Releases bleiben beim Hauptagenten und nur auf „Patch hochladen“ + „Ja“.
+
 ## Technische Kernregeln (gelten für jede Codeänderung)
 - Vanilla JS + Canvas, KEINE ES-Module/Build-Tools: Das Spiel muss per Doppelklick auf `index.html` (file://) laufen. Jede Datei ist ein IIFE und hängt sich an den Namespace `window.G`. Neue Dateien in der richtigen Reihenfolge in `index.html` eintragen.
 - Speichern: Jedes System mit `saveManager.register(key, { serialize, deserialize, reset })` in `js/main.js` anmelden. Formatänderung → `CURRENT_VERSION` in `js/save/migrations.js` erhöhen + Migrationsschritt ergänzen. Alte Schritte nie ändern.

@@ -4,6 +4,10 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## Agenten-Team eingerichtet (04.12.2026)
+Sieben Agenten in `.claude/agents/` (tester, code-pruefer, speicher-waechter, balance-analyst, redakteur, art-director mit
+Web-Recherche zu RPG/Roguelike/Branche, daten-designer). Ablauf: `docs/technik.md` Abschnitt 11. Werden erst nach Neustart der Sitzung geladen.
+
 ## SPERRE für 0.4 aufgehoben (04.12.2026)
 Zitat des Nutzers: „Lass uns 0.4 ohne den weit gespielten Spielstand hochladen, 0.4 macht viel mehr Spaß für alle – lass das bei
 0.5 mitmachen.“ → **Für 0.5:** Test mit dem weit gespielten echten Spielstand (Fixture `save-v0.3-nutzer.js`, auch in `docs/roadmap.md`).

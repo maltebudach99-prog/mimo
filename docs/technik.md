@@ -103,3 +103,5 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 
 ## 11. Tests
 - Tests: alle Seiten in `tests/` im Browser öffnen (save, game, enemies, abilities, items, shop, quests, worlds, crafting, polish, release, patchnotes, classes, balance, talents, talentblocks, talenttrees) (oder headless mit Edge `--dump-dom`). Node.js ist nicht installiert. Headless mit `--virtual-time-budget` läuft `requestAnimationFrame` nicht (Loop per `loop._frame()` antreiben) und Web Audio kann hängen (Ton stumm schalten).
+
+- Agenten-Team (ab 04.12.2026, Dateien `.claude/agents/*.md`, nur lokal): Ablauf je Aufgabe – Hauptagent baut (oder `daten-designer` für reine Datenarbeit) → `code-pruefer`, bei Speicherbezug `speicher-waechter` → `tester` mit den betroffenen Seiten → `redakteur` für Patchnotes → Commit durch den Hauptagenten. `balance-analyst` und `art-director` liefern nur Vorschläge; `art-director` schreibt auf Wunsch Trendberichte (RPG/Roguelike/Branche, mit Quellen, nur Inspiration, nichts kopieren). Nur `redakteur` und `daten-designer` dürfen Dateien ändern, kein Agent ruft `publish.ps1` auf.
