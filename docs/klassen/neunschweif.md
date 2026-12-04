@@ -2,7 +2,11 @@
 
 Status: **gesetzt** – Klasse 6 von 8, kommt in **Patch 0.5** als Stilprobe der Art-Direction (erste Klasse im neuen Stil).
 Name beschlossen am 04.12.2026 (vorher Arbeitstitel „Neunschweif“; Dateiname bleibt, weil Roadmap und Plan darauf verweisen).
-Englisch später (0.9): Spirit Fox „Moontail“. Interne ID neutral und für immer fest, Vorschlag `foxspirit`; Anzeigename über `G.t()`.
+Englisch später (0.9): Spirit Fox „Moontail“. Interne ID **`foxspirit` – festgelegt 04.12.2026 (Etappe A2), nie mehr ändern** (steht schon im Spielcode: Waffen-Basistypen
+`spiritFan` Geisterfächer, `bellStaff` Glöckchenstab, `foxMask` Fuchsmaske in `js/data/items.js`, `droppable: false`, bis die Klasse spielbar
+ist; Symbole in `js/data/icons.js`). Anzeigename über `G.t()`. Für Etappe C: `magicDamage`/`mana` in `items.js` `stats[].classes` um
+`foxspirit` ergänzen, sonst würfeln Glöckchenstab/Fuchsmaske „Schaden“ statt ihres Hauptwerts; `droppable: false` entfernen; Zeichnung
+und Haltung in `equipmentLook.js` (`POSES`) anlegen.
 
 Halb Mensch, halb Fuchs – ein neunschwänziges Fabelwesen aus ostasiatischen Sagen (Kitsune/Kumiho/Huli Jing, gemeinfrei).
 
@@ -74,4 +78,4 @@ Geisterschritt → durch Fuchsfährte ersetzt; Seelenhauch → Heilung steckt in
 
 ## Offene Punkte
 - Namen der Ultimative-Talente.
-- Interne ID (`foxspirit`) in Etappe C festlegen und danach nie ändern.
+- ✔ Interne ID `foxspirit` festgelegt (04.12.2026, Etappe A2) – nie mehr ändern.

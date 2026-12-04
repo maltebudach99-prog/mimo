@@ -184,7 +184,7 @@
       if (!items.length) return `<p class="muted">${G.t('crafting.noItems')}</p>`;
       if (!this.selectedId || !inv.get(this.selectedId)) this.selectedId = items[0].id;
       const list = items.map((it) =>
-        `<div class="upg-row ${it.id === this.selectedId ? 'selected' : ''}" tabindex="-1" data-select="${it.id}"><span class="upg-icon">${it.icon}</span>` +
+        `<div class="upg-row ${it.id === this.selectedId ? 'selected' : ''}" tabindex="-1" data-select="${it.id}">${G.icons.itemHtml(it, 26, true, 'upg-icon')}` +
         `<span class="r-text-${it.rarity}">${esc(inv.displayName(it))}</span>${inv.isEquipped(it.id) ? '<span class="b-eq-inline">E</span>' : ''}</div>`).join('');
       const item = inv.get(this.selectedId);
       const c = this.crafting;

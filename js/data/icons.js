@@ -10,6 +10,8 @@
   const palette = {
     ink: '#150d14', steel: '#b9c6d2', gold: '#e8b23e', wood: '#8a5a30', leather: '#a8713c', tan: '#d9a066',
     petrol: '#127477', sand: '#b3a892', leaf: '#5d9a4c', ember: '#d24a30', ice: '#9fdcf5', amethyst: '#8f63dc', cosmos: '#43257a', stone: '#7d6d70', bone: '#efe4c8', paper: '#f4e6c6', shadow: '#5b35a8', iron: '#6f7d8c',
+    cloth: '#9a9cc4', slate: '#5f6f82', // Robe kühl (≠ Lederwams), Schleichschuhe schiefergrau (≠ Stiefel)
+    snow: '#f5f2ee', crimson: '#b3142c', rose: '#ee8fa6', // Geistfüchsin (Stilblatt 11.3: Karmesin nur als kleiner Akzent)
     dark: '#2a1c26', light: 'rgba(255, 250, 235, 0.75)', shade: 'rgba(24, 10, 30, 0.35)', line: 'rgba(60, 35, 30, 0.75)',
   };
 
@@ -33,13 +35,30 @@
     return d + 'Z';
   }
 
+  // Halb geöffneter Fächer um den Drehpunkt (px, py): Blatt zwischen Innen- und Außenradius, Winkel in Grad
+  const pt = (px, py, r, deg) => `${(px + Math.cos((deg * Math.PI) / 180) * r).toFixed(1)} ${(py + Math.sin((deg * Math.PI) / 180) * r).toFixed(1)}`;
+  function fanLeaf(px, py, r, inner, a0, a1) {
+    return `M${pt(px, py, inner, a0)}L${pt(px, py, r, a0)}A${r} ${r} 0 0 1 ${pt(px, py, r, a1)}L${pt(px, py, inner, a1)}A${inner} ${inner} 0 0 0 ${pt(px, py, inner, a0)}Z`;
+  }
+  function fanRibs(px, py, r, a0, a1, n) {
+    let d = '';
+    for (let i = 0; i <= n; i++) d += `M${px} ${py}L${pt(px, py, r, a0 + ((a1 - a0) * i) / n)}`;
+    return d;
+  }
+  function fanFolds(px, py, r, inner, a0, a1, n) {
+    let d = '';
+    for (let i = 0; i < n; i += 2) d += fanLeaf(px, py, r, inner, a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1)) / n);
+    return d;
+  }
+
   // Sockel der Boss-Trophäen
   const plinth = [['M14 50L50 50L54 61L10 61Z', 'stone'], ['M17 44L47 44L47 51L17 51Z', 'gold']];
 
   const icons = {
     // Waffen: Krieger
     sword: [['M50 7L57 7L57 14L28 43L21 36Z', 'steel'], ['M57 8L57 14L28 43L25 40Z', 'shade!'], ['M22 42L11 53', 'wood', 6], ['M15 31L33 49', 'gold', 6], [disc(9, 55, 4.5), 'accent']],
-    greatsword: [['M46 4L60 4L60 18L32 47L17 32Z', 'steel'], ['M60 5L60 18L32 47L25 40Z', 'shade!'], ['M48 14L28 34', 'light!', 2], ['M22 42L10 54', 'wood', 6], ['M10 28L36 54', 'gold', 7], [disc(8, 56, 5), 'accent']],
+    // Zweihänder: breite, lange Klinge mit Hohlkehle, breite Parierstange mit Endkugeln, langer umwickelter Griff (≠ sword)
+    greatsword: [['M17.6 33.6L44.6 6.6L61 3L57.4 19.4L30.4 46.4Z', 'steel'], ['M24 40L30.4 46.4L57.4 19.4L61 3Z', 'shade!'], ['M27 37L53 11', 'line!', 1.4], ['M25 34L47 12', 'light!', 2.2], ['M23 41L10 54', 'wood', 6], ['M17.2 43.2L20.8 46.8M13.7 46.7L17.3 50.3', 'line!', 1.6], ['M12 28L36 52', 'gold', 7], [disc(11, 27, 3.6), 'gold'], [disc(37, 53, 3.6), 'gold'], [disc(8, 56, 4.6), 'accent']],
     axe: [['M13 57L45 13', 'wood', 6], ['M32 18C40 4 56 6 61 26C53 23 49 28 47 36L31 25Z', 'steel'], ['M44 8C54 10 59 16 60 25', 'light!', 2], ['M32 30L38 22', 'gold', 8], [disc(44, 22, 3.5), 'accent']],
     mace: [['M11 55L36 30', 'wood', 6], [star(42, 22, 20, 0.62, 8), 'gold'], [disc(42, 22, 12), 'iron'], [disc(42, 22, 4.5), 'accent'], ['M13 45L21 53', 'gold', 4]],
     // Waldläufer
@@ -59,23 +78,30 @@
     whip: [['M22 43C42 34 10 17 29 10C50 3 62 22 51 34C43 43 29 35 36 26C40 21 46 24 44 29', 'tan', 4], ['M8 58L23 42', 'leather', 8], ['M19 41L25 47', 'gold', 4], [disc(8, 58, 4), 'accent']],
     spear: [['M7 59L42 22', 'wood', 5], ['M60 4L54 28L43 21L36 10Z', 'steel'], ['M60 4L54 28L43 21Z', 'shade!'], ['M36 22L43 29', 'gold', 5], ['M36 28L38 44L31 38L24 42L32 29Z', 'accent']],
     horn: [['M6 15C8 42 30 60 60 48L54 29C38 34 24 28 16 10Z', 'bone'], ['M11 17C16 34 34 44 52 40', 'light!', 2], ['M24 25L14 37', 'gold', 4], ['M42 33L44 51', 'gold', 4], ['M54 29C60 30 64 46 60 48C55 49 49 31 54 29Z', 'dark'], [disc(30, 39, 3.5), 'accent']],
+    // Geistfüchsin (rund, fließend, Weiß mit Fuchsfeuer-Akzent; kein Diagonal-Stab mit Kugel wie beim Magier)
+    spiritFan: [[fanLeaf(15, 52, 46, 13, -96, -4), 'snow'], [fanFolds(15, 52, 46, 13, -96, -4, 7), 'shade!'], [fanRibs(15, 52, 45, -96, -4, 7), 'gold!', 1.4], ['M15 52L8 59', 'dark', 6], ['M11 55.5L13.5 58', 'crimson', 5], [disc(15, 52, 3.4), 'gold'], [disc(46, 21, 4.2), 'accent'], ['M22 16C30 12 40 13 48 18', 'light!', 2]],
+    bellStaff: [['M9 60L38 26', 'tan', 5.5], ['M35 29L32 37M37 30L38 38', 'crimson', 1.8], [disc(46, 16, 9.5), 'gold', 4], [disc(46, 16, 3.6), 'accent'], ['M53 23L55 29', 'gold', 2], ['M55 28C49 28 47 33 47 37L45 41L63 41L61 37C61 33 59 28 55 28Z', 'gold'], [disc(54, 43, 2.6), 'accent!'], ['M50 34C50 31 52 30 54 30', 'light!', 1.6]],
+    foxMask: [['M10 3L25 17L39 17L54 3L56 26C56 40 46 52 32 61C18 52 8 40 8 26Z', 'snow'], ['M14 10L22 18L14 22ZM50 10L42 18L50 22Z', 'rose'], ['M16 31L28 34L26 38L17 35ZM48 31L36 34L38 38L47 35Z', 'ink!'], ['M19 33.6L26 35.4M45 33.6L38 35.4', 'accent!', 1.6], ['M13 42L21 44M14 47L21 48M51 42L43 44M50 47L43 48', 'crimson!', 2.2], ['M32 20L35.5 25L32 30L28.5 25Z', 'gold'], [disc(32, 56, 2.6), 'ink!'], ['M13 27C13 19 16 14 20 13', 'light!', 2.2]],
     // Helme
     helm: [['M20 32L44 32L44 58L20 58Z', 'dark'], ['M10 38C8 16 20 8 32 8C44 8 56 16 54 38L54 52L39 60L39 38L25 38L25 60L10 52Z', 'steel'], ['M15 30L49 30', 'dark', 4], ['M32 4L37 11L36 38L28 38L27 11Z', 'gold'], [disc(32, 17, 3.4), 'accent']],
-    hood: [['M33 3C50 9 57 28 55 59L9 59C7 28 16 9 33 3Z', 'sand'], ['M32 18C44 22 47 38 42 52L22 52C17 38 20 22 32 18Z', 'dark'], ['M22 52C17 38 20 22 32 18C44 22 47 38 42 52', 'gold', 2.5], ['M15 52C13 34 17 20 27 12', 'light!', 2], ['M20 54L44 54', 'gold', 3], [disc(32, 54, 5), 'accent']],
+    // Kapuze von vorn: dunkle Gesichtsöffnung, Stoff fällt seitlich weich auf die Schultern
+    hood: [['M32 3C46 6 54 20 54 34C54 42 57 50 61 58C52 61 44 58 32 60C20 58 12 61 3 58C7 50 10 42 10 34C10 20 18 6 32 3Z', 'leaf'], ['M32 15C42 17 46 28 44 40C42 47 37 50 32 50C27 50 22 47 20 40C18 28 22 17 32 15Z', 'dark'], ['M22 27C25 20 39 20 42 27C38 24 26 24 22 27Z', 'ink!'], ['M20 40C18 28 22 17 32 15C42 17 46 28 44 40', 'gold', 2.2], ['M14 40C13 48 10 54 7 57M50 40C51 48 54 54 57 57M25 52C27 56 30 58 32 58M39 52C37 56 34 58 32 58', 'shade!', 1.8], ['M15 32C15 20 20 11 28 8', 'light!', 2], [disc(32, 53, 4), 'accent']],
     circlet: [['M9 44L5 18L20 30L32 8L44 30L59 18L55 44Z', 'gold'], ['M8 43L56 43L54 55L10 55Z', 'gold'], [disc(32, 49, 4.5), 'accent'], [disc(18, 49, 2.6), 'paper'], [disc(46, 49, 2.6), 'paper'], [disc(32, 8, 3.4), 'accent'], [disc(5, 18, 2.8), 'accent'], [disc(59, 18, 2.8), 'accent']],
     // Rüstungen
     plate: [['M15 7L25 11Q32 19 39 11L49 7L60 18L51 30L50 51Q32 64 14 51L13 30L4 18Z', 'steel'], ['M32 17L32 57', 'shade!', 2.5], ['M15 42Q32 52 49 42', 'gold', 3], ['M16 28Q24 36 31 29M48 28Q40 36 33 29', 'shade!', 2.5], [disc(32, 24, 4.5), 'accent']],
-    robe: [['M20 5L32 14L44 5L61 28L51 35L46 28L53 60L11 60L18 28L13 35L3 28Z', 'sand'], ['M13.5 55.5L50.5 55.5M6 25L16 32M58 25L48 32', 'gold', 3], ['M25 10L32 20L39 10', 'gold', 3], ['M32 20L32 59', 'gold', 2.5], ['M18 38L46 38', 'gold', 5], [disc(32, 38, 4.5), 'accent']],
+    robe: [['M20 5L32 14L44 5L61 28L51 35L46 28L53 60L11 60L18 28L13 35L3 28Z', 'cloth'], ['M13.5 55.5L50.5 55.5M6 25L16 32M58 25L48 32', 'gold', 3], ['M25 10L32 20L39 10', 'gold', 3], ['M32 20L32 59', 'gold', 2.5], ['M18 38L46 38', 'gold', 5], [disc(32, 38, 4.5), 'accent']],
     leather: [['M17 7L25 7L32 18L39 7L47 7L56 23L49 28L51 57L13 57L15 28L8 23Z', 'leather'], ['M32 18L32 44', 'shade!', 2], ['M27 24L37 29M37 24L27 29M27 33L37 38M37 33L27 38', 'paper', 1.8], ['M14 47L50 47', 'wood', 6], ['M27 43L37 43L37 51L27 51Z', 'accent']],
     // Schuhe
     boots: [['M19 6L42 6L42 34C45 42 59 42 61 53L61 57L17 57Z', 'leather'], ['M17 54L61 54L61 60L17 60Z', 'dark'], ['M16 6L45 6L45 16L16 16Z', 'tan'], ['M25 27L36 27M25 35L37 35', 'gold', 3], [disc(30, 11, 3.2), 'accent']],
-    sandals: [['M24 3C42 0 51 14 48 32C46 46 47 61 33 61C19 61 22 46 18 32C14 18 14 5 24 3Z', 'wood'], ['M26 9C39 7 45 17 42 32C41 44 42 55 33 55C25 55 27 44 24 32C20 20 19 10 26 9Z', 'tan'], ['M16 27L30 15L49 25', 'leather', 6], ['M20 45C28 38 39 38 46 44', 'leather', 6], [disc(30, 15, 4), 'accent']],
+    // Schleichschuhe (interne ID sandals): weicher, niedriger Lederschuh mit Wickelband, Seitenansicht – flacher als boots
+    sandals: [['M13 13C20 8 30 9 33 16L34 26L13 30Z', 'tan'], ['M12 28C12 21 19 19 26 22L34 25C41 28 48 31 55 36C61 40 63 45 62 49L62 51L9 51C8 42 9 34 12 28Z', 'slate'], ['M8 50L63 50L63 54C44 57 22 57 8 54Z', 'dark'], ['M12 18L34 15M12 23L34 21', 'tan', 3.5], ['M26 32C36 33 46 37 54 43', 'line!', 1.4], ['M29 26L36 31M35 25L39 32', 'paper', 1.8], [disc(23, 25, 3.4), 'accent'], ['M15 33C15 27 19 24 24 25', 'light!', 2]],
     // Amulette
     amulet: [['M11 5C11 26 22 34 32 36C42 34 53 26 53 5', 'gold', 3.5], ['M32 30L47 44L32 62L17 44Z', 'gold'], ['M32 36L42 45L32 56L22 45Z', 'accent'], ['M27 44L32 39', 'light!', 2]],
     talisman: [['M18 3C20 14 28 17 32 18C36 17 44 14 46 3', 'leather', 3.5], [disc(32, 39, 21), 'gold'], [disc(32, 39, 14.5), 'accent'], [disc(32, 39, 7.5), 'paper'], [disc(32, 39, 3.6), 'ink!'], ['M16 35C18 28 23 24 28 22', 'light!', 2]],
     // Ringe
     ring: [[disc(32, 41, 16.5), 'gold', 7], ['M21 5L43 5L51 15L32 32L13 15Z', 'accent'], ['M13 15L51 15M25 15L32 31L39 15L32 6Z', 'light!', 1.4]],
-    signet: [[disc(32, 42, 15.5), 'gold', 8], ['M15 6L49 6L49 22L32 35L15 22Z', 'gold'], ['M21 11L43 11L43 20L32 28L21 20Z', 'dark'], [star(32, 18, 8, 0.4, 4), 'accent']],
+    // Siegelring: flacher, breiter Siegelkopf (von oben) mit Wappen, Band als flache Ellipse – liest sich nicht als „8“
+    signet: [['M10 45C10 35 54 35 54 45C54 56 10 56 10 45Z', 'gold', 6], ['M12 30L20 38L44 38L52 30L52 34L44 42L20 42L12 34Z', 'gold'], ['M12 30L20 38L44 38L52 30L52 34L44 42L20 42L12 34Z', 'shade!'], ['M12 21L20 11L44 11L52 21L52 30L44 38L20 38L12 30Z', 'gold'], ['M18 22L23 16L41 16L46 22L46 28L41 33L23 33L18 28Z', 'dark'], ['M32 17.5L39 20.5L38 27L32 31L26 27L25 20.5Z', 'accent'], ['M32 19L32 30', 'light!', 1.2], ['M15 21L21 13.5', 'light!', 1.8]],
     // Trophäen der Endbosse (Titelbildschirm): „trophy-“ + Boss-ID aus worlds.js
     'trophy-forestSpirit': [...plinth, ['M22 18C14 16 10 10 10 3M14 12L6 11M42 18C50 16 54 10 54 3M50 12L58 11', 'wood', 4], ['M32 8C46 12 50 24 44 35L32 46L20 35C14 24 18 12 32 8Z', 'leaf'], ['M32 13L32 40', 'shade!', 2], [disc(25.5, 26, 3.2), 'paper'], [disc(38.5, 26, 3.2), 'paper']],
     'trophy-demonDragon': [...plinth, ['M20 17C12 14 8 8 9 1C14 7 20 8 26 11ZM44 17C52 14 56 8 55 1C50 7 44 8 38 11Z', 'bone'], ['M32 9C42 9 49 16 47 25L40 45L24 45L17 25C15 16 22 9 32 9Z', 'ember'], ['M21 22L29 26L22 28ZM43 22L35 26L42 28Z', 'gold'], [disc(28.5, 39, 1.6), 'ink!'], [disc(35.5, 39, 1.6), 'ink!']],
@@ -91,5 +117,18 @@
     menuCredits: [[star(32, 33, 29, 0.46, 5), 'gold'], [disc(32, 34, 6), 'accent'], ['M32 10L27 25L14 26', 'light!', 2]],
   };
 
-  G.iconData = Object.freeze({ palette: Object.freeze(palette), icons: Object.freeze(icons), defaultAccent: '#7fe3ff' });
+  // Seltenheitsrahmen (Stilblatt Abschnitt 19; Farben = js/data/items.js rarities). Raster 64 × 64.
+  // width: Rahmenstärke, inner: Größe des Symbols im Rahmen, glow: Deckkraft des Scheins, corners: Eckrauten (Radius),
+  // sparks: [x, y, Radius] vierzackige Funken (erst ab 32 Gerätepixeln), rainbow: Farbverlauf des Rahmens (wie CSS --rainbow).
+  // Legendär ist vom Warnorange über die Form getrennt: Doppellinie, Eckrauten, Glanzpunkte, Schein goldgelb statt orange.
+  const tile = 'rgba(13, 17, 24, 0.72)';
+  const frames = {
+    normal: { color: '#c9d1d9', alpha: 0.55, width: 1.5, radius: 9, inner: 50, tile },
+    epic: { color: '#b072ff', accent: '#b072ff', width: 1.9, radius: 9, inner: 50, tile, glow: 0.34 },
+    legendary: { color: '#ffb020', accent: '#ffe066', glowColor: '#ffe27a', width: 2.8, radius: 9, inner: 50, tile: 'rgba(26, 20, 8, 0.88)', glow: 0.3, innerLine: 0.5, corners: 3.4, cornerColor: '#ffe08a', sparks: [[50, 12, 4.6], [13, 50, 3.4]], sparkColor: '#fff6d8' },
+    mimo: { color: '#ff7ad9', accent: '#ff7ad9', glowColor: '#ff7ad9', width: 2.6, radius: 9, inner: 50, tile, glow: 0.4, rainbow: ['#ff7ad9', '#b072ff', '#7ad7ff', '#7cf0a8', '#ffe27a', '#ff9fd0', '#ff7ad9'], corners: 3, cornerColor: '#ffffff', sparks: [[52, 10, 5], [10, 30, 3.4], [33, 55, 3], [55, 44, 3.6]], sparkColor: '#ffffff' },
+    slot: { flat: 'rgba(139, 148, 158, 0.38)', inner: 48 }, // leerer Ausrüstungsplatz: nur Silhouette
+  };
+
+  G.iconData = Object.freeze({ palette: Object.freeze(palette), icons: Object.freeze(icons), frames: Object.freeze(frames), defaultAccent: '#7fe3ff' });
 })();

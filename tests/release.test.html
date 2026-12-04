@@ -193,13 +193,17 @@
       for (const id of Object.keys(raw.crafting.materials)) assert(g.crafting.count(id) >= raw.crafting.materials[id], 'Material ' + id);
     });
 
+    // Seit 0.5 heißen Sandalen „Schleichschuhe“: alter Basisname im gespeicherten Itemnamen wird beim Laden ersetzt
+    // (ganzes Wort, Rest des Namens und alle Werte bleiben). Fixtures bleiben unverändert.
+    const expectedName = (r) => (r.baseId === 'sandals' ? r.name.split(' ').map((w) => (w === 'Sandalen' ? 'Schleichschuhe' : w)).join(' ') : r.name);
+
     await test('0.3.3 (künstlich): jedes Item da, Ausrüstung, Transmog, Verbesserungen, Legendär/MIMO vom Boden', () => {
       const raw = G.SaveFormat.parseSaveText(window.SAVE_V0_3_FULL).data.inventory;
       const inv = g.inventory;
       const I = window.SAVE_V0_3_ITEMS;
       for (const r of raw.items) {
         const it = inv.get(r.id);
-        assert(it && it.rarity === r.rarity && it.upgrade === r.upgrade && it.locked === r.locked && it.name === r.name && it.baseId === r.baseId, 'Item ' + r.id);
+        assert(it && it.rarity === r.rarity && it.upgrade === r.upgrade && it.locked === r.locked && it.name === expectedName(r) && it.baseId === r.baseId, 'Item ' + r.id);
       }
       for (const s of Object.keys(raw.equipped)) assert(inv.equipped[s] === raw.equipped[s] && raw.equipped[s], 'Platz ' + s);
       assert(inv.get(I.weapon).upgrade === 10 && inv.transmog.weapon === I.transmogWeapon && inv.get(I.lockedRing).locked, 'Waffe/Transmog/Sperre');
@@ -243,7 +247,7 @@
       const inv = g.inventory;
       for (const r of raw.inventory.items) {
         const it = inv.get(r.id);
-        assert(it && it.rarity === r.rarity && it.upgrade >= r.upgrade && it.name === r.name && it.baseId === r.baseId && it.locked === r.locked, 'Item ' + r.id);
+        assert(it && it.rarity === r.rarity && it.upgrade >= r.upgrade && it.name === expectedName(r) && it.baseId === r.baseId && it.locked === r.locked, 'Item ' + r.id);
         for (const k of Object.keys(r.stats)) assert(it.stats[k] >= r.stats[k], `Item ${r.id}: ${k}`);
       }
       for (const s of Object.keys(raw.inventory.equipped)) assert(inv.equipped[s] === raw.inventory.equipped[s], 'Platz ' + s);

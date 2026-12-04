@@ -34,6 +34,17 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
+## Etappe A2 (Item-Symbole) – FERTIG, wartet auf Abnahme im Spiel (04.12.2026, Commit „0.5 Etappe A2: eigene Item-Symbole“)
+Kontaktbogen freigegeben (`Ausgaben/0.5-a2-symbole.png`), Nachbesserung Zweihänder/Kapuze/Siegelring: `Ausgaben/0.5-a2-nachbesserung.png`.
+Alle Items zeigen gezeichnete Symbole (Details `docs/technik.md` Abschnitt 7): Inventar/Ausrüstung ohne eigenen Rahmen (CSS-Rahmen
+bleibt), gezeichnete Seltenheitsrahmen in HUD-Leiste, Beute am Boden (ersetzt den Farbkreis), Shop-Ergebnis, Crafting-Verbessern.
+Emoji-Felder `icon` aus `items.js` entfernt (`slots[].symbol` neu). Sandalen → „Schleichschuhe“ (`G.t`, `formerNames`, Ersatz beim
+Laden, keine Migration; `release.test` erwartet den ersetzten Namen, Fixtures unverändert), Figur: Schuhe schiefergrau mit hellen
+Wickelbändern. Fuchs-Waffen `spiritFan`/`bellStaff`/`foxMask` (`droppable: false`), Klassen-ID `foxspirit` fest. Material-Symbole → 0.6
+(Roadmap). Geprüft: code-pruefer (Cache im Game Loop jetzt ohne Strings, blob-Adressen), speicher-waechter (kein Risiko), Tests items,
+shop, crafting, release, save, patchnotes, title, polish, worlds = 214/214; im Spiel per Bild geprüft (Kampf, Inventar, Shop).
+**Nächster Schritt:** Abnahme durch den Nutzer (Inventar, Shop), danach Etappe B.
+
 ## Nächster Schritt: Plan 0.5 abarbeiten (`docs/patch-0.5-plan.md`, freigegeben 04.12.2026)
 **Stand 04.12.2026: Etappe A ABGESCHLOSSEN.** Stilblatt 11–19, neue Warnkreise, Elite-Varianten, Zeichenhilfen-Plan,
 Spielgefühl-Liste freigegeben und committet („0.5 Etappe A: Art-Direction-Stilblatt“). **Figur der Geistfüchsin freigegeben

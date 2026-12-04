@@ -1,10 +1,10 @@
 // Aussehen der Items am Boden und beim Drop. MIMO: Regenbogen-Ringe, Lichtsäule und
-// kreisende Sterne. Farben werden zwischengespeichert (keine neuen Strings pro Frame).
+// kreisende Sterne. Symbol: G.icons.drawItem mit Seltenheitsrahmen (gecacht).
+// Farben werden zwischengespeichert (keine neuen Strings pro Frame).
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
-  const ICON_FONT = '18px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
   // Regenbogenfarben in 36 Stufen
   const HUES = [];
@@ -59,26 +59,15 @@
         ctx.fillStyle = HUES[hue(age, k * 72)];
         ctx.fillText('✦', x + Math.cos(a) * 30, y + Math.sin(a) * 18);
       }
-    } else {
-      const color = rarityColor(r);
-      ctx.beginPath();
-      ctx.arc(x, y, 15, 0, TAU);
-      ctx.fillStyle = ha(color, r === 'normal' ? 0.18 : 0.3);
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = color;
-      ctx.stroke();
     }
 
-    ctx.font = ICON_FONT;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(item.icon, x, y + 1);
+    // Gezeichnetes Symbol mit Seltenheitsrahmen (gecacht, ersetzt den früheren Farbkreis)
+    G.icons.drawItem(ctx, item, x, y, 30, true);
 
     // Name über Legendär/MIMO
     if (r === 'legendary' || r === 'mimo') {
       ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
@@ -123,5 +112,5 @@
     }
   }
 
-  G.itemVisuals = Object.freeze({ drawGroundItem, drawDropBurst, HUES, hue, rarityColor, ICON_FONT });
+  G.itemVisuals = Object.freeze({ drawGroundItem, drawDropBurst, HUES, hue, rarityColor });
 })();

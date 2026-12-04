@@ -1505,7 +1505,7 @@
   function drawFeet(ctx, look, def, r, walk) {
     const p = look ? look.pieces.boots : null;
     const step = Math.sin(walk) * 4;
-    const fill = !p ? def.colors.outline : p.rank === 3 ? cosmic(def).cloth : p.baseId === 'sandals' ? '#a07a4a' : p.tier >= 2 ? (p.world === 'none' ? '#8a96a3' : p.metal) : p.leather;
+    const fill = !p ? def.colors.outline : p.rank === 3 ? cosmic(def).cloth : p.baseId === 'sandals' ? '#5f6f82' : p.tier >= 2 ? (p.world === 'none' ? '#8a96a3' : p.metal) : p.leather;
     const stroke = !p ? null : p.rank === 3 ? '#ff7ad9' : p.trim || null;
     for (const side of [-1, 1]) {
       ctx.beginPath();
@@ -1514,9 +1514,10 @@
       contour(ctx, 2.8);
       ctx.fillStyle = tone(ctx, detail && !p ? '#5a4030' : fill, r * 1.3, side * r * 0.42, 6);
       ctx.fill();
-      if (detail) { // Riemen (Sandalen zwei, Stiefel Kappennaht)
+      // Schleichschuhe (ID sandals, seit 0.5): weiches Leder schiefergrau wie das Symbol, zwei helle Wickelbänder
+      if (detail) { // Wickelbänder (Schleichschuhe zwei, Stiefel Kappennaht)
         ctx.lineWidth = 1;
-        ctx.strokeStyle = p && p.baseId === 'sandals' ? '#4a2c1c' : 'rgba(255, 244, 220, 0.5)';
+        ctx.strokeStyle = p && p.baseId === 'sandals' ? '#d9a066' : 'rgba(255, 244, 220, 0.5)';
         ctx.beginPath();
         for (const x of p && p.baseId === 'sandals' ? [1.4, 1.54] : [1.48]) {
           ctx.moveTo(r * x, side * r * 0.42 - 4);

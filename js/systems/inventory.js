@@ -6,6 +6,22 @@
 
   const EMPTY_PASSIVES = new Set();
 
+  // Umbenannte Grundgegenstände (z. B. Sandalen → Schleichschuhe, 0.5): Der gespeicherte Name enthält den alten
+  // Basisnamen; beim Laden durch den aktuellen ersetzen (nur ganze Wörter, Endung bleibt – gleiches Geschlecht).
+  // Keine Migration nötig, der Rest des Items (Werte, Stufe, Verbesserung, Herkunft) bleibt unberührt.
+  function renamed(name, base) {
+    if (!base.formerNames) return name;
+    for (const old of base.formerNames) {
+      const at = name.split(' ').indexOf(old);
+      if (at >= 0) {
+        const words = name.split(' ');
+        words[at] = base.name;
+        return words.join(' ');
+      }
+    }
+    return name;
+  }
+
   class Inventory {
     constructor({ data }) {
       this.data = data;
@@ -384,11 +400,10 @@
           id: raw.id,
           baseId: base.id,
           type: base.type,
-          icon: base.icon,
           classId: base.classId || null,
           rarity: raw.rarity,
           ilvl: Number.isInteger(raw.ilvl) && raw.ilvl > 0 ? raw.ilvl : 1,
-          name: unique ? unique.name : typeof raw.name === 'string' ? raw.name : base.name,
+          name: unique ? unique.name : typeof raw.name === 'string' ? renamed(raw.name, base) : base.name,
           stats,
           passive: unique ? unique.passive : null, // nie aus dem Spielstand übernehmen
           uniqueId: unique ? unique.id : null,

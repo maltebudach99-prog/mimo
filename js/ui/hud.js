@@ -259,8 +259,6 @@
 
   // ---------- Ausrüstung (unten links, über den Lebensbalken) ----------
 
-  const EQUIP_FONT = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-
   function renderEquipmentBar(ctx, viewW, viewH, player, inventory, time) {
     if (!player.classDef) return;
     const d = G.itemData;
@@ -272,19 +270,16 @@
       const slot = d.slotOrder[i];
       const item = inventory.equippedItem(slot);
       const x = x0 + i * (size + gap);
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.75)';
-      ctx.fillRect(x, y0, size, size);
-      ctx.lineWidth = 2;
-      if (item && item.rarity === 'mimo') ctx.strokeStyle = G.itemVisuals.HUES[G.itemVisuals.hue(time, i * 40)];
-      else ctx.strokeStyle = item ? d.rarities[item.rarity].color : '#30363d';
-      ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);
-      ctx.font = EQUIP_FONT;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.globalAlpha = item ? 1 : 0.25;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(item ? item.icon : d.slots[slot].icon, x + size / 2, y0 + size / 2 + 1);
-      ctx.globalAlpha = 1;
+      // Gezeichnetes Symbol mit Seltenheitsrahmen (gecacht); leerer Platz: dunkle Fläche + Silhouette
+      if (item) G.icons.drawItem(ctx, item, x + size / 2, y0 + size / 2, size, true);
+      else {
+        ctx.fillStyle = 'rgba(13, 17, 23, 0.75)';
+        ctx.fillRect(x, y0, size, size);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#30363d';
+        ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);
+        G.icons.draw(ctx, d.slots[slot].symbol, x + size / 2, y0 + size / 2, size, null, null, 'slot');
+      }
     }
     // Inventar-Füllstand
     const full = inventory.isFull();

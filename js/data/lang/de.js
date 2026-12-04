@@ -165,6 +165,11 @@
     'enemy.cycloneWarden': 'Zyklonwächter',
     'enemy.stormSmith': 'Blitzschmied',
     'enemy.aeryx': 'Sturmfürst Aeryx',
+    // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)
+    'item.base.spiritFan': 'Geisterfächer',
+    'item.base.bellStaff': 'Glöckchenstab',
+    'item.base.foxMask': 'Fuchsmaske',
+    'item.base.sandals': 'Schleichschuhe',
     'material.thunderStone.name': 'Gewitterstein',
     'material.thunderStone.text': 'Knistert in der Hand. Vom Sturmgipfel.',
     'material.lightningHeart.name': 'Blitzherz',

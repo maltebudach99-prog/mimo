@@ -261,9 +261,9 @@
       if (item) {
         const tm = this.inv.transmog && this.inv.transmog[slot] && this.inv.appearanceItem(slot) !== item ? '<span class="transmog-badge" title="Transmog aktiv">✧</span>' : '';
         return `<div class="eq-slot filled r-${item.rarity}${item.id === this.selectedId ? ' selected' : ''}" tabindex="-1" data-slot="${slot}" data-id="${item.id}">` +
-          `<span class="eq-icon">${item.icon}</span><span class="eq-label">${s.name}${tm}</span></div>`;
+          `${G.icons.itemHtml(item, 34, false, 'eq-icon')}<span class="eq-label">${s.name}${tm}</span></div>`;
       }
-      return `<div class="eq-slot empty" data-slot="${slot}"><span class="eq-icon ghost">${s.icon}</span><span class="eq-label">${s.name}</span></div>`;
+      return `<div class="eq-slot empty" data-slot="${slot}">${G.icons.slotHtml(slot, 34, 'eq-icon')}<span class="eq-label">${s.name}</span></div>`;
     }
 
     // Ausrüstung: Slots links und rechts, große Charaktervorschau in der Mitte
@@ -375,7 +375,7 @@
         if (it.upgrade > 0) badges += `<span class="b-upg">+${it.upgrade}</span>`;
         if (cmp > 0) badges += '<span class="b-up">▲</span>';
         else if (cmp < 0) badges += '<span class="b-down">▼</span>';
-        parts.push(`<div class="${cls}" tabindex="-1" data-id="${it.id}"><span class="ii-icon">${it.icon}</span><span class="ii-lvl">${it.ilvl}</span>${badges}</div>`);
+        parts.push(`<div class="${cls}" tabindex="-1" data-id="${it.id}">${G.icons.itemHtml(it, 36, false, 'ii-icon')}<span class="ii-lvl">${it.ilvl}</span>${badges}</div>`);
       }
       this.gridEl.innerHTML = parts.length ? parts.join('') : `<div class="inv-empty">${G.t('inv.emptyFilter')}</div>`;
       this.countEl.textContent = `${inv.count} / ${G.itemData.capacity}${list.length !== inv.count ? ` · ${list.length} angezeigt` : ''}`;

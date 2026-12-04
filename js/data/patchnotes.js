@@ -11,7 +11,13 @@
       version: '0.5',
       date: null,
       title: 'Mondschweif',
-      sections: {},
+      short: ['Eigene Item-Symbole statt Emojis', 'Sandalen heißen jetzt Schleichschuhe'],
+      sections: {
+        Verbesserungen: [
+          'Alle Ausrüstungsgegenstände haben eigene, gezeichnete Symbole statt Emojis – im Inventar, an der Ausrüstung, im Shop, beim Verbessern im Crafting, in der Ausrüstungsleiste im Kampf und als Beute am Boden. Im Shop, beim Verbessern, in der Ausrüstungsleiste und am Boden zeigt ein neuer Rahmen die Seltenheit: schlicht (Normal), violett leuchtend (Episch), Gold mit Eckzier (Legendär), Regenbogen mit Sternfunken (MIMO).',
+          'Die Sandalen heißen jetzt Schleichschuhe – leise, weiche Lederschuhe. Vorhandene Sandalen werden automatisch umbenannt, Werte bleiben gleich.',
+        ],
+      },
     },
     {
       version: '0.4',
