@@ -29,7 +29,21 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: Etappe E Teil 1 (Bugs, offene Prüfungen, Schlüsselsteine), danach E Teil 2 (MIMO-Dimension)
+## Nächster Schritt: OK des Nutzers zu den MIMO-Werten → einbauen, nachmessen → dann bereit für „Patch hochladen“
+**Stand 04.12.2026 (E Teil 2):** SPERRE aufgehoben (7fcbc3f). Freigegeben und gebaut: Elementarköcher `ofBasic 3` (f204fff), Blutmond
+heilt nicht an unverwundbaren Zielen (c6e3725; Urinstinkt-Heilung 19,4 %/s kommt fast nur aus Blutmond = 30 % des Blutungsschadens,
+kein Mehrfachzählen; Wert-Vorschlag `bleedLeech` 0,3 → 0,15 wartet auf OK), Bodenring unter Schattendienern (032c562, Daten
+`servants.ring`), Leistungstests als Median (629a241), Duo bleibt (beobachten). Talent-Fehler (1689bac): kein Spielstand-Fehler –
+während einer Welle ging Hinzufügen, aber nicht Umwählen/Entfernen/Zurücksetzen/Seite; jetzt klarer Hinweis, Grund am Talent,
+Warnung vor Wahl im Kampf, Haken „Gewählt“, Markierung gestrichelt cyan (Tests: talents, controls). Teststände nicht geändert.
+MIMO: sechs Sturmgipfel-Gegner aufgenommen (0818e67). Patchnotes geprüft (83ac07c). `docs/feedback-0.4.md` lokal gelöscht (online noch da).
+**MIMO-Messung** (Bot im echten Spiel, Skripte im Scratchpad, Bilder keine): Teststände `teststand-alles-*` sind weit über echten
+Spielern (Schaden ×100: Prestige 10, 100 Trophäen statt 10, MIMO +10). Profile: A = Teststand, B = MIMO +10 ohne Prestige, 11 Trophäen
+(×41), C = legendär +5, Stufe 90 (×7–15). Heute räumen alle drei MIMO 1–20 in 3–18 s ab, MIMO-Wächter fällt in 1–8 s (wie Aeryx).
+Leben/Schaden steigen linear, MIMO-Versatz 72 → innerhalb MIMO nur +24 % Leben von Welle 1 bis 20. **Vorschlag (wartet auf OK):**
+`mimo.difficulty` hp 1,36 → 2,2, damage 1 → 1,3; neues Feld `difficulty.growth { hp: 0.12, damage: 0.04 }` je Welle zusammengesetzt
+(kleine Ergänzung in `waves.scalingFor`, nur Welten mit dem Feld); `mimoGuardian` Leben 3200 → 4800. Gemessen: C schafft 1–9, Wächter
+10 schaffen 2 von 5 (26–34 s), B fährt bei ~40, A bei ~50 an die Wand.
 **Etappe D ist komplett abgenommen** (04.12.2026, vom Nutzer gespielt). Zu Aeryx: „Der Boss ist sehr gut so.“ Aeryx-Werte NICHT ändern.
 **E Teil 1 bearbeitet** (04.12.2026; Commits 59ed4c4, 77077c6, c7a7cef; Bilder `Ausgaben/0.4-e1-*.png`). Behoben:
 `_statusArea` ohne Allokation; Warnkreise/Böen/Stromwand-Vorwarnung ohne neue Farb-Strings/Arrays je Bild; **Obergrenze 36
