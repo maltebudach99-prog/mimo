@@ -4,10 +4,11 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
-## ⛔ SPERRE für 0.4
-**0.4 wird nicht veröffentlicht, bevor der echte Spielstand des Nutzers mit der neuen Version getestet wurde.** Er liefert den
-`.mbsave`-Export später nach (`Ausgaben/`, nie hochladen). Bei „Patch hochladen“: daran erinnern und **anhalten**. Die
-künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer.
+## SPERRE für 0.4 aufgehoben (04.12.2026)
+Zitat des Nutzers: „Lass uns 0.4 ohne den weit gespielten Spielstand hochladen, 0.4 macht viel mehr Spaß für alle – lass das bei
+0.5 mitmachen.“ → **Für 0.5:** Test mit dem weit gespielten echten Spielstand (Fixture `save-v0.3-nutzer.js`, auch in `docs/roadmap.md`).
+Ersatz-Absicherung: `release.test` lädt den künstlichen Stand (Format 13, MIMO-Dimension Welle 17, MIMO-Ausrüstung, 6 Endbosse) und
+prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 
 ## Stand
 - Live: **0.3.3 „MIMO“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.3.3`).
@@ -53,7 +54,7 @@ Nebenbefund (nur gemeldet): Bestienzähmer-Schlüsselstein „Urinstinkt“ heil
 Bilder: `Ausgaben/0.4-d2-*.png`. Tests: enemies 49, balance 11, worlds 39, release 26 (mit neuer Fixture), alle Pflichtseiten grün.
 **Echter Stand eines Mitspielers (0.3.3, Format 13, Nekromant 9):** lokal importiert, Migration erhält alles. Fixture
 `tests/fixtures/save-v0.3.js` (nur Zeitstempel anonymisiert) + Test in `release.test` mit OK des Nutzers (04.12.2026)
-committet. Die SPERRE bleibt (ersetzt nicht den weit gespielten Stand).
+committet.
 **Für Etappe E notiert:** Aeryx-Werte nach Spieltest (Leben, Abklingzeiten, Muster-Schaden 0,6–1,5 ×), Sturmwand startet bei 900 px (zunächst
 außerhalb des Bildes). Mini-Boss-Test war selten zufällig rot (Sturmangriff ab 160 px) – Test setzt den Spieler jetzt alle 3 s auf Abstand.
 
@@ -81,8 +82,8 @@ Bilder: `Ausgaben/0.4-c2-*.png`. Leistungstest (80 Gegner, Böe, Blitze) in `tes
 
 **Teststände in `Ausgaben/` (nie hochladen, im privaten Fenster importieren):**
 - `teststand-alles-<klasse>.mbsave` (magier, krieger, waldlaeufer, nekromant, bestienzaehmer): Stufe 100, volle MIMO-Ausrüstung +10, alle
-  Welten offen; alle starten im Sturmgipfel, Welle 3. **Auch Hilfe für die MIMO-Messung in Etappe E.** Sie ersetzen nicht den echten Spielstand,
-  die SPERRE oben bleibt.
+  Welten offen; alle starten im Sturmgipfel, Welle 3. **Auch Hilfe für die MIMO-Messung in Etappe E.** Den echten weit gespielten
+  Spielstand ersetzen sie nicht (Test dafür in 0.5).
 - `teststand-sturmgipfel-welle3.mbsave` (Nekromant Stufe 78, MIMO offen), `…-welle9.mbsave` (MIMO gesperrt, Welle 10 = Boss schaltet frei).
 
 **Sturmgipfel ist seit D Teil 2 komplett eigen** (Gegner, Mini-Bosse, Endboss Aeryx). `js/save/slots.js` (`bosses`): geteilter Boss zählt
@@ -117,7 +118,7 @@ Handy-Korrekturen sind eingebaut (auch „Welle geschafft!“ und „Talentpunkt
 **A Teil 1 ist abgenommen** (`docs/technik.md` Abschnitt 4 „Ultimative“): Platz 5/G + Touch-Knopf, 4. Wahl auf Ebene 6 für Magier, Nekromant und
 Bestienzähmer (234 Talente), Seelenklinge = Seelenraub, Ewiger Monarch, Schwerkraftbrunnen, Migration 14 → 15 mit Hinweis.
 Bilder: `Ausgaben/0.4-a1-*.png`, Verbündete bei Treffern: `Ausgaben/0.4-0c4-*.png`. Der Stand `Ausgaben/spielstand-0.3.3-magier-stufe10.mbsave`
-wurde lokal geladen: alles gleich. Die SPERRE oben bleibt trotzdem.
+wurde lokal geladen: alles gleich.
 In `release.test` den Test „Krieger und Waldläufer: Umstellung ändert nichts“ behalten (die Migration betrifft sie nicht).
 **Etappe 0 ist komplett abgenommen.** Form und Proportionen der Titelfigur bleiben.
 Teil 2: Weltszenen als Daten (`js/data/titleData.js` → `js/ui/titleBackdrop.js`), Banner, Trophäen (`trophy-<Boss-ID>` in
@@ -136,7 +137,7 @@ Offen:
    2. Dezember 2026 – beim Release von 0.4 prüfen.
 4. Etappe C: Sturmgipfel-Szene nur als Daten ergänzen (`clouds`, `flash`, `drift` mit `stretch`), Symbol `trophy-<Boss-ID>`.
 5. Mitwirkende: LAYU + ALTCHA (`vendor/altcha/LICENSE.txt`), **keine Tester-Zeile** (kommt später).
-6. Echter Spielstand des Nutzers (weit gespielt, SPERRE): sobald er da ist, anonymisierte Fixture `save-v0.3-nutzer.js` (`save-v0.3.js` ist seit
+6. Echter Spielstand des Nutzers (weit gespielt): **auf 0.5 verschoben**; sobald er da ist, anonymisierte Fixture `save-v0.3-nutzer.js` (`save-v0.3.js` ist seit
    04.12.2026 der Stand des Mitspielers; Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
 7. Teile aus der MIMO-Welt mit Seltenheit Normal bis Legendär bleiben dunkelviolett (Herkunftsfarbe, bewusst nicht geändert).
 Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
