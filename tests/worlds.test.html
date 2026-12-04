@@ -563,8 +563,10 @@
     });
     test('Sturmgipfel-Gegner: eigene Monsterauswahl ohne geliehene, jede Waffe trifft, Elite für Quests und Materialien', () => {
       const ids = WD.byId.storm.enemies;
-      const others = new Set(WD.worlds.filter((w) => w.id !== 'storm').flatMap((w) => w.enemies));
+      // Nur die MIMO-Dimension („alle Gegner“, seit 0.4 Etappe E) teilt sie
+      const others = new Set(WD.worlds.filter((w) => w.id !== 'storm' && w.id !== 'mimo').flatMap((w) => w.enemies));
       assert(ids.length === 6 && ids.every((id) => !others.has(id)), ids.join());
+      assert(ids.every((id) => WD.byId.mimo.enemies.includes(id)), 'MIMO-Dimension ohne alle Sturmgipfel-Gegner');
       assert(ids.some((id) => G.enemies[id].category === 'elite'), 'keine Elite (Elite-Quests, seltene Materialien)');
       const h = G.enemies.harpy, sh = G.enemies.stormHarpy;
       for (const k of ['hp', 'damage', 'speed', 'radius', 'behavior']) assert(h[k] === sh[k], `Sturmharpyie: ${k}`);

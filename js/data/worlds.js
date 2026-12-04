@@ -126,7 +126,9 @@
       description: 'Jenseits von Raum und Zeit. Alle Gegner, alle Gefahren – und die besten Schätze.',
       unlock: { world: 'storm', bestWave: 10 },
       difficulty: { hp: 1.36, damage: 1 }, waveOffset: 72, scoreFactor: 5.2, tierOffset: 24,
-      enemies: ['goblin', 'fireImp', 'hellhound', 'harpy', 'fireDemon', 'iceGolem', 'frostWitch', 'necromancer', 'vampire', 'minotaur', 'deathKnight', 'shadowAssassin', 'voidPriest'],
+      // 0.4 Etappe E: dazu die sechs Gegner vom Sturmgipfel („Alle Gegner“)
+      enemies: ['goblin', 'fireImp', 'hellhound', 'harpy', 'fireDemon', 'iceGolem', 'frostWitch', 'necromancer', 'vampire', 'minotaur', 'deathKnight', 'shadowAssassin', 'voidPriest',
+        'sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],
       boss: 'mimoGuardian', minibosses: ['giantTroll', 'spiderQueen', 'orcWarlord'],
       rewards: { multiplier: 4, itemLevelBonus: 18, rarityBoost: 1, firstBoss: { glueglue: 15000, item: 'mimo' } },
       theme: {
