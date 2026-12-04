@@ -37,6 +37,10 @@ geschafft!“); nicht gebaut.
 ## Nächster Schritt: Plan 0.5 abarbeiten (`docs/patch-0.5-plan.md`, freigegeben 04.12.2026)
 **Stand 04.12.2026 Etappe 0:** Start erledigt (Abschnitt „0.5 (in Arbeit) – Mondschweif“ in CHANGELOG/Patchnotes, leer; Test
 `patchnotes` erlaubt leere Versionen mit `date: null`). Klasse 6 heißt **Geistfüchsin „Mondschweif“** (Entwurf `docs/klassen/neunschweif.md`).
+**Test `title` repariert (04.12.2026, nur Test):** Das NEU-Abzeichen hängt am Handy 4 px über den Knopf (Absicht) und brach die
+Messung bei 320 px; der Folgefehler „Tastatur: Pfeile“ kam vom nicht zurückgesetzten Fenster. Jetzt: Abzeichen unter 640 px nur
+beim Messen ausgeblendet (Toleranz bleibt 2 px), Abzeichen im Test immer sichtbar, `finally` setzt Fenster und `lastSeen` zurück.
+`mapPatterns.js` unterscheidet sich zu `main` nur in einem Kommentar (Turm 0.6) – gleicht sich beim Upload an.
 **Offen aus Etappe 0:** weit gespielter echter Spielstand fehlt noch in `Ausgaben/` (Punkt 3 des Plans, blockiert nichts, spätestens vor
 „Patch hochladen“). Danach Etappe A laut Plan.
 

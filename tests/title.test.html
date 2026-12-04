@@ -320,13 +320,30 @@
     await test('Handy und Steam Deck: Reihenfolge, nichts abgeschnitten, Scrollen zeichnet nichts neu, langsame Geräte', async () => {
       const top = (id) => $(id).getBoundingClientRect().top;
       const sc = g.title.scene;
+      // Das NEU-Abzeichen hängt am Handy bewusst 4 px über die Knopfecke (Absicht, siehe css #title .title-badge) und darf die
+      // Messung nicht verfälschen: beim Messen kurz ausblenden, echter Überstand anderer Knöpfe fällt weiter auf.
       const fits = () => {
-        for (const el of doc.querySelectorAll('#title button:not(.orbit-key), #title-caption, .title-news, .title-foot a')) {
-          const r = el.getBoundingClientRect();
-          if (!r.width) continue;
-          assert(r.left >= 0 && r.right <= W.innerWidth + 0.5 && el.scrollWidth <= el.clientWidth + 2 + (el.tagName === 'A' ? 999 : 0), `${W.innerWidth} px: ${el.id || el.className || el.textContent}`);
+        // nur auf dem Handy (unter 640 px, absolut positioniert); breiter liegt es im Fluss und gehört zum Knopf
+        const badges = W.innerWidth < 640 ? [...doc.querySelectorAll('#title .title-badge')] : [];
+        const shown = badges.map((b) => b.style.display);
+        for (const b of badges) b.style.display = 'none';
+        try {
+          for (const el of doc.querySelectorAll('#title button:not(.orbit-key), #title-caption, .title-news, .title-foot a')) {
+            const r = el.getBoundingClientRect();
+            if (!r.width) continue;
+            assert(r.left >= 0 && r.right <= W.innerWidth + 0.5 && el.scrollWidth <= el.clientWidth + 2 + (el.tagName === 'A' ? 999 : 0), `${W.innerWidth} px: ${el.id || el.className || el.textContent}`);
+          }
+        } finally {
+          badges.forEach((b, i) => { b.style.display = shown[i]; });
         }
       };
+      // Schwierigster Fall: NEU-Abzeichen sichtbar (Stand hat eine ältere Version gesehen), unabhängig vom gespeicherten Zustand
+      const oldSeen = g.patchNotes.lastSeen;
+      const oldW = frame.style.width, oldH = frame.style.height;
+      g.patchNotes.lastSeen = '0.1';
+      g.title.refresh();
+      try {
+      assert(!$('title-badge').classList.contains('hidden'), 'Abzeichen sollte für diesen Test sichtbar sein');
       for (const width of [320, 390, 600]) {
         frame.style.width = width + 'px';
         frame.style.height = '760px';
@@ -364,6 +381,17 @@
       fits();
       assert(g.title.root.scrollHeight <= 800, 'Steam Deck scrollt: ' + g.title.root.scrollHeight);
       for (const el of doc.querySelectorAll('#title small, .title-news li, #title-caption p, .title-foot a')) assert(parseFloat(W.getComputedStyle(el).fontSize) >= 15, 'Schrift zu klein: ' + el.textContent);
+      } finally {
+        // Auch bei einem Fehler zurücksetzen, sonst folgen Fehler in späteren Prüfungen (z. B. Tastatur im 320-px-Layout)
+        frame.style.width = oldW;
+        frame.style.height = oldH;
+        g.patchNotes.lastSeen = oldSeen;
+        sc.resolution = 1;
+        g.title.root.scrollTop = 0;
+        delete sc.backdrop.build;
+        g.title.refresh();
+        await wait(150);
+      }
     });
 
     await test('Datenschutz Abschnitt 5 nennt genau die Speicherschlüssel des Spiels', async () => {
