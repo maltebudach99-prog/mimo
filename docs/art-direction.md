@@ -2,8 +2,9 @@
 
 Vorlage für den Visual-Overhaul (Fahrplan: Art-Direction ab 0.5, Umsetzung 0.6/0.7) und für alle neuen Inhalte ab dann.
 
-Stand: 30.11.2026 · **Stilblatt ergänzt 04.12.2026 (Patch 0.5 Etappe A): Abschnitte 11–19 sind verbindlich.**
-Stilprobe: `entwurf/stilprobe-geistfuechsin.html` (nie hochladen), Kontaktbogen `Ausgaben/0.5-a-stilprobe.png`.
+Stand: 04.12.2026 · **Stilblatt (Patch 0.5 Etappe A): Abschnitte 11–19 sind verbindlich; Figur Geistfüchsin freigegeben (12.1).**
+Stilprobe: `entwurf/stilprobe-geistfuechsin.html` und `entwurf/stilprobe-figur3.html` (nie hochladen), Kontaktbögen
+`Ausgaben/0.5-a-stilprobe.png` und `Ausgaben/0.5-a-stilprobe-figur3.png`.
 „Neunschweif“ ist der Arbeitstitel – die Klasse heißt **Geistfüchsin „Mondschweif“** (ID `foxspirit`).
 
 > **Grundregel:** Das Spielfeld bleibt ruhig und lesbar. Gefühl kommt über Bewegung, Treffer und Licht. Die Anime-Wucht kommt über Porträts und seltene Highlight-Momente.
@@ -49,7 +50,7 @@ Optische Vorbilder (nur als Prinzip, keine Namen, Figuren oder Designs übernehm
 | Waldläufer | Waldgrün, Hellgrün, Braun |
 | Nekromant | Fast-Schwarz, tiefes Violett, Violett-Blau-Leuchten |
 | Bestienzähmer | erdige, dunkle Töne, Bernstein-/Rotglühen |
-| Neunschweif | Weiß/Silber, Karmesinrot, Gold, Eisblau-Türkis |
+| Geistfüchsin (Neunschweif) | Weiß/Silber, Karmesinrot (nur Kragen), Gold (Stirnmarke, Kragenrand, Zeichenkreis), Rosa (Ohr-Innenseite), Fuchsfeuer-Türkis |
 
 ## 4. Monster
 - **Richtig bedrohlich:** scharfe, zackige Silhouetten, leuchtende Augen, Größe und Gewicht.
@@ -116,7 +117,7 @@ Werte als Daten: Vorschlag `js/data/artStyle.js` (Entwurf `entwurf/stilprobe/art
 
 ## 11. Farbrollen (feste Werte)
 
-### 11.1 Gegner / Gefahr – Farbton 0–30° gehört nur den Gegnern
+### 11.1 Gegner / Gefahr – Farbton 0–30° gehört nur den Gegnern (Ausnahme: kleine Farbakzente an Spielerfiguren, siehe 11.3)
 | Rolle | Wert | Herkunft / Verwendung |
 |---|---|---|
 | Angriff | `#ff3c28` | Angriffsflächen, Gegnergeschosse (heute `enemyVisuals.drawTelegraph`) |
@@ -132,7 +133,7 @@ Werte als Daten: Vorschlag `js/data/artStyle.js` (Entwurf `entwurf/stilprobe/art
 |---|---|---|
 | Verbündeten-Markierung | `#7ad7ff` | **gestrichelter** Ring am Boden unter Bestie, Dienern, Begleitern (Gegner nie). Erkennbar über die Form, weil Fuchsfeuer fast denselben Farbton hat: Fuchsfeuer ist nie ein gestrichelter Bodenring |
 | Spieler-Umriss | dunkel (Klassen-`outline`), auf dunklem Boden zusätzlich hell `#ffffff` | Die dunkle Kontur gilt immer; der helle Außenschein nur auf Böden unter 50 % Helligkeit (auf Eis unsichtbar) |
-| Fuchsfeuer | `#7cd8ff` (Kern `#e8fbff`) | Geistfüchsin: Effekte, Bodenschein, Licht |
+| Fuchsfeuer | `#5fe3f0` (Kern `#dffbff`; Schweifspitzen `#9fe9f5`, beim Erwachen `#5fe6ff`) | Geistfüchsin: Hände, Schweifspitzen, Effekte, Bodenschein, Licht |
 | Sicherer Bereich | `#5ee08a` | Ruhepunkte der Kartenmuster (heute `worldHazards.js`) |
 
 ### 11.3 Klassen-Hauptfarben (eine je Klasse, aus `js/data/classes.js`)
@@ -143,12 +144,17 @@ Werte als Daten: Vorschlag `js/data/artStyle.js` (Entwurf `entwurf/stilprobe/art
 | Waldläufer | Waldgrün `#3c8a47` | Hellgrün `#a7d98c`, Braun `#8b5a2b` | Kapuze, Bogen, schlank |
 | Nekromant | tiefes Violett `#5b2a9e` (Körper `#14101f`) | Violett `#8f6bff`, Leuchten `#6fd3ff` | zackig, zerfetzt |
 | Bestienzähmer | Erdbraun `#6b4a2e` | Sand `#d9b38c`, Glühen `#ffb36b` (nur Augen/Fell, nie Fläche) | wild, fellig |
-| **Geistfüchsin** | Weiß/Silber `#eef1f6` + Eisblau/Türkis | Fuchsfeuer `#7cd8ff`; Gold `#e2b84a` nur für Zeichenkreis/Erwachen; **kein Rot an der Figur** (Beschluss 04.12.2026) | rund, fließend, Fuchskopf + Schweif-Fächer |
+| **Geistfüchsin** | Weiß `#f5f2ee` / `#eef0f6` | Fuchsfeuer `#5fe3f0`; Akzent Karmesin `#b3142c` (nur Kragen, mit Goldrand `#e2b84a`); Gold außerdem Stirnmarke und Zeichenkreis; Rosa `#ee8fa6` Ohr-Innenseite | rund, fließend, große Spitzohren + Blütenblatt-Schweife |
 
-Hinweise: Fuchsfeuer (`#7cd8ff`, ca. 199°) und Magier-Türkis (`#7ff5e4`, ca. 171°) liegen 28° auseinander – getrennt über
-die Silhouette (weiße Figur mit Schweifen ↔ petrolfarbene Robe). Das Nekromanten-Leuchten `#6fd3ff` ist nur in Augen/Klinge,
-nie als Fläche. Rote/bernsteinfarbene Klassenakzente (Krieger, Bestienzähmer) bleiben kleine Stoff-/Fellflächen
-auf der Figur und werden **nie** zu Effekten.
+**Rot/Orange an Spielerfiguren (Beschluss 04.12.2026, ersetzt „kein Rot an der Figur“):** Kleine Farbakzente in Karmesin an
+Spielerfiguren sind erlaubt (Krieger-Helmbusch, Kragen der Geistfüchsin). Flächen, Ringe, Effekte und Geschosse der
+Spielerseite sind **nie** rot/orange – Rot/Orange als Fläche bleibt Gegnern und Gefahren vorbehalten.
+
+Hinweise: Fuchsfeuer (`#5fe3f0`, ca. 185°) und Magier-Türkis (`#7ff5e4`, ca. 171°) liegen nur 14° auseinander – getrennt über
+die Silhouette (weiße Figur mit Schweifen ↔ petrolfarbene Robe) und die Form der Effekte. Zur Verbündeten-Markierung
+(`#7ad7ff`, ca. 197°) hält Fuchsfeuer 12° Abstand, Trennung zusätzlich über die Form (gestrichelter Ring). Das
+Nekromanten-Leuchten `#6fd3ff` ist nur in Augen/Klinge, nie als Fläche. Rote/bernsteinfarbene Klassenakzente (Krieger,
+Bestienzähmer, Kragen der Geistfüchsin) bleiben kleine Stoff-/Fellflächen auf der Figur und werden **nie** zu Effekten.
 
 ### 11.4 Seltenheiten (aus `js/data/items.js`, unverändert)
 | Seltenheit | Wert | Farbton | Kollision mit Gefahr? |
@@ -173,7 +179,8 @@ Etappe B: Explosionsrand `#ffc83c` → Warnorange (über `drawKit.warnCircle`), 
 
 ## 12. Figuren in Draufsicht
 - **Größe:** Spielerfigur Radius **16 px** (`config.js` player.radius). Waffe/Schweife reichen höchstens **2,3 × Radius vom
-  Mittelpunkt** (Geistfüchsin: Schweifwurzel 0,5 × Radius hinter der Mitte + Schweiflänge ≤ 1,75 × Radius). Erwachen/Verwandlung
+  Mittelpunkt** (Geistfüchsin: Schweifspitze ≈ 2,2 × Radius). Trefferfläche bleibt immer der Radius; Schweife, Waffen und
+  Erwachen sind nur Optik. Erwachen/Verwandlung
   skaliert die ganze Figur höchstens × 1,3 (gilt zusätzlich, nur für die Dauer der Ultimativen). Kleinste Gegner Radius 10–11 px (`small`).
 - **Umriss:** jede Figur dunkle Kontur 2–2,4 px (`rgba(8,10,18,0.85)` bzw. Klassen-`outline`), Anbauteile (Schweife, Umhang)
   weichere Kontur 1,3 px mit 55 % Deckkraft – sonst wird ein Fächer unruhig.
@@ -193,17 +200,24 @@ Etappe B: Explosionsrand `#ffc83c` → Warnorange (über `drawKit.warnCircle`), 
 - **Schweifzahl ablesen:** In Originalgröße unterscheidet man 1 / wenige / viele Schweife und den Zeichenkreis bei 9; die genaue
   Zahl zeigt die Fähigkeitsleiste (Etappe C, z. B. neun kleine Punkte neben der Energieleiste).
 
-### 12.1 Geistfüchsin „Mondschweif“ (Stilprobe, kommt in Etappe C) – **Figur noch nicht freigegeben, zweite Runde**
-Vorgaben des Nutzers (04.12.2026): in 1:1 sofort als Fuchs lesbar (zwei deutlich spitze Ohren, schmale Schnauze/Kopfform in
-Laufrichtung), **kein Rot an der Figur** (Eisblau/Türkis + Weiß, Gold nur Zeichenkreis/Erwachen), Schweife hinter der Figur
-aufgefächert mit leuchtend türkisen Spitzen, 1 / 3 / 5 / 9 in 1:1 klar unterscheidbar, Kontrast auf Eis geprüft.
-Erste Runde (abgelehnt, wirkte wie Maske/Helm): weiß-silbernes Gewand, karmesinrote Schulterstücke, Fuchsohren hinten seitlich,
-eisblaues Fuchsfeuer in beiden Händen.
-- **Schweife:** fächern sich mit der Anzahl auf (Fächerwinkel 0 → 2,65 rad). Länge 1,75 → 1,12 × Radius und Breite 0,6 → 0,42 ×
-  Radius nehmen ab, **ab 7 Schweifen** kürzer, abgedunkelt (`#c3ccd9`) und 82 % deckend – so entsteht kein großer heller Fächer
-  und Gegner dahinter bleiben sichtbar. Jede Spitze trägt eisblaues Fuchsfeuer, ab 7 kleine Funken, bei 9 goldener Zeichenkreis
-  am Boden (Erwachen bereit). Beim Laufen schließt sich der Fächer um 22 %.
-- **Erwachen:** Figur × 1,3, Schweife länger mit eisblauem Lodern, Lichtrand, goldener Zeichenkreis, stärkerer Bodenschein.
+### 12.1 Geistfüchsin „Mondschweif“ (Stilprobe, kommt in Etappe C) – **Figur freigegeben (Runde 3, 04.12.2026, Kragen A)**
+Vorlage ist die Skizze (`entwurf/art-direction-skizzen.html`, `fox()` / `foxTails()` / `awakened()`), übertragen in die
+Draufsicht: um 90° gedreht (Skizzen-„oben“ = Laufrichtung) und auf Radius 16 skaliert (18 Skizzen-Einheiten = 1 Radius).
+Kontaktbogen: `Ausgaben/0.5-a-stilprobe-figur3.png`. Runde 1 (Maske/Helm) und Runde 2 (eisblau, ohne Rot) wurden abgelehnt.
+- **Aufbau von oben:** weißes rundes Gewand (`#f5f2ee`, Kontur 2,3 px `#0b0c10`) → Kragen als zwei Schulterstücke in Karmesin
+  `#b3142c` mit Goldrand `#e2b84a` → zwei Fuchsfeuer vorn seitlich an den Händen (Kern `#dffbff`, Schein `#5fe3f0`) → große
+  aufrechte Spitzohren nach vorn mit rosa Innenseite `#ee8fa6` → weißer Kopf `#eef0f6` mit Mittelscheitel `#c9cfdc` und
+  goldener Stirnmarke.
+- **Schweife:** weiße Blütenblätter `#f2f4f8` mit türkiser Sichel an der Spitze (`#9fe9f5`, voll deckend über allen Schweifen –
+  das ist die Zähl-Information). Fächerwinkel (18 + 17 · n)°, Länge wie Skizze (Spitze ≈ 2,2 × Radius), ab 5 Schweifen jeder
+  zweite 16 % kürzer (Spitzen in zwei Reihen). 78 % deckend, **ab 7** grauer (`#d3dae6`) und 56 % deckend mit leichtem Schein an
+  den Spitzen – Gegner dahinter bleiben sichtbar. Kontur 1,7 px mit 85 % (Ausnahme zu Abschnitt 12: weiße Schweife brauchen sie
+  auf Eis). Bei 9 goldener Zeichenkreis am Boden mit dunkler Unterlage (lesbar auf Eis). Beim Laufen schließt sich der Fächer um 15 %.
+- **Erwachen:** Figur × 1,3, große weiße Fuchsgestalt (Rumpf + Kopf mit Schnauze, große Ohren mit rosa Innenseite, türkise Augen,
+  goldener Halsbogen), 9 Schweife mit Flammenspitzen `#5fe6ff`, Zeichenkreis voll sichtbar, stärkerer Bodenschein.
+  **Offen für Etappe C:** wirkt in 1:1 noch etwas wie ein weißer Tropfen mit kleinem Kopf – beim Einbau mit Animation prüfen
+  (Rumpf schlanker/Kopf größer).
+- **Trefferfläche** bleibt Radius 16; Schweife und Erwachen sind nur Optik.
 - Maße als Daten (`artStyle.fox`), Zeichnung `drawFoxSpirit` mit derselben Signatur wie die Zeichner in `classVisuals.js`.
 
 ## 13. Effekt-Regeln

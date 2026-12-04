@@ -35,11 +35,18 @@ Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfi
 geschafft!“); nicht gebaut.
 
 ## Nächster Schritt: Plan 0.5 abarbeiten (`docs/patch-0.5-plan.md`, freigegeben 04.12.2026)
-**Stand 04.12.2026 Etappe A FREIGEGEBEN** (Stilblatt 11–19, neue Warnkreise, Elite-Varianten, Zeichenhilfen-Plan, Spielgefühl-Liste
-wie gemeldet) und committet („0.5 Etappe A: Art-Direction-Stilblatt“). **Offen: Figur der Geistfüchsin, zweite Runde** (nur
-`entwurf/`, kein Commit nötig): in 1:1 als Fuchs lesbar (spitze Ohren, schmale Schnauze), kein Rot an der Figur, Schweife 1/3/5/9
-klar unterscheidbar, Kontrast auf Eis → Bogen `Ausgaben/0.5-a-stilprobe-figur2.png`, auf Freigabe warten. Danach
-`docs/klassen/neunschweif.md` (nennt noch Karmesin) angleichen.
+**Stand 04.12.2026: Etappe A ABGESCHLOSSEN.** Stilblatt 11–19, neue Warnkreise, Elite-Varianten, Zeichenhilfen-Plan,
+Spielgefühl-Liste freigegeben und committet („0.5 Etappe A: Art-Direction-Stilblatt“). **Figur der Geistfüchsin freigegeben
+(Runde 3, Kragen A karmesin)** und committet („0.5 Etappe A: Figur Geistfüchsin freigegeben“): Doku in `docs/art-direction.md`
+11.2 (Fuchsfeuer `#5fe3f0`), 11.3 (neue Regel: kleine Karmesin-Akzente an Spielerfiguren erlaubt, Flächen/Ringe/Effekte/Geschosse
+der Spielerseite nie rot/orange), 12, 12.1, Tabelle Abschnitt 3 und `docs/klassen/neunschweif.md`. Vorlage war die Skizze
+`entwurf/art-direction-skizzen.html`; Bogen `Ausgaben/0.5-a-stilprobe-figur3.png`, Seite `entwurf/stilprobe-figur3.html`,
+Zeichnung `entwurf/stilprobe/foxVisuals.js` (Skizzen-Einheiten: rotate π/2, scale r/18). **Nächster Schritt: Etappe B.**
+**Offen für Etappe C (Geistfüchsin):** Erwachen wirkt in 1:1 noch etwas wie ein weißer Tropfen mit kleinem Kopf – beim Einbau mit
+Animation prüfen (Rumpf schlanker/Kopf größer). Trefferfläche bleibt Radius 16, Schweife und Erwachen sind nur Optik. Kragen A fest
+in `artStyle.fox` verdrahten (`collars`/`def.collar` entfernen). Vom code-pruefer: `awakenScale` aus `draw()` in `drawFoxSpirit`
+verlegen, `look` als 6. Parameter durch `classVisuals.draw` reichen (Wrapper `draw()` entfällt), Haken für `drawGround` in der
+Bodenebene, `dt` begrenzen (Feder), Überblendung Grundform/Erwachen ggf. verbessern.
 Spielgefühl-Liste (freigegeben): Etappe B = neue Warnkreise (alle Gegner), Variantenring; Etappe C für alle = Treffer-Aufblitzen,
 Treffer-Stopp (Einstellung), Tod in Funken, Licht am Boden in dunklen Welten (Abdunklung ab Mittel); Etappe C nur Geistfüchsin =
 Pinselstrich, Zauberlichter, Bodenspuren, Nachschwingen, Atmen (andere Klassen 0.6); 0.6 = Wackeln in Stufen, Magier-Feuer gold-weiß.

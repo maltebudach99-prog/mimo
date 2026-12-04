@@ -9,7 +9,7 @@ Halb Mensch, halb Fuchs – ein neunschwänziges Fabelwesen aus ostasiatischen S
 > **Abgrenzung:** Inspiriert vom *Gefühl* zweier bekannter Figuren (wendige, betörende Fuchsmagierin / rohe Kraft eines
 > Fuchsungeheuers), aber **nichts davon nachbauen**: keine zurückkehrende Kugel, kein Bezauber-Geschoss, keine drei kreisenden
 > Fuchsfeuer als Fähigkeit, kein Dreifach-Sprint, keine dunkle Energiekugel aus dem Maul, kein roter Chakra-Mantel.
-> Eigene Namen, eigene Optik (eisblau/weiß/gold/karmesin). Fremde Namen nie in Code, Texten oder Patchnotes.
+> Eigene Namen, eigene Optik (weiß/türkis/gold/karmesin). Fremde Namen nie in Code, Texten oder Patchnotes.
 > Den Namen „Neunschweif“/„Ninetails“ nicht im Spiel verwenden (Nähe zu einem bekannten Pokémon).
 
 ## Rolle
@@ -25,15 +25,20 @@ Wendige Fernkampf-Zauberin und Täuscherin, die innerhalb einer Welle immer mäc
 
 ## Optik & Farben
 - Schneeweißes bis silbernes Fell, Fuchsohren; die Schweife fächern sich mit wachsender Zahl hinter ihr auf.
-- Akzente in Gold und Karmesinrot (Schreinstil), fließende Gewänder.
-- **Fuchsfeuer eisblau/türkis** – klar getrennt vom Violett des Nekromanten und vom Orange des Magiers (Orange = Gegnergefahr).
-- Erwachen: größere Fuchsgestalt, alle Schweife lodern blau, goldene Zeichen am Boden.
+- Akzente in Gold und Karmesinrot (Schreinstil), fließende Gewänder. Karmesin nur als kleiner Akzent (Kragen), nie als Effekt
+  (Regel `docs/art-direction.md` 11.3).
+- **Fuchsfeuer türkis `#5fe3f0`** – klar getrennt vom Violett des Nekromanten und vom Orange des Magiers (Orange = Gegnergefahr).
+- Erwachen: größere Fuchsgestalt, alle Schweife lodern türkis, goldene Zeichen am Boden.
 
-## Im Spiel (Draufsicht, siehe `docs/art-direction.md`)
-- Von oben gut lesbar: Fuchsohren + weißes Haar, karmesinrote Schultern mit Goldborte, eisblaues Feuer in den Händen.
+## Im Spiel (Draufsicht, siehe `docs/art-direction.md` 12.1 – Figur freigegeben 04.12.2026, Runde 3)
+- Von oben gut lesbar: große aufrechte Spitzohren mit rosa Innenseite, weißer Kopf mit goldener Stirnmarke, karmesinroter
+  Kragen mit Goldrand, zwei türkise Fuchsfeuer an den Händen, weiße Blütenblatt-Schweife mit türkisen Spitzen.
+- Trefferfläche bleibt Radius 16; Schweife und Erwachen sind nur Optik.
+- **Offen für Etappe C:** Das Erwachen wirkt in 1:1 noch etwas wie ein weißer Tropfen mit kleinem Kopf – beim Einbau mit
+  Animation prüfen (Rumpf schlanker/Kopf größer).
 - Schweife schwingen beim Laufen nach; ein neuer Schweif fächert sich mit kleiner Animation auf.
-- Ab 7 Schweifen leichte Funken an den Schweifspitzen, bei 9 ein goldener Zeichenkreis am Boden (Erwachen bereit).
-- Blauer Lichtschein am Boden – in dunklen Welten ist sie Lichtquelle.
+- Ab 7 Schweifen leichter Schein an den Schweifspitzen (Funken-Partikel erst mit Etappe C), bei 9 ein goldener Zeichenkreis am Boden (Erwachen bereit).
+- Türkiser Lichtschein am Boden – in dunklen Welten ist sie Lichtquelle.
 - Eigene Effekte durchsichtig und unter den Gegnern (Regel aus 0.4), Gefahren der Gegner bleiben immer sichtbar.
 
 ## Fähigkeiten (alle 8 beschlossen 04.12.2026)
@@ -42,13 +47,13 @@ nach dem bestehenden Schema der anderen Klassen (`docs/technik.md` Abschnitt 5) 
 
 | Fähigkeit | Wirkung | Schweif-Bezug | Abklingzeit | Baustein |
 |---|---|---|---|---|
-| **Grundangriff: Geistfunke** | blauweißes Flammengeschoss | je Schweif +6 % Chance auf ein kleines zielsuchendes Fuchsfeuer zusätzlich | – | vorhanden (Geschoss, Zielsuche) |
-| **Fuchsfährte** | kurzer Sprint (ca. 1,2 s, +60 % Tempo), hinterlässt eine eisblau brennende Spur (3 s, Schaden über Zeit „Geistbrand“) | Spur +0,2 s je Schweif | ca. 8 s | vorhanden (Tempo, Bodenfläche) |
+| **Grundangriff: Geistfunke** | türkis-weißes Flammengeschoss | je Schweif +6 % Chance auf ein kleines zielsuchendes Fuchsfeuer zusätzlich | – | vorhanden (Geschoss, Zielsuche) |
+| **Fuchsfährte** | kurzer Sprint (ca. 1,2 s, +60 % Tempo), hinterlässt eine türkis brennende Spur (3 s, Schaden über Zeit „Geistbrand“) | Spur +0,2 s je Schweif | ca. 8 s | vorhanden (Tempo, Bodenfläche) |
 | **Schweifpeitsche** | die Schweife schlagen im Halbkreis vor ihr, Schaden + Rückstoß | Schläge = 1 + Schweife ÷ 3 (1–4) | ca. 6 s | vorhanden (Kegel, Rückstoß) |
-| **Fuchsgebrüll** | eisblaue Schockwelle im Kegel, Schaden + 1 s betäubt (Bosse/Mini-Bosse nur 2 s verlangsamt); bricht Schilde der Elite-Varianten doppelt schnell | Reichweite +4 % je Schweif | ca. 12 s | vorhanden (Kegel, Betäubung) |
+| **Fuchsgebrüll** | türkise Schockwelle im Kegel, Schaden + 1 s betäubt (Bosse/Mini-Bosse nur 2 s verlangsamt); bricht Schilde der Elite-Varianten doppelt schnell | Reichweite +4 % je Schweif | ca. 12 s | vorhanden (Kegel, Betäubung) |
 | **Geistglut** | 6 s brennende Aura um sie; heilt leicht je brennendem Gegner (gedeckelt) – ersetzt die Heilung des gestrichenen „Seelenhauch“ | Radius +5 % je Schweif; ab 7 Schweifen sichtbar kreisende Glutfunken (nur Optik) | ca. 15 s | vorhanden (Aura) |
 | **Mondbann** | Mondlichtkreis an der Zielstelle (4 s); Gegner darin sind **verwirrt** (2,5 s) und greifen den nächsten Gegner an; Elite/Mini-Bosse kürzer, Bosse nur verlangsamt; verwirrte Heiler-Varianten heilen nicht | Dauer +0,1 s je Schweif | ca. 18 s | **neu: Verwirrung** |
-| **Geistkugel** | die Schweife bündeln eisblau-weiße Energie (1,2 s aufladen, dabei langsamer), dann große langsame Kugel mit Explosion | verbraucht bis zu 4 Schweife, je Schweif +35 % Schaden; mit 0 verbrauchten Schweifen schwach | ca. 20 s | neu: Aufladen (klein, wiederverwendbar) |
+| **Geistkugel** | die Schweife bündeln türkis-weiße Energie (1,2 s aufladen, dabei langsamer), dann große langsame Kugel mit Explosion | verbraucht bis zu 4 Schweife, je Schweif +35 % Schaden; mit 0 verbrauchten Schweifen schwach | ca. 20 s | neu: Aufladen (klein, wiederverwendbar) |
 | **Ultimativ: Neunschwanz-Erwachen** | nur bei 9 Schweifen; ca. 8 s große Fuchsgestalt: +25 % Tempo, Geistfunke wird zur Fuchsfeuer-Salve, Abklingzeiten −50 %, Peitsche immer 4 Schläge; Anime-Porträt-Einblendung (ca. 0,5 s, abschaltbar) | verbraucht 9, danach bleiben 3 | durch Schweife begrenzt | **neu: Verwandlung** gemeinsam mit „Bestienform“ des Bestienzähmers |
 
 **Gestrichen als Fähigkeit (werden Talente):** Trugbild (Illusion/Köder) → Baum Täuschung; Irrlichterkreis → Baum Fuchsfeuer;
