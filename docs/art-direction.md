@@ -146,9 +146,9 @@ Werte als Daten: Vorschlag `js/data/artStyle.js` (Entwurf `entwurf/stilprobe/art
 | Bestienzähmer | Erdbraun `#6b4a2e` | Sand `#d9b38c`, Glühen `#ffb36b` (nur Augen/Fell, nie Fläche) | wild, fellig |
 | **Geistfüchsin** | Weiß `#f5f2ee` / `#eef0f6` | Fuchsfeuer `#5fe3f0`; Akzent Karmesin `#b3142c` (nur Kragen, mit Goldrand `#e2b84a`); Gold außerdem Stirnmarke und Zeichenkreis; Rosa `#ee8fa6` Ohr-Innenseite | rund, fließend, große Spitzohren + Blütenblatt-Schweife |
 
-**Rot/Orange an Spielerfiguren (Beschluss 04.12.2026, ersetzt „kein Rot an der Figur“):** Kleine Farbakzente in Karmesin an
-Spielerfiguren sind erlaubt (Krieger-Helmbusch, Kragen der Geistfüchsin). Flächen, Ringe, Effekte und Geschosse der
-Spielerseite sind **nie** rot/orange – Rot/Orange als Fläche bleibt Gegnern und Gefahren vorbehalten.
+**Rot/Orange an Spielerfiguren (Beschluss 04.12.2026, ersetzt „kein Rot an der Figur“):** Kleine Farbakzente in Karmesin oder
+Bernstein an Spielerfiguren sind erlaubt (Krieger-Helmbusch, Kragen der Geistfüchsin, Augen/Fell des Bestienzähmers). Flächen,
+Ringe, Effekte und Geschosse der Spielerseite sind **nie** rot/orange – Rot/Orange als Fläche bleibt Gegnern und Gefahren vorbehalten.
 
 Hinweise: Fuchsfeuer (`#5fe3f0`, ca. 185°) und Magier-Türkis (`#7ff5e4`, ca. 171°) liegen nur 14° auseinander – getrennt über
 die Silhouette (weiße Figur mit Schweifen ↔ petrolfarbene Robe) und die Form der Effekte. Zur Verbündeten-Markierung

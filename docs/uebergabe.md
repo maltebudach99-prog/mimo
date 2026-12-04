@@ -41,7 +41,10 @@ Spielgefühl-Liste freigegeben und committet („0.5 Etappe A: Art-Direction-Sti
 11.2 (Fuchsfeuer `#5fe3f0`), 11.3 (neue Regel: kleine Karmesin-Akzente an Spielerfiguren erlaubt, Flächen/Ringe/Effekte/Geschosse
 der Spielerseite nie rot/orange), 12, 12.1, Tabelle Abschnitt 3 und `docs/klassen/neunschweif.md`. Vorlage war die Skizze
 `entwurf/art-direction-skizzen.html`; Bogen `Ausgaben/0.5-a-stilprobe-figur3.png`, Seite `entwurf/stilprobe-figur3.html`,
-Zeichnung `entwurf/stilprobe/foxVisuals.js` (Skizzen-Einheiten: rotate π/2, scale r/18). **Nächster Schritt: Etappe B.**
+Zeichnung `entwurf/stilprobe/foxVisuals.js` (Skizzen-Einheiten: rotate π/2, scale r/18). Akzent-Regel 11.3 erweitert
+(Karmesin oder Bernstein als kleiner Akzent: Krieger-Helmbusch, Kragen Geistfüchsin, Augen/Fell Bestienzähmer; committet
+„0.5 Etappe A: Akzent-Regel ergänzt“). **Nächster Schritt: Etappe A2 (Item-Designs, Regeln in `docs/art-direction.md`
+Abschnitt 19), danach Etappe B.**
 **Offen für Etappe C (Geistfüchsin):** Erwachen wirkt in 1:1 noch etwas wie ein weißer Tropfen mit kleinem Kopf – beim Einbau mit
 Animation prüfen (Rumpf schlanker/Kopf größer). Trefferfläche bleibt Radius 16, Schweife und Erwachen sind nur Optik. Kragen A fest
 in `artStyle.fox` verdrahten (`collars`/`def.collar` entfernen). Vom code-pruefer: `awakenScale` aus `draw()` in `drawFoxSpirit`
