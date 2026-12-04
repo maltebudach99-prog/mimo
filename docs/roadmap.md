@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 02.12.2026 · Live-Version: 0.3.3 (Tag `v0.3.3`) unter https://mimofantasy.de/ · in Arbeit: 0.4 (Branch `patch/0.4`, Repository `mimo`)
+Stand: 04.12.2026 · Live-Version: 0.4 (Tag `v0.4`) unter https://mimofantasy.de/ · in Arbeit: 0.5 (Branch `patch/0.5`, Repository `mimo`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -80,12 +80,12 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - ✔ Impressum, Datenschutzerklärung, Kontaktformular (Formdall, ALTCHA selbst ausgeliefert)
 - Altes Repository `magierballerung` einige Monate als Umzugsseite behalten, danach nur mit Zustimmung archivieren
 
-### 0.4 – Controller & neue Welt (keine neue Klasse) – in Arbeit
-- Plan: `docs/patch-0.4-plan.md` (Etappen 0, A–E; freigegeben 02.12.2026; Etappen 0 und A fertig, B Teil 1 gebaut). Sperre: kein Release ohne Test mit dem echten Spielstand des Nutzers
+### 0.4 – Controller & neue Welt (keine neue Klasse) – ✔ veröffentlicht 04.12.2026 (Tag `v0.4`, Repository `mimo`)
+- Plan: `docs/patch-0.4-plan.md` (Etappen 0, A–E; freigegeben 02.12.2026; alle Etappen fertig). Sperre am 04.12.2026 aufgehoben, Test mit dem echten Spielstand nach 0.5 verschoben. Zusätzlich: MIMO-Dimension als Endgame (Wachstum je Welle)
 - **Titelbildschirm** mit 3 Spielstand-Plätzen und Charaktervorschau (Etappe 0)
 - **Ultimative** als 4. Wahl auf Ebene 6 der Talentbäume, neu: Kriegsbanner und Jagdmond (Etappe A)
 - Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`)
-- **Controller-Steuerung** (Xbox/PlayStation/Steam Deck), Menüs komplett per Controller bedienbar
+- **Controller-Steuerung**, Menüs komplett per Controller bedienbar, Tasten frei belegbar (geprüfte Geräte: siehe Patchnotes; Steam Deck/Xbox nicht zugesagt)
 - Neue Welt mit eigenen Gegnern und Bossen
 
 ### 0.5 – Neunschweif (Stilprobe) & Desktop-Version

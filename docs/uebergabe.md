@@ -1,7 +1,7 @@
 # Übergabe – Stand 04.12.2026
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
-`docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
+`docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
 ## SPERRE für 0.4 aufgehoben (04.12.2026)
@@ -11,12 +11,13 @@ Ersatz-Absicherung: `release.test` lädt den künstlichen Stand (Format 13, MIMO
 prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 
 ## Stand
-- Live: **0.3.3 „MIMO“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.3.3`).
+- Live: **0.4 „Sturmgipfel“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.4`, Merge b58fc3e,
+  veröffentlicht 04.12.2026; im Browser geprüft: Version 0.4, Titelbildschirm lädt). Davor 0.3.3 (Tag `v0.3.3`) = Rollback-Ziel.
   HTTPS erzwungen, `www` leitet um. Impressum, Datenschutzerklärung und Kontaktformular (Formdall) sind live.
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
-- Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
-- Speicherformat `CURRENT_VERSION` 17 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Arbeitsbranch: **`patch/0.5`** in `mimo` (`$devBranch` in `publish.ps1`; angelegt aus `main` nach dem Release). `patch/0.4` ist erledigt.
+- Speicherformat `CURRENT_VERSION` 17 (live: 17); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
@@ -29,7 +30,13 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: bereit für „Patch hochladen“ (0.4)
+## Nächster Schritt: 0.5 beginnen (Plan mit dem Nutzer, siehe `docs/roadmap.md` Abschnitt 0.5)
+Zuerst: Test mit dem weit gespielten echten Spielstand (Fixture `save-v0.3-nutzer.js`). Beim ersten Eintrag in CHANGELOG/Patchnotes
+einen Abschnitt „## 0.5 (in Arbeit)“ bzw. `{ version: '0.5', date: null }` anlegen. Nach dem Release beobachten: MIMO-Endgame
+(Krieger am Wächter), Duo, Blutmond 0,15. Offen: `README.md` liegt nur online in `main`, nicht lokal (`docs/feedback-0.4.md` ist mit
+dem Release auch aus `main` verschwunden).
+
+### 0.4 veröffentlicht (04.12.2026) – Stand davor: bereit für „Patch hochladen“
 **Stand 04.12.2026 (E Teil 2 fertig):** Vom Nutzer freigegeben und gebaut: MIMO-Endgame `mimo.difficulty { hp: 2.2, damage: 1.3,
 growth: { hp: 0.12, damage: 0.04 } }` (neues Feld `growth` in `waves.scalingFor`, je Welle zusammengesetzt, nur MIMO), MIMO-Wächter
 4800 Leben, Blutmond `bleedLeech` 0,3 → 0,15; Patchnotes/CHANGELOG (Balance, verglichen mit Live 0.3.3: MIMO Leben ×1,3/Versatz 60).
