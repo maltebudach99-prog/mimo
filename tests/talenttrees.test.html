@@ -375,6 +375,8 @@
       assert(t.slowTime > 0, '2. Treffer: Frost');
       env2.combat.dealDamage(t, 1, O());
       assert(t.poisonTime > 0 && n.hp < n.maxHp, '3. Treffer: Gift + Explosion');
+      const want = env2.player.getBasicAttack().damage * 3 * env2.player.getDamageMultiplier(), lost = n.maxHp - n.hp;
+      assert(lost > want * 0.5 && lost < want * 2.5, `Explosion ${lost.toFixed(0)} statt ~300 % Angriffsschaden (${want.toFixed(0)})`);
       const env3 = makeEnv('ranger');
       pick(env3, 'ranger', 'wild', 'rw_restless');
       for (let i = 0; i < 400; i++) { env3.player.x += 3; env3.fx.update(DT); }

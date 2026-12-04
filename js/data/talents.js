@@ -586,11 +586,11 @@
           },
           {
             id: 'rw_elementQuiver', name: 'Elementarköcher', icon: '🏹',
-            text: 'Normalangriffe setzen abwechselnd Brennen, Frost und Gift. Jeder 3. Treffer löst eine Elementarexplosion aus (Radius 90, 80 Schaden).',
+            text: 'Normalangriffe setzen abwechselnd Brennen, Frost und Gift. Jeder 3. Treffer löst eine Elementarexplosion aus (Radius 90, 300 % Angriffsschaden).',
             effects: [
               { on: 'hit', if: { source: 'basic' }, every: 3, offset: 2, do: { type: 'status', effects: { burn: { dps: 8, duration: 3 } } } },
               { on: 'hit', if: { source: 'basic' }, every: 3, offset: 1, do: { type: 'status', element: 'ice', effects: { slow: { factor: 0.6, duration: 2 } } } },
-              { on: 'hit', if: { source: 'basic' }, every: 3, do: [{ type: 'status', effects: { poison: { dps: 8, duration: 3 } } }, { type: 'explode', at: 'target', radius: 90, damage: 80, color: '#c9ff8a' }] },
+              { on: 'hit', if: { source: 'basic' }, every: 3, do: [{ type: 'status', effects: { poison: { dps: 8, duration: 3 } } }, { type: 'explode', at: 'target', radius: 90, ofBasic: 3, color: '#c9ff8a' }] },
             ],
           },
           {

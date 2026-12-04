@@ -36,6 +36,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Nekromant: Während der Schattenmonarch aktiv ist, werden mit dem Normalangriff getötete Gegner für 8 s zu Schattendienern.
 - Nekromant: „Ewiger Monarch“ verkürzt jetzt alle Abklingzeiten um 0,5 s, wenn ein verfluchter Gegner durch dich stirbt (höchstens 1,5 s pro Sekunde).
 - Magier: „Schwerkraftbrunnen“ vergrößert jetzt auch alle anderen Flächenzauber um 15 %.
+- Waldläufer: Die Elementarexplosion von „Elementarköcher“ richtet jetzt 300 % Angriffsschaden an statt fester 80 Schaden. Sie wächst damit mit deinem Normalangriff und ist nicht mehr weit stärker als die anderen Schlüsselsteine.
 - Die MIMO-Dimension folgt jetzt auf den Sturmgipfel: Ihre Gegner haben rund 20 % mehr Leben und machen rund 15 % mehr Schaden, dafür gibt es mehr XP und Glüglü (×4 statt ×3,5) und höhere Item-Stufen (+18 statt +16).
 - Wer die MIMO-Dimension schon freigeschaltet hatte, behält den Zugang mit Welle und Bestwerten und kann auch den Sturmgipfel sofort betreten. Nach einem Prestige gilt die neue Reihenfolge.
 - Aeryx ist der siebte Welt-Endboss: Sein erster Sieg bringt dir einen Talentpunkt, insgesamt gibt es jetzt höchstens 31 statt 30.
