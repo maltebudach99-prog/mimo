@@ -21,6 +21,7 @@
   <script src="fixtures/save-v0.1.js"></script>
   <script src="fixtures/save-v0.2.js"></script>
   <script src="fixtures/save-v0.3-kuenstlich.js"></script>
+  <script src="fixtures/save-v0.3.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -225,6 +226,44 @@
       assert(g.skillTree.slots.join() === raw.skills.slots.join(), 'Plätze ' + g.skillTree.slots.join());
       assert(JSON.stringify(g.skillTree.notice) === JSON.stringify({ ultimate: true, soulBlade: freed }), JSON.stringify(g.skillTree.notice));
       return 'frei je Seite: ' + freed.join(', ');
+    });
+
+    // ----- Echter Spielstand aus 0.3.3 (Mitspieler, Nekromant Stufe 9, anonymisiert): Migration 13 → aktuell -----
+    await test('0.3.3 (echt, Nekromant Stufe 9): Stufe, Glüglü, Inventar, Ausrüstung, Talente, Quests, Begleiter, Welten bleiben', () => {
+      assert(typeof window.SAVE_V0_3 === 'string' && window.SAVE_V0_3.length > 100, 'Prüfdatei fehlt');
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      const info = g.saveManager.inspectImport(window.SAVE_V0_3);
+      assert(info.fromVersion === 13 && info.summary.level === 9 && info.summary.bosses.join() === 'forest', 'Vorschau');
+      const raw = G.SaveFormat.parseSaveText(window.SAVE_V0_3).data;
+      g.saveManager.importInspected(info);
+      const p = g.progression;
+      assert(g.player.classId === 'necromancer' && p.level >= 9 && (p.level > 9 || p.xp >= raw.progression.xp), 'Stufe');
+      assert(p.glueglue >= raw.progression.glueglue && p.bossKills.forestSpirit >= 1 && p.trophies >= raw.progression.trophies, 'Glüglü/Boss');
+      const inv = g.inventory;
+      for (const r of raw.inventory.items) {
+        const it = inv.get(r.id);
+        assert(it && it.rarity === r.rarity && it.upgrade >= r.upgrade && it.name === r.name && it.baseId === r.baseId && it.locked === r.locked, 'Item ' + r.id);
+        for (const k of Object.keys(r.stats)) assert(it.stats[k] >= r.stats[k], `Item ${r.id}: ${k}`);
+      }
+      for (const s of Object.keys(raw.inventory.equipped)) assert(inv.equipped[s] === raw.inventory.equipped[s], 'Platz ' + s);
+      const pages = g.talents.pages();
+      raw.talents.byClass.necromancer.pages.forEach((pg, i) => { for (const id of Object.keys(pg.points)) assert(pages[i].points[id] >= pg.points[id], `Talent ${id}`); });
+      assert(g.talents.availablePoints() >= 0 && g.skillTree.slots.join() === raw.skills.slots.join(), 'Talentpunkte/Plätze ' + g.skillTree.slots.join());
+      for (const k of Object.keys(raw.upgrades.stacks)) assert(g.upgrades.stacks[k] >= raw.upgrades.stacks[k], 'Upgrade ' + k);
+      const q = g.quests, rq = raw.quests;
+      for (const id of Object.keys(rq.challengesDone)) assert(q.challengesDone[id], 'Herausforderung ' + id);
+      for (const id of Object.keys(rq.secretsDone)) assert(q.secretsDone[id], 'Geheimnis ' + id);
+      for (const t of rq.titles) assert(q.titles[t], 'Titel ' + t);
+      for (const id of raw.companions.owned) assert(g.companions.isOwned(id), 'Begleiter ' + id);
+      assert(g.companions.active() && g.companions.active().id === raw.companions.active, 'aktiver Begleiter');
+      const ws = g.worlds;
+      assert(ws.currentId === 'forest' && ws.firstBossKills.forest && ws.isUnlocked('volcano') && !ws.isUnlocked('ice') && !ws.isUnlocked('storm') && !ws.keepUnlocked.mimo, 'Welten');
+      assert(ws.bestWave('forest') >= raw.worlds.progress.forest.bestWave && ws.bestWave('volcano') >= raw.worlds.progress.volcano.bestWave, 'Bestwerte');
+      for (const id of Object.keys(raw.crafting.materials)) assert(g.crafting.count(id) >= raw.crafting.materials[id], 'Material ' + id);
+      assert(g.stats.monstersKilled >= raw.stats.monstersKilled && g.stats.playerName === raw.stats.playerName, 'Statistik/Name');
+      assert(g.mastery.classes.necromancer.runs >= raw.mastery.classes.necromancer.runs, 'Meisterschaft');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return `${raw.inventory.items.length} Items, Stufe ${p.level}, ${p.glueglue} Glüglü`;
     });
 
     // ----- Ultimative (Migration 14 → 15): Fälle der Tabelle in docs/patch-0.4-plan.md Abschnitt A -----

@@ -16,7 +16,7 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
 - Speicherformat `CURRENT_VERSION` 17 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
-  `-v0.3-kuenstlich.js` (nie ändern)
+  `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
@@ -28,7 +28,25 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: Nutzer testet Etappe D Teil 1, danach D Teil 2 (Aeryx, `mapPattern`, MIMO-Waffen-Bonus)
+## Nächster Schritt: Nutzer testet Etappe D Teil 2 (Aeryx)
+**D Teil 2 gebaut** (03.12.2026; Commits 98eb417, 7a2d734, 6abca93; `docs/technik.md` Abschnitt 3 „Kartenweite Muster“ und „Endboss Sturmfürst Aeryx“):
+1. Kartenweite Muster: Daten `js/data/mapPatterns.js` (`skyRift` Ruhepunkte, `thunderNet` Gitter, `stormRings` Ringe, `stormHeart` Sturmwand,
+   `greatGale` Orkan + Trümmer), Logik in `worldHazards.mapPattern()` (ein Muster gleichzeitig, Pool, `stop`/`clearOwner`), Gegneraktion
+   `{ type: 'mapPattern', pattern }`. Fairness rechnerisch in `enemies.test` (kürzester Fluchtweg in echten Mustern ≤ langsamste Klasse ×
+   (windup − 0,25 s); gemessen: skyRift 130/218, thunderNet 44/200, stormRings 80/200 px, Wand 70/190 px/s).
+2. Endboss `aeryx` im Sturmgipfel (3000 Leben, 29 Schaden, Phasen 60 %/25 %, Phase 3 Sturmwand), Trophäe `trophy-aeryx`, 7. Bosstalentpunkt
+   (`max` 31), Welttext/Weltkarte/Patchnotes. Stärke Welle 10: Kristallwächter 2,4 Mio., Aeryx 6,3 Mio. (×2,6), MIMO-Wächter 9,5 Mio. (×1,5).
+3. MIMO-Zusatzwurf `rewards.bossBonus { mimoWeapon: 0.05, firstWin: 0.15 }`, `itemGen.bossBonusChance()` für Wurf und Weltkarte, nur
+   Weltboss selbst (nicht `summoned`). Erstsieg mit frischem Stand im echten Spiel geprüft (Glüglü, legendär, Talentpunkt, MIMO-Waffe Sturm).
+4. Leistung Aeryx Phase 3 + Muster + 60 Gegner: Zeichnen 9,7 ms, Logik 0,02 ms (Grenze 12 ms, nichts erhöht).
+Bilder: `Ausgaben/0.4-d2-*.png`. Tests: enemies 49, balance 11, worlds 39, release 26 (mit neuer Fixture), alle Pflichtseiten grün.
+**Echter Stand eines Mitspielers (0.3.3, Format 13, Nekromant 9):** lokal importiert, Migration erhält alles. Fixture
+`tests/fixtures/save-v0.3.js` (nur Zeitstempel anonymisiert) + Test in `release.test` mit OK des Nutzers (04.12.2026)
+committet. Die SPERRE bleibt (ersetzt nicht den weit gespielten Stand).
+**Für Etappe E notiert:** Aeryx-Werte nach Spieltest (Leben, Abklingzeiten, Muster-Schaden 0,6–1,5 ×), Sturmwand startet bei 900 px (zunächst
+außerhalb des Bildes). Mini-Boss-Test war selten zufällig rot (Sturmangriff ab 160 px) – Test setzt den Spieler jetzt alle 3 s auf Abstand.
+
+### Davor: Etappe D Teil 1
 **D Teil 1 ist abgenommen** (03.12.2026, vom Nutzer gespielt: „Spieltest war gut, passt alles“; 3 Commits, `docs/technik.md` Abschnitt 3 „Phasen“ und „Aktionen der Mini-Bosse“):
 1. Phasen-System `phases: [{ threshold, patterns|abilities, … }]`, `enrage` bleibt Sonderfall (intern eine Phase ohne Pause, alte Bosse
    unverändert). Boss-Balken zeigt alle Schwellen, Wechsel = Zustand `phase` (Standard 0,8 s), höchstens 1 s unverwundbar.
@@ -56,16 +74,8 @@ Bilder: `Ausgaben/0.4-c2-*.png`. Leistungstest (80 Gegner, Böe, Blitze) in `tes
   die SPERRE oben bleibt.
 - `teststand-sturmgipfel-welle3.mbsave` (Nekromant Stufe 78, MIMO offen), `…-welle9.mbsave` (MIMO gesperrt, Welle 10 = Boss schaltet frei).
 
-**Zwischenstand, der in Etappe D Teil 2 noch ersetzt werden muss (Welt `storm` in `js/data/worlds.js`):**
-- ✔ Mini-Bosse: eigene seit D Teil 1.
-- **Etappe D Teil 2 – Endboss:** `boss` ist `crystalWarden` (wie in den Kristallhöhlen) → Aeryx. Dann auch: `bossIds` in `js/data/talents.js` (7. Boss;
-  bis dahin kein Talentpunkt im Sturmgipfel), Symbol `trophy-<Boss-ID>` in `icons.js`, `rewards.bossBonus` (MIMO-Chance), in
-  `tests/worlds.test.html` „Bosse nicht verschieden“ wieder `WD.worlds.length`, Trophäenzahlen in `title.test`/`release.test` prüfen.
-- `js/save/slots.js` (`bosses`): geteilter Boss zählt nur für die erste Welt; kann mit Aeryx bleiben (schadet nicht).
-- Teststände vor D können `firstBossKills.storm` schon gesetzt haben: Erstsieg über Aeryx mit frischem Stand testen.
-- Welttext, Weltkarte und Patchnotes nennen noch keinen neuen Boss: in D ergänzen, `short` beim Release prüfen.
-- Wiederverwenden: `hazards.strikeLine()` (Donnernetz), `volley()`, `pull()`, `tornado()`, `player.pushFrom()` (Druckwelle), `visual.warn`,
-  Phasen (`phases`, 3 Phasen ab 60 %/25 % laut Entwurf). Aeryx-Muster brauchen `patterns`, je Phase höchstens 8.
+**Sturmgipfel ist seit D Teil 2 komplett eigen** (Gegner, Mini-Bosse, Endboss Aeryx). `js/save/slots.js` (`bosses`): geteilter Boss zählt
+nur für die erste Welt – bleibt so (schadet nicht). `companions.js` Kristallwesen bleibt an `crystalWarden` gebunden.
 
 **Für Etappe E notiert:** Werte der Gefahren (Schaden 16 × Wellenfaktor, 35 % Gegnerleben je Blitz, Häufigkeit) nach dem Spieltest prüfen.
 Ebenso Werte der sechs neuen Gegner und die Obergrenze von 36 Warnkreisen (`ENEMY_STRIKE_CAP`), falls es in hohen Wellen unübersichtlich wird.
@@ -115,7 +125,8 @@ Offen:
    2. Dezember 2026 – beim Release von 0.4 prüfen.
 4. Etappe C: Sturmgipfel-Szene nur als Daten ergänzen (`clouds`, `flash`, `drift` mit `stretch`), Symbol `trophy-<Boss-ID>`.
 5. Mitwirkende: LAYU + ALTCHA (`vendor/altcha/LICENSE.txt`), **keine Tester-Zeile** (kommt später).
-6. Echter Spielstand: sobald er da ist, anonymisierte Fixture `save-v0.3.js` (Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
+6. Echter Spielstand des Nutzers (weit gespielt, SPERRE): sobald er da ist, anonymisierte Fixture `save-v0.3-nutzer.js` (`save-v0.3.js` ist seit
+   04.12.2026 der Stand des Mitspielers; Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
 7. Teile aus der MIMO-Welt mit Seltenheit Normal bis Legendär bleiben dunkelviolett (Herkunftsfarbe, bewusst nicht geändert).
 Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
 - `docs/feedback-0.4.md` – Beschlüsse: Ultimative als 4. Wahl auf Ebene 6 (inkl. Jagdmond/Kriegsbanner),
