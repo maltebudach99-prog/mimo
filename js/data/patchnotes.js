@@ -9,7 +9,7 @@
   const versions = [
     {
       version: '0.4',
-      date: null,
+      date: '04.12.2026',
       title: 'Sturmgipfel',
       short: ['Neue Welt Sturmgipfel mit Endboss Aeryx', 'Ultimative frei wählbar auf Ebene 6', 'Controller und drei Spielstand-Plätze'],
       sections: {
