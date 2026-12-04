@@ -72,6 +72,7 @@
       // Boss
       // Zustände durch Spielerangriffe
       this.burnTime = 0;
+      this.burnSpirit = false; // Geistbrand (türkis), nur Optik
       this.burnDps = 0;
       this.poisonTime = 0;
       this.poisonDps = 0;
@@ -128,9 +129,10 @@
       return this.alive;
     }
 
-    takeDamage(amount) {
+    // shieldMult > 1: Schild bricht schneller (z. B. Fuchsgebrüll ×2), das Leben bekommt nur den Rest
+    takeDamage(amount, shieldMult) {
       if (!this.alive || this.invulnTime > 0) return;
-      this.hp -= this.absorb(amount);
+      this.hp -= this.absorb(amount, shieldMult);
       this.flash = 0.1;
       if (this.hp <= 0) {
         this.hp = 0;
@@ -139,11 +141,12 @@
     }
 
     // Schild (Entfesselt) fängt Schaden zuerst ab; gibt den Rest zurück, der aufs Leben geht
-    absorb(amount) {
+    absorb(amount, shieldMult) {
       if (this.shield <= 0 || amount <= 0) return amount;
-      const a = Math.min(this.shield, amount);
+      const m = shieldMult > 1 ? shieldMult : 1;
+      const a = Math.min(this.shield, amount * m);
       this.shield -= a;
-      return amount - a;
+      return amount - a / m;
     }
 
     // Leichter Rückschlag weg von (fromX, fromY). Bosse kaum, Ansturm gar nicht.
@@ -251,7 +254,10 @@
     applyStatus(effects, element) {
       if (!this.alive) return;
       const resistant = this.def.category === 'boss' || this.def.category === 'miniboss';
-      if (effects.burn) this._dot('burn', effects.burn);
+      if (effects.burn) {
+        this._dot('burn', effects.burn);
+        this.burnSpirit = element === 'spirit'; // Geistbrand der Geistfüchsin: türkis statt orange (nur Optik)
+      }
       if (effects.poison) this._dot('poison', effects.poison);
       if (effects.bleed) this._dot('bleed', effects.bleed);
       if (effects.slow) {
@@ -259,7 +265,13 @@
         this.slowFactor = this.slowTime > 0 ? Math.min(this.slowFactor, f) : f;
         this.slowTime = Math.max(this.slowTime, effects.slow.duration);
       }
-      if (effects.stun) {
+      if (effects.stun && resistant && effects.stun.bossSlow) {
+        // Bosse/Mini-Bosse: verlangsamt statt betäubt (z. B. Fuchsgebrüll), Vorwarnungen laufen weiter
+        const bs = effects.stun.bossSlow;
+        const f = 1 - (1 - bs.factor) * 0.5;
+        this.slowFactor = this.slowTime > 0 ? Math.min(this.slowFactor, f) : f;
+        this.slowTime = Math.max(this.slowTime, bs.duration);
+      } else if (effects.stun) {
         const d = effects.stun.duration * (resistant ? 0.3 : 1);
         if (d > this.stunTime) this.stunTime = d;
         if (effects.stun.freeze || element === 'ice') this.frozenTime = Math.max(this.frozenTime, d);

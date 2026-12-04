@@ -16,11 +16,14 @@
         Neu: [
           'Entfesselte Gegner: Ab Welle 8 (in schwereren Welten früher) tauchen manchmal entfesselte Varianten normaler Gegner auf. Du erkennst sie am rot-goldenen Doppelring und an Symbolen über dem Kopf. Sie haben besondere Eigenschaften: Schnell (läuft schneller), Schild (muss zuerst gebrochen werden), Rasend (unter 30 % Leben schneller und stärker), Explodiert (beim Tod erscheint ein Warnkreis, nach einer Sekunde explodiert er – rechtzeitig raus), Teilt sich (zerfällt beim Tod in zwei kleinere Gegner) und Heilt (heilt Gegner in der Nähe in regelmäßigen Pulsen, erkennbar am Plus-Symbol und einem hellgrünen Ring; betäubte Heiler heilen nicht, Bosse werden nie geheilt). Ab Welle 30 haben sie selten zwei Eigenschaften, in der MIMO-Dimension häufiger – nie mehr als zwei. Besonders unfaire Paare (Heilt + Schild, Explodiert + Teilt sich) gibt es nicht.',
           'Neue Statistik im Journal: „Entfesselte besiegt“.',
+          'Neue Klasse: Geistfüchsin „Mondschweif“, die sechste Klasse. Eine magische Fernkämpferin mit Fuchsfeuer. Jede Welle startet sie mit einem Schweif; Treffer und Siege laden Geistenergie (Leiste über den Fähigkeiten), bis zu neun Schweife. Jeder Schweif macht sie stärker (+2 % Schaden, Chance auf ein zusätzliches zielsuchendes Fuchsfeuer) und verstärkt ihre Fähigkeiten: Fuchsfährte (Sprint mit Spur aus Geistfeuer), Schweifpeitsche (Rundumschlag, mehr Treffer je Schweif), Fuchsgebrüll (Kegel-Welle, betäubt, bricht Schilde doppelt so schnell) und Geistglut (Aura, die Gegner in Brand setzt und dich je brennendem Gegner leicht heilt).',
+          'Eigene Waffen der Geistfüchsin (Glöckchenstab, Fuchsmaske, Geisterfächer) können jetzt erbeutet werden; dazu das MIMO-Item „Glöckchen des Mondschweifs“. Talente der Geistfüchsin folgen in einem späteren Teil von 0.5.',
         ],
         Balance: [
           'Entfesselte geben 50 % mehr Erfahrung und Glüglü und haben eine etwas höhere Beute-Chance (die Seltenheit bleibt gleich).',
           'Für Elite-Quests und -Herausforderungen zählt ein Entfesselter als halber Elite-Kill (echte Elite zählen weiter ganz).',
           'In Bosswellen erscheinen keine Entfesselten mehr (wie schon in Mini-Boss-Wellen).',
+          'Tempo-Kappe: Entfesselte Gegner mit „schnell“ oder „rasend“ werden nie schneller als die langsamste Klasse (normale Gegner weiterhin höchstens 90 %).',
         ],
         Verbesserungen: [
           'Entfesselte zeigen keinen Namen mehr über dem Kopf, nur noch den rot-goldenen Ring und ihre Symbole – im Gewühl deutlich übersichtlicher.',

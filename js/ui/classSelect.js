@@ -47,7 +47,9 @@
         preview.height = 120;
         const pctx = preview.getContext('2d');
         pctx.scale(2, 2);
-        G.classVisuals.draw(pctx, def, 30, 32, 16, -0.5, -0.5, -1);
+        // Geistfüchsin: Schweife fächern sich nach hinten (unten links) auf → etwas kleiner und weiter rechts oben
+        if (def.tails) G.classVisuals.draw(pctx, def, 46, 25, 12, -0.5, -0.5, -1);
+        else G.classVisuals.draw(pctx, def, 30, 32, 16, -0.5, -0.5, -1);
 
         const title = document.createElement('h2');
         title.textContent = def.name;

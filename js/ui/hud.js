@@ -124,6 +124,10 @@
   const onPad = () => G.controls.device === 'pad';
   const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
+  // „5/9“ für die Schweif-Leiste, einmal erzeugt (keine Strings je Bild)
+  const TAIL_LABELS = [];
+  for (let i = 0; i <= 9; i++) TAIL_LABELS.push(i + '/9');
+
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
     if (!player.classDef || !skillTree.classId) return;
     const size = 52;
@@ -234,6 +238,30 @@
       ctx.fillText(keys, x + size / 2, y0 + size + 3);
     }
 
+    // Geistfüchsin: Geistenergie bis zum nächsten Schweif als schmale Leiste über den Plätzen (Anzahl sieht man an der Figur)
+    const tails = abilities.tails && abilities.tails.count > 0 ? abilities.tails : null;
+    let lift = 0;
+    if (tails) {
+      const d = tails.data();
+      const full = tails.count >= d.max;
+      const by = y0 - 7;
+      const bw = total - 34;
+      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
+      ctx.fillRect(x0 - 1, by - 1, bw + 2, 6);
+      ctx.fillStyle = full ? '#e2b84a' : '#5fe3f0';
+      ctx.fillRect(x0, by, bw * tails.fraction(), 4);
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      const label = TAIL_LABELS[tails.count] || '';
+      ctx.strokeText(label, x0 + total, by + 2);
+      ctx.fillStyle = full ? '#e2b84a' : '#dffbff';
+      ctx.fillText(label, x0 + total, by + 2);
+      lift = 10;
+    }
+
     // Hinweis auf freie Talentpunkte (nur wenn die Klasse Talentbäume hat)
     const points = player.talents && player.talents.trees().length ? player.talents.availablePoints() : 0;
     if (points > 0) {
@@ -250,9 +278,9 @@
       let tx = x0 + total / 2;
       if (player.maxMana <= 0) tx = Math.max(tx, (onPad() ? EQUIP_RIGHT_PAD : EQUIP_RIGHT) + half);
       tx = Math.min(tx, viewW - 6 - half);
-      ctx.strokeText(txt, tx, y0 - 8);
+      ctx.strokeText(txt, tx, y0 - 8 - lift);
       ctx.fillStyle = '#ffd23f';
-      ctx.fillText(txt, tx, y0 - 8);
+      ctx.fillText(txt, tx, y0 - 8 - lift);
       ctx.globalAlpha = 1;
     }
   }

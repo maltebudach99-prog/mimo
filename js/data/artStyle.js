@@ -45,5 +45,38 @@
       symbolSize: 7,    // Plakette = symbolSize + 1,5 Radius → mind. 17 px Durchmesser
       // Symbol-IDs stehen nur in G.drawKit.SYMBOLS (fast, shield, frenzy, explode, split, heal)
     },
+
+    // Figuren (Abschnitt 12) – Größe der Spielerfigur: G.config.player.radius (16 px), nicht hier
+    figure: {
+      outline: 'rgba(8, 10, 18, 0.85)',
+      outlineWidth: 2,
+      breath: { amp: 0.025, hz: 0.35 }, // „Atmen“ im Stand: ±2,5 % Größe, ca. 3 s je Atemzug
+    },
+    shadow: { color: 'rgba(0, 0, 0, 0.25)', offset: 0.6, w: 1.05, h: 0.45 }, // = Gegnerschatten
+
+    // Geistfüchsin (Abschnitt 12.1, Figur freigegeben Runde 3 mit Kragen A, docs/klassen/neunschweif.md).
+    // Formen in Skizzen-Einheiten (Blick nach oben = −y); unit = Skizzen-Einheiten je Figurradius → 16 px.
+    fox: {
+      unit: 18,
+      colors: {
+        robe: '#f5f2ee', head: '#eef0f6', ear: '#f7f7fb', earInner: '#ee8fa6', hairLine: '#c9cfdc', gold: '#e2b84a',
+        tail: '#f2f4f8', tailDim: '#d3dae6', tip: '#9fe9f5', tipFlame: '#5fe6ff', fire: '#5fe3f0', fireCore: '#dffbff',
+        eye: '#4fe3ff', awakenFur: '#f4f6fb',
+        collar: '#b3142c', collarRim: '#e2b84a', // Kragen A karmesin mit Goldrand (kleiner Akzent erlaubt, Stilblatt 11.3)
+        outline: '#0b0c10', // dunkle Kontur trägt das Weiß auf Eis
+      },
+      line: { body: 2.6, detail: 1.7, tail: 1.9, gold: 1.5, hair: 1 }, // Strichbreiten in Skizzen-Einheiten
+      // Schweife: Fächer (18 + n · 17)°, Länge wächst mit der Anzahl; Spitze ≈ 2,2 × Radius (Stilblatt: ≤ 2,3)
+      tailSpreadBase: 18, tailSpreadPer: 17,
+      tailLenBase: 29, tailLenPer: 0.625,
+      tailStagger: 0.16,     // ab 5 Schweifen jeder zweite 16 % kürzer → Spitzen in zwei Reihen, zählbar
+      tailAlpha: 0.78,       // weiße Schweife leicht durchsichtig, Gegner dahinter bleiben sichtbar
+      tailAlphaFrom7: 0.56,  // ab 7 noch durchsichtiger, damit Gegner dahinter nicht verschwinden
+      tailOutline: 'rgba(20, 34, 58, 0.85)',
+      runClose: 0.15,        // Fächer schließt sich beim Laufen um 15 %
+      swing: { stiffness: 38, damping: 7, perSpeed: 0.0022, max: 0.55, maxDt: 0.05 }, // Nachschwingen (Feder), dt begrenzt
+      awakenScale: 1.3,      // Stilblatt: Verwandlung höchstens × 1,3
+      glow: { base: 3, perTail: 0.12, alpha: 0.18, awakenAlpha: 0.22 }, // Bodenschein: Radius × (base + perTail · n)
+    },
   });
 })();

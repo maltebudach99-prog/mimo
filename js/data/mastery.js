@@ -66,6 +66,7 @@
       ranger: Object.freeze({ m: () => G.t('mastery.titleRangerM'), f: () => G.t('mastery.titleRangerF') }),
       necromancer: Object.freeze({ m: () => G.t('mastery.titleNecroM'), f: () => G.t('mastery.titleNecroF') }),
       beastmaster: Object.freeze({ m: () => G.t('mastery.titleBeastM'), f: () => G.t('mastery.titleBeastF') }),
+      foxspirit: Object.freeze({ m: () => G.t('mastery.titleFoxM'), f: () => G.t('mastery.titleFoxF') }), // 0.5; Noten/Marken folgen in Etappe C Teil 4
     }),
     titlePrefix: 'mastery_', // Titel-ID im Titelsystem: mastery_<klasse>
   });

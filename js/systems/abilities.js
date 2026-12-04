@@ -17,6 +17,9 @@
   // Diese Bausteine werden nicht wiederholt/verstärkt kopiert (Bewegung, Stärkung, Beschwörung, Umschalten)
   const REPEAT_EXCLUDED = { summon: true, buff: true, dash: true, leap: true, command: true, toggle: true, sacrifice: true, field: true };
   const FIELD_TICK = 0.25; // so oft frischt ein Feld die Verlangsamung auf
+  const INT_FIELDS = { hits: true, count: true, ticks: true, jumps: true }; // perTail.add rundet diese ab
+  // Zonen ohne Ring/Partikel/Klang je Treffer (Dauerflächen)
+  const QUIET_ZONES = { whirl: true, void: true, arrows: true, foxTrail: true };
 
   class AbilitySystem {
     constructor({ player, combat, enemySystem, world, skillTree, data }) {
@@ -59,6 +62,7 @@
       this.charges = {};     // Fähigkeits-id → verfügbare Aufladungen (nur Fähigkeiten mit charges > 1)
       this.toggles = {};     // Fähigkeits-id → { stats, timer } solange eine Umschalt-Fähigkeit an ist
       this.empower = null;   // { damageMult, free } – nächster Zauber verstärkt (Talente)
+      this.tails = null;     // optional: G.SpiritTails (Geistfüchsin: Werte je Schweif, def.perTail)
       this._castCtx = { def: null, stats: null, fromX: 0, fromY: 0, toX: 0, toY: 0, aimX: 0, aimY: 0 };
     }
 
@@ -97,6 +101,21 @@
       return s;
     }
 
+    // Werte je Schweif (Geistfüchsin, def.perTail): beim Wirken auf eine Kopie angewandt (keine Allokation je Bild).
+    // add: additiv je Schweif, ganzzahlige Felder abgerundet (Schläge 1 + Schweife ÷ 3); mult: Anteil je Schweif.
+    _withTails(def, stats) {
+      const pt = def.perTail;
+      const n = pt && this.tails ? this.tails.count : 0;
+      if (!n) return stats;
+      const s = Object.assign({}, stats);
+      if (pt.add) for (const k in pt.add) {
+        const v = (s[k] || 0) + pt.add[k] * n;
+        s[k] = INT_FIELDS[k] ? Math.floor(v + 1e-6) : v;
+      }
+      if (pt.mult) for (const k in pt.mult) if (typeof s[k] === 'number') s[k] *= 1 + pt.mult[k] * n;
+      return s;
+    }
+
     // Talent „Arkanes Echo“: Fähigkeit kostenlos mit Schadensfaktor wiederholen (nur Schadensfähigkeiten)
     recast(def, stats, aim, mult) {
       if (!def || REPEAT_EXCLUDED[def.type] || this.player.dead) return false;
@@ -125,6 +144,7 @@
       // Fähigkeiten keine MIMO-Effekte mehr aus). Talent-Zonen lösen keine weiteren Talente aus.
       o.noProc = !!stats.noProc;
       o.abilityId = stats.abilityId || null; // für Talent-Bedingungen („nur Feuerball“)
+      o.shieldBreak = stats.shieldBreak || 0; // > 1: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       o.allyKind = '';
       o.splash = false;
       return o;
@@ -202,7 +222,7 @@
       }
       const max = this.maxCharges(id);
       if (max > 1 ? this.chargesFor(id) <= 0 : this.cooldownFor(id) > 0) return 'cooldown';
-      const stats = this.skillTree.getAbilityStats(id);
+      const stats = this._withTails(def, this.skillTree.getAbilityStats(id));
       const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
       const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
       if (manaCost > p.mana) {
@@ -359,8 +379,12 @@
         }
         case 'buff': {
           const existing = this.buffs.find((b) => b.id === def.id);
-          if (existing) existing.remaining = stats.duration;
-          else this.buffs.push({ id: def.id, stats, remaining: stats.duration, color });
+          if (existing) {
+            existing.remaining = stats.duration;
+            existing.trail = this._trailZone(stats); // neues Objekt: liegende Spur-Zonen behalten ihre Werte
+          } else {
+            this.buffs.push({ id: def.id, stats, remaining: stats.duration, color, trailTimer: 0, pulseTimer: 0, trail: this._trailZone(stats) });
+          }
           if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
           this._recomputeBuffs();
           this._spawnFx('ring', p.x, p.y, 60, 0.4, color);
@@ -386,6 +410,65 @@
         }
       }
       return true;
+    }
+
+    // Werte der Bodenspur einer Stärkung (trailEvery …, z. B. Fuchsfährte) – einmal je Wirken, die Zonen eines Wirkens teilen sich das Objekt
+    _trailZone(stats) {
+      if (!stats.trailEvery) return null;
+      const z = {};
+      z.radius = stats.trailRadius;
+      z.damage = stats.damage || 0;
+      z.interval = stats.trailTick;
+      z.ticks = Math.max(1, Math.round(stats.trailDuration / stats.trailTick));
+      z.life = stats.trailDuration;
+      z.delay = 0;
+      z.count = 1;
+      z.visual = 'foxTrail';
+      z.effects = stats.effects || null;
+      z.element = stats.element;
+      z.abilityId = stats.abilityId;
+      z.source = 'ability';
+      return z;
+    }
+
+    // Stärkungen mit Spur (trailEvery) oder Puls (pulseInterval, z. B. Geistglut) – je Tick aus update()
+    _updateBuffEffects(b, dt) {
+      const s = b.stats;
+      const p = this.player;
+      if (b.trail) {
+        b.trailTimer -= dt;
+        if (b.trailTimer <= 0) {
+          b.trailTimer += s.trailEvery;
+          this._spawnZone(b.id, b.trail, p.x, p.y, 0, b.color);
+          if (this.particles) this.particles.emit('foxfire', p.x, p.y);
+        }
+      }
+      if (s.pulseInterval) {
+        b.pulseTimer -= dt;
+        if (b.pulseTimer > 0) return;
+        b.pulseTimer += s.pulseInterval;
+        this.combat.hitArea(p.x, p.y, s.pulseRadius, this._damage(s), this._fillOpts(s));
+        if (s.healPerBurning) {
+          // Heilung je brennendem Gegner im Radius, gedeckelt je Puls
+          const list = this.enemySystem.enemies;
+          const r2 = s.pulseRadius * s.pulseRadius;
+          let n = 0;
+          for (let i = 0; i < list.length; i++) {
+            const e = list[i];
+            if (!e.alive || e.burnTime <= 0) continue;
+            const dx = e.x - p.x;
+            const dy = e.y - p.y;
+            if (dx * dx + dy * dy <= r2) n++;
+          }
+          if (n > 0) p.heal(p.maxHp * Math.min(s.healMax || Infinity, n * s.healPerBurning));
+        }
+        if (this.particles) {
+          for (let k = 0; k < 4; k++) {
+            const a = Math.random() * TAU;
+            this.particles.emit('foxfire', p.x + Math.cos(a) * s.pulseRadius, p.y + Math.sin(a) * s.pulseRadius);
+          }
+        }
+      }
     }
 
     _castChain(stats, aim, color) {
@@ -449,7 +532,7 @@
     _strike(id, stats, color) {
       const p = this.player;
       const kills = this.combat.hitArc(p.x, p.y, p.aimAngle, stats.range, (stats.arc * DEG) / 2, this._damage(stats), this._fillOpts(stats));
-      const fx = this._spawnFx('slash', p.x, p.y, stats.range, 0.22, color);
+      const fx = this._spawnFx(stats.fx === 'wave' ? 'wave' : 'slash', p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : 0.22, color);
       if (fx) {
         fx.angle = p.aimAngle;
         fx.arc = stats.arc * DEG;
@@ -536,6 +619,7 @@
       for (let i = this.buffs.length - 1; i >= 0; i--) {
         const b = this.buffs[i];
         b.remaining -= dt;
+        if (b.trail || b.stats.pulseInterval) this._updateBuffEffects(b, dt);
         if (b.remaining > 0) continue;
         this.buffs.splice(i, 1);
         if (b.stats.markOnHit && b.stats.strikeDamage) strike = b;
@@ -688,7 +772,7 @@
         z.tickTimer -= dt;
         if (z.tickTimer > 0) continue;
         this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), this._fillOpts(s));
-        if (s.visual !== 'whirl' && s.visual !== 'void' && s.visual !== 'arrows') {
+        if (!QUIET_ZONES[s.visual]) {
           this._spawnFx('ring', z.x, z.y, s.radius, 0.35, z.color);
           this._elementBurst(s.element, z.x, z.y, s.radius, 8);
           if (s.ticks <= 1 || z.ticksLeft === s.ticks) this._sound('explosion', 0.5);
@@ -827,6 +911,31 @@
       const t = performance.now() / 1000;
       if (viewW) for (let i = 0; i < this.buffs.length; i++) if (this.buffs[i].stats.sky === 'moon') this._renderMoon(ctx, this.buffs[i], camX, camY, viewW, viewH);
       for (let i = 0; i < this.fields.length; i++) if (this.fields[i].stats.visual === 'banner') this._renderBanner(ctx, this.fields[i], t);
+      // Puls-Auren (z. B. Geistglut): durchsichtige Fläche mit klarem Rand, unter den Gegnern
+      for (let i = 0; i < this.buffs.length; i++) {
+        const b = this.buffs[i];
+        if (!b.stats.pulseRadius) continue;
+        const p = this.player;
+        const ha = G.enemyVisuals.hexAlpha;
+        const pr = b.stats.pulseRadius;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, pr, 0, TAU);
+        ctx.fillStyle = ha(b.color, 0.08 + 0.04 * Math.sin(t * 5));
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = ha(b.color, 0.75);
+        ctx.stroke();
+        // ab 7 Schweifen kreisende Glutfunken (nur Optik)
+        if (this.tails && this.tails.count >= 7) {
+          ctx.fillStyle = ha('#dffbff', 0.9);
+          for (let k = 0; k < 6; k++) {
+            const a = t * 1.6 + (TAU * k) / 6;
+            ctx.beginPath();
+            ctx.arc(p.x + Math.cos(a) * pr * 0.92, p.y + Math.sin(a) * pr * 0.92, 2.5, 0, TAU);
+            ctx.fill();
+          }
+        }
+      }
       // Umschalt-Auren (z. B. Frostwirbel): kreisende Bögen um den Spieler
       for (const id in this.toggles) {
         const tg = this.toggles[id];
@@ -970,6 +1079,25 @@
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
             ctx.stroke();
+            break;
+          }
+          case 'foxTrail': {
+            // Fuchsfährte: schwacher Schein (viele Stücke überlappen) + Pfotenabdruck aus Fuchsfeuer, verblasst bis zum Ende
+            const fade = s.ticks > 0 ? z.ticksLeft / s.ticks : 0;
+            ctx.beginPath();
+            ctx.arc(z.x, z.y, r * (0.7 + 0.3 * fade), 0, TAU);
+            ctx.fillStyle = ha(z.color, 0.02 + 0.05 * fade);
+            ctx.fill();
+            ctx.fillStyle = ha('#dffbff', 0.25 + 0.6 * fade);
+            ctx.beginPath();
+            ctx.arc(z.x, z.y + 2, 4.2, 0, TAU);
+            ctx.moveTo(z.x - 3.3, z.y - 4.5);
+            ctx.arc(z.x - 5.2, z.y - 4.5, 1.9, 0, TAU);
+            ctx.moveTo(z.x + 1.9, z.y - 7);
+            ctx.arc(z.x, z.y - 7, 1.9, 0, TAU);
+            ctx.moveTo(z.x + 7.1, z.y - 4.5);
+            ctx.arc(z.x + 5.2, z.y - 4.5, 1.9, 0, TAU);
+            ctx.fill();
             break;
           }
           default:
@@ -1192,6 +1320,23 @@
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.radius, f.angle - f.arc / 2, f.angle + f.arc / 2);
           ctx.stroke();
+        } else if (f.kind === 'wave') {
+          // Schockwelle im Kegel (Fuchsgebrüll): drei Bögen laufen nach außen, Fläche fast durchsichtig
+          const half = f.arc / 2;
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
+          ctx.arc(f.x, f.y, f.radius * (0.35 + 0.65 * k), f.angle - half, f.angle + half);
+          ctx.closePath();
+          ctx.fillStyle = ha(f.color, 0.2 * (1 - k * 0.5));
+          ctx.fill();
+          for (let j = 0; j < 3; j++) {
+            const rr = f.radius * Math.min(1, 0.2 + k * 0.9 + j * 0.12);
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, rr, f.angle - half, f.angle + half);
+            ctx.lineWidth = 5 - j * 1.4;
+            ctx.strokeStyle = j === 0 ? '#dffbff' : f.color;
+            ctx.stroke();
+          }
         } else if (f.kind === 'chain' && f.pointCount > 1) {
           ctx.lineWidth = 3;
           ctx.strokeStyle = f.color;

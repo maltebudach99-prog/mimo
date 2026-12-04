@@ -286,6 +286,16 @@
   abilities.talentFx = talentFx;
   summons.talentFx = talentFx;
 
+  // Geistfüchsin: Schweife (js/systems/spiritTails.js) – nicht gespeichert, jede Welle beginnt neu
+  const tails = new G.SpiritTails({ player });
+  player.tails = tails;
+  combat.tails = tails;
+  abilities.tails = tails;
+  tails.onGrow = () => {
+    particles.burst('foxfire', player.x, player.y, 12);
+    audio.play('tailGrow', 0.5);
+  };
+
   // Einstellungen anwenden (beim Start, nach dem Laden und bei jeder Änderung)
   function applySettings() {
     const q = settings.qualityPreset();
@@ -406,6 +416,7 @@
     talentFx.renderGround(ctx); // Talent-Auren und Fallen
     combat.renderGround(ctx, alpha);
     combat.renderTargets(ctx);
+    player.renderGround(ctx, alpha); // Lichtschein/Zeichenkreis der Geistfüchsin unter Gegnern und Vorwarnungen
     summons.renderGround(ctx, alpha); // Schattendiener unter Gegnern und Vorwarnungen
     hazards.renderGround(ctx);
     enemySystem.render(ctx, alpha, camera.renderX, camera.renderY, viewWidth, viewHeight);
@@ -578,6 +589,7 @@
         events.emit('waveStarted', { wave, world: worlds.currentId, classId: player.classId });
         hazards.begin(worlds.current().hazards, { level: wave, damageMult: waves.scaling.damageMult, boss: !!(info.boss || info.miniboss) });
         talentFx.onWaveStart(); // „1× pro Welle“-Talente wieder bereit
+        tails.reset(); // Geistfüchsin: jede Welle beginnt mit 1 Schweif
         updateRun();
       },
       onEncircleWarning() {
@@ -605,6 +617,7 @@
         combat.clearTransient();
         abilities.clear();
         talentFx.clear();
+        tails.reset();
         summons.clear();
         levelUpFx.clear();
         waveHud.clearBanners();

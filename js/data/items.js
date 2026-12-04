@@ -18,14 +18,14 @@
   // classes: nur für diese Klassen auswürfeln.
   const stats = {
     damage: { name: 'Schaden', percent: true, base: 4, max: 60, weight: 3 },
-    magicDamage: { name: 'Magieschaden', percent: true, base: 5, max: 75, weight: 3, classes: ['mage', 'necromancer'] },
+    magicDamage: { name: 'Magieschaden', percent: true, base: 5, max: 75, weight: 3, classes: ['mage', 'necromancer', 'foxspirit'] },
     attackSpeed: { name: 'Angriffsgeschwindigkeit', percent: true, base: 3, max: 35, weight: 3.5 },
     moveSpeed: { name: 'Bewegungsgeschwindigkeit', percent: true, base: 3, max: 25, weight: 2 },
     hp: { name: 'Lebenspunkte', percent: false, base: 12, max: 600, weight: 0.5 },
     armor: { name: 'Rüstung', percent: false, base: 2, max: 60, weight: 2 },
     critChance: { name: 'Krit-Chance', percent: true, base: 2, max: 20, weight: 4 },
     critDamage: { name: 'Krit-Schaden', percent: true, base: 8, max: 120, weight: 1 },
-    mana: { name: 'Mana', percent: false, base: 10, max: 300, weight: 0.4, classes: ['mage', 'necromancer'] },
+    mana: { name: 'Mana', percent: false, base: 10, max: 300, weight: 0.4, classes: ['mage', 'necromancer', 'foxspirit'] },
   };
   const statOrder = ['damage', 'magicDamage', 'attackSpeed', 'moveSpeed', 'hp', 'armor', 'critChance', 'critDamage', 'mana'];
 
@@ -66,10 +66,10 @@
     whip: { type: 'weapon', name: 'Peitsche', gender: 'f', main: 'damage', classId: 'beastmaster' },
     spear: { type: 'weapon', name: 'Speer', gender: 'm', main: 'critChance', classId: 'beastmaster' },
     horn: { type: 'weapon', name: 'Horn', gender: 'n', main: 'attackSpeed', classId: 'beastmaster' },
-    // Geistfüchsin (Klasse foxspirit, kommt in Etappe C; droppable: false, bis sie spielbar ist)
-    spiritFan: { type: 'weapon', get name() { return G.t('item.base.spiritFan'); }, gender: 'm', main: 'damage', classId: 'foxspirit', droppable: false },
-    bellStaff: { type: 'weapon', get name() { return G.t('item.base.bellStaff'); }, gender: 'm', main: 'magicDamage', classId: 'foxspirit', droppable: false },
-    foxMask: { type: 'weapon', get name() { return G.t('item.base.foxMask'); }, gender: 'f', main: 'mana', classId: 'foxspirit', droppable: false },
+    // Geistfüchsin (Klasse foxspirit, spielbar seit 0.5 Etappe C; Zeichnung: equipmentLook.js drawFoxWeapon)
+    spiritFan: { type: 'weapon', get name() { return G.t('item.base.spiritFan'); }, gender: 'm', main: 'damage', classId: 'foxspirit' },
+    bellStaff: { type: 'weapon', get name() { return G.t('item.base.bellStaff'); }, gender: 'm', main: 'magicDamage', classId: 'foxspirit' },
+    foxMask: { type: 'weapon', get name() { return G.t('item.base.foxMask'); }, gender: 'f', main: 'mana', classId: 'foxspirit' },
     // Helme
     helm: { type: 'helmet', name: 'Helm', gender: 'm', main: 'hp' },
     hood: { type: 'helmet', name: 'Kapuze', gender: 'f', main: 'critChance' },
@@ -127,6 +127,8 @@
     cosmicBand: { base: 'ring', name: 'Kosmischer Reif', stats: { critChance: 1.2, armor: 1, hp: 1, damage: 1 }, passive: 'cosmicShield', flavor: 'Ein Ring aus gefrorenem Sternenlicht.' },
     silentLegion: { base: 'skull', name: 'Schädel der stillen Legion', stats: { magicDamage: 1.4, mana: 1, critChance: 1, hp: 1 }, passive: 'infinity', flavor: 'Tausend Stimmen flüstern darin – und keine verrät dich.' },
     primalHorn: { base: 'horn', name: 'Horn der Urwildnis', stats: { damage: 1.3, attackSpeed: 1, critChance: 1, hp: 1 }, passive: 'bigBang', flavor: 'Wer es hört, vergisst, dass er je gezähmt war.' },
+    // Geistfüchsin (0.5): nötig, sonst hätte der MIMO-Waffenwurf (Boss-Zusatzwurf, Crafting) für sie keine Waffe
+    moonBell: { base: 'bellStaff', name: 'Glöckchen des Mondschweifs', stats: { magicDamage: 1.4, mana: 1, critChance: 1, attackSpeed: 1 }, passive: 'prism', flavor: 'Sein Klang ruft Fuchsfeuer aus dem Mondlicht.' },
     infinityRing: { base: 'signet', name: 'Ring der Unendlichkeit', stats: { attackSpeed: 1.2, critDamage: 1, damage: 1, hp: 1 }, passive: 'infinity', flavor: 'Er hat weder Anfang noch Ende.' },
   };
 

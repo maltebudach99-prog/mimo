@@ -101,7 +101,7 @@
       e.affixIds[e.affixCount] = id;
       e.affixSymbols[e.affixCount] = a.symbol;
       e.affixCount++;
-      if (a.speedMult && !a.threshold) e.speed *= a.speedMult;
+      if (a.speedMult && !a.threshold) e.speed = this.cappedSpeed(e, a.speedMult);
       if (a.shieldFrac) e.shield = e.shieldMax = Math.round(e.maxHp * a.shieldFrac);
       if (a.threshold) e.affixFrenzy = a;
       if (a.heal) {
@@ -111,6 +111,13 @@
       if (a.blast) e.affixBlast = a.blast;
       if (a.parts) e.affixParts = a.parts;
       if (e.affixCount === 1) e.affixName = this.nameFor(e.def);
+    }
+
+    // Tempo nach „schnell“/„rasend“: höchstens scaling.affixSpeedCap (Anteil der langsamsten Klasse, Daten speedCapFactor),
+    // aber nie langsamer als vorher
+    cappedSpeed(e, mult) {
+      const cap = e.scaling && e.scaling.affixSpeedCap ? e.scaling.affixSpeedCap : Infinity;
+      return Math.max(e.speed, Math.min(e.speed * mult, cap));
     }
 
     nameFor(def) {
@@ -124,7 +131,7 @@
       const f = e.affixFrenzy;
       if (f && !e.frenzied && e.hp < e.maxHp * f.threshold) {
         e.frenzied = true;
-        e.speed *= f.speedMult;
+        e.speed = this.cappedSpeed(e, f.speedMult);
         e.damage *= f.damageMult;
         e.flash = 0.15;
       }

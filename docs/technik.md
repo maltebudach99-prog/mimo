@@ -68,9 +68,11 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 - Porträt-Einblendung: `classes.js portrait` (assets/portraets/<Klassen-ID>.jpg), `js/ui/ultimatePortrait.js`, Einstellung `ultimatePortrait`. Weicht Vorwarnungen aus (`_blocked`): neue Arten von Vorwarnungen dort ergänzen. Neue Klassen brauchen nur Bild + Feld.
 - Wellenanzeige: `waveHud.place()` sucht Platz neben den Menüknöpfen (per ResizeObserver gemessen), sonst einzeilig darunter.
 - Neue Fähigkeiten: Daten in `js/data/abilities.js` aus den vorhandenen Bausteinen (projectile, chain, nova, zone, beam, melee, leap, dash, buff, summon, command; Zusatzwerte z. B. knockback, aura, minion-/beast-Boni). Richtungen im Fähigkeitenbaum über `branch` + `branches[classId]`. PowerShell-Hinweis: Texte mit typografischen Anführungszeichen nie per PowerShell-String einfügen (werden als Stringende gelesen) – Editor benutzen. Neue Bausteine in `js/systems/abilities.js`.
+- Bausteine seit 0.5 C Teil 1 (Geistfüchsin, Tests in `abilities`): `perTail { add, mult }` (wird beim Wirken in `_withTails` mit der Schweif-Anzahl verrechnet; `hits`/`count`/`ticks`/`jumps` abgerundet), Buff-Spur `trailEvery/trailRadius/trailDuration/trailTick` (Zonen mit Optik `foxTrail`), Buff-Puls `pulseRadius/pulseInterval` + `healPerBurning/healMax` (Heilung je brennendem Gegner im Kreis, gedeckelt, Anteil der max. Leben), Nahkampf `fx: 'wave'` (Kegel-Welle), `shieldBreak` (Faktor gegen Schilde: `enemy.takeDamage(n, mult)`/`absorb`), `stun.bossSlow` (Bosse/Mini-Bosse werden statt betäubt verlangsamt). Element `spirit` (effects.js; Brand türkis über `enemy.burnSpirit`). `abilityElements` in effects.js überschreibt `params.element`.
 
 ## 5. Klassen & Prestige
 - Neue Klasse: Eintrag in classes.js + `G.classOrder`, Fähigkeiten/Normalangriff/ggf. Richtungen in abilities.js, Elemente in effects.js, Waffen (+ ggf. Werte `classes`) und MIMO-Unikat in items.js, Zeichnung in classVisuals.js und Körper/Kopf/Waffen in equipmentLook.js, Tests in tests/classes.test.html.
+- Schweife (Geistfüchsin, 0.5): Werte `classes.js → foxspirit.tails`, Logik `js/systems/spiritTails.js` (`G.SpiritTails`, eine Instanz als `player.tails`/`combat.tails`/`abilities.tails`). Nicht gespeichert; `reset()` bei Wellenstart, Niederlage und Klassenwechsel. Energie nur aus eigenen Treffern/Kills (`combat` → `onHit`, keine Hindernisse), Zusatzschuss in `onBasicAttack`, Schaden über `player.getDamageMultiplier`. Verbrauch für Teil 2: `spend(n, after)`. Anzeige: Energieleiste über den Fähigkeiten (`hud.js`), Anzahl an der Figur (`foxLook.tails`).
 - Prestige: Daten in `js/data/prestige.js`, Ablauf in `performPrestige()` (main.js). `keeps`/`resets` in den Daten müssen zur Logik passen. Legendär und MIMO bleiben IMMER erhalten (Projektregel). Prestige-Boni laufen über `player.prestige`.
 
 - Klassen-Meisterschaft (ab 0.3): Daten `js/data/mastery.js`, Logik `js/systems/mastery.js` (Slice `mastery`, übersteht Prestige und „Zurücksetzen“ – `reset()` verwirft nur den laufenden Lauf, `wipe()` löscht alles). Anbindung nur über den EventBus: hört auf `waveStarted` (mit `world`, `classId`), `waveCompleted`, `enemyKilled`, `playerDamaged` (mit `maxHp`), `defeat`, `worldSwitched`, `prestige`, `runEndRequested`; meldet `runEnded`, `masteryChanged`, `masteryReward` (main.js zeigt Ergebnisse, vergibt Belohnungen über `grantReward`, gleicht Saison-Titel mit `syncMasteryTitles()` ab). Uhr über `now` austauschbar (Tests); Saisons laufen nie rückwärts (`maxTime`). Boni über `player.mastery` (Getter), 3. Talentseite über `talents.pageLock`. Test: `tests/mastery.test.html`.
@@ -123,8 +125,9 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen): `entwurf/stilprobe/artStyle.js`, `drawKit.js`,
 `foxVisuals.js`, Testseite `entwurf/stilprobe-geistfuechsin.html`.
 - **Daten** `js/data/artStyle.js` → `G.artStyle` (deepFreeze), eingebaut: `danger` (Farbrollen Gefahr), `warn` (Deckkraft, Innenrand,
-  Puls 3 Hz, `denseFrom` 24), `variant` (Ringabstände [8, 4,5], Atmen 0,6 Hz, max. 2 Plaketten, `symbolSize`). Später aus dem Entwurf
-  ergänzen: `ally`/`ui`, `figure`, `shadow`, `fox`, `feel`. Nicht wiederholen: Klassenfarben (`classes.js`), Spielerradius; Symbol-IDs
+  Puls 3 Hz, `denseFrom` 24), `variant` (Ringabstände [8, 4,5], Atmen 0,6 Hz, max. 2 Plaketten, `symbolSize`); seit C Teil 1 auch
+  `figure` (Umriss, Atmen), `shadow` und `fox` (Einheit 18, Farben inkl. Halsband, Schweif-Maße, `swing`, `awakenScale` 1,3, `glow`).
+  Später aus dem Entwurf ergänzen: `ally`/`ui`, `feel`. Nicht wiederholen: Klassenfarben (`classes.js`), Spielerradius; Symbol-IDs
   stehen nur in `drawKit.SYMBOLS`.
 - **Zeichenhilfen** `js/entities/drawKit.js` → `G.drawKit`, geladen VOR `classVisuals.js`/`enemyVisuals.js` (liest `G.artStyle` erst
   beim Zeichnen): `rgba(hex, a)` (nur `#rrggbb`; Cache Map je Farbe + Array je 0,025-Stufe, kein Schlüssel-String;
@@ -132,7 +135,8 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   `equipmentLook.circle` bleibt bewusst die Detail-Variante mit Schattierung), `circlePath`, `ring`,
   `warnCircle(ctx, x, y, r, progress, t, dense)`, `warnRect(ctx, x, y, angle, len, halfWidth, progress, t, dense)`,
   `warnCone(ctx, x, y, angle, half, r, progress, t, dense)`, `variantRing(ctx, x, y, r, t)`, `variantSymbols(ctx, x, y, ids, n)`,
-  `prewarm(G.enemies)` (in `main.js` beim Start), `SYMBOLS` (fast, shield, frenzy, explode, split, heal).
+  `prewarm(G.enemies)` (in `main.js` beim Start), `SYMBOLS` (fast, shield, frenzy, explode, split, heal); seit C Teil 1 `outline`,
+  `shadow`, `glowSprite`/`groundGlow` (radiales Sprite je Farbe, gecacht) und `sigil` (Zeichenkreis).
 - **Warnungen:** alle Gegner-Vorwarnungen (`drawTelegraph`: Nahkampf Kreis/Kegel, Ansturm, Explosion, Wirbel-Orte, Druckwelle) und
   Bodenflächen (`drawGroundAoe`, damit auch Welt-Einschläge) nutzen `warn*`. `dense` = ab `warn.denseFrom` gleichzeitigen Warnungen
   (`enemySystem.dense`, einmal je Tick in `update`): ohne orangen Rand und Fortschrittsring, Füllung +0,06 – nötig für die 12-ms-Grenze
@@ -145,9 +149,13 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
 - **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe/Ringe nur in Sprites), Zustand des Canvas
   zurücksetzen (`globalAlpha` des Aufrufers übernehmen; `lineCap`/`lineJoin`/Mischmodus zurück), nur zeichnen, nie Zustand verändern.
 - **Noch zusammenzulegen (Etappe C):** Gegnerschatten → `drawKit.shadow`.
-- **Geistfüchsin (Etappe C):** `drawFoxSpirit` wird `DRAWERS.foxspirit` in `classVisuals.js` (gleiche Signatur + `look`), Boden-
-  ebene (`drawGround`: Schein, Zeichenkreis, Schatten) unter den Gegnern. `look` (Schweife, `swing`/`swingV`, `moving`, `time`,
-  `awaken`) lebt am Spieler und wird nur in `update(dt)` über `updateLook(look, dt, vx, vy, facing, maxSpeed)` verändert.
+- **Geistfüchsin (eingebaut C Teil 1):** `DRAWERS.foxspirit` in `classVisuals.js` (`drawFoxSpirit(ctx, def, r, progress, swing,
+  look, gear)`, inkl. `awakenScale` und Atmen), Bodenebene `GROUND_DRAWERS` (`drawGround`: Schein, Zeichenkreis ab 9 Schweifen,
+  Schatten) über `player.renderGround` unter den Gegnern. `player.foxLook` (Schweife, `grow`, `swing`, `moving`, `time`, `awaken`;
+  nicht `player.look` = Ausrüstung) entsteht in `setClass` über `classVisuals.createLook()` und wird nur in `update(dt)` über
+  `updateLook(look, dt, vx, vy, facing, maxSpeed)` verändert (dt gekappt). Die Figur wird live gezeichnet (kein Körper-Cache):
+  `equipmentLook.drawFox` (Auren, Flügel, Füße, Figur mit `foxGear`, Waffe `drawFoxWeapon`, Schimmer); `CLASS_WEAPON` gilt nicht
+  für sie. Trefferkreis bleibt Radius 16. Porträt: per Code aus `entwurf/portraet-geistfuechsin.js` (nie hochladen).
 - **Treffer-Stopp:** im Game Loop (`hitStop.request(s)`, `tick(dt)` liefert 0, solange gestoppt; Obergrenze/Pause aus
   `artStyle.feel.hitStop`), friert nur die Spielwelt ein (Eingabe, HUD, Kamera-Wackeln laufen weiter). Neue Einstellung
   `hitStop` (Standard an) über `settings`/`applySettings()`; der `settings`-Slice ergänzt fehlende Werte mit dem Standard.

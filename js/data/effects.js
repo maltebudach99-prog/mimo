@@ -25,6 +25,9 @@
     aura: { shape: 'circle', life: [0.6, 1], speed: [6, 16], size: [1.5, 3], gravity: -40, drag: 1, colors: null, glow: true },
     spawn: { shape: 'circle', life: [0.3, 0.6], speed: [40, 110], size: [2, 3.5], gravity: 0, drag: 3, colors: ['#9b59ff', '#c58bff', '#3a1f60'], glow: true },
     soul: { shape: 'circle', life: [0.5, 1.0], speed: [10, 40], size: [1.5, 3], gravity: -50, drag: 1.5, colors: ['#8f6bff', '#6fd3ff', '#5b2a9e'], glow: true },
+    // Geistfüchsin (0.5): türkis-weißes Fuchsfeuer, nie rot/orange (Stilblatt 11.3)
+    foxfire: { shape: 'circle', life: [0.4, 0.8], speed: [8, 26], size: [1.2, 2.4], gravity: -45, drag: 1.4, colors: ['#5fe3f0', '#dffbff', '#9fe9f5'], glow: true },
+    spiritSpark: { shape: 'line', life: [0.18, 0.38], speed: [110, 240], size: [4, 7], gravity: 0, drag: 4, colors: ['#dffbff', '#5fe3f0', '#ffffff'], glow: true },
     confetti: { shape: 'square', life: [0.8, 1.4], speed: [80, 200], size: [2.5, 4], gravity: 220, drag: 1.5, colors: ['#ffd23f', '#5ee08a', '#ff7ad9', '#7fe3ff', '#ff7a1a'] },
   };
 
@@ -41,6 +44,7 @@
     arcane: { color: '#2fd6c4', glow: '#ffd27a', trail: null, impact: 'arcaneSpark' }, // Magier: Türkis und Gold
     void: { color: '#127477', glow: '#e0b04a', trail: 'voidSmoke', impact: 'voidSmoke' }, // Magier: Schattenkugel, Schwarzes Loch
     force: { color: '#7fe3ff', glow: '#c58bff', trail: null, impact: 'spark' }, // magische Kraft der anderen Klassen
+    spirit: { color: '#5fe3f0', glow: '#dffbff', trail: 'foxfire', impact: 'spiritSpark' }, // Geistfüchsin: Fuchsfeuer, Geistbrand (türkis)
     poison: { color: '#7ddc3a', glow: '#b6ff3a', trail: null, impact: 'leaf' },
     rainbow: { color: 'rainbow', glow: '#ff7ad9', trail: 'rainbow', impact: 'rainbow' },
   };
@@ -58,6 +62,7 @@
     sicEm: 'physical', thornWhip: 'nature', spearThrow: 'physical', ferocity: 'physical',
     packCall: 'nature', warHorn: 'physical', snareNet: 'nature', wildBond: 'nature',
     warBanner: 'physical', huntMoon: 'force',
+    foxTrail: 'spirit', tailWhip: 'spirit', foxRoar: 'spirit', spiritEmber: 'spirit', // Geistfüchsin (0.5)
     phaseJump: 'arcane', winterStorm: 'ice', sacrifice: 'shadow', beastForm: 'nature', // durch Talente freigeschaltet
   };
 
@@ -86,6 +91,8 @@
     attack_mage: { group: 'sfx', type: 'sine', f: [880, 330], d: 0.16, v: 0.25, noise: 0.15, minGap: 0.05 },
     attack_warrior: { group: 'sfx', type: 'noise', f: [1800, 400], d: 0.14, v: 0.3, minGap: 0.05 },
     attack_ranger: { group: 'sfx', type: 'triangle', f: [520, 360], d: 0.1, v: 0.25, minGap: 0.05 },
+    attack_foxspirit: { group: 'sfx', type: 'sine', f: [1180, 760], d: 0.12, v: 0.18, noise: 0.08, minGap: 0.05 }, // Geistfunke: helles Glöckchen
+    tailGrow: { group: 'sfx', type: 'triangle', f: [700, 1400], d: 0.22, v: 0.2, minGap: 0.1 },                    // neuer Schweif
     hit: { group: 'sfx', type: 'noise', f: [2500, 900], d: 0.05, v: 0.18, minGap: 0.035 },
     crit: { group: 'sfx', type: 'square', f: [660, 220], d: 0.09, v: 0.18, noise: 0.3, minGap: 0.05 },
     enemyDeath: { group: 'sfx', type: 'sine', f: [300, 80], d: 0.18, v: 0.25, noise: 0.2, minGap: 0.04 },

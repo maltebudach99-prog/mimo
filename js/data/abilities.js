@@ -458,6 +458,80 @@
     },
   ];
 
+  // Geistfüchsin „Mondschweif“ (0.5, Entwurf docs/klassen/neunschweif.md). Teil 1: vier Fähigkeiten aus vorhandenen Bausteinen;
+  // Mondbann, Geistkugel und das Erwachen folgen in Etappe C Teil 2. Effekte eisblau/weiß, Element 'spirit' (Geistbrand = Brennen in Türkis).
+  // perTail: Werte je Schweif (js/systems/spiritTails.js, angewandt beim Wirken): add = additiv je Schweif (ganzzahlige Felder
+  // wie hits werden abgerundet), mult = Anteil je Schweif (0.04 = +4 %)
+  const foxspirit = [
+    {
+      id: 'foxTrail', icon: '🦊', color: '#5fe3f0', unlockLevel: 2,
+      get name() { return G.t('ability.foxTrail.name'); },
+      get description() { return G.t('ability.foxTrail.text'); },
+      type: 'buff', cooldown: 8, manaCost: 15,
+      // Sprint + Spur: alle trailEvery s eine Bodenfläche (Radius trailRadius) für trailDuration s, trifft alle trailTick s
+      params: {
+        duration: 1.2, moveSpeedMult: 1.6,
+        trailEvery: 0.1, trailRadius: 30, trailDuration: 3, trailTick: 0.5, damage: 7, effects: { burn: { dps: 6, duration: 2 } },
+      },
+      perRank: { damage: 0.15, cooldown: -0.04 },
+      perTail: { add: { trailDuration: 0.2 } },
+      milestones: {
+        3: { get text() { return G.t('ability.foxTrail.rank3'); }, changes: { trailRadius: 10 } },
+        5: { get text() { return G.t('ability.foxTrail.rank5'); }, changes: { duration: 0.6 } },
+      },
+    },
+    {
+      id: 'tailWhip', icon: '🌀', color: '#9fe9f5', unlockLevel: 3,
+      get name() { return G.t('ability.tailWhip.name'); },
+      get description() { return G.t('ability.tailWhip.text'); },
+      type: 'melee', cooldown: 6, manaCost: 18,
+      params: { damage: 40, range: 120, arc: 180, hits: 1, strikeInterval: 0.14, knockback: 260 },
+      perRank: { damage: 0.15, range: 5 },
+      perTail: { add: { hits: 1 / 3 } }, // Schläge = 1 + Schweife ÷ 3 (1–4)
+      milestones: {
+        3: { get text() { return G.t('ability.tailWhip.rank3'); }, changes: { effects: { slow: { factor: 0.6, duration: 1.5 } } } },
+        5: { get text() { return G.t('ability.tailWhip.rank5'); }, changes: { range: 30 } },
+      },
+    },
+    {
+      id: 'foxRoar', icon: '📣', color: '#5fe3f0', unlockLevel: 5,
+      get name() { return G.t('ability.foxRoar.name'); },
+      get description() { return G.t('ability.foxRoar.text'); },
+      type: 'melee', cooldown: 12, manaCost: 25,
+      // fx 'wave' = Schockwelle statt Hieb; shieldBreak 2 = Schilde der Entfesselten brechen doppelt so schnell;
+      // stun.bossSlow = Bosse/Mini-Bosse werden statt betäubt verlangsamt
+      params: {
+        damage: 45, range: 230, arc: 70, hits: 1, strikeInterval: 0.1, knockback: 200, fx: 'wave', shieldBreak: 2,
+        effects: { stun: { duration: 1, bossSlow: { factor: 0.5, duration: 2 } } },
+      },
+      perRank: { damage: 0.12, range: 6 },
+      perTail: { mult: { range: 0.04 } },
+      milestones: {
+        3: { get text() { return G.t('ability.foxRoar.rank3'); }, changes: { arc: 25 } },
+        5: { get text() { return G.t('ability.foxRoar.rank5'); }, changes: { effects: { stun: { duration: 1.5, bossSlow: { factor: 0.5, duration: 2.5 } } } } },
+      },
+    },
+    {
+      id: 'spiritEmber', icon: '✴️', color: '#5fe3f0', unlockLevel: 7,
+      get name() { return G.t('ability.spiritEmber.name'); },
+      get description() { return G.t('ability.spiritEmber.text'); },
+      type: 'buff', cooldown: 15, manaCost: 30,
+      // Aura über die Dauer: alle pulseInterval s Schaden im Radius pulseRadius; heilt je brennendem Gegner darin
+      // healPerBurning × max. Leben, höchstens healMax je Puls
+      params: {
+        duration: 6, aura: '#5fe3f0',
+        pulseRadius: 110, pulseInterval: 0.5, damage: 9, effects: { burn: { dps: 8, duration: 2 } },
+        healPerBurning: 0.003, healMax: 0.012,
+      },
+      perRank: { damage: 0.12, pulseRadius: 5 },
+      perTail: { mult: { pulseRadius: 0.05 } },
+      milestones: {
+        3: { get text() { return G.t('ability.spiritEmber.rank3'); }, changes: { pulseRadius: 20 } },
+        5: { get text() { return G.t('ability.spiritEmber.rank5'); }, changes: { duration: 2 } },
+      },
+    },
+  ];
+
   // Normalangriff: verändert die Werte aus js/data/classes.js (attack)
   const basicUpgrades = {
     mage: {
@@ -503,6 +577,16 @@
         2: { text: 'Mehr Reichweite (+20)', changes: { range: 20 } },
         3: { text: 'Breiterer Hieb (+25°)', changes: { arcDegrees: 25 } },
         5: { text: 'Blutung (8/s)', changes: { effects: { bleed: { dps: 8, duration: 3 } } } },
+      },
+    },
+    foxspirit: {
+      icon: '🔹', color: '#5fe3f0',
+      get name() { return G.t('ability.spiritSpark.name'); },
+      perRank: { damage: 0.07, cooldown: -0.02 },
+      milestones: {
+        2: { get text() { return G.t('ability.spiritSpark.rank2'); }, changes: { projectile: { range: 100 } } },
+        3: { get text() { return G.t('ability.spiritSpark.rank3'); }, changes: { projectile: { pierce: 1 } } },
+        5: { get text() { return G.t('ability.spiritSpark.rank5'); }, changes: { count: 1, spread: 10 } },
       },
     },
   };
@@ -655,7 +739,7 @@
     },
   };
 
-  const byClass = { mage, warrior, ranger, necromancer, beastmaster };
+  const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit };
   const byId = {};
   for (const classId of Object.keys(byClass)) {
     for (const a of byClass[classId]) {

@@ -45,6 +45,7 @@
       // Wiederverwendetes Optionsobjekt für Normalangriffe (keine Allokation pro Angriff)
       this._basicOpts = { critChance: 0, critMultiplier: 1, guaranteedCrit: false, effects: null, extraCritMult: 0, executeThreshold: 0, executeMultiplier: 1, source: 'basic' };
       this.talentFx = null; // optional: G.TalentEffectSystem (Talent-Schaden und -Auslöser)
+      this.tails = null;    // optional: G.SpiritTails (Geistfüchsin: Geistenergie, zusätzliches Fuchsfeuer)
       this.onTrail = null;  // (trailSpec, x, y) – Bodenspur von Geschossen (Talente)
       this.onImpact = null; // ({ spec, x, y, damage, dirX, dirY, target }) – Wirkung beim Aufprall (Talente)
       // Schaden aus passiven Item-Effekten löst selbst keine weiteren Effekte aus (noProc)
@@ -121,6 +122,7 @@
           }
         }
       }
+      if (this.tails && attack.type === 'projectile') this.tails.onBasicAttack(this, player, damage, opts); // zusätzliches Fuchsfeuer
       if (this.talentFx) this.talentFx.onBasicAttack(); // z. B. „jeder 3. Normalangriff“
     }
 
@@ -168,7 +170,7 @@
       const amount = Math.round(baseDamage * mult);
       const wasAlive = target.isAlive();
       target.lastHitSplash = !!opts.splash;
-      target.takeDamage(amount);
+      target.takeDamage(amount, opts.shieldBreak || 1); // shieldBreak: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       if (opts.effects && target.applyStatus && target.isAlive()) this.applyStatusFromPlayer(target, opts.effects, opts);
       this.damageNumbers.spawn(target.x, target.y - target.radius - 6, crit || executing ? `${amount}!` : String(amount), crit || executing ? 'crit' : 'normal');
       const pl = this.player;
@@ -192,6 +194,7 @@
         const ls = pl.getLifesteal();
         if (ls > 0) pl.heal(amount * ls);
         if (pl.equipment) this._itemProcs(target, amount, crit, killed);
+        if (this.tails) this.tails.onHit(target, killed, opts.source); // Geistfüchsin: Geistenergie aus eigenen Treffern/Kills
       }
       if (talentHit) this.talentFx.onHit(target, amount, crit, killed, opts);
       else if (this.talentFx && opts.source === 'ally') this.talentFx.onAllyHit(target, amount, crit, killed, opts);
@@ -208,7 +211,7 @@
       }
       const s = this._statusScratch || (this._statusScratch = {
         burn: { dps: 0, duration: 0, stacks: 0 }, poison: { dps: 0, duration: 0, stacks: 0 }, bleed: { dps: 0, duration: 0, stacks: 0 },
-        slow: { factor: 1, duration: 0 }, stun: { duration: 0, freeze: false }, mark: null,
+        slow: { factor: 1, duration: 0 }, stun: { duration: 0, freeze: false, bossSlow: null }, mark: null,
       });
       const out = this._statusOut || (this._statusOut = {});
       for (const k in out) out[k] = undefined;
@@ -240,6 +243,7 @@
       if (effects.stun) {
         s.stun.duration = effects.stun.duration * (1 + pl._talent('stunDuration'));
         s.stun.freeze = !!effects.stun.freeze;
+        s.stun.bossSlow = effects.stun.bossSlow || null; // Bosse/Mini-Bosse: verlangsamt statt betäubt (Fuchsgebrüll)
         out.stun = s.stun;
       }
       if (effects.mark) {

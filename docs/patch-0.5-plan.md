@@ -368,7 +368,13 @@ Abgrenzung beachten: keine zurückkehrende Kugel + Bezaubern + drei kreisende Fu
 - Schweife verbrauchen/sparen: Fähigkeiten mit Verbrauch klar markieren (Anzeige an der Figur + Fähigkeitsleiste).
 - Erwachen: Porträt-Einblendung (ca. 0,5 s, abschaltbar), goldener Zeichenkreis, eisblaue Effekte.
 
-**Teil 3 – Talentbäume, Meisterschaft, Balance**
+**Teil 3 – Spielgefühl (eingeschoben 04.12.2026, damit Teil 1 nicht zu groß wird; Liste aus Etappe A freigegeben)**
+- Für alle Klassen: Treffer-Aufblitzen, Treffer-Stopp (Einstellung), Tod in Funken, Licht am Boden in dunklen Welten
+  (Abdunklung ab Effektqualität Mittel), Gegnerschatten über drawKit.
+- Nur Geistfüchsin (andere Klassen 0.6): Pinselstrich-Effekte, Zauberlichter, verblassende Bodenspuren.
+- Budget je Effektqualität, gemessen gegen volles Spielfeld bei 1280×720 (Grenze 12 ms).
+
+**Teil 4 – Talentbäume, Meisterschaft, Balance** (früher Teil 3)
 - 3 Bäume (Fuchsfeuer, Trugbild, Erwachen), 6 Ebenen, Schlüsselsteine, Ultimativ als 4. Wahl auf Ebene 6 – Umfang wie die
   anderen Klassen (ca. 45–47 Talente). Katalog vorher als Liste dem Nutzer zeigen (wie `docs/talentkatalog-0.2.md`).
 - Meisterschaft: Noten, Marken, Titel, Abzeichen für die neue Klasse.
@@ -377,7 +383,87 @@ Abgrenzung beachten: keine zurückkehrende Kugel + Bezaubern + drei kreisende Fu
   Erwachen nicht übermächtig, Sparen muss sich lohnen, Ausgeben auch.
 - Texte über `G.t()` (Deutsch mit Umlauten), Patchnotes.
 
-**Abnahme je Teil:** Nutzer spielt die Klasse; nach Teil 3 Spieltest Wald → Sturmgipfel → MIMO.
+**Abnahme je Teil:** Nutzer spielt die Klasse; nach Teil 4 Spieltest Wald → Sturmgipfel → MIMO.
+
+### Zwischenschritt vor C Teil 1: echter 0.4-Spielstand als Fixture (klein, eigener Prompt)
+
+Mitspieler-Stand vom 04.12.2026 (`Ausgaben/spielstand-0.4-mitspieler-waldlaeufer28-mimo.mbsave`): 0.4, Format 17, Waldläufer
+Stufe 28, Prestige 0, **46 Minuten Spielzeit**, alle 7 Endbosse inkl. MIMO-Wächter besiegt, MIMO Welle 13, 17 Legendär + 1 MIMO
+(Unikat „Prisma des Ewigen“), legendäre Sandalen (Umbenennung!), 16 Talentpunkte, Meisterschaft Stufe 3. Kein Prestige, keine
+Verbesserungen, kein Crafting → ersetzt den eigenen weit gespielten Stand des Nutzers nur teilweise.
+
+```text
+Lies docs/uebergabe.md, sonst nichts auf Vorrat. Kleine Aufgabe vor Etappe C Teil 1:
+
+Echter 0.4-Spielstand eines Mitspielers liegt in Ausgaben/spielstand-0.4-mitspieler-waldlaeufer28-mimo.mbsave (Format 17,
+Waldläufer 28, alle 7 Endbosse, MIMO Welle 13, Legendär-Sandalen, MIMO-Unikat „Prisma des Ewigen“).
+1. Lokal im privaten Fenster importieren: Migration 17 → 18 prüfen (Welt, Welle, Trophäen/Bosse, Talente, Meisterschaft,
+   Quests/Titel, jedes Legendär-/MIMO-Item, „Flinke Sandalen des Windes“ heißt danach „Flinke Schleichschuhe des Windes“,
+   Zähler „Entfesselte besiegt“ = 0).
+2. Anonymisierte Fixture tests/fixtures/save-v0.4.js (Zeitstempel verfremden, Rest unverändert, nie mehr ändern) + Test in
+   release.test (Werte nur als Mindestwerte). Die Felder der Fixture mir VOR dem Commit zeigen und auf OK warten.
+3. Team: speicher-waechter prüft Migration und Fixture; tester: run-tests.ps1 -Only release,save,items.
+4. Commit auf patch/0.5 (publish.ps1 -Message "0.5: echter 0.4-Spielstand als Test-Fixture"), docs/uebergabe.md kurz
+   aktualisieren, danach auflisten, was geändert wurde.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+### Prompt Etappe C Teil 1 (in VS Code nach `/clear`, wenn B Teil 2 abgenommen ist; Punkt 0 vom Nutzer am 04.12.2026 entschieden)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe C“, Teil 1), sonst nichts auf Vorrat. Für diese Aufgabe
+zusätzlich: docs/klassen/neunschweif.md (ganz), docs/technik.md Abschnitt 5 (Checkliste neue Klasse) und Abschnitt 9
+„Zeichenhilfen“, docs/art-direction.md 12.1, entwurf/stilprobe/foxVisuals.js (freigegebene Figur, Runde 3).
+
+Etappe C Teil 1 – Geistfüchsin „Mondschweif“ spielbar (ID foxspirit, nie ändern).
+
+0. Vorab aus Etappe B (Entscheid des Nutzers):
+   a) Belohnung der Entfesselten (×1,5 XP/Glüglü, ×1,25 Beute-Chance) bleibt wie eingebaut.
+   b) Tempo-Kappe: greift NACH den Eigenschaften. Normale Gegner wie bisher höchstens 90 % der langsamsten Klasse; Entfesselte
+      mit „schnell“/„rasend“ dürfen höchstens 100 % der langsamsten Klasse erreichen (nie schneller als ein Spieler). Wert als
+      Daten, Test in balance/enemies.
+   c) Halbe Zählung bleibt 0,5. Gestapelte Explosionen in MIMO: nicht ändern, in Etappe E nach Spieltest beobachten.
+   d) Prüfen: Im Kontaktbogen B2 (Ausgaben/0.5-b2-kontaktbogen.png, Bild „80 Gegner NACHHER“, rechter Rand) steht noch ein
+      Name „Entfesselter S…“. Ursache finden (Sonderfall Elite/Fernkämpfer/Rand?) und beheben, falls es ein Fehler ist.
+1. Klassendaten nach Checkliste technik.md 5: Werte, Auswahl im Titelbildschirm + Charaktervorschau (auch schräg mit Gesicht wie
+   die anderen), Porträt im Stil aus Etappe A, Klassentitel. Texte über G.t().
+2. Figur: freigegebene Zeichnung aus entwurf/stilprobe/foxVisuals.js sauber nach js/ übernehmen (über drawKit/artStyle, keine
+   zweite Zeichenwelt), offene Hinweise aus docs/uebergabe.md „Offen für Etappe C“ umsetzen (Kragen A fest verdrahten,
+   awakenScale in drawFoxSpirit, look als Parameter durch classVisuals.draw, dt begrenzen). Schweife fächern sich auf, Anzahl
+   ablesbar, Nachschwingen beim Laufen, Atmen im Stand, Bodenschein. Trefferfläche Radius 16, Schweife nur Optik. Ab 7 Schweifen
+   dürfen Gegner dahinter nicht verschwinden.
+3. Kernmechanik „Schweife“ (Werte als Daten): 1 Schweif je Welle, Geistenergie aus Treffern/Kills, max. 9 (Richtwert 1 → 9 in
+   45–60 s normaler Welle), +2 % Schaden je Schweif; kleine Energieleiste in der Fähigkeitsleiste. Verbrauch (Geistkugel,
+   Erwachen) kommt in Teil 2 – Schnittstelle schon vorsehen.
+4. Fähigkeiten laut Klassenentwurf (Werte/Schweif-Bezug dort): Geistfunke (Grundangriff), Fuchsfährte, Schweifpeitsche,
+   Fuchsgebrüll (bricht Schilde der Entfesselten doppelt schnell), Geistglut (Heilung gedeckelt). Nur vorhandene Bausteine,
+   Effekte eisblau/weiß (nie rot/orange). Ränge mit der Stufe wie bei den anderen Klassen.
+5. Ausrüstung: Geisterfächer/Glöckchenstab/Fuchsmaske droppbar machen, items.js stats[].classes um foxspirit ergänzen
+   (Hauptwerte stimmen), Haltung/Zeichnung in equipmentLook.js (POSES); sichtbare Rüstung/Helm/Schuhe passen an die Figur.
+6. Speicher: neue Klasse in allen klassenbezogenen Slices (Talente-Seiten leer, Meisterschaft, Plätze, Titel, Statistik) –
+   CURRENT_VERSION 18 → 19 + Migration, falls nötig; alle Fixtures in release.test laden unverändert. Talentbäume und
+   Meisterschafts-Details kommen in Teil 4 – bis dahin darf nichts abstürzen (leerer Baum mit Hinweis „folgt“ ist erlaubt
+   als Zwischenstand auf dem Patch-Branch, nicht als Release).
+7. Controller und Touch funktionieren für die Klasse (Zielen, Fähigkeiten, Menüs).
+8. Kontaktbogen Ausgaben/0.5-c1-*.png: Figur 1/5/9 Schweife im Spiel (Wald, Schatten, MIMO), alle Fähigkeiten, Titelbildschirm.
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Klassenlogik, Schweif-Mechanik, Figur-Einbau, Commits.
+- daten-designer: Klassen- und Fähigkeitsdaten, Item-Anpassungen (Punkt 1, 4, 5 – nur Daten).
+- art-director: Kontaktbogen gegen Stilblatt 11–14 und freigegebene Figur (Runde 3), Abgrenzung zu den Vorbildern.
+- balance-analyst: erste Messung Geistfüchsin gegen die anderen Klassen (nur Richtwert, Feinschliff in Teil 4) + Tempo-Kappe (0b).
+- speicher-waechter: Migration 18 → 19, alle Fixtures, Slices der neuen Klasse.
+- code-pruefer: nach dem Code (IIFE, Pooling, keine Allokation, kein doppeltes System).
+- tester: run-tests.ps1 -Only classes,abilities,talents,mastery,items,title,controls,game,polish,enemies,balance,release,save,slots
+- redakteur: Patchnotes + CHANGELOG wortgleich (Neu: Geistfüchsin „Mondschweif“ – Hinweis, dass Talente folgen, erst beim
+  Release entfernen; Balance: Tempo-Kappe Entfesselte).
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 1: Geistfüchsin spielbar"), docs/uebergabe.md und
+docs/roadmap.md (Klassentabelle: in Arbeit) kurz aktualisieren, danach auflisten, was geändert wurde und wie ich es teste.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
 
 ---
 
@@ -402,6 +488,12 @@ Abgrenzung beachten: keine zurückkehrende Kugel + Bezaubern + drei kreisende Fu
 
 1. **Beobachten/Balance** (nur mit Anlass ändern, Werte vorher zeigen): Krieger am MIMO-Wächter (Nahkampf), Tödliches Gespann
    (`ofBasic 2`), Blutmond 0,15 – Rückmeldungen der Spieler zu 0.4 und der echte Spielstand aus Etappe 0 als Grundlage.
+   **Befund 04.12.2026 (echter 0.4-Stand, Waldläufer):** ein neuer Spieler hat in **46 Minuten** mit Stufe 28, ohne Prestige und
+   ohne Verbesserungen alle 7 Welten durchgespielt und den MIMO-Wächter besiegt (je Welt nur bis Welle ~10–12, Wald/Vulkan ~18).
+   Widerspricht dem Wunsch „MIMO wirklich schwer“ und ist für Steam (Spieldauer) wichtig. balance-analyst misst mit diesem Stand:
+   Wie schnell erreicht man MIMO je Klasse? Ist der Waldläufer klar vorn (passt zur Messung aus 0.4, dort schaffte nur er den
+   Wächter)? Vorschläge (z. B. Freischaltung der nächsten Welt, MIMO-Wächter-Werte) nur zeigen, nichts ohne OK ändern; Drop-Raten
+   bleiben (Beschluss). Gestapelte Explosionen der Entfesselten in MIMO hier ebenfalls prüfen.
 2. **Controller Xbox / Steam Deck:** nur testen, wenn das Gerät vorhanden ist; sonst weiter nicht zusagen. „Datei wählen“ (Import)
    per Controller prüfen.
 3. **`publish.ps1`:** Hotfix-Branch von `main` (`patch/X.Y.Z`) bis zum Release unterstützen; Löschen online ermöglichen

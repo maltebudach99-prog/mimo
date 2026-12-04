@@ -147,8 +147,54 @@
       summons: Object.freeze({ beast: 'beastWolf' }),
       colors: Object.freeze({ body: '#6b4a2e', trim: '#d9b38c', accent: '#4f7a3a', outline: '#2a1a0e', glow: '#ffb36b' }),
     }),
+
+    // Klasse 6 (0.5): interne ID foxspirit – nie ändern. Entwurf: docs/klassen/neunschweif.md, Figur: artStyle.fox
+    foxspirit: Object.freeze({
+      id: 'foxspirit',
+      portrait: 'assets/portraets/foxspirit.jpg',
+      // Texte aus js/data/lang/de.js (Schlüssel class.foxspirit.*); Getter, damit ein späterer Sprachwechsel greift
+      get name() { return G.t('class.foxspirit.name'); },
+      get description() { return G.t('class.foxspirit.text'); },
+      get traits() { return [G.t('class.foxspirit.trait1'), G.t('class.foxspirit.trait2'), G.t('class.foxspirit.trait3')]; },
+      stats: Object.freeze({
+        maxHp: 95,
+        armor: 3,
+        speed: 235,
+        maxMana: 100,
+        manaRegen: 13,
+        critChance: 0.07,
+        critMultiplier: 1.6,
+      }),
+      attack: Object.freeze({
+        type: 'projectile',
+        damageType: 'magic',
+        damage: 21,
+        cooldown: 0.42,
+        manaCost: 6,
+        animTime: 0.22,
+        projectile: Object.freeze({ kind: 'foxfire', speed: 640, radius: 7, range: 640, splashRadius: 0, element: 'spirit' }),
+      }),
+      // Kernmechanik „Schweife“ (js/systems/spiritTails.js): jede Welle beginnt mit start, eigene Treffer/Kills laden Geistenergie,
+      // je energyPerTail wächst ein Schweif bis max. Jeder Schweif: +damagePerTail Schaden. extraShot: je Schweif chancePerTail
+      // auf ein zusätzliches zielsuchendes Fuchsfeuer beim Grundangriff (damage = Anteil am Grundangriff).
+      // Richtwert: 1 → 9 in 45–60 s einer normalen Welle (Messung balance-analyst).
+      tails: Object.freeze({
+        start: 1,
+        max: 9,
+        energyPerTail: 100,
+        hitEnergy: 3,
+        abilityHitEnergy: 1, // Treffer von Fähigkeiten (Flächen/Mehrfachtreffer); Messung C1: mit 3 nur 9–33 s bis 9 Schweife
+        killEnergy: 8,
+        damagePerTail: 0.02,
+        extraShot: Object.freeze({ chancePerTail: 0.06, damage: 0.5, spec: Object.freeze({ kind: 'foxfireSmall', speed: 520, radius: 5, range: 720, homing: 7, element: 'spirit' }) }),
+      }),
+      colors: Object.freeze({
+        body: '#eef0f6', trim: '#e2b84a', accent: '#5fe3f0', outline: '#0b0c10', glow: '#5fe3f0',
+        cosmic: Object.freeze({ light: '#3fb8c8', dark: '#0d2a3a', cloth: '#123848', cape: '#0d2a3a', plate: '#1d5466' }),
+      }),
+    }),
   });
 
   // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional) · Reihenfolge in der Klassenauswahl
-  G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster']);
+  G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster', 'foxspirit']);
 })();

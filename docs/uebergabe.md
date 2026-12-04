@@ -21,7 +21,7 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.5`** in `mimo` (`$devBranch` in `publish.ps1`; angelegt aus `main` nach dem Release). `patch/0.4` ist erledigt.
-- Speicherformat `CURRENT_VERSION` 18 (live: 17; Etappe C braucht dann 18 → 19); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Speicherformat `CURRENT_VERSION` 18 (live: 17; C Teil 1 brauchte kein neues Format); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
@@ -33,6 +33,27 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 **Voller Fokus auf Mobil kommt erst mit der App nach 1.0.** Bis dahin kein Handy-Feinschliff und keine Handy-Testpunkte für 0.4.
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
+
+## Etappe C Teil 1 – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe C Teil 1: Geistfüchsin spielbar“)
+- Beschlüsse Punkt 0: Belohnung bleibt, `eliteShare` 0,5 bleibt, **Tempo-Kappe nach den Eigenschaften** (`affixData.speedCapFactor` 1 ×
+  langsamste Klasse; normale Gegner weiter 0,9; Test in `enemies`). 0d: „Entfesselter S…“ im B2-Kontaktbogen ist nur der Rand der
+  VORHER-Kachel – kein Fehler.
+- Geistfüchsin `foxspirit` spielbar: Daten classes/abilities/effects/items (Waffen erbeutbar, MIMO-Unikat `moonBell` „Glöckchen des
+  Mondschweifs“ = **Vorschlag**), Meisterschaftstitel „Mondfürst/Mondfürstin“ (**Vorschlag**), Figur live in classVisuals/equipmentLook,
+  Schweife `js/systems/spiritTails.js` (Energieleiste im HUD), Porträt per Code (`entwurf/portraet-geistfuechsin.js` → `assets/portraets/foxspirit.jpg`).
+  Neue Bausteine: `docs/technik.md` Abschnitte 4, 5, 9. Kein neues Speicherformat (bleibt 18; speicher-waechter: sicher).
+- Balance (balance-analyst): `abilityHitEnergy` 1 (statt 3) → 1 → 9 Schweife in Welle 18 ≈ 46–47 s, Welle 24 25–49 s; frühe Wellen
+  (bis 12) enden bei 4–5 Schweifen. DPS bei 9 Schweifen ≈ 78 (Magier 61,5) → beobachten, Hebel `extraShot.damage` 0,5 → 0,4.
+  Geistglut-Heilung ok, mit Abklingzeit-Verkürzung prüfen (`healMax` 0,012 → 0,010 möglich).
+- art-director: Figur/Schweife/Halsband/Sichtbarkeit ab 7 Schweifen bestanden; nachgebessert: Fuchsfährte als Pfotenspur, Fuchsgebrüll
+  heller/dicker, Porträt (Fuchsohren, Schweife sichtbar, kein Rot, leuchtende Augen). Bunte Funken in den Bildern = zufällige
+  legendäre Test-Items. Offen (niedrig): MIMO-Seltenheitsring hat Orange-Segmente.
+- code-pruefer: keine Muss-Funde; erledigt: Spur-Objekt je Wirken neu. Offen „kann“: `ha()`-Farbstrings je Bild in Zonen/Auren cachen.
+  `spend()`/`active()` von SpiritTails sind für Teil 2 (Geistkugel/Erwachen) vorgesehen.
+- Tests: 21 Seiten 520/520 grün (neu: Tempo-Kappe in `enemies`, Füchsin-Stand Export/Import in `release`).
+- Bilder: `Ausgaben/0.5-c1-kontaktbogen.png`, `0.5-c1-figur-1-5-9.png`.
+- **Nächster Schritt:** Abnahme durch den Nutzer (Namen-Vorschläge bestätigen), dann Etappe C Teil 2 (Talente, Geistkugel/Erwachen
+  über `tails.spend`).
 
 ## Etappe B Teil 2 – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe B Teil 2: …“)
 - Neue Eigenschaften explodiert/teilt sich/heilt (Details `docs/technik.md` Abschnitt 3 „Teil 2“), gesperrte Paare heal+shield,

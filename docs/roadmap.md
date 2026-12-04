@@ -28,7 +28,7 @@ Stand: 04.12.2026 · Live-Version: 0.4 (Tag `v0.4`) unter https://mimofantasy.de
 | 3 | Waldläufer | Fernkampf | 0.0 | fertig |
 | 4 | Nekromant | Zauber/Beschwörer | 0.1 | fertig |
 | 5 | Bestienzähmer | Nahkampf + Bestie | 0.1 | fertig |
-| 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
+| 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | **in Arbeit** (C Teil 1 fertig 04.12.2026: spielbar ohne Talente; Teil 2: Talente, Geistkugel/Erwachen) · freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
 | 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.7 | Entwurf (`docs/klassen/paladin.md`) |
 | 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.8 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
 
@@ -106,6 +106,10 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - **Steam-Shopseite online** (Titelbild, Screenshots, Trailer, Beschreibung) → **Wunschlisten sammeln**
 - Internationalen Titel/Untertitel festlegen
 - Shopseite zeigt Turm und einen Dungeon-Teaser (`docs/beschluss-turm-dungeons.md`)
+- **Kontakt-Mail reparieren** (Fund 04.12.2026, Nutzer erledigt es selbst in IONOS/Formdall, kein Spielcode): `info@mimofantasy.de` ist bei
+  IONOS nur eine Weiterleitung ans GMX-Postfach; GMX lehnt weitergeleitete Mails wegen DMARC ab (Mail und Kontaktformular eines Mitspielers
+  kamen nicht an). Lösung: info@ als echtes IONOS-Postfach (in GMX/App abrufen), Formdall-Empfänger und Zustellprotokoll prüfen, Test von
+  fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
 
 ### 0.7 – Paladin & Steam-Integration
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`)

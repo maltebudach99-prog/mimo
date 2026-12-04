@@ -305,7 +305,10 @@
             env2.player.maxMana = env2.player.mana = 9999;
             env2.abilities.tryCast(learnMax(env2, def.id), aim);
             const b = env2.player.buffs;
-            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0, `${def.id}: keine Stärkung`);
+            // Tempo (Fuchsfährte) und Auren (Geistglut) zählen auch als Stärkung
+            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0 || b.moveSpeedMult !== 1 || !!b.aura, `${def.id}: keine Stärkung`);
+            // Puls-Aura (Geistglut): trifft Ziele in der Nähe
+            if (def.params.pulseInterval) assert(targets.some((t) => t.hp < t.maxHp), `${def.id}: Puls trifft nicht`);
           } else if (def.type === 'dash') {
             assert(Math.hypot(env.player.x - px, env.player.y - py) > 200, `${def.id}: keine Bewegung`);
           } else {

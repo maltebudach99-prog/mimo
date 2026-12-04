@@ -233,9 +233,12 @@
       }
     });
 
-    test('Talentbäume: alle 5 Klassen haben je 3 vollständige Bäume (225 Talente + 3 je Klasse mit Ultimativer)', () => {
+    // Geistfüchsin (foxspirit): Talentbäume folgen in 0.5 Etappe C Teil 4 – bis dahin die einzige Klasse ohne Bäume
+    const TREE_CLASSES = G.classOrder.filter((c) => TD.byClass[c]);
+    test('Talentbäume: die ersten 5 Klassen haben je 3 vollständige Bäume (225 Talente + 3 je Klasse mit Ultimativer)', () => {
       assert(Object.keys(TD.byId).length === 225 + 3 * Object.keys(AD.ultimates).length, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
-      for (const c of G.classOrder) {
+      assert(G.classOrder.filter((c) => !TD.byClass[c]).join() === 'foxspirit', 'ohne Bäume: ' + G.classOrder.filter((c) => !TD.byClass[c]).join());
+      for (const c of TREE_CLASSES) {
         assert(TD.byClass[c] && TD.byClass[c].length === 3, c + ': ' + (TD.byClass[c] || []).length + ' Bäume');
       }
       return Object.keys(TD.byId).length + ' Talente insgesamt';
@@ -341,7 +344,7 @@
 
     test('Alle Klassen, alle Bäume: Ebene 6 Schlüsselstein → Ultimative (Platz 5), Seite wechseln, zurücksetzen; in der Welle gesperrt', () => {
       const out = [];
-      for (const classId of G.classOrder) {
+      for (const classId of TREE_CLASSES) {
         const env = makeEnv(classId, 90, true);
         const T = env.talents, S = env.skillTree;
         T.onChanged = () => S.sync();
@@ -367,8 +370,8 @@
     });
 
     test('Jede Klasse hat genau eine Ultimative (240 Talente); Klassen ohne Eintrag hätten keine 4. Wahl', () => {
-      assert(G.classOrder.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 240, 'Talente: ' + Object.keys(TD.byId).length);
-      for (const c of G.classOrder.filter((id) => !AD.ultimates[id])) {
+      assert(TREE_CLASSES.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 240, 'Talente: ' + Object.keys(TD.byId).length);
+      for (const c of TREE_CLASSES.filter((id) => !AD.ultimates[id])) {
         const env = makeEnv(c, 90, true);
         assert(env.skillTree.ultimateDef() === null && env.skillTree.ultimate() === null && env.skillTree.idAt(AD.ULTIMATE_SLOT) === null, c + ': Platz');
         for (const tr of TD.byClass[c]) assert(tr.tiers[5].length === 3 && !TD.byId[tr.id + '_ultimate'], tr.id);

@@ -1233,7 +1233,9 @@
       for (let k = 0; k < 3; k++) {
         const a = t * 3 + k * 2.1;
         const fy = y - r * 0.3 - ((t * 40 + k * 13) % (r * 1.2));
-        circle(ctx, x + Math.cos(a) * r * 0.6, fy, 3 + Math.sin(t * 9 + k) * 1.2, k % 2 ? 'rgba(255, 210, 63, 0.9)' : 'rgba(255, 110, 30, 0.9)');
+        // Geistbrand (Geistfüchsin): türkis-weiß statt orange – Rot/Orange gehört den Gegnern (Stilblatt 11.3)
+        const col = e.burnSpirit ? (k % 2 ? 'rgba(223, 251, 255, 0.9)' : 'rgba(95, 227, 240, 0.9)') : k % 2 ? 'rgba(255, 210, 63, 0.9)' : 'rgba(255, 110, 30, 0.9)';
+        circle(ctx, x + Math.cos(a) * r * 0.6, fy, 3 + Math.sin(t * 9 + k) * 1.2, col);
       }
     }
     if (e.poisonTime > 0) {

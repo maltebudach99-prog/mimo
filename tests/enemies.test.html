@@ -1074,6 +1074,30 @@
 
     const pickOf2 = (id) => { const ids = Object.keys(AD.list); return (ids.indexOf(id) + 0.5) / ids.length; };
 
+    test('Entfesselt: Tempo-Kappe nach den Eigenschaften (normal ≤ 90 %, schnell/rasend ≤ 100 % der langsamsten Klasse)', () => {
+      const env = makeWorld('warrior', true);
+      const { waves } = makeWaves(env);
+      const s = waves.scalingFor(999);
+      const normalCap = G.waveConfig.scaling.speedCapFactor * slowestClass;
+      const affixCap = AD.speedCapFactor * slowestClass;
+      assert(normalCap <= 0.9 * slowestClass + 1e-9 && AD.speedCapFactor <= 1, 'Kappen-Daten');
+      assert(Math.abs(s.affixSpeedCap - affixCap) < 1e-9, 'Kappe fehlt im Wellen-Kontext');
+      const plain = env.sys.spawnEnemy('goblin', 300, 300, Object.assign({}, s, { affixBlocked: true }));
+      assert(plain.speed <= normalCap + 1e-9, 'normaler Gegner ' + plain.speed);
+      env.sys.affixes = affixSys([0, pickOf2('fast'), 1]);
+      const fast = env.sys.spawnEnemy('goblin', 300, 300, s);
+      assert(fast.affixIds.indexOf('fast') >= 0, 'schnell nicht gewürfelt');
+      assert(fast.speed <= affixCap + 1e-9 && fast.speed >= plain.speed, 'schnell ' + fast.speed);
+      env.sys.affixes = affixSys([0, pickOf2('frenzy'), 1]);
+      const fr = env.sys.spawnEnemy('goblin', 300, 300, s);
+      assert(fr.affixIds.indexOf('frenzy') >= 0, 'rasend nicht gewürfelt');
+      fr.hp = fr.maxHp * 0.1;
+      env.sys.affixes.tick(fr, DT, env.sys);
+      assert(fr.frenzied && fr.speed <= affixCap + 1e-9, 'rasend ' + fr.speed);
+      env.sys.clear();
+      return `normal ${Math.round(plain.speed)}, schnell ${Math.round(fast.speed)}, rasend ${Math.round(fr.speed)} (langsamste Klasse ${slowestClass})`;
+    });
+
     test('Entfesselt: explodiert beim Tod – Warnkreis, Explosion nach der Vorwarnung, keine Kette, zählt zur Obergrenze 36', () => {
       const env = withHazards(makeWorld('warrior', false));
       env.player.maxHp = env.player.hp = 1e6;

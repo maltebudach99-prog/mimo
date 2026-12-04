@@ -417,6 +417,28 @@
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
 
+    await test('Geistfüchsin (0.5): Stand mit leeren Talentseiten lädt, spielt und übersteht Export/Import ohne Verlust', () => {
+      const raw = loadOld('foxspirit', 20, 0, null);
+      assert(g.player.classId === 'foxspirit' && g.progression.level >= 20, 'Klasse/Stufe');
+      assert(g.skillTree.slots.join() === raw.skills.slots.join(), 'Plätze ' + g.skillTree.slots.join());
+      const l = g.loop;
+      const raf = W.requestAnimationFrame;
+      W.requestAnimationFrame = () => 0;
+      try {
+        g.upgradeChoice.close && g.upgradeChoice.close();
+        l.setPaused(false, 'upgrade');
+        g.waves.startWave();
+        for (let i = 0; i < 180; i++) l._frame(l.lastTime + 1000 / 60);
+      } finally { W.requestAnimationFrame = raf; }
+      assert(g.player.tails && g.player.tails.active() && g.player.tails.count >= 1, 'Schweife fehlen');
+      const slots = g.skillTree.slots.join(), level = g.progression.level, gg = g.progression.glueglue;
+      const text = g.saveManager.exportString();
+      g.progression.glueglue = 1;
+      g.saveManager.importString(text);
+      assert(g.player.classId === 'foxspirit' && g.skillTree.slots.join() === slots && g.progression.level === level && g.progression.glueglue === gg, 'Rundreise');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+    });
+
     await test('0.3.3 (künstlich, fast leer): Stufe 1 ohne Items lädt fehlerfrei', () => {
       g.saveManager.importString(window.SAVE_V0_3_EMPTY);
       assert(g.player.classId === 'necromancer' && g.progression.level === 1 && g.inventory.count === 0 && g.waves.wave === 1, 'Stand');

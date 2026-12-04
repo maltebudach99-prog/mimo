@@ -27,6 +27,10 @@
     reward: { xp: 1.5, glueglue: 1.5, dropChance: 1.25 },
     // Elite-Quests und -Herausforderungen: ein Entfesselter zählt als halber Elite-Kill (Beschluss 0.5 Etappe B Teil 2)
     eliteShare: 0.5,
+    // Tempo-Kappe NACH den Eigenschaften „schnell“/„rasend“ (Beschluss 0.5 Etappe C): höchstens dieser Anteil vom Tempo der
+    // langsamsten Klasse – nie schneller als ein Spieler. Normale Gegner: waves.js scaling.speedCapFactor (0,9).
+    // Wer ohne Eigenschaft schon schneller ist, wird nicht langsamer.
+    speedCapFactor: 1,
     // Nie entfesselt
     exclude: {
       categories: ['boss', 'miniboss', 'elite'], // elite: hat schon eigenen Ring/Namen

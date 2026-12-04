@@ -54,6 +54,73 @@
     ctx.stroke();
   }
 
+  // ---------- Figuren (seit 0.5 Etappe C, Geistfüchsin) ----------
+  // Umriss um den aktuellen Pfad; lineJoin wird zurückgesetzt
+  function outline(ctx, width, color) {
+    const join = ctx.lineJoin;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = width || G.artStyle.figure.outlineWidth;
+    ctx.strokeStyle = color || G.artStyle.figure.outline;
+    ctx.stroke();
+    ctx.lineJoin = join;
+  }
+
+  // Schatten unter einer Figur (Maße wie der Gegnerschatten)
+  function shadow(ctx, x, y, r, scale) {
+    const s = G.artStyle.shadow;
+    const k = scale || 1;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.ellipse(x, y + r * s.offset, r * s.w * k, r * s.h * k, 0, 0, TAU);
+    ctx.fill();
+  }
+
+  // Weicher Schein: radialer Verlauf einmal je Farbe als Bild (keine Verläufe je Bild);
+  // globalAlpha des Aufrufers wird übernommen und wiederhergestellt
+  const glowSprites = new Map();
+  function glowSprite(hex) {
+    let c = glowSprites.get(hex);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, rgba(hex, 0.9));
+      gr.addColorStop(0.35, rgba(hex, 0.4));
+      gr.addColorStop(1, rgba(hex, 0));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 128);
+      glowSprites.set(hex, c);
+    }
+    return c;
+  }
+  function groundGlow(ctx, x, y, r, hex, alpha) {
+    if (alpha <= 0 || r <= 0) return;
+    const a0 = ctx.globalAlpha;
+    ctx.globalAlpha = a0 * Math.min(1, alpha);
+    ctx.drawImage(glowSprite(hex), x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = a0;
+  }
+
+  // Goldener Zeichenkreis am Boden (Erwachen bereit / Erwachen aktiv): zwei Ringe, acht Zeichen drehen sich langsam
+  function sigil(ctx, x, y, r, t, hex, alpha) {
+    if (alpha <= 0) return;
+    ring(ctx, x, y, r, hex, 0.75 * alpha, 1.5);
+    ring(ctx, x, y, r * 0.82, hex, 0.45 * alpha, 1);
+    ctx.strokeStyle = rgba(hex, 0.85 * alpha);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = t * 0.4 + (i * TAU) / 8;
+      const c = Math.cos(a), s = Math.sin(a);
+      const mx = x + c * r * 0.91, my = y + s * r * 0.91;
+      ctx.moveTo(mx - s * 3.5, my + c * 3.5);
+      ctx.lineTo(mx + c * 3, my + s * 3);
+      ctx.lineTo(mx + s * 3.5, my - c * 3.5);
+    }
+    ctx.stroke();
+  }
+
   // ---------- Vorwarnungen (Stilblatt 13): Füllung + dunkle Kontur + Rand + heller, pulsierender Innenrand ----------
   function fillAlpha(progress, dense) {
     const w = G.artStyle.warn;
@@ -279,7 +346,7 @@
     }
   }
   G.drawKit = Object.freeze({
-    rgba, circlePath, circle, ring, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
+    rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS,
   });
 })();
