@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 01.12.2026 · Live-Version: 0.3.2 (Tag `v0.3.2`) · in Arbeit: 0.4 (Branch `patch/0.4`)
+Stand: 02.12.2026 · Live-Version: 0.3.3 (Tag `v0.3.3`) unter https://mimofantasy.de/ · in Arbeit: 0.4 (Branch `patch/0.4`, Repository `mimo`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -67,19 +67,24 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 ### 0.3.1 – Balance-Hotfix – ✔ veröffentlicht 01.12.2026 (Tag `v0.3.1`)
 - ✔ Legendäre Items seltener (Ziel ca. 1 pro 10 Wellen; Gegner-Gewichte ×0,35, Welt-Bonus Legendär ×1), Kistenpreise Holz-/Legendäre Truhe angehoben
 - ✔ Gegner zäher (`balance.js` Leben ×1,2, Schaden ×1,15), Heilkugel 15 % statt 20 %
-- Grundlage: `docs/feedback-0.4.md` Abschnitt 1c
+- Grundlage: Spieltest-Feedback 0.3 (Abschnitt 1c, umgesetzt; Datei `docs/feedback-0.4.md` am 04.12.2026 gelöscht)
 
 ### 0.3.2 – Hotfix „Mehr Druck“ – ✔ veröffentlicht 01.12.2026 (Tag `v0.3.2`)
 - ✔ Standardgegner +35 % Tempo und +0,5 % pro Welle (Deckel 90 % der langsamsten Klasse), Nahkampf-Reichweite +50 %
 - ✔ Mehr Gegner gleichzeitig (28 + 1,5/Welle, max. 80), schnelleres Erscheinen, Umzingelung ab Welle 4
 - ✔ Heilung am Wellenende 10 % statt 25 %; Gegnerschaden unverändert
 
-### 0.3.3 – Umzug nach mimofantasy.de & Name „MIMO“ (keine Spieländerungen) – vorbereitet, noch nicht veröffentlicht
-- Neues Repository `mimo` mit Custom Domain https://mimofantasy.de/, altes Repository wird Umzugsseite (Spielstand-Übergabe per Adress-Fragment)
-- Sichtbarer Name „MIMO“ (Titel, Linkvorschau, Manifest, Vorschaubild), Speicherschlüssel unverändert; Platz für Impressum/Datenschutz vorbereitet
+### 0.3.3 – Umzug nach mimofantasy.de & Name „MIMO“ (keine Spieländerungen) – ✔ veröffentlicht 02.12.2026 (Tag `v0.3.3`, Repository `mimo`)
+- ✔ Neues Repository `mimo` mit Custom Domain https://mimofantasy.de/; alte Adresse ist Umzugsseite (Spielstand-Übergabe per Adress-Fragment oder Datei)
+- ✔ Sichtbarer Name „MIMO“ (Titel, Linkvorschau, Manifest, Vorschaubild), Speicherschlüssel unverändert
+- ✔ Impressum, Datenschutzerklärung, Kontaktformular (Formdall, ALTCHA selbst ausgeliefert)
+- Altes Repository `magierballerung` einige Monate als Umzugsseite behalten, danach nur mit Zustimmung archivieren
 
 ### 0.4 – Controller & neue Welt (keine neue Klasse) – in Arbeit
-- Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`, Feedback: `docs/feedback-0.4.md`)
+- Plan: `docs/patch-0.4-plan.md` (Etappen 0, A–E; freigegeben 02.12.2026; Etappen 0 und A fertig, B Teil 1 gebaut). Sperre: kein Release ohne Test mit dem echten Spielstand des Nutzers
+- **Titelbildschirm** mit 3 Spielstand-Plätzen und Charaktervorschau (Etappe 0)
+- **Ultimative** als 4. Wahl auf Ebene 6 der Talentbäume, neu: Kriegsbanner und Jagdmond (Etappe A)
+- Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`)
 - **Controller-Steuerung** (Xbox/PlayStation/Steam Deck), Menüs komplett per Controller bedienbar
 - Neue Welt mit eigenen Gegnern und Bossen
 
@@ -88,6 +93,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - **Desktop-Version** (Electron oder Tauri, intern) testen: Vollbild, Speichern als Datei, Leistung
 - **Art-Direction festlegen:** Stil, Farbpalette, Figuren-Proportionen, UI-Stil – als Vorlage für alles Weitere (Grundlage steht bereits: `docs/art-direction.md` – Draufsicht, Anime-Proportionen, bedrohliche Monster, Stimmungskurve der Welten)
 - **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – Beschluss: `docs/beschluss-turm-dungeons.md`
+- **Test mit dem weit gespielten echten Spielstand des Nutzers** (aus 0.4 verschoben, Beschluss 04.12.2026): `.mbsave` nach `Ausgaben/`, anonymisierte Fixture `tests/fixtures/save-v0.3-nutzer.js` + Test in `release.test`
 
 ### 0.6 – Visual-Overhaul Teil 1 & Steam-Shopseite
 - Visual-Overhaul Teil 1: Spielfiguren, Gegner, Effekte
@@ -121,6 +127,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 
 ### 1.1+ – App
 - Android und iOS (z. B. per Capacitor), Touch-Steuerung ist bereits vorhanden
+- **Voller Fokus auf Mobil erst hier** (Beschluss 03.12.2026): bis dahin kein Handy-Feinschliff und keine Handy-Testpunkte, Touch muss aber weiter funktionieren
 - Anpassungen für kleine Bildschirme, Akku und Leistung
 
 ---

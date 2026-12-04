@@ -201,6 +201,170 @@
       ctx.ellipse(x, y, s * 0.75, s * 0.2, -0.4, 0, TAU);
       ctx.stroke();
     },
+    // ----- Sturmgipfel -----
+    runePillar(ctx, x, y, s, t, v) {
+      const glow = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + v * 11));
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x + 5, y + s * 0.5, s * 0.6, s * 0.26, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#4b566e';
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.36, y + s * 0.5);
+      ctx.lineTo(x - s * 0.3, y - s * (0.9 + v * 0.3));
+      ctx.lineTo(x + s * 0.06, y - s * (1.15 + v * 0.3));
+      ctx.lineTo(x + s * 0.32, y - s * 0.95);
+      ctx.lineTo(x + s * 0.38, y + s * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(12, 16, 28, 0.4)'; // Schattenseite
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.06, y - s * (1.15 + v * 0.3));
+      ctx.lineTo(x + s * 0.32, y - s * 0.95);
+      ctx.lineTo(x + s * 0.38, y + s * 0.5);
+      ctx.lineTo(x + s * 0.1, y + s * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      // Blitzrune: violetter Schein, gelbweißer Kern
+      for (let k = 0; k < 2; k++) {
+        ctx.strokeStyle = k === 0 ? `rgba(176, 140, 255, ${0.5 * glow})` : `rgba(255, 244, 190, ${glow})`;
+        ctx.lineWidth = k === 0 ? 5 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x + s * 0.06, y - s * 0.75);
+        ctx.lineTo(x - s * 0.14, y - s * 0.28);
+        ctx.lineTo(x + s * 0.1, y - s * 0.32);
+        ctx.lineTo(x - s * 0.08, y + s * 0.18);
+        ctx.stroke();
+      }
+    },
+    stormRock(ctx, x, y, s, t, v) { // schwebender Felsbrocken mit Schatten
+      const lift = 5 + Math.sin(t * 1.3 + v * 14) * 3;
+      const k = 0.7 + v * 0.5;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + s * 0.5, s * 0.45 * k, s * 0.18 * k, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#263046';
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.5 * k, y - lift);
+      ctx.lineTo(x + s * 0.5 * k, y - lift);
+      ctx.lineTo(x + s * 0.12 * k, y + s * 0.55 * k - lift);
+      ctx.lineTo(x - s * 0.2 * k, y + s * 0.4 * k - lift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#56637e';
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.5 * k, y - lift);
+      ctx.lineTo(x - s * 0.22 * k, y - s * 0.3 * k - lift);
+      ctx.lineTo(x + s * 0.28 * k, y - s * 0.26 * k - lift);
+      ctx.lineTo(x + s * 0.5 * k, y - lift);
+      ctx.lineTo(x, y + s * 0.12 * k - lift);
+      ctx.closePath();
+      ctx.fill();
+    },
+    cloudWisp(ctx, x, y, s, t, v) {
+      const a = 0.08 + 0.05 * Math.sin(t * 0.8 + v * 17);
+      ctx.fillStyle = `rgba(196, 208, 235, ${a})`;
+      const dx = Math.sin(t * 0.4 + v * 9) * s * 0.4;
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.ellipse(x + dx + (k - 1) * s * 0.7, y + (k % 2) * 5, s * 0.9, s * 0.34, 0, 0, TAU);
+        ctx.fill();
+      }
+    },
+  };
+
+  // Gemalter Boden (theme.ground.paint): eine nahtlos wiederholbare Kachel, einmal gezeichnet, danach nur noch kopiert
+  const PAINT_SIZE = 1024;
+  const PAINTERS = {
+    // Felsinseln über einem Wolkenmeer
+    skyIslands(ctx, size, colors) {
+      let seed = 20260;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      // Jede Form auch an den Nachbarpositionen zeichnen, damit die Ränder zusammenpassen
+      const tiled = (draw) => {
+        for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+          ctx.save();
+          ctx.translate(ox, oy);
+          draw();
+          ctx.restore();
+        }
+      };
+      ctx.fillStyle = colors.sea;
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 110; i++) {
+        const x = rnd() * size;
+        const y = rnd() * size;
+        const r = 45 + rnd() * 80;
+        const c = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+        c.addColorStop(0, i % 4 ? 'rgba(166, 180, 218, 0.26)' : 'rgba(12, 16, 30, 0.35)');
+        c.addColorStop(1, 'rgba(120, 136, 180, 0)');
+        tiled(() => {
+          ctx.translate(x, y);
+          ctx.scale(1.5, 0.75);
+          ctx.fillStyle = c;
+          ctx.fillRect(-r, -r, r * 2, r * 2);
+        });
+      }
+      const n = 3;
+      const cell = size / n;
+      for (let i = 0; i < n * n * 2; i++) { // erst kleine Brocken an den Ecken, dann die großen Inseln
+        const small = i < n * n;
+        const cx = ((i % n) + (small ? 0 : 0.5) + (rnd() - 0.5) * 0.28) * cell;
+        const cy = ((Math.floor(i / n) % n) + (small ? 0 : 0.5) + (rnd() - 0.5) * 0.28) * cell;
+        const pts = [];
+        const grow = small ? 0.14 + rnd() * 0.1 : 0.84 + rnd() * 0.22;
+        for (let k = 0; k < 17; k++) {
+          const a = (TAU * (k + rnd() * 0.7)) / 17;
+          const r = cell * (0.4 + rnd() * 0.15) * grow;
+          pts.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.94);
+        }
+        const cracks = [];
+        for (let k = 0; k < (small ? 0 : 4); k++) {
+          let x = cx + (rnd() - 0.5) * cell * 0.6;
+          let y = cy + (rnd() - 0.5) * cell * 0.6;
+          const line = [x, y];
+          for (let j = 0; j < 3; j++) line.push((x += (rnd() - 0.5) * 60), (y += (rnd() - 0.5) * 46));
+          cracks.push(line);
+        }
+        const slabs = [];
+        for (let k = 0; k < (small ? 0 : 5); k++) slabs.push([cx + (rnd() - 0.5) * cell * 0.55, cy + (rnd() - 0.5) * cell * 0.55, 18 + rnd() * 34, rnd() * 3]);
+        const path = (list, dy, close) => {
+          ctx.beginPath();
+          for (let k = 0; k < list.length; k += 2) ctx[k ? 'lineTo' : 'moveTo'](list[k], list[k + 1] + dy);
+          if (close) ctx.closePath();
+        };
+        tiled(() => {
+          for (const [dy, color] of [[26, colors.cliffDark], [13, colors.cliff]]) { // Felswand nach unten
+            path(pts, dy, true);
+            ctx.fillStyle = color;
+            ctx.fill();
+          }
+          path(pts, 0, true);
+          ctx.fillStyle = colors.base;
+          ctx.fill();
+          ctx.save();
+          ctx.clip(); // Flecken und Risse bleiben auf der Insel
+          ctx.fillStyle = colors.variant;
+          for (const [x, y, r, a] of slabs) {
+            ctx.beginPath();
+            ctx.ellipse(x, y, r * 1.5, r, a, 0, TAU);
+            ctx.fill();
+          }
+          ctx.strokeStyle = colors.cliff;
+          ctx.lineWidth = 2;
+          for (const line of cracks) {
+            path(line, 0, false);
+            ctx.stroke();
+          }
+          ctx.restore();
+          path(pts, 0, true);
+          ctx.strokeStyle = colors.edge;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        });
+      }
+    },
   };
 
   class World {
@@ -214,6 +378,7 @@
       this.colors = cfg.colors;
       this.theme = null;
       this.background = null;
+      this.paint = null; // gemalter Boden der Arena (Canvas) oder null
       this.time = 0;
     }
 
@@ -222,6 +387,12 @@
       this.theme = theme;
       this.colors = theme ? theme.ground : this.defaultColors;
       this.background = theme ? theme.background : null;
+      this.paint = null;
+      if (theme && theme.ground.paint) {
+        this.paint = document.createElement('canvas');
+        this.paint.width = this.paint.height = PAINT_SIZE;
+        PAINTERS[theme.ground.paint](this.paint.getContext('2d'), PAINT_SIZE, theme.ground);
+      }
     }
 
     // Deterministische Variation pro Kachel (gleiche Kachel = gleiche Farbe, ohne Speicher).
@@ -251,14 +422,20 @@
       const y0 = Math.max(0, camY);
       const x1 = Math.min(this.width, camX + viewW);
       const y1 = Math.min(this.height, camY + viewH);
-      ctx.fillStyle = this.colors.base;
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      if (this.paint) {
+        for (let y = Math.floor(y0 / PAINT_SIZE) * PAINT_SIZE; y < y1; y += PAINT_SIZE) {
+          for (let x = Math.floor(x0 / PAINT_SIZE) * PAINT_SIZE; x < x1; x += PAINT_SIZE) ctx.drawImage(this.paint, x, y);
+        }
+      } else {
+        ctx.fillStyle = this.colors.base;
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
 
-      // Varianten gesammelt zeichnen (nur ein fillStyle-Wechsel)
-      ctx.fillStyle = this.colors.variant;
-      for (let row = startRow; row <= endRow; row++) {
-        for (let col = startCol; col <= endCol; col++) {
-          if (this.isVariantTile(col, row)) ctx.fillRect(col * ts, row * ts, ts, ts);
+        // Varianten gesammelt zeichnen (nur ein fillStyle-Wechsel)
+        ctx.fillStyle = this.colors.variant;
+        for (let row = startRow; row <= endRow; row++) {
+          for (let col = startCol; col <= endCol; col++) {
+            if (this.isVariantTile(col, row)) ctx.fillRect(col * ts, row * ts, ts, ts);
+          }
         }
       }
 

@@ -7,6 +7,7 @@
   class Projectile {
     constructor() {
       this.kind = '';
+      this.ground = false;
       this.x = 0;
       this.y = 0;
       this.prevX = 0;
@@ -64,6 +65,8 @@
       this.executeThreshold = spec.executeThreshold || 0;
       this.executeMultiplier = spec.executeMultiplier || 1;
       this.kind = spec.kind;
+      this.style = null; // Aussehen durch eine Stärkung (ARROW_KINDS), setzt fireProjectiles
+      this.ground = !!(ORB_KINDS[spec.kind] && ORB_KINDS[spec.kind].ground); // unter den Gegnern zeichnen
       this.x = this.prevX = x;
       this.y = this.prevY = y;
       this.dirX = dirX;
@@ -94,6 +97,7 @@
       const x = this.prevX + (this.x - this.prevX) * alpha;
       const y = this.prevY + (this.y - this.prevY) * alpha;
       const orb = ORB_KINDS[this.kind];
+      if (this.style && !orb && this.kind !== 'magicBolt') return renderArrow(ctx, this, x, y, ARROW_KINDS[this.style]);
       const tint = this.element && this.element !== 'physical' && (this.kind === 'magicBolt' || this.kind === 'arrow') ? elementStyle(this.element) : null;
       if (tint) {
         // Normalangriff übernimmt das Element der Waffe (z. B. Feuerstab → Feuerball-Spur)
@@ -138,7 +142,8 @@
   // Farben der Fähigkeits-Geschosse
   const ORB_KINDS = {
     fireball: { glow: 'rgba(255, 120, 30, 0.35)', core: '#ff7a1a', center: '#fff3a0', trail: 'rgba(255, 90, 20, 0.4)' },
-    shadowOrb: { glow: 'rgba(110, 50, 200, 0.35)', core: '#4a1f8a', center: '#c58bff', trail: 'rgba(80, 30, 150, 0.35)' },
+    // ground: liegt unter Gegnern und Vorwarnungen, fast durchsichtig mit klarem Rand (rim) und Ring
+    shadowOrb: { ground: true, glow: 'rgba(42, 157, 154, 0.14)', core: 'rgba(5, 58, 64, 0.28)', center: 'rgba(255, 207, 106, 0.3)', trail: 'rgba(18, 116, 119, 0.16)', rim: '#4fd6cf', ring: '#ffcf6a' },
     shadowBolt: { glow: 'rgba(143, 107, 255, 0.3)', core: '#2a1450', center: '#6fd3ff', trail: 'rgba(91, 42, 158, 0.4)' },
     shadowBlade: { glow: 'rgba(143, 107, 255, 0.35)', core: '#5b2a9e', center: '#d8ccff', trail: 'rgba(20, 16, 31, 0.55)' },
     soulSpear: { glow: 'rgba(111, 211, 255, 0.35)', core: '#3a1f80', center: '#6fd3ff', trail: 'rgba(143, 107, 255, 0.45)' },
@@ -150,6 +155,7 @@
     piercingArrow: { shaft: '#ffffff', head: '#ffffff', glow: 'rgba(255, 255, 255, 0.5)', width: 4 },
     preciseArrow: { shaft: '#ffe58a', head: '#ffd23f', glow: 'rgba(255, 210, 63, 0.55)', width: 3 },
     frostArrow: { shaft: '#bfe9ff', head: '#9fe0ff', glow: 'rgba(159, 224, 255, 0.55)', width: 2.5 },
+    moonArrow: { shaft: '#dfe9ff', head: '#ffffff', glow: 'rgba(201, 220, 255, 0.35)', width: 2.5, trail: 'rgba(201, 220, 255, 0.35)' }, // Jagdmond
     spear: { shaft: '#8b5a2b', head: '#d8dee6', glow: null, width: 3.5 },
     bladeWave: { shaft: '#dfe5ea', head: '#ffffff', glow: 'rgba(223, 229, 234, 0.6)', width: 7 }, // Talent „Klingenwelle“
   };
@@ -170,31 +176,40 @@
     ctx.beginPath();
     ctx.arc(x, y, p.radius, 0, TAU);
     ctx.fill();
+    if (c.rim) {
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = c.rim;
+      ctx.stroke();
+    }
     ctx.fillStyle = c.center;
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 0.45, 0, TAU);
     ctx.fill();
+    if (c.ring) {
+      ctx.strokeStyle = c.ring;
+      ctx.stroke();
+    }
   }
 
   function renderMagicBolt(ctx, p, x, y) {
     // Schweif
     ctx.lineCap = 'round';
     ctx.lineWidth = p.radius * 1.2;
-    ctx.strokeStyle = 'rgba(127, 227, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(47, 214, 196, 0.4)';
     ctx.beginPath();
     ctx.moveTo(x - p.dirX * 26, y - p.dirY * 26);
     ctx.lineTo(x, y);
     ctx.stroke();
     // Leuchten + Kern
-    ctx.fillStyle = 'rgba(160, 120, 255, 0.35)';
+    ctx.fillStyle = 'rgba(224, 176, 74, 0.35)';
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 1.9, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#7fe3ff';
+    ctx.fillStyle = '#2fd6c4';
     ctx.beginPath();
     ctx.arc(x, y, p.radius, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#fff0c0';
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 0.45, 0, TAU);
     ctx.fill();
@@ -203,6 +218,15 @@
   function renderArrow(ctx, p, x, y, style) {
     const tailX = x - p.dirX * 20;
     const tailY = y - p.dirY * 20;
+    if (style.trail) { // Lichtschweif
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = style.trail;
+      ctx.beginPath();
+      ctx.moveTo(x - p.dirX * 52, y - p.dirY * 52);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
     if (style.glow) {
       ctx.fillStyle = style.glow;
       ctx.beginPath();

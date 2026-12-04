@@ -1,7 +1,8 @@
 // Gegner-KI: Bewegung (Verhalten), Auswahl und Ausführung von Aktionen (Angriffe, Fähigkeiten,
 // Boss-Muster). Arbeitet nur mit Daten aus js/data/enemies.js und der EnemySystem-Schnittstelle:
 //   sys.player, sys.world, sys.spawnHostile(), sys.spawnGroundAoe(), sys.spawnEnemy(),
-//   sys.countMinions(), sys.canSpawnMore(), sys.spawnEffect(), sys.onBossEnrage()
+//   sys.countMinions(), sys.canSpawnMore(), sys.spawnEffect(), sys.onBossEnrage(), sys.onBossPhase() (optional, seit 0.4)
+//   sys.hazards (js/systems/worldHazards.js): Blitze für groundStrike, strikeLine und explode mit chain (seit 0.4)
 //   Patch 0.3 (optional): sys.targetFor(e, dt), sys.damageTarget(), sys.hitArea(), sys.touching() –
 //   Ziel ist der Spieler oder ein Verbündeter (e.target); Flächenangriffe treffen alle.
 (function () {
@@ -12,8 +13,37 @@
 
   const RECOVER = Object.freeze({
     melee: 0.25, shoot: 0.2, explode: 0, charge: 0.5, blink: 0.3,
-    summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3,
+    summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3, groundStrike: 0.4, strikeLine: 0.5,
+    tornado: 0.4, vortex: 0.6, rods: 0.5, mapPattern: 0.5,
   });
+  const SPOT_MARGIN = 60; // Blitzstäbe und Wirbel nie direkt am Kartenrand
+
+  function setSpot(e, k, x, y, world) {
+    e.spots[2 * k] = Math.max(SPOT_MARGIN, Math.min(world.width - SPOT_MARGIN, x));
+    e.spots[2 * k + 1] = Math.max(SPOT_MARGIN, Math.min(world.height - SPOT_MARGIN, y));
+  }
+
+  // Orte für rods (Ring um das Ziel) und tornado (Fächer vor dem Gegner): beim Ausholen festgelegt,
+  // die Vorschau (enemyVisuals) zeigt genau diese Punkte
+  function planSpots(e, a, sys) {
+    const t = target(e, sys);
+    const n = Math.min(a.count || 1, e.spots.length / 2);
+    e.spotCount = n;
+    if (a.type === 'rods') {
+      const rot = Math.random() * TAU;
+      for (let k = 0; k < n; k++) {
+        const ang = rot + (TAU * k) / n;
+        setSpot(e, k, t.x + Math.cos(ang) * a.ring, t.y + Math.sin(ang) * a.ring, sys.world);
+      }
+      return;
+    }
+    const base = Math.atan2(t.y - e.y, t.x - e.x);
+    const d = e.radius + a.tornado.radius + 30;
+    for (let k = 0; k < n; k++) {
+      const ang = base + (k - (n - 1) / 2) * 0.9;
+      setSpot(e, k, e.x + Math.cos(ang) * d, e.y + Math.sin(ang) * d, sys.world);
+    }
+  }
 
   // Aktuelles Ziel (Spieler oder Verbündeter, gesetzt in update über sys.targetFor)
   function target(e, sys) {
@@ -118,6 +148,12 @@
         if (a.mode === 'away') return dist <= a.maxDist;
         return dist >= a.minDist;
       case 'summon': return sys.countMinions(e.serial) < a.maxMinions && sys.canSpawnMore();
+      case 'groundStrike':
+      case 'strikeLine': return dist <= a.range && !!sys.hazards && !sys.hazards.busy(a.strike.count * (a.lines || 1));
+      case 'tornado': return dist <= a.range && !!sys.hazards && sys.hazards.canAddTornados(a.count || 1);
+      case 'vortex': return dist <= a.pullRadius && !!sys.hazards;
+      case 'rods': return dist <= a.range && !!sys.hazards && sys.countMinions(e.serial) === 0 && sys.hazards.wallsOf(e.serial) === 0;
+      case 'mapPattern': return !!sys.hazards && !sys.hazards.patternBusy(); // ein kartenweites Muster gleichzeitig
       default: return dist <= (a.range || 600); // nova, slam, spiral, barrage
     }
   }
@@ -127,15 +163,20 @@
     e.state = 'windup';
     e.stateTime = e.stateDuration = a.windup;
     if (index >= 0) e.cooldowns[index] = (a.cooldown || 0) * e.cooldownMult + a.windup;
-    if (a.type === 'charge') {
+    if (a.type === 'charge' || a.type === 'strikeLine') {
       // Richtung wird zu Beginn festgelegt und angezeigt → Spieler kann ausweichen
       const t = target(e, sys);
+      e.aimX = t.x;
+      e.aimY = t.y;
+      e.aimStep = a.strike && sys.hazards ? sys.hazards.lineStep(a.strike) : 0;
       const dx = t.x - e.x;
       const dy = t.y - e.y;
       const len = Math.sqrt(dx * dx + dy * dy) || 1;
       e.chargeDirX = dx / len;
       e.chargeDirY = dy / len;
       e.facing = Math.atan2(dy, dx);
+    } else if (a.type === 'rods' || a.type === 'tornado') {
+      planSpots(e, a, sys); // Vorschau = spätere Stäbe/Wände bzw. Wirbel
     }
   }
 
@@ -177,6 +218,7 @@
           dealt = hitTarget(sys, p, actionDamage(e, a), a.effect || null, e); // e = Nahkampf-Angreifer (Talente)
         }
         if (a.lifesteal && dealt > 0) e.heal(dealt * a.lifesteal);
+        if (a.push && dealt > 0 && p === sys.player) p.pushFrom(e.x, e.y, a.push); // nur wenn der Treffer ankam
         sys.spawnEffect(a.aoe ? 'slam' : 'slash', a.aoe ? e.x : e.x + Math.cos(toPlayer) * e.radius, a.aoe ? e.y : e.y + Math.sin(toPlayer) * e.radius, a.aoe ? a.aoe + e.radius : a.range + 10, 0.25, '#ffffff');
         break;
       }
@@ -191,11 +233,48 @@
       }
       case 'explode': {
         hitArea(sys, e.x, e.y, a.radius, actionDamage(e, a), a.effect || null, null); // Explosion trifft alle
-        sys.spawnEffect('explosion', e.x, e.y, a.radius, 0.35, '#ff7a1a');
         e.noReward = true; // selbst gesprengt = keine Belohnung
         e.hp = 0;
         e.alive = false;
+        if (a.chain && sys.hazards) sys.hazards.discharge(e.x, e.y, a.radius, a.chain, actionDamage(e, a)); // springt über
+        else sys.spawnEffect('explosion', e.x, e.y, a.radius, 0.35, '#ff7a1a');
         return;
+      }
+      case 'groundStrike': // Einschläge auf der Position des Ziels (Warnkreise, Daten wie beim Wetter)
+        if (sys.hazards) sys.hazards.volley(p.x, p.y, a.strike.count, a.strike, actionDamage(e, a));
+        break;
+      case 'strikeLine': // Linie durch den zu Beginn festgelegten Punkt, lines: 2 = Kreuz
+        if (sys.hazards) {
+          const line = Math.atan2(e.chargeDirY, e.chargeDirX);
+          for (let k = 0; k < (a.lines || 1); k++) sys.hazards.strikeLine(e.aimX, e.aimY, line + (k * Math.PI) / 2, a.strike, actionDamage(e, a), null, k > 0);
+        }
+        break;
+      case 'tornado': // wandernde Wirbel an den angekündigten Orten (count > 1: gefächert)
+        if (sys.hazards) {
+          for (let k = 0; k < e.spotCount; k++) sys.hazards.tornado(e.spots[2 * k], e.spots[2 * k + 1], a.tornado, actionDamage(e, a), e.serial);
+        }
+        break;
+      case 'mapPattern': // kartenweit um das Ziel (Daten: js/data/mapPatterns.js)
+        if (sys.hazards) sys.hazards.mapPattern(G.mapPatterns[a.pattern], p.x, p.y, actionDamage(e, a), e.serial);
+        break;
+      case 'vortex': // Sog: e.stateDuration s ziehen, dann Druckwelle (updateChannel)
+        e.state = 'channel';
+        e.stateTime = e.stateDuration = a.duration;
+        return;
+      case 'rods': { // Blitzstäbe im Ring, benachbarte verbinden sich zu Stromwänden
+        if (!sys.hazards) break;
+        let first = null;
+        let prev = null;
+        for (let k = 0; k < e.spotCount; k++) {
+          const rod = sys.spawnEnemy(a.minion, e.spots[2 * k], e.spots[2 * k + 1], e.scaling, { summoned: true, ownerSerial: e.serial, noReward: true });
+          if (!rod) break;
+          sys.spawnEffect('slam', rod.x, rod.y, 30, 0.3, '#ffe98a');
+          if (prev) sys.hazards.wall(prev, rod, a.wall, actionDamage(e, a), e.serial);
+          else first = rod;
+          prev = rod;
+        }
+        if (first && prev && first !== prev && e.spotCount > 2) sys.hazards.wall(prev, first, a.wall, actionDamage(e, a), e.serial); // Ring schließen
+        break;
       }
       case 'charge':
         e.state = 'charge';
@@ -273,8 +352,28 @@
     enterRecover(e, a);
   }
 
+  // Druckwelle am Ende des Sogs: Schaden über hitArea, Stoß nur, wenn der Treffer beim Spieler ankam
+  function vortexBlast(e, sys, a) {
+    const p = sys.player;
+    const before = p.hp;
+    hitArea(sys, e.x, e.y, a.radius, actionDamage(e, a), a.effect || null, null);
+    if (a.push && p.hp < before) p.pushFrom(e.x, e.y, a.push);
+    sys.spawnEffect('slam', e.x, e.y, a.radius, 0.35, '#bfe9ff'); // Wind hellblau
+    if (sys.particles) sys.particles.burst('smoke', e.x, e.y, 10);
+    if (sys.camera) sys.camera.shake(0.3);
+  }
+
   function updateChannel(e, dt, sys) {
     const a = e.action;
+    if (a.type === 'vortex') {
+      if (sys.hazards) sys.hazards.pull(e.x, e.y, a.pullRadius, a.pull);
+      e.stateTime -= dt;
+      if (e.stateTime <= 0) {
+        vortexBlast(e, sys, a);
+        enterRecover(e, a);
+      }
+      return;
+    }
     e.channelTimer -= dt;
     if (a.type === 'spiral') {
       while (e.channelTimer <= 0) {
@@ -322,17 +421,86 @@
     if (e.stateTime <= 0 || hitWall) enterRecover(e, a);
   }
 
+  // ---------- Phasen (seit 0.4) ----------
+  // def.phases: [{ threshold, patterns?, abilities?, cooldownMultiplier?, speedMultiplier?, pause? }], absteigende Schwellen.
+  // patterns (behavior 'boss') bzw. abilities (Abklingzeiten) ersetzen die bisherige Liste; fehlt sie, bleibt die alte.
+  // Beim Wechsel bricht die laufende Aktion ab, der Gegner hält pause Sekunden inne und ist höchstens MAX_INVULN lang unverwundbar.
+  // def.enrage ist der Sonderfall mit einer Schwelle: Liste wird ergänzt, keine Pause (Verhalten wie vor 0.4).
+  const MAX_INVULN = 1;
+  const DEFAULT_PAUSE = 0.8;
+  const phaseCache = new Map();
+
+  function phases(def) {
+    let list = phaseCache.get(def);
+    if (list !== undefined) return list;
+    list = null;
+    if (def.phases && def.phases.length) {
+      list = def.phases.map((p) => Object.freeze({
+        threshold: p.threshold,
+        patterns: p.patterns || null,
+        abilities: p.abilities || null,
+        cooldownMultiplier: p.cooldownMultiplier || 1,
+        speedMultiplier: p.speedMultiplier || 1,
+        pause: p.pause === undefined ? DEFAULT_PAUSE : p.pause,
+        invulnerable: Math.min(MAX_INVULN, p.pause === undefined ? DEFAULT_PAUSE : p.pause),
+        enrage: false,
+      }));
+    } else if (def.enrage) {
+      const r = def.enrage;
+      list = [Object.freeze({
+        threshold: r.threshold,
+        patterns: def.patterns ? def.patterns.concat(r.extraPatterns || []) : null,
+        abilities: null,
+        cooldownMultiplier: r.cooldownMultiplier,
+        speedMultiplier: r.speedMultiplier,
+        pause: 0,
+        invulnerable: 0,
+        enrage: true,
+      })];
+    }
+    if (list) Object.freeze(list);
+    phaseCache.set(def, list);
+    return list;
+  }
+
+  // Ist die nächste Schwelle erreicht? Wut nur aus der Bewegung heraus (wie vor 0.4), Phasen sofort.
+  function checkPhase(e, sys) {
+    const list = phases(e.def);
+    if (!list || e.phase >= list.length) return;
+    if (e.hp > e.maxHp * list[e.phase].threshold) return;
+    if (list[e.phase].enrage && e.state !== 'move') return;
+    let next = e.phase;
+    while (next < list.length && e.hp <= e.maxHp * list[next].threshold) next++; // großer Treffer: gleich in die tiefste Phase
+    enterPhase(e, sys, list, next);
+  }
+
+  function enterPhase(e, sys, list, next) {
+    const ph = list[next - 1];
+    e.phase = next;
+    e.cooldownMult = ph.cooldownMultiplier;
+    e.speed = e.def.speed * ph.speedMultiplier;
+    if (ph.patterns) e.patternList = ph.patterns;
+    if (ph.abilities) {
+      e.abilityList = ph.abilities;
+      for (let i = 1; i < e.cooldowns.length; i++) e.cooldowns[i] = 0.6 + 0.5 * i; // nicht alles gleich nach der Pause
+    }
+    if (ph.enrage) {
+      e.enraged = true;
+      sys.onBossEnrage(e);
+      return;
+    }
+    e.state = 'phase';
+    e.action = null;
+    e.stateTime = e.stateDuration = ph.pause;
+    e.invulnTime = ph.invulnerable;
+    e.patternIndex = 0;
+    if (sys.onBossPhase) sys.onBossPhase(e, next);
+  }
+
   // ---------- Boss ----------
 
   function updateBossPatterns(e, dt, sys, dist) {
     const def = e.def;
-    if (!e.enraged && def.enrage && e.hp <= e.maxHp * def.enrage.threshold) {
-      e.enraged = true;
-      e.cooldownMult = def.enrage.cooldownMultiplier;
-      e.speed = def.speed * def.enrage.speedMultiplier;
-      e.patternList = def.patterns.concat(def.enrage.extraPatterns);
-      sys.onBossEnrage(e);
-    }
     e.patternTimer -= dt;
     if (e.patternTimer > 0) return;
     // Nächstes ausführbares Muster suchen (z. B. Beschwörung überspringen, wenn genug Diener da sind)
@@ -340,7 +508,7 @@
     for (let tries = 0; tries < list.length; tries++) {
       const a = list[e.patternIndex % list.length];
       e.patternIndex++;
-      if (a.type !== 'summon' || canUse(e, a, dist, sys)) {
+      if ((a.type !== 'summon' && a.type !== 'mapPattern') || canUse(e, a, dist, sys)) { // volle Diener / laufendes Muster überspringen
         startAction(e, a, -1, sys);
         return;
       }
@@ -361,13 +529,10 @@
       e.poisonTime -= dt;
       dps += e.poisonDps;
     }
-    if (e.bleedTime > 0) {
+    const bleeding = e.bleedTime > 0;
+    if (bleeding) {
       e.bleedTime -= dt;
       dps += e.bleedDps;
-      // Talent „Blutmond“: Blutungen heilen den Spieler um einen Teil ihres Schadens
-      const p = sys.player;
-      const leech = p && p._talent ? p._talent('bleedLeech') : 0;
-      if (leech > 0) p.heal(e.bleedDps * dt * leech);
     }
     if (e.slowTime > 0) {
       e.slowTime -= dt;
@@ -386,8 +551,14 @@
       }
       if (changed) e._recomputeMarks();
     }
-    if (dps > 0) {
+    if (dps > 0 && !(e.invulnTime > 0)) {
       const dmg = dps * dt;
+      // Talent „Blutmond“: Blutungen heilen den Spieler um einen Teil ihres Schadens (nur wenn er wirklich ankommt)
+      if (bleeding) {
+        const p = sys.player;
+        const leech = p && p._talent ? p._talent('bleedLeech') : 0;
+        if (leech > 0) p.heal(e.bleedDps * dt * leech);
+      }
       e.hp -= dmg;
       e.dotAccum += dmg;
       e.dotTextTimer -= dt;
@@ -415,9 +586,18 @@
     if (e.flash > 0) e.flash -= dt;
     if (def.regen) e.heal(def.regen * e.scaling.hpMult * dt);
     for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] -= dt;
+    if (e.invulnTime > 0) e.invulnTime -= dt;
 
     // Zustände: Schaden über Zeit, Verlangsamung, Betäubung
     if (updateStatuses(e, dt, sys)) return; // gestorben
+    if (def.behavior === 'static') { // Blitzstab u. Ä.: steht nur da, vergeht nach def.lifetime s
+      if (def.lifetime && e.spawnAge >= def.lifetime) {
+        e.noReward = true;
+        e.alive = false;
+      }
+      return;
+    }
+    checkPhase(e, sys);
     if (e.stunTime > 0) {
       e.stunTime -= dt;
       if (e.state === 'charge' || e.state === 'channel') enterRecover(e, e.action);
@@ -448,8 +628,10 @@
           updateBossPatterns(e, dt, sys, dist);
         } else {
           let started = false;
-          for (let i = 0; i < def.abilities.length && !started; i++) {
-            const a = def.abilities[i];
+          const list = e.abilityList;
+          const n = Math.min(list.length, e.cooldowns.length - 1); // Platz 0 = Grundangriff
+          for (let i = 0; i < n && !started; i++) {
+            const a = list[i];
             if (e.cooldowns[i + 1] <= 0 && canUse(e, a, dist, sys)) {
               startAction(e, a, i + 1, sys);
               started = true;
@@ -469,6 +651,7 @@
         updateChannel(e, dt, sys);
         break;
       case 'recover':
+      case 'phase': // Phasenwechsel: kurz innehalten, danach weiter mit der neuen Liste
         e.stateTime -= dt;
         if (e.stateTime <= 0) {
           e.state = 'move';
@@ -479,5 +662,5 @@
     clampToWorld(e, sys.world);
   }
 
-  G.enemyAI = Object.freeze({ update, canUse, RECOVER });
+  G.enemyAI = Object.freeze({ update, canUse, phases, RECOVER, MAX_INVULN });
 })();

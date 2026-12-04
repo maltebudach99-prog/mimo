@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests – Titelbildschirm</title>
+  <style>
+    body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { position: absolute; left: 0; top: 2000px; width: 1280px; height: 800px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Tests: Titelbildschirm und Spielstand-Verwaltung (0.4, Etappe 0b)</h1>
+  <p class="note">Deine eigenen Spielstände werden vorher gesichert und danach wiederhergestellt.</p>
+  <div id="summary">läuft …</div>
+  <ul id="results"></ul>
+
+  <script src="save-keys.js"></script>
+  <script src="fixtures/save-v0.1.js"></script>
+  <script src="fixtures/save-v0.2.js"></script>
+  <script src="fixtures/save-v0.3-kuenstlich.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const dump = () => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]));
+    SaveKeys.isolate();
+    const errors = [];
+    let frame, W, G, g, doc, $;
+
+    async function boot() {
+      if (frame) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; frame.remove(); }
+      frame = document.createElement('iframe');
+      frame.src = '../index.html';
+      document.body.appendChild(frame);
+      W = null;
+      for (let i = 0; i < 150 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+      G = W.G; g = G.game; doc = W.document; $ = (id) => doc.getElementById(id);
+      W.addEventListener('error', (e) => errors.push(e.message));
+      await wait(50);
+    }
+    const key = (code) => (doc.activeElement || doc.body).dispatchEvent(new W.KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+    const act = async (name, slot) => { doc.querySelector(`#slot-manager [data-act="${name}"][data-slot="${slot}"]`).click(); await wait(40); };
+    const ok = async () => { $('confirm-ok').click(); await wait(40); };
+    const cancel = async () => { $('confirm-cancel').click(); await wait(40); };
+    const raw = (code) => JSON.stringify(W ? G.SaveFormat.parseSaveText(code) : null);
+
+    await boot();
+    const K = (n) => G.config.save.slotKeys[n - 1];
+    const C = G.config.save;
+    const FULL = raw(window.SAVE_V0_3_FULL), V1 = raw(window.SAVE_V0_1), V2 = raw(window.SAVE_V0_2);
+
+    await test('Erster Besuch: Titelbildschirm offen, drei freie Plätze, nichts gespeichert', async () => {
+      assert(g.title.isOpen && !$('title').classList.contains('hidden') && g.loop.paused && !g.loop.running, 'Titel');
+      assert($('title-play').textContent === 'Neues Spiel' && doc.querySelectorAll('#title-slots .vacant').length === 3, 'Plätze');
+      assert($('title-badge').classList.contains('hidden'), '„NEU“ für neue Spieler');
+      W.dispatchEvent(new W.Event('pagehide'));
+      assert(dump() === '[]', dump());
+    });
+
+    await test('Neues Spiel: Platz bleibt frei, bis eine Klasse gewählt ist', async () => {
+      $('title-play').click();
+      await wait(50);
+      assert(!g.title.isOpen && g.loop.running && !$('class-select').classList.contains('hidden'), 'Klassenauswahl');
+      W.dispatchEvent(new W.Event('pagehide'));
+      assert(localStorage.getItem(K(1).storageKey) === null, 'leerer Stand gespeichert');
+      doc.querySelector('#class-cards button').click();
+      assert(g.player.classId && JSON.parse(localStorage.getItem(K(1).storageKey)).data.player.classId === g.player.classId, 'nicht gespeichert');
+    });
+
+    SaveKeys.clear();
+    localStorage.setItem(K(1).storageKey, FULL);
+    localStorage.setItem(K(2).storageKey, V2);
+    await boot();
+
+    await test('Vorschau: Name, Klasse, Stufe, Welt, Welle, Spielzeit; nichts wird geschrieben', async () => {
+      const before = dump();
+      const text = $('title-caption').textContent;
+      for (const part of ['Testschatten', 'Nekromant', 'Stufe 78', 'MIMO-Dimension', 'Welle 17', 'Spielzeit']) assert(text.includes(part), part + ' fehlt: ' + text);
+      assert($('title-play').textContent === 'Spielen – Testschatten', $('title-play').textContent);
+      doc.querySelector('#title-slots [data-slot="2"]').click();
+      assert($('title-caption').textContent.includes('Rudelheld') && g.title.scene.company.length === 1, 'Platz 2 / Bestie');
+      assert(doc.querySelector('#title-slots .selected').dataset.slot === '2', 'Markierung');
+      doc.querySelector('#title-slots [data-slot="1"]').click();
+      W.dispatchEvent(new W.Event('pagehide'));
+      await wait(300);
+      assert(dump() === before, 'geschrieben');
+      assert(g.settings.get('quality') === 'medium', 'Einstellungen des Geräts nicht übernommen');
+    });
+
+    await test('Figur: echte Ausrüstung mit Transmog, 7 Plätze im Orbit, Tooltip mit Name und Werten', async () => {
+      const inv = g.title.inventory;
+      const look = g.title.scene.model.look;
+      const I = window.SAVE_V0_3_ITEMS;
+      assert(inv !== g.inventory && inv.appearanceItem('weapon').id === I.transmogWeapon && look.pieces.weapon && look.pieces.armor, 'Aussehen');
+      assert(g.title.scene.spots.length === 7 && g.title.orbitKeys.length === 7, 'Orbit');
+      const stage = $('title-stage').getBoundingClientRect();
+      for (const p of g.title.scene.spots) assert(p.x - p.r >= stage.left - 12 && p.x + p.r <= stage.right + 12 && p.y - p.r >= -2, 'außerhalb: ' + p.slot);
+      g.title.orbitKeys[0].focus();
+      const tip = $('title-tooltip');
+      assert(!tip.classList.contains('hidden') && tip.textContent.includes('Mystischer Schädel der Festung +10') && tip.querySelector('.tt-stats li'), tip.textContent);
+      const a = g.title.scene.orbit;
+      await wait(200);
+      assert(g.title.scene.orbit === a, 'Orbit läuft beim Lesen weiter');
+      $('title-play').focus();
+      assert(tip.classList.contains('hidden'), 'Tooltip bleibt stehen');
+      const p = g.title.scene.spot('amulet');
+      $('title-stage').dispatchEvent(new W.PointerEvent('pointermove', { clientX: p.x, clientY: p.y, bubbles: true }));
+      assert(g.title.scene.highlight && !tip.classList.contains('hidden'), 'Maus');
+      $('title-stage').dispatchEvent(new W.PointerEvent('pointerleave'));
+      assert(tip.classList.contains('hidden'), 'Maus weg');
+    });
+
+    await test('Symbole: für jeden Grundgegenstand gezeichnet, je Farbe/Auflösung nur einmal, keine Emojis im Menü', () => {
+      for (const id of [...Object.keys(G.itemData.bases), 'menuSaves', 'menuNotes', 'menuSettings', 'menuCredits']) {
+        assert(G.icons.has(id), 'kein Symbol: ' + id);
+        const cv = G.icons.canvas(id, 64, '#ff7ad9');
+        const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let n = 0;
+        for (let i = 3; i < px.length; i += 4) if (px[i] > 200) n++;
+        assert(n > cv.width * cv.height * 0.1, 'fast leer: ' + id);
+        const c = cv.width - 1; // Ecken und Rand frei = nichts abgeschnitten
+        for (let i = 0; i <= c; i++) for (const [x, y] of [[i, 0], [i, c], [0, i], [c, i]]) assert(px[(y * cv.width + x) * 4 + 3] < 130, 'abgeschnitten: ' + id);
+      }
+      const before = G.icons.stats.renders;
+      G.icons.canvas('sword', 60, '#ff7ad9');
+      assert(G.icons.stats.renders === before, 'Cache greift nicht');
+      assert(!G.icons.canvas('gibtsNicht', 64), 'unbekanntes Symbol');
+      assert(doc.querySelectorAll('#title-nav .title-menu > canvas.icon').length === 4, 'Menü-Symbole');
+      assert(!/\p{Extended_Pictographic}/u.test($('title-nav').textContent), 'Emoji im Menü');
+    });
+
+    await test('Detailstufe: alle 5 Klassen ohne Ausrüstung, mit jeder Waffe; Spielansicht bleibt davon unberührt', () => {
+      const cv = doc.createElement('canvas');
+      cv.width = cv.height = 240;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const shot = (look, cls, opts) => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, 240, 240);
+        G.equipmentLook.draw(ctx, look, G.classes[cls], 120, 120, 32, 1, 1, -1, Object.assign({ time: 1, walk: 0, res: 1 }, opts));
+        return ctx.getImageData(0, 0, 240, 240).data.join();
+      };
+      for (const cls of G.classOrder) {
+        assert(G.equipmentLook.build(cls, () => null) === null, 'im Spiel ohne Ausrüstung: Klassenaussehen');
+        const bare = shot(G.equipmentLook.build(cls, () => null, { bare: true }), cls, { detail: true });
+        for (const b of Object.values(G.itemData.bases)) {
+          if (b.classId !== cls) continue;
+          const look = G.equipmentLook.build(cls, (s) => (s === 'weapon' ? { baseId: b.id, rarity: 'legendary', world: 'ice', ilvl: 40, upgrade: 3, classId: cls } : null));
+          const plain = shot(look, cls);
+          const big = shot(look, cls, { detail: true });
+          assert(big !== plain && big !== bare, b.id + ': Detailstufe/Waffe nicht sichtbar');
+          assert(shot(look, cls) === plain, b.id + ': Detailstufe verändert die Spielansicht');
+        }
+      }
+    });
+
+    await test('Verbündete: Detailstufe nur auf dem Titelbildschirm, Spielansicht danach unverändert', () => {
+      const cv = doc.createElement('canvas');
+      cv.width = cv.height = 160;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      for (const id of ['beastWolf', ...G.summonData.titleServants]) {
+        const d = G.summonData.defs[id];
+        const shot = (opts) => {
+          ctx.clearRect(0, 0, 160, 160);
+          G.allyAI.render(ctx, { x: 80, y: 80, prevX: 80, prevY: 80, radius: 24, anim: 1, lunge: 0, facing: Math.PI / 2 }, d.visual, 1, opts);
+          return ctx.getImageData(0, 0, 160, 160).data.join();
+        };
+        const plain = shot(null);
+        assert(shot({ detail: true }) !== plain && shot(null) === plain, id);
+      }
+    });
+
+    await test('Klassenfarben: MIMO-Rüstung je Klasse verschieden, Magier und Nekromant teilen keine Elemente', () => {
+      const cv = doc.createElement('canvas');
+      cv.width = cv.height = 120;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const seen = new Set();
+      for (const cls of G.classOrder) {
+        const look = G.equipmentLook.build(cls, (s) => (s === 'armor' ? { baseId: 'plate', rarity: 'mimo', world: 'mimo', ilvl: 60 } : null));
+        ctx.clearRect(0, 0, 120, 120);
+        G.equipmentLook.draw(ctx, look, G.classes[cls], 60, 60, 24, 0, 0, -1, { time: 1, walk: 0, res: 1 });
+        seen.add(ctx.getImageData(44, 48, 1, 1).data.join());
+      }
+      assert(seen.size === G.classOrder.length, 'gleiche Farben: ' + [...seen].join(' | '));
+      const E = G.effectData.abilityElements;
+      const used = (c) => new Set(G.abilityData.byClass[c].map((a) => E[a.id]));
+      const mage = used('mage');
+      for (const e of used('necromancer')) assert(!mage.has(e), 'gemeinsames Element: ' + e);
+      assert(G.effectData.elements[E.rulersHand].color === '#7fe3ff' && G.abilityData.byId.curseField.color === '#6a3fc4', 'Nekromant verändert');
+    });
+
+    await test('Dialoge auf dem Titelbildschirm im warmen Stil, im Spiel unverändert', () => {
+      const bg = (id) => W.getComputedStyle($(id).querySelector('.panel, .journal-panel')).backgroundColor;
+      const warm = bg('slot-manager');
+      for (const id of ['menu', 'patchnotes', 'confirm']) assert(bg(id) === warm, `${id}: ${bg(id)} statt ${warm}`);
+      doc.body.classList.remove('title-open');
+      const cold = ['menu', 'patchnotes', 'confirm'].every((id) => bg(id) !== warm);
+      doc.body.classList.add('title-open');
+      assert(cold, 'im Spiel verändert');
+    });
+
+    await test('Weltszenen: jede Welt eigene Daten, nur bekannte Bausteine, jede sieht anders aus; freier Platz schlicht', () => {
+      const S = G.titleData.scenes;
+      const kinds = new Set(G.TitleBackdrop.kinds);
+      const seen = new Set();
+      const picture = (scene) => {
+        const b = new G.TitleBackdrop();
+        b.build(scene, { w: 400, h: 300, hy: 120, narrow: false, navBottom: 0 }, 1, 1);
+        const cv = doc.createElement('canvas');
+        cv.width = 400; cv.height = 300;
+        b.update(0.1);
+        b.draw(cv.getContext('2d'), 1, 1, true);
+        return { b, data: cv.getContext('2d').getImageData(0, 80, 400, 4).data };
+      };
+      for (const w of G.worldData.worlds) assert(S[w.id], 'keine Szene: ' + w.id);
+      for (const [id, scene] of Object.entries(S)) {
+        for (const l of scene.layers) assert(kinds.has(l.kind), `${id}: unbekannter Baustein ${l.kind}`);
+        const [r, , b] = [1, 3, 5].map((i) => parseInt(scene.sky[scene.sky.length - 1][1].slice(i, i + 2), 16));
+        assert(r > b * 1.3, id + ': Horizont nicht warm');
+        seen.add(picture(scene).data.join());
+      }
+      assert(seen.size === Object.keys(S).length, 'Szenen gleichen sich');
+      // Neue Welt nur über Daten: Gewitterwolken, ferne Blitze, Windstreifen
+      const storm = picture({
+        sky: S.default.sky, glow: '#ffaa5a', horizon: 0.3, ground: S.default.ground, embers: [], emberCount: 0,
+        layers: [{ kind: 'clouds', color: '#2a2a3a', count: 5, y: [0, 0.5], size: 0.3, seed: 1 }],
+        drift: [{ count: 10, colors: ['#ffffff'], size: [1, 2], vx: [200, 260], vy: [10, 20], area: [0, 1], alpha: 0.4, stretch: 50 }],
+        flash: { color: '#cfe0ff', every: [2, 3], x: [0.2, 0.8], top: 0 },
+      }).b;
+      assert(storm.drift.length === 10 && storm.bolt.time > 5, 'Windstreifen');
+      for (let i = 0; i < 40; i++) storm.update(0.1);
+      assert(storm.bolt.time < 5 && storm.bolt.points[15] > 0, 'kein Blitz');
+      assert(g.title.scene.scene() === S.mimo, 'Szene des Platzes');
+      g.title.select(3);
+      assert(g.title.scene.scene() === S.default && !g.title.scene.model, 'freier Platz');
+      g.title.select(1);
+    });
+
+    await test('Banner mit Anfangsbuchstaben, je besiegtem Weltboss eine Trophäe mit eigenem Symbol', () => {
+      for (const w of G.worldData.worlds) assert(G.icons.has('trophy-' + w.boss), 'kein Symbol: ' + w.boss);
+      const sc = g.title.scene;
+      assert(sc.model.initial === 'T' && sc.model.trophies.length === 6, `${sc.model.initial} / ${sc.model.trophies}`);
+      const m = Object.assign({}, sc.model, { name: ' élan', bosses: ['ice'] });
+      sc.setModel(m);
+      assert(m.initial === 'É' && m.trophies.join() === 'trophy-frostGiant', m.initial + m.trophies);
+      for (const cls of G.classOrder) { // Buchstabe hebt sich vom Tuch ab
+        const c = G.titleData.bannerColors[cls] || [G.classes[cls].colors.body, G.classes[cls].colors.trim];
+        const l = c.map((x) => [1, 3, 5].reduce((sum, i, k) => sum + parseInt(x.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0));
+        assert(l[1] - l[0] > 60, 'Banner schlecht lesbar: ' + cls);
+      }
+      g.title.refresh();
+    });
+
+    await test('Trophäen liegen frei unter den vorderen Symbolen; keine Zeile der Angaben beginnt oder endet mit „·“', async () => {
+      const sc = g.title.scene;
+      const icons = G.icons;
+      const allWorlds = G.worldData.worlds.map((x) => x.id); // alle Weltbosse besiegt (seit 0.4: 7 Pokale mit Aeryx)
+      sc.setModel(Object.assign({}, sc.model, { bosses: allWorlds }));
+      assert(sc.model.trophies.length === allWorlds.length && new Set(sc.model.trophies).size === allWorlds.length, 'Pokale ' + sc.model.trophies);
+      for (const [w, h] of [[320, 700], [360, 740], [390, 844], [600, 900], [1600, 900], [1280, 800]]) {
+        frame.style.width = w + 'px';
+        frame.style.height = h + 'px';
+        await wait(150);
+        const at = [];
+        G.icons = Object.assign({}, icons, { draw: (ctx, id, x, y, size) => at.push({ x, y, size }) });
+        try { sc._drawTrophies(sc.ctx); } finally { G.icons = icons; }
+        assert(at.length === allWorlds.length, 'Anzahl ' + at.length);
+        const orbit = sc.orbit;
+        let worst = 99;
+        for (let a = 0; a < 40; a++) {
+          sc.orbit = (a / 40) * Math.PI * 2;
+          sc._placeOrbit();
+          for (const p of sc.spots) for (const t of at) {
+            const dx = Math.max(0, Math.abs(p.x - t.x) - t.size * 0.4), dy = Math.max(0, Math.abs(p.y - t.y) - t.size / 2);
+            worst = Math.min(worst, (Math.hypot(dx, dy) - p.r) / sc.size);
+          }
+        }
+        sc.orbit = orbit;
+        sc._placeOrbit();
+        assert(worst >= 0, `${w}×${h}: verdeckt (${worst.toFixed(2)})`);
+        const r = $('title-canvas').getBoundingClientRect(), cap = $('title-caption').getBoundingClientRect();
+        for (const t of at) assert(t.y + t.size / 2 + r.top <= cap.top + 2, `${w}×${h}: Trophäe unter den Angaben`);
+        for (const i of $('title-caption').querySelectorAll('i')) {
+          const same = Math.abs(i.previousElementSibling.offsetTop - i.nextElementSibling.offsetTop) < 4;
+          assert(same === (i.textContent.trim() === '·'), `${w} px: Trenner am Umbruch`);
+        }
+      }
+      g.title.refresh();
+    });
+
+    await test('Texte direkt auf dem Bild (Plätze, Untertitel, Fußzeile) in jeder Szene lesbar', () => {
+      const sc = g.title.scene;
+      const lum = (r, gr, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b); };
+      const canvas = $('title-canvas').getBoundingClientRect();
+      let worst = 99, where = '';
+      for (const id of Object.keys(G.titleData.scenes)) {
+        sc.setModel(Object.assign({}, sc.model, { worldId: id }));
+        for (const el of doc.querySelectorAll('.title-tagline, .title-right h2, .title-foot a, #title-version')) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          const px = sc.ctx.getImageData(Math.round((r.left - canvas.left) * sc.dpr), Math.round((r.top - canvas.top) * sc.dpr), Math.round(r.width * sc.dpr), Math.round(r.height * sc.dpr)).data;
+          let sum = 0;
+          for (let i = 0; i < px.length; i += 4) sum += lum(px[i], px[i + 1], px[i + 2]);
+          const c = W.getComputedStyle(el).color.match(/\d+/g).map(Number);
+          const k = (lum(c[0], c[1], c[2]) + 0.05) / (sum / (px.length / 4) + 0.05);
+          if (k < worst) { worst = k; where = `${id} ${el.className || el.id || el.tagName}`; }
+        }
+      }
+      g.title.refresh();
+      assert(worst >= 4.5, `${worst.toFixed(1)} (${where})`);
+      return `kleinster Kontrast ${worst.toFixed(1)} : 1 (${where})`;
+    });
+
+    await test('Handy und Steam Deck: Reihenfolge, nichts abgeschnitten, Scrollen zeichnet nichts neu, langsame Geräte', async () => {
+      const top = (id) => $(id).getBoundingClientRect().top;
+      const sc = g.title.scene;
+      const fits = () => {
+        for (const el of doc.querySelectorAll('#title button:not(.orbit-key), #title-caption, .title-news, .title-foot a')) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          assert(r.left >= 0 && r.right <= W.innerWidth + 0.5 && el.scrollWidth <= el.clientWidth + 2 + (el.tagName === 'A' ? 999 : 0), `${W.innerWidth} px: ${el.id || el.className || el.textContent}`);
+        }
+      };
+      for (const width of [320, 390, 600]) {
+        frame.style.width = width + 'px';
+        frame.style.height = '760px';
+        await wait(150);
+        fits();
+        assert(top('title-play') < top('title-credits-open') && top('title-credits-open') < top('title-stage') && top('title-stage') < top('title-caption') && top('title-caption') < top('title-slots'), 'Reihenfolge');
+        for (const el of doc.querySelectorAll('#title .title-menu, #title-play, .title-slot')) assert(el.getBoundingClientRect().height >= 44, 'zu klein zum Tippen: ' + el.id);
+        for (const p of sc.spots) assert(p.x - p.r >= -1 && p.x + p.r <= width + 1, `${width} px: Symbol außerhalb: ${p.slot}`);
+        assert(sc.h >= $('title-stage').getBoundingClientRect().bottom + g.title.root.scrollTop, 'Bild endet vor der Figur');
+      }
+      let builds = 0;
+      sc.backdrop.build = function (...a) { builds++; return G.TitleBackdrop.prototype.build.apply(this, a); };
+      const cy = sc.cy;
+      g.title.root.scrollTop = 200;
+      await wait(150);
+      assert(g.title.root.scrollTop > 100 && Math.abs(sc.cy - cy) < 1 && builds === 0, 'Scrollen zeichnet neu');
+      const p = sc.spot('weapon'), r = $('title-canvas').getBoundingClientRect();
+      assert(sc.slotAt(p.x + r.left, p.y + r.top), 'Tippen trifft nach dem Scrollen nicht');
+      const orbitKey = g.title.orbitKeys[G.itemData.slotOrder.indexOf('weapon')];
+      orbitKey.focus();
+      const tip = $('title-tooltip').getBoundingClientRect();
+      assert(tip.width && tip.left >= 0 && tip.right <= W.innerWidth && tip.top >= 0 && tip.bottom <= W.innerHeight, 'Tooltip außerhalb');
+      orbitKey.blur();
+      g.title.root.scrollTop = 0;
+      delete sc.backdrop.build;
+      sc.resolution = 1;
+      sc.dpr = 2;
+      sc._slow.frames = sc._slow.time = 0;
+      for (let i = 0; i < 38; i++) sc._watchSpeed(40);
+      assert(sc.resolution === 0.75, 'Auflösung sinkt nicht: ' + sc.resolution);
+      sc.resolution = 1;
+      frame.style.width = '1280px';
+      frame.style.height = '800px';
+      await wait(150);
+      fits();
+      assert(g.title.root.scrollHeight <= 800, 'Steam Deck scrollt: ' + g.title.root.scrollHeight);
+      for (const el of doc.querySelectorAll('#title small, .title-news li, #title-caption p, .title-foot a')) assert(parseFloat(W.getComputedStyle(el).fontSize) >= 15, 'Schrift zu klein: ' + el.textContent);
+    });
+
+    await test('Datenschutz Abschnitt 5 nennt genau die Speicherschlüssel des Spiels', async () => {
+      const page = await fetch('../datenschutz.html').then((r) => r.text()).catch(() => null);
+      if (page === null) return 'übersprungen: Datei ist per Doppelklick nicht lesbar, run-tests.ps1 prüft es';
+      const part = page.slice(page.indexOf('<h2>5.'), page.indexOf('<h2>6.'));
+      const named = new Set(part.match(/magierballerung\.[a-z0-9.]*[a-z0-9]/g));
+      const used = new Set([...C.slotKeys.flatMap((k) => [k.storageKey, k.backupKey]), C.preBackupKey, C.globalKey, C.slotsKey]);
+      assert([...named].sort().join() === [...used].sort().join(), `Text: ${[...named]} / Code: ${[...used]}`);
+      return `${used.size} Schlüssel`;
+    });
+
+    await test('Effektqualität „Niedrig“: Bild steht still', async () => {
+      g.settings.set('quality', 'low');
+      const o = g.title.scene.orbit, t = g.title.scene.time;
+      let draws = 0;
+      const draw = g.title.scene.draw;
+      g.title.scene.draw = function () { draws++; return draw.call(this); };
+      await wait(250);
+      assert(g.title.scene.orbit === o && g.title.scene.time === t && draws === 0, 'bewegt sich');
+      delete g.title.scene.draw;
+      g.settings.set('quality', 'high');
+      await wait(250);
+      assert(g.title.scene.time > t, 'läuft nicht wieder an');
+    });
+
+    await test('Patchnotes: Karte mit 3 Einträgen, „NEU“ bis zum Ansehen, Einstellungen wirken für das Gerät', async () => {
+      const v = G.patchNotes.versions.find((x) => x.version === G.VERSION);
+      const li = [...doc.querySelectorAll('#title-news-list li')].map((x) => x.textContent);
+      assert(li.length === 3 && li.join('|') === v.short.join('|'), li.join('|'));
+      for (const el of doc.querySelectorAll('#title-news-list li')) assert(el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1, 'abgeschnitten: ' + el.textContent);
+      const slot1 = localStorage.getItem(K(1).storageKey);
+      g.patchNotes.lastSeen = '0.1';
+      g.title.refresh();
+      assert(!$('title-badge').classList.contains('hidden'), 'Abzeichen fehlt');
+      $('title-patchnotes').click();
+      assert(g.patchNotesMenu.isOpen && W.getComputedStyle($('patchnotes')).zIndex > W.getComputedStyle($('title')).zIndex, 'verdeckt');
+      key('Escape');
+      assert(!g.patchNotesMenu.isOpen && $('title-badge').classList.contains('hidden'), 'Abzeichen bleibt');
+      $('title-settings').click();
+      assert(g.saveMenu.isOpen && g.saveMenu.currentView === 'settings', 'Einstellungen');
+      const r = doc.querySelector('[data-setting="masterVolume"]');
+      r.value = 15;
+      r.dispatchEvent(new W.Event('input', { bubbles: true }));
+      key('Escape');
+      assert(!g.saveMenu.isOpen && g.title.isOpen, 'Zurück');
+      const dev = JSON.parse(localStorage.getItem(C.globalKey)).data;
+      assert(dev.settings.masterVolume === 0.15 && dev.patchnotes.lastSeen === G.VERSION && dev.leaderboard.runs.length === 3, JSON.stringify(dev.settings));
+      assert(localStorage.getItem(K(1).storageKey) === slot1, 'Platz verändert');
+    });
+
+    await test('Tastatur: Pfeile wandern durch Menü, Orbit und Plätze; Spieltasten ruhen', async () => {
+      $('title-play').focus();
+      key('ArrowDown');
+      assert(doc.activeElement.id === 'title-manage', doc.activeElement.id);
+      key('ArrowUp');
+      assert(doc.activeElement.id === 'title-play', 'hoch');
+      const seen = [];
+      for (let i = 0; i < 8; i++) { key('ArrowRight'); seen.push(doc.activeElement.className); }
+      assert(seen.some((c) => c.includes('orbit-key')) && seen[7].includes('title-slot'), seen.join());
+      for (const code of ['KeyI', 'KeyK', 'KeyN', 'KeyO', 'KeyB', 'Escape']) key(code);
+      assert(!g.inventoryMenu.isOpen && !g.patchNotesMenu.isOpen && !g.saveMenu.isOpen, 'Menükürzel wirken');
+      assert(doc.activeElement.id === 'title-play', 'Esc führt nicht zum Hauptknopf');
+    });
+
+    await test('Verwaltung: Umbenennen, Kopieren, Import mit Rückfrage', async () => {
+      $('title-manage').click();
+      await act('rename', 2);
+      $('slot-name').value = 'Neuer Übername';
+      doc.querySelector('#slot-manager form').requestSubmit();
+      await wait(30);
+      assert(g.slots.preview(2).summary.name === 'Neuer Übername' && $('title-slots').textContent.includes('Neuer Übername'), 'Umbenennen');
+      await act('copy', 1);
+      assert(!doc.querySelector('#slot-manager [data-act="target"][data-slot="1"]') && doc.activeElement.dataset.slot === '3', 'Zielwahl');
+      await act('target', 3);
+      assert(g.slots.preview(3).summary.level === 78, 'Kopie');
+      const before = dump();
+      await act('import', 3);
+      $('slot-import').value = 'Unsinn';
+      doc.querySelector('#slot-manager form').requestSubmit();
+      await wait(30);
+      assert($('slot-import-error').textContent && dump() === before, 'Fehler nicht gezeigt');
+      $('slot-import').value = window.SAVE_V0_1;
+      doc.querySelector('#slot-manager form').requestSubmit();
+      await wait(30);
+      assert(G.confirmDialog.isOpen() && $('confirm-text').textContent.includes('31 legendäre'), 'Warnung: ' + $('confirm-text').textContent);
+      await cancel();
+      assert(dump() === before, 'trotz Abbruch importiert');
+      doc.querySelector('#slot-manager form').requestSubmit();
+      await wait(30);
+      await ok();
+      assert(g.slots.preview(3).summary.name === 'Schattenheld' && g.slots.backupPreview(3).summary.level === 78, 'Import');
+    });
+
+    await test('Löschen: Häkchen standardmäßig aus, Legendär/MIMO braucht eine zweite Bestätigung', async () => {
+      await act('remove', 3);
+      assert(!$('confirm-check-row').classList.contains('hidden') && $('confirm-check').checked === false, 'Häkchen');
+      assert($('confirm-check-label').textContent === 'Sicherungskopie auch löschen', 'Beschriftung');
+      await ok();
+      assert(G.confirmDialog.isOpen() && g.slots.preview(3).status === 'ok', 'keine zweite Bestätigung');
+      await cancel();
+      assert(g.slots.preview(3).status === 'ok', 'trotz Abbruch gelöscht');
+      await act('remove', 3);
+      await ok();
+      await ok();
+      assert(g.slots.preview(3).vacant && g.slots.backupPreview(3).summary.name === 'Schattenheld', 'Sicherung fehlt');
+      await act('restore', 3);
+      await ok();
+      assert(g.slots.preview(3).summary.name === 'Schattenheld', 'Wiederherstellen');
+      await act('remove', 3);
+      $('confirm-check').checked = true;
+      await ok();
+      assert($('confirm-text').textContent.includes('nicht rückgängig'), 'Hinweis');
+      await ok();
+      assert(localStorage.getItem(K(3).storageKey) === null && localStorage.getItem(K(3).backupKey) === null, 'Sicherung noch da');
+    });
+
+    await test('Sicherung von vor 0.4: nur sichtbar, wenn vorhanden; Vorschau, Bestätigung, Export', async () => {
+      assert(!doc.querySelector('[data-act="pre-restore"]'), 'Eintrag ohne Sicherung');
+      localStorage.setItem(C.preBackupKey, V1);
+      g.title.manager.close();
+      $('title-manage').click();
+      const row = doc.querySelector('.slot-pre');
+      assert(row && row.textContent.includes('Nekromant') && row.textContent.includes('Stufe 20') && /\d\d\.\d\d\.\d\d/.test(row.textContent), 'Vorschau: ' + (row && row.textContent));
+      const before = dump();
+      await act('pre-restore', 1);
+      const text = $('confirm-text').textContent;
+      assert(text.includes('Stufe 20') && text.includes('Stufe 78') && /\d\d\.\d\d\.\d\d/.test(text), text);
+      await cancel();
+      assert(dump() === before, 'ohne Bestätigung');
+      await act('pre-restore', 1);
+      await ok();
+      assert(g.slots.preview(1).summary.level === 20 && g.slots.backupPreview(1).summary.level === 78 && localStorage.getItem(C.preBackupKey) === V1, 'Wiederherstellen');
+      let exported = null;
+      g.saveManager.downloadText = (t) => { exported = t; };
+      await act('pre-export', 1);
+      assert(exported === V1, 'Export');
+      await act('export', 1);
+      assert(g.slots.inspect(exported).summary.level === 20, 'Export Platz 1');
+      await act('restore', 1);
+      await ok();
+      assert(g.slots.preview(1).summary.level === 78, 'zurücktauschen');
+      key('Escape');
+      assert(!g.title.manager.isOpen, 'Esc');
+    });
+
+    await test('Gesperrter Platz: nicht spielbar, Export und Import möglich', async () => {
+      localStorage.setItem(K(3).storageKey, '{Murks');
+      g.title.select(3);
+      assert($('title-play').disabled && $('title-caption').textContent.includes('Nicht lesbar') && !g.title.play(3) && g.title.isOpen, 'spielbar');
+      $('title-manage').click();
+      assert(doc.querySelector('[data-act="export"][data-slot="3"]') && doc.querySelector('[data-act="import"][data-slot="3"]'), 'Auswege');
+      g.title.manager.close();
+      localStorage.removeItem(K(3).storageKey);
+      g.title.select(1);
+    });
+
+    await test('Mitwirkende: LAYU und ALTCHA-Lizenz, Lizenzdatei wird mitgeliefert, keine Tester-Zeile', async () => {
+      $('title-credits-open').click();
+      const c = $('title-credits');
+      assert(c.textContent.includes('LAYU') && c.textContent.includes('ALTCHA') && !/Tester/.test(c.textContent), c.textContent);
+      const url = c.querySelector('a').getAttribute('href');
+      const lic = await fetch('../' + url).then((r) => r.text()).catch(() => null);
+      assert(lic === null || (lic.includes('MIT License') && lic.includes('Svelte')), 'Lizenztext');
+      key('Escape');
+      assert(c.classList.contains('hidden'), 'Esc');
+    });
+
+    await test('Lesbarkeit: Kontrast mindestens 4,5 : 1, eine Schrift', () => {
+      const rgb = (s) => s.match(/[\d.]+/g).map(Number);
+      const lum = ([r, gr, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b); };
+      const fonts = new Set();
+      const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+      const brightest = Object.values(G.titleData.scenes).flatMap((x) => x.sky.map((k) => hex(k[1]))).sort((x, y) => lum(y) - lum(x))[0];
+      let worst = 99;
+      for (const el of doc.querySelectorAll('#title strong, #title small, #title-play, .title-menu > span, .title-news li, .title-news h2, .title-link, #title-caption h2, #title-caption p')) {
+        if (!el.getClientRects().length) continue;
+        const st = W.getComputedStyle(el);
+        fonts.add(st.fontFamily);
+        // Hintergrund: nächste gefüllte Fläche, halbdurchsichtige über dem hellsten Himmelston aller Szenen
+        let bg = null;
+        for (let e = el; e && !bg; e = e.parentElement) {
+          const s = W.getComputedStyle(e);
+          if (e === $('title-play')) bg = [240, 166, 60];
+          else { const c = rgb(s.backgroundColor); const a = c.length > 3 ? c[3] : 1; if (a > 0.5) bg = c.slice(0, 3).map((v, i) => v * a + brightest[i] * (1 - a)); }
+        }
+        const a = lum(rgb(st.color)), b = lum(bg);
+        worst = Math.min(worst, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+      }
+      assert(worst >= 4.5 && fonts.size === 1, `Kontrast ${worst.toFixed(1)}, Schriften: ${[...fonts].join(' | ')}`);
+      return `kleinster Kontrast ${worst.toFixed(1)} : 1`;
+    });
+
+    await test('Spielen lädt den gewählten Platz; „Zum Titelbildschirm“ speichert und lädt neu', async () => {
+      g.title.select(2);
+      $('title-play').click();
+      await wait(50);
+      assert(!g.title.isOpen && g.saveManager.slot === 2 && g.player.classId === 'beastmaster' && g.loop.running && !g.title.scene.running, 'Start');
+      g.progression.glueglue = 54321;
+      g.saveMenu.open();
+      const old = W.G;
+      doc.querySelector('[data-action="to-title"]').click();
+      for (let i = 0; i < 100 && !(frame.contentWindow.G && frame.contentWindow.G !== old && frame.contentWindow.G.game); i++) await wait(100);
+      W = frame.contentWindow; G = W.G; g = G.game; doc = W.document;
+      assert(g.title.isOpen && g.title.selected === 2 && !g.saveManager.storageKey, 'Titel');
+      assert(g.slots.read(2).save.data.progression.glueglue === 54321, 'nicht gespeichert');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+    });
+
+    g.saveManager.stopAutosave();
+    frame.remove();
+    SaveKeys.restore();
+    await test('Eigene Spielstände wiederhergestellt', () => {
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML =
+      `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
+  const PUSH_DECAY = 9;    // Abklingen eines Stoßes je Sekunde
+  const PUSH_GUARD = 0.9;  // Sekunden Schutz vor dem nächsten Stoß
 
   class Player {
     constructor(cfg, worldWidth, worldHeight) {
@@ -56,6 +58,9 @@
       this.passiveInvuln = 0;
       this.buffs = { damageMult: 1, attackSpeedMult: 1, damageTakenMult: 1, moveSpeedMult: 1, lifesteal: 0, invulnerable: false, minionDamageMult: 1, minionSpeedMult: 1, beastDamageMult: 1, beastSpeedMult: 1, beastScale: 1, aura: null, basicOverride: null, transformScale: 1 };
       this.movementLocked = false; // Sprung/Rolle bewegt den Spieler selbst
+      this.pushX = 0;           // Stoß durch Gegnertreffer (pushFrom)
+      this.pushY = 0;
+      this.pushGuard = 0;
       this.nextAttackCrit = false;
       this.nextAttackCritBonus = 0; // Talent: zusätzlicher Krit-Schaden für den garantierten Krit
       this.shield = 0;             // Talent-Schild (fängt Schaden ab), läuft nach shieldTime ab
@@ -128,7 +133,7 @@
       const g = this._gear();
       const comp = this.companion ? this.companion.critChanceAdd() : 0;
       const pres = this.prestige ? this.prestige.critChanceAdd() : 0;
-      return Math.min(0.95, base + (this.upgrades ? this.upgrades.critChanceAdd() : 0) + (g ? g.critChance / 100 : 0) + comp + pres + this._talent('critChance'));
+      return Math.min(0.95, base + (this.upgrades ? this.upgrades.critChanceAdd() : 0) + (g ? g.critChance / 100 : 0) + comp + pres + this._talent('critChance') + (this.buffs.critChance || 0));
     }
 
     getCritMultiplier() {
@@ -336,6 +341,31 @@
       }
     }
 
+    // Stoß weg von (fromX, fromY) über ungefähr distance Pixel (klingt schnell ab). Kurzer Schutz danach, damit mehrere Gegner
+    // den Spieler nicht herumreichen; bei Sprung/Rolle wirkungslos.
+    pushFrom(fromX, fromY, distance) {
+      if (this.dead || this.movementLocked || this.pushGuard > 0) return;
+      const dx = this.x - fromX;
+      const dy = this.y - fromY;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      this.pushX = (dx / d) * distance * PUSH_DECAY;
+      this.pushY = (dy / d) * distance * PUSH_DECAY;
+      this.pushGuard = PUSH_GUARD;
+    }
+
+    _updatePush(dt) {
+      if (this.pushGuard > 0) this.pushGuard -= dt;
+      if (this.pushX === 0 && this.pushY === 0) return;
+      if (!this.movementLocked) {
+        this.x = clamp(this.x + this.pushX * dt, this.radius, this.worldWidth - this.radius);
+        this.y = clamp(this.y + this.pushY * dt, this.radius, this.worldHeight - this.radius);
+      }
+      const decay = Math.exp(-PUSH_DECAY * dt);
+      this.pushX *= decay;
+      this.pushY *= decay;
+      if (this.movementLocked || Math.abs(this.pushX) + Math.abs(this.pushY) < 5) this.pushX = this.pushY = 0;
+    }
+
     // Geteilter Schaden (Talent „Seelenbund“: Treffer an der Bestie) – ohne Rüstung, Schild und Talent-Auslöser
     takeSharedDamage(amount) {
       if (this.dead || !this.classDef || this.buffs.invulnerable || this.passiveInvuln > 0 || amount <= 0) return 0;
@@ -387,6 +417,7 @@
       this.shield = this.shieldTime = 0;
       this.invisibleTime = 0;
       this.undyingTime = 0;
+      this.pushX = this.pushY = this.pushGuard = 0;
     }
 
     clearClass() {
@@ -422,6 +453,7 @@
       this.y = clamp(y, this.radius, this.worldHeight - this.radius);
       this.prevX = this.x;
       this.prevY = this.y;
+      this.pushX = this.pushY = 0;
     }
 
     // aim: Mausposition in WELT-Koordinaten (bereits um die Kamera korrigiert).
@@ -483,6 +515,7 @@
       } else {
         this.moving = false;
       }
+      this._updatePush(dt);
       this.lookTime += dt;
       this.refreshLook();
       this._emitLookParticles(dt);
@@ -500,7 +533,7 @@
       // gedrückter Maustaste nicht von der Tick-Länge abhängt.
       this.attackCooldown -= dt;
       const attack = this.getBasicAttack();
-      if (input.mouse.leftDown && this.attackCooldown <= 0 && !this.movementLocked) {
+      if ((input.attackHeld ? input.attackHeld() : input.mouse.leftDown) && this.attackCooldown <= 0 && !this.movementLocked) {
         const manaCost = attack.manaCost * this.getManaCostMultiplier();
         if (this.mana >= manaCost) {
           this.mana -= manaCost;

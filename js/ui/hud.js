@@ -14,6 +14,19 @@
     }
   }
 
+  // Glüglü mit Tausenderpunkten, ab 1 Billion gekürzt. Text nur neu bauen, wenn sich der Betrag ändert.
+  const gold = { amount: -1, text: '' };
+  function goldText(amount) {
+    if (gold.amount !== amount) {
+      gold.amount = amount;
+      const value = amount < 1e12
+        ? amount.toLocaleString('de-DE')
+        : amount.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 2 });
+      gold.text = G.t('hud.glueglue', { amount: value });
+    }
+    return gold.text;
+  }
+
   function renderProgress(ctx, progression, prestigeLevel) {
     const x = 16;
     const y = 16;
@@ -30,21 +43,22 @@
     ctx.fillStyle = '#e6edf3';
     ctx.fillText(levelText, x, y + 12);
 
-    // Glüglü mit Münzsymbol
-    const coinX = x + w - 70;
+    // Glüglü mit Münzsymbol: eigene Zeile unter der XP-Leiste, damit auch große Beträge nie in die Wellenanzeige laufen
+    const coinX = x + 7;
+    const coinY = y + 40;
     ctx.beginPath();
-    ctx.arc(coinX, y + 7, 7, 0, Math.PI * 2);
+    ctx.arc(coinX, coinY + 7, 7, 0, Math.PI * 2);
     ctx.fillStyle = '#ffd23f';
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#a57a00';
     ctx.stroke();
-    const gText = G.t('hud.glueglue', { amount: progression.glueglue });
+    const gText = goldText(progression.glueglue);
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.strokeText(gText, coinX + 12, y + 12);
+    ctx.strokeText(gText, coinX + 12, coinY + 12);
     ctx.fillStyle = '#ffd23f';
-    ctx.fillText(gText, coinX + 12, y + 12);
+    ctx.fillText(gText, coinX + 12, coinY + 12);
 
     ctx.font = '11px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -103,24 +117,38 @@
 
   // ---------- Fähigkeitenleiste (unten Mitte) ----------
 
-  const SLOT_KEYS = ['1 / Q', '2 / E', '3 / R', '4 / F'];
+
+  const EQUIP_RIGHT = 358; // so weit reicht die Ausrüstungsleiste samt Inventar-Füllstand
+  const EQUIP_RIGHT_PAD = 430; // am Controller ist die Schrift dort größer
+  // Texte mit Tastenhinweis: am Controller größer, damit man die Richtung des Steuerkreuzes erkennt
+  const onPad = () => G.controls.device === 'pad';
   const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
     if (!player.classDef || !skillTree.classId) return;
     const size = 52;
     const gap = 8;
-    const total = skillTree.slots.length * size + (skillTree.slots.length - 1) * gap;
+    const normal = skillTree.slots.length;
+    const ultimate = skillTree.ultimate(); // eigener Platz rechts, nur wenn gewählt
+    const count = ultimate ? normal + 1 : normal;
+    const total = count * size + (count - 1) * gap + (ultimate ? gap : 0);
     // Schmaler Bildschirm: nicht über den Lebensbalken (links bis x = 236) legen
     const x0 = Math.max((viewW - total) / 2, Math.min(252, viewW - total - 8));
     const y0 = viewH - size - 22;
     const data = G.abilityData.byId;
 
-    for (let i = 0; i < skillTree.slots.length; i++) {
-      const id = skillTree.slots[i];
-      const x = x0 + i * (size + gap);
+    for (let i = 0; i < count; i++) {
+      const isUltimate = i === normal;
+      const id = isUltimate ? ultimate : skillTree.slots[i];
+      const x = x0 + i * (size + gap) + (isUltimate ? gap : 0);
       ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
       ctx.fillRect(x, y0, size, size);
+      if (isUltimate) {
+        // goldener Rahmen außen; leuchtet heller, sobald sie bereit ist
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = abilities.cooldownFor(id) > 0 ? 'rgba(255, 210, 63, 0.35)' : '#ffd23f';
+        ctx.strokeRect(x - 2, y0 - 2, size + 4, size + 4);
+      }
       ctx.lineWidth = 2;
       ctx.strokeStyle = id ? data[id].color : '#30363d';
       ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);
@@ -195,30 +223,36 @@
         ctx.fillText('–', x + size / 2, y0 + size / 2);
       }
 
-      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.font = onPad() ? 'bold 14px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-      ctx.strokeText(SLOT_KEYS[i], x + size / 2, y0 + size + 3);
+      const keys = G.controlText.slotLabel(i); // zwischengespeichert, am Handy leer
+      ctx.strokeText(keys, x + size / 2, y0 + size + 3);
       ctx.fillStyle = '#c9d1d9';
-      ctx.fillText(SLOT_KEYS[i], x + size / 2, y0 + size + 3);
+      ctx.fillText(keys, x + size / 2, y0 + size + 3);
     }
 
     // Hinweis auf freie Talentpunkte (nur wenn die Klasse Talentbäume hat)
     const points = player.talents && player.talents.trees().length ? player.talents.availablePoints() : 0;
     if (points > 0) {
       const pulse = 0.6 + 0.4 * Math.sin(pulseTime * 5);
-      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.font = onPad() ? 'bold 18px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.globalAlpha = pulse;
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-      const txt = G.t('hud.talentPoints', { count: points });
-      ctx.strokeText(txt, viewW / 2, y0 - 8);
+      const txt = G.t('hud.talentPoints', { count: points, key: G.controlText.hint('menuSkills') });
+      // Über der Fähigkeitenleiste; ohne Mana liegt die Ausrüstungsleiste tiefer → Text rechts daneben halten
+      const half = ctx.measureText(txt).width / 2 + 2;
+      let tx = x0 + total / 2;
+      if (player.maxMana <= 0) tx = Math.max(tx, (onPad() ? EQUIP_RIGHT_PAD : EQUIP_RIGHT) + half);
+      tx = Math.min(tx, viewW - 6 - half);
+      ctx.strokeText(txt, tx, y0 - 8);
       ctx.fillStyle = '#ffd23f';
-      ctx.fillText(txt, viewW / 2, y0 - 8);
+      ctx.fillText(txt, tx, y0 - 8);
       ctx.globalAlpha = 1;
     }
   }
@@ -254,14 +288,14 @@
     }
     // Inventar-Füllstand
     const full = inventory.isFull();
-    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.font = onPad() ? 'bold 15px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
     const txt = full
-      ? G.t('hud.inventoryFull', { count: inventory.count, capacity: d.capacity })
-      : G.t('hud.inventory', { count: inventory.count, capacity: d.capacity });
+      ? G.t('hud.inventoryFull', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') })
+      : G.t('hud.inventory', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') });
     const tx = x0 + d.slotOrder.length * (size + gap) + 4;
     ctx.strokeText(txt, tx, y0 + size / 2);
     ctx.fillStyle = full ? '#ff7b72' : '#c9d1d9';
@@ -302,9 +336,9 @@
     ctx.fillRect(x - 8, y - 4, w + 16, 18 + Math.min(4, active.length) * 30);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillStyle = '#8b949e';
-    ctx.fillText(G.t('hud.quests'), x, y);
+    ctx.font = onPad() ? 'bold 15px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
+    ctx.fillStyle = onPad() ? '#e6edf3' : '#8b949e';
+    ctx.fillText(G.t('hud.quests', { key: G.controlText.tag('menuJournal') }), x, onPad() ? y - 4 : y);
     y += 16;
     for (let i = 0; i < active.length && i < 4; i++) {
       const info = quests.periodProgress(active[i]);

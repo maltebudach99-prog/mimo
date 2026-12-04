@@ -12,7 +12,10 @@
     shard: { shape: 'shard', life: [0.35, 0.7], speed: [80, 190], size: [3, 6], gravity: 120, drag: 2.5, colors: ['#bfe9ff', '#ffffff', '#9fe0ff'] },
     frost: { shape: 'smoke', life: [0.7, 1.3], speed: [6, 20], size: [6, 10], grow: 10, gravity: -6, drag: 1, colors: ['rgba(190, 230, 255, 0.28)', 'rgba(220, 245, 255, 0.22)'] },
     spark: { shape: 'line', life: [0.18, 0.4], speed: [120, 260], size: [4, 8], gravity: 0, drag: 4, colors: ['#fff3c4', '#ffffff', '#ffd23f'], glow: true },
+    arcaneSpark: { shape: 'line', life: [0.18, 0.4], speed: [120, 260], size: [4, 8], gravity: 0, drag: 4, colors: ['#7ff5e4', '#e0b04a', '#fff3c4'], glow: true },
+    voidSmoke: { shape: 'smoke', life: [0.6, 1.1], speed: [8, 22], size: [4, 8], grow: 12, gravity: -15, drag: 1, colors: ['rgba(42, 157, 154, 0.2)', 'rgba(18, 116, 119, 0.18)', 'rgba(224, 176, 74, 0.2)'] },
     lightning: { shape: 'line', life: [0.12, 0.25], speed: [150, 300], size: [6, 10], gravity: 0, drag: 5, colors: ['#e8f6ff', '#9fd8ff'], glow: true },
+    stormSpark: { shape: 'line', life: [0.14, 0.3], speed: [110, 240], size: [5, 9], gravity: 0, drag: 5, colors: ['#fff6cf', '#fff0a8', '#c9a6ff'], glow: true }, // Sturmgipfel
     dust: { shape: 'smoke', life: [0.35, 0.6], speed: [6, 18], size: [2.5, 4.5], grow: 6, gravity: -4, drag: 2, colors: ['rgba(200, 190, 160, 0.3)'] },
     debris: { shape: 'square', life: [0.4, 0.8], speed: [60, 170], size: [2, 4.5], gravity: 160, drag: 2, colors: null },
     star: { shape: 'star', life: [0.6, 1.3], speed: [10, 50], size: [2.5, 4.5], gravity: 30, drag: 1, colors: ['#ffffff', '#fff3a0'], glow: true },
@@ -32,9 +35,12 @@
     fire: { color: '#ff7a1a', glow: '#ffb020', trail: 'ember', impact: 'ember', smoke: 'smoke' },
     ice: { color: '#9fe0ff', glow: '#e8f6ff', trail: 'frost', impact: 'shard' },
     lightning: { color: '#9fd8ff', glow: '#e8f6ff', trail: 'spark', impact: 'lightning' },
+    storm: { color: '#fff0a8', glow: '#c9a6ff', trail: 'stormSpark', impact: 'stormSpark' },
     shadow: { color: '#9b59ff', glow: '#c58bff', trail: 'shadowSmoke', impact: 'shadowSmoke' },
     crystal: { color: '#7fe3ff', glow: '#ffffff', trail: 'spark', impact: 'shard' },
-    arcane: { color: '#7fe3ff', glow: '#c58bff', trail: null, impact: 'spark' },
+    arcane: { color: '#2fd6c4', glow: '#ffd27a', trail: null, impact: 'arcaneSpark' }, // Magier: Türkis und Gold
+    void: { color: '#127477', glow: '#e0b04a', trail: 'voidSmoke', impact: 'voidSmoke' }, // Magier: Schattenkugel, Schwarzes Loch
+    force: { color: '#7fe3ff', glow: '#c58bff', trail: null, impact: 'spark' }, // magische Kraft der anderen Klassen
     poison: { color: '#7ddc3a', glow: '#b6ff3a', trail: null, impact: 'leaf' },
     rainbow: { color: 'rainbow', glow: '#ff7ad9', trail: 'rainbow', impact: 'rainbow' },
   };
@@ -42,15 +48,16 @@
   // Element jeder Fähigkeit (Farbe/Partikel bei Flug und Einschlag)
   const abilityElements = {
     fireball: 'fire', chainLightning: 'lightning', iceNova: 'ice', meteor: 'fire', arcaneBeam: 'arcane',
-    shadowOrb: 'shadow', fireRain: 'fire', blackHole: 'shadow',
+    shadowOrb: 'void', fireRain: 'fire', blackHole: 'void',
     heavySlash: 'physical', doubleStrike: 'physical', whirlwind: 'physical', leapStrike: 'physical',
-    shieldWall: 'arcane', berserk: 'fire', earthquake: 'physical', execute: 'shadow',
+    shieldWall: 'force', berserk: 'fire', earthquake: 'physical', execute: 'shadow',
     multiShot: 'physical', explosiveArrow: 'fire', poisonArrow: 'poison', arrowRain: 'physical',
-    piercingArrow: 'arcane', shadowRoll: 'shadow', preciseShot: 'crystal', frostArrow: 'ice',
-    shadowCall: 'shadow', shadowStep: 'shadow', shadowScythe: 'shadow', rulersHand: 'arcane',
+    piercingArrow: 'force', shadowRoll: 'shadow', preciseShot: 'crystal', frostArrow: 'ice',
+    shadowCall: 'shadow', shadowStep: 'shadow', shadowScythe: 'shadow', rulersHand: 'force',
     soulSpear: 'shadow', shadowLegion: 'shadow', curseField: 'shadow', shadowMonarch: 'shadow',
     sicEm: 'physical', thornWhip: 'nature', spearThrow: 'physical', ferocity: 'physical',
     packCall: 'nature', warHorn: 'physical', snareNet: 'nature', wildBond: 'nature',
+    warBanner: 'physical', huntMoon: 'force',
     phaseJump: 'arcane', winterStorm: 'ice', sacrifice: 'shadow', beastForm: 'nature', // durch Talente freigeschaltet
   };
 
@@ -62,6 +69,7 @@
     ice: { metal: '#a8c8e8', cloth: '#5a7fa8', leather: '#7a95b0', glow: '#9fe0ff', element: 'ice', fx: 'frost' },
     shadow: { metal: '#2a2236', cloth: '#3a1f50', leather: '#241a30', glow: '#b98bff', element: 'shadow', fx: 'shadowSmoke' },
     crystal: { metal: '#5ec8ff', cloth: '#2a4a7a', leather: '#2a3a5a', glow: '#7fe3ff', element: 'crystal', fx: 'spark' },
+    storm: { metal: '#66748f', cloth: '#303b5c', leather: '#33394f', glow: '#fff0a8', element: 'storm', fx: 'stormSpark' },
     mimo: { metal: '#2a1050', cloth: '#1a0a33', leather: '#1a0a33', glow: '#ff7ad9', element: 'rainbow', fx: 'rainbow' },
   };
 
@@ -93,6 +101,10 @@
     chestShake: { group: 'ui', type: 'noise', f: [900, 500], d: 0.05, v: 0.15, minGap: 0.08 },
     chestOpen: { group: 'ui', notes: [392, 523, 784], d: 0.11, type: 'sawtooth', v: 0.2, noise: 0.2, minGap: 0.3 },
     bossAppear: { group: 'sfx', type: 'sawtooth', f: [90, 40], d: 0.9, v: 0.35, noise: 0.3, minGap: 1 },
+    warHorn: { group: 'sfx', notes: [147, 196, 196], d: 0.28, type: 'sawtooth', v: 0.22, minGap: 1 },      // Kriegsbanner
+    moonRise: { group: 'sfx', notes: [440, 659, 880, 1319], d: 0.16, type: 'sine', v: 0.22, minGap: 1 },   // Jagdmond
+    windGust: { group: 'sfx', type: 'noise', f: [300, 1400], d: 1.1, v: 0.22, minGap: 1 },   // Windböe zieht auf
+    thunder: { group: 'sfx', type: 'noise', f: [2600, 70], d: 0.45, v: 0.28, minGap: 0.12 }, // Blitzeinschlag
     dash: { group: 'sfx', type: 'noise', f: [1200, 3000], d: 0.15, v: 0.2, minGap: 0.1 },
     menuOpen: { group: 'ui', type: 'sine', f: [520, 780], d: 0.08, v: 0.15, minGap: 0.08 },
     menuClick: { group: 'ui', type: 'triangle', f: [700, 600], d: 0.04, v: 0.12, minGap: 0.03 },
@@ -113,6 +125,11 @@
     quality: 'high',
     damageNumbers: true,
     screenShake: true,
+    ultimatePortrait: true, // ab 0.4; fehlt in älteren Ständen → Standard
+    bindings: Object.freeze({}), // eigene Tasten-/Controller-Belegung, geprüft von js/core/controls.js
+    aimAssist: true,        // Controller: leichte Zielhilfe
+    deadzone: 0.2,          // Controller: Totzone der Sticks
+    vibration: true,        // Controller: Vibration
   };
 
   function deepFreeze(obj) {

@@ -11,7 +11,18 @@
 //   spawn      { minWave, threat, weight }; null = erscheint nur durch Beschwörung/Teilung
 //   rewards    { xp, glueglue: [min, max], glueglueChance, healChance, manaChance }
 //
-// Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage
+// Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage, groundStrike, strikeLine,
+//                  tornado, vortex, rods, mapPattern (seit 0.4, brauchen js/systems/worldHazards.js)
+//   tornado       wandernde Wirbel: count (Fächer vor dem Gegner), tornado { radius, pullRadius, pull, speed, turn, life, form, hitEvery, damage }
+//   vortex        Sog zum Gegner (duration s, pullRadius, pull = Anteil Lauftempo), danach Druckwelle radius mit push (Pixel)
+//   mapPattern    kartenweites Muster um das Ziel: pattern = id aus js/data/mapPatterns.js (nur eines gleichzeitig)
+//   rods          count Blitzstäbe (minion, prop) im Ring (ring) um das Ziel, Stromwände wall { delay, life, width, hitEvery, damage }
+//   phases        Bosse/Mini-Bosse: [{ threshold, patterns?, abilities?, cooldownMultiplier?, speedMultiplier?, pause? }] (enemyAI)
+//   intro         Mini-Boss mit großer Namenseinblendung wie ein Endboss
+//   groundStrike  Blitze auf das Ziel: strike { radius, windup (Warnkreis), count, spread, gap }
+//   strikeLine    Blitzlinie durch das Ziel: strike { radius, windup, count (ungerade) }, lines: 2 = Kreuz
+//   explode       chain { count, range, heavy, strike }: Entladung springt auf die nächsten Gegner über
+//   melee         push: Stoß des Spielers in Pixeln, wenn der Treffer ankommt
 //   Alle haben windup (Vorwarnzeit, in der der Angriff sichtbar angekündigt wird) und cooldown.
 //   effect: { poison: { dps, duration } } oder { slow: { factor, duration } }
 (function () {
@@ -31,6 +42,8 @@
     ice: { kind: 'shard', speed: 380, radius: 5, color: '#9fe0ff' },
     crystal: { kind: 'shard', speed: 300, radius: 6, color: '#c79bff' },
     voidOrb: { kind: 'orb', speed: 240, radius: 8, color: '#c06bff' },
+    stormFeather: { kind: 'feather', speed: 360, radius: 4, color: '#bfe4ff' },
+    spark: { kind: 'orb', speed: 230, radius: 7, color: '#ffe98a' },
   };
 
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
@@ -278,6 +291,76 @@
       visual: { shape: 'humanoid', body: '#1a1030', skin: '#bfaee0', eyes: '#c06bff', weapon: 'staff', headgear: 'hood', accent: '#c06bff', aura: '#c06bff' },
     },
 
+    // ================= STURMGIPFEL (0.4) – Warnungen orange (visual.warn), Blitze gelbweiß, Wind hellblau =================
+    sparkImp: {
+      get name() { return G.t('enemy.sparkImp'); }, category: 'fast',
+      hp: 26, damage: 24, speed: 210, radius: 12, behavior: 'chase',
+      attack: {
+        type: 'explode', triggerRange: 45, windup: 0.75, radius: 72,
+        // Die Entladung springt auf bis zu 2 Nachbarn über (trifft sie und alle, die daneben stehen)
+        chain: { count: 2, range: 190, heavy: { strong: 0.5, elite: 0.5, miniboss: 0.1, boss: 0.05 }, strike: { radius: 46, windup: 0.75, damage: 0.6, enemyShare: 0.2 } },
+      },
+      spawn: { minWave: 15, threat: 2, weight: 6 },
+      rewards: { xp: 9, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'sparkImp', body: '#4b3d8f', accent: '#ffe98a', eyes: '#ffffff', warn: '#ff823c' },
+    },
+    windSpirit: {
+      get name() { return G.t('enemy.windSpirit'); }, category: 'fast',
+      hp: 40, damage: 9, speed: 205, radius: 14, behavior: 'zigzag',
+      attack: { type: 'melee', range: 10, windup: 0.3, cooldown: 1.3, push: 110 },
+      spawn: { minWave: 15, threat: 2.5, weight: 6 },
+      rewards: { xp: 10, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
+      visual: { shape: 'windSpirit', body: '#8fd6ff', accent: '#e6f7ff', eyes: '#17324f', warn: '#ff823c' },
+    },
+    stormHarpy: { // die Harpyie (gleiche Werte) im Sturmgefieder
+      get name() { return G.t('enemy.stormHarpy'); }, category: 'ranged',
+      hp: 36, damage: 7, speed: 175, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 280, minRange: 200, maxRange: 360 },
+      attack: { type: 'shoot', range: 440, windup: 0.4, cooldown: 2.2, count: 3, spread: 24, projectile: P.stormFeather },
+      spawn: { minWave: 16, threat: 3, weight: 4 },
+      rewards: { xp: 11, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'stormHarpy', body: '#55698c', accent: '#93a9cc', eyes: '#ffe14a', skin: '#e6c29a', warn: '#ff823c' },
+    },
+    thunderShaman: {
+      get name() { return G.t('enemy.thunderShaman'); }, category: 'magic',
+      hp: 75, damage: 14, speed: 142, radius: 15, behavior: 'kite',
+      movement: { preferredRange: 330, minRange: 240, maxRange: 410 },
+      attack: { type: 'groundStrike', range: 500, windup: 0.5, cooldown: 3.2, strike: { radius: 60, windup: 1, count: 1, spread: 200, gap: 50 } },
+      abilities: [{ type: 'groundStrike', range: 460, windup: 0.8, cooldown: 11, strike: { radius: 60, windup: 1.1, count: 3, spread: 260, gap: 50 } }],
+      spawn: { minWave: 17, threat: 5, weight: 3 },
+      rewards: { xp: 20, glueglue: [3, 6], glueglueChance: 0.85, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'shaman', body: '#3f4f86', skin: '#c9a184', eyes: '#fff0a8', weapon: 'stormStaff', headgear: 'feathers', accent: '#ffe98a', warn: '#ff823c' },
+    },
+    stormGolem: {
+      get name() { return G.t('enemy.stormGolem'); }, category: 'strong',
+      hp: 290, damage: 25, speed: 88, radius: 25, behavior: 'chase',
+      attack: { type: 'melee', range: 27, windup: 0.85, cooldown: 2.1, aoe: 80 },
+      abilities: [{ type: 'nova', windup: 0.9, cooldown: 7, count: 14, projectile: P.spark, damageMult: 0.5, range: 340 }], // Funkenring
+      spawn: { minWave: 18, threat: 7, weight: 3 },
+      rewards: { xp: 34, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'stormGolem', body: '#6f6aa0', accent: '#ffe98a', eyes: '#fff6cf', warn: '#ff823c' },
+    },
+    thunderCloud: {
+      get name() { return G.t('enemy.thunderCloud'); }, category: 'elite',
+      hp: 330, damage: 20, speed: 130, radius: 22, behavior: 'kite',
+      movement: { preferredRange: 290, minRange: 210, maxRange: 370 },
+      attack: { type: 'strikeLine', range: 480, windup: 0.6, cooldown: 3.6, strike: { radius: 36, windup: 0.8, count: 7 } },
+      abilities: [{ type: 'strikeLine', range: 440, windup: 0.8, cooldown: 10, lines: 2, strike: { radius: 36, windup: 0.9, count: 7 } }],
+      spawn: { minWave: 20, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'thunderCloud', body: '#3d4a6e', accent: '#7486ad', eyes: '#fff0a8', warn: '#ff823c' },
+    },
+    // Hindernis (prop): steckt fest (behavior static), zählt nicht als Gegner der Welle, bringt nichts, vergeht nach lifetime s.
+    // Leben mit der Skalierung des Bosses, der ihn setzt (Aktion rods); Stromwände zwischen zwei Stäben: js/systems/worldHazards.js
+    lightningRod: {
+      get name() { return G.t('enemy.lightningRod'); }, category: 'normal', prop: true,
+      hp: 45, damage: 1, speed: 1, radius: 13, behavior: 'static', lifetime: 9.5,
+      attack: null,
+      spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'lightningRod', body: '#4a4470', accent: '#ffe98a', eyes: '#fff6cf' },
+    },
+
     // ================= MINI-BOSSE (Welle 5, 15, 25, …) =================
     giantTroll: {
       name: 'Riesentroll', category: 'miniboss',
@@ -313,6 +396,52 @@
       rewards: { xp: 220, glueglue: [55, 80], glueglueChance: 1, healChance: 1, manaChance: 1 },
       visual: { shape: 'humanoid', body: '#3a2a1a', skin: '#4d7a2a', eyes: '#ff2a2a', weapon: 'axe', headgear: 'horns', aura: '#ff7a1a' },
     },
+
+    // ----- Mini-Bosse des Sturmgipfels (0.4): drei Phasen, große Einblendung, Aktionen tornado/vortex/rods -----
+    cycloneWarden: (() => {
+      const FIST = { type: 'melee', range: 22, windup: 0.6, cooldown: 1.6, aoe: 60, push: 90 };
+      const RUSH = { type: 'charge', windup: 0.8, cooldown: 6, speed: 600, duration: 0.6, minRange: 160, maxRange: 480, damageMult: 1.2 }; // stürmt im Wirbel heran
+      const TORNADO = { radius: 36, pullRadius: 230, pull: 0.4, speed: 55, turn: 1.3, life: 6, form: 0.8, hitEvery: 0.6, damage: 0.45 };
+      const VORTEX = { type: 'vortex', windup: 0.7, cooldown: 11, duration: 1.8, pullRadius: 420, pull: 0.5, radius: 140, push: 200, damageMult: 1.3 };
+      return {
+        get name() { return G.t('enemy.cycloneWarden'); }, category: 'miniboss', intro: true,
+        hp: 1150, damage: 27, speed: 100, radius: 34, behavior: 'chase',
+        attack: FIST,
+        abilities: [RUSH, { type: 'tornado', windup: 0.7, cooldown: 7, range: 700, count: 1, tornado: TORNADO }],
+        phases: [
+          // Phase 2: saugt alles zu sich und stößt es mit einer Druckwelle weg
+          { threshold: 0.6, abilities: [VORTEX, RUSH, { type: 'tornado', windup: 0.7, cooldown: 8, range: 700, count: 1, tornado: TORNADO }] },
+          // Phase 3: zwei Wirbel auf einmal, schneller
+          { threshold: 0.3, speedMultiplier: 1.1, cooldownMultiplier: 0.85,
+            abilities: [VORTEX, { type: 'tornado', windup: 0.7, cooldown: 8, range: 700, count: 2, tornado: TORNADO }, RUSH] },
+        ],
+        spawn: { minWave: 25 },
+        rewards: { xp: 230, glueglue: [55, 85], glueglueChance: 1, healChance: 1, manaChance: 1 },
+        visual: { shape: 'cycloneWarden', body: '#6f7f95', accent: '#bfe9ff', eyes: '#d8f3ff', warn: '#ff823c' },
+      };
+    })(),
+    stormSmith: (() => {
+      const HAMMER = { type: 'melee', range: 24, windup: 0.65, cooldown: 1.7, aoe: 70 };
+      const SPARKS = { type: 'groundStrike', range: 520, windup: 0.6, cooldown: 7, strike: { radius: 55, windup: 1, count: 4, spread: 220, gap: 50 } }; // Funkenregen
+      const WALL = { delay: 1.3, life: 7, width: 10, hitEvery: 0.5, damage: 0.5 };
+      const rods = (count, ring, cooldown) => ({ type: 'rods', windup: 0.8, cooldown, range: 600, count, ring, minion: 'lightningRod', wall: WALL });
+      return {
+        get name() { return G.t('enemy.stormSmith'); }, category: 'miniboss', intro: true,
+        hp: 1200, damage: 29, speed: 105, radius: 30, behavior: 'chase',
+        attack: HAMMER,
+        abilities: [rods(4, 230, 13), SPARKS],
+        phases: [
+          // Phase 2: mehr Stäbe, Blitzlinie
+          { threshold: 0.6, abilities: [rods(5, 240, 12), { type: 'strikeLine', range: 480, windup: 0.7, cooldown: 8, strike: { radius: 36, windup: 0.9, count: 7 } }, SPARKS] },
+          // Phase 3: Kreuz aus Blitzlinien, schneller
+          { threshold: 0.3, speedMultiplier: 1.1, cooldownMultiplier: 0.85,
+            abilities: [rods(6, 250, 11), { type: 'strikeLine', range: 480, windup: 0.8, cooldown: 9, lines: 2, strike: { radius: 36, windup: 1, count: 7 } }, SPARKS] },
+        ],
+        spawn: { minWave: 35 },
+        rewards: { xp: 240, glueglue: [60, 90], glueglueChance: 1, healChance: 1, manaChance: 1 },
+        visual: { shape: 'stormSmith', body: '#3d2f5c', accent: '#ffe98a', eyes: '#fff6cf', skin: '#d9a37c', beard: '#e8dcc0', warn: '#ff823c' },
+      };
+    })(),
 
     // ================= ENDBOSSE (alle 10 Wellen, Reihenfolge in js/data/waves.js) =================
     boneKing: {
@@ -421,9 +550,38 @@
     bossReward: { trophy: true, coinShower: 16 },
     visual: { shape: 'golem', body: '#cfe6ff', accent: '#6fa8ff', eyes: '#2a6fff', aura: '#9fe0ff' },
   };
+  // Sturmfürst Aeryx (0.4): Endboss des Sturmgipfels, drei Phasen mit kartenweiten Mustern (js/data/mapPatterns.js).
+  // Stärker als der Kristallwächter, schwächer als der MIMO-Wächter (prüft tests/balance.test.html).
+  enemies.aeryx = (() => {
+    const DIVE = { type: 'charge', windup: 0.9, speed: 700, duration: 0.7, damageMult: 1.3 }; // Sturzflug mit Vorwarnlinie
+    const FEATHERS = { type: 'nova', windup: 0.8, count: 20, projectile: P.stormFeather, damageMult: 0.6 }; // Federhagel im Kreis
+    const VOLLEY = { type: 'barrage', windup: 0.5, shots: 6, interval: 0.22, spread: 10, projectile: P.stormFeather };
+    const LINE = { type: 'strikeLine', range: 9999, windup: 0.7, strike: { radius: 36, windup: 0.9, count: 9 } };
+    const CROSS = { type: 'strikeLine', range: 9999, windup: 0.8, lines: 2, strike: { radius: 36, windup: 1, count: 9 } };
+    const pattern = (id) => ({ type: 'mapPattern', windup: 0.8, pattern: id });
+    return {
+      get name() { return G.t('enemy.aeryx'); }, category: 'boss',
+      hp: 3000, damage: 29, speed: 105, radius: 46, behavior: 'boss',
+      movement: { preferredRange: 240, minRange: 160, maxRange: 360 },
+      patternPause: 1.0,
+      // Phase 1 „Himmelsjagd“: Sturzflüge, Federhagel, Großer Sturmruf
+      patterns: [DIVE, FEATHERS, pattern('greatGale'), LINE, VOLLEY],
+      phases: [
+        // Phase 2 „Gewitter“ (ab 60 %): Blitzmuster auf dem Boden
+        { threshold: 0.6, patterns: [pattern('thunderNet'), FEATHERS, pattern('stormRings'), CROSS, pattern('skyRift'), VOLLEY] },
+        // Phase 3 „Auge des Sturms“ (ab 25 %): Sturmwand zieht sich zusammen, die Mitte bleibt ruhig
+        { threshold: 0.25, speedMultiplier: 1.1, cooldownMultiplier: 0.85,
+          patterns: [pattern('stormHeart'), FEATHERS, pattern('skyRift'), DIVE, pattern('thunderNet'), CROSS] },
+      ],
+      spawn: null,
+      rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+      bossReward: { trophy: true, coinShower: 22 },
+      visual: { shape: 'aeryx', body: '#5d6675', dark: '#3c4350', accent: '#fff2a8', crest: '#9fd8ff', beak: '#e8c46a', eyes: '#fff6cf', aura: '#9fd8ff' },
+    };
+  })();
   enemies.mimoGuardian = {
     name: 'MIMO-Wächter', category: 'boss',
-    hp: 3200, damage: 30, speed: 110, radius: 44, behavior: 'boss',
+    hp: 4800, damage: 30, speed: 110, radius: 44, behavior: 'boss', // 0.4 Etappe E: 3200 → 4800 (klar härter als Aeryx)
     movement: { preferredRange: 240, minRange: 160, maxRange: 360 },
     patternPause: 0.9,
     patterns: [

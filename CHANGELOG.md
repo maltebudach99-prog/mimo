@@ -4,6 +4,76 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
+## 0.4 (04.12.2026) – Sturmgipfel
+
+### Neu
+- Neue Welt: Sturmgipfel. Er liegt zwischen den Kristallhöhlen und der MIMO-Dimension und öffnet sich, sobald du den Kristallwächter besiegt hast. Der Erstsieg bringt 11.000 Glüglü und ein legendäres Item.
+- Wetter auf dem Sturmgipfel: Windböen schieben dich und die Gegner in eine Richtung, Blitze schlagen in markierte Kreise ein und treffen alle darin – locke Gegner hinein. Beides beginnt ab Welle 3, kündigt sich immer an und ruht in Wellen mit Boss oder Mini-Boss.
+- Sechs Gegner leben auf dem Sturmgipfel: Der Funkenwicht explodiert, und die Entladung springt auf Nachbarn über. Der Windgeist stößt dich beim Treffer weg. Der Donnerschamane ruft Blitze auf deine Position. Der Blitzgolem schlägt auf den Boden und verschießt einen Funkenring. Die Gewitterwolke (Elite) zeichnet Blitzlinien und Kreuze. Die Sturmharpyie schießt Federn. Jeder Angriff kündigt sich in Rot oder Orange an.
+- Zwei eigene Mini-Bosse auf dem Sturmgipfel, jeder mit drei Phasen und großem Auftritt: Der Zyklonwächter schickt wandernde Wirbel los, die dich anziehen, stürmt im Wirbel heran und saugt alles zu sich, bevor eine Druckwelle es wegstößt. Der Blitzschmied rammt Blitzstäbe im Ring um dich in den Boden, die sich zu Stromwänden verbinden – zerstörst du einen Stab, reißt die Wand auf. Dazu kommen Hammerschlag, Funkenregen und Blitzlinien. Wer wegläuft, kommt immer frei.
+- Neuer Endboss auf dem Sturmgipfel: Sturmfürst Aeryx, ein riesiger Donnervogel mit drei Phasen. Er jagt dich mit Sturzflügen, Federhagel und einem Orkan voller Trümmer, malt dann Blitzmuster über die ganze Arena – Donnernetz, Blitzkreise und den Himmelsriss mit wenigen sicheren Ruhepunkten – und zieht zuletzt eine Sturmwand um dich zusammen, deren Mitte ruhig bleibt. Jedes Muster kündigt sich über eine Sekunde vorher an und lässt immer einen Weg frei.
+- Jeder Sieg über Aeryx hat eine Chance von 5 % auf eine zusätzliche MIMO-Waffe für deine Klasse, beim Erstsieg 15 %. Die Chance steht in der Weltkarte.
+- Ausrüstung vom Sturmgipfel hat ein eigenes Aussehen mit Blitzadern und Gewitterglühen. Dazu kommen die Materialien Gewitterstein und Blitzherz mit zwei neuen Rezepten, darunter die legendären Sturmstiefel.
+- Neue ultimative Fähigkeit für den Krieger: Kriegsbanner. Schockwelle beim Aufstellen, im Bannerkreis bist du stärker und zäher, Kills im Kreis verlängern es, am Ende folgt eine zweite Schockwelle.
+- Neue ultimative Fähigkeit für den Waldläufer: Jagdmond. Jeder Schuss teilt sich in 3 durchbohrende Pfeile (je 60 % Schaden) und setzt Mondmale, am Ende trifft der Mondfall alle markierten Gegner.
+- Ultimative Fähigkeiten: Schwarzes Loch (Magier), Schattenmonarch (Nekromant) und Bund der Wildnis (Bestienzähmer) haben einen eigenen Platz mit eigener Taste, am Handy den goldenen Knopf. Deine vier anderen Plätze bleiben frei.
+- Beim Auslösen der ultimativen Fähigkeit erscheint am Bildrand kurz das Porträt deiner Klasse. In den Einstellungen abschaltbar.
+- Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.
+- Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.
+- Controller im Kampf: linker Stick läuft, rechter Stick zielt (Auslenkung = Entfernung), RT greift an, LT, LB, RB und A wirken Fähigkeiten, Y die Ultimative, die Menü-Taste pausiert. Zielhilfe, Vibration und Totzone stehen in den Einstellungen.
+- Controller in allen Menüs: Steuerkreuz oder linker Stick wählt aus, A bestätigt, B geht zurück, LB und RB wechseln die Reiter, der rechte Stick scrollt. X legt Items an und ab und nimmt Talentpunkte zurück.
+- Schnellmenüs am Controller: Das Steuerkreuz öffnet im Kampf Talente, Inventar, Shop und Quests (die Richtung steht groß im Kampfbild), die Ansicht-Taste zeigt alle Menüs. Namen schreibst du mit einer Bildschirmtastatur.
+- Steuerung frei belegen: In den Einstellungen unter „Steuerung belegen“ legst du jede Aktion auf andere Tasten oder Controller-Knöpfe. Ist etwas schon belegt, fragt das Spiel, ob es tauschen soll. „Standard wiederherstellen“ setzt alles zurück.
+
+### Balance
+- Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.
+- Ultimative Fähigkeiten sind jetzt seltene Höhepunkte: 70 s Abklingzeit (Jagdmond 75 s), dafür deutlich stärker.
+- Schwarzes Loch: Abklingzeit 20 → 70 s (wird nicht mehr je Rang kürzer), Schaden je Treffer 14 → 21, Radius 150 → 180, Schlussexplosion 150 → 350.
+- Schattenmonarch: Abklingzeit 30 → 70 s, Dauer 8 → 11 s, Diener +50 → +80 % Schaden, eigener Schaden +10 → +25 %.
+- Bund der Wildnis: Abklingzeit 30 → 70 s, Wolf +80 → +120 % Schaden, eigener Schaden +15 → +25 %.
+- Lag sie auf einem deiner vier Plätze, rückt dort eine andere Fähigkeit nach. Beim ersten Start erklärt dir ein Hinweis, was sich bei dir ändert.
+- Nekromant: „Seelenklinge“ gibt jetzt 2 % Leben und 3 Mana, wenn du einen Gegner mit dem Normalangriff tötest. Wer sie gewählt hatte, bekommt die Punkte aus Ebene 4 bis 6 des Baums „Schattenkrieger“ zurück.
+- Nekromant: Während der Schattenmonarch aktiv ist, werden mit dem Normalangriff getötete Gegner für 8 s zu Schattendienern.
+- Nekromant: „Ewiger Monarch“ verkürzt jetzt alle Abklingzeiten um 0,5 s, wenn ein verfluchter Gegner durch dich stirbt (höchstens 1,5 s pro Sekunde).
+- Magier: „Schwerkraftbrunnen“ vergrößert jetzt auch alle anderen Flächenzauber um 15 %.
+- Waldläufer: Die Elementarexplosion von „Elementarköcher“ richtet jetzt 300 % Angriffsschaden an statt fester 80 Schaden. Sie wächst damit mit deinem Normalangriff und ist nicht mehr weit stärker als die anderen Schlüsselsteine.
+- Die MIMO-Dimension folgt jetzt auf den Sturmgipfel und ist das neue Endgame – spürbar schwerer: Ihre Gegner haben schon ab Welle 1 rund doppelt so viel Leben und machen rund 50 % mehr Schaden als bisher, und mit jeder MIMO-Welle werden sie zusätzlich um 12 % zäher und um 4 % stärker (in Welle 10 rund fünfmal so viel Leben wie bisher). Der MIMO-Wächter hat 4800 statt 3200 Leben. Dafür gibt es mehr XP und Glüglü (×4 statt ×3,5) und höhere Item-Stufen (+18 statt +16).
+- Bestienzähmer: „Blutmond“ heilt dich jetzt um 15 % statt 30 % des Blutungsschadens. Zusammen mit vielen Blutungen heilte Urinstinkt sonst fast 20 % deines Lebens pro Sekunde.
+- In der MIMO-Dimension kämpfst du jetzt auch gegen die sechs Gegner vom Sturmgipfel – samt ihren Blitzen, Windstößen und Explosionen.
+- Wer die MIMO-Dimension schon freigeschaltet hatte, behält den Zugang mit Welle und Bestwerten und kann auch den Sturmgipfel sofort betreten. Nach einem Prestige gilt die neue Reihenfolge.
+- Aeryx ist der siebte Welt-Endboss: Sein erster Sieg bringt dir einen Talentpunkt, insgesamt gibt es jetzt höchstens 31 statt 30.
+
+### Verbesserungen
+- Der Titelbildschirm zeigt deine Figur jetzt größer ausgearbeitet auf einem Steinpodest am Lagerfeuer, und jeder Gegenstand hat dort ein eigenes gezeichnetes Symbol.
+- Der Hintergrund des Titelbildschirms passt jetzt zu der Welt, in der du gerade spielst. Neben dem Podest steht dein Banner mit deinem Anfangsbuchstaben, davor je besiegtem Endboss eine Trophäe.
+- Der Titelbildschirm ist für Handy und kleine Bildschirme angepasst: größere Knöpfe und Schrift, ruhiges Scrollen; auf langsamen Geräten sinkt die Auflösung des Bildes von selbst.
+- Die Datenschutzerklärung beschreibt die drei Spielstand-Plätze und ihre Sicherungskopien.
+- Der Magier trägt jetzt Petrol und Gold statt Violett – samt Zaubergeschoss, Arkanem Strahl, Schattenkugel und Schwarzem Loch. So unterscheidet er sich klar vom Nekromanten.
+- Schwarzes Loch und Schattenkugel verdecken keine Gegner, Vorwarnungen und Beute mehr: Ihre Flächen sind fast durchsichtig und liegen unter den Gegnern, der Rand zeigt weiter genau den Wirkbereich.
+- Nekromant: Schattendiener, Schattenkoloss und Fluchfeld verdecken keine Gegner und Vorwarnungen mehr. Schattenwesen tragen einen hellen violetten Rand, das Fluchfeld ist fast durchsichtig mit klarem Rand.
+- Nekromant: Unter jedem Schattendiener leuchtet ein heller Ring am Boden. So siehst du deine Diener auch mitten in dichten Gegnergruppen.
+- Verbündete blitzen bei einem Treffer nicht mehr rot auf, sondern weiß, Schattenwesen hellviolett. Ihr heller Rand bleibt dabei sichtbar.
+- MIMO-Ausrüstung behält die Farbe deiner Klasse: Rüstung, Umhang und Stoff sind nicht mehr bei allen dunkelviolett. Regenbogenkanten, Leuchten und Sterne bleiben.
+- Nach einem Update öffnen sich die Patchnotes nicht mehr von selbst. Ein „NEU“-Abzeichen auf dem Titelbildschirm zeigt dir, dass es Neues gibt.
+- Auf dem Handy passt das Menü „Fähigkeiten und Talente“ jetzt in die Breite. Im Querformat steht das Detailfeld neben dem Talentbaum, statt ihn zu verdecken.
+- Die Glüglü-Anzeige hat eine eigene Zeile mit Tausenderpunkten, und die Wellenanzeige weicht den Menüknöpfen aus: Auf dem Handy überdeckt sich oben nichts mehr.
+- Handy hochkant: Einblendungen wie „Welle geschafft!“ passen komplett auf den Bildschirm und liegen nicht mehr unter den Menüknöpfen. Der Hinweis auf freie Talentpunkte überdeckt die Ausrüstungsleiste nicht mehr.
+- Lange Hinweise und Abfragen zeigen ihre Knöpfe immer an, nur der Text scrollt.
+- Über das Menü kommst du zurück zum Titelbildschirm.
+- Im Shop sind die Kaufknöpfe auch auf kleineren Bildschirmen ganz zu sehen, und im Inventar bleibt der Schließen-Knopf immer oben rechts.
+- Tastennamen und Symbole passen jetzt zu dem, womit du gerade spielst: Tastatur, Controller oder Touch. Am Handy stehen keine Tasten und keine „Mausposition“ mehr in den Texten.
+- Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.
+- Beim Importieren bleiben deine Einstellungen auf diesem Gerät erhalten, und die Ranglisten werden zusammengeführt.
+- Ist der Speicher des Browsers voll, wird beim Importieren und Zurücksetzen nichts mehr ohne Sicherung ersetzt.
+- Der Lebensbalken von Bossen zeigt jetzt alle Schwellen, an denen sie stärker werden. Bosse mit mehreren Phasen halten beim Wechsel kurz inne und sind dabei höchstens 1 s unverwundbar (schimmernde Hülle).
+
+### Fehlerbehebungen
+- Spielstände aus einer neueren Spielversion oder beschädigte Spielstände werden nicht mehr überschrieben: Sie bleiben liegen, bis du bewusst importierst, die Sicherung wiederherstellst oder neu beginnst.
+- Der Schattenhauptmann ist jetzt wirklich doppelt so groß gezeichnet, nicht viermal so groß. Auch andere vergrößerte oder verkleinerte Verbündete (Elite-Diener, zweite Bestie) haben jetzt genau die Größe ihrer Trefferfläche. Werte bleiben gleich.
+- Bestienzähmer: „Blutmond“ heilt dich nicht mehr an Gegnern, die gerade unverwundbar sind und durch die Blutung keinen Schaden nehmen.
+- Talente: Während einer Welle kannst du Punkte vergeben, aber nichts umwählen, entfernen, zurücksetzen oder die Seite wechseln. Das Menü sagt das jetzt deutlich, nennt am Talent den Grund und warnt, bevor du im Kampf eine Wahl-Ebene festlegst. In der Pause nach der Welle tauschst du zum Beispiel einen Schlüsselstein gegen die Ultimative.
+- Talente: Gewählte Talente tragen einen Haken „Gewählt“, das nur angesehene Talent einen gestrichelten Rahmen. Auf Wahl-Ebenen sind die anderen Möglichkeiten blasser, und das Detailfeld erklärt, wie du umwählst.
+
 ## 0.3.3 (02.12.2026) – MIMO
 
 ### Neu

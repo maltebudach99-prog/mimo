@@ -76,12 +76,21 @@ button.danger:hover { background: #8a2626; }
 .skill-points { color: #ffd23f; font-weight: bold; margin: 0; flex: 1; }
 .small-button { padding: 6px 10px; font-size: 13px; }
 .skill-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.skill-slots.with-ultimate { grid-template-columns: repeat(5, 1fr); }
+.skill-slot.ultimate { border-color: #ffd23f; }
+@media (max-width: 900px) {
+  .skill-slots.with-ultimate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skill-slot.ultimate { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) {
+  .skill-slots, .skill-slots.with-ultimate { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
 .skill-slot { display: flex; align-items: center; gap: 8px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 6px 10px; }
 .slot-key { font-weight: bold; color: #8b949e; font-size: 12px; }
 .slot-icon { font-size: 22px; font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
 .slot-name { flex: 1; font-size: 13px; }
 .slot-remove { padding: 0 8px; }
-.skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+.skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
 .skill-card { display: flex; flex-direction: column; gap: 6px; background: #0f141b; border: 1px solid #30363d; border-left: 4px solid var(--skill-color); border-radius: 8px; padding: 12px; }
 .skill-card.basic { margin-top: 4px; }
 .skill-card.locked { opacity: 0.55; }
@@ -152,7 +161,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .tot-passive { padding: 4px 8px; border-radius: 6px; background: rgba(255, 122, 217, 0.12); color: #ff9ae4; font-weight: 600; }
 
 .inv-right { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 0; padding: 14px 16px 16px; gap: 10px; }
-.inv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inv-toolbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 42px; }
+.inv-toolbar .inv-close { position: absolute; top: 0; right: 0; } /* immer oben rechts, rutscht nie in eine eigene Zeile */
+.inv-toolbar .chip { padding-left: 9px; padding-right: 9px; }
 .chips { display: flex; gap: 4px; background: #0b0f15; padding: 3px; border-radius: 999px; border: 1px solid #232a37; }
 .chip { border: none; background: transparent; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #8b949e; }
 .chip.active { background: #263042; color: #fff; }
@@ -355,7 +366,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .luck-bar { height: 10px; background: #0b0f15; border-radius: 999px; overflow: hidden; border: 1px solid #2a3140; margin: 6px 0; }
 .luck-fill { height: 100%; width: 0; background: linear-gradient(90deg, #3fb950, #a6f36b); transition: width 0.4s; }
 .luck-help { font-size: 11px; color: #8b949e; }
-.shop-chests { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; padding: 16px 20px 20px; overflow-y: auto; }
+.shop-chests { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); grid-auto-rows: max-content; gap: 14px; padding: 16px 20px 20px; overflow-y: auto; } /* Karten nie stauchen: Kaufknöpfe bleiben sichtbar */
 .shop-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: #0d1118; border: 1px solid #232a37; overflow: hidden; }
 .shop-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 140px; background: radial-gradient(ellipse at 50% 75%, var(--card-glow, transparent), transparent 70%); opacity: 0.4; pointer-events: none; }
 .shop-card > * { position: relative; } /* Inhalt über dem Kartenschein */
@@ -523,6 +534,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 /* ===================== Weltkarte ===================== */
 #worlds, #companions { z-index: 9; background: rgba(4, 6, 10, 0.8); backdrop-filter: blur(3px); }
 .worlds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-rows: max-content; gap: 14px; align-content: start; }
+.world-notice { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-radius: 10px; background: #1c2438; border: 1px solid #f4e9b0; color: #f4efd8; font-size: 14px; }
 .world-card { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #0d1118; border: 1px solid #232a37; }
 .world-card.current { border-color: #3fb950; box-shadow: 0 0 0 1px #3fb950; }
 .world-card.locked .world-preview { filter: grayscale(0.85) brightness(0.55); }
@@ -743,6 +755,28 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
 .inv-doll-caption .set-full { color: #ffd23f; font-weight: 600; }
 .transmog-badge { font-size: 10px; color: #b48cff; }
 
+/* Abfragen: Knöpfe immer sichtbar, bei wenig Höhe scrollt nur der Text */
+#confirm .panel { display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: hidden; }
+#confirm .panel > * { flex: none; }
+#confirm #confirm-text { flex: 0 1 auto; min-height: 0; overflow-y: auto; white-space: pre-line; }
+@media (max-height: 480px) {
+  #confirm .panel { width: min(640px, calc(100vw - 32px)); padding: 14px 18px; }
+  #confirm #confirm-text { margin: 4px 0 10px; }
+}
+
+/* Porträt der Ultimativen: schräger Streifen am Rand zwischen oberem HUD und Ausrüstungsleiste, unter Knöpfen und Menüs */
+#ultimate-portrait {
+  position: fixed; left: 0; top: 100px; bottom: 160px; width: clamp(100px, 17vw, 270px); z-index: 7; opacity: 0; pointer-events: none;
+  max-height: min(520px, calc(clamp(100px, 17vw, 270px) * 2)); clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%); background: #ffd23f;
+}
+#ultimate-portrait.right { left: auto; right: 0; clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%); }
+#ultimate-portrait img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%;
+  clip-path: polygon(0 4px, calc(100% - 5px) 4px, calc(72% - 5px) calc(100% - 4px), 0 calc(100% - 4px));
+}
+#ultimate-portrait.right img { clip-path: polygon(calc(28% + 5px) 4px, 100% 4px, 100% calc(100% - 4px), 5px calc(100% - 4px)); }
+@media (max-height: 480px) { #ultimate-portrait { top: 78px; bottom: 142px; } }
+
 /* Touch: Fähigkeits-Buttons unten rechts */
 .touch-abilities { position: fixed; right: 14px; bottom: 96px; z-index: 8; display: grid; grid-template-columns: repeat(2, 58px); gap: 10px; }
 .touch-ability {
@@ -753,6 +787,12 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
 .touch-ability.cooling { filter: grayscale(0.8) brightness(0.7); }
 .touch-ability.pressed { transform: scale(0.9); background: #373e47; }
 .touch-ability .hud-key { right: 50%; transform: translateX(50%); bottom: 3px; }
+/* Ultimative: eigener Knopf über den vier anderen, auf flachen Bildschirmen (Handy quer) links daneben */
+.touch-ability.ultimate { grid-column: 1 / -1; grid-row: 1; justify-self: center; border: 3px solid #ffd23f; }
+@media (max-height: 480px) {
+  .touch-ability.ultimate { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+  .touch-abilities.with-ultimate { grid-template-columns: repeat(3, 58px); }
+}
 
 /* An Touch angepasste Menüs: größere Ziele, scrollbare Fenster */
 @media (pointer: coarse) {
@@ -763,6 +803,14 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
   .overlay > :first-child { margin: auto 0; }
 }
 body.touch .hud-buttons { max-width: calc(100vw - 230px); }
+/* Handy quer: Menüknöpfe in einer Reihe, Meldungen links unter der Stufenanzeige (nicht über Touch-Knöpfen) */
+@media (max-height: 480px) and (min-width: 560px) {
+  .hud-buttons { top: 8px; right: 8px; gap: 4px; }
+  .hud-button { width: 40px; height: 40px; font-size: 18px; }
+  #toast-container { left: 16px; right: auto; bottom: auto; top: 84px; align-items: flex-start; }
+  .toast { font-size: 12px; padding: 6px 10px; max-width: 300px; }
+  .toast:nth-last-child(n+3) { display: none; }
+}
 @media (max-width: 720px) {
   .touch-abilities { grid-template-columns: repeat(2, 52px); }
   .touch-ability { width: 52px; height: 52px; font-size: 21px; }
@@ -776,11 +824,54 @@ body.touch .hud-buttons { max-width: calc(100vw - 230px); }
   .toast { font-size: 12px; padding: 6px 10px; max-width: 100%; }
   .toast:nth-last-child(n+3) { display: none; }
 }
-@media (max-width: 699px) and (max-height: 430px) {
-  .hud-buttons { flex-direction: row; }
+@media (max-width: 699px) and (max-height: 480px) {
+  .hud-buttons { flex-flow: row wrap; max-width: calc(100vw - 250px); }
+  body.touch .hud-buttons { max-width: calc(100vw - 250px); }
+  .hud-button { width: 37px; }
+}
+@media (min-width: 560px) and (max-width: 699px) and (max-height: 480px) {
+  #toast-container { left: 16px; top: 84px; }
 }
 /* Während der Klassenwahl nur das Menü (Import eines Spielstands) zugänglich lassen */
 body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: none; }
+
+/* Controller: Auswahl immer deutlich sichtbar, Platz zu klebenden Feldern beim Scrollen */
+body[data-device="pad"] :is(.overlay, #title, #shop-stage) :focus {
+  outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 7px rgba(180, 140, 255, 0.65); scroll-margin: 70px 24px;
+}
+body[data-device="pad"] .talent:focus { scroll-margin-bottom: 230px; }
+body[data-device="pad"] .talent-tier.locked .talent-items:focus-within { opacity: 0.85; }
+/* Texte je Gerät: Tastenhinweise nur dort, wo es sie gibt */
+body[data-device="pad"] .hud-button .hud-key { font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+body[data-device="touch"] .hud-key, .hud-key:empty, .pad-hint:empty { display: none; }
+body:not([data-device="keys"]) .keys-only { display: none; }
+#pad-legend {
+  position: fixed; left: 12px; bottom: 10px; z-index: 26; display: none; padding: 5px 12px; border-radius: 999px; pointer-events: none;
+  font-size: 13px; color: #e6edf3; background: rgba(5, 8, 12, 0.88); border: 1px solid #444c56;
+}
+body[data-device="pad"]:has(.overlay:not(.hidden), #title:not(.hidden)) #pad-legend { display: block; }
+/* Im Spiel: eigener Streifen unten, Menüs enden darüber */
+body[data-device="pad"]:not(.title-open) #pad-legend { left: 0; right: 0; bottom: 0; height: 36px; padding: 8px 16px; border-radius: 0; border-width: 1px 0 0; background: #05080c; }
+body[data-device="pad"]:not(.title-open) .overlay { bottom: 36px; }
+body[data-device="pad"]:not(.title-open) .panel:not(.skill-panel) { max-height: calc(100vh - 60px); }
+body[data-device="pad"]:not(.title-open) .shop-panel { max-height: calc(100vh - 52px); }
+
+body[data-device="pad"]:not(.title-open) :is(.inv-panel, .journal-panel) { height: min(820px, calc(100vh - 52px)); }
+/* Steuerung belegen: Aktion | zwei Tasten | Controller-Knopf */
+#menu.wide .panel { width: min(680px, calc(100vw - 32px)); }
+.bindings-list { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 6px 8px; align-items: center; font-size: 14px; }
+.bind-keys { grid-column: span 2; }
+.bind { padding: 7px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bind.listening { border-color: #ffd23f; background: #3a3210; color: #ffd23f; }
+#menu-overview { z-index: 9; }
+.overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.overview-grid button { display: flex; align-items: center; gap: 12px; text-align: left; }
+.overview-icon { width: 28px; font-size: 22px; text-align: center; font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
+#pad-keyboard { z-index: 25; }
+#pad-keyboard .panel { width: min(760px, calc(100vw - 32px)); }
+.pad-text { margin: 0 0 12px; padding: 10px 14px; font-size: 20px; min-height: 1.3em; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; }
+.pad-keys { display: flex; gap: 6px; margin-top: 6px; }
+.pad-keys button { flex: 1; min-width: 0; padding: 10px 4px; }
 
 /* ----- Patchnotes (gleicher Kartenstil wie Quests) ----- */
 .pn-intro { margin: 0 0 12px; color: #c9d1d9; }
@@ -832,13 +923,31 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
 .talent.picked .talent-pts { color: #ffd23f; }
 .talent.keystone { border-style: dashed; }
 .talent.keystone.picked { border-style: solid; border-color: #ff7ad9; box-shadow: 0 0 10px rgba(255, 122, 217, 0.35); }
-.talent.selected { outline: 2px solid #ffd23f; outline-offset: 1px; }
+.talent.ultimate { border-color: #a8873a; }
+.talent.ultimate.can { border-color: #5ee08a; }
+.talent.ultimate.picked { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255, 210, 63, 0.4); }
+.talent .talent-tag { font-size: 11px; color: #ffd23f; font-weight: 700; }
+/* Gewählt = gefüllt mit Haken; nur angesehen/markiert = gestrichelter cyanfarbener Rahmen (klar unterscheidbar) */
+.talent.selected { outline: 2px dashed #7fe8ff; outline-offset: 2px; }
+.talent:hover:not(:disabled) { border-color: #7fe8ff; }
+.talent.picked:hover { border-color: var(--skill-color); }
+.talent .talent-check { font-size: 11px; font-weight: 700; color: #0d1117; background: #5ee08a; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.talent.other { opacity: 0.6; }
+.talent.other:hover, .talent.other.selected, .talent.other:focus { opacity: 1; }
+.talent-lockbar { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(255, 176, 122, 0.12); border: 1px solid rgba(255, 176, 122, 0.5); font-size: 13px; }
 .talent-detail { position: sticky; bottom: 0; margin-top: 12px; padding: 12px; border-radius: 10px; background: #111824; border: 1px solid #30363d; border-left: 4px solid var(--skill-color, #ffd23f); display: flex; flex-direction: column; gap: 6px; }
 .talent-detail p { margin: 0; font-size: 13px; }
 .talent-detail .skill-card-head strong { color: var(--skill-color, #ffd23f); }
 .talent-detail .skill-actions > button { min-width: 48px; min-height: 40px; }
 @media (max-width: 900px) and (min-width: 640px) {
   .talent { flex-basis: 100%; }
+}
+/* Handy quer: Detailfeld schmal neben dem Baum statt darüber */
+@media (max-height: 480px) and (min-width: 560px) {
+  .talent-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 30%); gap: 12px; align-items: start; }
+  .talent-body .talent { flex-basis: 110px; }
+  .talent-body .talent-detail { position: sticky; top: 8px; bottom: auto; margin-top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  .talent-body .talent-detail .skill-card-head { flex-wrap: wrap; }
 }
 
 /* Klassenwahl mit 5 Klassen: Karten gleich breit, letzte Reihe zentriert */
@@ -866,3 +975,158 @@ body:has(#class-select:not(.hidden)) .hud-button:not(#menu-button) { display: no
 .legal-links { text-align: center; margin: 8px 0 0; }
 .legal-links a { color: #8b949e; margin: 0 6px; }
 .legal-links a:hover, .legal-links a:focus { color: #e6edf3; }
+
+/* ===================== Titelbildschirm (0.4) ===================== */
+#title {
+  position: fixed; inset: 0; z-index: 10; overflow: hidden auto; color: #fff4e6; background: #171020;
+  font-family: system-ui, "Segoe UI", sans-serif; font-size: 16px;
+  display: grid; grid-template: "nav center right" 1fr "foot foot foot" auto / 288px minmax(0, 1fr) 264px; gap: 0 12px;
+}
+#title button, .title-overlay button, .title-overlay input { font-family: inherit; }
+#title-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* Höhe setzt titleScene.resize() */
+.title-side, .title-center, .title-foot { position: relative; }
+.title-side { grid-area: nav; display: flex; flex-direction: column; gap: 8px; padding: 24px 0 12px 24px; justify-content: center; }
+.title-right { grid-area: right; padding: 24px 24px 12px 0; }
+.title-right h2 { margin: 0 0 2px; font-size: 16px; font-weight: 600; color: #ffe3bf; text-shadow: 0 1px 6px #000; }
+.title-logo { margin: 0; font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: 0.16em; color: #ffd27a; text-shadow: 0 2px 0 #7a4514, 0 0 26px rgba(255, 190, 90, 0.5); }
+.title-tagline { margin: 0 0 14px; font-size: 14px; font-weight: 600; letter-spacing: 0.2em; color: #ffe3bf; text-shadow: 0 1px 6px #000; }
+#title .title-play {
+  padding: 15px 16px; border: 1px solid #ffe9b0; border-radius: 10px; font-size: 18px; font-weight: 700; color: #2a1605; overflow-wrap: anywhere;
+  background: linear-gradient(#ffdc8c, #f0a63c); box-shadow: 0 4px 18px rgba(255, 170, 60, 0.35);
+}
+#title .title-play:hover:not(:disabled) { background: linear-gradient(#ffe6a8, #ffb84e); }
+#title .title-play:disabled { color: #fff4e6; background: #3a2b2e; border-color: #6d5552; box-shadow: none; opacity: 1; }
+#title .title-menu, .title-slot {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; text-align: left; font-weight: 600; color: #fff4e6;
+  background: rgba(27, 18, 24, 0.9); border: 1px solid #6d5552; border-radius: 10px;
+}
+.title-menu .icon { flex: none; margin: -3px 0; }
+#title .title-menu:hover, .title-slot:hover { background: #3a2830; border-color: #d9a066; }
+#title button:focus-visible, #title a:focus-visible, .title-overlay :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.title-badge { margin-left: auto; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #2b0a20; background: #ff7ad9; }
+.title-news { margin-top: 8px; padding: 12px 14px; background: rgba(22, 15, 20, 0.93); border: 1px solid #e0a94e; border-radius: 10px; }
+.title-news h2 { margin: 0 0 6px; font-size: 15px; color: #ffd27a; }
+.title-news ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: #fff0df; }
+.title-news li::before { content: '• '; color: #ffd27a; }
+.title-news li { margin-bottom: 4px; }
+#title .title-link { padding: 4px 0; border: none; background: none; color: #ffd27a; font-size: 14px; font-weight: 600; }
+#title .title-link:hover { text-decoration: underline; }
+#title-slots, .slot-targets { display: flex; flex-direction: column; gap: 8px; }
+.title-slot strong { font-weight: 700; }
+.title-slot strong, .title-slot small { display: block; overflow-wrap: anywhere; }
+.title-slot small { margin-top: 2px; font-size: 13px; font-weight: 400; color: #ecd9c6; }
+.title-slot.vacant { border-style: dashed; }
+.title-slot.selected { border: 2px solid #ff7ad9; box-shadow: 0 0 14px rgba(255, 122, 217, 0.35); }
+.title-slot-no { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: 14px; font-weight: 700; color: #ffd27a; background: #3a2830; }
+.title-center { grid-area: center; display: flex; flex-direction: column; min-height: 0; }
+#title-stage { position: relative; flex: 1; min-height: 280px; touch-action: pan-y; }
+#title .orbit-key { position: absolute; width: 40px; height: 40px; padding: 0; opacity: 0; pointer-events: none; }
+#title-caption { align-self: center; max-width: 100%; margin: 6px 0 4px; padding: 10px 26px 12px; text-align: center; background: rgba(22, 15, 20, 0.82); border-radius: 12px; }
+#title-caption p span { white-space: nowrap; }
+#title-caption p i { font-style: inherit; }
+#title-caption h2 { margin: 0; font-size: 26px; color: #fff; overflow-wrap: anywhere; }
+#title-caption p { margin: 3px 0 0; font-size: 15px; color: #ffe9d2; }
+.title-foot { grid-area: foot; display: flex; justify-content: center; align-items: center; gap: 18px; padding: 8px 16px 12px; font-size: 14px; color: #f3dfca; }
+.title-foot .legal-links { margin: 0; }
+.title-foot .legal-links a { color: #f3dfca; }
+body.title-open .hud-buttons, body.title-open .touch-abilities { display: none; }
+body.title-open #menu, body.title-open #patchnotes, .title-overlay { z-index: 12; }
+#menu.settings-only #menu-title, #menu.settings-only #menu-info, #menu.settings-only .panel > .small { display: none; }
+
+.title-overlay { color: #fff4e6; background: rgba(12, 7, 10, 0.78); font-family: system-ui, "Segoe UI", sans-serif; }
+.title-overlay .panel { background: #1d151b; border-color: #6d5552; }
+#slot-manager .panel { width: min(680px, calc(100vw - 32px)); }
+.title-overlay h2 { color: #ffd27a; }
+.title-overlay .row { margin-top: 14px; }
+.title-overlay form label:not(.button) { display: block; }
+.title-overlay input[type="text"] { display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 16px; color: #fff; background: #0f0b0e; border: 1px solid #8a6f66; border-radius: 8px; }
+.title-overlay button:not(.danger), .title-overlay .button { color: #fff4e6; background: #3a2a30; border-color: #7d625d; }
+.title-overlay button:not(.danger):hover, .title-overlay .button:hover { background: #4d383f; border-color: #d9a066; }
+.title-overlay button.primary.primary { color: #2a1605; font-weight: 700; background: #f5b24c; border-color: #ffe9b0; }
+.slot-row { padding: 12px 0; border-top: 1px solid #4a393c; }
+.slot-row header { display: flex; align-items: center; gap: 12px; }
+.slot-row small, .slot-pre small { display: block; margin-top: 2px; font-size: 13px; color: #ecd9c6; }
+.slot-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.slot-pre { margin-top: 12px; padding: 10px 12px; background: #2a1e20; border: 1px solid #a67a3c; border-radius: 8px; }
+#title-credits-list dt { margin-top: 10px; font-size: 14px; color: #ecd9c6; }
+#title-credits-list dd { margin: 2px 0 0; font-weight: 600; }
+#title-credits-list a { color: #ffd27a; }
+
+/* Dialoge, die auch im Spiel vorkommen (Einstellungen, Patchnotes, Rückfrage): nur auf dem Titelbildschirm warm wie die Verwaltung */
+body.title-open :is(#menu, #patchnotes, #confirm) { color: #fff4e6; background: rgba(12, 7, 10, 0.78); font-family: system-ui, "Segoe UI", sans-serif; }
+body.title-open :is(#menu, #confirm) .panel, body.title-open #patchnotes .journal-panel { background: #1d151b; border-color: #6d5552; }
+body.title-open :is(#menu, #patchnotes, #confirm) :is(h1, h2) { color: #ffd27a; }
+body.title-open :is(#menu, #patchnotes, #confirm) button { font-family: inherit; }
+body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip) { color: #fff4e6; background: #3a2a30; border-color: #7d625d; }
+body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip):hover { background: #4d383f; border-color: #d9a066; }
+body.title-open :is(#menu, #patchnotes, #confirm) :is(button, input, a, summary):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+body.title-open :is(#menu, #patchnotes) :is(.muted, .pn-date, .pn-section, summary, output) { color: #ecd9c6; }
+body.title-open #menu .setting-row { background: #2a1e20; border-color: #4a393c; }
+body.title-open #menu .setting-row input { accent-color: #f5b24c; }
+body.title-open #menu .chips { background: #0f0b0e; border-color: #6d5552; }
+body.title-open #menu .chip { color: #ecd9c6; }
+body.title-open #menu .chip.active { color: #2a1605; background: #f5b24c; }
+body.title-open #patchnotes .journal-head { border-color: #4a393c; }
+body.title-open #patchnotes .pn-card { background: #2a1e20; border-color: #4a393c; border-left-color: #a67a3c; }
+body.title-open #patchnotes .pn-card.pn-new { border-left-color: #ffd27a; }
+body.title-open #patchnotes .pn-card.pn-wip { border-left-color: #ff7ad9; }
+body.title-open #patchnotes :is(.pn-title, .pn-intro) { color: #ffe9d2; }
+body.title-open #patchnotes .pn-badge { color: #2a1605; background: #f5b24c; }
+body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18px; }
+
+/* Schmal: alles untereinander (titleScene.js rechnet mit derselben Grenze von 900 px) */
+@media (max-width: 899px) {
+  #title { grid-template: "nav" auto "center" auto "right" auto "foot" auto / minmax(0, 1fr); padding: 0 16px; }
+  .title-side, .title-right { padding: 16px 0 0; }
+  .title-logo { font-size: 46px; }
+  .title-center { min-height: auto; padding-top: 12px; }
+  #title-stage { flex: none; height: 380px; }
+  #title-caption { position: relative; }
+}
+/* Handy: Menü oben (2 × 2), Figur in der Mitte, Spielstände darunter, Patchnotes-Karte zuletzt */
+@media (max-width: 639px) {
+  #title {
+    grid-template: "logo logo" auto "tag tag" auto "play play" auto "m1 m2" auto "m3 m4" auto "center center" auto "right right" auto "news news" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px; align-content: start; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  #title-nav { display: contents; }
+  #title-nav > * { position: relative; }
+  .title-logo { grid-area: logo; font-size: 44px; text-align: center; text-indent: 0.16em; }
+  .title-tagline { grid-area: tag; margin: -4px 0 2px; text-align: center; text-indent: 0.2em; }
+  #title .title-play { grid-area: play; min-height: 54px; }
+  #title-manage { grid-area: m1; }
+  #title-patchnotes { grid-area: m2; }
+  #title-settings { grid-area: m3; }
+  #title-credits-open { grid-area: m4; }
+  #title .title-menu { gap: 8px; min-height: 48px; padding: 8px 10px; font-size: 15px; }
+  #title .title-badge { position: absolute; right: -4px; top: -8px; }
+  .title-news { grid-area: news; margin-top: 10px; }
+  .title-news ul, .title-news h2 { font-size: 15px; }
+  #title .title-link { min-height: 44px; font-size: 16px; }
+  .title-center { padding-top: 0; }
+  #title-stage { height: min(86vw, 400px); }
+  #title-caption { padding: 8px 16px 10px; }
+  #title-caption h2 { font-size: 22px; }
+  #title-caption p { font-size: 15px; text-wrap: balance; }
+  .title-right { padding-top: 8px; }
+  .title-slot { min-height: 56px; }
+  .title-slot small { font-size: 14px; }
+  .title-foot { flex-wrap: wrap; gap: 4px 18px; padding-bottom: 16px; }
+  .title-foot .legal-links a { display: inline-block; padding: 10px 4px; }
+}
+/* Steam Deck und kleine Laptops: größere Schrift, 1280 × 800 auf 7 Zoll */
+@media (min-width: 900px) and (max-width: 1366px) and (min-height: 721px) {
+  #title .title-menu, .title-slot { font-size: 17px; }
+  .title-news ul { font-size: 15px; }
+  .title-news h2, #title .title-link, .title-foot { font-size: 16px; }
+  .title-slot small { font-size: 15px; }
+  .title-right h2 { font-size: 18px; }
+  #title-caption p { font-size: 17px; }
+  .title-tagline { font-size: 15px; }
+}
+@media (min-width: 900px) and (max-height: 720px) {
+  .title-logo { font-size: 48px; }
+  .title-side { gap: 6px; padding-top: 12px; }
+  .title-tagline { margin-bottom: 6px; }
+}

@@ -126,6 +126,7 @@
       this.legacyBasicRank = 0;
       this.autoSlotted = [];     // schon einmal automatisch auf einen Platz gelegt (nicht erneut aufdrängen)
       this.slots = new Array(this.data.SLOT_COUNT).fill(null);
+      this.notice = null;        // { ultimate, soulBlade: [frei gewordene Punkte je Seite] } – einmaliger Hinweis aus Migration 14 → 15
       this._invalidate();
     }
 
@@ -177,6 +178,26 @@
       return !def.talentOnly || (!!this.mods && !!this.mods.grants && this.mods.grants().includes(id));
     }
 
+    // Ultimative der Klasse (Daten) – auch wenn sie noch nicht gewählt ist; null = Klasse hat keine
+    ultimateDef() {
+      return (this.data.ultimates && this.data.ultimates[this.classId]) || null;
+    }
+
+    // Gewählte Ultimative (id) oder null. Ergibt sich aus dem Talent auf Ebene 6, wird deshalb nicht gespeichert.
+    ultimate() {
+      const def = this.ultimateDef();
+      return def && this.isUnlocked(def.id) ? def.id : null;
+    }
+
+    // Fähigkeit auf einem Platz: 0–3 frei belegbar, data.ULTIMATE_SLOT = Ultimative
+    idAt(slot) {
+      return slot === this.data.ULTIMATE_SLOT ? this.ultimate() : this.slots[slot] || null;
+    }
+
+    isEquipped(id) {
+      return this.slots.includes(id) || this.ultimate() === id;
+    }
+
     autoRank(id, level = this.level()) {
       const def = this.data.byId[id];
       return def ? rankFor(def.unlockLevel, level, this.data) : 0;
@@ -210,7 +231,8 @@
     // Fähigkeiten, die auf dieser Stufe freigeschaltet werden oder einen Rang aufsteigen
     rankUpsAt(level) {
       const out = [];
-      for (const def of this.abilities()) {
+      const list = this.ultimate() ? this.abilities().concat(this.ultimateDef()) : this.abilities();
+      for (const def of list) {
         const now = rankFor(def.unlockLevel, level, this.data);
         const before = rankFor(def.unlockLevel, level - 1, this.data);
         if (now > before && now > (this.legacyRanks[def.id] || 0)) out.push({ def, rank: now });
@@ -235,9 +257,10 @@
       return added;
     }
 
-    // Legt eine freigeschaltete Fähigkeit auf einen Platz (tauscht, falls sie schon woanders liegt)
+    // Legt eine freigeschaltete Fähigkeit auf einen Platz (tauscht, falls sie schon woanders liegt).
+    // Ultimative haben ihren eigenen Platz und lassen sich nicht auf 1–4 legen.
     equip(id, slot) {
-      if (this.rank(id) < 1 || slot < 0 || slot >= this.slots.length) return false;
+      if (this.rank(id) < 1 || this.data.byId[id].ultimate || slot < 0 || slot >= this.slots.length) return false;
       const current = this.slots.indexOf(id);
       if (current >= 0) this.slots[current] = this.slots[slot];
       this.slots[slot] = id;
@@ -285,19 +308,25 @@
     }
 
     serialize() {
-      return {
+      const out = {
         classId: this.classId,
         slots: this.slots.slice(),
         legacyRanks: Object.assign({}, this.legacyRanks),
         legacyBasicRank: this.legacyBasicRank,
         autoSlotted: this.autoSlotted.slice(),
       };
+      if (this.notice) out.notice = { ultimate: this.notice.ultimate, soulBlade: this.notice.soulBlade.slice() };
+      return out;
     }
 
     deserialize(d) {
       this.reset();
       if (!d.classId || !this.data.byClass[d.classId]) return;
       this.classId = d.classId;
+      if (d.notice && typeof d.notice === 'object') {
+        const list = Array.isArray(d.notice.soulBlade) ? d.notice.soulBlade : [];
+        this.notice = { ultimate: !!d.notice.ultimate, soulBlade: list.slice(0, 8).map((n) => (Number.isInteger(n) && n > 0 ? n : 0)) };
+      }
       // Bestandsschutz (nach Migration 11 → 12 in legacyRanks; ältere Form "ranks" wird ebenso gelesen)
       const legacy = d.legacyRanks || d.ranks;
       if (legacy && typeof legacy === 'object') {
@@ -327,7 +356,7 @@
         for (let i = 0; i < this.slots.length; i++) {
           const id = d.slots[i];
           const def = id && this.data.byId[id];
-          if (def && def.classId === d.classId && !this.slots.includes(id)) this.slots[i] = id;
+          if (def && def.classId === d.classId && !def.ultimate && !this.slots.includes(id)) this.slots[i] = id;
         }
       }
       this._invalidate();

@@ -34,6 +34,15 @@ Status: **gesetzt** für Patch 0.4 (zusammen mit der Controller-Steuerung).
 - **Zyklonwächter (Wind):** Steinwächter mit Windmantel. Erschafft wandernde Tornados, die anziehen; stürmt im Wirbel heran; saugt alles zu sich und stößt es mit einer Druckwelle weg.
 - **Blitzschmied (Elektro):** Zwergen-Schmied aus Gewitterstein. Rammt Blitzstäbe in den Boden, die sich zu Stromwänden verbinden – Stäbe zerstören, bevor man eingesperrt ist. Hammerschlag mit Funkenregen.
 
+**Aussehen (vom Nutzer freigegeben am 03.12.2026, Draufsicht):**
+- **Zyklonwächter:** breiter Körper aus einzelnen graublauen Felsbrocken (große Schultern, Fäuste, kantiger Kopf mit leuchtenden
+  hellblauen Augenschlitzen), Risse im Stein, in der Brust ein dunkler Windkern mit heller Spirale. Ringsum der Windmantel:
+  hellblaue, unterschiedlich dicke Windbögen.
+- **Blitzschmied:** gedrungener Zwerg, Schultern aus dunkelviolettem Gewitterstein mit gelbweißen Blitzadern, heller geflochtener
+  Bart, grauer Helm mit Blitzstreifen, leuchtende Augen, Lederschürze mit goldener Schnalle. In einer Hand ein großer Blitzhammer
+  (Funken am Kopf), in der anderen ein Blitzstab mit leuchtender Spitze.
+- Farben: Wind hellblau, Blitze gelbweiß, Warnungen nur Rot/Orange. Zerstörte Stäbe öffnen sichtbar eine Lücke in der Stromwand.
+
 ## Endboss: Sturmfürst Aeryx (Donnervogel, Wind + Elektro)
 Riesiger Sturmvogel, schiefergraues Gefieder mit gelbweißen Blitzadern, leuchtende Augen. **Der große Wächter vor der MIMO-Dimension** – besonders stark, Schwierigkeit zwischen Kristallwächter und MIMO-Wächter (Werte in den Daten, nach Spieltest anpassen). Boss-Einblendung zu Beginn.
 

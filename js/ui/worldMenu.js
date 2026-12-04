@@ -20,8 +20,9 @@
 
   class WorldMenu {
     // onSwitch(worldId): Welt wechseln (main.js räumt auf und startet die Welle neu)
-    constructor({ worlds, waves, loop, input, canOpen, onSwitch }) {
+    constructor({ worlds, waves, loop, input, itemGen, canOpen, onSwitch }) {
       this.worlds = worlds;
+      this.itemGen = itemGen || null; // Chance des MIMO-Zusatzwurfs (bossBonusChance), dieselbe Zahl wie beim Wurf
       this.waves = waves;
       this.loop = loop;
       this.input = input;
@@ -39,10 +40,10 @@
       });
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-        if (e.code === 'KeyM') {
+        if (G.controls.matches(e, 'menuWorlds')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           this.close();
           e.stopImmediatePropagation();
           e.preventDefault();
@@ -67,6 +68,7 @@
     close() {
       if (!this.isOpen) return;
       this.isOpen = false;
+      this.worlds.notice = false; // gelesen; gespeichert mit dem nächsten Speichern
       this.root.classList.add('hidden');
       this.loop.setPaused(false, 'worlds');
     }
@@ -87,6 +89,7 @@
     render() {
       const ws = this.worlds;
       const parts = [];
+      if (ws.notice) parts.push(`<p class="world-notice">${esc(G.t('worlds.stormNotice'))}</p>`);
       for (const w of G.worldData.worlds) {
         const unlocked = ws.isUnlocked(w.id);
         const current = ws.currentId === w.id;
@@ -110,7 +113,9 @@
                 `<div><span>${G.t('worlds.rewards')}</span><strong>${G.t('worlds.rewardsValue', { mult: n(r.multiplier), ilvl: r.itemLevelBonus })}${r.rarityBoost ? G.t('worlds.rewardsRarity', { percent: Math.round(r.rarityBoost * 100) }) : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.boss')}</span><strong>${esc(G.enemies[w.boss].name)}${bossDone ? ' ✔' : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.firstWin')}</span><strong class="${bossDone ? 'done' : ''}">${G.t('worlds.firstWinValue', { glueglue: first.glueglue.toLocaleString('de-DE'), item: RARITY_NAMES[first.item]() })}${bossDone ? G.t('worlds.received') : ''}</strong></div>` +
+                this._bonusRow(w, bossDone) +
                 `<div><span>${G.t('worlds.monsters')}</span><strong class="world-monsters">${esc(monsters.slice(0, 7).join(', '))}${monsters.length > 7 ? G.t('worlds.moreMonsters', { count: monsters.length - 7 }) : ''}</strong></div>` +
+                (w.hazards ? `<div><span>${G.t('worlds.hazards')}</span><strong>${G.t('worlds.hazardsStorm', { wave: w.hazards.fromWave })}</strong></div>` : '') +
               `</div>` +
               (unlocked
                 ? `<div class="world-progress">${G.t('worlds.progress', { best: `<strong>${best}</strong>`, wave: `<strong>${wave}</strong>` })}</div>`
@@ -123,6 +128,18 @@
       this.grid.innerHTML = parts.join('');
     }
   }
+
+  // Zeile „MIMO-Waffe“: Chance aus itemGen.bossBonusChance(), vor dem Erstsieg mit dem Erstsieg-Wert
+  WorldMenu.prototype._bonusRow = function (w, bossDone) {
+    if (!this.itemGen || !w.rewards.bossBonus) return '';
+    const pct = (v) => (Math.round(v * 1000) / 10).toLocaleString('de-DE');
+    const always = this.itemGen.bossBonusChance(w, false);
+    const first = this.itemGen.bossBonusChance(w, true);
+    const value = bossDone || first === always
+      ? G.t('worlds.mimoBonusValue', { percent: pct(always) })
+      : G.t('worlds.mimoBonusFirst', { first: pct(first), percent: pct(always) });
+    return `<div class="world-mimo-bonus"><span>${G.t('worlds.mimoBonus')}</span><strong>${value}</strong></div>`;
+  };
 
   G.WorldMenu = WorldMenu;
 })();

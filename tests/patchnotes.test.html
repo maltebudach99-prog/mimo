@@ -15,6 +15,7 @@
   <div id="summary">läuft …</div>
   <ul id="results"></ul>
 
+  <script src="save-keys.js"></script>
   <script src="../js/data/config.js"></script>
   <script src="../js/data/lang/de.js"></script>
   <script src="../js/core/i18n.js"></script>
@@ -54,6 +55,16 @@
       const current = v.find((e) => e.version === G.VERSION);
       assert(current && current.date, `Aktuelle Version ${G.VERSION} fehlt oder hat kein Datum`);
       return `${v.length} Versionen, Spielversion ${G.VERSION}`;
+    });
+
+    await test('Kurztexte für den Titelbildschirm: höchstens 3 Zeilen mit je 45 Zeichen', () => {
+      for (const e of P.versions) {
+        if (!e.short) continue;
+        assert(Array.isArray(e.short) && e.short.length >= 1 && e.short.length <= 3, `Anzahl bei ${e.version}`);
+        for (const s of e.short) assert(typeof s === 'string' && s.trim() === s && s.length > 0 && s.length <= 45 && !/(…|\.\.\.)$/.test(s), `${e.version}: „${s}“ (${s.length} Zeichen)`);
+      }
+      // Spielversion und neueste Version (kommt als Nächstes auf die Karte) brauchen Kurztexte
+      for (const e of [P.versions[0], P.versions.find((x) => x.version === G.VERSION)]) assert(e.short, `Kurztexte fehlen bei ${e.version}`);
     });
 
     await test('Popup-Logik: neuer Spieler nie, alter Stand einmal, danach nicht mehr', () => {
@@ -123,13 +134,13 @@
 
     // ---------- Im echten Spiel ----------
     const KEYS = ['magierballerung.save', 'magierballerung.save.backup'];
-    const backup = {};
-    for (const k of KEYS) backup[k] = localStorage.getItem(k);
+    SaveKeys.isolate();
     const frame = document.createElement('iframe');
     frame.src = '../index.html';
     document.body.appendChild(frame);
     let W = null;
     for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    if (W && W.G && W.G.game) W.G.game.title.play(1); // Titelbildschirm → Platz 1
     const g = W && W.G && W.G.game;
     const errors = [];
     if (W) W.addEventListener('error', (e) => errors.push(e.message));
@@ -147,11 +158,13 @@
       assert(g.patchNotesMenu && g.patchNotes, 'Menü nicht verdrahtet');
     });
 
-    await test('Spiel: alter 0.0-Spielstand öffnet die Patchnotes nach einem Update einmal', async () => {
+    await test('Spiel: nach einem Update öffnen sich die Patchnotes nicht von selbst, beim Ansehen steht ', async () => {
       g.patchNotes.currentVersion = '0.1'; // Update auf 0.1 simulieren
       g.saveManager.importString(window.SAVE_V0_0);
       await wait(30);
-      assert(g.patchNotesMenu.isOpen && shown('patchnotes'), 'nicht automatisch geöffnet');
+      assert(!g.patchNotesMenu.isOpen && g.patchNotes.shouldShow(), 'öffnet sich von selbst');
+      g.patchNotesMenu.open(true); // wie der Knopf auf dem Titelbildschirm
+      assert(g.patchNotesMenu.isOpen && shown('patchnotes'), 'nicht geöffnet');
       assert(doc.getElementById('patchnotes-subtitle').textContent === 'Neu in Version 0.1', 'Überschrift: ' + doc.getElementById('patchnotes-subtitle').textContent);
       assert(doc.querySelector('#patchnotes-content .pn-new'), 'neue Version nicht hervorgehoben');
       key('Escape');
@@ -205,9 +218,9 @@
 
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
-    for (const k of KEYS) { if (backup[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, backup[k]); }
+    SaveKeys.restore();
     await test('Eigener Spielstand wiederhergestellt', () => {
-      for (const k of KEYS) assert(localStorage.getItem(k) === backup[k], k);
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
     });
 
     const passed = results.filter((r) => r.ok).length;

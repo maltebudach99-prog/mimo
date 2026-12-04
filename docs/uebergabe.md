@@ -1,114 +1,206 @@
-# Übergabe – Stand 02.12.2026
+# Übergabe – Stand 04.12.2026
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
-`docs/roadmap.md` (Fahrplan), `docs/patch-0.3-plan.md` (zuletzt umgesetzter Plan), `docs/klassen/` (Entwürfe 6–8),
+`docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## SPERRE für 0.4 aufgehoben (04.12.2026)
+Zitat des Nutzers: „Lass uns 0.4 ohne den weit gespielten Spielstand hochladen, 0.4 macht viel mehr Spaß für alle – lass das bei
+0.5 mitmachen.“ → **Für 0.5:** Test mit dem weit gespielten echten Spielstand (Fixture `save-v0.3-nutzer.js`, auch in `docs/roadmap.md`).
+Ersatz-Absicherung: `release.test` lädt den künstlichen Stand (Format 13, MIMO-Dimension Welle 17, MIMO-Ausrüstung, 6 Endbosse) und
+prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
+
 ## Stand
-- Live: **0.3.2 „Mehr Druck“** noch im ALTEN Repository `magierballerung` (Tag `v0.3.2`) –
-  https://maltebudach99-prog.github.io/magierballerung/
-- **`publish.ps1` zeigt seit 0.3.3 auf das NEUE Repository `maltebudach99-prog/mimo`** (angelegt 02.12.2026, öffentlich,
-  bisher nur README auf `main`). Arbeitsbranch dort: `patch/0.4` (0.4 noch nicht begonnen; Prompts in
-  `Ausgaben/prompts-0.4.md`)
-- Speicherformat `CURRENT_VERSION` 13; Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js` (nie ändern)
-- Tests: 21 Seiten (neu `umzug`), 430/430 grün (02.12.2026)
-- `Ausgaben/` = lokale Arbeitsnotizen des Nutzers: nie hochladen (in `publish.ps1` ausgeschlossen), nie löschen
+- Live: **0.3.3 „MIMO“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.3.3`).
+  HTTPS erzwungen, `www` leitet um. Impressum, Datenschutzerklärung und Kontaktformular (Formdall) sind live.
+- Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
+  Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
+- Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
+- Speicherformat `CURRENT_VERSION` 17 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+  `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3) (nie ändern)
+- Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
+  patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
+  release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
+- `Ausgaben/` = lokale Arbeitsnotizen des Nutzers, `entwurf/` = unfertige Seiten: beide nie hochladen (in
+  `publish.ps1` ausgeschlossen), `Ausgaben/` nie löschen
 
-## Release 0.3.3 „MIMO“ – umgesetzt, wartet auf DNS/HTTPS + „Patch hochladen“ + „Ja“
-Plan freigegeben (Entscheidungen 1–8 wie empfohlen). Umgesetzt (keine Spieländerungen):
-- Name „MIMO“: `<title>`, Meta/Linkvorschau (og/twitter mit https://mimofantasy.de/, canonical), Manifest, neues
-  `assets/preview.jpg`/`.png` (Nutzer prüft es noch), `gameTitle`, Export-Datei `mimo-spielstand_….mbsave`.
-  Unverändert: `gameId`, Speicherschlüssel, altes Export-Präfix, Dateinamen, Fixture-Kommentar
-- `CNAME` (mimofantasy.de) im Projekt; `publish.ps1`: `$repo` = mimo, `-MovePage` (lädt `umzug/index.html` als
-  `index.html` + `umzug/umzug.js` ins alte Repo; bricht ab, wenn https://mimofantasy.de/ nicht „MIMO“ liefert oder
-  das alte Repo eine CNAME-Datei hat)
-- Umzug: `umzug/` (eigenständige Umzugsseite: „Spielstand mitnehmen“ → `#umzug=z.`/`p.` + Datei-Download),
-  `js/save/transfer.js` (Fragment sofort entfernen, entpacken) + `receiveTransfer` in `main.js` (inspectImport,
-  Rückfrage nur bei vorhandenem Stand, Sicherung); Test `tests/umzug.test.html` (0.0/0.1/0.2/0.3, kaputt/manipuliert,
-  Rückfrage, Fragment entfernt, Umzugsseite)
-- Impressum: `impressum.html` (Text des Nutzers wortgleich, keine externen Ressourcen), `G.legal.imprint` =
-  'impressum.html'; Links (`[data-legal]`) im Pausenmenü und auf der Klassenauswahl, Umzugsseite mit voller Adresse.
-  Datenschutz: `G.legal.privacy` bleibt null (kein Link, keine Platzhalter), bis der Nutzer die Erklärung liefert
-- **Datenschutzerklärung** `datenschutz.html` (Text des Nutzers wortgleich), `G.legal.privacy` = 'datenschutz.html';
-  Links „Impressum“/„Datenschutz“ im Pausenmenü, auf der Klassenauswahl, Umzugsseite (volle Adressen), Impressum-,
-  Datenschutz- und Kontaktseite. Abweichungen Text ↔ Umsetzung dem Nutzer gemeldet (nicht selbst umformuliert)
-- **Kontaktformular** `kontakt.html` (Formdall, „nicht speichern – nur weiterleiten“, Senden per `fetch`), ALTCHA-
-  Widget selbst ausgeliefert: `vendor/altcha/widget.js` (Version 3.2.1, geprüft, siehe `vendor/altcha/LIESMICH.md`);
-  nur die Rechenaufgabe kommt von api.formdall.de. Impressum verlinkt wieder `kontakt.html`.
-  **Offen (Release-Sperre):** verstecktes Honeypot-Feld aus dem Formdall-Dashboard an der markierten Stelle einfügen –
-  `tests/umzug.test.html` schlägt bis dahin absichtlich fehl. Ordner `entwurf/` bleibt in `publish.ps1` ausgeschlossen
-- CLAUDE.md (neue Adresse, Ausnahme Umzug, altes Repo nie Custom Domain, später archivieren), Patchnotes 0.3.3
-  (Datum 02.12.2026, beim Release anpassen), Roadmap-Eintrag 0.3.3
-- **Schritte des Nutzers:** Domain im GitHub-Profil verifizieren (TXT `_github-pages-challenge-maltebudach99-prog`),
-  Pages für `mimo` aktivieren (main, /root), Custom Domain eintragen, DNS bei IONOS (A/AAAA `@` → 185.199.108–111.153
-  bzw. 2606:50c0:8000–8003::153, CNAME `www` → `maltebudach99-prog.github.io`; „Default Site“-A/AAAA, alte www-
-  und `*`-Einträge löschen, MX/SPF/DKIM bleiben), „Enforce HTTPS“
-- **Veröffentlichen:** 1. alle Tests; 2. Release in `mimo` (`publish.ps1 -Message …`, `-Release -Tag v0.3.3`);
-  3. https://mimofantasy.de/ prüfen (HTTPS, Spiel lädt); 4. erst dann `publish.ps1 -MovePage`; 5. Umzug echt testen;
-  6. Roadmap/Übergabe auf „veröffentlicht“
-- Danach: Patch 0.4 planen (Abschnitt unten); offene Punkte aus Spieltests in `docs/feedback-0.4.md`
+## Beschluss Mobil (03.12.2026)
+**Voller Fokus auf Mobil kommt erst mit der App nach 1.0.** Bis dahin kein Handy-Feinschliff und keine Handy-Testpunkte für 0.4.
+Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
+geschafft!“); nicht gebaut.
 
-## Hotfix 0.3.2 „Mehr Druck“ (veröffentlicht 01.12.2026)
-- Spieltest nach 0.3.1: Standardgegner keine Bedrohung (zu langsam, zu wenige, zu viel Heilung)
-- `js/data/enemies.js`: Standardgegner (normal/strong/ranged/magic + Elite) Tempo +35 %, höchstens 171; Nahkampf-
-  Reichweite +50 % (Ausholzeiten gleich); schnelle Typen und Bosse unverändert
-- `js/data/waves.js`: `speedPerWave` 0,005 (mit Welten-Versatz) und `speedCapFactor` 0,9 × langsamste Klasse
-  (eingerechnet in `waves.scalingFor` → `Enemy.spawn`; Bosse bekommen kein Tempo pro Welle), maxAlive 28 + 1,5/Welle
-  (max. 80), Spawn 0,8 s / min. 0,25 s, `waveClearHeal` 0,1, `encircle` (Ring ab Welle 4, 35 %, 8–12 Gegner, Abstand
-  420, Warnung 1,2 s vorher, nie in Bosswellen/zweimal hintereinander) – Logik in `waves._planEncircle/encircle`
-- Leistung: 80 Gegner ≈ 0,02 ms Logik, 1–3 ms Zeichnen pro Bild (Desktop) → **offen: auf dem Handy prüfen**, notfalls
-  `maxAliveCap` für schmale Bildschirme senken; nach dem nächsten Spieltest Druck/Balance über die Daten nachjustieren
-- Tests: `enemies.test` (Tempo/Deckel, Standard < langsamste Klasse, Ausholen ≥ 0,2 s, Umzingelung)
+## Nächster Schritt: bereit für „Patch hochladen“ (0.4)
+**Stand 04.12.2026 (E Teil 2 fertig):** Vom Nutzer freigegeben und gebaut: MIMO-Endgame `mimo.difficulty { hp: 2.2, damage: 1.3,
+growth: { hp: 0.12, damage: 0.04 } }` (neues Feld `growth` in `waves.scalingFor`, je Welle zusammengesetzt, nur MIMO), MIMO-Wächter
+4800 Leben, Blutmond `bleedLeech` 0,3 → 0,15; Patchnotes/CHANGELOG (Balance, verglichen mit Live 0.3.3: MIMO Leben ×1,3/Versatz 60).
+Test `balance.test` „MIMO-Dimension als Endgame“. Geprüft: Stand in MIMO Welle 17 (künstlich, Format 13) hängt nicht – Niederlage,
+Nochmal, Wechsel Sturmgipfel/Wald und zurück gehen (Bild `Ausgaben/0.4-e2-mimo-welle17.png`); keine Quest/Herausforderung/Geheimnis/Titel
+verlangt eine MIMO-Welle (Wellenziele zählen die höchste Welle aller Welten). Nachmessung Profil C (legendär +5, Stufe 90, Bot weicht nur
+Warnkreisen aus): Sturmgipfel 10 alle; MIMO 1–9 alle; Wächter (10) nur Waldläufer (Krieger fällt nach 11 s, Magier 20 s mit 39 % Boss-
+Leben übrig, Nekromant 27 s, Bestienzähmer 16 s – in der Messung davor überlebte er); Welle 15 schaffen Magier/Krieger/Waldläufer;
+Welle 19 nur Waldläufer; Welle 20 keiner. `docs/feedback-0.4.md` online gelöscht.
+**Offen / beobachten:** echter weit gespielter Spielstand → Test in 0.5; Duo (`ofBasic 2`) beobachten; Krieger am MIMO-Wächter
+(Nahkampf) beobachten; Vorschlag Sprite-Cache für Gegnerformen; README online; evtl. Hinweis auf der Weltkarte, dass MIMO je Welle
+steil schwerer wird (nicht gebaut). Ablauf „Patch hochladen“ siehe CLAUDE.md (alle Tests, dann `G.VERSION` 0.4 + Datum).
 
-## Hotfix 0.3.1 (veröffentlicht 01.12.2026)
-- Grundlage `docs/feedback-0.4.md` Abschnitt 1c; Release von `patch/0.4` (damals ohne 0.4-Spielcode)
-- Nur Daten: Legendär-Gewichte ca. ×0,35 (`js/data/items.js`, Rest an Episch), Welt-Bonus-Faktoren als Daten
-  `drops.rarityBoost` (Legendär 1,5 → 1), `balance.js` enemyHp 1,2 / enemyDamage 1,15, Heilkugel 15 %
-  (`progression.js`), Holztruhe 140 / Legendäre Truhe 2.500 Glüglü (Chancen unverändert)
-- Messung: Legendäre pro 10 Wellen vorher 2,2–2,8, nachher 0,8–0,9 (Wellen 11–20: 1,0–1,2); Kisten liefern auch
-  in der MIMO-Welt höchstens ca. 1 pro 10 Wellen. Nach dem nächsten Spieltest über `balance.js` nachjustieren
-- **Für künftige Hotfixes:** Liegt schon 0.4-Spielcode auf `patch/0.4`, eigenen Hotfix-Branch von `main` nehmen –
-  dafür `publish.ps1` erweitern (Branch-Muster `patch/X.Y.Z`, Release von wählbarem Branch)
+### Davor: MIMO-Werte-Vorschlag und Messung
+**Stand 04.12.2026 (E Teil 2):** SPERRE aufgehoben (7fcbc3f). Freigegeben und gebaut: Elementarköcher `ofBasic 3` (f204fff), Blutmond
+heilt nicht an unverwundbaren Zielen (c6e3725; Urinstinkt-Heilung 19,4 %/s kommt fast nur aus Blutmond = 30 % des Blutungsschadens,
+kein Mehrfachzählen; Wert-Vorschlag `bleedLeech` 0,3 → 0,15 wartet auf OK), Bodenring unter Schattendienern (032c562, Daten
+`servants.ring`), Leistungstests als Median (629a241), Duo bleibt (beobachten). Talent-Fehler (1689bac): kein Spielstand-Fehler –
+während einer Welle ging Hinzufügen, aber nicht Umwählen/Entfernen/Zurücksetzen/Seite; jetzt klarer Hinweis, Grund am Talent,
+Warnung vor Wahl im Kampf, Haken „Gewählt“, Markierung gestrichelt cyan (Tests: talents, controls). Teststände nicht geändert.
+MIMO: sechs Sturmgipfel-Gegner aufgenommen (0818e67). Patchnotes geprüft (83ac07c). `docs/feedback-0.4.md` lokal gelöscht (online noch da).
+**MIMO-Messung** (Bot im echten Spiel, Skripte im Scratchpad, Bilder keine): Teststände `teststand-alles-*` sind weit über echten
+Spielern (Schaden ×100: Prestige 10, 100 Trophäen statt 10, MIMO +10). Profile: A = Teststand, B = MIMO +10 ohne Prestige, 11 Trophäen
+(×41), C = legendär +5, Stufe 90 (×7–15). Heute räumen alle drei MIMO 1–20 in 3–18 s ab, MIMO-Wächter fällt in 1–8 s (wie Aeryx).
+Leben/Schaden steigen linear, MIMO-Versatz 72 → innerhalb MIMO nur +24 % Leben von Welle 1 bis 20. **Vorschlag (wartet auf OK):**
+`mimo.difficulty` hp 1,36 → 2,2, damage 1 → 1,3; neues Feld `difficulty.growth { hp: 0.12, damage: 0.04 }` je Welle zusammengesetzt
+(kleine Ergänzung in `waves.scalingFor`, nur Welten mit dem Feld); `mimoGuardian` Leben 3200 → 4800. Gemessen: C schafft 1–9, Wächter
+10 schaffen 2 von 5 (26–34 s), B fährt bei ~40, A bei ~50 an die Wand.
+**Etappe D ist komplett abgenommen** (04.12.2026, vom Nutzer gespielt). Zu Aeryx: „Der Boss ist sehr gut so.“ Aeryx-Werte NICHT ändern.
+**E Teil 1 bearbeitet** (04.12.2026; Commits 59ed4c4, 77077c6, c7a7cef; Bilder `Ausgaben/0.4-e1-*.png`). Behoben:
+`_statusArea` ohne Allokation; Warnkreise/Böen/Stromwand-Vorwarnung ohne neue Farb-Strings/Arrays je Bild; **Obergrenze 36
+Warnkreise** galt nicht für gleichzeitig ausholende Gegner (Welle 59: bis 79 Kreise, davon 65 Blitzlinien) → `busy()` zählt
+Ausholende mit, jetzt max. 36 (Test in `worlds.test`). Geprüft, ohne Fehler: Schlüsselsteine (kein Selbstauslösen, `noProc` korrekt;
+Messwerte mit/ohne: Köcher dicht 2,97 / Gruppe 2,83 / Einzel 1,91 ×; Blutsturm 2,70 / 1,17 / 1,51 ×; Glutkern 1,69 / 0,99 / 1,49 ×;
+Duo 1,42 / 1,41 / 1,37 × – Blutsturm und Glutkern = Messartefakt unsterblicher dichter Puppen). Bund der Wildnis 5,8 %/s netto Heilung,
+Kriegsbanner Gruppe +31 % (Baum Schutz). Leistung 80 Sturmgipfel-Gegner: ~9–10,5 ms, fast nur Rastern von Linien (Gegner 7,6 ms);
+JS 0,8 ms. **Warten auf OK des Nutzers:** Köcher `damage 80` → `ofBasic 3`; optional Duo `ofBasic 2` → `1,5`; Vorschlag
+Sprite-Cache für Gegnerformen; Vorschlag Markierung für Schattendiener in dichten Gruppen (unter Gegnern kaum sichtbar).
+Nebenbefund (nur gemeldet): Bestienzähmer-Schlüsselstein „Urinstinkt“ heilt 19,4 %/s.
+**D Teil 2 gebaut** (03.12.2026; Commits 98eb417, 7a2d734, 6abca93; `docs/technik.md` Abschnitt 3 „Kartenweite Muster“ und „Endboss Sturmfürst Aeryx“):
+1. Kartenweite Muster: Daten `js/data/mapPatterns.js` (`skyRift` Ruhepunkte, `thunderNet` Gitter, `stormRings` Ringe, `stormHeart` Sturmwand,
+   `greatGale` Orkan + Trümmer), Logik in `worldHazards.mapPattern()` (ein Muster gleichzeitig, Pool, `stop`/`clearOwner`), Gegneraktion
+   `{ type: 'mapPattern', pattern }`. Fairness rechnerisch in `enemies.test` (kürzester Fluchtweg in echten Mustern ≤ langsamste Klasse ×
+   (windup − 0,25 s); gemessen: skyRift 130/218, thunderNet 44/200, stormRings 80/200 px, Wand 70/190 px/s).
+2. Endboss `aeryx` im Sturmgipfel (3000 Leben, 29 Schaden, Phasen 60 %/25 %, Phase 3 Sturmwand), Trophäe `trophy-aeryx`, 7. Bosstalentpunkt
+   (`max` 31), Welttext/Weltkarte/Patchnotes. Stärke Welle 10: Kristallwächter 2,4 Mio., Aeryx 6,3 Mio. (×2,6), MIMO-Wächter 9,5 Mio. (×1,5).
+3. MIMO-Zusatzwurf `rewards.bossBonus { mimoWeapon: 0.05, firstWin: 0.15 }`, `itemGen.bossBonusChance()` für Wurf und Weltkarte, nur
+   Weltboss selbst (nicht `summoned`). Erstsieg mit frischem Stand im echten Spiel geprüft (Glüglü, legendär, Talentpunkt, MIMO-Waffe Sturm).
+4. Leistung Aeryx Phase 3 + Muster + 60 Gegner: Zeichnen 9,7 ms, Logik 0,02 ms (Grenze 12 ms, nichts erhöht).
+Bilder: `Ausgaben/0.4-d2-*.png`. Tests: enemies 49, balance 11, worlds 39, release 26 (mit neuer Fixture), alle Pflichtseiten grün.
+**Echter Stand eines Mitspielers (0.3.3, Format 13, Nekromant 9):** lokal importiert, Migration erhält alles. Fixture
+`tests/fixtures/save-v0.3.js` (nur Zeitstempel anonymisiert) + Test in `release.test` mit OK des Nutzers (04.12.2026)
+committet.
+**Für Etappe E notiert:** Aeryx-Werte nach Spieltest (Leben, Abklingzeiten, Muster-Schaden 0,6–1,5 ×), Sturmwand startet bei 900 px (zunächst
+außerhalb des Bildes). Mini-Boss-Test war selten zufällig rot (Sturmangriff ab 160 px) – Test setzt den Spieler jetzt alle 3 s auf Abstand.
 
-## Danach: Patch 0.4 planen (Controller & neue Welt, keine neue Klasse)
-Wie bei 0.3: erst Analyse und Plan als `docs/patch-0.4-plan.md` (Etappen, je Ziel/Dateien/Speicher ja-nein/Tests/
-Aufwand/Risiken, offene Entscheidungen mit Empfehlung), kein Spielcode, auf Freigabe warten. Grundlagen dafür:
-- `docs/roadmap.md` Abschnitt 0.4 – Controller-Steuerung (Xbox/PlayStation/Steam Deck, Menüs komplett per Controller)
-- `docs/welten/sturmgipfel.md` – Entwurf der neuen Welt „Sturmgipfel“
-- `docs/feedback-0.4.md` – Spieltest-Feedback für 0.4 (u. a. Abschnitt 1: Ultimative Fähigkeiten als letzte
-  Talentwahl, 1b: Reihenfolge der Welten, 2: Seelenklinge zu stark; 1c ist mit 0.3.1 erledigt)
-- `docs/beschluss-turm-dungeons.md` – Turm (0.5), Dungeon-System + erster Dungeon (0.7), zweiter Dungeon (0.8),
-  weitere als 1.x-Updates; schon in der Roadmap verwiesen. Für 0.4 nur so bauen, dass Turm/Dungeons später die
-  vorhandenen Systeme (Kampf, Gegner, Wellen, Bosse, Rangliste) nutzen können
-- **Festgelegt:** Der Sturmgipfel kommt VOR die MIMO-Dimension. Er bekommt den heutigen MIMO-Versatz
-  (`waveOffset` 60), MIMO rückt eine Stufe weiter (+12 → 72). `difficulty.hp` (+6 % je Welt) und `scoreFactor`
-  passend einordnen; Freischaltung (`unlock`), `tierOffset` und Belohnungen der MIMO-Dimension mit verschieben.
-  Spielstände, die schon in der MIMO-Dimension sind, beim Planen bedenken (Freischaltung bleibt erhalten?).
-- Ebenfalls einplanen: nach dem Spieltest von 0.3 Balance über `js/data/balance.js` nachjustieren (Spielermodell
-  rechnete ohne Talente/Crafting/Begleiter); Nekromant/Bestienzähmer prüfen (Verbündete fallen seit 0.3);
-  Noten der Meisterschaft (`js/data/mastery.js`) prüfen
-- Neue Texte nur über `G.t()`; Controller so bauen, dass er später auch in der Desktop-Version (0.5) passt
+### Davor: Etappe D Teil 1
+**D Teil 1 ist abgenommen** (03.12.2026, vom Nutzer gespielt: „Spieltest war gut, passt alles“; 3 Commits, `docs/technik.md` Abschnitt 3 „Phasen“ und „Aktionen der Mini-Bosse“):
+1. Phasen-System `phases: [{ threshold, patterns|abilities, … }]`, `enrage` bleibt Sonderfall (intern eine Phase ohne Pause, alte Bosse
+   unverändert). Boss-Balken zeigt alle Schwellen, Wechsel = Zustand `phase` (Standard 0,8 s), höchstens 1 s unverwundbar.
+2. Aktionen `tornado`, `vortex`, `rods` (Wirbel/Sog/Stromwände in `worldHazards.js`, Sog gedeckelt auf 60 % Lauftempo). Blitzstab
+   `lightningRod` = Hindernis (`prop`, `static`): zählt nicht als Gegner, keine Belohnung, keine Kill-Rückmeldung.
+3. Mini-Bosse `cycloneWarden` (1150 Leben, ab eff. Welle 25) und `stormSmith` (1200, ab eff. Welle 35), je 3 Phasen (60 %/30 %),
+   `intro: true` → große Einblendung „Mini-Boss · Sturmgipfel“. Ersetzen `giantTroll`/`orcWarlord` im Sturmgipfel.
+Tests: enemies 45 (Phasen, Vorwarnung, Ausweg rechnerisch, Lücke, Aufräumen), balance 10 (Mini-Bosse zwischen Kristall und MIMO),
+worlds 36 (Leistungstest beide Mini-Bosse Phase 3 + 60 Gegner: Zeichnen ca. 10 ms ohne Grafikkarte). Bilder: `Ausgaben/0.4-d1-*.png`.
+**Für Etappe E notiert:** Werte der Mini-Bosse nach dem Spieltest (Abklingzeiten, Wirbel 55 px/s, Sog 0,4/0,5, Stab-Leben 45 × Boss-Skalierung).
+Der Leistungstest „80 Sturmgipfel-Gegner“ lag heute bei 11,6–12,2 ms (Grenze 12, früher 9,0) – Rechnerlast; bei Bedarf beobachten.
 
-## In 0.3 fertig (Kurzfassung)
-- **Mehrsprachigkeit:** `G.t()`/`G.i18n.apply()` (`js/core/i18n.js`), Texte in `js/data/lang/de.js`; Anzeige, Menüs,
-  `index.html` (`data-i18n`) und Meldungen umgestellt. Offen: Datendateien (talents, abilities, items, quests,
-  enemies, worlds, companions, summons, classes, upgrades, prestige, crafting, chests) je eigene kurze Sitzung,
-  `<title>/<meta>`, `questText`
-- **Verbündete mit Leben:** Zielwahl `enemySystem.targetFor()`, Treffer über `damageTarget`/`hitArea`/`touching`,
-  Leben/Tod/Rückkehr in `summons.js` (`damageAlly`, `absorbForPlayer`), 9 Original-Talente (IDs gleich)
-- **Klassen-Meisterschaft:** `js/data/mastery.js` + `js/systems/mastery.js` (nur EventBus, Slice `mastery`),
-  Reiter in Menü K, „Lauf beenden“, Häkchen „Auch Meisterschaft löschen“, 3. Talentseite (`talents.pageLock`)
-- **Export/Import:** `.mbsave` (`MBSAVE2:` + Prüfsumme), `inspectImport()`/`importInspected()`, Vorschau
-- **Balance:** `waveOffset` je Welt in `worlds.js` (0/12/24/36/48/60), `normalDamageFactor` 1,25,
-  `damagePerWave` 0,075, `scoreFactor` für die Meisterschaft
-- Bugs: gezähmte Gegner eigene Optik; Krieger-Talente „Klingenwirbel“/„Schildschlag“ (Namen frei für Klassen 7/8)
+**C ist abgenommen** (03.12.2026, vom Nutzer gespielt). Teil 2: „Man kann immer gut ausweichen, fühlt sich gut an.“ Teil 1: „Der Sturmgipfel
+fühlt sich gut an“. Böen und Blitze außerhalb der Mini-Boss-Wellen bleiben, wie sie sind. Bilder: `Ausgaben/0.4-c1-*.png`, `0.4-c2-*.png`.
+**C Teil 2** (4 Commits, `docs/technik.md` Abschnitt 3 „Blitze der Gegner“): Wetter ruht auch in Mini-Boss-Wellen;
+Aktionen `groundStrike`, `strikeLine`, Kette bei `explode`, `push`; sechs eigene Gegner (`sparkImp`, `windSpirit`, `stormHarpy`,
+`thunderShaman`, `stormGolem`, `thunderCloud`), alle geliehenen normalen Gegner sind raus. `stormHarpy` = Werte der Harpyie, eigene Optik;
+die Harpyie der anderen Welten ist unverändert. Die Gewitterwolke ist **Elite**, weil die Welt sonst keine hätte (Elite-Quests, Materialien).
+Bilder: `Ausgaben/0.4-c2-*.png`. Leistungstest (80 Gegner, Böe, Blitze) in `tests/worlds.test.html`; Zeichnen ohne Grafikkarte gemessen:
+9,0 ms je Bild statt 5,7 ms mit den geliehenen Gegnern, Logik unter 0,1 ms.
+
+**Teststände in `Ausgaben/` (nie hochladen, im privaten Fenster importieren):**
+- `teststand-alles-<klasse>.mbsave` (magier, krieger, waldlaeufer, nekromant, bestienzaehmer): Stufe 100, volle MIMO-Ausrüstung +10, alle
+  Welten offen; alle starten im Sturmgipfel, Welle 3. **Auch Hilfe für die MIMO-Messung in Etappe E.** Den echten weit gespielten
+  Spielstand ersetzen sie nicht (Test dafür in 0.5).
+- `teststand-sturmgipfel-welle3.mbsave` (Nekromant Stufe 78, MIMO offen), `…-welle9.mbsave` (MIMO gesperrt, Welle 10 = Boss schaltet frei).
+
+**Sturmgipfel ist seit D Teil 2 komplett eigen** (Gegner, Mini-Bosse, Endboss Aeryx). `js/save/slots.js` (`bosses`): geteilter Boss zählt
+nur für die erste Welt – bleibt so (schadet nicht). `companions.js` Kristallwesen bleibt an `crystalWarden` gebunden.
+
+**Für Etappe E notiert:** Werte der Gefahren (Schaden 16 × Wellenfaktor, 35 % Gegnerleben je Blitz, Häufigkeit) nach dem Spieltest prüfen.
+Ebenso Werte der sechs neuen Gegner und die Obergrenze von 36 Warnkreisen (`ENEMY_STRIKE_CAP`), falls es in hohen Wellen unübersichtlich wird.
+
+## Etappe B (Teil 1 und 2) ist abgenommen
+**Am 03.12.2026 vom Nutzer mit PS5-Controller getestet und abgenommen** (beide Teile). B Teil 2 (3 Commits, `docs/technik.md` Abschnitt 9 „Steuerung“): alle Menüs per Controller (`focusNav`, Menü-Übersicht,
+Bildschirmtastatur), Texte und Symbole je Gerät (`controlTexts`), freie Belegung (`bindingsView`, Speicherformat bleibt 16). Bilder: `Ausgaben/0.4-b2-*.png`. Offen: „Datei wählen“ (Import) braucht per Controller je nach Browser doch Maus oder Tastatur.
+Nachgebessert (1280×800): Kaufknöpfe im Shop auch mit der Maus ganz sichtbar, Inventar-Schließen fest oben rechts, Steuerkreuz-Symbole im
+Kampf-HUD größer.
+**B Teil 1 ist abgenommen** (03.12.2026, vom Nutzer mit PS5-Controller getestet: DualSense, Kabel, Opera; `docs/technik.md` Abschnitt 9 „Steuerung“): Aktionen statt fester Tasten, Speicherformat 16 (vollständig für Teil 1 und 2:
+`bindings`, `aimAssist`, `deadzone`, `vibration`), Controller im Kampf. Die Gamepad API ist unter `file://` in Edge verfügbar (geprüft ohne echten
+Controller); Firefox und Chrome waren nicht installiert. Xbox-Controller, Steam Deck und Bluetooth sind noch nicht getestet. Ohne Standard-Zuordnung kommt ein Hinweis statt falscher Knöpfe.
+
+**Etappe A ist komplett** (Teil 2 abgenommen; Bausteine, Kriegsbanner, Jagdmond, Porträt-Einblendung: `docs/technik.md` Abschnitt 4).
+Abklingzeiten 70–75 s und neue Werte sind übernommen und nachgemessen: alle fünf Klassen im Schnitt innerhalb von ±15 %
+(`Ausgaben/0.4-a2-messung-ultimative.md`, Abschnitt „Nachmessung“). Messskript: `Ausgaben/messung/` (`mess.txt` mit `__CAND__`/`__ONLY__`
+ersetzen, starten über `shot.ps1 -Script … -Out …`). Drop-Raten und allgemeine Schwierigkeit NICHT ändern (Beschluss).
+Handy-Korrekturen sind eingebaut (auch „Welle geschafft!“ und „Talentpunkte frei“). Bilder: `Ausgaben/0.4-a2-*.png`, `0.4-a3-*.png`.
+
+**Für Etappe E notiert (bis dahin nichts ändern):**
+- Schlüsselsteine mit auffällig hohem Schaden in der Simulation. **Zuerst prüfen, ob es ein Fehler ist** (z. B. Auslöser zu oft, Explosion löst sich
+  selbst aus, oder nur ein Artefakt der Simulation mit dicht stehenden Dauergegnern), erst danach über Werte reden. Dauergegner/Gruppe gegen den Aufbau
+  ohne Schlüsselstein: Elementarköcher `rw_elementQuiver` (5466/4037 statt 1877/1458), Blutsturm `wb_bloodStorm` (3133/1583 statt 1748/1167),
+  Glutkern `mf_emberCore` (4031/1658 statt 2227/1566), Tödliches Gespann `bh_duo` (2872/2410 statt 1820/1723).
+- Bund der Wildnis: Selbstheilung im Spieltest beobachten (Simulation: heilt netto ca. 5,9 % Leben pro Sekunde, Schlüsselsteine ca. 2,0 %).
+- Kriegsbanner im Baum „Schutz“ gegen Gruppen +25 % (Schnitt der Klasse ist in Ordnung).
+
+**A Teil 1 ist abgenommen** (`docs/technik.md` Abschnitt 4 „Ultimative“): Platz 5/G + Touch-Knopf, 4. Wahl auf Ebene 6 für Magier, Nekromant und
+Bestienzähmer (234 Talente), Seelenklinge = Seelenraub, Ewiger Monarch, Schwerkraftbrunnen, Migration 14 → 15 mit Hinweis.
+Bilder: `Ausgaben/0.4-a1-*.png`, Verbündete bei Treffern: `Ausgaben/0.4-0c4-*.png`. Der Stand `Ausgaben/spielstand-0.3.3-magier-stufe10.mbsave`
+wurde lokal geladen: alles gleich.
+In `release.test` den Test „Krieger und Waldläufer: Umstellung ändert nichts“ behalten (die Migration betrifft sie nicht).
+**Etappe 0 ist komplett abgenommen.** Form und Proportionen der Titelfigur bleiben.
+Teil 2: Weltszenen als Daten (`js/data/titleData.js` → `js/ui/titleBackdrop.js`), Banner, Trophäen (`trophy-<Boss-ID>` in
+`js/data/icons.js`), Handy- und Steam-Deck-Anordnung, Datenschutz Abschnitt 5 wörtlich eingebaut (Test Schlüssel ↔ Text in `title`).
+Korrekturen davor (eigener Commit): MIMO-Brustplatte, Symbole, Schwarzes Loch/Schattenkugel durchsichtig und unter den Gegnern.
+Details: `docs/technik.md` Abschnitt 7. Bilder: `Ausgaben/0.4-0c2-*.png`, `0.4-0c3-*.png`.
+Start: Titelbildschirm → `title.play(slot)` → `playSlot()` → `loop.start()`. Dateien: `js/ui/titleScreen.js` (DOM), `titleScene.js` und
+`titleBackdrop.js` (Canvas), `slotManager.js` (Verwaltung), `focusNav.js` (Pfeile/Enter/Esc; `move()`, `activate()`, `back()` für
+Etappe B), `js/save/slots.js`. Testseiten mit Spiel-iframe starten über `G.game.title.play(1)` (erst bei `readyState` complete klicken)
+und schützen eigene Stände mit `tests/save-keys.js`.
+Offen:
+1. Testpunkt Handy-Leistung 1 entfällt (Beschluss Mobil oben).
+2. Nekromant (erledigt): Größe von Verbündeten steckt nur noch in `s.radius`; Schattenwesen liegen unter Gegnern und Vorwarnungen
+   (`summons.renderGround`, Rand `servants.rim`). Nach dem nächsten Spieltest fragen, ob Diener in dichten Gruppen gut genug zu sehen sind.
+3. Datenschutz: Abschnitt 5 mit den zwei Änderungen des Nutzers eingebaut, keine offenen Abweichungen. „Stand“ ist der
+   2. Dezember 2026 – beim Release von 0.4 prüfen.
+4. Etappe C: Sturmgipfel-Szene nur als Daten ergänzen (`clouds`, `flash`, `drift` mit `stretch`), Symbol `trophy-<Boss-ID>`.
+5. Mitwirkende: LAYU + ALTCHA (`vendor/altcha/LICENSE.txt`), **keine Tester-Zeile** (kommt später).
+6. Echter Spielstand des Nutzers (weit gespielt): **auf 0.5 verschoben**; sobald er da ist, anonymisierte Fixture `save-v0.3-nutzer.js` (`save-v0.3.js` ist seit
+   04.12.2026 der Stand des Mitspielers; Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
+7. Teile aus der MIMO-Welt mit Seltenheit Normal bis Legendär bleiben dunkelviolett (Herkunftsfarbe, bewusst nicht geändert).
+Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
+- `docs/feedback-0.4.md` – am 04.12.2026 gelöscht (alles umgesetzt: Ultimative als 4. Wahl auf Ebene 6, Seelenklinge,
+  Sturmgipfel-Versatz vor MIMO, Magierfarbe). Liegt online noch im Branch, weil `publish.ps1` nichts löscht.
+- `docs/welten/sturmgipfel.md` – neue Welt; kommt VOR die MIMO-Dimension: Sturmgipfel bekommt `waveOffset` 60,
+  MIMO rückt auf 72 (`difficulty.hp`, `scoreFactor`, `unlock`, `tierOffset`, Belohnungen mit verschieben;
+  Spielstände, die schon in MIMO sind, bedenken)
+- `docs/roadmap.md` Abschnitt 0.4 – Controller (Xbox/PlayStation/Steam Deck, Menüs komplett per Controller)
+- `docs/beschluss-turm-dungeons.md` – Turm 0.5, Dungeons ab 0.7: Systeme so bauen, dass sie wiederverwendbar sind
+- `docs/ideen-0.5.md` – Ideen für 0.5 (Elite-Varianten), nicht in 0.4
+- Restliche Texte auf `G.t()`: in kurzen eigenen Sitzungen pro Datei (Datendateien: talents, abilities, items,
+  quests, enemies, worlds, companions, summons, classes, upgrades, prestige, crafting, chests) – **nicht in Etappe E**
+
+## Offene Punkte aus 0.3.3
+- ✔ Vom Nutzer getestet, alles in Ordnung (02.12.2026): Umzug mit eigenem Spielstand, Testnachricht über das
+  Kontaktformular, Handy-Leistung bei vielen Gegnern
+- Handy-Leistung in 0.4 prüfen: entfällt (Beschluss Mobil oben). Stellschraube für später: `js/data/waves.js:42`, `maxAliveCap`
+- Nach dem nächsten Spieltest nachjustieren: `js/data/balance.js:16` (Gegner), Noten der Meisterschaft
+  `js/data/mastery.js:23`; Nekromant/Bestienzähmer prüfen (Verbündete fallen seit 0.3)
+- ✔ ALTCHA-Lizenztext (MIT, samt Svelte) liegt in `vendor/altcha/LICENSE.txt`; für Steam/App mit ausliefern
+- `README.md` liegt nur online in `mimo` (aus dem Anlegen des Repos) – harmlos, bei Gelegenheit löschen
+  (`publish.ps1` löscht nichts, siehe unten)
 
 ## Bekannte Baustellen
-- Zustände (Gift/Verlangsamung) wirken nicht auf Verbündete (bewusst einfach gehalten)
+- Zustände (Gift/Verlangsamung) wirken nicht auf Verbündete: `js/systems/summons.js:67` (`damageAlly` ignoriert
+  Effekte, bewusst einfach)
+- `js/systems/talentEffects.js:807` `_statusArea` legt pro Aufruf ein Optionsobjekt an (Kleinigkeit)
+- `publish.ps1:173` löscht online nichts („nur online“) – Löschen per gh-API-Commit (Beispiel 6113db2)
+- Nicht über `G.t()`: `<title>`/Meta in `index.html:6` (Linkvorschau), Rechtsseiten `impressum.html`,
+  `datenschutz.html`, `kontakt.html` und `umzug/index.html` (bewusst deutsch, bei Englisch 0.9 übersetzen)
 - Feuer-Talente/Feuerball in Orange – laut Art-Direction für Gegner reserviert → beim Visual-Overhaul (0.6)
-- `publish.ps1` löscht online nichts; Löschen per gh-API-Commit (zuletzt 6113db2, ab2887e auf `patch/0.3`)
-- Kleinigkeit: `js/systems/talentEffects.js` `_statusArea` legt pro Aufruf ein Optionsobjekt an
-- Online noch vorhanden, unbenutzt: Branches `dev`, `patch/0.1`, `patch/0.2`, `patch/0.3`
+- Altes Repo `magierballerung`: unbenutzte Branches `dev`, `patch/0.1`–`patch/0.4` (verschwinden mit dem Archivieren)
+- Künftige Hotfixes, wenn schon 0.4-Spielcode auf `patch/0.4` liegt: eigenen Branch von `main` – dafür `publish.ps1`
+  erweitern (Release von wählbarem Branch; Muster `patch/X.Y.Z` ist bereits erlaubt)
 
 ## Entscheidungen (mit Grund)
 - 8 statt 10 Klassen bis 1.0 – lieber jede Klasse vollständig und hochwertig
@@ -116,29 +208,32 @@ Aufwand/Risiken, offene Entscheidungen mit Empfehlung), kein Spielcode, auf Frei
 - Talentpunkte aus Endbossen und die Meisterschaft überstehen Prestige – Prestige soll nicht alles wegnehmen
 - Lebensraub nur bei eigenen Treffern; Talent-Folgeschaden ist `noProc` (keine Endlosketten)
 - Verbündete mit Leben: Bosse zielen immer auf den Spieler, Begleiter unangreifbar, Leben als Anteil am Spielerleben
-- Meisterschaft: Marken je Klasse, beim Stufenaufstieg nur Voraussetzung (nicht verbraucht); Meilenstein
-  „1× B + 4 Läufe“ = 4 gewertete Läufe, davon ≥ 1× B; Klassentitel mit beiden Formen „m / f“
-- Weltwechsel: Welle 1 einer neuen Welt ≈ Welle 13 der vorherigen (Variante B: Leben +6 % je Welt, Schaden 1)
+- Meisterschaft: Marken je Klasse, beim Stufenaufstieg nur Voraussetzung (nicht verbraucht)
+- Weltwechsel: Welle 1 einer neuen Welt ≈ Welle 13 der vorherigen (Leben +6 % je Welt, Schaden 1)
+- Umzug 0.3.3: neues Repo mit Custom Domain, altes Repo ohne Domain als Umzugsseite; Speicherschlüssel/`gameId`
+  bleiben `magierballerung`
 - Release nur auf „Patch hochladen“ + „Ja“; `publish.ps1` lädt nur auf `patch/X.Y`
 
 ## Wo liegt was
-- `js/main.js` – verbindet alle Systeme, Speicher-Slices, EventBus-Anbindungen, Prestige-Ablauf, Menüs
-- `js/core/i18n.js` + `js/data/lang/de.js` – Texte; `js/core/events.js` – Ereignis-Bus (Liste der Ereignisse)
-- `js/data/talents.js` / `js/systems/talents.js` / `js/systems/talentEffects.js` – Talente (Daten / Punkte / Kampf)
+- `js/main.js` – verbindet alle Systeme, Speicher-Slices, EventBus, Umzug (`receiveTransfer`), Rechts-Links
+- `js/core/i18n.js` + `js/data/lang/de.js` – Texte; `js/core/events.js` – Ereignis-Bus
+- `js/data/talents.js` / `js/systems/talents.js` / `js/systems/talentEffects.js` – Talente
 - `js/systems/skillTree.js`, `js/data/abilities.js`, `js/systems/abilities.js` – Fähigkeiten
 - `js/systems/combat.js`, `js/entities/player.js` – Treffer, Zustände / Spielerwerte (Getter)
 - `js/entities/enemy.js`, `js/systems/enemyAI.js`, `js/systems/enemySystem.js` – Gegner, Zielwahl, Treffer
 - `js/systems/summons.js` / `js/systems/allyAI.js` / `js/data/summons.js` – Verbündete
 - `js/data/mastery.js` / `js/systems/mastery.js` – Klassen-Meisterschaft
 - `js/data/worlds.js`, `js/data/waves.js`, `js/systems/waves.js`, `js/data/balance.js` – Welten, Wellen, Balance
-- `js/save/saveManager.js` / `js/save/migrations.js` – Speichern, Export/Import, Migrationen (alte nie ändern)
-- `js/ui/skillTreeMenu.js` (Menü K inkl. Meisterschaft), `js/ui/saveMenu.js` (Pausenmenü), `js/ui/confirmDialog.js`
+- `js/save/saveManager.js`, `js/save/slots.js`, `js/save/migrations.js`, `js/save/transfer.js` – Speichern, Plätze, Umzug
+- `js/data/config.js` – Version, Speicherschlüssel, `G.legal` (Impressum/Datenschutz/Kontakt)
+- `umzug/` – Umzugsseite der alten Adresse (`publish.ps1 -MovePage`); `impressum.html`, `datenschutz.html`,
+  `kontakt.html`, `vendor/altcha/` – Rechtsseiten und Kontaktformular
 - `js/data/patchnotes.js` + `CHANGELOG.md` – Patchnotes (wortgleich)
-- `publish.ps1` – Hochladen auf den Patch-Branch, Release, Tags (gh CLI)
+- `publish.ps1` – Hochladen auf den Patch-Branch, Release, Tags, Umzugsseite (gh CLI)
 
 ## Tests
 - Immer über `tests/run-tests.ps1` – gibt nur „name: x/y bestanden“ bzw. die fehlgeschlagenen Prüfungen aus
 - Während der Arbeit nur betroffene Seiten: `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Only talents,abilities`
 - Alle Seiten nur vor „Patch hochladen“ (einige Minuten); Seiten mit Spiel-iframe laufen in Echtzeit
-- Seiten: abilities, allies, balance, classes, crafting, enemies, game, i18n, items, mastery, patchnotes, polish,
-  quests, release, save, shop, talentblocks, talents, talenttrees, worlds
+- Seiten: abilities, allies, balance, classes, controls, crafting, enemies, game, i18n, items, mastery, patchnotes, polish,
+  quests, release, save, shop, slots, talentblocks, talents, talenttrees, title, umzug, worlds

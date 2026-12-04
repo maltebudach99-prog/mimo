@@ -125,15 +125,76 @@
       assert(sm.load().status === 'new');
     });
 
-    test('Beschädigter Spielstand → Sicherung + Neustart', () => {
+    test('Beschädigter Spielstand → Platz gesperrt, nichts wird überschrieben', () => {
       const storage = memoryStorage();
       storage.setItem('save', '{kaputt');
       const { sm, state } = makeManager(storage);
       const errors = [];
       sm.on('error', (e) => errors.push(e.message));
       assert(sm.load().status === 'corrupt');
-      assert(storage.getItem('backup') === '{kaputt', 'Sicherung fehlt');
-      assert(state.gold === 0 && errors.length === 1);
+      assert(state.gold === 0 && errors.length === 1 && sm.locked);
+      for (const reason of ['autosave', 'close', 'class', 'manual']) assert(sm.save(reason) === false, reason);
+      assert(storage.getItem('save') === '{kaputt' && storage.getItem('backup') === null, 'überschrieben');
+      // Bewusste Wahl: neu beginnen → der liegende Text ist danach die Sicherung
+      sm.resetAll();
+      assert(!sm.locked && storage.getItem('backup') === '{kaputt' && JSON.parse(storage.getItem('save')).data.test.gold === 0, 'Neubeginn');
+    });
+
+    test('Stand aus neuerer Version → gesperrt; Import sichert ihn, lesbare Sicherung schlägt unlesbaren Stand', () => {
+      const storage = memoryStorage();
+      const newer = JSON.stringify({ game: 'magierballerung', version: 999, data: { test: { gold: 9, name: '' } } });
+      storage.setItem('save', newer);
+      const a = makeManager(storage);
+      assert(a.sm.load().status === 'newer' && a.sm.save('autosave') === false && storage.getItem('save') === newer, 'nicht gesperrt');
+      const good = makeManager(memoryStorage());
+      good.state.gold = 12;
+      a.sm.importString(good.sm.exportString());
+      assert(a.state.gold === 12 && storage.getItem('backup') === newer, 'neuerer Stand nicht gesichert');
+      // unlesbarer Stand + lesbare Sicherung: Neubeginn behält die Sicherung, Wiederherstellen funktioniert
+      storage.setItem('save', 'Murks');
+      const b = makeManager(storage);
+      b.sm.load();
+      b.sm.resetAll();
+      assert(storage.getItem('backup') === newer, 'gute Sicherung durch Murks ersetzt');
+      const ok = JSON.stringify(good.sm.createSnapshot());
+      storage.setItem('save', 'Murks');
+      storage.setItem('backup', ok);
+      const c = makeManager(storage);
+      c.sm.load();
+      c.sm.restoreBackup();
+      assert(c.state.gold === 12 && JSON.parse(storage.getItem('save')).data.test.gold === 12 && !c.sm.locked, 'Wiederherstellen');
+    });
+
+    test('Ohne aktiven Platz wird nichts geschrieben; Platzwechsel in einer Sitzung ist gesperrt', () => {
+      const storage = memoryStorage();
+      const sm = new G.SaveManager({ gameId: 'magierballerung', autosaveIntervalMs: 30000, migrations: G.saveMigrations, storage, globalKey: 'global' });
+      sm.register('test', { serialize: () => ({ a: 1 }), deserialize() {}, reset() {} });
+      for (const reason of ['close', 'hidden', 'autosave', 'manual']) assert(sm.save(reason) === false, reason);
+      assertThrows(() => sm.load());
+      assert(storage._map.size === 0, 'geschrieben');
+      sm.openSlot(2, 'save2', 'backup2');
+      sm.load();
+      assert(sm.save() && storage.getItem('save2') && storage.getItem('global') && !storage.getItem('save'), 'Platz 2');
+      assertThrows(() => sm.openSlot(1, 'save', 'backup'));
+      sm.hold = true;
+      const before = storage.getItem('save2');
+      assert(sm.save() === false && storage.getItem('save2') === before, 'hold');
+    });
+
+    test('Speicher voll: Ohne Sicherung überschreibt ein Import nichts', () => {
+      const storage = memoryStorage();
+      const { sm, state } = makeManager(storage);
+      state.gold = 3;
+      sm.save();
+      const before = storage.getItem('save');
+      const other = makeManager(memoryStorage());
+      other.state.gold = 50;
+      const code = other.sm.exportString();
+      const set = storage.setItem;
+      storage.setItem = (k, v) => { if (k === 'backup') throw Object.assign(new Error('voll'), { name: 'QuotaExceededError' }); set(k, v); };
+      assertThrows(() => sm.importString(code), 'Sicherung');
+      assertThrows(() => sm.resetAll(), 'Sicherung');
+      assert(state.gold === 3 && storage.getItem('save') === before, 'überschrieben');
     });
 
     test('Alter Spielstand wird beim Laden migriert und gespeichert', () => {

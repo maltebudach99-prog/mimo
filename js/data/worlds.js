@@ -7,8 +7,10 @@
 //   scoreFactor   Weltfaktor der Klassen-Meisterschaft (Wellenpunkte der Note)
 //   tierOffset    Gegner werden so freigeschaltet, als wäre die Welle um diesen Wert höher
 //   enemies       Monsterauswahl (vorhandene Gegner), boss = Endboss alle 10 Wellen, minibosses
-//   rewards       multiplier (XP/Glüglü), itemLevelBonus, rarityBoost (bessere Drops), firstBoss (Erstsieg)
-//   theme         Hintergrund, Boden, Dekoration, Wetter/Partikel, Farbschleier
+//   rewards       multiplier (XP/Glüglü), itemLevelBonus, rarityBoost (bessere Drops), firstBoss (Erstsieg),
+//                 bossBonus { mimoWeapon, firstWin } optional: Zusatzwurf MIMO-Waffe beim Sieg über den Weltboss (seit 0.4)
+//   hazards       (optional) Gefahren der Umgebung, Felder siehe js/systems/worldHazards.js
+//   theme         Hintergrund, Boden (ground.paint = gemalter Boden aus world.js), Dekoration, Wetter/Partikel, Farbschleier
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -95,13 +97,42 @@
       },
     },
     {
-      id: 'mimo', name: 'MIMO-Dimension', icon: '✦',
-      description: 'Jenseits von Raum und Zeit. Alle Gegner, alle Gefahren – und die besten Schätze.',
+      id: 'storm', icon: '🌩️',
+      get name() { return G.t('world.storm.name'); },
+      get description() { return G.t('world.storm.text'); },
       unlock: { world: 'crystal', bestWave: 10 },
       difficulty: { hp: 1.3, damage: 1 }, waveOffset: 60, scoreFactor: 4, tierOffset: 20,
-      enemies: ['goblin', 'fireImp', 'hellhound', 'harpy', 'fireDemon', 'iceGolem', 'frostWitch', 'necromancer', 'vampire', 'minotaur', 'deathKnight', 'shadowAssassin', 'voidPriest'],
+      enemies: ['sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],
+      // 0.4 Etappe D: eigene Mini-Bosse und Endboss Sturmfürst Aeryx
+      boss: 'aeryx', minibosses: ['cycloneWarden', 'stormSmith'],
+      // bossBonus: Zusatzwurf auf eine MIMO-Waffe bei jedem Sieg über den Weltboss (Erstsieg: firstWin), s. itemGen.bossBonusChance()
+      rewards: { multiplier: 3, itemLevelBonus: 14, rarityBoost: 0.8, firstBoss: { glueglue: 11000, item: 'legendary' }, bossBonus: { mimoWeapon: 0.05, firstWin: 0.15 } },
+      hazards: {
+        fromWave: 3, fullWave: 15, // selten am Anfang, am häufigsten ab fullWave; in Boss- und Mini-Boss-Wellen aus
+        heavy: { strong: 0.5, elite: 0.5, miniboss: 0.25, boss: 0.1 },
+        gust: { windup: 1.2, duration: 1.5, interval: [20, 11], playerShare: 0.4, enemySpeed: 90 },
+        strikes: { windup: 1, interval: [10, 5], count: [2, 5], radius: 70, spread: 430, gap: 50, damage: 16, enemyShare: 0.35 },
+      },
+      theme: {
+        background: '#0b101c',
+        ground: { paint: 'skyIslands', base: '#343f55', variant: '#3a465e', border: '#f4e9b0', edge: '#56637e', cliff: '#232c40', cliffDark: '#171d2d', sea: '#28345a' },
+        decorations: { kinds: ['runePillar', 'stormRock', 'runePillar', 'cloudWisp'], density: 0.07 },
+        weather: [{ kind: 'stormCloud', count: 7 }, { kind: 'wind', count: 16 }],
+        tint: 'rgba(40, 55, 100, 0.12)', vignette: 0.55,
+      },
+    },
+    {
+      id: 'mimo', name: 'MIMO-Dimension', icon: '✦',
+      description: 'Jenseits von Raum und Zeit. Alle Gegner, alle Gefahren – und die besten Schätze.',
+      unlock: { world: 'storm', bestWave: 10 },
+      // 0.4 Etappe E: Endgame – deutlich schwerer (hp 1,36 → 2,2, damage 1 → 1,3) und steil ansteigend:
+      // growth = Zuwachs je Welle dieser Welt, zusammengesetzt (Welle 10: Leben ×2,8, Schaden ×1,4; Welle 20: ×8,6 / ×2,1)
+      difficulty: { hp: 2.2, damage: 1.3, growth: { hp: 0.12, damage: 0.04 } }, waveOffset: 72, scoreFactor: 5.2, tierOffset: 24,
+      // 0.4 Etappe E: dazu die sechs Gegner vom Sturmgipfel („Alle Gegner“)
+      enemies: ['goblin', 'fireImp', 'hellhound', 'harpy', 'fireDemon', 'iceGolem', 'frostWitch', 'necromancer', 'vampire', 'minotaur', 'deathKnight', 'shadowAssassin', 'voidPriest',
+        'sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],
       boss: 'mimoGuardian', minibosses: ['giantTroll', 'spiderQueen', 'orcWarlord'],
-      rewards: { multiplier: 3.5, itemLevelBonus: 16, rarityBoost: 1, firstBoss: { glueglue: 15000, item: 'mimo' } },
+      rewards: { multiplier: 4, itemLevelBonus: 18, rarityBoost: 1, firstBoss: { glueglue: 15000, item: 'mimo' } },
       theme: {
         background: '#05020d',
         ground: { base: '#140b2a', variant: '#1b1036', border: 'rainbow' },

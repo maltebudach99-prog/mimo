@@ -7,7 +7,11 @@
   const TAU = Math.PI * 2;
   const OUTLINE = 'rgba(0, 0, 0, 0.6)';
 
+  // Detailstufe (drawDetail, nur Titelbildschirm): Zeichenhilfen aus equipmentLook.js; im Spiel immer null
+  let pen = null;
+
   function circle(ctx, x, y, r, fill, stroke, lw) {
+    if (pen) return pen.circle(ctx, x, y, r, fill, stroke === OUTLINE ? null : stroke, lw);
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     if (fill) {
@@ -27,7 +31,15 @@
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
-    ctx.stroke();
+    if (pen) pen.edge(ctx);
+    else ctx.stroke();
+  }
+
+  // Fläche füllen; in der Detailstufe mit Umriss und Schattierung
+  function solid(ctx, fill, x, y, size) {
+    pen.contour(ctx, 2.2);
+    ctx.fillStyle = pen.tone(ctx, fill, x, y, size);
+    ctx.fill();
   }
 
   function eyes(ctx, x, spread, size, color) {
@@ -87,6 +99,18 @@
         circle(ctx, r + 15, hy, glow, v.accent || '#ffffff');
         break;
       }
+      case 'stormStaff': {
+        // Stab mit Blitzspitze
+        line(ctx, r * 0.1, r * 0.95, r * 1.55, r * 0.7, '#6b5138', r * 0.17);
+        circle(ctx, r * 1.6, r * 0.69, r * 0.34, hexAlpha(v.accent, 0.35));
+        circle(ctx, r * 1.6, r * 0.69, r * 0.17, '#fffbe6');
+        ctx.beginPath();
+        zap(ctx, r * 1.6, r * 0.69, r * 2.05, r * (0.35 + 0.3 * Math.sin(t * 9)), r * 0.16, t);
+        ctx.strokeStyle = v.accent;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        break;
+      }
       case 'claws':
         for (const side of [-1, 1]) {
           for (let k = -1; k <= 1; k++) line(ctx, r * 0.5, side * r * 0.8 + k * 3, r + 7, side * r * 0.8 + k * 4, '#e8e0d0', 1.5);
@@ -139,6 +163,16 @@
           ctx.fill();
         }
         break;
+      case 'feathers':
+        // Federkrone nach hinten, jede zweite Feder mit gelbweißer Spitze
+        for (let k = -2; k <= 2; k++) {
+          const a = Math.PI + k * 0.42;
+          const len = r * (1.35 - Math.abs(k) * 0.12);
+          line(ctx, Math.cos(a) * r * 0.35, Math.sin(a) * r * 0.35, Math.cos(a) * len, Math.sin(a) * len, k % 2 ? '#7fb6e8' : '#e8eefc', r * 0.2);
+          if (k % 2 === 0) circle(ctx, Math.cos(a) * len, Math.sin(a) * len, r * 0.11, v.accent);
+        }
+        line(ctx, r * 0.28, -r * 0.45, r * 0.28, r * 0.45, '#c9523a', r * 0.12); // Stirnband
+        break;
       case 'witch':
         circle(ctx, 0, 0, hr * 1.35, '#1d2c4a', OUTLINE, 1.5);
         circle(ctx, -hr * 0.1, 0, hr * 0.7, '#2c4470');
@@ -159,7 +193,130 @@
     }
   }
 
+  // Dieselbe Gestalt wie drawHumanoid, zum Betrachter gewandt: Füße vorn, Kopf zurück, Waffe aufrecht
+  function detailHumanoid(ctx, r, t, v) {
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(r * 1.2, s * r * 0.4, r * 0.34, r * 0.28, 0, 0, TAU);
+      solid(ctx, v.skin, r * 1.2, s * r * 0.4, r * 0.35);
+    }
+    ctx.beginPath(); // zerfranster Waffenrock
+    ctx.moveTo(0, -r * 0.8);
+    ctx.lineTo(r * 1.15, -r * 0.95);
+    for (let k = 1; k <= 6; k++) ctx.lineTo(r * (k % 2 ? 0.92 : 1.15), r * (-0.95 + k * 0.316));
+    ctx.lineTo(0, r * 0.8);
+    ctx.closePath();
+    solid(ctx, v.body, r * 0.5, 0, r);
+    ctx.save(); // aufrechte Waffe in der rechten Hand
+    ctx.translate(r * 0.45, r * 1.1);
+    ctx.rotate(Math.PI - 0.2);
+    ctx.translate(-r * 0.3, -r * 0.8);
+    drawWeapon(ctx, r, v, t);
+    ctx.restore();
+    circle(ctx, 0, 0, r * 0.92, v.body);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = v.glow;
+    ctx.globalAlpha *= 0.75;
+    ctx.beginPath(); // leuchtende Risse in der Rüstung
+    ctx.moveTo(r * 0.3, -r * 0.35);
+    ctx.lineTo(r * 0.5, -r * 0.1);
+    ctx.lineTo(r * 0.42, r * 0.1);
+    ctx.lineTo(r * 0.72, r * 0.35);
+    ctx.stroke();
+    ctx.globalAlpha /= 0.75;
+    for (const s of [-1, 1]) {
+      circle(ctx, -r * 0.05, s * r * 0.85, r * 0.36, v.skin, v.glow, 0.8);
+      circle(ctx, r * 0.45, s * r * 1.1, r * 0.24, v.skin);
+    }
+    ctx.translate(-r * 0.7, 0);
+    ctx.scale(1.25, 1.25);
+    if (v.headgear !== 'hood' && v.headgear !== 'witch' && v.headgear !== 'helmet') circle(ctx, 0, 0, r * 0.55, v.skin);
+    drawHeadgear(ctx, r, v);
+    if (v.headgear === 'helmet') { // Sehschlitz
+      ctx.beginPath();
+      ctx.ellipse(r * 0.22, 0, r * 0.13, r * 0.4, 0, 0, TAU);
+      ctx.fillStyle = pen.INK;
+      ctx.fill();
+    }
+    pen.circle(ctx, r * 0.22, 0, r * 0.42, hexAlpha(v.glow, 0.45));
+    pen.eyes(ctx, r * 0.22, r * 0.17, Math.max(1.1, r * 0.08), v.eyes);
+  }
+
+  // Dieselbe Gestalt wie drawQuadruped, sitzend und zum Betrachter gewandt
+  function detailQuadruped(ctx, r, t, v) {
+    if (v.tail) {
+      const wag = Math.sin(t * 3) * r * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.95, -r * 0.5);
+      ctx.quadraticCurveTo(r * 1.1, -r * 1.5, r * 0.1, -r * 1.45 + wag);
+      ctx.quadraticCurveTo(r * 0.5, -r * 1.05, r * 0.5, -r * 0.5);
+      ctx.closePath();
+      solid(ctx, v.body, r * 0.6, -r, r * 0.7);
+    }
+    for (const s of [-1, 1]) { // Hinterläufe
+      ctx.beginPath();
+      ctx.ellipse(r * 0.75, s * r * 0.62, r * 0.5, r * 0.36, 0, 0, TAU);
+      solid(ctx, v.body, r * 0.75, s * r * 0.62, r * 0.5);
+    }
+    ctx.beginPath();
+    ctx.ellipse(r * 0.25, 0, r * 0.95, r * 0.68, 0, 0, TAU);
+    solid(ctx, v.body, r * 0.25, 0, r);
+    for (const s of [-1, 1]) { // Vorderläufe mit Pfoten
+      ctx.beginPath();
+      ctx.ellipse(r * 0.85, s * r * 0.27, r * 0.5, r * 0.2, 0, 0, TAU);
+      solid(ctx, v.body, r * 0.85, s * r * 0.27, r * 0.45);
+      circle(ctx, r * 1.25, s * r * 0.29, r * 0.22, v.accent);
+    }
+    ctx.beginPath(); // Brustfell mit Zacken
+    ctx.moveTo(-r * 0.2, -r * 0.45);
+    for (let k = 0; k <= 4; k++) ctx.lineTo(r * (k % 2 ? 0.5 : 0.28 + (k === 2 ? 0.42 : 0)), r * (-0.45 + k * 0.225));
+    ctx.lineTo(-r * 0.2, r * 0.45);
+    ctx.closePath();
+    solid(ctx, v.accent, r * 0.1, 0, r * 0.6);
+    if (v.ears) {
+      for (const s of [-1, 1]) {
+        for (const [k, fill] of [[1, v.body], [0.55, v.accent]]) {
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.95, s * r * (0.42 - 0.26 * k));
+          ctx.lineTo(-r * (1.05 + 0.65 * k), s * r * 0.6);
+          ctx.lineTo(-r * 0.8, s * r * (0.42 + 0.24 * k));
+          ctx.closePath();
+          solid(ctx, fill, -r * 1.1, s * r * 0.5, r * 0.4);
+        }
+      }
+    }
+    ctx.beginPath(); // Kopf mit Backenfell
+    ctx.moveTo(-r * 1.1, 0);
+    ctx.quadraticCurveTo(-r * 1.1, r * 0.6, -r * 0.6, r * 0.68);
+    ctx.lineTo(-r * 0.4, r * 0.8);
+    ctx.lineTo(-r * 0.2, r * 0.42);
+    ctx.quadraticCurveTo(0, 0, -r * 0.2, -r * 0.42);
+    ctx.lineTo(-r * 0.4, -r * 0.8);
+    ctx.lineTo(-r * 0.6, -r * 0.68);
+    ctx.quadraticCurveTo(-r * 1.1, -r * 0.6, -r * 1.1, 0);
+    ctx.closePath();
+    solid(ctx, v.body, -r * 0.55, 0, r * 0.75);
+    ctx.beginPath(); // Schnauze
+    ctx.ellipse(-r * 0.22, 0, r * 0.3, r * 0.27, 0, 0, TAU);
+    solid(ctx, v.accent, -r * 0.22, 0, r * 0.32);
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.36, 0, r * 0.1, r * 0.15, 0, 0, TAU);
+    ctx.fillStyle = pen.INK;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = pen.INK;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.3, 0);
+    ctx.lineTo(-r * 0.12, 0);
+    ctx.stroke();
+    for (const s of [-1, 1]) {
+      circle(ctx, -r * 0.6, s * r * 0.32, Math.max(1.4, r * 0.12), v.eyes);
+      circle(ctx, -r * 0.59, s * r * 0.31, Math.max(0.7, r * 0.055), '#1a1010');
+    }
+  }
+
   function drawHumanoid(ctx, r, t, v) {
+    if (pen) return detailHumanoid(ctx, r, t, v);
     const sway = Math.sin(t * 8) * 0.06;
     ctx.rotate(sway);
     if (v.headgear === 'cape') {
@@ -180,6 +337,7 @@
   }
 
   function drawQuadruped(ctx, r, t, v) {
+    if (pen) return detailQuadruped(ctx, r, t, v);
     const step = Math.sin(t * 14) * r * 0.25;
     if (v.tail) {
       const wag = Math.sin(t * 9) * r * 0.4;
@@ -388,6 +546,521 @@
     circle(ctx, 0, 0, r * 0.22 + Math.sin(t * 5) * 2, v.eyes);
   }
 
+  // ----- Sturmgipfel -----
+
+  // Zackige Linie von A nach B (nur Pfad); springt etwa 12-mal je Sekunde um, ohne Zufallszahlen je Bild
+  function zap(ctx, x1, y1, x2, y2, wild, t) {
+    const n = Math.floor(t * 12);
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    ctx.moveTo(x1, y1);
+    for (let k = 1; k < 4; k++) {
+      const off = Math.sin(n * 12.9 + k * 78.2 + x2) * wild;
+      ctx.lineTo(x1 + (dx * k) / 4 - (dy / len) * off, y1 + (dy * k) / 4 + (dx / len) * off);
+    }
+    ctx.lineTo(x2, y2);
+  }
+
+  // Blitzpfad zweimal ziehen: violetter Schein, gelbweißer Kern
+  function strokeZap(ctx, color, width) {
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(167, 125, 255, 0.55)';
+    ctx.lineWidth = width * 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  // Funkenwicht: kleiner Kobold aus Gewitterglut, rundum züngeln Blitze
+  function drawSparkImp(ctx, r, t, v) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 11);
+    circle(ctx, 0, 0, r * (1.45 + 0.15 * pulse), hexAlpha(v.accent, 0.2));
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const a = t * 1.5 + (TAU * k) / 4;
+      zap(ctx, Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, Math.cos(a) * r * 1.75, Math.sin(a) * r * 1.75, r * 0.28, t + k);
+    }
+    ctx.strokeStyle = v.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = v.body;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.5;
+    for (const s of [-1, 1]) { // spitze Ohren
+      ctx.beginPath();
+      ctx.moveTo(r * 0.35, s * r * 0.6);
+      ctx.lineTo(-r * 0.65, s * r * 1.35);
+      ctx.lineTo(-r * 0.35, s * r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    circle(ctx, 0, 0, r * 0.92, v.body, OUTLINE, 2);
+    circle(ctx, -r * 0.25, 0, r * (0.38 + 0.08 * pulse), v.accent); // glühender Kern
+    circle(ctx, -r * 0.25, 0, r * 0.2, '#ffffff');
+    eyes(ctx, r * 0.5, r * 0.34, r * 0.2, v.eyes);
+    eyes(ctx, r * 0.58, r * 0.32, r * 0.09, '#1b1436');
+  }
+
+  // Windgeist: durchscheinender Wirbel mit Schweif, zwei dunkle Augen
+  function drawWindSpirit(ctx, r, t, v) {
+    const sway = Math.sin(t * 7) * r * 0.35;
+    ctx.fillStyle = hexAlpha(v.body, 0.5);
+    ctx.beginPath(); // Schweif
+    ctx.moveTo(r * 0.2, -r * 0.85);
+    ctx.quadraticCurveTo(-r * 1.2, -r * 0.8 + sway, -r * 2.3, sway);
+    ctx.quadraticCurveTo(-r * 1.2, r * 0.8 + sway, r * 0.2, r * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    circle(ctx, 0, 0, r * 0.9, hexAlpha(v.body, 0.85), '#3a6d96', 2);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = v.accent;
+    for (let k = 0; k < 3; k++) { // umlaufende Windbögen
+      const a = t * (5 + k) + k * 2.1;
+      ctx.lineWidth = 3 - k * 0.6;
+      ctx.beginPath();
+      ctx.arc(-r * 0.12 * k, 0, r * (1.08 + 0.26 * k), a, a + 1.5);
+      ctx.stroke();
+    }
+    ctx.lineWidth = r * 0.13;
+    ctx.beginPath(); // Wirbel auf dem Rücken
+    ctx.arc(-r * 0.3, 0, r * 0.38, t * 6, t * 6 + 4.2);
+    ctx.stroke();
+    for (const s of [-1, 1]) { // schräge Augen
+      ctx.beginPath();
+      ctx.ellipse(r * 0.45, s * r * 0.32, r * 0.2, r * 0.12, s * 0.5, 0, TAU);
+      ctx.fillStyle = v.eyes;
+      ctx.fill();
+    }
+  }
+
+  // Sturmharpyie: Harpyie mit Schwungfedern und gelbweißen Spitzen
+  function drawStormHarpy(ctx, r, t, v) {
+    const flap = 0.55 + 0.45 * Math.sin(t * 16);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 4; k++) {
+        const x = -r * (0.1 + 0.38 * k);
+        const y = s * r * ((1.75 - 0.25 * k) * (0.85 + 0.5 * flap));
+        line(ctx, r * 0.15 - r * 0.18 * k, s * r * 0.3, x, y, k % 2 ? v.accent : v.body, r * 0.36);
+        circle(ctx, x, y, r * 0.13, '#ffe98a');
+      }
+    }
+    for (const s of [-0.35, 0, 0.35]) line(ctx, -r * 0.4, s * r, -r * 1.35, s * r * 1.9, v.accent, r * 0.2); // Schwanzfedern
+    circle(ctx, 0, 0, r * 0.75, v.body, OUTLINE, 2);
+    circle(ctx, r * 0.3, 0, r * 0.42, v.skin, OUTLINE, 1.5);
+    line(ctx, -r * 0.05, -r * 0.4, -r * 0.5, -r * 0.15, '#e6f7ff', r * 0.14); // Haarschopf
+    line(ctx, -r * 0.05, r * 0.4, -r * 0.5, r * 0.15, '#e6f7ff', r * 0.14);
+    eyes(ctx, r * 0.5, r * 0.2, Math.max(1.6, r * 0.11), v.eyes);
+  }
+
+  // Donnerschamane: gefranster Umhang mit Blitzstickerei, darüber die gewohnte Gestalt mit Federkrone und Blitzstab
+  function drawShaman(ctx, r, t, v) {
+    ctx.fillStyle = '#2b3157';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.3, -r * 1.05);
+    for (let k = 0; k <= 8; k++) ctx.lineTo(-r * (k % 2 ? 1.1 : 1.5), r * (-0.95 + k * 0.2375) + Math.sin(t * 4 + k) * r * 0.05);
+    ctx.lineTo(r * 0.3, r * 1.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = v.accent;
+    ctx.lineWidth = 1.6;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.35, s * r * 0.85);
+      ctx.lineTo(-r * 0.75, s * r * 0.6);
+      ctx.lineTo(-r * 0.7, s * r * 0.85);
+      ctx.lineTo(-r * 1.15, s * r * 0.68);
+      ctx.stroke();
+    }
+    drawHumanoid(ctx, r, t, v);
+  }
+
+  function plate(ctx, x, y, w, h, fill) {
+    ctx.beginPath();
+    ctx.moveTo(x - w, y - h * 0.5);
+    ctx.lineTo(x - w * 0.5, y - h);
+    ctx.lineTo(x + w * 0.6, y - h);
+    ctx.lineTo(x + w, y - h * 0.3);
+    ctx.lineTo(x + w, y + h * 0.4);
+    ctx.lineTo(x + w * 0.5, y + h);
+    ctx.lineTo(x - w * 0.6, y + h);
+    ctx.lineTo(x - w, y + h * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // Blitzgolem: Panzerplatten aus Gewitterstein, leuchtende Adern, Entladungen zwischen den Fäusten
+  function drawStormGolem(ctx, r, t, v) {
+    ctx.save();
+    ctx.rotate(Math.sin(t * 3) * 0.05);
+    const swing = Math.sin(t * 4) * r * 0.08;
+    plate(ctx, -r * 0.15, 0, r * 0.8, r * 0.95, v.body); // Rumpf
+    for (const s of [-1, 1]) {
+      plate(ctx, -r * 0.05, s * r * 0.92, r * 0.48, r * 0.36, '#544f80'); // Schulterplatten
+      plate(ctx, r * 0.72 + s * swing, s * r * 0.98, r * 0.34, r * 0.3, '#8d88bd'); // Fäuste
+    }
+    plate(ctx, r * 0.42, 0, r * 0.36, r * 0.36, '#9691c4'); // Kopf
+    ctx.beginPath(); // Blitzadern
+    ctx.moveTo(-r * 0.8, -r * 0.35);
+    ctx.lineTo(-r * 0.45, -r * 0.5);
+    ctx.lineTo(-r * 0.4, -r * 0.1);
+    ctx.lineTo(0, -r * 0.3);
+    ctx.moveTo(-r * 0.8, r * 0.4);
+    ctx.lineTo(-r * 0.5, r * 0.2);
+    ctx.lineTo(-r * 0.3, r * 0.55);
+    ctx.lineTo(0, r * 0.4);
+    ctx.moveTo(-r * 0.25, -r * 1.0);
+    ctx.lineTo(r * 0.05, -r * 0.85);
+    ctx.moveTo(-r * 0.25, r * 1.0);
+    ctx.lineTo(r * 0.05, r * 0.85);
+    strokeZap(ctx, v.accent, 2);
+    ctx.beginPath(); // Entladung zwischen den Fäusten
+    zap(ctx, r * 0.95, -r * 0.8, r * 0.95, r * 0.8, r * 0.22, t);
+    ctx.strokeStyle = v.eyes;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    eyes(ctx, r * 0.6, r * 0.16, Math.max(2, r * 0.09), v.eyes);
+    ctx.restore();
+  }
+
+  // Gewitterwolke: geballte Wolke mit Wetterleuchten im Inneren und finsterem Blick
+  const PUFFS = [[-0.75, -0.45, 0.55], [-0.75, 0.45, 0.55], [0, -0.75, 0.6], [0, 0.75, 0.6], [0.6, -0.4, 0.5], [0.6, 0.4, 0.5], [-0.2, 0, 0.85]];
+  function puffs(ctx, r, t, grow, from, step, fill) {
+    ctx.beginPath();
+    for (let k = from; k < PUFFS.length; k += step) {
+      const p = PUFFS[k];
+      const x = p[0] * r;
+      const size = (p[2] + 0.05 * Math.sin(t * 2 + k)) * r + grow;
+      ctx.moveTo(x + size, p[1] * r);
+      ctx.arc(x, p[1] * r, size, 0, TAU);
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function drawThunderCloud(ctx, r, t, v) {
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) { // Blitze rund um die Wolke
+      const a = 0.8 + (TAU * k) / 3 + Math.sin(t + k) * 0.3;
+      zap(ctx, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * r * 1.65, Math.sin(a) * r * 1.65, r * 0.2, t + k * 3);
+    }
+    ctx.strokeStyle = '#ffe98a';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    const flash = Math.max(0, Math.sin(t * 5) * Math.sin(t * 13));
+    puffs(ctx, r, t, 2.5, 0, 1, '#141a2c'); // dunkler Rand, dann Ballen in zwei Tönen
+    puffs(ctx, r, t, 0, 0, 2, '#4a5880');
+    puffs(ctx, r, t, 0, 1, 2, v.body);
+    circle(ctx, -r * 0.45, -r * 0.2, r * 0.42, hexAlpha(v.accent, 0.6));
+    circle(ctx, -r * 0.15, r * 0.4, r * 0.3, hexAlpha(v.accent, 0.5));
+    if (flash > 0.05) puffs(ctx, r, t, 0, 0, 1, hexAlpha('#b7a2ff', flash * 0.6)); // Wetterleuchten
+    for (const s of [-1, 1]) { // finstere Augen
+      ctx.beginPath();
+      ctx.moveTo(r * 0.85, s * r * 0.12);
+      ctx.lineTo(r * 0.4, s * r * 0.5);
+      ctx.lineTo(r * 0.42, s * r * 0.16);
+      ctx.closePath();
+      ctx.fillStyle = v.eyes;
+      ctx.fill();
+    }
+  }
+
+  // Kantiger Felsbrocken (Vieleck mit festem Versatz je seed)
+  function rock(ctx, x, y, s, fill, seed) {
+    ctx.beginPath();
+    for (let k = 0; k < 7; k++) {
+      const a = (TAU * k) / 7 + seed;
+      const d = s * (0.82 + 0.18 * Math.sin(seed * 7.3 + k * 2.9));
+      if (k === 0) ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+      else ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // Zyklonwächter (Mini-Boss, freigegeben 03.12.2026): Steinwächter aus graublauen Felsbrocken, Windkern in der Brust,
+  // leuchtende hellblaue Augenschlitze, ringsum ein Windmantel aus unterschiedlich dicken hellblauen Bögen
+  function drawCycloneWarden(ctx, r, t, v) {
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 6; k++) { // Windmantel
+      const a = t * (2.2 + k * 0.35) * (k % 2 ? -1 : 1) + k * 1.7;
+      ctx.strokeStyle = hexAlpha(k % 3 === 0 ? '#e6f7ff' : v.accent, 0.55 + 0.35 * ((k + 1) % 2));
+      ctx.lineWidth = 2 + (k % 3) * 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (1.3 + 0.09 * k), a, a + 1.1 + 0.25 * (k % 3));
+      ctx.stroke();
+    }
+    const swing = Math.sin(t * 3.5) * r * 0.07;
+    for (const s of [-1, 1]) {
+      rock(ctx, r * 0.72 + s * swing, s * r * 0.9, r * 0.33, '#8494ab', 1.1 + s); // Fäuste
+      rock(ctx, -r * 0.1, s * r * 0.78, r * 0.52, '#5d6c82', 2.3 + s);          // große Schultern
+    }
+    rock(ctx, -r * 0.15, 0, r * 0.74, v.body, 0.4); // Rumpf
+    ctx.strokeStyle = 'rgba(20, 26, 40, 0.75)'; // Risse
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.7, -r * 0.2); ctx.lineTo(-r * 0.45, -r * 0.05); ctx.lineTo(-r * 0.5, r * 0.25);
+    ctx.moveTo(-r * 0.25, r * 0.55); ctx.lineTo(-r * 0.05, r * 0.4);
+    ctx.moveTo(-r * 0.2, -r * 0.62); ctx.lineTo(-r * 0.32, -r * 0.42);
+    ctx.stroke();
+    circle(ctx, r * 0.02, 0, r * 0.33, '#1b2333', OUTLINE, 2); // Windkern mit heller Spirale
+    ctx.strokeStyle = '#e6f7ff';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const a = -t * 6 + i * 0.55;
+      const d = r * 0.03 + i * r * 0.015;
+      if (i === 0) ctx.moveTo(r * 0.02 + Math.cos(a) * d, Math.sin(a) * d);
+      else ctx.lineTo(r * 0.02 + Math.cos(a) * d, Math.sin(a) * d);
+    }
+    ctx.stroke();
+    rock(ctx, r * 0.6, 0, r * 0.32, '#7d8ca3', 0.9); // kantiger Kopf
+    ctx.strokeStyle = v.eyes; // leuchtende Augenschlitze
+    ctx.lineWidth = Math.max(2, r * 0.07);
+    ctx.shadowColor = v.accent;
+    ctx.shadowBlur = 8;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(r * 0.7, s * r * 0.05);
+      ctx.lineTo(r * 0.8, s * r * 0.17);
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  // Blitzschmied (Mini-Boss, freigegeben 03.12.2026): gedrungener Zwerg, Schultern aus dunkelviolettem Gewitterstein mit
+  // gelbweißen Blitzadern, heller geflochtener Bart, grauer Helm mit Blitzstreifen, leuchtende Augen, Lederschürze mit
+  // goldener Schnalle; großer Blitzhammer mit Funken in der einen, Blitzstab mit leuchtender Spitze in der anderen Hand
+  function drawStormSmith(ctx, r, t, v) {
+    const swing = Math.sin(t * 3) * 0.12;
+    // Blitzstab (linke Hand, -y)
+    line(ctx, -r * 0.2, -r * 0.95, r * 1.35, -r * 1.0, '#2c2440', r * 0.13);
+    circle(ctx, r * 1.38, -r * 1.0, r * 0.16 + Math.sin(t * 10) * 1.2, v.accent, OUTLINE, 1.5);
+    ctx.beginPath();
+    for (let k = 0; k < 2; k++) zap(ctx, r * 1.38, -r * 1.0, r * (1.7 + 0.1 * k), -r * (1.25 - 0.5 * k), r * 0.12, t + k * 2);
+    ctx.strokeStyle = '#fff6cf';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Blitzhammer (rechte Hand, +y), schwingt leicht
+    ctx.save();
+    ctx.translate(r * 0.45, r * 0.9);
+    ctx.rotate(swing);
+    line(ctx, 0, 0, r * 1.05, 0, '#5a3d22', r * 0.14);
+    ctx.fillStyle = '#7a7f8c';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.fillRect(r * 0.9, -r * 0.34, r * 0.5, r * 0.68);
+    ctx.strokeRect(r * 0.9, -r * 0.34, r * 0.5, r * 0.68);
+    ctx.beginPath(); // Blitzrune auf dem Hammerkopf
+    ctx.moveTo(r * 1.08, -r * 0.24); ctx.lineTo(r * 1.2, -r * 0.02); ctx.lineTo(r * 1.1, r * 0.02); ctx.lineTo(r * 1.22, r * 0.24);
+    strokeZap(ctx, v.accent, 1.6);
+    ctx.beginPath(); // Funken am Kopf
+    for (let k = 0; k < 3; k++) {
+      const a = t * 4 + (TAU * k) / 3;
+      zap(ctx, r * 1.15 + Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, r * 1.15 + Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, r * 0.1, t + k);
+    }
+    ctx.strokeStyle = '#ffe98a';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+    // Schultern aus Gewitterstein mit Blitzadern
+    for (const s of [-1, 1]) {
+      plate(ctx, -r * 0.05, s * r * 0.7, r * 0.5, r * 0.38, v.body);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.4, s * r * 0.62); ctx.lineTo(-r * 0.15, s * r * 0.8); ctx.lineTo(-r * 0.05, s * r * 0.6); ctx.lineTo(r * 0.25, s * r * 0.78);
+      strokeZap(ctx, v.accent, 1.6);
+      circle(ctx, r * 0.45, s * r * 0.92, r * 0.17, v.skin, OUTLINE, 1.5); // Hände
+    }
+    circle(ctx, -r * 0.05, 0, r * 0.62, '#4b3a66', OUTLINE, 2); // gedrungener Rumpf
+    // Lederschürze mit goldener Schnalle
+    ctx.beginPath();
+    ctx.moveTo(r * 0.1, -r * 0.45);
+    ctx.lineTo(r * 0.55, -r * 0.35);
+    ctx.lineTo(r * 0.62, r * 0.35);
+    ctx.lineTo(r * 0.1, r * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = '#7a5232';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillRect(r * 0.22, -r * 0.09, r * 0.16, r * 0.18);
+    // Geflochtener Bart nach vorn
+    for (let k = 0; k < 4; k++) circle(ctx, r * (0.5 + k * 0.17), Math.sin(t * 2 + k) * r * 0.03, r * (0.2 - k * 0.03), v.beard, OUTLINE, 1.2);
+    circle(ctx, r * 1.08, 0, r * 0.06, '#c79a3a'); // Bartring
+    // Grauer Helm mit Blitzstreifen
+    circle(ctx, r * 0.18, 0, r * 0.4, '#8a909c', OUTLINE, 2);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.18, -r * 0.05); ctx.lineTo(r * 0.05, r * 0.06); ctx.lineTo(r * 0.12, -r * 0.06); ctx.lineTo(r * 0.36, r * 0.05);
+    strokeZap(ctx, v.accent, 2);
+    eyes(ctx, r * 0.44, r * 0.14, Math.max(2, r * 0.08), v.eyes); // leuchtende Augen
+  }
+
+  // Blitzstab (Draufsicht): Steinsockel mit Blitzrune, leuchtende Spitze, kleine Entladungen
+  function drawLightningRod(ctx, r, t, v) {
+    ctx.beginPath(); // Sockel: Achteck aus Gewitterstein
+    for (let k = 0; k < 8; k++) {
+      const a = (TAU * k) / 8 + TAU / 16;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = v.body;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath(); // Blitzrune
+    ctx.moveTo(-r * 0.15, -r * 0.7);
+    ctx.lineTo(r * 0.25, -r * 0.1);
+    ctx.lineTo(-r * 0.2, r * 0.05);
+    ctx.lineTo(r * 0.15, r * 0.7);
+    strokeZap(ctx, v.accent, 1.8);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 9);
+    circle(ctx, 0, 0, r * (0.75 + 0.15 * pulse), hexAlpha(v.accent, 0.22));
+    circle(ctx, 0, 0, r * 0.38, v.accent, OUTLINE, 1.5); // Spitze
+    circle(ctx, 0, 0, r * 0.18, v.eyes);
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const a = t * 2 + (TAU * k) / 3;
+      zap(ctx, Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35, r * 0.25, t + k);
+    }
+    ctx.strokeStyle = '#fff6cf';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // Sturmfürst Aeryx: riesiger Donnervogel (Draufsicht, Blick in +x) – schiefergraue Schwingen mit gelbweißen Blitzadern,
+  // Fächerschwanz, Federkamm, Hakenschnabel, leuchtende Augen; zwischen den Flügelspitzen springen Funken
+  function drawAeryx(ctx, r, t, v) {
+    const flap = 0.5 + 0.5 * Math.sin(t * 3.2);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 7);
+    ctx.lineJoin = 'round';
+    // Fächerschwanz
+    for (let k = -3; k <= 3; k++) {
+      const a = Math.PI + k * 0.17 + Math.sin(t * 2 + k) * 0.03;
+      const len = r * (1.35 - Math.abs(k) * 0.08);
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.3, -r * 0.1);
+      ctx.quadraticCurveTo(len * 0.7, -r * 0.2, len + r * 0.1, 0);
+      ctx.quadraticCurveTo(len * 0.7, r * 0.2, r * 0.3, r * 0.1);
+      ctx.closePath();
+      ctx.fillStyle = k % 2 ? v.body : v.dark;
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      circle(ctx, len, 0, r * 0.07, v.accent);
+      ctx.restore();
+    }
+    // Schwingen: fünf Schwungfedern je Seite, Blitzader vom Bug zur Spitze
+    for (let si = 0; si < 2; si++) {
+      const s = si ? 1 : -1;
+      const span = r * (2.2 + 0.35 * flap);
+      for (let k = 4; k >= 0; k--) {
+        const tipX = -r * (0.15 + 0.32 * k) - r * 0.25 * flap;
+        const tipY = s * (span - k * r * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(r * 0.25 - r * 0.12 * k, s * r * 0.35);
+        ctx.quadraticCurveTo(tipX + r * 0.45, s * (r * 0.5 + (span - k * r * 0.22) * 0.55), tipX, tipY);
+        ctx.quadraticCurveTo(tipX - r * 0.15, s * (r * 0.4 + (span - k * r * 0.22) * 0.5), -r * 0.35 - r * 0.1 * k, s * r * 0.3);
+        ctx.closePath();
+        ctx.fillStyle = k % 2 ? v.dark : v.body;
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        circle(ctx, tipX, tipY, r * 0.06, '#fff6cf');
+      }
+      ctx.beginPath(); // Blitzader
+      ctx.moveTo(r * 0.15, s * r * 0.45);
+      ctx.lineTo(-r * 0.05, s * r * 0.95);
+      ctx.lineTo(r * 0.1, s * r * 1.15);
+      ctx.lineTo(-r * 0.25, s * r * 1.65);
+      ctx.lineTo(-r * 0.1, s * r * 1.8);
+      ctx.lineTo(-r * 0.4 - r * 0.2 * flap, s * span * 0.95);
+      strokeZap(ctx, v.accent, 2.2);
+    }
+    // Funken zwischen den Flügelspitzen (hinter dem Körper)
+    ctx.beginPath();
+    zap(ctx, -r * 0.5, -r * 1.9, -r * 1.1, -r * 0.6, r * 0.18, t);
+    zap(ctx, -r * 0.5, r * 1.9, -r * 1.1, r * 0.6, r * 0.18, t + 0.5);
+    ctx.strokeStyle = hexAlpha('#fff6cf', 0.5 + 0.4 * pulse);
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Körper
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.05, 0, r * 0.85, r * 0.55, 0, 0, TAU);
+    ctx.fillStyle = v.body;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    for (let k = 0; k < 3; k++) { // Brustfedern
+      ctx.beginPath();
+      ctx.arc(r * (0.25 - k * 0.28), 0, r * 0.3, -1.1, 1.1);
+      ctx.strokeStyle = v.dark;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.beginPath(); // Blitz über den Rücken
+    ctx.moveTo(-r * 0.75, 0);
+    ctx.lineTo(-r * 0.35, -r * 0.12);
+    ctx.lineTo(-r * 0.2, r * 0.1);
+    ctx.lineTo(r * 0.25, -r * 0.05);
+    strokeZap(ctx, v.accent, 2.4);
+    circle(ctx, -r * 0.05, 0, r * (0.13 + 0.04 * pulse), hexAlpha(v.accent, 0.8)); // glühender Kern
+    // Kopf mit Federkamm (über dem Kopf nach hinten gelegt, weht leicht)
+    circle(ctx, r * 0.85, 0, r * 0.36, v.body, OUTLINE, 2.5);
+    for (let k = -2; k <= 2; k++) {
+      ctx.save();
+      ctx.translate(r * 1.0, 0);
+      ctx.rotate(Math.PI + k * 0.3 + Math.sin(t * 5 + k) * 0.04);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.08);
+      ctx.lineTo(r * (0.95 - Math.abs(k) * 0.14), 0);
+      ctx.lineTo(0, r * 0.08);
+      ctx.closePath();
+      ctx.fillStyle = k === 0 ? v.accent : v.crest;
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath(); // Hakenschnabel
+    ctx.moveTo(r * 1.1, -r * 0.16);
+    ctx.quadraticCurveTo(r * 1.5, -r * 0.1, r * 1.55, r * 0.06);
+    ctx.lineTo(r * 1.1, r * 0.16);
+    ctx.closePath();
+    ctx.fillStyle = v.beak;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    circle(ctx, r * 0.98, -r * 0.17, r * (0.12 + 0.03 * pulse), hexAlpha(v.eyes, 0.35)); // Augenleuchten
+    circle(ctx, r * 0.98, r * 0.17, r * (0.12 + 0.03 * pulse), hexAlpha(v.eyes, 0.35));
+    eyes(ctx, r * 0.98, r * 0.17, Math.max(2, r * 0.07), v.eyes);
+  }
+
   function diamond(ctx, w, h, fill) {
     ctx.beginPath();
     ctx.moveTo(h, 0);
@@ -402,6 +1075,11 @@
     ctx.stroke();
   }
 
+  // feste Strichmuster (keine neuen Arrays beim Zeichnen)
+  const DASH_ELITE = [6, 4];
+  const DASH_LINE = [12, 9];
+  const DASH_NONE = [];
+
   const SHAPES = {
     blob: drawBlob,
     humanoid: drawHumanoid,
@@ -412,7 +1090,25 @@
     demon: drawDemon,
     dragon: drawDragon,
     crystal: drawCrystal,
+    sparkImp: drawSparkImp,
+    windSpirit: drawWindSpirit,
+    stormHarpy: drawStormHarpy,
+    shaman: drawShaman,
+    stormGolem: drawStormGolem,
+    thunderCloud: drawThunderCloud,
+    lightningRod: drawLightningRod,
+    cycloneWarden: drawCycloneWarden,
+    stormSmith: drawStormSmith,
+    aeryx: drawAeryx,
   };
+
+  // Detailstufe für große Ansichten (Verbündete auf dem Titelbildschirm), Blick in +x = zum Betrachter
+  function drawDetail(ctx, shape, r, t, v) {
+    G.equipmentLook.withDetail((tools) => {
+      pen = tools;
+      try { SHAPES[shape](ctx, r, t, v); } finally { pen = null; }
+    });
+  }
 
   // "#rrggbb" → "rgba(r, g, b, a)" (Ergebnis wird zwischengespeichert, keine Allokation pro Frame)
   const alphaCache = new Map();
@@ -449,10 +1145,10 @@
       // Elite-Aura: pulsierender Schein + rotierender Ring
       const color = def.category === 'elite' ? '#ffd23f' : '#ff7a3a';
       circle(ctx, x, y, r + 10, hexAlpha(color, 0.08 + 0.06 * Math.sin(e.animTime * 5)));
-      ctx.setLineDash([6, 4]);
+      ctx.setLineDash(DASH_ELITE);
       ctx.lineDashOffset = -e.animTime * 20;
       circle(ctx, x, y, r + 7, null, color, 2);
-      ctx.setLineDash([]);
+      ctx.setLineDash(DASH_NONE);
       ctx.lineDashOffset = 0;
     }
 
@@ -487,6 +1183,10 @@
     }
 
     if (e.flash > 0) circle(ctx, x, y, r, 'rgba(255, 255, 255, 0.55)');
+    if (e.invulnTime > 0) { // Phasenwechsel: schimmernde Hülle = gerade unverwundbar
+      const k = 0.5 + 0.5 * Math.sin(e.animTime * 18);
+      circle(ctx, x, y, r + 12, hexAlpha('#ffffff', 0.12 + 0.1 * k), hexAlpha('#ffffff', 0.55 + 0.35 * k), 3);
+    }
     drawStatuses(ctx, e, x, y, r);
   }
 
@@ -504,6 +1204,22 @@
         if (m.time <= 0) continue;
         const mx = x - 6 + k * 12;
         const my = y - r - 14;
+        if (m.shape === 'moon') {
+          // Mondmal: kleine Sichel, ab 2 Stapeln mit Anzahl
+          ctx.beginPath();
+          ctx.arc(mx, my, 5.5, 0.6, TAU - 0.6);
+          ctx.quadraticCurveTo(mx - 2.5, my, mx + 4.5, my + 3.1);
+          ctx.fillStyle = m.color;
+          ctx.fill();
+          if (m.stacks > 1) {
+            ctx.font = 'bold 10px system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(m.stacks, mx + 6, my);
+          }
+          k += m.stacks > 1 ? 2 : 1;
+          continue;
+        }
         ctx.beginPath();
         ctx.moveTo(mx, my - 5);
         ctx.lineTo(mx + 4, my);
@@ -557,8 +1273,8 @@
 
   // Warnung während der Vorbereitungszeit – zeigt, WO der Angriff gleich trifft
   function drawTelegraph(ctx, e, x, y) {
-    if (e.state !== 'windup' && e.state !== 'charge') return;
     const a = e.action;
+    if (e.state !== 'windup' && e.state !== 'charge' && !(e.state === 'channel' && a.type === 'vortex')) return;
     const progress = e.state === 'windup' ? 1 - e.stateTime / e.stateDuration : 1;
     const alpha = 0.15 + 0.35 * progress;
     ctx.save();
@@ -566,13 +1282,13 @@
       case 'melee': {
         const reach = (a.aoe || a.range) + e.radius + 16;
         if (a.aoe) {
-          circle(ctx, x, y, reach, `rgba(255, 60, 40, ${alpha * 0.6})`, `rgba(255, 80, 60, ${alpha + 0.2})`, 2);
+          circle(ctx, x, y, reach, hexAlpha('#ff3c28', alpha * 0.6), hexAlpha('#ff503c', alpha + 0.2), 2);
         } else {
           ctx.beginPath();
           ctx.moveTo(x, y);
           ctx.arc(x, y, reach, e.facing - 0.8, e.facing + 0.8);
           ctx.closePath();
-          ctx.fillStyle = `rgba(255, 60, 40, ${alpha * 0.7})`;
+          ctx.fillStyle = hexAlpha('#ff3c28', alpha * 0.7);
           ctx.fill();
         }
         break;
@@ -581,20 +1297,98 @@
         const len = a.speed * a.duration + e.radius;
         ctx.translate(x, y);
         ctx.rotate(Math.atan2(e.chargeDirY, e.chargeDirX));
-        ctx.fillStyle = `rgba(255, 50, 30, ${e.state === 'charge' ? 0.12 : alpha * 0.6})`;
+        ctx.fillStyle = hexAlpha('#ff321e', e.state === 'charge' ? 0.12 : alpha * 0.6);
         ctx.fillRect(0, -e.radius, len, e.radius * 2);
-        ctx.strokeStyle = `rgba(255, 90, 60, ${alpha + 0.2})`;
+        ctx.strokeStyle = hexAlpha('#ff5a3c', alpha + 0.2);
         ctx.lineWidth = 2;
         ctx.strokeRect(0, -e.radius, len, e.radius * 2);
         break;
       }
       case 'explode':
-        circle(ctx, x, y, a.radius, `rgba(255, 90, 20, ${alpha * 0.6})`, `rgba(255, 200, 60, ${0.4 + 0.6 * progress})`, 3);
+        circle(ctx, x, y, a.radius, hexAlpha('#ff5a14', alpha * 0.6), e.def.visual.warn ? hexAlpha(e.def.visual.warn, 0.4 + 0.6 * progress) : hexAlpha('#ffc83c', 0.4 + 0.6 * progress), 3);
         circle(ctx, x, y, a.radius * progress, null, 'rgba(255, 255, 255, 0.7)', 2);
         break;
+      case 'groundStrike':
+        // Beschwört Blitze: oranger Ring zieht sich zusammen, danach erscheinen die Warnkreise am Boden
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
+        break;
+      case 'strikeLine': {
+        // Vorschau genau dort, wo gleich die Warnkreise der Linie (lines: 2 = Kreuz) liegen
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
+        const half = ((a.strike.count - 1) / 2) * e.aimStep;
+        ctx.translate(e.aimX, e.aimY);
+        ctx.rotate(Math.atan2(e.chargeDirY, e.chargeDirX));
+        ctx.strokeStyle = hexAlpha('#ff6e3c', 0.35 + 0.5 * progress);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let k = 0; k < (a.lines || 1); k++) {
+          const c = k === 0 ? 1 : 0;
+          ctx.moveTo(-half * c, -half * (1 - c));
+          ctx.lineTo(half * c, half * (1 - c));
+          for (let i = 0; i < a.strike.count; i++) {
+            const d = -half + i * e.aimStep;
+            ctx.moveTo(d * c + a.strike.radius, d * (1 - c));
+            ctx.arc(d * c, d * (1 - c), a.strike.radius, 0, TAU);
+          }
+        }
+        ctx.stroke();
+        break;
+      }
+      case 'tornado': {
+        // Entstehungsorte: orange Kreise in Kerngröße, die sich füllen
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
+        const r = a.tornado.radius;
+        const sp = e.spots; // beim Ausholen festgelegt (enemyAI)
+        for (let k = 0; k < e.spotCount; k++) {
+          circle(ctx, sp[2 * k], sp[2 * k + 1], r, hexAlpha('#ff4628', alpha * 0.6), hexAlpha('#ff783c', 0.5 + 0.5 * progress), 2.5);
+          circle(ctx, sp[2 * k], sp[2 * k + 1], r * progress, 'rgba(255, 120, 60, 0.25)');
+        }
+        break;
+      }
+      case 'vortex': {
+        // Sog: hellblaue Windbögen laufen zur Mitte; Druckwelle: oranger Kreis füllt sich bis zum Knall
+        const total = e.state === 'windup' ? progress * 0.3 : 0.3 + 0.7 * (1 - e.stateTime / e.stateDuration);
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 6; k++) {
+          const rr = a.pullRadius * (1 - ((e.animTime * 0.9 + k / 6) % 1));
+          const start = e.animTime * 3 + k * 1.1;
+          ctx.strokeStyle = hexAlpha('#bfe9ff', 0.15 + 0.4 * (1 - rr / a.pullRadius));
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(x, y, rr, start, start + 1.6);
+          ctx.stroke();
+        }
+        circle(ctx, x, y, a.radius, hexAlpha('#ff3c1e', 0.08 + 0.2 * total), hexAlpha('#ff6e32', 0.5 + 0.5 * total), 3);
+        circle(ctx, x, y, a.radius * total, 'rgba(255, 140, 70, 0.22)');
+        break;
+      }
+      case 'rods': {
+        // Wo die Stäbe landen (orange Rauten) und wo sich die Stromwände schließen (gestrichelt)
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
+        ctx.setLineDash(DASH_LINE);
+        ctx.strokeStyle = hexAlpha('#ff7832', 0.3 + 0.5 * progress);
+        ctx.lineWidth = 2.5;
+        const sp = e.spots;
+        const n = e.spotCount;
+        ctx.beginPath();
+        for (let k = 0; k <= n; k++) {
+          const i = (k % n) * 2;
+          if (k === 0) ctx.moveTo(sp[i], sp[i + 1]);
+          else ctx.lineTo(sp[i], sp[i + 1]);
+        }
+        ctx.stroke();
+        ctx.setLineDash(DASH_NONE);
+        for (let k = 0; k < n; k++) {
+          ctx.save();
+          ctx.translate(sp[2 * k], sp[2 * k + 1]);
+          diamond(ctx, 9 + 4 * progress, 9 + 4 * progress, hexAlpha('#ff7832', 0.5 + 0.4 * progress));
+          ctx.restore();
+        }
+        break;
+      }
       default: {
         // Fernkampf / Magie: leuchtender Ring, der sich zusammenzieht
-        const color = e.def.visual.accent || e.def.visual.eyes;
+        const color = e.def.visual.warn || e.def.visual.accent || e.def.visual.eyes;
         circle(ctx, x, y, e.radius + 6 + 18 * (1 - progress), null, hexAlpha(color, 0.4 + 0.5 * progress), 3);
       }
     }
@@ -649,7 +1443,7 @@
 
   function drawGroundAoe(ctx, g) {
     const p = Math.min(1, g.time / g.delay);
-    circle(ctx, g.x, g.y, g.radius, `rgba(255, 50, 30, ${0.12 + 0.18 * p})`, `rgba(255, 90, 60, ${0.5 + 0.5 * p})`, 2);
+    circle(ctx, g.x, g.y, g.radius, hexAlpha('#ff321e', 0.12 + 0.18 * p), hexAlpha('#ff5a3c', 0.5 + 0.5 * p), 2);
     circle(ctx, g.x, g.y, g.radius * p, 'rgba(255, 120, 60, 0.25)');
   }
 
@@ -678,6 +1472,7 @@
   }
 
   G.enemyVisuals = Object.freeze({
-    SHAPES, draw, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    SHAPES, drawDetail, draw, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    zap, strokeZap, // Blitzpfade (auch für Stromwände in worldHazards)
   });
 })();

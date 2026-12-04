@@ -19,6 +19,7 @@
   <script src="../js/core/i18n.js"></script>
   <script src="../js/data/classes.js"></script>
   <script src="../js/data/enemies.js"></script>
+  <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/data/abilities.js"></script>
   <script src="../js/data/talents.js"></script>
@@ -528,12 +529,114 @@
       ] }, 60);
       const st = env.skillTree;
       near(st.getAbilityStats('meteor').radius, G.skillMath.computeAbilityStats(AD.byId.meteor, 5).radius * 1.5, 1e-6, 'Feuer-Radius');
-      assert(st.getAbilityStats('blackHole').ticks === G.skillMath.computeAbilityStats(AD.byId.blackHole, 5).ticks + 1, 'Zonen');
+      assert(st.getAbilityStats('fireRain').ticks === G.skillMath.computeAbilityStats(AD.byId.fireRain, 5).ticks + 1, 'Zonen');
       assert(st.getAbilityStats('arcaneBeam').radius === undefined, 'falsches Element');
       near(st.getBasicAttack().projectile.range, G.skillMath.computeBasicAttack(G.classes.mage.attack, AD.basicUpgrades.mage, 5).projectile.range * 1.5, 1e-6, 'verschachtelt');
     });
 
     // =================== Fähigkeiten-Bausteine ===================
+
+    // Baustein mit eigenen Werten wirken (ohne Klassenfähigkeit)
+    const run = (env, type, params, color) => env.abilities._execute({ id: 't_' + type, type, color: color || '#ffffff' }, Object.assign({ count: 1, spread: 0 }, params), { x: env.player.x + 200, y: env.player.y });
+
+    test('Feld (Banner): Schockwelle, Wirkung nur im Kreis, Verlangsamung, Schlag am Ende', () => {
+      const env = makeEnv('warrior', null, 30);
+      const p = env.player;
+      const inside = enemy(env, 100, 0), outside = enemy(env, 400, 0);
+      const boss = enemy(env, -100, 0, Object.keys(G.enemies).find((k) => G.enemies[k].category === 'boss'));
+      boss.state = 'windup';
+      const base = { d: p.getDamageMultiplier(), s: p.getAttackSpeedMultiplier ? p.getAttackSpeedMultiplier() : 0, t: p.buffs.damageTakenMult };
+      run(env, 'field', { duration: 2, radius: 200, damage: 50, effects: { stun: { duration: 1 } }, fieldDamageMult: 1.3, fieldAttackSpeedMult: 1.25, fieldTakenMult: 0.7, fieldSlow: 0.7, finalDamage: 80 });
+      assert(inside.hp < inside.maxHp && outside.hp === outside.maxHp && inside.stunTime > 0, 'Schockwelle');
+      assert(boss.state === 'windup', 'Boss-Vorwarnung abgebrochen');
+      boss.state = 'move'; // nur nachgestellt, ohne echte Aktion
+      near(p.getDamageMultiplier(), base.d * 1.3, 1e-9, 'Schaden im Kreis');
+      near(p.buffs.attackSpeedMult, 1.25, 1e-9, 'Tempo');
+      near(p.buffs.damageTakenMult, 0.7, 1e-9, 'erlittener Schaden');
+      assert(env.fx.hasBuff('t_field'), 'Bedingung buff');
+      tick(env, 0.3);
+      near(inside.slowFactor, 0.7, 1e-9, 'Verlangsamung');
+      assert(outside.slowTime <= 0, 'außerhalb verlangsamt');
+      const x = p.x;
+      p.x += 600;
+      tick(env, 0.05);
+      assert(p.buffs.damageMult === 1, 'Wirkung außerhalb des Kreises');
+      p.x = x;
+      tick(env, 1.4);
+      const hp = inside.hp;
+      tick(env, 0.4);
+      assert(env.abilities.fields.length === 0 && inside.hp < hp && inside.stunTime <= 0 && outside.hp === outside.maxHp, 'Schlag am Ende');
+      tick(env, 0.6);
+      assert(inside.slowTime <= 0 && p.buffs.damageMult === 1, 'Wirkung bleibt');
+    });
+
+    test('Feld: Kill im Kreis verlängert (mit Obergrenze), außerhalb nicht; Tod/Laden räumt auf', () => {
+      const env = makeEnv('warrior', null, 30);
+      run(env, 'field', { duration: 10, radius: 200, extendPerKill: 0.5, extendMax: 2 });
+      const f = env.abilities.fields[0];
+      const kill = (dx) => env.combat.dealDamage(enemy(env, dx, 0, 'goblin', 1), 10, O());
+      const die = (dx) => env.abilities.onEnemyKilled({ x: f.x + dx, y: f.y, radius: 10 });
+      die(400);
+      assert(f.remaining === 10, 'Kill außerhalb');
+      kill(100);
+      tick(env, 0.05);
+      near(f.remaining, 10.45, 0.01, 'Kill im Kreis');
+      for (let k = 0; k < 10; k++) die(50);
+      near(f.remaining, 11.95, 0.01, 'Obergrenze');
+      run(env, 'field', { duration: 10, radius: 200 });
+      assert(env.abilities.fields.length === 1 && env.abilities.fields[0] !== f, 'zwei Felder derselben Fähigkeit');
+      env.abilities.clear();
+      assert(env.abilities.fields.length === 0, 'clear');
+    });
+
+    test('Markierung mit Stapeln: jeder eigene Treffer stapelt bis max, Schlag am Ende je Stapel, danach verbraucht', () => {
+      const env = makeEnv('ranger', null, 30);
+      const mark = { id: 'testMark', duration: 20, max: 3, color: '#c9dcff', shape: 'moon' };
+      const a = enemy(env, 300, 0), b = enemy(env, 300, 200), c = enemy(env, 300, -200);
+      run(env, 'buff', { duration: 1, markOnHit: mark, strikeDamage: 40 });
+      const opts = { critChance: 0 };
+      for (let k = 0; k < 5; k++) env.combat.dealDamage(a, 1, O(opts));
+      env.combat.dealDamage(b, 1, O(opts));
+      env.combat.dealDamage(c, 1, O({ critChance: 0, noProc: true }));
+      assert(a.marks.testMark.stacks === 3 && b.marks.testMark.stacks === 1 && !c.hasMark('testMark'), 'Stapel');
+      assert(!a.hasStatus('marked') && a.markTaken === 1, 'verändert Schadenswerte');
+      const ha = a.hp, hb = b.hp, hc = c.hp;
+      env.player.getCritChance = () => 0;
+      tick(env, 1.1);
+      near((ha - a.hp) / (hb - b.hp), 3, 0.05, 'Schaden je Stapel');
+      assert(c.hp === hc && !a.hasMark('testMark') && !b.hasMark('testMark'), 'Markierung nicht verbraucht');
+      env.combat.dealDamage(a, 1, O(opts));
+      assert(!a.hasMark('testMark'), 'markiert ohne Stärkung');
+    });
+
+    test('Zeitweise geteilte, durchbohrende Schüsse und Krit-Chance; Folgeschaden teilt sich nicht', () => {
+      const env = makeEnv('ranger', null, 4);
+      const shots = () => { const n = env.combat.projectiles.active.length; const p = env.combat.projectiles.active.map((x) => x.pierce); env.combat.projectiles.releaseAll(); return { n, p }; };
+      env.combat.performAttack(env.player);
+      const before = shots();
+      const crit = env.player.getCritChance();
+      run(env, 'buff', { duration: 1, critChance: 0.25, shotCount: 3, shotSpread: 12, shotPierce: 2, shotStyle: 'arrow' });
+      near(env.player.getCritChance(), Math.min(0.95, crit + 0.25), 1e-9, 'Krit-Chance');
+      env.combat.performAttack(env.player);
+      const during = shots();
+      assert(during.n === before.n * 3 && during.p.every((x) => x === before.p[0] + 2), JSON.stringify(during));
+      const spec = { kind: 'arrow', speed: 500, radius: 4, range: 300 };
+      // shotDamage: Schadensfaktor nur für geteilte eigene Schüsse
+      env.player.buffs.shotDamage = 0.6;
+      const dmg = (o) => { env.combat.fireProjectiles(spec, env.player, 0, 1, 0, 10, 'ability', O(o)); const d = env.combat.projectiles.active.map((x) => x.damage); env.combat.projectiles.releaseAll(); return d; };
+      assert(dmg().every((d) => Math.abs(d - 6) < 1e-9) && dmg({ noProc: true })[0] === 10, 'shotDamage');
+      env.player.buffs.shotDamage = 1;
+      env.combat.fireProjectiles(spec, env.player, 0, 1, 0, 5, 'talent', O({ noProc: true }));
+      assert(shots().n === 1, 'Folgeschaden geteilt');
+      env.combat.fireProjectiles(Object.assign({ pierce: -1 }, spec), env.player, 0, 1, 0, 5, 'ability', O());
+      assert(shots().p.every((x) => x === -1), '„durchbohrt alle“ verändert');
+      env.combat.fireProjectiles(Object.assign({ splashRadius: 50 }, spec), env.player, 0, 1, 0, 5, 'ability', O());
+      assert(shots().p.every((x) => x === 0), 'Explosion durchbohrt');
+      tick(env, 1.1);
+      env.combat.projectiles.releaseAll();
+      env.combat.performAttack(env.player);
+      assert(shots().n === before.n && near(env.player.getCritChance(), crit, 1e-9, 'Krit danach') === undefined, 'bleibt geteilt');
+    });
 
     test('Aufladungen: zweimal hintereinander wirken, dann nachladen', () => {
       const env = makeEnv('warrior', { id: 't_charges', abilityMods: [{ target: 'shieldWall', add: { charges: 2 } }] }, 30);

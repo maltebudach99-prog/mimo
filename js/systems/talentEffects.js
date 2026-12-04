@@ -74,6 +74,7 @@
       this._zoneCache = new WeakMap(); // Zonen-Vorlage → fertige Werte für das AbilitySystem
       this.traps = new G.Pool(() => ({ x: 0, y: 0, radius: 0, damage: 0, effects: null, arm: 0, life: 0, color: '', kind: '', age: 0 }), 4, 24);
       // Folgeschaden der Talente löst nichts weiter aus (noProc) – wiederverwendetes Optionsobjekt
+      this._statusSrc = { effects: null, element: null, knockback: 0 }; // Vorlage für _statusArea (keine Allokation je Aufruf)
       this._procOpts = { critChance: 0, critMultiplier: 1, guaranteedCrit: false, effects: null, extraCritMult: 0, executeThreshold: 0, executeMultiplier: 1, noProc: true, source: 'talent', knockback: 0, element: null, splash: false };
       talents.setDynamic(this.dynamic);
     }
@@ -388,7 +389,7 @@
 
     // Fähigkeits-Stärkung (AbilitySystem) oder Talent-Stärkung aktiv?
     hasBuff(id) {
-      if (this.abilities && this.abilities.buffs.some((b) => b.id === id)) return true;
+      if (this.abilities && (this.abilities.buffs.some((b) => b.id === id) || this.abilities.fields.some((f) => f.id === id))) return true;
       return this.buffs.some((b) => b.id === id);
     }
 
@@ -574,6 +575,7 @@
 
     // Gegner gestorben (alle Ursachen: Treffer, Schaden über Zeit, Verbündete, Explosionen)
     onEnemyDeath(e) {
+      if (this.abilities) this.abilities.onEnemyKilled(e); // Felder (z. B. Kriegsbanner) halten länger
       this._sync();
       const list = this.buckets.enemyDeath;
       if (!list.length) return;
@@ -807,7 +809,10 @@
     _statusArea(x, y, radius, effects, element) {
       const es = this.enemySystem ? this.enemySystem.enemies : null;
       if (!es) return;
-      const o = this._opts({ effects, element }, false);
+      const src = this._statusSrc;
+      src.effects = effects;
+      src.element = element || null;
+      const o = this._opts(src, false);
       for (let i = 0; i < es.length; i++) {
         const e = es[i];
         if (!e.alive) continue;
@@ -975,10 +980,7 @@
             s.life *= a.lifeMult;
             s.maxLife *= a.lifeMult;
           }
-          if (a.scale) {
-            s.scale *= a.scale;
-            s.radius = Math.round(s.radius * a.scale);
-          }
+          if (a.scale) s.radius = Math.round(s.radius * a.scale); // Trefferfläche und Zeichnung
           break;
         }
         case 'raiseFrom':

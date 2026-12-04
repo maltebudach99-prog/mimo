@@ -7,6 +7,19 @@
   // Umzug 0.3.3: Spielstand aus dem Adress-Fragment (#umzug=…) holen und das Fragment SOFORT aus der Adresse entfernen
   const transferPayload = G.saveTransfer.takeFromLocation(window.location, window.history);
 
+  // Fokus-Navigation (Titelbildschirm: Tastatur und Controller, Spielmenüs: Controller); zuerst angelegt, damit auf dem
+  // Titelbildschirm keine Spieltaste und kein Menükürzel dazwischenkommt
+  G.controls.watchInput();
+  G.controlText.refresh();
+  G.controlText.watchLayout();
+  let title = null;
+  const focusNav = new G.FocusNav({
+    isActive: () => !!title && title.isOpen,
+    root: () => (G.padKeyboard.isOpen() ? G.padKeyboard.root : title.isOpen ? title.focusRoot() : topMenu()),
+    onBack: () => menuBack(),
+    onText: (field) => G.padKeyboard.open(field),
+  });
+
   // ----- Canvas -----
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -85,6 +98,7 @@
     if (amount >= 0.5) combat.showText(player.x, player.y - player.radius - 8, String(Math.round(amount)), 'player');
     if (amount >= 0.5) {
       audio.play('playerHurt');
+    gamepad.rumble(0.3 + Math.min(0.7, (amount / Math.max(1, player.maxHp)) * 3), 140);
       // starke Treffer (z. B. Bossangriffe) lassen den Bildschirm wackeln
       if (player.maxHp > 0 && amount >= player.maxHp * 0.08) camera.shake(Math.min(0.5, (amount / player.maxHp) * 2));
     }
@@ -130,7 +144,7 @@
   pickups.onMaterial = (id, n) => crafting.addMaterial(id, n);
   crafting.onMaterial = (id, n) => events.emit('materialFound', { id, count: n });
   crafting.onDiscover = (r) => {
-    waveHud.showBanner(G.t('banner.recipe'), G.t('banner.recipeSub', { icon: r.icon, name: r.name }), '#ffb36b');
+    waveHud.showBanner(G.t('banner.recipe'), G.t('banner.recipeSub', { icon: r.icon, name: r.name, key: G.controlText.hint('menuCrafting') }), '#ffb36b');
     saveManager.save('recipe');
   };
   crafting.onCrafted = (r, res) => {
@@ -158,8 +172,14 @@
         camera.shake(0.5);
         audio.play('bossAppear', 0.7);
       },
+      onBossPhase(e, phase) {
+        waveHud.showBanner(G.t('banner.bossPhase', { name: e.def.name, phase: phase + 1 }), G.t('banner.bossPhaseSub'), '#ff8a3a');
+        camera.shake(0.5);
+        audio.play('bossAppear', 0.7);
+      },
       onBossSpawn(e) {
-        waveHud.showBossIntro(e.def.name, G.t('banner.bossIntro', { world: worlds.current().name }));
+        const world = { world: worlds.current().name };
+        waveHud.showBossIntro(e.def.name, e.def.category === 'boss' ? G.t('banner.bossIntro', world) : G.t('banner.minibossIntro', world));
       },
       onBossDefeated(e) {
         player.refreshBonuses(true); // Trophäe erhöht Leben → voll heilen
@@ -170,7 +190,17 @@
           '#ffd23f'
         );
         // Erstsieg über den Boss dieser Welt: Sonderbelohnung der Welt
-        if (worlds.registerBossKill(e.def.id)) {
+        const world = worlds.current();
+        const firstWin = worlds.registerBossKill(e.def.id);
+        // Zusatzwurf MIMO-Waffe (rewards.bossBonus): nur gegen den Weltboss selbst, nie gegen beschworene Gegner
+        if (e.def.id === world.boss && !e.summoned && player.classId) {
+          const bonus = itemGen.rollBossBonus(world, firstWin, waves.scaling.itemLevel, player.classId);
+          if (bonus) {
+            pickups.spawnItem(bonus, e.x, e.y, 80);
+            waveHud.showBanner(G.t('banner.mimoBonus'), G.t('banner.mimoBonusSub', { name: bonus.name }), '#ff7ad9');
+          }
+        }
+        if (firstWin) {
           const fb = worlds.current().rewards.firstBoss;
           progression.addGlueglue(fb.glueglue);
           if (player.classId) {
@@ -185,7 +215,7 @@
         }
         // Erster Sieg über einen Welt-Endboss: +1 Talentpunkt (bleibt auch nach Prestige)
         if (G.talentData.points.bossIds.includes(e.def.id) && progression.bossKills[e.def.id] === 1) {
-          waveHud.showBanner(G.t('banner.bossTalent'), G.t('banner.bossTalentSub', { name: e.def.name }), '#ffd23f');
+          waveHud.showBanner(G.t('banner.bossTalent'), G.t('banner.bossTalentSub', { name: e.def.name, key: G.controlText.hint('menuSkills') }), '#ffd23f');
           saveManager.save('talents');
         }
         companions.checkUnlocks(companionUnlockContext());
@@ -205,7 +235,7 @@
   pickups.goldMultProvider = () => companions.glueglueMult() * prestige.glueglueMult();
   enemySystem.dropBonusProvider = () => companions.dropBonus();
   companions.onUnlock = (def) => {
-    waveHud.showBanner(G.t('banner.companion'), G.t('banner.companionSub', { icon: def.icon, name: def.name }), def.visual.glow);
+    waveHud.showBanner(G.t('banner.companion'), G.t('banner.companionSub', { icon: def.icon, name: def.name, key: G.controlText.hint('menuCompanions') }), def.visual.glow);
     saveManager.save('companion');
   };
   // Beschworene Verbündete: Klassenbestie, Schattendiener, gerufene Wesen (js/systems/summons.js)
@@ -213,6 +243,14 @@
   summons.particles = particles;
   enemySystem.allies = summons; // Gegner greifen auch Bestie, Diener und gerufene Wesen an (Patch 0.3)
   player.allies = summons;      // Talente „Treuer Gefährte“/„Seelenbund“
+
+  // Gefahren der Umgebung (Windböen, Blitze): Daten an der Welt, gestartet mit jeder Welle
+  const hazards = new G.WorldHazards({ world, player, enemySystem });
+  hazards.particles = particles;
+  hazards.audio = audio;
+  hazards.camera = camera;
+  enemySystem.hazards = hazards; // Blitze der Gegner nutzen dieselben Einschläge
+  hazards.onGust = () => combat.showText(player.x, player.y - player.radius - 24, G.t('msg.gust'), 'info');
 
   const companionUnlockContext = () => ({
     bossKills: progression.bossKills,
@@ -222,7 +260,14 @@
 
   const abilities = new G.AbilitySystem({ player, combat, enemySystem, world, skillTree, data: G.abilityData });
   abilities.onMessage = (text) => combat.showText(player.x, player.y - player.radius - 14, text, 'info');
-  abilities.onCast = (id) => events.emit('abilityUsed', { id });
+  const ultimatePortrait = new G.UltimatePortrait({ settings, camera, enemySystem });
+  abilities.onCast = (id) => {
+    events.emit('abilityUsed', { id });
+    if (G.abilityData.byId[id].ultimate) {
+      ultimatePortrait.show();
+      gamepad.rumble(0.8, 260);
+    }
+  };
   abilities.particles = particles;
   abilities.audio = audio;
   abilities.camera = camera;
@@ -243,18 +288,20 @@
     const q = settings.qualityPreset();
     particles.setQuality(q);
     weather.setDensity(q.weather);
+    hazards.density = q.weather;
     combat.damageNumbers.enabled = settings.get('damageNumbers');
     camera.shakeEnabled = settings.get('screenShake');
     if (!camera.shakeEnabled) camera.trauma = 0;
+    G.controls.setBindings(settings.get('bindings'));
     audio.applyVolume();
   }
   settings.onChange(applySettings);
 
-  // Fähigkeiten: 1–4 oder Q/E/R/F (nur während das Spiel läuft)
-  const CAST_KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyQ: 0, KeyE: 1, KeyR: 2, KeyF: 3 };
+  // Fähigkeiten und Ultimative per Tastatur (nur während das Spiel läuft).
+  // Alle Eingabegeräte wirken über abilities.queueCast(platz) – auch der Controller und der Touch-Knopf.
   window.addEventListener('keydown', (e) => {
-    const slot = CAST_KEYS[e.code];
-    if (slot === undefined || e.repeat || loop.paused) return;
+    const slot = G.controls.indexOf(e, G.controlData.abilityActions);
+    if (slot < 0 || e.repeat || loop.paused) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     abilities.queueCast(slot);
   });
@@ -285,7 +332,7 @@
   // ----- Debug-Anzeige (F3) -----
   let showDebug = false;
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'F3') {
+    if (G.controls.matches(e, 'debug')) {
       e.preventDefault();
       showDebug = !showDebug;
     }
@@ -312,7 +359,9 @@
   function update(dt) {
     // Maus → Welt: muss jeden Tick neu berechnet werden, weil sich die Kamera
     // auch bewegt, wenn die Maus stillsteht.
-    if (input.mouse.hasPosition) {
+    if (input.aimSource === 'pad') {
+      gamepad.aimPoint(player, combat.targetGroups, aim);
+    } else if (input.mouse.hasPosition) {
       camera.screenToWorld(input.mouse.x, input.mouse.y, aim);
     } else {
       aim.x = player.x + Math.cos(player.aimAngle) * 100;
@@ -325,6 +374,8 @@
     talentFx.update(dt);
     mastery.update(dt);
     enemySystem.update(dt);
+    hazards.update(dt); // schiebt nach der eigenen Bewegung von Spieler, Verbündeten und Gegnern
+    ultimatePortrait.update();
     combat.update(dt);
     particles.update(dt);
     pickups.update(dt);
@@ -348,9 +399,12 @@
     ctx.translate(-camera.renderX + camera.shakeX, -camera.renderY + camera.shakeY);
     world.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time);
     pickups.render(ctx);
-    abilities.renderGround(ctx);
+    abilities.renderGround(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     talentFx.renderGround(ctx); // Talent-Auren und Fallen
+    combat.renderGround(ctx, alpha);
     combat.renderTargets(ctx);
+    summons.renderGround(ctx, alpha); // Schattendiener unter Gegnern und Vorwarnungen
+    hazards.renderGround(ctx);
     enemySystem.render(ctx, alpha, camera.renderX, camera.renderY, viewWidth, viewHeight);
     summons.render(ctx, alpha);
     companions.render(ctx, alpha);
@@ -363,6 +417,7 @@
     abilities.renderTop(ctx);
     particles.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     combat.renderEffects(ctx, alpha);
+    hazards.renderTop(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     levelUpFx.renderWorld(ctx, player.x, player.y);
     ctx.restore();
     weather.render(ctx); // Wetter, Farbschleier und Vignette der Arena (Bildschirmkoordinaten)
@@ -386,6 +441,7 @@
     G.renderEquipmentBar(ctx, hudW, hudH, player, inventory, playStats.playTime);
     // Questliste nur, wenn Platz ist (sonst über J / 📜 erreichbar)
     if (player.classDef && viewWidth >= 700 && viewHeight >= 520) G.renderQuestTracker(ctx, hudW, quests);
+    waveHud.place(hudW, hudScale);
     waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, worlds.current().name, hudScale);
     if (hudScale !== 1) ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (touchControls) touchControls.render(ctx);
@@ -399,24 +455,107 @@
     maxFrameTime: cfg.loop.maxFrameTime,
   });
 
+  // ----- Controller -----
+  const gamepad = new G.Gamepad({
+    controls: G.controls,
+    input,
+    settings,
+    isPlaying: () => !loop.paused && !G.confirmDialog.isOpen(),
+    onPress(action) {
+      if (PAD_ACTIONS[action]) return PAD_ACTIONS[action]();
+      const slot = loop.paused ? -1 : G.controlData.abilityActions.indexOf(action);
+      if (slot >= 0) abilities.queueCast(slot);
+    },
+    onNav: (dir) => focusNav.move(dir),
+    onScroll: (px) => focusNav.scroll(px),
+    onConnect: () => G.toast(G.t('controller.connected', { key: G.controlText.label('pause', 'pad') || '–' }), 'info'),
+    onUnsupported: () => G.toast(G.t('controller.unsupported'), 'error', 8000),
+    onLost() {
+      G.toast(G.t('controller.lost'), 'error', 5000);
+      if (!loop.paused) saveMenu.open();
+    },
+  });
+  loop.onFrame = () => gamepad.poll();
+
+  // Controller-Knöpfe außerhalb der Fähigkeiten. Schnellmenüs wirken nur im Kampf (padContext), der Rest steht in focusNav.
+  const openIfPlaying = (menu) => { if (!loop.paused) menu.open(); };
+  const PAD_ACTIONS = {
+    pause: () => togglePause(),
+    menuOverview: () => { if (!title.isOpen) menuOverview.toggle(); },
+    menuSkills: () => openIfPlaying(skillMenu),
+    menuInventory: () => openIfPlaying(inventoryMenu),
+    menuShop: () => openIfPlaying(shopMenu),
+    menuJournal: () => openIfPlaying(journalMenu),
+    menuWorlds: () => openIfPlaying(worldMenu),
+    menuCompanions: () => openIfPlaying(companionMenu),
+    menuCrafting: () => openIfPlaying(craftingMenu),
+    menuPrestige: () => openIfPlaying(prestigeMenu),
+    menuPatchnotes: () => openIfPlaying(patchNotesMenu),
+    menuSettings: () => { if (!loop.paused) saveMenu.toggleSettings(); },
+    confirm: () => { if (performance.now() >= guardUntil) focusNav.activate(); },
+    back: () => focusNav.back(),
+    tabNext: () => focusNav.tab(1),
+    tabPrev: () => focusNav.tab(-1),
+    itemAction: () => focusNav.context(),
+  };
+
+  // Oberstes sichtbares Fenster (höchste Ebene, bei Gleichstand das spätere im Dokument)
+  let overlays = [];
+  function topMenu() {
+    let top = null;
+    let z = -1;
+    for (const el of overlays) {
+      if (el.classList.contains('hidden')) continue;
+      const n = Number(getComputedStyle(el).zIndex) || 0;
+      if (n < z) continue;
+      top = el;
+      z = n;
+    }
+    return top && top === shopMenu.root && shopMenu.stageOpen() ? shopMenu.stage : top;
+  }
+
+  let guardUntil = 0; // bis dahin löst A nichts aus
+
+  // B am Controller: schließt genau eine Ebene. Klassenwahl, Stufenaufstieg und Niederlage brauchen eine Entscheidung.
+  function menuBack() {
+    if (G.padKeyboard.isOpen()) return G.padKeyboard.close();
+    if (title.isOpen) return title.back();
+    if (G.confirmDialog.isOpen()) return G.confirmDialog.cancel();
+    const open = menus.find((m) => m.isOpen);
+    if (open) (open.back || open.close).call(open);
+    else if (saveMenu.isOpen) saveMenu.back();
+  }
+
+  // Menü-Taste: Pause öffnen/schließen; offene Abfragen und Menüs schließt sie ebenfalls
+  function togglePause() {
+    if (title.isOpen) return;
+    if (G.padKeyboard.isOpen()) return G.padKeyboard.close();
+    if (G.confirmDialog.isOpen()) return G.confirmDialog.cancel();
+    const open = menus.find((m) => m.isOpen);
+    if (open) open.close();
+    else if (saveMenu.isOpen) saveMenu.close();
+    else if (!loop.paused || !player.classId) saveMenu.open(); // auch bei der Klassenwahl (Spielstand importieren)
+  }
+
   // ----- Speichersystem -----
   const saveManager = new G.SaveManager({
     gameId: cfg.gameId,
-    storageKey: cfg.save.storageKey,
-    backupKey: cfg.save.backupKey,
+    globalKey: cfg.save.globalKey, // Platz (Schlüssel) legt erst playSlot() fest, vorher wird nichts geschrieben
+    keepDevice: () => !!player.classId || slots.list().some((s) => s.slot !== saveManager.slot && s.status !== 'empty'),
     autosaveIntervalMs: cfg.save.autosaveIntervalMs,
     exportFilePrefix: cfg.save.exportFilePrefix,
     migrations: G.saveMigrations,
     gameVersion: G.VERSION,
-    // Vorschau vor dem Import und Kopf der .mbsave-Datei (nur Anzeige)
-    summarize: (data) => ({
-      classId: data.player && G.classes[data.player.classId] ? data.player.classId : null,
-      level: data.progression ? data.progression.level : 0,
-      wave: data.waves ? data.waves.wave : 0,
-      world: data.worlds && G.worldData.byId[data.worlds.current] ? data.worlds.current : null,
-      prestige: data.prestige ? data.prestige.level || 0 : 0,
-      name: data.stats && typeof data.stats.playerName === 'string' ? data.stats.playerName : '',
-    }),
+    hasProgress: () => !!player.classId || Object.keys(mastery.classes).length > 0, // sonst bleibt ein freier Platz frei
+    summarize: G.summarizeSave, // Vorschau vor dem Import und Kopf der .mbsave-Datei (nur Anzeige)
+  });
+  const slots = new G.SaveSlots({
+    gameId: cfg.gameId,
+    config: cfg.save,
+    migrations: G.saveMigrations,
+    storage: saveManager.storage,
+    summarize: G.summarizeSave,
+    activeSlot: () => saveManager.slot,
   });
 
   // ----- Wellen -----
@@ -434,6 +573,7 @@
         else if (info.miniboss) waveHud.showBanner(title, G.t('banner.waveMiniboss', { name: info.miniboss.name }), '#ffb07a');
         else waveHud.showBanner(title, wave === 1 ? G.t('banner.waveFirst') : G.t('banner.waveCount', { count: info.count }), '#ffffff');
         events.emit('waveStarted', { wave, world: worlds.currentId, classId: player.classId });
+        hazards.begin(worlds.current().hazards, { level: wave, damageMult: waves.scaling.damageMult, boss: !!(info.boss || info.miniboss) });
         talentFx.onWaveStart(); // „1× pro Welle“-Talente wieder bereit
         updateRun();
       },
@@ -449,12 +589,14 @@
         );
         events.emit('waveCompleted', { wave });
         talentFx.onWaveEnd();
+        hazards.stop();
         summons.healAll(G.summonData.allies.waveClearHeal); // Verbündete erholen sich zwischen den Wellen
         worlds.checkUnlocks();
         saveManager.save('wave');
       },
       onDefeat(wave) {
         events.emit('defeat', { wave });
+        hazards.stop();
         updateRun();
         pickups.clear();
         combat.clearTransient();
@@ -484,7 +626,7 @@
   waves.worlds = worlds;
   worlds.waves = waves;
   worlds.onUnlock = (w) => {
-    waveHud.showBanner(G.t('banner.worldUnlocked'), G.t('banner.worldUnlockedSub', { icon: w.icon, name: w.name }), '#7fe3ff');
+    waveHud.showBanner(G.t('banner.worldUnlocked'), G.t('banner.worldUnlockedSub', { icon: w.icon, name: w.name, key: G.controlText.hint('menuWorlds') }), '#7fe3ff');
   };
 
   // ----- Stufenaufstieg, Verbesserungen, Fähigkeitenbaum -----
@@ -503,6 +645,7 @@
       player.refreshBonuses(false);
       waveHud.showBanner(u.name, u.text, '#ffd23f');
       saveManager.save('upgrade');
+      setTimeout(() => ultimateNotice.showIfPending(), 0); // wartet, bis keine Auswahl mehr offen ist
     },
   });
 
@@ -522,6 +665,17 @@
     input,
     canOpen: canOpenMenu,
     onChanged: () => saveManager.save('skills'),
+  });
+
+  // Einmaliger Hinweis für Spielstände von vor 0.4 (Merker aus der Migration)
+  const ultimateNotice = new G.UltimateNotice({
+    skillTree,
+    talents,
+    skillMenu,
+    loop,
+    input,
+    canShow: () => canOpenMenu() && !saveManager.hold,
+    onConfirmed: () => saveManager.save('notice'),
   });
 
   const inventoryMenu = new G.InventoryMenu({
@@ -654,6 +808,7 @@
   function switchWorld(id) {
     if (!worlds.switchTo(id)) return false;
     events.emit('worldSwitched', { world: id }); // Meisterschaft: Weltwechsel beendet den Lauf
+    hazards.stop();
     enemySystem.clear();
     pickups.clear(); // Legendär/MIMO vom Boden ins Inventar
     combat.clearTransient();
@@ -673,7 +828,7 @@
     return true;
   }
 
-  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, canOpen: canOpenMenu, onSwitch: switchWorld });
+  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, itemGen, canOpen: canOpenMenu, onSwitch: switchWorld });
   const companionMenu = new G.CompanionMenu({
     companions,
     progression,
@@ -700,6 +855,7 @@
     const points = prestige.pointsFor(progression.level, stats.highestWave);
     const newTitles = prestige.advance(points);
     // Arena aufräumen (Legendär/MIMO vom Boden kommen ins Inventar, seltene Materialien in den Beutel)
+    hazards.stop();
     enemySystem.clear();
     pickups.clear();
     combat.clearTransient();
@@ -733,7 +889,7 @@
     leaderboard.startRun(player.classId, undefined, prestige.level);
     updateRun();
     levelUpFx.trigger(player.x, player.y);
-    waveHud.showBanner(G.t('banner.prestige', { level: prestige.level }), G.t('banner.prestigeSub', { points }), '#ffd23f');
+    waveHud.showBanner(G.t('banner.prestige', { level: prestige.level }), G.t('banner.prestigeSub', { points, key: G.controlText.hint('menuPrestige') }), '#ffd23f');
     for (const t of newTitles) {
       waveHud.showBanner(G.t('banner.prestigeTitle'), G.t('banner.prestigeTitleSub', { title: G.titleName(t) }), '#ffd23f');
     }
@@ -761,13 +917,20 @@
     loop,
     input,
     canOpen: canOpenMenu,
-    onSeen: () => saveManager.save('patchnotes'),
+    onSeen: () => {
+      if (title.isOpen) {
+        slots.updateGlobal({ patchnotes: patchNotes.serializeGlobal() });
+        title.refresh();
+      } else saveManager.save('patchnotes');
+    },
   });
-  // Nach einem Update einmal automatisch zeigen (erst wenn eine Klasse gewählt ist)
-  function showPatchNotesIfNew() {
-    if (player.classId && patchNotes.shouldShow() && !patchNotesMenu.isOpen) patchNotesMenu.open(true);
-  }
-  menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu);
+  const menuOverview = new G.MenuOverview({ loop, input, canOpen: () => !loop.paused && canOpenMenu() });
+  menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview);
+  overlays = [...document.querySelectorAll('.overlay')]; // alle Fenster sind jetzt angelegt
+  focusNav.watch(overlays, (el) => {
+    // Fenster, die mitten im Kampf aufgehen: A kurz sperren, sonst wählt ein laufender Tastendruck blind etwas aus
+    if (el.id === 'upgrade-choice' || el.id === 'defeat') guardUntil = performance.now() + G.controlData.pad.guard;
+  });
 
   progression.onLevelUp = (level, gained) => {
     events.emit('levelUp', { level, gained });
@@ -787,7 +950,7 @@
     // Ränge steigen automatisch: neue Fähigkeiten und Rangaufstiege melden (bei mehreren Stufen auf einmal alle)
     for (let l = level - gained + 1; l <= level; l++) {
       for (const { def, rank } of skillTree.rankUpsAt(l)) {
-        if (rank === 1) waveHud.showBanner(G.t('banner.newAbility'), G.t('banner.newAbilitySub', { icon: def.icon, name: def.name }), def.color);
+        if (rank === 1) waveHud.showBanner(G.t('banner.newAbility'), G.t('banner.newAbilitySub', { icon: def.icon, name: def.name, key: G.controlText.hint('menuSkills') }), def.color);
         else {
           waveHud.showBanner(
             G.t('banner.rankUp', { icon: def.icon, name: def.name, rank }),
@@ -829,6 +992,7 @@
     onSelect(classId) {
       skillTree.setClass(classId);
       player.setClass(classId);
+      ultimatePortrait.load(classId);
       inventory.refresh();
       player.refreshBonuses(true);
       leaderboard.startRun(classId);
@@ -838,12 +1002,12 @@
       loop.setPaused(false, 'classSelect');
       saveManager.save('class');
       G.toast(G.t('toast.classChosen', { name: player.classDef.name }), 'success');
-      showPatchNotesIfNew();
     },
   });
 
   // Nach jedem Laden/Import/Zurücksetzen: Welt aufräumen, Welle neu starten, Kamera springen
   saveManager.on('loaded', () => {
+    hazards.stop();
     enemySystem.clear();
     pickups.clear(false); // geladener Stand ist maßgeblich (Legendär/MIMO vom Boden wurden mitgespeichert)
     combat.clearTransient();
@@ -863,6 +1027,7 @@
     companionMenu.close();
     craftingMenu.close();
     prestigeMenu.close();
+    menuOverview.close();
     patchNotesMenu.close(true); // ohne als gesehen zu markieren
     patchNotes.markNewPlayer(); // ganz neuer Spielstand: kein Popup für die aktuelle Version
     inventory.refresh();
@@ -875,6 +1040,8 @@
     // Fähigkeitenbaum gehört zur Klasse (alter Spielstand ohne Baum → leerer Baum für diese Klasse)
     if (player.classId && skillTree.classId !== player.classId) skillTree.setClass(player.classId);
     if (!player.classId) skillTree.reset();
+    ultimatePortrait.hide();
+    ultimatePortrait.load(player.classId);
     skillTree.sync();    // Fähigkeiten, die mit der Stufe freigeschaltet sind, auf freie Plätze
     talents.validate();  // Verteilung passt nicht (mehr) zu den Punkten → Seite leeren
     if (player.classDef) {
@@ -886,7 +1053,7 @@
       classSelect.close();
       loop.setPaused(false, 'classSelect');
       // Spielstand von vor der Rangliste: laufenden Durchlauf jetzt beginnen
-      if (!leaderboard.current()) leaderboard.startRun(player.classId);
+      if (!leaderboard.current()) leaderboard.startRun(player.classId, undefined, prestige.level);
       stats.highestLevel = Math.max(stats.highestLevel, progression.level);
       stats.highestWave = Math.max(stats.highestWave, waves.wave);
       updateRun();
@@ -902,20 +1069,65 @@
     companions.snapToPlayer();
     worlds.checkUnlocks();
     crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
-    showPatchNotesIfNew();
+    ultimateNotice.showIfPending();
+    if (worlds.notice) G.toast(G.t('worlds.stormNotice'), 'info', 12000); // steht danach noch in der Weltkarte
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);
   });
   saveManager.on('error', ({ message }) => G.toast(message, 'error', 6000));
 
-  const loadResult = saveManager.load();
-  if (loadResult.status === 'loaded') G.toast(G.t('toast.loaded'), 'success');
-  else if (loadResult.status === 'migrated') G.toast(G.t('toast.migrated', { version: loadResult.fromVersion }), 'success');
-  else if (loadResult.status === 'new') {
-    G.toast(G.t('toast.newGame'), 'info');
-    saveManager.save('new');
+  // Platz öffnen und spielen (einmal pro Sitzung; Platzwechsel = Seite neu laden). Reihenfolge wichtig:
+  // einmalige Sicherung → Gerätestand → Laden (kann migrieren und schreiben) → Autosave.
+  function playSlot(slot) {
+    const { storageKey, backupKey } = slots.keys(slot);
+    saveManager.openSlot(slot, storageKey, backupKey);
+    const pre = slots.ensurePreBackup();
+    if (pre === 'failed') saveManager.hold = true; // nichts schreiben, bis der Spieler geantwortet hat
+    else {
+      slots.select(slot);
+      slots.ensureGlobal();
+    }
+    const result = saveManager.load();
+    if (result.status === 'loaded') G.toast(G.t('toast.loaded'), 'success');
+    else if (result.status === 'migrated' && !skillTree.notice) G.toast(G.t('toast.migrated'), 'success'); // sonst steht es im Hinweis
+    else if (result.status === 'new') {
+      G.toast(G.t('toast.newGame'), 'info');
+      saveManager.save('new');
+    }
+    if (pre === 'failed') offerPreBackup(slots.rawText(1)).then(() => slots.select(slot));
+    saveManager.startAutosave();
+    return result;
   }
+
+  // Speicher voll: Rohtext als Datei anbieten (lässt sich wie jeder Export importieren), danach normal weiterspeichern
+  async function offerPreBackup(raw) {
+    loop.setPaused(true, 'preBackup');
+    const ok = await G.confirmDialog({ title: G.t('slots.preFailTitle'), text: G.t('slots.preFailText'), confirmLabel: G.t('slots.preFailOk'), danger: false });
+    if (ok) saveManager.downloadText(raw);
+    saveManager.hold = false;
+    loop.setPaused(false, 'preBackup');
+    saveManager.save('migration');
+    ultimateNotice.showIfPending();
+  }
+
+  // Zurück zum Titelbildschirm: speichern und Seite neu laden (einzige sichere Trennung der Plätze)
+  async function backToTitle() {
+    const saved = saveManager.save('title');
+    if (!saved && player.classId) {
+      const ok = await G.confirmDialog({ title: G.t('title.leaveTitle'), text: G.t('title.leaveText'), confirmLabel: G.t('title.leaveOk') });
+      if (!ok) return;
+    }
+    window.location.reload();
+  }
+
+  // Derselbe Platz in einem zweiten Tab: einmal warnen, sonst überschreiben sich die Stände gegenseitig
+  let warnedTab = false;
+  window.addEventListener('storage', (e) => {
+    if (warnedTab || !saveManager.storageKey || e.key !== saveManager.storageKey) return;
+    warnedTab = true;
+    G.toast(G.t('slots.otherTab'), 'error', 12000);
+  });
 
   const saveMenu = new G.SaveMenu({
     saveManager,
@@ -924,41 +1136,16 @@
     playStats,
     settings,
     canOpenSettings: () => !upgradeChoice.isOpen && !menus.some((m) => m.isOpen) && !loop.pauseReasons.has('classSelect'),
-    onSettingsChanged: () => saveManager.save('settings'),
+    onSettingsChanged: () => {
+      if (title.isOpen) slots.updateGlobal({ settings: settings.serializeGlobal() });
+      else saveManager.save('settings');
+    },
+    onToTitle: backToTitle,
     mastery,
     onEndRun: () => events.emit('runEndRequested'),
   });
 
-  // ----- Umzug 0.3.3: mitgebrachten Spielstand übernehmen -----
-  // Prüfung wie beim Import (Prüfsumme, Spiel, Migration). Ohne eigenen Fortschritt auf diesem Gerät direkt übernehmen,
-  // sonst erst nach Rückfrage – vorher legt importInspected eine Sicherung des bisherigen Stands an.
-  async function receiveTransfer(payload) {
-    let info;
-    try {
-      info = saveManager.inspectImport(await G.saveTransfer.decode(payload));
-    } catch (err) {
-      G.toast(G.t('transfer.failed', { error: err.message }), 'error', 9000);
-      return false;
-    }
-    if (player.classId) {
-      const here = { summary: saveManager.summarize(saveManager.createSnapshot().data), savedAt: saveManager.lastSavedAt };
-      const ok = await G.confirmDialog({
-        title: G.t('transfer.confirmTitle'),
-        text: G.t('transfer.confirmText', { incoming: G.savePreviewText(info), here: G.savePreviewText(here) }),
-        confirmLabel: G.t('transfer.confirmOk'),
-      });
-      if (!ok) {
-        G.toast(G.t('transfer.kept'), 'info', 5000);
-        return false;
-      }
-    }
-    saveManager.importInspected(info);
-    G.toast(G.t('transfer.done'), 'success', 6000);
-    return true;
-  }
-  if (transferPayload) receiveTransfer(transferPayload);
-
-  // Impressum/Datenschutz (Pausenmenü, Klassenauswahl): Links erscheinen erst, wenn in config.js (G.legal) eine Adresse
+  // Impressum/Datenschutz (Titelbildschirm, Pausenmenü, Klassenauswahl): Links erscheinen erst, wenn in config.js (G.legal) eine Adresse
   // steht – keine Platzhalter
   for (const a of document.querySelectorAll('[data-legal]')) {
     const url = G.legal && G.legal[a.dataset.legal];
@@ -994,10 +1181,30 @@
   });
   for (const el of document.querySelectorAll('.overlay')) overlayObserver.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 
+  // ----- Titelbildschirm -----
+  // Einstellungen und gesehene Patchnotes des Geräts nur lesen; geladen und geschrieben wird erst mit „Spielen“
+  const device = slots.globalData();
+  if (device && device.settings) settings.deserialize(device.settings);
+  if (device && device.patchnotes) patchNotes.deserialize(device.patchnotes);
+  patchNotes.markNewPlayer();
   applySettings();
-  saveManager.startAutosave();
-  loop.start();
+  title = new G.TitleScreen({
+    slots,
+    settings,
+    patchNotes,
+    patchNotesMenu,
+    saveMenu,
+    saveManager,
+    onPlay(slot) {
+      loop.setPaused(false, 'title');
+      playSlot(slot);
+      loop.start();
+    },
+  });
+  loop.setPaused(true, 'title');
+  title.open();
+  if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { receiveTransfer, loop, saveManager, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim };
 })();

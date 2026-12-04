@@ -1,4 +1,4 @@
-// Sicherheitsabfrage als eigener Dialog. Liefert ein Promise<boolean>.
+// Sicherheitsabfrage als eigener Dialog. Liefert true/false, null = von einer anderen Abfrage verdrängt.
 // Optional ein Häkchen (checkbox: Beschriftung, Standard aus); sein Zustand danach in G.confirmDialog.checked.
 (function () {
   'use strict';
@@ -13,8 +13,8 @@
     if (resolve) resolve(result);
   }
 
-  G.confirmDialog = function confirmDialog({ title, text, confirmLabel, danger = true, checkbox = null }) {
-    if (pendingResolve) close(false);
+  G.confirmDialog = function confirmDialog({ title, text, confirmLabel, cancelLabel = null, danger = true, checkbox = null }) {
+    if (pendingResolve) close(null);
     document.getElementById('confirm-title').textContent = title;
     document.getElementById('confirm-text').textContent = text;
     const row = document.getElementById('confirm-check-row'); // fehlt in älteren Einbettungen (Testseiten)
@@ -27,8 +27,10 @@
     const okButton = document.getElementById('confirm-ok');
     okButton.textContent = confirmLabel;
     okButton.classList.toggle('danger', danger);
+    document.getElementById('confirm-cancel').textContent = cancelLabel || G.t('common.cancel');
     document.getElementById('confirm').classList.remove('hidden');
-    document.getElementById('confirm-cancel').focus(); // Sicherer Standard: Abbrechen
+    document.getElementById('confirm-cancel').focus({ preventScroll: true }); // Sicherer Standard: Abbrechen
+    document.getElementById('confirm-text').scrollTop = 0; // lange Texte von oben lesen
     return new Promise((resolve) => {
       pendingResolve = resolve;
     });

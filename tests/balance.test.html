@@ -15,6 +15,7 @@
   <div id="summary">läuft …</div>
   <ul id="results"></ul>
 
+  <script src="save-keys.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -26,15 +27,13 @@
     function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
     const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps * Math.max(1, Math.abs(b));
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    const KEYS = ['magierballerung.save', 'magierballerung.save.backup'];
-    const backup = {};
-    for (const k of KEYS) backup[k] = localStorage.getItem(k);
+    SaveKeys.isolate();
     const frame = document.createElement('iframe');
     frame.src = '../index.html';
     document.body.appendChild(frame);
     let W = null;
     for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    if (W && W.G && W.G.game) W.G.game.title.play(1); // Titelbildschirm → Platz 1
     const G = W && W.G;
     const g = G && G.game;
     const original = G && G.balance;
@@ -63,6 +62,69 @@
       const normal = g.enemySystem.spawnEnemy('zombie', 200, 200, s);
       assert(near(boss.damage, boss.def.damage * s.bossDamageMult) && near(normal.damage, normal.def.damage * s.damageMult), 'Schaden');
       g.enemySystem.clear();
+    });
+
+    await test('Mini-Bosse passend zur Welt: Sturmgipfel mit eigenen, stärker als die der Kristallhöhlen, nicht stärker als die der MIMO-Dimension', () => {
+      const W = G.worldData.byId;
+      const strength = (worldId, ids, wave) => { // Leben × Schaden in der ersten Mini-Boss-Welle der Welt
+        g.worlds.currentId = worldId;
+        const s = g.waves.scalingFor(wave);
+        return ids.map((id) => G.enemies[id].hp * s.bossHpMult * G.enemies[id].damage * s.bossDamageMult);
+      };
+      const storm = W.storm.minibosses;
+      const others = new Set(Object.values(W).filter((w) => w.id !== 'storm').flatMap((w) => w.minibosses));
+      for (const id of storm) {
+        assert(!others.has(id), `${id} ist geliehen`);
+        assert(G.enemies[id].hp >= 1100 && G.enemies[id].hp <= 1200, `${id}: Leben ${G.enemies[id].hp}`);
+      }
+      const wave = G.waveConfig.miniBossOffset;
+      const s = strength('storm', storm, wave), c = strength('crystal', W.crystal.minibosses, wave), m = strength('mimo', W.mimo.minibosses, wave);
+      g.worlds.currentId = 'forest';
+      assert(Math.min(...s) > Math.max(...c), `Sturmgipfel ${Math.min(...s).toFixed(0)} ≤ Kristallhöhlen ${Math.max(...c).toFixed(0)}`);
+      assert(Math.max(...s) <= Math.max(...m), `Sturmgipfel ${Math.max(...s).toFixed(0)} > MIMO ${Math.max(...m).toFixed(0)}`);
+      const k = (v) => (v / 1000).toFixed(0) + 'k';
+      return `Leben × Schaden in Welle ${wave}: Kristall bis ${k(Math.max(...c))}, Sturm ${s.map(k).join('/')}, MIMO bis ${k(Math.max(...m))}`;
+    });
+
+    await test('Endboss Aeryx: deutlich stärker als der Kristallwächter, deutlich schwächer als der MIMO-Wächter (Welle 10 der Welt)', () => {
+      const W = G.worldData.byId;
+      const strength = (worldId) => { // Leben × Schaden des Weltbosses in Welle 10 der Welt
+        g.worlds.currentId = worldId;
+        const s = g.waves.scalingFor(10);
+        const d = G.enemies[W[worldId].boss];
+        return d.hp * s.bossHpMult * d.damage * s.bossDamageMult;
+      };
+      const c = strength('crystal'), s = strength('storm'), m = strength('mimo');
+      g.worlds.currentId = 'forest';
+      assert(W.storm.boss === 'aeryx' && G.enemies.aeryx.hp === 3000 && G.enemies.aeryx.damage === 29, 'Startwerte');
+      assert(s >= c * 1.25, `Aeryx ${s.toFixed(0)} nicht deutlich über Kristallwächter ${c.toFixed(0)}`);
+      assert(s <= m * 0.8, `Aeryx ${s.toFixed(0)} nicht deutlich unter MIMO-Wächter ${m.toFixed(0)}`);
+      const k = (v) => (v / 1000).toFixed(0) + 'k';
+      return `Leben × Schaden: Kristallwächter ${k(c)}, Aeryx ${k(s)} (×${(s / c).toFixed(2)}), MIMO-Wächter ${k(m)} (×${(m / s).toFixed(2)} darüber)`;
+    });
+
+    await test('MIMO-Dimension als Endgame: Leben ×2,2 / Schaden ×1,3, je Welle +12 % Leben und +4 % Schaden; andere Welten ohne Wachstum', () => {
+      const W = G.worldData.byId;
+      const at = (id, wave) => { g.worlds.currentId = id; return g.waves.scalingFor(wave); };
+      const d = W.mimo.difficulty;
+      assert(d.hp === 2.2 && d.damage === 1.3 && d.growth && d.growth.hp === 0.12 && d.growth.damage === 0.04, 'MIMO-Werte');
+      assert(G.enemies.mimoGuardian.hp === 4800 && G.enemies.mimoGuardian.damage === 30, 'MIMO-Wächter');
+      for (const w of Object.values(W)) if (w.id !== 'mimo') assert(!(w.difficulty && w.difficulty.growth), w.id + ' hat Wachstum');
+      // Wachstum: Verhältnis Welle 10 / Welle 1 = lineare Skalierung × 1,12^9 (Leben) bzw. × 1,04^9 (Schaden)
+      const m1 = at('mimo', 1), m10 = at('mimo', 10);
+      const sc = g.waves.cfg.scaling;
+      const lin = (per, off, wave) => 1 + per * (wave - 1 + off);
+      const hpRatio = m10.hpMult / m1.hpMult, expectHp = (lin(sc.hpPerWave, 72, 10) / lin(sc.hpPerWave, 72, 1)) * Math.pow(1.12, 9);
+      assert(W.mimo.waveOffset === 72, 'MIMO-Versatz');
+      assert(near(hpRatio, expectHp, 1e-3), `Leben-Verhältnis ${hpRatio.toFixed(3)} statt ${expectHp.toFixed(3)}`);
+      const expectBoss = (lin(sc.bossHpPerWave, 72, 10) / lin(sc.bossHpPerWave, 72, 1)) * Math.pow(1.12, 9);
+      assert(near(m10.bossHpMult / m1.bossHpMult, expectBoss, 1e-3), 'Boss-Leben wächst nicht mit');
+      assert(m10.damageMult / m1.damageMult >= Math.pow(1.04, 9) - 1e-6, 'Schaden wächst nicht');
+      const s10 = at('storm', 10), s1 = at('storm', 1);
+      const sLin = (wave) => lin(sc.hpPerWave, W.storm.waveOffset, wave);
+      assert(near(s10.hpMult / s1.hpMult, sLin(10) / sLin(1), 1e-3), 'Sturmgipfel wächst über die lineare Skalierung hinaus');
+      g.worlds.currentId = 'forest';
+      return `MIMO Leben Welle 1 ×${m1.hpMult.toFixed(1)}, Welle 10 ×${m10.hpMult.toFixed(1)}; Schaden ×${m1.damageMult.toFixed(2)} → ×${m10.damageMult.toFixed(2)}`;
     });
 
     await test('balance.js vorhanden, alle Faktoren gültig (Gegner nie schwächer als die Grundwerte)', () => {
@@ -147,9 +209,9 @@
     });
 
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
-    for (const k of KEYS) { if (backup[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, backup[k]); }
+    SaveKeys.restore();
     await test('Eigener Spielstand wiederhergestellt', () => {
-      for (const k of KEYS) assert(localStorage.getItem(k) === backup[k], k);
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
     });
 
     const passed = results.filter((r) => r.ok).length;

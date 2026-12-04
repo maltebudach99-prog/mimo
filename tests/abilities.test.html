@@ -18,6 +18,7 @@
   <script src="../js/core/i18n.js"></script>
   <script src="../js/data/classes.js"></script>
   <script src="../js/data/enemies.js"></script>
+  <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/data/abilities.js"></script>
   <script src="../js/data/upgrades.js"></script>
@@ -103,8 +104,11 @@
     // Ränge steigen automatisch mit der Stufe (ab 0.2): Stufe 60 = alles auf Rang 5
     function learnMax(env, id) {
       env.progression.level = 60;
+      // Ultimative schaltet ein Talent frei (hier nachgestellt), sie liegt auf ihrem eigenen Platz
+      if (AD.byId[id].ultimate) env.skillTree.mods = { version: 1, abilityModsFor: () => [], grants: () => [id] };
       env.skillTree.sync();
       assert(env.skillTree.rank(id) === AD.byId[id].maxRank, `${id} nicht auf Rang 5`);
+      if (AD.byId[id].ultimate) return AD.ULTIMATE_SLOT;
       const slot = env.skillTree.slots.indexOf(id);
       if (slot < 0) env.skillTree.equip(id, 0);
       return env.skillTree.slots.indexOf(id);
@@ -112,9 +116,9 @@
 
     // =================== Daten ===================
 
-    test('Je Klasse genau die 8 gewünschten Fähigkeiten', () => {
+    test('Je Klasse genau die 8 gewünschten Fähigkeiten (Ultimative getrennt)', () => {
       const expected = {
-        mage: ['Feuerball', 'Kettenblitz', 'Eisnova', 'Meteor', 'Arkaner Strahl', 'Schattenkugel', 'Feuerregen', 'Schwarzes Loch'],
+        mage: ['Feuerball', 'Kettenblitz', 'Eisnova', 'Meteor', 'Arkaner Strahl', 'Schattenkugel', 'Feuerregen'],
         warrior: ['Schwerthieb', 'Doppelschlag', 'Wirbelwind', 'Sprungschlag', 'Schildwall', 'Berserkerwut', 'Erdbeben', 'Hinrichtung'],
         ranger: ['Mehrfachschuss', 'Explosionspfeil', 'Giftpfeil', 'Pfeilhagel', 'Durchschlagender Pfeil', 'Schattenrolle', 'Präzisionsschuss', 'Frostpfeil'],
       };
@@ -122,15 +126,19 @@
         const names = AD.byClass[c].map((a) => a.name);
         assert(JSON.stringify(names) === JSON.stringify(expected[c]), `${c}: ${names.join(', ')}`);
       }
+      const ult = Object.keys(AD.ultimates).map((c) => `${c}:${AD.ultimates[c].id}`).join();
+      assert(ult === 'warrior:warBanner,ranger:huntMoon,mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond', ult);
+      // Krieger und Waldläufer: 8 normale Fähigkeiten + neue Ultimative (Hinrichtung/Frostpfeil bleiben normal)
+      for (const c of Object.keys(AD.ultimates)) assert(AD.byId[AD.ultimates[c].id].ultimate && AD.byClass[c].length === (c === 'warrior' || c === 'ranger' ? 8 : 7), c);
     });
 
     test('Fähigkeitsdaten vollständig, schrittweise freigeschaltet', () => {
-      const types = ['projectile', 'chain', 'nova', 'zone', 'beam', 'melee', 'leap', 'dash', 'buff', 'summon', 'command'];
+      const types = ['projectile', 'chain', 'nova', 'zone', 'beam', 'melee', 'leap', 'dash', 'buff', 'summon', 'command', 'field'];
       for (const c of Object.keys(AD.byClass)) {
         let prev = 0;
-        for (const a of AD.byClass[c]) {
+        for (const a of AD.byClass[c].concat(AD.ultimates[c] || [])) {
           assert(types.includes(a.type), `${a.id}: Typ`);
-          assert(a.unlockLevel > prev, `${a.id}: Freischaltung nicht aufsteigend`);
+          assert(a.ultimate ? a.unlockLevel >= 18 : a.unlockLevel > prev, `${a.id}: Freischaltung nicht aufsteigend`);
           prev = a.unlockLevel;
           assert(a.cooldown > 0 && a.icon && a.description && a.color, `${a.id}: Felder`);
           assert(a.milestones[3] && a.milestones[5], `${a.id}: Meilensteine`);
@@ -188,7 +196,10 @@
       env.progression.level = 2 + 4 * N;
       assert(t.rank('fireball') === 5 && t.nextRankLevel('fireball') === null, 'Rang 5');
       env.progression.level = 18;
-      assert(t.isUnlocked('blackHole') && t.rank('blackHole') === 1);
+      assert(!t.isUnlocked('blackHole') && t.ultimate() === null && t.idAt(AD.ULTIMATE_SLOT) === null, 'Ultimative ohne Talent');
+      t.mods = { version: 1, abilityModsFor: () => [], grants: () => ['blackHole'] };
+      assert(t.isUnlocked('blackHole') && t.rank('blackHole') === 1 && t.idAt(AD.ULTIMATE_SLOT) === 'blackHole', 'mit Talent');
+      t.mods = null;
       assert(t.rankUpsAt(2 + N).some((r) => r.def.id === 'fireball' && r.rank === 2), 'Rangaufstieg wird gemeldet');
       // Werte folgen dem Rang (Cache wird bei Stufenwechsel neu berechnet)
       env.progression.level = 2;
@@ -269,7 +280,7 @@
       test(`Alle Fähigkeiten (${G.classes[classId].name}) wirken auf Rang 5`, () => {
         const done = [];
         let skipped = 0;
-        for (const def of AD.byClass[classId]) {
+        for (const def of AD.byClass[classId].concat(AD.ultimates[classId] || [])) {
           // Beschwören/Befehle brauchen das Bestien-/Diener-System → geprüft in tests/classes.test.html
           if (def.type === 'summon' || def.type === 'command') { skipped++; continue; }
           const env = makeEnv(classId, 60);
@@ -286,10 +297,11 @@
           assert(status === 'ok', `${def.id}: ${status}`);
           if (def.type === 'buff') {
             // Wirkung wurde während der Dauer angewendet → prüfen, dass die Stärkung existierte
-            const env2 = makeEnv(classId, 60); learnMax(env2, def.id);
-            env2.abilities.tryCast(env2.skillTree.slots.indexOf(def.id), aim);
+            const env2 = makeEnv(classId, 60);
+            env2.player.maxMana = env2.player.mana = 9999;
+            env2.abilities.tryCast(learnMax(env2, def.id), aim);
             const b = env2.player.buffs;
-            assert(b.damageMult !== 1 || b.damageTakenMult !== 1, `${def.id}: keine Stärkung`);
+            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0, `${def.id}: keine Stärkung`);
           } else if (def.type === 'dash') {
             assert(Math.hypot(env.player.x - px, env.player.y - py) > 200, `${def.id}: keine Bewegung`);
           } else {
@@ -323,6 +335,33 @@
       env.abilities.tryCast(slot, c);
       tick(env, 1.5, c);
       assert(Math.hypot(a.x - c.x, a.y - c.y) < d0 * 0.6, 'nicht angezogen');
+    });
+
+    test('Schattenkugel wird unter Gegnern gezeichnet, andere Geschosse darüber; Wirkwerte unverändert', () => {
+      const env = makeEnv('mage', 20);
+      const c = env.combat;
+      const drawn = [];
+      for (const kind of ['shadowOrb', 'fireball']) {
+        const p = c.projectiles.acquire();
+        p.launch({ kind, speed: 1, radius: 5, range: 9 }, 0, 0, 1, 0, 1, 'ability', { critChance: 0, critMultiplier: 1 });
+        p.render = () => drawn.push(kind);
+      }
+      c.renderGround({}, 1);
+      assert(drawn.join() === 'shadowOrb', 'unten: ' + drawn);
+      c.effects.releaseAll();
+      c.damageNumbers.render = () => {};
+      c.renderEffects({}, 1);
+      assert(drawn.join() === 'shadowOrb,fireball', 'oben: ' + drawn);
+      const orb = G.abilityData.byId.shadowOrb.params, hole = G.abilityData.byId.blackHole.params;
+      assert(orb.radius === 22 && orb.damage === 60 && hole.radius === 180 && hole.damage === 21 && hole.pull === 260, 'Wirkwerte');
+      const U = AD.ultimates;
+      for (const c of Object.keys(U)) {
+        const cd = AD.ultimates[c].cooldown, r5 = G.skillMath.computeAbilityStats(U[c], 5).cooldown;
+        assert(cd >= 60 && cd <= 75 && r5 === cd, `${c}: Abklingzeit ${cd} / Rang 5 ${r5}`);
+      }
+      const moon5 = G.skillMath.computeAbilityStats(U.ranger, 5);
+      assert(moon5.strikeDamage === 14 + 4 * 2 + 5 && moon5.shotDamage === 0.6, 'Jagdmond');
+      assert(G.skillMath.computeAbilityStats(U.mage, 5).finalDamage === 350, 'Schlussexplosion');
     });
 
     test('Sprungschlag: landet am Ziel, im Sprung unverwundbar, betäubt', () => {

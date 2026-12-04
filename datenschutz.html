@@ -13,6 +13,8 @@
     h1 { font-size: 34px; margin: 0 0 4px; background: linear-gradient(90deg, #d8b4ff, #ffffff, #7fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
     h2 { font-size: 19px; margin: 28px 0 6px; color: #ffd23f; }
     p { margin: 0 0 10px; }
+    ul { margin: 0 0 10px; padding-left: 22px; }
+    li { margin-bottom: 4px; overflow-wrap: anywhere; }
     a { color: #7fe3ff; overflow-wrap: anywhere; }
     .back { display: inline-block; margin-bottom: 20px; padding: 8px 14px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; color: #e6edf3; text-decoration: none; }
     .back:hover, .back:focus { border-color: #8957e5; }
@@ -63,17 +65,31 @@
       Art. 28 DSGVO.</p>
 
       <h2>5. Speicherung im Browser (Spielstand)</h2>
-      <p>Damit du weiterspielen kannst, speichert das Spiel deinen Spielstand im lokalen Speicher deines
-      Browsers (localStorage), unter den Schlüsseln „magierballerung.save“ und
-      „magierballerung.save.backup“. Dazu gehören dein Spielfortschritt, der von dir selbst gewählte
-      Spielername, deine Einstellungen und die lokale Rangliste. Diese Daten verlassen dein Gerät
-      nicht und werden nicht an uns oder Dritte übertragen.</p>
-      <p>Die Speicherung ist für das von dir gewünschte Spiel unbedingt erforderlich (§ 25 Abs. 2 Nr. 2
-      TDDDG). Über „Spielstand zurücksetzen“ im Spiel setzt du deinen Spielfortschritt zurück; dabei
-      bleiben eine Sicherungskopie des alten Stands, deine Einstellungen, die lokale Rangliste und –
-      sofern du sie nicht ausdrücklich mitlöschst – deine Meisterschaft erhalten. Vollständig
-      entfernen kannst du alle Daten, indem du die Websitedaten für mimofantasy.de in deinem Browser
-      löschst.</p>
+      <p>Damit du weiterspielen kannst, speichert das Spiel deine Spielstände im lokalen Speicher deines Browsers (localStorage).
+      Dafür werden folgende Schlüssel verwendet:</p>
+      <ul>
+        <li>„magierballerung.save“, „magierballerung.save.2“ und „magierballerung.save.3“: die drei Spielstand-Plätze mit deinem
+        Spielfortschritt und dem von dir selbst gewählten Spielernamen,</li>
+        <li>„magierballerung.save.backup“, „magierballerung.save.2.backup“ und „magierballerung.save.3.backup“: je eine
+        Sicherungskopie pro Platz,</li>
+        <li>„magierballerung.save.pre04“: eine einmalige Sicherungskopie deines Spielstands aus der Zeit vor Version 0.4 (nur, wenn du
+        damals schon gespielt hast),</li>
+        <li>„magierballerung.global“: deine Einstellungen, die lokale Rangliste und die zuletzt gesehenen Patchnotes; sie gelten für
+        alle Plätze,</li>
+        <li>„magierballerung.slots“: welcher Platz zuletzt gewählt war und ob die einmalige Sicherung aus der Zeit vor Version 0.4 bereits erledigt ist (auch dann, wenn keine Kopie nötig war).</li>
+      </ul>
+      <p>Zur besseren Absicherung enthält jeder Spielstand zusätzlich eine Kopie der Einstellungen, der lokalen Rangliste und der zuletzt gesehenen Patchnotes. Diese
+      Daten verlassen dein Gerät nicht und werden nicht an uns oder Dritte übertragen.</p>
+      <p>Die Speicherung ist für das von dir gewünschte Spiel unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+      <p>Auf dem Titelbildschirm kannst du unter „Spielstände“ jeden Platz einzeln löschen. Dabei bleibt zunächst die Sicherungskopie dieses Platzes
+      erhalten, damit du ein versehentliches Löschen rückgängig machen kannst. Wählst du zusätzlich „Sicherungskopie auch löschen“,
+      wird sie ebenfalls entfernt, bei Platz 1 auch die Sicherungskopie aus der Zeit vor Version 0.4. Die anderen Plätze, deine
+      Einstellungen und die lokale Rangliste – einschließlich der Einträge des gelöschten Platzes – bleiben in jedem Fall
+      gespeichert.</p>
+      <p>Über „Spielstand zurücksetzen“ im Spiel setzt du nur den Fortschritt des gerade gespielten Platzes zurück; dabei bleiben in der Regel eine
+      Sicherungskopie des alten Stands, deine Einstellungen, die lokale Rangliste und – sofern du sie nicht ausdrücklich
+      mitlöschst – deine Meisterschaft erhalten. Vollständig entfernen kannst du alle Daten, indem du die Websitedaten für
+      mimofantasy.de in deinem Browser löschst.</p>
 
       <h2>6. Export, Import und Umzug des Spielstands</h2>
       <p>Wenn du deinen Spielstand exportierst oder importierst (als Datei oder Text), geschieht das nur
@@ -132,7 +148,7 @@
       ändern – zum Beispiel bei einer späteren Veröffentlichung auf Steam. Es gilt die jeweils hier
       veröffentlichte Fassung.</p>
 
-      <p class="stand">Stand: Dezember 2026</p>
+      <p class="stand">Stand: 4. Dezember 2026</p>
     </div>
     <p class="legal"><a href="impressum.html">Impressum</a> <a href="kontakt.html">Kontakt</a></p>
   </main>

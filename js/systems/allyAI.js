@@ -88,6 +88,15 @@
     }
   }
 
+  // Heller Rand knapp außerhalb des Körpers, auch beim Zuschlagen
+  function strokeRim(ctx, e, v, x, y, r, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(x, y, r * (e.lunge > 0 ? 1.12 : 1) * (v.shape === 'dragon' ? 1.2 : 1) + 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   // Zeichnet einen Verbündeten mit den Gestalten der Gegner (enemyVisuals.SHAPES)
   function render(ctx, e, v, alpha, opts) {
     const x = e.prevX + (e.x - e.prevX) * alpha;
@@ -100,18 +109,24 @@
     if (opts && opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
     ctx.beginPath();
-    ctx.ellipse(x, e.y + 8, r, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, e.y + (opts && opts.detail ? r * 1.3 : 8), r, r * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = ha(v.glow, 0.18 + 0.08 * Math.sin(e.anim * 4));
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.8, 0, Math.PI * 2);
-    ctx.fill();
+    if (!(opts && opts.noGlow)) { // Titelbildschirm leuchtet selbst (weich)
+      const soft = opts && opts.softGlow; // große Diener: kleiner, schwacher Lichthof
+      ctx.fillStyle = ha(v.glow, (0.18 + 0.08 * Math.sin(e.anim * 4)) * (soft ? 0.4 : 1));
+      ctx.beginPath();
+      ctx.arc(x, y, r * (soft ? 1.3 : 1.8), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const hurt = opts && opts.hurt;
+    if (opts && opts.rim && !hurt) strokeRim(ctx, e, v, x, y, r, opts.rim, 2.5);
     ctx.save();
     ctx.translate(x, y);
     if (v.ghost) ctx.globalAlpha *= 0.65;
     if (e.lunge > 0) ctx.scale(1.12, 1.12);
     ctx.rotate(e.facing);
-    G.enemyVisuals.SHAPES[v.shape](ctx, r, e.anim, v);
+    if (opts && opts.detail) G.enemyVisuals.drawDetail(ctx, v.shape, r, e.anim, v); // große Ansicht (Titelbildschirm)
+    else G.enemyVisuals.SHAPES[v.shape](ctx, r, e.anim, v);
     // Rüstungsteile (Talent „Kriegsbestie“): Stahlplatte auf dem Rücken mit Nieten
     if (opts && opts.armor) {
       ctx.fillStyle = '#9aa4b2';
@@ -128,15 +143,16 @@
       ctx.arc(r * 0.15, 0, r * 0.07, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Treffer: kurz rot aufblitzen
-    if (opts && opts.hurt) {
-      ctx.globalAlpha *= 0.45;
-      ctx.fillStyle = '#ff5a5a';
+    // Treffer: kurz hell aufblitzen (nie rot – Rot gehört den Gegnern), Schattenwesen hellviolett, sonst weiß
+    if (hurt) {
+      ctx.globalAlpha *= 0.5;
+      ctx.fillStyle = opts.rim || '#ffffff';
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+    if (hurt && opts.rim) strokeRim(ctx, e, v, x, y, r, opts.rim, 3.5); // Rand beim Aufblitzen über dem Körper: bleibt sichtbar
     ctx.globalAlpha = 1;
   }
 

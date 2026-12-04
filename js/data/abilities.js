@@ -10,6 +10,14 @@
 //                 summon:  mode 'raise' (Seelen erwecken: radius, maxMinions, duration, power) oder
 //                          'conjure' (feste Gestalt aus js/data/summons.js: conjure, count, range, duration, power)
 //                 command: Klassenbestie springt aufs Ziel (damage, radius, range)
+//                 field:   ortsfestes Feld (z. B. Banner): Schockwelle beim Aufstellen (damage, effects), solange es steht
+//                          fieldDamageMult/fieldAttackSpeedMult/fieldTakenMult für den Spieler im Kreis, fieldSlow
+//                          (Tempofaktor) für Gegner im Kreis, extendPerKill/extendMax (s), finalDamage am Ende
+//                 buff:    auch critChance; Schüsse: shotCount/shotSpread/shotPierce/shotStyle (jedes eigene Geschoss teilt
+//                          sich), shotDamage = Schadensfaktor je geteiltem Geschoss; markOnHit { id, duration, max, color, shape } = Stapel je Treffer, dazu strikeDamage =
+//                          Schlag auf alle Markierten am Ende (je Stapel)
+//                 castSound (buff/field): Klang beim Wirken (effects.js sounds)
+//                 sky (buff): 'moon' = Mond und nachtblauer Ton, unter Gegnern und Vorwarnungen
 //   knockback     (nova/zone/…) Stärke des Rückstoßes, sonst Standard
 //   branch        Richtung im Fähigkeitenbaum (nur Klassen mit branches, siehe unten)
 //   unlockLevel   ab dieser Stufe verfügbar (Rang 1); danach alle RANK_EVERY_LEVELS Stufen ein Rang mehr
@@ -39,7 +47,7 @@
     },
     {
       id: 'chainLightning', name: 'Kettenblitz', icon: '⚡', color: '#9fd8ff', unlockLevel: 3,
-      description: 'Ein Blitz springt vom Ziel nahe der Maus auf weitere Gegner über.',
+      description: 'Ein Blitz springt vom Ziel nahe dem Zielpunkt auf weitere Gegner über.',
       type: 'chain', cooldown: 6, manaCost: 25,
       params: { damage: 42, range: 520, jumps: 3, jumpRange: 210 },
       perRank: { damage: 0.12, jumpRange: 10 },
@@ -61,7 +69,7 @@
     },
     {
       id: 'meteor', name: 'Meteor', icon: '☄️', color: '#ff5a2a', unlockLevel: 7,
-      description: 'Ein Meteor schlägt nach kurzer Verzögerung an der Mausposition ein.',
+      description: 'Ein Meteor schlägt nach kurzer Verzögerung am Zielpunkt ein.',
       type: 'zone', cooldown: 12, manaCost: 40,
       params: { target: 'mouse', range: 650, delay: 0.9, ticks: 1, interval: 0.1, damage: 140, radius: 100, visual: 'meteor', effects: { burn: { dps: 12, duration: 3 } } },
       perRank: { damage: 0.15, radius: 6, cooldown: -0.04 },
@@ -71,10 +79,10 @@
       },
     },
     {
-      id: 'arcaneBeam', name: 'Arkaner Strahl', icon: '✨', color: '#d18bff', unlockLevel: 9,
-      description: 'Ein Strahl in Mausrichtung, der alles in seiner Bahn trifft. Du kannst währenddessen zielen.',
+      id: 'arcaneBeam', name: 'Arkaner Strahl', icon: '✨', color: '#2fd6c4', unlockLevel: 9,
+      description: 'Ein Strahl in Zielrichtung, der alles in seiner Bahn trifft. Du kannst währenddessen zielen.',
       type: 'beam', cooldown: 8, manaCost: 35,
-      params: { damage: 16, ticks: 8, interval: 0.12, length: 600, width: 26 },
+      params: { damage: 16, ticks: 8, interval: 0.12, length: 600, width: 26, core: '#ffd27a' },
       perRank: { damage: 0.12, length: 30 },
       milestones: {
         3: { text: 'Breiterer Strahl', changes: { width: 14 } },
@@ -82,7 +90,7 @@
       },
     },
     {
-      id: 'shadowOrb', name: 'Schattenkugel', icon: '🔮', color: '#9b59ff', unlockLevel: 12,
+      id: 'shadowOrb', name: 'Schattenkugel', icon: '🔮', color: '#2a9d9a', unlockLevel: 12,
       description: 'Eine langsame Kugel, die durch alle Gegner fliegt und sie verlangsamt.',
       type: 'projectile', cooldown: 10, manaCost: 35,
       params: { damage: 60, speed: 210, range: 850, radius: 22, kind: 'shadowOrb', pierce: -1, effects: { slow: { factor: 0.6, duration: 1.5 } } },
@@ -94,7 +102,7 @@
     },
     {
       id: 'fireRain', name: 'Feuerregen', icon: '🌋', color: '#ff9a3a', unlockLevel: 15,
-      description: 'Feuerbrocken regnen verteilt auf das Gebiet um die Maus.',
+      description: 'Feuerbrocken regnen verteilt auf das Gebiet um den Zielpunkt.',
       type: 'zone', cooldown: 14, manaCost: 45,
       params: { target: 'mouse', range: 650, count: 7, spread: 120, delay: 0.4, delaySpread: 1.2, ticks: 1, interval: 0.1, damage: 55, radius: 50, visual: 'fire', effects: { burn: { dps: 10, duration: 3 } } },
       perRank: { damage: 0.12, count: 1 },
@@ -103,23 +111,12 @@
         5: { text: 'Brennen stärker (20/s)', changes: { effects: { burn: { dps: 20, duration: 3 } } } },
       },
     },
-    {
-      id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#7a4dff', unlockLevel: 18,
-      description: 'Zieht Gegner an der Mausposition zusammen und fügt laufend Schaden zu.',
-      type: 'zone', cooldown: 20, manaCost: 60,
-      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 14, radius: 150, pull: 260, visual: 'void' },
-      perRank: { damage: 0.15, radius: 8, cooldown: -0.04 },
-      milestones: {
-        3: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
-        5: { text: 'Explodiert am Ende (150 Schaden)', changes: { finalDamage: 150 } },
-      },
-    },
   ];
 
   const warrior = [
     {
       id: 'heavySlash', name: 'Schwerthieb', icon: '🗡️', color: '#dfe5ea', unlockLevel: 2,
-      description: 'Ein mächtiger Hieb mit großer Reichweite in Mausrichtung.',
+      description: 'Ein mächtiger Hieb mit großer Reichweite in Zielrichtung.',
       type: 'melee', cooldown: 4,
       params: { damage: 70, range: 135, arc: 110, hits: 1, strikeInterval: 0.15 },
       perRank: { damage: 0.15, range: 6 },
@@ -152,7 +149,7 @@
     },
     {
       id: 'leapStrike', name: 'Sprungschlag', icon: '⤴️', color: '#ffb36b', unlockLevel: 7,
-      description: 'Springe zur Mausposition und betäube Gegner beim Aufprall. Unverwundbar im Sprung.',
+      description: 'Springe zum Zielpunkt und betäube Gegner beim Aufprall. Unverwundbar im Sprung.',
       type: 'leap', cooldown: 9,
       params: { range: 380, duration: 0.45, damage: 80, radius: 110, effects: { stun: { duration: 0.6 } } },
       perRank: { damage: 0.15, range: 20, cooldown: -0.04 },
@@ -210,7 +207,7 @@
   const ranger = [
     {
       id: 'multiShot', name: 'Mehrfachschuss', icon: '🏹', color: '#a7d98c', unlockLevel: 2,
-      description: 'Ein Fächer aus Pfeilen in Mausrichtung.',
+      description: 'Ein Fächer aus Pfeilen in Zielrichtung.',
       type: 'projectile', cooldown: 4,
       params: { damage: 14, speed: 900, range: 800, radius: 4, kind: 'arrow', count: 5, spread: 40 },
       perRank: { damage: 0.12 },
@@ -243,7 +240,7 @@
     },
     {
       id: 'arrowRain', name: 'Pfeilhagel', icon: '🌧️', color: '#d8c39a', unlockLevel: 7,
-      description: 'Ein Pfeilregen geht auf das Gebiet um die Maus nieder.',
+      description: 'Ein Pfeilregen geht auf das Gebiet um den Zielpunkt nieder.',
       type: 'zone', cooldown: 12,
       params: { target: 'mouse', range: 700, delay: 0.3, ticks: 10, interval: 0.2, damage: 16, radius: 110, visual: 'arrows' },
       perRank: { damage: 0.12, radius: 6 },
@@ -378,17 +375,6 @@
         5: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
       },
     },
-    {
-      id: 'shadowMonarch', name: 'Schattenmonarch', icon: '👑', color: '#8f6bff', unlockLevel: 18, branch: 'ruler',
-      description: 'Ultimative Fähigkeit: Eine dunkle Aura umgibt dich, deine Diener werden stärker und schneller.',
-      type: 'buff', cooldown: 30, manaCost: 60,
-      params: { duration: 8, minionDamageMult: 1.5, minionSpeedMult: 1.3, damageMult: 1.1, aura: '#8f6bff' },
-      perRank: { duration: 0.5, minionDamageMult: 0.05 },
-      milestones: {
-        3: { text: '5 % Lebensraub', changes: { lifesteal: 0.05 } },
-        5: { text: 'Bosse und Mini-Bosse hinterlassen Seelen (Diener für 8 s)', changes: { bossSouls: true } },
-      },
-    },
   ];
 
   // Bestienzähmer: befehligt und stärkt seinen Wolf (Klassenbestie), ruft das Rudel
@@ -470,23 +456,12 @@
         5: { text: 'Betäubt beim Fangen (0,5 s)', changes: { effects: { slow: { factor: 0.35, duration: 1.5 }, stun: { duration: 0.5 } } } },
       },
     },
-    {
-      id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#ffb36b', unlockLevel: 18,
-      description: 'Ultimative Fähigkeit: Du und dein Wolf werdet eins mit der Wildnis – er wächst, ihr werdet stärker und heilt euch durch Treffer.',
-      type: 'buff', cooldown: 30,
-      params: { duration: 10, damageMult: 1.15, lifesteal: 0.06, beastDamageMult: 1.8, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#ffb36b' },
-      perRank: { duration: 0.5, beastDamageMult: 0.05 },
-      milestones: {
-        3: { text: '−20 % erlittener Schaden', changes: { damageTakenMult: 0.8 } },
-        5: { text: 'Wirkt 4 s länger', changes: { duration: 4 } },
-      },
-    },
   ];
 
   // Normalangriff: verändert die Werte aus js/data/classes.js (attack)
   const basicUpgrades = {
     mage: {
-      name: 'Zaubergeschoss', icon: '🔹', color: '#7fe3ff',
+      name: 'Zaubergeschoss', icon: '🔹', color: '#7ff5e4',
       perRank: { damage: 0.07, cooldown: -0.02 },
       milestones: {
         2: { text: 'Größere Explosion', changes: { projectile: { splashRadius: 15 } } },
@@ -555,8 +530,8 @@
   const talentAbilities = {
     mage: [
       {
-        id: 'phaseJump', name: 'Phasensprung', icon: '💫', color: '#d18bff', unlockLevel: 1,
-        description: 'Teleportiert dich zur Mausposition (höchstens 220 weit). Unverwundbar während des Sprungs.',
+        id: 'phaseJump', name: 'Phasensprung', icon: '💫', color: '#2fd6c4', unlockLevel: 1,
+        description: 'Teleportiert dich zum Zielpunkt (höchstens 220 weit). Unverwundbar während des Sprungs.',
         type: 'dash', cooldown: 8, manaCost: 15,
         params: { distance: 220, duration: 0.08, invulnerable: true, toAim: true },
         perRank: { cooldown: -0.04, distance: 10 },
@@ -608,6 +583,78 @@
     ],
   };
 
+  // Ultimative Fähigkeit je Klasse (höchstens eine): eigener Platz ULTIMATE_SLOT statt Platz 1–4. Freigeschaltet über
+  // die 4. Wahl auf Ebene 6 jedes Talentbaums – talents.js erzeugt sie daraus. Klassen ohne Eintrag: keine 4. Wahl, kein Knopf.
+  // talentEffects (optional): Auslöser wie bei Talenten (talents.js: effects), gelten, solange die Ultimative gewählt ist.
+  const ultimates = {
+    warrior: {
+      id: 'warBanner', icon: '🚩', color: '#e0b04a', unlockLevel: 18,
+      get name() { return G.t('ability.warBanner.name'); },
+      get description() { return G.t('ability.warBanner.text'); },
+      type: 'field', cooldown: 70,
+      params: {
+        duration: 10, radius: 230, damage: 60, effects: { stun: { duration: 1 } },
+        fieldDamageMult: 1.3, fieldAttackSpeedMult: 1.25, fieldTakenMult: 0.7, fieldSlow: 0.7,
+        extendPerKill: 0.5, extendMax: 5, finalDamage: 120, visual: 'banner', castSound: 'warHorn',
+      },
+      perRank: { damage: 0.12, finalDamage: 15 },
+      milestones: {
+        3: { get text() { return G.t('ability.warBanner.rank3'); }, changes: { radius: 40 } },
+        5: { get text() { return G.t('ability.warBanner.rank5'); }, changes: { healOnCast: 0.2 } },
+      },
+    },
+    ranger: {
+      id: 'huntMoon', icon: '🌙', color: '#c9dcff', unlockLevel: 18,
+      get name() { return G.t('ability.huntMoon.name'); },
+      get description() { return G.t('ability.huntMoon.text'); },
+      type: 'buff', cooldown: 75,
+      params: {
+        duration: 8, critChance: 0.25, shotCount: 3, shotSpread: 14, shotPierce: 2, shotDamage: 0.6, shotStyle: 'moonArrow',
+        markOnHit: { id: 'moonMark', duration: 20, max: 10, color: '#dfe9ff', shape: 'moon' },
+        strikeDamage: 14, sky: 'moon', castSound: 'moonRise',
+      },
+      perRank: { strikeDamage: 2 },
+      milestones: {
+        3: { get text() { return G.t('ability.huntMoon.rank3'); }, changes: { strikeDamage: 5 } },
+        5: { get text() { return G.t('ability.huntMoon.rank5'); }, changes: { duration: 2 } },
+      },
+    },
+    mage: {
+      id: 'blackHole', name: 'Schwarzes Loch', icon: '🌀', color: '#2a9d9a', unlockLevel: 18,
+      description: 'Ultimative Fähigkeit: Zieht Gegner am Zielpunkt zusammen und fügt laufend Schaden zu.',
+      type: 'zone', cooldown: 70, manaCost: 60,
+      params: { target: 'mouse', range: 600, delay: 0.2, ticks: 12, interval: 0.25, damage: 21, radius: 180, pull: 260, visual: 'void', core: '#e0b04a' },
+      perRank: { damage: 0.15, radius: 8 },
+      milestones: {
+        3: { text: 'Hält länger (+4 Treffer)', changes: { ticks: 4 } },
+        5: { text: 'Explodiert am Ende (350 Schaden)', changes: { finalDamage: 350 } },
+      },
+    },
+    necromancer: {
+      id: 'shadowMonarch', name: 'Schattenmonarch', icon: '👑', color: '#8f6bff', unlockLevel: 18,
+      description: 'Ultimative Fähigkeit: Eine dunkle Aura umgibt dich, deine Diener werden stärker und schneller. Gegner, die du dabei mit dem Normalangriff tötest, werden für 8 s zu Schattendienern.',
+      type: 'buff', cooldown: 70, manaCost: 60,
+      params: { duration: 11, minionDamageMult: 1.8, minionSpeedMult: 1.3, damageMult: 1.25, aura: '#8f6bff' },
+      perRank: { duration: 0.5, minionDamageMult: 0.05 },
+      milestones: {
+        3: { text: '5 % Lebensraub', changes: { lifesteal: 0.05 } },
+        5: { text: 'Bosse und Mini-Bosse hinterlassen Seelen (Diener für 8 s)', changes: { bossSouls: true } },
+      },
+      talentEffects: [{ on: 'kill', if: { source: 'basic', buff: 'shadowMonarch' }, do: { type: 'raiseFrom', duration: 8 } }],
+    },
+    beastmaster: {
+      id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#ffb36b', unlockLevel: 18,
+      description: 'Ultimative Fähigkeit: Du und dein Wolf werdet eins mit der Wildnis – er wächst, ihr werdet stärker und heilt euch durch Treffer.',
+      type: 'buff', cooldown: 70,
+      params: { duration: 10, damageMult: 1.25, lifesteal: 0.06, beastDamageMult: 2.2, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#ffb36b' },
+      perRank: { duration: 0.5, beastDamageMult: 0.05 },
+      milestones: {
+        3: { text: '−20 % erlittener Schaden', changes: { damageTakenMult: 0.8 } },
+        5: { text: 'Wirkt 4 s länger', changes: { duration: 4 } },
+      },
+    },
+  };
+
   const byClass = { mage, warrior, ranger, necromancer, beastmaster };
   const byId = {};
   for (const classId of Object.keys(byClass)) {
@@ -625,10 +672,21 @@
       byId[a.id] = a;
     }
   }
+  for (const classId of Object.keys(ultimates)) {
+    const a = ultimates[classId];
+    a.classId = classId;
+    a.maxRank = MAX_RANK;
+    a.talentOnly = true;
+    a.ultimate = true;
+    byId[a.id] = a;
+  }
 
+  const SLOT_COUNT = 4;
   G.abilityData = deepFreeze({
     MAX_RANK,
-    SLOT_COUNT: 4,
+    SLOT_COUNT,
+    ULTIMATE_SLOT: SLOT_COUNT, // Platznummer der Ultimativen (nach den frei belegbaren), für Tastatur, Touch und Controller gleich
+    ultimates,
     BASIC_MAX_RANK: MAX_RANK,
     // Ab Patch 0.2 steigen Ränge automatisch: Rang 1 bei Freischaltung, dann alle 7 Stufen +1
     // (Balance 0.2: 6 → 7, damit wie in 0.1 erst mit Stufe 46 alles voll ausgebaut ist)

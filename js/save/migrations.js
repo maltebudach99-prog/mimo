@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 13,
+    CURRENT_VERSION: 17,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -153,6 +153,74 @@
       // kein laufender Lauf); die aktuelle Saison wird beim Laden aus der Uhr bestimmt.
       12: function (save) {
         if (!save.data.mastery) save.data.mastery = { season: 0, maxTime: 0, thirdPage: false, classes: {}, run: null };
+        return save;
+      },
+      // 13 → 14 (Spielversion 0.4): drei Spielstand-Plätze. Der laufende Ranglisten-Eintrag merkt sich seinen Platz
+      // (alte Stände gehören immer zu Platz 1). Den Gerätestand legt der Startablauf an (js/save/slots.js).
+      13: function (save) {
+        const lb = save.data.leaderboard;
+        if (lb && Array.isArray(lb.runs)) {
+          for (const r of lb.runs) if (r && typeof r === 'object') r.slot = r.id === lb.currentRunId ? 1 : null;
+        }
+        return save;
+      },
+      // 14 → 15 (Spielversion 0.4): Ultimative Fähigkeiten kommen aus Ebene 6 der Talentbäume und haben einen eigenen Platz.
+      //  - Ultimative aus den Plätzen 1–4 nehmen; wurde ein Platz frei, nicht ausgerüstete Fähigkeiten aus autoSlotted
+      //    streichen, damit skillTree.sync() ihn mit einer vorhandenen füllt. legacyRanks bleiben.
+      //  - Seelenklinge (neue Wirkung): Auf jeder Seite, die sie gewählt hat, Ebene 4–6 des Baums „Schattenkrieger“
+      //    zurückgeben (nur der eine Punkt würde die Ebenen darüber ungültig machen und die ganze Seite leeren).
+      //  - Merker für den einmaligen Hinweis (js/ui/ultimateNotice.js), bleibt bis zur Bestätigung.
+      14: function (save) {
+        const d = save.data;
+        const s = d.skills && typeof d.skills === 'object' ? d.skills : null;
+        const moved = { mage: 'blackHole', necromancer: 'shadowMonarch', beastmaster: 'wildBond' };
+        const ultimate = s ? moved[s.classId] : null;
+        if (ultimate) {
+          const i = Array.isArray(s.slots) ? s.slots.indexOf(ultimate) : -1;
+          if (i >= 0) s.slots[i] = null;
+          if (Array.isArray(s.autoSlotted)) s.autoSlotted = s.autoSlotted.filter((id) => id !== ultimate && (i < 0 || s.slots.includes(id)));
+        }
+        const upper = ['nw_double', 'nw_ambush', 'nw_soulBlade', 'nw_nightBlade', 'nw_armor', 'nw_dance', 'nw_nightBlades', 'nw_lone'];
+        const necro = d.talents && d.talents.byClass && d.talents.byClass.necromancer;
+        const freed = (necro && Array.isArray(necro.pages) ? necro.pages : []).map((p) => {
+          const pts = p && p.points;
+          if (!pts || typeof pts !== 'object' || !(pts.nw_soulBlade > 0)) return 0;
+          let n = 0;
+          for (const id of upper) {
+            if (Number.isInteger(pts[id]) && pts[id] > 0) n += pts[id];
+            delete pts[id];
+          }
+          return n;
+        });
+        const lost = !!ultimate && !!d.progression && d.progression.level >= 18; // vorher ab Stufe 18 nutzbar
+        if (s && (lost || freed.some((n) => n > 0))) s.notice = { ultimate: lost, soulBlade: freed };
+        return save;
+      },
+      // 15 → 16 (Spielversion 0.4): Steuerung in den Einstellungen – eigene Belegung (nur Abweichungen vom Standard, siehe
+      // js/core/controls.js) und Controller-Werte. Der Gerätestand (gilt für alle Plätze) ergänzt fehlende Werte beim Laden.
+      15: function (save) {
+        const d = save.data;
+        if (!d.settings || typeof d.settings !== 'object') d.settings = {}; // fehlende Werte → Standard
+        const s = d.settings;
+        if (!s.bindings || typeof s.bindings !== 'object' || Array.isArray(s.bindings)) s.bindings = {};
+        if (typeof s.aimAssist !== 'boolean') s.aimAssist = true;
+        if (typeof s.deadzone !== 'number') s.deadzone = 0.2;
+        if (typeof s.vibration !== 'boolean') s.vibration = true;
+        return save;
+      },
+      // 16 → 17 (Spielversion 0.4): Der Sturmgipfel liegt jetzt vor der MIMO-Dimension. Wer MIMO schon hatte, behält den Zugang
+      // (worlds.keepUnlocked, verfällt beim Prestige) und bekommt den Sturmgipfel gleich dazu. Wellen und Bestwerte bleiben.
+      16: function (save) {
+        const d = save.data;
+        const w = d.worlds;
+        if (!w || typeof w !== 'object') return save;
+        const best = (x) => (x && Number.isInteger(x.bestWave) ? x.bestWave : 0);
+        const stored = best(w.progress && w.progress.crystal);
+        const crystal = Math.max(stored, w.current === 'crystal' ? best(d.waves) : 0);
+        const known = Array.isArray(w.knownUnlocked) && w.knownUnlocked.includes('mimo');
+        const had = crystal >= 10 || known || w.current === 'mimo';
+        w.keepUnlocked = !had ? [] : stored >= 10 ? ['mimo'] : ['storm', 'mimo'];
+        w.notice = had;
         return save;
       },
     }),

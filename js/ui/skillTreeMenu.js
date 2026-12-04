@@ -6,7 +6,6 @@
   'use strict';
   const G = (window.G = window.G || {});
 
-  const SLOT_KEYS = ['1/Q', '2/E', '3/R', '4/F'];
 
   function fmt(n) {
     return String(Math.round(n * 10) / 10).replace('.', ',');
@@ -43,6 +42,14 @@
     if (s.pull) lines.push(G.t('skills.statPull'));
     if (s.finalDamage) lines.push(G.t('skills.statFinalDamage', { value: fmt(s.finalDamage) }));
     if (s.knockback) lines.push(G.t('skills.statKnockback'));
+    if (s.critChance) lines.push(G.t('skills.statCritChance', { value: pct(s.critChance) }));
+    if (s.shotCount > 1) lines.push(G.t('skills.statShots', { count: s.shotCount, damage: pct(s.shotDamage || 1) }));
+    if (s.strikeDamage) lines.push(G.t('skills.statStrike', { value: fmt(s.strikeDamage), max: s.markOnHit.max }));
+    if (def.type === 'field') {
+      lines.push(G.t('skills.statDuration', { value: fmt(s.duration) }));
+      lines.push(G.t('skills.statField', { damage: pct(s.fieldDamageMult - 1), speed: pct(s.fieldAttackSpeedMult - 1), taken: pct(1 - s.fieldTakenMult), slow: pct(1 - s.fieldSlow) }));
+      if (s.extendPerKill) lines.push(G.t('skills.statExtend', { value: fmt(s.extendPerKill), max: fmt(s.extendMax) }));
+    }
     if (def.type === 'summon' && s.mode === 'raise') lines.push(G.t('skills.statRaise', { count: Math.floor(s.maxMinions), duration: s.duration > 1e6 ? G.t('skills.permanent') : G.t('skills.seconds', { value: fmt(s.duration) }) }));
     if (def.type === 'sacrifice') lines.push(G.t('skills.statSacrifice', { value: pct(s.healPerMinion) }));
     if (def.type === 'summon' && s.mode === 'conjure') lines.push(G.t('skills.statConjure', { count: s.count, duration: fmt(s.duration) }));
@@ -102,7 +109,8 @@
     return t.text.replace('{v}', fmt(t.valuePerPoint * Math.max(1, points)));
   }
 
-  const NARROW = 640; // ab hier ein Baum pro Reiter (Handy)
+  // Handy: ein Baum pro Reiter (hochkant, und quer, weil dort das Detailfeld daneben steht)
+  const isNarrow = () => window.innerWidth < 640 || (window.innerHeight <= 480 && window.innerWidth < 1000);
 
   // Texte des Reiters „Meisterschaft“ (Funktionen: Schlüssel fest im Code, Sprachwechsel greift)
   const BADGE_TEXT = {
@@ -141,14 +149,14 @@
       // Erfassungsphase: K, T und Esc hier behandeln, bevor das Pausenmenü reagiert
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-        if (e.code === 'KeyK') {
+        if (G.controls.matches(e, 'menuSkills')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'KeyT' && this.isOpen && this.talents && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'tabNext') && this.isOpen && this.talents && !G.confirmDialog.isOpen()) {
           const ids = this._tabIds();
           this.setTab(ids[(ids.indexOf(this.tab) + 1) % ids.length]);
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           this.close();
           e.stopImmediatePropagation();
           e.preventDefault();
@@ -156,7 +164,7 @@
       }, true);
       // Wechsel zwischen Handy- und Desktop-Ansicht (nur Ereignis, nicht im Game Loop)
       window.addEventListener('resize', () => {
-        if (this.isOpen && (window.innerWidth < NARROW) !== this._narrow) this.render();
+        if (this.isOpen && isNarrow() !== this._narrow) this.render();
       });
     }
 
@@ -205,7 +213,7 @@
       const t = this.tree;
       const c = this.content;
       c.textContent = '';
-      this._narrow = window.innerWidth < NARROW;
+      this._narrow = isNarrow();
       if (!t.classId) return;
 
       // Kopf mit Reitern
@@ -213,6 +221,7 @@
       head.appendChild(el('h1', null, G.classes[t.classId].name));
       if (this.talents) {
         const tabs = el('div', 'skill-tabs');
+        tabs.dataset.tabs = '';
         tabs.setAttribute('role', 'tablist');
         const free = this.talents.trees().length ? this.talents.availablePoints() : 0;
         const labels = {
@@ -330,7 +339,7 @@
       const slots = el('div', 'skill-slots');
       t.slots.forEach((id, i) => {
         const s = el('div', 'skill-slot');
-        s.append(el('span', 'slot-key', SLOT_KEYS[i]), el('span', 'slot-icon', id ? G.abilityData.byId[id].icon : '–'), el('span', 'slot-name', id ? G.abilityData.byId[id].name : G.t('skills.empty')));
+        s.append(G.controlText.element('span', 'slot-key', 'slotKey', i), el('span', 'slot-icon', id ? G.abilityData.byId[id].icon : '–'), el('span', 'slot-name', id ? G.abilityData.byId[id].name : G.t('skills.empty')));
         if (id) {
           const rm = el('button', 'slot-remove', '×');
           rm.type = 'button';
@@ -343,6 +352,14 @@
         }
         slots.appendChild(s);
       });
+      const ultDef = t.ultimateDef();
+      if (t.ultimate()) {
+        // fester Platz der Ultimativen: nur Anzeige, gewechselt wird im Talentbaum
+        slots.classList.add('with-ultimate');
+        const s = el('div', 'skill-slot ultimate');
+        s.append(G.controlText.element('span', 'slot-key', 'slotKey', G.abilityData.ULTIMATE_SLOT), el('span', 'slot-icon', ultDef.icon), el('span', 'slot-name', ultDef.name));
+        slots.appendChild(s);
+      }
       c.appendChild(slots);
 
       // Normalangriff
@@ -372,6 +389,15 @@
       } else {
         const grid = el('div', 'skill-grid');
         for (const def of t.abilities()) if (!def.talentOnly) grid.appendChild(this._abilityCard(def));
+        c.appendChild(grid);
+      }
+      // Ultimative der Klasse (auch sichtbar, wenn sie noch nicht gewählt ist)
+      if (ultDef) {
+        const headU = el('div', 'skill-branch ultimate');
+        headU.append(el('h2', null, G.t('skills.ultimateTitle')), el('p', 'muted', G.t('skills.ultimateHint')));
+        c.appendChild(headU);
+        const grid = el('div', 'skill-grid');
+        grid.appendChild(this._abilityCard(ultDef));
         c.appendChild(grid);
       }
       // Durch Talente freigeschaltete Fähigkeiten
@@ -433,8 +459,8 @@
         }
       });
       tools.appendChild(reset);
-      if (!canRespec) tools.appendChild(el('span', 'muted small', G.t('talents.betweenWaves')));
       c.appendChild(tools);
+      if (!canRespec) c.appendChild(el('p', 'skill-lock talent-lockbar', G.t('talents.betweenWaves')));
 
       // Handy: ein Baum pro Reiter
       if (this._narrow) {
@@ -456,10 +482,10 @@
       trees.forEach((tree, i) => {
         if (!this._narrow || i === this.treeTab) wrap.appendChild(this._treeColumn(tree));
       });
-      c.appendChild(wrap);
-
       // Detailfeld (Touch: Tippen wählt, Knöpfe ändern)
-      c.appendChild(this._talentDetail());
+      const body = el('div', 'talent-body');
+      body.append(wrap, this._talentDetail());
+      c.appendChild(body);
     }
 
     _treeColumn(tree) {
@@ -476,24 +502,47 @@
         const unlocked = T.tierUnlocked(tree, ti);
         const row = el('div', `talent-tier tier-${tier.kind}${unlocked ? '' : ' locked'}`);
         const label = el('div', 'talent-tier-label', `E${ti + 1}`);
-        label.title = tier.kind === 'split' ? G.t('talents.tierSplit', { points: tier.points }) : tier.kind === 'keystone' ? G.t('talents.tierKeystone') : G.t('talents.tierChoice');
+        label.title = tier.kind === 'split' ? G.t('talents.tierSplit', { points: tier.points })
+          : list.some((t) => t.ultimate) ? G.t('talents.tierUltimate')
+            : tier.kind === 'keystone' ? G.t('talents.tierKeystone') : G.t('talents.tierChoice');
         row.appendChild(label);
         const items = el('div', 'talent-items');
+        const single = tier.kind !== 'split';
+        const taken = single && T.tierPoints(tree, ti) > 0; // Wahl-Ebene schon belegt: die anderen sind nur Alternativen
         for (const t of list) {
           const pts = T.points(t.id);
           const cls = ['talent'];
           if (pts > 0) cls.push('picked');
+          else if (taken) cls.push('other');
           else if (T.canAdd(t.id)) cls.push('can');
           if (tier.kind === 'keystone') cls.push('keystone');
+          if (t.ultimate) cls.push('ultimate');
           if (this.selected === t.id) cls.push('selected');
           const b = el('button', cls.join(' '));
           b.type = 'button';
           b.append(el('span', 'talent-icon', t.icon || '•'), el('span', 'talent-name', t.name));
           if (tier.kind === 'split') b.appendChild(el('span', 'talent-pts', `${pts}/${tier.points}`));
+          if (t.ultimate) b.appendChild(el('span', 'talent-tag', G.t('talents.kindUltimate')));
+          if (pts > 0 && single) b.appendChild(el('span', 'talent-check', `✓ ${G.t('talents.picked')}`));
+          b.setAttribute('aria-pressed', pts > 0 ? 'true' : 'false');
           b.title = talentText(t, pts);
+          b.dataset.talent = t.id;
           b.addEventListener('click', () => {
+            // Controller: Das Talent ist schon durch die Auswahl angezeigt, A vergibt direkt einen Punkt
+            if (G.controls.device === 'pad' && this.selected === t.id) {
+              if (T.canSwitchTo(t.id) ? T.switchTo(t.id) : T.add(t.id)) this._changed();
+              return;
+            }
             this.selected = t.id;
             this.render();
+          });
+          b.addEventListener('focus', () => {
+            if (G.controls.device === 'pad' && this.selected !== t.id) this._preview(t.id, b);
+          });
+          b.addEventListener('contextmenu', (e) => {
+            if (G.controls.device !== 'pad') return; // Rechtsklick bleibt ohne Wirkung
+            e.preventDefault();
+            if (T.remove(t.id)) this._changed();
           });
           items.appendChild(b);
         }
@@ -502,6 +551,15 @@
         col.appendChild(row);
       });
       return col;
+    }
+
+    // Controller: nur das Detailfeld tauschen (kein Neuaufbau des Baums bei jedem Schritt)
+    _preview(id, button) {
+      this.selected = id;
+      for (const b of this.content.querySelectorAll('.talent.selected')) b.classList.remove('selected');
+      button.classList.add('selected');
+      const old = this.content.querySelector('.talent-detail');
+      if (old) old.replaceWith(this._talentDetail());
     }
 
     _talentDetail() {
@@ -518,10 +576,14 @@
       box.style.setProperty('--skill-color', info.tree.color || '#ffd23f');
       const head = el('div', 'skill-card-head');
       head.append(el('span', 'skill-icon', t.icon || '•'), el('strong', null, t.name));
-      const kind = tier.kind === 'split' ? G.t('talents.kindSplit', { points: pts, max: tier.points }) : tier.kind === 'keystone' ? G.t('talents.kindKeystone') : G.t('talents.kindChoice');
+      const kind = t.ultimate ? G.t('talents.kindUltimate') : tier.kind === 'split' ? G.t('talents.kindSplit', { points: pts, max: tier.points }) : tier.kind === 'keystone' ? G.t('talents.kindKeystone') : G.t('talents.kindChoice');
       head.appendChild(el('span', 'muted small', G.t('talents.detailHead', { tree: info.tree.name, tier: info.tierIndex + 1, kind })));
       box.appendChild(head);
       box.appendChild(el('p', 'skill-desc', talentText(t, pts)));
+      if (t.ultimate) {
+        const def = G.abilityData.byId[t.grants];
+        box.appendChild(el('p', 'skill-stats', G.t('talents.ultimateInfo', { how: G.controlText.ultimateHow(), stats: summarize(def, this.tree.previewStats(def.id, Math.max(1, this.tree.autoRank(def.id)))) })));
+      }
       if (tier.kind === 'split' && t.valuePerPoint) box.appendChild(el('p', 'skill-stats', G.t('talents.perPoint', { text: t.text.replace('{v}', fmt(t.valuePerPoint)) })));
       if (!T.tierUnlocked(info.tree, info.tierIndex)) box.appendChild(el('p', 'skill-lock', G.t('talents.needsPoints', { points: tier.requires })));
 
@@ -535,17 +597,30 @@
         });
         actions.appendChild(b);
       };
+      // Warum geht etwas gerade nicht? (Sperre während einer Welle klar benennen)
+      const inWave = !T.canRespec();
+      const unlocked = T.tierUnlocked(info.tree, info.tierIndex);
+      let note = null;
       if (tier.kind === 'split') {
         btn('−', T.canRemove(t.id), () => T.remove(t.id));
         btn('+', T.canAdd(t.id), () => T.add(t.id));
+        if (inWave && pts > 0) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else if (pts > 0) {
         btn(G.t('talents.remove'), T.canRemove(t.id), () => T.remove(t.id));
+        if (inWave) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else if (T.canSwitchTo(t.id)) {
         btn(G.t('talents.switch'), true, () => T.switchTo(t.id));
+      } else if (unlocked && T.tierPoints(info.tree, info.tierIndex) > 0) {
+        btn(G.t('talents.switch'), false, () => false); // Ebene belegt, Tausch nur zwischen den Wellen
+        if (inWave) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else {
         btn(G.t('talents.choose'), T.canAdd(t.id), () => T.add(t.id));
+        if (inWave && T.canAdd(t.id)) note = el('p', 'skill-lock', G.t('talents.chooseInWave'));
       }
       box.appendChild(actions);
+      if (note) box.appendChild(note);
+      if (tier.kind !== 'split') box.appendChild(el('p', 'muted small', G.t('talents.choiceRule')));
+      box.appendChild(G.controlText.element('p', 'muted small pad-hint', 'talentPad'));
       return box;
     }
 
@@ -575,7 +650,7 @@
       card.appendChild(this._cardHeader(def.icon, def.name, rank, def.maxRank));
       card.appendChild(el('p', 'skill-desc', def.description));
       if (!unlocked) {
-        card.appendChild(el('p', 'skill-lock', G.t('skills.unlockAt', { level: def.unlockLevel })));
+        card.appendChild(el('p', 'skill-lock', def.ultimate ? G.t('skills.ultimateLocked') : G.t('skills.unlockAt', { level: def.unlockLevel })));
       }
       const stats = rank > 0 ? t.getAbilityStats(def.id) : t.previewStats(def.id, 1);
       card.appendChild(el('p', 'skill-stats', (rank > 0 ? G.t('skills.currentStats', { stats: summarize(def, stats) }) : G.t('skills.rank1Stats', { stats: summarize(def, stats) }))));
@@ -589,11 +664,14 @@
       card.appendChild(this._milestones(def.milestones, rank));
 
       const actions = el('div', 'skill-actions');
-      if (rank > 0) {
+      if (rank > 0 && def.ultimate) {
+        actions.appendChild(G.controlText.element('span', 'muted', 'ultimateSlot'));
+      } else if (rank > 0) {
         const equip = el('div', 'skill-equip');
         equip.appendChild(el('span', 'muted', G.t('skills.slot')));
         for (let i = 0; i < t.slots.length; i++) {
-          const b = el('button', t.slots[i] === def.id ? 'slot-btn active' : 'slot-btn', SLOT_KEYS[i]);
+          const b = G.controlText.element('button', t.slots[i] === def.id ? 'slot-btn active' : 'slot-btn', 'slotKey', i);
+          b.dataset.ability = def.id;
           b.type = 'button';
           b.addEventListener('click', () => {
             t.equip(def.id, i);

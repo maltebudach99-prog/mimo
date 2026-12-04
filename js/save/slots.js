@@ -1,0 +1,389 @@
+// Spielstand-Plätze (ab 0.4): Schlüssel je Platz, einmalige Sicherung, schreibgeschützte Vorschau, Verwaltung.
+// Reine Speicher-Logik ohne DOM – der Titelbildschirm (Etappe 0b) nutzt genau diese Funktionen.
+//
+// Geschrieben wird nur in: select(), ensurePreBackup(), ensureGlobal(), copy(), remove(), restoreBackup(), importTo(),
+// rename(), restorePreBackup(), updateGlobal(). Alles andere (preview, list, rawText, globalData …) liest nur.
+// Der gerade gespielte Platz gehört dem SaveManager: Verwaltungsfunktionen lehnen ihn ab.
+(function () {
+  'use strict';
+  const G = (window.G = window.G || {});
+  const F = G.SaveFormat;
+
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+  // Kurzfassung eines Spielstands (Vorschau, Kopf der .mbsave-Datei; nur Anzeige)
+  G.summarizeSave = function summarizeSave(data) {
+    const kills = (data.progression && data.progression.bossKills) || {};
+    return {
+      classId: data.player && G.classes[data.player.classId] ? data.player.classId : null,
+      level: data.progression ? data.progression.level : 0,
+      wave: data.waves ? data.waves.wave : 0,
+      world: data.worlds && G.worldData.byId[data.worlds.current] ? data.worlds.current : null,
+      prestige: data.prestige ? data.prestige.level || 0 : 0,
+      name: data.stats && typeof data.stats.playerName === 'string' ? data.stats.playerName : '',
+      playTime: data.meta && Number.isFinite(data.meta.playTime) ? data.meta.playTime : 0,
+      // Welten mit besiegtem Endboss (teilen sich zwei Welten einen Boss, zählt er nur für die erste)
+      bosses: G.worldData.worlds.filter((w, i, all) => kills[w.boss] > 0 && all.findIndex((x) => x.boss === w.boss) === i).map((w) => w.id),
+    };
+  };
+
+  class SaveSlots {
+    // config: G.config.save; activeSlot: () => Nummer des gespielten Platzes oder null
+    constructor({ gameId, config, migrations, storage, summarize, activeSlot }) {
+      this.gameId = gameId;
+      this.config = config;
+      this.migrations = migrations;
+      this.storage = storage;
+      this.summarize = summarize || null;
+      this.activeSlot = activeSlot || (() => null);
+      this.count = config.slotKeys.length;
+    }
+
+    keys(slot) {
+      const k = this.config.slotKeys[slot - 1];
+      if (!k) throw new Error(`Platz ${slot} gibt es nicht.`);
+      return k;
+    }
+
+    _get(key) {
+      return this.storage ? this.storage.getItem(key) : null;
+    }
+
+    _set(key, text) {
+      try {
+        this.storage.setItem(key, text);
+      } catch (err) {
+        throw new G.SaveError(G.t('slots.writeFailed'));
+      }
+    }
+
+    // ---------- Gewählter Platz, einmalige Sicherung ----------
+
+    _meta() {
+      try {
+        const m = JSON.parse(this._get(this.config.slotsKey));
+        return isObject(m) ? m : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    _setMeta(changes) {
+      const text = JSON.stringify(Object.assign(this._meta(), changes));
+      if (text === this._get(this.config.slotsKey)) return;
+      try {
+        this.storage.setItem(this.config.slotsKey, text);
+      } catch (err) {
+        // nur Komfort (gewählter Platz) bzw. Merker – die Sicherung selbst wird nie doppelt geschrieben
+      }
+    }
+
+    selected() {
+      const s = this._meta().selected;
+      return Number.isInteger(s) && s >= 1 && s <= this.count ? s : 1;
+    }
+
+    select(slot) {
+      this.keys(slot);
+      if (this.storage) this._setMeta({ selected: slot });
+    }
+
+    // Einmalig vor dem ersten Schreiben durch 0.4: Rohtext von Platz 1 wegsichern, danach nie überschreiben.
+    // 'done' = angelegt, 'none' = nicht (mehr) nötig, 'failed' = Speicher voll (nichts schreiben, Nutzer fragen)
+    ensurePreBackup() {
+      if (!this.storage || this._meta().preBackup) return 'none';
+      const raw = this._get(this.keys(1).storageKey);
+      let status = 'none';
+      if (raw !== null && this._get(this.config.preBackupKey) === null && !this._isCurrentFormat(raw)) {
+        try {
+          this.storage.setItem(this.config.preBackupKey, raw);
+        } catch (err) {
+          return 'failed';
+        }
+        status = 'done';
+      }
+      this._setMeta({ preBackup: true });
+      return status;
+    }
+
+    _isCurrentFormat(raw) {
+      try {
+        return JSON.parse(raw).version >= 14; // 14 = erstes Format von 0.4
+      } catch (err) {
+        return false; // unlesbar: erst recht aufheben
+      }
+    }
+
+    preBackupText() {
+      return this._get(this.config.preBackupKey);
+    }
+
+    // ---------- Gerätestand ----------
+
+    // Gespeicherter Gerätestand; fehlt er (erster Start mit 0.4), abgeleitet aus dem ersten lesbaren Platz. Schreibt nichts.
+    globalData() {
+      try {
+        const g = JSON.parse(this._get(this.config.globalKey));
+        if (isObject(g) && g.game === this.gameId && isObject(g.data)) return g.data;
+      } catch (err) {
+        // unlesbar → neu ableiten
+      }
+      for (let slot = 1; slot <= this.count; slot++) {
+        const save = this.read(slot).save;
+        if (!save) continue;
+        const { settings, leaderboard, patchnotes } = save.data;
+        const out = {};
+        if (settings) out.settings = settings;
+        if (leaderboard) out.leaderboard = { runs: leaderboard.runs, nextId: leaderboard.nextId };
+        if (patchnotes) out.patchnotes = patchnotes;
+        return out;
+      }
+      return null;
+    }
+
+    // Vor dem Laden eines Platzes: Gerätestand anlegen, falls er fehlt
+    ensureGlobal() {
+      if (!this.storage) return;
+      const data = this.globalData();
+      if (data) this._writeGlobal(data);
+    }
+
+    // Einzelne Werte ändern, ohne dass ein Platz gespielt wird (Einstellungen/gesehene Patchnotes auf dem Titelbildschirm)
+    updateGlobal(changes) {
+      if (this.storage) this._writeGlobal(Object.assign({}, this.globalData(), changes));
+    }
+
+    _writeGlobal(data) {
+      let stored = null;
+      try {
+        stored = JSON.parse(this._get(this.config.globalKey));
+      } catch (err) {
+        // unlesbar → ersetzen
+      }
+      if (isObject(stored) && stored.format > F.GLOBAL_FORMAT) return;
+      const text = JSON.stringify({ game: this.gameId, format: F.GLOBAL_FORMAT, data });
+      if (text === this._get(this.config.globalKey)) return;
+      try {
+        this.storage.setItem(this.config.globalKey, text);
+      } catch (err) {
+        // Speicher voll: jeder Platz enthält dieselben Werte noch einmal
+      }
+    }
+
+    // Der laufende Ranglisten-Eintrag eines gelöschten/ersetzten Platzes ist beendet (bleibt in der Liste)
+    _endRuns(slot) {
+      const data = this.globalData();
+      if (!data || !data.leaderboard || !Array.isArray(data.leaderboard.runs)) return;
+      const runs = data.leaderboard.runs.map((r) => (r && r.slot === slot ? Object.assign({}, r, { slot: null }) : r));
+      this._writeGlobal(Object.assign({}, data, { leaderboard: Object.assign({}, data.leaderboard, { runs }) }));
+    }
+
+    // ---------- Lesen (verändert nie etwas) ----------
+
+    rawText(slot) {
+      return this._get(this.keys(slot).storageKey);
+    }
+
+    // { status: 'empty'|'ok'|'newer'|'unreadable', save } – save ist eine migrierte Kopie, nur bei 'ok'
+    read(slot) {
+      return this._readText(this.rawText(slot));
+    }
+
+    _readText(raw) {
+      if (raw === null) return { status: 'empty', save: null };
+      let parsed = null;
+      try {
+        parsed = JSON.parse(raw);
+        F.validateSave(parsed, this.gameId);
+        const r = F.migrateSave(parsed, this.migrations.CURRENT_VERSION, this.migrations.steps);
+        F.validateSave(r.save, this.gameId);
+        return { status: 'ok', save: r.save };
+      } catch (err) {
+        return { status: F.isNewerSave(parsed, this.gameId, this.migrations.CURRENT_VERSION) ? 'newer' : 'unreadable', save: null };
+      }
+    }
+
+    // Angaben für die Platz-Karte. save: migrierte Kopie (z. B. für das Aussehen der Figur)
+    // vacant: leer oder nur geöffnet, ohne je eine Klasse zu wählen („Neues Spiel“)
+    preview(slot) {
+      return Object.assign({ slot, hasBackup: this._get(this.keys(slot).backupKey) !== null }, this._previewText(this.rawText(slot)));
+    }
+
+    backupPreview(slot) {
+      return this._previewText(this._get(this.keys(slot).backupKey));
+    }
+
+    // Einmalige Sicherung von vor 0.4: wie preview(), null = gibt es nicht
+    preBackupPreview() {
+      const raw = this.preBackupText();
+      return raw === null ? null : this._previewText(raw);
+    }
+
+    _previewText(raw) {
+      const { status, save } = this._readText(raw);
+      const out = { status, save, summary: null, savedAt: null, protectedItems: 0, vacant: status === 'empty' || this._isVacant(save) };
+      if (!save) return out;
+      out.savedAt = save.savedAt || null;
+      try {
+        if (this.summarize) out.summary = this.summarize(save.data);
+        const items = save.data.inventory && Array.isArray(save.data.inventory.items) ? save.data.inventory.items : [];
+        out.protectedItems = items.filter((i) => i && (i.rarity === 'legendary' || i.rarity === 'mimo')).length;
+      } catch (err) {
+        out.status = 'unreadable';
+        out.save = null;
+      }
+      return out;
+    }
+
+    _isVacant(save) {
+      if (!save || (save.data.player && save.data.player.classId)) return false;
+      const { mastery, inventory, progression } = save.data;
+      const has = (v) => Array.isArray(v) && v.length > 0;
+      return !(mastery && mastery.classes && Object.keys(mastery.classes).length) && !has(inventory && inventory.items) && !(progression && progression.level > 1);
+    }
+
+    // Alten Text als Sicherung des Platzes ablegen. Ein leerer oder unlesbarer Stand verdrängt keine lesbare Sicherung.
+    _backup(slot, raw) {
+      const key = this.keys(slot).backupKey;
+      const old = this._readText(raw);
+      const worse = old.status === 'unreadable' || this._isVacant(old.save);
+      if (worse && ['ok', 'newer'].includes(this._readText(this._get(key)).status)) return;
+      this._set(key, raw);
+    }
+
+    list() {
+      const out = [];
+      for (let slot = 1; slot <= this.count; slot++) out.push(this.preview(slot));
+      return out;
+    }
+
+    // ---------- Verwalten ----------
+
+    _editable(slot) {
+      this.keys(slot);
+      if (this.activeSlot() === slot) throw new G.SaveError(G.t('slots.active'));
+      if (!this.storage) throw new G.SaveError(G.t('saveError.noStorageSave'));
+    }
+
+    _readable(slot) {
+      const r = this.read(slot);
+      if (r.status === 'empty') throw new G.SaveError(G.t('slots.empty'));
+      if (!r.save) throw new G.SaveError(G.t('saveError.corruptStored'));
+      return r.save;
+    }
+
+    // Spielstand in einen Platz schreiben. Belegter Platz nur mit overwrite; er liegt danach als Sicherung des Platzes vor.
+    _put(slot, save, overwrite) {
+      const k = this.keys(slot);
+      const old = this._get(k.storageKey);
+      if (old !== null && !overwrite && !this._isVacant(this._readText(old).save)) throw new G.SaveError(G.t('slots.occupied'));
+      const oldBackup = this._get(k.backupKey);
+      if (old !== null) this._backup(slot, old);
+      try {
+        this._set(k.storageKey, JSON.stringify(save));
+      } catch (err) {
+        // Platz ist unverändert, die vorherige Sicherung zurücklegen
+        if (old !== null && oldBackup !== null) this._set(k.backupKey, oldBackup);
+        else if (old !== null) this.storage.removeItem(k.backupKey);
+        throw err;
+      }
+      if (old !== null) this._endRuns(slot);
+    }
+
+    // Kopie bekommt beim ersten Spielen einen eigenen Ranglisten-Eintrag
+    copy(from, to, { overwrite = false } = {}) {
+      if (from === to) throw new Error('Quelle und Ziel sind gleich.');
+      this._editable(to);
+      const save = this._readable(from);
+      const lb = save.data.leaderboard;
+      if (lb) lb.currentRunId = null;
+      this._put(to, save, overwrite);
+    }
+
+    // Import prüfen, ohne etwas zu ändern: wirft SaveError, sonst Angaben wie preview()
+    inspect(text) {
+      const parsed = F.parseSaveText(text);
+      F.validateSave(parsed, this.gameId);
+      const { save } = F.migrateSave(parsed, this.migrations.CURRENT_VERSION, this.migrations.steps);
+      F.validateSave(save, this.gameId);
+      return this._previewText(JSON.stringify(save));
+    }
+
+    // Prüft wie ein Import im Spiel (Format, Prüfsumme, Migration). Wirft SaveError, ohne etwas zu ändern.
+    importTo(slot, text, { overwrite = false } = {}) {
+      this._editable(slot);
+      const { save } = this.inspect(text);
+      this.ensureGlobal(); // Gerätestand vorher festhalten: Einstellungen bleiben wie auf dem Gerät
+      this._put(slot, save, overwrite);
+    }
+
+    // Export eines Platzes im Format der .mbsave-Datei
+    exportString(slot, gameVersion) {
+      const save = this._readable(slot);
+      const summary = this.summarize ? this.summarize(save.data) : null;
+      return F.MBSAVE_PREFIX + G.base64.encode(JSON.stringify(F.buildEnvelope(save, gameVersion, summary)));
+    }
+
+    rename(slot, name) {
+      this._editable(slot);
+      const save = this._readable(slot);
+      if (!save.data.stats) save.data.stats = {};
+      save.data.stats.playerName = G.cleanPlayerName(name) || G.questData.defaultName;
+      this._set(this.keys(slot).storageKey, JSON.stringify(save));
+    }
+
+    // Löschen: Der Stand bleibt als Sicherungskopie des Platzes, außer withBackup („Sicherungskopie auch löschen“) –
+    // dann verschwindet auch sie, bei Platz 1 zusätzlich die einmalige Sicherung von vor 0.4.
+    // Andere Plätze, Einstellungen und Rangliste bleiben.
+    remove(slot, { withBackup = false } = {}) {
+      this._editable(slot);
+      const k = this.keys(slot);
+      const raw = this._get(k.storageKey);
+      this.ensureGlobal(); // Einstellungen und Rangliste nicht mit dem letzten Platz verlieren
+      if (withBackup) {
+        this.storage.removeItem(k.backupKey);
+        if (slot === 1) {
+          this.storage.removeItem(this.config.preBackupKey);
+          this._setMeta({ preBackup: true });
+        }
+      } else if (raw !== null) {
+        this._backup(slot, raw);
+      }
+      this.storage.removeItem(k.storageKey);
+      this._endRuns(slot);
+    }
+
+    // Einmalige Sicherung von vor 0.4 zurück in Platz 1. Der aktuelle Stand wird vorher zur Sicherungskopie des Platzes,
+    // die Sicherung von vor 0.4 bleibt liegen.
+    restorePreBackup() {
+      this._editable(1);
+      const { status, save } = this._readText(this.preBackupText());
+      if (status === 'empty') throw new G.SaveError(G.t('saveError.noBackup'));
+      if (!save) throw new G.SaveError(G.t('saveError.corruptStored'));
+      this.ensureGlobal();
+      this._put(1, save, true);
+    }
+
+    // Tauscht Platz und Sicherung (leerer Platz: Sicherung wird zum Spielstand)
+    restoreBackup(slot) {
+      this._editable(slot);
+      const k = this.keys(slot);
+      const backup = this._get(k.backupKey);
+      if (backup === null) throw new G.SaveError(G.t('saveError.noBackup'));
+      if (!this._readText(backup).save) throw new G.SaveError(G.t('saveError.corruptStored'));
+      const raw = this._get(k.storageKey);
+      this._set(k.storageKey, backup);
+      if (raw === null) this.storage.removeItem(k.backupKey);
+      else {
+        try {
+          this._set(k.backupKey, raw);
+        } catch (err) {
+          this._set(k.storageKey, raw); // zurück auf den Stand davor
+          throw err;
+        }
+      }
+    }
+  }
+
+  G.SaveSlots = SaveSlots;
+})();

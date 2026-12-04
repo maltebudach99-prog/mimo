@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests: Steuerung (Aktionen, Belegung, Controller)</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; background: #0d1117; color: #e6edf3; padding: 24px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { width: 1280px; height: 720px; border: 1px solid #30363d; }
+  </style>
+</head>
+<body>
+  <h1>Steuerung</h1>
+  <div id="summary"></div>
+  <ul id="results"></ul>
+  <script src="save-keys.js"></script>
+  <script src="fixtures/save-v0.3-kuenstlich.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const near = (a, b, e, msg) => assert(Math.abs(a - b) <= e, `${msg}: ${a} ≠ ${b}`);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    SaveKeys.isolate();
+    const frame = document.createElement('iframe');
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    let W = null;
+    for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    const G = W && W.G;
+    const g = G && G.game;
+    const doc = W && W.document;
+    const tick = async () => { await wait(30); if (pads.length) P.poll(); }; // MutationObserver und Promises abwarten, ein Bild ohne Eingabe
+    const errors = [];
+    if (W) W.addEventListener('error', (e) => errors.push(e.message));
+    const key = (code, type = 'keydown', opt) => { const e = new W.KeyboardEvent(type, Object.assign({ code, bubbles: true, cancelable: true }, opt)); (doc.activeElement || doc.body).dispatchEvent(e); return e; };
+    const C = G && G.controls;
+    const D = G && G.controlData;
+
+    await test('Spiel startet, Klasse gewählt', () => {
+      assert(g, 'Spiel nicht geladen');
+      g.title.play(1);
+      [...doc.querySelectorAll('#class-cards button')].find((b) => b.textContent === `${G.classes.mage.name} wählen`).click();
+      assert(g.player.classId === 'mage' && !g.loop.paused, 'läuft nicht');
+    });
+
+    await test('Keine festen Tasten mehr im Spielcode (nur js/data/controls.js)', async () => {
+      const files = [...doc.querySelectorAll('script[src]')].map((s) => s.getAttribute('src')).filter((s) => s.startsWith('js/') && s !== 'js/data/controls.js' && !s.startsWith('js/data/lang/'));
+      const bad = [];
+      const patterns = [/\be\.(code|key)\s*[=!]==/, /\[\s*(e|ev|event)\.(code|key)\s*\]/, /['"](Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Escape|Numpad\w+|F\d{1,2}|Space|Enter)['"]/, /\b(Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Escape)\s*:/, /\.(keyCode|which)\b/];
+      for (const f of files) {
+        const text = await new Promise((ok, fail) => { const x = new XMLHttpRequest(); x.open('GET', '../' + f); x.onload = () => ok(x.responseText); x.onerror = () => fail(new Error('nicht lesbar: ' + f)); x.send(); });
+        assert(text.length > 50, 'leer: ' + f);
+        // e.key beim storage-Ereignis ist ein Speicherschlüssel, keine Taste
+        text.split('\n').forEach((line, i) => { if (!line.includes('saveManager.storageKey') && patterns.some((p) => p.test(line.replace(/\/\/.*$/, '')))) bad.push(`${f}:${i + 1}`); });
+      }
+      assert(!bad.length, bad.join(', '));
+      return `${files.length} Dateien`;
+    });
+
+    await test('Standardbelegung: gleiche Tasten wie bisher, keine Widersprüche', () => {
+      const old = { moveUp: 'KeyW,ArrowUp', moveDown: 'KeyS,ArrowDown', moveLeft: 'KeyA,ArrowLeft', moveRight: 'KeyD,ArrowRight', ability1: 'Digit1,KeyQ', ability2: 'Digit2,KeyE', ability3: 'Digit3,KeyR', ability4: 'Digit4,KeyF', ultimate: 'Digit5,KeyG', menuSkills: 'KeyK', menuInventory: 'KeyI', menuShop: 'KeyB', menuJournal: 'KeyJ', menuWorlds: 'KeyM', menuCompanions: 'KeyC', menuCrafting: 'KeyH', menuPrestige: 'KeyP', menuPatchnotes: 'KeyN', menuSettings: 'KeyO', tabNext: 'KeyT', back: 'Escape', debug: 'F3' };
+      for (const a of Object.keys(old)) assert(C.keys(a).join() === old[a], a + ': ' + C.keys(a));
+      const pad = { attack: 'RT', ability1: 'LT', ability2: 'LB', ability3: 'RB', ability4: 'A', ultimate: 'Y', back: 'B', pause: 'Menu', menuOverview: 'View', menuSkills: 'Up', menuInventory: 'Right', menuShop: 'Down', menuJournal: 'Left', tabPrev: 'LB', tabNext: 'RB', itemAction: 'X' };
+      for (const a of Object.keys(pad)) assert(C.pad(a).join() === pad[a], a + ': ' + C.pad(a));
+      for (const d of ['keys', 'pad']) assert(!C.conflicts(d).length, d + ': ' + JSON.stringify(C.conflicts(d)));
+      assert(D.abilityActions.indexOf('ultimate') === G.abilityData.ULTIMATE_SLOT, 'Platz der Ultimativen');
+    });
+
+    await test('Tastatur: jedes Menü öffnet und schließt mit seiner Taste, Esc schließt und öffnet die Pause', () => {
+      const menus = { KeyK: g.skillMenu, KeyI: g.inventoryMenu, KeyB: g.shopMenu, KeyJ: g.journalMenu, KeyM: g.worldMenu, KeyC: g.companionMenu, KeyH: g.craftingMenu, KeyP: g.prestigeMenu, KeyN: g.patchNotesMenu, KeyO: g.saveMenu };
+      for (const code of Object.keys(menus)) {
+        doc.activeElement.blur();
+        key(code);
+        assert(menus[code].isOpen && g.loop.paused, code + ' öffnet nicht');
+        doc.activeElement.blur();
+        key(code);
+        assert(!menus[code].isOpen && !g.loop.paused, code + ' schließt nicht');
+        key(code);
+        doc.activeElement.blur();
+        key('Escape');
+        if (code === 'KeyO') key('Escape'); // Einstellungen → Pausenmenü → zu
+        assert(!menus[code].isOpen && !g.loop.paused, code + ': Esc');
+      }
+      key('Escape');
+      assert(g.saveMenu.isOpen && g.loop.paused, 'Esc öffnet die Pause nicht');
+      key('Escape');
+      assert(!g.saveMenu.isOpen && !g.loop.paused, 'Esc schließt die Pause nicht');
+      key('KeyK');
+      const tab = g.skillMenu.tab;
+      key('KeyT');
+      assert(g.skillMenu.tab !== tab, 'Reiter mit T');
+      key('KeyK');
+    });
+
+    await test('Tastatur und Maus im Kampf: Bewegung, Fähigkeiten, Angriff', () => {
+      doc.activeElement.blur();
+      for (const [code, x, y] of [['KeyW', 0, -1], ['ArrowDown', 0, 1], ['KeyA', -1, 0], ['ArrowRight', 1, 0]]) {
+        key(code);
+        const a = g.input.readMoveAxis();
+        assert(a.x === x && a.y === y, code);
+        key(code, 'keyup');
+      }
+      const cast = [];
+      const orig = g.abilities.queueCast;
+      g.abilities.queueCast = (s) => cast.push(s);
+      for (const code of ['Digit1', 'KeyE', 'KeyR', 'Digit4', 'Digit5', 'KeyG']) key(code);
+      key('KeyQ', 'keydown', { repeat: true });
+      g.abilities.queueCast = orig;
+      assert(cast.join() === '0,1,2,3,4,4', cast.join());
+      g.input.clear();
+      assert(!g.input.attackHeld(), 'Angriff ohne Taste');
+      g.input.mouse.leftDown = true;
+      assert(g.input.attackHeld(), 'Maus');
+      g.input.clear();
+    });
+
+    await test('Eigene Belegung wirkt; Unbekanntes, Festes und Widersprüche werden verworfen', () => {
+      C.setBindings({ keys: { menuSkills: ['KeyZ'], attack: ['Space'], quatsch: ['KeyX'], back: ['KeyV'], ability1: 'KeyU', ability2: [5] }, pad: { ultimate: ['RS'], ability1: ['Z'] } });
+      assert(JSON.stringify(C.bindings) === '{"keys":{"attack":["Space"],"menuSkills":["KeyZ"]},"pad":{"ultimate":["RS"]}}', JSON.stringify(C.bindings));
+      key('KeyK');
+      assert(!g.skillMenu.isOpen, 'alte Taste wirkt noch');
+      key('KeyZ');
+      assert(g.skillMenu.isOpen, 'neue Taste wirkt nicht');
+      key('KeyZ');
+      key('Space');
+      assert(g.input.attackHeld(), 'Angriff auf Leertaste');
+      key('Space', 'keyup');
+      assert(!g.input.attackHeld() && C.keys('back').join() === 'Escape', 'loslassen/fest');
+      // gleiche Taste im selben Bereich → Standard für dieses Gerät, das andere Gerät behält seine Änderung
+      C.setBindings({ keys: { ability1: ['KeyK'] }, pad: { ultimate: ['RS'] } });
+      assert(C.keys('ability1').join() === 'Digit1,KeyQ' && C.pad('ultimate').join() === 'RS', 'Widerspruch');
+      for (const bad of [null, 7, 'x', [], { keys: null, pad: [] }, { keys: { toString: ['KeyX'] } }]) { C.setBindings(bad); assert(JSON.stringify(C.bindings) === '{}', JSON.stringify(bad)); }
+    });
+
+    await test('Speicherformat 16: Belegung, Zielhilfe, Totzone, Vibration mit Standardwerten; Ungültiges wird ersetzt', () => {
+      const M = G.saveMigrations;
+      const mig = (settings) => G.SaveFormat.migrateSave({ game: G.config.gameId, version: 15, data: settings === undefined ? {} : { settings } }, 16, M.steps).save.data.settings;
+      assert(M.CURRENT_VERSION >= 16, 'Version');
+      assert(JSON.stringify(mig({ quality: 'low' })) === '{"quality":"low","bindings":{},"aimAssist":true,"deadzone":0.2,"vibration":true}', JSON.stringify(mig({ quality: 'low' })));
+      const own = mig({ bindings: { keys: { menuSkills: ['KeyZ'] } }, aimAssist: false, deadzone: 0.3, vibration: false });
+      assert(own.bindings.keys.menuSkills[0] === 'KeyZ' && !own.aimAssist && own.deadzone === 0.3 && !own.vibration, 'eigene Werte');
+      assert(mig(undefined).deadzone === 0.2 && JSON.stringify(mig({ bindings: [1] }).bindings) === '{}', 'fehlend/ungültig');
+    });
+
+    await test('Belegung und Controller-Werte überleben Speichern und Laden, gelten für das Gerät und überstehen „Zurücksetzen“', () => {
+      const S = g.settings;
+      S.set('bindings', { keys: { menuSkills: ['KeyZ'], quatsch: ['KeyX'] } });
+      S.set('aimAssist', false);
+      S.set('deadzone', 0.3);
+      S.set('vibration', false);
+      assert(C.keys('menuSkills').join() === 'KeyZ', 'wirkt nicht sofort');
+      g.saveManager.save('test');
+      const slot = JSON.parse(localStorage.getItem(G.config.save.storageKey)).data.settings;
+      const device = JSON.parse(localStorage.getItem(G.config.save.globalKey)).data.settings;
+      for (const d of [slot, device]) assert(JSON.stringify(d.bindings) === '{"keys":{"menuSkills":["KeyZ"]}}' && d.aimAssist === false && d.deadzone === 0.3 && d.vibration === false, JSON.stringify(d));
+      S.set('bindings', {});
+      S.set('deadzone', 0.2);
+      assert(C.keys('menuSkills').join() === 'KeyK', 'zurück auf Standard');
+      g.saveManager.load();
+      assert(C.keys('menuSkills').join() === 'KeyZ' && S.get('deadzone') === 0.3 && !S.get('aimAssist') && !S.get('vibration'), 'nach dem Laden');
+      S.set('bindings', null);
+      assert(JSON.stringify(S.get('bindings')) === '{}', 'null');
+      S.set('aimAssist', true);
+      S.set('deadzone', 0.2);
+      S.set('vibration', true);
+      g.saveManager.save('test');
+      assert(!g.loop.paused, 'pausiert: ' + [...g.loop.pauseReasons]);
+    });
+
+    // ---------- Simulierter Controller ----------
+    const P = g && g.gamepad;
+    let pads = [];
+    let focus = true;
+    const fake = (index = 0, mapping = 'standard') => ({ index, id: 'Test ' + index + mapping, connected: true, mapping, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), effects: [], vibrationActuator: null });
+    const set = (pad, name, v) => { pad.buttons[D.padButtons[name]] = { pressed: v > 0.5, value: v }; };
+    const tap = (pad, name) => { set(pad, name, 1); P.poll(); set(pad, name, 0); P.poll(); };
+    let pad = null;
+    if (P) {
+      P.source = () => pads;
+      P.hasFocus = () => focus;
+      g.loop.onFrame = null; // nur noch von Hand abfragen
+      g.waves.update = () => {};
+      g.enemySystem.clear();
+    }
+
+    await test('Controller: wird pro Bild abgefragt (auch in Pausen), nicht in der Logik', () => {
+      let n = 0;
+      g.loop.onFrame = () => n++;
+      const raf = W.requestAnimationFrame;
+      W.requestAnimationFrame = () => 0;
+      const paused = g.loop.paused;
+      g.loop.setPaused(true, 'test');
+      g.loop._frame(g.loop.lastTime + 100);
+      g.loop.setPaused(false, 'test');
+      g.loop._frame(g.loop.lastTime + 100);
+      W.requestAnimationFrame = raf;
+      g.loop.onFrame = null;
+      assert(n === 2 && !paused, 'Aufrufe: ' + n);
+      g.loop.rafId = W.requestAnimationFrame(g.loop._frame);
+    });
+
+    await test('Controller: Verbinden, linker Stick mit Totzone, Tastatur hat Vorrang, Loslassen stoppt', () => {
+      pad = fake();
+      pads = [null, pad];
+      P.poll();
+      assert(P.index === -1, 'unbenutzter Controller übernimmt');
+      tap(pad, 'X');
+      assert(P.index === 0, 'nicht erkannt');
+      const axis = () => { P.poll(); const a = g.input.readMoveAxis(); return [a.x, a.y]; };
+      pad.axes = [0.15, 0.1, 0, 0];
+      assert(axis().join() === '0,0' && !g.input.virtualAxis.active, 'Totzone');
+      pad.axes = [0.6, 0, 0, 0];
+      near(axis()[0], 0.5, 1e-9, 'halbe Auslenkung');
+      pad.axes = [0.8, -0.8, 0, 0];
+      const d = axis();
+      near(Math.hypot(d[0], d[1]), 1, 1e-9, 'schräg höchstens 1');
+      g.settings.set('deadzone', 0.5);
+      pad.axes = [0.45, 0, 0, 0];
+      assert(axis()[0] === 0, 'größere Totzone');
+      g.settings.set('deadzone', 0.2);
+      pad.axes = [1, 0, 0, 0];
+      key('KeyA');
+      assert(axis()[0] === -1, 'Tastatur ohne Vorrang');
+      key('KeyA', 'keyup');
+      pad.axes = [0, 0, 0, 0];
+      assert(axis()[0] === 0 && !g.input.virtualAxis.active, 'läuft weiter');
+      // Touch-Joystick bleibt unberührt, solange der Stick ruht
+      g.input.virtualAxis.active = true;
+      g.input.virtualAxis.x = 0.7;
+      assert(axis()[0] === 0.7, 'Touch überschrieben');
+      g.input.virtualAxis.active = false;
+      g.input.virtualAxis.x = 0;
+    });
+
+    await test('Controller: Knöpfe lösen einmal aus, RT hält den Angriff, ohne Fokus und in Pausen nichts', () => {
+      const cast = [];
+      const orig = g.abilities.queueCast;
+      g.abilities.queueCast = (s) => cast.push(s);
+      for (const b of ['LT', 'LB', 'RB', 'A', 'Y']) { set(pad, b, 1); P.poll(); P.poll(); set(pad, b, 0); P.poll(); }
+      assert(cast.join() === '0,1,2,3,4', cast.join());
+      tap(pad, 'X');
+      tap(pad, 'B');
+      assert(cast.length === 5 && !g.loop.paused, 'X/B tun im Kampf nichts');
+      set(pad, 'RT', 0.2);
+      P.poll();
+      assert(!g.input.attackHeld(), 'Auslöser zu früh');
+      set(pad, 'RT', 0.6);
+      P.poll();
+      assert(g.input.attackHeld(), 'Angriff');
+      focus = false;
+      set(pad, 'A', 1);
+      P.poll();
+      assert(!g.input.attackHeld() && cast.length === 5, 'ohne Fokus');
+      focus = true;
+      P.poll();
+      assert(cast.length === 5 && g.input.attackHeld(), 'gehaltener Knopf löst nach dem Fokus aus');
+      set(pad, 'A', 0);
+      g.saveMenu.open();
+      P.poll();
+      set(pad, 'LT', 1);
+      P.poll();
+      set(pad, 'LT', 0);
+      P.poll();
+      assert(!g.input.attackHeld() && cast.length === 5, 'in der Pause');
+      g.saveMenu.close();
+      set(pad, 'RT', 0);
+      P.poll();
+      g.abilities.queueCast = orig;
+    });
+
+    await test('Controller: Menü-Taste öffnet und schließt die Pause, schließt auch andere Menüs und Abfragen', () => {
+      tap(pad, 'Menu');
+      assert(g.saveMenu.isOpen && g.loop.paused, 'öffnet nicht');
+      tap(pad, 'Menu');
+      assert(!g.saveMenu.isOpen && !g.loop.paused, 'schließt nicht');
+      g.skillMenu.open();
+      tap(pad, 'Menu');
+      assert(!g.skillMenu.isOpen && !g.saveMenu.isOpen && !g.loop.paused, 'anderes Menü');
+      g.saveMenu.open();
+      G.confirmDialog({ title: 'T', text: 'T', confirmLabel: 'T' });
+      tap(pad, 'Menu');
+      assert(!G.confirmDialog.isOpen() && g.saveMenu.isOpen, 'Abfrage');
+      tap(pad, 'Menu');
+      assert(!g.loop.paused, 'Ende');
+    });
+
+    await test('Controller: rechter Stick zielt (Auslenkung = Entfernung), Maus und Controller wechseln sich ab', () => {
+      const p = g.player;
+      const A = { x: 0, y: 0 };
+      g.settings.set('aimAssist', false);
+      const aim = () => { P.poll(); P.aimPoint(p, g.combat.targetGroups, A); return [A.x - p.x, A.y - p.y]; };
+      pad.axes = [0, 0, 0, -1];
+      let v = aim();
+      near(v[0], 0, 1e-6, 'oben x');
+      near(v[1], -D.pad.aimMax, 1e-6, 'volle Entfernung');
+      pad.axes = [0, 0, 0.6, 0];
+      v = aim();
+      near(v[0], D.pad.aimMin + 0.5 * (D.pad.aimMax - D.pad.aimMin), 1e-6, 'halbe Entfernung');
+      pad.axes = [0, 0, 0, 0];
+      near(aim()[0], D.pad.aimIdle, 1e-6, 'Richtung bleibt');
+      pad.axes = [0, 1, 0, 0];
+      near(aim()[1], D.pad.aimIdle, 1e-6, 'Laufrichtung');
+      pad.axes = [0, 0, 1, 0];
+      P.poll();
+      assert(g.input.aimSource === 'pad', 'Quelle Controller');
+      g.loop.update(1 / 60);
+      near(p.aimAngle, 0, 0.02, 'Figur zielt');
+      const move = (x) => W.dispatchEvent(new W.MouseEvent('mousemove', { clientX: x, clientY: 50 }));
+      pad.axes = [0, 0, 0, 0];
+      move(300);
+      assert(g.input.aimSource === 'mouse', 'Quelle Maus');
+      pad.axes = [0, 0, 1, 0];
+      P.poll();
+      move(300);
+      assert(g.input.aimSource === 'pad', 'Maus ohne Bewegung übernimmt');
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+    });
+
+    await test('Controller: Zielhilfe zieht höchstens 8°, nur nahe Ziele, abschaltbar', () => {
+      const p = g.player;
+      const A = { x: 0, y: 0 };
+      const at = (deg, dist = 300) => [[{ x: p.x + Math.cos(deg * Math.PI / 180) * dist, y: p.y + Math.sin(deg * Math.PI / 180) * dist, isAlive: () => true }]];
+      const angle = (groups) => { P.poll(); P.aimPoint(p, groups, A); return Math.atan2(A.y - p.y, A.x - p.x) * 180 / Math.PI; };
+      pad.axes = [0, 0, 1, 0];
+      g.settings.set('aimAssist', true);
+      near(angle(at(5)), 5 * D.pad.assistStrength, 1e-6, 'zieht zum Ziel');
+      near(angle(at(-7.9)), -7.9 * D.pad.assistStrength, 1e-6, 'andere Seite');
+      near(angle(at(9)), 0, 1e-6, 'über 8°');
+      near(angle(at(5, 900)), 0, 1e-6, 'zu weit weg');
+      let max = 0;
+      for (let d = -20; d <= 20; d += 0.5) max = Math.max(max, Math.abs(angle(at(d))));
+      assert(max <= 8, 'mehr als 8°: ' + max);
+      g.settings.set('aimAssist', false);
+      near(angle(at(5)), 0, 1e-6, 'abgeschaltet');
+      g.settings.set('aimAssist', true);
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+    });
+
+    await test('Controller: Schwarzes Loch landet je nach Stick-Auslenkung nah oder fern', () => {
+      g.progression.level = 60;
+      g.skillTree.sync();
+      g.talents.grants = () => ['blackHole'];
+      const cast = (v) => {
+        pad.axes = [0, 0, v, 0];
+        P.poll();
+        g.player.mana = g.player.maxMana;
+        g.abilities.cooldowns.blackHole = 0;
+        g.abilities.zones.releaseAll();
+        tap(pad, 'Y');
+        g.loop.update(1 / 60);
+        const z = g.abilities.zones.active.find((x) => x.id === 'blackHole');
+        assert(z, 'nicht gewirkt');
+        return z.x - g.player.x;
+      };
+      const far = cast(1), close = cast(0.3);
+      assert(far > 550 && close < 200, `${Math.round(close)} / ${Math.round(far)}`);
+      delete g.talents.grants;
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+      for (let i = 0; i < 20 && g.upgradeChoice.isOpen; i++) g.upgradeChoice.choose(g.upgrades.offer[0]);
+      return `${Math.round(close)} / ${Math.round(far)} px`;
+    });
+
+    await test('Controller: Vibration nur mit Controller, abschaltbar', () => {
+      const calls = [];
+      pad.vibrationActuator = { playEffect: (type, o) => { calls.push(o); return Promise.reject(new Error('getrennt')); } };
+      tap(pad, 'X');
+      assert(P.rumble(2, 100) && calls[0].strongMagnitude === 1, 'keine Vibration');
+      g.settings.set('vibration', false);
+      assert(!P.rumble(1, 100), 'trotz Einstellung');
+      g.settings.set('vibration', true);
+      g.input.aimSource = 'mouse';
+      assert(!P.rumble(1, 100) && calls.length === 1, 'mit Maus');
+    });
+
+    await test('Texte je Gerät: Tastatur, Xbox, PlayStation, Touch wechseln mit der letzten Eingabe', async () => {
+      const T = G.controlText;
+      const hud = () => ['slotLabel'].map(() => [0, 1, 2, 3, 4].map(T.slotLabel).join(',')).join();
+      const pause = () => doc.querySelector('[data-control-text="pauseControls"]').textContent;
+      key('KeyX');
+      key('KeyX', 'keyup');
+      assert(C.device === 'keys' && doc.body.dataset.device === 'keys', 'Tastatur');
+      assert(hud() === '1 / Q,2 / E,3 / R,4 / F,5 / G', hud());
+      assert(T.hint('menuSkills') === '[K]' && T.tag('menuInventory') === ' [I]' && T.ultimateHow() === 'Taste 5 oder G', 'Hinweise');
+      assert(pause().startsWith('Bewegen: W A S D / ↑ ← ↓ → · Zielen: Maus') && pause().includes('Inventar: I') && pause().includes('Menü: Esc'), pause());
+      const btn = doc.getElementById('inventory-button');
+      assert(btn.title === 'Inventar (I)' && btn.querySelector('.hud-key').textContent === 'I', btn.title);
+      assert(doc.getElementById('inv-close').title === 'Schließen (I / Esc)', 'Schließen');
+      pads = [pad];
+      tap(pad, 'X');
+      assert(C.device === 'pad' && C.padType === 'xbox' && hud() === 'LT,LB,RB,A,Y', hud());
+      assert(T.hint('menuSkills') === '[✚▲]' && T.hint('menuPrestige') === '[Ansicht-Taste]' && T.tag('menuPrestige') === '', T.hint('menuPrestige'));
+      const id = pad.id;
+      pad.id = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';
+      tap(pad, 'X');
+      assert(hud() === 'L2,L1,R1,✕,△' && pause().includes('Pause: Options'), hud());
+      pad.id = id;
+      tap(pad, 'X');
+      // Touch: keine Tasten, keine Maus – auch nicht in Menüs und Beschreibungen
+      W.dispatchEvent(new W.PointerEvent('pointerdown', { pointerType: 'touch' }));
+      assert(C.device === 'touch' && hud() === ',,,,' && T.ultimateHow() === 'goldener Knopf' && T.hint('menuSkills') === '✦' && T.tag('menuJournal') === '', 'Touch');
+      const bad = /Maus|Klick|klick|Taste|\[[A-Z]\]|\(([A-Z]|Esc)( \/ Esc)?\)|\b5 ?\/ ?G\b|WASD|\bEsc\b/;
+      const found = [];
+      const old = g.progression.level;
+      g.progression.level = 60;
+      g.talents.grants = () => ['blackHole'];
+      for (const [m, tabs] of [['skillMenu', ['abilities', 'talents', 'mastery']], ['inventoryMenu', []], ['shopMenu', []], ['journalMenu', ['quests']], ['craftingMenu', ['recipes']], ['prestigeMenu', []], ['saveMenu', []]]) {
+        g[m].open();
+        for (const t of tabs.length ? tabs : [null]) {
+          if (t) { g[m].tab = t; g[m].render(); }
+          for (const line of g[m].root.innerText.split('\n')) if (bad.test(line)) found.push(`${m}: ${line.trim().slice(0, 60)}`);
+        }
+        g[m].close();
+      }
+      delete g.talents.grants;
+      g.progression.level = old;
+      const texts = JSON.stringify([G.abilityData, G.talentData]);
+      for (const x of texts.match(/[^"]*Maus[^"]*/g) || []) found.push(x);
+      assert(!found.length, found.join(' | '));
+      assert(W.getComputedStyle(btn.querySelector('.hud-key')).display === 'none', 'Tastenbuchstaben sichtbar');
+      // Maus: erst eine echte Bewegung schaltet um
+      const mv = (x) => W.dispatchEvent(new W.PointerEvent('pointermove', { pointerType: 'mouse', screenX: x, screenY: 5 }));
+      mv(100);
+      mv(100);
+      assert(C.device === 'touch', 'ohne Bewegung');
+      mv(130);
+      assert(C.device === 'keys', 'Maus');
+      tap(pad, 'X');
+    });
+
+    await test('1280×800: Inventar-Schließen in der ersten Zeile, Kaufknöpfe im Shop auch mit der Maus ganz sichtbar', async () => {
+      frame.style.height = '800px';
+      C.setDevice('keys');
+      g.inventoryMenu.open();
+      await wait(300);
+      const r = (el) => el.getBoundingClientRect();
+      const close = r(doc.getElementById('inv-close'));
+      const chips = r(doc.getElementById('inv-rarity-filter'));
+      assert(Math.abs(close.top - chips.top) < 12 && close.left > r(doc.getElementById('inv-cleanup')).right, 'Schließen-Knopf');
+      assert(r(doc.getElementById('inv-cleanup')).top < chips.bottom, 'Aufräumen umgebrochen');
+      g.inventoryMenu.close();
+      g.shopMenu.open();
+      await wait(300);
+      for (const card of g.shopMenu.chestsEl.children) assert(r(card.querySelector('.shop-buy')).bottom <= r(card).bottom, 'Kaufknopf abgeschnitten');
+      g.shopMenu.close();
+      frame.style.height = '';
+      C.setDevice('pad');
+    });
+
+    // ---------- Menüs per Controller ----------
+    const focusOk = () => {
+      const el = doc.activeElement;
+      const root = g.focusNav.root();
+      assert(root && root.contains(el) && el !== root && el.getClientRects().length, 'kein Fokus: ' + (el && (el.id || el.tagName)) + ' in ' + (root && root.id));
+      const s = W.getComputedStyle(el);
+      assert(s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 3, 'Fokus nicht sichtbar: ' + (el.id || el.className));
+      return el;
+    };
+    // Alles per Steuerkreuz erreichbar? Breitensuche über die Richtungen
+    const reachable = (max = 60) => {
+      const nav = g.focusNav;
+      const all = nav.items();
+      const seen = new Set([doc.activeElement]);
+      const queue = [doc.activeElement];
+      while (queue.length) {
+        const el = queue.shift();
+        for (const d of ['left', 'right', 'up', 'down']) {
+          if (el.type === 'range' && (d === 'left' || d === 'right')) continue;
+          el.focus();
+          nav.move(d);
+          const n = doc.activeElement;
+          if (!seen.has(n)) { seen.add(n); queue.push(n); }
+        }
+      }
+      const miss = nav.items().filter((x) => !seen.has(x));
+      assert(!miss.length, 'nicht erreichbar: ' + miss.slice(0, 5).map((x) => x.id || x.className || x.textContent).join(', '));
+      return all.length;
+    };
+
+    await test('Menüs: jedes öffnen → Fokus sichtbar, alles erreichbar, B schließt, kein Knopf wirkt durch', async () => {
+      pads = [pad];
+      const counts = [];
+      const direct = { Up: g.skillMenu, Right: g.inventoryMenu, Down: g.shopMenu, Left: g.journalMenu, View: g.menuOverview, Menu: g.saveMenu };
+      for (const b of Object.keys(direct)) {
+        tap(pad, b);
+        assert(direct[b].isOpen, b + ' öffnet nicht');
+        await tick();
+        focusOk();
+        counts.push(reachable());
+        tap(pad, 'B');
+        assert(!direct[b].isOpen && !g.loop.paused, b + ': B schließt nicht');
+      }
+      for (const m of ['worldMenu', 'companionMenu', 'craftingMenu', 'prestigeMenu', 'patchNotesMenu']) {
+        tap(pad, 'View');
+        await tick();
+        const btn = [...g.menuOverview.root.querySelectorAll('button')].find((b) => b.dataset.button === { worldMenu: 'worlds', companionMenu: 'companions', craftingMenu: 'crafting', prestigeMenu: 'prestige', patchNotesMenu: 'patchnotes' }[m] + '-button');
+        btn.focus();
+        tap(pad, 'A');
+        assert(g[m].isOpen && !g.menuOverview.isOpen, m + ' aus der Übersicht');
+        await tick();
+        focusOk();
+        counts.push(reachable());
+        tap(pad, 'B');
+        assert(!g[m].isOpen && !g.loop.paused, m + ': B');
+      }
+      return counts.join('/') + ' Elemente';
+    });
+
+    await test('Menüs: Schultertasten wechseln Reiter in beide Richtungen (Fähigkeiten, Quests, Crafting, Inventar)', async () => {
+      for (const m of ['skillMenu', 'journalMenu', 'craftingMenu']) {
+        g[m].open();
+        await tick();
+        const t = g[m].tab;
+        tap(pad, 'RB');
+        const t2 = g[m].tab;
+        assert(t2 !== t, m + ' RB');
+        await tick();
+        assert(focusOk().classList.contains('active'), m + ': Fokus auf dem Reiter');
+        tap(pad, 'LB');
+        assert(g[m].tab === t, m + ' LB');
+        tap(pad, 'B');
+      }
+      g.inventoryMenu.open();
+      tap(pad, 'RB');
+      assert(g.inventoryMenu.filter.rarity === 'normal', 'Filter');
+      tap(pad, 'LB');
+      tap(pad, 'B');
+    });
+
+    await test('Inventar: Tooltip bei Auswahl, A wählt, X legt an und ab, Fokus bleibt auf dem Item', async () => {
+      const I = g.inventoryMenu;
+      const item = g.itemGen.generate({ rarity: 'epic', ilvl: 5, classId: 'mage' });
+      g.inventory.add(item, true);
+      I.open();
+      await tick();
+      const cell = () => I.gridEl.querySelector(`[data-id="${item.id}"]`);
+      cell().focus();
+      assert(!I.tooltip.classList.contains('hidden') && I.tooltip.dataset.id === item.id, 'Tooltip');
+      tap(pad, 'A');
+      await tick();
+      assert(I.selectedId === item.id && doc.activeElement === cell(), 'Auswahl/Fokus');
+      tap(pad, 'X');
+      await tick();
+      assert(g.inventory.isEquipped(item.id) && doc.activeElement === cell(), 'anlegen');
+      tap(pad, 'X');
+      assert(!g.inventory.isEquipped(item.id), 'ablegen');
+      I._enterCleanup();
+      tap(pad, 'B');
+      assert(I.isOpen && !I.cleanupMode, 'B beendet erst das Aufräumen');
+      const sel = doc.getElementById('inv-sort');
+      sel.focus();
+      tap(pad, 'A');
+      assert(I.sort === sel.value && sel.selectedIndex === 1, 'Auswahlfeld');
+      tap(pad, 'B');
+      assert(!I.isOpen, 'zu');
+    });
+
+    await test('Talentbaum: Auswahl zeigt das Detailfeld, A vergibt, X entfernt; Maus-Rechtsklick ändert nichts', async () => {
+      const M = g.skillMenu;
+      const old = g.progression.level;
+      g.progression.level = 60;
+      M.open('talents');
+      await tick();
+      const id = G.talentData && g.talents.trees()[0].tiers[0][0].id;
+      const btn = () => M.content.querySelector(`[data-talent="${id}"]`);
+      btn().focus();
+      assert(M.selected === id && M.content.querySelector('.talent-detail strong').textContent.length > 1, 'Detail');
+      const before = g.talents.points(id);
+      tap(pad, 'A');
+      await tick();
+      assert(g.talents.points(id) === before + 1 && doc.activeElement === btn(), 'A: ' + g.talents.points(id));
+      tap(pad, 'X');
+      await tick();
+      assert(g.talents.points(id) === before, 'X');
+      tap(pad, 'A');
+      C.setDevice('keys');
+      btn().dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true }));
+      btn().click();
+      assert(g.talents.points(id) === before + 1, 'Maus verändert Punkte');
+      C.setDevice('pad');
+      g.talents.remove(id);
+      M.close();
+      g.progression.level = old;
+    });
+
+    await test('Talentbaum: Gewählt mit Haken, Markierung anders; in der Welle gesperrt mit Hinweis, danach umwählbar (Controller, Maus/Touch)', async () => {
+      const M = g.skillMenu, T = g.talents, TD = G.talentData;
+      const old = g.progression.level, oldRespec = T.canRespec;
+      g.progression.level = 90;
+      let inWave = false;
+      T.canRespec = () => !inWave;
+      try {
+        T.resetPage();
+        const tree = T.trees()[0];
+        tree.tiers.slice(0, 5).forEach((list, i) => { for (let k = 0; k < (TD.tiers[i].points || 1); k++) T.add(list[0].id); });
+        const key = tree.tiers[5][0].id, ult = `${tree.id}_ultimate`;
+        assert(T.add(key), 'Schlüsselstein');
+        inWave = true;
+        M.open('talents');
+        await tick();
+        const btn = (id) => M.content.querySelector(`[data-talent="${id}"]`);
+        assert(M.content.querySelector('.talent-lockbar'), 'Hinweis „Welle läuft“ fehlt');
+        assert(btn(key).querySelector('.talent-check') && btn(key).getAttribute('aria-pressed') === 'true', 'Haken am Gewählten');
+        assert(btn(ult).classList.contains('other') && btn(ult).getAttribute('aria-pressed') === 'false', 'Alternative');
+        btn(ult).focus();
+        await tick();
+        const detail = () => M.content.querySelector('.talent-detail').textContent;
+        assert(M.selected === ult && detail().includes(G.t('talents.lockedInWave')) && detail().includes(G.t('talents.choiceRule')), 'Detail nennt Sperre und Regel');
+        tap(pad, 'A');
+        await tick();
+        assert(T.points(key) === 1 && T.points(ult) === 0, 'in der Welle umgewählt');
+        inWave = false;
+        M.render();
+        btn(ult).focus();
+        tap(pad, 'A');
+        await tick();
+        assert(T.points(ult) === 1 && g.skillTree.ultimate() === G.abilityData.ultimates[g.player.classId].id, 'Controller: Ultimative auf Platz 5');
+        // Maus/Touch: antippen wählt aus, Knopf „Stattdessen wählen“ tauscht
+        C.setDevice('keys');
+        btn(key).click();
+        const sw = [...M.content.querySelectorAll('.talent-detail .skill-actions button')].find((b) => b.textContent === G.t('talents.switch'));
+        assert(sw && !sw.disabled, 'Knopf „Stattdessen wählen“');
+        sw.click();
+        await tick();
+        assert(T.points(key) === 1 && g.skillTree.ultimate() === null, 'Maus: zurückgetauscht');
+        assert(btn(key).classList.contains('selected') && !btn(key).classList.contains('other'), 'markiert und gewählt');
+      } finally {
+        C.setDevice('pad');
+        inWave = false;
+        T.resetPage();
+        T.canRespec = oldRespec;
+        M.close();
+        g.progression.level = old;
+      }
+    });
+
+    await test('Shop: A überspringt die Animation, danach ist „Behalten“ gewählt, B schließt Ergebnis und Shop', async () => {
+      const S = g.shopMenu;
+      g.progression.glueglue = 1e6;
+      tap(pad, 'Down');
+      await tick();
+      S.chestsEl.querySelector('[data-open]:not(:disabled)').focus();
+      tap(pad, 'A');
+      assert(S.animating, 'öffnet nicht');
+      await tick();
+      tap(pad, 'A');
+      await tick();
+      assert(!S.animating && focusOk().dataset.action === 'keep', 'Ergebnis');
+      tap(pad, 'B');
+      assert(S.isOpen && !S.stageOpen(), 'Ergebnis zu');
+      tap(pad, 'B');
+      assert(!S.isOpen && !g.loop.paused, 'Shop zu');
+    });
+
+    await test('Einstellungen: Regler per Links/Rechts, Häkchen mit A; B geht eine Ebene zurück', async () => {
+      g.saveMenu.toggleSettings();
+      await tick();
+      const range = doc.querySelector('[data-setting="deadzone"]');
+      range.focus();
+      const v = g.settings.get('deadzone');
+      tap(pad, 'Right');
+      near(g.settings.get('deadzone'), v + 0.05, 1e-9, 'Regler');
+      tap(pad, 'Left');
+      const check = doc.querySelector('[data-setting="screenShake"]');
+      check.focus();
+      const c = g.settings.get('screenShake');
+      tap(pad, 'A');
+      assert(g.settings.get('screenShake') === !c, 'Häkchen');
+      tap(pad, 'A');
+      tap(pad, 'B');
+      assert(g.saveMenu.isOpen && g.saveMenu.currentView === 'main', 'eine Ebene');
+      tap(pad, 'B');
+      assert(!g.loop.paused, 'zu');
+    });
+
+    await test('Belegen: alle Aktionen benannt, neue Taste wirkt sofort, Tausch-Frage, Festes gesperrt, Entf leert', async () => {
+      const S = g.saveMenu;
+      S.open();
+      S.showView('bindings');
+      const cell = (dev, id, i = 0) => doc.querySelector(`.bind[data-device="${dev}"][data-bind="${id}"][data-index="${i}"]`);
+      const press = async (dev, id, i, code) => { cell(dev, id, i).click(); key(code); await tick(); };
+      assert(!doc.getElementById('bindings-list').textContent.includes('⟦') && cell('keys', 'menuSkills').textContent === 'K', 'Anzeige');
+      await press('keys', 'menuSkills', 0, 'KeyX');
+      assert(C.keys('menuSkills').join() === 'KeyX' && !C.capture && cell('keys', 'menuSkills').textContent === 'X', 'frei: ' + C.keys('menuSkills'));
+      // schon belegt → Frage; Abbrechen ändert nichts, Tauschen gibt die alte Taste weiter
+      await press('keys', 'menuSkills', 0, 'KeyI');
+      assert(G.confirmDialog.isOpen() && doc.getElementById('confirm-text').textContent.includes('Inventar'), 'keine Frage');
+      G.confirmDialog.cancel();
+      await tick();
+      assert(C.keys('menuSkills').join() === 'KeyX' && C.keys('menuInventory').join() === 'KeyI', 'Abbrechen');
+      await press('keys', 'menuSkills', 0, 'KeyI');
+      doc.getElementById('confirm-ok').click();
+      await tick();
+      assert(C.keys('menuSkills').join() === 'KeyI' && C.keys('menuInventory').join() === 'KeyX', 'Tausch');
+      // andere Bereiche: T (Reiter) darf auch eine Fähigkeit sein
+      await press('keys', 'ability1', 1, 'KeyT');
+      assert(!G.confirmDialog.isOpen() && C.keys('ability1').join() === 'Digit1,KeyT', 'anderer Bereich');
+      for (const code of ['F3', 'Tab', 'F5']) { await press('keys', 'attack', 0, code); assert(!C.keys('attack').length, code + ' nicht gesperrt'); }
+      await press('keys', 'menuShop', 0, 'Space');
+      assert(C.keys('menuShop').join() === 'KeyB', 'Leertaste bestätigt in Menüs');
+      await press('keys', 'attack', 0, 'Space');
+      assert(C.keys('attack').join() === 'Space', 'Angriff auf Leertaste');
+      await press('keys', 'attack', 0, 'Escape');
+      assert(S.currentView === 'bindings' && C.keys('attack').join() === 'Space', 'Esc bricht ab');
+      await press('keys', 'attack', 0, 'Delete');
+      assert(!C.keys('attack').length, 'leeren');
+      await press('keys', 'moveUp', 0, 'ArrowUp');
+      assert(C.keys('moveUp').join() === 'ArrowUp,KeyW', 'eigenes zweites Feld');
+      // Controller belegt seine Knöpfe selbst
+      P.poll();
+      cell('pad', 'ability1').focus();
+      tap(pad, 'A');
+      assert(C.capture, 'wartet nicht');
+      tap(pad, 'RS');
+      await tick();
+      assert(C.pad('ability1').join() === 'RS' && !C.capture, 'Controller: ' + C.pad('ability1'));
+      cell('pad', 'menuWorlds').focus();
+      tap(pad, 'A');
+      tap(pad, 'Menu');
+      await tick();
+      assert(C.pad('pause').join() === 'Menu' && !C.pad('menuWorlds').length && S.isOpen, 'Pause ginge verloren');
+      cell('pad', 'ability2').focus();
+      tap(pad, 'A');
+      tap(pad, 'Y');
+      await tick();
+      assert(G.confirmDialog.isOpen(), 'Controller: keine Frage');
+      tap(pad, 'Right');
+      tap(pad, 'A');
+      await tick();
+      assert(C.pad('ability2').join() === 'Y' && C.pad('ultimate').join() === 'LB', 'Controller: Tausch');
+      // übersteht Speichern und Laden
+      g.saveManager.save('test');
+      const saved = JSON.stringify(C.bindings);
+      C.setBindings({});
+      g.saveManager.load();
+      assert(JSON.stringify(C.bindings) === saved && C.pad('ability2').join() === 'Y', 'nach dem Laden');
+      if (!S.isOpen) S.open();
+      S.showView('bindings');
+      await tick();
+      reachable();
+      doc.getElementById('bindings-reset').click();
+      doc.getElementById('confirm-ok').click();
+      await tick();
+      assert(JSON.stringify(C.bindings) === '{}' && JSON.stringify(g.settings.get('bindings')) === '{}', 'Standard');
+      tap(pad, 'B');
+      assert(S.currentView === 'settings', 'B: zurück zu den Einstellungen');
+      tap(pad, 'B');
+      tap(pad, 'B');
+      assert(!S.isOpen && !g.loop.paused, 'zu: ' + [...g.loop.pauseReasons]);
+      g.enemySystem.clear();
+    });
+
+    await test('Name per Bildschirmtastatur: schreiben, löschen, höchstens 20 Zeichen, speichern', async () => {
+      g.journalMenu.open('profile');
+      await tick();
+      const field = doc.getElementById('journal-name');
+      field.focus();
+      tap(pad, 'A');
+      await tick();
+      assert(G.padKeyboard.isOpen() && focusOk().textContent === 'A', 'öffnet nicht');
+      reachable();
+      for (let i = 0; i < 25; i++) tap(pad, 'X');
+      assert(field.value === '', 'löschen: ' + field.value);
+      const press = (t) => { [...G.padKeyboard.root.querySelectorAll('button')].find((b) => b.textContent === t).focus(); tap(pad, 'A'); };
+      press('Ü'); press('B'); press('Groß/klein'); await tick(); press('ß');
+      assert(field.value === 'ÜBß', field.value);
+      for (let i = 0; i < 25; i++) press('x');
+      assert(field.value.length === 20, 'Länge');
+      tap(pad, 'B');
+      assert(!G.padKeyboard.isOpen() && g.journalMenu.isOpen, 'B schließt nur die Tastatur');
+      doc.getElementById('journal-name-save').focus();
+      tap(pad, 'A');
+      assert(g.stats.playerName.startsWith('ÜBß'), 'Name');
+      tap(pad, 'B');
+    });
+
+    await test('Stufenaufstieg und Niederlage: Fokus da, A erst nach kurzer Sperre, B tut nichts', async () => {
+      const U = g.upgradeChoice;
+      g.upgrades.pending = 1;
+      U.openIfPending();
+      await tick();
+      focusOk();
+      reachable();
+      tap(pad, 'B');
+      tap(pad, 'A');
+      assert(U.isOpen, 'sofort gewählt');
+      await wait(D.pad.guard);
+      tap(pad, 'A');
+      assert(!U.isOpen && !g.loop.paused, 'A wählt nicht');
+      g.waves.callbacks.onDefeat(3);
+      await tick();
+      assert(focusOk().id === 'defeat-retry', 'Niederlage');
+      tap(pad, 'B');
+      tap(pad, 'A');
+      assert(g.loop.paused, 'Sperre');
+      await wait(D.pad.guard);
+      tap(pad, 'A');
+      assert(!g.loop.paused, 'Neustart');
+      g.enemySystem.clear();
+    });
+
+    await test('Hinweis zur Ultimativen und Klassenauswahl per Controller', async () => {
+      const ok = G.confirmDialog({ title: 'T', text: 'Text', confirmLabel: 'Ja' });
+      await tick();
+      assert(focusOk().id === 'confirm-cancel', 'Abfrage');
+      tap(pad, 'Right');
+      tap(pad, 'A');
+      assert((await ok) === true, 'Bestätigen');
+      const sel = doc.getElementById('class-select');
+      g.loop.setPaused(true, 'classSelect');
+      sel.classList.remove('hidden');
+      await tick();
+      focusOk();
+      reachable();
+      tap(pad, 'B');
+      assert(!sel.classList.contains('hidden'), 'B schließt die Klassenwahl');
+      sel.classList.add('hidden');
+      g.loop.setPaused(false, 'classSelect');
+    });
+
+    await test('Stick im Menü: erst loslassen, dann ein Schritt, beim Halten Wiederholung; rechter Stick scrollt', async () => {
+      const moves = [];
+      const orig = P.onNav;
+      P.onNav = (d) => moves.push(d);
+      pad.axes = [0, 1, 0, 0];
+      P.poll();
+      g.skillMenu.open();
+      P.poll();
+      P.poll();
+      assert(!moves.length, 'gehaltener Laufstick wählt');
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+      pad.axes = [0, 1, 0, 0];
+      P.poll();
+      P.poll();
+      assert(moves.join() === 'down', moves.join());
+      await wait(D.pad.navDelay + 20);
+      P.poll();
+      assert(moves.join() === 'down,down', 'Wiederholung');
+      P.onNav = orig;
+      g.skillMenu.close();
+      g.patchNotesMenu.open();
+      await tick();
+      pad.axes = [0, 0, 0, 1];
+      P.poll();
+      await wait(30);
+      P.poll();
+      assert(g.patchNotesMenu.content.scrollTop > 5, 'scrollt nicht');
+      pad.axes = [0, 0, 0, 0];
+      P.poll();
+      g.patchNotesMenu.close();
+    });
+
+    await test('Controller: Trennen pausiert und stoppt alles, neu verbinden geht; unbekannte Zuordnung wird gemeldet', () => {
+      pad.axes = [1, 0, 0, 0];
+      set(pad, 'RT', 1);
+      P.poll();
+      assert(g.input.attackHeld() && g.input.virtualAxis.active, 'Ausgangslage');
+      pads = [];
+      P.poll();
+      assert(g.saveMenu.isOpen && g.loop.paused && !g.input.attackHeld() && !g.input.virtualAxis.active && P.index === -1, 'Trennen');
+      P.poll();
+      pad = fake(2);
+      pads = [pad];
+      tap(pad, 'Menu');
+      assert(P.index === 2 && !g.saveMenu.isOpen && !g.loop.paused, 'neu verbunden');
+      let n = 0;
+      const orig = P.onUnsupported;
+      P.onUnsupported = () => n++;
+      const odd = fake(3, '');
+      set(odd, 'A', 1);
+      pads = [pad, odd];
+      P.poll();
+      P.poll();
+      P.onUnsupported = orig;
+      assert(n === 1 && P.index === 2, 'unbekannte Zuordnung');
+      P.source = () => { throw new Error('gesperrt'); };
+      P.poll();
+      P.source = () => [];
+      if (g.saveMenu.isOpen) g.saveMenu.close();
+    });
+
+    await test('Keine Fehler im Spiel', () => assert(!errors.length, errors.join(' | ')));
+
+    if (g) {
+      g.saveManager.stopAutosave();
+      g.saveManager.save = () => true;
+    }
+    SaveKeys.restore();
+    await test('Eigener Spielstand wiederhergestellt', () => assert(SaveKeys.difference() === null, SaveKeys.difference()));
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML = `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

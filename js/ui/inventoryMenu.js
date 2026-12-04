@@ -100,12 +100,11 @@
       // Tasten in der Erfassungsphase (vor Pausenmenü/Fähigkeiten)
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-        if (e.code === 'KeyI') {
+        if (G.controls.matches(e, 'menuInventory')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
-          if (this.cleanupMode) this._exitCleanup();
-          else this.close();
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
+          this.back();
           e.stopImmediatePropagation();
           e.preventDefault();
         }
@@ -189,11 +188,29 @@
         this._setHover(null);
       });
       this.equipEl.addEventListener('mouseleave', leave);
+      // Controller: Auswahl zeigt denselben Tooltip wie die Maus, daneben platziert
+      const focus = (e) => {
+        const id = G.controls.device === 'pad' && this._idFrom(e);
+        if (!id) return;
+        const r = e.target.getBoundingClientRect();
+        this._showTooltip(id, { clientX: r.right, clientY: r.top });
+        this._setHover(e.currentTarget === this.gridEl ? id : null);
+      };
+      this.gridEl.addEventListener('focusin', focus);
+      this.equipEl.addEventListener('focusin', focus);
+      this.gridEl.addEventListener('focusout', leave);
+      this.equipEl.addEventListener('focusout', leave);
     }
 
     _idFrom(e) {
       const el = e.target.closest('[data-id]');
       return el ? el.dataset.id : null;
+    }
+
+    // Eine Ebene zurück: erst das Aufräumen beenden, dann schließen
+    back() {
+      if (this.cleanupMode) this._exitCleanup();
+      else this.close();
     }
 
     toggle() {
@@ -243,7 +260,7 @@
       const s = d.slots[slot];
       if (item) {
         const tm = this.inv.transmog && this.inv.transmog[slot] && this.inv.appearanceItem(slot) !== item ? '<span class="transmog-badge" title="Transmog aktiv">✧</span>' : '';
-        return `<div class="eq-slot filled r-${item.rarity}${item.id === this.selectedId ? ' selected' : ''}" data-slot="${slot}" data-id="${item.id}">` +
+        return `<div class="eq-slot filled r-${item.rarity}${item.id === this.selectedId ? ' selected' : ''}" tabindex="-1" data-slot="${slot}" data-id="${item.id}">` +
           `<span class="eq-icon">${item.icon}</span><span class="eq-label">${s.name}${tm}</span></div>`;
       }
       return `<div class="eq-slot empty" data-slot="${slot}"><span class="eq-icon ghost">${s.icon}</span><span class="eq-label">${s.name}</span></div>`;
@@ -358,7 +375,7 @@
         if (it.upgrade > 0) badges += `<span class="b-upg">+${it.upgrade}</span>`;
         if (cmp > 0) badges += '<span class="b-up">▲</span>';
         else if (cmp < 0) badges += '<span class="b-down">▼</span>';
-        parts.push(`<div class="${cls}" data-id="${it.id}"><span class="ii-icon">${it.icon}</span><span class="ii-lvl">${it.ilvl}</span>${badges}</div>`);
+        parts.push(`<div class="${cls}" tabindex="-1" data-id="${it.id}"><span class="ii-icon">${it.icon}</span><span class="ii-lvl">${it.ilvl}</span>${badges}</div>`);
       }
       this.gridEl.innerHTML = parts.length ? parts.join('') : `<div class="inv-empty">${G.t('inv.emptyFilter')}</div>`;
       this.countEl.textContent = `${inv.count} / ${G.itemData.capacity}${list.length !== inv.count ? ` · ${list.length} angezeigt` : ''}`;
@@ -369,7 +386,7 @@
     _renderDetail() {
       const item = this.selectedId ? this.inv.get(this.selectedId) : null;
       if (!item) {
-        this.detailEl.innerHTML = `<div class="muted">${G.t('inv.detailHint')}</div>`;
+        this.detailEl.innerHTML = `<div class="muted">${G.controlText.html('invDetail')}</div>`;
         return;
       }
       const inv = this.inv;
@@ -568,5 +585,6 @@
   }
 
   G.InventoryMenu = InventoryMenu;
+  G.itemInfoHtml = itemInfoHtml; // auch für die Tooltips auf dem Titelbildschirm
   G.itemText = Object.freeze({ itemInfoHtml, fmtStat });
 })();

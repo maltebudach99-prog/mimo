@@ -93,10 +93,10 @@
       });
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-        if (e.code === 'KeyH') {
+        if (G.controls.matches(e, 'menuCrafting')) {
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
-        } else if (e.code === 'Escape' && this.isOpen && !G.confirmDialog.isOpen()) {
+        } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
           this.close();
           e.stopImmediatePropagation();
           e.preventDefault();
@@ -184,7 +184,7 @@
       if (!items.length) return `<p class="muted">${G.t('crafting.noItems')}</p>`;
       if (!this.selectedId || !inv.get(this.selectedId)) this.selectedId = items[0].id;
       const list = items.map((it) =>
-        `<div class="upg-row ${it.id === this.selectedId ? 'selected' : ''}" data-select="${it.id}"><span class="upg-icon">${it.icon}</span>` +
+        `<div class="upg-row ${it.id === this.selectedId ? 'selected' : ''}" tabindex="-1" data-select="${it.id}"><span class="upg-icon">${it.icon}</span>` +
         `<span class="r-text-${it.rarity}">${esc(inv.displayName(it))}</span>${inv.isEquipped(it.id) ? '<span class="b-eq-inline">E</span>' : ''}</div>`).join('');
       const item = inv.get(this.selectedId);
       const c = this.crafting;

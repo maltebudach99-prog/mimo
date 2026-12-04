@@ -46,8 +46,8 @@
     await test('G.t: Text, Platzhalter, Mehrzahl, fehlender Platzhalter bleibt sichtbar', () => {
       assert(G.t('msg.noMana') === 'Kein Mana!', 'einfacher Text');
       assert(G.t('hud.hp', { hp: 42, max: 100 }) === 'Leben 42 / 100', 'Platzhalter: ' + G.t('hud.hp', { hp: 42, max: 100 }));
-      assert(G.t('hud.talentPoints', { count: 1 }) === '1 Talentpunkt frei – [K] Talente', 'Einzahl');
-      assert(G.t('hud.talentPoints', { count: 3 }) === '3 Talentpunkte frei – [K] Talente', 'Mehrzahl');
+      assert(G.t('hud.talentPoints', { count: 1, key: '[K]' }) === '1 Talentpunkt frei – [K] Talente', 'Einzahl');
+      assert(G.t('hud.talentPoints', { count: 3, key: '[K]' }) === '3 Talentpunkte frei – [K] Talente', 'Mehrzahl');
       assert(G.t('hud.hp', { hp: 5 }) === 'Leben 5 / {max}', 'fehlender Platzhalter');
       assert(G.t('wave.title', { wave: 0 }) === 'Welle 0', 'Wert 0');
     });
@@ -159,11 +159,11 @@
 
     await test('G.i18n.apply setzt Texte und Attribute aus de.js', () => {
       const box = document.createElement('div');
-      box.innerHTML = '<p data-i18n="pause.title">alt</p><button data-i18n-title="inv.close" data-i18n-aria="hudButton.menu" title="x">✕</button>';
+      box.innerHTML = '<p data-i18n="pause.title">alt</p><button data-i18n-title="common.close" data-i18n-aria="hudButton.menu" title="x">✕</button>';
       G.i18n.apply(box);
       assert(box.querySelector('p').textContent === 'Pause', 'Text');
       const b = box.querySelector('button');
-      assert(b.title === 'Schließen (I / Esc)' && b.getAttribute('aria-label') === 'Menü' && b.textContent === '✕', 'Attribute');
+      assert(b.title === 'Schließen' && b.getAttribute('aria-label') === 'Menü' && b.textContent === '✕', 'Attribute');
     });
 
     const passed = results.filter((r) => r.ok).length;

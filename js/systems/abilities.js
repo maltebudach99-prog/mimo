@@ -7,14 +7,16 @@
 //   melee       Nahkampfbogen, ggf. mehrere Schläge, Hinrichtung
 //   leap        Sprung zur Maus mit Aufprall (unverwundbar)
 //   dash        Rolle in Laufrichtung (unverwundbar, nächster Angriff kritisch)
-//   buff        Stärkung für eine Dauer (Schaden, Tempo, Schadensreduktion, Lebensraub)
+//   buff        Stärkung für eine Dauer (Schaden, Tempo, Schadensreduktion, Lebensraub, geteilte Schüsse, Markierungen)
+//   field       ortsfestes Feld mit Schockwelle, Wirkung im Kreis und Schlag am Ende (Banner)
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
   const DEG = Math.PI / 180;
   // Diese Bausteine werden nicht wiederholt/verstärkt kopiert (Bewegung, Stärkung, Beschwörung, Umschalten)
-  const REPEAT_EXCLUDED = { summon: true, buff: true, dash: true, leap: true, command: true, toggle: true, sacrifice: true };
+  const REPEAT_EXCLUDED = { summon: true, buff: true, dash: true, leap: true, command: true, toggle: true, sacrifice: true, field: true };
+  const FIELD_TICK = 0.25; // so oft frischt ein Feld die Verlangsamung auf
 
   class AbilitySystem {
     constructor({ player, combat, enemySystem, world, skillTree, data }) {
@@ -29,6 +31,7 @@
       this.castQueue = [];   // Plätze, die seit dem letzten Tick gedrückt wurden
       this.buffs = [];       // { id, stats, remaining, color }
       this.beam = null;      // { stats, ticksLeft, tickTimer, color }
+      this.fields = [];      // { id, stats, x, y, remaining, extended, age, tick, color, slow }
       this.motion = null;    // { type, t, duration, fromX, fromY, toX, toY, stats }
 
       this.zones = new G.Pool(
@@ -187,7 +190,7 @@
     tryCast(slot, aim) {
       const p = this.player;
       if (!p.classDef || p.dead) return 'dead';
-      const id = this.skillTree.slots[slot];
+      const id = this.skillTree.idAt(slot);
       if (!id) return 'empty';
       if (this.motion) return 'busy';
       const def = this.data.byId[id];
@@ -361,6 +364,24 @@
           if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
           this._recomputeBuffs();
           this._spawnFx('ring', p.x, p.y, 60, 0.4, color);
+          if (stats.castSound) this._sound(stats.castSound);
+          break;
+        }
+        case 'field': {
+          // Ein Feld je Fähigkeit: Neu aufstellen ersetzt das alte (dessen Schlag am Ende entfällt)
+          const old = this.fields.findIndex((f) => f.id === def.id);
+          if (old >= 0) this.fields.splice(old, 1);
+          this.fields.push({
+            id: def.id, stats, x: p.x, y: p.y, remaining: stats.duration, extended: 0, age: 0, tick: 0, color,
+            slow: stats.fieldSlow ? { slow: { factor: stats.fieldSlow, duration: FIELD_TICK * 2 } } : null,
+          });
+          if (stats.damage) this.combat.hitArea(p.x, p.y, stats.radius, this._damage(stats), this._fillOpts(stats));
+          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
+          this._spawnFx('groundRing', p.x, p.y, stats.radius, 0.6, color);
+          if (this.particles) this.particles.burst('dust', p.x, p.y, 14);
+          if (this.camera) this.camera.shake(0.3);
+          if (stats.castSound) this._sound(stats.castSound);
+          this._recomputeBuffs();
           break;
         }
       }
@@ -509,17 +530,92 @@
 
       this._updateZones(dt);
       this._updateBeam(dt);
+      this._updateFields(dt);
 
+      let strike = null;
       for (let i = this.buffs.length - 1; i >= 0; i--) {
-        this.buffs[i].remaining -= dt;
-        if (this.buffs[i].remaining <= 0) this.buffs.splice(i, 1);
+        const b = this.buffs[i];
+        b.remaining -= dt;
+        if (b.remaining > 0) continue;
+        this.buffs.splice(i, 1);
+        if (b.stats.markOnHit && b.stats.strikeDamage) strike = b;
       }
       this._recomputeBuffs();
+      if (strike) this._strikeMarked(strike.stats, strike.color); // nach dem Neuberechnen: markiert nicht noch einmal
 
       const fx = this.fx.active;
       for (let i = fx.length - 1; i >= 0; i--) {
         fx[i].time += dt;
         if (fx[i].time >= fx[i].duration) this.fx.releaseAt(i);
+      }
+    }
+
+    _inField(f, x, y, r) {
+      const dx = x - f.x;
+      const dy = y - f.y;
+      const reach = f.stats.radius + (r || 0);
+      return dx * dx + dy * dy <= reach * reach;
+    }
+
+    _updateFields(dt) {
+      for (let i = this.fields.length - 1; i >= 0; i--) {
+        const f = this.fields[i];
+        f.age += dt;
+        f.remaining -= dt;
+        f.tick -= dt;
+        if (f.slow && f.tick <= 0) {
+          f.tick += FIELD_TICK;
+          const list = this.enemySystem.enemies;
+          for (let k = 0; k < list.length; k++) {
+            const e = list[k];
+            if (e.alive && this._inField(f, e.x, e.y, e.radius)) this.combat.applyStatusFromPlayer(e, f.slow, null);
+          }
+        }
+        if (f.remaining > 0) continue;
+        this.fields.splice(i, 1);
+        const s = f.stats;
+        if (s.finalDamage) {
+          const o = this._fillOpts(s);
+          o.effects = null; // die Betäubung gehört nur zum Aufstellen
+          this.combat.hitArea(f.x, f.y, s.radius, s.finalDamage * this.player.getDamageMultiplier(), o);
+        }
+        this._spawnFx('groundRing', f.x, f.y, s.radius, 0.6, f.color);
+        if (this.particles) this.particles.burst('debris', f.x, f.y, 16, '#9aa4b2');
+        if (this.camera) this.camera.shake(0.3);
+        this._sound('explosion', 0.8);
+      }
+    }
+
+    // Gegner besiegt (alle Ursachen): Felder mit extendPerKill halten länger
+    onEnemyKilled(e) {
+      for (let i = 0; i < this.fields.length; i++) {
+        const f = this.fields[i];
+        const s = f.stats;
+        if (!s.extendPerKill || !this._inField(f, e.x, e.y, e.radius)) continue;
+        const add = Math.min(s.extendPerKill, (s.extendMax || 0) - f.extended);
+        if (add <= 0) continue;
+        f.extended += add;
+        f.remaining += add;
+      }
+    }
+
+    // Schlag auf alle Gegner mit der Markierung, stärker je Stapel; die Markierung ist danach verbraucht
+    _strikeMarked(stats, color) {
+      const id = stats.markOnHit.id;
+      const list = this.enemySystem.enemies;
+      const base = stats.strikeDamage * this.player.getDamageMultiplier();
+      let n = 0;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!e.alive || !e.hasMark(id)) continue;
+        const stacks = e.consumeMark(id);
+        this._spawnFx('pillar', e.x, e.y, e.radius + 10, 0.6, color);
+        this.combat.dealDamage(e, base * stacks, this._fillOpts(stats));
+        n++;
+      }
+      if (n > 0) {
+        if (this.camera) this.camera.shake(0.3);
+        this._sound('explosion', 0.8);
       }
     }
 
@@ -531,7 +627,7 @@
         const s = t.stats;
         // abgewählt (z. B. Talent entfernt) oder kein Mana mehr → aus
         const cost = (s.manaPerSecond || 0) * p.getManaCostMultiplier() * dt;
-        if (p.dead || !this.skillTree.slots.includes(id) || p.mana < cost) {
+        if (p.dead || !this.skillTree.isEquipped(id) || p.mana < cost) {
           this.toggles[id] = null;
           continue;
         }
@@ -659,6 +755,20 @@
       out.aura = null;          // Leuchtfarbe um den Spieler (z. B. Schattenmonarch)
       out.basicOverride = null; // Verwandlung: Normalangriff ersetzt (z. B. Talent „Bestienform“)
       out.transformScale = 1;
+      out.critChance = 0;
+      out.shotCount = 1;        // jedes eigene Geschoss teilt sich (z. B. Jagdmond)
+      out.shotSpread = 0;
+      out.shotPierce = 0;
+      out.shotDamage = 1;
+      out.shotStyle = null;
+      out.markOnHit = null;     // Markierung, die jeder eigene Treffer setzt
+      for (let i = 0; i < this.fields.length; i++) {
+        const f = this.fields[i];
+        if (!this._inField(f, this.player.x, this.player.y)) continue;
+        if (f.stats.fieldDamageMult) out.damageMult *= f.stats.fieldDamageMult;
+        if (f.stats.fieldAttackSpeedMult) out.attackSpeedMult *= f.stats.fieldAttackSpeedMult;
+        if (f.stats.fieldTakenMult) out.damageTakenMult *= Math.max(0.1, f.stats.fieldTakenMult);
+      }
       let bossSouls = 0;
       for (let i = 0; i < this.buffs.length; i++) {
         const s = this.buffs[i].stats;
@@ -676,6 +786,15 @@
         if (s.damageTakenMult) out.damageTakenMult *= Math.max(0.1, s.damageTakenMult);
         if (s.moveSpeedMult) out.moveSpeedMult *= s.moveSpeedMult;
         if (s.lifesteal) out.lifesteal += s.lifesteal;
+        if (s.critChance) out.critChance += s.critChance;
+        if (s.shotCount > out.shotCount) {
+          out.shotCount = s.shotCount;
+          out.shotSpread = s.shotSpread || 0;
+          out.shotPierce = s.shotPierce || 0;
+          out.shotDamage = s.shotDamage || 1;
+          out.shotStyle = s.shotStyle || null;
+        }
+        if (s.markOnHit) out.markOnHit = s.markOnHit;
       }
       if (bossSouls > 0 && this.summons) this.summons.bossSoulTime = Math.max(this.summons.bossSoulTime, bossSouls);
       out.invulnerable = !!this.motion && (this.motion.type === 'leap' || !!this.motion.stats.invulnerable);
@@ -693,6 +812,7 @@
       this.fx.releaseAll();
       this.buffs.length = 0;
       this.beam = null;
+      this.fields.length = 0;
       this.motion = null;
       this.player.movementLocked = false;
       this.player.renderLift = 0;
@@ -701,9 +821,12 @@
 
     // ---------- Darstellung ----------
 
-    renderGround(ctx) {
+    // camX/camY/viewW/viewH: sichtbarer Ausschnitt (für den Himmel des Jagdmonds)
+    renderGround(ctx, camX, camY, viewW, viewH) {
       const list = this.zones.active;
       const t = performance.now() / 1000;
+      if (viewW) for (let i = 0; i < this.buffs.length; i++) if (this.buffs[i].stats.sky === 'moon') this._renderMoon(ctx, this.buffs[i], camX, camY, viewW, viewH);
+      for (let i = 0; i < this.fields.length; i++) if (this.fields[i].stats.visual === 'banner') this._renderBanner(ctx, this.fields[i], t);
       // Umschalt-Auren (z. B. Frostwirbel): kreisende Bögen um den Spieler
       for (const id in this.toggles) {
         const tg = this.toggles[id];
@@ -762,22 +885,28 @@
             }
             break;
           case 'void': {
-            const grad = 0.35 + 0.1 * Math.sin(t * 6);
+            // Fläche fast durchsichtig (Beute und Boden bleiben sichtbar), Wirkradius als klarer Rand
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
-            ctx.fillStyle = `rgba(30, 10, 60, ${grad})`;
+            ctx.fillStyle = `rgba(2, 14, 18, ${0.16 + 0.03 * Math.sin(t * 6)})`;
             ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = ha(z.color, 0.9);
+            ctx.stroke();
             for (let k = 0; k < 4; k++) {
               ctx.beginPath();
               ctx.arc(z.x, z.y, r * (0.3 + k * 0.17), -t * 4 + k, -t * 4 + k + 2.2);
               ctx.lineWidth = 3;
-              ctx.strokeStyle = ha(z.color, 0.8);
+              ctx.strokeStyle = ha(k % 2 && s.core ? s.core : z.color, 0.8);
               ctx.stroke();
             }
             ctx.beginPath();
-            ctx.arc(z.x, z.y, 14, 0, TAU);
-            ctx.fillStyle = '#000000';
+            ctx.arc(z.x, z.y, 18, 0, TAU);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
             ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = s.core || z.color;
+            ctx.stroke();
             break;
           }
           case 'arrows':
@@ -799,13 +928,13 @@
             }
             break;
           case 'curse': {
-            // Fluchfeld: dunkler Kreis mit kreisenden Runen
+            // Fluchfeld: fast durchsichtiger Kreis mit klarem Rand und kreisenden Runen
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
-            ctx.fillStyle = `rgba(20, 10, 40, ${0.35 + 0.08 * Math.sin(t * 5)})`;
+            ctx.fillStyle = `rgba(20, 10, 40, ${0.14 + 0.03 * Math.sin(t * 5)})`;
             ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = ha(z.color, 0.8);
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = ha('#a98bff', 0.95);
             ctx.stroke();
             ctx.fillStyle = ha('#8f6bff', 0.85);
             for (let k = 0; k < 6; k++) {
@@ -850,6 +979,154 @@
             ctx.fill();
         }
       }
+      this._renderGroundFx(ctx);
+    }
+
+    // Jagdmond: nachtblauer Schleier und großer, blasser Mond oben im Bild – unter Gegnern, Vorwarnungen und Beute-Text
+    _renderMoon(ctx, b, x, y, w, h) {
+      const k = Math.min(1, (b.stats.duration - b.remaining) / 0.6, b.remaining / 0.5);
+      if (k <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.fillStyle = 'rgba(14, 24, 70, 0.3)';
+      ctx.fillRect(x, y, w, h);
+      const r = Math.min(150, Math.min(w, h) * 0.2);
+      const mx = x + w * 0.5;
+      const my = y + h * 0.2 + (1 - k) * 60;
+      ctx.beginPath();
+      ctx.arc(mx, my, r * 1.35, 0, TAU);
+      ctx.fillStyle = 'rgba(201, 220, 255, 0.07)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mx, my, r, 0, TAU);
+      ctx.fillStyle = 'rgba(223, 233, 255, 0.2)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(223, 233, 255, 0.5)';
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(120, 140, 190, 0.16)';
+      ctx.beginPath();
+      ctx.arc(mx - r * 0.35, my - r * 0.2, r * 0.22, 0, TAU);
+      ctx.moveTo(mx + r * 0.6, my + r * 0.3);
+      ctx.arc(mx + r * 0.3, my + r * 0.3, r * 0.3, 0, TAU);
+      ctx.moveTo(mx + r * 0.38, my - r * 0.45);
+      ctx.arc(mx + r * 0.25, my - r * 0.45, r * 0.13, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Kriegsbanner: Boden golden/stahlgrau und fast durchsichtig, Rot nur im Stoff (darf nie wie eine Gegner-Vorwarnung aussehen)
+    _renderBanner(ctx, f, t) {
+      const r = f.stats.radius;
+      const k = Math.min(1, f.age / 0.25); // Banner fährt in den Boden
+      const last = f.remaining < 2 ? 0.55 + 0.45 * Math.sin(t * 12) : 1; // letzte 2 s: Rand blinkt
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, r, 0, TAU);
+      ctx.fillStyle = 'rgba(154, 164, 178, 0.1)';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = `rgba(224, 176, 74, ${0.9 * last})`;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, r * 0.9, 0, TAU);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(190, 200, 214, 0.5)';
+      ctx.stroke();
+      // kreisende Runen zwischen den beiden Ringen
+      ctx.strokeStyle = 'rgba(240, 200, 110, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a = t * 0.25 + (TAU * i) / 12;
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const x = f.x + c * r * 0.95;
+        const y = f.y + s * r * 0.95;
+        ctx.moveTo(x - c * 6, y - s * 6);
+        ctx.lineTo(x + c * 6, y + s * 6);
+        ctx.moveTo(x - s * 4, y + c * 4);
+        ctx.lineTo(x + (i % 2 ? c * 6 : s * 4), y + (i % 2 ? s * 6 : -c * 4));
+      }
+      ctx.stroke();
+      // Stange und wehender Stoff (leicht durchsichtig, damit Beute und Gegner dahinter erkennbar bleiben)
+      const lift = (1 - k) * 160;
+      const top = f.y - 118 - lift;
+      ctx.save();
+      ctx.globalAlpha = 0.85 * k;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y + 2, 16, 6, 0, 0, TAU);
+      ctx.fill();
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#4a525e';
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y - lift);
+      ctx.lineTo(f.x, top);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#9aa4b2';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(f.x + 2, top + 6);
+      for (let i = 1; i <= 6; i++) ctx.lineTo(f.x + 2 + i * 10, top + 6 + Math.sin(t * 5 + i * 0.8) * i * 0.9);
+      ctx.lineTo(f.x + 48, top + 32 + Math.sin(t * 5 + 4) * 4);
+      for (let i = 6; i >= 1; i--) ctx.lineTo(f.x + 2 + i * 10, top + 58 + Math.sin(t * 5 + i * 0.8) * i * 0.9);
+      ctx.lineTo(f.x + 2, top + 58);
+      ctx.closePath();
+      ctx.fillStyle = '#9c2f2a';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#c4ccd4';
+      ctx.stroke();
+      // goldenes Schwert-Zeichen auf dem Stoff
+      const ex = f.x + 24;
+      const ey = top + 32 + Math.sin(t * 5 + 1.8) * 2;
+      ctx.strokeStyle = '#f0c86e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey - 15);
+      ctx.lineTo(ex, ey + 15);
+      ctx.moveTo(ex - 8, ey + 6);
+      ctx.lineTo(ex + 8, ey + 6);
+      ctx.stroke();
+      // Spitze
+      ctx.fillStyle = '#f0c86e';
+      ctx.beginPath();
+      ctx.moveTo(f.x, top - 16);
+      ctx.lineTo(f.x + 6, top);
+      ctx.lineTo(f.x - 6, top);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Schockwellen von Feldern und Lichtsäulen: unter Gegnern und Vorwarnungen, durchsichtig
+    _renderGroundFx(ctx) {
+      const ha = G.enemyVisuals.hexAlpha;
+      const fx = this.fx.active;
+      for (let i = 0; i < fx.length; i++) {
+        const f = fx[i];
+        const k = f.time / f.duration;
+        if (f.kind === 'groundRing') {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.radius * (0.25 + 0.75 * k), 0, TAU);
+          ctx.lineWidth = 2 + 6 * (1 - k);
+          ctx.strokeStyle = ha(f.color, 0.8 * (1 - k));
+          ctx.stroke();
+        } else if (f.kind === 'pillar') {
+          const w = f.radius * (1 - 0.5 * k);
+          ctx.fillStyle = ha(f.color, 0.28 * (1 - k));
+          ctx.fillRect(f.x - w, f.y - 260, w * 2, 260);
+          ctx.fillStyle = ha('#ffffff', 0.5 * (1 - k));
+          ctx.fillRect(f.x - w * 0.25, f.y - 260, w * 0.5, 260);
+          ctx.beginPath();
+          ctx.ellipse(f.x, f.y, w * 1.4, w * 0.6, 0, 0, TAU);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = ha(f.color, 0.9 * (1 - k));
+          ctx.stroke();
+        }
+      }
     }
 
     renderTop(ctx) {
@@ -879,7 +1156,12 @@
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(x2, y2);
         ctx.stroke();
-        ctx.lineWidth = s.width * 0.35;
+        if (s.core) { // zweite Farbe um den hellen Kern (Arkaner Strahl: Gold)
+          ctx.lineWidth = s.width * 0.55;
+          ctx.strokeStyle = s.core;
+          ctx.stroke();
+        }
+        ctx.lineWidth = s.width * (s.core ? 0.22 : 0.35);
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
       }
@@ -887,6 +1169,7 @@
       const fx = this.fx.active;
       for (let i = 0; i < fx.length; i++) {
         const f = fx[i];
+        if (f.kind === 'groundRing' || f.kind === 'pillar') continue; // schon in renderGround
         const k = f.time / f.duration;
         ctx.globalAlpha = 1 - k;
         if (f.kind === 'ring') {

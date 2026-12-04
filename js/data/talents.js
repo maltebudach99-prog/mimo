@@ -7,7 +7,8 @@
 // Jede Klasse hat bis zu 3 Bäume mit 6 Ebenen (`tiers`):
 //   split     zwei Talente, zusammen höchstens `points` Punkte, frei verteilbar (Wert pro Punkt)
 //   choice    genau eines von drei Talenten (1 Punkt)
-//   keystone  Schlüsselstein: genau eines von drei, verändert eine Spielregel (1 Punkt)
+//   keystone  Schlüsselstein: genau eines von drei, verändert eine Spielregel (1 Punkt); als 4. Wahl die Ultimative der
+//             Klasse (ultimate: true, unten aus abilityData.ultimates erzeugt)
 // `requires` = Punkte, die in den Ebenen darunter im selben Baum liegen müssen.
 //
 // Ein Talent kann enthalten (bei split-Talenten unter `perPoint`, Werte × Punkte):
@@ -374,7 +375,7 @@
       ],
     },
     {
-      id: 'arcane', name: 'Arkan', icon: '✨', color: '#d18bff',
+      id: 'arcane', name: 'Arkan', icon: '✨', color: '#2fd6c4',
       description: 'Mana, Krits und Zeit – reine Zauberkunst.',
       tiers: [
         [
@@ -391,8 +392,8 @@
           P('ma_reach', 'Weite', '📡', '+{v} % Reichweite und Geschossgeschwindigkeit', 4, { abilityMods: [{ target: '@all', mult: { range: 0.04, speed: 0.04, length: 0.04 } }, { target: '@basic', mult: { 'projectile.range': 0.04, 'projectile.speed': 0.04 } }] }),
         ],
         [
-          { id: 'ma_phase', name: 'Phasensprung', icon: '💫', text: 'Neue Fähigkeit: Teleport zur Mausposition (220 weit, 8 s Abklingzeit).', grants: 'phaseJump' },
-          { id: 'ma_gravity', name: 'Schwerkraftbrunnen', icon: '🌀', text: 'Schwarzes Loch: +30 % Radius und Zugkraft.', abilityMods: [{ target: 'blackHole', mult: { radius: 0.3, pull: 0.3 } }] },
+          { id: 'ma_phase', name: 'Phasensprung', icon: '💫', text: 'Neue Fähigkeit: Teleport zum Zielpunkt (220 weit, 8 s Abklingzeit).', grants: 'phaseJump' },
+          { id: 'ma_gravity', name: 'Schwerkraftbrunnen', icon: '🌀', text: 'Flächenzauber: +15 % Radius. Schwarzes Loch: +30 % Radius und Zugkraft.', abilityMods: [{ target: '@type:zone', mult: { radius: 0.15 } }, { target: '@type:nova', mult: { radius: 0.15 } }, { target: 'blackHole', mult: { radius: 1.3 / 1.15 - 1, pull: 0.3 } }] },
           { id: 'ma_overload', name: 'Überladung', icon: '⚡', text: '+20 % Schaden, solange dein Mana über 80 % liegt.', conditional: [{ if: { manaAbove: 0.8 }, stats: { damage: 0.2 } }] },
         ],
         [
@@ -585,11 +586,11 @@
           },
           {
             id: 'rw_elementQuiver', name: 'Elementarköcher', icon: '🏹',
-            text: 'Normalangriffe setzen abwechselnd Brennen, Frost und Gift. Jeder 3. Treffer löst eine Elementarexplosion aus (Radius 90, 80 Schaden).',
+            text: 'Normalangriffe setzen abwechselnd Brennen, Frost und Gift. Jeder 3. Treffer löst eine Elementarexplosion aus (Radius 90, 300 % Angriffsschaden).',
             effects: [
               { on: 'hit', if: { source: 'basic' }, every: 3, offset: 2, do: { type: 'status', effects: { burn: { dps: 8, duration: 3 } } } },
               { on: 'hit', if: { source: 'basic' }, every: 3, offset: 1, do: { type: 'status', element: 'ice', effects: { slow: { factor: 0.6, duration: 2 } } } },
-              { on: 'hit', if: { source: 'basic' }, every: 3, do: [{ type: 'status', effects: { poison: { dps: 8, duration: 3 } } }, { type: 'explode', at: 'target', radius: 90, damage: 80, color: '#c9ff8a' }] },
+              { on: 'hit', if: { source: 'basic' }, every: 3, do: [{ type: 'status', effects: { poison: { dps: 8, duration: 3 } } }, { type: 'explode', at: 'target', radius: 90, ofBasic: 3, color: '#c9ff8a' }] },
             ],
           },
           {
@@ -696,8 +697,8 @@
           },
           {
             id: 'nw_soulBlade', name: 'Seelenklinge', icon: '⚔️',
-            text: 'Tötest du einen Gegner mit dem Normalangriff, wird er sofort zum Schattendiener (15 s).',
-            effects: [{ on: 'kill', if: { source: 'basic' }, do: { type: 'raiseFrom', duration: 15 } }],
+            text: 'Seelenraub: Tötest du einen Gegner mit dem Normalangriff, erhältst du 2 % Leben und 3 Mana.',
+            effects: [{ on: 'kill', if: { source: 'basic' }, do: [{ type: 'heal', fraction: 0.02 }, { type: 'mana', amount: 3 }] }],
           },
         ],
         [
@@ -772,9 +773,8 @@
         [
           {
             id: 'nr_eternal', name: 'Ewiger Monarch', icon: '👑',
-            text: 'Schattenmonarch: −40 % Abklingzeit, und jeder Kill während der Stärkung verlängert sie um 0,3 s (höchstens +6 s).',
-            abilityMods: [{ target: 'shadowMonarch', mult: { cooldown: -0.4 } }],
-            effects: [{ on: 'kill', if: { buff: 'shadowMonarch' }, do: { type: 'extendBuff', ability: 'shadowMonarch', seconds: 0.3, max: 6 } }],
+            text: 'Stirbt ein verfluchter Gegner durch dich, verkürzen sich alle Abklingzeiten um 0,5 s (höchstens 1,5 s pro Sekunde).',
+            effects: [{ on: 'kill', if: { targetStatus: CURSED }, capPerSecond: 3, do: { type: 'reduceCooldowns', seconds: 0.5 } }],
           },
           {
             id: 'nr_crown', name: 'Seelenkrone', icon: '💠',
@@ -937,7 +937,7 @@
             text: 'Besiegte Gegner (keine Bosse) schließen sich dir mit 5 % Chance für 10 s als Verbündete an.',
             effects: [{ on: 'enemyDeath', if: { notCategories: ['boss', 'miniboss'], chance: 0.05 }, do: { type: 'raiseFrom', duration: 10, look: 'wild' } }],
           },
-          { id: 'bu_bloodMoon', name: 'Blutmond', icon: '🌕', text: 'Blutungen von dir und deinen Verbündeten stapeln sich bis 3-mal und heilen dich um 30 % ihres Schadens.', stats: { bleedStacks: 3, bleedLeech: 0.3 } },
+          { id: 'bu_bloodMoon', name: 'Blutmond', icon: '🌕', text: 'Blutungen von dir und deinen Verbündeten stapeln sich bis 3-mal und heilen dich um 15 % ihres Schadens.', stats: { bleedStacks: 3, bleedLeech: 0.15 } },
         ],
       ],
     },
@@ -954,6 +954,21 @@
 
   const byClass = { mage, warrior, ranger, necromancer, beastmaster };
 
+  // Ultimative als weitere Wahl auf der Schlüsselstein-Ebene jedes Baums (id „<baum>_ultimate“, steht in Spielständen).
+  // Nur für Klassen mit Eintrag in abilityData.ultimates – neue Klassen bekommen sie damit automatisch.
+  const ultimates = (G.abilityData && G.abilityData.ultimates) || {};
+  for (const classId of Object.keys(byClass)) {
+    const u = ultimates[classId];
+    if (!u) continue;
+    for (const tree of byClass[classId]) {
+      tree.tiers.forEach((list, i) => {
+        if (tiers[i].kind === 'keystone') {
+          list.push({ id: `${tree.id}_ultimate`, get name() { return u.name; }, icon: u.icon, get text() { return u.description; }, grants: u.id, ultimate: true, effects: u.talentEffects || null });
+        }
+      });
+    }
+  }
+
   // Nachschlagetabelle: Talent-id → { talent, tree, tierIndex, classId }
   const byId = {};
   for (const classId of Object.keys(byClass)) {
@@ -965,7 +980,7 @@
   }
 
   G.talentData = deepFreeze({
-    points: { perLevels: 3, maxFromLevel: 24, max: 30, bossIds: ['forestSpirit', 'demonDragon', 'frostGiant', 'boneKing', 'crystalWarden', 'mimoGuardian'] },
+    points: { perLevels: 3, maxFromLevel: 24, max: 31, bossIds: ['forestSpirit', 'demonDragon', 'frostGiant', 'boneKing', 'crystalWarden', 'mimoGuardian', 'aeryx'] }, // 0.4: Aeryx = 7. Boss → 31
     tiers,
     pages: 3, // Talentseiten pro Klasse; die 3. Seite gibt es im Marken-Laden der Klassen-Meisterschaft (talents.pageLock)
     byClass,

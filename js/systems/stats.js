@@ -9,6 +9,9 @@
     'itemsCrafted', 'itemsUpgraded', 'materialsFound', 'maxUpgrade',
     'prestigeWave', 'prestigeLevel']; // prestige…: Bestwerte seit dem letzten Prestige
 
+  // Erlaubter Spielername (auch beim Umbenennen eines Spielstand-Platzes, js/save/slots.js)
+  G.cleanPlayerName = (name) => String(name || '').replace(/[<>]/g, '').trim().slice(0, 20);
+
   class StatsSystem {
     // playTimeSource(): gesamte Spielzeit in Sekunden
     constructor({ data, playTimeSource }) {
@@ -89,8 +92,7 @@
     }
 
     setName(name) {
-      const clean = String(name || '').replace(/[<>]/g, '').trim().slice(0, 20);
-      this.playerName = clean || this.data.defaultName;
+      this.playerName = G.cleanPlayerName(name) || this.data.defaultName;
     }
 
     serialize() {

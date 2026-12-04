@@ -15,6 +15,7 @@
   <div id="summary">läuft …</div>
   <ul id="results"></ul>
 
+  <script src="save-keys.js"></script>
   <script src="../js/data/config.js"></script>
   <script src="../js/data/lang/de.js"></script>
   <script src="../js/core/i18n.js"></script>
@@ -255,13 +256,13 @@
 
     // ---------- Im echten Spiel ----------
     const KEYS = ['magierballerung.save', 'magierballerung.save.backup'];
-    const backup = {};
-    for (const k of KEYS) backup[k] = localStorage.getItem(k);
+    SaveKeys.isolate();
     const frame = document.createElement('iframe');
     frame.src = '../index.html';
     document.body.appendChild(frame);
     let W = null;
     for (let i = 0; i < 100 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    if (W && W.G && W.G.game) W.G.game.title.play(1); // Titelbildschirm → Platz 1
     const g = W && W.G && W.G.game;
     const errors = [];
     if (W) W.addEventListener('error', (e) => errors.push(e.message));
@@ -326,9 +327,9 @@
 
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
-    for (const k of KEYS) { if (backup[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, backup[k]); }
+    SaveKeys.restore();
     await test('Eigener Spielstand wiederhergestellt', () => {
-      for (const k of KEYS) assert(localStorage.getItem(k) === backup[k], k);
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
     });
 
     const passed = results.filter((r) => r.ok).length;

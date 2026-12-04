@@ -72,6 +72,15 @@
         scaling.bossHpMult *= diff.hp;
         scaling.damageMult *= diff.damage;
         scaling.bossDamageMult *= diff.damage;
+        // Optional (Daten der Welt): Zuwachs je Welle, zusammengesetzt – Endgame-Welten werden steil schwerer
+        if (diff.growth) {
+          const gh = Math.pow(1 + (diff.growth.hp || 0), w);
+          const gd = Math.pow(1 + (diff.growth.damage || 0), w);
+          scaling.hpMult *= gh;
+          scaling.bossHpMult *= gh;
+          scaling.damageMult *= gd;
+          scaling.bossDamageMult *= gd;
+        }
         scaling.rewardMult *= rew.multiplier;
         scaling.itemLevel += rew.itemLevelBonus;
         scaling.rarityBoost = rew.rarityBoost;

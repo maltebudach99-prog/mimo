@@ -29,6 +29,7 @@
   <script src="../js/core/i18n.js"></script>
   <script src="../js/data/classes.js"></script>
   <script src="../js/data/enemies.js"></script>
+  <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/waves.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/data/items.js"></script>
@@ -57,6 +58,7 @@
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/waves.js"></script>
   <script src="../js/systems/worlds.js"></script>
+  <script src="../js/systems/worldHazards.js"></script>
   <script src="../js/systems/weather.js"></script>
   <script src="../js/systems/allyAI.js"></script>
   <script src="../js/systems/companions.js"></script>
@@ -116,8 +118,8 @@
 
     // =================== Welten: Daten ===================
 
-    test('6 Arenen mit eigenem Boss, Thema, Wetter und gültiger Monsterauswahl', () => {
-      assert(WD.worlds.map((w) => w.name).join() === 'Verzauberter Wald,Vulkanische Hölle,Eisreich,Schattenreich,Kristallhöhlen,MIMO-Dimension');
+    test('7 Arenen mit eigenem Boss, Thema, Wetter und gültiger Monsterauswahl', () => {
+      assert(WD.worlds.map((w) => w.name).join() === 'Verzauberter Wald,Vulkanische Hölle,Eisreich,Schattenreich,Kristallhöhlen,Sturmgipfel,MIMO-Dimension');
       const bosses = new Set();
       for (const w of WD.worlds) {
         assert(G.enemies[w.boss] && G.enemies[w.boss].category === 'boss', `${w.id}: Boss`);
@@ -128,9 +130,9 @@
         for (const k of w.theme.decorations.kinds) assert(G.worldDecorations[k], `${w.id}: Deko ${k}`);
         if (w.unlock) assert(WD.byId[w.unlock.world], `${w.id}: Freischaltung`);
       }
-      assert(bosses.size === 6, 'Bosse nicht verschieden');
+      assert(bosses.size === WD.worlds.length, 'Bosse nicht verschieden');
       const pools = WD.worlds.map((w) => w.enemies.join());
-      assert(new Set(pools).size === 6, 'Monsterauswahl nicht verschieden');
+      assert(new Set(pools).size === WD.worlds.length, 'Monsterauswahl nicht verschieden');
     });
 
     test('Jede Welt erzeugt Wellen nur aus ihrer Monsterauswahl, mit eigenem Boss', () => {
@@ -224,6 +226,58 @@
       assert(w2.currentId === 'forest', 'gesperrte Welt geladen');
     });
 
+    // Stand im Format 16 durch die Migration schicken und laden
+    function load16(worlds, waves) {
+      const r = G.SaveFormat.migrateSave({ game: 'magierballerung', version: 16, data: { worlds, waves } }, G.saveMigrations.CURRENT_VERSION, G.saveMigrations.steps);
+      const w = new G.WorldSystem({ data: WD });
+      w.deserialize(r.save.data.worlds);
+      return w;
+    }
+
+    test('Sturmgipfel vor MIMO: Kristall → Sturmgipfel → MIMO (neue Spielstände)', () => {
+      const env = makeEnv();
+      env.worlds.progress.crystal.bestWave = 10;
+      assert(env.worlds.isUnlocked('storm') && !env.worlds.isUnlocked('mimo'), 'MIMO ohne Sturmgipfel offen');
+      env.worlds.progress.storm.bestWave = 9;
+      assert(!env.worlds.isUnlocked('mimo'));
+      env.worlds.progress.storm.bestWave = 10;
+      assert(env.worlds.isUnlocked('mimo'), 'MIMO nach dem Sturmgipfel nicht offen');
+    });
+
+    test('Migration 16 → 17: Bestandsschutz für MIMO (alle Wege), Prestige beendet ihn', () => {
+      const cases = {
+        'Kristall-Bestwelle 10': [{ current: 'forest', progress: { crystal: { wave: 11, bestWave: 10 } }, knownUnlocked: ['forest'] }, { wave: 3, bestWave: 2 }],
+        'Kristall ist aktuelle Welt': [{ current: 'crystal', progress: { shadow: { wave: 11, bestWave: 10 }, crystal: { wave: 1, bestWave: 0 } } }, { wave: 12, bestWave: 11 }],
+        'MIMO bekannt': [{ current: 'forest', progress: {}, knownUnlocked: ['forest', 'mimo'] }, { wave: 1, bestWave: 0 }],
+        'MIMO ist aktuelle Welt': [{ current: 'mimo', progress: { mimo: { wave: 17, bestWave: 16 } } }, { wave: 17, bestWave: 16 }],
+      };
+      for (const name of Object.keys(cases)) {
+        const w = load16(cases[name][0], cases[name][1]);
+        assert(w.isUnlocked('mimo') && w.isUnlocked('storm') && w.notice, name);
+        assert(w.currentId === cases[name][0].current || name.startsWith('Kristall ist'), `${name}: aus ${w.currentId} geworfen`);
+        const again = new G.WorldSystem({ data: WD });
+        again.deserialize(JSON.parse(JSON.stringify(w.serialize())));
+        assert(again.isUnlocked('mimo') && again.notice, `${name}: nach Speichern/Laden verloren`);
+        if (name === 'MIMO ist aktuelle Welt') assert(w.progress.mimo.wave === 17 && w.progress.mimo.bestWave === 16, 'Welle/Bestwert');
+        w.reset();
+        assert(!w.isUnlocked('mimo') && !w.isUnlocked('storm') && !w.notice, `${name}: übersteht Prestige`);
+      }
+      const no = load16({ current: 'crystal', progress: { shadow: { wave: 11, bestWave: 10 }, crystal: { wave: 5, bestWave: 4 } }, knownUnlocked: ['forest', 'crystal'] }, { wave: 5, bestWave: 4 });
+      assert(!no.isUnlocked('mimo') && !no.isUnlocked('storm') && !no.notice, 'MIMO ohne Anspruch offen');
+    });
+
+    test('Weltkarte zeigt den Hinweis einmal (bis zum Schließen)', () => {
+      const env = makeEnv();
+      env.worlds.notice = true;
+      const menu = new G.WorldMenu({ worlds: env.worlds, waves: env.waves, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onSwitch: () => true });
+      menu.open();
+      assert(document.querySelector('#worlds-grid .world-notice').textContent.includes('Sturmgipfel'), 'Hinweis fehlt');
+      menu.close();
+      menu.open();
+      assert(!document.querySelector('#worlds-grid .world-notice') && !env.worlds.notice, 'Hinweis bleibt');
+      menu.close();
+    });
+
     test('Migration 7 → 8: bisheriger Fortschritt gehört zum Wald', () => {
       const v7 = { game: 'magierballerung', version: 7, data: { waves: { wave: 14, bestWave: 13 }, player: { x: 1, y: 2, classId: 'mage' } } };
       const r = G.SaveFormat.migrateSave(v7, G.saveMigrations.CURRENT_VERSION, G.saveMigrations.steps);
@@ -254,6 +308,448 @@
       }
       world.setTheme(null);
       assert(world.colors === cfg.world.colors, 'Standardfarben nicht wiederhergestellt');
+    });
+
+    // =================== Gefahren (Windböen, Blitze) ===================
+
+    const HZ = WD.byId.storm.hazards;
+    function hazardEnv() {
+      const env = makeEnv();
+      env.hz = new G.WorldHazards({ world: env.world, player: env.player, enemySystem: env.sys });
+      env.still = (id, x, y) => { const e = env.sys.spawnEnemy(id, x, y, S1); e.speed = 0; for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] = 1e9; return e; };
+      return env;
+    }
+
+    test('Gefahren: nur Sturmgipfel, ab Welle 3, nie in Bosswellen, häufiger bis Welle 15, Ende räumt auf', () => {
+      assert(WD.worlds.filter((w) => w.hazards).map((w) => w.id).join() === 'storm');
+      assert(HZ.fromWave === 3 && HZ.fullWave === 15 && HZ.gust.windup >= 1.2 && HZ.strikes.windup >= 1, 'Daten');
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      const count = (level, boss) => {
+        let gusts = 0, strikes = 0;
+        env.hz.onGust = () => gusts++;
+        const real = env.hz.strike;
+        env.hz.strike = function (...a) { strikes++; return real.apply(this, a); };
+        env.hz.begin(HZ, { level, damageMult: 1, boss });
+        for (let i = 0; i < 60 * 180; i++) env.hz.update(DT);
+        delete env.hz.strike;
+        return [gusts, strikes];
+      };
+      for (const [level, boss] of [[1, false], [2, false], [10, true], [20, true]]) assert(count(level, boss).join() === '0,0', `Welle ${level} nicht ruhig`);
+      const early = count(3, false), late = count(15, false), later = count(40, false);
+      assert(early[0] > 0 && early[1] > 0 && late[0] > early[0] && late[1] > early[1] * 2, `${early} → ${late}`);
+      assert(later[0] < late[0] * 1.5, 'nach Welle 15 weiter häufiger');
+      env.hz.gust(HZ.gust, 0); env.hz.strike(100, 100, HZ.strikes, 1);
+      env.hz.stop();
+      assert(!env.hz.wind.active && env.hz.strikes.active.length === 0 && !env.hz.cfg, 'stop() räumt nicht auf');
+      return `Böen/Blitze in 3 Minuten: Welle 3 ${early.join('/')}, Welle 15 ${late.join('/')}`;
+    });
+
+    test('Windböe: erst Vorwarnung, dann Schub auf Spieler und Gegner; höchstens 40 % des Lauftempos, Schwere weniger', () => {
+      const env = hazardEnv(), p = env.player;
+      const light = env.still('slime', p.x + 300, p.y + 200), heavy = env.still('giantTroll', p.x - 300, p.y - 200);
+      const x0 = p.x, l0 = light.x, h0 = heavy.x;
+      env.hz.gust(HZ.gust, 0, HZ.heavy);
+      for (let t = 0; t < HZ.gust.windup - 2 * DT; t += DT) env.hz.update(DT);
+      assert(p.x === x0 && light.x === l0, 'Schub schon in der Vorwarnung');
+      let max = 0;
+      for (let t = 0; t < HZ.gust.duration + 0.2; t += DT) { const b = p.x; env.hz.update(DT); max = Math.max(max, (p.x - b) / DT); }
+      assert(max > 0 && max <= p.getMoveSpeed() * 0.4 + 1e-6, `Schub ${max} bei Tempo ${p.getMoveSpeed()}`);
+      assert(light.x - l0 > 60 && heavy.x - h0 > 0 && heavy.x - h0 < (light.x - l0) * 0.5, `${light.x - l0} / ${heavy.x - h0}`);
+      assert(!env.hz.wind.active, 'Böe endet nicht');
+      return `Spieler ${(p.x - x0).toFixed(0)} px, leichter Gegner ${(light.x - l0).toFixed(0)} px, Troll ${(heavy.x - h0).toFixed(0)} px`;
+    });
+
+    test('Windböe: nie in eine nahe Kartenkante, niemand verlässt die Karte, Sprung bleibt unberührt', () => {
+      const env = hazardEnv(), p = env.player;
+      for (const [x, y, ang] of [[20, 20, Math.PI * 1.25], [W - 20, H - 20, Math.PI / 4]]) {
+        p.setPosition(x, y);
+        const e = env.still('slime', x < 100 ? 15 : W - 15, y < 100 ? 15 : H - 15);
+        env.hz.gust(HZ.gust, ang, HZ.heavy);
+        for (let i = 0; i < 180; i++) env.hz.update(DT);
+        assert(Math.hypot(p.x - x, p.y - y) > 20 && p.x >= p.radius && p.x <= W - p.radius, 'in die Ecke gedrückt');
+        assert(e.x >= e.radius && e.x <= W - e.radius && e.y >= e.radius && e.y <= H - e.radius, 'Gegner außerhalb');
+      }
+      p.setPosition(W / 2, H / 2); p.movementLocked = true;
+      env.hz.gust(HZ.gust, 0);
+      for (let i = 0; i < 180; i++) env.hz.update(DT);
+      assert(p.x === W / 2, 'Schub während des Sprungs');
+      p.movementLocked = false;
+    });
+
+    test('Blitzeinschlag: Warnkreis, dann Treffer auf Spieler und Gegner im Kreis; Schwere verlieren weniger', () => {
+      const env = hazardEnv(), p = env.player;
+      p.maxHp = p.hp = 1e6;
+      const inside = env.still('slime', p.x + 30, p.y), outside = env.still('slime', p.x + 260, p.y), boss = env.still('giantTroll', p.x, p.y - 40);
+      env.hz.strike(p.x, p.y, HZ.strikes, 2, HZ.heavy);
+      for (let t = 0; t < HZ.strikes.windup - 2 * DT; t += DT) env.hz.update(DT);
+      assert(p.hp === p.maxHp && inside.hp === inside.maxHp, 'Treffer vor Ablauf der Warnung');
+      for (let i = 0; i < 4; i++) env.hz.update(DT);
+      assert(p.hp < p.maxHp && outside.hp === outside.maxHp, 'Spieler nicht getroffen oder Gegner außerhalb getroffen');
+      near(inside.hp / inside.maxHp, 1 - HZ.strikes.enemyShare, 0.02, 'Gegner');
+      near(boss.hp / boss.maxHp, 1 - HZ.strikes.enemyShare * HZ.heavy.miniboss, 0.02, 'Mini-Boss');
+    });
+
+    test('Blitze sind fair: freier Weg zwischen den Kreisen, auch gegen den Wind rechtzeitig zu verlassen', () => {
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      env.hz.begin(HZ, { level: 15, damageMult: 1, boss: false });
+      const list = env.hz.strikes.active;
+      for (let n = 0; n < 60; n++) {
+        env.hz.strikes.releaseAll();
+        env.hz._volley();
+        assert(list.length >= 2, 'zu wenige');
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+          assert(Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y) >= 2 * HZ.strikes.radius + HZ.strikes.gap - 1, 'Kreise zu dicht');
+        }
+      }
+      const slowest = Math.min(...Object.values(G.classes).map((c) => c.stats.speed));
+      const way = slowest * (1 - HZ.gust.playerShare) * (HZ.strikes.windup - 0.25); // 0,25 s Reaktionszeit, voller Gegenwind
+      assert(way >= HZ.strikes.radius, `Weg ${way.toFixed(0)} px < Radius ${HZ.strikes.radius}`);
+      return `langsamste Klasse schafft gegen den Wind ${way.toFixed(0)} px, Radius ${HZ.strikes.radius}`;
+    });
+
+    test('Gefahren lassen sich zeichnen und legen im Dauerbetrieb nichts Neues an', () => {
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      const ctx = document.createElement('canvas').getContext('2d');
+      env.hz.begin(HZ, { level: 30, damageMult: 1, boss: false });
+      for (let i = 0; i < 60 * 60; i++) { env.hz.update(DT); if (i % 10 === 0) { env.hz.renderGround(ctx); env.hz.renderTop(ctx, 500, 500, 1280, 720); } }
+      assert(env.hz.strikes.free.length + env.hz.strikes.active.length <= 10, 'Pool wächst');
+      assert(ctx.globalAlpha === 1, 'Deckkraft nicht zurückgesetzt');
+    });
+
+    // ----- Blitze der Gegner (gleiche Einschläge wie beim Wetter) -----
+
+    const STRIKE = { radius: 60, windup: 1, count: 1, spread: 200, gap: 50 };
+    const LINE = { radius: 36, windup: 0.8, count: 7 };
+    // Gegner mit einer Test-Aktion, der sofort angreift
+    function caster(env, attack, dist = 200, id = 'darkMage') {
+      env.sys.hazards = env.hz;
+      const e = env.still(id, env.player.x + dist, env.player.y);
+      e.def = Object.assign({}, e.def, { attack, abilities: [] });
+      e.cooldowns[0] = 0;
+      return e;
+    }
+    const step = (env, sec, each) => { for (let i = 0; i < Math.round(sec / DT); i++) { env.sys.update(DT); env.hz.update(DT); if (each) each(i); } };
+
+    test('groundStrike: Ausholen, Warnkreis auf dem Ziel, dann Treffer – ohne Wetter und nie über sys.hitArea() hinweg', () => {
+      const env = hazardEnv(), p = env.player;
+      p.maxHp = p.hp = 1e6;
+      let areas = 0;
+      const real = env.sys.hitArea;
+      env.sys.hitArea = function (...a) { areas++; return real.apply(this, a); };
+      caster(env, { type: 'groundStrike', range: 500, windup: 0.4, cooldown: 99, strike: STRIKE });
+      step(env, 0.3);
+      assert(env.hz.strikes.active.length === 0, 'Einschlag ohne Ausholen');
+      step(env, 0.3);
+      const s = env.hz.strikes.active[0];
+      assert(s && s.x === p.x && s.y === p.y && !env.hz.cfg, 'Warnkreis nicht auf dem Ziel');
+      step(env, 0.5);
+      assert(p.hp === p.maxHp, 'Treffer vor Ablauf der Warnung');
+      step(env, 0.5);
+      assert(p.hp < p.maxHp && areas === 1, `Treffer fehlt (${areas})`);
+      // Betäubung bricht das Ausholen ab
+      const e2 = caster(env, { type: 'groundStrike', range: 500, windup: 0.4, cooldown: 99, strike: STRIKE });
+      step(env, 0.1);
+      e2.applyStatus({ stun: { duration: 2 } });
+      step(env, 0.8);
+      assert(env.hz.strikes.active.length === 0, 'Betäubung bricht nicht ab');
+    });
+
+    test('strikeLine: Linie steht ab dem Ausholen fest, trifft auf der ganzen Mittellinie genau einmal (auch Kreuz)', () => {
+      for (const lines of [1, 2]) {
+        const env = hazardEnv(), p = env.player, x0 = p.x, y0 = p.y;
+        let hits = 0;
+        p.takeDamage = () => { hits++; return 1; };
+        caster(env, { type: 'strikeLine', range: 500, windup: 0.5, cooldown: 99, lines, strike: LINE });
+        step(env, 0.2);
+        p.setPosition(x0, y0 + 300); // Ausweichen während des Ausholens
+        step(env, 0.4);
+        const list = env.hz.strikes.active;
+        assert(list.length === LINE.count * lines - (lines - 1), `${list.length} Kreise`);
+        assert(list.every((s) => Math.min(Math.abs(s.x - x0), Math.abs(s.y - y0)) < 1), 'Linie folgt dem Spieler');
+        const half = ((LINE.count - 1) / 2) * env.hz.lineStep(LINE);
+        for (let d = -half; d <= half; d += 7.3) {
+          const inside = list.filter((s) => Math.hypot(s.x - (x0 + d), s.y - y0) <= s.radius + p.radius * 0.5).length;
+          assert(inside === 1, `Punkt ${d.toFixed(0)} wird ${inside}× getroffen`);
+        }
+        p.setPosition(x0 + 30, y0);
+        step(env, 1);
+        assert(hits === 1 && list.length === 0, `${hits} Treffer`);
+      }
+      // Am Kartenrand entstehen keine verschobenen Kreise
+      const env = hazardEnv();
+      env.hz.strikeLine(20, 20, 0, LINE, 1);
+      assert(env.hz.strikes.active.length === 4 && new Set(env.hz.strikes.active.map((s) => s.x)).size === 4, 'Rand');
+    });
+
+    test('Obergrenze Warnkreise: auch viele Gegner, die gleichzeitig ausholen, legen zusammen höchstens 36', () => {
+      const env = hazardEnv(), p = env.player;
+      p.takeDamage = () => 1;
+      for (let k = 0; k < 10; k++) caster(env, { type: 'strikeLine', range: 500, windup: 0.5, cooldown: 0.1, strike: LINE }, 120 + k * 25);
+      let most = 0;
+      step(env, 3, () => { most = Math.max(most, env.hz.strikes.active.length); });
+      assert(most > 0 && most <= 36, `${most} Warnkreise gleichzeitig`);
+    });
+
+    test('explode mit Kette: springt mit Warnkreis auf die nächsten Nachbarn, Bosse verlieren kaum Leben', () => {
+      const env = hazardEnv(), p = env.player;
+      p.setPosition(W / 2, H / 2 + 900); p.maxHp = p.hp = 1e6;
+      const chain = { count: 2, range: 200, heavy: { miniboss: 0.1 }, strike: { radius: 46, windup: 0.6, enemyShare: 0.2 } };
+      const e = caster(env, { type: 'explode', triggerRange: 2000, windup: 0.5, cooldown: 1, radius: 70, chain }, 0);
+      e.x = e.prevX = W / 2; e.y = e.prevY = H / 2;
+      const near1 = env.still('slime', e.x + 110, e.y), boss = env.still('giantTroll', e.x, e.y - 130), far = env.still('slime', e.x - 190, e.y), out = env.still('slime', e.x + 400, e.y);
+      step(env, 0.6);
+      assert(!e.alive && env.hz.strikes.active.length === 2 && env.hz.strikes.active.every((s) => s.arc && s.linked), 'Kette fehlt');
+      assert(near1.hp === near1.maxHp, 'Überschlag ohne Warnung');
+      p.setPosition(near1.x + 20, near1.y + 20);
+      step(env, 0.7);
+      assert(near1.hp < near1.maxHp && p.hp < p.maxHp && far.hp === far.maxHp && out.hp === out.maxHp, 'Ziele der Kette');
+      assert(boss.maxHp - boss.hp <= boss.maxHp * 0.021, 'Mini-Boss verliert zu viel');
+    });
+
+    test('Stoß bei Treffer: nur wenn der Treffer ankommt, begrenzt, mit Schutzzeit, nie aus der Karte', () => {
+      const env = hazardEnv(), p = env.player;
+      p.maxHp = p.hp = 1e6;
+      const still = { readMoveAxis: () => ({ x: 0, y: 0 }), mouse: { leftDown: false } };
+      const tick = (sec) => step(env, sec, () => p.update(DT, still, { x: 0, y: 0 }, env.combat));
+      const hit = { type: 'melee', range: 30, windup: 0.25, cooldown: 99, push: 110 };
+      caster(env, hit, 40);
+      const x0 = p.x;
+      tick(1.2);
+      assert(x0 - p.x > 70 && x0 - p.x < 130, `Stoß ${(x0 - p.x).toFixed(0)} px`);
+      p.pushFrom(p.x + 10, p.y, 100); const x1 = p.x; p.pushFrom(p.x + 10, p.y, 100);
+      tick(1);
+      assert(x1 - p.x < 120, 'zwei Stöße addieren sich');
+      const real = p.takeDamage;
+      p.takeDamage = () => 0; env.sys.clear();
+      caster(env, hit, 40);
+      const x2 = p.x;
+      tick(1);
+      assert(Math.abs(p.x - x2) < 1, 'Stoß trotz Ausweichen/Unverwundbarkeit');
+      p.takeDamage = real; env.sys.clear();
+      p.setPosition(p.radius + 5, 500); p.pushGuard = 0; p.pushFrom(p.x + 10, p.y, 200);
+      tick(0.5);
+      assert(p.x >= p.radius, 'aus der Karte gestoßen');
+      p.pushGuard = p.pushX = p.pushY = 0; p.movementLocked = true; p.pushFrom(p.x - 10, p.y, 200);
+      assert(p.pushX === 0, 'Stoß während des Sprungs');
+      p.movementLocked = false;
+    });
+
+    test('Blitze aller Gegner sind ausweichbar und begrenzt; ohne Gefahrensystem greift niemand damit an', () => {
+      const slowest = Math.min(...Object.values(G.classes).map((c) => c.stats.speed));
+      let n = 0;
+      for (const d of Object.values(G.enemies)) for (const a of [d.attack, ...d.abilities, ...(d.patterns || [])]) {
+        const s = a && (a.strike || (a.chain && a.chain.strike));
+        if (!s) continue;
+        n++;
+        const way = slowest * (1 - HZ.gust.playerShare) * (s.windup - 0.25);
+        assert(way >= s.radius, `${d.id}: Weg ${way.toFixed(0)} px < Radius ${s.radius}`);
+      }
+      const env = hazardEnv();
+      env.player.takeDamage = () => 0;
+      for (let i = 0; i < 40; i++) caster(env, { type: 'groundStrike', range: 500, windup: 0.2, cooldown: 0.1, strike: STRIKE }, 150 + i);
+      let max = 0;
+      step(env, 4, () => { max = Math.max(max, env.hz.strikes.active.length); });
+      assert(max > 1 && max <= 40, `${max} Kreise`);
+      env.hz.stop(); env.sys.clear(); env.sys.hazards = null;
+      const e = env.still('darkMage', env.player.x + 100, env.player.y);
+      e.def = Object.assign({}, e.def, { attack: { type: 'strikeLine', range: 500, windup: 0.3, cooldown: 1, strike: LINE }, abilities: [] });
+      e.cooldowns[0] = 0;
+      for (let i = 0; i < 60; i++) env.sys.update(DT);
+      assert(e.state === 'move', 'greift ohne Gefahrensystem an');
+      return `${n} Blitz-Aktionen geprüft, höchstens ${max} Kreise gleichzeitig`;
+    });
+    test('Sturmgipfel-Gegner: eigene Monsterauswahl ohne geliehene, jede Waffe trifft, Elite für Quests und Materialien', () => {
+      const ids = WD.byId.storm.enemies;
+      // Nur die MIMO-Dimension („alle Gegner“, seit 0.4 Etappe E) teilt sie
+      const others = new Set(WD.worlds.filter((w) => w.id !== 'storm' && w.id !== 'mimo').flatMap((w) => w.enemies));
+      assert(ids.length === 6 && ids.every((id) => !others.has(id)), ids.join());
+      assert(ids.every((id) => WD.byId.mimo.enemies.includes(id)), 'MIMO-Dimension ohne alle Sturmgipfel-Gegner');
+      assert(ids.some((id) => G.enemies[id].category === 'elite'), 'keine Elite (Elite-Quests, seltene Materialien)');
+      const h = G.enemies.harpy, sh = G.enemies.stormHarpy;
+      for (const k of ['hp', 'damage', 'speed', 'radius', 'behavior']) assert(h[k] === sh[k], `Sturmharpyie: ${k}`);
+      const out = [];
+      for (const id of ids) {
+        const env = hazardEnv(), p = env.player;
+        env.sys.hazards = env.hz;
+        p.maxHp = p.hp = 1e6;
+        const e = env.sys.spawnEnemy(id, p.x + 220, p.y, S1);
+        for (let i = 0; i < 60 * 15; i++) { env.sys.update(DT); env.hz.update(DT); }
+        assert(p.hp < p.maxHp, `${id} trifft einen stehenden Spieler nie`);
+        assert(G.enemies[id].visual.warn, `${id}: Warnfarbe fehlt`);
+        out.push(`${e.def.name} ${Math.round(p.maxHp - p.hp)}`);
+      }
+      return `Schaden in 15 s: ${out.join(', ')}`;
+    });
+
+    // Zeichenzeit robust messen: je Sekunde (Abgleich per getImageData) ein Mittelwert, geprüft wird der Median –
+    // eine kurze Lastspitze des Rechners verfälscht das Ergebnis so nicht. Die erste Sekunde (Aufwärmen) zählt nicht.
+    function drawClock() {
+      const samples = [];
+      let ms = 0, n = 0, block = 0;
+      return {
+        add(dt, flushed) { ms += dt; n++; if (flushed) { if (block++ > 0) samples.push(ms / n); ms = 0; n = 0; } },
+        median() { const s = samples.slice().sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; },
+        get count() { return samples.length; },
+      };
+    }
+
+    test('Leistung: 80 Sturmgipfel-Gegner mit Böe und Blitzen (Logik und Zeichnen)', () => {
+      const env = hazardEnv(), p = env.player;
+      env.sys.hazards = env.hz;
+      p.takeDamage = () => 1;
+      const ids = WD.byId.storm.enemies.flatMap((id) => Array(G.enemies[id].spawn.weight).fill(id)); // Mischung wie in den Wellen
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      const refill = () => { while (env.sys.aliveCount() < 80) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
+      env.hz.begin(HZ, { level: 30, damageMult: 1, boss: false });
+      const clock = drawClock();
+      let logic = 0, circles = 0;
+      const ticks = 60 * 20;
+      for (let i = 0; i < ticks; i++) {
+        refill();
+        if (i % 180 === 0) env.hz.gust(HZ.gust, i, HZ.heavy);
+        let t0 = performance.now();
+        env.sys.update(DT); env.hz.update(DT);
+        logic += performance.now() - t0;
+        circles = Math.max(circles, env.hz.strikes.active.length);
+        if (i % 10) continue;
+        t0 = performance.now();
+        ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
+        const flushed = i % 60 === 0;
+        if (flushed) ctx.getImageData(0, 0, 1, 1); // Zeichenbefehle wirklich ausführen
+        clock.add(performance.now() - t0, flushed);
+      }
+      assert(circles > 5 && circles <= 96, `${circles} Kreise`);
+      assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
+      assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${clock.median().toFixed(2)} ms (Median), höchstens ${circles} Warnkreise`;
+    });
+
+    test('Leistung: beide Mini-Bosse (Phase 3) mit Wirbeln, Stäben, Stromwänden und 60 Sturmgipfel-Gegnern', () => {
+      const env = hazardEnv(), p = env.player;
+      env.sys.hazards = env.hz;
+      p.takeDamage = () => 1;
+      const ids = WD.byId.storm.enemies;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      const bosses = WD.byId.storm.minibosses.map((id, k) => env.sys.spawnEnemy(id, p.x + (k ? -260 : 260), p.y, S1));
+      for (const b of bosses) b.takeDamage(b.maxHp * 0.75); // gleich in die letzte Phase
+      const refill = () => { while (env.sys.aliveCount() < 62) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
+      const clock = drawClock();
+      let logic = 0, tornados = 0, walls = 0;
+      const ticks = 60 * 20;
+      for (let i = 0; i < ticks; i++) {
+        for (const b of bosses) if (b.alive) b.hp = Math.max(b.hp, b.maxHp * 0.2); // bleiben am Leben
+        refill();
+        let t0 = performance.now();
+        env.sys.update(DT); env.hz.update(DT);
+        logic += performance.now() - t0;
+        tornados = Math.max(tornados, env.hz.tornados.active.length);
+        walls = Math.max(walls, env.hz.walls.active.length);
+        if (i % 10) continue;
+        t0 = performance.now();
+        ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
+        const flushed = i % 60 === 0;
+        if (flushed) ctx.getImageData(0, 0, 1, 1);
+        clock.add(performance.now() - t0, flushed);
+      }
+      assert(tornados >= 1 && walls >= 5, `Wirbel ${tornados}, Wände ${walls}`);
+      assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
+      assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${clock.median().toFixed(2)} ms (Median), bis zu ${tornados} Wirbel und ${walls} Wände`;
+    });
+
+    test('Leistung: Aeryx (Phase 3) mit kartenweitem Muster und 60 Sturmgipfel-Gegnern', () => {
+      const env = hazardEnv(), p = env.player;
+      env.sys.hazards = env.hz;
+      p.takeDamage = () => 1;
+      const ids = WD.byId.storm.enemies;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      const boss = env.sys.spawnEnemy('aeryx', p.x + 260, p.y, S1);
+      boss.takeDamage(boss.maxHp * 0.8); // gleich in die letzte Phase
+      const refill = () => { while (env.sys.aliveCount() < 61) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
+      const clock = drawClock();
+      let logic = 0, patternTicks = 0;
+      const kinds = new Set();
+      const ticks = 60 * 25;
+      for (let i = 0; i < ticks; i++) {
+        if (boss.alive) boss.hp = Math.max(boss.hp, boss.maxHp * 0.1);
+        refill();
+        let t0 = performance.now();
+        env.sys.update(DT); env.hz.update(DT);
+        logic += performance.now() - t0;
+        if (env.hz.patternBusy()) { patternTicks++; kinds.add(env.hz.patterns.active[0].data.kind); }
+        if (i % 10) continue;
+        t0 = performance.now();
+        ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
+        const flushed = i % 60 === 0;
+        if (flushed) ctx.getImageData(0, 0, 1, 1);
+        clock.add(performance.now() - t0, flushed);
+      }
+      assert(boss.phase === 2 && patternTicks > 60 && kinds.has('wall'), `Phase ${boss.phase}, Muster ${patternTicks} Takte (${[...kinds].join('/')})`);
+      assert(env.hz.patterns.active.length + env.hz.patterns.free.length <= env.hz.patterns.maxSize, 'Muster-Pool gewachsen');
+      assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
+      assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${clock.median().toFixed(2)} ms (Median), Muster: ${[...kinds].join('/')}`;
+    });
+
+    // =================== Sturmfürst Aeryx und MIMO-Zusatzwurf (0.4 Teil D2) ===================
+
+    test('Aeryx: Endboss des Sturmgipfels; Welttext und Weltkarte nennen ihn, Zusatzwurf im Menü = Wurfzahl', () => {
+      const storm = WD.byId.storm;
+      assert(storm.boss === 'aeryx' && G.enemies.aeryx.category === 'boss' && G.enemies.aeryx.name === G.t('enemy.aeryx'), 'Boss');
+      assert(storm.description.includes('Aeryx'), 'Welttext');
+      const env = makeEnv();
+      unlockAll(env);
+      const menu = new G.WorldMenu({ worlds: env.worlds, waves: env.waves, loop: stubLoop(), input: { clear() {} }, itemGen: env.gen, canOpen: () => true, onSwitch: () => true });
+      const pct = (v) => (Math.round(v * 1000) / 10).toLocaleString('de-DE');
+      menu.open();
+      let card = document.querySelector('#worlds-grid .world-storm');
+      assert(card.textContent.includes(G.enemies.aeryx.name), 'Weltkarte ohne Aeryx');
+      const row = () => card.querySelector('.world-mimo-bonus').textContent;
+      const first = G.t('worlds.mimoBonusFirst', { first: pct(env.gen.bossBonusChance(storm, true)), percent: pct(env.gen.bossBonusChance(storm, false)) });
+      assert(row().includes(first) && first.includes('15') && first.includes('5'), row());
+      assert(document.querySelectorAll('#worlds-grid .world-mimo-bonus').length === 1, 'Zusatzwurf bei anderen Welten');
+      menu.close();
+      env.worlds.firstBossKills.storm = true;
+      menu.open();
+      card = document.querySelector('#worlds-grid .world-storm');
+      assert(row().includes(G.t('worlds.mimoBonusValue', { percent: pct(env.gen.bossBonusChance(storm, false)) })), row());
+      menu.close();
+      return row();
+    });
+
+    test('MIMO-Zusatzwurf: würfelt genau die angezeigte Zahl, Waffe der eigenen Klasse vom Sturmgipfel, geschützt', () => {
+      const env = makeEnv();
+      const gen = env.gen;
+      const storm = WD.byId.storm;
+      gen.worldProvider = () => 'storm';
+      const c = gen.bossBonusChance(storm, false), f = gen.bossBonusChance(storm, true);
+      assert(c === 0.05 && f === 0.15, `Chancen ${c} / ${f}`);
+      for (const w of WD.worlds) if (w.id !== 'storm') assert(gen.bossBonusChance(w, true) === 0, `${w.id} hat einen Zusatzwurf`);
+      for (const cls of G.classOrder) {
+        const it = withRandom(c - 1e-6, () => gen.rollBossBonus(storm, false, 60, cls));
+        assert(it && it.rarity === 'mimo' && it.type === 'weapon' && it.classId === cls && it.world === 'storm', `${cls}: ${it && it.name}`);
+        assert(withRandom(c, () => gen.rollBossBonus(storm, false, 60, cls)) === null, `${cls}: würfelt über ${c}`);
+        assert(withRandom(f - 1e-6, () => gen.rollBossBonus(storm, true, 60, cls)) && withRandom(f, () => gen.rollBossBonus(storm, true, 60, cls)) === null, `${cls}: Erstsieg`);
+      }
+      assert(gen.rollBossBonus(storm, true, 60, null) === null, 'ohne Klasse');
+      assert(G.itemData.rarities.mimo.protected && G.itemData.rarities.legendary.protected, 'nicht geschützt');
+      // Statistik mit echtem Zufall
+      let hits = 0;
+      for (let i = 0; i < 20000; i++) if (gen.rollBossBonus(storm, false, 60, 'mage')) hits++;
+      near(hits / 20000, c, 0.008, 'Trefferquote');
+      return `${(hits / 200).toFixed(2)} % von 20.000 Würfen (Soll ${c * 100} %)`;
     });
 
     // =================== Begleiter ===================
@@ -388,15 +884,15 @@
       return { paused: false, pauseReasons: new Set(), setPaused(p, r) { if (p) this.pauseReasons.add(r); else this.pauseReasons.delete(r); this.paused = this.pauseReasons.size > 0; } };
     }
 
-    test('Weltkarte: 6 Karten, gesperrte mit Bedingung, Wechsel per Klick', () => {
+    test('Weltkarte: 7 Karten, gesperrte mit Bedingung, Wechsel per Klick', () => {
       const env = makeEnv();
       env.waves.bestWave = 10;
       let switched = null;
       const menu = new G.WorldMenu({ worlds: env.worlds, waves: env.waves, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onSwitch: (id) => { switched = id; return env.worlds.switchTo(id); } });
       menu.open();
       const cards = document.querySelectorAll('#worlds-grid .world-card');
-      assert(cards.length === 6 && cards[0].classList.contains('current'));
-      assert(document.querySelectorAll('#worlds-grid .world-card.locked').length === 4);
+      assert(cards.length === 7 && cards[0].classList.contains('current'));
+      assert(document.querySelectorAll('#worlds-grid .world-card.locked').length === 5);
       assert(cards[2].querySelector('.world-unlock').textContent.includes('Vulkanische Hölle'));
       assert(cards[2].querySelector('[data-enter]').disabled && !cards[1].querySelector('[data-enter]').disabled);
       cards[1].querySelector('[data-enter]').click();

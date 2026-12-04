@@ -148,6 +148,20 @@
       };
     }
 
+    // Zusatzwurf auf eine MIMO-Waffe beim Sieg über den Weltboss (worlds.js rewards.bossBonus, seit 0.4).
+    // Dieselbe Zahl würfelt rollBossBonus() und zeigt das Weltenmenü; die allgemeinen Drop-Raten bleiben unberührt.
+    bossBonusChance(world, firstWin) {
+      const b = world && world.rewards && world.rewards.bossBonus;
+      if (!b) return 0;
+      return Math.max(0, Math.min(1, firstWin && b.firstWin !== undefined ? b.firstWin : b.mimoWeapon || 0));
+    }
+
+    rollBossBonus(world, firstWin, ilvl, classId) {
+      const chance = this.bossBonusChance(world, firstWin);
+      if (!classId || chance <= 0 || Math.random() >= chance) return null;
+      return this.generate({ rarity: 'mimo', type: 'weapon', classId, ilvl });
+    }
+
     // Drops eines besiegten Gegners. def.rewards.itemChance überschreibt die Kategorie-Chance.
     // bonus (optional): { chanceMult, rarityBoost }
     rollDrops(enemyDef, ilvl, classId, bonus) {

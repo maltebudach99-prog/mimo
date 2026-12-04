@@ -18,6 +18,7 @@
   <script src="../js/core/i18n.js"></script>
   <script src="../js/data/classes.js"></script>
   <script src="../js/data/enemies.js"></script>
+  <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/data/abilities.js"></script>
   <script src="../js/data/talents.js"></script>
@@ -330,6 +331,21 @@
       near(maxHpOf(env, s), base * 1.2, 1e-6, 'Dienerleben');
       near(maxHpOf(env, c), base * 1.2 * 3, 1e-6, 'Hauptmann-Leben');
       assert(c.radius === Math.round(r0 * 2), 'Größe ' + c.radius);
+      // Gezeichnet genau in Größe der Trefferfläche, unter den Gegnern; heller Rand, schwacher Lichthof nur beim Hauptmann
+      const drawn = [];
+      const ai = G.allyAI;
+      G.allyAI = Object.assign({}, ai, { render: (ctx, e, v, alpha, o) => drawn.push({ e, r: e.radius * o.scale, rim: o.rim, soft: o.softGlow }) });
+      try {
+        // Bodenring unter jedem Diener (vor dem Diener, Deckkraft danach zurück auf 1)
+        const rings = [];
+        const stub = { globalAlpha: 1, beginPath() {}, fill() {}, stroke() {}, ellipse: (x, y, rx) => rings.push({ rx, before: drawn.length }) };
+        env.summons.renderGround(stub, 1);
+        assert(rings.length === 2 && rings.every((r) => r.before === 0 && r.rx > 0) && stub.globalAlpha === 1 && stub.strokeStyle === SD.servants.ring.stroke, 'Bodenring ' + rings.length);
+        const n = drawn.length;
+        env.summons.render(document.createElement('canvas').getContext('2d'), 1);
+        assert(n === 2 && drawn.length === 2, 'Ebene: ' + n + '/' + drawn.length);
+      } finally { G.allyAI = ai; }
+      for (const d of drawn) assert(d.r === d.e.radius && d.rim === SD.servants.rim && d.soft === (d.e === c), 'Zeichnung ' + d.r + ' statt ' + d.e.radius);
     });
 
     test('Aussehen: Schattendiener schwarz-violett, gezähmte Gegner („Ruf der Wildnis“) behalten ihre Farben', () => {

@@ -22,9 +22,11 @@
 
   class SaveMenu {
     // mastery (optional): Klassen-Meisterschaft – „Lauf beenden“ und Häkchen „Auch Meisterschaft löschen“
-    constructor({ saveManager, loop, input, playStats, settings, canOpenSettings, onSettingsChanged, mastery, onEndRun }) {
+    constructor({ saveManager, loop, input, playStats, settings, canOpenSettings, onSettingsChanged, mastery, onEndRun, onToTitle }) {
       this.mastery = mastery || null;
       this.onEndRun = onEndRun || null;
+      this.onToTitle = onToTitle || null;
+      this.settingsOnly = false; // auf dem Titelbildschirm: nur die Einstellungen, 
       this.save = saveManager;
       this.loop = loop;
       this.input = input;
@@ -49,6 +51,9 @@
       });
       document.getElementById('menu-button').addEventListener('click', () => this.toggle());
       this.importFile.addEventListener('change', () => this._importFromFile());
+      // „Datei wählen“ ist ein <label>: per Tastatur genauso auslösen
+      const fileLabel = this.importFile.closest('label');
+      if (fileLabel) fileLabel.addEventListener('keydown', (e) => { if (G.controls.matches(e, 'confirm')) fileLabel.click(); });
       window.addEventListener('keydown', (e) => this._onKeyDown(e));
       if (this.settings) this._bindSettings();
     }
@@ -59,6 +64,9 @@
       const view = this.root.querySelector('.menu-view[data-view="settings"]');
       if (!view) return;
       this.settingsView = view;
+      this.bindings = document.getElementById('bindings-list')
+        ? new G.BindingsView({ settings: this.settings, onChanged: () => { if (this.onSettingsChanged) this.onSettingsChanged(); } })
+        : null; // fehlt in älteren Einbettungen (Testseiten)
       view.addEventListener('input', (e) => {
         const key = e.target.dataset && e.target.dataset.setting;
         if (!key) return;
@@ -115,10 +123,27 @@
       this.root.classList.remove('hidden');
     }
 
+    openSettingsOnly() {
+      this.settingsOnly = true;
+      this.root.classList.add('settings-only');
+      this.open();
+      this.showView('settings');
+    }
+
     close() {
+      if (this.bindings) this.bindings.stop();
       this.isOpen = false;
+      this.settingsOnly = false;
+      this.root.classList.remove('settings-only');
       this.root.classList.add('hidden');
       this.loop.setPaused(false, 'menu');
+    }
+
+    // Eine Ebene zurück: Unteransicht → Hauptansicht → schließen
+    back() {
+      if (this.currentView === 'bindings') this.showView('settings');
+      else if (this.currentView === 'main' || this.settingsOnly) this.close();
+      else this.showView('main');
     }
 
     toggle() {
@@ -134,6 +159,9 @@
       if (name === 'main') this._refreshInfo();
       if (name === 'export') this.exportText.value = this.save.exportString();
       if (name === 'settings') this._refreshSettings();
+      if (this.bindings) this.bindings.stop();
+      if (name === 'bindings') this.bindings.open();
+      this.root.classList.toggle('wide', name === 'bindings');
       if (name === 'import') {
         this.importText.value = '';
         this.importError.textContent = '';
@@ -151,18 +179,18 @@
     }
 
     _onKeyDown(e) {
-      if (e.code === 'KeyO' && this.settings && !e.repeat) {
+      if (G.controls.matches(e, 'menuSettings') && this.settings && !e.repeat) {
         if (e.target && (e.target.tagName === 'INPUT' && e.target.type === 'text' || e.target.tagName === 'TEXTAREA')) return;
         if (G.confirmDialog.isOpen()) return;
         e.preventDefault();
         this.toggleSettings();
         return;
       }
-      if (e.code !== 'Escape') return;
+      if (!G.controls.matches(e, 'back')) return;
       e.preventDefault();
       if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
-      else if (this.isOpen && this.currentView !== 'main') this.showView('main');
-      else this.toggle();
+      else if (this.isOpen) this.back();
+      else this.open();
     }
 
     async handleAction(action) {
@@ -177,6 +205,9 @@
         case 'show-settings':
           this.showView('settings');
           break;
+        case 'show-bindings':
+          this.showView('bindings');
+          break;
         case 'show-export':
           this.showView('export');
           break;
@@ -184,7 +215,7 @@
           this.showView('import');
           break;
         case 'back':
-          this.showView('main');
+          this.back();
           break;
         case 'copy-export':
           await this._copyExport();
@@ -201,6 +232,9 @@
           break;
         case 'reset':
           await this._reset();
+          break;
+        case 'to-title':
+          if (this.onToTitle) await this.onToTitle();
           break;
         case 'end-run':
           await this._endRun();
@@ -304,7 +338,12 @@
       });
       if (!ok) return;
       const wipeMastery = this.mastery && G.confirmDialog.checked;
-      this.save.resetAll();
+      try {
+        this.save.resetAll();
+      } catch (err) {
+        G.toast(err.message, 'error', 6000); // Sicherung nicht möglich → nichts zurückgesetzt
+        return;
+      }
       // Meisterschaft übersteht das Zurücksetzen – außer mit Häkchen
       if (wipeMastery) {
         this.mastery.wipe();
