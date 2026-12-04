@@ -92,10 +92,12 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - **Neunschweif** (Klasse 6) als Stilprobe der Art-Direction – erste Klasse im neuen Stil
 - **Desktop-Version** (Electron oder Tauri, intern) testen: Vollbild, Speichern als Datei, Leistung
 - **Art-Direction festlegen:** Stil, Farbpalette, Figuren-Proportionen, UI-Stil – als Vorlage für alles Weitere (Grundlage steht bereits: `docs/art-direction.md` – Draufsicht, Anime-Proportionen, bedrohliche Monster, Stimmungskurve der Welten)
-- **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – Beschluss: `docs/beschluss-turm-dungeons.md`
+- **Elite-Varianten** normaler Gegner (Zusatzeigenschaften) – Beschluss 02.12.2026, Ideen: `docs/ideen-0.5.md`
 - **Test mit dem weit gespielten echten Spielstand des Nutzers** (aus 0.4 verschoben, Beschluss 04.12.2026): `.mbsave` nach `Ausgaben/`, anonymisierte Fixture `tests/fixtures/save-v0.3-nutzer.js` + Test in `release.test`
+- Turm → 0.6 verschoben (Beschluss 04.12.2026)
 
-### 0.6 – Visual-Overhaul Teil 1 & Steam-Shopseite
+### 0.6 – Turm, Visual-Overhaul Teil 1 & Steam-Shopseite
+- **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – aus 0.5 verschoben (Beschluss 04.12.2026), Beschluss: `docs/beschluss-turm-dungeons.md`
 - Visual-Overhaul Teil 1: Spielfiguren, Gegner, Effekte
 - **Steam-Shopseite online** (Titelbild, Screenshots, Trailer, Beschreibung) → **Wunschlisten sammeln**
 - Internationalen Titel/Untertitel festlegen

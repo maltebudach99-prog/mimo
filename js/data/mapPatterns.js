@@ -1,5 +1,5 @@
 // Kartenweite Muster (reine Daten, seit 0.4). Logik: js/systems/worldHazards.js (mapPattern), Auslöser: Gegneraktion
-// { type: 'mapPattern', pattern: '<id>' } in js/data/enemies.js – später auch Turm (0.5) und Dungeons (0.7).
+// { type: 'mapPattern', pattern: '<id>' } in js/data/enemies.js – später auch Turm (0.6) und Dungeons (0.7).
 // „Kartenweit“ = Arena um den Spieler beim Auslösen (Radius arena). Es läuft immer nur ein Muster gleichzeitig.
 //
 // Gemeinsam: kind, windup (Vorwarnung in s, ≥ 1), damage (× Schaden des Auslösers), arena (Radius in Pixeln)

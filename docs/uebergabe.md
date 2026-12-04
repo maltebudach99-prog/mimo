@@ -31,6 +31,8 @@ Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfi
 geschafft!“); nicht gebaut.
 
 ## Nächster Schritt: 0.5 beginnen (Plan mit dem Nutzer, siehe `docs/roadmap.md` Abschnitt 0.5)
+**Umfang 0.5 (Beschluss 04.12.2026):** Neunschweif, Art-Direction, Elite-Varianten (`docs/ideen-0.5.md`), Desktop-Version (interner
+Test), Test mit dem weit gespielten Spielstand. **Turm → 0.6 verschoben.**
 Zuerst: Test mit dem weit gespielten echten Spielstand (Fixture `save-v0.3-nutzer.js`). Beim ersten Eintrag in CHANGELOG/Patchnotes
 einen Abschnitt „## 0.5 (in Arbeit)“ bzw. `{ version: '0.5', date: null }` anlegen. Nach dem Release beobachten: MIMO-Endgame
 (Krieger am Wächter), Duo, Blutmond 0,15. Offen: `README.md` liegt nur online in `main`, nicht lokal (`docs/feedback-0.4.md` ist mit
@@ -182,7 +184,7 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
   MIMO rückt auf 72 (`difficulty.hp`, `scoreFactor`, `unlock`, `tierOffset`, Belohnungen mit verschieben;
   Spielstände, die schon in MIMO sind, bedenken)
 - `docs/roadmap.md` Abschnitt 0.4 – Controller (Xbox/PlayStation/Steam Deck, Menüs komplett per Controller)
-- `docs/beschluss-turm-dungeons.md` – Turm 0.5, Dungeons ab 0.7: Systeme so bauen, dass sie wiederverwendbar sind
+- `docs/beschluss-turm-dungeons.md` – Turm 0.6 (am 04.12.2026 aus 0.5 verschoben), Dungeons ab 0.7: Systeme so bauen, dass sie wiederverwendbar sind
 - `docs/ideen-0.5.md` – Ideen für 0.5 (Elite-Varianten), nicht in 0.4
 - Restliche Texte auf `G.t()`: in kurzen eigenen Sitzungen pro Datei (Datendateien: talents, abilities, items,
   quests, enemies, worlds, companions, summons, classes, upgrades, prestige, crafting, chests) – **nicht in Etappe E**
