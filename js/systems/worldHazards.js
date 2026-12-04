@@ -48,6 +48,9 @@
   const WALL_OUTER = 600;      // so weit über die Arena hinaus reicht die Sturmwand
   const WALL_DASH = [10, 10];  // feste Strichmuster (keine neuen Arrays beim Zeichnen)
   const NO_DASH = [];
+  const ROD_DASH = [12, 9];
+  const GUST_DASH = [10, 8];
+  const GUST_DASH2 = [14, 12];
 
   const lerp = (r, k) => r[0] + (r[1] - r[0]) * k;
   const jitter = () => 0.8 + Math.random() * 0.4;
@@ -708,13 +711,15 @@
       ctx.lineJoin = 'round';
       for (let k = 0; k < 3; k++) {
         const x = 60 + k * 26;
-        ctx.strokeStyle = `rgba(255, 130, 60, ${0.35 + 0.65 * Math.max(0, Math.sin(u * 14 - k * 0.9))})`;
+        ctx.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(u * 14 - k * 0.9));
+        ctx.strokeStyle = '#ff823c';
         ctx.beginPath();
         ctx.moveTo(x, -22);
         ctx.lineTo(x + 16, 0);
         ctx.lineTo(x, 22);
         ctx.stroke();
       }
+      ctx.globalAlpha = 1;
       ctx.restore();
     }
 
@@ -739,23 +744,23 @@
           const g = this._aoe || (this._aoe = { x: 0, y: 0, radius: 0, time: 0, delay: 1 }); // ohne Allokation je Bild
           g.x = t.x; g.y = t.y; g.radius = d.radius; g.time = t.time; g.delay = d.form;
           G.enemyVisuals.drawGroundAoe(ctx, g);
-          ctx.setLineDash([10, 8]);
+          ctx.setLineDash(GUST_DASH);
           ctx.strokeStyle = 'rgba(255, 130, 60, 0.45)';
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(t.x, t.y, d.pullRadius, 0, TAU);
           ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.setLineDash(NO_DASH);
           continue;
         }
-        ctx.setLineDash([14, 12]);
+        ctx.setLineDash(GUST_DASH2);
         ctx.lineDashOffset = -this.time * 60;
         ctx.strokeStyle = 'rgba(191, 233, 255, 0.35)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(t.x, t.y, d.pullRadius, 0, TAU);
         ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.setLineDash(NO_DASH);
         ctx.lineDashOffset = 0;
         // Kern: hier trifft er (orange Rand wie alle Trefferflächen)
         ctx.fillStyle = 'rgba(255, 90, 40, 0.12)';
@@ -938,18 +943,20 @@
     _renderWallWarnings(ctx) {
       const list = this.walls.active;
       if (!list.length) return;
-      ctx.setLineDash([12, 9]);
+      ctx.setLineDash(ROD_DASH);
       ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ff7832';
       for (let i = 0; i < list.length; i++) {
         const w = list[i];
         if (w.time >= w.data.delay) continue;
-        ctx.strokeStyle = `rgba(255, 120, 50, ${0.45 + 0.5 * (w.time / w.data.delay)})`;
+        ctx.globalAlpha = 0.45 + 0.5 * (w.time / w.data.delay);
         ctx.beginPath();
         ctx.moveTo(w.a.x, w.a.y);
         ctx.lineTo(w.b.x, w.b.y);
         ctx.stroke();
       }
-      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      ctx.setLineDash(NO_DASH);
     }
 
     // Aktive Stromwände: gelbweiße, zuckende Blitzbahn mit violettem Schein

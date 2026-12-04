@@ -1075,6 +1075,11 @@
     ctx.stroke();
   }
 
+  // feste Strichmuster (keine neuen Arrays beim Zeichnen)
+  const DASH_ELITE = [6, 4];
+  const DASH_LINE = [12, 9];
+  const DASH_NONE = [];
+
   const SHAPES = {
     blob: drawBlob,
     humanoid: drawHumanoid,
@@ -1140,10 +1145,10 @@
       // Elite-Aura: pulsierender Schein + rotierender Ring
       const color = def.category === 'elite' ? '#ffd23f' : '#ff7a3a';
       circle(ctx, x, y, r + 10, hexAlpha(color, 0.08 + 0.06 * Math.sin(e.animTime * 5)));
-      ctx.setLineDash([6, 4]);
+      ctx.setLineDash(DASH_ELITE);
       ctx.lineDashOffset = -e.animTime * 20;
       circle(ctx, x, y, r + 7, null, color, 2);
-      ctx.setLineDash([]);
+      ctx.setLineDash(DASH_NONE);
       ctx.lineDashOffset = 0;
     }
 
@@ -1277,13 +1282,13 @@
       case 'melee': {
         const reach = (a.aoe || a.range) + e.radius + 16;
         if (a.aoe) {
-          circle(ctx, x, y, reach, `rgba(255, 60, 40, ${alpha * 0.6})`, `rgba(255, 80, 60, ${alpha + 0.2})`, 2);
+          circle(ctx, x, y, reach, hexAlpha('#ff3c28', alpha * 0.6), hexAlpha('#ff503c', alpha + 0.2), 2);
         } else {
           ctx.beginPath();
           ctx.moveTo(x, y);
           ctx.arc(x, y, reach, e.facing - 0.8, e.facing + 0.8);
           ctx.closePath();
-          ctx.fillStyle = `rgba(255, 60, 40, ${alpha * 0.7})`;
+          ctx.fillStyle = hexAlpha('#ff3c28', alpha * 0.7);
           ctx.fill();
         }
         break;
@@ -1292,28 +1297,28 @@
         const len = a.speed * a.duration + e.radius;
         ctx.translate(x, y);
         ctx.rotate(Math.atan2(e.chargeDirY, e.chargeDirX));
-        ctx.fillStyle = `rgba(255, 50, 30, ${e.state === 'charge' ? 0.12 : alpha * 0.6})`;
+        ctx.fillStyle = hexAlpha('#ff321e', e.state === 'charge' ? 0.12 : alpha * 0.6);
         ctx.fillRect(0, -e.radius, len, e.radius * 2);
-        ctx.strokeStyle = `rgba(255, 90, 60, ${alpha + 0.2})`;
+        ctx.strokeStyle = hexAlpha('#ff5a3c', alpha + 0.2);
         ctx.lineWidth = 2;
         ctx.strokeRect(0, -e.radius, len, e.radius * 2);
         break;
       }
       case 'explode':
-        circle(ctx, x, y, a.radius, `rgba(255, 90, 20, ${alpha * 0.6})`, e.def.visual.warn ? hexAlpha(e.def.visual.warn, 0.4 + 0.6 * progress) : `rgba(255, 200, 60, ${0.4 + 0.6 * progress})`, 3);
+        circle(ctx, x, y, a.radius, hexAlpha('#ff5a14', alpha * 0.6), e.def.visual.warn ? hexAlpha(e.def.visual.warn, 0.4 + 0.6 * progress) : hexAlpha('#ffc83c', 0.4 + 0.6 * progress), 3);
         circle(ctx, x, y, a.radius * progress, null, 'rgba(255, 255, 255, 0.7)', 2);
         break;
       case 'groundStrike':
         // Beschwört Blitze: oranger Ring zieht sich zusammen, danach erscheinen die Warnkreise am Boden
-        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
         break;
       case 'strikeLine': {
         // Vorschau genau dort, wo gleich die Warnkreise der Linie (lines: 2 = Kreuz) liegen
-        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
         const half = ((a.strike.count - 1) / 2) * e.aimStep;
         ctx.translate(e.aimX, e.aimY);
         ctx.rotate(Math.atan2(e.chargeDirY, e.chargeDirX));
-        ctx.strokeStyle = `rgba(255, 110, 60, ${0.35 + 0.5 * progress})`;
+        ctx.strokeStyle = hexAlpha('#ff6e3c', 0.35 + 0.5 * progress);
         ctx.lineWidth = 3;
         ctx.beginPath();
         for (let k = 0; k < (a.lines || 1); k++) {
@@ -1331,11 +1336,11 @@
       }
       case 'tornado': {
         // Entstehungsorte: orange Kreise in Kerngröße, die sich füllen
-        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
         const r = a.tornado.radius;
         const sp = e.spots; // beim Ausholen festgelegt (enemyAI)
         for (let k = 0; k < e.spotCount; k++) {
-          circle(ctx, sp[2 * k], sp[2 * k + 1], r, `rgba(255, 70, 40, ${alpha * 0.6})`, `rgba(255, 120, 60, ${0.5 + 0.5 * progress})`, 2.5);
+          circle(ctx, sp[2 * k], sp[2 * k + 1], r, hexAlpha('#ff4628', alpha * 0.6), hexAlpha('#ff783c', 0.5 + 0.5 * progress), 2.5);
           circle(ctx, sp[2 * k], sp[2 * k + 1], r * progress, 'rgba(255, 120, 60, 0.25)');
         }
         break;
@@ -1353,15 +1358,15 @@
           ctx.arc(x, y, rr, start, start + 1.6);
           ctx.stroke();
         }
-        circle(ctx, x, y, a.radius, `rgba(255, 60, 30, ${0.08 + 0.2 * total})`, `rgba(255, 110, 50, ${0.5 + 0.5 * total})`, 3);
+        circle(ctx, x, y, a.radius, hexAlpha('#ff3c1e', 0.08 + 0.2 * total), hexAlpha('#ff6e32', 0.5 + 0.5 * total), 3);
         circle(ctx, x, y, a.radius * total, 'rgba(255, 140, 70, 0.22)');
         break;
       }
       case 'rods': {
         // Wo die Stäbe landen (orange Rauten) und wo sich die Stromwände schließen (gestrichelt)
-        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, `rgba(255, 130, 60, ${0.5 + 0.5 * progress})`, 3.5);
-        ctx.setLineDash([12, 9]);
-        ctx.strokeStyle = `rgba(255, 120, 50, ${0.3 + 0.5 * progress})`;
+        circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
+        ctx.setLineDash(DASH_LINE);
+        ctx.strokeStyle = hexAlpha('#ff7832', 0.3 + 0.5 * progress);
         ctx.lineWidth = 2.5;
         const sp = e.spots;
         const n = e.spotCount;
@@ -1372,11 +1377,11 @@
           else ctx.lineTo(sp[i], sp[i + 1]);
         }
         ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.setLineDash(DASH_NONE);
         for (let k = 0; k < n; k++) {
           ctx.save();
           ctx.translate(sp[2 * k], sp[2 * k + 1]);
-          diamond(ctx, 9 + 4 * progress, 9 + 4 * progress, `rgba(255, 120, 50, ${0.5 + 0.4 * progress})`);
+          diamond(ctx, 9 + 4 * progress, 9 + 4 * progress, hexAlpha('#ff7832', 0.5 + 0.4 * progress));
           ctx.restore();
         }
         break;
@@ -1438,7 +1443,7 @@
 
   function drawGroundAoe(ctx, g) {
     const p = Math.min(1, g.time / g.delay);
-    circle(ctx, g.x, g.y, g.radius, `rgba(255, 50, 30, ${0.12 + 0.18 * p})`, `rgba(255, 90, 60, ${0.5 + 0.5 * p})`, 2);
+    circle(ctx, g.x, g.y, g.radius, hexAlpha('#ff321e', 0.12 + 0.18 * p), hexAlpha('#ff5a3c', 0.5 + 0.5 * p), 2);
     circle(ctx, g.x, g.y, g.radius * p, 'rgba(255, 120, 60, 0.25)');
   }
 
