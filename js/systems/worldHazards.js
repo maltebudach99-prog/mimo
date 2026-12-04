@@ -498,8 +498,18 @@
     }
 
     // Für Gegner: genug Warnkreise auf dem Feld? (Lesbarkeit; das Wetter der Welt ist davon unabhängig)
+    // Angekündigte Blitze (Gegner holen noch aus) zählen mit – sonst kämen viele Gegner gleichzeitig durch.
     busy(count) {
-      return this.strikes.active.length + count > ENEMY_STRIKE_CAP;
+      let n = this.strikes.active.length + count;
+      const list = this.enemySystem ? this.enemySystem.enemies : null;
+      if (list) {
+        for (let i = 0; i < list.length && n <= ENEMY_STRIKE_CAP; i++) {
+          const e = list[i];
+          const a = e.alive && e.state === 'windup' ? e.action : null;
+          if (a && a.strike && (a.type === 'strikeLine' || a.type === 'groundStrike')) n += a.strike.count * (a.lines || 1);
+        }
+      }
+      return n > ENEMY_STRIKE_CAP;
     }
 
     // Abstand der Kreise einer Blitzlinie: Trefferflächen stoßen genau aneinander

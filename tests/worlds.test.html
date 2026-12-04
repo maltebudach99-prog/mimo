@@ -484,6 +484,15 @@
       assert(env.hz.strikes.active.length === 4 && new Set(env.hz.strikes.active.map((s) => s.x)).size === 4, 'Rand');
     });
 
+    test('Obergrenze Warnkreise: auch viele Gegner, die gleichzeitig ausholen, legen zusammen höchstens 36', () => {
+      const env = hazardEnv(), p = env.player;
+      p.takeDamage = () => 1;
+      for (let k = 0; k < 10; k++) caster(env, { type: 'strikeLine', range: 500, windup: 0.5, cooldown: 0.1, strike: LINE }, 120 + k * 25);
+      let most = 0;
+      step(env, 3, () => { most = Math.max(most, env.hz.strikes.active.length); });
+      assert(most > 0 && most <= 36, `${most} Warnkreise gleichzeitig`);
+    });
+
     test('explode mit Kette: springt mit Warnkreis auf die nächsten Nachbarn, Bosse verlieren kaum Leben', () => {
       const env = hazardEnv(), p = env.player;
       p.setPosition(W / 2, H / 2 + 900); p.maxHp = p.hp = 1e6;
