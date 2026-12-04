@@ -1,4 +1,4 @@
-# Übergabe – Stand 03.12.2026
+# Übergabe – Stand 04.12.2026
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
@@ -30,6 +30,16 @@ geschafft!“); nicht gebaut.
 
 ## Nächster Schritt: Etappe E Teil 1 (Bugs, offene Prüfungen, Schlüsselsteine), danach E Teil 2 (MIMO-Dimension)
 **Etappe D ist komplett abgenommen** (04.12.2026, vom Nutzer gespielt). Zu Aeryx: „Der Boss ist sehr gut so.“ Aeryx-Werte NICHT ändern.
+**E Teil 1 bearbeitet** (04.12.2026; Commits 59ed4c4, 77077c6, c7a7cef; Bilder `Ausgaben/0.4-e1-*.png`). Behoben:
+`_statusArea` ohne Allokation; Warnkreise/Böen/Stromwand-Vorwarnung ohne neue Farb-Strings/Arrays je Bild; **Obergrenze 36
+Warnkreise** galt nicht für gleichzeitig ausholende Gegner (Welle 59: bis 79 Kreise, davon 65 Blitzlinien) → `busy()` zählt
+Ausholende mit, jetzt max. 36 (Test in `worlds.test`). Geprüft, ohne Fehler: Schlüsselsteine (kein Selbstauslösen, `noProc` korrekt;
+Messwerte mit/ohne: Köcher dicht 2,97 / Gruppe 2,83 / Einzel 1,91 ×; Blutsturm 2,70 / 1,17 / 1,51 ×; Glutkern 1,69 / 0,99 / 1,49 ×;
+Duo 1,42 / 1,41 / 1,37 × – Blutsturm und Glutkern = Messartefakt unsterblicher dichter Puppen). Bund der Wildnis 5,8 %/s netto Heilung,
+Kriegsbanner Gruppe +31 % (Baum Schutz). Leistung 80 Sturmgipfel-Gegner: ~9–10,5 ms, fast nur Rastern von Linien (Gegner 7,6 ms);
+JS 0,8 ms. **Warten auf OK des Nutzers:** Köcher `damage 80` → `ofBasic 3`; optional Duo `ofBasic 2` → `1,5`; Vorschlag
+Sprite-Cache für Gegnerformen; Vorschlag Markierung für Schattendiener in dichten Gruppen (unter Gegnern kaum sichtbar).
+Nebenbefund (nur gemeldet): Bestienzähmer-Schlüsselstein „Urinstinkt“ heilt 19,4 %/s.
 **D Teil 2 gebaut** (03.12.2026; Commits 98eb417, 7a2d734, 6abca93; `docs/technik.md` Abschnitt 3 „Kartenweite Muster“ und „Endboss Sturmfürst Aeryx“):
 1. Kartenweite Muster: Daten `js/data/mapPatterns.js` (`skyRift` Ruhepunkte, `thunderNet` Gitter, `stormRings` Ringe, `stormHeart` Sturmwand,
    `greatGale` Orkan + Trümmer), Logik in `worldHazards.mapPattern()` (ein Muster gleichzeitig, Pool, `stop`/`clearOwner`), Gegneraktion
