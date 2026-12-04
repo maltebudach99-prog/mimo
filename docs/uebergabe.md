@@ -29,7 +29,21 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: OK des Nutzers zu den MIMO-Werten → einbauen, nachmessen → dann bereit für „Patch hochladen“
+## Nächster Schritt: bereit für „Patch hochladen“ (0.4)
+**Stand 04.12.2026 (E Teil 2 fertig):** Vom Nutzer freigegeben und gebaut: MIMO-Endgame `mimo.difficulty { hp: 2.2, damage: 1.3,
+growth: { hp: 0.12, damage: 0.04 } }` (neues Feld `growth` in `waves.scalingFor`, je Welle zusammengesetzt, nur MIMO), MIMO-Wächter
+4800 Leben, Blutmond `bleedLeech` 0,3 → 0,15; Patchnotes/CHANGELOG (Balance, verglichen mit Live 0.3.3: MIMO Leben ×1,3/Versatz 60).
+Test `balance.test` „MIMO-Dimension als Endgame“. Geprüft: Stand in MIMO Welle 17 (künstlich, Format 13) hängt nicht – Niederlage,
+Nochmal, Wechsel Sturmgipfel/Wald und zurück gehen (Bild `Ausgaben/0.4-e2-mimo-welle17.png`); keine Quest/Herausforderung/Geheimnis/Titel
+verlangt eine MIMO-Welle (Wellenziele zählen die höchste Welle aller Welten). Nachmessung Profil C (legendär +5, Stufe 90, Bot weicht nur
+Warnkreisen aus): Sturmgipfel 10 alle; MIMO 1–9 alle; Wächter (10) nur Waldläufer (Krieger fällt nach 11 s, Magier 20 s mit 39 % Boss-
+Leben übrig, Nekromant 27 s, Bestienzähmer 16 s – in der Messung davor überlebte er); Welle 15 schaffen Magier/Krieger/Waldläufer;
+Welle 19 nur Waldläufer; Welle 20 keiner. `docs/feedback-0.4.md` online gelöscht.
+**Offen / beobachten:** echter weit gespielter Spielstand → Test in 0.5; Duo (`ofBasic 2`) beobachten; Krieger am MIMO-Wächter
+(Nahkampf) beobachten; Vorschlag Sprite-Cache für Gegnerformen; README online; evtl. Hinweis auf der Weltkarte, dass MIMO je Welle
+steil schwerer wird (nicht gebaut). Ablauf „Patch hochladen“ siehe CLAUDE.md (alle Tests, dann `G.VERSION` 0.4 + Datum).
+
+### Davor: MIMO-Werte-Vorschlag und Messung
 **Stand 04.12.2026 (E Teil 2):** SPERRE aufgehoben (7fcbc3f). Freigegeben und gebaut: Elementarköcher `ofBasic 3` (f204fff), Blutmond
 heilt nicht an unverwundbaren Zielen (c6e3725; Urinstinkt-Heilung 19,4 %/s kommt fast nur aus Blutmond = 30 % des Blutungsschadens,
 kein Mehrfachzählen; Wert-Vorschlag `bleedLeech` 0,3 → 0,15 wartet auf OK), Bodenring unter Schattendienern (032c562, Daten

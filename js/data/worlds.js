@@ -125,7 +125,9 @@
       id: 'mimo', name: 'MIMO-Dimension', icon: '✦',
       description: 'Jenseits von Raum und Zeit. Alle Gegner, alle Gefahren – und die besten Schätze.',
       unlock: { world: 'storm', bestWave: 10 },
-      difficulty: { hp: 1.36, damage: 1 }, waveOffset: 72, scoreFactor: 5.2, tierOffset: 24,
+      // 0.4 Etappe E: Endgame – deutlich schwerer (hp 1,36 → 2,2, damage 1 → 1,3) und steil ansteigend:
+      // growth = Zuwachs je Welle dieser Welt, zusammengesetzt (Welle 10: Leben ×2,8, Schaden ×1,4; Welle 20: ×8,6 / ×2,1)
+      difficulty: { hp: 2.2, damage: 1.3, growth: { hp: 0.12, damage: 0.04 } }, waveOffset: 72, scoreFactor: 5.2, tierOffset: 24,
       // 0.4 Etappe E: dazu die sechs Gegner vom Sturmgipfel („Alle Gegner“)
       enemies: ['goblin', 'fireImp', 'hellhound', 'harpy', 'fireDemon', 'iceGolem', 'frostWitch', 'necromancer', 'vampire', 'minotaur', 'deathKnight', 'shadowAssassin', 'voidPriest',
         'sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],

@@ -581,7 +581,7 @@
   })();
   enemies.mimoGuardian = {
     name: 'MIMO-Wächter', category: 'boss',
-    hp: 3200, damage: 30, speed: 110, radius: 44, behavior: 'boss',
+    hp: 4800, damage: 30, speed: 110, radius: 44, behavior: 'boss', // 0.4 Etappe E: 3200 → 4800 (klar härter als Aeryx)
     movement: { preferredRange: 240, minRange: 160, maxRange: 360 },
     patternPause: 0.9,
     patterns: [
