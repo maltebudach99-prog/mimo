@@ -74,6 +74,7 @@
         Fehlerbehebungen: [
           'Spielstände aus einer neueren Spielversion oder beschädigte Spielstände werden nicht mehr überschrieben: Sie bleiben liegen, bis du bewusst importierst, die Sicherung wiederherstellst oder neu beginnst.',
           'Der Schattenhauptmann ist jetzt wirklich doppelt so groß gezeichnet, nicht viermal so groß. Auch andere vergrößerte oder verkleinerte Verbündete (Elite-Diener, zweite Bestie) haben jetzt genau die Größe ihrer Trefferfläche. Werte bleiben gleich.',
+          'Bestienzähmer: „Blutmond“ heilt dich nicht mehr an Gegnern, die gerade unverwundbar sind und durch die Blutung keinen Schaden nehmen.',
         ],
       },
     },

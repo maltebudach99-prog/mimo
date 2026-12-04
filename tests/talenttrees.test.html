@@ -677,6 +677,12 @@
       const hp = env2.player.hp;
       tick(env2, 0.5, { playerUpdate: false });
       assert(env2.player.hp > hp, 'Blutmond heilt nicht');
+      // Unverwundbares Ziel (z. B. Boss im Phasenwechsel): Blutung macht keinen Schaden → keine Heilung
+      t.invulnTime = 5;
+      const hp2 = env2.player.hp;
+      tick(env2, 0.5, { playerUpdate: false });
+      assert(env2.player.hp === hp2, 'Blutmond heilt an unverwundbarem Ziel');
+      t.invulnTime = 0;
       const close = env2.sys.spawnEnemy('goblin', env2.player.x + 80, env2.player.y, S1);
       close.speed = 0;
       tick(env2, 0.1, { playerUpdate: false });

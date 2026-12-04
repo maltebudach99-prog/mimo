@@ -529,13 +529,10 @@
       e.poisonTime -= dt;
       dps += e.poisonDps;
     }
-    if (e.bleedTime > 0) {
+    const bleeding = e.bleedTime > 0;
+    if (bleeding) {
       e.bleedTime -= dt;
       dps += e.bleedDps;
-      // Talent „Blutmond“: Blutungen heilen den Spieler um einen Teil ihres Schadens
-      const p = sys.player;
-      const leech = p && p._talent ? p._talent('bleedLeech') : 0;
-      if (leech > 0) p.heal(e.bleedDps * dt * leech);
     }
     if (e.slowTime > 0) {
       e.slowTime -= dt;
@@ -556,6 +553,12 @@
     }
     if (dps > 0 && !(e.invulnTime > 0)) {
       const dmg = dps * dt;
+      // Talent „Blutmond“: Blutungen heilen den Spieler um einen Teil ihres Schadens (nur wenn er wirklich ankommt)
+      if (bleeding) {
+        const p = sys.player;
+        const leech = p && p._talent ? p._talent('bleedLeech') : 0;
+        if (leech > 0) p.heal(e.bleedDps * dt * leech);
+      }
       e.hp -= dmg;
       e.dotAccum += dmg;
       e.dotTextTimer -= dt;
