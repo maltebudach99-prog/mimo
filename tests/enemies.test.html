@@ -26,6 +26,8 @@
   <script src="../js/save/saveManager.js"></script>
   <script src="../js/core/pool.js"></script>
   <script src="../js/core/camera.js"></script>
+  <script src="../js/data/artStyle.js"></script>
+  <script src="../js/entities/drawKit.js"></script>
   <script src="../js/entities/classVisuals.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
@@ -36,6 +38,8 @@
   <script src="../js/systems/progression.js"></script>
   <script src="../js/systems/pickups.js"></script>
   <script src="../js/systems/enemyAI.js"></script>
+  <script src="../js/data/affixes.js"></script>
+  <script src="../js/systems/affixes.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
   <script src="../js/systems/waves.js"></script>
@@ -1000,6 +1004,133 @@
       assert(r.save.version === G.saveMigrations.CURRENT_VERSION);
       assert(r.save.data.progression.level === 1 && r.save.data.progression.glueglue === 0);
       assert(r.save.data.waves.wave === 1 && r.save.data.player.classId === 'mage');
+    });
+
+    // ----- Entfesselte Gegner (0.5 Etappe B): Daten js/data/affixes.js, Logik js/systems/affixes.js -----
+    const AD = G.affixData;
+    const WS = (wave, extra) => Object.assign({ hpMult: 1, damageMult: 1, rewardMult: 1, affixWave: wave, affixWorld: 'forest', affixBlocked: false }, extra);
+    function affixSys(randoms) {
+      const a = new G.AffixSystem(AD);
+      if (randoms) { let i = 0; a.random = () => randoms[Math.min(i++, randoms.length - 1)]; }
+      return a;
+    }
+
+    test('Entfesselt: Daten vollständig (Symbole in drawKit, Gegner-IDs im Geschlecht vorhanden, Namen übersetzt)', () => {
+      for (const id in AD.list) assert(typeof G.drawKit.SYMBOLS[AD.list[id].symbol] === 'function', 'Symbol fehlt: ' + id);
+      for (const g of ['f', 'n']) for (const id of AD.gender[g]) assert(G.enemies[id], 'unbekannter Gegner: ' + id);
+      for (const g of ['m', 'f', 'n']) assert(G.t('affix.prefix.' + g) !== 'affix.prefix.' + g, 'Text fehlt: ' + g);
+      assert(AD.maxAffixes <= G.artStyle.variant.maxSymbols, 'mehr Eigenschaften als Plaketten');
+    });
+
+    test('Entfesselt: Häufigkeit nach effektiver Welle (ab 8 ca. 4 %, bis 40 ca. 15 %, MIMO ×1,5–2)', () => {
+      const a = affixSys();
+      assert(a.chanceFor(7, 'forest') === 0 && Math.abs(a.chanceFor(8, 'forest') - 0.04) < 1e-9, 'Start');
+      assert(Math.abs(a.chanceFor(40, 'forest') - 0.15) < 1e-9 && a.chanceFor(90, 'volcano') === a.chanceFor(40, 'forest'), 'Deckel');
+      assert(a.chanceFor(24, 'forest') > 0.04 && a.chanceFor(24, 'forest') < 0.15, 'steigt');
+      const m = a.chanceFor(40, 'mimo') / a.chanceFor(40, 'forest');
+      assert(m >= 1.5 && m <= 2, 'MIMO ×' + m);
+      return `Welle 8: ${(a.chanceFor(8) * 100).toFixed(1)} %, 24: ${(a.chanceFor(24) * 100).toFixed(1)} %, 40: ${(a.chanceFor(40) * 100).toFixed(1)} %, MIMO: ${(a.chanceFor(40, 'mimo') * 100).toFixed(1)} %`;
+    });
+
+    test('Entfesselt: Ausschlüsse (Bosse, Mini-Bosse, Elite, Mini-Boss-Welle, Blitzstab, Beschwörungen, geteilte Gegner)', () => {
+      const env = makeWorld('warrior', true);
+      env.sys.affixes = affixSys([0]); // jeder Wurf trifft
+      const sp = (id, s, o) => env.sys.spawnEnemy(id, 300, 300, s, o);
+      assert(sp('goblin', WS(20)).affixCount >= 1, 'normaler Gegner');
+      assert(sp('goblin', S1).affixCount === 0, 'ohne Wellen-Kontext');
+      assert(sp('goblin', WS(20, { affixBlocked: true })).affixCount === 0, 'Mini-Boss-Welle');
+      assert(sp('goblin', WS(7)).affixCount === 0, 'vor Welle 8');
+      assert(sp('goblin', WS(20), { summoned: true }).affixCount === 0, 'Beschwörung');
+      assert(sp('smallSlime', WS(20), { summoned: false }).affixCount === 0, 'geteilter Gegner');
+      for (const id of ['deathKnight', 'giantTroll', 'boneKing', 'lightningRod']) assert(sp(id, WS(20)).affixCount === 0, id);
+    });
+
+    test('Entfesselt: Eigenschaften – schnell, Schild (auch gegen Schaden über Zeit), rasend unter 30 %; zwei erst ab Welle 30', () => {
+      const env = makeWorld('warrior', true);
+      const ids = Object.keys(AD.list);
+      const pickOf = (id) => (ids.indexOf(id) + 0.5) / ids.length; // Wurf, der genau diese Eigenschaft wählt (Gewichte gleich)
+      env.sys.affixes = affixSys([0, pickOf('fast'), 1]);
+      const f = env.sys.spawnEnemy('goblin', 300, 300, WS(20));
+      assert(f.affixCount === 1 && f.affixIds[0] === 'fast' && f.speed > G.enemies.goblin.speed * 1.2, 'schnell');
+      assert(f.affixName === G.t('affix.prefix.m') + ' ' + G.enemies.goblin.name, f.affixName);
+      env.sys.affixes = affixSys([0, pickOf('shield'), 1]);
+      const s = env.sys.spawnEnemy('giantRat', 300, 300, WS(20));
+      assert(s.shield > 0 && s.shield === s.shieldMax && s.affixName.startsWith(G.t('affix.prefix.f')), 'Schild/Name');
+      s.takeDamage(s.shield - 1);
+      assert(s.hp === s.maxHp && s.shield === 1, 'Schild fängt ab');
+      s.takeDamage(3);
+      assert(s.shield === 0 && s.hp === s.maxHp - 2, 'Rest geht aufs Leben');
+      s.shield = 5;
+      s.applyStatus({ burn: { dps: 60, duration: 1 } });
+      G.enemyAI.update(s, 0.05, env.sys);
+      assert(s.shield < 5 && s.hp === s.maxHp - 2, 'Brennen trifft zuerst den Schild');
+      env.sys.affixes = affixSys([0, pickOf('frenzy'), 1]);
+      const r = env.sys.spawnEnemy('orcBrute', 300, 300, WS(20));
+      const sp0 = r.speed, dmg0 = r.damage;
+      r.takeDamage(r.maxHp * 0.6);
+      env.sys.update(DT);
+      assert(!r.frenzied, 'zu früh rasend');
+      r.takeDamage(r.maxHp * 0.15);
+      env.sys.update(DT);
+      assert(r.frenzied && r.speed > sp0 && r.damage > dmg0, 'rasend');
+      const sp1 = r.speed;
+      env.sys.update(DT);
+      assert(r.speed === sp1, 'nur einmal');
+      env.sys.affixes = affixSys([0, 0.1, 0]); // zweiter Wurf trifft immer
+      assert(env.sys.spawnEnemy('goblin', 300, 300, WS(29)).affixCount === 1, 'zwei vor Welle 30');
+      const two = env.sys.spawnEnemy('goblin', 300, 300, WS(30));
+      assert(two.affixCount === 2 && two.affixIds[0] !== two.affixIds[1], 'zwei ab Welle 30');
+    });
+
+    test('Entfesselt: Pool setzt alles zurück, Wellen liefern effektive Welle/Welt/Mini-Boss-Sperre', () => {
+      const env = makeWorld('warrior', true);
+      env.sys.affixes = affixSys([0, 0.5, 0]);
+      const e = env.sys.spawnEnemy('goblin', 300, 300, WS(40));
+      assert(e.affixCount === 2);
+      e.takeDamage(1e9); env.sys.update(DT);
+      env.sys.affixes = null;
+      const again = env.sys.spawnEnemy('goblin', 300, 300, S1);
+      assert(again === e, 'nicht aus dem Pool');
+      assert(again.affixCount === 0 && again.shield === 0 && !again.affixFrenzy && !again.frenzied && again.affixName === '' && again.affixSymbols[0] === null, 'Reste');
+      assert(again.speed === G.enemies.goblin.speed, 'Tempo');
+      const w = makeWaves(env).waves;
+      const s8 = w.scalingFor(8);
+      assert(s8.affixWave === 8 && !s8.affixBlocked, 'Welle 8: ' + s8.affixWave);
+      let mb = 1; while (!w.isMiniBossWave(mb)) mb++;
+      assert(w.scalingFor(mb).affixBlocked, 'Mini-Boss-Welle ' + mb);
+    });
+
+    test('Leistung: 80 Entfesselte mit je 2 Eigenschaften und Warnungen zeichnen (Grenze 12 ms)', () => {
+      const env = makeWorld('warrior', true);
+      env.sys.affixes = affixSys([0, 0.3, 0]);
+      const ids = ['goblin', 'orcBrute', 'skeletonArcher', 'darkMage', 'giantRat', 'shadowWolf', 'fireImp', 'minotaur'];
+      const p = env.player;
+      for (let i = 0; i < 80; i++) {
+        const a = Math.random() * 6.28, d = 120 + Math.random() * 420;
+        const e = env.sys.spawnEnemy(ids[i % ids.length], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, WS(40));
+        e.hp = e.maxHp * 0.5;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      const times = [];
+      let windups = 0;
+      for (let i = 0; i < 600; i++) {
+        env.sys.update(DT);
+        if (i % 20) continue;
+        const t0 = performance.now();
+        ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800);
+        ctx.getImageData(0, 0, 1, 1);
+        times.push(performance.now() - t0);
+        windups = Math.max(windups, env.sys.enemies.filter((e) => e.state === 'windup').length);
+      }
+      times.sort((a, b) => a - b);
+      const med = times[Math.floor(times.length / 2)];
+      const n = env.sys.enemies.filter((e) => e.affixCount === 2).length;
+      assert(n >= 60, n + ' Entfesselte');
+      assert(med < 12, `Zeichnen ${med.toFixed(2)} ms`);
+      return `${n} Entfesselte, Zeichnen ${med.toFixed(2)} ms (Median), bis ${windups} Warnungen gleichzeitig`;
     });
 
     const passed = results.filter((r) => r.ok).length;

@@ -33,6 +33,8 @@
       this.camera = null;    // optional: Bildschirmwackeln
       this.hazards = null;   // optional: G.WorldHazards – Blitze der Gegner (ohne: diese Aktionen entfallen)
       this.allies = null;    // optional: G.SummonSystem – Gegner greifen auch Verbündete an (Patch 0.3)
+      this.affixes = null;   // optional: G.AffixSystem – Entfesselte Gegner (seit 0.5)
+      this.dense = 0;        // Dichte-Stufe 0/1/2 der Warnungen → vereinfachte Warnform (je Tick in update berechnet)
 
       this.pool = new G.Pool(() => new G.Enemy(), 32, HARD_CAP);
       this.props = 0; // aktive Hindernisse (def.prop, z. B. Blitzstäbe)
@@ -77,6 +79,7 @@
       // Bosse/Mini-Bosse: eigenes Leben-Wachstum und Schaden ohne den Grundschaden-Faktor der Standardgegner
       const s = isBossLike && scaling.bossHpMult ? { hpMult: scaling.bossHpMult, damageMult: scaling.bossDamageMult || scaling.damageMult, rewardMult: scaling.rewardMult, itemLevel: scaling.itemLevel, rarityBoost: scaling.rarityBoost } : scaling;
       e.spawn(def, x, y, s, options);
+      if (this.affixes) this.affixes.roll(e, s, options);
       if (def.prop) this.props++;
       if (isBossLike) this.featured = e;
       if (this.particles) this.particles.burst('spawn', x, y, isBossLike ? 30 : 8, def.visual.aura || null);
@@ -340,6 +343,7 @@
         const e = list[i];
         if (e.alive) {
           G.enemyAI.update(e, dt, this);
+          if (e.affixCount > 0 && this.affixes) this.affixes.tick(e);
           e.spawnAge += dt;
           if (e.knockX !== 0 || e.knockY !== 0) {
             e.x = Math.max(e.radius, Math.min(W - e.radius, e.x + e.knockX * dt));
@@ -365,6 +369,7 @@
       this._separate();
       this._updateHostile(dt);
       this._updateGroundAoes(dt);
+      this.dense = this.denseWarnings(); // einmal je Tick; render und worldHazards.renderGround lesen nur das Feld
 
       const fx = this.effects.active;
       for (let i = fx.length - 1; i >= 0; i--) {
@@ -473,6 +478,16 @@
 
     // ---------- Darstellung ----------
 
+    // Viele Warnungen gleichzeitig (Bodenflächen, Blitze, ausholende Gegner) → vereinfachte Warnform
+    // (drawKit.warnCircle, artStyle.warn.denseFrom). Auch von worldHazards.renderGround genutzt, damit alle gleich aussehen.
+    denseWarnings() {
+      const list = this.pool.active;
+      let n = this.groundAoes.active.length + (this.hazards ? this.hazards.strikes.active.length : 0);
+      for (let i = 0; i < list.length; i++) if (list[i].state === 'windup' || list[i].state === 'charge') n++;
+      const from = G.artStyle.warn.denseFrom;
+      return n >= from[1] ? 2 : n >= from[0] ? 1 : 0; // Dichte-Stufe 0/1/2
+    }
+
     render(ctx, alpha, viewX, viewY, viewW, viewH) {
       const margin = 120;
       const x0 = viewX - margin;
@@ -480,18 +495,20 @@
       const x1 = viewX + viewW + margin;
       const y1 = viewY + viewH + margin;
 
-      // Bodenmarkierungen (unter allem)
       const aoes = this.groundAoes.active;
-      for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i]);
-
       const list = this.pool.active;
+      const dense = this.dense;
+
+      // Bodenmarkierungen (unter allem)
+      for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i], dense);
+
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
         if (!e.alive) continue;
         const x = e.prevX + (e.x - e.prevX) * alpha;
         const y = e.prevY + (e.y - e.prevY) * alpha;
         if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-        G.enemyVisuals.drawTelegraph(ctx, e, x, y);
+        G.enemyVisuals.drawTelegraph(ctx, e, x, y, dense);
         G.enemyVisuals.draw(ctx, e, x, y);
         if (e !== this.featured) G.enemyVisuals.drawOverhead(ctx, e, x, y);
       }

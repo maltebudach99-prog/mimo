@@ -61,7 +61,8 @@
     switch (def.metric) {
       case 'kills':
         if (event !== 'enemyKilled') return null;
-        return !def.categories || def.categories.includes(p.category) ? 1 : null;
+        // Entfesselte Gegner zählen zusätzlich als Elite (Beschluss 0.5)
+        return !def.categories || def.categories.includes(p.category) || (p.affixed && def.categories.includes('elite')) ? 1 : null;
       case 'bossKills': return event === 'enemyKilled' && (p.category === 'boss' || p.category === 'miniboss') ? 1 : null;
       case 'wavesCompleted': return event === 'waveCompleted' ? 1 : null;
       case 'levelUps': return event === 'levelUp' ? p.gained || 1 : null;

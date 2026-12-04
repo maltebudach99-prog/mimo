@@ -6,7 +6,11 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ## 0.5 (in Arbeit) – Mondschweif
 
+### Neu
+- Entfesselte Gegner: Ab Welle 8 (in schwereren Welten früher) tauchen manchmal entfesselte Varianten normaler Gegner auf. Du erkennst sie am rot-goldenen Doppelring und an Symbolen über dem Kopf. Sie haben besondere Eigenschaften: Schnell (läuft schneller), Schild (muss zuerst gebrochen werden) und Rasend (unter 30 % Leben schneller und stärker). Ab Welle 30 haben sie selten zwei Eigenschaften, in der MIMO-Dimension häufiger. Entfesselte zählen für Elite-Quests.
+
 ### Verbesserungen
+- Besser lesbare Warnkreise: Alle Angriffs- und Bodenwarnungen haben jetzt eine dunkle Kontur und einen hellen, pulsierenden Innenrand und sind auf jedem Boden (z. B. Vulkan, Sturmgipfel) gut zu sehen.
 - Alle Ausrüstungsgegenstände haben eigene, gezeichnete Symbole statt Emojis – im Inventar, an der Ausrüstung, im Shop, beim Verbessern im Crafting, in der Ausrüstungsleiste im Kampf und als Beute am Boden. Im Shop, beim Verbessern, in der Ausrüstungsleiste und am Boden zeigt ein neuer Rahmen die Seltenheit: schlicht (Normal), violett leuchtend (Episch), Gold mit Eckzier (Legendär), Regenbogen mit Sternfunken (MIMO).
 - Die Sandalen heißen jetzt Schleichschuhe – leise, weiche Lederschuhe. Vorhandene Sandalen werden automatisch umbenannt, Werte bleiben gleich.
 

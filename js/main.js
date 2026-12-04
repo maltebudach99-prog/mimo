@@ -163,7 +163,8 @@
     callbacks: {
       onKilled(e) {
         // Selbst gesprengte Gegner und mit dem Boss verschwundene Diener zählen nicht
-        if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.def.category, summoned: e.summoned });
+        // affixed: Entfesselte zählen für Elite-Quests/-Statistik, Loot und Talente laufen weiter über def.category
+        if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.def.category, summoned: e.summoned, affixed: e.affixCount > 0 });
         summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
         talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
       },
@@ -241,6 +242,8 @@
   // Beschworene Verbündete: Klassenbestie, Schattendiener, gerufene Wesen (js/systems/summons.js)
   const summons = new G.SummonSystem({ data: G.summonData, player, combat, enemySystem });
   summons.particles = particles;
+  enemySystem.affixes = new G.AffixSystem(G.affixData); // Entfesselte Gegner (0.5), nur in der Welle – nichts gespeichert
+  G.drawKit.prewarm(G.enemies); // Ring/Symbol-Bilder einmal beim Start statt im ersten Kampfbild
   enemySystem.allies = summons; // Gegner greifen auch Bestie, Diener und gerufene Wesen an (Patch 0.3)
   player.allies = summons;      // Talente „Treuer Gefährte“/„Seelenbund“
 

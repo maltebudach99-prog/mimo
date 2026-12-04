@@ -559,7 +559,7 @@
         const leech = p && p._talent ? p._talent('bleedLeech') : 0;
         if (leech > 0) p.heal(e.bleedDps * dt * leech);
       }
-      e.hp -= dmg;
+      e.hp -= e.absorb(dmg); // Schild der Entfesselten zuerst
       e.dotAccum += dmg;
       e.dotTextTimer -= dt;
       if (e.dotTextTimer <= 0 && e.dotAccum >= 1) {

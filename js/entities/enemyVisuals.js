@@ -10,19 +10,15 @@
   // Detailstufe (drawDetail, nur Titelbildschirm): Zeichenhilfen aus equipmentLook.js; im Spiel immer null
   let pen = null;
 
+  // Gemeinsame Zeichenhilfen (js/entities/drawKit.js, vorher geladen)
+  const kit = G.drawKit;
+  const kitCircle = kit.circle;
+  // "#rrggbb" → "rgba(r, g, b, a)": seit 0.5 in drawKit.rgba (Cache ohne Schlüssel-String), alter Name bleibt Alias
+  const hexAlpha = kit.rgba;
+
   function circle(ctx, x, y, r, fill, stroke, lw) {
     if (pen) return pen.circle(ctx, x, y, r, fill, stroke === OUTLINE ? null : stroke, lw);
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    if (stroke) {
-      ctx.lineWidth = lw || 2;
-      ctx.strokeStyle = stroke;
-      ctx.stroke();
-    }
+    kitCircle(ctx, x, y, r, fill, stroke, lw);
   }
 
   function line(ctx, x1, y1, x2, y2, color, width) {
@@ -1110,19 +1106,6 @@
     });
   }
 
-  // "#rrggbb" → "rgba(r, g, b, a)" (Ergebnis wird zwischengespeichert, keine Allokation pro Frame)
-  const alphaCache = new Map();
-  function hexAlpha(hex, alpha) {
-    const a = Math.round(alpha * 20) / 20; // auf 0,05 runden → Cache bleibt klein
-    const key = hex + a;
-    let v = alphaCache.get(key);
-    if (!v) {
-      const n = parseInt(hex.slice(1), 16);
-      v = `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-      alphaCache.set(key, v);
-    }
-    return v;
-  }
 
   // ---------- Öffentliche Zeichenfunktionen ----------
 
@@ -1151,6 +1134,8 @@
       ctx.setLineDash(DASH_NONE);
       ctx.lineDashOffset = 0;
     }
+    // Entfesselt (0.5): durchgehender rot-goldener Doppelring – anders als Elite (gold, gestrichelt) und Mini-Boss (orange)
+    if (e.affixCount > 0) kit.variantRing(ctx, x, y, r, e.animTime);
 
     ctx.save();
     ctx.translate(x, y);
@@ -1186,6 +1171,10 @@
     if (e.invulnTime > 0) { // Phasenwechsel: schimmernde Hülle = gerade unverwundbar
       const k = 0.5 + 0.5 * Math.sin(e.animTime * 18);
       circle(ctx, x, y, r + 12, hexAlpha('#ffffff', 0.12 + 0.1 * k), hexAlpha('#ffffff', 0.55 + 0.35 * k), 3);
+    }
+    if (e.shield > 0) { // Schild (Entfesselt): helle Hülle, verblasst mit dem Rest-Schild
+      const k = e.shield / e.shieldMax;
+      circle(ctx, x, y, r + 2.5, hexAlpha('#fff1e0', 0.08 + 0.12 * k), hexAlpha('#fff1e0', 0.35 + 0.5 * k), 2.5);
     }
     drawStatuses(ctx, e, x, y, r);
   }
@@ -1272,41 +1261,26 @@
   }
 
   // Warnung während der Vorbereitungszeit – zeigt, WO der Angriff gleich trifft
-  function drawTelegraph(ctx, e, x, y) {
+  function drawTelegraph(ctx, e, x, y, dense) {
     const a = e.action;
     if (e.state !== 'windup' && e.state !== 'charge' && !(e.state === 'channel' && a.type === 'vortex')) return;
     const progress = e.state === 'windup' ? 1 - e.stateTime / e.stateDuration : 1;
-    const alpha = 0.15 + 0.35 * progress;
     ctx.save();
     switch (a.type) {
       case 'melee': {
         const reach = (a.aoe || a.range) + e.radius + 16;
-        if (a.aoe) {
-          circle(ctx, x, y, reach, hexAlpha('#ff3c28', alpha * 0.6), hexAlpha('#ff503c', alpha + 0.2), 2);
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.arc(x, y, reach, e.facing - 0.8, e.facing + 0.8);
-          ctx.closePath();
-          ctx.fillStyle = hexAlpha('#ff3c28', alpha * 0.7);
-          ctx.fill();
-        }
+        // Neue Warnformen (0.5, Stilblatt 13): Füllung, dunkle Kontur, Warnrand, heller pulsierender Innenrand
+        if (a.aoe) kit.warnCircle(ctx, x, y, reach, progress, e.animTime, dense);
+        else kit.warnCone(ctx, x, y, e.facing, 0.8, reach, progress, e.animTime, dense);
         break;
       }
       case 'charge': {
         const len = a.speed * a.duration + e.radius;
-        ctx.translate(x, y);
-        ctx.rotate(Math.atan2(e.chargeDirY, e.chargeDirX));
-        ctx.fillStyle = hexAlpha('#ff321e', e.state === 'charge' ? 0.12 : alpha * 0.6);
-        ctx.fillRect(0, -e.radius, len, e.radius * 2);
-        ctx.strokeStyle = hexAlpha('#ff5a3c', alpha + 0.2);
-        ctx.lineWidth = 2;
-        ctx.strokeRect(0, -e.radius, len, e.radius * 2);
+        kit.warnRect(ctx, x, y, Math.atan2(e.chargeDirY, e.chargeDirX), len, e.radius, progress, e.animTime, dense);
         break;
       }
       case 'explode':
-        circle(ctx, x, y, a.radius, hexAlpha('#ff5a14', alpha * 0.6), e.def.visual.warn ? hexAlpha(e.def.visual.warn, 0.4 + 0.6 * progress) : hexAlpha('#ffc83c', 0.4 + 0.6 * progress), 3);
-        circle(ctx, x, y, a.radius * progress, null, 'rgba(255, 255, 255, 0.7)', 2);
+        kit.warnCircle(ctx, x, y, a.radius, progress, e.animTime, dense);
         break;
       case 'groundStrike':
         // Beschwört Blitze: oranger Ring zieht sich zusammen, danach erscheinen die Warnkreise am Boden
@@ -1339,10 +1313,7 @@
         circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);
         const r = a.tornado.radius;
         const sp = e.spots; // beim Ausholen festgelegt (enemyAI)
-        for (let k = 0; k < e.spotCount; k++) {
-          circle(ctx, sp[2 * k], sp[2 * k + 1], r, hexAlpha('#ff4628', alpha * 0.6), hexAlpha('#ff783c', 0.5 + 0.5 * progress), 2.5);
-          circle(ctx, sp[2 * k], sp[2 * k + 1], r * progress, 'rgba(255, 120, 60, 0.25)');
-        }
+        for (let k = 0; k < e.spotCount; k++) kit.warnCircle(ctx, sp[2 * k], sp[2 * k + 1], r, progress, e.animTime, dense);
         break;
       }
       case 'vortex': {
@@ -1358,8 +1329,7 @@
           ctx.arc(x, y, rr, start, start + 1.6);
           ctx.stroke();
         }
-        circle(ctx, x, y, a.radius, hexAlpha('#ff3c1e', 0.08 + 0.2 * total), hexAlpha('#ff6e32', 0.5 + 0.5 * total), 3);
-        circle(ctx, x, y, a.radius * total, 'rgba(255, 140, 70, 0.22)');
+        kit.warnCircle(ctx, x, y, a.radius, total, e.animTime, dense);
         break;
       }
       case 'rods': {
@@ -1398,24 +1368,32 @@
   // Lebensbalken + Name (Elite) über dem Gegner
   function drawOverhead(ctx, e, x, y) {
     const cat = e.def.category;
-    const showName = cat === 'elite' || cat === 'miniboss';
+    const affixed = e.affixCount > 0;
+    const showName = cat === 'elite' || cat === 'miniboss' || affixed;
     if (e.hp >= e.maxHp && !showName) return;
     const w = Math.max(28, e.radius * 2.2);
     const bx = x - w / 2;
-    const by = y - e.radius - 12;
+    const by = y - e.radius - (affixed ? 14 : 12); // Entfesselt: über dem Doppelring
     ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.fillRect(bx - 1, by - 1, w + 2, 6);
     ctx.fillStyle = cat === 'elite' ? '#ffd23f' : '#e5534b';
     ctx.fillRect(bx, by, (w * e.hp) / e.maxHp, 4);
+    if (e.shield > 0) { // Schild über dem Lebensbalken: muss zuerst weg
+      ctx.fillStyle = '#fff1e0';
+      ctx.fillRect(bx, by, (w * e.shield) / e.shieldMax, 2);
+    }
     if (showName) {
+      const name = affixed ? e.affixName : e.def.name;
       ctx.font = 'bold 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-      ctx.strokeText(e.def.name, x, by - 3);
-      ctx.fillStyle = cat === 'elite' ? '#ffd23f' : '#ffb07a';
-      ctx.fillText(e.def.name, x, by - 3);
+      ctx.strokeStyle = affixed ? 'rgba(42, 8, 6, 0.85)' : 'rgba(0, 0, 0, 0.75)'; // Entfesselt: dunkle Kontur #2a0806 (auch auf Eis lesbar)
+      ctx.strokeText(name, x, by - 3);
+      ctx.fillStyle = cat === 'elite' ? '#ffd23f' : affixed ? '#ffb090' : '#ffb07a';
+      ctx.fillText(name, x, by - 3);
+      // Symbol-Plaketten (max. 2) über dem Namen
+      if (affixed) kit.variantSymbols(ctx, x, by - 25, e.affixSymbols, e.affixCount);
     }
   }
 
@@ -1441,10 +1419,10 @@
     }
   }
 
-  function drawGroundAoe(ctx, g) {
+  // dense: viele Bodenwarnungen gleichzeitig (drawKit.warnCircle)
+  function drawGroundAoe(ctx, g, dense) {
     const p = Math.min(1, g.time / g.delay);
-    circle(ctx, g.x, g.y, g.radius, hexAlpha('#ff321e', 0.12 + 0.18 * p), hexAlpha('#ff5a3c', 0.5 + 0.5 * p), 2);
-    circle(ctx, g.x, g.y, g.radius * p, 'rgba(255, 120, 60, 0.25)');
+    kit.warnCircle(ctx, g.x, g.y, g.radius, p, g.time, dense); // gleiche Warnform wie alle Angriffe (0.5)
   }
 
   function drawEffect(ctx, fx) {

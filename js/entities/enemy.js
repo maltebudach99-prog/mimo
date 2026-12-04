@@ -17,6 +17,10 @@
       this.alive = false;
       this.markTaken = 1;
       this.markDealt = 1;
+      // Entfesselt (seit 0.5): feste Arrays, damit beim Würfeln nichts angelegt wird (js/systems/affixes.js)
+      this.affixIds = [null, null];
+      this.affixSymbols = [null, null];
+      this.affixCount = 0;
     }
 
     // scaling: { hpMult, damageMult, rewardMult }
@@ -104,6 +108,15 @@
       this.phase = 0;        // Anzahl erreichter Phasen-Schwellen
       this.invulnTime = 0;   // kurz unverwundbar beim Phasenwechsel
       this.cooldownMult = 1;
+      // Entfesselt: zurücksetzen (Pool-Wiederverwendung); AffixSystem.roll belegt sie danach ggf. neu
+      this.affixCount = 0;
+      this.affixIds[0] = this.affixIds[1] = null;
+      this.affixSymbols[0] = this.affixSymbols[1] = null;
+      this.affixName = '';
+      this.affixFrenzy = null; // Daten der Eigenschaft „rasend“
+      this.frenzied = false;
+      this.shield = 0;         // muss zuerst gebrochen werden
+      this.shieldMax = 0;
       if (options && options.noReward) this.noReward = true;
     }
 
@@ -113,12 +126,20 @@
 
     takeDamage(amount) {
       if (!this.alive || this.invulnTime > 0) return;
-      this.hp -= amount;
+      this.hp -= this.absorb(amount);
       this.flash = 0.1;
       if (this.hp <= 0) {
         this.hp = 0;
         this.alive = false;
       }
+    }
+
+    // Schild (Entfesselt) fängt Schaden zuerst ab; gibt den Rest zurück, der aufs Leben geht
+    absorb(amount) {
+      if (this.shield <= 0 || amount <= 0) return amount;
+      const a = Math.min(this.shield, amount);
+      this.shield -= a;
+      return amount - a;
     }
 
     // Leichter Rückschlag weg von (fromX, fromY). Bosse kaum, Ansturm gar nicht.

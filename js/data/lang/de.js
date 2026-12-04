@@ -155,6 +155,9 @@
     // ----- Weltkarte -----
     'world.storm.name': 'Sturmgipfel',
     'world.storm.text': 'Felsinseln über dem Wolkenmeer, Heimat von Windgeistern, Donnerschamanen und Gewitterwolken. Der Wind schiebt, der Himmel schlägt zu – und über allem kreist Sturmfürst Aeryx, der letzte Wächter vor der MIMO-Dimension.',
+    'affix.prefix.m': 'Entfesselter',
+    'affix.prefix.f': 'Entfesselte',
+    'affix.prefix.n': 'Entfesseltes',
     'enemy.sparkImp': 'Funkenwicht',
     'enemy.windSpirit': 'Windgeist',
     'enemy.stormHarpy': 'Sturmharpyie',

@@ -32,7 +32,7 @@
     bind(events) {
       events.on('enemyKilled', (e) => {
         this.monstersKilled++;
-        if (e.category === 'elite') this.elitesKilled++;
+        if (e.category === 'elite' || e.affixed) this.elitesKilled++; // Entfesselte zählen als Elite (0.5)
         if (e.category === 'boss') this.bossesKilled++;
         if (e.category === 'miniboss') this.minibossesKilled++;
       });

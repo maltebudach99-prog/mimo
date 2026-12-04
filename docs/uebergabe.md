@@ -34,7 +34,25 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe A2 (Item-Symbole) – FERTIG, wartet auf Abnahme im Spiel (04.12.2026, Commit „0.5 Etappe A2: eigene Item-Symbole“)
+## Etappe B Teil 1 (Entfesselte Gegner + neue Warnkreise) – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe B Teil 1: …“)
+- Entfesselte: Daten `js/data/affixes.js`, Logik `js/systems/affixes.js` (Details `docs/technik.md` Abschnitt 3); schnell, Schild,
+  rasend; Chance 4 % (eff. Welle 8) → 15 % (40), MIMO ×1,75, zweite Eigenschaft ab eff. Welle 30 (12 %). Ausschlüsse Boss/Mini-Boss/
+  Elite/Mini-Boss-Welle/Blitzstab/Beschwörung/Teilung. Zählen als Elite nur über `enemyKilled.affixed` (Quests, `elitesKilled`).
+  Keine Belohnung (Teil 2). Format bleibt 17 (speicher-waechter bestätigt).
+- Zeichenhilfen eingebaut: `js/data/artStyle.js` (danger/warn/variant), `js/entities/drawKit.js` (rgba-Cache ohne Schlüssel-String,
+  gemeinsames `circle`, warnCircle/Rect/Cone, Ring/Plaketten als Sprites, `prewarm`). Alle Gegner-Warnungen + Bodenflächen neu;
+  Dichte-Stufe ab 24/32 Warnungen (Leistung, Stilblatt 13 ergänzt). **Offen:** Weltmuster-/Wandwarnungen (`worldHazards`
+  `_renderPatternGround`) noch alte Form; Gegnerschatten → drawKit (Etappe C).
+- Bilder: `Ausgaben/0.5-b1-kontaktbogen.png`, `0.5-b1-dichte-miniboss.png`, `0.5-b1-vulkan-warnkreise-nachher.png`. art-director:
+  bestanden, Vulkan-Befund gelöst; umgesetzt: Name heller `#ffb090` + dunkle Kontur, zweistufige Dichte.
+- Leistung (Software-Rastern): 80 Entfesselte 8,2–8,6 ms; Sturmgipfel 80 Gegner 10,4–10,7 ms (vorher alte Warnform ≈ 11 ms auf
+  diesem Rechner). Tests 454/454 (17 Seiten).
+- balance-analyst: Elite-Quests (`d_elite3`, `w_elite20`, `c_elite100`) werden ≈ 3–8× schneller erreicht (Wald 13–16: d_elite3 von
+  ≈ 6 auf ≈ 2 Wellen, c_elite100 von ≈ 200 auf ≈ 45). Zielzahlen unverändert; Vorschlag offen (Entfesselter = 0,5 Elite-Kill).
+  Sturmgipfel/MIMO liegen wegen waveOffset 60/72 ab Welle 1 am Deckel (15 % bzw. 26 %); Begleiter in Bosswellen sind entfesselbar.
+- **Nächster Schritt:** Abnahme durch den Nutzer, Entscheidungen zu den drei Balance-Punkten, danach Etappe B Teil 2.
+
+## Etappe A2 (Item-Symbole) – abgenommen (04.12.2026, Commit „0.5 Etappe A2: eigene Item-Symbole“)
 Kontaktbogen freigegeben (`Ausgaben/0.5-a2-symbole.png`), Nachbesserung Zweihänder/Kapuze/Siegelring: `Ausgaben/0.5-a2-nachbesserung.png`.
 Alle Items zeigen gezeichnete Symbole (Details `docs/technik.md` Abschnitt 7): Inventar/Ausrüstung ohne eigenen Rahmen (CSS-Rahmen
 bleibt), gezeichnete Seltenheitsrahmen in HUD-Leiste, Beute am Boden (ersetzt den Farbkreis), Shop-Ergebnis, Crafting-Verbessern.
@@ -43,7 +61,7 @@ Laden, keine Migration; `release.test` erwartet den ersetzten Namen, Fixtures un
 Wickelbändern. Fuchs-Waffen `spiritFan`/`bellStaff`/`foxMask` (`droppable: false`), Klassen-ID `foxspirit` fest. Material-Symbole → 0.6
 (Roadmap). Geprüft: code-pruefer (Cache im Game Loop jetzt ohne Strings, blob-Adressen), speicher-waechter (kein Risiko), Tests items,
 shop, crafting, release, save, patchnotes, title, polish, worlds = 214/214; im Spiel per Bild geprüft (Kampf, Inventar, Shop).
-**Nächster Schritt:** Abnahme durch den Nutzer (Inventar, Shop), danach Etappe B.
+Vom Nutzer abgenommen.
 
 ## Nächster Schritt: Plan 0.5 abarbeiten (`docs/patch-0.5-plan.md`, freigegeben 04.12.2026)
 **Stand 04.12.2026: Etappe A ABGESCHLOSSEN.** Stilblatt 11–19, neue Warnkreise, Elite-Varianten, Zeichenhilfen-Plan,

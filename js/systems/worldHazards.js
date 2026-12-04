@@ -693,9 +693,12 @@
     // Unter den Gegnern: Warnkreise (Rot/Orange wie alle Bodenwarnungen) und Windrichtung
     renderGround(ctx) {
       const list = this.strikes.active;
+      const es = this.enemySystem;
+      const from = G.artStyle.warn.denseFrom;
+      const dense = es && es.dense !== undefined ? es.dense : list.length >= from[1] ? 2 : list.length >= from[0] ? 1 : 0;
       for (let i = 0; i < list.length; i++) {
         const s = list[i];
-        G.enemyVisuals.drawGroundAoe(ctx, s);
+        G.enemyVisuals.drawGroundAoe(ctx, s, dense);
         if (!s.linked) continue;
         // Verbindung der Blitzlinie bzw. Weg des Überschlags
         ctx.strokeStyle = 'rgba(255, 130, 60, 0.75)';

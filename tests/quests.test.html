@@ -209,6 +209,18 @@
       assert(env.quests.challengesDone.c_kill100 && env.quests.titles.monsterHunter && env.quests.unlockedTitles().includes('monsterHunter'));
     });
 
+    test('Entfesselte Gegner (0.5) zählen für Elite-Quests und die Elite-Statistik, nicht für Bossquests', () => {
+      const env = makeEnv();
+      forceDaily(env, 'd_elite3');
+      env.events.emit('enemyKilled', { id: 'goblin', category: 'normal', affixed: true });
+      env.events.emit('enemyKilled', { id: 'goblin', category: 'normal', affixed: false });
+      assert(env.quests.daily.quests[0].progress === 1, 'Fortschritt ' + env.quests.daily.quests[0].progress);
+      assert(env.stats.elitesKilled === 1, 'elitesKilled ' + env.stats.elitesKilled);
+      forceDaily(env, 'd_boss1');
+      env.events.emit('enemyKilled', { id: 'goblin', category: 'normal', affixed: true });
+      assert(env.quests.daily.quests[0].progress === 0, 'zählt als Boss');
+    });
+
     // =================== Herausforderungen ===================
 
     test('Herausforderungen zählen den gesamten Fortschritt (Statistik)', () => {

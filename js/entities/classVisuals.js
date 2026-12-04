@@ -6,19 +6,8 @@
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
 
-  function circle(ctx, x, y, r, fill, stroke, lineWidth) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    if (stroke) {
-      ctx.lineWidth = lineWidth || 2;
-      ctx.strokeStyle = stroke;
-      ctx.stroke();
-    }
-  }
+  // Gemeinsame Kreisfunktion aus js/entities/drawKit.js (seit 0.5, vorher geladen)
+  const circle = G.drawKit.circle;
 
   const plainCircle = circle;
 

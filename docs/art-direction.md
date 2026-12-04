@@ -246,6 +246,11 @@ Höllenhunds gehen im rotbraunen Boden (`#3a1d14`, gleicher Farbton) mit Lavaris
 unter; nur die Helligkeit unterscheidet. Mit hellem Innenrand + dunkler Kontur sind sie in der Stilprobe auf allen Böden
 klar lesbar.
 
+**Dichte-Stufe (eingebaut 0.5 Etappe B, aus Leistungsgründen):** ab 24 gleichzeitigen Warnungen entfällt der Fortschrittsring,
+ab 32 zusätzlich der orange Rand (Füllung dann +6 % kräftiger). Dunkle Kontur, Füllung und heller pulsierender Innenrand bleiben
+immer. Nachweis: `Ausgaben/0.5-b1-dichte-miniboss.png` (Vulkan und Eis mit 34 Warnungen). Einziger Ausnahmefall zur Regel
+„Vorwarnungen immer mit …“ oben.
+
 ## 14. Elite-Varianten (für Etappe B)
 - Kennzeichnung: **rot-goldener Doppelring** – außen `#ff3c28` (2,5 px, mit dunkler Kontur) 8 px vor dem Körperrand, innen
   `#ffd23f` (1,5 px) 4,5 px vor dem Körperrand, dazu ein schwacher roter Schein, der **langsam** atmet (ca. 0,6 Hz – nie im

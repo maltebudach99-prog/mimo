@@ -245,6 +245,51 @@ brauchen einen eigenen Namen im Spiel und im Code (Vorschlag intern `affixes`, i
 
 **Abnahme:** Nutzer spielt Wald, Sturmgipfel, MIMO – „mehr Abwechslung, aber fair“.
 
+### Prompt Etappe B Teil 1 (in VS Code nach `/clear`, wenn A2 abgenommen ist)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe B“), sonst nichts auf Vorrat. Für diese Aufgabe zusätzlich:
+docs/art-direction.md Abschnitte 11, 13 (Warnregeln) und 14 (Elite-Varianten), docs/technik.md Abschnitt 3 und Abschnitt 9
+„Zeichenhilfen“, docs/ideen-0.5.md.
+
+Etappe B Teil 1 – Elite-Varianten: System + 3 Eigenschaften + neue Warnkreise.
+
+1. Name im Spiel: Varianten heißen „Entfesselt“ (über G.t(), z. B. „Entfesselter Goblin“; intern `affixes`). Sie ZÄHLEN für
+   Elite-Quests (Beschluss). Prüfen und melden, welche Quests/Herausforderungen Elite-Kills zählen und ob deren Ziele dadurch
+   deutlich schneller erreicht werden – Zielzahlen NICHT ändern, nur Messung + Vorschlag.
+2. Daten js/data/affixes.js (daten-designer): Eigenschaften schnell, Schild (erst brechen), rasend (unter 30 % schneller und
+   stärker); Häufigkeit nach effektiver Welle (inkl. Welten-Versatz): ab eff. Welle 8, ca. 4 % steigend bis ca. 15 % bei eff.
+   Welle 40; ab eff. Welle 30 selten zwei Eigenschaften; MIMO-Dimension ×1,5–2. Ausschlüsse: Bosse, Mini-Bosse,
+   Mini-Boss-Wellen, Hindernisse (Blitzstab), Beschwörungen/geteilte Gegner. Werte so anlegen, dass Teil 2 (explodiert,
+   teilt sich, heilt) und der Turm (0.6, feste Ebenen-Regel) nur Daten ergänzen.
+3. Logik als eigenes System, an die Gegner-Erzeugung angehängt: Object Pooling, keine Allokation im Game Loop, Werte beim
+   Zurückgeben in den Pool zurücksetzen. Kein zweites Gegnersystem.
+4. Optik nach Stilblatt 14: rot-goldener Doppelring + Symbol-Plakette über dem Kopf (max. 2), Symbole aus der Zeichenhilfe.
+   Dafür die benötigten Teile aus entwurf/stilprobe/ (artStyle.js, drawKit.js) sauber nach js/ übernehmen (Einbau-Plan
+   technik.md Abschnitt 9, offene Hinweise des code-pruefers beheben: hexAlpha-Cache ohne Schlüssel-String, circle() nur einmal),
+   in index.html eintragen. Abgrenzung zur bestehenden Kategorie Elite (gold, gestrichelt) und Mini-Boss bleibt sichtbar.
+5. Neue Warnkreise für ALLE Gegner (Spielgefühl-Liste, Stilblatt 13): heller Innenrand + Puls, auf jedem Boden lesbar –
+   Befund Vulkanwelt (Ausgaben/0.5-a-vulkan-warnkreise-heute.png) muss danach gelöst sein; Obergrenze 36 Warnkreise bleibt.
+6. Belohnung erst in Teil 2; Speicherformat bleibt 17 (Varianten leben nur in der Welle) – sonst Migration und melden.
+7. Bilder: Ausgaben/0.5-b1-*.png (ein Kontaktbogen: Wald, Vulkan, Sturmgipfel, MIMO mit Varianten + Warnkreis vorher/nachher).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): System, Logik, Einbau der Zeichenhilfen, Commits.
+- daten-designer: js/data/affixes.js nach Punkt 2.
+- art-director: Kontaktbogen gegen Stilblatt 13/14 prüfen (Ring, Symbole, Warnkreise auf allen Böden).
+- balance-analyst: Häufigkeit je Welt/Welle messen (Wald 8–30, Sturmgipfel, MIMO) und Elite-Quest-Tempo vorher/nachher.
+- code-pruefer: nach dem Code (Pooling, keine Allokation, kein doppeltes System, Daten getrennt).
+- speicher-waechter: bestätigen, dass nichts gespeichert wird bzw. Format 17 reicht.
+- tester: run-tests.ps1 -Only enemies,worlds,balance,quests,game,polish,release (Leistung: 80 Gegner mit Varianten,
+  Grenze 12 ms Zeichnen).
+- redakteur: Patchnotes + CHANGELOG (Neu: Entfesselte Gegner; Verbesserungen: besser lesbare Warnkreise), wortgleich.
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe B Teil 1: Entfesselte Gegner und neue Warnkreise"),
+docs/uebergabe.md kurz aktualisieren, danach auflisten, was geändert wurde und wie ich es im Spiel teste.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ---
 
 ## Etappe C – Neunschweif (drei Teile, Kern des Patches)
@@ -340,7 +385,7 @@ B vor C, weil kleiner und es die Wellen für die Neunschweif-Balance schon reali
 
 1. ✔ Entschieden 04.12.2026: **Geistfüchsin „Mondschweif“** (englisch später Spirit Fox „Moontail“). Interne ID neutral und
    für immer fest (Vorschlag `foxspirit`), Anzeigename über `G.t()`.
-2. **Name der Elite-Varianten im Spiel** (offen). ✔ Entschieden 04.12.2026: Varianten **zählen für Elite-Quests**
+2. ✔ Entschieden 04.12.2026: Elite-Varianten heißen im Spiel **„Entfesselt“** (z. B. „Entfesselter Goblin“, intern `affixes`). ✔ Entschieden 04.12.2026: Varianten **zählen für Elite-Quests**
    (in B Teil 2 prüfen, ob Quest-Ziele dadurch zu schnell erreicht werden; Zielzahlen nur mit OK anpassen).
 3. ✔ Entschieden 04.12.2026: **Electron** für den Desktop-Test.
 4. ✔ Entschieden 04.12.2026: Varianten ab effektiver Welle 8 (Werte siehe Etappe B Teil 1).

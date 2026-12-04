@@ -36,6 +36,15 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 - Aktionen der Mini-Bosse (ab 0.4): `tornado` (wandernde Wirbel), `vortex` (Sog, dann Druckwelle mit `player.pushFrom`), `rods` (Blitzstäbe im Ring um das Ziel, Stromwände dazwischen). Wirbel, Sog und Wände leben in `worldHazards.js` (`tornado()`, `pull()`, `wall()`, `clearOwner()`), werden also mit `stop()` aufgeräumt; beim Tod des Bosses entfernt `enemySystem._handleDeath` seine Wirbel und Wände, seine Stäbe sterben als Diener mit. Orte von Stäben/Wirbeln legt `planSpots` beim Ausholen in `e.spots` fest (Vorschau = Ergebnis, höchstens `Enemy.MAX_SPOTS` = 8). Sog aller Quellen zusammen höchstens `WorldHazards.PULL_CAP` = 60 % des Lauftempos, Wirbel höchstens 4 und langsamer als die langsamste Klasse gegen diesen Sog. Blitzstab = Hindernis: `prop: true` (zählt nicht in `aliveCount()`, keine Belohnung, keine Kill-Rückmeldung an Talente/Quests), `behavior: 'static'` (kein Schub, Rückstoß, Schieben), `lifetime`. Ausweg (Weg aus Druckwelle/Ring vor dem Auslösen) prüft `enemies.test` rechnerisch für alle Daten.
 - Kartenweite Muster (ab 0.4): Daten in `js/data/mapPatterns.js` (`G.mapPatterns`, Felder im Kopf der Datei), Logik `worldHazards.mapPattern(daten, x, y, damageMult, owner)` – kein eigenes System. Arten: `field` (Blitzregen außer Ruhepunkten, der erste höchstens `safe.near` vom Spieler), `grid` (gedrehtes Gitter aus Blitzlinien), `rings` (Ringe um den Spieler), `wall` (Sturmwand schrumpft bis `minRadius`, trifft alle `hitEvery` s), `gale` (Orkan über `gust()` + Trümmer über `volley()`). Immer nur eines gleichzeitig (`patternBusy()`, Pool mit 2 Plätzen, Ruhepunkte in einem `Float32Array`), Mitte = Ziel beim Auslösen. Treffer nur über `sys.hitArea()` an der Position von Spieler und Verbündeten, `inDanger(pt, x, y, r)` mit Trefferrand `HIT_EDGE`. Aufräumen über `stop()` und `clearOwner()` (Tod des Bosses). Gegneraktion `{ type: 'mapPattern', windup, pattern: '<id>' }`; Bossmuster überspringen sie, solange ein Muster läuft. Turm (0.6)/Dungeons (0.7): dieselben Daten über die Aktion oder direkt `hazards.mapPattern()`. Fairness: Vorwarnung ≥ 1 s, `enemies.test` sucht in echten Mustern den kürzesten Fluchtweg und verlangt ihn ≤ langsamste Klasse × (windup − 0,25 s); Wand ≤ halbes Tempo der langsamsten Klasse.
 - Endboss Sturmfürst Aeryx (ab 0.4, `enemies.aeryx`): Weltboss des Sturmgipfels, 3000 Leben, 29 Schaden, Phasen bei 60 % und 25 % mit je einem Muster (Phase 3 mit `stormHeart`), ohne Sog. Sieben Weltbosse → `talentData.points.max` = 31 (`bossIds` + `maxFromLevel`). Belohnung: `rewards.bossBonus { mimoWeapon, firstWin }` an der Welt; `itemGen.bossBonusChance(welt, erstsieg)` liefert die Zahl für Wurf (`rollBossBonus`, MIMO-Waffe der Klasse, Herkunft über `worldProvider`) und Weltkarte. Gewürfelt nur in `main.js onBossDefeated` für den Weltboss selbst (nicht `e.summoned`); allgemeine Drop-Raten bleiben unberührt. Stärke zwischen Kristallwächter und MIMO-Wächter prüft `balance.test`, Leistung in Phase 3 mit Muster und 60 Gegnern `worlds.test`. Leistungstests in `worlds.test` prüfen die Zeichenzeit als Median der Sekundenwerte (`drawClock()`, Grenze 12 ms, nicht anheben); gezeichnet wird fast nur Linien-Rastern, die Logik braucht < 1 ms.
+- **Entfesselte Gegner (seit 0.5, intern affixes):** Daten `js/data/affixes.js` (`chance` nach effektiver Welle = echte Welle +
+  `waveOffset`, `second`, `worldMult`, `exclude`, `floorRule` für den Turm 0.6, `list` mit Werten je Eigenschaft, `gender` für
+  „Entfesselter/Entfesselte/Entfesseltes“). Logik `js/systems/affixes.js` (`G.AffixSystem`, `enemySystem.affixes`): `roll` in
+  `spawnEnemy` nur mit Wellen-Kontext aus `waves.scalingFor` (`affixWave`, `affixWorld`, `affixBlocked` = Mini-Boss-Welle) und ohne
+  Spawn-Optionen (Beschwörungen/Teilungen/Blitzstäbe nie), `tick` je Tick nur für Entfesselte (rasend). Werte leben auf dem gepoolten
+  `Enemy` (`affixCount`, `affixIds`, `affixSymbols`, `affixName`, `shield`, …; `spawn` setzt zurück); Schild über `enemy.absorb()` –
+  jeder Schaden am Gegner (auch DoT) muss darüber laufen. Neue Eigenschaft: Daten + ggf. Zweig in `apply`/`tick` + Symbol in
+  `drawKit.SYMBOLS`. Zählen als Elite nur über `enemyKilled.affixed` (Quests, `stats.elitesKilled`), nicht über `def.category`
+  (Loot, Talente, Crafting bleiben unverändert). Nichts gespeichert.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.
@@ -96,29 +105,30 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 - Eigene Belegung: Einstellung `bindings` (nur Abweichungen, geprüft von `controls.normalize`), gilt fürs Gerät. Ändern über `settings.set('bindings', …)`.
 - Controller: `js/core/gamepad.js`, abgefragt über `loop.onFrame` (auch in Pausen). Linker Stick → `input.virtualAxis`, rechter Stick → `aimPoint` (Werte in `controlData.pad`), Angriff → `input.padAttack`, Rest über `onPress(aktion)` in `main.js`. `input.aimSource` ('mouse'/'pad') entscheidet, wer zielt. Angriff immer über `input.attackHeld()` abfragen. Nur `mapping: 'standard'`. Tests ersetzen `gamepad.source` und `gamepad.hasFocus`.
 
-### Zeichenhilfen und Stildaten (Vorschlag Etappe A 0.5, Einbau erst in Etappe B/C)
+### Zeichenhilfen und Stildaten (eingebaut seit 0.5 Etappe B; Rest des Entwurfs folgt mit Etappe C)
 Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen): `entwurf/stilprobe/artStyle.js`, `drawKit.js`,
-`foxVisuals.js`, Testseite `entwurf/stilprobe-geistfuechsin.html` (lädt die echten Spieldateien; `stilprobe.measure(feel, q)` misst
-mit erzwungenem Rastern wie `worlds.test`).
-- **Daten** `js/data/artStyle.js` → `G.artStyle` (deepFreeze): Farbrollen `danger`/`ally`/`ui`, `figure` (Umriss, Atmen), `shadow`,
-  `warn` (Deckkraft, Innenrand, Puls), `variant` (Ringabstände, max. 2 Symbole, Symbol-IDs), `fox` (Farben, Schweiflänge/-breite/
-  -fächer je Anzahl 1–9, Feder), `feel` (Aufblitzen, Treffer-Stopp, Budget je Qualität). Nicht wiederholen: Klassenfarben
-  (`classes.js`), Spielerradius (`config.player.radius`); neue Partikel-Vorlagen (`dissolve`, `foxfire`) gehören in `effects.js`.
-- **Zeichenhilfen** `js/entities/drawKit.js` → `G.drawKit` (nach `enemyVisuals.js`/`classVisuals.js` laden, ruft andere Module
-  erst beim Zeichnen auf): `rgba(hex, a)` (= `enemyVisuals.hexAlpha`, beim Einbau dorthin verlegen, alter Name bleibt Alias),
-  `circlePath`, `outline(ctx, w, color)`, `shadow(ctx, x, y, r)`, `groundGlow`/`light` (Sprite je Farbe einmal gerendert,
-  `light` additiv), `darkness(ctx, vx, vy, vw, vh, lx, ly, radius, alpha)` (ein Sprite + 4 Rechtecke, ganze Pixel; direkt nach dem
-  Boden zeichnen – Gegner, Warnungen und Spieler kommen danach und werden nie abgedunkelt), `ring`,
-  `warnCircle(ctx, x, y, r, progress, t)`, `warnRect(ctx, x, y, angle, len, halfWidth, progress, t)`,
-  `variantRing(ctx, x, y, r, t, symbols)` + `SYMBOLS`, `sigil`, `brushStroke(ctx, x, y, angle, radius, spread, width, progress, hex)`,
-  `hitFlash(ctx, x, y, r, k)`, `groundMark(ctx, mark, k)`.
-- **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe nur in Sprites), Zustand des Canvas
-  zurücksetzen (`globalAlpha` des Aufrufers übernehmen und wiederherstellen, nicht auf 1 setzen – der Spieler zeichnet
-  unsichtbar mit 0,3; `lineCap`/`lineJoin`/Mischmodus zurück), nur zeichnen, nie Zustand verändern.
-- **Beim Einbau zusammenlegen** (kein zweites Zeichensystem): `circle()` aus `classVisuals.js`, `enemyVisuals.js`,
-  `equipmentLook.js` an `drawKit` delegieren; Gegnerschatten → `drawKit.shadow`; `drawTelegraph`-Fälle und Weltmuster-Warnkreise
-  → `warnCircle`/`warnRect` (Explosionsrand dann Warnorange statt `#ffc83c`); Elite-Varianten → `variantRing`. `hexAlpha`-Cache
-  ohne Schlüssel-String umbauen (Map je Farbe, Array je Alpha-Stufe), Warnfüllung feiner stufen (0,025).
+`foxVisuals.js`, Testseite `entwurf/stilprobe-geistfuechsin.html`.
+- **Daten** `js/data/artStyle.js` → `G.artStyle` (deepFreeze), eingebaut: `danger` (Farbrollen Gefahr), `warn` (Deckkraft, Innenrand,
+  Puls 3 Hz, `denseFrom` 24), `variant` (Ringabstände [8, 4,5], Atmen 0,6 Hz, max. 2 Plaketten, `symbolSize`). Später aus dem Entwurf
+  ergänzen: `ally`/`ui`, `figure`, `shadow`, `fox`, `feel`. Nicht wiederholen: Klassenfarben (`classes.js`), Spielerradius; Symbol-IDs
+  stehen nur in `drawKit.SYMBOLS`.
+- **Zeichenhilfen** `js/entities/drawKit.js` → `G.drawKit`, geladen VOR `classVisuals.js`/`enemyVisuals.js` (liest `G.artStyle` erst
+  beim Zeichnen): `rgba(hex, a)` (nur `#rrggbb`; Cache Map je Farbe + Array je 0,025-Stufe, kein Schlüssel-String;
+  `enemyVisuals.hexAlpha` ist Alias), `circle` (die gemeinsame Kreisfunktion; `classVisuals`/`enemyVisuals` nutzen sie,
+  `equipmentLook.circle` bleibt bewusst die Detail-Variante mit Schattierung), `circlePath`, `ring`,
+  `warnCircle(ctx, x, y, r, progress, t, dense)`, `warnRect(ctx, x, y, angle, len, halfWidth, progress, t, dense)`,
+  `warnCone(ctx, x, y, angle, half, r, progress, t, dense)`, `variantRing(ctx, x, y, r, t)`, `variantSymbols(ctx, x, y, ids, n)`,
+  `prewarm(G.enemies)` (in `main.js` beim Start), `SYMBOLS` (fast, shield, frenzy, explode, split, heal).
+- **Warnungen:** alle Gegner-Vorwarnungen (`drawTelegraph`: Nahkampf Kreis/Kegel, Ansturm, Explosion, Wirbel-Orte, Druckwelle) und
+  Bodenflächen (`drawGroundAoe`, damit auch Welt-Einschläge) nutzen `warn*`. `dense` = ab `warn.denseFrom` gleichzeitigen Warnungen
+  (`enemySystem.dense`, einmal je Tick in `update`): ohne orangen Rand und Fortschrittsring, Füllung +0,06 – nötig für die 12-ms-Grenze
+  (jeder Strich kostet beim Software-Rastern gleich viel; große Sprites und gebündelte Pfade waren langsamer). Weltmuster-
+  (`_renderPatternGround`) und Wand-Warnungen sind noch die alten Formen (offen).
+- **Entfesselt:** Ring und Plaketten sind einmal gerenderte kleine Sprites (doppelte Auflösung, je Radius bzw. Symbol) – Striche je Bild
+  kosteten bei 80 Entfesselten ≈ 5 ms.
+- **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe/Ringe nur in Sprites), Zustand des Canvas
+  zurücksetzen (`globalAlpha` des Aufrufers übernehmen; `lineCap`/`lineJoin`/Mischmodus zurück), nur zeichnen, nie Zustand verändern.
+- **Noch zusammenzulegen (Etappe C):** Gegnerschatten → `drawKit.shadow`, Weltmuster-Warnkreise → `warnCircle`/`warnRect`.
 - **Geistfüchsin (Etappe C):** `drawFoxSpirit` wird `DRAWERS.foxspirit` in `classVisuals.js` (gleiche Signatur + `look`), Boden-
   ebene (`drawGround`: Schein, Zeichenkreis, Schatten) unter den Gegnern. `look` (Schweife, `swing`/`swingV`, `moving`, `time`,
   `awaken`) lebt am Spieler und wird nur in `update(dt)` über `updateLook(look, dt, vx, vy, facing, maxSpeed)` verändert.
