@@ -1,7 +1,7 @@
 # Patch 0.4 – Plan (Titelbildschirm, Ultimative, Controller, Sturmgipfel)
 
 Stand 02.12.2026 · Branch `patch/0.4` · freigegeben am 02.12.2026. Reihenfolge der Etappen = 0 → A → B → C → D → E.
-Beschlüsse: `docs/feedback-0.4.md`, `docs/welten/sturmgipfel.md` (entschieden, hier nur umgesetzt). Elite-Varianten: 0.5.
+Beschlüsse: `docs/feedback-0.4.md` (umgesetzt, am 04.12.2026 gelöscht), `docs/welten/sturmgipfel.md` (entschieden, hier nur umgesetzt). Elite-Varianten: 0.5.
 Speicherformat heute `CURRENT_VERSION` 13. Jede Etappe endet mit Tests (`tests/run-tests.ps1 -Only …`),
 CHANGELOG/Patchnotes-Eintrag (wortgleich), Commit und Update von `docs/uebergabe.md`. Neue Texte nur über `G.t()`.
 
@@ -266,7 +266,7 @@ Schaden +16 / +15 / +13 %; Endboss-Leben Welle 10 +20 %. Ausgleich: bessere Belo
   Ultimative gegen Schlüsselsteine, Sturmgipfel/MIMO-Übergang.
 - **Spieltest-Frage:** Die Ultimative gibt es erst ab ca. Stufe 36–54 (18 Punkte in einem Baum). So umgesetzt wie beschlossen;
   Tester fragen, ob das zu spät kommt.
-- Abschnitt 1c aus `feedback-0.4.md` ist mit 0.3.1/0.3.2 umgesetzt; nur nachmessen (ca. 1 Legendäres pro 10 Wellen, auch mit
+- Abschnitt 1c aus `feedback-0.4.md` (gelöscht) ist mit 0.3.1/0.3.2 umgesetzt; nur nachmessen (ca. 1 Legendäres pro 10 Wellen, auch mit
   Sturmgipfel).
 - Patchnotes/CHANGELOG glätten, `technik.md` (Plätze, Aktionen, Phasen, Besonderheiten), Fixtures, alle Testseiten.
   Übrige `G.t()`-Texte der Datendateien laufen in eigenen Sitzungen, nicht hier.

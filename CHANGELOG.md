@@ -7,23 +7,23 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ## 0.4 (in Arbeit) – Sturmgipfel
 
 ### Neu
-- Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.
-- Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.
-- Neue ultimative Fähigkeit für den Krieger: Kriegsbanner. Schockwelle beim Aufstellen, im Bannerkreis bist du stärker und zäher, Kills im Kreis verlängern es, am Ende folgt eine zweite Schockwelle.
-- Neue ultimative Fähigkeit für den Waldläufer: Jagdmond. Jeder Schuss teilt sich in 3 durchbohrende Pfeile (je 60 % Schaden) und setzt Mondmale, am Ende trifft der Mondfall alle markierten Gegner.
-- Ultimative Fähigkeiten: Schwarzes Loch (Magier), Schattenmonarch (Nekromant) und Bund der Wildnis (Bestienzähmer) haben einen eigenen Platz mit eigener Taste, am Handy den goldenen Knopf. Deine vier anderen Plätze bleiben frei.
-- Beim Auslösen der ultimativen Fähigkeit erscheint am Bildrand kurz das Porträt deiner Klasse. In den Einstellungen abschaltbar.
-- Controller im Kampf: linker Stick läuft, rechter Stick zielt (Auslenkung = Entfernung), RT greift an, LT, LB, RB und A wirken Fähigkeiten, Y die Ultimative, die Menü-Taste pausiert. Zielhilfe, Vibration und Totzone stehen in den Einstellungen.
-- Controller in allen Menüs: Steuerkreuz oder linker Stick wählt aus, A bestätigt, B geht zurück, LB und RB wechseln die Reiter, der rechte Stick scrollt. X legt Items an und ab und nimmt Talentpunkte zurück.
-- Steuerung frei belegen: In den Einstellungen unter „Steuerung belegen“ legst du jede Aktion auf andere Tasten oder Controller-Knöpfe. Ist etwas schon belegt, fragt das Spiel, ob es tauschen soll. „Standard wiederherstellen“ setzt alles zurück.
-- Schnellmenüs am Controller: Das Steuerkreuz öffnet im Kampf Talente, Inventar, Shop und Quests (die Richtung steht groß im Kampfbild), die Ansicht-Taste zeigt alle Menüs. Namen schreibst du mit einer Bildschirmtastatur.
 - Neue Welt: Sturmgipfel. Er liegt zwischen den Kristallhöhlen und der MIMO-Dimension und öffnet sich, sobald du den Kristallwächter besiegt hast. Der Erstsieg bringt 11.000 Glüglü und ein legendäres Item.
-- Ausrüstung vom Sturmgipfel hat ein eigenes Aussehen mit Blitzadern und Gewitterglühen. Dazu kommen die Materialien Gewitterstein und Blitzherz mit zwei neuen Rezepten, darunter die legendären Sturmstiefel.
 - Wetter auf dem Sturmgipfel: Windböen schieben dich und die Gegner in eine Richtung, Blitze schlagen in markierte Kreise ein und treffen alle darin – locke Gegner hinein. Beides beginnt ab Welle 3, kündigt sich immer an und ruht in Wellen mit Boss oder Mini-Boss.
 - Sechs Gegner leben auf dem Sturmgipfel: Der Funkenwicht explodiert, und die Entladung springt auf Nachbarn über. Der Windgeist stößt dich beim Treffer weg. Der Donnerschamane ruft Blitze auf deine Position. Der Blitzgolem schlägt auf den Boden und verschießt einen Funkenring. Die Gewitterwolke (Elite) zeichnet Blitzlinien und Kreuze. Die Sturmharpyie schießt Federn. Jeder Angriff kündigt sich in Rot oder Orange an.
 - Zwei eigene Mini-Bosse auf dem Sturmgipfel, jeder mit drei Phasen und großem Auftritt: Der Zyklonwächter schickt wandernde Wirbel los, die dich anziehen, stürmt im Wirbel heran und saugt alles zu sich, bevor eine Druckwelle es wegstößt. Der Blitzschmied rammt Blitzstäbe im Ring um dich in den Boden, die sich zu Stromwänden verbinden – zerstörst du einen Stab, reißt die Wand auf. Dazu kommen Hammerschlag, Funkenregen und Blitzlinien. Wer wegläuft, kommt immer frei.
 - Neuer Endboss auf dem Sturmgipfel: Sturmfürst Aeryx, ein riesiger Donnervogel mit drei Phasen. Er jagt dich mit Sturzflügen, Federhagel und einem Orkan voller Trümmer, malt dann Blitzmuster über die ganze Arena – Donnernetz, Blitzkreise und den Himmelsriss mit wenigen sicheren Ruhepunkten – und zieht zuletzt eine Sturmwand um dich zusammen, deren Mitte ruhig bleibt. Jedes Muster kündigt sich über eine Sekunde vorher an und lässt immer einen Weg frei.
 - Jeder Sieg über Aeryx hat eine Chance von 5 % auf eine zusätzliche MIMO-Waffe für deine Klasse, beim Erstsieg 15 %. Die Chance steht in der Weltkarte.
+- Ausrüstung vom Sturmgipfel hat ein eigenes Aussehen mit Blitzadern und Gewitterglühen. Dazu kommen die Materialien Gewitterstein und Blitzherz mit zwei neuen Rezepten, darunter die legendären Sturmstiefel.
+- Neue ultimative Fähigkeit für den Krieger: Kriegsbanner. Schockwelle beim Aufstellen, im Bannerkreis bist du stärker und zäher, Kills im Kreis verlängern es, am Ende folgt eine zweite Schockwelle.
+- Neue ultimative Fähigkeit für den Waldläufer: Jagdmond. Jeder Schuss teilt sich in 3 durchbohrende Pfeile (je 60 % Schaden) und setzt Mondmale, am Ende trifft der Mondfall alle markierten Gegner.
+- Ultimative Fähigkeiten: Schwarzes Loch (Magier), Schattenmonarch (Nekromant) und Bund der Wildnis (Bestienzähmer) haben einen eigenen Platz mit eigener Taste, am Handy den goldenen Knopf. Deine vier anderen Plätze bleiben frei.
+- Beim Auslösen der ultimativen Fähigkeit erscheint am Bildrand kurz das Porträt deiner Klasse. In den Einstellungen abschaltbar.
+- Neuer Titelbildschirm mit drei Spielstand-Plätzen und Charaktervorschau: Dein bisheriger Spielstand liegt auf Platz 1.
+- Spielstände verwalten: umbenennen, kopieren, exportieren, importieren, löschen und Sicherungen wiederherstellen – auch die von vor 0.4.
+- Controller im Kampf: linker Stick läuft, rechter Stick zielt (Auslenkung = Entfernung), RT greift an, LT, LB, RB und A wirken Fähigkeiten, Y die Ultimative, die Menü-Taste pausiert. Zielhilfe, Vibration und Totzone stehen in den Einstellungen.
+- Controller in allen Menüs: Steuerkreuz oder linker Stick wählt aus, A bestätigt, B geht zurück, LB und RB wechseln die Reiter, der rechte Stick scrollt. X legt Items an und ab und nimmt Talentpunkte zurück.
+- Schnellmenüs am Controller: Das Steuerkreuz öffnet im Kampf Talente, Inventar, Shop und Quests (die Richtung steht groß im Kampfbild), die Ansicht-Taste zeigt alle Menüs. Namen schreibst du mit einer Bildschirmtastatur.
+- Steuerung frei belegen: In den Einstellungen unter „Steuerung belegen“ legst du jede Aktion auf andere Tasten oder Controller-Knöpfe. Ist etwas schon belegt, fragt das Spiel, ob es tauschen soll. „Standard wiederherstellen“ setzt alles zurück.
 
 ### Balance
 - Du wählst die ultimative Fähigkeit jetzt auf Ebene 6 eines beliebigen Talentbaums, anstelle eines Schlüsselsteins. Sie kommt nicht mehr automatisch mit Stufe 18. Zwischen den Wellen kannst du kostenlos tauschen.
@@ -45,7 +45,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ### Verbesserungen
 - Der Titelbildschirm zeigt deine Figur jetzt größer ausgearbeitet auf einem Steinpodest am Lagerfeuer, und jeder Gegenstand hat dort ein eigenes gezeichnetes Symbol.
 - Der Hintergrund des Titelbildschirms passt jetzt zu der Welt, in der du gerade spielst. Neben dem Podest steht dein Banner mit deinem Anfangsbuchstaben, davor je besiegtem Endboss eine Trophäe.
-- Der Titelbildschirm ist für Handy und Steam Deck angepasst: größere Knöpfe und Schrift, ruhiges Scrollen; auf langsamen Geräten sinkt die Auflösung des Bildes von selbst.
+- Der Titelbildschirm ist für Handy und kleine Bildschirme angepasst: größere Knöpfe und Schrift, ruhiges Scrollen; auf langsamen Geräten sinkt die Auflösung des Bildes von selbst.
 - Die Datenschutzerklärung beschreibt die drei Spielstand-Plätze und ihre Sicherungskopien.
 - Der Magier trägt jetzt Petrol und Gold statt Violett – samt Zaubergeschoss, Arkanem Strahl, Schattenkugel und Schwarzem Loch. So unterscheidet er sich klar vom Nekromanten.
 - Schwarzes Loch und Schattenkugel verdecken keine Gegner, Vorwarnungen und Beute mehr: Ihre Flächen sind fast durchsichtig und liegen unter den Gegnern, der Rand zeigt weiter genau den Wirkbereich.
@@ -60,7 +60,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Lange Hinweise und Abfragen zeigen ihre Knöpfe immer an, nur der Text scrollt.
 - Über das Menü kommst du zurück zum Titelbildschirm.
 - Im Shop sind die Kaufknöpfe auch auf kleineren Bildschirmen ganz zu sehen, und im Inventar bleibt der Schließen-Knopf immer oben rechts.
-- Tastennamen und Symbole passen jetzt zu dem, womit du gerade spielst: Tastatur, Xbox- oder PlayStation-Controller, Touch. Am Handy stehen keine Tasten und keine „Mausposition“ mehr in den Texten.
+- Tastennamen und Symbole passen jetzt zu dem, womit du gerade spielst: Tastatur, Controller oder Touch. Am Handy stehen keine Tasten und keine „Mausposition“ mehr in den Texten.
 - Dein bisheriger Spielstand wird beim ersten Start mit 0.4 einmalig zusätzlich gesichert, bevor etwas geändert wird.
 - Beim Importieren bleiben deine Einstellungen auf diesem Gerät erhalten, und die Ranglisten werden zusammengeführt.
 - Ist der Speicher des Browsers voll, wird beim Importieren und Zurücksetzen nichts mehr ohne Sicherung ersetzt.

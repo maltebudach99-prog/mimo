@@ -141,8 +141,8 @@ Offen:
    04.12.2026 der Stand des Mitspielers; Plan 0.1 Punkt 1; Felder vor dem Commit zeigen).
 7. Teile aus der MIMO-Welt mit Seltenheit Normal bis Legendär bleiben dunkelviolett (Herkunftsfarbe, bewusst nicht geändert).
 Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen). Grundlagen:
-- `docs/feedback-0.4.md` – Beschlüsse: Ultimative als 4. Wahl auf Ebene 6 (inkl. Jagdmond/Kriegsbanner),
-  Seelenklinge → Seelenraub, Sturmgipfel-Versatz vor MIMO, Balance-Notizen
+- `docs/feedback-0.4.md` – am 04.12.2026 gelöscht (alles umgesetzt: Ultimative als 4. Wahl auf Ebene 6, Seelenklinge,
+  Sturmgipfel-Versatz vor MIMO, Magierfarbe). Liegt online noch im Branch, weil `publish.ps1` nichts löscht.
 - `docs/welten/sturmgipfel.md` – neue Welt; kommt VOR die MIMO-Dimension: Sturmgipfel bekommt `waveOffset` 60,
   MIMO rückt auf 72 (`difficulty.hp`, `scoreFactor`, `unlock`, `tierOffset`, Belohnungen mit verschieben;
   Spielstände, die schon in MIMO sind, bedenken)

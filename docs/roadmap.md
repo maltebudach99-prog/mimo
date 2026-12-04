@@ -67,7 +67,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 ### 0.3.1 – Balance-Hotfix – ✔ veröffentlicht 01.12.2026 (Tag `v0.3.1`)
 - ✔ Legendäre Items seltener (Ziel ca. 1 pro 10 Wellen; Gegner-Gewichte ×0,35, Welt-Bonus Legendär ×1), Kistenpreise Holz-/Legendäre Truhe angehoben
 - ✔ Gegner zäher (`balance.js` Leben ×1,2, Schaden ×1,15), Heilkugel 15 % statt 20 %
-- Grundlage: `docs/feedback-0.4.md` Abschnitt 1c
+- Grundlage: Spieltest-Feedback 0.3 (Abschnitt 1c, umgesetzt; Datei `docs/feedback-0.4.md` am 04.12.2026 gelöscht)
 
 ### 0.3.2 – Hotfix „Mehr Druck“ – ✔ veröffentlicht 01.12.2026 (Tag `v0.3.2`)
 - ✔ Standardgegner +35 % Tempo und +0,5 % pro Welle (Deckel 90 % der langsamsten Klasse), Nahkampf-Reichweite +50 %
@@ -84,7 +84,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - Plan: `docs/patch-0.4-plan.md` (Etappen 0, A–E; freigegeben 02.12.2026; Etappen 0 und A fertig, B Teil 1 gebaut). Sperre: kein Release ohne Test mit dem echten Spielstand des Nutzers
 - **Titelbildschirm** mit 3 Spielstand-Plätzen und Charaktervorschau (Etappe 0)
 - **Ultimative** als 4. Wahl auf Ebene 6 der Talentbäume, neu: Kriegsbanner und Jagdmond (Etappe A)
-- Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`, Feedback: `docs/feedback-0.4.md`)
+- Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`)
 - **Controller-Steuerung** (Xbox/PlayStation/Steam Deck), Menüs komplett per Controller bedienbar
 - Neue Welt mit eigenen Gegnern und Bossen
 
