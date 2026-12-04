@@ -28,7 +28,8 @@ künstliche Testvorlage ersetzt diesen Test nicht. Aufheben nur durch den Nutzer
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: Nutzer testet Etappe D Teil 2 (Aeryx)
+## Nächster Schritt: Etappe E Teil 1 (Bugs, offene Prüfungen, Schlüsselsteine), danach E Teil 2 (MIMO-Dimension)
+**Etappe D ist komplett abgenommen** (04.12.2026, vom Nutzer gespielt). Zu Aeryx: „Der Boss ist sehr gut so.“ Aeryx-Werte NICHT ändern.
 **D Teil 2 gebaut** (03.12.2026; Commits 98eb417, 7a2d734, 6abca93; `docs/technik.md` Abschnitt 3 „Kartenweite Muster“ und „Endboss Sturmfürst Aeryx“):
 1. Kartenweite Muster: Daten `js/data/mapPatterns.js` (`skyRift` Ruhepunkte, `thunderNet` Gitter, `stormRings` Ringe, `stormHeart` Sturmwand,
    `greatGale` Orkan + Trümmer), Logik in `worldHazards.mapPattern()` (ein Muster gleichzeitig, Pool, `stop`/`clearOwner`), Gegneraktion

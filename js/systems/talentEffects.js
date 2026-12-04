@@ -74,6 +74,7 @@
       this._zoneCache = new WeakMap(); // Zonen-Vorlage → fertige Werte für das AbilitySystem
       this.traps = new G.Pool(() => ({ x: 0, y: 0, radius: 0, damage: 0, effects: null, arm: 0, life: 0, color: '', kind: '', age: 0 }), 4, 24);
       // Folgeschaden der Talente löst nichts weiter aus (noProc) – wiederverwendetes Optionsobjekt
+      this._statusSrc = { effects: null, element: null, knockback: 0 }; // Vorlage für _statusArea (keine Allokation je Aufruf)
       this._procOpts = { critChance: 0, critMultiplier: 1, guaranteedCrit: false, effects: null, extraCritMult: 0, executeThreshold: 0, executeMultiplier: 1, noProc: true, source: 'talent', knockback: 0, element: null, splash: false };
       talents.setDynamic(this.dynamic);
     }
@@ -808,7 +809,10 @@
     _statusArea(x, y, radius, effects, element) {
       const es = this.enemySystem ? this.enemySystem.enemies : null;
       if (!es) return;
-      const o = this._opts({ effects, element }, false);
+      const src = this._statusSrc;
+      src.effects = effects;
+      src.element = element || null;
+      const o = this._opts(src, false);
       for (let i = 0; i < es.length; i++) {
         const e = es[i];
         if (!e.alive) continue;
