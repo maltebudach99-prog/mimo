@@ -76,6 +76,8 @@
           'Spielstände aus einer neueren Spielversion oder beschädigte Spielstände werden nicht mehr überschrieben: Sie bleiben liegen, bis du bewusst importierst, die Sicherung wiederherstellst oder neu beginnst.',
           'Der Schattenhauptmann ist jetzt wirklich doppelt so groß gezeichnet, nicht viermal so groß. Auch andere vergrößerte oder verkleinerte Verbündete (Elite-Diener, zweite Bestie) haben jetzt genau die Größe ihrer Trefferfläche. Werte bleiben gleich.',
           'Bestienzähmer: „Blutmond“ heilt dich nicht mehr an Gegnern, die gerade unverwundbar sind und durch die Blutung keinen Schaden nehmen.',
+          'Talente: Während einer Welle kannst du Punkte vergeben, aber nichts umwählen, entfernen, zurücksetzen oder die Seite wechseln. Das Menü sagt das jetzt deutlich, nennt am Talent den Grund und warnt, bevor du im Kampf eine Wahl-Ebene festlegst. In der Pause nach der Welle tauschst du zum Beispiel einen Schlüsselstein gegen die Ultimative.',
+          'Talente: Gewählte Talente tragen einen Haken „Gewählt“, das nur angesehene Talent einen gestrichelten Rahmen. Auf Wahl-Ebenen sind die anderen Möglichkeiten blasser, und das Detailfeld erklärt, wie du umwählst.',
         ],
       },
     },

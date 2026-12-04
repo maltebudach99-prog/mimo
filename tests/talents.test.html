@@ -335,6 +335,33 @@
       assert(S.ultimate() === null && T.spentPoints() === 0, 'Prestige');
     });
 
+    test('Alle Klassen, alle Bäume: Ebene 6 Schlüsselstein → Ultimative (Platz 5), Seite wechseln, zurücksetzen; in der Welle gesperrt', () => {
+      const out = [];
+      for (const classId of G.classOrder) {
+        const env = makeEnv(classId, 90, true);
+        const T = env.talents, S = env.skillTree;
+        T.onChanged = () => S.sync();
+        const U = AD.ULTIMATE_SLOT, ultId = AD.ultimates[classId].id;
+        let inWave = false;
+        T.canRespec = () => !inWave;
+        for (const tree of TD.byClass[classId]) {
+          T.resetPage();
+          tree.tiers.slice(0, 5).forEach((list, i) => { for (let k = 0; k < (TD.tiers[i].points || 1); k++) T.add(list[0].id); });
+          const key = tree.tiers[5].find((t) => !t.ultimate).id, ult = `${tree.id}_ultimate`;
+          assert(T.add(key) && S.idAt(U) === null, `${classId}/${tree.id}: Schlüsselstein`);
+          inWave = true;
+          assert(!T.canSwitchTo(ult) && !T.switchTo(ult) && !T.resetPage() && !T.setActivePage(1) && !T.canRemove(key), `${classId}/${tree.id}: in der Welle nicht gesperrt`);
+          inWave = false;
+          assert(T.switchTo(ult) && S.ultimate() === ultId && S.idAt(U) === ultId, `${classId}/${tree.id}: Ultimative nicht auf Platz 5`);
+          assert(T.setActivePage(1) && S.idAt(U) === null && T.spentPoints() === 0, `${classId}/${tree.id}: Seite 2`);
+          assert(T.setActivePage(0) && S.idAt(U) === ultId, `${classId}/${tree.id}: zurück auf Seite 1`);
+          assert(T.resetPage() && S.idAt(U) === null && T.spentPoints() === 0, `${classId}/${tree.id}: zurücksetzen`);
+        }
+        out.push(`${classId} ${ultId}`);
+      }
+      return out.join(', ');
+    });
+
     test('Jede Klasse hat genau eine Ultimative (240 Talente); Klassen ohne Eintrag hätten keine 4. Wahl', () => {
       assert(G.classOrder.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 240, 'Talente: ' + Object.keys(TD.byId).length);
       for (const c of G.classOrder.filter((id) => !AD.ultimates[id])) {

@@ -592,6 +592,57 @@
       g.progression.level = old;
     });
 
+    await test('Talentbaum: Gewählt mit Haken, Markierung anders; in der Welle gesperrt mit Hinweis, danach umwählbar (Controller, Maus/Touch)', async () => {
+      const M = g.skillMenu, T = g.talents, TD = G.talentData;
+      const old = g.progression.level, oldRespec = T.canRespec;
+      g.progression.level = 90;
+      let inWave = false;
+      T.canRespec = () => !inWave;
+      try {
+        T.resetPage();
+        const tree = T.trees()[0];
+        tree.tiers.slice(0, 5).forEach((list, i) => { for (let k = 0; k < (TD.tiers[i].points || 1); k++) T.add(list[0].id); });
+        const key = tree.tiers[5][0].id, ult = `${tree.id}_ultimate`;
+        assert(T.add(key), 'Schlüsselstein');
+        inWave = true;
+        M.open('talents');
+        await tick();
+        const btn = (id) => M.content.querySelector(`[data-talent="${id}"]`);
+        assert(M.content.querySelector('.talent-lockbar'), 'Hinweis „Welle läuft“ fehlt');
+        assert(btn(key).querySelector('.talent-check') && btn(key).getAttribute('aria-pressed') === 'true', 'Haken am Gewählten');
+        assert(btn(ult).classList.contains('other') && btn(ult).getAttribute('aria-pressed') === 'false', 'Alternative');
+        btn(ult).focus();
+        await tick();
+        const detail = () => M.content.querySelector('.talent-detail').textContent;
+        assert(M.selected === ult && detail().includes(G.t('talents.lockedInWave')) && detail().includes(G.t('talents.choiceRule')), 'Detail nennt Sperre und Regel');
+        tap(pad, 'A');
+        await tick();
+        assert(T.points(key) === 1 && T.points(ult) === 0, 'in der Welle umgewählt');
+        inWave = false;
+        M.render();
+        btn(ult).focus();
+        tap(pad, 'A');
+        await tick();
+        assert(T.points(ult) === 1 && g.skillTree.ultimate() === G.abilityData.ultimates[g.player.classId].id, 'Controller: Ultimative auf Platz 5');
+        // Maus/Touch: antippen wählt aus, Knopf „Stattdessen wählen“ tauscht
+        C.setDevice('keys');
+        btn(key).click();
+        const sw = [...M.content.querySelectorAll('.talent-detail .skill-actions button')].find((b) => b.textContent === G.t('talents.switch'));
+        assert(sw && !sw.disabled, 'Knopf „Stattdessen wählen“');
+        sw.click();
+        await tick();
+        assert(T.points(key) === 1 && g.skillTree.ultimate() === null, 'Maus: zurückgetauscht');
+        assert(btn(key).classList.contains('selected') && !btn(key).classList.contains('other'), 'markiert und gewählt');
+      } finally {
+        C.setDevice('pad');
+        inWave = false;
+        T.resetPage();
+        T.canRespec = oldRespec;
+        M.close();
+        g.progression.level = old;
+      }
+    });
+
     await test('Shop: A überspringt die Animation, danach ist „Behalten“ gewählt, B schließt Ergebnis und Shop', async () => {
       const S = g.shopMenu;
       g.progression.glueglue = 1e6;

@@ -927,7 +927,14 @@ body[data-device="pad"]:not(.title-open) :is(.inv-panel, .journal-panel) { heigh
 .talent.ultimate.can { border-color: #5ee08a; }
 .talent.ultimate.picked { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255, 210, 63, 0.4); }
 .talent .talent-tag { font-size: 11px; color: #ffd23f; font-weight: 700; }
-.talent.selected { outline: 2px solid #ffd23f; outline-offset: 1px; }
+/* Gewählt = gefüllt mit Haken; nur angesehen/markiert = gestrichelter cyanfarbener Rahmen (klar unterscheidbar) */
+.talent.selected { outline: 2px dashed #7fe8ff; outline-offset: 2px; }
+.talent:hover:not(:disabled) { border-color: #7fe8ff; }
+.talent.picked:hover { border-color: var(--skill-color); }
+.talent .talent-check { font-size: 11px; font-weight: 700; color: #0d1117; background: #5ee08a; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.talent.other { opacity: 0.6; }
+.talent.other:hover, .talent.other.selected, .talent.other:focus { opacity: 1; }
+.talent-lockbar { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(255, 176, 122, 0.12); border: 1px solid rgba(255, 176, 122, 0.5); font-size: 13px; }
 .talent-detail { position: sticky; bottom: 0; margin-top: 12px; padding: 12px; border-radius: 10px; background: #111824; border: 1px solid #30363d; border-left: 4px solid var(--skill-color, #ffd23f); display: flex; flex-direction: column; gap: 6px; }
 .talent-detail p { margin: 0; font-size: 13px; }
 .talent-detail .skill-card-head strong { color: var(--skill-color, #ffd23f); }

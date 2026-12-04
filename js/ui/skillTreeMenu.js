@@ -459,8 +459,8 @@
         }
       });
       tools.appendChild(reset);
-      if (!canRespec) tools.appendChild(el('span', 'muted small', G.t('talents.betweenWaves')));
       c.appendChild(tools);
+      if (!canRespec) c.appendChild(el('p', 'skill-lock talent-lockbar', G.t('talents.betweenWaves')));
 
       // Handy: ein Baum pro Reiter
       if (this._narrow) {
@@ -507,10 +507,13 @@
             : tier.kind === 'keystone' ? G.t('talents.tierKeystone') : G.t('talents.tierChoice');
         row.appendChild(label);
         const items = el('div', 'talent-items');
+        const single = tier.kind !== 'split';
+        const taken = single && T.tierPoints(tree, ti) > 0; // Wahl-Ebene schon belegt: die anderen sind nur Alternativen
         for (const t of list) {
           const pts = T.points(t.id);
           const cls = ['talent'];
           if (pts > 0) cls.push('picked');
+          else if (taken) cls.push('other');
           else if (T.canAdd(t.id)) cls.push('can');
           if (tier.kind === 'keystone') cls.push('keystone');
           if (t.ultimate) cls.push('ultimate');
@@ -520,6 +523,8 @@
           b.append(el('span', 'talent-icon', t.icon || '•'), el('span', 'talent-name', t.name));
           if (tier.kind === 'split') b.appendChild(el('span', 'talent-pts', `${pts}/${tier.points}`));
           if (t.ultimate) b.appendChild(el('span', 'talent-tag', G.t('talents.kindUltimate')));
+          if (pts > 0 && single) b.appendChild(el('span', 'talent-check', `✓ ${G.t('talents.picked')}`));
+          b.setAttribute('aria-pressed', pts > 0 ? 'true' : 'false');
           b.title = talentText(t, pts);
           b.dataset.talent = t.id;
           b.addEventListener('click', () => {
@@ -592,17 +597,29 @@
         });
         actions.appendChild(b);
       };
+      // Warum geht etwas gerade nicht? (Sperre während einer Welle klar benennen)
+      const inWave = !T.canRespec();
+      const unlocked = T.tierUnlocked(info.tree, info.tierIndex);
+      let note = null;
       if (tier.kind === 'split') {
         btn('−', T.canRemove(t.id), () => T.remove(t.id));
         btn('+', T.canAdd(t.id), () => T.add(t.id));
+        if (inWave && pts > 0) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else if (pts > 0) {
         btn(G.t('talents.remove'), T.canRemove(t.id), () => T.remove(t.id));
+        if (inWave) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else if (T.canSwitchTo(t.id)) {
         btn(G.t('talents.switch'), true, () => T.switchTo(t.id));
+      } else if (unlocked && T.tierPoints(info.tree, info.tierIndex) > 0) {
+        btn(G.t('talents.switch'), false, () => false); // Ebene belegt, Tausch nur zwischen den Wellen
+        if (inWave) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else {
         btn(G.t('talents.choose'), T.canAdd(t.id), () => T.add(t.id));
+        if (inWave && T.canAdd(t.id)) note = el('p', 'skill-lock', G.t('talents.chooseInWave'));
       }
       box.appendChild(actions);
+      if (note) box.appendChild(note);
+      if (tier.kind !== 'split') box.appendChild(el('p', 'muted small', G.t('talents.choiceRule')));
       box.appendChild(G.controlText.element('p', 'muted small pad-hint', 'talentPad'));
       return box;
     }
