@@ -35,6 +35,27 @@ Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfi
 geschafft!“); nicht gebaut.
 
 ## Nächster Schritt: Plan 0.5 abarbeiten (`docs/patch-0.5-plan.md`, freigegeben 04.12.2026)
+**Stand 04.12.2026 Etappe A FREIGEGEBEN** (Stilblatt 11–19, neue Warnkreise, Elite-Varianten, Zeichenhilfen-Plan, Spielgefühl-Liste
+wie gemeldet) und committet („0.5 Etappe A: Art-Direction-Stilblatt“). **Offen: Figur der Geistfüchsin, zweite Runde** (nur
+`entwurf/`, kein Commit nötig): in 1:1 als Fuchs lesbar (spitze Ohren, schmale Schnauze), kein Rot an der Figur, Schweife 1/3/5/9
+klar unterscheidbar, Kontrast auf Eis → Bogen `Ausgaben/0.5-a-stilprobe-figur2.png`, auf Freigabe warten. Danach
+`docs/klassen/neunschweif.md` (nennt noch Karmesin) angleichen.
+Spielgefühl-Liste (freigegeben): Etappe B = neue Warnkreise (alle Gegner), Variantenring; Etappe C für alle = Treffer-Aufblitzen,
+Treffer-Stopp (Einstellung), Tod in Funken, Licht am Boden in dunklen Welten (Abdunklung ab Mittel); Etappe C nur Geistfüchsin =
+Pinselstrich, Zauberlichter, Bodenspuren, Nachschwingen, Atmen (andere Klassen 0.6); 0.6 = Wackeln in Stufen, Magier-Feuer gold-weiß.
+- Stilblatt: `docs/art-direction.md` Abschnitte 11–19 (Farbrollen mit Hex, Figuren, Effekt-/Warnregeln, Elite-Varianten,
+  Weltstimmung + Helligkeitskurve, Spielgefühl mit Budget, UI, Magier-Feuer 0.6, Item-Symbol-Regeln für A2).
+- Zeichenhilfen/Stildaten als Entwurf: `entwurf/stilprobe/artStyle.js`, `drawKit.js`, `foxVisuals.js`, Testseite
+  `entwurf/stilprobe-geistfuechsin.html` (nie hochladen; Einbau-Plan `docs/technik.md` Abschnitt 9 „Zeichenhilfen“).
+  Vom code-pruefer geprüft, Befunde behoben (globalAlpha, lineCap/Join, Nähte); offen für den Einbau: hexAlpha-Cache ohne
+  Schlüssel-String, `circle()` dreifach zusammenlegen.
+- Bilder: `Ausgaben/0.5-a-stilprobe.png` (Kontaktbogen), `0.5-a-stilprobe-ausschnitt-1zu1.png`, `0.5-a-vulkan-warnkreise-heute.png`.
+- Befunde: Vulkan-Warnkreise im echten Spiel schwer lesbar (bestätigt); Legendär `#ffb020` nah an Gefahr (Farbe bleibt, Trennung
+  über Form; Explosionsrand `#ffc83c` in Etappe B → Warnorange); Regenbogenkristall der MIMO-Welt wird zeitweise rot (B/0.6).
+- Messung Stilprobe (80 Gegner, 800×460, gerastert): Vulkan 5,5–5,8 ms mit/ohne neue Effekte; Schatten +0,9–1,2 ms (Abdunklung).
+  Im echten Spiel in Etappe C nachmessen (1280×720 ca. +2 ms erwartet).
+- Bildskript mit wählbarer Seite: Kopie von `Ausgaben/messung/shot.ps1` mit Parameter `-Seite` (nicht `$Page` – kollidiert
+  mit der internen Variable `$page`), `-W`, `-H`.
 **Stand 04.12.2026 Etappe 0:** Start erledigt (Abschnitt „0.5 (in Arbeit) – Mondschweif“ in CHANGELOG/Patchnotes, leer; Test
 `patchnotes` erlaubt leere Versionen mit `date: null`). Klasse 6 heißt **Geistfüchsin „Mondschweif“** (Entwurf `docs/klassen/neunschweif.md`).
 **Test `title` repariert (04.12.2026, nur Test):** Das NEU-Abzeichen hängt am Handy 4 px über den Knopf (Absicht) und brach die

@@ -2,7 +2,9 @@
 
 Vorlage für den Visual-Overhaul (Fahrplan: Art-Direction ab 0.5, Umsetzung 0.6/0.7) und für alle neuen Inhalte ab dann.
 
-Stand: 30.11.2026
+Stand: 30.11.2026 · **Stilblatt ergänzt 04.12.2026 (Patch 0.5 Etappe A): Abschnitte 11–19 sind verbindlich.**
+Stilprobe: `entwurf/stilprobe-geistfuechsin.html` (nie hochladen), Kontaktbogen `Ausgaben/0.5-a-stilprobe.png`.
+„Neunschweif“ ist der Arbeitstitel – die Klasse heißt **Geistfüchsin „Mondschweif“** (ID `foxspirit`).
 
 > **Grundregel:** Das Spielfeld bleibt ruhig und lesbar. Gefühl kommt über Bewegung, Treffer und Licht. Die Anime-Wucht kommt über Porträts und seltene Highlight-Momente.
 
@@ -66,7 +68,10 @@ Die Reise wird von Welt zu Welt dunkler:
 | Eisreich | klares Blau/Weiß, Kälte | Schnee, Polarlicht |
 | Schattenreich | fast schwarz, violett-blaues Leuchten | Schattenrauch, Spieler als Lichtquelle |
 | Kristallhöhlen | Dunkelheit, bunte Leuchtkristalle als einzige Lichtquellen | funkelnde Splitter |
+| Sturmgipfel | schwebende Felsinseln über einem Wolkenmeer, kühles Blau-Grau, Gold der Runensäulen | Wolkenschatten, Wind, Blitze mit Vorwarnung |
 | MIMO-Dimension | kosmisch: schwarzer Raum, Gold, schillernde Sterne | Sternenstaub |
+
+Reihenfolge im Spiel: Wald → Vulkan → Eis → Schatten → Kristall → **Sturmgipfel** → MIMO. Helligkeitskurve und Maßstab siehe Abschnitt 15.
 
 ## 6. Gefühl im Kampf
 - **Treffer-Stopp:** bei schweren Treffern friert das Bild für Bruchteile einer Sekunde ein.
@@ -94,6 +99,215 @@ Die Reise wird von Welt zu Welt dunkler:
 4. Neue Klassen ab dann nur noch im neuen Stil; Klassen bis 0.4 bewusst schlicht halten
 
 ## 10. Offene Punkte
-- Porträts: selbst gezeichnet (Code/Vektor) oder von einem Künstler? Für Steam-Shopseite und Titelbild ist ein Künstler die sicherste Wahl (Rechte). KI-Bilder müssen auf Steam offengelegt werden.
-- Schriftart und UI-Stil (Menüs, HUD) passend zur Stilformel
+- Porträts: **für 0.5 per Code als Stilprobe** (Geistfüchsin, Einblendung wie seit 0.4 über `ultimatePortrait`). Für Steam-Shopseite und Titelbild (0.6) bleibt ein Künstler die sicherste Wahl (Rechte) – **offen**. KI-Bilder müssen auf Steam offengelegt werden.
+- Schriftart: bleibt vorerst Systemschrift (Abschnitt 17); eine eigene Schrift (Lizenz für Steam prüfen) frühestens 0.6.
 - Musik/Klang-Stil passend zur Stimmungskurve
+- Feuer-Orange des Magiers → Abschnitt 18 (Aufgabe 0.6).
+- Seltenheit „Legendär“ (#ffb020) liegt nah an der Gefahrfarbe → Abschnitt 11.4 (Entscheidung: Farbe bleibt, Trennung über Form).
+
+---
+
+# Stilblatt (verbindlich ab 0.5)
+
+Die heutige Spieloptik ist die **Untergrenze**, nicht das Ziel. Maßstab ist der Sturmgipfel (gemalter Boden, Höhenstufen,
+Wolkenschatten, Wetter mit Vorwarnung, eigene Gegner mit Detail) – neue Inhalte müssen mindestens diesen Detailgrad erreichen.
+Werte als Daten: Vorschlag `js/data/artStyle.js` (Entwurf `entwurf/stilprobe/artStyle.js`), Zeichenhilfen `js/entities/drawKit.js`
+(Entwurf `entwurf/stilprobe/drawKit.js`, beschrieben in `docs/technik.md` Abschnitt 9 „Zeichenhilfen“).
+
+## 11. Farbrollen (feste Werte)
+
+### 11.1 Gegner / Gefahr – Farbton 0–30° gehört nur den Gegnern
+| Rolle | Wert | Herkunft / Verwendung |
+|---|---|---|
+| Angriff | `#ff3c28` | Angriffsflächen, Gegnergeschosse (heute `enemyVisuals.drawTelegraph`) |
+| Warnung (Rand) | `#ff823c` | Rand jeder Vorwarnung (heute `visual.warn`) |
+| Warnung (Füllung) | `#ff5a28` | Füllung, Deckkraft 0,18 → 0,42 über den Fortschritt |
+| Warn-Innenrand | `#fff1e0` | heller Innenrand jeder Vorwarnung (neu, Abschnitt 13) |
+| Warn-Kontur | `#2a0806` (55 %) | dunkle Außenkontur, damit Warnungen auch auf hellem Boden (Eis) stehen |
+| Variante | `#ff3c28` außen + `#ffd23f` innen | Elite-Varianten (Abschnitt 14) |
+| Körper | dunkel, gesättigt (z. B. `#2a2230`, `#3a140e`) | Gegnerkörper bleiben dunkel, Augen/Akzente leuchten. Ausnahme Feuerwesen (Feuerwichtel, Feuerdämon): gesättigt rot/orange erlaubt, aber nie mit hellem Innenrand oder 3-Hz-Puls (das bleibt der Warnung vorbehalten) |
+
+### 11.2 Spieler / Verbündete – kühl oder hell
+| Rolle | Wert | Verwendung |
+|---|---|---|
+| Verbündeten-Markierung | `#7ad7ff` | **gestrichelter** Ring am Boden unter Bestie, Dienern, Begleitern (Gegner nie). Erkennbar über die Form, weil Fuchsfeuer fast denselben Farbton hat: Fuchsfeuer ist nie ein gestrichelter Bodenring |
+| Spieler-Umriss | dunkel (Klassen-`outline`), auf dunklem Boden zusätzlich hell `#ffffff` | Die dunkle Kontur gilt immer; der helle Außenschein nur auf Böden unter 50 % Helligkeit (auf Eis unsichtbar) |
+| Fuchsfeuer | `#7cd8ff` (Kern `#e8fbff`) | Geistfüchsin: Effekte, Bodenschein, Licht |
+| Sicherer Bereich | `#5ee08a` | Ruhepunkte der Kartenmuster (heute `worldHazards.js`) |
+
+### 11.3 Klassen-Hauptfarben (eine je Klasse, aus `js/data/classes.js`)
+| Klasse | Hauptfarbe | Effektfarbe | Formsprache |
+|---|---|---|---|
+| Magier | Petrol `#127477` | Türkis `#7ff5e4`, Gold `#e0b04a` | spitz (Hut, Stab) |
+| Krieger | Stahlgrau `#7d8894` | Weiß `#dfe5ea`, Akzent Rot `#b8322a` (nur Stoff, nie Effekt) | eckig, massiv |
+| Waldläufer | Waldgrün `#3c8a47` | Hellgrün `#a7d98c`, Braun `#8b5a2b` | Kapuze, Bogen, schlank |
+| Nekromant | tiefes Violett `#5b2a9e` (Körper `#14101f`) | Violett `#8f6bff`, Leuchten `#6fd3ff` | zackig, zerfetzt |
+| Bestienzähmer | Erdbraun `#6b4a2e` | Sand `#d9b38c`, Glühen `#ffb36b` (nur Augen/Fell, nie Fläche) | wild, fellig |
+| **Geistfüchsin** | Weiß/Silber `#eef1f6` + Eisblau/Türkis | Fuchsfeuer `#7cd8ff`; Gold `#e2b84a` nur für Zeichenkreis/Erwachen; **kein Rot an der Figur** (Beschluss 04.12.2026) | rund, fließend, Fuchskopf + Schweif-Fächer |
+
+Hinweise: Fuchsfeuer (`#7cd8ff`, ca. 199°) und Magier-Türkis (`#7ff5e4`, ca. 171°) liegen 28° auseinander – getrennt über
+die Silhouette (weiße Figur mit Schweifen ↔ petrolfarbene Robe). Das Nekromanten-Leuchten `#6fd3ff` ist nur in Augen/Klinge,
+nie als Fläche. Rote/bernsteinfarbene Klassenakzente (Krieger, Bestienzähmer) bleiben kleine Stoff-/Fellflächen
+auf der Figur und werden **nie** zu Effekten.
+
+### 11.4 Seltenheiten (aus `js/data/items.js`, unverändert)
+| Seltenheit | Wert | Farbton | Kollision mit Gefahr? |
+|---|---|---|---|
+| Normal | `#c9d1d9` | neutral | nein |
+| Episch | `#b072ff` | ca. 270° | nein (aber Violett ist dreifach belegt: Episch, Nekromant, Schattenreich-Rand `#6a32a8`) |
+| Legendär | `#ffb020` | ca. 40° | **ja, nah:** 18° neben Warnung `#ff823c`, fast gleich wie der heutige Explosionsrand `#ffc83c` und das Magier-Feuerleuchten (`effects.js` fire.glow `#ffb020` = identisch) |
+| MIMO | `#ff7ad9` | ca. 318° | nein |
+
+**Entscheidung:** Seltenheitsfarben werden nicht geändert (Regel des Projekts, Spieler kennen sie). Trennung über Form und
+Ort: Beute liegt klein mit Symbol/Leuchten am Boden, Warnungen sind große flache Flächen mit hellem Innenrand. Dazu in
+Etappe B: Explosionsrand `#ffc83c` → Warnorange (über `drawKit.warnCircle`), in 0.6 das Magier-Feuer (Abschnitt 18).
+
+### 11.5 UI (aus `css/style.css`)
+| Rolle | Wert |
+|---|---|
+| Fläche | `#0d1118`, im Spiel halbtransparent `rgba(13, 17, 24, 0.82)` |
+| Feld / Knopf | `#2d333b`, Rand `#444c56` |
+| Text | `#e6edf3`, gedämpft `#8b949e` |
+| Gold (Titel, Rahmen) | `#ffd23f`, Haarlinie `rgba(255, 210, 63, 0.45)` |
+| Fokus (Controller/Tastatur) | `#b48cff` |
+
+## 12. Figuren in Draufsicht
+- **Größe:** Spielerfigur Radius **16 px** (`config.js` player.radius). Waffe/Schweife reichen höchstens **2,3 × Radius vom
+  Mittelpunkt** (Geistfüchsin: Schweifwurzel 0,5 × Radius hinter der Mitte + Schweiflänge ≤ 1,75 × Radius). Erwachen/Verwandlung
+  skaliert die ganze Figur höchstens × 1,3 (gilt zusätzlich, nur für die Dauer der Ultimativen). Kleinste Gegner Radius 10–11 px (`small`).
+- **Umriss:** jede Figur dunkle Kontur 2–2,4 px (`rgba(8,10,18,0.85)` bzw. Klassen-`outline`), Anbauteile (Schweife, Umhang)
+  weichere Kontur 1,3 px mit 55 % Deckkraft – sonst wird ein Fächer unruhig.
+- **Schatten:** Ellipse unter jeder Figur, `rgba(0,0,0,0.25)`, versetzt um 0,6 × Radius, Breite 1,05 / Höhe 0,45 × Radius
+  (= Gegnerschatten heute; Etappe B/C: `drawKit.shadow` für alle).
+- **Aufbau von oben:** Körper (Kreis) → Schultern/Rüstung am Rand → Haar/Kapuze/Hut → Kopf → Waffe/Hände. Flächen in der
+  Körpermitte nie als zwei gleichfarbige Flecken nebeneinander (wirkt sonst wie ein Gesicht).
+- **Formsprache je Klasse:** Tabelle 11.3. Jede Klasse muss als schwarzer Umriss erkennbar sein.
+- **Nachschwingen** (Schweife, Umhang, Haar): Feder mit Steifigkeit 38, Dämpfung 7, höchstens 0,55 rad; äußere Teile schwingen
+  stärker. Zustand nur in `update(dt)` (`foxVisuals.updateLook`), Zeichnen liest nur.
+- **Atmen im Stand:** ± 2,5 % Größe, ca. 3 s je Atemzug, beim Laufen ausgeblendet.
+- **Lesbarkeit bei 80 Gegnern:** Spieler ist die hellste Figur und liegt oben; Gegner dunkel mit leuchtenden Augen; eigene
+  Effekte durchsichtig unter den Gegnern. **Zeichenreihenfolge:** Boden → (dunkle Welt: Abdunklung + Lichter) → Bodenspuren →
+  Spieler-Bodenebene (Schein, Zeichenkreis, Schatten) → eigene Effekte → Warnungen → Gegner (mit Variantenring/Symbol) →
+  Spielerfigur → Partikel → HUD. Warnungen liegen also unter den Gegnern, damit große Flächen keine Gegner verdecken.
+  In der Stilprobe geprüft (80 echte Gegner auf Vulkan und Schatten, Abschnitt 16).
+- **Schweifzahl ablesen:** In Originalgröße unterscheidet man 1 / wenige / viele Schweife und den Zeichenkreis bei 9; die genaue
+  Zahl zeigt die Fähigkeitsleiste (Etappe C, z. B. neun kleine Punkte neben der Energieleiste).
+
+### 12.1 Geistfüchsin „Mondschweif“ (Stilprobe, kommt in Etappe C) – **Figur noch nicht freigegeben, zweite Runde**
+Vorgaben des Nutzers (04.12.2026): in 1:1 sofort als Fuchs lesbar (zwei deutlich spitze Ohren, schmale Schnauze/Kopfform in
+Laufrichtung), **kein Rot an der Figur** (Eisblau/Türkis + Weiß, Gold nur Zeichenkreis/Erwachen), Schweife hinter der Figur
+aufgefächert mit leuchtend türkisen Spitzen, 1 / 3 / 5 / 9 in 1:1 klar unterscheidbar, Kontrast auf Eis geprüft.
+Erste Runde (abgelehnt, wirkte wie Maske/Helm): weiß-silbernes Gewand, karmesinrote Schulterstücke, Fuchsohren hinten seitlich,
+eisblaues Fuchsfeuer in beiden Händen.
+- **Schweife:** fächern sich mit der Anzahl auf (Fächerwinkel 0 → 2,65 rad). Länge 1,75 → 1,12 × Radius und Breite 0,6 → 0,42 ×
+  Radius nehmen ab, **ab 7 Schweifen** kürzer, abgedunkelt (`#c3ccd9`) und 82 % deckend – so entsteht kein großer heller Fächer
+  und Gegner dahinter bleiben sichtbar. Jede Spitze trägt eisblaues Fuchsfeuer, ab 7 kleine Funken, bei 9 goldener Zeichenkreis
+  am Boden (Erwachen bereit). Beim Laufen schließt sich der Fächer um 22 %.
+- **Erwachen:** Figur × 1,3, Schweife länger mit eisblauem Lodern, Lichtrand, goldener Zeichenkreis, stärkerer Bodenschein.
+- Maße als Daten (`artStyle.fox`), Zeichnung `drawFoxSpirit` mit derselben Signatur wie die Zeichner in `classVisuals.js`.
+
+## 13. Effekt-Regeln
+- **Eigene Effekte** (Spieler, Verbündete): durchsichtig (Füllung höchstens 55 %), **unter den Gegnern** gezeichnet, nie in
+  Rot/Orange (0–30°). Licht additiv nur als Bodenschein.
+- **Vorwarnungen IMMER** mit: Füllung `#ff5a28` (18 → 42 %), dunkler Außenkontur (`#2a0806`, 55 %, 4,5 px), Rand `#ff823c`
+  (2,5 px), **hellem Innenrand** `#fff1e0` (2 px, 3,5 px nach innen) mit **Pulsieren** (3 Hz, 45 → 95 %) und einem hellen
+  Fortschrittsring, der zum Rand wächst. Gilt für Kreise, Kegel und Streifen (`drawKit.warnCircle`, `warnRect`). So ist eine
+  Warnung auf jedem Boden lesbar: hell innen auf dunklem Boden, dunkle Kontur auf hellem Boden.
+- **Weltdeko** (Lava, Glut, Kristalle, Runen): nie heller oder röter als eine Warnung; Deko pulsiert höchstens halb so stark wie
+  eine Warnung und nie mit hellem Innenrand. **Kristalle nie rot oder orange** – auch der Regenbogenkristall der MIMO-Welt
+  spart 0–35° aus (heute läuft er durch alle Farbtöne → Etappe B/0.6).
+- „Nie heller/röter als eine Warnung“ heißt messbar: Deko-Farbton außerhalb 0–30° **oder** Helligkeit (Methode Abschnitt 15)
+  mindestens 15 Prozentpunkte unter dem Warnrand `#ff823c` und Deckkraft höchstens 60 %.
+- In dunklen Welten werden Warnungen, Gegner und Spieler **nach** der Abdunklung gezeichnet (nie im Dunkeln verstecken);
+  abgedunkelt wird nur der Boden.
+- **Überlappende Warnungen:** Liegen 3 oder mehr Flächen übereinander, wird die Füllung je Fläche auf 25 % gedeckelt, Rand und
+  Innenrand bleiben. Höchstens 36 Warnkreise gleichzeitig (besteht seit 0.4, `ENEMY_STRIKE_CAP`, Grund: Lesbarkeit und Leistung).
+- **Ausnahmen bis 0.6:** Magier-Feuer (Abschnitt 18) und der Explosionsrand `#ffc83c` (bis Etappe B) sind bekannte Verstöße
+  gegen die Rot/Orange-Regel; neue Inhalte dürfen sie nicht als Vorbild nehmen.
+- Effekt-Budget je Effektqualität (Abschnitt 16), immer gegen volles Spielfeld messen.
+
+**Befund Vulkan (geprüft im echten Spiel, Bild `Ausgaben/0.5-a-vulkan-warnkreise-heute.png`):** Bestätigt. Der Explosionskreis
+des Feuerwichtels (Rand gold `#ffc83c`, Füllung `#ff5a14` mit anfangs nur 9 % Deckkraft) und der Ansturm-Streifen des
+Höllenhunds gehen im rotbraunen Boden (`#3a1d14`, gleicher Farbton) mit Lavarissen und Tönung `rgba(255,70,0,0.09)` fast
+unter; nur die Helligkeit unterscheidet. Mit hellem Innenrand + dunkler Kontur sind sie in der Stilprobe auf allen Böden
+klar lesbar.
+
+## 14. Elite-Varianten (für Etappe B)
+- Kennzeichnung: **rot-goldener Doppelring** – außen `#ff3c28` (2,5 px, mit dunkler Kontur) 8 px vor dem Körperrand, innen
+  `#ffd23f` (1,5 px) 4,5 px vor dem Körperrand, dazu ein schwacher roter Schein, der **langsam** atmet (ca. 0,6 Hz – nie im
+  3-Hz-Takt der Warnungen). Die dunkle Kontur unter dem roten Ring hält ihn auch auf roten Gegnern sichtbar.
+- **Symbol über dem Kopf** in einer dunklen Plakette mit Goldrand (mindestens **17 px** Durchmesser bei 1:1), Zeichen hell
+  `#fff1e0`; **höchstens 2 Symbole**. Im Gewühl erkennt man „Variante“ am Ring, die Art am Symbol – das ist so gewollt.
+- Gold-Abgrenzung: goldener Zeichenkreis (`#e2b84a`) nur am Boden unter dem Spieler, groß und dünn; Gold an Gegnern nur als
+  innerer Variantenring direkt am Körper.
+- Symbole (per Code, `drawKit.SYMBOLS`): **schnell** (zwei Pfeilspitzen), **Schild** (Wappenschild), **rasend** (Blitz-Zacke),
+  **explodiert** (Bombe mit Zündschnur), **teilt sich** (zwei Kreise), **heilt** (Plus).
+- Abgrenzung zur heutigen Kategorie **Elite** (gold, gestrichelt, dreht sich) und zum Mini-Boss (orange gestrichelt): Varianten
+  haben durchgehende Ringe + Symbol. Keine Varianten bei Bossen/Mini-Bossen. Vorwarnungen von Varianten zählen zur Obergrenze
+  von 36 Warnkreisen.
+
+## 15. Weltstimmung und Helligkeitskurve
+Abgeleitet aus der echten Spieloptik (`js/data/worlds.js`: Boden, Tönung, Abdunklung am Rand, Wetter, Deko).
+**Helligkeit** = wahrgenommene Helligkeit der Bodengrundfarbe ohne Tönung: (0,299 R + 0,587 G + 0,114 B) / 255.
+
+| Welt | Boden (Helligkeit) | Stimmung heute | Ziel 0.6 (über den Sturmgipfel hinaus) |
+|---|---|---|---|
+| Wald | `#2f5a2a` (ca. 28 %) | Kacheln, Bäume/Blumen, Blätter + Glühwürmchen | gemalter Waldboden mit Lichtflecken, Augen im Dickicht |
+| Vulkan | `#3a1d14` (ca. 14 %) | Kacheln, Lavarisse, Glut/Asche, Rand orange | dunkler, kühlerer Basalt (graubraun), Lava gelblich statt rot, nie heller als Warnungen |
+| Eis | `#bcd2e8` (ca. 81 %) | hellste Welt, Schnee | bleibt hell; Warnungen brauchen die dunkle Kontur (Abschnitt 13) |
+| Schatten | `#1c1626` (ca. 10 %, Tönung 30 %, Rand 0,75) | fast schwarz, Nebel | Spieler als Lichtquelle (Abdunklung 50 %), Zauber hellen den Boden auf |
+| Kristall | `#1d2a3d` (ca. 16 %) | Kristalle Cyan/Violett | Kristalle als einzige Lichtquellen (Licht über `drawKit.light`) |
+| Sturmgipfel | gemalter Boden `#343f55` (ca. 24 %) | **Maßstab:** Felsinseln, Klippen, Meer, Runensäulen, Wolkenschatten, Wind, Blitze | Vorlage für alle Welten: gemalter Boden statt Schachbrett, Höhenkanten, Wetter mit Vorwarnung |
+| MIMO | `#140b2a` (ca. 7 %) | Sterne, Planeten, Regenbogenrand | kosmisch dunkel, Gold + Sternenstaub, Regenbogen ohne 0–35° |
+
+**Helligkeitskurve** (Boden, Methode oben): Wald 28 → Vulkan 14 → Eis 81 → Schatten 10 → Kristall 16 → Sturmgipfel 24 → MIMO 7 %
+(im Spiel wirken Schatten und MIMO durch Tönung und Randabdunklung noch dunkler).
+Die Reise wird dunkler, mit zwei bewussten Atempausen (Eis, Sturmgipfel). Ab Schattenreich ist der Spieler Lichtquelle
+(Abdunklung je Welt: Schatten 0,5, Kristall 0,5, MIMO 0,35). In keiner Welt darf der Boden heller sein als 85 % oder die
+Gefahrfarbe als Grundton haben (Vulkan 0.6 umstellen).
+
+## 16. Spielgefühl
+Alles über vorhandene Systeme (`G.ParticleSystem`, Effektqualität `effectData.quality`, `camera.shake`), Budget je Qualität,
+gemessen gegen volles Spielfeld (Grenze 12 ms).
+
+| Effekt | Regel / Wert | Budget Niedrig / Mittel / Hoch |
+|---|---|---|
+| Treffer-Aufblitzen | weiß 0,09 s, Figur +8 %, kurzer Ring (`drawKit.hitFlash`; `e.flash` besteht) | immer |
+| Treffer-Stopp | nur schwere Treffer: Krit ≥ 25 % Gegnerleben, Boss-Phase, Ultimative. 0,05 s (Boss 0,08), Obergrenze 0,1 s, danach 0,25 s Pause. Friert nur die Spielwelt ein, nicht Eingabe/HUD. **Einstellung „Treffer-Stopp“** (an/aus) | immer (abschaltbar) |
+| Bildschirmwackeln | besteht (`camera.shake`, Einstellung `screenShake`), dezent | wie heute |
+| Gegner-Tod | Aufblitzen → Auflösen 0,22 s (schrumpft, wird durchsichtig) → Funken in Körper- und Akzentfarbe (Vorlage `dissolve`) | 4 / 8 / 14 Funken |
+| Pinselstrich | sichelförmig, spitz zulaufend, heller Kern, wächst schnell und verblasst (`drawKit.brushStroke`) | 1 je Angriff |
+| Licht am Boden | Bodenschein unter dem Spieler; in dunklen Welten Abdunklung **des Bodens** mit Lichtkreis 230 px + Zauberlichter (additiv, nur auf Böden unter 50 % Helligkeit) | 1 / 6 / 12 Lichter, Abdunklung erst ab Mittel |
+| Bodenspuren | Pfoten (Fuchsfeuer), Brand, Frost, verblassen in 2,6 s, gepoolt | 0 / 24 / 48 |
+| Nachschwingen | Feder (Abschnitt 12) | immer |
+| Atmen | ± 2,5 % im Stand | immer |
+
+**Messung Stilprobe** (Edge ohne Grafikkarte, mit erzwungenem Rastern wie `tests/worlds.test.html`; Szene 800 × 460 px mit
+80 echten Gegnern, Füchsin mit 9 Schweifen, 4 Warnungen, 5 Varianten): Vulkan 5,5–5,7 ms ohne / 5,6–5,8 ms mit allen neuen
+Effekten; Schattenreich 6,0–6,2 ms ohne / 6,9–7,2 ms mit Abdunklung und Lichtern. Partikel 8 / 18 / 29–48. Die Abdunklung
+kostet Füllfläche: auf 1280 × 720 hochgerechnet ca. +2 ms → in Etappe C im echten Spiel nachmessen (Leistungstest in
+`worlds.test`), bei Bedarf Abdunklung nur auf Hoch.
+
+## 17. UI-Stil
+- **Flächen:** dunkel und halbtransparent (`rgba(13,17,24,0.82)`), keine vollen Kästen über dem Spielfeld.
+- **Rahmen:** goldene Haarlinien (1 px, `#ffd23f` mit 45 %), Hervorhebung voll gold; Fokus violett `#b48cff` (besteht).
+- **Schriftgrößen** (Systemschrift wie heute): 12 px Hinweise (Minimum, auch Steam Deck), 13 px Standard/HUD, 18 px
+  Menüüberschrift, 22–24 px Welle/Titel, 40 px große Einblendung. Zahlen mit festen Ziffernbreiten.
+- **Symbole** in Klassenfarbe (HUD) bzw. Seltenheit (Items, Abschnitt 19).
+- **Porträt-Einblendung:** 0,5 s, **nur Ultimative und Bosse**, abschaltbar (Einstellung `ultimatePortrait` seit 0.4), seitlich
+  über dunkler Fläche mit Goldlinie, nie über der Spielfeldmitte.
+
+## 18. Feuer-Orange des Magiers (Aufgabe für 0.6)
+Heute: `effects.js` fire `#ff7a1a`, Leuchten `#ffb020` (= Legendär), Feuerball `#ff7a1a`/Kern `#fff3a0`/Spur `rgba(255,90,20,0.4)`
+(`projectile.js`) – liegt mitten in der Gefahrfarbe. **Vorschlag 0.6:** gold-weiße Flammen (Kern `#fffbe8`, Flamme `#ffe58a`,
+Rand `#f2c14e`, Spur mit Türkis-Funken `#7ff5e4` als Magier-Identität), Rauch weiterhin grau. **In 0.5 nichts ändern.**
+
+## 19. Item-Symbole (Vorbereitung Etappe A2) – Regeln, noch keine Symbole
+- **Eigene, per Code gezeichnete Symbole** statt System-Emojis (Emojis sehen je Gerät anders aus und passen nicht zum Stil).
+  Zeichnung wie die sichtbare Ausrüstung (`itemVisuals.js`/`equipmentLook.js`), auf ein Offscreen-Canvas gecacht.
+- **Grundform je Typ immer gleich** (Waffe, Helm, Brust, Hose, Stiefel, Ring, Amulett, Material, Kiste …) – erkennbar als Umriss.
+- **Umriss** dunkel 1,5–2 px, **2–3 Schattierungsstufen** (Grundton, Schatten, Glanzkante oben links), Licht von oben links.
+- **Seltenheit nur über Rahmen und Leuchten**, nie über die Grundform: Normal schlichter Rahmen, Episch Rahmen + leichter
+  Schein, Legendär Rahmen + Schein + Glanzpunkte, MIMO Regenbogenrand (wie heute `--rainbow`) + Sternfunken.
+- Materialfarben neutral (Stahl, Holz, Leder, Gold); Element-Akzente klein (Fuchsfeuer, Frost …), **kein Rot/Orange als Fläche**.
+- Lesbar ab 24 px (Inventar Handy) bis 64 px (Detailansicht), ohne Text.

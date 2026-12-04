@@ -95,6 +95,40 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
 - Eigene Belegung: Einstellung `bindings` (nur Abweichungen, geprüft von `controls.normalize`), gilt fürs Gerät. Ändern über `settings.set('bindings', …)`.
 - Controller: `js/core/gamepad.js`, abgefragt über `loop.onFrame` (auch in Pausen). Linker Stick → `input.virtualAxis`, rechter Stick → `aimPoint` (Werte in `controlData.pad`), Angriff → `input.padAttack`, Rest über `onPress(aktion)` in `main.js`. `input.aimSource` ('mouse'/'pad') entscheidet, wer zielt. Angriff immer über `input.attackHeld()` abfragen. Nur `mapping: 'standard'`. Tests ersetzen `gamepad.source` und `gamepad.hasFocus`.
 
+### Zeichenhilfen und Stildaten (Vorschlag Etappe A 0.5, Einbau erst in Etappe B/C)
+Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen): `entwurf/stilprobe/artStyle.js`, `drawKit.js`,
+`foxVisuals.js`, Testseite `entwurf/stilprobe-geistfuechsin.html` (lädt die echten Spieldateien; `stilprobe.measure(feel, q)` misst
+mit erzwungenem Rastern wie `worlds.test`).
+- **Daten** `js/data/artStyle.js` → `G.artStyle` (deepFreeze): Farbrollen `danger`/`ally`/`ui`, `figure` (Umriss, Atmen), `shadow`,
+  `warn` (Deckkraft, Innenrand, Puls), `variant` (Ringabstände, max. 2 Symbole, Symbol-IDs), `fox` (Farben, Schweiflänge/-breite/
+  -fächer je Anzahl 1–9, Feder), `feel` (Aufblitzen, Treffer-Stopp, Budget je Qualität). Nicht wiederholen: Klassenfarben
+  (`classes.js`), Spielerradius (`config.player.radius`); neue Partikel-Vorlagen (`dissolve`, `foxfire`) gehören in `effects.js`.
+- **Zeichenhilfen** `js/entities/drawKit.js` → `G.drawKit` (nach `enemyVisuals.js`/`classVisuals.js` laden, ruft andere Module
+  erst beim Zeichnen auf): `rgba(hex, a)` (= `enemyVisuals.hexAlpha`, beim Einbau dorthin verlegen, alter Name bleibt Alias),
+  `circlePath`, `outline(ctx, w, color)`, `shadow(ctx, x, y, r)`, `groundGlow`/`light` (Sprite je Farbe einmal gerendert,
+  `light` additiv), `darkness(ctx, vx, vy, vw, vh, lx, ly, radius, alpha)` (ein Sprite + 4 Rechtecke, ganze Pixel; direkt nach dem
+  Boden zeichnen – Gegner, Warnungen und Spieler kommen danach und werden nie abgedunkelt), `ring`,
+  `warnCircle(ctx, x, y, r, progress, t)`, `warnRect(ctx, x, y, angle, len, halfWidth, progress, t)`,
+  `variantRing(ctx, x, y, r, t, symbols)` + `SYMBOLS`, `sigil`, `brushStroke(ctx, x, y, angle, radius, spread, width, progress, hex)`,
+  `hitFlash(ctx, x, y, r, k)`, `groundMark(ctx, mark, k)`.
+- **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe nur in Sprites), Zustand des Canvas
+  zurücksetzen (`globalAlpha` des Aufrufers übernehmen und wiederherstellen, nicht auf 1 setzen – der Spieler zeichnet
+  unsichtbar mit 0,3; `lineCap`/`lineJoin`/Mischmodus zurück), nur zeichnen, nie Zustand verändern.
+- **Beim Einbau zusammenlegen** (kein zweites Zeichensystem): `circle()` aus `classVisuals.js`, `enemyVisuals.js`,
+  `equipmentLook.js` an `drawKit` delegieren; Gegnerschatten → `drawKit.shadow`; `drawTelegraph`-Fälle und Weltmuster-Warnkreise
+  → `warnCircle`/`warnRect` (Explosionsrand dann Warnorange statt `#ffc83c`); Elite-Varianten → `variantRing`. `hexAlpha`-Cache
+  ohne Schlüssel-String umbauen (Map je Farbe, Array je Alpha-Stufe), Warnfüllung feiner stufen (0,025).
+- **Geistfüchsin (Etappe C):** `drawFoxSpirit` wird `DRAWERS.foxspirit` in `classVisuals.js` (gleiche Signatur + `look`), Boden-
+  ebene (`drawGround`: Schein, Zeichenkreis, Schatten) unter den Gegnern. `look` (Schweife, `swing`/`swingV`, `moving`, `time`,
+  `awaken`) lebt am Spieler und wird nur in `update(dt)` über `updateLook(look, dt, vx, vy, facing, maxSpeed)` verändert.
+- **Treffer-Stopp:** im Game Loop (`hitStop.request(s)`, `tick(dt)` liefert 0, solange gestoppt; Obergrenze/Pause aus
+  `artStyle.feel.hitStop`), friert nur die Spielwelt ein (Eingabe, HUD, Kamera-Wackeln laufen weiter). Neue Einstellung
+  `hitStop` (Standard an) über `settings`/`applySettings()`; der `settings`-Slice ergänzt fehlende Werte mit dem Standard.
+- **Gegner-Tod:** kurz in einem Pool „sterbend“ (0,22 s Auflösen, keine Kollision/Belohnung mehr) + `particles.burst('dissolve', …)`
+  mit Anzahl aus `feel.deathSparks[qualität]`. Bodenspuren gepoolt mit Obergrenze `feel.groundMarks[qualität]`.
+- **Messen:** jede Stufe gegen volles Spielfeld im Leistungstest von `tests/worlds.test.html` (Grenze 12 ms); `getImageData` je
+  Bild nur in Tests, nie im Spiel.
+
 ## 10. Veröffentlichen & Hosting
 - Veröffentlichen: GitHub Pages, Repo `maltebudach99-prog/mimo`, Adresse https://mimofantasy.de/ (Custom Domain, Datei `CNAME`; DNS bei IONOS: A/AAAA `@` auf GitHub Pages, CNAME `www` → `maltebudach99-prog.github.io`, TXT `_github-pages-challenge-maltebudach99-prog` zur Verifizierung). Altes Repo `magierballerung` = nur Umzugsseite (`publish.ps1 -MovePage`, nie Custom Domain). Hochladen mit `publish.ps1` (nur gh CLI, kein Git nötig; lädt nur geänderte Dateien als ein Commit hoch, löscht online nichts) – siehe Release-Regeln. Linkvorschau-Bild: `assets/preview.jpg` (klein halten, < 300 KB für WhatsApp).
 - Hosting: Das Spiel ist eine statische Website (GitHub Pages/Netlify). Nur relative Pfade, kein Build-Schritt. Linkvorschau/Icons in `assets/` + Meta-Tags in `index.html`, `manifest.webmanifest`. Spielstände liegen im localStorage der Domain → Adresse beim Update nie ändern; Formatänderungen nur mit Migration.
