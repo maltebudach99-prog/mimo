@@ -582,6 +582,18 @@
       return `Schaden in 15 s: ${out.join(', ')}`;
     });
 
+    // Zeichenzeit robust messen: je Sekunde (Abgleich per getImageData) ein Mittelwert, geprüft wird der Median –
+    // eine kurze Lastspitze des Rechners verfälscht das Ergebnis so nicht. Die erste Sekunde (Aufwärmen) zählt nicht.
+    function drawClock() {
+      const samples = [];
+      let ms = 0, n = 0, block = 0;
+      return {
+        add(dt, flushed) { ms += dt; n++; if (flushed) { if (block++ > 0) samples.push(ms / n); ms = 0; n = 0; } },
+        median() { const s = samples.slice().sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; },
+        get count() { return samples.length; },
+      };
+    }
+
     test('Leistung: 80 Sturmgipfel-Gegner mit Böe und Blitzen (Logik und Zeichnen)', () => {
       const env = hazardEnv(), p = env.player;
       env.sys.hazards = env.hz;
@@ -592,7 +604,8 @@
       const ctx = canvas.getContext('2d');
       const refill = () => { while (env.sys.aliveCount() < 80) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
       env.hz.begin(HZ, { level: 30, damageMult: 1, boss: false });
-      let logic = 0, draw = 0, frames = 0, circles = 0;
+      const clock = drawClock();
+      let logic = 0, circles = 0;
       const ticks = 60 * 20;
       for (let i = 0; i < ticks; i++) {
         refill();
@@ -605,14 +618,14 @@
         t0 = performance.now();
         ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
         env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
-        if (i % 60 === 0) ctx.getImageData(0, 0, 1, 1); // Zeichenbefehle wirklich ausführen
-        draw += performance.now() - t0;
-        frames++;
+        const flushed = i % 60 === 0;
+        if (flushed) ctx.getImageData(0, 0, 1, 1); // Zeichenbefehle wirklich ausführen
+        clock.add(performance.now() - t0, flushed);
       }
       assert(circles > 5 && circles <= 96, `${circles} Kreise`);
       assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
-      assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
-      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, höchstens ${circles} Warnkreise`;
+      assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${clock.median().toFixed(2)} ms (Median), höchstens ${circles} Warnkreise`;
     });
 
     test('Leistung: beide Mini-Bosse (Phase 3) mit Wirbeln, Stäben, Stromwänden und 60 Sturmgipfel-Gegnern', () => {
@@ -626,7 +639,8 @@
       const bosses = WD.byId.storm.minibosses.map((id, k) => env.sys.spawnEnemy(id, p.x + (k ? -260 : 260), p.y, S1));
       for (const b of bosses) b.takeDamage(b.maxHp * 0.75); // gleich in die letzte Phase
       const refill = () => { while (env.sys.aliveCount() < 62) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
-      let logic = 0, draw = 0, frames = 0, tornados = 0, walls = 0;
+      const clock = drawClock();
+      let logic = 0, tornados = 0, walls = 0;
       const ticks = 60 * 20;
       for (let i = 0; i < ticks; i++) {
         for (const b of bosses) if (b.alive) b.hp = Math.max(b.hp, b.maxHp * 0.2); // bleiben am Leben
@@ -640,14 +654,14 @@
         t0 = performance.now();
         ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
         env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
-        if (i % 60 === 0) ctx.getImageData(0, 0, 1, 1);
-        draw += performance.now() - t0;
-        frames++;
+        const flushed = i % 60 === 0;
+        if (flushed) ctx.getImageData(0, 0, 1, 1);
+        clock.add(performance.now() - t0, flushed);
       }
       assert(tornados >= 1 && walls >= 5, `Wirbel ${tornados}, Wände ${walls}`);
       assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
-      assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
-      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, bis zu ${tornados} Wirbel und ${walls} Wände`;
+      assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${clock.median().toFixed(2)} ms (Median), bis zu ${tornados} Wirbel und ${walls} Wände`;
     });
 
     test('Leistung: Aeryx (Phase 3) mit kartenweitem Muster und 60 Sturmgipfel-Gegnern', () => {
@@ -661,7 +675,8 @@
       const boss = env.sys.spawnEnemy('aeryx', p.x + 260, p.y, S1);
       boss.takeDamage(boss.maxHp * 0.8); // gleich in die letzte Phase
       const refill = () => { while (env.sys.aliveCount() < 61) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
-      let logic = 0, draw = 0, frames = 0, patternTicks = 0;
+      const clock = drawClock();
+      let logic = 0, patternTicks = 0;
       const kinds = new Set();
       const ticks = 60 * 25;
       for (let i = 0; i < ticks; i++) {
@@ -675,15 +690,15 @@
         t0 = performance.now();
         ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
         env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
-        if (i % 60 === 0) ctx.getImageData(0, 0, 1, 1);
-        draw += performance.now() - t0;
-        frames++;
+        const flushed = i % 60 === 0;
+        if (flushed) ctx.getImageData(0, 0, 1, 1);
+        clock.add(performance.now() - t0, flushed);
       }
       assert(boss.phase === 2 && patternTicks > 60 && kinds.has('wall'), `Phase ${boss.phase}, Muster ${patternTicks} Takte (${[...kinds].join('/')})`);
       assert(env.hz.patterns.active.length + env.hz.patterns.free.length <= env.hz.patterns.maxSize, 'Muster-Pool gewachsen');
       assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
-      assert(draw / frames < 12, `Zeichnen ${(draw / frames).toFixed(2)} ms`);
-      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${(draw / frames).toFixed(2)} ms, Muster: ${[...kinds].join('/')}`;
+      assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
+      return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${clock.median().toFixed(2)} ms (Median), Muster: ${[...kinds].join('/')}`;
     });
 
     // =================== Sturmfürst Aeryx und MIMO-Zusatzwurf (0.4 Teil D2) ===================
