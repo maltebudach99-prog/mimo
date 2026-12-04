@@ -531,7 +531,28 @@
     // Unter Gegnern, Vorwarnungen und Schadenszahlen: Schattendiener, Ritter, Koloss, Klon (verdecken sonst zu viel)
     renderGround(ctx, alpha) {
       const list = this.pool.active;
+      const ring = this.data.servants.ring;
+      if (ring) for (let i = 0; i < list.length; i++) if (list[i].kind === 'servant') this._renderRing(ctx, list[i], alpha, ring);
+      ctx.globalAlpha = 1;
       for (let i = 0; i < list.length; i++) if (this._isShadow(list[i])) this._renderAlly(ctx, list[i], alpha);
+    }
+
+    // Heller Bodenring unter einem Diener (feste Farben, keine Allokation)
+    _renderRing(ctx, s, alpha, ring) {
+      const fadeIn = Math.min(1, (s.maxLife - s.life) / 0.3) || 1;
+      const fade = Math.min(fadeIn, s.life === Infinity ? 1 : Math.min(1, s.life / 0.6));
+      const x = s.prevX + (s.x - s.prevX) * alpha;
+      const y = s.prevY + (s.y - s.prevY) * alpha + s.radius * ring.drop;
+      const rx = s.radius * ring.scale;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, rx * ring.flat, 0, 0, TAU);
+      ctx.globalAlpha = ring.fillAlpha * fade;
+      ctx.fillStyle = ring.fill;
+      ctx.fill();
+      ctx.globalAlpha = ring.strokeAlpha * fade;
+      ctx.strokeStyle = ring.stroke;
+      ctx.lineWidth = ring.width;
+      ctx.stroke();
     }
 
     _isShadow(s) {
