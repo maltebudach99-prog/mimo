@@ -1,8 +1,16 @@
-# Übergabe – Stand 09.12.2026 (Etappe E Teil 2 – 0.5 bereit für „Patch hochladen“)
+# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ veröffentlicht, Arbeitsbranch patch/0.6)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## Release 0.5 – VERÖFFENTLICHT (09.12.2026)
+- `patch/0.5` → `main` gemergt (Commit f9703b8), Tag `v0.5`. Davor Upload „Release 0.5: Version und Datum“ (3581190): `G.VERSION` 0.5,
+  Datum 09.12.2026 in patchnotes.js + CHANGELOG.md. Rollback-Ziel jetzt `v0.5` (davor `v0.4`).
+- Tests vor Release: 629/629 grün (worlds-Leistungstest im Volllauf einmal 12,03 > 12 ms, einzeln wiederholt grün – Messrauschen unter Last).
+- Neuer Arbeitsbranch: **`patch/0.6`** (patch/X.Y.Z gilt in publish.ps1 als Hotfix-Branch – 0.5.1 bei Bedarf als Hotfix mit -Files; `$devBranch` in publish.ps1; wird beim ersten Upload aus main angelegt). Roadmap 0.5 auf ✔ gesetzt.
+- Noch offen aus 0.5: Spieltest aller 6 Klassen (Magier/Nekromant bis Sturmgipfel Welle 20–30), Fixture `save-v0.3-nutzer.js` fehlt.
+- **Nächster Schritt:** 0.5.1 (Download der Desktop-Version) oder 0.6 laut Roadmap – vor Beginn „## X.Y (in Arbeit)“ in CHANGELOG.md + patchnotes.js anlegen.
 
 ## Agenten-Team eingerichtet (04.12.2026)
 Sieben Agenten in `.claude/agents/` (tester, code-pruefer, speicher-waechter, balance-analyst, redakteur, art-director mit
@@ -15,13 +23,13 @@ Ersatz-Absicherung: `release.test` lädt den künstlichen Stand (Format 13, MIMO
 prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 
 ## Stand
-- Live: **0.4 „Sturmgipfel“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.4`, Merge b58fc3e,
+- Live: **0.5 „Mondschweif“** seit 09.12.2026 (Tag `v0.5`, Merge f9703b8). Davor **0.4 „Sturmgipfel“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.4`, Merge b58fc3e,
   veröffentlicht 04.12.2026; im Browser geprüft: Version 0.4, Titelbildschirm lädt). Davor 0.3.3 (Tag `v0.3.3`) = Rollback-Ziel.
   HTTPS erzwungen, `www` leitet um. Impressum, Datenschutzerklärung und Kontaktformular (Formdall) sind live.
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
-- Arbeitsbranch: **`patch/0.5`** in `mimo` (`$devBranch` in `publish.ps1`; angelegt aus `main` nach dem Release). `patch/0.4` ist erledigt.
-- Speicherformat `CURRENT_VERSION` 19 (live: 17; 18 = Entfesselte-Statistik, 19 = MIMO-Bestandsschutz); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Arbeitsbranch: **`patch/0.6`** in `mimo` (`$devBranch` in `publish.ps1`; wird beim ersten Upload aus `main` angelegt). `patch/0.5` ist erledigt.
+- Speicherformat `CURRENT_VERSION` 19 (live: 19; 18 = Entfesselte-Statistik, 19 = MIMO-Bestandsschutz); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3), `-v0.4.js` (echt, Mitspieler 0.4) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,

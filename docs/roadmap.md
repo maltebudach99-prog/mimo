@@ -92,7 +92,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - **Controller-Steuerung**, Menüs komplett per Controller bedienbar, Tasten frei belegbar (geprüfte Geräte: siehe Patchnotes; Steam Deck/Xbox nicht zugesagt)
 - Neue Welt mit eigenen Gegnern und Bossen
 
-### 0.5 – Geistfüchsin „Mondschweif“ (Stilprobe) & Desktop-Version
+### 0.5 – Geistfüchsin „Mondschweif“ (Stilprobe) & Desktop-Version – ✔ veröffentlicht 09.12.2026 (Tag `v0.5`, Repository `mimo`)
 - Plan: `docs/patch-0.5-plan.md` (freigegeben 04.12.2026)
 - **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif, Klasse 6) als Stilprobe der Art-Direction – erste Klasse im neuen Stil
 - **Desktop-Version** (Electron, interner Test) – ✔ Etappe D, vom Nutzer abgenommen 08.12.2026 (`docs/desktop-test-0.5.md`); Verteilung an Spieler erst in 0.5.1
