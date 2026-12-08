@@ -729,6 +729,39 @@ Wald → Sturmgipfel → MIMO mit der Geistfüchsin.
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+✔ 4b gebaut am 08.12.2026 (Commit d2a3878), 16 Testseiten grün. Simulation: Schaden −6 % / +3 % (im Band), Täuschung −23 % (Schutz-Baum
+wie beim Krieger), Erwachen mit Talenten zu kurz (49 s, mit Mondfinsternis 39 s), Brandstapel +32–41 %.
+**Entscheidungen des Nutzers 08.12.2026:**
+- Erwachen: Variante **A**, Abklingzeit 66 s und Mondfinsternis-Tempo 0,25 statt 0,5.
+- Brandstapel: Explosion **110 → 70**.
+- Eisring „verlangsamt“: **dünner und weißlicher**, gilt für alle Klassen.
+
+**Nach Etappe E verschoben:**
+- Glutkern des Magiers ist +76 % vorn (live seit 0.4) → im Balance-Befund mit Werten zeigen, nur nach OK ändern.
+- Erwachen ohne Talente lag in der Simulation bei 80–104 s, im echten Spiel sammelt man eher noch langsamer → beim Spieltest des
+  Nutzers darauf achten. Fühlt es sich zu selten an, Grund-Sammeltempo der Schweife leicht anheben (nicht die Abklingzeit).
+
+### Prompt Etappe C Teil 4c (klein, in VS Code – ohne `/clear` direkt in derselben Sitzung möglich)
+
+```text
+Entscheidungen zu Teil 4b (Nutzer 08.12.2026):
+1. Erwachen: Variante A – Abklingzeit 60 → 66 s, Mondfinsternis-Tempo 0,5 → 0,25. Test: Erwachen ohne Talente nie unter 55 s,
+   mit allen Talenten nie unter ca. 48 s (Simulation wie in 4b).
+2. Brandstapel: Explosion 110 → 70 Schaden; Katalog und Tooltip anpassen.
+3. Eisring „verlangsamt“ (alle Klassen): dünner und weißlicher nach Vorschlag des art-director, weiter klar als Verlangsamung
+   lesbar, keine Verwechslung mit Warnkreisen. Vorher/Nachher Ausgaben/0.5-c4c-eisring.png (volles Spielfeld, 1:1).
+4. Glutkern des Magiers (+76 %): NICHT ändern – steht für Etappe E im Plan.
+5. Katalog, docs/uebergabe.md und Patchnotes (Balance, wortgleich in patchnotes.js und CHANGELOG.md) nachziehen.
+
+Team: balance-analyst (Nachmessung 1+2), art-director (Eisring), redakteur (Patchnotes), tester (-Only classes,abilities,
+talents,game,release,patchnotes; Seitennamen wie in 4b). Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 4c: Erwachen-Abklingzeit, Brandstapel, Eisring"),
+dann kurz Messwerte vorher/nachher und Testweg.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Etappe D – Desktop-Version (interner Test, nichts veröffentlichen)
 
 **Ziel:** prüfen, ob das Spiel als Desktop-Programm für Steam taugt. Kein Installer für Spieler, nichts hochladen.
@@ -777,6 +810,8 @@ Desktop-Version** und einen gut sichtbaren **Hinweis**: Die Browser-Version blei
    Wie schnell erreicht man MIMO je Klasse? Ist der Waldläufer klar vorn (passt zur Messung aus 0.4, dort schaffte nur er den
    Wächter)? Vorschläge (z. B. Freischaltung der nächsten Welt, MIMO-Wächter-Werte) nur zeigen, nichts ohne OK ändern; Drop-Raten
    bleiben (Beschluss). Gestapelte Explosionen der Entfesselten in MIMO hier ebenfalls prüfen.
+   Aus C Teil 4b: Glutkern des Magiers liegt +76 % vor den anderen Schlüsselsteinen (gleiches Muster wie der Brandstapel, der
+   auf 70 gesenkt wurde) → Werte zeigen, nur nach OK ändern.
    Weitere echte 0.4-Spielstände von Spielern (gesichert 08.12.2026, noch nicht ausgewertet): `Ausgaben/spielbericht-0.4-*.mbsave`
    (u. a. Waldläufer Stufe 54 MIMO Welle 41, Magier Stufe 117 Sturmgipfel Welle 100) – hier mit auswerten.
 2. **Controller Xbox / Steam Deck:** nur testen, wenn das Gerät vorhanden ist; sonst weiter nicht zusagen. „Datei wählen“ (Import)

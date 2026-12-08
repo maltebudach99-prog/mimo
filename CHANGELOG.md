@@ -26,7 +26,9 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Tempo-Kappe: Entfesselte Gegner mit „schnell“ oder „rasend“ werden nie schneller als die langsamste Klasse (normale Gegner weiterhin höchstens 90 %).
 - Geistglut: Die Heilung je Puls beträgt höchstens 1,0 % statt 1,2 % der Lebenspunkte.
 - Geistkugel stärker: 70 Schaden, +80 % je verbrauchtem Schweif, Abklingzeit 16 Sekunden statt 20. Sie verbraucht höchstens 4 Schweife.
-- Neunschwanz-Erwachen: Abklingzeit 60 Sekunden (statt 20), danach bleibt 1 Schweif (statt 3) – das Talent „Nachglühen“ lässt 3 Schweife.
+- Neunschwanz-Erwachen: Abklingzeit 66 Sekunden (statt 20; da es im Erwachen die eigene Abklingzeit beschleunigt, ist sie real etwas kürzer), danach bleibt 1 Schweif (statt 3) – das Talent „Nachglühen“ lässt 3 Schweife.
+- Geistfüchsin, Mondfinsternis: Die Abklingzeiten laufen im Erwachen 2,25-mal statt 2,5-mal so schnell.
+- Geistfüchsin, Brandstapel: Die Geistflamme macht 70 statt 110 Schaden.
 
 ### Verbesserungen
 - Flüssigeres Bild bei vielen Gegnern: Normale Gegner werden deutlich schneller gezeichnet, ohne dass sich ihr Aussehen ändert – besonders spürbar bei vollem Spielfeld und auf schwächeren Rechnern.
@@ -41,6 +43,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Geistfüchsin: Schweifpeitsche und Fuchsgebrüll ziehen Pinselstriche, ihre Zauber werfen Licht auf dunkle Böden, und in der Fuchsgestalt hinterlässt sie eine leuchtende Pfotenspur, die langsam verblasst.
 - Geistfüchsin: Die Fuchsgestalt im Neunschwanz-Erwachen ist deutlich größer, mit klar erkennbarem Fuchskopf und einem lodernden Fächer aus neun Schweifen.
 - Geistfüchsin: Angefangene Geistenergie bleibt erhalten, wenn Geistkugel oder Erwachen Schweife verbrauchen.
+- Der Eisring „verlangsamt“ an Gegnern ist feiner, gestrichelt und hat einen dunklen Rand: Viele verlangsamte Gegner überladen das Bild nicht mehr, und auf hellen Welten wie dem Eisreich bleibt er gut zu sehen (alle Klassen).
 
 ## 0.4 (04.12.2026) – Sturmgipfel
 

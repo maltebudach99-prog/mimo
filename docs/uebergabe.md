@@ -1,4 +1,4 @@
-# Übergabe – Stand 08.12.2026 (C Teil 4b)
+# Übergabe – Stand 08.12.2026 (C Teil 4c)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
@@ -34,7 +34,18 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe C Teil 4b – FERTIG, wartet auf Spieltest + Balance-Entscheidung (08.12.2026, Commit „0.5 Etappe C Teil 4b: Talente, Meisterschaft, Balance Geistfüchsin“)
+## Etappe C Teil 4c – FERTIG, wartet auf Spieltest (08.12.2026, Commit „0.5 Etappe C Teil 4c: Erwachen-Abklingzeit, Brandstapel, Eisring“)
+- Entscheidungen Nutzer 08.12.2026 umgesetzt: Erwachen 60 → 66 s (abilities.js), Mondfinsternis `cooldownRate` 0,5 → 0,25, Brandstapel-Explosion 110 → 70
+  (talents.js, Tooltip, Katalog). Glutkern des Magiers (+76 %) bleibt bewusst für Etappe E.
+- Eisring „verlangsamt“ (alle Klassen, `enemyVisuals.js` `drawSlowRing`): nach art-director dunkle Unterkontur rgba(30,70,120,.45) 2,5 px + helle
+  gestrichelte Linie rgba(205,236,255,.85) 1,25 px + Füllung 10 %. Erste Fassung (nur dünner/heller) war laut art-director im Eisreich unsichtbar.
+  Bild: `Ausgaben/0.5-c4c-eisring.png` (Wald + Eisreich, vorher/nachher, 1:1; Skript Scratchpad 792866327423 `eis.js`).
+- Nachmessung (`fox-mess.txt`, Abschnitt 4c): Erwachen ohne Talente Untergrenze 55,1 s, Tempo-Talente 53,8–60 s, Mondfinsternis 48,2 s;
+  Brandstapel Einzelziel noch +10–15 % (vorher +32–41 %), Gruppe nicht mehr stärkster; Varianten alle im ±15-%-Band. Täuschung bleibt im Schaden niedriger.
+- Tests grün: classes, abilities, talents, game, release, talentblocks, patchnotes, polish, i18n. Patchnotes (Balance + Verbesserungen) wortgleich.
+- **Nächster Schritt:** Spieltest Nutzer Wald → Sturmgipfel → MIMO.
+
+## Etappe C Teil 4b – FERTIG, Entscheidungen umgesetzt in 4c (08.12.2026, Commit „0.5 Etappe C Teil 4b: Talente, Meisterschaft, Balance Geistfüchsin“)
 - Gebaut nach freigegebenem Katalog: 3 Bäume `foxfire`/`trickery`/`awakening` (45 Talente, IDs `ff_*`/`tr_*`/`aw_*`, Liste im Katalog) + Varianten
   `ff_willoStorm` Irrlichtsturm, `tr_thousandMirages` Tausend Trugbilder, `aw_moonEclipse` Mondfinsternis (`ultimate: true, variantOf: 'foxAwaken'`).
   Texte über feste `G.t`-Schlüssel `talent.<id ohne _>.name/.text` (i18n-Test verlangt feste Schlüssel ohne Unterstrich).
@@ -51,7 +62,7 @@ geschafft!“); nicht gebaut.
      Mondfinsternis `cooldownRate` 0,25), B (70 s), C (Code: eigene Abklingzeit nicht beschleunigen).
   2. Brandstapel-Explosion 110 → 70 (+32–41 % Einzelziel). Nebenbefund Magier-Glutkern +76 % (nur gemeldet).
   3. Offen (art-director): Eisring „verlangsamt“ bei allen Gegnern in der Mondfinsternis kräftig – gemeinsame Anzeige aller Klassen, nicht geändert.
-- **Nächster Schritt:** Nutzer entscheidet 1–3, Spieltest Wald → Sturmgipfel → MIMO.
+- Entscheidungen 1–3 umgesetzt in Teil 4c (siehe oben).
 
 ## Etappe C Teil 4a – abgenommen, Katalog freigegeben (Nutzer, 08.12.2026; Commit „0.5 Etappe C Teil 4a: Talentkatalog Geistfüchsin + Testfix“)
 - **Nichts eingebaut** (Bau erst in 4b nach Freigabe). Katalog: `docs/talentkatalog-0.5-geistfuechsin.md` – Bäume `foxfire` Fuchsfeuer,

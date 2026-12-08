@@ -1432,10 +1432,28 @@
     if (k < 0.5) kit.hitFlash(ctx, d.x, d.y, d.r * s, 1 - k * 2, flashRings-- <= 0);
   }
 
+  const SLOW_DASH = [4, 3], NO_DASH = [];
+  function drawSlowRing(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(150, 205, 255, 0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30, 70, 120, 0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.setLineDash(SLOW_DASH);
+    ctx.strokeStyle = 'rgba(205, 236, 255, 0.85)';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.setLineDash(NO_DASH);
+  }
+
   // Zustandsanzeige: Flammen (Brennen), Blasen (Gift), Tropfen (Blutung), Eisring, Sterne (Betäubung)
   function drawStatuses(ctx, e, x, y, r) {
     const t = e.animTime;
-    if (e.slowTime > 0) circle(ctx, x, y, r + 3, 'rgba(111, 195, 255, 0.22)', 'rgba(159, 224, 255, 0.8)', 2);
+    // 0.5 C Teil 4c: dünner und weißlicher (vorher Füllung 0.22, Rand 2 px), damit viele verlangsamte Gegner nicht überladen wirken.
+    // Dunkle Unterkontur (lesbar auf Eis/Schnee) + helle gestrichelte Linie (unterscheidbar von „eingefroren“, auch bei Farbschwäche)
+    if (e.slowTime > 0) drawSlowRing(ctx, x, y, r + 3);
     // Eingefroren (Talente): Eisschicht über dem Gegner
     if (e.frozenTime > 0 && e.stunTime > 0) circle(ctx, x, y, r + 1, 'rgba(190, 235, 255, 0.55)', '#e6f7ff', 2);
     // Markierungen/Flüche: Raute in der Farbe der Markierung über dem Kopf

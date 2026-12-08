@@ -995,7 +995,7 @@
           FT('ff_willoSwarm', () => G.t('talent.ffWilloSwarm.name'), () => G.t('talent.ffWilloSwarm.text'), '🌟', { effects: [{ on: 'basicAttack', every: 5, do: { type: 'projectile', count: 3, spread: 40, ofBasic: 0.6, spec: FOX_SPARK } }] }),
           FT('ff_burnStack', () => G.t('talent.ffBurnStack.name'), () => G.t('talent.ffBurnStack.text'), '🔹', {
             stats: { burnStacks: 4 },
-            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 4 } }, do: [{ type: 'explode', radius: 90, damage: 110, element: 'spirit', color: '#5fe6ff' }, { type: 'clearStatus', status: 'burn' }] }],
+            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 4 } }, do: [{ type: 'explode', radius: 90, damage: 70, element: 'spirit', color: '#5fe6ff' }, { type: 'clearStatus', status: 'burn' }] }],
           }),
           FT('ff_longGlow', () => G.t('talent.ffLongGlow.name'), () => G.t('talent.ffLongGlow.text'), '🕯️', { abilityMods: [{ target: 'spiritEmber', add: { duration: 6 }, mult: { pulseRadius: 0.2, cooldown: 0.3 } }] }), // healMax bleibt unverändert
           FT('ff_willoStorm', () => G.t('talent.ffWilloStorm.name'), () => G.t('talent.ffWilloStorm.text'), '🌀', {
@@ -1086,7 +1086,7 @@
           FT('aw_earlyMoonrise', () => G.t('talent.awEarlyMoonrise.name'), () => G.t('talent.awEarlyMoonrise.text'), '🌅', { abilityMods: [{ target: 'foxAwaken', add: { tailMin: -2, tailMax: -2, duration: -3 } }] }),
           FT('aw_moonEclipse', () => G.t('talent.awMoonEclipse.name'), () => G.t('talent.awMoonEclipse.text'), '🌘', {
             ultimate: true, variantOf: 'foxAwaken',
-            abilityMods: [{ target: 'foxAwaken', add: { duration: 2, cooldownRate: 0.5, sky: 'eclipse' } }],
+            abilityMods: [{ target: 'foxAwaken', add: { duration: 2, cooldownRate: 0.25, sky: 'eclipse' } }], // 4c: 0.5 → 0.25
             effects: [{ on: 'interval', every: 1, if: { buff: 'foxAwaken' }, do: { type: 'statusAll', effects: { slow: { factor: 0.65, duration: 1.2 } } } }],
           }),
         ],

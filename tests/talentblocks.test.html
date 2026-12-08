@@ -773,7 +773,7 @@
       assert(env.abilities.tryCast(AD.ULTIMATE_SLOT, { x: env.player.x + 100, y: env.player.y }) === 'ok', 'Erwachen nicht gewirkt');
       assert(tails.count === 1, 'danach ' + tails.count);
       const b = env.player.buffs;
-      near(b.cooldownRate, 1.5, 1e-9, 'Abklingzeiten 2,5-mal so schnell');
+      near(b.cooldownRate, 1.25, 1e-9, 'Abklingzeiten 2,25-mal so schnell');
       assert(env.abilities.buffs.find((x) => x.id === 'foxAwaken').stats.sky === 'eclipse', 'Himmel');
       const e = enemy(env, 300, 0);
       tick(env, 1.1);

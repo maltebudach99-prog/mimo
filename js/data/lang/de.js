@@ -945,7 +945,7 @@
     'talent.ffWilloSwarm.name': 'Irrlichtschwarm',
     'talent.ffWilloSwarm.text': 'Jeder 5. Geistfunke schickt zusätzlich 3 zielsuchende Fuchsfeuer mit je 60 % Schaden los.',
     'talent.ffBurnStack.name': 'Brandstapel',
-    'talent.ffBurnStack.text': 'Geistbrand stapelt sich bis 4-mal. Bei 4 Stapeln verpufft das Ziel in einer Geistflamme (Radius 90, 110 Schaden), der Brand ist danach weg.',
+    'talent.ffBurnStack.text': 'Geistbrand stapelt sich bis 4-mal. Bei 4 Stapeln verpufft das Ziel in einer Geistflamme (Radius 90, 70 Schaden), der Brand ist danach weg.',
     'talent.ffLongGlow.name': 'Langer Glutschein',
     'talent.ffLongGlow.text': 'Die Geistglut hält 6 s länger und hat +20 % Radius, aber +30 % Abklingzeit. Die Heilung bleibt gedeckelt.',
     'talent.ffWilloStorm.name': 'Irrlichtsturm',
@@ -1013,7 +1013,7 @@
     'talent.awEarlyMoonrise.name': 'Früher Mondaufgang',
     'talent.awEarlyMoonrise.text': 'Das Erwachen ist schon ab 7 statt 9 Schweifen möglich, dauert aber 3 s kürzer.',
     'talent.awMoonEclipse.name': 'Mondfinsternis',
-    'talent.awMoonEclipse.text': 'Variante des Neunschwanz-Erwachens: +2 s, deine Abklingzeiten laufen 2,5-mal so schnell (statt doppelt), und alle Gegner sind 35 % langsamer (Bosse werden nie ausgeschaltet, nur verlangsamt).',
+    'talent.awMoonEclipse.text': 'Variante des Neunschwanz-Erwachens: +2 s, deine Abklingzeiten laufen 2,25-mal so schnell (statt doppelt), und alle Gegner sind 35 % langsamer (Bosse werden nie ausgeschaltet, nur verlangsamt).',
     // Talent-Fähigkeiten der Geistfüchsin (0.5 C Teil 4b)
     'ability.willoRing.name': 'Irrlichterkreis',
     'ability.willoRing.text': 'Ein Ring aus Fuchsfeuer fegt um dich herum und trifft alle Gegner im Umkreis von 240 px. Getroffene Gegner brennen im Geistfeuer.',

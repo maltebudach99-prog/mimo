@@ -817,7 +817,7 @@
       id: 'foxAwaken', icon: '✨', color: '#5fe6ff', unlockLevel: 18, innate: true,
       get name() { return G.t('ability.foxAwaken.name'); },
       get description() { return G.t('ability.foxAwaken.text'); },
-      type: 'buff', cooldown: 60, // 0.5 C Teil 4b (Nutzer 08.12.2026): 20 → 60 s, tailsAfter 3 → 1 (Talent „Nachglühen“: +2)
+      type: 'buff', cooldown: 66, // 0.5 C Teil 4b (Nutzer 08.12.2026): 20 → 60 s, tailsAfter 3 → 1 (Talent „Nachglühen“: +2); 4c: 60 → 66 s
       params: {
         duration: 8, moveSpeedMult: 1.25, cooldownRate: 1, transformForm: 'foxAwaken', castSound: 'moonRise',
         tailMin: 9, tailMax: 9, tailsAfter: 1,
