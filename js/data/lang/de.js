@@ -586,6 +586,9 @@
     'saveError.backupFailed': 'Die Sicherung konnte nicht angelegt werden (Speicher voll). Es wurde nichts überschrieben.',
     // ----- Titelbildschirm und Spielstand-Verwaltung (0.4) -----
     'pause.toTitle': 'Zum Titelbildschirm',
+    // Nur Desktop-Version (js/core/platform.js)
+    'desktop.quit': 'Spiel beenden',
+    'desktop.fullscreen': 'Vollbild an/aus',
     'title.tagline': 'FANTASY-SURVIVAL',
     'title.saves': 'Spielstände',
     'title.manage': 'Spielstände verwalten',

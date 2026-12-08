@@ -1,4 +1,4 @@
-# Übergabe – Stand 08.12.2026 (C Teil 4c)
+# Übergabe – Stand 08.12.2026 (Etappe D)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
@@ -34,7 +34,24 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe C Teil 4c – FERTIG, wartet auf Spieltest (08.12.2026, Commit „0.5 Etappe C Teil 4c: Erwachen-Abklingzeit, Brandstapel, Eisring“)
+## Etappe D – FERTIG, wartet auf Abnahme (08.12.2026, Commit „0.5 Etappe D: Desktop-Version (Electron, interner Test)“)
+- Bericht: `docs/desktop-test-0.5.md` (Messwerte, Import-Tabelle, 0.5.1-/0.7-Punkte). Start: `cd desktop` → `npm install` (einmal) → `npm start`.
+- `desktop/` (Electron 45.6.1, main/preload/package.json + lock), Brücke `js/core/platform.js`, Knöpfe „Spiel beenden“ (Titel, Symbol
+  `menuQuit`) und Pausenmenü-Zeile „Vollbild an/aus | Spiel beenden“ nur Desktop (`data-platform`), F11. Sicherungsdatei `.mbsave` über `saved`.
+  `publish.ps1`: `node_modules`/`dist`/`out` in jeder Tiefe ausgeschlossen. Test `title`: zählt nur sichtbare Menüknöpfe (+ Prüfung Beenden versteckt).
+- Import aller Fixtures + 13 `Ausgaben/*.mbsave` in Electron: alle → Format 18, Legendär/MIMO erhalten. Leistung gleich (Desktop 1,6–1,7 ms,
+  Edge 1,8 ms Median, 60 fps, RTX 5060). Controller **nicht getestet** (keiner angeschlossen). 2560×1080 nicht prüfbar (Bildschirm 1920).
+- Team: code-pruefer (2 Muss behoben: toter Skript-Platzhalter, Lock-Datei war da; Kann umgesetzt: Netzfilter ohne chrome-extension,
+  devtools nur ungepackt, `file:` nur Spielordner), speicher-waechter sicher (Hinweis umgesetzt: Drosselung erst nach Erfolg; Datenschutz-Abschnitt
+  → 0.5.1), art-director bestanden (Symbol nachgebessert; Rückfrage vor Beenden, UI-Skalierung, sicherer Rand → offen), redakteur ok (keine Patchnotes).
+- Tests grün: game, save, release, title, controls, slots, i18n, polish, patchnotes.
+- Bilder `Ausgaben/0.5-d-*.png`; Messung `Ausgaben/messung/desktop-vergleich.ps1` + `desktop-mess.js`/`-vergleich.html`.
+- **Nächster Schritt:** Nutzer startet `npm start` selbst und spielt eine Welle (Abnahme), möglichst mit DualSense. Danach Etappe E.
+
+## Etappe C – vom Nutzer abgenommen (08.12.2026, Spieltest „Füchsin fühlt sich gut an, alles gut so“)
+Nachtrag 4c: Eisring-Bild neu (16:9 + 1:1-Ausschnitte), art-director **bestanden** (optional: Unterkontur .45 → .55, Füllung 10 % kaum sichtbar) – nichts geändert.
+
+## Etappe C Teil 4c – abgenommen (08.12.2026, Commit „0.5 Etappe C Teil 4c: Erwachen-Abklingzeit, Brandstapel, Eisring“)
 - Entscheidungen Nutzer 08.12.2026 umgesetzt: Erwachen 60 → 66 s (abilities.js), Mondfinsternis `cooldownRate` 0,5 → 0,25, Brandstapel-Explosion 110 → 70
   (talents.js, Tooltip, Katalog). Glutkern des Magiers (+76 %) bleibt bewusst für Etappe E.
 - Eisring „verlangsamt“ (alle Klassen, `enemyVisuals.js` `drawSlowRing`): nach art-director dunkle Unterkontur rgba(30,70,120,.45) 2,5 px + helle

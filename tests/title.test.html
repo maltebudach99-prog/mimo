@@ -132,7 +132,9 @@
       G.icons.canvas('sword', 60, '#ff7ad9');
       assert(G.icons.stats.renders === before, 'Cache greift nicht');
       assert(!G.icons.canvas('gibtsNicht', 64), 'unbekanntes Symbol');
-      assert(doc.querySelectorAll('#title-nav .title-menu > canvas.icon').length === 4, 'Menü-Symbole');
+      // sichtbare Knöpfe; „Spiel beenden“ (data-platform="desktop") ist im Browser versteckt
+      assert(doc.querySelectorAll('#title-nav .title-menu:not(.hidden) > canvas.icon').length === 4, 'Menü-Symbole');
+      assert(doc.querySelector('#title-quit > canvas.icon') && doc.getElementById('title-quit').classList.contains('hidden'), 'Beenden nur in der Desktop-Version');
       assert(!/\p{Extended_Pictographic}/u.test($('title-nav').textContent), 'Emoji im Menü');
     });
 
@@ -350,7 +352,7 @@
         await wait(150);
         fits();
         assert(top('title-play') < top('title-credits-open') && top('title-credits-open') < top('title-stage') && top('title-stage') < top('title-caption') && top('title-caption') < top('title-slots'), 'Reihenfolge');
-        for (const el of doc.querySelectorAll('#title .title-menu, #title-play, .title-slot')) assert(el.getBoundingClientRect().height >= 44, 'zu klein zum Tippen: ' + el.id);
+        for (const el of doc.querySelectorAll('#title .title-menu:not(.hidden), #title-play, .title-slot')) assert(el.getBoundingClientRect().height >= 44, 'zu klein zum Tippen: ' + el.id);
         for (const p of sc.spots) assert(p.x - p.r >= -1 && p.x + p.r <= width + 1, `${width} px: Symbol außerhalb: ${p.slot}`);
         assert(sc.h >= $('title-stage').getBoundingClientRect().bottom + g.title.root.scrollTop, 'Bild endet vor der Figur');
       }

@@ -65,6 +65,7 @@
       $('title-news-all').addEventListener('click', notes);
       $('title-settings').addEventListener('click', () => this.saveMenu.openSettingsOnly());
       $('title-credits-open').addEventListener('click', () => this._openCredits());
+      $('title-quit').addEventListener('click', () => { if (G.desktop) G.desktop.quit(); }); // nur Desktop-Version sichtbar
       $('title-credits-close').addEventListener('click', () => this._closeCredits());
       for (const b of this.root.querySelectorAll('[data-icon]')) b.prepend(G.icons.element(b.dataset.icon, 26, '#ff7ad9'));
       this._buildNews();

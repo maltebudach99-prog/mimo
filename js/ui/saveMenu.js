@@ -239,6 +239,12 @@
         case 'end-run':
           await this._endRun();
           break;
+        case 'fullscreen': // Knöpfe nur in der Desktop-Version sichtbar (data-platform)
+          if (G.desktop) G.desktop.toggleFullscreen();
+          break;
+        case 'quit':
+          if (G.desktop) { this.save.save('close'); G.desktop.quit(); }
+          break;
       }
     }
 

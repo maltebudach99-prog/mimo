@@ -115,6 +115,8 @@
     menuNotes: [['M15 8L50 8L50 48L15 48Z', 'paper'], ['M10 5L54 5L54 13L10 13Z', 'tan'], ['M10 47L54 47L54 57L10 57Z', 'tan'], ['M22 21L43 21M22 29L43 29M22 37L36 37', 'line!', 3], [disc(44, 46, 6.5), 'accent']],
     menuSettings: [[gear(32, 32, 28, 8), 'steel'], [disc(32, 32, 12), 'gold'], [disc(32, 32, 6), 'ink!']],
     menuCredits: [[star(32, 33, 29, 0.46, 5), 'gold'], [disc(32, 34, 6), 'accent'], ['M32 10L27 25L14 26', 'light!', 2]],
+    // Beenden (nur Desktop-Version): helle Tür halb offen im goldenen Rahmen (wie Truhe/Stern/Zahnrad mit Gold-Akzent)
+    menuQuit: [['M12 6L52 6L52 58L12 58Z', 'gold'], ['M18 12L46 12L46 58L18 58Z', 'ink!'], ['M18 12L38 17L38 58L18 58Z', 'paper'], ['M24 23L32 25M24 35L32 37M24 47L32 49', 'line!', 2], [disc(33, 38, 3.2), 'gold']],
   };
 
   // Seltenheitsrahmen (Stilblatt Abschnitt 19; Farben = js/data/items.js rarities). Raster 64 × 64.

@@ -762,6 +762,27 @@ dann kurz Messwerte vorher/nachher und Testweg.
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+✔ 4c umgesetzt 08.12.2026 (Commit f284ef4), Werte im Ziel: Erwachen mindestens 55,1 s, mit Mondfinsternis 48,2 s; Brandstapel +10–15 %.
+Die Änderung an diesem Plan im Commit stammt vom Berater (harmlos).
+**Offen:** Der Kontaktbogen `0.5-c4c-eisring.png` ist unbrauchbar, weil die Spielbilder auf etwa 40 px Höhe gestaucht sind. Der neue
+Eisring wurde vom art-director nicht nachgeprüft → Nachtrag 4c.
+
+### Nachtrag 4c – Eisring-Bild + Prüfung (in derselben VS-Code-Sitzung)
+
+```text
+Nachtrag zu 4c: Ausgaben/0.5-c4c-eisring.png ist unbrauchbar – die Spielbilder sind auf ca. 40 px Höhe gestaucht, man sieht
+keinen Ring. Bitte neu erstellen: Wald und Eisreich je vorher/nachher, Seitenverhältnis 16:9 erhalten, mindestens 960×540 je
+Bild, dazu je ein 1:1-Ausschnitt (ca. 400×400) um eine Gruppe verlangsamter Gegner neben einem Warnkreis und einem
+„eingefroren“-Gegner. Kontaktbögen künftig vor dem Bericht selbst öffnen und prüfen.
+Dann den art-director die neue Ring-Fassung prüfen lassen (Lesbarkeit im Eisreich, nicht dominant, nicht verwechselbar mit
+„eingefroren“ und Warnkreisen). Nur bei Ablehnung nachbessern. Commit auf patch/0.5 nur, falls sich Code oder Dokumente
+ändern (Ausgaben/ wird nie hochgeladen).
+
+Team: art-director (Prüfung), tester nur bei Codeänderung (-Only polish,abilities). Kein Agent ruft publish.ps1 auf.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Etappe D – Desktop-Version (interner Test, nichts veröffentlichen)
 
 **Ziel:** prüfen, ob das Spiel als Desktop-Programm für Steam taugt. Kein Installer für Spieler, nichts hochladen.
@@ -798,6 +819,64 @@ Desktop-Version** und einen gut sichtbaren **Hinweis**: Die Browser-Version blei
   (kein Geld ausgeben) → im Download-Hinweis kurz erklären, wie man die SmartScreen-Warnung „unbekannter Herausgeber“ bestätigt
   („Weitere Informationen → Trotzdem ausführen“), und dass der Download nur von GitHub/mimofantasy.de kommen soll.
 
+**Stand 08.12.2026:** Etappe C ist vom Nutzer abgenommen (Spieltest: „Füchsin fühlt sich gut an, alles gut so“).
+**Voraussetzung:** Auf dem Rechner sind **Node.js und npm nicht installiert** (am 08.12.2026 geprüft); Electron braucht beides. Der Nutzer
+installiert Node.js LTS selbst (kostenlos, offizielle Seite nodejs.org oder `winget install OpenJS.NodeJS.LTS`), die Sitzung prüft nur.
+
+**Stand 08.12.2026 abends:** Node.js v26.14.0 ist installiert. Etappe D gebaut und gemessen (Bericht `docs/desktop-test-0.5.md`),
+wartet auf Abnahme (Nutzer startet `npm start` in `desktop/` und spielt eine Welle).
+
+### Prompt Etappe D (in VS Code nach `/clear`; Etappe C am 08.12.2026 abgenommen)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe D“ komplett, mit Beschluss und Entscheidungen), sonst
+nichts auf Vorrat. Für diese Aufgabe zusätzlich: docs/technik.md Abschnitt 1 (Grundlagen), Abschnitt 9 (Einstellungen,
+schmale Bildschirme) und Abschnitt 10 (publish.ps1), sowie js/save/ nur die Stellen zu Export/Import (.mbsave).
+
+Etappe C ist vom Nutzer abgenommen (Spieltest Geistfüchsin gut) – in docs/uebergabe.md eintragen. Falls der Nachtrag 4c
+(Eisring-Bild + art-director) noch nicht abgeschlossen ist: kurz abschließen und im Bericht nennen.
+
+Etappe D – Desktop-Version mit Electron, interner Test. NICHTS veröffentlichen, kein Installer für Spieler, kein GitHub-Release.
+
+0. Voraussetzung prüfen: node --version und npm --version. Fehlt Node.js: SOFORT stehen bleiben und mir sagen, dass ich
+   Node.js LTS selbst installieren soll (nodejs.org oder „winget install OpenJS.NodeJS.LTS“), dann das Terminal neu öffnen.
+   Nichts selbst installieren, keine anderen Downloads.
+1. Ordner desktop/ mit package.json, main.js, preload.js (Electron, aktuelle stabile Version, contextIsolation an,
+   nodeIntegration aus, kein Fernzugriff auf Webseiten). Das Spiel selbst bleibt unverändert und lädt ../index.html per file://
+   (läuft weiter per Doppelklick und unter mimofantasy.de). node_modules/ und Build-Ausgaben (dist/) werden NIE hochgeladen →
+   in publish.ps1 ausschließen; desktop/ selbst (Quelltext) darf auf den Patch-Branch. Klären und melden, ob desktop/ beim
+   Release auf main/GitHub Pages stört.
+2. Kleine Brücke ins Spiel, ohne zweites System: preload stellt z. B. G.platform = 'desktop' bzw. window.mimoDesktop bereit
+   (im Browser fehlt es → alles wie bisher). Nutzen: Beenden-Knopf im Titel/Pausenmenü nur in der Desktop-Version, später
+   Download-Hinweis nur im Browser. Texte über G.t().
+3. Speichern: localStorage bleibt das Hauptformat (gleiche Schlüssel magierballerung.save/.backup und gameId – nie ändern).
+   ZUSÄTZLICH automatisch eine Sicherungsdatei im .mbsave-Format im Benutzerordner (app.getPath('userData')), über den
+   vorhandenen Export – kein zweites Speicherformat. Import einer .mbsave aus dem Browser testen: mit allen Fixtures
+   (save-v0.0 bis save-v0.4) und den echten Spielerständen aus Ausgaben/*.mbsave (nur lesen, nie ändern oder hochladen).
+4. Prüfpunkte laut Plan: Fenster/Vollbild (F11 und Menüpunkt), Seitenverhältnisse 1280×800 (Steam Deck), 1920×1080,
+   Ultrawide; Leistung Zeichenzeit 80 Gegner + Aeryx Phase 3 im Vergleich zum Browser (bei ruhigem Rechner); Controller
+   (DualSense, falls angeschlossen – sonst als „nicht getestet“ melden); Touch nicht nötig.
+5. Für den späteren Download-Schritt (0.5.1, NICHT jetzt bauen) nur prüfen und im Bericht festhalten: electron-builder
+   (Windows-Installer, nsis), electron-updater über GitHub Releases von mimo, Größe des Installers, was ohne Code-Signatur
+   passiert (SmartScreen), welche Lizenzen mitgeliefert werden müssen, welche Zeilen in Impressum/Datenschutz nötig wären.
+6. Bericht docs/desktop-test-0.5.md: was geht, was fehlt, Messwerte, offene Punkte für 0.5.1 (Download) und 0.7 (Steam).
+   Anleitung für mich: wie ich die Desktop-Version lokal starte (ein Befehl, z. B. „npm start“ in desktop/).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Electron-Gerüst, Brücke, Datei-Sicherung, Messung, Commits.
+- speicher-waechter: Datei-Sicherung und Import – Schlüssel/gameId unverändert, Fixtures und echte Stände laden (Punkt 3).
+- code-pruefer: Sicherheit des Electron-Gerüsts (contextIsolation, keine Node-Rechte im Spiel), keine doppelten Systeme,
+  Spiel läuft unverändert per file:// und im Browser.
+- art-director: Fenster-/Vollbild-Bilder Ausgaben/0.5-d-*.png (Seitenverhältnisse, Beenden-Knopf) gegen Stilblatt.
+- tester: run-tests.ps1 -Only game,save,release,title,controls,slots,i18n (Browser darf nicht schlechter werden).
+- redakteur: Texte Beenden-Knopf über G.t(); Patchnotes nur, falls im Browser etwas sichtbar wird (eigentlich nicht).
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe D: Desktop-Version (Electron, interner Test)"),
+docs/uebergabe.md kurz aktualisieren, danach auflisten, was geändert wurde und wie ich die Desktop-Version starte.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ---
 
 ## Etappe E – Kleinkram, Beobachtung, Abschluss
@@ -819,7 +898,8 @@ Desktop-Version** und einen gut sichtbaren **Hinweis**: Die Browser-Version blei
 3. **`publish.ps1`:** Hotfix-Branch von `main` (`patch/X.Y.Z`) bis zum Release unterstützen; Löschen online ermöglichen
    (statt Handarbeit per gh-API); danach `README.md` online in `mimo` löschen.
 4. Kleine Verbesserungen aus 0.4 (nur nach OK): ~~Sprite-Cache für Gegnerformen (Leistung)~~ (✔ erledigt in C Teil 3b), Markierung für Schattendiener in dichten
-   Gruppen, Hinweis auf der Weltkarte „MIMO wird je Welle steil schwerer“.
+   Gruppen, eingefrorene Gegner im Eisreich besser abheben (hell auf hell, nur an den Sternen erkennbar; Hinweis des
+   art-director aus Nachtrag 4c), Eisring vs. gestrichelter Ring unter Verbündeten kurz gegenprüfen, Hinweis auf der Weltkarte „MIMO wird je Welle steil schwerer“.
 5. Datenschutz-„Stand“ prüfen, falls sich durch Desktop/Neunschweif etwas ändert (voraussichtlich nicht).
 6. **Vor „Patch hochladen“:** alle Testseiten (`tests/run-tests.ps1`) **bei ruhigem Rechner** (keine Spiele/Clients im Hintergrund,
    sonst werden die Leistungstests in `worlds` rot), Fixture des echten Stands vorhanden, Spieltest aller

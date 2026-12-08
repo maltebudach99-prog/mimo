@@ -39,6 +39,8 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 # Nicht hochladen: lokale Hilfsdateien
 $skipDirs = @('.claude', '.git', '.vscode', '.idea', 'node_modules', 'Ausgaben', 'entwurf') # Ausgaben/ = lokale Arbeitsnotizen, entwurf/ = noch nicht freigegebene Seiten – nie hochladen
 $skipFiles = @('Magierballerung', 'Thumbs.db', 'desktop.ini', '.DS_Store')
+# In jeder Tiefe nie hochladen (desktop/: Electron-Pakete und Build-Ausgaben; der Quelltext in desktop/ darf hoch)
+$skipAnyDirs = @('node_modules', 'dist', 'out')
 
 function Invoke-Gh([string]$method, [string]$path, $body, [switch]$AllowFail) {
   $args = @('api', '-X', $method, $path)
@@ -161,6 +163,7 @@ Get-ChildItem $root -Recurse -File -Force | ForEach-Object {
   $rel = $_.FullName.Substring($root.Length + 1) -replace '\\', '/'
   $top = $rel.Split('/')[0]
   if ($skipDirs -contains $top -or $skipFiles -contains $_.Name -or $skipFiles -contains $rel) { return }
+  $dirs = $rel.Split('/'); if ($dirs.Length -gt 1 -and @($dirs[0..($dirs.Length - 2)] | Where-Object { $skipAnyDirs -contains $_ }).Count) { return }
   $local[$rel] = $true
   $bytes = [IO.File]::ReadAllBytes($_.FullName)
   if ($remote[$rel] -eq (Get-BlobSha $bytes)) { return }

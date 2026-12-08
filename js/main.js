@@ -1129,6 +1129,8 @@
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);
+    // Desktop-Version: zusätzlich .mbsave-Sicherungsdatei im Benutzerordner (gleicher Export, im Browser G.desktop = null)
+    if (G.desktop) G.desktop.backup(saveManager.slot, () => saveManager.exportString(), reason);
   });
   saveManager.on('error', ({ message }) => G.toast(message, 'error', 6000));
 
@@ -1199,6 +1201,9 @@
     mastery,
     onEndRun: () => events.emit('runEndRequested'),
   });
+
+  // Knöpfe nur für eine Plattform (Beenden/Vollbild nur in der Desktop-Version, js/core/platform.js)
+  G.applyPlatform();
 
   // Impressum/Datenschutz (Titelbildschirm, Pausenmenü, Klassenauswahl): Links erscheinen erst, wenn in config.js (G.legal) eine Adresse
   // steht – keine Platzhalter

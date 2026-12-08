@@ -209,6 +209,12 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
 - Veröffentlichen: GitHub Pages, Repo `maltebudach99-prog/mimo`, Adresse https://mimofantasy.de/ (Custom Domain, Datei `CNAME`; DNS bei IONOS: A/AAAA `@` auf GitHub Pages, CNAME `www` → `maltebudach99-prog.github.io`, TXT `_github-pages-challenge-maltebudach99-prog` zur Verifizierung). Altes Repo `magierballerung` = nur Umzugsseite (`publish.ps1 -MovePage`, nie Custom Domain). Hochladen mit `publish.ps1` (nur gh CLI, kein Git nötig; lädt nur geänderte Dateien als ein Commit hoch, löscht online nichts) – siehe Release-Regeln. Linkvorschau-Bild: `assets/preview.jpg` (klein halten, < 300 KB für WhatsApp).
 - Hosting: Das Spiel ist eine statische Website (GitHub Pages/Netlify). Nur relative Pfade, kein Build-Schritt. Linkvorschau/Icons in `assets/` + Meta-Tags in `index.html`, `manifest.webmanifest`. Spielstände liegen im localStorage der Domain → Adresse beim Update nie ändern; Formatänderungen nur mit Migration.
 
+- Desktop-Version (ab 0.5 Etappe D, interner Test; Bericht `docs/desktop-test-0.5.md`): Ordner `desktop/` (Electron, `npm install` +
+  `npm start`), lädt `../index.html` unverändert per `file://`. Sicherheit: contextIsolation/Sandbox, Netz gesperrt, IPC nur vom Spiel.
+  Brücke `js/core/platform.js`: `G.platform` ('desktop'/'web'), `G.desktop` (im Browser `null`), Elemente mit `data-platform="desktop"`
+  bzw. `"web"` zeigt `G.applyPlatform()` nur dort. Sicherungsdatei über das Ereignis `saved` → `exportString()` nach
+  `<userData>/Sicherungen/platz-N.mbsave` (kein zweites Format). Prüfschalter nur ungepackt (`--profil` immer setzen, sonst wird der
+  echte Desktop-Spielstand benutzt). `publish.ps1` überspringt `node_modules`/`dist`/`out` in jeder Tiefe.
 - Spielstand-Export (ab 0.3): immer über `saveManager.exportString()` (Format 2 „MBSAVE2:“, Prüfsumme, `summary` aus der Option `summarize` in main.js). Import erst `inspectImport()` (wirft `SaveError`, ändert nichts), dann `importInspected()` – sichert vorher den aktuellen Stand. Alte Formate nie entfernen.
 
 ## 11. Tests
