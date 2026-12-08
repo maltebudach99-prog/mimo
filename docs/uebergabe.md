@@ -1,4 +1,4 @@
-# Übergabe – Stand 08.12.2026 (Etappe D)
+# Übergabe – Stand 08.12.2026 (Etappe E Teil 1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
@@ -34,7 +34,25 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe D – FERTIG, wartet auf Abnahme (08.12.2026, Commit „0.5 Etappe D: Desktop-Version (Electron, interner Test)“)
+## Etappe E Teil 1 – FERTIG bis auf Commit (08.12.2026; wartet auf OK zur Fixture + Entscheidungen)
+- **Fixture** `tests/fixtures/save-v0.4.js` (echter 0.4-Stand Mitspieler, Waldläufer 28, Format 17; nur Zeitstempel → 2026-12-04T12:00:00Z inkl.
+  `mastery.maxTime`, Prüfsumme neu) + Test in `release.test` („0.4 (echt, Waldläufer Stufe 28)“: Migration 17 → 18, 6 Legendär + MIMO „Prisma des Ewigen“,
+  „Flinke Schleichschuhe des Windes“, `unleashedKilled` 0, alle Welten/Endbosse, Mindestwerte). speicher-waechter: sicher. **Noch nicht committet – Nutzer
+  muss die Felder freigeben.** Nach OK: Commit `publish.ps1 -Message "0.5 Etappe E Teil 1: Fixture 0.4, Balance-Befund, publish.ps1, Fahrplan"`.
+- **Balance-Befund** `docs/balance-befund-0.5.md` (Tabelle a1–a5, b, c1–c4, d + Punkt 5 Kleinkram + Punkt 6 Datenschutz). Nichts geändert. Offen zur
+  Entscheidung: a1/a2 MIMO-Freischaltung Sturmgipfel Welle 30 (+ Migration 18 → 19 `keepUnlocked.mimo`), a3 Wächter 4800 → 6000 (optional),
+  b Glutkern-Explosion 150 → 75, Kleinkram 5.1–5.4 (alle klein, Vorschlag für 0.5). c1–c4: beobachten.
+- **publish.ps1:** `-Delete` (nur Patch-Branches, lokal fehlend, CNAME/index.html/manifest geschützt), Hotfix `-Branch patch/X.Y.Z -Files … [-Source]`,
+  `-Release -Branch patch/X.Y.Z`, Tag-Format + Tag passt zur Branch-Version, Branch erst beim Hochladen angelegt, saubere Pfade. **Lücke behoben:** `-Release -DryRun`
+  hat vorher wirklich gemergt. code-pruefer: 1 Muss (Variable `$files`/`-Files` kollidierte mit Umzugsseite) behoben, Kann-Punkte umgesetzt. Alle Proben nur mit -DryRun.
+  Vorbereitet, **nur nach Bestätigung**: `publish.ps1 -Delete README.md -Message "README.md entfernt"` (löscht auf patch/0.5, kommt mit Release 0.5 nach main).
+- **Roadmap:** Leitlinie 1 (Browser bleibt auf 0.5, neu nur Desktop), 0.5.1 Download/Installer/Updates, 0.6 UI-Größe + Rand; Kontakt-Mail steht noch in 0.6. redakteur ok.
+  technik.md Abschnitt 10 ergänzt. Datenschutz: keine Änderung nötig.
+- Tests grün: release, save, items, patchnotes, slots (115/115).
+- Hinweis: `CLAUDE.md` liegt auf patch/0.5 und main (öffentlich unter mimofantasy.de/CLAUDE.md) – nur gemeldet.
+- **Nächster Schritt:** OK zur Fixture → Commit; Entscheidungen je Punkt → Etappe E Teil 2.
+
+## Etappe D – vom Nutzer abgenommen (08.12.2026, Desktop-Version gestartet und gespielt: „läuft perfekt“) (Commit „0.5 Etappe D: Desktop-Version (Electron, interner Test)“)
 - Bericht: `docs/desktop-test-0.5.md` (Messwerte, Import-Tabelle, 0.5.1-/0.7-Punkte). Start: `cd desktop` → `npm install` (einmal) → `npm start`.
 - `desktop/` (Electron 45.6.1, main/preload/package.json + lock), Brücke `js/core/platform.js`, Knöpfe „Spiel beenden“ (Titel, Symbol
   `menuQuit`) und Pausenmenü-Zeile „Vollbild an/aus | Spiel beenden“ nur Desktop (`data-platform`), F11. Sicherungsdatei `.mbsave` über `saved`.

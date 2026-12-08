@@ -938,6 +938,48 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
    sonst werden die Leistungstests in `worlds` rot), Fixture des echten Stands vorhanden, Spieltest aller
    6 Klassen, Patchnotes vollständig, Roadmap-Status – dann Ablauf laut `CLAUDE.md` (Version 0.5 + Datum, Zusammenfassung, „Ja“).
 
+✔ **E Teil 1 fertig 08.12.2026** (Commit wartete auf die Freigabe der Fixture). **Entscheidungen des Nutzers 08.12.2026:**
+- Fixture `save-v0.4.js` freigegeben; README.md auf patch/0.5 löschen.
+- MIMO erst ab **Sturmgipfel Welle 30** freischalten, Migration 18 → 19 (wer MIMO schon hat, behält es); MIMO-Wächter unverändert.
+- Glutkern des Magiers: Explosion **150 → 75**.
+- Kleinkram 5.1–5.4: nicht beantwortet → **nicht** in 0.5 (später erneut vorlegen, ggf. 0.6).
+
+**Vom Berater eingeordnet:**
+- Befund d (Endspiel fehlt ein Ziel für Glüglü, niemand nutzt Prestige) → Fahrplan **0.6** (Endspiel/Prestige überarbeiten, passt
+  zum Turm).
+- CLAUDE.md und docs/ sind auf mimofantasy.de öffentlich lesbar. Es steht nichts Geheimes darin → für 0.5 so lassen; mit der
+  Desktop-Umstellung (0.5.1/0.6) klären, ob Quelltext und Doku in ein privates Repo kommen und die Webseite nur noch das
+  Browser-Spiel enthält.
+
+### Prompt Etappe E Teil 2 (in derselben VS-Code-Sitzung direkt nach dem Bericht zu E Teil 1)
+
+```text
+Entscheidungen zu Etappe E Teil 1 (Nutzer 08.12.2026):
+0. Fixture save-v0.4.js ist freigegeben → Commit wie vorgeschlagen („0.5 Etappe E Teil 1: Fixture 0.4, Balance-Befund,
+   publish.ps1, Fahrplan“). Danach README.md auf patch/0.5 löschen (publish.ps1 -Delete README.md -Message "README.md entfernt").
+1. a1/a2: MIMO wird erst nach Sturmgipfel Welle 30 freigeschaltet (statt nur nach dem Sturmgipfel-Boss). CURRENT_VERSION
+   18 → 19 + Migrationsschritt: Wer MIMO schon freigeschaltet hat, behält es (auch mitten in MIMO); alte Schritte nie ändern.
+   Weltkarte zeigt bei gesperrtem MIMO klar, was fehlt (z. B. „Erreiche Welle 30 im Sturmgipfel“, mit Fortschritt), über G.t().
+   Tests: alle Fixtures (0.0 bis 0.4) laden, MIMO-Zugang bleibt bei allen, die ihn hatten; neuer Spieler: MIMO erst ab Welle 30.
+   MIMO-Wächter bleibt unverändert (a3).
+2. b: Glutkern des Magiers: Explosion 150 → 75. Tooltip/Katalog anpassen.
+3. c1–c4 und a4: nichts ändern, nur beobachten. Kleinkram 5.1–5.4: NICHT in 0.5 (später).
+4. d: in docs/roadmap.md unter 0.6 eintragen: „Endspiel überarbeiten: Ziel für Glüglü im Endspiel, Prestige attraktiver machen
+   (niemand nutzt es, auch nicht mit Stufe 117/154)“.
+5. Patchnotes wortgleich in patchnotes.js und CHANGELOG.md: Balance (Glutkern; MIMO-Freischaltung mit Hinweis, dass
+   bestehende Spieler ihren Zugang behalten).
+
+Team: speicher-waechter (Migration 18 → 19, alle Fixtures), balance-analyst (Nachrechnung Glutkern und Spielzeit bis MIMO),
+code-pruefer, redakteur (Patchnotes + Weltkarten-Text), tester (-Only release,save,worlds,classes,talents,patchnotes,i18n,slots).
+Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe E Teil 2: MIMO ab Sturmgipfel Welle 30, Glutkern"),
+docs/uebergabe.md aktualisieren, danach Änderungen und Testweg auflisten. Danach ist 0.5 bereit für „Patch hochladen“ –
+den Release startest du erst, wenn ich das ausdrücklich sage.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 **Aufteilung:** E Teil 1 = Fixture, Befund und Vorschläge, `publish.ps1`, Roadmap (nur Werte zeigen, keine Balance ändern) → Nutzer
 entscheidet → E Teil 2 = freigegebene Änderungen umsetzen → „Patch hochladen“ (Punkt 6, Ablauf laut CLAUDE.md).
 
