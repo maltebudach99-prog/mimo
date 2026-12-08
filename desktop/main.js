@@ -162,6 +162,7 @@ function start() {
     show: false,
     backgroundColor: '#11131c',
     title: 'MIMO',
+    icon: path.join(__dirname, 'icon.ico'), // Fenster und Taskleiste (erzeugt von icon-erstellen.ps1 aus assets/icon-512.png)
     fullscreen: opts.fullscreen,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

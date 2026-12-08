@@ -46,7 +46,12 @@ geschafft!“); nicht gebaut.
   → 0.5.1), art-director bestanden (Symbol nachgebessert; Rückfrage vor Beenden, UI-Skalierung, sicherer Rand → offen), redakteur ok (keine Patchnotes).
 - Tests grün: game, save, release, title, controls, slots, i18n, polish, patchnotes.
 - Bilder `Ausgaben/0.5-d-*.png`; Messung `Ausgaben/messung/desktop-vergleich.ps1` + `desktop-mess.js`/`-vergleich.html`.
-- **Nächster Schritt:** Nutzer startet `npm start` selbst und spielt eine Welle (Abnahme), möglichst mit DualSense. Danach Etappe E.
+- Nachtrag (Commit „0.5 Etappe D: App-Symbol und Desktop-Verknüpfung“): `desktop/icon.ico` aus `assets/icon-512.png`
+  (`desktop/icon-erstellen.ps1`), Fenster-/Taskleisten-Symbol, `desktop/verknuepfung-erstellen.ps1` → Desktop-Verknüpfung „MIMO“ (ohne Konsole,
+  per Doppelklick geprüft). Skripte UTF-8 mit BOM (PowerShell 5.1). art-director: 16/24/32 px matschig → **Kleinfassung-Vorschlag wartet auf OK**
+  (`Ausgaben/0.5-d-icon-kleinfassung-vorschlag.png`, Werte im Bericht). code-pruefer: ok (fremde/leere MIMO.lnk wird nie überschrieben).
+- **Nächster Schritt:** Nutzer startet per Desktop-Verknüpfung „MIMO“ (oder `npm start`) und spielt eine Welle (Abnahme), möglichst mit DualSense;
+  Entscheidung Kleinfassung des Symbols. Danach Etappe E.
 
 ## Etappe C – vom Nutzer abgenommen (08.12.2026, Spieltest „Füchsin fühlt sich gut an, alles gut so“)
 Nachtrag 4c: Eisring-Bild neu (16:9 + 1:1-Ausschnitte), art-director **bestanden** (optional: Unterkontur .45 → .55, Füllung 10 % kaum sichtbar) – nichts geändert.

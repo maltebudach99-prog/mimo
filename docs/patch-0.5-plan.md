@@ -879,6 +879,38 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 
 ---
 
+✔ **D gebaut 08.12.2026** (Commit b167111): Electron 45.6.1 in `desktop/`, Brücke `G.platform`, Knöpfe „Spiel beenden“/Vollbild nur in der
+Desktop-Version, Sicherungsdateien je Platz in `%APPDATA%\MIMO\Sicherungen\`, Import aller Fixtures und 13 Stände ok, Zeichnen
+1,6–1,7 ms (Desktop) vs. 1,8 ms (Edge) mit Grafikkarte. Abnahme: Spieltest des Nutzers (`npm start`, eine Welle) steht noch aus.
+Vorschläge der Sitzung, eingeordnet vom Berater:
+- Rückfrage vor „Spiel beenden“ → 0.5.1 (Download-Schritt).
+- Einstellbare UI-Größe ab 1080p und Abstand zum Bildschirmrand (Fernseher/Ultrawide) → **0.6** (wichtig für Steam/Steam Deck).
+**Befund:** Die Fixture `save-v0.4.js` gibt es noch nicht, der Zwischenschritt vor C1 wurde nie ausgeführt → nachholen in E Teil 1.
+
+### Nachtrag D – Desktop-Symbol zum Starten (Wunsch des Nutzers 08.12.2026; in derselben VS-Code-Sitzung)
+
+```text
+Nachtrag zu Etappe D: Ich möchte die Desktop-Version mit einem passenden Symbol auf meinem Windows-Desktop starten, ohne
+Terminal und ohne schwarzes Konsolenfenster.
+1. App-Symbol: aus assets/icon-512.png (dem vorhandenen Spielsymbol der Webseite) desktop/icon.ico erzeugen
+   (mehrere Größen 16, 24, 32, 48, 64, 128, 256, damit es auf dem Desktop und in der Taskleiste scharf ist) und als Fenster-/
+   Taskleisten-Symbol in desktop/main.js setzen. art-director prüft die Lesbarkeit in 16 und 32 px; falls es klein matschig
+   wird, eine vereinfachte Kleinfassung vorschlagen (mir zeigen, nicht ohne OK ersetzen). Nichts herunterladen.
+2. Skript desktop/verknuepfung-erstellen.ps1: legt auf meinem Desktop die Verknüpfung „MIMO“ an. Ziel ist die lokale Electron-Datei
+   (desktop/node_modules/electron/dist/electron.exe) mit dem Ordner desktop/ als Argument, Arbeitsordner desktop/, Symbol
+   desktop/icon.ico, also ohne Konsolenfenster. Mehrfach ausführbar (überschreibt nur die eigene Verknüpfung). Einmal für mich
+   ausführen und zeigen, dass der Start per Doppelklick klappt.
+3. Hinweis in docs/desktop-test-0.5.md: Das ist nur für den lokalen Test. Für Spieler legt in 0.5.1 der Installer
+   (electron-builder) Desktop- und Startmenü-Verknüpfung mit demselben icon.ico an.
+4. Das Spiel selbst und die Webseite bleiben unverändert. Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe D: App-Symbol
+   und Desktop-Verknüpfung"), node_modules wird nicht hochgeladen.
+
+Team: art-director (Symbol in klein), code-pruefer (Skript sicher, schreibt nur die eigene Verknüpfung), tester -Only title.
+Kein Agent ruft publish.ps1 auf.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Etappe E – Kleinkram, Beobachtung, Abschluss
 
 1. **Beobachten/Balance** (nur mit Anlass ändern, Werte vorher zeigen): Krieger am MIMO-Wächter (Nahkampf), Tödliches Gespann
@@ -904,6 +936,58 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 6. **Vor „Patch hochladen“:** alle Testseiten (`tests/run-tests.ps1`) **bei ruhigem Rechner** (keine Spiele/Clients im Hintergrund,
    sonst werden die Leistungstests in `worlds` rot), Fixture des echten Stands vorhanden, Spieltest aller
    6 Klassen, Patchnotes vollständig, Roadmap-Status – dann Ablauf laut `CLAUDE.md` (Version 0.5 + Datum, Zusammenfassung, „Ja“).
+
+**Aufteilung:** E Teil 1 = Fixture, Befund und Vorschläge, `publish.ps1`, Roadmap (nur Werte zeigen, keine Balance ändern) → Nutzer
+entscheidet → E Teil 2 = freigegebene Änderungen umsetzen → „Patch hochladen“ (Punkt 6, Ablauf laut CLAUDE.md).
+
+### Prompt Etappe E Teil 1 (in VS Code nach `/clear`, wenn D abgenommen ist)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe E“ und den Befund am Ende von „Etappe D“), sonst nichts
+auf Vorrat. Für diese Aufgabe zusätzlich: docs/roadmap.md (Leitlinien und Abschnitte 0.5/0.6), docs/technik.md Abschnitt 3
+(Balance) und Abschnitt 10 (publish.ps1).
+
+Etappe D ist vom Nutzer abgenommen (Desktop-Version gestartet und gespielt) – in docs/uebergabe.md eintragen.
+
+Etappe E Teil 1 – Fixture, Balance-Befund, publish.ps1, Fahrplan. Balance-Werte NUR zeigen, nichts ohne mein OK ändern.
+
+1. Fixture nachholen (Zwischenschritt vor C1 wurde nie ausgeführt): aus Ausgaben/spielstand-0.4-mitspieler-waldlaeufer28-mimo.mbsave
+   eine anonymisierte tests/fixtures/save-v0.4.js (Zeitstempel verfremden, sonst unverändert, danach nie mehr ändern) + Test in
+   release.test (Werte nur als Mindestwerte; Migration 17 → 18, Legendär-/MIMO-Items, „Flinke Schleichschuhe des Windes“,
+   Zähler „Entfesselte besiegt“ = 0). Felder der Fixture mir VOR dem Commit zeigen und auf OK warten.
+2. Balance-Befund (balance-analyst) mit allen echten Ständen in Ausgaben/ (spielstand-0.4-*, spielbericht-0.4-*; nur lesen):
+   a) „Spiel in 46 Minuten durch“: Wie schnell erreicht und besiegt man den MIMO-Wächter je Klasse (auch Geistfüchsin)?
+      Ist der Waldläufer klar vorn? Vorschläge (z. B. Freischaltung der nächsten Welt, Wächter-Werte, Steigerung je Welle in
+      MIMO) mit Zahlen und Folgen für bestehende Spieler. Drop-Raten bleiben (Beschluss).
+   b) Glutkern des Magiers (+76 % vor den anderen Schlüsselsteinen) – Vorschlag nach Muster Brandstapel.
+   c) Krieger am MIMO-Wächter, Tödliches Gespann (ofBasic 2), Blutmond 0,15, gestapelte Explosionen der Entfesselten in MIMO.
+   d) Was zeigen die Spieler-Stände (Waldläufer 54 MIMO Welle 41, Magier 117 Sturmgipfel Welle 100) über Langzeit-Balance?
+   Ergebnis als Tabelle in docs/balance-befund-0.5.md: Befund – Vorschlag – Wirkung – Risiko. Ich entscheide danach je Punkt.
+3. publish.ps1: Hotfix-Branch von main (patch/X.Y.Z) bis zum Release unterstützen; Löschen von Dateien online ermöglichen
+   (statt Handarbeit per gh-API). Mit -DryRun zeigen, NICHT auf main ausführen. README.md online in mimo erst löschen, wenn
+   ich es bestätige (Befehl vorbereiten und zeigen).
+4. Fahrplan docs/roadmap.md nach Beschluss 08.12.2026: Leitlinie 1 anpassen (Browser = dauerhaft kostenlose Version auf Stand
+   0.5, neue Inhalte ab 0.6 nur in der Desktop-Version; Desktop kostenlos bis Steam, zuerst nur Windows, ohne Code-Signatur),
+   Schritt 0.5.1 „Download-Knopf + Hinweis + Installer/Updates“ eintragen, in 0.6 „UI-Größe einstellbar + Bildschirmrand-Abstand“
+   und „Kontakt-Mail reparieren“ (steht schon) prüfen.
+5. Kleinkram aus Punkt 4 der Etappe E (Schattendiener-Markierung, eingefrorene Gegner im Eisreich, Eisring vs. Verbündeten-Ring,
+   Weltkarten-Hinweis MIMO): je Punkt kurz Aufwand und Vorschlag, noch nicht bauen.
+6. Datenschutz: prüfen, ob sich durch 0.5 im Browser etwas ändert (Desktop-Abschnitt erst in 0.5.1).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Fixture, publish.ps1, Roadmap, Commits.
+- speicher-waechter: Fixture und Migration (Punkt 1).
+- balance-analyst: Befund Punkt 2 (ändert keine Werte).
+- art-director: Kleinkram Punkt 5 (Lesbarkeit), kurze Einschätzung.
+- code-pruefer: publish.ps1-Änderungen (nichts kann versehentlich auf main laden).
+- tester: run-tests.ps1 -Only release,save,items,patchnotes
+- redakteur: Roadmap-Texte; Patchnotes nur, falls im Spiel etwas sichtbar wird.
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe E Teil 1: Fixture 0.4, Balance-Befund, publish.ps1, Fahrplan"),
+docs/uebergabe.md kurz aktualisieren, dann Befund-Tabelle kurz zusammenfassen und auf meine Entscheidungen warten.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
 
 ---
 

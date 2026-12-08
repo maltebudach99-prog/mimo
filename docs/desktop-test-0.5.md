@@ -14,6 +14,15 @@ Danach jedes Mal:
 cd desktop
 npm start
 ```
+**Ohne Terminal:** einmal `powershell -ExecutionPolicy Bypass -File desktop\verknuepfung-erstellen.ps1` → Verknüpfung „MIMO“ auf dem
+Desktop (Ziel `desktop\node_modules\electron\dist\electron.exe`, Argument = Ordner `desktop`, Symbol `desktop\icon.ico`, kein
+Konsolenfenster; mehrfach ausführbar, überschreibt nur die eigene `MIMO.lnk`). **Das ist nur für den lokalen Test.** Für Spieler legt ab
+0.5.1 der Installer (electron-builder, nsis) Desktop- und Startmenü-Verknüpfung mit demselben `icon.ico` an.
+App-Symbol: `desktop\icon.ico` (16–256 px) entsteht mit `desktop\icon-erstellen.ps1` aus `assets/icon-512.png` (Bordmittel, kein Download);
+gesetzt als Fenster-/Taskleisten-Symbol in `desktop/main.js`. art-director: ab 48 px gut, 32 px bedingt, 24 grenzwertig, 16 px nicht
+lesbar → Vorschlag vereinfachte Kleinfassung für 16/24/32/48 (goldene Scheibe mit Loch + orangener Punkt auf dunkler runder Fläche
+`#0d1118`, Gold `#ffd23f`, Punkt `#ff823c`): `Ausgaben/0.5-d-icon-kleinfassung-vorschlag.png` – **wartet auf OK, nicht eingebaut.**
+
 Der Spielstand der Desktop-Version liegt getrennt vom Browser (eigener localStorage). Übernehmen: im Browser „Spielstand exportieren →
 Als Datei herunterladen“, in der Desktop-Version „Spielstand importieren → Datei wählen“.
 Sicherungsdateien: `%APPDATA%\MIMO\Sicherungen\platz-1.mbsave` (bzw. 2, 3) und `platz-1.vorher.mbsave`.
