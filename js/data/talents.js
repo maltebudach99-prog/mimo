@@ -301,9 +301,9 @@
           },
           {
             id: 'mf_emberCore', name: 'Glutkern', icon: '🔴',
-            text: 'Brennen stapelt sich bis 5×. Bei 5 Stapeln explodiert das Ziel (Radius 90, 150 Schaden).',
+            text: 'Brennen stapelt sich bis 5×. Bei 5 Stapeln explodiert das Ziel (Radius 90, 75 Schaden).',
             stats: { burnStacks: 5 },
-            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 5 } }, do: [{ type: 'explode', radius: 90, damage: 150, element: 'fire', color: '#ff3a1a' }, { type: 'clearStatus', status: 'burn' }] }],
+            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 5 } }, do: [{ type: 'explode', radius: 90, damage: 75, element: 'fire', color: '#ff3a1a' }, { type: 'clearStatus', status: 'burn' }] }],
           },
           {
             id: 'mf_sunHeart', name: 'Sonnenherz', icon: '🌞',
@@ -943,6 +943,157 @@
     },
   ];
 
+  // ---------- Geistfüchsin „Mondschweif“ (0.5 C Teil 4b, Katalog docs/talentkatalog-0.5-geistfuechsin.md) ----------
+  // Texte über G.t mit festen Schlüsseln (prüfbar in tests/i18n): talent.<id ohne Unterstrich>.name / .text
+  // (ff_sparkStrike → talent.ffSparkStrike), talentTree.<baum>.name / .text in lang/de.js.
+  // FT = Talent mit Auswahl (E2/E4/E6), FP = Punkte-Talent (E1/E3/E5, {v} im Text = Wert × Punkte).
+  // Farben: nur Türkis/Eis (#5fe6ff, #5fe3f0, #9fe9f5) und Mondlicht (#c9d4ff), Element 'spirit' = Geistfeuer.
+  const FT = (id, nm, tx, icon, rest) => ({
+    id, icon,
+    get name() { return nm(); },
+    get text() { return tx(); },
+    ...rest,
+  });
+  const FP = (id, nm, tx, icon, valuePerPoint, perPoint) => ({
+    id, icon,
+    get name() { return nm(); },
+    get text() { return tx(); },
+    valuePerPoint, perPoint,
+  });
+  const FOX_SPARK = { kind: 'foxfireSmall', speed: 520, radius: 5, range: 720, homing: 7, element: 'spirit' }; // wie classes.js foxspirit.tails.extraShot
+  const FOX_CONFUSE = { duration: 2, eliteFactor: 0.5, hit: 10, every: 1, seekRange: 320, bossSlow: { factor: 0.6, duration: 1 } }; // wie Mondbann (abilities.js), Dauer 2 s
+
+  const foxspirit = [
+    {
+      id: 'foxfire', icon: '🔷', color: '#5fe6ff',
+      get name() { return G.t('talentTree.foxfire.name'); },
+      get description() { return G.t('talentTree.foxfire.text'); },
+      tiers: [
+        [
+          FP('ff_sparkStrike', () => G.t('talent.ffSparkStrike.name'), () => G.t('talent.ffSparkStrike.text'), '✨', 2, stat('spiritDamage', 0.02)),
+          FP('ff_burnGlow', () => G.t('talent.ffBurnGlow.name'), () => G.t('talent.ffBurnGlow.text'), '🔷', 5, stat('burnDamage', 0.05)),
+        ],
+        [
+          FT('ff_sparkRain', () => G.t('talent.ffSparkRain.name'), () => G.t('talent.ffSparkRain.text'), '🌠', { effects: [{ on: 'basicAttack', if: { chance: 0.15 }, do: { type: 'projectile', ofBasic: 0.5, spec: FOX_SPARK } }] }),
+          FT('ff_emberMantle', () => G.t('talent.ffEmberMantle.name'), () => G.t('talent.ffEmberMantle.text'), '🛡️', { conditional: [{ if: { enemiesNear: { radius: 200, status: 'burn', min: 1 } }, stats: { damageTaken: -0.08 } }] }),
+          FT('ff_burningPrey', () => G.t('talent.ffBurningPrey.name'), () => G.t('talent.ffBurningPrey.text'), '💧', { effects: [{ on: 'kill', if: { targetStatus: 'burn' }, do: { type: 'mana', amount: 5 } }] }),
+        ],
+        [
+          FP('ff_flicker', () => G.t('talent.ffFlicker.name'), () => G.t('talent.ffFlicker.text'), '🕯️', 3, { critMods: [{ if: { targetStatus: 'burn' }, add: 0.03 }] }),
+          FP('ff_wideGlow', () => G.t('talent.ffWideGlow.name'), () => G.t('talent.ffWideGlow.text'), '⭕', 4, { abilityMods: [{ target: 'spiritEmber', mult: { pulseRadius: 0.04 } }] }),
+        ],
+        [
+          FT('ff_willoRing', () => G.t('talent.ffWilloRing.name'), () => G.t('talent.ffWilloRing.text'), '🔆', { grants: 'willoRing' }),
+          FT('ff_swiftFur', () => G.t('talent.ffSwiftFur.name'), () => G.t('talent.ffSwiftFur.text'), '🧣', { effects: [{ on: 'cast', if: { ability: 'foxTrail' }, do: { type: 'shield', fraction: 0.06, duration: 5 } }] }),
+          FT('ff_glimmerTrail', () => G.t('talent.ffGlimmerTrail.name'), () => G.t('talent.ffGlimmerTrail.text'), '〰️', { abilityMods: [{ target: 'foxTrail', add: { trailDuration: 1, trailRadius: 10 } }] }),
+        ],
+        [
+          FP('ff_smolder', () => G.t('talent.ffSmolder.name'), () => G.t('talent.ffSmolder.text'), '🌫️', 3, stat('burnDamage', 0.03)),
+          FP('ff_blaze', () => G.t('talent.ffBlaze.name'), () => G.t('talent.ffBlaze.text'), '⏱️', 3, { abilityMods: [{ target: 'foxTrail', mult: { cooldown: -0.03 } }] }),
+        ],
+        [
+          FT('ff_willoSwarm', () => G.t('talent.ffWilloSwarm.name'), () => G.t('talent.ffWilloSwarm.text'), '🌟', { effects: [{ on: 'basicAttack', every: 5, do: { type: 'projectile', count: 3, spread: 40, ofBasic: 0.6, spec: FOX_SPARK } }] }),
+          FT('ff_burnStack', () => G.t('talent.ffBurnStack.name'), () => G.t('talent.ffBurnStack.text'), '🔹', {
+            stats: { burnStacks: 4 },
+            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 4 } }, do: [{ type: 'explode', radius: 90, damage: 70, element: 'spirit', color: '#5fe6ff' }, { type: 'clearStatus', status: 'burn' }] }],
+          }),
+          FT('ff_longGlow', () => G.t('talent.ffLongGlow.name'), () => G.t('talent.ffLongGlow.text'), '🕯️', { abilityMods: [{ target: 'spiritEmber', add: { duration: 6 }, mult: { pulseRadius: 0.2, cooldown: 0.3 } }] }), // healMax bleibt unverändert
+          FT('ff_willoStorm', () => G.t('talent.ffWilloStorm.name'), () => G.t('talent.ffWilloStorm.text'), '🌀', {
+            ultimate: true, variantOf: 'foxAwaken',
+            abilityMods: [{ target: 'foxAwaken', add: { duration: 2, basicOverride: { count: 2 } } }],
+            effects: [{ on: 'interval', every: 1.2, if: { buff: 'foxAwaken' }, do: { type: 'nova', radius: 160, damage: 30, element: 'spirit', effects: { burn: { dps: 10, duration: 2 } }, fx: 'brushRing', color: '#5fe6ff' } }],
+          }),
+        ],
+      ],
+    },
+    {
+      id: 'trickery', icon: '🌙', color: '#c9d4ff',
+      get name() { return G.t('talentTree.trickery.name'); },
+      get description() { return G.t('talentTree.trickery.text'); },
+      tiers: [
+        [
+          FP('tr_moonWeb', () => G.t('talent.trMoonWeb.name'), () => G.t('talent.trMoonWeb.text'), '🕸️', 4, stat('confuseDuration', 0.04)),
+          FP('tr_nimblePaws', () => G.t('talent.trNimblePaws.name'), () => G.t('talent.trNimblePaws.text'), '🐾', 2, stat('moveSpeed', 0.02)),
+        ],
+        [
+          FT('tr_confusedHate', () => G.t('talent.trConfusedHate.name'), () => G.t('talent.trConfusedHate.text'), '🎯', { damageMods: [{ if: { targetStatus: 'confuse' }, mult: 1.15 }] }),
+          FT('tr_mistFur', () => G.t('talent.trMistFur.name'), () => G.t('talent.trMistFur.text'), '🌫️', { effects: [{ on: 'damaged', if: { chance: 0.1 }, do: { type: 'block', text: 'Abgewehrt!' } }] }),
+          FT('tr_moonHarvest', () => G.t('talent.trMoonHarvest.name'), () => G.t('talent.trMoonHarvest.text'), '💧', { effects: [{ on: 'kill', if: { targetStatus: 'confuse' }, do: { type: 'mana', amount: 3 } }] }),
+        ],
+        [
+          FP('tr_deepConfusion', () => G.t('talent.trDeepConfusion.name'), () => G.t('talent.trDeepConfusion.text'), '🌀', 5, { abilityMods: [{ target: 'moonBan', mult: { 'effects.confuse.hit': 0.05 } }] }),
+          FP('tr_longNight', () => G.t('talent.trLongNight.name'), () => G.t('talent.trLongNight.text'), '🌃', 2, { abilityMods: [{ target: 'moonBan', mult: { cooldown: -0.02 } }] }),
+        ],
+        [
+          FT('tr_mirage', () => G.t('talent.trMirage.name'), () => G.t('talent.trMirage.text'), '🪞', {
+            grants: 'foxMirage',
+            effects: [{ on: 'allyExpired', if: { allyDef: 'foxMirage' }, do: { type: 'explode', at: 'ally', radius: 140, damage: 90, element: 'spirit', color: '#9fe9f5' } }],
+          }),
+          FT('tr_afterimage', () => G.t('talent.trAfterimage.name'), () => G.t('talent.trAfterimage.text'), '👻', { effects: [{ on: 'cast', if: { ability: 'foxTrail' }, do: { type: 'invulnerable', duration: 0.6 } }] }),
+          FT('tr_moonPath', () => G.t('talent.trMoonPath.name'), () => G.t('talent.trMoonPath.text'), '🛤️', { abilityMods: [{ target: 'foxTrail', add: { cooldown: -2 } }] }),
+        ],
+        [
+          FP('tr_denseFog', () => G.t('talent.trDenseFog.name'), () => G.t('talent.trDenseFog.text'), '☁️', 4, { abilityMods: [{ target: 'moonBan', mult: { radius: 0.04 } }] }),
+          FP('tr_masterDeception', () => G.t('talent.trMasterDeception.name'), () => G.t('talent.trMasterDeception.text'), '🎭', 3, stat('abilityDamage', 0.03)),
+        ],
+        [
+          FT('tr_contagiousMadness', () => G.t('talent.trContagiousMadness.name'), () => G.t('talent.trContagiousMadness.text'), '😵', { effects: [{ on: 'enemyDeath', if: { targetStatus: 'confuse' }, do: { type: 'explode', at: 'target', radius: 120, damage: 0, effects: { confuse: FOX_CONFUSE }, color: '#c9d4ff' } }] }),
+          FT('tr_mirroredLight', () => G.t('talent.trMirroredLight.name'), () => G.t('talent.trMirroredLight.text'), '🌗', { effects: [{ on: 'cast', if: { ability: 'moonBan' }, do: { type: 'recast', damageMult: 0.6 } }] }),
+          FT('tr_mistForm', () => G.t('talent.trMistForm.name'), () => G.t('talent.trMistForm.text'), '👤', { effects: [{ on: 'cast', if: { ability: 'foxTrail' }, do: { type: 'invisible', duration: 2 } }] }),
+          FT('tr_thousandMirages', () => G.t('talent.trThousandMirages.name'), () => G.t('talent.trThousandMirages.text'), '🪞', {
+            ultimate: true, variantOf: 'foxAwaken',
+            abilityMods: [{ target: 'foxAwaken', add: { duration: 2 } }],
+            effects: [
+              { on: 'interval', every: 1.5, if: { buff: 'foxAwaken' }, do: { type: 'conjure', def: 'foxMirageSmall', count: 1, duration: 3, at: 'player', offset: 110 } },
+              { on: 'allyExpired', if: { allyDef: 'foxMirageSmall' }, do: { type: 'explode', at: 'ally', radius: 100, damage: 60, element: 'spirit', color: '#9fe9f5' } },
+            ],
+          }),
+        ],
+      ],
+    },
+    {
+      id: 'awakening', icon: '🦊', color: '#9fe9f5',
+      get name() { return G.t('talentTree.awakening.name'); },
+      get description() { return G.t('talentTree.awakening.text'); },
+      tiers: [
+        [
+          FP('aw_spiritHunger', () => G.t('talent.awSpiritHunger.name'), () => G.t('talent.awSpiritHunger.text'), '🌙', 4, { stats: { tailEnergy: 0.04 } }),
+          FP('aw_patientCharge', () => G.t('talent.awPatientCharge.name'), () => G.t('talent.awPatientCharge.text'), '⌛', 4, { abilityMods: [{ target: 'spiritOrb', mult: { chargeTime: -0.04 } }] }),
+        ],
+        [
+          FT('aw_tailStrike', () => G.t('talent.awTailStrike.name'), () => G.t('talent.awTailStrike.text'), '🌀', { abilityMods: [{ target: 'tailWhip', add: { hits: 1 } }] }),
+          FT('aw_roarShield', () => G.t('talent.awRoarShield.name'), () => G.t('talent.awRoarShield.text'), '🛡️', { effects: [{ on: 'cast', if: { ability: 'foxRoar' }, do: { type: 'shield', fraction: 0.1, duration: 5 } }] }),
+          FT('aw_tailHead', () => G.t('talent.awTailHead.name'), () => G.t('talent.awTailHead.text'), '🏁', { stats: { tailStart: 1 } }),
+        ],
+        [
+          FP('aw_moonOrb', () => G.t('talent.awMoonOrb.name'), () => G.t('talent.awMoonOrb.text'), '🌕', 8, { abilityMods: [{ target: 'spiritOrb', mult: { damage: 0.08, splashRadius: 0.03 } }] }),
+          FP('aw_tailSwirl', () => G.t('talent.awTailSwirl.name'), () => G.t('talent.awTailSwirl.text'), '💫', 4, { abilityMods: [{ target: 'tailWhip', mult: { range: 0.04 } }, { target: 'foxRoar', mult: { range: 0.04 } }] }),
+        ],
+        [
+          FT('aw_heavyOrb', () => G.t('talent.awHeavyOrb.name'), () => G.t('talent.awHeavyOrb.text'), '💠', {
+            abilityMods: [{ target: 'spiritOrb', add: { onImpact: { type: 'zone', at: 'point', radius: 110, duration: 3, interval: 0.5, damage: 8, element: 'spirit', effects: { burn: { dps: 10, duration: 2 } }, visual: 'ice', color: '#5fe6ff' } } }],
+          }),
+          FT('aw_tailMantle', () => G.t('talent.awTailMantle.name'), () => G.t('talent.awTailMantle.text'), '🧥', { effects: [{ on: 'cast', if: { ability: 'foxAwaken' }, do: { type: 'shield', fraction: 0.25, duration: 8 } }] }),
+          FT('aw_afterglow', () => G.t('talent.awAfterglow.name'), () => G.t('talent.awAfterglow.text'), '✨', { abilityMods: [{ target: 'foxAwaken', add: { tailsAfter: 2 } }] }),
+        ],
+        [
+          FP('aw_longTransform', () => G.t('talent.awLongTransform.name'), () => G.t('talent.awLongTransform.text'), '⏳', 0.25, { abilityMods: [{ target: 'foxAwaken', add: { duration: 0.25 } }] }),
+          FP('aw_awakenedPower', () => G.t('talent.awAwakenedPower.name'), () => G.t('talent.awAwakenedPower.text'), '⚡', 3, { conditional: [{ if: { buff: 'foxAwaken' }, stats: { damage: 0.03 } }] }),
+        ],
+        [
+          FT('aw_stormTails', () => G.t('talent.awStormTails.name'), () => G.t('talent.awStormTails.text'), '🌩️', { effects: [{ on: 'tailGained', do: { type: 'nova', radius: 140, damage: 40, element: 'spirit', fx: 'brushRing', color: '#5fe6ff' } }] }),
+          FT('aw_boundMoon', () => G.t('talent.awBoundMoon.name'), () => G.t('talent.awBoundMoon.text'), '🌑', { abilityMods: [{ target: 'spiritOrb', add: { tailMax: -4 }, mult: { damage: 1.6, cooldown: 0.5 } }] }),
+          FT('aw_earlyMoonrise', () => G.t('talent.awEarlyMoonrise.name'), () => G.t('talent.awEarlyMoonrise.text'), '🌅', { abilityMods: [{ target: 'foxAwaken', add: { tailMin: -2, tailMax: -2, duration: -3 } }] }),
+          FT('aw_moonEclipse', () => G.t('talent.awMoonEclipse.name'), () => G.t('talent.awMoonEclipse.text'), '🌘', {
+            ultimate: true, variantOf: 'foxAwaken',
+            abilityMods: [{ target: 'foxAwaken', add: { duration: 2, cooldownRate: 0.25, sky: 'eclipse' } }], // 4c: 0.5 → 0.25
+            effects: [{ on: 'interval', every: 1, if: { buff: 'foxAwaken' }, do: { type: 'statusAll', effects: { slow: { factor: 0.65, duration: 1.2 } } } }],
+          }),
+        ],
+      ],
+    },
+  ];
+
   function deepFreeze(obj) {
     Object.freeze(obj);
     for (const key of Object.keys(obj)) {
@@ -952,14 +1103,15 @@
     return obj;
   }
 
-  const byClass = { mage, warrior, ranger, necromancer, beastmaster };
+  const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit };
 
   // Ultimative als weitere Wahl auf der Schlüsselstein-Ebene jedes Baums (id „<baum>_ultimate“, steht in Spielständen).
   // Nur für Klassen mit Eintrag in abilityData.ultimates – neue Klassen bekommen sie damit automatisch.
+  // Ausnahme innate (Grund-Ultimative ohne Talent, Geistfüchsin): ihre Ultimativ-Talente sind Varianten (eigene Talente, Teil 4).
   const ultimates = (G.abilityData && G.abilityData.ultimates) || {};
   for (const classId of Object.keys(byClass)) {
     const u = ultimates[classId];
-    if (!u) continue;
+    if (!u || u.innate) continue;
     for (const tree of byClass[classId]) {
       tree.tiers.forEach((list, i) => {
         if (tiers[i].kind === 'keystone') {

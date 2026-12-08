@@ -9,6 +9,9 @@
 //   dash        Rolle in Laufrichtung (unverwundbar, nächster Angriff kritisch)
 //   buff        Stärkung für eine Dauer (Schaden, Tempo, Schadensreduktion, Lebensraub, geteilte Schüsse, Markierungen)
 //   field       ortsfestes Feld mit Schockwelle, Wirkung im Kreis und Schlag am Ende (Banner)
+// Zusätze für alle Typen (0.5 C Teil 2): Aufladen (chargeTime, chargeMoveMult – erst nach der Ladezeit gewirkt, erneut drücken
+// bricht ab), Schweife verbrauchen (tailMin/tailMax/tailMult/tailsAfter über SpiritTails.spend). Verwandlung ist ein buff
+// (Bestienform, Erwachen): basicOverride (inherit), transformScale/transformForm, abilitySet, cooldownRate.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -17,6 +20,30 @@
   // Diese Bausteine werden nicht wiederholt/verstärkt kopiert (Bewegung, Stärkung, Beschwörung, Umschalten)
   const REPEAT_EXCLUDED = { summon: true, buff: true, dash: true, leap: true, command: true, toggle: true, sacrifice: true, field: true };
   const FIELD_TICK = 0.25; // so oft frischt ein Feld die Verlangsamung auf
+  const BRUSH_RING_LIFE = 0.55; // Pinselstrich-Ring (Irrlichterkreis, Sturmschweife, Irrlichtsturm): Dauer in s
+  const INT_FIELDS = { hits: true, count: true, ticks: true, jumps: true }; // perTail.add rundet diese ab
+  // Zonen ohne Ring/Partikel/Klang je Treffer (Dauerflächen)
+  const QUIET_ZONES = { whirl: true, void: true, arrows: true, foxTrail: true, moon: true };
+
+  // Blatt eines Werts für Schlüssel wie 'damage' oder 'projectile.splashRadius' (wie Talent-Mods in skillTree.js).
+  // Verschachtelte Objekte werden kopiert – nur beim Wirken auf einer Kopie benutzt, nie je Bild.
+  const _leaf = { o: null, k: '' };
+  function leafOf(s, key) {
+    if (key.indexOf('.') < 0) {
+      _leaf.o = s;
+      _leaf.k = key;
+      return _leaf;
+    }
+    const parts = key.split('.');
+    let o = s;
+    for (let i = 0; i < parts.length - 1; i++) {
+      o[parts[i]] = Object.assign({}, o[parts[i]] || {});
+      o = o[parts[i]];
+    }
+    _leaf.o = o;
+    _leaf.k = parts[parts.length - 1];
+    return _leaf;
+  }
 
   class AbilitySystem {
     constructor({ player, combat, enemySystem, world, skillTree, data }) {
@@ -32,6 +59,7 @@
       this.buffs = [];       // { id, stats, remaining, color }
       this.beam = null;      // { stats, ticksLeft, tickTimer, color }
       this.fields = [];      // { id, stats, x, y, remaining, extended, age, tick, color, slow }
+      this._brushSide = 1;   // Richtung des nächsten Pinselstrichs (Geistfüchsin, wechselt je Schlag)
       this.motion = null;    // { type, t, duration, fromX, fromY, toX, toY, stats }
 
       this.zones = new G.Pool(
@@ -59,6 +87,9 @@
       this.charges = {};     // Fähigkeits-id → verfügbare Aufladungen (nur Fähigkeiten mit charges > 1)
       this.toggles = {};     // Fähigkeits-id → { stats, timer } solange eine Umschalt-Fähigkeit an ist
       this.empower = null;   // { damageMult, free } – nächster Zauber verstärkt (Talente)
+      this.tails = null;     // optional: G.SpiritTails (Geistfüchsin: Werte je Schweif, def.perTail)
+      this.charging = null;  // Aufladen läuft: zeigt auf _charge (id, def, t, time, moveMult, spend), sonst null
+      this._charge = { id: '', def: null, t: 0, time: 0, moveMult: 1, spend: 0 };
       this._castCtx = { def: null, stats: null, fromX: 0, fromY: 0, toX: 0, toY: 0, aimX: 0, aimY: 0 };
     }
 
@@ -97,6 +128,43 @@
       return s;
     }
 
+    // Werte je Schweif (Geistfüchsin, def.perTail): beim Wirken auf eine Kopie angewandt (keine Allokation je Bild).
+    // add: additiv je Schweif, ganzzahlige Felder abgerundet (Schläge 1 + Schweife ÷ 3); mult: Anteil je Schweif.
+    _withTails(def, stats) {
+      const pt = def.perTail;
+      const n = pt && this.tails ? this.tails.count : 0;
+      if (!n) return stats;
+      const s = Object.assign({}, stats);
+      this._tailMods(s, pt.add, pt.mult, n);
+      return s;
+    }
+
+    // add/mult je Schweif auf die Kopie s anwenden (Schlüssel mit Punkt für verschachtelte Werte, z. B. 'effects.confuse.duration')
+    _tailMods(s, add, mult, n) {
+      if (add) for (const k in add) {
+        const l = leafOf(s, k);
+        const v = (l.o[l.k] || 0) + add[k] * n;
+        l.o[l.k] = INT_FIELDS[l.k] ? Math.floor(v + 1e-6) : v;
+      }
+      if (mult) for (const k in mult) {
+        const l = leafOf(s, k);
+        if (typeof l.o[l.k] === 'number') l.o[l.k] *= 1 + mult[k] * n;
+      }
+    }
+
+    // Werte beim Wirken: Rang/Talente, je Schweif, feste Werte aus einer Verwandlung (abilitySet, z. B. Peitsche 4 Schläge)
+    _castStats(def, id) {
+      let s = this._withTails(def, this.skillTree.getAbilityStats(id));
+      const set = this.player.buffs.abilitySet && this.player.buffs.abilitySet[id];
+      if (set) s = Object.assign({}, s, set);
+      return s;
+    }
+
+    // Wie viele Schweife diese Fähigkeit jetzt verbrauchen würde (Anzeige an Figur/Fähigkeitsleiste)
+    tailSpendFor(stats) {
+      return stats.tailMax > 0 && this.tails ? Math.min(stats.tailMax, this.tails.count) : 0;
+    }
+
     // Talent „Arkanes Echo“: Fähigkeit kostenlos mit Schadensfaktor wiederholen (nur Schadensfähigkeiten)
     recast(def, stats, aim, mult) {
       if (!def || REPEAT_EXCLUDED[def.type] || this.player.dead) return false;
@@ -125,8 +193,17 @@
       // Fähigkeiten keine MIMO-Effekte mehr aus). Talent-Zonen lösen keine weiteren Talente aus.
       o.noProc = !!stats.noProc;
       o.abilityId = stats.abilityId || null; // für Talent-Bedingungen („nur Feuerball“)
+      o.shieldBreak = stats.shieldBreak || 0; // > 1: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       o.allyKind = '';
       o.splash = false;
+      o.repeat = false; // true = Dauerschaden (Puls, Flächen-Ticks, Strahl): nie Treffer-Stopp
+      return o;
+    }
+
+    // Wie _fillOpts, aber als Dauerschaden markiert (Treffer-Stopp nur bei Einzeltreffern, Stilblatt Abschnitt 16)
+    _repeatOpts(stats) {
+      const o = this._fillOpts(stats);
+      o.repeat = true;
       return o;
     }
 
@@ -186,7 +263,8 @@
       return out;
     }
 
-    // Gibt zurück: 'ok' | 'empty' | 'cooldown' | 'mana' | 'busy' | 'notarget' | 'dead'
+    // Gibt zurück: 'ok' | 'empty' | 'cooldown' | 'mana' | 'busy' | 'notarget' | 'dead' | 'tails' | 'cancel'
+    // Fähigkeiten mit chargeTime: 'ok' = Aufladen beginnt (Mana/Abklingzeit/Schweife erst beim Auslösen)
     tryCast(slot, aim) {
       const p = this.player;
       if (!p.classDef || p.dead) return 'dead';
@@ -194,6 +272,15 @@
       if (!id) return 'empty';
       if (this.motion) return 'busy';
       const def = this.data.byId[id];
+      // Aufladen läuft: dieselbe Taste bricht ab, jede andere Fähigkeit bricht ab und wird normal gewirkt
+      if (this.charging) {
+        const same = this.charging.id === id;
+        this._stopCharge();
+        if (same) {
+          this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.chargeCancel'), 'info');
+          return 'cancel';
+        }
+      }
       // Umschalt-Fähigkeit ausschalten: kostenlos, kurze Sperre gegen Doppeldruck
       if (def.type === 'toggle' && this.toggles[id]) {
         this.toggles[id] = null;
@@ -202,12 +289,36 @@
       }
       const max = this.maxCharges(id);
       if (max > 1 ? this.chargesFor(id) <= 0 : this.cooldownFor(id) > 0) return 'cooldown';
-      const stats = this.skillTree.getAbilityStats(id);
+      const stats = this._castStats(def, id);
+      if (!this._tailsReady(stats)) return 'tails';
       const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
       const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
       if (manaCost > p.mana) {
         this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.noMana'), 'info');
         return 'mana';
+      }
+      if (stats.chargeTime > 0) {
+        this._startCharge(def, stats);
+        return 'ok';
+      }
+      return this._commit(def, id, stats, aim, emp, manaCost);
+    }
+
+    // Pflicht-Schweife (tailMin, z. B. Erwachen nur bei 9) – sonst Hinweis
+    _tailsReady(stats) {
+      if (!(stats.tailMin > 0) || (this.tails && this.tails.count >= stats.tailMin)) return true;
+      if (this.onMessage) this.onMessage(G.t('msg.needTails', { count: stats.tailMin }));
+      return false;
+    }
+
+    // Wirken nach allen Prüfungen: Schweife verbrauchen (Werte je verbrauchtem Schweif), ausführen, Kosten und Abklingzeit
+    _commit(def, id, stats, aim, emp, manaCost) {
+      const p = this.player;
+      const max = this.maxCharges(id);
+      const spend = this.tailSpendFor(stats);
+      if (spend > 0 && stats.tailMult) {
+        stats = Object.assign({}, stats);
+        this._tailMods(stats, null, stats.tailMult, spend);
       }
       const ctx = this._castCtx;
       ctx.fromX = p.x;
@@ -218,6 +329,7 @@
         if (this.onMessage) this.onMessage(typeof result === 'string' ? result : G.t('msg.noTarget'));
         return 'notarget';
       }
+      if (this.tails && (spend > 0 || stats.tailsAfter !== undefined)) this.tails.spend(spend, stats.tailsAfter);
       if (emp) this.empower = null;
       p.mana -= manaCost;
       const cd = stats.cooldown * p.getCooldownMultiplier();
@@ -240,6 +352,59 @@
       return 'ok';
     }
 
+    // ---------- Aufladen (Baustein, z. B. Geistkugel) ----------
+
+    _startCharge(def, stats) {
+      const c = this._charge;
+      c.id = def.id;
+      c.def = def;
+      c.t = 0;
+      c.time = stats.chargeTime;
+      c.moveMult = stats.chargeMoveMult || 1;
+      c.spend = this.tailSpendFor(stats);
+      this.charging = c;
+      if (this.tails) this.tails.setPreview(c.spend, 0);
+      this._recomputeBuffs();
+      this._sound('tailGrow', 0.4);
+    }
+
+    _stopCharge() {
+      if (!this.charging) return;
+      this.charging = null;
+      if (this.tails) this.tails.setPreview(0, 0);
+      this._recomputeBuffs();
+    }
+
+    // Je Tick: Fortschritt, Partikel; fertig → auslösen. Kosten, Abklingzeit und Schweife werden erst jetzt geprüft.
+    _updateCharge(dt, aim) {
+      const c = this.charging;
+      if (!c) return;
+      const p = this.player;
+      c.t += dt;
+      if (c.t < c.time) {
+        if (this.tails) this.tails.setPreview(this.tails.count < c.spend ? this.tails.count : c.spend, c.t / c.time);
+        if (this.particles && Math.random() < dt * 30) {
+          const a = Math.random() * TAU;
+          const d = 30 + Math.random() * 20;
+          this.particles.emit('foxfire', p.x + Math.cos(a) * d, p.y + Math.sin(a) * d);
+        }
+        return;
+      }
+      const def = c.def;
+      const id = c.id;
+      this._stopCharge();
+      if (!this.skillTree.isEquipped(id) || this.cooldownFor(id) > 0) return;
+      const stats = this._castStats(def, id);
+      if (!this._tailsReady(stats)) return;
+      const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
+      const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
+      if (manaCost > p.mana) {
+        this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.noMana'), 'info');
+        return;
+      }
+      this._commit(def, id, stats, aim, emp, manaCost);
+    }
+
     _execute(def, stats, aim) {
       const p = this.player;
       const color = def.color;
@@ -251,7 +416,8 @@
           return this._castChain(stats, aim, color);
         case 'nova':
           this.combat.hitArea(p.x, p.y, stats.radius, this._damage(stats), this._fillOpts(stats));
-          this._spawnFx('ring', p.x, p.y, stats.radius, 0.4, color);
+          if (stats.fx) this.spawnFx(stats.fx, p.x, p.y, stats.radius, color); // z. B. Irrlichterkreis: Pinselstrich-Ring
+          else this._spawnFx('ring', p.x, p.y, stats.radius, 0.4, color);
           this._elementBurst(stats.element, p.x, p.y, stats.radius, 18);
           this._sound(stats.element === 'ice' ? 'crit' : 'explosion', 0.7);
           break;
@@ -359,8 +525,13 @@
         }
         case 'buff': {
           const existing = this.buffs.find((b) => b.id === def.id);
-          if (existing) existing.remaining = stats.duration;
-          else this.buffs.push({ id: def.id, stats, remaining: stats.duration, color });
+          if (existing) {
+            existing.remaining = stats.duration;
+            existing.trail = this._trailZone(stats); // neues Objekt: liegende Spur-Zonen behalten ihre Werte
+            existing.basic = this._basicFor(stats);
+          } else {
+            this.buffs.push({ id: def.id, stats, remaining: stats.duration, color, trailTimer: 0, pulseTimer: 0, trail: this._trailZone(stats), basic: this._basicFor(stats) });
+          }
           if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
           this._recomputeBuffs();
           this._spawnFx('ring', p.x, p.y, 60, 0.4, color);
@@ -386,6 +557,78 @@
         }
       }
       return true;
+    }
+
+    // Normalangriff während einer Verwandlung: basicOverride wie angegeben (Bestienform) oder mit inherit auf dem eigenen
+    // Grundangriff aufgebaut (Rang-Werte bleiben, Schaden × damageMult, Geschoss ergänzt) – einmal je Wirken
+    _basicFor(stats) {
+      const o = stats.basicOverride;
+      if (!o || !o.inherit) return o || null;
+      const p = this.player;
+      const base = p.skillTree && p.skillTree.classId === p.classId ? p.skillTree.getBasicAttack() : p.classDef.attack;
+      const out = Object.assign({}, base, o);
+      out.projectile = Object.assign({}, base.projectile, o.projectile);
+      out.damage = base.damage * (o.damageMult || 1);
+      return out;
+    }
+
+    // Werte der Bodenspur einer Stärkung (trailEvery …, z. B. Fuchsfährte) – einmal je Wirken, die Zonen eines Wirkens teilen sich das Objekt
+    _trailZone(stats) {
+      if (!stats.trailEvery) return null;
+      const z = {};
+      z.radius = stats.trailRadius;
+      z.damage = stats.damage || 0;
+      z.interval = stats.trailTick;
+      z.ticks = Math.max(1, Math.round(stats.trailDuration / stats.trailTick));
+      z.life = stats.trailDuration;
+      z.delay = 0;
+      z.count = 1;
+      z.visual = 'foxTrail';
+      z.effects = stats.effects || null;
+      z.element = stats.element;
+      z.abilityId = stats.abilityId;
+      z.source = 'ability';
+      return z;
+    }
+
+    // Stärkungen mit Spur (trailEvery) oder Puls (pulseInterval, z. B. Geistglut) – je Tick aus update()
+    _updateBuffEffects(b, dt) {
+      const s = b.stats;
+      const p = this.player;
+      if (b.trail) {
+        b.trailTimer -= dt;
+        if (b.trailTimer <= 0) {
+          b.trailTimer += s.trailEvery;
+          this._spawnZone(b.id, b.trail, p.x, p.y, 0, b.color);
+          if (this.particles) this.particles.emit('foxfire', p.x, p.y);
+        }
+      }
+      if (s.pulseInterval) {
+        b.pulseTimer -= dt;
+        if (b.pulseTimer > 0) return;
+        b.pulseTimer += s.pulseInterval;
+        this.combat.hitArea(p.x, p.y, s.pulseRadius, this._damage(s), this._repeatOpts(s));
+        if (s.healPerBurning) {
+          // Heilung je brennendem Gegner im Radius, gedeckelt je Puls
+          const list = this.enemySystem.enemies;
+          const r2 = s.pulseRadius * s.pulseRadius;
+          let n = 0;
+          for (let i = 0; i < list.length; i++) {
+            const e = list[i];
+            if (!e.alive || e.burnTime <= 0) continue;
+            const dx = e.x - p.x;
+            const dy = e.y - p.y;
+            if (dx * dx + dy * dy <= r2) n++;
+          }
+          if (n > 0) p.heal(p.maxHp * Math.min(s.healMax || Infinity, n * s.healPerBurning));
+        }
+        if (this.particles) {
+          for (let k = 0; k < 4; k++) {
+            const a = Math.random() * TAU;
+            this.particles.emit('foxfire', p.x + Math.cos(a) * s.pulseRadius, p.y + Math.sin(a) * s.pulseRadius);
+          }
+        }
+      }
     }
 
     _castChain(stats, aim, color) {
@@ -449,10 +692,19 @@
     _strike(id, stats, color) {
       const p = this.player;
       const kills = this.combat.hitArc(p.x, p.y, p.aimAngle, stats.range, (stats.arc * DEG) / 2, this._damage(stats), this._fillOpts(stats));
-      const fx = this._spawnFx('slash', p.x, p.y, stats.range, 0.22, color);
+      // Pinselstrich (0.5 C Teil 3, Geistfüchsin): brush 'sweep' ersetzt den Hieb, 'roar' kommt zur Schockwelle dazu
+      const fx = stats.brush === 'sweep' ? null : this._spawnFx(stats.fx === 'wave' ? 'wave' : 'slash', p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : 0.22, color);
       if (fx) {
         fx.angle = p.aimAngle;
         fx.arc = stats.arc * DEG;
+      }
+      if (stats.brush) {
+        const b = this._spawnFx(stats.brush === 'roar' ? 'brushRoar' : 'brush', p.x, p.y, stats.range, G.artStyle.feel.brush.life, color);
+        if (b) {
+          this._brushSide = -this._brushSide || 1; // Schläge wechseln die Richtung
+          b.angle = p.aimAngle;
+          b.arc = stats.arc * DEG * this._brushSide;
+        }
       }
       if (stats.resetOnKill && kills > 0) this.cooldowns[id] = 0;
     }
@@ -478,6 +730,14 @@
       this._recomputeBuffs();
     }
 
+    // Öffentliche Optik für Fähigkeiten und Talente (talentEffects nova fx): 'brushRing' = drei Pinselstriche laufen als Ring
+    // nach außen (Geistfüchsin, Stilblatt Abschnitt 13; unter den Gegnern, mit Zauberlicht in groundLight)
+    spawnFx(kind, x, y, radius, color) {
+      const f = this._spawnFx(kind, x, y, radius, kind === 'brushRing' ? BRUSH_RING_LIFE : 0.4, color);
+      if (f) f.angle = Math.random() * TAU;
+      return f;
+    }
+
     _spawnFx(kind, x, y, radius, duration, color) {
       const f = this.fx.acquire();
       if (!f) return null;
@@ -497,7 +757,8 @@
     update(dt, aim) {
       const p = this.player;
       // Talente können Abklingzeiten schneller laufen lassen (z. B. „Zeitkrümmung“)
-      const cdDt = dt * (1 + (p._talent ? p._talent('cooldownRate') : 0));
+      // Verwandlungen ebenso (cooldownRate der Stärkung, z. B. Erwachen: 1 = doppelt so schnell)
+      const cdDt = dt * (1 + (p._talent ? p._talent('cooldownRate') : 0) + (p.buffs.cooldownRate || 0));
       for (const id in this.cooldowns) {
         if (this.cooldowns[id] > 0) {
           this.cooldowns[id] = Math.max(0, this.cooldowns[id] - cdDt);
@@ -511,6 +772,7 @@
       }
       this._updateToggles(dt);
       while (this.castQueue.length > 0) this.tryCast(this.castQueue.shift(), aim);
+      if (!p.dead) this._updateCharge(dt, aim);
       if (p.dead) {
         this.clear();
         return;
@@ -536,6 +798,7 @@
       for (let i = this.buffs.length - 1; i >= 0; i--) {
         const b = this.buffs[i];
         b.remaining -= dt;
+        if (b.trail || b.stats.pulseInterval) this._updateBuffEffects(b, dt);
         if (b.remaining > 0) continue;
         this.buffs.splice(i, 1);
         if (b.stats.markOnHit && b.stats.strikeDamage) strike = b;
@@ -635,7 +898,7 @@
         t.timer -= dt;
         if (t.timer <= 0) {
           t.timer += s.interval;
-          this.combat.hitArea(p.x, p.y, s.radius, this._damage(s), this._fillOpts(s));
+          this.combat.hitArea(p.x, p.y, s.radius, this._damage(s), this._repeatOpts(s)); // Dauer-Fähigkeit: kein Treffer-Stopp
         }
       }
     }
@@ -687,8 +950,8 @@
         if (s.pull) this._pull(z, dt);
         z.tickTimer -= dt;
         if (z.tickTimer > 0) continue;
-        this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), this._fillOpts(s));
-        if (s.visual !== 'whirl' && s.visual !== 'void' && s.visual !== 'arrows') {
+        this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), s.ticks > 1 ? this._repeatOpts(s) : this._fillOpts(s));
+        if (!QUIET_ZONES[s.visual]) {
           this._spawnFx('ring', z.x, z.y, s.radius, 0.35, z.color);
           this._elementBurst(s.element, z.x, z.y, s.radius, 8);
           if (s.ticks <= 1 || z.ticksLeft === s.ticks) this._sound('explosion', 0.5);
@@ -734,7 +997,7 @@
       const s = b.stats;
       const x2 = p.x + Math.cos(p.aimAngle) * s.length;
       const y2 = p.y + Math.sin(p.aimAngle) * s.length;
-      this.combat.hitLine(p.x, p.y, x2, y2, s.width, this._damage(s), this._fillOpts(s));
+      this.combat.hitLine(p.x, p.y, x2, y2, s.width, this._damage(s), this._repeatOpts(s));
       b.ticksLeft--;
       b.tickTimer += s.interval;
       if (b.ticksLeft <= 0) this.beam = null;
@@ -753,8 +1016,11 @@
       out.beastSpeedMult = 1;
       out.beastScale = 1;
       out.aura = null;          // Leuchtfarbe um den Spieler (z. B. Schattenmonarch)
-      out.basicOverride = null; // Verwandlung: Normalangriff ersetzt (z. B. Talent „Bestienform“)
+      out.basicOverride = null; // Verwandlung: Normalangriff ersetzt (z. B. Talent „Bestienform“, Erwachen)
       out.transformScale = 1;
+      out.transformForm = null; // Verwandlung mit eigener Zeichnung der Klasse (z. B. 'foxAwaken')
+      out.abilitySet = null;    // feste Fähigkeitswerte während der Verwandlung (z. B. Peitsche immer 4 Schläge)
+      out.cooldownRate = 0;     // Abklingzeiten laufen schneller (+1 = doppelt so schnell)
       out.critChance = 0;
       out.shotCount = 1;        // jedes eigene Geschoss teilt sich (z. B. Jagdmond)
       out.shotSpread = 0;
@@ -772,8 +1038,11 @@
       let bossSouls = 0;
       for (let i = 0; i < this.buffs.length; i++) {
         const s = this.buffs[i].stats;
-        if (s.basicOverride) out.basicOverride = s.basicOverride;
+        if (s.basicOverride) out.basicOverride = this.buffs[i].basic || s.basicOverride;
         if (s.transformScale) out.transformScale = Math.max(out.transformScale, s.transformScale);
+        if (s.transformForm) out.transformForm = s.transformForm;
+        if (s.abilitySet) out.abilitySet = s.abilitySet;
+        if (s.cooldownRate) out.cooldownRate += s.cooldownRate;
         if (s.minionDamageMult) out.minionDamageMult *= s.minionDamageMult;
         if (s.minionSpeedMult) out.minionSpeedMult *= s.minionSpeedMult;
         if (s.beastDamageMult) out.beastDamageMult *= s.beastDamageMult;
@@ -796,6 +1065,7 @@
         }
         if (s.markOnHit) out.markOnHit = s.markOnHit;
       }
+      if (this.charging) out.moveSpeedMult *= this.charging.moveMult; // Aufladen: langsamer
       if (bossSouls > 0 && this.summons) this.summons.bossSoulTime = Math.max(this.summons.bossSoulTime, bossSouls);
       out.invulnerable = !!this.motion && (this.motion.type === 'leap' || !!this.motion.stats.invulnerable);
     }
@@ -814,6 +1084,8 @@
       this.beam = null;
       this.fields.length = 0;
       this.motion = null;
+      this.charging = null;
+      if (this.tails) this.tails.setPreview(0, 0);
       this.player.movementLocked = false;
       this.player.renderLift = 0;
       this._recomputeBuffs();
@@ -825,8 +1097,51 @@
     renderGround(ctx, camX, camY, viewW, viewH) {
       const list = this.zones.active;
       const t = performance.now() / 1000;
-      if (viewW) for (let i = 0; i < this.buffs.length; i++) if (this.buffs[i].stats.sky === 'moon') this._renderMoon(ctx, this.buffs[i], camX, camY, viewW, viewH);
+      if (viewW) {
+        for (let i = 0; i < this.buffs.length; i++) {
+          const sky = this.buffs[i].stats.sky; // 'moon' (Jagdmond) | 'eclipse' (Mondfinsternis, Variante des Neunschwanz-Erwachens)
+          if (sky === 'moon' || sky === 'eclipse') this._renderMoon(ctx, this.buffs[i], camX, camY, viewW, viewH, sky === 'eclipse');
+        }
+      }
       for (let i = 0; i < this.fields.length; i++) if (this.fields[i].stats.visual === 'banner') this._renderBanner(ctx, this.fields[i], t);
+      // Puls-Auren (z. B. Geistglut): durchsichtige Fläche mit klarem Rand, unter den Gegnern
+      for (let i = 0; i < this.buffs.length; i++) {
+        const b = this.buffs[i];
+        if (!b.stats.pulseRadius) continue;
+        const p = this.player;
+        const ha = G.enemyVisuals.hexAlpha;
+        const pr = b.stats.pulseRadius;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, pr, 0, TAU);
+        ctx.fillStyle = ha(b.color, 0.08 + 0.04 * Math.sin(t * 5));
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = ha(b.color, 0.75);
+        ctx.stroke();
+        // ab 7 Schweifen kreisende Glutfunken (nur Optik)
+        if (this.tails && this.tails.count >= 7) {
+          ctx.fillStyle = ha('#dffbff', 0.9);
+          for (let k = 0; k < 6; k++) {
+            const a = t * 1.6 + (TAU * k) / 6;
+            ctx.beginPath();
+            ctx.arc(p.x + Math.cos(a) * pr * 0.92, p.y + Math.sin(a) * pr * 0.92, 2.5, 0, TAU);
+            ctx.fill();
+          }
+        }
+      }
+      // Aufladen (z. B. Geistkugel): Ring zieht sich um den Spieler zusammen, voller Kreis = gleich fertig
+      if (this.charging) {
+        const c = this.charging;
+        const p = this.player;
+        const k = Math.min(1, c.t / c.time);
+        const col = c.def.color;
+        G.drawKit.ring(ctx, p.x, p.y, 58 - 30 * k, col, 0.35 + 0.5 * k, 2.5);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 62, -Math.PI / 2, -Math.PI / 2 + k * TAU);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = G.drawKit.rgba('#dffbff', 0.85);
+        ctx.stroke();
+      }
       // Umschalt-Auren (z. B. Frostwirbel): kreisende Bögen um den Spieler
       for (const id in this.toggles) {
         const tg = this.toggles[id];
@@ -972,6 +1287,48 @@
             ctx.stroke();
             break;
           }
+          case 'moon': {
+            // Mondbann: blasser Mondlichtkreis (durchsichtig, unter den Gegnern), klarer Rand und kreisende Sicheln.
+            // Nie gestrichelt (gestrichelter Ring = Verbündete, Stilblatt 11.2); verblasst zum Ende
+            const K = G.drawKit;
+            const fade = s.ticks > 0 ? Math.min(1, z.ticksLeft / s.ticks + 0.3) : 1;
+            K.circlePath(ctx, z.x, z.y, r);
+            ctx.fillStyle = K.rgba(z.color, (0.1 + 0.03 * Math.sin(t * 3)) * fade);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = K.rgba(z.color, 0.85 * fade);
+            ctx.stroke();
+            K.ring(ctx, z.x, z.y, r - 7, '#ffffff', 0.3 * fade, 1.5);
+            ctx.fillStyle = K.rgba('#eef2ff', 0.8 * fade);
+            for (let k = 0; k < 5; k++) {
+              const a = t * 0.9 + (TAU * k) / 5;
+              K.crescentPath(ctx, z.x + Math.cos(a) * r * 0.72, z.y + Math.sin(a) * r * 0.72, 7, a + Math.PI / 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = K.rgba('#eef2ff', 0.4 * fade);
+            K.crescentPath(ctx, z.x, z.y, 17, -0.6);
+            ctx.fill();
+            break;
+          }
+          case 'foxTrail': {
+            // Fuchsfährte: schwacher Schein (viele Stücke überlappen) + Pfotenabdruck aus Fuchsfeuer, verblasst bis zum Ende
+            const fade = s.ticks > 0 ? z.ticksLeft / s.ticks : 0;
+            ctx.beginPath();
+            ctx.arc(z.x, z.y, r * (0.7 + 0.3 * fade), 0, TAU);
+            ctx.fillStyle = ha(z.color, 0.02 + 0.05 * fade);
+            ctx.fill();
+            ctx.fillStyle = ha('#dffbff', 0.25 + 0.6 * fade);
+            ctx.beginPath();
+            ctx.arc(z.x, z.y + 2, 4.2, 0, TAU);
+            ctx.moveTo(z.x - 3.3, z.y - 4.5);
+            ctx.arc(z.x - 5.2, z.y - 4.5, 1.9, 0, TAU);
+            ctx.moveTo(z.x + 1.9, z.y - 7);
+            ctx.arc(z.x, z.y - 7, 1.9, 0, TAU);
+            ctx.moveTo(z.x + 7.1, z.y - 4.5);
+            ctx.arc(z.x + 5.2, z.y - 4.5, 1.9, 0, TAU);
+            ctx.fill();
+            break;
+          }
           default:
             ctx.beginPath();
             ctx.arc(z.x, z.y, r, 0, TAU);
@@ -983,16 +1340,39 @@
     }
 
     // Jagdmond: nachtblauer Schleier und großer, blasser Mond oben im Bild – unter Gegnern, Vorwarnungen und Beute-Text
-    _renderMoon(ctx, b, x, y, w, h) {
+    // eclipse (Mondfinsternis): dunklerer Himmel, eine dunkle Scheibe schiebt sich vor den Mond, goldener Lichtkranz
+    _renderMoon(ctx, b, x, y, w, h, eclipse) {
       const k = Math.min(1, (b.stats.duration - b.remaining) / 0.6, b.remaining / 0.5);
       if (k <= 0) return;
       ctx.save();
       ctx.globalAlpha = k;
-      ctx.fillStyle = 'rgba(14, 24, 70, 0.3)';
+      ctx.fillStyle = eclipse ? 'rgba(8, 10, 34, 0.38)' : 'rgba(14, 24, 70, 0.3)';
       ctx.fillRect(x, y, w, h);
       const r = Math.min(150, Math.min(w, h) * 0.2);
       const mx = x + w * 0.5;
       const my = y + h * 0.2 + (1 - k) * 60;
+      if (eclipse) {
+        // kleiner und durchsichtig: Gegner unter der Scheibe bleiben lesbar (art-director/Bildprüfung C Teil 4b)
+        const er = r * 0.6;
+        ctx.beginPath();
+        ctx.arc(mx, my - r * 0.3, er * 1.3, 0, TAU);
+        ctx.fillStyle = 'rgba(224, 176, 74, 0.08)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mx, my - r * 0.3, er * 1.05, 0, TAU);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(224, 176, 74, 0.6)';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mx, my - r * 0.3, er, 0, TAU);
+        ctx.fillStyle = 'rgba(6, 8, 22, 0.32)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(201, 212, 255, 0.45)';
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
       ctx.beginPath();
       ctx.arc(mx, my, r * 1.35, 0, TAU);
       ctx.fillStyle = 'rgba(201, 220, 255, 0.07)';
@@ -1125,6 +1505,16 @@
           ctx.lineWidth = 2;
           ctx.strokeStyle = ha(f.color, 0.9 * (1 - k));
           ctx.stroke();
+        } else if (f.kind === 'brush') { // Pinselstrich unter den Gegnern (eigene Effekte, Stilblatt Abschnitt 13)
+          G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * 0.85, f.arc, G.artStyle.feel.brush.width, k, f.color);
+        } else if (f.kind === 'brushRoar') { // zwei Striche laufen nach außen
+          const w = G.artStyle.feel.brush.width;
+          G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * (0.45 + 0.2 * k), f.arc, w, k, f.color);
+          if (k > 0.15) G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * (0.75 + 0.2 * k), f.arc * 1.1, w * 1.2, (k - 0.15) / 0.85, f.color);
+        } else if (f.kind === 'brushRing') { // drei Pinselstriche laufen als Ring nach außen (Irrlichterkreis)
+          const w = G.artStyle.feel.brush.width * 1.2;
+          const r = f.radius * (0.3 + 0.7 * (1 - (1 - k) * (1 - k)));
+          for (let j = 0; j < 3; j++) G.drawKit.brushStroke(ctx, f.x, f.y, f.angle + (j * TAU) / 3 + k * 1.2, r, TAU / 3.2, w, k, f.color);
         }
       }
     }
@@ -1169,7 +1559,7 @@
       const fx = this.fx.active;
       for (let i = 0; i < fx.length; i++) {
         const f = fx[i];
-        if (f.kind === 'groundRing' || f.kind === 'pillar') continue; // schon in renderGround
+        if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'brush' || f.kind === 'brushRoar' || f.kind === 'brushRing') continue; // schon in renderGround
         const k = f.time / f.duration;
         ctx.globalAlpha = 1 - k;
         if (f.kind === 'ring') {
@@ -1192,6 +1582,23 @@
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.radius, f.angle - f.arc / 2, f.angle + f.arc / 2);
           ctx.stroke();
+        } else if (f.kind === 'wave') {
+          // Schockwelle im Kegel (Fuchsgebrüll): drei Bögen laufen nach außen, Fläche fast durchsichtig
+          const half = f.arc / 2;
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
+          ctx.arc(f.x, f.y, f.radius * (0.35 + 0.65 * k), f.angle - half, f.angle + half);
+          ctx.closePath();
+          ctx.fillStyle = ha(f.color, 0.2 * (1 - k * 0.5));
+          ctx.fill();
+          for (let j = 0; j < 3; j++) {
+            const rr = f.radius * Math.min(1, 0.2 + k * 0.9 + j * 0.12);
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, rr, f.angle - half, f.angle + half);
+            ctx.lineWidth = 5 - j * 1.4;
+            ctx.strokeStyle = j === 0 ? '#dffbff' : f.color;
+            ctx.stroke();
+          }
         } else if (f.kind === 'chain' && f.pointCount > 1) {
           ctx.lineWidth = 3;
           ctx.strokeStyle = f.color;

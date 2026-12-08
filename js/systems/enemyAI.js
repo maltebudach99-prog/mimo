@@ -539,6 +539,14 @@
       if (e.slowTime <= 0) e.slowFactor = 1;
     }
     if (e.frozenTime > 0) e.frozenTime -= dt;
+    if (e.confuseTime > 0) {
+      e.confuseTime -= dt;
+      if (e.confuseTime <= 0) {
+        e.confuseTime = 0;
+        e.confuseHit = 0;
+        e.confuseFoe = null;
+      }
+    }
     // Markierungen/Flüche aus Talenten laufen ab
     if (e.markCount > 0) {
       let changed = false;
@@ -559,7 +567,7 @@
         const leech = p && p._talent ? p._talent('bleedLeech') : 0;
         if (leech > 0) p.heal(e.bleedDps * dt * leech);
       }
-      e.hp -= dmg;
+      e.hp -= e.absorb(dmg); // Schild der Entfesselten zuerst
       e.dotAccum += dmg;
       e.dotTextTimer -= dt;
       if (e.dotTextTimer <= 0 && e.dotAccum >= 1) {
@@ -574,6 +582,63 @@
       }
     }
     return false;
+  }
+
+  // ---------- Verwirrung (Baustein seit 0.5 C Teil 2, Werte am Gegner aus Enemy._confuse) ----------
+
+  // Nächster lebender Gegner im Umkreis (ohne sich selbst und Hindernisse); alle 0,4 s neu gesucht
+  function findConfuseFoe(e, sys) {
+    const list = sys.enemies;
+    const r2 = e.confuseRange * e.confuseRange;
+    let best = null;
+    let bestD = r2;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o === e || !o.alive || o.def.prop) continue;
+      const dx = o.x - e.x;
+      const dy = o.y - e.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD) {
+        bestD = d2;
+        best = o;
+      }
+    }
+    e.confuseFoe = best;
+    e.confuseFoeSerial = best ? best.serial : 0;
+  }
+
+  // Läuft zum Opfer und schlägt alle confuseEvery s zu (Schaden confuseHit, ohne Talente/Lebensraub/Schweif-Energie).
+  // Kein Opfer: torkelt auf der Stelle. Spieler und Verbündete werden in dieser Zeit nicht angegriffen.
+  function updateConfused(e, dt, sys) {
+    e.confuseSeek -= dt;
+    let foe = e.confuseFoe;
+    if (!foe || !foe.alive || foe.serial !== e.confuseFoeSerial || e.confuseSeek <= 0) {
+      e.confuseSeek = 0.4;
+      findConfuseFoe(e, sys);
+      foe = e.confuseFoe;
+    }
+    if (e.confuseTimer > 0) e.confuseTimer -= dt;
+    if (!foe) {
+      e.facing += dt * 4; // torkeln
+      return;
+    }
+    const dx = foe.x - e.x;
+    const dy = foe.y - e.y;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    e.facing = Math.atan2(dy, dx);
+    const reach = e.radius + foe.radius + 6;
+    if (dist > reach) {
+      const step = Math.min(dist - reach, e.speed * e.slowFactor * dt);
+      e.x += (dx / dist) * step;
+      e.y += (dy / dist) * step;
+      return;
+    }
+    if (e.confuseTimer > 0 || e.confuseHit <= 0 || foe.invulnTime > 0) return;
+    e.confuseTimer = e.confuseEvery;
+    const amount = Math.round(e.confuseHit);
+    foe.takeDamage(amount, 1);
+    if (sys.showText) sys.showText(foe.x, foe.y - foe.radius - 6, String(amount), 'dot');
+    if (sys.spawnEffect) sys.spawnEffect('confuseHit', foe.x, foe.y, foe.radius + 4, 0.25, '#c9d4ff');
   }
 
   // ---------- Haupt-Update ----------
@@ -601,6 +666,12 @@
     if (e.stunTime > 0) {
       e.stunTime -= dt;
       if (e.state === 'charge' || e.state === 'channel') enterRecover(e, e.action);
+      clampToWorld(e, sys.world);
+      return;
+    }
+    // Verwirrt (Mondbann): greift den nächsten Gegner an, nicht den Spieler. Laufende Aktionen enden vorher normal.
+    if (e.confuseTime > 0 && e.state === 'move') {
+      updateConfused(e, dt, sys);
       clampToWorld(e, sys.world);
       return;
     }

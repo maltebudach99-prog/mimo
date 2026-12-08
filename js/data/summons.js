@@ -54,7 +54,12 @@
     wildPalette: { eyes: '#ffd23f', glow: '#ffb36b' },
   };
 
-  // Feste Gestalten (Bestie, Rudelwolf, Schattenritter)
+  // Feste Gestalten (Bestie, Rudelwolf, Schattenritter, Trugbild)
+  // Zusatzfelder (0.5 C Teil 4b, allgemein nutzbar):
+  //   threat         Bedrohung (Standard 1): Gewicht in enemySystem.targetFor – höher = Gegner greifen bevorzugt an (Köder)
+  //   attack: null   greift nicht an und bleibt stehen (allyAI.update), z. B. Köder
+  //   expireOnDeath  auch beim Zerstören (nicht nur bei Zeitablauf) den Auslöser allyExpired melden (Talent-Explosionen)
+  //   visual.mirror  zeichnet die Figur des Spielers als durchscheinendes Spiegelbild (summons._renderMirror), scale = Größe
   const defs = {
     beastWolf: {
       name: 'Gefährte', speed: 340, radius: 13, hpShare: 0.6,
@@ -82,6 +87,16 @@
       name: 'Schattenklon', speed: 330, radius: 12, hpShare: 0.2,
       attack: { kind: 'melee', damage: 18, cooldown: 0.5, range: 44, arc: 140, aggro: 300 },
       visual: { shape: 'humanoid', body: '#14101f', skin: '#2a1a48', eyes: '#6fd3ff', weapon: 'sword', headgear: 'hood', glow: '#8f6bff' },
+    },
+    // Talent-Fähigkeit „Trugbild“ der Geistfüchsin: Köder ohne Angriff, Explosion über das Talent (allyExpired + allyDef)
+    foxMirage: {
+      get name() { return G.t('ally.foxMirage'); }, speed: 0, radius: 13, hpShare: 0.3, threat: 8, expireOnDeath: true, attack: null,
+      visual: { mirror: true, scale: 1, color: '#9fe9f5', glow: '#9fe9f5' },
+    },
+    // Ultimativ-Variante „Tausend Trugbilder“: kleine, kurzlebige Trugbilder
+    foxMirageSmall: {
+      get name() { return G.t('ally.foxMirage'); }, speed: 0, radius: 10, hpShare: 0.12, threat: 6, expireOnDeath: true, attack: null,
+      visual: { mirror: true, scale: 0.75, color: '#c9d4ff', glow: '#9fe9f5' },
     },
   };
 

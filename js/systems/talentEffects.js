@@ -4,12 +4,14 @@
 //   on: hit | crit | kill | basicAttack | cast | damaged (vor dem Schaden, kann abwehren) | hurt (nach dem Schaden)
 //       | lethal (tödlicher Treffer, kann retten) | hpBelow (threshold) | enemyDeath | allyHit | allyKill
 //       | statusApplied (perTarget: { status, count, window }) | interval (every = Sekunden) | waveStart | waveEnd
-//       | servantRaised | allyExpired
+//       | servantRaised | allyExpired (Zeitablauf; mit def.expireOnDeath auch beim Zerstören)
+//       | tailGained (Geistfüchsin: ein Schweif ist gewachsen; main.js → event('tailGained'))
 // if (Bedingungen, alle müssen passen): chance, source, ability, abilityType, element, splash, allyKind,
+//   allyDef (Gestalt-id aus js/data/summons.js defs, z. B. 'foxMirage' – nur bei Verbündeten-Auslösern),
 //   categories, notCategories, targetStatus, targetStacks { status, min }, targetHpBelow, targetHpAbove,
 //   nearPlayer (Abstand Ziel–Spieler), beastFocus, hpBelow, hpAbove, manaAbove, manaBelow, standing, moving,
 //   buff (Fähigkeits-/Stärkungs-id aktiv), toggle, enemiesNear { radius, min, status }, stackMin { id, min }
-// do: status | nova | explode | projectile | zone | trail | trap | statusAll | spreadStatus | clearStatus | mark
+// do: status | nova (fx: 'brushRing' = Pinselstrich-Ring statt Explosion) | explode | projectile | zone | trail | trap | statusAll | spreadStatus | clearStatus | mark
 //     | heal | mana | shield (stack: aufladend) | buff | removeBuff | extendBuff | reduceCooldowns | empower
 //     | recast | conjure | meter | damage (ein Ziel) | block | revive | undying | invisible | invulnerable | text
 //     | allyBuff (einzelner Verbündeter: power, lifeMult, hpMult, scale, tag) | raiseFrom (look: 'shadow' | 'wild')
@@ -24,7 +26,7 @@
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
   const TRIGGERS = ['hit', 'crit', 'kill', 'basicAttack', 'cast', 'damaged', 'hurt', 'lethal', 'hpBelow', 'enemyDeath',
-    'allyHit', 'allyKill', 'statusApplied', 'interval', 'waveStart', 'waveEnd', 'servantRaised', 'allyExpired'];
+    'allyHit', 'allyKill', 'statusApplied', 'interval', 'waveStart', 'waveEnd', 'servantRaised', 'allyExpired', 'tailGained'];
   const PROC_BUDGET = 30;   // höchstens so viele Folgewirkungen (Explosionen, Übertragungen) pro Tick
   const SCAN_EVERY = 0.25;  // laufende Werte/Bedingungen alle 0,25 s neu berechnen
 
@@ -346,6 +348,7 @@
       if (c.beastFocus && !this._isBeastTarget(t)) return false;
       if (c.beastNear !== undefined && !this._beastNear(c.beastNear)) return false;
       if (c.allyCategory && !(ctx.ally && listHas(c.allyCategory, ctx.ally.category))) return false;
+      if (c.allyDef && !(ctx.ally && this._isAllyDef(ctx.ally.def, c.allyDef))) return false;
       if (c.hpBelow !== undefined && !(p.maxHp > 0 && p.hp / p.maxHp <= c.hpBelow)) return false;
       if (c.hpAbove !== undefined && !(p.maxHp > 0 && p.hp / p.maxHp >= c.hpAbove)) return false;
       if (c.manaAbove !== undefined && !(p.maxMana > 0 && p.mana / p.maxMana >= c.manaAbove)) return false;
@@ -363,6 +366,15 @@
       }
       if (c.chance !== undefined && Math.random() >= c.chance) return false;
       return true;
+    }
+
+    // Ist def eine der Gestalten (id oder Liste von ids aus summonData.defs)?
+    _isAllyDef(def, ids) {
+      const defs = G.summonData && G.summonData.defs;
+      if (!def || !defs) return false;
+      if (!Array.isArray(ids)) return defs[ids] === def;
+      for (let i = 0; i < ids.length; i++) if (defs[ids[i]] === def) return true;
+      return false;
     }
 
     // Ist t das Befehls- oder letzte Angriffsziel einer Bestie?
@@ -862,7 +874,9 @@
           const dmg = this._amount(a, c);
           if (dmg > 0) cb.hitArea(pt.x, pt.y, a.radius, dmg, this._opts(a, false));
           else if (a.effects) this._statusArea(pt.x, pt.y, a.radius, a.effects, a.element);
-          cb.spawnEffect('explosion', pt.x, pt.y, a.radius, 0.35, a.color || '#ffffff');
+          // fx: eigene Optik aus dem AbilitySystem (z. B. 'brushRing' = Pinselstrich-Ring der Geistfüchsin)
+          if (a.fx && this.abilities) this.abilities.spawnFx(a.fx, pt.x, pt.y, a.radius, a.color || '#ffffff');
+          else cb.spawnEffect('explosion', pt.x, pt.y, a.radius, 0.35, a.color || '#ffffff');
           break;
         }
         case 'explode': {
@@ -1056,6 +1070,11 @@
         case 'conjure':
           if (this.summons) {
             const pt = this._where(a, c);
+            if (a.offset) { // versetzt in zufälliger Richtung (z. B. Tausend Trugbilder: nicht unter der Fuchsgestalt)
+              const ang = Math.random() * TAU;
+              pt.x += Math.cos(ang) * a.offset;
+              pt.y += Math.sin(ang) * a.offset;
+            }
             this.summons.conjure(a.def, a.count || 1, pt.x, pt.y, a.duration || 10, a.power || 1);
           }
           break;

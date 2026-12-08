@@ -7,7 +7,14 @@
   const COUNTERS = ['monstersKilled', 'elitesKilled', 'bossesKilled', 'minibossesKilled', 'wavesCompleted', 'itemsFound',
     'chestsOpened', 'glueglueEarned', 'abilitiesUsed', 'deaths', 'highestLevel', 'highestWave', 'prestige',
     'itemsCrafted', 'itemsUpgraded', 'materialsFound', 'maxUpgrade',
-    'prestigeWave', 'prestigeLevel']; // prestige…: Bestwerte seit dem letzten Prestige
+    'prestigeWave', 'prestigeLevel', // prestige…: Bestwerte seit dem letzten Prestige
+    'unleashedKilled']; // Entfesselte besiegt (seit 0.5, Speicherformat 18)
+
+  // Anteil eines Entfesselten an einem Elite-Kill (Daten: js/data/affixes.js eliteShare; ohne Daten wie ein ganzer).
+  // Auch von js/systems/quests.js genutzt (Elite-Quests).
+  G.unleashedShare = function unleashedShare() {
+    return G.affixData && Number.isFinite(G.affixData.eliteShare) ? G.affixData.eliteShare : 1;
+  };
 
   // Erlaubter Spielername (auch beim Umbenennen eines Spielstand-Platzes, js/save/slots.js)
   G.cleanPlayerName = (name) => String(name || '').replace(/[<>]/g, '').trim().slice(0, 20);
@@ -32,7 +39,8 @@
     bind(events) {
       events.on('enemyKilled', (e) => {
         this.monstersKilled++;
-        if (e.category === 'elite') this.elitesKilled++;
+        if (e.category === 'elite') this.elitesKilled++; // nur echte Elite
+        else if (e.affixed) this.unleashedKilled++; // Entfesselte getrennt (0.5); zählen in Herausforderungen halb (eliteKills)
         if (e.category === 'boss') this.bossesKilled++;
         if (e.category === 'miniboss') this.minibossesKilled++;
       });
@@ -69,7 +77,7 @@
     // Absoluter Wert für Herausforderungen
     metricValue(def) {
       switch (def.metric) {
-        case 'kills': return def.categories ? (def.categories.includes('elite') ? this.elitesKilled : 0) : this.monstersKilled;
+        case 'kills': return def.categories ? (def.categories.includes('elite') ? this.eliteKills() : 0) : this.monstersKilled;
         case 'bossKills': return this.bossesKilled + this.minibossesKilled;
         case 'wavesCompleted': return this.wavesCompleted;
         case 'waveReached': return this.highestWave;
@@ -89,6 +97,12 @@
         case 'prestigeLevel': return this.prestigeLevel;
         default: return 0;
       }
+    }
+
+    // Elite-Kills für Herausforderungen: echte Elite + Entfesselte mit ihrem Anteil (halb, abgerundet)
+    eliteKills() {
+      const share = G.unleashedShare();
+      return this.elitesKilled + Math.floor(this.unleashedKilled * share);
     }
 
     setName(name) {

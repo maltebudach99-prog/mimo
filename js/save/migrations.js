@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 17,
+    CURRENT_VERSION: 19,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -221,6 +221,30 @@
         const had = crystal >= 10 || known || w.current === 'mimo';
         w.keepUnlocked = !had ? [] : stored >= 10 ? ['mimo'] : ['storm', 'mimo'];
         w.notice = had;
+        return save;
+      },
+      // 17 → 18 (Spielversion 0.5): Statistik „Entfesselte besiegt“ (stats.unleashedKilled). Ältere Stände kannten keine
+      // Entfesselten → 0. Elite-Kills und Quest-Fortschritt bleiben unverändert.
+      17: function (save) {
+        const s = save.data.stats;
+        if (s && typeof s === 'object' && !(Number.isFinite(s.unleashedKilled) && s.unleashedKilled >= 0)) s.unleashedKilled = 0;
+        return save;
+      },
+      // 18 → 19 (Spielversion 0.5): MIMO braucht jetzt Sturmgipfel Welle 30 statt nur den Sturmgipfel-Boss (Welle 10).
+      // Wer MIMO schon hatte (nach alter Regel freigeschaltet, schon gesehen, Fortschritt dort oder gerade in MIMO), behält
+      // den Zugang über worlds.keepUnlocked (verfällt wie seit 0.4 beim Prestige). Andere Einträge, Wellen und Bestwerte bleiben.
+      18: function (save) {
+        const d = save.data;
+        const w = d.worlds;
+        if (!w || typeof w !== 'object') return save;
+        const best = (x) => (x && Number.isInteger(x.bestWave) ? x.bestWave : 0);
+        const progress = w.progress && typeof w.progress === 'object' ? w.progress : {};
+        const storm = Math.max(best(progress.storm), w.current === 'storm' ? best(d.waves) : 0);
+        const keep = Array.isArray(w.keepUnlocked) ? w.keepUnlocked.filter((id) => typeof id === 'string') : [];
+        const known = Array.isArray(w.knownUnlocked) && w.knownUnlocked.includes('mimo');
+        const had = storm >= 10 || known || keep.includes('mimo') || w.current === 'mimo' || best(progress.mimo) > 0;
+        if (had && !keep.includes('mimo')) keep.push('mimo');
+        w.keepUnlocked = keep;
         return save;
       },
     }),

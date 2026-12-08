@@ -26,6 +26,8 @@
   <script src="../js/save/migrations.js"></script>
   <script src="../js/save/saveManager.js"></script>
   <script src="../js/core/pool.js"></script>
+  <script src="../js/data/artStyle.js"></script>
+  <script src="../js/entities/drawKit.js"></script>
   <script src="../js/entities/classVisuals.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
@@ -37,10 +39,13 @@
   <script src="../js/systems/progression.js"></script>
   <script src="../js/systems/pickups.js"></script>
   <script src="../js/systems/enemyAI.js"></script>
+  <script src="../js/data/affixes.js"></script>
+  <script src="../js/systems/affixes.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/upgrades.js"></script>
   <script src="../js/systems/skillTree.js"></script>
   <script src="../js/systems/abilities.js"></script>
+  <script src="../js/systems/spiritTails.js"></script>
   <script src="../js/ui/skillTreeMenu.js"></script>
   <script>
     'use strict';
@@ -114,6 +119,15 @@
       return env.skillTree.slots.indexOf(id);
     }
 
+    // Geistfüchsin: Schweife anschließen (wie main.js) und auf 9 setzen; andere Klassen: nichts
+    function fullTails(env, n = 9) {
+      if (!env.player.classDef.tails || !G.SpiritTails) return null;
+      const tails = new G.SpiritTails({ player: env.player });
+      env.player.tails = env.combat.tails = env.abilities.tails = tails;
+      tails.count = n;
+      return tails;
+    }
+
     // =================== Daten ===================
 
     test('Je Klasse genau die 8 gewünschten Fähigkeiten (Ultimative getrennt)', () => {
@@ -127,9 +141,13 @@
         assert(JSON.stringify(names) === JSON.stringify(expected[c]), `${c}: ${names.join(', ')}`);
       }
       const ult = Object.keys(AD.ultimates).map((c) => `${c}:${AD.ultimates[c].id}`).join();
-      assert(ult === 'warrior:warBanner,ranger:huntMoon,mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond', ult);
-      // Krieger und Waldläufer: 8 normale Fähigkeiten + neue Ultimative (Hinrichtung/Frostpfeil bleiben normal)
-      for (const c of Object.keys(AD.ultimates)) assert(AD.byId[AD.ultimates[c].id].ultimate && AD.byClass[c].length === (c === 'warrior' || c === 'ranger' ? 8 : 7), c);
+      assert(ult === 'warrior:warBanner,ranger:huntMoon,mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond,foxspirit:foxAwaken', ult);
+      // Krieger und Waldläufer: 8 normale Fähigkeiten + neue Ultimative (Hinrichtung/Frostpfeil bleiben normal);
+      // Geistfüchsin: 6 + Erwachen (8 mit dem Grundangriff, Klassenentwurf)
+      const normal = { warrior: 8, ranger: 8, foxspirit: 6 };
+      for (const c of Object.keys(AD.ultimates)) assert(AD.byId[AD.ultimates[c].id].ultimate && AD.byClass[c].length === (normal[c] || 7), c);
+      // Nur das Erwachen ist eine Grund-Ultimative ohne Talent (innate); alle anderen kommen über Ebene 6
+      for (const c of Object.keys(AD.ultimates)) assert(AD.ultimates[c].talentOnly === (c !== 'foxspirit'), `${c}: talentOnly`);
     });
 
     test('Fähigkeitsdaten vollständig, schrittweise freigeschaltet', () => {
@@ -285,6 +303,7 @@
           if (def.type === 'summon' || def.type === 'command') { skipped++; continue; }
           const env = makeEnv(classId, 60);
           env.player.maxMana = env.player.mana = 9999;
+          fullTails(env); // Geistfüchsin: Erwachen braucht 9 Schweife
           const slot = learnMax(env, def.id);
           const px = env.player.x, py = env.player.y;
           const targets = [dummyEnemy(env, px + 90, py), dummyEnemy(env, px + 140, py + 30), dummyEnemy(env, px + 220, py - 20)];
@@ -299,9 +318,13 @@
             // Wirkung wurde während der Dauer angewendet → prüfen, dass die Stärkung existierte
             const env2 = makeEnv(classId, 60);
             env2.player.maxMana = env2.player.mana = 9999;
+            fullTails(env2);
             env2.abilities.tryCast(learnMax(env2, def.id), aim);
             const b = env2.player.buffs;
-            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0, `${def.id}: keine Stärkung`);
+            // Tempo (Fuchsfährte) und Auren (Geistglut) zählen auch als Stärkung
+            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0 || b.moveSpeedMult !== 1 || !!b.aura, `${def.id}: keine Stärkung`);
+            // Puls-Aura (Geistglut): trifft Ziele in der Nähe
+            if (def.params.pulseInterval) assert(targets.some((t) => t.hp < t.maxHp), `${def.id}: Puls trifft nicht`);
           } else if (def.type === 'dash') {
             assert(Math.hypot(env.player.x - px, env.player.y - py) > 200, `${def.id}: keine Bewegung`);
           } else {
@@ -313,6 +336,193 @@
         return done.length + ' Fähigkeiten geprüft' + (skipped ? `, ${skipped} Beschwörungen in classes.test` : '');
       });
     }
+
+    // =================== Geistfüchsin Teil 2: Verwirrung, Aufladen, Verwandlung ===================
+
+    test('Verwirrung (Mondbann): greift den nächsten Gegner an, Elite kürzer, Bosse nur verlangsamt, Heiler heilen nicht', () => {
+      const env = makeEnv('foxspirit', 60);
+      const px = env.player.x, py = env.player.y;
+      const aim = { x: px, y: py };
+      const fx = AD.byId.moonBan.params.effects;
+      const a = toughEnemy(env, px + 300, py);
+      const b = toughEnemy(env, px + 380, py);
+      env.combat.applyStatusFromPlayer(a, fx, null);
+      assert(a.hasStatus('confuse'), 'nicht verwirrt');
+      near(a.confuseTime, fx.confuse.duration, 1e-6, 'Dauer');
+      near(a.confuseHit, fx.confuse.hit * env.player.getDamageMultiplier(), 1e-6, 'Schlag skaliert nicht mit dem Spielerschaden');
+      const hpB = b.hp;
+      tick(env, 2, aim);
+      assert(b.hp < hpB, 'Nachbar nimmt keinen Schaden');
+      assert(Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius + 12, 'läuft nicht zum Nachbarn');
+      tick(env, 1, aim);
+      assert(!a.hasStatus('confuse') && a.confuseFoe === null, 'Verwirrung endet nicht');
+      // Elite/Entfesselte/Mini-Bosse kürzer, Bosse nur verlangsamt (nicht verwirrt)
+      const eliteId = Object.keys(G.enemies).find((id) => G.enemies[id].category === 'elite' && !G.enemies[id].prop);
+      const elite = dummyEnemy(env, px - 300, py, eliteId);
+      env.combat.applyStatusFromPlayer(elite, fx, null);
+      near(elite.confuseTime, fx.confuse.duration * fx.confuse.eliteFactor, 1e-6, 'Elite');
+      const bossId = Object.keys(G.enemies).find((id) => G.enemies[id].category === 'boss');
+      const boss = env.sys.spawnEnemy(bossId, px, py - 400, S1);
+      env.combat.applyStatusFromPlayer(boss, fx, null);
+      assert(!boss.hasStatus('confuse') && boss.slowTime > 0 && boss.slowFactor < 1, 'Boss nicht nur verlangsamt');
+      // Heiler-Entfesselte: verwirrt oder betäubt → kein Heilpuls
+      const canAct = G.AffixSystem.prototype.canAct;
+      assert(canAct.call(null, a) && !canAct.call(null, elite), 'verwirrter Heiler dürfte handeln');
+      // Mondbann wirkt als Fläche und verwirrt darin
+      const env2 = makeEnv('foxspirit', 60);
+      env2.player.maxMana = env2.player.mana = 9999;
+      const slot = learnMax(env2, 'moonBan');
+      const t = toughEnemy(env2, px + 200, py);
+      assert(env2.abilities.tryCast(slot, { x: t.x, y: t.y }) === 'ok', 'Mondbann');
+      tick(env2, 0.5, aim);
+      assert(t.hasStatus('confuse'), 'Mondbann verwirrt nicht');
+      // je Schweif +0,1 s Dauer (verschachtelter Wert per perTail)
+      fullTails(env2, 5);
+      const s5 = env2.abilities._castStats(AD.byId.moonBan, 'moonBan');
+      near(s5.effects.confuse.duration, fx.confuse.duration + 0.5, 1e-6, 'Dauer je Schweif');
+      assert(AD.byId.moonBan.params.effects.confuse.duration === fx.confuse.duration, 'Daten verändert');
+    });
+
+    test('Aufladen (Geistkugel): langsamer, abbrechbar, verbraucht bis zu 4 Schweife beim Auslösen, je Schweif mehr Schaden', () => {
+      const env = makeEnv('foxspirit', 60);
+      env.player.maxMana = env.player.mana = 9999;
+      const tails = fullTails(env, 6);
+      const slot = learnMax(env, 'spiritOrb');
+      const aim = { x: env.player.x + 200, y: env.player.y };
+      const speed0 = env.player.getMoveSpeed();
+      assert(env.abilities.tryCast(slot, aim) === 'ok' && env.abilities.charging, 'lädt nicht');
+      assert(env.player.getMoveSpeed() < speed0 * 0.6, 'beim Laden nicht langsamer');
+      assert(env.abilities.cooldownFor('spiritOrb') === 0 && tails.count === 6, 'zu früh verbraucht');
+      assert(env.player.foxLook.spend === 4, 'Vorschau an der Figur fehlt');
+      assert(env.abilities.tryCast(slot, aim) === 'cancel' && !env.abilities.charging, 'nicht abbrechbar');
+      near(env.player.getMoveSpeed(), speed0, 1e-6, 'Tempo nach Abbruch');
+      assert(tails.count === 6 && env.abilities.cooldownFor('spiritOrb') === 0 && env.player.foxLook.spend === 0, 'Abbruch kostet etwas');
+      env.abilities.tryCast(slot, aim);
+      tick(env, 1.3, aim);
+      assert(!env.abilities.charging && env.abilities.cooldownFor('spiritOrb') > 0, 'nicht ausgelöst');
+      assert(tails.count === 2, `Schweife nach dem Wurf: ${tails.count}`);
+      // Schaden mit 0/2/4 Schweifen (ohne Krit)
+      const dmg = (n) => withRandom(0.99, () => {
+        const e2 = makeEnv('foxspirit', 60);
+        e2.player.maxMana = e2.player.mana = 9999;
+        fullTails(e2, n);
+        const s = learnMax(e2, 'spiritOrb');
+        const t = toughEnemy(e2, e2.player.x + 150, e2.player.y);
+        e2.abilities.tryCast(s, { x: t.x, y: t.y });
+        tick(e2, 4, { x: t.x, y: t.y });
+        return t.maxHp - t.hp;
+      });
+      const d0 = dmg(0), d2 = dmg(2), d4 = dmg(4);
+      assert(d0 > 0 && d2 > d0 && d4 > d2 && d4 / d0 > 1.8, `Schaden 0/2/4: ${d0}/${d2}/${d4}`);
+      return `Schaden 0/2/4 Schweife: ${d0}/${d2}/${d4}`;
+    });
+
+    test('Schweife verbrauchen: angefangene Geistenergie bleibt erhalten (Geistkugel und Erwachen)', () => {
+      // Geistkugel im echten Wirken: 6 Schweife + 40 % Leiste → 2 Schweife, Leiste bleibt
+      const env = makeEnv('foxspirit', 60);
+      env.player.maxMana = env.player.mana = 9999;
+      const tails = fullTails(env, 6);
+      const per = env.player.classDef.tails.energyPerTail;
+      tails.energy = per * 0.4;
+      const slot = learnMax(env, 'spiritOrb');
+      const aim = { x: env.player.x + 200, y: env.player.y };
+      env.abilities.tryCast(slot, aim);
+      tick(env, 1.3, aim);
+      assert(tails.count === 2, `Schweife nach der Geistkugel: ${tails.count}`);
+      assert(tails.energy >= per * 0.4 - 1e-9, `Energie nach der Geistkugel verloren: ${tails.energy}`);
+      // Erwachen (alle 9, danach 3): bei 9 Schweifen ist die Leiste voll (Energie 0); mit angefangener Energie bleibt sie
+      tails.energy = per * 0.5;
+      tails.spend(9, 3);
+      assert(tails.count === 3, `Schweife nach dem Erwachen: ${tails.count}`);
+      near(tails.energy, per * 0.5, 1e-9, 'Energie nach dem Erwachen verloren');
+      tails.gain(per * 0.5);
+      assert(tails.count === 4 && tails.energy < 1e-9, 'Leiste läuft nach dem Verbrauch nicht weiter');
+    });
+
+    test('Pinselstriche der Geistfüchsin: Schweifpeitsche statt Hieb, Fuchsgebrüll zur Schockwelle; Dauerschaden markiert', () => {
+      const env = makeEnv('foxspirit', 60);
+      env.player.maxMana = env.player.mana = 9999;
+      fullTails(env, 3); // 2 Schläge
+      const aim = { x: env.player.x + 100, y: env.player.y };
+      const whip = learnMax(env, 'tailWhip');
+      assert(env.abilities.tryCast(whip, aim) === 'ok', 'Schweifpeitsche');
+      tick(env, 0.2, aim);
+      const kinds = () => env.abilities.fx.active.map((f) => f.kind);
+      const brushes = env.abilities.fx.active.filter((f) => f.kind === 'brush');
+      assert(brushes.length === 2 && kinds().indexOf('slash') < 0, 'Striche: ' + kinds().join(','));
+      assert(Math.sign(brushes[0].arc) !== Math.sign(brushes[1].arc), 'Schläge wechseln die Richtung nicht');
+      env.abilities.fx.releaseAll();
+      const roar = learnMax(env, 'foxRoar');
+      assert(env.abilities.tryCast(roar, aim) === 'ok', 'Fuchsgebrüll');
+      tick(env, 0.05, aim);
+      assert(kinds().indexOf('brushRoar') >= 0 && kinds().indexOf('wave') >= 0, 'Gebrüll: ' + kinds().join(','));
+      // Andere Klassen unverändert: Hieb bleibt
+      const war = makeEnv('warrior', 60);
+      war.player.maxMana = war.player.mana = 9999;
+      const melee = AD.byClass.warrior.find((d) => d.type === 'melee' && !d.params.fx);
+      if (melee) {
+        const s = learnMax(war, melee.id);
+        war.abilities.tryCast(s, aim);
+        tick(war, 0.05, aim);
+        assert(war.abilities.fx.active.some((f) => f.kind === 'slash') && !war.abilities.fx.active.some((f) => f.kind === 'brush'), 'Krieger-Hieb verändert');
+      }
+      // Dauerschaden (Puls/Flächen-Ticks/Strahl) ist markiert, Einzeltreffer nicht
+      assert(env.abilities._repeatOpts(AD.byId.spiritEmber.params).repeat === true && env.abilities._fillOpts(AD.byId.tailWhip.params).repeat === false, 'Markierung');
+    });
+
+    test('Neunschwanz-Erwachen: Grund-Ultimative ohne Talent, nur bei 9 Schweifen, Verwandlung, danach 1 (0.5 C Teil 4b)', () => {
+      const low = makeEnv('foxspirit', 17);
+      assert(low.skillTree.ultimate() === null, 'vor Stufe 18 schon da');
+      const env = makeEnv('foxspirit', 18);
+      assert(env.skillTree.ultimate() === 'foxAwaken' && env.skillTree.idAt(AD.ULTIMATE_SLOT) === 'foxAwaken', 'nicht ohne Talent auf G');
+      assert(!env.skillTree.equip('foxAwaken', 0), 'Ultimative auf Platz 1–4');
+      env.player.maxMana = env.player.mana = 9999;
+      const tails = fullTails(env, 8);
+      const aim = { x: env.player.x + 100, y: env.player.y };
+      assert(env.abilities.tryCast(AD.ULTIMATE_SLOT, aim) === 'tails' && tails.count === 8, 'mit 8 Schweifen ausgelöst');
+      assert(!env.player.buffs.transformForm, 'Verwandlung ohne Wirken');
+      tails.count = 9;
+      const basic0 = env.player.getBasicAttack();
+      assert(env.abilities.tryCast(AD.ULTIMATE_SLOT, aim) === 'ok', 'mit 9 nicht ausgelöst');
+      const b = env.player.buffs;
+      assert(tails.count === 1, `danach ${tails.count} Schweife`);
+      assert(AD.ultimates.foxspirit.cooldown === 66, 'Abklingzeit Erwachen 66 s');
+      assert(b.transformForm === 'foxAwaken' && b.transformScale === 1 && b.cooldownRate === 1, 'Verwandlung');
+      near(b.moveSpeedMult, 1.25, 1e-9, 'Tempo');
+      const salvo = env.player.getBasicAttack();
+      assert(salvo.count === 3 && salvo.projectile.homing > 0 && salvo.projectile.element === 'spirit', 'keine Fuchsfeuer-Salve');
+      near(salvo.damage, basic0.damage * 0.6, 1e-9, 'Salve baut nicht auf dem Grundangriff auf');
+      assert(env.abilities._castStats(AD.byId.tailWhip, 'tailWhip').hits === 4, 'Peitsche nicht 4 Schläge');
+      env.abilities.cooldowns.foxTrail = 4;
+      env.abilities.update(1, aim);
+      near(env.abilities.cooldowns.foxTrail, 2, 1e-6, 'Abklingzeit läuft nicht doppelt');
+      // Figur blendet zur Fuchsgestalt über (nur Optik, Trefferkreis bleibt)
+      const look = env.player.foxLook;
+      G.classVisuals.updateLook(look, 0.5, 0, 0, 0, 235, b.transformForm);
+      assert(look.awaken === 1 && env.player.radius === cfg.player.radius, 'Überblendung/Trefferkreis');
+      tick(env, 9, aim);
+      assert(!b.transformForm && !b.basicOverride && b.cooldownRate === 0 && !b.abilitySet, 'Verwandlung endet nicht');
+      assert(env.player.getBasicAttack().count === basic0.count, 'Grundangriff nicht zurück');
+    });
+
+    test('Bestienform unverändert (gemeinsamer Baustein Verwandlung)', () => {
+      const def = AD.byId.beastForm;
+      assert(JSON.stringify(def.params) === JSON.stringify({
+        duration: 8, moveSpeedMult: 1.3, lifesteal: 0.08, damageMult: 1.1, transformScale: 1.3, aura: '#ffb36b',
+        basicOverride: { type: 'melee', damage: 34, cooldown: 0.45, range: 75, arcDegrees: 130, damageType: 'physical', effects: { bleed: { dps: 6, duration: 2 } } },
+      }), 'Daten der Bestienform verändert');
+      const env = makeEnv('beastmaster', 60);
+      env.skillTree.mods = { version: 1, abilityModsFor: () => [], grants: () => ['beastForm'] };
+      env.skillTree.sync();
+      if (env.skillTree.slots.indexOf('beastForm') < 0) env.skillTree.equip('beastForm', 0);
+      const slot = env.skillTree.slots.indexOf('beastForm');
+      assert(env.abilities.tryCast(slot, { x: 0, y: 0 }) === 'ok', 'Bestienform');
+      const b = env.player.buffs;
+      assert(b.basicOverride === env.skillTree.getAbilityStats('beastForm').basicOverride, 'Normalangriff nicht wie bisher ersetzt');
+      assert(b.transformScale === 1.3 && b.transformForm === null && b.cooldownRate === 0 && b.abilitySet === null, 'Verwandlung anders');
+      const atk = env.player.getBasicAttack();
+      assert(atk.type === 'melee' && atk.damage === 34, 'Klauenhieb');
+    });
 
     test('Kettenblitz springt über mehrere Ziele; ohne Ziel keine Kosten', () => {
       const env = makeEnv('mage', 5);
@@ -357,7 +567,9 @@
       const U = AD.ultimates;
       for (const c of Object.keys(U)) {
         const cd = AD.ultimates[c].cooldown, r5 = G.skillMath.computeAbilityStats(U[c], 5).cooldown;
-        assert(cd >= 60 && cd <= 75 && r5 === cd, `${c}: Abklingzeit ${cd} / Rang 5 ${r5}`);
+        // Erwachen (tailMin): begrenzt durch die Schweife, die Abklingzeit ist nur eine kurze Sperre
+        const min = U[c].params.tailMin ? 10 : 60;
+        assert(cd >= min && cd <= 75 && r5 === cd, `${c}: Abklingzeit ${cd} / Rang 5 ${r5}`);
       }
       const moon5 = G.skillMath.computeAbilityStats(U.ranger, 5);
       assert(moon5.strikeDamage === 14 + 4 * 2 + 5 && moon5.shotDamage === 0.6, 'Jagdmond');

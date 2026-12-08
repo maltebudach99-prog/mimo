@@ -31,6 +31,7 @@
     const p = env.player;
     const a = def.attack;
     e.anim += dt;
+    if (!a) return; // ohne Angriff (Köder, z. B. Trugbild): bleibt stehen, Gegner kommen über die Bedrohung (threat)
     if (e.lunge > 0) e.lunge -= dt;
 
     // Nahkämpfer jagen Gegner in der Nähe des Spielers (oder ihr Befehlsziel), sonst folgen alle

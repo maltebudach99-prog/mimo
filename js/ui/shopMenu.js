@@ -248,7 +248,7 @@
       const again = this.shop.buyError(res.chest.id) === null;
       this.stageResult.innerHTML =
         `<div class="result-title">${G.t('shop.youGet')}</div>` +
-        `<div class="result-card r-box-${item.rarity}"><div class="result-icon">${item.icon}</div>${G.itemText.itemInfoHtml(item, this.inv, this.player.classId)}</div>` +
+        `<div class="result-card r-box-${item.rarity}">${G.icons.itemHtml(item, 48, true, 'result-icon')}${G.itemText.itemInfoHtml(item, this.inv, this.player.classId)}</div>` +
         (luckText ? `<div class="result-luck">${luckText}</div>` : '') +
         `<div class="result-actions">` +
           `<button type="button" data-action="equip" ${err ? `disabled title="${err}"` : ''}>${G.t('shop.equip')}</button>` +

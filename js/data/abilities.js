@@ -5,8 +5,13 @@
 //   type          projectile | chain | nova | zone | beam | melee | leap | dash | buff | summon | command | toggle
 //                 dash:    toAim (Teleport zur Maus), nextAttackCrit, nextAttackCritBonus, resetAttack
 //                 toggle:  Dauer-Aura um den Spieler (radius, interval, damage, effects, manaPerSecond), an/aus
-//                 buff:    zusätzlich basicOverride (Normalangriff ersetzen) + transformScale (Verwandlung)
-//   charges       (über Talente) mehrere Aufladungen; pullIn: Nova zieht an statt zu stoßen
+//                 buff:    Verwandlung (ein Baustein für Bestienform und Erwachen): basicOverride (Normalangriff ersetzen;
+//                          inherit: true = auf dem eigenen Grundangriff aufbauen, damageMult), transformScale (Figur größer)
+//                          oder transformForm (eigene Zeichnung der Klasse), abilitySet { id: feste Werte }, cooldownRate
+//   chargeTime    Aufladen (alle Typen): erst nach chargeTime s gewirkt, dabei Tempo × chargeMoveMult; erneut drücken bricht ab
+//   tailMin/tailMax/tailMult/tailsAfter  Schweife der Geistfüchsin verbrauchen (Pflicht, höchstens, je Schweif, danach übrig)
+//   effects.confuse  Verwirrung: { duration, eliteFactor, hit, every, seekRange, bossSlow } (js/entities/enemy.js)
+//   charges      (über Talente) mehrere Aufladungen; pullIn: Nova zieht an statt zu stoßen
 //                 summon:  mode 'raise' (Seelen erwecken: radius, maxMinions, duration, power) oder
 //                          'conjure' (feste Gestalt aus js/data/summons.js: conjure, count, range, duration, power)
 //                 command: Klassenbestie springt aufs Ziel (damage, radius, range)
@@ -458,6 +463,119 @@
     },
   ];
 
+  // Geistfüchsin „Mondschweif“ (0.5, Entwurf docs/klassen/neunschweif.md). Teil 1: vier Fähigkeiten aus vorhandenen Bausteinen;
+  // Teil 2: Mondbann (Verwirrung), Geistkugel (Aufladen, verbraucht Schweife), Erwachen (Ultimative unten in ultimates).
+  // Effekte eisblau/weiß, Element 'spirit' (Geistbrand = Brennen in Türkis).
+  // perTail: Werte je Schweif (js/systems/spiritTails.js, angewandt beim Wirken): add = additiv je Schweif (ganzzahlige Felder
+  // wie hits werden abgerundet), mult = Anteil je Schweif (0.04 = +4 %)
+  const foxspirit = [
+    {
+      id: 'foxTrail', icon: '🦊', color: '#5fe3f0', unlockLevel: 2,
+      get name() { return G.t('ability.foxTrail.name'); },
+      get description() { return G.t('ability.foxTrail.text'); },
+      type: 'buff', cooldown: 8, manaCost: 15,
+      // Sprint + Spur: alle trailEvery s eine Bodenfläche (Radius trailRadius) für trailDuration s, trifft alle trailTick s
+      params: {
+        duration: 1.2, moveSpeedMult: 1.6,
+        trailEvery: 0.1, trailRadius: 30, trailDuration: 3, trailTick: 0.5, damage: 7, effects: { burn: { dps: 6, duration: 2 } },
+      },
+      perRank: { damage: 0.15, cooldown: -0.04 },
+      perTail: { add: { trailDuration: 0.2 } },
+      milestones: {
+        3: { get text() { return G.t('ability.foxTrail.rank3'); }, changes: { trailRadius: 10 } },
+        5: { get text() { return G.t('ability.foxTrail.rank5'); }, changes: { duration: 0.6 } },
+      },
+    },
+    {
+      id: 'tailWhip', icon: '🌀', color: '#9fe9f5', unlockLevel: 3,
+      get name() { return G.t('ability.tailWhip.name'); },
+      get description() { return G.t('ability.tailWhip.text'); },
+      type: 'melee', cooldown: 6, manaCost: 18,
+      params: { damage: 40, range: 120, arc: 180, hits: 1, strikeInterval: 0.14, knockback: 260, brush: 'sweep' }, // brush: Pinselstrich statt Hieb (0.5 C Teil 3)
+      perRank: { damage: 0.15, range: 5 },
+      perTail: { add: { hits: 1 / 3 } }, // Schläge = 1 + Schweife ÷ 3 (1–4)
+      milestones: {
+        3: { get text() { return G.t('ability.tailWhip.rank3'); }, changes: { effects: { slow: { factor: 0.6, duration: 1.5 } } } },
+        5: { get text() { return G.t('ability.tailWhip.rank5'); }, changes: { range: 30 } },
+      },
+    },
+    {
+      id: 'foxRoar', icon: '📣', color: '#5fe3f0', unlockLevel: 5,
+      get name() { return G.t('ability.foxRoar.name'); },
+      get description() { return G.t('ability.foxRoar.text'); },
+      type: 'melee', cooldown: 12, manaCost: 25,
+      // fx 'wave' = Schockwelle statt Hieb; shieldBreak 2 = Schilde der Entfesselten brechen doppelt so schnell;
+      // stun.bossSlow = Bosse/Mini-Bosse werden statt betäubt verlangsamt
+      params: {
+        damage: 45, range: 230, arc: 70, hits: 1, strikeInterval: 0.1, knockback: 200, fx: 'wave', brush: 'roar', shieldBreak: 2,
+        effects: { stun: { duration: 1, bossSlow: { factor: 0.5, duration: 2 } } },
+      },
+      perRank: { damage: 0.12, range: 6 },
+      perTail: { mult: { range: 0.04 } },
+      milestones: {
+        3: { get text() { return G.t('ability.foxRoar.rank3'); }, changes: { arc: 25 } },
+        5: { get text() { return G.t('ability.foxRoar.rank5'); }, changes: { effects: { stun: { duration: 1.5, bossSlow: { factor: 0.5, duration: 2.5 } } } } },
+      },
+    },
+    {
+      id: 'spiritEmber', icon: '✴️', color: '#5fe3f0', unlockLevel: 7,
+      get name() { return G.t('ability.spiritEmber.name'); },
+      get description() { return G.t('ability.spiritEmber.text'); },
+      type: 'buff', cooldown: 15, manaCost: 30,
+      // Aura über die Dauer: alle pulseInterval s Schaden im Radius pulseRadius; heilt je brennendem Gegner darin
+      // healPerBurning × max. Leben, höchstens healMax je Puls
+      params: {
+        duration: 6, aura: '#5fe3f0',
+        pulseRadius: 110, pulseInterval: 0.5, damage: 9, effects: { burn: { dps: 8, duration: 2 } },
+        healPerBurning: 0.003, healMax: 0.010, // Deckel 1,0 % je Puls (C Teil 2, vorher 1,2 %: mit Abklingzeit-Verkürzung fast Dauerheilung)
+      },
+      perRank: { damage: 0.12, pulseRadius: 5 },
+      perTail: { mult: { pulseRadius: 0.05 } },
+      milestones: {
+        3: { get text() { return G.t('ability.spiritEmber.rank3'); }, changes: { pulseRadius: 20 } },
+        5: { get text() { return G.t('ability.spiritEmber.rank5'); }, changes: { duration: 2 } },
+      },
+    },
+    {
+      id: 'moonBan', icon: '🌙', color: '#c9d4ff', unlockLevel: 10,
+      get name() { return G.t('ability.moonBan.name'); },
+      get description() { return G.t('ability.moonBan.text'); },
+      type: 'zone', cooldown: 18, manaCost: 30,
+      // Mondlichtkreis am Zielpunkt: je Treffer Verwirrung (Baustein confuse, js/entities/enemy.js + enemyAI.updateConfused).
+      // confuse: duration s; Elite/Entfesselte/Mini-Bosse × eliteFactor; Bosse nur verlangsamt (bossSlow);
+      // verwirrte Gegner schlagen alle every s den nächsten Gegner für hit × Spielerschaden (seekRange: Suchweite)
+      params: {
+        target: 'mouse', range: 560, delay: 0.25, ticks: 8, interval: 0.5, damage: 6, radius: 120, visual: 'moon',
+        effects: { confuse: { duration: 2.5, eliteFactor: 0.5, hit: 10, every: 1, seekRange: 320, bossSlow: { factor: 0.6, duration: 1 } } },
+      },
+      perRank: { damage: 0.12, radius: 5 },
+      perTail: { add: { 'effects.confuse.duration': 0.1 } }, // Dauer +0,1 s je Schweif
+      milestones: {
+        3: { get text() { return G.t('ability.moonBan.rank3'); }, changes: { radius: 20 } },
+        5: { get text() { return G.t('ability.moonBan.rank5'); }, changes: { ticks: 2 } },
+      },
+    },
+    {
+      id: 'spiritOrb', icon: '💠', color: '#9fe9f5', unlockLevel: 13,
+      get name() { return G.t('ability.spiritOrb.name'); },
+      get description() { return G.t('ability.spiritOrb.text'); },
+      type: 'projectile', cooldown: 16, manaCost: 35, // 0.5 C Teil 4b (Nutzer 08.12.2026): 20 → 16 s, Schaden 55 → 70, je Schweif +35 % → +80 %
+      // Baustein Aufladen (chargeTime/chargeMoveMult, js/systems/abilities.js): erst nach chargeTime s gewirkt, dabei langsamer,
+      // erneut drücken bricht ab. Verbraucht beim Auslösen bis zu tailMax Schweife (tailMin = Pflicht), je Schweif tailMult
+      params: {
+        damage: 70, chargeTime: 1.2, chargeMoveMult: 0.5,
+        tailMin: 0, tailMax: 4, tailMult: { damage: 0.8, splashRadius: 0.08 }, // tailMax 4 fest: kein Talent erhöht den Verbrauch (Test in talents)
+        kind: 'spiritOrb', speed: 300, radius: 14, range: 720, splashRadius: 110,
+        effects: { burn: { dps: 10, duration: 2 } },
+      },
+      perRank: { damage: 0.15 },
+      milestones: {
+        3: { get text() { return G.t('ability.spiritOrb.rank3'); }, changes: { splashRadius: 25 } },
+        5: { get text() { return G.t('ability.spiritOrb.rank5'); }, changes: { chargeTime: -0.3 } },
+      },
+    },
+  ];
+
   // Normalangriff: verändert die Werte aus js/data/classes.js (attack)
   const basicUpgrades = {
     mage: {
@@ -503,6 +621,16 @@
         2: { text: 'Mehr Reichweite (+20)', changes: { range: 20 } },
         3: { text: 'Breiterer Hieb (+25°)', changes: { arcDegrees: 25 } },
         5: { text: 'Blutung (8/s)', changes: { effects: { bleed: { dps: 8, duration: 3 } } } },
+      },
+    },
+    foxspirit: {
+      icon: '🔹', color: '#5fe3f0',
+      get name() { return G.t('ability.spiritSpark.name'); },
+      perRank: { damage: 0.07, cooldown: -0.02 },
+      milestones: {
+        2: { get text() { return G.t('ability.spiritSpark.rank2'); }, changes: { projectile: { range: 100 } } },
+        3: { get text() { return G.t('ability.spiritSpark.rank3'); }, changes: { projectile: { pierce: 1 } } },
+        5: { get text() { return G.t('ability.spiritSpark.rank5'); }, changes: { count: 1, spread: 10 } },
       },
     },
   };
@@ -562,6 +690,34 @@
         milestones: {
           3: { text: 'Heilt 4 % je Diener', changes: { healPerMinion: 0.01 } },
           5: { text: 'Größere Explosionen (+30)', changes: { radius: 30 } },
+        },
+      },
+    ],
+    // Geistfüchsin (0.5 C Teil 4b): Irrlichterkreis (Nova mit Pinselstrich-Ring fx 'brushRing') und Trugbild (beschworener
+    // Köder foxMirage mit Bedrohung `threat`, js/data/summons.js; die Explosion steckt im Talent: allyExpired + allyDef)
+    foxspirit: [
+      {
+        id: 'willoRing', icon: '🔆', color: '#5fe6ff', unlockLevel: 1,
+        get name() { return G.t('ability.willoRing.name'); },
+        get description() { return G.t('ability.willoRing.text'); },
+        type: 'nova', cooldown: 14, manaCost: 25,
+        params: { radius: 240, damage: 36, fx: 'brushRing', effects: { burn: { dps: 10, duration: 3 } } },
+        perRank: { damage: 0.15, radius: 6 },
+        milestones: {
+          3: { get text() { return G.t('ability.willoRing.rank3'); }, changes: { radius: 30 } },
+          5: { get text() { return G.t('ability.willoRing.rank5'); }, changes: { cooldown: -2 } },
+        },
+      },
+      {
+        id: 'foxMirage', icon: '🪞', color: '#9fe9f5', unlockLevel: 1,
+        get name() { return G.t('ability.foxMirage.name'); },
+        get description() { return G.t('ability.foxMirage.text'); },
+        type: 'summon', cooldown: 16, manaCost: 30,
+        params: { conjure: 'foxMirage', count: 1, duration: 6, range: 420, power: 1, ringColor: '#9fe9f5' },
+        perRank: { duration: 0.25 },
+        milestones: {
+          3: { get text() { return G.t('ability.foxMirage.rank3'); }, changes: { duration: 1 } },
+          5: { get text() { return G.t('ability.foxMirage.rank5'); }, changes: { cooldown: -2 } },
         },
       },
     ],
@@ -653,9 +809,30 @@
         5: { text: 'Wirkt 4 s länger', changes: { duration: 4 } },
       },
     },
+    // Geistfüchsin: Grund-Ultimative (innate = ohne Talent ab unlockLevel, Beschluss 04.12.2026). Nur bei tailMin Schweifen,
+    // verbraucht sie alle, danach tailsAfter. Verwandlung (gemeinsamer Baustein mit „Bestienform“): transformForm = eigene
+    // Zeichnung (classVisuals), basicOverride.inherit = Grundangriff mit Rang-Werten als Salve, abilitySet = feste Werte je
+    // Fähigkeit, cooldownRate = Abklingzeiten laufen schneller (1 = doppelt so schnell = −50 %)
+    foxspirit: {
+      id: 'foxAwaken', icon: '✨', color: '#5fe6ff', unlockLevel: 18, innate: true,
+      get name() { return G.t('ability.foxAwaken.name'); },
+      get description() { return G.t('ability.foxAwaken.text'); },
+      type: 'buff', cooldown: 66, // 0.5 C Teil 4b (Nutzer 08.12.2026): 20 → 60 s, tailsAfter 3 → 1 (Talent „Nachglühen“: +2); 4c: 60 → 66 s
+      params: {
+        duration: 8, moveSpeedMult: 1.25, cooldownRate: 1, transformForm: 'foxAwaken', castSound: 'moonRise',
+        tailMin: 9, tailMax: 9, tailsAfter: 1,
+        basicOverride: { inherit: true, count: 3, spread: 18, damageMult: 0.6, projectile: { kind: 'foxfireSmall', radius: 6, homing: 6 } },
+        abilitySet: { tailWhip: { hits: 4 } },
+      },
+      perRank: { duration: 0.25 },
+      milestones: {
+        3: { get text() { return G.t('ability.foxAwaken.rank3'); }, changes: { damageMult: 1.1 } },
+        5: { get text() { return G.t('ability.foxAwaken.rank5'); }, changes: { duration: 2 } },
+      },
+    },
   };
 
-  const byClass = { mage, warrior, ranger, necromancer, beastmaster };
+  const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit };
   const byId = {};
   for (const classId of Object.keys(byClass)) {
     for (const a of byClass[classId]) {
@@ -676,7 +853,7 @@
     const a = ultimates[classId];
     a.classId = classId;
     a.maxRank = MAX_RANK;
-    a.talentOnly = true;
+    a.talentOnly = !a.innate; // innate: Grund-Ultimative der Klasse, ohne Talent ab unlockLevel (Geistfüchsin)
     a.ultimate = true;
     byId[a.id] = a;
   }

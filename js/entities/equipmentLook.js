@@ -1500,12 +1500,184 @@
     G.classVisuals.parts.whipLash(ctx, def, r, angle, progress, lash, detail ? edge : null); // Peitsche (auch beim Horn in der rechten Hand)
   }
 
+  // ---------- Geistfüchsin: Geisterfächer, Glöckchenstab, Fuchsmaske (0.5) ----------
+  // Lokale Koordinaten wie alle Waffen (+x Blickrichtung, +y rechte Hand). Ohne Waffe hält sie nur ihre Fuchsfeuer.
+  // Farben: Papier/Lack hell, Gold, Glanz in Welt-/Seltenheitsfarbe; Karmesin nur als kleiner Akzent (Stilblatt 11.3).
+  function foxWeaponGlow(p, time) {
+    if (p.rank === 3) return rainbow(time, 0);
+    if (p.rank === 2) return '#ffd23f';
+    if (p.rank === 1) return '#b072ff';
+    return p.world === 'none' || !p.glow ? '#5fe3f0' : p.glow;
+  }
+  function drawFoxWeapon(ctx, p, def, r, progress, time) {
+    if (!p) return;
+    const casting = progress >= 0;
+    const k = casting ? 1 - easeOut(progress) : 0;
+    const tier = p.tier || 0;
+    const trim = trimColor(p, def.colors.trim);
+    const glow = foxWeaponGlow(p, time);
+    const glowHex = typeof glow === 'string' && glow.charAt(0) === '#';
+    const up = p.upgrade / 10;
+    if (p.baseId === 'bellStaff') {
+      // Glöckchenstab in der rechten Hand, beim Wirken nach vorn gestoßen; Glöckchen an der Spitze
+      const hy = r * 0.86;
+      const thrust = 6 * k;
+      const tipX = r + 11 + tier * 1.2 + thrust;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = p.rank === 3 ? cosmic(def).plate : '#3a2a3e';
+      ctx.beginPath();
+      ctx.moveTo(-5 + thrust, hy);
+      ctx.lineTo(tipX - 3, hy);
+      contour(ctx, 5);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = trim;
+      ctx.beginPath();
+      ctx.moveTo(tipX - 7, hy - 4);
+      ctx.lineTo(tipX - 7, hy + 4);
+      ctx.stroke();
+      circle(ctx, tipX + 1, hy, 6 + 4 * (k + up * 0.5), glowHex ? ha(glow, 0.22 + 0.25 * k) : rainbowSoft(time, 0), null);
+      circle(ctx, tipX, hy, 3.6 + tier * 0.2, trim, INK, 1.4); // Glöckchen
+      circle(ctx, tipX + 1.6, hy, 1.1, INK, null);
+      return;
+    }
+    if (p.baseId === 'foxMask') {
+      // Fuchsmaske in der linken Hand, schwebt leicht; karmesinrote Zeichnung als kleiner Akzent
+      const bob = Math.sin(time * 3) * 1.5;
+      const mx = r * 0.85 + 4 * k;
+      const my = -r * 0.92 + bob;
+      const s = 6 + tier * 0.3;
+      circle(ctx, mx, my, s + 5 + 4 * up, glowHex ? ha(glow, 0.18 + 0.2 * k) : rainbowSoft(time, 2), null);
+      ctx.beginPath(); // Maske: spitze Schnauze nach vorn, zwei Ohren nach hinten
+      ctx.moveTo(mx + s * 1.25, my);
+      ctx.quadraticCurveTo(mx + s * 0.2, my - s * 1.0, mx - s * 0.7, my - s * 0.95);
+      ctx.lineTo(mx - s * 1.25, my - s * 1.25);
+      ctx.lineTo(mx - s * 0.95, my - s * 0.35);
+      ctx.lineTo(mx - s * 0.95, my + s * 0.35);
+      ctx.lineTo(mx - s * 1.25, my + s * 1.25);
+      ctx.lineTo(mx - s * 0.7, my + s * 0.95);
+      ctx.quadraticCurveTo(mx + s * 0.2, my + s * 1.0, mx + s * 1.25, my);
+      ctx.closePath();
+      contour(ctx, 2.6);
+      ctx.fillStyle = p.rank === 3 ? '#f2eaff' : '#f6f3ee';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#b3142c';
+      ctx.beginPath(); // Zeichnung über den Augen
+      ctx.moveTo(mx - s * 0.2, my - s * 0.55);
+      ctx.lineTo(mx + s * 0.5, my - s * 0.25);
+      ctx.moveTo(mx - s * 0.2, my + s * 0.55);
+      ctx.lineTo(mx + s * 0.5, my + s * 0.25);
+      ctx.stroke();
+      circle(ctx, mx + s * 0.15, my - s * 0.3, 1.1, INK, null);
+      circle(ctx, mx + s * 0.15, my + s * 0.3, 1.1, INK, null);
+      circle(ctx, mx - s * 0.4, my, 1.4, trim, null); // Stirnmarke
+      return;
+    }
+    // Geisterfächer (Standard) in der rechten Hand: öffnet sich beim Wirken weiter
+    const hx = r * 0.72;
+    const hy = r * 0.88;
+    const R = 11 + tier * 0.8;
+    const open = 0.9 + 0.5 * k;
+    const a0 = -0.35 - open / 2;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.arc(hx, hy, R, a0, a0 + open);
+    ctx.closePath();
+    contour(ctx, 2.6);
+    ctx.fillStyle = p.rank === 3 ? '#f2eaff' : '#f6f3ee';
+    ctx.fill();
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(11, 12, 16, 0.45)';
+    ctx.beginPath(); // Stäbe
+    for (let i = 1; i < 5; i++) {
+      const a = a0 + (open * i) / 5;
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx + Math.cos(a) * R, hy + Math.sin(a) * R);
+    }
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = glowHex ? glow : trim;
+    ctx.beginPath();
+    ctx.arc(hx, hy, R, a0, a0 + open);
+    ctx.stroke();
+    circle(ctx, hx, hy, 2, trim, null);
+  }
+
+  // Ausrüstung → Farbhinweise für die lebende Figur (classVisuals): Rüstung färbt das Gewand leicht, Helm wird Stirnreif.
+  // Einmal je Aussehen (look wird bei Ausrüstungswechsel neu gebaut).
+  function foxGear(look, def) {
+    if (look.foxGear !== undefined) return look.foxGear;
+    const a = look.pieces.armor;
+    const h = look.pieces.helmet;
+    let g = null;
+    if (a || h) {
+      g = {};
+      if (a) {
+        g.robe = a.rank === 3 ? cosmic(def).light : mixHex('#f5f2ee', materialFor(a, def), a.baseId === 'robe' ? 0.25 : 0.4);
+        g.robeEdge = trimColor(a, def.colors.trim);
+      }
+      if (h) {
+        g.circlet = h.rank === 3 ? '#ff7ad9' : trimColor(h, def.colors.trim);
+        g.gem = h.rank >= 2 ? (h.rank === 3 ? '#ff7ad9' : '#ffd23f') : null;
+      }
+    }
+    look.foxGear = g;
+    return g;
+  }
+
+  // Geistfüchsin mit Ausrüstung: Auren, Flügel, Füße und Waffe wie bei allen, die Figur selbst lebt (kein Cache –
+  // Schweife bewegen sich). detail: große Ansicht (Titelbildschirm) mit Gesicht.
+  function drawFox(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
+    const time = opts.time;
+    const P = look.pieces;
+    drawAuras(ctx, look, x, y, r, time);
+    if (opts.detail) G.classVisuals.drawGround(ctx, def, x, y, r, opts.figure);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(aimAngle);
+    // Erwachen (Fuchsgestalt): Flügel, Füße und Waffe blenden aus
+    const a0 = ctx.globalAlpha;
+    const human = 1 - (opts.figure && opts.figure.awaken > 0 ? Math.min(1, opts.figure.awaken) : 0);
+    if (P.armor && P.armor.rank === 3 && human > 0) {
+      ctx.save();
+      ctx.globalAlpha = a0 * human * (opts.detail ? 0.6 : 1);
+      drawWings(ctx, look, r, time);
+      ctx.restore();
+    }
+    ctx.globalAlpha = a0 * human;
+    if (human > 0) drawFeet(ctx, look, def, r, opts.walk || 0);
+    ctx.globalAlpha = a0;
+    ctx.restore();
+    const gear = foxGear(look, def);
+    if (opts.detail) {
+      const g = FOX_FACE;
+      g.robe = gear ? gear.robe : undefined;
+      g.robeEdge = gear ? gear.robeEdge : undefined;
+      g.circlet = gear ? gear.circlet : undefined;
+      g.gem = gear ? gear.gem : undefined;
+      G.classVisuals.draw(ctx, def, x, y, r, aimAngle, attackAngle, progress, opts.figure, g);
+    } else {
+      G.classVisuals.draw(ctx, def, x, y, r, aimAngle, attackAngle, progress, opts.figure, gear);
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(aimAngle);
+    ctx.globalAlpha = a0 * human;
+    if (human > 0) drawFoxWeapon(ctx, P.weapon, def, r, progress, time);
+    ctx.globalAlpha = a0;
+    drawShimmer(ctx, look, def, r, time);
+    ctx.restore();
+  }
+  const FOX_FACE = { face: true, robe: undefined, robeEdge: undefined, circlet: undefined, gem: undefined };
+
   // ---------- Live-Ebenen ----------
 
   function drawFeet(ctx, look, def, r, walk) {
     const p = look ? look.pieces.boots : null;
     const step = Math.sin(walk) * 4;
-    const fill = !p ? def.colors.outline : p.rank === 3 ? cosmic(def).cloth : p.baseId === 'sandals' ? '#a07a4a' : p.tier >= 2 ? (p.world === 'none' ? '#8a96a3' : p.metal) : p.leather;
+    const fill = !p ? def.colors.outline : p.rank === 3 ? cosmic(def).cloth : p.baseId === 'sandals' ? '#5f6f82' : p.tier >= 2 ? (p.world === 'none' ? '#8a96a3' : p.metal) : p.leather;
     const stroke = !p ? null : p.rank === 3 ? '#ff7ad9' : p.trim || null;
     for (const side of [-1, 1]) {
       ctx.beginPath();
@@ -1514,9 +1686,10 @@
       contour(ctx, 2.8);
       ctx.fillStyle = tone(ctx, detail && !p ? '#5a4030' : fill, r * 1.3, side * r * 0.42, 6);
       ctx.fill();
-      if (detail) { // Riemen (Sandalen zwei, Stiefel Kappennaht)
+      // Schleichschuhe (ID sandals, seit 0.5): weiches Leder schiefergrau wie das Symbol, zwei helle Wickelbänder
+      if (detail) { // Wickelbänder (Schleichschuhe zwei, Stiefel Kappennaht)
         ctx.lineWidth = 1;
-        ctx.strokeStyle = p && p.baseId === 'sandals' ? '#4a2c1c' : 'rgba(255, 244, 220, 0.5)';
+        ctx.strokeStyle = p && p.baseId === 'sandals' ? '#d9a066' : 'rgba(255, 244, 220, 0.5)';
         ctx.beginPath();
         for (const x of p && p.baseId === 'sandals' ? [1.4, 1.54] : [1.48]) {
           ctx.moveTo(r * x, side * r * 0.42 - 4);
@@ -1678,6 +1851,7 @@
     spear: (r) => [26, 0, r * HAND_X, r * HAND_Y, Math.PI, 0.56],
     horn: (r) => [r * 0.5 + 4, -r * 0.85 - 2, r * HAND_X, -r * HAND_Y, Math.PI + 1, 1.15],
   };
+  // Geistfüchsin fehlt hier bewusst: sie zeichnet ihre Waffen selbst (drawFox/drawFoxWeapon), ohne Körper-Cache und POSES
   const CLASS_WEAPON = { mage: 'staff', warrior: 'sword', ranger: 'bow', necromancer: 'shadowBlade', beastmaster: 'whip' };
 
   function pose(ctx, def, base, r) {
@@ -1735,6 +1909,16 @@
 
   // opts: { walk (Laufphase), time, res (Auflösung für den Cache), detail (große Ansicht) }
   function draw(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
+    if (def.id === 'foxspirit') { // lebende Figur ohne Körper-Cache (opts.figure = player.foxLook)
+      if (!opts.detail) return drawFox(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts);
+      detail = true;
+      try {
+        drawFox(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts);
+      } finally {
+        detail = false;
+      }
+      return;
+    }
     if (opts.detail) {
       detail = true;
       try {

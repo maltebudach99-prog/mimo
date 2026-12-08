@@ -35,6 +35,7 @@
   <script src="../js/data/items.js"></script>
   <script src="../js/data/chests.js"></script>
   <script src="../js/data/quests.js"></script>
+  <script src="../js/data/affixes.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
   <script src="../js/save/saveManager.js"></script>
@@ -207,6 +208,45 @@
       assert(!env.quests.titles.monsterHunter);
       kill(env, 100);
       assert(env.quests.challengesDone.c_kill100 && env.quests.titles.monsterHunter && env.quests.unlockedTitles().includes('monsterHunter'));
+    });
+
+    test('Entfesselte Gegner (0.5) zählen als halber Elite-Kill, getrennt in der Statistik, nicht für Bossquests', () => {
+      const env = makeEnv();
+      const share = G.affixData.eliteShare;
+      assert(share === 0.5, 'Anteil ' + share);
+      forceDaily(env, 'd_elite3');
+      env.events.emit('enemyKilled', { id: 'goblin', category: 'normal', affixed: true });
+      env.events.emit('enemyKilled', { id: 'goblin', category: 'normal', affixed: false });
+      assert(env.quests.daily.quests[0].progress === share, 'Fortschritt ' + env.quests.daily.quests[0].progress);
+      env.events.emit('enemyKilled', { id: 'thunderCloud', category: 'elite', affixed: false });
+      assert(env.quests.daily.quests[0].progress === 1 + share, 'echte Elite ganz');
+      assert(env.stats.elitesKilled === 1 && env.stats.unleashedKilled === 1, `elitesKilled ${env.stats.elitesKilled}, unleashedKilled ${env.stats.unleashedKilled}`);
+      // Herausforderung (Statistik): echte Elite + halbe Entfesselte, abgerundet
+      env.events.emit('enemyKilled', { id: 'goblin', category: 'normal', affixed: true });
+      const c = G.questData.challenges.find((d) => d.metric === 'kills' && d.categories && d.categories.includes('elite'));
+      assert(env.stats.metricValue(c) === 1 + Math.floor(2 * share), 'Herausforderung ' + env.stats.metricValue(c));
+      // Speichern/Laden behält den neuen Zähler
+      const copy = new G.StatsSystem({ data: G.questData });
+      copy.deserialize(JSON.parse(JSON.stringify(env.stats.serialize())));
+      assert(copy.unleashedKilled === 2 && copy.elitesKilled === 1, 'nach dem Laden');
+      forceDaily(env, 'd_boss1');
+      env.events.emit('enemyKilled', { id: 'goblin', category: 'normal', affixed: true });
+      assert(env.quests.daily.quests[0].progress === 0, 'zählt als Boss');
+    });
+
+    test('Migration 17 → 18: Statistik „Entfesselte besiegt“ startet bei 0, Elite-Kills und Quests bleiben', () => {
+      const v17 = { game: 'magierballerung', version: 17, data: {
+        stats: { monstersKilled: 500, elitesKilled: 42, playerName: 'Alt' },
+        quests: { daily: { key: 'x', quests: [{ id: 'd_elite3', progress: 2, done: false }] } },
+      } };
+      const r = G.SaveFormat.migrateSave(v17, G.saveMigrations.CURRENT_VERSION, G.saveMigrations.steps);
+      assert(G.saveMigrations.CURRENT_VERSION >= 18 && r.save.version === G.saveMigrations.CURRENT_VERSION, 'Version ' + r.save.version);
+      const s = r.save.data.stats;
+      assert(s.unleashedKilled === 0 && s.elitesKilled === 42 && s.monstersKilled === 500, JSON.stringify(s));
+      assert(r.save.data.quests.daily.quests[0].progress === 2, 'Quest-Fortschritt');
+      const st = new G.StatsSystem({ data: QD });
+      st.deserialize(s);
+      assert(st.unleashedKilled === 0 && st.eliteKills() === 42, 'geladen');
     });
 
     // =================== Herausforderungen ===================

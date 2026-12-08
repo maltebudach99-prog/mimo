@@ -124,6 +124,13 @@
   const onPad = () => G.controls.device === 'pad';
   const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
+  // „5/9“ für die Schweif-Leiste, einmal erzeugt (keine Strings je Bild)
+  const TAIL_LABELS = [];
+  for (let i = 0; i <= 9; i++) TAIL_LABELS.push(i + '/9');
+  // „−4“: so viele Schweife verbraucht die Fähigkeit beim nächsten Wirken (Geistkugel, Erwachen)
+  const SPEND_LABELS = [];
+  for (let i = 0; i <= 9; i++) SPEND_LABELS.push('−' + i);
+
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
     if (!player.classDef || !skillTree.classId) return;
     const size = 52;
@@ -146,7 +153,10 @@
       if (isUltimate) {
         // goldener Rahmen außen; leuchtet heller, sobald sie bereit ist
         ctx.lineWidth = 3;
-        ctx.strokeStyle = abilities.cooldownFor(id) > 0 ? 'rgba(255, 210, 63, 0.35)' : '#ffd23f';
+        // Pflicht-Schweife fehlen (Erwachen): wie Abklingzeit gedämpft
+        const st = skillTree.getAbilityStats(id);
+        const waiting = abilities.cooldownFor(id) > 0 || (st.tailMin > 0 && (!abilities.tails || abilities.tails.count < st.tailMin));
+        ctx.strokeStyle = waiting ? 'rgba(255, 210, 63, 0.35)' : '#ffd23f';
         ctx.strokeRect(x - 2, y0 - 2, size + 4, size + 4);
       }
       ctx.lineWidth = 2;
@@ -201,6 +211,25 @@
           ctx.fillStyle = noMana ? '#ff7b72' : '#8fc8ff';
           ctx.fillText(String(Math.round(manaCost)), x + size - 4, y0 + size - 2);
         }
+        // Schweife verbrauchen (Geistfüchsin): „−n“ links oben in Fuchsfeuer; fehlen Pflicht-Schweife (Erwachen nur bei 9),
+        // ist der Platz türkis abgedunkelt und zeigt „n/9“
+        if (stats.tailMax > 0 && abilities.tails && abilities.tails.data()) {
+          const have = abilities.tails.count;
+          const locked = stats.tailMin > have;
+          if (locked && cd <= 0) {
+            ctx.fillStyle = 'rgba(8, 40, 48, 0.6)';
+            ctx.fillRect(x + 2, y0 + 2, size - 4, size - 4);
+          }
+          ctx.font = 'bold 12px system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+          const lbl = locked ? TAIL_LABELS[Math.min(9, have)] : SPEND_LABELS[Math.min(9, abilities.tailSpendFor(stats))];
+          ctx.strokeText(lbl, x + 4, y0 + 3);
+          ctx.fillStyle = locked ? '#8fb8c0' : '#5fe3f0';
+          ctx.fillText(lbl, x + 4, y0 + 3);
+        }
         // Aufladungen (Talente): Anzahl links oben
         if (stats.charges > 1) {
           ctx.font = 'bold 12px system-ui, sans-serif';
@@ -234,6 +263,30 @@
       ctx.fillText(keys, x + size / 2, y0 + size + 3);
     }
 
+    // Geistfüchsin: Geistenergie bis zum nächsten Schweif als schmale Leiste über den Plätzen (Anzahl sieht man an der Figur)
+    const tails = abilities.tails && abilities.tails.count > 0 ? abilities.tails : null;
+    let lift = 0;
+    if (tails) {
+      const d = tails.data();
+      const full = tails.count >= d.max;
+      const by = y0 - 7;
+      const bw = total - 34;
+      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
+      ctx.fillRect(x0 - 1, by - 1, bw + 2, 6);
+      ctx.fillStyle = full ? '#e2b84a' : '#5fe3f0';
+      ctx.fillRect(x0, by, bw * tails.fraction(), 4);
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      const label = TAIL_LABELS[tails.count] || '';
+      ctx.strokeText(label, x0 + total, by + 2);
+      ctx.fillStyle = full ? '#e2b84a' : '#dffbff';
+      ctx.fillText(label, x0 + total, by + 2);
+      lift = 10;
+    }
+
     // Hinweis auf freie Talentpunkte (nur wenn die Klasse Talentbäume hat)
     const points = player.talents && player.talents.trees().length ? player.talents.availablePoints() : 0;
     if (points > 0) {
@@ -250,16 +303,14 @@
       let tx = x0 + total / 2;
       if (player.maxMana <= 0) tx = Math.max(tx, (onPad() ? EQUIP_RIGHT_PAD : EQUIP_RIGHT) + half);
       tx = Math.min(tx, viewW - 6 - half);
-      ctx.strokeText(txt, tx, y0 - 8);
+      ctx.strokeText(txt, tx, y0 - 8 - lift);
       ctx.fillStyle = '#ffd23f';
-      ctx.fillText(txt, tx, y0 - 8);
+      ctx.fillText(txt, tx, y0 - 8 - lift);
       ctx.globalAlpha = 1;
     }
   }
 
   // ---------- Ausrüstung (unten links, über den Lebensbalken) ----------
-
-  const EQUIP_FONT = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
   function renderEquipmentBar(ctx, viewW, viewH, player, inventory, time) {
     if (!player.classDef) return;
@@ -272,19 +323,16 @@
       const slot = d.slotOrder[i];
       const item = inventory.equippedItem(slot);
       const x = x0 + i * (size + gap);
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.75)';
-      ctx.fillRect(x, y0, size, size);
-      ctx.lineWidth = 2;
-      if (item && item.rarity === 'mimo') ctx.strokeStyle = G.itemVisuals.HUES[G.itemVisuals.hue(time, i * 40)];
-      else ctx.strokeStyle = item ? d.rarities[item.rarity].color : '#30363d';
-      ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);
-      ctx.font = EQUIP_FONT;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.globalAlpha = item ? 1 : 0.25;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(item ? item.icon : d.slots[slot].icon, x + size / 2, y0 + size / 2 + 1);
-      ctx.globalAlpha = 1;
+      // Gezeichnetes Symbol mit Seltenheitsrahmen (gecacht); leerer Platz: dunkle Fläche + Silhouette
+      if (item) G.icons.drawItem(ctx, item, x + size / 2, y0 + size / 2, size, true);
+      else {
+        ctx.fillStyle = 'rgba(13, 17, 23, 0.75)';
+        ctx.fillRect(x, y0, size, size);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#30363d';
+        ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);
+        G.icons.draw(ctx, d.slots[slot].symbol, x + size / 2, y0 + size / 2, size, null, null, 'slot');
+      }
     }
     // Inventar-Füllstand
     const full = inventory.isFull();

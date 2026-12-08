@@ -43,10 +43,14 @@
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/data/items.js"></script>
+  <script src="../js/data/icons.js"></script>
+  <script src="../js/ui/icons.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
   <script src="../js/save/saveManager.js"></script>
   <script src="../js/core/pool.js"></script>
+  <script src="../js/data/artStyle.js"></script>
+  <script src="../js/entities/drawKit.js"></script>
   <script src="../js/entities/classVisuals.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
@@ -60,6 +64,8 @@
   <script src="../js/systems/inventory.js"></script>
   <script src="../js/systems/pickups.js"></script>
   <script src="../js/systems/enemyAI.js"></script>
+  <script src="../js/data/affixes.js"></script>
+  <script src="../js/systems/affixes.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/ui/toast.js"></script>
   <script src="../js/ui/confirmDialog.js"></script>
@@ -415,6 +421,45 @@
       assert(inv2.get(m.id).passive === 'cosmicShield' && inv2.get(m.id).name === 'Kosmischer Reif');
       const fresh = inv2.add(item());
       assert(fresh && !data.items.some((i) => i.id === inv2.items[inv2.items.length - 1].id), 'ID-Kollision');
+    });
+
+    test('Sandalen → Schleichschuhe: alter Name wird beim Laden ersetzt, Legendär verliert nichts (keine Migration)', () => {
+      const data = { nextId: 5, equipped: { boots: 'i3' }, transmog: {}, items: [
+        { id: 'i1', baseId: 'sandals', rarity: 'normal', ilvl: 3, name: 'Flinke Sandalen', stats: { attackSpeed: 4 }, upgrade: 0, uniqueId: null, locked: false, world: 'forest' },
+        { id: 'i2', baseId: 'sandals', rarity: 'epic', ilvl: 9, name: 'Flinke Sandalen der Eile', stats: { attackSpeed: 7, hp: 30 }, upgrade: 2, uniqueId: null, locked: false, world: null },
+        { id: 'i3', baseId: 'sandals', rarity: 'legendary', ilvl: 40, name: 'Wendige Sandalen des Falken', stats: { moveSpeed: 20, critChance: 9, hp: 200, armor: 12 }, upgrade: 7, uniqueId: null, locked: true, world: 'ice' },
+        { id: 'i4', baseId: 'boots', rarity: 'normal', ilvl: 1, name: 'Wendige Stiefel', stats: { moveSpeed: 3 }, upgrade: 0, uniqueId: null, locked: false, world: null },
+      ] };
+      const inv = new G.Inventory({ data: D });
+      inv.deserialize(JSON.parse(JSON.stringify(data)));
+      assert(D.bases.sandals.name === 'Schleichschuhe', 'Basisname');
+      assert(inv.get('i1').name === 'Flinke Schleichschuhe', inv.get('i1').name);
+      assert(inv.get('i2').name === 'Flinke Schleichschuhe der Eile', inv.get('i2').name);
+      const leg = inv.get('i3');
+      assert(leg.name === 'Wendige Schleichschuhe des Falken', leg.name);
+      // world wird nur mit geladenen Weltdaten übernommen (hier nicht geladen) – das prüft release.test mit echten Ständen
+      assert(leg.upgrade === 7 && leg.locked && leg.ilvl === 40 && leg.rarity === 'legendary' && inv.equipped.boots === 'i3', 'Legendär unverändert');
+      for (const k of Object.keys(data.items[2].stats)) assert(leg.baseStats[k] === data.items[2].stats[k], 'Grundwert ' + k);
+      assert(inv.get('i4').name === 'Wendige Stiefel', 'andere Typen unberührt');
+      const again = new G.Inventory({ data: D });
+      again.deserialize(JSON.parse(JSON.stringify(inv.serialize())));
+      assert(again.get('i3').name === 'Wendige Schleichschuhe des Falken', 'zweites Laden stabil');
+    });
+
+    test('Item-Symbole: gezeichnet statt Emoji, Fuchs-Waffen nie zufällig', () => {
+      for (const id of Object.keys(D.bases)) assert(G.icons.has(id) && !('icon' in D.bases[id]), 'Symbol/Emoji: ' + id);
+      for (const s of D.slotOrder) assert(G.icons.has(D.slots[s].symbol), 'Platz-Silhouette: ' + s);
+      for (const r of D.rarityOrder) {
+        const html = G.icons.itemHtml({ baseId: 'sandals', rarity: r }, 36, true);
+        assert(/^<img class="icon" src="(data|blob):/.test(html) && html.includes('alt=""'), 'img ' + r);
+      }
+      const before = G.icons.stats.renders;
+      G.icons.itemHtml({ baseId: 'sandals', rarity: 'mimo' }, 36, true);
+      assert(G.icons.stats.renders === before, 'Cache');
+      for (let i = 0; i < 400; i++) {
+        const it = gen.generate({ rarity: 'normal', ilvl: 1, classId: null, type: 'weapon' });
+        assert(D.bases[it.baseId].droppable !== false && !('icon' in it), 'nicht droppbar: ' + it.baseId);
+      }
     });
 
     test('Legendär/MIMO vom Boden werden mitgespeichert', () => {

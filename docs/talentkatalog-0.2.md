@@ -23,7 +23,7 @@ Planungsdokument für den neuen Talentbaum (Patch 0.2). Noch nicht im Spiel umge
 - **E3:** Sengende Hitze (+3 % Krit-Chance gegen Brennende/P) / Feuersbrunst (+4 % Explosionsradius/P)
 - **E4:** Phönixfeder (1× pro Welle: tödlicher Treffer → Wiederbelebung mit 30 % Leben + Feuernova) | Lodernde Wut (+1 % Schaden je brennendem Gegner, max. +15 %) | Sternenfall (Meteor −2 s Abklingzeit, Einschlag hinterlässt 3 s Lava)
 - **E5:** Inferno (+3 % Brennschaden/P) / Asche zu Asche (+2 % Schaden gegen Gegner unter 50 %/P)
-- **E6:** Splitterfeuer (Feuerball teilt sich beim Aufprall in 3 Splitter) | Glutkern (Brennen stapelt bis 5×, bei 5 Stapeln explodiert das Ziel) | Sonnenherz (alle 10 s: nächster Zauber kostet kein Mana und macht doppelten Schaden)
+- **E6:** Splitterfeuer (Feuerball teilt sich beim Aufprall in 3 Splitter) | Glutkern (Brennen stapelt bis 5×, bei 5 Stapeln explodiert das Ziel; Explosion 75 Schaden, seit 0.5 statt 150) | Sonnenherz (alle 10 s: nächster Zauber kostet kein Mana und macht doppelten Schaden)
 
 ### Frost
 - **E1:** Klirrende Kälte (+4 % Verlangsamungsdauer/P) / Eishaut (+1 Rüstung/P)

@@ -1,8 +1,12 @@
-# Übergabe – Stand 04.12.2026
+# Übergabe – Stand 09.12.2026 (Etappe E Teil 2 – 0.5 bereit für „Patch hochladen“)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
-`docs/roadmap.md` (Fahrplan), `docs/patch-0.4-plan.md` (aktueller Plan), `docs/klassen/` (Entwürfe 6–8),
+`docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## Agenten-Team eingerichtet (04.12.2026)
+Sieben Agenten in `.claude/agents/` (tester, code-pruefer, speicher-waechter, balance-analyst, redakteur, art-director mit
+Web-Recherche zu RPG/Roguelike/Branche, daten-designer). Ablauf: `docs/technik.md` Abschnitt 11. Werden erst nach Neustart der Sitzung geladen.
 
 ## SPERRE für 0.4 aufgehoben (04.12.2026)
 Zitat des Nutzers: „Lass uns 0.4 ohne den weit gespielten Spielstand hochladen, 0.4 macht viel mehr Spaß für alle – lass das bei
@@ -11,13 +15,14 @@ Ersatz-Absicherung: `release.test` lädt den künstlichen Stand (Format 13, MIMO
 prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 
 ## Stand
-- Live: **0.3.3 „MIMO“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.3.3`).
+- Live: **0.4 „Sturmgipfel“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.4`, Merge b58fc3e,
+  veröffentlicht 04.12.2026; im Browser geprüft: Version 0.4, Titelbildschirm lädt). Davor 0.3.3 (Tag `v0.3.3`) = Rollback-Ziel.
   HTTPS erzwungen, `www` leitet um. Impressum, Datenschutzerklärung und Kontaktformular (Formdall) sind live.
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
-- Arbeitsbranch: **`patch/0.4`** in `mimo` (`publish.ps1` zeigt auf `mimo`)
-- Speicherformat `CURRENT_VERSION` 17 (live: 13); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
-  `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3) (nie ändern)
+- Arbeitsbranch: **`patch/0.5`** in `mimo` (`$devBranch` in `publish.ps1`; angelegt aus `main` nach dem Release). `patch/0.4` ist erledigt.
+- Speicherformat `CURRENT_VERSION` 19 (live: 17; 18 = Entfesselte-Statistik, 19 = MIMO-Bestandsschutz); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+  `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3), `-v0.4.js` (echt, Mitspieler 0.4) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
@@ -29,7 +34,279 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Nächster Schritt: bereit für „Patch hochladen“ (0.4)
+## Etappe E Teil 2 – FERTIG (09.12.2026, Commit „0.5 Etappe E Teil 2: MIMO ab Sturmgipfel Welle 30, Glutkern“)
+- Entscheidungen Nutzer 08.12.2026 umgesetzt: **MIMO erst nach Sturmgipfel Welle 30** (`worlds.js` mimo `unlock { world: 'storm', bestWave: 30,
+  hint: 'wave' }`, Weltkarte „Schaffe Welle 30 in „Sturmgipfel“ (bisher N von 30).“ = `worlds.unlockWaveHint`). **Speicherformat 19**: Migration 18 → 19
+  setzt `keepUnlocked.mimo` für alle, die MIMO hatten (Sturmgipfel ≥ 10, MIMO gesehen/Fortschritt/gerade dort); verfällt wie seit 0.4 beim Prestige.
+  MIMO-Wächter unverändert. **Glutkern** Explosion 150 → 75 (talents.js + Katalog 0.2). c1–c4, a4: nur beobachten. Kleinkram 5.1–5.4 → Roadmap 0.6,
+  ebenso „Endspiel überarbeiten“ (Glüglü-Ziel, Prestige). Patchnotes/CHANGELOG (Balance, 2 Einträge) wortgleich.
+- Tests: release neu „Alle Fixtures 0.0–0.4: MIMO-Zugang …“ (0.3 künstlich + 0.4 behalten MIMO, Rest gesperrt) und „Neuer Spieler: MIMO erst ab
+  Sturmgipfel Welle 30 …“; worlds „Sturmgipfel vor MIMO“ auf Welle 30 umgestellt. Grün: release, save, worlds, classes, talents, patchnotes, i18n, slots (184/184).
+- Team: speicher-waechter sicher; code-pruefer keine Muss-Funde (Kann: `worlds.stormNotice` erwähnt Welle 30 nicht – nicht geändert); redakteur ok;
+  balance-analyst: Glutkern Einzel +21 % (Gruppe im Rauschen); Zeit bis MIMO ≈ +10–15 min (Waldläufer ≈ 56–58 min). Magier/Nekromant/Geistfüchsin
+  kommen mit Stufe 28–37 laut Bot nicht bis Welle 30 → Wand liegt jetzt zwischen Welle 10 und 30 (Farmen nötig) – **Spieltest Magier/Nekromant bis
+  Sturmgipfel Welle 20–30 empfohlen**.
+- Vorher erledigt: Commit Teil 1 (dc5ff5e), README.md auf patch/0.5 gelöscht (e6a5e39) → verschwindet mit Release 0.5 aus main.
+- **Nächster Schritt:** „Patch hochladen“ erst auf ausdrückliche Anweisung (CLAUDE.md-Ablauf: alle Tests bei ruhigem Rechner, `G.VERSION` 0.5 + Datum,
+  Zusammenfassung, „Ja“, dann `publish.ps1 -Release -Tag v0.5`; vorher `-Release -Tag v0.5 -DryRun` zeigen). Offen vor Release: Spieltest aller 6 Klassen
+  (Plan E Punkt 6); Fixture `save-v0.3-nutzer.js` (eigener weit gespielter Stand) fehlt weiter – Ersatz `save-v0.4.js`.
+
+## Etappe E Teil 1 – erledigt (08.12.2026, Commit dc5ff5e; Fixture freigegeben, Entscheidungen in Teil 2 umgesetzt)
+- **Fixture** `tests/fixtures/save-v0.4.js` (echter 0.4-Stand Mitspieler, Waldläufer 28, Format 17; nur Zeitstempel → 2026-12-04T12:00:00Z inkl.
+  `mastery.maxTime`, Prüfsumme neu) + Test in `release.test` („0.4 (echt, Waldläufer Stufe 28)“: Migration 17 → 18, 6 Legendär + MIMO „Prisma des Ewigen“,
+  „Flinke Schleichschuhe des Windes“, `unleashedKilled` 0, alle Welten/Endbosse, Mindestwerte). speicher-waechter: sicher. **Noch nicht committet – Nutzer
+  muss die Felder freigeben.** Nach OK: Commit `publish.ps1 -Message "0.5 Etappe E Teil 1: Fixture 0.4, Balance-Befund, publish.ps1, Fahrplan"`.
+- **Balance-Befund** `docs/balance-befund-0.5.md` (Tabelle a1–a5, b, c1–c4, d + Punkt 5 Kleinkram + Punkt 6 Datenschutz). Nichts geändert. Offen zur
+  Entscheidung: a1/a2 MIMO-Freischaltung Sturmgipfel Welle 30 (+ Migration 18 → 19 `keepUnlocked.mimo`), a3 Wächter 4800 → 6000 (optional),
+  b Glutkern-Explosion 150 → 75, Kleinkram 5.1–5.4 (alle klein, Vorschlag für 0.5). c1–c4: beobachten.
+- **publish.ps1:** `-Delete` (nur Patch-Branches, lokal fehlend, CNAME/index.html/manifest geschützt), Hotfix `-Branch patch/X.Y.Z -Files … [-Source]`,
+  `-Release -Branch patch/X.Y.Z`, Tag-Format + Tag passt zur Branch-Version, Branch erst beim Hochladen angelegt, saubere Pfade. **Lücke behoben:** `-Release -DryRun`
+  hat vorher wirklich gemergt. code-pruefer: 1 Muss (Variable `$files`/`-Files` kollidierte mit Umzugsseite) behoben, Kann-Punkte umgesetzt. Alle Proben nur mit -DryRun.
+  Vorbereitet, **nur nach Bestätigung**: `publish.ps1 -Delete README.md -Message "README.md entfernt"` (löscht auf patch/0.5, kommt mit Release 0.5 nach main).
+- **Roadmap:** Leitlinie 1 (Browser bleibt auf 0.5, neu nur Desktop), 0.5.1 Download/Installer/Updates, 0.6 UI-Größe + Rand; Kontakt-Mail steht noch in 0.6. redakteur ok.
+  technik.md Abschnitt 10 ergänzt. Datenschutz: keine Änderung nötig.
+- Tests grün: release, save, items, patchnotes, slots (115/115).
+- Hinweis: `CLAUDE.md` liegt auf patch/0.5 und main (öffentlich unter mimofantasy.de/CLAUDE.md) – nur gemeldet.
+- **Nächster Schritt:** OK zur Fixture → Commit; Entscheidungen je Punkt → Etappe E Teil 2.
+
+## Etappe D – vom Nutzer abgenommen (08.12.2026, Desktop-Version gestartet und gespielt: „läuft perfekt“) (Commit „0.5 Etappe D: Desktop-Version (Electron, interner Test)“)
+- Bericht: `docs/desktop-test-0.5.md` (Messwerte, Import-Tabelle, 0.5.1-/0.7-Punkte). Start: `cd desktop` → `npm install` (einmal) → `npm start`.
+- `desktop/` (Electron 45.6.1, main/preload/package.json + lock), Brücke `js/core/platform.js`, Knöpfe „Spiel beenden“ (Titel, Symbol
+  `menuQuit`) und Pausenmenü-Zeile „Vollbild an/aus | Spiel beenden“ nur Desktop (`data-platform`), F11. Sicherungsdatei `.mbsave` über `saved`.
+  `publish.ps1`: `node_modules`/`dist`/`out` in jeder Tiefe ausgeschlossen. Test `title`: zählt nur sichtbare Menüknöpfe (+ Prüfung Beenden versteckt).
+- Import aller Fixtures + 13 `Ausgaben/*.mbsave` in Electron: alle → Format 18, Legendär/MIMO erhalten. Leistung gleich (Desktop 1,6–1,7 ms,
+  Edge 1,8 ms Median, 60 fps, RTX 5060). Controller **nicht getestet** (keiner angeschlossen). 2560×1080 nicht prüfbar (Bildschirm 1920).
+- Team: code-pruefer (2 Muss behoben: toter Skript-Platzhalter, Lock-Datei war da; Kann umgesetzt: Netzfilter ohne chrome-extension,
+  devtools nur ungepackt, `file:` nur Spielordner), speicher-waechter sicher (Hinweis umgesetzt: Drosselung erst nach Erfolg; Datenschutz-Abschnitt
+  → 0.5.1), art-director bestanden (Symbol nachgebessert; Rückfrage vor Beenden, UI-Skalierung, sicherer Rand → offen), redakteur ok (keine Patchnotes).
+- Tests grün: game, save, release, title, controls, slots, i18n, polish, patchnotes.
+- Bilder `Ausgaben/0.5-d-*.png`; Messung `Ausgaben/messung/desktop-vergleich.ps1` + `desktop-mess.js`/`-vergleich.html`.
+- Nachtrag (Commit „0.5 Etappe D: App-Symbol und Desktop-Verknüpfung“): `desktop/icon.ico` aus `assets/icon-512.png`
+  (`desktop/icon-erstellen.ps1`), Fenster-/Taskleisten-Symbol, `desktop/verknuepfung-erstellen.ps1` → Desktop-Verknüpfung „MIMO“ (ohne Konsole,
+  per Doppelklick geprüft). Skripte UTF-8 mit BOM (PowerShell 5.1). art-director: 16/24/32 px matschig → Kleinfassung vom Nutzer freigegeben und eingebaut
+  (16/24/32/48 px gezeichnet, ab 64 px Spielsymbol; Commit „0.5 Etappe D: Kleinfassung des App-Symbols“, Bild `Ausgaben/0.5-d-icon-final.png`). code-pruefer: ok (fremde/leere MIMO.lnk wird nie überschrieben).
+- **Nächster Schritt:** Nutzer startet per Desktop-Verknüpfung „MIMO“ (oder `npm start`) und spielt eine Welle (Abnahme), möglichst mit DualSense.
+  Danach Etappe E (nächster Prompt vom Nutzer).
+
+## Etappe C – vom Nutzer abgenommen (08.12.2026, Spieltest „Füchsin fühlt sich gut an, alles gut so“)
+Nachtrag 4c: Eisring-Bild neu (16:9 + 1:1-Ausschnitte), art-director **bestanden** (optional: Unterkontur .45 → .55, Füllung 10 % kaum sichtbar) – nichts geändert.
+
+## Etappe C Teil 4c – abgenommen (08.12.2026, Commit „0.5 Etappe C Teil 4c: Erwachen-Abklingzeit, Brandstapel, Eisring“)
+- Entscheidungen Nutzer 08.12.2026 umgesetzt: Erwachen 60 → 66 s (abilities.js), Mondfinsternis `cooldownRate` 0,5 → 0,25, Brandstapel-Explosion 110 → 70
+  (talents.js, Tooltip, Katalog). Glutkern des Magiers (+76 %) bleibt bewusst für Etappe E.
+- Eisring „verlangsamt“ (alle Klassen, `enemyVisuals.js` `drawSlowRing`): nach art-director dunkle Unterkontur rgba(30,70,120,.45) 2,5 px + helle
+  gestrichelte Linie rgba(205,236,255,.85) 1,25 px + Füllung 10 %. Erste Fassung (nur dünner/heller) war laut art-director im Eisreich unsichtbar.
+  Bild: `Ausgaben/0.5-c4c-eisring.png` (Wald + Eisreich, vorher/nachher, 1:1; Skript Scratchpad 792866327423 `eis.js`).
+- Nachmessung (`fox-mess.txt`, Abschnitt 4c): Erwachen ohne Talente Untergrenze 55,1 s, Tempo-Talente 53,8–60 s, Mondfinsternis 48,2 s;
+  Brandstapel Einzelziel noch +10–15 % (vorher +32–41 %), Gruppe nicht mehr stärkster; Varianten alle im ±15-%-Band. Täuschung bleibt im Schaden niedriger.
+- Tests grün: classes, abilities, talents, game, release, talentblocks, patchnotes, polish, i18n. Patchnotes (Balance + Verbesserungen) wortgleich.
+- **Nächster Schritt:** Spieltest Nutzer Wald → Sturmgipfel → MIMO.
+
+## Etappe C Teil 4b – FERTIG, Entscheidungen umgesetzt in 4c (08.12.2026, Commit „0.5 Etappe C Teil 4b: Talente, Meisterschaft, Balance Geistfüchsin“)
+- Gebaut nach freigegebenem Katalog: 3 Bäume `foxfire`/`trickery`/`awakening` (45 Talente, IDs `ff_*`/`tr_*`/`aw_*`, Liste im Katalog) + Varianten
+  `ff_willoStorm` Irrlichtsturm, `tr_thousandMirages` Tausend Trugbilder, `aw_moonEclipse` Mondfinsternis (`ultimate: true, variantOf: 'foxAwaken'`).
+  Texte über feste `G.t`-Schlüssel `talent.<id ohne _>.name/.text` (i18n-Test verlangt feste Schlüssel ohne Unterstrich).
+- Grundwerte eingebaut: Geistkugel 70 / +80 % je Schweif / 16 s / max. 4 (Test), Erwachen 60 s, danach 1 Schweif (Nachglühen +2). Titel Schweifkaiser/-in.
+- Neue Bausteine (Doku technik.md 4 + 6, Tests talentblocks): `tailEnergy`, `tailStart`, Auslöser `tailGained`, Bedrohung `threat` (+ `attack: null`,
+  `expireOnDeath`, `visual.mirror`, Bedingung `allyDef`, conjure `offset`), Nova `fx: 'brushRing'`, Himmel `sky: 'eclipse'`. Talent-Fähigkeiten
+  `willoRing` (Nova + Pinselstrich-Ring) und `foxMirage` (summon → Gestalt `foxMirage`, Explosion im Talent `tr_mirage`).
+- Team: speicher-waechter sicher (Format 18, keine Migration); code-pruefer keine Muss-Funde (kann: Blocktext „Abgewehrt!“ wie „Pariert!“ fest im Code);
+  art-director bestanden (Trugbild-Bögen nachgebessert); redakteur Patchnotes eingetragen.
+- Tests: 16 Seiten grün (classes, abilities, talents, talenttrees, talentblocks, allies, game, controls, title, save, release, patchnotes, i18n, slots, mastery, polish).
+- Bilder: `Ausgaben/0.5-c4-kontaktbogen.png`, `Ausgaben/0.5-c4-talentbaum.png`; Bildskript Scratchpad 792866327423 `c4b.js` (über `Ausgaben/messung/shot.ps1`).
+- Messung (balance-analyst, `Ausgaben/messung/fox-mess.txt` + `fox-lauf.ps1`): Schaden im Band (−6 %/+3 % ohne Ult-Vergleich). **Offen zur Entscheidung:**
+  1. Erwachen-Boden nur 49 s (Erwachen beschleunigt die eigene Abklingzeit, abilities.js ~761), mit Mondfinsternis 39–44 s. Vorschläge A (66 s +
+     Mondfinsternis `cooldownRate` 0,25), B (70 s), C (Code: eigene Abklingzeit nicht beschleunigen).
+  2. Brandstapel-Explosion 110 → 70 (+32–41 % Einzelziel). Nebenbefund Magier-Glutkern +76 % (nur gemeldet).
+  3. Offen (art-director): Eisring „verlangsamt“ bei allen Gegnern in der Mondfinsternis kräftig – gemeinsame Anzeige aller Klassen, nicht geändert.
+- Entscheidungen 1–3 umgesetzt in Teil 4c (siehe oben).
+
+## Etappe C Teil 4a – abgenommen, Katalog freigegeben (Nutzer, 08.12.2026; Commit „0.5 Etappe C Teil 4a: Talentkatalog Geistfüchsin + Testfix“)
+- **Nichts eingebaut** (Bau erst in 4b nach Freigabe). Katalog: `docs/talentkatalog-0.5-geistfuechsin.md` – Bäume `foxfire` Fuchsfeuer,
+  `trickery` Täuschung, `awakening` Erwachen; 45 Talente + 3 Ultimativ-Varianten des Erwachens (Irrlichtsturm, Tausend Trugbilder,
+  Mondfinsternis, je 3 Alternativnamen). Talent-Fähigkeiten Irrlichterkreis (vorhandene Bausteine) und Trugbild.
+- **Köder-Baustein gibt es noch nicht** (Teil 2 hat nur Verwirrung/Aufladen/Verbrauch/Verwandlung gebaut). Vorschlag: Trugbild =
+  `conjured`-Verbündeter + neues Datenfeld `threat` für `enemySystem.targetFor` + Explosion über `allyExpired`/`explode at:'ally'`.
+  Weitere neue Bausteine: `tailEnergy`, `tailStart`, Auslöser `tailGained` (zusammen 4, alle klein).
+- Balance (balance-analyst, Handrechnung): Schaden bei 9 Schweifen im ±15-%-Band; **Erwachen braucht Abklingzeit ≈ 60 s**
+  (`tailsAfter` 1 allein → 46 s); Geistkugel +80 % je Schweif statt +55 % (sonst lohnt Sparen klar mehr). Tabellen im Katalog. Offen zur Entscheidung.
+- speicher-waechter: keine Quest/Herausforderung/Belohnung hängt an der Klassenzahl → niemand fällt zurück; Meisterschaft und
+  Talente für foxspirit ohne Migration (bleibt Format 18). Titel-Auswahl (Mondfürst/-in …) und Abzeichen-Varianten im Katalog.
+- **Testfix release** („Schweife fehlen“): Ursache gefunden – die Füchsin (Stufe 20, ohne Ausrüstung) starb in der Probe (3 s in
+  MIMO-Dimension Welle 17 aus der Vorlage) zufällig in ≈ 1 von 8 Läufen; Schweife waren korrekt (count 1, nur `dead`). Kein Spielfehler.
+  Fix: während der Probe `passiveInvuln` 4 s + eigene Prüfung „besiegt“; release danach 10/10 grün. Fixtures unverändert.
+- Tests: release allein 10/10 grün; voller Sammellauf (tester) 3× 619/619 grün (Lauf 2+3 gleichzeitig, also unter mehr Last). Zwei weitere
+  Läufe nacheinander am Abend: release grün, aber worlds-Leistungstests rot (12–15 ms) – auch allein 3× rot, Spielcode seit 3b unverändert;
+  Ursache Rechnerlast (Spiele-Client mit > 1 Kern CPU, Tests zeichnen ohne GPU). Grenzen nicht gelockert. → Vor „Patch hochladen“ bei ruhigem Rechner wiederholen.
+- **Nächster Schritt:** Freigabe des Katalogs (Grundwerte, Ultimativ-Namen, Titel/Abzeichen), dann Etappe C Teil 4b (Bau).
+
+## Etappe C Teil 3b – abgenommen (Nutzer, 08.12.2026; Commit „0.5 Etappe C Teil 3b: schnelleres Gegner-Zeichnen“)
+- Entscheidung des Nutzers: Option 1 (Gegner-Zeichnen schneller), Grenze 12 ms und Messszenario unverändert, Test nicht aufgeweicht.
+- Messung vorher (Median 5 Läufe, 80 Gegner + Aeryx Phase 3, 1280 × 720, Hoch): ohne neue Effekte 11,84 ms, mit 12,58 ms. Teuerste
+  Stellen: 1. Formen normaler Gegner 6,8 ms (Details 5,2), 2. Weltgefahren/Aeryx-Muster 1,85 ms, 3. Warnungen 1,47 ms.
+- Umbau: Formen-Bilder (`enemyVisuals.js`: Ebenen `L_*`, `drawShape`, Cache max. 160, `prewarm`/`clearSprites`; Doku `docs/technik.md`
+  Abschnitt 9 „Formen-Bilder“). Nachher (zwei Messreihen): ohne 9,28–9,32 ms, mit 10,14–10,43 ms (Ziele ≤ 10 / ≤ 11 erreicht); `worlds.test` 9,65 / 10,50 ms.
+  Bosse, Warnungen, Entfesselt-Ring/Symbole, Lebensbalken bleiben live. Gewitterwolke: Atmen in 16 Phasen (≤ 0,02 r) – im Spiel ansehen.
+- Treffer-Stopp-Takt: Mindestabstand 1 s für alle Auslöser (`feel.hitStop.gap`), Krit-Stopp nur gegen Elite/Entfesselte/Mini-Bosse/
+  Bosse (`G.HitStop.tough`, `critOn`); Test „Treffer-Stopp-Takt“ in `polish`.
+- Bild `Ausgaben/0.5-c3b-vorher-nachher.png` (art-director: bestanden). Messwerkzeuge `Ausgaben/messung/bench.ps1` + `*-bench.html`,
+  `vergleich.html` (alter Stand `alt/enemyVisuals-alt.js`). Patchnotes: Treffer-Stopp-Eintrag angepasst, „Flüssigeres Bild“ neu.
+- Tests: 13 Seiten 358/359 im Sammellauf; einziger Fehler release „Schweife fehlen“ (Echtzeit-Schleife) – allein 3× grün (27/27), vermutlich Last. Übungspuppe löst keinen Krit-Stopp mehr aus (kein Gegnertyp).
+- Abgenommen vom Nutzer am 08.12.2026.
+
+## Etappe C Teil 3 – abgenommen bis auf den Leistungstest (Nutzer, 08.12.2026; erledigt mit Teil 3b) (Commit „0.5 Etappe C Teil 3: Spielgefühl“)
+- Punkt 0: angefangene Geistenergie bleibt beim Verbrauchen erhalten (`spiritTails.spend`, Test in `abilities`); Erwachen-Fuchsgestalt
+  neu (×1,6, breiter Körper, Fuchskopf, 205°-Fächer, Schweife 56 % deckend) – **vom Nutzer freigegeben** (`Ausgaben/0.5-c3-erwachen-vorher-nachher.png`).
+  Balance Geistkugel/Erwachen bewusst nicht angefasst (Teil 4).
+- Spielgefühl alle Klassen: Treffer-Stopp (`js/core/hitStop.js`, Einstellung `hitStop`, kein neues Speicherformat – speicher-waechter: sicher),
+  Aufblitzen mit Ring (Budget je Bild), Gegner-Tod mit Auflösen + Funken (Pool `enemySystem.dying`), Licht am Boden
+  (`js/systems/groundLight.js`: Abdunklung Schatten/Kristall/MIMO ab Mittel, Zauberlichter), Gegnerschatten über `drawKit.shadow`.
+  Nur Füchsin: Pinselstriche (Schweifpeitsche/Fuchsgebrüll, `stats.brush`), Zauberlichter auch außerhalb dunkler Welten (`spellLights`),
+  Bodenspuren (`js/systems/groundMarks.js`: Pfoten in der Fuchsgestalt, Brandfleck bei Fuchsfeuer-Explosionen). Doku: `docs/technik.md` 9.
+- Team: art-director bestanden nach Nachbesserung (Pinselstrich kräftiger mit Unterkontur, Lichtkreis 150–300 px sichtbar), code-pruefer
+  1 Muss-Fund behoben (Dauer-Fähigkeit löste Treffer-Stopp aus), redakteur Patchnotes eingetragen.
+- Bilder: `Ausgaben/0.5-c3-licht.png`, `-treffer-pinsel.png`, `-tod.png`, `-spuren.png`, `-erwachen-vorher-nachher.png`.
+  Bildskripte: Scratchpad-Sitzung 021920931780 (`run-c3.js`, `compose.ps1`) über `Ausgaben/messung/shot.ps1`.
+- **Leistung (gelöst in Teil 3b):** Messung 80 Gegner + Aeryx Phase 3, 1280×720, Hoch (`worlds.test`, neuer Test
+  „Leistung: Spielgefühl auf Hoch“): ohne neue Effekte schon 11,5–12,1 ms, mit 12,5–13,3 ms (+≈1 ms nach Budgetsenkung: Lichter 1/5/8,
+  Funken 4/6/10, Ringe 0/4/6, Abdunklung 0,6 → 0,2 ms). Test ist deshalb rot. Ein Aufweichen des Testkriteriums wurde nicht gemacht.
+  Optionen: Gegner-Zeichnen (Grundlast) optimieren, Budgets weiter senken, Messszenario/Grenze anpassen – nur nach Zustimmung.
+- Entscheidung Leistung: Option 1 (siehe Teil 3b).
+
+## Etappe C Teil 2 – abgenommen (Nutzer, 08.12.2026; Commit „0.5 Etappe C Teil 2: Mondbann, Geistkugel und Erwachen“)
+- Teil 1 vom Nutzer abgenommen („Füchsin so abgenommen“). Beschlüsse 0a–0d umgesetzt: Namen bleiben, Geistglut `healMax` 0,010,
+  Schaden bei 9 Schweifen unverändert (Teil 4), MIMO-Ring ohne Orange → Roadmap 0.6.
+- Neue Bausteine (Doku `docs/technik.md` Abschnitt 4 „seit 0.5 C Teil 2“): Verwirrung `effects.confuse` (Mondbann), Aufladen
+  `chargeTime` (Geistkugel), Schweife verbrauchen `tailMin/tailMax/tailMult/tailsAfter`, Verwandlung = EIN Baustein mit Bestienform
+  (`transformForm`, `basicOverride.inherit`, `abilitySet`, `cooldownRate`; Bestienform per Test festgeschrieben), Grund-Ultimative
+  `innate` (Erwachen ab Stufe 18 auf G ohne Talent, talents.js erzeugt dafür keine `_ultimate`-Talente → Varianten in Teil 4).
+- Kein neues Speicherformat (bleibt 18; alles flüchtig, code-pruefer bestätigt → speicher-waechter nicht nötig).
+- Tests: 12 Seiten des Plans + patchnotes, i18n grün (neu in `abilities`: Verwirrung, Aufladen, Erwachen, Bestienform unverändert;
+  `talents` zählt innate-Ultimative nicht mit).
+- Bilder: `Ausgaben/0.5-c2-kontaktbogen.png`, `0.5-c2-geistkugel.png`, `0.5-c2-figur-1zu1.png`, `0.5-c2-nachbesserung.png`
+  (art-director: bestanden; nachgebessert: Verwirrungs-Sicheln größer mit dunkler Unterlage, Erwachen-Bodenschein +15 %).
+  Bildskript: Scratchpad `c2shots.js` über `Ausgaben/messung/shot.ps1`.
+- **Offen für Teil 4 (balance-analyst, nur Vorschläge, Nutzer entscheidet):** Geistkugel zu schwach gegen ein Ziel (0/2/4 Schweife
+  55/94/132; Vorschlag Grund 70, je Schweif +55 %, Abklingzeit 16 s) → Sparen ist heute klar stärker als Ausgeben; Erwachen-Zyklus
+  ≈ 30 s statt 70–75 s (Vorschlag Abklingzeit 20 → 45 s oder `tailsAfter` 3 → 1); `spend()` setzt angefangene Energie auf 0
+  (≈ 6 s versteckter Verlust bei der Geistkugel – Frage an den Nutzer); Mondbann so lassen.
+- **Nächster Schritt:** Abnahme durch den Nutzer, dann Etappe C Teil 3 (Spielgefühl).
+
+## Etappe C Teil 1 – abgenommen (04.12.2026, Commit „0.5 Etappe C Teil 1: Geistfüchsin spielbar“)
+- Beschlüsse Punkt 0: Belohnung bleibt, `eliteShare` 0,5 bleibt, **Tempo-Kappe nach den Eigenschaften** (`affixData.speedCapFactor` 1 ×
+  langsamste Klasse; normale Gegner weiter 0,9; Test in `enemies`). 0d: „Entfesselter S…“ im B2-Kontaktbogen ist nur der Rand der
+  VORHER-Kachel – kein Fehler.
+- Geistfüchsin `foxspirit` spielbar: Daten classes/abilities/effects/items (Waffen erbeutbar, MIMO-Unikat `moonBell` „Glöckchen des
+  Mondschweifs“ = **Vorschlag**), Meisterschaftstitel „Mondfürst/Mondfürstin“ (**Vorschlag**), Figur live in classVisuals/equipmentLook,
+  Schweife `js/systems/spiritTails.js` (Energieleiste im HUD), Porträt per Code (`entwurf/portraet-geistfuechsin.js` → `assets/portraets/foxspirit.jpg`).
+  Neue Bausteine: `docs/technik.md` Abschnitte 4, 5, 9. Kein neues Speicherformat (bleibt 18; speicher-waechter: sicher).
+- Balance (balance-analyst): `abilityHitEnergy` 1 (statt 3) → 1 → 9 Schweife in Welle 18 ≈ 46–47 s, Welle 24 25–49 s; frühe Wellen
+  (bis 12) enden bei 4–5 Schweifen. DPS bei 9 Schweifen ≈ 78 (Magier 61,5) → beobachten, Hebel `extraShot.damage` 0,5 → 0,4.
+  Geistglut-Heilung ok, mit Abklingzeit-Verkürzung prüfen (`healMax` 0,012 → 0,010 möglich).
+- art-director: Figur/Schweife/Halsband/Sichtbarkeit ab 7 Schweifen bestanden; nachgebessert: Fuchsfährte als Pfotenspur, Fuchsgebrüll
+  heller/dicker, Porträt (Fuchsohren, Schweife sichtbar, kein Rot, leuchtende Augen). Bunte Funken in den Bildern = zufällige
+  legendäre Test-Items. Offen (niedrig): MIMO-Seltenheitsring hat Orange-Segmente.
+- code-pruefer: keine Muss-Funde; erledigt: Spur-Objekt je Wirken neu. Offen „kann“: `ha()`-Farbstrings je Bild in Zonen/Auren cachen.
+  `spend()`/`active()` von SpiritTails sind für Teil 2 (Geistkugel/Erwachen) vorgesehen.
+- Tests: 21 Seiten 520/520 grün (neu: Tempo-Kappe in `enemies`, Füchsin-Stand Export/Import in `release`).
+- Bilder: `Ausgaben/0.5-c1-kontaktbogen.png`, `0.5-c1-figur-1-5-9.png`.
+- **Nächster Schritt:** Abnahme durch den Nutzer (Namen-Vorschläge bestätigen), dann Etappe C Teil 2 (Talente, Geistkugel/Erwachen
+  über `tails.spend`).
+
+## Etappe B Teil 2 – FERTIG, wartet auf Abnahme (04.12.2026, Commit „0.5 Etappe B Teil 2: …“)
+- Neue Eigenschaften explodiert/teilt sich/heilt (Details `docs/technik.md` Abschnitt 3 „Teil 2“), gesperrte Paare heal+shield,
+  explode+split, Bosswellen ohne Entfesselte, Belohnung `reward { xp 1.5, glueglue 1.5, dropChance 1.25 }` (**Vorschlag, wartet
+  auf OK**), halbe Elite-Zählung (`eliteShare` 0,5), Statistik `unleashedKilled` → **Speicherformat 18** (Migration 17 → 18,
+  speicher-waechter: sicher). Kein Name mehr über Entfesselten. Sturmgipfel-Muster + Stromwand-Vorwarnung in Warnform,
+  Regenbogenkristall 50–320°. i18n-Fehler aus Teil 1 (`affix.prefix` dynamisch) behoben.
+- Tests: 13 Seiten 308/308 grün (enemies, worlds, balance, quests, game, polish, items, release, save, slots, patchnotes, mastery, i18n).
+- Bild: `Ausgaben/0.5-b2-kontaktbogen.png`, `0.5-b2-eigenschaften-1zu1.png` (art-director: bestanden; Heilpuls verstärkt, Kristall ab 50°).
+- balance-analyst: Legendär-Ziel gehalten (< +2 %), XP/Glüglü Wald +2,5 %, Sturmgipfel +6 %, MIMO +10 %; Elite-Quests Wald ×2,1,
+  Sturmgipfel ×1,8 (optional `eliteShare` 0,65). **Offen zur Entscheidung:** „schnell“ (×1,35) und „rasend“ umgehen die Tempo-Kappe
+  aus 0.3.2 (schnelle Gegner bis ≈ 317 bzw. 413 px/s) → Vorschlag: Kappe nach den Eigenschaften oder `fast` 1,2. Optional bei
+  MIMO-Spieltest: Explosion Radius 70 → 60 / Schaden 1 → 0,8 (gleichzeitige Explosionen stapeln).
+- Hinweis code-pruefer: Talent-Todeseffekte laufen auch bei Teilen (wie bei Schleim-Teilen) – bewusst so gelassen.
+- **Nächster Schritt:** Abnahme (Wald, Sturmgipfel, MIMO), Entscheidungen Belohnung/Tempo-Kappe/eliteShare, danach Etappe C.
+
+## Etappe B Teil 1 (Entfesselte Gegner + neue Warnkreise) – abgenommen über B Teil 2 (04.12.2026, Commit „0.5 Etappe B Teil 1: …“)
+- Entfesselte: Daten `js/data/affixes.js`, Logik `js/systems/affixes.js` (Details `docs/technik.md` Abschnitt 3); schnell, Schild,
+  rasend; Chance 4 % (eff. Welle 8) → 15 % (40), MIMO ×1,75, zweite Eigenschaft ab eff. Welle 30 (12 %). Ausschlüsse Boss/Mini-Boss/
+  Elite/Mini-Boss-Welle/Blitzstab/Beschwörung/Teilung. Zählen als Elite nur über `enemyKilled.affixed` (Quests, `elitesKilled`).
+  Keine Belohnung (Teil 2). Format bleibt 17 (speicher-waechter bestätigt).
+- Zeichenhilfen eingebaut: `js/data/artStyle.js` (danger/warn/variant), `js/entities/drawKit.js` (rgba-Cache ohne Schlüssel-String,
+  gemeinsames `circle`, warnCircle/Rect/Cone, Ring/Plaketten als Sprites, `prewarm`). Alle Gegner-Warnungen + Bodenflächen neu;
+  Dichte-Stufe ab 24/32 Warnungen (Leistung, Stilblatt 13 ergänzt). **Offen:** Weltmuster-/Wandwarnungen (`worldHazards`
+  `_renderPatternGround`) noch alte Form; Gegnerschatten → drawKit (Etappe C).
+- Bilder: `Ausgaben/0.5-b1-kontaktbogen.png`, `0.5-b1-dichte-miniboss.png`, `0.5-b1-vulkan-warnkreise-nachher.png`. art-director:
+  bestanden, Vulkan-Befund gelöst; umgesetzt: Name heller `#ffb090` + dunkle Kontur, zweistufige Dichte.
+- Leistung (Software-Rastern): 80 Entfesselte 8,2–8,6 ms; Sturmgipfel 80 Gegner 10,4–10,7 ms (vorher alte Warnform ≈ 11 ms auf
+  diesem Rechner). Tests 454/454 (17 Seiten).
+- balance-analyst: Elite-Quests (`d_elite3`, `w_elite20`, `c_elite100`) werden ≈ 3–8× schneller erreicht (Wald 13–16: d_elite3 von
+  ≈ 6 auf ≈ 2 Wellen, c_elite100 von ≈ 200 auf ≈ 45). Zielzahlen unverändert; Vorschlag offen (Entfesselter = 0,5 Elite-Kill).
+  Sturmgipfel/MIMO liegen wegen waveOffset 60/72 ab Welle 1 am Deckel (15 % bzw. 26 %); Begleiter in Bosswellen sind entfesselbar.
+- **Nächster Schritt:** Abnahme durch den Nutzer, Entscheidungen zu den drei Balance-Punkten, danach Etappe B Teil 2.
+
+## Etappe A2 (Item-Symbole) – abgenommen (04.12.2026, Commit „0.5 Etappe A2: eigene Item-Symbole“)
+Kontaktbogen freigegeben (`Ausgaben/0.5-a2-symbole.png`), Nachbesserung Zweihänder/Kapuze/Siegelring: `Ausgaben/0.5-a2-nachbesserung.png`.
+Alle Items zeigen gezeichnete Symbole (Details `docs/technik.md` Abschnitt 7): Inventar/Ausrüstung ohne eigenen Rahmen (CSS-Rahmen
+bleibt), gezeichnete Seltenheitsrahmen in HUD-Leiste, Beute am Boden (ersetzt den Farbkreis), Shop-Ergebnis, Crafting-Verbessern.
+Emoji-Felder `icon` aus `items.js` entfernt (`slots[].symbol` neu). Sandalen → „Schleichschuhe“ (`G.t`, `formerNames`, Ersatz beim
+Laden, keine Migration; `release.test` erwartet den ersetzten Namen, Fixtures unverändert), Figur: Schuhe schiefergrau mit hellen
+Wickelbändern. Fuchs-Waffen `spiritFan`/`bellStaff`/`foxMask` (`droppable: false`), Klassen-ID `foxspirit` fest. Material-Symbole → 0.6
+(Roadmap). Geprüft: code-pruefer (Cache im Game Loop jetzt ohne Strings, blob-Adressen), speicher-waechter (kein Risiko), Tests items,
+shop, crafting, release, save, patchnotes, title, polish, worlds = 214/214; im Spiel per Bild geprüft (Kampf, Inventar, Shop).
+Vom Nutzer abgenommen.
+
+## Nächster Schritt: Plan 0.5 abarbeiten (`docs/patch-0.5-plan.md`, freigegeben 04.12.2026)
+**Stand 04.12.2026: Etappe A ABGESCHLOSSEN.** Stilblatt 11–19, neue Warnkreise, Elite-Varianten, Zeichenhilfen-Plan,
+Spielgefühl-Liste freigegeben und committet („0.5 Etappe A: Art-Direction-Stilblatt“). **Figur der Geistfüchsin freigegeben
+(Runde 3, Kragen A karmesin)** und committet („0.5 Etappe A: Figur Geistfüchsin freigegeben“): Doku in `docs/art-direction.md`
+11.2 (Fuchsfeuer `#5fe3f0`), 11.3 (neue Regel: kleine Karmesin-Akzente an Spielerfiguren erlaubt, Flächen/Ringe/Effekte/Geschosse
+der Spielerseite nie rot/orange), 12, 12.1, Tabelle Abschnitt 3 und `docs/klassen/neunschweif.md`. Vorlage war die Skizze
+`entwurf/art-direction-skizzen.html`; Bogen `Ausgaben/0.5-a-stilprobe-figur3.png`, Seite `entwurf/stilprobe-figur3.html`,
+Zeichnung `entwurf/stilprobe/foxVisuals.js` (Skizzen-Einheiten: rotate π/2, scale r/18). Akzent-Regel 11.3 erweitert
+(Karmesin oder Bernstein als kleiner Akzent: Krieger-Helmbusch, Kragen Geistfüchsin, Augen/Fell Bestienzähmer; committet
+„0.5 Etappe A: Akzent-Regel ergänzt“). **Nächster Schritt: Etappe A2 (Item-Designs, Regeln in `docs/art-direction.md`
+Abschnitt 19), danach Etappe B.**
+**Offen für Etappe C (Geistfüchsin):** Erwachen wirkt in 1:1 noch etwas wie ein weißer Tropfen mit kleinem Kopf – beim Einbau mit
+Animation prüfen (Rumpf schlanker/Kopf größer). Trefferfläche bleibt Radius 16, Schweife und Erwachen sind nur Optik. Kragen A fest
+in `artStyle.fox` verdrahten (`collars`/`def.collar` entfernen). Vom code-pruefer: `awakenScale` aus `draw()` in `drawFoxSpirit`
+verlegen, `look` als 6. Parameter durch `classVisuals.draw` reichen (Wrapper `draw()` entfällt), Haken für `drawGround` in der
+Bodenebene, `dt` begrenzen (Feder), Überblendung Grundform/Erwachen ggf. verbessern.
+Spielgefühl-Liste (freigegeben): Etappe B = neue Warnkreise (alle Gegner), Variantenring; Etappe C für alle = Treffer-Aufblitzen,
+Treffer-Stopp (Einstellung), Tod in Funken, Licht am Boden in dunklen Welten (Abdunklung ab Mittel); Etappe C nur Geistfüchsin =
+Pinselstrich, Zauberlichter, Bodenspuren, Nachschwingen, Atmen (andere Klassen 0.6); 0.6 = Wackeln in Stufen, Magier-Feuer gold-weiß.
+- Stilblatt: `docs/art-direction.md` Abschnitte 11–19 (Farbrollen mit Hex, Figuren, Effekt-/Warnregeln, Elite-Varianten,
+  Weltstimmung + Helligkeitskurve, Spielgefühl mit Budget, UI, Magier-Feuer 0.6, Item-Symbol-Regeln für A2).
+- Zeichenhilfen/Stildaten als Entwurf: `entwurf/stilprobe/artStyle.js`, `drawKit.js`, `foxVisuals.js`, Testseite
+  `entwurf/stilprobe-geistfuechsin.html` (nie hochladen; Einbau-Plan `docs/technik.md` Abschnitt 9 „Zeichenhilfen“).
+  Vom code-pruefer geprüft, Befunde behoben (globalAlpha, lineCap/Join, Nähte); offen für den Einbau: hexAlpha-Cache ohne
+  Schlüssel-String, `circle()` dreifach zusammenlegen.
+- Bilder: `Ausgaben/0.5-a-stilprobe.png` (Kontaktbogen), `0.5-a-stilprobe-ausschnitt-1zu1.png`, `0.5-a-vulkan-warnkreise-heute.png`.
+- Befunde: Vulkan-Warnkreise im echten Spiel schwer lesbar (bestätigt); Legendär `#ffb020` nah an Gefahr (Farbe bleibt, Trennung
+  über Form; Explosionsrand `#ffc83c` in Etappe B → Warnorange); Regenbogenkristall der MIMO-Welt wird zeitweise rot (B/0.6).
+- Messung Stilprobe (80 Gegner, 800×460, gerastert): Vulkan 5,5–5,8 ms mit/ohne neue Effekte; Schatten +0,9–1,2 ms (Abdunklung).
+  Im echten Spiel in Etappe C nachmessen (1280×720 ca. +2 ms erwartet).
+- Bildskript mit wählbarer Seite: Kopie von `Ausgaben/messung/shot.ps1` mit Parameter `-Seite` (nicht `$Page` – kollidiert
+  mit der internen Variable `$page`), `-W`, `-H`.
+**Stand 04.12.2026 Etappe 0:** Start erledigt (Abschnitt „0.5 (in Arbeit) – Mondschweif“ in CHANGELOG/Patchnotes, leer; Test
+`patchnotes` erlaubt leere Versionen mit `date: null`). Klasse 6 heißt **Geistfüchsin „Mondschweif“** (Entwurf `docs/klassen/neunschweif.md`).
+**Test `title` repariert (04.12.2026, nur Test):** Das NEU-Abzeichen hängt am Handy 4 px über den Knopf (Absicht) und brach die
+Messung bei 320 px; der Folgefehler „Tastatur: Pfeile“ kam vom nicht zurückgesetzten Fenster. Jetzt: Abzeichen unter 640 px nur
+beim Messen ausgeblendet (Toleranz bleibt 2 px), Abzeichen im Test immer sichtbar, `finally` setzt Fenster und `lastSeen` zurück.
+`mapPatterns.js` unterscheidet sich zu `main` nur in einem Kommentar (Turm 0.6) – gleicht sich beim Upload an.
+**Offen aus Etappe 0:** weit gespielter echter Spielstand fehlt noch in `Ausgaben/` (Punkt 3 des Plans, blockiert nichts, spätestens vor
+„Patch hochladen“). Danach Etappe A laut Plan.
+
+### Älterer Hinweis (04.12.2026)
+**Umfang 0.5 (Beschluss 04.12.2026):** Neunschweif, Art-Direction, Elite-Varianten (`docs/ideen-0.5.md`), Desktop-Version (interner
+Test), Test mit dem weit gespielten Spielstand. **Turm → 0.6 verschoben.**
+Zuerst: Test mit dem weit gespielten echten Spielstand (Fixture `save-v0.3-nutzer.js`). Beim ersten Eintrag in CHANGELOG/Patchnotes
+einen Abschnitt „## 0.5 (in Arbeit)“ bzw. `{ version: '0.5', date: null }` anlegen. Nach dem Release beobachten: MIMO-Endgame
+(Krieger am Wächter), Duo, Blutmond 0,15. Offen: `README.md` liegt nur online in `main`, nicht lokal (`docs/feedback-0.4.md` ist mit
+dem Release auch aus `main` verschwunden).
+
+### 0.4 veröffentlicht (04.12.2026) – Stand davor: bereit für „Patch hochladen“
 **Stand 04.12.2026 (E Teil 2 fertig):** Vom Nutzer freigegeben und gebaut: MIMO-Endgame `mimo.difficulty { hp: 2.2, damage: 1.3,
 growth: { hp: 0.12, damage: 0.04 } }` (neues Feld `growth` in `waves.scalingFor`, je Welle zusammengesetzt, nur MIMO), MIMO-Wächter
 4800 Leben, Blutmond `bleedLeech` 0,3 → 0,15; Patchnotes/CHANGELOG (Balance, verglichen mit Live 0.3.3: MIMO Leben ×1,3/Versatz 60).
@@ -175,7 +452,7 @@ Prompts je Etappe: `Ausgaben/prompts-0.4.md` (nur den passenden Abschnitt lesen)
   MIMO rückt auf 72 (`difficulty.hp`, `scoreFactor`, `unlock`, `tierOffset`, Belohnungen mit verschieben;
   Spielstände, die schon in MIMO sind, bedenken)
 - `docs/roadmap.md` Abschnitt 0.4 – Controller (Xbox/PlayStation/Steam Deck, Menüs komplett per Controller)
-- `docs/beschluss-turm-dungeons.md` – Turm 0.5, Dungeons ab 0.7: Systeme so bauen, dass sie wiederverwendbar sind
+- `docs/beschluss-turm-dungeons.md` – Turm 0.6 (am 04.12.2026 aus 0.5 verschoben), Dungeons ab 0.7: Systeme so bauen, dass sie wiederverwendbar sind
 - `docs/ideen-0.5.md` – Ideen für 0.5 (Elite-Varianten), nicht in 0.4
 - Restliche Texte auf `G.t()`: in kurzen eigenen Sitzungen pro Datei (Datendateien: talents, abilities, items,
   quests, enemies, worlds, companions, summons, classes, upgrades, prestige, crafting, chests) – **nicht in Etappe E**

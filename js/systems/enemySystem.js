@@ -33,6 +33,8 @@
       this.camera = null;    // optional: Bildschirmwackeln
       this.hazards = null;   // optional: G.WorldHazards – Blitze der Gegner (ohne: diese Aktionen entfallen)
       this.allies = null;    // optional: G.SummonSystem – Gegner greifen auch Verbündete an (Patch 0.3)
+      this.affixes = null;   // optional: G.AffixSystem – Entfesselte Gegner (seit 0.5)
+      this.dense = 0;        // Dichte-Stufe 0/1/2 der Warnungen → vereinfachte Warnform (je Tick in update berechnet)
 
       this.pool = new G.Pool(() => new G.Enemy(), 32, HARD_CAP);
       this.props = 0; // aktive Hindernisse (def.prop, z. B. Blitzstäbe)
@@ -42,15 +44,20 @@
         400
       );
       this.groundAoes = new G.Pool(
-        () => ({ x: 0, y: 0, radius: 0, delay: 0, time: 0, damage: 0, effect: null }),
+        () => ({ x: 0, y: 0, radius: 0, delay: 0, time: 0, damage: 0, effect: null, blast: false }),
         8,
         48
       );
+      this.blasts = 0; // aktive Explosionen Entfesselter (blast) – zählen zur Obergrenze der Warnkreise
       this.effects = new G.Pool(
         () => ({ kind: '', x: 0, y: 0, radius: 0, time: 0, duration: 0, color: '' }),
         16,
         96
       );
+      // Gegner-Tod (0.5 C Teil 3): Form löst sich in feel.dissolve s auf – nur Anzeige, keine Kollision/Belohnung mehr
+      this.dying = new G.Pool(() => ({ def: null, x: 0, y: 0, r: 0, facing: 0, t: 0, time: 0 }), 16, G.artStyle.feel.dyingMax);
+      this.deathSparks = G.artStyle.feel.deathSparks.high; // Funken je Tod (Effektqualität, main.js applySettings)
+      this.flashRings = G.artStyle.feel.flashRings.high;   // Ringe beim Aufblitzen je Bild (Effektqualität)
     }
 
     get enemies() {
@@ -77,6 +84,7 @@
       // Bosse/Mini-Bosse: eigenes Leben-Wachstum und Schaden ohne den Grundschaden-Faktor der Standardgegner
       const s = isBossLike && scaling.bossHpMult ? { hpMult: scaling.bossHpMult, damageMult: scaling.bossDamageMult || scaling.damageMult, rewardMult: scaling.rewardMult, itemLevel: scaling.itemLevel, rarityBoost: scaling.rarityBoost } : scaling;
       e.spawn(def, x, y, s, options);
+      if (this.affixes) this.affixes.roll(e, s, options);
       if (def.prop) this.props++;
       if (isBossLike) this.featured = e;
       if (this.particles) this.particles.burst('spawn', x, y, isBossLike ? 30 : 8, def.visual.aura || null);
@@ -111,9 +119,12 @@
       h.life = PROJECTILE_DISTANCE / spec.speed;
     }
 
-    spawnGroundAoe(x, y, radius, delay, damage, effect) {
+    // blast: Explosion eines Entfesselten beim Tod (zählt in this.blasts)
+    spawnGroundAoe(x, y, radius, delay, damage, effect, blast) {
       const g = this.groundAoes.acquire();
       if (!g) return;
+      g.blast = !!blast;
+      if (g.blast) this.blasts++;
       g.x = Math.max(0, Math.min(this.world.width, x));
       g.y = Math.max(0, Math.min(this.world.height, y));
       g.radius = radius;
@@ -149,7 +160,9 @@
 
     // Aktuelles Ziel des Gegners; neue Wahl alle allies.retarget Sekunden oder wenn das Ziel weg ist.
     // Gewicht = Bedrohung ÷ Abstand (Spieler ×1,5, Verbündeter, der diesen Gegner angreift, ×1,3).
-    // Bosse und Mini-Bosse zielen immer auf den Spieler. Unsichtbarer Spieler: normale Gegner nehmen Verbündete.
+    // Bedrohung je Gestalt (0.5 C Teil 4b): `threat` in js/data/summons.js (Standard 1; Köder wie das Trugbild höher,
+    // dann greifen Gegner sie bevorzugt an). Bosse und Mini-Bosse zielen immer auf den Spieler.
+    // Unsichtbarer Spieler: normale Gegner nehmen Verbündete.
     targetFor(e, dt) {
       const p = this.player;
       const allies = this.allies;
@@ -180,7 +193,7 @@
         const dy = s.y - e.y;
         const d2 = dx * dx + dy * dy;
         if (d2 > r2) continue;
-        const score = (s.lastTarget === e ? A.attackerWeight : 1) / Math.max(40, Math.sqrt(d2));
+        const score = (s.lastTarget === e ? A.attackerWeight : 1) * (s.def.threat || 1) / Math.max(40, Math.sqrt(d2));
         if (score > bestScore) {
           bestScore = score;
           best = s;
@@ -235,8 +248,15 @@
       this.hostile.releaseAll();
       this.groundAoes.releaseAll();
       this.effects.releaseAll();
+      this.dying.releaseAll();
       this.featured = null;
       this.props = 0;
+      this.blasts = 0;
+    }
+
+    // Explosion eines Entfesselten jetzt nicht möglich? Sie zählt zur Obergrenze von 36 Warnkreisen (worldHazards.busy)
+    blastBlocked() {
+      return !!this.hazards && this.hazards.busy(1);
     }
 
     // ---------- Tod & Belohnung ----------
@@ -252,6 +272,7 @@
       if (e === this.featured) this.featured = null;
       if (this.hazards && (def.category === 'boss' || def.category === 'miniboss')) this.hazards.clearOwner(e.serial); // Wirbel, Wände
       if (!e.noReward) this._grantRewards(e);
+      if (e.affixCount > 0 && this.affixes) this.affixes.onDeath(e, this); // Entfesselt: explodiert / teilt sich
 
       if (def.onDeath && def.onDeath.split) {
         const s = def.onDeath.split;
@@ -273,18 +294,38 @@
         }
       }
 
-      this.spawnEffect('death', e.x, e.y, e.radius + 6, 0.35, def.visual.body);
-      // Zerfall: Trümmer in Körperfarbe + Rauch
-      if (this.particles) {
-        const big = def.category === 'boss' || def.category === 'miniboss';
-        this.particles.burst('debris', e.x, e.y, big ? 30 : 7 + Math.round(e.radius / 4), def.visual.body);
-        this.particles.burst('smoke', e.x, e.y, big ? 10 : 2);
-        if (big) this.particles.burst('confetti', e.x, e.y, def.category === 'boss' ? 40 : 15);
+      this._dissolve(e);
+      // Bosse/Mini-Bosse zusätzlich: Trümmer, Rauch, Konfetti (wie bisher)
+      if (this.particles && (def.category === 'boss' || def.category === 'miniboss')) {
+        this.particles.burst('debris', e.x, e.y, 30, def.visual.body);
+        this.particles.burst('smoke', e.x, e.y, 10);
+        this.particles.burst('confetti', e.x, e.y, def.category === 'boss' ? 40 : 15);
       }
       if (this.audio) this.audio.play('enemyDeath', def.category === 'boss' ? 1.4 : 1);
       if (def.category === 'boss' && this.camera) this.camera.shake(0.7);
       if (def.category === 'boss' && this.callbacks.onBossDefeated) this.callbacks.onBossDefeated(e);
       if (this.callbacks.onKilled) this.callbacks.onKilled(e);
+    }
+
+    // Auflösen statt Verschwinden: Form schrumpft/verblasst (Pool dying) + Funken in Körper- und Akzentfarbe.
+    // Anzahl der Funken fest je Effektqualität (feel.deathSparks), nicht zusätzlich mit der Dichte verrechnet.
+    _dissolve(e) {
+      const v = e.def.visual;
+      const d = this.dying.acquire(); // Pool voll (sehr viele Tode auf einmal): nur Funken
+      if (d) {
+        d.def = e.def;
+        d.x = e.x;
+        d.y = e.y;
+        d.r = e.radius;
+        d.facing = e.facing;
+        d.t = e.animTime;
+        d.time = 0;
+      }
+      const P = this.particles;
+      if (!P) return;
+      const n = this.deathSparks;
+      const accent = v.accent || v.body;
+      for (let k = 0; k < n; k++) P.emit('dissolve', e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, k % 2 === 0 ? v.body : accent);
     }
 
     _grantRewards(e) {
@@ -295,10 +336,11 @@
         this.progression.addXp(Math.max(1, Math.round(r.xp * mult * 0.25)));
         return;
       }
-      this.progression.addXp(Math.max(1, Math.round(r.xp * mult)));
+      const ar = this.affixes ? this.affixes.rewardFor(e) : null; // Entfesselt: etwas mehr XP/Glüglü, leicht höhere Drop-Chance
+      this.progression.addXp(Math.max(1, Math.round(r.xp * mult * (ar ? ar.xp : 1))));
 
       if (Math.random() < r.glueglueChance) {
-        const total = Math.max(1, Math.round(randInt(r.glueglue[0], r.glueglue[1]) * mult));
+        const total = Math.max(1, Math.round(randInt(r.glueglue[0], r.glueglue[1]) * mult * (ar ? ar.glueglue : 1)));
         const pieces = e.def.bossReward ? e.def.bossReward.coinShower : 1;
         const per = Math.max(1, Math.floor(total / pieces));
         let rest = total;
@@ -315,7 +357,7 @@
         // Boni: Welt (bessere Seltenheit) + Begleiter (mehr/bessere Items)
         const extra = this.dropBonusProvider ? this.dropBonusProvider() : null;
         const bonus = {
-          chanceMult: 1 + (extra ? extra.chance : 0),
+          chanceMult: (1 + (extra ? extra.chance : 0)) * (ar ? ar.dropChance : 1),
           rarityBoost: (e.scaling.rarityBoost || 0) + (extra ? extra.rarity : 0),
         };
         const items = this.itemDropper.rollDrops(e.def, e.scaling.itemLevel || 1, this.player.classId, bonus);
@@ -340,6 +382,7 @@
         const e = list[i];
         if (e.alive) {
           G.enemyAI.update(e, dt, this);
+          if (e.affixCount > 0 && this.affixes) this.affixes.tick(e, dt, this);
           e.spawnAge += dt;
           if (e.knockX !== 0 || e.knockY !== 0) {
             e.x = Math.max(e.radius, Math.min(W - e.radius, e.x + e.knockX * dt));
@@ -357,7 +400,8 @@
           }
         }
         if (!e.alive) {
-          // _handleDeath hängt neue Gegner nur hinten an – e bleibt an Index i
+          // _handleDeath hängt neue Gegner (Teilung) nur hinten an – e bleibt an Index i; releaseAt holt dann einen
+          // frischen Teil an diese Stelle, der erst im nächsten Tick läuft (harmlos)
           this._handleDeath(e);
           this.pool.releaseAt(i);
         }
@@ -365,11 +409,21 @@
       this._separate();
       this._updateHostile(dt);
       this._updateGroundAoes(dt);
+      this.dense = this.denseWarnings(); // einmal je Tick; render und worldHazards.renderGround lesen nur das Feld
 
       const fx = this.effects.active;
       for (let i = fx.length - 1; i >= 0; i--) {
         fx[i].time += dt;
         if (fx[i].time >= fx[i].duration) this.effects.releaseAt(i);
+      }
+      const dying = this.dying.active;
+      const life = G.artStyle.feel.dissolve;
+      for (let i = dying.length - 1; i >= 0; i--) {
+        dying[i].time += dt;
+        if (dying[i].time >= life) {
+          dying[i].def = null;
+          this.dying.releaseAt(i);
+        }
       }
     }
 
@@ -466,12 +520,23 @@
         this.hitArea(g.x, g.y, g.radius, g.damage, g.effect, null, 0.5); // Spieler und Verbündete
         this.spawnEffect('slam', g.x, g.y, g.radius, 0.3, '#ff6a3a');
         if (this.particles) this.particles.burst('debris', g.x, g.y, 8, '#8a5a3a');
-        if (this.camera && g.radius >= 70) this.camera.shake(0.25); // große Bossangriffe
+        if (this.camera && g.radius >= 70 && !g.blast) this.camera.shake(0.25); // große Bossangriffe
+        if (g.blast) this.blasts--;
         this.groundAoes.releaseAt(i);
       }
     }
 
     // ---------- Darstellung ----------
+
+    // Viele Warnungen gleichzeitig (Bodenflächen, Blitze, ausholende Gegner) → vereinfachte Warnform
+    // (drawKit.warnCircle, artStyle.warn.denseFrom). Auch von worldHazards.renderGround genutzt, damit alle gleich aussehen.
+    denseWarnings() {
+      const list = this.pool.active;
+      let n = this.groundAoes.active.length + (this.hazards ? this.hazards.strikes.active.length : 0);
+      for (let i = 0; i < list.length; i++) if (list[i].state === 'windup' || list[i].state === 'charge') n++;
+      const from = G.artStyle.warn.denseFrom;
+      return n >= from[1] ? 2 : n >= from[0] ? 1 : 0; // Dichte-Stufe 0/1/2
+    }
 
     render(ctx, alpha, viewX, viewY, viewW, viewH) {
       const margin = 120;
@@ -480,18 +545,30 @@
       const x1 = viewX + viewW + margin;
       const y1 = viewY + viewH + margin;
 
-      // Bodenmarkierungen (unter allem)
       const aoes = this.groundAoes.active;
-      for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i]);
-
       const list = this.pool.active;
+      const dense = this.dense;
+
+      // Bodenmarkierungen (unter allem)
+      for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i], dense);
+
+      G.enemyVisuals.beginFrame(this.flashRings);
+      // Sterbende Gegner lösen sich auf (unter den lebenden)
+      const dying = this.dying.active;
+      const life = G.artStyle.feel.dissolve;
+      for (let i = 0; i < dying.length; i++) {
+        const d = dying[i];
+        if (d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue;
+        G.enemyVisuals.drawDying(ctx, d, d.time / life);
+      }
+
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
         if (!e.alive) continue;
         const x = e.prevX + (e.x - e.prevX) * alpha;
         const y = e.prevY + (e.y - e.prevY) * alpha;
         if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-        G.enemyVisuals.drawTelegraph(ctx, e, x, y);
+        G.enemyVisuals.drawTelegraph(ctx, e, x, y, dense);
         G.enemyVisuals.draw(ctx, e, x, y);
         if (e !== this.featured) G.enemyVisuals.drawOverhead(ctx, e, x, y);
       }

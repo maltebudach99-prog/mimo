@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 02.12.2026 · Live-Version: 0.3.3 (Tag `v0.3.3`) unter https://mimofantasy.de/ · in Arbeit: 0.4 (Branch `patch/0.4`, Repository `mimo`)
+Stand: 08.12.2026 · Live-Version: 0.4 (Tag `v0.4`) unter https://mimofantasy.de/ · in Arbeit: 0.5 (Branch `patch/0.5`, Repository `mimo`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -10,7 +10,11 @@ Stand: 02.12.2026 · Live-Version: 0.3.3 (Tag `v0.3.3`) unter https://mimofantas
 
 ## Leitlinien bis 1.0
 
-1. **Browserversion bleibt kostenlos online** – sie ist Dauer-Demo und Werbung. Adresse nie ändern (Spielstände im localStorage).
+1. **Browserversion bleibt dauerhaft kostenlos online – auf Stand 0.5** (Beschluss 08.12.2026). Sie ist Dauer-Demo und Werbung; danach
+   ändert sie sich nur noch für Download-Hinweis, Download-Knopf und Fehlerbehebungen. Adresse nie ändern (Spielstände im localStorage).
+   **Neue Inhalte ab 0.6 gibt es nur in der Desktop-Version** (Electron). Die Desktop-Version ist bis zum Steam-Launch kostenlos,
+   zuerst nur für Windows und ohne Code-Signatur (Download über GitHub Releases von `mimo`, Hinweis zur SmartScreen-Warnung).
+   Spielstand wechselt über Export/Import (`.mbsave`). Die Steam-Integration (0.7) baut auf derselben Desktop-Version auf.
 2. **Jeder Patch ist spielbar und stabil.** Release-Regeln aus `CLAUDE.md` gelten (Entwicklungs-Branch, Veröffentlichung nur auf „Patch hochladen“).
 3. **Alte Spielstände funktionieren immer** – jede Formatänderung mit Migration.
 4. **Insgesamt 8 Klassen** bis 1.0 (Beschluss vom 30.11.2026, statt bisher 10) – jede richtig gut, alle mit gleichem Aufbau (Fähigkeiten, 3 Talentbäume, Klassen-Meisterschaft) und hochwertigen Visuals.
@@ -28,7 +32,7 @@ Stand: 02.12.2026 · Live-Version: 0.3.3 (Tag `v0.3.3`) unter https://mimofantas
 | 3 | Waldläufer | Fernkampf | 0.0 | fertig |
 | 4 | Nekromant | Zauber/Beschwörer | 0.1 | fertig |
 | 5 | Bestienzähmer | Nahkampf + Bestie | 0.1 | fertig |
-| 6 | **Neunschweif** | Zauber/Täuscherin | 0.5 | Entwurf (`docs/klassen/neunschweif.md`), Stilprobe der Art-Direction |
+| 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | **fertig, wartet auf Release** (Etappe C vom Nutzer abgenommen 08.12.2026: Fähigkeiten, 3 Talentbäume, Meisterschaft) · freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
 | 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.7 | Entwurf (`docs/klassen/paladin.md`) |
 | 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.8 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
 
@@ -80,26 +84,59 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - ✔ Impressum, Datenschutzerklärung, Kontaktformular (Formdall, ALTCHA selbst ausgeliefert)
 - Altes Repository `magierballerung` einige Monate als Umzugsseite behalten, danach nur mit Zustimmung archivieren
 
-### 0.4 – Controller & neue Welt (keine neue Klasse) – in Arbeit
-- Plan: `docs/patch-0.4-plan.md` (Etappen 0, A–E; freigegeben 02.12.2026; Etappen 0 und A fertig, B Teil 1 gebaut). Sperre: kein Release ohne Test mit dem echten Spielstand des Nutzers
+### 0.4 – Controller & neue Welt (keine neue Klasse) – ✔ veröffentlicht 04.12.2026 (Tag `v0.4`, Repository `mimo`)
+- Plan: `docs/patch-0.4-plan.md` (Etappen 0, A–E; freigegeben 02.12.2026; alle Etappen fertig). Sperre am 04.12.2026 aufgehoben, Test mit dem echten Spielstand nach 0.5 verschoben. Zusätzlich: MIMO-Dimension als Endgame (Wachstum je Welle)
 - **Titelbildschirm** mit 3 Spielstand-Plätzen und Charaktervorschau (Etappe 0)
 - **Ultimative** als 4. Wahl auf Ebene 6 der Talentbäume, neu: Kriegsbanner und Jagdmond (Etappe A)
 - Neue Welt **Sturmgipfel** kommt VOR die MIMO-Dimension (Entwurf: `docs/welten/sturmgipfel.md`)
-- **Controller-Steuerung** (Xbox/PlayStation/Steam Deck), Menüs komplett per Controller bedienbar
+- **Controller-Steuerung**, Menüs komplett per Controller bedienbar, Tasten frei belegbar (geprüfte Geräte: siehe Patchnotes; Steam Deck/Xbox nicht zugesagt)
 - Neue Welt mit eigenen Gegnern und Bossen
 
-### 0.5 – Neunschweif (Stilprobe) & Desktop-Version
-- **Neunschweif** (Klasse 6) als Stilprobe der Art-Direction – erste Klasse im neuen Stil
-- **Desktop-Version** (Electron oder Tauri, intern) testen: Vollbild, Speichern als Datei, Leistung
+### 0.5 – Geistfüchsin „Mondschweif“ (Stilprobe) & Desktop-Version
+- Plan: `docs/patch-0.5-plan.md` (freigegeben 04.12.2026)
+- **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif, Klasse 6) als Stilprobe der Art-Direction – erste Klasse im neuen Stil
+- **Desktop-Version** (Electron, interner Test) – ✔ Etappe D, vom Nutzer abgenommen 08.12.2026 (`docs/desktop-test-0.5.md`); Verteilung an Spieler erst in 0.5.1
 - **Art-Direction festlegen:** Stil, Farbpalette, Figuren-Proportionen, UI-Stil – als Vorlage für alles Weitere (Grundlage steht bereits: `docs/art-direction.md` – Draufsicht, Anime-Proportionen, bedrohliche Monster, Stimmungskurve der Welten)
-- **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – Beschluss: `docs/beschluss-turm-dungeons.md`
+- **Elite-Varianten** normaler Gegner (Zusatzeigenschaften) – Beschluss 02.12.2026, Ideen: `docs/ideen-0.5.md`
 - **Test mit dem weit gespielten echten Spielstand des Nutzers** (aus 0.4 verschoben, Beschluss 04.12.2026): `.mbsave` nach `Ausgaben/`, anonymisierte Fixture `tests/fixtures/save-v0.3-nutzer.js` + Test in `release.test`
+  – Ersatz bis dahin: echter 0.4-Stand eines Mitspielers (Waldläufer 28, alle 7 Endbosse) als `tests/fixtures/save-v0.4.js` (Etappe E Teil 1)
+- Turm → 0.6 verschoben (Beschluss 04.12.2026)
+- **Letzte Browser-Version mit neuen Inhalten:** 0.5 (Beschluss 08.12.2026, Leitlinie 1); danach nur noch Download-Hinweis und Fehlerbehebungen (0.5.1)
 
-### 0.6 – Visual-Overhaul Teil 1 & Steam-Shopseite
+### 0.5.1 – Download der Desktop-Version (eigener Schritt nach 0.5, Browser-Release hängt nicht davon ab)
+- **Download-Knopf + gut sichtbarer Hinweis** im Browser (Titelbildschirm, nur `data-platform="web"`, Texte über `G.t()`): Browser bleibt
+  auf Stand 0.5 spielbar, neue Inhalte nur in der Desktop-Version; Spielstand mitnehmen über „Spielstand exportieren → in der
+  Desktop-Version importieren“; Download nur von GitHub/mimofantasy.de; SmartScreen „unbekannter Herausgeber“ → „Weitere Informationen →
+  Trotzdem ausführen“ (keine Code-Signatur, Beschluss 08.12.2026)
+- **Installer + Updates:** Windows-Installer mit electron-builder (nsis, Desktop- und Startmenü-Verknüpfung mit `desktop/icon.ico`),
+  automatische Updates mit electron-updater über GitHub Releases von `mimo`; `publish.ps1` und Release-Regeln in `CLAUDE.md` um
+  Desktop-Builds erweitern (Browser = eingefroren auf `main`/Tag v0.5, Desktop = neue Versionen)
+- Rückfrage vor „Spiel beenden“ (Desktop)
+- Rechtliches: Datenschutz-Abschnitt Desktop (Update-Prüfung, Sicherungsdateien), Impressum um Download; Lizenzen (Electron/Chromium,
+  ALTCHA) mitliefern. Details: `docs/desktop-test-0.5.md`
+
+### 0.6 – Turm, Visual-Overhaul Teil 1 & Steam-Shopseite (erste Version nur als Desktop-Version)
+- **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026): Skalierung ab 1080p,
+  sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration) – wichtig für Steam
+- **Endspiel überarbeiten** (Beschluss 08.12.2026, Befund `docs/balance-befund-0.5.md` Punkt d): Ziel für Glüglü im Endspiel, Prestige
+  attraktiver machen (niemand nutzt es, auch nicht mit Stufe 117/154)
+- Kleinkram aus 0.5 (Beschluss 08.12.2026, nicht in 0.5; Details `docs/balance-befund-0.5.md` Punkt 5): Markierung für Schattendiener,
+  eingefrorene Gegner im Eisreich abheben, Eisring vs. Verbündeten-Ring (Stilblatt 11.2 angleichen), Weltkarten-Hinweis „MIMO je Welle steiler“
+- **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – aus 0.5 verschoben (Beschluss 04.12.2026), Beschluss: `docs/beschluss-turm-dungeons.md`
 - Visual-Overhaul Teil 1: Spielfiguren, Gegner, Effekte
+- **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
+  der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
+  wie beim Regenbogenkristall der MIMO-Welt)
+- **Material-Symbole** (Beschluss 04.12.2026, aus Etappe A2 von 0.5): die 20 Crafting-Materialien (`js/data/crafting.js`) und die Rezeptkarten
+  bekommen gezeichnete Symbole im selben System wie die Items (`js/data/icons.js` / `G.icons`, Rahmen über `tier`) statt Emojis – Fundstellen:
+  Boden (`pickups.js` `_renderMaterial`), Crafting-Lager/Kosten/Rezepte (`craftingMenu.js`), Banner „Neues Rezept“ (`main.js`)
 - **Steam-Shopseite online** (Titelbild, Screenshots, Trailer, Beschreibung) → **Wunschlisten sammeln**
 - Internationalen Titel/Untertitel festlegen
 - Shopseite zeigt Turm und einen Dungeon-Teaser (`docs/beschluss-turm-dungeons.md`)
+- **Kontakt-Mail reparieren** (Fund 04.12.2026, Nutzer erledigt es selbst in IONOS/Formdall, kein Spielcode): `info@mimofantasy.de` ist bei
+  IONOS nur eine Weiterleitung ans GMX-Postfach; GMX lehnt weitergeleitete Mails wegen DMARC ab (Mail und Kontaktformular eines Mitspielers
+  kamen nicht an). Lösung: info@ als echtes IONOS-Postfach (in GMX/App abrufen), Formdall-Empfänger und Zustellprotokoll prüfen, Test von
+  fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
 
 ### 0.7 – Paladin & Steam-Integration
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`)

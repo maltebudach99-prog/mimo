@@ -17,6 +17,10 @@
       this.alive = false;
       this.markTaken = 1;
       this.markDealt = 1;
+      // Entfesselt (seit 0.5): feste Arrays, damit beim Würfeln nichts angelegt wird (js/systems/affixes.js)
+      this.affixIds = [null, null];
+      this.affixSymbols = [null, null];
+      this.affixCount = 0;
     }
 
     // scaling: { hpMult, damageMult, rewardMult }
@@ -68,6 +72,7 @@
       // Boss
       // Zustände durch Spielerangriffe
       this.burnTime = 0;
+      this.burnSpirit = false; // Geistbrand (türkis), nur Optik
       this.burnDps = 0;
       this.poisonTime = 0;
       this.poisonDps = 0;
@@ -86,7 +91,16 @@
       this.poisonBase = 0;
       this.bleedBase = 0;
       this.frozenTime = 0;       // Betäubung durch Eis = eingefroren
-      this.marks = null;         // { id: { time, taken, dealt, color } } – nur angelegt, wenn markiert
+      // Verwirrung (0.5 C Teil 2, z. B. Mondbann): greift den nächsten Gegner an statt den Spieler (enemyAI.updateConfused)
+      this.confuseTime = 0;
+      this.confuseHit = 0;       // Schaden je Schlag gegen Gegner (schon mit dem Spielerschaden verrechnet)
+      this.confuseEvery = 1;     // Sekunden zwischen den Schlägen
+      this.confuseRange = 0;     // Suchweite für das nächste Opfer
+      this.confuseTimer = 0;
+      this.confuseSeek = 0;      // bis zur nächsten Suche
+      this.confuseFoe = null;    // aktuelles Opfer (Gegner aus dem Pool)
+      this.confuseFoeSerial = 0; // Seriennummer beim Anvisieren (Pool-Wiederverwendung erkennen)
+      this.marks = null;        // { id: { time, taken, dealt, color } } – nur angelegt, wenn markiert
       this.markCount = 0;
       this.markTaken = 1;        // Faktor auf erlittenen Schaden (Markierungen)
       this.markDealt = 1;        // Faktor auf verursachten Schaden (Flüche)
@@ -104,6 +118,19 @@
       this.phase = 0;        // Anzahl erreichter Phasen-Schwellen
       this.invulnTime = 0;   // kurz unverwundbar beim Phasenwechsel
       this.cooldownMult = 1;
+      // Entfesselt: zurücksetzen (Pool-Wiederverwendung); AffixSystem.roll belegt sie danach ggf. neu
+      this.affixCount = 0;
+      this.affixIds[0] = this.affixIds[1] = null;
+      this.affixSymbols[0] = this.affixSymbols[1] = null;
+      this.affixName = '';
+      this.affixFrenzy = null; // Daten der Eigenschaft „rasend“
+      this.frenzied = false;
+      this.affixHeal = null;   // Daten der Eigenschaft „heilt“
+      this.healTimer = 0;
+      this.affixBlast = null;  // „explodiert beim Tod“
+      this.affixParts = null;  // „teilt sich beim Tod“
+      this.shield = 0;         // muss zuerst gebrochen werden
+      this.shieldMax = 0;
       if (options && options.noReward) this.noReward = true;
     }
 
@@ -111,14 +138,24 @@
       return this.alive;
     }
 
-    takeDamage(amount) {
+    // shieldMult > 1: Schild bricht schneller (z. B. Fuchsgebrüll ×2), das Leben bekommt nur den Rest
+    takeDamage(amount, shieldMult) {
       if (!this.alive || this.invulnTime > 0) return;
-      this.hp -= amount;
+      this.hp -= this.absorb(amount, shieldMult);
       this.flash = 0.1;
       if (this.hp <= 0) {
         this.hp = 0;
         this.alive = false;
       }
+    }
+
+    // Schild (Entfesselt) fängt Schaden zuerst ab; gibt den Rest zurück, der aufs Leben geht
+    absorb(amount, shieldMult) {
+      if (this.shield <= 0 || amount <= 0) return amount;
+      const m = shieldMult > 1 ? shieldMult : 1;
+      const a = Math.min(this.shield, amount * m);
+      this.shield -= a;
+      return amount - a / m;
     }
 
     // Leichter Rückschlag weg von (fromX, fromY). Bosse kaum, Ansturm gar nicht.
@@ -215,6 +252,7 @@
         case 'slow': return this.slowTime > 0;
         case 'stun': return this.stunTime > 0;
         case 'frozen': return this.frozenTime > 0 && this.stunTime > 0;
+        case 'confuse': return this.confuseTime > 0;
         case 'marked': return this.markCount > 0 && (this.markTaken !== 1 || this.markDealt !== 1);
         default: return this.hasMark(name);
       }
@@ -226,7 +264,10 @@
     applyStatus(effects, element) {
       if (!this.alive) return;
       const resistant = this.def.category === 'boss' || this.def.category === 'miniboss';
-      if (effects.burn) this._dot('burn', effects.burn);
+      if (effects.burn) {
+        this._dot('burn', effects.burn);
+        this.burnSpirit = element === 'spirit'; // Geistbrand der Geistfüchsin: türkis statt orange (nur Optik)
+      }
       if (effects.poison) this._dot('poison', effects.poison);
       if (effects.bleed) this._dot('bleed', effects.bleed);
       if (effects.slow) {
@@ -234,7 +275,13 @@
         this.slowFactor = this.slowTime > 0 ? Math.min(this.slowFactor, f) : f;
         this.slowTime = Math.max(this.slowTime, effects.slow.duration);
       }
-      if (effects.stun) {
+      if (effects.stun && resistant && effects.stun.bossSlow) {
+        // Bosse/Mini-Bosse: verlangsamt statt betäubt (z. B. Fuchsgebrüll), Vorwarnungen laufen weiter
+        const bs = effects.stun.bossSlow;
+        const f = 1 - (1 - bs.factor) * 0.5;
+        this.slowFactor = this.slowTime > 0 ? Math.min(this.slowFactor, f) : f;
+        this.slowTime = Math.max(this.slowTime, bs.duration);
+      } else if (effects.stun) {
         const d = effects.stun.duration * (resistant ? 0.3 : 1);
         if (d > this.stunTime) this.stunTime = d;
         if (effects.stun.freeze || element === 'ice') this.frozenTime = Math.max(this.frozenTime, d);
@@ -246,6 +293,32 @@
         }
       }
       if (effects.mark) this.applyMark(effects.mark);
+      if (effects.confuse) this._confuse(effects.confuse);
+    }
+
+    // Verwirrung: { duration, eliteFactor, hit, every, seekRange, bossSlow }. Bosse werden nur verlangsamt; Elite, Entfesselte
+    // und Mini-Bosse bleiben kürzer verwirrt (× eliteFactor). Normale Gegner brechen eine angekündigte Aktion ab, Mini-Bosse
+    // führen sie zu Ende (Vorwarnungen bleiben verlässlich) und sind erst danach verwirrt. Hindernisse (Blitzstab) nie.
+    _confuse(c) {
+      const cat = this.def.category;
+      if (this.def.prop) return;
+      if (cat === 'boss') {
+        if (!c.bossSlow) return;
+        const f = 1 - (1 - c.bossSlow.factor) * 0.5;
+        this.slowFactor = this.slowTime > 0 ? Math.min(this.slowFactor, f) : f;
+        this.slowTime = Math.max(this.slowTime, c.bossSlow.duration);
+        return;
+      }
+      const short = cat === 'miniboss' || cat === 'elite' || this.affixCount > 0;
+      const d = c.duration * (short ? (c.eliteFactor === undefined ? 0.5 : c.eliteFactor) : 1);
+      if (d > this.confuseTime) this.confuseTime = d;
+      this.confuseHit = Math.max(this.confuseHit, c.hit || 0);
+      this.confuseEvery = c.every || 1;
+      this.confuseRange = c.seekRange || 300;
+      if (this.state === 'windup' && cat !== 'miniboss') {
+        this.state = 'move';
+        this.action = null;
+      }
     }
   }
 

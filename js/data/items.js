@@ -18,69 +18,75 @@
   // classes: nur für diese Klassen auswürfeln.
   const stats = {
     damage: { name: 'Schaden', percent: true, base: 4, max: 60, weight: 3 },
-    magicDamage: { name: 'Magieschaden', percent: true, base: 5, max: 75, weight: 3, classes: ['mage', 'necromancer'] },
+    magicDamage: { name: 'Magieschaden', percent: true, base: 5, max: 75, weight: 3, classes: ['mage', 'necromancer', 'foxspirit'] },
     attackSpeed: { name: 'Angriffsgeschwindigkeit', percent: true, base: 3, max: 35, weight: 3.5 },
     moveSpeed: { name: 'Bewegungsgeschwindigkeit', percent: true, base: 3, max: 25, weight: 2 },
     hp: { name: 'Lebenspunkte', percent: false, base: 12, max: 600, weight: 0.5 },
     armor: { name: 'Rüstung', percent: false, base: 2, max: 60, weight: 2 },
     critChance: { name: 'Krit-Chance', percent: true, base: 2, max: 20, weight: 4 },
     critDamage: { name: 'Krit-Schaden', percent: true, base: 8, max: 120, weight: 1 },
-    mana: { name: 'Mana', percent: false, base: 10, max: 300, weight: 0.4, classes: ['mage', 'necromancer'] },
+    mana: { name: 'Mana', percent: false, base: 10, max: 300, weight: 0.4, classes: ['mage', 'necromancer', 'foxspirit'] },
   };
   const statOrder = ['damage', 'magicDamage', 'attackSpeed', 'moveSpeed', 'hp', 'armor', 'critChance', 'critDamage', 'mana'];
 
-  // Ausrüstungsplätze (Ring passt in Ring 1 und Ring 2)
+  // Ausrüstungsplätze (Ring passt in Ring 1 und Ring 2). symbol: gezeichnetes Symbol (js/data/icons.js) als Silhouette leerer Plätze
   const slots = {
-    weapon: { name: 'Waffe', icon: '⚔️', accepts: 'weapon' },
-    helmet: { name: 'Helm', icon: '🪖', accepts: 'helmet' },
-    armor: { name: 'Rüstung', icon: '🛡️', accepts: 'armor' },
-    boots: { name: 'Schuhe', icon: '👢', accepts: 'boots' },
-    amulet: { name: 'Amulett', icon: '📿', accepts: 'amulet' },
-    ring1: { name: 'Ring 1', icon: '💍', accepts: 'ring' },
-    ring2: { name: 'Ring 2', icon: '💍', accepts: 'ring' },
+    weapon: { name: 'Waffe', symbol: 'sword', accepts: 'weapon' },
+    helmet: { name: 'Helm', symbol: 'helm', accepts: 'helmet' },
+    armor: { name: 'Rüstung', symbol: 'plate', accepts: 'armor' },
+    boots: { name: 'Schuhe', symbol: 'boots', accepts: 'boots' },
+    amulet: { name: 'Amulett', symbol: 'amulet', accepts: 'amulet' },
+    ring1: { name: 'Ring 1', symbol: 'ring', accepts: 'ring' },
+    ring2: { name: 'Ring 2', symbol: 'ring', accepts: 'ring' },
   };
   const slotOrder = ['weapon', 'helmet', 'armor', 'boots', 'amulet', 'ring1', 'ring2'];
   const typeNames = { weapon: 'Waffe', helmet: 'Helm', armor: 'Rüstung', boots: 'Schuhe', amulet: 'Amulett', ring: 'Ring' };
   const typeOrder = ['weapon', 'helmet', 'armor', 'boots', 'amulet', 'ring'];
 
   // Grundgegenstände. gender: m/f/n/p (für die Adjektivendung im Namen), main: Hauptwert,
-  // classId: Waffe nur für diese Klasse.
+  // classId: Waffe nur für diese Klasse. droppable: false = nie zufällig erzeugt (noch nicht spielbare Klasse).
+  // Symbol: gezeichnet in js/data/icons.js unter derselben ID (seit 0.5 keine Emojis mehr).
+  // formerNames: frühere Anzeigenamen (beim Laden ersetzt)
   const bases = {
     // Waffen
-    sword: { type: 'weapon', name: 'Schwert', gender: 'n', icon: '🗡️', main: 'damage', classId: 'warrior' },
-    axe: { type: 'weapon', name: 'Axt', gender: 'f', icon: '🪓', main: 'damage', classId: 'warrior' },
-    greatsword: { type: 'weapon', name: 'Zweihänder', gender: 'm', icon: '⚔️', main: 'critDamage', classId: 'warrior' },
-    mace: { type: 'weapon', name: 'Streitkolben', gender: 'm', icon: '🔨', main: 'damage', classId: 'warrior' },
-    bow: { type: 'weapon', name: 'Bogen', gender: 'm', icon: '🏹', main: 'damage', classId: 'ranger' },
-    longbow: { type: 'weapon', name: 'Langbogen', gender: 'm', icon: '🎯', main: 'critChance', classId: 'ranger' },
-    crossbow: { type: 'weapon', name: 'Armbrust', gender: 'f', icon: '🏹', main: 'attackSpeed', classId: 'ranger' },
-    staff: { type: 'weapon', name: 'Stab', gender: 'm', icon: '🦯', main: 'magicDamage', classId: 'mage' },
-    wand: { type: 'weapon', name: 'Zauberstab', gender: 'm', icon: '🪄', main: 'magicDamage', classId: 'mage' },
-    orb: { type: 'weapon', name: 'Kristallkugel', gender: 'f', icon: '🔮', main: 'mana', classId: 'mage' },
-    tome: { type: 'weapon', name: 'Zauberbuch', gender: 'n', icon: '📖', main: 'magicDamage', classId: 'mage' },
-    shadowBlade: { type: 'weapon', name: 'Schattenklinge', gender: 'f', icon: '🔪', main: 'magicDamage', classId: 'necromancer' },
-    boneStaff: { type: 'weapon', name: 'Knochenstab', gender: 'm', icon: '🦴', main: 'magicDamage', classId: 'necromancer' },
-    skull: { type: 'weapon', name: 'Schädel', gender: 'm', icon: '💀', main: 'mana', classId: 'necromancer' },
-    whip: { type: 'weapon', name: 'Peitsche', gender: 'f', icon: '〰️', main: 'damage', classId: 'beastmaster' },
-    spear: { type: 'weapon', name: 'Speer', gender: 'm', icon: '📌', main: 'critChance', classId: 'beastmaster' },
-    horn: { type: 'weapon', name: 'Horn', gender: 'n', icon: '📯', main: 'attackSpeed', classId: 'beastmaster' },
+    sword: { type: 'weapon', name: 'Schwert', gender: 'n', main: 'damage', classId: 'warrior' },
+    axe: { type: 'weapon', name: 'Axt', gender: 'f', main: 'damage', classId: 'warrior' },
+    greatsword: { type: 'weapon', name: 'Zweihänder', gender: 'm', main: 'critDamage', classId: 'warrior' },
+    mace: { type: 'weapon', name: 'Streitkolben', gender: 'm', main: 'damage', classId: 'warrior' },
+    bow: { type: 'weapon', name: 'Bogen', gender: 'm', main: 'damage', classId: 'ranger' },
+    longbow: { type: 'weapon', name: 'Langbogen', gender: 'm', main: 'critChance', classId: 'ranger' },
+    crossbow: { type: 'weapon', name: 'Armbrust', gender: 'f', main: 'attackSpeed', classId: 'ranger' },
+    staff: { type: 'weapon', name: 'Stab', gender: 'm', main: 'magicDamage', classId: 'mage' },
+    wand: { type: 'weapon', name: 'Zauberstab', gender: 'm', main: 'magicDamage', classId: 'mage' },
+    orb: { type: 'weapon', name: 'Kristallkugel', gender: 'f', main: 'mana', classId: 'mage' },
+    tome: { type: 'weapon', name: 'Zauberbuch', gender: 'n', main: 'magicDamage', classId: 'mage' },
+    shadowBlade: { type: 'weapon', name: 'Schattenklinge', gender: 'f', main: 'magicDamage', classId: 'necromancer' },
+    boneStaff: { type: 'weapon', name: 'Knochenstab', gender: 'm', main: 'magicDamage', classId: 'necromancer' },
+    skull: { type: 'weapon', name: 'Schädel', gender: 'm', main: 'mana', classId: 'necromancer' },
+    whip: { type: 'weapon', name: 'Peitsche', gender: 'f', main: 'damage', classId: 'beastmaster' },
+    spear: { type: 'weapon', name: 'Speer', gender: 'm', main: 'critChance', classId: 'beastmaster' },
+    horn: { type: 'weapon', name: 'Horn', gender: 'n', main: 'attackSpeed', classId: 'beastmaster' },
+    // Geistfüchsin (Klasse foxspirit, spielbar seit 0.5 Etappe C; Zeichnung: equipmentLook.js drawFoxWeapon)
+    spiritFan: { type: 'weapon', get name() { return G.t('item.base.spiritFan'); }, gender: 'm', main: 'damage', classId: 'foxspirit' },
+    bellStaff: { type: 'weapon', get name() { return G.t('item.base.bellStaff'); }, gender: 'm', main: 'magicDamage', classId: 'foxspirit' },
+    foxMask: { type: 'weapon', get name() { return G.t('item.base.foxMask'); }, gender: 'f', main: 'mana', classId: 'foxspirit' },
     // Helme
-    helm: { type: 'helmet', name: 'Helm', gender: 'm', icon: '🪖', main: 'hp' },
-    hood: { type: 'helmet', name: 'Kapuze', gender: 'f', icon: '🧢', main: 'critChance' },
-    circlet: { type: 'helmet', name: 'Stirnreif', gender: 'm', icon: '👑', main: 'mana' },
+    helm: { type: 'helmet', name: 'Helm', gender: 'm', main: 'hp' },
+    hood: { type: 'helmet', name: 'Kapuze', gender: 'f', main: 'critChance' },
+    circlet: { type: 'helmet', name: 'Stirnreif', gender: 'm', main: 'mana' },
     // Rüstungen
-    plate: { type: 'armor', name: 'Brustpanzer', gender: 'm', icon: '🛡️', main: 'armor' },
-    robe: { type: 'armor', name: 'Robe', gender: 'f', icon: '🥋', main: 'hp' },
-    leather: { type: 'armor', name: 'Lederwams', gender: 'n', icon: '🦺', main: 'moveSpeed' },
+    plate: { type: 'armor', name: 'Brustpanzer', gender: 'm', main: 'armor' },
+    robe: { type: 'armor', name: 'Robe', gender: 'f', main: 'hp' },
+    leather: { type: 'armor', name: 'Lederwams', gender: 'n', main: 'moveSpeed' },
     // Schuhe
-    boots: { type: 'boots', name: 'Stiefel', gender: 'p', icon: '👢', main: 'moveSpeed' },
-    sandals: { type: 'boots', name: 'Sandalen', gender: 'p', icon: '🩴', main: 'attackSpeed' },
+    boots: { type: 'boots', name: 'Stiefel', gender: 'p', main: 'moveSpeed' },
+    sandals: { type: 'boots', get name() { return G.t('item.base.sandals'); }, formerNames: ['Sandalen'], gender: 'p', main: 'attackSpeed' },
     // Amulette
-    amulet: { type: 'amulet', name: 'Amulett', gender: 'n', icon: '📿', main: 'critDamage' },
-    talisman: { type: 'amulet', name: 'Talisman', gender: 'm', icon: '🧿', main: 'damage' },
+    amulet: { type: 'amulet', name: 'Amulett', gender: 'n', main: 'critDamage' },
+    talisman: { type: 'amulet', name: 'Talisman', gender: 'm', main: 'damage' },
     // Ringe
-    ring: { type: 'ring', name: 'Ring', gender: 'm', icon: '💍', main: 'critChance' },
-    signet: { type: 'ring', name: 'Siegelring', gender: 'm', icon: '💍', main: 'attackSpeed' },
+    ring: { type: 'ring', name: 'Ring', gender: 'm', main: 'critChance' },
+    signet: { type: 'ring', name: 'Siegelring', gender: 'm', main: 'attackSpeed' },
   };
 
   // Namensteile: Adjektiv nach Hauptwert, Zusatz nach Nebenwert (Episch/Legendär)
@@ -121,6 +127,8 @@
     cosmicBand: { base: 'ring', name: 'Kosmischer Reif', stats: { critChance: 1.2, armor: 1, hp: 1, damage: 1 }, passive: 'cosmicShield', flavor: 'Ein Ring aus gefrorenem Sternenlicht.' },
     silentLegion: { base: 'skull', name: 'Schädel der stillen Legion', stats: { magicDamage: 1.4, mana: 1, critChance: 1, hp: 1 }, passive: 'infinity', flavor: 'Tausend Stimmen flüstern darin – und keine verrät dich.' },
     primalHorn: { base: 'horn', name: 'Horn der Urwildnis', stats: { damage: 1.3, attackSpeed: 1, critChance: 1, hp: 1 }, passive: 'bigBang', flavor: 'Wer es hört, vergisst, dass er je gezähmt war.' },
+    // Geistfüchsin (0.5): nötig, sonst hätte der MIMO-Waffenwurf (Boss-Zusatzwurf, Crafting) für sie keine Waffe
+    moonBell: { base: 'bellStaff', name: 'Glöckchen des Mondschweifs', stats: { magicDamage: 1.4, mana: 1, critChance: 1, attackSpeed: 1 }, passive: 'prism', flavor: 'Sein Klang ruft Fuchsfeuer aus dem Mondlicht.' },
     infinityRing: { base: 'signet', name: 'Ring der Unendlichkeit', stats: { attackSpeed: 1.2, critDamage: 1, damage: 1, hp: 1 }, passive: 'infinity', flavor: 'Er hat weder Anfang noch Ende.' },
   };
 

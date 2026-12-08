@@ -67,7 +67,7 @@
 
     _pickBase(classId, type) {
       const list = Object.values(this.data.bases).filter(
-        (b) => (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId)
+        (b) => b.droppable !== false && (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId)
       );
       return list[Math.floor(Math.random() * list.length)];
     }
@@ -126,7 +126,6 @@
       const base = this.data.bases[item.baseId];
       item.id = null;
       item.type = base.type;
-      item.icon = base.icon;
       item.classId = base.classId || null;
       item.locked = false;
       item.isNew = true;

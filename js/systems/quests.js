@@ -56,12 +56,17 @@
     };
   }
 
+  // Anteil eines Entfesselten an einem Elite-Kill: G.unleashedShare (js/systems/stats.js; ohne stats.js wie ein ganzer)
+  const unleashedShare = () => (G.unleashedShare ? G.unleashedShare() : 1);
+
   // Ereignis → Zuwachs für eine Quest (null = nicht betroffen)
   function amountFor(def, event, p) {
     switch (def.metric) {
       case 'kills':
         if (event !== 'enemyKilled') return null;
-        return !def.categories || def.categories.includes(p.category) ? 1 : null;
+        if (!def.categories || def.categories.includes(p.category)) return 1;
+        // Entfesselte Gegner zählen als halber Elite-Kill (Beschluss 0.5, G.affixData.eliteShare)
+        return p.affixed && def.categories.includes('elite') ? unleashedShare() : null;
       case 'bossKills': return event === 'enemyKilled' && (p.category === 'boss' || p.category === 'miniboss') ? 1 : null;
       case 'wavesCompleted': return event === 'waveCompleted' ? 1 : null;
       case 'levelUps': return event === 'levelUp' ? p.gained || 1 : null;

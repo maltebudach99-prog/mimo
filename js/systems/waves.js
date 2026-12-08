@@ -62,8 +62,14 @@
         bossHpMult: (1 + s.bossHpPerWave * e) * (G.balance ? G.balance.enemyHp : 1),
         speedMult: 1 + (s.speedPerWave || 0) * e,                           // Gegnertempo pro Welle (Enemy.spawn)
         speedCap: s.speedCapFactor ? s.speedCapFactor * slowestSpeed() : Infinity,
+        affixSpeedCap: G.affixData && G.affixData.speedCapFactor ? G.affixData.speedCapFactor * slowestSpeed() : Infinity, // Entfesselte „schnell“/„rasend“
         itemLevel: wave, // Gegenstandsstufe der Drops
         rarityBoost: 0,  // bessere Item-Seltenheit (Welt-Belohnung)
+        // Entfesselte Gegner (0.5): effektive Welle inkl. waveOffset, Welt, Mini-Boss- und Bosswelle gesperrt (js/systems/affixes.js)
+        affixWave: e + 1,
+        affixWorld: this.worlds ? this.worlds.currentId : null,
+        affixBlocked: this.isMiniBossWave(wave),
+        affixBossWave: this.isBossWave(wave),
       };
       if (this.worlds) {
         const diff = this.worlds.difficulty();

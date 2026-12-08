@@ -129,7 +129,8 @@
     _kill(s) {
       const i = this.pool.active.indexOf(s);
       if (i < 0) return;
-      if (this.particles) this.particles.burst(s.kind === 'beast' ? 'dust' : 'shadowSmoke', s.x, s.y, 14);
+      if (this.particles) this.particles.burst(s.kind === 'beast' ? 'dust' : this._smoke(s.def), s.x, s.y, 14);
+      if (s.def.expireOnDeath && this.talentFx) this.talentFx.event('allyExpired', s); // z. B. Trugbild zerplatzt auch, wenn es zerstört wird
       if (s.kind === 'beast') {
         const A = this.data.allies;
         const t = Math.max(A.minRespawn, A.beastRespawn + this._talent('beastRespawn')); // Talent „Wiederkehr“
@@ -291,8 +292,13 @@
       s.hpMult = 1;
       s.hurt = 0;
       s.gen++;
-      if (this.particles) this.particles.burst(kind === 'beast' || def.look === 'wild' ? 'dust' : 'shadowSmoke', x, y, 10);
+      if (this.particles) this.particles.burst(kind === 'beast' || def.look === 'wild' ? 'dust' : this._smoke(def), x, y, 10);
       return s;
+    }
+
+    // Partikel beim Erscheinen/Verschwinden: Spiegelbilder (Trugbild) in Fuchsfeuer, sonst Schattenrauch
+    _smoke(def) {
+      return def && def.visual && def.visual.mirror ? 'foxfire' : 'shadowSmoke';
     }
 
     _talent(name) {
@@ -468,7 +474,7 @@
         s.prevY = s.y;
         s.life -= dt;
         if (s.life <= 0) {
-          if (this.particles) this.particles.burst('shadowSmoke', s.x, s.y, 8);
+          if (this.particles) this.particles.burst(this._smoke(s.def), s.x, s.y, 8);
           if (this.talentFx) this.talentFx.event('allyExpired', s); // z. B. Talent „Knochenbersten“
           this._release(i);
           continue;
@@ -533,6 +539,14 @@
       const list = this.pool.active;
       const ring = this.data.servants.ring;
       if (ring) for (let i = 0; i < list.length; i++) if (list[i].kind === 'servant') this._renderRing(ctx, list[i], alpha, ring);
+      // Spiegelbilder (Trugbild): Lichtschein am Boden, unter Gegnern
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        if (!s.visual.mirror) continue;
+        const r = this.player.radius * (s.visual.scale || 1);
+        G.drawKit.groundGlow(ctx, s.x, s.y, r * 2.4, s.visual.color, 0.4 * this._fade(s));
+        G.drawKit.ring(ctx, s.x, s.y, r * 1.7, s.visual.color, 0.45 * this._fade(s), 1.5);
+      }
       ctx.globalAlpha = 1;
       for (let i = 0; i < list.length; i++) if (this._isShadow(list[i])) this._renderAlly(ctx, list[i], alpha);
     }
@@ -564,7 +578,35 @@
       return s.kind === 'beast' ? ((this.player.buffs && this.player.buffs.beastScale) || 1) * (1 + this._talent('beastScale')) : 1;
     }
 
+    // Ein-/Ausblenden (0 … 1)
+    _fade(s) {
+      const fadeIn = Math.min(1, (s.maxLife - s.life) / 0.3) || 1;
+      return Math.min(fadeIn, s.life === Infinity ? 1 : Math.min(1, s.life / 0.6));
+    }
+
+    // Spiegelbild (visual.mirror, z. B. Trugbild der Geistfüchsin): Figur des Spielers durchscheinend und flackernd,
+    // zwei kreisende Pinselbögen als Umriss (Stil wie Schweifpeitsche, Stilblatt Abschnitt 13). Steht still (kein prevX nötig).
+    _renderMirror(ctx, s) {
+      const p = this.player;
+      if (!p.classDef) return;
+      const v = s.visual;
+      const k = this._fade(s);
+      const r = p.radius * (v.scale || 1);
+      const t = s.anim;
+      ctx.globalAlpha = k * (0.55 + 0.1 * Math.sin(t * 9));
+      G.classVisuals.draw(ctx, p.classDef, s.x, s.y, r, p.aimAngle, p.aimAngle, -1, p.foxLook);
+      ctx.globalAlpha = k;
+      const w = G.artStyle.feel.brush.width * 0.65 * (v.scale || 1); // kräftiger (art-director C Teil 4b)
+      G.drawKit.brushStroke(ctx, s.x, s.y, t * 2.4, r * 1.6, Math.PI * 0.85, w, 0.3, v.color);
+      G.drawKit.brushStroke(ctx, s.x, s.y, t * 2.4 + Math.PI, r * 1.6, Math.PI * 0.85, w, 0.3, v.color);
+      ctx.globalAlpha = 1;
+    }
+
     _renderAlly(ctx, s, alpha) {
+      if (s.visual.mirror) {
+        this._renderMirror(ctx, s);
+        return;
+      }
       const o = this._renderOpts;
       const fadeIn = Math.min(1, (s.maxLife - s.life) / 0.3);
       const fadeOut = s.life === Infinity ? 1 : Math.min(1, s.life / 0.6);
@@ -584,7 +626,7 @@
       const top = y - s.radius * scale - 12;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
       ctx.fillRect(x - w / 2 - 1, top - 1, w + 2, 5);
-      ctx.fillStyle = s.kind === 'beast' ? '#5ee08a' : '#a98bff';
+      ctx.fillStyle = s.kind === 'beast' ? '#5ee08a' : s.visual.mirror ? s.visual.color : '#a98bff';
       ctx.fillRect(x - w / 2, top, w * Math.max(0, s.hpFrac), 3);
     }
   }

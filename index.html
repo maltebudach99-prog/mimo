@@ -66,6 +66,7 @@
       <button type="button" id="title-patchnotes" class="title-menu" data-icon="menuNotes"><span data-i18n="title.patchnotes">Patchnotes</span><span id="title-badge" class="title-badge hidden" data-i18n="title.new">NEU</span></button>
       <button type="button" id="title-settings" class="title-menu" data-icon="menuSettings"><span data-i18n="pause.settings">Einstellungen</span></button>
       <button type="button" id="title-credits-open" class="title-menu" data-icon="menuCredits"><span data-i18n="title.credits">Mitwirkende</span></button>
+      <button type="button" id="title-quit" class="title-menu hidden" data-platform="desktop" data-icon="menuQuit"><span data-i18n="desktop.quit">Spiel beenden</span></button>
       <section class="title-news">
         <h2 id="title-news-head"></h2>
         <ul id="title-news-list"></ul>
@@ -111,6 +112,7 @@
         <button type="button" data-action="show-import" data-i18n="pause.import">Spielstand importieren</button>
         <button type="button" data-action="restore-backup" id="btn-restore" class="hidden" data-i18n="pause.restore">Sicherung wiederherstellen</button>
         <button type="button" data-action="to-title" data-i18n="pause.toTitle">Zum Titelbildschirm</button>
+        <div class="row hidden" data-platform="desktop"><button type="button" data-action="fullscreen" data-i18n="desktop.fullscreen">Vollbild an/aus</button><button type="button" data-action="quit" data-i18n="desktop.quit">Spiel beenden</button></div>
         <button type="button" data-action="reset" class="danger" data-i18n="pause.reset">Spielstand zurücksetzen</button>
       </div>
 
@@ -129,6 +131,7 @@
           </div>
           <label class="setting-row setting-check"><span data-i18n="settings.damageNumbers">Schadenszahlen anzeigen</span><input type="checkbox" data-setting="damageNumbers"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.screenShake">Bildschirmwackeln</span><input type="checkbox" data-setting="screenShake"></label>
+          <label class="setting-row setting-check"><span data-i18n="settings.hitStop">Treffer-Stopp bei schweren Treffern</span><input type="checkbox" data-setting="hitStop"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.ultimatePortrait">Porträt bei ultimativen Fähigkeiten</span><input type="checkbox" data-setting="ultimatePortrait"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.aimAssist">Controller: Zielhilfe</span><input type="checkbox" data-setting="aimAssist"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.vibration">Controller: Vibration</span><input type="checkbox" data-setting="vibration"></label>
@@ -383,6 +386,7 @@
   <script src="js/data/config.js"></script>
   <script src="js/data/lang/de.js"></script>
   <script src="js/core/i18n.js"></script>
+  <script src="js/core/platform.js"></script>
   <script src="js/data/controls.js"></script>
   <script src="js/core/controls.js"></script>
   <script src="js/core/gamepad.js"></script>
@@ -392,6 +396,8 @@
   <script src="js/data/classes.js"></script>
   <script src="js/data/trainingGround.js"></script>
   <script src="js/data/enemies.js"></script>
+  <script src="js/data/affixes.js"></script>
+  <script src="js/data/artStyle.js"></script>
   <script src="js/data/mapPatterns.js"></script>
   <script src="js/data/waves.js"></script>
   <script src="js/data/progression.js"></script>
@@ -416,11 +422,13 @@
   <script src="js/save/slots.js"></script>
   <script src="js/save/transfer.js"></script>
   <script src="js/core/gameLoop.js"></script>
+  <script src="js/core/hitStop.js"></script>
   <script src="js/core/camera.js"></script>
   <script src="js/core/input.js"></script>
   <script src="js/core/pool.js"></script>
   <script src="js/core/events.js"></script>
   <script src="js/world/world.js"></script>
+  <script src="js/entities/drawKit.js"></script>
   <script src="js/entities/classVisuals.js"></script>
   <script src="js/entities/player.js"></script>
   <script src="js/entities/projectile.js"></script>
@@ -432,6 +440,8 @@
   <script src="js/systems/settings.js"></script>
   <script src="js/systems/audio.js"></script>
   <script src="js/systems/particles.js"></script>
+  <script src="js/systems/groundMarks.js"></script>
+  <script src="js/systems/groundLight.js"></script>
   <script src="js/systems/patchNotes.js"></script>
   <script src="js/systems/playStats.js"></script>
   <script src="js/systems/damageNumbers.js"></script>
@@ -454,12 +464,14 @@
   <script src="js/systems/mastery.js"></script>
   <script src="js/systems/pickups.js"></script>
   <script src="js/systems/enemyAI.js"></script>
+  <script src="js/systems/affixes.js"></script>
   <script src="js/systems/enemySystem.js"></script>
   <script src="js/systems/waves.js"></script>
   <script src="js/systems/upgrades.js"></script>
   <script src="js/systems/skillTree.js"></script>
   <script src="js/systems/talents.js"></script>
   <script src="js/systems/abilities.js"></script>
+  <script src="js/systems/spiritTails.js"></script>
   <script src="js/systems/talentEffects.js"></script>
   <script src="js/ui/icons.js"></script>
   <script src="js/ui/toast.js"></script>

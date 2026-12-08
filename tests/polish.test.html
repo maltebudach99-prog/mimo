@@ -22,6 +22,8 @@
   <script src="../js/data/enemies.js"></script>
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/items.js"></script>
+  <script src="../js/data/icons.js"></script>
+  <script src="../js/ui/icons.js"></script>
   <script src="../js/data/worlds.js"></script>
   <script src="../js/data/abilities.js"></script>
   <script src="../js/data/crafting.js"></script>
@@ -34,6 +36,8 @@
   <script src="../js/core/controls.js"></script>
   <script src="../js/core/input.js"></script>
   <script src="../js/core/pool.js"></script>
+  <script src="../js/data/artStyle.js"></script>
+  <script src="../js/entities/drawKit.js"></script>
   <script src="../js/entities/classVisuals.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
@@ -44,6 +48,9 @@
   <script src="../js/systems/settings.js"></script>
   <script src="../js/systems/audio.js"></script>
   <script src="../js/systems/particles.js"></script>
+  <script src="../js/core/hitStop.js"></script>
+  <script src="../js/systems/groundMarks.js"></script>
+  <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/damageNumbers.js"></script>
   <script src="../js/systems/combat.js"></script>
   <script src="../js/systems/itemGenerator.js"></script>
@@ -434,6 +441,194 @@
         assert(d.notes || (d.f && d.f.length === 2), id + ': Frequenz');
       }
       return `${Object.keys(E.sounds).length} Klänge`;
+    });
+
+    // ---------- Spielgefühl (0.5 C Teil 3) ----------
+    await test('Treffer-Stopp: Obergrenze, Mindestabstand 1 s, abschaltbar', () => {
+      const cfg = G.artStyle.feel.hitStop;
+      const h = new G.HitStop();
+      assert(cfg.gap >= 1, `Mindestabstand ${cfg.gap} s`);
+      assert(h.request(1) && Math.abs(h.remaining - cfg.cap) < 1e-9, 'Obergrenze');
+      assert(!h.request(cfg.heavy), 'zweiter Stopp während des ersten');
+      let frozen = 0;
+      for (let i = 0; i < 60; i++) if (h.tick(1 / 60)) frozen++;
+      assert(frozen === Math.ceil(cfg.cap * 60 - 1e-9), `angehalten: ${frozen} Schritte`);
+      h.clear();
+      assert(h.request(cfg.heavy), 'nach clear() gesperrt');
+      const gapTicks = Math.round(cfg.gap * 60);
+      for (let i = 0; i < gapTicks - 1; i++) h.tick(1 / 60); // Stopp vorbei, Mindestabstand läuft noch
+      assert(!h.active && !h.request(cfg.boss), 'Mindestabstand fehlt (auch für Boss-Phase/Ultimative)');
+      h.tick(1 / 60);
+      assert(h.request(cfg.heavy), 'nach dem Mindestabstand gesperrt');
+      h.clear();
+      h.enabled = false;
+      assert(!h.request(cfg.boss) && !h.tick(1 / 60), 'abgeschaltet trotzdem Stopp');
+      return `${cfg.heavy}/${cfg.boss} s, höchstens ${cfg.cap} s, Mindestabstand ${cfg.gap} s`;
+    });
+
+    // Gegner mit 100 Leben; kind: Kategorie oder 'affixed' (normaler Gegner, entfesselt)
+    function stopEnv() {
+      const p = makePlayer('warrior', makeInv('warrior'));
+      p.setPosition(500, 500);
+      const combat = new G.CombatSystem(G.config.combat, { width: 4096, height: 4096 });
+      combat.setPlayer(p);
+      const h = (combat.hitStop = new G.HitStop());
+      const enemy = (kind) => {
+        const def = Object.values(G.enemies).find((d) => d.category === (kind === 'affixed' ? 'normal' : kind));
+        const e = new G.Enemy(); e.spawn(def, 540, 500, { hpMult: 1, damageMult: 1, rewardMult: 1 });
+        e.maxHp = e.hp = 100;
+        if (kind === 'affixed') { e.affixCount = 1; e.affixSymbols = ['fast']; }
+        return e;
+      };
+      return { combat, h, enemy };
+    }
+
+    await test('Treffer-Stopp nur bei schweren Einzeltreffern (Krit ≥ 25 %) gegen Elite/Entfesselte/Bosse, nie Dauerschaden, Talente, Verbündete', () => {
+      const { combat, h, enemy } = stopEnv();
+      const hit = (opts, dmg, kind = 'elite') => {
+        h.clear();
+        combat.dealDamage(enemy(kind), dmg, Object.assign({ critChance: 0, critMultiplier: 2 }, opts));
+        return h.active;
+      };
+      assert(hit({ guaranteedCrit: true, source: 'basic' }, 20), 'schwerer Krit (40 %) gegen Elite ohne Stopp');
+      assert(hit({ guaranteedCrit: true, source: 'ability' }, 20), 'Fähigkeit ohne Stopp');
+      assert(hit({ guaranteedCrit: true, source: 'basic' }, 20, 'affixed'), 'Entfesselter ohne Stopp');
+      assert(hit({ guaranteedCrit: true, source: 'basic' }, 20, 'miniboss') && hit({ guaranteedCrit: true, source: 'basic' }, 20, 'boss'), 'Mini-Boss/Boss ohne Stopp');
+      assert(!hit({ guaranteedCrit: true, source: 'basic' }, 20, 'normal'), 'normaler Gegner stoppt (spätes Spiel: dauernd)');
+      assert(!hit({ guaranteedCrit: true, source: 'basic' }, 10), 'Krit unter 25 % stoppt');
+      assert(!hit({ source: 'basic' }, 60), 'Treffer ohne Krit stoppt');
+      assert(!hit({ guaranteedCrit: true, source: 'ability', repeat: true }, 20), 'Dauerschaden stoppt');
+      assert(!hit({ guaranteedCrit: true, source: 'talent', noProc: true }, 20), 'Talent stoppt');
+      assert(!hit({ guaranteedCrit: true, source: 'ally', noProc: true }, 20), 'Verbündeter stoppt');
+    });
+
+    await test('Treffer-Stopp-Takt: viele Krit-Kills (Elite, Entfesselte) in kurzer Zeit → höchstens ein Stopp je Sekunde', () => {
+      const { combat, h, enemy } = stopEnv();
+      const DT = 1 / 60, starts = [];
+      h.clear();
+      for (let i = 0; i < 60 * 6; i++) { // 6 s, je Logik-Schritt zwei Krit-Kills + jede halbe Sekunde ein Boss-Phasenwechsel
+        const was = h.active;
+        combat.dealDamage(enemy(i % 2 ? 'elite' : 'affixed'), 1000, { guaranteedCrit: true, critMultiplier: 2, source: 'basic' });
+        combat.dealDamage(enemy('elite'), 1000, { guaranteedCrit: true, critMultiplier: 2, source: 'ability' });
+        if (i % 30 === 0) h.request(G.artStyle.feel.hitStop.boss);
+        if (!was && h.active) starts.push(i * DT);
+        h.tick(DT);
+      }
+      for (let k = 1; k < starts.length; k++) assert(starts[k] - starts[k - 1] >= G.artStyle.feel.hitStop.gap - 1e-9, `Stopps ${starts[k - 1].toFixed(2)} s und ${starts[k].toFixed(2)} s zu dicht`);
+      assert(starts.length >= 5 && starts.length <= 6, `${starts.length} Stopps in 6 s`);
+      return `${starts.length} Stopps in 6 s bei 720 Krit-Kills`;
+    });
+
+    await test('Einstellung Treffer-Stopp: Standard an, ältere Einstellungen ohne Wert → an, wird gespeichert', () => {
+      const s = new G.SettingsSystem({ data: E });
+      assert(s.get('hitStop') === true, 'Standard aus');
+      s.set('hitStop', false);
+      assert(s.serialize().hitStop === false, 'nicht gespeichert');
+      const old = new G.SettingsSystem({ data: E });
+      old.deserialize({ masterVolume: 0.5, quality: 'medium', damageNumbers: true, screenShake: false });
+      assert(old.get('hitStop') === true && old.get('quality') === 'medium', 'alter Stand');
+      old.deserialize({ hitStop: 'nein' });
+      assert(old.get('hitStop') === true, 'falscher Typ übernommen');
+    });
+
+    await test('Bodenspuren: Obergrenze je Effektqualität, älteste weicht, verblassen, nur Elemente mit Spur', () => {
+      const feel = G.artStyle.feel;
+      const m = new G.GroundMarks();
+      m.setQuality('low');
+      assert(m.add('scorch', 0, 0, 0, 10, '#5fe3f0') === null && m.pool.active.length === 0, 'Niedrig: Spuren trotz Budget 0');
+      m.setQuality('medium');
+      for (let i = 0; i < feel.groundMarks.medium + 10; i++) { m.add('spirit', i, 0, 0, 10, '#5fe3f0'); m.update(0.01); }
+      assert(m.pool.active.length === feel.groundMarks.medium, 'Mittel: ' + m.pool.active.length);
+      assert(!m.pool.active.some((s) => s.x < 10), 'älteste Spuren nicht ersetzt');
+      m.setQuality('high');
+      m.clear();
+      m.addElement('fire', 0, 0, 40);
+      assert(m.pool.active.length === 0, 'Feuer (ohne mark) hinterlässt eine Spur');
+      m.addElement('spirit', 0, 0, 40);
+      assert(m.pool.active.length === 1 && m.pool.active[0].kind === 'spirit', 'Fuchsfeuer ohne Spur');
+      m.update(feel.markLife + 0.01);
+      assert(m.pool.active.length === 0, 'verblasst nicht');
+      // Pfotenspur nur in der Fuchsgestalt
+      const fox = makePlayer('foxspirit', makeInv('foxspirit'));
+      fox.setPosition(500, 500);
+      const walk = (n) => { for (let i = 0; i < n; i++) { fox.x += 5; m.trackPlayer(fox); } };
+      walk(40);
+      assert(m.pool.active.length === 0, 'Pfoten ohne Erwachen');
+      fox.buffs.transformForm = G.artStyle.fox.awakenForm;
+      walk(40);
+      assert(m.pool.active.length >= 4 && m.pool.active.every((s) => s.kind === 'paw'), 'keine Pfoten im Erwachen: ' + m.pool.active.length);
+      fox.buffs.transformForm = null;
+      const c = document.createElement('canvas'); c.width = c.height = 400;
+      const ctx = c.getContext('2d');
+      m.render(ctx, 0, 0, 1200, 600);
+      assert(ctx.globalAlpha === 1, 'Zeichnen ändert die Deckkraft');
+      return `${feel.groundMarks.low}/${feel.groundMarks.medium}/${feel.groundMarks.high} Spuren`;
+    });
+
+    await test('Licht am Boden: Abdunklung nur in dunklen Welten ab Mittel, Lichter-Budget, nie Rot/Orange', () => {
+      const feel = G.artStyle.feel;
+      const p = makePlayer('warrior', makeInv('warrior'));
+      p.setPosition(500, 500);
+      const combat = new G.CombatSystem(G.config.combat, { width: 4096, height: 4096 });
+      const abilities = { zones: { active: [] }, fields: [] };
+      const L = new G.GroundLight({ player: p, combat, abilities });
+      L.setWorld(G.worldData.byId.forest);
+      L.setQuality('high');
+      assert(!L.darkActive(), 'Wald abgedunkelt');
+      L.setWorld(G.worldData.byId.shadow);
+      assert(L.darkActive(), 'Schattenreich nicht abgedunkelt');
+      L.setQuality('low');
+      assert(!L.darkActive(), 'Niedrig abgedunkelt');
+      L.setWorld(G.worldData.byId.crystal);
+      L.setQuality('medium');
+      assert(L.darkActive() && L.budget === feel.lights.medium, 'Kristallhöhlen Mittel');
+      // Zähler: additive Lichter (Mischmodus 'lighter') und Abdunklung je Bild
+      let lights = 0, dark = 0;
+      const fake = {
+        globalAlpha: 1, globalCompositeOperation: 'source-over', fillStyle: '',
+        drawImage() { if (this.globalCompositeOperation === 'lighter') lights++; else dark++; },
+        fillRect() {},
+      };
+      for (let i = 0; i < 20; i++) {
+        const s = combat.projectiles.acquire();
+        s.x = 500 + i; s.y = 500; s.element = 'fire'; s.allyKind = '';
+      }
+      L.setQuality('high');
+      L.render(fake, 0, 0, 1280, 720, 1);
+      assert(dark === 1 && lights === feel.lights.high - 1, `Lichter ${lights}, Abdunklung ${dark}`); // Lichtkreis des Spielers zählt mit
+      assert(fake.globalCompositeOperation === 'source-over' && fake.globalAlpha === 1, 'Zustand nicht zurückgesetzt');
+      // Heller Boden (Eis): keine Zauberlichter, auch nicht für die Geistfüchsin
+      const fox = makePlayer('foxspirit', makeInv('foxspirit'));
+      fox.setPosition(500, 500);
+      const LF = new G.GroundLight({ player: fox, combat, abilities });
+      LF.setQuality('high');
+      lights = dark = 0;
+      LF.setWorld(G.worldData.byId.ice);
+      LF.render(fake, 0, 0, 1280, 720, 1);
+      assert(lights === 0 && dark === 0, 'Eis: Licht/Abdunklung');
+      LF.setWorld(G.worldData.byId.forest); // dunkler Boden ohne Abdunklung: nur die Füchsin hat Zauberlichter
+      LF.render(fake, 0, 0, 1280, 720, 1);
+      assert(lights === feel.lights.high && dark === 0, 'Wald Füchsin: ' + lights);
+      lights = 0;
+      L.setWorld(G.worldData.byId.forest);
+      L.render(fake, 0, 0, 1280, 720, 1);
+      assert(lights === 0, 'Wald Krieger: ' + lights);
+      // Lichtfarben: Feuer-Orange wird zu warmem Weiß, Türkis bleibt
+      assert(G.GroundLight.safeColor('#ff7a1a') !== '#ff7a1a' && G.GroundLight.safeColor('#5fe3f0') === '#5fe3f0', 'Orange als Licht');
+      return `Lichter ${feel.lights.low}/${feel.lights.medium}/${feel.lights.high}, Abdunklung ab Mittel`;
+    });
+
+    await test('Zeichenhilfen Spielgefühl: Aufblitzen, Pinselstrich, Licht, Abdunklung setzen den Zustand zurück', () => {
+      const c = document.createElement('canvas'); c.width = c.height = 300;
+      const ctx = c.getContext('2d');
+      const K = G.drawKit;
+      ctx.globalAlpha = 0.5;
+      K.hitFlash(ctx, 100, 100, 16, 1);
+      for (const k of [0, 0.3, 0.7, 0.99]) K.brushStroke(ctx, 150, 150, 0, 60, Math.PI, 16, k, '#9fe9f5');
+      K.light(ctx, 100, 100, 70, '#5fe3f0', 0.3);
+      K.darkness(ctx, 0, 0, 300, 300, 150, 150, 100, 0.5, '#05030c');
+      K.groundMark(ctx, { kind: 'paw', x: 50, y: 50, rot: 0, size: 1.6, color: '#5fe3f0' }, 0.5);
+      assert(ctx.globalAlpha === 0.5 && ctx.globalCompositeOperation === 'source-over', 'Zustand verändert');
     });
 
     await test('Wetter-Dichte folgt der Effektqualität', () => {

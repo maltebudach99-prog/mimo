@@ -45,6 +45,7 @@
       // Wiederverwendetes Optionsobjekt für Normalangriffe (keine Allokation pro Angriff)
       this._basicOpts = { critChance: 0, critMultiplier: 1, guaranteedCrit: false, effects: null, extraCritMult: 0, executeThreshold: 0, executeMultiplier: 1, source: 'basic' };
       this.talentFx = null; // optional: G.TalentEffectSystem (Talent-Schaden und -Auslöser)
+      this.tails = null;    // optional: G.SpiritTails (Geistfüchsin: Geistenergie, zusätzliches Fuchsfeuer)
       this.onTrail = null;  // (trailSpec, x, y) – Bodenspur von Geschossen (Talente)
       this.onImpact = null; // ({ spec, x, y, damage, dirX, dirY, target }) – Wirkung beim Aufprall (Talente)
       // Schaden aus passiven Item-Effekten löst selbst keine weiteren Effekte aus (noProc)
@@ -53,6 +54,8 @@
       this.particles = null;
       this.audio = null;
       this.camera = null;
+      this.hitStop = null;     // optional: G.HitStop – kurzer Stopp bei schweren Einzeltreffern
+      this.groundMarks = null; // optional: G.GroundMarks – Brandflecken von Explosionen (Elemente mit `mark`)
       this._hitSoundsThisTick = 0;
     }
 
@@ -84,6 +87,8 @@
       this.projectiles.releaseAll();
       this.effects.releaseAll();
       this.damageNumbers.clear();
+      if (this.groundMarks) this.groundMarks.clear(); // Weltwechsel, Laden, Prestige: Spuren und Stopp verwerfen
+      if (this.hitStop) this.hitStop.clear();
     }
 
     showText(x, y, text, style) {
@@ -121,6 +126,7 @@
           }
         }
       }
+      if (this.tails && attack.type === 'projectile') this.tails.onBasicAttack(this, player, damage, opts); // zusätzliches Fuchsfeuer
       if (this.talentFx) this.talentFx.onBasicAttack(); // z. B. „jeder 3. Normalangriff“
     }
 
@@ -168,7 +174,7 @@
       const amount = Math.round(baseDamage * mult);
       const wasAlive = target.isAlive();
       target.lastHitSplash = !!opts.splash;
-      target.takeDamage(amount);
+      target.takeDamage(amount, opts.shieldBreak || 1); // shieldBreak: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       if (opts.effects && target.applyStatus && target.isAlive()) this.applyStatusFromPlayer(target, opts.effects, opts);
       this.damageNumbers.spawn(target.x, target.y - target.radius - 6, crit || executing ? `${amount}!` : String(amount), crit || executing ? 'crit' : 'normal');
       const pl = this.player;
@@ -184,7 +190,14 @@
         this._hitSoundsThisTick++;
         this.audio.play(crit ? 'crit' : 'hit');
       }
-      if (crit && this.camera && amount >= (target.maxHp || Infinity) * 0.25) this.camera.shake(0.12);
+      if (crit && amount >= (target.maxHp || Infinity) * G.artStyle.feel.hitStop.critShare) {
+        if (this.camera) this.camera.shake(0.12);
+        // Treffer-Stopp nur für eigene Einzeltreffer (Normalangriff, Fähigkeit) gegen zähe Ziele (G.HitStop.tough),
+        // nie Dauerschaden/Talente/Verbündete
+        if (this.hitStop && !opts.noProc && !opts.repeat && (opts.source === 'basic' || opts.source === 'ability') && G.HitStop.tough(target)) {
+          this.hitStop.request(G.artStyle.feel.hitStop.heavy);
+        }
+      }
       const killed = wasAlive && !target.isAlive();
       if (pl && !opts.noProc) {
         if (pl.buffs && pl.buffs.markOnHit && target.applyMark && target.isAlive()) target.applyMark(pl.buffs.markOnHit); // z. B. Mondmal
@@ -192,6 +205,7 @@
         const ls = pl.getLifesteal();
         if (ls > 0) pl.heal(amount * ls);
         if (pl.equipment) this._itemProcs(target, amount, crit, killed);
+        if (this.tails) this.tails.onHit(target, killed, opts.source); // Geistfüchsin: Geistenergie aus eigenen Treffern/Kills
       }
       if (talentHit) this.talentFx.onHit(target, amount, crit, killed, opts);
       else if (this.talentFx && opts.source === 'ally') this.talentFx.onAllyHit(target, amount, crit, killed, opts);
@@ -208,7 +222,8 @@
       }
       const s = this._statusScratch || (this._statusScratch = {
         burn: { dps: 0, duration: 0, stacks: 0 }, poison: { dps: 0, duration: 0, stacks: 0 }, bleed: { dps: 0, duration: 0, stacks: 0 },
-        slow: { factor: 1, duration: 0 }, stun: { duration: 0, freeze: false }, mark: null,
+        slow: { factor: 1, duration: 0 }, stun: { duration: 0, freeze: false, bossSlow: null }, mark: null,
+        confuse: { duration: 0, eliteFactor: 0.5, hit: 0, every: 1, seekRange: 0, bossSlow: null },
       });
       const out = this._statusOut || (this._statusOut = {});
       for (const k in out) out[k] = undefined;
@@ -240,6 +255,7 @@
       if (effects.stun) {
         s.stun.duration = effects.stun.duration * (1 + pl._talent('stunDuration'));
         s.stun.freeze = !!effects.stun.freeze;
+        s.stun.bossSlow = effects.stun.bossSlow || null; // Bosse/Mini-Bosse: verlangsamt statt betäubt (Fuchsgebrüll)
         out.stun = s.stun;
       }
       if (effects.mark) {
@@ -253,6 +269,18 @@
         } else {
           out.mark = effects.mark;
         }
+      }
+      if (effects.confuse) {
+        // Verwirrung (Mondbann): Schläge gegen Gegner wachsen mit dem Spielerschaden; Dauer über Talentwert confuseDuration (Teil 4)
+        const c = effects.confuse;
+        const o = s.confuse;
+        o.duration = c.duration * (1 + pl._talent('confuseDuration'));
+        o.eliteFactor = c.eliteFactor === undefined ? 0.5 : c.eliteFactor;
+        o.hit = (c.hit || 0) * dmg;
+        o.every = c.every || 1;
+        o.seekRange = c.seekRange || 300;
+        o.bossSlow = c.bossSlow || null;
+        out.confuse = o;
       }
       target.applyStatus(out, opts && opts.element);
       if (this.talentFx && target.isAlive()) this.talentFx.onStatusApplied(target, out, opts);
@@ -464,6 +492,7 @@
           if (p.splashRadius > 0) {
             this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
             this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, EXPLOSION_COLORS[p.kind] || '#fff3c4');
+            if (this.groundMarks && !p.allyKind) this.groundMarks.addElement(p.element, p.x, p.y, p.splashRadius);
           } else {
             this.dealDamage(target, p.damage, p);
             this.spawnEffect('spark', p.x, p.y, 10, 0.15, p.element && G.effectData && G.effectData.elements[p.element] && p.element !== 'rainbow' ? G.effectData.elements[p.element].color : undefined);

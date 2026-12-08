@@ -56,7 +56,7 @@
       this.shieldCooldown = 0;     // Kosmischer Schild
       this.lastStandCooldown = 0;  // Letzter Widerstand
       this.passiveInvuln = 0;
-      this.buffs = { damageMult: 1, attackSpeedMult: 1, damageTakenMult: 1, moveSpeedMult: 1, lifesteal: 0, invulnerable: false, minionDamageMult: 1, minionSpeedMult: 1, beastDamageMult: 1, beastSpeedMult: 1, beastScale: 1, aura: null, basicOverride: null, transformScale: 1 };
+      this.buffs = { damageMult: 1, attackSpeedMult: 1, damageTakenMult: 1, moveSpeedMult: 1, lifesteal: 0, invulnerable: false, minionDamageMult: 1, minionSpeedMult: 1, beastDamageMult: 1, beastSpeedMult: 1, beastScale: 1, aura: null, basicOverride: null, transformScale: 1, transformForm: null, abilitySet: null, cooldownRate: 0 };
       this.movementLocked = false; // Sprung/Rolle bewegt den Spieler selbst
       this.pushX = 0;           // Stoß durch Gegnertreffer (pushFrom)
       this.pushY = 0;
@@ -80,6 +80,8 @@
       this.lookTime = 0;
       this.renderScale = 1;      // Auflösung für den Ausrüstungs-Cache (Pixeldichte)
       this.particles = null;     // optional: G.ParticleSystem
+      this.foxLook = null;       // lebende Figur (Schweife, Nachschwingen, Atmen) – nur Klassen mit tails (Geistfüchsin)
+      this.tails = null;         // optional: G.SpiritTails (Schaden je Schweif)
 
       this.reset();
     }
@@ -115,6 +117,7 @@
       if (this.mastery) m *= this.mastery.damageMult(); // Klassen-Meisterschaft (höchstens +5 % Boni je Klasse)
       if (this.talents) m *= 1 + this.talents.stat('damage');
       if (G.balance) m *= G.balance.playerDamage; // globaler Balance-Faktor (js/data/balance.js)
+      if (this.tails) m *= this.tails.damageMult(); // Geistfüchsin: +2 % je Schweif (1 ohne Schweife)
       return m * this.buffs.damageMult;
     }
 
@@ -434,6 +437,8 @@
       this.movementLocked = false;
       this.nextAttackCrit = false;
       this.renderLift = 0;
+      this.foxLook = null;
+      if (this.tails) this.tails.reset();
     }
 
     setClass(classId) {
@@ -446,6 +451,8 @@
       this.attackCooldown = 0;
       this.attackAnim = 0;
       this.dead = false;
+      this.foxLook = def.tails && G.classVisuals ? G.classVisuals.createLook() : null;
+      if (this.tails) this.tails.reset();
     }
 
     setPosition(x, y) {
@@ -517,6 +524,9 @@
       }
       this._updatePush(dt);
       this.lookTime += dt;
+      // Geistfüchsin: Nachschwingen der Schweife aus der echten Bewegung (auch Sprint/Stoß), Atmen im Stand
+      // Verwandlung mit eigener Zeichnung (buffs.transformForm, z. B. Erwachen) blendet die Figur über
+      if (this.foxLook && dt > 0) G.classVisuals.updateLook(this.foxLook, dt, (this.x - this.prevX) / dt, (this.y - this.prevY) / dt, this.aimAngle, def.stats.speed, this.buffs.transformForm);
       this.refreshLook();
       this._emitLookParticles(dt);
 
@@ -557,6 +567,18 @@
     attackProgress() {
       if (!this.classDef || this.attackAnim <= 0) return -1;
       return 1 - this.attackAnim / this.classDef.attack.animTime;
+    }
+
+    // Bodenebene der Klasse (unter Gegnern und Vorwarnungen): Lichtschein, Zeichenkreis, Schatten (Geistfüchsin)
+    renderGround(ctx, alpha) {
+      if (!this.classDef || !G.classVisuals.hasGround(this.classDef)) return;
+      const x = this.prevX + (this.x - this.prevX) * alpha;
+      const y = this.prevY + (this.y - this.prevY) * alpha;
+      const a0 = ctx.globalAlpha;
+      if (this.dead) ctx.globalAlpha = 0.4;
+      else if (this.invisibleTime > 0) ctx.globalAlpha = 0.3;
+      G.classVisuals.drawGround(ctx, this.classDef, x, y, this.radius * (this.buffs.transformScale || 1), this.foxLook);
+      ctx.globalAlpha = a0;
     }
 
     render(ctx, alpha) {
@@ -631,10 +653,11 @@
           time: this.lookTime,
           walk: this.walkPhase,
           res: this.renderScale,
+          figure: this.foxLook, // lebende Figur (Geistfüchsin)
         });
       } else {
         if (G.equipmentLook) G.equipmentLook.drawPlainFeet(ctx, this.classDef, x, y, this.radius, this.aimAngle, this.walkPhase);
-        G.classVisuals.draw(ctx, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress());
+        G.classVisuals.draw(ctx, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress(), this.foxLook);
       }
       if (tScale !== 1) ctx.restore();
       if (this.hurtFlash > 0) {

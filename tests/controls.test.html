@@ -355,6 +355,7 @@
         g.player.mana = g.player.maxMana;
         g.abilities.cooldowns.blackHole = 0;
         g.abilities.zones.releaseAll();
+        g.hitStop.clear(); // Ultimative löst einen Treffer-Stopp aus; der nächste Wurf käme sonst erst nach dem Stopp
         tap(pad, 'Y');
         g.loop.update(1 / 60);
         const z = g.abilities.zones.active.find((x) => x.id === 'blackHole');

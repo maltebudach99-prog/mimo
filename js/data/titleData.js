@@ -143,7 +143,8 @@
   const runeColors = { ranger: '#a7d98c', beastmaster: '#ffb36b', warrior: '#ff7a6a' };
 
   // Banner [Tuch, Besatz und Buchstabe], sonst body/trim der Klasse
-  const bannerColors = { warrior: ['#a82c25', '#f3dfc2'], necromancer: ['#4d2790', '#d3c0ff'], ranger: ['#2f7540', '#dff2c8'] };
+  // Geistfüchsin: Tuch karmesin wie ihr Kragen (Schreinstil), Buchstabe eisweiß
+  const bannerColors = { warrior: ['#a82c25', '#f3dfc2'], necromancer: ['#4d2790', '#d3c0ff'], ranger: ['#2f7540', '#dff2c8'], foxspirit: ['#8e1024', '#e8fbff'] };
 
   // Keine echten Namen. Lizenzen mitgelieferter Software: Datei mit dem vollständigen Text
   const credits = {

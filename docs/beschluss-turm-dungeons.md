@@ -7,8 +7,8 @@ Ideen aus den Spieltests, vom Nutzer bestätigt.
 ## Zeitplan
 | Patch | Bisher | Neu dazu |
 |---|---|---|
-| 0.5 | Neunschweif, Desktop-Version, Art-Direction | **Turm** (Hardcore, Ebene 1–100, Turm-Rangliste) |
-| 0.6 | Visual-Overhaul Teil 1, Steam-Shopseite | Shopseite zeigt Turm + Dungeon-Teaser |
+| 0.5 | Neunschweif, Desktop-Version (interner Test), Art-Direction, Elite-Varianten, Test mit weit gespieltem Spielstand | – |
+| 0.6 | Visual-Overhaul Teil 1, Steam-Shopseite | **Turm** (Hardcore, Ebene 1–100, Turm-Rangliste; aus 0.5 verschoben, Beschluss 04.12.2026); Shopseite zeigt Turm + Dungeon-Teaser |
 | 0.7 | Paladin, Visual-Overhaul Teil 2, Steam-Integration | **Dungeon-System + erster Dungeon** |
 | 0.8 | Klingentänzerin, Next-Fest-Demo | **zweiter Dungeon** |
 | 0.9 | Feinschliff, Englisch, Beta | Balance von Turm und Dungeons |
@@ -17,7 +17,9 @@ Ideen aus den Spieltests, vom Nutzer bestätigt.
 
 Hinweis: 0.7 wird voll. Wenn es eng wird, wandert der Paladin oder der erste Dungeon auf 0.8 (dann entscheiden).
 
-## Turm (Patch 0.5)
+## Turm (Patch 0.6)
+Am 04.12.2026 vom Nutzer von 0.5 nach 0.6 verschoben.
+
 - **Hardcore bis Ebene 100**, jede Ebene eine Kampfprüfung, wird immer härter.
 - Zusatzregeln je Ebene möglich (z. B. „Gegner schneller“, „keine Heilkugeln“).
 - Nutzt vorhandene Systeme (Kampf, Gegner, Wellen, Bosse); in Zehnerebenen ein Boss.

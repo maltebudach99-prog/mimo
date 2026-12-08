@@ -25,7 +25,7 @@
     if (total < need) return G.t('notice.missing', { count: need - total, need, per: talents.data.points.perLevels });
     const trees = talents.trees();
     if (trees.some((t) => talents.tierPoints(t, last) > 0)) return G.t('notice.keystone', { name: def.name });
-    if (trees.some((t) => t.tiers[last].some((x) => x.ultimate && talents.canAdd(x.id)))) return G.t('notice.ready', { name: def.name });
+    if (trees.some((t) => t.tiers[last].some((x) => x.ultimate && x.grants && talents.canAdd(x.id)))) return G.t('notice.ready', { name: def.name });
     // Freie Punkte reichen in einem Baum schon bis Ebene 6 (z. B. nach der Seelenklinge-Rückgabe)
     const free = talents.availablePoints();
     const near = trees.reduce((a, b) => (talents.treePoints(b) > talents.treePoints(a) ? b : a), trees[0]);

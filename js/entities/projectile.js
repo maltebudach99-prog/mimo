@@ -147,6 +147,11 @@
     shadowBolt: { glow: 'rgba(143, 107, 255, 0.3)', core: '#2a1450', center: '#6fd3ff', trail: 'rgba(91, 42, 158, 0.4)' },
     shadowBlade: { glow: 'rgba(143, 107, 255, 0.35)', core: '#5b2a9e', center: '#d8ccff', trail: 'rgba(20, 16, 31, 0.55)' },
     soulSpear: { glow: 'rgba(111, 211, 255, 0.35)', core: '#3a1f80', center: '#6fd3ff', trail: 'rgba(143, 107, 255, 0.45)' },
+    // Geistfüchsin (0.5): Geistfunke und zielsuchendes Fuchsfeuer – türkis-weiß, nie rot/orange
+    foxfire: { glow: 'rgba(95, 227, 240, 0.32)', core: '#5fe3f0', center: '#f4ffff', trail: 'rgba(223, 251, 255, 0.42)' },
+    foxfireSmall: { glow: 'rgba(95, 227, 240, 0.28)', core: '#9fe9f5', center: '#ffffff', trail: 'rgba(95, 227, 240, 0.35)' },
+    // Geistkugel: große helle Kugel mit weißem Kern und türkisem Rand (Abgrenzung: keine dunkle Kugel)
+    spiritOrb: { glow: 'rgba(95, 227, 240, 0.3)', core: '#bff4fa', center: '#ffffff', trail: 'rgba(223, 251, 255, 0.4)', rim: '#5fe3f0' },
   };
   const ARROW_KINDS = {
     arrow: { shaft: '#d8c39a', head: '#c4ccd4', glow: null, width: 2 },

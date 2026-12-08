@@ -22,6 +22,7 @@
   <script src="fixtures/save-v0.2.js"></script>
   <script src="fixtures/save-v0.3-kuenstlich.js"></script>
   <script src="fixtures/save-v0.3.js"></script>
+  <script src="fixtures/save-v0.4.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -193,13 +194,17 @@
       for (const id of Object.keys(raw.crafting.materials)) assert(g.crafting.count(id) >= raw.crafting.materials[id], 'Material ' + id);
     });
 
+    // Seit 0.5 heißen Sandalen „Schleichschuhe“: alter Basisname im gespeicherten Itemnamen wird beim Laden ersetzt
+    // (ganzes Wort, Rest des Namens und alle Werte bleiben). Fixtures bleiben unverändert.
+    const expectedName = (r) => (r.baseId === 'sandals' ? r.name.split(' ').map((w) => (w === 'Sandalen' ? 'Schleichschuhe' : w)).join(' ') : r.name);
+
     await test('0.3.3 (künstlich): jedes Item da, Ausrüstung, Transmog, Verbesserungen, Legendär/MIMO vom Boden', () => {
       const raw = G.SaveFormat.parseSaveText(window.SAVE_V0_3_FULL).data.inventory;
       const inv = g.inventory;
       const I = window.SAVE_V0_3_ITEMS;
       for (const r of raw.items) {
         const it = inv.get(r.id);
-        assert(it && it.rarity === r.rarity && it.upgrade === r.upgrade && it.locked === r.locked && it.name === r.name && it.baseId === r.baseId, 'Item ' + r.id);
+        assert(it && it.rarity === r.rarity && it.upgrade === r.upgrade && it.locked === r.locked && it.name === expectedName(r) && it.baseId === r.baseId, 'Item ' + r.id);
       }
       for (const s of Object.keys(raw.equipped)) assert(inv.equipped[s] === raw.equipped[s] && raw.equipped[s], 'Platz ' + s);
       assert(inv.get(I.weapon).upgrade === 10 && inv.transmog.weapon === I.transmogWeapon && inv.get(I.lockedRing).locked, 'Waffe/Transmog/Sperre');
@@ -243,7 +248,7 @@
       const inv = g.inventory;
       for (const r of raw.inventory.items) {
         const it = inv.get(r.id);
-        assert(it && it.rarity === r.rarity && it.upgrade >= r.upgrade && it.name === r.name && it.baseId === r.baseId && it.locked === r.locked, 'Item ' + r.id);
+        assert(it && it.rarity === r.rarity && it.upgrade >= r.upgrade && it.name === expectedName(r) && it.baseId === r.baseId && it.locked === r.locked, 'Item ' + r.id);
         for (const k of Object.keys(r.stats)) assert(it.stats[k] >= r.stats[k], `Item ${r.id}: ${k}`);
       }
       for (const s of Object.keys(raw.inventory.equipped)) assert(inv.equipped[s] === raw.inventory.equipped[s], 'Platz ' + s);
@@ -265,6 +270,93 @@
       assert(g.mastery.classes.necromancer.runs >= raw.mastery.classes.necromancer.runs, 'Meisterschaft');
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
       return `${raw.inventory.items.length} Items, Stufe ${p.level}, ${p.glueglue} Glüglü`;
+    });
+
+    // ----- Echter Spielstand aus 0.4 (Mitspieler, Waldläufer Stufe 28, alle 7 Endbosse, anonymisiert): Migration 17 → aktuell -----
+    await test('0.4 (echt, Waldläufer Stufe 28): Endbosse, Welten, Legendär/MIMO, Schleichschuhe, Entfesselte = 0', () => {
+      assert(typeof window.SAVE_V0_4 === 'string' && window.SAVE_V0_4.length > 100, 'Prüfdatei fehlt');
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      const info = g.saveManager.inspectImport(window.SAVE_V0_4);
+      assert(info.fromVersion === 17 && info.summary.level === 28 && info.summary.bosses.length === 7 && info.summary.world === 'mimo', 'Vorschau');
+      const raw = G.SaveFormat.parseSaveText(window.SAVE_V0_4).data;
+      g.saveManager.importInspected(info);
+      const p = g.progression;
+      assert(g.player.classId === 'ranger' && p.level >= 28 && (p.level > 28 || p.xp >= raw.progression.xp), 'Stufe');
+      assert(p.glueglue >= raw.progression.glueglue && p.trophies >= raw.progression.trophies && g.prestige.level === raw.prestige.level, 'Glüglü/Trophäen/Prestige');
+      for (const id of Object.keys(raw.progression.bossKills)) assert((p.bossKills[id] || 0) >= raw.progression.bossKills[id], 'Endboss ' + id);
+      const inv = g.inventory;
+      for (const r of raw.inventory.items) {
+        const it = inv.get(r.id);
+        assert(it && it.rarity === r.rarity && it.upgrade >= r.upgrade && it.name === expectedName(r) && it.baseId === r.baseId && it.locked === r.locked && it.uniqueId === r.uniqueId, 'Item ' + r.id);
+        for (const k of Object.keys(r.stats)) assert(it.stats[k] >= r.stats[k], `Item ${r.id}: ${k}`);
+      }
+      assert(raw.inventory.items.filter((r) => r.rarity === 'legendary').length === 6 && inv.get('i125').rarity === 'mimo' && inv.get('i125').uniqueId === 'eternalPrism', 'Legendär/MIMO');
+      assert(inv.get('i108').name === 'Flinke Schleichschuhe des Windes' && inv.get('i108').rarity === 'legendary', 'Schleichschuhe: ' + inv.get('i108').name);
+      for (const s of Object.keys(raw.inventory.equipped)) assert(inv.equipped[s] === raw.inventory.equipped[s], 'Platz ' + s);
+      const pages = g.talents.pages();
+      raw.talents.byClass.ranger.pages.forEach((pg, i) => { for (const id of Object.keys(pg.points)) assert(pages[i].points[id] >= pg.points[id], `Talent ${id}`); });
+      assert(g.talents.availablePoints() >= 0 && g.skillTree.slots.join() === raw.skills.slots.join(), 'Talentpunkte/Plätze ' + g.skillTree.slots.join());
+      for (const k of Object.keys(raw.upgrades.stacks)) assert(g.upgrades.stacks[k] >= raw.upgrades.stacks[k], 'Upgrade ' + k);
+      const q = g.quests, rq = raw.quests;
+      for (const id of Object.keys(rq.challengesDone)) assert(q.challengesDone[id], 'Herausforderung ' + id);
+      for (const id of Object.keys(rq.secretsDone)) assert(q.secretsDone[id], 'Geheimnis ' + id);
+      for (const t of rq.titles) assert(q.titles[t], 'Titel ' + t);
+      for (const id of raw.companions.owned) assert(g.companions.isOwned(id), 'Begleiter ' + id);
+      assert(g.companions.active() && g.companions.active().id === raw.companions.active, 'aktiver Begleiter');
+      const ws = g.worlds;
+      assert(ws.currentId === 'mimo' && g.waves.wave >= raw.waves.wave, 'Welt/Welle');
+      for (const w of G.worldData.worlds) {
+        assert(ws.isUnlocked(w.id) && ws.firstBossKills[w.id], 'Welt ' + w.id);
+        assert(ws.bestWave(w.id) >= raw.worlds.progress[w.id].bestWave, 'Bestwert ' + w.id);
+      }
+      for (const id of Object.keys(raw.crafting.materials)) assert(g.crafting.count(id) >= raw.crafting.materials[id], 'Material ' + id);
+      assert(g.stats.monstersKilled >= raw.stats.monstersKilled && g.stats.elitesKilled >= raw.stats.elitesKilled && g.stats.playerName === raw.stats.playerName, 'Statistik/Name');
+      assert(raw.stats.unleashedKilled === undefined && g.stats.unleashedKilled === 0, 'Entfesselte besiegt: ' + g.stats.unleashedKilled);
+      const m = g.mastery.classes.ranger;
+      assert(m.level >= 3 && m.runs >= raw.mastery.classes.ranger.runs && m.bestGrade === 'S', 'Meisterschaft');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      assert(ws.keepUnlocked.mimo && ws.bestWave('storm') < 30, 'MIMO-Zugang über Bestandsschutz (Sturmgipfel erst Welle ' + ws.bestWave('storm') + ')');
+      return `${raw.inventory.items.length} Items, Stufe ${p.level}, ${Object.keys(p.bossKills).length} Endbosse`;
+    });
+
+    // ----- Migration 18 → 19 (0.5): MIMO erst ab Sturmgipfel Welle 30 – wer MIMO hatte, behält den Zugang -----
+    await test('Alle Fixtures 0.0–0.4: MIMO-Zugang bleibt bei allen, die ihn hatten, sonst gesperrt', () => {
+      const cases = [['SAVE_V0_0', false], ['SAVE_V0_1', false], ['SAVE_V0_2', false], ['SAVE_V0_3_EMPTY', false], ['SAVE_V0_3', false],
+        ['SAVE_V0_3_FULL', true], ['SAVE_V0_4', true]];
+      const out = [];
+      for (const [key, had] of cases) {
+        assert(typeof window[key] === 'string', 'Prüfdatei fehlt: ' + key);
+        if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+        const M = G.saveMigrations;
+        const migrated = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), M.CURRENT_VERSION, M.steps).save;
+        assert(migrated.version === 19 && M.CURRENT_VERSION === 19, `${key}: Format ${migrated.version}`);
+        assert((migrated.data.worlds.keepUnlocked || []).includes('mimo') === had, `${key}: keepUnlocked ${JSON.stringify(migrated.data.worlds.keepUnlocked)}`);
+        g.saveManager.importInspected(g.saveManager.inspectImport(window[key]));
+        assert(g.worlds.isUnlocked('mimo') === had, `${key}: MIMO ${had ? 'verloren' : 'ohne Sturmgipfel Welle 30 offen'}`);
+        if (had) assert(g.worlds.currentId === G.SaveFormat.parseSaveText(window[key]).data.worlds.current, `${key}: Welt gewechselt`);
+        out.push(`${key.replace('SAVE_', '')} ${had ? 'offen' : 'zu'}`);
+      }
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return out.join(', ');
+    });
+
+    await test('Neuer Spieler: MIMO erst ab Sturmgipfel Welle 30, Hinweis mit Fortschritt', () => {
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_3_EMPTY));
+      const ws = g.worlds;
+      const mimo = G.worldData.byId.mimo;
+      assert(mimo.unlock.world === 'storm' && mimo.unlock.bestWave === 30 && !ws.keepUnlocked.mimo, 'Daten/Bestandsschutz');
+      ws.progress.storm.bestWave = 10;
+      assert(!ws.isUnlocked('mimo'), 'MIMO schon nach dem Sturmgipfel-Boss offen');
+      const hint = ws.unlockText(mimo);
+      assert(hint.includes('30') && hint.includes('10 von 30') && hint.includes(G.worldData.byId.storm.name), 'Hinweis: ' + hint);
+      ws.progress.storm.bestWave = 29;
+      assert(!ws.isUnlocked('mimo'), 'MIMO bei Welle 29 offen');
+      ws.progress.storm.bestWave = 30;
+      assert(ws.isUnlocked('mimo') && ws.checkUnlocks().some((w) => w.id === 'mimo'), 'MIMO bei Welle 30 nicht offen/gemeldet');
+      ws.progress.storm.bestWave = 45;
+      assert(ws.unlockText(mimo).includes('30 von 30'), 'Fortschritt über 30 nicht gedeckelt');
+      return hint;
     });
 
     // ----- Ultimative (Migration 14 → 15): Fälle der Tabelle in docs/patch-0.4-plan.md Abschnitt A -----
@@ -410,6 +502,33 @@
         assert(g.skillTree.notice === null && (await pending()) === '', cls + ': Hinweis');
         assert(g.skillTree.slots.join() === raw.skills.slots.join() && JSON.stringify(g.talents.page().points) === JSON.stringify(raw.talents.byClass[cls].pages[0].points), cls);
       }
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+    });
+
+    await test('Geistfüchsin (0.5): Stand mit leeren Talentseiten lädt, spielt und übersteht Export/Import ohne Verlust', () => {
+      const raw = loadOld('foxspirit', 20, 0, null);
+      assert(g.player.classId === 'foxspirit' && g.progression.level >= 20, 'Klasse/Stufe');
+      assert(g.skillTree.slots.join() === raw.skills.slots.join(), 'Plätze ' + g.skillTree.slots.join());
+      const l = g.loop;
+      const raf = W.requestAnimationFrame;
+      W.requestAnimationFrame = () => 0;
+      try {
+        g.upgradeChoice.close && g.upgradeChoice.close();
+        l.setPaused(false, 'upgrade');
+        g.waves.startWave();
+        // Der Vorlagen-Stand steht in der MIMO-Dimension Welle 17; die Füchsin (Stufe 20, ohne Ausrüstung) starb dort je nach
+        // zufälligen Gegnern in ~1 von 8 Läufen innerhalb der 3 s (dann ist tails.active() false). Geprüft wird hier das Laden
+        // und Spielen der Klasse, nicht das Überleben → während der Probe unverwundbar (Zeitgeber läuft im Spiel ab).
+        g.player.passiveInvuln = 4;
+        for (let i = 0; i < 180; i++) l._frame(l.lastTime + 1000 / 60);
+      } finally { W.requestAnimationFrame = raf; }
+      assert(!g.player.dead && g.waves.state !== 'defeat', 'Füchsin während der Probe besiegt (Welle ' + g.waves.wave + ', ' + g.worlds.currentId + ')');
+      assert(g.player.tails && g.player.tails.active() && g.player.tails.count >= 1, 'Schweife fehlen (Anzahl ' + (g.player.tails && g.player.tails.count) + ')');
+      const slots = g.skillTree.slots.join(), level = g.progression.level, gg = g.progression.glueglue;
+      const text = g.saveManager.exportString();
+      g.progression.glueglue = 1;
+      g.saveManager.importString(text);
+      assert(g.player.classId === 'foxspirit' && g.skillTree.slots.join() === slots && g.progression.level === level && g.progression.glueglue === gg, 'Rundreise');
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
     });
 
