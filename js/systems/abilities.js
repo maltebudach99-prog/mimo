@@ -20,6 +20,7 @@
   // Diese Bausteine werden nicht wiederholt/verstärkt kopiert (Bewegung, Stärkung, Beschwörung, Umschalten)
   const REPEAT_EXCLUDED = { summon: true, buff: true, dash: true, leap: true, command: true, toggle: true, sacrifice: true, field: true };
   const FIELD_TICK = 0.25; // so oft frischt ein Feld die Verlangsamung auf
+  const BRUSH_RING_LIFE = 0.55; // Pinselstrich-Ring (Irrlichterkreis, Sturmschweife, Irrlichtsturm): Dauer in s
   const INT_FIELDS = { hits: true, count: true, ticks: true, jumps: true }; // perTail.add rundet diese ab
   // Zonen ohne Ring/Partikel/Klang je Treffer (Dauerflächen)
   const QUIET_ZONES = { whirl: true, void: true, arrows: true, foxTrail: true, moon: true };
@@ -415,7 +416,8 @@
           return this._castChain(stats, aim, color);
         case 'nova':
           this.combat.hitArea(p.x, p.y, stats.radius, this._damage(stats), this._fillOpts(stats));
-          this._spawnFx('ring', p.x, p.y, stats.radius, 0.4, color);
+          if (stats.fx) this.spawnFx(stats.fx, p.x, p.y, stats.radius, color); // z. B. Irrlichterkreis: Pinselstrich-Ring
+          else this._spawnFx('ring', p.x, p.y, stats.radius, 0.4, color);
           this._elementBurst(stats.element, p.x, p.y, stats.radius, 18);
           this._sound(stats.element === 'ice' ? 'crit' : 'explosion', 0.7);
           break;
@@ -726,6 +728,14 @@
       this.motion = { type, t: 0, duration: stats.duration, fromX: p.x, fromY: p.y, toX: tx, toY: ty, stats };
       p.movementLocked = true;
       this._recomputeBuffs();
+    }
+
+    // Öffentliche Optik für Fähigkeiten und Talente (talentEffects nova fx): 'brushRing' = drei Pinselstriche laufen als Ring
+    // nach außen (Geistfüchsin, Stilblatt Abschnitt 13; unter den Gegnern, mit Zauberlicht in groundLight)
+    spawnFx(kind, x, y, radius, color) {
+      const f = this._spawnFx(kind, x, y, radius, kind === 'brushRing' ? BRUSH_RING_LIFE : 0.4, color);
+      if (f) f.angle = Math.random() * TAU;
+      return f;
     }
 
     _spawnFx(kind, x, y, radius, duration, color) {
@@ -1087,7 +1097,12 @@
     renderGround(ctx, camX, camY, viewW, viewH) {
       const list = this.zones.active;
       const t = performance.now() / 1000;
-      if (viewW) for (let i = 0; i < this.buffs.length; i++) if (this.buffs[i].stats.sky === 'moon') this._renderMoon(ctx, this.buffs[i], camX, camY, viewW, viewH);
+      if (viewW) {
+        for (let i = 0; i < this.buffs.length; i++) {
+          const sky = this.buffs[i].stats.sky; // 'moon' (Jagdmond) | 'eclipse' (Mondfinsternis, Variante des Neunschwanz-Erwachens)
+          if (sky === 'moon' || sky === 'eclipse') this._renderMoon(ctx, this.buffs[i], camX, camY, viewW, viewH, sky === 'eclipse');
+        }
+      }
       for (let i = 0; i < this.fields.length; i++) if (this.fields[i].stats.visual === 'banner') this._renderBanner(ctx, this.fields[i], t);
       // Puls-Auren (z. B. Geistglut): durchsichtige Fläche mit klarem Rand, unter den Gegnern
       for (let i = 0; i < this.buffs.length; i++) {
@@ -1325,16 +1340,39 @@
     }
 
     // Jagdmond: nachtblauer Schleier und großer, blasser Mond oben im Bild – unter Gegnern, Vorwarnungen und Beute-Text
-    _renderMoon(ctx, b, x, y, w, h) {
+    // eclipse (Mondfinsternis): dunklerer Himmel, eine dunkle Scheibe schiebt sich vor den Mond, goldener Lichtkranz
+    _renderMoon(ctx, b, x, y, w, h, eclipse) {
       const k = Math.min(1, (b.stats.duration - b.remaining) / 0.6, b.remaining / 0.5);
       if (k <= 0) return;
       ctx.save();
       ctx.globalAlpha = k;
-      ctx.fillStyle = 'rgba(14, 24, 70, 0.3)';
+      ctx.fillStyle = eclipse ? 'rgba(8, 10, 34, 0.38)' : 'rgba(14, 24, 70, 0.3)';
       ctx.fillRect(x, y, w, h);
       const r = Math.min(150, Math.min(w, h) * 0.2);
       const mx = x + w * 0.5;
       const my = y + h * 0.2 + (1 - k) * 60;
+      if (eclipse) {
+        // kleiner und durchsichtig: Gegner unter der Scheibe bleiben lesbar (art-director/Bildprüfung C Teil 4b)
+        const er = r * 0.6;
+        ctx.beginPath();
+        ctx.arc(mx, my - r * 0.3, er * 1.3, 0, TAU);
+        ctx.fillStyle = 'rgba(224, 176, 74, 0.08)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mx, my - r * 0.3, er * 1.05, 0, TAU);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(224, 176, 74, 0.6)';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mx, my - r * 0.3, er, 0, TAU);
+        ctx.fillStyle = 'rgba(6, 8, 22, 0.32)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(201, 212, 255, 0.45)';
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
       ctx.beginPath();
       ctx.arc(mx, my, r * 1.35, 0, TAU);
       ctx.fillStyle = 'rgba(201, 220, 255, 0.07)';
@@ -1473,6 +1511,10 @@
           const w = G.artStyle.feel.brush.width;
           G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * (0.45 + 0.2 * k), f.arc, w, k, f.color);
           if (k > 0.15) G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * (0.75 + 0.2 * k), f.arc * 1.1, w * 1.2, (k - 0.15) / 0.85, f.color);
+        } else if (f.kind === 'brushRing') { // drei Pinselstriche laufen als Ring nach außen (Irrlichterkreis)
+          const w = G.artStyle.feel.brush.width * 1.2;
+          const r = f.radius * (0.3 + 0.7 * (1 - (1 - k) * (1 - k)));
+          for (let j = 0; j < 3; j++) G.drawKit.brushStroke(ctx, f.x, f.y, f.angle + (j * TAU) / 3 + k * 1.2, r, TAU / 3.2, w, k, f.color);
         }
       }
     }
@@ -1517,7 +1559,7 @@
       const fx = this.fx.active;
       for (let i = 0; i < fx.length; i++) {
         const f = fx[i];
-        if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'brush' || f.kind === 'brushRoar') continue; // schon in renderGround
+        if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'brush' || f.kind === 'brushRoar' || f.kind === 'brushRing') continue; // schon in renderGround
         const k = f.time / f.duration;
         ctx.globalAlpha = 1 - k;
         if (f.kind === 'ring') {

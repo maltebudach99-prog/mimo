@@ -5,6 +5,8 @@
 // Nicht gespeichert (startet jede Welle neu). Verbrauch (Geistkugel, Erwachen) über abilities.js: spend(n, after);
 // Vorschau beim Aufladen: setPreview(n, k).
 // Anzeige: Anzahl an der Figur (player.foxLook.tails, classVisuals), Energie in der Fähigkeitsleiste (hud.js).
+// Talente (0.5 C Teil 4b): tailEnergy (Sammeltempo), tailStart (Schweife zum Wellenbeginn); onGrow → main.js meldet den
+// Talent-Auslöser tailGained.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -32,7 +34,8 @@
     // Neue Welle, Klassenwechsel, Laden, Niederlage
     reset() {
       const d = this.data();
-      this.count = d ? d.start : 0;
+      // Talentwert tailStart (0.5 C Teil 4b, „Schweifvorsprung“): ganze Schweife mehr zum Wellenbeginn
+      this.count = d ? Math.min(d.max, d.start + Math.max(0, Math.floor(this._talent('tailStart')))) : 0;
       this.energy = 0;
       this._syncLook(false);
     }
@@ -90,7 +93,13 @@
       const d = this.data();
       if (!d || (target.def && target.def.prop)) return;
       const hit = source === 'ability' && d.abilityHitEnergy !== undefined ? d.abilityHitEnergy : d.hitEnergy;
-      this.gain(hit + (killed ? d.killEnergy : 0));
+      // Talentwert tailEnergy (0.5 C Teil 4b, „Geisthunger“): Anteil mehr Geistenergie (0.04 = +4 %)
+      this.gain((hit + (killed ? d.killEnergy : 0)) * (1 + this._talent('tailEnergy')));
+    }
+
+    _talent(name) {
+      const p = this.player;
+      return p._talent ? p._talent(name) || 0 : 0;
     }
 
     // Aus CombatSystem.performAttack (Geschoss-Grundangriff): je Schweif chancePerTail auf ein zielsuchendes Fuchsfeuer

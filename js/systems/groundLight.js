@@ -104,6 +104,23 @@
         kit.light(ctx, f.x, f.y, Math.max(sl.radius, (f.stats && f.stats.radius) || 0), safeColor(f.color), sl.alpha * 0.8);
         left--;
       }
+      // 3. Pinselstrich-Ringe (Irrlichterkreis, Sturmschweife, Irrlichtsturm; 0.5 C Teil 4b): Licht wächst mit dem Ring
+      const fx = this.abilities.fx ? this.abilities.fx.active : null;
+      for (let i = 0; fx && i < fx.length && left > 0; i++) {
+        const f = fx[i];
+        if (f.kind !== 'brushRing' || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue;
+        const k = f.time / f.duration;
+        kit.light(ctx, f.x, f.y, Math.max(sl.radius, f.radius * (0.3 + 0.7 * k)), safeColor(f.color), sl.alpha * (1 - k));
+        left--;
+      }
+      // 4. Spiegelbilder (Trugbild) leuchten wie Zauber
+      const allies = this.abilities.summons ? this.abilities.summons.active : null;
+      for (let i = 0; allies && i < allies.length && left > 0; i++) {
+        const s = allies[i];
+        if (!s.visual || !s.visual.mirror || s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue;
+        kit.light(ctx, s.x, s.y, sl.radius, safeColor(s.visual.color), sl.alpha * 0.7);
+        left--;
+      }
     }
   }
 

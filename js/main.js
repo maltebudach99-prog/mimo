@@ -307,6 +307,7 @@
   tails.onGrow = () => {
     particles.burst('foxfire', player.x, player.y, 12);
     audio.play('tailGrow', 0.5);
+    talentFx.event('tailGained', null); // Talent-Auslöser (z. B. „Sturmschweife“)
   };
 
   // Einstellungen anwenden (beim Start, nach dem Laden und bei jeder Änderung)

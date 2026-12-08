@@ -67,13 +67,14 @@
     const AD = G.abilityData;
     const S1 = { hpMult: 1, damageMult: 1, rewardMult: 1 };
     // Erlaubte Werte (müssen von Gettern/Kampf/Verbündeten ausgewertet werden – siehe Kopf von js/data/talents.js)
-    const ELEMENTS = ['fire', 'ice', 'arcane', 'shadow', 'lightning', 'nature', 'poison', 'physical', 'crystal', 'void', 'force'];
+    const ELEMENTS = ['fire', 'ice', 'arcane', 'shadow', 'lightning', 'nature', 'poison', 'physical', 'crystal', 'void', 'force', 'spirit'];
     const STAT_KEYS = ['damage', 'attackSpeed', 'critChance', 'critDamage', 'armor', 'hp', 'moveSpeed', 'cooldown', 'cooldownRate',
       'manaCost', 'manaRegen', 'mana', 'manaShield', 'lifesteal', 'hpRegen', 'healingReceived', 'damageTaken', 'slowImmune',
       'abilityDamage', 'explosionDamage', 'trapDamage', 'dotDamage', 'slowDuration', 'slowStrength', 'stunDuration', 'poisonImmune', 'poisonSlow',
       'soulDuration', 'soulHeal', 'noServants', 'markDuration', 'extraBeast', 'beastAttackSpeed', 'beastCritDamage', 'beastScale', 'bleedLeech',
       'pickupHeal', 'pickupRadius', 'minionDamage', 'minionSpeed', 'minionDuration', 'beastDamage', 'beastSpeed', 'companionDamage',
-      'minionHp', 'beastHp', 'beastArmor', 'beastRespawn', 'beastShare', 'beastThorns', 'beastSoulBond']
+      'minionHp', 'beastHp', 'beastArmor', 'beastRespawn', 'beastShare', 'beastThorns', 'beastSoulBond',
+      'confuseDuration', 'tailEnergy', 'tailStart'] // Geistfüchsin (0.5 C Teil 4b)
       .concat(['burn', 'poison', 'bleed'].flatMap((k) => [k + 'Damage', k + 'Duration', k + 'Stacks']))
       .concat(ELEMENTS.map((e) => e + 'Damage'));
     const TRIGGERS = G.talentTriggers;
@@ -182,7 +183,9 @@
                 }
                 if (p.stacks) checkStats(Object.assign({}, p.stacks.perStack, { damage: 0 }), 'Stapel');
                 for (const m of p.meters || []) { checkActions(m.onFull, 'Ladeanzeige'); checkActions(m.onTimeout, 'Ladeanzeige'); }
-                if (p.ultimate) assert(p.grants === AD.ultimates[classId].id && t.id === tree.id + '_ultimate', t.id + ': Ultimative');
+                // Variante einer Grund-Ultimativen (innate, Geistfüchsin): variantOf statt grants, eigene id
+                if (p.ultimate && AD.ultimates[classId].innate) assert(!p.grants && p.variantOf === AD.ultimates[classId].id, t.id + ': Variante');
+                else if (p.ultimate) assert(p.grants === AD.ultimates[classId].id && t.id === tree.id + '_ultimate', t.id + ': Ultimative');
                 else if (p.grants) assert(AD.talentAbilities[classId] && AD.talentAbilities[classId].some((a) => a.id === p.grants), `${t.id}: Fähigkeit ${p.grants} fehlt`);
               }
               assert(TD.byId[t.id].tree === tree, t.id + ': Nachschlagetabelle');
@@ -233,13 +236,23 @@
       }
     });
 
-    // Geistfüchsin (foxspirit): Talentbäume folgen in 0.5 Etappe C Teil 4 – bis dahin die einzige Klasse ohne Bäume
+    // Geistfüchsin (foxspirit): Talentbäume seit 0.5 Etappe C Teil 4b – alle Klassen haben Bäume
     const TREE_CLASSES = G.classOrder.filter((c) => TD.byClass[c]);
-    test('Talentbäume: die ersten 5 Klassen haben je 3 vollständige Bäume (225 Talente + 3 je Klasse mit Ultimativer)', () => {
-      // Grund-Ultimativen ohne Talent (innate, Geistfüchsin-Erwachen) erzeugen keine „<baum>_ultimate“-Talente
+    test('Talentbäume: alle 6 Klassen haben je 3 vollständige Bäume (270 Talente + 3 Ultimative/Varianten je Klasse)', () => {
+      // Grund-Ultimative (innate, Geistfüchsin-Erwachen): keine „<baum>_ultimate“-Talente, dafür 3 eigene Varianten
       const viaTalent = Object.keys(AD.ultimates).filter((c) => !AD.ultimates[c].innate).length;
-      assert(Object.keys(TD.byId).length === 225 + 3 * viaTalent, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
-      assert(G.classOrder.filter((c) => !TD.byClass[c]).join() === 'foxspirit', 'ohne Bäume: ' + G.classOrder.filter((c) => !TD.byClass[c]).join());
+      const variants = Object.keys(TD.byId).filter((id) => TD.byId[id].talent.variantOf).length;
+      assert(variants === 3, 'Varianten: ' + variants);
+      assert(Object.keys(TD.byId).length === 270 + 3 * viaTalent + variants, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
+      assert(G.classOrder.every((c) => TD.byClass[c]), 'ohne Bäume: ' + G.classOrder.filter((c) => !TD.byClass[c]).join());
+      // Geistkugel verbraucht nie mehr als 4 Schweife – auch kein Talent erhöht tailMax (Beschluss 08.12.2026)
+      for (const id of Object.keys(TD.byId)) {
+        const t = TD.byId[id].talent;
+        for (const p of [t, t.perPoint || {}]) for (const m of p.abilityMods || []) {
+          assert(!(m.target === 'spiritOrb' && m.add && m.add.tailMax > 0), id + ': Geistkugel-Verbrauch über 4');
+          assert(!(m.target === 'spiritEmber' && ((m.add && m.add.healMax) || (m.mult && m.mult.healMax))), id + ': Geistglut-Deckel verändert');
+        }
+      }
       for (const c of TREE_CLASSES) {
         assert(TD.byClass[c] && TD.byClass[c].length === 3, c + ': ' + (TD.byClass[c] || []).length + ' Bäume');
       }
@@ -353,6 +366,22 @@
         const U = AD.ULTIMATE_SLOT, ultId = AD.ultimates[classId].id;
         let inWave = false;
         T.canRespec = () => !inWave;
+        if (AD.ultimates[classId].innate) {
+          // Grund-Ultimative (Geistfüchsin): immer auf Platz 5; Varianten auf Ebene 6 statt Schlüsselstein, in der Welle gesperrt
+          for (const tree of TD.byClass[classId]) {
+            T.resetPage();
+            tree.tiers.slice(0, 5).forEach((list, i) => { for (let k = 0; k < (TD.tiers[i].points || 1); k++) T.add(list[0].id); });
+            const key = tree.tiers[5].find((t) => !t.ultimate).id, variant = tree.tiers[5].find((t) => t.ultimate).id;
+            assert(T.add(key) && S.idAt(U) === ultId, `${classId}/${tree.id}: Schlüsselstein`);
+            inWave = true;
+            assert(!T.canSwitchTo(variant) && !T.switchTo(variant), `${classId}/${tree.id}: in der Welle nicht gesperrt`);
+            inWave = false;
+            assert(T.switchTo(variant) && T.points(key) === 0 && S.idAt(U) === ultId, `${classId}/${tree.id}: Variante`);
+            assert(T.resetPage() && S.idAt(U) === ultId && T.spentPoints() === 0, `${classId}/${tree.id}: zurücksetzen`);
+          }
+          out.push(`${classId} ${ultId} (Varianten)`);
+          continue;
+        }
         for (const tree of TD.byClass[classId]) {
           T.resetPage();
           tree.tiers.slice(0, 5).forEach((list, i) => { for (let k = 0; k < (TD.tiers[i].points || 1); k++) T.add(list[0].id); });
@@ -371,8 +400,8 @@
       return out.join(', ');
     });
 
-    test('Jede Klasse hat genau eine Ultimative (240 Talente); Klassen ohne Eintrag hätten keine 4. Wahl', () => {
-      assert(TREE_CLASSES.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 240, 'Talente: ' + Object.keys(TD.byId).length);
+    test('Jede Klasse hat genau eine Ultimative (288 Talente mit den 3 Varianten der Geistfüchsin); Klassen ohne Eintrag hätten keine 4. Wahl', () => {
+      assert(TREE_CLASSES.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 288, 'Talente: ' + Object.keys(TD.byId).length);
       for (const c of TREE_CLASSES.filter((id) => !AD.ultimates[id])) {
         const env = makeEnv(c, 90, true);
         assert(env.skillTree.ultimateDef() === null && env.skillTree.ultimate() === null && env.skillTree.idAt(AD.ULTIMATE_SLOT) === null, c + ': Platz');

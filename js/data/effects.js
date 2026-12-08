@@ -63,7 +63,7 @@
     sicEm: 'physical', thornWhip: 'nature', spearThrow: 'physical', ferocity: 'physical',
     packCall: 'nature', warHorn: 'physical', snareNet: 'nature', wildBond: 'nature',
     warBanner: 'physical', huntMoon: 'force',
-    foxTrail: 'spirit', tailWhip: 'spirit', foxRoar: 'spirit', spiritEmber: 'spirit', moonBan: 'spirit', spiritOrb: 'spirit', foxAwaken: 'spirit', // Geistfüchsin (0.5)
+    foxTrail: 'spirit', tailWhip: 'spirit', foxRoar: 'spirit', spiritEmber: 'spirit', moonBan: 'spirit', spiritOrb: 'spirit', foxAwaken: 'spirit', willoRing: 'spirit', foxMirage: 'spirit', // Geistfüchsin (0.5)
     phaseJump: 'arcane', winterStorm: 'ice', sacrifice: 'shadow', beastForm: 'nature', // durch Talente freigeschaltet
   };
 

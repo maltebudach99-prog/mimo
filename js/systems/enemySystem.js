@@ -160,7 +160,9 @@
 
     // Aktuelles Ziel des Gegners; neue Wahl alle allies.retarget Sekunden oder wenn das Ziel weg ist.
     // Gewicht = Bedrohung ÷ Abstand (Spieler ×1,5, Verbündeter, der diesen Gegner angreift, ×1,3).
-    // Bosse und Mini-Bosse zielen immer auf den Spieler. Unsichtbarer Spieler: normale Gegner nehmen Verbündete.
+    // Bedrohung je Gestalt (0.5 C Teil 4b): `threat` in js/data/summons.js (Standard 1; Köder wie das Trugbild höher,
+    // dann greifen Gegner sie bevorzugt an). Bosse und Mini-Bosse zielen immer auf den Spieler.
+    // Unsichtbarer Spieler: normale Gegner nehmen Verbündete.
     targetFor(e, dt) {
       const p = this.player;
       const allies = this.allies;
@@ -191,7 +193,7 @@
         const dy = s.y - e.y;
         const d2 = dx * dx + dy * dy;
         if (d2 > r2) continue;
-        const score = (s.lastTarget === e ? A.attackerWeight : 1) / Math.max(40, Math.sqrt(d2));
+        const score = (s.lastTarget === e ? A.attackerWeight : 1) * (s.def.threat || 1) / Math.max(40, Math.sqrt(d2));
         if (score > bestScore) {
           bestScore = score;
           best = s;

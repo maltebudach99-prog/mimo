@@ -1,6 +1,24 @@
 # Talentkatalog – Patch 0.5, Geistfüchsin „Mondschweif“ (interne ID `foxspirit`)
 
-Status: **Entwurf zur Freigabe (08.12.2026), nichts eingebaut.** Gebaut wird erst nach Freigabe durch den Nutzer.
+Status: **Freigegeben 08.12.2026, Bau in Teil 4b.** Daten: `js/data/talents.js` (`foxspirit`), Texte: `js/data/lang/de.js` („Talente Geistfüchsin“). Entscheidungen des Nutzers sind unten eingearbeitet (Namen, Grundwerte, Titel).
+
+**Entschieden (08.12.2026):**
+
+- **Grundwerte:** Geistkugel 70 Schaden, +80 % je Schweif, Abklingzeit 16 s, verbraucht nie mehr als 4 Schweife (auch kein Talent erhöht das). Erwachen lässt 1 Schweif übrig (`tailsAfter` 1), „Nachglühen“ hebt auf 3; Erwachen-Abklingzeit 60 s.
+- **Ultimativ-Varianten:** Irrlichtsturm, Tausend Trugbilder, Mondfinsternis (Alternativnamen gestrichen).
+- **Titel:** Schweifkaiser / Schweifkaiserin. **Abzeichen:** die gemeinsamen (Variante A).
+- **Umbenennungen:** Früher Funke → **Schweifvorsprung**, Ewiges Glimmen → **Brandstapel**, Ewige Glut → **Langer Glutschein**, Mondvorbote → **Früher Mondaufgang**, Täuschertalent → **Meister der Täuschung**, Mondkraft → **Erwachte Kraft**. Im Text unten stehen noch die alten Namen des Entwurfs; maßgeblich sind die neuen.
+- **Trugbild:** beschworener Verbündeter mit Datenfeld `threat` (Bedrohung), Explosion über `allyExpired` + Bedingung `allyDef`, kein eigenes Köder-System.
+
+**Abweichungen beim Bau (Teil 4b):**
+
+- **Ansteckender Wahn:** `spreadStatus` kann Verwirrung nicht übertragen (braucht Schaden pro Sekunde). Stattdessen: stirbt ein verwirrter Gegner, verwirrt eine Explosion ohne Schaden (Radius 120, Dauer 2 s, Werte wie Mondbann, Bosse nur verlangsamt) Gegner im Umkreis. Nicht mehr „bis zu 2 Gegner, 150 px“.
+- **Gespiegeltes Licht:** `recast` wirkt sofort (keine 2 s Verzögerung), 60 % Schaden.
+- **Irrlichterkreis:** wirkt sofort im ganzen Radius; der Ring ist nur die Optik.
+- **Trugbild:** Explosion am Ende der Zeit (Radius 140, 90 Schaden, Element Geist); „bei Zerstörung“ nur, soweit `allyExpired` dann auslöst.
+- **Schwere Kugel:** Brandfläche als `zone` (Radius 110, 3 s, 8 Schaden je 0,5 s, Geistbrand), Optik „ice“ (türkis).
+- **Gebündelter Mond:** `mult.damage` 1,6 (= +160 %, ergibt ohne Schweife etwa den Schaden von 2 Schweifen), Abklingzeit +50 %.
+- **Elemente/Farben:** Element `spirit` (Geistfeuer), nur Türkis/Eis/Mondlicht, keine roten oder orangen Spielereffekte.
 
 Grundlage: `docs/talentkatalog-0.2.md` (Format), `docs/klassen/neunschweif.md` (Klassenentwurf), Fähigkeitswerte in `js/data/abilities.js` (`foxTrail`, `tailWhip`, `foxRoar`, `spiritEmber`, `moonBan`, `spiritOrb`, `foxAwaken`), Schweif-Werte in `js/data/classes.js` (`foxspirit.tails`).
 
@@ -83,10 +101,10 @@ Nicht nötig: Bedingung `tailsMin` (Mondvorbote läuft über `tailMin`/`tailMax`
 
 ---
 
-## Namen zur Entscheidung (Prüfung redakteur, 08.12.2026)
+## Entschieden (Namen, Prüfung redakteur, 08.12.2026)
 
 Rechtschreibung, Umlaute, Anführungszeichen und Schreibweisen sind in Ordnung, keine doppelten Talentnamen (auch nicht gegen die anderen Klassen).
-Vorschläge, nichts davon ist geändert:
+Alle Vorschläge wurden vom Nutzer angenommen und sind in den Daten umgesetzt:
 
 | Talent | Problem | Alternative |
 |---|---|---|
@@ -95,6 +113,12 @@ Vorschläge, nichts davon ist geändert:
 | Mondvorbote (E6 Erwachen) | Wirkung nicht erkennbar | „Früher Mondaufgang“ |
 | Täuschertalent (E5 Täuschung) | sperrig | „Meister der Täuschung“ |
 | Mondkraft (E5 Erwachen) | zu viel „Mond-“ im Baum | „Erwachte Kraft“ |
+
+## Talent-IDs (gespeichert, endgültig)
+
+- `foxfire`: E1 `ff_sparkStrike`, `ff_burnGlow`; E2 `ff_sparkRain`, `ff_emberMantle`, `ff_burningPrey`; E3 `ff_flicker`, `ff_wideGlow`; E4 `ff_willoRing`, `ff_swiftFur`, `ff_glimmerTrail`; E5 `ff_smolder`, `ff_blaze`; E6 `ff_willoSwarm`, `ff_burnStack`, `ff_longGlow`, Variante `ff_willoStorm`.
+- `trickery`: E1 `tr_moonWeb`, `tr_nimblePaws`; E2 `tr_confusedHate`, `tr_mistFur`, `tr_moonHarvest`; E3 `tr_deepConfusion`, `tr_longNight`; E4 `tr_mirage`, `tr_afterimage`, `tr_moonPath`; E5 `tr_denseFog`, `tr_masterDeception`; E6 `tr_contagiousMadness`, `tr_mirroredLight`, `tr_mistForm`, Variante `tr_thousandMirages`.
+- `awakening`: E1 `aw_spiritHunger`, `aw_patientCharge`; E2 `aw_tailStrike`, `aw_roarShield`, `aw_tailHead`; E3 `aw_moonOrb`, `aw_tailSwirl`; E4 `aw_heavyOrb`, `aw_tailMantle`, `aw_afterglow`; E5 `aw_longTransform`, `aw_awakenedPower`; E6 `aw_stormTails`, `aw_boundMoon`, `aw_earlyMoonrise`, Variante `aw_moonEclipse`.
 
 ## Balance
 

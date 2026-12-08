@@ -581,7 +581,9 @@
       box.appendChild(head);
       box.appendChild(el('p', 'skill-desc', talentText(t, pts)));
       if (t.ultimate) {
-        const def = G.abilityData.byId[t.grants];
+        // Ultimativ-Talent (grants) oder Variante der Grund-Ultimativen (variantOf, Geistfüchsin: Werte mit allen gewählten Talenten)
+        const def = G.abilityData.byId[t.grants || t.variantOf];
+        if (t.variantOf) box.appendChild(el('p', 'muted small', G.t('talents.variantInfo', { name: def.name })));
         box.appendChild(el('p', 'skill-stats', G.t('talents.ultimateInfo', { how: G.controlText.ultimateHow(), stats: summarize(def, this.tree.previewStats(def.id, Math.max(1, this.tree.autoRank(def.id)))) })));
       }
       if (tier.kind === 'split' && t.valuePerPoint) box.appendChild(el('p', 'skill-stats', G.t('talents.perPoint', { text: t.text.replace('{v}', fmt(t.valuePerPoint)) })));

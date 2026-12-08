@@ -470,7 +470,7 @@
       assert(env.abilities._repeatOpts(AD.byId.spiritEmber.params).repeat === true && env.abilities._fillOpts(AD.byId.tailWhip.params).repeat === false, 'Markierung');
     });
 
-    test('Neunschwanz-Erwachen: Grund-Ultimative ohne Talent, nur bei 9 Schweifen, Verwandlung, danach 3', () => {
+    test('Neunschwanz-Erwachen: Grund-Ultimative ohne Talent, nur bei 9 Schweifen, Verwandlung, danach 1 (0.5 C Teil 4b)', () => {
       const low = makeEnv('foxspirit', 17);
       assert(low.skillTree.ultimate() === null, 'vor Stufe 18 schon da');
       const env = makeEnv('foxspirit', 18);
@@ -485,7 +485,8 @@
       const basic0 = env.player.getBasicAttack();
       assert(env.abilities.tryCast(AD.ULTIMATE_SLOT, aim) === 'ok', 'mit 9 nicht ausgelöst');
       const b = env.player.buffs;
-      assert(tails.count === 3, `danach ${tails.count} Schweife`);
+      assert(tails.count === 1, `danach ${tails.count} Schweife`);
+      assert(AD.ultimates.foxspirit.cooldown === 60, 'Abklingzeit Erwachen 60 s');
       assert(b.transformForm === 'foxAwaken' && b.transformScale === 1 && b.cooldownRate === 1, 'Verwandlung');
       near(b.moveSpeedMult, 1.25, 1e-9, 'Tempo');
       const salvo = env.player.getBasicAttack();

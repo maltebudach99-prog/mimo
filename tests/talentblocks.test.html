@@ -49,6 +49,7 @@
   <script src="../js/systems/talents.js"></script>
   <script src="../js/systems/abilities.js"></script>
   <script src="../js/systems/talentEffects.js"></script>
+  <script src="../js/systems/spiritTails.js"></script>
   <script>
     'use strict';
     const results = [];
@@ -703,6 +704,85 @@
       for (let i = 0; i < 120; i++) { env.sys.update(DT); env.player.invisibleTime = 2; } // Erscheinen abwarten
       assert(mob.x === m0, 'normaler Gegner verfolgt dich');
       assert(boss.x !== b0, 'Boss bleibt stehen');
+    });
+
+    // =================== Bausteine 0.5 C Teil 4b (Geistfüchsin, allgemein nutzbar) ===================
+
+    test('Bedrohung (threat): Gegner greifen den Köder statt dich an, Bosse nicht; Köder ohne Angriff bleibt stehen', () => {
+      const env = makeEnv('foxspirit', null, 30);
+      env.sys.allies = env.summons;
+      const p = env.player;
+      const mob = enemy(env, 120, 0, 'goblin');
+      const boss = env.sys.spawnEnemy('boneKing', p.x - 300, p.y, S1);
+      // gewöhnlicher Verbündeter (threat 1) 200 px weiter weg: Spieler bleibt Ziel
+      env.summons.conjure('shadowKnight', 1, p.x + 320, p.y, 10, 1);
+      mob.retargetTimer = 0;
+      assert(env.sys.targetFor(mob, DT) === p, 'Ritter ohne Bedrohung wird bevorzugt');
+      assert(env.summons.conjure('foxMirage', 1, p.x + 320, p.y, 10, 1) === 1, 'Trugbild nicht beschworen');
+      const mirage = env.summons.active.find((s) => s.def === G.summonData.defs.foxMirage);
+      mob.retargetTimer = 0;
+      assert(env.sys.targetFor(mob, DT) === mirage, 'Trugbild nicht als Ziel gewählt');
+      boss.retargetTimer = 0;
+      assert(env.sys.targetFor(boss, DT) === p, 'Boss lässt sich locken');
+      const x0 = mirage.x, y0 = mirage.y;
+      for (let i = 0; i < 30; i++) env.summons.update(DT);
+      assert(mirage.x === x0 && mirage.y === y0, 'Köder bewegt sich');
+    });
+
+    test('allyDef + expireOnDeath: Trugbild zerplatzt bei Zeitablauf und bei Zerstörung, andere Gestalten nicht', () => {
+      const boom = { on: 'allyExpired', if: { allyDef: 'foxMirage' }, do: { type: 'explode', at: 'ally', radius: 100, damage: 50, element: 'spirit' } };
+      const env = makeEnv('foxspirit', { id: 't_mirage', effects: [boom] }, 30);
+      const p = env.player;
+      const a = enemy(env, 200, 0), b = enemy(env, 0, 200);
+      env.summons.conjure('shadowKnight', 1, p.x, p.y + 200, 0.1, 1); // anderer Verbündeter läuft ab → keine Explosion
+      for (let i = 0; i < 20; i++) { env.summons.update(DT); env.fx.update(DT); }
+      assert(b.hp === b.maxHp, 'Explosion ohne Trugbild');
+      env.summons.conjure('foxMirage', 1, p.x + 200, p.y, 0.1, 1); // Zeitablauf
+      for (let i = 0; i < 20; i++) { env.summons.update(DT); env.fx.update(DT); }
+      assert(a.hp < a.maxHp, 'keine Explosion bei Zeitablauf');
+      const hp = a.hp;
+      env.summons.conjure('foxMirage', 1, p.x + 200, p.y, 10, 1);
+      const m = env.summons.active.find((s) => s.def === G.summonData.defs.foxMirage);
+      env.summons.damageAlly(m, 1e9, null, true); // zerstört
+      assert(!env.summons.active.includes(m) || m.def !== G.summonData.defs.foxMirage || m.hpFrac === 0, 'nicht zerstört');
+      assert(a.hp < hp, 'keine Explosion bei Zerstörung');
+    });
+
+    test('Schweife: tailEnergy (Sammeltempo), tailStart (Wellenbeginn), Auslöser tailGained', () => {
+      const env = makeEnv('foxspirit', { id: 't_tails', stats: { tailEnergy: 0.5, tailStart: 2 }, effects: [{ on: 'tailGained', do: { type: 'nova', radius: 150, damage: 40, element: 'spirit', fx: 'brushRing' } }] }, 30);
+      const tails = new G.SpiritTails({ player: env.player });
+      env.player.tails = tails;
+      tails.onGrow = () => env.fx.event('tailGained', null);
+      tails.reset();
+      assert(tails.count === 3, 'Wellenbeginn mit 1 + 2 Schweifen: ' + tails.count);
+      const d = env.player.classDef.tails;
+      const e = enemy(env, 80, 0);
+      tails.energy = 0;
+      tails.onHit(e, false, 'basic');
+      near(tails.energy, d.hitEnergy * 1.5, 1e-9, 'Sammeltempo +50 %');
+      tails.gain(d.energyPerTail);
+      assert(tails.count === 4 && e.hp < e.maxHp, 'Schweif gewachsen ohne Nova');
+      assert(env.abilities.fx.active.some((f) => f.kind === 'brushRing'), 'kein Pinselstrich-Ring');
+    });
+
+    test('Erwachen-Varianten verändern das Grund-Erwachen (Abklingzeit 60 s bleibt, Nachglühen, Mondfinsternis)', () => {
+      const full = (env) => { const t = new G.SpiritTails({ player: env.player }); env.player.tails = t; env.abilities.tails = t; t.count = 9; env.player.maxMana = env.player.mana = 9999; return t; };
+      const ecl = TD.byId.aw_moonEclipse.talent;
+      const env = makeEnv('foxspirit', { id: 't_ecl', abilityMods: ecl.abilityMods, effects: ecl.effects }, 30);
+      const tails = full(env);
+      assert(env.abilities.tryCast(AD.ULTIMATE_SLOT, { x: env.player.x + 100, y: env.player.y }) === 'ok', 'Erwachen nicht gewirkt');
+      assert(tails.count === 1, 'danach ' + tails.count);
+      const b = env.player.buffs;
+      near(b.cooldownRate, 1.5, 1e-9, 'Abklingzeiten 2,5-mal so schnell');
+      assert(env.abilities.buffs.find((x) => x.id === 'foxAwaken').stats.sky === 'eclipse', 'Himmel');
+      const e = enemy(env, 300, 0);
+      tick(env, 1.1);
+      assert(e.slowTime > 0, 'Gegner nicht verlangsamt');
+      const after = TD.byId.aw_afterglow.talent;
+      const env2 = makeEnv('foxspirit', { id: 't_after', abilityMods: after.abilityMods }, 30);
+      const t2 = full(env2);
+      env2.abilities.tryCast(AD.ULTIMATE_SLOT, { x: env2.player.x + 100, y: env2.player.y });
+      assert(t2.count === 3, 'Nachglühen: ' + t2.count);
     });
 
     test('Aufräumen: clear() setzt Stapel, Ladungen, Stärkungen und Fallen zurück', () => {

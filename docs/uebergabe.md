@@ -1,4 +1,4 @@
-# Übergabe – Stand 08.12.2026 (C Teil 4a)
+# Übergabe – Stand 08.12.2026 (C Teil 4b)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
@@ -34,7 +34,26 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe C Teil 4a – FERTIG, wartet auf Freigabe des Katalogs (08.12.2026, Commit „0.5 Etappe C Teil 4a: Talentkatalog Geistfüchsin + Testfix“)
+## Etappe C Teil 4b – FERTIG, wartet auf Spieltest + Balance-Entscheidung (08.12.2026, Commit „0.5 Etappe C Teil 4b: Talente, Meisterschaft, Balance Geistfüchsin“)
+- Gebaut nach freigegebenem Katalog: 3 Bäume `foxfire`/`trickery`/`awakening` (45 Talente, IDs `ff_*`/`tr_*`/`aw_*`, Liste im Katalog) + Varianten
+  `ff_willoStorm` Irrlichtsturm, `tr_thousandMirages` Tausend Trugbilder, `aw_moonEclipse` Mondfinsternis (`ultimate: true, variantOf: 'foxAwaken'`).
+  Texte über feste `G.t`-Schlüssel `talent.<id ohne _>.name/.text` (i18n-Test verlangt feste Schlüssel ohne Unterstrich).
+- Grundwerte eingebaut: Geistkugel 70 / +80 % je Schweif / 16 s / max. 4 (Test), Erwachen 60 s, danach 1 Schweif (Nachglühen +2). Titel Schweifkaiser/-in.
+- Neue Bausteine (Doku technik.md 4 + 6, Tests talentblocks): `tailEnergy`, `tailStart`, Auslöser `tailGained`, Bedrohung `threat` (+ `attack: null`,
+  `expireOnDeath`, `visual.mirror`, Bedingung `allyDef`, conjure `offset`), Nova `fx: 'brushRing'`, Himmel `sky: 'eclipse'`. Talent-Fähigkeiten
+  `willoRing` (Nova + Pinselstrich-Ring) und `foxMirage` (summon → Gestalt `foxMirage`, Explosion im Talent `tr_mirage`).
+- Team: speicher-waechter sicher (Format 18, keine Migration); code-pruefer keine Muss-Funde (kann: Blocktext „Abgewehrt!“ wie „Pariert!“ fest im Code);
+  art-director bestanden (Trugbild-Bögen nachgebessert); redakteur Patchnotes eingetragen.
+- Tests: 16 Seiten grün (classes, abilities, talents, talenttrees, talentblocks, allies, game, controls, title, save, release, patchnotes, i18n, slots, mastery, polish).
+- Bilder: `Ausgaben/0.5-c4-kontaktbogen.png`, `Ausgaben/0.5-c4-talentbaum.png`; Bildskript Scratchpad 792866327423 `c4b.js` (über `Ausgaben/messung/shot.ps1`).
+- Messung (balance-analyst, `Ausgaben/messung/fox-mess.txt` + `fox-lauf.ps1`): Schaden im Band (−6 %/+3 % ohne Ult-Vergleich). **Offen zur Entscheidung:**
+  1. Erwachen-Boden nur 49 s (Erwachen beschleunigt die eigene Abklingzeit, abilities.js ~761), mit Mondfinsternis 39–44 s. Vorschläge A (66 s +
+     Mondfinsternis `cooldownRate` 0,25), B (70 s), C (Code: eigene Abklingzeit nicht beschleunigen).
+  2. Brandstapel-Explosion 110 → 70 (+32–41 % Einzelziel). Nebenbefund Magier-Glutkern +76 % (nur gemeldet).
+  3. Offen (art-director): Eisring „verlangsamt“ bei allen Gegnern in der Mondfinsternis kräftig – gemeinsame Anzeige aller Klassen, nicht geändert.
+- **Nächster Schritt:** Nutzer entscheidet 1–3, Spieltest Wald → Sturmgipfel → MIMO.
+
+## Etappe C Teil 4a – abgenommen, Katalog freigegeben (Nutzer, 08.12.2026; Commit „0.5 Etappe C Teil 4a: Talentkatalog Geistfüchsin + Testfix“)
 - **Nichts eingebaut** (Bau erst in 4b nach Freigabe). Katalog: `docs/talentkatalog-0.5-geistfuechsin.md` – Bäume `foxfire` Fuchsfeuer,
   `trickery` Täuschung, `awakening` Erwachen; 45 Talente + 3 Ultimativ-Varianten des Erwachens (Irrlichtsturm, Tausend Trugbilder,
   Mondfinsternis, je 3 Alternativnamen). Talent-Fähigkeiten Irrlichterkreis (vorhandene Bausteine) und Trugbild.

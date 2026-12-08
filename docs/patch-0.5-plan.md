@@ -669,6 +669,66 @@ Balance-Tabelle, Meisterschaft, betroffene Quests) und auf meine Freigabe warten
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+✔ 4a erledigt 08.12.2026 (Commit 1d60353). Testfehler in `release` war ein Testproblem: Die Füchsin starb in der Probe. Behoben,
+10/10 grün. Die Leistungstests in `worlds` waren bei vollem Rechner rot (ein Spiele-Client lief nebenher) → vor „Patch hochladen“ bei
+ruhigem Rechner wiederholen (Etappe E Punkt 6).
+**Entscheidungen des Nutzers 08.12.2026:** Grundwerte wie empfohlen (Geistkugel 70 / +80 % je Schweif / 16 s; nach dem Erwachen
+1 Schweif, „Nachglühen“ → 3; Erwachen-Abklingzeit 60 s). Ultimative: **Irrlichtsturm / Tausend Trugbilder / Mondfinsternis**. Titel
+**Schweifkaiser/-in**. Alle 6 Namensvorschläge des Redakteurs übernommen. Vom Berater dazu entschieden: Trugbild als beschworener
+Verbündeter mit Datenfeld „Bedrohung“ (kein eigenes Köder-System). Abzeichen bleiben gemeinsam; eigene Abzeichen je Klasse sind eine
+Idee für 0.6.
+
+### Prompt Etappe C Teil 4b (in VS Code nach `/clear`; Katalog am 08.12.2026 freigegeben)
+
+```text
+Lies docs/uebergabe.md, docs/patch-0.5-plan.md (Abschnitt „Etappe C“, Teil 4 und die Entscheidungen unter Prompt 4a) und
+docs/talentkatalog-0.5-geistfuechsin.md, sonst nichts auf Vorrat. Für diese Aufgabe zusätzlich: docs/technik.md
+Abschnitt 4 (Talent-Bausteine), 5 (Checkliste neue Klasse) und 6 (Verbündete).
+
+Teil 4a ist abgenommen, der Katalog ist freigegeben (in docs/uebergabe.md eintragen).
+
+Etappe C Teil 4b – Talente, Meisterschaft und Balance der Geistfüchsin bauen.
+
+0. Entscheidungen zuerst in den Katalog übernehmen (Katalog = Vorlage für den Bau):
+   - Grundwerte: Geistkugel 70 Schaden, +80 % je Schweif, Abklingzeit 16 s, verbraucht nie mehr als 4 Schweife (auch kein
+     Talent); Erwachen lässt 1 Schweif übrig (tailsAfter 3 → 1), „Nachglühen“ hebt auf 3; Erwachen-Abklingzeit 60 s.
+   - Ultimativ-Varianten: Irrlichtsturm (Fuchsfeuer), Tausend Trugbilder (Täuschung), Mondfinsternis (Erwachen).
+   - Titel: Schweifkaiser/-in. Abzeichen bleiben die gemeinsamen.
+   - Talentnamen: Früher Funke → Schweifvorsprung, Ewiges Glimmen → Brandstapel, Ewige Glut → Langer Glutschein,
+     Mondvorbote → Früher Mondaufgang, Täuschertalent → Meister der Täuschung, Mondkraft → Erwachte Kraft.
+   - Trugbild = beschworener Verbündeter mit neuem Datenfeld „Bedrohung“ (Gegner greifen bevorzugt an), Explosion wie
+     „Knochenbersten“ – KEIN eigenes Köder-System. Das Bedrohungs-Feld allgemein bauen (später für andere Klassen nutzbar).
+1. Alle 45 Talente + 3 Ultimativ-Varianten als Daten nach dem Schema der anderen Klassen; die 4 kleinen neuen Bausteine
+   (Sammeltempo Schweife, Start mit mehr Schweifen, Auslöser „Schweif gewachsen“, Bedrohung) in docs/technik.md Abschnitt 4
+   dokumentieren. Talent-Fähigkeiten Irrlichterkreis und Trugbild mit Optik im Stil aus Teil 3 (Pinselstrich, Zauberlichter;
+   keine roten/orangen Spielereffekte). Talentbaum-Ansicht, Tooltips, Controller und Touch bedienbar.
+2. Meisterschaft für die Geistfüchsin (Titel Schweifkaiser/-in), Speicherformat bleibt 18 – der speicher-waechter bestätigt das.
+   Alte Spielstände laden unverändert (release.test).
+3. Balance im Spiel messen (Messskript Ausgaben/messung/): Geistfüchsin im Schnitt ±15 % der anderen Klassen, Erwachen etwa
+   alle 60–75 s (mit Talenten nicht unter ca. 50 s), Sparen und Ausgeben lohnen sich beide, jede Ultimativ-Variante ist eine
+   echte Wahl (keine klar beste). Abweichungen: Werte als Vorschlag zeigen und mich fragen, nicht eigenmächtig weit drehen.
+   Die Hebel aus der Katalog-Tabelle zuerst nutzen.
+4. Texte über G.t() (Deutsch mit Umlauten), Patchnotes.
+5. Kontaktbogen Ausgaben/0.5-c4-*.png: Talentbaum-Ansicht, Irrlichterkreis, Trugbild, die 3 Erwachen-Varianten (1:1).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Bausteine, Talent-Fähigkeiten, Erwachen-Varianten, Commits.
+- daten-designer: Talentdaten nach Katalog (Fleißarbeit).
+- balance-analyst: Messung Punkt 3 (ändert keine Werte).
+- speicher-waechter: Talente/Meisterschaft im Speicher, kein neues Format, release.test.
+- code-pruefer: keine doppelten Systeme (Bedrohung/Verbündete, Verwandlung mit Bestienform), Pooling, keine Allokation im Loop.
+- art-director: Kontaktbogen gegen Stilblatt.
+- redakteur: Patchnotes + CHANGELOG wortgleich (Neu: Talentbäume Geistfüchsin, Ultimative, Titel).
+- tester: run-tests.ps1 -Only classes,abilities,talents,game,controls,title,save,release,patchnotes,i18n,slots
+  (Seitennamen ggf. an die vorhandenen anpassen). Leistungstests nur bei ruhigem Rechner werten.
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 4b: Talente, Meisterschaft, Balance Geistfüchsin"),
+docs/uebergabe.md kurz aktualisieren, danach Messwerte, Änderungen und Testweg auflisten. Ich mache danach den Spieltest
+Wald → Sturmgipfel → MIMO mit der Geistfüchsin.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Etappe D – Desktop-Version (interner Test, nichts veröffentlichen)
 
 **Ziel:** prüfen, ob das Spiel als Desktop-Programm für Steam taugt. Kein Installer für Spieler, nichts hochladen.
@@ -723,10 +783,11 @@ Desktop-Version** und einen gut sichtbaren **Hinweis**: Die Browser-Version blei
    per Controller prüfen.
 3. **`publish.ps1`:** Hotfix-Branch von `main` (`patch/X.Y.Z`) bis zum Release unterstützen; Löschen online ermöglichen
    (statt Handarbeit per gh-API); danach `README.md` online in `mimo` löschen.
-4. Kleine Verbesserungen aus 0.4 (nur nach OK): Sprite-Cache für Gegnerformen (Leistung), Markierung für Schattendiener in dichten
+4. Kleine Verbesserungen aus 0.4 (nur nach OK): ~~Sprite-Cache für Gegnerformen (Leistung)~~ (✔ erledigt in C Teil 3b), Markierung für Schattendiener in dichten
    Gruppen, Hinweis auf der Weltkarte „MIMO wird je Welle steil schwerer“.
 5. Datenschutz-„Stand“ prüfen, falls sich durch Desktop/Neunschweif etwas ändert (voraussichtlich nicht).
-6. **Vor „Patch hochladen“:** alle Testseiten (`tests/run-tests.ps1`), Fixture des echten Stands vorhanden, Spieltest aller
+6. **Vor „Patch hochladen“:** alle Testseiten (`tests/run-tests.ps1`) **bei ruhigem Rechner** (keine Spiele/Clients im Hintergrund,
+   sonst werden die Leistungstests in `worlds` rot), Fixture des echten Stands vorhanden, Spieltest aller
    6 Klassen, Patchnotes vollständig, Roadmap-Status – dann Ablauf laut `CLAUDE.md` (Version 0.5 + Datum, Zusammenfassung, „Ja“).
 
 ---

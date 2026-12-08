@@ -559,12 +559,12 @@
       id: 'spiritOrb', icon: '💠', color: '#9fe9f5', unlockLevel: 13,
       get name() { return G.t('ability.spiritOrb.name'); },
       get description() { return G.t('ability.spiritOrb.text'); },
-      type: 'projectile', cooldown: 20, manaCost: 35,
+      type: 'projectile', cooldown: 16, manaCost: 35, // 0.5 C Teil 4b (Nutzer 08.12.2026): 20 → 16 s, Schaden 55 → 70, je Schweif +35 % → +80 %
       // Baustein Aufladen (chargeTime/chargeMoveMult, js/systems/abilities.js): erst nach chargeTime s gewirkt, dabei langsamer,
       // erneut drücken bricht ab. Verbraucht beim Auslösen bis zu tailMax Schweife (tailMin = Pflicht), je Schweif tailMult
       params: {
-        damage: 55, chargeTime: 1.2, chargeMoveMult: 0.5,
-        tailMin: 0, tailMax: 4, tailMult: { damage: 0.35, splashRadius: 0.08 },
+        damage: 70, chargeTime: 1.2, chargeMoveMult: 0.5,
+        tailMin: 0, tailMax: 4, tailMult: { damage: 0.8, splashRadius: 0.08 }, // tailMax 4 fest: kein Talent erhöht den Verbrauch (Test in talents)
         kind: 'spiritOrb', speed: 300, radius: 14, range: 720, splashRadius: 110,
         effects: { burn: { dps: 10, duration: 2 } },
       },
@@ -693,6 +693,34 @@
         },
       },
     ],
+    // Geistfüchsin (0.5 C Teil 4b): Irrlichterkreis (Nova mit Pinselstrich-Ring fx 'brushRing') und Trugbild (beschworener
+    // Köder foxMirage mit Bedrohung `threat`, js/data/summons.js; die Explosion steckt im Talent: allyExpired + allyDef)
+    foxspirit: [
+      {
+        id: 'willoRing', icon: '🔆', color: '#5fe6ff', unlockLevel: 1,
+        get name() { return G.t('ability.willoRing.name'); },
+        get description() { return G.t('ability.willoRing.text'); },
+        type: 'nova', cooldown: 14, manaCost: 25,
+        params: { radius: 240, damage: 36, fx: 'brushRing', effects: { burn: { dps: 10, duration: 3 } } },
+        perRank: { damage: 0.15, radius: 6 },
+        milestones: {
+          3: { get text() { return G.t('ability.willoRing.rank3'); }, changes: { radius: 30 } },
+          5: { get text() { return G.t('ability.willoRing.rank5'); }, changes: { cooldown: -2 } },
+        },
+      },
+      {
+        id: 'foxMirage', icon: '🪞', color: '#9fe9f5', unlockLevel: 1,
+        get name() { return G.t('ability.foxMirage.name'); },
+        get description() { return G.t('ability.foxMirage.text'); },
+        type: 'summon', cooldown: 16, manaCost: 30,
+        params: { conjure: 'foxMirage', count: 1, duration: 6, range: 420, power: 1, ringColor: '#9fe9f5' },
+        perRank: { duration: 0.25 },
+        milestones: {
+          3: { get text() { return G.t('ability.foxMirage.rank3'); }, changes: { duration: 1 } },
+          5: { get text() { return G.t('ability.foxMirage.rank5'); }, changes: { cooldown: -2 } },
+        },
+      },
+    ],
     beastmaster: [
       {
         id: 'beastForm', name: 'Bestienform', icon: '🐺', color: '#ffb36b', unlockLevel: 1,
@@ -789,10 +817,10 @@
       id: 'foxAwaken', icon: '✨', color: '#5fe6ff', unlockLevel: 18, innate: true,
       get name() { return G.t('ability.foxAwaken.name'); },
       get description() { return G.t('ability.foxAwaken.text'); },
-      type: 'buff', cooldown: 20,
+      type: 'buff', cooldown: 60, // 0.5 C Teil 4b (Nutzer 08.12.2026): 20 → 60 s, tailsAfter 3 → 1 (Talent „Nachglühen“: +2)
       params: {
         duration: 8, moveSpeedMult: 1.25, cooldownRate: 1, transformForm: 'foxAwaken', castSound: 'moonRise',
-        tailMin: 9, tailMax: 9, tailsAfter: 3,
+        tailMin: 9, tailMax: 9, tailsAfter: 1,
         basicOverride: { inherit: true, count: 3, spread: 18, damageMult: 0.6, projectile: { kind: 'foxfireSmall', radius: 6, homing: 6 } },
         abilitySet: { tailWhip: { hits: 4 } },
       },
