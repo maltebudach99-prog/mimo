@@ -881,7 +881,8 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 
 ✔ **D gebaut 08.12.2026** (Commit b167111): Electron 45.6.1 in `desktop/`, Brücke `G.platform`, Knöpfe „Spiel beenden“/Vollbild nur in der
 Desktop-Version, Sicherungsdateien je Platz in `%APPDATA%\MIMO\Sicherungen\`, Import aller Fixtures und 13 Stände ok, Zeichnen
-1,6–1,7 ms (Desktop) vs. 1,8 ms (Edge) mit Grafikkarte. Abnahme: Spieltest des Nutzers (`npm start`, eine Welle) steht noch aus.
+1,6–1,7 ms (Desktop) vs. 1,8 ms (Edge) mit Grafikkarte. ✔ **Vom Nutzer abgenommen 08.12.2026** („läuft perfekt“), inkl. Desktop-
+Verknüpfung „MIMO“ mit Spielsymbol (Commit 24cfa52). Kleinfassung des Symbols für 16–48 px: Vorschlag liegt vor, Berater empfiehlt sie.
 Vorschläge der Sitzung, eingeordnet vom Berater:
 - Rückfrage vor „Spiel beenden“ → 0.5.1 (Download-Schritt).
 - Einstellbare UI-Größe ab 1080p und Abstand zum Bildschirmrand (Fernseher/Ultrawide) → **0.6** (wichtig für Steam/Steam Deck).

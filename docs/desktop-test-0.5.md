@@ -21,7 +21,8 @@ Konsolenfenster; mehrfach ausführbar, überschreibt nur die eigene `MIMO.lnk`).
 App-Symbol: `desktop\icon.ico` (16–256 px) entsteht mit `desktop\icon-erstellen.ps1` aus `assets/icon-512.png` (Bordmittel, kein Download);
 gesetzt als Fenster-/Taskleisten-Symbol in `desktop/main.js`. art-director: ab 48 px gut, 32 px bedingt, 24 grenzwertig, 16 px nicht
 lesbar → Vorschlag vereinfachte Kleinfassung für 16/24/32/48 (goldene Scheibe mit Loch + orangener Punkt auf dunkler runder Fläche
-`#0d1118`, Gold `#ffd23f`, Punkt `#ff823c`): `Ausgaben/0.5-d-icon-kleinfassung-vorschlag.png` – **wartet auf OK, nicht eingebaut.**
+`#0d1118`, Gold `#ffd23f`, Punkt `#ff823c`): `Ausgaben/0.5-d-icon-kleinfassung-vorschlag.png` – **freigegeben und eingebaut
+(08.12.2026):** `icon-erstellen.ps1` zeichnet 16/24/32/48 px direkt aufs Pixelraster, ab 64 px bleibt das Spielsymbol (`Ausgaben/0.5-d-icon-final.png`).
 
 Der Spielstand der Desktop-Version liegt getrennt vom Browser (eigener localStorage). Übernehmen: im Browser „Spielstand exportieren →
 Als Datei herunterladen“, in der Desktop-Version „Spielstand importieren → Datei wählen“.
