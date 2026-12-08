@@ -54,17 +54,48 @@
 
   // ---------- Formen ----------
 
+  // Formen in Ebenen (0.5 C Teil 3b, Leistung): motion = Bewegung der ganzen Form (Wackeln, Drehen), under/over = bewegte Teile
+  // (live), body = unveränderlicher Teil (im Spiel als Formen-Bild, siehe „Formen-Bilder“ unten). Reihenfolge wie vorher;
+  // wo ein fester Teil hinter einen bewegten gerückt ist, überlappen sie sich nicht. Live-Teile ohne neue Objekte je Bild.
+  const L_BLOB = {
+    motion(ctx, r, t) {
+      const s = Math.sin(t * 6) * 0.08;
+      ctx.scale(1 + s, 1 - s);
+    },
+    body(ctx, r, v) {
+      circle(ctx, 0, 0, r, v.body, v.accent, 2.5);
+      circle(ctx, -r * 0.3, -r * 0.35, r * 0.28, 'rgba(255, 255, 255, 0.35)');
+      eyes(ctx, r * 0.35, r * 0.3, r * 0.14, v.eyes);
+    },
+  };
   function drawBlob(ctx, r, t, v) {
-    const s = Math.sin(t * 6) * 0.08;
-    ctx.save();
-    ctx.scale(1 + s, 1 - s);
-    circle(ctx, 0, 0, r, v.body, v.accent, 2.5);
-    circle(ctx, -r * 0.3, -r * 0.35, r * 0.28, 'rgba(255, 255, 255, 0.35)');
-    eyes(ctx, r * 0.35, r * 0.3, r * 0.14, v.eyes);
-    ctx.restore();
+    layered(ctx, L_BLOB, r, t, v, false);
   }
 
+  // Waffe komplett (Detailstufe); im Spiel getrennt in festen Teil (Formen-Bild) und bewegten Teil (live, drawWeaponLive)
   function drawWeapon(ctx, r, v, t) {
+    drawWeaponStatic(ctx, r, v);
+    drawWeaponLive(ctx, r, v, t);
+  }
+
+  // Bewegte Teile der Waffe: Leuchten des Stabs, Blitz des Sturmstabs (liegen außerhalb des Körpers → dürfen nach ihm kommen)
+  function drawWeaponLive(ctx, r, v, t) {
+    const hy = r * 0.8;
+    if (v.weapon === 'staff') {
+      const glow = 4 + Math.sin(t * 5) * 1.2;
+      circle(ctx, r + 15, hy, glow + 4, hexAlpha(v.accent || '#ffffff', 0.3));
+      circle(ctx, r + 15, hy, glow, v.accent || '#ffffff');
+    } else if (v.weapon === 'stormStaff') {
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      zap(ctx, r * 1.6, r * 0.69, r * 2.05, r * (0.35 + 0.3 * Math.sin(t * 9)), r * 0.16, t);
+      ctx.strokeStyle = v.accent;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }
+
+  function drawWeaponStatic(ctx, r, v) {
     const hy = r * 0.8; // rechte Hand
     ctx.lineCap = 'round';
     switch (v.weapon) {
@@ -97,25 +128,14 @@
         ctx.stroke();
         line(ctx, r - 2 + r * 0.95 * Math.cos(1.1), -r * 0.95 * Math.sin(1.1), r - 2 + r * 0.95 * Math.cos(1.1), r * 0.95 * Math.sin(1.1), '#eee', 1);
         break;
-      case 'staff': {
+      case 'staff': // Leuchten: drawWeaponLive
         line(ctx, -r * 0.3, hy, r + 14, hy, '#5a3a1e', 3);
-        const glow = 4 + Math.sin(t * 5) * 1.2;
-        circle(ctx, r + 15, hy, glow + 4, hexAlpha(v.accent || '#ffffff', 0.3));
-        circle(ctx, r + 15, hy, glow, v.accent || '#ffffff');
         break;
-      }
-      case 'stormStaff': {
-        // Stab mit Blitzspitze
+      case 'stormStaff': // Stab mit Blitzspitze; Blitz: drawWeaponLive
         line(ctx, r * 0.1, r * 0.95, r * 1.55, r * 0.7, '#6b5138', r * 0.17);
         circle(ctx, r * 1.6, r * 0.69, r * 0.34, hexAlpha(v.accent, 0.35));
         circle(ctx, r * 1.6, r * 0.69, r * 0.17, '#fffbe6');
-        ctx.beginPath();
-        zap(ctx, r * 1.6, r * 0.69, r * 2.05, r * (0.35 + 0.3 * Math.sin(t * 9)), r * 0.16, t);
-        ctx.strokeStyle = v.accent;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
         break;
-      }
       case 'claws':
         for (const side of [-1, 1]) {
           for (let k = -1; k <= 1; k++) line(ctx, r * 0.5, side * r * 0.8 + k * 3, r + 7, side * r * 0.8 + k * 4, '#e8e0d0', 1.5);
@@ -320,150 +340,189 @@
     }
   }
 
-  function drawHumanoid(ctx, r, t, v) {
-    if (pen) return detailHumanoid(ctx, r, t, v);
-    const sway = Math.sin(t * 8) * 0.06;
-    ctx.rotate(sway);
-    if (v.headgear === 'cape') {
-      ctx.fillStyle = v.accent;
-      ctx.beginPath();
-      ctx.arc(-r * 0.2, 0, r * 1.25, Math.PI * 0.55, Math.PI * 1.45);
-      ctx.closePath();
-      ctx.fill();
-    }
-    drawWeapon(ctx, r, v, t);
-    circle(ctx, 0, 0, r, v.body, OUTLINE, 2.5);
-    circle(ctx, r * 0.25, -r * 0.82, r * 0.28, v.skin, OUTLINE, 1.5); // Hände
-    circle(ctx, r * 0.25, r * 0.82, r * 0.28, v.skin, OUTLINE, 1.5);
-    const covered = v.headgear === 'hood' || v.headgear === 'witch' || v.headgear === 'helmet';
-    if (!covered) circle(ctx, 0, 0, r * 0.55, v.skin, OUTLINE, 1.5);
-    drawHeadgear(ctx, r, v);
-    eyes(ctx, r * 0.3, r * 0.18, Math.max(1.6, r * 0.09), v.eyes);
-  }
-
-  function drawQuadruped(ctx, r, t, v) {
-    if (pen) return detailQuadruped(ctx, r, t, v);
-    const step = Math.sin(t * 14) * r * 0.25;
-    if (v.tail) {
-      const wag = Math.sin(t * 9) * r * 0.4;
-      line(ctx, -r * 1.1, 0, -r * 1.9, wag, v.body, Math.max(2, r * 0.18));
-    }
-    ctx.fillStyle = v.body;
-    for (const [lx, ly, ph] of [[0.6, -0.55, 1], [0.6, 0.55, -1], [-0.6, -0.55, -1], [-0.6, 0.55, 1]]) {
-      ctx.beginPath();
-      ctx.ellipse(r * lx + step * ph, r * ly, r * 0.28, r * 0.16, 0, 0, TAU);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 1.25, r * 0.7, 0, 0, TAU);
-    ctx.fillStyle = v.body;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = OUTLINE;
-    ctx.stroke();
-    line(ctx, -r * 0.7, 0, r * 0.5, 0, v.accent, r * 0.18);
-    circle(ctx, r * 1.15, 0, r * 0.5, v.body, OUTLINE, 2);
-    if (v.ears) {
-      ctx.fillStyle = v.accent;
-      for (const s of [-1, 1]) {
+  const L_HUMANOID = {
+    motion(ctx, r, t) {
+      ctx.rotate(Math.sin(t * 8) * 0.06);
+    },
+    body(ctx, r, v) {
+      if (v.headgear === 'cape') {
+        ctx.fillStyle = v.accent;
         ctx.beginPath();
-        ctx.moveTo(r * 1.0, s * r * 0.3);
-        ctx.lineTo(r * 0.8, s * r * 0.75);
-        ctx.lineTo(r * 1.25, s * r * 0.4);
+        ctx.arc(-r * 0.2, 0, r * 1.25, Math.PI * 0.55, Math.PI * 1.45);
         ctx.closePath();
         ctx.fill();
       }
-    }
-    circle(ctx, r * 1.6, 0, r * 0.18, '#1a1010'); // Schnauze
-    eyes(ctx, r * 1.35, r * 0.22, Math.max(1.6, r * 0.1), v.eyes);
-    if (v.flames) {
+      drawWeaponStatic(ctx, r, v);
+      circle(ctx, 0, 0, r, v.body, OUTLINE, 2.5);
+      circle(ctx, r * 0.25, -r * 0.82, r * 0.28, v.skin, OUTLINE, 1.5); // Hände
+      circle(ctx, r * 0.25, r * 0.82, r * 0.28, v.skin, OUTLINE, 1.5);
+      const covered = v.headgear === 'hood' || v.headgear === 'witch' || v.headgear === 'helmet';
+      if (!covered) circle(ctx, 0, 0, r * 0.55, v.skin, OUTLINE, 1.5);
+      drawHeadgear(ctx, r, v);
+      eyes(ctx, r * 0.3, r * 0.18, Math.max(1.6, r * 0.09), v.eyes);
+    },
+    over(ctx, r, t, v) {
+      drawWeaponLive(ctx, r, v, t);
+    },
+  };
+  function drawHumanoid(ctx, r, t, v) {
+    if (pen) return detailHumanoid(ctx, r, t, v);
+    layered(ctx, L_HUMANOID, r, t, v, false);
+  }
+
+  const QUAD_LEGS = [0.6, -0.55, 1, 0.6, 0.55, -1, -0.6, -0.55, -1, -0.6, 0.55, 1]; // je Bein: x, y, Schrittrichtung
+  const L_QUADRUPED = {
+    under(ctx, r, t, v) {
+      const step = Math.sin(t * 14) * r * 0.25;
+      if (v.tail) {
+        const wag = Math.sin(t * 9) * r * 0.4;
+        line(ctx, -r * 1.1, 0, -r * 1.9, wag, v.body, Math.max(2, r * 0.18));
+      }
+      ctx.fillStyle = v.body;
+      for (let i = 0; i < QUAD_LEGS.length; i += 3) {
+        ctx.beginPath();
+        ctx.ellipse(r * QUAD_LEGS[i] + step * QUAD_LEGS[i + 2], r * QUAD_LEGS[i + 1], r * 0.28, r * 0.16, 0, 0, TAU);
+        ctx.fill();
+      }
+    },
+    body(ctx, r, v) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.25, r * 0.7, 0, 0, TAU);
+      ctx.fillStyle = v.body;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = OUTLINE;
+      ctx.stroke();
+      line(ctx, -r * 0.7, 0, r * 0.5, 0, v.accent, r * 0.18);
+      circle(ctx, r * 1.15, 0, r * 0.5, v.body, OUTLINE, 2);
+      if (v.ears) {
+        ctx.fillStyle = v.accent;
+        for (const s of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(r * 1.0, s * r * 0.3);
+          ctx.lineTo(r * 0.8, s * r * 0.75);
+          ctx.lineTo(r * 1.25, s * r * 0.4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      circle(ctx, r * 1.6, 0, r * 0.18, '#1a1010'); // Schnauze
+      eyes(ctx, r * 1.35, r * 0.22, Math.max(1.6, r * 0.1), v.eyes);
+    },
+    over(ctx, r, t, v) {
+      if (!v.flames) return;
       for (let k = 0; k < 4; k++) {
         const fx = -r * 0.8 + k * r * 0.45;
         const fl = r * (0.25 + 0.15 * Math.sin(t * 12 + k * 1.7));
         circle(ctx, fx, 0, fl, k % 2 ? 'rgba(255, 210, 63, 0.8)' : 'rgba(255, 122, 26, 0.8)');
       }
-    }
+    },
+  };
+  function drawQuadruped(ctx, r, t, v) {
+    if (pen) return detailQuadruped(ctx, r, t, v);
+    layered(ctx, L_QUADRUPED, r, t, v, false);
   }
 
-  function drawSpider(ctx, r, t, v) {
-    ctx.lineCap = 'round';
-    for (let side = -1; side <= 1; side += 2) {
-      for (let k = 0; k < 4; k++) {
-        const base = -0.9 + k * 0.6;
-        const wiggle = Math.sin(t * 14 + k * 1.3 + (side > 0 ? 1.5 : 0)) * 0.18;
-        const a = side * (Math.PI / 2) + side * (base + wiggle) * -0.8;
-        const kx = Math.cos(a) * r * 1.1;
-        const ky = Math.sin(a) * r * 1.1;
-        ctx.strokeStyle = v.body;
-        ctx.lineWidth = Math.max(2, r * 0.13);
-        ctx.beginPath();
-        ctx.moveTo(r * 0.1, 0);
-        ctx.lineTo(kx, ky);
-        ctx.lineTo(kx * 1.35 + (base) * r * 0.4, ky * 1.5);
-        ctx.stroke();
+  const L_SPIDER = {
+    under(ctx, r, t, v) {
+      // acht Beine in einem Pfad (gleiche Farbe/Breite; sie berühren sich nur am Ansatz unter dem Körper)
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = v.body;
+      ctx.lineWidth = Math.max(2, r * 0.13);
+      ctx.beginPath();
+      for (let side = -1; side <= 1; side += 2) {
+        for (let k = 0; k < 4; k++) {
+          const base = -0.9 + k * 0.6;
+          const wiggle = Math.sin(t * 14 + k * 1.3 + (side > 0 ? 1.5 : 0)) * 0.18;
+          const a = side * (Math.PI / 2) + side * (base + wiggle) * -0.8;
+          const kx = Math.cos(a) * r * 1.1;
+          const ky = Math.sin(a) * r * 1.1;
+          ctx.moveTo(r * 0.1, 0);
+          ctx.lineTo(kx, ky);
+          ctx.lineTo(kx * 1.35 + (base) * r * 0.4, ky * 1.5);
+        }
       }
-    }
-    circle(ctx, -r * 0.55, 0, r * 0.8, v.body, OUTLINE, 2); // Hinterleib
-    circle(ctx, -r * 0.55, 0, r * 0.35, v.accent);
-    circle(ctx, r * 0.45, 0, r * 0.5, v.body, OUTLINE, 2);
-    for (let k = 0; k < 4; k++) circle(ctx, r * 0.75, (k - 1.5) * r * 0.14, Math.max(1.2, r * 0.07), v.eyes);
-    if (v.crown) {
-      ctx.fillStyle = '#ffd23f';
-      for (let k = -1; k <= 1; k++) {
+      ctx.stroke();
+    },
+    body(ctx, r, v) {
+      circle(ctx, -r * 0.55, 0, r * 0.8, v.body, OUTLINE, 2); // Hinterleib
+      circle(ctx, -r * 0.55, 0, r * 0.35, v.accent);
+      circle(ctx, r * 0.45, 0, r * 0.5, v.body, OUTLINE, 2);
+      for (let k = 0; k < 4; k++) circle(ctx, r * 0.75, (k - 1.5) * r * 0.14, Math.max(1.2, r * 0.07), v.eyes);
+      if (v.crown) {
+        ctx.fillStyle = '#ffd23f';
+        for (let k = -1; k <= 1; k++) {
+          ctx.beginPath();
+          ctx.moveTo(r * 0.3, k * r * 0.25 - 4);
+          ctx.lineTo(r * 0.05, k * r * 0.25);
+          ctx.lineTo(r * 0.3, k * r * 0.25 + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    },
+  };
+  function drawSpider(ctx, r, t, v) {
+    layered(ctx, L_SPIDER, r, t, v, false);
+  }
+
+  const L_WINGED = {
+    under(ctx, r, t, v) {
+      const flap = 0.55 + 0.45 * Math.sin(t * 16);
+      ctx.fillStyle = v.accent;
+      for (let s = -1; s <= 1; s += 2) {
         ctx.beginPath();
-        ctx.moveTo(r * 0.3, k * r * 0.25 - 4);
-        ctx.lineTo(r * 0.05, k * r * 0.25);
-        ctx.lineTo(r * 0.3, k * r * 0.25 + 4);
+        ctx.moveTo(r * 0.2, 0);
+        ctx.lineTo(-r * 0.3, s * r * (1 + 1.4 * flap));
+        ctx.lineTo(-r * 0.9, s * r * (0.6 + 0.9 * flap));
+        ctx.lineTo(-r * 0.5, s * r * 0.3);
         ctx.closePath();
         ctx.fill();
       }
-    }
-  }
-
+    },
+    body(ctx, r, v) {
+      circle(ctx, 0, 0, r * 0.75, v.body, OUTLINE, 2);
+      if (v.skin) circle(ctx, r * 0.3, 0, r * 0.42, v.skin, OUTLINE, 1.5); // Harpyie: Gesicht
+      eyes(ctx, r * 0.5, r * 0.2, Math.max(1.5, r * 0.1), v.eyes);
+    },
+  };
   function drawWinged(ctx, r, t, v) {
-    const flap = 0.55 + 0.45 * Math.sin(t * 16);
-    ctx.fillStyle = v.accent;
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(r * 0.2, 0);
-      ctx.lineTo(-r * 0.3, s * r * (1 + 1.4 * flap));
-      ctx.lineTo(-r * 0.9, s * r * (0.6 + 0.9 * flap));
-      ctx.lineTo(-r * 0.5, s * r * 0.3);
-      ctx.closePath();
-      ctx.fill();
-    }
-    circle(ctx, 0, 0, r * 0.75, v.body, OUTLINE, 2);
-    if (v.skin) circle(ctx, r * 0.3, 0, r * 0.42, v.skin, OUTLINE, 1.5); // Harpyie: Gesicht
-    eyes(ctx, r * 0.5, r * 0.2, Math.max(1.5, r * 0.1), v.eyes);
+    layered(ctx, L_WINGED, r, t, v, false);
   }
 
+  const L_GOLEM = {
+    motion(ctx, r, t) {
+      ctx.rotate(Math.sin(t * 3) * 0.05);
+    },
+    body(ctx, r, v) {
+      const s = r * 0.85;
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.5;
+      for (const sy of [-1, 1]) {
+        ctx.fillRect(-s * 0.4, sy * s * 1.05 - s * 0.35, s * 0.8, s * 0.7);
+        ctx.strokeRect(-s * 0.4, sy * s * 1.05 - s * 0.35, s * 0.8, s * 0.7);
+      }
+      ctx.fillRect(-s, -s, s * 2, s * 2);
+      ctx.strokeRect(-s, -s, s * 2, s * 2);
+      line(ctx, -s * 0.6, -s * 0.2, s * 0.2, s * 0.5, v.accent, 2);
+      line(ctx, s * 0.1, -s * 0.7, s * 0.5, -s * 0.1, v.accent, 2);
+      circle(ctx, 0, 0, s * 0.3, hexAlpha(v.eyes, 0.5));
+      eyes(ctx, s * 0.65, s * 0.3, Math.max(2, r * 0.09), v.eyes);
+    },
+  };
   function drawGolem(ctx, r, t, v) {
-    const s = r * 0.85;
-    ctx.save();
-    ctx.rotate(Math.sin(t * 3) * 0.05);
-    ctx.fillStyle = v.body;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.5;
-    for (const sy of [-1, 1]) {
-      ctx.fillRect(-s * 0.4, sy * s * 1.05 - s * 0.35, s * 0.8, s * 0.7);
-      ctx.strokeRect(-s * 0.4, sy * s * 1.05 - s * 0.35, s * 0.8, s * 0.7);
-    }
-    ctx.fillRect(-s, -s, s * 2, s * 2);
-    ctx.strokeRect(-s, -s, s * 2, s * 2);
-    line(ctx, -s * 0.6, -s * 0.2, s * 0.2, s * 0.5, v.accent, 2);
-    line(ctx, s * 0.1, -s * 0.7, s * 0.5, -s * 0.1, v.accent, 2);
-    circle(ctx, 0, 0, s * 0.3, hexAlpha(v.eyes, 0.5));
-    eyes(ctx, s * 0.65, s * 0.3, Math.max(2, r * 0.09), v.eyes);
-    ctx.restore();
+    layered(ctx, L_GOLEM, r, t, v, false);
   }
 
-  function drawDemon(ctx, r, t, v) {
-    const flick = 0.85 + 0.15 * Math.sin(t * 13);
-    circle(ctx, 0, 0, r * 1.3 * flick, hexAlpha(v.accent, 0.25));
-    if (!v.small) {
+  const L_DEMON = {
+    under(ctx, r, t, v) {
+      const flick = 0.85 + 0.15 * Math.sin(t * 13);
+      circle(ctx, 0, 0, r * 1.3 * flick, hexAlpha(v.accent, 0.25));
+      if (v.small) return;
       const flap = 0.6 + 0.4 * Math.sin(t * 7);
       ctx.fillStyle = hexAlpha(v.body, 0.9);
-      for (const s of [-1, 1]) {
+      for (let s = -1; s <= 1; s += 2) {
         ctx.beginPath();
         ctx.moveTo(-r * 0.2, s * r * 0.4);
         ctx.lineTo(-r * 1.1, s * r * (1.2 + 0.5 * flap));
@@ -471,18 +530,23 @@
         ctx.closePath();
         ctx.fill();
       }
-    }
-    circle(ctx, 0, 0, r, v.body, OUTLINE, 2);
-    ctx.fillStyle = '#2a0a05';
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(r * 0.2, s * r * 0.45);
-      ctx.lineTo(r * 0.95, s * r * 0.95);
-      ctx.lineTo(r * 0.5, s * r * 0.25);
-      ctx.closePath();
-      ctx.fill();
-    }
-    eyes(ctx, r * 0.5, r * 0.25, Math.max(1.8, r * 0.12), v.eyes);
+    },
+    body(ctx, r, v) {
+      circle(ctx, 0, 0, r, v.body, OUTLINE, 2);
+      ctx.fillStyle = '#2a0a05';
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(r * 0.2, s * r * 0.45);
+        ctx.lineTo(r * 0.95, s * r * 0.95);
+        ctx.lineTo(r * 0.5, s * r * 0.25);
+        ctx.closePath();
+        ctx.fill();
+      }
+      eyes(ctx, r * 0.5, r * 0.25, Math.max(1.8, r * 0.12), v.eyes);
+    },
+  };
+  function drawDemon(ctx, r, t, v) {
+    layered(ctx, L_DEMON, r, t, v, false);
   }
 
   function drawDragon(ctx, r, t, v) {
@@ -579,34 +643,44 @@
   }
 
   // Funkenwicht: kleiner Kobold aus Gewitterglut, rundum züngeln Blitze
-  function drawSparkImp(ctx, r, t, v) {
-    const pulse = 0.5 + 0.5 * Math.sin(t * 11);
-    circle(ctx, 0, 0, r * (1.45 + 0.15 * pulse), hexAlpha(v.accent, 0.2));
-    ctx.beginPath();
-    for (let k = 0; k < 4; k++) {
-      const a = t * 1.5 + (TAU * k) / 4;
-      zap(ctx, Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, Math.cos(a) * r * 1.75, Math.sin(a) * r * 1.75, r * 0.28, t + k);
-    }
-    ctx.strokeStyle = v.accent;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = v.body;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.5;
-    for (const s of [-1, 1]) { // spitze Ohren
+  const L_SPARK_IMP = {
+    under(ctx, r, t, v) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 11);
+      circle(ctx, 0, 0, r * (1.45 + 0.15 * pulse), hexAlpha(v.accent, 0.2));
       ctx.beginPath();
-      ctx.moveTo(r * 0.35, s * r * 0.6);
-      ctx.lineTo(-r * 0.65, s * r * 1.35);
-      ctx.lineTo(-r * 0.35, s * r * 0.5);
-      ctx.closePath();
-      ctx.fill();
+      for (let k = 0; k < 4; k++) {
+        const a = t * 1.5 + (TAU * k) / 4;
+        zap(ctx, Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, Math.cos(a) * r * 1.75, Math.sin(a) * r * 1.75, r * 0.28, t + k);
+      }
+      ctx.strokeStyle = v.accent;
+      ctx.lineWidth = 2;
       ctx.stroke();
-    }
-    circle(ctx, 0, 0, r * 0.92, v.body, OUTLINE, 2);
-    circle(ctx, -r * 0.25, 0, r * (0.38 + 0.08 * pulse), v.accent); // glühender Kern
-    circle(ctx, -r * 0.25, 0, r * 0.2, '#ffffff');
-    eyes(ctx, r * 0.5, r * 0.34, r * 0.2, v.eyes);
-    eyes(ctx, r * 0.58, r * 0.32, r * 0.09, '#1b1436');
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.5;
+      for (const s of [-1, 1]) { // spitze Ohren
+        ctx.beginPath();
+        ctx.moveTo(r * 0.35, s * r * 0.6);
+        ctx.lineTo(-r * 0.65, s * r * 1.35);
+        ctx.lineTo(-r * 0.35, s * r * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      circle(ctx, 0, 0, r * 0.92, v.body, OUTLINE, 2);
+      eyes(ctx, r * 0.5, r * 0.34, r * 0.2, v.eyes); // Augen berühren den Kern nicht → vor dem Kern im Bild
+      eyes(ctx, r * 0.58, r * 0.32, r * 0.09, '#1b1436');
+    },
+    over(ctx, r, t, v) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 11);
+      circle(ctx, -r * 0.25, 0, r * (0.38 + 0.08 * pulse), v.accent); // glühender Kern
+      circle(ctx, -r * 0.25, 0, r * 0.2, '#ffffff');
+    },
+  };
+  function drawSparkImp(ctx, r, t, v) {
+    layered(ctx, L_SPARK_IMP, r, t, v, false);
   }
 
   // Windgeist: durchscheinender Wirbel mit Schweif, zwei dunkle Augen
@@ -642,47 +716,59 @@
   }
 
   // Sturmharpyie: Harpyie mit Schwungfedern und gelbweißen Spitzen
-  function drawStormHarpy(ctx, r, t, v) {
-    const flap = 0.55 + 0.45 * Math.sin(t * 16);
-    for (const s of [-1, 1]) {
-      for (let k = 0; k < 4; k++) {
-        const x = -r * (0.1 + 0.38 * k);
-        const y = s * r * ((1.75 - 0.25 * k) * (0.85 + 0.5 * flap));
-        line(ctx, r * 0.15 - r * 0.18 * k, s * r * 0.3, x, y, k % 2 ? v.accent : v.body, r * 0.36);
-        circle(ctx, x, y, r * 0.13, '#ffe98a');
+  const L_STORM_HARPY = {
+    under(ctx, r, t, v) { // Schwungfedern schlagen mit den Flügeln
+      const flap = 0.55 + 0.45 * Math.sin(t * 16);
+      for (let s = -1; s <= 1; s += 2) {
+        for (let k = 0; k < 4; k++) {
+          const x = -r * (0.1 + 0.38 * k);
+          const y = s * r * ((1.75 - 0.25 * k) * (0.85 + 0.5 * flap));
+          line(ctx, r * 0.15 - r * 0.18 * k, s * r * 0.3, x, y, k % 2 ? v.accent : v.body, r * 0.36);
+          circle(ctx, x, y, r * 0.13, '#ffe98a');
+        }
       }
-    }
-    for (const s of [-0.35, 0, 0.35]) line(ctx, -r * 0.4, s * r, -r * 1.35, s * r * 1.9, v.accent, r * 0.2); // Schwanzfedern
-    circle(ctx, 0, 0, r * 0.75, v.body, OUTLINE, 2);
-    circle(ctx, r * 0.3, 0, r * 0.42, v.skin, OUTLINE, 1.5);
-    line(ctx, -r * 0.05, -r * 0.4, -r * 0.5, -r * 0.15, '#e6f7ff', r * 0.14); // Haarschopf
-    line(ctx, -r * 0.05, r * 0.4, -r * 0.5, r * 0.15, '#e6f7ff', r * 0.14);
-    eyes(ctx, r * 0.5, r * 0.2, Math.max(1.6, r * 0.11), v.eyes);
+    },
+    body(ctx, r, v) {
+      for (const s of [-0.35, 0, 0.35]) line(ctx, -r * 0.4, s * r, -r * 1.35, s * r * 1.9, v.accent, r * 0.2); // Schwanzfedern
+      circle(ctx, 0, 0, r * 0.75, v.body, OUTLINE, 2);
+      circle(ctx, r * 0.3, 0, r * 0.42, v.skin, OUTLINE, 1.5);
+      line(ctx, -r * 0.05, -r * 0.4, -r * 0.5, -r * 0.15, '#e6f7ff', r * 0.14); // Haarschopf
+      line(ctx, -r * 0.05, r * 0.4, -r * 0.5, r * 0.15, '#e6f7ff', r * 0.14);
+      eyes(ctx, r * 0.5, r * 0.2, Math.max(1.6, r * 0.11), v.eyes);
+    },
+  };
+  function drawStormHarpy(ctx, r, t, v) {
+    layered(ctx, L_STORM_HARPY, r, t, v, false);
   }
 
-  // Donnerschamane: gefranster Umhang mit Blitzstickerei, darüber die gewohnte Gestalt mit Federkrone und Blitzstab
-  function drawShaman(ctx, r, t, v) {
-    ctx.fillStyle = '#2b3157';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.3, -r * 1.05);
-    for (let k = 0; k <= 8; k++) ctx.lineTo(-r * (k % 2 ? 1.1 : 1.5), r * (-0.95 + k * 0.2375) + Math.sin(t * 4 + k) * r * 0.05);
-    ctx.lineTo(r * 0.3, r * 1.05);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = v.accent;
-    ctx.lineWidth = 1.6;
-    for (const s of [-1, 1]) {
+  // Donnerschamane: gefranster Umhang mit Blitzstickerei (live, flattert), darüber die gewohnte Gestalt (base: humanoid)
+  const L_SHAMAN = {
+    base: 'humanoid',
+    under(ctx, r, t, v) {
+      ctx.fillStyle = '#2b3157';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-r * 0.35, s * r * 0.85);
-      ctx.lineTo(-r * 0.75, s * r * 0.6);
-      ctx.lineTo(-r * 0.7, s * r * 0.85);
-      ctx.lineTo(-r * 1.15, s * r * 0.68);
+      ctx.moveTo(r * 0.3, -r * 1.05);
+      for (let k = 0; k <= 8; k++) ctx.lineTo(-r * (k % 2 ? 1.1 : 1.5), r * (-0.95 + k * 0.2375) + Math.sin(t * 4 + k) * r * 0.05);
+      ctx.lineTo(r * 0.3, r * 1.05);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
-    }
-    drawHumanoid(ctx, r, t, v);
+      ctx.strokeStyle = v.accent;
+      ctx.lineWidth = 1.6;
+      for (let s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.35, s * r * 0.85);
+        ctx.lineTo(-r * 0.75, s * r * 0.6);
+        ctx.lineTo(-r * 0.7, s * r * 0.85);
+        ctx.lineTo(-r * 1.15, s * r * 0.68);
+        ctx.stroke();
+      }
+    },
+  };
+  function drawShaman(ctx, r, t, v) {
+    layered(ctx, L_SHAMAN, r, t, v, false);
   }
 
   function plate(ctx, x, y, w, h, fill) {
@@ -704,37 +790,45 @@
   }
 
   // Blitzgolem: Panzerplatten aus Gewitterstein, leuchtende Adern, Entladungen zwischen den Fäusten
+  // Fäuste (live, schwingen) liegen weder auf Kopf, Adern noch Augen → nach dem festen Teil; Reihenfolge Schulter → Faust bleibt
+  const L_STORM_GOLEM = {
+    motion(ctx, r, t) {
+      ctx.rotate(Math.sin(t * 3) * 0.05);
+    },
+    body(ctx, r, v) {
+      plate(ctx, -r * 0.15, 0, r * 0.8, r * 0.95, v.body); // Rumpf
+      for (const s of [-1, 1]) plate(ctx, -r * 0.05, s * r * 0.92, r * 0.48, r * 0.36, '#544f80'); // Schulterplatten
+      plate(ctx, r * 0.42, 0, r * 0.36, r * 0.36, '#9691c4'); // Kopf
+      ctx.beginPath(); // Blitzadern
+      ctx.moveTo(-r * 0.8, -r * 0.35);
+      ctx.lineTo(-r * 0.45, -r * 0.5);
+      ctx.lineTo(-r * 0.4, -r * 0.1);
+      ctx.lineTo(0, -r * 0.3);
+      ctx.moveTo(-r * 0.8, r * 0.4);
+      ctx.lineTo(-r * 0.5, r * 0.2);
+      ctx.lineTo(-r * 0.3, r * 0.55);
+      ctx.lineTo(0, r * 0.4);
+      ctx.moveTo(-r * 0.25, -r * 1.0);
+      ctx.lineTo(r * 0.05, -r * 0.85);
+      ctx.moveTo(-r * 0.25, r * 1.0);
+      ctx.lineTo(r * 0.05, r * 0.85);
+      strokeZap(ctx, v.accent, 2);
+      eyes(ctx, r * 0.6, r * 0.16, Math.max(2, r * 0.09), v.eyes);
+    },
+    over(ctx, r, t, v) {
+      const swing = Math.sin(t * 4) * r * 0.08;
+      ctx.lineJoin = 'miter'; // wie vorher: Fäuste vor den Adern (strokeZap setzt 'round'), Entladung danach
+      for (let s = -1; s <= 1; s += 2) plate(ctx, r * 0.72 + s * swing, s * r * 0.98, r * 0.34, r * 0.3, '#8d88bd'); // Fäuste
+      ctx.lineJoin = 'round';
+      ctx.beginPath(); // Entladung zwischen den Fäusten
+      zap(ctx, r * 0.95, -r * 0.8, r * 0.95, r * 0.8, r * 0.22, t);
+      ctx.strokeStyle = v.eyes;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    },
+  };
   function drawStormGolem(ctx, r, t, v) {
-    ctx.save();
-    ctx.rotate(Math.sin(t * 3) * 0.05);
-    const swing = Math.sin(t * 4) * r * 0.08;
-    plate(ctx, -r * 0.15, 0, r * 0.8, r * 0.95, v.body); // Rumpf
-    for (const s of [-1, 1]) {
-      plate(ctx, -r * 0.05, s * r * 0.92, r * 0.48, r * 0.36, '#544f80'); // Schulterplatten
-      plate(ctx, r * 0.72 + s * swing, s * r * 0.98, r * 0.34, r * 0.3, '#8d88bd'); // Fäuste
-    }
-    plate(ctx, r * 0.42, 0, r * 0.36, r * 0.36, '#9691c4'); // Kopf
-    ctx.beginPath(); // Blitzadern
-    ctx.moveTo(-r * 0.8, -r * 0.35);
-    ctx.lineTo(-r * 0.45, -r * 0.5);
-    ctx.lineTo(-r * 0.4, -r * 0.1);
-    ctx.lineTo(0, -r * 0.3);
-    ctx.moveTo(-r * 0.8, r * 0.4);
-    ctx.lineTo(-r * 0.5, r * 0.2);
-    ctx.lineTo(-r * 0.3, r * 0.55);
-    ctx.lineTo(0, r * 0.4);
-    ctx.moveTo(-r * 0.25, -r * 1.0);
-    ctx.lineTo(r * 0.05, -r * 0.85);
-    ctx.moveTo(-r * 0.25, r * 1.0);
-    ctx.lineTo(r * 0.05, r * 0.85);
-    strokeZap(ctx, v.accent, 2);
-    ctx.beginPath(); // Entladung zwischen den Fäusten
-    zap(ctx, r * 0.95, -r * 0.8, r * 0.95, r * 0.8, r * 0.22, t);
-    ctx.strokeStyle = v.eyes;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    eyes(ctx, r * 0.6, r * 0.16, Math.max(2, r * 0.09), v.eyes);
-    ctx.restore();
+    layered(ctx, L_STORM_GOLEM, r, t, v, false);
   }
 
   // Gewitterwolke: geballte Wolke mit Wetterleuchten im Inneren und finsterem Blick
@@ -752,31 +846,42 @@
     ctx.fill();
   }
 
-  function drawThunderCloud(ctx, r, t, v) {
-    ctx.beginPath();
-    for (let k = 0; k < 3; k++) { // Blitze rund um die Wolke
-      const a = 0.8 + (TAU * k) / 3 + Math.sin(t + k) * 0.3;
-      zap(ctx, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * r * 1.65, Math.sin(a) * r * 1.65, r * 0.2, t + k * 3);
-    }
-    ctx.strokeStyle = '#ffe98a';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    const flash = Math.max(0, Math.sin(t * 5) * Math.sin(t * 13));
-    puffs(ctx, r, t, 2.5, 0, 1, '#141a2c'); // dunkler Rand, dann Ballen in zwei Tönen
-    puffs(ctx, r, t, 0, 0, 2, '#4a5880');
-    puffs(ctx, r, t, 0, 1, 2, v.body);
-    circle(ctx, -r * 0.45, -r * 0.2, r * 0.42, hexAlpha(v.accent, 0.6));
-    circle(ctx, -r * 0.15, r * 0.4, r * 0.3, hexAlpha(v.accent, 0.5));
-    if (flash > 0.05) puffs(ctx, r, t, 0, 0, 1, hexAlpha('#b7a2ff', flash * 0.6)); // Wetterleuchten
-    for (const s of [-1, 1]) { // finstere Augen
+  // Ballen atmen mit sin(2t) → der feste Teil wiederholt sich alle π s: im Bild-Cache als 16 Phasen (Schritt ≤ 0,02 r)
+  const L_THUNDER_CLOUD = {
+    phases: { period: Math.PI, count: 16 },
+    under(ctx, r, t) {
       ctx.beginPath();
-      ctx.moveTo(r * 0.85, s * r * 0.12);
-      ctx.lineTo(r * 0.4, s * r * 0.5);
-      ctx.lineTo(r * 0.42, s * r * 0.16);
-      ctx.closePath();
+      for (let k = 0; k < 3; k++) { // Blitze rund um die Wolke
+        const a = 0.8 + (TAU * k) / 3 + Math.sin(t + k) * 0.3;
+        zap(ctx, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * r * 1.65, Math.sin(a) * r * 1.65, r * 0.2, t + k * 3);
+      }
+      ctx.strokeStyle = '#ffe98a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    },
+    body(ctx, r, v, t) {
+      puffs(ctx, r, t, 2.5, 0, 1, '#141a2c'); // dunkler Rand, dann Ballen in zwei Tönen
+      puffs(ctx, r, t, 0, 0, 2, '#4a5880');
+      puffs(ctx, r, t, 0, 1, 2, v.body);
+      circle(ctx, -r * 0.45, -r * 0.2, r * 0.42, hexAlpha(v.accent, 0.6));
+      circle(ctx, -r * 0.15, r * 0.4, r * 0.3, hexAlpha(v.accent, 0.5));
+    },
+    over(ctx, r, t, v) {
+      const flash = Math.max(0, Math.sin(t * 5) * Math.sin(t * 13));
+      if (flash > 0.05) puffs(ctx, r, t, 0, 0, 1, hexAlpha('#b7a2ff', flash * 0.6)); // Wetterleuchten
       ctx.fillStyle = v.eyes;
-      ctx.fill();
-    }
+      for (let s = -1; s <= 1; s += 2) { // finstere Augen
+        ctx.beginPath();
+        ctx.moveTo(r * 0.85, s * r * 0.12);
+        ctx.lineTo(r * 0.4, s * r * 0.5);
+        ctx.lineTo(r * 0.42, s * r * 0.16);
+        ctx.closePath();
+        ctx.fill();
+      }
+    },
+  };
+  function drawThunderCloud(ctx, r, t, v) {
+    layered(ctx, L_THUNDER_CLOUD, r, t, v, false);
   }
 
   // Kantiger Felsbrocken (Vieleck mit festem Versatz je seed)
@@ -1107,6 +1212,132 @@
     aeryx: drawAeryx,
   };
 
+  // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
+  // Formen mit Ebenen (L_*): der feste Teil (body) wird je Aussehen (def.visual), Radius und ggf. Phase einmal in doppelter
+  // Auflösung vorgezeichnet, auf den sichtbaren Rand zugeschnitten und danach nur noch mit drawImage gesetzt (gedreht wie
+  // vorher). Messung C Teil 3b: ein Umriss kostet beim Software-Rastern ≈ 5,5 µs, ein gedrehtes Bild ≈ 3 µs + 7 ns je Pixel –
+  // deshalb eng zuschneiden, und Formen ohne viele Umrisse (Windgeist) bleiben live. Bosse, Mini-Bosse und Hindernisse werden
+  // immer live gezeichnet. Obergrenze SPRITE_MAX Bilder; danach wird der Cache geleert (neu aufgebaut bei Bedarf).
+  const LAYERS = {
+    blob: L_BLOB, humanoid: L_HUMANOID, quadruped: L_QUADRUPED, spider: L_SPIDER, winged: L_WINGED, golem: L_GOLEM,
+    demon: L_DEMON, sparkImp: L_SPARK_IMP, stormHarpy: L_STORM_HARPY, shaman: L_SHAMAN, stormGolem: L_STORM_GOLEM,
+    thunderCloud: L_THUNDER_CLOUD,
+  };
+  const SPRITE_MAX = 160;
+  const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
+  const spriteRows = new Map();      // def.visual → Map(Schlüssel → Canvas)
+  let spriteCount = 0;
+  let scratch = null, scratchCtx = null; // Arbeitsfläche zum Zuschneiden (nur beim Aufbau, nie je Bild)
+
+  function phaseOf(L, t) {
+    const p = L.phases;
+    const u = (t % p.period + p.period) % p.period;
+    return Math.min(p.count - 1, Math.floor((u / p.period) * p.count));
+  }
+
+  // Festen Teil vorzeichnen und zuschneiden → Canvas mit ox/oy/w/h (Lage in Formkoordinaten); w = 0: nichts sichtbar
+  function buildSprite(L, r, v, t) {
+    const sc = kit.SPRITE_SCALE;
+    const ext = Math.ceil(r * 2.6 + SPRITE_PAD);
+    const size = ext * 2 * sc;
+    if (!scratch) {
+      scratch = document.createElement('canvas');
+      scratchCtx = scratch.getContext('2d', { willReadFrequently: true });
+    }
+    if (scratch.width < size) scratch.width = scratch.height = size;
+    const g = scratchCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, size, size);
+    g.save();
+    g.setTransform(sc, 0, 0, sc, ext * sc, ext * sc);
+    L.body(g, r, v, t);
+    g.restore();
+    const data = g.getImageData(0, 0, size, size).data;
+    let x0 = size, y0 = size, x1 = -1, y1 = -1;
+    for (let y = 0; y < size; y++) {
+      const row = y * size * 4;
+      for (let x = 0; x < size; x++) {
+        if (data[row + x * 4 + 3] === 0) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        y1 = y;
+      }
+    }
+    const c = document.createElement('canvas');
+    if (x1 < 0) { c.width = c.height = 0; c.w = 0; return c; }
+    c.width = x1 - x0 + 1;
+    c.height = y1 - y0 + 1;
+    c.getContext('2d').drawImage(scratch, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+    c.ox = x0 / sc - ext;
+    c.oy = y0 / sc - ext;
+    c.w = c.width / sc;
+    c.h = c.height / sc;
+    return c;
+  }
+
+  function spriteFor(L, r, v, t) {
+    const phase = L.phases ? phaseOf(L, t) : 0;
+    const key = Math.round(r * 2) * 64 + phase; // Radius auf 0,5 px, bis 64 Phasen
+    let row = spriteRows.get(v);
+    let c = row ? row.get(key) : undefined;
+    if (c) return c;
+    if (spriteCount >= SPRITE_MAX) {
+      clearSprites();
+      row = undefined;
+    }
+    if (!row) spriteRows.set(v, (row = new Map()));
+    c = buildSprite(L, r, v, L.phases ? (phase * L.phases.period) / L.phases.count : 0);
+    row.set(key, c);
+    spriteCount++;
+    return c;
+  }
+
+  function clearSprites() {
+    spriteRows.clear();
+    spriteCount = 0;
+  }
+
+  // Ebenen zeichnen: cached = fester Teil als Bild (nur im Spiel), sonst live (Detailstufe, Bosse, SHAPES)
+  function layered(ctx, L, r, t, v, cached) {
+    if (L.motion) {
+      ctx.save();
+      L.motion(ctx, r, t);
+    }
+    if (L.under) L.under(ctx, r, t, v);
+    if (L.base) {
+      if (cached) layered(ctx, LAYERS[L.base], r, t, v, true);
+      else SHAPES[L.base](ctx, r, t, v);
+    } else if (cached) {
+      const c = spriteFor(L, r, v, t);
+      if (c.w > 0) ctx.drawImage(c, c.ox, c.oy, c.w, c.h);
+    } else {
+      L.body(ctx, r, v, t);
+    }
+    if (L.over) L.over(ctx, r, t, v);
+    if (L.motion) ctx.restore();
+  }
+
+  // Form eines Gegners im Spiel (Ursprung = Gegnermitte, +x = Blickrichtung)
+  function drawShape(ctx, def, r, t) {
+    const v = def.visual;
+    const L = LAYERS[v.shape];
+    if (!L || pen || def.category === 'boss' || def.category === 'miniboss' || def.prop) SHAPES[v.shape](ctx, r, t, v);
+    else layered(ctx, L, r, t, v, true);
+  }
+
+  // Bilder vorab erzeugen (Start/Weltwechsel statt im ersten Kampfbild): alle normalen Gegner mit Ebenen-Form
+  function prewarm(enemies) {
+    for (const id in enemies) {
+      const d = enemies[id];
+      let L = LAYERS[d.visual.shape];
+      if (!L || d.category === 'boss' || d.category === 'miniboss' || d.prop) continue;
+      if (L.base) L = LAYERS[L.base]; // Schamane: fester Teil = Gestalt (humanoid) mit seinem Aussehen
+      const n = L.phases ? L.phases.count : 1;
+      for (let k = 0; k < n; k++) spriteFor(L, d.radius, d.visual, n > 1 ? ((k + 0.5) * L.phases.period) / n : 0);
+    }
+  }
+
   // Detailstufe für große Ansichten (Verbündete auf dem Titelbildschirm), Blick in +x = zum Betrachter
   function drawDetail(ctx, shape, r, t, v) {
     G.equipmentLook.withDetail((tools) => {
@@ -1157,7 +1388,7 @@
       ctx.scale(s, s);
     }
     ctx.rotate(e.facing);
-    SHAPES[v.shape](ctx, r, e.animTime, v);
+    drawShape(ctx, def, r, e.animTime);
     ctx.restore();
     ctx.globalAlpha = 1;
 
@@ -1188,7 +1419,6 @@
   // d = Eintrag aus enemySystem.dying: { def, x, y, r, facing, t }
   function drawDying(ctx, d, k) {
     if (k >= 1) return;
-    const v = d.def.visual;
     const a0 = ctx.globalAlpha;
     ctx.save();
     ctx.translate(d.x, d.y);
@@ -1196,7 +1426,7 @@
     ctx.scale(s, s);
     ctx.globalAlpha = a0 * (1 - k) * (1 - k);
     ctx.rotate(d.facing);
-    SHAPES[v.shape](ctx, d.r, d.t, v);
+    drawShape(ctx, d.def, d.r, d.t);
     ctx.restore();
     ctx.globalAlpha = a0;
     if (k < 0.5) kit.hitFlash(ctx, d.x, d.y, d.r * s, 1 - k * 2, flashRings-- <= 0);
@@ -1509,7 +1739,7 @@
   }
 
   G.enemyVisuals = Object.freeze({
-    SHAPES, drawDetail, draw, drawDying, beginFrame, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    SHAPES, drawDetail, drawShape, prewarm, clearSprites, draw, drawDying, beginFrame, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
     zap, strokeZap, // Blitzpfade (auch für Stromwände in worldHazards)
   });
 })();

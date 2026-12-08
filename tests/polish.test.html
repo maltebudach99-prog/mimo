@@ -444,9 +444,10 @@
     });
 
     // ---------- Spielgefühl (0.5 C Teil 3) ----------
-    await test('Treffer-Stopp: Obergrenze, Pause danach, abschaltbar', () => {
+    await test('Treffer-Stopp: Obergrenze, Mindestabstand 1 s, abschaltbar', () => {
       const cfg = G.artStyle.feel.hitStop;
       const h = new G.HitStop();
+      assert(cfg.gap >= 1, `Mindestabstand ${cfg.gap} s`);
       assert(h.request(1) && Math.abs(h.remaining - cfg.cap) < 1e-9, 'Obergrenze');
       assert(!h.request(cfg.heavy), 'zweiter Stopp während des ersten');
       let frozen = 0;
@@ -454,37 +455,68 @@
       assert(frozen === Math.ceil(cfg.cap * 60 - 1e-9), `angehalten: ${frozen} Schritte`);
       h.clear();
       assert(h.request(cfg.heavy), 'nach clear() gesperrt');
-      for (let i = 0; i < 6; i++) h.tick(1 / 60); // Stopp vorbei, Pause läuft noch
-      assert(!h.active && !h.request(cfg.heavy), 'Pause danach fehlt');
-      for (let i = 0; i < 30; i++) h.tick(1 / 60);
-      assert(h.request(cfg.heavy), 'nach der Pause gesperrt');
+      const gapTicks = Math.round(cfg.gap * 60);
+      for (let i = 0; i < gapTicks - 1; i++) h.tick(1 / 60); // Stopp vorbei, Mindestabstand läuft noch
+      assert(!h.active && !h.request(cfg.boss), 'Mindestabstand fehlt (auch für Boss-Phase/Ultimative)');
+      h.tick(1 / 60);
+      assert(h.request(cfg.heavy), 'nach dem Mindestabstand gesperrt');
       h.clear();
       h.enabled = false;
       assert(!h.request(cfg.boss) && !h.tick(1 / 60), 'abgeschaltet trotzdem Stopp');
-      return `${cfg.heavy}/${cfg.boss} s, höchstens ${cfg.cap} s, Pause ${cfg.cooldown} s`;
+      return `${cfg.heavy}/${cfg.boss} s, höchstens ${cfg.cap} s, Mindestabstand ${cfg.gap} s`;
     });
 
-    await test('Treffer-Stopp nur bei schweren Einzeltreffern (Krit ≥ 25 %), nie Dauerschaden, Talente, Verbündete', () => {
+    // Gegner mit 100 Leben; kind: Kategorie oder 'affixed' (normaler Gegner, entfesselt)
+    function stopEnv() {
       const p = makePlayer('warrior', makeInv('warrior'));
       p.setPosition(500, 500);
       const combat = new G.CombatSystem(G.config.combat, { width: 4096, height: 4096 });
       combat.setPlayer(p);
       const h = (combat.hitStop = new G.HitStop());
-      const def = Object.values(G.enemies).find((d) => d.category === 'normal');
-      const hit = (opts, dmg) => {
-        h.clear();
+      const enemy = (kind) => {
+        const def = Object.values(G.enemies).find((d) => d.category === (kind === 'affixed' ? 'normal' : kind));
         const e = new G.Enemy(); e.spawn(def, 540, 500, { hpMult: 1, damageMult: 1, rewardMult: 1 });
         e.maxHp = e.hp = 100;
-        combat.dealDamage(e, dmg, Object.assign({ critChance: 0, critMultiplier: 2 }, opts));
+        if (kind === 'affixed') { e.affixCount = 1; e.affixSymbols = ['fast']; }
+        return e;
+      };
+      return { combat, h, enemy };
+    }
+
+    await test('Treffer-Stopp nur bei schweren Einzeltreffern (Krit ≥ 25 %) gegen Elite/Entfesselte/Bosse, nie Dauerschaden, Talente, Verbündete', () => {
+      const { combat, h, enemy } = stopEnv();
+      const hit = (opts, dmg, kind = 'elite') => {
+        h.clear();
+        combat.dealDamage(enemy(kind), dmg, Object.assign({ critChance: 0, critMultiplier: 2 }, opts));
         return h.active;
       };
-      assert(hit({ guaranteedCrit: true, source: 'basic' }, 20), 'schwerer Krit (40 %) ohne Stopp');
+      assert(hit({ guaranteedCrit: true, source: 'basic' }, 20), 'schwerer Krit (40 %) gegen Elite ohne Stopp');
       assert(hit({ guaranteedCrit: true, source: 'ability' }, 20), 'Fähigkeit ohne Stopp');
+      assert(hit({ guaranteedCrit: true, source: 'basic' }, 20, 'affixed'), 'Entfesselter ohne Stopp');
+      assert(hit({ guaranteedCrit: true, source: 'basic' }, 20, 'miniboss') && hit({ guaranteedCrit: true, source: 'basic' }, 20, 'boss'), 'Mini-Boss/Boss ohne Stopp');
+      assert(!hit({ guaranteedCrit: true, source: 'basic' }, 20, 'normal'), 'normaler Gegner stoppt (spätes Spiel: dauernd)');
       assert(!hit({ guaranteedCrit: true, source: 'basic' }, 10), 'Krit unter 25 % stoppt');
       assert(!hit({ source: 'basic' }, 60), 'Treffer ohne Krit stoppt');
       assert(!hit({ guaranteedCrit: true, source: 'ability', repeat: true }, 20), 'Dauerschaden stoppt');
       assert(!hit({ guaranteedCrit: true, source: 'talent', noProc: true }, 20), 'Talent stoppt');
       assert(!hit({ guaranteedCrit: true, source: 'ally', noProc: true }, 20), 'Verbündeter stoppt');
+    });
+
+    await test('Treffer-Stopp-Takt: viele Krit-Kills (Elite, Entfesselte) in kurzer Zeit → höchstens ein Stopp je Sekunde', () => {
+      const { combat, h, enemy } = stopEnv();
+      const DT = 1 / 60, starts = [];
+      h.clear();
+      for (let i = 0; i < 60 * 6; i++) { // 6 s, je Logik-Schritt zwei Krit-Kills + jede halbe Sekunde ein Boss-Phasenwechsel
+        const was = h.active;
+        combat.dealDamage(enemy(i % 2 ? 'elite' : 'affixed'), 1000, { guaranteedCrit: true, critMultiplier: 2, source: 'basic' });
+        combat.dealDamage(enemy('elite'), 1000, { guaranteedCrit: true, critMultiplier: 2, source: 'ability' });
+        if (i % 30 === 0) h.request(G.artStyle.feel.hitStop.boss);
+        if (!was && h.active) starts.push(i * DT);
+        h.tick(DT);
+      }
+      for (let k = 1; k < starts.length; k++) assert(starts[k] - starts[k - 1] >= G.artStyle.feel.hitStop.gap - 1e-9, `Stopps ${starts[k - 1].toFixed(2)} s und ${starts[k].toFixed(2)} s zu dicht`);
+      assert(starts.length >= 5 && starts.length <= 6, `${starts.length} Stopps in 6 s`);
+      return `${starts.length} Stopps in 6 s bei 720 Krit-Kills`;
     });
 
     await test('Einstellung Treffer-Stopp: Standard an, ältere Einstellungen ohne Wert → an, wird gespeichert', () => {

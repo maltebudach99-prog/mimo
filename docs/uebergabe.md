@@ -1,4 +1,4 @@
-# Übergabe – Stand 08.12.2026
+# Übergabe – Stand 08.12.2026 (C Teil 3b)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
@@ -34,7 +34,21 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe C Teil 3 – FERTIG, wartet auf Abnahme (08.12.2026, Commit „0.5 Etappe C Teil 3: Spielgefühl“)
+## Etappe C Teil 3b – FERTIG, wartet auf Abnahme (08.12.2026, Commit „0.5 Etappe C Teil 3b: schnelleres Gegner-Zeichnen“)
+- Entscheidung des Nutzers: Option 1 (Gegner-Zeichnen schneller), Grenze 12 ms und Messszenario unverändert, Test nicht aufgeweicht.
+- Messung vorher (Median 5 Läufe, 80 Gegner + Aeryx Phase 3, 1280 × 720, Hoch): ohne neue Effekte 11,84 ms, mit 12,58 ms. Teuerste
+  Stellen: 1. Formen normaler Gegner 6,8 ms (Details 5,2), 2. Weltgefahren/Aeryx-Muster 1,85 ms, 3. Warnungen 1,47 ms.
+- Umbau: Formen-Bilder (`enemyVisuals.js`: Ebenen `L_*`, `drawShape`, Cache max. 160, `prewarm`/`clearSprites`; Doku `docs/technik.md`
+  Abschnitt 9 „Formen-Bilder“). Nachher (zwei Messreihen): ohne 9,28–9,32 ms, mit 10,14–10,43 ms (Ziele ≤ 10 / ≤ 11 erreicht); `worlds.test` 9,65 / 10,50 ms.
+  Bosse, Warnungen, Entfesselt-Ring/Symbole, Lebensbalken bleiben live. Gewitterwolke: Atmen in 16 Phasen (≤ 0,02 r) – im Spiel ansehen.
+- Treffer-Stopp-Takt: Mindestabstand 1 s für alle Auslöser (`feel.hitStop.gap`), Krit-Stopp nur gegen Elite/Entfesselte/Mini-Bosse/
+  Bosse (`G.HitStop.tough`, `critOn`); Test „Treffer-Stopp-Takt“ in `polish`.
+- Bild `Ausgaben/0.5-c3b-vorher-nachher.png` (art-director: bestanden). Messwerkzeuge `Ausgaben/messung/bench.ps1` + `*-bench.html`,
+  `vergleich.html` (alter Stand `alt/enemyVisuals-alt.js`). Patchnotes: Treffer-Stopp-Eintrag angepasst, „Flüssigeres Bild“ neu.
+- Tests: 13 Seiten 358/359 im Sammellauf; einziger Fehler release „Schweife fehlen“ (Echtzeit-Schleife) – allein 3× grün (27/27), vermutlich Last. Übungspuppe löst keinen Krit-Stopp mehr aus (kein Gegnertyp).
+- **Nächster Schritt:** Abnahme, dann Etappe C Teil 4 (Talentbäume, Meisterschaft, Balance).
+
+## Etappe C Teil 3 – abgenommen bis auf den Leistungstest (Nutzer, 08.12.2026; erledigt mit Teil 3b) (Commit „0.5 Etappe C Teil 3: Spielgefühl“)
 - Punkt 0: angefangene Geistenergie bleibt beim Verbrauchen erhalten (`spiritTails.spend`, Test in `abilities`); Erwachen-Fuchsgestalt
   neu (×1,6, breiter Körper, Fuchskopf, 205°-Fächer, Schweife 56 % deckend) – **vom Nutzer freigegeben** (`Ausgaben/0.5-c3-erwachen-vorher-nachher.png`).
   Balance Geistkugel/Erwachen bewusst nicht angefasst (Teil 4).
@@ -47,11 +61,11 @@ geschafft!“); nicht gebaut.
   1 Muss-Fund behoben (Dauer-Fähigkeit löste Treffer-Stopp aus), redakteur Patchnotes eingetragen.
 - Bilder: `Ausgaben/0.5-c3-licht.png`, `-treffer-pinsel.png`, `-tod.png`, `-spuren.png`, `-erwachen-vorher-nachher.png`.
   Bildskripte: Scratchpad-Sitzung 021920931780 (`run-c3.js`, `compose.ps1`) über `Ausgaben/messung/shot.ps1`.
-- **OFFEN – Entscheidung des Nutzers (Leistung):** Messung 80 Gegner + Aeryx Phase 3, 1280×720, Hoch (`worlds.test`, neuer Test
+- **Leistung (gelöst in Teil 3b):** Messung 80 Gegner + Aeryx Phase 3, 1280×720, Hoch (`worlds.test`, neuer Test
   „Leistung: Spielgefühl auf Hoch“): ohne neue Effekte schon 11,5–12,1 ms, mit 12,5–13,3 ms (+≈1 ms nach Budgetsenkung: Lichter 1/5/8,
   Funken 4/6/10, Ringe 0/4/6, Abdunklung 0,6 → 0,2 ms). Test ist deshalb rot. Ein Aufweichen des Testkriteriums wurde nicht gemacht.
   Optionen: Gegner-Zeichnen (Grundlast) optimieren, Budgets weiter senken, Messszenario/Grenze anpassen – nur nach Zustimmung.
-- **Nächster Schritt:** Abnahme durch den Nutzer + Entscheidung Leistung, dann Etappe C Teil 4 (Talentbäume, Meisterschaft, Balance).
+- Entscheidung Leistung: Option 1 (siehe Teil 3b).
 
 ## Etappe C Teil 2 – abgenommen (Nutzer, 08.12.2026; Commit „0.5 Etappe C Teil 2: Mondbann, Geistkugel und Erwachen“)
 - Teil 1 vom Nutzer abgenommen („Füchsin so abgenommen“). Beschlüsse 0a–0d umgesetzt: Namen bleiben, Geistglut `healMax` 0,010,

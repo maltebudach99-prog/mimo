@@ -152,6 +152,17 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
 - **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe/Ringe nur in Sprites), Zustand des Canvas
   zurücksetzen (`globalAlpha` des Aufrufers übernehmen; `lineCap`/`lineJoin`/Mischmodus zurück), nur zeichnen, nie Zustand verändern.
 - **Gegnerschatten** (seit C Teil 3): `enemyVisuals.draw` nutzt `drawKit.shadow` (gleiche Maße wie vorher, `artStyle.shadow`).
+- **Formen-Bilder (seit C Teil 3b, Leistung):** normale Gegnerformen sind in Ebenen zerlegt (`L_*` in `enemyVisuals.js`: `motion` =
+  Bewegung der ganzen Form, `under`/`over` = bewegte Teile live, `body` = fester Teil, `base` = Grundgestalt, `phases` = fester Teil
+  wiederholt sich periodisch, nur Gewitterwolke 16 Phasen je π s). `drawShape(ctx, def, r, t)` setzt `body` als Bild (doppelte
+  Auflösung `drawKit.SPRITE_SCALE`, beim Aufbau per `getImageData` auf den sichtbaren Rand zugeschnitten – nur beim Aufbau, nie je
+  Bild), Schlüssel `def.visual` + Radius (0,5 px) + Phase, höchstens `SPRITE_MAX` 160 Bilder (danach Cache leeren). Bosse, Mini-Bosse,
+  Hindernisse und die Detailstufe (`pen`) zeichnen live über `SHAPES` (dieselben Ebenen). `prewarm(G.enemies)` beim Start,
+  `clearSprites()` bei Wechsel von Effektqualität/Pixeldichte (`main.js`). Neue Form: Ebenen nur, wenn sie viele Umrisse hat
+  (Messung: Umriss ≈ 5,5 µs, Füllung ≈ 2 µs, gedrehtes Bild ≈ 3 µs + 7 ns je Pixel) – Windgeist bleibt deshalb live. Fester Teil hinter
+  einen bewegten rücken nur, wenn sie sich nicht überlappen; Canvas-Zustand (lineJoin/lineCap) in `under`/`over` selbst setzen.
+  Messwerkzeuge (nur lokal): `Ausgaben/messung/zeichnen-bench.html` (Aufschlüsselung je Abschnitt), `formen-bench.html` (µs je
+  Form), `vergleich.html` (Vorher/Nachher-Bild gegen `alt/enemyVisuals-alt.js`), Start über `Ausgaben/messung/bench.ps1`.
 - **Geistfüchsin (eingebaut C Teil 1):** `DRAWERS.foxspirit` in `classVisuals.js` (`drawFoxSpirit(ctx, def, r, progress, swing,
   look, gear)`, inkl. `awakenScale` und Atmen), Bodenebene `GROUND_DRAWERS` (`drawGround`: Schein, Zeichenkreis ab 9 Schweifen,
   Schatten) über `player.renderGround` unter den Gegnern. `player.foxLook` (Schweife, `grow`, `swing`, `moving`, `time`, `awaken`;
@@ -162,9 +173,11 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   Fuchsgestalt (C Teil 3, vom Nutzer freigegeben): `foxAwakened` nach Entwurf `awakened()`, `fox.awakenScale` 1,6, `fox.awaken`
   (Versatz, Schweifansatz an der Hüfte, Schweiflänge), `fox.flame.spread` 205° (fester Fächer).
 - **Spielgefühl (eingebaut C Teil 3, Werte in `artStyle.feel`, Budget je Effektqualität `low/medium/high`):**
-  - **Treffer-Stopp** `js/core/hitStop.js` (`G.HitStop`): `request(s)` (gekappt auf `feel.hitStop.cap`, danach `cooldown` Pause),
+  - **Treffer-Stopp** `js/core/hitStop.js` (`G.HitStop`): `request(s)` (gekappt auf `feel.hitStop.cap`; Mindestabstand `gap` 1 s
+    von Beginn zu Beginn, gilt für alle Auslöser → höchstens ein Stopp je Sekunde, seit C Teil 3b),
     `tick(dt)` → true = Spielwelt anhalten. `main.js update()` springt dann nach `camera.update`/`waveHud.update` zurück (Eingaben
-    bleiben gepuffert), `render` zeichnet mit alpha 1. Auslöser: `combat.dealDamage` bei Krit ≥ `critShare` × Gegnerleben, nur
+    bleiben gepuffert), `render` zeichnet mit alpha 1. Auslöser: `combat.dealDamage` bei Krit ≥ `critShare` × Gegnerleben gegen zähe
+    Ziele (`G.HitStop.tough`: Kategorie in `feel.hitStop.critOn` = Elite/Mini-Boss/Boss oder Entfesselt; normale Gegner nie), nur
     `source` 'basic'/'ability' ohne `noProc`/`repeat`; Ultimative (`abilities.onCast`), Boss-Phase (`onBossPhase`, `feel.hitStop.boss`).
     Dauerschaden: DoT läuft in `enemyAI` direkt über `e.hp`; Puls/Flächen-Ticks/Strahl rufen `abilities._repeatOpts` (`opts.repeat`).
     Einstellung `hitStop` (Standard an, `settingsDefaults`; fehlt in alten Ständen → Standard, keine Migration nötig).
@@ -186,7 +199,9 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
 - **Messen:** jede Stufe gegen volles Spielfeld im Leistungstest von `tests/worlds.test.html` (Grenze 12 ms); `getImageData` je
   Bild nur in Tests, nie im Spiel. Messung C Teil 3 (Aeryx Phase 3 + 79 Gegner, Schattenreich-Boden, 1280 × 720, Hoch): ohne neue
   Effekte 11,5–12,1 ms, mit 12,5–13,3 ms (Mehrkosten ≈ 1 ms nach Budgetsenkung: Lichter 1/5/8, Funken 4/6/10, Ringe 0/4/6;
-  Abdunklung als Sprite in Zielgröße 0,6 → 0,2 ms). Die Grundlast liegt bei 80 Gegnern schon an der Grenze (Entscheidung beim Nutzer).
+  Abdunklung als Sprite in Zielgröße 0,6 → 0,2 ms). C Teil 3b (Formen-Bilder, Median aus 5 Läufen, Grenze/Szenario unverändert):
+  ohne neue Effekte 11,84 → 9,28–9,32 ms, mit 12,58 → 10,14–10,43 ms. Aufschlüsselung vorher: Formen normaler Gegner 6,8 ms (davon Details
+  5,2), Weltgefahren/Aeryx-Muster 1,85, Warnungen 1,47, Boss-Form 0,74, Schatten 0,67, Lebensbalken/Ring/Aufblitzen je ≤ 0,23.
 
 ## 10. Veröffentlichen & Hosting
 - Veröffentlichen: GitHub Pages, Repo `maltebudach99-prog/mimo`, Adresse https://mimofantasy.de/ (Custom Domain, Datei `CNAME`; DNS bei IONOS: A/AAAA `@` auf GitHub Pages, CNAME `www` → `maltebudach99-prog.github.io`, TXT `_github-pages-challenge-maltebudach99-prog` zur Verifizierung). Altes Repo `magierballerung` = nur Umzugsseite (`publish.ps1 -MovePage`, nie Custom Domain). Hochladen mit `publish.ps1` (nur gh CLI, kein Git nötig; lädt nur geänderte Dateien als ein Commit hoch, löscht online nichts) – siehe Release-Regeln. Linkvorschau-Bild: `assets/preview.jpg` (klein halten, < 300 KB für WhatsApp).

@@ -496,5 +496,6 @@
   G.drawKit = Object.freeze({
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
+    SPRITE_SCALE, // Auflösung aller vorgezeichneten Bilder (auch Gegnerformen, enemyVisuals)
   });
 })();

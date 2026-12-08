@@ -192,8 +192,11 @@
       }
       if (crit && amount >= (target.maxHp || Infinity) * G.artStyle.feel.hitStop.critShare) {
         if (this.camera) this.camera.shake(0.12);
-        // Treffer-Stopp nur für eigene Einzeltreffer (Normalangriff, Fähigkeit), nie Dauerschaden/Talente/Verbündete
-        if (this.hitStop && !opts.noProc && !opts.repeat && (opts.source === 'basic' || opts.source === 'ability')) this.hitStop.request(G.artStyle.feel.hitStop.heavy);
+        // Treffer-Stopp nur für eigene Einzeltreffer (Normalangriff, Fähigkeit) gegen zähe Ziele (G.HitStop.tough),
+        // nie Dauerschaden/Talente/Verbündete
+        if (this.hitStop && !opts.noProc && !opts.repeat && (opts.source === 'basic' || opts.source === 'ability') && G.HitStop.tough(target)) {
+          this.hitStop.request(G.artStyle.feel.hitStop.heavy);
+        }
       }
       const killed = wasAlive && !target.isAlive();
       if (pl && !opts.noProc) {

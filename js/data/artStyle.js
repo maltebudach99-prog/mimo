@@ -88,9 +88,10 @@
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
       flashRings: { low: 0, medium: 4, high: 6 }, // Ringe beim Aufblitzen je Bild (Fläche immer; Leistung bei 80 Gegnern)
-      // Treffer-Stopp: nur schwere Treffer (Krit ≥ critShare × Gegnerleben, Boss-Phase, Ultimative), nie Dauerschaden.
-      // Friert nur die Spielwelt ein; Obergrenze cap je Stopp, danach cooldown Pause. Einstellung „hitStop“.
-      hitStop: { heavy: 0.05, boss: 0.08, cap: 0.1, cooldown: 0.25, critShare: 0.25 },
+      // Treffer-Stopp: nur schwere Treffer (Krit ≥ critShare × Gegnerleben gegen zähe Ziele = critOn oder Entfesselte,
+      // Boss-Phase, Ultimative), nie Dauerschaden. Friert nur die Spielwelt ein; Obergrenze cap je Stopp, Mindestabstand gap
+      // (Beginn zu Beginn, gilt für alle Auslöser → höchstens ein Stopp je Sekunde; C Teil 3b). Einstellung „hitStop“.
+      hitStop: { heavy: 0.05, boss: 0.08, cap: 0.1, gap: 1, critShare: 0.25, critOn: ['elite', 'miniboss', 'boss'] },
       dissolve: 0.22,        // s Auflösen der Gegnerform beim Tod (schrumpft, wird durchsichtig)
       dyingMax: 48,          // höchstens so viele Gegner gleichzeitig im Auflösen (Pool), danach nur Funken
       deathSparks: { low: 4, medium: 6, high: 10 }, // Funken je Gegner-Tod (Partikel dissolve); Stilblatt 4/8/14, gesenkt nach Messung C Teil 3

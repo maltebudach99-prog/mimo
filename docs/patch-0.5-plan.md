@@ -373,6 +373,14 @@ Abgrenzung beachten: keine zurückkehrende Kugel + Bezaubern + drei kreisende Fu
   (Abdunklung ab Effektqualität Mittel), Gegnerschatten über drawKit.
 - Nur Geistfüchsin (andere Klassen 0.6): Pinselstrich-Effekte, Zauberlichter, verblassende Bodenspuren.
 - Budget je Effektqualität, gemessen gegen volles Spielfeld bei 1280×720 (Grenze 12 ms).
+- ✔ Erledigt 08.12.2026 (Commit 20d4790), bis auf den Leistungstest: 12,83 ms bei 12 ms Grenze. Die Grundlast ohne neue Effekte
+  liegt schon bei 11,5–12,1 ms. → **Teil 3b** (vom Berater empfohlen): Gegner-Zeichnen schneller machen, die Grenze bleibt bei 12 ms.
+
+**Teil 3b – Leistung Gegner-Zeichnen + Treffer-Stopp-Takt (klein, vor Teil 4)**
+- ✔ Erledigt 08.12.2026: ohne neue Effekte 11,84 → 9,28–9,32 ms, mit 12,58 → 10,14–10,43 ms (Median 5 Läufe); Treffer-Stopp höchstens 1×/s, Krit-Stopp nur gegen zähe Ziele.
+- Messen, was beim Zeichnen von 80 Gegnern Zeit kostet, und dann gezielt optimieren. Die Optik bleibt gleich (Vorher/Nachher-Bild 1:1).
+- Ziel (Median aus 5 Läufen): Zeichnen ohne neue Effekte ≤ 10 ms, mit den Effekten auf Hoch ≤ 11 ms. Grenze und Messszenario bleiben.
+- Treffer-Stopp darf im späten Spiel nicht dauernd stocken: Mindestabstand einbauen und bei Krits nur gegen zähe Ziele auslösen.
 
 **Teil 4 – Talentbäume, Meisterschaft, Balance** (früher Teil 3)
 - Eingänge aus Teil 2 (Rechnung balance-analyst, im Spiel messen): Geistkugel gegen Einzelziel zu schwach (Vorschlag Grundschaden 70,
@@ -558,6 +566,49 @@ Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent r
 
 Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 3: Spielgefühl"), docs/uebergabe.md kurz
 aktualisieren, danach auflisten, was geändert wurde und wie ich es teste.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+### Prompt Etappe C Teil 3b (in VS Code nach `/clear`; Entscheidung „Gegner-Zeichnen optimieren“ vom 08.12.2026)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe C“, Teil 3 und 3b), sonst nichts auf Vorrat. Für diese
+Aufgabe zusätzlich: docs/technik.md Abschnitt 1 (Pool) und Abschnitt 9 (Effekte, Zeichenhilfen).
+
+C Teil 3 ist abgenommen bis auf den Leistungstest (12,83 ms bei 12 ms) – in docs/uebergabe.md eintragen.
+Entscheidung: Option 1 – das Gegner-Zeichnen wird schneller. Grenze (12 ms) und Messszenario (80 Gegner + Aeryx Phase 3,
+1280×720, Hoch) bleiben unverändert; der Test wird NICHT aufgeweicht.
+
+Etappe C Teil 3b – Leistung Gegner-Zeichnen + Treffer-Stopp-Takt.
+
+1. Erst messen, dann ändern: Zeichenzeit je Abschnitt aufschlüsseln (Schatten, Körper, Details/Gesicht, Lebensbalken,
+   Entfesselt-Ring/Symbole, Aufblitzen, Boss) und die 3 teuersten Stellen nennen. Messwerte als Median aus 5 Läufen.
+2. Gezielt optimieren, z. B. (nur was die Messung bestätigt):
+   - unveränderliche Gegner-Grafik je Typ/Variante/Größe einmal in eine Offscreen-Canvas vorzeichnen und mit drawImage
+     setzen (Cache mit Obergrenze, bei Größenänderung/Effektqualität leeren); Aufblitzen als vorgezeichnete helle Version;
+   - keine Verläufe (createRadialGradient/LinearGradient), kein shadowBlur und keine neuen Objekte pro Bild – Verläufe cachen;
+   - Schatten und Lebensbalken gebündelt in je einem Pfad zeichnen, weniger save/restore und Zustandswechsel
+     (nach Typ/Farbe gruppieren), Gegner außerhalb des Bildes überspringen.
+   Lesbarkeit hat Vorrang: Warnkreise, Entfesselt-Doppelring und -Symbole sowie Bosse werden immer voll gezeichnet.
+3. Ziel: ohne die neuen Effekte ≤ 10 ms, mit den Effekten auf Hoch ≤ 11 ms (1 ms Reserve unter der Grenze). Wird das nicht
+   erreicht: stehen bleiben, Messwerte zeigen und mich fragen – nicht die Grenze oder das Szenario ändern.
+4. Optik bleibt gleich: Kontaktbogen Ausgaben/0.5-c3b-vorher-nachher.png (1:1, je Welt ein Ausschnitt mit vielen Gegnern,
+   auch Entfesselte und Aufblitzen).
+5. Treffer-Stopp-Takt prüfen: Im späten Spiel töten viele Krits normale Gegner mit einem Schlag (≥ 25 % Leben) – das darf
+   nicht dauernd stocken. Falls noch nicht vorhanden: Mindestabstand zwischen zwei Stopps (Vorschlag 1 s), Krit-Stopp nur gegen
+   Elite/Entfesselte/Bosse; Ultimative und Phasenwechsel bleiben. Test dazu (viele Krit-Kills in kurzer Zeit → höchstens ein
+   Stopp je Sekunde).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Messung, Optimierung, Treffer-Stopp-Takt, Commits.
+- code-pruefer: Cache mit Obergrenze, keine Allokation im Game Loop, nichts doppelt zu drawKit/artStyle.
+- art-director: Vorher/Nachher-Bild – Optik gleich, Lesbarkeit im vollen Spielfeld.
+- tester: run-tests.ps1 -Only polish,game,worlds,enemies,classes,abilities,controls,title,save,release,patchnotes,i18n,slots
+- redakteur: nur falls spürbar für Spieler (z. B. „Flüssigeres Bild bei vielen Gegnern“ unter Verbesserungen), wortgleich.
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 3b: schnelleres Gegner-Zeichnen"),
+docs/uebergabe.md kurz aktualisieren, danach Messwerte vorher/nachher, Änderungen und Testweg auflisten.
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```

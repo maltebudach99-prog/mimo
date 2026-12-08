@@ -14,7 +14,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Mondbann (Geistfüchsin, ab Stufe 10): Ein Kreis aus Mondlicht am Zielpunkt verwirrt Gegner 2,5 Sekunden (+0,1 Sekunden je Schweif) – sie greifen den nächsten Gegner an statt dich. Elite, Entfesselte und Mini-Bosse sind kürzer verwirrt, Bosse werden nur verlangsamt; verwirrte Heiler heilen nicht.
 - Geistkugel (Geistfüchsin, ab Stufe 13): Lädt 1,2 Sekunden auf (du bist dabei langsamer, erneutes Drücken bricht ab), dann fliegt eine große Kugel mit Explosion. Sie verbraucht bis zu 4 Schweife, je Schweif +35 % Schaden. Die Fähigkeitsleiste zeigt, wie viele Schweife sie verbrauchen würde.
 - Neunschwanz-Erwachen (Ultimative der Geistfüchsin, ab Stufe 18, ohne Talent auf Taste G / Platz 5): Nur mit 9 Schweifen. 8 Sekunden lang bist du eine große Fuchsgestalt: +25 % Tempo, der Geistfunke wird zur Fuchsfeuer-Salve, Abklingzeiten laufen doppelt so schnell und die Schweifpeitsche schlägt immer 4-mal. Mit Porträt-Einblendung (abschaltbar wie bei den anderen Ultimativen). Danach bleiben 3 Schweife.
-- Einstellung „Treffer-Stopp bei schweren Treffern“ (Einstellungen, Standard an): Bei kritischen Treffern, die mindestens ein Viertel des Gegnerlebens nehmen, bei ultimativen Fähigkeiten und beim Phasenwechsel eines Bosses hält das Bild für einen Wimpernschlag an. Nie bei Schaden über Zeit.
+- Einstellung „Treffer-Stopp bei schweren Treffern“ (Einstellungen, Standard an): Bei kritischen Treffern gegen Elite-Gegner, Entfesselte, Mini-Bosse und Bosse, die mindestens ein Viertel des Gegnerlebens nehmen, sowie bei ultimativen Fähigkeiten und beim Phasenwechsel eines Bosses hält das Bild für einen Wimpernschlag an. Höchstens einmal pro Sekunde, damit es bei vielen kritischen Treffern im späten Spiel nicht dauernd stockt. Nie bei Schaden über Zeit.
 
 ### Balance
 - Entfesselte geben 50 % mehr Erfahrung und Glüglü und haben eine etwas höhere Beute-Chance (die Seltenheit bleibt gleich).
@@ -24,6 +24,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Geistglut: Die Heilung je Puls beträgt höchstens 1,0 % statt 1,2 % der Lebenspunkte.
 
 ### Verbesserungen
+- Flüssigeres Bild bei vielen Gegnern: Normale Gegner werden deutlich schneller gezeichnet, ohne dass sich ihr Aussehen ändert – besonders spürbar bei vollem Spielfeld und auf schwächeren Rechnern.
 - Entfesselte zeigen keinen Namen mehr über dem Kopf, nur noch den rot-goldenen Ring und ihre Symbole – im Gewühl deutlich übersichtlicher.
 - Die kartenweiten Angriffe im Sturmgipfel (Himmelsriss, Donnernetz, Blitzkreise, Gewitterherz) und die Vorwarnung der Stromwände nutzen jetzt dieselbe gut lesbare Warnform wie alle anderen Angriffe.
 - Die Regenbogenkristalle der MIMO-Dimension leuchten nicht mehr rot oder orange – keine Verwechslung mit Warnungen.

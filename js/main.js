@@ -24,6 +24,7 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d', { alpha: false });
   let pixelRatio = 1;
+  let spriteQuality = null, spriteRatio = null; // Effektqualität/Pixeldichte, mit der die Gegnerformen-Bilder entstanden sind
   let viewWidth = 0;
   let viewHeight = 0;
 
@@ -252,6 +253,7 @@
   summons.particles = particles;
   enemySystem.affixes = new G.AffixSystem(G.affixData); // Entfesselte Gegner (0.5), nur in der Welle – nichts gespeichert
   G.drawKit.prewarm(G.enemies); // Ring/Symbol-Bilder einmal beim Start statt im ersten Kampfbild
+  G.enemyVisuals.prewarm(G.enemies); // Gegnerformen-Bilder (0.5 C Teil 3b) ebenso
   enemySystem.allies = summons; // Gegner greifen auch Bestie, Diener und gerufene Wesen an (Patch 0.3)
   player.allies = summons;      // Talente „Treuer Gefährte“/„Seelenbund“
 
@@ -323,6 +325,10 @@
     groundLight.setQuality(qKey);
     enemySystem.deathSparks = G.artStyle.feel.deathSparks[qKey] || G.artStyle.feel.deathSparks.high;
     enemySystem.flashRings = G.artStyle.feel.flashRings[qKey] !== undefined ? G.artStyle.feel.flashRings[qKey] : G.artStyle.feel.flashRings.high;
+    if (qKey !== spriteQuality) { // Gegnerformen-Bilder (enemyVisuals) frisch aufbauen, nur bei echtem Wechsel
+      if (spriteQuality !== null) { G.enemyVisuals.clearSprites(); G.enemyVisuals.prewarm(G.enemies); } // gleich neu vorzeichnen (kein Aufbau im Kampfbild)
+      spriteQuality = qKey;
+    }
     G.controls.setBindings(settings.get('bindings'));
     audio.applyVolume();
   }
@@ -346,7 +352,10 @@
   const aim = { x: 0, y: 0 };
 
   function resize() {
-    pixelRatio = Math.min(window.devicePixelRatio || 1, cfg.render.maxPixelRatio);
+    const ratio = Math.min(window.devicePixelRatio || 1, cfg.render.maxPixelRatio);
+    if (spriteRatio !== null && ratio !== spriteRatio) { G.enemyVisuals.clearSprites(); G.enemyVisuals.prewarm(G.enemies); } // Pixeldichte gewechselt: Bilder neu
+    spriteRatio = ratio;
+    pixelRatio = ratio;
     viewWidth = window.innerWidth;
     viewHeight = window.innerHeight;
     canvas.width = Math.round(viewWidth * pixelRatio);
