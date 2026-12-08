@@ -980,6 +980,41 @@ den Release startest du erst, wenn ich das ausdrücklich sage.
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+✔ **E Teil 2 fertig 09.12.2026** (Commits dc5ff5e, e6a5e39, d39c663): MIMO ab Sturmgipfel Welle 30 (Format 19, bestehender Zugang bleibt),
+Glutkern 75, Endspiel und Kleinkram 5.1–5.4 im Fahrplan 0.6. Risiko laut Bot: Magier, Nekromant und Füchsin müssen vor Sturmgipfel
+Welle 30 länger farmen → im Spieltest prüfen. Eigener weit gespielter Stand als Fixture: ersetzt durch den 0.4-Stand des Mitspielers
+(reicht, Berater).
+
+### Vor „Patch hochladen“ – Spieltest des Nutzers (Checkliste)
+- Alle 6 Klassen kurz anspielen (je ein paar Wellen, Fähigkeiten, Talente öffnen).
+- **Magier oder Nekromant bis Sturmgipfel Welle 20–30**: Ist der Weg zu MIMO machbar, oder zu zäh? Zu zäh → vor dem Release auf
+  Welle 20 senken (nur eine Zahl, Migration bleibt gleich).
+- Einen alten Stand importieren (z. B. den 0.4-Stand des Mitspielers): MIMO bleibt offen.
+- Patchnotes im Spiel (N) einmal durchlesen.
+- League und andere Programme schließen, dann in VS Code „Patch hochladen“.
+
+### Prompt „Patch hochladen“ (in VS Code nach `/clear`, erst nach dem Spieltest)
+
+```text
+Lies docs/uebergabe.md und CLAUDE.md (Abschnitt „Release-Regeln“), sonst nichts auf Vorrat.
+
+Patch hochladen – Version 0.5. Ablauf genau laut CLAUDE.md:
+1. Alle Testseiten mit tests/run-tests.ps1 (ohne -Only) laufen lassen und das Ergebnis zeigen. Der Rechner ist ruhig. Bei
+   Fehlern abbrechen und melden, nichts lockern.
+2. G.VERSION auf 0.5 und Datum in patchnotes.js setzen (beides zusammen), CHANGELOG.md „## 0.5 (in Arbeit)“ → Version mit Datum.
+   Roadmap-Status 0.5 auf erledigt.
+3. Änderungen gegenüber Live (Tag v0.4) für mich spielerfreundlich zusammenfassen und auf mein „Ja“ warten.
+4. Erst nach „Ja“: publish.ps1 -Message "0.5: Geistfüchsin „Mondschweif“, Art-Direction, Entfesselte" und danach
+   publish.ps1 -Release -Tag v0.5. Danach prüfen, dass https://mimofantasy.de/ die Version 0.5 zeigt und ein alter Spielstand lädt.
+5. Danach neuen Patch-Branch patch/0.5.1 anlegen ($devBranch in publish.ps1 und CLAUDE.md anpassen) – dort kommt der
+   Download-Schritt (Desktop-Version) laut Plan Etappe D.
+
+Team: tester (alle Seiten), redakteur (Patchnotes vollständig und wortgleich, Datum), speicher-waechter (Format 19, alle
+Fixtures). Kein Agent ruft publish.ps1 auf – das macht nur die Hauptsitzung nach meinem „Ja“.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 **Aufteilung:** E Teil 1 = Fixture, Befund und Vorschläge, `publish.ps1`, Roadmap (nur Werte zeigen, keine Balance ändern) → Nutzer
 entscheidet → E Teil 2 = freigegebene Änderungen umsetzen → „Patch hochladen“ (Punkt 6, Ablauf laut CLAUDE.md).
 

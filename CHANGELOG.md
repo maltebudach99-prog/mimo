@@ -4,7 +4,7 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.5 (in Arbeit) – Mondschweif
+## 0.5 (09.12.2026) – Mondschweif
 
 ### Neu
 - Entfesselte Gegner: Ab Welle 8 (in schwereren Welten früher) tauchen manchmal entfesselte Varianten normaler Gegner auf. Du erkennst sie am rot-goldenen Doppelring und an Symbolen über dem Kopf. Sie haben besondere Eigenschaften: Schnell (läuft schneller), Schild (muss zuerst gebrochen werden), Rasend (unter 30 % Leben schneller und stärker), Explodiert (beim Tod erscheint ein Warnkreis, nach einer Sekunde explodiert er – rechtzeitig raus), Teilt sich (zerfällt beim Tod in zwei kleinere Gegner) und Heilt (heilt Gegner in der Nähe in regelmäßigen Pulsen, erkennbar am Plus-Symbol und einem hellgrünen Ring; betäubte Heiler heilen nicht, Bosse werden nie geheilt). Ab Welle 30 haben sie selten zwei Eigenschaften, in der MIMO-Dimension häufiger – nie mehr als zwei. Besonders unfaire Paare (Heilt + Schild, Explodiert + Teilt sich) gibt es nicht.

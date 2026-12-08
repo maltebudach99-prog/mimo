@@ -9,7 +9,7 @@
   const versions = [
     {
       version: '0.5',
-      date: null,
+      date: '09.12.2026',
       title: 'Mondschweif',
       short: ['Entfesselte Gegner ab Welle 8', 'Besser lesbare Warnkreise', 'Eigene Item-Symbole statt Emojis'],
       sections: {
