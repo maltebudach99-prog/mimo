@@ -428,9 +428,14 @@
         g.upgradeChoice.close && g.upgradeChoice.close();
         l.setPaused(false, 'upgrade');
         g.waves.startWave();
+        // Der Vorlagen-Stand steht in der MIMO-Dimension Welle 17; die Füchsin (Stufe 20, ohne Ausrüstung) starb dort je nach
+        // zufälligen Gegnern in ~1 von 8 Läufen innerhalb der 3 s (dann ist tails.active() false). Geprüft wird hier das Laden
+        // und Spielen der Klasse, nicht das Überleben → während der Probe unverwundbar (Zeitgeber läuft im Spiel ab).
+        g.player.passiveInvuln = 4;
         for (let i = 0; i < 180; i++) l._frame(l.lastTime + 1000 / 60);
       } finally { W.requestAnimationFrame = raf; }
-      assert(g.player.tails && g.player.tails.active() && g.player.tails.count >= 1, 'Schweife fehlen');
+      assert(!g.player.dead && g.waves.state !== 'defeat', 'Füchsin während der Probe besiegt (Welle ' + g.waves.wave + ', ' + g.worlds.currentId + ')');
+      assert(g.player.tails && g.player.tails.active() && g.player.tails.count >= 1, 'Schweife fehlen (Anzahl ' + (g.player.tails && g.player.tails.count) + ')');
       const slots = g.skillTree.slots.join(), level = g.progression.level, gg = g.progression.glueglue;
       const text = g.saveManager.exportString();
       g.progression.glueglue = 1;

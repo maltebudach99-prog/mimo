@@ -1,4 +1,4 @@
-# Übergabe – Stand 08.12.2026 (C Teil 3b)
+# Übergabe – Stand 08.12.2026 (C Teil 4a)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
@@ -34,7 +34,26 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe C Teil 3b – FERTIG, wartet auf Abnahme (08.12.2026, Commit „0.5 Etappe C Teil 3b: schnelleres Gegner-Zeichnen“)
+## Etappe C Teil 4a – FERTIG, wartet auf Freigabe des Katalogs (08.12.2026, Commit „0.5 Etappe C Teil 4a: Talentkatalog Geistfüchsin + Testfix“)
+- **Nichts eingebaut** (Bau erst in 4b nach Freigabe). Katalog: `docs/talentkatalog-0.5-geistfuechsin.md` – Bäume `foxfire` Fuchsfeuer,
+  `trickery` Täuschung, `awakening` Erwachen; 45 Talente + 3 Ultimativ-Varianten des Erwachens (Irrlichtsturm, Tausend Trugbilder,
+  Mondfinsternis, je 3 Alternativnamen). Talent-Fähigkeiten Irrlichterkreis (vorhandene Bausteine) und Trugbild.
+- **Köder-Baustein gibt es noch nicht** (Teil 2 hat nur Verwirrung/Aufladen/Verbrauch/Verwandlung gebaut). Vorschlag: Trugbild =
+  `conjured`-Verbündeter + neues Datenfeld `threat` für `enemySystem.targetFor` + Explosion über `allyExpired`/`explode at:'ally'`.
+  Weitere neue Bausteine: `tailEnergy`, `tailStart`, Auslöser `tailGained` (zusammen 4, alle klein).
+- Balance (balance-analyst, Handrechnung): Schaden bei 9 Schweifen im ±15-%-Band; **Erwachen braucht Abklingzeit ≈ 60 s**
+  (`tailsAfter` 1 allein → 46 s); Geistkugel +80 % je Schweif statt +55 % (sonst lohnt Sparen klar mehr). Tabellen im Katalog. Offen zur Entscheidung.
+- speicher-waechter: keine Quest/Herausforderung/Belohnung hängt an der Klassenzahl → niemand fällt zurück; Meisterschaft und
+  Talente für foxspirit ohne Migration (bleibt Format 18). Titel-Auswahl (Mondfürst/-in …) und Abzeichen-Varianten im Katalog.
+- **Testfix release** („Schweife fehlen“): Ursache gefunden – die Füchsin (Stufe 20, ohne Ausrüstung) starb in der Probe (3 s in
+  MIMO-Dimension Welle 17 aus der Vorlage) zufällig in ≈ 1 von 8 Läufen; Schweife waren korrekt (count 1, nur `dead`). Kein Spielfehler.
+  Fix: während der Probe `passiveInvuln` 4 s + eigene Prüfung „besiegt“; release danach 10/10 grün. Fixtures unverändert.
+- Tests: release allein 10/10 grün; voller Sammellauf (tester) 3× 619/619 grün (Lauf 2+3 gleichzeitig, also unter mehr Last). Zwei weitere
+  Läufe nacheinander am Abend: release grün, aber worlds-Leistungstests rot (12–15 ms) – auch allein 3× rot, Spielcode seit 3b unverändert;
+  Ursache Rechnerlast (Spiele-Client mit > 1 Kern CPU, Tests zeichnen ohne GPU). Grenzen nicht gelockert. → Vor „Patch hochladen“ bei ruhigem Rechner wiederholen.
+- **Nächster Schritt:** Freigabe des Katalogs (Grundwerte, Ultimativ-Namen, Titel/Abzeichen), dann Etappe C Teil 4b (Bau).
+
+## Etappe C Teil 3b – abgenommen (Nutzer, 08.12.2026; Commit „0.5 Etappe C Teil 3b: schnelleres Gegner-Zeichnen“)
 - Entscheidung des Nutzers: Option 1 (Gegner-Zeichnen schneller), Grenze 12 ms und Messszenario unverändert, Test nicht aufgeweicht.
 - Messung vorher (Median 5 Läufe, 80 Gegner + Aeryx Phase 3, 1280 × 720, Hoch): ohne neue Effekte 11,84 ms, mit 12,58 ms. Teuerste
   Stellen: 1. Formen normaler Gegner 6,8 ms (Details 5,2), 2. Weltgefahren/Aeryx-Muster 1,85 ms, 3. Warnungen 1,47 ms.
@@ -46,7 +65,7 @@ geschafft!“); nicht gebaut.
 - Bild `Ausgaben/0.5-c3b-vorher-nachher.png` (art-director: bestanden). Messwerkzeuge `Ausgaben/messung/bench.ps1` + `*-bench.html`,
   `vergleich.html` (alter Stand `alt/enemyVisuals-alt.js`). Patchnotes: Treffer-Stopp-Eintrag angepasst, „Flüssigeres Bild“ neu.
 - Tests: 13 Seiten 358/359 im Sammellauf; einziger Fehler release „Schweife fehlen“ (Echtzeit-Schleife) – allein 3× grün (27/27), vermutlich Last. Übungspuppe löst keinen Krit-Stopp mehr aus (kein Gegnertyp).
-- **Nächster Schritt:** Abnahme, dann Etappe C Teil 4 (Talentbäume, Meisterschaft, Balance).
+- Abgenommen vom Nutzer am 08.12.2026.
 
 ## Etappe C Teil 3 – abgenommen bis auf den Leistungstest (Nutzer, 08.12.2026; erledigt mit Teil 3b) (Commit „0.5 Etappe C Teil 3: Spielgefühl“)
 - Punkt 0: angefangene Geistenergie bleibt beim Verbrauchen erhalten (`spiritTails.spend`, Test in `abilities`); Erwachen-Fuchsgestalt

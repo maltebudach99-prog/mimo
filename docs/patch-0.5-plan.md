@@ -381,8 +381,12 @@ Abgrenzung beachten: keine zurückkehrende Kugel + Bezaubern + drei kreisende Fu
 - Messen, was beim Zeichnen von 80 Gegnern Zeit kostet, und dann gezielt optimieren. Die Optik bleibt gleich (Vorher/Nachher-Bild 1:1).
 - Ziel (Median aus 5 Läufen): Zeichnen ohne neue Effekte ≤ 10 ms, mit den Effekten auf Hoch ≤ 11 ms. Grenze und Messszenario bleiben.
 - Treffer-Stopp darf im späten Spiel nicht dauernd stocken: Mindestabstand einbauen und bei Krits nur gegen zähe Ziele auslösen.
+- ✔ Erledigt 08.12.2026 (Commit 86ae832): ohne neue Effekte 9,3 ms, mit Effekten 10,1–10,4 ms, worlds 10,50 ms (grün). Die Optik ist
+  gleich, der Treffer-Stopp kommt höchstens 1× pro Sekunde. Offen: `release` war im Sammellauf einmal rot („Schweife fehlen“) →
+  Ursache klären in Teil 4a, Punkt 0. ✔ Geklärt in 4a: Testproblem (Füchsin starb zufällig in der Probe), Test korrigiert.
 
-**Teil 4 – Talentbäume, Meisterschaft, Balance** (früher Teil 3)
+**Teil 4 – Talentbäume, Meisterschaft, Balance** (früher Teil 3; geteilt in **4a** = Katalog als Liste zur Freigabe, ohne Bau, und
+**4b** = Bau + Meisterschaft + Balance nach Freigabe)
 - Eingänge aus Teil 2 (Rechnung balance-analyst, im Spiel messen): Geistkugel gegen Einzelziel zu schwach (Vorschlag Grundschaden 70,
   +55 % je Schweif, Abklingzeit 16 s); Erwachen etwa alle 30 s bereit (andere Ultimative 70–75 s) – Empfehlung: danach nur **1** statt 3
   Schweife, erst wenn das nicht reicht zusätzlich eine Abklingzeit; Schaden bei 9 Schweifen (78 vs. Magier 61,5) im ganzen Kit messen.
@@ -609,6 +613,58 @@ Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent r
 
 Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 3b: schnelleres Gegner-Zeichnen"),
 docs/uebergabe.md kurz aktualisieren, danach Messwerte vorher/nachher, Änderungen und Testweg auflisten.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+### Prompt Etappe C Teil 4a (in VS Code nach `/clear`, wenn Teil 3b abgenommen ist – Katalog zur Freigabe, noch kein Bau)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe C“, Teil 4), sonst nichts auf Vorrat. Für diese Aufgabe
+zusätzlich: docs/klassen/neunschweif.md, docs/talentkatalog-0.2.md (nur als Vorlage für Format und Umfang), docs/technik.md
+Abschnitt 4 (Talent-Bausteine) und Abschnitt 5 (Checkliste neue Klasse).
+
+C Teil 3b ist vom Nutzer abgenommen (in docs/uebergabe.md eintragen).
+
+Etappe C Teil 4a – Talentkatalog Geistfüchsin „Mondschweif“ als Liste zur Freigabe. KEIN Talent einbauen, bevor ich den
+Katalog freigegeben habe (der Bau folgt in Teil 4b).
+
+0. Zufälliger Testfehler zuerst: release war im langen Sammellauf einmal rot („Schweife fehlen“, Geistfüchsin), allein
+   dreimal grün. Ursache finden (z. B. Wartezeit/Timing im Test, Zustand aus einer vorherigen Seite, Welle/Schweif-Gutschrift
+   beim Laden), dann richtig beheben – nicht die Prüfung lockern oder wiederholen lassen. Beleg: den vollen Sammellauf
+   (run-tests.ps1 ohne -Only) 3× hintereinander grün. Fixtures nie ändern. Falls es ein echter Fehler im Spiel ist
+   (Schweife gehen beim Laden verloren): sofort melden, das hat Vorrang.
+1. Katalog als docs/talentkatalog-0.5-geistfuechsin.md, gleiches Format und gleicher Umfang wie die anderen Klassen:
+   3 Bäume (Fuchsfeuer, Täuschung, Erwachen), 6 Ebenen, Schlüsselsteine, ca. 45–47 Talente, Ränge, Werte je Rang.
+   - Fuchsfeuer: Geistfunke, Geistbrand, Geistglut (Heilung gedeckelt 1,0 %), Fuchsfährte; Talent-Fähigkeit „Irrlichterkreis“.
+   - Täuschung: Mondbann, Verwirrung länger/stärker (Bosse nur verlangsamt), Ausweichen nach Fuchsfährte; Talent-Fähigkeit
+     „Trugbild“ (Baustein Illusion/Köder aus Teil 2 nutzen).
+   - Erwachen: Schweife schneller sammeln, Geistkugel, Schweifpeitsche/Fuchsgebrüll, Erwachen länger/stärker, „beim Erwachen
+     bleiben mehr Schweife“.
+   - Ebene 6: Ultimative als 4. Wahl = VARIANTEN des Erwachens (keine eigenen Fähigkeiten), Arbeitsnamen „Irrlichtsturm“,
+     „Tausend Trugbilder“, „Mondfinsternis“ – je 2–3 Namensvorschläge, ich entscheide.
+   - Wo ein Talent einen neuen Baustein bräuchte: markieren und vorhandene Bausteine bevorzugen (keine doppelten Systeme).
+2. Balance-Eingänge aus Teil 2 in den Katalog einrechnen (noch nicht einbauen, nur als Grundwerte vorschlagen):
+   Geistkugel Grundschaden 70, +55 % je Schweif, Abklingzeit 16 s; nach dem Erwachen bleibt nur 1 Schweif (statt 3) –
+   das Talent „mehr Schweife beim Erwachen“ kann das auf 2/3 anheben. Der balance-analyst rechnet grob durch: Schaden mit
+   9 Schweifen gegen die anderen Klassen (Ziel ±15 %), Erwachen-Häufigkeit mit und ohne Talente (Ziel ungefähr wie die anderen
+   Ultimativen, 60–75 s), Sparen und Ausgeben müssen sich beide lohnen. Die Ergebnisse als kurze Tabelle in den Katalog.
+3. Meisterschaft (Noten, Marken, Titel, Abzeichen) für die Geistfüchsin: Vorschlag nach dem Schema der anderen Klassen,
+   Titel/Abzeichen-Namen auf Deutsch zur Auswahl.
+4. Quests/Herausforderungen „alle Klassen“: auflisten, welche durch die 6. Klasse betroffen sind und wie bestehende Spieler
+   nicht zurückfallen (Vorschlag, noch nicht umsetzen).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Testfehler (Punkt 0), Katalog-Aufbau, Abschluss.
+- daten-designer: Katalog-Entwurf im Format des Talentkatalogs 0.2 (nur Dokument, keine Datendateien).
+- balance-analyst: Rechnung zu Punkt 2 (ändert keine Werte).
+- speicher-waechter: Punkte 3/4 – was davon später gespeichert wird und ob eine Migration nötig wird.
+- tester: run-tests.ps1 ohne -Only, 3× (nur Zusammenfassung).
+- redakteur: Talentnamen und -texte auf korrektes Deutsch prüfen.
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 4a: Talentkatalog Geistfüchsin + Testfix"),
+docs/uebergabe.md kurz aktualisieren. Dann den Katalog kurz zusammenfassen (Bäume, Ultimativ-Namen zur Wahl,
+Balance-Tabelle, Meisterschaft, betroffene Quests) und auf meine Freigabe warten.
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
