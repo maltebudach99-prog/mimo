@@ -355,8 +355,146 @@
     ctx.closePath();
   }
 
+  // ---------- Spielgefühl (seit 0.5 C Teil 3, artStyle.feel) ----------
+  // Treffer-Aufblitzen: weiße Fläche (Figur +8 %) + kurzer Ring; k = 1 (gerade getroffen) … 0; noRing: nur Fläche (Budget)
+  function hitFlash(ctx, x, y, r, k, noRing) {
+    if (k <= 0) return;
+    circlePath(ctx, x, y, r * (1 + 0.08 * k));
+    ctx.fillStyle = rgba('#ffffff', 0.6 * k);
+    ctx.fill();
+    if (!noRing) ring(ctx, x, y, r + 4 + 8 * (1 - k), '#ffffff', 0.55 * k, 2);
+  }
+
+  // Pinselstrich: sichelförmiger, an den Enden spitz zulaufender Schwung mit hellem Kern (wächst schnell, verblasst).
+  // angle = Mitte des Schwungs, spread = Bogenlänge (rad, Vorzeichen = Richtung), progress 0 … 1
+  const BRUSH_N = 12;
+  function brushStroke(ctx, x, y, angle, radius, spread, width, progress, hex) {
+    if (progress >= 1 || progress < 0) return;
+    const head = Math.min(1, progress * 2.2);
+    const alpha = progress < 0.45 ? 1 : 1 - (progress - 0.45) / 0.55;
+    const a0 = angle - spread / 2, a1 = a0 + spread * head;
+    ctx.beginPath();
+    for (let i = 0; i <= BRUSH_N; i++) {
+      const a = a0 + ((a1 - a0) * i) / BRUSH_N;
+      ctx.lineTo(x + Math.cos(a) * radius, y + Math.sin(a) * radius);
+    }
+    for (let i = BRUSH_N; i >= 0; i--) {
+      const u = i / BRUSH_N, a = a0 + (a1 - a0) * u;
+      const th = width * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.35 + 0.65 * u);
+      ctx.lineTo(x + Math.cos(a) * (radius - th), y + Math.sin(a) * (radius - th));
+    }
+    ctx.closePath();
+    ctx.lineWidth = 2; // dunkle Unterkontur: lesbar auf hellem Wald und Eis (art-director C Teil 3)
+    ctx.strokeStyle = rgba('#080a12', 0.35 * alpha);
+    ctx.stroke();
+    ctx.fillStyle = rgba(hex, 0.55 * alpha);
+    ctx.fill();
+    ctx.beginPath(); // heller Kern
+    for (let i = 3; i <= BRUSH_N; i++) {
+      const a = a0 + ((a1 - a0) * i) / BRUSH_N;
+      ctx.lineTo(x + Math.cos(a) * (radius - width * 0.3), y + Math.sin(a) * (radius - width * 0.3));
+    }
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = rgba('#ffffff', 0.7 * alpha);
+    ctx.stroke();
+  }
+
+  // Licht am Boden: additiver Schein (nur für dunkle Böden; Mischmodus wird zurückgesetzt)
+  // Sprite je Farbe in Zielgröße (Radius auf 20 px gerundet, ungestreckt gezeichnet); höchstens LIGHT_SIZES Größen je Farbe
+  const lightSprites = new Map();
+  const LIGHT_SIZES = 8;
+  function lightSprite(hex, r) {
+    let row = lightSprites.get(hex);
+    if (!row) {
+      row = new Map();
+      lightSprites.set(hex, row);
+    }
+    let c = row.get(r);
+    if (!c) {
+      if (row.size >= LIGHT_SIZES) row.delete(row.keys().next().value); // älteste Größe weicht (kein Neuaufbau aller)
+      c = document.createElement('canvas');
+      c.width = c.height = r * 2;
+      c.getContext('2d').drawImage(glowSprite(hex), 0, 0, r * 2, r * 2);
+      row.set(r, c);
+    }
+    return c;
+  }
+  function light(ctx, x, y, r, hex, alpha) {
+    if (alpha <= 0 || r <= 0) return;
+    const rr = Math.max(20, Math.round(r / 20) * 20);
+    const op = ctx.globalCompositeOperation;
+    const a0 = ctx.globalAlpha;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = a0 * Math.min(1, alpha);
+    ctx.drawImage(lightSprite(hex, rr), Math.round(x - rr), Math.round(y - rr));
+    ctx.globalAlpha = a0;
+    ctx.globalCompositeOperation = op;
+  }
+
+  // Dunkle Welt: Boden außerhalb des Lichtkreises um (lx, ly) abdunkeln – ein Sprite + 4 Rechtecke (ganze Pixel gegen Nähte)
+  // Sprite in genau der Zielgröße (ungestrecktes Zeichnen ist beim Software-Rastern ca. 4 × schneller); neu nur bei anderer Größe
+  const darkSprites = new Map();
+  function darkSprite(hex, d) { // innen durchsichtig, außen voll dunkel
+    let c = darkSprites.get(hex);
+    if (!c || c.width !== d) {
+      c = document.createElement('canvas');
+      c.width = c.height = d;
+      const g = c.getContext('2d');
+      const h = d / 2;
+      const gr = g.createRadialGradient(h, h, 0, h, h, h);
+      gr.addColorStop(0, rgba(hex, 0));
+      gr.addColorStop(0.5, rgba(hex, 0)); // hell bis halber Radius, dann weich dunkler (art-director C Teil 3)
+      gr.addColorStop(1, rgba(hex, 1));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, d, d);
+      darkSprites.set(hex, c);
+    }
+    return c;
+  }
+  function darkness(ctx, vx, vy, vw, vh, lx, ly, radius, alpha, hex) {
+    if (alpha <= 0) return;
+    const x0 = Math.round(lx - radius), y0 = Math.round(ly - radius), d = Math.round(radius * 2);
+    const a0 = ctx.globalAlpha;
+    ctx.globalAlpha = a0 * alpha;
+    ctx.drawImage(darkSprite(hex, d), x0, y0);
+    ctx.fillStyle = hex;
+    ctx.fillRect(vx, vy, vw, Math.max(0, y0 - vy));
+    ctx.fillRect(vx, y0 + d, vw, Math.max(0, vy + vh - y0 - d));
+    ctx.fillRect(vx, y0, Math.max(0, x0 - vx), d);
+    ctx.fillRect(x0 + d, y0, Math.max(0, vx + vw - x0 - d), d);
+    ctx.globalAlpha = a0;
+  }
+
+  // Bodenspur (gepoolt in G.GroundMarks): m.kind 'paw' | 'scorch' | 'spirit', k = Restanteil 1 … 0
+  function groundMark(ctx, m, k) {
+    const a = Math.min(1, k * 1.5);
+    if (m.kind === 'paw') {
+      ctx.fillStyle = rgba(m.color, 0.6 * a);
+      const c = Math.cos(m.rot), s = Math.sin(m.rot), z = m.size;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 2.6 * z, 0, TAU);
+      for (let i = -1; i <= 1; i++) {
+        const tx = m.x + (c * 4.2 - s * i * 2.6) * z, ty = m.y + (s * 4.2 + c * i * 2.6) * z;
+        ctx.moveTo(tx + 1.2 * z, ty);
+        ctx.arc(tx, ty, 1.2 * z, 0, TAU);
+      }
+      ctx.fill();
+    } else if (m.kind === 'scorch') {
+      circlePath(ctx, m.x, m.y, m.size);
+      ctx.fillStyle = rgba('#0a0606', 0.35 * a);
+      ctx.fill();
+    } else { // spirit: dunkler Brandfleck mit türkisem, verblassendem Rand (Fuchsfeuer)
+      circlePath(ctx, m.x, m.y, m.size);
+      ctx.fillStyle = rgba('#06141a', 0.3 * a);
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = rgba(m.color, 0.45 * a);
+      ctx.stroke();
+    }
+  }
+
   G.drawKit = Object.freeze({
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
-    variantRing, variantSymbols, prewarm, SYMBOLS,
+    variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
   });
 })();

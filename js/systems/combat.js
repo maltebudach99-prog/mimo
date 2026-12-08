@@ -54,6 +54,8 @@
       this.particles = null;
       this.audio = null;
       this.camera = null;
+      this.hitStop = null;     // optional: G.HitStop – kurzer Stopp bei schweren Einzeltreffern
+      this.groundMarks = null; // optional: G.GroundMarks – Brandflecken von Explosionen (Elemente mit `mark`)
       this._hitSoundsThisTick = 0;
     }
 
@@ -85,6 +87,8 @@
       this.projectiles.releaseAll();
       this.effects.releaseAll();
       this.damageNumbers.clear();
+      if (this.groundMarks) this.groundMarks.clear(); // Weltwechsel, Laden, Prestige: Spuren und Stopp verwerfen
+      if (this.hitStop) this.hitStop.clear();
     }
 
     showText(x, y, text, style) {
@@ -186,7 +190,11 @@
         this._hitSoundsThisTick++;
         this.audio.play(crit ? 'crit' : 'hit');
       }
-      if (crit && this.camera && amount >= (target.maxHp || Infinity) * 0.25) this.camera.shake(0.12);
+      if (crit && amount >= (target.maxHp || Infinity) * G.artStyle.feel.hitStop.critShare) {
+        if (this.camera) this.camera.shake(0.12);
+        // Treffer-Stopp nur für eigene Einzeltreffer (Normalangriff, Fähigkeit), nie Dauerschaden/Talente/Verbündete
+        if (this.hitStop && !opts.noProc && !opts.repeat && (opts.source === 'basic' || opts.source === 'ability')) this.hitStop.request(G.artStyle.feel.hitStop.heavy);
+      }
       const killed = wasAlive && !target.isAlive();
       if (pl && !opts.noProc) {
         if (pl.buffs && pl.buffs.markOnHit && target.applyMark && target.isAlive()) target.applyMark(pl.buffs.markOnHit); // z. B. Mondmal
@@ -481,6 +489,7 @@
           if (p.splashRadius > 0) {
             this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
             this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, EXPLOSION_COLORS[p.kind] || '#fff3c4');
+            if (this.groundMarks && !p.allyKind) this.groundMarks.addElement(p.element, p.x, p.y, p.splashRadius);
           } else {
             this.dealDamage(target, p.damage, p);
             this.spawnEffect('spark', p.x, p.y, 10, 0.15, p.element && G.effectData && G.effectData.elements[p.element] && p.element !== 'rainbow' ? G.effectData.elements[p.element].color : undefined);

@@ -439,11 +439,14 @@
   function foxTails(ctx, f, n, look, flame) {
     const col = f.colors, K = G.drawKit, ln = f.line;
     const a0 = ctx.globalAlpha; // Deckkraft des Aufrufers (unsichtbar/unverwundbar/Überblendung) bleibt erhalten
-    const spread = (f.tailSpreadBase + f.tailSpreadPer * n) * DEG * (1 - f.runClose * look.moving);
+    // Erwachen: weiter, fester Fächer hinter der Fuchsgestalt (lodert, schließt sich beim Laufen nur halb so stark)
+    const spread = flame
+      ? f.flame.spread * DEG * (1 - 0.5 * f.runClose * look.moving)
+      : (f.tailSpreadBase + f.tailSpreadPer * n) * DEG * (1 - f.runClose * look.moving);
     const lenN = f.tailLenBase + f.tailLenPer * (n - 1);
     const dim = n >= 7 && !flame;
     // 1. Durchgang: weiße, durchsichtige Blätter (Gegner dahinter bleiben sichtbar)
-    ctx.globalAlpha = a0 * (dim ? f.tailAlphaFrom7 : f.tailAlpha);
+    ctx.globalAlpha = a0 * (dim || flame ? f.tailAlphaFrom7 : f.tailAlpha); // ab 7 und im Erwachen durchsichtiger (Warnkreise sichtbar)
     ctx.fillStyle = dim ? col.tailDim : col.tail;
     for (let k = 0; k < n; k++) {
       ctx.save();
@@ -568,79 +571,93 @@
     ctx.fill();
   }
 
-  // Erwachen: große weiße Fuchsgestalt. Gegenüber dem Entwurf Rumpf schlanker (Taille, Hinterteil schmal) und Kopf deutlich
-  // größer, Schweife lodern (C Teil 2; Befund: wirkte in 1:1 wie ein Tropfen mit kleinem Kopf)
+  // Erwachen: große weiße Fuchsgestalt (C Teil 3 nach Entwurf awakened(): breiter Körper, Kopf mit Wangen, Ohren und Schnauze,
+  // Schweife als lodernder Fächer an der Hüfte). Befund C Teil 2: schmaler Rumpf wirkte in 1:1 wie ein weißer Pfeil.
+  // Gezeichnet um f.awaken.shift nach hinten versetzt, damit der Trefferkreis (Radius 16) in der Brust liegt.
   function foxAwakened(ctx, f, look) {
-    const col = f.colors, K = G.drawKit, ln = f.line;
+    const col = f.colors, K = G.drawKit, ln = f.line, aw = f.awaken;
+    ctx.save();
+    ctx.translate(0, aw.shift);
+    ctx.save(); // Schweiffächer setzt an der Hüfte an
+    ctx.translate(0, aw.tailRoot);
+    ctx.scale(aw.tailScale, aw.tailScale);
     foxTails(ctx, f, 9, look, true);
+    ctx.restore();
     ctx.fillStyle = col.awakenFur;
-    ctx.beginPath(); // schlanker Rumpf: Brust breit, Taille schmal, Hinterteil rund
-    ctx.moveTo(0, -6);
-    ctx.bezierCurveTo(9, -6, 9.5, 4, 6, 9);
-    ctx.bezierCurveTo(4.5, 12, 7.5, 18, 4, 21);
-    ctx.quadraticCurveTo(0, 23.5, -4, 21);
-    ctx.bezierCurveTo(-7.5, 18, -4.5, 12, -6, 9);
-    ctx.bezierCurveTo(-9.5, 4, -9, -6, 0, -6);
+    for (let side = -1; side <= 1; side += 2) { // Vorderpfoten vor den Schultern
+      ctx.beginPath();
+      ctx.ellipse(side * 8, -13, 3.2, 4.2, side * 0.2, 0, TAU);
+      ctx.fill();
+      K.outline(ctx, ln.detail, col.outline);
+    }
+    ctx.beginPath(); // Rumpf: breite Schultern, Taille, rundes Hinterteil
+    ctx.moveTo(0, -12);
+    ctx.bezierCurveTo(10, -12, 14.5, -6, 13.5, 3);
+    ctx.bezierCurveTo(13, 9, 10, 11, 11, 16);
+    ctx.bezierCurveTo(11.5, 22, 5.5, 25.5, 0, 25.5);
+    ctx.bezierCurveTo(-5.5, 25.5, -11.5, 22, -11, 16);
+    ctx.bezierCurveTo(-10, 11, -13, 9, -13.5, 3);
+    ctx.bezierCurveTo(-14.5, -6, -10, -12, 0, -12);
     ctx.closePath();
     ctx.fill();
     K.outline(ctx, ln.body, col.outline);
     ctx.beginPath(); // Rückenlinie
-    ctx.moveTo(0, -2);
-    ctx.lineTo(0, 15);
+    ctx.moveTo(0, -4);
+    ctx.lineTo(0, 18);
     ctx.lineWidth = ln.hair;
     ctx.strokeStyle = col.hairLine;
     ctx.stroke();
-    ctx.save();
-    ctx.translate(0, -9);
-    ctx.scale(1.32, 1.32);
-    ctx.translate(0, 9);
-    for (let side = -1; side <= 1; side += 2) { // große Ohren mit rosa Innenseite
+    for (let side = -1; side <= 1; side += 2) { // große Ohren schräg nach außen, rosa Innenseite
       ctx.beginPath();
-      ctx.moveTo(side * 3, -17);
-      ctx.lineTo(side * 13, -31);
-      ctx.lineTo(side * 10, -11);
+      ctx.moveTo(side * 3.5, -23);
+      ctx.lineTo(side * 16, -31);
+      ctx.lineTo(side * 11, -14);
       ctx.closePath();
       ctx.fillStyle = col.awakenFur;
       ctx.fill();
       K.outline(ctx, ln.detail, col.outline);
       ctx.beginPath();
-      ctx.moveTo(side * 5, -17);
-      ctx.lineTo(side * 11.5, -27);
-      ctx.lineTo(side * 9.5, -14);
+      ctx.moveTo(side * 6, -22);
+      ctx.lineTo(side * 14, -28.5);
+      ctx.lineTo(side * 10.5, -17);
       ctx.closePath();
       ctx.fillStyle = col.earInner;
       ctx.fill();
     }
-    ctx.beginPath(); // Kopf mit spitzer Schnauze nach vorn
-    ctx.moveTo(-9, -9);
-    ctx.quadraticCurveTo(-10, -18, -4, -24);
-    ctx.lineTo(0, -33);
-    ctx.lineTo(4, -24);
-    ctx.quadraticCurveTo(10, -18, 9, -9);
-    ctx.quadraticCurveTo(0, -4, -9, -9);
+    ctx.beginPath(); // Kopf: breite Wangen, spitze Schnauze nach vorn
+    ctx.moveTo(-11.5, -12);
+    ctx.quadraticCurveTo(-14, -19, -8.5, -23.5);
+    ctx.lineTo(-3, -31);
+    ctx.quadraticCurveTo(0, -35.5, 3, -31);
+    ctx.lineTo(8.5, -23.5);
+    ctx.quadraticCurveTo(14, -19, 11.5, -12);
+    ctx.quadraticCurveTo(0, -6.5, -11.5, -12);
     ctx.closePath();
     ctx.fillStyle = col.awakenFur;
     ctx.fill();
     K.outline(ctx, ln.body, col.outline);
     ctx.fillStyle = col.outline; // Nase
     ctx.beginPath();
-    ctx.arc(0, -31, 1.6, 0, TAU);
+    ctx.arc(0, -33.5, 1.9, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = col.eye;
-    ctx.beginPath();
-    ctx.arc(-4, -19, 1.8, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(4, -19, 1.8, 0, TAU);
-    ctx.fill();
+    for (let side = -1; side <= 1; side += 2) { // mandelförmige türkise Augen mit dunklem Rand
+      ctx.beginPath();
+      ctx.ellipse(side * 4.6, -22.5, 2.6, 1.7, side * -0.5, 0, TAU);
+      ctx.fillStyle = col.outline;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(side * 4.6, -22.6, 1.8, 1.1, side * -0.5, 0, TAU);
+      ctx.fillStyle = col.eye;
+      ctx.fill();
+    }
     ctx.beginPath(); // goldener Bogen am Hals
-    ctx.moveTo(-8, -6);
-    ctx.quadraticCurveTo(0, 0, 8, -6);
+    ctx.moveTo(-9, -10);
+    ctx.quadraticCurveTo(0, -4.5, 9, -10);
     ctx.lineWidth = ln.gold;
     ctx.strokeStyle = col.gold;
     ctx.stroke();
     ctx.beginPath(); // Stirnmarke
-    ctx.arc(0, -14, 1.8, 0, TAU);
+    ctx.arc(0, -17, 1.9, 0, TAU);
     ctx.fillStyle = col.gold;
     ctx.fill();
     ctx.restore();

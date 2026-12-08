@@ -38,6 +38,7 @@
   <script src="../js/data/quests.js"></script>
   <script src="../js/data/worlds.js"></script>
   <script src="../js/data/companions.js"></script>
+  <script src="../js/data/effects.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
   <script src="../js/save/saveManager.js"></script>
@@ -66,6 +67,9 @@
   <script src="../js/systems/worlds.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
   <script src="../js/systems/weather.js"></script>
+  <script src="../js/systems/particles.js"></script>
+  <script src="../js/systems/groundMarks.js"></script>
+  <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/allyAI.js"></script>
   <script src="../js/systems/companions.js"></script>
   <script src="../js/ui/toast.js"></script>
@@ -718,6 +722,77 @@
       assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
       assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
       return `Logik ${(logic / ticks).toFixed(2)} ms, Zeichnen ${clock.median().toFixed(2)} ms (Median), Muster: ${[...kinds].join('/')}`;
+    });
+
+    // Spielgefühl (0.5 C Teil 3): Aeryx Phase 3 + 79 Gegner bei 1280 × 720, Effektqualität Hoch, Boden des Schattenreichs
+    // (schlimmster Fall: Abdunklung + 12 Lichter), 48 Bodenspuren, Auflösen + Funken (10 Tode/s), Aufblitzen bei 20 Gegnern.
+    // Gemessen wird das Zeichnen mit und ohne die neuen Effekte; Grenze 12 ms gilt für „mit“.
+    test('Leistung: Spielgefühl auf Hoch – Aeryx (Phase 3) + 79 Gegner, Abdunklung, Lichter, Spuren, Auflösen (1280 × 720)', () => {
+      const env = hazardEnv(), p = env.player;
+      env.sys.hazards = env.hz;
+      p.takeDamage = () => 1;
+      const feel = G.artStyle.feel;
+      const shadowWorld = WD.byId.shadow;
+      env.world.setTheme(shadowWorld.theme);
+      const particles = new G.ParticleSystem({ data: G.effectData });
+      particles.setQuality(G.effectData.quality.high);
+      env.sys.particles = particles;
+      env.sys.deathSparks = feel.deathSparks.high;
+      env.sys.flashRings = feel.flashRings.high;
+      const marks = new G.GroundMarks();
+      marks.setQuality('high');
+      const abilities = { zones: { active: [] }, fields: [] };
+      const light = new G.GroundLight({ player: p, combat: env.combat, abilities });
+      light.setWorld(shadowWorld);
+      light.setQuality('high');
+      for (let k = 0; k < 11; k++) { // Geschosse des Spielers als Zauberlichter
+        const s = env.combat.projectiles.acquire();
+        s.x = p.x - 300 + k * 60; s.y = p.y + 120; s.element = 'spirit'; s.allyKind = '';
+      }
+      const ids = WD.byId.storm.enemies;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 720;
+      const ctx = canvas.getContext('2d');
+      const boss = env.sys.spawnEnemy('aeryx', p.x + 260, p.y, S1);
+      boss.takeDamage(boss.maxHp * 0.8);
+      const refill = () => { while (env.sys.aliveCount() < 80) { const a = Math.random() * 6.28, d = 150 + Math.random() * 400; env.sys.spawnEnemy(ids[Math.floor(Math.random() * ids.length)], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, S1); } };
+      const vx = p.x - 640, vy = p.y - 360;
+      let maxDying = 0, maxParticles = 0;
+      // Ein Durchgang wie die anderen Leistungstests: jedes 10. Bild zeichnen, je Sekunde abgleichen, Median der Sekunden
+      const pass = (fx, seconds) => {
+        const clock = drawClock();
+        for (let i = 0; i < 60 * seconds; i++) {
+          if (boss.alive) boss.hp = Math.max(boss.hp, boss.maxHp * 0.1);
+          refill();
+          const list = env.sys.enemies;
+          for (let k = 0; k < 20; k++) { const e = list[(i * 7 + k * 13) % list.length]; if (e !== boss) e.flash = feel.hitFlash; }
+          if (i % 6 === 0) { const e = list[(i * 11) % list.length]; if (e !== boss) e.takeDamage(1e9); }
+          if (i % 30 === 0) marks.add('spirit', p.x - 400 + Math.random() * 800, p.y - 250 + Math.random() * 500, 0, 20, '#5fe3f0');
+          env.sys.update(DT); env.hz.update(DT); particles.update(DT); marks.update(DT);
+          maxDying = Math.max(maxDying, env.sys.dying.active.length);
+          maxParticles = Math.max(maxParticles, particles.pool.active.length);
+          if (i % 10) continue;
+          const t0 = performance.now();
+          ctx.setTransform(1, 0, 0, 1, -vx, -vy);
+          env.world.render(ctx, vx, vy, 1280, 720, i * DT);
+          if (fx) { marks.render(ctx, vx, vy, 1280, 720); light.render(ctx, vx, vy, 1280, 720, 1); }
+          env.hz.renderGround(ctx); env.sys.render(ctx, 1, vx, vy, 1280, 720); env.hz.renderTop(ctx, vx, vy, 1280, 720);
+          if (fx) particles.render(ctx, vx, vy, 1280, 720);
+          const flushed = i % 60 === 0;
+          if (flushed) ctx.getImageData(0, 0, 1, 1);
+          clock.add(performance.now() - t0, flushed);
+        }
+        return clock;
+      };
+      // „ohne“: Aufblitzen ohne Ring, kein Auflösen (wie vor C Teil 3); „mit“: alles auf Hoch
+      env.sys.flashRings = 0; env.sys.dying.acquire = () => null;
+      const without = pass(false, 12);
+      env.sys.flashRings = feel.flashRings.high; delete env.sys.dying.acquire;
+      const withFx = pass(true, 16);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      assert(maxDying > 0 && marks.pool.active.length > 0, `Auflösen ${maxDying}, Spuren ${marks.pool.active.length}`);
+      assert(withFx.count >= 10 && withFx.median() < 12, `Zeichnen mit Effekten ${withFx.median().toFixed(2)} ms, ohne ${without.median().toFixed(2)} ms (Median aus ${withFx.count} s)`);
+      return `Zeichnen ${withFx.median().toFixed(2)} ms mit / ${without.median().toFixed(2)} ms ohne neue Effekte (Median), bis zu ${maxDying} im Auflösen, ${maxParticles} Partikel`;
     });
 
     // =================== Sturmfürst Aeryx und MIMO-Zusatzwurf (0.4 Teil D2) ===================

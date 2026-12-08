@@ -375,6 +375,9 @@ Abgrenzung beachten: keine zurückkehrende Kugel + Bezaubern + drei kreisende Fu
 - Budget je Effektqualität, gemessen gegen volles Spielfeld bei 1280×720 (Grenze 12 ms).
 
 **Teil 4 – Talentbäume, Meisterschaft, Balance** (früher Teil 3)
+- Eingänge aus Teil 2 (Rechnung balance-analyst, im Spiel messen): Geistkugel gegen Einzelziel zu schwach (Vorschlag Grundschaden 70,
+  +55 % je Schweif, Abklingzeit 16 s); Erwachen etwa alle 30 s bereit (andere Ultimative 70–75 s) – Empfehlung: danach nur **1** statt 3
+  Schweife, erst wenn das nicht reicht zusätzlich eine Abklingzeit; Schaden bei 9 Schweifen (78 vs. Magier 61,5) im ganzen Kit messen.
 - 3 Bäume (Fuchsfeuer, Trugbild, Erwachen), 6 Ebenen, Schlüsselsteine, Ultimativ als 4. Wahl auf Ebene 6 – Umfang wie die
   anderen Klassen (ca. 45–47 Talente). Katalog vorher als Liste dem Nutzer zeigen (wie `docs/talentkatalog-0.2.md`).
 - Meisterschaft: Noten, Marken, Titel, Abzeichen für die neue Klasse.
@@ -516,6 +519,49 @@ docs/uebergabe.md kurz aktualisieren, danach auflisten, was geändert wurde und 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+### Prompt Etappe C Teil 3 (in VS Code nach `/clear`, wenn C Teil 2 abgenommen ist; Punkt 0 vom Nutzer am 08.12.2026 bestätigt)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5-plan.md (Abschnitt „Etappe C“, Teil 3), sonst nichts auf Vorrat. Für diese Aufgabe
+zusätzlich: docs/art-direction.md Abschnitt 6 und den Spielgefühl-Abschnitt des Stilblatts (Budget je Effektqualität),
+docs/technik.md Abschnitt 9 (Effekte, Einstellungen, Zeichenhilfen).
+
+C Teil 2 ist vom Nutzer abgenommen (in docs/uebergabe.md eintragen).
+
+Etappe C Teil 3 – Spielgefühl (freigegebene Liste aus Etappe A).
+
+0. Vorab aus Teil 2 (Entscheid des Nutzers):
+   a) Angefangene Geistenergie bleibt beim Verbrauchen von Schweifen ERHALTEN (Geistkugel und Erwachen); Test dazu.
+   b) Erwachen-Optik: In Ausgaben/0.5-c2-figur-1zu1.png wirkt die Fuchsgestalt in 1:1 noch wie ein weißer Pfeil/eine Rakete und
+      kaum größer als die normale Figur. Ziel laut Entwurf: klar größere Fuchsgestalt (ca. ×1,5–1,7), erkennbarer Fuchskopf mit
+      Ohren und Schnauze, Schweife als lodernder Fächer dahinter (Vorlage: awakened() in entwurf/art-direction-skizzen.html).
+      Trefferkreis bleibt Radius 16. Vorher/nachher-Bild 1:1 zeigen und auf Freigabe warten.
+   c) Balance-Vorschläge aus Teil 2 (Geistkugel, Erwachen-Häufigkeit) NICHT jetzt – kommen in Teil 4.
+1. Für ALLE Klassen: Treffer-Aufblitzen der Gegner; kurzer Treffer-Stopp bei schweren Treffern (Krit/Ultimative/Boss-Treffer,
+   in den Einstellungen abschaltbar, nie bei Dauerschaden); Gegner-Tod mit Auflösen in Funken statt Verschwinden (gepoolt);
+   Licht am Boden in dunklen Welten (Spieler/Zauber als Lichtquelle, Abdunklung erst ab Effektqualität Mittel); Gegnerschatten
+   über drawKit. Rot/Orange bleibt Gegner-Warnungen vorbehalten.
+2. Nur Geistfüchsin (andere Klassen in 0.6): Pinselstrich-Effekte für ihre Fähigkeiten, Zauberlichter, verblassende
+   Bodenspuren (gepoolt, mit Obergrenze).
+3. Alles über die vorhandenen Systeme (G.ParticleSystem, Effektqualität, camera.shake), Budget je Effektqualität; Messung
+   80 Gegner + Aeryx Phase 3 bei 1280×720, Grenze 12 ms Zeichnen; bei Überschreitung zuerst Budget senken, Grenze nicht erhöhen.
+4. Neue Einstellungen ins Speichersystem (Settings-Slice), falls nötig Migration; Controller/Touch-Menüs bedienbar.
+5. Kontaktbogen Ausgaben/0.5-c3-*.png (vorher/nachher je Punkt; Schattenreich und Kristallhöhlen für das Licht).
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Effekte, Licht, Treffer-Stopp, Erwachen-Optik, Commits.
+- art-director: Kontaktbogen gegen Stilblatt (Lesbarkeit im vollen Spielfeld, keine roten/orangen Spielereffekte).
+- code-pruefer: Pooling, keine Allokation im Game Loop, nichts doppelt zu G.ParticleSystem.
+- speicher-waechter: neue Einstellungen im Settings-Slice.
+- tester: run-tests.ps1 -Only polish,game,worlds,enemies,classes,abilities,controls,title,save,release
+- redakteur: Patchnotes + CHANGELOG wortgleich (Verbesserungen: Treffer-Gefühl, Licht; Neu: Einstellung Treffer-Stopp).
+
+Abschluss: Commit auf patch/0.5 (publish.ps1 -Message "0.5 Etappe C Teil 3: Spielgefühl"), docs/uebergabe.md kurz
+aktualisieren, danach auflisten, was geändert wurde und wie ich es teste.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Etappe D – Desktop-Version (interner Test, nichts veröffentlichen)
 
 **Ziel:** prüfen, ob das Spiel als Desktop-Programm für Steam taugt. Kein Installer für Spieler, nichts hochladen.
@@ -531,6 +577,27 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 
 **Abnahme:** Nutzer startet die Desktop-Version einmal selbst und spielt eine Welle.
 
+**Beschluss 08.12.2026 – Browser bleibt bei 0.5, Weiterentwicklung nur noch als Desktop-Version:**
+Sobald 0.5 im Browser live ist und gut läuft, bekommt die Seite (Titelbildschirm, ggf. mimofantasy.de) einen **Download-Knopf für die
+Desktop-Version** und einen gut sichtbaren **Hinweis**: Die Browser-Version bleibt dauerhaft auf Stand 0.5 spielbar, neue Inhalte
+(ab 0.6) gibt es nur noch in der Desktop-Version. Kein Teil des 0.5-Releases selbst, sondern ein eigener Schritt danach
+(z. B. 0.5.1), damit der Browser-Release nicht davon abhängt. Dafür in Etappe D schon vorbereiten bzw. klären:
+- **Spielstand mitnehmen:** Die Desktop-Version kann den localStorage von mimofantasy.de nicht lesen → Weg über den vorhandenen
+  `.mbsave`-Export/-Import (im Hinweis erklären: „Spielstand exportieren → in der Desktop-Version importieren“). Testen mit allen
+  Fixtures und den echten Spielerständen.
+- **Verteilung:** Windows-Installer (Electron, z. B. electron-builder), Download über GitHub Releases des Repos `mimo` (kein eigener
+  Server nötig); Mac/Linux später. Ohne Code-Signatur warnt Windows (SmartScreen „unbekannter Herausgeber“) → Kosten/Weg für ein
+  Zertifikat klären oder Warnung im Hinweis erklären.
+- **Updates:** automatische Aktualisierung (z. B. electron-updater über GitHub Releases), sonst bleiben Spieler auf alten Ständen.
+- **Releases:** `publish.ps1` und Release-Regeln in CLAUDE.md um Desktop-Builds erweitern (Browser = eingefroren auf `main`/Tag
+  v0.5, Desktop = neue Versionen); Live-Seite ändert sich danach nur noch für Hinweis, Download und Fehlerbehebungen.
+- **Rechtliches:** Impressum/Datenschutz um Download und Update-Prüfung ergänzen; Lizenzen (Electron/Chromium, ALTCHA) mitliefern.
+- **Fahrplan:** Leitlinie 1 in `docs/roadmap.md` („Browserversion bleibt kostenlos online – Dauer-Demo“) anpassen: Browser = dauerhaft
+  kostenlose Demo auf Stand 0.5; Steam-Integration (0.7) baut auf derselben Desktop-Version auf.
+- ✔ **Entschieden 08.12.2026:** Desktop-Version bis zum Steam-Launch **kostenlos**; zuerst **nur Windows**; **keine Code-Signatur**
+  (kein Geld ausgeben) → im Download-Hinweis kurz erklären, wie man die SmartScreen-Warnung „unbekannter Herausgeber“ bestätigt
+  („Weitere Informationen → Trotzdem ausführen“), und dass der Download nur von GitHub/mimofantasy.de kommen soll.
+
 ---
 
 ## Etappe E – Kleinkram, Beobachtung, Abschluss
@@ -543,6 +610,8 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
    Wie schnell erreicht man MIMO je Klasse? Ist der Waldläufer klar vorn (passt zur Messung aus 0.4, dort schaffte nur er den
    Wächter)? Vorschläge (z. B. Freischaltung der nächsten Welt, MIMO-Wächter-Werte) nur zeigen, nichts ohne OK ändern; Drop-Raten
    bleiben (Beschluss). Gestapelte Explosionen der Entfesselten in MIMO hier ebenfalls prüfen.
+   Weitere echte 0.4-Spielstände von Spielern (gesichert 08.12.2026, noch nicht ausgewertet): `Ausgaben/spielbericht-0.4-*.mbsave`
+   (u. a. Waldläufer Stufe 54 MIMO Welle 41, Magier Stufe 117 Sturmgipfel Welle 100) – hier mit auswerten.
 2. **Controller Xbox / Steam Deck:** nur testen, wenn das Gerät vorhanden ist; sonst weiter nicht zusagen. „Datei wählen“ (Import)
    per Controller prüfen.
 3. **`publish.ps1`:** Hotfix-Branch von `main` (`patch/X.Y.Z`) bis zum Release unterstützen; Löschen online ermöglichen

@@ -417,6 +417,59 @@
       return `Schaden 0/2/4 Schweife: ${d0}/${d2}/${d4}`;
     });
 
+    test('Schweife verbrauchen: angefangene Geistenergie bleibt erhalten (Geistkugel und Erwachen)', () => {
+      // Geistkugel im echten Wirken: 6 Schweife + 40 % Leiste → 2 Schweife, Leiste bleibt
+      const env = makeEnv('foxspirit', 60);
+      env.player.maxMana = env.player.mana = 9999;
+      const tails = fullTails(env, 6);
+      const per = env.player.classDef.tails.energyPerTail;
+      tails.energy = per * 0.4;
+      const slot = learnMax(env, 'spiritOrb');
+      const aim = { x: env.player.x + 200, y: env.player.y };
+      env.abilities.tryCast(slot, aim);
+      tick(env, 1.3, aim);
+      assert(tails.count === 2, `Schweife nach der Geistkugel: ${tails.count}`);
+      assert(tails.energy >= per * 0.4 - 1e-9, `Energie nach der Geistkugel verloren: ${tails.energy}`);
+      // Erwachen (alle 9, danach 3): bei 9 Schweifen ist die Leiste voll (Energie 0); mit angefangener Energie bleibt sie
+      tails.energy = per * 0.5;
+      tails.spend(9, 3);
+      assert(tails.count === 3, `Schweife nach dem Erwachen: ${tails.count}`);
+      near(tails.energy, per * 0.5, 1e-9, 'Energie nach dem Erwachen verloren');
+      tails.gain(per * 0.5);
+      assert(tails.count === 4 && tails.energy < 1e-9, 'Leiste läuft nach dem Verbrauch nicht weiter');
+    });
+
+    test('Pinselstriche der Geistfüchsin: Schweifpeitsche statt Hieb, Fuchsgebrüll zur Schockwelle; Dauerschaden markiert', () => {
+      const env = makeEnv('foxspirit', 60);
+      env.player.maxMana = env.player.mana = 9999;
+      fullTails(env, 3); // 2 Schläge
+      const aim = { x: env.player.x + 100, y: env.player.y };
+      const whip = learnMax(env, 'tailWhip');
+      assert(env.abilities.tryCast(whip, aim) === 'ok', 'Schweifpeitsche');
+      tick(env, 0.2, aim);
+      const kinds = () => env.abilities.fx.active.map((f) => f.kind);
+      const brushes = env.abilities.fx.active.filter((f) => f.kind === 'brush');
+      assert(brushes.length === 2 && kinds().indexOf('slash') < 0, 'Striche: ' + kinds().join(','));
+      assert(Math.sign(brushes[0].arc) !== Math.sign(brushes[1].arc), 'Schläge wechseln die Richtung nicht');
+      env.abilities.fx.releaseAll();
+      const roar = learnMax(env, 'foxRoar');
+      assert(env.abilities.tryCast(roar, aim) === 'ok', 'Fuchsgebrüll');
+      tick(env, 0.05, aim);
+      assert(kinds().indexOf('brushRoar') >= 0 && kinds().indexOf('wave') >= 0, 'Gebrüll: ' + kinds().join(','));
+      // Andere Klassen unverändert: Hieb bleibt
+      const war = makeEnv('warrior', 60);
+      war.player.maxMana = war.player.mana = 9999;
+      const melee = AD.byClass.warrior.find((d) => d.type === 'melee' && !d.params.fx);
+      if (melee) {
+        const s = learnMax(war, melee.id);
+        war.abilities.tryCast(s, aim);
+        tick(war, 0.05, aim);
+        assert(war.abilities.fx.active.some((f) => f.kind === 'slash') && !war.abilities.fx.active.some((f) => f.kind === 'brush'), 'Krieger-Hieb verändert');
+      }
+      // Dauerschaden (Puls/Flächen-Ticks/Strahl) ist markiert, Einzeltreffer nicht
+      assert(env.abilities._repeatOpts(AD.byId.spiritEmber.params).repeat === true && env.abilities._fillOpts(AD.byId.tailWhip.params).repeat === false, 'Markierung');
+    });
+
     test('Neunschwanz-Erwachen: Grund-Ultimative ohne Talent, nur bei 9 Schweifen, Verwandlung, danach 3', () => {
       const low = makeEnv('foxspirit', 17);
       assert(low.skillTree.ultimate() === null, 'vor Stufe 18 schon da');

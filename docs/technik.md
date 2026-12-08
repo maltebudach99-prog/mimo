@@ -138,7 +138,8 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   `warnCircle(ctx, x, y, r, progress, t, dense)`, `warnRect(ctx, x, y, angle, len, halfWidth, progress, t, dense)`,
   `warnCone(ctx, x, y, angle, half, r, progress, t, dense)`, `variantRing(ctx, x, y, r, t)`, `variantSymbols(ctx, x, y, ids, n)`,
   `prewarm(G.enemies)` (in `main.js` beim Start), `SYMBOLS` (fast, shield, frenzy, explode, split, heal); seit C Teil 1 `outline`,
-  `shadow`, `glowSprite`/`groundGlow` (radiales Sprite je Farbe, gecacht) und `sigil` (Zeichenkreis).
+  `shadow`, `glowSprite`/`groundGlow` (radiales Sprite je Farbe, gecacht) und `sigil` (Zeichenkreis); seit C Teil 3 `hitFlash`,
+  `brushStroke`, `light`, `darkness`, `groundMark` (Abschnitt „Spielgefühl“ unten).
 - **Warnungen:** alle Gegner-Vorwarnungen (`drawTelegraph`: Nahkampf Kreis/Kegel, Ansturm, Explosion, Wirbel-Orte, Druckwelle) und
   Bodenflächen (`drawGroundAoe`, damit auch Welt-Einschläge) nutzen `warn*`. `dense` = ab `warn.denseFrom` gleichzeitigen Warnungen
   (`enemySystem.dense`, einmal je Tick in `update`): ohne orangen Rand und Fortschrittsring, Füllung +0,06 – nötig für die 12-ms-Grenze
@@ -150,7 +151,7 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   kosteten bei 80 Entfesselten ≈ 5 ms.
 - **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe/Ringe nur in Sprites), Zustand des Canvas
   zurücksetzen (`globalAlpha` des Aufrufers übernehmen; `lineCap`/`lineJoin`/Mischmodus zurück), nur zeichnen, nie Zustand verändern.
-- **Noch zusammenzulegen (Etappe C):** Gegnerschatten → `drawKit.shadow`.
+- **Gegnerschatten** (seit C Teil 3): `enemyVisuals.draw` nutzt `drawKit.shadow` (gleiche Maße wie vorher, `artStyle.shadow`).
 - **Geistfüchsin (eingebaut C Teil 1):** `DRAWERS.foxspirit` in `classVisuals.js` (`drawFoxSpirit(ctx, def, r, progress, swing,
   look, gear)`, inkl. `awakenScale` und Atmen), Bodenebene `GROUND_DRAWERS` (`drawGround`: Schein, Zeichenkreis ab 9 Schweifen,
   Schatten) über `player.renderGround` unter den Gegnern. `player.foxLook` (Schweife, `grow`, `swing`, `moving`, `time`, `awaken`;
@@ -158,13 +159,34 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   `updateLook(look, dt, vx, vy, facing, maxSpeed)` verändert (dt gekappt). Die Figur wird live gezeichnet (kein Körper-Cache):
   `equipmentLook.drawFox` (Auren, Flügel, Füße, Figur mit `foxGear`, Waffe `drawFoxWeapon`, Schimmer); `CLASS_WEAPON` gilt nicht
   für sie. Trefferkreis bleibt Radius 16. Porträt: per Code aus `entwurf/portraet-geistfuechsin.js` (nie hochladen).
-- **Treffer-Stopp:** im Game Loop (`hitStop.request(s)`, `tick(dt)` liefert 0, solange gestoppt; Obergrenze/Pause aus
-  `artStyle.feel.hitStop`), friert nur die Spielwelt ein (Eingabe, HUD, Kamera-Wackeln laufen weiter). Neue Einstellung
-  `hitStop` (Standard an) über `settings`/`applySettings()`; der `settings`-Slice ergänzt fehlende Werte mit dem Standard.
-- **Gegner-Tod:** kurz in einem Pool „sterbend“ (0,22 s Auflösen, keine Kollision/Belohnung mehr) + `particles.burst('dissolve', …)`
-  mit Anzahl aus `feel.deathSparks[qualität]`. Bodenspuren gepoolt mit Obergrenze `feel.groundMarks[qualität]`.
+  Fuchsgestalt (C Teil 3, vom Nutzer freigegeben): `foxAwakened` nach Entwurf `awakened()`, `fox.awakenScale` 1,6, `fox.awaken`
+  (Versatz, Schweifansatz an der Hüfte, Schweiflänge), `fox.flame.spread` 205° (fester Fächer).
+- **Spielgefühl (eingebaut C Teil 3, Werte in `artStyle.feel`, Budget je Effektqualität `low/medium/high`):**
+  - **Treffer-Stopp** `js/core/hitStop.js` (`G.HitStop`): `request(s)` (gekappt auf `feel.hitStop.cap`, danach `cooldown` Pause),
+    `tick(dt)` → true = Spielwelt anhalten. `main.js update()` springt dann nach `camera.update`/`waveHud.update` zurück (Eingaben
+    bleiben gepuffert), `render` zeichnet mit alpha 1. Auslöser: `combat.dealDamage` bei Krit ≥ `critShare` × Gegnerleben, nur
+    `source` 'basic'/'ability' ohne `noProc`/`repeat`; Ultimative (`abilities.onCast`), Boss-Phase (`onBossPhase`, `feel.hitStop.boss`).
+    Dauerschaden: DoT läuft in `enemyAI` direkt über `e.hp`; Puls/Flächen-Ticks/Strahl rufen `abilities._repeatOpts` (`opts.repeat`).
+    Einstellung `hitStop` (Standard an, `settingsDefaults`; fehlt in alten Ständen → Standard, keine Migration nötig).
+  - **Aufblitzen:** `drawKit.hitFlash(ctx, x, y, r, k, noRing)` (Fläche immer, Ring nur für `feel.flashRings[q]` Gegner je Bild:
+    `enemyVisuals.beginFrame(n)` aus `enemySystem.render`).
+  - **Gegner-Tod:** Pool `enemySystem.dying` (höchstens `feel.dyingMax`, Eintrag `{ def, x, y, r, facing, t, time }`), `_dissolve(e)`
+    statt Trümmern (Bosse/Mini-Bosse zusätzlich wie bisher Trümmer/Konfetti), Funken `particles.emit('dissolve', …)` genau
+    `feel.deathSparks[q]` (nicht mit der Dichte verrechnet), gezeichnet über `enemyVisuals.drawDying(ctx, d, k)` unter den Lebenden.
+  - **Bodenspuren** `js/systems/groundMarks.js` (`G.GroundMarks`, `combat.groundMarks`): Pool, Obergrenze `feel.groundMarks[q]`
+    (älteste weicht), verblassen in `feel.markLife`; Quellen: Explosionen von Elementen mit `mark` (`effectData.elements`, 0.5 nur
+    `spirit`) und Pfotenspur in der Verwandlung `fox.awakenForm` (`trackPlayer`). Gezeichnet nach der Abdunklung (Fuchsfeuer leuchtet).
+  - **Licht am Boden** `js/systems/groundLight.js` (`G.GroundLight`): direkt nach `world.render`. Abdunklung je Welt-ID
+    (`feel.darkness`, ab `feel.darkFrom[q]`) mit `drawKit.darkness` (Sprite in Zielgröße + 4 Rechtecke); Zauberlichter
+    (`drawKit.light`, additiv, Sprites je Farbe/Größe) unter Spieler-Geschossen, Zonen und Feldern – in dunklen Welten alle Klassen,
+    sonst nur Klassen mit `spellLights` (0.5: Geistfüchsin) auf Böden unter `feel.lightGround`. Budget `feel.lights[q]` (Lichtkreis
+    des Spielers zählt mit). Lichtfarben im Bereich 0–35° → warmes Weiß (`GroundLight.safeColor`).
+  - **Pinselstrich (nur Geistfüchsin):** `stats.brush` 'sweep' (ersetzt den Hieb) bzw. 'roar' (zur Schockwelle) → Fx 'brush'/'brushRoar'
+    in `abilities._renderGroundFx` über `drawKit.brushStroke`; Richtung wechselt je Schlag. Andere Klassen in 0.6 über dieselben Daten.
 - **Messen:** jede Stufe gegen volles Spielfeld im Leistungstest von `tests/worlds.test.html` (Grenze 12 ms); `getImageData` je
-  Bild nur in Tests, nie im Spiel.
+  Bild nur in Tests, nie im Spiel. Messung C Teil 3 (Aeryx Phase 3 + 79 Gegner, Schattenreich-Boden, 1280 × 720, Hoch): ohne neue
+  Effekte 11,5–12,1 ms, mit 12,5–13,3 ms (Mehrkosten ≈ 1 ms nach Budgetsenkung: Lichter 1/5/8, Funken 4/6/10, Ringe 0/4/6;
+  Abdunklung als Sprite in Zielgröße 0,6 → 0,2 ms). Die Grundlast liegt bei 80 Gegnern schon an der Grenze (Entscheidung beim Nutzer).
 
 ## 10. Veröffentlichen & Hosting
 - Veröffentlichen: GitHub Pages, Repo `maltebudach99-prog/mimo`, Adresse https://mimofantasy.de/ (Custom Domain, Datei `CNAME`; DNS bei IONOS: A/AAAA `@` auf GitHub Pages, CNAME `www` → `maltebudach99-prog.github.io`, TXT `_github-pages-challenge-maltebudach99-prog` zur Verifizierung). Altes Repo `magierballerung` = nur Umzugsseite (`publish.ps1 -MovePage`, nie Custom Domain). Hochladen mit `publish.ps1` (nur gh CLI, kein Git nötig; lädt nur geänderte Dateien als ein Commit hoch, löscht online nichts) – siehe Release-Regeln. Linkvorschau-Bild: `assets/preview.jpg` (klein halten, < 300 KB für WhatsApp).

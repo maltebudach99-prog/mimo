@@ -58,6 +58,7 @@
       this.buffs = [];       // { id, stats, remaining, color }
       this.beam = null;      // { stats, ticksLeft, tickTimer, color }
       this.fields = [];      // { id, stats, x, y, remaining, extended, age, tick, color, slow }
+      this._brushSide = 1;   // Richtung des nächsten Pinselstrichs (Geistfüchsin, wechselt je Schlag)
       this.motion = null;    // { type, t, duration, fromX, fromY, toX, toY, stats }
 
       this.zones = new G.Pool(
@@ -194,6 +195,14 @@
       o.shieldBreak = stats.shieldBreak || 0; // > 1: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       o.allyKind = '';
       o.splash = false;
+      o.repeat = false; // true = Dauerschaden (Puls, Flächen-Ticks, Strahl): nie Treffer-Stopp
+      return o;
+    }
+
+    // Wie _fillOpts, aber als Dauerschaden markiert (Treffer-Stopp nur bei Einzeltreffern, Stilblatt Abschnitt 16)
+    _repeatOpts(stats) {
+      const o = this._fillOpts(stats);
+      o.repeat = true;
       return o;
     }
 
@@ -596,7 +605,7 @@
         b.pulseTimer -= dt;
         if (b.pulseTimer > 0) return;
         b.pulseTimer += s.pulseInterval;
-        this.combat.hitArea(p.x, p.y, s.pulseRadius, this._damage(s), this._fillOpts(s));
+        this.combat.hitArea(p.x, p.y, s.pulseRadius, this._damage(s), this._repeatOpts(s));
         if (s.healPerBurning) {
           // Heilung je brennendem Gegner im Radius, gedeckelt je Puls
           const list = this.enemySystem.enemies;
@@ -681,10 +690,19 @@
     _strike(id, stats, color) {
       const p = this.player;
       const kills = this.combat.hitArc(p.x, p.y, p.aimAngle, stats.range, (stats.arc * DEG) / 2, this._damage(stats), this._fillOpts(stats));
-      const fx = this._spawnFx(stats.fx === 'wave' ? 'wave' : 'slash', p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : 0.22, color);
+      // Pinselstrich (0.5 C Teil 3, Geistfüchsin): brush 'sweep' ersetzt den Hieb, 'roar' kommt zur Schockwelle dazu
+      const fx = stats.brush === 'sweep' ? null : this._spawnFx(stats.fx === 'wave' ? 'wave' : 'slash', p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : 0.22, color);
       if (fx) {
         fx.angle = p.aimAngle;
         fx.arc = stats.arc * DEG;
+      }
+      if (stats.brush) {
+        const b = this._spawnFx(stats.brush === 'roar' ? 'brushRoar' : 'brush', p.x, p.y, stats.range, G.artStyle.feel.brush.life, color);
+        if (b) {
+          this._brushSide = -this._brushSide || 1; // Schläge wechseln die Richtung
+          b.angle = p.aimAngle;
+          b.arc = stats.arc * DEG * this._brushSide;
+        }
       }
       if (stats.resetOnKill && kills > 0) this.cooldowns[id] = 0;
     }
@@ -870,7 +888,7 @@
         t.timer -= dt;
         if (t.timer <= 0) {
           t.timer += s.interval;
-          this.combat.hitArea(p.x, p.y, s.radius, this._damage(s), this._fillOpts(s));
+          this.combat.hitArea(p.x, p.y, s.radius, this._damage(s), this._repeatOpts(s)); // Dauer-Fähigkeit: kein Treffer-Stopp
         }
       }
     }
@@ -922,7 +940,7 @@
         if (s.pull) this._pull(z, dt);
         z.tickTimer -= dt;
         if (z.tickTimer > 0) continue;
-        this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), this._fillOpts(s));
+        this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), s.ticks > 1 ? this._repeatOpts(s) : this._fillOpts(s));
         if (!QUIET_ZONES[s.visual]) {
           this._spawnFx('ring', z.x, z.y, s.radius, 0.35, z.color);
           this._elementBurst(s.element, z.x, z.y, s.radius, 8);
@@ -969,7 +987,7 @@
       const s = b.stats;
       const x2 = p.x + Math.cos(p.aimAngle) * s.length;
       const y2 = p.y + Math.sin(p.aimAngle) * s.length;
-      this.combat.hitLine(p.x, p.y, x2, y2, s.width, this._damage(s), this._fillOpts(s));
+      this.combat.hitLine(p.x, p.y, x2, y2, s.width, this._damage(s), this._repeatOpts(s));
       b.ticksLeft--;
       b.tickTimer += s.interval;
       if (b.ticksLeft <= 0) this.beam = null;
@@ -1449,6 +1467,12 @@
           ctx.lineWidth = 2;
           ctx.strokeStyle = ha(f.color, 0.9 * (1 - k));
           ctx.stroke();
+        } else if (f.kind === 'brush') { // Pinselstrich unter den Gegnern (eigene Effekte, Stilblatt Abschnitt 13)
+          G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * 0.85, f.arc, G.artStyle.feel.brush.width, k, f.color);
+        } else if (f.kind === 'brushRoar') { // zwei Striche laufen nach außen
+          const w = G.artStyle.feel.brush.width;
+          G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * (0.45 + 0.2 * k), f.arc, w, k, f.color);
+          if (k > 0.15) G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius * (0.75 + 0.2 * k), f.arc * 1.1, w * 1.2, (k - 0.15) / 0.85, f.color);
         }
       }
     }
@@ -1493,7 +1517,7 @@
       const fx = this.fx.active;
       for (let i = 0; i < fx.length; i++) {
         const f = fx[i];
-        if (f.kind === 'groundRing' || f.kind === 'pillar') continue; // schon in renderGround
+        if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'brush' || f.kind === 'brushRoar') continue; // schon in renderGround
         const k = f.time / f.duration;
         ctx.globalAlpha = 1 - k;
         if (f.kind === 'ring') {

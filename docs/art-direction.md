@@ -182,7 +182,7 @@ Ort: Beute liegt klein mit Symbol/Leuchten am Boden, Warnungen sind große flach
 - **Größe:** Spielerfigur Radius **16 px** (`config.js` player.radius). Waffe/Schweife reichen höchstens **2,3 × Radius vom
   Mittelpunkt** (Geistfüchsin: Schweifspitze ≈ 2,2 × Radius). Trefferfläche bleibt immer der Radius; Schweife, Waffen und
   Erwachen sind nur Optik. Erwachen/Verwandlung
-  skaliert die ganze Figur höchstens × 1,3 (gilt zusätzlich, nur für die Dauer der Ultimativen). Kleinste Gegner Radius 10–11 px (`small`).
+  skaliert die ganze Figur höchstens × 1,3 (gilt zusätzlich, nur für die Dauer der Ultimativen; **Ausnahme:** Neunschwanz-Erwachen × 1,6, nur Optik, vom Nutzer freigegeben 08.12.2026). Kleinste Gegner Radius 10–11 px (`small`).
 - **Umriss:** jede Figur dunkle Kontur 2–2,4 px (`rgba(8,10,18,0.85)` bzw. Klassen-`outline`), Anbauteile (Schweife, Umhang)
   weichere Kontur 1,3 px mit 55 % Deckkraft – sonst wird ein Fächer unruhig.
 - **Schatten:** Ellipse unter jeder Figur, `rgba(0,0,0,0.25)`, versetzt um 0,6 × Radius, Breite 1,05 / Höhe 0,45 × Radius
@@ -214,10 +214,9 @@ Kontaktbogen: `Ausgaben/0.5-a-stilprobe-figur3.png`. Runde 1 (Maske/Helm) und Ru
   zweite 16 % kürzer (Spitzen in zwei Reihen). 78 % deckend, **ab 7** grauer (`#d3dae6`) und 56 % deckend mit leichtem Schein an
   den Spitzen – Gegner dahinter bleiben sichtbar. Kontur 1,7 px mit 85 % (Ausnahme zu Abschnitt 12: weiße Schweife brauchen sie
   auf Eis). Bei 9 goldener Zeichenkreis am Boden mit dunkler Unterlage (lesbar auf Eis). Beim Laufen schließt sich der Fächer um 15 %.
-- **Erwachen:** Figur × 1,3, große weiße Fuchsgestalt (Rumpf + Kopf mit Schnauze, große Ohren mit rosa Innenseite, türkise Augen,
+- **Erwachen:** Figur × 1,6 (Ausnahme, nur Optik; C Teil 3 freigegeben), große weiße Fuchsgestalt (breiter Rumpf, Kopf mit Wangen und Schnauze, große Ohren mit rosa Innenseite, türkise Augen,
   goldener Halsbogen), 9 Schweife mit Flammenspitzen `#5fe6ff`, Zeichenkreis voll sichtbar, stärkerer Bodenschein.
-  **Offen für Etappe C:** wirkt in 1:1 noch etwas wie ein weißer Tropfen mit kleinem Kopf – beim Einbau mit Animation prüfen
-  (Rumpf schlanker/Kopf größer).
+  Schweife als lodernder Fächer 205° an der Hüfte, höchstens 56 % deckend (Warnkreise bleiben sichtbar).
 - **Trefferfläche** bleibt Radius 16; Schweife und Erwachen sind nur Optik.
 - Maße als Daten (`artStyle.fox`), Zeichnung `drawFoxSpirit` mit derselben Signatur wie die Zeichner in `classVisuals.js`.
 
@@ -292,12 +291,12 @@ gemessen gegen volles Spielfeld (Grenze 12 ms).
 
 | Effekt | Regel / Wert | Budget Niedrig / Mittel / Hoch |
 |---|---|---|
-| Treffer-Aufblitzen | weiß 0,09 s, Figur +8 %, kurzer Ring (`drawKit.hitFlash`; `e.flash` besteht) | immer |
+| Treffer-Aufblitzen | weiß 0,1 s, Figur +8 %, kurzer Ring (`drawKit.hitFlash`; `e.flash` besteht) | Fläche immer; Ring für 0 / 4 / 6 Gegner je Bild (Messung C Teil 3) |
 | Treffer-Stopp | nur schwere Treffer: Krit ≥ 25 % Gegnerleben, Boss-Phase, Ultimative. 0,05 s (Boss 0,08), Obergrenze 0,1 s, danach 0,25 s Pause. Friert nur die Spielwelt ein, nicht Eingabe/HUD. **Einstellung „Treffer-Stopp“** (an/aus) | immer (abschaltbar) |
 | Bildschirmwackeln | besteht (`camera.shake`, Einstellung `screenShake`), dezent | wie heute |
-| Gegner-Tod | Aufblitzen → Auflösen 0,22 s (schrumpft, wird durchsichtig) → Funken in Körper- und Akzentfarbe (Vorlage `dissolve`) | 4 / 8 / 14 Funken |
+| Gegner-Tod | Aufblitzen → Auflösen 0,22 s (schrumpft, wird durchsichtig) → Funken in Körper- und Akzentfarbe (Vorlage `dissolve`) | 4 / 6 / 10 Funken (gesenkt nach Messung C Teil 3) |
 | Pinselstrich | sichelförmig, spitz zulaufend, heller Kern, wächst schnell und verblasst (`drawKit.brushStroke`) | 1 je Angriff |
-| Licht am Boden | Bodenschein unter dem Spieler; in dunklen Welten Abdunklung **des Bodens** mit Lichtkreis 230 px + Zauberlichter (additiv, nur auf Böden unter 50 % Helligkeit) | 1 / 6 / 12 Lichter, Abdunklung erst ab Mittel |
+| Licht am Boden | Bodenschein unter dem Spieler; in dunklen Welten Abdunklung **des Bodens** mit Lichtkreis (hell bis 150 px, weich dunkler bis 300 px) + Zauberlichter (additiv, nur auf Böden unter 50 % Helligkeit) | 1 / 5 / 8 Lichter (gesenkt nach Messung C Teil 3), Abdunklung erst ab Mittel |
 | Bodenspuren | Pfoten (Fuchsfeuer), Brand, Frost, verblassen in 2,6 s, gepoolt | 0 / 24 / 48 |
 | Nachschwingen | Feder (Abschnitt 12) | immer |
 | Atmen | ± 2,5 % im Stand | immer |

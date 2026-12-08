@@ -152,6 +152,7 @@
     foxspirit: Object.freeze({
       id: 'foxspirit',
       portrait: 'assets/portraets/foxspirit.jpg',
+      spellLights: true, // Zauberlichter am Boden auch außerhalb dunkler Welten (0.5 C Teil 3; andere Klassen 0.6, js/systems/groundLight.js)
       // Texte aus js/data/lang/de.js (Schlüssel class.foxspirit.*); Getter, damit ein späterer Sprachwechsel greift
       get name() { return G.t('class.foxspirit.name'); },
       get description() { return G.t('class.foxspirit.text'); },

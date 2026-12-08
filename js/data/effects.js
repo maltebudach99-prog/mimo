@@ -28,6 +28,7 @@
     // Geistfüchsin (0.5): türkis-weißes Fuchsfeuer, nie rot/orange (Stilblatt 11.3)
     foxfire: { shape: 'circle', life: [0.4, 0.8], speed: [8, 26], size: [1.2, 2.4], gravity: -45, drag: 1.4, colors: ['#5fe3f0', '#dffbff', '#9fe9f5'], glow: true },
     spiritSpark: { shape: 'line', life: [0.18, 0.38], speed: [110, 240], size: [4, 7], gravity: 0, drag: 4, colors: ['#dffbff', '#5fe3f0', '#ffffff'], glow: true },
+    dissolve: { shape: 'line', life: [0.25, 0.55], speed: [60, 170], size: [3, 7], gravity: -40, drag: 3.5, colors: null, glow: true }, // Gegner-Tod: Funken in Körper-/Akzentfarbe (artStyle.feel.deathSparks)
     confetti: { shape: 'square', life: [0.8, 1.4], speed: [80, 200], size: [2.5, 4], gravity: 220, drag: 1.5, colors: ['#ffd23f', '#5ee08a', '#ff7ad9', '#7fe3ff', '#ff7a1a'] },
   };
 
@@ -44,7 +45,7 @@
     arcane: { color: '#2fd6c4', glow: '#ffd27a', trail: null, impact: 'arcaneSpark' }, // Magier: Türkis und Gold
     void: { color: '#127477', glow: '#e0b04a', trail: 'voidSmoke', impact: 'voidSmoke' }, // Magier: Schattenkugel, Schwarzes Loch
     force: { color: '#7fe3ff', glow: '#c58bff', trail: null, impact: 'spark' }, // magische Kraft der anderen Klassen
-    spirit: { color: '#5fe3f0', glow: '#dffbff', trail: 'foxfire', impact: 'spiritSpark' }, // Geistfüchsin: Fuchsfeuer, Geistbrand (türkis)
+    spirit: { color: '#5fe3f0', glow: '#dffbff', trail: 'foxfire', impact: 'spiritSpark', mark: 'spirit' }, // Geistfüchsin: Fuchsfeuer, Geistbrand (türkis)
     poison: { color: '#7ddc3a', glow: '#b6ff3a', trail: null, impact: 'leaf' },
     rainbow: { color: 'rainbow', glow: '#ff7ad9', trail: 'rainbow', impact: 'rainbow' },
   };
@@ -133,6 +134,7 @@
     damageNumbers: true,
     screenShake: true,
     ultimatePortrait: true, // ab 0.4; fehlt in älteren Ständen → Standard
+    hitStop: true,          // ab 0.5: Spielwelt hält bei schweren Treffern kurz an (fehlt in älteren Ständen → Standard)
     bindings: Object.freeze({}), // eigene Tasten-/Controller-Belegung, geprüft von js/core/controls.js
     aimAssist: true,        // Controller: leichte Zielhilfe
     deadzone: 0.2,          // Controller: Totzone der Sticks

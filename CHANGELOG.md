@@ -14,6 +14,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Mondbann (Geistfüchsin, ab Stufe 10): Ein Kreis aus Mondlicht am Zielpunkt verwirrt Gegner 2,5 Sekunden (+0,1 Sekunden je Schweif) – sie greifen den nächsten Gegner an statt dich. Elite, Entfesselte und Mini-Bosse sind kürzer verwirrt, Bosse werden nur verlangsamt; verwirrte Heiler heilen nicht.
 - Geistkugel (Geistfüchsin, ab Stufe 13): Lädt 1,2 Sekunden auf (du bist dabei langsamer, erneutes Drücken bricht ab), dann fliegt eine große Kugel mit Explosion. Sie verbraucht bis zu 4 Schweife, je Schweif +35 % Schaden. Die Fähigkeitsleiste zeigt, wie viele Schweife sie verbrauchen würde.
 - Neunschwanz-Erwachen (Ultimative der Geistfüchsin, ab Stufe 18, ohne Talent auf Taste G / Platz 5): Nur mit 9 Schweifen. 8 Sekunden lang bist du eine große Fuchsgestalt: +25 % Tempo, der Geistfunke wird zur Fuchsfeuer-Salve, Abklingzeiten laufen doppelt so schnell und die Schweifpeitsche schlägt immer 4-mal. Mit Porträt-Einblendung (abschaltbar wie bei den anderen Ultimativen). Danach bleiben 3 Schweife.
+- Einstellung „Treffer-Stopp bei schweren Treffern“ (Einstellungen, Standard an): Bei kritischen Treffern, die mindestens ein Viertel des Gegnerlebens nehmen, bei ultimativen Fähigkeiten und beim Phasenwechsel eines Bosses hält das Bild für einen Wimpernschlag an. Nie bei Schaden über Zeit.
 
 ### Balance
 - Entfesselte geben 50 % mehr Erfahrung und Glüglü und haben eine etwas höhere Beute-Chance (die Seltenheit bleibt gleich).
@@ -29,6 +30,11 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Besser lesbare Warnkreise: Alle Angriffs- und Bodenwarnungen haben jetzt eine dunkle Kontur und einen hellen, pulsierenden Innenrand und sind auf jedem Boden (z. B. Vulkan, Sturmgipfel) gut zu sehen.
 - Alle Ausrüstungsgegenstände haben eigene, gezeichnete Symbole statt Emojis – im Inventar, an der Ausrüstung, im Shop, beim Verbessern im Crafting, in der Ausrüstungsleiste im Kampf und als Beute am Boden. Im Shop, beim Verbessern, in der Ausrüstungsleiste und am Boden zeigt ein neuer Rahmen die Seltenheit: schlicht (Normal), violett leuchtend (Episch), Gold mit Eckzier (Legendär), Regenbogen mit Sternfunken (MIMO).
 - Die Sandalen heißen jetzt Schleichschuhe – leise, weiche Lederschuhe. Vorhandene Sandalen werden automatisch umbenannt, Werte bleiben gleich.
+- Treffer-Gefühl: Getroffene Gegner blitzen hell mit kurzem Ring auf; besiegte Gegner lösen sich in Funken auf, statt einfach zu verschwinden (Anzahl der Funken je Effektqualität).
+- Licht: Im Schattenreich, in den Kristallhöhlen und in der MIMO-Dimension wird der Boden außerhalb eines Lichtkreises um dich dunkler (ab Effektqualität Mittel); deine Zauber und Geschosse erhellen den Boden. Gegner, Warnungen und deine Figur bleiben immer gut sichtbar.
+- Geistfüchsin: Schweifpeitsche und Fuchsgebrüll ziehen Pinselstriche, ihre Zauber werfen Licht auf dunkle Böden, und in der Fuchsgestalt hinterlässt sie eine leuchtende Pfotenspur, die langsam verblasst.
+- Geistfüchsin: Die Fuchsgestalt im Neunschwanz-Erwachen ist deutlich größer, mit klar erkennbarem Fuchskopf und einem lodernden Fächer aus neun Schweifen.
+- Geistfüchsin: Angefangene Geistenergie bleibt erhalten, wenn Geistkugel oder Erwachen Schweife verbrauchen.
 
 ## 0.4 (04.12.2026) – Sturmgipfel
 

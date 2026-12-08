@@ -75,12 +75,36 @@
       tailOutline: 'rgba(20, 34, 58, 0.85)',
       runClose: 0.15,        // Fächer schließt sich beim Laufen um 15 %
       swing: { stiffness: 38, damping: 7, perSpeed: 0.0022, max: 0.55, maxDt: 0.05 }, // Nachschwingen (Feder), dt begrenzt
-      awakenScale: 1.3,      // Stilblatt: Verwandlung höchstens × 1,3
+      awakenScale: 1.6,      // Entscheid des Nutzers (C Teil 3): Fuchsgestalt klar größer (× 1,5–1,7); nur Optik, Trefferkreis bleibt 16
       awakenForm: 'foxAwaken', // buffs.transformForm, bei der die Figur zur Fuchsgestalt wird (Ultimative „Erwachen“)
       awakenBlend: 0.3,      // Sekunden für die Überblendung Grundform ↔ Erwachen
-      flame: { hz: 7, amp: 0.14 }, // lodernde Schweife im Erwachen: Länge flackert ± amp, versetzt je Schweif
+      awaken: { shift: 1, tailRoot: 14, tailScale: 1.1 }, // Fuchsgestalt: Versatz nach hinten, Schweifansatz an der Hüfte, Schweiflänge
+      flame: { hz: 7, amp: 0.14, spread: 205 }, // lodernde Schweife im Erwachen: Länge flackert ± amp; Fächer 205° fest
       spendTip: '#ffffff',   // Schweife, die eine aufladende Fähigkeit gleich verbraucht: Spitze weiß mit Schein
       glow: { base: 3, perTail: 0.12, alpha: 0.18, awakenAlpha: 0.27 }, // Erwachen +15 % (art-director C2: Figur im Gewühl) // Bodenschein: Radius × (base + perTail · n)
+    },
+
+    // Spielgefühl (Abschnitt 16, eingebaut 0.5 C Teil 3). Budget je Effektqualität: Schlüssel wie effectData.quality (low/medium/high).
+    feel: {
+      hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
+      flashRings: { low: 0, medium: 4, high: 6 }, // Ringe beim Aufblitzen je Bild (Fläche immer; Leistung bei 80 Gegnern)
+      // Treffer-Stopp: nur schwere Treffer (Krit ≥ critShare × Gegnerleben, Boss-Phase, Ultimative), nie Dauerschaden.
+      // Friert nur die Spielwelt ein; Obergrenze cap je Stopp, danach cooldown Pause. Einstellung „hitStop“.
+      hitStop: { heavy: 0.05, boss: 0.08, cap: 0.1, cooldown: 0.25, critShare: 0.25 },
+      dissolve: 0.22,        // s Auflösen der Gegnerform beim Tod (schrumpft, wird durchsichtig)
+      dyingMax: 48,          // höchstens so viele Gegner gleichzeitig im Auflösen (Pool), danach nur Funken
+      deathSparks: { low: 4, medium: 6, high: 10 }, // Funken je Gegner-Tod (Partikel dissolve); Stilblatt 4/8/14, gesenkt nach Messung C Teil 3
+      groundMarks: { low: 0, medium: 24, high: 48 }, // gepoolte Bodenspuren (Obergrenze)
+      markLife: 2.6,         // s bis eine Spur verblasst
+      lights: { low: 1, medium: 5, high: 8 }, // Lichtquellen am Boden je Bild (Spieler zählt mit); Stilblatt 1/6/12, gesenkt nach Messung C Teil 3
+      darkness: { shadow: 0.5, crystal: 0.5, mimo: 0.35 }, // Abdunklung des Bodens je Welt-ID (Spieler = Lichtquelle)
+      darkFrom: { low: false, medium: true, high: true },   // Abdunklung erst ab Effektqualität Mittel
+      darkColor: '#05030c',
+      lightRadius: 300,      // Lichtkreis um den Spieler: hell bis 150 px, weich dunkler bis 300 px (art-director C Teil 3)
+      lightGround: 0.5,      // Zauberlichter nur auf Böden unter 50 % Helligkeit (Abschnitt 15)
+      spellLight: { radius: 70, alpha: 0.32 }, // Zauberlicht je Geschoss/Fläche (additiv)
+      brush: { width: 16, life: 0.26 },        // Pinselstrich (Geistfüchsin): Breite, Dauer
+      paw: { step: 34, spread: 8, size: 1.3 }, // Pfotenspur der Fuchsgestalt: Abstand, seitlicher Versatz, Größe × awakenScale
     },
   });
 })();

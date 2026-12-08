@@ -65,7 +65,8 @@
       const used = Math.max(0, Math.min(n, this.count));
       this.count -= used;
       if (after !== undefined && this.count < after) this.count = Math.min(d.max, after);
-      this.energy = 0;
+      // Angefangene Geistenergie bleibt erhalten (Entscheid des Nutzers, 0.5 C Teil 3); bei 9 Schweifen ist sie ohnehin 0
+      if (this.count >= d.max) this.energy = 0;
       this._syncLook(false);
       return used;
     }

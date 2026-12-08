@@ -1239,6 +1239,35 @@
       assert(two.affixCount === 2 && two.affixIds[0] !== two.affixIds[1], 'zwei ab Welle 30');
     });
 
+    test('Gegner-Tod: Auflösen in Funken (gepoolt, Obergrenze), keine Kollision mehr, Funken je Effektqualität', () => {
+      const env = makeWorld('warrior', true);
+      const emitted = [];
+      env.sys.particles = { emit: (kind, x, y, color) => emitted.push(kind + ':' + color), burst: () => {}, maybe: () => {} };
+      const feel = G.artStyle.feel;
+      env.sys.deathSparks = feel.deathSparks.medium;
+      const e = env.sys.spawnEnemy('goblin', 300, 300, S1);
+      e.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(env.sys.dying.active.length === 1 && env.sys.enemies.indexOf(e) < 0, 'nicht im Auflösen / noch in der Gegnerliste');
+      const v = G.enemies.goblin.visual;
+      assert(emitted.length === feel.deathSparks.medium && emitted.every((s) => s === 'dissolve:' + v.body || s === 'dissolve:' + (v.accent || v.body)), 'Funken: ' + emitted.length);
+      const d = env.sys.dying.active[0];
+      assert(d.def === G.enemies.goblin && d.r === e.radius, 'Form nicht gemerkt');
+      run(env, feel.dissolve + DT);
+      assert(env.sys.dying.active.length === 0 && d.def === null, 'nicht freigegeben');
+      // Viele Tode auf einmal: höchstens feel.dyingMax im Auflösen, Rest nur Funken
+      for (let k = 0; k < feel.dyingMax + 12; k++) env.sys.spawnEnemy('goblin', 200 + (k % 10) * 30, 200 + Math.floor(k / 10) * 30, S1).takeDamage(1e9);
+      env.sys.update(DT);
+      assert(env.sys.dying.active.length === feel.dyingMax, 'Obergrenze: ' + env.sys.dying.active.length);
+      const c = document.createElement('canvas'); c.width = 600; c.height = 600;
+      const ctx = c.getContext('2d');
+      env.sys.render(ctx, 1, 0, 0, 600, 600);
+      assert(ctx.globalAlpha === 1, 'Deckkraft nicht zurückgesetzt');
+      env.sys.clear();
+      assert(env.sys.dying.active.length === 0, 'clear() lässt Auflösen stehen');
+      return `${feel.deathSparks.low}/${feel.deathSparks.medium}/${feel.deathSparks.high} Funken, max. ${feel.dyingMax} gleichzeitig`;
+    });
+
     test('Entfesselt: Pool setzt alles zurück, Wellen liefern effektive Welle/Welt/Mini-Boss-Sperre', () => {
       const env = makeWorld('warrior', true);
       env.sys.affixes = affixSys([0, 0.5, 0]);

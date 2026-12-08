@@ -17,6 +17,11 @@
   // Gemeinsame Zeichenhilfen (js/entities/drawKit.js, vorher geladen)
   const kit = G.drawKit;
   const kitCircle = kit.circle;
+  // Ringe beim Treffer-Aufblitzen je Bild (Budget je Effektqualität, artStyle.feel.flashRings); enemySystem.render setzt es
+  let flashRings = 0;
+  function beginFrame(rings) {
+    flashRings = rings;
+  }
   // "#rrggbb" → "rgba(r, g, b, a)": seit 0.5 in drawKit.rgba (Cache ohne Schlüssel-String), alter Name bleibt Alias
   const hexAlpha = kit.rgba;
 
@@ -1118,11 +1123,7 @@
     const v = def.visual;
     const r = e.radius;
 
-    // Schatten
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    ctx.beginPath();
-    ctx.ellipse(x, y + r * 0.6, r * 1.05, r * 0.45, 0, 0, TAU);
-    ctx.fill();
+    kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)
 
     if (v.aura) {
       const pulse = 0.5 + 0.5 * Math.sin(e.animTime * 4);
@@ -1171,7 +1172,7 @@
       }
     }
 
-    if (e.flash > 0) circle(ctx, x, y, r, 'rgba(255, 255, 255, 0.55)');
+    if (e.flash > 0) kit.hitFlash(ctx, x, y, r, Math.min(1, e.flash / G.artStyle.feel.hitFlash), flashRings-- <= 0); // Aufblitzen; Ring nur im Budget je Bild
     if (e.invulnTime > 0) { // Phasenwechsel: schimmernde Hülle = gerade unverwundbar
       const k = 0.5 + 0.5 * Math.sin(e.animTime * 18);
       circle(ctx, x, y, r + 12, hexAlpha('#ffffff', 0.12 + 0.1 * k), hexAlpha('#ffffff', 0.55 + 0.35 * k), 3);
@@ -1181,6 +1182,24 @@
       circle(ctx, x, y, r + 2.5, hexAlpha('#fff1e0', 0.08 + 0.12 * k), hexAlpha('#fff1e0', 0.35 + 0.5 * k), 2.5);
     }
     drawStatuses(ctx, e, x, y, r);
+  }
+
+  // Gegner-Tod (0.5 C Teil 3): Aufblitzen → Form schrumpft und wird durchsichtig; k = 0 (gerade gestorben) … 1.
+  // d = Eintrag aus enemySystem.dying: { def, x, y, r, facing, t }
+  function drawDying(ctx, d, k) {
+    if (k >= 1) return;
+    const v = d.def.visual;
+    const a0 = ctx.globalAlpha;
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    const s = 1 - 0.55 * k;
+    ctx.scale(s, s);
+    ctx.globalAlpha = a0 * (1 - k) * (1 - k);
+    ctx.rotate(d.facing);
+    SHAPES[v.shape](ctx, d.r, d.t, v);
+    ctx.restore();
+    ctx.globalAlpha = a0;
+    if (k < 0.5) kit.hitFlash(ctx, d.x, d.y, d.r * s, 1 - k * 2, flashRings-- <= 0);
   }
 
   // Zustandsanzeige: Flammen (Brennen), Blasen (Gift), Tropfen (Blutung), Eisring, Sterne (Betäubung)
@@ -1490,7 +1509,7 @@
   }
 
   G.enemyVisuals = Object.freeze({
-    SHAPES, drawDetail, draw, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    SHAPES, drawDetail, draw, drawDying, beginFrame, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
     zap, strokeZap, // Blitzpfade (auch für Stromwände in worldHazards)
   });
 })();

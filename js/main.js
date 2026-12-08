@@ -79,7 +79,14 @@
     const theme = worlds.current().theme;
     world.setTheme(theme);
     weather.setTheme(theme, viewWidth, viewHeight);
+    if (groundLight) groundLight.setWorld(worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
   }
+  // Spielgefühl (0.5 C Teil 3): Treffer-Stopp, Bodenspuren, Licht am Boden – reine Anzeige, Werte in G.artStyle.feel
+  const hitStop = new G.HitStop();
+  const groundMarks = new G.GroundMarks();
+  let groundLight = null; // braucht Fähigkeiten-System, wird unten angelegt
+  combat.hitStop = hitStop;
+  combat.groundMarks = groundMarks;
   progression.onGain = (amount) => events.emit('glueglueGained', { amount });
 
   // Items
@@ -176,6 +183,7 @@
       onBossPhase(e, phase) {
         waveHud.showBanner(G.t('banner.bossPhase', { name: e.def.name, phase: phase + 1 }), G.t('banner.bossPhaseSub'), '#ff8a3a');
         camera.shake(0.5);
+        hitStop.request(G.artStyle.feel.hitStop.boss);
         audio.play('bossAppear', 0.7);
       },
       onBossSpawn(e) {
@@ -267,12 +275,15 @@
   abilities.onCast = (id) => {
     events.emit('abilityUsed', { id });
     if (G.abilityData.byId[id].ultimate) {
+      hitStop.request(G.artStyle.feel.hitStop.heavy); // Ultimative = schwerer Treffer
       ultimatePortrait.show();
       gamepad.rumble(0.8, 260);
     }
   };
   abilities.particles = particles;
   abilities.audio = audio;
+  groundLight = new G.GroundLight({ player, combat, abilities });
+  groundLight.setWorld(worlds.current());
   abilities.camera = camera;
   abilities.summons = summons;
 
@@ -305,6 +316,13 @@
     combat.damageNumbers.enabled = settings.get('damageNumbers');
     camera.shakeEnabled = settings.get('screenShake');
     if (!camera.shakeEnabled) camera.trauma = 0;
+    hitStop.enabled = settings.get('hitStop');
+    if (!hitStop.enabled) hitStop.clear();
+    const qKey = settings.get('quality'); // Budget je Effektqualität (artStyle.feel)
+    groundMarks.setQuality(qKey);
+    groundLight.setQuality(qKey);
+    enemySystem.deathSparks = G.artStyle.feel.deathSparks[qKey] || G.artStyle.feel.deathSparks.high;
+    enemySystem.flashRings = G.artStyle.feel.flashRings[qKey] !== undefined ? G.artStyle.feel.flashRings[qKey] : G.artStyle.feel.flashRings.high;
     G.controls.setBindings(settings.get('bindings'));
     audio.applyVolume();
   }
@@ -380,6 +398,12 @@
       aim.x = player.x + Math.cos(player.aimAngle) * 100;
       aim.y = player.y + Math.sin(player.aimAngle) * 100;
     }
+    // Treffer-Stopp: Spielwelt hält kurz an; Kamera (Wackeln) und HUD-Einblendungen laufen weiter, Eingaben bleiben gepuffert
+    if (hitStop.tick(dt)) {
+      camera.update(dt);
+      waveHud.update(dt);
+      return;
+    }
     player.update(dt, input, aim, combat);
     companions.update(dt);
     summons.update(dt);
@@ -391,6 +415,8 @@
     ultimatePortrait.update();
     combat.update(dt);
     particles.update(dt);
+    groundMarks.trackPlayer(player); // Pfotenspur der Fuchsgestalt
+    groundMarks.update(dt);
     pickups.update(dt);
     waves.update(dt);
     waveHud.update(dt);
@@ -401,7 +427,8 @@
     weather.update(dt, camera.renderX, camera.renderY);
   }
 
-  function render(alpha) {
+  function render(frameAlpha) {
+    const alpha = hitStop.active ? 1 : frameAlpha; // im Treffer-Stopp ruht das Bild (kein Zittern der Zwischenstellung)
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     ctx.fillStyle = world.background || cfg.render.backgroundColor;
     ctx.fillRect(0, 0, viewWidth, viewHeight);
@@ -411,6 +438,8 @@
     // Bildschirmwackeln nur als Anzeige-Versatz (Zielen nutzt weiterhin renderX/renderY)
     ctx.translate(-camera.renderX + camera.shakeX, -camera.renderY + camera.shakeY);
     world.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time);
+    groundLight.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, alpha); // Abdunklung + Licht, nur der Boden
+    groundMarks.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight); // Spuren aus Fuchsfeuer leuchten: nach der Abdunklung
     pickups.render(ctx);
     abilities.renderGround(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     talentFx.renderGround(ctx); // Talent-Auren und Fallen
@@ -1222,5 +1251,5 @@
   if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight };
 })();

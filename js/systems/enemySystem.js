@@ -54,6 +54,10 @@
         16,
         96
       );
+      // Gegner-Tod (0.5 C Teil 3): Form löst sich in feel.dissolve s auf – nur Anzeige, keine Kollision/Belohnung mehr
+      this.dying = new G.Pool(() => ({ def: null, x: 0, y: 0, r: 0, facing: 0, t: 0, time: 0 }), 16, G.artStyle.feel.dyingMax);
+      this.deathSparks = G.artStyle.feel.deathSparks.high; // Funken je Tod (Effektqualität, main.js applySettings)
+      this.flashRings = G.artStyle.feel.flashRings.high;   // Ringe beim Aufblitzen je Bild (Effektqualität)
     }
 
     get enemies() {
@@ -242,6 +246,7 @@
       this.hostile.releaseAll();
       this.groundAoes.releaseAll();
       this.effects.releaseAll();
+      this.dying.releaseAll();
       this.featured = null;
       this.props = 0;
       this.blasts = 0;
@@ -287,18 +292,38 @@
         }
       }
 
-      this.spawnEffect('death', e.x, e.y, e.radius + 6, 0.35, def.visual.body);
-      // Zerfall: Trümmer in Körperfarbe + Rauch
-      if (this.particles) {
-        const big = def.category === 'boss' || def.category === 'miniboss';
-        this.particles.burst('debris', e.x, e.y, big ? 30 : 7 + Math.round(e.radius / 4), def.visual.body);
-        this.particles.burst('smoke', e.x, e.y, big ? 10 : 2);
-        if (big) this.particles.burst('confetti', e.x, e.y, def.category === 'boss' ? 40 : 15);
+      this._dissolve(e);
+      // Bosse/Mini-Bosse zusätzlich: Trümmer, Rauch, Konfetti (wie bisher)
+      if (this.particles && (def.category === 'boss' || def.category === 'miniboss')) {
+        this.particles.burst('debris', e.x, e.y, 30, def.visual.body);
+        this.particles.burst('smoke', e.x, e.y, 10);
+        this.particles.burst('confetti', e.x, e.y, def.category === 'boss' ? 40 : 15);
       }
       if (this.audio) this.audio.play('enemyDeath', def.category === 'boss' ? 1.4 : 1);
       if (def.category === 'boss' && this.camera) this.camera.shake(0.7);
       if (def.category === 'boss' && this.callbacks.onBossDefeated) this.callbacks.onBossDefeated(e);
       if (this.callbacks.onKilled) this.callbacks.onKilled(e);
+    }
+
+    // Auflösen statt Verschwinden: Form schrumpft/verblasst (Pool dying) + Funken in Körper- und Akzentfarbe.
+    // Anzahl der Funken fest je Effektqualität (feel.deathSparks), nicht zusätzlich mit der Dichte verrechnet.
+    _dissolve(e) {
+      const v = e.def.visual;
+      const d = this.dying.acquire(); // Pool voll (sehr viele Tode auf einmal): nur Funken
+      if (d) {
+        d.def = e.def;
+        d.x = e.x;
+        d.y = e.y;
+        d.r = e.radius;
+        d.facing = e.facing;
+        d.t = e.animTime;
+        d.time = 0;
+      }
+      const P = this.particles;
+      if (!P) return;
+      const n = this.deathSparks;
+      const accent = v.accent || v.body;
+      for (let k = 0; k < n; k++) P.emit('dissolve', e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, k % 2 === 0 ? v.body : accent);
     }
 
     _grantRewards(e) {
@@ -388,6 +413,15 @@
       for (let i = fx.length - 1; i >= 0; i--) {
         fx[i].time += dt;
         if (fx[i].time >= fx[i].duration) this.effects.releaseAt(i);
+      }
+      const dying = this.dying.active;
+      const life = G.artStyle.feel.dissolve;
+      for (let i = dying.length - 1; i >= 0; i--) {
+        dying[i].time += dt;
+        if (dying[i].time >= life) {
+          dying[i].def = null;
+          this.dying.releaseAt(i);
+        }
       }
     }
 
@@ -515,6 +549,16 @@
 
       // Bodenmarkierungen (unter allem)
       for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i], dense);
+
+      G.enemyVisuals.beginFrame(this.flashRings);
+      // Sterbende Gegner lösen sich auf (unter den lebenden)
+      const dying = this.dying.active;
+      const life = G.artStyle.feel.dissolve;
+      for (let i = 0; i < dying.length; i++) {
+        const d = dying[i];
+        if (d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue;
+        G.enemyVisuals.drawDying(ctx, d, d.time / life);
+      }
 
       for (let i = 0; i < list.length; i++) {
         const e = list[i];

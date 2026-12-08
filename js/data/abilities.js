@@ -491,7 +491,7 @@
       get name() { return G.t('ability.tailWhip.name'); },
       get description() { return G.t('ability.tailWhip.text'); },
       type: 'melee', cooldown: 6, manaCost: 18,
-      params: { damage: 40, range: 120, arc: 180, hits: 1, strikeInterval: 0.14, knockback: 260 },
+      params: { damage: 40, range: 120, arc: 180, hits: 1, strikeInterval: 0.14, knockback: 260, brush: 'sweep' }, // brush: Pinselstrich statt Hieb (0.5 C Teil 3)
       perRank: { damage: 0.15, range: 5 },
       perTail: { add: { hits: 1 / 3 } }, // Schläge = 1 + Schweife ÷ 3 (1–4)
       milestones: {
@@ -507,7 +507,7 @@
       // fx 'wave' = Schockwelle statt Hieb; shieldBreak 2 = Schilde der Entfesselten brechen doppelt so schnell;
       // stun.bossSlow = Bosse/Mini-Bosse werden statt betäubt verlangsamt
       params: {
-        damage: 45, range: 230, arc: 70, hits: 1, strikeInterval: 0.1, knockback: 200, fx: 'wave', shieldBreak: 2,
+        damage: 45, range: 230, arc: 70, hits: 1, strikeInterval: 0.1, knockback: 200, fx: 'wave', brush: 'roar', shieldBreak: 2,
         effects: { stun: { duration: 1, bossSlow: { factor: 0.5, duration: 2 } } },
       },
       perRank: { damage: 0.12, range: 6 },
