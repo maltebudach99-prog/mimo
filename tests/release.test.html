@@ -315,7 +315,48 @@
       const m = g.mastery.classes.ranger;
       assert(m.level >= 3 && m.runs >= raw.mastery.classes.ranger.runs && m.bestGrade === 'S', 'Meisterschaft');
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      assert(ws.keepUnlocked.mimo && ws.bestWave('storm') < 30, 'MIMO-Zugang über Bestandsschutz (Sturmgipfel erst Welle ' + ws.bestWave('storm') + ')');
       return `${raw.inventory.items.length} Items, Stufe ${p.level}, ${Object.keys(p.bossKills).length} Endbosse`;
+    });
+
+    // ----- Migration 18 → 19 (0.5): MIMO erst ab Sturmgipfel Welle 30 – wer MIMO hatte, behält den Zugang -----
+    await test('Alle Fixtures 0.0–0.4: MIMO-Zugang bleibt bei allen, die ihn hatten, sonst gesperrt', () => {
+      const cases = [['SAVE_V0_0', false], ['SAVE_V0_1', false], ['SAVE_V0_2', false], ['SAVE_V0_3_EMPTY', false], ['SAVE_V0_3', false],
+        ['SAVE_V0_3_FULL', true], ['SAVE_V0_4', true]];
+      const out = [];
+      for (const [key, had] of cases) {
+        assert(typeof window[key] === 'string', 'Prüfdatei fehlt: ' + key);
+        if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+        const M = G.saveMigrations;
+        const migrated = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), M.CURRENT_VERSION, M.steps).save;
+        assert(migrated.version === 19 && M.CURRENT_VERSION === 19, `${key}: Format ${migrated.version}`);
+        assert((migrated.data.worlds.keepUnlocked || []).includes('mimo') === had, `${key}: keepUnlocked ${JSON.stringify(migrated.data.worlds.keepUnlocked)}`);
+        g.saveManager.importInspected(g.saveManager.inspectImport(window[key]));
+        assert(g.worlds.isUnlocked('mimo') === had, `${key}: MIMO ${had ? 'verloren' : 'ohne Sturmgipfel Welle 30 offen'}`);
+        if (had) assert(g.worlds.currentId === G.SaveFormat.parseSaveText(window[key]).data.worlds.current, `${key}: Welt gewechselt`);
+        out.push(`${key.replace('SAVE_', '')} ${had ? 'offen' : 'zu'}`);
+      }
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return out.join(', ');
+    });
+
+    await test('Neuer Spieler: MIMO erst ab Sturmgipfel Welle 30, Hinweis mit Fortschritt', () => {
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_3_EMPTY));
+      const ws = g.worlds;
+      const mimo = G.worldData.byId.mimo;
+      assert(mimo.unlock.world === 'storm' && mimo.unlock.bestWave === 30 && !ws.keepUnlocked.mimo, 'Daten/Bestandsschutz');
+      ws.progress.storm.bestWave = 10;
+      assert(!ws.isUnlocked('mimo'), 'MIMO schon nach dem Sturmgipfel-Boss offen');
+      const hint = ws.unlockText(mimo);
+      assert(hint.includes('30') && hint.includes('10 von 30') && hint.includes(G.worldData.byId.storm.name), 'Hinweis: ' + hint);
+      ws.progress.storm.bestWave = 29;
+      assert(!ws.isUnlocked('mimo'), 'MIMO bei Welle 29 offen');
+      ws.progress.storm.bestWave = 30;
+      assert(ws.isUnlocked('mimo') && ws.checkUnlocks().some((w) => w.id === 'mimo'), 'MIMO bei Welle 30 nicht offen/gemeldet');
+      ws.progress.storm.bestWave = 45;
+      assert(ws.unlockText(mimo).includes('30 von 30'), 'Fortschritt über 30 nicht gedeckelt');
+      return hint;
     });
 
     // ----- Ultimative (Migration 14 → 15): Fälle der Tabelle in docs/patch-0.4-plan.md Abschnitt A -----

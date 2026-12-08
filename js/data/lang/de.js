@@ -566,6 +566,7 @@
     'companions.unlockBoss': 'Besiege {name}',
     'companions.unlockChallenge': 'Herausforderung „{name}“ ({text})',
     'worlds.unlockHint': 'Besiege den Boss von „{world}“ (Welle {wave} schaffen).',
+    'worlds.unlockWaveHint': 'Schaffe Welle {wave} in „{world}“ (bisher {best} von {wave}).',
     'saveError.notObject': 'Der Spielstand ist kein gültiges Datenobjekt.',
     'saveError.wrongGame': 'Dieser Spielstand gehört nicht zu diesem Spiel.',
     'saveError.noVersion': 'Der Spielstand hat keine gültige Versionsnummer.',

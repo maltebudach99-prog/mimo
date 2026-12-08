@@ -1,4 +1,4 @@
-# Übergabe – Stand 08.12.2026 (Etappe E Teil 1)
+# Übergabe – Stand 09.12.2026 (Etappe E Teil 2 – 0.5 bereit für „Patch hochladen“)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
@@ -21,8 +21,8 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
 - Arbeitsbranch: **`patch/0.5`** in `mimo` (`$devBranch` in `publish.ps1`; angelegt aus `main` nach dem Release). `patch/0.4` ist erledigt.
-- Speicherformat `CURRENT_VERSION` 18 (live: 17; C Teil 1 brauchte kein neues Format); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
-  `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3) (nie ändern)
+- Speicherformat `CURRENT_VERSION` 19 (live: 17; 18 = Entfesselte-Statistik, 19 = MIMO-Bestandsschutz); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+  `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3), `-v0.4.js` (echt, Mitspieler 0.4) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
   release, save, slots, title, umzug, i18n, game, mastery, polish, patchnotes). Alle Seiten erst vor „Patch hochladen“
@@ -34,7 +34,24 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 Touch muss aber weiter funktionieren (nichts verschlechtern). Aus B Teil 2 entfiel damit Punkt 4 (Handy quer: Meldungen über „Welle
 geschafft!“); nicht gebaut.
 
-## Etappe E Teil 1 – FERTIG bis auf Commit (08.12.2026; wartet auf OK zur Fixture + Entscheidungen)
+## Etappe E Teil 2 – FERTIG (09.12.2026, Commit „0.5 Etappe E Teil 2: MIMO ab Sturmgipfel Welle 30, Glutkern“)
+- Entscheidungen Nutzer 08.12.2026 umgesetzt: **MIMO erst nach Sturmgipfel Welle 30** (`worlds.js` mimo `unlock { world: 'storm', bestWave: 30,
+  hint: 'wave' }`, Weltkarte „Schaffe Welle 30 in „Sturmgipfel“ (bisher N von 30).“ = `worlds.unlockWaveHint`). **Speicherformat 19**: Migration 18 → 19
+  setzt `keepUnlocked.mimo` für alle, die MIMO hatten (Sturmgipfel ≥ 10, MIMO gesehen/Fortschritt/gerade dort); verfällt wie seit 0.4 beim Prestige.
+  MIMO-Wächter unverändert. **Glutkern** Explosion 150 → 75 (talents.js + Katalog 0.2). c1–c4, a4: nur beobachten. Kleinkram 5.1–5.4 → Roadmap 0.6,
+  ebenso „Endspiel überarbeiten“ (Glüglü-Ziel, Prestige). Patchnotes/CHANGELOG (Balance, 2 Einträge) wortgleich.
+- Tests: release neu „Alle Fixtures 0.0–0.4: MIMO-Zugang …“ (0.3 künstlich + 0.4 behalten MIMO, Rest gesperrt) und „Neuer Spieler: MIMO erst ab
+  Sturmgipfel Welle 30 …“; worlds „Sturmgipfel vor MIMO“ auf Welle 30 umgestellt. Grün: release, save, worlds, classes, talents, patchnotes, i18n, slots (184/184).
+- Team: speicher-waechter sicher; code-pruefer keine Muss-Funde (Kann: `worlds.stormNotice` erwähnt Welle 30 nicht – nicht geändert); redakteur ok;
+  balance-analyst: Glutkern Einzel +21 % (Gruppe im Rauschen); Zeit bis MIMO ≈ +10–15 min (Waldläufer ≈ 56–58 min). Magier/Nekromant/Geistfüchsin
+  kommen mit Stufe 28–37 laut Bot nicht bis Welle 30 → Wand liegt jetzt zwischen Welle 10 und 30 (Farmen nötig) – **Spieltest Magier/Nekromant bis
+  Sturmgipfel Welle 20–30 empfohlen**.
+- Vorher erledigt: Commit Teil 1 (dc5ff5e), README.md auf patch/0.5 gelöscht (e6a5e39) → verschwindet mit Release 0.5 aus main.
+- **Nächster Schritt:** „Patch hochladen“ erst auf ausdrückliche Anweisung (CLAUDE.md-Ablauf: alle Tests bei ruhigem Rechner, `G.VERSION` 0.5 + Datum,
+  Zusammenfassung, „Ja“, dann `publish.ps1 -Release -Tag v0.5`; vorher `-Release -Tag v0.5 -DryRun` zeigen). Offen vor Release: Spieltest aller 6 Klassen
+  (Plan E Punkt 6); Fixture `save-v0.3-nutzer.js` (eigener weit gespielter Stand) fehlt weiter – Ersatz `save-v0.4.js`.
+
+## Etappe E Teil 1 – erledigt (08.12.2026, Commit dc5ff5e; Fixture freigegeben, Entscheidungen in Teil 2 umgesetzt)
 - **Fixture** `tests/fixtures/save-v0.4.js` (echter 0.4-Stand Mitspieler, Waldläufer 28, Format 17; nur Zeitstempel → 2026-12-04T12:00:00Z inkl.
   `mastery.maxTime`, Prüfsumme neu) + Test in `release.test` („0.4 (echt, Waldläufer Stufe 28)“: Migration 17 → 18, 6 Legendär + MIMO „Prisma des Ewigen“,
   „Flinke Schleichschuhe des Windes“, `unleashedKilled` 0, alle Welten/Endbosse, Mindestwerte). speicher-waechter: sicher. **Noch nicht committet – Nutzer

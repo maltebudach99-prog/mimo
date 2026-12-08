@@ -118,6 +118,10 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 ### 0.6 – Turm, Visual-Overhaul Teil 1 & Steam-Shopseite (erste Version nur als Desktop-Version)
 - **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026): Skalierung ab 1080p,
   sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration) – wichtig für Steam
+- **Endspiel überarbeiten** (Beschluss 08.12.2026, Befund `docs/balance-befund-0.5.md` Punkt d): Ziel für Glüglü im Endspiel, Prestige
+  attraktiver machen (niemand nutzt es, auch nicht mit Stufe 117/154)
+- Kleinkram aus 0.5 (Beschluss 08.12.2026, nicht in 0.5; Details `docs/balance-befund-0.5.md` Punkt 5): Markierung für Schattendiener,
+  eingefrorene Gegner im Eisreich abheben, Eisring vs. Verbündeten-Ring (Stilblatt 11.2 angleichen), Weltkarten-Hinweis „MIMO je Welle steiler“
 - **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – aus 0.5 verschoben (Beschluss 04.12.2026), Beschluss: `docs/beschluss-turm-dungeons.md`
 - Visual-Overhaul Teil 1: Spielfiguren, Gegner, Effekte
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring

@@ -244,14 +244,17 @@
       return w;
     }
 
-    test('Sturmgipfel vor MIMO: Kristall → Sturmgipfel → MIMO (neue Spielstände)', () => {
+    // Seit 0.5 (Etappe E): MIMO erst nach Sturmgipfel Welle 30 (vorher Welle 10 = Boss); Bestand über Migration 18 → 19
+    test('Sturmgipfel vor MIMO: Kristall → Sturmgipfel → MIMO erst ab Sturmgipfel Welle 30 (neue Spielstände)', () => {
       const env = makeEnv();
       env.worlds.progress.crystal.bestWave = 10;
       assert(env.worlds.isUnlocked('storm') && !env.worlds.isUnlocked('mimo'), 'MIMO ohne Sturmgipfel offen');
-      env.worlds.progress.storm.bestWave = 9;
-      assert(!env.worlds.isUnlocked('mimo'));
       env.worlds.progress.storm.bestWave = 10;
-      assert(env.worlds.isUnlocked('mimo'), 'MIMO nach dem Sturmgipfel nicht offen');
+      assert(!env.worlds.isUnlocked('mimo'), 'MIMO schon nach dem Sturmgipfel-Boss offen');
+      env.worlds.progress.storm.bestWave = 29;
+      assert(!env.worlds.isUnlocked('mimo'), 'MIMO bei Welle 29 offen');
+      env.worlds.progress.storm.bestWave = 30;
+      assert(env.worlds.isUnlocked('mimo'), 'MIMO nach Sturmgipfel Welle 30 nicht offen');
     });
 
     test('Regenbogenkristall der MIMO-Welt wird nie rot oder orange (Stilblatt 13: Farbton nie 0–35°)', () => {

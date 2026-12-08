@@ -1,6 +1,7 @@
 // Arenen/Welten (reine Daten). Logik: js/systems/worlds.js, Darstellung: js/world/world.js, js/systems/weather.js
 //
-//   unlock        null = von Anfang an; { world, bestWave } = Boss der vorherigen Welt besiegt
+//   unlock        null = von Anfang an; { world, bestWave } = Welle bestWave der vorherigen Welt geschafft (meist ihr Boss);
+//                 hint: 'wave' = Hinweis „Schaffe Welle X“ mit Fortschritt statt „Besiege den Boss“
 //   difficulty    zusätzliche Faktoren auf Leben/Schaden der Gegner (seit 0.3 klein: Leben +6 % je Welt, Schaden 1)
 //   waveOffset    Gegner rechnen so, als wäre die Welle um diesen Wert höher (Leben, Schaden, Bosse) – kein
 //                 Absturz beim Weltwechsel: Welle 1 einer neuen Welt ≈ Welle 13 der vorherigen (Patch 0.3)
@@ -124,7 +125,8 @@
     {
       id: 'mimo', name: 'MIMO-Dimension', icon: '✦',
       description: 'Jenseits von Raum und Zeit. Alle Gegner, alle Gefahren – und die besten Schätze.',
-      unlock: { world: 'storm', bestWave: 10 },
+      // 0.5 Etappe E: erst nach Sturmgipfel Welle 30 (vorher nur Boss, Welle 10). Bestand: Migration 18 → 19 (keepUnlocked)
+      unlock: { world: 'storm', bestWave: 30, hint: 'wave' },
       // 0.4 Etappe E: Endgame – deutlich schwerer (hp 1,36 → 2,2, damage 1 → 1,3) und steil ansteigend:
       // growth = Zuwachs je Welle dieser Welt, zusammengesetzt (Welle 10: Leben ×2,8, Schaden ×1,4; Welle 20: ×8,6 / ×2,1)
       difficulty: { hp: 2.2, damage: 1.3, growth: { hp: 0.12, damage: 0.04 } }, waveOffset: 72, scoreFactor: 5.2, tierOffset: 24,

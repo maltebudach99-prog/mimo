@@ -36,6 +36,8 @@
           'Neunschwanz-Erwachen: Abklingzeit 66 Sekunden (statt 20; da es im Erwachen die eigene Abklingzeit beschleunigt, ist sie real etwas kürzer), danach bleibt 1 Schweif (statt 3) – das Talent „Nachglühen“ lässt 3 Schweife.',
           'Geistfüchsin, Mondfinsternis: Die Abklingzeiten laufen im Erwachen 2,25-mal statt 2,5-mal so schnell.',
           'Geistfüchsin, Brandstapel: Die Geistflamme macht 70 statt 110 Schaden.',
+          'Magier, Glutkern: Die Explosion bei 5 Brennstapeln macht 75 statt 150 Schaden.',
+          'Die MIMO-Dimension wird erst freigeschaltet, wenn du im Sturmgipfel Welle 30 geschafft hast (bisher reichte der Sturmgipfel-Boss). Die Weltkarte zeigt deinen Fortschritt. Wer MIMO schon freigeschaltet hat, behält den Zugang.',
         ],
         Verbesserungen: [
           'Flüssigeres Bild bei vielen Gegnern: Normale Gegner werden deutlich schneller gezeichnet, ohne dass sich ihr Aussehen ändert – besonders spürbar bei vollem Spielfeld und auf schwächeren Rechnern.',

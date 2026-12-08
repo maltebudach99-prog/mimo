@@ -301,9 +301,9 @@
           },
           {
             id: 'mf_emberCore', name: 'Glutkern', icon: '🔴',
-            text: 'Brennen stapelt sich bis 5×. Bei 5 Stapeln explodiert das Ziel (Radius 90, 150 Schaden).',
+            text: 'Brennen stapelt sich bis 5×. Bei 5 Stapeln explodiert das Ziel (Radius 90, 75 Schaden).',
             stats: { burnStacks: 5 },
-            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 5 } }, do: [{ type: 'explode', radius: 90, damage: 150, element: 'fire', color: '#ff3a1a' }, { type: 'clearStatus', status: 'burn' }] }],
+            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 5 } }, do: [{ type: 'explode', radius: 90, damage: 75, element: 'fire', color: '#ff3a1a' }, { type: 'clearStatus', status: 'burn' }] }],
           },
           {
             id: 'mf_sunHeart', name: 'Sonnenherz', icon: '🌞',

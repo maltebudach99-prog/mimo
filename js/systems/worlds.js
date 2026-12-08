@@ -46,7 +46,10 @@
 
     unlockText(w) {
       if (!w.unlock) return '';
-      return G.t('worlds.unlockHint', { world: this.data.byId[w.unlock.world].name, wave: w.unlock.bestWave });
+      const u = w.unlock;
+      const world = this.data.byId[u.world].name;
+      if (u.hint === 'wave') return G.t('worlds.unlockWaveHint', { world, wave: u.bestWave, best: Math.min(this.bestWave(u.world), u.bestWave) });
+      return G.t('worlds.unlockHint', { world, wave: u.bestWave });
     }
 
     // Nach jeder geschafften Welle: neu freigeschaltete Welten melden
