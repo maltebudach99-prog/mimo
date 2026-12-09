@@ -187,7 +187,63 @@ aktualisieren, dann Konzept kurz zusammenfassen und auf meine Freigabe warten.
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
-*Prompts für die Etappen A–D folgen nach dem Bericht zu Etappe 0, wenn das Release-Modell und die Entscheidungen feststehen.*
+✔ **Etappe 0 erledigt am 09.12.2026** (Commit 81a262d auf `patch/0.5.1`). Das Konzept steht in `docs/technik.md` Abschnitt 10.
+**Konzept a–e vom Berater geprüft und vom Nutzer am 09.12.2026 freigegeben:**
+- Tags: `vX.Y` für Desktop, `web-v0.5.Z` für den Browser.
+- `patch/0.5.1` ist während 0.5.1 der Arbeitsbranch.
+- `-DesktopRelease` erscheint erst als Vorabversion und wird mit `-Promote` freigegeben.
+- Regelentwurf.
+
+⚠ **Bis zum Umbau gilt: kein `publish.ps1 -Release`.** Ohne `-Branch` würde es `patch/0.6` live stellen.
+
+**Ergänzungen des Beraters für Etappe A:**
+- Spätere Browser-Hotfixes brauchen eine lokale Kopie von `main` (`-Source`). Dafür einen einfachen Weg ins Skript einbauen, der den
+  Stand von `main` bzw. einem `web-v…`-Tag in einen eigenen Ordner außerhalb des Arbeitsordners lädt.
+- In `docs/technik.md` Abschnitt 11 steht noch „Node.js ist nicht installiert“ → korrigieren.
+
+### Prompt Etappe A (in VS Code nach `/clear`)
+
+```text
+Lies docs/uebergabe.md, docs/patch-0.5.1-plan.md (Etappe A und die Notiz nach Etappe 0) und docs/technik.md Abschnitt 10
+(Konzept „Release-Modell ab 0.5.1“ inkl. Prüfung code-pruefer), sonst nichts auf Vorrat. Für diese Aufgabe zusätzlich publish.ps1
+und CLAUDE.md (Release-Regeln).
+
+Das Konzept a–e aus Etappe 0 ist von mir freigegeben (Tag-Schema vX.Y / web-v0.5.Z, patch/0.5.1 als Arbeitsbranch,
+-DesktopRelease mit Vorabversion und -Promote, Regelentwurf).
+
+Patch 0.5.1, Etappe A – publish.ps1 umbauen und Release-Regeln übernehmen. Kein Spielcode, nichts veröffentlichen, kein Release.
+1. publish.ps1 genau nach Konzept a–c umbauen, mit allen 7 Muss-Punkten des code-pruefer und den Kann-Punkten:
+   $devBranch = 'patch/0.5.1'; Schalter-Ausschluss ganz oben; -Release nur mit -Branch ^patch/0\.5\.\d+$ und Tag web-v…;
+   -TagOnly nur web-v0.5.Z; Schutzprüfung CHANGELOG/package.json für jeden Upload auf patch/0.5.*; -DesktopRelease mit allen
+   Vorprüfungen (auch bei -DryRun), Bau nur ohne -DryRun, gh release create --prerelease --target <SHA>, -Promote mit Prüfung
+   der Anhänge und latest.yml. Jeder Schreibweg in eigener if (-not $DryRun)-Klammer.
+2. Zusatz (Berater): einfacher Weg, den Stand von main bzw. eines web-v…-Tags in einen eigenen Ordner AUSSERHALB des
+   Arbeitsordners zu laden (z. B. -FetchMain <Ordner>, nur lesen, überschreibt nichts ohne Rückfrage), damit spätere
+   Browser-Hotfixes eine saubere -Source haben.
+3. Nur mit -DryRun ausprobieren und die Ausgaben zeigen – mindestens: normaler Upload auf patch/0.5.1; -Release ohne -Branch
+   (muss ablehnen); -Release -Branch patch/0.6 (muss ablehnen); -Release -Branch patch/0.5.1 -Tag v0.5.1 (muss ablehnen, web-
+   fehlt); -Release -Branch patch/0.5.1 -Tag web-v0.5.1 -DryRun; -DesktopRelease -Tag v0.5.1 -DryRun (darf an „Version/Datum“
+   oder fehlendem electron-builder scheitern, aber nichts schreiben); -Promote ohne -DesktopRelease (muss ablehnen);
+   -MovePage -DryRun (Umzugsseite unverändert); Upload mit 0.6-Überschrift im CHANGELOG auf patch/0.5.x (in einer Kopie
+   simulieren, muss ablehnen). Kein Aufruf ohne -DryRun außer dem Commit-Upload am Ende.
+4. Release-Regeln in CLAUDE.md durch den Entwurf e ersetzen (zwei Linien Browser/Desktop, Ablauf „Patch hochladen“ je Fall,
+   Ausnahme 0.5.1, Rollback je Fall), Arbeitsbranch während 0.5.1 = patch/0.5.1. docs/technik.md Abschnitt 10 vom Konzept zur
+   Anleitung umschreiben; Abschnitt 11 „Node.js ist nicht installiert“ korrigieren.
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Umbau publish.ps1, DryRun-Proben, CLAUDE.md, Commit.
+- code-pruefer: publish.ps1 nach dem Umbau gegen alle 7 Muss-Punkte – kann irgendein Weg main, die Umzugsseite oder das alte Repo
+  treffen? Erst nach seinem OK committen.
+- redakteur: CLAUDE.md und technik.md – klares Deutsch, Regeln eindeutig.
+- tester: run-tests.ps1 -Only patchnotes,release (Spiel unverändert).
+
+Abschluss: Commit auf patch/0.5.1 (publish.ps1 -Message "0.5.1 Etappe A: publish.ps1 Release-Modell Browser/Desktop"),
+docs/uebergabe.md aktualisieren, danach die DryRun-Ergebnisse als Tabelle (Aufruf – erwartet – Ergebnis) zeigen.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+*Prompts für B–D folgen nach dem Bericht zu Etappe A.*
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller,
 Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.

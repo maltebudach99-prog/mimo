@@ -1,10 +1,29 @@
-# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe 0 fertig – Release-Modell wartet auf Freigabe)
+# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe A fertig – publish.ps1 Release-Modell gebaut)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, freigegeben), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
-## 0.5.1 Etappe 0 – FERTIG, wartet auf Freigabe der Details a–e (09.12.2026)
+## 0.5.1 Etappe A – FERTIG (09.12.2026, Commit „0.5.1 Etappe A: publish.ps1 Release-Modell Browser/Desktop“)
+- Konzept a–e vom Nutzer freigegeben und gebaut. **`publish.ps1`:** `$devBranch = 'patch/0.5.1'`, `$browserLine = '0.5'`. Schalter-Ausschluss ganz
+  oben; `-Release` nur mit `-Branch patch/0.5.Z` + Tag `web-v0.5.Z` (prüft online G.VERSION/CHANGELOG/package.json; Arbeitsbranch nur, wenn
+  Desktop-Release `v<Version>` freigegeben ist und auf demselben Commit steht); `-TagOnly` nur `web-v0.5.Z`; Versionsschutz der Quelle für
+  jeden Upload (ganzer Ordner ↔ CHANGELOG-Überschrift, `patch/0.5.*` nur aus 0.5.x-Quelle); `-DesktopRelease -Tag vX.Y` (alle Prüfungen
+  auch bei `-DryRun`, Bau `npm ci` + `npx --no-install electron-builder`, `gh release create --prerelease --target <SHA>`, Wiederaufnahme
+  per `--clobber`) und `-Promote` (prüft Anhänge, `latest.yml`, Ziel-SHA); **neu `-FetchMain <Ordner> [-Tag web-v…|v0.0…v0.5]`** (Live-Stand
+  in leeren Ordner außerhalb des Projekts, nur lesen → `-Source` für Browser-Hotfixes). `-MovePage` mit eigener Variable `$moveRepo`.
+  Hotfix-Branch: `-Delete` nur noch mit `-Files` (vorher ging dabei der ganze Ordner mit).
+- **CLAUDE.md** Release-Regeln durch Entwurf e ersetzt (zwei Linien, Ablauf je Fall, Ausnahme 0.5.1, Rollback je Fall). **technik.md**
+  Abschnitt 10 = Anleitung (Schalter-Tabelle), Abschnitt 11 Node-Satz korrigiert (Node 26 ist installiert).
+- DryRun-Proben alle wie erwartet (Tabelle im Chat 09.12.2026). Download-Weg von `-FetchMain` separat getestet (v0.5 = 208 Dateien).
+- Team: code-pruefer 7/7 Muss OK, F1 (Arbeitsbranch nach main) abgesichert statt gesperrt (= Ausnahme 0.5.1), F3–F5 umgesetzt → Commit
+  freigegeben; redakteur 3 Klarstellungen (Rollback-Ziel, -Delete-Satz); tester patchnotes 11/11, release 30/30.
+- Offen/Hinweise: `-DesktopRelease` scheitert bis Etappe B an Version/Datum und fehlendem electron-builder (gewollt). Bestätigung, dass
+  reine Tags den Updater nicht stören, erst beim ersten echten Release (Etappe D). Vorschlag redakteur: „patch/0.6 heute 1 Doku-Commit
+  vor main“ in technik.md datieren/streichen.
+- **Nächster Schritt:** Etappe B (Installer, electron-builder in `desktop/package.json`, artifactName ohne Leerzeichen, Updater, Einstellung).
+
+## 0.5.1 Etappe 0 – FERTIG (09.12.2026, Details a–e freigegeben und in Etappe A gebaut)
 - 0.5 läuft live gut: Spieltest aller 6 Klassen vom Nutzer erledigt („passt alles“). Fixture `save-v0.3-nutzer.js` **entfällt**
   (ersetzt durch die echten Mitspieler-Stände `save-v0.3.js` und `save-v0.4.js`). Beide offenen Punkte aus 0.5 sind damit geschlossen.
 - `CLAUDE.md`: live 0.5 (Tag `v0.5`, 09.12.2026), Arbeitsbranch `patch/0.6`, Rollback-Ziel `v0.5`. Release-Regeln sonst unverändert.
@@ -42,7 +61,7 @@ prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
   HTTPS erzwungen, `www` leitet um. Impressum, Datenschutzerklärung und Kontaktformular (Formdall) sind live.
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
-- Arbeitsbranch: **`patch/0.6`** in `mimo` (`$devBranch` in `publish.ps1`; wird beim ersten Upload aus `main` angelegt). `patch/0.5` ist erledigt.
+- Arbeitsbranch: **`patch/0.5.1`** in `mimo` (`$devBranch` in `publish.ps1`); nach Release 0.5.1 → `patch/0.6`. `patch/0.5` ist erledigt.
 - Speicherformat `CURRENT_VERSION` 19 (live: 19; 18 = Entfesselte-Statistik, 19 = MIMO-Bestandsschutz); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3), `-v0.4.js` (echt, Mitspieler 0.4) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
