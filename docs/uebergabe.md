@@ -1,10 +1,18 @@
-# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe C fertig – Browser-Hinweis + Download-Seite, wartet auf Abnahme)
+# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe D – Release läuft: Desktop-Vorabversion v0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, freigegeben), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
-## 0.5.1 Etappe C – FERTIG, wartet auf Abnahme (09.12.2026, Commit „0.5.1 Etappe C: Download-Hinweis, Download-Seite, Datenschutz“)
+## 0.5.1 Etappe D – Release läuft (09.12.2026)
+- Tests alle Seiten 630/630, speicher-waechter OK (Format 19), redakteur OK, code-pruefer OK (publish.ps1-Aufrufe). Etappe C abgenommen.
+- `G.VERSION` 0.5.1, Datum 09.12.2026 in patchnotes.js/CHANGELOG.md, Roadmap „Release läuft“. „Ja“ des Nutzers am 09.12.2026.
+- Satz auf Wunsch des Nutzers geändert (patchnotes, CHANGELOG, `desktopHint.text`, download.html): „Die Browser-Version bleibt dauerhaft
+  spielbar, bekommt aber nur noch Fehlerbehebungen. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows.“
+- Ablauf: Commit „0.5.1: Desktop-Version zum Download“ → `-DesktopRelease -Tag v0.5.1` (Vorabversion) → Nutzer testet ZIP aus dem Netz
+  (SAC an) → `-Promote` → ggf. Warnungsbild in download.html → Browser `-Release -Branch patch/0.5.1 -Tag web-v0.5.1` → patch/0.6.
+
+## 0.5.1 Etappe C – vom Nutzer abgenommen (09.12.2026, Commit „0.5.1 Etappe C: Download-Hinweis, Download-Seite, Datenschutz“)
 - **Browser-Hinweis** `js/ui/desktopHint.js` (`G.DesktopHint`, nur `G.platform === 'web'`): beim Öffnen des Titels einmal `confirmDialog`
   („Desktop-Version für Windows“, Goldknopf „Desktop-Version“ / „Später“; Handy/Tablet = nur grober Zeiger: „Nur für Windows-PC …“,
   „Weiterspielen“ / „Mehr erfahren“), nicht während eines Umzugs, in iframes (Testseiten) nur über `offer()`. Danach dauerhaft Titel-Knopf

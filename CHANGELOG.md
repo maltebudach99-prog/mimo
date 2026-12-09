@@ -4,11 +4,11 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.5.1 (in Arbeit) – Desktop-Version
+## 0.5.1 (09.12.2026) – Desktop-Version
 
 ### Neu
 - Desktop-Version zum Download: Auf der neuen Download-Seite (mimofantasy.de/download.html) lädst du MIMO kostenlos für Windows herunter – mit Schritt-für-Schritt-Anleitung und Erklärung, wie du deinen Spielstand aus dem Browser mitnimmst.
-- Hinweis im Browser: Beim ersten Start erklärt der Titelbildschirm einmal, wie es weitergeht – die Browser-Version bleibt dauerhaft auf Stand 0.5 spielbar, neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows. Danach bleibt der Knopf „Desktop-Version“ im Titelbildschirm. Auf Handy und Tablet spielst du einfach weiter im Browser.
+- Hinweis im Browser: Beim ersten Start erklärt der Titelbildschirm einmal, wie es weitergeht: Die Browser-Version bleibt dauerhaft spielbar, bekommt aber nur noch Fehlerbehebungen. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows. Danach bleibt der Knopf „Desktop-Version“ im Titelbildschirm. Auf Handy und Tablet spielst du einfach weiter im Browser.
 - Desktop-Version für Windows als ZIP: Entpacken und MIMO.exe starten – keine Installation und keine Administratorrechte nötig. Beim ersten Start bietet MIMO an, eine Verknüpfung auf dem Desktop und im Startmenü anzulegen (auch später in den Einstellungen). Zum Entfernen löschst du einfach den Ordner; deine Spielstände bleiben erhalten (sie liegen im Benutzerordner).
 - Hinweis auf neue Versionen (Desktop-Version): MIMO prüft beim Start, ob eine neue Version erschienen ist, und zeigt dann einen Hinweis mit Knopf zur Download-Seite (nie mitten im Kampf). Abschaltbar unter Einstellungen: „Automatisch nach Updates suchen“. Für eine neue Version entpackst du einfach das neue ZIP – deine Spielstände bleiben erhalten.
 

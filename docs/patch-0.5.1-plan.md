@@ -438,6 +438,10 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 Programmversion (nur IP/Zeit, Kennung „MIMO-Desktop“) – so steht es im Datenschutz. Bild der Windows-Warnung: in `download.html` als
 verstecktes `<figure id="warning-picture" hidden>` vorbereitet (Etappe D: Bild ablegen, `hidden` entfernen).
 
+✔ **Etappe C erledigt und vom Berater geprüft (09.12.2026, Commit ba3f21b):** Hinweis im Browser, `download.html`, Datenschutz Punkt 7 (nennt
+richtig IP-Adresse an GitHub, keine Versionsnummer), fester Anhang-Name `MIMO-windows.zip` für den Direkt-Download (empfohlen, so lassen).
+Der Download-Knopf geht erst nach `-Promote` → Reihenfolge in D passt.
+
 ### Prompt Etappe D – „Patch hochladen“ 0.5.1 (in VS Code nach `/clear`, erst wenn C abgenommen ist; Rechner ruhig)
 
 ```text

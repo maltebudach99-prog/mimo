@@ -5,7 +5,7 @@
 
   // Spielversion (siehe CHANGELOG.md). Wird bei jedem veröffentlichten Patch erhöht:
   // kleine Fixes 0.0 → 0.0.1, neue Inhalte → 0.1, große Updates → 1.0.
-  G.VERSION = '0.5';
+  G.VERSION = '0.5.1';
 
   // Impressum und Datenschutz (Adressen der Seiten, z. B. 'impressum.html'). null = Link wird nicht angezeigt.
   // Inhalte liefert der Betreiber selbst – keine Platzhalter veröffentlichen.

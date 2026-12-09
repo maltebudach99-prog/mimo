@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 08.12.2026 · Live-Version: 0.4 (Tag `v0.4`) unter https://mimofantasy.de/ · in Arbeit: 0.5 (Branch `patch/0.5`, Repository `mimo`)
+Stand: 09.12.2026 · Live-Version: 0.5 (Tag `v0.5`) unter https://mimofantasy.de/ · Release 0.5.1 läuft (Desktop `v0.5.1`, Browser `web-v0.5.1`, Branch `patch/0.5.1`) · danach `patch/0.6`
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -103,7 +103,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - Turm → 0.6 verschoben (Beschluss 04.12.2026)
 - **Letzte Browser-Version mit neuen Inhalten:** 0.5 (Beschluss 08.12.2026, Leitlinie 1); danach nur noch Download-Hinweis und Fehlerbehebungen (0.5.1)
 
-### 0.5.1 – Download der Desktop-Version (eigener Schritt nach 0.5, Browser-Release hängt nicht davon ab)
+### 0.5.1 – Download der Desktop-Version – Release läuft (09.12.2026): Tests 630/630, Version 0.5.1 gesetzt
 - **Download-Knopf + gut sichtbarer Hinweis** im Browser (Titelbildschirm, nur `data-platform="web"`, Texte über `G.t()`): Browser bleibt
   auf Stand 0.5 spielbar, neue Inhalte nur in der Desktop-Version; Spielstand mitnehmen über „Spielstand exportieren → in der
   Desktop-Version importieren“; Download nur von GitHub/mimofantasy.de; SmartScreen „unbekannter Herausgeber“ → „Weitere Informationen →

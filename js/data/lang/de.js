@@ -610,7 +610,7 @@
     // Hinweis auf die Desktop-Version, nur im Browser (0.5.1, js/ui/desktopHint.js)
     'desktopHint.button': 'Desktop-Version',
     'desktopHint.title': 'Desktop-Version für Windows',
-    'desktopHint.text': 'Die Browser-Version bleibt dauerhaft auf Stand 0.5 spielbar. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows.',
+    'desktopHint.text': 'Die Browser-Version bleibt dauerhaft spielbar, bekommt aber nur noch Fehlerbehebungen. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows.',
     'desktopHint.pc': 'Deinen Spielstand kannst du mitnehmen: hier exportieren und in der Desktop-Version importieren. Wie das geht, steht auf der Download-Seite.',
     'desktopHint.handheld': 'Nur für Windows-PC – auf dem Handy weiter hier spielen.',
     'desktopHint.open': 'Desktop-Version', // öffnet die Download-Seite in einem neuen Tab
