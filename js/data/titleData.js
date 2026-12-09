@@ -146,10 +146,16 @@
   // Geistfüchsin: Tuch karmesin wie ihr Kragen (Schreinstil), Buchstabe eisweiß
   const bannerColors = { warrior: ['#a82c25', '#f3dfc2'], necromancer: ['#4d2790', '#d3c0ff'], ranger: ['#2f7540', '#dff2c8'], foxspirit: ['#8e1024', '#e8fbff'] };
 
-  // Keine echten Namen. Lizenzen mitgelieferter Software: Datei mit dem vollständigen Text
+  // Keine echten Namen. Lizenzen mitgelieferter Software: Datei mit dem vollständigen Text.
+  // platform: nur dort anzeigen (Electron/Chromium stecken nur in der Desktop-Version; ihre Lizenzdateien LICENSE.electron.txt und
+  // LICENSES.chromium.html liegen zusätzlich im Programmordner). https-Links öffnen in der Desktop-Version im Standardbrowser.
   const credits = {
     idea: 'LAYU',
-    licenses: [{ name: 'ALTCHA', license: 'MIT', url: 'vendor/altcha/LICENSE.txt' }],
+    licenses: [
+      { name: 'ALTCHA', license: 'MIT', url: 'vendor/altcha/LICENSE.txt', platform: 'web' },
+      { name: 'Electron', license: 'MIT', url: 'https://github.com/electron/electron/blob/main/LICENSE', platform: 'desktop' },
+      { name: 'Chromium', license: 'BSD', url: 'https://chromium.googlesource.com/chromium/src/+/main/LICENSE', platform: 'desktop' },
+    ],
   };
 
   // Trophäen: Symbol „trophy-<Boss-ID>“ in icons.js (jeder Endboss aus worlds.js braucht eines)

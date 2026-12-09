@@ -1,28 +1,38 @@
 ﻿# Arbeitet mit dem GitHub-Repository – ohne Git, nur mit der GitHub CLI (gh).
 #
-# Release-Regeln (siehe CLAUDE.md): Die Live-Version kommt von "main" (GitHub Pages).
-# Dieses Skript lädt standardmäßig NUR auf den Arbeitsbranch ($devBranch, z. B. "patch/0.1") hoch.
-# "main" wird ausschließlich mit -Release (Merge + Tag) bzw. -TagOnly (nur Tag) verändert – nach ausdrücklichem "Patch hochladen" + "Ja".
+# Release-Modell ab 0.5.1 (siehe CLAUDE.md, docs/technik.md Abschnitt 10) – zwei Linien:
+#   Browser  = "main" → https://mimofantasy.de/, eingefroren auf 0.5.x. Nur Hotfix-Branches patch/0.5.Z gehen per -Release
+#              nach main, Tags web-v0.5.Z.
+#   Desktop  = Arbeitsbranch ($devBranch, z. B. patch/0.5.1, danach patch/0.6 …). Geht NIE nach main, sondern als
+#              GitHub Release (ZIP zum Entpacken + SHA-256) in "mimo" per -DesktopRelease, Tags vX.Y bzw. vX.Y.Z.
+# Ohne Schalter lädt das Skript NUR auf einen Patch-Branch hoch. Alles, was live geht (-Release, -TagOnly, -DesktopRelease,
+# -Promote, -MovePage), nur nach ausdrücklichem "Patch hochladen" + "Ja". Agenten rufen dieses Skript nie auf.
 #
-#   Stand sichern (Arbeitsbranch):     powershell -ExecutionPolicy Bypass -File publish.ps1 -Message "Was sich geändert hat"
-#                                      (Nachricht ohne typografische Anführungszeichen; Uploads nur auf patch/X.Y bzw. Hotfix patch/X.Y.Z)
-#   Nur anzeigen (Probe):        powershell -ExecutionPolicy Bypass -File publish.ps1 -DryRun
-#   Vergleich mit Live:      powershell -ExecutionPolicy Bypass -File publish.ps1 -DryRun -Branch main
-#   Patch live stellen:      powershell -ExecutionPolicy Bypass -File publish.ps1 -Release -Tag v0.1
-#   Tag setzen (ohne Merge): powershell -ExecutionPolicy Bypass -File publish.ps1 -TagOnly -Tag v0.0
-#   Umzugsseite (einmalig, 0.3.3, erst wenn die neue Seite läuft und der Nutzer zugestimmt hat):
-#                            powershell -ExecutionPolicy Bypass -File publish.ps1 -MovePage [-DryRun]
-#   Release nur anzeigen:    powershell -ExecutionPolicy Bypass -File publish.ps1 -Release -Tag v0.5 -DryRun   (ändert nichts)
+#   Stand sichern (Arbeitsbranch):  publish.ps1 -Message "Was sich geändert hat"
+#                                   (ohne typografische Anführungszeichen; die oberste Überschrift in CHANGELOG.md muss zur
+#                                   Branch-Version passen: "## 0.5.1 …" ↔ patch/0.5.1, "## 0.6 …" ↔ patch/0.6)
+#   Nur anzeigen (Probe):           publish.ps1 -DryRun            Vergleich mit Live: publish.ps1 -DryRun -Branch main
+#   Browser-Release (Hotfix → main): publish.ps1 -Release -Branch patch/0.5.2 -Tag web-v0.5.2 [-DryRun]
+#                                   (Branch Pflicht, nur patch/0.5.Z; G.VERSION online = Tag, CHANGELOG/package.json online 0.5.x)
+#   Tag auf main (ohne Merge):      publish.ps1 -TagOnly -Tag web-v0.5.2 [-DryRun]   (nur web-v0.5.Z, G.VERSION auf main muss passen)
+#   Desktop-Release (Vorabversion): publish.ps1 -DesktopRelease -Tag v0.6 [-DryRun]
+#                                   (Branch = $devBranch oder -Branch; prüft Versionen, Datum, Online-Stand, Tag/Release;
+#                                   baut das ZIP (MIMO.exe = unveränderte electron.exe) und legt das GitHub Release als Vorabversion an – main bleibt unberührt)
+#   Desktop-Release freigeben:      publish.ps1 -DesktopRelease -Tag v0.6 -Promote [-DryRun]
+#                                   (erst nachdem der Nutzer das ZIP von der Release-Seite entpackt und kurz gespielt hat)
+#   Live-Stand holen (nur lesen):   publish.ps1 -FetchMain C:\pfad\neuer-ordner [-Tag web-v0.5.1] [-DryRun]
+#                                   (lädt main bzw. den Tag in einen leeren Ordner AUSSERHALB des Projektordners – als -Source für Hotfixes)
+#   Umzugsseite (altes Repository): publish.ps1 -MovePage -Message "..." [-DryRun]
 #
-#   Dateien online löschen (nur auf Patch-Branches, nie auf main; kommt mit dem nächsten Release nach main):
-#                            publish.ps1 -Delete "README.md" -Message "README entfernt" [-DryRun]
-#                            (mehrere: -Delete "a.md,docs/b.md"; die Datei darf lokal nicht mehr existieren)
-#   Hotfix vom Live-Stand (Branch patch/X.Y.Z wird von main angelegt, NUR die genannten Dateien gehen hoch):
-#                            publish.ps1 -Branch patch/0.4.1 -Files "js/systems/x.js" -Message "..." [-Source C:\pfad\main-kopie] [-DryRun]
-#                            Release des Hotfix: publish.ps1 -Release -Branch patch/0.4.1 -Tag v0.4.1 [-DryRun]
-#                            Achtung: Ohne -Source kommen die Dateien aus diesem Ordner (= Arbeitsstand des nächsten Patches).
-#                            Enthält eine Datei schon neue Inhalte, die main-Fassung mit dem Fix in einen eigenen Ordner legen
-#                            und -Source angeben. Danach den Fix auch im Arbeitsstand haben (normaler Upload auf $devBranch).
+#   Dateien online löschen (nur auf Patch-Branches, nie auf main):
+#                                   publish.ps1 -Delete "README.md" -Message "README entfernt" [-DryRun]
+#                                   (mehrere: -Delete "a.md,docs/b.md"; die Datei darf in der Quelle nicht mehr existieren)
+#   Browser-Hotfix vom Live-Stand (Branch patch/0.5.Z wird von main angelegt, NUR die genannten Dateien gehen hoch):
+#                                   publish.ps1 -FetchMain C:\mimo-main             (main-Fassung holen, Fix dort einbauen)
+#                                   publish.ps1 -Branch patch/0.5.2 -Files "js/systems/x.js" -Source C:\mimo-main -Message "..." [-DryRun]
+#                                   Danach den Fix auch im Arbeitsstand haben (normaler Upload auf $devBranch).
+#                                   Ohne -Source kommen die Dateien aus diesem Ordner – das lehnt das Skript ab, sobald der
+#                                   Ordner keine 0.5.x mehr ist (CHANGELOG-Überschrift bzw. desktop/package.json).
 #
 # Ab 0.3.3 liegt das Spiel im Repository "mimo" (GitHub Pages mit Custom Domain https://mimofantasy.de/, Datei CNAME).
 # Das alte Repository "magierballerung" bekommt NIE eine Custom Domain – es ist nur noch die Umzugsseite.
@@ -30,20 +40,55 @@ param(
   [string]$Message = 'Entwicklungsstand',
   [string]$Branch = '',
   [switch]$DryRun,
-  [switch]$Release,
-  [switch]$TagOnly,
-  [switch]$MovePage,
+  [switch]$Release,          # Browser-Linie: patch/0.5.Z → main + Tag web-v0.5.Z
+  [switch]$TagOnly,          # Browser-Linie: nur Tag web-v0.5.Z auf main
+  [switch]$MovePage,         # Umzugsseite im alten Repository
+  [switch]$DesktopRelease,   # Desktop-Linie: ZIP bauen + GitHub Release (Vorabversion), Tag vX.Y
+  [switch]$Promote,          # nur mit -DesktopRelease: Vorabversion → für alle freigeben
+  [string]$FetchMain = '',   # Ordner (außerhalb des Projekts), in den main bzw. -Tag web-v… geladen wird (nur lesen)
   [string]$Tag = '',
-  [string[]]$Files = @(),    # nur diese Dateien hochladen (Pflicht auf Hotfix-Branches patch/X.Y.Z)
+  [string[]]$Files = @(),    # nur diese Dateien hochladen (Pflicht auf Hotfix-Branches patch/X.Y.Z außer $devBranch)
   [string[]]$Delete = @(),   # diese Dateien online löschen (nur Patch-Branches)
   [string]$Source = ''       # Ordner, aus dem -Files gelesen werden (Standard: dieser Projektordner)
 )
 $ErrorActionPreference = 'Stop'
-$repo = 'maltebudach99-prog/mimo'
-$oldRepo = 'maltebudach99-prog/magierballerung'   # nur noch Umzugsseite (ohne Custom Domain!)
+
+# ---------- Schalter-Ausschluss (vor allem anderen) ----------
+$modes = @()
+if ($MovePage) { $modes += '-MovePage' }
+if ($Release) { $modes += '-Release' }
+if ($TagOnly) { $modes += '-TagOnly' }
+if ($DesktopRelease) { $modes += '-DesktopRelease' }
+if ($FetchMain) { $modes += '-FetchMain' }
+$hasFiles = @($Files | Where-Object { "$_".Trim() }).Count -gt 0
+$hasDelete = @($Delete | Where-Object { "$_".Trim() }).Count -gt 0
+if ($modes.Count -gt 1) { throw "Abgebrochen: $($modes -join ', ') schließen sich gegenseitig aus – höchstens einen davon angeben." }
+if ($Promote -and -not $DesktopRelease) { throw 'Abgebrochen: -Promote geht nur zusammen mit -DesktopRelease (publish.ps1 -DesktopRelease -Tag vX.Y -Promote).' }
+if ($Source -and -not $hasFiles) { throw 'Abgebrochen: -Source geht nur zusammen mit -Files.' }
+if ($modes.Count -and ($hasFiles -or $hasDelete -or $Source)) { throw "Abgebrochen: $($modes[0]) nimmt kein -Files/-Delete/-Source (erst auf den Patch-Branch laden)." }
+if (($MovePage -or $TagOnly -or $FetchMain -or $Promote) -and $Branch) { throw "Abgebrochen: $($modes[0]) nimmt kein -Branch." }
+if ($MovePage -and $Tag) { throw 'Abgebrochen: -MovePage nimmt kein -Tag.' }
+if (-not $modes.Count -and $Tag) { throw 'Abgebrochen: -Tag gehört zu -Release, -TagOnly, -DesktopRelease oder -FetchMain.' }
+if ($MovePage -and -not $DryRun -and -not $PSBoundParameters.ContainsKey('Message')) { throw 'Abgebrochen: -MovePage verlangt eine eigene -Message.' }
+
+$repo = 'maltebudach99-prog/mimo'                # Spiel (Browser + Desktop-Releases)
+$desktopRepo = 'maltebudach99-prog/mimo'         # feste Konstante für GitHub Releases der Desktop-Version
+# Fester Name des ZIP-Anhangs (seit 0.5.1 Etappe C): download.html verlinkt …/releases/latest/download/MIMO-windows.zip – NIE ÄNDERN,
+# sonst führt der Download-Knopf ins Leere. Lokal heißt der Bau weiter MIMO-<SemVer>-windows.zip (desktop/dist).
+$desktopAsset = 'MIMO-windows.zip'
+# SHA-256 der mit Smart App Control (an) geprüften electron.exe (Electron 45.6.1, 0.5.1 Etappe B). MIMO.exe muss genau diese Datei sein.
+# Neue Electron-Version: erst entpackt mit eingeschaltetem Smart App Control starten, dann hier anpassen (docs/technik.md Abschnitt 10).
+$electronExeSha256 = '31AD458E4D8D04164652574F4CBF9CF05E3E661975110E58585BBDCD1B035F32'
+$oldRepo = 'maltebudach99-prog/magierballerung'  # nur noch Umzugsseite (ohne Custom Domain!)
 $siteUrl = 'https://mimofantasy.de/'
 $liveBranch = 'main'
-$devBranch = 'patch/0.5'   # aktueller Arbeitsbranch (bei jedem neuen Patch anpassen)
+$devBranch = 'patch/0.5.1'  # aktueller Arbeitsbranch (bei jedem neuen Patch anpassen; nach Release 0.5.1: patch/0.6)
+$browserLine = '0.5'        # Browser-Version bleibt auf 0.5.x
+$browserLineRx = [regex]::Escape($browserLine)
+$browserBranchPattern = "^patch/$browserLineRx\.\d+$"
+$browserTagPattern = "^web-v$browserLineRx\.\d+$"
+$browserVersionPattern = "^$browserLineRx(\.\d+)?$"
+$patchPattern = '^patch/\d+\.\d+(\.\d+)?$'
 $gh = 'C:\Program Files\GitHub CLI\gh.exe'
 if (-not (Test-Path $gh)) { $gh = 'gh' }
 $root = $PSScriptRoot
@@ -72,6 +117,22 @@ function Invoke-Gh([string]$method, [string]$path, $body, [switch]$AllowFail) {
   if (-not $text) { return $null }
   return ($text | ConvertFrom-Json)
 }
+# Andere gh-Befehle (release …) – gleiche Fehlerbehandlung wie Invoke-Gh
+function Invoke-GhCli([string[]]$ghArgs, [switch]$AllowFail) {
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { $out = & $gh @ghArgs 2>&1 } finally { $ErrorActionPreference = $prev }
+  $out = $out | ForEach-Object { "$_" }
+  if ($LASTEXITCODE -ne 0) { if ($AllowFail) { return $null }; throw "gh $($ghArgs[0]) $($ghArgs[1]) fehlgeschlagen: $out" }
+  return ($out | Out-String).Trim()
+}
+# Lokale Programme (npm, npx) – Ausgabe direkt anzeigen, Exit-Code prüfen
+function Invoke-Native([string]$exe, [string[]]$exeArgs) {
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { & $exe @exeArgs | Out-Host } finally { $ErrorActionPreference = $prev }
+  if ($LASTEXITCODE -ne 0) { throw "$exe $($exeArgs -join ' ') fehlgeschlagen (Exit-Code $LASTEXITCODE)." }
+}
 function Get-BlobSha([byte[]]$bytes) {
   $header = [Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)`0")
   $all = New-Object byte[] ($header.Length + $bytes.Length)
@@ -79,19 +140,107 @@ function Get-BlobSha([byte[]]$bytes) {
   [Array]::Copy($bytes, 0, $all, $header.Length, $bytes.Length)
   return -join ([Security.Cryptography.SHA1]::Create().ComputeHash($all) | ForEach-Object { $_.ToString('x2') })
 }
-function Get-BranchSha([string]$name) {
-  $r = Invoke-Gh GET "repos/$repo/git/ref/heads/$name" $null -AllowFail
+function Get-BranchSha([string]$name, [string]$inRepo = $repo) {
+  $r = Invoke-Gh GET "repos/$inRepo/git/ref/heads/$name" $null -AllowFail
+  if ($r) { return $r.object.sha } else { return $null }
+}
+function Get-TagSha([string]$name) {
+  $r = Invoke-Gh GET "repos/$repo/git/ref/tags/$name" $null -AllowFail
   if ($r) { return $r.object.sha } else { return $null }
 }
 function New-TagRef([string]$name, [string]$sha) {
-  if (Invoke-Gh GET "repos/$repo/git/ref/tags/$name" $null -AllowFail) { throw "Tag $name existiert bereits." }
+  if (Get-TagSha $name) { throw "Tag $name existiert bereits." }
   Invoke-Gh POST "repos/$repo/git/refs" @{ ref = "refs/tags/$name"; sha = $sha } | Out-Null
   Write-Host "Tag $name gesetzt auf $($sha.Substring(0,7))."
+}
+# Textdatei aus dem Repository (Branch, Tag oder Commit) – $null, wenn es sie dort nicht gibt
+function Get-RemoteText([string]$path, [string]$ref) {
+  $r = Invoke-Gh GET "repos/$repo/contents/$($path)?ref=$ref" $null -AllowFail
+  if (-not $r -or -not $r.content) { return $null }
+  return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($r.content -replace '\s', '')))
+}
+function Get-LocalText([string]$dir, [string]$rel) {
+  $p = Join-Path $dir ($rel -replace '/', '\')
+  if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { return $null }
+  return [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8)
+}
+# Oberste Versionsüberschrift in CHANGELOG.md: "## 0.5.1 (in Arbeit) – …" bzw. "## 0.5.1 (09.12.2026) – …"
+function Get-ChangelogHead([string]$text) {
+  if ($null -eq $text) { return $null }
+  foreach ($line in ($text -split "`r?`n")) {
+    if ($line -match '^## (\d+\.\d+(?:\.\d+)?)(\s.*)?$') {
+      $ver = $matches[1]; $rest = "$($matches[2])"
+      $date = if ($rest -match '^\s*\((\d{2}\.\d{2}\.\d{4})\)') { $matches[1] } else { $null }
+      return [pscustomobject]@{ version = $ver; date = $date; line = $line }
+    }
+  }
+  return $null
+}
+# Abschnitt einer Version aus CHANGELOG.md (Release-Notizen)
+function Get-ChangelogSection([string]$text, [string]$version) {
+  if ($null -eq $text) { return $null }
+  $out = New-Object System.Collections.Generic.List[string]
+  $in = $false
+  foreach ($l in ($text -split "`r?`n")) {
+    if ($l -match '^## ') {
+      if ($in) { break }
+      if ($l -match "^## $([regex]::Escape($version))(\s|$)") { $in = $true }
+      continue
+    }
+    if ($in) { $out.Add($l) }
+  }
+  if (-not $in) { return $null }
+  return (($out -join "`n").Trim())
+}
+function Get-ConfigVersion([string]$text) {
+  if ($text -and $text -match "G\.VERSION\s*=\s*'([^']+)'") { return $matches[1] }
+  return $null
+}
+function Get-PackageVersion([string]$text) {
+  if (-not $text) { return $null }
+  return ($text | ConvertFrom-Json).version
+}
+function ConvertTo-SemVer([string]$v) { if ($v -match '^\d+\.\d+$') { return "$v.0" } else { return $v } }
+
+# Nie hochladen (gilt auch für -Files)
+function Test-Skipped([string]$rel) {
+  $parts = $rel.Split('/')
+  if ($skipDirs -contains $parts[0] -or $skipFiles -contains $parts[-1] -or $skipFiles -contains $rel) { return $true }
+  return ($parts.Length -gt 1 -and @($parts[0..($parts.Length - 2)] | Where-Object { $skipAnyDirs -contains $_ }).Count -gt 0)
+}
+# Online-Dateien eines Commits: Pfad → Blob-SHA/Größe
+function Get-RemoteFiles([string]$commitSha) {
+  $commit = Invoke-Gh GET "repos/$repo/git/commits/$commitSha" $null
+  $files = @{}; $sizes = @{}
+  (Invoke-Gh GET "repos/$repo/git/trees/$($commit.tree.sha)?recursive=1" $null).tree | Where-Object { $_.type -eq 'blob' } | ForEach-Object { $files[$_.path] = $_.sha; $sizes[$_.path] = $_.size }
+  return [pscustomobject]@{ treeSha = $commit.tree.sha; files = $files; sizes = $sizes }
+}
+# Alle Dateien des Projektordners, die hochgeladen werden dürfen
+function Get-FolderCandidates {
+  Get-ChildItem $root -Recurse -File -Force | ForEach-Object {
+    $rel = $_.FullName.Substring($root.Length + 1) -replace '\\', '/'
+    if (-not (Test-Skipped $rel)) { [pscustomobject]@{ rel = $rel; full = $_.FullName } }
+  }
+}
+# Prüft die Quelle eines Uploads gegen die Branch-Version (Schutz: kein 0.6-Inhalt auf patch/0.5.x)
+function Assert-SourceVersion([string]$dir, [string]$branchName, [bool]$wholeFolder, [bool]$sourceGiven) {
+  $branchVer = $branchName.Substring(6)
+  $head = Get-ChangelogHead (Get-LocalText $dir 'CHANGELOG.md')
+  if (-not $head) { throw "Abgebrochen: In '$dir' fehlt CHANGELOG.md bzw. eine Versionsüberschrift (## X.Y …) – Version der Quelle nicht prüfbar." }
+  if ($wholeFolder -and $head.version -ne $branchVer) {
+    throw "Abgebrochen: Oberste Überschrift in CHANGELOG.md ist '$($head.line)' – passt nicht zu '$branchName' (erwartet ## $branchVer …). Falscher Branch oder `$devBranch nicht umgestellt?"
+  }
+  if ($branchName -match $browserBranchPattern) {
+    $pkg = Get-PackageVersion (Get-LocalText $dir 'desktop/package.json')
+    $hint = if ($sourceGiven) { '' } else { ' Für einen Browser-Hotfix die main-Fassung holen (publish.ps1 -FetchMain <Ordner>) und mit -Files … -Source <Ordner> hochladen.' }
+    if ($head.version -notmatch $browserVersionPattern) { throw "Abgebrochen: Quelle '$dir' ist $($head.version) (CHANGELOG), '$branchName' ist die Browser-Linie $browserLine.x – kein neuer Inhalt in den Browser.$hint" }
+    if (-not $pkg) { throw "Abgebrochen: In '$dir' fehlt desktop/package.json – Version der Quelle nicht prüfbar.$hint" }
+    if ($pkg -notmatch $browserVersionPattern) { throw "Abgebrochen: Quelle '$dir' hat desktop/package.json $pkg, '$branchName' ist die Browser-Linie $browserLine.x.$hint" }
+  }
 }
 
 $branchGiven = [bool]$Branch
 if (-not $Branch) { $Branch = $devBranch }
-$patchPattern = '^patch/\d+\.\d+(\.\d+)?$'
 # Listen aus „powershell -File“ kommen als ein Text mit Kommas an → aufteilen, Pfade vereinheitlichen
 function Split-PathList([string[]]$list) {
   return @($list | ForEach-Object { "$_" -split ',' } | ForEach-Object { ($_.Trim() -replace '\\', '/').TrimStart('/') } | Where-Object { $_ })
@@ -105,16 +254,24 @@ foreach ($rel in @($Files) + @($Delete)) {
     throw "Abgebrochen: '$rel' ist kein sauberer relativer Pfad (ohne Laufwerk, ., .., //, Platzhalter, Punkt/Leerzeichen am Ende)."
   }
 }
-# Tag-Format vX.Y bzw. vX.Y.Z
-if ($Tag -and $Tag -notmatch '^v\d+\.\d+(\.\d+)?$') { throw "Abgebrochen: Tag '$Tag' hat nicht die Form vX.Y oder vX.Y.Z." }
+# Tag-Format: Desktop vX.Y / vX.Y.Z, Browser web-v0.5.Z
+if ($Tag) {
+  if ($Tag -notmatch '^(web-)?v\d+\.\d+(\.\d+)?$') { throw "Abgebrochen: Tag '$Tag' hat nicht die Form vX.Y, vX.Y.Z oder web-vX.Y.Z." }
+  if (($Release -or $TagOnly) -and $Tag -notmatch $browserTagPattern) { throw "Abgebrochen: $($modes[0]) gehört zur Browser-Linie und verlangt einen Tag web-v$browserLine.Z (z. B. web-v$browserLine.2), nicht '$Tag'. Desktop-Versionen: -DesktopRelease -Tag vX.Y." }
+  if ($DesktopRelease -and $Tag -match '^web-') { throw "Abgebrochen: -DesktopRelease verlangt einen Tag vX.Y bzw. vX.Y.Z ohne 'web-' (web-v… ist die Browser-Linie)." }
+  # Browser-Tags: web-v… sowie die alten Tags v0.0 … v0.5 (Browser-Geschichte, Rollback-Ziel); Desktop-Tags (v0.5.1, v0.6 …) nicht
+  if ($FetchMain -and $Tag -notmatch '^web-v' -and $Tag -notmatch '^v0\.([0-4](\.\d+)?|5)$') { throw "Abgebrochen: -FetchMain lädt main oder einen Browser-Tag (web-v… bzw. v0.0 … v0.5), nicht '$Tag'." }
+}
+$tagVersion = ($Tag -replace '^web-v', '') -replace '^v', ''
 # Nie online löschen (Spiel und Adresse hängen daran)
 $protectedFiles = @('CNAME', 'index.html', 'manifest.webmanifest')
 
-# ---------- Umzugsseite: alte Adresse → mimofantasy.de (einmalig, nur nach Freigabe) ----------
+# ---------- Umzugsseite: alte Adresse → mimofantasy.de (nur nach Freigabe) ----------
 # Lädt umzug/index.html (als index.html) und umzug/umzug.js in das ALTE Repository. Vorher wird geprüft, dass die neue
 # Seite per HTTPS erreichbar ist und „MIMO“ im Titel trägt – niemand darf ins Leere geschickt werden.
+# Eigene Variable $moveRepo: $repo bleibt immer "mimo".
 if ($MovePage) {
-  $repo = $oldRepo
+  $moveRepo = $oldRepo
   $moveFiles = [ordered]@{ 'index.html' = 'umzug/index.html'; 'umzug.js' = 'umzug/umzug.js' }
   foreach ($src in $moveFiles.Values) { if (-not (Test-Path (Join-Path $root $src))) { throw "Datei fehlt: $src" } }
   # Windows PowerShell 5.1 nutzt sonst veraltete TLS-Versionen
@@ -129,59 +286,309 @@ if ($MovePage) {
   if ($page.StatusCode -ne 200 -or $page.Content -cnotmatch '<title>MIMO – ' -or $page.Content -notmatch 'js/main\.js') { throw "Abgebrochen: $siteUrl liefert nicht das Spiel MIMO." }
   try { $null = Invoke-WebRequest -UseBasicParsing -Uri ($siteUrl + 'js/save/transfer.js') -TimeoutSec 30 } catch { throw "Abgebrochen: $siteUrl liefert js/save/transfer.js nicht (Umzug würde scheitern)." }
   Write-Host "Neue Seite erreichbar: $siteUrl"
-  $headSha = Get-BranchSha $liveBranch
-  $headCommit = Invoke-Gh GET "repos/$repo/git/commits/$headSha" $null
-  $remoteTree = (Invoke-Gh GET "repos/$repo/git/trees/$($headCommit.tree.sha)?recursive=1" $null).tree
+  $headSha = Get-BranchSha $liveBranch $moveRepo
+  $headCommit = Invoke-Gh GET "repos/$moveRepo/git/commits/$headSha" $null
+  $remoteTree = (Invoke-Gh GET "repos/$moveRepo/git/trees/$($headCommit.tree.sha)?recursive=1" $null).tree
   if ($remoteTree | Where-Object { $_.path -eq 'CNAME' }) { throw "Abgebrochen: $oldRepo hat eine CNAME-Datei – die Umzugsseite darf keine Custom Domain haben." }
   $entries = @()
   foreach ($dest in $moveFiles.Keys) {
     $bytes = [IO.File]::ReadAllBytes((Join-Path $root $moveFiles[$dest]))
-    Write-Host "  $dest  <-  $($moveFiles[$dest])"
-    if ($DryRun) { continue }
-    $blob = Invoke-Gh POST "repos/$repo/git/blobs" @{ content = [Convert]::ToBase64String($bytes); encoding = 'base64' }
-    $entries += @{ path = $dest; mode = '100644'; type = 'blob'; sha = $blob.sha }
+    $online = $remoteTree | Where-Object { $_.path -eq $dest -and $_.type -eq 'blob' }
+    $state = if (-not $online) { 'neu' } elseif ($online.sha -eq (Get-BlobSha $bytes)) { 'gleich' } else { 'geändert' }
+    Write-Host "  $dest  <-  $($moveFiles[$dest])  ($state)"
+    if (-not $DryRun) {
+      $blob = Invoke-Gh POST "repos/$moveRepo/git/blobs" @{ content = [Convert]::ToBase64String($bytes); encoding = 'base64' }
+      $entries += @{ path = $dest; mode = '100644'; type = 'blob'; sha = $blob.sha }
+    }
   }
-  if ($DryRun) { Write-Host "Probe gegen $oldRepo/$liveBranch – nichts hochgeladen."; return }
-  $tree = Invoke-Gh POST "repos/$repo/git/trees" @{ base_tree = $headCommit.tree.sha; tree = $entries }
-  $commit = Invoke-Gh POST "repos/$repo/git/commits" @{ message = $Message; tree = $tree.sha; parents = @($headSha) }
-  Invoke-Gh PATCH "repos/$repo/git/refs/heads/$liveBranch" @{ sha = $commit.sha } | Out-Null
-  Write-Host "Umzugsseite in $oldRepo veröffentlicht (Commit $($commit.sha.Substring(0,7))): index.html + umzug.js"
+  if ($DryRun) { Write-Host "Probe gegen $moveRepo/$liveBranch – nichts hochgeladen."; return }
+  if (-not $DryRun) {
+    $tree = Invoke-Gh POST "repos/$moveRepo/git/trees" @{ base_tree = $headCommit.tree.sha; tree = $entries }
+    $commit = Invoke-Gh POST "repos/$moveRepo/git/commits" @{ message = $Message; tree = $tree.sha; parents = @($headSha) }
+    Invoke-Gh PATCH "repos/$moveRepo/git/refs/heads/$liveBranch" @{ sha = $commit.sha } | Out-Null
+    Write-Host "Umzugsseite in $moveRepo veröffentlicht (Commit $($commit.sha.Substring(0,7))): index.html + umzug.js"
+  }
   return
 }
 
-# ---------- Tag ohne Merge (z. B. v0.0 auf den aktuellen Live-Stand) ----------
+# ---------- Live-Stand holen: main bzw. Tag web-v… in einen eigenen Ordner (nur lesen) ----------
+# Für Browser-Hotfixes: dort die main-Fassung ändern und mit -Files … -Source <Ordner> hochladen. Überschreibt nie etwas.
+if ($FetchMain) {
+  $ref = if ($Tag) { $Tag } else { $liveBranch }
+  $sha = if ($Tag) { Get-TagSha $Tag } else { Get-BranchSha $liveBranch }
+  if (-not $sha) { throw "Abgebrochen: '$ref' gibt es in $repo nicht." }
+  $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FetchMain).TrimEnd('\')
+  $rootFull = [IO.Path]::GetFullPath($root).TrimEnd('\')
+  if ($target -ieq $rootFull -or $target.StartsWith($rootFull + '\', [StringComparison]::OrdinalIgnoreCase) -or $rootFull.StartsWith($target + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Abgebrochen: '$target' liegt im Projektordner (oder enthält ihn). Bitte einen Ordner AUSSERHALB von '$rootFull' angeben."
+  }
+  if (Test-Path -LiteralPath $target -PathType Leaf) { throw "Abgebrochen: '$target' ist eine Datei." }
+  if ((Test-Path -LiteralPath $target) -and @(Get-ChildItem -LiteralPath $target -Force | Select-Object -First 1).Count) {
+    throw "Abgebrochen: '$target' ist nicht leer – es wird nichts überschrieben. Einen neuen Ordnernamen angeben oder den Ordner selbst leeren."
+  }
+  $remoteFiles = Get-RemoteFiles $sha
+  Write-Host "Würde $ref ($($sha.Substring(0,7)), $($remoteFiles.files.Count) Dateien) nach '$target' laden."
+  if ($DryRun) { Write-Host 'Probe – nichts geladen.'; return }
+  if (-not $DryRun) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $zip = Join-Path $tmp "fetch-$($sha.Substring(0,7)).zip"
+    $token = Invoke-GhCli @('auth', 'token')
+    Invoke-WebRequest -UseBasicParsing -Uri "https://api.github.com/repos/$repo/zipball/$sha" -Headers @{ Authorization = "Bearer $token"; 'User-Agent' = 'mimo-publish' } -OutFile $zip -TimeoutSec 120
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    New-Item -ItemType Directory -Force $target | Out-Null
+    $count = 0
+    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+      foreach ($e in $archive.Entries) {
+        $parts = $e.FullName -split '/', 2   # oberster Ordner im Zip = <besitzer>-<repo>-<sha>
+        if ($parts.Count -lt 2 -or -not $parts[1]) { continue }
+        $rel = $parts[1]
+        if ($rel -match '[:\\]' -or @($rel.Split('/') | Where-Object { $_ -eq '..' }).Count) { throw "Abgebrochen: unsicherer Pfad im Archiv: $rel" }
+        $dest = Join-Path $target ($rel.TrimEnd('/') -replace '/', '\')
+        if (-not [IO.Path]::GetFullPath($dest).StartsWith($target + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "Abgebrochen: Pfad im Archiv führt aus dem Zielordner: $rel" }
+        if ($rel.EndsWith('/')) { New-Item -ItemType Directory -Force $dest | Out-Null; continue }
+        New-Item -ItemType Directory -Force (Split-Path $dest -Parent) | Out-Null
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $dest, $false)
+        $count++
+      }
+    } finally { $archive.Dispose(); Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }
+    if ($count -ne $remoteFiles.files.Count) { Write-Host "Achtung: $count Dateien entpackt, online sind es $($remoteFiles.files.Count)." }
+    Write-Host "$ref ($($sha.Substring(0,7))) nach '$target' geladen: $count Dateien. Hotfix: dort ändern, dann -Branch patch/$browserLine.Z -Files … -Source '$target'."
+  }
+  return
+}
+
+# ---------- Tag ohne Merge (Browser-Linie: web-v0.5.Z auf den aktuellen Live-Stand) ----------
 if ($TagOnly) {
-  if (-not $Tag) { throw 'Bitte -Tag angeben.' }
-  if ($DryRun) { Write-Host "Probe: Tag $Tag würde auf $liveBranch ($((Get-BranchSha $liveBranch).Substring(0,7))) gesetzt – nichts geändert."; return }
-  New-TagRef $Tag (Get-BranchSha $liveBranch)
+  if (-not $Tag) { throw "Bitte -Tag web-v$browserLine.Z angeben." }
+  $liveSha = Get-BranchSha $liveBranch
+  $cfg = Get-ConfigVersion (Get-RemoteText 'js/data/config.js' $liveSha)
+  if ($cfg -ne $tagVersion) { throw "Abgebrochen: G.VERSION auf $liveBranch ist '$cfg', Tag $Tag verlangt '$tagVersion'." }
+  if (Get-TagSha $Tag) { throw "Tag $Tag existiert bereits." }
+  if ($DryRun) { Write-Host "Probe: Tag $Tag würde auf $liveBranch ($($liveSha.Substring(0,7)), G.VERSION $cfg) gesetzt – nichts geändert."; return }
+  if (-not $DryRun) { New-TagRef $Tag $liveSha }
   return
 }
 
-# ---------- Release: Patch-Branch → main (nur nach ausdrücklicher Freigabe!) ----------
-# Standard: $devBranch. Hotfix: -Branch patch/X.Y.Z. Mit -DryRun wird nur angezeigt, was nach main ginge.
+# ---------- Browser-Release: Hotfix-Branch patch/0.5.Z → main (nur nach ausdrücklicher Freigabe!) ----------
+# -Branch ist Pflicht. Desktop-Versionen (patch/0.6 …) gehen nie nach main – dafür -DesktopRelease.
 if ($Release) {
-  if (-not $Tag) { throw 'Für ein Release bitte -Tag angeben (z. B. -Tag v0.1).' }
-  if ($Files.Count -or $Delete.Count) { throw 'Abgebrochen: -Release nimmt kein -Files/-Delete (erst auf den Patch-Branch laden, dann releasen).' }
-  $relBranch = if ($branchGiven) { $Branch } else { $devBranch }
-  if ($relBranch -notmatch $patchPattern) { throw "Abgebrochen: '$relBranch' ist kein Patch-Branch (patch/X.Y oder patch/X.Y.Z)." }
-  if ($Tag.Substring(1) -ne $relBranch.Substring(6)) { throw "Abgebrochen: Tag $Tag passt nicht zu $relBranch (erwartet v$($relBranch.Substring(6)))." }
+  if (-not $Tag) { throw "Für ein Release bitte -Tag web-v$browserLine.Z angeben." }
+  if (-not $branchGiven) { throw "Abgebrochen: -Release verlangt -Branch patch/$browserLine.Z (Browser-Linie). Der Arbeitsbranch ($devBranch) geht nie ohne Angabe nach main; Desktop-Versionen: -DesktopRelease -Tag vX.Y." }
+  $relBranch = $Branch
+  if ($relBranch -notmatch $browserBranchPattern) { throw "Abgebrochen: Nach $liveBranch dürfen nur Browser-Hotfix-Branches patch/$browserLine.Z, nicht '$relBranch'. Die Browser-Version bleibt auf $browserLine.x – Desktop-Versionen: -DesktopRelease -Tag vX.Y." }
+  if ($tagVersion -ne $relBranch.Substring(6)) { throw "Abgebrochen: Tag $Tag passt nicht zu $relBranch (erwartet web-v$($relBranch.Substring(6)))." }
   $devSha = Get-BranchSha $relBranch
   if (-not $devSha) { throw "Es gibt keinen Branch $relBranch." }
-  if (Invoke-Gh GET "repos/$repo/git/ref/tags/$Tag" $null -AllowFail) { throw "Tag $Tag existiert bereits – nichts gemergt." }
+  if (Get-TagSha $Tag) { throw "Tag $Tag existiert bereits – nichts gemergt." }
+  # Online-Inhalt des Branches prüfen (genau der Commit, der gemergt würde)
+  $problems = @()
+  $cfg = Get-ConfigVersion (Get-RemoteText 'js/data/config.js' $devSha)
+  if ($cfg -ne $tagVersion) { $problems += "G.VERSION online auf $relBranch ist '$cfg', erwartet '$tagVersion' (erst Version erhöhen und hochladen)." }
+  $head = Get-ChangelogHead (Get-RemoteText 'CHANGELOG.md' $devSha)
+  if (-not $head) { $problems += "CHANGELOG.md online auf $relBranch fehlt oder hat keine Versionsüberschrift." }
+  elseif ($head.version -notmatch $browserVersionPattern) { $problems += "CHANGELOG.md online auf $relBranch beginnt mit '$($head.line)' – kein $browserLine.x-Stand." }
+  $pkgText = Get-RemoteText 'desktop/package.json' $devSha
+  if ($pkgText) { $pkg = Get-PackageVersion $pkgText; if ($pkg -notmatch $browserVersionPattern) { $problems += "desktop/package.json online auf $relBranch ist $pkg – kein $browserLine.x-Stand." } }
+  # Arbeitsbranch nach main (nur Ausnahme 0.5.1): erst Desktop, dann Browser – Desktop-Release v<Version> muss schon für alle freigegeben sein
+  if ($relBranch -eq $devBranch) {
+    $deskTag = "v$tagVersion"
+    $deskRel = @(Invoke-Gh GET "repos/$desktopRepo/releases?per_page=100" $null) | ForEach-Object { $_ } | Where-Object { $_.tag_name -ceq $deskTag } | Select-Object -First 1
+    if (-not $deskRel -or $deskRel.draft -or $deskRel.prerelease) { $problems += "$relBranch ist der Arbeitsbranch (Desktop-Linie). Nach main nur als Ausnahme $tagVersion und erst, wenn das Desktop-Release $deskTag für alle freigegeben ist (-DesktopRelease -Tag $deskTag, dann -Promote)." }
+    elseif ((Get-TagSha $deskTag) -ne $devSha) { $problems += "$relBranch steht nicht mehr auf dem Commit des Desktop-Release $deskTag – nach dem Desktop-Release darf nichts Neues nach main." }
+  }
+  $cmp = Invoke-Gh GET "repos/$repo/compare/$($liveBranch)...$($devSha)" $null
+  Write-Host "Release $Tag – $relBranch ($($devSha.Substring(0,7))) ist $($cmp.ahead_by) Commit(s) vor und $($cmp.behind_by) hinter $liveBranch. Würde nach $liveBranch gehen:"
+  foreach ($f in $cmp.files) { Write-Host ("  {0,-9} {1}" -f $f.status, $f.filename) }
+  if ($cmp.files.Count -ge 300) { Write-Host '  (GitHub zeigt höchstens 300 Dateien)' }
+  Write-Host "Online geprüft: G.VERSION '$cfg', CHANGELOG '$(if ($head) { $head.line } else { '-' })', package.json '$(if ($pkgText) { $pkg } else { '-' })'"
+  if ($problems.Count) { foreach ($p in $problems) { Write-Host "  NICHT OK: $p" } }
   if ($DryRun) {
-    $cmp = Invoke-Gh GET "repos/$repo/compare/$($liveBranch)...$($relBranch)" $null
-    Write-Host "Probe Release $Tag – $relBranch ist $($cmp.ahead_by) Commit(s) vor und $($cmp.behind_by) hinter $liveBranch. Würde nach $liveBranch gehen:"
-    foreach ($f in $cmp.files) { Write-Host ("  {0,-9} {1}" -f $f.status, $f.filename) }
-    if ($cmp.files.Count -ge 300) { Write-Host '  (GitHub zeigt höchstens 300 Dateien)' }
-    Write-Host 'Probe – nichts gemergt, kein Tag gesetzt.'
+    if ($problems.Count) { Write-Host "Probe – Release würde abgelehnt ($($problems.Count) Prüfung(en) nicht bestanden). Nichts gemergt, kein Tag gesetzt." }
+    else { Write-Host 'Probe – alle Prüfungen bestanden. Nichts gemergt, kein Tag gesetzt.' }
     return
   }
-  $merge = Invoke-Gh POST "repos/$repo/merges" @{ base = $liveBranch; head = $relBranch; commit_message = "Release $Tag ($relBranch)" }
-  $liveSha = Get-BranchSha $liveBranch
-  if ($merge) { Write-Host "$relBranch in main gemergt (Commit $($liveSha.Substring(0,7)))." } else { Write-Host "main enthielt $relBranch bereits." }
-  New-TagRef $Tag $liveSha
-  if ($relBranch -ne $devBranch) { Write-Host "Hotfix: Fix auch im Arbeitsstand haben und normal auf $devBranch hochladen (main liegt jetzt vor $devBranch)." }
-  Write-Host "GitHub Pages veröffentlicht die neue Version in 1–2 Minuten: $siteUrl"
+  if ($problems.Count) { throw "Abgebrochen: $($problems.Count) Prüfung(en) nicht bestanden – nichts gemergt." }
+  if (-not $DryRun) {
+    $merge = Invoke-Gh POST "repos/$repo/merges" @{ base = $liveBranch; head = $devSha; commit_message = "Release $Tag ($relBranch)" }
+    $liveSha = Get-BranchSha $liveBranch
+    if ($merge) { Write-Host "$relBranch in main gemergt (Commit $($liveSha.Substring(0,7)))." } else { Write-Host "main enthielt $relBranch bereits." }
+    New-TagRef $Tag $liveSha
+    if ($relBranch -ne $devBranch) { Write-Host "Hotfix: Fix auch im Arbeitsstand haben und normal auf $devBranch hochladen." }
+    Write-Host "GitHub Pages veröffentlicht die neue Version in 1–2 Minuten: $siteUrl"
+  }
+  return
+}
+
+# ---------- Desktop-Release: ZIP + SHA-256 als GitHub Release in mimo (fasst main nie an) ----------
+if ($DesktopRelease) {
+  if (-not $Tag) { throw 'Bitte -Tag vX.Y bzw. vX.Y.Z angeben.' }
+  if ($repo -ne $desktopRepo -or $repo -ne 'maltebudach99-prog/mimo' -or $repo -eq $oldRepo) { throw "Abgebrochen: Desktop-Releases nur in maltebudach99-prog/mimo (Repository ist '$repo')." }
+  $semver = ConvertTo-SemVer $tagVersion
+  $mainSha = Get-BranchSha $liveBranch
+  $existing = @(Invoke-Gh GET "repos/$repo/releases?per_page=100" $null) | ForEach-Object { $_ } | Where-Object { $_.tag_name -ceq $Tag } | Select-Object -First 1
+  $tagSha = Get-TagSha $Tag
+
+  # ----- Freigeben: Vorabversion → für alle (Hinweis im Spiel + Download-Seite) -----
+  if ($Promote) {
+    if (-not $existing) { throw "Abgebrochen: Es gibt kein Release $Tag (erst publish.ps1 -DesktopRelease -Tag $Tag)." }
+    if ($existing.draft) { throw "Abgebrochen: Release $Tag ist ein Entwurf – nicht von diesem Skript angelegt, bitte auf GitHub prüfen." }
+    if (-not $existing.prerelease) { Write-Host "Release $Tag ist schon für alle freigegeben – nichts zu tun. $($existing.html_url)"; return }
+    $problems = @()
+    $names = @($existing.assets | ForEach-Object { $_.name })
+    Write-Host "Release $Tag (Vorabversion), Anhänge: $($names -join ', ')"
+    $zipName = $desktopAsset # fester Name (Direkt-Download auf download.html)
+    $shaName = "$zipName.sha256.txt"
+    if ($names -cnotcontains $zipName) { $problems += "Anhang $zipName fehlt." }
+    if ($names -cnotcontains $shaName) { $problems += "Anhang $shaName fehlt." }
+    $extra = @($names | Where-Object { $_ -cne $zipName -and $_ -cne $shaName })
+    if ($extra.Count) { $problems += "Unerwartete Anhänge: $($extra -join ', ') (nur ZIP + Prüfsumme)." }
+    if ($names -ccontains $shaName) {
+      $dl = Join-Path $tmp "promote-$Tag"
+      New-Item -ItemType Directory -Force $dl | Out-Null
+      Invoke-GhCli @('release', 'download', $Tag, '--repo', $desktopRepo, '--pattern', $shaName, '--dir', $dl, '--clobber') | Out-Null
+      $shaText = [IO.File]::ReadAllText((Join-Path $dl $shaName)).Trim()
+      Write-Host "Prüfsumme: $shaText"
+      $zipAsset = $existing.assets | Where-Object { $_.name -ceq $zipName } | Select-Object -First 1
+      if ($shaText -notmatch "^[0-9a-f]{64}  $([regex]::Escape($zipName))$") { $problems += "$shaName hat nicht die Form '<sha256>  $zipName'." }
+      elseif ($zipAsset -and $zipAsset.digest -and $zipAsset.digest -ne "sha256:$($shaText.Substring(0,64))") { $problems += "SHA-256 des Anhangs $zipName ($($zipAsset.digest)) passt nicht zu $shaName." }
+      if ($zipAsset -and -not $zipAsset.digest) { Write-Host "  Hinweis: GitHub liefert für $zipName keinen SHA-256-Digest – nur die Form der Prüfsummendatei wurde geprüft." -ForegroundColor Yellow }
+    }
+    if (-not $tagSha) { $problems += "Tag $Tag fehlt." }
+    elseif ($tagSha -eq $mainSha) { $problems += "Tag $Tag zeigt auf main – Desktop-Releases gehören auf den Arbeitsbranch." }
+    elseif ($existing.target_commitish -match '^[0-9a-f]{40}$' -and $existing.target_commitish -ne $tagSha) { $problems += "Ziel-SHA des Release ($($existing.target_commitish.Substring(0,7))) ≠ Tag ($($tagSha.Substring(0,7)))." }
+    if ($tagSha) { Write-Host "Tag $Tag → $($tagSha.Substring(0,7)) (main: $($mainSha.Substring(0,7)))" }
+    if ($problems.Count) { foreach ($p in $problems) { Write-Host "  NICHT OK: $p" }; throw "Abgebrochen: $($problems.Count) Prüfung(en) nicht bestanden – nicht freigegeben." }
+    if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. $Tag würde für alle freigegeben (Hinweis im Spiel + Download-Seite). Nichts geändert."; return }
+    if (-not $DryRun) {
+      Invoke-GhCli @('release', 'edit', $Tag, '--repo', $desktopRepo, '--prerelease=false', '--latest') | Out-Null
+      $check = Invoke-Gh GET "repos/$repo/releases/latest" $null -AllowFail
+      if ($check -and $check.tag_name -ceq $Tag) { Write-Host "$Tag ist freigegeben und das neueste Release – Desktop-Spieler sehen den Hinweis auf die neue Version. $($existing.html_url)" }
+      else { Write-Host "Achtung: $Tag freigegeben, aber /releases/latest zeigt '$($check.tag_name)'. Bitte auf GitHub prüfen." }
+    }
+    return
+  }
+
+  # ----- Vorabversion anlegen -----
+  $relBranch = $Branch
+  if ($relBranch -eq $liveBranch -or $relBranch -notmatch $patchPattern) { throw "Abgebrochen: Desktop-Releases nur von Patch-Branches (patch/X.Y[.Z]), nicht von '$relBranch'." }
+  if ($relBranch.Substring(6) -ne $tagVersion) { throw "Abgebrochen: Tag $Tag passt nicht zu $relBranch (erwartet v$($relBranch.Substring(6)))." }
+  $branchSha = Get-BranchSha $relBranch
+  if (-not $branchSha) { throw "Es gibt keinen Branch $relBranch." }
+  if ($branchSha -eq $mainSha) { throw "Abgebrochen: $relBranch steht auf demselben Commit wie main – erst den Arbeitsstand hochladen." }
+  $problems = @()
+  $resume = $false
+  if ($existing) {
+    if ($existing.draft) { $problems += "Release $Tag existiert als Entwurf – bitte auf GitHub prüfen." }
+    elseif (-not $existing.prerelease) { $problems += "Release $Tag ist schon veröffentlicht – nie neu bauen, eine höhere Nummer nehmen." }
+    elseif ($tagSha -ne $branchSha) { $problems += "Vorabversion $Tag existiert, zeigt aber auf $(if ($tagSha) { $tagSha.Substring(0,7) } else { '-' }), nicht auf $relBranch ($($branchSha.Substring(0,7)))." }
+    else { $resume = $true; Write-Host "Vorabversion $Tag existiert schon auf $($branchSha.Substring(0,7)) – Anhänge werden ersetzt (Wiederaufnahme)." }
+  } elseif ($tagSha) { $problems += "Tag $Tag existiert schon ohne Release (gh würde --target ignorieren) – bitte prüfen." }
+  # Online-Stand des Branches = lokaler Ordner („nur online“ zählt auch als Abweichung)
+  $remote = (Get-RemoteFiles $branchSha).files
+  $diff = @()
+  $seen = @{}
+  foreach ($c in Get-FolderCandidates) {
+    $seen[$c.rel] = $true
+    if ($remote[$c.rel] -ne (Get-BlobSha ([IO.File]::ReadAllBytes($c.full)))) { $diff += $(if ($remote.ContainsKey($c.rel)) { "geändert:   $($c.rel)" } else { "neu:        $($c.rel)" }) }
+  }
+  foreach ($p in $remote.Keys) { if (-not $seen[$p]) { $diff += "nur online: $p" } }
+  if ($diff.Count) {
+    $problems += "Online-Stand von $relBranch weicht vom lokalen Ordner ab ($($diff.Count) Datei(en)) – erst hochladen (publish.ps1 -Message ...)."
+    $diff | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" }
+    if ($diff.Count -gt 10) { Write-Host "  … und $($diff.Count - 10) weitere" }
+  }
+  $cfg = Get-ConfigVersion (Get-LocalText $root 'js/data/config.js')
+  if ($cfg -ne $tagVersion) { $problems += "G.VERSION ist '$cfg', erwartet '$tagVersion'." }
+  $changelog = Get-LocalText $root 'CHANGELOG.md'
+  $head = Get-ChangelogHead $changelog
+  if (-not $head -or $head.version -ne $tagVersion -or -not $head.date) { $problems += "Oberste CHANGELOG-Überschrift ist '$(if ($head) { $head.line } else { '-' })', erwartet '## $tagVersion (TT.MM.JJJJ) …' (mit Datum, nicht in Arbeit)." }
+  $pkgText = Get-LocalText $root 'desktop/package.json'
+  $pkgJson = if ($pkgText) { $pkgText | ConvertFrom-Json } else { $null }
+  if (-not $pkgJson) { $problems += 'desktop/package.json fehlt.' }
+  else {
+    if ($pkgJson.version -ne $semver) { $problems += "desktop/package.json version ist '$($pkgJson.version)', erwartet '$semver'." }
+    $hasBuilder = $pkgJson.devDependencies -and ($pkgJson.devDependencies.PSObject.Properties.Name -contains 'electron-builder')
+    if (-not $hasBuilder) { $problems += 'electron-builder fehlt in desktop/package.json (devDependencies).' }
+    # Smart App Control (0.5.1 Etappe B): ohne Code-Signatur läuft nur die unveränderte electron.exe – nie Programmdatei bearbeiten
+    $b = $pkgJson.build
+    if (-not $b -or $b.asar -ne $false) { $problems += 'desktop/package.json build.asar muss false sein (sonst wird MIMO.exe verändert → Smart App Control blockiert).' }
+    if (-not $b -or -not $b.win -or $b.win.signAndEditExecutable -ne $false) { $problems += 'desktop/package.json build.win.signAndEditExecutable muss false sein (Smart App Control).' }
+    if (-not $b -or -not $b.win -or $b.win.target -ne 'zip') { $problems += "desktop/package.json build.win.target muss 'zip' sein." }
+    if ($b -and ($b.appId -cne 'de.mimofantasy.mimo' -or $b.productName -cne 'MIMO' -or $pkgJson.productName -cne 'MIMO')) { $problems += 'appId/productName in desktop/package.json verändert (NIE ÄNDERN: de.mimofantasy.mimo / MIMO – sonst neuer Spielstand-Ordner).' }
+  }
+  $notes = Get-ChangelogSection $changelog $tagVersion
+  if ($null -eq $notes) { $problems += "Kein Abschnitt '## $tagVersion' in CHANGELOG.md für die Release-Notizen." }
+  elseif (-not $notes) { $problems += "Abschnitt '## $tagVersion' in CHANGELOG.md ist leer – keine Release-Notizen." }
+  Write-Host "Desktop-Release $Tag – Branch $relBranch ($($branchSha.Substring(0,7)), main $($mainSha.Substring(0,7))), Repository $repo, Version $semver"
+  Write-Host "Geprüft: G.VERSION '$cfg', CHANGELOG '$(if ($head) { $head.line } else { '-' })', package.json '$(if ($pkgJson) { $pkgJson.version } else { '-' })'"
+  $distDir = Join-Path $root 'desktop\dist'
+  $zipName = "MIMO-$semver-windows.zip"
+  $zip = Join-Path $distDir $zipName
+  $shaFile = "$zip.sha256.txt"
+  if (Test-Path $zip) { Write-Host "Schon gebaut (desktop/dist): $zipName – wird beim Bau ersetzt." }
+  if ($notes) { Write-Host '--- Release-Notizen (aus CHANGELOG.md) ---'; Write-Host $notes; Write-Host '---' }
+  if ($problems.Count) {
+    foreach ($p in $problems) { Write-Host "  NICHT OK: $p" }
+    throw "Abgebrochen: $($problems.Count) Prüfung(en) nicht bestanden – nichts gebaut, nichts veröffentlicht."
+  }
+  if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. Würde bauen (npm ci, electron-builder ZIP, Prüfsumme) und $Tag mit den Anhängen $desktopAsset + $desktopAsset.sha256.txt als Vorabversion auf $($branchSha.Substring(0,7)) anlegen. Nichts gebaut, nichts veröffentlicht."; return }
+
+  # Bauen (nur ohne -DryRun)
+  if (-not $DryRun) {
+    $desktopDir = Join-Path $root 'desktop'
+    # Alte Build-Ausgaben in desktop/dist entfernen – nie ein veraltetes ZIP hochladen
+    if (Test-Path $distDir) { Get-ChildItem $distDir -File | Where-Object { $_.Name -match '\.(zip|exe|blockmap)$' -or $_.Name -like '*.sha256.txt' -or $_.Name -eq 'latest.yml' } | Remove-Item -Force }
+    Push-Location $desktopDir
+    try {
+      Invoke-Native 'npm' @('ci')
+      # Electron lädt die Programmdatei nicht mehr per postinstall – für den Hash-Vergleich nachholen
+      if (-not (Test-Path 'node_modules\electron\dist\electron.exe')) { Invoke-Native 'node' @('node_modules\electron\install.js') }
+      Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'zip', '--publish', 'never')
+    } finally { Pop-Location }
+    if (-not (Test-Path -LiteralPath $zip)) { throw "Abgebrochen: $zipName fehlt nach dem Bau (artifactName MIMO-${version}-windows.${ext})." }
+    # Programmdatei muss die unveränderte electron.exe sein (Smart App Control lässt nur sie laufen)
+    $origExe = Join-Path $desktopDir 'node_modules\electron\dist\electron.exe'
+    $builtExe = Join-Path $distDir 'win-unpacked\MIMO.exe'
+    if (-not (Test-Path -LiteralPath $origExe)) { throw 'Abgebrochen: electron.exe fehlt (node_modules\electron\dist) – Vergleich nicht möglich. Nichts veröffentlicht.' }
+    if (-not (Test-Path -LiteralPath $builtExe)) { throw 'Abgebrochen: MIMO.exe fehlt nach dem Bau (dist\win-unpacked). Nichts veröffentlicht.' }
+    $hOrig = (Get-FileHash -LiteralPath $origExe -Algorithm SHA256).Hash
+    $hBuilt = (Get-FileHash -LiteralPath $builtExe -Algorithm SHA256).Hash
+    Write-Host "electron.exe $hOrig / MIMO.exe $hBuilt / geprüft $electronExeSha256"
+    if ($hOrig -ne $electronExeSha256) { throw 'Abgebrochen: Neue Electron-Version – erst mit eingeschaltetem Smart App Control testen, dann Konstante anpassen ($electronExeSha256 in publish.ps1, docs/technik.md Abschnitt 10). Nichts veröffentlicht.' }
+    if ($hOrig -ne $hBuilt) { throw 'Abgebrochen: MIMO.exe ist nicht die unveränderte electron.exe – Smart App Control würde sie blockieren. Nichts veröffentlicht.' }
+    $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText($shaFile, "$zipHash  $zipName`n", (New-Object Text.UTF8Encoding $false))
+    Write-Host "SHA-256 ${zipName}: $zipHash ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB)"
+    # Anhänge mit festem Namen (gh nimmt den Dateinamen): Kopie in einen leeren Ordner unter $tmp, Prüfsumme auf den festen Namen
+    $upDir = Join-Path $tmp "upload-$Tag"
+    if (Test-Path $upDir) { Remove-Item -LiteralPath $upDir -Recurse -Force }
+    New-Item -ItemType Directory -Force $upDir | Out-Null
+    $upZip = Join-Path $upDir $desktopAsset
+    Copy-Item -LiteralPath $zip -Destination $upZip
+    if ((Get-FileHash -LiteralPath $upZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $zipHash) { throw 'Abgebrochen: Kopie des ZIPs weicht ab – nichts veröffentlicht.' }
+    $upSha = "$upZip.sha256.txt"
+    [IO.File]::WriteAllText($upSha, "$zipHash  $desktopAsset`n", (New-Object Text.UTF8Encoding $false))
+    Write-Host "Anhänge: $desktopAsset + $desktopAsset.sha256.txt (fester Name für den Direkt-Download)"
+    $assets = @($upZip, $upSha)
+    $notesFile = Join-Path $tmp "notes-$Tag.md"
+    [IO.File]::WriteAllText($notesFile, $notes, (New-Object Text.UTF8Encoding $false))
+  }
+  # Veröffentlichen als Vorabversion (nur ohne -DryRun; nur Releases/Tags, nie refs/heads)
+  if (-not $DryRun) {
+    if ((Get-BranchSha $relBranch) -ne $branchSha) { throw "Abgebrochen: $relBranch hat sich während des Baus geändert – nichts veröffentlicht." }
+    if ($repo -ne 'maltebudach99-prog/mimo' -or $repo -eq $oldRepo -or $branchSha -eq $mainSha) { throw 'Abgebrochen: Sicherheitsprüfung vor dem Veröffentlichen fehlgeschlagen.' }
+    if ($resume) {
+      Invoke-GhCli (@('release', 'upload', $Tag) + $assets + @('--repo', $desktopRepo, '--clobber')) | Out-Null
+    } else {
+      Invoke-GhCli (@('release', 'create', $Tag) + $assets + @('--repo', $desktopRepo, '--target', $branchSha, '--title', "MIMO $tagVersion", '--notes-file', $notesFile, '--prerelease')) | Out-Null
+    }
+    $made = @(Invoke-Gh GET "repos/$repo/releases?per_page=100" $null) | ForEach-Object { $_ } | Where-Object { $_.tag_name -ceq $Tag } | Select-Object -First 1
+    $madeTag = Get-TagSha $Tag
+    if (-not $made -or -not $made.prerelease -or $madeTag -ne $branchSha) { Write-Host "Achtung: Release $Tag bitte auf GitHub prüfen (Vorabversion/Tag stimmen nicht wie erwartet)." }
+    Write-Host "Vorabversion $Tag angelegt ($($branchSha.Substring(0,7))): $($made.html_url)"
+    Write-Host "Hinweis im Spiel und Download-Seite sehen sie noch nicht. ZIP von der Release-Seite laden, entpacken, kurz spielen – dann: publish.ps1 -DesktopRelease -Tag $Tag -Promote"
+  }
   return
 }
 
@@ -192,15 +599,19 @@ if ($Branch -eq $liveBranch -and -not $DryRun) {
 # Schutz vor Tippfehlern/zerlegten Argumenten (z. B. typografische Anführungszeichen in -Message):
 # hochgeladen wird nur auf Patch-Branches "patch/X.Y" bzw. "patch/X.Y.Z"
 if ($Branch -notmatch $patchPattern -and -not ($DryRun -and $Branch -eq $liveBranch -and -not $Files.Count -and -not $Delete.Count)) {
-  throw "Abgebrochen: '$Branch' ist kein Patch-Branch (erwartet z. B. 'patch/0.2'). Tipp: In -Message keine typografischen Anführungszeichen verwenden."
+  throw "Abgebrochen: '$Branch' ist kein Patch-Branch (erwartet z. B. 'patch/0.6'). Tipp: In -Message keine typografischen Anführungszeichen verwenden."
 }
-# Hotfix-Branch (patch/X.Y.Z) liegt auf dem Live-Stand: der ganze Ordner hier ist schon der nächste Patch → nur gezielte Dateien
-$isHotfix = $Branch -match '^patch/\d+\.\d+\.\d+$'
+# Hotfix-Branch (patch/X.Y.Z, aber nicht der Arbeitsbranch) liegt auf dem Live-Stand: nur gezielte Dateien
+$isHotfix = $Branch -match '^patch/\d+\.\d+\.\d+$' -and $Branch -ne $devBranch
 if ($isHotfix -and -not $Files.Count -and -not $Delete.Count) {
   throw "Abgebrochen: '$Branch' ist ein Hotfix-Branch. Bitte -Files (und/oder -Delete) angeben – sonst ginge der ganze Arbeitsstand von $devBranch hoch."
 }
-if ($Source -and -not $Files.Count) { throw 'Abgebrochen: -Source geht nur zusammen mit -Files.' }
+if ($isHotfix -and -not $Files.Count) {
+  throw "Abgebrochen: Auf dem Hotfix-Branch '$Branch' -Delete nur zusammen mit -Files (sonst ginge der ganze Ordner mit hoch)."
+}
 $srcRoot = if ($Source) { (Resolve-Path $Source).Path.TrimEnd('\') } else { $root }
+# Versionsschutz der Quelle (vor jedem Netzzugriff): ganzer Ordner ↔ Branch-Version; patch/0.5.* nur aus einer 0.5.x-Quelle
+if ($Branch -match $patchPattern) { Assert-SourceVersion $srcRoot $Branch (-not $Files.Count) ([bool]$Source) }
 $headSha = Get-BranchSha $Branch
 $createBranch = $false
 if (-not $headSha) {
@@ -209,17 +620,9 @@ if (-not $headSha) {
   $createBranch = $true
   Write-Host "Branch $Branch existiert noch nicht – Vergleich gegen $liveBranch ($($headSha.Substring(0,7))), wird beim Hochladen von dort angelegt."
 }
-$headCommit = Invoke-Gh GET "repos/$repo/git/commits/$headSha" $null
-$remote = @{}
-$remoteSize = @{}
-(Invoke-Gh GET "repos/$repo/git/trees/$($headCommit.tree.sha)?recursive=1" $null).tree | Where-Object { $_.type -eq 'blob' } | ForEach-Object { $remote[$_.path] = $_.sha; $remoteSize[$_.path] = $_.size }
-
-# Nie hochladen (gilt auch für -Files)
-function Test-Skipped([string]$rel) {
-  $parts = $rel.Split('/')
-  if ($skipDirs -contains $parts[0] -or $skipFiles -contains $parts[-1] -or $skipFiles -contains $rel) { return $true }
-  return ($parts.Length -gt 1 -and @($parts[0..($parts.Length - 2)] | Where-Object { $skipAnyDirs -contains $_ }).Count -gt 0)
-}
+$remoteInfo = Get-RemoteFiles $headSha
+$remote = $remoteInfo.files
+$remoteSize = $remoteInfo.sizes
 
 $entries = @()
 $local = @{}
@@ -232,10 +635,7 @@ if ($Files.Count) {
     [pscustomobject]@{ rel = $rel; full = $full }
   }
 } else {
-  $candidates = Get-ChildItem $root -Recurse -File -Force | ForEach-Object {
-    $rel = $_.FullName.Substring($root.Length + 1) -replace '\\', '/'
-    if (-not (Test-Skipped $rel)) { [pscustomobject]@{ rel = $rel; full = $_.FullName } }
-  }
+  $candidates = Get-FolderCandidates
 }
 foreach ($c in $candidates) {
   $rel = $c.rel
@@ -245,28 +645,30 @@ foreach ($c in $candidates) {
   $label = if ($remote.ContainsKey($rel)) { 'geändert:' } else { 'neu:     ' }
   $size = if ($Files.Count -and $remote.ContainsKey($rel)) { " ($($remoteSize[$rel]) -> $($bytes.Length) Bytes)" } else { '' }
   Write-Host "  $label $rel$size"
-  if ($DryRun) { continue }
-  $blob = Invoke-Gh POST "repos/$repo/git/blobs" @{ content = [Convert]::ToBase64String($bytes); encoding = 'base64' }
-  $entries += @{ path = $rel; mode = '100644'; type = 'blob'; sha = $blob.sha }
+  if (-not $DryRun) {
+    $blob = Invoke-Gh POST "repos/$repo/git/blobs" @{ content = [Convert]::ToBase64String($bytes); encoding = 'base64' }
+    $entries += @{ path = $rel; mode = '100644'; type = 'blob'; sha = $blob.sha }
+  }
 }
-# Online löschen: nur Dateien, die online liegen, lokal fehlen (sonst kämen sie beim nächsten Upload zurück) und nicht geschützt sind
+# Online löschen: nur Dateien, die online liegen, in der Quelle fehlen (sonst kämen sie beim nächsten Upload zurück) und nicht geschützt sind
 foreach ($rel in $Delete) {
   if ($protectedFiles -contains $rel) { throw "Abgebrochen: '$rel' ist geschützt und wird nie online gelöscht." }
   if ($Files -contains $rel) { throw "Abgebrochen: '$rel' steht in -Files und -Delete." }
   if (-not ($remote.Keys -ccontains $rel)) { throw "Abgebrochen: '$rel' gibt es online auf '$Branch' nicht (Tippfehler? Groß-/Kleinschreibung?)." }
-  if (Test-Path -LiteralPath (Join-Path $root ($rel -replace '/', '\'))) { throw "Abgebrochen: '$rel' existiert lokal noch – erst lokal löschen, sonst lädt der nächste Upload sie wieder hoch." }
+  if (Test-Path -LiteralPath (Join-Path $srcRoot ($rel -replace '/', '\'))) { throw "Abgebrochen: '$rel' existiert in '$srcRoot' noch – erst dort löschen, sonst lädt der nächste Upload sie wieder hoch." }
   Write-Host "  löschen:  $rel"
   if (-not $DryRun) { $entries += @{ path = $rel; mode = '100644'; type = 'blob'; sha = $null } }
 }
 if (-not $Files.Count) { foreach ($p in $remote.Keys) { if (-not $local[$p] -and $Delete -notcontains $p) { Write-Host "  nur online: $p (wird nicht gelöscht; löschen mit -Delete)" } } }
 if ($DryRun) { Write-Host "Probe gegen '$Branch' – nichts hochgeladen, nichts gelöscht."; return }
 if ($entries.Count -eq 0) { Write-Host "Branch '$Branch' ist bereits aktuell."; return }
-if ($createBranch) {
-  Invoke-Gh POST "repos/$repo/git/refs" @{ ref = "refs/heads/$Branch"; sha = $headSha } | Out-Null
-  Write-Host "Branch $Branch neu angelegt (von $liveBranch, $($headSha.Substring(0,7)))."
+if (-not $DryRun) {
+  if ($createBranch) {
+    Invoke-Gh POST "repos/$repo/git/refs" @{ ref = "refs/heads/$Branch"; sha = $headSha } | Out-Null
+    Write-Host "Branch $Branch neu angelegt (von $liveBranch, $($headSha.Substring(0,7)))."
+  }
+  $tree = Invoke-Gh POST "repos/$repo/git/trees" @{ base_tree = $remoteInfo.treeSha; tree = $entries }
+  $commit = Invoke-Gh POST "repos/$repo/git/commits" @{ message = $Message; tree = $tree.sha; parents = @($headSha) }
+  Invoke-Gh PATCH "repos/$repo/git/refs/heads/$Branch" @{ sha = $commit.sha } | Out-Null
+  Write-Host "Auf '$Branch' hochgeladen: $($entries.Count) Datei(en), Commit $($commit.sha.Substring(0,7)). Die Live-Version ist unverändert."
 }
-
-$tree = Invoke-Gh POST "repos/$repo/git/trees" @{ base_tree = $headCommit.tree.sha; tree = $entries }
-$commit = Invoke-Gh POST "repos/$repo/git/commits" @{ message = $Message; tree = $tree.sha; parents = @($headSha) }
-Invoke-Gh PATCH "repos/$repo/git/refs/heads/$Branch" @{ sha = $commit.sha } | Out-Null
-Write-Host "Auf '$Branch' hochgeladen: $($entries.Count) Datei(en), Commit $($commit.sha.Substring(0,7)). Die Live-Version ist unverändert."

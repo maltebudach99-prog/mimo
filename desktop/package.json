@@ -1,14 +1,50 @@
 {
   "name": "mimo-desktop",
   "productName": "MIMO",
-  "version": "0.5.0",
-  "description": "MIMO – Fantasy Survival RPG, Desktop-Version (interner Test, Etappe D von 0.5)",
+  "version": "0.5.1",
+  "description": "MIMO – Fantasy Survival RPG",
+  "author": "LAYU",
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win zip --publish never"
   },
   "devDependencies": {
-    "electron": "45.6.1"
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "de.mimofantasy.mimo",
+    "productName": "MIMO",
+    "copyright": "© LAYU",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.ico",
+      "package.json"
+    ],
+    "asar": false,
+    "extraResources": [
+      { "from": "../index.html", "to": "game/index.html" },
+      { "from": "../manifest.webmanifest", "to": "game/manifest.webmanifest" },
+      { "from": "../css", "to": "game/css" },
+      { "from": "../js", "to": "game/js" },
+      { "from": "../assets", "to": "game/assets" }
+    ],
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ],
+    "win": {
+      "target": "zip",
+      "icon": "icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "MIMO-${version}-windows.${ext}"
+    },
+    "publish": null
   }
 }

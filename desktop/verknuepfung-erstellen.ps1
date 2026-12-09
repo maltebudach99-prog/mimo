@@ -1,7 +1,7 @@
 ﻿# Legt auf dem eigenen Windows-Desktop die Verknüpfung „MIMO“ an – NUR für den lokalen Test (0.5 Etappe D).
 # Ziel: desktop/node_modules/electron/dist/electron.exe mit dem Ordner desktop/ als Argument → kein Konsolenfenster.
 # Mehrfach ausführbar: überschreibt nur die eigene Datei „MIMO.lnk“ (und nur, wenn sie auf diese Electron-Datei zeigt).
-# Für Spieler legt ab 0.5.1 der Installer (electron-builder) Desktop- und Startmenü-Verknüpfung mit demselben icon.ico an.
+# Für Spieler (ZIP ab 0.5.1) legt das Spiel beim ersten Start auf Wunsch Desktop- und Startmenü-Verknüpfung mit demselben icon.ico an.
 # Aufruf: powershell -ExecutionPolicy Bypass -File desktop\verknuepfung-erstellen.ps1
 $ErrorActionPreference = 'Stop'
 $here = (Resolve-Path $PSScriptRoot).Path

@@ -1,17 +1,23 @@
-// MIMO – Desktop-Version (Electron, seit 0.5 Etappe D, interner Test).
-// Lädt das unveränderte Spiel ../index.html per file:// – dasselbe Spiel wie per Doppelklick und unter https://mimofantasy.de/.
+// MIMO – Desktop-Version (Electron, seit 0.5 Etappe D; als ZIP zum Entpacken seit 0.5.1).
+// Lädt das unveränderte Spiel per file:// – dasselbe Spiel wie per Doppelklick und unter https://mimofantasy.de/.
+// Ungepackt (npm start): ../index.html. Entpackte Spieler-Fassung (electron-builder, ZIP): <resources>/game/index.html (extraResources).
+// MIMO.exe ist die UNVERÄNDERTE electron.exe (signAndEditExecutable und asar aus): Smart App Control kennt sie und lässt sie laufen,
+// jede veränderte Programmdatei würde ohne Code-Signatur blockiert (Befund 0.5.1 Etappe B).
 // Sicherheit: contextIsolation an, nodeIntegration aus, Sandbox an; das Spiel bekommt nur die kleine Brücke aus preload.js.
 // Kein Fernzugriff: Netzwerkanfragen (http/https/ws) werden blockiert, Navigation weg vom Spiel ist gesperrt, neue Fenster ebenso.
 // Speichern: localStorage bleibt das Hauptformat (Schlüssel magierballerung.save/.backup, gameId unverändert); zusätzlich schreibt
 // das Spiel über die Brücke eine .mbsave-Sicherung (vorhandener Export) nach <userData>/Sicherungen/.
+// Neue Versionen (nur entpackt, nur im Hauptprozess): Abfrage von GitHub releases/latest in mimo, im Spiel nur ein Hinweis mit Knopf
+// zur Download-Seite – kein Download, keine Installation. Die Spielseite selbst bleibt ohne Netz.
 'use strict';
 
-const { app, BrowserWindow, Menu, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, screen, session, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL, fileURLToPath } = require('url');
 
-const GAME_DIR = path.resolve(__dirname, '..');
+// userData = %APPDATA%\MIMO (aus productName) – gepackt und ungepackt derselbe Ordner und derselbe localStorage (Ursprung file://)
+const GAME_DIR = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.resolve(__dirname, '..');
 const GAME_INDEX = path.join(GAME_DIR, 'index.html');
 const GAME_URL = pathToFileURL(GAME_INDEX).href; // ohne Fragment/Suche
 const SITE_URL = 'https://mimofantasy.de/'; // Impressum/Datenschutz/Kontakt öffnen im Browser (wie G.config.siteUrl)
@@ -19,6 +25,12 @@ const BACKUP_DIR_NAME = 'Sicherungen';
 const BACKUP_MAX_BYTES = 4 * 1024 * 1024;
 const BACKUP_ROTATE_MS = 60 * 60 * 1000; // „.vorher“-Kopie höchstens einmal pro Stunde erneuern
 const MAX_SLOT = 9;
+const WINDOW_FILE = 'fenster.json'; // Fenstergröße/-position/Vollbild (gehört zum Gerät, nicht zum Spielstand)
+const SETUP_FILE = 'einrichtung.json'; // Antwort auf die Frage nach Verknüpfungen
+const SHORTCUT_NAME = 'MIMO';
+const UPDATE_API = 'https://api.github.com/repos/maltebudach99-prog/mimo/releases/latest'; // fest: nur dieses Repository
+const UPDATE_TIMEOUT_MS = 10000;
+const DOWNLOAD_URL = 'https://mimofantasy.de/download.html'; // fest; öffnet im Standardbrowser
 
 // ---------- Schalter für interne Prüfungen (nur ungepackt, nie in einer Spieler-Version) ----------
 function arg(name) {
@@ -118,6 +130,137 @@ function writeBackup(slot, text) {
   return true;
 }
 
+// ---------- Fensterzustand (<userData>/fenster.json) ----------
+function windowFile() {
+  return path.join(app.getPath('userData'), WINDOW_FILE);
+}
+
+function loadWindowState() {
+  try {
+    const s = JSON.parse(fs.readFileSync(windowFile(), 'utf8'));
+    const b = s && s.bounds;
+    if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) return null;
+    // Nur übernehmen, wenn die Titelleiste noch auf einem Bildschirm liegt (Bildschirm abgesteckt?)
+    const visible = screen.getAllDisplays().some(({ workArea: a }) =>
+      b.x + 100 <= a.x + a.width && b.x + b.width - 100 >= a.x && b.y >= a.y - 20 && b.y + 40 <= a.y + a.height);
+    if (!visible) return null;
+    return { bounds: b, maximized: s.maximized === true, fullscreen: s.fullscreen === true };
+  } catch (err) {
+    return null; // keine oder kaputte Datei → Standardgröße
+  }
+}
+
+function saveWindowState(win) {
+  try {
+    const state = { bounds: win.getNormalBounds(), maximized: win.isMaximized(), fullscreen: win.isFullScreen() };
+    fs.writeFileSync(windowFile(), JSON.stringify(state), 'utf8');
+  } catch (err) {
+    // Fenstergröße ist Komfort – nie das Beenden stören
+  }
+}
+
+// ---------- Neue Version? (nur entpackte Spieler-Fassung, nur im Hauptprozess) ----------
+// Fragt einmal pro Start die Version des neuesten freigegebenen GitHub Release von mimo ab (releases/latest liefert nie
+// Vorabversionen oder Entwürfe). Kein Download, keine Installation: das Spiel zeigt nur einen Hinweis mit Knopf zur Download-Seite.
+// Eigene Session (ohne Cache/Cookies), weil die Standard-Session für die Spielseite jedes Netz sperrt.
+const updates = {
+  auto: false,      // Einstellung „Automatisch nach Updates suchen“ (meldet das Spiel nach dem Laden der Einstellungen)
+  checked: false,   // höchstens eine Abfrage pro Programmstart
+  available: null,  // neuere Version, z. B. '0.6'
+};
+
+// 'v0.6' / 'v0.5.2' → [0, 6, 0] / [0, 5, 2]; alles andere → null
+function parseVersion(text) {
+  const m = /^v?(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$/.exec(String(text || '').trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
+}
+function isNewer(a, b) {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
+}
+
+async function checkForUpdate() {
+  const current = parseVersion(app.getVersion());
+  if (!current) return;
+  const ses = session.fromPartition('mimo-versionsabfrage', { cache: false });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), UPDATE_TIMEOUT_MS);
+  try {
+    const res = await ses.fetch(UPDATE_API, {
+      signal: ctrl.signal,
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MIMO-Desktop' },
+      redirect: 'error',
+    });
+    if (!res.ok) return; // z. B. 404, solange es noch kein Release gibt
+    const data = await res.json();
+    const latest = data && !data.draft && !data.prerelease ? parseVersion(data.tag_name) : null;
+    if (latest && isNewer(latest, current)) {
+      updates.available = latest[2] ? latest.join('.') : `${latest[0]}.${latest[1]}`;
+      sendUpdateAvailable();
+    }
+  } catch (err) {
+    // ohne Netz oder Zeitüberschreitung: still weiterspielen
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function sendUpdateAvailable(target) {
+  if (!updates.available || !updates.auto) return;
+  const win = BrowserWindow.getAllWindows()[0];
+  const wc = target || (win && win.webContents);
+  if (wc && !wc.isDestroyed()) wc.send('mimo:update-available', updates.available);
+}
+
+// Das Spiel meldet nach jedem Laden der Einstellungen den Schalter; erst dann wird abgefragt (einmal pro Start, nur entpackt)
+function setAutoUpdate(on, sender) {
+  updates.auto = on === true;
+  if (!app.isPackaged) return;
+  if (updates.available) { sendUpdateAvailable(sender); return; } // z. B. nach Platzwechsel (Seite neu geladen)
+  if (updates.auto && !updates.checked) {
+    updates.checked = true;
+    checkForUpdate();
+  }
+}
+
+// ---------- Verknüpfungen (Desktop + Startmenü, nur entpackte Spieler-Fassung) ----------
+// Beim ersten Start fragt das Spiel; die Antwort steht in <userData>/einrichtung.json. Über die Einstellungen jederzeit erneut.
+// Angelegt über Electron (shell.writeShortcutLink), keine Skripte. Ziel ist die laufende MIMO.exe – nach dem Verschieben des
+// Ordners einfach erneut anlegen.
+function setupFile() {
+  return path.join(app.getPath('userData'), SETUP_FILE);
+}
+function readSetup() {
+  try { return JSON.parse(fs.readFileSync(setupFile(), 'utf8')) || {}; } catch (err) { return {}; }
+}
+function writeSetup(changes) {
+  try { fs.writeFileSync(setupFile(), JSON.stringify({ ...readSetup(), ...changes }), 'utf8'); } catch (err) { /* nur Komfort */ }
+}
+
+function shortcutPaths() {
+  return [
+    path.join(app.getPath('desktop'), `${SHORTCUT_NAME}.lnk`),
+    path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', `${SHORTCUT_NAME}.lnk`),
+  ];
+}
+
+function createShortcuts() {
+  if (!app.isPackaged || process.platform !== 'win32') return false;
+  const options = {
+    target: process.execPath,
+    cwd: path.dirname(process.execPath),
+    icon: path.join(__dirname, 'icon.ico'), // resources/app/icon.ico (asar aus → echte Datei)
+    iconIndex: 0,
+    description: 'MIMO – Fantasy Survival RPG',
+  };
+  let ok = true;
+  for (const file of shortcutPaths()) {
+    try { ok = shell.writeShortcutLink(file, 'create', options) && ok; } catch (err) { ok = false; }
+  }
+  writeSetup({ shortcutsAsked: true, shortcuts: ok });
+  return ok;
+}
+
 // ---------- Brücke (Gegenstück zu preload.js) ----------
 ipcMain.on('mimo:backup', (event, slot, text) => {
   let ok = false;
@@ -130,6 +273,18 @@ ipcMain.on('mimo:fullscreen', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win) win.setFullScreen(!win.isFullScreen());
 });
+ipcMain.on('mimo:update-auto', (event, on) => { if (fromGame(event)) setAutoUpdate(on === true, event.sender); });
+ipcMain.on('mimo:open-download', (event) => { if (fromGame(event)) shell.openExternal(DOWNLOAD_URL); }); // feste Adresse
+// Verknüpfungen: fragen nur, wenn entpackt und noch nie beantwortet
+ipcMain.on('mimo:shortcuts-ask', (event) => {
+  event.returnValue = fromGame(event) && app.isPackaged && process.platform === 'win32' && !readSetup().shortcutsAsked;
+});
+ipcMain.on('mimo:shortcuts-create', (event) => {
+  let ok = false;
+  try { ok = fromGame(event) && createShortcuts(); } catch (err) { ok = false; }
+  event.returnValue = ok;
+});
+ipcMain.on('mimo:shortcuts-decline', (event) => { if (fromGame(event)) writeSetup({ shortcutsAsked: true, shortcuts: false }); });
 
 // ---------- Start ----------
 function lockDownSession(ses) {
@@ -152,18 +307,20 @@ function start() {
   let width = 1280;
   let height = 800;
   if (opts.size && /^\d+x\d+$/.test(opts.size)) [width, height] = opts.size.split('x').map(Number);
+  // Gemerkte Größe/Position/Vollbild; Prüfläufe (--groesse, --vollbild, --pruefung) nehmen sie weder noch merken sie sie
+  const testRun = !!(opts.size || opts.fullscreen || opts.check);
+  const remembered = testRun ? null : loadWindowState();
+  const place = remembered ? { ...remembered.bounds, useContentSize: false } : { width, height, useContentSize: true };
 
   const win = new BrowserWindow({
-    width,
-    height,
-    useContentSize: true,
+    ...place,
     minWidth: 960,
     minHeight: 540,
     show: false,
     backgroundColor: '#11131c',
     title: 'MIMO',
     icon: path.join(__dirname, 'icon.ico'), // Fenster und Taskleiste (erzeugt von icon-erstellen.ps1 aus assets/icon-512.png)
-    fullscreen: opts.fullscreen,
+    fullscreen: opts.fullscreen || !!(remembered && remembered.fullscreen),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -176,7 +333,11 @@ function start() {
     },
   });
 
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    if (remembered && remembered.maximized && !win.isFullScreen()) win.maximize();
+    win.show();
+  });
+  if (!testRun) win.on('close', () => saveWindowState(win));
   win.on('page-title-updated', (e) => e.preventDefault());
 
   const wc = win.webContents;

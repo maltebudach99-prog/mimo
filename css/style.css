@@ -1059,6 +1059,9 @@ body.title-open :is(#menu, #patchnotes, #confirm) :is(h1, h2) { color: #ffd27a; 
 body.title-open :is(#menu, #patchnotes, #confirm) button { font-family: inherit; }
 body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip) { color: #fff4e6; background: #3a2a30; border-color: #7d625d; }
 body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip):hover { background: #4d383f; border-color: #d9a066; }
+/* Hauptaktion in Rückfragen (confirmDialog primary, z. B. Hinweise der Desktop-Version): gold wie „Neues Spiel“, auch im Spiel */
+body #confirm button.primary.primary { color: #2a1605; font-weight: 700; background: #f5b24c; border-color: #ffe9b0; }
+body #confirm button.primary.primary:hover { background: #ffc766; border-color: #fff1c9; }
 body.title-open :is(#menu, #patchnotes, #confirm) :is(button, input, a, summary):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 body.title-open :is(#menu, #patchnotes) :is(.muted, .pn-date, .pn-section, summary, output) { color: #ecd9c6; }
 body.title-open #menu .setting-row { background: #2a1e20; border-color: #4a393c; }
@@ -1086,7 +1089,7 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 /* Handy: Menü oben (2 × 2), Figur in der Mitte, Spielstände darunter, Patchnotes-Karte zuletzt */
 @media (max-width: 639px) {
   #title {
-    grid-template: "logo logo" auto "tag tag" auto "play play" auto "m1 m2" auto "m3 m4" auto "center center" auto "right right" auto "news news" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: "logo logo" auto "tag tag" auto "play play" auto "m1 m2" auto "m3 m4" auto "m5 m5" auto "center center" auto "right right" auto "news news" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px; align-content: start; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left));
     overscroll-behavior: contain;
   }
@@ -1099,6 +1102,7 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
   #title-patchnotes { grid-area: m2; }
   #title-settings { grid-area: m3; }
   #title-credits-open { grid-area: m4; }
+  #title-desktop, #title-quit { grid-area: m5; } /* je Plattform nur einer sichtbar (Browser: Desktop-Version, Desktop: Beenden) */
   #title .title-menu { gap: 8px; min-height: 48px; padding: 8px 10px; font-size: 15px; }
   #title .title-badge { position: absolute; right: -4px; top: -8px; }
   .title-news { grid-area: news; margin-top: 10px; }

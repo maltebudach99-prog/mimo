@@ -1,8 +1,113 @@
-# Übergabe – Stand 09.12.2026 (Etappe E Teil 2 – 0.5 bereit für „Patch hochladen“)
+# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe D – Release läuft: Desktop-Vorabversion v0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
-`docs/roadmap.md` (Fahrplan, Abschnitt 0.5), `docs/patch-0.4-plan.md` (Plan 0.4, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
+`docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, freigegeben), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.5.1 Etappe D – Release läuft (09.12.2026)
+- Tests alle Seiten 630/630, speicher-waechter OK (Format 19), redakteur OK, code-pruefer OK (publish.ps1-Aufrufe). Etappe C abgenommen.
+- `G.VERSION` 0.5.1, Datum 09.12.2026 in patchnotes.js/CHANGELOG.md, Roadmap „Release läuft“. „Ja“ des Nutzers am 09.12.2026.
+- Satz auf Wunsch des Nutzers geändert (patchnotes, CHANGELOG, `desktopHint.text`, download.html): „Die Browser-Version bleibt dauerhaft
+  spielbar, bekommt aber nur noch Fehlerbehebungen. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows.“
+- 1. Release-Lauf brach ab (nichts veröffentlicht): Electron 45 hat kein `postinstall` mehr, nach `npm ci` fehlte `electron/dist/electron.exe`.
+  Korrektur (Nutzer-„Ja“): `publish.ps1` holt sie per `node node_modules/electron/install.js` nach; Konstante `$electronExeSha256`
+  (31AD458E…1B035F32, Electron 45.6.1) – weicht electron.exe ab → Abbruch „Neue Electron-Version …“. Doku technik.md 10. code-pruefer OK.
+- Ablauf: Commit „0.5.1: Desktop-Version zum Download“ → `-DesktopRelease -Tag v0.5.1` (Vorabversion) → Nutzer testet ZIP aus dem Netz
+  (SAC an) → `-Promote` → ggf. Warnungsbild in download.html → Browser `-Release -Branch patch/0.5.1 -Tag web-v0.5.1` → patch/0.6.
+
+## 0.5.1 Etappe C – vom Nutzer abgenommen (09.12.2026, Commit „0.5.1 Etappe C: Download-Hinweis, Download-Seite, Datenschutz“)
+- **Browser-Hinweis** `js/ui/desktopHint.js` (`G.DesktopHint`, nur `G.platform === 'web'`): beim Öffnen des Titels einmal `confirmDialog`
+  („Desktop-Version für Windows“, Goldknopf „Desktop-Version“ / „Später“; Handy/Tablet = nur grober Zeiger: „Nur für Windows-PC …“,
+  „Weiterspielen“ / „Mehr erfahren“), nicht während eines Umzugs, in iframes (Testseiten) nur über `offer()`. Danach dauerhaft Titel-Knopf
+  `#title-desktop` (`data-platform="web"`, Symbol `menuDesktop`, Handy-Rasterzeile `m5` – teilt sie mit `#title-quit` der Desktop-Version)
+  → `G.downloadPage` = `download.html` (config.js) im neuen Tab. „Gesehen“ = Feld `desktopHint` im Slice `patchnotes` (fehlt → nicht gesehen,
+  true bleibt true, auch über `applyGlobal`; Format 19, speicher-waechter OK). Texte `desktopHint.*` (de.js).
+- **`download.html`** (neu): Warum Desktop, großer Knopf **Direkt-Download** `…/releases/latest/download/MIMO-windows.zip`, Schritte (Alle
+  extrahieren, C:\Spiele\MIMO, MIMO.exe, Verknüpfungen), Windows-Warnung „Weitere Informationen → Trotzdem ausführen“ + **verstecktes Bild**
+  `<figure id="warning-picture" hidden>` → in Etappe D `assets/download-windows-warnung.png` ablegen und `hidden` entfernen; Spielstand
+  mitnehmen, neue Version, Entfernen, Systemanforderungen, nur von mimofantasy.de/GitHub, Prüfsumme. Ohne Fremd-Einbindungen.
+- **`publish.ps1`:** fester Anhang-Name `$desktopAsset = 'MIMO-windows.zip'` (+ `.sha256.txt`). Lokal bleibt `desktop/dist/MIMO-<SemVer>-windows.zip`;
+  vor dem Upload Kopie nach `%TEMP%\mimo-publish\upload-<Tag>\` (Hash-Vergleich); `-Promote` prüft die festen Namen. Direkt-Link liefert 404,
+  bis das erste Release freigegeben ist (deshalb Reihenfolge Desktop → `-Promote` → Browser). Doku: technik.md 10, CLAUDE.md (Desktop-Zeile).
+- **Datenschutz** neuer Punkt 7 „Desktop-Version“ (Download über GitHub; Update-Abfrage api.github.com, nur IP/Zeit, Kennung „MIMO-Desktop“,
+  **keine Programmversion** – im Code geprüft, Plan hatte „Programmversion“ –, abschaltbar, lit. f; lokal %APPDATA%\MIMO; sonst keine
+  Verbindungen), Nummern 8–12 verschoben, Satz in Punkt 2 auf „Gerät“ erweitert, Stand 9. Dezember 2026. **Impressum:** Abschnitt „Desktop-Version“.
+- Patchnotes 0.5.1: 2 × Neu (Download-Seite, Hinweis im Browser), 1 × Verbesserungen (Datenschutz/Impressum), `short` neu.
+- Test „Desktop-Hinweis“ in `title.test` (Symbolzahl Titel jetzt 5). Tests 171/171 (title, game, save, release, controls, i18n, patchnotes, slots).
+  Bilder `Ausgaben/0.5.1-c-*.png` (Fenster, Knopf, Handy-Hinweis, Handy-Titel, download.html Desktop/schmal je oben + Mitte), selbst geprüft.
+- Team: code-pruefer kein Muss (Kann: alte Vorabversion mit versioniertem Namen würde bei -Promote „Unerwartete Anhänge“ melden – gibt es
+  nicht); speicher-waechter OK; art-director kein Muss (umgesetzt: kürzere Knopf-/Hinweistexte); redakteur 2 Muss im Datenschutz umgesetzt.
+- **Kann/offen:** graue Kleinzeile unter dem Download-Knopf etwas heller; `deserialize(null)` im Patchnotes-Slice robuster (war schon so).
+- **Nächster Schritt:** Abnahme durch den Nutzer (index.html lokal öffnen → Fenster, Knopf, download.html), dann Etappe D (Prompt im Plan).
+
+## 0.5.1 Etappe B – vom Nutzer abgenommen (09.12.2026; Commits „… Teil 1 …“ 369e240 und „0.5.1 Etappe B Teil 2: ZIP mit unveränderter Electron-Datei, Update-Hinweis“)
+- **Befund Teil 1:** Smart App Control (beim Nutzer an) blockiert den unsignierten NSIS-Installer und jede veränderte `MIMO.exe`
+  (CodeIntegrity 3077, kein „Trotzdem ausführen“). **Entscheidung Nutzer 09.12.2026:** kostenlos, keine Signatur, SAC nicht ausschalten.
+- **Probe Teil 2 bestanden:** electron-builder `win.target zip`, `signAndEditExecutable: false`, **`asar: false`** (mit asar schreibt
+  electron-builder die asar-Prüfsumme in die Exe!) → `MIMO.exe` SHA-256 = `electron.exe` 45.6.1 (`31AD458E…1B035F32`); entpackt
+  außerhalb des Projekts startet sie mit SAC an. Diese drei Schalter + appId/productName stehen als NIE ÄNDERN in technik.md 10 und
+  werden von `publish.ps1 -DesktopRelease` geprüft (dort auch Hash-Vergleich vor dem Veröffentlichen).
+- **Gebaut:** NSIS + electron-updater entfernt. ZIP `desktop/dist/MIMO-0.5.1-windows.zip` (137,2 MB, entpackt 313,1 MB; Spiel unter
+  `resources/game`, Hauptprozess `resources/app`). Erster Start: Frage „Verknüpfungen anlegen?“ (`shell.writeShortcutLink`, Desktop +
+  Startmenü, `icon.ico`, Antwort in `userData/einrichtung.json`, Knopf in den Einstellungen). Versionshinweis: Hauptprozess fragt einmal pro
+  Start GitHub `releases/latest` von mimo (eigene Session, 10 s, nur wenn Einstellung `autoUpdate` an), bei neuerer Version
+  `js/ui/updateNotice.js` (confirmDialog, nur Titel/Pausenmenü) mit Knopf „Zum Download“ → fest `https://mimofantasy.de/download.html`
+  (Seite kommt in Etappe C!). `confirmDialog` neue Option `primary` (Gold, art-director). Rückfrage Beenden, `fenster.json`, Mitwirkende
+  Electron/Chromium (nur Desktop), Einstellung (Format 19) wie in Teil 1. `publish.ps1 -DesktopRelease`: ZIP + `.sha256.txt`, `-Promote`
+  prüft genau diese zwei Anhänge und den GitHub-Digest. Doku: technik.md 10, CLAUDE.md (Desktop-Release), Roadmap (0.5.1 ZIP, 0.6
+  Auto-Update der Spieldateien, 0.7 Signatur neu bewerten). Patchnotes 0.5.1 angepasst (redakteur).
+- **Test auf dem Rechner des Nutzers (SAC an):** entpackt + gestartet, Spielstand der alten Test-Version da (gleicher `%APPDATA%\MIMO`);
+  Verknüpfungen angelegt, Start darüber; `.mbsave`-Import in freien Platz 2 (danach wieder geleert); Ordner gelöscht → neu entpackt →
+  Spielstand da; Versionshinweis über lokale Testantwort (v0.5.2), Einstellung aus → keine Anfrage. Test-Umleitung danach entfernt
+  (ZIP neu gebaut, geprüft). Bilder `Ausgaben/0.5.1-b2-*.png`. Tests 170/170. Team: code-pruefer/speicher-waechter/art-director kein Muss.
+- Aufgeräumt: Test-Ordner gelöscht, alte Test-Verknüpfung `MIMO.lnk` (dev-Electron) zurückgelegt, Startmenü-Eintrag und
+  `einrichtung.json` entfernt (Nutzer erlebt den ersten Start selbst). Sicherung des Desktop-Spielstands weiter in
+  `Ausgaben/0.5.1-b-sicherung-appdata-MIMO/` (nicht gebraucht).
+- **Offen/Hinweise:** Etappe D: Download aus dem Netz (Internet-Markierung) mit SAC selbst testen (Pflicht). `download.html` (Etappe C)
+  muss es geben, bevor ein Hinweis Spieler erreicht. Kann-Vorschläge: dunkle Titelleiste (0.6), Fokusring violett laut Stilblatt,
+  goldene Haarlinie am Dialog, Hinweis im Text „nach dem Verschieben Verknüpfung neu anlegen“. Jede neue Electron-Version einmal mit SAC prüfen.
+- **Nächster Schritt:** Abnahme durch den Nutzer (ZIP selbst entpacken und testen), dann Etappe C (Browser: Hinweis, Download-Seite, Rechtliches).
+
+## 0.5.1 Etappe A – vom Nutzer abgenommen (09.12.2026, Commit „0.5.1 Etappe A: publish.ps1 Release-Modell Browser/Desktop“)
+- Konzept a–e vom Nutzer freigegeben und gebaut. **`publish.ps1`:** `$devBranch = 'patch/0.5.1'`, `$browserLine = '0.5'`. Schalter-Ausschluss ganz
+  oben; `-Release` nur mit `-Branch patch/0.5.Z` + Tag `web-v0.5.Z` (prüft online G.VERSION/CHANGELOG/package.json; Arbeitsbranch nur, wenn
+  Desktop-Release `v<Version>` freigegeben ist und auf demselben Commit steht); `-TagOnly` nur `web-v0.5.Z`; Versionsschutz der Quelle für
+  jeden Upload (ganzer Ordner ↔ CHANGELOG-Überschrift, `patch/0.5.*` nur aus 0.5.x-Quelle); `-DesktopRelease -Tag vX.Y` (alle Prüfungen
+  auch bei `-DryRun`, Bau `npm ci` + `npx --no-install electron-builder`, `gh release create --prerelease --target <SHA>`, Wiederaufnahme
+  per `--clobber`) und `-Promote` (prüft Anhänge, `latest.yml`, Ziel-SHA); **neu `-FetchMain <Ordner> [-Tag web-v…|v0.0…v0.5]`** (Live-Stand
+  in leeren Ordner außerhalb des Projekts, nur lesen → `-Source` für Browser-Hotfixes). `-MovePage` mit eigener Variable `$moveRepo`.
+  Hotfix-Branch: `-Delete` nur noch mit `-Files` (vorher ging dabei der ganze Ordner mit).
+- **CLAUDE.md** Release-Regeln durch Entwurf e ersetzt (zwei Linien, Ablauf je Fall, Ausnahme 0.5.1, Rollback je Fall). **technik.md**
+  Abschnitt 10 = Anleitung (Schalter-Tabelle), Abschnitt 11 Node-Satz korrigiert (Node 26 ist installiert).
+- DryRun-Proben alle wie erwartet (Tabelle im Chat 09.12.2026). Download-Weg von `-FetchMain` separat getestet (v0.5 = 208 Dateien).
+- Team: code-pruefer 7/7 Muss OK, F1 (Arbeitsbranch nach main) abgesichert statt gesperrt (= Ausnahme 0.5.1), F3–F5 umgesetzt → Commit
+  freigegeben; redakteur 3 Klarstellungen (Rollback-Ziel, -Delete-Satz); tester patchnotes 11/11, release 30/30.
+- Offen/Hinweise: `-DesktopRelease` scheitert bis Etappe B an Version/Datum und fehlendem electron-builder (gewollt). Bestätigung, dass
+  reine Tags den Updater nicht stören, erst beim ersten echten Release (Etappe D). Vorschlag redakteur: „patch/0.6 heute 1 Doku-Commit
+  vor main“ in technik.md datieren/streichen.
+- **Nächster Schritt:** Etappe B (Installer, electron-builder in `desktop/package.json`, artifactName ohne Leerzeichen, Updater, Einstellung).
+
+## 0.5.1 Etappe 0 – FERTIG (09.12.2026, Details a–e freigegeben und in Etappe A gebaut)
+- 0.5 läuft live gut: Spieltest aller 6 Klassen vom Nutzer erledigt („passt alles“). Fixture `save-v0.3-nutzer.js` **entfällt**
+  (ersetzt durch die echten Mitspieler-Stände `save-v0.3.js` und `save-v0.4.js`). Beide offenen Punkte aus 0.5 sind damit geschlossen.
+- `CLAUDE.md`: live 0.5 (Tag `v0.5`, 09.12.2026), Arbeitsbranch `patch/0.6`, Rollback-Ziel `v0.5`. Release-Regeln sonst unverändert.
+- `CHANGELOG.md` + `patchnotes.js`: „## 0.5.1 (in Arbeit) – Desktop-Version“ (leer; Titel ist Arbeitstitel – der Test verlangt einen Titel).
+- **Konzept Release-Modell** in `docs/technik.md` Abschnitt 10 („Release-Modell ab 0.5.1“): Tabelle, Entscheidungen 1–4, Tags
+  (Desktop `vX.Y`, Browser `web-v0.5.Z`), a) `patch/0.5.1` als `$devBranch` mit Ordner-Upload + CHANGELOG-Schutzprüfung, b) `-Release`
+  nur aus `patch/0.5.x`, c) `-DesktopRelease` (Vorabversion → `-Promote`), d) 0.6 erst nach Release 0.5.1, e) Entwurf CLAUDE.md-Regeln
+  (**nicht** übernommen).
+- Online: `patch/0.6` existiert (1 Doku-Commit vor `main`, bleibt stehen, wird beim ersten 0.6-Upload inhaltlich angeglichen).
+  Etappe 0 liegt auf **`patch/0.5.1`** (neu von `main`, hochgeladen mit `-Files`, ohne Skript-Umbau).
+- Team: redakteur ok (Titel ergänzt, Test verlangt einen), tester patchnotes 11/11, code-pruefer 7 Muss-Punkte → ins Konzept als Pflicht
+  für Etappe A übernommen. **Wichtig bis zum Umbau: kein `publish.ps1 -Release`** (ohne `-Branch` würde es `patch/0.6` nach `main` mergen).
+- **Nächster Schritt:** Freigabe der Details a–e durch den Nutzer → Etappe A (`publish.ps1` umbauen, Regeln in CLAUDE.md übernehmen).
+
+## Release 0.5 – VERÖFFENTLICHT (09.12.2026)
+- `patch/0.5` → `main` gemergt (Commit f9703b8), Tag `v0.5`. Davor Upload „Release 0.5: Version und Datum“ (3581190): `G.VERSION` 0.5,
+  Datum 09.12.2026 in patchnotes.js + CHANGELOG.md. Rollback-Ziel jetzt `v0.5` (davor `v0.4`).
+- Tests vor Release: 629/629 grün (worlds-Leistungstest im Volllauf einmal 12,03 > 12 ms, einzeln wiederholt grün – Messrauschen unter Last).
+- Neuer Arbeitsbranch: **`patch/0.6`** (patch/X.Y.Z gilt in publish.ps1 als Hotfix-Branch – 0.5.1 bei Bedarf als Hotfix mit -Files; `$devBranch` in publish.ps1; wird beim ersten Upload aus main angelegt). Roadmap 0.5 auf ✔ gesetzt.
+- ~~Noch offen aus 0.5: Spieltest aller 6 Klassen, Fixture `save-v0.3-nutzer.js`~~ → erledigt bzw. entfallen (siehe 0.5.1 Etappe 0).
 
 ## Agenten-Team eingerichtet (04.12.2026)
 Sieben Agenten in `.claude/agents/` (tester, code-pruefer, speicher-waechter, balance-analyst, redakteur, art-director mit
@@ -15,13 +120,13 @@ Ersatz-Absicherung: `release.test` lädt den künstlichen Stand (Format 13, MIMO
 prüft Welt, Welle, Trophäen, Ausrüstung und jedes Item (Legendär/MIMO).
 
 ## Stand
-- Live: **0.4 „Sturmgipfel“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.4`, Merge b58fc3e,
+- Live: **0.5 „Mondschweif“** seit 09.12.2026 (Tag `v0.5`, Merge f9703b8). Davor **0.4 „Sturmgipfel“** unter **https://mimofantasy.de/** (Repository `maltebudach99-prog/mimo`, Tag `v0.4`, Merge b58fc3e,
   veröffentlicht 04.12.2026; im Browser geprüft: Version 0.4, Titelbildschirm lädt). Davor 0.3.3 (Tag `v0.3.3`) = Rollback-Ziel.
   HTTPS erzwungen, `www` leitet um. Impressum, Datenschutzerklärung und Kontaktformular (Formdall) sind live.
 - Altes Repository `magierballerung` = Umzugsseite (Spielstand-Übergabe per Adress-Fragment, keine Custom Domain!).
   Bleibt einige Monate, danach **nur mit Zustimmung des Nutzers archivieren** (nicht löschen).
-- Arbeitsbranch: **`patch/0.5`** in `mimo` (`$devBranch` in `publish.ps1`; angelegt aus `main` nach dem Release). `patch/0.4` ist erledigt.
-- Speicherformat `CURRENT_VERSION` 19 (live: 17; 18 = Entfesselte-Statistik, 19 = MIMO-Bestandsschutz); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
+- Arbeitsbranch: **`patch/0.5.1`** in `mimo` (`$devBranch` in `publish.ps1`); nach Release 0.5.1 → `patch/0.6`. `patch/0.5` ist erledigt.
+- Speicherformat `CURRENT_VERSION` 19 (live: 19; 18 = Entfesselte-Statistik, 19 = MIMO-Bestandsschutz); Fixtures `tests/fixtures/save-v0.0.js`, `-v0.1.js`, `-v0.2.js`,
   `-v0.3-kuenstlich.js`, `-v0.3.js` (echt, Mitspieler 0.3.3), `-v0.4.js` (echt, Mitspieler 0.4) (nie ändern)
 - Tests: 24 Seiten (neu: controls); nach D Teil 1 grün: enemies, balance, worlds, i18n, polish, allies, classes, talentblocks, game,
   patchnotes; nach Etappe B Teil 2 grün: controls, title, i18n, game, polish, items, crafting, shop, quests, abilities, talents, release, save, patchnotes; davor (talents, talenttrees, talentblocks, abilities, classes, allies,
