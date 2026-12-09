@@ -9,6 +9,9 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - `G.VERSION` 0.5.1, Datum 09.12.2026 in patchnotes.js/CHANGELOG.md, Roadmap „Release läuft“. „Ja“ des Nutzers am 09.12.2026.
 - Satz auf Wunsch des Nutzers geändert (patchnotes, CHANGELOG, `desktopHint.text`, download.html): „Die Browser-Version bleibt dauerhaft
   spielbar, bekommt aber nur noch Fehlerbehebungen. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows.“
+- 1. Release-Lauf brach ab (nichts veröffentlicht): Electron 45 hat kein `postinstall` mehr, nach `npm ci` fehlte `electron/dist/electron.exe`.
+  Korrektur (Nutzer-„Ja“): `publish.ps1` holt sie per `node node_modules/electron/install.js` nach; Konstante `$electronExeSha256`
+  (31AD458E…1B035F32, Electron 45.6.1) – weicht electron.exe ab → Abbruch „Neue Electron-Version …“. Doku technik.md 10. code-pruefer OK.
 - Ablauf: Commit „0.5.1: Desktop-Version zum Download“ → `-DesktopRelease -Tag v0.5.1` (Vorabversion) → Nutzer testet ZIP aus dem Netz
   (SAC an) → `-Promote` → ggf. Warnungsbild in download.html → Browser `-Release -Branch patch/0.5.1 -Tag web-v0.5.1` → patch/0.6.
 

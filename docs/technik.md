@@ -226,6 +226,12 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   jeder eigene Installer wird ohne „Trotzdem ausführen“ blockiert (Befund 0.5.1 Etappe B). `publish.ps1 -DesktopRelease` prüft die
   Schalter und vergleicht vor dem Veröffentlichen die SHA-256 von `MIMO.exe` mit `node_modules/electron/dist/electron.exe`. Jede neue
   Electron-Version vor dem Einsatz einmal mit eingeschaltetem Smart App Control starten.
+  **Geprüfte electron.exe als Konstante (seit 0.5.1 Etappe D):** `$electronExeSha256` in `publish.ps1` =
+  `31AD458E4D8D04164652574F4CBF9CF05E3E661975110E58585BBDCD1B035F32` (Electron 45.6.1, mit Smart App Control getestet). Weicht
+  `electron.exe` davon ab, bricht `-DesktopRelease` ab („Neue Electron-Version – erst mit eingeschaltetem Smart App Control testen, dann
+  Konstante anpassen“). **Regel:** Konstante nur ändern, nachdem die neue Electron-Version als entpacktes ZIP außerhalb des Projekts mit
+  eingeschaltetem Smart App Control gestartet ist. Electron (ab 4x) lädt seine Programmdatei nicht mehr per `postinstall`; nach `npm ci`
+  holt `publish.ps1` sie mit `node node_modules/electron/install.js` nach (sonst fehlt der Vergleichswert).
   **Spieler-Fassung (seit 0.5.1):** ZIP `MIMO-<SemVer>-windows.zip` – entpacken, `MIMO.exe` starten; Spiel unter `resources/game`, Hauptprozess
   unter `resources/app`. Beim ersten Start fragt das Spiel nach Verknüpfungen (Desktop + Startmenü, `shell.writeShortcutLink`, Antwort in
   `<userData>/einrichtung.json`, erneut über Einstellungen → Knopf). Fenster in `<userData>/fenster.json`. Neue Versionen: Hauptprozess fragt
@@ -300,9 +306,10 @@ Speichersystem → Etappe C).
    `build.win.signAndEditExecutable` = false, `build.win.target` = zip, appId/productName unverändert; Abschnitt der
    Version im CHANGELOG nicht leer (= Release-Notizen); Tag und Release existieren noch nicht (auch kein Entwurf). Ausnahme
    Wiederaufnahme: eine eigene Vorabversion auf genau diesem Commit bekommt ihre Anhänge per `gh release upload --clobber` ersetzt.
-2. Bauen (nur ohne `-DryRun`): in `desktop/` `npm ci`, dann `npx --no-install electron-builder --win zip --publish never` →
-   `desktop/dist/MIMO-<SemVer>-windows.zip` (Name ohne Leerzeichen). Abbruch, wenn `dist/win-unpacked/MIMO.exe` nicht bitgleich mit
-   `node_modules/electron/dist/electron.exe` ist. Dann `<zip>.sha256.txt` (`<sha256>  <zip>`). `dist/` wird nie hochgeladen.
+2. Bauen (nur ohne `-DryRun`): in `desktop/` `npm ci` (fehlt danach `node_modules/electron/dist/electron.exe`: `node
+   node_modules/electron/install.js`), dann `npx --no-install electron-builder --win zip --publish never` →
+   `desktop/dist/MIMO-<SemVer>-windows.zip` (Name ohne Leerzeichen). Abbruch, wenn `electron.exe` nicht `$electronExeSha256` entspricht
+   (neue Electron-Version) oder `dist/win-unpacked/MIMO.exe` nicht bitgleich mit `node_modules/electron/dist/electron.exe` ist. Dann `<zip>.sha256.txt` (`<sha256>  <zip>`). `dist/` wird nie hochgeladen.
    Für den Upload: Kopie nach `%TEMP%\mimo-publish\upload-vX.Y\MIMO-windows.zip` (Hash-Vergleich) + `MIMO-windows.zip.sha256.txt`
    (`<sha256>  MIMO-windows.zip`) – fester Anhang-Name für den Direkt-Download.
 3. Veröffentlichen (nur ohne `-DryRun`): `gh release create vX.Y MIMO-windows.zip MIMO-windows.zip.sha256.txt --repo maltebudach99-prog/mimo

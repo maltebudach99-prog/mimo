@@ -76,6 +76,9 @@ $desktopRepo = 'maltebudach99-prog/mimo'         # feste Konstante für GitHub R
 # Fester Name des ZIP-Anhangs (seit 0.5.1 Etappe C): download.html verlinkt …/releases/latest/download/MIMO-windows.zip – NIE ÄNDERN,
 # sonst führt der Download-Knopf ins Leere. Lokal heißt der Bau weiter MIMO-<SemVer>-windows.zip (desktop/dist).
 $desktopAsset = 'MIMO-windows.zip'
+# SHA-256 der mit Smart App Control (an) geprüften electron.exe (Electron 45.6.1, 0.5.1 Etappe B). MIMO.exe muss genau diese Datei sein.
+# Neue Electron-Version: erst entpackt mit eingeschaltetem Smart App Control starten, dann hier anpassen (docs/technik.md Abschnitt 10).
+$electronExeSha256 = '31AD458E4D8D04164652574F4CBF9CF05E3E661975110E58585BBDCD1B035F32'
 $oldRepo = 'maltebudach99-prog/magierballerung'  # nur noch Umzugsseite (ohne Custom Domain!)
 $siteUrl = 'https://mimofantasy.de/'
 $liveBranch = 'main'
@@ -539,15 +542,20 @@ if ($DesktopRelease) {
     Push-Location $desktopDir
     try {
       Invoke-Native 'npm' @('ci')
+      # Electron lädt die Programmdatei nicht mehr per postinstall – für den Hash-Vergleich nachholen
+      if (-not (Test-Path 'node_modules\electron\dist\electron.exe')) { Invoke-Native 'node' @('node_modules\electron\install.js') }
       Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'zip', '--publish', 'never')
     } finally { Pop-Location }
     if (-not (Test-Path -LiteralPath $zip)) { throw "Abgebrochen: $zipName fehlt nach dem Bau (artifactName MIMO-${version}-windows.${ext})." }
     # Programmdatei muss die unveränderte electron.exe sein (Smart App Control lässt nur sie laufen)
     $origExe = Join-Path $desktopDir 'node_modules\electron\dist\electron.exe'
     $builtExe = Join-Path $distDir 'win-unpacked\MIMO.exe'
-    $hOrig = (Get-FileHash $origExe -Algorithm SHA256).Hash
-    $hBuilt = if (Test-Path $builtExe) { (Get-FileHash $builtExe -Algorithm SHA256).Hash } else { '' }
-    Write-Host "electron.exe $hOrig / MIMO.exe $hBuilt"
+    if (-not (Test-Path -LiteralPath $origExe)) { throw 'Abgebrochen: electron.exe fehlt (node_modules\electron\dist) – Vergleich nicht möglich. Nichts veröffentlicht.' }
+    if (-not (Test-Path -LiteralPath $builtExe)) { throw 'Abgebrochen: MIMO.exe fehlt nach dem Bau (dist\win-unpacked). Nichts veröffentlicht.' }
+    $hOrig = (Get-FileHash -LiteralPath $origExe -Algorithm SHA256).Hash
+    $hBuilt = (Get-FileHash -LiteralPath $builtExe -Algorithm SHA256).Hash
+    Write-Host "electron.exe $hOrig / MIMO.exe $hBuilt / geprüft $electronExeSha256"
+    if ($hOrig -ne $electronExeSha256) { throw 'Abgebrochen: Neue Electron-Version – erst mit eingeschaltetem Smart App Control testen, dann Konstante anpassen ($electronExeSha256 in publish.ps1, docs/technik.md Abschnitt 10). Nichts veröffentlicht.' }
     if ($hOrig -ne $hBuilt) { throw 'Abgebrochen: MIMO.exe ist nicht die unveränderte electron.exe – Smart App Control würde sie blockieren. Nichts veröffentlicht.' }
     $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText($shaFile, "$zipHash  $zipName`n", (New-Object Text.UTF8Encoding $false))
