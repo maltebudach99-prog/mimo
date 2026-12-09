@@ -8,6 +8,12 @@
 
   const versions = [
     {
+      version: '0.5.1',
+      date: null,
+      title: 'Desktop-Version',
+      sections: {},
+    },
+    {
       version: '0.5',
       date: '09.12.2026',
       title: 'Mondschweif',

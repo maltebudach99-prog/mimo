@@ -220,6 +220,109 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   echte Desktop-Spielstand benutzt). `publish.ps1` überspringt `node_modules`/`dist`/`out` in jeder Tiefe.
 - Spielstand-Export (ab 0.3): immer über `saveManager.exportString()` (Format 2 „MBSAVE2:“, Prüfsumme, `summary` aus der Option `summarize` in main.js). Import erst `inspectImport()` (wirft `SaveError`, ändert nichts), dann `importInspected()` – sichert vorher den aktuellen Stand. Alte Formate nie entfernen.
 
+### Release-Modell ab 0.5.1 (KONZEPT, 0.5.1 Etappe 0 – grundsätzlich freigegeben 09.12.2026, Details a–e warten auf Freigabe, noch nicht gebaut)
+Beschluss 08.12.2026: Die Browser-Version bleibt auf 0.5.x, neue Inhalte ab 0.6 nur in der Desktop-Version. Bisher ging jeder
+Patch-Branch per `-Release` nach `main` – genau das darf ab 0.6 nicht mehr passieren.
+
+| Was | Wo | Wie veröffentlicht |
+|---|---|---|
+| Browser (eingefroren auf 0.5.x) | `main` → mimofantasy.de | nur Hinweis, Download-Seite, Fehlerbehebungen; über Hotfix-Branch `patch/0.5.x` + `-Release` |
+| Desktop-Version (0.5.1, 0.6, 0.7 …) | Arbeitsbranch (`patch/0.5.1`, danach `patch/0.6` …) | **nie** nach `main`; Installer als **GitHub Release** in `mimo` (`-DesktopRelease`) |
+| Updates für Desktop-Spieler | GitHub Releases von `mimo` | electron-updater liest `latest.yml` aus dem neuesten (nicht als Vorabversion markierten) Release |
+
+Einzige Ausnahme: 0.5.1 geht an beide (Desktop = erste Version, Browser = Hinweis + Download-Seite). Danach laufen `main` und die
+Entwicklungslinie auseinander; Fehlerbehebungen, die beide brauchen, werden zweimal eingespielt (Hotfix `patch/0.5.x` mit `-Files
+-Source` + normaler Upload auf den Arbeitsbranch).
+
+Eingearbeitete Entscheidungen (Nutzer, 09.12.2026): 1. Modell wie Tabelle. 2. Installation nur für den aktuellen Benutzer ohne
+Admin-Rechte (electron-builder `nsis.perMachine: false` → `%LOCALAPPDATA%\Programs\MIMO`; Updates laufen dadurch ohne UAC-Abfrage;
+Spielstände bleiben getrennt in `%APPDATA%\MIMO`). 3. Updates automatisch laden (`autoDownload`), Neustart erst nach Rückfrage
+(`quitAndInstall` nur auf Knopf, nie im Kampf), in den Einstellungen abschaltbar (Standard an; die Einstellung gehört ins
+Speichersystem → speicher-waechter in Etappe B). 4. Browser-Hinweis einmal als Fenster, danach dauerhaft kleiner Knopf (Merker
+„gesehen“ im Speichersystem → Etappe C).
+
+**Tags:** Desktop-Releases bekommen `vX.Y` bzw. `vX.Y.Z` (GitHub Release, Hauptlinie bis 1.0/Steam). Browser-Releases ab 0.5.1
+bekommen `web-v0.5.Z` (nur Tag auf `main`, kein GitHub Release). Grund: 0.5.1 erscheint in beiden Linien, ein Tag kann aber nur auf
+einen Commit zeigen. Alte Tags `v0.0` … `v0.5` bleiben unverändert (= Browser-Geschichte). electron-updater fragt ohne Vorabversionen
+`/releases/latest` ab – reine Tags ohne Release stören ihn nicht (in Etappe A mit Probe bestätigen).
+
+**a) Branch für 0.5.1:** `patch/0.5.1`, von `main` angelegt. Der lokale Ordner ist während 0.5.1 genau der 0.5.1-Stand
+(0.6-Arbeit beginnt erst nach dem Release 0.5.1 – es gibt nur einen Arbeitsordner). Heute behandelt `publish.ps1` jedes
+`patch/X.Y.Z` als Hotfix und verlangt `-Files`. Umbau (Etappe A):
+- `$devBranch = 'patch/0.5.1'` während 0.5.1. Die Hotfix-Pflicht zu `-Files` gilt nur für `patch/X.Y.Z`, die **nicht** `$devBranch`
+  sind → ganze Ordner (`desktop/`, `download.html`, Titelbildschirm, `datenschutz.html` …) gehen wie gewohnt per Ordnervergleich hoch.
+- Neue Schutzprüfung für jeden Upload des ganzen Ordners: Die oberste Versionsüberschrift in `CHANGELOG.md` muss zur Branch-Version
+  passen (`## 0.5.1 …` ↔ `patch/0.5.1`, `## 0.6 …` ↔ `patch/0.6`). Sobald lokal 0.6-Arbeit liegt, lehnt das Skript Uploads auf
+  `patch/0.5.x` ab – der Browser-Zweig kann keinen 0.6-Inhalt bekommen.
+- Spätere Browser-Hotfixes (`patch/0.5.2` …) bleiben wie heute: nur `-Files` (+ `-Source` mit main-Fassung), weil der Ordner dann 0.6+ ist.
+- Etappe 0 selbst: Upload mit heutigem Skript per `-Branch patch/0.5.1 -Files …` (alle lokal geänderten Dokumente) – braucht keinen Umbau.
+
+**b) `-Release` nur aus `patch/0.5.x`:** neue Konstante `$browserLine = '0.5'`. `-Release` nimmt nur Branches
+`^patch/0\.5\.\d+$` (Tag `web-v0.5.Z` passend zur Branch-Version) und lehnt alles andere ab, auch ohne `-Branch` (Standard wäre
+`$devBranch` = `patch/0.6` → Abbruch mit Hinweis auf `-DesktopRelease`). Zusätzlich vor dem Merge: `G.VERSION` in `js/data/config.js`
+**auf dem Branch online** (Contents-API) muss der Tag-Version entsprechen, und der Vergleich darf keine Datei mit `CHANGELOG`-Kopf
+≠ 0.5.x enthalten. `-TagOnly` setzt nur noch `web-v…`-Tags auf `main`. `-Release -DryRun` zeigt weiter nur an.
+
+**c) Neuer Schalter `-DesktopRelease -Tag vX.Y[.Z]`** (nur nach „Patch hochladen“ + „Ja“, Agenten nie):
+1. Prüfungen (auch bei `-DryRun`): Repo fest `mimo` (nie `$oldRepo`; schließt sich mit `-Release`/`-TagOnly`/`-MovePage`/`-Files`/
+   `-Delete` aus); Branch = `$devBranch` bzw. `-Branch`, Muster `patch/…`, Version = Tag; Online-Stand des Branches = lokaler Ordner
+   (sonst „erst hochladen“); lokal `G.VERSION` = Tag, oberster `CHANGELOG`-Abschnitt = Version **mit Datum** (nicht „in Arbeit“);
+   `desktop/package.json` `version` = Tag als SemVer (`v0.6` → `0.6.0`); Tag und Release existieren noch nicht.
+2. Bauen lokal: in `desktop/` `npm ci`, dann `npx electron-builder --win nsis --publish never` → `desktop/dist/`
+   `MIMO-Setup-X.Y.Z.exe`, `…exe.blockmap`, `latest.yml` (Version darin muss passen). `dist/` wird nie hochgeladen (schon ausgeschlossen).
+3. Veröffentlichen: `gh release create vX.Y <3 Dateien> --repo maltebudach99-prog/mimo --target <Commit des Arbeitsbranches>
+   --title "MIMO X.Y" --notes-file <Abschnitt aus CHANGELOG.md> --prerelease`. `--target` immer angeben (sonst landet der Tag auf `main`).
+   Keine Schreibzugriffe auf `refs/heads/*` – `main` bleibt unberührt.
+4. Vorabversion: Updater und Download-Knopf (`/releases/latest`) sehen sie noch nicht. Der Nutzer lädt den Installer von der
+   Release-Seite und installiert wie ein Spieler. Erst danach `-DesktopRelease -Tag vX.Y -Promote` → `gh release edit vX.Y
+   --prerelease=false --latest` → ab jetzt bekommen alle das Update.
+5. `-DryRun`: nur Prüfungen, Dateiliste (falls `dist/` schon gebaut) und Release-Notizen anzeigen; kein Bau, kein gh-Schreibzugriff.
+
+**d) Wie `patch/0.6` die 0.5.1-Änderungen bekommt:** gar nicht getrennt – 0.5.1 wird zuerst fertig, der lokale Ordner geht danach
+nahtlos in 0.6 über. Nach Release 0.5.1: `$devBranch = 'patch/0.6'`, oberste CHANGELOG-Überschrift `## 0.6 (in Arbeit)`, erster
+normaler Upload bringt `patch/0.6` (heute 1 Doku-Commit vor `main`) inhaltlich auf den Stand 0.5.1 + 0.6 (das Skript vergleicht Inhalte,
+nicht Verläufe; `patch/0.6` wird nie gemergt). Browser-Hinweis und Knopf hängen an `data-platform="web"` bzw. `G.platform === 'web'`
+→ in der Desktop-Version unsichtbar. `download.html` liegt mit im Arbeitsbranch, wird von der Desktop-Version nie verlinkt und stört nicht
+(Pflege nur im Browser-Zweig; vor Steam 0.7 entscheiden, ob sie aus der Desktop-Linie verschwindet). Regel: Keine 0.6-Arbeit vor dem
+Release 0.5.1; muss doch ein Browser-Fix nachkommen, dann als `patch/0.5.2` mit `-Files -Source`.
+
+**e) Entwurf neuer Release-Regeln für CLAUDE.md** (erst nach Freigabe übernehmen):
+- Zwei Linien: **Browser** = `main` → mimofantasy.de, eingefroren auf 0.5.x, nur Hotfix-Branches `patch/0.5.x`, Tags `web-v0.5.Z`.
+  **Desktop** = Arbeitsbranch (`patch/0.6` …), nie nach `main`, Veröffentlichung nur als GitHub Release in `mimo`, Tags `vX.Y`.
+- Ablauf „Patch hochladen“ **Desktop**: 1. alle Tests; 2. `G.VERSION`, `desktop/package.json`, CHANGELOG/patchnotes (Datum);
+  3. Zusammenfassung → „Ja“; 4. `publish.ps1 -Message …` (Arbeitsbranch), `-DesktopRelease -Tag vX.Y -DryRun`, dann
+  `-DesktopRelease -Tag vX.Y` (Vorabversion); 5. Nutzer installiert vom Netz und spielt kurz; 6. `-DesktopRelease -Tag vX.Y -Promote`.
+- Ablauf „Patch hochladen“ **Browser-Hotfix**: wie bisher (Tests, Version, Zusammenfassung, „Ja“), dann `-Branch patch/0.5.Z -Files …
+  [-Source]`, `-Release -Branch patch/0.5.Z -Tag web-v0.5.Z [-DryRun zuerst]`; Fix auch in den Arbeitsbranch.
+- Ausnahme 0.5.1: erst Desktop (Vorabversion → Nutzer-Installation → Promote), dann Browser-Release `web-v0.5.1`.
+- Rollback **Browser** nur auf „zurückrollen“: Revert-Commit auf `main` zum letzten guten Tag (`web-v0.5.Z` bzw. `v0.5`), kein Force-Push.
+  Rollback **Desktop**: Ein installiertes Update lässt sich nicht zurückziehen. Fehlerhaftes Release sofort auf Vorabversion stellen
+  (`gh release edit --prerelease`, neue Installationen bekommen dann das vorige), dann Version mit **höherer** Nummer nachschieben.
+  Nie eine ältere Nummer neu veröffentlichen (Speicherformat könnte neuer sein), Tags/Releases nie löschen ohne Zustimmung.
+- `publish.ps1 -Release` von `patch/0.6`+ ist verboten (Skript lehnt ab); `-DesktopRelease` fasst `main` nie an.
+
+**Prüfung code-pruefer (09.12.2026) – ins Konzept übernommen, Pflicht für Etappe A:**
+1. **Heute schon offen:** `-Release` ohne `-Branch` nimmt `$devBranch` (`patch/0.6`) → 0.6 ginge live. Bis zum Umbau gilt: **kein
+   `-Release`**. Im Umbau: `-Branch` bei `-Release` Pflicht, nur `^patch/0\.5\.\d+$`.
+2. Tag-Prüfung: Regex `^(web-)?v\d+\.\d+(\.\d+)?$`; `-Release`/`-TagOnly` verlangen `web-`, `-DesktopRelease` verbietet es;
+   Tag/Branch-Vergleich nach `-replace '^web-v',''`.
+3. `-TagOnly` nur `web-v0.5.Z`, und `G.VERSION` auf `main` muss passen (sonst könnte ein Tag `v0.6` auf `main` den Desktop-Tag blockieren).
+4. `-DesktopRelease`: vorab (auch `-DryRun`) prüfen, dass weder Tag (`git/ref/tags`) noch Release (`gh release view`, auch Entwurf)
+   existiert – bei vorhandenem Tag ignoriert gh `--target`. `--target` immer als SHA, ≠ SHA von `main`; Branch ≠ `main`; `--repo` aus
+   fester Konstante, vor dem Aufruf `-eq 'maltebudach99-prog/mimo'` und `-ne $oldRepo`.
+5. **Schalter-Ausschluss ganz oben** (vor dem `-MovePage`-Block, der `$repo` umsetzt): höchstens einer von `-MovePage`, `-Release`,
+   `-TagOnly`, `-DesktopRelease`; `-Promote` nur mit `-DesktopRelease`; `-Source` nur mit `-Files`; sonst Abbruch. `-MovePage` nutzt eine
+   eigene Variable statt `$repo` zu überschreiben und verlangt `-Message`.
+6. **0.6-Inhalt auf `patch/0.5.x` (wahrscheinlichster Unfall):** Für jeden Upload auf `patch/0.5.*` – auch mit `-Files` – muss die Quelle
+   (`$srcRoot`) 0.5.x sein: oberste CHANGELOG-Überschrift 0.5.x **und** `desktop/package.json` 0.5.x (`G.VERSION` allein reicht nicht, es
+   bleibt bis zum Release auf dem alten Stand). Sonst bei `-Files` `-Source` Pflicht. Beim Release zusätzlich online `CHANGELOG.md` und
+   `config.js` des Branches prüfen. Ablaufregel: **erster Schritt von 0.6** ist die Überschrift `## 0.6 (in Arbeit)` (vor jedem Code).
+7. Jeder neue Schreibweg (`npm ci`, `electron-builder`, `gh release create/edit/upload`) in eigener `if (-not $DryRun)`-Klammer – besonders
+   `-Promote -DryRun`. Native gh-Aufrufe wie in `Invoke-Gh` behandeln (`Continue`, `$LASTEXITCODE`).
+Kann (mit umsetzen): Wiederaufnahme eines halb fertigen Desktop-Releases per `gh release upload --clobber` nur auf eigene Vorabversion
+mit passender Ziel-SHA; `-Promote` prüft vorher Anhänge (`.exe`, `.blockmap`, `latest.yml`), Version in `latest.yml` und Ziel-SHA;
+„nur online“-Dateien zählen bei `-DesktopRelease` als Abweichung.
+
 ## 11. Tests
 - Tests: alle Seiten in `tests/` im Browser öffnen (save, game, enemies, abilities, items, shop, quests, worlds, crafting, polish, release, patchnotes, classes, balance, talents, talentblocks, talenttrees) (oder headless mit Edge `--dump-dom`). Node.js ist nicht installiert. Headless mit `--virtual-time-budget` läuft `requestAnimationFrame` nicht (Loop per `loop._frame()` antreiben) und Web Audio kann hängen (Ton stumm schalten).
 
