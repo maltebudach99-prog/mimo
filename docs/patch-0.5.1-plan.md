@@ -370,7 +370,101 @@ Update-Hinweis"), docs/uebergabe.md aktualisieren, danach Ergebnis der Probe, Ä
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
-*Prompts für C und D folgen nach dem Bericht zu Etappe B Teil 2.*
+✔ **Etappe B Teil 2 erledigt 09.12.2026** (Commits 369e240, cf8fbfc).
+- **Probe bestanden:** `MIMO.exe` ist bitgleich mit `electron.exe` 45.6.1 und startet trotz Smart App Control. Nötig sind dafür die drei
+  Schalter `zip`, `signAndEditExecutable: false` und `asar: false` (NIE ÄNDERN, `publish.ps1` prüft sie).
+- **ZIP:** 137 MB, entpackt 313 MB.
+- **Test:** Spielstand erhalten, Verknüpfung angelegt, Update-Hinweis lokal getestet.
+- **Offen:** Start eines ZIPs, das aus dem Netz geladen wurde → Etappe D. Download-Seite → Etappe C.
+
+### Prompt Etappe C (in VS Code nach `/clear`)
+
+```text
+Lies docs/uebergabe.md und docs/patch-0.5.1-plan.md (Etappe C, Befund und „Neuer Weg“ bei Etappe B), sonst nichts auf Vorrat.
+Für diese Aufgabe zusätzlich: impressum.html, datenschutz.html (Aufbau/Stil), docs/technik.md Abschnitt 9 (Titelbildschirm,
+schmale Bildschirme, Touch/Controller) und Abschnitt 10 (-DesktopRelease, Anhänge).
+
+Etappe B ist abgenommen (in docs/uebergabe.md eintragen).
+
+Patch 0.5.1, Etappe C – Browser: Hinweis, Download-Seite, Rechtliches. Nichts veröffentlichen.
+1. Titelbildschirm, NUR im Browser (G.platform === 'web'), Entscheidung 4: beim ersten Start ein gut sichtbarer Hinweis
+   (Fenster): „Die Browser-Version bleibt dauerhaft auf Stand 0.5 spielbar. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen
+   Desktop-Version für Windows.“ + Knopf „Desktop-Version“ (öffnet download.html) + „Später“. Danach dauerhaft ein kleiner Knopf
+   „Desktop-Version“ im Titel. „Gesehen“ im vorhandenen Slice speichern (übersteht „Zurücksetzen“ wie patchnotes; Format bleibt 19,
+   speicher-waechter prüft). Auf Handy/Tablet statt Download-Aufforderung: „Nur für Windows-PC – auf dem Handy weiter hier spielen.“
+   Controller und Touch bedienbar, Texte über G.t(). In der Desktop-Version unsichtbar.
+2. Neue Seite download.html im Stil von impressum.html/datenschutz.html (mit Zurück zum Spiel), Inhalt verständlich für Spieler:
+   a) Was ist die Desktop-Version, warum (Browser bleibt 0.5, neue Inhalte nur Desktop, kostenlos).
+   b) Großer Download-Knopf. Am liebsten Direkt-Download über eine FESTE Adresse
+      (…/releases/latest/download/<fester Name>.zip) – dafür prüfen, ob der ZIP-Anhang zusätzlich bzw. stattdessen einen festen
+      Namen ohne Version bekommen kann (publish.ps1 und -Promote-Prüfung entsprechend); sonst Knopf auf …/releases/latest.
+      Daneben die SHA-256-Prüfsumme bzw. Verweis auf die .sha256.txt.
+   c) Schritt für Schritt: ZIP herunterladen → Rechtsklick „Alle extrahieren“ (nicht aus dem ZIP heraus starten!) → Ordner z. B.
+      nach C:\Spiele\MIMO → MIMO.exe starten → Frage nach Verknüpfungen. Falls Windows warnt („Der Computer wurde durch Windows
+      geschützt“): „Weitere Informationen → Trotzdem ausführen“ – Platz für ein Bild vorsehen, das Bild kommt in Etappe D.
+   d) Spielstand mitnehmen: im Browser „Spielstand exportieren → Als Datei herunterladen“, in der Desktop-Version „Spielstand
+      importieren → Datei wählen“. Hinweis: Umgekehrt (Desktop → Browser) geht es ab 0.6 nicht mehr.
+   e) Neue Version: Das Spiel meldet sie; neues ZIP laden und den alten Ordner ersetzen – Spielstände bleiben (liegen in %APPDATA%\MIMO).
+   f) Entfernen: Ordner löschen (Spielstände bleiben, Pfad nennen). Systemanforderungen: Windows 10/11, 64 Bit, ca. 350 MB frei.
+   g) Nur von mimofantasy.de oder GitHub (mimo) herunterladen.
+   Seite ohne Fremd-Einbindungen (keine externen Schriften/Skripte), schmale Bildschirme lesbar.
+3. Datenschutz: neuer Abschnitt „Desktop-Version“: Download über GitHub (GitHub Inc., wie bestehender Abschnitt); Abfrage nach neuen
+   Versionen beim Start an die GitHub-Schnittstelle (dabei IP-Adresse und Programmversion an GitHub), in den Einstellungen
+   abschaltbar, Rechtsgrundlage wie die übrigen Abschnitte; alles Weitere nur lokal in %APPDATA%\MIMO (Spielstand, Sicherungen,
+   Fenstereinstellungen), nichts wird übertragen, Ordner bleibt beim Löschen des Spiels liegen. „Stand“-Datum anpassen.
+   Impressum: Satz „gilt auch für die Desktop-Version“. Nichts erfinden, was das Programm nicht tut – vorher im Code prüfen.
+4. Verlinkung: Titel-Knopf und Hinweis → download.html; download.html verlinkt Impressum/Datenschutz; Mitwirkende/Fußzeile
+   wo passend. Die Desktop-Version öffnet download.html über den Update-Hinweis im normalen Browser (schon gebaut, Adresse prüfen).
+5. Patchnotes 0.5.1 (wortgleich): Neu – Desktop-Version zum Download; Hinweis im Browser; Download-Seite.
+6. Bilder Ausgaben/0.5.1-c-*.png (Hinweis-Fenster, kleiner Knopf, download.html Desktop + schmal, Handy-Hinweis) – vor dem
+   Bericht selbst öffnen und prüfen.
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Titel-Hinweis, download.html, Commits.
+- redakteur: alle Texte (Hinweis, download.html, Datenschutz) – klares, freundliches Deutsch; Patchnotes wortgleich.
+- art-director: Hinweis/Knopf und download.html im Stil, auch schmal.
+- speicher-waechter: „Gesehen“-Speicherung, Format 19.
+- code-pruefer: nur im Browser sichtbar, keine Fremd-Einbindungen, Links korrekt, publish.ps1-Änderung (fester Name) sicher.
+- tester: run-tests.ps1 -Only title,game,save,release,controls,i18n,patchnotes,slots
+
+Abschluss: Commit auf patch/0.5.1 (publish.ps1 -Message "0.5.1 Etappe C: Download-Hinweis, Download-Seite, Datenschutz"),
+docs/uebergabe.md aktualisieren, danach Änderungen und Testweg auflisten.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+✔ **Etappe C erledigt 09.12.2026** (wartet auf Abnahme): Browser-Hinweis + Knopf, `download.html` mit **Direkt-Download über den festen Anhang-Namen
+`MIMO-windows.zip`** (publish.ps1 `$desktopAsset`), Datenschutz Punkt 7 / Impressum. Abweichung vom Plan: Die Update-Abfrage sendet **keine**
+Programmversion (nur IP/Zeit, Kennung „MIMO-Desktop“) – so steht es im Datenschutz. Bild der Windows-Warnung: in `download.html` als
+verstecktes `<figure id="warning-picture" hidden>` vorbereitet (Etappe D: Bild ablegen, `hidden` entfernen).
+
+### Prompt Etappe D – „Patch hochladen“ 0.5.1 (in VS Code nach `/clear`, erst wenn C abgenommen ist; Rechner ruhig)
+
+```text
+Lies docs/uebergabe.md, CLAUDE.md (Release-Regeln, Ausnahme 0.5.1) und docs/patch-0.5.1-plan.md (Etappe D), sonst nichts auf Vorrat.
+
+Patch hochladen – Version 0.5.1 (Ausnahme laut CLAUDE.md: erst Desktop, dann Browser). Nach JEDEM Schritt mit Rückfrage an mich
+stehen bleiben, wo unten „warten“ steht.
+1. Alle Testseiten mit tests/run-tests.ps1 (ohne -Only), Ergebnis zeigen. Bei Fehlern abbrechen und melden.
+2. G.VERSION 0.5.1 + Datum in patchnotes.js und CHANGELOG.md (beides zusammen), desktop/package.json 0.5.1, Roadmap-Status.
+3. Zusammenfassung der Änderungen gegenüber Live (v0.5) für Spieler → warten auf mein „Ja“.
+4. Nach „Ja“: publish.ps1 -Message "0.5.1: Desktop-Version zum Download", dann publish.ps1 -DesktopRelease -Tag v0.5.1 -DryRun
+   (Ausgabe zeigen), dann publish.ps1 -DesktopRelease -Tag v0.5.1 (Vorabversion). Link zur Release-Seite nennen → warten.
+5. ICH lade das ZIP selbst von der GitHub-Release-Seite, entpacke und starte es (Smart App Control an). Du hilfst nur mit
+   Erklärungen. Falls eine Windows-Warnung kommt: Ich mache ein Bildschirmfoto für download.html. Zeigt sich ein Problem
+   (Sperre ohne „Trotzdem ausführen“): NICHT freigeben, Vorabversion stehen lassen, melden.
+6. Nach meinem OK: publish.ps1 -DesktopRelease -Tag v0.5.1 -Promote. Falls ich ein Warnungsbild geliefert habe: in download.html
+   einbauen (Upload auf patch/0.5.1, Tests title,patchnotes).
+7. Dann Browser: publish.ps1 -Release -Branch patch/0.5.1 -Tag web-v0.5.1 -DryRun (zeigen), danach ohne -DryRun. Prüfen:
+   mimofantasy.de zeigt 0.5.1, Hinweis erscheint, Download-Knopf lädt das ZIP, alter Spielstand lädt.
+8. Danach: $devBranch = 'patch/0.6', CHANGELOG/patchnotes „## 0.6 (in Arbeit)“ als ERSTER Schritt, CLAUDE.md/Übergabe/Roadmap
+   (0.5.1 ✔) aktualisieren, Upload auf patch/0.6. Prüfen, ob die reinen web-v…-Tags den Update-Hinweis stören (nein erwartet).
+
+Team: tester (alle Seiten), redakteur (Patchnotes vollständig, Datum, Release-Notizen), speicher-waechter (Format 19, alle Fixtures),
+code-pruefer (publish.ps1-Aufrufe vor dem Ausführen gegenlesen). Kein Agent ruft publish.ps1 auf – nur die Hauptsitzung nach meinem „Ja“.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller,
 Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.

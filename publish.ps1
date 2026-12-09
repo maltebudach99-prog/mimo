@@ -73,6 +73,9 @@ if ($MovePage -and -not $DryRun -and -not $PSBoundParameters.ContainsKey('Messag
 
 $repo = 'maltebudach99-prog/mimo'                # Spiel (Browser + Desktop-Releases)
 $desktopRepo = 'maltebudach99-prog/mimo'         # feste Konstante für GitHub Releases der Desktop-Version
+# Fester Name des ZIP-Anhangs (seit 0.5.1 Etappe C): download.html verlinkt …/releases/latest/download/MIMO-windows.zip – NIE ÄNDERN,
+# sonst führt der Download-Knopf ins Leere. Lokal heißt der Bau weiter MIMO-<SemVer>-windows.zip (desktop/dist).
+$desktopAsset = 'MIMO-windows.zip'
 $oldRepo = 'maltebudach99-prog/magierballerung'  # nur noch Umzugsseite (ohne Custom Domain!)
 $siteUrl = 'https://mimofantasy.de/'
 $liveBranch = 'main'
@@ -431,7 +434,7 @@ if ($DesktopRelease) {
     $problems = @()
     $names = @($existing.assets | ForEach-Object { $_.name })
     Write-Host "Release $Tag (Vorabversion), Anhänge: $($names -join ', ')"
-    $zipName = "MIMO-$semver-windows.zip"
+    $zipName = $desktopAsset # fester Name (Direkt-Download auf download.html)
     $shaName = "$zipName.sha256.txt"
     if ($names -cnotcontains $zipName) { $problems += "Anhang $zipName fehlt." }
     if ($names -cnotcontains $shaName) { $problems += "Anhang $shaName fehlt." }
@@ -526,7 +529,7 @@ if ($DesktopRelease) {
     foreach ($p in $problems) { Write-Host "  NICHT OK: $p" }
     throw "Abgebrochen: $($problems.Count) Prüfung(en) nicht bestanden – nichts gebaut, nichts veröffentlicht."
   }
-  if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. Würde bauen (npm ci, electron-builder ZIP, Prüfsumme) und $Tag als Vorabversion auf $($branchSha.Substring(0,7)) anlegen. Nichts gebaut, nichts veröffentlicht."; return }
+  if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. Würde bauen (npm ci, electron-builder ZIP, Prüfsumme) und $Tag mit den Anhängen $desktopAsset + $desktopAsset.sha256.txt als Vorabversion auf $($branchSha.Substring(0,7)) anlegen. Nichts gebaut, nichts veröffentlicht."; return }
 
   # Bauen (nur ohne -DryRun)
   if (-not $DryRun) {
@@ -549,7 +552,17 @@ if ($DesktopRelease) {
     $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText($shaFile, "$zipHash  $zipName`n", (New-Object Text.UTF8Encoding $false))
     Write-Host "SHA-256 ${zipName}: $zipHash ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB)"
-    $assets = @($zip, $shaFile)
+    # Anhänge mit festem Namen (gh nimmt den Dateinamen): Kopie in einen leeren Ordner unter $tmp, Prüfsumme auf den festen Namen
+    $upDir = Join-Path $tmp "upload-$Tag"
+    if (Test-Path $upDir) { Remove-Item -LiteralPath $upDir -Recurse -Force }
+    New-Item -ItemType Directory -Force $upDir | Out-Null
+    $upZip = Join-Path $upDir $desktopAsset
+    Copy-Item -LiteralPath $zip -Destination $upZip
+    if ((Get-FileHash -LiteralPath $upZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $zipHash) { throw 'Abgebrochen: Kopie des ZIPs weicht ab – nichts veröffentlicht.' }
+    $upSha = "$upZip.sha256.txt"
+    [IO.File]::WriteAllText($upSha, "$zipHash  $desktopAsset`n", (New-Object Text.UTF8Encoding $false))
+    Write-Host "Anhänge: $desktopAsset + $desktopAsset.sha256.txt (fester Name für den Direkt-Download)"
+    $assets = @($upZip, $upSha)
     $notesFile = Join-Path $tmp "notes-$Tag.md"
     [IO.File]::WriteAllText($notesFile, $notes, (New-Object Text.UTF8Encoding $false))
   }

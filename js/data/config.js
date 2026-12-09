@@ -11,6 +11,10 @@
   // Inhalte liefert der Betreiber selbst – keine Platzhalter veröffentlichen.
   G.legal = Object.freeze({ imprint: 'impressum.html', privacy: 'datenschutz.html', contact: 'kontakt.html' });
 
+  // Download-Seite der Desktop-Version (seit 0.5.1): Ziel von Hinweis und Knopf im Browser (js/ui/desktopHint.js). Relativ, damit sie
+  // auch lokal (file://) aufgeht; die Desktop-Version selbst öffnet fest https://mimofantasy.de/download.html (desktop/main.js).
+  G.downloadPage = 'download.html';
+
   G.config = Object.freeze({
     gameId: 'magierballerung', // interne Spiel-ID (Spielstände!) – bleibt trotz Umbenennung zu MIMO unverändert
     gameTitle: 'MIMO',

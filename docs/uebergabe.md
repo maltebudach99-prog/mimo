@@ -1,10 +1,35 @@
-# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe B fertig – Desktop als ZIP, wartet auf Abnahme)
+# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe C fertig – Browser-Hinweis + Download-Seite, wartet auf Abnahme)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, freigegeben), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
-## 0.5.1 Etappe B – FERTIG, wartet auf Abnahme (09.12.2026; Commits „… Teil 1 …“ 369e240 und „0.5.1 Etappe B Teil 2: ZIP mit unveränderter Electron-Datei, Update-Hinweis“)
+## 0.5.1 Etappe C – FERTIG, wartet auf Abnahme (09.12.2026, Commit „0.5.1 Etappe C: Download-Hinweis, Download-Seite, Datenschutz“)
+- **Browser-Hinweis** `js/ui/desktopHint.js` (`G.DesktopHint`, nur `G.platform === 'web'`): beim Öffnen des Titels einmal `confirmDialog`
+  („Desktop-Version für Windows“, Goldknopf „Desktop-Version“ / „Später“; Handy/Tablet = nur grober Zeiger: „Nur für Windows-PC …“,
+  „Weiterspielen“ / „Mehr erfahren“), nicht während eines Umzugs, in iframes (Testseiten) nur über `offer()`. Danach dauerhaft Titel-Knopf
+  `#title-desktop` (`data-platform="web"`, Symbol `menuDesktop`, Handy-Rasterzeile `m5` – teilt sie mit `#title-quit` der Desktop-Version)
+  → `G.downloadPage` = `download.html` (config.js) im neuen Tab. „Gesehen“ = Feld `desktopHint` im Slice `patchnotes` (fehlt → nicht gesehen,
+  true bleibt true, auch über `applyGlobal`; Format 19, speicher-waechter OK). Texte `desktopHint.*` (de.js).
+- **`download.html`** (neu): Warum Desktop, großer Knopf **Direkt-Download** `…/releases/latest/download/MIMO-windows.zip`, Schritte (Alle
+  extrahieren, C:\Spiele\MIMO, MIMO.exe, Verknüpfungen), Windows-Warnung „Weitere Informationen → Trotzdem ausführen“ + **verstecktes Bild**
+  `<figure id="warning-picture" hidden>` → in Etappe D `assets/download-windows-warnung.png` ablegen und `hidden` entfernen; Spielstand
+  mitnehmen, neue Version, Entfernen, Systemanforderungen, nur von mimofantasy.de/GitHub, Prüfsumme. Ohne Fremd-Einbindungen.
+- **`publish.ps1`:** fester Anhang-Name `$desktopAsset = 'MIMO-windows.zip'` (+ `.sha256.txt`). Lokal bleibt `desktop/dist/MIMO-<SemVer>-windows.zip`;
+  vor dem Upload Kopie nach `%TEMP%\mimo-publish\upload-<Tag>\` (Hash-Vergleich); `-Promote` prüft die festen Namen. Direkt-Link liefert 404,
+  bis das erste Release freigegeben ist (deshalb Reihenfolge Desktop → `-Promote` → Browser). Doku: technik.md 10, CLAUDE.md (Desktop-Zeile).
+- **Datenschutz** neuer Punkt 7 „Desktop-Version“ (Download über GitHub; Update-Abfrage api.github.com, nur IP/Zeit, Kennung „MIMO-Desktop“,
+  **keine Programmversion** – im Code geprüft, Plan hatte „Programmversion“ –, abschaltbar, lit. f; lokal %APPDATA%\MIMO; sonst keine
+  Verbindungen), Nummern 8–12 verschoben, Satz in Punkt 2 auf „Gerät“ erweitert, Stand 9. Dezember 2026. **Impressum:** Abschnitt „Desktop-Version“.
+- Patchnotes 0.5.1: 2 × Neu (Download-Seite, Hinweis im Browser), 1 × Verbesserungen (Datenschutz/Impressum), `short` neu.
+- Test „Desktop-Hinweis“ in `title.test` (Symbolzahl Titel jetzt 5). Tests 171/171 (title, game, save, release, controls, i18n, patchnotes, slots).
+  Bilder `Ausgaben/0.5.1-c-*.png` (Fenster, Knopf, Handy-Hinweis, Handy-Titel, download.html Desktop/schmal je oben + Mitte), selbst geprüft.
+- Team: code-pruefer kein Muss (Kann: alte Vorabversion mit versioniertem Namen würde bei -Promote „Unerwartete Anhänge“ melden – gibt es
+  nicht); speicher-waechter OK; art-director kein Muss (umgesetzt: kürzere Knopf-/Hinweistexte); redakteur 2 Muss im Datenschutz umgesetzt.
+- **Kann/offen:** graue Kleinzeile unter dem Download-Knopf etwas heller; `deserialize(null)` im Patchnotes-Slice robuster (war schon so).
+- **Nächster Schritt:** Abnahme durch den Nutzer (index.html lokal öffnen → Fenster, Knopf, download.html), dann Etappe D (Prompt im Plan).
+
+## 0.5.1 Etappe B – vom Nutzer abgenommen (09.12.2026; Commits „… Teil 1 …“ 369e240 und „0.5.1 Etappe B Teil 2: ZIP mit unveränderter Electron-Datei, Update-Hinweis“)
 - **Befund Teil 1:** Smart App Control (beim Nutzer an) blockiert den unsignierten NSIS-Installer und jede veränderte `MIMO.exe`
   (CodeIntegrity 3077, kein „Trotzdem ausführen“). **Entscheidung Nutzer 09.12.2026:** kostenlos, keine Signatur, SAC nicht ausschalten.
 - **Probe Teil 2 bestanden:** electron-builder `win.target zip`, `signAndEditExecutable: false`, **`asar: false`** (mit asar schreibt

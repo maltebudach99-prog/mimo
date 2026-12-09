@@ -132,8 +132,8 @@
       G.icons.canvas('sword', 60, '#ff7ad9');
       assert(G.icons.stats.renders === before, 'Cache greift nicht');
       assert(!G.icons.canvas('gibtsNicht', 64), 'unbekanntes Symbol');
-      // sichtbare Knöpfe; „Spiel beenden“ (data-platform="desktop") ist im Browser versteckt
-      assert(doc.querySelectorAll('#title-nav .title-menu:not(.hidden) > canvas.icon').length === 4, 'Menü-Symbole');
+      // sichtbare Knöpfe; „Spiel beenden“ (data-platform="desktop") ist im Browser versteckt, „Desktop-Version“ (web, 0.5.1) sichtbar
+      assert(doc.querySelectorAll('#title-nav .title-menu:not(.hidden) > canvas.icon').length === 5, 'Menü-Symbole');
       assert(doc.querySelector('#title-quit > canvas.icon') && doc.getElementById('title-quit').classList.contains('hidden'), 'Beenden nur in der Desktop-Version');
       assert(!/\p{Extended_Pictographic}/u.test($('title-nav').textContent), 'Emoji im Menü');
     });
@@ -585,6 +585,62 @@
       }
       assert(worst >= 4.5 && fonts.size === 1, `Kontrast ${worst.toFixed(1)}, Schriften: ${[...fonts].join(' | ')}`);
       return `kleinster Kontrast ${worst.toFixed(1)} : 1`;
+    });
+
+    await test('Desktop-Hinweis (0.5.1, nur Browser): einmal als Fenster, danach Knopf; „gesehen“ im Gerätestand', async () => {
+      assert(G.platform === 'web' && !$('title-desktop').classList.contains('hidden') && $('title-quit').classList.contains('hidden'), 'Knopf nur im Browser');
+      const opened = [];
+      const realOpen = W.open;
+      W.open = (url) => { opened.push(url); return null; };
+      try {
+        const slot1 = localStorage.getItem(K(1).storageKey);
+        g.patchNotes.desktopHint = false;
+        g.desktopHint.autoOffer(); // Testseite = iframe → kein automatisches Fenster über den Titel-Tests
+        assert(!G.confirmDialog.isOpen(), 'automatisch im iframe');
+        let p = g.desktopHint.offer();
+        await wait(20);
+        assert(G.confirmDialog.isOpen() && $('confirm-title').textContent === G.t('desktopHint.title'), 'Fenster');
+        assert($('confirm-text').textContent.includes('0.6') && $('confirm-text').textContent.includes(G.t('desktopHint.pc')), 'Text PC');
+        assert($('confirm-ok').classList.contains('primary') && $('confirm-ok').textContent === G.t('desktopHint.open') && doc.activeElement === $('confirm-cancel'), 'Knöpfe');
+        key('Escape'); // Zurück (Tastatur/Controller) = „Später“
+        assert(await p === false && g.patchNotes.desktopHint === true && opened.length === 0, 'Später');
+        const dev = JSON.parse(localStorage.getItem(C.globalKey)).data;
+        assert(dev.patchnotes.desktopHint === true && dev.patchnotes.lastSeen === G.VERSION, 'Gerätestand ' + JSON.stringify(dev.patchnotes));
+        assert(localStorage.getItem(K(1).storageKey) === slot1, 'Platz verändert');
+        assert(await g.desktopHint.offer() === null && !G.confirmDialog.isOpen(), 'zweites Mal gefragt');
+        $('title-desktop').click();
+        assert(opened.length === 1 && opened[0] === G.downloadPage && G.downloadPage === 'download.html', 'Knopf: ' + opened.join());
+        // Handy/Tablet: keine Download-Aufforderung
+        g.desktopHint.handheld = () => true;
+        g.patchNotes.desktopHint = false;
+        p = g.desktopHint.offer();
+        await wait(20);
+        assert($('confirm-text').textContent.includes(G.t('desktopHint.handheld')) && !$('confirm-text').textContent.includes(G.t('desktopHint.pc')), 'Text Handy');
+        assert(!$('confirm-ok').classList.contains('primary') && $('confirm-ok').textContent === G.t('desktopHint.more') && $('confirm-cancel').textContent === G.t('desktopHint.stay'), 'Knöpfe Handy');
+        $('confirm-ok').click();
+        assert(await p === true && opened.length === 2 && g.patchNotes.desktopHint === true, 'Mehr erfahren');
+        // Verdrängt von einer anderen Abfrage → nicht gesehen, kommt beim nächsten Titel wieder
+        g.patchNotes.desktopHint = false;
+        p = g.desktopHint.offer();
+        await wait(20);
+        const other = G.confirmDialog({ title: 'x', text: 'y', confirmLabel: 'z' });
+        assert(await p === null && g.patchNotes.desktopHint === false, 'verdrängt');
+        G.confirmDialog.cancel();
+        await other;
+        g.patchNotes.desktopHint = true;
+      } finally {
+        W.open = realOpen;
+        delete g.desktopHint.handheld;
+      }
+      // Speicherform: fehlt in alten Ständen → nicht gesehen; einmal gesehen bleibt gesehen (Format bleibt 19)
+      const s = new G.PatchNotesSystem({ data: G.patchNotes, currentVersion: G.VERSION });
+      s.deserialize({ lastSeen: '0.4' });
+      assert(s.desktopHint === false && s.serialize().desktopHint === false, 'alter Stand');
+      s.deserialize({ lastSeen: '0.4', desktopHint: 'ja' });
+      assert(s.desktopHint === false, 'ungültiger Wert übernommen');
+      s.applyGlobal({ lastSeen: '0.4', desktopHint: true }, { adopt: true });
+      s.deserialize({ lastSeen: '0.4' });
+      assert(s.desktopHint === true && s.serialize().desktopHint === true, 'gesehen ging verloren');
     });
 
     await test('Spielen lädt den gewählten Platz; „Zum Titelbildschirm“ speichert und lädt neu', async () => {

@@ -1275,7 +1275,17 @@
   if (transferPayload) title.receiveTransfer(transferPayload);
   // Desktop (entpackt): beim ersten Start Verknüpfungen anbieten; ein inzwischen gemeldeter Versionshinweis kommt danach
   if (G.desktop) G.desktop.offerShortcuts().then(() => updateNotice.offer());
+  // Browser: Hinweis auf die Desktop-Version einmal als Fenster (nicht während eines Umzugs), danach nur der Knopf im Titel.
+  // „Gesehen“ im Gerätestand (Patchnotes-Slice) – „Zum Titelbildschirm“ lädt die Seite neu, dort greift wieder autoOffer().
+  const desktopHint = new G.DesktopHint({
+    patchNotes,
+    onSeen: () => {
+      if (title.isOpen) slots.updateGlobal({ patchnotes: patchNotes.serializeGlobal() });
+      else saveManager.save('patchnotes');
+    },
+  });
+  if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

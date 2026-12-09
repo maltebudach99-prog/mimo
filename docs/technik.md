@@ -232,6 +232,17 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   einmal pro Start (Einstellung `autoUpdate`, Standard an) `api.github.com/repos/maltebudach99-prog/mimo/releases/latest` in eigener Session
   ab (nie Vorabversionen/Entwürfe); ist der Tag neuer als `app.getVersion()`, Hinweis per `js/ui/updateNotice.js` (nur Titel/Pausenmenü) mit
   Knopf zur festen Seite `https://mimofantasy.de/download.html` im Standardbrowser. Kein Download, keine Installation durch das Spiel.
+  **Anhang mit festem Namen (seit 0.5.1 Etappe C, NIE ÄNDERN):** Auf GitHub heißt das ZIP immer `MIMO-windows.zip` (+ `MIMO-windows.zip.sha256.txt`,
+  `$desktopAsset` in `publish.ps1`), damit `download.html` direkt über `…/releases/latest/download/MIMO-windows.zip` lädt (GitHub leitet
+  immer auf das neueste freigegebene Release um, nie auf Vorabversionen). Lokal bleibt der Bau `desktop/dist/MIMO-<SemVer>-windows.zip`.
+- **Download-Seite und Browser-Hinweis (seit 0.5.1 Etappe C):** `download.html` (Stil wie Impressum/Datenschutz, ohne Fremd-Einbindungen;
+  Bild der Windows-Warnung als `<figure id="warning-picture" hidden>` vorbereitet → `assets/download-windows-warnung.png` ablegen, `hidden`
+  entfernen). Im Browser `js/ui/desktopHint.js` (`G.DesktopHint`, nur `G.platform === 'web'`): einmal ein `confirmDialog` beim Öffnen des
+  Titels (nicht während eines Umzugs; in iframes – Testseiten – nur über `offer()`), danach dauerhaft der Titel-Knopf `#title-desktop`
+  (`data-platform="web"`, Symbol `menuDesktop`, auf dem Handy Rasterzeile `m5` wie `#title-quit` der Desktop-Version) → `G.downloadPage`
+  (`config.js`, relativ). Handy/Tablet (nur grober Zeiger, kein feiner): Text „nur für Windows-PC“ statt Download-Aufforderung.
+  „Gesehen“ = `patchNotes.desktopHint` im Slice `patchnotes` (fehlt → nicht gesehen, einmal true bleibt true, auch über `applyGlobal`;
+  Format 19 unverändert), auf dem Titel über `slots.updateGlobal`.
 - Spielstand-Export (ab 0.3): immer über `saveManager.exportString()` (Format 2 „MBSAVE2:“, Prüfsumme, `summary` aus der Option `summarize` in main.js). Import erst `inspectImport()` (wirft `SaveError`, ändert nichts), dann `importInspected()` – sichert vorher den aktuellen Stand. Alte Formate nie entfernen.
 
 ### Release-Modell ab 0.5.1 – Anleitung (gebaut in 0.5.1 Etappe A, 09.12.2026)
@@ -268,7 +279,7 @@ Speichersystem → Etappe C).
 | `-Release -Branch patch/0.5.Z -Tag web-v0.5.Z` | Hotfix-Branch → `main` (Merge genau des geprüften Commits) + Tag | `-Branch` Pflicht, nur `patch/0.5.Z`; online auf dem Branch: `G.VERSION` = Tag, CHANGELOG und `package.json` 0.5.x; Tag existiert noch nicht. `-DryRun` zeigt Dateiliste und alle Prüfergebnisse |
 | `-TagOnly -Tag web-v0.5.Z` | nur Tag auf `main` | nur `web-v0.5.Z`; `G.VERSION` auf `main` = Tag |
 | `-DesktopRelease -Tag vX.Y` | ZIP bauen, GitHub Release als **Vorabversion** | siehe unten |
-| `-DesktopRelease -Tag vX.Y -Promote` | Vorabversion → für alle freigeben (`--prerelease=false --latest`) | genau zwei Anhänge `MIMO-<SemVer>-windows.zip` + `.sha256.txt` (Form `<sha256>  <zip>`, passt zum SHA-256 des Anhangs); Tag zeigt nicht auf `main`, Ziel-SHA = Tag |
+| `-DesktopRelease -Tag vX.Y -Promote` | Vorabversion → für alle freigeben (`--prerelease=false --latest`) | genau zwei Anhänge `MIMO-windows.zip` + `MIMO-windows.zip.sha256.txt` (fester Name, Form `<sha256>  MIMO-windows.zip`, passt zum SHA-256 des Anhangs); Tag zeigt nicht auf `main`, Ziel-SHA = Tag |
 | `-FetchMain <Ordner> [-Tag web-v0.5.Z \| v0.5]` | Live-Stand (oder Browser-Tag) in einen leeren Ordner **außerhalb** des Projekts laden – nur lesen | Ordner außerhalb, leer (überschreibt nie etwas); keine Desktop-Tags |
 | `-MovePage -Message "..."` | Umzugsseite im alten Repository | neue Seite per HTTPS erreichbar, keine CNAME im alten Repository; `-DryRun` zeigt „gleich/geändert“ |
 
@@ -292,7 +303,9 @@ Speichersystem → Etappe C).
 2. Bauen (nur ohne `-DryRun`): in `desktop/` `npm ci`, dann `npx --no-install electron-builder --win zip --publish never` →
    `desktop/dist/MIMO-<SemVer>-windows.zip` (Name ohne Leerzeichen). Abbruch, wenn `dist/win-unpacked/MIMO.exe` nicht bitgleich mit
    `node_modules/electron/dist/electron.exe` ist. Dann `<zip>.sha256.txt` (`<sha256>  <zip>`). `dist/` wird nie hochgeladen.
-3. Veröffentlichen (nur ohne `-DryRun`): `gh release create vX.Y <zip> <zip>.sha256.txt --repo maltebudach99-prog/mimo
+   Für den Upload: Kopie nach `%TEMP%\mimo-publish\upload-vX.Y\MIMO-windows.zip` (Hash-Vergleich) + `MIMO-windows.zip.sha256.txt`
+   (`<sha256>  MIMO-windows.zip`) – fester Anhang-Name für den Direkt-Download.
+3. Veröffentlichen (nur ohne `-DryRun`): `gh release create vX.Y MIMO-windows.zip MIMO-windows.zip.sha256.txt --repo maltebudach99-prog/mimo
    --target <SHA des Branches> --title "MIMO X.Y" --notes-file <CHANGELOG-Abschnitt> --prerelease`. Vorher erneut: Branch-SHA
    unverändert, Repository richtig. Keine Schreibzugriffe auf `refs/heads/*` – `main` bleibt unberührt.
 4. Der Nutzer lädt das ZIP von der Release-Seite, entpackt es wie ein Spieler (mit eingeschaltetem Smart App Control) und spielt kurz; danach `-Promote`.
