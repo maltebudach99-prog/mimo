@@ -243,7 +243,7 @@
           if (G.desktop) G.desktop.toggleFullscreen();
           break;
         case 'quit':
-          if (G.desktop) { this.save.save('close'); G.desktop.quit(); }
+          if (G.desktop) await G.desktop.confirmQuit(() => this.save.save('close'));
           break;
       }
     }

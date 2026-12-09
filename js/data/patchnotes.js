@@ -11,7 +11,17 @@
       version: '0.5.1',
       date: null,
       title: 'Desktop-Version',
-      sections: {},
+      short: ['Desktop-Version für Windows', 'Installer ohne Administratorrechte', 'Automatische Updates mit Sicherung'],
+      sections: {
+        Neu: [
+          'Desktop-Version für Windows mit Installer: Die Installation braucht keine Administratorrechte und legt eine Verknüpfung auf dem Desktop und im Startmenü an. Deine Spielstände bleiben bei der Deinstallation erhalten.',
+          'Automatische Updates (Desktop-Version): Neue Versionen werden im Hintergrund geladen. Vor dem Neustart fragt MIMO nach und legt vorher automatisch eine Sicherungsdatei an. Abschaltbar unter Einstellungen: „Automatisch nach Updates suchen“.',
+        ],
+        Verbesserungen: [
+          'Desktop-Version: Vor „Spiel beenden“ fragt MIMO nach. Fenstergröße, Fensterposition und Vollbild werden gemerkt.',
+          'Desktop-Version: Unter Mitwirkende werden Electron und Chromium genannt.',
+        ],
+      },
     },
     {
       version: '0.5',

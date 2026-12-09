@@ -274,6 +274,7 @@
     'settings.aimAssist': 'Controller: Zielhilfe',
     'settings.vibration': 'Controller: Vibration',
     'settings.deadzone': 'Controller: Totzone der Sticks',
+    'settings.autoUpdate': 'Automatisch nach Updates suchen', // nur Desktop-Version
     'bindings.title': 'Steuerung belegen',
     'bindings.keys': 'Tastatur',
     'bindings.pad': 'Controller',
@@ -590,6 +591,15 @@
     // Nur Desktop-Version (js/core/platform.js)
     'desktop.quit': 'Spiel beenden',
     'desktop.fullscreen': 'Vollbild an/aus',
+    'desktop.quitTitle': 'Spiel beenden?',
+    'desktop.quitText': 'Dein Fortschritt wird gespeichert. Möchtest du MIMO wirklich beenden?',
+    'desktop.quitOk': 'Beenden',
+    // Updates der Desktop-Version (0.5.1, js/ui/updateNotice.js)
+    'desktop.updateTitle': 'Update bereit',
+    'desktop.updateText': 'Version {version} ist heruntergeladen. Beim Neustart speichert MIMO deinen Fortschritt und legt vorher eine Sicherungsdatei an.',
+    'desktop.updateNow': 'Jetzt neu starten',
+    'desktop.updateLater': 'Beim Beenden installieren',
+    'desktop.updateOnQuit': 'Das Update wird beim Beenden von MIMO installiert.',
     'title.tagline': 'FANTASY-SURVIVAL',
     'title.saves': 'Spielstände',
     'title.manage': 'Spielstände verwalten',

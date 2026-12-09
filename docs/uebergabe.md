@@ -4,7 +4,21 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, freigegeben), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
-## 0.5.1 Etappe A – FERTIG (09.12.2026, Commit „0.5.1 Etappe A: publish.ps1 Release-Modell Browser/Desktop“)
+## 0.5.1 Etappe B – IN ARBEIT, angehalten bei Punkt 6 (09.12.2026, noch kein Commit)
+- Gebaut: electron-builder 26.18.0 + electron-updater 6.8.11 (`desktop/package.json` 0.5.1, appId `de.mimofantasy.mimo`, productName
+  `MIMO`, nsis oneClick/perMachine false, `MIMO-Setup-${version}.exe`, Spiel in `resources/game`, nur de/en-US, publish github mimo).
+  `desktop/main.js`: GAME_DIR gepackt `resources/game`, Fensterzustand `userData/fenster.json`, Updater nur im Hauptprozess (Prüfung
+  erst nach Meldung der Einstellung, allowPrerelease false, Sicherung `platz-N.vor-update.mbsave`, `update.log`). Spiel: Rückfrage
+  vor Beenden (`G.desktop.confirmQuit`), `js/ui/updateNotice.js` (confirmDialog nur auf Titel/Pausenmenü), Einstellung `autoUpdate`
+  (Format bleibt 19), Mitwirkende Electron/Chromium (nur Desktop). Patchnotes 0.5.1 (redakteur). `publish.ps1`: ein Wiederholungsversuch beim Bau.
+- Tests 170/170 (game, save, release, title, controls, slots, i18n, patchnotes). Team: code-pruefer/speicher-waechter kein Muss,
+  art-director kein Muss (Soll: Hauptaktion gold). Bilder `Ausgaben/0.5.1-b-{update,quit,settings,credits}.png` (Testprofil).
+- **Blocker:** Smart App Control ist auf dem Rechner des Nutzers an → unsignierter Installer und `MIMO.exe` werden blockiert
+  (CodeIntegrity 3077). Installation/Update-Test (Punkt 6) nicht möglich. Entscheidung des Nutzers nötig (Signatur o. Ä.).
+- Sicherung des echten Desktop-Spielstands: `Ausgaben/0.5.1-b-sicherung-appdata-MIMO/` (+ Test-Verknüpfung `MIMO.lnk`).
+  Test-Version wurde mit Erlaubnis geschlossen (Sicherung frisch geschrieben 19:47). Nichts installiert.
+
+## 0.5.1 Etappe A – vom Nutzer abgenommen (09.12.2026, Commit „0.5.1 Etappe A: publish.ps1 Release-Modell Browser/Desktop“)
 - Konzept a–e vom Nutzer freigegeben und gebaut. **`publish.ps1`:** `$devBranch = 'patch/0.5.1'`, `$browserLine = '0.5'`. Schalter-Ausschluss ganz
   oben; `-Release` nur mit `-Branch patch/0.5.Z` + Tag `web-v0.5.Z` (prüft online G.VERSION/CHANGELOG/package.json; Arbeitsbranch nur, wenn
   Desktop-Release `v<Version>` freigegeben ist und auf demselben Commit steht); `-TagOnly` nur `web-v0.5.Z`; Versionsschutz der Quelle für

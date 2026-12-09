@@ -1230,11 +1230,18 @@
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('button, .chip, label.button')) audio.play('menuClick');
   }, true);
+  // Desktop-Version: Update-Hinweis nur in ruhigen Momenten (Titelbildschirm oder Pausenmenü), nie mitten im Kampf
+  const updateNotice = new G.UpdateNotice({
+    canAsk: () => (title !== null && title.isOpen) || saveMenu.isOpen,
+    beforeInstall: () => saveManager.save('update'), // schreibt auch die Sicherungsdatei sofort (platform.js)
+  });
+  if (G.desktop) G.desktop.onUpdateReady((version) => updateNotice.ready(version));
   const overlayObserver = new MutationObserver((records) => {
     for (const r of records) {
       const el = r.target;
       if (el.classList.contains('overlay') && !el.classList.contains('hidden') && r.oldValue && r.oldValue.includes('hidden')) {
         audio.play('menuOpen');
+        if (G.desktop && el === saveMenu.root) updateNotice.offer();
         break;
       }
     }
@@ -1248,6 +1255,11 @@
   if (device && device.patchnotes) patchNotes.deserialize(device.patchnotes);
   patchNotes.markNewPlayer();
   applySettings();
+  if (G.desktop) {
+    // Erst jetzt melden: der Gerätestand ist gelesen (deserialize ruft applySettings je Schlüssel). Geprüft wird nur, wenn an.
+    G.desktop.setAutoUpdate(settings.get('autoUpdate'));
+    settings.onChange((key, value) => { if (key === 'autoUpdate') G.desktop.setAutoUpdate(value); });
+  }
   title = new G.TitleScreen({
     slots,
     settings,
@@ -1266,5 +1278,5 @@
   if (transferPayload) title.receiveTransfer(transferPayload);
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice };
 })();

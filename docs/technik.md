@@ -217,6 +217,9 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   bzw. `"web"` zeigt `G.applyPlatform()` nur dort. Sicherungsdatei über das Ereignis `saved` → `exportString()` nach
   `<userData>/Sicherungen/platz-N.mbsave` (kein zweites Format). Prüfschalter nur ungepackt (`--profil` immer setzen, sonst wird der
   echte Desktop-Spielstand benutzt). `publish.ps1` überspringt `node_modules`/`dist`/`out` in jeder Tiefe.
+  **NIE ÄNDERN (seit 0.5.1):** `appId` = `de.mimofantasy.mimo` und `productName` = `MIMO` in `desktop/package.json` (oben und unter
+  `build`). Daraus entstehen der Benutzerordner `%APPDATA%\MIMO` (localStorage = Spielstände, Sicherungen) und die Zuordnung von
+  Updates/Verknüpfungen – eine Änderung ließe alle Desktop-Spieler ohne Spielstand starten.
 - Spielstand-Export (ab 0.3): immer über `saveManager.exportString()` (Format 2 „MBSAVE2:“, Prüfsumme, `summary` aus der Option `summarize` in main.js). Import erst `inspectImport()` (wirft `SaveError`, ändert nichts), dann `importInspected()` – sichert vorher den aktuellen Stand. Alte Formate nie entfernen.
 
 ### Release-Modell ab 0.5.1 – Anleitung (gebaut in 0.5.1 Etappe A, 09.12.2026)

@@ -136,6 +136,7 @@
           <label class="setting-row setting-check"><span data-i18n="settings.aimAssist">Controller: Zielhilfe</span><input type="checkbox" data-setting="aimAssist"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.vibration">Controller: Vibration</span><input type="checkbox" data-setting="vibration"></label>
           <label class="setting-row"><span data-i18n="settings.deadzone">Controller: Totzone der Sticks</span><input type="range" min="5" max="50" step="5" data-setting="deadzone"><output data-for="deadzone"></output></label>
+          <label class="setting-row setting-check hidden" data-platform="desktop"><span data-i18n="settings.autoUpdate">Automatisch nach Updates suchen</span><input type="checkbox" data-setting="autoUpdate"></label>
         </div>
         <button type="button" data-action="show-bindings" data-i18n="bindings.title">Steuerung belegen</button>
         <p class="muted small" data-i18n="settings.note">Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.</p>
@@ -476,6 +477,7 @@
   <script src="js/ui/icons.js"></script>
   <script src="js/ui/toast.js"></script>
   <script src="js/ui/confirmDialog.js"></script>
+  <script src="js/ui/updateNotice.js"></script>
   <script src="js/ui/ultimateNotice.js"></script>
   <script src="js/ui/ultimatePortrait.js"></script>
   <script src="js/ui/hud.js"></script>

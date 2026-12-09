@@ -11,8 +11,9 @@
 
   // Sicherungsdatei: höchstens alle 60 s bei Autosaves; bewusstes Speichern, Schließen, Ausblenden, Klassenwahl sofort
   const BACKUP_GAP_MS = 60000;
-  const IMMEDIATE = { manual: true, close: true, hidden: true, class: true, import: true };
+  const IMMEDIATE = { manual: true, close: true, hidden: true, class: true, import: true, update: true };
   let lastBackup = 0;
+  let lastAuto = null; // zuletzt gemeldete Update-Einstellung (applySettings läuft bei jeder Änderung)
 
   G.desktop = bridge
     ? {
@@ -27,6 +28,29 @@
           const ok = bridge.writeBackup(slot, text);
           if (ok) lastBackup = now; // nach einem Fehler beim nächsten Speichern erneut versuchen
           return ok;
+        },
+        // Rückfrage vor dem Beenden (Titel und Pausenmenü); beforeQuit speichert. Gegen Fehlklicks, verloren geht nichts.
+        async confirmQuit(beforeQuit) {
+          const ok = await G.confirmDialog({ title: G.t('desktop.quitTitle'), text: G.t('desktop.quitText'), confirmLabel: G.t('desktop.quitOk'), danger: false });
+          if (!ok) return false;
+          if (beforeQuit) beforeQuit();
+          bridge.quit();
+          return true;
+        },
+        // Updates (seit 0.5.1): Einstellung „Automatisch nach Updates suchen“ an den Hauptprozess, der prüft und lädt
+        setAutoUpdate(on) {
+          if (!bridge.updates || lastAuto === !!on) return;
+          lastAuto = !!on;
+          bridge.updates.setAuto(lastAuto);
+        },
+        onUpdateReady(callback) {
+          if (bridge.updates) bridge.updates.onReady(callback);
+        },
+        // beforeInstall speichert (Grund 'update' → Sicherungsdatei sofort); der Hauptprozess kopiert sie und installiert
+        installUpdate(beforeInstall) {
+          if (!bridge.updates) return;
+          if (beforeInstall) beforeInstall();
+          bridge.updates.installNow();
         },
       }
     : null;

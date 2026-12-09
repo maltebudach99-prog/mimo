@@ -243,7 +243,134 @@ docs/uebergabe.md aktualisieren, danach die DryRun-Ergebnisse als Tabelle (Aufru
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
-*Prompts für B–D folgen nach dem Bericht zu Etappe A.*
+✔ **Etappe A erledigt 09.12.2026** (Commit 4724714): `publish.ps1` umgebaut und `-FetchMain` neu. Alle 24 Proben im Probemodus verhielten
+sich wie erwartet: Jeder Weg, der Live, die Umzugsseite oder das alte Repo treffen könnte, wird abgelehnt.
+Release-Regeln in `CLAUDE.md` übernommen.
+Offen für D: Prüfen, ob reine `web-v…`-Tags den Updater stören. Laut Berater ist das Risiko gering, weil electron-updater ohne
+Vorabversionen nur `releases/latest` liest. Beim ersten echten Release trotzdem prüfen.
+
+### Prompt Etappe B (in VS Code nach `/clear`)
+
+```text
+Lies docs/uebergabe.md, docs/patch-0.5.1-plan.md (Etappe B und Abschnitt „Entscheidungen“) und docs/desktop-test-0.5.md
+(Abschnitt „Für den Download-Schritt 0.5.1“), sonst nichts auf Vorrat. Für diese Aufgabe zusätzlich: desktop/ (main.js, preload.js,
+package.json), docs/technik.md Abschnitt 9 (Einstellungen) und 10 (-DesktopRelease-Prüfungen), js/save/ nur Export/Sicherung.
+
+Etappe A ist abgenommen (in docs/uebergabe.md eintragen). Bis Etappe D: kein „Patch hochladen“, kein Release.
+
+Patch 0.5.1, Etappe B – Installer, Updater, Desktop-Feinschliff. Nichts veröffentlichen (electron-builder nur mit --publish never).
+1. electron-builder (devDependency) + Konfiguration nsis nach Entscheidung 2: Installation nur für den aktuellen Benutzer ohne
+   Admin (perMachine false, oneClick, kein Ordner-Wählen), Desktop- und Startmenü-Verknüpfung „MIMO“ mit desktop/icon.ico,
+   deleteAppDataOnUninstall false, nur Sprachen de + en-US, Installer-Name ohne Leerzeichen (MIMO-Setup-${version}.exe,
+   passend zu den Prüfungen in publish.ps1). appId fest „de.mimofantasy.mimo“ und productName „MIMO“ – beides in docs/technik.md
+   als NIE ÄNDERN vermerken. Spieldateien (index.html, css, js, assets; vendor nur falls nötig) ins Paket, GAME_DIR gepackt =
+   process.resourcesPath, ungepackt weiter „..“. desktop/package.json version 0.5.1 (G.VERSION bleibt bis zum Release 0.5).
+2. Speicherort darf sich NICHT ändern: Prüfen, dass die installierte Version denselben Benutzerordner (%APPDATA%\MIMO) und
+   denselben Browser-Speicher nutzt wie die bisherige Test-Version per Verknüpfung – mein Spielstand aus dem Test muss in der
+   installierten Version da sein. Falls nicht: stehen bleiben und melden, nichts migrieren ohne mein OK.
+3. electron-updater nach Entscheidung 3: Prüfung beim Start (nur im Hauptprozess, das Spiel bleibt ohne Netz), Vorabversionen
+   ignorieren, Download im Hintergrund, im Spiel Hinweis „Update bereit“ mit „Jetzt neu starten“ / „Beim Beenden installieren“
+   (G.t(), nie mitten im Kampf aufdrängen), vor der Installation automatisch Sicherungsdatei des Spielstands. Neue Einstellung
+   „Automatisch nach Updates suchen“ (Standard an, nur in der Desktop-Version sichtbar, Settings-Slice, Speicherformat bleibt 19).
+4. Rückfrage vor „Spiel beenden“ (Desktop), Fenstergröße/-position/Vollbild merken (in userData, nicht im Spielstand).
+5. Lizenzen: Electron/Chromium-Lizenzdateien bleiben im Paket; Mitwirkende im Spiel um „Electron (MIT), Chromium“ ergänzen.
+6. Test auf meinem Rechner (keine öffentlichen Uploads): Installer bauen, installieren, starten, spielen, .mbsave importieren,
+   deinstallieren → Spielstand bleibt, neu installieren → Spielstand da. Update-Test LOKAL: Version 0.5.1-test1 installieren und
+   auf 0.5.1-test2 aktualisieren über eine lokale Quelle (z. B. generic-Provider auf lokalen Ordner/Server, nur für den Test,
+   danach entfernen) – Hinweis im Spiel, Sicherungsdatei, Neustart, Spielstand erhalten. Danach die Test-Installation entfernen.
+   Hinweis: Lokal gebaute Installer zeigen keine SmartScreen-Warnung – die Bilder dafür kommen in Etappe D nach dem Download.
+7. Bericht: Installer-Größe, installierte Größe, Ablauf mit Bildern Ausgaben/0.5.1-b-*.png (Installation, Update-Hinweis,
+   Rückfrage Beenden, Einstellung). Am Ende eine fertige Installer-Datei in desktop/dist/ lassen, damit ich selbst installieren kann.
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Installer, Updater, Tests, Commits.
+- code-pruefer: Sicherheit (Updater nur im Hauptprozess, contextIsolation bleibt, keine Node-Rechte im Spiel, Update nur von
+  GitHub Releases in mimo), Test-Provider vor dem Commit entfernt, keine doppelten Systeme.
+- speicher-waechter: Punkt 2 (gleicher Speicherort) und Punkt 3 (Einstellung im Settings-Slice, Sicherung vor Update).
+- art-director: Update-Hinweis, Rückfrage und Einstellung im Stil (Bilder aus Punkt 7).
+- redakteur: Texte über G.t(); Patchnotes 0.5.1 (Neu: Desktop-Version mit Installer und automatischen Updates) wortgleich.
+- tester: run-tests.ps1 -Only game,save,release,title,controls,slots,i18n,patchnotes (Browser unverändert).
+
+Abschluss: Commit auf patch/0.5.1 (publish.ps1 -Message "0.5.1 Etappe B: Installer, Updater, Desktop-Feinschliff"),
+docs/uebergabe.md aktualisieren, danach Änderungen, Messwerte und Testweg auflisten.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+⚠ **Etappe B, Befund 09.12.2026:** **Smart App Control** (auf dem Rechner des Nutzers an, Standard bei neu eingerichtetem Windows 11)
+blockiert den eigenen Installer und die selbst gebaute `MIMO.exe`, ohne „Trotzdem ausführen“.
+- Die Test-Version lief nur, weil sie die **unveränderte, weltweit bekannte `electron.exe`** startet.
+- Ohne Signatur könnten Spieler mit Smart App Control den NSIS-Installer also gar nicht nutzen.
+
+**Entscheidung des Nutzers 09.12.2026:** alles kostenlos, also **keine Signatur**.
+
+**Neuer Weg (Berater):** Portable ZIP mit unveränderter Electron-Datei statt Installer.
+- `electron-builder` mit `signAndEditExecutable: false`, damit die Programmdatei nicht verändert wird. Umbenennen in `MIMO.exe`
+  ändert die Prüfsumme nicht. Spielcode und Bilder liegen als Daten daneben, Smart App Control prüft sie nicht.
+- Kein Installer: entpacken und starten.
+- Das Spiel bietet beim ersten Start an, die Desktop- und Startmenü-Verknüpfung „MIMO“ mit `icon.ico` selbst anzulegen.
+- Deinstallieren = Ordner löschen. Spielstände bleiben in `%APPDATA%\MIMO`.
+- **Updates (Nutzer 09.12.2026): erst Bescheid geben, Auto-Update später.** Das Spiel prüft beim Start (abschaltbar) das neueste
+  GitHub Release. Bei einer neuen Version zeigt es den Hinweis „Neue Version verfügbar“ und einen Knopf, der die Download-Seite öffnet.
+  electron-updater entfällt (unter Windows nur mit NSIS). Ein eigenes Auto-Update, das nur die Spieldateien tauscht, kommt in den
+  Fahrplan 0.6.
+- **Risiken:**
+  - Jede neue Electron-Version muss vor dem Einsatz einmal mit eingeschaltetem Smart App Control geprüft werden.
+  - Ob ein Download aus dem Netz (mit „Internet-Markierung“) genauso läuft, zeigt sich erst in Etappe D. Darum dort zwingend der
+    Selbsttest des Nutzers.
+- **Ersetzt:** Entscheidung 2 (Installer) und 3 (Auto-Update) für 0.5.1. Signatur später neu bewerten, spätestens zu Steam 0.7.
+  Kostenlose Möglichkeit wäre SignPath (nur für Open Source, also Lizenzfrage).
+
+### Prompt Etappe B Teil 2 (in derselben VS-Code-Sitzung, falls noch offen; sonst nach `/clear` mit „Lies docs/uebergabe.md und docs/patch-0.5.1-plan.md (Etappe B Befund)“ davor)
+
+```text
+Entscheidung zum Smart-App-Control-Befund (Nutzer 09.12.2026): alles bleibt kostenlos, KEINE Code-Signatur. Smart App Control
+NICHT ausschalten, keine Signatur recherchieren.
+
+0. Zwischenstand jetzt committen: publish.ps1 -Message "0.5.1 Etappe B Teil 1: Installer, Updater, Desktop-Feinschliff (ohne
+   Installationstest)". NIE-ÄNDERN-Vermerk für appId/productName in docs/technik.md dabei nachtragen.
+1. Machbarkeitsprobe ZUERST (vor allem anderen Umbau): Portable-Fassung mit electron-builder, Ziel „dir“/„zip“,
+   signAndEditExecutable: false (Programmdatei bleibt unverändert, nur umbenannt in MIMO.exe; Prüfsumme gegen die originale
+   electron.exe derselben Electron-Version vergleichen und zeigen). Spiel weiter unter resources/game. Auf meinem Rechner mit
+   eingeschaltetem Smart App Control: ZIP in einen neuen Ordner außerhalb des Projekts entpacken und MIMO.exe starten.
+   Läuft es nicht: sofort stehen bleiben und melden (nichts weiter umbauen). Läuft es: weiter mit 2.
+2. Umbau auf den neuen Weg (Plan, Abschnitt „Neuer Weg“):
+   - NSIS und electron-updater entfernen (keine toten Reste); ZIP-Name ohne Leerzeichen (MIMO-0.5.1-windows.zip).
+   - Erster Start: Frage „Verknüpfung auf dem Desktop und im Startmenü anlegen?“ (Ja/Nein, merken in userData, später in den
+     Einstellungen erneut möglich); Verknüpfung mit desktop/icon.ico, über Electron (shell.writeShortcutLink), keine Skripte.
+   - Update-Hinweis: beim Start (Einstellung „Automatisch nach Updates suchen“ bleibt, Standard an) im Hauptprozess die Version
+     des neuesten GitHub Release in mimo abfragen (nur releases/latest, Vorabversionen nie), bei neuerer Version Hinweis auf dem
+     Titelbildschirm/Pausenmenü „Neue Version X verfügbar“ + Knopf „Zur Download-Seite“ (öffnet im normalen Browser,
+     feste Adresse mimofantasy.de/download.html bzw. GitHub releases/latest). Kein Download, keine Installation durch das Spiel.
+   - Speicherort bleibt %APPDATA%\MIMO (prüfen wie in Punkt 2 von Etappe B: mein Test-Spielstand muss im entpackten Spiel da sein;
+     Sicherung aus Ausgaben/0.5.1-b-sicherung-appdata-MIMO/ nur bei Bedarf und nach Rückfrage zurückspielen).
+   - Rückfrage Beenden, Fenster merken, Mitwirkende, Einstellung bleiben wie gebaut.
+   - publish.ps1 -DesktopRelease auf ZIP umstellen: Anhänge = ZIP + SHA-256-Prüfsumme (Textdatei); keine latest.yml/blockmap;
+     Prüfungen (-DryRun, Vorabversion, -Promote) sinngemäß anpassen.
+   - docs/technik.md Abschnitt 10 und CLAUDE.md (Ablauf Desktop-Release) nachziehen; docs/roadmap.md: 0.5.1 „ZIP statt Installer
+     (Smart App Control, keine Signatur)“, 0.6 „Auto-Update der Spieldateien“, 0.7 „Signatur neu bewerten“.
+   - Patchnotes 0.5.1 anpassen (ZIP zum Entpacken, Hinweis auf neue Versionen) – wortgleich.
+3. Test auf meinem Rechner: ZIP entpacken, starten, Verknüpfung anlegen lassen und darüber starten, spielen, .mbsave importieren,
+   Ordner löschen → Spielstand bleibt, neu entpacken → Spielstand da. Update-Hinweis lokal testen (Abfrage zum Test auf eine
+   lokale Antwort umbiegen, danach entfernen). Bilder Ausgaben/0.5.1-b2-*.png (erster Start mit Frage, Update-Hinweis).
+   Am Ende das ZIP in desktop/dist/ lassen, damit ich es selbst entpacken und testen kann.
+
+Team (Agenten aus .claude/agents, unabhängige Prüfungen parallel, kein Agent ruft publish.ps1 auf):
+- Hauptsitzung (Projektleitung): Probe, Umbau, Tests, Commits.
+- code-pruefer: Programmdatei wirklich unverändert; Update-Abfrage nur im Hauptprozess, nur GitHub mimo; Verknüpfung ohne
+  Skripte; NSIS/Updater-Reste entfernt; Test-Umleitung vor dem Commit entfernt; publish.ps1 -DesktopRelease weiter sicher.
+- speicher-waechter: Speicherort und Spielstand unverändert, Einstellung im Settings-Slice (Format 19).
+- art-director: Frage beim ersten Start und Update-Hinweis (goldener Hauptknopf wie vorgeschlagen).
+- redakteur: Texte G.t(), Patchnotes wortgleich.
+- tester: run-tests.ps1 -Only game,save,release,title,controls,slots,i18n,patchnotes
+
+Abschluss: Commit auf patch/0.5.1 (publish.ps1 -Message "0.5.1 Etappe B Teil 2: ZIP mit unveränderter Electron-Datei,
+Update-Hinweis"), docs/uebergabe.md aktualisieren, danach Ergebnis der Probe, Änderungen, Größe und Testweg auflisten.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+*Prompts für C und D folgen nach dem Bericht zu Etappe B Teil 2.*
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller,
 Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.

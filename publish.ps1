@@ -526,7 +526,13 @@ if ($DesktopRelease) {
     Push-Location $desktopDir
     try {
       Invoke-Native 'npm' @('ci')
-      Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'nsis', '--publish', 'never')
+      # Windows Smart App Control blockiert beim allerersten Start einer neuen, unsignierten Datei (Uninstaller-Stub, den
+      # electron-builder ausführt) manchmal „spawn UNKNOWN“; der zweite Versuch läuft (gemessen 0.5.1 Etappe B). Genau ein Wiederholungsversuch.
+      try { Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'nsis', '--publish', 'never') }
+      catch {
+        Write-Host "Bau fehlgeschlagen ($($_.Exception.Message)) – ein zweiter Versuch (Smart App Control)." -ForegroundColor Yellow
+        Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'nsis', '--publish', 'never')
+      }
     } finally { Pop-Location }
     if (-not (Test-Path $distYml)) { throw 'Abgebrochen: desktop/dist/latest.yml fehlt nach dem Bau.' }
     $yml = [IO.File]::ReadAllText($distYml)
