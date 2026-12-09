@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 08.12.2026 · Live-Version: 0.4 (Tag `v0.4`) unter https://mimofantasy.de/ · in Arbeit: 0.5 (Branch `patch/0.5`, Repository `mimo`)
+Stand: 09.12.2026 · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.5.1 (GitHub Release `v0.5.1`, Repository `mimo`) · in Arbeit: 0.6 (Branch `patch/0.6`, nur Desktop)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -103,19 +103,23 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - Turm → 0.6 verschoben (Beschluss 04.12.2026)
 - **Letzte Browser-Version mit neuen Inhalten:** 0.5 (Beschluss 08.12.2026, Leitlinie 1); danach nur noch Download-Hinweis und Fehlerbehebungen (0.5.1)
 
-### 0.5.1 – Download der Desktop-Version (eigener Schritt nach 0.5, Browser-Release hängt nicht davon ab)
+### 0.5.1 – Download der Desktop-Version – ✔ veröffentlicht 09.12.2026 (Desktop: GitHub Release `v0.5.1`, Browser: Tag `web-v0.5.1`, Repository `mimo`)
 - **Download-Knopf + gut sichtbarer Hinweis** im Browser (Titelbildschirm, nur `data-platform="web"`, Texte über `G.t()`): Browser bleibt
   auf Stand 0.5 spielbar, neue Inhalte nur in der Desktop-Version; Spielstand mitnehmen über „Spielstand exportieren → in der
   Desktop-Version importieren“; Download nur von GitHub/mimofantasy.de; SmartScreen „unbekannter Herausgeber“ → „Weitere Informationen →
   Trotzdem ausführen“ (keine Code-Signatur, Beschluss 08.12.2026)
-- **Installer + Updates:** Windows-Installer mit electron-builder (nsis, Desktop- und Startmenü-Verknüpfung mit `desktop/icon.ico`),
-  automatische Updates mit electron-updater über GitHub Releases von `mimo`; `publish.ps1` und Release-Regeln in `CLAUDE.md` um
-  Desktop-Builds erweitern (Browser = eingefroren auf `main`/Tag v0.5, Desktop = neue Versionen)
+- **ZIP statt Installer (Smart App Control, keine Signatur)** – Beschluss 09.12.2026: Smart App Control blockiert unsignierte Installer
+  und veränderte Programmdateien; ausgeliefert wird ein ZIP mit unveränderter `electron.exe` (als `MIMO.exe`), Verknüpfungen legt das Spiel
+  beim ersten Start auf Wunsch an. **Hinweis auf neue Versionen** statt Auto-Update (GitHub `/releases/latest`, Knopf zur Download-Seite,
+  abschaltbar). `publish.ps1 -DesktopRelease` baut ZIP + SHA-256 (Browser = eingefroren auf `main`/Tag v0.5, Desktop = neue Versionen)
 - Rückfrage vor „Spiel beenden“ (Desktop)
 - Rechtliches: Datenschutz-Abschnitt Desktop (Update-Prüfung, Sicherungsdateien), Impressum um Download; Lizenzen (Electron/Chromium,
   ALTCHA) mitliefern. Details: `docs/desktop-test-0.5.md`
 
 ### 0.6 – Turm, Visual-Overhaul Teil 1 & Steam-Shopseite (erste Version nur als Desktop-Version)
+- **Auto-Update der Spieldateien** (Beschluss 09.12.2026): die Desktop-Version tauscht selbst nur `resources/game` (Daten, keine Programmdatei –
+  bleibt mit Smart App Control vereinbar), mit Prüfsumme, Sicherung vorher und Rückfrage; ersetzt den Hinweis „Neue Version verfügbar“
+  für Updates ohne neue Electron-Version
 - **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026): Skalierung ab 1080p,
   sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration) – wichtig für Steam
 - **Endspiel überarbeiten** (Beschluss 08.12.2026, Befund `docs/balance-befund-0.5.md` Punkt d): Ziel für Glüglü im Endspiel, Prestige
@@ -139,6 +143,8 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
   fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
 
 ### 0.7 – Paladin & Steam-Integration
+- **Code-Signatur neu bewerten** (Beschluss 09.12.2026: bis dahin keine, alles kostenlos; kostenlose Möglichkeit z. B. SignPath nur für
+  Open Source → Lizenzfrage); Steam liefert selbst aus, Smart App Control betrifft dann vor allem die Download-Seite
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`)
 - Visual-Overhaul Teil 2: Menüs, HUD, Welten
 - Steam-Erfolge (an das bestehende Erfolgssystem angebunden), Steam Cloud für Speicherstände

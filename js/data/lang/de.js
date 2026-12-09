@@ -274,6 +274,8 @@
     'settings.aimAssist': 'Controller: Zielhilfe',
     'settings.vibration': 'Controller: Vibration',
     'settings.deadzone': 'Controller: Totzone der Sticks',
+    'settings.autoUpdate': 'Automatisch nach Updates suchen', // nur Desktop-Version
+    'settings.shortcuts': 'Verknüpfungen auf Desktop und im Startmenü anlegen', // nur Desktop-Version
     'bindings.title': 'Steuerung belegen',
     'bindings.keys': 'Tastatur',
     'bindings.pad': 'Controller',
@@ -590,6 +592,31 @@
     // Nur Desktop-Version (js/core/platform.js)
     'desktop.quit': 'Spiel beenden',
     'desktop.fullscreen': 'Vollbild an/aus',
+    'desktop.quitTitle': 'Spiel beenden?',
+    'desktop.quitText': 'Dein Fortschritt wird gespeichert. Möchtest du MIMO wirklich beenden?',
+    'desktop.quitOk': 'Beenden',
+    // Hinweis auf neue Versionen der Desktop-Version (0.5.1, js/ui/updateNotice.js)
+    'desktop.updateTitle': 'Neue Version verfügbar',
+    'desktop.updateText': 'MIMO {version} ist erschienen. Lade das neue ZIP auf der Download-Seite herunter und entpacke es – deine Spielstände bleiben erhalten.',
+    'desktop.updateOpen': 'Zum Download', // öffnet nur die Download-Seite im Browser
+    'desktop.updateLater': 'Später',
+    // Verknüpfungen beim ersten Start der Desktop-Version (0.5.1, js/core/platform.js)
+    'desktop.shortcutTitle': 'Verknüpfungen anlegen?',
+    'desktop.shortcutText': 'Soll MIMO eine Verknüpfung auf dem Desktop und im Startmenü anlegen? Das geht auch später in den Einstellungen.',
+    'desktop.shortcutOk': 'Anlegen',
+    'desktop.shortcutNo': 'Nein, danke',
+    'desktop.shortcutDone': 'Verknüpfungen „MIMO“ angelegt.',
+    'desktop.shortcutFailed': 'Die Verknüpfungen konnten nicht angelegt werden.',
+    // Hinweis auf die Desktop-Version, nur im Browser (0.5.1, js/ui/desktopHint.js)
+    'desktopHint.button': 'Desktop-Version',
+    'desktopHint.title': 'Desktop-Version für Windows',
+    'desktopHint.text': 'Die Browser-Version bleibt dauerhaft spielbar, bekommt aber nur noch Fehlerbehebungen. Neue Inhalte gibt es ab 0.6 nur in der kostenlosen Desktop-Version für Windows.',
+    'desktopHint.pc': 'Deinen Spielstand kannst du mitnehmen: hier exportieren und in der Desktop-Version importieren. Wie das geht, steht auf der Download-Seite.',
+    'desktopHint.handheld': 'Nur für Windows-PC – auf dem Handy weiter hier spielen.',
+    'desktopHint.open': 'Desktop-Version', // öffnet die Download-Seite in einem neuen Tab
+    'desktopHint.later': 'Später',
+    'desktopHint.more': 'Mehr erfahren',
+    'desktopHint.stay': 'Weiterspielen',
     'title.tagline': 'FANTASY-SURVIVAL',
     'title.saves': 'Spielstände',
     'title.manage': 'Spielstände verwalten',

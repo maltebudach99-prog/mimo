@@ -67,6 +67,7 @@
       <button type="button" id="title-settings" class="title-menu" data-icon="menuSettings"><span data-i18n="pause.settings">Einstellungen</span></button>
       <button type="button" id="title-credits-open" class="title-menu" data-icon="menuCredits"><span data-i18n="title.credits">Mitwirkende</span></button>
       <button type="button" id="title-quit" class="title-menu hidden" data-platform="desktop" data-icon="menuQuit"><span data-i18n="desktop.quit">Spiel beenden</span></button>
+      <button type="button" id="title-desktop" class="title-menu hidden" data-platform="web" data-icon="menuDesktop"><span data-i18n="desktopHint.button">Desktop-Version</span></button>
       <section class="title-news">
         <h2 id="title-news-head"></h2>
         <ul id="title-news-list"></ul>
@@ -136,8 +137,10 @@
           <label class="setting-row setting-check"><span data-i18n="settings.aimAssist">Controller: Zielhilfe</span><input type="checkbox" data-setting="aimAssist"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.vibration">Controller: Vibration</span><input type="checkbox" data-setting="vibration"></label>
           <label class="setting-row"><span data-i18n="settings.deadzone">Controller: Totzone der Sticks</span><input type="range" min="5" max="50" step="5" data-setting="deadzone"><output data-for="deadzone"></output></label>
+          <label class="setting-row setting-check hidden" data-platform="desktop"><span data-i18n="settings.autoUpdate">Automatisch nach Updates suchen</span><input type="checkbox" data-setting="autoUpdate"></label>
         </div>
         <button type="button" data-action="show-bindings" data-i18n="bindings.title">Steuerung belegen</button>
+        <button type="button" class="hidden" data-platform="desktop" data-action="create-shortcuts" data-i18n="settings.shortcuts">Verknüpfungen auf Desktop und im Startmenü anlegen</button>
         <p class="muted small" data-i18n="settings.note">Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.</p>
         <button type="button" data-action="back" data-i18n="common.back">Zurück</button>
       </div>
@@ -476,6 +479,8 @@
   <script src="js/ui/icons.js"></script>
   <script src="js/ui/toast.js"></script>
   <script src="js/ui/confirmDialog.js"></script>
+  <script src="js/ui/updateNotice.js"></script>
+  <script src="js/ui/desktopHint.js"></script>
   <script src="js/ui/ultimateNotice.js"></script>
   <script src="js/ui/ultimatePortrait.js"></script>
   <script src="js/ui/hud.js"></script>

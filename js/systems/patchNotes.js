@@ -1,6 +1,8 @@
 // Patchnotes: merkt sich die zuletzt gesehene Version und entscheidet, ob die Neuerungen
 // nach einem Update einmal automatisch angezeigt werden. Daten: js/data/patchnotes.js.
 // reset() behält den Wert absichtlich (wie Einstellungen): Nach "Zurücksetzen" kein erneutes Popup.
+// Seit 0.5.1 zusätzlich desktopHint: Hinweis auf die Desktop-Version im Browser gesehen (js/ui/desktopHint.js). Fehlt der Wert
+// (ältere Stände) → nicht gesehen, keine Formatänderung. Einmal gesehen bleibt gesehen (für alle Plätze, siehe applyGlobal).
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -25,6 +27,7 @@
       this.data = data;
       this.currentVersion = currentVersion;
       this.lastSeen = null; // null = noch nie gesehen (neuer Spielstand)
+      this.desktopHint = false; // Hinweis auf die Desktop-Version gesehen (nur Browser)
     }
 
     reset() {}
@@ -51,11 +54,12 @@
     }
 
     serialize() {
-      return { lastSeen: this.lastSeen };
+      return { lastSeen: this.lastSeen, desktopHint: this.desktopHint };
     }
 
     deserialize(d) {
       this.lastSeen = isVersion(d.lastSeen) ? d.lastSeen : null;
+      if (d.desktopHint === true) this.desktopHint = true; // nie zurück auf false (z. B. beim Laden eines älteren Platzes)
     }
 
     // Gerätestand (für alle Plätze), siehe SettingsSystem
@@ -65,6 +69,7 @@
 
     applyGlobal(d, { adopt }) {
       if (d && !adopt && isVersion(d.lastSeen)) this.lastSeen = d.lastSeen;
+      if (d && d.desktopHint === true) this.desktopHint = true;
     }
   }
 

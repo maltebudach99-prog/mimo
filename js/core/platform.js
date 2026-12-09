@@ -13,6 +13,7 @@
   const BACKUP_GAP_MS = 60000;
   const IMMEDIATE = { manual: true, close: true, hidden: true, class: true, import: true };
   let lastBackup = 0;
+  let lastAuto = null; // zuletzt gemeldete Update-Einstellung (applySettings läuft bei jeder Änderung)
 
   G.desktop = bridge
     ? {
@@ -26,6 +27,39 @@
           try { text = makeText(); } catch (err) { return false; } // Sicherung darf das Spiel nie stören
           const ok = bridge.writeBackup(slot, text);
           if (ok) lastBackup = now; // nach einem Fehler beim nächsten Speichern erneut versuchen
+          return ok;
+        },
+        // Rückfrage vor dem Beenden (Titel und Pausenmenü); beforeQuit speichert. Gegen Fehlklicks, verloren geht nichts.
+        async confirmQuit(beforeQuit) {
+          const ok = await G.confirmDialog({ title: G.t('desktop.quitTitle'), text: G.t('desktop.quitText'), confirmLabel: G.t('desktop.quitOk'), danger: false });
+          if (!ok) return false;
+          if (beforeQuit) beforeQuit();
+          bridge.quit();
+          return true;
+        },
+        // Neue Versionen (seit 0.5.1): Einstellung „Automatisch nach Updates suchen“ an den Hauptprozess, der abfragt
+        setAutoUpdate(on) {
+          if (!bridge.updates || lastAuto === !!on) return;
+          lastAuto = !!on;
+          bridge.updates.setAuto(lastAuto);
+        },
+        onUpdateAvailable(callback) {
+          if (bridge.updates) bridge.updates.onAvailable(callback);
+        },
+        openDownload() {
+          if (bridge.updates) bridge.updates.openDownload();
+        },
+        // Verknüpfungen (seit 0.5.1): Frage beim ersten Start der entpackten Fassung; null = von anderer Abfrage verdrängt → nächstes Mal
+        async offerShortcuts() {
+          if (!bridge.shortcuts || !bridge.shortcuts.shouldAsk()) return;
+          const ok = await G.confirmDialog({ title: G.t('desktop.shortcutTitle'), text: G.t('desktop.shortcutText'), confirmLabel: G.t('desktop.shortcutOk'), cancelLabel: G.t('desktop.shortcutNo'), danger: false, primary: true });
+          if (ok) this.createShortcuts();
+          else if (ok === false) bridge.shortcuts.decline();
+        },
+        // Auch aus den Einstellungen (Knopf, z. B. nach dem Verschieben des Ordners)
+        createShortcuts() {
+          const ok = !!bridge.shortcuts && bridge.shortcuts.create();
+          G.toast(ok ? G.t('desktop.shortcutDone') : G.t('desktop.shortcutFailed'), ok ? 'success' : 'error');
           return ok;
         },
       }

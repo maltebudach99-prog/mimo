@@ -207,9 +207,8 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
 
 ## 10. Veröffentlichen & Hosting
 - Veröffentlichen: GitHub Pages, Repo `maltebudach99-prog/mimo`, Adresse https://mimofantasy.de/ (Custom Domain, Datei `CNAME`; DNS bei IONOS: A/AAAA `@` auf GitHub Pages, CNAME `www` → `maltebudach99-prog.github.io`, TXT `_github-pages-challenge-maltebudach99-prog` zur Verifizierung). Altes Repo `magierballerung` = nur Umzugsseite (`publish.ps1 -MovePage`, nie Custom Domain). Hochladen mit `publish.ps1` (nur gh CLI, kein Git nötig; lädt nur geänderte Dateien als ein Commit hoch) – siehe Release-Regeln. Seit 0.5 E Teil 1: Online löschen nur ausdrücklich mit `-Delete "a,b"`
-  (nur Patch-Branches, Datei muss lokal fehlen, geschützt: CNAME/index.html/manifest; kommt mit dem nächsten Release nach main). Hotfix vom Live-Stand:
-  `-Branch patch/X.Y.Z -Files "…" [-Source Ordner]` (Branch wird von main angelegt, nur die genannten Dateien), Release mit `-Release -Branch patch/X.Y.Z -Tag vX.Y.Z`
-  (Tag muss zur Branch-Version passen). `-Release -DryRun` und `-TagOnly -DryRun` zeigen nur an (vorher hätte `-Release -DryRun` wirklich gemergt). Linkvorschau-Bild: `assets/preview.jpg` (klein halten, < 300 KB für WhatsApp).
+  (nur Patch-Branches, die Datei muss in der Quelle fehlen – Projektordner bzw. `-Source` –, geschützt: CNAME/index.html/manifest; auf `main` gelangt die Löschung nur über den nächsten Browser-Release, nicht über Desktop-Releases). Browser-Hotfix und Desktop-Release:
+  siehe „Release-Modell ab 0.5.1 – Anleitung“ unten. `-Release -DryRun` und `-TagOnly -DryRun` zeigen nur an (vorher hätte `-Release -DryRun` wirklich gemergt). Linkvorschau-Bild: `assets/preview.jpg` (klein halten, < 300 KB für WhatsApp).
 - Hosting: Das Spiel ist eine statische Website (GitHub Pages/Netlify). Nur relative Pfade, kein Build-Schritt. Linkvorschau/Icons in `assets/` + Meta-Tags in `index.html`, `manifest.webmanifest`. Spielstände liegen im localStorage der Domain → Adresse beim Update nie ändern; Formatänderungen nur mit Migration.
 
 - Desktop-Version (ab 0.5 Etappe D, interner Test; Bericht `docs/desktop-test-0.5.md`): Ordner `desktop/` (Electron, `npm install` +
@@ -218,9 +217,122 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   bzw. `"web"` zeigt `G.applyPlatform()` nur dort. Sicherungsdatei über das Ereignis `saved` → `exportString()` nach
   `<userData>/Sicherungen/platz-N.mbsave` (kein zweites Format). Prüfschalter nur ungepackt (`--profil` immer setzen, sonst wird der
   echte Desktop-Spielstand benutzt). `publish.ps1` überspringt `node_modules`/`dist`/`out` in jeder Tiefe.
+  **NIE ÄNDERN (seit 0.5.1):** `appId` = `de.mimofantasy.mimo` und `productName` = `MIMO` in `desktop/package.json` (oben und unter
+  `build`). Daraus entstehen der Benutzerordner `%APPDATA%\MIMO` (localStorage = Spielstände, Sicherungen) und die Zuordnung von
+  Verknüpfungen – eine Änderung ließe alle Desktop-Spieler ohne Spielstand starten.
+  **NIE ÄNDERN ohne neuen Smart-App-Control-Test:** `build.asar: false`, `build.win.signAndEditExecutable: false`, `build.win.target: zip`.
+  Ohne Code-Signatur (Beschluss 09.12.2026: alles kostenlos) startet Windows mit eingeschaltetem Smart App Control nur die unveränderte,
+  weltweit bekannte `electron.exe` (im ZIP nur umbenannt in `MIMO.exe`); jede bearbeitete Programmdatei (Symbol, asar-Prüfsumme) und
+  jeder eigene Installer wird ohne „Trotzdem ausführen“ blockiert (Befund 0.5.1 Etappe B). `publish.ps1 -DesktopRelease` prüft die
+  Schalter und vergleicht vor dem Veröffentlichen die SHA-256 von `MIMO.exe` mit `node_modules/electron/dist/electron.exe`. Jede neue
+  Electron-Version vor dem Einsatz einmal mit eingeschaltetem Smart App Control starten.
+  **Geprüfte electron.exe als Konstante (seit 0.5.1 Etappe D):** `$electronExeSha256` in `publish.ps1` =
+  `31AD458E4D8D04164652574F4CBF9CF05E3E661975110E58585BBDCD1B035F32` (Electron 45.6.1, mit Smart App Control getestet). Weicht
+  `electron.exe` davon ab, bricht `-DesktopRelease` ab („Neue Electron-Version – erst mit eingeschaltetem Smart App Control testen, dann
+  Konstante anpassen“). **Regel:** Konstante nur ändern, nachdem die neue Electron-Version als entpacktes ZIP außerhalb des Projekts mit
+  eingeschaltetem Smart App Control gestartet ist. Electron (ab 4x) lädt seine Programmdatei nicht mehr per `postinstall`; nach `npm ci`
+  holt `publish.ps1` sie mit `node node_modules/electron/install.js` nach (sonst fehlt der Vergleichswert).
+  **Spieler-Fassung (seit 0.5.1):** ZIP `MIMO-<SemVer>-windows.zip` – entpacken, `MIMO.exe` starten; Spiel unter `resources/game`, Hauptprozess
+  unter `resources/app`. Beim ersten Start fragt das Spiel nach Verknüpfungen (Desktop + Startmenü, `shell.writeShortcutLink`, Antwort in
+  `<userData>/einrichtung.json`, erneut über Einstellungen → Knopf). Fenster in `<userData>/fenster.json`. Neue Versionen: Hauptprozess fragt
+  einmal pro Start (Einstellung `autoUpdate`, Standard an) `api.github.com/repos/maltebudach99-prog/mimo/releases/latest` in eigener Session
+  ab (nie Vorabversionen/Entwürfe); ist der Tag neuer als `app.getVersion()`, Hinweis per `js/ui/updateNotice.js` (nur Titel/Pausenmenü) mit
+  Knopf zur festen Seite `https://mimofantasy.de/download.html` im Standardbrowser. Kein Download, keine Installation durch das Spiel.
+  **Anhang mit festem Namen (seit 0.5.1 Etappe C, NIE ÄNDERN):** Auf GitHub heißt das ZIP immer `MIMO-windows.zip` (+ `MIMO-windows.zip.sha256.txt`,
+  `$desktopAsset` in `publish.ps1`), damit `download.html` direkt über `…/releases/latest/download/MIMO-windows.zip` lädt (GitHub leitet
+  immer auf das neueste freigegebene Release um, nie auf Vorabversionen). Lokal bleibt der Bau `desktop/dist/MIMO-<SemVer>-windows.zip`.
+- **Download-Seite und Browser-Hinweis (seit 0.5.1 Etappe C):** `download.html` (Stil wie Impressum/Datenschutz, ohne Fremd-Einbindungen;
+  Bild der Windows-Warnung als `<figure id="warning-picture" hidden>` vorbereitet → `assets/download-windows-warnung.png` ablegen, `hidden`
+  entfernen). Im Browser `js/ui/desktopHint.js` (`G.DesktopHint`, nur `G.platform === 'web'`): einmal ein `confirmDialog` beim Öffnen des
+  Titels (nicht während eines Umzugs; in iframes – Testseiten – nur über `offer()`), danach dauerhaft der Titel-Knopf `#title-desktop`
+  (`data-platform="web"`, Symbol `menuDesktop`, auf dem Handy Rasterzeile `m5` wie `#title-quit` der Desktop-Version) → `G.downloadPage`
+  (`config.js`, relativ). Handy/Tablet (nur grober Zeiger, kein feiner): Text „nur für Windows-PC“ statt Download-Aufforderung.
+  „Gesehen“ = `patchNotes.desktopHint` im Slice `patchnotes` (fehlt → nicht gesehen, einmal true bleibt true, auch über `applyGlobal`;
+  Format 19 unverändert), auf dem Titel über `slots.updateGlobal`.
 - Spielstand-Export (ab 0.3): immer über `saveManager.exportString()` (Format 2 „MBSAVE2:“, Prüfsumme, `summary` aus der Option `summarize` in main.js). Import erst `inspectImport()` (wirft `SaveError`, ändert nichts), dann `importInspected()` – sichert vorher den aktuellen Stand. Alte Formate nie entfernen.
 
+### Release-Modell ab 0.5.1 – Anleitung (gebaut in 0.5.1 Etappe A, 09.12.2026)
+Beschluss 08.12.2026: Die Browser-Version bleibt auf 0.5.x, neue Inhalte ab 0.6 gibt es nur in der Desktop-Version. Die
+verbindlichen Regeln stehen in `CLAUDE.md` (Release-Regeln); hier steht, wie `publish.ps1` sie umsetzt.
+
+| Linie | Branch | Veröffentlichung | Tags |
+|---|---|---|---|
+| Browser (eingefroren auf 0.5.x) | `main` → mimofantasy.de, Änderungen nur über Hotfix-Branches `patch/0.5.Z` | `-Release -Branch patch/0.5.Z -Tag web-v0.5.Z` | `web-v0.5.Z` (nur Tag auf `main`) |
+| Desktop (0.5.1, 0.6, 0.7 …) | Arbeitsbranch `$devBranch` (`patch/0.5.1`, danach `patch/0.6` …), **nie** nach `main` | `-DesktopRelease -Tag vX.Y` (Vorabversion) → `-Promote` | `vX.Y` / `vX.Y.Z` (GitHub Release) |
+| Hinweis auf neue Versionen | GitHub Releases von `mimo` | das Spiel fragt `/releases/latest` ab (nie Vorabversionen) und zeigt einen Hinweis mit Knopf zur Download-Seite; Spieler laden das neue ZIP selbst | – |
+
+Alte Tags `v0.0` … `v0.5` bleiben unverändert (Browser-Geschichte). 0.5.1 erscheint in beiden Linien, deshalb zwei Tags
+(`v0.5.1` Desktop, `web-v0.5.1` Browser) – ein Tag kann nur auf einen Commit zeigen. Reine Tags ohne Release stören den Versionshinweis nicht
+(er fragt nur `/releases/latest` ab; mit dem ersten echten Release in Etappe D bestätigen).
+
+**Eingearbeitete Entscheidungen (Nutzer, 09.12.2026):** (2 und 3 ersetzt am selben Tag nach dem Smart-App-Control-Befund: **ZIP statt
+Installer, Hinweis statt Auto-Update**, keine Code-Signatur – Text unten nur noch Geschichte) 1. Modell wie Tabelle. 2. Installation nur für den aktuellen Benutzer
+ohne Admin-Rechte (electron-builder `nsis.perMachine: false` → `%LOCALAPPDATA%\Programs\MIMO`; Updates ohne UAC-Abfrage;
+Spielstände getrennt in `%APPDATA%\MIMO`). 3. Updates automatisch laden (`autoDownload`), Neustart erst nach Rückfrage
+(`quitAndInstall` nur auf Knopf, nie im Kampf), in den Einstellungen abschaltbar (Standard an; Einstellung im Speichersystem →
+speicher-waechter in Etappe B). 4. Browser-Hinweis einmal als Fenster, danach dauerhaft kleiner Knopf (Merker „gesehen“ im
+Speichersystem → Etappe C).
+
+**Einstellungen oben in `publish.ps1`:** `$devBranch` (Arbeitsbranch), `$browserLine = '0.5'` (daraus: Branch-Muster
+`patch/0.5.Z`, Tag-Muster `web-v0.5.Z`), `$repo`/`$desktopRepo` = `maltebudach99-prog/mimo` (fest), `$oldRepo` nur für `-MovePage`.
+
+**Schalter im Überblick** (alle mit `-DryRun` als reine Probe; ohne `-DryRun` nur nach „Patch hochladen“ + „Ja“, Agenten nie):
+
+| Aufruf | Wirkung | Prüfungen |
+|---|---|---|
+| `-Message "..."` | ganzen Ordner auf `$devBranch` laden | oberste CHANGELOG-Überschrift = Branch-Version |
+| `-Branch patch/0.5.Z -Files "a,b" -Source <Ordner> -Message "..."` | Browser-Hotfix: nur diese Dateien (Branch wird von `main` angelegt) | Quelle muss 0.5.x sein (CHANGELOG **und** `desktop/package.json`); `-Delete` auf Hotfix-Branches nur zusammen mit `-Files` |
+| `-Release -Branch patch/0.5.Z -Tag web-v0.5.Z` | Hotfix-Branch → `main` (Merge genau des geprüften Commits) + Tag | `-Branch` Pflicht, nur `patch/0.5.Z`; online auf dem Branch: `G.VERSION` = Tag, CHANGELOG und `package.json` 0.5.x; Tag existiert noch nicht. `-DryRun` zeigt Dateiliste und alle Prüfergebnisse |
+| `-TagOnly -Tag web-v0.5.Z` | nur Tag auf `main` | nur `web-v0.5.Z`; `G.VERSION` auf `main` = Tag |
+| `-DesktopRelease -Tag vX.Y` | ZIP bauen, GitHub Release als **Vorabversion** | siehe unten |
+| `-DesktopRelease -Tag vX.Y -Promote` | Vorabversion → für alle freigeben (`--prerelease=false --latest`) | genau zwei Anhänge `MIMO-windows.zip` + `MIMO-windows.zip.sha256.txt` (fester Name, Form `<sha256>  MIMO-windows.zip`, passt zum SHA-256 des Anhangs); Tag zeigt nicht auf `main`, Ziel-SHA = Tag |
+| `-FetchMain <Ordner> [-Tag web-v0.5.Z \| v0.5]` | Live-Stand (oder Browser-Tag) in einen leeren Ordner **außerhalb** des Projekts laden – nur lesen | Ordner außerhalb, leer (überschreibt nie etwas); keine Desktop-Tags |
+| `-MovePage -Message "..."` | Umzugsseite im alten Repository | neue Seite per HTTPS erreichbar, keine CNAME im alten Repository; `-DryRun` zeigt „gleich/geändert“ |
+
+**Sicherungen, die immer gelten:**
+- Schalter-Ausschluss ganz am Anfang: höchstens einer von `-MovePage`, `-Release`, `-TagOnly`, `-DesktopRelease`, `-FetchMain`;
+  `-Promote` nur mit `-DesktopRelease`; `-Source` nur mit `-Files`; die Release-Schalter nehmen kein `-Files`/`-Delete`/`-Source`.
+- Tag-Format `vX.Y[.Z]` oder `web-vX.Y.Z`; `-Release`/`-TagOnly` verlangen `web-v0.5.Z`, `-DesktopRelease` verbietet `web-`.
+- `-MovePage` benutzt eine eigene Variable (`$moveRepo`), `$repo` bleibt immer `mimo`.
+- Uploads gehen nur auf `patch/…`, nie auf `main`. Jeder Schreibweg steht in einer eigenen `if (-not $DryRun)`-Klammer.
+- Schutz gegen den wahrscheinlichsten Unfall (0.6-Inhalt im Browser): Sobald lokal `## 0.6 (in Arbeit)` oben im CHANGELOG steht,
+  lehnt das Skript jeden Upload auf `patch/0.5.*` ab, wenn die Quelle nicht 0.5.x ist → Hotfix nur mit `-FetchMain` + `-Source`.
+
+**`-DesktopRelease -Tag vX.Y` im Einzelnen:**
+1. Prüfungen (auch bei `-DryRun`, alle auf einmal gemeldet): Repository fest `mimo`; Branch = `$devBranch` bzw. `-Branch`, Muster
+   `patch/…`, Version = Tag, Branch ≠ `main` und nicht auf demselben Commit; Online-Stand des Branches = lokaler Ordner (auch „nur
+   online“ zählt als Abweichung → erst hochladen); lokal `G.VERSION` = Tag; oberste CHANGELOG-Überschrift = Version **mit Datum**;
+   `desktop/package.json` `version` = Tag als SemVer (`v0.6` → `0.6.0`), `electron-builder` in `devDependencies`, `build.asar` und
+   `build.win.signAndEditExecutable` = false, `build.win.target` = zip, appId/productName unverändert; Abschnitt der
+   Version im CHANGELOG nicht leer (= Release-Notizen); Tag und Release existieren noch nicht (auch kein Entwurf). Ausnahme
+   Wiederaufnahme: eine eigene Vorabversion auf genau diesem Commit bekommt ihre Anhänge per `gh release upload --clobber` ersetzt.
+2. Bauen (nur ohne `-DryRun`): in `desktop/` `npm ci` (fehlt danach `node_modules/electron/dist/electron.exe`: `node
+   node_modules/electron/install.js`), dann `npx --no-install electron-builder --win zip --publish never` →
+   `desktop/dist/MIMO-<SemVer>-windows.zip` (Name ohne Leerzeichen). Abbruch, wenn `electron.exe` nicht `$electronExeSha256` entspricht
+   (neue Electron-Version) oder `dist/win-unpacked/MIMO.exe` nicht bitgleich mit `node_modules/electron/dist/electron.exe` ist. Dann `<zip>.sha256.txt` (`<sha256>  <zip>`). `dist/` wird nie hochgeladen.
+   Für den Upload: Kopie nach `%TEMP%\mimo-publish\upload-vX.Y\MIMO-windows.zip` (Hash-Vergleich) + `MIMO-windows.zip.sha256.txt`
+   (`<sha256>  MIMO-windows.zip`) – fester Anhang-Name für den Direkt-Download.
+3. Veröffentlichen (nur ohne `-DryRun`): `gh release create vX.Y MIMO-windows.zip MIMO-windows.zip.sha256.txt --repo maltebudach99-prog/mimo
+   --target <SHA des Branches> --title "MIMO X.Y" --notes-file <CHANGELOG-Abschnitt> --prerelease`. Vorher erneut: Branch-SHA
+   unverändert, Repository richtig. Keine Schreibzugriffe auf `refs/heads/*` – `main` bleibt unberührt.
+4. Der Nutzer lädt das ZIP von der Release-Seite, entpackt es wie ein Spieler (mit eingeschaltetem Smart App Control) und spielt kurz; danach `-Promote`.
+
+**Browser-Hotfix ab 0.5.2 (wenn der Ordner schon 0.6 ist):** `publish.ps1 -FetchMain C:\mimo-main` → Fix, `G.VERSION`, CHANGELOG
+und patchnotes dort ändern → `-Branch patch/0.5.2 -Files "…" -Source C:\mimo-main -Message "..."` → `-Release -Branch patch/0.5.2
+-Tag web-v0.5.2 -DryRun` → ohne `-DryRun` → Fix auch im Arbeitsbranch. Fehlerbehebungen, die beide Linien brauchen, werden so
+zweimal eingespielt.
+
+**Übergang zu 0.6:** 0.5.1 wird zuerst fertig, der lokale Ordner geht danach nahtlos in 0.6 über. Nach dem Release 0.5.1:
+oberste CHANGELOG-Überschrift `## 0.6 (in Arbeit)` (erster Schritt, vor jedem Code), `$devBranch = 'patch/0.6'`; der erste normale
+Upload bringt `patch/0.6` (heute 1 Doku-Commit vor `main`) inhaltlich auf den Stand 0.5.1 + 0.6 (das Skript vergleicht Inhalte,
+nicht Verläufe; `patch/0.6` wird nie gemergt). Browser-Hinweis und Knopf hängen an `data-platform="web"` bzw. `G.platform === 'web'`
+→ in der Desktop-Version unsichtbar. `download.html` liegt mit im Arbeitsbranch, wird von der Desktop-Version nie verlinkt (Pflege nur
+im Browser-Zweig; vor Steam 0.7 entscheiden, ob sie aus der Desktop-Linie verschwindet).
+
+**Rollback:** Browser per Revert-Commit auf `main` zum letzten guten Tag. Desktop: Release wieder auf Vorabversion stellen und eine
+höhere Nummer nachschieben, nie eine ältere Nummer neu veröffentlichen (Einzelheiten in `CLAUDE.md`).
+
 ## 11. Tests
-- Tests: alle Seiten in `tests/` im Browser öffnen (save, game, enemies, abilities, items, shop, quests, worlds, crafting, polish, release, patchnotes, classes, balance, talents, talentblocks, talenttrees) (oder headless mit Edge `--dump-dom`). Node.js ist nicht installiert. Headless mit `--virtual-time-budget` läuft `requestAnimationFrame` nicht (Loop per `loop._frame()` antreiben) und Web Audio kann hängen (Ton stumm schalten).
+- Tests: alle Seiten in `tests/` im Browser öffnen (save, game, enemies, abilities, items, shop, quests, worlds, crafting, polish, release, patchnotes, classes, balance, talents, talentblocks, talenttrees) (oder headless mit Edge `--dump-dom`). Node.js ist installiert (für `desktop/`: npm, electron-builder); die Testseiten laufen trotzdem nur im Browser bzw. über `tests/run-tests.ps1`. Headless mit `--virtual-time-budget` läuft `requestAnimationFrame` nicht (Loop per `loop._frame()` antreiben) und Web Audio kann hängen (Ton stumm schalten).
 
 - Agenten-Team (ab 04.12.2026, Dateien `.claude/agents/*.md`, nur lokal): Ablauf je Aufgabe – Hauptagent baut (oder `daten-designer` für reine Datenarbeit) → `code-pruefer`, bei Speicherbezug `speicher-waechter` → `tester` mit den betroffenen Seiten → `redakteur` für Patchnotes → Commit durch den Hauptagenten. `balance-analyst` und `art-director` liefern nur Vorschläge; `art-director` schreibt auf Wunsch Trendberichte (RPG/Roguelike/Branche, mit Quellen, nur Inspiration, nichts kopieren). Nur `redakteur` und `daten-designer` dürfen Dateien ändern, kein Agent ruft `publish.ps1` auf.

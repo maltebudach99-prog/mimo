@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desktop-Version herunterladen – MIMO</title>
+  <meta name="description" content="MIMO kostenlos als Desktop-Version für Windows herunterladen: entpacken, starten, Spielstand mitnehmen.">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <!-- Download-Seite der Desktop-Version (seit 0.5.1). Ohne Fremd-Einbindungen: keine externen Schriften, Skripte oder Bilder.
+       Der Knopf nutzt den festen Anhang-Namen aus publish.ps1 ($desktopAsset = 'MIMO-windows.zip'), GitHub leitet
+       …/releases/latest/download/<Name> immer auf das neueste freigegebene Release um (nie auf Vorabversionen). -->
+  <style>
+    body { margin: 0; background: #0d1117; color: #e6edf3; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { font-size: 34px; line-height: 1.25; margin: 0 0 8px; background: linear-gradient(90deg, #d8b4ff, #ffffff, #7fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h2 { font-size: 19px; margin: 28px 0 6px; color: #ffd23f; }
+    p { margin: 0 0 10px; }
+    ul, ol { margin: 0 0 10px; padding-left: 24px; }
+    li { margin-bottom: 6px; overflow-wrap: anywhere; }
+    a { color: #7fe3ff; overflow-wrap: anywhere; }
+    code { font: 14px/1.4 Consolas, "Cascadia Mono", monospace; background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+    .back { display: inline-block; margin-bottom: 20px; padding: 8px 14px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; color: #e6edf3; text-decoration: none; }
+    .back:hover, .back:focus { border-color: #8957e5; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 18px 20px; }
+    .lead { font-size: 17px; }
+    .only-pc { border-left: 3px solid #7fe3ff; background: #0f1d26; padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+    .download { text-align: center; margin: 22px 0 8px; }
+    .download-button { display: inline-block; padding: 14px 28px; border-radius: 10px; background: linear-gradient(180deg, #ffe27a, #e0a82e); color: #1a1205; font-weight: 700; font-size: 18px; text-decoration: none; border: 1px solid #ffe9a8; box-shadow: 0 4px 18px rgba(255, 210, 63, 0.18); }
+    .download-button:hover, .download-button:focus { background: linear-gradient(180deg, #fff0a8, #f0bb3e); outline: 3px solid #8957e5; outline-offset: 3px; }
+    .download-note { color: #8b949e; font-size: 14px; margin-top: 10px; }
+    .warn { border-left: 3px solid #ffd23f; background: #221d0d; padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+    figure { margin: 12px 0; }
+    figure img { display: block; max-width: 100%; height: auto; border: 1px solid #30363d; border-radius: 8px; }
+    figcaption { color: #8b949e; font-size: 14px; margin-top: 4px; }
+    .legal { margin-top: 18px; text-align: center; font-size: 14px; }
+    .legal a { color: #8b949e; margin: 0 6px; }
+    @media (max-width: 480px) { h1 { font-size: 26px; } main { padding: 20px 14px 36px; } .card { padding: 14px 14px; } .download-button { display: block; padding: 14px 12px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← Zurück zum Spiel</a>
+    <div class="card">
+      <h1>MIMO als Desktop-Version</h1>
+      <p class="lead">MIMO gibt es jetzt kostenlos als eigenes Programm für Windows. Die Browser-Version bleibt dauerhaft
+      spielbar, bekommt aber nur noch Fehlerbehebungen. Neue Inhalte gibt es ab Version 0.6 nur in der kostenlosen Desktop-Version.</p>
+      <p class="only-pc">Nur für Windows-PC. Auf Handy und Tablet spielst du einfach weiter im Browser.</p>
+
+      <div class="download">
+        <a class="download-button" href="https://github.com/maltebudach99-prog/mimo/releases/latest/download/MIMO-windows.zip">⬇ Desktop-Version herunterladen</a>
+        <p class="download-note">ZIP-Datei für Windows, ca. 140 MB · kostenlos, ohne Installation, ohne Anmeldung<br>
+        <a href="https://github.com/maltebudach99-prog/mimo/releases/latest">Release-Seite auf GitHub</a> (Neuerungen und alle Dateien)</p>
+      </div>
+
+      <h2>Warum eine Desktop-Version?</h2>
+      <ul>
+        <li>Neue Klassen, Welten und alles Weitere ab Version 0.6 erscheinen nur noch in der Desktop-Version.</li>
+        <li>Deine Spielstände liegen auf deinem PC statt im Speicher des Browsers. Zusätzlich legt das Spiel Sicherungsdateien an.</li>
+        <li>Eigenes Fenster mit Vollbild, und das Spiel meldet sich, wenn es eine neue Version gibt.</li>
+        <li>Die Desktop-Version ist und bleibt kostenlos.</li>
+      </ul>
+
+      <h2>So geht’s – Schritt für Schritt</h2>
+      <ol>
+        <li>Lade oben die Datei <code>MIMO-windows.zip</code> herunter.</li>
+        <li>Klicke im Download-Ordner mit der rechten Maustaste auf die Datei und wähle <strong>„Alle extrahieren …“</strong>.
+        Wichtig: Starte das Spiel nicht direkt aus der ZIP-Datei heraus – erst entpacken!</li>
+        <li>Lege den entpackten Ordner an einen festen Platz, zum Beispiel nach <code>C:\Spiele\MIMO</code>.</li>
+        <li>Öffne den Ordner und starte <strong>MIMO.exe</strong>.</li>
+        <li>Beim ersten Start fragt MIMO, ob es eine Verknüpfung auf dem Desktop und im Startmenü anlegen soll. Danach startest
+        du das Spiel einfach darüber. Verschiebst du den Ordner später, lege die Verknüpfung in den Einstellungen neu an.</li>
+      </ol>
+      <p class="warn"><strong>Falls Windows warnt</strong> („Der Computer wurde durch Windows geschützt“): Klicke auf
+      <strong>„Weitere Informationen“</strong> und dann auf <strong>„Trotzdem ausführen“</strong>. Die Warnung erscheint, weil MIMO
+      ein kleines, unabhängiges Spiel ohne kostenpflichtige Signatur ist – nicht, weil etwas mit der Datei nicht stimmt.</p>
+      <!-- Bild der Windows-Warnung kommt nach dem ersten echten Download (0.5.1 Etappe D): als assets/download-windows-warnung.png
+           ablegen, Bildbeschreibung prüfen und das Attribut hidden entfernen. Bis dahin unsichtbar (keine Platzhalter). -->
+      <figure id="warning-picture" hidden>
+        <img src="assets/download-windows-warnung.png" width="640" height="480" alt="Windows-Fenster „Der Computer wurde durch Windows geschützt“ mit dem Link „Weitere Informationen“ und dem Knopf „Trotzdem ausführen“">
+        <figcaption>So sieht die Warnung aus: erst „Weitere Informationen“, dann „Trotzdem ausführen“.</figcaption>
+      </figure>
+
+      <h2>Spielstand mitnehmen</h2>
+      <ol>
+        <li><strong>Im Browser:</strong> Öffne im Titelbildschirm „Spielstände“, wähle bei deinem Platz „Exportieren“ – die
+        Spielstand-Datei (<code>.mbsave</code>) landet in deinem Download-Ordner. (Im laufenden Spiel geht das auch über das
+        Pausenmenü: „Spielstand exportieren“ → „Als Datei herunterladen“.)</li>
+        <li><strong>In der Desktop-Version:</strong> Öffne im Titelbildschirm „Spielstände“, wähle bei einem Platz „Importieren“
+        und dann „Datei wählen“ – fertig.</li>
+      </ol>
+      <p>Bitte beachte: Spielstände ab Version 0.6 kann die Browser-Version nicht mehr lesen. Ein Rückweg von der Desktop-Version
+      in den Browser ist deshalb nicht vorgesehen.</p>
+
+      <h2>Neue Version</h2>
+      <p>Erscheint eine neue Version, zeigt MIMO beim Start einen Hinweis (abschaltbar in den Einstellungen). Lade dann hier
+      das neue ZIP herunter, entpacke es und ersetze damit den alten Ordner. Deine Spielstände bleiben erhalten – sie liegen
+      nicht im Spielordner, sondern in deinem Benutzerordner unter <code>%APPDATA%\MIMO</code>.</p>
+
+      <h2>Spiel entfernen</h2>
+      <p>Lösche einfach den Spielordner (und die Verknüpfungen). Deine Spielstände bleiben dabei unter <code>%APPDATA%\MIMO</code>
+      erhalten. Möchtest du auch sie entfernen, lösche zusätzlich diesen Ordner – tippe dazu <code>%APPDATA%\MIMO</code> in die
+      Adresszeile des Explorers.</p>
+
+      <h2>Systemanforderungen</h2>
+      <ul>
+        <li>Windows 10 oder Windows 11, 64 Bit</li>
+        <li>ca. 350 MB freier Speicherplatz (entpackt), dazu ca. 140 MB für die ZIP-Datei, bis du sie gelöscht hast</li>
+      </ul>
+
+      <h2>Sicher herunterladen</h2>
+      <p>Lade MIMO nur über diese Seite (mimofantasy.de) oder direkt von GitHub
+      (<a href="https://github.com/maltebudach99-prog/mimo/releases">github.com/maltebudach99-prog/mimo</a>) herunter. Dateien
+      von anderen Seiten stammen nicht von uns.</p>
+      <p>Für Fortgeschrittene: Zu jeder Version gibt es die Prüfsumme
+      <a href="https://github.com/maltebudach99-prog/mimo/releases/latest/download/MIMO-windows.zip.sha256.txt">MIMO-windows.zip.sha256.txt</a> (SHA-256).
+      Vergleichen kannst du sie in der PowerShell mit <code>Get-FileHash MIMO-windows.zip</code>.</p>
+    </div>
+    <p class="legal"><a href="impressum.html">Impressum</a> <a href="datenschutz.html">Datenschutz</a> <a href="kontakt.html">Kontakt</a></p>
+  </main>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Plan Patch 0.5 – „Neunschweif“ (freigegeben 04.12.2026)
+# Plan Patch 0.5 – „Neunschweif“ (freigegeben 04.12.2026, ✔ live seit 09.12.2026)
 
 Stand: 04.12.2026 · Live: 0.4 (Tag `v0.4`) · Arbeitsbranch: `patch/0.5` · Speicherformat live: 17
 

@@ -139,6 +139,7 @@
     aimAssist: true,        // Controller: leichte Zielhilfe
     deadzone: 0.2,          // Controller: Totzone der Sticks
     vibration: true,        // Controller: Vibration
+    autoUpdate: true,       // ab 0.5.1, nur Desktop-Version: beim Start nach Updates suchen (fehlt in älteren Ständen → Standard)
   };
 
   function deepFreeze(obj) {

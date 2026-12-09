@@ -13,7 +13,8 @@
     if (resolve) resolve(result);
   }
 
-  G.confirmDialog = function confirmDialog({ title, text, confirmLabel, cancelLabel = null, danger = true, checkbox = null }) {
+  // primary: Bestätigen als goldener Hauptknopf (seit 0.5.1, Hinweise der Desktop-Version); der Fokus bleibt auf Abbrechen
+  G.confirmDialog = function confirmDialog({ title, text, confirmLabel, cancelLabel = null, danger = true, checkbox = null, primary = false }) {
     if (pendingResolve) close(null);
     document.getElementById('confirm-title').textContent = title;
     document.getElementById('confirm-text').textContent = text;
@@ -27,6 +28,7 @@
     const okButton = document.getElementById('confirm-ok');
     okButton.textContent = confirmLabel;
     okButton.classList.toggle('danger', danger);
+    okButton.classList.toggle('primary', !danger && primary);
     document.getElementById('confirm-cancel').textContent = cancelLabel || G.t('common.cancel');
     document.getElementById('confirm').classList.remove('hidden');
     document.getElementById('confirm-cancel').focus({ preventScroll: true }); // Sicherer Standard: Abbrechen

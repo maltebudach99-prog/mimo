@@ -65,7 +65,7 @@
       $('title-news-all').addEventListener('click', notes);
       $('title-settings').addEventListener('click', () => this.saveMenu.openSettingsOnly());
       $('title-credits-open').addEventListener('click', () => this._openCredits());
-      $('title-quit').addEventListener('click', () => { if (G.desktop) G.desktop.quit(); }); // nur Desktop-Version sichtbar
+      $('title-quit').addEventListener('click', () => { if (G.desktop) G.desktop.confirmQuit(); }); // nur Desktop-Version sichtbar
       $('title-credits-close').addEventListener('click', () => this._closeCredits());
       for (const b of this.root.querySelectorAll('[data-icon]')) b.prepend(G.icons.element(b.dataset.icon, 26, '#ff7ad9'));
       this._buildNews();
@@ -246,7 +246,7 @@
       const c = G.titleData.credits;
       document.getElementById('title-credits-list').innerHTML =
         `<dt>${G.t('title.creditsIdea')}</dt><dd>${esc(c.idea)}</dd><dt>${G.t('title.creditsSoftware')}</dt>` +
-        c.licenses.map((l) => `<dd>${esc(l.name)} – <a href="${esc(l.url)}" target="_blank" rel="noopener">${G.t('title.creditsLicense', { license: esc(l.license) })}</a></dd>`).join('');
+        c.licenses.filter((l) => !l.platform || l.platform === G.platform).map((l) => `<dd>${esc(l.name)} – <a href="${esc(l.url)}" target="_blank" rel="noopener">${G.t('title.creditsLicense', { license: esc(l.license) })}</a></dd>`).join('');
       this.credits.classList.remove('hidden');
       document.getElementById('title-credits-close').focus();
     }
