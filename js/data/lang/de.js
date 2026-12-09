@@ -275,6 +275,7 @@
     'settings.vibration': 'Controller: Vibration',
     'settings.deadzone': 'Controller: Totzone der Sticks',
     'settings.autoUpdate': 'Automatisch nach Updates suchen', // nur Desktop-Version
+    'settings.shortcuts': 'Verknüpfungen auf Desktop und im Startmenü anlegen', // nur Desktop-Version
     'bindings.title': 'Steuerung belegen',
     'bindings.keys': 'Tastatur',
     'bindings.pad': 'Controller',
@@ -594,12 +595,18 @@
     'desktop.quitTitle': 'Spiel beenden?',
     'desktop.quitText': 'Dein Fortschritt wird gespeichert. Möchtest du MIMO wirklich beenden?',
     'desktop.quitOk': 'Beenden',
-    // Updates der Desktop-Version (0.5.1, js/ui/updateNotice.js)
-    'desktop.updateTitle': 'Update bereit',
-    'desktop.updateText': 'Version {version} ist heruntergeladen. Beim Neustart speichert MIMO deinen Fortschritt und legt vorher eine Sicherungsdatei an.',
-    'desktop.updateNow': 'Jetzt neu starten',
-    'desktop.updateLater': 'Beim Beenden installieren',
-    'desktop.updateOnQuit': 'Das Update wird beim Beenden von MIMO installiert.',
+    // Hinweis auf neue Versionen der Desktop-Version (0.5.1, js/ui/updateNotice.js)
+    'desktop.updateTitle': 'Neue Version verfügbar',
+    'desktop.updateText': 'MIMO {version} ist erschienen. Lade das neue ZIP auf der Download-Seite herunter und entpacke es – deine Spielstände bleiben erhalten.',
+    'desktop.updateOpen': 'Zum Download', // öffnet nur die Download-Seite im Browser
+    'desktop.updateLater': 'Später',
+    // Verknüpfungen beim ersten Start der Desktop-Version (0.5.1, js/core/platform.js)
+    'desktop.shortcutTitle': 'Verknüpfungen anlegen?',
+    'desktop.shortcutText': 'Soll MIMO eine Verknüpfung auf dem Desktop und im Startmenü anlegen? Das geht auch später in den Einstellungen.',
+    'desktop.shortcutOk': 'Anlegen',
+    'desktop.shortcutNo': 'Nein, danke',
+    'desktop.shortcutDone': 'Verknüpfungen „MIMO“ angelegt.',
+    'desktop.shortcutFailed': 'Die Verknüpfungen konnten nicht angelegt werden.',
     'title.tagline': 'FANTASY-SURVIVAL',
     'title.saves': 'Spielstände',
     'title.manage': 'Spielstände verwalten',

@@ -1,22 +1,36 @@
-# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe A fertig – publish.ps1 Release-Modell gebaut)
+# Übergabe – Stand 09.12.2026 (0.5 „Mondschweif“ live, 0.5.1 Etappe B fertig – Desktop als ZIP, wartet auf Abnahme)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, freigegeben), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
-## 0.5.1 Etappe B – IN ARBEIT, angehalten bei Punkt 6 (09.12.2026, noch kein Commit)
-- Gebaut: electron-builder 26.18.0 + electron-updater 6.8.11 (`desktop/package.json` 0.5.1, appId `de.mimofantasy.mimo`, productName
-  `MIMO`, nsis oneClick/perMachine false, `MIMO-Setup-${version}.exe`, Spiel in `resources/game`, nur de/en-US, publish github mimo).
-  `desktop/main.js`: GAME_DIR gepackt `resources/game`, Fensterzustand `userData/fenster.json`, Updater nur im Hauptprozess (Prüfung
-  erst nach Meldung der Einstellung, allowPrerelease false, Sicherung `platz-N.vor-update.mbsave`, `update.log`). Spiel: Rückfrage
-  vor Beenden (`G.desktop.confirmQuit`), `js/ui/updateNotice.js` (confirmDialog nur auf Titel/Pausenmenü), Einstellung `autoUpdate`
-  (Format bleibt 19), Mitwirkende Electron/Chromium (nur Desktop). Patchnotes 0.5.1 (redakteur). `publish.ps1`: ein Wiederholungsversuch beim Bau.
-- Tests 170/170 (game, save, release, title, controls, slots, i18n, patchnotes). Team: code-pruefer/speicher-waechter kein Muss,
-  art-director kein Muss (Soll: Hauptaktion gold). Bilder `Ausgaben/0.5.1-b-{update,quit,settings,credits}.png` (Testprofil).
-- **Blocker:** Smart App Control ist auf dem Rechner des Nutzers an → unsignierter Installer und `MIMO.exe` werden blockiert
-  (CodeIntegrity 3077). Installation/Update-Test (Punkt 6) nicht möglich. Entscheidung des Nutzers nötig (Signatur o. Ä.).
-- Sicherung des echten Desktop-Spielstands: `Ausgaben/0.5.1-b-sicherung-appdata-MIMO/` (+ Test-Verknüpfung `MIMO.lnk`).
-  Test-Version wurde mit Erlaubnis geschlossen (Sicherung frisch geschrieben 19:47). Nichts installiert.
+## 0.5.1 Etappe B – FERTIG, wartet auf Abnahme (09.12.2026; Commits „… Teil 1 …“ 369e240 und „0.5.1 Etappe B Teil 2: ZIP mit unveränderter Electron-Datei, Update-Hinweis“)
+- **Befund Teil 1:** Smart App Control (beim Nutzer an) blockiert den unsignierten NSIS-Installer und jede veränderte `MIMO.exe`
+  (CodeIntegrity 3077, kein „Trotzdem ausführen“). **Entscheidung Nutzer 09.12.2026:** kostenlos, keine Signatur, SAC nicht ausschalten.
+- **Probe Teil 2 bestanden:** electron-builder `win.target zip`, `signAndEditExecutable: false`, **`asar: false`** (mit asar schreibt
+  electron-builder die asar-Prüfsumme in die Exe!) → `MIMO.exe` SHA-256 = `electron.exe` 45.6.1 (`31AD458E…1B035F32`); entpackt
+  außerhalb des Projekts startet sie mit SAC an. Diese drei Schalter + appId/productName stehen als NIE ÄNDERN in technik.md 10 und
+  werden von `publish.ps1 -DesktopRelease` geprüft (dort auch Hash-Vergleich vor dem Veröffentlichen).
+- **Gebaut:** NSIS + electron-updater entfernt. ZIP `desktop/dist/MIMO-0.5.1-windows.zip` (137,2 MB, entpackt 313,1 MB; Spiel unter
+  `resources/game`, Hauptprozess `resources/app`). Erster Start: Frage „Verknüpfungen anlegen?“ (`shell.writeShortcutLink`, Desktop +
+  Startmenü, `icon.ico`, Antwort in `userData/einrichtung.json`, Knopf in den Einstellungen). Versionshinweis: Hauptprozess fragt einmal pro
+  Start GitHub `releases/latest` von mimo (eigene Session, 10 s, nur wenn Einstellung `autoUpdate` an), bei neuerer Version
+  `js/ui/updateNotice.js` (confirmDialog, nur Titel/Pausenmenü) mit Knopf „Zum Download“ → fest `https://mimofantasy.de/download.html`
+  (Seite kommt in Etappe C!). `confirmDialog` neue Option `primary` (Gold, art-director). Rückfrage Beenden, `fenster.json`, Mitwirkende
+  Electron/Chromium (nur Desktop), Einstellung (Format 19) wie in Teil 1. `publish.ps1 -DesktopRelease`: ZIP + `.sha256.txt`, `-Promote`
+  prüft genau diese zwei Anhänge und den GitHub-Digest. Doku: technik.md 10, CLAUDE.md (Desktop-Release), Roadmap (0.5.1 ZIP, 0.6
+  Auto-Update der Spieldateien, 0.7 Signatur neu bewerten). Patchnotes 0.5.1 angepasst (redakteur).
+- **Test auf dem Rechner des Nutzers (SAC an):** entpackt + gestartet, Spielstand der alten Test-Version da (gleicher `%APPDATA%\MIMO`);
+  Verknüpfungen angelegt, Start darüber; `.mbsave`-Import in freien Platz 2 (danach wieder geleert); Ordner gelöscht → neu entpackt →
+  Spielstand da; Versionshinweis über lokale Testantwort (v0.5.2), Einstellung aus → keine Anfrage. Test-Umleitung danach entfernt
+  (ZIP neu gebaut, geprüft). Bilder `Ausgaben/0.5.1-b2-*.png`. Tests 170/170. Team: code-pruefer/speicher-waechter/art-director kein Muss.
+- Aufgeräumt: Test-Ordner gelöscht, alte Test-Verknüpfung `MIMO.lnk` (dev-Electron) zurückgelegt, Startmenü-Eintrag und
+  `einrichtung.json` entfernt (Nutzer erlebt den ersten Start selbst). Sicherung des Desktop-Spielstands weiter in
+  `Ausgaben/0.5.1-b-sicherung-appdata-MIMO/` (nicht gebraucht).
+- **Offen/Hinweise:** Etappe D: Download aus dem Netz (Internet-Markierung) mit SAC selbst testen (Pflicht). `download.html` (Etappe C)
+  muss es geben, bevor ein Hinweis Spieler erreicht. Kann-Vorschläge: dunkle Titelleiste (0.6), Fokusring violett laut Stilblatt,
+  goldene Haarlinie am Dialog, Hinweis im Text „nach dem Verschieben Verknüpfung neu anlegen“. Jede neue Electron-Version einmal mit SAC prüfen.
+- **Nächster Schritt:** Abnahme durch den Nutzer (ZIP selbst entpacken und testen), dann Etappe C (Browser: Hinweis, Download-Seite, Rechtliches).
 
 ## 0.5.1 Etappe A – vom Nutzer abgenommen (09.12.2026, Commit „0.5.1 Etappe A: publish.ps1 Release-Modell Browser/Desktop“)
 - Konzept a–e vom Nutzer freigegeben und gebaut. **`publish.ps1`:** `$devBranch = 'patch/0.5.1'`, `$browserLine = '0.5'`. Schalter-Ausschluss ganz

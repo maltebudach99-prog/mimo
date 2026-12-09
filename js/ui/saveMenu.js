@@ -245,6 +245,9 @@
         case 'quit':
           if (G.desktop) await G.desktop.confirmQuit(() => this.save.save('close'));
           break;
+        case 'create-shortcuts': // Einstellungen, nur Desktop-Version
+          if (G.desktop) G.desktop.createShortcuts();
+          break;
       }
     }
 

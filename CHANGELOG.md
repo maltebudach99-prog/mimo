@@ -7,8 +7,8 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ## 0.5.1 (in Arbeit) – Desktop-Version
 
 ### Neu
-- Desktop-Version für Windows mit Installer: Die Installation braucht keine Administratorrechte und legt eine Verknüpfung auf dem Desktop und im Startmenü an. Deine Spielstände bleiben bei der Deinstallation erhalten.
-- Automatische Updates (Desktop-Version): Neue Versionen werden im Hintergrund geladen. Vor dem Neustart fragt MIMO nach und legt vorher automatisch eine Sicherungsdatei an. Abschaltbar unter Einstellungen: „Automatisch nach Updates suchen“.
+- Desktop-Version für Windows als ZIP: Entpacken und MIMO.exe starten – keine Installation und keine Administratorrechte nötig. Beim ersten Start bietet MIMO an, eine Verknüpfung auf dem Desktop und im Startmenü anzulegen (auch später in den Einstellungen). Zum Entfernen löschst du einfach den Ordner; deine Spielstände bleiben erhalten (sie liegen im Benutzerordner).
+- Hinweis auf neue Versionen (Desktop-Version): MIMO prüft beim Start, ob eine neue Version erschienen ist, und zeigt dann einen Hinweis mit Knopf zur Download-Seite (nie mitten im Kampf). Abschaltbar unter Einstellungen: „Automatisch nach Updates suchen“. Für eine neue Version entpackst du einfach das neue ZIP – deine Spielstände bleiben erhalten.
 
 ### Verbesserungen
 - Desktop-Version: Vor „Spiel beenden“ fragt MIMO nach. Fenstergröße, Fensterposition und Vollbild werden gemerkt.

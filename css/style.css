@@ -1059,6 +1059,9 @@ body.title-open :is(#menu, #patchnotes, #confirm) :is(h1, h2) { color: #ffd27a; 
 body.title-open :is(#menu, #patchnotes, #confirm) button { font-family: inherit; }
 body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip) { color: #fff4e6; background: #3a2a30; border-color: #7d625d; }
 body.title-open :is(#menu, #patchnotes, #confirm) button:not(.danger, .chip):hover { background: #4d383f; border-color: #d9a066; }
+/* Hauptaktion in Rückfragen (confirmDialog primary, z. B. Hinweise der Desktop-Version): gold wie „Neues Spiel“, auch im Spiel */
+body #confirm button.primary.primary { color: #2a1605; font-weight: 700; background: #f5b24c; border-color: #ffe9b0; }
+body #confirm button.primary.primary:hover { background: #ffc766; border-color: #fff1c9; }
 body.title-open :is(#menu, #patchnotes, #confirm) :is(button, input, a, summary):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 body.title-open :is(#menu, #patchnotes) :is(.muted, .pn-date, .pn-section, summary, output) { color: #ecd9c6; }
 body.title-open #menu .setting-row { background: #2a1e20; border-color: #4a393c; }

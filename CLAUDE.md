@@ -15,7 +15,7 @@
 ## Release-Regeln (verbindlich)
 - **Zwei Linien ab 0.5.1** (Beschluss 08.12.2026):
   - **Browser** = Branch `main` im Repository `maltebudach99-prog/mimo` → GitHub Pages mit Custom Domain **https://mimofantasy.de/** (Datei `CNAME` im Projekt). Eingefroren auf 0.5.x: nur Hinweis, Download-Seite und Fehlerbehebungen, ausschließlich über Hotfix-Branches `patch/0.5.Z`. Tags `web-v0.5.Z` (nur Tag auf `main`, kein GitHub Release).
-  - **Desktop** = Arbeitsbranch (`patch/0.5.1`, danach `patch/0.6` …). Geht **nie** nach `main`. Veröffentlicht wird nur als GitHub Release in `mimo` (Installer `.exe`, `.blockmap`, `latest.yml`; die Desktop-Version holt ihre Updates von dort). Tags `vX.Y` bzw. `vX.Y.Z`.
+  - **Desktop** = Arbeitsbranch (`patch/0.5.1`, danach `patch/0.6` …). Geht **nie** nach `main`. Veröffentlicht wird nur als GitHub Release in `mimo` (ZIP `MIMO-<SemVer>-windows.zip` + `.sha256.txt`; die Desktop-Version zeigt einen Hinweis, sobald dort ein neueres freigegebenes Release liegt). Kein Installer, keine Code-Signatur: `MIMO.exe` muss die unveränderte `electron.exe` bleiben (Smart App Control, `docs/technik.md` Abschnitt 10). Tags `vX.Y` bzw. `vX.Y.Z`.
 - Stand: 0.5 „Mondschweif“ ist live im Browser (Tag `v0.5`, 09.12.2026; davor `v0.4` vom 04.12.2026 und `v0.3.3`). Die alten Tags `v0.0` … `v0.5` sind Browser-Geschichte und bleiben unverändert. Rollback-Ziel Browser: der neueste `web-v0.5.Z`, solange es noch keinen gibt `v0.5`. Bis 0.3.2 lief das Spiel im Repository `maltebudach99-prog/magierballerung` (Tags `v0.0` … `v0.3.2` liegen dort).
 - Altes Repository `magierballerung`: bekommt NIE eine Custom Domain (sonst leitet GitHub um und die Umzugsseite kann die Spielstände nicht mehr lesen). Ab 0.3.3 ist es nur noch die Umzugsseite (`umzug/` → `publish.ps1 -MovePage`). Es bleibt einige Monate online und wird danach nur mit Zustimmung des Nutzers **archiviert** (nicht gelöscht).
 - Live (Browser **und** Desktop-Releases) bleibt unverändert, bis der Nutzer ausdrücklich „Patch hochladen“ sagt und die Zusammenfassung mit „Ja“ bestätigt. NIE selbstständig auf `main` pushen, mergen oder taggen und nie selbstständig ein GitHub Release anlegen oder ändern – auch nicht kurz oder zum Testen.
@@ -30,8 +30,8 @@
   1. Alle Tests in `tests/` laufen lassen und das Ergebnis zeigen (bei Fehlern abbrechen und melden).
   2. `G.VERSION`, `desktop/package.json` und `CHANGELOG.md`/`patchnotes.js` aktualisieren („in Arbeit“ → Version mit Datum).
   3. Änderungen gegenüber der letzten Desktop-Version zusammenfassen und auf „Ja“ warten.
-  4. Erst dann: `publish.ps1 -Message "..."` (Arbeitsbranch), `publish.ps1 -DesktopRelease -Tag vX.Y -DryRun` zeigen, dann `publish.ps1 -DesktopRelease -Tag vX.Y` (baut den Installer und legt eine **Vorabversion** an; Updater und Download-Knopf sehen sie noch nicht).
-  5. Der Nutzer lädt den Installer von der Release-Seite, installiert ihn wie ein Spieler und spielt kurz.
+  4. Erst dann: `publish.ps1 -Message "..."` (Arbeitsbranch), `publish.ps1 -DesktopRelease -Tag vX.Y -DryRun` zeigen, dann `publish.ps1 -DesktopRelease -Tag vX.Y` (baut das ZIP, prüft `MIMO.exe` gegen `electron.exe` und legt eine **Vorabversion** an; Versionshinweis und Download-Seite sehen sie noch nicht).
+  5. Der Nutzer lädt das ZIP von der Release-Seite, entpackt es wie ein Spieler (Smart App Control an), startet `MIMO.exe` und spielt kurz.
   6. Erst auf sein OK: `publish.ps1 -DesktopRelease -Tag vX.Y -Promote` (ab jetzt bekommen alle das Update).
 - Ablauf bei „Patch hochladen“ – **Browser-Hotfix** (`patch/0.5.Z`, ab 0.5.2):
   1. Alle Tests wie oben.

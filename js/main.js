@@ -1230,12 +1230,9 @@
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('button, .chip, label.button')) audio.play('menuClick');
   }, true);
-  // Desktop-Version: Update-Hinweis nur in ruhigen Momenten (Titelbildschirm oder Pausenmenü), nie mitten im Kampf
-  const updateNotice = new G.UpdateNotice({
-    canAsk: () => (title !== null && title.isOpen) || saveMenu.isOpen,
-    beforeInstall: () => saveManager.save('update'), // schreibt auch die Sicherungsdatei sofort (platform.js)
-  });
-  if (G.desktop) G.desktop.onUpdateReady((version) => updateNotice.ready(version));
+  // Desktop-Version: Hinweis auf neue Version nur in ruhigen Momenten (Titelbildschirm oder Pausenmenü), nie mitten im Kampf
+  const updateNotice = new G.UpdateNotice({ canAsk: () => (title !== null && title.isOpen) || saveMenu.isOpen });
+  if (G.desktop) G.desktop.onUpdateAvailable((version) => updateNotice.available(version));
   const overlayObserver = new MutationObserver((records) => {
     for (const r of records) {
       const el = r.target;
@@ -1276,6 +1273,8 @@
   loop.setPaused(true, 'title');
   title.open();
   if (transferPayload) title.receiveTransfer(transferPayload);
+  // Desktop (entpackt): beim ersten Start Verknüpfungen anbieten; ein inzwischen gemeldeter Versionshinweis kommt danach
+  if (G.desktop) G.desktop.offerShortcuts().then(() => updateNotice.offer());
 
   // Für Tests in der Browser-Konsole
   G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice };

@@ -219,7 +219,19 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   echte Desktop-Spielstand benutzt). `publish.ps1` überspringt `node_modules`/`dist`/`out` in jeder Tiefe.
   **NIE ÄNDERN (seit 0.5.1):** `appId` = `de.mimofantasy.mimo` und `productName` = `MIMO` in `desktop/package.json` (oben und unter
   `build`). Daraus entstehen der Benutzerordner `%APPDATA%\MIMO` (localStorage = Spielstände, Sicherungen) und die Zuordnung von
-  Updates/Verknüpfungen – eine Änderung ließe alle Desktop-Spieler ohne Spielstand starten.
+  Verknüpfungen – eine Änderung ließe alle Desktop-Spieler ohne Spielstand starten.
+  **NIE ÄNDERN ohne neuen Smart-App-Control-Test:** `build.asar: false`, `build.win.signAndEditExecutable: false`, `build.win.target: zip`.
+  Ohne Code-Signatur (Beschluss 09.12.2026: alles kostenlos) startet Windows mit eingeschaltetem Smart App Control nur die unveränderte,
+  weltweit bekannte `electron.exe` (im ZIP nur umbenannt in `MIMO.exe`); jede bearbeitete Programmdatei (Symbol, asar-Prüfsumme) und
+  jeder eigene Installer wird ohne „Trotzdem ausführen“ blockiert (Befund 0.5.1 Etappe B). `publish.ps1 -DesktopRelease` prüft die
+  Schalter und vergleicht vor dem Veröffentlichen die SHA-256 von `MIMO.exe` mit `node_modules/electron/dist/electron.exe`. Jede neue
+  Electron-Version vor dem Einsatz einmal mit eingeschaltetem Smart App Control starten.
+  **Spieler-Fassung (seit 0.5.1):** ZIP `MIMO-<SemVer>-windows.zip` – entpacken, `MIMO.exe` starten; Spiel unter `resources/game`, Hauptprozess
+  unter `resources/app`. Beim ersten Start fragt das Spiel nach Verknüpfungen (Desktop + Startmenü, `shell.writeShortcutLink`, Antwort in
+  `<userData>/einrichtung.json`, erneut über Einstellungen → Knopf). Fenster in `<userData>/fenster.json`. Neue Versionen: Hauptprozess fragt
+  einmal pro Start (Einstellung `autoUpdate`, Standard an) `api.github.com/repos/maltebudach99-prog/mimo/releases/latest` in eigener Session
+  ab (nie Vorabversionen/Entwürfe); ist der Tag neuer als `app.getVersion()`, Hinweis per `js/ui/updateNotice.js` (nur Titel/Pausenmenü) mit
+  Knopf zur festen Seite `https://mimofantasy.de/download.html` im Standardbrowser. Kein Download, keine Installation durch das Spiel.
 - Spielstand-Export (ab 0.3): immer über `saveManager.exportString()` (Format 2 „MBSAVE2:“, Prüfsumme, `summary` aus der Option `summarize` in main.js). Import erst `inspectImport()` (wirft `SaveError`, ändert nichts), dann `importInspected()` – sichert vorher den aktuellen Stand. Alte Formate nie entfernen.
 
 ### Release-Modell ab 0.5.1 – Anleitung (gebaut in 0.5.1 Etappe A, 09.12.2026)
@@ -230,13 +242,14 @@ verbindlichen Regeln stehen in `CLAUDE.md` (Release-Regeln); hier steht, wie `pu
 |---|---|---|---|
 | Browser (eingefroren auf 0.5.x) | `main` → mimofantasy.de, Änderungen nur über Hotfix-Branches `patch/0.5.Z` | `-Release -Branch patch/0.5.Z -Tag web-v0.5.Z` | `web-v0.5.Z` (nur Tag auf `main`) |
 | Desktop (0.5.1, 0.6, 0.7 …) | Arbeitsbranch `$devBranch` (`patch/0.5.1`, danach `patch/0.6` …), **nie** nach `main` | `-DesktopRelease -Tag vX.Y` (Vorabversion) → `-Promote` | `vX.Y` / `vX.Y.Z` (GitHub Release) |
-| Updates der Desktop-Spieler | GitHub Releases von `mimo` | electron-updater liest `latest.yml` aus dem neuesten Release, das keine Vorabversion ist (`/releases/latest`) | – |
+| Hinweis auf neue Versionen | GitHub Releases von `mimo` | das Spiel fragt `/releases/latest` ab (nie Vorabversionen) und zeigt einen Hinweis mit Knopf zur Download-Seite; Spieler laden das neue ZIP selbst | – |
 
 Alte Tags `v0.0` … `v0.5` bleiben unverändert (Browser-Geschichte). 0.5.1 erscheint in beiden Linien, deshalb zwei Tags
-(`v0.5.1` Desktop, `web-v0.5.1` Browser) – ein Tag kann nur auf einen Commit zeigen. Reine Tags ohne Release stören den Updater nicht
+(`v0.5.1` Desktop, `web-v0.5.1` Browser) – ein Tag kann nur auf einen Commit zeigen. Reine Tags ohne Release stören den Versionshinweis nicht
 (er fragt nur `/releases/latest` ab; mit dem ersten echten Release in Etappe D bestätigen).
 
-**Eingearbeitete Entscheidungen (Nutzer, 09.12.2026):** 1. Modell wie Tabelle. 2. Installation nur für den aktuellen Benutzer
+**Eingearbeitete Entscheidungen (Nutzer, 09.12.2026):** (2 und 3 ersetzt am selben Tag nach dem Smart-App-Control-Befund: **ZIP statt
+Installer, Hinweis statt Auto-Update**, keine Code-Signatur – Text unten nur noch Geschichte) 1. Modell wie Tabelle. 2. Installation nur für den aktuellen Benutzer
 ohne Admin-Rechte (electron-builder `nsis.perMachine: false` → `%LOCALAPPDATA%\Programs\MIMO`; Updates ohne UAC-Abfrage;
 Spielstände getrennt in `%APPDATA%\MIMO`). 3. Updates automatisch laden (`autoDownload`), Neustart erst nach Rückfrage
 (`quitAndInstall` nur auf Knopf, nie im Kampf), in den Einstellungen abschaltbar (Standard an; Einstellung im Speichersystem →
@@ -254,8 +267,8 @@ Speichersystem → Etappe C).
 | `-Branch patch/0.5.Z -Files "a,b" -Source <Ordner> -Message "..."` | Browser-Hotfix: nur diese Dateien (Branch wird von `main` angelegt) | Quelle muss 0.5.x sein (CHANGELOG **und** `desktop/package.json`); `-Delete` auf Hotfix-Branches nur zusammen mit `-Files` |
 | `-Release -Branch patch/0.5.Z -Tag web-v0.5.Z` | Hotfix-Branch → `main` (Merge genau des geprüften Commits) + Tag | `-Branch` Pflicht, nur `patch/0.5.Z`; online auf dem Branch: `G.VERSION` = Tag, CHANGELOG und `package.json` 0.5.x; Tag existiert noch nicht. `-DryRun` zeigt Dateiliste und alle Prüfergebnisse |
 | `-TagOnly -Tag web-v0.5.Z` | nur Tag auf `main` | nur `web-v0.5.Z`; `G.VERSION` auf `main` = Tag |
-| `-DesktopRelease -Tag vX.Y` | Installer bauen, GitHub Release als **Vorabversion** | siehe unten |
-| `-DesktopRelease -Tag vX.Y -Promote` | Vorabversion → für alle freigeben (`--prerelease=false --latest`) | Anhänge `.exe`, `.exe.blockmap`, `latest.yml`; Version und Installer-Name in `latest.yml`; Tag zeigt nicht auf `main`, Ziel-SHA = Tag |
+| `-DesktopRelease -Tag vX.Y` | ZIP bauen, GitHub Release als **Vorabversion** | siehe unten |
+| `-DesktopRelease -Tag vX.Y -Promote` | Vorabversion → für alle freigeben (`--prerelease=false --latest`) | genau zwei Anhänge `MIMO-<SemVer>-windows.zip` + `.sha256.txt` (Form `<sha256>  <zip>`, passt zum SHA-256 des Anhangs); Tag zeigt nicht auf `main`, Ziel-SHA = Tag |
 | `-FetchMain <Ordner> [-Tag web-v0.5.Z \| v0.5]` | Live-Stand (oder Browser-Tag) in einen leeren Ordner **außerhalb** des Projekts laden – nur lesen | Ordner außerhalb, leer (überschreibt nie etwas); keine Desktop-Tags |
 | `-MovePage -Message "..."` | Umzugsseite im alten Repository | neue Seite per HTTPS erreichbar, keine CNAME im alten Repository; `-DryRun` zeigt „gleich/geändert“ |
 
@@ -272,16 +285,17 @@ Speichersystem → Etappe C).
 1. Prüfungen (auch bei `-DryRun`, alle auf einmal gemeldet): Repository fest `mimo`; Branch = `$devBranch` bzw. `-Branch`, Muster
    `patch/…`, Version = Tag, Branch ≠ `main` und nicht auf demselben Commit; Online-Stand des Branches = lokaler Ordner (auch „nur
    online“ zählt als Abweichung → erst hochladen); lokal `G.VERSION` = Tag; oberste CHANGELOG-Überschrift = Version **mit Datum**;
-   `desktop/package.json` `version` = Tag als SemVer (`v0.6` → `0.6.0`) und `electron-builder` in `devDependencies`; Abschnitt der
+   `desktop/package.json` `version` = Tag als SemVer (`v0.6` → `0.6.0`), `electron-builder` in `devDependencies`, `build.asar` und
+   `build.win.signAndEditExecutable` = false, `build.win.target` = zip, appId/productName unverändert; Abschnitt der
    Version im CHANGELOG nicht leer (= Release-Notizen); Tag und Release existieren noch nicht (auch kein Entwurf). Ausnahme
    Wiederaufnahme: eine eigene Vorabversion auf genau diesem Commit bekommt ihre Anhänge per `gh release upload --clobber` ersetzt.
-2. Bauen (nur ohne `-DryRun`): in `desktop/` `npm ci`, dann `npx --no-install electron-builder --win nsis --publish never` →
-   `desktop/dist/`. Der Installer-Name kommt aus `latest.yml` (`path`, ohne Leerzeichen – sonst benennt GitHub den Anhang um und
-   der Updater findet ihn nicht); Version in `latest.yml` muss passen. `dist/` wird nie hochgeladen.
-3. Veröffentlichen (nur ohne `-DryRun`): `gh release create vX.Y <exe> <blockmap> latest.yml --repo maltebudach99-prog/mimo
+2. Bauen (nur ohne `-DryRun`): in `desktop/` `npm ci`, dann `npx --no-install electron-builder --win zip --publish never` →
+   `desktop/dist/MIMO-<SemVer>-windows.zip` (Name ohne Leerzeichen). Abbruch, wenn `dist/win-unpacked/MIMO.exe` nicht bitgleich mit
+   `node_modules/electron/dist/electron.exe` ist. Dann `<zip>.sha256.txt` (`<sha256>  <zip>`). `dist/` wird nie hochgeladen.
+3. Veröffentlichen (nur ohne `-DryRun`): `gh release create vX.Y <zip> <zip>.sha256.txt --repo maltebudach99-prog/mimo
    --target <SHA des Branches> --title "MIMO X.Y" --notes-file <CHANGELOG-Abschnitt> --prerelease`. Vorher erneut: Branch-SHA
    unverändert, Repository richtig. Keine Schreibzugriffe auf `refs/heads/*` – `main` bleibt unberührt.
-4. Der Nutzer lädt den Installer von der Release-Seite und installiert wie ein Spieler; danach `-Promote`.
+4. Der Nutzer lädt das ZIP von der Release-Seite, entpackt es wie ein Spieler (mit eingeschaltetem Smart App Control) und spielt kurz; danach `-Promote`.
 
 **Browser-Hotfix ab 0.5.2 (wenn der Ordner schon 0.6 ist):** `publish.ps1 -FetchMain C:\mimo-main` → Fix, `G.VERSION`, CHANGELOG
 und patchnotes dort ändern → `-Branch patch/0.5.2 -Files "…" -Source C:\mimo-main -Message "..."` → `-Release -Branch patch/0.5.2

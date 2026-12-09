@@ -4,7 +4,7 @@
 #   Browser  = "main" → https://mimofantasy.de/, eingefroren auf 0.5.x. Nur Hotfix-Branches patch/0.5.Z gehen per -Release
 #              nach main, Tags web-v0.5.Z.
 #   Desktop  = Arbeitsbranch ($devBranch, z. B. patch/0.5.1, danach patch/0.6 …). Geht NIE nach main, sondern als
-#              GitHub Release (Installer) in "mimo" per -DesktopRelease, Tags vX.Y bzw. vX.Y.Z.
+#              GitHub Release (ZIP zum Entpacken + SHA-256) in "mimo" per -DesktopRelease, Tags vX.Y bzw. vX.Y.Z.
 # Ohne Schalter lädt das Skript NUR auf einen Patch-Branch hoch. Alles, was live geht (-Release, -TagOnly, -DesktopRelease,
 # -Promote, -MovePage), nur nach ausdrücklichem "Patch hochladen" + "Ja". Agenten rufen dieses Skript nie auf.
 #
@@ -17,9 +17,9 @@
 #   Tag auf main (ohne Merge):      publish.ps1 -TagOnly -Tag web-v0.5.2 [-DryRun]   (nur web-v0.5.Z, G.VERSION auf main muss passen)
 #   Desktop-Release (Vorabversion): publish.ps1 -DesktopRelease -Tag v0.6 [-DryRun]
 #                                   (Branch = $devBranch oder -Branch; prüft Versionen, Datum, Online-Stand, Tag/Release;
-#                                   baut mit electron-builder und legt das GitHub Release als Vorabversion an – main bleibt unberührt)
+#                                   baut das ZIP (MIMO.exe = unveränderte electron.exe) und legt das GitHub Release als Vorabversion an – main bleibt unberührt)
 #   Desktop-Release freigeben:      publish.ps1 -DesktopRelease -Tag v0.6 -Promote [-DryRun]
-#                                   (erst nachdem der Nutzer den Installer von der Release-Seite installiert und kurz gespielt hat)
+#                                   (erst nachdem der Nutzer das ZIP von der Release-Seite entpackt und kurz gespielt hat)
 #   Live-Stand holen (nur lesen):   publish.ps1 -FetchMain C:\pfad\neuer-ordner [-Tag web-v0.5.1] [-DryRun]
 #                                   (lädt main bzw. den Tag in einen leeren Ordner AUSSERHALB des Projektordners – als -Source für Hotfixes)
 #   Umzugsseite (altes Repository): publish.ps1 -MovePage -Message "..." [-DryRun]
@@ -43,7 +43,7 @@ param(
   [switch]$Release,          # Browser-Linie: patch/0.5.Z → main + Tag web-v0.5.Z
   [switch]$TagOnly,          # Browser-Linie: nur Tag web-v0.5.Z auf main
   [switch]$MovePage,         # Umzugsseite im alten Repository
-  [switch]$DesktopRelease,   # Desktop-Linie: Installer bauen + GitHub Release (Vorabversion), Tag vX.Y
+  [switch]$DesktopRelease,   # Desktop-Linie: ZIP bauen + GitHub Release (Vorabversion), Tag vX.Y
   [switch]$Promote,          # nur mit -DesktopRelease: Vorabversion → für alle freigeben
   [string]$FetchMain = '',   # Ordner (außerhalb des Projekts), in den main bzw. -Tag web-v… geladen wird (nur lesen)
   [string]$Tag = '',
@@ -414,7 +414,7 @@ if ($Release) {
   return
 }
 
-# ---------- Desktop-Release: Installer als GitHub Release in mimo (fasst main nie an) ----------
+# ---------- Desktop-Release: ZIP + SHA-256 als GitHub Release in mimo (fasst main nie an) ----------
 if ($DesktopRelease) {
   if (-not $Tag) { throw 'Bitte -Tag vX.Y bzw. vX.Y.Z angeben.' }
   if ($repo -ne $desktopRepo -or $repo -ne 'maltebudach99-prog/mimo' -or $repo -eq $oldRepo) { throw "Abgebrochen: Desktop-Releases nur in maltebudach99-prog/mimo (Repository ist '$repo')." }
@@ -423,7 +423,7 @@ if ($DesktopRelease) {
   $existing = @(Invoke-Gh GET "repos/$repo/releases?per_page=100" $null) | ForEach-Object { $_ } | Where-Object { $_.tag_name -ceq $Tag } | Select-Object -First 1
   $tagSha = Get-TagSha $Tag
 
-  # ----- Freigeben: Vorabversion → für alle (Updater + Download-Knopf) -----
+  # ----- Freigeben: Vorabversion → für alle (Hinweis im Spiel + Download-Seite) -----
   if ($Promote) {
     if (-not $existing) { throw "Abgebrochen: Es gibt kein Release $Tag (erst publish.ps1 -DesktopRelease -Tag $Tag)." }
     if ($existing.draft) { throw "Abgebrochen: Release $Tag ist ein Entwurf – nicht von diesem Skript angelegt, bitte auf GitHub prüfen." }
@@ -431,31 +431,33 @@ if ($DesktopRelease) {
     $problems = @()
     $names = @($existing.assets | ForEach-Object { $_.name })
     Write-Host "Release $Tag (Vorabversion), Anhänge: $($names -join ', ')"
-    if ($names -notcontains 'latest.yml') { $problems += 'Anhang latest.yml fehlt.' }
-    if (-not @($names | Where-Object { $_ -like '*.exe' }).Count) { $problems += 'Anhang .exe fehlt.' }
-    if (-not @($names | Where-Object { $_ -like '*.exe.blockmap' }).Count) { $problems += 'Anhang .exe.blockmap fehlt.' }
-    if ($names -contains 'latest.yml') {
+    $zipName = "MIMO-$semver-windows.zip"
+    $shaName = "$zipName.sha256.txt"
+    if ($names -cnotcontains $zipName) { $problems += "Anhang $zipName fehlt." }
+    if ($names -cnotcontains $shaName) { $problems += "Anhang $shaName fehlt." }
+    $extra = @($names | Where-Object { $_ -cne $zipName -and $_ -cne $shaName })
+    if ($extra.Count) { $problems += "Unerwartete Anhänge: $($extra -join ', ') (nur ZIP + Prüfsumme)." }
+    if ($names -ccontains $shaName) {
       $dl = Join-Path $tmp "promote-$Tag"
       New-Item -ItemType Directory -Force $dl | Out-Null
-      Invoke-GhCli @('release', 'download', $Tag, '--repo', $desktopRepo, '--pattern', 'latest.yml', '--dir', $dl, '--clobber') | Out-Null
-      $yml = [IO.File]::ReadAllText((Join-Path $dl 'latest.yml'))
-      $ymlVer = if ($yml -match '(?m)^version:\s*(\S+)') { $matches[1] } else { '' }
-      $ymlPath = if ($yml -match '(?m)^path:\s*(.+?)\s*$') { $matches[1] } else { '' }
-      Write-Host "latest.yml: version $ymlVer, path $ymlPath"
-      if ($ymlVer -ne $semver) { $problems += "latest.yml nennt Version '$ymlVer', erwartet '$semver'." }
-      if (-not $ymlPath -or $names -cnotcontains $ymlPath) { $problems += "latest.yml verweist auf '$ymlPath', diesen Anhang gibt es nicht (Updater fände den Installer nicht)." }
-      elseif ($names -cnotcontains "$ymlPath.blockmap") { $problems += "Anhang $ymlPath.blockmap fehlt." }
+      Invoke-GhCli @('release', 'download', $Tag, '--repo', $desktopRepo, '--pattern', $shaName, '--dir', $dl, '--clobber') | Out-Null
+      $shaText = [IO.File]::ReadAllText((Join-Path $dl $shaName)).Trim()
+      Write-Host "Prüfsumme: $shaText"
+      $zipAsset = $existing.assets | Where-Object { $_.name -ceq $zipName } | Select-Object -First 1
+      if ($shaText -notmatch "^[0-9a-f]{64}  $([regex]::Escape($zipName))$") { $problems += "$shaName hat nicht die Form '<sha256>  $zipName'." }
+      elseif ($zipAsset -and $zipAsset.digest -and $zipAsset.digest -ne "sha256:$($shaText.Substring(0,64))") { $problems += "SHA-256 des Anhangs $zipName ($($zipAsset.digest)) passt nicht zu $shaName." }
+      if ($zipAsset -and -not $zipAsset.digest) { Write-Host "  Hinweis: GitHub liefert für $zipName keinen SHA-256-Digest – nur die Form der Prüfsummendatei wurde geprüft." -ForegroundColor Yellow }
     }
     if (-not $tagSha) { $problems += "Tag $Tag fehlt." }
     elseif ($tagSha -eq $mainSha) { $problems += "Tag $Tag zeigt auf main – Desktop-Releases gehören auf den Arbeitsbranch." }
     elseif ($existing.target_commitish -match '^[0-9a-f]{40}$' -and $existing.target_commitish -ne $tagSha) { $problems += "Ziel-SHA des Release ($($existing.target_commitish.Substring(0,7))) ≠ Tag ($($tagSha.Substring(0,7)))." }
     if ($tagSha) { Write-Host "Tag $Tag → $($tagSha.Substring(0,7)) (main: $($mainSha.Substring(0,7)))" }
     if ($problems.Count) { foreach ($p in $problems) { Write-Host "  NICHT OK: $p" }; throw "Abgebrochen: $($problems.Count) Prüfung(en) nicht bestanden – nicht freigegeben." }
-    if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. $Tag würde für alle freigegeben (Updater + Download-Knopf). Nichts geändert."; return }
+    if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. $Tag würde für alle freigegeben (Hinweis im Spiel + Download-Seite). Nichts geändert."; return }
     if (-not $DryRun) {
       Invoke-GhCli @('release', 'edit', $Tag, '--repo', $desktopRepo, '--prerelease=false', '--latest') | Out-Null
       $check = Invoke-Gh GET "repos/$repo/releases/latest" $null -AllowFail
-      if ($check -and $check.tag_name -ceq $Tag) { Write-Host "$Tag ist freigegeben und das neueste Release – Desktop-Spieler bekommen das Update. $($existing.html_url)" }
+      if ($check -and $check.tag_name -ceq $Tag) { Write-Host "$Tag ist freigegeben und das neueste Release – Desktop-Spieler sehen den Hinweis auf die neue Version. $($existing.html_url)" }
       else { Write-Host "Achtung: $Tag freigegeben, aber /releases/latest zeigt '$($check.tag_name)'. Bitte auf GitHub prüfen." }
     }
     return
@@ -501,48 +503,53 @@ if ($DesktopRelease) {
   else {
     if ($pkgJson.version -ne $semver) { $problems += "desktop/package.json version ist '$($pkgJson.version)', erwartet '$semver'." }
     $hasBuilder = $pkgJson.devDependencies -and ($pkgJson.devDependencies.PSObject.Properties.Name -contains 'electron-builder')
-    if (-not $hasBuilder) { $problems += 'electron-builder fehlt in desktop/package.json (devDependencies) – kommt mit Etappe B.' }
+    if (-not $hasBuilder) { $problems += 'electron-builder fehlt in desktop/package.json (devDependencies).' }
+    # Smart App Control (0.5.1 Etappe B): ohne Code-Signatur läuft nur die unveränderte electron.exe – nie Programmdatei bearbeiten
+    $b = $pkgJson.build
+    if (-not $b -or $b.asar -ne $false) { $problems += 'desktop/package.json build.asar muss false sein (sonst wird MIMO.exe verändert → Smart App Control blockiert).' }
+    if (-not $b -or -not $b.win -or $b.win.signAndEditExecutable -ne $false) { $problems += 'desktop/package.json build.win.signAndEditExecutable muss false sein (Smart App Control).' }
+    if (-not $b -or -not $b.win -or $b.win.target -ne 'zip') { $problems += "desktop/package.json build.win.target muss 'zip' sein." }
+    if ($b -and ($b.appId -cne 'de.mimofantasy.mimo' -or $b.productName -cne 'MIMO' -or $pkgJson.productName -cne 'MIMO')) { $problems += 'appId/productName in desktop/package.json verändert (NIE ÄNDERN: de.mimofantasy.mimo / MIMO – sonst neuer Spielstand-Ordner).' }
   }
   $notes = Get-ChangelogSection $changelog $tagVersion
   if ($null -eq $notes) { $problems += "Kein Abschnitt '## $tagVersion' in CHANGELOG.md für die Release-Notizen." }
   elseif (-not $notes) { $problems += "Abschnitt '## $tagVersion' in CHANGELOG.md ist leer – keine Release-Notizen." }
-  Write-Host "Desktop-Release $Tag – Branch $relBranch ($($branchSha.Substring(0,7)), main $($mainSha.Substring(0,7))), Repository $repo, Installer-Version $semver"
+  Write-Host "Desktop-Release $Tag – Branch $relBranch ($($branchSha.Substring(0,7)), main $($mainSha.Substring(0,7))), Repository $repo, Version $semver"
   Write-Host "Geprüft: G.VERSION '$cfg', CHANGELOG '$(if ($head) { $head.line } else { '-' })', package.json '$(if ($pkgJson) { $pkgJson.version } else { '-' })'"
   $distDir = Join-Path $root 'desktop\dist'
-  $distYml = Join-Path $distDir 'latest.yml'
-  if (Test-Path $distYml) { Write-Host "Schon gebaut (desktop/dist): $((Get-ChildItem $distDir -File | Where-Object { $_.Name -match '\.(exe|blockmap|yml)$' } | ForEach-Object { $_.Name }) -join ', ')" }
+  $zipName = "MIMO-$semver-windows.zip"
+  $zip = Join-Path $distDir $zipName
+  $shaFile = "$zip.sha256.txt"
+  if (Test-Path $zip) { Write-Host "Schon gebaut (desktop/dist): $zipName – wird beim Bau ersetzt." }
   if ($notes) { Write-Host '--- Release-Notizen (aus CHANGELOG.md) ---'; Write-Host $notes; Write-Host '---' }
   if ($problems.Count) {
     foreach ($p in $problems) { Write-Host "  NICHT OK: $p" }
     throw "Abgebrochen: $($problems.Count) Prüfung(en) nicht bestanden – nichts gebaut, nichts veröffentlicht."
   }
-  if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. Würde bauen (npm ci, electron-builder) und $Tag als Vorabversion auf $($branchSha.Substring(0,7)) anlegen. Nichts gebaut, nichts veröffentlicht."; return }
+  if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. Würde bauen (npm ci, electron-builder ZIP, Prüfsumme) und $Tag als Vorabversion auf $($branchSha.Substring(0,7)) anlegen. Nichts gebaut, nichts veröffentlicht."; return }
 
   # Bauen (nur ohne -DryRun)
   if (-not $DryRun) {
     $desktopDir = Join-Path $root 'desktop'
-    # Alte Build-Ausgaben (nur Installer, Blockmap, latest.yml in desktop/dist) entfernen – nie einen veralteten Installer hochladen
-    if (Test-Path $distDir) { Get-ChildItem $distDir -File | Where-Object { $_.Name -match '\.(exe|blockmap)$' -or $_.Name -eq 'latest.yml' } | Remove-Item -Force }
+    # Alte Build-Ausgaben in desktop/dist entfernen – nie ein veraltetes ZIP hochladen
+    if (Test-Path $distDir) { Get-ChildItem $distDir -File | Where-Object { $_.Name -match '\.(zip|exe|blockmap)$' -or $_.Name -like '*.sha256.txt' -or $_.Name -eq 'latest.yml' } | Remove-Item -Force }
     Push-Location $desktopDir
     try {
       Invoke-Native 'npm' @('ci')
-      # Windows Smart App Control blockiert beim allerersten Start einer neuen, unsignierten Datei (Uninstaller-Stub, den
-      # electron-builder ausführt) manchmal „spawn UNKNOWN“; der zweite Versuch läuft (gemessen 0.5.1 Etappe B). Genau ein Wiederholungsversuch.
-      try { Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'nsis', '--publish', 'never') }
-      catch {
-        Write-Host "Bau fehlgeschlagen ($($_.Exception.Message)) – ein zweiter Versuch (Smart App Control)." -ForegroundColor Yellow
-        Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'nsis', '--publish', 'never')
-      }
+      Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'zip', '--publish', 'never')
     } finally { Pop-Location }
-    if (-not (Test-Path $distYml)) { throw 'Abgebrochen: desktop/dist/latest.yml fehlt nach dem Bau.' }
-    $yml = [IO.File]::ReadAllText($distYml)
-    $ymlVer = if ($yml -match '(?m)^version:\s*(\S+)') { $matches[1] } else { '' }
-    $ymlPath = if ($yml -match '(?m)^path:\s*(.+?)\s*$') { $matches[1] } else { '' }
-    if ($ymlVer -ne $semver) { throw "Abgebrochen: latest.yml nennt Version '$ymlVer', erwartet '$semver'." }
-    if ($ymlPath -match '\s') { throw "Abgebrochen: Installer-Name '$ymlPath' enthält Leerzeichen (GitHub benennt den Anhang um, der Updater fände ihn nicht) – artifactName ohne Leerzeichen einstellen." }
-    $exe = Join-Path $distDir $ymlPath
-    $assets = @($exe, "$exe.blockmap", $distYml)
-    foreach ($a in $assets) { if (-not (Test-Path -LiteralPath $a)) { throw "Abgebrochen: Datei fehlt nach dem Bau: $a" } }
+    if (-not (Test-Path -LiteralPath $zip)) { throw "Abgebrochen: $zipName fehlt nach dem Bau (artifactName MIMO-${version}-windows.${ext})." }
+    # Programmdatei muss die unveränderte electron.exe sein (Smart App Control lässt nur sie laufen)
+    $origExe = Join-Path $desktopDir 'node_modules\electron\dist\electron.exe'
+    $builtExe = Join-Path $distDir 'win-unpacked\MIMO.exe'
+    $hOrig = (Get-FileHash $origExe -Algorithm SHA256).Hash
+    $hBuilt = if (Test-Path $builtExe) { (Get-FileHash $builtExe -Algorithm SHA256).Hash } else { '' }
+    Write-Host "electron.exe $hOrig / MIMO.exe $hBuilt"
+    if ($hOrig -ne $hBuilt) { throw 'Abgebrochen: MIMO.exe ist nicht die unveränderte electron.exe – Smart App Control würde sie blockieren. Nichts veröffentlicht.' }
+    $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText($shaFile, "$zipHash  $zipName`n", (New-Object Text.UTF8Encoding $false))
+    Write-Host "SHA-256 ${zipName}: $zipHash ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB)"
+    $assets = @($zip, $shaFile)
     $notesFile = Join-Path $tmp "notes-$Tag.md"
     [IO.File]::WriteAllText($notesFile, $notes, (New-Object Text.UTF8Encoding $false))
   }
@@ -559,7 +566,7 @@ if ($DesktopRelease) {
     $madeTag = Get-TagSha $Tag
     if (-not $made -or -not $made.prerelease -or $madeTag -ne $branchSha) { Write-Host "Achtung: Release $Tag bitte auf GitHub prüfen (Vorabversion/Tag stimmen nicht wie erwartet)." }
     Write-Host "Vorabversion $Tag angelegt ($($branchSha.Substring(0,7))): $($made.html_url)"
-    Write-Host "Updater und Download-Knopf sehen sie noch nicht. Installer von der Release-Seite laden, installieren, kurz spielen – dann: publish.ps1 -DesktopRelease -Tag $Tag -Promote"
+    Write-Host "Hinweis im Spiel und Download-Seite sehen sie noch nicht. ZIP von der Release-Seite laden, entpacken, kurz spielen – dann: publish.ps1 -DesktopRelease -Tag $Tag -Promote"
   }
   return
 }

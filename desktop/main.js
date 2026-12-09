@@ -1,13 +1,14 @@
-// MIMO – Desktop-Version (Electron, seit 0.5 Etappe D; Installer und Updates seit 0.5.1).
+// MIMO – Desktop-Version (Electron, seit 0.5 Etappe D; als ZIP zum Entpacken seit 0.5.1).
 // Lädt das unveränderte Spiel per file:// – dasselbe Spiel wie per Doppelklick und unter https://mimofantasy.de/.
-// Ungepackt (npm start): ../index.html. Installiert (electron-builder): <resources>/game/index.html (extraResources in package.json).
+// Ungepackt (npm start): ../index.html. Entpackte Spieler-Fassung (electron-builder, ZIP): <resources>/game/index.html (extraResources).
+// MIMO.exe ist die UNVERÄNDERTE electron.exe (signAndEditExecutable und asar aus): Smart App Control kennt sie und lässt sie laufen,
+// jede veränderte Programmdatei würde ohne Code-Signatur blockiert (Befund 0.5.1 Etappe B).
 // Sicherheit: contextIsolation an, nodeIntegration aus, Sandbox an; das Spiel bekommt nur die kleine Brücke aus preload.js.
 // Kein Fernzugriff: Netzwerkanfragen (http/https/ws) werden blockiert, Navigation weg vom Spiel ist gesperrt, neue Fenster ebenso.
 // Speichern: localStorage bleibt das Hauptformat (Schlüssel magierballerung.save/.backup, gameId unverändert); zusätzlich schreibt
 // das Spiel über die Brücke eine .mbsave-Sicherung (vorhandener Export) nach <userData>/Sicherungen/.
-// Updates (nur installiert, nur im Hauptprozess): electron-updater fragt GitHub Releases von maltebudach99-prog/mimo
-// (publish in package.json → app-update.yml), lädt im Hintergrund, installiert erst nach Rückfrage im Spiel oder beim Beenden.
-// Vorher: Kopie der Sicherungsdateien als platz-N.vor-update.mbsave. Die Spielseite selbst bleibt ohne Netz.
+// Neue Versionen (nur entpackt, nur im Hauptprozess): Abfrage von GitHub releases/latest in mimo, im Spiel nur ein Hinweis mit Knopf
+// zur Download-Seite – kein Download, keine Installation. Die Spielseite selbst bleibt ohne Netz.
 'use strict';
 
 const { app, BrowserWindow, Menu, ipcMain, screen, session, shell } = require('electron');
@@ -25,8 +26,11 @@ const BACKUP_MAX_BYTES = 4 * 1024 * 1024;
 const BACKUP_ROTATE_MS = 60 * 60 * 1000; // „.vorher“-Kopie höchstens einmal pro Stunde erneuern
 const MAX_SLOT = 9;
 const WINDOW_FILE = 'fenster.json'; // Fenstergröße/-position/Vollbild (gehört zum Gerät, nicht zum Spielstand)
-const UPDATE_LOG = 'update.log';
-const UPDATE_LOG_MAX = 256 * 1024;
+const SETUP_FILE = 'einrichtung.json'; // Antwort auf die Frage nach Verknüpfungen
+const SHORTCUT_NAME = 'MIMO';
+const UPDATE_API = 'https://api.github.com/repos/maltebudach99-prog/mimo/releases/latest'; // fest: nur dieses Repository
+const UPDATE_TIMEOUT_MS = 10000;
+const DOWNLOAD_URL = 'https://mimofantasy.de/download.html'; // fest; öffnet im Standardbrowser
 
 // ---------- Schalter für interne Prüfungen (nur ungepackt, nie in einer Spieler-Version) ----------
 function arg(name) {
@@ -126,27 +130,6 @@ function writeBackup(slot, text) {
   return true;
 }
 
-// Vor einem Update: jede vorhandene platz-N.mbsave als platz-N.vor-update.mbsave kopieren (überschreibt nur das nächste Update).
-// Das Spiel hat direkt davor gespeichert und die Sicherung geschrieben.
-function snapshotBeforeUpdate() {
-  let count = 0;
-  const dir = backupDir();
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch (err) { updateLog.warn('Sicherung vor dem Update: noch kein Ordner Sicherungen'); }
-  for (const name of names) {
-    const m = /^platz-([1-9])\.mbsave$/.exec(name); // wie MAX_SLOT
-    if (!m) continue;
-    try { // jede Datei einzeln: ein Fehler hält die anderen Kopien nicht auf
-      fs.copyFileSync(path.join(dir, name), path.join(dir, `platz-${m[1]}.vor-update.mbsave`));
-      count++;
-    } catch (err) {
-      updateLog.error(`Sicherung vor dem Update (${name}): ${err && err.message}`);
-    }
-  }
-  updateLog.info(`Sicherung vor dem Update: ${count} Datei(en)`);
-  return count;
-}
-
 // ---------- Fensterzustand (<userData>/fenster.json) ----------
 function windowFile() {
   return path.join(app.getPath('userData'), WINDOW_FILE);
@@ -176,84 +159,107 @@ function saveWindowState(win) {
   }
 }
 
-// ---------- Updates (nur installiert) ----------
-const updateLog = {
-  write(level, msg) {
-    try {
-      const file = path.join(app.getPath('userData'), UPDATE_LOG);
-      try { if (fs.statSync(file).size > UPDATE_LOG_MAX) fs.renameSync(file, `${file}.alt`); } catch (err) { /* noch keine Datei */ }
-      fs.appendFileSync(file, `${new Date().toISOString()} ${level} ${typeof msg === 'string' ? msg : JSON.stringify(msg)}\n`, 'utf8');
-    } catch (err) { /* Protokoll darf nie stören */ }
-  },
-  info(m) { this.write('info', m); },
-  warn(m) { this.write('warn', m); },
-  error(m) { this.write('error', m); },
-  debug() {},
-};
-
+// ---------- Neue Version? (nur entpackte Spieler-Fassung, nur im Hauptprozess) ----------
+// Fragt einmal pro Start die Version des neuesten freigegebenen GitHub Release von mimo ab (releases/latest liefert nie
+// Vorabversionen oder Entwürfe). Kein Download, keine Installation: das Spiel zeigt nur einen Hinweis mit Knopf zur Download-Seite.
+// Eigene Session (ohne Cache/Cookies), weil die Standard-Session für die Spielseite jedes Netz sperrt.
 const updates = {
-  updater: null,     // electron-updater, erst bei Bedarf geladen
-  auto: false,       // Einstellung „Automatisch nach Updates suchen“ (meldet das Spiel nach dem Laden der Einstellungen)
-  checked: false,    // höchstens eine Prüfung pro Programmstart
-  ready: null,       // Version des fertig geladenen Updates
-  installing: false,
+  auto: false,      // Einstellung „Automatisch nach Updates suchen“ (meldet das Spiel nach dem Laden der Einstellungen)
+  checked: false,   // höchstens eine Abfrage pro Programmstart
+  available: null,  // neuere Version, z. B. '0.6'
 };
 
-function getUpdater() {
-  if (updates.updater || !app.isPackaged) return updates.updater;
-  const { autoUpdater } = require('electron-updater');
-  autoUpdater.logger = updateLog;
-  autoUpdater.autoDownload = true;         // Entscheidung 3: im Hintergrund laden
-  autoUpdater.allowPrerelease = false;     // Vorabversionen (noch nicht freigegebene Releases) nie
-  autoUpdater.allowDowngrade = false;
-  autoUpdater.autoInstallOnAppQuit = true; // sonst beim Beenden; aus, sobald die Einstellung abgeschaltet ist
-  autoUpdater.on('update-downloaded', (info) => {
-    updates.ready = String((info && info.version) || '').slice(0, 32);
-    sendUpdateReady();
-  });
-  autoUpdater.on('error', (err) => updateLog.error(String((err && err.message) || err)));
-  updates.updater = autoUpdater;
-  return autoUpdater;
+// 'v0.6' / 'v0.5.2' → [0, 6, 0] / [0, 5, 2]; alles andere → null
+function parseVersion(text) {
+  const m = /^v?(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$/.exec(String(text || '').trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
+}
+function isNewer(a, b) {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
 }
 
-function sendUpdateReady(target) {
-  if (!updates.ready || !updates.auto) return;
+async function checkForUpdate() {
+  const current = parseVersion(app.getVersion());
+  if (!current) return;
+  const ses = session.fromPartition('mimo-versionsabfrage', { cache: false });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), UPDATE_TIMEOUT_MS);
+  try {
+    const res = await ses.fetch(UPDATE_API, {
+      signal: ctrl.signal,
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MIMO-Desktop' },
+      redirect: 'error',
+    });
+    if (!res.ok) return; // z. B. 404, solange es noch kein Release gibt
+    const data = await res.json();
+    const latest = data && !data.draft && !data.prerelease ? parseVersion(data.tag_name) : null;
+    if (latest && isNewer(latest, current)) {
+      updates.available = latest[2] ? latest.join('.') : `${latest[0]}.${latest[1]}`;
+      sendUpdateAvailable();
+    }
+  } catch (err) {
+    // ohne Netz oder Zeitüberschreitung: still weiterspielen
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function sendUpdateAvailable(target) {
+  if (!updates.available || !updates.auto) return;
   const win = BrowserWindow.getAllWindows()[0];
   const wc = target || (win && win.webContents);
-  if (wc && !wc.isDestroyed()) wc.send('mimo:update-ready', updates.ready);
+  if (wc && !wc.isDestroyed()) wc.send('mimo:update-available', updates.available);
 }
 
-// Das Spiel meldet nach jedem Laden der Einstellungen den Schalter; erst dann wird geprüft (einmal pro Start)
+// Das Spiel meldet nach jedem Laden der Einstellungen den Schalter; erst dann wird abgefragt (einmal pro Start, nur entpackt)
 function setAutoUpdate(on, sender) {
   updates.auto = on === true;
-  const updater = getUpdater();
-  if (!updater) return; // ungepackt: nie prüfen
-  updater.autoInstallOnAppQuit = updates.auto;
-  if (updates.ready) { sendUpdateReady(sender); return; } // z. B. nach Platzwechsel (Seite neu geladen)
+  if (!app.isPackaged) return;
+  if (updates.available) { sendUpdateAvailable(sender); return; } // z. B. nach Platzwechsel (Seite neu geladen)
   if (updates.auto && !updates.checked) {
     updates.checked = true;
-    updater.checkForUpdates().catch((err) => updateLog.error(`Prüfung: ${(err && err.message) || err}`)); // ohne Netz: still weiter
+    checkForUpdate();
   }
 }
 
-function installUpdateNow() {
-  const updater = getUpdater();
-  if (!updater || !updates.ready || !updates.auto || updates.installing) return;
-  updates.installing = true;
-  snapshotBeforeUpdate();
-  updateLog.info(`Installation jetzt: ${updates.ready}`);
-  setImmediate(() => updater.quitAndInstall(true, true)); // still installieren, danach MIMO neu starten
+// ---------- Verknüpfungen (Desktop + Startmenü, nur entpackte Spieler-Fassung) ----------
+// Beim ersten Start fragt das Spiel; die Antwort steht in <userData>/einrichtung.json. Über die Einstellungen jederzeit erneut.
+// Angelegt über Electron (shell.writeShortcutLink), keine Skripte. Ziel ist die laufende MIMO.exe – nach dem Verschieben des
+// Ordners einfach erneut anlegen.
+function setupFile() {
+  return path.join(app.getPath('userData'), SETUP_FILE);
+}
+function readSetup() {
+  try { return JSON.parse(fs.readFileSync(setupFile(), 'utf8')) || {}; } catch (err) { return {}; }
+}
+function writeSetup(changes) {
+  try { fs.writeFileSync(setupFile(), JSON.stringify({ ...readSetup(), ...changes }), 'utf8'); } catch (err) { /* nur Komfort */ }
 }
 
-app.on('will-quit', () => {
-  // „Beim Beenden installieren“: electron-updater installiert beim Ereignis quit – vorher sichern (Fenster sind schon zu,
-  // das Spiel hat beim Schließen gespeichert)
-  if (!updates.installing && updates.ready && updates.updater && updates.updater.autoInstallOnAppQuit) {
-    updates.installing = true;
-    snapshotBeforeUpdate();
-    updateLog.info(`Installation beim Beenden: ${updates.ready}`);
+function shortcutPaths() {
+  return [
+    path.join(app.getPath('desktop'), `${SHORTCUT_NAME}.lnk`),
+    path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', `${SHORTCUT_NAME}.lnk`),
+  ];
+}
+
+function createShortcuts() {
+  if (!app.isPackaged || process.platform !== 'win32') return false;
+  const options = {
+    target: process.execPath,
+    cwd: path.dirname(process.execPath),
+    icon: path.join(__dirname, 'icon.ico'), // resources/app/icon.ico (asar aus → echte Datei)
+    iconIndex: 0,
+    description: 'MIMO – Fantasy Survival RPG',
+  };
+  let ok = true;
+  for (const file of shortcutPaths()) {
+    try { ok = shell.writeShortcutLink(file, 'create', options) && ok; } catch (err) { ok = false; }
   }
-});
+  writeSetup({ shortcutsAsked: true, shortcuts: ok });
+  return ok;
+}
 
 // ---------- Brücke (Gegenstück zu preload.js) ----------
 ipcMain.on('mimo:backup', (event, slot, text) => {
@@ -268,7 +274,17 @@ ipcMain.on('mimo:fullscreen', (event) => {
   if (win) win.setFullScreen(!win.isFullScreen());
 });
 ipcMain.on('mimo:update-auto', (event, on) => { if (fromGame(event)) setAutoUpdate(on === true, event.sender); });
-ipcMain.on('mimo:update-install', (event) => { if (fromGame(event)) installUpdateNow(); });
+ipcMain.on('mimo:open-download', (event) => { if (fromGame(event)) shell.openExternal(DOWNLOAD_URL); }); // feste Adresse
+// Verknüpfungen: fragen nur, wenn entpackt und noch nie beantwortet
+ipcMain.on('mimo:shortcuts-ask', (event) => {
+  event.returnValue = fromGame(event) && app.isPackaged && process.platform === 'win32' && !readSetup().shortcutsAsked;
+});
+ipcMain.on('mimo:shortcuts-create', (event) => {
+  let ok = false;
+  try { ok = fromGame(event) && createShortcuts(); } catch (err) { ok = false; }
+  event.returnValue = ok;
+});
+ipcMain.on('mimo:shortcuts-decline', (event) => { if (fromGame(event)) writeSetup({ shortcutsAsked: true, shortcuts: false }); });
 
 // ---------- Start ----------
 function lockDownSession(ses) {
