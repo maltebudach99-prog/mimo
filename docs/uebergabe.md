@@ -1,8 +1,27 @@
-# Übergabe – Stand 10.12.2026 (0.6 Etappe S Teil 1 erledigt: Balance gemessen, Entscheidungen offen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 10.12.2026 (0.6 Etappe S Teil 2: MIMO-Beute fertig, Klassenwerte offen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe S Teil 2 – 10.12.2026 (Commit „0.6 Etappe S Teil 2: MIMO-Beute (Klassen-Balance offen)“)
+- **M1:** MIMO-Gegenstandsstufe = 18 + 4·Welle (`worlds.js` `rewards.itemLevelPerWave`, `waves.js` `scalingFor`); andere Welten unverändert.
+- **M2:** einmalige Wellen-Prämie (`rewards.wavePrize`: ab Welle 20 alle 10, MIMO-Teil + Welle × 1.500 Glüglü, direkt ins Inventar, Banner),
+  `WorldSystem.claimWavePrizes` aus `onWaveComplete`; Speicherfeld `worlds.prizeWaves`, **Format 20** (Migration 19 → 20). Bleibt bei
+  Prestige (`worlds.reset({ keepPrizes: true })`) und „Zurücksetzen“ (`saveManager._resetSystems(opts)`); Import/neuer Platz eigene Werte.
+  Bestand: offene Prämien ≤ abgeschlossener Welle werden beim nächsten MIMO-Wellenabschluss nachgezahlt. Weltkarte zeigt Zeile „Wellen-Prämie“.
+  Bekannter Randfall (speicher-waechter, nur dokumentiert): „Zurücksetzen“ eines gesperrten/kaputten Platzes gibt die Prämien erneut.
+- **Klassenwerte NICHT geändert:** Keine Waldläufer-Variante (damage 9/8/7/6, Sturmköcher every 7, Kombinationen) bringt Sturm 30/Aeryx/Wächter
+  ins Band; Krieger 36/38 lässt Aeryx bei −18 %. **Messlücke:** Der Bot nimmt nie einen Schlussstein (Talentstufe 6) → Sturmköcher im Bot
+  wirkungslos, gilt für alle Klassen. Tabellen in `docs/balance-befund-0.6.md` „Ergebnis S Teil 2“, Nekromant-Diener-Anteil ebenda (Boss 4–14 %).
+  Bot/Varianten: Scratchpad `…\s\093950327276\scratchpad\s2` (g-<variante>, runv.ps1, mb3.js; flüchtig), Bot-Grundlage weiter `…\s\241149062654\…\s1-klassen\mb2.js`.
+- `docs/turm.md`: Kurve ohne Obergrenze, **Schwierigkeitsstufen II + III** (6b, Startwerte), keine Trophäen + Erstsieg einmalig (6f), Slice `tower`
+  mit `tier`/`unlockedTiers`/`best` je Klasse und Stufe/`firstClears`, **Turm-Migration jetzt 20 → 21** (6i), „Schutz zwei Linien“ gilt ab Format 20,
+  Prestige-Plan P4 + P1 + P3 + V2/P6 (6l).
+- Patchnotes 0.6: M1 (Balance), M2 (Neu). Tests: 286/286 (balance, classes, talents, worlds, items, release, save, patchnotes, slots, quests, mastery, polish).
+- Teststand: `Ausgaben/teststand-0.6-mimo-welle19-praemie.mbsave` (Magier, MIMO Welle 19, Prämien leer).
+- **Nächster Schritt:** Nutzer entscheidet Waldläufer/Krieger (Optionen im Bericht S2), dann ggf. Werte + Patchnotes; Spieltest des Nutzers;
+  danach **T1** (inkl. „Schutz zwei Linien“ für Format ≥ 20 vor dem Release).
 
 ## 0.6 Etappe S Teil 1 – erledigt 10.12.2026 (Commit „0.6 Etappe S Teil 1: Balance-Messung und turm.md-Entscheidungen“)
 - **docs/turm.md freigegeben:** Teil C alle 14 Empfehlungen, **Frage 5 = echte Figur** (Stufe, Talente, normale Ausrüstung; kein zweiter

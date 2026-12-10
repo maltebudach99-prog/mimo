@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 19,
+    CURRENT_VERSION: 20,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -245,6 +245,13 @@
         const had = storm >= 10 || known || keep.includes('mimo') || w.current === 'mimo' || best(progress.mimo) > 0;
         if (had && !keep.includes('mimo')) keep.push('mimo');
         w.keepUnlocked = keep;
+        return save;
+      },
+      // 19 → 20 (Spielversion 0.6): einmalige Wellen-Prämien (worlds.prizeWaves, z. B. MIMO Welle 20, 30, 40 …). Ältere Stände
+      // haben noch keine abgeholt → leer; wer schon weiter ist, bekommt die offenen beim nächsten Wellenabschluss dort nachgezahlt.
+      19: function (save) {
+        const w = save.data.worlds;
+        if (w && typeof w === 'object' && (!w.prizeWaves || typeof w.prizeWaves !== 'object' || Array.isArray(w.prizeWaves))) w.prizeWaves = {};
         return save;
       },
     }),

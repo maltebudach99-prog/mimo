@@ -642,6 +642,7 @@
           '#5ee08a'
         );
         events.emit('waveCompleted', { wave });
+        grantWavePrizes(wave);
         talentFx.onWaveEnd();
         hazards.stop();
         summons.healAll(G.summonData.allies.waveClearHeal); // Verbündete erholen sich zwischen den Wellen
@@ -775,6 +776,24 @@
       inventory.add(item, true); // Belohnungen gehen nie verloren, auch bei vollem Inventar
     }
     return G.questText.rewardParts(reward).join(' · ');
+  }
+
+  // 0.6 Etappe S (M2): einmalige Wellen-Prämie der Welt (rewards.wavePrize, z. B. MIMO Welle 20, 30, 40 …).
+  // Gegenstand direkt ins Inventar (geht nie verloren), Gegenstandsstufe der Prämien-Welle.
+  function grantWavePrizes(wave) {
+    if (!player.classId) return; // ohne Klasse nichts abholen, die Prämie bleibt offen
+    const prize = worlds.rewards().wavePrize;
+    for (const n of worlds.claimWavePrizes(wave)) {
+      const glueglue = n * prize.gluegluePerWave;
+      progression.addGlueglue(glueglue);
+      const item = itemGen.generate({ rarity: prize.item, ilvl: waves.scalingFor(n).itemLevel, classId: player.classId });
+      inventory.add(item, true);
+      waveHud.showBanner(
+        G.t('banner.wavePrize', { wave: n }),
+        G.t('banner.wavePrizeSub', { glueglue: glueglue.toLocaleString('de-DE'), name: item.name }),
+        '#ff7ad9'
+      );
+    }
   }
 
   const quests = new G.QuestSystem({
@@ -929,7 +948,7 @@
     talents.resetForPrestige();   // Verteilung zurück; Bonuspunkte aus Endbossen bleiben (bossKills)
     inventory.removeUnprotectedForPrestige(); // Legendär und MIMO bleiben IMMER
     crafting.resetForPrestige();
-    worlds.reset();
+    worlds.reset({ keepPrizes: true }); // Wellen-Prämien sind einmalig je Spielstand
     waves.reset();
     // Belohnungen
     for (const t of newTitles) quests.titles[t] = true;

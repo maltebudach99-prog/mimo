@@ -381,8 +381,9 @@
       return failed.length === 0;
     }
 
-    _resetSystems() {
-      for (const system of this.systems.values()) system.reset();
+    // opts nur aus resetAll(): Systeme können damit Einmaliges behalten (z. B. worlds.reset({ keepPrizes }))
+    _resetSystems(opts) {
+      for (const system of this.systems.values()) system.reset(opts);
     }
 
     // ----- Sicherung (ein Slot) -----
@@ -516,7 +517,7 @@
       this._backupCurrentState();
       this.locked = null;
       if (this.storage) this.storage.removeItem(this.storageKey);
-      this._resetSystems();
+      this._resetSystems({ keepPrizes: true }); // „Zurücksetzen“: einmalige Wellen-Prämien bleiben abgeholt (worlds)
       this.save('reset');
       return this._finishLoad('reset');
     }

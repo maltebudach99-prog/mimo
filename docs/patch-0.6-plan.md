@@ -320,3 +320,81 @@ docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: Entscheidungen z
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+---
+
+## ✔ Etappe S Teil 1 fertig (Commit 2fa7cc1) – vom Berater geprüft 10.12.2026
+
+Ergebnis in `docs/balance-befund-0.6.md` (11 Fragen). Turm-relevanter Bereich (Sturmgipfel 13 bis MIMO-Wächter): nur der **Waldläufer**
+fällt klar heraus (+35 … +148 %), Krieger knapp darunter (−20/−18 % bei Sturm 30/Aeryx), Geistfüchsin am Wächter −24 %. MIMO 30/50
+liegt jenseits von Turm-Ebene 100 (H(100) ≈ MIMO-Welle 17) und ist für die Turm-Rangliste zweitrangig.
+
+**Befund des Beraters:**
+1. **Waldläufer 10 → 8 reicht laut eigenem Bericht nicht fürs Band** (Aeryx +34 %, Wächter-Siegquote noch 50–65 %), trifft aber jeden
+   echten Waldläufer mit −20 %. Die Ursache sind die „jeder N. Angriff“-Talente (5 Schüsse/s). **Empfehlung:** in S2 Hebel 1
+   (Grundschaden 10 → 9 oder 8) und Hebel 2 (Sturmköcher `every` 5 → 7) einzeln und kombiniert messen und die **kleinste** Kombination
+   nehmen, die Sturm 30, Aeryx und Wächter ins Band bringt – so wird die Ursache getroffen statt nur alles pauschal gesenkt.
+2. **Die eigentliche Lücke steht nicht in den 11 Fragen:** Laut Bericht (Abschnitt Stufen-Frage) räumen Magier 117/154 den ganzen Turm
+   beim ersten Lauf ab (Wand bei Ebene ≈ 220, Boss 100 fällt in 1–3 s) – für die stärksten Spieler wäre Hardcore bedeutungslos. Eine
+   steilere Kurve ist keine Lösung (die Mehrheit sähe nur Bereich 2–3). Der Bericht schlägt selbst **Schwierigkeitsstufen** vor
+   (Variante d): Nach dem ersten Sieg über Ebene 100 öffnet sich „Stufe II“ (fester Aufschlag, Boss-Leben ≈ ×14), später „Stufe III“,
+   eigene Bestebene/Rangliste, Siegel ×1,5, Gegenstandsstufe +30. Nur ein Multiplikator in `tower.js` + Anzeige + Rangliste, keine neue
+   Kunst. **Empfehlung: Stufe II + III in 0.6** (Bau in T6, Werte in T7); V3 „Ewiger Turm“ bleibt später.
+3. **Krieger 34 → 38:** ok, aber **nach** der Waldläufer-Änderung nachmessen (Median verschiebt sich) und nur übernehmen, wenn er dann noch
+   unter −15 % liegt.
+4. **M1 + M2:** ok. Gegenstandswerte sind gedeckelt, M1 erhöht vor allem Leben/Rüstung – die Spitzen-Spieler werden dadurch noch zäher;
+   das fangen die Schwierigkeitsstufen (Punkt 2) auf. M2-Prämien **einmalig je Spielstand** (nicht durch Prestige neu farmbar). M2 bringt
+   Migration 19 → 20; T1 folgt dann mit 20 → 21 (die Formatprüfung „0.5.1 lehnt Neueres ab“ gilt weiter).
+5. Rest (Nekromant/Geistfüchsin warten, Wächter 4800, Stufen-Bonus unverändert, Kurve ohne Obergrenze, Turm-Bosse ohne Trophäen,
+   Prestige P4 + P1 + P3 + V2/P6 in T6, Rangliste lokal, Ehrenlauf 0.9, Beobachtungspunkte) → Empfehlungen übernehmen.
+
+**Entscheidungen des Nutzers zu S (10.12.2026): „Ja, übernehmen“** – Fragen 1–11 wie im Bericht, mit den Änderungen 1–4 des Beraters (Waldläufer kleinste Kombination, Schwierigkeitsstufen II + III in 0.6, Krieger erst nach Waldläufer, M2 einmalig je Spielstand).
+
+### Prompt Etappe S Teil 2 (in VS Code nach /clear einfügen – freigegeben)
+
+```text
+Lies docs/uebergabe.md und in docs/patch-0.6-plan.md den Abschnitt „Etappe S Teil 1 fertig“ (Befund des Beraters + Entscheidungen) –
+sonst nichts auf Vorrat. Dazu gezielt docs/balance-befund-0.6.md (Kurzfassung, Abschnitte 5.1/5.2 und MIMO-Beute). Weitere Dateien nur
+gezielt (erst suchen, dann nur die betroffenen Zeilen).
+
+Der Nutzer hat die 11 Fragen aus balance-befund-0.6.md wie empfohlen entschieden, mit diesen Änderungen: Waldläufer über die kleinste
+wirksame Kombination (Punkt 1), Schwierigkeitsstufen II + III für den Turm in 0.6 (Punkt 2), Krieger erst nach der Waldläufer-Messung
+(Punkt 3), M2-Prämien einmalig je Spielstand (Punkt 4). Trage das oben in balance-befund-0.6.md als „Entscheidungen“ ein.
+
+Etappe S Teil 2 „Balance umsetzen“:
+
+1. Waldläufer: Hebel 1 (classes.js Grundschaden 10 → 9 und 10 → 8) und Hebel 2 (Sturmköcher every 5 → 7) einzeln und kombiniert mit
+   Profil C an Sturm 13/30, Aeryx, Wächter messen (12 Versuche, Median, Seeds wie in S1). Die kleinste Änderung nehmen, die Sturm 30,
+   Aeryx und Wächter ins Band ±15 % bringt (Wächter: Siegquote nicht über der des Bestienzähmers). Tabelle im Bericht; Talenttext
+   anpassen, falls sich „alle 5“ ändert (G.t()).
+2. Krieger: danach mit dem neuen Median nachmessen; nur wenn Sturm 30/Aeryx noch unter −15 % liegen, Grundschaden 34 → 38 (oder den
+   kleineren Wert, der reicht). Nekromant: Diener-Schaden getrennt messen und im Befund festhalten (keine Änderung). Geistfüchsin: nichts.
+3. MIMO-Beute M1: Gegenstandsstufe in MIMO an die Welle koppeln (neues Feld in den Welt-Daten, z. B. itemLevelPerWave, 18 + 4·Welle),
+   Deckel der Werte unverändert. Sturmgipfel und andere Welten unverändert.
+4. MIMO-Beute M2: einmalige MIMO-Prämie beim ersten Sieg über die Wächter-Bosswellen 20, 30, 40 … (wie im Befund), einmalig je Spielstand
+   (übersteht Prestige und „Zurücksetzen“ nicht doppelt), Anzeige beim Sieg. Speicherfeld + Migration 19 → 20 (CURRENT_VERSION erhöhen,
+   alte Schritte nie ändern, Fixtures 0.0/0.1/0.2/0.3/0.4 laden weiter; Release-Test ergänzen). Der Turm folgt in T1 mit 20 → 21.
+5. docs/turm.md nachtragen: Kurve ohne Obergrenze; Schwierigkeitsstufen II + III (Variante d aus balance-befund-0.6.md: fester Aufschlag
+   auf H/D, Freischaltung nach erstem Sieg über Ebene 100 bzw. Stufe II, eigene Bestebene und Rangliste je Klasse und Stufe, Siegel ×1,5,
+   Gegenstandsstufe +30; Bau in T6, Werte in T7; im Speicher-Slice tower gleich vorsehen); Turm-Bosse geben keine Trophäen; Erstsieg-Teile
+   einmalig; Prestige-Plan P4 + P1 + P3 + V2/P6 für T6.
+6. Patchnotes (Kategorie Balance bzw. Neu) in CHANGELOG.md und js/data/patchnotes.js wortgleich unter „## 0.6 (in Arbeit)“:
+   Waldläufer/Krieger-Änderung mit kurzer, ehrlicher Begründung, MIMO-Beute (höhere Gegenstandsstufe, Wellen-Prämien).
+7. Bericht: Messtabelle vorher/nachher je Klasse, gewählte Werte, Migration, Testergebnis, kurzer Spieltest-Vorschlag für mich
+   (Waldläufer und Krieger je 10 min Sturmgipfel; MIMO-Prämie mit einem Teststand aus Ausgaben/).
+
+Team:
+- Hauptsitzung (Projektleitung): Werte und M1/M2 einbauen, Migration, Zusammenfassung.
+- balance-analyst: Messungen 1–2 (parallel, wenn der Rechner ruhig ist), Nachmessung nach dem Einbau, Gegenprobe Turm-Wände in turm.md.
+- daten-designer: Datenfelder M1/M2 in worlds.js nach technik.md Abschnitt 3.
+- speicher-waechter: Migration 19 → 20 und M2-Feld (Prestige/Zurücksetzen/Import), Fixtures.
+- code-pruefer: nach dem Einbau.
+- redakteur: Patchnotes und geänderte Talenttexte.
+- tester: -Only balance,classes,talents,worlds,items,release,save,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe S Teil 2: Klassen-Balance und MIMO-Beute", docs/uebergabe.md kurz
+aktualisieren (Stand, nächster Schritt: Spieltest des Nutzers, dann Etappe T1).
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

@@ -110,10 +110,11 @@
               `<p class="muted">${esc(w.description)}</p>` +
               `<div class="world-facts">` +
                 `<div><span>${G.t('worlds.difficulty')}</span><strong>${G.t('worlds.difficultyValue', { hp: n(w.difficulty.hp), damage: n(w.difficulty.damage) })}</strong></div>` +
-                `<div><span>${G.t('worlds.rewards')}</span><strong>${G.t('worlds.rewardsValue', { mult: n(r.multiplier), ilvl: r.itemLevelBonus })}${r.rarityBoost ? G.t('worlds.rewardsRarity', { percent: Math.round(r.rarityBoost * 100) }) : ''}</strong></div>` +
+                `<div><span>${G.t('worlds.rewards')}</span><strong>${r.itemLevelPerWave ? G.t('worlds.rewardsValuePerWave', { mult: n(r.multiplier), ilvl: r.itemLevelBonus, per: r.itemLevelPerWave }) : G.t('worlds.rewardsValue', { mult: n(r.multiplier), ilvl: r.itemLevelBonus })}${r.rarityBoost ? G.t('worlds.rewardsRarity', { percent: Math.round(r.rarityBoost * 100) }) : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.boss')}</span><strong>${esc(G.enemies[w.boss].name)}${bossDone ? ' ✔' : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.firstWin')}</span><strong class="${bossDone ? 'done' : ''}">${G.t('worlds.firstWinValue', { glueglue: first.glueglue.toLocaleString('de-DE'), item: RARITY_NAMES[first.item]() })}${bossDone ? G.t('worlds.received') : ''}</strong></div>` +
                 this._bonusRow(w, bossDone) +
+                this._prizeRow(w, ws) +
                 `<div><span>${G.t('worlds.monsters')}</span><strong class="world-monsters">${esc(monsters.slice(0, 7).join(', '))}${monsters.length > 7 ? G.t('worlds.moreMonsters', { count: monsters.length - 7 }) : ''}</strong></div>` +
                 (w.hazards ? `<div><span>${G.t('worlds.hazards')}</span><strong>${G.t('worlds.hazardsStorm', { wave: w.hazards.fromWave })}</strong></div>` : '') +
               `</div>` +
@@ -139,6 +140,16 @@
       ? G.t('worlds.mimoBonusValue', { percent: pct(always) })
       : G.t('worlds.mimoBonusFirst', { first: pct(first), percent: pct(always) });
     return `<div class="world-mimo-bonus"><span>${G.t('worlds.mimoBonus')}</span><strong>${value}</strong></div>`;
+  };
+
+  // Zeile „Wellen-Prämie“ (rewards.wavePrize, 0.6 Etappe S): einmalig je Spielstand, abgeholt bis zur höchsten Prämien-Welle
+  WorldMenu.prototype._prizeRow = function (w, ws) {
+    const p = w.rewards.wavePrize;
+    if (!p) return '';
+    const done = ws.prizeWaves[w.id] || [];
+    const value = G.t('worlds.wavePrizeValue', { from: p.from, next: p.from + p.every, item: RARITY_NAMES[p.item](), glueglue: p.gluegluePerWave.toLocaleString('de-DE') }) +
+      (done.length ? G.t('worlds.wavePrizeDone', { wave: done[done.length - 1] }) : '');
+    return `<div><span>${G.t('worlds.wavePrize')}</span><strong>${value}</strong></div>`;
   };
 
   G.WorldMenu = WorldMenu;

@@ -12,7 +12,10 @@
       this.reset();
     }
 
-    reset() {
+    // opts.keepPrizes: Wellen-Prämien (rewards.wavePrize) bleiben – bei Prestige und „Zurücksetzen“, damit sie einmalig je Spielstand sind
+    reset(opts) {
+      const prizes = opts && opts.keepPrizes && this.prizeWaves ? this.prizeWaves : {};
+      this.prizeWaves = prizes;  // id → [abgeholte Bosswellen] (0.6 Etappe S, M2)
       this.currentId = this.data.defaultWorld;
       this.progress = {};        // id → { wave, bestWave }
       for (const w of this.data.worlds) this.progress[w.id] = { wave: 1, bestWave: 0 };
@@ -87,6 +90,23 @@
       return true;
     }
 
+    // Wellen-Prämie (rewards.wavePrize): nach Abschluss von Welle `wave` alle noch offenen Prämien-Wellen ≤ wave abholen.
+    // Liefert die neu abgeholten Wellen (aufsteigend); Bestandsspieler, die schon weiter sind, bekommen so die offenen nachgezahlt.
+    claimWavePrizes(wave) {
+      const w = this.current();
+      const p = w.rewards.wavePrize;
+      if (!p || !Number.isInteger(wave) || wave < p.from) return [];
+      const done = this.prizeWaves[w.id] || (this.prizeWaves[w.id] = []);
+      const claimed = [];
+      for (let n = p.from; n <= wave; n += p.every) {
+        if (done.includes(n)) continue;
+        done.push(n);
+        claimed.push(n);
+      }
+      if (claimed.length) done.sort((a, b) => a - b);
+      return claimed;
+    }
+
     // ---------- Schnittstelle für das WaveSystem ----------
 
     enemyPool() {
@@ -126,8 +146,21 @@
       for (const id of Object.keys(this.progress)) progress[id] = Object.assign({}, this.progress[id]);
       return {
         current: this.currentId, progress, firstBossKills: Object.assign({}, this.firstBossKills), knownUnlocked: Object.keys(this.knownUnlocked),
-        keepUnlocked: Object.keys(this.keepUnlocked), notice: this.notice,
+        keepUnlocked: Object.keys(this.keepUnlocked), notice: this.notice, prizeWaves: this._copyPrizes(this.prizeWaves),
       };
+    }
+
+    // Nur bekannte Welten mit Prämie, nur ganze Prämien-Wellen (from, from + every …), ohne Doppelte
+    _copyPrizes(src) {
+      const out = {};
+      if (!src || typeof src !== 'object') return out;
+      for (const w of this.data.worlds) {
+        const p = w.rewards.wavePrize;
+        if (!p || !Array.isArray(src[w.id])) continue;
+        const list = src[w.id].filter((n, i, a) => Number.isInteger(n) && n >= p.from && (n - p.from) % p.every === 0 && a.indexOf(n) === i);
+        if (list.length) out[w.id] = list.sort((a, b) => a - b);
+      }
+      return out;
     }
 
     deserialize(d) {
@@ -148,6 +181,7 @@
       if (Array.isArray(d.knownUnlocked)) for (const id of d.knownUnlocked) if (this.data.byId[id]) this.knownUnlocked[id] = true;
       if (Array.isArray(d.keepUnlocked)) for (const id of d.keepUnlocked) if (this.data.byId[id]) this.keepUnlocked[id] = true;
       this.notice = d.notice === true;
+      this.prizeWaves = this._copyPrizes(d.prizeWaves); // Import/anderer Platz: immer die Werte dieses Spielstands
       // Gesperrte Welt im Spielstand (z. B. manipuliert) → Startwelt
       this.currentId = this.data.byId[d.current] ? d.current : this.data.defaultWorld;
       if (!this.isUnlocked(this.currentId)) this.currentId = this.data.defaultWorld;

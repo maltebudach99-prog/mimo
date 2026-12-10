@@ -329,7 +329,7 @@
         if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
         const M = G.saveMigrations;
         const migrated = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), M.CURRENT_VERSION, M.steps).save;
-        assert(migrated.version === 19 && M.CURRENT_VERSION === 19, `${key}: Format ${migrated.version}`);
+        assert(M.CURRENT_VERSION >= 19 && migrated.version === M.CURRENT_VERSION, `${key}: Format ${migrated.version}`);
         assert((migrated.data.worlds.keepUnlocked || []).includes('mimo') === had, `${key}: keepUnlocked ${JSON.stringify(migrated.data.worlds.keepUnlocked)}`);
         g.saveManager.importInspected(g.saveManager.inspectImport(window[key]));
         assert(g.worlds.isUnlocked('mimo') === had, `${key}: MIMO ${had ? 'verloren' : 'ohne Sturmgipfel Welle 30 offen'}`);
@@ -357,6 +357,77 @@
       ws.progress.storm.bestWave = 45;
       assert(ws.unlockText(mimo).includes('30 von 30'), 'Fortschritt über 30 nicht gedeckelt');
       return hint;
+    });
+
+    // ----- Migration 19 → 20 (0.6 Etappe S): MIMO-Gegenstandsstufe je Welle (M1) und einmalige Wellen-Prämien (M2) -----
+    await test('Alle Fixtures 0.0–0.4 → Format 20: Wellen-Prämien leer, sonst nichts verändert', () => {
+      const M = G.saveMigrations;
+      const out = [];
+      for (const key of ['SAVE_V0_0', 'SAVE_V0_1', 'SAVE_V0_2', 'SAVE_V0_3_EMPTY', 'SAVE_V0_3', 'SAVE_V0_3_FULL', 'SAVE_V0_4']) {
+        assert(typeof window[key] === 'string', 'Prüfdatei fehlt: ' + key);
+        const migrated = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), M.CURRENT_VERSION, M.steps).save;
+        assert(M.CURRENT_VERSION >= 20 && migrated.version === M.CURRENT_VERSION, `${key}: Format ${migrated.version}`);
+        assert(JSON.stringify(migrated.data.worlds.prizeWaves) === '{}', `${key}: prizeWaves ${JSON.stringify(migrated.data.worlds.prizeWaves)}`);
+        if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+        g.saveManager.importInspected(g.saveManager.inspectImport(window[key]));
+        assert(JSON.stringify(g.worlds.prizeWaves) === '{}', `${key}: nach dem Import nicht leer`);
+        out.push(key.replace('SAVE_', ''));
+      }
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return out.join(', ') + ' → 20';
+    });
+
+    await test('MIMO: Gegenstandsstufe 18 + 4·Welle, Sturmgipfel unverändert', () => {
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_4));
+      g.switchWorld('mimo');
+      assert(g.worlds.currentId === 'mimo', 'MIMO nicht betretbar');
+      const m = [1, 20, 50].map((w) => g.waves.scalingFor(w).itemLevel);
+      assert(m.join() === '22,98,218', 'MIMO ' + m.join());
+      g.switchWorld('storm');
+      const s = [1, 30].map((w) => g.waves.scalingFor(w).itemLevel);
+      assert(s.join() === '15,44', 'Sturmgipfel ' + s.join());
+      return `MIMO 1/20/50: ${m.join('/')}, Sturmgipfel 1/30: ${s.join('/')}`;
+    });
+
+    await test('MIMO-Wellen-Prämie: einmalig je Spielstand (Welle 20, Nachzahlung, Prestige, Zurücksetzen, Export/Import)', () => {
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_4));
+      const ws = g.worlds, inv = g.inventory, done = g.waves.callbacks.onWaveComplete;
+      const prize = G.worldData.byId.mimo.rewards.wavePrize;
+      const mimoItems = () => inv.items.filter((it) => it.rarity === 'mimo').length;
+      g.switchWorld('mimo');
+      done(19); // vor der ersten Prämien-Welle: nichts
+      assert(JSON.stringify(ws.prizeWaves) === '{}', 'Prämie vor Welle 20');
+      const gold0 = g.progression.glueglue, n0 = mimoItems();
+      done(20);
+      assert(ws.prizeWaves.mimo.join() === '20', 'Welle 20: ' + JSON.stringify(ws.prizeWaves));
+      assert(g.progression.glueglue - gold0 === 20 * prize.gluegluePerWave && mimoItems() === n0 + 1, 'Welle 20: Glüglü/Item');
+      done(20); // zweiter Abschluss: keine zweite Prämie
+      assert(g.progression.glueglue - gold0 === 20 * prize.gluegluePerWave && mimoItems() === n0 + 1, 'Welle 20 doppelt');
+      done(45); // Nachzahlung: 30 und 40 auf einmal
+      assert(ws.prizeWaves.mimo.join() === '20,30,40' && mimoItems() === n0 + 3, 'Nachzahlung: ' + ws.prizeWaves.mimo.join());
+      g.switchWorld('storm');
+      done(40); // andere Welt: keine Prämie
+      assert(ws.prizeWaves.mimo.join() === '20,30,40' && !ws.prizeWaves.storm, 'Sturmgipfel gibt Prämie');
+      // Prestige: Prämien bleiben abgeholt, Legendär/MIMO bleiben
+      g.progression.level = Math.max(g.progression.level, G.prestigeData.requiredLevel);
+      assert(g.performPrestige() === true, 'Prestige nicht möglich');
+      assert(ws.prizeWaves.mimo.join() === '20,30,40' && mimoItems() >= n0 + 3, 'nach Prestige: ' + JSON.stringify(ws.prizeWaves));
+      // Speichern/Laden und Export/Import behalten die Liste
+      g.saveManager.save('test');
+      g.saveManager.load();
+      assert(g.worlds.prizeWaves.mimo.join() === '20,30,40', 'nach Laden: ' + JSON.stringify(g.worlds.prizeWaves));
+      // „Zurücksetzen“: bleibt abgeholt
+      g.saveManager.resetAll();
+      assert(g.worlds.prizeWaves.mimo && g.worlds.prizeWaves.mimo.join() === '20,30,40', 'nach Zurücksetzen: ' + JSON.stringify(g.worlds.prizeWaves));
+      // anderer Spielstand (Import) bringt seine eigenen Werte, manipulierte Einträge werden verworfen
+      g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_3_EMPTY));
+      assert(JSON.stringify(g.worlds.prizeWaves) === '{}', 'Import übernimmt fremde Prämien');
+      g.worlds.deserialize(Object.assign(g.worlds.serialize(), { prizeWaves: { mimo: [20, 25, 30, 30, -10, 'x'], storm: [20], quatsch: [20] } }));
+      assert(JSON.stringify(g.worlds.prizeWaves) === '{"mimo":[20,30]}', 'Bereinigung: ' + JSON.stringify(g.worlds.prizeWaves));
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return `Welle 20: +${(20 * prize.gluegluePerWave).toLocaleString('de-DE')} Glüglü + MIMO-Teil; Nachzahlung 30/40; bleibt nach Prestige/Laden/Zurücksetzen`;
     });
 
     // ----- Ultimative (Migration 14 → 15): Fälle der Tabelle in docs/patch-0.4-plan.md Abschnitt A -----

@@ -88,7 +88,8 @@
           scaling.bossDamageMult *= gd;
         }
         scaling.rewardMult *= rew.multiplier;
-        scaling.itemLevel += rew.itemLevelBonus;
+        // 0.6 Etappe S (M1): optional Gegenstandsstufe je Welle (MIMO: 18 + 4·Welle), sonst Welle + Bonus wie bisher
+        scaling.itemLevel = wave * (rew.itemLevelPerWave || 1) + rew.itemLevelBonus;
         scaling.rarityBoost = rew.rarityBoost;
       }
       return scaling;

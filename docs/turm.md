@@ -30,7 +30,7 @@ mit eigenen Daten füttert.
 | **Crafting-Materialien** | `js/data/crafting.js` (20 Materialien, Rezepte, Aufwertung +1…+10), `craftingMenu.js` | Materiallager, Aufwertung | 10 seltene Turm-Materialien (je Bereich 1) als Einträge in `crafting.js` | – |
 | **Quests, Rangliste, Erfolge** | `js/systems/quests.js` (täglich/wöchentlich, Herausforderungen, geheime Erfolge, Titel), `js/systems/leaderboard.js` (Läufe je Platz + Gerätestand `serializeGlobal/applyGlobal`) | Titel-System, Herausforderungen, Gerätestand-Muster | Turm-Herausforderungen/Erfolge (z. B. Bereich X geschafft), Titel aus dem Turmshop über dasselbe Titel-System | Turm-Rangliste „höchste Ebene je Klasse“ (lokal, online erst mit Steam 0.7) |
 | **Prestige** | `js/systems/prestige.js`, `main.js` `performPrestige` (:908-944), Punkte aus Stufe+Welle, Bedingung Stufe 100 | Prestige-Ablauf | Turm bleibt beim Prestige erhalten; Turm-Knoten (Endspiel-Variante V2) | – |
-| **Speicher-Slices** | `js/main.js:1025-1043`: meta, progression, prestige, mastery, upgrades, skills, talents, inventory, shop, player, worlds, waves, stats, quests, leaderboard, companions, crafting, settings, patchnotes; Format 19 (`migrations.js:21`); Plätze `slots.js`, Gerätestand `GLOBAL_FORMAT` 1 | Anmeldung, Migration, Sicherung, `.mbsave` | – | Slice **`tower`** + Migration 19 → 20 (Teil B 6i) |
+| **Speicher-Slices** | `js/main.js:1025-1043`: meta, progression, prestige, mastery, upgrades, skills, talents, inventory, shop, player, worlds, waves, stats, quests, leaderboard, companions, crafting, settings, patchnotes; Format 19 (`migrations.js:21`); Plätze `slots.js`, Gerätestand `GLOBAL_FORMAT` 1 | Anmeldung, Migration, Sicherung, `.mbsave` | – | Slice **`tower`** + Migration 20 → 21 (Teil B 6i; Format 20 seit S Teil 2) |
 | **Menüs/UI** | Overlays in `menus` (`main.js:983`), `menuOverview.js`, `worldMenu.js`, `confirmDialog.js`, `toast.js`, `waveHud.js`, alle Texte über `G.t()` (`js/data/lang/de.js`) | Overlay-Rahmen, Rückfragen, Banner, Boss-Intro | Weltkarte/Menüübersicht: Eintrag „Turm“; HUD: „Ebene 24 / 100“ statt Welle | Turm-Übersicht (6h), Rast-Bildschirm |
 | **Controller** | `js/core/gamepad.js` (Sticks, Knöpfe über `G.controls.pad()`), `js/ui/focusNav.js` (`data-focus`, `data-tabs`, `ensure()`), `controlTexts.js` (keine Tastennamen im Text), `bindingsView.js` | Fokus-Navigation, Belegungen | neue Aktionen „Heiltrank“, „Buff 1/2“ in `js/data/controls.js` (Tastatur + Controller, belegbar) | – |
 | **Desktop** | `desktop/main.js` (Sicherungsdateien `Sicherungen/platz-N.mbsave`, Rückfrage beim Beenden, Versionshinweis) | Beenden-Rückfrage | Rückfrage im Turm: „Beenden zählt als Niederlage“ | – |
@@ -71,7 +71,7 @@ Turmsiegel und Loot bleiben nach dem Tod.
   alle 15 s +10 % Tempo/Schaden für die Restgegner. „Zeit überleben“ abgelehnt (belohnt Weglaufen).
 - **Zugang ab Sturmgipfel** – Vorschlag: **Aeryx besiegt** (`progression.bossKills.aeryx ≥ 1`, bleibt über Prestige, klares Ereignis
   „Nach Aeryx öffnet sich der Turm“). Alternative balance-analyst: Sturmgipfel Welle 13 (passt exakt zum Kurvenanker, geht aber beim
-  Prestige verloren und braucht den Merker). In beiden Fällen ein **dauerhafter Merker** `tower.unlocked`; die Migration 19 → 20 setzt
+  Prestige verloren und braucht den Merker). In beiden Fällen ein **dauerhafter Merker** `tower.unlocked`; die Migration 20 → 21 setzt
   ihn für alle, die schon weiter sind (Aeryx-Sieg, MIMO-Dimension erreicht oder Sturmgipfel-Bestwelle ≥ 1). Nicht verwenden:
   `knownUnlocked.storm` (Migration 16 → 17 hat den Sturmgipfel für Altstände geöffnet, beweist nichts).
 - **Echte Figur (Entscheidung Teil C, Frage 5, 10.12.2026):** Im Turm spielt die **aktuelle Figur des Spielers, wie sie ist**: Klasse,
@@ -114,11 +114,32 @@ und der Weltwechsel-Regel (Welle 1 der neuen Welt ≈ Welle 13 der vorherigen).
 **Spielerseite = echte Figur (geändert 10.12.2026):** Die Figur bringt ihre eigene Stufe und Ausrüstung mit; der Turm gibt keine Stufe
 vor. Zugang ab Aeryx-Sieg → der Mindestfall ist eine Figur, die Aeryx gerade geschafft hat (Bot-Profil C/D: Stufe ≈ 30–90, legendär
 +0…+5); darauf bleibt Ebene 1 = Sturmgipfel Welle 13 verankert. Hohe Stufen (heute ohne Grenze: +5 % Leben, +3 % Schaden je Stufe)
-laufen durch die ersten Bereiche schneller – gewollt. Ob die Kurve für Stufe 40 **und** Stufe 150 gleichzeitig trägt, klärt Etappe S
-(`docs/balance-befund-0.6.md`, Stufen-Frage: steilere Kurve, Abflachen des Stufen-Bonus oder Turm-Mindeststärke je Stufe); das Ergebnis
-geht vor T1 in diese Kurve ein. Drop-Gegenstandsstufe: aus Ebene und Bereich (Startwert 30 + n), Feinschliff T3/T7. Die frühere
+laufen durch die ersten Bereiche schneller – gewollt. **Ergebnis Etappe S (Nutzer, 10.12.2026, `docs/balance-befund-0.6.md`):** Stufen-Bonus
+unverändert, keine Stufen-Kopplung, Kurve 6b für Ebene 1–100 bleibt (Anker ×250; ×250 oder ×350 entscheidet T7 nach Messung). Die Formeln
+H(n)/D(n) in `tower.js` **ohne Obergrenze** anlegen (keine Klammer auf n ≤ 100), damit V3 „Ebene 101+“ später nur Daten braucht. Die Lücke
+zwischen Aeryx-Bezwinger (Boss-Wand ≈ Ebene 35–55 Bot) und Magier 154 (≈ 220) schließen die **Schwierigkeitsstufen** (unten), nicht die Kurve.
+Drop-Gegenstandsstufe: aus Ebene und Bereich (Startwert 30 + n), Feinschliff T3/T7. Die frühere
 Rechnung mit fester Lauf-Stufe 30 → 140 (Gegner ≈ ×16 gegen Spieler ≈ ×28) entfällt. Messung in T7 (Bot,
 alle 6 Klassen). Test: Kurve stetig (kein Schritt > x % von n zu n+1), `G.balance` nicht doppelt eingerechnet.
+
+### Schwierigkeitsstufen II + III (Entscheidung 10.12.2026, Variante d aus `docs/balance-befund-0.6.md` 2.5; Bau T6, Werte T7)
+
+- **Prinzip:** fester Aufschlag je Stufe auf H(n) und D(n) (und damit Boss-Leben/-Schaden), **keine** Stufen- oder Ausrüstungsformel.
+  Datenfeld in `js/data/tower.js`, z. B. `difficulties: [{ id: 1, hp: 1, dmg: 1 }, { id: 2, hp: 13, dmg: 3.3, seals: 1.5, ilvl: 30 },
+  { id: 3, hp: 169, dmg: 10.9, seals: 3, ilvl: 90 }]` – Startwerte: Stufe II = Kurve mit s = 2,0 bei Ebene 100 (H ×13, D ×3,3, Boss-Leben
+  ×13 – der Aufschlag gilt schon ab Ebene 1: Stufe II Ebene 1 ≈ MIMO-Welle 17–20, Stufe III Ebene 1 ≈ MIMO-Welle 38), Stufe III = II zweimal
+  (Handrechnung, in T7 messen). Ein Multiplikator in der Kurvenfunktion, nicht drei Kurven. Weicht T7 ab: **zuerst D anpassen, nicht H**.
+- **Freischaltung:** Stufe II nach dem **ersten Sieg über Ebene 100** (Boss 10) in Stufe I, Stufe III nach dem ersten Sieg über Ebene 100 in
+  Stufe II. Dauerhaft (übersteht Prestige wie `tower.unlocked`); Wahl vor Laufbeginn in der Turm-Übersicht, im Lauf fest.
+- **Belohnung:** Stufe II Siegel ×1,5, Gegenstandsstufe +30 (Beschluss); Stufe III Siegel ×3, Gegenstandsstufe +90 (Gegenprobe: sonst bringt die
+  niedrigere Wand in III weniger als II; Turm-Beute bleibt unter dem MIMO-Wert 218 an Welle 50). Drop-Raten unverändert. Option T7: II +40.
+- **Rangliste/Bestwert:** eigene Bestebene **je Klasse und Stufe** (lokal), Anzeige „Stufe II · Ebene 37“. Erst-Abschluss-Belohnungen
+  (Siegel 100·b, Erstsieg-Teile) gibt es **einmal je Bereich** über alle Stufen – keine zweite Runde in Stufe II/III.
+- **Erwartung (Gegenprobe balance-analyst S2, Handrechnung Bot–Mensch):** Magier 154: II ≈ 125–165 (schafft II), III ≈ 30–80; Magier 117:
+  II ≈ 110–150, III ≈ 25–65. Waldläufer 28/54 und Profil C kommen als Mensch in II auf Ebene ≈ 10–50 (weicher Einstieg, Tor Ebene 100). Aeryx-Bezwinger
+  erreichen Stufe II meist gar nicht. Unsicherste Zahl: III im Bot (Überleben bei D ×10,9) – T7 misst einen Stufen-Sweep Magier 117/154.
+- **Speicher:** gleich in T1 im Slice `tower` vorsehen (6i: `tier`, `unlockedTiers`, `best` je Klasse und Stufe), damit T6 keine weitere
+  Migration braucht.
 
 ## 6c) Bereichs-Steckbriefe (art-director; Namen siehe Teil C, Frage 1)
 
@@ -208,6 +229,11 @@ T4 A = Boss 1–3, B = 4–6, C = 7–8, D = 9–10. Jeder Teil mit Leistungstes
   | 10 | 60 / 35 / 5 % | MIMO-Unikat „Chaoskrone“ garantiert |
 
   Normale Ebenen: vorhandene Normaltabelle; Mini-Boss 2 Teile (Episch 74 %, Legendär 10 %, MIMO 1 % ab Bereich 4).
+- **Keine Trophäen (Entscheidung S, 10.12.2026):** Turm-Bosse und Turm-Mini-Bosse geben **keine** Trophäe (`bossReward.trophy` in
+  `js/systems/enemySystem.js` ≈ :371 für Turm-Gegner aus) und zählen nicht in `progression.bossKills` (kein Endboss-Talentpunkt, keine
+  Begleiter-/Rezept-Freischaltung über den Turm). Grund: jede Trophäe +4 % Leben / +3 % Schaden ohne Grenze – im Turm beliebig wiederholbar.
+- **Erstsieg-Teile einmalig:** garantiertes Bereichs-Legendär bzw. „Chaoskrone“ nur beim **ersten** Bosssieg je Bereich und Spielstand
+  (Merker im Slice `tower`, übersteht Prestige; „Zurücksetzen“ löscht ihn mit den Platzteilen), unabhängig von der Schwierigkeitsstufe.
 - **Turmsiegel** (eigene Währung im Slice `tower`, nie mit Glüglü verrechnet): Ebene 4 + 0,16·n; Gegner 0,1 / Elite 1 / Mini-Boss 10;
   Boss 50 + 20·b; Erst-Abschluss Bereich b einmalig 100·b; neue Bestleistung +5 je Ebene Fortschritt. Ziel: Durchschnittslauf
   (Tod ≈ Ebene 45) ≈ 800, Voll-Lauf ≈ 3000; Gesamtangebot des Händlers ≈ 25.000 (≈ 8–10 Voll-Läufe).
@@ -256,7 +282,7 @@ Schutz: Abzug nur bei `Bestand ≥ Preis`, Bestände nie negativ (deserialize kl
   erreichbar (nur Anzeige), Boss-Info öffnet Detail; Zurück = B/Esc. Overlay in `menus`, alle Texte `G.t('tower.…')`, keine Tastennamen.
 - Schmal (< 640 px): nur aktueller Bereich mit Blätterpfeilen, Seitenleiste darunter.
 
-## 6i) Speicher: Slice `tower` + Migration 19 → 20 (speicher-waechter)
+## 6i) Speicher: Slice `tower` + Migration 20 → 21 (speicher-waechter; 19 → 20 belegt seit S Teil 2: `worlds.prizeWaves`)
 
 ```
 tower: {
@@ -265,7 +291,9 @@ tower: {
   attempts: { left: 3, nextAt: 0 },  // Gerätestand (Kopie im Platz)
   lastSeen: 0,                       // höchste je gesehene Uhrzeit, Gerätestand
   run: null | { active, floor, classId, startedAt, resting, level, consumables },
-  best: { <classId>: { floor, at } },// Gerätestand (lokale Rangliste)
+  best: { <classId>: { <tier>: { floor, at } } },// Gerätestand (lokale Rangliste je Klasse und Schwierigkeitsstufe 1–3)
+  tier: 1, unlockedTiers: 1,         // gewählte / höchste freigeschaltete Stufe (6b), dauerhaft, überlebt Prestige
+  firstClears: { <bereich>: true },  // Erstsieg-Teile und Erst-Abschluss-Siegel einmalig je Bereich (6f)
   seals: 0,                          // getrennt von progression.glueglue
   cosmetics: { titles: {}, badges: {}, frames: {} },
   purchases: { <offerId>: n, day: 'JJJJ-MM-TT' },
@@ -279,15 +307,15 @@ tower: {
   unbekannte IDs verwerfen. Aktiver Lauf (nicht in Rast) → nach dem Laden als Tod werten.
 - **Prestige:** `tower` bleibt komplett (Prestige im laufenden Turm gesperrt). **Zurücksetzen:** löscht Platzteile (Siegel, Kosmetik,
   Käufe, `unlocked`, Statistik), Gerätestand (Versuche, `lastSeen`, Bestwerte) bleibt – sonst wäre Zurücksetzen der Weg zu neuen Versuchen.
-- **Migration 19 → 20:** nur Default anlegen + `unlocked` einmalig setzen (Aeryx besiegt `progression.bossKills.aeryx` oder MIMO-Dimension
+- **Migration 20 → 21:** nur Default anlegen + `unlocked` einmalig setzen (Aeryx besiegt `progression.bossKills.aeryx` oder MIMO-Dimension
   erreicht oder Sturmgipfel-Bestwelle ≥ 1); zusätzlich setzt die Freischalt-Prüfung beim Laden den Merker. Alte Schritte unverändert.
-- **Schutz zwei Linien (aus Punkt 3, gehört in T1):** (1) vor dem ersten Speichern in Format 20 eine dauerhafte Format-19-Sicherung je Platz
+- **Schutz zwei Linien (aus Punkt 3, gehört in T1; gilt schon ab Format 20 aus S Teil 2):** (1) vor dem ersten Speichern in Format ≥ 20 eine dauerhafte Format-19-Sicherung je Platz
   ablegen (localStorage-Vorsicherung wie `slots.ensurePreBackup`, Desktop zusätzlich `Sicherungen/platz-N.vor-0.6.mbsave`, nie rotiert);
   (2) eine lesbare Sicherung mit höherem Format nie stillschweigend durch ein niedrigeres ersetzen (`_backupCurrentState`, `slots._backup`);
   (3) `GLOBAL_FORMAT` bleibt 1, Hülle `MBSAVE2:` und Prüfsumme unverändert; (4) Meldung für „noch neueres Format“ mit Update-Hinweis.
   Turmdaten nur im Slice (nicht als neues Feld im Gerätestand außerhalb von `tower`), damit 0.5.1 nichts davon zerstört.
-- **Tests:** `save` (Kette 18→19→20), `release` (Fixtures 0.0–0.2 bis Format 20, nur Mindestwerte), `slots` (Kopieren/Import erzeugt keine
-  Versuche, Format 21 = gesperrt), dazu `title`, `umzug`, `worlds`, `quests`, `mastery`. **Neu `tests/tower.test.html`:** Defaults/Reset,
+- **Tests:** `save` (Kette 18→19→20→21), `release` (Fixtures 0.0–0.4 bis Format 21, nur Mindestwerte), `slots` (Kopieren/Import erzeugt keine
+  Versuche, Format 22 = gesperrt), dazu `title`, `umzug`, `worlds`, `quests`, `mastery`. **Neu `tests/tower.test.html`:** Defaults/Reset,
   kaputte/negative Felder, Rundlauf, aktiver Lauf beim Laden = Tod, Rast beim Laden ≠ Tod, Uhr zurückgestellt, Aufladung gedeckelt,
   Siegel getrennt von Glüglü, Prestige/Zurücksetzen, Zusammenführen Gerät/Platz, Migration mit neuer Fixture `tests/fixtures/save-v0.5.1.js`
   (nie ändern), Legendär/MIMO nie automatisch verkauft, Kurve stetig, Shop ohne negative Bestände/Doppelkauf.
@@ -341,6 +369,10 @@ Leistung: Böden einmal als Kachel malen, Zahnräder/Becken als Sprites, Lichter
   Boss 10); neue Prestige-Knoten nur für den Turm (+1 Versuch, Aufladung −10 %, +5 % Siegel, je 3–5 Ränge). Gibt Prestige einen Grund.
 - **V3 – „Ewiger Turm“ (Ebene 101+):** Kurve läuft weiter, Boss-Rotation, Rangliste. Meiste Arbeit.
 - **Empfehlung:** V1 + V2 in 0.6 (Bau in T6), V3 nach dem Spieltest (frühestens 0.7).
+- **Entscheidung S (10.12.2026), Prestige-Plan für T6:** **P4** Zahlenanzeige im Prestige-Fenster (was geht verloren, was kommt dazu – Schaden/Leben
+  vorher → nachher, Punkte) · **P1** Trophäen zur Hälfte behalten (abgerundet) · **P3** tieferer Perk-Pool (heute nach ≈ 3 Prestiges ausgeschöpft)
+  · **V2 mit P6** Turm bleibt beim Prestige, gibt Prestige-Punkte, Turm-Knoten mit echter Stärke. Nicht: P2 „Weltenschlüssel“, P5. Grundlage
+  `docs/balance-befund-0.6.md` Punkt 4. V3 „Ewiger Turm“ bleibt später; die Schwierigkeitsstufen II + III (6b) kommen in 0.6.
 
 ---
 

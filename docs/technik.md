@@ -59,6 +59,10 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   **Zählung:** `stats.elitesKilled` = nur echte Elite, `stats.unleashedKilled` = Entfesselte (Speicherformat 18, Migration 17 → 18);
   Elite-Quests zählen einen Entfesselten mit `affixData.eliteShare` = 0,5 (`G.unleashedShare()` in `quests.js`),
   Herausforderungen über `stats.eliteKills()` = Elite + ⌊Entfesselte × 0,5⌋.
+- **Welt-Belohnungen (`rewards`, 0.6 Etappe S):** Neben `multiplier`, `itemLevelBonus`, `rarityBoost`, `firstBoss` und `bossBonus` gibt es zwei optionale Felder, bisher nur in der MIMO-Welt.
+  `itemLevelPerWave` = Gegenstandsstufe je Welle (Stufe = Welle × `itemLevelPerWave` + `itemLevelBonus`; fehlt das Feld, gilt 1), berechnet in `WaveSystem.scalingFor`.
+  `wavePrize { from, every, gluegluePerWave, item }` = einmalige Prämie je Spielstand beim ersten Abschluss der Bosswellen `from`, `from + every` … (Welle × `gluegluePerWave` Glüglü + ein Gegenstand der Seltenheit `item` passend zur Klasse), ausgelöst über `WorldSystem.claimWavePrizes(welle)` aus `onWaveComplete` in `js/main.js`.
+  Speicher: `worlds.prizeWaves` = { weltId: [Wellen] }, ab Speicherversion 20; bleibt bei Prestige (`worlds.reset({ keepPrizes: true })`) und „Zurücksetzen“ erhalten, ein neuer Platz bzw. Import bringt eigene Werte.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

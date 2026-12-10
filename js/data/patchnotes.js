@@ -11,7 +11,14 @@
       version: '0.6',
       date: null,
       title: 'Der Turm der 100 Prüfungen',
-      sections: {},
+      sections: {
+        Neu: [
+          'MIMO-Dimension: Wellen-Prämien – beim ersten Abschluss der Bosswellen 20, 30, 40 … gibt es einmalig einen MIMO-Gegenstand für deine Klasse und Welle × 1.500 Glüglü (Welle 20: 30.000). Einmalig je Spielstand, auch nach Prestige oder „Zurücksetzen“ nicht noch einmal. Wer schon weiter ist, bekommt die offenen Prämien beim nächsten Wellenabschluss in MIMO nachgezahlt. Die Weltkarte zeigt, bis zu welcher Welle du sie erhalten hast.',
+        ],
+        Balance: [
+          'MIMO-Dimension: Die Gegenstandsstufe der Beute steigt jetzt mit der Welle (18 + 4 je Welle: Welle 20 → 98, Welle 50 → 218, vorher Welle + 18). Bisher lohnte sich der Sturmgipfel für Ausrüstung mehr als die schwerste Welt. Die Höchstwerte der Gegenstände bleiben unverändert.',
+        ],
+      },
     },
     {
       version: '0.5.1',

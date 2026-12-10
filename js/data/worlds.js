@@ -134,7 +134,10 @@
       enemies: ['goblin', 'fireImp', 'hellhound', 'harpy', 'fireDemon', 'iceGolem', 'frostWitch', 'necromancer', 'vampire', 'minotaur', 'deathKnight', 'shadowAssassin', 'voidPriest',
         'sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem', 'thunderCloud'],
       boss: 'mimoGuardian', minibosses: ['giantTroll', 'spiderQueen', 'orcWarlord'],
-      rewards: { multiplier: 4, itemLevelBonus: 18, rarityBoost: 1, firstBoss: { glueglue: 15000, item: 'mimo' } },
+      // 0.6 Etappe S: itemLevelPerWave = Gegenstandsstufe 18 + 4·Welle (Welle 20 → 98, Welle 50 → 218; fehlt das Feld, gilt 1);
+      // wavePrize = einmalige Wellen-Prämie ab Bosswelle 20 alle 10 Wellen (Welle × gluegluePerWave Glüglü + Gegenstand der Seltenheit item)
+      rewards: { multiplier: 4, itemLevelBonus: 18, itemLevelPerWave: 4, rarityBoost: 1, firstBoss: { glueglue: 15000, item: 'mimo' },
+        wavePrize: { from: 20, every: 10, gluegluePerWave: 1500, item: 'mimo' } },
       theme: {
         background: '#05020d',
         ground: { base: '#140b2a', variant: '#1b1036', border: 'rainbow' },

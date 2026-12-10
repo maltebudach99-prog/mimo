@@ -5,6 +5,66 @@ Es wurden **keine Werte im Spielcode** geändert. Alle Zahlen sind Vorschläge; 
 Mess-Skripte und Rohdaten lagen im Scratchpad der Sitzung (Kopien von `mb.js` aus 0.5 E als `mb2.js`/`mb3.js`/`mb4.js`), nicht in `tests/`.
 Grundlage: `docs/balance-befund-0.5.md`, `docs/turm.md` 6a/6b/6f/6l (Entscheidung „echte Figur“ vom 10.12.2026).
 
+## Entscheidungen des Nutzers (10.12.2026)
+
+Fragen 1–11 wie empfohlen, mit vier Änderungen (Berater, `docs/patch-0.6-plan.md` „Etappe S Teil 1 fertig“):
+1. **Waldläufer:** kleinste wirksame Kombination aus Hebel 1 (Grundschaden 10 → 9/8) und Hebel 2 (Sturmköcher `every` 5 → 7), gemessen in S2.
+2. **Turm: Schwierigkeitsstufen II + III in 0.6** (Variante d; Bau in T6, Werte in T7), V3 „Ewiger Turm“ später.
+3. **Krieger** erst nach der Waldläufer-Messung (Median neu), nur wenn Sturm 30/Aeryx dann noch unter −15 %.
+4. **M2-Prämien einmalig je Spielstand** (nicht durch Prestige oder „Zurücksetzen“ neu erhältlich).
+Übrige Fragen wie empfohlen: Nekromant/Geistfüchsin warten, Wächter 4800, Stufen-Bonus unverändert, keine Stufen-Kopplung, Kurve 6b ohne
+Obergrenze, Turm-Bosse ohne Trophäen, M1 + M2 (nicht M3), Prestige P4 + P1 + P3 + V2/P6 in T6, Rangliste lokal, Ehrenlauf 0.9, Beobachtungspunkte.
+
+## Ergebnis S Teil 2 (10.12.2026)
+
+**Umgesetzt:** M1 (MIMO-Gegenstandsstufe 18 + 4·Welle, `worlds.js` `itemLevelPerWave`) und M2 (einmalige Wellen-Prämie ab Welle 20 alle 10
+Wellen: MIMO-Teil + Welle × 1.500 Glüglü, `wavePrize`, Speicherfeld `worlds.prizeWaves`, Migration 19 → 20; Bestandsspieler bekommen offene
+Prämien beim nächsten MIMO-Wellenabschluss nachgezahlt). **Klassenwerte nicht geändert** – die Entscheidungsregel ist mit keiner Variante erfüllbar (unten).
+
+**Messung Waldläufer** (Profil C, Seeds 777/4242, 12 Versuche, Median; Boss-Schaden/s, Sturm 13 = Gruppe; Median der 6 Klassen ≈ 1.850 /
+4.950 / 4.470 / 6.650, Band-Obergrenze ≈ 2.130 / 5.700 / 5.140 / 7.650):
+
+| Variante | Sturm 13 | Sturm 30 | Aeryx | Wächter | Wächter besiegt |
+|---|---|---|---|---|---|
+| heute (damage 10, every 5) | 2.279 (+23 %) | 7.965 (+61 %) | 7.133 (+60 %) | 15.822 (+138 %) | 12/12 |
+| damage 9 | 2.166 (+17 %) | 7.432 (+50 %) | 6.597 (+48 %) | 14.869 (+124 %) | 8/12 |
+| damage 8 | 2.395 (+30 %) | 7.140 (+44 %) | 6.451 (+44 %) | 13.476 (+103 %) | 8/12 |
+| damage 7 (zusätzlich) | 2.516 (+36 %) | 6.524 (+32 %) | 6.272 (+40 %) | 12.665 (+91 %) | 7/12 |
+| damage 6 (zusätzlich) | 2.499 (+35 %) | 6.086 (+23 %) | 5.598 (+25 %) | 10.733 (+62 %) | 5/12 |
+| every 7 | 2.398 (+30 %) | 7.957 (+61 %) | 7.132 (+60 %) | 16.805 (+153 %) | 8/12 |
+| damage 9 + every 7 | 2.390 (+30 %) | 7.360 (+49 %) | 6.669 (+49 %) | 15.412 (+132 %) | 8/12 |
+| damage 8 + every 7 | 1.941 (+5 %) | 7.393 (+49 %) | 6.439 (+44 %) | 13.812 (+108 %) | 10/12 |
+
+- Kontrolle „heute“ gegen S1: −9 … +3 % (Rauschen). Sturm 13 streut ±10 % ohne Ordnung, Siegquote ±2.
+- **Messlücke:** Der Bot verteilt nur Talentstufen 1–5 + Ultimative, **nie einen Schlussstein** (Stufe 6: Tödliche Serie / Sturmköcher /
+  Meisterschuss). „every 7“ ist deshalb im Bot wirkungslos und sagt über echte Spieler mit Sturmköcher nichts. Gilt für alle Klassen.
+- Der Grundschaden wirkt am Boss viel schwächer als erwartet (−40 % Grundschaden → Wächter nur −32 %). Der Vorsprung am Wächter (+138 % gegen
+  +23 % bei Sturm 13) deutet auf einen **bossspezifischen** Waldläufer-Hebel (Kandidaten: Schwachstelle-Markierung, Präzisionsschuss/Scharfschütze,
+  Ultimative Jagdmond, Durchschlag am großen Boss) – nicht geprüft.
+
+**Krieger** (Median ändert sich durch die Waldläufer-Varianten nicht, der Waldläufer bleibt oben):
+
+| Variante | Sturm 13 | Sturm 30 | Aeryx | Wächter | besiegt |
+|---|---|---|---|---|---|
+| heute (34) | 1.692 (−8 %) | 4.165 (−16 %) | 3.588 (−20 %) | 7.146 (+8 %) | 0/12 |
+| 36 | 1.855 (−1 %) | 4.307 (−13 %) | 3.663 (−18 %) | 7.494 (+12 %) | 0/12 |
+| 38 | 1.673 (−9 %) | 3.573 (−28 %) | 3.655 (−18 %) | 7.248 (+8 %) | 0/12 |
+
+Aeryx bleibt mit 36 und 38 bei −18 % – der Grundschaden ist dort nicht der Hebel (vermutlich Zeit am Boss im Nahkampf). Kein Wert „reicht“.
+
+**Nekromant – Diener-Anteil** (Quelle `opts.source === 'ally'` in `CombatSystem.dealDamage`, 12 Läufe; keine Änderung):
+
+| Prüfpunkt | Gruppe/s | davon Diener | Boss/s | davon Diener |
+|---|---|---|---|---|
+| Sturm 13 | 1.866 | 275 (16 %) | – | – |
+| Sturm 30 | 4.713 | 1.012 (22 %) | 4.186 | 529 (12 %) |
+| Aeryx | 4.354 | 787 (19 %) | 4.233 | 588 (14 %) |
+| Wächter | 6.228 | 509 (8 %) | 5.748 | 181 (4 %) |
+
+Der Boss-Schaden des Nekromanten kommt zu 86–96 % von ihm selbst und seinen Fähigkeiten; die Wächter-Lücke liegt nicht an den Dienern.
+
+**Offen (Nutzer entscheidet):** Waldläufer und Krieger – siehe Bericht S Teil 2 / `docs/uebergabe.md`.
+
 ## Kurzfassung
 
 **Profile:** C = legendär +5, Gegenstandsstufe 30, Stufe 90, 11 Trophäen, kein Prestige (Seeds 777/4242, 12 Versuche je Zelle, Median;
