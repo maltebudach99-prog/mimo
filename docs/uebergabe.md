@@ -1,8 +1,22 @@
-# Übergabe – Stand 10.12.2026 (0.6 Etappe 0 erledigt: Umsetzungsplan Turm `docs/turm.md` wartet auf Freigabe; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 10.12.2026 (0.6 Etappe S Teil 1 erledigt: Balance gemessen, Entscheidungen offen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe S Teil 1 – erledigt 10.12.2026 (Commit „0.6 Etappe S Teil 1: Balance-Messung und turm.md-Entscheidungen“)
+- **docs/turm.md freigegeben:** Teil C alle 14 Empfehlungen, **Frage 5 = echte Figur** (Stufe, Talente, normale Ausrüstung; kein zweiter
+  Satz, keine Lauf-Stufe; Turm-Loot ins normale Inventar) + **Lauf-ID im Gerätestand** (T1, mit Test). 6a/6b angepasst, Rest unverändert
+  (Stellen mit „Turm-Ausrüstungssatz“/„ilvl 30 + n“ in 6f/6g/6l in T3/T6/T7 angleichen).
+- **docs/balance-befund-0.6.md** (kein Spielwert geändert): Kurzfassung + 11 Entscheidungsfragen vorn, dann zwei Teilberichte. Kern:
+  Waldläufer +35…+148 % über dem Median (einziger echter Ausreißer), Krieger knapp darunter (Sturm 30/Aeryx −20/−18 %), Nekromant/
+  Füchsin in MIMO darunter; Wächter 0/12 für vier Klassen = Bosshärte gegen den Bot. Stufen-Frage: Ausrüstung dominiert, Stufen-Bonus
+  nicht ändern, keine Stufen-Kopplung, Kurve 6b behalten (Formel ohne Obergrenze), Turm-Bosse ohne Trophäen. MIMO-Beute M1/M2,
+  Prestige P4/P1/P3 + V2/P6.
+- Bot: Kopien von `mb.js` (0.5 E, liegt im alten Scratchpad `…\s\772258908928\scratchpad`) als `mb2/mb3/mb4.js` im Scratchpad dieser
+  Sitzung (`…\s\241149062654\scratchpad\s1-klassen`, `s1-stufen`; flüchtig). Profile C/D/E siehe Befund.
+- **Nächster Schritt:** Nutzer entscheidet die 11 Fragen in `docs/balance-befund-0.6.md` → **S Teil 2** (Werte umsetzen + Nachmessung,
+  Patchnotes Balance, Tests `-Only balance,classes`), danach T1.
 
 ## 0.6 Etappe 0 – erledigt 10.12.2026 (Commit „0.6 Etappe 0: Bestandsaufnahme und Umsetzungsplan Turm“)
 - **Neuer Umfang 0.6** (Plan `docs/patch-0.6-plan.md`, freigegeben 10.12.2026): nur **„Der Turm der 100 Prüfungen“ + Spiel-Balance**

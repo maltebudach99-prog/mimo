@@ -213,3 +213,110 @@ kurz aktualisieren (neuer Umfang 0.6, Ergebnis der Formatprüfung, nächster Sch
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+---
+
+## ✔ Etappe 0 fertig (Commit 32a5126) – vom Berater geprüft 10.12.2026
+
+Ergebnis: Roadmap neu geordnet (0.6 Turm + Balance + Auto-Update, 0.7 Visual/Steam/Shopseite/UI-Größe/Signatur, 0.8 Paladin + Dungeon,
+0.9 Klingentänzerin + Demo). Speicherformat zwei Linien: 0.5.1 lehnt Format 20 sauber ab, Platz wird gesperrt – kein Browser-Hotfix
+nötig, Schutz (Format-19-Vorsicherung) kommt in T1. npm: nichts geändert (Audit nur Bauwerkzeuge; `allowScripts` mit dem 0.6-Build).
+Umsetzungsplan: `docs/turm.md` (Teil C = 14 Fragen).
+
+**Befund des Beraters zu `docs/turm.md`:**
+1. **Frage 5 (eigene Figur) widerspricht dem Beschluss.** Beschlossen war „eigene Figur mit eigener Ausrüstung, Stufe und Talenten
+   (kein Gleichmacher)“ = die Figur des Spielers, wie sie ist. `turm.md` macht daraus eine feste Lauf-Stufe 30 → 140 und einen zweiten,
+   getrennten Ausrüstungssatz. Probleme: Womit startet der leere Turm-Satz (Ebene 1 = Sturmgipfel Welle 13 – mit leerem Satz im
+   Hardcore kaum schaffbar)? Talentpunkte kommen in MIMO aus Endbossen (max. 31), nicht aus der Stufe – „Talente nach Lauf-Stufe“
+   muss geprüft werden. Zweiter Satz = viel Code (Inventar, UI, Speicher) und Verwirrung. **Empfehlung:** echte Figur (Stufe, Talente,
+   normale Ausrüstung), Turm-Loot geht ins normale Inventar und hilft damit auch im Hauptspiel. Die Rangliste ist ohnehin lokal (nur
+   eigene Bestwerte), Fairness zwischen Spielern spielt erst mit Steam-Bestenlisten eine Rolle → dann ggf. ein „Ehrenlauf“ mit fester
+   Stufe (0.9). Die Kurve bleibt an Sturmgipfel Welle 13 verankert; hohe Stufen laufen durch die ersten Bereiche schneller – gewollt.
+2. **Lücke „Wegladen über die Rast“:** Ein Spielstand, der in der Rast exportiert bzw. als Desktop-Sicherungsdatei liegt, enthält
+   `run.resting = true`. Stirbt man danach und importiert ihn, lebt der Lauf wieder. Versuche liegen zwar im Gerätestand, der Lauf aber
+   nicht. **Empfehlung:** Lauf-ID im Gerätestand; beim Tod wird die ID dort als beendet markiert; ein geladener/importierter Lauf mit
+   beendeter ID gilt als tot. In T1 mit Test.
+3. **Erster Boss zu hart für den Einstieg?** Boss Ebene 10 ≈ 1,45 × Aeryx – direkt nach dem Aeryx-Sieg und im Hardcore. **Empfehlung:**
+   Werte so übernehmen, aber in T7 ausdrücklich prüfen, dass Boss 10 für eine Figur, die Aeryx gerade geschafft hat, machbar ist
+   (Ziel ≈ 1,0–1,2 × Aeryx).
+4. **npm 11 schreibt beim `--dry-run` in `desktop/package.json`.** Gefahr beim Release-Build (ZIP mit unbeabsichtigter Änderung).
+   **Empfehlung:** `publish.ps1 -DesktopRelease` prüft nach `npm ci`, dass `package.json` unverändert ist, sonst Abbruch (in Etappe A).
+5. Rest von `turm.md` (Kurve ohne Sprünge, Rast, Uhr-Schutz, Versuche im Gerätestand, Ebenen-Ende mit Verstärkung, Loot-Tabelle mit
+   Erstsieg-Garantie, Siegel-Mengen, Shop-Schutz, V1 + V2, Hindernisse in T2, Reihenfolge) ist schlüssig → Empfehlungen übernehmen.
+
+**Entscheidungen des Nutzers zu Teil C (10.12.2026): „Ja, so übernehmen“** – alle 14 Empfehlungen aus `docs/turm.md` Teil C,
+**Frage 5 aber in der Fassung des Beraters:**
+- 1 Namen wie vorgeschlagen (Bereiche Halle der Glut … Saal der Risse, Bosse Pyrkarun … Zerrovax, Händler Quillon, der Siegelkrämer,
+  Währung Turmsiegel) – vor dem Festschreiben je Name kurze Websuche, Treffer melden.
+- 2 Zugang: Aeryx besiegt (Merker `tower.unlocked`, Migration setzt ihn für alle, die schon weiter sind).
+- 3 45 s / 100 s, Rast nach jedem Boss (Schließen in der Rast kein Tod). 4 Drei Versuche, 1/h, Verbrauch beim Start.
+- **5 Echte Figur:** Stufe, Talente und normale Ausrüstung des Spielers; kein zweiter Ausrüstungssatz, keine feste Lauf-Stufe;
+  Turm-Loot ins normale Inventar; Klasse = aktuelle Figur, Rangliste lokal je Klasse. (Ehrenlauf mit fester Stufe ggf. 0.9 mit Steam.)
+- 6 Kurve ×250 übernehmen, Feinschliff in T7 – dort ausdrücklich: Boss Ebene 10 machbar für eine Figur, die Aeryx gerade geschafft hat
+  (Ziel ≈ 1,0–1,2 × Aeryx). 7 Ebenen-Ende: alle Gegner besiegt + Verstärkung. 8 Loot-Tabelle wie vorgeschlagen.
+- 9 Siegel/Preise übernehmen, in T7 messen. 10 Endspiel V1 + V2 in 0.6 (Bau T6), V3 später. 11 Hindernisse als erster Teil von T2.
+- 12 Schutz zwei Linien in T1, kein Browser-Hotfix. 13 `allowScripts` mit dem 0.6-Build; zusätzlich (Berater) prüft
+  `-DesktopRelease` nach `npm ci`, dass `desktop/package.json` unverändert ist (Etappe A). 14 A-Probe nach T1, Bau zwischen T2 und T3.
+- Zusätzlich für T1 (Berater): **Lauf-ID im Gerätestand** gegen Wegladen über einen Rast-Export/eine Sicherungsdatei, mit Test.
+
+Reihenfolge: **S → T1 → A-Probe → T2 → A → T3 → T4 → T5 → T6 → T7 → F.**
+
+**Wichtig für S (Befund des Beraters):** Mit der echten Figur hängt der Turm an der Stufe – die wächst heute ohne Grenze (+5 % Leben,
++3 % Schaden je Stufe; Magier 154 legt den MIMO-Wächter in 1–2 s). Und die Klassen liegen weit auseinander (Waldläufer ≈ 13.000 Schaden/s
+im Bot, Krieger/Magier etwa die Hälfte; am Wächter 0/10 für Magier, Krieger, Nekromant, Geistfüchsin). Beides muss Etappe S klären,
+bevor die Turm-Kurve in T1 fest in die Daten geht.
+
+---
+
+## Etappe S – Spiel-Balance (Hauptspiel)
+
+**Teil 1 = Messen und Vorschläge (kein Werte-Eingriff), Teil 2 = Umsetzen nach Freigabe.** Grundlage: `docs/balance-befund-0.5.md`,
+Spielerstände in `Ausgaben/`, Bot/Leistungstests aus 0.5 E.
+
+### Prompt Etappe S Teil 1 (in VS Code nach /clear einfügen)
+
+```text
+Lies docs/uebergabe.md und in docs/patch-0.6-plan.md die Abschnitte „Etappe 0 fertig“ (inkl. Entscheidungen zu Teil C) und
+„Etappe S“ – sonst nichts auf Vorrat. Dazu gezielt docs/balance-befund-0.5.md und in docs/turm.md nur 6a, 6b (Kurve) und 6l (Endspiel).
+Weitere Dateien nur gezielt (erst suchen, dann nur die betroffenen Zeilen).
+
+Zuerst: Der Nutzer hat alle 14 Fragen aus docs/turm.md Teil C wie empfohlen entschieden, Frage 5 aber anders: ECHTE FIGUR (Stufe,
+Talente, normale Ausrüstung des Spielers), kein zweiter Ausrüstungssatz, keine feste Lauf-Stufe, Turm-Loot ins normale Inventar.
+Dazu Lauf-ID im Gerätestand gegen Wegladen über die Rast (kommt in T1). Trage die Entscheidungen in docs/turm.md Teil C ein und
+passe 6a/6b an (Spielerseite = echte Figur); den Rest von turm.md nicht umbauen.
+
+Etappe S Teil 1 „Spiel-Balance messen“ – keine Werte ändern, nur messen und vorschlagen. Ergebnis: docs/balance-befund-0.6.md.
+
+1. Klassen-Gleichgewicht (wichtigster Punkt, weil die Turm-Rangliste je Klasse zählt): alle 6 Klassen mit dem Bot aus 0.5 E
+   (gleiche Profile, mehrere Versuche, Median) an festen Prüfpunkten: Sturmgipfel Welle 13 und 30, Aeryx, MIMO-Wächter, MIMO Welle
+   30/50. Schaden/s Einzel und Gruppe, erlittener Schaden, Überleben. Ziel-Band wie bisher ±15 % um den Median. Wo eine Klasse
+   herausfällt: Ursache (Grundwerte, Fähigkeiten, Schlüsselsteine, Nahkampf) und 1–2 Hebel mit Handrechnung. Waldläufer und
+   Bestienzähmer vorn, Magier/Krieger/Nekromant/Geistfüchsin am Wächter 0/10 (Befund a3/a4/c1) – nachprüfen.
+2. Stufen-Wachstum: heute +5 % Leben / +3 % Schaden je Stufe ohne Grenze (Magier 154: Wächter in 1–2 s). Mit der echten Figur im Turm
+   entscheidet das, ob die Turm-Kurve (Ebene 1 = Sturmgipfel Welle 13, Ebene 100 ×250) für Stufe 40 und für Stufe 150 gleichzeitig
+   funktioniert. Rechne für typische Stände (Stufe 30, 60, 100, 150 mit passender Ausrüstung, dazu die echten Stände in Ausgaben/
+   und die teststand-alles-*.mbsave), bis zu welcher Ebene sie kommen. Varianten mit Vor- und Nachteilen:
+   a) nichts ändern, Turm-Kurve steiler; b) Stufen-Bonus ab Stufe X abflachen (Bestandsspieler werden schwächer – Auswirkung
+      beziffern); c) Turm skaliert zusätzlich mit der Stufe (Mindeststärke je Ebene ab Stufe Y). Empfehlung begründen.
+3. Endspiel-Beute: Sturmgipfel ist das bessere Farmgebiet als MIMO (Befund d: Beute-Faktor und Gegenstandsstufe). Vorschlag, wie
+   MIMO sich wieder lohnt, ohne die Drop-Raten (Beschluss) zu ändern – und wie das zum Turm-Loot (turm.md 6f) passt.
+4. Prestige (Befund d, alle Stände Prestige 0): was heute fehlt und wie V2 aus turm.md 6l (Turm-Punkte, Turm-Knoten) das löst; ob
+   zusätzlich am Prestige-Grundsystem etwas nötig ist. Nur Vorschlag, Bau in T6.
+5. Beobachtungspunkte aus 0.5 kurz neu bewerten: c2 Tödliches Gespann, c3 Blutmond, c4 Entfesselten-Explosionen in MIMO 30+,
+   Glutkern nach der Senkung auf 75, MIMO-Wächter 4800.
+6. Bericht im Chat: Tabelle je Klasse (Prüfpunkte, Abstand zum Median), die Stufen-Frage mit Empfehlung, dann nummerierte
+   Entscheidungsfragen mit Empfehlung. Nichts davon einbauen, bevor ich entschieden habe.
+
+Team:
+- Hauptsitzung (Projektleitung): turm.md-Nachtrag, Zusammenfassung, Entscheidungsfragen.
+- balance-analyst: Messungen 1–5 (Bot, Handrechnungen, Spielerstände) – Klassen-Messungen in mehreren Läufen parallel, wenn der
+  Rechner es zulässt (Leistungsmessungen nur bei ruhigem Rechner).
+- tester: nur falls Mess-Werkzeuge im Projekt geändert werden (dann -Only balance,classes); Mess-Skripte möglichst außerhalb von tests/.
+- code-pruefer: nur bei Code-Änderungen an Werkzeugen.
+- Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe S Teil 1: Balance-Messung und turm.md-Entscheidungen",
+docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: Entscheidungen zu S, dann S Teil 2).
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

@@ -3,7 +3,9 @@
 Stand 10.12.2026, Etappe 0 (kein Spielcode). Grundlage: Idee des Nutzers `docs/turm-idee-nutzer.md` (wortgetreu), verbindlich angepasst
 durch `docs/patch-0.6-plan.md` (Entscheidungen 1–6 vom 10.12.2026) und `docs/beschluss-turm-dungeons.md`.
 Beiträge: speicher-waechter (Speicher), balance-analyst (Kurve, Loot, Endspiel; Gegner-/Boss-Konzept), art-director (Optik, Übersicht,
-Zeichenhilfen, Recherche), daten-designer (Datenstruktur), redakteur (Namen). **Status: wartet auf Freigabe – Entscheidungsfragen in Teil C.**
+Zeichenhilfen, Recherche), daten-designer (Datenstruktur), redakteur (Namen). **Status: freigegeben 10.12.2026 – Entscheidungen in Teil C
+(alle Empfehlungen, Frage 5 = echte Figur). 6a/6b auf die echte Figur angepasst; übrige Abschnitte unverändert (Stellen, die noch einen
+„Turm-Ausrüstungssatz“ oder „ilvl = 30 + n“ nennen, gelten sinngemäß für die normale Ausrüstung bzw. werden in T3/T7 angeglichen).**
 
 Alle Zahlen sind Handrechnungen mit den Ist-Formeln (nicht gemessen) und Startwerte für T7. Arbeitstitel der Bereiche: B1 Feuer, B2 Wasser,
 B3 Erde, B4 Blitz, B5 Schatten, B6 Eis, B7 Gift, B8 Licht, B9 Maschinen, B10 Chaos (Reihenfolge der Idee).
@@ -72,9 +74,15 @@ Turmsiegel und Loot bleiben nach dem Tod.
   Prestige verloren und braucht den Merker). In beiden Fällen ein **dauerhafter Merker** `tower.unlocked`; die Migration 19 → 20 setzt
   ihn für alle, die schon weiter sind (Aeryx-Sieg, MIMO-Dimension erreicht oder Sturmgipfel-Bestwelle ≥ 1). Nicht verwenden:
   `knownUnlocked.storm` (Migration 16 → 17 hat den Sturmgipfel für Altstände geöffnet, beweist nichts).
-- **Eigene Figur:** Klasse wird beim Lauf gewählt (Rangliste je Klasse), **Lauf-Stufe** startet bei 30 und steigt fest +1 je Ebene und
-  +1 je Boss (Ebene 100 ≈ Stufe 140), kein XP-Farmen. Talente nach Lauf-Stufe wie im Hauptspiel (aktive Talentseite der Klasse).
-  Ausrüstung = **Turm-Ausrüstungssatz** (zweiter Satz im Inventar), bleibt nach dem Tod.
+- **Echte Figur (Entscheidung Teil C, Frage 5, 10.12.2026):** Im Turm spielt die **aktuelle Figur des Spielers, wie sie ist**: Klasse,
+  Stufe, Talente (aktive Talentseite) und die **normale angelegte Ausrüstung**. Keine feste Lauf-Stufe, kein zweiter Ausrüstungssatz,
+  kein Gleichmacher. Rangliste lokal je Klasse (Klasse = Figur beim Start). Turm-Loot geht ins **normale Inventar** und hilft auch im
+  Hauptspiel; er bleibt nach dem Tod. Ausrüstungswechsel nur in der Rast (nicht in einer Ebene). XP im Turm wie im Hauptspiel (Feinschliff
+  in T7, Ergebnis der Stufen-Frage aus Etappe S). Ein „Ehrenlauf“ mit fester Stufe für faire Steam-Bestenlisten ggf. in 0.9.
+- **Lauf-ID gegen Wegladen über die Rast (Berater, T1, mit Test):** Ein in der Rast exportierter Stand bzw. eine Desktop-Sicherungsdatei
+  enthält `run.resting = true`; ohne Schutz würde ein Import nach dem Tod den Lauf wiederbeleben. Daher bekommt jeder Lauf eine **Lauf-ID**,
+  die im **Gerätestand** geführt wird; beim Tod wird die ID dort als beendet markiert. Ein geladener/importierter Lauf mit beendeter
+  (oder unbekannter, älterer) ID gilt als tot (Bestwert eintragen, `run = null`).
 
 ## 6b) Ebenen-Kurve 1–100 (zentral in `js/data/tower.js`)
 
@@ -103,8 +111,13 @@ und der Weltwechsel-Regel (Welle 1 der neuen Welt ≈ Welle 13 der vorherigen).
 | 90 | 190,9 | 27,4 | 678.035 | 128 | 18 % | |
 | 100 | 250,0 | 31,0 | 936.500 | 139 | 20 % | Boss = 3,6 × Wächter |
 
-**Spielerseite:** Lauf-Stufe 30 → 140 (Schaden ×1,9 → ×5,2, Leben ×2,5 → ×7,95), Drops mit ilvl = 30 + n. Handrechnung: Gegner ≈ ×16
-gegen Spieler ≈ ×28 über den Turm – die Kurve eilt bewusst etwas voraus (Hardcore, Turm-Ausrüstung gleicht aus). Messung in T7 (Bot,
+**Spielerseite = echte Figur (geändert 10.12.2026):** Die Figur bringt ihre eigene Stufe und Ausrüstung mit; der Turm gibt keine Stufe
+vor. Zugang ab Aeryx-Sieg → der Mindestfall ist eine Figur, die Aeryx gerade geschafft hat (Bot-Profil C/D: Stufe ≈ 30–90, legendär
++0…+5); darauf bleibt Ebene 1 = Sturmgipfel Welle 13 verankert. Hohe Stufen (heute ohne Grenze: +5 % Leben, +3 % Schaden je Stufe)
+laufen durch die ersten Bereiche schneller – gewollt. Ob die Kurve für Stufe 40 **und** Stufe 150 gleichzeitig trägt, klärt Etappe S
+(`docs/balance-befund-0.6.md`, Stufen-Frage: steilere Kurve, Abflachen des Stufen-Bonus oder Turm-Mindeststärke je Stufe); das Ergebnis
+geht vor T1 in diese Kurve ein. Drop-Gegenstandsstufe: aus Ebene und Bereich (Startwert 30 + n), Feinschliff T3/T7. Die frühere
+Rechnung mit fester Lauf-Stufe 30 → 140 (Gegner ≈ ×16 gegen Spieler ≈ ×28) entfällt. Messung in T7 (Bot,
 alle 6 Klassen). Test: Kurve stetig (kein Schritt > x % von n zu n+1), `G.balance` nicht doppelt eingerechnet.
 
 ## 6c) Bereichs-Steckbriefe (art-director; Namen siehe Teil C, Frage 1)
@@ -333,6 +346,17 @@ Leistung: Böden einmal als Kachel malen, Zahnräder/Becken als Sprites, Lichter
 
 # Teil C – Entscheidungsfragen (bitte beantworten, dann Bau ab Etappe S/T1)
 
+> **Entschieden am 10.12.2026 vom Nutzer: „Ja, so übernehmen“** – alle 14 Empfehlungen unten gelten, mit diesen Ergänzungen:
+> - **Frage 5 anders als empfohlen: ECHTE FIGUR** – Stufe, Talente und normale Ausrüstung des Spielers; kein zweiter Ausrüstungssatz,
+>   keine feste Lauf-Stufe; Turm-Loot ins normale Inventar; Klasse = aktuelle Figur, Rangliste lokal je Klasse (6a/6b angepasst).
+> - **Lauf-ID im Gerätestand** gegen Wegladen über einen Rast-Export/eine Sicherungsdatei (T1, mit Test; 6a).
+> - Frage 1: vor dem Festschreiben je Name kurze Websuche, Treffer melden. Frage 2: Merker `tower.unlocked`, Migration setzt ihn für alle,
+>   die schon weiter sind. Frage 6: in T7 ausdrücklich prüfen, dass Boss Ebene 10 für eine Figur, die Aeryx gerade geschafft hat, machbar
+>   ist (Ziel ≈ 1,0–1,2 × Aeryx). Frage 13 zusätzlich: `-DesktopRelease` prüft nach `npm ci`, dass `desktop/package.json` unverändert ist
+>   (Etappe A).
+> - Vor T1 klärt Etappe S die Stufen-Frage (unbegrenztes Stufen-Wachstum vs. Turm-Kurve) und das Klassen-Gleichgewicht.
+> - Reihenfolge: S → T1 → A-Probe → T2 → A → T3 → T4 → T5 → T6 → T7 → F.
+
 1. **Namen** (redakteur; Innenräume, keine Verwechslung mit Eisreich/Schattenreich/Vulkan/Sturmgipfel/Kristallhöhlen):
    Bereiche: Halle der Glut · Flutsaal · Wurzelgewölbe · Donnersaal (Alt.: Funkenkuppel) · Nachtgewölbe · Frosthalle · Sporenkeller ·
    Sonnenempore · Zahnradsaal · Saal der Risse.
@@ -346,7 +370,7 @@ Leistung: Böden einmal als Kachel malen, Zahnräder/Becken als Sprites, Lichter
    **Empfehlung: ja.**
 4. **Versuche:** 3, Aufladung 1/h, Verbrauch beim Start. **Empfehlung: ja** (mit V2 im Prestige verkürzbar).
 5. **Eigene Figur:** Klasse beim Lauf frei wählbar, Lauf-Stufe 30 → 140 fest je Ebene, Talente nach Lauf-Stufe, eigener Turm-
-   Ausrüstungssatz (zweiter Satz im Inventar). **Empfehlung: ja.**
+   Ausrüstungssatz (zweiter Satz im Inventar). **Empfehlung: ja.** → **Entschieden: echte Figur** (siehe Kasten oben).
 6. **Werte-Eckpunkte:** Ebene 1 = Sturmgipfel Welle 13; Ebene 100 normal ×250 (≈ 2,8× Wächter-Welle), Boss 100 ≈ 936.500 Leben
    (3,6× Wächter); +2,7 %/Ebene ohne Sprünge; Bosskampf 60–90 s. Alternative härter: ×350. **Empfehlung: ×250, Feinschliff in T7.**
 7. **Ebenen-Ende:** alle Gegner besiegt + Verstärkung nach 2× Sollzeit. **Empfehlung: ja.**
