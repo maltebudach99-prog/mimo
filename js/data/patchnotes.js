@@ -10,7 +10,7 @@
     {
       version: '0.6',
       date: null,
-      title: 'Turm',
+      title: 'Der Turm der 100 Prüfungen',
       sections: {},
     },
     {

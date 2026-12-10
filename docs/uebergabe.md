@@ -1,15 +1,41 @@
-# Übergabe – Stand 09.12.2026 (0.5.1 veröffentlicht: Desktop `v0.5.1` + Browser `web-v0.5.1`; Arbeit an 0.6 auf `patch/0.6`)
+# Übergabe – Stand 10.12.2026 (0.6 Etappe 0 erledigt: Umsetzungsplan Turm `docs/turm.md` wartet auf Freigabe; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe 0 – erledigt 10.12.2026 (Commit „0.6 Etappe 0: Bestandsaufnahme und Umsetzungsplan Turm“)
+- **Neuer Umfang 0.6** (Plan `docs/patch-0.6-plan.md`, freigegeben 10.12.2026): nur **„Der Turm der 100 Prüfungen“ + Spiel-Balance**
+  (inkl. Endspiel/Prestige) + Auto-Update der Spieldateien (Etappe A). Etappen 0, S, T1–T7, A, F. Idee wortgetreu `docs/turm-idee-nutzer.md`.
+- Überschrift `## 0.6 (in Arbeit) – Der Turm der 100 Prüfungen` in CHANGELOG.md + `title` in patchnotes.js (Test patchnotes 11/11).
+- Roadmap neu geordnet (0.6 Turm + Balance + Auto-Update, 0.7 Visual-Overhaul 1+2 + Steam-Integration + Shopseite + UI-Größe + Kleinkram,
+  0.8 Paladin + erster Dungeon, 0.9 Klingentänzerin + Demo, Feinschliff/Beta → 1.0), Klassen-Tabelle, Zeitplan in beschluss-turm-dungeons.md.
+  Steamworks-Konto: Nutzer in der Woche ab 14.12.2026.
+- **Formatprüfung zwei Linien** (Wegwerf-Probe im Scratchpad, Fixture 0.2 → Format 19 → auf 20 gesetzt, nichts committet; speicher-waechter
+  bestätigt): Import `.mbsave` Format 20 in 0.5.1 → abgelehnt („neuere Spielversion (Format 20, unterstützt bis 19)“), nichts geändert.
+  Start mit Format 20 im Platz → Status `newer`, Platz gesperrt, kein Autosave/Schließen-Speichern, Sicherung + neuerer Gerätestand
+  unberührt, kein `saved` → Desktop schreibt keine Sicherungsdatei. **Einzige Lücke:** zweimal bewusst „Neu beginnen“/Import im gesperrten
+  Platz ersetzt die Format-20-Sicherung (localStorage) bzw. `Sicherungen/platz-N.mbsave`. Kein Hotfix nötig; Schutz in T1 (docs/turm.md 6i).
+- **npm (desktop/):** 12 Audit-Meldungen (11 mittel, 1 hoch: `tar` 7.5.24 über app-builder-lib/node-gyp; minimatch, rimraf, temp,
+  electron-winstaller) – alle nur in der Bauwerkzeug-Kette von electron-builder 26.18.0, nicht im ZIP. `npm audit fix` ändert nichts
+  (0 Änderungen möglich), nur `--force` mit Rückstufung auf electron-builder 25 → **nicht gemacht**, bei jedem Release `npm audit` prüfen,
+  auf ein electron-builder-Update mit tar ≥ 8.0.2 warten. Installationsskript-Warnung: `allowScripts {"electron-winstaller": false}` in
+  desktop/package.json beseitigt sie; Probe-Build: MIMO.exe = electron.exe = `$electronExeSha256` (31AD458E…), aber das Feld landet in
+  `resources/app/package.json` im ZIP → zurückgenommen (package.json + Lockfile wieder wie vorher), Vorschlag: mit dem 0.6-Build einbauen.
+  Achtung: `npm install-scripts deny … --dry-run` schreibt trotzdem (npm 11.21.3)! `desktop/dist` enthält jetzt den Probe-Build
+  (wird von `-DesktopRelease` ohnehin gelöscht und neu gebaut).
+- **docs/turm.md** (neu): Teil A Bestandsaufnahme je System (wiederverwenden/erweitern/neu), Teil B Umsetzungsplan 6a–6l (Hardcore +
+  Rast, Kurve, Steckbriefe, 40 Gegner, 10 Bosse, Loot/Siegel, Shop, Übersicht, Slice `tower` + Migration 19 → 20, Zeichenhilfen, Risiken,
+  Endspiel V1–V3), Teil C 14 Entscheidungsfragen mit Empfehlung. Wichtiger Fund: **kein Hindernis-/Kollisionssystem** vorhanden (T2).
+- **Nächster Schritt:** Nutzer beantwortet Teil C von docs/turm.md (Freigabe). Danach Etappe S (Spiel-Balance Hauptspiel) bzw. T1
+  (Grundgerüst + Slice tower + Migration 19 → 20 + Schutz zwei Linien). Etappe A: Probe nach T1, Bau zwischen T2 und T3 (Vorschlag).
 
 ## 0.6 – begonnen (09.12.2026)
 - `$devBranch = 'patch/0.6'` (publish.ps1), `## 0.6 (in Arbeit) – Turm` in CHANGELOG.md + leerer Eintrag in patchnotes.js (Titel „Turm“
   vorläufig nach Roadmap, frei änderbar). `G.VERSION` und `desktop/package.json` bleiben 0.5.1 bis zum Release 0.6.
 - Ab jetzt nur noch Desktop-Releases (`-DesktopRelease -Tag v0.6` → Vorabversion → Nutzer testet → `-Promote`). Browser nur Hotfixes
   über `patch/0.5.Z` + `-FetchMain` (CLAUDE.md). `main` = `web-v0.5.1` (1a6318f).
-- **Nächster Schritt:** Plan für 0.6 (Roadmap Abschnitt 0.6: Turm, Visual-Overhaul Teil 1, Steam-Shopseite) mit dem Nutzer festlegen.
+- (erledigt 10.12.2026: Plan 0.6 neu gefasst, siehe oben)
 - Offen/Kann: npm 11 warnt „install-scripts not yet covered by allowScripts“ (electron-winstaller, nicht gebraucht) und 12 npm-audit-
   Meldungen in desktop/ (Build-Werkzeuge, nicht im ZIP-Spielcode) – bei 0.6 einmal ansehen. Warnungsbild für download.html: beim
   Nutzer kam keine Windows-Warnung (SAC an), `<figure id="warning-picture" hidden>` bleibt versteckt, Text bleibt.

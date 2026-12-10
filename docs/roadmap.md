@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 09.12.2026 · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.5.1 (GitHub Release `v0.5.1`, Repository `mimo`) · in Arbeit: 0.6 (Branch `patch/0.6`, nur Desktop)
+Stand: 10.12.2026 (Fahrplan neu geordnet: 0.6 Turm + Balance, 0.7 Visual-Overhaul + Steam, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.5.1 (GitHub Release `v0.5.1`, Repository `mimo`) · in Arbeit: 0.6 (Branch `patch/0.6`, nur Desktop)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -33,8 +33,8 @@ Stand: 09.12.2026 · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofa
 | 4 | Nekromant | Zauber/Beschwörer | 0.1 | fertig |
 | 5 | Bestienzähmer | Nahkampf + Bestie | 0.1 | fertig |
 | 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | **fertig, wartet auf Release** (Etappe C vom Nutzer abgenommen 08.12.2026: Fähigkeiten, 3 Talentbäume, Meisterschaft) · freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
-| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.7 | Entwurf (`docs/klassen/paladin.md`) |
-| 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.8 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
+| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.8 | Entwurf (`docs/klassen/paladin.md`) |
+| 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.9 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
 
 Verteilung: 4 Fernkampf/Zauber, 4 Nahkampf. Gestrichen: Blutmagier, Alchemist, Chronomant (zu viele Zauberer). Alle 3 neuen Klassen entstehen **nach bzw. mit der Art-Direction** – direkt im neuen Stil, nie doppelt zeichnen.
 
@@ -116,46 +116,60 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - Rechtliches: Datenschutz-Abschnitt Desktop (Update-Prüfung, Sicherungsdateien), Impressum um Download; Lizenzen (Electron/Chromium,
   ALTCHA) mitliefern. Details: `docs/desktop-test-0.5.md`
 
-### 0.6 – Turm, Visual-Overhaul Teil 1 & Steam-Shopseite (erste Version nur als Desktop-Version)
-- **Auto-Update der Spieldateien** (Beschluss 09.12.2026): die Desktop-Version tauscht selbst nur `resources/game` (Daten, keine Programmdatei –
-  bleibt mit Smart App Control vereinbar), mit Prüfsumme, Sicherung vorher und Rückfrage; ersetzt den Hinweis „Neue Version verfügbar“
-  für Updates ohne neue Electron-Version
-- **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026): Skalierung ab 1080p,
-  sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration) – wichtig für Steam
+### 0.6 – Der Turm der 100 Prüfungen & Spiel-Balance (nur Desktop-Version)
+Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.md`, Idee des Nutzers `docs/turm-idee-nutzer.md`):
+**nur Turm + Spiel-Balance, dafür soll der Turm richtig gut werden.** Alles andere wanderte nach 0.7 (Tabelle „Was aus 0.6 herausfällt“).
+- **Turm „Der Turm der 100 Prüfungen“** – Beschluss `docs/beschluss-turm-dungeons.md`, Entscheidungen 10.12.2026: Hardcore (jeder Lauf ab
+  Ebene 1, Tod = raus, 3 Versuche mit Aufladung, Schließen/Neuladen = Tod, zurückgestellte Uhr abfangen), Zugang ab Sturmgipfel, eigene
+  Figur mit eigener Ausrüstung, 10 Bereiche à 10 Ebenen als Innenräume mit eigenen Namen, je Bereich 4 eigene normale Gegner (40) +
+  10 eigene Bosse (Phasen-System), Bereichs-Loot + Turmsiegel (getrennt von Glüglü), Turmshop (Heiltränke, 3–4 Kampf-Buffs nur im Turm,
+  Turm-Ausrüstung, seltene Materialien, Kosmetik nur Titel/Abzeichen/Rahmen), Turm-Übersicht, Rangliste lokal je Klasse (online erst mit
+  Steam). Neue Gegner direkt im neuen Stil (Stilprobe für den Visual-Overhaul). Etappen 0, S, T1–T7, A, F (Plan).
+- **Spiel-Balance Hauptspiel** (Etappe S): Befunde aus `docs/balance-befund-0.5.md`, Spielstände der Mitspieler, Krieger/Duo, Glutkern-Folgen
 - **Endspiel überarbeiten** (Beschluss 08.12.2026, Befund `docs/balance-befund-0.5.md` Punkt d): Ziel für Glüglü im Endspiel, Prestige
-  attraktiver machen (niemand nutzt es, auch nicht mit Stufe 117/154)
-- Kleinkram aus 0.5 (Beschluss 08.12.2026, nicht in 0.5; Details `docs/balance-befund-0.5.md` Punkt 5): Markierung für Schattendiener,
-  eingefrorene Gegner im Eisreich abheben, Eisring vs. Verbündeten-Ring (Stilblatt 11.2 angleichen), Weltkarten-Hinweis „MIMO je Welle steiler“
-- **Turm** (Hardcore, Ebene 1–100, Versuche mit Aufladung, eigener Loot, Turm-Rangliste) – aus 0.5 verschoben (Beschluss 04.12.2026), Beschluss: `docs/beschluss-turm-dungeons.md`
-- Visual-Overhaul Teil 1: Spielfiguren, Gegner, Effekte
+  attraktiver machen (niemand nutzt es, auch nicht mit Stufe 117/154) – Turm-Händler + Turmsiegel als neues Endspiel-Ziel
+- **Auto-Update der Spieldateien** (Beschluss 09.12.2026, bleibt in 0.6 laut Entscheidung 6 vom 10.12.2026, Etappe A): die Desktop-Version
+  tauscht selbst nur `resources/game` (Daten, keine Programmdatei – bleibt mit Smart App Control vereinbar), mit Prüfsumme, Sicherung vorher
+  und Rückfrage; ersetzt den Hinweis „Neue Version verfügbar“ für Updates ohne neue Electron-Version
+- Wartung: `npm audit` / Installationsskripte in `desktop/` (Etappe 0)
+- **Bei dir (kein Code):** Steamworks-Konto anlegen (Woche ab 14.12.2026); Kontakt-Mail vor der Shopseite (0.7)
+
+### 0.7 – Visual-Overhaul & Steam-Integration & Shopseite
+- **Visual-Overhaul Teil 1** (aus 0.6 verschoben, 10.12.2026): Spielfiguren, Gegner, Effekte
+- **Visual-Overhaul Teil 2**: Menüs, HUD, Welten
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
   wie beim Regenbogenkristall der MIMO-Welt)
 - **Material-Symbole** (Beschluss 04.12.2026, aus Etappe A2 von 0.5): die 20 Crafting-Materialien (`js/data/crafting.js`) und die Rezeptkarten
   bekommen gezeichnete Symbole im selben System wie die Items (`js/data/icons.js` / `G.icons`, Rahmen über `tier`) statt Emojis – Fundstellen:
   Boden (`pickups.js` `_renderMaterial`), Crafting-Lager/Kosten/Rezepte (`craftingMenu.js`), Banner „Neues Rezept“ (`main.js`)
-- **Steam-Shopseite online** (Titelbild, Screenshots, Trailer, Beschreibung) → **Wunschlisten sammeln**
+- Kleinkram aus 0.5 (Beschluss 08.12.2026; Details `docs/balance-befund-0.5.md` Punkt 5; aus 0.6 verschoben 10.12.2026): Markierung für
+  Schattendiener, eingefrorene Gegner im Eisreich abheben, Eisring vs. Verbündeten-Ring (Stilblatt 11.2 angleichen), Weltkarten-Hinweis
+  „MIMO je Welle steiler“
+- **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026, aus 0.6 verschoben 10.12.2026):
+  Skalierung ab 1080p, sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration)
+- **Steam-Integration**: Steam-Erfolge (an das bestehende Erfolgssystem angebunden), Steam Cloud für Speicherstände, Turm-Rangliste online
+- **Steam-Shopseite online** (Titelbild, Screenshots, Trailer, Beschreibung) → **Wunschlisten sammeln**; zeigt Turm und einen
+  Dungeon-Teaser (`docs/beschluss-turm-dungeons.md`)
 - Internationalen Titel/Untertitel festlegen
-- Shopseite zeigt Turm und einen Dungeon-Teaser (`docs/beschluss-turm-dungeons.md`)
+- **Code-Signatur neu bewerten** (Beschluss 09.12.2026: bis dahin keine, alles kostenlos; kostenlose Möglichkeit z. B. SignPath nur für
+  Open Source → Lizenzfrage); Steam liefert selbst aus, Smart App Control betrifft dann vor allem die Download-Seite
 - **Kontakt-Mail reparieren** (Fund 04.12.2026, Nutzer erledigt es selbst in IONOS/Formdall, kein Spielcode): `info@mimofantasy.de` ist bei
   IONOS nur eine Weiterleitung ans GMX-Postfach; GMX lehnt weitergeleitete Mails wegen DMARC ab (Mail und Kontaktformular eines Mitspielers
   kamen nicht an). Lösung: info@ als echtes IONOS-Postfach (in GMX/App abrufen), Formdall-Empfänger und Zustellprotokoll prüfen, Test von
   fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
 
-### 0.7 – Paladin & Steam-Integration
-- **Code-Signatur neu bewerten** (Beschluss 09.12.2026: bis dahin keine, alles kostenlos; kostenlose Möglichkeit z. B. SignPath nur für
-  Open Source → Lizenzfrage); Steam liefert selbst aus, Smart App Control betrifft dann vor allem die Download-Seite
+### 0.8 – Paladin & erster Dungeon
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`)
-- Visual-Overhaul Teil 2: Menüs, HUD, Welten
-- Steam-Erfolge (an das bestehende Erfolgssystem angebunden), Steam Cloud für Speicherstände
-- **Dungeon-System + erster Dungeon** (10 Räume, großer Boss in Raum 10, erst nach dem Visual-Overhaul) – Beschluss: `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`. Wird 0.7 zu voll, wandert der Paladin oder der erste Dungeon auf 0.8 (dann entscheiden)
+- **Dungeon-System + erster Dungeon** (10 Räume, großer Boss in Raum 10, erst nach dem Visual-Overhaul) – Beschluss:
+  `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`
 
-### 0.8 – Klingentänzerin & Demo
+### 0.9 – Klingentänzerin & Demo
 - **Klingentänzerin „Wellenklinge“** (Klasse 8, neuer Stil, `docs/klassen/klingentaenzerin.md`) – damit alle 8 Klassen spielbar
 - Demo-Version für das **Steam Next Fest**
-- **Zweiter Dungeon** (`docs/beschluss-turm-dungeons.md`)
+- **Zweiter Dungeon**: hier oder im Feinschliff vor 1.0 (dann entscheiden, `docs/beschluss-turm-dungeons.md`)
 
-### 0.9 – Feinschliff & Beta
+### Feinschliff & Beta (nach 0.9, Versionsnummer offen)
 - Englisch vollständig
 - Großer Balance-Durchgang über alle 8 Klassen, inkl. Turm und Dungeons
 - Beta-Test mit echten Spielern, Fehlerbehebung, Leistung auf schwächeren Geräten / Steam Deck
@@ -180,7 +194,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - [ ] Internationaler Spieltitel / Untertitel
 - [ ] Alleinstellungsmerkmal klar formulieren (z. B. MIMO-Beute, echte Klassen mit Talentbäumen, Beschwörer- und Bestien-Klassen)
 - [ ] Preis und ob die Browserversion vollständig oder eingeschränkt bleibt
-- [ ] Steamworks-Konto (100 $ pro Spiel), Steuer- und Bankdaten
+- [ ] Steamworks-Konto (100 $ pro Spiel), Steuer- und Bankdaten – Nutzer legt es in der Woche ab 14.12.2026 an
 - [ ] Gewerbeanmeldung, Steuern, Impressum/Datenschutz für die Website (fachlich beraten lassen)
 - [ ] Musik und Klänge: aktuell per Web Audio erzeugt – reicht das, oder eigene/lizenzierte Musik?
 - [ ] Alle Inhalte auf übernommene Namen/Figuren aus anderen Spielen prüfen

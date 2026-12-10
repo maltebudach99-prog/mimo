@@ -1,4 +1,4 @@
-# Plan Patch 0.5.1 – „Download der Desktop-Version“ (freigegeben 09.12.2026)
+# Plan Patch 0.5.1 – „Download der Desktop-Version“ (freigegeben 09.12.2026, ✔ veröffentlicht 09.12.2026)
 
 **Ziel:** Spieler können die Desktop-Version kostenlos herunterladen, installieren und automatisch aktualisieren. Der Browser zeigt
 einen gut sichtbaren Hinweis: Die Browser-Version bleibt dauerhaft auf Stand 0.5, neue Inhalte gibt es ab 0.6 nur in der Desktop-Version.
@@ -472,3 +472,14 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller,
 Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+
+---
+
+## ✔ Veröffentlicht 09.12.2026
+- **Desktop:** GitHub Release `v0.5.1` für alle freigegeben (`MIMO-windows.zip`, 137,2 MB). Download-Test des Nutzers mit Smart App Control:
+  funktioniert, keine Windows-Warnung.
+- **Browser:** mimofantasy.de auf 0.5.1 (Tag `web-v0.5.1`, `main` = `1a6318f`).
+- Danach Arbeitsbranch `patch/0.6`, `## 0.6 (in Arbeit) – Turm` angelegt.
+- **Für 0.6 notiert:**
+  - `npm audit` (12 Warnungen in den Build-Werkzeugen von `desktop/`, nicht im ZIP) und nicht freigegebene Installationsskripte unter npm 11 ansehen.
+  - Auto-Update der Spieldateien (Fahrplan).

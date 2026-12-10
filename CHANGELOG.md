@@ -4,7 +4,7 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.6 (in Arbeit) – Turm
+## 0.6 (in Arbeit) – Der Turm der 100 Prüfungen
 
 ## 0.5.1 (09.12.2026) – Desktop-Version
 
