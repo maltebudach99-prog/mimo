@@ -398,3 +398,79 @@ aktualisieren (Stand, nächster Schritt: Spieltest des Nutzers, dann Etappe T1).
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+---
+
+## Etappe S Teil 2 – halb fertig (Commit 8432e6f, 13.12.2026) – vom Berater geprüft
+
+Eingebaut: **M1** (Gegenstandsstufe MIMO 18 + 4·Welle), **M2** (einmalige MIMO-Prämie bei Welle 20, 30, 40 … + Welle × 1.500 Glüglü,
+Feld `worlds.prizeWaves`, **Migration 19 → 20**), turm.md (Kurve ohne Obergrenze, Stufen II/III, keine Trophäen, Prestige-Plan,
+Turm = Migration 20 → 21). 286/286 Tests. **Nicht** geändert: Waldläufer, Krieger – keine Variante erfüllt die Regel.
+
+**Befund des Beraters:**
+1. **Variante 1 (Mess-Bot verbessern) ist richtig.** Der Bot wählt nie einen Schlussstein (Stufe 6) – damit waren alle Klassenvergleiche
+   aus S1 schief, und „Sturmköcher alle 7“ konnte gar nicht wirken. Ohne Korrektur würde auch die Turm-Messung in T7 daneben liegen.
+2. **Spur für den Waldläufer-Vorsprung am Boss** (−40 % Grundschaden senken den Wächter-Schaden nur um 32 %): Mehrfachtreffer am großen
+   Boss-Körper prüfen – Durchschlag (`rm_pierce`), Mehrfachpfeile (Jagdmond 3 Pfeile, Sturmköcher 5 Pfeile), durchbohrende Projektile
+   mit `pierce: -1` (Meisterschuss, `piercingArrow`): Trifft ein Pfeil den Boss mehrmals oder treffen alle Pfeile eines Fächers den
+   großen Körper, wirkt das nur an Bossen. Schaden je Quelle am Wächter zerlegen.
+3. **M2-Nachzahlung** für Spieler jenseits von Welle 20: einverstanden (begrenzt, sonst gingen sie leer aus). Randfall „gesperrten
+   Platz zurücksetzen“: hinnehmbar. **Stufe III** Siegel ×3 / Gegenstandsstufe +90: einverstanden (Ebene 100 + 90 ≈ MIMO-Wand Welle 50).
+4. **⚠ Spieltest-Falle:** `patch/0.6` speichert jetzt Format 20, der Format-19-Schutz kommt aber erst in T1. Die ungepackte Version
+   (`npm start`) nutzt **denselben** Ordner `%APPDATA%\MIMO` und denselben Spielstand wie die installierte 0.5.1. Wer jetzt testet,
+   migriert seinen echten Spielstand auf 20 – die 0.5.1 sperrt danach den Platz. **Testen nur mit eigenem Profil** (`--profil=…`,
+   `desktop/main.js:42`). → In S Teil 2b eine Test-Verknüpfung „MIMO 0.6 Test“ mit eigenem Profil anlegen; der M2-Spieltest wartet bis dahin.
+
+**Entscheidung des Nutzers (13.12.2026): „Ja, Variante 1“** – mit den Punkten 2–4 des Beraters (Spur Mehrfachtreffer, M2-Nachzahlung und Stufe III bestätigt, Test-Verknüpfung mit eigenem Profil).
+
+### Prompt Etappe S Teil 2b (in VS Code nach /clear einfügen – freigegeben)
+
+```text
+Lies docs/uebergabe.md und in docs/patch-0.6-plan.md den Abschnitt „Etappe S Teil 2 – halb fertig“ – sonst nichts auf Vorrat.
+Dazu gezielt docs/balance-befund-0.6.md (Entscheidungen, Ergebnis S Teil 2). Weitere Dateien nur gezielt.
+
+Der Nutzer hat Variante 1 gewählt: erst den Mess-Bot verbessern, dann gezielt ändern. Bestätigt: M2-Nachzahlung, Randfall „gesperrten
+Platz zurücksetzen“ hinnehmen, Stufe III mit Siegel ×3 / Gegenstandsstufe +90. Trage das in balance-befund-0.6.md ein.
+
+0. Test-Verknüpfung: Lege mir auf dem Desktop eine Verknüpfung „MIMO 0.6 Test“ an, die die ungepackte Version von patch/0.6 mit
+   eigenem Profil startet (--profil=<Ordner ohne Leerzeichen, z. B. %LOCALAPPDATA%\MIMO-Test>), ohne Konsolenfenster, wie die
+   Verknüpfung aus 0.5 Etappe D. Prüfe, dass der echte Ordner %APPDATA%\MIMO dabei unberührt bleibt (Änderungszeit vorher/nachher),
+   und dass meine bisherige Verknüpfung nicht auf patch/0.6 mit echtem Profil zeigt – falls doch, im Bericht deutlich warnen.
+   Lege docs/technik.md Abschnitt 10/11 einen Satz dazu an. Bis T1 den Format-19-Schutz bringt, gilt: patch/0.6 nie mit echtem Profil.
+
+1. Mess-Bot: wählt künftig auch einen Schlussstein (Stufe 6). Für jede Klasse alle Schlusssteine an Aeryx und Wächter messen und für
+   den Klassenvergleich den stärksten nehmen (echte Spieler wählen das Stärkste); Tabelle je Klasse und Schlussstein im Befund.
+   Der Bot bleibt Werkzeug (nicht im ZIP), Änderung dokumentieren.
+
+2. Alle sechs Klassen neu messen wie in S1 (Profil C; Sturm 13/30, Aeryx, Wächter; MIMO 30/50 mit Profil E), neuer Median.
+
+3. Waldläufer: Schaden am Wächter und an Aeryx nach Quelle zerlegen (Grundangriff, jedes Talent, Fähigkeit, Ultimative). Spur des
+   Beraters: Mehrfachtreffer am großen Boss-Körper (Durchschlag rm_pierce, Fächer aus Jagdmond/Sturmköcher, pierce: -1 bei
+   Meisterschuss/piercingArrow) – trifft ein Pfeil den Boss mehrmals oder trifft der ganze Fächer? Dann die kleinste GEZIELTE Änderung
+   an der Ursache (z. B. ein Projektil trifft dasselbe Ziel nur einmal, Fächerschaden am selben Ziel begrenzen) – wirkt das für alle
+   Klassen mit ähnlichen Projektilen, die anderen mitmessen. Grundschaden nur als letzter Hebel.
+   Regel: einbauen, wenn Sturm 30, Aeryx und Wächter danach im Band ±15 % liegen (Toleranz: Messrauschen aus S2 – Sturm 13 ±10 %,
+   Siegquote ±2); sonst nichts einbauen, Varianten mit Zahlen vorlegen.
+
+4. Krieger, danach Magier, Nekromant, Geistfüchsin: mit dem neuen Median neu bewerten. Krieger: kleinste gezielte Änderung nach derselben
+   Regel. Für die anderen nur berichten (Geistfüchsin weiter erst nach Spieltest).
+
+5. Patchnotes (Balance) in CHANGELOG.md und js/data/patchnotes.js wortgleich, ehrlich begründet, falls Werte geändert wurden.
+
+6. Bericht: Tabellen vorher/nachher, Zerlegung Waldläufer, gewählte Änderung, Tests, Spieltest-Anleitung über „MIMO 0.6 Test“
+   (Waldläufer und Krieger je 10 min Sturmgipfel; M2-Prämie mit teststand-0.6-mimo-welle19-praemie.mbsave inkl. Prestige-Probe).
+
+Team:
+- Hauptsitzung (Projektleitung): Bot-Erweiterung, Test-Verknüpfung, gezielte Änderung, Zusammenfassung.
+- balance-analyst: Messungen 1–4 und die Zerlegung 3 (parallel, wenn der Rechner ruhig ist).
+- code-pruefer: nach jeder Code-Änderung (Bot und Spielcode getrennt bewerten).
+- speicher-waechter: Punkt 0 (echter Ordner unberührt).
+- redakteur: Patchnotes, geänderte Talenttexte.
+- tester: -Only balance,classes,talents,abilities,release,save,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe S Teil 2b: Mess-Bot mit Schlussstein, Klassen-Balance",
+docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: Spieltest des Nutzers mit „MIMO 0.6 Test“, dann T1).
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

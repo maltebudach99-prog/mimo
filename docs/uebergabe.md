@@ -1,8 +1,28 @@
-# Übergabe – Stand 10.12.2026 (0.6 Etappe S Teil 2: MIMO-Beute fertig, Klassenwerte offen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 13.12.2026 (0.6 Etappe S Teil 2b: Mess-Bot mit Schlussstein, Waldläufer-Balance; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe S Teil 2b – 13.12.2026 (Commit „0.6 Etappe S Teil 2b: Mess-Bot mit Schlussstein, Klassen-Balance“)
+- **Test-Verknüpfung „MIMO 0.6 Test“** (Desktop): `desktop\verknuepfung-erstellen.ps1 -Test` → ungepackte Version, ohne Konsole,
+  `--profil=C:\Users\malte\AppData\Local\MIMO-Test`. Geprüft: `%APPDATA%\MIMO` vorher/nachher identisch (163 Dateien, SHA-256, neueste
+  Änderung 09.12.2026 23:34). Alte „MIMO.lnk“ (Desktop + Startmenü) zeigt auf einen gelöschten WinRAR-Temp-Ordner (nicht auf patch/0.6).
+  **Bis T1: patch/0.6 nie mit echtem Profil** – kein `npm start`, kein `desktop\dist\win-unpacked\MIMO.exe` (dort wirkt `--profil` nicht),
+  keine Test-Exporte/`MIMO-Test\Sicherungen` (Format 20) in die 0.5.1. `docs/technik.md` Abschnitt 10/11.
+- **Mess-Bot `mb5.js`** (Scratchpad `…\s\339137635956\scratchpad\s2b`, flüchtig; `runk.ps1` Warteschlange, `agg5.ps1`, `aggq.ps1`):
+  Ebene 6 wählbar (Schlussstein oder Ultimative), Schaden nach Quelle + Treffer je Salve, **zählt jetzt Dauerschaden** (S1/S2 nie – Fund
+  code-pruefer). Klassenvergleich mit der stärksten Ebene-6-Wahl. Ein Job dauert Sekunden.
+- **Waldläufer geändert** (Ursache: Grundangriff 80–95 % des Boss-Schadens, beide Pfeile treffen den Boss, Krit 86 % × 4,26 durch
+  Klasse + Ausrüstung): Pfeilschuss Rang 3 „Mehr Reichweite (+120)“ statt „Zwei Pfeile“, Krit-Faktor 2,2 → 1,6, Grundschaden 10 → 9,
+  Merkmal „Hohe Krit-Chance (35 %)“. Vorher Sturm 30/Aeryx/Wächter +51…+110 %, nachher +15,4 % (Grenze, Rauschen) / +3 % / +10 %.
+  Patchnotes Balance (CHANGELOG + patchnotes.js). Tests `abilities`/`game` lesen Werte aus den Daten.
+- **Nicht geändert:** Krieger (mit Duellant Sturm 30 −7 %, Aeryx −3 % → Entscheidung 3 greift nicht; neu: Wächter +19 %, MIMO +48/+55 %;
+  gemessene Variante Duellant ×1,3 + Klingenwelle 1,3 erfüllt die Regel – Nutzer entscheidet), Magier, Nekromant (Wächter/MIMO −29…−39 %),
+  Bestienzähmer (Aeryx +23 %), Geistfüchsin (Wächter −32 %, nach Spieltest). Alles in `docs/balance-befund-0.6.md` „Ergebnis S Teil 2b“.
+- Entscheidungen 13.12. eingetragen (Variante 1, M2-Nachzahlung, Randfall hinnehmen, Stufe III Siegel ×3 / ilvl +90).
+- **Nächster Schritt:** Spieltest des Nutzers über „MIMO 0.6 Test“ (Waldläufer + Krieger je 10 min Sturmgipfel; M2-Prämie mit
+  `Ausgaben/teststand-0.6-mimo-welle19-praemie.mbsave` inkl. Prestige-Probe), Entscheidung Krieger-Variante, danach **T1**.
 
 ## 0.6 Etappe S Teil 2 – 10.12.2026 (Commit „0.6 Etappe S Teil 2: MIMO-Beute (Klassen-Balance offen)“)
 - **M1:** MIMO-Gegenstandsstufe = 18 + 4·Welle (`worlds.js` `rewards.itemLevelPerWave`, `waves.js` `scalingFor`); andere Welten unverändert.

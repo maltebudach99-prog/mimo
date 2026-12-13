@@ -136,7 +136,8 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
 
 ### 0.7 – Visual-Overhaul & Steam-Integration & Shopseite
 - **Visual-Overhaul Teil 1** (aus 0.6 verschoben, 10.12.2026): Spielfiguren, Gegner, Effekte
-- **Visual-Overhaul Teil 2**: Menüs, HUD, Welten
+- **Visual-Overhaul Teil 2**: Menüs, HUD, Welten – Steckbriefe der 7 Welten in `docs/welten-optik-0.7.md` (Vorlage des Nutzers,
+  an Stilblatt angepasst, 13.12.2026)
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
   wie beim Regenbogenkristall der MIMO-Welt)

@@ -187,12 +187,14 @@
       const env = makeEnv('ranger', AD.BASIC_UNLOCK_LEVEL - 1);
       assert(env.skillTree.basicRank === 0, 'Rang vor der Freischaltung');
       const base = env.player.getBasicAttack();
-      assert(base.damage === 10 && base.count === 1);
+      const RA = G.classes.ranger.attack; // Werte aus den Daten (Balance kann sich ändern)
+      assert(base.damage === RA.damage && base.count === 1);
       env.progression.level = AD.BASIC_UNLOCK_LEVEL + 4 * AD.RANK_EVERY_LEVELS; // Rang 5
       assert(env.skillTree.basicRank === 5, 'Rang ' + env.skillTree.basicRank);
       const a = env.player.getBasicAttack();
-      near(a.damage, 10 * (1 + 5 * AD.basicUpgrades.ranger.perRank.damage), 1e-9, 'Schaden'); // Wert aus den Daten (Balance kann sich ändern)
-      assert(a.count === 2 && a.projectile.pierce === 1 && Math.abs(a.critBonus - 0.05) < 1e-9, JSON.stringify(a));
+      near(a.damage, RA.damage * (1 + 5 * AD.basicUpgrades.ranger.perRank.damage), 1e-9, 'Schaden'); // Wert aus den Daten (Balance kann sich ändern)
+      // 0.6 S Teil 2b: Rang 3 = +120 Reichweite statt „Zwei Pfeile“ → weiter ein Pfeil
+      assert(a.count === 1 && a.projectile.range === RA.projectile.range + 120 && a.projectile.pierce === 1 && Math.abs(a.critBonus - 0.05) < 1e-9, JSON.stringify(a));
       env.progression.level = 200;
       assert(env.skillTree.basicRank === 5, 'über Maximum');
       assert(G.classes.ranger.attack.count === undefined, 'Klassendaten verändert!');

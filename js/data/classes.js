@@ -67,7 +67,7 @@
       portrait: 'assets/portraets/ranger.jpg',
       name: 'Waldläufer',
       description: 'Schnell und präzise. Schießt Pfeile in rascher Folge mit hoher Chance auf kritische Treffer.',
-      traits: Object.freeze(['Fernkampf', 'Sehr hohe Angriffsgeschwindigkeit', 'Kritische Treffer: ×2,2 Schaden']),
+      traits: Object.freeze(['Fernkampf', 'Sehr hohe Angriffsgeschwindigkeit', 'Hohe Krit-Chance (35 %)']),
       stats: Object.freeze({
         maxHp: 110,
         armor: 5,
@@ -75,12 +75,12 @@
         maxMana: 0,
         manaRegen: 0,
         critChance: 0.35,
-        critMultiplier: 2.2,
+        critMultiplier: 1.6, // 0.6 S Teil 2b: 2.2 → 1.6 (stapelte sich mit Krit-Schaden der Ausrüstung zu ×4,3)
       }),
       attack: Object.freeze({
         type: 'projectile',
         damageType: 'physical',
-        damage: 10,
+        damage: 9, // 0.6 S Teil 2b: 10 → 9 (Messung docs/balance-befund-0.6.md „Ergebnis S Teil 2b“)
         cooldown: 0.2,
         manaCost: 0,
         animTime: 0.15,

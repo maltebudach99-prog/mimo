@@ -601,7 +601,8 @@
       perRank: { damage: 0.07, cooldown: -0.02 },
       milestones: {
         2: { text: '+5 % Krit-Chance', changes: { critBonus: 0.05 } },
-        3: { text: 'Zwei Pfeile', changes: { count: 1, spread: 8 } },
+        // 0.6 S Teil 2b: statt „Zwei Pfeile“ – am großen Boss trafen beide Pfeile (Grundangriff = 80–95 % des Boss-Schadens)
+        3: { text: 'Mehr Reichweite (+120)', changes: { projectile: { range: 120 } } },
         5: { text: 'Pfeile durchbohren 1 Gegner', changes: { projectile: { pierce: 1 } } },
       },
     },

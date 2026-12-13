@@ -171,7 +171,7 @@
       assert(combat.projectiles.active.length === 0, 'Projektil nicht entfernt');
     });
 
-    test('Waldläufer: Pfeil trifft nur ein Ziel, Krit = ×2,2', () => {
+    test('Waldläufer: Pfeil trifft nur ein Ziel, Krit = Krit-Faktor der Klasse', () => {
       const { player, combat } = setup('ranger', 1000, 1000);
       const a = dummy(1200, 1000), b = dummy(1240, 1000);
       [a, b].forEach((d) => combat.addTarget(d));
@@ -181,7 +181,8 @@
         player.update(DT, fakeInput(0, 0, true), { x: 1500, y: 1000 }, combat);
         for (let i = 0; i < 30; i++) combat.update(DT);
       } finally { Math.random = realRandom; }
-      assert(a.maxHp - a.hp === Math.round(10 * 2.2), `Schaden ${a.maxHp - a.hp}`);
+      const RC = G.classes.ranger; // Werte aus den Daten (0.6 S Teil 2b: 9 × 1,6)
+      assert(a.maxHp - a.hp === Math.round(RC.attack.damage * RC.stats.critMultiplier), `Schaden ${a.maxHp - a.hp}`);
       assert(b.hp === b.maxHp, 'Pfeil hat zwei Ziele getroffen');
     });
 

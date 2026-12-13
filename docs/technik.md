@@ -221,6 +221,9 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   bzw. `"web"` zeigt `G.applyPlatform()` nur dort. Sicherungsdatei über das Ereignis `saved` → `exportString()` nach
   `<userData>/Sicherungen/platz-N.mbsave` (kein zweites Format). Prüfschalter nur ungepackt (`--profil` immer setzen, sonst wird der
   echte Desktop-Spielstand benutzt). `publish.ps1` überspringt `node_modules`/`dist`/`out` in jeder Tiefe.
+  **Spieltest des Arbeitsbranchs nur mit eigenem Profil** (ab 0.6 S Teil 2b): `desktop\verknuepfung-erstellen.ps1 -Test` legt die
+  Desktop-Verknüpfung „MIMO 0.6 Test“ an (ungepackt, ohne Konsole, `--profil=%LOCALAPPDATA%\MIMO-Test`); `%APPDATA%\MIMO` bleibt unberührt.
+  Bis T1 den Format-19-Schutz bringt, `patch/0.6` (Format 20) nie mit echtem Profil starten – sonst sperrt die installierte 0.5.1 den Platz.
   **NIE ÄNDERN (seit 0.5.1):** `appId` = `de.mimofantasy.mimo` und `productName` = `MIMO` in `desktop/package.json` (oben und unter
   `build`). Daraus entstehen der Benutzerordner `%APPDATA%\MIMO` (localStorage = Spielstände, Sicherungen) und die Zuordnung von
   Verknüpfungen – eine Änderung ließe alle Desktop-Spieler ohne Spielstand starten.
@@ -338,5 +341,6 @@ höhere Nummer nachschieben, nie eine ältere Nummer neu veröffentlichen (Einze
 
 ## 11. Tests
 - Tests: alle Seiten in `tests/` im Browser öffnen (save, game, enemies, abilities, items, shop, quests, worlds, crafting, polish, release, patchnotes, classes, balance, talents, talentblocks, talenttrees) (oder headless mit Edge `--dump-dom`). Node.js ist installiert (für `desktop/`: npm, electron-builder); die Testseiten laufen trotzdem nur im Browser bzw. über `tests/run-tests.ps1`. Headless mit `--virtual-time-budget` läuft `requestAnimationFrame` nicht (Loop per `loop._frame()` antreiben) und Web Audio kann hängen (Ton stumm schalten).
+- Spieltests der Desktop-Version (ungepackt) nur über die Verknüpfung „MIMO 0.6 Test“ bzw. mit `--profil=<Ordner ohne Leerzeichen>`, nie mit dem echten Benutzerordner (Abschnitt 10).
 
 - Agenten-Team (ab 04.12.2026, Dateien `.claude/agents/*.md`, nur lokal): Ablauf je Aufgabe – Hauptagent baut (oder `daten-designer` für reine Datenarbeit) → `code-pruefer`, bei Speicherbezug `speicher-waechter` → `tester` mit den betroffenen Seiten → `redakteur` für Patchnotes → Commit durch den Hauptagenten. `balance-analyst` und `art-director` liefern nur Vorschläge; `art-director` schreibt auf Wunsch Trendberichte (RPG/Roguelike/Branche, mit Quellen, nur Inspiration, nichts kopieren). Nur `redakteur` und `daten-designer` dürfen Dateien ändern, kein Agent ruft `publish.ps1` auf.

@@ -15,6 +15,166 @@ Fragen 1–11 wie empfohlen, mit vier Änderungen (Berater, `docs/patch-0.6-plan
 Übrige Fragen wie empfohlen: Nekromant/Geistfüchsin warten, Wächter 4800, Stufen-Bonus unverändert, keine Stufen-Kopplung, Kurve 6b ohne
 Obergrenze, Turm-Bosse ohne Trophäen, M1 + M2 (nicht M3), Prestige P4 + P1 + P3 + V2/P6 in T6, Rangliste lokal, Ehrenlauf 0.9, Beobachtungspunkte.
 
+## Entscheidungen des Nutzers (13.12.2026, nach S Teil 2)
+
+1. **Variante 1:** erst den Mess-Bot verbessern (Schlussstein, Ebene 6), dann gezielt ändern.
+2. **M2-Nachzahlung** für Spielstände jenseits von Welle 20 bestätigt (offene Prämien ≤ abgeschlossener Welle beim nächsten MIMO-Wellenabschluss).
+3. **Randfall „gesperrten Platz zurücksetzen“** (gibt die Prämien erneut) wird hingenommen.
+4. **Turm Stufe III:** Siegel ×3 / Gegenstandsstufe +90 bestätigt.
+5. Bis T1 den Format-19-Schutz bringt: `patch/0.6` nie mit echtem Profil starten → Test-Verknüpfung „MIMO 0.6 Test“ (`docs/technik.md` Abschnitt 10).
+
+## Ergebnis S Teil 2b (13.12.2026)
+
+**Mess-Bot `mb5.js`** (Werkzeug, nicht im ZIP; Kopie von `mb2.js`, Scratchpad `…\s\339137635956\scratchpad\s2b`, flüchtig: `mb5.js`, Läufer
+`runk.ps1`, Auswertung `agg5.ps1`/`aggq.ps1`). Änderungen: (1) **Ebene 6 wählbar** (`__KS__`: Ultimative oder 1./2./3. Schlussstein des Hauptbaums;
+Ebene 6 erlaubt genau eins – Schlussstein *oder* Ultimative). Geistfüchsin: Ultimative angeboren, „Ultimative“ = deren erstes Ultimativ-Talent.
+(2) **Schaden nach Quelle** (Quelle:Fähigkeit/Geschossart, Talent-Aktionen mit Talent-id, Fallen/Auren, „Dauerschaden“ = Ticks außerhalb
+`dealDamage`) und **Treffer je Salve** (ein `fireProjectiles`-Aufruf = eine Salve). (3) Infozeile mit Krit-Chance, Krit-Faktor, Tempo,
+Grundangriff. (4) **Dauerschaden** wird gezählt (siehe unten, Fund code-pruefer). Sonst wie S1 (Profil C/D/E, Seeds 777/4242, 12 Läufe C, 10 Läufe E). **Für den Klassenvergleich zählt je Klasse die stärkste
+Wahl** = höchstes geometrisches Mittel aus Aeryx- und Wächter-Boss-Schaden/s. Ein Job (12–24 Läufe) dauert nur Sekunden.
+
+### Vorher: je Klasse und Ebene 6 (Stand vor der Änderung, Bot mit Dauerschaden; Boss-Schaden/s, Sturm 13 = Gruppe/s; Abstand zum Median der stärksten Wahl)
+
+| Klasse | Ebene 6 | Sturm 13 | Sturm 30 | Aeryx | Wächter | besiegt | MIMO W30 (E) | MIMO W50 (E) | stärkste |
+|---|---|---|---|---|---|---|---|---|---|
+| Magier | Ultimative | 2.062 (0 %) | 5.391 (+7 %) | 4.908 (+3 %) | 7.870 (−8 %) | 0/12 | 79.778 (−41 %) | 74.159 (−32 %) | ✔ |
+| Magier | Arkane Kaskade | 2.437 (+18 %) | 5.658 (+13 %) | 4.781 (+1 %) | 7.239 (−15 %) | 0/12 | 77.051 (−43 %) | 58.570 (−47 %) |  |
+| Magier | Manabrand | 1.084 (−48 %) | 3.418 (−32 %) | 5.082 (+7 %) | 2.948 (−65 %) | 0/12 | 28.786 (−79 %) | 35.804 (−67 %) |  |
+| Magier | Zeitkrümmung | 2.184 (+6 %) | 5.548 (+10 %) | 4.869 (+3 %) | 7.407 (−13 %) | 0/12 | 142.687 (+5 %) | 83.804 (−24 %) |  |
+| Krieger | Ultimative | 1.726 (−16 %) | 3.987 (−21 %) | 3.736 (−21 %) | 8.129 (−5 %) | 0/12 | 121.644 (−10 %) | 92.110 (−16 %) |  |
+| Krieger | Klingenwelle | 2.047 (−1 %) | 4.507 (−10 %) | 4.462 (−6 %) | 9.719 (+14 %) | 0/12 | 155.323 (+15 %) | 178.349 (+63 %) |  |
+| Krieger | Siegeszug | 2.228 (+8 %) | 4.729 (−6 %) | 4.248 (−10 %) | 7.836 (−8 %) | 0/12 | 147.401 (+9 %) | 144.357 (+32 %) |  |
+| Krieger | Duellant | 1.621 (−22 %) | 4.653 (−7 %) | 4.577 (−3 %) | 10.099 (+19 %) | 0/12 | 180.651 (+33 %) | 170.140 (+55 %) | ✔ |
+| Waldläufer | Ultimative | 3.071 (+49 %) | 8.072 (+61 %) | 7.017 (+48 %) | 17.109 (+101 %) | 9/12 | 211.743 (+56 %) | 191.433 (+75 %) |  |
+| Waldläufer | Tödliche Serie | 2.504 (+21 %) | 7.563 (+51 %) | 7.368 (+55 %) | 17.908 (+110 %) | 9/12 | 229.050 (+69 %) | 188.172 (+72 %) | ✔ |
+| Waldläufer | Sturmköcher | 2.974 (+44 %) | 7.985 (+59 %) | 7.375 (+55 %) | 17.262 (+103 %) | 8/12 | 225.217 (+66 %) | 207.356 (+89 %) |  |
+| Waldläufer | Meisterschuss | 2.833 (+37 %) | 8.035 (+60 %) | 7.232 (+52 %) | 17.428 (+105 %) | 7/12 | 209.094 (+54 %) | 200.763 (+83 %) |  |
+| Nekromant | Ultimative | 1.838 (−11 %) | 4.387 (−13 %) | 4.119 (−13 %) | 5.675 (−33 %) | 0/12 | 83.476 (−38 %) | 63.721 (−42 %) |  |
+| Nekromant | Endlose Armee | 1.519 (−26 %) | 4.484 (−11 %) | 4.262 (−10 %) | 5.431 (−36 %) | 0/12 | 84.994 (−37 %) | 64.997 (−41 %) |  |
+| Nekromant | Schattenflut | 1.710 (−17 %) | 4.277 (−15 %) | 4.092 (−14 %) | 5.694 (−33 %) | 0/12 | 86.676 (−36 %) | 63.505 (−42 %) |  |
+| Nekromant | Seelenschmiede | 1.720 (−17 %) | 4.620 (−8 %) | 4.239 (−11 %) | 5.698 (−33 %) | 0/12 | 86.170 (−36 %) | 66.467 (−39 %) | ✔ |
+| Bestienzähmer | Ultimative | 2.299 (+11 %) | 5.886 (+17 %) | 5.566 (+17 %) | 7.287 (−14 %) | 7/12 | 123.106 (−9 %) | 128.424 (+17 %) |  |
+| Bestienzähmer | Uralte Bestie | 2.522 (+22 %) | 5.391 (+7 %) | 5.452 (+15 %) | 7.654 (−10 %) | 11/12 | 121.874 (−10 %) | 123.704 (+13 %) |  |
+| Bestienzähmer | Seelenbund | 2.413 (+17 %) | 5.579 (+11 %) | 5.803 (+22 %) | 9.170 (+8 %) | 12/12 | 123.399 (−9 %) | 125.906 (+15 %) | ✔ |
+| Bestienzähmer | Rudelsturm | 2.378 (+15 %) | 5.404 (+8 %) | 5.794 (+22 %) | 8.564 (+1 %) | 11/12 | 111.249 (−18 %) | 115.496 (+5 %) |  |
+| Geistfüchsin | Ultimative | 1.837 (−11 %) | 3.935 (−22 %) | 3.879 (−18 %) | 5.488 (−36 %) | 0/12 | 113.548 (−16 %) | 86.905 (−21 %) |  |
+| Geistfüchsin | Irrlichtschwarm | 2.069 (0 %) | 4.416 (−12 %) | 4.280 (−10 %) | 5.774 (−32 %) | 0/12 | 147.903 (+9 %) | 93.246 (−15 %) | ✔ |
+| Geistfüchsin | Brandstapel | 2.053 (−1 %) | 4.161 (−17 %) | 3.929 (−17 %) | 5.604 (−34 %) | 0/12 | 122.482 (−10 %) | 72.626 (−34 %) |  |
+| Geistfüchsin | Langer Glutschein | 1.900 (−8 %) | 3.933 (−22 %) | 4.056 (−14 %) | 5.255 (−38 %) | 0/12 | 129.217 (−5 %) | 99.543 (−9 %) |  |
+
+| **Median (stärkste Wahl)** | | 2.065 | 5.022 | 4.743 | 8.520 | | 135.651 | 109.576 | |
+
+- **Messfehler in S1/S2 entdeckt (code-pruefer):** Gift, Brand und Blutung ziehen Leben direkt ab (`js/systems/enemyAI.js` `e.hp -= e.absorb(dmg)`),
+  nicht über `Enemy.takeDamage` – der Bot aus S1/S2 hat **Dauerschaden nie gezählt**. `mb5.js` zählt ihn jetzt (Aufrufe von `absorb`
+  außerhalb von `takeDamage`). Ohne diese Zählung (erster Lauf, Ordner `out-ohneDot`) sah das Bild gleich aus (Waldläufer +49…+119 %), nur
+  die stärkste Wahl einzelner Klassen war eine andere (Magier Arkane Kaskade, Nekromant Endlose Armee, Bestienzähmer Rudelsturm, Waldläufer
+  Meisterschuss). Alle S1-Zahlen im Teil „Punkt 1“ unten sind ohne Dauerschaden gemessen.
+- Kontrolle: Waldläufer „Ultimative“ = Bot-Verhalten aus S1/S2 (Aeryx 7.017, S2 7.133). Manabrand ist im Bot schwach (keine Mana-Steuerung) –
+  Bot-Grenze, kein Befund.
+
+### Waldläufer: Zerlegung nach Quelle (vorher, Bot ohne Dauerschaden-Zählung; Summe über 12 Läufe)
+
+| Prüfpunkt / Ebene 6 | Grundangriff | Meisterschuss-Pfeil | Explosivpfeil | Pfeilregen | Mehrfachschuss | Begleiter | Giftpfeil | Falle | Grundangriff: Treffer je Salve |
+|---|---|---|---|---|---|---|---|---|---|
+| Aeryx / Ultimative (7.036/s) | 94,6 % | – | – | – | 2,9 % | 2,3 % | – | 0,2 % | 1,84 |
+| Wächter / Ultimative (16.499/s) | 82,4 % | – | 7,3 % | 3,6 % | 2,7 % | 1,7 % | 1,5 % | 0,7 % | 1,96 |
+| Sturm 30 / Ultimative (7.857/s) | 95,4 % | – | – | – | 2,4 % | 1,1 % | 1,0 % | – | 1,87 |
+| Aeryx / Meisterschuss (7.621/s) | 86,4 % | 7,4 % | 0,9 % | – | 2,5 % | 2,8 % | – | – | 1,79 |
+| Wächter / Meisterschuss (17.047/s) | 79,1 % | 6,1 % | 6,1 % | 2,7 % | 2,4 % | 1,5 % | 1,7 % | 0,4 % | 1,96 |
+
+- **Durchschlag (`rm_pierce`, `pierce: -1`):** kein Mehrfachtreffer – ein Geschoss trifft dasselbe Ziel nur einmal (`hitList`,
+  `js/systems/combat.js` `_findProjectileHit`). Kein Hebel.
+- **Jagdmond (Ultimative, jeder Pfeil teilt sich in 3 à 60 %):** im Bot 0 % – die Ultimative lädt in Kämpfen von 5–20 s nicht auf. Bei echten
+  Spielern wirkt sie am Boss ×1,8 (alle drei treffen), an kleinen Gegnern meist ×0,6. Nicht gemessen, nicht geändert (Beobachtungspunkt).
+- **Sturmköcher/Meisterschuss-Pfeil:** 0 % bzw. 6–11 % – klein. Dauerschaden (Gift) beim Waldläufer 1–2 %.
+- **Der Hebel ist der Grundangriff (80–95 % des Boss-Schadens):** Rang 3 „Zwei Pfeile“ (8° Streuung) – am großen Boss treffen **beide**
+  (1,8–1,96 je Salve). Nekromant (Rang 5 „Zwei Klingen“, 1,8–1,86) und Magier (≈ 1,5–1,8) haben das auch; dort macht der Grundangriff
+  aber weniger aus und trifft seltener: Ein Treffer bringt beim Waldläufer ≈ 700, beim Nekromanten ≈ 740 Schaden, aber der Waldläufer
+  trifft 19,5-mal/s statt 7,2-mal/s (Abklingzeit 0,2 s, zwei Pfeile).
+- **Krit stapelt sich:** Die Klassenwerte (35 %, ×2,2) addieren sich zur Krit-Chance/zum Krit-Schaden der Ausrüstung (`player.js`
+  `getCritChance`/`getCritMultiplier`, für alle Klassen gleich) → **86 % Krit, ×4,26** = erwarteter Faktor ×3,80 (Krieger ×2,44, Nekromant ×1,90,
+  Magier ×1,87; Profil C).
+- Bosslänge: Waldläufer und Krieger sind am Wächter (lange Kämpfe) relativ stärker als an Aeryx (kurz, beweglich).
+
+### Waldläufer: Varianten (Bot ohne Dauerschaden-Zählung, alter Median; stärkste Wahl je Variante; Regel: Sturm 30, Aeryx, Wächter im Band ±15 %)
+
+| Variante | stärkste | Sturm 13 | Sturm 30 | Aeryx | Wächter | besiegt | W30 (E) | W50 (E) | Regel |
+|---|---|---|---|---|---|---|---|---|---|
+| heute | Meisterschuss | +49 % | +64 % | +61 % | +119 % | 8/12 | +86 % | +114 % | ✘ |
+| Krit-Faktor 1,8 | Tödliche Serie | +35 % | +58 % | +55 % | +103 % | 9/12 | +74 % | +119 % | ✘ |
+| Krit-Faktor 1,6 | Tödliche Serie | +29 % | +55 % | +54 % | +90 % | 7/12 | +68 % | +81 % | ✘ |
+| Krit-Chance 15 % | Meisterschuss | +46 % | +46 % | +46 % | +80 % | 10/12 | +71 % | +111 % | ✘ |
+| Krit 20 % / ×1,8 | Meisterschuss | +22 % | +58 % | +45 % | +80 % | 7/12 | +55 % | +101 % | ✘ |
+| Krit 15 % / ×1,6 | Sturmköcher | +13 % | +39 % | +42 % | +63 % | 8/12 | +67 % | +83 % | ✘ |
+| ×1,6 + Schaden 8 | Tödliche Serie | +13 % | +34 % | +45 % | +62 % | 7/12 | +24 % | +54 % | ✘ |
+| ×1,6 + Abklingzeit 0,25 | Meisterschuss | +36 % | +37 % | +38 % | +61 % | 7/12 | +34 % | +77 % | ✘ |
+| **f1** = ein Pfeil (Rang 3 ohne „Zwei Pfeile“) | Meisterschuss | +25 % | +23 % | +18 % | +33 % | 5/12 | +11 % | +34 % | ✘ |
+| f1 + ×1,8 | Sturmköcher | +17 % | +16 % | +16 % | +31 % | 5/12 | +6 % | +42 % | ✘ |
+| f1 + ×1,6 | Sturmköcher | +34 % | +16 % | +13 % | +22 % | 4/12 | +6 % | +32 % | ✘ |
+| f1 + Krit 25 % | Meisterschuss | +22 % | +18 % | +17 % | +21 % | 4/12 | +12 % | +30 % | ✘ |
+| f1 + Schaden 9 | Sturmköcher | +21 % | +16 % | +16 % | +27 % | 5/12 | +6 % | +24 % | ✘ |
+| f1 + Schaden 8 | Sturmköcher | +25 % | +16 % | +11 % | +14 % | 4/12 | +3 % | +18 % | ✘ (Sturm 30) |
+| f1 + Krit 25 % + ×1,6 | Meisterschuss | +35 % | +15 % | +8 % | +12 % | 2/12 | +4 % | +25 % | Grenze, Sturmköcher +16 % |
+| **f1 + ×1,6 + Schaden 9** | Sturmköcher | +7 % | +10 % | +9 % | +11 % | 4/12 | +4 % | +17 % | **✔** |
+
+Den Fächer-Hebel nur beim Waldläufer: Eine allgemeine Regel („ein Fächer trifft dasselbe Ziel nur einmal“) träfe Nekromant, Magier und
+Geistfüchsin (am Wächter −8 … −36 %) genauso und schlösse den Abstand zum Waldläufer nicht. Grundschaden als letzter Hebel: Fächer und Krit
+allein reichten nicht (bestes Ergebnis Wächter +21/+22 %).
+
+### Gewählte Änderung (eingebaut, Spielcode)
+
+- `js/data/abilities.js` Grundangriff Waldläufer, **Rang 3: „Mehr Reichweite (+120)“ statt „Zwei Pfeile“** (Rang 2 +5 % Krit und Rang 5
+  Durchschlag bleiben).
+- `js/data/classes.js` Waldläufer: **Krit-Faktor ×2,2 → ×1,6**, **Grundschaden 10 → 9** (Krit-Chance 35 % bleibt); Merkmal „Hohe Krit-Chance (35 %)“.
+- Tests `abilities`/`game` lesen die Werte jetzt aus den Daten (Schaden, Krit-Faktor, Rang 3 = ein Pfeil, +120 Reichweite).
+
+**Nachmessung mit dem echten Code und Dauerschaden** (andere Klassen = Tabelle „Vorher“):
+
+| Klasse | Ebene 6 | Sturm 13 | Sturm 30 | Aeryx | Wächter | besiegt | MIMO W30 (E) | MIMO W50 (E) | stärkste |
+|---|---|---|---|---|---|---|---|---|---|
+| Waldläufer | Ultimative | 2.550 (+23 %) | 5.019 (0 %) | 4.864 (+3 %) | 8.166 (−4 %) | 3/12 | 109.728 (−10 %) | 105.039 (−4 %) |  |
+| Waldläufer | Tödliche Serie | 2.318 (+12 %) | 5.795 (+15 %) | 4.869 (+3 %) | 9.353 (+10 %) | 4/12 | 120.089 (−1 %) | 134.824 (+23 %) | ✔ |
+| Waldläufer | Sturmköcher | 2.462 (+19 %) | 5.654 (+13 %) | 5.075 (+7 %) | 8.618 (+1 %) | 1/12 | 120.343 (−1 %) | 105.002 (−4 %) |  |
+| Waldläufer | Meisterschuss | 2.503 (+21 %) | 5.839 (+16 %) | 4.965 (+5 %) | 8.808 (+3 %) | 2/12 | 114.443 (−6 %) | 114.955 (+5 %) |  |
+
+Median danach: 2.065 / 5.022 / 4.723 / 8.520 / 121.744 / 109.576. Aeryx und Wächter für jede Wahl deutlich im Band. **Sturm 30 liegt an der
+Grenze: +15,4 % (stärkste Wahl Tödliche Serie), Meisterschuss +16,3 %** – innerhalb des Messrauschens (Kontrolle S2 gegen S1: −9 … +3 %;
+die Nachmessung ohne Dauerschaden ergab +15,4 % für Meisterschuss). Gewertet als erfüllt; der Nutzer kann das beim Spieltest verwerfen.
+Sturm 13 (Gruppe) +12 … +23 % – der Waldläufer bleibt die stärkste Klasse gegen Gruppen, nicht mehr am Boss.
+Zerlegung danach (Tödliche Serie, Aeryx): Grundangriff 80 %, 1,00 Treffer je Salve.
+
+**Profil D** (Stufe 28, legendär +0, Sturm 13, Gruppe/s, 12 Läufe): Waldläufer vorher 1.482–1.803, nachher 1.193–1.293 (alle 12/12 überlebt);
+andere Klassen (Ultimative): Bestienzähmer 1.321, Krieger 1.241, Geistfüchsin 681, Nekromant 602, Magier 571 → früh gleichauf mit
+Krieger/Bestienzähmer statt deutlich vorn.
+
+### Krieger und übrige Klassen (neuer Median, stärkste Wahl, Bot mit Dauerschaden)
+
+| Klasse | Ebene 6 | Sturm 13 | Sturm 30 | Aeryx | Wächter | MIMO W30 | MIMO W50 | Bewertung |
+|---|---|---|---|---|---|---|---|---|
+| Krieger | Duellant | −22 % | −7 % | −3 % | +19 % | +48 % | +55 % | Sturm 30/Aeryx im Band → nach Entscheidung 3 (10.12.) **keine Änderung**. Neu: am Wächter/in MIMO über dem Band (Duellant +40 % gegen Bosse). |
+| Magier | Ultimative | 0 % | +7 % | +4 % | −8 % | −34 % | −32 % | im Band bis Wächter; MIMO W30/W50 deutlich darunter |
+| Nekromant | Seelenschmiede | −17 % | −8 % | −10 % | −33 % | −29 % | −39 % | Sturmgipfel im Band, Wächter/MIMO deutlich darunter (wie S1) |
+| Bestienzähmer | Seelenbund | +17 % | +11 % | +23 % | +8 % | +1 % | +15 % | Aeryx +23 % über dem Band (wie S1 +14 %, jetzt deutlicher) |
+| Geistfüchsin | Irrlichtschwarm | 0 % | −12 % | −9 % | −32 % | +21 % | −15 % | Sturmgipfel im Band; Wächter darunter – weiter erst nach Spieltest |
+
+(MIMO W30/W50 mit dem Median nach der Waldläufer-Änderung.)
+
+**Krieger-Variante (nur Vorschlag, gemessen, nicht eingebaut):** Duellant gegen Bosse ×1,4 → ×1,3 und Klingenwelle `ofBasic` 1,5 → 1,3
+(Vorschlag balance-analyst). Ergebnis (`kw`):
+
+| Klasse | Ebene 6 | Sturm 13 | Sturm 30 | Aeryx | Wächter | besiegt | MIMO W30 (E) | MIMO W50 (E) | stärkste |
+|---|---|---|---|---|---|---|---|---|---|
+| Krieger | Ultimative | 1.833 (−11 %) | 3.684 (−27 %) | 3.736 (−18 %) | 6.866 (−19 %) | 0/12 | 122.544 (+1 %) | 88.622 (−19 %) |  |
+| Krieger | Klingenwelle | 1.931 (−7 %) | 4.649 (−7 %) | 4.285 (−6 %) | 9.487 (+11 %) | 0/12 | 166.428 (+37 %) | 132.933 (+21 %) | ✔ |
+| Krieger | Siegeszug | 2.025 (−2 %) | 4.736 (−6 %) | 4.195 (−8 %) | 7.447 (−13 %) | 0/12 | 143.436 (+18 %) | 141.906 (+30 %) |  |
+| Krieger | Duellant | 1.735 (−16 %) | 3.676 (−27 %) | 4.199 (−8 %) | 9.668 (+13 %) | 0/12 | 167.899 (+38 %) | 164.198 (+50 %) |  |
+
+→ stärkste Wahl wird Klingenwelle: Sturm 30 −7 %, Aeryx −6 %, Wächter +11 % (Regel erfüllt), MIMO W30 +37 %, W50 +21 %. Reine Duellant-Senkung
+auf ×1,3 (Handrechnung) drückte Aeryx auf ≈ −18 %. Entscheidung beim Nutzer (Krieger galt bisher als zu schwach).
+
+Nicht geändert: Krieger, Magier, Nekromant, Bestienzähmer, Geistfüchsin. Ideen (nicht umgesetzt): Nekromant/Geistfüchsin am Wächter und in
+MIMO, Magier in MIMO W30/W50, Bestienzähmer an Aeryx, Jagdmond-Teilung am Boss (×1,8) beim Spieltest ansehen.
+
 ## Ergebnis S Teil 2 (10.12.2026)
 
 **Umgesetzt:** M1 (MIMO-Gegenstandsstufe 18 + 4·Welle, `worlds.js` `itemLevelPerWave`) und M2 (einmalige Wellen-Prämie ab Welle 20 alle 10
@@ -63,7 +223,7 @@ Aeryx bleibt mit 36 und 38 bei −18 % – der Grundschaden ist dort nicht der H
 
 Der Boss-Schaden des Nekromanten kommt zu 86–96 % von ihm selbst und seinen Fähigkeiten; die Wächter-Lücke liegt nicht an den Dienern.
 
-**Offen (Nutzer entscheidet):** Waldläufer und Krieger – siehe Bericht S Teil 2 / `docs/uebergabe.md`.
+**Offen (Nutzer entscheidet):** Waldläufer und Krieger – entschieden am 13.12.2026, erledigt in S Teil 2b (oben).
 
 ## Kurzfassung
 

@@ -11,6 +11,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ### Balance
 - MIMO-Dimension: Die Gegenstandsstufe der Beute steigt jetzt mit der Welle (18 + 4 je Welle: Welle 20 → 98, Welle 50 → 218, vorher Welle + 18). Bisher lohnte sich der Sturmgipfel für Ausrüstung mehr als die schwerste Welt. Die Höchstwerte der Gegenstände bleiben unverändert.
+- Waldläufer: Der Pfeilschuss (Grundangriff) hat auf Rang 3 jetzt „Mehr Reichweite (+120)“ statt „Zwei Pfeile“. Kritische Treffer machen ×1,6 statt ×2,2 Schaden, der Pfeil 9 statt 10 Grundschaden (Krit-Chance bleibt bei 35 %). Gegen Bosse trafen beide Pfeile den großen Körper und die hohen Krit-Werte stapelten sich mit dem Krit-Schaden der Ausrüstung: An Aeryx, dem MIMO-Wächter und den Sturmgipfel-Bossen machte der Waldläufer 60–120 % mehr Schaden als der Durchschnitt der Klassen. Jetzt liegt er im Rahmen (höchstens etwa +15 %) und bleibt gegen Gruppen die stärkste Klasse.
 
 ## 0.5.1 (09.12.2026) – Desktop-Version
 
