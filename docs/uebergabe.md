@@ -1,16 +1,39 @@
-# Übergabe – Stand 13.12.2026 (0.6 Etappe S Teil 2b: Mess-Bot mit Schlussstein, Waldläufer-Balance; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 13.12.2026 (0.6 Etappe T1 Teil 1: Schutz der Spielstände, Speicher-Grundgerüst Turm; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Etappe T1 Teil 1 – 13.12.2026 (Commit „0.6 Etappe T1 Teil 1: Schutz der Spielstände, Speicher-Grundgerüst Turm“)
+- **Etappe S abgenommen** (Spieltest „alles gut so“), Krieger unverändert, T7-Eingang in `docs/balance-befund-0.6.md` „Abnahme Etappe S“.
+  Mess-Bot gesichert: `Ausgaben/messung/bot-0.6/` (+ `LIESMICH.txt`). Waldläufer-Patchnote berichtigt („etwa 50–110 %“, „zu den stärksten“).
+- **Schutz zwei Linien:** `slots.ensurePre06Backup(slot)` legt vor dem ersten Schreiben je Platz den Rohtext (Format ≤ 19) unter
+  `pre06Key` ab (`magierballerung.save[.N].pre06`, nie überschrieben; pre04 unberührt). Aufrufe: `playSlot` (Speicher voll → hold +
+  Datei-Angebot des betroffenen Platzes) und `slots._withPre06` vor jedem Verwaltungs-Schreiben (Fehlschlag → Rücknahme).
+  Desktop: `Sicherungen/platz-N.vor-0.6.mbsave` über IPC `mimo:backup-once` (nur wenn fehlt). Spielstand-Verwaltung: Zeile
+  „Sicherung von vor 0.6“ mit Exportieren. Höheres Format nie still ersetzt (`saveManager._backupIsNewer`, `slots._backup`,
+  `G.SaveFormat.versionOf`). Meldung neueres Format mit Update-Hinweis. `datenschutz.html` Abschnitt 5 ergänzt.
+- **Slice `tower`** (`js/systems/tower.js`, Werte `js/data/tower.js` nur `rules`), Format **21** (Migration 20 → 21: `{ v: 1, unlocked }`).
+  Platzteil + Gerätestand (`attempts`, `lastSeen`, `best`, `runId`, `runSeq`); Zusammenführen: Versuche = Minimum (beide aufgeladen),
+  lastSeen/Bestwerte = Maximum, `applyGlobal(null)` mit Platzkopie. Lauf lebt nach dem Laden nur in der Rast mit offener Geräte-ID und
+  nicht älterem `seq`. Nichts sichtbar, noch kein Aufrufer für Start/Rast (T1 Teil 2).
+- **Tests:** neu `tests/tower.test.html` (19), Fixture `tests/fixtures/save-v0.5.1.js` (Format 19, aus `save-v0.4.js` mit der geholten
+  0.5.1 erzeugt – nie ändern). `save`, `release`, `slots`, `title` ergänzt. Gegenprobe 0.5.1: lehnt Format 21 ab (Platz gesperrt,
+  nichts geschrieben), importiert die Vorsicherung in einen freien Platz (Format 19, spielbar).
+- **Desktop-Probe** (Kopie von `%APPDATA%\MIMO` im Scratchpad): Vorsicherung = Rohtext, `platz-1.vor-0.6.mbsave` Format 19,
+  echter Ordner vorher/nachher gleich (163 Dateien, Hash, Zeiten). Fund: `desktop/main.js isGameUrl` vergleicht `file:///c:` ≠
+  `file:///C:` → Start mit kleinem Laufwerksbuchstaben sperrt die Brücke (Sicherungsdateien still aus). Nur gemeldet.
+- **Offen – Entscheidung des Nutzers:** Lauf-ID bei Gerät ohne Turm-Gerätestand (neues Gerät / 0.5.1 schreibt den Gerätestand ohne
+  `tower`) → zurzeit streng nach turm.md (Rast-Lauf tot). Wahl siehe Bericht.
+- Weiter gilt: `patch/0.6` bis zum Release nur über „MIMO 0.6 Test“.
+- **Nächster Schritt:** T1 Teil 2 (Kurve, Ebenen mit geliehenen Gegnern, Übersicht, Rast) nach Entscheidung zur Lauf-ID.
 ## 0.6 Etappe S Teil 2b – 13.12.2026 (Commit „0.6 Etappe S Teil 2b: Mess-Bot mit Schlussstein, Klassen-Balance“)
 - **Test-Verknüpfung „MIMO 0.6 Test“** (Desktop): `desktop\verknuepfung-erstellen.ps1 -Test` → ungepackte Version, ohne Konsole,
   `--profil=C:\Users\malte\AppData\Local\MIMO-Test`. Geprüft: `%APPDATA%\MIMO` vorher/nachher identisch (163 Dateien, SHA-256, neueste
   Änderung 09.12.2026 23:34). Alte „MIMO.lnk“ (Desktop + Startmenü) zeigt auf einen gelöschten WinRAR-Temp-Ordner (nicht auf patch/0.6).
   **Bis T1: patch/0.6 nie mit echtem Profil** – kein `npm start`, kein `desktop\dist\win-unpacked\MIMO.exe` (dort wirkt `--profil` nicht),
   keine Test-Exporte/`MIMO-Test\Sicherungen` (Format 20) in die 0.5.1. `docs/technik.md` Abschnitt 10/11.
-- **Mess-Bot `mb5.js`** (Scratchpad `…\s\339137635956\scratchpad\s2b`, flüchtig; `runk.ps1` Warteschlange, `agg5.ps1`, `aggq.ps1`):
+- **Mess-Bot `mb5.js`** (gesichert in `Ausgaben/messung/bot-0.6/` mit `LIESMICH.txt`; `runk.ps1` Warteschlange, `agg5.ps1`, `aggq.ps1`):
   Ebene 6 wählbar (Schlussstein oder Ultimative), Schaden nach Quelle + Treffer je Salve, **zählt jetzt Dauerschaden** (S1/S2 nie – Fund
   code-pruefer). Klassenvergleich mit der stärksten Ebene-6-Wahl. Ein Job dauert Sekunden.
 - **Waldläufer geändert** (Ursache: Grundangriff 80–95 % des Boss-Schadens, beide Pfeile treffen den Boss, Krit 86 % × 4,26 durch

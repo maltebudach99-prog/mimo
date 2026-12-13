@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('mimoDesktop', Object.freeze({
   toggleFullscreen: () => ipcRenderer.send('mimo:fullscreen'),
   // .mbsave-Text (saveManager.exportString) als Sicherungsdatei; synchron, damit es auch beim Schließen ankommt
   writeBackup: (slot, text) => ipcRenderer.sendSync('mimo:backup', slot, String(text)) === true,
+  // Sicherung von vor 0.6 (seit 0.6): Sicherungen/platz-N.vor-0.6.mbsave, nur angelegt, wenn die Datei fehlt (nie überschrieben)
+  writeBackupOnce: (slot, text) => ipcRenderer.sendSync('mimo:backup-once', slot, String(text)) === true,
   // Neue Versionen (seit 0.5.1): abgefragt wird nur im Hauptprozess; das Spiel meldet die Einstellung, erfährt eine neuere
   // Version und darf die (feste) Download-Seite im Standardbrowser öffnen lassen
   updates: Object.freeze({

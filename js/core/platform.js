@@ -13,6 +13,7 @@
   const BACKUP_GAP_MS = 60000;
   const IMMEDIATE = { manual: true, close: true, hidden: true, class: true, import: true };
   let lastBackup = 0;
+  const onceDone = {}; // Platz → Datei „vor-0.6“ liegt
   let lastAuto = null; // zuletzt gemeldete Update-Einstellung (applySettings läuft bei jeder Änderung)
 
   G.desktop = bridge
@@ -27,6 +28,14 @@
           try { text = makeText(); } catch (err) { return false; } // Sicherung darf das Spiel nie stören
           const ok = bridge.writeBackup(slot, text);
           if (ok) lastBackup = now; // nach einem Fehler beim nächsten Speichern erneut versuchen
+          return ok;
+        },
+        // Sicherung von vor 0.6 als Datei (seit 0.6): je Platz einmal pro Sitzung; der Hauptprozess legt sie nur an, wenn sie fehlt
+        backupOnce(slot, text) {
+          if (!bridge.writeBackupOnce || onceDone[slot]) return false;
+          let ok = false;
+          try { ok = bridge.writeBackupOnce(slot, text); } catch (err) { ok = false; }
+          if (ok) onceDone[slot] = true;
           return ok;
         },
         // Rückfrage vor dem Beenden (Titel und Pausenmenü); beforeQuit speichert. Gegen Fehlklicks, verloren geht nichts.

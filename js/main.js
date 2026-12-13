@@ -67,6 +67,8 @@
   stats.bind(events);
   // Klassen-Meisterschaft (Patch 0.3): Läufe werten, Saisons, Marken – nur über den EventBus angebunden
   const mastery = new G.MasterySystem({ data: G.masteryData, classProvider: () => player.classId });
+  // Turm der 100 Prüfungen (0.6): Lauf-Regeln und Speicher; Start, Rast und Tod speichern sofort (saveManager steht weiter unten)
+  const tower = new G.TowerSystem({ rules: G.towerData.rules, classes: G.classes, save: (reason) => saveManager.save(reason) });
   mastery.bind(events);
   player.mastery = mastery;
   talents.pageLock = (i) => mastery.pageUnlocked(i); // 3. Talentseite aus dem Marken-Laden
@@ -230,6 +232,7 @@
         }
         companions.checkUnlocks(companionUnlockContext());
         crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
+        tower.checkUnlock(progression.bossKills); // Merker für den Turm (Anzeige folgt in T1 Teil 2)
       },
     },
   });
@@ -609,6 +612,8 @@
     storage: saveManager.storage,
     summarize: G.summarizeSave,
     activeSlot: () => saveManager.slot,
+    // Desktop: Sicherung von vor 0.6 zusätzlich als Datei Sicherungen/platz-N.vor-0.6.mbsave (im Browser G.desktop = null)
+    onPre06: (slot, text) => { if (G.desktop) G.desktop.backupOnce(slot, text); },
   });
 
   // ----- Wellen -----
@@ -1045,6 +1050,7 @@
   saveManager.register('progression', progression);
   saveManager.register('prestige', prestige); // vor dem Spieler: Prestige-Boni beeinflussen max. Leben
   saveManager.register('mastery', mastery);   // vor dem Spieler (Boni); übersteht Prestige und „Zurücksetzen“
+  saveManager.register('tower', tower);       // übersteht Prestige; „Zurücksetzen“ löscht nur den Platzteil (Gerätestand bleibt)
   saveManager.register('upgrades', upgrades);
   saveManager.register('skills', skillTree);
   saveManager.register('talents', talents); // vor dem Spieler: Talente beeinflussen max. Leben/Mana
@@ -1145,6 +1151,9 @@
     crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
     ultimateNotice.showIfPending();
     if (worlds.notice) G.toast(G.t('worlds.stormNotice'), 'info', 12000); // steht danach noch in der Weltkarte
+    // Turm: Merker nach Aeryx (auch für Stände von vor 0.6); ein aktiver/fremder Lauf gilt jetzt als Tod und wird sofort gespeichert
+    tower.checkUnlock(progression.bossKills);
+    if (tower.afterLoad()) saveManager.save('tower');
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);
@@ -1154,12 +1163,16 @@
   saveManager.on('error', ({ message }) => G.toast(message, 'error', 6000));
 
   // Platz öffnen und spielen (einmal pro Sitzung; Platzwechsel = Seite neu laden). Reihenfolge wichtig:
-  // einmalige Sicherung → Gerätestand → Laden (kann migrieren und schreiben) → Autosave.
+  // einmalige Sicherungen (vor 0.4, vor 0.6) → Gerätestand → Laden (kann migrieren und schreiben) → Autosave.
   function playSlot(slot) {
     const { storageKey, backupKey } = slots.keys(slot);
     saveManager.openSlot(slot, storageKey, backupKey);
-    const pre = slots.ensurePreBackup();
-    if (pre === 'failed') saveManager.hold = true; // nichts schreiben, bis der Spieler geantwortet hat
+    const pre04 = slots.ensurePreBackup();
+    const pre06 = slots.ensurePre06Backup(slot); // Schutz zwei Linien: Stand von 0.5.1 (Format ≤ 19) vor dem ersten Schreiben sichern
+    // Speicher voll: nichts schreiben, bis der Spieler geantwortet hat. Angeboten wird der Rohtext des betroffenen Platzes
+    // (Platz 1 mit beiden Sicherungen: derselbe Text, eine Rückfrage)
+    const pre = pre04 === 'failed' || pre06 === 'failed' ? 'failed' : 'ok';
+    if (pre === 'failed') saveManager.hold = true;
     else {
       slots.select(slot);
       slots.ensureGlobal();
@@ -1171,7 +1184,7 @@
       G.toast(G.t('toast.newGame'), 'info');
       saveManager.save('new');
     }
-    if (pre === 'failed') offerPreBackup(slots.rawText(1)).then(() => slots.select(slot));
+    if (pre === 'failed') offerPreBackup(slots.rawText(pre06 === 'failed' ? slot : 1)).then(() => slots.select(slot));
     saveManager.startAutosave();
     return result;
   }
@@ -1306,5 +1319,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

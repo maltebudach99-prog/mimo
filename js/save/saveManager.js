@@ -77,6 +77,19 @@
     return { save: current, fromVersion, migrated: version !== fromVersion };
   }
 
+  // Format eines gespeicherten Rohtexts: lesbarer Spielstand (auch aus einer neueren Version) → version, sonst -1.
+  // Grundlage des Schutzes zwei Linien (≤ 19 = 0.5.1, höheres Format nie still ersetzen) – nur hier definiert.
+  function versionOf(raw, gameId) {
+    if (raw == null) return -1;
+    try {
+      const s = JSON.parse(raw);
+      validateSave(s, gameId);
+      return s.version;
+    } catch (err) {
+      return -1;
+    }
+  }
+
   // Gültiger Spielstand aus einer neueren Spielversion?
   function isNewerSave(save, gameId, version) {
     return isPlainObject(save) && save.game === gameId && Number.isInteger(save.version) && save.version > version;
@@ -337,7 +350,9 @@
       }
       const complete = this._applyData(prepared.save.data);
       this._applyGlobal(device);
-      if (prepared.migrated || !complete) this._writeBackup(raw); // Original aufbewahren
+      // Original aufbewahren – außer die Sicherung stammt aus einer neueren Spielversion (z. B. hat 0.5.1 einen gesperrten 0.6-Platz
+      // zurückgesetzt: dann liegt der 0.6-Stand nur noch in der Sicherung und darf nicht durch den älteren ersetzt werden)
+      if ((prepared.migrated || !complete) && !this._backupIsNewer(raw)) this._writeBackup(raw);
       if (prepared.migrated) {
         this.save('migration');
         return this._finishLoad('migrated', { fromVersion: prepared.fromVersion });
@@ -402,6 +417,8 @@
     // Vor dem Überschreiben (Import, Wiederherstellen, Zurücksetzen): Ohne Sicherung wird nichts ersetzt.
     // Gesperrter Platz: Gesichert wird der liegende Rohtext, nicht der leere Spielzustand. Ist er unlesbar, bleibt eine
     // vorhandene lesbare Sicherung stehen (außer sie wird gerade zurückgeholt: force).
+    // Ab 0.6: Eine lesbare Sicherung mit höherem Format wird nie still durch einen niedrigeren Stand ersetzt → SaveError, nichts geändert
+    // (außer sie wird gerade zurückgeholt: force).
     _backupCurrentState(force) {
       let raw;
       if (this.locked && this.storage) {
@@ -411,7 +428,15 @@
       } else {
         raw = JSON.stringify(this.createSnapshot());
       }
+      if (!force && this._backupIsNewer(raw)) throw new SaveError(G.t('saveError.backupNewer'));
       if (!this._writeBackup(raw)) throw new SaveError(G.t('saveError.backupFailed'));
+    }
+
+
+    // Liegt als Sicherung ein lesbarer Stand mit höherem Format als raw?
+    _backupIsNewer(raw) {
+      if (!this.storage || !this.backupKey) return false;
+      return versionOf(this.storage.getItem(this.backupKey), this.gameId) > versionOf(raw, this.gameId);
     }
 
     // Lesbar = gültiger Spielstand, auch aus einer neueren Spielversion
@@ -517,7 +542,8 @@
       this._backupCurrentState();
       this.locked = null;
       if (this.storage) this.storage.removeItem(this.storageKey);
-      this._resetSystems({ keepPrizes: true }); // „Zurücksetzen“: einmalige Wellen-Prämien bleiben abgeholt (worlds)
+      // „Zurücksetzen“: einmalige Wellen-Prämien bleiben abgeholt (worlds), der Turm behält seinen Gerätestand (Versuche, Bestwerte)
+      this._resetSystems({ keepPrizes: true, keepDevice: true });
       this.save('reset');
       return this._finishLoad('reset');
     }
@@ -544,5 +570,5 @@
 
   G.SaveError = SaveError;
   G.SaveManager = SaveManager;
-  G.SaveFormat = Object.freeze({ EXPORT_PREFIX, MBSAVE_PREFIX, FILE_EXTENSION, validateSave, migrateSave, isNewerSave, parseSaveText, checksum, buildEnvelope, GLOBAL_FORMAT });
+  G.SaveFormat = Object.freeze({ EXPORT_PREFIX, MBSAVE_PREFIX, FILE_EXTENSION, validateSave, versionOf, migrateSave, isNewerSave, parseSaveText, checksum, buildEnvelope, GLOBAL_FORMAT });
 })();

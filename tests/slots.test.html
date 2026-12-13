@@ -21,6 +21,7 @@
   <script src="fixtures/save-v0.1.js"></script>
   <script src="fixtures/save-v0.2.js"></script>
   <script src="fixtures/save-v0.3-kuenstlich.js"></script>
+  <script src="fixtures/save-v0.5.1.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -54,7 +55,7 @@
     const G = base.G;
     const C = G.config.save;
     const parse = G.SaveFormat.parseSaveText;
-    const RAW = { '0.0': window.SAVE_V0_0, '0.1': window.SAVE_V0_1, '0.2': window.SAVE_V0_2, '0.3': window.SAVE_V0_3_FULL, leer: window.SAVE_V0_3_EMPTY };
+    const RAW = { '0.0': window.SAVE_V0_0, '0.1': window.SAVE_V0_1, '0.2': window.SAVE_V0_2, '0.3': window.SAVE_V0_3_FULL, leer: window.SAVE_V0_3_EMPTY, '0.5.1': window.SAVE_V0_5_1 };
     for (const k of Object.keys(RAW)) RAW[k] = JSON.stringify(parse(RAW[k]));
     const K = (n) => C.slotKeys[n - 1];
 
@@ -358,6 +359,104 @@
         await wait(50);
         assert(!b.g.saveManager.hold && JSON.parse(localStorage.getItem(K(1).storageKey)).version === G.saveMigrations.CURRENT_VERSION, 'danach nicht gespeichert');
       } finally { b.quit(); }
+    });
+
+    // ----- Schutz zwei Linien (0.6, T1 Teil 1) -----
+
+    const v21 = () => JSON.stringify(Object.assign(JSON.parse(RAW['0.5.1']), { version: G.saveMigrations.CURRENT_VERSION })); // nur fürs Format
+
+    await test('Vor 0.6: je Platz einmalig gesichert (Format ≤ 19), nie überschrieben; 0.4-Sicherung und Merker unberührt', () => {
+      const v22 = JSON.stringify({ game: G.config.gameId, version: 22, savedAt: null, data: {} });
+      const st = memory({ [K(1).storageKey]: RAW['0.5.1'], [K(2).storageKey]: RAW['0.1'], [K(3).storageKey]: v21(), [C.slotsKey]: JSON.stringify({ preBackup: true }) });
+      const calls = [];
+      const s = new G.SaveSlots({ gameId: G.config.gameId, config: C, migrations: G.saveMigrations, storage: st, summarize: G.summarizeSave, onPre06: (slot, text) => calls.push([slot, text]) });
+      assert(K(1).pre06Key === 'magierballerung.save.pre06' && K(2).pre06Key === 'magierballerung.save.2.pre06' && K(3).pre06Key === 'magierballerung.save.3.pre06', 'Schlüssel');
+      assert(s.ensurePre06Backup(1) === 'done' && s.ensurePre06Backup(2) === 'done' && s.ensurePre06Backup(3) === 'none', 'Status');
+      assert(st.getItem(K(1).pre06Key) === RAW['0.5.1'] && st.getItem(K(2).pre06Key) === RAW['0.1'] && st.getItem(K(3).pre06Key) === null, 'Inhalt');
+      assert(st.getItem(C.preBackupKey) === null && st.getItem(C.slotsKey) === JSON.stringify({ preBackup: true }), '0.4-Sicherung angefasst');
+      // Nie überschreiben: später ein anderer Format-19-Stand im Platz → Sicherung bleibt die erste
+      st.setItem(K(1).storageKey, RAW['0.2']);
+      assert(s.ensurePre06Backup(1) === 'none' && st.getItem(K(1).pre06Key) === RAW['0.5.1'], 'überschrieben');
+      // Neueres Format, unlesbar, leer: keine Sicherung von vor 0.6
+      for (const raw of [v22, '{Murks']) {
+        const m = memory({ [K(1).storageKey]: raw });
+        assert(slotsOn(m).ensurePre06Backup(1) === 'none' && m.getItem(K(1).pre06Key) === null, 'gesichert: ' + raw.slice(0, 12));
+      }
+      assert(slotsOn(memory()).ensurePre06Backup(2) === 'none', 'leerer Platz');
+      // Export: unveränderter Stand (Format 19) in gültiger Hülle, Rückruf für die Desktop-Datei
+      const text = s.pre06Export(1);
+      const back = parse(text);
+      assert(back.version === 19 && JSON.stringify(back) === RAW['0.5.1'], 'Export verändert');
+      assert(s.pre06Preview(1).summary.level === 28 && s.pre06Preview(3) === null, 'Vorschau');
+      assert(calls.some(([n, t]) => n === 1 && t.startsWith('MBSAVE2:')) && calls.some(([n]) => n === 2) && !calls.some(([n]) => n === 3), 'Rückruf');
+      return `${calls.length} Rückrufe`;
+    });
+
+    await test('Vor 0.6: Verwaltung sichert vor jedem Schreiben; abgelehnt oder Speicher voll = nichts verändert', () => {
+      const ops = [
+        ['Kopieren', (s) => s.copy(1, 2, { overwrite: true })],
+        ['Import', (s) => s.importTo(2, window.SAVE_V0_0, { overwrite: true })],
+        ['Umbenennen', (s) => s.rename(2, 'Neu')],
+        ['Löschen', (s) => s.remove(2)],
+        ['Tauschen', (s) => s.restoreBackup(2)],
+      ];
+      const init = () => ({ [K(1).storageKey]: RAW['0.3'], [K(2).storageKey]: RAW['0.5.1'], [K(2).backupKey]: RAW['0.2'] });
+      for (const [name, run] of ops) {
+        const st = memory(init());
+        run(slotsOn(st));
+        assert(st.getItem(K(2).pre06Key) === RAW['0.5.1'], name + ': nicht gesichert');
+        const full = memory(init());
+        const s = slotsOn(full);
+        s.ensureGlobal();
+        const before = full.dump();
+        full.full.add(K(2).pre06Key);
+        throws(() => run(s), name + ' (voll)');
+        assert(full.dump() === before, name + ': trotz vollem Speicher verändert');
+      }
+      // Abgelehnt (belegter Platz ohne overwrite): auch keine Sicherung
+      const st = memory(init());
+      const before = st.dump();
+      throws(() => slotsOn(st).copy(1, 2), 'belegter Platz');
+      assert(st.dump() === before, 'abgelehnt, aber verändert');
+      // Löschen mit Häkchen entfernt sie bewusst (Rückfrage nennt es)
+      const rm = memory(init());
+      slotsOn(rm).remove(2, { withBackup: true });
+      assert(rm.getItem(K(2).pre06Key) === null && rm.getItem(K(2).storageKey) === null, 'mit Häkchen');
+    });
+
+    await test('Höheres Format: Sicherungskopie mit Format 22 wird durch keinen älteren Stand ersetzt', () => {
+      const v22 = JSON.stringify({ game: G.config.gameId, version: 22, savedAt: null, data: {} });
+      for (const [name, run] of [['Kopieren', (s) => s.copy(1, 2, { overwrite: true })], ['Import', (s) => s.importTo(2, window.SAVE_V0_0, { overwrite: true })], ['Löschen', (s) => s.remove(2)]]) {
+        const st = memory({ [K(1).storageKey]: RAW['0.3'], [K(2).storageKey]: v21(), [K(2).backupKey]: v22 });
+        const s = slotsOn(st);
+        s.ensureGlobal(); // Import legt sonst zuerst den Gerätestand an (gewollt, kein Spielstand)
+        const before = st.dump();
+        let err = null;
+        try { run(s); } catch (e) { err = e; }
+        assert(err && err.name === 'SaveError' && err.message.includes('neueren Version'), name + ': ' + (err ? err.message : 'nicht abgelehnt'));
+        assert(st.dump() === before, name + ': verändert');
+      }
+      // Platz mit Format 22 = gesperrt (neuere Version)
+      const st = memory({ [K(2).storageKey]: v22 });
+      assert(slotsOn(st).preview(2).status === 'newer', 'nicht gesperrt');
+      assert(G.t('title.slotNewerSub').includes('Aktualisiere'), 'Hinweis auf neue Version fehlt');
+    });
+
+    await test('Spielstart mit Format-19-Platz: erst Sicherung von vor 0.6, dann Format 21 mit Turm; zweiter Start ändert sie nicht', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(2).storageKey, RAW['0.5.1']);
+      const b = await boot(2);
+      try {
+        assert(b.started && localStorage.getItem(K(2).pre06Key) === RAW['0.5.1'], 'nicht gesichert');
+        const now = JSON.parse(localStorage.getItem(K(2).storageKey));
+        assert(now.version === 21 && now.data.tower && now.data.tower.unlocked === true, 'Format/Turm: ' + now.version);
+        assert(localStorage.getItem(K(1).pre06Key) === null && localStorage.getItem(C.preBackupKey) === null, 'fremder Platz gesichert');
+      } finally { b.quit(true); }
+      const c = await boot(2);
+      try {
+        assert(localStorage.getItem(K(2).pre06Key) === RAW['0.5.1'], 'zweiter Start hat sie verändert');
+        assert(c.g.slots.pre06Preview(2).summary.level === 28, 'Vorschau im Spiel');
+      } finally { c.quit(); }
     });
 
     await test('Größe: großer Spielstand passt mehrfach in den Browser-Speicher (ca. 5 Mio. Zeichen)', () => {

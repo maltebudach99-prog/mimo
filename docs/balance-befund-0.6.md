@@ -23,9 +23,24 @@ Obergrenze, Turm-Bosse ohne Trophäen, M1 + M2 (nicht M3), Prestige P4 + P1 + P3
 4. **Turm Stufe III:** Siegel ×3 / Gegenstandsstufe +90 bestätigt.
 5. Bis T1 den Format-19-Schutz bringt: `patch/0.6` nie mit echtem Profil starten → Test-Verknüpfung „MIMO 0.6 Test“ (`docs/technik.md` Abschnitt 10).
 
+## Abnahme Etappe S und T7-Eingang (Nutzer, 13.12.2026)
+
+- **Spieltest S Teil 2b** (Waldläufer, Krieger, M2-Prämie): „alles gut so“ → **Etappe S abgenommen.** Plan B Waldläufer („Zwei Pfeile mit
+  weniger Schaden je Pfeil“) entfällt.
+- **Krieger bleibt unverändert.** Die gemessene Variante (Duellant ×1,3 + Klingenwelle 1,3) wird **nicht** eingebaut: am Wächter zwar
+  +19 % Schaden, aber 0/12 Siege (Waldläufer 4/12, Bestienzähmer 12/12) – mehr Schaden gleicht fehlendes Überleben nicht aus; außerdem
+  drückt sie Duellant (Sturm 30 −27 %).
+- **T7-Eingang** (dort messen, Schaden **und** Siegquote zusammen bewerten, Bot: Ausgaben/messung/bot-0.6/):
+  1. Krieger am Wächter und in MIMO (Überleben, nicht nur Schaden).
+  2. Magier in MIMO −34/−32 %.
+  3. Nekromant Wächter/MIMO −29 … −39 %.
+  4. Geistfüchsin Wächter −32 %.
+  5. Bestienzähmer Aeryx +23 % bei 12/12 Siegen.
+  6. Jagdmond am Boss ×1,8.
+
 ## Ergebnis S Teil 2b (13.12.2026)
 
-**Mess-Bot `mb5.js`** (Werkzeug, nicht im ZIP; Kopie von `mb2.js`, Scratchpad `…\s\339137635956\scratchpad\s2b`, flüchtig: `mb5.js`, Läufer
+**Mess-Bot `mb5.js`** (Werkzeug, nicht im ZIP; Kopie von `mb2.js`, gesichert in `Ausgaben/messung/bot-0.6/` (mit `LIESMICH.txt`, Ergebnisse in `out/`): `mb5.js`, Läufer
 `runk.ps1`, Auswertung `agg5.ps1`/`aggq.ps1`). Änderungen: (1) **Ebene 6 wählbar** (`__KS__`: Ultimative oder 1./2./3. Schlussstein des Hauptbaums;
 Ebene 6 erlaubt genau eins – Schlussstein *oder* Ultimative). Geistfüchsin: Ultimative angeboren, „Ultimative“ = deren erstes Ultimativ-Talent.
 (2) **Schaden nach Quelle** (Quelle:Fähigkeit/Geschossart, Talent-Aktionen mit Talent-id, Fallen/Auren, „Dauerschaden“ = Ticks außerhalb

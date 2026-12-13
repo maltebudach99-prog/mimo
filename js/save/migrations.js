@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 20,
+    CURRENT_VERSION: 21,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -252,6 +252,25 @@
       19: function (save) {
         const w = save.data.worlds;
         if (w && typeof w === 'object' && (!w.prizeWaves || typeof w.prizeWaves !== 'object' || Array.isArray(w.prizeWaves))) w.prizeWaves = {};
+        return save;
+      },
+      // 20 → 21 (Spielversion 0.6): Turm der 100 Prüfungen (Slice „tower“). Nur Grundstand anlegen (alle übrigen Felder füllt
+      // tower.deserialize mit Standardwerten) und den dauerhaften Merker „unlocked“ einmalig setzen für alle, die schon so weit sind:
+      // Aeryx besiegt (progression.bossKills.aeryx), MIMO-Dimension erreicht oder Sturmgipfel-Bestwelle ≥ 1. knownUnlocked.storm zählt
+      // nicht (16 → 17 hat den Sturmgipfel für Altstände geöffnet). Ein schon vorhandener Turm-Stand bleibt, er wird höchstens freigeschaltet.
+      20: function (save) {
+        const d = save.data;
+        const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+        const best = (x) => (obj(x) && Number.isInteger(x.bestWave) ? x.bestWave : 0);
+        const kills = obj(d.progression) && obj(d.progression.bossKills) ? d.progression.bossKills : {};
+        const w = obj(d.worlds) ? d.worlds : {};
+        const progress = obj(w.progress) ? w.progress : {};
+        const has = (list, id) => Array.isArray(list) && list.includes(id);
+        const mimo = best(progress.mimo) > 0 || w.current === 'mimo' || has(w.knownUnlocked, 'mimo') || has(w.keepUnlocked, 'mimo');
+        const storm = best(progress.storm) >= 1 || (w.current === 'storm' && best(d.waves) >= 1);
+        const unlocked = (Number.isFinite(kills.aeryx) && kills.aeryx >= 1) || mimo || storm;
+        if (!obj(d.tower)) d.tower = { v: 1, unlocked };
+        else if (unlocked) d.tower.unlocked = true;
         return save;
       },
     }),

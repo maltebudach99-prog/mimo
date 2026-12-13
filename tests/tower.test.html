@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests – Turm der 100 Prüfungen (Speicher und Lauf-Regeln)</title>
+  <style>
+    body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { position: absolute; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Tests: Turm der 100 Prüfungen (0.6, T1 Teil 1 – Speicher und Lauf-Regeln)</h1>
+  <p class="note">Prüft Slice „tower“ (Platzteil + Gerätestand), Versuche mit Uhr-Schutz, Tod beim Laden, Rast, Lauf-ID gegen Kopieren/Import,
+    Zurücksetzen und Prestige. Deine eigenen Spielstände werden vorher gesichert und danach wiederhergestellt.</p>
+  <div id="summary">läuft …</div>
+  <ul id="results"></ul>
+
+  <script src="save-keys.js"></script>
+  <script src="fixtures/save-v0.5.1.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    SaveKeys.isolate();
+
+    // Spiel starten (frischer iframe = neue Sitzung). quit(true) speichert vorher, quit() schreibt danach nichts mehr (= Absturz)
+    async function boot(slot = 1) {
+      const frame = document.createElement('iframe');
+      frame.src = '../index.html';
+      document.body.appendChild(frame);
+      let W = null;
+      for (let i = 0; i < 150 && !(W && W.G && W.G.game && W.document.readyState === 'complete'); i++) { await wait(100); W = frame.contentWindow; }
+      assert(W && W.G && W.G.game, 'Spiel nicht geladen');
+      const started = slot ? W.G.game.title.play(slot) : null;
+      if (W.G.confirmDialog.isOpen()) W.G.confirmDialog.cancel();
+      return { W, G: W.G, g: W.G.game, started, quit(write) {
+        W.G.game.saveManager.stopAutosave();
+        if (write) W.G.game.saveManager.save('close');
+        W.G.game.saveManager.save = () => true;
+        frame.remove();
+      } };
+    }
+    const base = await boot(0);
+    const G = base.G;
+    const R = G.towerData.rules;
+    const H = R.attempts.rechargeMs;
+    const C = G.config.save;
+    const K = (n) => C.slotKeys[n - 1]; // base bleibt offen (Titelbildschirm schreibt nichts), damit G nutzbar bleibt
+
+    // Turm mit gestellter Uhr; saves zählt die sofortigen Speicherungen
+    const T0 = Date.UTC(2026, 11, 13, 12);
+    function make(clock) {
+      const c = clock || { t: T0 };
+      const saves = [];
+      let n = 0;
+      const t = new G.TowerSystem({ rules: R, classes: G.classes, save: (r) => saves.push(r), now: () => c.t, random: () => ((n += 1) * 0.137) % 1 });
+      return { t, c, saves };
+    }
+    // Spielstand-Rundlauf wie beim Laden: Platzteil → deserialize, Gerät → applyGlobal, dann Auswertung nach dem Laden
+    function reload(slotPart, devicePart, clock) {
+      const m = make(clock);
+      m.t.deserialize(JSON.parse(JSON.stringify(slotPart)));
+      m.t.applyGlobal(devicePart === null ? null : JSON.parse(JSON.stringify(devicePart)), { slot: 1, adopt: false });
+      m.changed = m.t.afterLoad();
+      return m;
+    }
+    const unlocked = () => { const m = make(); m.t.checkUnlock({ aeryx: 1 }); return m; };
+    // Lauf bis zur Rast nach Ebene 10
+    function toRest(t) {
+      t.startRun({ classId: 'ranger', level: 90, tier: 1 });
+      for (let f = 1; f <= 10; f++) t.clearFloor(f);
+      assert(t.rest(), 'keine Rast');
+    }
+
+    await test('Daten: rules vorhanden und eingefroren (3 Versuche, 1 je Stunde, 100 Ebenen, Freischaltung Aeryx)', () => {
+      assert(!R.clock, 'Uhr-Obergrenze darf es nicht geben (öffnet eine Lücke)');
+      assert(R.attempts.max === 3 && H === 3600000 && R.floors === 100 && R.floorsPerZone === 10 && R.tiers === 3 && R.unlock.bossId === 'aeryx', 'Werte');
+      assert(Object.isFrozen(G.towerData) && Object.isFrozen(R.attempts), 'nicht eingefroren');
+    });
+
+    await test('Grundstand und reset(): gesperrt, 3 Versuche, kein Lauf, keine Siegel; Siegel getrennt von Glüglü', () => {
+      const { t } = make();
+      const s = t.serialize();
+      assert(s.v === 1 && s.unlocked === false && s.attempts.left === 3 && s.run === null && s.seals === 0 && s.tier === 1 && s.unlockedTiers === 1, JSON.stringify(s));
+      assert(!('glueglue' in s) && JSON.stringify(t.serializeGlobal()) === JSON.stringify({ attempts: { left: 3, nextAt: 0 }, lastSeen: 0, best: {}, runId: null, runSeq: 0 }), 'Gerätestand');
+      assert(!t.canStart('ranger') && t.startRun({ classId: 'ranger' }) === null, 'gesperrt startbar');
+    });
+
+    await test('Kaputte Felder: negativ/NaN → 0, Versuche 0..3, unbekannte IDs und ungültiger Lauf verworfen', () => {
+      const { t } = make();
+      t.deserialize({ unlocked: 'ja', attempts: { left: 99, nextAt: -5 }, lastSeen: NaN, seals: -12, tier: 7, unlockedTiers: 2,
+        best: { ranger: { 1: { floor: 40, at: 1 }, 9: { floor: 5 } }, hacker: { 1: { floor: 99 } }, mage: { 2: { floor: 500 } } },
+        firstClears: { zone1: true, 'böse id': true, zone2: 'ja' }, cosmetics: { titles: { a: true, b: 1 }, frames: [] },
+        purchases: { day: 'heute', counts: { trank: 3.7, nichts: -1 } }, stats: { runs: -1, deaths: 'x', floorsCleared: 5.9 },
+        run: { id: 'x', seq: 1, active: true, classId: 'ranger' } });
+      const s = t.serialize();
+      assert(s.unlocked === false && s.attempts.left === 3 && s.attempts.nextAt === 0 && s.lastSeen === 0 && s.seals === 0, 'Grundwerte');
+      assert(s.tier === 1 && s.unlockedTiers === 2 && s.run === null, 'Stufe/Lauf');
+      assert(JSON.stringify(s.best) === JSON.stringify({ ranger: { 1: { floor: 40, at: 1 } } }), 'best ' + JSON.stringify(s.best));
+      assert(JSON.stringify(s.firstClears) === '{"zone1":true}' && JSON.stringify(s.cosmetics.titles) === '{"a":true}', 'IDs');
+      assert(s.purchases.day === null && JSON.stringify(s.purchases.counts) === '{"trank":3}' && s.stats.runs === 0 && s.stats.deaths === 0 && s.stats.floorsCleared === 5, 'Käufe/Statistik');
+      t.deserialize({ attempts: { left: -3 } });
+      assert(t.serialize().attempts.left === 0, 'negativ');
+      t.deserialize({ attempts: { left: NaN } });
+      assert(t.serialize().attempts.left === 0, 'NaN');
+      for (const bad of [null, 5, 'x', []]) { t.deserialize(bad); assert(t.serialize().attempts.left === 3, 'Murks ' + bad); }
+    });
+
+    await test('Rundlauf: serialize → deserialize + applyGlobal ergibt denselben Stand (Lauf in der Rast überlebt)', () => {
+      const a = unlocked();
+      toRest(a.t);
+      a.t.seals = 12;
+      const b = reload(a.t.serialize(), a.t.serializeGlobal(), a.c);
+      // Laden einer lebenden Rast zählt seq um 1 hoch (andere Kopien sind damit tot), sonst bleibt alles gleich
+      const exp = a.t.serialize(); exp.run.seq += 1;
+      const expDev = a.t.serializeGlobal(); expDev.runSeq += 1;
+      assert(b.changed && JSON.stringify(b.t.serialize()) === JSON.stringify(exp), 'Platzteil');
+      assert(JSON.stringify(b.t.serializeGlobal()) === JSON.stringify(expDev), 'Gerätestand');
+    });
+
+    await test('Versuche: Verbrauch beim Start und sofort gespeichert, 1 je Stunde, verpasste Stunden zählen, höchstens 3', () => {
+      const { t, c, saves } = unlocked();
+      for (let i = 0; i < 3; i++) { assert(t.startRun({ classId: 'ranger', level: 50 }), 'Start ' + i); assert(saves.length === 2 * i + 1, 'nicht sofort gespeichert'); t.die(); }
+      assert(t.attemptsLeft() === 0 && !t.canStart('ranger') && t.startRun({ classId: 'ranger' }) === null, 'vierter Start');
+      assert(t.nextAttemptIn() === H, 'Wartezeit ' + t.nextAttemptIn());
+      c.t += H - 1; assert(t.attemptsLeft() === 0, 'zu früh');
+      c.t += 1; assert(t.attemptsLeft() === 1, 'nach 1 h');
+      c.t += 1.5 * H; assert(t.attemptsLeft() === 2, 'nach 2,5 h');
+      c.t += 100 * H; assert(t.attemptsLeft() === 3 && t.nextAttemptIn() === 0, 'gedeckelt');
+      // Start bei vollen Versuchen: Aufladung beginnt erst jetzt
+      t.startRun({ classId: 'mage' }); t.die();
+      assert(t.attemptsLeft() === 2 && t.nextAttemptIn() === H, 'Aufladung ab Start');
+    });
+
+    await test('Uhr zurückgestellt: lädt nichts auf, lastSeen wird nie kleiner; Sprung in die Zukunft bringt höchstens 3', () => {
+      const { t, c } = unlocked();
+      for (let i = 0; i < 3; i++) { t.startRun({ classId: 'ranger' }); t.die(); }
+      const seen = t.lastSeen;
+      c.t -= 12 * H; // Uhr einen halben Tag zurück
+      assert(t.attemptsLeft() === 0 && t.lastSeen === seen, 'zurückgestellt lädt auf');
+      c.t -= 30 * 24 * H; // einen Monat zurück
+      assert(t.attemptsLeft() === 0 && t.lastSeen === seen, 'Monat zurück lädt auf');
+      c.t = seen + H - 1; assert(t.attemptsLeft() === 0, 'vor Ablauf');
+      c.t = seen + H; assert(t.attemptsLeft() === 1, 'nach echter Stunde');
+      c.t = seen + 5 * 365 * 24 * H; // Uhr Jahre vor
+      assert(t.attemptsLeft() === 3, 'Zukunft mehr als 3');
+      // Danach Uhr wieder richtig: verbrauchte Versuche laden erst nach der vorgestellten Zeit auf (kein zweiter Gewinn)
+      const future = t.lastSeen;
+      c.t = seen + 2 * H;
+      for (let i = 0; i < 3; i++) { t.startRun({ classId: 'ranger' }); t.die(); }
+      assert(t.lastSeen === future && t.attemptsLeft() === 0, 'lastSeen kleiner / aufgeladen');
+      c.t = future + H;
+      assert(t.attemptsLeft() === 1, 'nach der vorgestellten Zeit');
+    });
+
+    await test('Aktiver Lauf beim Laden = Tod (Bestwert, Tod gezählt, ID geschlossen); Rast beim Laden = kein Tod', () => {
+      const a = unlocked();
+      a.t.startRun({ classId: 'ranger', level: 90, tier: 1 });
+      for (let f = 1; f <= 7; f++) a.t.clearFloor(f);
+      const b = reload(a.t.serialize(), a.t.serializeGlobal(), a.c);
+      assert(b.changed && b.t.run === null && b.t.stats.deaths === 1 && b.t.best.ranger[1].floor === 7 && b.t.runId === null, 'kein Tod');
+      const r = unlocked();
+      toRest(r.t);
+      const back = reload(r.t.serialize(), r.t.serializeGlobal(), r.c);
+      assert(back.changed && back.t.run && back.t.run.resting && back.t.run.floor === 10 && back.t.stats.deaths === 0, 'Rast gestorben');
+      assert(back.t.leaveRest() && back.t.clearFloor(11) === 'next', 'weiter nach der Rast');
+    });
+
+    await test('Absturz direkt nach dem Start = Tod; Versuch bleibt verbraucht', () => {
+      const a = unlocked();
+      a.t.startRun({ classId: 'warrior', level: 40 });
+      const b = reload(a.t.serialize(), a.t.serializeGlobal(), a.c); // gespeichert wurde beim Start
+      assert(b.changed && b.t.run === null && b.t.stats.deaths === 1 && b.t.attemptsLeft() === 2 && !b.t.best.warrior, 'nach Absturz');
+      // Absturz zwischen Platz und Gerätestand: Platz hat den Lauf, das Gerät noch nicht → tot, Versuch über das Minimum verbraucht
+      const c = unlocked();
+      const devBefore = c.t.serializeGlobal();
+      c.t.startRun({ classId: 'warrior' });
+      const d = reload(c.t.serialize(), devBefore, c.c);
+      assert(d.changed && d.t.run === null && d.t.attemptsLeft() === 2, 'Gerät ohne Start');
+    });
+
+    await test('Kopie eines Platzes: gleicher Lauf, ein Leben – Weiterspielen oder Tod in der Kopie beendet das Original', () => {
+      const a = unlocked();
+      toRest(a.t);
+      const copy = a.t.serialize(); // Platz 2 = Kopie von Platz 1 in der Rast
+      // in der Kopie weiter (seq steigt) → Original mit älterem seq ist tot
+      const k = reload(copy, a.t.serializeGlobal(), a.c);
+      assert(k.changed && k.t.run && k.t.run.resting, 'Kopie in der Rast tot');
+      // Schon das Laden der Kopie beendet das Original (zwei Rasten desselben Laufs gibt es nicht)
+      assert(reload(copy, k.t.serializeGlobal(), a.c).t.run === null, 'Original lebt neben der geladenen Kopie');
+      assert(k.t.leaveRest(), 'Kopie spielt nicht weiter');
+      const orig = reload(copy, k.t.serializeGlobal(), a.c);
+      assert(orig.changed && orig.t.run === null, 'Original nach Weiterspielen in der Kopie lebt');
+      // Tod in der Kopie → Original ebenfalls tot
+      const k2 = reload(copy, a.t.serializeGlobal(), a.c);
+      k2.t.die();
+      const orig2 = reload(copy, k2.t.serializeGlobal(), a.c);
+      assert(orig2.changed && orig2.t.run === null && orig2.t.attemptsLeft() === 2, 'Original nach Tod der Kopie lebt / Versuche');
+    });
+
+    await test('Rast-Export nach dem Tod importieren = tot; neuer Lauf macht alte Exporte ungültig', () => {
+      const a = unlocked();
+      toRest(a.t);
+      const exported = a.t.serialize();
+      a.t.leaveRest();
+      a.t.die();
+      const imp = reload(exported, a.t.serializeGlobal(), a.c);
+      assert(imp.changed && imp.t.run === null && imp.t.stats.deaths >= 1 && imp.t.best.ranger[1].floor === 10, 'Import belebt den Lauf');
+      // neuer Lauf läuft: alter Export (andere ID) ist tot, der neue bleibt offen
+      a.c.t += 3 * H;
+      toRest(a.t);
+      const old = reload(exported, a.t.serializeGlobal(), a.c);
+      assert(old.changed && old.t.run === null && old.t.runId === a.t.runId, 'fremde ID schließt den offenen Lauf');
+    });
+
+    await test('Zusammenführen Gerät/Platz: Versuche = Minimum (beide aufgeladen), lastSeen und Bestwerte = Maximum', () => {
+      const dev = unlocked();
+      dev.t.startRun({ classId: 'ranger' }); dev.t.die(); // Gerät: 2 Versuche, gerade verbraucht
+      // alter Platz: 0 Versuche, aber vor 10 h → wäre längst wieder voll: darf das Gerät nicht unterbieten
+      const oldSlot = unlocked().t.serialize();
+      Object.assign(oldSlot, { attempts: { left: 0, nextAt: T0 - 10 * H }, lastSeen: T0 - 10 * H, best: { mage: { 2: { floor: 33, at: 5 } } } });
+      const m = reload(oldSlot, dev.t.serializeGlobal(), dev.c);
+      assert(m.t.attemptsLeft() === 2, 'alter Platz: ' + m.t.attemptsLeft());
+      assert(m.t.best.mage[2].floor === 33 && m.t.lastSeen >= T0, 'Bestwert/lastSeen');
+      // frischer Platz (3) auf einem Gerät mit 0 Versuchen → 0
+      for (let i = 0; i < 2; i++) { dev.t.startRun({ classId: 'ranger' }); dev.t.die(); }
+      const fresh = reload(unlocked().t.serialize(), dev.t.serializeGlobal(), dev.c);
+      assert(fresh.t.attemptsLeft() === 0, 'neuer Platz bringt Versuche');
+      // Gerät ohne Turm-Gerätestand (neues Gerät oder von 0.5.1 neu geschrieben) + Platzkopie → Platzwerte gelten (Minimum)
+      const wiped = reload(dev.t.serialize(), null, dev.c);
+      assert(wiped.t.attemptsLeft() === 0 && JSON.stringify(wiped.t.best) === JSON.stringify(dev.t.best) && wiped.t.lastSeen === dev.t.lastSeen, 'applyGlobal(null) gibt Versuche/verliert Werte');
+    });
+
+    await test('Gerät ohne Turm-Gerätestand: Lauf in der Rast gilt als beendet (Regel aus turm.md – Entscheidung des Nutzers offen)', () => {
+      const a = unlocked();
+      toRest(a.t);
+      const b = reload(a.t.serialize(), null, a.c);
+      assert(b.changed && b.t.run === null && b.t.best.ranger[1].floor === 10, 'Rast überlebt fremdes Gerät');
+      return 'streng: unbekannte Lauf-ID = tot';
+    });
+
+    await test('Zurücksetzen (keepDevice): Platzteil weg, Versuche/Bestwerte bleiben, offener Lauf zählt als Tod', () => {
+      const a = unlocked();
+      a.t.seals = 40; a.t.firstClears = { zone1: true };
+      a.t.startRun({ classId: 'ranger' }); a.t.die();
+      a.t.startRun({ classId: 'ranger' });
+      for (let f = 1; f <= 4; f++) a.t.clearFloor(f);
+      const dev = a.t.serializeGlobal();
+      a.t.reset({ keepPrizes: true, keepDevice: true });
+      const s = a.t.serialize();
+      assert(s.unlocked === false && s.seals === 0 && s.run === null && JSON.stringify(s.firstClears) === '{}' && s.stats.runs === 0, 'Platzteil');
+      assert(s.attempts.left === dev.attempts.left && a.t.best.ranger[1].floor === 4 && a.t.runId === null, 'Gerätestand');
+      a.t.reset();
+      assert(a.t.serialize().attempts.left === 3 && a.t.serializeGlobal().lastSeen === 0, 'reset() ohne opts');
+    });
+
+    await test('Freischaltung: Merker nach Aeryx, bleibt danach; andere Bosse öffnen nichts', () => {
+      const { t } = make();
+      assert(!t.checkUnlock({ mimoGuardian: 3 }) && !t.unlocked, 'falscher Boss');
+      assert(t.checkUnlock({ aeryx: 1 }) && t.unlocked && !t.checkUnlock({ aeryx: 2 }), 'Aeryx');
+    });
+
+    // ----- Im echten Spiel (iframe, localStorage) -----
+
+    await test('Spiel: Format-19-Stand → Turm offen; Start speichert sofort, Absturz direkt danach = Tod beim nächsten Laden', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      let left;
+      try {
+        assert(a.g.tower.unlocked && a.g.tower.attemptsLeft() === 3, 'Turm nicht offen');
+        assert(a.g.tower.startRun({ classId: a.g.player.classId, level: a.g.progression.level, tier: 1 }), 'kein Start');
+        const stored = JSON.parse(localStorage.getItem(K(1).storageKey)).data.tower;
+        const dev = JSON.parse(localStorage.getItem(C.globalKey)).data.tower;
+        assert(stored.run && stored.run.active && dev.runId === stored.run.id && dev.attempts.left === 2, 'nicht sofort gespeichert');
+        left = dev.attempts.left;
+      } finally { a.quit(); } // Absturz: danach nichts mehr geschrieben
+      const b = await boot(1);
+      try {
+        assert(b.g.tower.run === null && b.g.tower.stats.deaths === 1 && b.g.tower.attemptsLeft() === left, 'Absturz nicht als Tod');
+        assert(JSON.parse(localStorage.getItem(K(1).storageKey)).data.tower.run === null, 'Tod nicht gespeichert');
+      } finally { b.quit(); }
+    });
+
+    await test('Spiel: Rast übersteht Schließen; Rast-Export nach dem Tod importiert = tot', async () => {
+      const a = await boot(1);
+      let exported;
+      try {
+        const t = a.g.tower;
+        t.startRun({ classId: a.g.player.classId, level: a.g.progression.level });
+        for (let f = 1; f <= 10; f++) t.clearFloor(f);
+        t.rest();
+        exported = a.g.saveManager.exportString();
+      } finally { a.quit(true); }
+      const b = await boot(1);
+      try {
+        const t = b.g.tower;
+        assert(t.run && t.run.resting && t.run.floor === 10, 'Rast nicht überstanden');
+        t.leaveRest();
+        t.die();
+        b.g.saveManager.importString(exported);
+        assert(t.run === null && t.best[b.g.player.classId][1].floor === 10 && t.stats.deaths >= 2, 'Import belebt den Lauf');
+      } finally { b.quit(true); }
+    });
+
+    await test('Spiel: Kopieren eines Platzes und Gerätestand ohne Turm (0.5.1) erzeugen keine Versuche', async () => {
+      const slots = new G.SaveSlots({ gameId: G.config.gameId, config: C, migrations: G.saveMigrations, storage: localStorage, summarize: G.summarizeSave });
+      const a = await boot(1);
+      let left;
+      try {
+        const t = a.g.tower;
+        while (t.attemptsLeft() > 0) { t.startRun({ classId: a.g.player.classId }); t.die(); }
+        left = t.attemptsLeft();
+      } finally { a.quit(true); }
+      slots.copy(1, 2, { overwrite: true });
+      const b = await boot(2);
+      try { assert(b.g.tower.attemptsLeft() === left && left === 0, 'Kopie: ' + b.g.tower.attemptsLeft()); } finally { b.quit(true); }
+      // 0.5.1 schreibt den Gerätestand ohne „tower“
+      const g = JSON.parse(localStorage.getItem(C.globalKey));
+      delete g.data.tower;
+      localStorage.setItem(C.globalKey, JSON.stringify(g));
+      const c = await boot(1);
+      try { assert(c.g.tower.attemptsLeft() === 0, 'nach 0.5.1: ' + c.g.tower.attemptsLeft()); } finally { c.quit(); }
+    });
+
+    await test('Spiel: Prestige behält den Turm, „Zurücksetzen“ löscht nur den Platzteil', async () => {
+      const a = await boot(1);
+      try {
+        const t = a.g.tower;
+        t.seals = 25;
+        const before = JSON.stringify(t.serialize());
+        a.g.progression.level = Math.max(a.g.progression.level, 500);
+        assert(a.g.performPrestige() !== false, 'Prestige nicht möglich');
+        assert(JSON.stringify(t.serialize()) === before && a.g.prestige.level >= 1, 'Prestige hat den Turm verändert');
+        const dev = JSON.stringify(t.serializeGlobal().attempts);
+        a.g.saveManager.resetAll();
+        assert(!t.unlocked && t.seals === 0 && JSON.stringify(t.serializeGlobal().attempts) === dev, 'Zurücksetzen');
+      } finally { a.quit(); }
+    });
+
+    SaveKeys.restore();
+    await test('Eigene Spielstände wiederhergestellt', () => {
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML =
+      `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

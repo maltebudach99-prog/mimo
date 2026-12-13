@@ -474,3 +474,103 @@ docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: Spieltest des Nu
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+---
+
+## Etappe S Teil 2b – fertig (Commit 0d71a47, 13.12.2026) – vom Berater geprüft, vom Nutzer abgenommen
+
+Eingebaut: Waldläufer Pfeilschuss Rang 3 „Mehr Reichweite (+120)“ statt „Zwei Pfeile“, Krit-Faktor ×2,2 → ×1,6, Grundschaden 10 → 9.
+Nachher (stärkste Wahl): Sturm 13 +12 %, Sturm 30 +15,4 %, Aeryx +3 %, Wächter +10 %. Krieger und übrige Klassen unverändert.
+Test-Verknüpfung „MIMO 0.6 Test“ geprüft (Ziel, eigenes Profil, echter Ordner zuletzt am 09.12. geändert). Der Commit nahm
+`roadmap.md`, `patch-0.6-plan.md` und `welten-optik-0.7.md` mit – das waren Änderungen aus dem Beratungs-Chat, in Ordnung.
+
+**Befund des Beraters:**
+1. **Waldläufer: einverstanden**, Sturm 30 +15,4 % ist Messrauschen. Offen ist nur das Spielgefühl: Rang 3 war ein sichtbarer Meilenstein,
+   +120 Reichweite (Grundwert 850) merkt man kaum. Nicht gemessen wurde „Zwei Pfeile mit weniger Schaden je Pfeil“. Das ist der
+   **Plan B**, falls sich ein Pfeil im Spieltest lahm anfühlt (nur dann messen).
+2. **Patchnote hat zwei Fehler:** (a) „60–120 % mehr Schaden“ stammt aus der Messung ohne Dauerschaden; die gültige Tabelle sagt
+   +51/+55/+110 %, also „etwa 50–110 %“. (b) „bleibt gegen Gruppen die stärkste Klasse“ stimmt nicht: Sturm 13 Bestienzähmer
+   2.413 (+17 %), Waldläufer 2.318 (+12 %). Richtig: „gehört gegen Gruppen weiter zu den stärksten Klassen“. Korrektur in T1 Teil 1.
+3. **Krieger-Variante nicht einbauen.** Er macht am Wächter zwar +19 % Schaden, besiegt ihn im Bot aber 0/12-mal (Waldläufer 4/12,
+   Bestienzähmer 12/12). Mehr Schaden gleicht also fehlendes Überleben aus. Die Variante drückt außerdem Duellant (Sturm 30 −27 %).
+4. **T7-Eingang:** Krieger am Wächter/in MIMO, Magier in MIMO −34/−32 %, Nekromant Wächter/MIMO −29…−39 %, Geistfüchsin Wächter −32 %,
+   Bestienzähmer Aeryx +23 % bei 12/12 Siegen, Jagdmond am Boss ×1,8. Schaden **und** Siegquote zusammen bewerten.
+5. **Mess-Bot liegt nur im Temp-Ordner** und wird in T7 gebraucht → in T1 Teil 1 nach `Ausgaben/messung/bot-0.6/` sichern.
+6. **M2-Spieltest gekürzt:** „Prestige und erneut Welle 20“ ist von Hand nicht sinnvoll, weil Prestige die Welten zurücksetzt und MIMO erst
+   nach Sturmgipfel Welle 30 wieder öffnet. Der Fall ist in `release.test` geprüft. Von Hand: Welle 20 abschließen, Prämie ansehen, fertig.
+7. **T1 wird geteilt:** Teil 1 = Sicherheit (Schutz zwei Linien, Slice `tower`, Migration 20 → 21, Lauf-Regeln als Logik mit Tests),
+   Teil 2 = Spielbares (Kurve, Ebenen mit geliehenen Gegnern, Übersicht, Rast). Die vorhandene Vorsicherung `slots.ensurePreBackup`
+   gilt nur für Platz 1 und ist durch den Merker `preBackup` verbraucht, also kann sie für 0.6 nicht einfach wiederverwendet werden.
+
+**Zweitberater (13.12.2026, unabhängig):** einverstanden mit Einschränkung. Waldläufer vertretbar, +15,4 % annehmbar; Krieger-Variante
+erst nach dem Spieltest bewerten; MIMO-Schwächen erst in T7; in T1 den Schutz zwei Linien zuerst bauen. Die Patchnote-Fehler hat er nicht gemeldet.
+
+**Entscheidung des Nutzers (13.12.2026):** Krieger bleibt unverändert, T1 in zwei Teilen. Spieltest: „alles gut so“ → Etappe S abgenommen, Plan B entfällt.
+
+### Prompt Etappe T1 Teil 1 (in VS Code nach /clear einfügen – freigegeben)
+
+```text
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md den Abschnitt „Etappe S Teil 2b – fertig“, sonst
+nichts auf Vorrat. Dazu gezielt docs/turm.md 6a und 6i. Weitere Dateien nur gezielt.
+
+Mein Spieltest zu S Teil 2b (Waldläufer, Krieger, M2-Prämie): „alles gut so“. Etappe S ist damit abgenommen.
+Krieger bleibt unverändert, die gemessene Variante wird nicht eingebaut. Trage das in docs/balance-befund-0.6.md ein, dazu die Punkte
+aus „T7-Eingang“.
+
+Etappe T1 Teil 1: Schutz der Spielstände und Speicher-Grundgerüst des Turms. Noch keine Ebenen, kein Menü, nichts im Spiel sichtbar.
+
+0. Nacharbeiten S Teil 2b:
+   a) Mess-Bot sichern: mb5.js, runk.ps1, agg5.ps1, aggq.ps1 und die Eingabedaten, die er braucht, aus dem Scratchpad
+      …\s\339137635956\scratchpad\s2b nach Ausgaben/messung/bot-0.6/ kopieren, mit kurzer LIESMICH.txt (Aufruf, Profile C/D/E).
+      Pfad in balance-befund-0.6.md und uebergabe.md berichtigen.
+   b) Patchnote Waldläufer berichtigen (CHANGELOG.md und patchnotes.js wortgleich): „etwa 50–110 %“ statt „60–120 %“ und „gehört
+      gegen Gruppen weiter zu den stärksten Klassen“ statt „bleibt … die stärkste Klasse“.
+
+1. Schutz zwei Linien (zuerst bauen, turm.md 6i):
+   a) Bevor 0.6 einen Platz zum ersten Mal schreibt: den Rohtext jedes Platzes mit Format 19 oder älter dauerhaft wegsichern, je Platz
+      eigener Schlüssel, danach nie überschreiben oder rotieren. Vorbild ist slots.ensurePreBackup, das gilt aber nur für Platz 1 und
+      ist durch den Merker preBackup verbraucht. Also erweitern, ohne die alte 0.4-Vorsicherung anzufassen. Speicher voll = nichts
+      schreiben und nachfragen, wie heute.
+   b) Desktop: zusätzlich Sicherungen/platz-N.vor-0.6.mbsave, nur anlegen, wenn sie fehlt.
+   c) Eine lesbare Sicherung mit höherem Format nie still durch eine mit niedrigerem ersetzen (saveManager._backupCurrentState,
+      slots._backup).
+   d) Meldung bei neuerem Format mit Hinweis auf die neue Version. Die Vorsicherung muss der Spieler wiederfinden und exportieren
+      können; nutze dafür die vorhandene Spielstand-Ansicht.
+   e) GLOBAL_FORMAT, Hülle MBSAVE2, Speicherschlüssel und gameId bleiben unverändert.
+
+2. Slice „tower“ + Migration 20 → 21 nach turm.md 6i: Platzteil und Gerätestand getrennt, deserialize prüft jedes Feld einzeln,
+   Merker unlocked für alle, die Aeryx besiegt haben oder schon weiter sind. Prestige behält alles, „Zurücksetzen“ löscht nur den
+   Platzteil. applyGlobal(null) arbeitet mit Defaults, weil 0.5.1 den Gerätestand ohne tower schreibt. Alte Schritte nie ändern.
+
+3. Lauf-Regeln als reine Logik in js/systems/tower.js, Werte in js/data/tower.js (rules): 3 Versuche, Verbrauch beim Start, 1 je Stunde,
+   Uhr-Schutz über lastSeen, aktiver Lauf beim Laden = Tod, Rast beim Laden = kein Tod, Lauf-ID im Gerätestand gegen Wegladen und
+   Import. Prüfe dabei ausdrücklich: Kopieren eines Platzes, Import eines Rast-Exports nach dem Tod, Absturz direkt nach dem Start.
+   Findest du einen Widerspruch zwischen Lauf-ID und „anderes Gerät / neu installiert“, baue nichts Geratenes, sondern leg mir die Wahl vor.
+
+4. Tests: Fixture tests/fixtures/save-v0.5.1.js (Format 19). Erzeuge sie ohne meine echten Daten: web-v0.5.1 mit publish.ps1 -FetchMain
+   in einen Ordner außerhalb des Projekts holen, dort save-v0.4.js laden und neu speichern. Neu tests/tower.test.html (Liste in turm.md
+   6i, nur was es in Teil 1 schon gibt). save, release und slots um Format 21 und den Schutz ergänzen. Gegenprobe: Die geholte 0.5.1
+   kann die Vorsicherung laden und lehnt Format 21 sauber ab.
+
+5. Desktop-Probe nur mit eigenem Profil: Kopie eines Format-19-Profils in einem Wegwerf-Ordner starten, Sicherungsdatei platz-N.vor-0.6
+   prüfen, Änderungszeit von %APPDATA%\MIMO vorher/nachher vergleichen. Auch nach T1 gilt: patch/0.6 bis zum Release nur über
+   „MIMO 0.6 Test“, weil die installierte 0.5.1 Plätze mit neuerem Format sperrt.
+
+6. Keine Patchnote für den Turm (noch nichts sichtbar); für den Schutz eine kurze unter Verbesserungen.
+
+Nicht in Teil 1: Kurve, Ebenen, Gegner, Übersicht, Shop, Siegel-Quellen. Das kommt in T1 Teil 2 bzw. T5/T6.
+
+Team:
+- Hauptsitzung (Projektleitung): Punkte 1–3, Fixture, Desktop-Probe, Zusammenfassung, Commit.
+- speicher-waechter: vor dem Bau den Plan zu 1 und 2 prüfen, danach den fertigen Code und die Tests (Pflicht, Muss-Funde beheben).
+- daten-designer: js/data/tower.js (nur rules).
+- code-pruefer: nach jeder Code-Änderung, parallel zum speicher-waechter.
+- redakteur: Patchnotes 0b und 6, Meldungstexte über G.t.
+- tester: -Only tower,save,release,slots,title,umzug,worlds,quests,mastery,patchnotes,i18n.
+- Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T1 Teil 1: Schutz der Spielstände, Speicher-Grundgerüst Turm",
+docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: T1 Teil 2). Bericht mit Tabelle: Fall → erwartet → Ergebnis.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

@@ -1,8 +1,10 @@
 // Spielstand-Plätze (ab 0.4): Schlüssel je Platz, einmalige Sicherung, schreibgeschützte Vorschau, Verwaltung.
 // Reine Speicher-Logik ohne DOM – der Titelbildschirm (Etappe 0b) nutzt genau diese Funktionen.
 //
-// Geschrieben wird nur in: select(), ensurePreBackup(), ensureGlobal(), copy(), remove(), restoreBackup(), importTo(),
-// rename(), restorePreBackup(), updateGlobal(). Alles andere (preview, list, rawText, globalData …) liest nur.
+// Geschrieben wird nur in: select(), ensurePreBackup(), ensurePre06Backup(), ensureGlobal(), copy(), remove(), restoreBackup(),
+// importTo(), rename(), restorePreBackup(), updateGlobal(). Alles andere (preview, list, rawText, globalData …) liest nur.
+// Schutz zwei Linien (ab 0.6): Vor jedem Schreiben eines Platzes sichert ensurePre06Backup() einen Stand im Format 19 oder älter (0.5.1)
+// dauerhaft weg; eine lesbare Sicherung mit höherem Format wird nie durch eine mit niedrigerem ersetzt (_backup).
 // Der gerade gespielte Platz gehört dem SaveManager: Verwaltungsfunktionen lehnen ihn ab.
 (function () {
   'use strict';
@@ -29,13 +31,15 @@
 
   class SaveSlots {
     // config: G.config.save; activeSlot: () => Nummer des gespielten Platzes oder null
-    constructor({ gameId, config, migrations, storage, summarize, activeSlot }) {
+    // onPre06: (slot, mbsaveText) => … nach jeder Prüfung, wenn die Sicherung von vor 0.6 vorliegt (Desktop: Datei, nur wenn sie fehlt)
+    constructor({ gameId, config, migrations, storage, summarize, activeSlot, onPre06 }) {
       this.gameId = gameId;
       this.config = config;
       this.migrations = migrations;
       this.storage = storage;
       this.summarize = summarize || null;
       this.activeSlot = activeSlot || (() => null);
+      this.onPre06 = onPre06 || null;
       this.count = config.slotKeys.length;
     }
 
@@ -116,6 +120,72 @@
 
     preBackupText() {
       return this._get(this.config.preBackupKey);
+    }
+
+    // Einmalig je Platz, bevor 0.6 ihn zum ersten Mal schreibt: lesbaren Stand im Format 19 oder älter (0.5.1) unverändert unter
+    // pre06Key ablegen, danach nie überschreiben oder rotieren (belegter Schlüssel = erledigt; die alte 0.4-Sicherung bleibt unberührt).
+    // Kein Merker nötig: Nach dem ersten Schreiben hat der Platz Format 21. Grenze: Spielt man danach wieder mit 0.5.1 in diesem Platz,
+    // schützt den neuen Stand nur noch die normale Sicherung des Platzes.
+    // 'done' = angelegt, 'none' = nicht nötig/schon vorhanden, 'failed' = Speicher voll (nichts schreiben, Nutzer fragen)
+    ensurePre06Backup(slot) {
+      const k = this.keys(slot);
+      if (!this.storage || !k.pre06Key) return 'none';
+      let status = 'none';
+      if (this._get(k.pre06Key) === null) {
+        const raw = this._get(k.storageKey);
+        if (raw !== null && this._isPre06(raw)) {
+          try {
+            this.storage.setItem(k.pre06Key, raw);
+          } catch (err) {
+            return 'failed';
+          }
+          status = 'done';
+        }
+      }
+      if (this.onPre06) {
+        const text = this.pre06Export(slot);
+        if (text) {
+          try { this.onPre06(slot, text); } catch (err) { /* Desktop-Datei ist zusätzlich, nie das Spiel stören */ }
+        }
+      }
+      return status;
+    }
+
+    // Lesbarer Spielstand (auch ohne Migration) mit Format 1 … 19
+    _isPre06(raw) {
+      const v = this._versionOf(raw);
+      return v >= 1 && v <= 19;
+    }
+
+    // Format eines Rohtexts: lesbar (gültiger Spielstand, auch neuer) → version, sonst -1 (G.SaveFormat.versionOf)
+    _versionOf(raw) {
+      return F.versionOf(raw, this.gameId);
+    }
+
+    pre06Text(slot) {
+      const k = this.keys(slot);
+      return k.pre06Key ? this._get(k.pre06Key) : null;
+    }
+
+    // Wie preview(), null = gibt es nicht
+    pre06Preview(slot) {
+      const raw = this.pre06Text(slot);
+      return raw === null ? null : this._previewText(raw);
+    }
+
+    // Unveränderter Stand (nicht migriert) als .mbsave – 0.5.1 kann ihn importieren. null = keine oder unlesbare Sicherung
+    pre06Export(slot) {
+      const raw = this.pre06Text(slot);
+      if (this._versionOf(raw) < 1) return null;
+      const save = JSON.parse(raw);
+      let summary = null;
+      try {
+        const r = this._readText(raw);
+        if (r.save && this.summarize) summary = this.summarize(r.save.data);
+      } catch (err) {
+        summary = null; // Vorschau ist nur Anzeige
+      }
+      return F.MBSAVE_PREFIX + G.base64.encode(JSON.stringify(F.buildEnvelope(save, null, summary)));
     }
 
     // ---------- Gerätestand ----------
@@ -243,11 +313,15 @@
     }
 
     // Alten Text als Sicherung des Platzes ablegen. Ein leerer oder unlesbarer Stand verdrängt keine lesbare Sicherung.
+    // Eine lesbare Sicherung mit höherem Format (neuere Spielversion) wird nie still durch einen lesbaren älteren Stand ersetzt:
+    // SaveError, es ändert sich nichts.
     _backup(slot, raw) {
       const key = this.keys(slot).backupKey;
       const old = this._readText(raw);
+      const existing = this._get(key);
       const worse = old.status === 'unreadable' || this._isVacant(old.save);
-      if (worse && ['ok', 'newer'].includes(this._readText(this._get(key)).status)) return;
+      if (worse && ['ok', 'newer'].includes(this._readText(existing).status)) return;
+      if (this._versionOf(existing) > this._versionOf(raw)) throw new G.SaveError(G.t('slots.backupNewer', { slot }));
       this._set(key, raw);
     }
 
@@ -265,6 +339,20 @@
       if (!this.storage) throw new G.SaveError(G.t('saveError.noStorageSave'));
     }
 
+    // Jeder Schreibweg der Verwaltung auf einen Platz läuft hier durch: unmittelbar vorher die Sicherung von vor 0.6 anlegen
+    // (Speicher voll → SaveError, nichts verändert). Scheitert das Schreiben danach, wird eine gerade angelegte Sicherung wieder
+    // entfernt – so bleibt bei jedem Fehler alles, wie es war.
+    _withPre06(slot, write) {
+      const status = this.ensurePre06Backup(slot);
+      if (status === 'failed') throw new G.SaveError(G.t('slots.pre06Failed'));
+      try {
+        write();
+      } catch (err) {
+        if (status === 'done') this.storage.removeItem(this.keys(slot).pre06Key);
+        throw err;
+      }
+    }
+
     _readable(slot) {
       const r = this.read(slot);
       if (r.status === 'empty') throw new G.SaveError(G.t('slots.empty'));
@@ -277,16 +365,18 @@
       const k = this.keys(slot);
       const old = this._get(k.storageKey);
       if (old !== null && !overwrite && !this._isVacant(this._readText(old).save)) throw new G.SaveError(G.t('slots.occupied'));
-      const oldBackup = this._get(k.backupKey);
-      if (old !== null) this._backup(slot, old);
-      try {
-        this._set(k.storageKey, JSON.stringify(save));
-      } catch (err) {
-        // Platz ist unverändert, die vorherige Sicherung zurücklegen
-        if (old !== null && oldBackup !== null) this._set(k.backupKey, oldBackup);
-        else if (old !== null) this.storage.removeItem(k.backupKey);
-        throw err;
-      }
+      this._withPre06(slot, () => {
+        const oldBackup = this._get(k.backupKey);
+        if (old !== null) this._backup(slot, old);
+        try {
+          this._set(k.storageKey, JSON.stringify(save));
+        } catch (err) {
+          // Platz ist unverändert, die vorherige Sicherung zurücklegen
+          if (old !== null && oldBackup !== null) this._set(k.backupKey, oldBackup);
+          else if (old !== null) this.storage.removeItem(k.backupKey);
+          throw err;
+        }
+      });
       if (old !== null) this._endRuns(slot);
     }
 
@@ -329,11 +419,12 @@
       const save = this._readable(slot);
       if (!save.data.stats) save.data.stats = {};
       save.data.stats.playerName = G.cleanPlayerName(name) || G.questData.defaultName;
-      this._set(this.keys(slot).storageKey, JSON.stringify(save));
+      this._withPre06(slot, () => this._set(this.keys(slot).storageKey, JSON.stringify(save)));
     }
 
     // Löschen: Der Stand bleibt als Sicherungskopie des Platzes, außer withBackup („Sicherungskopie auch löschen“) –
-    // dann verschwindet auch sie, bei Platz 1 zusätzlich die einmalige Sicherung von vor 0.4.
+    // dann verschwindet auch sie und die Sicherung von vor 0.6 dieses Platzes, bei Platz 1 zusätzlich die von vor 0.4
+    // (die Rückfrage nennt beide). Die Desktop-Datei platz-N.vor-0.6.mbsave bleibt liegen.
     // Andere Plätze, Einstellungen und Rangliste bleiben.
     remove(slot, { withBackup = false } = {}) {
       this._editable(slot);
@@ -342,12 +433,13 @@
       this.ensureGlobal(); // Einstellungen und Rangliste nicht mit dem letzten Platz verlieren
       if (withBackup) {
         this.storage.removeItem(k.backupKey);
+        if (k.pre06Key) this.storage.removeItem(k.pre06Key);
         if (slot === 1) {
           this.storage.removeItem(this.config.preBackupKey);
           this._setMeta({ preBackup: true });
         }
       } else if (raw !== null) {
-        this._backup(slot, raw);
+        this._withPre06(slot, () => this._backup(slot, raw));
       }
       this.storage.removeItem(k.storageKey);
       this._endRuns(slot);
@@ -372,16 +464,18 @@
       if (backup === null) throw new G.SaveError(G.t('saveError.noBackup'));
       if (!this._readText(backup).save) throw new G.SaveError(G.t('saveError.corruptStored'));
       const raw = this._get(k.storageKey);
-      this._set(k.storageKey, backup);
-      if (raw === null) this.storage.removeItem(k.backupKey);
-      else {
-        try {
-          this._set(k.backupKey, raw);
-        } catch (err) {
-          this._set(k.storageKey, raw); // zurück auf den Stand davor
-          throw err;
+      this._withPre06(slot, () => {
+        this._set(k.storageKey, backup);
+        if (raw === null) this.storage.removeItem(k.backupKey);
+        else {
+          try {
+            this._set(k.backupKey, raw);
+          } catch (err) {
+            this._set(k.storageKey, raw); // zurück auf den Stand davor
+            throw err;
+          }
         }
-      }
+      });
     }
   }
 

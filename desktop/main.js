@@ -6,7 +6,8 @@
 // Sicherheit: contextIsolation an, nodeIntegration aus, Sandbox an; das Spiel bekommt nur die kleine Brücke aus preload.js.
 // Kein Fernzugriff: Netzwerkanfragen (http/https/ws) werden blockiert, Navigation weg vom Spiel ist gesperrt, neue Fenster ebenso.
 // Speichern: localStorage bleibt das Hauptformat (Schlüssel magierballerung.save/.backup, gameId unverändert); zusätzlich schreibt
-// das Spiel über die Brücke eine .mbsave-Sicherung (vorhandener Export) nach <userData>/Sicherungen/.
+// das Spiel über die Brücke eine .mbsave-Sicherung (vorhandener Export) nach <userData>/Sicherungen/, ab 0.6 einmalig je Platz
+// platz-N.vor-0.6.mbsave mit dem Stand von vor 0.6 (Rückweg zu 0.5.1).
 // Neue Versionen (nur entpackt, nur im Hauptprozess): Abfrage von GitHub releases/latest in mimo, im Spiel nur ein Hinweis mit Knopf
 // zur Download-Seite – kein Download, keine Installation. Die Spielseite selbst bleibt ohne Netz.
 'use strict';
@@ -127,6 +128,22 @@ function writeBackup(slot, text) {
   }
   fs.writeFileSync(tmp, text, 'utf8');
   fs.renameSync(tmp, file); // erst vollständig schreiben, dann ersetzen
+  return true;
+}
+// Sicherung von vor 0.6 (seit 0.6): einmalig je Platz, Name fest (nicht aus dem Spiel), nie überschrieben oder rotiert.
+// true = Datei liegt (neu angelegt oder schon vorhanden)
+const PRE06_TAG = 'vor-0.6';
+function writeBackupOnce(slot, text) {
+  if (!Number.isInteger(slot) || slot < 1 || slot > MAX_SLOT) return false;
+  if (typeof text !== 'string' || !text.startsWith('MBSAVE2:') || text.length > BACKUP_MAX_BYTES) return false;
+  const dir = backupDir();
+  const file = path.join(dir, `platz-${slot}.${PRE06_TAG}.mbsave`);
+  if (fs.existsSync(file)) return true;
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text, 'utf8');
+  if (fs.existsSync(file)) { fs.unlinkSync(tmp); return true; }
+  fs.renameSync(tmp, file);
   return true;
 }
 
@@ -265,6 +282,11 @@ function createShortcuts() {
 ipcMain.on('mimo:backup', (event, slot, text) => {
   let ok = false;
   try { ok = fromGame(event) && writeBackup(slot, text); } catch (err) { ok = false; }
+  event.returnValue = ok;
+});
+ipcMain.on('mimo:backup-once', (event, slot, text) => {
+  let ok = false;
+  try { ok = fromGame(event) && writeBackupOnce(slot, text); } catch (err) { ok = false; }
   event.returnValue = ok;
 });
 ipcMain.on('mimo:quit', (event) => { if (fromGame(event)) app.quit(); });

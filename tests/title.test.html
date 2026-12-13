@@ -401,7 +401,7 @@
       if (page === null) return 'übersprungen: Datei ist per Doppelklick nicht lesbar, run-tests.ps1 prüft es';
       const part = page.slice(page.indexOf('<h2>5.'), page.indexOf('<h2>6.'));
       const named = new Set(part.match(/magierballerung\.[a-z0-9.]*[a-z0-9]/g));
-      const used = new Set([...C.slotKeys.flatMap((k) => [k.storageKey, k.backupKey]), C.preBackupKey, C.globalKey, C.slotsKey]);
+      const used = new Set([...C.slotKeys.flatMap((k) => [k.storageKey, k.backupKey, k.pre06Key]), C.preBackupKey, C.globalKey, C.slotsKey]);
       assert([...named].sort().join() === [...used].sort().join(), `Text: ${[...named]} / Code: ${[...used]}`);
       return `${used.size} Schlüssel`;
     });

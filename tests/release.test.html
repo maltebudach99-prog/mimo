@@ -23,6 +23,7 @@
   <script src="fixtures/save-v0.3-kuenstlich.js"></script>
   <script src="fixtures/save-v0.3.js"></script>
   <script src="fixtures/save-v0.4.js"></script>
+  <script src="fixtures/save-v0.5.1.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -375,6 +376,42 @@
       }
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
       return out.join(', ') + ' → 20';
+    });
+
+    // ----- Migration 20 → 21 (0.6 Etappe T1): Turm-Slice, Merker für alle, die Aeryx besiegt haben oder schon weiter sind -----
+    await test('Alle Fixtures 0.0–0.5.1 → Format 21: Turm-Grundstand, Merker richtig, 3 Versuche, kein Lauf', () => {
+      const M = G.saveMigrations;
+      const cases = [['SAVE_V0_0', false], ['SAVE_V0_1', false], ['SAVE_V0_2', false], ['SAVE_V0_3_EMPTY', false], ['SAVE_V0_3', false],
+        ['SAVE_V0_3_FULL', true], ['SAVE_V0_4', true], ['SAVE_V0_5_1', true]];
+      const out = [];
+      for (const [key, unlocked] of cases) {
+        assert(typeof window[key] === 'string', 'Prüfdatei fehlt: ' + key);
+        const migrated = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), M.CURRENT_VERSION, M.steps).save;
+        assert(M.CURRENT_VERSION === 21 && migrated.version === 21, `${key}: Format ${migrated.version}`);
+        assert(migrated.data.tower && migrated.data.tower.v === 1 && migrated.data.tower.unlocked === unlocked, `${key}: tower ${JSON.stringify(migrated.data.tower)}`);
+        if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+        g.saveManager.importInspected(g.saveManager.inspectImport(window[key]));
+        const t = g.tower;
+        assert(t.unlocked === unlocked && t.run === null && t.seals === 0 && t.attemptsLeft() >= 0 && t.attemptsLeft() <= 3, `${key}: nach dem Import`);
+        out.push(`${key.replace('SAVE_', '')} ${unlocked ? 'offen' : 'zu'}`);
+      }
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return out.join(', ');
+    });
+
+    await test('Echter Format-19-Stand (0.5.1): lädt fehlerfrei, Legendär/MIMO und Fortschritt bleiben (Mindestwerte)', () => {
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      const src = G.SaveFormat.parseSaveText(window.SAVE_V0_5_1);
+      assert(src.version === 19, 'Fixture hat Format ' + src.version);
+      const r = g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_5_1));
+      assert(r.fromVersion === 19 && g.player.classId === 'ranger' && g.progression.level >= 28, 'Figur');
+      assert(g.progression.bossKills.aeryx >= 1 && g.progression.bossKills.mimoGuardian >= 1 && g.tower.unlocked, 'Bosse/Turm');
+      const items = g.inventory.items || [];
+      const leg = items.filter((i) => i.rarity === 'legendary').length, mimo = items.filter((i) => i.rarity === 'mimo').length;
+      assert(leg >= 6 && mimo >= 1, `Legendär ${leg}, MIMO ${mimo}`);
+      assert(g.worlds.isUnlocked('mimo') && g.worlds.progress.mimo.bestWave >= 13, 'MIMO-Zugang/Bestwert');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return `Stufe ${g.progression.level}, ${leg} Legendär, ${mimo} MIMO`;
     });
 
     await test('MIMO: Gegenstandsstufe 18 + 4·Welle, Sturmgipfel unverändert', () => {

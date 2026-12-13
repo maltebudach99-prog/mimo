@@ -347,6 +347,54 @@
       assert(r.save.data.player === undefined);
     });
 
+    test('Migration 18 → 19 → 20 → 21: Turm-Grundstand, Merker nur für Aeryx-Sieg, MIMO oder Sturmgipfel-Welle ≥ 1', () => {
+      const M = G.saveMigrations;
+      assert(M.CURRENT_VERSION === 21, 'Format ' + M.CURRENT_VERSION);
+      const run = (data) => migrateSave({ game: 'magierballerung', version: 18, data }, 21, M.steps).save.data;
+      const fresh = run({ worlds: { current: 'forest', progress: {}, knownUnlocked: ['forest', 'storm'] }, progression: { bossKills: {} } });
+      assert(fresh.tower && fresh.tower.v === 1 && fresh.tower.unlocked === false, 'Grundstand: ' + JSON.stringify(fresh.tower));
+      assert(fresh.worlds.prizeWaves && Object.keys(fresh.worlds.prizeWaves).length === 0, '19 → 20 fehlt');
+      assert(run({ worlds: { progress: {} }, progression: { bossKills: { aeryx: 1 } } }).tower.unlocked === true, 'Aeryx');
+      assert(run({ worlds: { progress: { mimo: { wave: 3, bestWave: 2 } } } }).tower.unlocked === true, 'MIMO-Fortschritt');
+      assert(run({ worlds: { current: 'mimo', progress: {} } }).tower.unlocked === true, 'gerade in MIMO');
+      assert(run({ worlds: { progress: { storm: { wave: 2, bestWave: 1 } } } }).tower.unlocked === true, 'Sturmgipfel Welle 1');
+      assert(run({ worlds: { current: 'storm', progress: {} }, waves: { wave: 2, bestWave: 1 } }).tower.unlocked === true, 'gerade im Sturmgipfel');
+      assert(run({ worlds: { progress: { storm: { wave: 1, bestWave: 0 } } } }).tower.unlocked === false, 'Sturmgipfel ohne Welle');
+      assert(run({}).tower.unlocked === false, 'leerer Stand');
+      // Schon vorhandener Turm-Stand (Entwicklerstand) bleibt erhalten
+      const kept = migrateSave({ game: 'magierballerung', version: 20, data: { tower: { v: 1, seals: 7 }, progression: { bossKills: { aeryx: 2 } } } }, 21, M.steps).save.data.tower;
+      assert(kept.seals === 7 && kept.unlocked === true, 'vorhandener Stand');
+    });
+
+    test('Höheres Format: Eine lesbare Sicherung aus einer neueren Version wird nie still ersetzt', () => {
+      const cur = G.saveMigrations.CURRENT_VERSION;
+      const newer = JSON.stringify({ game: 'magierballerung', version: cur + 1, savedAt: null, data: { test: { gold: 999 } } });
+      // Import und Zurücksetzen brechen ab, nichts ändert sich
+      const storage = memoryStorage();
+      storage.setItem('save', JSON.stringify({ game: 'magierballerung', version: cur, data: { test: { gold: 5, name: 'jetzt' } } }));
+      storage.setItem('backup', newer);
+      const { sm, state } = makeManager(storage);
+      assert(sm.load().status === 'loaded' && state.gold === 5);
+      const before = storage.getItem('save');
+      assertThrows(() => sm.importString(JSON.stringify({ game: 'magierballerung', version: cur, data: { test: { gold: 1 } } })), 'neueren Version');
+      assertThrows(() => sm.resetAll(), 'neueren Version');
+      assert(storage.getItem('backup') === newer && storage.getItem('save') === before && state.gold === 5, 'verändert');
+      // Laden mit Migration: Original wird nur aufbewahrt, wenn die vorhandene Sicherung nicht neuer ist
+      const s2 = memoryStorage();
+      const current = JSON.stringify({ game: 'magierballerung', version: cur, savedAt: null, data: { test: { gold: 50 } } });
+      s2.setItem('save', JSON.stringify({ game: 'magierballerung', version: 19, data: { test: { gold: 1 } } }));
+      s2.setItem('backup', current); // z. B. 0.5.1 hat den gesperrten 0.6-Platz zurückgesetzt
+      const m2 = makeManager(s2);
+      assert(m2.sm.load().status === 'migrated' && s2.getItem('backup') === current, 'neuere Sicherung verdrängt');
+      // gleiches oder älteres Format darf ersetzt werden
+      const s3 = memoryStorage();
+      const old19 = JSON.stringify({ game: 'magierballerung', version: 19, data: { test: { gold: 2 } } });
+      s3.setItem('save', old19);
+      s3.setItem('backup', JSON.stringify({ game: 'magierballerung', version: 18, data: { test: { gold: 3 } } }));
+      makeManager(s3).sm.load();
+      assert(s3.getItem('backup') === old19, 'ältere Sicherung nicht ersetzt');
+    });
+
     // Ausgabe
     const passed = results.filter((r) => r.ok).length;
     document.getElementById('summary').innerHTML =
