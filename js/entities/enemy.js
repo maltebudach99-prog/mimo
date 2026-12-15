@@ -40,6 +40,11 @@
       this.noReward = false;
       this.summoned = !!(options && options.summoned);
       this.ownerSerial = options && options.ownerSerial ? options.ownerSerial : 0;
+      // Turm (0.6): geliehener Boss/Mini-Boss (keine Trophäe, kein Boss-Erstsieg) und Überzeit-Stufen – bei jedem Spawn neu (Pool)
+      this.borrowed = !!(options && options.borrowed);
+      this.towerRage = 0;
+      this.rageSpeed = 0;
+      this.rageDamage = 0;
 
       this.facing = 0;
       this.animTime = Math.random() * 10;

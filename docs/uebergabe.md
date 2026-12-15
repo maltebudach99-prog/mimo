@@ -1,8 +1,31 @@
-# Übergabe – Stand 13.12.2026 (0.6 Etappe T1 Teil 1: Schutz der Spielstände, Speicher-Grundgerüst Turm; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 15.12.2026 (0.6 Etappe T1 Teil 2: Turm spielbar; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T1 Teil 2 – 15.12.2026 (Commit „0.6 Etappe T1 Teil 2: Turm spielbar (Kurve, Ebenen, Übersicht, Rast)“)
+- **Lauf-ID entschieden:** Variante 1, streng (turm.md 6a/6i, Kopf von `js/systems/tower.js`). GLOBAL_FORMAT 1, Speicherformat 21.
+- **Nacharbeiten Teil 1:** Speicher voll + Abbrechen → nichts geschrieben, Titel (`window.location.reload()`); Desktop schreibt die
+  Vorsicherungsdatei aus dem Rohtext ('file' nur bei exakt gleichem Inhalt); `saveManager.saveBoth()` (Gerät zuerst, dann Platz) für
+  Start/Rast/Rast verlassen, Rückrollen bei Fehlschlag (`lastError`, `failedRunId`, `saved`); Rückfrage bei Rast-Lauf in anderem Platz;
+  monotone Uhr (`clock`) hinter lastSeen; `isGameUrl` Laufwerksbuchstabe ohne Groß-/Kleinschreibung.
+- **Zwei Tabs:** `_saveGlobal` ruft vor jedem Schreiben `mergeGlobal(gespeichert)` der Systeme auf (Turm: Versuche Minimum, offene
+  fremde Lauf-ID bleibt, selbst beendete IDs `_ended` nie wieder). Grenze: zwei gleichzeitig *aktive* Läufe in zwei Tabs → der zuletzt
+  schreibende gewinnt.
+- **Kurve** `js/data/tower.js` (`curve`, `difficulties` 2/3 nicht wählbar, `zones` mit geliehenen Gegnern „bis T3/T4“, `rules.floor`).
+  **Ebenen** über `waves` (`mode 'floor'`, `enterFloors/nextFloor/idle/leaveFloors`, `composeFrom`, `scalingFor(wave, worldDef)`,
+  Überzeit `enemySystem.overtime`), geliehene Bosse `{ borrowed: true }` (keine Trophäe/Erstsieg/Freischaltung, Kategorie 'tower',
+  Meisterschaft ruht). Ablauf/Sperren in `main.js` Block „Turm: Ablauf“ (`towerPlace`, `towerLock`, `canOpenAs`). Übersicht/Rast/
+  Ergebnis `js/ui/towerMenu.js`, Zugang HUD 🗼 (nur Übersicht) + Weltkarte, Aufgeben im Pausenmenü.
+- **Tests:** tower 35; Sammellauf der betroffenen Seiten grün außer worlds-Leistungstest „Spielgefühl auf Hoch“ (13–14 ms > 12 ms,
+  Rechnerlast wie 09.12.; Hauptspiel-Zeichenpfad unverändert) → vor „Patch hochladen“ bei ruhigem Rechner wiederholen.
+- **Bilder:** `Ausgaben/turm-t1/1…7*.png` (Skript `bilder.js` über `Ausgaben/messung/shot.ps1`). **Teststand:**
+  `Ausgaben/teststand-0.6-turm.mbsave` (Magier Stufe 100, Aeryx besiegt, Turm offen, 3 Versuche).
+- **Bot-Probe:** `Ausgaben/messung/bot-0.6/tb1.js` + `runt.ps1` → `out-turm/`. Magier direkt nach Aeryx (Profil C): tot auf Ebene 20
+  (Boss), Ebenen 13–32 s aktiv. Voll-MIMO-Teststand: alle 100 Ebenen. Auswertung balance-analyst im Bericht.
+- Weiter gilt: `patch/0.6` bis zum Release nur über „MIMO 0.6 Test“.
+- **Nächster Schritt:** Spieltest des Nutzers (Teststand oben), dann A-Probe.
 
 ## 0.6 Etappe T1 Teil 1 – 13.12.2026 (Commit „0.6 Etappe T1 Teil 1: Schutz der Spielstände, Speicher-Grundgerüst Turm“)
 - **Etappe S abgenommen** (Spieltest „alles gut so“), Krieger unverändert, T7-Eingang in `docs/balance-befund-0.6.md` „Abnahme Etappe S“.

@@ -13,7 +13,7 @@
   const BACKUP_GAP_MS = 60000;
   const IMMEDIATE = { manual: true, close: true, hidden: true, class: true, import: true };
   let lastBackup = 0;
-  const onceDone = {}; // Platz → Datei „vor-0.6“ liegt
+  const onceDone = {}; // Platz → Text, mit dem die Datei „vor-0.6“ nachweislich vorliegt
   let lastAuto = null; // zuletzt gemeldete Update-Einstellung (applySettings läuft bei jeder Änderung)
 
   G.desktop = bridge
@@ -31,16 +31,20 @@
           return ok;
         },
         // Sicherung von vor 0.6 als Datei (seit 0.6): je Platz einmal pro Sitzung; der Hauptprozess legt sie nur an, wenn sie fehlt
+        // true = die Datei liegt nachweislich mit genau diesem Text vor (der Hauptprozess vergleicht den Inhalt)
         backupOnce(slot, text) {
-          if (!bridge.writeBackupOnce || onceDone[slot]) return false;
+          if (!bridge.writeBackupOnce) return false;
+          if (onceDone[slot] === text) return true;
           let ok = false;
           try { ok = bridge.writeBackupOnce(slot, text); } catch (err) { ok = false; }
-          if (ok) onceDone[slot] = true;
+          if (ok) onceDone[slot] = text;
           return ok;
         },
         // Rückfrage vor dem Beenden (Titel und Pausenmenü); beforeQuit speichert. Gegen Fehlklicks, verloren geht nichts.
-        async confirmQuit(beforeQuit) {
-          const ok = await G.confirmDialog({ title: G.t('desktop.quitTitle'), text: G.t('desktop.quitText'), confirmLabel: G.t('desktop.quitOk'), danger: false });
+        // note (optional, Turm 0.6): Zusatzsatz, z. B. „In einer Turm-Ebene zählt das als Niederlage.“
+        async confirmQuit(beforeQuit, note) {
+          const text = note ? `${G.t('desktop.quitText')} ${note}` : G.t('desktop.quitText');
+          const ok = await G.confirmDialog({ title: G.t('desktop.quitTitle'), text, confirmLabel: G.t('desktop.quitOk'), danger: !!note });
           if (!ok) return false;
           if (beforeQuit) beforeQuit();
           bridge.quit();

@@ -68,7 +68,10 @@
   // Klassen-Meisterschaft (Patch 0.3): Läufe werten, Saisons, Marken – nur über den EventBus angebunden
   const mastery = new G.MasterySystem({ data: G.masteryData, classProvider: () => player.classId });
   // Turm der 100 Prüfungen (0.6): Lauf-Regeln und Speicher; Start, Rast und Tod speichern sofort (saveManager steht weiter unten)
-  const tower = new G.TowerSystem({ rules: G.towerData.rules, classes: G.classes, save: (reason) => saveManager.save(reason) });
+  let towerPlace = 'main'; // 'main' | 'floor' (in einer Ebene) | 'rest' (Rast) | 'result' (Ergebnis nach Tod/Aufgeben)
+  let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
+  let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen bis T2)
+  const tower = new G.TowerSystem({ rules: G.towerData.rules, data: G.towerData, classes: G.classes, save: (reason) => saveManager.saveBoth(reason).ok });
   mastery.bind(events);
   player.mastery = mastery;
   talents.pageLock = (i) => mastery.pageUnlocked(i); // 3. Talentseite aus dem Marken-Laden
@@ -79,10 +82,10 @@
   const worlds = new G.WorldSystem({ data: G.worldData });
   const weather = new G.WeatherSystem();
   function applyWorldTheme() {
-    const theme = worlds.current().theme;
+    const theme = (towerArena || worlds.current()).theme; // Turm: geliehene Arena des Bereichs
     world.setTheme(theme);
     weather.setTheme(theme, viewWidth, viewHeight);
-    if (groundLight) groundLight.setWorld(worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
+    if (groundLight) groundLight.setWorld(towerArena || worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
   }
   // Spielgefühl (0.5 C Teil 3): Treffer-Stopp, Bodenspuren, Licht am Boden – reine Anzeige, Werte in G.artStyle.feel
   const hitStop = new G.HitStop();
@@ -112,7 +115,7 @@
       // starke Treffer (z. B. Bossangriffe) lassen den Bildschirm wackeln
       if (player.maxHp > 0 && amount >= player.maxHp * 0.08) camera.shake(Math.min(0.5, (amount / player.maxHp) * 2));
     }
-    events.emit('playerDamaged', { amount, maxHp: player.maxHp });
+    events.emit('playerDamaged', { amount, maxHp: player.maxHp, tower: towerPlace !== 'main' });
   };
   inventory.onItemAdded = (item) => events.emit('itemFound', { item });
   inventory.onBulkSold = (count) => events.emit('itemsSold', { count });
@@ -174,7 +177,8 @@
       onKilled(e) {
         // Selbst gesprengte Gegner und mit dem Boss verschwundene Diener zählen nicht
         // affixed: Entfesselte zählen für Elite-Quests/-Statistik, Loot und Talente laufen weiter über def.category
-        if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.def.category, summoned: e.summoned, affixed: e.affixCount > 0 });
+        // Turm (0.6): geliehene Bosse/Mini-Bosse zählen als normaler Kill (category 'tower'), nicht als Boss
+        if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.borrowed ? 'tower' : e.def.category, summoned: e.summoned, affixed: e.affixCount > 0, tower: towerPlace !== 'main' });
         summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
         talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
       },
@@ -190,10 +194,16 @@
         audio.play('bossAppear', 0.7);
       },
       onBossSpawn(e) {
-        const world = { world: worlds.current().name };
+        const world = { world: towerPlace !== 'main' ? towerZoneName(waves.floor) : worlds.current().name }; // Turm: Bereichsname
         waveHud.showBossIntro(e.def.name, e.def.category === 'boss' ? G.t('banner.bossIntro', world) : G.t('banner.minibossIntro', world));
       },
       onBossDefeated(e) {
+        // Turm (0.6): geliehener Boss – keine Trophäe, kein Erstsieg, kein MIMO-Zusatzwurf, kein Talentpunkt, keine Freischaltungen
+        if (e.borrowed) {
+          player.heal(player.maxHp);
+          waveHud.showBanner(G.t('banner.bossDefeated', { name: e.def.name }), G.t('tower.bossDefeatedSub'), '#ffd23f');
+          return;
+        }
         player.refreshBonuses(true); // Trophäe erhöht Leben → voll heilen
         const t = G.progressionData.bossTrophy;
         waveHud.showBanner(
@@ -232,7 +242,7 @@
         }
         companions.checkUnlocks(companionUnlockContext());
         crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
-        tower.checkUnlock(progression.bossKills); // Merker für den Turm (Anzeige folgt in T1 Teil 2)
+        if (tower.checkUnlock(progression.bossKills)) towerUnlocked(); // einmalige Meldung: der Turm öffnet sich
       },
     },
   });
@@ -422,7 +432,8 @@
     summons.update(dt);
     abilities.update(dt, aim);
     talentFx.update(dt);
-    mastery.update(dt);
+    if (towerPlace === 'main') mastery.update(dt); // Meisterschafts-Lauf ruht im Turm
+    if (towerRestIn > 0 && (towerRestIn -= dt) <= 0) enterRest(); // Boss besiegt → nach dem Übergang in die Rast
     enemySystem.update(dt);
     hazards.update(dt); // schiebt nach der eigenen Bewegung von Spieler, Verbündeten und Gegnern
     ultimatePortrait.update();
@@ -498,7 +509,7 @@
     // Questliste nur, wenn Platz ist (sonst über J / 📜 erreichbar)
     if (player.classDef && viewWidth >= 700 && viewHeight >= 520) G.renderQuestTracker(ctx, hudW, quests);
     waveHud.place(hudW, hudScale);
-    waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, worlds.current().name, hudScale);
+    waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, waves.mode === 'floor' ? towerZoneName(waves.floor) : worlds.current().name, hudScale);
     if (hudScale !== 1) ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (touchControls) touchControls.render(ctx);
     if (showDebug) renderDebug();
@@ -613,7 +624,8 @@
     summarize: G.summarizeSave,
     activeSlot: () => saveManager.slot,
     // Desktop: Sicherung von vor 0.6 zusätzlich als Datei Sicherungen/platz-N.vor-0.6.mbsave (im Browser G.desktop = null)
-    onPre06: (slot, text) => { if (G.desktop) G.desktop.backupOnce(slot, text); },
+    // true = Datei liegt nachweislich mit genau diesem Text vor (dann darf auch bei vollem Speicher weitergespielt werden)
+    onPre06: (slot, text) => (G.desktop ? G.desktop.backupOnce(slot, text) === true : false),
   });
 
   // ----- Wellen -----
@@ -675,6 +687,41 @@
     },
   });
 
+  // ----- Turm der 100 Prüfungen (0.6): Ebenen über das Wellensystem, Lauf-Regeln in tower.js -----
+  Object.assign(waves.callbacks, {
+    onFloorStart(floor, plan) {
+      const zoneName = plan.zone.name;
+      const title = G.t('tower.floorTitle', { floor });
+      if (plan.boss) waveHud.showBanner(title, G.t('banner.waveBoss', { name: G.enemies[plan.boss].name }), '#ff5a3a');
+      else if (plan.miniboss) waveHud.showBanner(title, G.t('banner.waveMiniboss', { name: G.enemies[plan.miniboss].name }), '#ffb07a');
+      else waveHud.showBanner(title, zoneName, '#b48cff');
+      talentFx.onWaveStart(); // „1× pro Welle“-Talente gelten je Ebene
+      tails.reset();
+    },
+    onFloorOvertime() {
+      combat.showText(player.x, player.y - player.radius - 24, G.t('tower.overtime'), 'crit');
+    },
+    onFloorComplete(floor) {
+      talentFx.onWaveEnd();
+      summons.healAll(G.summonData.allies.waveClearHeal);
+      const oldBest = bestFloorOf(player.classId); // vor clearFloor (Ebene 100 setzt den Bestwert)
+      const r = tower.clearFloor(floor);
+      if (r === 'next') {
+        waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('banner.waveDoneSub', { percent: Math.round(G.waveConfig.waveClearHeal * 100) }), '#5ee08a');
+        if (tower.zoneOf(floor + 1) !== tower.zoneOf(floor)) applyTowerArena(floor + 1);
+        waves.nextFloor(floor + 1, G.towerData.rules.floor.transitionSec);
+      } else if (r === 'rest') {
+        waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('tower.restSoon'), '#ffd23f');
+        towerRestIn = G.towerData.rules.floor.transitionSec;
+      } else if (r === 'done') {
+        showTowerResult({ floor, reason: 'done', classId: player.classId, oldBest });
+      }
+    },
+    onFloorDefeat() {
+      towerEnd('death');
+    },
+  });
+
   document.getElementById('defeat-retry').addEventListener('click', () => {
     defeatOverlay.classList.add('hidden');
     player.revive();
@@ -695,6 +742,24 @@
   // Nur ein Menü gleichzeitig (jedes Menü prüft seinen eigenen Zustand selbst)
   const menus = [];
   const canOpenMenu = () => !isBlocked() && !upgradeChoice.isOpen && !menus.some((m) => m.isOpen);
+  // Turm (0.6): in einer Ebene ist (fast) alles gesperrt, in der Rast nur Ausrüstung, Talente, Begleiter, Crafting und Shop erlaubt;
+  // Prestige zusätzlich, solange ein Lauf (auch in der Rast) besteht. Text oder null.
+  const TOWER_REST_OK = { inventory: true, skills: true, companions: true, crafting: true, shop: true };
+  function towerLock(kind) {
+    if (towerPlace === 'floor') return G.t('tower.lockedFloor');
+    if ((towerPlace === 'rest' || towerPlace === 'result') && !TOWER_REST_OK[kind]) return G.t('tower.lockedRest');
+    if (kind === 'prestige' && tower.run) return G.t('tower.lockedPrestige');
+    return null;
+  }
+  let lockToastAt = 0;
+  const canOpenAs = (kind) => () => {
+    if (!canOpenMenu()) return false;
+    const why = towerLock(kind);
+    if (!why) return true;
+    const now = performance.now();
+    if (now - lockToastAt > 1200) { lockToastAt = now; G.toast(why, 'info', 3000); } // open() fragt ein zweites Mal
+    return false;
+  };
 
   const upgradeChoice = new G.UpgradeChoice({
     upgrades,
@@ -711,7 +776,7 @@
   });
 
   // Talente umverteilen (Punkte entfernen, Seite wechseln, zurücksetzen) nur zwischen den Wellen
-  talents.canRespec = () => waves.state !== 'active';
+  talents.canRespec = () => waves.state !== 'active' && towerPlace !== 'floor'; // im Turm nur in der Rast
   talents.onChanged = () => {
     player.refreshBonuses(false); // Leben/Mana aus Talenten
     skillTree.sync();             // durch Talente freigeschaltete Fähigkeiten auf Plätze / wieder entfernen
@@ -724,7 +789,7 @@
     mastery,
     loop,
     input,
-    canOpen: canOpenMenu,
+    canOpen: canOpenAs('skills'),
     onChanged: () => saveManager.save('skills'),
   });
 
@@ -745,7 +810,7 @@
     progression,
     loop,
     input,
-    canOpen: canOpenMenu,
+    canOpen: canOpenAs('inventory'),
     onChanged: () => saveManager.save('inventory'),
   });
 
@@ -766,7 +831,7 @@
     progression,
     loop,
     input,
-    canOpen: canOpenMenu,
+    canOpen: canOpenAs('shop'),
     onChanged: () => saveManager.save('shop'),
   });
   shop.onOpened = (r) => events.emit('chestOpened', { chestId: r.chest.id, rarity: r.item.rarity, luckAfter: r.luckAfter });
@@ -885,7 +950,7 @@
   // ----- Welten & Begleiter -----
   // Weltwechsel: Arena aufräumen, Fortschritt der Zielwelt laden, Welle neu starten
   function switchWorld(id) {
-    if (!worlds.switchTo(id)) return false;
+    if (towerLock('world') || !worlds.switchTo(id)) return false;
     events.emit('worldSwitched', { world: id }); // Meisterschaft: Weltwechsel beendet den Lauf
     hazards.stop();
     enemySystem.clear();
@@ -907,15 +972,200 @@
     return true;
   }
 
-  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, itemGen, canOpen: canOpenMenu, onSwitch: switchWorld });
+  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, itemGen, canOpen: canOpenAs('world'), onSwitch: switchWorld });
   const companionMenu = new G.CompanionMenu({
     companions,
     progression,
     loop,
     input,
-    canOpen: canOpenMenu,
+    canOpen: canOpenAs('companions'),
     onChanged: () => saveManager.save('companion'),
   });
+  // ----- Turm: Ablauf (Betreten, Ebenen, Rast, Tod, Rückkehr) -----
+  // Arena aufräumen wie beim Weltwechsel; pickups.clear() bringt Legendär/MIMO vom Boden ins Inventar (geht nie verloren)
+  function clearTowerArena() {
+    hazards.stop();
+    enemySystem.clear();
+    pickups.clear();
+    combat.clearTransient();
+    abilities.clear();
+    talentFx.clear();
+    tails.reset();
+    summons.clear();
+    levelUpFx.clear();
+    waveHud.clearBanners();
+    towerRestIn = 0;
+  }
+
+  // Aussehen der Arena: geliehene Welt des Bereichs (eigene Räume baut T2); null = Welt des Hauptspiels
+  function applyTowerArena(floor) {
+    towerArena = floor ? G.worldData.byId[tower.zoneOf(floor).borrowed.arena] : null;
+    applyWorldTheme();
+  }
+
+  function centerPlayer() {
+    player.setPosition(world.width / 2, world.height / 2);
+    player.revive();
+    camera.snapToTarget();
+    companions.snapToPlayer();
+  }
+
+  // In die Ebenen (Start oder nach der Rast weiter): ab hier Schließen = Tod
+  function enterFloors(floor) {
+    for (const m of menus) if (m.isOpen) m.close();
+    clearTowerArena();
+    towerPlace = 'floor';
+    applyTowerArena(floor);
+    centerPlayer();
+    waves.enterFloors((n) => tower.planFloor(n, waves), floor, G.waveConfig.firstCountdown, (n) => tower.isBossFloor(n));
+    input.clear();
+  }
+
+  // Offener Lauf eines anderen Platzes, der beim Start enden würde (0d): Rast mit der offenen ID des Geräts
+  function foreignRestRun() {
+    if (!tower.runId) return null;
+    for (const info of slots.list()) {
+      if (info.slot === saveManager.slot) continue;
+      const r = slots.towerRunOf(info.slot);
+      if (r && r.resting && r.id === tower.runId && r.seq >= tower.runSeq) return { slot: info.slot, floor: r.floor };
+    }
+    return null;
+  }
+
+  async function startTowerRun() {
+    if (!player.classId || towerPlace !== 'main') return false;
+    const stored = saveManager.readGlobal();
+    tower.mergeGlobal(stored && stored.data ? stored.data.tower : null); // zweiter Tab: Versuche und offene Lauf-ID aus dem Speicher
+    const other = foreignRestRun();
+    if (other) {
+      const ok = await G.confirmDialog({ title: G.t('tower.otherRunTitle'), text: G.t('tower.otherRunText', { slot: other.slot, floor: other.floor }), confirmLabel: G.t('tower.otherRunOk') });
+      if (!ok) return false;
+    }
+    const run = tower.startRun({ classId: player.classId, level: progression.level, tier: 1 });
+    if (!run) {
+      if (tower.lastError) {
+        // Zurückschreiben misslungen: verbraucht ist der Versuch nur, wenn der Gerätestand den neuen Lauf wirklich enthält
+        const dev = saveManager.readGlobal();
+        const consumed = tower.lastError === 'rollback' && !!(dev && dev.data && dev.data.tower && dev.data.tower.runId === tower.failedRunId);
+        G.toast(consumed ? G.t('tower.startFailedMaybe') : G.t('tower.startFailed'), 'error', 8000);
+      }
+      towerMenu.render();
+      return false;
+    }
+    towerMenu.close();
+    enterFloors(1);
+    return true;
+  }
+
+  // Lauf in der Rast fortsetzen (aus der Rast-Ansicht oder aus dem Hauptspiel); nur mit der Klasse des Laufs
+  function resumeTowerRun() {
+    const run = tower.run;
+    if (!run || !run.resting || run.classId !== player.classId) return false;
+    if (!tower.leaveRest()) {
+      G.toast(G.t('tower.leaveRestFailed'), 'error', 8000);
+      towerMenu.render();
+      return false;
+    }
+    towerMenu.close();
+    if (towerPlace === 'rest') {
+      towerPlace = 'floor';
+      applyTowerArena(run.floor + 1);
+      player.revive();
+      waves.nextFloor(run.floor + 1, G.waveConfig.firstCountdown);
+    } else enterFloors(run.floor + 1);
+    return true;
+  }
+
+  // Nach dem Boss: Rast (sauber gespeichert, Schließen ist kein Tod). Rast heilt voll.
+  function enterRest() {
+    towerRestIn = 0;
+    if (towerPlace !== 'floor' || !tower.run) return;
+    pickups.clear(); // Beute vom Boden: Legendär/MIMO ins Inventar
+    hazards.stop();
+    player.revive();
+    waves.idle();
+    towerPlace = 'rest';
+    tower.rest();
+    towerMenu.show('rest');
+  }
+
+  // Tod, Aufgeben, Turm geschafft: Ergebnis zeigen (Bestwert, Versuche), der Lauf ist zu Ende
+  function towerEnd(reason) {
+    const run = tower.run;
+    if (!run) return;
+    const info = { floor: run.floor, reason, classId: run.classId, oldBest: bestFloorOf(run.classId) };
+    tower.die();
+    showTowerResult(info);
+  }
+
+  function bestFloorOf(classId) {
+    const b = tower.best[classId];
+    return b && b[1] ? b[1].floor : 0;
+  }
+
+  function showTowerResult(info) {
+    clearTowerArena();
+    waves.idle();
+    towerPlace = 'result';
+    input.clear();
+    const best = bestFloorOf(info.classId);
+    towerMenu.show('result', { floor: info.floor, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId });
+  }
+
+  // Zurück ins Hauptspiel (aus Rast oder Ergebnis): Welle des Hauptspiels startet mit Countdown neu
+  function leaveTower() {
+    if (towerPlace === 'main') return;
+    clearTowerArena();
+    towerPlace = 'main';
+    applyTowerArena(null);
+    centerPlayer();
+    waves.leaveFloors();
+    const w = worlds.current();
+    waveHud.showBanner(`${w.icon} ${w.name}`, G.t('banner.worldSwitchSub', { wave: waves.wave, boss: G.enemies[w.boss].name }), '#ffffff');
+    input.clear();
+    saveManager.save('tower');
+  }
+
+  // Bereichsname für die Anzeige oben (nur bei Wechsel neu übersetzt, render ruft es jedes Bild)
+  let zoneNameId = '', zoneNameText = ''; // Zwischenspeicher je Bereich (bei Mehrsprachigkeit beim Sprachwechsel leeren)
+  function towerZoneName(floor) {
+    const z = tower.zoneOf(Math.max(1, floor));
+    if (zoneNameId !== z.id) { zoneNameId = z.id; zoneNameText = z.name; }
+    return zoneNameText;
+  }
+
+  // Erster Sieg über Aeryx: einmalige Meldung (der Merker unlocked ist dauerhaft)
+  function towerUnlocked() {
+    waveHud.showBanner(G.t('tower.unlockedTitle'), G.t('tower.unlockedSub'), '#b48cff');
+    G.toast(G.t('tower.unlockedToast'), 'success', 8000);
+    saveManager.save('tower');
+  }
+
+  const towerMenu = new G.TowerMenu({
+    tower,
+    player,
+    loop,
+    input,
+    canOpen: () => !isBlocked() && !upgradeChoice.isOpen && !menus.some((m) => m.isOpen && m !== towerMenu),
+    actions: {
+      start: startTowerRun,
+      resume: resumeTowerRun,
+      next: resumeTowerRun,
+      toMain: leaveTower,
+      retrySave: () => {
+        if (!tower.resave()) G.toast(G.t('tower.restUnsaved'), 'error', 5000);
+      },
+      atRest: () => towerPlace === 'rest',
+      // Warum Starten/Fortsetzen gerade nicht geht (null = geht)
+      lockText: () => (towerPlace === 'floor' ? G.t('tower.lockedFloor') : !player.classId ? G.t('tower.noClass') : null),
+    },
+  });
+  document.getElementById('tower-button').addEventListener('click', () => towerMenu.open());
+  document.getElementById('worlds-tower').addEventListener('click', () => {
+    worldMenu.close();
+    towerMenu.open();
+  });
+
   // ----- Crafting & Prestige -----
   const craftingMenu = new G.CraftingMenu({
     crafting,
@@ -924,13 +1174,13 @@
     progression,
     loop,
     input,
-    canOpen: canOpenMenu,
+    canOpen: canOpenAs('crafting'),
     onChanged: () => saveManager.save('crafting'),
   });
 
   // Prestige: Stufe zurück auf 1, ausgewählte Dinge bleiben (siehe js/data/prestige.js keeps/resets)
   function performPrestige() {
-    if (!prestige.canPrestige(progression.level)) return false;
+    if (!prestige.canPrestige(progression.level) || towerLock('prestige')) return false;
     const points = prestige.pointsFor(progression.level, stats.highestWave);
     const newTitles = prestige.advance(points);
     // Arena aufräumen (Legendär/MIMO vom Boden kommen ins Inventar, seltene Materialien in den Beutel)
@@ -982,7 +1232,7 @@
     highestWave: () => stats.highestWave,
     loop,
     input,
-    canOpen: canOpenMenu,
+    canOpen: canOpenAs('prestige'),
     onPrestige: performPrestige,
     onChanged: () => {
       player.refreshBonuses(false);
@@ -1004,7 +1254,7 @@
     },
   });
   const menuOverview = new G.MenuOverview({ loop, input, canOpen: () => !loop.paused && canOpenMenu() });
-  menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview);
+  menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview, towerMenu);
   overlays = [...document.querySelectorAll('.overlay')]; // alle Fenster sind jetzt angelegt
   focusNav.watch(overlays, (el) => {
     // Fenster, die mitten im Kampf aufgehen: A kurz sperren, sonst wählt ein laufender Tastendruck blind etwas aus
@@ -1108,6 +1358,13 @@
     craftingMenu.close();
     prestigeMenu.close();
     menuOverview.close();
+    towerMenu.close();
+    if (towerPlace !== 'main') { // Import/Zurücksetzen gibt es im Turm nicht; Sicherheitsnetz
+      towerPlace = 'main';
+      towerRestIn = 0;
+      towerArena = null;
+      waves.leaveFloors(G.waveConfig.firstCountdown);
+    }
     patchNotesMenu.close(true); // ohne als gesehen zu markieren
     patchNotes.markNewPlayer(); // ganz neuer Spielstand: kein Popup für die aktuelle Version
     inventory.refresh();
@@ -1152,11 +1409,13 @@
     ultimateNotice.showIfPending();
     if (worlds.notice) G.toast(G.t('worlds.stormNotice'), 'info', 12000); // steht danach noch in der Weltkarte
     // Turm: Merker nach Aeryx (auch für Stände von vor 0.6); ein aktiver/fremder Lauf gilt jetzt als Tod und wird sofort gespeichert
-    tower.checkUnlock(progression.bossKills);
-    if (tower.afterLoad()) saveManager.save('tower');
+    const towerNew = tower.checkUnlock(progression.bossKills);
+    if (tower.afterLoad() || towerNew) saveManager.save('tower');
+    if (towerNew) G.toast(G.t('tower.unlockedToast'), 'success', 8000);
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);
+    if (saveManager.lastGlobalOk) tower.markSaved(); // Rast steht damit auch im Gerätestand
     // Desktop-Version: zusätzlich .mbsave-Sicherungsdatei im Benutzerordner (gleicher Export, im Browser G.desktop = null)
     if (G.desktop) G.desktop.backup(saveManager.slot, () => saveManager.exportString(), reason);
   });
@@ -1184,16 +1443,22 @@
       G.toast(G.t('toast.newGame'), 'info');
       saveManager.save('new');
     }
-    if (pre === 'failed') offerPreBackup(slots.rawText(pre06 === 'failed' ? slot : 1)).then(() => slots.select(slot));
+    if (pre === 'failed') offerPreBackup(slots.rawText(pre06 === 'failed' ? slot : 1)).then((ok) => { if (ok !== false) slots.select(slot); });
     saveManager.startAutosave();
     return result;
   }
 
-  // Speicher voll: Rohtext als Datei anbieten (lässt sich wie jeder Export importieren), danach normal weiterspeichern
+  // Speicher voll: Rohtext als Datei anbieten (lässt sich wie jeder Export importieren), danach normal weiterspeichern.
+  // „Abbrechen“/Esc: nichts schreiben (hold bleibt, auch Schließen speichert nicht), zurück zum Titelbildschirm.
   async function offerPreBackup(raw) {
     loop.setPaused(true, 'preBackup');
     const ok = await G.confirmDialog({ title: G.t('slots.preFailTitle'), text: G.t('slots.preFailText'), confirmLabel: G.t('slots.preFailOk'), danger: false });
-    if (ok) saveManager.downloadText(raw);
+    if (!ok) {
+      saveManager.stopAutosave();
+      window.location.reload(); // Titelbildschirm; Schließen der Seite speichert nicht (hold)
+      return false;
+    }
+    saveManager.downloadText(raw);
     saveManager.hold = false;
     loop.setPaused(false, 'preBackup');
     saveManager.save('migration');
@@ -1202,6 +1467,10 @@
 
   // Zurück zum Titelbildschirm: speichern und Seite neu laden (einzige sichere Trennung der Plätze)
   async function backToTitle() {
+    if (towerPlace === 'floor') {
+      const ok = await G.confirmDialog({ title: G.t('title.leaveTitle'), text: G.t('tower.leaveFloorText'), confirmLabel: G.t('title.leaveOk') });
+      if (!ok) return;
+    }
     const saved = saveManager.save('title');
     if (!saved && player.classId) {
       const ok = await G.confirmDialog({ title: G.t('title.leaveTitle'), text: G.t('title.leaveText'), confirmLabel: G.t('title.leaveOk') });
@@ -1231,6 +1500,12 @@
     },
     onToTitle: backToTitle,
     mastery,
+    tower: {
+      lock: (kind) => towerLock(kind),
+      inFloor: () => towerPlace === 'floor',
+      onGiveUp: () => towerEnd('giveUp'),
+      quitNote: () => (towerPlace === 'floor' ? G.t('tower.quitNote') : ''),
+    },
     onEndRun: () => events.emit('runEndRequested'),
   });
 
@@ -1319,5 +1594,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

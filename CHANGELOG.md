@@ -7,6 +7,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ## 0.6 (in Arbeit) – Der Turm der 100 Prüfungen
 
 ### Neu
+- Der Turm der 100 Prüfungen ist offen, sobald du Aeryx besiegt hast (Weltkarte oder Menü-Übersicht). Er hat 100 Ebenen in 10 Bereichen: Alle 10 Ebenen wartet ein Boss, auf Ebene 5, 15 und so weiter ein Mini-Boss. Du spielst mit deiner eigenen Figur. Du hast 3 Versuche, jede Stunde lädt einer nach. Ein Tod beendet den Lauf, Beute und XP bleiben dir. Nach jedem Boss gibt es eine Rast, in der du sicher speichern und das Spiel schließen kannst (der Lauf ist an deinen PC gebunden). Gegner und Bosse kommen vorerst aus den bekannten Welten, eigene Räume, Gegner und Bosse folgen.
 - MIMO-Dimension: Wellen-Prämien – beim ersten Abschluss der Bosswellen 20, 30, 40 … gibt es einmalig einen MIMO-Gegenstand für deine Klasse und Welle × 1.500 Glüglü (Welle 20: 30.000). Einmalig je Spielstand, auch nach Prestige oder „Zurücksetzen“ nicht noch einmal. Wer schon weiter ist, bekommt die offenen Prämien beim nächsten Wellenabschluss in MIMO nachgezahlt. Die Weltkarte zeigt, bis zu welcher Welle du sie erhalten hast.
 
 ### Balance
@@ -15,6 +16,10 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ### Verbesserungen
 - Sicherung von vor 0.6: Bevor 0.6 einen Spielstand-Platz zum ersten Mal speichert, legt das Spiel dafür eine dauerhafte Sicherung an (Spielstand-Verwaltung → Exportieren). Sie lässt sich in Version 0.5.1 importieren; in der Desktop-Version liegt sie zusätzlich als Datei im Ordner „Sicherungen“. Eine Sicherungskopie aus einer neueren Version wird nie durch einen älteren Stand ersetzt.
+- Ist der Speicher beim ersten Start von 0.6 voll, führt „Abbrechen“ jetzt ohne Änderung zurück zum Titelbildschirm. In der Desktop-Version reicht dann auch die Sicherungsdatei.
+
+### Fehlerbehebungen
+- Die Desktop-Version erkannte sich bei einem kleinen Laufwerksbuchstaben im Pfad nicht und legte dann keine Sicherungsdateien an.
 
 ## 0.5.1 (09.12.2026) – Desktop-Version
 

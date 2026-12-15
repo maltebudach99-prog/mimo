@@ -92,8 +92,9 @@
       this.events = events;
       events.on('waveStarted', (p) => this.onWaveStarted(p));
       events.on('waveCompleted', () => this.onWaveCompleted());
-      events.on('enemyKilled', (p) => this.onKill(p));
-      events.on('playerDamaged', (p) => this.onDamaged(p));
+      // Turm (0.6, p.tower): der Meisterschafts-Lauf ruht dort – Kills und Schaden zählen nicht (update ruft main.js dann nicht auf)
+      events.on('enemyKilled', (p) => { if (!(p && p.tower)) this.onKill(p); });
+      events.on('playerDamaged', (p) => { if (!(p && p.tower)) this.onDamaged(p); });
       events.on('defeat', () => this.endRun('defeat'));
       events.on('worldSwitched', () => this.endRun('world'));
       events.on('prestige', () => this.endRun('prestige'));

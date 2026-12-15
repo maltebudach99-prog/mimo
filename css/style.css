@@ -1134,3 +1134,52 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
   .title-side { gap: 6px; padding-top: 12px; }
   .title-tagline { margin-bottom: 6px; }
 }
+
+/* ----- Turm der 100 Prüfungen (0.6, js/ui/towerMenu.js) ----- */
+.hud-buttons .hud-button.overview-only { display: none; }
+.worlds-tower { white-space: nowrap; }
+.tower-panel { max-width: 980px; }
+.tower-sub { margin: 0 0 10px; }
+.tower-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
+.tower-zones { display: flex; flex-direction: column; gap: 6px; }
+.tower-zone { display: grid; grid-template-columns: 28px 170px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: #0d1118; border: 1px solid #232a37; border-left: 6px solid var(--zone, #555); }
+.tower-zone.current { border-color: rgba(255, 210, 63, 0.45); box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.45) inset; } /* Violett bleibt dem Fokus */
+.tower-zone.dim { opacity: 0.65; }
+.tower-rune { font-size: 18px; text-align: center; }
+.tower-zone-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tower-tiles { display: flex; gap: 3px; flex-wrap: nowrap; }
+.tower-tile { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; background: #161b25; border: 1px solid #2d333b; color: #6b7590; font-size: 13px; box-sizing: border-box; }
+.tower-tile.done { background: #3a4f80; border-color: #4f66a0; color: #fff; }
+.tower-tile.best { box-shadow: inset 0 -3px 0 #ffd23f; }
+.tower-tile.here { outline: 2px solid #e6edf3; color: #e6edf3; }
+.tower-tile.boss { width: 28px; color: #d8c27a; font-size: 16px; }
+.tower-tile.boss.done { color: #ffd23f; }
+.tower-pager { display: none; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
+.tower-side { display: flex; flex-direction: column; gap: 8px; }
+.tower-stat { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; background: #0d1118; border: 1px solid #232a37; }
+.tower-stat span { color: #8b949e; }
+.tower-attempts { display: inline-flex; align-items: center; gap: 6px; }
+.tower-dot { color: #56607a; font-size: 16px; } .tower-dot.on { color: #e6edf3; }
+.tower-side h2 { font-size: 14px; margin: 6px 0 0; }
+.tower-bests { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.tower-bests li { display: flex; justify-content: space-between; padding: 2px 0; } .tower-bests li.mine { color: #fff; font-weight: bold; }
+.tower-rules { font-size: 12px; }
+.tower-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.tower-note { flex-basis: 100%; margin: 0; color: #ffd23f; font-size: 13px; }
+.tower-locked { font-size: 16px; }
+.tower-rest p, .tower-result p { margin: 6px 0; }
+.tower-saved { color: #5ee08a; font-size: 18px; font-weight: bold; }
+.tower-unsaved { color: #ffd23f; font-size: 18px; font-weight: bold; }
+.tower-device { color: #e6edf3; }
+.tower-actions button.tower-main { border-color: #ffd23f; }
+.journal-panel.tower-panel.compact { height: auto; max-height: calc(100vh - 24px); }
+.tower-panel { background: linear-gradient(160deg, rgba(23, 28, 40, 0.97), rgba(13, 17, 24, 0.97)); }
+.tower-big { font-size: 28px; font-weight: bold; }
+.tower-new { color: #ffd23f; }
+@media (max-width: 640px) {
+  .tower-grid { grid-template-columns: minmax(0, 1fr); }
+  .tower-zone { display: none; grid-template-columns: 24px minmax(0, 1fr); }
+  .tower-zone.on-page { display: grid; }
+  .tower-zone .tower-tiles { grid-column: 1 / -1; flex-wrap: wrap; }
+  .tower-pager { display: flex; }
+}

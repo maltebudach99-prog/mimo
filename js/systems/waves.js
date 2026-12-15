@@ -23,6 +23,12 @@
       this.callbacks = callbacks || {};
       this.worlds = null; // optional: WorldSystem (Monsterauswahl, Boss, Schwierigkeit, Belohnungen)
       this.queue = [];
+      this.mode = 'main'; // 'floor' = Turm-Ebenen (enterFloors)
+      this.floorSource = null;
+      this.floorIsBoss = null;
+      this.floor = 0;
+      this.floorPlan = null;
+      this.pushes = [];
       this.scaling = this.scalingFor(1);
       this._spawnPos = { x: 0, y: 0 };
       this.encircleTimer = 0;     // > 0: Sekunden bis zur Umzingelung dieser Welle
@@ -49,10 +55,12 @@
 
     // Leben/Schaden rechnen mit dem Wellen-Versatz der Welt (waveOffset), Belohnungen mit der echten Welle.
     // damageMult = Standardgegner (× normalDamageFactor), bossDamageMult = Bosse/Mini-Bosse (ohne diesen Faktor).
-    scalingFor(wave) {
+    // worldDef (optional, Turm): diese Welt statt der aktuellen (Ankerwelt der Ebenen-Kurve); sonst unverändert die aktuelle Welt.
+    scalingFor(wave, worldDef) {
       const s = this.cfg.scaling;
       const w = wave - 1;
-      const e = w + (this.worlds ? this.worlds.waveOffset() : 0);
+      const def = worldDef || (this.worlds ? this.worlds.current() : null);
+      const e = w + (def ? def.waveOffset || 0 : 0);
       const enemyDamage = (1 + s.damagePerWave * e) * (G.balance ? G.balance.enemyDamage : 1);
       const scaling = {
         hpMult: (1 + s.hpPerWave * e) * (G.balance ? G.balance.enemyHp : 1), // globaler Faktor: js/data/balance.js
@@ -67,13 +75,13 @@
         rarityBoost: 0,  // bessere Item-Seltenheit (Welt-Belohnung)
         // Entfesselte Gegner (0.5): effektive Welle inkl. waveOffset, Welt, Mini-Boss- und Bosswelle gesperrt (js/systems/affixes.js)
         affixWave: e + 1,
-        affixWorld: this.worlds ? this.worlds.currentId : null,
+        affixWorld: def ? def.id : null,
         affixBlocked: this.isMiniBossWave(wave),
         affixBossWave: this.isBossWave(wave),
       };
-      if (this.worlds) {
-        const diff = this.worlds.difficulty();
-        const rew = this.worlds.rewards();
+      if (def) {
+        const diff = def.difficulty;
+        const rew = def.rewards;
         scaling.hpMult *= diff.hp;
         scaling.bossHpMult *= diff.hp;
         scaling.damageMult *= diff.damage;
@@ -160,10 +168,21 @@
       } else {
         candidates = Object.values(G.enemies).filter((d) => d.spawn && d.spawn.threat && d.spawn.minWave <= wave);
       }
+      return { boss, miniboss, enemies: this.composeFrom(budget, candidates, 0, null) };
+    }
+
+    // Gegnerliste aus einem Budget (gewichtete Auswahl, dann gemischt). Auch für die Turm-Ebenen (0.6): eliteShare = Anteil der
+    // Auswahl aus elites (nur wenn > 0 – das Hauptspiel ruft mit 0 und würfelt genau wie vorher).
+    composeFrom(budget, candidates, eliteShare, elites) {
       const enemies = [];
       let guard = 500;
       while (budget > 0 && guard-- > 0) {
-        const affordable = candidates.filter((d) => d.spawn.threat <= budget);
+        let from = candidates;
+        if (eliteShare > 0 && elites && elites.length && Math.random() < eliteShare) {
+          const e = elites.filter((d) => d.spawn.threat <= budget);
+          if (e.length) from = elites;
+        }
+        const affordable = from.filter((d) => d.spawn.threat <= budget);
         if (affordable.length === 0) break;
         let total = 0;
         for (const d of affordable) total += d.spawn.weight;
@@ -186,12 +205,13 @@
         enemies[i] = enemies[j];
         enemies[j] = t;
       }
-      return { boss, miniboss, enemies };
+      return enemies;
     }
 
     // ---------- Ablauf ----------
 
     startWave() {
+      if (this.mode === 'floor') return this._startFloor();
       const comp = this.compose(this.wave);
       this.scaling = this.scalingFor(this.wave);
       this.queue = comp.enemies;
@@ -215,7 +235,7 @@
     }
 
     update(dt) {
-      if (this.state === 'defeat') return;
+      if (this.state === 'defeat' || this.state === 'idle') return; // idle: Turm zwischen Ebenen / Rast (nichts läuft)
       if (this.player.dead) {
         this._defeat();
         return;
@@ -227,20 +247,119 @@
       }
 
       // active
+      const floor = this.mode === 'floor';
+      const sw = floor ? this.floorPlan.spawnWave : this.wave; // Spawntempo im Turm nach der Ankerwelle
+      if (floor && this.queue.length === 0 && this.pushes.length > 0 && this.enemySystem.aliveCount() <= this.floorPlan.nextPushAt) {
+        this.queue = this.pushes.shift(); // nächster Schub
+        this.spawnTimer = Math.min(this.spawnTimer, 0.4);
+      }
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.queue.length > 0) {
         const s = this.cfg.spawn;
-        const group = Math.min(s.groupMax, 1 + Math.floor((this.wave - 1) / s.groupPerWaves));
+        const group = Math.min(s.groupMax, 1 + Math.floor((sw - 1) / s.groupPerWaves));
         for (let k = 0; k < group && this.queue.length > 0 && this.enemySystem.canSpawnMore(); k++) {
           const id = this.queue.pop();
           const pos = this._findSpawnPosition(G.enemies[id].radius);
           this.enemySystem.spawnEnemy(id, pos.x, pos.y, this.scaling);
         }
-        this.spawnTimer = Math.max(s.intervalMin, s.intervalStart - s.intervalPerWave * (this.wave - 1));
+        this.spawnTimer = Math.max(s.intervalMin, s.intervalStart - s.intervalPerWave * (sw - 1));
       }
       if (this.encircleTimer > 0) this._updateEncircle(dt);
+      if (floor) this._updateOvertime(dt);
 
-      if (this.queue.length === 0 && this.enemySystem.aliveCount() === 0) this._complete();
+      if (this.allSpawned() && this.enemySystem.aliveCount() === 0) this._complete();
+    }
+
+    // Alle Gegner der Welle/Ebene sind erschienen (im Turm: auch alle Schübe)
+    allSpawned() {
+      return this.queue.length === 0 && (this.mode !== 'floor' || this.pushes.length === 0);
+    }
+
+    // Ab so vielen Restgegnern Randpfeile (waveHud): Hauptspiel 5, Turm markAt (3)
+    markAt() {
+      return this.mode === 'floor' ? this.floorPlan.markAt : 5;
+    }
+
+    isBossNow() {
+      if (this.mode !== 'floor') return this.isBossWave(this.wave);
+      if (this.floorPlan) return !!this.floorPlan.boss;
+      return !!(this.floorIsBoss && this.floorIsBoss(this.floor)); // Countdown vor der Ebene
+    }
+
+    // ---------- Turm (0.6): Ebenen statt Wellen ----------
+    // mode 'main' | 'floor'. Im Ebenen-Modus bleiben wave und bestWave unangetastet (Hauptspiel), keine Umzingelung;
+    // source(floor) liefert den Plan (TowerSystem.planFloor). Rückrufe: onFloorStart(floor, plan), onFloorComplete(floor),
+    // onFloorDefeat(floor) statt der Wellen-Rückrufe. isBoss(floor) (optional): Boss-Ebene schon im Countdown erkennen.
+    enterFloors(source, floor, countdown, isBoss) {
+      this.mode = 'floor';
+      this.floorSource = source;
+      this.floorIsBoss = isBoss || null;
+      this.floor = floor;
+      this.floorPlan = null;
+      this.pushes = [];
+      this.prepare(countdown);
+    }
+
+    // Nächste Ebene nach dem Übergang (Countdown)
+    nextFloor(floor, countdown) {
+      if (this.mode !== 'floor') return;
+      this.floor = floor;
+      this.floorPlan = null; // Plan der neuen Ebene entsteht erst beim Start (isBossNow/markAt fangen null ab)
+      this.prepare(countdown);
+    }
+
+    // Turm ruht (Rast, Ergebnis): nichts spawnt, nichts schließt ab
+    idle() {
+      this.state = 'idle';
+      this.queue.length = 0;
+      if (this.pushes) this.pushes.length = 0;
+      this.encircleTimer = 0;
+    }
+
+    // Zurück ins Hauptspiel: die angefangene Welle startet mit Countdown neu (wie nach dem Laden)
+    leaveFloors(countdown) {
+      this.mode = 'main';
+      this.floorSource = null;
+      this.floorIsBoss = null;
+      this.floor = 0;
+      this.floorPlan = null;
+      if (this.pushes) this.pushes.length = 0;
+      this.scaling = this.scalingFor(this.wave);
+      this.prepare(countdown === undefined ? this.cfg.restartCountdown : countdown);
+    }
+
+    _startFloor() {
+      const plan = this.floorSource(this.floor);
+      this.floorPlan = plan;
+      this.scaling = plan.scaling;
+      this.pushes = plan.pushes.slice(1);
+      this.queue = plan.pushes[0].slice();
+      this.spawnTimer = 0.5;
+      this.enemySystem.maxAlive = plan.maxAlive;
+      this.state = 'active';
+      this.encircleTimer = 0;
+      this.floorTime = 0;
+      this.overtimeTimer = 0;
+      this.overtimeSteps = 0;
+      const featuredId = plan.boss || plan.miniboss;
+      if (featuredId) {
+        const pos = this._findSpawnPosition(G.enemies[featuredId].radius);
+        this.enemySystem.spawnEnemy(featuredId, pos.x, pos.y, this.scaling, { borrowed: true }); // geliehen: keine Trophäe
+      }
+      if (this.callbacks.onFloorStart) this.callbacks.onFloorStart(this.floor, plan);
+    }
+
+    // Gegen Verstecken: nach afterFactor × Sollzeit alle everySec Sekunden +step Tempo/Schaden der lebenden Gegner
+    _updateOvertime(dt) {
+      const o = this.floorPlan.overtime;
+      this.floorTime += dt;
+      if (this.floorTime < this.floorPlan.targetSec * o.afterFactor) return;
+      this.overtimeTimer -= dt;
+      if (this.overtimeTimer > 0) return;
+      this.overtimeTimer = o.everySec;
+      this.overtimeSteps++;
+      this.enemySystem.overtime(o.step);
+      if (this.callbacks.onFloorOvertime) this.callbacks.onFloorOvertime(this.overtimeSteps);
     }
 
     // ---------- Umzingelung ----------
@@ -289,6 +408,13 @@
     }
 
     _complete() {
+      if (this.mode === 'floor') {
+        // Ebene geschafft: heilen wie zwischen zwei Wellen, dann ruhen – main.js entscheidet (nächste Ebene, Rast, Ende)
+        this.player.heal(this.player.maxHp * this.cfg.waveClearHeal);
+        this.idle();
+        if (this.callbacks.onFloorComplete) this.callbacks.onFloorComplete(this.floor);
+        return;
+      }
       const finished = this.wave;
       this.bestWave = Math.max(this.bestWave, finished);
       this.player.heal(this.player.maxHp * this.cfg.waveClearHeal);
@@ -301,6 +427,11 @@
       this.state = 'defeat';
       this.queue.length = 0;
       this.enemySystem.clear();
+      if (this.mode === 'floor') {
+        if (this.pushes) this.pushes.length = 0;
+        if (this.callbacks.onFloorDefeat) this.callbacks.onFloorDefeat(this.floor);
+        return;
+      }
       if (this.callbacks.onDefeat) this.callbacks.onDefeat(this.wave);
     }
 
@@ -309,7 +440,9 @@
     }
 
     remainingEnemies() {
-      return this.queue.length + this.enemySystem.aliveCount();
+      let n = this.queue.length + this.enemySystem.aliveCount();
+      if (this.mode === 'floor') for (let k = 0; k < this.pushes.length; k++) n += this.pushes[k].length;
+      return n;
     }
 
     // Knapp außerhalb des sichtbaren Bereichs, mit Mindestabstand zum Spieler

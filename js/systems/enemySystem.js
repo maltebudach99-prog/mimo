@@ -243,6 +243,22 @@
       return null;
     }
 
+    // Turm-Überzeit (0.6): alle lebenden Gegner +step Tempo/Schaden je Stufe (linear, bezogen auf die Werte vor der ersten Stufe)
+    overtime(step) {
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!e.alive || e.def.prop) continue;
+        if (e.towerRage === 0) {
+          e.rageSpeed = e.speed;
+          e.rageDamage = e.damage;
+        }
+        e.towerRage++;
+        e.speed = e.rageSpeed * (1 + step * e.towerRage);
+        e.damage = e.rageDamage * (1 + step * e.towerRage);
+      }
+    }
+
     clear() {
       this.pool.releaseAll();
       this.hostile.releaseAll();
@@ -368,7 +384,7 @@
         for (let k = 0; k < mats.length; k++) this.pickups.spawnMaterial(mats[k].id, mats[k].count, e.x, e.y, mats.length > 1 ? 40 : 0);
       }
 
-      if (e.def.bossReward && e.def.bossReward.trophy) this.progression.addTrophy(e.def.id);
+      if (e.def.bossReward && e.def.bossReward.trophy && !e.borrowed) this.progression.addTrophy(e.def.id); // Turm: geliehen = keine Trophäe
     }
 
     // ---------- Update ----------

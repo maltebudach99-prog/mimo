@@ -91,14 +91,17 @@
         outlinedText(ctx, worldName.toUpperCase(), cx, 13, '#c9d1d9', 3);
       }
 
-      // Aktuelle Welle (oben Mitte, groß; ohne Platz kleiner unter den Menüknöpfen)
-      const boss = waves.isBossWave(waves.wave);
+      // Aktuelle Welle (oben Mitte, groß; ohne Platz kleiner unter den Menüknöpfen); im Turm die Ebene (worldName = Bereich)
+      const floor = waves.mode === 'floor';
+      const boss = waves.isBossNow();
       ctx.font = compact ? 'bold 22px system-ui, sans-serif' : 'bold 34px system-ui, sans-serif';
-      outlinedText(ctx, G.t('wave.title', { wave: waves.wave }), cx, compact ? this.top + 18 : 46, boss ? '#ff7a5a' : '#ffffff', compact ? 4 : 5);
+      const heading = floor ? G.t('tower.floorTitle', { floor: waves.floor }) : G.t('wave.title', { wave: waves.wave });
+      outlinedText(ctx, heading, cx, compact ? this.top + 18 : 46, boss ? '#ff7a5a' : floor ? '#d8c8ff' : '#ffffff', compact ? 4 : 5);
       ctx.font = '14px system-ui, sans-serif';
       let info = '';
       if (waves.state === 'countdown') info = G.t('wave.countdown', { seconds: Math.ceil(waves.countdown) });
       else if (waves.state === 'active') info = G.t('wave.remaining', { count: waves.remainingEnemies() });
+      else if (floor && waves.state === 'idle') info = G.t('tower.hudIdle');
       if (info) outlinedText(ctx, info, cx, compact ? this.top + 35 : 66, '#c9d1d9', 3);
 
       // Großer Lebensbalken für Boss / Mini-Boss
@@ -140,8 +143,8 @@
       }
 
       // Pfeile zu den letzten Gegnern außerhalb des Bildschirms
-      if (waves.state === 'active' && waves.queue.length === 0 && enemySystem.aliveCount() <= 5) {
-        this._renderIndicators(ctx, viewW, viewH, enemySystem, camera);
+      if (waves.state === 'active' && waves.allSpawned() && enemySystem.aliveCount() <= waves.markAt()) {
+        this._renderIndicators(ctx, viewW, viewH, enemySystem, camera, floor); // Turm: zusätzlich Ring um sichtbare Restgegner
       }
 
       // Boss-Auftritt: dunkle Balken oben/unten, Name groß in der unteren Bildhälfte
@@ -204,7 +207,7 @@
       }
     }
 
-    _renderIndicators(ctx, viewW, viewH, enemySystem, camera) {
+    _renderIndicators(ctx, viewW, viewH, enemySystem, camera, ring) {
       const list = enemySystem.enemies;
       const cx = viewW / 2;
       const cy = viewH / 2;
@@ -214,7 +217,16 @@
         if (!e.alive) continue;
         const sx = (e.x - camera.renderX) / this._scale; // HUD kann verkleinert sein
         const sy = (e.y - camera.renderY) / this._scale;
-        if (sx >= 0 && sx <= viewW && sy >= 0 && sy <= viewH) continue;
+        if (sx >= 0 && sx <= viewW && sy >= 0 && sy <= viewH) {
+          if (ring) {
+            ctx.strokeStyle = '#b48cff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, e.radius / this._scale + 8, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          continue;
+        }
         const ang = Math.atan2(sy - cy, sx - cx);
         // Schnittpunkt mit dem Bildschirmrand
         const dx = Math.cos(ang);

@@ -83,6 +83,9 @@ Turmsiegel und Loot bleiben nach dem Tod.
   enthält `run.resting = true`; ohne Schutz würde ein Import nach dem Tod den Lauf wiederbeleben. Daher bekommt jeder Lauf eine **Lauf-ID**,
   die im **Gerätestand** geführt wird; beim Tod wird die ID dort als beendet markiert. Ein geladener/importierter Lauf mit beendeter
   (oder unbekannter, älterer) ID gilt als tot (Bestwert eintragen, `run = null`).
+  **Entscheidung des Nutzers (13.12.2026): Variante 1, streng wie eingebaut.** Kennt der Gerätestand die ID nicht (anderer PC, neues Gerät
+  oder 0.5.1 hat den Gerätestand ohne `tower` neu geschrieben), ist ein Lauf in der Rast beendet. Kein neuer Speicherschlüssel, `GLOBAL_FORMAT`
+  bleibt 1. Die Rast-Ansicht sagt das deutlich (Lauf an diesen PC gebunden, endet auf einem anderen PC oder nach dem Spielen mit 0.5.1).
 
 ## 6b) Ebenen-Kurve 1–100 (zentral in `js/data/tower.js`)
 
@@ -303,6 +306,8 @@ tower: {
 - Anmeldung `saveManager.register('tower', …)` in `js/main.js` neben `mastery`, mit `serializeGlobal/applyGlobal` für Versuche, `lastSeen`,
   Bestwerte (Muster `leaderboard.js:106-134`); Zusammenführen: Gerät maßgeblich, aus dem Platz nur höheres `lastSeen`/höhere Bestwerte,
   bei Versuchen das Minimum. `applyGlobal(null)` arbeitet mit Defaults (0.5.1 schreibt den Gerätestand ohne `tower`).
+  **Lauf-ID (entschieden 13.12.2026, Variante 1):** die offene ID steht nur im Gerätestand; fehlt sie dort (anderer PC, 0.5.1 schrieb den
+  Gerätestand), ist der Rast-Lauf tot. Kein neuer Speicherschlüssel, `GLOBAL_FORMAT` bleibt 1.
 - **deserialize** robust: jedes Feld einzeln prüfen, negative/NaN-Bestände auf 0, `attempts.left` 0..max, Zeitstempel plausibel,
   unbekannte IDs verwerfen. Aktiver Lauf (nicht in Rast) → nach dem Laden als Tod werten.
 - **Prestige:** `tower` bleibt komplett (Prestige im laufenden Turm gesperrt). **Zurücksetzen:** löscht Platzteile (Siegel, Kosmetik,

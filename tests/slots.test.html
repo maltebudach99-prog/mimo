@@ -342,23 +342,54 @@
       }
     });
 
-    await test('Speicher voll beim ersten Start: nichts wird geschrieben, bis die Rückfrage beantwortet ist', async () => {
-      SaveKeys.clear();
-      localStorage.setItem(K(1).storageKey, RAW['0.3']);
-      // Speicher wirklich füllen (Grenze des Browsers), damit die Sicherung nicht mehr hineinpasst
+    // Speicher wirklich füllen (Grenze des Browsers), damit die Sicherung nicht mehr hineinpasst; liefert die Anzahl der Füllschlüssel
+    function fillStorage() {
       let size = 4 * 1024 * 1024;
       let n = 0;
       while (size > 256) { try { localStorage.setItem('magierballerung.test-fuellung' + n, 'x'.repeat(size)); n++; } catch (e) { size >>= 1; } }
+      return n;
+    }
+    const unfill = (n) => { for (let i = 0; i < n; i++) localStorage.removeItem('magierballerung.test-fuellung' + i); };
+    const gameKeys = () => JSON.stringify(Object.keys(localStorage).filter((k) => k.startsWith('magierballerung.') && !k.includes('test-fuellung')).sort().map((k) => [k, localStorage.getItem(k)]));
+
+    await test('Speicher voll beim ersten Start, „Abbrechen“ oder Esc (0.6 T1 Teil 2): nichts geschrieben, zurück zum Titel', async () => {
+      for (const how of ['cancel', 'esc']) {
+        SaveKeys.clear();
+        localStorage.setItem(K(1).storageKey, RAW['0.3']);
+        const before = gameKeys();
+        const n = fillStorage();
+        const b = await boot();
+        try {
+          assert(b.G.confirmDialog.isOpen() && b.g.saveManager.hold && b.g.loop.paused, 'keine Rückfrage');
+          b.g.saveManager.save('autosave');
+          assert(localStorage.getItem(K(1).storageKey) === RAW['0.3'], 'überschrieben');
+          unfill(n); // auch mit wieder freiem Speicher darf nach „Abbrechen“ nichts geschrieben werden
+          const oldGame = b.g;
+          if (how === 'cancel') b.W.document.getElementById('confirm-cancel').click();
+          else b.W.dispatchEvent(new b.W.KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+          let W2 = null;
+          for (let i = 0; i < 100; i++) { await wait(100); W2 = b.W; if (W2.G && W2.G.game && W2.G.game !== oldGame && W2.document.readyState === 'complete') break; }
+          assert(W2.G.game !== oldGame && W2.G.game.title.isOpen, how + ': nicht zum Titel');
+          assert(gameKeys() === before, how + ': Speicher verändert');
+        } finally { unfill(n); b.quit(); }
+      }
+    });
+
+    await test('Speicher voll beim ersten Start, „Als Datei herunterladen“: Datei angeboten, danach normal gespeichert', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, RAW['0.3']);
+      const n = fillStorage();
       const b = await boot();
       try {
-        assert(b.G.confirmDialog.isOpen() && b.g.saveManager.hold && b.g.loop.paused, 'keine Rückfrage');
-        b.g.saveManager.save('autosave');
-        assert(localStorage.getItem(K(1).storageKey) === RAW['0.3'], 'überschrieben');
-        for (let i = 0; i < n; i++) localStorage.removeItem('magierballerung.test-fuellung' + i);
-        b.W.document.getElementById('confirm-cancel').click();
-        await wait(50);
+        assert(b.G.confirmDialog.isOpen() && b.g.saveManager.hold, 'keine Rückfrage');
+        let offered = null;
+        b.g.saveManager.downloadText = (t) => { offered = t; };
+        unfill(n);
+        b.W.document.getElementById('confirm-ok').click();
+        await wait(80);
+        assert(offered === RAW['0.3'], 'Rohtext nicht angeboten');
         assert(!b.g.saveManager.hold && JSON.parse(localStorage.getItem(K(1).storageKey)).version === G.saveMigrations.CURRENT_VERSION, 'danach nicht gespeichert');
-      } finally { b.quit(); }
+      } finally { unfill(n); b.quit(); }
     });
 
     // ----- Schutz zwei Linien (0.6, T1 Teil 1) -----

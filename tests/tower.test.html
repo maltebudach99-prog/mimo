@@ -10,7 +10,7 @@
   </style>
 </head>
 <body>
-  <h1>Tests: Turm der 100 Prüfungen (0.6, T1 Teil 1 – Speicher und Lauf-Regeln)</h1>
+  <h1>Tests: Turm der 100 Prüfungen (0.6, T1 Teil 1 + 2 – Speicher, Lauf-Regeln, Kurve, Ebenen)</h1>
   <p class="note">Prüft Slice „tower“ (Platzteil + Gerätestand), Versuche mit Uhr-Schutz, Tod beim Laden, Rast, Lauf-ID gegen Kopieren/Import,
     Zurücksetzen und Prestige. Deine eigenen Spielstände werden vorher gesichert und danach wiederhergestellt.</p>
   <div id="summary">läuft …</div>
@@ -60,7 +60,7 @@
       const c = clock || { t: T0 };
       const saves = [];
       let n = 0;
-      const t = new G.TowerSystem({ rules: R, classes: G.classes, save: (r) => saves.push(r), now: () => c.t, random: () => ((n += 1) * 0.137) % 1 });
+      const t = new G.TowerSystem({ rules: R, data: G.towerData, classes: G.classes, save: (r) => saves.push(r), now: () => c.t, clock: () => c.mono || 0, random: () => ((n += 1) * 0.137) % 1 });
       return { t, c, saves };
     }
     // Spielstand-Rundlauf wie beim Laden: Platzteil → deserialize, Gerät → applyGlobal, dann Auswertung nach dem Laden
@@ -238,7 +238,7 @@
       assert(wiped.t.attemptsLeft() === 0 && JSON.stringify(wiped.t.best) === JSON.stringify(dev.t.best) && wiped.t.lastSeen === dev.t.lastSeen, 'applyGlobal(null) gibt Versuche/verliert Werte');
     });
 
-    await test('Gerät ohne Turm-Gerätestand: Lauf in der Rast gilt als beendet (Regel aus turm.md – Entscheidung des Nutzers offen)', () => {
+    await test('Gerät ohne Turm-Gerätestand: Lauf in der Rast gilt als beendet (Entscheidung des Nutzers 13.12.2026: Variante 1, streng)', () => {
       const a = unlocked();
       toRest(a.t);
       const b = reload(a.t.serialize(), null, a.c);
@@ -335,14 +335,437 @@
       try {
         const t = a.g.tower;
         t.seals = 25;
-        const before = JSON.stringify(t.serialize());
+        a.g.saveManager.save('test'); // Gerätestand einrechnen (Versuche aus früheren Tests)
+        const noClock = () => JSON.stringify(Object.assign(t.serialize(), { lastSeen: 0 })); // lastSeen folgt der echten Uhr
+        const before = noClock();
         a.g.progression.level = Math.max(a.g.progression.level, 500);
         assert(a.g.performPrestige() !== false, 'Prestige nicht möglich');
-        assert(JSON.stringify(t.serialize()) === before && a.g.prestige.level >= 1, 'Prestige hat den Turm verändert');
+        assert(noClock() === before && a.g.prestige.level >= 1, 'Prestige hat den Turm verändert: ' + before + ' → ' + noClock());
         const dev = JSON.stringify(t.serializeGlobal().attempts);
         a.g.saveManager.resetAll();
         assert(!t.unlocked && t.seals === 0 && JSON.stringify(t.serializeGlobal().attempts) === dev, 'Zurücksetzen');
       } finally { a.quit(); }
+    });
+
+    // ===== T1 Teil 2: Nacharbeiten (0b–0e), Kurve, Ebenen, Lauf-Regeln =====
+
+    await test('0c Start: Speichern misslingt → alles zurückgerollt, kein Versuch weg; misslingt auch das Zurückschreiben → Meldung „womöglich verbraucht“', () => {
+      const c = { t: T0, mono: 0 };
+      let fail = 1;
+      const t = new G.TowerSystem({ rules: R, data: G.towerData, classes: G.classes, save: () => (fail-- > 0 ? false : true), now: () => c.t, clock: () => c.mono });
+      t.checkUnlock({ aeryx: 1 });
+      t.attemptsLeft(); // Uhr einmal ablesen (lastSeen bewegt sich beim Start zu Recht)
+      const before = JSON.stringify([t.serialize(), t.serializeGlobal()]);
+      assert(t.startRun({ classId: 'ranger', level: 50 }) === null && t.lastError === 'save', 'Start trotz Fehler');
+      assert(JSON.stringify([t.serialize(), t.serializeGlobal()]) === before && t.attemptsLeft() === 3, 'nicht zurückgerollt');
+      fail = 2;
+      assert(t.startRun({ classId: 'ranger' }) === null && t.lastError === 'rollback' && t.run === null && t.attemptsLeft() === 3, 'Zurückschreiben');
+      fail = 0;
+      assert(t.startRun({ classId: 'ranger' }) && t.lastError === null && t.attemptsLeft() === 2, 'danach normal');
+    });
+
+    await test('0c Rast/Rast verlassen: misslingt das Speichern → „noch nicht gesichert“, Erneut versuchen mit neuem seq; Verlassen misslungen = bleibt in der Rast', () => {
+      const c = { t: T0, mono: 0 };
+      let ok = true;
+      const t = new G.TowerSystem({ rules: R, data: G.towerData, classes: G.classes, save: () => ok, now: () => c.t, clock: () => c.mono });
+      t.checkUnlock({ aeryx: 1 });
+      t.startRun({ classId: 'ranger' });
+      for (let f = 1; f <= 10; f++) t.clearFloor(f);
+      ok = false;
+      assert(t.rest() === 'unsaved' && !t.saved && t.run.resting, 'Rast-Status');
+      const seq = t.run.seq;
+      assert(t.resave() === false && t.run.seq === seq + 1, 'Erneut versuchen ohne neues seq');
+      ok = true;
+      assert(t.resave() === true && t.saved && t.run.seq === seq + 2, 'Erneut versuchen');
+      ok = false;
+      const s2 = t.run.seq;
+      assert(t.leaveRest() === false && t.run.resting && t.run.seq === s2 + 2 && !t.saved, 'Verlassen misslungen');
+      t.markSaved();
+      assert(t.saved, 'Autosave zählt als gesichert');
+    });
+
+    // Spiel mit Speicher, der einzelne Schlüssel ablehnt (Speicher voll)
+    function failingStorage(fail) {
+      return {
+        getItem: (k) => localStorage.getItem(k),
+        setItem: (k, v) => { if (fail.has(k)) throw Object.assign(new Error('voll'), { name: 'QuotaExceededError' }); localStorage.setItem(k, v); },
+        removeItem: (k) => localStorage.removeItem(k),
+      };
+    }
+
+    await test('0c Halbe Fälle im Spiel: Gerät oder Platz nicht schreibbar beim Start → kein Lauf, kein Versuch weg, auch nach Neuladen', async () => {
+      for (const which of ['device', 'slot']) {
+        SaveKeys.clear();
+        localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+        const a = await boot(1);
+        try {
+          const fail = new Set();
+          a.g.saveManager.storage = failingStorage(fail);
+          fail.add(which === 'device' ? C.globalKey : K(1).storageKey);
+          assert(a.g.tower.startRun({ classId: a.g.player.classId, level: 50 }) === null && a.g.tower.lastError, which + ': Start trotz Fehler');
+          const dev = JSON.parse(localStorage.getItem(C.globalKey)).data.tower;
+          assert(dev.attempts.left === 3 && dev.runId !== a.g.tower.failedRunId, which + ': Gerät enthält den Start');
+          assert(a.g.tower.attemptsLeft() === 3 && !a.g.tower.run, which + ': Zustand');
+        } finally { a.quit(); }
+        const b = await boot(1);
+        try { assert(b.g.tower.attemptsLeft() === 3 && b.g.tower.run === null && b.g.tower.stats.deaths === 0, which + ': nach Neuladen ' + b.g.tower.attemptsLeft()); } finally { b.quit(); }
+      }
+    });
+
+    await test('0c Halbe Fälle Rast: Platz geschrieben/Gerät nicht → Rast lebt (neueres seq); Gerät geschrieben/Platz nicht → kein Lauf doppelt', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      try {
+        const t = a.g.tower;
+        t.startRun({ classId: a.g.player.classId });
+        for (let f = 1; f <= 10; f++) t.clearFloor(f);
+        assert(t.rest() === 'saved', 'Rast');
+        const fail = new Set([C.globalKey]);
+        a.g.saveManager.storage = failingStorage(fail);
+        assert(t.resave() === false, 'Gerät voll, trotzdem gesichert');
+        a.g.saveManager.save('autosave'); // Platz geschrieben (neues seq), Gerät nicht
+      } finally { a.quit(); }
+      const b = await boot(1);
+      try { assert(b.g.tower.run && b.g.tower.run.resting, 'Platz neuer als Gerät: Rast tot'); } finally { b.quit(true); }
+      const c = await boot(1);
+      try {
+        const t = c.g.tower;
+        c.g.saveManager.storage = failingStorage(new Set([K(1).storageKey]));
+        assert(t.leaveRest() === false && t.run.resting, 'Verlassen trotz vollem Platz'); // Gerät hat das neuere seq
+      } finally { c.quit(); }
+      const d = await boot(1);
+      try { assert(d.g.tower.run === null && d.g.tower.runId === null, 'Kopie mit älterem seq lebt'); } finally { d.quit(true); }
+    });
+
+    await test('0d Offener Lauf in einem anderen Platz: Rückfrage mit Platz und Ebene, „Abbrechen“ startet nichts; ohne offenen Lauf keine Frage', async () => {
+      SaveKeys.clear();
+      const raw = JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1));
+      localStorage.setItem(K(1).storageKey, raw);
+      localStorage.setItem(K(2).storageKey, raw);
+      const a = await boot(1);
+      try {
+        const t = a.g.tower;
+        t.startRun({ classId: a.g.player.classId });
+        for (let f = 1; f <= 20; f++) t.clearFloor(f);
+        t.rest();
+      } finally { a.quit(true); }
+      const b = await boot(2);
+      try {
+        const p = b.g.startTowerRun();
+        await wait(50);
+        const text = b.W.document.getElementById('confirm-text').textContent;
+        assert(b.G.confirmDialog.isOpen() && text.includes('Platz 1') && text.includes('Ebene 20') && text.includes('Dieser Lauf endet'), 'keine Rückfrage: ' + text);
+        b.G.confirmDialog.cancel();
+        assert((await p) === false && b.g.tower.run === null && b.g.tower.attemptsLeft() === 2, 'trotzdem gestartet');
+        const p2 = b.g.startTowerRun();
+        await wait(50);
+        b.W.document.getElementById('confirm-ok').click();
+        assert((await p2) === true && b.g.tower.run && b.g.towerState().place === 'floor', 'Start nach Ja');
+        b.g.towerEnd('giveUp');
+        b.g.leaveTower();
+        // Lauf aus Platz 1 ist jetzt beendet → keine Rückfrage mehr
+        refill(b.g);
+        const p3 = b.g.startTowerRun();
+        await wait(50);
+        assert(!b.G.confirmDialog.isOpen() && (await p3) === true, 'Frage ohne offenen Lauf');
+        b.g.towerEnd('giveUp');
+      } finally { b.quit(true); }
+      const c = await boot(1);
+      try { assert(c.g.tower.run === null && c.g.tower.best[c.g.player.classId][1].floor >= 20, 'Lauf in Platz 1 lebt noch'); } finally { c.quit(); }
+    });
+
+    await test('Zwei Tabs, ein Gerätestand: ruhender Tab schreibt weder alte Versuche noch eine leere Lauf-ID zurück', () => {
+      // Gerätestand wie saveManager._saveGlobal: erst einrechnen (mergeGlobal), dann schreiben
+      const store = { dev: null };
+      const c = { t: T0 };
+      const tab = () => {
+        const m = { t: null };
+        m.t = new G.TowerSystem({ rules: R, data: G.towerData, classes: G.classes, now: () => c.t, clock: () => 0, random: Math.random,
+          save: () => { if (store.dev) m.t.mergeGlobal(JSON.parse(store.dev)); store.dev = JSON.stringify(m.t.serializeGlobal()); return true; } });
+        m.t.checkUnlock({ aeryx: 1 });
+        return m.t;
+      };
+      const a = tab();
+      const b = tab();
+      a._persist(); // Tab A (Platz 1) speichert zuerst: 3 Versuche, kein Lauf
+      b.mergeGlobal(JSON.parse(store.dev));
+      toRest(b); // Tab B (Platz 2): Lauf gestartet und in der Rast
+      const id = b.runId;
+      assert(JSON.parse(store.dev).runId === id && JSON.parse(store.dev).attempts.left === 2, 'B gespeichert');
+      a._persist(); // Autosave des ruhenden Tabs A
+      const dev = JSON.parse(store.dev);
+      assert(dev.runId === id && dev.runSeq === b.runSeq, 'A hat die offene Lauf-ID von B gelöscht: ' + dev.runId);
+      assert(dev.attempts.left === 2, 'A hat den Versuch zurückgeschrieben: ' + dev.attempts.left);
+      // B beendet den Lauf → A übernimmt die beendete ID nicht wieder (B hat sie geschlossen)
+      b.die();
+      assert(JSON.parse(store.dev).runId === null, 'B schließt die ID');
+      a._persist();
+      assert(JSON.parse(store.dev).runId === null, 'A hat eine beendete ID wiederbelebt');
+      // B selbst übernimmt seine beendete ID nie wieder, auch wenn ein alter Stand sie noch enthält
+      b.mergeGlobal(dev);
+      assert(b.runId === null, 'beendete ID übernommen');
+    });
+
+    await test('0e Uhr hinter lastSeen: gespielte Zeit zählt (1 Versuch je Spielstunde), Hin- und Herstellen lädt nicht auf, lastSeen sinkt nie', () => {
+      const c = { t: T0, mono: 0 };
+      const t = new G.TowerSystem({ rules: R, data: G.towerData, classes: G.classes, save: () => true, now: () => c.t, clock: () => c.mono });
+      t.checkUnlock({ aeryx: 1 });
+      for (let i = 0; i < 3; i++) { t.startRun({ classId: 'ranger' }); t.die(); }
+      const seen = t.lastSeen;
+      c.t = T0 - 365 * 24 * H; // ein Jahr zurück
+      c.mono += H - 1;
+      assert(t.attemptsLeft() === 0 && t.lastSeen === seen + H - 1, 'Spielzeit zählt nicht');
+      c.mono += 1;
+      assert(t.attemptsLeft() === 1, '1 je Spielstunde');
+      // Hin und her: vor (lädt höchstens bis 3), zurück, wieder vor auf denselben Wert → kein zweiter Gewinn
+      for (let i = 0; i < 2; i++) { t.startRun({ classId: 'ranger' }); t.die(); }
+      c.t = T0 + 10 * H; const v1 = t.attemptsLeft();
+      for (let i = 0; i < v1; i++) { t.startRun({ classId: 'ranger' }); t.die(); }
+      const top = t.lastSeen;
+      c.t = T0; t.attemptsLeft(); c.t = T0 + 10 * H;
+      assert(t.attemptsLeft() === 0 && t.lastSeen === top, 'Hin- und Herstellen lädt auf');
+      c.t = T0 - 5 * H; t.attemptsLeft();
+      assert(t.lastSeen >= top, 'lastSeen gesunken');
+    });
+
+    await test('0b Vor-0.6-Sicherung passt nicht in den Speicher: Datei mit genau diesem Stand → weiter („file“), sonst Rückfrage („failed“)', () => {
+      const raw = JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1));
+      const mem = (full) => { const m = new Map([[K(1).storageKey, raw]]); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { if (full) throw new Error('voll'); m.set(k, v); }, removeItem: (k) => m.delete(k), m }; };
+      const mk = (st, onPre06) => new G.SaveSlots({ gameId: G.config.gameId, config: C, migrations: G.saveMigrations, storage: st, summarize: G.summarizeSave, onPre06 });
+      let got = null;
+      const st = mem(true);
+      assert(mk(st, (slot, text) => { got = text; return true; }).ensurePre06Backup(1) === 'file', 'Datei bestätigt, aber nicht weiter');
+      assert(got && JSON.stringify(G.SaveFormat.parseSaveText(got)) === raw, 'Datei nicht aus dem Rohtext');
+      assert(mk(mem(true), () => false).ensurePre06Backup(1) === 'failed', 'Datei nicht bestätigt');
+      assert(mk(mem(true), () => { throw new Error('x'); }).ensurePre06Backup(1) === 'failed', 'Ausnahme');
+      assert(mk(mem(true), () => undefined).ensurePre06Backup(1) === 'failed', 'undefined zählt als Datei');
+      assert(mk(mem(true), null).ensurePre06Backup(1) === 'failed', 'Browser ohne Datei');
+    });
+
+    // ----- Kurve (6b) -----
+    await test('Kurve: Tabelle 6b (±1 %), ohne Obergrenze, stetig (≤ 3 % je Ebene), G.balance nicht doppelt', () => {
+      const { t } = make();
+      const near = (a, b, tol) => Math.abs(a - b) / b <= (tol || 0.01);
+      const rows = [[1, 17.3, 9.2, null, 50], [10, 22.1, 10.3, 44108, 56], [11, 22.7, 10.4, null, 57], [30, 37.8, 13.1, 90333, 72], [50, 64.9, 16.8, 180117, 89],
+        [60, 85.0, 19.0, 252379, 98], [70, 111.3, 21.5, 352122, 108], [90, 190.9, 27.4, 678035, 128], [100, 250.0, 31.0, 936500, 139]];
+      for (const [n, h, d, boss, b] of rows) {
+        assert(near(t.hpAt(n), h) && near(t.damageAt(n), d) && near(t.budgetAt(n), b, 0.015), `Ebene ${n}: ${t.hpAt(n).toFixed(1)} ${t.damageAt(n).toFixed(1)} ${t.budgetAt(n).toFixed(1)}`);
+        if (boss) assert(near(t.bossHpAt(n / 10, 1), boss, 0.005), `Boss ${n}: ${Math.round(t.bossHpAt(n / 10, 1))}`);
+      }
+      assert(near(t.eliteAt(1), 0.05) && near(t.eliteAt(100), 0.2), 'Elite');
+      for (let n = 1; n < 150; n++) {
+        assert(t.hpAt(n + 1) / t.hpAt(n) <= 1.03 && t.damageAt(n + 1) / t.damageAt(n) <= 1.03 && t.budgetAt(n + 1) >= t.budgetAt(n), 'Sprung bei ' + n);
+      }
+      assert(t.hpAt(150) > t.hpAt(100) * 3, 'Obergrenze bei 100');
+      // Ebene 1 = Sturmgipfel Welle 13 (G.balance steckt in beiden genau einmal)
+      const w = base.g.waves.scalingFor(13, G.worldData.byId.storm);
+      const p = t.planFloor(1, base.g.waves);
+      assert(near(p.scaling.hpMult, w.hpMult, 0.01) && near(p.scaling.damageMult, w.damageMult, 0.01), `doppelt: ${p.scaling.hpMult} / ${w.hpMult}`);
+      assert(G.towerData.difficulties.filter((d) => d.selectable).length === 1, 'Stufe II/III wählbar');
+      return `H(100)=${t.hpAt(100).toFixed(1)}, Boss 10=${Math.round(t.bossHpAt(1, 1))}`;
+    });
+
+    await test('Ebenen-Plan: geliehene Gegner je Bereich gültig, Boss Ebene 10/20 …, Mini-Boss 5/15 …, 2–3 Schübe, höchstens 40 gleichzeitig', () => {
+      const { t } = make();
+      for (const z of G.towerData.zones) {
+        const b = z.borrowed;
+        assert(b.until && G.worldData.byId[b.arena] && G.enemies[b.boss].category === 'boss' && G.enemies[b.miniboss].category === 'miniboss', z.id);
+        for (const id of b.enemies.concat(b.elites)) assert(G.enemies[id] && G.enemies[id].spawn && G.enemies[id].spawn.threat, z.id + ': ' + id);
+        assert(typeof z.name === 'string' && z.name.length > 3 && !z.name.includes('tower.'), 'Name ' + z.id);
+      }
+      for (const n of [1, 5, 9, 10, 15, 40, 55, 99, 100, 101]) {
+        const p = t.planFloor(n, base.g.waves);
+        const total = p.pushes.reduce((s, q) => s + q.length, 0);
+        assert(p.maxAlive === 40 && p.pushes.length >= 2 && p.pushes.length <= 3 && total > 0, 'Plan ' + n);
+        assert(!!p.boss === (n % 10 === 0) && !!p.miniboss === (n % 10 === 5), 'Boss/Mini ' + n);
+      }
+      assert(t.planFloor(40, base.g.waves).boss === 'aeryx', 'Aeryx im Donnersaal');
+    });
+
+    // ----- Ablauf im Spiel -----
+    // Ebene sofort schaffen (ohne zu kämpfen): starten, alle Gegner entfernen, abschließen
+    function clearFloor(g) {
+      if (g.waves.state === 'countdown') { g.waves.countdown = 0; g.waves.update(0.016); }
+      g.waves.queue.length = 0;
+      g.waves.pushes.length = 0;
+      g.enemySystem.clear();
+      g.waves.update(0.016);
+    }
+    // Versuche für die Ablauf-Tests auffüllen – im Speicher UND im Gerätestand (der Start gleicht mit dem Gerätestand ab)
+    // Versuche auffüllen: auch im Gerätestand (beim Speichern wird der Speicher eingerechnet, Minimum)
+    function refill(g) {
+      const sm = g.saveManager;
+      const dev = sm.readGlobal();
+      if (dev && dev.data && dev.data.tower) { dev.data.tower.attempts = { left: 3, nextAt: 0 }; sm.storage.setItem(sm.globalKey, JSON.stringify(dev)); }
+      g.tower.attempts = { left: 3, nextAt: 0 };
+      sm.save('test');
+    }
+    const mainSlices = (g) => JSON.stringify({ waves: g.waves.serialize(), worlds: g.worlds.serialize(), leaderboard: g.leaderboard.serialize(), bossKills: g.progression.bossKills,
+      trophies: g.progression.trophies, highestWave: g.stats.highestWave, prestigeWave: g.stats.prestigeWave, wavesCompleted: g.stats.wavesCompleted, bossesKilled: g.stats.bossesKilled,
+      talentPoints: g.talents.totalPoints(), mastery: g.mastery.run ? { kills: g.mastery.run.kills, waves: g.mastery.run.waves } : null });
+
+    await test('Spiel: Ebene 1 → 10 → Rast (gesichert) → 11; Hauptspiel unberührt (Welle, Bestwelle, Rangliste, Bosse, Meisterschaft)', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      try {
+        const g = a.g;
+        g.loop.setPaused(true, 'test');
+        const before = mainSlices(g);
+        assert(await g.startTowerRun(), 'kein Start');
+        assert(g.towerState().place === 'floor' && g.waves.mode === 'floor' && g.waves.floor === 1, 'nicht in Ebene 1');
+        for (let f = 1; f <= 10; f++) clearFloor(g);
+        assert(g.tower.run.floor === 10 && g.towerState().restIn > 0, 'kein Übergang zur Rast');
+        g.enterRest();
+        assert(g.towerState().place === 'rest' && g.tower.run.resting && g.tower.saved && g.towerMenu.view === 'rest', 'keine Rast');
+        assert(a.W.document.querySelector('#tower .tower-saved').textContent.includes('Gesichert'), 'Rast-Text');
+        const stored = JSON.parse(localStorage.getItem(K(1).storageKey)).data.tower.run;
+        assert(stored.resting && stored.floor === 10, 'Rast nicht gespeichert');
+        assert(g.player.hp === g.player.maxHp, 'Rast heilt nicht voll');
+        assert(g.resumeTowerRun() && g.towerState().place === 'floor' && g.waves.floor === 11, 'nicht weiter zu 11');
+        clearFloor(g);
+        assert(g.tower.run.floor === 11, 'Ebene 11');
+        g.towerEnd('giveUp');
+        g.leaveTower();
+        assert(g.waves.mode === 'main' && g.waves.state === 'countdown', 'nicht zurück mit Countdown');
+        assert(mainSlices(g) === before, 'Hauptspiel verändert');
+      } finally { a.quit(true); }
+    });
+
+    await test('Spiel: Tod in Ebene → eigenes Ergebnis (Ebene, Bestwert, Versuche), keine Niederlage des Hauptspiels; Aufgeben ebenso', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        const deaths = g.stats.deaths;
+        assert(await g.startTowerRun(), 'kein Start');
+        for (let f = 1; f <= 3; f++) clearFloor(g);
+        clearFloor(g); // Ebene 4 läuft? → Countdown starten
+        g.waves.countdown = 0; g.waves.update(0.016);
+        g.player.hp = 0; g.player.dead = true;
+        g.waves.update(0.016);
+        const doc = a.W.document;
+        assert(g.towerState().place === 'result' && g.tower.run === null && g.towerMenu.view === 'result', 'kein Ergebnis');
+        assert(doc.getElementById('defeat').classList.contains('hidden') && g.stats.deaths === deaths, 'Niederlage des Hauptspiels');
+        assert(doc.querySelector('#tower .tower-big').textContent.includes('Ebene 4') && doc.querySelector('#tower [data-attempts]').textContent.includes('Versuche'), 'Ergebnis-Text');
+        doc.querySelector('#tower [data-tower="to-main"]').click();
+        assert(g.towerState().place === 'main' && !g.player.dead, 'nicht zurück');
+        // Aufgeben über das Pausenmenü (mit Rückfrage)
+        assert(await g.startTowerRun(), 'zweiter Start');
+        g.saveMenu.open();
+        assert(!doc.getElementById('btn-tower-give-up').classList.contains('hidden'), 'Knopf fehlt');
+        doc.getElementById('btn-tower-give-up').click();
+        await wait(50);
+        assert(a.G.confirmDialog.isOpen(), 'keine Rückfrage');
+        doc.getElementById('confirm-ok').click();
+        await wait(50);
+        assert(g.towerState().place === 'result' && g.tower.run === null && g.tower.stats.deaths >= 2, 'nicht aufgegeben');
+        g.leaveTower();
+      } finally { a.quit(true); }
+    });
+
+    await test('Spiel: Sperren in Ebene und Rast; Prestige gesperrt solange ein Lauf besteht; „Zum Titel“/„Beenden“ nennen die Niederlage', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        assert(await g.startTowerRun(), 'kein Start');
+        g.loop.setPaused(false, 'test');
+        for (const m of [g.inventoryMenu, g.skillMenu, g.shopMenu, g.worldMenu, g.companionMenu, g.craftingMenu, g.prestigeMenu]) { m.open(); assert(!m.isOpen, 'in Ebene offen: ' + m.root.id); }
+        assert(!g.switchWorld('forest') && g.performPrestige() === false && !g.talents.canRespec(), 'Welt/Prestige/Talente');
+        assert(g.saveMenu.tower.quitNote().includes('Niederlage'), 'Beenden-Hinweis');
+        g.saveMenu.open();
+        a.W.document.querySelector('#menu [data-action="reset"]').click();
+        await wait(30);
+        assert(!a.G.confirmDialog.isOpen(), 'Zurücksetzen in Ebene');
+        g.saveMenu.close();
+        for (let f = 1; f <= 10; f++) clearFloor(g);
+        g.enterRest();
+        g.towerMenu.close();
+        for (const m of [g.inventoryMenu, g.skillMenu, g.shopMenu, g.companionMenu, g.craftingMenu]) { m.open(); assert(m.isOpen, 'in Rast zu: ' + m.root.id); m.close(); }
+        for (const m of [g.worldMenu, g.prestigeMenu]) { m.open(); assert(!m.isOpen, 'in Rast offen: ' + m.root.id); }
+        g.leaveTower(); // Lauf bleibt in der Rast
+        assert(g.tower.run && g.tower.run.resting && g.performPrestige() === false, 'Prestige mit Rast-Lauf');
+        g.worldMenu.open(); assert(g.worldMenu.isOpen, 'Weltkarte im Hauptspiel zu'); g.worldMenu.close();
+      } finally { a.quit(true); }
+    });
+
+    await test('Spiel: Schließen in der Rast = kein Tod, Fortsetzen nur mit der Klasse des Laufs; Schließen in einer Ebene = Tod', async () => {
+      const a = await boot(1);
+      let cls;
+      try {
+        const g = a.g;
+        assert(g.tower.run && g.tower.run.resting, 'Rast aus dem vorigen Test fehlt');
+        cls = g.tower.run.classId;
+        g.towerMenu.open();
+        assert(a.W.document.querySelector('#tower [data-tower="resume"]') && !a.W.document.querySelector('#tower [data-tower="resume"]').disabled, 'Fortsetzen fehlt');
+        g.towerMenu.close();
+        const other = Object.keys(G.classes).find((id) => id !== cls);
+        g.player.classId = other;
+        assert(!g.resumeTowerRun(), 'falsche Klasse setzt fort');
+        g.player.classId = cls;
+        assert(g.resumeTowerRun() && g.towerState().place === 'floor', 'Fortsetzen');
+      } finally { a.quit(true); } // Schließen in Ebene 11
+      const b = await boot(1);
+      try { assert(b.g.tower.run === null && b.g.tower.best[cls][1].floor >= 10, 'Schließen in Ebene kein Tod'); } finally { b.quit(); }
+    });
+
+    await test('Spiel: geliehener Aeryx zählt nicht (bossKills, Trophäen, Welt, Talentpunkte, Begleiter, Rezepte); Legendär/MIMO am Boden bleibt', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        assert(await g.startTowerRun(), 'kein Start');
+        const before = JSON.stringify({ k: g.progression.bossKills, t: g.progression.trophies, w: g.worlds.serialize(), c: g.companions.serialize(), r: g.crafting.serialize().known || null, b: g.stats.bossesKilled });
+        g.waves.countdown = 0; g.waves.update(0.016);
+        const e = g.enemySystem.spawnEnemy('aeryx', g.player.x + 300, g.player.y, g.tower.planFloor(40, g.waves).scaling, { borrowed: true });
+        e.alive = false;
+        g.enemySystem.update(0.016);
+        const after = JSON.stringify({ k: g.progression.bossKills, t: g.progression.trophies, w: g.worlds.serialize(), c: g.companions.serialize(), r: g.crafting.serialize().known || null, b: g.stats.bossesKilled });
+        assert(after === before, 'geliehener Boss zählt');
+        // Pool: ein Boss des Hauptspiels auf demselben Platz erbt das Kennzeichen nicht
+        const e2 = g.enemySystem.spawnEnemy('aeryx', g.player.x + 300, g.player.y, g.waves.scalingFor(10));
+        assert(!e2.borrowed && e2.towerRage === 0, 'Kennzeichen vererbt');
+        g.enemySystem.clear();
+        // Legendär am Boden: Ebenenwechsel lässt sie liegen, Tod bringt sie ins Inventar
+        const item = g.itemGen.generate({ rarity: 'legendary', ilvl: 40, classId: g.player.classId });
+        g.pickups.spawnItem(item, g.player.x + 500, g.player.y, 0);
+        clearFloor(g);
+        assert(g.pickups.protectedGroundItems().includes(item), 'beim Ebenenwechsel verschwunden');
+        g.towerEnd('death');
+        assert(g.inventory.items.includes(item), 'nach Tod verloren');
+        g.leaveTower();
+      } finally { a.quit(true); }
+    });
+
+    await test('Leistung: 40 Gegner im Turm, Zeichenzeit ≤ 12 ms (Mittel über 60 Bilder)', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        assert(await g.startTowerRun(), 'kein Start');
+        g.waves.countdown = 0; g.waves.update(0.016);
+        const plan = g.waves.floorPlan;
+        let guard = 0;
+        while (g.enemySystem.aliveCount() < 40 && guard++ < 200) {
+          const id = plan.zone.borrowed.enemies[guard % plan.zone.borrowed.enemies.length];
+          if (!g.enemySystem.canSpawnMore()) break;
+          g.enemySystem.spawnEnemy(id, g.player.x + Math.cos(guard) * 350, g.player.y + Math.sin(guard) * 250, plan.scaling);
+        }
+        assert(g.enemySystem.aliveCount() === 40 && !g.enemySystem.canSpawnMore(), 'nicht 40: ' + g.enemySystem.aliveCount());
+        for (let i = 0; i < 10; i++) { g.loop.update(1 / 60); g.loop.render(1); }
+        let sum = 0;
+        for (let i = 0; i < 60; i++) { g.loop.update(1 / 60); const t0 = a.W.performance.now(); g.loop.render(1); sum += a.W.performance.now() - t0; }
+        const ms = sum / 60;
+        g.towerEnd('giveUp'); g.leaveTower();
+        assert(ms <= 12, `${ms.toFixed(2)} ms`);
+        return `${ms.toFixed(2)} ms je Bild`;
+      } finally { a.quit(true); }
     });
 
     SaveKeys.restore();

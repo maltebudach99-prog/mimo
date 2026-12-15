@@ -39,6 +39,8 @@
     <button id="patchnotes-button" class="hud-button" type="button" data-menu-action="menuPatchnotes" aria-label="Patchnotes" data-i18n-aria="hudButton.patchnotes">📰<span class="hud-key" translate="no">N</span></button>
     <button id="prestige-button" class="hud-button" type="button" data-menu-action="menuPrestige" aria-label="Prestige" data-i18n-aria="hudButton.prestige">🔱<span class="hud-key" translate="no">P</span></button>
     <button id="crafting-button" class="hud-button" type="button" data-menu-action="menuCrafting" aria-label="Crafting" data-i18n-aria="hudButton.crafting">⚒️<span class="hud-key" translate="no">H</span></button>
+    <!-- Turm (0.6): nur in der Menü-Übersicht und über die Weltkarte, kein eigener Knopf im HUD -->
+    <button id="tower-button" class="hud-button overview-only" type="button" aria-label="Turm der 100 Prüfungen" data-i18n-aria="hudButton.tower">🗼</button>
     <button id="worlds-button" class="hud-button" type="button" data-menu-action="menuWorlds" aria-label="Weltkarte" data-i18n-aria="hudButton.worlds">🗺️<span class="hud-key" translate="no">M</span></button>
     <button id="companions-button" class="hud-button" type="button" data-menu-action="menuCompanions" aria-label="Begleiter" data-i18n-aria="hudButton.companions">🐾<span class="hud-key" translate="no">C</span></button>
     <button id="journal-button" class="hud-button" type="button" data-menu-action="menuJournal" aria-label="Quests und Erfolge" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
@@ -108,6 +110,7 @@
         <button type="button" data-action="resume" data-i18n="pause.resume">Weiterspielen</button>
         <button type="button" data-action="save" data-i18n="pause.save">Jetzt speichern</button>
         <button type="button" data-action="end-run" id="btn-end-run" class="hidden" data-i18n="pause.endRun">Lauf beenden</button>
+        <button type="button" data-action="tower-give-up" id="btn-tower-give-up" class="hidden danger" data-i18n="tower.giveUp">Turm-Lauf aufgeben</button>
         <button type="button" data-action="show-settings" data-i18n="pause.settings">Einstellungen</button>
         <button type="button" data-action="show-export" data-i18n="pause.export">Spielstand exportieren</button>
         <button type="button" data-action="show-import" data-i18n="pause.import">Spielstand importieren</button>
@@ -308,6 +311,7 @@
       <header class="journal-head">
         <h1 id="worlds-title" data-i18n="worlds.title">🗺️ Weltkarte</h1>
         <p class="muted" style="flex:1;margin:0" data-i18n="worlds.subtitle">Jede Welt hat eigene Monster, einen eigenen Boss und eigenen Fortschritt. Besiege den Boss einer Welt, um die nächste freizuschalten.</p>
+        <button type="button" id="worlds-tower" class="worlds-tower" data-i18n="worlds.tower">🗼 Turm der 100 Prüfungen</button>
         <button type="button" id="worlds-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuWorlds">✕</button>
       </header>
       <div id="worlds-grid" class="worlds-grid journal-content"></div>
@@ -494,6 +498,7 @@
   <script src="js/ui/shopMenu.js"></script>
   <script src="js/ui/journalMenu.js"></script>
   <script src="js/ui/worldMenu.js"></script>
+  <script src="js/ui/towerMenu.js"></script>
   <script src="js/ui/companionMenu.js"></script>
   <script src="js/ui/craftingMenu.js"></script>
   <script src="js/ui/prestigeMenu.js"></script>

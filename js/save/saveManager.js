@@ -259,7 +259,7 @@
       try {
         this.storage.setItem(this.storageKey, JSON.stringify(this.createSnapshot()));
         this.lastSavedAt = new Date();
-        this._saveGlobal();
+        this.lastGlobalOk = this._saveGlobal(); // Turm: Rast gilt erst mit Gerätestand als gesichert
         this._emit('saved', { reason });
         return true;
       } catch (err) {
@@ -288,18 +288,39 @@
       }
     }
 
+    // true = Gerätestand steht so im Speicher (geschrieben oder unverändert), false = nicht geschrieben (Speicher voll,
+    // neueres Format liegt dort). Normales Speichern übergeht ein false (der Platz enthält dieselben Werte noch einmal);
+    // saveBoth() verlangt beides (Turm: Start, Rast).
     _saveGlobal() {
-      if (!this.storage || !this.globalKey) return;
+      if (!this.storage || !this.globalKey) return false;
+      // Erst einrechnen, was gerade im Speicher steht (zweiter Tab): Systeme mit mergeGlobal(daten) schreiben so nie Altes zurück
+      const current = this.readGlobal();
+      if (current && !(current.format > GLOBAL_FORMAT)) {
+        for (const [key, system] of this.systems) if (system.mergeGlobal) system.mergeGlobal(current.data[key] || null);
+      }
       const text = JSON.stringify({ game: this.gameId, format: GLOBAL_FORMAT, data: this._collectGlobal() });
-      if (text === this._globalText) return; // unverändert
+      // unverändert – geprüft gegen den Speicher selbst (ein zweiter Tab oder ein Fehler kann ihn geändert haben)
+      if (text === this._globalText && this.storage.getItem(this.globalKey) === text) return true;
       const stored = this.readGlobal();
-      if (stored && stored.format > GLOBAL_FORMAT) return; // von einer neueren Spielversion: nicht überschreiben
+      if (stored && stored.format > GLOBAL_FORMAT) return false; // von einer neueren Spielversion: nicht überschreiben
       try {
         this.storage.setItem(this.globalKey, text);
         this._globalText = text;
+        return true;
       } catch (err) {
-        // Speicher voll: Der Platz selbst ist gespeichert und enthält dieselben Werte noch einmal
+        return false;
       }
+    }
+
+    // Erst Gerätestand, dann Platz; gilt nur, wenn beides geschrieben ist ({ device, slot, ok }). Reihenfolge Gerät zuerst: Misslingt
+    // schon das Gerät, ist der Platz unberührt. Für Schritte, die beides brauchen (Turm: Lauf starten, Rast, Rast verlassen).
+    saveBoth(reason = 'manual') {
+      if (!this.storageKey || this.hold || this.locked || !this.storage || !this.globalKey) return { device: false, slot: false, ok: false };
+      const device = this._saveGlobal();
+      if (!device) return { device: false, slot: false, ok: false };
+      const slot = this.save(reason);
+      const ok = slot && this._saveGlobal(); // save() schreibt den Gerätestand erneut (unverändert → true)
+      return { device, slot, ok };
     }
 
     // device: Gerätestand ({ systemKey: Daten }) oder null; adopt: Werte aus dem geladenen Stand gelten für das Gerät

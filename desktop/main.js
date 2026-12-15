@@ -62,11 +62,17 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 // ---------- Hilfen ----------
+function driveFold(href) {
+  return href.replace(/^file:\/\/\/([A-Za-z]):/, (m, d) => `file:///${d.toUpperCase()}:`);
+}
+
 function isGameUrl(url) {
   try {
     const u = new URL(url);
     u.hash = '';
     u.search = '';
+    // Windows: Laufwerksbuchstabe ohne Groß-/Kleinschreibung (file:///c:/… = file:///C:/…), sonst exakt
+    if (process.platform === 'win32') return driveFold(u.href) === driveFold(GAME_URL);
     return u.href === GAME_URL;
   } catch (err) {
     return false;
@@ -138,13 +144,19 @@ function writeBackupOnce(slot, text) {
   if (typeof text !== 'string' || !text.startsWith('MBSAVE2:') || text.length > BACKUP_MAX_BYTES) return false;
   const dir = backupDir();
   const file = path.join(dir, `platz-${slot}.${PRE06_TAG}.mbsave`);
-  if (fs.existsSync(file)) return true;
+  // true nur, wenn die Datei danach nachweislich genau diesen Text enthält (vorhandene Datei wird nie überschrieben, nur verglichen).
+  // Das Spiel verlässt sich darauf, wenn die Vorsicherung nicht in den localStorage passt (slots.ensurePre06Backup → 'file').
+  if (fs.existsSync(file)) return sameText(file, text);
   fs.mkdirSync(dir, { recursive: true });
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, text, 'utf8');
-  if (fs.existsSync(file)) { fs.unlinkSync(tmp); return true; }
+  if (fs.existsSync(file)) { fs.unlinkSync(tmp); return sameText(file, text); }
   fs.renameSync(tmp, file);
-  return true;
+  return sameText(file, text);
+}
+
+function sameText(file, text) {
+  try { return fs.readFileSync(file, 'utf8') === text; } catch (err) { return false; }
 }
 
 // ---------- Fensterzustand (<userData>/fenster.json) ----------

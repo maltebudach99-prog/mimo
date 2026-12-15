@@ -6,7 +6,8 @@
 // ein Lauf in der Rast überlebt das Schließen. Jeder Lauf hat eine Lauf-ID und einen Zähler seq (+1 bei Start, Rast, Rast verlassen);
 // beide stehen auch im Gerätestand. Ein geladener Lauf lebt nur, wenn er in der Rast ist, seine ID die offene ID des Geräts ist und
 // sein seq nicht älter ist. Damit: Kopie eines Platzes / Rast-Export nach Weiterspielen oder nach dem Tod = tot, Absturz direkt nach
-// dem Start = Tod, fremdes Gerät (oder Gerätestand ohne Turm, z. B. von 0.5.1 neu geschrieben) = tot (Spez, Entscheidung offen).
+// dem Start = Tod, fremdes Gerät (oder Gerätestand ohne Turm, z. B. von 0.5.1 neu geschrieben) = tot (Entscheidung des Nutzers
+// 13.12.2026: Variante 1, streng; kein neuer Speicherschlüssel, GLOBAL_FORMAT bleibt 1).
 //
 // Speicher: Platzteil (alles unten) + Gerätestand (serializeGlobal: Versuche, lastSeen, Bestwerte, offene Lauf-ID). Beim Laden gilt
 // das Gerät, aus dem Platz kommen nur höheres lastSeen und höhere Bestwerte, bei den Versuchen das Minimum (beide vorher aufgeladen) –
@@ -33,14 +34,21 @@
   }
 
   class TowerSystem {
-    // rules: G.towerData.rules; classes: G.classes (gültige Klassen-IDs); save(reason): sofort speichern (Start, Rast, Tod)
-    // now/random nur für Tests austauschbar
-    constructor({ rules, classes, save, now, random }) {
+    // rules: G.towerData.rules; data: G.towerData (Kurve, Stufen, Bereiche – optional, für Ebenen); classes: G.classes (gültige
+    // Klassen-IDs); save(reason): sofort Platz UND Gerätestand speichern (Start, Rast, Tod) → true nur, wenn beides geschrieben ist.
+    // now (Uhrzeit), clock (monotone Spielzeit in ms) und random nur für Tests austauschbar.
+    constructor({ rules, data, classes, save, now, clock, random }) {
       this.rules = rules;
+      this.data = data || null;
       this.classes = classes || {};
       this._save = save || null;
       this.now = now || (() => Date.now());
+      this.clock = clock || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
       this.random = random || Math.random;
+      this._lastClock = this.clock();
+      this._ended = new Set();  // in diesem Tab beendete Lauf-IDs (mergeGlobal übernimmt sie nie wieder aus dem Speicher)
+      this.saved = true;       // false: letzter Start/Rast-Schritt nicht vollständig gesichert (Rast-Ansicht „Erneut versuchen“)
+      this.lastError = null;   // 'save' = Speichern misslungen, 'rollback' = auch das Zurückschreiben misslang, 'foreign' = anderer Lauf offen
       this.reset();
     }
 
@@ -218,13 +226,17 @@
 
     // ---------- Uhr und Versuche ----------
 
-    // Geschützte Zeit: nie kleiner als lastSeen (zurückgestellte Uhr lädt nichts auf, bis die echte Zeit wieder vorbei ist).
+    // Geschützte Zeit: nie kleiner als lastSeen. Liegt die Uhr dahinter (zurückgestellt), zählt die gespielte Zeit (monotone Uhr)
+    // weiter – also 1 Versuch je Spielstunde, aber keine Aufladung durch Hin- und Herstellen (lastSeen bleibt vorn).
     // Bewusst ohne Obergrenze: Eine Grenze würde lastSeen senken und zusammen mit der nextAt-Prüfung beim Zurückstellen aufladen.
+    // Grenze (hingenommen): Uhr vorstellen lädt wie echtes Warten auf (höchstens bis max).
     _time() {
-      const now = this.now();
-      const t = Math.max(now, this.lastSeen);
-      this.lastSeen = t;
-      return t;
+      const wall = this.now();
+      const mono = this.clock();
+      const played = Number.isFinite(mono) && mono > this._lastClock ? mono - this._lastClock : 0;
+      if (Number.isFinite(mono)) this._lastClock = mono; // in jedem Zweig nachführen (sonst zählt Spielzeit doppelt)
+      this.lastSeen = wall >= this.lastSeen ? wall : this.lastSeen + played;
+      return this.lastSeen;
     }
 
     // Versuche bis zur Zeit t aufladen (Kopie). Verpasste Stunden zählen, höchstens bis max.
@@ -272,9 +284,39 @@
       return this.unlocked && !this.run && !!this.classes[classId] && this.refresh() >= 1;
     }
 
-    // Verbraucht einen Versuch und speichert sofort (Schließen/Absturz danach = Tod). null = nicht möglich
+    // saveManager ruft das vor jedem Schreiben des Gerätestands auf, main.js zusätzlich vor dem Start (d = was gerade im Speicher steht). Ein zweiter Tab schreibt so
+    // nie alte Werte zurück: Versuche = Minimum, lastSeen/Bestwerte = Maximum. Lauf-ID: Hat dieser Tab selbst einen Lauf, gilt
+    // seine; sonst bleibt die offene ID des Speichers stehen (Lauf in einem anderen Tab/Platz) – außer dieser Tab hat sie beendet.
+    mergeGlobal(d) {
+      if (!isObject(d) || this._rollingBack) return; // Zurückrollen nach misslungenem Start: eigener Stand gilt
+      const mine = { runId: this.runId, runSeq: this.runSeq };
+      this.applyGlobal(Object.assign({}, d, { runId: mine.runId, runSeq: mine.runSeq }));
+      const devId = typeof d.runId === 'string' && RUN_ID.test(d.runId) ? d.runId : null;
+      const devSeq = Number.isInteger(d.runSeq) && d.runSeq >= 0 ? d.runSeq : 0;
+      if (this.run || (mine.runId && mine.runId === devId)) {
+        this.runId = mine.runId;
+        this.runSeq = Math.max(mine.runSeq, mine.runId && devId === mine.runId ? devSeq : 0);
+      } else {
+        // ohne eigenen Lauf spiegelt runId nur den Speicher (eine selbst beendete ID nie wieder)
+        const open = devId && !this._ended.has(devId);
+        this.runId = open ? devId : null;
+        this.runSeq = open ? devSeq : 0;
+      }
+    }
+
+    // Verbraucht einen Versuch und speichert sofort Gerät + Platz (Schließen/Absturz danach = Tod). null = nicht möglich;
+    // misslingt das Speichern, wird alles zurückgenommen (lastError 'save'; 'rollback', wenn auch das Zurückschreiben misslang –
+    // dann ist der Versuch im Gerät womöglich verbraucht, ein Lauf liegt aber nirgends).
     startRun({ classId, level, tier }) {
+      this.lastError = null;
+      this.failedRunId = null;
       if (!this.canStart(classId)) return null;
+      const before = {
+        attempts: { left: this.attempts.left, nextAt: this.attempts.nextAt },
+        runId: this.runId,
+        runSeq: this.runSeq,
+        stats: Object.assign({}, this.stats),
+      };
       const t = this.lastSeen;
       const { max, rechargeMs } = this.rules.attempts;
       if (this.attempts.left >= max) this.attempts.nextAt = t + rechargeMs;
@@ -295,14 +337,30 @@
       this.runId = id;
       this.runSeq = 1;
       this.stats.runs += 1;
-      this._persist();
-      return this.run;
+      if (this._persist()) return this.run;
+      this.run = null;
+      this.attempts = before.attempts;
+      this.runId = before.runId;
+      this.runSeq = before.runSeq;
+      this.stats = before.stats;
+      this._ended.add(id);
+      this.failedRunId = id; // main.js prüft damit, ob der Gerätestand den Start trotzdem enthält
+      this._rollingBack = true;
+      try {
+        this.lastError = this._persist() ? 'save' : 'rollback';
+      } finally {
+        this._rollingBack = false;
+      }
+      this.saved = true;
+      return null;
     }
 
+    // seq +1 und speichern. Misslingt es, bleibt das neue seq im Speicher (nie dasselbe seq mit anderem Inhalt) – jede halb
+    // geschriebene Kopie ist dann älter als der nächste Versuch.
     _bump() {
       this.run.seq += 1;
       this.runSeq = this.run.seq;
-      this._persist();
+      return this._persist();
     }
 
     // Ebene geschafft (nur die nächste). 'rest' = Rast möglich (nach einem Boss), 'done' = alle Ebenen geschafft (Lauf endet), sonst 'next'
@@ -321,21 +379,40 @@
       return floor % r.rest.everyFloors === 0 ? 'rest' : 'next';
     }
 
-    // Rast nach einem Boss: sauber speichern, Schließen ist ab jetzt kein Tod
+    // Rast nach einem Boss: sauber speichern, Schließen ist ab jetzt kein Tod – aber nur, wenn Platz UND Gerät geschrieben sind.
+    // Rückgabe: 'saved' | 'unsaved' (in der Rast, noch nicht gesichert → resave()) | false (keine Rast möglich)
     rest() {
       const run = this.run;
       if (!run || run.resting || run.floor < 1 || run.floor % this.rules.rest.everyFloors !== 0) return false;
       run.resting = true;
-      this._bump();
-      return true;
+      this.saved = this._bump();
+      return this.saved ? 'saved' : 'unsaved';
     }
 
-    // Weiter in die nächste Ebene: ab jetzt wieder Schließen = Tod; ältere Kopien des Laufs (gleiche ID, kleineres seq) sind tot
+    // „Erneut versuchen“ in der Rast (immer mit neuem seq). true = jetzt gesichert
+    resave() {
+      if (!this.run || !this.run.resting) return false;
+      this.saved = this._bump();
+      return this.saved;
+    }
+
+    // Ein normales Speichern (Autosave) ist gelungen: auch die Rast steht damit im Platz und im Gerät
+    markSaved() {
+      if (this.run && this.run.resting) this.saved = true;
+    }
+
+    // Weiter in die nächste Ebene: ab jetzt wieder Schließen = Tod; ältere Kopien des Laufs (gleiche ID, kleineres seq) sind tot.
+    // Misslingt das Speichern, bleibt der Lauf in der Rast (mit noch neuerem seq, erneut gespeichert) → false
     leaveRest() {
       if (!this.run || !this.run.resting) return false;
       this.run.resting = false;
-      this._bump();
-      return true;
+      if (this._bump()) {
+        this.saved = true;
+        return true;
+      }
+      this.run.resting = true;
+      this.saved = this._bump();
+      return false;
     }
 
     // Tod im Lauf (Siegel und Beute bleiben)
@@ -370,6 +447,7 @@
         if (!old || old.floor < run.floor) byClass[run.tier] = { floor: run.floor, at: this.now() };
       }
       if (death) this.stats.deaths += 1;
+      this._ended.add(run.id); // nie wieder aus dem Speicher übernehmen (mergeGlobal)
       if (run.id === this.runId) {
         this.runId = null;
         this.runSeq = 0;
@@ -378,7 +456,117 @@
     }
 
     _persist() {
-      if (this._save) this._save('tower');
+      return this._save ? !!this._save('tower') : true;
+    }
+
+    // ---------- Kurve (docs/turm.md 6b, Werte in G.towerData.curve) – ohne Obergrenze bei n = 100 ----------
+    // H(n)/D(n) enthalten G.balance (enemyHp/enemyDamage), Welt-Leben und normalDamageFactor schon: nicht noch einmal einrechnen.
+
+    hpAt(n) {
+      const c = this.data.curve.hp;
+      return c.base * Math.exp(c.growth * (n - 1));
+    }
+
+    damageAt(n) {
+      const c = this.data.curve.damage;
+      return c.base * Math.exp(c.growth * (n - 1));
+    }
+
+    // Bereich (1 …) einer Ebene; über Ebene 100 hinaus zählt die Kurve weiter, die Daten des letzten Bereichs gelten
+    zoneNumber(n) {
+      return Math.floor((n - 1) / this.rules.floorsPerZone) + 1;
+    }
+
+    zoneOf(n) {
+      const zones = this.data.zones;
+      return zones[Math.min(zones.length, this.zoneNumber(n)) - 1];
+    }
+
+    // Boss-Leben (absolut): (hpBase + hpPerZone·(b−1)) · H(10·b) · Rollenfaktor
+    bossHpAt(b, role) {
+      const c = this.data.curve.boss;
+      return (c.hpBase + c.hpPerZone * (b - 1)) * this.hpAt(this.rules.floorsPerZone * b) * (role || 1);
+    }
+
+    budgetAt(n) {
+      const c = this.data.curve.budget;
+      const k = n - 1;
+      return c.base + c.linear * k + c.quadratic * k * k;
+    }
+
+    eliteAt(n) {
+      const c = this.data.curve.elite;
+      return c.start + (c.end - c.start) * Math.min(1, Math.max(0, (n - 1) / (this.rules.floors - 1)));
+    }
+
+    isBossFloor(n) {
+      return n % this.rules.floorsPerZone === 0;
+    }
+
+    isMiniBossFloor(n) {
+      return n % this.rules.floorsPerZone === this.rules.floorsPerZone / 2;
+    }
+
+    difficulty(tier) {
+      const list = this.data.difficulties;
+      return list.find((d) => d.id === tier) || list[0];
+    }
+
+    // Plan einer Ebene für waves.enterFloors (Spawnen, Schübe, Skalierung). waves: WaveSystem (scalingFor mit Ankerwelt, composeFrom).
+    // Gegner, Mini-Bosse und Bosse sind vorerst aus den Welten geliehen (zones[].borrowed, bis T3/T4).
+    planFloor(n, waves) {
+      const c = this.data.curve;
+      const f = this.rules.floor;
+      const zone = this.zoneOf(n);
+      const b = zone.borrowed;
+      const tier = this.difficulty(this.run ? this.run.tier : 1);
+      const boss = this.isBossFloor(n) ? b.boss : null;
+      const miniboss = !boss && this.isMiniBossFloor(n) ? b.miniboss : null;
+      const spawnWave = c.anchor.wave + n - 1;
+      // Grundlage: Sturmgipfel an der entsprechenden Welle (Tempo, Belohnung, Seltenheit, Entfesselte); Leben/Schaden aus der Kurve
+      const s = waves.scalingFor(spawnWave, G.worldData.byId[c.anchor.world]);
+      const H = this.hpAt(n) * tier.hp;
+      const D = this.damageAt(n) * tier.damage;
+      s.hpMult = H;
+      s.damageMult = D;
+      if (boss) {
+        s.bossHpMult = (this.bossHpAt(this.zoneNumber(n), b.bossRole) * tier.hp) / G.enemies[boss].hp;
+        s.bossDamageMult = (D / c.boss.damageDivisor) * (b.bossDamage || 1);
+      } else {
+        s.bossHpMult = H * c.miniboss.hpFactor;
+        s.bossDamageMult = D / c.miniboss.damageDivisor;
+      }
+      s.itemLevel = c.itemLevel.base + c.itemLevel.perFloor * n + (tier.ilvl || 0);
+      s.affixBlocked = !!miniboss;
+      s.affixBossWave = !!boss;
+      let budget = this.budgetAt(n);
+      if (boss) budget *= c.budget.bossFactor;
+      else if (miniboss) budget *= c.budget.miniBossFactor;
+      const pick = (ids) => ids.map((id) => G.enemies[id]).filter((d) => d && d.spawn && d.spawn.threat);
+      const enemies = waves.composeFrom(budget, pick(b.enemies), this.eliteAt(n), pick(b.elites));
+      // Schübe: Anteile aus den Daten, der letzte Schub bekommt den Rest
+      const shares = boss || miniboss ? f.pushesBoss : f.pushes;
+      const pushes = [];
+      let at = 0;
+      for (let k = 0; k < shares.length; k++) {
+        const end = k === shares.length - 1 ? enemies.length : Math.min(enemies.length, at + Math.round(enemies.length * shares[k]));
+        pushes.push(enemies.slice(at, end));
+        at = end;
+      }
+      return {
+        floor: n,
+        zone,
+        scaling: s,
+        boss,
+        miniboss,
+        pushes,
+        spawnWave,
+        maxAlive: f.maxAlive,
+        nextPushAt: f.nextPushAt,
+        markAt: f.markAt,
+        targetSec: boss ? f.bossTargetSec : f.targetSec,
+        overtime: f.overtime,
+      };
     }
   }
 

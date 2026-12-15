@@ -22,7 +22,10 @@
 
   class SaveMenu {
     // mastery (optional): Klassen-Meisterschaft – „Lauf beenden“ und Häkchen „Auch Meisterschaft löschen“
-    constructor({ saveManager, loop, input, playStats, settings, canOpenSettings, onSettingsChanged, mastery, onEndRun, onToTitle }) {
+    // tower (optional, 0.6): { lock(kind) → Sperrtext oder null ('import' | 'reset'), inFloor() → true in einer Turm-Ebene,
+    // onGiveUp() → Aufgeben (Rückfrage hier), quitNote() → Zusatzsatz „zählt als Niederlage“ für Beenden/Zum Titel }
+    constructor({ saveManager, loop, input, playStats, settings, canOpenSettings, onSettingsChanged, mastery, onEndRun, onToTitle, tower }) {
+      this.tower = tower || null;
       this.mastery = mastery || null;
       this.onEndRun = onEndRun || null;
       this.onToTitle = onToTitle || null;
@@ -43,6 +46,7 @@
       this.importError = document.getElementById('import-error');
       this.restoreButton = document.getElementById('btn-restore');
       this.endRunButton = document.getElementById('btn-end-run');
+      this.giveUpButton = document.getElementById('btn-tower-give-up');
       this.isOpen = false;
 
       this.root.addEventListener('click', (e) => {
@@ -175,7 +179,9 @@
         G.t('save.info', { time: this.playStats.formatPlayTime(), saved: formatTime(this.save.lastSavedAt) }) +
         (G.VERSION ? G.t('save.infoVersion', { version: G.VERSION }) : '');
       this.restoreButton.classList.toggle('hidden', !this.save.hasBackup());
-      this.endRunButton.classList.toggle('hidden', !(this.mastery && this.mastery.run));
+      const inFloor = !!(this.tower && this.tower.inFloor());
+      this.endRunButton.classList.toggle('hidden', inFloor || !(this.mastery && this.mastery.run));
+      this.giveUpButton.classList.toggle('hidden', !inFloor);
     }
 
     _onKeyDown(e) {
@@ -212,6 +218,7 @@
           this.showView('export');
           break;
         case 'show-import':
+          if (this._locked('import')) break;
           this.showView('import');
           break;
         case 'back':
@@ -225,12 +232,15 @@
           G.toast(G.t('save.downloading'), 'success');
           break;
         case 'do-import':
+          if (this._locked('import')) break;
           await this._import(this.importText.value);
           break;
         case 'restore-backup':
+          if (this._locked('import')) break;
           await this._restoreBackup();
           break;
         case 'reset':
+          if (this._locked('reset')) break;
           await this._reset();
           break;
         case 'to-title':
@@ -239,16 +249,32 @@
         case 'end-run':
           await this._endRun();
           break;
+        case 'tower-give-up':
+          if (this.tower && this.tower.inFloor()) {
+            const ok = await G.confirmDialog({ title: G.t('tower.giveUpTitle'), text: G.t('tower.giveUpText'), confirmLabel: G.t('tower.giveUpOk') });
+            if (ok && this.tower.inFloor()) {
+              this.close();
+              this.tower.onGiveUp();
+            }
+          }
+          break;
         case 'fullscreen': // Knöpfe nur in der Desktop-Version sichtbar (data-platform)
           if (G.desktop) G.desktop.toggleFullscreen();
           break;
         case 'quit':
-          if (G.desktop) await G.desktop.confirmQuit(() => this.save.save('close'));
+          if (G.desktop) await G.desktop.confirmQuit(() => this.save.save('close'), this.tower ? this.tower.quitNote() : '');
           break;
         case 'create-shortcuts': // Einstellungen, nur Desktop-Version
           if (G.desktop) G.desktop.createShortcuts();
           break;
       }
+    }
+
+    // Turm: gesperrt? Dann Hinweis und true
+    _locked(kind) {
+      const why = this.tower ? this.tower.lock(kind) : null;
+      if (why) G.toast(why, 'info', 3500);
+      return !!why;
     }
 
     async _copyExport() {

@@ -1,13 +1,18 @@
 // Turm der 100 Prüfungen (0.6) – nur Werte, keine Logik (Logik: js/systems/tower.js).
-// Weitere Blöcke (curve, zones …) folgen in T1 Teil 2 / T5 / T6.
+// Weitere Blöcke folgen in T5 / T6.
 //
 // rules  Grundregeln des Turms (keine Texte)
 //   floors / floorsPerZone / tiers   Ebenen gesamt, Ebenen je Bereich (letzte = Boss), Schwierigkeitsstufen I–III
 //   attempts   Versuche: max und Aufladung (1 je Stunde, Verbrauch beim Start)
 //   rest       Rast nach jedem Boss (Ebene 10, 20 … 90)
 //   unlock     Turm öffnet nach dem ersten Sieg über den Boss (progression.bossKills)
-//   floor      Sollzeit je Ebene in Sekunden (normal / Boss)
+//   floor      Sollzeit je Ebene in Sekunden (normal / Boss); pushes/pushesBoss Anteile der Gegner je Schub,
+//              nextPushAt nächster Schub bei höchstens so vielen Lebenden, markAt Markierung der letzten Gegner,
+//              overtime Überzeit (nach afterFactor·Sollzeit alle everySec Sekunden +step), transitionSec, maxAlive
 //   run        Obergrenze je Verbrauchsgut im Lauf (Prüfung beim Laden)
+// curve        Formel-Parameter der Ebenen-Kurve (docs/turm.md 6b): H(n)=base·e^(growth·(n−1)), D(n) ebenso, Boss, Budget, Elite
+// difficulties Schwierigkeitsstufen I–III (Aufschläge auf Leben/Schaden, Siegel-Faktor, Gegenstandsstufe)
+// zones        10 Bereiche (Namen als Getter über Schlüssel tower.zone.<id>.name); borrowed = geliehene Arena/Gegner/Bosse bis T3/T4
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -19,18 +24,80 @@
     attempts: { max: 3, rechargeMs: 3600000 },
     rest: { everyFloors: 10 },
     unlock: { bossId: 'aeryx' },
-    floor: { targetSec: 45, bossTargetSec: 100 },
+    floor: {
+      targetSec: 45, bossTargetSec: 100,
+      pushes: [0.45, 0.35, 0.2], pushesBoss: [0.6, 0.4],
+      nextPushAt: 6, markAt: 3,
+      overtime: { afterFactor: 2, everySec: 15, step: 0.1 },
+      transitionSec: 5, maxAlive: 40,
+    },
     run: { maxConsumableStack: 99 },
   };
+
+  // Kurve (docs/turm.md 6b): nur Formel-Parameter, ohne Obergrenze bei n = 100.
+  const curve = {
+    anchor: { world: 'storm', wave: 13 },
+    hp: { base: 17.3, growth: 0.02698 },
+    damage: { base: 9.2, growth: 0.01227 },
+    boss: { hpBase: 2000, hpPerZone: 194, damageDivisor: 1.25 },
+    miniboss: { hpFactor: 0.6, damageDivisor: 1.25 },
+    budget: { base: 50, linear: 0.7, quadratic: 0.002, bossFactor: 0.3, miniBossFactor: 0.6 },
+    elite: { start: 0.05, end: 0.20 },
+    itemLevel: { base: 30, perFloor: 1 },
+  };
+
+  // Schwierigkeitsstufen: Stufe II/III erst in T6 wählbar.
+  const difficulties = [
+    { id: 1, hp: 1, damage: 1, seals: 1, ilvl: 0, selectable: true },
+    { id: 2, hp: 13, damage: 3.3, seals: 1.5, ilvl: 30, selectable: false },
+    { id: 3, hp: 169, damage: 10.9, seals: 3, ilvl: 90, selectable: false },
+  ];
+
+  // Bereiche (Namen: Schlüssel tower.zone.<id>.name). borrowed = geliehene Arena/Gegner, bis eigene Räume und Gegner
+  // in T3/T4 entstehen.
+  const zones = [
+    { id: 'glut', get name() { return G.t('tower.zone.glut.name'); }, rune: '♨', color: '#7d6a5a', // Halle der Glut – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'volcano', enemies: ['fireImp', 'goblin', 'skeletonWarrior', 'hellhound', 'orcBrute', 'fireDemon'],
+        elites: ['deathKnight'], miniboss: 'orcWarlord', boss: 'demonDragon', bossRole: 0.85, bossDamage: 0.9 } },
+    { id: 'flut', get name() { return G.t('tower.zone.flut.name'); }, rune: '≈', color: '#4fa8a0', // Flutsaal – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'crystal', enemies: ['slime', 'giantRat', 'poisonSpider', 'frostWitch', 'harpy', 'iceGolem'],
+        elites: [], miniboss: 'spiderQueen', boss: 'crystalWarden', bossRole: 0.9, bossDamage: 0.95 } },
+    { id: 'wurzel', get name() { return G.t('tower.zone.wurzel.name'); }, rune: '⌘', color: '#4f6b3a', // Wurzelgewölbe – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'forest', enemies: ['slime', 'goblin', 'goblinArcher', 'poisonSpider', 'orcBrute', 'minotaur'],
+        elites: ['deathKnight'], miniboss: 'giantTroll', boss: 'forestSpirit', bossRole: 0.95, bossDamage: 1.0 } },
+    { id: 'donner', get name() { return G.t('tower.zone.donner.name'); }, rune: 'ϟ', color: '#3e4a8c', // Donnersaal – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'storm', enemies: ['sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem'],
+        elites: ['thunderCloud'], miniboss: 'cycloneWarden', boss: 'aeryx', bossRole: 1.0, bossDamage: 1.0 } },
+    { id: 'nacht', get name() { return G.t('tower.zone.nacht.name'); }, rune: '☾', color: '#8fa0c8', // Nachtgewölbe – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'shadow', enemies: ['skeletonWarrior', 'zombie', 'shadowWolf', 'skeletonArcher', 'darkMage', 'vampire'],
+        elites: ['shadowAssassin', 'voidPriest'], miniboss: 'orcWarlord', boss: 'boneKing', bossRole: 1.0, bossDamage: 1.05 } },
+    { id: 'frost', get name() { return G.t('tower.zone.frost.name'); }, rune: '❄', color: '#cfe6f5', // Frosthalle – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'ice', enemies: ['zombie', 'shadowWolf', 'goblinArcher', 'frostWitch', 'iceGolem'],
+        elites: [], miniboss: 'giantTroll', boss: 'frostGiant', bossRole: 1.05, bossDamage: 1.1 } },
+    { id: 'sporen', get name() { return G.t('tower.zone.sporen.name'); }, rune: '✿', color: '#3d5a1e', // Sporenkeller – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'forest', enemies: ['slime', 'giantRat', 'bloodBat', 'zombie', 'poisonSpider', 'necromancer'],
+        elites: ['voidPriest'], miniboss: 'spiderQueen', boss: 'boneKing', bossRole: 1.05, bossDamage: 1.15 } },
+    { id: 'sonne', get name() { return G.t('tower.zone.sonne.name'); }, rune: '☀', color: '#a89f86', // Sonnenempore – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'crystal', enemies: ['windSpirit', 'harpy', 'stormHarpy', 'skeletonArcher', 'frostWitch'],
+        elites: ['deathKnight'], miniboss: 'stormSmith', boss: 'crystalWarden', bossRole: 1.1, bossDamage: 1.15 } },
+    { id: 'zahnrad', get name() { return G.t('tower.zone.zahnrad.name'); }, rune: '⚙', color: '#8a7a3e', // Zahnradsaal – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'storm', enemies: ['sparkImp', 'goblin', 'goblinArcher', 'orcBrute', 'iceGolem', 'stormGolem'],
+        elites: ['thunderCloud', 'deathKnight'], miniboss: 'stormSmith', boss: 'demonDragon', bossRole: 1.1, bossDamage: 1.2 } },
+    { id: 'risse', get name() { return G.t('tower.zone.risse.name'); }, rune: '✧', color: '#e6d8ff', // Saal der Risse – geliehen bis T3/T4
+      borrowed: { until: 'T3/T4', arena: 'mimo', enemies: ['slime', 'fireImp', 'windSpirit', 'shadowWolf', 'hellhound', 'darkMage', 'necromancer'],
+        elites: ['shadowAssassin', 'voidPriest'], miniboss: 'cycloneWarden', boss: 'mimoGuardian', bossRole: 1.15, bossDamage: 1.3 } },
+  ];
 
   function deepFreeze(obj) {
     Object.freeze(obj);
     for (const key of Object.keys(obj)) {
-      const v = obj[key];
+      const desc = Object.getOwnPropertyDescriptor(obj, key);
+      if (!('value' in desc)) continue; // Getter (Namen über G.t) nicht beim Laden aufrufen
+      const v = desc.value;
       if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v);
     }
     return obj;
   }
 
-  G.towerData = deepFreeze({ rules });
+  G.towerData = deepFreeze({ rules, curve, difficulties, zones });
 })();

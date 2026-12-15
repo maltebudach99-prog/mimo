@@ -574,3 +574,112 @@ docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: T1 Teil 2). Beri
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Etappe T1 Teil 1 – fertig (Commit 277cd0b, 13.12.2026) – vom Berater geprüft
+
+**Geprüft:** Code von Turm-Logik, Vorsicherung, Migration und Desktop-Datei gelesen; `tower,save,slots,release` selbst wiederholt: 107/107.
+Lauf-Regeln zusätzlich mit einem eigenen Skript durchgespielt. Desktop-Probe, Gegenprobe mit 0.5.1 und die übrigen Testseiten nicht wiederholt.
+
+**Befund** (1, 3 und 4 standen nicht im Bericht):
+1. **Zweiter Platz tötet die Rast still:** Platz 1 in der Rast, in Platz 2 einen Lauf starten → `canStart` erlaubt es, die Geräte-ID wird
+   überschrieben, der Lauf in Platz 1 ist beim nächsten Laden tot (nachgestellt). Die Regel „nur ein Lauf gleichzeitig“ stimmt, es fehlt die Rückfrage.
+2. **Uhr ein Jahr vor und zurück:** ein Jahr lang lädt kein Versuch auf (nachgestellt; auch nach 30 Tagen nichts). Milderung ohne Lücke:
+   Liegt die Uhr hinter `lastSeen`, zählt die **gespielte Zeit** (monotone Uhr) weiter, also 1 Versuch je echter Spielstunde. `lastSeen` nie senken.
+3. **Desktop, Speicher voll:** `ensurePre06Backup` bricht mit `failed` ab, bevor die Desktop-Datei geschrieben wird – genau dann, wenn sie gebraucht wird.
+4. **`_saveGlobal` schluckt Fehler:** `save()` meldet Erfolg, obwohl die Lauf-ID nicht im Gerätestand steht → die Rast gilt beim Laden als Tod.
+   Den Rückgabewert von `save` zu prüfen reicht also nicht.
+5. Aus dem Bericht bestätigt: „Abbrechen“ im Dialog „Speicher voll“ speichert trotzdem; Start/Rast prüfen das Speichern nicht;
+   `isGameUrl` unterscheidet `c:` und `C:`.
+
+**Zweitberater (getrennt): einverstanden mit Einschränkung.** „Abbrechen“ und Rückgabewerte vor Teil 2 beheben. Lauf-ID: streng bleiben, dazu
+`GLOBAL_FORMAT = 2`, damit 0.5.1 den Gerätestand nicht mehr überschreibt. Uhr: `lastSeen` zurücksetzen, wenn es mehr als 7 Tage vorgeht.
+
+**Berater dazu:** `GLOBAL_FORMAT = 2` nicht: 0.5.1 könnte dann Einstellungen und Rangliste nicht mehr im Gerätestand speichern (Beschluss
+turm.md 6i: bleibt 1). 7-Tage-Rücksetzung nicht: Uhr wiederholt 8 Tage vor und zurück ergäbe immer wieder volle Versuche.
+
+**Lauf-ID – Empfehlung des Beraters: Variante 1 (streng, wie eingebaut).** Betroffen ist nur ein Lauf in der Rast, und nur wenn jemand von 0.6
+zurück in 0.5.1 geht oder den PC wechselt. Dafür lohnt kein zweiter Speicherweg (Variante 3). Variante 2 öffnet das Wiederbeleben.
+Dafür klarer Hinweistext in der Rast. **Entscheidung des Nutzers (13.12.2026): Variante 1.**
+
+### Prompt Etappe T1 Teil 2 (in VS Code nach /clear einfügen – freigegeben)
+```text
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md den Abschnitt „Etappe T1 Teil 1 – fertig“, sonst nichts
+auf Vorrat. Dazu gezielt docs/turm.md 6a, 6b und 6h. Weitere Dateien nur gezielt.
+
+Entscheidung Lauf-ID: Variante 1, streng wie eingebaut. Kein neuer Speicherschlüssel, GLOBAL_FORMAT bleibt 1. Trage das in turm.md 6a/6i und
+in den Kommentar von js/systems/tower.js ein („Entscheidung offen“ entfernen).
+
+Etappe T1 Teil 2: Der Turm wird spielbar, mit Kurve, Ebenen mit geliehenen Gegnern, Übersicht und Rast.
+
+0. Nacharbeiten Teil 1 (zuerst, mit Tests):
+   a) „Speicher voll“ mit „Abbrechen“ oder Esc: nichts schreiben, zurück zum Titel. Text der Rückfrage anpassen. Gilt für beide Vorsicherungen.
+   b) Desktop: Passt die Vorsicherung nicht in den localStorage, trotzdem platz-N.vor-0.6.mbsave aus dem Rohtext schreiben. Liegt die Datei
+      danach nachweislich mit genau diesem Stand, darf normal weitergespielt werden; sonst bleibt es bei der Rückfrage.
+   c) Start, Rast und Rast verlassen gelten nur, wenn Platz UND Gerätestand gespeichert sind. _saveGlobal schluckt Fehler heute still, also
+      Erfolg zurückmelden. Start misslungen = vollständig zurückgerollt, kein Versuch weg, Meldung. Rast misslungen = Meldung „noch nicht
+      gesichert“ mit „Erneut versuchen“. Auch halbe Fälle testen (Platz geschrieben, Gerätestand nicht).
+   d) Offener Lauf in einem anderen Platz: Vor dem Start nachsehen, ob ein anderer Platz den offenen Lauf (runId) in der Rast enthält. Wenn ja,
+      Rückfrage mit Platznummer und Ebene („Dieser Lauf endet dann“). Heute stirbt er ohne Warnung. Liegt er in keinem Platz mehr: keine Frage.
+   e) Uhr: Liegt die Uhr hinter lastSeen, zählt die gespielte Zeit (monotone Uhr, in Tests austauschbar) weiter, also 1 Versuch je
+      Spielstunde. lastSeen nie senken, keine Aufladung durch Hin- und Herstellen.
+   f) desktop/main.js isGameUrl: unter Windows Groß-/Kleinschreibung des Laufwerks ignorieren.
+
+1. Kurve in js/data/tower.js (curve) nach 6b: H(n), D(n), Boss-Leben, Budget, Elite-Anteil, ohne Klammer auf n ≤ 100. Ein Aufschlag je Stufe
+   als Parameter, Stufe II/III noch nicht wählbar (T6). G.balance nicht doppelt einrechnen. Prüfe die Tabelle aus 6b im Test.
+
+2. Ebenen: vorhandene Systeme nutzen (enemySystem, Spawnlogik und Zusammensetzung aus waves.js, affixes), kein zweites Gegner- oder
+   Wellensystem. Lies die Andockpunkte und leg den Plan vor dem Bau dem code-pruefer vor.
+   - Gegner, Mini-Bosse (Ebene 5, 15 …) und Bosse (Ebene 10, 20 …) vorerst aus bestehenden Welten geliehen, je Bereich in den Daten
+     festgelegt und als „geliehen bis T3/T4“ markiert. Arena vorerst aus einer vorhandenen Welt (T2 baut die Räume).
+   - Ebene geschafft = alle besiegt, 2–3 Schübe, höchstens 40 gleichzeitig. Ab 3 Restgegnern markieren, nach 2× Sollzeit alle 15 s +10 %
+     Tempo/Schaden. 5 s Übergang, Heilung wie zwischen zwei Wellen. „1× pro Welle“-Talente gelten je Ebene. Rast heilt voll.
+   - Das Hauptspiel bleibt unberührt: Welt, Welle, Bestwelle, höchste Welle, Rangliste, Wellen-Prämien und Wellen-Quests. Geliehene Bosse
+     zählen NICHT für bossKills, Welt-Freischaltung, Talentpunkte, Begleiter und Rezepte. XP und Beute wie im Hauptspiel. Nach dem Lauf
+     geht es dort weiter, wo man war, mit Countdown.
+   - Legendäre und MIMO-Beute am Boden geht bei Ebenenwechsel, Tod und Verlassen nie verloren.
+
+3. Lauf-Regeln anschließen: Tod im Turm zeigt ein eigenes Ergebnis (Ebene, Bestwert, Versuche) statt der Niederlage im Hauptspiel. In einer Ebene
+   gesperrt: Weltwechsel, Klassenwechsel, Prestige, Ausrüstung, Talente, Begleiter, Crafting, Shop, Import und Zurücksetzen. In der Rast
+   erlaubt: Ausrüstung, Talente, Begleiter, Crafting, Shop und Rückkehr ins Hauptspiel; Prestige bleibt gesperrt. Fortsetzen nur mit der Klasse
+   des Laufs. Aufgeben in der Pause = Tod mit Rückfrage. „Spiel beenden“ und „Zum Titel“ sagen in einer Ebene „zählt als Niederlage“.
+   Nach 3: Tests grün, Zwischen-Commit.
+
+4. Übersicht nach 6h (js/ui/towerMenu.js, Overlay in menus): 100 Ebenen, Bestwert, Versuche mit Restzeit, Lauf starten/fortsetzen mit
+   Rückfrage. Keine Platzhalter: Turmhändler, Siegel, Boss-Porträts und Schwierigkeitsstufen erst zeigen, wenn es sie gibt (T4–T6).
+   Bestwert je Klasse darf schon stehen. Zugang über Weltkarte und Menü-Übersicht, vor Aeryx gesperrt mit Hinweis, einmalige Meldung bei
+   Freischaltung. Bereichsnamen aus turm.md Teil C, vorher je Name eine kurze Websuche; Treffer melden statt umbenennen.
+   Rast-Ansicht: „Gesichert. Du kannst das Spiel jetzt schließen“, dazu der Hinweis, dass der Lauf an diesen PC gebunden ist und auf einem
+   anderen PC oder nach dem Spielen mit Version 0.5.1 endet. Tastatur, Controller, Touch und schmales Fenster bedienbar, alle Texte über G.t.
+
+5. Tests: tower.test.html erweitern: Punkte 0a–e, Kurve stetig, Ebene 1 → 10 → Rast → 11, Tod, Aufgeben, Schließen in Ebene/Rast, Platz
+   kopieren, „Hauptspiel unberührt“ (Vorher/Nachher-Vergleich der Slices), geliehener Aeryx zählt nicht, Beute bleibt. Leistung: 40 Gegner im
+   Turm, Zeichenzeit ≤ 12 ms. Speicherformat bleibt 21; braucht es doch ein neues Feld, erst melden.
+
+6. Kurze Bot-Probe (Ausgaben/messung/bot-0.6): ein Profil direkt nach Aeryx und Magier 117, je Wand-Ebene und Dauer je Ebene. Nur messen und
+   melden, keine Werte ändern (T7). Geht der Bot nicht mit wenig Aufwand im Turm, sag das und lass es.
+
+7. Bilder nach Ausgaben/turm-t1/: Übersicht, Ebene mit vielen Gegnern, Rast, Ergebnis; 16:9, mindestens 960×540, dazu Übersicht schmal.
+   Selbst ansehen, bevor du berichtest.
+
+8. Teststand für mich: Ausgaben/teststand-0.6-turm.mbsave (Aeryx besiegt, starker Magier, 3 Versuche), geprüft in einem Wegwerf-Profil.
+   patch/0.6 weiter nur über „MIMO 0.6 Test“, nie mit %APPDATA%\MIMO.
+
+Nicht in Teil 2: eigene Räume, eigene Gegner und Bosse, Siegel, Turmshop, Erstsieg-Belohnungen, Schwierigkeitsstufen.
+
+Team:
+- Hauptsitzung (Projektleitung): Punkte 0, 2, 3, 4, Bot-Probe, Bilder, Zusammenfassung, Commits.
+- daten-designer: Punkt 1 und die geliehenen Gegner je Bereich in js/data/tower.js.
+- balance-analyst: Kurve gegen 6b prüfen, Bot-Probe auswerten.
+- speicher-waechter: Punkt 0 und 3 vor dem Bau und danach (Pflicht, Muss-Funde beheben).
+- code-pruefer: Plan zu 2, danach jede Code-Änderung.
+- art-director: Übersicht und Rast an den Bildern prüfen, Websuche zu den Bereichsnamen.
+- redakteur: alle Texte, Patchnotes unter „Neu“ (nur was wirklich drin ist, wortgleich in CHANGELOG.md und patchnotes.js).
+- tester: -Only tower,save,release,slots,title,worlds,quests,mastery,game,patchnotes,i18n und weitere betroffene Seiten.
+- Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T1 Teil 2: Turm spielbar (Kurve, Ebenen, Übersicht, Rast)",
+docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: mein Spieltest, dann A-Probe). Bericht mit Tabelle Fall → erwartet → Ergebnis,
+den Bildpfaden und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

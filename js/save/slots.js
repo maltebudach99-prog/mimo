@@ -126,7 +126,9 @@
     // pre06Key ablegen, danach nie überschreiben oder rotieren (belegter Schlüssel = erledigt; die alte 0.4-Sicherung bleibt unberührt).
     // Kein Merker nötig: Nach dem ersten Schreiben hat der Platz Format 21. Grenze: Spielt man danach wieder mit 0.5.1 in diesem Platz,
     // schützt den neuen Stand nur noch die normale Sicherung des Platzes.
-    // 'done' = angelegt, 'none' = nicht nötig/schon vorhanden, 'failed' = Speicher voll (nichts schreiben, Nutzer fragen)
+    // 'done' = angelegt, 'none' = nicht nötig/schon vorhanden, 'failed' = Speicher voll (nichts schreiben, Nutzer fragen),
+    // 'file' = Speicher voll, aber die Desktop-Datei platz-N.vor-0.6.mbsave liegt nachweislich mit genau diesem Stand vor
+    // (onPre06 liefert true nur dann) → weiterspielen wie bei 'none'
     ensurePre06Backup(slot) {
       const k = this.keys(slot);
       if (!this.storage || !k.pre06Key) return 'none';
@@ -137,7 +139,11 @@
           try {
             this.storage.setItem(k.pre06Key, raw);
           } catch (err) {
-            return 'failed';
+            let onFile = false;
+            if (this.onPre06) {
+              try { onFile = this.onPre06(slot, this._exportRaw(raw)) === true; } catch (e) { onFile = false; }
+            }
+            return onFile ? 'file' : 'failed';
           }
           status = 'done';
         }
@@ -175,7 +181,11 @@
 
     // Unveränderter Stand (nicht migriert) als .mbsave – 0.5.1 kann ihn importieren. null = keine oder unlesbare Sicherung
     pre06Export(slot) {
-      const raw = this.pre06Text(slot);
+      return this._exportRaw(this.pre06Text(slot));
+    }
+
+    // Rohtext eines Spielstands unverändert als .mbsave (deterministisch: gleicher Rohtext = gleicher Text)
+    _exportRaw(raw) {
       if (this._versionOf(raw) < 1) return null;
       const save = JSON.parse(raw);
       let summary = null;
@@ -252,6 +262,20 @@
 
     rawText(slot) {
       return this._get(this.keys(slot).storageKey);
+    }
+
+    // Turm (0.6): Lauf in diesem Platz ({ id, seq, resting, floor } aus dem Slice „tower“) oder null. Liest nur, migriert nicht;
+    // ältere Formate haben keinen Turm, neuere/unlesbare Stände liefern null.
+    towerRunOf(slot) {
+      try {
+        const save = JSON.parse(this.rawText(slot));
+        if (!save || save.game !== this.gameId || !(save.version >= 21) || save.version > this.migrations.CURRENT_VERSION) return null;
+        const run = save.data && save.data.tower && save.data.tower.run;
+        if (!run || typeof run !== 'object' || typeof run.id !== 'string' || !Number.isInteger(run.seq)) return null;
+        return { id: run.id, seq: run.seq, resting: run.resting === true, floor: Number.isInteger(run.floor) ? run.floor : 0 };
+      } catch (err) {
+        return null;
+      }
     }
 
     // { status: 'empty'|'ok'|'newer'|'unreadable', save } – save ist eine migrierte Kopie, nur bei 'ok'
