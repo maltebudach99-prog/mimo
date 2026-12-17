@@ -7,6 +7,10 @@
 
   const HARD_CAP = 120;           // absolute Obergrenze (inkl. Beschwörungen)
   const PROJECTILE_DISTANCE = 900; // so weit fliegen feindliche Geschosse
+  const STUCK_TIME = 1.2;          // Turm-Raum: so lange ohne Fortschritt an einem Hindernis → Durchlass (s)
+  const DETOUR_TIME = 4;           // Umweg an einer langen Wand: so lange ohne Annäherung, aber in Bewegung (s)
+  const STUCK_GAIN = 6;            // so viel näher (px) zählt als Fortschritt
+  const GHOST_TIME = 1.0;          // Durchlass: so lange ignoriert der Gegner Hindernisse (endet erst frei stehend)
 
   function randInt(min, max) {
     return min + Math.floor(Math.random() * (max - min + 1));
@@ -37,6 +41,7 @@
       this.dense = 0;        // Dichte-Stufe 0/1/2 der Warnungen → vereinfachte Warnform (je Tick in update berechnet)
 
       this.pool = new G.Pool(() => new G.Enemy(), 32, HARD_CAP);
+      this._spawnFree = { x: 0, y: 0 }; // freier Spawnpunkt im Turm-Raum (obstacles.freeSpot)
       this.props = 0; // aktive Hindernisse (def.prop, z. B. Blitzstäbe)
       this.hostile = new G.Pool(
         () => ({ kind: '', color: '', x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, angle: 0, radius: 0, damage: 0, effect: null, life: 0 }),
@@ -80,6 +85,11 @@
       if (!def) throw new Error(`Unbekannter Gegnertyp: ${id}`);
       const e = this.pool.acquire();
       if (!e) return null;
+      if (G.obstacles.active) { // Turm-Raum: nie in einem Hindernis erscheinen (Welle, Schub, Beschwörung, Teilung, Boss)
+        const free = G.obstacles.freeSpot(x, y, def.radius, this._spawnFree);
+        x = free.x;
+        y = free.y;
+      }
       const isBossLike = def.category === 'boss' || def.category === 'miniboss';
       // Bosse/Mini-Bosse: eigenes Leben-Wachstum und Schaden ohne den Grundschaden-Faktor der Standardgegner
       const s = isBossLike && scaling.bossHpMult ? { hpMult: scaling.bossHpMult, damageMult: scaling.bossDamageMult || scaling.damageMult, rewardMult: scaling.rewardMult, itemLevel: scaling.itemLevel, rarityBoost: scaling.rarityBoost } : scaling;
@@ -394,15 +404,19 @@
       const W = this.world.width;
       const H = this.world.height;
       const P = this.particles;
+      const O = G.obstacles;
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (e.alive) {
+          if (O.active) this._obstacleBefore(e, dt);
           G.enemyAI.update(e, dt, this);
+          if (O.active) this._obstacleAfter(e, dt);
           if (e.affixCount > 0 && this.affixes) this.affixes.tick(e, dt, this);
           e.spawnAge += dt;
           if (e.knockX !== 0 || e.knockY !== 0) {
             e.x = Math.max(e.radius, Math.min(W - e.radius, e.x + e.knockX * dt));
             e.y = Math.max(e.radius, Math.min(H - e.radius, e.y + e.knockY * dt));
+            if (O.active && e.obsGhost <= 0 && O.resolve(e)) e.knockX = e.knockY = 0; // Rückstoß endet an der Säule (kein Zittern)
             const decay = Math.exp(-12 * dt);
             e.knockX *= decay;
             e.knockY *= decay;
@@ -443,10 +457,52 @@
       }
     }
 
+    // Hindernisse (Turm-Raum): Durchlass nach dem Hängenbleiben zählt herunter. Endet erst, wenn der Gegner frei steht –
+    // sonst gäbe es einen sichtbaren Ruck an die Kante.
+    _obstacleBefore(e, dt) {
+      if (e.obsGhost > 0) {
+        e.obsGhost -= dt;
+        if (e.obsGhost <= 0 && G.obstacles.overlaps(e.x, e.y, e.radius)) e.obsGhost = 0.1;
+      }
+      e._obsX = e.x;
+      e._obsY = e.y;
+    }
+
+    // Hängenbleiben: Gegner will laufen, wird von einem Hindernis umgeleitet oder geschoben und kommt seinem Ziel
+    // STUCK_TIME s lang nicht näher (auch wenn er an Wänden hin- und herrutscht) → Durchlass. Frei laufende oder
+    // kreisende Gegner (Fernkämpfer im Wunschabstand) zählen nie.
+    _obstacleAfter(e, dt) {
+      const mx = e.x - e._obsX;
+      const my = e.y - e._obsY;
+      // kaum bewegt UND ein Hindernis berührt (im Pulk eingeklemmt ohne Säule zählt nicht)
+      const pushed = e.moveWant > 0 && mx * mx + my * my < e.moveWant * e.moveWant * 0.0625 && G.obstacles.overlaps(e.x, e.y, e.radius + 6);
+      if (e.state !== 'move' || e.moveWant <= 0 || e.obsGhost > 0 || (!e.obsHit && !pushed)) {
+        e.obsStuck = 0;
+        e.obsBest = Infinity;
+        return;
+      }
+      const t = e.target || this.player;
+      const d = Math.sqrt((t.x - e.x) * (t.x - e.x) + (t.y - e.y) * (t.y - e.y));
+      if (d < e.obsBest - STUCK_GAIN) {
+        e.obsBest = d;
+        e.obsStuck = 0;
+        return;
+      }
+      e.obsStuck += dt;
+      if (e.obsStuck >= (pushed ? STUCK_TIME : DETOUR_TIME)) { // klemmt: 1,2 s; läuft einen Umweg ohne Annäherung: 4 s
+        e.obsStuck = 0;
+        e.obsBest = Infinity;
+        e.obsSide = 0;
+        e.obsLast = -1;
+        e.obsGhost = GHOST_TIME;
+      }
+    }
+
     // Gegner schieben sich gegenseitig und vom Spieler weg (keine Stapel)
     _separate() {
       const list = this.pool.active;
       const p = this.player;
+      const O = G.obstacles;
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
         if (!a.alive) continue;
@@ -474,6 +530,10 @@
             b.x += nx * pb;
             b.y += ny * pb;
           }
+          if (O.active) { // nie gegenseitig in eine Säule schieben
+            if (a.obsGhost <= 0) O.resolve(a);
+            if (b.obsGhost <= 0) O.resolve(b);
+          }
         }
         if (a.state === 'charge' || a.def.behavior === 'static') continue;
         const dx = a.x - p.x;
@@ -484,11 +544,13 @@
           const d = Math.sqrt(d2);
           a.x += (dx / d) * (minD - d);
           a.y += (dy / d) * (minD - d);
+          if (O.active && a.obsGhost <= 0) O.resolve(a);
         }
       }
     }
 
     _updateHostile(dt) {
+      const O = G.obstacles;
       const list = this.hostile.active;
       const p = this.player;
       const W = this.world.width;
@@ -500,6 +562,15 @@
         h.x += h.vx * dt;
         h.y += h.vy * dt;
         h.life -= dt;
+        let wall = false;
+        if (O.active) { // Deckung: Hindernisse fangen Gegnergeschosse ab (Strecke bis zum Aufprall kürzen)
+          const t = O.segment(h.prevX, h.prevY, h.x, h.y, 0);
+          if (t < 1) {
+            h.x = h.prevX + (h.x - h.prevX) * t;
+            h.y = h.prevY + (h.y - h.prevY) * t;
+            wall = true;
+          }
+        }
         if (!p.dead && segmentHitsCircle(h.prevX, h.prevY, h.x, h.y, p.x, p.y, h.radius + p.radius)) {
           p.takeDamage(h.damage, h.effect);
           this.spawnEffect('hit', h.x, h.y, 10, 0.15, h.color);
@@ -510,6 +581,11 @@
         const ally = this.allies ? this._allyOnSegment(h) : null;
         if (ally) {
           this.allies.damageAlly(ally, h.damage, null);
+          this.spawnEffect('hit', h.x, h.y, 10, 0.15, h.color);
+          this.hostile.releaseAt(i);
+          continue;
+        }
+        if (wall) {
           this.spawnEffect('hit', h.x, h.y, 10, 0.15, h.color);
           this.hostile.releaseAt(i);
           continue;

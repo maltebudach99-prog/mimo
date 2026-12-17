@@ -503,6 +503,17 @@
       return n % this.rules.floorsPerZone === 0;
     }
 
+    // Raum der Ebene n aus G.towerRooms (0.6 T2): Boss-Ebene → bossArena, sonst die Raumvarianten der Reihe nach
+    // (Ebene 1, 4, 7 = Variante 1 …). null = Bereich ohne eigene Räume (geliehene Welt wie bisher).
+    roomOf(n) {
+      const zone = this.zoneOf(n);
+      const rooms = G.towerRooms && G.towerRooms[zone.id];
+      if (!rooms) return null;
+      if (this.isBossFloor(n)) return { zoneId: zone.id, zone: rooms, room: rooms.bossArena };
+      const k = ((n - 1) % this.rules.floorsPerZone) % rooms.rooms.length;
+      return { zoneId: zone.id, zone: rooms, room: rooms.rooms[k] };
+    }
+
     isMiniBossFloor(n) {
       return n % this.rules.floorsPerZone === this.rules.floorsPerZone / 2;
     }

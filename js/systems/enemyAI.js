@@ -63,13 +63,26 @@
     return dx * dx + dy * dy <= (radius + p.radius) * (radius + p.radius) ? p.takeDamage(amount, effect, attacker) : 0;
   }
 
+  // Einzige Grenzfunktion der Gegner: Raumgrenze und (im Turm-Raum) Hindernisse – außer während des Durchlasses nach dem
+  // Hängenbleiben (obsGhost, enemySystem.update)
   function clampToWorld(e, world) {
     const r = e.radius;
     if (e.x < r) e.x = r;
     else if (e.x > world.width - r) e.x = world.width - r;
     if (e.y < r) e.y = r;
     else if (e.y > world.height - r) e.y = world.height - r;
+    const O = G.obstacles;
+    if (O.active && e.obsGhost <= 0) O.resolve(e);
   }
+
+  // Sichtlinie zum Ziel (nur im Raum mit Hindernissen; sonst immer frei)
+  function canSee(e, t) {
+    const O = G.obstacles;
+    return !O.active || O.sight(e.x, e.y, t.x, t.y);
+  }
+  const steerOut = { x: 0, y: 0 };
+  const blinkOut = { x: 0, y: 0 };
+  const STEER_LOOK = 70; // Vorausschau der Umleitung in px (zusätzlich zum Radius)
 
   // ---------- Bewegung ----------
 
@@ -103,6 +116,11 @@
       case 'kite':
       case 'boss': {
         const m = def.movement;
+        if (!canSee(e, p)) { // hinter einer Säule: nie verstecken – auf das Ziel zu, bis die Sicht frei ist
+          mx = nx;
+          my = ny;
+          break;
+        }
         e.strafeTimer -= dt;
         if (e.strafeTimer <= 0) {
           e.strafeDir = -e.strafeDir;
@@ -131,6 +149,14 @@
     }
 
     const step = e.speed * speedFactor * e.slowFactor * dt;
+    const O = G.obstacles;
+    if (O.active && e.obsGhost <= 0 && (mx !== 0 || my !== 0)) { // Umleitung um Hindernisse (auch beim Rückzug)
+      const len = Math.sqrt(mx * mx + my * my);
+      O.steer(e, mx / len, my / len, e.radius + STEER_LOOK, steerOut, p.x, p.y);
+      mx = steerOut.x * len;
+      my = steerOut.y * len;
+    }
+    e.moveWant = step * Math.sqrt(mx * mx + my * my); // Wunschschritt dieses Ticks (Hängenbleiben, enemySystem.update)
     e.x += mx * step;
     e.y += my * step;
   }
@@ -141,7 +167,7 @@
     const p = target(e, sys);
     switch (a.type) {
       case 'melee': return dist <= a.range + e.radius + p.radius;
-      case 'shoot': return dist <= a.range;
+      case 'shoot': return dist <= a.range && canSee(e, p); // Geschosse prallen an Hindernissen ab: nur mit Sichtlinie
       case 'explode': return dist <= a.triggerRange + e.radius + p.radius;
       case 'charge': return a.minRange === undefined || (dist >= a.minRange && dist <= a.maxRange);
       case 'blink':
@@ -154,7 +180,8 @@
       case 'vortex': return dist <= a.pullRadius && !!sys.hazards;
       case 'rods': return dist <= a.range && !!sys.hazards && sys.countMinions(e.serial) === 0 && sys.hazards.wallsOf(e.serial) === 0;
       case 'mapPattern': return !!sys.hazards && !sys.hazards.patternBusy(); // ein kartenweites Muster gleichzeitig
-      default: return dist <= (a.range || 600); // nova, slam, spiral, barrage
+      default: // nova, slam, spiral, barrage (Salven nur mit Sichtlinie beim Start)
+        return dist <= (a.range || 600) && (!(a.type === 'barrage' || a.type === 'spiral') || canSee(e, p));
     }
   }
 
@@ -298,6 +325,11 @@
           ty = p.y - ny * (a.distance + e.radius);
         }
         sys.spawnEffect('blink', e.x, e.y, e.radius + 10, 0.3, e.def.visual.accent || e.def.visual.eyes);
+        if (G.obstacles.active) { // Blink geht durch Hindernisse, landet aber immer frei
+          G.obstacles.freeSpot(tx, ty, e.radius, blinkOut);
+          tx = blinkOut.x;
+          ty = blinkOut.y;
+        }
         e.x = e.prevX = tx;
         e.y = e.prevY = ty;
         clampToWorld(e, sys.world);
@@ -647,6 +679,7 @@
     const def = e.def;
     e.prevX = e.x;
     e.prevY = e.y;
+    e.moveWant = 0;
     e.animTime += dt;
     if (e.flash > 0) e.flash -= dt;
     if (def.regen) e.heal(def.regen * e.scaling.hpMult * dt);

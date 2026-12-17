@@ -16,6 +16,7 @@
       this.viewHeight = 0;
       this.boundsWidth = Infinity;
       this.boundsHeight = Infinity;
+      this.boundsMargin = 0; // so weit darf die Kamera über den Rand hinaus (Turm-Raum: Wandkante sichtbar)
       this.followSharpness = followSharpness;
       this.target = null;
       // Bildschirmwackeln: nur Anzeige-Versatz (shakeX/Y), beeinflusst weder Logik noch Zielen
@@ -52,9 +53,10 @@
       this._syncRenderPosition();
     }
 
-    setBounds(width, height) {
+    setBounds(width, height, margin) {
       this.boundsWidth = width;
       this.boundsHeight = height;
+      this.boundsMargin = margin || 0;
       this._clamp();
       this._syncRenderPosition();
     }
@@ -112,16 +114,16 @@
     }
 
     _clamp() {
-      this.x = clampAxis(this.x, this.viewWidth, this.boundsWidth);
-      this.y = clampAxis(this.y, this.viewHeight, this.boundsHeight);
+      this.x = clampAxis(this.x, this.viewWidth, this.boundsWidth, this.boundsMargin);
+      this.y = clampAxis(this.y, this.viewHeight, this.boundsHeight, this.boundsMargin);
     }
   }
 
-  function clampAxis(pos, view, bounds) {
+  function clampAxis(pos, view, bounds, margin) {
     if (!isFinite(bounds)) return pos;
-    if (view >= bounds) return (bounds - view) / 2; // Welt kleiner als Bildschirm: zentrieren
-    if (pos < 0) return 0;
-    if (pos > bounds - view) return bounds - view;
+    if (view >= bounds + 2 * margin) return (bounds - view) / 2; // Welt kleiner als Bildschirm: zentrieren
+    if (pos < -margin) return -margin;
+    if (pos > bounds - view + margin) return bounds - view + margin;
     return pos;
   }
 

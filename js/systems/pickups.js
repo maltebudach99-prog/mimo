@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
+  const DROP_BODY = { x: 0, y: 0, radius: 12 }; // Turm-Raum: Beute im Streuflug nie in eine Säule (obstacles.resolve)
   const TAU = Math.PI * 2;
 
   class PickupSystem {
@@ -132,6 +133,20 @@
       p.item = null;
     }
 
+    // Raumwechsel im Turm (0.6 T2): liegende Beute in den neuen Raum einpassen (Grenze + nie in einem Hindernis)
+    fitInto(width, height) {
+      const list = this.pool.active;
+      const O = G.obstacles;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        DROP_BODY.x = Math.max(DROP_BODY.radius, Math.min(width - DROP_BODY.radius, p.x));
+        DROP_BODY.y = Math.max(DROP_BODY.radius, Math.min(height - DROP_BODY.radius, p.y));
+        if (O.active) O.freeSpot(DROP_BODY.x, DROP_BODY.y, DROP_BODY.radius, DROP_BODY);
+        p.x = DROP_BODY.x;
+        p.y = DROP_BODY.y;
+      }
+    }
+
     // keepProtected (Standard): Legendär/MIMO vom Boden ins Inventar retten.
     // false nur beim Laden eines Spielstands – dann ist der geladene Stand maßgeblich
     // (am Boden liegende Legendär/MIMO wurden mitgespeichert).
@@ -153,6 +168,7 @@
       const pl = this.player;
       const d = this.data;
       const friction = Math.exp(-5 * dt);
+      const O = G.obstacles;
       this.time += dt;
       const bursts = this.bursts.active;
       for (let i = bursts.length - 1; i >= 0; i--) {
@@ -174,6 +190,15 @@
         p.y += p.vy * dt;
         p.vx *= friction;
         p.vy *= friction;
+        if (O.active && Math.abs(p.vx) + Math.abs(p.vy) > 1) { // nur solange sie fliegt (liegend bleibt sie, wo sie ist)
+          DROP_BODY.x = p.x;
+          DROP_BODY.y = p.y;
+          if (O.resolve(DROP_BODY)) {
+            p.x = DROP_BODY.x;
+            p.y = DROP_BODY.y;
+            p.vx = p.vy = 0;
+          }
+        }
         // Liegende MIMO-Items: ständiger Sternenregen; Legendär: aufsteigende Runen
         if (this.particles && p.type === 'item') {
           if (p.item.rarity === 'mimo') this.particles.maybe(dt * 14, 'rainbow', p.x + (Math.random() - 0.5) * 40, p.y - 60 - Math.random() * 80);

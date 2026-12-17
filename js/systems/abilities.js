@@ -725,6 +725,22 @@
 
     _startMotion(type, tx, ty, stats) {
       const p = this.player;
+      const O = G.obstacles;
+      if (O.active) {
+        // Turm-Raum: Laufsprung/Rolle (dash) endet vor dem ersten Hindernis; Sprung (leap) und Teleport fliegen darüber,
+        // landen aber immer auf freiem Boden
+        if (type === 'dash' && !stats.toAim) {
+          const t = O.segment(p.x, p.y, tx, ty, p.radius);
+          if (t < 1) {
+            const k = Math.max(0, t - 0.02);
+            tx = p.x + (tx - p.x) * k;
+            ty = p.y + (ty - p.y) * k;
+          }
+        }
+        const free = O.freeSpot(tx, ty, p.radius, this._motionFree || (this._motionFree = { x: 0, y: 0 }));
+        tx = free.x;
+        ty = free.y;
+      }
       this.motion = { type, t: 0, duration: stats.duration, fromX: p.x, fromY: p.y, toX: tx, toY: ty, stats };
       p.movementLocked = true;
       this._recomputeBuffs();
@@ -985,6 +1001,7 @@
         const step = Math.min(d - 2, z.stats.pull * resist * dt);
         e.x += (dx / d) * step;
         e.y += (dy / d) * step;
+        if (G.obstacles.active && e.obsGhost <= 0) G.obstacles.resolve(e); // Sog zieht nie in eine Säule
       }
     }
 

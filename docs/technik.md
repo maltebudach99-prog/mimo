@@ -469,7 +469,14 @@ Status-, Fehler- und Einstellungstexte (redakteur, mit `G.t()`-Schlüsseln): lok
 - ZIP mit `/` in den Namen erzeugen (nicht Compress-Archive von PowerShell 5.1, sondern `System.IO.Compression.ZipFile` mit eigenen Namen
   oder Node), feste Reihenfolge.
 
-**Offene Entscheidungen (Nutzer):**
+**Entschieden (Nutzer, 17.12.2026: „Ja, so übernehmen“):** alle sieben Empfehlungen unten gelten, dazu drei Ergänzungen:
+- Nach jedem Update werden einmal die Patchnotes gezeigt (vorhandenes Menü 📰), damit niemand still neue Regeln bekommt.
+- Ein altes `autoUpdate: true` gilt als **„Nur Hinweis“**, bis die einmalige Frage („künftig automatisch laden?“) mit Ja beantwortet ist.
+- Der private Signatur-Schlüssel (Ed25519) liegt **außerhalb** des Projektordners, wird nie hochgeladen und hat eine Sicherungskopie
+  (z. B. USB-Stick). Schlüssel verloren = nur noch volles ZIP-Release mit neuem öffentlichem Schlüssel.
+Gebaut wird Etappe A Teil 2 **nach T2** (vor T3). Offen bleibt nur der SAC-Spielertest des Nutzers (`Ausgaben/a-probe/LIESMICH.txt`).
+
+**Entscheidungen 1–7 (Vorlage, alle wie empfohlen entschieden):**
 1. Rückfrage **vor jedem Update** oder **einmal** („künftig automatisch laden“, Neustart immer selbst). Empfehlung: einmal fragen, Standard aus bis zur Zustimmung.
 2. Einstellung: heute `autoUpdate` (an/aus). Empfehlung: **ein** Schalter mit drei Stufen „Aus / Nur Hinweis / Updates laden“. `autoUpdate`
    bleibt für „Aus“ bzw. „An“ maßgeblich, ein zusätzlicher Text-Schlüssel (Standard in `js/data/effects.js`, Prüfung in `settings.set` wie bei

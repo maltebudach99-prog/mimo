@@ -374,9 +374,15 @@
     }
 
     // Nächstes lebendes Ziel zu (x, y) innerhalb maxDist, das nicht in exclude steht
-    nearestTarget(x, y, maxDist, exclude) {
+    // Turm-Raum (noSight = false): Ziele mit freier Sichtlinie gehen vor; verdeckte zählen mit 3-fachem Abstand und nur als
+    // Rückfall. Sicht wird nur für Kandidaten geprüft, die den bisher Besten schlagen könnten (40 Gegner bleiben billig).
+    nearestTarget(x, y, maxDist, exclude, noSight) {
+      const O = G.obstacles;
+      const sight = O.active && !noSight;
       let best = null;
       let bestD = maxDist * maxDist;
+      let hidden = null;
+      let hiddenD = maxDist * maxDist;
       for (let g = 0; g < this.targetGroups.length; g++) {
         const group = this.targetGroups[g];
         for (let i = 0; i < group.length; i++) {
@@ -385,13 +391,20 @@
           const dx = t.x - x;
           const dy = t.y - y;
           const d = dx * dx + dy * dy;
-          if (d <= bestD) {
-            bestD = d;
-            best = t;
+          if (d > bestD) continue;
+          if (sight && !O.sight(x, y, t.x, t.y)) {
+            if (d < hiddenD) {
+              hiddenD = d;
+              hidden = t;
+            }
+            continue;
           }
+          bestD = d;
+          best = t;
         }
       }
-      return best;
+      if (best && hidden && hiddenD * 9 < bestD) return hidden; // verdeckt, aber dreimal näher als das beste freie Ziel
+      return best || hidden;
     }
 
     spawnEffect(kind, x, y, radius, duration, color) {
@@ -426,7 +439,7 @@
 
     // Zielsuchende Geschosse (Talente): drehen sich zum nächsten Ziel in der Nähe (homing = Drehrate in rad/s)
     _steer(p, dt) {
-      const t = this.nearestTarget(p.x, p.y, 450, p.hitList.length ? p.hitList : null);
+      const t = this.nearestTarget(p.x, p.y, 450, p.hitList.length ? p.hitList : null); // Turm-Raum: freie Ziele zuerst (Sicht nur für bessere Kandidaten)
       if (!t) return;
       const want = Math.atan2(t.y - p.y, t.x - p.x);
       const cur = Math.atan2(p.dirY, p.dirX);
@@ -466,6 +479,7 @@
       const list = this.projectiles.active;
       const P = this.particles;
       const impacts = this._impactQueue || (this._impactQueue = []);
+      const O = G.obstacles;
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i];
         if (p.homing > 0) this._steer(p, dt);
@@ -485,6 +499,15 @@
             p.trailTimer = 0.035;
             const el = G.effectData.elements[p.element];
             if (el && el.trail) P.emit(el.trail, p.x - p.dirX * 6, p.y - p.dirY * 6, null, Math.atan2(-p.dirY, -p.dirX), 1.4);
+          }
+        }
+        let wall = false;
+        if (O.active) { // Deckung: Hindernisse fangen Geschosse ab – Strecke bis zum Aufprall kürzen, Ziele nur davor
+          const t = O.segment(p.prevX, p.prevY, p.x, p.y, 0);
+          if (t < 1) {
+            p.x = p.prevX + (p.x - p.prevX) * t;
+            p.y = p.prevY + (p.y - p.prevY) * t;
+            wall = true;
           }
         }
         const target = this._findProjectileHit(p);
@@ -508,6 +531,16 @@
             continue;
           }
           if (p.pierce > 0) p.pierce--;
+        }
+        if (wall) { // Aufprall an der Säule: Splash explodiert dort, alles andere verpufft (auch durchbohrende/zielsuchende)
+          if (p.splashRadius > 0) {
+            this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
+            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, EXPLOSION_COLORS[p.kind] || '#fff3c4');
+          } else {
+            this.spawnEffect('spark', p.x, p.y, 10, 0.15);
+          }
+          this.projectiles.releaseAt(i);
+          continue;
         }
         const outside = p.x < 0 || p.y < 0 || p.x > this.world.width || p.y > this.world.height;
         if (!alive || outside) {

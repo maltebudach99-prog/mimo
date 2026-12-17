@@ -430,6 +430,7 @@
       const step = p.getMoveSpeed() * dt;
       p.x = Math.max(p.radius, Math.min(this.world.width - p.radius, p.x + x * step));
       p.y = Math.max(p.radius, Math.min(this.world.height - p.radius, p.y + y * step));
+      if (G.obstacles.active) G.obstacles.resolve(p); // Turm-Raum: Sog zieht nie in eine Säule
     }
 
     // ---------- Auslösen ----------
@@ -648,6 +649,7 @@
     _shift(o, dist) {
       o.x = Math.max(o.radius, Math.min(this.world.width - o.radius, o.x + this.wind.dx * dist));
       o.y = Math.max(o.radius, Math.min(this.world.height - o.radius, o.y + this.wind.dy * dist));
+      if (G.obstacles.active && !(o.obsGhost > 0)) G.obstacles.resolve(o); // Wind schiebt nie in eine Säule (Spieler, Gegner, Verbündete)
     }
 
     _impact(s) {

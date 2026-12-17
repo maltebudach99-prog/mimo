@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests – Hindernisse (Turm-Räume, 0.6 T2)</title>
+  <style>
+    body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { position: absolute; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Tests: Hindernis-System (0.6, T2 Teil 1 – Kollision, Geschosse, Umleitung, Freisetzen, Räume)</h1>
+  <p class="note">Geometrie (Kreis/Rechteck, Strecke, freier Punkt, Raster) und das echte Spiel im Raum „Halle der Glut“:
+    Spieler, Gegner, Verbündete, Geschosse beider Seiten, Beute, Sprünge, Hängenbleiben, Sichtlinie, Leistung; Hauptspiel ohne Hindernisse
+    und ohne Abfragen. Deine eigenen Spielstände werden vorher gesichert und danach wiederhergestellt.</p>
+  <div id="summary">läuft …</div>
+  <ul id="results"></ul>
+
+  <script src="save-keys.js"></script>
+  <script src="fixtures/save-v0.5.1.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message + (err.stack ? ' @ ' + String(err.stack).split('\n')[1] : '') }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    SaveKeys.isolate();
+
+    async function boot(slot = 1) {
+      const frame = document.createElement('iframe');
+      frame.src = '../index.html';
+      document.body.appendChild(frame);
+      let W = null;
+      for (let i = 0; i < 150 && !(W && W.G && W.G.game && W.document.readyState === 'complete'); i++) { await wait(100); W = frame.contentWindow; }
+      assert(W && W.G && W.G.game, 'Spiel nicht geladen');
+      if (slot) W.G.game.title.play(slot);
+      if (W.G.confirmDialog.isOpen()) W.G.confirmDialog.cancel();
+      return { W, G: W.G, g: W.G.game, quit(write) {
+        W.G.game.saveManager.stopAutosave();
+        if (write) W.G.game.saveManager.save('close');
+        W.G.game.saveManager.save = () => true;
+        frame.remove();
+      } };
+    }
+
+    SaveKeys.clear();
+    const base = await boot(0);
+    const G = base.G;
+    const K = (n) => G.config.save.slotKeys[n - 1];
+    localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+
+    // ---------- Geometrie (eigene Instanz, unabhängig vom Spiel) ----------
+    const O = new G.Obstacles();
+    O.setRoom([
+      { shape: 'circle', x: 500, y: 500, r: 40 },
+      { shape: 'rect', x: 900, y: 500, w: 200, h: 60 },
+    ], 1600, 1000);
+
+    await test('Kollision Kreis und Rechteck: herausgeschoben, Gleiten an der Kante (Bewegung quer bleibt erhalten)', () => {
+      const e = { x: 470, y: 500, radius: 14 };
+      assert(O.resolve(e) && Math.hypot(e.x - 500, e.y - 500) >= 54 - 1e-3, 'Kreis: nicht herausgeschoben');
+      const r = { x: 900, y: 480, radius: 16 }; // Mittelpunkt im Rechteck → über die nächste Seite
+      assert(O.resolve(r) && r.y <= 470 - 16 + 1e-3, 'Rechteck innen: ' + r.y);
+      // Gleiten: läuft schräg gegen die Oberkante des Rechtecks, darf nach rechts weiterkommen, aber nicht hinein
+      const s = { x: 850, y: 440, radius: 16 };
+      for (let i = 0; i < 30; i++) { s.x += 3; s.y += 3; O.resolve(s); }
+      assert(s.x > 930 && s.y <= 470 - 16 + 1e-3, 'kein Gleiten: ' + s.x.toFixed(1) + ',' + s.y.toFixed(1));
+      const w = { x: 5, y: 995, radius: 10 }; // Raumgrenze
+      O.resolve({ x: 0, y: 0, radius: 1 });
+      O._clampRoom(w);
+      assert(w.x === 10 && w.y === 990, 'Grenze');
+    });
+
+    await test('Strecke und Sichtlinie: Treffpunkt auf Kreis/Rechteck, frei = 1, Start im Hindernis = 0', () => {
+      const t = O.segment(300, 500, 700, 500, 0);
+      assert(Math.abs(300 + 400 * t - 460) < 0.5 && O.hitIndex === 0, 'Kreis-Treffpunkt ' + t);
+      const t2 = O.segment(900, 300, 900, 700, 5);
+      assert(Math.abs(300 + 400 * t2 - 465) < 0.5 && O.hitIndex === 1, 'Rechteck-Treffpunkt ' + t2);
+      assert(O.segment(300, 300, 1300, 300, 0) === 1 && O.sight(300, 300, 1300, 300), 'frei');
+      assert(!O.sight(300, 500, 1300, 500) && O.segment(500, 500, 600, 600, 0) === 0, 'blockiert/Start innen');
+    });
+
+    await test('Freier Punkt: nie im Hindernis, auch mitten im Rechteck und an der Grenze', () => {
+      const out = { x: 0, y: 0 };
+      for (const [x, y, r] of [[500, 500, 20], [900, 500, 30], [820, 470, 12], [-50, 2000, 15]]) {
+        O.freeSpot(x, y, r, out);
+        assert(!O.overlaps(out.x, out.y, r) && out.x >= r && out.y >= r && out.x <= 1600 - r && out.y <= 1000 - r, `(${x},${y}) → ${out.x},${out.y}`);
+      }
+    });
+
+    await test('Raster = alle Hindernisse: 400 Zufallsabfragen gegen eine Prüfung ohne Raster gleich', () => {
+      const list = [];
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 40; i++) list.push(rnd() < 0.5 ? { shape: 'circle', x: rnd() * 2000, y: rnd() * 1500, r: 20 + rnd() * 60 } : { shape: 'rect', x: rnd() * 2000, y: rnd() * 1500, w: 40 + rnd() * 300, h: 30 + rnd() * 80 });
+      const Q = new G.Obstacles();
+      Q.setRoom(list, 2000, 1500);
+      const brute = (x, y, r) => list.some((o) => o.shape === 'circle' ? Math.hypot(x - o.x, y - o.y) < r + o.r
+        : Math.hypot(x - Math.max(o.x - o.w / 2, Math.min(o.x + o.w / 2, x)), y - Math.max(o.y - o.h / 2, Math.min(o.y + o.h / 2, y))) < r);
+      for (let i = 0; i < 400; i++) {
+        const x = rnd() * 2000, y = rnd() * 1500, r = rnd() * 40;
+        assert(Q.overlaps(x, y, r) === brute(x, y, r), `Abweichung bei ${x.toFixed(0)},${y.toFixed(0)},${r.toFixed(0)}`);
+      }
+      Q.clear();
+      assert(!Q.active && Q.count === 0 && Q.segment(0, 0, 10, 10, 1) === 1 && !Q.overlaps(5, 5, 5), 'clear');
+    });
+
+    await test('Umleitung: läuft um eine Säule herum statt stehen zu bleiben, merkt sich die Seite', () => {
+      const e = { x: 300, y: 505, radius: 14, obsSide: 0 };
+      const out = { x: 0, y: 0 };
+      let maxY = 0, minY = 1e9;
+      for (let i = 0; i < 400 && e.x < 700; i++) {
+        const dx = 800 - e.x, dy = 505 - e.y, d = Math.hypot(dx, dy);
+        O.steer(e, dx / d, dy / d, e.radius + 70, out);
+        e.x += out.x * 3; e.y += out.y * 3;
+        O.resolve(e);
+        maxY = Math.max(maxY, e.y); minY = Math.min(minY, e.y);
+      }
+      assert(e.x >= 700, 'hängt bei ' + e.x.toFixed(0) + ',' + e.y.toFixed(0));
+      assert(maxY - 505 > 40 || 505 - minY > 40, 'kein Bogen');
+    });
+
+    // ---------- Im Spiel ----------
+    const a = await boot(1);
+    const g = a.g;
+    const W = a.W;
+    const GO = a.G.obstacles;
+    g.loop.setPaused(true, 'test');
+    const tick = (n) => { for (let i = 0; i < n; i++) g.loop.update(1 / 60); };
+    const scaling = () => g.waves.floorPlan ? g.waves.floorPlan.scaling : g.waves.scaling;
+    const insideAny = (e) => GO.overlaps(e.x, e.y, e.radius - 0.5);
+
+    await test('Hauptspiel unverändert: keine Hindernisse, keine Abfragen (600 Ticks mit 20 Gegnern, Geschossen, Beute)', () => {
+      assert(!GO.active && g.world.width === 4096 && g.towerRoom() === null, 'Hindernisse im Hauptspiel');
+      const q0 = GO.queries;
+      g.waves.countdown = 0;
+      for (let k = 0; k < 20; k++) g.enemySystem.spawnEnemy(k % 2 ? 'goblinArcher' : 'goblin', g.player.x + Math.cos(k) * 400, g.player.y + Math.sin(k) * 400, g.waves.scaling);
+      for (let i = 0; i < 600; i++) {
+        if (i % 10 === 0) { g.player.aimAngle = i / 50; g.combat.performAttack(g.player); }
+        if (i % 60 === 0) g.pickups.spawn('coin', g.player.x + 100, g.player.y, 1, 40);
+        g.loop.update(1 / 60);
+      }
+      assert(GO.queries === q0, 'Abfragen im Hauptspiel: ' + (GO.queries - q0));
+      g.enemySystem.clear();
+      return 'Abfragen: 0';
+    });
+
+    // Turm betreten (Ebene 1 = Kohlebecken-Ring)
+    const dev = g.saveManager.readGlobal();
+    if (dev && dev.data && dev.data.tower) { dev.data.tower.attempts = { left: 3, nextAt: 0 }; g.saveManager.storage.setItem(g.saveManager.globalKey, JSON.stringify(dev)); }
+    g.tower.attempts = { left: 3, nextAt: 0 };
+    const started = await g.startTowerRun();
+    g.waves.queue.length = 0;
+    if (g.waves.pushes) g.waves.pushes.length = 0;
+    g.waves.countdown = 999;
+    const sc = g.towerRoom();
+    const cx = sc ? sc.w / 2 : 0, cy = sc ? sc.h / 2 : 0;
+    const brazier = sc ? sc.obstacles[0] : null; // (cx+420, cy), r 38
+
+    await test('Turm-Raum aktiv: Grenze = Raum, Spieler frei, Wandkante sichtbar (Kamera-Rand)', () => {
+      assert(started && sc && GO.active && sc.room.id === 'kohlebeckenRing', 'kein Raum');
+      assert(g.world.width === sc.w && g.camera.boundsMargin === sc.margin && !insideAny(g.player), 'Grenze/Spieler');
+    });
+
+    await test('Spieler: nie im Hindernis (Setzen, Rückstoß), Gleiten an der Säule', () => {
+      g.player.setPosition(brazier.x, brazier.y);
+      assert(!insideAny(g.player), 'setPosition in Becken');
+      g.player.setPosition(brazier.x - 80, brazier.y + 5);
+      g.player.pushX = 900; g.player.pushY = 0;
+      for (let i = 0; i < 30; i++) { g.player._updatePush(1 / 60); assert(!insideAny(g.player), 'Rückstoß in Becken'); }
+    });
+
+    await test('Gegner: Spawn nie im Hindernis, laufen um Säulen zum Spieler, nie im Hindernis (außer kurz beim Freisetzen)', () => {
+      g.player.setPosition(cx, cy);
+      g.enemySystem.clear();
+      const e = g.enemySystem.spawnEnemy('orcBrute', brazier.x, brazier.y, scaling());
+      assert(e && !insideAny(e), 'Spawn im Becken');
+      e.x = e.prevX = brazier.x + 140; e.y = e.prevY = brazier.y + 3; // hinter dem Becken (vom Spieler aus)
+      let reached = false, bad = 0;
+      for (let i = 0; i < 600 && !reached; i++) {
+        g.loop.update(1 / 60);
+        g.player.hp = g.player.maxHp;
+        if (e.obsGhost <= 0 && insideAny(e)) bad++;
+        if (Math.hypot(e.x - g.player.x, e.y - g.player.y) < e.radius + g.player.radius + 40) reached = true;
+      }
+      assert(reached, 'Spieler nicht erreicht: ' + e.x.toFixed(0) + ',' + e.y.toFixed(0));
+      assert(bad === 0, 'im Hindernis: ' + bad + ' Ticks');
+      g.enemySystem.clear();
+    });
+
+    await test('Gegner-Geschosse: Deckung hält (Becken zwischen Schütze und Spieler), ohne Deckung trifft es', () => {
+      g.player.setPosition(brazier.x - 120, brazier.y);
+      const spec = { kind: 'arrow', color: '#ff3c28', speed: 600, radius: 5 };
+      const hp0 = g.player.hp = g.player.maxHp;
+      g.player.invulnTime = 0;
+      g.enemySystem.spawnHostile(brazier.x + 120, brazier.y, Math.PI, spec, 10, null);
+      for (let i = 0; i < 60; i++) g.enemySystem.update(1 / 60);
+      assert(g.player.hp === hp0 && g.enemySystem.hostile.active.length === 0, 'durch das Becken getroffen');
+      g.enemySystem.spawnHostile(brazier.x - 120, brazier.y - 200, Math.PI / 2, spec, 10, null);
+      for (let i = 0; i < 60; i++) g.enemySystem.update(1 / 60);
+      assert(g.player.hp < hp0, 'freier Schuss trifft nicht');
+      g.player.hp = g.player.maxHp;
+    });
+
+    await test('Spieler-Geschosse: Säule fängt sie ab (Ziel dahinter bleibt heil), freies Ziel wird getroffen', () => {
+      g.enemySystem.clear();
+      g.player.setPosition(brazier.x - 140, brazier.y);
+      const hidden = g.enemySystem.spawnEnemy('orcBrute', brazier.x + 90, brazier.y, scaling());
+      const hp0 = hidden.hp;
+      const atk = g.player.getBasicAttack();
+      const spec = atk.projectile || { kind: 'arrow', speed: 900, radius: 4, range: 700, pierce: 0 };
+      g.combat.fireProjectiles(spec, g.player, 0, 1, 0, 50, 'physical', { critChance: 0, critMultiplier: 1 });
+      for (let i = 0; i < 60; i++) g.combat.update(1 / 60);
+      assert(hidden.hp === hp0, 'durch die Säule getroffen');
+      g.combat.fireProjectiles(spec, g.player, Math.atan2(-160, 230), 1, 0, 50, 'physical', { critChance: 0, critMultiplier: 1 });
+      const free = g.enemySystem.spawnEnemy('orcBrute', g.player.x + 230, g.player.y - 160, scaling());
+      const f0 = free.hp;
+      for (let i = 0; i < 60; i++) g.combat.update(1 / 60);
+      assert(free.hp < f0, 'freies Ziel nicht getroffen');
+      g.enemySystem.clear();
+    });
+
+    await test('Zielwahl: freies Ziel vor verdecktem (auch wenn es etwas weiter weg ist); verdecktes nur als Rückfall', () => {
+      g.enemySystem.clear();
+      g.player.setPosition(brazier.x - 120, brazier.y);
+      const hidden = g.enemySystem.spawnEnemy('goblin', brazier.x + 70, brazier.y, scaling());
+      const free = g.enemySystem.spawnEnemy('goblin', g.player.x, g.player.y - 230, scaling());
+      assert(g.combat.nearestTarget(g.player.x, g.player.y, 500, null) === free, 'verdecktes gewählt');
+      free.alive = false;
+      assert(g.combat.nearestTarget(g.player.x, g.player.y, 500, null) === hidden, 'kein Rückfall');
+      g.enemySystem.clear();
+    });
+
+    await test('Fernkämpfer verstecken sich nicht: hinter einer Säule laufen sie, bis die Sicht frei ist', () => {
+      g.enemySystem.clear();
+      g.player.setPosition(brazier.x - 200, brazier.y);
+      const e = g.enemySystem.spawnEnemy('goblinArcher', brazier.x + 110, brazier.y, scaling());
+      assert(!GO.sight(e.x, e.y, g.player.x, g.player.y), 'Ausgangslage nicht verdeckt');
+      let seen = 0;
+      for (let i = 0; i < 360; i++) {
+        g.loop.update(1 / 60);
+        g.player.hp = g.player.maxHp;
+        if (i >= 180 && GO.sight(e.x, e.y, g.player.x, g.player.y)) seen++;
+      }
+      assert(seen >= 150, 'versteckt: nur ' + seen + '/180 Ticks sichtbar');
+      g.enemySystem.clear();
+    });
+
+    await test('Freisetzen: Gegner in einer Falle aus Wänden kommt nach kurzer Zeit frei (Durchlass), steht danach nie im Hindernis', () => {
+      g.enemySystem.clear();
+      const trap = [ // U nach links offen? nein: Tasche, deren Öffnung vom Spieler weg zeigt
+        { shape: 'rect', x: 600, y: 300, w: 30, h: 240 },
+        { shape: 'rect', x: 520, y: 185, w: 190, h: 30 },
+        { shape: 'rect', x: 520, y: 415, w: 190, h: 30 },
+      ];
+      GO.setRoom(trap, g.world.width, g.world.height);
+      g.player.setPosition(900, 300);
+      const e = g.enemySystem.spawnEnemy('goblin', 540, 300, scaling());
+      let ghosted = false, escaped = false, bad = 0;
+      for (let i = 0; i < 480 && !escaped; i++) {
+        g.loop.update(1 / 60);
+        g.player.hp = g.player.maxHp;
+        if (e.obsGhost > 0) ghosted = true;
+        if (e.obsGhost <= 0 && insideAny(e)) bad++;
+        if (e.x > 640) escaped = true;
+      }
+      GO.setRoom(sc.obstacles, sc.w, sc.h);
+      assert(ghosted && escaped, `nicht frei (Durchlass ${ghosted}, x ${e.x.toFixed(0)})`);
+      assert(bad === 0, 'nach dem Durchlass im Hindernis: ' + bad);
+      g.enemySystem.clear();
+    });
+
+    await test('Verbündete: Beschwörung/Begleiter nie im Hindernis, folgen um Säulen herum', () => {
+      g.player.setPosition(brazier.x - 120, brazier.y);
+      const n = g.summons.conjure('packWolf', 1, brazier.x, brazier.y, 30, 1);
+      const s = n ? g.summons.active[g.summons.active.length - 1] : null;
+      if (s) {
+        assert(!insideAny(s), 'Diener im Becken');
+        s.x = s.prevX = brazier.x + 150; s.y = s.prevY = brazier.y;
+        g.player.setPosition(brazier.x - 160, brazier.y);
+        let bad = 0;
+        for (let i = 0; i < 300; i++) { g.loop.update(1 / 60); if (insideAny(s)) bad++; }
+        assert(bad === 0, 'Diener im Hindernis: ' + bad);
+        g.summons.clear();
+      }
+      g.companions.snapToPlayer();
+      const c = g.companions.entity;
+      if (c) assert(!insideAny(c), 'Begleiter im Hindernis');
+      return s ? 'Diener + Begleiter' : 'nur Begleiter (kein Diener-Datensatz)';
+    });
+
+    await test('Beute: fliegt nie in ein Becken (auch direkt daneben fallengelassen)', () => {
+      for (let k = 0; k < 20; k++) g.pickups.spawn('coin', brazier.x + Math.cos(k) * 45, brazier.y + Math.sin(k) * 45, 1, 60);
+      for (let i = 0; i < 60; i++) g.pickups.update(1 / 60);
+      for (const p of g.pickups.pool.active) assert(!GO.overlaps(p.x, p.y, 4), `Münze im Becken (${p.x.toFixed(0)},${p.y.toFixed(0)})`);
+      g.pickups.clear();
+    });
+
+    await test('Sprünge: Rolle endet vor dem Becken, Sprung/Teleport landet nie darin', () => {
+      const ab = g.abilities;
+      g.player.setPosition(brazier.x - 140, brazier.y);
+      ab._startMotion('dash', brazier.x + 140, brazier.y, { duration: 0.2 });
+      assert(ab.motion.toX < brazier.x - brazier.r, 'Rolle durch das Becken: ' + ab.motion.toX);
+      for (let i = 0; i < 20; i++) ab._updateMotion(1 / 60);
+      assert(!insideAny(g.player), 'nach Rolle im Becken');
+      ab._startMotion('leap', brazier.x, brazier.y, { duration: 0.3, radius: 60, damage: 1 });
+      assert(!GO.overlaps(ab.motion.toX, ab.motion.toY, g.player.radius), 'Sprungziel im Becken');
+      for (let i = 0; i < 30; i++) ab._updateMotion(1 / 60);
+      assert(!insideAny(g.player), 'nach Sprung im Becken');
+      g.player.movementLocked = false;
+    });
+
+    await test('Sog und Rückstoß ziehen Gegner nie in ein Becken', () => {
+      g.enemySystem.clear();
+      const e = g.enemySystem.spawnEnemy('goblin', brazier.x + 80, brazier.y, scaling());
+      e.knockX = -1500; e.knockY = 0;
+      for (let i = 0; i < 20; i++) { g.enemySystem.update(1 / 60); assert(!insideAny(e), 'Rückstoß in Becken'); }
+      const z = { x: brazier.x, y: brazier.y, stats: { radius: 200, pull: 400 } };
+      e.x = brazier.x - 90; e.y = brazier.y;
+      for (let i = 0; i < 30; i++) { g.abilities._pull(z, 1 / 60); assert(!insideAny(e), 'Sog in Becken'); }
+      g.enemySystem.clear();
+    });
+
+    await test('Alle Räume B1: Start frei, keine Hindernisse am Rand außer Eckblöcken, Durchgänge ≥ 180 px (Bossarena ≥ 240)', () => {
+      const R = a.G.towerRooms.glut;
+      const notes = [];
+      for (const room of [...R.rooms, R.bossArena]) {
+        const Q = new a.G.Obstacles();
+        const list = room.obstacles.map((o) => Object.assign({}, o, { x: o.x + room.w / 2, y: o.y + room.h / 2 }));
+        Q.setRoom(list, room.w, room.h);
+        assert(!Q.overlaps(room.w / 2, room.h / 2, 160) && list.length <= 24, room.id + ': Start/Anzahl');
+        const need = room === R.bossArena ? 240 : 180;
+        let narrow = Infinity;
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+          const A = list[i], B = list[j];
+          if (A.kind === 'corner' && B.kind === 'corner') continue;
+          const gap = gapOf(A, B);
+          narrow = Math.min(narrow, gap);
+        }
+        for (const o of list) {
+          if (o.kind === 'corner') continue;
+          const hw = o.shape === 'rect' ? o.w / 2 : o.r, hh = o.shape === 'rect' ? o.h / 2 : o.r;
+          narrow = Math.min(narrow, o.x - hw, room.w - o.x - hw, o.y - hh, room.h - o.y - hh);
+        }
+        assert(narrow >= need - 0.5, room.id + ': engster Durchgang ' + narrow.toFixed(0));
+        notes.push(room.id + ' ' + narrow.toFixed(0));
+      }
+      return notes.join(' · ');
+      function gapOf(A, B) { // Abstand zweier Hindernisse (Kreis/Rechteck, achsenparallel)
+        const box = (o) => o.shape === 'rect' ? [o.x - o.w / 2, o.y - o.h / 2, o.x + o.w / 2, o.y + o.h / 2] : null;
+        if (A.shape === 'circle' && B.shape === 'circle') return Math.hypot(A.x - B.x, A.y - B.y) - A.r - B.r;
+        if (A.shape === 'rect' && B.shape === 'rect') {
+          const a = box(A), b = box(B);
+          const dx = Math.max(0, a[0] - b[2], b[0] - a[2]), dy = Math.max(0, a[1] - b[3], b[1] - a[3]);
+          return Math.hypot(dx, dy);
+        }
+        const c = A.shape === 'circle' ? A : B, r = A.shape === 'rect' ? A : B, b = box(r);
+        const qx = Math.max(b[0], Math.min(b[2], c.x)), qy = Math.max(b[1], Math.min(b[3], c.y));
+        return Math.hypot(c.x - qx, c.y - qy) - c.r;
+      }
+    });
+
+    await test('Leistung: 40 Gegner im B1-Raum mit Hindernissen und Partikeln, Logik + Zeichnen ≤ 12 ms', () => {
+      g.enemySystem.clear();
+      g.player.setPosition(cx, cy);
+      const ids = ['fireImp', 'goblin', 'skeletonWarrior', 'hellhound', 'orcBrute', 'fireDemon', 'goblinArcher'];
+      for (let k = 0; g.enemySystem.aliveCount() < 40 && k < 200; k++) {
+        if (!g.enemySystem.canSpawnMore()) break;
+        g.enemySystem.spawnEnemy(ids[k % ids.length], cx + Math.cos(k * 0.7) * (300 + (k % 5) * 120), cy + Math.sin(k * 0.7) * (250 + (k % 4) * 90), scaling());
+      }
+      const n = g.enemySystem.aliveCount();
+      for (let i = 0; i < 20; i++) { g.loop.update(1 / 60); g.loop.render(1); }
+      let sum = 0;
+      for (let i = 0; i < 60; i++) {
+        g.player.hp = g.player.maxHp;
+        if (i % 6 === 0) { g.player.aimAngle = i / 10; g.combat.performAttack(g.player); }
+        const t0 = W.performance.now();
+        g.loop.update(1 / 60);
+        g.loop.render(1);
+        sum += W.performance.now() - t0;
+      }
+      const ms = sum / 60;
+      let bad = 0;
+      for (const e of g.enemySystem.enemies) if (e.alive && e.obsGhost <= 0 && insideAny(e)) bad++;
+      assert(n >= 38, 'nur ' + n + ' Gegner');
+      assert(bad === 0, bad + ' Gegner im Hindernis');
+      assert(ms <= 12, ms.toFixed(2) + ' ms');
+      return `${n} Gegner, ${ms.toFixed(2)} ms je Tick+Bild`;
+    });
+
+    await test('Zurück ins Hauptspiel: keine Hindernisse, 4096², Abfragen ruhen wieder', () => {
+      g.enemySystem.clear();
+      g.towerEnd('giveUp');
+      g.leaveTower();
+      assert(!GO.active && GO.count === 0 && g.world.width === 4096 && g.player.worldWidth === 4096 && g.camera.boundsMargin === 0, 'nicht zurückgesetzt');
+      const q0 = GO.queries;
+      tick(120);
+      assert(GO.queries === q0, 'Abfragen nach der Rückkehr');
+    });
+
+    a.quit(false);
+    base.quit(false);
+    SaveKeys.restore();
+    await test('Eigene Spielstände wiederhergestellt', () => {
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML =
+      `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

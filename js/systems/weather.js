@@ -12,6 +12,7 @@
     firefly: { vx: [-12, 12], vy: [-12, 12], size: [1.5, 3], parallax: 0.7, colors: ['#e8ff7a', '#c9ff6a'] },
     ember: { vx: [-15, 15], vy: [-70, -35], size: [1.5, 3.5], parallax: 0.8, colors: ['#ff7a1a', '#ffb020', '#ff4a1a'] },
     ash: { vx: [-10, 10], vy: [12, 28], size: [1.5, 3], parallax: 0.6, colors: ['#7a6e68', '#5a504c'] },
+    spark: { vx: [-14, 14], vy: [-55, -22], size: [1, 2.5], parallax: 0.8, colors: ['#e8b4d4'] }, // Turm-Raum: Farben aus den Raum-Daten
     snow: { vx: [-25, 5], vy: [35, 80], size: [1.5, 4], parallax: 0.85, colors: ['#ffffff', '#e8f4ff'] },
     fog: { vx: [8, 22], vy: [-3, 3], size: [120, 220], parallax: 0.4, colors: ['rgba(60, 20, 90, 0.12)', 'rgba(20, 10, 40, 0.14)'] },
     mote: { vx: [-8, 8], vy: [-20, -6], size: [1.5, 3], parallax: 0.7, colors: ['#b98bff', '#7a4dff'] },
@@ -60,12 +61,13 @@
       this._vignetteKey = '';
       for (const e of this.effects) {
         const n = Math.max(1, Math.round(e.count * this.density));
-        for (let i = 0; i < n; i++) this._spawn(e.kind, true);
+        for (let i = 0; i < n; i++) this._spawn(e.kind, true, e.colors);
       }
       this.lastCamX = null;
     }
 
-    _spawn(kind, anywhere) {
+    // colors: Farbvorlage aus den Daten (Turm-Räume), sonst die der Art
+    _spawn(kind, anywhere, colors) {
       const p = this.pool.acquire();
       if (!p) return;
       const k = KINDS[kind];
@@ -74,7 +76,8 @@
       p.vy = rand(k.vy[0], k.vy[1]);
       p.size = rand(k.size[0], k.size[1]);
       p.phase = Math.random() * TAU;
-      p.color = k.colors ? k.colors[Math.floor(Math.random() * k.colors.length)] : '';
+      const cs = colors || k.colors;
+      p.color = cs ? cs[Math.floor(Math.random() * cs.length)] : '';
       p.hue = Math.floor(Math.random() * 36);
       p.x = Math.random() * this.viewW;
       p.y = anywhere ? Math.random() * this.viewH : (p.vy >= 0 ? -10 : this.viewH + 10);
@@ -152,6 +155,12 @@
             ctx.globalAlpha = 1;
             break;
           }
+          case 'spark': // Funke: kleiner Punkt, Deckkraft ≤ 0,6, kein Puls (Stilblatt: nie heller als eine Warnung)
+            ctx.globalAlpha = 0.6;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+            ctx.globalAlpha = 1;
+            break;
           case 'ember':
             ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(p.phase * 4));
             ctx.fillStyle = p.color;

@@ -771,3 +771,101 @@ und der Anleitung für meinen SAC-Test.
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Etappe A Teil 1 – Probe fertig (Commit b9123f3, 17.12.2026) – vom Berater geprüft
+
+**Ergebnis:** machbar, kein Punkt blockiert (Spielstände gleich, Ursprung file://, SAC lokal ok). Lücken A/B (Sicherungsdatei ohne Formatsperre,
+Platz schon migriert nach „bereit“) sind für Teil 2 eingeplant. `Ausgaben/a-probe/sac-main.js` vom Berater gelesen: nur lokal, eigenes Profil
+`%LOCALAPPDATA%\MIMO-SAC-Probe-Nutzer`, kein Netz, schreibt nur dort → unbedenklich.
+
+**Empfehlungen des Beraters zu den Entscheidungen 1–7:**
+1. Einmal fragen („künftig automatisch“) – ja; nach jedem Update einmal die Patchnotes zeigen (vorhandenes Menü 📰), damit niemand still neue Regeln bekommt.
+2. Drei Stufen Aus / Nur Hinweis / Updates laden – ja. Altes `autoUpdate: true` → „Nur Hinweis“, bis die einmalige Frage mit Ja beantwortet ist.
+3. Pakete signieren – ja (Ed25519 mit Node, kostenlos; ist keine Code-Signatur der Exe). Privater Schlüssel **außerhalb** des Projektordners,
+   nie hochladen, mit Sicherungskopie (z. B. USB-Stick). Schlüssel weg = nur noch volles ZIP-Release mit neuem öffentlichen Schlüssel.
+4. Zwei alte Fassungen – ja. 5. Knopf „Vorige Version starten“ – ja (mit Hinweis auf den Formatschutz). 6. 60 s – ja.
+7. Auch 0.6 → 0.7 – ja, solange `minDesktop` passt; Formatsprünge sichern die Migrationen + Formatmeldung ab.
+
+**Beobachten:** Windows sperrt gelegentlich den ersten Start von electron.exe (08./09./17.12.). Vor dem 0.6-Release klären, ob das auch Spieler
+trifft → ggf. Satz auf download.html („Startet MIMO beim ersten Mal nicht, einfach noch einmal starten“).
+
+**Nächster Schritt:** SAC-Test des Nutzers nach `Ausgaben/a-probe/LIESMICH.txt`, Entscheidungen 1–7 → Prompt T2 Teil 1.
+
+**Entscheidungen des Nutzers zu A 1–7 (17.12.2026): „Ja, so übernehmen“** – alle Vorschläge von VS Code plus die drei Ergänzungen des Beraters
+(Patchnotes nach Update zeigen; altes `autoUpdate: true` → „Nur Hinweis“ bis zum Ja; Signatur-Schlüssel außerhalb des Projekts mit Sicherung).
+**Offen:** SAC-Test des Nutzers (`Ausgaben/a-probe/LIESMICH.txt`) – spätestens vor A Teil 2.
+
+## Etappe T2 – Räume der 10 Bereiche
+
+Vorschlag Berater: **drei Teile statt zwei** (turm.md 6k: Hindernis-System als eigener erster Teil):
+Teil 1 = Hindernis-System + Raum-Grundgerüst + **B1 Feuer als Stilprobe** (heikelste Farbe), Teil 2 = B2–B5, Teil 3 = B6–B10. A Teil 2 (Bau Auto-Update) nach T2.
+
+### Prompt Etappe T2 Teil 1 (in VS Code nach /clear einfügen – freigegeben)
+```text
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md die Abschnitte „Etappe A Teil 1 – Probe fertig“ (nur die
+Entscheidungen) und „Etappe T2“. Dazu gezielt docs/turm.md 6c, 6j, 6k und Teil C Frage 11, docs/art-direction.md nur die Abschnitte zu
+Farbrollen, Warnungen und Weltstimmung. Weitere Dateien nur gezielt.
+
+0. Entscheidungen Etappe A (Nutzer 17.12.2026, „Ja, so übernehmen“): alle sieben Vorschläge aus deinem Bericht, dazu: nach jedem Update
+   einmal die Patchnotes zeigen; altes autoUpdate true → „Nur Hinweis“, bis die einmalige Frage mit Ja beantwortet ist; privater
+   Signatur-Schlüssel außerhalb des Projektordners, nie hochladen, mit Sicherungskopie. Trag das in docs/technik.md 10 (Konzept) als
+   entschieden ein. Gebaut wird A Teil 2 erst nach T2. Der SAC-Test des Nutzers steht noch aus.
+
+Etappe T2 Teil 1: Hindernis-System, Raum-Grundgerüst und Bereich 1 (Feuer) als Stilprobe. T2 hat drei Teile: 1 = dies, 2 = B2–B5,
+3 = B6–B10.
+
+1. Hindernis-System (neu, eigene Datei in js/systems/, Daten getrennt), so gebaut, dass die Dungeons ab 0.8 es wiederverwenden:
+   - Formen Kreis und Rechteck, statisch je Raum. Kollision für Spieler, Gegner, Verbündete/Beschwörungen und Geschosse beider Seiten
+     (Deckung wirkt in beide Richtungen). Räumliches Raster, keine neuen Objekte im Game Loop, Pool wo nötig.
+   - Gegner laufen um Hindernisse herum (Gleiten an der Kante + einfache Umleitung), kein volles Pathfinding. Bleibt ein Gegner hängen,
+     wird er nach kurzer Zeit freigesetzt. Kein Gegner darf sich dauerhaft hinter einer Säule verstecken (passt zur Überzeit-Regel).
+   - Nie in einem Hindernis: Spawn, Beute, Fuchsfährte/Sprünge/Teleports, Rückstoß, Sog, Platztausch. Warnungen und Bodenzonen liegen
+     darüber und werden nicht blockiert.
+   - Wandkante als Grenze der Arena (Innenraum, kein Horizont). Prüfe, wie heute die Spielfeldgrenze funktioniert, und nutze sie,
+     statt eine zweite zu bauen.
+   - Zielhilfe (Controller) und automatische Zielwahl bevorzugen Ziele ohne Hindernis dazwischen.
+   - Das Hauptspiel bleibt unberührt: Ohne Raum-Daten gibt es keine Hindernisse und keine zusätzliche Rechenlast (im Test belegen).
+   Den Plan vor dem Bau dem code-pruefer vorlegen.
+
+2. Raum-Grundgerüst: Raum-Daten je Bereich (Boden, Wand, Licht, Partikel, 3 Raumvarianten, Bossarena, Hindernis-Layouts) in
+   js/data/ (zum Beispiel in tower.js oder eigener Datei, nicht doppelt). Neue Zeichenhilfen nach turm.md 6j: Plattenboden-Maler als
+   einmal vorgemalte Kachel, Wandkante + Wandschatten (drawKit), Lichtstrahl von oben, Partikel-Vorlagen. Die Ebene wählt die
+   Raumvariante aus den Daten, Boss-Ebenen nutzen die Bossarena. Bereiche ohne eigene Raum-Daten (B2–B10) laufen weiter wie heute.
+
+3. B1 Feuer nach 6c: dunkelmagenta Glut mit rosa-weißem Kern, nie Rot/Orange (kein Farbton 0–30° in Boden und Deko), Leitform-Rune auf
+   Boden und Säulen. Raumvarianten: Kohlebecken-Ring (Deckung), zwei Plattenflure (Engstelle), Halle mit 6 Säulen (Umlaufen).
+   Bossarena: runde Schmiede mit 4 Amboss-Sockeln. Raumgefühl wie ein echter Ort: Die heutige Weltoptik im Spiel ist die Untergrenze,
+   nicht das Ziel.
+
+4. Spielbarkeit: Fernkampf (Magier, Waldläufer), Nahkampf (Krieger), Verbündete (Nekromant, Bestienzähmer) und Geistfüchsin (Fuchsfährte,
+   Erwachen) je kurz im Raum prüfen: nichts bleibt hängen, kein Ziel unerreichbar, Engstellen sind nicht unfair. 40 Gegner + Boss-Ebene.
+
+5. Tests: neue Testseite für das Hindernis-System (Kollision je Form und Teilnehmer, Geschosse, Gleiten, Freisetzen, Spawn/Beute/Sprung
+   nie im Hindernis, Hauptspiel ohne Hindernisse unverändert). tower.test erweitern (Raumvariante aus Daten, Bossarena). Leistung:
+   40 Gegner im B1-Raum mit Hindernissen und Partikeln, Zeichnen + Logik ≤ 12 ms. Speicherformat bleibt 21 (Räume sind nicht gespeichert);
+   braucht es doch ein Feld, erst melden.
+
+6. Bilder nach Ausgaben/turm-t2/: Kontaktbogen B1 nach 6c (Spieler + 40 Gegner + 6 Warnungen auf jeder Raumvariante und der Bossarena),
+   16:9, mindestens 960×540, dazu 1:1-Ausschnitte. Vorher/Nachher gegenüber T1 (geliehene Arena). Selbst ansehen, bevor du berichtest.
+
+Nicht in Teil 1: B2–B10, eigene Gegner/Bosse (T3/T4), Bodenzonen und andere Gegner-Fundamente N1–N7 (T3).
+
+Team:
+- Hauptsitzung (Projektleitung): Punkte 0, 1, 2, 4, Bilder, Zusammenfassung, Commits.
+- daten-designer: Raum-Daten B1 und Hindernis-Layouts.
+- art-director: B1 vor dem Bau gegen 6c und das Stilblatt (Farbtöne nachrechnen), danach Kontaktbogen prüfen; Muss-Funde beheben.
+- code-pruefer: Plan zu Punkt 1 vor dem Bau, danach jede Code-Änderung (Pool, keine Allokation im Loop, kein zweites Grenzsystem).
+- balance-analyst: Engstellen und Deckung gegen Nah-/Fernkampf (gefühlt fair?), Bot-Kurzprobe in B1 nur messen.
+- speicher-waechter: nur kurz bestätigen, dass nichts Gespeichertes berührt ist.
+- redakteur: Patchnotes unter „Neu“ nur für das, was wirklich drin ist (wortgleich CHANGELOG.md und patchnotes.js).
+- tester: -Only tower,worlds,enemies,allies,abilities,game,polish,patchnotes und die neue Hindernis-Seite.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 1: Hindernis-System, Raum-Grundgerüst, Bereich Feuer",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest des Nutzers in B1, dann T2 Teil 2). Bericht mit Tabelle Fall → erwartet →
+Ergebnis, Bildpfaden und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

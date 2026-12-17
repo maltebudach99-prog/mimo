@@ -362,6 +362,7 @@
       if (!this.movementLocked) {
         this.x = clamp(this.x + this.pushX * dt, this.radius, this.worldWidth - this.radius);
         this.y = clamp(this.y + this.pushY * dt, this.radius, this.worldHeight - this.radius);
+        if (G.obstacles.active && G.obstacles.resolve(this)) this.pushX = this.pushY = 0; // Rückstoß endet an der Säule
       }
       const decay = Math.exp(-PUSH_DECAY * dt);
       this.pushX *= decay;
@@ -455,9 +456,16 @@
       if (this.tails) this.tails.reset();
     }
 
+    // Spielfeldgrenze (Weltgröße; im Turm-Raum kleiner, main.js applyBounds)
+    setBounds(width, height) {
+      this.worldWidth = width;
+      this.worldHeight = height;
+    }
+
     setPosition(x, y) {
       this.x = clamp(x, this.radius, this.worldWidth - this.radius);
       this.y = clamp(y, this.radius, this.worldHeight - this.radius);
+      if (G.obstacles.active) G.obstacles.resolve(this); // Turm-Raum: nie in einem Hindernis (Laden, Teleport, Start)
       this.prevX = this.x;
       this.prevY = this.y;
       this.pushX = this.pushY = 0;
@@ -507,6 +515,7 @@
         const speed = this.getMoveSpeed();
         this.x = clamp(this.x + axis.x * speed * dt, this.radius, this.worldWidth - this.radius);
         this.y = clamp(this.y + axis.y * speed * dt, this.radius, this.worldHeight - this.radius);
+        if (G.obstacles.active) G.obstacles.resolve(this); // Turm-Raum: an Säulen und Wänden entlanggleiten
         // Laufanimation + Staubwolken (nur Darstellung)
         this.moving = axis.x !== 0 || axis.y !== 0;
         if (this.moving) {

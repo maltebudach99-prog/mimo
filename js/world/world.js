@@ -388,6 +388,20 @@
       this.background = null;
       this.paint = null; // gemalter Boden der Arena (Canvas) oder null
       this.time = 0;
+      this.room = null;  // Turm-Raum (G.RoomScene, js/world/roomPainter.js): zeichnet Boden, Wandkante, Hindernisse, Licht
+    }
+
+    // Spielfeldgröße (= Spielfeldgrenze aller Systeme). Turm-Raum: Raummaße, sonst cfg.world (main.js applyBounds)
+    setSize(width, height) {
+      this.width = width;
+      this.height = height;
+      this.cols = Math.ceil(width / this.tileSize);
+      this.rows = Math.ceil(height / this.tileSize);
+    }
+
+    // Raum-Szene setzen (null = offene Arena wie bisher)
+    setRoom(scene) {
+      this.room = scene || null;
     }
 
     // Thema einer Arena übernehmen (null = Standard)
@@ -418,6 +432,10 @@
     }
 
     render(ctx, camX, camY, viewW, viewH, time) {
+      if (this.room) { // Turm-Raum: eigener Boden, Wandkante statt Randlinie
+        this.room.render(ctx, camX, camY, viewW, viewH, time || 0);
+        return;
+      }
       const ts = this.tileSize;
       const startCol = Math.max(0, Math.floor(camX / ts));
       const startRow = Math.max(0, Math.floor(camY / ts));

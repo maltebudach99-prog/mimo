@@ -633,6 +633,40 @@
       } finally { a.quit(true); }
     });
 
+    await test('Räume (T2): Ebene 1–3 = Raumvarianten aus den Daten, Ebene 10 = Bossarena, Bereich 2 ohne Räume = offene Arena ohne Hindernisse; zurück im Hauptspiel 4096² ohne Hindernisse', async () => {
+      const R = G.towerRooms.glut;
+      const t = base.g.tower;
+      assert(t.roomOf(1).room === R.rooms[0] && t.roomOf(2).room === R.rooms[1] && t.roomOf(3).room === R.rooms[2] && t.roomOf(4).room === R.rooms[0], 'Varianten der Reihe nach');
+      assert(t.roomOf(5).room === R.rooms[1] && t.roomOf(10).room === R.bossArena && t.roomOf(11) === null && t.roomOf(100) === null, 'Bossarena/ohne Räume');
+      const a = await boot(1);
+      try {
+        const g = a.g;
+        const O = a.G.obstacles;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        assert(!O.active && g.world.width === 4096 && g.towerRoom() === null, 'Hauptspiel vorher');
+        assert(await g.startTowerRun(), 'kein Start');
+        const ids = [];
+        for (let f = 1; f <= 10; f++) {
+          const sc = g.towerRoom();
+          assert(sc && sc.w === g.world.width && sc.h === g.world.height && g.player.worldWidth === sc.w, 'Grenze Ebene ' + f);
+          assert(O.active && O.count === sc.obstacles.length, 'Hindernisse Ebene ' + f);
+          assert(!O.overlaps(g.player.x, g.player.y, g.player.radius), 'Spieler in Hindernis, Ebene ' + f);
+          ids.push(sc.room.id);
+          if (f < 10) clearFloor(g);
+        }
+        assert(ids.slice(0, 3).join() === 'kohlebeckenRing,plattenflure,saeulenhalle' && ids[9] === 'schmiede', ids.join());
+        clearFloor(g);
+        g.enterRest();
+        assert(g.resumeTowerRun() && g.waves.floor === 11, 'nicht weiter zu 11');
+        assert(g.towerRoom() === null && !O.active && g.world.width === 4096, 'Bereich 2: geliehene Arena ohne Hindernisse');
+        g.towerEnd('giveUp');
+        g.leaveTower();
+        assert(g.towerRoom() === null && !O.active && O.count === 0 && g.world.width === 4096 && g.camera.boundsMargin === 0, 'Hauptspiel nicht zurückgesetzt');
+        return ids.join(' · ');
+      } finally { a.quit(true); }
+    });
+
     await test('Spiel: Tod in Ebene → eigenes Ergebnis (Ebene, Bestwert, Versuche), keine Niederlage des Hauptspiels; Aufgeben ebenso', async () => {
       const a = await boot(1);
       try {

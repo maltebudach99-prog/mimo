@@ -27,6 +27,8 @@
     return best;
   }
 
+  const steerOut = { x: 0, y: 0 };
+
   function update(e, def, dt, env) {
     const p = env.player;
     const a = def.attack;
@@ -56,8 +58,17 @@
     } else if (dist > 4) {
       const speed = def.speed * (env.speedMult || 1) * (dist > 200 ? 1.8 : 1);
       const step = Math.min(dist, speed * dt);
-      e.x += (dx / dist) * step;
-      e.y += (dy / dist) * step;
+      let ux = dx / dist;
+      let uy = dy / dist;
+      const O = G.obstacles;
+      if (O.active) { // Turm-Raum: um Säulen herum, an Kanten entlang
+        O.steer(e, ux, uy, Math.min(dist, e.radius + 60), steerOut, tx, ty);
+        ux = steerOut.x;
+        uy = steerOut.y;
+      }
+      e.x += ux * step;
+      e.y += uy * step;
+      if (O.active) O.resolve(e);
       if (e.lunge <= 0) e.facing = Math.atan2(dy, dx);
     }
 

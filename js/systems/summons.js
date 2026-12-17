@@ -192,6 +192,10 @@
       }
       s.x = e.x + ox;
       s.y = e.y + oy;
+      if (G.obstacles.active && G.obstacles.overlaps(s.x, s.y, 8)) { // Seele nie in einer Säule (einsammelbar bleiben)
+        s.x = e.x;
+        s.y = e.y;
+      }
       // Talent: Seelen bleiben länger liegen (Sekunden zusätzlich)
       s.life = this.data.souls.life * ((cat === 'boss' || cat === 'miniboss') ? 1.6 : 1) + this._talent('soulDuration');
       s.enemyId = e.def.id;
@@ -274,6 +278,7 @@
       s.x = s.prevX = x;
       s.y = s.prevY = y;
       s.radius = def.radius || 10;
+      G.obstacles.place(s); // Turm-Raum: nie in einem Hindernis erscheinen (Diener, Trugbilder, Bestie)
       s.facing = Math.random() * TAU;
       s.anim = Math.random() * 5;
       s.cooldown = 0.4 + Math.random() * 0.3;
@@ -364,6 +369,7 @@
       const ang = Math.atan2(b.y - target.y, b.x - target.x);
       b.x = b.prevX = target.x + Math.cos(ang) * (target.radius + b.radius);
       b.y = b.prevY = target.y + Math.sin(ang) * (target.radius + b.radius);
+      G.obstacles.place(b);
       b.facing = ang + Math.PI;
       b.lunge = 0.35;
       b.focus = target;
@@ -416,6 +422,7 @@
     _snap(e) {
       e.x = e.prevX = this.player.x - 36 + (Math.random() - 0.5) * 30;
       e.y = e.prevY = this.player.y + 18 + (Math.random() - 0.5) * 30;
+      G.obstacles.place(e);
     }
 
     // Nach Laden, Tod, Weltwechsel: alles Beschworene weg (Bestie kommt von selbst zurück)

@@ -21,6 +21,16 @@
       this.affixIds = [null, null];
       this.affixSymbols = [null, null];
       this.affixCount = 0;
+      // Hindernisse (0.6 T2, js/systems/obstacles.js): Umleitungsseite, Zeit ohne Fortschritt, Durchlass-Zeit nach dem Hängenbleiben
+      this.obsSide = 0;
+      this.obsLast = -1;  // Hindernis, zu dem obsSide gehört
+      this.obsHit = false; // in diesem Tick umgeleitet
+      this.obsStuck = 0;
+      this.obsGhost = 0;
+      this.moveWant = 0;
+      this.obsBest = Infinity; // kleinster Abstand zum Ziel seit Beginn der Umleitung
+      this._obsX = 0; // Position vor dem Tick (Fortschrittsmessung)
+      this._obsY = 0;
     }
 
     // scaling: { hpMult, damageMult, rewardMult }
@@ -54,6 +64,13 @@
       this.spawnAge = 0; // für die Erscheinen-Animation
       this.strafeDir = Math.random() < 0.5 ? -1 : 1;
       this.strafeTimer = 1 + Math.random() * 2;
+      this.obsSide = 0; // Pool: nie den Hindernis-Zustand des vorigen Gegners übernehmen
+      this.obsLast = -1;
+      this.obsHit = false;
+      this.obsStuck = 0;
+      this.obsGhost = 0;
+      this.moveWant = 0;
+      this.obsBest = Infinity;
 
       // Zustandsautomat: move | windup | charge | channel | recover | phase (Phasenwechsel)
       this.state = 'move';

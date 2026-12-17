@@ -102,6 +102,7 @@
       const e = this.entity;
       e.x = e.prevX = this.player.x - 40;
       e.y = e.prevY = this.player.y + 20;
+      G.obstacles.place(e);
       e.cooldown = 0.5;
     }
 

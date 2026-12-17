@@ -70,7 +70,8 @@
   // Turm der 100 Prüfungen (0.6): Lauf-Regeln und Speicher; Start, Rast und Tod speichern sofort (saveManager steht weiter unten)
   let towerPlace = 'main'; // 'main' | 'floor' (in einer Ebene) | 'rest' (Rast) | 'result' (Ergebnis nach Tod/Aufgeben)
   let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
-  let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen bis T2)
+  let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
+  let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
   const tower = new G.TowerSystem({ rules: G.towerData.rules, data: G.towerData, classes: G.classes, save: (reason) => saveManager.saveBoth(reason).ok });
   mastery.bind(events);
   player.mastery = mastery;
@@ -82,10 +83,42 @@
   const worlds = new G.WorldSystem({ data: G.worldData });
   const weather = new G.WeatherSystem();
   function applyWorldTheme() {
-    const theme = (towerArena || worlds.current()).theme; // Turm: geliehene Arena des Bereichs
+    const scene = towerRoom; // Turm-Raum (T2) hat Vorrang, sonst geliehene Arena des Bereichs, sonst Welt des Hauptspiels
+    const theme = scene ? scene.theme : (towerArena || worlds.current()).theme;
+    applyBounds(scene);
     world.setTheme(theme);
     weather.setTheme(theme, viewWidth, viewHeight);
-    if (groundLight) groundLight.setWorld(towerArena || worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
+    if (groundLight) groundLight.setWorld(scene ? scene.lightWorld : towerArena || worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
+  }
+
+  // Spielfeldgrenze an einer Stelle (keine zweite Grenze): Raum = Raummaße + Hindernisse, sonst cfg.world ohne Hindernisse
+  function applyBounds(scene) {
+    const w = scene ? scene.w : cfg.world.width;
+    const h = scene ? scene.h : cfg.world.height;
+    world.setSize(w, h);
+    world.setRoom(scene);
+    G.obstacles.setRoom(scene ? scene.obstacles : null, w, h);
+    player.setBounds(w, h);
+    camera.setBounds(w, h, scene ? scene.margin : 0);
+  }
+
+  // Raum-Szenen einmal je Raum bauen (Bodenkacheln, Bilder der Hindernisse) und wiederverwenden – nur die des aktuellen
+  // Bereichs (höchstens 4 Szenen à ~8 MB); beim Bereichswechsel werden die alten verworfen
+  const roomScenes = new Map();
+  let roomScenesZone = '';
+  function sceneFor(r) {
+    if (r.zoneId !== roomScenesZone) {
+      roomScenes.clear();
+      roomScenesZone = r.zoneId;
+    }
+    const key = r.zoneId + ':' + r.room.id;
+    let sc = roomScenes.get(key);
+    if (!sc) {
+      sc = new G.RoomScene(r.zone, r.room, r.zoneId);
+      sc.lightWorld = { id: 'tower_' + r.zoneId, theme: sc.theme }; // groundLight: keine Abdunklung (Licht aus Becken/Strahlen)
+      roomScenes.set(key, sc);
+    }
+    return sc;
   }
   // Spielgefühl (0.5 C Teil 3): Treffer-Stopp, Bodenspuren, Licht am Boden – reine Anzeige, Werte in G.artStyle.feel
   const hitStop = new G.HitStop();
@@ -708,7 +741,7 @@
       const r = tower.clearFloor(floor);
       if (r === 'next') {
         waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('banner.waveDoneSub', { percent: Math.round(G.waveConfig.waveClearHeal * 100) }), '#5ee08a');
-        if (tower.zoneOf(floor + 1) !== tower.zoneOf(floor)) applyTowerArena(floor + 1);
+        if (applyTowerArena(floor + 1)) fitIntoRoom(); // eigener Raum je Ebene (T2) bzw. neuer Bereich
         waves.nextFloor(floor + 1, G.towerData.rules.floor.transitionSec);
       } else if (r === 'rest') {
         waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('tower.restSoon'), '#ffd23f');
@@ -998,9 +1031,34 @@
   }
 
   // Aussehen der Arena: geliehene Welt des Bereichs (eigene Räume baut T2); null = Welt des Hauptspiels
+  // Ebenen mit eigenem Raum (towerRooms): Raumvariante bzw. Bossarena aus den Daten; sonst geliehene Welt wie bisher.
+  // Gibt true zurück, wenn sich der Raum geändert hat.
   function applyTowerArena(floor) {
-    towerArena = floor ? G.worldData.byId[tower.zoneOf(floor).borrowed.arena] : null;
-    applyWorldTheme();
+    const r = floor ? tower.roomOf(floor) : null;
+    const room = r ? sceneFor(r) : null;
+    const arena = floor && !r ? G.worldData.byId[tower.zoneOf(floor).borrowed.arena] : null;
+    const changed = room !== towerRoom || arena !== towerArena;
+    towerRoom = room;
+    towerArena = arena;
+    if (changed) applyWorldTheme();
+    return changed;
+  }
+
+  // Raumwechsel mitten im Lauf (nächste Ebene): Spieler, Verbündete und Beute in den neuen Raum einpassen
+  function fitIntoRoom() {
+    player.setPosition(player.x, player.y); // Grenze + nie in einem Hindernis
+    camera.snapToTarget();
+    companions.snapToPlayer();
+    const list = summons.active;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      s.x = Math.max(s.radius, Math.min(world.width - s.radius, s.x));
+      s.y = Math.max(s.radius, Math.min(world.height - s.radius, s.y));
+      G.obstacles.place(s);
+      s.prevX = s.x;
+      s.prevY = s.y;
+    }
+    pickups.fitInto(world.width, world.height);
   }
 
   function centerPlayer() {
@@ -1069,7 +1127,7 @@
     towerMenu.close();
     if (towerPlace === 'rest') {
       towerPlace = 'floor';
-      applyTowerArena(run.floor + 1);
+      if (applyTowerArena(run.floor + 1)) fitIntoRoom();
       player.revive();
       waves.nextFloor(run.floor + 1, G.waveConfig.firstCountdown);
     } else enterFloors(run.floor + 1);
@@ -1363,6 +1421,7 @@
       towerPlace = 'main';
       towerRestIn = 0;
       towerArena = null;
+      towerRoom = null; // applyWorldTheme unten setzt Grenze und Hindernisse zurück
       waves.leaveFloors(G.waveConfig.firstCountdown);
     }
     patchNotesMenu.close(true); // ohne als gesehen zu markieren
@@ -1594,5 +1653,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

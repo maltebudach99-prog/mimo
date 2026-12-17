@@ -1,8 +1,24 @@
-# Übergabe – Stand 17.12.2026 (0.6 Etappe A Teil 1: Machbarkeitsprobe Auto-Update; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 17.12.2026 (0.6 Etappe T2 Teil 1: Hindernisse, Räume, Bereich Feuer; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 1 – 17.12.2026 (Commit „0.6 Etappe T2 Teil 1: Hindernis-System, Raum-Grundgerüst, Bereich Feuer“)
+- **Etappe-A-Entscheidungen** (Nutzer 17.12.: „Ja, so übernehmen“) in `docs/technik.md` 10 eingetragen. A Teil 2 wird nach T2 gebaut;
+  SAC-Spielertest des Nutzers weiter offen.
+- **Hindernis-System** `js/systems/obstacles.js` (Kreis/Rechteck, Raster 128 px, keine Allokation im Loop), Daten `js/data/towerRooms.js`
+  (B1 „glut“: Kohlebecken-Ring, Plattenflure, Säulenhalle, Bossarena Schmiede), Zeichnen `js/world/roomPainter.js` + drawKit
+  (`wall`, `wallShadow`, `lightShaft`). Raum = Weltgrenze (`world.setSize`, Kamera mit Rand); `tower.roomOf(n)` wählt Variante.
+  Ohne Raumdaten (B2–B10, Hauptspiel) bleibt alles wie bisher (Test: 0 Abfragen in 600 Ticks).
+- Gegner: Umlenken an Hindernissen (Seite pro Hindernis, Rechteck über kürzeren Eckweg), Fortschrittsmessung zum Ziel; eingeklemmt 1,2 s
+  bzw. Umweg ohne Fortschritt 4 s → kurzer Durchlass (1 s). Fernkämpfer ohne Sicht rücken nach, schießen nur mit Sicht.
+- Nicht gespeichert (Format 21, speicher-waechter bestätigt). Tests: neue Seite `obstacles` (22), `tower` erweitert.
+- Lokal: Bilder/Proben `Ausgaben/turm-t2/` (Kontaktbogen, Klassen-Probe `probe-klassen.txt`).
+- **Offene Soll-Punkte art-director** (nicht umgesetzt): Säulen-Oberkante heller (~#6a5470), Kohlebecken-Kern größer/heller,
+  Boden-Runen α 0,35–0,4, Lichtstrahl-Rand weicher, Bossarena-Sockel mit Glutspalt/Funken, Plattenflur-Schattenkante.
+- **Nächster Schritt:** Spieltest des Nutzers in B1 (nur „MIMO 0.6 Test“ mit `--profil`), dann T2 Teil 2 (B2–B10-Räume);
+  danach Etappe A Teil 2.
 
 ## 0.6 Etappe A Teil 1 – 17.12.2026 (Commit „0.6 Etappe A Teil 1: Machbarkeitsprobe Auto-Update (Konzept)“)
 - **T1 abgenommen** (Spieltest Teil 2: „das passt so“).

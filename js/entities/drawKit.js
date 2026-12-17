@@ -493,7 +493,118 @@
     }
   }
 
+  // ---------- Räume (0.6 T2): Wandkante, Wandschatten, Lichtstrahl von oben ----------
+  // Wandkante AUSSERHALB des Spielfelds (0…w, 0…h): Fläche, helle Oberkante zur Arena, Gussrippen alle rib px, dunkle Kontur.
+  // c = { wall, wallTop, rib, outline }. Gezeichnet werden nur die sichtbaren Rippen (vx/vy/vw/vh = Sichtfenster).
+  function wall(ctx, w, h, thick, rib, c, vx, vy, vw, vh) {
+    ctx.fillStyle = c.wall;
+    ctx.fillRect(-thick, -thick, w + thick * 2, thick);
+    ctx.fillRect(-thick, h, w + thick * 2, thick);
+    ctx.fillRect(-thick, 0, thick, h);
+    ctx.fillRect(w, 0, thick, h);
+    ctx.fillStyle = c.rib;
+    const x0 = Math.max(0, Math.floor(vx / rib) * rib);
+    const x1 = Math.min(w, vx + vw);
+    for (let x = x0; x <= x1; x += rib) {
+      ctx.fillRect(x - 7, -thick, 14, thick - 6);
+      ctx.fillRect(x - 7, h + 6, 14, thick - 6);
+    }
+    const y0 = Math.max(0, Math.floor(vy / rib) * rib);
+    const y1 = Math.min(h, vy + vh);
+    for (let y = y0; y <= y1; y += rib) {
+      ctx.fillRect(-thick, y - 7, thick - 6, 14);
+      ctx.fillRect(w + 6, y - 7, thick - 6, 14);
+    }
+    ctx.fillStyle = c.wallTop; // Oberkante zur Arena
+    ctx.fillRect(-6, -6, w + 12, 6);
+    ctx.fillRect(-6, h, w + 12, 6);
+    ctx.fillRect(-6, 0, 6, h);
+    ctx.fillRect(w, 0, 6, h);
+    ctx.strokeStyle = c.outline;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-1, -1, w + 2, h + 2);
+  }
+
+  // Wandschatten nach innen: Verlauf schwarz → durchsichtig, einmal als Streifenbild (kein Verlauf je Bild)
+  let shadeStrip = null;
+  function wallShadow(ctx, w, h, size, alpha) {
+    if (!shadeStrip) {
+      shadeStrip = document.createElement('canvas');
+      shadeStrip.width = 64;
+      shadeStrip.height = 1;
+      const g = shadeStrip.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 64, 0);
+      gr.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 64, 1);
+    }
+    const a0 = ctx.globalAlpha;
+    ctx.globalAlpha = a0 * alpha;
+    ctx.drawImage(shadeStrip, 0, 0, size, h);         // links
+    ctx.save();
+    ctx.translate(w, h);
+    ctx.rotate(Math.PI);
+    ctx.drawImage(shadeStrip, 0, 0, size, h);         // rechts
+    ctx.restore();
+    ctx.save();
+    ctx.translate(w, 0);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(shadeStrip, 0, 0, size, w);         // oben
+    ctx.restore();
+    ctx.save();
+    ctx.translate(0, h);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(shadeStrip, 0, 0, size, w);         // unten
+    ctx.restore();
+    ctx.globalAlpha = a0;
+  }
+
+  // Schräger Lichtstrahl von oben: Trapez mit Verlauf (oben schmal, hell → unten breit, weich), einmal je Farbe als Bild.
+  // (x, y) = Lichtfleck am Boden, angle = Neigung in Grad (Licht fällt von oben links ein), len = Länge, width = Breite unten.
+  const shaftSprites = new Map();
+  function shaftSprite(hex) {
+    let c = shaftSprites.get(hex);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 256;
+      const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, rgba(hex, 0));
+      gr.addColorStop(0.35, rgba(hex, 0.7));
+      gr.addColorStop(1, rgba(hex, 1));
+      g.fillStyle = gr;
+      g.beginPath();
+      g.moveTo(44, 0);
+      g.lineTo(84, 0);
+      g.lineTo(128, 256);
+      g.lineTo(0, 256);
+      g.closePath();
+      g.fill();
+      const pool = g.createRadialGradient(64, 246, 0, 64, 246, 64); // weicher Fleck am Boden
+      pool.addColorStop(0, rgba(hex, 0.8));
+      pool.addColorStop(1, rgba(hex, 0));
+      g.fillStyle = pool;
+      g.fillRect(0, 182, 128, 74);
+      shaftSprites.set(hex, c);
+    }
+    return c;
+  }
+  function lightShaft(ctx, x, y, width, len, angleDeg, hex, alpha) {
+    if (alpha <= 0) return;
+    const a0 = ctx.globalAlpha;
+    ctx.globalAlpha = a0 * Math.min(1, alpha);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(((90 - angleDeg) * Math.PI) / 180 * -1);
+    ctx.drawImage(shaftSprite(hex), -width / 2, -len, width, len);
+    ctx.restore();
+    ctx.globalAlpha = a0;
+  }
+
   G.drawKit = Object.freeze({
+    wall, wallShadow, lightShaft,
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
     SPRITE_SCALE, // Auflösung aller vorgezeichneten Bilder (auch Gegnerformen, enemyVisuals)

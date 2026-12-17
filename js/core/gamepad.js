@@ -237,6 +237,7 @@
           if (dx * dx + dy * dy > P.assistRange * P.assistRange) continue;
           const diff = G.classVisuals.normalizeAngle(Math.atan2(dy, dx) - angle);
           if (Math.abs(diff) > best) continue;
+          if (G.obstacles.active && !G.obstacles.sight(player.x, player.y, t.x, t.y)) continue; // Turm-Raum: nicht hinter Säulen
           best = Math.abs(diff);
           pull = diff * P.assistStrength;
         }
