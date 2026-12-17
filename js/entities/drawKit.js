@@ -149,6 +149,10 @@
   // dunkle Kontur, Füllung (zeigt den Fortschritt) und heller pulsierender Innenrand bleiben immer
   function warnCircle(ctx, x, y, r, progress, t, dense) {
     const d = G.artStyle.danger, w = G.artStyle.warn;
+    if (G.obstacles && G.obstacles.active && G.obstacles.overTrench(x, y, r)) { // über Lava/Graben: dunkle Unterlage + Kontur
+      circlePath(ctx, x, y, r + w.overTrench.contour / 2);
+      trenchUnder(ctx);
+    }
     circlePath(ctx, x, y, r);
     ctx.fillStyle = rgba(d.warnFill, fillAlpha(progress, dense));
     ctx.fill();
@@ -165,13 +169,38 @@
   }
 
   // Streifen (Ansturm): Ursprung (x, y), Richtung angle, Länge len, halbe Breite hw
+  // Dunkle Unterlage + Kontur auf dem aktuellen Pfad (Warnung über Lava/Graben, Werte warn.overTrench)
+  function trenchUnder(ctx) {
+    const u = G.artStyle.warn.overTrench;
+    ctx.fillStyle = rgba(u.under, u.underAlpha);
+    ctx.fill();
+    ctx.lineWidth = u.contour;
+    ctx.strokeStyle = rgba(u.under, u.contourAlpha);
+    ctx.stroke();
+  }
+  // Liegt ein Streifen (Ursprung, Richtung, Länge, halbe Breite) über einem Graben? Kreise entlang der Achse (nur im Turm)
+  function rectOverTrench(x, y, angle, len, hw) {
+    const O = G.obstacles;
+    if (!O || !O.active) return false;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const step = Math.max(8, hw);
+    for (let u = Math.min(hw, len / 2); u < len + step; u += step) {
+      const p = Math.min(u, len);
+      if (O.overTrench(x + c * p, y + s * p, hw * 1.42)) return true;
+      if (p >= len) break;
+    }
+    return false;
+  }
+
   function warnRect(ctx, x, y, angle, len, hw, progress, t, dense) {
     const d = G.artStyle.danger, w = G.artStyle.warn;
+    const under = rectOverTrench(x, y, angle, len, hw);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.beginPath();
     ctx.rect(0, -hw, len, hw * 2);
+    if (under) trenchUnder(ctx);
     ctx.fillStyle = rgba(d.warnFill, fillAlpha(progress, dense));
     ctx.fill();
     warnStroke(ctx, progress, dense);
@@ -192,6 +221,7 @@
     ctx.moveTo(x, y);
     ctx.arc(x, y, r, angle - half, angle + half);
     ctx.closePath();
+    if (G.obstacles && G.obstacles.active && G.obstacles.overTrench(x + Math.cos(angle) * r * 0.5, y + Math.sin(angle) * r * 0.5, r * 0.55)) trenchUnder(ctx);
     ctx.fillStyle = rgba(d.warnFill, fillAlpha(progress, dense));
     ctx.fill();
     warnStroke(ctx, progress, dense);

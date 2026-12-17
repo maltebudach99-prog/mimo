@@ -33,6 +33,7 @@
     const p = env.player;
     const a = def.attack;
     e.anim += dt;
+    if (G.obstacles.active) G.obstacles.decaySide(e, dt); // Turm-Raum: gemerkte Umgehungsseite nach 1 s ohne Kontakt vergessen
     if (!a) return; // ohne Angriff (Köder, z. B. Trugbild): bleibt stehen, Gegner kommen über die Bedrohung (threat)
     if (e.lunge > 0) e.lunge -= dt;
 

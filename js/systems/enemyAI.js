@@ -72,7 +72,7 @@
     if (e.y < r) e.y = r;
     else if (e.y > world.height - r) e.y = world.height - r;
     const O = G.obstacles;
-    if (O.active && e.obsGhost <= 0) O.resolve(e);
+    if (O.active) O.resolve(e, e.obsGhost > 0); // Durchlass: durch feste Hindernisse, nie durch Gräben (Lava)
   }
 
   // Sichtlinie zum Ziel (nur im Raum mit Hindernissen; sonst immer frei)

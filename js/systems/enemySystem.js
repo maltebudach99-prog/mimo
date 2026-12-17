@@ -416,7 +416,7 @@
           if (e.knockX !== 0 || e.knockY !== 0) {
             e.x = Math.max(e.radius, Math.min(W - e.radius, e.x + e.knockX * dt));
             e.y = Math.max(e.radius, Math.min(H - e.radius, e.y + e.knockY * dt));
-            if (O.active && e.obsGhost <= 0 && O.resolve(e)) e.knockX = e.knockY = 0; // Rückstoß endet an der Säule (kein Zittern)
+            if (O.active && O.resolve(e, e.obsGhost > 0)) e.knockX = e.knockY = 0; // Rückstoß endet an der Säule (kein Zittern)
             const decay = Math.exp(-12 * dt);
             e.knockX *= decay;
             e.knockY *= decay;
@@ -462,8 +462,9 @@
     _obstacleBefore(e, dt) {
       if (e.obsGhost > 0) {
         e.obsGhost -= dt;
-        if (e.obsGhost <= 0 && G.obstacles.overlaps(e.x, e.y, e.radius)) e.obsGhost = 0.1;
+        if (e.obsGhost <= 0 && G.obstacles.overlaps(e.x, e.y, e.radius, true)) e.obsGhost = 0.1; // nur feste (Gräben schiebt resolve immer)
       }
+      G.obstacles.decaySide(e, dt); // gemerkte Umgehungsseite nach 1 s ohne Kontakt vergessen
       e._obsX = e.x;
       e._obsY = e.y;
     }
@@ -531,8 +532,8 @@
             b.y += ny * pb;
           }
           if (O.active) { // nie gegenseitig in eine Säule schieben
-            if (a.obsGhost <= 0) O.resolve(a);
-            if (b.obsGhost <= 0) O.resolve(b);
+            O.resolve(a, a.obsGhost > 0);
+            O.resolve(b, b.obsGhost > 0);
           }
         }
         if (a.state === 'charge' || a.def.behavior === 'static') continue;
@@ -544,7 +545,7 @@
           const d = Math.sqrt(d2);
           a.x += (dx / d) * (minD - d);
           a.y += (dy / d) * (minD - d);
-          if (O.active && a.obsGhost <= 0) O.resolve(a);
+          if (O.active) O.resolve(a, a.obsGhost > 0);
         }
       }
     }
@@ -564,7 +565,7 @@
         h.life -= dt;
         let wall = false;
         if (O.active) { // Deckung: Hindernisse fangen Gegnergeschosse ab (Strecke bis zum Aufprall kürzen)
-          const t = O.segment(h.prevX, h.prevY, h.x, h.y, 0);
+          const t = O.shot(h.prevX, h.prevY, h.x, h.y); // fliegt über Gräben
           if (t < 1) {
             h.x = h.prevX + (h.x - h.prevX) * t;
             h.y = h.prevY + (h.y - h.prevY) * t;

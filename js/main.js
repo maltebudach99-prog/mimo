@@ -97,13 +97,13 @@
     const h = scene ? scene.h : cfg.world.height;
     world.setSize(w, h);
     world.setRoom(scene);
-    G.obstacles.setRoom(scene ? scene.obstacles : null, w, h);
+    G.obstacles.setRoom(scene ? scene.obstacles : null, w, h, scene ? scene.startX : undefined, scene ? scene.startY : undefined);
     player.setBounds(w, h);
     camera.setBounds(w, h, scene ? scene.margin : 0);
   }
 
   // Raum-Szenen einmal je Raum bauen (Bodenkacheln, Bilder der Hindernisse) und wiederverwenden – nur die des aktuellen
-  // Bereichs (höchstens 4 Szenen à ~8 MB); beim Bereichswechsel werden die alten verworfen
+  // Bereichs (höchstens 4 Szenen; der gebackene Boden ist ein geteiltes Bild, ~16 MB); beim Bereichswechsel werden die alten verworfen
   const roomScenes = new Map();
   let roomScenesZone = '';
   function sceneFor(r) {
@@ -1044,6 +1044,36 @@
     return changed;
   }
 
+  // Gelände zur Laufzeit (0.6 T2 Teil 2, Anfügepunkt für T4-Bosse): add/move → alle herausschieben (eingeklemmt → freier
+  // Punkt), remove → gemerkte Umgehungsseiten auf diesen Platz vergessen (er wird wiederverwendet). Nur bei Ereignissen.
+  const evictOut = { x: 0, y: 0 };
+  function evictBody(b, ghost) {
+    const O = G.obstacles;
+    O.resolve(b, ghost);
+    if (O.overlaps(b.x, b.y, b.radius, ghost)) {
+      O.freeSpot(b.x, b.y, b.radius, evictOut);
+      b.x = evictOut.x;
+      b.y = evictOut.y;
+    }
+    b.prevX = b.x;
+    b.prevY = b.y;
+  }
+  G.obstacles.onChange = (type, k) => {
+    const foes = enemySystem.enemies;
+    const allies = summons.active;
+    if (type === 'remove') {
+      for (let i = 0; i < foes.length; i++) if (foes[i].obsLast === k) { foes[i].obsLast = -1; foes[i].obsSide = 0; }
+      for (let i = 0; i < allies.length; i++) if (allies[i].obsLast === k) { allies[i].obsLast = -1; allies[i].obsSide = 0; }
+      return;
+    }
+    evictBody(player, false);
+    player.pushX = player.pushY = 0;
+    for (let i = 0; i < foes.length; i++) if (foes[i].alive) evictBody(foes[i], foes[i].obsGhost > 0);
+    for (let i = 0; i < allies.length; i++) evictBody(allies[i], false);
+    companions.snapToPlayer();
+    pickups.fitInto(world.width, world.height);
+  };
+
   // Raumwechsel mitten im Lauf (nächste Ebene): Spieler, Verbündete und Beute in den neuen Raum einpassen
   function fitIntoRoom() {
     player.setPosition(player.x, player.y); // Grenze + nie in einem Hindernis
@@ -1062,7 +1092,8 @@
   }
 
   function centerPlayer() {
-    player.setPosition(world.width / 2, world.height / 2);
+    // Turm-Raum: Startpunkt aus den Raumdaten (start, Standard Mitte), sonst Mitte der Welt
+    player.setPosition(towerRoom ? towerRoom.startX : world.width / 2, towerRoom ? towerRoom.startY : world.height / 2);
     player.revive();
     camera.snapToTarget();
     companions.snapToPlayer();
@@ -1176,6 +1207,7 @@
     clearTowerArena();
     towerPlace = 'main';
     applyTowerArena(null);
+    G.roomPainter.release();
     centerPlayer();
     waves.leaveFloors();
     const w = worlds.current();

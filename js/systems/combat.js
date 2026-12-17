@@ -503,7 +503,7 @@
         }
         let wall = false;
         if (O.active) { // Deckung: Hindernisse fangen Geschosse ab – Strecke bis zum Aufprall kürzen, Ziele nur davor
-          const t = O.segment(p.prevX, p.prevY, p.x, p.y, 0);
+          const t = O.shot(p.prevX, p.prevY, p.x, p.y); // fliegt über Gräben
           if (t < 1) {
             p.x = p.prevX + (p.x - p.prevX) * t;
             p.y = p.prevY + (p.y - p.prevY) * t;

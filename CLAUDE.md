@@ -52,7 +52,8 @@
 - Am Ende jeder Etappe/Aufgabe `docs/uebergabe.md` kurz aktualisieren (Stand, nächste Schritte) – das ist die Übergabe an die nächste Sitzung.
 
 ## Agenten-Team (`.claude/agents/`, nur lokal – `publish.ps1` lädt `.claude` nie hoch)
-- Der Hauptagent ist die Projektleitung und verteilt Arbeit an: `tester` (Haiku, Tests), `code-pruefer`, `speicher-waechter`, `balance-analyst`, `redakteur` (Patchnotes/Texte), `art-director` (Look + Branchen-Recherche im Web), `daten-designer` (Datenobjekte). Details: `docs/technik.md` Abschnitt 11.
+- Der Hauptagent ist die Projektleitung und verteilt Arbeit an: `tester` (Haiku, Tests), `code-pruefer`, `speicher-waechter`, `balance-analyst`, `redakteur` (Patchnotes/Texte), `art-director` (Look + Branchen-Recherche im Web), `daten-designer` (Datenobjekte), `boss-designer` (seit 17.12.2026: Boss-Steckbriefe –
+  Aussehen, Fähigkeiten, Phasen, Raum-Interaktion – mit Ideen-Recherche im Web; nur Vorschläge, ändert nichts). Details: `docs/technik.md` Abschnitt 11.
 - Kein Agent darf `publish.ps1` aufrufen; Releases bleiben beim Hauptagenten und nur auf „Patch hochladen“ + „Ja“.
 
 ## Technische Kernregeln (gelten für jede Codeänderung)

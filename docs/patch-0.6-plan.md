@@ -869,3 +869,195 @@ Ergebnis, Bildpfaden und allem, was du anders gebaut hast.
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Etappe T2 Teil 1 – fertig (Commit 9ad555e, 17.12.2026) – vom Berater geprüft
+
+**Geprüft:** Bericht, `Ausgaben/turm-t2/b1-kontaktbogen.png` und `b1-vorher-nachher.png` selbst angesehen. Tests nicht wiederholt.
+
+**Gut:** Warnkreise lesen sich auf dem dunklen Magenta-Boden deutlich besser als in der geliehenen Vulkan-Arena; kein Rot/Orange im Raum;
+Plattenflur-Wände klar erkennbar. Hindernis-System laut Tabelle sauber (0 im Hindernis, 0–2 Durchlässe, alle 6 Klassen Ebene 1–11).
+Abweichungen (Fortschritt statt Stillstand, Nahkampf/Flächen/Strahlen gehen durch, runde Arena per Eckrundung, Kamera) annehmbar.
+
+**Befund Berater:**
+1. **Hindernisse heben sich zu wenig ab** – Säulen und Kohlebecken sind dunkle Scheiben fast im Bodenton, die Glut ist kaum zu sehen. Was den
+   Weg versperrt, muss man auf einen Blick erkennen → die Vorschläge des art-director (Säulen-Oberkante heller, Kohlebecken-Kern größer/heller,
+   Runen kräftiger, Schattenkante an den Plattenfluren) sind **Muss**, nicht Kann.
+2. **Bossarena kaum von der Säulenhalle zu unterscheiden** – „runde Schmiede“ und Amboss-Sockel sind im Bild fast nicht erkennbar → Glutspalt an den
+   Sockeln + sichtbarer Arenarand/Mittelpunkt (Schmiede-Esse o. ä.).
+3. **„Echter Ort“ noch nicht erreicht** – Raum wirkt flach; Licht und Deko kräftiger (in den Grenzen 6c: Helligkeit < 47 %, Pulsieren ≤ 1,5 Hz).
+4. **Leistung worlds:** Grundwert ohne Effekte jetzt 12,0 ms, in 0.5 C 3b waren es 9,3 ms. Nicht nur auf „Rechnerlast“ schieben: einmal bei
+   ruhigem Rechner messen und **gleichzeitig 0.5.1 (main) gegen patch/0.6** auf demselben Rechner vergleichen. Liegt 0.6 klar darüber → Ursache suchen
+   (z. B. Hindernis-Abfragen im Hauptspiel trotz „keine Raumdaten“).
+5. code-pruefer-Vorschlag (Umgehungsseite nach ~1 s zurücksetzen): einbauen, klein.
+
+**Nächster Schritt:** Spieltest des Nutzers in B1, danach T2 Teil 2 mit Punkt 0 = Befund 1–5.
+
+### Wunsch des Nutzers nach dem Spieltest B1 (17.12.2026): „Bosse müssen noch wilder werden, zu langweilig, mehr einzigartige Skills“
+Die Turm-Bosse sind bis T4 geliehen. Der Wunsch hebt den Anspruch an **T4** (Entwurf turm.md 6e reicht nicht). Vorschlag Berater, **Boss-Regeln T4**:
+1. Je Boss **eine Signatur-Mechanik**, die es sonst nirgends gibt, und **mindestens 6 Fähigkeiten** (heute 3–4 geplant).
+2. **Jede Phase bringt etwas Neues** (neue Fähigkeit oder neue Regel), nicht nur „mehr davon“; Phasenwechsel mit Auftritt (kurzer Stopp, Kamera, Ruf).
+3. **Der Raum spielt mit:** Bosse zerstören, verschieben oder erschaffen Hindernisse (Hindernis-System aus T2), Boden verändert sich.
+4. **Kombos:** 2–3 Angriffe hintereinander mit klarer Vorwarnung; dazu ein kartenweites Muster je Boss (wie bei Aeryx, das kam gut an).
+5. **Bewegung:** Bosse springen, fliegen weg und landen (Schatten zeigt den Punkt), stürmen, teleportieren – sie stehen nicht still.
+6. Fairness bleibt: Vorwarnung ≥ 1 s, Fluchtweg rechnerisch geprüft, keine Steuerungsumkehr.
+Beispiele: Pyrkarun schmilzt Kohlebecken (Deckung verschwindet) und fliegt für einen Feuerteppich hoch; Torgrund reißt Säulen heraus und wirft
+sie, rollt als Felsbrocken durch den Raum; Umbrakhal löscht das Licht (nur Spielerlicht, Boss nur an leuchtenden Augen erkennbar); Ferrumgor
+fährt Wände hoch und baut den Raum um; Zerrovax mischt Mechaniken der Bosse 1–9 und zerbricht die Arena in Plattformen.
+Ablauf: zu Beginn von T4 je Boss ein Steckbrief nach diesen Regeln zur Freigabe; T4 ggf. in 5 statt 4 Teile.
+**Nutzer (17.12.2026): „Alle Bosse“** – die Boss-Regeln gelten auch für die Bosse der Hauptwelten. Vorschlag Berater: Turm-Bosse in T4 (0.6),
+**Hauptwelt-Bosse in 0.7** zusammen mit dem Visual-Overhaul der Welten (Teil 2), mit den Bausteinen aus T4. Grund: 0.6 bleibt Turm, und für
+Steam-Screenshots/Trailer (0.7) zählen wilde Bosse besonders. Aeryx ist Vorbild (vom Nutzer „sehr gut so“) und wird nur behutsam ergänzt.
+Kein Speicherbezug (Trophäen, Erstsiege, Talentpunkte bleiben). Eintrag in roadmap.md 0.7 macht VS Code (T2 Teil 2, Punkt 0).
+
+### Prompt Etappe T2 Teil 2 (in VS Code nach /clear einfügen – freigegeben)
+```text
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md die Abschnitte „Etappe T2 Teil 1 – fertig“ und „Wunsch des
+Nutzers nach dem Spieltest B1“ (mit dem Zusatz „Alle Bosse“). Dazu gezielt docs/turm.md 6c (Zeilen B2–B5) und 6e. Weitere Dateien nur gezielt.
+
+Spieltest B1 vom Nutzer gemacht. Seine Rückmeldung: „Bosse müssen noch wilder werden, zu langweilig, mehr einzigartige Skills“ – und zwar für
+alle Bosse.
+
+0. Vorweg:
+   a) Boss-Regeln: Übernimm die sechs Boss-Regeln aus dem Plan in docs/turm.md 6e als verbindlich für T4 (Tabelle bleibt Entwurf, wird zu
+      Beginn von T4 je Boss als Steckbrief zur Freigabe neu gefasst). In docs/roadmap.md unter 0.7 neuer Punkt „Bosse der Hauptwelten
+      überarbeiten (Wunsch Nutzer 17.12.2026)“ mit Verweis auf die Regeln, zusammen mit Visual-Overhaul Teil 2; Aeryx ist Vorbild und wird nur
+      behutsam ergänzt. Nichts davon jetzt bauen.
+   b) Lesbarkeit B1 (Befund Berater, Muss): Säulen und Kohlebecken heben sich kaum vom Boden ab. Was den Weg versperrt, muss man auf einen Blick
+      erkennen: Säulen-Oberkante heller, Kohlebecken-Kern größer und heller, Runen kräftiger, Schattenkante an den Plattenfluren (alle in den
+      Grenzen von 6c). Als Regel für alle Bereiche ins Stilblatt (Hindernis = deutlich heller/kontrastreicher als der Boden, eigene Kontur).
+   c) Bossarena B1 muss sich klar von der Säulenhalle unterscheiden: sichtbarer runder Arenarand, Mitte (z. B. Esse), Glutspalt an den Ambossen.
+   d) Raumgefühl: B1 wirkt noch flach. Licht und Deko kräftiger, damit es wie ein echter Ort wirkt (in den Grenzen von 6c).
+   e) Leistung worlds: Grundwert ohne Effekte jetzt 12,0 ms, in 0.5 C 3b waren es 9,3 ms. Bei ruhigem Rechner (League und andere Spiele zu)
+      messen und gleichzeitig main (0.5.1, z. B. über publish.ps1 -FetchMain in einen Ordner außerhalb des Projekts) gegen patch/0.6 auf
+      demselben Rechner vergleichen. Liegt 0.6 klar darüber: Ursache suchen und beheben (z. B. Hindernis-Abfragen im Hauptspiel trotz fehlender
+      Raumdaten) – Ziel: im Hauptspiel wirklich null Zusatzkosten. Grenze 12 ms nicht lockern.
+   f) code-pruefer-Vorschlag umsetzen: gemerkte Umgehungsseite nach etwa 1 s ohne Kontakt zurücksetzen.
+
+1. Räume B2–B5 nach 6c, je drei Raumvarianten + Bossarena, mit dem Grundgerüst aus Teil 1 (keine neuen Systeme, nur Daten und Zeichenhilfen):
+   B2 Wasser (Kaustik, Wasserfall-Bänder; Abgrenzung Kristallhöhlen), B3 Erde (olivgrau, nie braun; Säulenfeld, Wurzelwall, Geröllhalde),
+   B4 Blitz (Gitter, Spulen; Aufblitzen ≤ 0,15 s und Einstellung „Blitze“ beachten), B5 Schatten (Spieler als Lichtquelle, darkness 0,45 –
+   Warnungen und Hindernisse müssen trotzdem lesbar sein). Regel aus 0b gilt für alle. Heikle Farbe zuerst: B3.
+   Bossarenen so anlegen, dass T4-Bosse Hindernisse zerstören, verschieben oder erschaffen können (Boss-Regel 3): Hindernisse in den Daten mit
+   Kennung, Hindernis-System bekommt dafür nur die nötigen Andockpunkte (hinzufügen/entfernen zur Laufzeit, gepoolt) – ohne Boss-Logik, mit Test.
+
+2. Spielbarkeit je Bereich wie in Teil 1 (alle 6 Klassen über den Mess-Bot, Ebenen der Bereiche ohne Hängen, Engstellen fair). In B5 zusätzlich:
+   Zielhilfe und Sichtbarkeit im Dunkeln.
+
+3. Tests: obstacles erweitern (Hindernis zur Laufzeit hinzufügen/entfernen, niemand wird eingeschlossen; Hauptspiel null Hindernis-Abfragen),
+   tower (Varianten B2–B5, Bossarenen). Leistung je Bereich mit 40 Gegnern ≤ 12 ms, B5 mit Dunkelheit eigens. Speicherformat bleibt 21.
+
+4. Bilder nach Ausgaben/turm-t2/: B1 vorher/nachher (Punkte 0b–d), Kontaktbogen je Bereich B2–B5 (Spieler + 40 Gegner + 6 Warnungen auf jeder
+   Raumvariante und der Bossarena), 16:9, mindestens 960×540, dazu 1:1-Ausschnitte. Selbst ansehen, bevor du berichtest.
+
+Nicht in Teil 2: B6–B10 (Teil 3), eigene Gegner/Bosse (T3/T4), Bosse der Hauptwelten (0.7).
+
+Team:
+- Hauptsitzung (Projektleitung): Punkte 0a, 0e, 0f, Andockpunkte in 1, 2, Bilder, Zusammenfassung, Commits.
+- daten-designer: Raum-Daten und Hindernis-Layouts B2–B5.
+- art-director: 0b–0d umsetzen lassen und prüfen, B2–B5 vor dem Bau gegen 6c und Stilblatt (Farbtöne nachrechnen, B3 zuerst), danach jeden
+  Kontaktbogen prüfen; Muss-Funde beheben, Kann-Funde melden.
+- code-pruefer: 0e/0f und Andockpunkte vor dem Bau, danach jede Code-Änderung.
+- balance-analyst: 0e (Vergleich auswerten), Engstellen/Deckung B2–B5, Bot-Kurzprobe nur messen.
+- redakteur: 0a (turm.md, roadmap.md), Patchnotes unter „Neu“ nur für das, was wirklich drin ist (wortgleich CHANGELOG.md und patchnotes.js).
+- speicher-waechter: kurz bestätigen, dass nichts Gespeichertes berührt ist.
+- tester: -Only tower,obstacles,worlds,enemies,allies,abilities,game,polish,patchnotes.
+- Kein Agent ruft publish.ps1 auf (Ausnahme: -FetchMain für 0e macht die Hauptsitzung selbst, nur lesend).
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 2: Räume Wasser, Erde, Blitz, Schatten; Lesbarkeit B1",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest des Nutzers B1–B5, dann T2 Teil 3). Bericht mit Tabelle Fall → erwartet →
+Ergebnis, dem Leistungsvergleich 0.5.1 ↔ 0.6, Bildpfaden und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+### Wunsch des Nutzers zum Raum-Look (17.12.2026, mit Referenzbild)
+Referenz: `Ausgaben/turm-t2/referenz/boden-referenz-nutzer-ki.webp` (vom Nutzer **selbst mit KI erzeugt** → darf als Textur ins Spiel; für Steam
+später KI-Inhalt angeben). Wunsch: Räume mit Hindernissen und Gelände (Lava, Erde …), optisch **deutlich besser als das Hauptspiel**, mehr Details,
+**keine Rechtecke im Hintergrund**, bessere Farbverläufe – gemalter Stil wie im Bild (unregelmäßige Steinplatten, Risse, Felsbrocken und Moos am
+Rand, weiche Nebel-/Lichtverläufe, ruhige Mitte).
+**Entscheidung Lava (Nutzer): orange, aber nur als Gefahr** – Lava ist ein Graben (nicht begehbar, Geschosse fliegen darüber), Orange heißt dann
+immer „Gefahr“; der Boden selbst bleibt dunkel/entsättigt, Warnkreise behalten ihre dunkle Kontur. Ersetzt für Lava die Magenta-Regel aus 6c.
+**Folge:** Der alte Prompt T2 Teil 2 (oben) ist **ersetzt**. Neue Aufteilung: Teil 2 = neuer Look als Stilprobe B1 + Gelände-Arten,
+Teil 3 = B2–B5, Teil 4 = B6–B10. Der Look wird zugleich Vorbild für den Welten-Overhaul in 0.7.
+
+### Prompt Etappe T2 Teil 2 – NEU (ersetzt den Prompt oben; in VS Code nach /clear einfügen – freigegeben)
+```text
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md die Abschnitte „Etappe T2 Teil 1 – fertig“, „Wunsch des Nutzers
+nach dem Spieltest B1“ (mit „Alle Bosse“) und „Wunsch des Nutzers zum Raum-Look“. Dazu gezielt docs/turm.md 6c und 6j, docs/art-direction.md nur
+Farbrollen und Warnungen. Sieh dir Ausgaben/turm-t2/referenz/boden-referenz-nutzer-ki.webp und Ausgaben/turm-t2/b1-kontaktbogen.png an.
+Weitere Dateien nur gezielt.
+
+Rückmeldung des Nutzers nach dem Spieltest B1:
+- Bosse zu langweilig, „wilder, mehr einzigartige Skills“ – für alle Bosse.
+- Räume: mit Hindernissen und Gelände (Lava, Erde usw.), optisch deutlich besser als das Hauptspiel, mehr Details, keine Rechtecke im
+  Hintergrund, bessere Farbverläufe – Stil wie im Referenzbild (selbst mit KI erzeugt, darf als Textur ins Spiel).
+- Lava: orange, aber nur als Gefahr (Graben). Der Boden selbst bleibt dunkel, Warnkreise bleiben lesbar.
+
+0. Vorweg (klein):
+   a) Boss-Regeln: Übernimm die sechs Boss-Regeln aus dem Plan in docs/turm.md 6e als verbindlich für T4 (Tabelle bleibt Entwurf, zu Beginn von
+      T4 je Boss ein Steckbrief zur Freigabe). docs/roadmap.md unter 0.7: „Bosse der Hauptwelten überarbeiten (Wunsch Nutzer 17.12.2026)“ zusammen
+      mit Visual-Overhaul Teil 2 (Aeryx ist Vorbild, nur behutsam ergänzen) und „KI-Inhalte auf der Steam-Seite angeben“. Nichts davon bauen.
+   b) Leistung worlds: Grundwert ohne Effekte jetzt 12,0 ms, in 0.5 C 3b waren es 9,3 ms. Bei ruhigem Rechner (League und andere Spiele zu)
+      main (0.5.1, über publish.ps1 -FetchMain in einen Ordner außerhalb des Projekts) gegen patch/0.6 auf demselben Rechner vergleichen. Liegt 0.6
+      klar darüber: Ursache suchen und beheben (z. B. Hindernis-Abfragen im Hauptspiel trotz fehlender Raumdaten). Grenze 12 ms nicht lockern.
+   c) code-pruefer-Vorschlag: gemerkte Umgehungsseite nach etwa 1 s ohne Kontakt zurücksetzen.
+
+1. Gelände-Arten im Hindernis-System (Daten getrennt, wiederverwendbar für Dungeons 0.8):
+   - fest (Säule, Fels, Kohlebecken): blockiert Laufen und Geschosse (wie heute),
+   - Graben (Lava, Wasserbecken, später Abgrund): blockiert Laufen von Spieler, Gegnern und Verbündeten, Geschosse fliegen darüber; freie Formen
+     (Polygon oder zusammengesetzte Kreise), keine Rechtecke,
+   - Deko (Geröll, Moos, Risse): nur Optik, keine Kollision.
+   Nie in Graben/fest: Spawn, Beute, Sprünge/Teleports, Rückstoß, Sog. Niemand wird eingeschlossen (Test: jede freie Fläche erreichbar).
+   Anfügepunkte für T4 gleich mit: Gelände zur Laufzeit hinzufügen/entfernen/verschieben (gepoolt), damit Bosse den Raum verändern können –
+   ohne Boss-Logik, mit Test. Hauptspiel ohne Raumdaten: null Zusatzkosten.
+
+2. Neuer Raum-Look, Stilprobe nur B1 (Halle der Glut), zwei Wege im Vergleich – der Nutzer entscheidet am Bild:
+   Weg A „Textur“: Bodentexturen als Bilder (WebP) unter assets/turm/b1/, nahtlos kachelbar (Kanten selbst angleichen), Herkunft und Prompt in
+   assets/turm/HERKUNFT.md. Aus dem Referenzbild links eine Probe-Kachel ableiten; Farbe im Code dunkler/entsättigter, damit kein Orange im
+   Boden bleibt (Orange nur in der Lava). Unter file:// nur drawImage, nie getImageData (Canvas wäre „tainted“).
+   Weg B „gemalt per Code“: Maler, der einmal beim Raumaufbau in Offscreen-Kacheln vorrendert: unregelmäßige Steinplatten (Voronoi o. ä.), Fugen,
+   Risse, Rauschen/Schattierung, Licht- und Nebelverläufe, Rand-Deko.
+   Für beide gilt: keine Rechtecke im Hintergrund; ruhige Mitte, Details zum Rand hin (40 Gegner und Warnkreise müssen lesbar bleiben); weiche
+   Farbverläufe und Vignette; Felsbrocken, Geröll und Moos am Rand; Hindernisse und Gräben mit eigener Kontur und Schatten, deutlich heller bzw.
+   kontrastreicher als der Boden (gilt als Regel für alle Bereiche, ins Stilblatt). Lava: orange, animiert (Glühen ≤ 1,5 Hz), dunkler Rand,
+   Hitzeflimmern nur dezent. Bossarena klar erkennbar (runde Schmiede, Esse in der Mitte, Lavarinne, Ambosse).
+   Drei Raumvarianten + Bossarena jeweils mit Lava und Felsen neu anlegen (Deckung, Engstelle, Umlaufen bleiben als Zweck). Leistung: Boden vorgerendert,
+   Zeichnen + Logik ≤ 12 ms mit 40 Gegnern.
+
+3. Spielbarkeit: alle 6 Klassen über den Mess-Bot in allen B1-Räumen (nichts hängt, nichts in Lava, jedes Ziel erreichbar, Engstellen fair).
+
+4. Tests: obstacles erweitern (Graben vs. Geschoss, Polygon-Kollision, Laufzeit-Änderung, Erreichbarkeit, Hauptspiel ohne Abfragen), tower
+   (Räume B1). Speicherformat bleibt 21. Größe der neuen Bilddateien nennen.
+
+5. Bilder nach Ausgaben/turm-t2/: B1 Weg A und Weg B nebeneinander je Raum + Bossarena (Spieler, 40 Gegner, 6 Warnungen), dazu 1:1-Ausschnitte und
+   vorher (T2 Teil 1) / nachher. 16:9, mindestens 960×540. Selbst ansehen, bevor du berichtest. Nur der vom Nutzer gewählte Weg bleibt danach im Code.
+
+Nicht in Teil 2: B2–B10 (Teile 3 und 4 mit dem gewählten Weg), eigene Gegner/Bosse (T3/T4), Hauptwelten (0.7).
+
+Team:
+- Hauptsitzung (Projektleitung): 0b, 0c, Punkt 1 (Plan vorher an code-pruefer), Maler/Texturen-Einbau, Bilder, Zusammenfassung, Commits.
+- art-director: Look B1 nach Referenz und Stilblatt (Farbtöne nachrechnen, Orange nur Lava, Warnkreise lesbar), beide Wege an den Bildern
+  bewerten; Web-Recherche, wie gute Top-down-Spiele Boden ruhig und Rand detailreich halten. Muss-Funde beheben.
+- daten-designer: Raum- und Gelände-Daten B1 (Formen, Varianten, Kennungen für T4).
+- code-pruefer: Plan zu 1 vor dem Bau, danach jede Code-Änderung (Pool, Vorrendern, keine Allokation im Loop, kein zweites Grenzsystem).
+- balance-analyst: 0b auswerten, Lava-Engstellen und Deckung fair?, Bot-Kurzprobe nur messen.
+- redakteur: 0a (turm.md, roadmap.md), assets/turm/HERKUNFT.md, Patchnotes „Neu“ nur für Fertiges (wortgleich CHANGELOG.md/patchnotes.js).
+- speicher-waechter: kurz bestätigen, dass nichts Gespeichertes berührt ist.
+- tester: -Only tower,obstacles,worlds,enemies,allies,abilities,game,polish,patchnotes.
+- Kein Agent ruft publish.ps1 auf (Ausnahme: -FetchMain für 0b macht die Hauptsitzung selbst, nur lesend).
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 2: Gelände-Arten, neuer Raum-Look B1 (Stilprobe)", docs/uebergabe.md
+kurz aktualisieren (nächster Schritt: Nutzer wählt Weg A oder B, dann T2 Teil 3 = B2–B5). Bericht mit Tabelle Fall → erwartet → Ergebnis, dem
+Leistungsvergleich 0.5.1 ↔ 0.6, Bildpfaden, Dateigrößen und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+**Neuer Agent `boss-designer` (17.12.2026, Wunsch des Nutzers):** `.claude/agents/boss-designer.md` (Sonnet, nur Read/Grep/Glob/WebSearch/WebFetch,
+ändert nichts). Entwirft Boss-Steckbriefe nach den Boss-Regeln (Aussehen in Draufsicht, ≥ 6 Fähigkeiten, Phasen, Raum-Interaktion, Fairness-Check)
+und sucht im Internet nach Ideen (nur Inspiration, Namen auf Kollision prüfen). In CLAUDE.md eingetragen; Zeile in technik.md 11 ergänzt VS Code im
+nächsten Prompt. Einsatz: T3 (Mini-Bosse), T4 (Steckbriefe aller 10 Turm-Bosse zuerst), 0.7 Hauptwelt-Bosse, 0.8 Dungeon-Bosse.

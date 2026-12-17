@@ -238,6 +238,12 @@ Kontaktbogen: `Ausgaben/0.5-a-stilprobe-figur3.png`. Runde 1 (Maske/Helm) und Ru
   Innenrand bleiben. Höchstens 36 Warnkreise gleichzeitig (besteht seit 0.4, `ENEMY_STRIKE_CAP`, Grund: Lesbarkeit und Leistung).
 - **Ausnahme bis 0.6:** Magier-Feuer (Abschnitt 18) ist ein bekannter Verstoß gegen die Rot/Orange-Regel; neue Inhalte dürfen
   es nicht als Vorbild nehmen. (Der Explosionsrand `#ffc83c` ist seit 0.5 Etappe B Warnorange.)
+- Lava = Gelände, gilt nicht als Deko, Y ≤ 47 %.
+- Warnkreis über Lava/Graben: dunkle Unterlage `#2a0806` (35 %) und Außenkontur 6 px (75 %) – Werte in `js/data/artStyle.js` `warn.overTrench`.
+- **Hindernisse sind heller als der Boden und haben immer eine Kontur.** Ein Hindernis (alles, wogegen man stößt) hat eine Oberseite
+  mit mindestens 15 Y-Punkten Abstand zum hellsten häufigen Bodenton, einen helleren Kantenring (1,5–2 px innen) und eine dunkle
+  Außenkontur (2 px, 90 %). Darunter liegt ein Schatten (+5/+7 px, 55 %). Deko ohne Kollision ist immer dunkler als jedes
+  Hindernis. Gelände (Lava, Wasser, Abgrund) bekommt eine dunkle Kruste/Kante statt eines Rings. Warnungen bleiben die hellsten Elemente.
 - Effekt-Budget je Effektqualität (Abschnitt 16), immer gegen volles Spielfeld messen.
 
 **Befund Vulkan (geprüft im echten Spiel, Bild `Ausgaben/0.5-a-vulkan-warnkreise-heute.png`):** Bestätigt. Der Explosionskreis

@@ -1,8 +1,24 @@
-# Übergabe – Stand 17.12.2026 (0.6 Etappe T2 Teil 1: Hindernisse, Räume, Bereich Feuer; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 2: Gelände-Arten, Raum-Look B1 als Stilprobe; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 2 – 18.12.2026 (Commit „0.6 Etappe T2 Teil 2: Gelände-Arten, neuer Raum-Look B1 (Stilprobe)“)
+- **Gelände-Arten** (`js/data/terrain.js`): fest (blockt Laufen + Geschosse), Graben/Lava (blockt nur Laufen), Deko. `obstacles.js`
+  mit Polygonen (Chaikin-Glättung nur in `G.terrain.smooth`), `add/remove/move` zur Laufzeit (Plätze wiederverwendet, `onChange` in
+  main.js schiebt Spieler/Gegner/Diener/Beute heraus), `decaySide` (Umgehungsseite nach 1 s ohne Kontakt vergessen), `overTrench`.
+  Warnkreise/-streifen/-kegel über Lava: dunkle Unterlage + Kontur (`artStyle.warn.overTrench`).
+- **Raum-Look B1** (`roomPainter.js` neu): zwei Wege umschaltbar über `G.roomPainter.setFloorStyle('texture'|'painted')` – Weg A Textur
+  `assets/turm/b1/boden.webp` (Herkunft `assets/turm/HERKUNFT.md`, KI-Referenz des Nutzers), Weg B Voronoi per Code. Boden + Stimmung +
+  Deko + Runen + Beckenlicht werden in EIN geteiltes Bild gebacken (Leistung; neu bei Raum-/Stil-/Gelände-Wechsel, `release()` beim Verlassen).
+- B1-Daten neu (daten-designer), Engstellen nach balance-analyst angepasst. Format 21 (speicher-waechter bestätigt).
+- Leistung 0b: 0.5.1 und 0.6 im Hauptspiel gleich schnell (Unterschied < Streuung); Anstieg seit 9,3 ms = Rechner (Hintergrundprogramme).
+- Bilder: `Ausgaben/turm-t2/t2b-*.png`, alte Stände in `Ausgaben/turm-t2/vorher-teil1/`; Skripte `bilder-wege.js`, `probe-klassen.js`.
+- art-director empfiehlt Weg B (Sollte: Fugen in der Mitte ~30–40 % schwächer, Zellgrößen variieren, Hindernisse ~10 % heller);
+  offen: Lava-Helligkeit gegen §15 messen. code-pruefer: keine Muss-Funde.
+- **Nächster Schritt:** Nutzer wählt Weg A oder B → der andere Weg samt `setFloorStyle` wird entfernt (bei A: Werkzeug/Prompt in
+  HERKUNFT.md nachtragen). Dann T2 Teil 3 = B2–B5.
 
 ## 0.6 Etappe T2 Teil 1 – 17.12.2026 (Commit „0.6 Etappe T2 Teil 1: Hindernis-System, Raum-Grundgerüst, Bereich Feuer“)
 - **Etappe-A-Entscheidungen** (Nutzer 17.12.: „Ja, so übernehmen“) in `docs/technik.md` 10 eingetragen. A Teil 2 wird nach T2 gebaut;

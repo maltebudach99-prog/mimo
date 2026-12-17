@@ -649,7 +649,7 @@
     _shift(o, dist) {
       o.x = Math.max(o.radius, Math.min(this.world.width - o.radius, o.x + this.wind.dx * dist));
       o.y = Math.max(o.radius, Math.min(this.world.height - o.radius, o.y + this.wind.dy * dist));
-      if (G.obstacles.active && !(o.obsGhost > 0)) G.obstacles.resolve(o); // Wind schiebt nie in eine Säule (Spieler, Gegner, Verbündete)
+      if (G.obstacles.active) G.obstacles.resolve(o, o.obsGhost > 0); // Wind schiebt nie in eine Säule (Spieler, Gegner, Verbündete)
     }
 
     _impact(s) {

@@ -150,6 +150,7 @@ alle 6 Klassen). Test: Kurve stetig (kein Schritt > x % von n zu n+1), `G.balanc
 Bodenhelligkeit höchstens 55 %, meist 12–30 %. **Rot/Orange-Regel:** kein Turm-Boden und keine Deko im Farbton 0–30°; Wärme über
 Violett-Magenta (300–345°) oder Gelb ab 50°; Deko pulsiert ≤ 1,5 Hz, nie mit hellem Innenrand, Helligkeit < 47 % oder Deckkraft < 60 %.
 Warnungen behalten die Lösung aus 0.5 (dunkle Kontur `#2a0806`, heller pulsierender Innenrand `#fff1e0`, Füllung `#ff5a28`).
+**Ausnahme Lava:** Lava ist orange (Kern `#b4661e`), aber nur als Gefahr/Graben (Gelände), Glühen ≤ 1,5 Hz (0,5 Hz); der Boden bleibt dunkel.
 Jeder Bereich hat eine **Leitform** (Rune) auf Boden, Säulen und in der Übersicht – erkennbar auch ohne Farbe.
 Kontaktbogen je Bereich: Spieler + 40 Gegner + 6 Warnungen auf jeder Raumvariante, 16:9 ≥ 960×540 + 1:1-Ausschnitt; heikle Farben
 zuerst (B1, B3, B7, B8).
@@ -195,6 +196,18 @@ Fernkampf 35–75 / 7–14 / 140–175; Tank 250–400 / 22–28 / 85–100; Bes
 (heilt ≤ 4 %/s, in < 5 s tötbar); Elite 330–450 / 20–28; Mini-Boss 1100–1600 / 28–34.
 
 ## 6e) Die 10 Bosse
+
+**Boss-Regeln T4 (verbindlich, Nutzer 17.12.2026):**
+1. Je Boss eine Signatur-Mechanik, die es sonst nirgends gibt, und mindestens 6 Fähigkeiten.
+2. Jede Phase bringt etwas Neues (neue Fähigkeit oder neue Regel), nicht nur „mehr davon“; Phasenwechsel mit Auftritt (kurzer Stopp, Kamera, Ruf).
+3. Der Raum spielt mit: Bosse zerstören, verschieben oder erschaffen Hindernisse (Hindernis-System aus T2; Gelände zur Laufzeit hinzufügen/entfernen/verschieben seit T2 Teil 2), der Boden verändert sich.
+4. Kombos: 2–3 Angriffe hintereinander mit klarer Vorwarnung; dazu ein kartenweites Muster je Boss (wie bei Aeryx).
+5. Bewegung: Bosse springen, fliegen weg und landen (Schatten zeigt den Punkt), stürmen, teleportieren – sie stehen nicht still.
+6. Fairness bleibt: Vorwarnung ≥ 1 s, Fluchtweg rechnerisch geprüft, keine Steuerungsumkehr.
+
+Beispiele: Pyrkarun, Torgrund, Umbrakhal, Ferrumgor, Zerrovax (Pyrkarun schmilzt Kohlebecken und fliegt für einen Feuerteppich hoch; Torgrund reißt Säulen heraus und rollt als Felsbrocken; Umbrakhal löscht das Licht; Ferrumgor baut den Raum um; Zerrovax mischt Mechaniken der Bosse 1–9 und zerbricht die Arena in Plattformen).
+
+Die Tabelle unten bleibt Entwurf; zu Beginn von T4 wird je Boss ein Steckbrief nach diesen Regeln zur Freigabe neu gefasst (T4 ggf. in 5 statt 4 Teilen). Die Regeln gelten auch für die Bosse der Hauptwelten (0.7, siehe roadmap.md); Aeryx ist Vorbild und wird nur behutsam ergänzt.
 
 Alle mit Phasen-System, Muster-Liste und Lebensbalken mit Phasenmarken. Fairness: `windup ≥ 1 s`, sichere Zone in `windup − 0,25 s`
 erreichbar (`tests/enemies.test.html` erweitern). Namen: Vorschlag redakteur (Teil C, Frage 1).
@@ -353,6 +366,8 @@ tower: {
 | Je Bereich | – | B1 Kohlebecken · B2 Wasserfall-Band, Kaustik · B3 Wurzel, Runenstein · B4 Spule, Leitbahn · B5 Portalring, Fensterstrahl · B6 Eisblock, Frostader · B7 Pfütze, Pilz, Fass · B8 Altar, Mosaik-Siegel · B9 Zahnrad (Sprite), Kolben, Förderband · B10 Riss, Bruchstück |
 
 Leistung: Böden einmal als Kachel malen, Zahnräder/Becken als Sprites, Lichter 1/5/8 je Effektqualität, Messung je Bereich.
+
+**Stand T2 Teil 2:** Gelände-Arten fest/Graben/Deko (`js/data/terrain.js`), freie Formen (Polygone), Laufzeit add/remove/move. Raum-Look B1 als Stilprobe in zwei Wegen (A Textur, B gemalt) – der Nutzer wählt, danach bleibt nur ein Weg. T2 Teil 3 = B2–B5. Herkunft der Boden-Textur: `assets/turm/HERKUNFT.md`.
 
 ## 6k) Risiken
 

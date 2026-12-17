@@ -1001,7 +1001,7 @@
         const step = Math.min(d - 2, z.stats.pull * resist * dt);
         e.x += (dx / d) * step;
         e.y += (dy / d) * step;
-        if (G.obstacles.active && e.obsGhost <= 0) G.obstacles.resolve(e); // Sog zieht nie in eine Säule
+        if (G.obstacles.active) G.obstacles.resolve(e, e.obsGhost > 0); // Sog zieht nie in eine Säule oder Lava
       }
     }
 

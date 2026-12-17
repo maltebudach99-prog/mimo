@@ -35,6 +35,7 @@
       innerInset: 3.5, innerWidth: 2, innerMin: 0.45, innerMax: 0.95,
       pulseHz: 3,                   // Pulsieren des Innenrands
       denseFrom: [24, 32],          // ab so vielen Warnungen gleichzeitig: Stufe 1 ohne Fortschrittsring, Stufe 2 zusätzlich ohne orangen Rand (Leistung)
+      overTrench: { under: '#2a0806', underAlpha: 0.35, contour: 6, contourAlpha: 0.75 }, // Warnkreis über Lava/Graben (Turm, T2 Teil 2)
     },
 
     // Entfesselte Gegner (Abschnitt 14)

@@ -27,6 +27,7 @@
       this.obsHit = false; // in diesem Tick umgeleitet
       this.obsStuck = 0;
       this.obsGhost = 0;
+      this.obsFree = 0;  // Sekunden ohne Kontakt (decaySide)
       this.moveWant = 0;
       this.obsBest = Infinity; // kleinster Abstand zum Ziel seit Beginn der Umleitung
       this._obsX = 0; // Position vor dem Tick (Fortschrittsmessung)
@@ -69,6 +70,7 @@
       this.obsHit = false;
       this.obsStuck = 0;
       this.obsGhost = 0;
+      this.obsFree = 0;
       this.moveWant = 0;
       this.obsBest = Infinity;
 

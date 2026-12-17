@@ -1,101 +1,289 @@
-// Hindernisse mit Kollision (0.6 T2, wiederverwendbar für die Dungeons ab 0.8): statische Kreise und achsenparallele Rechtecke
-// eines Raums. Eine Instanz am Namensraum (G.obstacles); jede Nutzung prüft zuerst `active` – ohne Raum (Hauptspiel) gibt es
-// keine Hindernisse und keine Abfragen (Zähler `queries` belegt das im Test).
+// Hindernisse mit Kollision (0.6 T2, wiederverwendbar für die Dungeons ab 0.8): Kreise, achsenparallele Rechtecke und freie Formen
+// (Polygone) eines Raums. Eine Instanz am Namensraum (G.obstacles); jede Nutzung prüft zuerst `active` – ohne Raum (Hauptspiel) gibt
+// es keine Hindernisse und keine Abfragen (Zähler `queries` belegt das im Test).
 //
-// setRoom(list, w, h)  list: [{ shape: 'circle', x, y, r } | { shape: 'rect', x, y, w, h }] in Weltkoordinaten (x/y = Mitte),
-//                      null = keine Hindernisse. Daten werden einmal in flache Arrays + Raster (CSR, Zellen CELL px) übernommen.
-// resolve(ent)         Kreis (ent.x, ent.y, ent.radius) aus den Hindernissen schieben (Gleiten an der Kante) + Raumgrenze
-// overlaps(x, y, r)    liegt der Kreis in einem Hindernis?
-// freeSpot(x, y, r, out)  nächster freier Punkt (für Spawn, Beute, Sprungziele)
-// segment(x0, y0, x1, y1, r)  Anteil 0…1 der Strecke bis zum ersten Hindernis (1 = frei); hitIndex = getroffenes Hindernis
-// sight(x0, y0, x1, y1)       freie Sichtlinie?
+// Gelände-Arten (T2 Teil 2, Daten js/data/terrain.js): fest (block 'solid', Maske 3) blockiert Laufen, Geschosse und Sicht;
+// Graben (block 'trench', Maske 1) blockiert nur das Laufen – Geschosse und Sicht gehen darüber. Deko kommt nie hierher.
+//
+// setRoom(list, w, h, sx, sy)  list: [{ shape: 'circle', x, y, r } | { shape: 'rect', x, y, w, h } |
+//                      { shape: 'poly', x, y, pts: [lx0, ly0, lx1, ly1, …] }] in Weltkoordinaten (x/y = Mitte, pts relativ zur Mitte,
+//                      schon geglättet über G.terrain.smooth), dazu block ('solid' | 'trench') und id (Kennung für T4).
+//                      list = null: kein Raum (Hauptspiel). Ein Raum (auch ohne Hindernisse) bekommt immer Maße und Raster.
+//                      sx/sy: Startpunkt des Raums = Notfallpunkt von freeSpot (Standard Mitte).
+// resolve(ent, ghost)  Kreis (ent.x, ent.y, ent.radius) aus den Hindernissen schieben (Gleiten an der Kante) + Raumgrenze.
+//                      ghost = Gegner im Durchlass: nur Gräben schieben (durch feste Hindernisse darf er, durch Lava nie).
+// overlaps(x, y, r, solidOnly)  liegt der Kreis in einem Hindernis (solidOnly: nur feste)?
+// freeSpot(x, y, r, out)  nächster freier Punkt (für Spawn, Beute, Sprungziele) – nie in fest oder Graben
+// segment(x0, y0, x1, y1, r)  Laufweg: Anteil 0…1 der Strecke bis zum ersten Hindernis (1 = frei); hitIndex = getroffenes Hindernis
+// shot(x0, y0, x1, y1)        Geschoss: wie segment mit r = 0, nur feste Hindernisse (fliegt über Gräben)
+// sight(x0, y0, x1, y1)       freie Sichtlinie? (nur feste Hindernisse)
 // place(ent)           wie resolve, setzt zusätzlich prevX/prevY (neu gesetzte Teilnehmer ohne Zwischenbild)
 // steer(ent, dx, dy, look, out, gx, gy)  Umleitung: tangential am Hindernis vorbei; Seite je Hindernis gemerkt
-//   (ent.obsSide/obsLast), bei Rechtecken über den kürzeren Weg Ecke → Ziel (gx, gy) gewählt
+//   (ent.obsSide/obsLast), bei Rechtecken und Polygonen über den kürzeren Weg Ecke → Ziel (gx, gy) gewählt
+// decaySide(ent, dt)   je Takt: ohne Kontakt (obsHit) seit 1 s → gemerkte Seite vergessen (0.6 T2 Teil 2, Vorschlag code-pruefer)
+//
+// Laufzeit (Anfügepunkte T4, ohne Boss-Logik): add(def) → Index | −1, remove(k), move(k, x, y), indexOf(id), alive[k].
+//   Jede Änderung baut das Raster neu (Ereignis, nie je Takt), zählt `version` hoch und ruft onChange(type, k) auf – main.js schiebt
+//   dann Spieler, Gegner, Verbündete und Beute heraus und vergisst gemerkte Seiten. Plätze werden wiederverwendet.
+//   Der Raumzustand wird nicht gespeichert: Beim Betreten baut setRoom ihn immer aus den Daten neu (verändert = wieder heil).
 // Keine Allokation in Abfragen: Ausgaben gehen in mitgegebene Objekte, Doppelte über Stempel (Int32Array).
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
 
   const CELL = 128;
-  const MAX = 96; // Hindernisse je Raum
+  const MAX = 96;        // Hindernisse je Raum
+  const PMAX = 4096;     // Polygonpunkte je Raum
   const CIRCLE = 1;
   const RECT = 2;
+  const POLY = 3;
+  const WALK = 1;        // Maske: blockiert Laufen
+  const SHOT = 2;        // Maske: blockiert Geschosse und Sicht
   const EPS = 1e-6;
+  const SKIN = 0.01;     // so weit über den Rand hinaus schieben (Float32-Rundung legt sonst knapp „innen“)
   const RING_DIRS = 16;
-  const RING_STEPS = 8;
+  const RING_STEPS = 40;
+  const SIDE_FORGET = 1; // s ohne Kontakt → gemerkte Umgehungsseite vergessen
+  const NO_CELLS = new Int32Array(1);
+  const NO_ITEMS = new Int32Array(0);
 
   class Obstacles {
     constructor() {
       this.active = false;
-      this.count = 0;
+      this.room = false;  // true = ein Raum ist gesetzt (add/remove/move möglich)
+      this.count = 0;     // Plätze 0 … count−1 (tote haben alive 0)
+      this.alive = new Uint8Array(MAX);
       this.width = 0;
       this.height = 0;
       this.kind = new Uint8Array(MAX);
+      this.mask = new Uint8Array(MAX);
       this.cx = new Float32Array(MAX);
       this.cy = new Float32Array(MAX);
-      this.a = new Float32Array(MAX); // Kreis: Radius; Rechteck: halbe Breite
-      this.b = new Float32Array(MAX); // Rechteck: halbe Höhe
+      this.a = new Float32Array(MAX); // Kreis: Radius; Rechteck/Polygon: halbe Breite des Hüllrechtecks um (cx, cy)
+      this.b = new Float32Array(MAX); // Rechteck/Polygon: halbe Höhe des Hüllrechtecks
+      this.pStart = new Int32Array(MAX);
+      this.pLen = new Int32Array(MAX);
+      this.orient = new Int8Array(MAX); // Polygon: +1 = Punkte gegen den Uhrzeigersinn (y nach unten), −1 = im Uhrzeigersinn
+      this.lx = new Float32Array(PMAX); // Polygonpunkte relativ zur Mitte (move verschiebt nur die Mitte: keine Drift)
+      this.ly = new Float32Array(PMAX);
+      this.pTop = 0;
+      this._lx2 = new Float32Array(PMAX); // zweiter Vorrat zum Verdichten (ohne Allokation)
+      this._ly2 = new Float32Array(PMAX);
+      this.tag = new Array(MAX).fill(null);
+      this.def = new Array(MAX).fill(null); // Eingangsdaten je Platz (Szene: Bild, Art)
       this.stamp = new Int32Array(MAX);
       this.stampId = 0;
       this.cols = 0;
       this.rows = 0;
-      this.cellStart = new Int32Array(1);
-      this.cellItems = new Int32Array(0);
+      this.cellStart = NO_CELLS;
+      this.cellFill = NO_CELLS;
+      this.cellItems = NO_ITEMS;
+      this.safeX = 0;
+      this.safeY = 0;
+      this.version = 0;
+      this.onChange = null; // (type 'add' | 'remove' | 'move', k) → main.js
       this.queries = 0;   // Anzahl Abfragen (Test: Hauptspiel bleibt bei 0)
-      this.hitIndex = -1; // letztes Hindernis aus segment()
+      this.hitIndex = -1; // letztes Hindernis aus segment()/shot()
       this._tmp = { x: 0, y: 0, radius: 0 };
+      this._qx = 0;       // _polyNear: nächster Randpunkt
+      this._qy = 0;
+      this._inside = false;
     }
 
-    setRoom(list, w, h) {
+    setRoom(list, w, h, sx, sy) {
       this.count = 0;
+      this.pTop = 0;
       this.active = false;
+      this.alive.fill(0);
+      this.tag.fill(null);
+      this.def.fill(null);
+      this.hitIndex = -1;
       this.width = w || 0;
       this.height = h || 0;
-      if (!list || !list.length || !w || !h) {
+      this.room = !!(list && w && h);
+      if (!this.room) {
         this.cols = this.rows = 0;
-        this.cellStart = new Int32Array(1);
-        this.cellItems = new Int32Array(0);
+        this.cellStart = NO_CELLS;
+        this.cellFill = NO_CELLS;
+        this.cellItems = NO_ITEMS;
         return;
       }
-      for (let i = 0; i < list.length && this.count < MAX; i++) {
-        const o = list[i];
-        const k = this.count++;
-        this.cx[k] = o.x;
-        this.cy[k] = o.y;
-        if (o.shape === 'rect') {
-          this.kind[k] = RECT;
-          this.a[k] = o.w / 2;
-          this.b[k] = o.h / 2;
-        } else {
-          this.kind[k] = CIRCLE;
-          this.a[k] = this.b[k] = o.r;
-        }
-      }
-      // Raster (CSR): erst zählen, dann füllen – nur beim Raumwechsel
+      this.safeX = sx === undefined ? w / 2 : sx;
+      this.safeY = sy === undefined ? h / 2 : sy;
+      for (let i = 0; i < list.length && this.count < MAX; i++) this._store(this.count++, list[i]);
       this.cols = Math.max(1, Math.ceil(w / CELL));
       this.rows = Math.max(1, Math.ceil(h / CELL));
       const cells = this.cols * this.rows;
-      const counts = new Int32Array(cells + 1);
-      const each = (k, fn) => {
-        const c0 = this._col(this.cx[k] - this.a[k]), c1 = this._col(this.cx[k] + this.a[k]);
-        const r0 = this._row(this.cy[k] - this.b[k]), r1 = this._row(this.cy[k] + this.b[k]);
-        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) fn(r * this.cols + c);
-      };
-      for (let k = 0; k < this.count; k++) each(k, (cell) => counts[cell + 1]++);
-      for (let i = 1; i <= cells; i++) counts[i] += counts[i - 1];
-      const items = new Int32Array(counts[cells]);
-      const fill = counts.slice(0, cells);
-      for (let k = 0; k < this.count; k++) each(k, (cell) => { items[fill[cell]++] = k; });
-      this.cellStart = counts;
-      this.cellItems = items;
+      this.cellStart = new Int32Array(cells + 1);
+      this.cellFill = new Int32Array(cells + 1);
+      let need = 0;
+      for (let k = 0; k < this.count; k++) need += this._cellCount(k);
+      this.cellItems = new Int32Array(need * 2 + 64);
       this.stamp.fill(0);
       this.stampId = 0;
-      this.active = this.count > 0;
+      this._rebuild();
     }
 
     clear() {
       this.setRoom(null, 0, 0);
+    }
+
+    // Eintrag k aus Daten übernehmen (setRoom und add); false, wenn die Polygonpunkte nicht mehr in den Vorrat passen
+    _store(k, o) {
+      this.cx[k] = o.x;
+      this.cy[k] = o.y;
+      this.mask[k] = o.block === 'trench' ? WALK : WALK | SHOT;
+      this.tag[k] = o.id || null;
+      this.def[k] = o;
+      if (o.shape === 'rect') {
+        this.kind[k] = RECT;
+        this.a[k] = o.w / 2;
+        this.b[k] = o.h / 2;
+      } else if (o.shape === 'poly') {
+        const n = o.pts.length >> 1;
+        if (n < 3) return false;
+        if (this.pTop + n > PMAX) this._compact(k);
+        if (this.pTop + n > PMAX) return false;
+        this.kind[k] = POLY;
+        this.pStart[k] = this.pTop;
+        this.pLen[k] = n;
+        let hw = 0, hh = 0, area = 0;
+        for (let i = 0; i < n; i++) {
+          const x = o.pts[i * 2], y = o.pts[i * 2 + 1];
+          this.lx[this.pTop + i] = x;
+          this.ly[this.pTop + i] = y;
+          if (Math.abs(x) > hw) hw = Math.abs(x);
+          if (Math.abs(y) > hh) hh = Math.abs(y);
+          const j = (i + 1) % n;
+          area += x * o.pts[j * 2 + 1] - o.pts[j * 2] * y;
+        }
+        this.pTop += n;
+        this.a[k] = hw;
+        this.b[k] = hh;
+        this.orient[k] = area >= 0 ? 1 : -1;
+      } else {
+        this.kind[k] = CIRCLE;
+        this.a[k] = this.b[k] = o.r;
+      }
+      this.alive[k] = 1;
+      return true;
+    }
+
+    // Polygon-Vorrat verdichten (nur lebende, ohne Platz `skip`) – zweiter Vorrat, keine Allokation
+    _compact(skip) {
+      let top = 0;
+      for (let k = 0; k < this.count; k++) {
+        if (k === skip || !this.alive[k] || this.kind[k] !== POLY) continue;
+        const s = this.pStart[k], n = this.pLen[k];
+        for (let i = 0; i < n; i++) { this._lx2[top + i] = this.lx[s + i]; this._ly2[top + i] = this.ly[s + i]; }
+        this.pStart[k] = top;
+        top += n;
+      }
+      const tx = this.lx, ty = this.ly;
+      this.lx = this._lx2; this.ly = this._ly2;
+      this._lx2 = tx; this._ly2 = ty;
+      this.pTop = top;
+    }
+
+    _cellCount(k) {
+      return (this._col(this.cx[k] + this.a[k]) - this._col(this.cx[k] - this.a[k]) + 1) *
+        (this._row(this.cy[k] + this.b[k]) - this._row(this.cy[k] - this.b[k]) + 1);
+    }
+
+    // Raster (CSR) aus den lebenden Einträgen – nur beim Raumwechsel und bei add/remove/move (Ereignis)
+    _rebuild() {
+      const cells = this.cols * this.rows;
+      const start = this.cellStart;
+      start.fill(0);
+      let total = 0;
+      let alive = 0;
+      for (let k = 0; k < this.count; k++) {
+        if (!this.alive[k]) continue;
+        alive++;
+        const c0 = this._col(this.cx[k] - this.a[k]), c1 = this._col(this.cx[k] + this.a[k]);
+        const r0 = this._row(this.cy[k] - this.b[k]), r1 = this._row(this.cy[k] + this.b[k]);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { start[r * this.cols + c + 1]++; total++; }
+      }
+      for (let i = 1; i <= cells; i++) start[i] += start[i - 1];
+      if (total > this.cellItems.length) this.cellItems = new Int32Array(total * 2 + 64); // nur bei Überlauf (Ereignis)
+      const fill = this.cellFill;
+      for (let i = 0; i <= cells; i++) fill[i] = start[i];
+      const items = this.cellItems;
+      for (let k = 0; k < this.count; k++) {
+        if (!this.alive[k]) continue;
+        const c0 = this._col(this.cx[k] - this.a[k]), c1 = this._col(this.cx[k] + this.a[k]);
+        const r0 = this._row(this.cy[k] - this.b[k]), r1 = this._row(this.cy[k] + this.b[k]);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) items[fill[r * this.cols + c]++] = k;
+      }
+      this.active = alive > 0;
+      this.version++;
+    }
+
+    // ---------- Laufzeit (T4: Bosse verändern den Raum) ----------
+
+    // Neues Hindernis (gleiches Format wie in setRoom) → Index oder −1 (kein Raum, voll, Polygon passt nicht)
+    add(def) {
+      if (!this.room || !def) return -1;
+      let k = 0;
+      while (k < this.count && this.alive[k]) k++;
+      if (k >= MAX) return -1;
+      if (!this._store(k, def)) return -1;
+      if (k === this.count) this.count++;
+      this.stamp[k] = 0;
+      this._rebuild();
+      this._keepSafe();
+      if (this.onChange) this.onChange('add', k);
+      return k;
+    }
+
+    // Entfernen: gemerkte Umgehungsseiten (obsLast/obsSide) setzt der onChange-Empfänger (main.js) zurück; ohne ihn heilt decaySide nach 1 s
+    remove(k) {
+      if (!this.room || k < 0 || k >= this.count || !this.alive[k]) return false;
+      this.alive[k] = 0;
+      this.tag[k] = null;
+      this.def[k] = null;
+      this.stamp[k] = 0;
+      if (this.hitIndex === k) this.hitIndex = -1;
+      if (k === this.count - 1) while (this.count > 0 && !this.alive[this.count - 1]) this.count--;
+      this._rebuild();
+      if (this.onChange) this.onChange('remove', k); // main.js: gemerkte Seiten auf k vergessen (Platz wird wiederverwendet)
+      return true;
+    }
+
+    // Mitte verschieben (Polygonpunkte sind relativ zur Mitte). Ereignisgesteuert, nicht je Takt (Raster wird neu gebaut).
+    move(k, x, y) {
+      if (!this.room || k < 0 || k >= this.count || !this.alive[k]) return false;
+      this.cx[k] = x;
+      this.cy[k] = y;
+      this._rebuild();
+      this._keepSafe();
+      if (this.onChange) this.onChange('move', k);
+      return true;
+    }
+
+    indexOf(id) {
+      for (let k = 0; k < this.count; k++) if (this.alive[k] && this.tag[k] === id) return k;
+      return -1;
+    }
+
+    // Notfallpunkt von freeSpot darf nie in einem Hindernis liegen (nach add/move neu suchen)
+    _keepSafe() {
+      if (!this.overlaps(this.safeX, this.safeY, 24)) return;
+      const t = this._tmp;
+      const step = 48;
+      const maxR = Math.max(this.width, this.height);
+      for (let d = step; d < maxR; d += step) {
+        for (let i = 0; i < RING_DIRS; i++) {
+          const ang = (Math.PI * 2 * i) / RING_DIRS;
+          t.x = Math.max(24, Math.min(this.width - 24, this.safeX + Math.cos(ang) * d));
+          t.y = Math.max(24, Math.min(this.height - 24, this.safeY + Math.sin(ang) * d));
+          if (!this.overlaps(t.x, t.y, 24)) {
+            this.safeX = t.x;
+            this.safeY = t.y;
+            return;
+          }
+        }
+      }
     }
 
     _col(x) {
@@ -117,10 +305,34 @@
       return this.stampId;
     }
 
+    // Polygon k: nächster Randpunkt zu (x, y) → this._qx/_qy, innen → this._inside; gibt das Abstandsquadrat zurück.
+    // Innen-Test: Strahl nach rechts, halboffenes Intervall (yi > y) !== (yj > y) – Eckpunkte zählen genau einmal.
+    _polyNear(k, x, y) {
+      const s = this.pStart[k], n = this.pLen[k];
+      const ox = this.cx[k], oy = this.cy[k];
+      let best = Infinity;
+      let inside = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = ox + this.lx[s + i], yi = oy + this.ly[s + i];
+        const xj = ox + this.lx[s + j], yj = oy + this.ly[s + j];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+        const ex = xi - xj, ey = yi - yj;
+        const l2 = ex * ex + ey * ey;
+        let u = l2 > EPS ? ((x - xj) * ex + (y - yj) * ey) / l2 : 0;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        const qx = xj + ex * u, qy = yj + ey * u;
+        const d2 = (x - qx) * (x - qx) + (y - qy) * (y - qy);
+        if (d2 < best) { best = d2; this._qx = qx; this._qy = qy; }
+      }
+      this._inside = inside;
+      return best;
+    }
+
     // Kreis aus einem Hindernis k schieben; true, wenn er drin lag
     _push(ent, k) {
       const r = ent.radius;
-      if (this.kind[k] === CIRCLE) {
+      const kind = this.kind[k];
+      if (kind === CIRCLE) {
         const dx = ent.x - this.cx[k];
         const dy = ent.y - this.cy[k];
         const min = r + this.a[k];
@@ -133,6 +345,25 @@
         }
         ent.x = this.cx[k] + (dx / d) * min;
         ent.y = this.cy[k] + (dy / d) * min;
+        return true;
+      }
+      if (kind === POLY) {
+        const d2 = this._polyNear(k, ent.x, ent.y);
+        const qx = this._qx, qy = this._qy;
+        if (this._inside) { // Mitte im Polygon: über den nächsten Randpunkt hinaus
+          let ux = qx - ent.x, uy = qy - ent.y;
+          const d = Math.sqrt(ux * ux + uy * uy);
+          if (d < EPS) { ux = qx - this.cx[k]; uy = qy - this.cy[k]; }
+          const l = Math.sqrt(ux * ux + uy * uy) || 1;
+          ent.x = qx + (ux / l) * (r + SKIN);
+          ent.y = qy + (uy / l) * (r + SKIN);
+          return true;
+        }
+        if (d2 >= r * r) return false;
+        const d = Math.sqrt(d2);
+        if (d < EPS) return false;
+        ent.x = qx + ((ent.x - qx) / d) * (r + SKIN);
+        ent.y = qy + ((ent.y - qy) / d) * (r + SKIN);
         return true;
       }
       const hw = this.a[k];
@@ -170,7 +401,8 @@
       else if (ent.y > this.height - r) ent.y = this.height - r;
     }
 
-    resolve(ent) {
+    // ghost (Gegner im Durchlass): nur Gräben schieben – durch feste Hindernisse darf er, durch Lava nie
+    resolve(ent, ghost) {
       if (!this.active) return false;
       this.queries++;
       let moved = false;
@@ -187,6 +419,7 @@
               const k = this.cellItems[i];
               if (this.stamp[k] === s) continue;
               this.stamp[k] = s;
+              if (ghost && this.mask[k] & SHOT) continue;
               if (this._push(ent, k)) hit = true;
             }
           }
@@ -209,7 +442,8 @@
       return moved;
     }
 
-    overlaps(x, y, r) {
+    // solidOnly: true = nur Feste (Geschosse halten an), 'trench' = nur Gräben, sonst alle
+    overlaps(x, y, r, solidOnly) {
       if (!this.active) return false;
       this.queries++;
       const s = this._nextStamp();
@@ -222,11 +456,16 @@
             const k = this.cellItems[i];
             if (this.stamp[k] === s) continue;
             this.stamp[k] = s;
-            if (this.kind[k] === CIRCLE) {
+            if (solidOnly === 'trench' ? (this.mask[k] & SHOT) : solidOnly && !(this.mask[k] & SHOT)) continue;
+            const kind = this.kind[k];
+            if (kind === CIRCLE) {
               const dx = x - this.cx[k];
               const dy = y - this.cy[k];
               const m = r + this.a[k];
               if (dx * dx + dy * dy < m * m) return true;
+            } else if (kind === POLY) {
+              const d2 = this._polyNear(k, x, y);
+              if (this._inside || d2 < r * r) return true;
             } else {
               const qx = Math.max(this.cx[k] - this.a[k], Math.min(this.cx[k] + this.a[k], x));
               const qy = Math.max(this.cy[k] - this.b[k], Math.min(this.cy[k] + this.b[k], y));
@@ -238,7 +477,13 @@
       return false;
     }
 
-    // Nächster freier Punkt um (x, y): erst herausschieben, dann Ringsuche. Schreibt in out { x, y }; gibt out zurück.
+    // Liegt ein Kreis (Warnung) über einem Graben? Zum Zeichnen der dunklen Unterlage (Lesbarkeit über Lava)
+    overTrench(x, y, r) {
+      return this.active && this.overlaps(x, y, r, 'trench');
+    }
+
+    // Nächster freier Punkt um (x, y): erst herausschieben, dann Ringsuche (bis ~40 Ringe, auch neben großen Lavabecken),
+    // zuletzt der Startpunkt des Raums. Schreibt in out { x, y }; gibt out zurück.
     freeSpot(x, y, r, out) {
       out.x = x;
       out.y = y;
@@ -254,8 +499,10 @@
         out.y = t.y;
         return out;
       }
+      const maxD = Math.max(this.width, this.height);
       for (let step = 1; step <= RING_STEPS; step++) {
         const dist = step * Math.max(24, r);
+        if (dist > maxD) break;
         for (let k = 0; k < RING_DIRS; k++) {
           const ang = (Math.PI * 2 * k) / RING_DIRS;
           t.x = x + Math.cos(ang) * dist;
@@ -268,16 +515,17 @@
           }
         }
       }
-      out.x = this.width / 2; // Notfall: Raummitte (die Layouts halten sie frei)
-      out.y = this.height / 2;
+      out.x = this.safeX; // Notfall: Startpunkt (wird nach add/move frei gehalten)
+      out.y = this.safeY;
       return out;
     }
 
-    // Erster Treffer der Strecke (Kreis mit Radius r) mit einem Hindernis: Anteil 0…1, 1 = frei
-    segment(x0, y0, x1, y1, r) {
+    // Erster Treffer der Strecke (Kreis mit Radius r) mit einem Hindernis: Anteil 0…1, 1 = frei. need = Maske (Standard Laufen).
+    segment(x0, y0, x1, y1, r, need) {
       this.hitIndex = -1;
       if (!this.active) return 1;
       this.queries++;
+      const want = need || WALK;
       const dx = x1 - x0;
       const dy = y1 - y0;
       let best = 1;
@@ -291,9 +539,13 @@
             const k = this.cellItems[i];
             if (this.stamp[k] === s) continue;
             this.stamp[k] = s;
-            const t = this.kind[k] === CIRCLE
+            if (!(this.mask[k] & want)) continue;
+            const kind = this.kind[k];
+            const t = kind === CIRCLE
               ? hitCircle(x0, y0, dx, dy, this.cx[k], this.cy[k], this.a[k] + r)
-              : hitRect(x0, y0, dx, dy, this.cx[k], this.cy[k], this.a[k] + r, this.b[k] + r);
+              : kind === RECT
+                ? hitRect(x0, y0, dx, dy, this.cx[k], this.cy[k], this.a[k] + r, this.b[k] + r)
+                : this._hitPoly(k, x0, y0, dx, dy, r, best);
             if (t < best) {
               best = t;
               this.hitIndex = k;
@@ -304,16 +556,64 @@
       return best;
     }
 
+    // Geschosse: nur feste Hindernisse, fliegen über Gräben
+    shot(x0, y0, x1, y1) {
+      return this.segment(x0, y0, x1, y1, 0, SHOT);
+    }
+
     sight(x0, y0, x1, y1) {
-      return this.segment(x0, y0, x1, y1, 0) >= 1;
+      return this.segment(x0, y0, x1, y1, 0, SHOT) >= 1;
+    }
+
+    // Strecke p0 + u·d (Kreis mit Radius r) gegen Polygon k: Start innen oder näher als r = 0; sonst je Kante Kapsel
+    // (zwei Endkreise + zwei um r verschobene Kantenstrecken). limit: nur Treffer davor zählen.
+    _hitPoly(k, x0, y0, dx, dy, r, limit) {
+      const d2 = this._polyNear(k, x0, y0);
+      if (this._inside || d2 < r * r - EPS) return 0;
+      const s = this.pStart[k], n = this.pLen[k];
+      const ox = this.cx[k], oy = this.cy[k];
+      let best = limit;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const ax = ox + this.lx[s + j], ay = oy + this.ly[s + j];
+        const bx = ox + this.lx[s + i], by = oy + this.ly[s + i];
+        if (r > 0) {
+          let t = hitCircle(x0, y0, dx, dy, ax, ay, r);
+          if (t < best) best = t;
+          const ex = bx - ax, ey = by - ay;
+          const el = Math.sqrt(ex * ex + ey * ey);
+          if (el < EPS) continue;
+          const nx = (-ey / el) * r, ny = (ex / el) * r;
+          t = hitSeg(x0, y0, dx, dy, ax + nx, ay + ny, ex, ey);
+          if (t < best) best = t;
+          t = hitSeg(x0, y0, dx, dy, ax - nx, ay - ny, ex, ey);
+          if (t < best) best = t;
+        } else {
+          const t = hitSeg(x0, y0, dx, dy, ax, ay, bx - ax, by - ay);
+          if (t < best) best = t;
+        }
+      }
+      return best;
+    }
+
+    // je Takt (Gegner: enemySystem vor der KI; Verbündete: allyAI): ohne Kontakt seit SIDE_FORGET s → gemerkte Seite vergessen.
+    // obsHit setzt steer in diesem Takt neu; hier wird es nach dem Lesen gelöscht (Takte ohne steer zählen als „ohne Kontakt“).
+    decaySide(ent, dt) {
+      if (ent.obsHit) ent.obsFree = 0;
+      else if ((ent.obsFree = (ent.obsFree || 0) + dt) >= SIDE_FORGET && ent.obsSide) {
+        ent.obsSide = 0;
+        ent.obsLast = -1;
+      }
+      ent.obsHit = false;
     }
 
     // Umleitung: (dx, dy) Wunschrichtung (Länge 1). Liegt in look px ein Hindernis im Weg, läuft der Teilnehmer
     // tangential daran vorbei – auf der Seite, auf der die Mitte des Hindernisses nicht liegt (gemerkt in ent.obsSide,
     // bis der Weg wieder frei ist: kein Hin- und Herzittern). Schreibt in out { x, y }.
-    // gx/gy (optional): eigentliches Ziel – bei Rechtecken (Wandstücken) wird die Seite mit dem kürzeren Weg über die Ecke
-    // zum Ziel gewählt (führt zum Durchgang). Die Seite bleibt je Hindernis gemerkt (ent.obsLast), auch wenn der Weg kurz frei
-    // ist: an der Ecke schwenkt niemand zurück. ent.obsHit = in diesem Tick umgeleitet.
+    // gx/gy (optional): eigentliches Ziel – bei Rechtecken (Wandstücken) und Polygonen (Gräben) wird die Seite mit dem kürzeren
+    // Weg über die Ecke zum Ziel gewählt (führt zum Durchgang). Die Seite bleibt je Hindernis gemerkt (ent.obsLast), auch wenn der
+    // Weg kurz frei ist: an der Ecke schwenkt niemand zurück; nach 1 s ohne Kontakt vergisst decaySide sie (T2 Teil 2).
+    // Grenze: bei stark konkaven Gräben (U-Form) kann die Ecke in der Bucht liegen – Daten halten Gräben dafür flach gebogen.
+    // ent.obsHit = in diesem Tick umgeleitet.
     steer(ent, dx, dy, look, out, gx, gy) {
       out.x = dx;
       out.y = dy;
@@ -323,12 +623,22 @@
       const k = this.hitIndex;
       if (t >= 1 || k < 0) return out;
       ent.obsHit = true;
-      // Normale an der nächsten Stelle des Hindernisses (Kreis: zur Mitte, Rechteck: nächster Punkt)
+      ent.obsFree = 0;
+      // Normale an der nächsten Stelle des Hindernisses (Kreis: zur Mitte, Rechteck/Polygon: nächster Randpunkt)
+      const kind = this.kind[k];
       let nx;
       let ny;
-      if (this.kind[k] === CIRCLE) {
+      if (kind === CIRCLE) {
         nx = ent.x - this.cx[k];
         ny = ent.y - this.cy[k];
+      } else if (kind === POLY) {
+        this._polyNear(k, ent.x, ent.y);
+        nx = this._inside ? this._qx - ent.x : ent.x - this._qx;
+        ny = this._inside ? this._qy - ent.y : ent.y - this._qy;
+        if (nx * nx + ny * ny < EPS) {
+          nx = ent.x - this.cx[k];
+          ny = ent.y - this.cy[k];
+        }
       } else {
         nx = ent.x - Math.max(this.cx[k] - this.a[k], Math.min(this.cx[k] + this.a[k], ent.x));
         ny = ent.y - Math.max(this.cy[k] - this.b[k], Math.min(this.cy[k] + this.b[k], ent.y));
@@ -342,8 +652,12 @@
       ny /= nl;
       if (!ent.obsSide || ent.obsLast !== k) {
         ent.obsLast = k;
-        if (this.kind[k] === RECT) {
-          // Wandstück: Seite mit dem kürzeren Weg Teilnehmer → Ecke → Ziel
+        if (kind === CIRCLE) {
+          // Säule: weg von ihrer Mitte
+          const cross = dx * (this.cy[k] - ent.y) - dy * (this.cx[k] - ent.x);
+          ent.obsSide = cross > 0 ? -1 : 1;
+        } else {
+          // Wandstück/Graben: Seite mit dem kürzeren Weg Teilnehmer → Ecke → Ziel
           const goalX = gx === undefined ? ent.x + dx * look * 4 : gx;
           const goalY = gy === undefined ? ent.y + dy * look * 4 : gy;
           const m = ent.radius + 8;
@@ -352,21 +666,13 @@
           for (let sgn = -1; sgn <= 1; sgn += 2) {
             const tx = -ny * sgn;
             const ty = nx * sgn;
-            let cbx = 0, cby = 0, cbd = -Infinity;
-            for (let c = 0; c < 4; c++) { // Ecke am weitesten in Tangentenrichtung
-              const qx = this.cx[k] + (c & 1 ? 1 : -1) * (this.a[k] + m);
-              const qy = this.cy[k] + (c & 2 ? 1 : -1) * (this.b[k] + m);
-              const dd = (qx - ent.x) * tx + (qy - ent.y) * ty;
-              if (dd > cbd) { cbd = dd; cbx = qx; cby = qy; }
-            }
+            if (kind === POLY) this._polyCorner(k, tx, ty, m, ent.x, ent.y);
+            else this._rectCorner(k, tx, ty, m, ent.x, ent.y);
+            const cbx = this._qx, cby = this._qy;
             const cost = Math.sqrt((cbx - ent.x) * (cbx - ent.x) + (cby - ent.y) * (cby - ent.y)) + Math.sqrt((goalX - cbx) * (goalX - cbx) + (goalY - cby) * (goalY - cby));
             if (cost < best) { best = cost; side = sgn; }
           }
           ent.obsSide = side;
-        } else {
-          // Säule: weg von ihrer Mitte
-          const cross = dx * (this.cy[k] - ent.y) - dy * (this.cx[k] - ent.x);
-          ent.obsSide = cross > 0 ? -1 : 1;
         }
       }
       // Tangente (senkrecht zur Normalen) auf der gemerkten Seite, mit etwas Wunschrichtung und leichtem Abstand nach außen
@@ -379,6 +685,40 @@
       out.x = ox / ol;
       out.y = oy / ol;
       return out;
+    }
+
+    // Ecke des Rechtecks am weitesten in Tangentenrichtung (Abstand m auf beiden Achsen) → this._qx/_qy
+    _rectCorner(k, tx, ty, m, px, py) {
+      let cbd = -Infinity;
+      for (let c = 0; c < 4; c++) {
+        const qx = this.cx[k] + (c & 1 ? 1 : -1) * (this.a[k] + m);
+        const qy = this.cy[k] + (c & 2 ? 1 : -1) * (this.b[k] + m);
+        const dd = (qx - px) * tx + (qy - py) * ty;
+        if (dd > cbd) { cbd = dd; this._qx = qx; this._qy = qy; }
+      }
+    }
+
+    // Polygonpunkt am weitesten in Tangentenrichtung, um m entlang seiner Eckennormalen nach außen versetzt → this._qx/_qy
+    _polyCorner(k, tx, ty, m, px, py) {
+      const s = this.pStart[k], n = this.pLen[k];
+      const ox = this.cx[k], oy = this.cy[k];
+      const o = this.orient[k];
+      let cbd = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const prev = (i + n - 1) % n, next = (i + 1) % n;
+        const x = ox + this.lx[s + i], y = oy + this.ly[s + i];
+        // Außennormalen der beiden Kanten (Orientierung beachten), Mittel = Eckennormale
+        let e1x = this.lx[s + i] - this.lx[s + prev], e1y = this.ly[s + i] - this.ly[s + prev];
+        let e2x = this.lx[s + next] - this.lx[s + i], e2y = this.ly[s + next] - this.ly[s + i];
+        const l1 = Math.sqrt(e1x * e1x + e1y * e1y) || 1, l2 = Math.sqrt(e2x * e2x + e2y * e2y) || 1;
+        e1x /= l1; e1y /= l1; e2x /= l2; e2y /= l2;
+        let vx = (e1y + e2y) * o, vy = -(e1x + e2x) * o;
+        const vl = Math.sqrt(vx * vx + vy * vy) || 1;
+        vx /= vl; vy /= vl;
+        const qx = x + vx * m, qy = y + vy * m;
+        const dd = (qx - px) * tx + (qy - py) * ty;
+        if (dd > cbd) { cbd = dd; this._qx = qx; this._qy = qy; }
+      }
     }
   }
 
@@ -396,6 +736,16 @@
     if (disc < 0) return 1;
     const u = (-b - Math.sqrt(disc)) / a;
     return u >= 0 && u < 1 ? u : 1;
+  }
+
+  // Strecke p0 + u·d gegen Strecke a + v·e (v in [0, 1]): u in [0, 1) oder 1; parallel = kein Treffer (Endkreise fangen das ab)
+  function hitSeg(x0, y0, dx, dy, ax, ay, ex, ey) {
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < EPS) return 1;
+    const wx = ax - x0, wy = ay - y0;
+    const u = (wx * ey - wy * ex) / den;
+    const v = (wx * dy - wy * dx) / den;
+    return u >= 0 && u < 1 && v >= 0 && v <= 1 ? u : 1;
   }
 
   // Strecke gegen achsenparalleles Rechteck (Mitte c, halbe Maße hw/hh) – Slab-Test; Start im Rechteck = 0
