@@ -1,8 +1,24 @@
-# Übergabe – Stand 15.12.2026 (0.6 Etappe T1 Teil 2: Turm spielbar; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 17.12.2026 (0.6 Etappe A Teil 1: Machbarkeitsprobe Auto-Update; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe A Teil 1 – 17.12.2026 (Commit „0.6 Etappe A Teil 1: Machbarkeitsprobe Auto-Update (Konzept)“)
+- **T1 abgenommen** (Spieltest Teil 2: „das passt so“).
+- **Probe Auto-Update der Spieldateien: machbar.** Konzept + Ergebnistabelle in `docs/technik.md` 10, „Auto-Update der Spieldateien
+  (Konzept …)“. Kurz: localStorage/Sicherungen sind ordnerunabhängig (Ursprung `file://`, mit Kopie des Test-Profils belegt); in
+  `desktop/main.js` hängt alles an `GAME_DIR` (fremde Datei außerhalb → blockiert, im Ordner → Brücke verweigert); gepackte `MIMO.exe`
+  lädt mit SAC an aus `<userData>\Spiel\…`; Updater-Probe (lokaler Server) besteht alle Fehlerfälle inkl. Strom weg und Rückfall.
+- **Kein Spielcode geändert**, nichts im Release-Weg, `publish.ps1` unverändert. Probe-Code nur Scratchpad + lokal `Ausgaben/a-probe/`
+  (SAC-Anleitung `LIESMICH.txt`, `sac-main.js`, `updater-probe.js`, Textentwürfe redakteur `texte-entwurf.md`).
+- **Befund nebenbei:** CodeIntegrity sperrt gelegentlich den ersten Start von `electron.exe` (Ereignis 3077, 08./09./17.12. je 1×),
+  der zweite Start läuft – unabhängig vom Auto-Update; vor 0.6-Release beobachten.
+- Für Teil 2 verbindlich: Liste code-pruefer (7 Punkte) + Nachprüfung speicher-waechter (`maxFormat` melden, „bereit“ nach `title.open()`,
+  Lücke A `writeBackup` ohne Formatprüfung) – beides im Konzept.
+- `%LOCALAPPDATA%\MIMO-SAC-Probe` stammt aus meinem lokalen SAC-Lauf (kann gelöscht werden).
+- **Nächster Schritt:** SAC-Spielertest des Nutzers (`Ausgaben/a-probe/LIESMICH.txt`) + Entscheidungen 1–7 im Konzept, dann T2
+  (Bau Etappe A Teil 2 zwischen T2 und T3).
 
 ## 0.6 Etappe T1 Teil 2 – 15.12.2026 (Commit „0.6 Etappe T1 Teil 2: Turm spielbar (Kurve, Ebenen, Übersicht, Rast)“)
 - **Lauf-ID entschieden:** Variante 1, streng (turm.md 6a/6i, Kopf von `js/systems/tower.js`). GLOBAL_FORMAT 1, Speicherformat 21.
@@ -26,6 +42,7 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
   (Boss), Ebenen 13–32 s aktiv. Voll-MIMO-Teststand: alle 100 Ebenen. Auswertung balance-analyst im Bericht.
 - Weiter gilt: `patch/0.6` bis zum Release nur über „MIMO 0.6 Test“.
 - **Nächster Schritt:** Spieltest des Nutzers (Teststand oben), dann A-Probe.
+- **Spieltest T1 Teil 2 abgenommen** (Nutzer, 17.12.2026: „das passt so“) – Ebenenlänge und Rast-Rand bleiben, wie sie sind.
 
 ## 0.6 Etappe T1 Teil 1 – 13.12.2026 (Commit „0.6 Etappe T1 Teil 1: Schutz der Spielstände, Speicher-Grundgerüst Turm“)
 - **Etappe S abgenommen** (Spieltest „alles gut so“), Krieger unverändert, T7-Eingang in `docs/balance-befund-0.6.md` „Abnahme Etappe S“.

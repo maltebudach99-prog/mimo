@@ -683,3 +683,91 @@ den Bildpfaden und allem, was du anders gebaut hast.
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Etappe T1 Teil 2 – fertig (Commit 19ad058, 15.12.2026) – vom Berater geprüft 17.12.2026
+
+**Geprüft:** Bericht, Übergabe, Kurve 6b, Bild `Ausgaben/turm-t1/3-rast.png` (gut lesbar, Texte stimmen). Tests nicht wiederholt.
+
+**Bot-Probe – Empfehlung des Beraters: jetzt keine Werte ändern.** Ein Lauf je Profil, geliehene Bosse mit fremden Mechaniken, Rast-Heilung im Bot
+nicht nachgestellt → die Wand bei Ebene 20 ist noch kein Befund. Boss 2 hat ≈ 2194 · H(20) ≈ 63.000 Leben (≈ 2,1 × Aeryx), eine Wand dort ist
+für eine Figur „gerade nach Aeryx“ denkbar. Gemessen wird in T7 mit eigenen Gegnern/Bossen (≥ 5 Läufe je Profil, Rast-Heilung nachgestellt);
+erst dann ggf. zuerst D senken (9,2 → 8,5), wie in 6b festgelegt. Rollenfaktoren in die Boss-Tabelle von 6b: ja, als Doku-Nachtrag in T2.
+**Sollzeit:** 12–26 s je Ebene sind kein Fehler – die Sollzeit ist nur der Auslöser der Überzeit (gegen Verstecken); dass sie selten greift, ist gut.
+Ob die Ebenen länger werden sollen (Budget), entscheidet der Spieltest bzw. T7 mit eigenen Gegnern. Voll-Lauf heute ≈ 40–50 min statt 93.
+
+**Anders gebaut – alles annehmbar.** Zwei Tabs betrifft praktisch nur Testseiten (0.6 gibt es nur als Desktop, ein Fenster). Überzeit nach
+Phasenwechsel → T4 (eigene Bosse). Emojis/Runen → T2/T4. Fehlende Elite in Flut/Frost → T3. Name „Turm der 100 Prüfungen“ bleibt (Idee des
+Nutzers, Risiko gering; vor der Steam-Shopseite 0.7 noch einmal prüfen).
+
+**Offen:** worlds-Leistungstest 13–14 ms → vor „Patch hochladen“ bei ruhigem Rechner. Im Rast-Bild roter Bildschirmrand trotz vollem Leben –
+im Spieltest klären (Rot = Gefahr, Rast ist sicher).
+
+**Nächster Schritt:** Spieltest des Nutzers über „MIMO 0.6 Test“ mit `Ausgaben/teststand-0.6-turm.mbsave`, danach Prompt Etappe A (Probe Auto-Update).
+
+**Spieltest T1 Teil 2 (Nutzer, 17.12.2026): „das passt so“** → T1 abgenommen (Ebenenlänge und Rast-Rand bleiben, wie sie sind).
+
+## Etappe A – Auto-Update der Spieldateien
+
+Teil 1 = **Machbarkeitsprobe** (jetzt, nichts im Release-Weg), Teil 2 = Bau zwischen T2 und T3 (Beschluss turm.md Teil C, Frage 14).
+
+### Prompt Etappe A Teil 1 – Probe (in VS Code nach /clear einfügen – freigegeben)
+```text
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md die Zeile „A“ in der Etappen-Tabelle sowie den Abschnitt
+„Etappe A – Auto-Update der Spieldateien“. Dazu gezielt docs/technik.md Abschnitt 10 und desktop/main.js. Sonst nichts auf Vorrat.
+
+Spieltest T1 Teil 2 ist vom Nutzer abgenommen („das passt so“). Trag das in docs/uebergabe.md ein.
+
+Etappe A Teil 1: Machbarkeitsprobe für das Auto-Update der Spieldateien. Ziel: Die Desktop-Version tauscht bei einem Update nur die
+Spieldateien (resources/game), nie MIMO.exe oder den Hauptprozess, damit Smart App Control weiter nichts blockiert. In diesem Teil wird
+nur geprüft und ein Konzept vorgelegt. Nichts davon kommt in den Release-Weg, publish.ps1 bleibt unverändert.
+
+Grundsätze (Vorschlag aus dem Plan, die Probe prüft sie):
+- Neue Spieldaten liegen unter <userData>\Spiel\<Version>\ (mit --profil also im Test-Profil). Die mitgelieferte Fassung in resources/game
+  bleibt immer der Rückfall.
+- Manifest je Paket: Version, minDesktop (kleinste nötige Version des Hauptprozesses), SHA-256 je Datei bzw. des ZIP. Quelle ist nur das
+  GitHub Release von mimo (fester Anhang MIMO-spieldaten.zip + .sha256.txt, wie bei MIMO-windows.zip).
+- Vorher fragen und abschaltbar: die vorhandene Einstellung autoUpdate und der vorhandene Hinweis (updateNotice) werden erweitert. Kein
+  zweites System. Braucht das Paket einen neueren Hauptprozess (minDesktop), bleibt es beim heutigen Hinweis mit Download-Seite.
+
+Prüfen, je Punkt mit Ergebnis ja/nein und Beleg:
+1. Spielstände: Liegt das Spiel in einem anderen Ordner, sieht es dann denselben localStorage und dieselben Sicherungsdateien? Prüf das
+   mit einer Kopie des Test-Profils, nicht nur in der Theorie. Wenn nein: Lösungsvorschlag (z. B. eigenes Protokoll statt file://), sonst
+   ist der Weg tot.
+2. Ladeort: Was muss sich in desktop/main.js ändern (GAME_INDEX, isGameUrl, Netzfilter, preload-Brücke), damit nur genau dieser eine Ordner
+   als Spiel gilt und fremde Dateien nie die Brücke bekommen?
+3. Smart App Control: Startet MIMO.exe (bitgleich electron.exe) mit SAC an und lädt die Spieldateien aus <userData>\Spiel\…? Probe auf
+   dem Rechner des Nutzers vorbereiten (kurze Anleitung für ihn), selbst nur mit dem Test-Profil.
+4. Sicher tauschen: Download in einen Temp-Ordner → Prüfsumme → Entpacken → Manifest prüfen → erst dann umschalten. Abbruch, Strom weg
+   oder kaputte Datei in jedem Schritt = alte Fassung läuft weiter. Startet die neue Fassung nicht (kein „bereit“ binnen X s), beim nächsten
+   Start zurück auf die vorige und die neue als fehlerhaft merken.
+5. Speicherformat: Das neue Paket hebt das Format an, danach fällt das Spiel auf eine ältere Fassung zurück. Was passiert? Der Schutz
+   „neueres Format“ aus T1 muss greifen (Platz gesperrt, nichts überschrieben). Vorschlag: lieber auf die vorige Paket-Version zurückfallen
+   als auf die mitgelieferte, und alte Ordner erst löschen, wenn die neue Fassung einmal sauber lief.
+6. Lokaler Update-Test: ein falsches Release lokal nachstellen (wie in 0.5.1 Etappe B), ohne echte GitHub-Anfrage. Fälle: gültig, falsche
+   Prüfsumme, minDesktop zu hoch, Abbruch mitten im Download, Paket startet nicht.
+7. Datenschutz/Netz: welche Anfragen zusätzlich anfallen (nur GitHub, keine Kennung). Text für datenschutz.html Punkt 7 nur als Entwurf.
+8. publish.ps1 (nur Konzept, nicht bauen): -DesktopRelease hängt MIMO-spieldaten.zip + .sha256.txt an; dazu die Prüfung aus dem Plan,
+   dass desktop/package.json nach npm ci unverändert ist, und allowScripts {"electron-winstaller": false} mit dem 0.6-Build.
+
+Ergebnis: Abschnitt „Auto-Update der Spieldateien (Konzept)“ in docs/technik.md 10, mit Ablaufbild, Dateiliste, Fehlerfällen und offenen
+Entscheidungen für mich (z. B. Rückfrage vor jedem Update oder nur einmal, wie viele alte Fassungen behalten). Probe-Code nur im
+Scratchpad oder auf einem Wegwerf-Stand, nicht committen. Läuft etwas grundsätzlich nicht (vor allem Punkt 1 oder 3), sofort melden und
+nicht weiterbauen.
+
+Sicherheit: patch/0.6 nur mit --profil (Verknüpfung „MIMO 0.6 Test“), nie mit %APPDATA%\MIMO, kein npm start mit echtem Profil. Kein
+echtes GitHub Release anlegen oder ändern.
+
+Team:
+- Hauptsitzung (Projektleitung): Proben 1–6, Konzept, Zusammenfassung, Commit.
+- speicher-waechter: Punkte 1, 4 und 5 (Pflicht, vor und nach der Probe).
+- code-pruefer: Konzept zu Punkt 2 und 4 (Brücke, nur ein Ordner, kein Nachladen fremden Codes).
+- redakteur: Rückfrage-Texte und der Entwurf für den Datenschutz (nur Entwurf, keine Patchnotes, solange nichts gebaut ist).
+- tester: nur falls doch Spielcode berührt wird: -Only save,slots,release,title.
+- Kein Agent ruft publish.ps1 auf.
+
+Abschluss: Commit nur der Doku auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe A Teil 1: Machbarkeitsprobe Auto-Update (Konzept)",
+docs/uebergabe.md kurz aktualisieren (Stand, nächster Schritt: meine Entscheidungen, dann T2). Bericht mit Tabelle Punkt → Ergebnis → Beleg
+und der Anleitung für meinen SAC-Test.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
