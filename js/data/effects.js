@@ -130,6 +130,7 @@
     masterVolume: 0.7,
     sfxVolume: 0.8,
     uiVolume: 0.6,
+    ambientVolume: 0.3,     // ab 0.6: Raumklang im Turm (Grollen, Knistern …), Standard leise (fehlt in älteren Ständen → Standard)
     quality: 'high',
     damageNumbers: true,
     screenShake: true,

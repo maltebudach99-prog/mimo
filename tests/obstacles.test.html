@@ -702,6 +702,173 @@
       return 'B2–B5 vollständig';
     });
 
+    // ---- T2 Teil 3b: lebendiger Raum (Vibe-Probe B1) ----
+    const lumY = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+    await test('Setzstücke/Lichtinseln: nur mit look.vibe; ≤ 12, Mitte ruhig, nicht im Startkreis, ≥ 20 px von Hindernissen, nie in Durchgängen (< 320 px), Kennungen eindeutig; Lichtinseln ≤ 4, Deckkraft ≤ 0,22; Farben dunkler als Hindernisse', () => {
+      const PR = a.G.roomPainter.PROP_R;
+      const notes = [];
+      for (const [zid, R, room] of allRooms) {
+        const sc = new a.G.RoomScene(R, room, zid);
+        if (!R.look.vibe) {
+          assert(!room.props && !room.lights && sc.props.length === 0 && sc.lights.length === 0 && !sc._flowTex, room.id + ': Vibe-Daten ohne look.vibe');
+          continue;
+        }
+        assert(sc.props.length <= 12 && sc.lights.length <= 4, room.id + ': zu viele Setzstücke/Lichtinseln');
+        const all = [...sc.obstacles.map((o) => o.id), ...sc.marks.map((m) => m.id), ...sc.decoData.filter((d) => d.id).map((d) => d.id),
+          ...sc.props.map((p) => p.id), ...sc.lights.map((l) => l.id)];
+        assert(all.every((id) => id) && new Set(all).size === all.length, room.id + ': Kennungen fehlen/doppelt');
+        const cx = room.w / 2, cy = room.h / 2;
+        // Randpunkte der Hindernisse (Eckblöcke zählen als Hindernis, aber nicht als Durchgang zueinander)
+        const rim = (o) => {
+          const pts = [];
+          if (o.shape === 'circle') for (let k = 0; k < 120; k++) pts.push([o.x + Math.cos(k / 120 * 6.2832) * o.r, o.y + Math.sin(k / 120 * 6.2832) * o.r]);
+          else {
+            const c = o.shape === 'rect' ? [[-o.w / 2, -o.h / 2], [o.w / 2, -o.h / 2], [o.w / 2, o.h / 2], [-o.w / 2, o.h / 2]] : o.pts2;
+            for (let i = 0; i < c.length; i++) {
+              const p = c[i], q = c[(i + 1) % c.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 8));
+              for (let k = 0; k < n; k++) pts.push([o.x + p[0] + (q[0] - p[0]) * k / n, o.y + p[1] + (q[1] - p[1]) * k / n]);
+            }
+          }
+          return pts;
+        };
+        const rims = sc.obstacles.map(rim);
+        const gaps = []; // [mx, my, halbe Lücke] aller Durchgänge < 320 px (Hindernis↔Hindernis, Hindernis↔Wand)
+        for (let i = 0; i < rims.length; i++) {
+          for (let j = i + 1; j < rims.length; j++) {
+            if (sc.obstacles[i].kind === 'corner' && sc.obstacles[j].kind === 'corner') continue;
+            let m = Infinity, bp = null, bq = null;
+            for (const p of rims[i]) for (const q of rims[j]) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < m) { m = d; bp = p; bq = q; } }
+            const d = Math.sqrt(m);
+            if (d >= 24 && d < 320) gaps.push([(bp[0] + bq[0]) / 2, (bp[1] + bq[1]) / 2, d / 2]);
+          }
+          if (sc.obstacles[i].kind === 'corner') continue;
+          for (const [wx, wy, nx, ny] of [[0, null, 1, 0], [room.w, null, -1, 0], [null, 0, 0, 1], [null, room.h, 0, -1]]) {
+            let best = Infinity, bp = null;
+            for (const p of rims[i]) { const d = wx !== null ? Math.abs(p[0] - wx) : Math.abs(p[1] - wy); if (d < best) { best = d; bp = p; } }
+            if (best >= 24 && best < 320) gaps.push([bp[0] - nx * best / 2, bp[1] - ny * best / 2, best / 2]);
+          }
+        }
+        for (const p of sc.props) {
+          const r = PR[p.kind] * p.s;
+          assert(r > 0, room.id + ': unbekannte Art ' + p.kind);
+          const ex = (p.x - cx) / (0.2 * room.w), ey = (p.y - cy) / (0.2 * room.h);
+          assert(ex * ex + ey * ey >= 1, p.id + ': in der ruhigen Mitte');
+          assert(Math.hypot(p.x - sc.startX, p.y - sc.startY) >= 160 + r, p.id + ': im Startkreis');
+          assert(p.x - r >= 40 && p.y - r >= 40 && p.x + r <= room.w - 40 && p.y + r <= room.h - 40, p.id + ': zu nah am Rand');
+          if (room.rim) assert(Math.hypot(p.x - cx, p.y - cy) + r <= room.rim - 20, p.id + ': außerhalb des Arenarands');
+          rims.forEach((pts, i) => {
+            let m = Infinity;
+            for (const q of pts) m = Math.min(m, Math.hypot(q[0] - p.x, q[1] - p.y));
+            const o = sc.obstacles[i];
+            const inside = o.shape === 'circle' ? Math.hypot(p.x - o.x, p.y - o.y) < o.r : false;
+            assert(!inside && m >= r + 20, p.id + ': nur ' + m.toFixed(0) + ' px von ' + o.id);
+          });
+          for (const [mx, my, h] of gaps) assert(Math.hypot(p.x - mx, p.y - my) >= h + r, p.id + ': im Durchgang (Lücke ' + (h * 2).toFixed(0) + ' px)');
+        }
+        for (const l of sc.lights) {
+          assert(l.alpha <= 0.22 && l.r >= 80 && l.r <= 260, l.id + ': Lichtinsel zu stark/groß');
+          const ex = (l.x - cx) / (0.2 * room.w), ey = (l.y - cy) / (0.2 * room.h);
+          assert(ex * ex + ey * ey >= 1, l.id + ': Lichtinsel in der ruhigen Mitte');
+        }
+        notes.push(room.id + ' ' + sc.props.length + '/' + sc.lights.length + ' (Durchgänge ' + gaps.length + ')');
+      }
+      // Farben: Setzstücke dunkler als jedes Hindernis (Oberseite), Lichtfarbe nie Gefahrfarbe (0–30°)
+      for (const zid of Object.keys(a.G.towerRooms)) {
+        const L = a.G.towerRooms[zid].look;
+        if (!L.vibe) continue;
+        const top = Math.min(lumY(L.ob.pillarTop), lumY(L.ob.rockTop), lumY(L.ob.slabTop), lumY(L.vibe.metal.mid));
+        for (const k of Object.keys(L.vibe.props)) assert(lumY(L.vibe.props[k]) < top - 0.04, zid + ': Setzstück-Farbe ' + k + ' zu hell');
+        const n = parseInt(L.vibe.lightColor.slice(1), 16), r = (n >> 16) / 255, gg = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+        const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        let hue = mx === mn ? 0 : mx === r ? (60 * ((gg - b) / (mx - mn)) + 360) % 360 : mx === gg ? 60 * ((b - r) / (mx - mn)) + 120 : 60 * ((r - gg) / (mx - mn)) + 240;
+        assert(hue > 30 && hue < 345, zid + ': Lichtfarbe im Gefahrbereich (' + hue.toFixed(0) + '°)');
+        assert(L.vibe.flicker.hz[1] <= 2.5 && L.vibe.pulse.hz <= 1, zid + ': Flackern/Puls zu schnell (Warnung 3 Hz)');
+      }
+      return notes.join(' · ');
+    });
+
+    await test('Vibe-Probe B1: Hindernisse als Gegenstände (Becken mit Glutbild), Lava mit Fluss-Ausschnitt, Glut-Bild halbe Auflösung; B2–B5 ohne vibe unverändert (kein Glutbild, kein Fluss)', () => {
+      const R = a.G.towerRooms.glut;
+      const sc = new a.G.RoomScene(R, R.rooms[0], 'glut');
+      const k = sc.obstacles.findIndex((o) => o.kind === 'brazier');
+      const ring = sc.obstacles[k];
+      // Bild der Form aus dem Cache (gleiche Signatur): Becken hat Glutbild, Lava Fluss-Ausschnitt + Blubberstellen
+      const Q = new a.G.Obstacles();
+      Q.setRoom(sc.obstacles, sc.w, sc.h, sc.startX, sc.startY);
+      sc._sync(Q);
+      const bi = sc.sprites.findIndex((s, i) => s && Q.def[i] && Q.def[i].kind === 'brazier');
+      const li = sc.sprites.findIndex((s, i) => s && Q.def[i] && Q.def[i].kind === 'lava');
+      assert(ring && bi >= 0 && sc.sprites[bi].hot, 'Becken ohne Glutbild');
+      assert(li >= 0 && sc.sprites[li].path && sc.sprites[li].inner.length > 4, 'Lava ohne Fluss/Blasen');
+      const ls = sc.sprites[li];
+      assert(ls.hot.width <= Math.ceil(ls.base.width / 2) && ls.hot.height <= Math.ceil(ls.base.height / 2), 'Lava-Glutbild nicht halbe Auflösung');
+      for (const zid of ['flut', 'wurzel', 'donner', 'nacht']) {
+        const Z = a.G.towerRooms[zid];
+        const s2 = new a.G.RoomScene(Z, Z.rooms[0], zid);
+        const Q2 = new a.G.Obstacles();
+        Q2.setRoom(s2.obstacles, s2.w, s2.h, s2.startX, s2.startY);
+        s2._sync(Q2);
+        assert(!s2.vibe && !s2._flowTex && s2.props.length === 0, zid + ': vibe aktiv');
+        assert(s2.sprites.every((s) => !s || !s.path), zid + ': Fluss-Ausschnitt ohne vibe');
+        assert(s2.theme.tint === Z.tint && s2.theme.vignette === Z.vignette, zid + ': Farbstimmung geändert');
+      }
+      return 'Becken ' + sc.sprites[bi].base.width + '² + Glut, Lava-Glut ' + ls.hot.width + '×' + ls.hot.height + ' statt ' + ls.base.width + '×' + ls.base.height;
+    });
+
+    await test('Bewegung: „Effekte reduzieren“ (Qualität Niedrig) stoppt Blubbern und Ereignisse; „Blitze“ aus → Glut ändert sich je 0,3 s um < 0,06; Pause friert alles ein (Zeit = Wetterzeit)', () => {
+      const RP = a.G.roomPainter;
+      const R = a.G.towerRooms.glut;
+      const sc = new a.G.RoomScene(R, R.bossArena, 'glut');
+      const Q = a.G.obstacles;
+      const saved = { room: Q.room };
+      const cv = W.document.createElement('canvas');
+      cv.width = 800; cv.height = 450;
+      const c2 = cv.getContext('2d');
+      // Szene über das echte Hindernis-Objekt (wie im Spiel); danach Raum zurück
+      const before = g.towerRoom();
+      Q.setRoom(sc.obstacles, sc.w, sc.h, sc.startX, sc.startY);
+      const run = () => { const f0 = RP.stats.fx; for (let t = 0; t < 40; t += 0.1) { sc.render(c2, 600, 600, 800, 450, t); sc.render(c2, 200, 200, 800, 450, t); } return RP.stats.fx - f0; };
+      const setQ = (q) => { g.settings.set('quality', q); };
+      setQ('high');
+      const on = run();
+      setQ('low');
+      const calm = RP.calm;
+      const off = run();
+      setQ('high');
+      g.settings.set('flashes', false);
+      let maxD = 0;
+      for (let t = 0; t < 20; t += 0.05) maxD = Math.max(maxD, Math.abs(RP.glowAlpha(t + 0.3, 1.1, R.look.vibe) - RP.glowAlpha(t, 1.1, R.look.vibe)));
+      g.settings.set('flashes', true);
+      let maxOn = 0, lo = 1, hi = 0;
+      for (let t = 0; t < 20; t += 0.05) { const v = RP.glowAlpha(t, 1.1, R.look.vibe); lo = Math.min(lo, v); hi = Math.max(hi, v); maxOn = Math.max(maxOn, Math.abs(RP.glowAlpha(t + 0.3, 1.1, R.look.vibe) - v)); }
+      if (before) Q.setRoom(before.obstacles, before.w, before.h, before.startX, before.startY); else if (!saved.room) Q.setRoom(null, 4096, 4096);
+      assert(on > 0, 'keine Bewegung bei Hoch');
+      assert(calm && off === 0, 'Effekte reduzieren: ' + off + ' Teilchen');
+      assert(maxD < 0.06, 'Blitze aus: Sprung ' + maxD.toFixed(3));
+      assert(hi <= 0.6 && lo >= 0.36, 'Glut-Deckkraft außerhalb 0,36–0,6');
+      return `Hoch ${on} Teilchen, Niedrig 0; Glut ${lo.toFixed(2)}–${hi.toFixed(2)}, je 0,3 s max ${maxOn.toFixed(3)} (Blitze aus ${maxD.toFixed(3)})`;
+    });
+
+    await test('Vorab backen und Freigabe: prepare() backt beim Raumwechsel (erstes Bild backt nicht), Bereichswechsel leert den Cache; Speicher Schmiede', () => {
+      const RP = a.G.roomPainter;
+      const R = a.G.towerRooms.glut;
+      const sc = new a.G.RoomScene(R, R.bossArena, 'glut');
+      sc.prepare();
+      const b0 = RP.stats.bakes;
+      const cv = W.document.createElement('canvas');
+      cv.width = 400; cv.height = 300;
+      sc.render(cv.getContext('2d'), 0, 0, 400, 300, 1);
+      assert(RP.stats.bakes === b0, 'erstes Bild hat gebacken');
+      const mem = sc.memoryBytes();
+      const sc2 = new a.G.RoomScene(R, R.rooms[0], 'glut');
+      sc2.prepare();
+      assert(sc.memoryBytes().scene < mem.scene, 'Bodenbild der Schmiede nach dem Wechsel noch gehalten');
+      const Z = a.G.towerRooms.flut;
+      const sc3 = new a.G.RoomScene(Z, Z.rooms[0], 'flut');
+      assert(sc3.memoryBytes().cache < mem.cache, 'Cache des alten Bereichs nicht freigegeben');
+      return `Schmiede: Szene ${(mem.scene / 1048576).toFixed(1)} MB + Gelände-Cache ${(mem.cache / 1048576).toFixed(1)} MB`;
+    });
+
     await test('Zurück ins Hauptspiel: keine Hindernisse, 4096², Abfragen ruhen wieder', () => {
       g.enemySystem.clear();
       g.towerEnd('giveUp');

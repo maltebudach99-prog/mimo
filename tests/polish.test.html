@@ -28,6 +28,7 @@
   <script src="../js/data/abilities.js"></script>
   <script src="../js/data/crafting.js"></script>
   <script src="../js/data/effects.js"></script>
+  <script src="../js/data/towerRooms.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
   <script src="../js/save/saveManager.js"></script>
@@ -530,6 +531,51 @@
       assert(old.get('hitStop') === true && old.get('quality') === 'medium', 'alter Stand');
       old.deserialize({ hitStop: 'nein' });
       assert(old.get('hitStop') === true, 'falscher Typ übernommen');
+    });
+
+    await test('Einstellung Umgebung (Raumklang, 0.6): Standard leise 0,3, ältere Einstellungen ohne Wert → Standard, wird gespeichert, kein Formatwechsel', () => {
+      const s = new G.SettingsSystem({ data: E });
+      assert(s.get('ambientVolume') === 0.3, 'Standard ' + s.get('ambientVolume'));
+      s.set('ambientVolume', 0);
+      assert(s.serialize().ambientVolume === 0, 'nicht gespeichert');
+      const old = new G.SettingsSystem({ data: E });
+      old.deserialize({ masterVolume: 0.7, sfxVolume: 0.8, uiVolume: 0.6, quality: 'high', damageNumbers: true, screenShake: true });
+      assert(old.get('ambientVolume') === 0.3, 'alter Stand: ' + old.get('ambientVolume'));
+      old.deserialize({ ambientVolume: 'laut' });
+      assert(old.get('ambientVolume') === 0.3, 'falscher Typ übernommen');
+      assert(G.t('settings.ambientVolume') === 'Umgebung', 'Text fehlt');
+      return 'Speicherformat ' + G.saveMigrations.CURRENT_VERSION;
+    });
+
+    await test('Klangkulisse: ohne AudioContext still und ohne Fehler (setzen, Takt, Betreten, Pause, aus); Daten B1 vollständig', () => {
+      const s = new G.SettingsSystem({ data: E });
+      const audio = new G.AudioSystem({ data: E, settings: s });
+      const A = G.towerRooms.glut.ambience;
+      assert(A && A.drone && A.crackle && A.hammer && A.enter, 'Daten B1 unvollständig');
+      assert(A.drone.f[0] >= 30 && A.drone.v <= 0.6 && A.crackle.v <= 0.15 && A.hammer.every[0] >= 4, 'Raumklang zu laut/zu dicht');
+      audio.setAmbience(A);
+      for (let i = 0; i < 600; i++) audio.updateAmbience(1 / 60);
+      audio.ambienceEnter();
+      audio.holdAmbience(true);
+      audio.holdAmbience(false);
+      audio.setAmbience(null);
+      assert(audio.amb === null && audio.playing === 0 && audio.ambNodes === null, 'ohne Nutzeraktion Klang angelegt');
+      return 'still, ' + Object.keys(A).length + ' Bausteine';
+    });
+
+    await test('Asche/Funken weichen dem Spieler aus (avoid in den Partikel-Daten), andere Teilchen nicht', () => {
+      const w = new G.WeatherSystem();
+      w.setTheme({ weather: [{ kind: 'ash', count: 40, avoid: 60 }, { kind: 'snow', count: 40 }], tint: null, vignette: 0 }, 800, 600);
+      const list = w.pool.active;
+      for (const p of list) { p.x = 400 + (p.kind === 'ash' ? 20 : 25); p.y = 300; p.vx = 0; p.vy = 0; }
+      w.update(0, 0, 0);
+      w.setAvoid(400, 300);
+      for (let i = 0; i < 20; i++) w.update(1 / 60, 0, 0);
+      const ash = list.filter((p) => p.kind === 'ash'), snow = list.filter((p) => p.kind === 'snow');
+      const d = (p) => Math.hypot(p.x - 400, p.y - 300);
+      assert(ash.every((p) => d(p) > 40), 'Asche weicht nicht aus');
+      assert(snow.every((p) => Math.abs(p.x - 425) < 20), 'Schnee weicht aus');
+      return 'Asche jetzt ' + Math.min(...ash.map(d)).toFixed(0) + ' px entfernt';
     });
 
     await test('Bodenspuren: Obergrenze je Effektqualität, älteste weicht, verblassen, nur Elemente mit Spur', () => {

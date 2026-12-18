@@ -272,6 +272,7 @@
     'settings.masterVolume': 'Gesamtlautstärke',
     'settings.sfxVolume': 'Effekte & Kampf',
     'settings.uiVolume': 'Menüs',
+    'settings.ambientVolume': 'Umgebung',
     'settings.quality': 'Effektqualität',
     'settings.qualityLow': 'Niedrig',
     'settings.qualityMedium': 'Mittel',

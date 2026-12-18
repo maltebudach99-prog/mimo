@@ -8,6 +8,8 @@
  *   glow      Leuchten der Glut (Kohlebecken, Esse): coreAlpha = [min, max], hz
  *   particles Partikel-Vorlagen { kind, count, colors }
  *   tint      Farbstich über der Szene (rgba-Text), vignette = Stärke des Randdunkels (0–1)
+ *   ambience  Klangkulisse (optional): drone (Grollen), crackle (Knistern), hammer (ferne Schläge), enter (Klang beim Betreten)
+ *   particles kann je Eintrag avoid (px) haben: Teilchen weichen dem Spieler aus
  *   look      Raum-Look (ein Maler für alle Bereiche, js/world/roomPainter.js; Boden per Code gemalt, keine Bilddateien):
  *             floor  Platten: split 'free' (Steinplatten) | 'axis' (Fliesen/Gitter), big/small = Plattengröße Mitte/Rand (px),
  *                    band = Randband (px) und curve = Verlauf Mitte → Rand, chips = Anteil Ecksplitter am Rand, round = Eckenrundung,
@@ -17,7 +19,9 @@
  *                    optional grate (Gitterstege) und rivet (Niete)
  *             lava / water / chasm  Gräben (Farben, Puls, Schein); ob (Hindernisse: Oberseite ≥ 15 Y-Punkte über dem Boden);
  *             brazierLight (Licht der Becken/Spulen), lanternLight + litOutline (B5, nach der Abdunklung), bolt (B4 Aufblitzen),
- *             fall/causticPool/grill (B2), edge (Felskante), deco (Rand-Deko: band, fade, density, cornerPile), mood, rune/runeAlpha
+ *             fall/causticPool/grill (B2), edge (Felskante), deco (Rand-Deko: band, fade, density, cornerPile), mood, rune/runeAlpha,
+ *             vibe (optional, „lebendiger Raum“: Lichtrichtung, Schattenwurf, Gegenstands-Hindernisse, Setzstücke, Lichtinseln,
+ *             Lava-Fluss, Glut-Flackern, kleine Ereignisse – ohne vibe malt der Maler wie bisher)
  *   rooms     3 normale Raumvarianten (die Ebene wählt eine davon)
  *   bossArena Raum für Boss-Ebenen (gleiches Format wie ein Raum)
  *
@@ -28,7 +32,12 @@
  *         obstacles: [ … ]                  Hindernisse und Gräben
  *         marks: [ … ]                      Markierungen ohne Kollision mit Kennung (optional, für T4-Bosse)
  *         deco: [ … ]                       flache Deko ohne Kollision (optional)
- *         rim: r }                          runder Arenarand um die Mitte (optional, Bossarena)
+ *         rim: r                            runder Arenarand um die Mitte (optional, Bossarena)
+ *         props: [{ id, kind, x, y, rot, s }]  Setzstücke (nur mit look.vibe; Deko ohne Kollision, ≤ 12, von Hand gesetzt; rot in Grad,
+ *                                           s = Größe): anvil, chains, tongs, hammer, slag, blade, ashTrail, tippedBrazier, coalPile,
+ *                                           ingots, bucket. Nie in der ruhigen Mitte (Ellipse 0,2·w × 0,2·h), nie in Durchgängen
+ *         lights: [{ id, x, y, r, alpha }]  Lichtinseln (nur mit look.vibe, ≤ 4, alpha ≤ 0,22; Farbe look.vibe.lightColor)
+ *         mood: { tint, vignette } }        Farbstimmung je Raum (optional, ersetzt tint/vignette des Bereichs)
  *   Alle x/y sind relativ zur Raummitte (0,0 = Mitte; der Raum reicht von −w/2 … +w/2).
  *   Hindernis (id je Raum eindeutig, sprechend – Kennung für spätere Boss-Veränderungen des Raums):
  *     { id, kind, shape: 'circle', x, y, r }                    Kreis (x/y = Mitte)
@@ -76,8 +85,8 @@
     light: { color: '#b8a8d0', alpha: [0.10, 0.16], hz: 1.2, flicker: 0.15 },
     glow: { coreAlpha: [0.50, 0.58], hz: 1.2 },
     particles: [
-      { kind: 'ash', count: 26, colors: ['#4a3a48', '#5e5060'] },
-      { kind: 'spark', count: 30, colors: ['#e8b4d4', '#b04a8a'] },
+      { kind: 'ash', count: 26, colors: ['#4a3a48', '#5e5060'], avoid: 60 }, // avoid: weicht dem Spieler aus (px, T2 Teil 3b)
+      { kind: 'spark', count: 30, colors: ['#e8b4d4', '#b04a8a'], avoid: 60 },
     ],
     tint: 'rgba(138, 42, 94, 0.08)',
     vignette: 0.62,
@@ -113,6 +122,30 @@
       },
       mood: { fog: '#4a3a48', vignette: '#0b070b', shaft: '#b8a8d0', cool: '#3a2a6a', center: '#b8a8d0', centerAlpha: 0.06 },
       rune: '#b0629a', runeAlpha: 0.4, // Bodenrunen (Leitform)
+      // Lebendiger Raum (T2 Teil 3b, Vibe-Probe B1; ohne vibe malt der Maler wie bisher). Licht von oben links, Schatten nach
+      // unten rechts; Glut bleibt Magenta/Rosa (Orange nur in der Lava); nichts pulsiert schneller als 2,3 Hz (Warnung 3 Hz).
+      vibe: {
+        light: [-0.55, -0.83],                 // Richtung, aus der das Licht kommt (x rechts, y unten)
+        shadow: { len: 11, alpha: 0.5 },       // Schattenwurf der Hindernisse in Gegenrichtung (px, Deckkraft)
+        metal: { lit: '#7a7482', mid: '#655e6a', dark: '#2c2830', soot: '#0d080d' }, // Kohlebecken (Stahl, Ruß)
+        crack: '#9a94a0',                      // Bruchkante der Säulen
+        props: { metal: '#4e4856', lit: '#58525f', dark: '#1e1820', wood: '#3a2a2c', slag: '#2a1f26', ash: '#4a3a48' },
+        corners: 0.32,                         // zusätzliche Abdunklung der Ecken (Stimmungsebene)
+        lightColor: '#c0609a',                 // Lichtinseln (room.lights)
+        pulse: { hz: 0.5, r: 0.06, alpha: 0.15 }, // Lichtschein um Quellen: ± Radius, ± Deckkraft
+        overLight: 0.3,                        // Anteil des Lichtscheins, der auch auf Hindernisse fällt
+        flicker: { hz: [1.3, 2.3], amp: 0.22 }, // Glut in den Becken (Deckkraft 0,38–0,6)
+        flow: { speed: 9, alpha: 0.45 },       // Lava fließt (px/s), Deckkraft der Fließstreifen
+        bubble: { every: 1.8, dur: 0.9, r: [8, 15], alpha: 0.6 }, // Blubbern je Lavastück (alle ~every s)
+        events: { every: 9, sparks: 16, dust: 12 }, // kleines Ereignis etwa alle every s: Funkenregen aus einem Becken / Staub rieselt
+      },
+    },
+    // Klangkulisse (Web Audio, js/systems/audio.js setAmbience): tiefes Grollen, Knistern, ferne Hammerschläge, Klang beim Betreten
+    ambience: {
+      drone: { f: [41, 61.5], v: 0.5, lowpass: 170, lfo: 0.07, depth: 0.35 },
+      crackle: { rate: 3, f: [2400, 5200], d: [0.015, 0.045], v: 0.09 },
+      hammer: { every: [7, 13], hits: [2, 4], gap: 0.6, f: 330, v: 0.2, far: 900 },
+      enter: { f: [70, 150], d: 1.1, v: 0.4 },
     },
 
     rooms: [
@@ -144,6 +177,31 @@
             points: [[-65, -330], [45, -340], [85, -200], [90, -40], [75, 110], [50, 250], [-40, 330],
               [-95, 230], [-110, 60], [-105, -100], [-95, -240]] },
         ],
+        // Setzstücke (nur Deko, keine Kollision): Spuren eines Kampfes am Kohlebecken-Ring
+        props: [
+          // Westen: ein Becken kippte um, die Asche zieht sich über den Boden, Klingen und Kohle liegen verstreut
+          { id: 'setz-becken-gekippt', kind: 'tippedBrazier', x: -960, y: 60, rot: 200, s: 1.1 },
+          { id: 'setz-aschespur', kind: 'ashTrail', x: -840, y: 150, rot: 15, s: 1 },
+          { id: 'setz-kohle-west', kind: 'coalPile', x: -1020, y: -110, rot: 0, s: 1 },
+          { id: 'setz-klinge-west', kind: 'blade', x: -790, y: -20, rot: 70, s: 1 },
+          { id: 'setz-schlacke-west', kind: 'slag', x: -1030, y: 230, rot: 30, s: 1 },
+          // Südosten: hier wurde zuletzt gekämpft – zwei zerbrochene Klingen, Schlacke und ein Kohlehaufen
+          { id: 'setz-schlacke-ost', kind: 'slag', x: 1040, y: 560, rot: 100, s: 1 },
+          { id: 'setz-klinge-ost-1', kind: 'blade', x: 930, y: 690, rot: 110, s: 1 },
+          { id: 'setz-klinge-ost-2', kind: 'blade', x: 1090, y: 690, rot: 250, s: 0.9 },
+          { id: 'setz-kohle-ost', kind: 'coalPile', x: 1100, y: 440, rot: 0, s: 1.1 },
+          // Süden: verlorene Kohle und Schlacke am Rand
+          { id: 'setz-kohle-sued', kind: 'coalPile', x: -120, y: 700, rot: 0, s: 1 },
+          { id: 'setz-schlacke-sued', kind: 'slag', x: 20, y: 700, rot: 200, s: 0.9 },
+        ],
+        // Lichtinseln als Blickfang (bei den Gruppen und an der Lava)
+        lights: [
+          { id: 'licht-west', x: -900, y: -190, r: 150, alpha: 0.18 },
+          { id: 'licht-suedost', x: 1010, y: 600, r: 160, alpha: 0.18 },
+          { id: 'licht-lava', x: 860, y: -120, r: 200, alpha: 0.14 },
+        ],
+        // Farbstimmung: etwas wärmer-magenta
+        mood: { tint: 'rgba(150, 60, 140, 0.07)', vignette: 0.6 },
       },
       // 2) Zwei Plattenwände (Höhe 70) bilden drei Streifen (Mitte 450 px hoch), je 2 Durchgänge (260 px);
       //    in den Außenstreifen teilt je eine Lavarinne den Streifen in zwei Gassen (je ≈ 200 px).
@@ -237,6 +295,30 @@
       ],
       // Esse in der Mitte (flach, keine Kollision)
       deco: [{ kind: 'forge', x: 0, y: 0, r: 150 }],
+      // Setzstücke (nur Deko, keine Kollision): der Arbeitsplatz des Schmieds
+      props: [
+        // Norden: Amboss mit Zange und Hammer, daneben Ketten, Barren und ein Löscheimer
+        { id: 'setz-amboss', kind: 'anvil', x: -120, y: -830, rot: -8, s: 1 },
+        { id: 'setz-zange', kind: 'tongs', x: -60, y: -865, rot: 35, s: 1 },
+        { id: 'setz-hammer', kind: 'hammer', x: -190, y: -800, rot: 120, s: 1 },
+        { id: 'setz-kette-1', kind: 'chains', x: -250, y: -825, rot: 20, s: 1 },
+        { id: 'setz-barren-nord', kind: 'ingots', x: 40, y: -840, rot: 10, s: 1 },
+        { id: 'setz-eimer-nord', kind: 'bucket', x: 110, y: -805, rot: 0, s: 1 },
+        // Südwestecke: Lager mit Schlacke, Kohle, Barren und Löscheimer
+        { id: 'setz-schlacke', kind: 'slag', x: -600, y: 600, rot: 40, s: 1 },
+        { id: 'setz-kohle', kind: 'coalPile', x: -520, y: 670, rot: 0, s: 1 },
+        { id: 'setz-eimer-sw', kind: 'bucket', x: -690, y: 520, rot: 0, s: 1.1 },
+        { id: 'setz-barren-sw', kind: 'ingots', x: -560, y: 540, rot: 300, s: 1 },
+        { id: 'setz-kette-2', kind: 'chains', x: -720, y: 430, rot: 80, s: 1.1 },
+      ],
+      // Lichtinseln als Blickfang (an den Gruppen und an der Lava)
+      lights: [
+        { id: 'licht-nord', x: -60, y: -800, r: 170, alpha: 0.2 },
+        { id: 'licht-suedwest', x: -600, y: 600, r: 190, alpha: 0.18 },
+        { id: 'licht-lava', x: 560, y: -250, r: 150, alpha: 0.14 },
+      ],
+      // Farbstimmung: dunkler und schwerer
+      mood: { tint: 'rgba(100, 40, 130, 0.08)', vignette: 0.68 },
     },
   };
 

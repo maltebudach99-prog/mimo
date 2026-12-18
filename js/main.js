@@ -356,6 +356,7 @@
     talentFx.event('tailGained', null); // Talent-Auslöser (z. B. „Sturmschweife“)
   };
 
+  const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   // Einstellungen anwenden (beim Start, nach dem Laden und bei jeder Änderung)
   function applySettings() {
     const q = settings.qualityPreset();
@@ -368,6 +369,8 @@
     hitStop.enabled = settings.get('hitStop');
     if (!hitStop.enabled) hitStop.clear();
     G.roomPainter.setFlashes(settings.get('flashes')); // Turm-Räume: Aufblitzen (B4) an/aus
+    // „Effekte reduzieren“ = Effektqualität Niedrig oder Systemwunsch „weniger Bewegung“: Räume ruhiger (kein Blubbern/Ereignis)
+    G.roomPainter.setCalm(settings.get('quality') === 'low' || !!(reducedMotion && reducedMotion.matches));
     const qKey = settings.get('quality'); // Budget je Effektqualität (artStyle.feel)
     groundMarks.setQuality(qKey);
     groundLight.setQuality(qKey);
@@ -482,7 +485,9 @@
     camera.update(dt);
     playStats.update(dt);
     quests.update(dt);
+    weather.setAvoid(player.x - camera.renderX, player.y - camera.renderY); // Asche/Funken weichen dem Spieler aus (Turm B1)
     weather.update(dt, camera.renderX, camera.renderY);
+    audio.updateAmbience(dt); // Raumklang: Knistern, ferne Hammerschläge (nur im Turm-Raum mit ambience)
   }
 
   function render(frameAlpha) {
@@ -556,6 +561,7 @@
     tickRate: cfg.loop.tickRate,
     maxFrameTime: cfg.loop.maxFrameTime,
   });
+  loop.onPauseChange = (paused) => audio.holdAmbience(paused); // Raumklang in der Pause leise, kein Knistern/Hämmern
 
   // ----- Controller -----
   const gamepad = new G.Gamepad({
@@ -1042,7 +1048,12 @@
     const changed = room !== towerRoom || arena !== towerArena;
     towerRoom = room;
     towerArena = arena;
-    if (changed) applyWorldTheme();
+    if (changed) {
+      if (room) room.prepare(); // Boden jetzt backen (beim Laden), nicht im ersten Spielbild
+      applyWorldTheme();
+      audio.setAmbience(room ? room.zone.ambience || null : null); // Klangkulisse des Bereichs (T2 Teil 3b), außerhalb aus
+      if (room) audio.ambienceEnter();
+    }
     return changed;
   }
 

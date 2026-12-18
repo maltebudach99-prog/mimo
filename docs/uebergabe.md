@@ -1,8 +1,29 @@
-# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 3: Räume B2–B5, Gelände-Ebene, Maler verfeinert; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 3b: Vibe-Probe B1; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 3b – 18.12.2026 (Commit „0.6 Etappe T2 Teil 3b: Vibe-Probe B1 – Hindernisse, Setzstücke, Bewegung, Licht, Klangkulisse“)
+- **Nur B1 (glut)** hat `look.vibe`; ohne vibe malt `roomPainter.js` unverändert (B2–B5 geprüft im Test). Details: technik.md Abschnitt 3
+  „Lebendiger Raum“ und „Klangkulisse“.
+- Hindernisse als Gegenstände (Becken mit Glutbild `hot`, Säulen mit Bruchkante, Felsen mit 4–5 Facetten), Schatten in eine Lichtrichtung.
+  Setzstücke aus Daten (`props`, 11 je Raum, `PROP_SCALE` 1,5, vor der Stimmungsebene gebacken), Lichtinseln (`lights`, alpha ≤ 0,22),
+  dunkle Ecken, `mood` je Raum. Bewegung zustandslos aus der Zeit: Lavafluss, Blasen, Glutflackern, Lichtpuls, Funkenregen/Staub alle ~9 s;
+  Asche/Funken weichen dem Spieler aus (`avoid`). „Effekte reduzieren“ = Effektqualität Niedrig oder prefers-reduced-motion (`setCalm`).
+- Klangkulisse (Web Audio, Gruppe `ambient`, Regler „Umgebung“ = `ambientVolume` 0,3, kein Formatwechsel): Grollen, Knistern, ferne
+  Hammerschläge, Klang beim Betreten; leiser in der Pause.
+- `prepare()` backt beim Raumwechsel vor (13–17 ms, erstes Bild danach backt nicht mehr); Lava-Glut in halber Auflösung →
+  Gelände-Cache Schmiede allein 4,6 MB, im Lauf B1 8,7 MB (vorher 12,3 MB).
+- Messung in Einzelteilen (`Ausgaben/turm-t2/mess-t3b-teile.js` → `mess-t3b-teile/*.js`, je Aufruf `shot.ps1 -TimeoutSec 180 -Log`,
+  Ergebnis `mess-t3b-ergebnis.txt`, ganzer Lauf ~3,5 min). Hauptspiel 0.6 = 0.5.1 (Mittel 7,6–8,0 gegen 7,6–8,5 ms, längstes Bild
+  162–210 gegen 172–202 ms im selben Lauf). Lange Bilder sind Headless-Stalls (gleich oft in 0.5.1, nicht vom Nachfüllen).
+  Ring Mittel 13,2–13,9, Schmiede 12,8–15,1, unveränderte Flut-Räume 12,4–13,0, Wurzel ~9,5 (Launcher Epic/Riot liefen).
+- Tests 279/279 (tower, obstacles, polish, game, patchnotes, save, release, controls, title, slots). Format 21.
+- Bilder: `Ausgaben/turm-t2/t3b-b1-vorher-nachher.png`, `t3b-b1-ausschnitte-{ring,schmiede}-1zu1.png`, `t3b/nachher-bildfolge.png`.
+- Vorschläge boss-designer für T4 (Pyrkarun): Schlacke → Lava, Becken/Kohle → Glutfelder, Eimer als Konter, Barren schmelzen,
+  Ketten als Ankündigung, Amboss zerschlagbar (bewusst noch keine `reactsTo`-Marke angelegt).
+- **Nächster Schritt:** Nutzer beurteilt B1 im Spiel (Profil „MIMO 0.6 Test“), danach Ausrollen auf B2–B5.
 
 ## 0.6 Etappe T2 Teil 3 – 18.12.2026 (Commit „0.6 Etappe T2 Teil 3: Räume Wasser, Erde, Blitz, Schatten; Gelände-Ebene; Maler verfeinert“)
 - **Weg B bleibt** (Nutzer 18.12.): Weg A samt `setFloorStyle`, `assets/turm/` (boden.webp, HERKUNFT.md) entfernt – kein KI-Inhalt im Spiel;

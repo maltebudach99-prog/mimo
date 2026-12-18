@@ -28,7 +28,9 @@
 
   class WeatherSystem {
     constructor() {
-      this.pool = new G.Pool(() => ({ kind: '', x: 0, y: 0, vx: 0, vy: 0, size: 0, phase: 0, color: '', hue: 0 }), 64, 256);
+      this.pool = new G.Pool(() => ({ kind: '', x: 0, y: 0, vx: 0, vy: 0, size: 0, phase: 0, color: '', hue: 0, av: 0 }), 64, 256);
+      this.avoidX = -1e6; // Spieler in Bildschirmkoordinaten (setAvoid je Bild): Teilchen mit av > 0 weichen aus
+      this.avoidY = -1e6;
       this.effects = [];
       this.time = 0;
       this.lastCamX = null;
@@ -61,13 +63,13 @@
       this._vignetteKey = '';
       for (const e of this.effects) {
         const n = Math.max(1, Math.round(e.count * this.density));
-        for (let i = 0; i < n; i++) this._spawn(e.kind, true, e.colors);
+        for (let i = 0; i < n; i++) this._spawn(e.kind, true, e.colors, e.avoid);
       }
       this.lastCamX = null;
     }
 
-    // colors: Farbvorlage aus den Daten (Turm-Räume), sonst die der Art
-    _spawn(kind, anywhere, colors) {
+    // colors: Farbvorlage aus den Daten (Turm-Räume), sonst die der Art; avoid: Ausweich-Abstand zum Spieler (px, 0 = aus)
+    _spawn(kind, anywhere, colors, avoid) {
       const p = this.pool.acquire();
       if (!p) return;
       const k = KINDS[kind];
@@ -79,8 +81,15 @@
       const cs = colors || k.colors;
       p.color = cs ? cs[Math.floor(Math.random() * cs.length)] : '';
       p.hue = Math.floor(Math.random() * 36);
+      p.av = avoid || 0;
       p.x = Math.random() * this.viewW;
       p.y = anywhere ? Math.random() * this.viewH : (p.vy >= 0 ? -10 : this.viewH + 10);
+    }
+
+    // Spielerposition in Bildschirmkoordinaten (nur Zahlen, je Bild aus main.js)
+    setAvoid(x, y) {
+      this.avoidX = x;
+      this.avoidY = y;
     }
 
     resize(viewW, viewH) {
@@ -115,6 +124,14 @@
         }
         p.x += vx * dt - dx * k.parallax;
         p.y += p.vy * dt - dy * k.parallax;
+        if (p.av > 0) { // Asche/Funken weichen dem Spieler aus (je näher, desto stärker)
+          const ax = p.x - this.avoidX, ay = p.y - this.avoidY, d2 = ax * ax + ay * ay;
+          if (d2 < p.av * p.av) {
+            const d = Math.sqrt(d2) || 1, push = (1 - d / p.av) * 180 * dt;
+            p.x += (ax / d) * push;
+            p.y += (ay / d) * push;
+          }
+        }
         const m = k.size[1] > 12 ? p.size : 12; // große Teilchen (Nebel, Wolken, Windstreifen) ganz aus dem Bild laufen lassen
         if (p.x < -m) p.x += W + 2 * m;
         else if (p.x > W + m) p.x -= W + 2 * m;

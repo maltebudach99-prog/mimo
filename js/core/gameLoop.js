@@ -52,6 +52,7 @@
       if (nowPaused !== this.paused) {
         this.paused = nowPaused;
         this.accumulator = 0;
+        if (this.onPauseChange) this.onPauseChange(nowPaused); // z. B. Raumklang anhalten (Ereignis)
       }
     }
 

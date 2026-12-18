@@ -72,6 +72,19 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   – backen nie neu. Markierungen (`marks`) tragen Kennungen ohne Kollision; mit `becomes` liefert `scene.markDef(id)` die fertige
   Definition für `G.obstacles.add` (Bild beim Raumbau vorgewärmt). Nach der Abdunklung zeichnet `scene.renderLit` (über
   `world.renderLit`) Laternenlicht und Mondsilber-Konturen (B5). Einstellung `flashes` („Blitze“) schaltet das Aufblitzen (B4) ab.
+- **Lebendiger Raum (0.6 T2 Teil 3b, Probe B1):** nur Bereiche mit `look.vibe` (ohne vibe malt der Maler unverändert). Lichtrichtung
+  `vibe.light` → Hindernisse als Gegenstände (Becken als Metallschale + Glutbild `hot`, Säule mit Bruchkante, Fels mit Facetten),
+  Schattenwurf in EINE Richtung (`castShadow`). `room.props` (Setzstücke, ≤ 12, `PROP_R` × s, nur Deko) werden VOR der Stimmungsebene
+  gebacken; `room.lights` (Lichtinseln) und der Lichtschein der Becken pulsieren live; `vibe.overLight` legt nur den Nahbereich
+  (`NEAR` 0,45) über die Hindernisse (Füllfläche!). Bewegung ohne Neubacken: Lava-Fluss = Muster aus `flowTexture` im `Path2D` der
+  Form (einmal je Form/Kontext), Blasen und Ereignisse (Funkenregen, Staub) rein aus Zeit + `hash2` (kein Zustand; Zähler
+  `stats.fx`). „Effekte reduzieren“ = Effektqualität Niedrig oder `prefers-reduced-motion` → `roomPainter.setCalm(true)`; ohne
+  „Blitze“ flackert die Glut ≤ 0,8 Hz mit 40 % Ausschlag (`glowAlpha`). `room.mood` überschreibt tint/vignette je Raum.
+  `scene.prepare()` backt beim Raumwechsel (`applyTowerArena`), nie im ersten Bild. Lava-`hot` in halber Auflösung.
+  Asche/Funken weichen aus: `avoid` in den Partikel-Daten + `weather.setAvoid` je Tick.
+- **Klangkulisse (0.6 T2 Teil 3b):** `zone.ambience` (drone/crackle/hammer/enter) → `audio.setAmbience` beim Raumwechsel, Gruppe
+  `ambient` (Einstellung `ambientVolume`, Standard 0,3, kein Formatwechsel). Grollen = feste Knoten (einmal gebaut), Knistern/Hammer
+  als kurze Stimmen in `audio.updateAmbience(dt)` (Spiel-Update); Pause → `loop.onPauseChange` → `holdAmbience`. Musik ist nicht Teil davon.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

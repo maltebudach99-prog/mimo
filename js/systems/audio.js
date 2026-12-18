@@ -1,5 +1,8 @@
 // Klänge per Web Audio (keine Audiodateien nötig → läuft auch per file://).
-// Lautstärke: Gesamt × Gruppe (sfx/ui). Gleiche Klänge werden gedrosselt (minGap).
+// Lautstärke: Gesamt × Gruppe (sfx/ui/ambient). Gleiche Klänge werden gedrosselt (minGap).
+// Klangkulisse (0.6 T2 Teil 3b): setAmbience(def) je Turm-Bereich (Daten zone.ambience): Grollen aus zwei Oszillatoren + Tiefpass +
+// langsamem LFO (einmal angelegt, danach nur Frequenz-/Lautstärke-Rampen), Knistern und ferne Hammerschläge als kurze Stimmen
+// (updateAmbience im Spiel-Update, Zähler), Klang beim Betreten (ambienceEnter). Pause → Grollen leise (holdAmbience).
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -15,6 +18,12 @@
       this.lastPlayed = Object.create(null);
       this.voiceEnds = []; // Endzeiten laufender Stimmen (zeitbasiert, unabhängig von onended)
       this.maxVoices = 24;
+      this.amb = null;        // aktuelle Klangkulisse (Daten) oder null
+      this.ambNodes = null;   // Grollen: { o1, o2, lp, gain, lfo, lfoGain, far } – einmal angelegt, wiederverwendet
+      this.ambHold = false;   // Pause: Grollen leise, kein Knistern/Hämmern
+      this.ambCrackle = 0;    // s bis zum nächsten Knistern
+      this.ambHammer = 0;     // s bis zur nächsten Schlagfolge
+      this.ambHits = 0;       // restliche Schläge der laufenden Folge
       // Browser erlauben Ton erst nach einer Nutzeraktion
       const unlock = () => {
         this._init();
@@ -36,7 +45,7 @@
       }
       this.master = this.ctx.createGain();
       this.master.connect(this.ctx.destination);
-      for (const g of ['sfx', 'ui']) {
+      for (const g of ['sfx', 'ui', 'ambient']) {
         this.groups[g] = this.ctx.createGain();
         this.groups[g].connect(this.master);
       }
@@ -46,6 +55,7 @@
       const ch = this.noiseBuffer.getChannelData(0);
       for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
       this.applyVolume();
+      this._ambApply(); // Klangkulisse, die vor dem ersten Ton gesetzt wurde
     }
 
     applyVolume() {
@@ -54,6 +64,119 @@
       this.master.gain.value = s.get('masterVolume');
       this.groups.sfx.gain.value = s.get('sfxVolume');
       this.groups.ui.gain.value = s.get('uiVolume');
+      this.groups.ambient.gain.value = s.get('ambientVolume');
+    }
+
+    // Klangkulisse setzen (Raumwechsel, Ereignis); null = aus. Ohne AudioContext nur merken.
+    setAmbience(def) {
+      this.amb = def || null;
+      this.ambCrackle = 0.5;
+      this.ambHammer = def && def.hammer ? def.hammer.every[0] * 0.5 : 0;
+      this.ambHits = 0;
+      this._ambApply();
+    }
+
+    holdAmbience(on) {
+      this.ambHold = !!on;
+      this._ambApply();
+    }
+
+    _ambApply() {
+      if (!this.ctx) return;
+      const def = this.amb;
+      if (def && def.drone && !this.ambNodes) this._ambBuild();
+      const N = this.ambNodes;
+      if (!N) return;
+      const now = this.ctx.currentTime;
+      const D = def && def.drone;
+      const v = D ? D.v * (this.ambHold ? 0.25 : 1) : 0;
+      N.gain.gain.cancelScheduledValues(now);
+      N.gain.gain.setValueAtTime(N.gain.gain.value, now);
+      N.gain.gain.linearRampToValueAtTime(v, now + 1.2);
+      if (D) {
+        N.o1.frequency.setTargetAtTime(D.f[0], now, 0.4);
+        N.o2.frequency.setTargetAtTime(D.f[1], now, 0.4);
+        N.lp.frequency.setTargetAtTime(D.lowpass, now, 0.4);
+        N.lfo.frequency.setValueAtTime(D.lfo, now);
+      }
+      N.lfoGain.gain.setTargetAtTime(D ? v * D.depth : 0, now, 0.4); // Schwellen geht mit der Lautstärke (aus → 0)
+      if (def && def.hammer) N.far.frequency.setValueAtTime(def.hammer.far, now);
+    }
+
+    _ambBuild() {
+      const c = this.ctx;
+      const out = this.groups.ambient;
+      const gain = c.createGain();
+      gain.gain.value = 0;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 170;
+      const o1 = c.createOscillator();
+      const o2 = c.createOscillator();
+      o1.type = 'sine';
+      o2.type = 'triangle';
+      o1.connect(lp);
+      o2.connect(lp);
+      lp.connect(gain);
+      gain.connect(out);
+      const lfo = c.createOscillator(); // langsames Schwellen des Grollens
+      const lfoGain = c.createGain();
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      const far = c.createBiquadFilter(); // „fern“: alle Hammerschläge laufen durch diesen Tiefpass
+      far.type = 'lowpass';
+      far.frequency.value = 900;
+      far.connect(out);
+      o1.start();
+      o2.start();
+      lfo.start();
+      this.ambNodes = { o1, o2, lp, gain, lfo, lfoGain, far };
+    }
+
+    // Spiel-Update (fester Zeitschritt): Knistern und ferne Hammerschläge planen. Zufall nur als Zahl, keine Allokation außer
+    // den kurzen Stimmen selbst (Stimmenlimit wie alle Klänge).
+    updateAmbience(dt) {
+      const def = this.amb;
+      if (!def || this.ambHold || !this.ctx || this.ctx.state !== 'running') return;
+      if (this.settings && (this.settings.get('masterVolume') <= 0 || this.settings.get('ambientVolume') <= 0)) return;
+      if (!this.ambNodes && def.drone) this._ambApply();
+      const out = this.groups.ambient;
+      const now = this.ctx.currentTime;
+      const C = def.crackle;
+      if (C && (this.ambCrackle -= dt) <= 0) {
+        this.ambCrackle = (0.3 + Math.random() * 1.4) / C.rate;
+        if (this._voiceFree(now)) {
+          const d = C.d[0] + Math.random() * (C.d[1] - C.d[0]);
+          const f = C.f[0] + Math.random() * (C.f[1] - C.f[0]);
+          this._noise(out, f, f * 0.8, now, d, C.v * (0.5 + Math.random() * 0.5));
+        }
+      }
+      const H = def.hammer;
+      if (H && (this.ambHammer -= dt) <= 0) {
+        if (this.ambHits <= 0) this.ambHits = H.hits[0] + Math.floor(Math.random() * (H.hits[1] - H.hits[0] + 1));
+        this.ambHits--;
+        this.ambHammer = this.ambHits > 0 ? H.gap * (0.9 + Math.random() * 0.2) : H.every[0] + Math.random() * (H.every[1] - H.every[0]);
+        if (this._voiceFree(now) && this.ambNodes) {
+          const far = this.ambNodes.far;
+          this._tone(far, 'triangle', H.f, H.f * 0.97, now, 0.35, H.v, 0.6); // Klang des Metalls + Rauschanteil
+          this._tone(far, 'sine', H.f * 2.76, H.f * 2.7, now, 0.18, H.v * 0.35);
+        }
+      }
+    }
+
+    // Kurzer Klang beim Betreten eines Raums (tiefes Aufschwellen mit Rauschen)
+    ambienceEnter() {
+      const E = this.amb && this.amb.enter;
+      if (!E || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (!this._voiceFree(now)) return;
+      const out = this.groups.ambient;
+      this._tone(out, 'sine', E.f[0], E.f[1], now, E.d, E.v, 0.3);
+    }
+
+    _voiceFree(now) {
+      if (this.voiceEnds.length >= this.maxVoices) this.voiceEnds = this.voiceEnds.filter((t) => t > now);
+      return this.voiceEnds.length < this.maxVoices;
     }
 
     play(id, volumeScale) {

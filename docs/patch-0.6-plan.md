@@ -1155,3 +1155,98 @@ Ergebnis, Leistungs- und Speicherwerten, Bildpfaden und allem, was du anders geb
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Etappe T2 Teil 3 – fertig (Commit 5481869, 18.12.2026) – Prüfung Beratungs-Chat
+
+369/369 grün, Format 21, Weg A entfernt, Gelände-Ebene getrennt (0× Neubacken bei 100 Änderungen), B2–B5 gebaut, neue Einstellung „Blitze“.
+
+Selbst angesehen (t3-b1-vorher-nachher, t3-b2 … t3-b5-kontaktbogen):
+- B1 nachher: deutlich besser, kein Wabenmuster mehr, große ruhige Platten – nah an der Referenz. ✔
+- B3 Erde: olivgrau, nie braun, Felsen gut lesbar. Wurzelwall-Wände gehen Richtung Senf (Kann-Punkt art-director bestätigt). ✔
+- B2, B4, B5: Boden besteht aus **rechteckigen Fliesen** – widerspricht dem Nutzerwunsch „keine Rechtecke im Hintergrund“. Thematisch (gebaute Hallen) vertretbar, aber Nutzerentscheidung nach seinem Spieltest.
+- B5 wirkt leer und flach (wenig Deko, dünne Wandbalken im Wandelgang); Lesbarkeit im Dunkeln ok.
+- Räume insgesamt eher spärlich bestückt (viel leere Fläche) – im Spieltest beobachten.
+
+Offen zur Leistung/Speicher (in den nächsten Prompt):
+- Längstes Bild 340,6 ms (B1-Schmiede) nur als Test-Umgebung erklärt → längstes Bild von 0.5.1 im selben Lauf nennen; erster Aufbau der Gelände-Caches beim Raumstart darf nicht ins Spiel fallen (vorab bauen).
+- Speicher je Raum jetzt 21–23 MB Bild + bis 12,3 MB Gelände-Cache (Schmiede) → bestätigen, dass der vorige Raum beim Wechsel freigegeben wird; Gelände-Cache der Schmiede prüfen.
+- Leistungstests bei geschlossenen Launchern wiederholen (weiterhin offen).
+
+Empfehlung: Kann-Punkte und Wurzelwall-Teilung NICHT einzeln vorziehen, sondern nach dem Spieltest des Nutzers in einer kurzen Etappe **T2 Teil 3b (Feinschliff)** zusammen mit seinen Funden und der Rechteck-Entscheidung. Für T3 vormerken: Wegfindung/Positionswechsel für eigene Gegner (Sichtlinien 8–12 s), B3-Plateau-Risse 40–46 px an Säulen (T4).
+
+### Nutzer-Rückmeldung 18.12.2026: „mehr Spielgefühl, mehr Vibe – sieht noch künstlich generiert aus, sonst gut“
+
+Diagnose Beratungs-Chat (warum es „generiert“ wirkt):
+1. Alles ist gleichmäßig zufällig verteilt, nichts ist bewusst gesetzt – kein Blickfang, keine „Geschichte“ im Raum.
+2. Hindernisse sehen aus wie Spielmarken (runde Scheiben mit Symbol: Säulen, Spulen, Laternen, Becken) statt wie Gegenstände mit Höhe.
+3. Der Raum steht still: Boden, Lava, Wasser sind gebacken und bewegen sich kaum; Licht kommt nicht sichtbar von Lichtquellen.
+4. Gleicher Kontrast überall – keine dunklen Ecken, keine Lichtinseln.
+5. Kein Raumklang: audio.js erzeugt nur Effekt-Klänge, es gibt keine Klangkulisse je Bereich (Roadmap-Frage Musik noch offen).
+
+Vorgehen: erst eine **Vibe-Probe an einem Raum** (B1 Kohlebecken-Ring + Bossarena Schmiede), Nutzer urteilt, dann Ausrollen auf B2–B5 (zusammen mit den Kann-Punkten aus Teil 3). Der Feinschliff „T2 Teil 3b“ wird dadurch zu dieser Probe + Ausrollen.
+
+## Prompt Etappe T2 Teil 3b – Vibe-Probe B1
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md den Abschnitt „Etappe T2 Teil 3 – fertig … Prüfung
+Beratungs-Chat“ und die Nutzer-Rückmeldung darunter. Gezielt: js/world/roomPainter.js (nur Hindernis-Zeichnen, Licht, Vignette),
+js/data/towerRooms.js (nur B1), js/systems/audio.js (Aufbau), docs/art-direction.md (Farbrollen, Warnungen, Abschnitt 15).
+
+Nutzer (18.12.2026): „Wir brauchen mehr Spielgefühl, mehr Vibe – es sieht noch künstlich generiert aus, sonst sieht es gut aus.“
+Ziel: Ein Raum, der sich lebendig und von Hand gebaut anfühlt. Erst NUR B1 (Kohlebecken-Ring + Bossarena Schmiede) als Probe;
+B2–B5 erst nach dem OK des Nutzers.
+
+0. Recherche (art-director, vor dem Bau): Woran liegt „Vibe“ in Draufsicht-Actionspielen (z. B. Hades, Death's Door, Children of Morta,
+   Tunic, Hyper Light Drifter)? Kurzbericht mit 5–8 konkreten Mitteln, die mit Canvas 2D und unserem Stil machbar sind. Nichts kopieren.
+
+1. Hindernisse als Gegenstände statt Spielmarken: keine runden Scheiben mit Symbol mehr. Kohlebecken als Metallschale mit Glut und Ruß-Rand,
+   Felsen mit Oberseite hell / Seiten dunkel, Säulen mit Bruchkante oben. Schatten fallen in EINE Lichtrichtung (passend zum Raumlicht),
+   nicht gleichmäßig rundum. Kollisionsform bleibt gleich (nur Zeichnung).
+
+2. Setzstücke von Hand (Daten, nicht Zufall): je Raum 6–12 bewusst platzierte Details, die eine kleine Geschichte erzählen – z. B. Amboss,
+   Ketten, Zangen und Schlacke an der Schmiede, zerbrochene Waffen, Asche-Spuren, ein umgestürztes Becken. Nur Deko (kein Gelände, keine
+   Kollision), nie in Durchgängen, nie heller als Warnungen. Dazu dunkle Ecken und 2–3 Lichtinseln je Raum (Blickfang), Mitte bleibt ruhig.
+
+3. Bewegung (ohne den Boden neu zu backen, alles auf der Gelände-/Effektebene): Lava fließt langsam und blubbert vereinzelt, Glut in den
+   Becken flackert, Lichtschein um Lichtquellen pulsiert leicht, Asche/Funken treiben und weichen dem Spieler aus, ab und zu ein kleines
+   Ereignis (Funkenregen aus einem Becken, Staub rieselt). Alles respektiert „Effekte reduzieren“ und „Blitze“.
+
+4. Licht: sichtbares Licht von den Quellen (Lava, Becken) auf Boden und Hindernisse, Rand dunkler, Farbstimmung je Raum über Daten.
+   Warnungen bleiben immer oberste und hellste Ebene (Abschnitt 15).
+
+5. Klangkulisse (Web Audio, keine Dateien): je Bereich eine leise Raum-Schleife aus Daten (B1: tiefes Grollen, Knistern, ferne Hammerschläge),
+   eigene Lautstärke-Gruppe „Umgebung“ in den Einstellungen (ohne Formatänderung, Standard leise), kurzer Klang beim Betreten eines Raums.
+   Musik ist NICHT Teil davon (Roadmap-Frage bleibt offen).
+
+6. Offene Punkte aus Teil 3 klären:
+   - längstes Bild 340,6 ms (Schmiede): längstes Bild von 0.5.1 im selben Lauf nennen; Gelände-Caches beim Laden des Raums vorab bauen, nie
+     im ersten Spielbild.
+   - Speicher: bestätigen, dass der vorige Raum beim Wechsel freigegeben wird; Gelände-Cache der Schmiede (12,3 MB) verkleinern, wenn möglich.
+   - Leistung je Raum mit 40 Gegnern ≤ 12 ms inklusive aller neuen Effekte; bei geschlossenen Launchern messen, sonst mit 0.5.1 vergleichen.
+
+7. Bilder nach Ausgaben/turm-t2/: t3b-b1-vorher-nachher (Kohlebecken-Ring und Schmiede, 16:9, ≥ 960×540, 1:1-Ausschnitte) und ein kurzes
+   Bewegungs-Beispiel als Bildfolge (4–6 Bilder im Abstand von 0,25 s), damit die Bewegung beurteilbar ist. Selbst ansehen, bevor du berichtest.
+
+Tests: obstacles, tower, polish (Effekte reduzieren / Blitze), settings falls vorhanden; Speicherformat bleibt 21.
+
+Nicht in 3b: B2–B5 (erst nach Nutzer-OK), Kann-Punkte aus Teil 3 (kommen beim Ausrollen), Musik, eigene Gegner/Bosse.
+
+Team:
+- Hauptsitzung (Projektleitung): Bau, Bilder, Zusammenfassung, Commit.
+- art-director: Punkt 0 Recherche, danach Plan für 1–4 vor dem Bau, danach Bilder prüfen (Lesbarkeit Warnungen, Abschnitt 15); Muss-Funde beheben.
+- boss-designer: prüfen, ob die Schmiede-Setzstücke zur Boss-Idee für B1 passen (später zerstörbar/nutzbar?). Nur Vorschläge.
+- daten-designer: Setzstücke, Licht- und Klang-Daten für B1.
+- code-pruefer: Plan vor dem Bau, danach jede Änderung (Pool, keine Allokation im Loop, Audio-Knoten wiederverwenden).
+- redakteur: Patchnotes „Neu“ für Klangkulisse und lebendige Räume, Einstellungstext (wortgleich CHANGELOG.md und patchnotes.js).
+- speicher-waechter: neue Einstellung „Umgebung“ – bestätigen, dass sie ohne Formatänderung sauber gespeichert wird.
+- tester: -Only tower,obstacles,polish,game,patchnotes (+ Einstellungs-Seite, falls vorhanden).
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 3b: Vibe-Probe B1 – Hindernisse, Setzstücke, Bewegung, Licht, Klangkulisse",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Nutzer beurteilt B1 im Spiel, danach Ausrollen auf B2–B5). Bericht mit Tabelle Fall →
+erwartet → Ergebnis, Leistungs- und Speicherwerten, Bildpfaden und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
