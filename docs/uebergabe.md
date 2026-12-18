@@ -18,7 +18,9 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
   = Sprung (leap) über eine Spule, landet frei (gewollt). Kills gesamt 2722 → 2799.
 - Messung (`mess-t3c-lauf.ps1` → `mess-t3c.txt`): Median 0,5–0,7 ms in allen Räumen; 0×neu gebacken; Speicher 21,0–23,2 MB + Cache
   0,1–15 MB. Mittel/längstes Bild von Headless-Stalls bestimmt; 0.5.1 im selben Lauf 8,2–15,7 ms / 174–402 ms, 0.6 Hauptspiel 10,5–14,3 / 286–380.
-- Tests tower, obstacles, polish, game, patchnotes grün. Format 21.
+- Tests 130/131 (tower, obstacles, polish, game, patchnotes): rot nur der Leistungstest tower „≤ 12 ms“ (13,4–14,4 ms) – Bilder 0,4–0,5 ms,
+  Mittel nur durch 3 Headless-Aussetzer à ~260 ms (`Ausgaben/turm-t2/diag-turmtest.js`), Rechner voll (League, Discord, Epic, 41 % CPU).
+  Vorher im selben Stand 131/131. Vor „Patch hochladen“ bei freiem Rechner wiederholen. Format 21.
 - Bilder: `Ausgaben/turm-t2/t3c-b2…b5-vorher-nachher(-2).png`, `-ausschnitte-1zu1.png`, `t3c/nachher-b2…b5-bildfolge.png`.
 - Kann-Punkte art-director offen: mehr/hellere Props in B2/B4 (Testregel „0,04 unter dunkelster Hindernis-Oberseite“ begrenzt), Spitzhacken-Griff B3.
 - **Nächster Schritt:** Spieltest B1–B5 (Profil „MIMO 0.6 Test“), dann **T2 Teil 4 = B6–B10** mit denselben Mitteln (nur Daten).
