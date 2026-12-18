@@ -99,7 +99,7 @@
       groundMarks: { low: 0, medium: 24, high: 48 }, // gepoolte Bodenspuren (Obergrenze)
       markLife: 2.6,         // s bis eine Spur verblasst
       lights: { low: 1, medium: 5, high: 8 }, // Lichtquellen am Boden je Bild (Spieler zählt mit); Stilblatt 1/6/12, gesenkt nach Messung C Teil 3
-      darkness: { shadow: 0.5, crystal: 0.5, mimo: 0.35 }, // Abdunklung des Bodens je Welt-ID (Spieler = Lichtquelle)
+      darkness: { shadow: 0.5, crystal: 0.5, mimo: 0.35, tower_nacht: 0.45 }, // Abdunklung des Bodens je Welt-ID (Spieler = Lichtquelle; Turm-Räume: tower_<Bereich>)
       darkFrom: { low: false, medium: true, high: true },   // Abdunklung erst ab Effektqualität Mittel
       darkColor: '#05030c',
       lightRadius: 300,      // Lichtkreis um den Spieler: hell bis 150 px, weich dunkler bis 300 px (art-director C Teil 3)

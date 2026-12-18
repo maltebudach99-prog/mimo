@@ -480,23 +480,30 @@
       g.enemySystem.clear();
     });
 
-    await test('Alle Räume B1: Start frei, keine Hindernisse am Rand außer Eckblöcken, Durchgänge ≥ 180 px (Bossarena ≥ 240), auch mit Lava', () => {
-      const R = a.G.towerRooms.glut;
+    // Alle Räume aller Bereiche mit eigenen Räumen (B1–B5): [zoneId, Bereich, Raum]
+    const allRooms = [];
+    for (const zid of Object.keys(a.G.towerRooms)) { const R = a.G.towerRooms[zid]; for (const room of [...R.rooms, R.bossArena]) allRooms.push([zid, R, room]); }
+
+    await test('Alle Räume B1–B5: Start frei, keine Hindernisse am Rand außer Eckblöcken, Durchgänge ≥ 180 px (Bossarena ≥ 240), auch mit Gräben', () => {
       const notes = [];
-      for (const room of [...R.rooms, R.bossArena]) {
-        const sc = new a.G.RoomScene(R, room, 'glut');
+      for (const [zid, R, room] of allRooms) {
+        const sc = new a.G.RoomScene(R, room, zid);
         const Q = new a.G.Obstacles();
         const list = sc.obstacles;
         Q.setRoom(list, room.w, room.h, sc.startX, sc.startY);
         assert(!Q.overlaps(sc.startX, sc.startY, 160) && list.length <= 24, room.id + ': Start/Anzahl');
         const ids = list.map((o) => o.id);
-        assert(ids.every((id) => id) && new Set(ids).size === ids.length, room.id + ': Kennungen fehlen/doppelt');
+        assert(ids.every((id) => id), room.id + ': Kennungen fehlen');
+        const all = [...ids, ...sc.marks.map((m) => m.id), ...sc.decoData.filter((d) => d.id).map((d) => d.id)];
+        assert(new Set(all).size === all.length, room.id + ': Kennungen doppelt (Hindernisse, Markierungen, Deko)');
+        assert(sc.marks.length <= 16 && sc.decoData.length <= 8, room.id + ': zu viele Markierungen/Deko');
         const need = room === R.bossArena ? 240 : 180;
         const rims = list.map(rimOf);
         let narrow = Infinity, at = '';
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
           if (list[i].kind === 'corner' && list[j].kind === 'corner') continue;
           const gap = minDist(rims[i], rims[j]);
+          if (gap < 24) continue; // berühren sich (< kleinster Körper) = geschlossener Block, z. B. Felshaufen; Taschen prüft die Erreichbarkeit
           if (gap < narrow) { narrow = gap; at = list[i].id + '↔' + list[j].id; }
         }
         list.forEach((o, i) => {
@@ -509,7 +516,7 @@
         assert(narrow >= need - 2, room.id + ': engster Durchgang ' + narrow.toFixed(0) + ' (' + at + ')');
         notes.push(room.id + ' ' + narrow.toFixed(0));
       }
-      return notes.join(' · ');
+      return allRooms.length + ' Räume: ' + notes.join(' · ');
       function rimOf(o) { // Randpunkte alle ~6 px
         const pts = [];
         if (o.shape === 'circle') for (let k = 0; k < 96; k++) pts.push([o.x + Math.cos(k / 96 * 6.2832) * o.r, o.y + Math.sin(k / 96 * 6.2832) * o.r]);
@@ -529,14 +536,13 @@
       }
     });
 
-    await test('Erreichbarkeit: jede freie Fläche aller B1-Räume ist vom Start aus erreichbar (Flutfüllung 12 px, Spielerradius 18)', () => {
-      const R = a.G.towerRooms.glut;
+    await test('Erreichbarkeit: jede freie Fläche aller Räume B1–B5 ist vom Start aus erreichbar (Flutfüllung 12 px, Spielerradius 18; 8 px für kleine Gegner/Begleiter, Radius 12: keine Löcher zwischen Felsgruppen)', () => {
       const notes = [];
-      for (const room of [...R.rooms, R.bossArena]) {
-        const sc2 = new a.G.RoomScene(R, room, 'glut');
+      for (const [S, r] of [[12, 18], [8, 12]]) for (const [zid, R, room] of allRooms) {
+        const sc2 = new a.G.RoomScene(R, room, zid);
         const Q = new a.G.Obstacles();
         Q.setRoom(sc2.obstacles, room.w, room.h, sc2.startX, sc2.startY);
-        const S = 12, cols = Math.floor(room.w / S), rows = Math.floor(room.h / S), r = 18;
+        const cols = Math.floor(room.w / S), rows = Math.floor(room.h / S);
         const free = new Uint8Array(cols * rows), seen = new Uint8Array(cols * rows);
         let total = 0;
         for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
@@ -557,8 +563,8 @@
             if (free[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
           }
         }
-        assert(n === total, room.id + ': ' + (total - n) + ' Felder nicht erreichbar');
-        notes.push(room.id + ' ' + total);
+        assert(n === total, room.id + ': ' + (total - n) + ' Felder nicht erreichbar (Radius ' + r + ')');
+        if (r === 18) notes.push(room.id + ' ' + total);
       }
       return notes.join(' · ') + ' Felder';
     });
@@ -602,6 +608,98 @@
       assert(bad === 0, bad + ' Gegner im Hindernis');
       assert(ms <= 12, ms.toFixed(2) + ' ms' + split);
       return `${n} Gegner, ${ms.toFixed(2)} ms je Tick+Bild` + split;
+    });
+
+    await test('Gräben je Raum: Lava ≤ 12 % und ≤ 4 Stücke, Wasser ≤ 30 % und ≤ 6 Stücke; Lava-Kern nie über 0,92 (Stilblatt 15: Y ≤ 45 %)', () => {
+      const notes = [];
+      for (const [zid, R, room] of allRooms) {
+        const sc = new a.G.RoomScene(R, room, zid);
+        const area = { lava: 0, water: 0 }, cnt = { lava: 0, water: 0 };
+        for (const o of sc.obstacles) {
+          if (!(o.kind in area)) continue;
+          let s2 = 0;
+          for (let i = 0; i < o.pts2.length; i++) { const p = o.pts2[i], q = o.pts2[(i + 1) % o.pts2.length]; s2 += p[0] * q[1] - q[0] * p[1]; }
+          area[o.kind] += Math.abs(s2) / 2; cnt[o.kind]++;
+        }
+        const A = room.w * room.h;
+        assert(area.lava / A <= 0.12 && cnt.lava <= 4, room.id + ': Lava ' + (100 * area.lava / A).toFixed(1) + ' %');
+        assert(area.water / A <= 0.30 && cnt.water <= 6, room.id + ': Wasser ' + (100 * area.water / A).toFixed(1) + ' %');
+        if (cnt.water) notes.push(room.id + ' Wasser ' + (100 * area.water / A).toFixed(1) + ' %');
+      }
+      for (const zid of Object.keys(a.G.towerRooms)) assert(a.G.towerRooms[zid].look.lava.hotAlpha[1] <= 0.92, zid + ': Lava-Kern zu hell');
+      // Nebel liegt über allem (auch Warnungen): nur halbtransparent (rgba mit Alpha ≤ 0,2), nie deckend
+      for (const zid of Object.keys(a.G.towerRooms)) for (const p of a.G.towerRooms[zid].particles) {
+        if (p.kind !== 'fog' || !p.colors) continue;
+        for (const c of p.colors) { const m = /^rgba\([^)]*,\s*([\d.]+)\)$/.exec(c); assert(m && +m[1] <= 0.2, zid + ': Nebel deckend (' + c + ')'); }
+      }
+      return notes.join(' · ');
+    });
+
+    await test('Gelände-Ebene: add/remove/move backen den Boden nie neu, Bilder kommen aus dem Cache; Wasser blockiert Laufen wie Lava, Geschosse fliegen drüber', () => {
+      const RP = a.G.roomPainter;
+      const rs = g.towerRoom();
+      const cv = W.document.querySelector('canvas');
+      const c2 = cv.getContext('2d');
+      const draw = () => rs.render(c2, g.camera.x, g.camera.y, g.camera.viewWidth, g.camera.viewHeight, 0.5);
+      draw();
+      const b0 = RP.stats.bakes, s0 = RP.stats.sprites;
+      const pts = [];
+      for (let k = 0; k < 10; k++) pts.push(Math.cos(k / 10 * 6.2832) * 70, Math.sin(k / 10 * 6.2832) * 50);
+      const wx = cx - 520, wy = cy + 520;
+      const water = { id: 'probe-wasser', kind: 'water', block: 'trench', shape: 'poly', x: wx, y: wy, pts };
+      const k = GO.add(water);
+      assert(k >= 0, 'add');
+      draw();
+      assert(RP.stats.bakes === b0, 'add hat neu gebacken');
+      const built = RP.stats.sprites - s0;
+      assert(built <= 1, 'mehr als ein Bild gebaut: ' + built);
+      const ent = { x: wx, y: wy - 200, radius: 18 };
+      assert(GO.segment(wx, wy - 200, wx, wy + 200, 18) < 1, 'Wasser blockiert Laufen nicht');
+      assert(GO.shot(wx, wy - 200, wx, wy + 200) === 1, 'Geschoss über Wasser blockiert');
+      void ent;
+      GO.move(k, wx + 40, wy);
+      draw();
+      GO.remove(k);
+      draw();
+      const again = GO.add({ id: 'probe-wasser-2', kind: 'water', block: 'trench', shape: 'poly', x: wx + 10, y: wy, pts: pts.slice() });
+      draw();
+      assert(RP.stats.sprites - s0 === built, 'gleiche Form neu gebaut statt aus dem Cache');
+      GO.remove(again);
+      draw();
+      assert(RP.stats.bakes === b0, 'Geländeänderung hat neu gebacken');
+      return 'gebacken ' + (RP.stats.bakes - b0) + '×, Bilder gebaut ' + built + ', Cache-Treffer ' + RP.stats.hits;
+    });
+
+    await test('Bossarenen: Kennungen für T4 vorhanden, Markierungen mit becomes sind fertig vorgewärmt (markDef)', () => {
+      const need = {
+        flut: ['gitter-mitte', 'insel-1', 'insel-5', 'gezeit-1', 'gezeit-5', 'wasser-1', 'wasser-4'],
+        wurzel: ['wurzel-sockel-1', 'wurzel-sockel-4', 'saeule-1', 'saeule-8', 'ruhe-w', 'ruhe-o'],
+        donner: ['spule-1', 'spule-6', 'leitbahn-1', 'leitbahn-6'],
+        nacht: ['thron', 'laterne-1', 'laterne-6', 'portal-a', 'portal-b', 'echo-platz-1'],
+      };
+      const RP = a.G.roomPainter;
+      for (const zid of Object.keys(need)) {
+        const R = a.G.towerRooms[zid];
+        assert(R && R.bossArena, zid + ': keine Bossarena');
+        const sc = new a.G.RoomScene(R, R.bossArena, zid);
+        const ids = new Set([...sc.obstacles.map((o) => o.id), ...sc.marks.map((m) => m.id), ...sc.decoData.map((d) => d.id)]);
+        for (const id of need[zid]) assert(ids.has(id), zid + ': Kennung ' + id + ' fehlt');
+        for (const m of sc.marks) {
+          if (!m.becomes) continue;
+          const d = sc.markDef(m.id);
+          assert(d && d.kind === m.becomes && a.G.terrainKinds[d.kind].block === 'trench', m.id + ': markDef');
+        }
+      }
+      // Gezeitenfläche → Wasser: im aktuellen Raum (B1) als Probe einsetzen – Bild kommt aus dem Cache des Bereichs flut nicht,
+      // daher nur prüfen, dass markDef im Bereich selbst ohne Neubau auskommt
+      const R2 = a.G.towerRooms.flut;
+      const sc2 = new a.G.RoomScene(R2, R2.bossArena, 'flut');
+      const s0 = RP.stats.sprites;
+      const tide = sc2.marks.find((m) => m.becomes === 'water');
+      assert(tide, 'keine Gezeitenfläche');
+      sc2._sync({ version: 1, count: 1, alive: [1], def: [sc2.markDef(tide.id)] });
+      assert(RP.stats.sprites === s0, 'Gezeitenfläche nicht vorgewärmt');
+      return 'B2–B5 vollständig';
     });
 
     await test('Zurück ins Hauptspiel: keine Hindernisse, 4096², Abfragen ruhen wieder', () => {

@@ -1,37 +1,55 @@
 // Turm-Räume (0.6 T2): Szene eines Raums aus den Daten (js/data/towerRooms.js, Gelände-Arten js/data/terrain.js).
-// T2 Teil 2 – neuer Look (Stilprobe B1, Werte art-director in zone.look):
-//   Boden    zwei Wege im Vergleich (der Nutzer entscheidet, danach bleibt nur einer): 'painted' = unregelmäßige Steinplatten
-//            (Voronoi + Lloyd) per Code, 'texture' = Bodenkachel als Bild (assets/turm/…, Herkunft assets/turm/HERKUNFT.md), im Code
-//            per Canvas-Mischmodus umgefärbt (entsättigt → Palette, dunkler; unter file:// nur drawImage, nie getImageData).
-//            Beide: einmal vorgerendert, keine Rechtecke im Bild.
-//   Stimmung Ebene in ¼-Auflösung je Raum: Wolken-Hell/Dunkel (bricht die Wiederholung), Nebel, Lichtinseln, kühle Ecken.
-//   Rand     unregelmäßige Felskante statt gerader Wand (vorgerenderte Streifen), Rand-Deko (Brocken, Geröll, Asche, Flechten,
-//            Risse) nur im Randband, zur Mitte hin auslaufend – ruhige Mitte für 40 Gegner und Warnkreise.
-//   Gelände  Lava (Graben): Kruste, Glut-Verlauf, Puls ≤ 1,2 Hz, Bodenschein Magenta (Orange nur in der Lava).
-//   Hindernisse  heller als der Boden, Kantenring, dunkle Kontur, Schatten (Stilblatt-Regel „Hindernis = heller + Kontur“).
-// Nur Anzeige; Kollision: js/systems/obstacles.js. Laufzeit-Änderungen (T4) gleicht render() über G.obstacles.version ab.
+// Ein gemeinsamer Maler für alle Bereiche – nur die Daten (zone.look) unterscheiden sich (Farben, Plattenart, Akzente, Deko).
+// Boden per Code gemalt (Entscheidung des Nutzers 18.12.2026, „Weg B“; keine Bilddateien):
+//   Boden    Platten durch rekursives Teilen des Raums: look.floor.split 'free' = unregelmäßige Steinplatten, 'axis' = Fliesen /
+//            Gitterplatten. Plattengröße, Fugenstärke, Kantenschattierung und Risse hängen vom Abstand zum Rand ab (Mitte groß und
+//            ruhig, Rand klein und kräftig – Platz für 40 Gegner und Warnkreise). Je Platte Farb-/Helligkeitsschwankung, Licht von oben.
+//   Stimmung Ebene in ¼-Auflösung: Lichtinsel in der Mitte, Wolken-Hell/Dunkel, Nebel, Lichtinseln unter den Strahlen, kühle Ecken.
+//   Rand     unregelmäßige Felskante, Rand-Deko (Brocken, große Felsbrocken, Geröll, Asche, Flechten, Risse) nur im Randband.
+//
+// Zwei Ebenen (T2 Teil 3, für T4-Bosse, die Gelände oft ändern):
+//   statisch  EIN gebackenes Bild je gezeichneter Szene: Boden, Stimmung, feste Deko, Markierungen (marks), Runen. Neu NUR bei
+//             Raumwechsel (stats.bakes) – nie bei Geländeänderungen.
+//   Gelände   je Bild, nur sichtbare Stücke aus G.obstacles: Gräben (Lava, Wasser, Abgrund), feste Hindernisse, Licht der Becken,
+//             Spulen, Laternen. Bilder je Stück im Cache des Bereichs (Schlüssel = Form-Signatur ohne Lage; LRU, ≤ 64 Stücke
+//             und ≤ CACHE_BYTES). add/remove/move ändern nur, welches Bild wo liegt – kein Neubacken.
+// Nur Anzeige; Kollision: js/systems/obstacles.js. Laufzeit-Änderungen gleicht render() über G.obstacles.version ab (_sync, Ereignis).
 //
 // G.RoomScene(zone, room, zoneId)  zone = G.towerRooms[id], room = zone.rooms[i] oder zone.bossArena
 //   .w / .h            Raummaße (= Spielfeldgrenze, main.js applyBounds)
 //   .startX / .startY  Spielerstart (Daten `start`, Standard Mitte) = Notfallpunkt von G.obstacles.freeSpot
 //   .obstacles         Hindernisse in Weltkoordinaten (für G.obstacles.setRoom; Ausgangszustand, wird nie verändert)
+//   .marks             Markierungen in Weltkoordinaten ({ id, kind, x, y, r | w/h | pts, becomes }) – Kennungen für T4
+//   .markDef(id)       fertige Gelände-Definition einer Markierung mit `becomes` (z. B. Gezeitenfläche → Wasser) für
+//                      G.obstacles.add(); das Bild dazu ist beim Raumbau schon im Cache (kein Ruckeln beim ersten Wechsel)
 //   .theme             Thema für world/weather/groundLight (Hintergrund, Partikel, Tönung, Vignette)
 //   .margin            so weit sieht die Kamera über den Rand (Felskante)
-//   .render(ctx, camX, camY, viewW, viewH, t)
+//   .render(ctx, camX, camY, viewW, viewH, t)     Boden + Gelände (vor der Abdunklung)
+//   .renderLit(ctx, camX, camY, viewW, viewH, t)  nach der Abdunklung (groundLight): Laternen-/Portallicht, Mondsilber-Kontur
+//   .memoryBytes()     Speicher der Szene in Byte (nur Messung/Test, nie im Loop)
 // G.roomPainter.RUNES[zoneId](ctx, x, y, s)   Leitform je Bereich (auch für die Übersicht/Siegel später)
-// G.roomPainter.setFloorStyle('painted' | 'texture') → Promise (lädt die Bodenbilder); bis zur Wahl des Nutzers (T2 Teil 2)
+// G.roomPainter.setFlashes(on)                Einstellung „Blitze“ (B4: Aufblitzen der Spulen ≤ 0,15 s; aus = ruhiges Leuchten)
+// G.roomPainter.stats                         { bakes, sprites, hits } – Zähler für Tests/Messung
+// G.roomPainter.release()                     beim Verlassen des Turms: gebackenes Bild und Cache freigeben
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
-  const TILE = 1024;     // Kachel Weg B (Weg A: Bildgröße)
   const MOOD = 4;        // Stimmungsebene in ¼-Auflösung
   const EDGE_IN = 70;    // so weit reicht der Felskanten-Streifen ins Feld (Schatten)
   const PAD = 26;        // Bildrand der Hindernis-Bilder für Schatten und Kontur
+  const MAXK = 96;       // = Plätze in G.obstacles
+  const CACHE_MAX = 64;  // Bilder je Bereich (Stücke)
+  const CACHE_BYTES = 40 * 1024 * 1024;
+  const FLASH = 0.15;    // s Aufblitzen (Stilblatt 6c B4)
+  // Grabenart je Platz (Ereignis _sync, im Loop nur Zahlen)
+  const TR_NONE = 0, TR_LAVA = 1, TR_WATER = 2, TR_CHASM = 3;
+  const EX_NONE = 0, EX_BRAZIER = 1, EX_COIL = 2, EX_LANTERN = 3;
+  // Ersatz, falls ein Bereich Wasser einsetzt (T4), aber kein look.water hat
+  const DEF_WATER = Object.freeze({ deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 });
 
-  let floorStyle = 'painted';
-  const textures = new Map(); // src → Image
-  const tiles = new Map();    // zoneId:style → Canvas (je Bereich einmal)
+  let flashes = true;
+  const stats = { bakes: 0, sprites: 0, hits: 0 };
 
   // Kleiner fester Zufall (gleicher Raum = gleiches Bild)
   function rng(seed) {
@@ -54,6 +72,19 @@
     return c;
   }
   const rgba = (hex, a) => G.drawKit.rgba(hex, a);
+  function hexRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  // Farbe heller/dunkler (f > 1 heller) und Richtung b mischen (t) – nur beim Malen (Ereignis)
+  function tone(hex, f, b, t) {
+    const a = hexRgb(hex);
+    const c = b ? hexRgb(b) : a;
+    const m = t || 0;
+    const ch = (i) => Math.max(0, Math.min(255, Math.round((a[i] * (1 - m) + c[i] * m) * f)));
+    return `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`;
+  }
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   function polyPath(g, pts, ox, oy) {
     g.beginPath();
     g.moveTo(pts[0][0] + ox, pts[0][1] + oy);
@@ -79,6 +110,29 @@
     }
     return inside;
   }
+  function polyExtent(pts) {
+    let e = 0;
+    for (let i = 0; i < pts.length; i += 2) e = Math.max(e, Math.abs(pts[i]), Math.abs(pts[i + 1]));
+    return e;
+  }
+  function polyNear(pts, x, y) {
+    let best = Infinity;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const ax = pts[j][0], ay = pts[j][1], ex = pts[i][0] - ax, ey = pts[i][1] - ay;
+      const l2 = ex * ex + ey * ey || 1;
+      const u = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / l2));
+      best = Math.min(best, Math.hypot(x - ax - ex * u, y - ay - ey * u));
+    }
+    return best;
+  }
+  function circlePts(r, n) {
+    const pts = [];
+    for (let i = 0; i < n; i++) pts.push([Math.cos((i / n) * TAU) * r, Math.sin((i / n) * TAU) * r]);
+    return pts;
+  }
+  function rectPts(w, h) {
+    return [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  }
 
   // ---------- Leitformen (ohne Farbe erkennbar) ----------
   const RUNES = {
@@ -101,9 +155,73 @@
         ctx.stroke();
       }
     },
+    // B2 Flut: Kreis mit drei liegenden Wellen
+    flut(ctx, x, y, s) {
+      ctx.beginPath();
+      ctx.arc(x, y, s, 0, TAU);
+      ctx.stroke();
+      for (let k = -1; k <= 1; k++) {
+        const wy = y + k * s * 0.38;
+        ctx.beginPath();
+        ctx.moveTo(x - s * 0.62, wy);
+        ctx.bezierCurveTo(x - s * 0.3, wy - s * 0.24, x - s * 0.1, wy + s * 0.24, x + s * 0.12, wy);
+        ctx.bezierCurveTo(x + s * 0.3, wy - s * 0.2, x + s * 0.45, wy + s * 0.16, x + s * 0.62, wy);
+        ctx.stroke();
+      }
+    },
+    // B3 Wurzel: Quadrat auf der Kante, darin ein Stamm mit drei Wurzeln nach unten und zwei Ästen nach oben
+    wurzel(ctx, x, y, s) {
+      ctx.strokeRect(x - s * 0.78, y - s * 0.78, s * 1.56, s * 1.56);
+      ctx.beginPath();
+      ctx.moveTo(x, y - s * 0.55);
+      ctx.lineTo(x, y + s * 0.2);
+      ctx.moveTo(x, y + s * 0.2);
+      ctx.lineTo(x - s * 0.45, y + s * 0.6);
+      ctx.moveTo(x, y + s * 0.2);
+      ctx.lineTo(x, y + s * 0.62);
+      ctx.moveTo(x, y + s * 0.2);
+      ctx.lineTo(x + s * 0.45, y + s * 0.6);
+      ctx.moveTo(x, y - s * 0.2);
+      ctx.lineTo(x - s * 0.38, y - s * 0.52);
+      ctx.moveTo(x, y - s * 0.2);
+      ctx.lineTo(x + s * 0.38, y - s * 0.52);
+      ctx.stroke();
+    },
+    // B4 Donner: Sechseck mit Zickzack-Blitz
+    donner(ctx, x, y, s) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * TAU + Math.PI / 6;
+        if (i) ctx.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s);
+        else ctx.moveTo(x + Math.cos(a) * s, y + Math.sin(a) * s);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.12, y - s * 0.66);
+      ctx.lineTo(x - s * 0.3, y + s * 0.05);
+      ctx.lineTo(x + s * 0.08, y + s * 0.05);
+      ctx.lineTo(x - s * 0.14, y + s * 0.66);
+      ctx.stroke();
+    },
+    // B5 Nacht: Spitzbogen mit Mondsichel darin
+    nacht(ctx, x, y, s) {
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.7, y + s);
+      ctx.lineTo(x - s * 0.7, y - s * 0.1);
+      ctx.quadraticCurveTo(x - s * 0.62, y - s * 0.75, x, y - s);
+      ctx.quadraticCurveTo(x + s * 0.62, y - s * 0.75, x + s * 0.7, y - s * 0.1);
+      ctx.lineTo(x + s * 0.7, y + s);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y + s * 0.15, s * 0.36, Math.PI * 0.3, Math.PI * 1.7);
+      ctx.arc(x + s * 0.16, y + s * 0.15, s * 0.28, Math.PI * 1.62, Math.PI * 0.38, true);
+      ctx.closePath();
+      ctx.stroke();
+    },
   };
 
-  // ---------- Boden Weg B: unregelmäßige Steinplatten (Voronoi auf dem Torus, einmal Lloyd) ----------
+  // ---------- Boden: Platten durch rekursives Teilen ----------
   function clipHalf(poly, mx, my, nx, ny) { // behält Punkte mit (p − m)·n ≤ 0
     const out = [];
     for (let i = 0; i < poly.length; i++) {
@@ -119,139 +237,378 @@
     }
     return out;
   }
-  function voronoiCells(sites, n, cell, size) {
-    const cells = [];
-    for (let gy = 0; gy < n; gy++) {
-      for (let gx = 0; gx < n; gx++) {
-        const s = sites[gy * n + gx];
-        let poly = [[s[0] - cell * 3, s[1] - cell * 3], [s[0] + cell * 3, s[1] - cell * 3], [s[0] + cell * 3, s[1] + cell * 3], [s[0] - cell * 3, s[1] + cell * 3]];
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) {
-            if (!dx && !dy) continue;
-            const qx = gx + dx, qy = gy + dy;
-            const o = sites[((qy + n) % n) * n + ((qx + n) % n)];
-            const ox = o[0] + Math.floor(qx / n) * size;
-            const oy = o[1] + Math.floor(qy / n) * size;
-            poly = clipHalf(poly, (s[0] + ox) / 2, (s[1] + oy) / 2, ox - s[0], oy - s[1]);
+  function polyInfo(p) {
+    let area = 0, cx = 0, cy = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      const cr = a[0] * b[1] - b[0] * a[1];
+      area += cr;
+      cx += (a[0] + b[0]) * cr;
+      cy += (a[1] + b[1]) * cr;
+      if (a[0] < minX) minX = a[0];
+      if (a[0] > maxX) maxX = a[0];
+      if (a[1] < minY) minY = a[1];
+      if (a[1] > maxY) maxY = a[1];
+    }
+    area /= 2;
+    const s = Math.abs(area) > 1e-6 ? 1 / (6 * area) : 0;
+    return { area: Math.abs(area), cx: s ? cx * s : (minX + maxX) / 2, cy: s ? cy * s : (minY + maxY) / 2, w: maxX - minX, h: maxY - minY, minX, minY, maxX, maxY };
+  }
+  // Konvexes Polygon um d nach innen versetzen (Fuge); bei sehr kurzen Kanten auf Skalierung zurückfallen
+  function inset(p, d, info) {
+    const n = p.length;
+    let sgn = 0;
+    for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; sgn += a[0] * b[1] - b[0] * a[1]; }
+    sgn = sgn >= 0 ? 1 : -1;
+    const lines = [];
+    for (let i = 0; i < n; i++) {
+      const a = p[i], b = p[(i + 1) % n];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const l = Math.hypot(ex, ey) || 1;
+      const nx = (-ey / l) * sgn, ny = (ex / l) * sgn; // nach innen
+      lines.push([a[0] + nx * d, a[1] + ny * d, ex, ey]);
+    }
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const L1 = lines[(i + n - 1) % n], L2 = lines[i];
+      const den = L1[2] * L2[3] - L1[3] * L2[2];
+      let x, y;
+      if (Math.abs(den) < 1e-6) { x = L2[0]; y = L2[1]; }
+      else {
+        const t = ((L2[0] - L1[0]) * L2[3] - (L2[1] - L1[1]) * L2[2]) / den;
+        x = L1[0] + L1[2] * t;
+        y = L1[1] + L1[3] * t;
+      }
+      if (Math.hypot(x - p[i][0], y - p[i][1]) > d * 4) { // spitze Ecke: Richtung Mitte
+        const k = d / (Math.hypot(info.cx - p[i][0], info.cy - p[i][1]) || 1);
+        x = p[i][0] + (info.cx - p[i][0]) * Math.min(0.5, k);
+        y = p[i][1] + (info.cy - p[i][1]) * Math.min(0.5, k);
+      }
+      out.push([x, y]);
+    }
+    return out;
+  }
+  function roundCorners(p, r) { // eine Chaikin-Runde mit Anteil r (weiche Ecken)
+    if (r <= 0) return p;
+    const out = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      out.push([a[0] * (1 - r) + b[0] * r, a[1] * (1 - r) + b[1] * r]);
+      out.push([a[0] * r + b[0] * (1 - r), a[1] * r + b[1] * (1 - r)]);
+    }
+    return out;
+  }
+  // Kanten leicht unregelmäßig (behauener Stein): Kanten > 28 px unterteilen, Punkte quer um ±j px versetzen
+  function roughEdges(p, j, rnd) {
+    if (j <= 0) return p;
+    const out = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      out.push(a);
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const l = Math.hypot(ex, ey);
+      const n = Math.floor(l / 28);
+      for (let k = 1; k < n; k++) {
+        const u = k / n, d = (rnd() - 0.5) * 2 * j;
+        out.push([a[0] + ex * u - (ey / l) * d, a[1] + ey * u + (ex / l) * d]);
+      }
+    }
+    return out;
+  }
+  // Rand-Faktor 0 (Mitte) … 1 (Rand): Abstand zur nächsten Raumkante über das Randband F.band
+  function edgeOf(x, y, W, H, F) {
+    const d = Math.min(x, y, W - x, H - y);
+    return Math.pow(clamp01(1 - d / F.band), F.curve || 1);
+  }
+  // Plattenliste eines Raums (nur Geometrie + Farben; gemalt wird beim Backen)
+  function floorPlates(W, H, F, rnd) {
+    const out = [];
+    const stack = [];
+    if (F.split === 'axis') { // Fliesen in Reihen (wie Mauerwerk): Startreihen, dann teilen
+      let y = 0;
+      while (y < H - 1) {
+        const rh = Math.min(H - y, F.big * (0.7 + rnd() * 0.5));
+        let x = -rnd() * F.big * 0.6;
+        while (x < W - 1) {
+          const rw = F.big * (0.9 + rnd() * 0.9);
+          const x0 = Math.max(0, x), x1 = Math.min(W, x + rw);
+          if (x1 - x0 > 4) stack.push({ p: [[x0, y], [x1, y], [x1, y + rh], [x0, y + rh]], depth: 0 });
+          x += rw;
+        }
+        y += rh;
+      }
+    } else { // Startraster aus verzogenen Vierecken (gemeinsame Ecken, nahtlos) – keine langen Schnitte quer durch den Raum
+      const cols = Math.max(2, Math.round(W / (F.big * 1.3))), rows = Math.max(2, Math.round(H / (F.big * 1.3)));
+      const cw = W / cols, ch = H / rows;
+      const vx = [], vy = [];
+      for (let j = 0; j <= rows; j++) {
+        for (let i = 0; i <= cols; i++) {
+          const inX = i > 0 && i < cols, inY = j > 0 && j < rows;
+          vx.push(i * cw + (inX ? (rnd() - 0.5) * cw * 0.5 : 0));
+          vy.push(j * ch + (inY ? (rnd() - 0.5) * ch * 0.5 : 0));
+        }
+      }
+      const at = (i, j) => [vx[j * (cols + 1) + i], vy[j * (cols + 1) + i]];
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) stack.push({ p: [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], depth: 0 });
+    }
+    while (stack.length) {
+      const it = stack.pop();
+      const info = polyInfo(it.p);
+      const e = edgeOf(info.cx, info.cy, W, H, F);
+      const target = (F.big + (F.small - F.big) * e) * (0.75 + rnd() * 0.55);
+      const size = Math.sqrt(info.area);
+      const long = Math.max(info.w, info.h) / (Math.min(info.w, info.h) || 1);
+      if ((size <= target && long < 2.6) || it.depth > 16 || size < F.small * 0.55) {
+        out.push({ p: it.p, info, e });
+        continue;
+      }
+      let ang, at;
+      if (F.split === 'axis') {
+        ang = info.w >= info.h ? 0 : Math.PI / 2;
+        at = 0.3 + rnd() * 0.4;
+      } else {
+        ang = (info.w >= info.h ? 0 : Math.PI / 2) + (rnd() - 0.5) * (F.skew || 1.1);
+        at = 0.35 + rnd() * 0.3;
+      }
+      const nx = Math.cos(ang), ny = Math.sin(ang);
+      // Schnittpunkt entlang der Normalen zwischen Minimum und Maximum der Projektion
+      let lo = Infinity, hi = -Infinity;
+      for (const q of it.p) { const v = q[0] * nx + q[1] * ny; if (v < lo) lo = v; if (v > hi) hi = v; }
+      const v = lo + (hi - lo) * at;
+      const mx = nx * v, my = ny * v;
+      const a = clipHalf(it.p, mx, my, nx, ny);
+      const b = clipHalf(it.p, mx, my, -nx, -ny);
+      if (a.length < 3 || b.length < 3) { out.push({ p: it.p, info, e }); continue; }
+      stack.push({ p: a, depth: it.depth + 1 }, { p: b, depth: it.depth + 1 });
+    }
+    // Ecksplitter am Rand: von großen Randplatten eine Ecke abtrennen (Bruchstücke wie in der Referenz)
+    if (F.chips) {
+      const n0 = out.length;
+      for (let i = 0; i < n0; i++) {
+        const pl = out[i];
+        if (pl.e < 0.45 || rnd() > F.chips || pl.p.length < 3) continue;
+        const k = Math.floor(rnd() * pl.p.length);
+        const c = pl.p[k];
+        const ang = rnd() * TAU;
+        const nx = Math.cos(ang), ny = Math.sin(ang);
+        const dir = (c[0] - pl.info.cx) * nx + (c[1] - pl.info.cy) * ny >= 0 ? 1 : -1;
+        const cut = Math.sqrt(pl.info.area) * (0.22 + rnd() * 0.18);
+        const mx = c[0] - nx * dir * cut, my = c[1] - ny * dir * cut;
+        const a = clipHalf(pl.p, mx, my, nx * dir, ny * dir);
+        const b = clipHalf(pl.p, mx, my, -nx * dir, -ny * dir);
+        if (a.length < 3 || b.length < 3) continue;
+        pl.p = a;
+        pl.info = polyInfo(a);
+        const ib = polyInfo(b);
+        out.push({ p: b, info: ib, e: pl.e });
+      }
+    }
+    // Farbe, Fuge, Rundung je Platte (einmal)
+    for (const pl of out) {
+      const e = pl.e;
+      const jw = F.jointWidth[0] + (F.jointWidth[1] - F.jointWidth[0]) * e;
+      const ins = inset(pl.p, jw / 2, pl.info);
+      pl.draw = roughEdges(roundCorners(ins, F.round * (0.7 + rnd() * 0.6)), F.split === 'axis' ? 0.5 : 0.9 + 1.2 * e, rnd);
+      const base = F.colors[Math.floor(rnd() * F.colors.length)];
+      const v = 1 + (rnd() - 0.5) * 2 * F.vary * (0.6 + 0.4 * e);
+      pl.color = tone(base, v);
+      pl.mottle = rnd();
+      pl.crack = rnd() < F.cracks * (0.25 + e) && Math.sqrt(pl.info.area) > 70;
+      pl.accent = !!F.accent && rnd() < F.accent.share * (F.accent.edge ? 0.2 + e : 1);
+      pl.seed = Math.floor(rnd() * 1e9);
+    }
+    return out;
+  }
+
+  // Boden malen (beim Backen): Fugengrund, ruhige Mitte, Platten mit Kantenlicht, Risse, Akzente
+  function paintFloor(g, sc) {
+    const F = sc.zone.look.floor;
+    const W = sc.w, H = sc.h;
+    g.fillStyle = F.joint;
+    g.fillRect(0, 0, W, H);
+    // ruhige Mitte: Fugen dort zur Plattenfarbe hin aufhellen (Fuge schwächer)
+    const calm = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.62);
+    calm.addColorStop(0, rgba(F.colors[1], F.calm));
+    calm.addColorStop(0.55, rgba(F.colors[1], F.calm * 0.6));
+    calm.addColorStop(1, rgba(F.colors[1], 0));
+    g.fillStyle = calm;
+    g.fillRect(0, 0, W, H);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    for (const pl of sc.plates) {
+      const p = pl.draw, I = pl.info, e = pl.e;
+      polyPath(g, p, 0, 0);
+      g.fillStyle = pl.color;
+      g.fill();
+      g.save();
+      g.clip();
+      // Flecken (gemalter Stein): ein heller, ein dunkler weicher Fleck
+      const r = Math.max(I.w, I.h) * 0.55;
+      if (F.mottle > 0) {
+        const fx = I.cx + (pl.mottle - 0.5) * I.w * 0.6, fy = I.cy + (((pl.mottle * 7) % 1) - 0.5) * I.h * 0.6;
+        const gr = g.createRadialGradient(fx, fy, 0, fx, fy, r);
+        gr.addColorStop(0, pl.mottle < 0.5 ? `rgba(0,0,0,${F.mottle})` : `rgba(255,255,255,${F.mottle * 0.4})`);
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr;
+        g.fillRect(I.minX, I.minY, I.w, I.h);
+      }
+      // Licht von oben: Verlauf hell oben → dunkel unten
+      const lg = g.createLinearGradient(0, I.minY, 0, I.maxY);
+      lg.addColorStop(0, `rgba(255,255,255,${0.035 + 0.02 * e})`);
+      lg.addColorStop(1, `rgba(0,0,0,${0.08 + 0.06 * e})`);
+      g.fillStyle = lg;
+      g.fillRect(I.minX, I.minY, I.w, I.h);
+      // weiche Kantenschattierung: Kantenlicht oben (Linie nach unten verschoben), Kantenschatten unten
+      const bev = F.bevel[0] + (F.bevel[1] - F.bevel[0]) * e;
+      g.lineWidth = 6;
+      g.strokeStyle = rgba(F.light, 0.22 * bev);
+      polyPath(g, p, 0, 3);
+      g.stroke();
+      g.lineWidth = 2.5;
+      g.strokeStyle = rgba(F.light, 0.65 * bev);
+      polyPath(g, p, 0, 1.5);
+      g.stroke();
+      g.lineWidth = 7;
+      g.strokeStyle = rgba(F.shadow, 0.3 * bev);
+      polyPath(g, p, 0, -3.5);
+      g.stroke();
+      g.lineWidth = 3;
+      g.strokeStyle = rgba(F.shadow, 0.7 * bev);
+      polyPath(g, p, 0, -1.5);
+      g.stroke();
+      // Gitterplatten (B4): feine Stege, Niete in den Ecken
+      if (F.grate && pl.mottle < F.grate.share) {
+        g.strokeStyle = rgba(F.grate.color, F.grate.alpha);
+        g.lineWidth = 1.5;
+        const step = F.grate.step;
+        const horiz = I.w < I.h;
+        g.beginPath();
+        if (horiz) for (let y = I.minY + step; y < I.maxY - 4; y += step) { g.moveTo(I.minX, y); g.lineTo(I.maxX, y); }
+        else for (let x = I.minX + step; x < I.maxX - 4; x += step) { g.moveTo(x, I.minY); g.lineTo(x, I.maxY); }
+        g.stroke();
+      }
+      if (F.rivet) {
+        g.fillStyle = rgba(F.rivet, 0.7);
+        for (const q of [[I.minX + 9, I.minY + 9], [I.maxX - 9, I.minY + 9], [I.minX + 9, I.maxY - 9], [I.maxX - 9, I.maxY - 9]]) {
+          if (!inPoly(p, q[0], q[1])) continue;
+          g.beginPath();
+          g.arc(q[0], q[1], 2.2, 0, TAU);
+          g.fill();
+        }
+      }
+      g.restore();
+      // feiner Riss (wenige, eher am Rand)
+      if (pl.crack) {
+        const rr = rng(pl.seed);
+        const a = p[Math.floor(rr() * p.length)];
+        let x = a[0] + (I.cx - a[0]) * 0.08, y = a[1] + (I.cy - a[1]) * 0.08;
+        let ang = Math.atan2(I.cy - y, I.cx - x) + (rr() - 0.5) * 0.8;
+        const len = Math.sqrt(I.area) * (0.35 + rr() * 0.4);
+        g.strokeStyle = rgba(F.joint, 0.75);
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.moveTo(x, y);
+        for (let k = 0; k < 5; k++) {
+          ang += (rr() - 0.5) * 0.9;
+          x += (Math.cos(ang) * len) / 5;
+          y += (Math.sin(ang) * len) / 5;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+        g.strokeStyle = rgba(F.light, 0.18);
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(x, y + 1);
+        g.stroke();
+      }
+    }
+    // Fugen-Akzent je Bereich (Glutadern, Moos, Silberfugen, nasse Fugen) – entlang der Plattenumrisse
+    const A = F.accent;
+    if (A) {
+      for (const pl of sc.plates) {
+        if (!pl.accent) continue;
+        const rr = rng(pl.seed + 7);
+        const p = pl.p;
+        const k0 = Math.floor(rr() * p.length);
+        const run = A.kind === 'silver' ? p.length : 1 + Math.floor(rr() * 2);
+        for (let s = 0; s < run; s++) {
+          const a = p[(k0 + s) % p.length], b = p[(k0 + s + 1) % p.length];
+          if (A.kind === 'moss') { // Moosbüschel in der Fuge
+            const n = Math.max(2, Math.floor(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9));
+            for (let i = 0; i < n; i++) {
+              const u = i / n + rr() * 0.05;
+              g.fillStyle = rgba(rr() < 0.3 ? A.light : A.color, A.alpha * (0.6 + rr() * 0.4));
+              g.beginPath();
+              g.arc(a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 4, 1.6 + rr() * 2.6, 0, TAU);
+              g.fill();
+            }
+            continue;
+          }
+          g.beginPath();
+          g.moveTo(a[0], a[1]);
+          g.lineTo(b[0], b[1]);
+          g.lineWidth = A.width;
+          g.strokeStyle = rgba(A.color, A.alpha * (A.kind === 'silver' ? 0.6 + 0.4 * pl.e : 1));
+          g.stroke();
+          if (A.core) {
+            g.lineWidth = Math.max(1, A.width * 0.3);
+            g.strokeStyle = rgba(A.core, A.coreAlpha);
+            g.stroke();
           }
         }
-        cells.push(poly);
       }
     }
-    return cells;
-  }
-  function paintStones(L, seed) {
-    const size = TILE;
-    const n = Math.max(4, Math.round(size / L.stone.spacing));
-    const cell = size / n;
-    const rnd = rng(seed);
-    let sites = [];
-    for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) sites.push([(gx + 0.15 + rnd() * 0.7) * cell, (gy + 0.15 + rnd() * 0.7) * cell]);
-    let cells = voronoiCells(sites, n, cell, size);
-    // Lloyd: Punkte in die Schwerpunkte (gleichmäßigere Platten), danach neu schneiden
-    sites = cells.map((p) => {
-      let x = 0, y = 0;
-      for (const q of p) { x += q[0]; y += q[1]; }
-      return [((x / p.length) % size + size) % size, ((y / p.length) % size + size) % size];
-    });
-    cells = voronoiCells(sites.map((s, i) => s), n, cell, size);
-    const c = canvas(size, size);
-    const g = c.getContext('2d');
-    g.fillStyle = L.stone.joint;
-    g.fillRect(0, 0, size, size);
-    g.lineJoin = 'round';
-    for (let i = 0; i < cells.length; i++) {
-      const p = cells[i];
-      const col = L.stone.colors[Math.floor(rnd() * L.stone.colors.length)];
-      const shade = (rnd() - 0.5) * 0.06;
-      for (let oy = -size; oy <= size; oy += size) {
-        for (let ox = -size; ox <= size; ox += size) {
-          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-          for (const q of p) { minX = Math.min(minX, q[0] + ox); maxX = Math.max(maxX, q[0] + ox); minY = Math.min(minY, q[1] + oy); maxY = Math.max(maxY, q[1] + oy); }
-          if (maxX < 0 || maxY < 0 || minX > size || minY > size) continue;
-          g.save();
-          polyPath(g, p, ox, oy);
-          g.fillStyle = col;
-          g.fill();
-          g.clip();
-          // leichter Verlauf je Platte (oben links heller) ±3 %
-          const gr = g.createLinearGradient(minX, minY, maxX, maxY);
-          gr.addColorStop(0, shade > 0 ? `rgba(255,255,255,${0.035 + shade})` : 'rgba(255,255,255,0.02)');
-          gr.addColorStop(1, `rgba(0,0,0,${0.10 - shade})`);
-          g.fillStyle = gr;
-          g.fillRect(minX, minY, maxX - minX, maxY - minY);
-          // Kantenlicht oben/links, Kantenschatten unten/rechts (innen, über Clip)
-          g.lineWidth = 3;
-          g.strokeStyle = rgba(L.stone.light, 0.55);
-          polyPath(g, p, ox + 1.5, oy + 1.5);
-          g.stroke();
-          g.lineWidth = 4;
-          g.strokeStyle = rgba(L.stone.shadow, 0.6);
-          polyPath(g, p, ox - 2, oy - 2);
-          g.stroke();
-          g.restore();
-          g.lineWidth = L.stone.jointWidth;
-          g.strokeStyle = L.stone.joint;
-          polyPath(g, p, ox, oy);
-          g.stroke();
-        }
-      }
-    }
-    // feine Körnung ±2 % (gemalter Look), nahtlos
-    for (let k = 0; k < 14000; k++) {
-      g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.035)';
-      g.fillRect(rnd() * size, rnd() * size, 1 + rnd() * 2, 1 + rnd() * 1.5);
-    }
-    return c;
   }
 
-  // ---------- Boden Weg A: Bodenkachel als Bild, im Code umgefärbt ----------
-  function loadTexture(src) {
-    let img = textures.get(src);
-    if (!img) {
-      img = new Image();
-      img.decoding = 'async';
-      img.src = src;
-      textures.set(src, img);
-    }
-    return img;
+  // ---------- Gelände-Bilder (Cache je Bereich, Schlüssel = Form-Signatur ohne Lage) ----------
+  const cache = { zoneId: '', map: new Map(), bytes: 0 };
+  function cacheReset(zoneId) {
+    cache.zoneId = zoneId;
+    cache.map.clear();
+    cache.bytes = 0;
   }
-  function paintTexture(L) {
-    const T = L.texture;
-    const img = loadTexture(T.src);
-    if (!img.complete || !img.naturalWidth) return null;
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const c = canvas(w, h);
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'overlay'; // mehr Kontrast (Platten, Fugen)
-    g.globalAlpha = T.contrast;
-    g.drawImage(img, 0, 0);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'saturation'; // Orange der Vorlage raus
-    g.fillStyle = '#808080';
-    g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'color'; // Farbton/Sättigung der Palette, Helligkeit der Vorlage
-    g.fillStyle = T.tint;
-    g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'multiply'; // dunkler (Bodenhelligkeit der Palette)
-    g.fillStyle = T.level;
-    g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'source-over';
-    return c;
+  function bytesOf(s) {
+    if (!s) return 0;
+    let b = 0;
+    for (const k of ['base', 'hot', 'glow', 'alt', 'lit']) if (s[k]) b += s[k].width * s[k].height * 4;
+    return b;
   }
-  function floorTile(zone, zoneId) {
-    const key = zoneId + ':' + floorStyle;
-    let t = tiles.get(key);
-    if (!t) {
-      t = floorStyle === 'texture' && zone.look.texture ? paintTexture(zone.look) : null;
-      if (t || floorStyle !== 'texture') tiles.set(key, t || (t = paintStones(zone.look, hashStr(zoneId))));
-      else t = paintStones(zone.look, hashStr(zoneId)); // Textur noch nicht geladen: Ersatz nicht merken (nächster Versuch beim nächsten Bau)
+  // Signatur: Art + Form + Maße bzw. Punkte (relativ zur Mitte, ganze px). Ereignis, nie je Bild.
+  function signature(o) {
+    let s = o.kind + '|' + o.shape + '|';
+    if (o.shape === 'rect') s += Math.round(o.w) + 'x' + Math.round(o.h);
+    else if (o.shape === 'poly') { for (let i = 0; i < o.pts.length; i++) s += Math.round(o.pts[i]) + ','; }
+    else s += Math.round(o.r);
+    return s;
+  }
+  function spriteOf(o, zone, zoneId) {
+    if (cache.zoneId !== zoneId) cacheReset(zoneId);
+    const sig = signature(o);
+    let s = cache.map.get(sig);
+    if (s !== undefined) {
+      cache.map.delete(sig); // LRU: ans Ende
+      cache.map.set(sig, s);
+      stats.hits++;
+      return s;
     }
-    return t;
+    if (o.shape === 'poly' && !o.pts2) { // Laufzeit-Eintrag ohne Paare: aus der flachen Liste
+      o.pts2 = [];
+      for (let i = 0; i < o.pts.length; i += 2) o.pts2.push([o.pts[i], o.pts[i + 1]]);
+    }
+    s = spriteFor(o, zone, zoneId, hashStr(zoneId + sig));
+    stats.sprites++;
+    if (s && zone.look.litOutline) s.lit = litSprite(o, zone.look, s);
+    cache.map.set(sig, s);
+    cache.bytes += bytesOf(s);
+    while (cache.map.size > CACHE_MAX || cache.bytes > CACHE_BYTES) {
+      const first = cache.map.keys().next().value;
+      if (first === sig) break;
+      cache.bytes -= bytesOf(cache.map.get(first));
+      cache.map.delete(first);
+    }
+    return s;
   }
 
-  // ---------- Hindernisse (vorgemalte Bilder, Mitte = Bildmitte) ----------
   function shadowUnder(g, draw, L) { // weicher Schatten in zwei Lagen (+5/+7 und +8/+11)
     g.save();
     g.fillStyle = rgba(L.ob.shadow, 0.35);
@@ -264,11 +621,19 @@
     g.fill();
     g.restore();
   }
-  function spriteFor(o, zone, zoneId) {
+  function outlineRing(g, cx, cy, r, O) {
+    g.lineWidth = 2;
+    g.strokeStyle = rgba(O.outline, 0.9);
+    g.beginPath();
+    g.arc(cx, cy, r + 1, 0, TAU);
+    g.stroke();
+  }
+  function spriteFor(o, zone, zoneId, seed) {
     const P = zone.palette;
     const L = zone.look;
     const O = L.ob;
     const rune = RUNES[zoneId];
+    if (o.kind === 'lava' || o.kind === 'water' || o.kind === 'chasm') return trenchSprites(o, L, seed);
     const ext = o.shape === 'rect' ? Math.max(o.w, o.h) : o.shape === 'poly' ? polyExtent(o.pts) * 2 : o.r * 2;
     const w = (o.shape === 'rect' ? o.w : ext) + PAD * 2;
     const h = (o.shape === 'rect' ? o.h : ext) + PAD * 2;
@@ -276,6 +641,7 @@
     const g = c.getContext('2d');
     const cx = w / 2;
     const cy = h / 2;
+    const rnd = rng(seed);
     g.lineJoin = 'round';
     switch (o.kind) {
       case 'brazier': {
@@ -290,11 +656,7 @@
         g.beginPath();
         g.arc(cx, cy, r - 1.5, 0, TAU);
         g.stroke();
-        g.lineWidth = 2;
-        g.strokeStyle = rgba(O.outline, 0.9);
-        g.beginPath();
-        g.arc(cx, cy, r + 1, 0, TAU);
-        g.stroke();
+        outlineRing(g, cx, cy, r, O);
         for (let k = 0; k < 6; k++) { // Halterungen
           const a = (k * TAU) / 6 + 0.3;
           g.fillStyle = O.pillarEdge;
@@ -306,7 +668,6 @@
         g.beginPath();
         g.arc(cx, cy, r * 0.64, 0, TAU);
         g.fill();
-        const rnd = rng(hashStr(o.kind + o.x + ':' + o.y));
         for (let k = 0; k < 10; k++) { // Kohlen mit Glutrand (Magenta, nie Orange)
           const a = rnd() * TAU;
           const d = rnd() * r * 0.44;
@@ -335,11 +696,7 @@
         g.lineWidth = 2;
         g.strokeStyle = O.pillarEdge;
         g.stroke();
-        g.lineWidth = 2;
-        g.strokeStyle = rgba(O.outline, 0.9);
-        g.beginPath();
-        g.arc(cx, cy, r + 1, 0, TAU);
-        g.stroke();
+        outlineRing(g, cx, cy, r, O);
         if (rune) {
           g.strokeStyle = rgba(P.core, 0.5);
           g.lineWidth = 2;
@@ -347,12 +704,14 @@
         }
         break;
       }
-      case 'rock': {
+      case 'rock':
+      case 'root': {
         const pts = o.pts2;
         const path = () => polyPath(g, pts, cx, cy);
+        const root = o.kind === 'root';
         shadowUnder(g, path, L);
         path();
-        g.fillStyle = O.rockSide;
+        g.fillStyle = root ? O.rootSide : O.rockSide;
         g.fill();
         // Oberseite: gleiche Form, etwas kleiner und nach oben links versetzt (Höhe), mit Verlauf
         g.save();
@@ -361,24 +720,49 @@
         polyPath(g, pts, 0, 0);
         const e = polyExtent(o.pts);
         const gr = g.createLinearGradient(-e, -e, e, e);
-        gr.addColorStop(0, O.rockEdge);
-        gr.addColorStop(0.35, O.rockTop);
-        gr.addColorStop(1, O.rockSide);
+        gr.addColorStop(0, root ? O.rootEdge : O.rockEdge);
+        gr.addColorStop(0.35, root ? O.rootTop : O.rockTop);
+        gr.addColorStop(1, root ? O.rootSide : O.rockSide);
         g.fillStyle = gr;
         g.fill();
         g.lineWidth = 2 / 0.84;
-        g.strokeStyle = O.rockEdge;
+        g.strokeStyle = root ? O.rootEdge : O.rockEdge;
         g.stroke();
-        // Kanten der Bruchflächen
-        const rnd = rng(hashStr('rock' + o.x + ':' + o.y));
-        g.strokeStyle = rgba(O.outline, 0.45);
-        g.lineWidth = 1.5;
-        for (let k = 0; k < 3; k++) {
-          const a = pts[Math.floor(rnd() * pts.length)];
-          g.beginPath();
-          g.moveTo(a[0] * 0.95, a[1] * 0.95);
-          g.lineTo(a[0] * (0.15 + rnd() * 0.3), a[1] * (0.15 + rnd() * 0.3));
-          g.stroke();
+        g.clip();
+        if (root) { // verdrehte Wurzelstränge über die Länge
+          const along = (() => { let bx = 0, by = 0; for (const q of pts) if (Math.abs(q[0]) + Math.abs(q[1]) > Math.abs(bx) + Math.abs(by)) { bx = q[0]; by = q[1]; } return Math.atan2(by, bx); })();
+          const ca = Math.cos(along), sa = Math.sin(along);
+          for (let k = 0; k < 7; k++) {
+            const off = (k - 3) * (e * 0.14) + (rnd() - 0.5) * 6;
+            g.strokeStyle = rgba(k % 2 ? O.rootEdge : O.outline, k % 2 ? 0.55 : 0.4);
+            g.lineWidth = k % 2 ? 3 : 2;
+            g.beginPath();
+            for (let s = -1; s <= 1.001; s += 0.25) {
+              const wob = Math.sin(s * 5 + k) * 5;
+              const x = ca * s * e - sa * (off + wob), y = sa * s * e + ca * (off + wob);
+              if (s === -1) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.stroke();
+          }
+        } else {
+          g.strokeStyle = rgba(O.outline, 0.45); // Kanten der Bruchflächen
+          g.lineWidth = 1.5;
+          for (let k = 0; k < 3; k++) {
+            const a = pts[Math.floor(rnd() * pts.length)];
+            g.beginPath();
+            g.moveTo(a[0] * 0.95, a[1] * 0.95);
+            g.lineTo(a[0] * (0.15 + rnd() * 0.3), a[1] * (0.15 + rnd() * 0.3));
+            g.stroke();
+          }
+          if (L.floor.accent && L.floor.accent.kind === 'moss') { // Moos auf der Oberseite (B3)
+            for (let k = 0; k < 18; k++) {
+              const q = pts[Math.floor(rnd() * pts.length)];
+              g.fillStyle = rgba(L.floor.accent.color, 0.55);
+              g.beginPath();
+              g.arc(q[0] * (0.6 + rnd() * 0.35), q[1] * (0.6 + rnd() * 0.35), 2 + rnd() * 4, 0, TAU);
+              g.fill();
+            }
+          }
         }
         g.restore();
         path();
@@ -387,7 +771,8 @@
         g.stroke();
         break;
       }
-      case 'slab': {
+      case 'slab':
+      case 'throne': {
         const x = PAD;
         const y = PAD;
         const box = () => { g.beginPath(); g.roundRect(x, y, o.w, o.h, 6); };
@@ -399,8 +784,21 @@
         g.roundRect(x, y, o.w, o.h - 14, 6);
         g.fillStyle = O.slabTop; // Oberseite
         g.fill();
-        g.fillStyle = rgba(O.outline, 0.35); // Rippen (Gussnähte)
-        for (let k = 50; k < o.w - 30; k += 90) g.fillRect(x + k - 3, y + 4, 6, o.h - 22);
+        if (o.kind === 'throne') { // Rückenlehne (oben), Sitz, Armlehnen, Mondsilber-Saum
+          g.fillStyle = O.slabSide;
+          g.fillRect(x + 8, y + 6, o.w - 16, (o.h - 14) * 0.32);
+          g.fillStyle = O.slabEdge;
+          g.fillRect(x + 10, y + 8, o.w - 20, 4);
+          g.fillStyle = rgba(O.outline, 0.5);
+          g.fillRect(x + 8, y + (o.h - 14) * 0.38, 26, (o.h - 14) * 0.55);
+          g.fillRect(x + o.w - 34, y + (o.h - 14) * 0.38, 26, (o.h - 14) * 0.55);
+          g.strokeStyle = rgba(P.vein, 0.6);
+          g.lineWidth = 2;
+          g.strokeRect(x + 40, y + (o.h - 14) * 0.42, o.w - 80, (o.h - 14) * 0.46);
+        } else {
+          g.fillStyle = rgba(O.outline, 0.35); // Rippen (Gussnähte)
+          for (let k = 50; k < o.w - 30; k += 90) g.fillRect(x + k - 3, y + 4, 6, o.h - 22);
+        }
         g.lineWidth = 3;
         g.strokeStyle = O.slabEdge; // Kantenring
         g.beginPath();
@@ -411,10 +809,10 @@
         g.beginPath();
         g.roundRect(x - 1, y - 1, o.w + 2, o.h + 2, 7);
         g.stroke();
-        if (rune && o.w >= 300) {
+        if (rune && (o.w >= 300 || o.kind === 'throne')) {
           g.strokeStyle = rgba(P.core, 0.45);
           g.lineWidth = 2;
-          rune(g, x + o.w / 2, y + (o.h - 14) / 2 + 1, (o.h - 14) * 0.34);
+          rune(g, x + o.w / 2, y + (o.h - 14) / 2 + (o.kind === 'throne' ? 12 : 1), (o.h - 14) * (o.kind === 'throne' ? 0.22 : 0.34));
         }
         break;
       }
@@ -454,37 +852,100 @@
         g.stroke();
         break;
       }
-      case 'lava':
-        return lavaSprites(o, L);
+      case 'coil': { // B4 Spulenturm: Sockel, drei Wicklungsringe, Kopf; Leuchtkern live (render)
+        const r = o.r;
+        const circ = () => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); };
+        shadowUnder(g, circ, L);
+        circ();
+        g.fillStyle = O.pillarSide;
+        g.fill();
+        for (let k = 0; k < 3; k++) {
+          g.lineWidth = 4;
+          g.strokeStyle = k % 2 ? O.coilRing : O.pillarEdge;
+          g.beginPath();
+          g.arc(cx - k, cy - k * 1.5, r * (0.88 - k * 0.14), 0, TAU);
+          g.stroke();
+        }
+        const top = g.createRadialGradient(cx - r * 0.25, cy - r * 0.3, 1, cx - 3, cy - 4, r * 0.5);
+        top.addColorStop(0, O.pillarEdge);
+        top.addColorStop(1, O.pillarTop);
+        g.fillStyle = top;
+        g.beginPath();
+        g.arc(cx - 3, cy - 4, r * 0.46, 0, TAU);
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = O.coilRing;
+        g.stroke();
+        outlineRing(g, cx, cy, r, O);
+        break;
+      }
+      case 'lantern': { // B5 Laterne: Steinsockel, Laternengehäuse (Mondsilber); Licht live
+        const r = o.r;
+        const circ = () => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); };
+        shadowUnder(g, circ, L);
+        circ();
+        g.fillStyle = O.pillarSide;
+        g.fill();
+        g.fillStyle = O.pillarTop;
+        g.beginPath();
+        g.arc(cx - 1.5, cy - 2.5, r * 0.78, 0, TAU);
+        g.fill();
+        g.strokeStyle = O.pillarEdge;
+        g.lineWidth = 2;
+        g.stroke();
+        g.strokeStyle = P.vein; // Gehäuse: Viereck mit Streben
+        g.lineWidth = 2;
+        g.strokeRect(cx - r * 0.42 - 1.5, cy - r * 0.42 - 2.5, r * 0.84, r * 0.84);
+        g.beginPath();
+        g.moveTo(cx - r * 0.42 - 1.5, cy - r * 0.42 - 2.5);
+        g.lineTo(cx + r * 0.42 - 1.5, cy + r * 0.42 - 2.5);
+        g.moveTo(cx + r * 0.42 - 1.5, cy - r * 0.42 - 2.5);
+        g.lineTo(cx - r * 0.42 - 1.5, cy + r * 0.42 - 2.5);
+        g.stroke();
+        outlineRing(g, cx, cy, r, O);
+        break;
+      }
       default: // corner: wird als Mauerwerk direkt gezeichnet (zu groß für ein Bild)
         return null;
     }
-    return { base: c, hot: null, glow: null, ox: cx, oy: cy };
-  }
-  function polyExtent(pts) {
-    let e = 0;
-    for (let i = 0; i < pts.length; i += 2) e = Math.max(e, Math.abs(pts[i]), Math.abs(pts[i + 1]));
-    return e;
+    return { base: c, hot: null, glow: null, alt: null, ox: cx, oy: cy };
   }
 
-  // Lava: Grundbild (Kruste, Rand, Mitte), heiße Kerne (eigenes Bild, Deckkraft pulsiert), Bodenschein (Magenta, ¼ Auflösung)
-  function lavaSprites(o, L) {
-    const V = L.lava;
-    const pts = o.pts2;
+  // Mondsilber-Kontur (B5, nach der Abdunklung gezeichnet): dünner Umriss, damit feste Hindernisse im Dunkeln lesbar bleiben
+  function litSprite(o, L, s) {
+    if (!s || !s.base || o.kind === 'lava' || o.kind === 'water' || o.kind === 'chasm') return null;
+    const c = canvas(s.base.width, s.base.height);
+    const g = c.getContext('2d');
+    g.strokeStyle = rgba(L.litOutline.color, L.litOutline.alpha);
+    g.lineWidth = L.litOutline.width;
+    g.lineJoin = 'round';
+    if (o.shape === 'rect') { g.beginPath(); g.roundRect(s.ox - o.w / 2, s.oy - o.h / 2, o.w, o.h, 6); }
+    else if (o.shape === 'poly') polyPath(g, o.pts2, s.ox, s.oy);
+    else { g.beginPath(); g.arc(s.ox, s.oy, o.r + 1, 0, TAU); }
+    g.stroke();
+    return c;
+  }
+
+  // Gräben: Lava (Kruste, Glut, Bodenschein), Wasser (Tiefe, nasser Rand, 2 Kaustik-Bilder zum Überblenden, kalter Schein),
+  // Abgrund (tiefes Dunkel mit Bruchkante). Zufall nur aus der Signatur (gleiche Form = gleiches Bild, egal wo).
+  function trenchSprites(o, L, seed) {
+    const pts = o.pts2 || (o.shape === 'rect' ? rectPts(o.w, o.h) : circlePts(o.r, 28));
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const p of pts) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
     const pad = 14;
     const w = maxX - minX + pad * 2;
     const h = maxY - minY + pad * 2;
     const ox = -minX + pad, oy = -minY + pad;
-    const rnd = rng(hashStr('lava' + o.x + ':' + o.y));
-    // Punkte im Inneren (für Kerne und Krustenschollen)
+    const rnd = rng(seed);
     const inner = [];
     for (let k = 0; k < 400 && inner.length < 24; k++) {
       const x = minX + rnd() * (maxX - minX), y = minY + rnd() * (maxY - minY);
       if (inPoly(pts, x, y)) inner.push([x, y]);
     }
     const thick = Math.min(maxX - minX, maxY - minY);
+    if (o.kind === 'water') return waterSprites(pts, L, rnd, inner, thick, w, h, ox, oy);
+    if (o.kind === 'chasm') return chasmSprites(pts, L, rnd, w, h, ox, oy);
+    const V = L.lava;
     const base = canvas(w, h);
     let g = base.getContext('2d');
     g.lineJoin = 'round';
@@ -508,8 +969,7 @@
     g.lineWidth = V.crust * 2 + 8;
     g.strokeStyle = rgba(V.rim, 0.9);
     g.stroke();
-    // Kruste (unregelmäßig: dicke Linie mit Ausbuchtungen = Schollen am Rand)
-    g.lineWidth = V.crust * 2;
+    g.lineWidth = V.crust * 2; // Kruste (unregelmäßig: dicke Linie mit Ausbuchtungen = Schollen am Rand)
     g.strokeStyle = V.crustColor;
     g.stroke();
     for (let i = 0; i < pts.length; i += 3) {
@@ -531,8 +991,7 @@
       g.stroke();
     }
     g.restore();
-    // Krustenkante außen: hell oben/links, dunkle Kontur
-    polyPath(g, pts, ox, oy);
+    polyPath(g, pts, ox, oy); // Krustenkante außen: hell oben/links, dunkle Kontur
     g.lineWidth = 2.5;
     g.strokeStyle = rgba(L.ob.outline, 0.9);
     g.stroke();
@@ -540,8 +999,7 @@
     g.lineWidth = 1.5;
     g.strokeStyle = rgba(V.crustEdge, 0.9);
     g.stroke();
-    // Risse in der Kruste
-    g.strokeStyle = rgba(V.mid, 0.6);
+    g.strokeStyle = rgba(V.mid, 0.6); // Risse in der Kruste
     g.lineWidth = 1.2;
     for (let i = 0; i < pts.length; i += 4) {
       const p = pts[i];
@@ -551,9 +1009,7 @@
       g.lineTo(p[0] + (q[0] - p[0]) * 0.12 + ox, p[1] + (q[1] - p[1]) * 0.12 + oy);
       g.stroke();
     }
-
-    // heiße Kerne (eigenes Bild: Deckkraft 0,80–0,92 bei 0,5 Hz + Flimmern)
-    const hot = canvas(w, h);
+    const hot = canvas(w, h); // heiße Kerne (Deckkraft 0,80–0,92 bei 0,5 Hz + Flimmern)
     g = hot.getContext('2d');
     g.save();
     polyPath(g, pts, ox, oy);
@@ -574,27 +1030,123 @@
     g.strokeStyle = 'rgba(0,0,0,0.85)';
     g.stroke();
     g.restore();
-
-    // Bodenschein (Magenta, nicht Orange): ¼-Auflösung, außen bis V.glowR
-    const gr = V.glowR;
+    const glow = glowSprite(pts, L.lava.glow, V.glowR, w, h, ox, oy);
+    return { base, hot, glow, alt: null, ox, oy, gx: ox + V.glowR, gy: oy + V.glowR };
+  }
+  function glowSprite(pts, color, gr, w, h, ox, oy) { // Bodenschein in ¼-Auflösung
     const glow = canvas((w + gr * 2) / MOOD, (h + gr * 2) / MOOD);
-    g = glow.getContext('2d');
+    const g = glow.getContext('2d');
     g.scale(1 / MOOD, 1 / MOOD);
-    g.shadowColor = L.lava.glow;
+    g.shadowColor = color;
     g.shadowBlur = gr / MOOD;
-    g.fillStyle = L.lava.glow;
+    g.fillStyle = color;
     polyPath(g, pts, ox + gr, oy + gr);
     g.fill();
     g.fill();
-    return { base, hot, glow, ox, oy, gx: ox + gr, gy: oy + gr, phase: rnd() * TAU };
+    return glow;
+  }
+  function waterSprites(pts, L, rnd, inner, thick, w, h, ox, oy) {
+    const V = L.water || DEF_WATER;
+    const base = canvas(w, h);
+    let g = base.getContext('2d');
+    g.lineJoin = 'round';
+    g.save();
+    polyPath(g, pts, ox, oy);
+    g.clip();
+    g.fillStyle = V.deep;
+    g.fillRect(0, 0, w, h);
+    for (const p of inner) { // hellere Mitte (Licht von oben fällt durchs Wasser)
+      const r = thick * (0.25 + rnd() * 0.35);
+      const gr = g.createRadialGradient(p[0] + ox, p[1] + oy, 0, p[0] + ox, p[1] + oy, r);
+      gr.addColorStop(0, rgba(V.mid, 0.5));
+      gr.addColorStop(1, rgba(V.mid, 0));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    }
+    polyPath(g, pts, ox, oy); // dunkler Saum innen (Tiefe an der Kante)
+    g.lineWidth = 26;
+    g.strokeStyle = rgba(V.rim, 0.7);
+    g.stroke();
+    g.lineWidth = 10;
+    g.strokeStyle = rgba(V.rim, 0.9);
+    g.stroke();
+    g.restore();
+    polyPath(g, pts, ox, oy); // nasser Steinrand: dunkle Kontur, helle Uferlinie oben/links
+    g.lineWidth = 3;
+    g.strokeStyle = rgba(L.ob.outline, 0.9);
+    g.stroke();
+    polyPath(g, pts, ox - 1, oy - 1.5);
+    g.lineWidth = 1.6;
+    g.strokeStyle = rgba(V.lip, 0.8);
+    g.stroke();
+    const caust = () => { // Kaustik-Netz: unregelmäßige Ringe, innen geklippt, nicht bis zum Rand
+      const c = canvas(w, h);
+      const q = c.getContext('2d');
+      q.save();
+      polyPath(q, pts, ox, oy);
+      q.clip();
+      q.strokeStyle = rgba(V.caustic, 0.75);
+      q.lineJoin = 'round';
+      const n = Math.max(8, Math.round((w * h) / 2600));
+      for (let k = 0; k < n; k++) {
+        const x = rnd() * w, y = rnd() * h;
+        if (!inPoly(pts, x - ox, y - oy)) continue;
+        q.lineWidth = 0.8 + rnd() * 1.2;
+        polyPath(q, blobPoints(rnd, 7 + rnd() * 12, 6, 0.4), x, y);
+        q.stroke();
+      }
+      polyPath(q, pts, ox, oy);
+      q.lineWidth = 30;
+      q.globalCompositeOperation = 'destination-out';
+      q.strokeStyle = 'rgba(0,0,0,0.9)';
+      q.stroke();
+      q.restore();
+      return c;
+    };
+    const hot = caust();
+    const alt = caust();
+    const glow = glowSprite(pts, V.glow, V.glowR, w, h, ox, oy);
+    return { base, hot, glow, alt, ox, oy, gx: ox + V.glowR, gy: oy + V.glowR };
+  }
+  function chasmSprites(pts, L, rnd, w, h, ox, oy) {
+    const V = L.chasm || { deep: '#050506', rim: '#18181c', lip: '#4a4a50' };
+    const base = canvas(w, h);
+    const g = base.getContext('2d');
+    g.lineJoin = 'round';
+    g.save();
+    polyPath(g, pts, ox, oy);
+    g.clip();
+    g.fillStyle = V.deep;
+    g.fillRect(0, 0, w, h);
+    polyPath(g, pts, ox, oy + 6); // Tiefe: Wand der Oberkante sichtbar
+    g.lineWidth = 18;
+    g.strokeStyle = rgba(V.rim, 0.9);
+    g.stroke();
+    g.restore();
+    for (let i = 0; i < pts.length; i += 2) { // Bruchkante
+      if (rnd() < 0.5) continue;
+      const p = pts[i];
+      g.fillStyle = V.rim;
+      g.beginPath();
+      g.arc(p[0] + ox, p[1] + oy, 3 + rnd() * 5, 0, TAU);
+      g.fill();
+    }
+    polyPath(g, pts, ox, oy);
+    g.lineWidth = 2.5;
+    g.strokeStyle = rgba(L.ob.outline, 0.9);
+    g.stroke();
+    polyPath(g, pts, ox - 1, oy - 1.5);
+    g.lineWidth = 1.5;
+    g.strokeStyle = rgba(V.lip, 0.8);
+    g.stroke();
+    return { base, hot: null, glow: null, alt: null, ox, oy, gx: 0, gy: 0 };
   }
 
-  // ---------- Rand: Felskante (vorgerendert) und Rand-Deko (kleine Bilder, je Bild nur die sichtbaren) ----------
+  // ---------- Rand: Felskante (vorgerendert) und Rand-Deko (kleine Bilder) ----------
   function edgeStrips(scene, L, rnd) {
     const W = scene.w, H = scene.h, M = scene.margin;
     const E = L.edge;
-    // Kantenlinie je Seite: Abstand der Felsmasse vom Spielfeldrand (≥ 0 nach außen, nur wenig nach innen)
-    const line = (len) => {
+    const line = (len) => { // Abstand der Felsmasse vom Spielfeldrand (≥ 0 nach außen, nur wenig nach innen)
       const pts = [];
       let v = 0;
       for (let x = 0; x <= len; x += 40) {
@@ -603,7 +1155,6 @@
       }
       return pts;
     };
-    // Streifen oben/unten über die ganze Breite (mit Ecken), links/rechts dazwischen
     const strips = [];
     const make = (side) => {
       const horiz = side === 'top' || side === 'bottom';
@@ -611,20 +1162,17 @@
       const deep = M + EDGE_IN;
       const c = canvas(horiz ? len : deep, horiz ? deep : len);
       const g = c.getContext('2d');
-      // lokale Koordinaten: u entlang der Seite, v = Tiefe ins Feld (0 = Spielfeldrand, −M = außen)
-      g.save();
+      g.save(); // lokal: u entlang der Seite, v = Tiefe ins Feld (0 = Spielfeldrand, −M = außen)
       if (side === 'top') g.setTransform(1, 0, 0, 1, 0, M);
       else if (side === 'bottom') g.setTransform(1, 0, 0, -1, 0, EDGE_IN);
       else if (side === 'left') g.setTransform(0, 1, 1, 0, M, 0);
       else g.setTransform(0, 1, -1, 0, EDGE_IN, 0);
-      // Schatten der Felskante ins Feld
-      const sh = g.createLinearGradient(0, 0, 0, EDGE_IN);
+      const sh = g.createLinearGradient(0, 0, 0, EDGE_IN); // Schatten der Felskante ins Feld
       sh.addColorStop(0, rgba(L.ob.shadow, 0.6));
       sh.addColorStop(1, rgba(L.ob.shadow, 0));
       g.fillStyle = sh;
       g.fillRect(0, 0, len, EDGE_IN);
-      // Felsmasse außen
-      const pts = line(len);
+      const pts = line(len); // Felsmasse außen
       g.beginPath();
       g.moveTo(0, -M);
       for (const p of pts) g.lineTo(p[0], -p[1] - 4);
@@ -635,8 +1183,7 @@
       g.lineWidth = 3;
       g.strokeStyle = E.massEdge;
       g.stroke();
-      // Brocken auf der Kante (teils im Fels, nie weit ins Feld)
-      for (let u = 10; u < len; u += 24 + rnd() * 70) {
+      for (let u = 10; u < len; u += 24 + rnd() * 70) { // Brocken auf der Kante (teils im Fels, nie weit ins Feld)
         const r = 12 + rnd() * 30;
         const bp = blobPoints(rnd, r, 7, 0.3);
         const by = -r * (0.35 + rnd() * 0.9);
@@ -660,10 +1207,10 @@
     return strips;
   }
 
-  // Deko-Bilder je Bereich (Geröll, Brocken, Asche, Flechten, Risse) – wenige Varianten, viele Fundstellen
+  // Deko-Bilder je Bereich – wenige Varianten, viele Fundstellen
   function decoSprites(L, rnd) {
     const D = L.deco;
-    const out = { rubble: [], boulder: [], ash: [], lichen: [], crack: [] };
+    const out = { rubble: [], boulder: [], big: [], ash: [], lichen: [], crack: [] };
     for (let v = 0; v < 6; v++) { // Geröll: 4–9 Splitter
       const c = canvas(40, 40);
       const g = c.getContext('2d');
@@ -680,23 +1227,42 @@
       }
       out.rubble.push(c);
     }
-    for (let v = 0; v < 6; v++) { // Brocken (Kulisse: dunkler als jedes Hindernis)
-      const r = 8 + rnd() * 15;
-      const c = canvas(r * 2 + 16, r * 2 + 16);
+    const shaded = (r) => { // Brocken mit Oberseite (Licht von oben), Kulisse: dunkler als jedes Hindernis
+      const c = canvas(r * 2 + 20, r * 2 + 20);
       const g = c.getContext('2d');
-      const s = blobPoints(rnd, r, 7, 0.28);
-      polyPath(g, s, r + 8 + 3, r + 8 + 4);
-      g.fillStyle = rgba(L.ob.shadow, 0.6);
+      const s = blobPoints(rnd, r, 8, 0.26);
+      const m = r + 10;
+      polyPath(g, s, m + 4, m + 6);
+      g.fillStyle = rgba(L.ob.shadow, 0.55);
       g.fill();
-      polyPath(g, s, r + 8, r + 8);
+      polyPath(g, s, m, m);
       g.fillStyle = D.boulder;
       g.fill();
-      g.lineWidth = 1;
-      g.strokeStyle = D.boulderEdge;
+      g.save();
+      g.clip();
+      const gr = g.createLinearGradient(m - r, m - r, m + r * 0.6, m + r);
+      gr.addColorStop(0, rgba(D.boulderEdge, 0.85));
+      gr.addColorStop(0.45, rgba(D.boulderEdge, 0.15));
+      gr.addColorStop(1, rgba(L.ob.shadow, 0.45));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, c.width, c.height);
+      g.strokeStyle = rgba(L.ob.shadow, 0.5);
+      g.lineWidth = 1.2;
+      const a = s[Math.floor(rnd() * s.length)];
+      g.beginPath();
+      g.moveTo(m + a[0], m + a[1]);
+      g.lineTo(m + a[0] * 0.2, m + a[1] * 0.2);
       g.stroke();
-      out.boulder.push(c);
-    }
-    for (let v = 0; v < 3; v++) { // Asche-/Kohlehäufchen (weicher Rand)
+      g.restore();
+      polyPath(g, s, m, m);
+      g.lineWidth = 1.2;
+      g.strokeStyle = rgba(L.ob.outline, 0.8);
+      g.stroke();
+      return c;
+    };
+    for (let v = 0; v < 6; v++) out.boulder.push(shaded(8 + rnd() * 14));
+    for (let v = 0; v < 4; v++) out.big.push(shaded(24 + rnd() * 22)); // große Felsbrocken (Ecken, Rand)
+    for (let v = 0; v < 3; v++) { // Asche-/Staubhäufchen (weicher Rand)
       const c = canvas(64, 64);
       const g = c.getContext('2d');
       for (let k = 0; k < 7; k++) {
@@ -710,7 +1276,7 @@
       out.ash.push(c);
     }
     if (D.lichen) {
-      for (let v = 0; v < 3; v++) { // Aschenflechten (entsättigt)
+      for (let v = 0; v < 3; v++) { // Flechten/Moos (entsättigt)
         const c = canvas(48, 48);
         const g = c.getContext('2d');
         for (let k = 0; k < 26; k++) {
@@ -726,7 +1292,7 @@
     for (let v = 0; v < 5; v++) { // Risse (1 px, verzweigt)
       const c = canvas(120, 120);
       const g = c.getContext('2d');
-      g.strokeStyle = rgba(L.stone.joint, 0.9);
+      g.strokeStyle = rgba(L.floor.joint, 0.9);
       g.lineCap = 'round';
       const branch = (x, y, a, len, wdt) => {
         g.lineWidth = wdt;
@@ -748,7 +1314,7 @@
     return out;
   }
 
-  // Fundstellen der Deko: nur im Randband (voll bis band, auslaufend bis fade), nie auf Hindernissen, Lava oder im Startkreis
+  // Fundstellen der Deko: nur im Randband (voll bis band, auslaufend bis fade), nie auf Hindernissen, Gräben oder im Startkreis
   function scatterDeco(scene, L, rnd) {
     const D = L.deco;
     const W = scene.w, H = scene.h;
@@ -761,6 +1327,9 @@
         else if (o.shape === 'rect') { if (Math.abs(x - o.x) < o.w / 2 + r + 6 && Math.abs(y - o.y) < o.h / 2 + r + 6) return true; }
         else if (inPoly(o.pts2, x - o.x, y - o.y) || polyNear(o.pts2, x - o.x, y - o.y) < r + 10) return true;
       }
+      for (const m of scene.marks) { // Markierungen (Gezeiten, Inseln, Spalten …) frei lassen
+        if (m.shape === 'circle' ? (x - m.x) ** 2 + (y - m.y) ** 2 < (m.r + r) ** 2 : m.pts2 ? inPoly(m.pts2, x - m.x, y - m.y) : Math.abs(x - m.x) < m.w / 2 + r && Math.abs(y - m.y) < m.h / 2 + r) return true;
+      }
       return false;
     };
     const tries = Math.round(((W + H) * 2 / 100) * D.density);
@@ -769,20 +1338,31 @@
       const d = Math.min(x, y, W - x, H - y);
       const p = d <= D.band ? 1 : d >= D.fade ? 0 : 1 - ((d - D.band) / (D.fade - D.band)) * 0.75;
       if (d > D.fade || rnd() > p) continue;
-      const corner = Math.min(x, W - x) < D.band && Math.min(y, H - y) < D.band;
+      const corner = Math.min(x, W - x) < D.band * 1.3 && Math.min(y, H - y) < D.band * 1.3;
       const roll = rnd();
-      let kind = roll < 0.5 ? 'rubble' : roll < 0.62 ? 'crack' : roll < 0.78 ? 'ash' : roll < 0.92 ? 'boulder' : 'lichen';
+      let kind = roll < 0.46 ? 'rubble' : roll < 0.58 ? 'crack' : roll < 0.72 ? 'ash' : roll < 0.9 ? 'boulder' : roll < 0.95 ? 'big' : 'lichen';
       if (kind === 'lichen' && !D.lichen) kind = 'rubble';
-      if (kind === 'lichen' && rnd() < 0.6) kind = 'rubble'; // Flechten selten (≤ 1 je 400 px Rand)
-      if (kind === 'boulder' && d > D.band * 0.7 && !corner) kind = 'rubble';
-      if (blocked(x, y, kind === 'boulder' ? 24 : 14)) continue;
+      if (kind === 'lichen' && rnd() < 0.6) kind = 'rubble'; // Flechten selten
+      if ((kind === 'boulder' || kind === 'big') && d > D.band * 0.7 && !corner) kind = 'rubble';
+      if (kind === 'big' && d > D.band * 0.45) kind = 'boulder';
+      if (blocked(x, y, kind === 'big' ? 50 : kind === 'boulder' ? 24 : 14)) continue;
       list.push({ kind, v: Math.floor(rnd() * 6), x, y });
-      if (corner && kind === 'boulder' && rnd() < 0.7) list.push({ kind: 'rubble', v: Math.floor(rnd() * 6), x: x + (rnd() - 0.5) * 50, y: y + (rnd() - 0.5) * 50 });
+      if ((kind === 'boulder' || kind === 'big') && rnd() < 0.8) { // Geröll um Brocken
+        for (let j = 0; j < 2; j++) list.push({ kind: 'rubble', v: Math.floor(rnd() * 6), x: x + (rnd() - 0.5) * 70, y: y + (rnd() - 0.5) * 70 });
+      }
     }
-    // Risse und Geröll auch um Felsen/Säulen und am Lavarand (Gelände wirkt eingebettet)
-    for (const o of O) {
+    // Ecken: je Ecke ein Haufen großer Brocken (Referenz)
+    const cs = [[0, 0], [W, 0], [0, H], [W, H]];
+    for (const [ex, ey] of cs) {
+      for (let j = 0; j < D.cornerPile; j++) {
+        const x = ex + (ex ? -1 : 1) * (30 + rnd() * D.band * 0.7), y = ey + (ey ? -1 : 1) * (30 + rnd() * D.band * 0.7);
+        if (blocked(x, y, 40)) continue;
+        list.push({ kind: j % 3 ? 'boulder' : 'big', v: Math.floor(rnd() * 6), x, y });
+      }
+    }
+    for (const o of O) { // Risse und Geröll um Felsen/Säulen und am Grabenrand (Gelände wirkt eingebettet)
       if (o.kind === 'corner') continue;
-      const n = o.kind === 'lava' ? 5 : 2;
+      const n = o.block === 'trench' ? 5 : 2;
       for (let k = 0; k < n; k++) {
         const a = rnd() * TAU;
         const ext = o.shape === 'circle' ? o.r : o.shape === 'rect' ? Math.max(o.w, o.h) / 2 : polyExtent(o.pts) * 0.8;
@@ -793,18 +1373,8 @@
     }
     return list;
   }
-  function polyNear(pts, x, y) {
-    let best = Infinity;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const ax = pts[j][0], ay = pts[j][1], ex = pts[i][0] - ax, ey = pts[i][1] - ay;
-      const l2 = ex * ex + ey * ey || 1;
-      const u = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / l2));
-      best = Math.min(best, Math.hypot(x - ax - ex * u, y - ay - ey * u));
-    }
-    return best;
-  }
 
-  // ---------- Stimmungsebene (¼ Auflösung): Wolken-Hell/Dunkel, Nebel, Lichtinseln, kühle Ecken ----------
+  // ---------- Stimmungsebene (¼ Auflösung): Lichtinsel Mitte, Wolken-Hell/Dunkel, Nebel, Strahlen, kühle Ecken ----------
   function moodLayer(scene, L, rnd) {
     const W = scene.w, H = scene.h;
     const c = canvas(W / MOOD, H / MOOD);
@@ -819,56 +1389,52 @@
       g.fillStyle = gr;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     };
-    // Wolken-Hell/Dunkel ±4 % (bricht die Kachel-Wiederholung)
-    for (let k = 0; k < 14; k++) soft(rnd() * W, rnd() * H, 260 + rnd() * 380, rnd() < 0.5 ? '#000000' : '#ffffff', rnd() < 0.5 ? 0.12 : 0.035);
-    // kühle Gegeninseln in den Ecken (warm-kalt-Verlauf der Referenz)
-    if (M.cool) for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) soft(x, y, 420, M.cool, 0.14);
-    // Nebel am Rand (in der Mitte kaum)
-    for (let k = 0; k < 10; k++) {
+    if (M.center) soft(W / 2, H / 2, Math.max(W, H) * 0.5, M.center, M.centerAlpha || 0.1); // Licht im Raum: Mitte heller
+    for (let k = 0; k < 12; k++) soft(rnd() * W, rnd() * H, 280 + rnd() * 380, rnd() < 0.5 ? '#000000' : '#ffffff', rnd() < 0.5 ? 0.1 : 0.03);
+    if (M.cool) for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) soft(x, y, 440, M.cool, 0.14);
+    for (let k = 0; k < 10; k++) { // Nebel am Rand (in der Mitte kaum)
       const side = k % 4;
       const x = side === 0 ? rnd() * W * 0.15 : side === 1 ? W - rnd() * W * 0.15 : rnd() * W;
       const y = side === 2 ? rnd() * H * 0.15 : side === 3 ? H - rnd() * H * 0.15 : rnd() * H;
       soft(x, y, 300 + rnd() * 220, M.fog, 0.12 + rnd() * 0.06);
     }
-    // Lichtinseln unter den Lichtschächten (kühl)
-    for (const sh of scene.shafts) soft(sh.x, sh.y, 200, M.shaft, 0.10);
-    // Randabdunklung zur Felskante (weich, alle vier Seiten)
-    const edge = (x0, y0, x1, y1) => {
+    for (const sh of scene.shafts) soft(sh.x, sh.y, 220, M.shaft, 0.10);
+    const edge = (x0, y0, x1, y1) => { // Randabdunklung zur Felskante (weich, alle vier Seiten)
       const gr = g.createLinearGradient(x0, y0, x1, y1);
-      gr.addColorStop(0, rgba(M.vignette, 0.55));
+      gr.addColorStop(0, rgba(M.vignette, 0.6));
       gr.addColorStop(1, rgba(M.vignette, 0));
       g.fillStyle = gr;
     };
-    edge(0, 0, 0, 260); g.fillRect(0, 0, W, 260);
-    edge(0, H, 0, H - 260); g.fillRect(0, H - 260, W, 260);
-    edge(0, 0, 260, 0); g.fillRect(0, 0, 260, H);
-    edge(W, 0, W - 260, 0); g.fillRect(W - 260, 0, 260, H);
+    edge(0, 0, 0, 300); g.fillRect(0, 0, W, 300);
+    edge(0, H, 0, H - 300); g.fillRect(0, H - 300, W, 300);
+    edge(0, 0, 300, 0); g.fillRect(0, 0, 300, H);
+    edge(W, 0, W - 300, 0); g.fillRect(W - 300, 0, 300, H);
     return c;
   }
 
-  // Esse der Bossarena: flache, begehbare Bodengrube (keine Kontur wie ein Hindernis), Glut Magenta/Rosa, nie Orange
-  function forgeSprite(d, L, P) {
+  // ---------- Feste Deko und Markierungen (ohne Kollision; gebacken, Bewegtes live) ----------
+  function forgeSprite(d, L, P) { // Esse (B1): flache, begehbare Bodengrube, Glut Magenta/Rosa
     const r = d.r;
     const c = canvas(r * 2 + 20, r * 2 + 20);
     const g = c.getContext('2d');
     const cx = r + 10, cy = r + 10;
-    g.fillStyle = L.stone.colors[0];
+    g.fillStyle = L.floor.colors[0];
     g.beginPath();
     g.arc(cx, cy, r, 0, TAU);
     g.fill();
     const inner = g.createRadialGradient(cx, cy, r * 0.5, cx, cy, r);
     inner.addColorStop(0, 'rgba(0,0,0,0)');
-    inner.addColorStop(1, 'rgba(0,0,0,0.45)'); // Schatten innen (vertieft)
+    inner.addColorStop(1, 'rgba(0,0,0,0.45)');
     g.fillStyle = inner;
     g.fill();
-    g.strokeStyle = L.stone.joint;
-    for (let k = 1; k <= 3; k++) { // Ringfugen
+    g.strokeStyle = L.floor.joint;
+    for (let k = 1; k <= 3; k++) {
       g.lineWidth = 3;
       g.beginPath();
       g.arc(cx, cy, r * (0.28 + k * 0.2), 0, TAU);
       g.stroke();
     }
-    g.strokeStyle = rgba(P.vein, 0.55); // Glutspeichen
+    g.strokeStyle = rgba(P.vein, 0.55);
     g.lineWidth = 4;
     for (let k = 0; k < 8; k++) {
       const a = (k * TAU) / 8 + 0.2;
@@ -878,26 +1444,196 @@
       g.stroke();
     }
     g.lineWidth = 3;
-    g.strokeStyle = L.stone.light;
+    g.strokeStyle = L.floor.light;
     g.beginPath();
     g.arc(cx, cy, r - 1.5, 0, TAU);
     g.stroke();
     return { c, r: r + 10 };
   }
 
-  // Gebackener Boden (Kachel + Stimmung + Esse + Rand-Deko + Runen + Beckenlicht) – EIN geteiltes Bild für die gerade gezeichnete
-  // Szene; jede Gelände-Änderung (add/move/remove) backt neu: in T4 nur selten verändern, nicht mehrmals je Sekunde.
-  // Raumwechsel = neu backen (Ereignis); je Bild wird nur ein Ausschnitt gezeichnet
-  const bake = { c: null, owner: null, style: '', version: -1 };
+  // Markierungen und feste Deko ins gebackene Bild malen (Weltkoordinaten)
+  function paintMarks(g, sc) {
+    const L = sc.zone.look, P = sc.zone.palette, F = L.floor;
+    const shapePath = (m) => {
+      if (m.shape === 'circle') { g.beginPath(); g.arc(m.x, m.y, m.r, 0, TAU); }
+      else if (m.shape === 'rect') { g.beginPath(); g.rect(m.x - m.w / 2, m.y - m.h / 2, m.w, m.h); }
+      else polyPath(g, m.pts2, m.x, m.y);
+    };
+    for (const m of sc.marks) {
+      switch (m.kind) {
+        case 'tide': { // Gezeitenfläche: abgesenkt, nass (dunkler, Wasserfilm in den Fugen), Pegelrand
+          shapePath(m);
+          g.fillStyle = rgba(L.water.deep, 0.35);
+          g.fill();
+          g.save();
+          g.clip();
+          g.strokeStyle = rgba(L.water.caustic, 0.12);
+          g.lineWidth = 1;
+          const rr = rng(hashStr(m.id));
+          for (let k = 0; k < 14; k++) {
+            const a = rr() * TAU, d = rr() * (m.r || 120);
+            polyPath(g, blobPoints(rr, 8 + rr() * 14, 6, 0.4), m.x + Math.cos(a) * d, m.y + Math.sin(a) * d);
+            g.stroke();
+          }
+          g.restore();
+          shapePath(m);
+          g.setLineDash([10, 8]);
+          g.lineWidth = 2;
+          g.strokeStyle = rgba(L.water.lip, 0.35);
+          g.stroke();
+          g.setLineDash([]);
+          break;
+        }
+        case 'island':
+        case 'platform': { // erhöhte Platte: helle Kante oben, Schatten unten
+          shapePath(m);
+          g.lineWidth = 8;
+          g.strokeStyle = rgba(L.ob.shadow, 0.45);
+          g.stroke();
+          g.save();
+          g.translate(0, -2);
+          shapePath(m);
+          g.lineWidth = 2.5;
+          g.strokeStyle = rgba(F.light, 0.55);
+          g.stroke();
+          g.restore();
+          if (m.kind === 'platform' && L.grill) { // Gitterrost (B2 Mitte)
+            g.save();
+            shapePath(m);
+            g.clip();
+            g.strokeStyle = rgba(L.grill, 0.55);
+            g.lineWidth = 3;
+            g.beginPath();
+            const r = m.r || Math.max(m.w, m.h) / 2;
+            for (let v = -r; v <= r; v += 26) { g.moveTo(m.x + v, m.y - r); g.lineTo(m.x + v, m.y + r); g.moveTo(m.x - r, m.y + v); g.lineTo(m.x + r, m.y + v); }
+            g.stroke();
+            g.restore();
+          }
+          break;
+        }
+        case 'rift': { // Spalte (B3): dunkle Risslinie mit Bruchkanten entlang der Form
+          const rr = rng(hashStr(m.id));
+          const vert = (m.h || 0) >= (m.w || 0);
+          const len = vert ? m.h : m.w;
+          g.strokeStyle = rgba(F.joint, 0.95);
+          g.lineCap = 'round';
+          for (let pass = 0; pass < 2; pass++) {
+            g.lineWidth = pass ? 2 : 7;
+            g.strokeStyle = pass ? rgba(F.light, 0.25) : rgba(F.joint, 0.9);
+            g.beginPath();
+            let off = 0;
+            for (let s = -len / 2; s <= len / 2; s += 24) {
+              off = off * 0.6 + (rr() - 0.5) * m.w * (vert ? 0.5 : 0) + (rr() - 0.5) * (vert ? 0 : m.h * 0.5);
+              const x = vert ? m.x + off : m.x + s, y = vert ? m.y + s : m.y + off;
+              if (s === -len / 2) g.moveTo(x, y + (pass ? -1 : 0)); else g.lineTo(x, y + (pass ? -1 : 0));
+            }
+            g.stroke();
+          }
+          break;
+        }
+        case 'conduit': { // Leitbahn (B4): Schiene mit Leuchtlinie (gebacken gedämpft, live pulsierend)
+          const ang = m.angle || 0;
+          g.save();
+          g.translate(m.x, m.y);
+          g.rotate(ang);
+          g.fillStyle = rgba(L.ob.shadow, 0.5);
+          g.fillRect(-m.len / 2, -9, m.len, 18);
+          g.strokeStyle = rgba(P.vein, 0.65);
+          g.lineWidth = 3;
+          g.beginPath();
+          g.moveTo(-m.len / 2, 0);
+          g.lineTo(m.len / 2, 0);
+          g.stroke();
+          g.strokeStyle = rgba(F.light, 0.4);
+          g.lineWidth = 1.5;
+          g.strokeRect(-m.len / 2, -9, m.len, 18);
+          g.restore();
+          break;
+        }
+        default: break; // spot, rest, whirl, echo: unsichtbare Kennungen
+      }
+    }
+    for (const d of sc.decoData) {
+      switch (d.kind) {
+        case 'portal': { // Portalring (B5): Silberring mit Runenpunkten; Schein live
+          g.lineWidth = 10;
+          g.strokeStyle = rgba(L.ob.shadow, 0.6);
+          g.beginPath();
+          g.arc(d.x, d.y, d.r, 0, TAU);
+          g.stroke();
+          g.lineWidth = 3;
+          g.strokeStyle = rgba(P.core, 0.55);
+          g.stroke();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * TAU;
+            g.fillStyle = rgba(P.core, 0.6);
+            g.beginPath();
+            g.arc(d.x + Math.cos(a) * (d.r - 10), d.y + Math.sin(a) * (d.r - 10), 2.5, 0, TAU);
+            g.fill();
+          }
+          break;
+        }
+        case 'fall': { // Wasserfall (B2) an der Wand: Fels nass, Becken darunter ist Wasser (Gelände); Bänder live
+          const grd = g.createLinearGradient(0, d.y - d.h / 2, 0, d.y + d.h / 2);
+          grd.addColorStop(0, rgba(L.water.deep, 0.9));
+          grd.addColorStop(1, rgba(L.water.mid, 0.5));
+          g.fillStyle = grd;
+          g.fillRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h);
+          break;
+        }
+        case 'ruin': { // Ruinenrest (B2): Mauerstumpf, flach (Deko, begehbar)
+          const rr = rng(hashStr(d.id || 'ruin' + d.x));
+          g.strokeStyle = rgba(L.ob.slabEdge, 0.5);
+          g.lineWidth = 10;
+          g.beginPath();
+          g.moveTo(d.x - d.r, d.y + (rr() - 0.5) * 20);
+          g.lineTo(d.x + (rr() - 0.5) * 30, d.y - d.r * 0.6);
+          g.lineTo(d.x + d.r * 0.8, d.y + (rr() - 0.5) * 30);
+          g.stroke();
+          g.strokeStyle = rgba(L.ob.outline, 0.5);
+          g.lineWidth = 2;
+          g.stroke();
+          break;
+        }
+        case 'runestone': { // Runenstein (B3): flacher Stein mit Leitform, fahl
+          g.fillStyle = rgba(L.ob.rockSide, 0.9);
+          g.beginPath();
+          g.ellipse(d.x, d.y, d.r, d.r * 0.8, 0.3, 0, TAU);
+          g.fill();
+          g.strokeStyle = rgba(P.core, 0.5);
+          g.lineWidth = 2;
+          RUNES[sc.zoneId] && RUNES[sc.zoneId](g, d.x, d.y, d.r * 0.55);
+          break;
+        }
+        case 'scorch': { // Brandfleck (B4) unter Spulen: dunkel, feiner Cyan-Saum
+          const gr = g.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+          gr.addColorStop(0, rgba(L.ob.shadow, 0.6));
+          gr.addColorStop(0.8, rgba(L.ob.shadow, 0.2));
+          gr.addColorStop(1, rgba(L.ob.shadow, 0));
+          g.fillStyle = gr;
+          g.fillRect(d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+          break;
+        }
+        case 'moon': { // Mondfleck (B5): blasser Silberschein am Boden
+          G.drawKit.groundGlow(g, d.x, d.y, d.r, P.vein, 0.14);
+          break;
+        }
+        default: break;
+      }
+    }
+  }
+
+  // Gebackener Boden (statische Ebene): Boden, Stimmung, Esse, Markierungen/Deko, Rand-Deko, Runen.
+  // EIN geteiltes Bild für die gerade gezeichnete Szene; neu nur beim Raumwechsel – nie bei Geländeänderungen.
+  const bake = { c: null, owner: null };
   function bakeGround(sc) {
     const W = sc.w, H = sc.h;
     if (!bake.c || bake.c.width !== W || bake.c.height !== H) bake.c = canvas(W, H);
     const g = bake.c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, W, H);
-    const tile = sc.floorTile;
-    for (let y = 0; y < H; y += tile.height) {
-      for (let x = 0; x < W; x += tile.width) g.drawImage(tile, x, y);
-    }
+    paintFloor(g, sc);
+    paintMarks(g, sc);
     g.drawImage(sc.mood, 0, 0, W, H);
     for (let i = 0; i < sc.forges.length; i++) {
       const f = sc.forges[i];
@@ -907,21 +1643,13 @@
     for (let i = 0; i < sc.deco.length; i++) {
       const d = sc.deco[i];
       const set = D[d.kind];
+      if (!set || !set.length) continue;
       const s = set[d.v % set.length];
       g.drawImage(s, d.x - s.width / 2, d.y - s.height / 2);
     }
     for (let i = 0; i < sc.runes.length; i++) g.drawImage(sc.runeSprite, sc.runes[i].x - 66, sc.runes[i].y - 66);
-    // ruhiges Bodenlicht der Kohlebecken (groß, daher gebacken; der Glutkern pulsiert weiter live)
-    const O = G.obstacles;
-    const L = sc.zone.look;
-    if (O.room) {
-      for (let k = 0; k < O.count; k++) {
-        if (O.alive[k] && O.def[k].kind === 'brazier') G.drawKit.groundGlow(g, O.cx[k], O.cy[k], L.brazierLight.r, sc.zone.palette.core, L.brazierLight.alpha);
-      }
-    }
     bake.owner = sc;
-    bake.style = floorStyle;
-    bake.version = O.room ? O.version : -1;
+    stats.bakes++;
   }
 
   class RoomScene {
@@ -929,6 +1657,7 @@
       this.zone = zone;
       this.room = room;
       this.zoneId = zoneId;
+      if (cache.zoneId !== zoneId) cacheReset(zoneId); // Bereichswechsel: Bilder des alten Bereichs freigeben
       this.w = room.w;
       this.h = room.h;
       this.margin = zone.wall.thickness + 24;
@@ -940,7 +1669,7 @@
       const kinds = G.terrainKinds;
       // Hindernisse in Weltkoordinaten (für G.obstacles: Ausgangszustand, Kennung, Art). Polygone einmal geglättet
       // (G.terrain.smooth – einzige Stelle), pts = flache Liste relativ zur Mitte, pts2 = dieselben Punkte als Paare (Zeichnen)
-      this.obstacles = room.obstacles.map((o) => {
+      const toWorld = (o) => {
         const base = { id: o.id || null, kind: o.kind, block: (kinds[o.kind] || kinds.pillar).block, shape: o.shape, x: o.x + ox, y: o.y + oy };
         if (o.shape === 'rect') { base.w = o.w; base.h = o.h; }
         else if (o.shape === 'poly') {
@@ -949,25 +1678,52 @@
           base.pts = sm.flatMap((p) => p);
         } else base.r = o.r;
         return base;
+      };
+      this.obstacles = room.obstacles.map(toWorld);
+      // Markierungen (ohne Kollision): Kennungen für T4; `becomes` = Gelände-Art, in die T4 sie verwandeln kann
+      this.marks = (room.marks || []).map((m) => {
+        const w = toWorld(m);
+        w.block = 'none';
+        w.becomes = m.becomes || null;
+        w.angle = m.angle ? (m.angle * Math.PI) / 180 : 0;
+        w.len = m.len || 0;
+        return w;
       });
-      this.decoData = (room.deco || []).map((d) => ({ kind: d.kind, x: d.x + ox, y: d.y + oy, r: d.r }));
+      this._markDefs = new Map();
+      for (const m of this.marks) {
+        if (!m.becomes) continue;
+        const d = { id: m.id, kind: m.becomes, block: kinds[m.becomes].block, shape: m.shape, x: m.x, y: m.y };
+        if (m.shape === 'poly') { d.pts = m.pts; d.pts2 = m.pts2; } else if (m.shape === 'rect') { d.w = m.w; d.h = m.h; } else d.r = m.r;
+        this._markDefs.set(m.id, Object.freeze(d));
+      }
+      this.decoData = (room.deco || []).map((d) => ({ id: d.id || null, kind: d.kind, x: d.x + ox, y: d.y + oy, r: d.r, w: d.w, h: d.h }));
       this.runes = room.runes.map(([x, y]) => ({ x: x + ox, y: y + oy }));
       this.shafts = room.shafts.map(([x, y, a], i) => ({ x: x + ox, y: y + oy, a, phase: i * 1.7 }));
       this.rim = room.rim || 0; // runder Arenarand (Bossarena)
       const seed = hashStr(zoneId + ':' + room.id);
       const rnd = rng(seed);
       const L = zone.look;
-      this._style = floorStyle;
-      this.floorTile = floorTile(zone, zoneId);
+      this.plates = floorPlates(this.w, this.h, L.floor, rng(seed ^ 0x9e3779b9));
       this.runeSprite = this._runeSprite();
       this.mood = moodLayer(this, L, rnd);
       this.edge = edgeStrips(this, L, rnd);
       this.decoSprites = decoSprites(L, rnd);
       this.deco = scatterDeco(this, L, rnd);
       this.forges = this.decoData.filter((d) => d.kind === 'forge').map((d) => ({ x: d.x, y: d.y, s: forgeSprite(d, L, zone.palette) }));
-      // Bilder je Platz in G.obstacles (gleiche Reihenfolge wie this.obstacles); Laufzeit-Änderungen über _sync
-      this.sprites = this.obstacles.map((o) => spriteFor(o, zone, zoneId));
-      this._spriteDef = this.obstacles.slice();
+      this.falls = this.decoData.filter((d) => d.kind === 'fall');
+      this.portals = this.decoData.filter((d) => d.kind === 'portal');
+      this.conduits = this.marks.filter((m) => m.kind === 'conduit');
+      this.fallSprite = this.falls.length ? fallStreaks(L) : null;
+      this.caustic = L.causticPool ? causticPool(L, rnd) : null;
+      // Bilder je Platz in G.obstacles (Plätze wie this.obstacles, dazu Laufzeit-Einträge); Ausgangszustand und Markierungen vorwärmen
+      this.sprites = new Array(MAXK).fill(null);
+      this._spriteDef = new Array(MAXK).fill(null);
+      this._trench = new Uint8Array(MAXK);  // Grabenart je Platz (TR_*)
+      this._extra = new Uint8Array(MAXK);   // Live-Zusatz je Platz (EX_*)
+      this._phase = new Float32Array(MAXK);
+      for (let k = 0; k < MAXK; k++) this._phase[k] = k * 1.7;
+      for (const o of this.obstacles) spriteOf(o, zone, zoneId);
+      for (const d of this._markDefs.values()) spriteOf(d, zone, zoneId);
       this._version = -1;
       this.theme = {
         background: zone.palette.background,
@@ -979,9 +1735,13 @@
       };
     }
 
+    // Fertige Gelände-Definition einer Markierung (für G.obstacles.add, T4); null = unbekannt oder ohne `becomes`
+    markDef(id) {
+      return this._markDefs.get(id) || null;
+    }
+
     // Bodenrune als eingelassene Platte (einmal gemalt)
     _runeSprite() {
-      const P = this.zone.palette;
       const L = this.zone.look;
       const rune = RUNES[this.zoneId];
       const c = canvas(132, 132);
@@ -1004,23 +1764,27 @@
         g.lineCap = 'round';
         rune(g, 66, 66, 34);
       }
-      void P;
       return c;
     }
 
-    // Abgleich mit G.obstacles nach Laufzeit-Änderungen (T4): Bilder nur für neue Einträge bauen (Ereignis, nicht je Bild)
+    // Abgleich mit G.obstacles nach Laufzeit-Änderungen (Ereignis, nicht je Bild): Bild je Platz aus dem Cache, Art merken
     _sync(O) {
       this._version = O.version;
-      for (let k = 0; k < O.count; k++) {
-        const d = O.alive[k] ? O.def[k] : null;
-        if (d && this._spriteDef[k] !== d) {
-          if (d.shape === 'poly' && !d.pts2) { // Laufzeit-Eintrag ohne Paare: aus der flachen Liste
-            d.pts2 = [];
-            for (let i = 0; i < d.pts.length; i += 2) d.pts2.push([d.pts[i], d.pts[i + 1]]);
-          }
-          this.sprites[k] = spriteFor(d, this.zone, this.zoneId);
-          this._spriteDef[k] = d;
+      const kinds = G.terrainKinds;
+      for (let k = 0; k < MAXK; k++) {
+        const d = k < O.count && O.alive[k] ? O.def[k] : null;
+        if (!d) {
+          this.sprites[k] = null;
+          this._spriteDef[k] = null;
+          continue;
         }
+        if (this._spriteDef[k] === d) continue;
+        this.sprites[k] = spriteOf(d, this.zone, this.zoneId);
+        this._spriteDef[k] = d;
+        const kind = d.kind;
+        this._trench[k] = kind === 'lava' ? TR_LAVA : kind === 'water' ? TR_WATER : kind === 'chasm' ? TR_CHASM :
+          (kinds[kind] && kinds[kind].block === 'trench' ? TR_LAVA : TR_NONE);
+        this._extra[k] = kind === 'brazier' ? EX_BRAZIER : kind === 'coil' ? EX_COIL : kind === 'lantern' ? EX_LANTERN : EX_NONE;
       }
     }
 
@@ -1036,13 +1800,8 @@
       const O = G.obstacles;
       const W = this.w;
       const H = this.h;
-      if (this._style !== floorStyle) { // Wahl Weg A/B (nur bis zur Entscheidung des Nutzers)
-        this._style = floorStyle;
-        this.floorTile = floorTile(z, this.zoneId);
-      }
       if (O.room && O.version !== this._version) this._sync(O);
-      if (bake.owner !== this || bake.style !== floorStyle || (O.room && bake.version !== O.version)) bakeGround(this); // Ereignis: Raum, Stil, Gelände
-      // Boden: gebackenes Bild, nur der sichtbare Ausschnitt (auf das Spielfeld beschnitten)
+      if (bake.owner !== this) bakeGround(this); // nur beim Raumwechsel
       const x0 = Math.max(0, camX);
       const y0 = Math.max(0, camY);
       const x1 = Math.min(W, camX + viewW);
@@ -1050,56 +1809,83 @@
       if (x1 > x0 && y1 > y0) {
         const bw = x1 - x0, bh = y1 - y0;
         ctx.drawImage(bake.c, x0, y0, bw, bh, x0, y0, bw, bh);
-        // Glut der Esse (Bossarena), Arenarand – animiert, über dem gebackenen Boden
-        for (let i = 0; i < this.forges.length; i++) {
+        for (let i = 0; i < this.forges.length; i++) { // Glut der Esse (Bossarena B1)
           const f = this.forges[i];
           if (!this._visible(f.x, f.y, f.s.r, camX, camY, viewW, viewH)) continue;
           const fp = 0.5 + 0.5 * Math.sin(t * TAU * z.glow.hz);
           kit.groundGlow(ctx, f.x, f.y, f.s.r * 1.1, P.vein, 0.22 * (0.85 + 0.15 * fp));
           kit.groundGlow(ctx, f.x, f.y, 70, P.core, 0.3 + 0.08 * fp);
         }
+        if (this.caustic) this._caustics(ctx, t, camX, camY, viewW, viewH);
+        if (this.conduits.length) this._conduits(ctx, t, camX, camY, viewW, viewH, P);
         if (this.rim) this._rim(ctx, t, P);
       }
 
-      // Gelände und Hindernisse aus G.obstacles (Lage = aktuelle Mitte; T4 kann verschieben/entfernen/hinzufügen)
+      const n = O.room ? O.count : 0;
+      // 1) Licht der Kohlebecken/Spulen am Boden (unter Gräben und Hindernissen; Sichtprüfung mit dem Lichtradius)
+      const bl = L.brazierLight;
+      if (bl) {
+        for (let k = 0; k < n; k++) {
+          const ex = this._extra[k];
+          if (!O.alive[k] || (ex !== EX_BRAZIER && ex !== EX_COIL)) continue;
+          if (!this._visible(O.cx[k], O.cy[k], bl.r, camX, camY, viewW, viewH)) continue;
+          kit.groundGlow(ctx, O.cx[k], O.cy[k], bl.r, bl.color || P.core, bl.alpha);
+        }
+      }
+      // 2) Gräben, 3) Feste (aktuelle Lage aus G.obstacles)
       const glow = z.glow;
       const gp = 0.5 + 0.5 * Math.sin(t * TAU * glow.hz);
       const core = glow.coreAlpha[0] + (glow.coreAlpha[1] - glow.coreAlpha[0]) * gp;
-      const V = L.lava;
-      const n = O.room ? O.count : 0;
-      for (let pass = 0; pass < 2; pass++) { // erst Gräben (Boden), dann Feste
+      for (let pass = 0; pass < 2; pass++) {
         for (let k = 0; k < n; k++) {
           if (!O.alive[k]) continue;
+          const tr = this._trench[k];
+          if ((pass === 0) !== (tr !== TR_NONE)) continue;
           const s = this.sprites[k];
-          const d = O.def[k];
-          const lava = d.kind === 'lava';
-          if ((pass === 0) !== lava) continue;
           const ox = O.cx[k], oy = O.cy[k];
           const r = Math.max(O.a[k], O.b[k]);
           if (!this._visible(ox, oy, r + 120, camX, camY, viewW, viewH)) continue;
-          if (d.kind === 'corner') {
+          if (O.def[k].kind === 'corner') {
             this._corner(ctx, ox, oy, O.a[k], L);
             continue;
           }
           if (!s) continue;
-          if (lava) {
-            const lp = 0.5 + 0.5 * Math.sin(t * TAU * V.glowHz + s.phase);
-            const ga = V.glowAlpha[0] + (V.glowAlpha[1] - V.glowAlpha[0]) * lp;
-            ctx.globalAlpha = ga;
+          const ph = this._phase[k];
+          if (tr === TR_LAVA) {
+            const V = L.lava;
+            const lp = 0.5 + 0.5 * Math.sin(t * TAU * V.glowHz + ph);
+            ctx.globalAlpha = V.glowAlpha[0] + (V.glowAlpha[1] - V.glowAlpha[0]) * lp;
             ctx.drawImage(s.glow, ox - s.gx, oy - s.gy, s.glow.width * MOOD, s.glow.height * MOOD);
             ctx.globalAlpha = 1;
             ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
-            const hp = 0.5 + 0.5 * Math.sin(t * TAU * V.hz + s.phase);
-            const flick = 0.04 * Math.sin(t * TAU * 0.7 + s.phase * 2) + 0.04 * Math.sin(t * TAU * 1.1 + s.phase);
+            const hp = 0.5 + 0.5 * Math.sin(t * TAU * V.hz + ph);
+            const flick = 0.04 * Math.sin(t * TAU * 0.7 + ph * 2) + 0.04 * Math.sin(t * TAU * 1.1 + ph);
             ctx.globalAlpha = Math.max(0, Math.min(1, V.hotAlpha[0] + (V.hotAlpha[1] - V.hotAlpha[0]) * hp + flick));
             ctx.drawImage(s.hot, ox - s.ox, oy - s.oy);
             ctx.globalAlpha = 1;
-            continue;
+          } else if (tr === TR_WATER) {
+            const V = L.water || DEF_WATER;
+            ctx.globalAlpha = V.glowAlpha;
+            ctx.drawImage(s.glow, ox - s.gx, oy - s.gy, s.glow.width * MOOD, s.glow.height * MOOD);
+            ctx.globalAlpha = 1;
+            ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
+            const cp = 0.5 + 0.5 * Math.sin(t * TAU * V.hz + ph);
+            ctx.globalAlpha = V.causticAlpha * cp;
+            ctx.drawImage(s.hot, ox - s.ox, oy - s.oy);
+            ctx.globalAlpha = V.causticAlpha * (1 - cp);
+            ctx.drawImage(s.alt, ox - s.ox, oy - s.oy);
+            ctx.globalAlpha = 1;
+          } else if (tr === TR_CHASM) {
+            ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
+          } else {
+            ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
+            const ex = this._extra[k];
+            if (ex === EX_BRAZIER) kit.groundGlow(ctx, ox, oy, O.a[k], P.core, core); // Glutkern (≤ 0,58, rosa)
+            else if (ex === EX_COIL) this._coil(ctx, k, ox, oy, O.a[k], t, P, L);
           }
-          ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
-          if (d.kind === 'brazier') kit.groundGlow(ctx, ox, oy, O.a[k] * 1.0, P.core, core); // Glutkern (≤ 0,58, rosa)
         }
       }
+      for (let i = 0; i < this.falls.length; i++) this._fall(ctx, this.falls[i], t, camX, camY, viewW, viewH, L);
 
       // Lichtstrahlen von oben (flackern leicht)
       const Li = z.light;
@@ -1124,10 +1910,122 @@
         if (ex + ew < camX || ex > camX + viewW || ey + eh < camY || ey > camY + viewH) continue;
         ctx.drawImage(e.c, ex, ey);
       }
-      // ganz außen: Hintergrund hinter der Felsmasse (Ecken der Seitenstreifen)
     }
 
-    // Runder Arenarand der Bossarena: dunkler Unterstrich, Glutband, rosa Innenlinie (Phase 2 später heller, ≤ 0,7)
+    // Nach der Abdunklung (B5; über world.renderLit): Laternen- und Portallicht additiv, Mondsilber-Kontur fester Hindernisse
+    renderLit(ctx, camX, camY, viewW, viewH, t) {
+      const L = this.zone.look;
+      const P = this.zone.palette;
+      const O = G.obstacles;
+      const kit = G.drawKit;
+      const n = O.room ? O.count : 0;
+      const ll = L.lanternLight;
+      for (let k = 0; k < n; k++) {
+        if (!O.alive[k]) continue;
+        const ox = O.cx[k], oy = O.cy[k];
+        if (ll && this._extra[k] === EX_LANTERN && this._visible(ox, oy, ll.r, camX, camY, viewW, viewH)) {
+          const f = 1 + 0.06 * Math.sin(t * TAU * ll.hz + this._phase[k]);
+          kit.light(ctx, ox, oy, ll.r, ll.color, ll.alpha * f);
+          kit.groundGlow(ctx, ox - 1.5, oy - 2.5, 9, ll.core, 0.75);
+        }
+        const s = this.sprites[k];
+        if (s && s.lit && this._visible(ox, oy, Math.max(O.a[k], O.b[k]) + 30, camX, camY, viewW, viewH)) ctx.drawImage(s.lit, ox - s.ox, oy - s.oy);
+      }
+      for (let i = 0; i < this.portals.length; i++) {
+        const d = this.portals[i];
+        if (!this._visible(d.x, d.y, d.r * 1.6, camX, camY, viewW, viewH)) continue;
+        const p = 0.5 + 0.5 * Math.sin(t * TAU * 0.4 + i * 2);
+        kit.light(ctx, d.x, d.y, d.r * 1.5, P.core, 0.10 + 0.04 * p);
+      }
+    }
+
+    // B2: Kaustik unter den Lichtstrahlen (vorgerenderte Scheibe, zwei Lagen überblendet, langsam treibend)
+    _caustics(ctx, t, vx, vy, vw, vh) {
+      const c = this.caustic;
+      const A = this.zone.look.causticPool;
+      for (let i = 0; i < this.shafts.length; i++) {
+        const sh = this.shafts[i];
+        const r = c.width / 2;
+        if (!this._visible(sh.x, sh.y, r + 20, vx, vy, vw, vh)) continue;
+        const p = 0.5 + 0.5 * Math.sin(t * TAU * A.hz + sh.phase);
+        const dx = Math.sin(t * 0.21 + sh.phase) * 14, dy = Math.cos(t * 0.17 + sh.phase) * 10;
+        ctx.globalAlpha = A.alpha * p;
+        ctx.drawImage(c, sh.x - r + dx, sh.y - r + dy);
+        ctx.globalAlpha = A.alpha * (1 - p);
+        ctx.drawImage(c, sh.x + r - dy, sh.y - r + dx, -c.width, c.height);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // B4: Leitbahnen pulsieren ruhig; bei „Blitze“ an läuft gelegentlich ein Funke ≤ 0,15 s die Bahn entlang
+    _conduits(ctx, t, vx, vy, vw, vh, P) {
+      const kit = G.drawKit;
+      const B = this.zone.look.bolt;
+      for (let i = 0; i < this.conduits.length; i++) {
+        const m = this.conduits[i];
+        if (!this._visible(m.x, m.y, m.len / 2 + 20, vx, vy, vw, vh)) continue;
+        if (!flashes || !B) continue;
+        const per = B.every + i * 0.7;
+        const ft = (t + i * 1.3) % per;
+        if (ft > FLASH) continue;
+        const u = ft / FLASH;
+        const c = Math.cos(m.angle), s = Math.sin(m.angle);
+        const px = m.x + c * (u - 0.5) * m.len, py = m.y + s * (u - 0.5) * m.len;
+        kit.groundGlow(ctx, px, py, 26, B.spark, B.alpha);
+      }
+    }
+
+    // B4: Spule – Leuchtkern pulsiert ≤ 1,2 Hz; Aufblitzen ≤ 0,15 s mit Funkenbogen zur Nachbarspule (nur mit „Blitze“ an)
+    _coil(ctx, k, x, y, r, t, P, L) {
+      const kit = G.drawKit;
+      const ph = this._phase[k];
+      const pulse = 0.5 + 0.5 * Math.sin(t * TAU * this.zone.glow.hz + ph);
+      kit.groundGlow(ctx, x - 3, y - 4, r * 0.55, P.core, 0.35 + 0.15 * pulse);
+      const B = L.bolt;
+      if (!flashes || !B) return;
+      const per = B.every + (k % 5) * 0.9;
+      const ft = (t + ph) % per;
+      if (ft > FLASH) return;
+      const a = B.alpha * (1 - ft / FLASH);
+      kit.groundGlow(ctx, x - 3, y - 4, r * 1.6, B.flash, a);
+      // Bogen zur nächsten lebenden Spule (Zickzack aus festen Anteilen, keine Allokation)
+      const O = G.obstacles;
+      let best = -1, bd = 1e12;
+      for (let j = 0; j < O.count; j++) {
+        if (j === k || !O.alive[j] || this._extra[j] !== EX_COIL) continue;
+        const d = (O.cx[j] - x) ** 2 + (O.cy[j] - y) ** 2;
+        if (d < bd) { bd = d; best = j; }
+      }
+      if (best < 0 || bd > 700 * 700) return;
+      const tx = O.cx[best], ty = O.cy[best];
+      const nx = -(ty - y), ny = tx - x;
+      const nl = Math.sqrt(nx * nx + ny * ny) || 1;
+      ctx.strokeStyle = rgba(B.spark, Math.min(0.5, a * 2));
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let i = 1; i < 8; i++) {
+        const u = i / 8;
+        const j = (((i * 7 + k * 3 + Math.floor(t / per)) % 5) - 2) * 9;
+        ctx.lineTo(x + (tx - x) * u + (nx / nl) * j, y + (ty - y) * u + (ny / nl) * j);
+      }
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+    }
+
+    // B2: Wasserfall-Bänder (vorgerenderte Streifen, nach unten laufend; Quellausschnitt wandert)
+    _fall(ctx, d, t, vx, vy, vw, vh, L) {
+      if (!this._visible(d.x, d.y, Math.max(d.w, d.h), vx, vy, vw, vh)) return;
+      const s = this.fallSprite;
+      const sh = s.height / 2;
+      const off = (t * L.fall.speed) % sh;
+      ctx.globalAlpha = L.fall.alpha;
+      ctx.drawImage(s, 0, sh - off, s.width, Math.min(d.h, sh), d.x - d.w / 2, d.y - d.h / 2, d.w, Math.min(d.h, sh));
+      ctx.globalAlpha = 1;
+      G.drawKit.groundGlow(ctx, d.x, d.y + d.h / 2, d.w * 0.7, L.water.caustic, 0.12); // Gischt unten
+    }
+
+    // Runder Arenarand der Bossarena: dunkler Unterstrich, Akzentband, helle Innenlinie (Phase 2 später heller, ≤ 0,7)
     _rim(ctx, t, P) {
       const cx = this.w / 2, cy = this.h / 2, r = this.rim;
       const p = 0.5 + 0.5 * Math.sin(t * TAU * 0.6);
@@ -1180,30 +2078,72 @@
       ctx.stroke();
       ctx.restore();
     }
+
+    // Speicher der Szene (Byte): gebackenes Bild (falls diese Szene es hält), eigene Bilder, Cache des Bereichs. Nur Messung/Test.
+    memoryBytes() {
+      let b = 0;
+      const px = (c) => (c ? c.width * c.height * 4 : 0);
+      if (bake.owner === this) b += px(bake.c);
+      b += px(this.mood) + px(this.runeSprite) + px(this.fallSprite) + px(this.caustic);
+      for (const e of this.edge) b += px(e.c);
+      for (const k of Object.keys(this.decoSprites)) for (const c of this.decoSprites[k]) b += px(c);
+      for (const f of this.forges) b += px(f.s.c);
+      return { scene: b, cache: cache.bytes, total: b + cache.bytes };
+    }
   }
 
-  // Weg A/B wählen (bis zur Entscheidung des Nutzers): lädt die Bodenbilder aller Bereiche mit Textur, danach zeichnen die
-  // Szenen beim nächsten Bild mit dem neuen Boden
-  function setFloorStyle(style) {
-    floorStyle = style === 'texture' ? 'texture' : 'painted';
-    if (floorStyle !== 'texture') return Promise.resolve(floorStyle);
-    const waits = [];
-    for (const id of Object.keys(G.towerRooms || {})) {
-      const T = G.towerRooms[id].look && G.towerRooms[id].look.texture;
-      if (!T) continue;
-      const img = loadTexture(T.src);
-      tiles.delete(id + ':texture');
-      if (!img.complete) waits.push(new Promise((res) => { img.onload = img.onerror = res; }));
+  // B2: Wasserfall-Streifen (doppelt hoch für nahtloses Laufen)
+  function fallStreaks(L) {
+    const w = 64, h = 512;
+    const c = canvas(w, h);
+    const g = c.getContext('2d');
+    const rnd = rng(77);
+    for (let k = 0; k < 40; k++) {
+      const x = rnd() * w, y = rnd() * (h / 2), len = 30 + rnd() * 90;
+      for (const yy of [y, y + h / 2]) {
+        const gr = g.createLinearGradient(0, yy, 0, yy + len);
+        gr.addColorStop(0, rgba(L.water.caustic, 0));
+        gr.addColorStop(0.5, rgba(L.water.caustic, 0.55));
+        gr.addColorStop(1, rgba(L.water.caustic, 0));
+        g.fillStyle = gr;
+        g.fillRect(x, yy, 1.5 + rnd() * 2, len);
+      }
     }
-    return Promise.all(waits).then(() => floorStyle);
+    return c;
+  }
+  // B2: Kaustik-Scheibe (weich ausgeblendet)
+  function causticPool(L, rnd) {
+    const A = L.causticPool;
+    const d = A.r * 2;
+    const c = canvas(d, d);
+    const g = c.getContext('2d');
+    g.strokeStyle = rgba(L.water.caustic, 0.8);
+    g.lineJoin = 'round';
+    for (let k = 0; k < 90; k++) {
+      const a = rnd() * TAU, r = Math.sqrt(rnd()) * A.r * 0.95;
+      g.lineWidth = 0.8 + rnd() * 1.4;
+      polyPath(g, blobPoints(rnd, 8 + rnd() * 14, 6, 0.4), A.r + Math.cos(a) * r, A.r + Math.sin(a) * r);
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'destination-in';
+    const gr = g.createRadialGradient(A.r, A.r, 0, A.r, A.r, A.r);
+    gr.addColorStop(0, 'rgba(0,0,0,1)');
+    gr.addColorStop(0.6, 'rgba(0,0,0,0.6)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, d, d);
+    return c;
   }
 
   G.RoomScene = RoomScene;
-  // Beim Verlassen des Turms: gebackenes Bild und Szene freigeben (Ereignis)
+  // Beim Verlassen des Turms: gebackenes Bild und Cache freigeben (Ereignis)
   function release() {
     bake.owner = null;
-    bake.version = -1;
     if (bake.c) { bake.c.width = 1; bake.c.height = 1; }
+    cacheReset('');
   }
-  G.roomPainter = Object.freeze({ RUNES, TILE, setFloorStyle, release, get floorStyle() { return floorStyle; } });
+  function setFlashes(on) {
+    flashes = !!on;
+  }
+  G.roomPainter = Object.freeze({ RUNES, setFlashes, release, stats, get flashes() { return flashes; } });
 })();

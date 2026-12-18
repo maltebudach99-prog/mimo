@@ -8,8 +8,16 @@
  *   glow      Leuchten der Glut (Kohlebecken, Esse): coreAlpha = [min, max], hz
  *   particles Partikel-Vorlagen { kind, count, colors }
  *   tint      Farbstich über der Szene (rgba-Text), vignette = Stärke des Randdunkels (0–1)
- *   look      Raum-Look (T2 Teil 2): stone (Weg B), texture (Weg A), lava, ob (Hindernisse), brazierLight, edge (Felskante),
- *             deco (Rand-Deko, Randband band px, Auslauf bis fade px, density), mood (Stimmungsebene), rune/runeAlpha
+ *   look      Raum-Look (ein Maler für alle Bereiche, js/world/roomPainter.js; Boden per Code gemalt, keine Bilddateien):
+ *             floor  Platten: split 'free' (Steinplatten) | 'axis' (Fliesen/Gitter), big/small = Plattengröße Mitte/Rand (px),
+ *                    band = Randband (px) und curve = Verlauf Mitte → Rand, chips = Anteil Ecksplitter am Rand, round = Eckenrundung,
+ *                    colors (4), vary = Helligkeitsschwankung je Platte, joint/jointWidth [Mitte, Rand], calm = Fugen in der Mitte
+ *                    abschwächen (0–1), light/shadow + bevel [Mitte, Rand] = Kantenlicht oben/-schatten unten, mottle = Flecken,
+ *                    cracks = Anteil Platten mit feinem Riss, accent = Fugen-Akzent { kind 'vein'|'moss'|'wet'|'line'|'silver', … },
+ *                    optional grate (Gitterstege) und rivet (Niete)
+ *             lava / water / chasm  Gräben (Farben, Puls, Schein); ob (Hindernisse: Oberseite ≥ 15 Y-Punkte über dem Boden);
+ *             brazierLight (Licht der Becken/Spulen), lanternLight + litOutline (B5, nach der Abdunklung), bolt (B4 Aufblitzen),
+ *             fall/causticPool/grill (B2), edge (Felskante), deco (Rand-Deko: band, fade, density, cornerPile), mood, rune/runeAlpha
  *   rooms     3 normale Raumvarianten (die Ebene wählt eine davon)
  *   bossArena Raum für Boss-Ebenen (gleiches Format wie ein Raum)
  *
@@ -18,6 +26,7 @@
  *         shafts: [[x, y, winkelGrad], …]   Lichtstrahlen (2–4)
  *         runes:  [[x, y], …]               Bodenrunen (3–4, nie auf Lava)
  *         obstacles: [ … ]                  Hindernisse und Gräben
+ *         marks: [ … ]                      Markierungen ohne Kollision mit Kennung (optional, für T4-Bosse)
  *         deco: [ … ]                       flache Deko ohne Kollision (optional)
  *         rim: r }                          runder Arenarand um die Mitte (optional, Bossarena)
  *   Alle x/y sind relativ zur Raummitte (0,0 = Mitte; der Raum reicht von −w/2 … +w/2).
@@ -29,13 +38,19 @@
  *   kind (Eigenschaften je Art in js/data/terrain.js):
  *     fest (blockiert auch Geschosse = Deckung): brazier (Kohlebecken), pillar (Basaltsäule), slab (Wandstück),
  *       anvil (Amboss), rock (Fels, Polygon, smooth 1), corner (gerundeter Eckblock der Bossarena)
- *     Graben (blockiert nur das Laufen, Geschosse fliegen darüber): lava (Lavagraben, Polygon, smooth 2)
- *   deco: { kind: 'forge', x, y, r } = Esse der Bossarena. Rand-Deko (Geröll, Brocken, Flechten) erzeugt der Maler selbst.
+ *     fest auch: coil (B4 Spule, Kreis), lantern (B5 Laterne, Kreis), root (B3 Wurzelwall, Polygon), throne (B5 Thron, Rechteck)
+ *     Graben (blockiert nur das Laufen, Geschosse fliegen darüber): lava (Lavagraben, Polygon, smooth 2), water (Wasser), chasm (Abgrund)
+ *   marks (Kennung, keine Kollision; gleiche Formen wie Hindernisse): kind 'tide' (Gezeitenfläche, becomes 'water'), 'island' /
+ *     'platform' (erhöhte Fläche), 'rift' (Spalte, Rechteck, becomes 'chasm'), 'conduit' (Leitbahn: x, y, len, angle in Grad),
+ *     'spot' / 'rest' / 'whirl' / 'echo' (unsichtbare Stellen für Boss-Logik). Mit becomes: scene.markDef(id) → G.obstacles.add.
+ *   deco (mit id): forge (Esse), portal (Portalring r), fall (Wasserfall w/h an der Wand), ruin (Mauerstumpf r), runestone (r),
+ *     scorch (Brandfleck r), moon (Mondfleck r). Rand-Deko (Geröll, Brocken, Flechten) erzeugt der Maler selbst.
  *
- * Regeln: Kreis r 160 um start frei (auch von Lava); Durchgänge ≥ 180 px (Bossarena ≥ 240), auch zwischen Lava und
+ * Regeln: Kreis r 160 um start frei (auch von Gräben); Durchgänge ≥ 180 px (Bossarena ≥ 240), auch zwischen Graben und
  * Fels/Wand/Außenkante; jede freie Fläche vom Start aus erreichbar; Lava ≥ 60 und ≤ 300 px breit, ≤ 4 Stücke und
- * ≤ 12 % der Fläche, keine tiefen U-Buchten; Hindernisse ≥ 120 px von der Außenkante (außer corner);
- * höchstens 24 Einträge je Raum.
+ * ≤ 12 % der Fläche, keine tiefen U-Buchten; Wasser ≤ 6 Stücke und ≤ 30 % der Fläche (B2); Hindernisse ≥ 120 px von der
+ * Außenkante (außer corner); höchstens 24 Hindernisse, 16 Markierungen und 8 Deko je Raum; Kennungen je Raum eindeutig
+ * (über obstacles, marks und deco hinweg).
  * Gleiches Format für spätere Bereiche (B2–B10): einfach neuen Schlüssel ergänzen.
  * ========================================================================== */
 (function () {
@@ -66,37 +81,37 @@
     ],
     tint: 'rgba(138, 42, 94, 0.08)',
     vignette: 0.62,
-    // Raum-Look T2 Teil 2 (Werte art-director 17.12.2026, Farbton/Helligkeit nachgerechnet; Stilprobe B1, Weg A/B)
+    // Raum-Look (art-director 17./18.12.2026, Farbton/Helligkeit nachgerechnet; T2 Teil 3: Platten frei geteilt, Hindernisse ~12 % heller)
     look: {
-      // Weg B: Steinplatten per Code (Voronoi, Abstand spacing px), Fugen, Kantenlicht/-schatten
-      stone: {
-        colors: ['#2a2030', '#30252f', '#382c36', '#433641'], joint: '#120d13', jointWidth: 3,
-        light: '#5a4a58', shadow: '#0e090e', spacing: 120,
+      floor: {
+        split: 'free', big: 270, small: 75, band: 520, curve: 1.3, skew: 1.1, chips: 0.35, round: 0.28,
+        colors: ['#2a2030', '#30252f', '#382c36', '#433641'], vary: 0.06,
+        joint: '#120d13', jointWidth: [2, 4.5], calm: 0.6, light: '#5a4a58', shadow: '#0e090e', bevel: [0.35, 0.95],
+        mottle: 0.12, cracks: 0.18,
+        accent: { kind: 'vein', color: '#8a2a5e', core: '#e0a0c8', width: 3, alpha: 0.35, coreAlpha: 0.22, share: 0.07, edge: true },
       },
-      // Weg A: Bodenkachel als Bild (Herkunft assets/turm/HERKUNFT.md), im Code entsättigt (saturation), getönt (color: tint),
-      // abgedunkelt (multiply: level); contrast = Deckkraft der Kontrast-Überlagerung (overlay)
-      texture: { src: 'assets/turm/b1/boden.webp', tint: '#54445a', level: '#7a7a7a', contrast: 0.6 },
-      // Lava (Graben): einzige orange Fläche; hellster Punkt Y ≤ 47 % (15 Punkte unter dem Warnrand), Farbton ≥ 24°
+      // Lava (Graben): einzige orange Fläche; hellster Punkt Y 44,9 % (Kern 0,92 über mid, nachgemessen 18.12.2026 nach Stilblatt 15:
+      // 17,6 Punkte unter dem Warnrand) – hotAlpha nie über 0,92 (bei 1,0 wären es 47,1 %). Schein Magenta, sehr dezent (Wunsch Nutzer)
       lava: {
         core: '#b4661e', mid: '#8a4416', rim: '#4e1c10', crustColor: '#1a1012', crustEdge: '#3a2a30', crust: 8,
         hotAlpha: [0.80, 0.92], hz: 0.5, // Kern-Puls 0,5 Hz (+ Flimmern 0,7/1,1 Hz je ±4 %)
-        glow: '#8a2a5e', glowAlpha: [0.16, 0.24], glowHz: 0.8, glowR: 80, // Bodenschein Magenta, nie Orange
+        glow: '#8a2a5e', glowAlpha: [0.08, 0.12], glowHz: 0.8, glowR: 60,
       },
-      // Hindernisse: Oberseite ≥ 15 Y-Punkte über dem Boden, Kantenring, dunkle Kontur, Schatten (Stilblatt 13)
+      // Hindernisse: Oberseite ≥ 15 Y-Punkte über der hellsten Platte (23,2 %), Kantenring, dunkle Kontur, Schatten (Stilblatt 13)
       ob: {
-        pillarTop: '#6c5c6a', pillarSide: '#4a3e4a', pillarEdge: '#8a7a88', brazierRim: '#6c5c6a',
-        rockTop: '#685e6c', rockSide: '#463d4a', rockEdge: '#86798c',
-        slabTop: '#5a4e5c', slabSide: '#3a3040', slabEdge: '#7a6c7c',
-        anvil: '#6a6472', anvilEdge: '#8a8496', outline: '#0e090e', shadow: '#08040a',
+        pillarTop: '#796777', pillarSide: '#534553', pillarEdge: '#9b8998', brazierRim: '#796777',
+        rockTop: '#746979', rockSide: '#4e4453', rockEdge: '#96889d',
+        slabTop: '#6c5d6e', slabSide: '#403546', slabEdge: '#88798a',
+        anvil: '#777080', anvilEdge: '#9b94a8', outline: '#0e090e', shadow: '#08040a',
       },
-      brazierLight: { r: 260, alpha: 0.10 }, // Lichtinsel je Kohlebecken (rosa, Puls 1,2 Hz ±15 %)
+      brazierLight: { r: 260, alpha: 0.10 }, // Lichtinsel je Kohlebecken (rosa), live unter Gräben und Hindernissen
       // Rand: Felsmasse außen (jag = Zacken, inset = so weit darf sie ins Feld), Deko nur im Randband
       edge: { mass: '#1c151d', massEdge: '#3e3340', boulder: '#3e3340', boulderEdge: '#54445a', jag: 40, inset: 6 },
       deco: {
-        rubble: '#2c222c', boulder: '#3e3340', boulderEdge: '#54445a', ash: '#4a3a48', lichen: '#484a38',
-        band: 200, fade: 420, density: 9,
+        rubble: '#2c222c', boulder: '#3e3340', boulderEdge: '#5c4c60', ash: '#4a3a48', lichen: '#484a38',
+        band: 200, fade: 420, density: 9, cornerPile: 5,
       },
-      mood: { fog: '#4a3a48', vignette: '#0b070b', shaft: '#b8a8d0', cool: '#3a2a6a' },
+      mood: { fog: '#4a3a48', vignette: '#0b070b', shaft: '#b8a8d0', cool: '#3a2a6a', center: '#b8a8d0', centerAlpha: 0.06 },
       rune: '#b0629a', runeAlpha: 0.4, // Bodenrunen (Leitform)
     },
 
@@ -225,5 +240,626 @@
     },
   };
 
-  G.towerRooms = deepFreeze({ glut });
+  // ===================== B2 Flutsaal (Wasser) – kalt-grün, Wasser ist eigener Graben (≤ 197°, nie violett wie Kristall) =====================
+  const flut = {
+    palette: {
+      floor: '#1d3a40', slab: '#234349', wall: '#102428', vein: '#4fa8a0', core: '#9fe8d0',
+      coal: '#0b1a1e', coal2: '#102428', background: '#040d10',
+    },
+    wall: { thickness: 56 },
+    light: { color: '#9fe8d0', alpha: [0.08, 0.13], hz: 0.5, flicker: 0.08 },
+    glow: { coreAlpha: [0.40, 0.50], hz: 0.5 },
+    particles: [
+      { kind: 'mote', count: 24, colors: ['#4fa8a0', '#9fe8d0'] }, // Blasen
+    ],
+    tint: 'rgba(79, 168, 160, 0.05)',
+    vignette: 0.6,
+    look: {
+      floor: {
+        split: 'axis', big: 300, small: 95, band: 520, curve: 1.3, chips: 0.2, round: 0.08,
+        colors: ['#1a3338', '#1d3a40', '#234349', '#2a4f52'], vary: 0.05,
+        joint: '#0b1a1e', jointWidth: [2, 4.5], calm: 0.6, light: '#3e6a70', shadow: '#050e11', bevel: [0.35, 0.9],
+        mottle: 0.1, cracks: 0.12,
+        accent: { kind: 'wet', color: '#4fa8a0', width: 2, alpha: 0.22, share: 0.14, edge: true }, // nasse Fugen
+      },
+      water: {
+        deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0',
+        causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50,
+      },
+      lava: { core: '#b4661e', mid: '#8a4416', rim: '#4e1c10', crustColor: '#1a1012', crustEdge: '#3a2a30', crust: 8, hotAlpha: [0.80, 0.92], hz: 0.5, glow: '#8a2a5e', glowAlpha: [0.08, 0.12], glowHz: 0.8, glowR: 60 },
+      fall: { speed: 140, alpha: 0.5 },            // Wasserfall-Bänder (Schaum läuft, kein Pulsen)
+      causticPool: { r: 200, alpha: 0.10, hz: 0.25 }, // Kaustik unter den Lichtstrahlen
+      grill: '#3e6a70',                             // Gitterrost der Bossarena
+      ob: {
+        pillarTop: '#5e7f86', pillarSide: '#3a555c', pillarEdge: '#6f9399', brazierRim: '#5e7f86',
+        rockTop: '#5a7a7c', rockSide: '#385458', rockEdge: '#6b9094',
+        slabTop: '#58797f', slabSide: '#36505a', slabEdge: '#668b92',
+        anvil: '#58797f', anvilEdge: '#668b92', outline: '#020a0c', shadow: '#01070a',
+      },
+      edge: { mass: '#0a181b', massEdge: '#1c3a40', boulder: '#24454c', boulderEdge: '#3a6a72', jag: 40, inset: 6 },
+      deco: {
+        rubble: '#1a3338', boulder: '#24454c', boulderEdge: '#3a6a72', ash: '#0b3646', lichen: '#2f5a4e',
+        band: 200, fade: 420, density: 8, cornerPile: 4,
+      },
+      mood: { fog: '#1f5a68', vignette: '#040d10', shaft: '#9fe8d0', cool: null, center: '#4fa8a0', centerAlpha: 0.05 },
+      rune: '#9fe8d0', runeAlpha: 0.35,
+    },
+    rooms: [
+      // 1) Vier Wasserbecken (500×220) in den Ecken, dazwischen zwei Inselplatten (Durchgang 200 px) und vier Säulen als Deckung.
+      {
+        id: 'beckenInseln', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-500, 0, 60], [500, 100, 55], [0, -300, 65]],
+        runes: [[0, 0], [-600, 0], [600, 0], [0, 250]],
+        obstacles: [
+          { id: 'becken-nw', kind: 'water', shape: 'poly', x: -640, y: -400, smooth: 2,
+            points: [[-250, -55], [-170, -110], [170, -110], [250, -55], [250, 55], [170, 110], [-170, 110], [-250, 55]] },
+          { id: 'becken-no', kind: 'water', shape: 'poly', x: 640, y: -400, smooth: 2,
+            points: [[-250, -55], [-170, -110], [170, -110], [250, -55], [250, 55], [170, 110], [-170, 110], [-250, 55]] },
+          { id: 'becken-sw', kind: 'water', shape: 'poly', x: -640, y: 400, smooth: 2,
+            points: [[-250, -55], [-170, -110], [170, -110], [250, -55], [250, 55], [170, 110], [-170, 110], [-250, 55]] },
+          { id: 'becken-so', kind: 'water', shape: 'poly', x: 640, y: 400, smooth: 2,
+            points: [[-250, -55], [-170, -110], [170, -110], [250, -55], [250, 55], [170, 110], [-170, 110], [-250, 55]] },
+          { id: 'platte-w', kind: 'slab', shape: 'rect', x: -900, y: 0, w: 140, h: 180 },
+          { id: 'platte-o', kind: 'slab', shape: 'rect', x: 900, y: 0, w: 140, h: 180 },
+          { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: 330, y: -90, r: 44 },
+          { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: -330, y: 90, r: 44 },
+          { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: 0, y: -480, r: 44 },
+          { id: 'saeule-4', kind: 'pillar', shape: 'circle', x: 0, y: 480, r: 44 },
+        ],
+      },
+      // 2) Drei Wasserfälle an der Nordwand mit je einem Becken darunter; zwei lange Wasserrinnen (Breite 70) bilden
+      //    versetzte Gassen (Mittelgang 390 px, Öffnungen 640 px, Engstelle Rinne–Becken 185 px).
+      {
+        id: 'wasserfallGasse', purpose: 'choke', w: 2400, h: 1700, start: [0, 0],
+        shafts: [[-700, 300, 60], [700, -350, 55], [0, 0, 65]],
+        runes: [[0, 0], [-450, -540], [450, -540], [0, 560]],
+        obstacles: [
+          { id: 'becken-1', kind: 'water', shape: 'poly', x: -700, y: -540, smooth: 2,
+            points: [[-200, -30], [-140, -90], [140, -90], [200, -30], [200, 30], [140, 90], [-140, 90], [-200, 30]] },
+          { id: 'becken-2', kind: 'water', shape: 'poly', x: 0, y: -540, smooth: 2,
+            points: [[-200, -30], [-140, -90], [140, -90], [200, -30], [200, 30], [140, 90], [-140, 90], [-200, 30]] },
+          { id: 'becken-3', kind: 'water', shape: 'poly', x: 700, y: -540, smooth: 2,
+            points: [[-200, -30], [-140, -90], [140, -90], [200, -30], [200, 30], [140, 90], [-140, 90], [-200, 30]] },
+          { id: 'rinne-nord', kind: 'water', shape: 'poly', x: -220, y: -230, smooth: 2,
+            points: [[-780, -12], [-740, -35], [740, -35], [780, -12], [780, 12], [740, 35], [-740, 35], [-780, 12]] },
+          { id: 'rinne-sued', kind: 'water', shape: 'poly', x: 200, y: 230, smooth: 2,
+            points: [[-800, -12], [-760, -35], [760, -35], [800, -12], [800, 12], [760, 35], [-760, 35], [-800, 12]] },
+          { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: -500, y: 560, r: 44 },
+          { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 500, y: 560, r: 44 },
+        ],
+        deco: [
+          { id: 'fall-1', kind: 'fall', x: -700, y: -780, w: 120, h: 200 },
+          { id: 'fall-2', kind: 'fall', x: 0, y: -780, w: 120, h: 200 },
+          { id: 'fall-3', kind: 'fall', x: 700, y: -780, w: 120, h: 200 },
+        ],
+      },
+      // 3) Große Mittelsäule (r 90) zum Umlaufen, zwei kleine Becken außen, zwei Säulen; Start im Westen.
+      {
+        id: 'mittelsaeule', purpose: 'circle', w: 2400, h: 1600, start: [-560, 0],
+        shafts: [[-300, -300, 60], [500, 200, 55], [-700, 500, 65]],
+        runes: [[-560, 0], [0, -300], [0, 300], [800, 0]],
+        obstacles: [
+          { id: 'saeule-mitte', kind: 'pillar', shape: 'circle', x: 0, y: 0, r: 90 },
+          { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: 700, y: 300, r: 44 },
+          { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: -700, y: -300, r: 44 },
+          { id: 'becken-nord', kind: 'water', shape: 'poly', x: 500, y: -450, smooth: 2,
+            points: [[-180, -40], [-120, -80], [120, -80], [180, -40], [180, 40], [120, 80], [-120, 80], [-180, 40]] },
+          { id: 'becken-sued', kind: 'water', shape: 'poly', x: -500, y: 450, smooth: 2,
+            points: [[-180, -40], [-120, -80], [120, -80], [180, -40], [180, 40], [120, 80], [-120, 80], [-180, 40]] },
+        ],
+      },
+    ],
+
+    // Wasserkuppel: 4 Eckblöcke, Wasserring (Mittellinie Radius 880, Breite 70) aus 4 Bögen mit Lücken auf den Achsen (≈ 336 px),
+    // Markierungen für T4: Gitter-Mitte, 5 Inseln (R 560), 5 Gezeitenflächen (R 650), 4 Strudel (R 380, r 105).
+    // Wasserkuppel (T2 Teil 3, neu angeordnet): 4 Eckblöcke + Arenarand wie B1. Mitte Gitterrost (Plattform), 5 Inseln (immer begehbar),
+    // 5 Gezeitenflächen dazwischen (becomes 'water': T4-Flut), Wasserring aus 4 Bögen auf den Achsen (Mittellinie r 720, Breite 70,
+    // je ±18°; 245 px zur Wand, ≥ 397 px zu den Eckblöcken) mit je einem Strudel darin; Ruinen auf den Diagonalen.
+    bossArena: {
+      id: 'wasserkuppel', purpose: 'circle', w: 2000, h: 2000, start: [0, 0], rim: 940,
+      shafts: [[-400, -300, 60], [500, 200, 55], [0, 600, 60]],
+      runes: [[0, -300], [-560, -560], [560, 560]],
+      obstacles: [
+        { id: 'ecke-so', kind: 'corner', shape: 'circle', x: 1000, y: 1000, r: 420 },
+        { id: 'ecke-sw', kind: 'corner', shape: 'circle', x: -1000, y: 1000, r: 420 },
+        { id: 'ecke-nw', kind: 'corner', shape: 'circle', x: -1000, y: -1000, r: 420 },
+        { id: 'ecke-no', kind: 'corner', shape: 'circle', x: 1000, y: -1000, r: 420 },
+        { id: 'wasser-1', kind: 'water', shape: 'poly', x: 0, y: 0, smooth: 2,
+          points: [[718, -233], [739, -157], [751, -79], [755, 0], [751, 79], [739, 157], [718, 233], [651, 212], [670, 142], [681, 72], [685, 0], [681, -72], [670, -142], [651, -212]] },
+        { id: 'wasser-2', kind: 'water', shape: 'poly', x: 0, y: 0, smooth: 2,
+          points: [[233, 718], [157, 739], [79, 751], [0, 755], [-79, 751], [-157, 739], [-233, 718], [-212, 651], [-142, 670], [-72, 681], [0, 685], [72, 681], [142, 670], [212, 651]] },
+        { id: 'wasser-3', kind: 'water', shape: 'poly', x: 0, y: 0, smooth: 2,
+          points: [[-718, 233], [-739, 157], [-751, 79], [-755, 0], [-751, -79], [-739, -157], [-718, -233], [-651, -212], [-670, -142], [-681, -72], [-685, 0], [-681, 72], [-670, 142], [-651, 212]] },
+        { id: 'wasser-4', kind: 'water', shape: 'poly', x: 0, y: 0, smooth: 2,
+          points: [[-233, -718], [-157, -739], [-79, -751], [0, -755], [79, -751], [157, -739], [233, -718], [212, -651], [142, -670], [72, -681], [0, -685], [-72, -681], [-142, -670], [-212, -651]] },
+      ],
+      marks: [
+        { id: 'gitter-mitte', kind: 'platform', shape: 'circle', x: 0, y: 0, r: 220 },
+        { id: 'insel-1', kind: 'island', shape: 'circle', x: 0, y: 460, r: 180 },
+        { id: 'insel-2', kind: 'island', shape: 'circle', x: -437, y: 142, r: 180 },
+        { id: 'insel-3', kind: 'island', shape: 'circle', x: -270, y: -372, r: 180 },
+        { id: 'insel-4', kind: 'island', shape: 'circle', x: 270, y: -372, r: 180 },
+        { id: 'insel-5', kind: 'island', shape: 'circle', x: 437, y: 142, r: 180 },
+        { id: 'gezeit-1', kind: 'tide', shape: 'circle', x: -300, y: 413, r: 120, becomes: 'water' },
+        { id: 'gezeit-2', kind: 'tide', shape: 'circle', x: -485, y: -158, r: 120, becomes: 'water' },
+        { id: 'gezeit-3', kind: 'tide', shape: 'circle', x: 0, y: -510, r: 120, becomes: 'water' },
+        { id: 'gezeit-4', kind: 'tide', shape: 'circle', x: 485, y: -158, r: 120, becomes: 'water' },
+        { id: 'gezeit-5', kind: 'tide', shape: 'circle', x: 300, y: 413, r: 120, becomes: 'water' },
+        { id: 'strudel-1', kind: 'whirl', shape: 'circle', x: 720, y: 0, r: 60 },
+        { id: 'strudel-2', kind: 'whirl', shape: 'circle', x: 0, y: 720, r: 60 },
+        { id: 'strudel-3', kind: 'whirl', shape: 'circle', x: -720, y: 0, r: 60 },
+        { id: 'strudel-4', kind: 'whirl', shape: 'circle', x: 0, y: -720, r: 60 },
+      ],
+      deco: [
+        { id: 'ruine-1', kind: 'ruin', x: 566, y: 566, r: 44 },
+        { id: 'ruine-2', kind: 'ruin', x: -566, y: 566, r: 47 },
+        { id: 'ruine-3', kind: 'ruin', x: -566, y: -566, r: 50 },
+        { id: 'ruine-4', kind: 'ruin', x: 566, y: -566, r: 53 },
+      ],
+    },
+  };
+
+  // ===================== B3 Wurzelgewölbe (Erde) – OLIVGRAU, nie braun (Braun 20–35° = Gefahrbereich) =====================
+  const wurzel = {
+    palette: {
+      floor: '#34362c', slab: '#3b3d31', wall: '#22241c', vein: '#4f6b3a', core: '#d4d6b4',
+      coal: '#14160f', coal2: '#22241c', background: '#080906',
+    },
+    wall: { thickness: 56 },
+    light: { color: '#d4d6b4', alpha: [0.07, 0.12], hz: 0.8, flicker: 0.1 },
+    glow: { coreAlpha: [0.40, 0.50], hz: 0.8 },
+    particles: [
+      { kind: 'mote', count: 26, colors: ['#5a5c46', '#7a7c64'] }, // Staub
+    ],
+    tint: 'rgba(79, 107, 58, 0.05)',
+    vignette: 0.62,
+    look: {
+      floor: {
+        split: 'free', big: 360, small: 85, band: 520, curve: 1.3, skew: 1.1, chips: 0.35, round: 0.2,
+        colors: ['#2e3028', '#34362c', '#3b3d31', '#444636'], vary: 0.05,
+        joint: '#14160f', jointWidth: [2, 4.5], calm: 0.6, light: '#5a5c46', shadow: '#0c0e08', bevel: [0.35, 0.95],
+        mottle: 0.12, cracks: 0.2,
+        accent: { kind: 'moss', color: '#4f6b3a', light: '#5f7d44', alpha: 0.6, share: 0.24, edge: true }, // Moosfugen (≤ 0,7)
+      },
+      chasm: { deep: '#040503', rim: '#14160f', lip: '#5a5c46' },
+      lava: { core: '#b4661e', mid: '#8a4416', rim: '#4e1c10', crustColor: '#1a1012', crustEdge: '#3a2a30', crust: 8, hotAlpha: [0.80, 0.92], hz: 0.5, glow: '#8a2a5e', glowAlpha: [0.08, 0.12], glowHz: 0.8, glowR: 60 },
+      water: { deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 },
+      ob: {
+        pillarTop: '#727664', pillarSide: '#4a4d3e', pillarEdge: '#889070', brazierRim: '#727664',
+        rockTop: '#70725e', rockSide: '#484a3a', rockEdge: '#868a70',
+        slabTop: '#6c705a', slabSide: '#3c3e30', slabEdge: '#7e8268',
+        rootTop: '#7a7240', rootSide: '#4a4528', rootEdge: '#8c8858', // Wurzel 51–55° (nicht #5b4a34 = 34°)
+        anvil: '#6c705a', anvilEdge: '#7e8268', outline: '#0c0e08', shadow: '#060704',
+      },
+      edge: { mass: '#181a12', massEdge: '#34382a', boulder: '#3a3e30', boulderEdge: '#565a46', jag: 46, inset: 6 },
+      deco: {
+        rubble: '#2e3028', boulder: '#3a3e30', boulderEdge: '#565a46', ash: '#444636', lichen: '#4f6b3a',
+        band: 220, fade: 440, density: 10, cornerPile: 6,
+      },
+      mood: { fog: '#444636', vignette: '#080906', shaft: '#d4d6b4', cool: null, center: '#d4d6b4', centerAlpha: 0.04 },
+      rune: '#d4d6b4', runeAlpha: 0.38,
+    },
+    rooms: [
+      // 1) Säulenfeld: 10 Säulen in drei versetzten Reihen (Deckung gegen Fernkampf), Abstände ≥ 390 px, Engstelle Säule–Wand 196 px.
+      {
+        id: 'saeulenfeld', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-400, -200, 60], [500, 300, 55], [0, -500, 65]],
+        runes: [[0, 0], [-720, -210], [720, 210], [0, -600]],
+        obstacles: [
+          { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: -720, y: -420, r: 44 },
+          { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: -240, y: -420, r: 44 },
+          { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: 240, y: -420, r: 44 },
+          { id: 'saeule-4', kind: 'pillar', shape: 'circle', x: 720, y: -420, r: 44 },
+          { id: 'saeule-5', kind: 'pillar', shape: 'circle', x: -480, y: 0, r: 44 },
+          { id: 'saeule-6', kind: 'pillar', shape: 'circle', x: 480, y: 0, r: 44 },
+          { id: 'saeule-7', kind: 'pillar', shape: 'circle', x: -480, y: 420, r: 44 },
+          { id: 'saeule-8', kind: 'pillar', shape: 'circle', x: 0, y: 420, r: 44 },
+          { id: 'saeule-9', kind: 'pillar', shape: 'circle', x: 480, y: 420, r: 44 },
+          { id: 'saeule-10', kind: 'pillar', shape: 'circle', x: 960, y: 420, r: 44 },
+        ],
+      },
+      // 2) Drei gewundene Wurzelwälle (≈ 80 px dick): zwei von Norden, einer von Süden, ergibt eine S-Bahn;
+      //    Durchgänge an den Enden 220–230 px, sonst ≥ 490 px.
+      {
+        id: 'wurzelwall', purpose: 'choke', w: 2400, h: 1700, start: [0, 0],
+        shafts: [[-300, -300, 60], [600, 200, 55], [-900, 500, 65]],
+        runes: [[0, 0], [-900, 300], [650, 500], [600, -450]],
+        obstacles: [
+          { id: 'wurzelwall-1', kind: 'root', shape: 'poly', x: -560, y: -240, smooth: 1,
+            points: [[-40, -380], [0, -180], [-70, 20], [-10, 220], [-40, 380], [40, 380], [70, 220], [10, 20], [80, -180], [40, -380]] },
+          { id: 'wurzelwall-2', kind: 'root', shape: 'poly', x: 330, y: 250, smooth: 1,
+            points: [[-40, 380], [0, 180], [-70, -20], [-10, -220], [-40, -380], [40, -380], [70, -220], [10, -20], [80, 180], [40, 380]] },
+          { id: 'wurzelwall-3', kind: 'root', shape: 'poly', x: 900, y: -240, smooth: 1,
+            points: [[40, -380], [0, -180], [70, 20], [10, 220], [40, 380], [-40, 380], [-70, 220], [-10, 20], [-80, -180], [-40, -380]] },
+        ],
+      },
+      // 3) Geröllhalde: 17 Felsen (r 35–80) in fünf lockeren Haufen plus drei einzelne; Laufwege ≥ 215 px.
+      {
+        id: 'geroellhalde', purpose: 'circle', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-450, 300, 60], [550, -100, 55], [-100, -500, 65]],
+        runes: [[0, 0], [-500, -100], [500, 150], [0, -560]],
+        obstacles: [
+          { id: 'fels-1', kind: 'rock', shape: 'poly', x: -720, y: -400, smooth: 1,
+            points: [[-67, -28], [-28, -64], [34, -62], [70, -20], [62, 36], [22, 67], [-39, 59], [-70, 20]] },
+          { id: 'fels-2', kind: 'rock', shape: 'poly', x: -640, y: -340, smooth: 1,
+            points: [[-48, -20], [-20, -46], [24, -44], [50, -14], [44, 26], [16, 48], [-28, 42], [-50, 14]] },
+          { id: 'fels-3', kind: 'rock', shape: 'poly', x: -705, y: -318, smooth: 1,
+            points: [[-34, -14], [-14, -32], [17, -31], [35, -10], [31, 18], [11, 34], [-20, 29], [-35, 10]] },
+          { id: 'fels-4', kind: 'rock', shape: 'poly', x: 500, y: -450, smooth: 1,
+            points: [[-77, -32], [-32, -74], [38, -70], [80, -22], [70, 42], [26, 77], [-45, 67], [-80, 22]] },
+          { id: 'fels-5', kind: 'rock', shape: 'poly', x: 610, y: -380, smooth: 1,
+            points: [[-53, -22], [-22, -51], [26, -48], [55, -15], [48, 29], [18, 53], [-31, 46], [-55, 15]] },
+          { id: 'fels-6', kind: 'rock', shape: 'poly', x: 560, y: -410, smooth: 1,
+            points: [[-38, -16], [-16, -37], [19, -35], [40, -11], [35, 21], [13, 38], [-22, 34], [-40, 11]] },
+          { id: 'fels-7', kind: 'rock', shape: 'poly', x: -100, y: 480, smooth: 1,
+            points: [[-72, -30], [-30, -69], [36, -66], [75, -21], [66, 39], [24, 72], [-42, 63], [-75, 21]] },
+          { id: 'fels-8', kind: 'rock', shape: 'poly', x: 20, y: 500, smooth: 1,
+            points: [[-48, -20], [-20, -46], [24, -44], [50, -14], [44, 26], [16, 48], [-28, 42], [-50, 14]] },
+          { id: 'fels-9', kind: 'rock', shape: 'poly', x: -40, y: 540, smooth: 1,
+            points: [[-38, -16], [-16, -37], [19, -35], [40, -11], [35, 21], [13, 38], [-22, 34], [-40, 11]] },
+          { id: 'fels-10', kind: 'rock', shape: 'poly', x: 900, y: 150, smooth: 1,
+            points: [[-62, -26], [-26, -60], [31, -57], [65, -18], [57, 34], [21, 62], [-36, 55], [-65, 18]] },
+          { id: 'fels-11', kind: 'rock', shape: 'poly', x: 860, y: 230, smooth: 1,
+            points: [[-38, -16], [-16, -37], [19, -35], [40, -11], [35, 21], [13, 38], [-22, 34], [-40, 11]] },
+          { id: 'fels-12', kind: 'rock', shape: 'poly', x: -880, y: 260, smooth: 1,
+            points: [[-58, -24], [-24, -55], [29, -53], [60, -17], [53, 31], [19, 58], [-34, 50], [-60, 17]] },
+          { id: 'fels-13', kind: 'rock', shape: 'poly', x: -805, y: 310, smooth: 1,
+            points: [[-38, -16], [-16, -37], [19, -35], [40, -11], [35, 21], [13, 38], [-22, 34], [-40, 11]] },
+          { id: 'fels-14', kind: 'rock', shape: 'poly', x: 230, y: -120, smooth: 1,
+            points: [[-58, -24], [-24, -55], [29, -53], [60, -17], [53, 31], [19, 58], [-34, 50], [-60, 17]] },
+          { id: 'fels-15', kind: 'rock', shape: 'poly', x: -250, y: 180, smooth: 1,
+            points: [[-43, -18], [-18, -41], [22, -40], [45, -13], [40, 23], [14, 43], [-25, 38], [-45, 13]] },
+          { id: 'fels-16', kind: 'rock', shape: 'poly', x: -300, y: -480, smooth: 1,
+            points: [[-58, -24], [-24, -55], [29, -53], [60, -17], [53, 31], [19, 58], [-34, 50], [-60, 17]] },
+          { id: 'fels-17', kind: 'rock', shape: 'poly', x: -215, y: -440, smooth: 1,
+            points: [[-38, -16], [-16, -37], [19, -35], [40, -11], [35, 21], [13, 38], [-22, 34], [-40, 11]] },
+        ],
+      },
+    ],
+
+    // Plateau (rechteckig, keine Ecken/Rand): 4 Wurzelsockel (±560, ±560), 8 Säulen, Rollbahnen frei (waagrecht |y| ≤ 176,
+    // senkrecht |x| ≤ 256), 4 Spalt-Markierungen bei x = ±420, zwei Ruhestellen, drei Runensteine.
+    bossArena: {
+      id: 'plateau', purpose: 'circle', w: 2200, h: 1800, start: [0, 0],
+      shafts: [[-500, -400, 60], [500, 300, 55], [0, 0, 65]],
+      runes: [[0, 0], [-640, 0], [640, 0], [0, 640]],
+      obstacles: [
+        { id: 'wurzel-sockel-1', kind: 'root', shape: 'poly', x: -560, y: -560, smooth: 1,
+          points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
+        { id: 'wurzel-sockel-2', kind: 'root', shape: 'poly', x: 560, y: -560, smooth: 1,
+          points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
+        { id: 'wurzel-sockel-3', kind: 'root', shape: 'poly', x: -560, y: 560, smooth: 1,
+          points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
+        { id: 'wurzel-sockel-4', kind: 'root', shape: 'poly', x: 560, y: 560, smooth: 1,
+          points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
+        { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: -300, y: -280, r: 44 },
+        { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 300, y: -280, r: 44 },
+        { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: -300, y: 280, r: 44 },
+        { id: 'saeule-4', kind: 'pillar', shape: 'circle', x: 300, y: 280, r: 44 },
+        { id: 'saeule-5', kind: 'pillar', shape: 'circle', x: -800, y: -220, r: 44 },
+        { id: 'saeule-6', kind: 'pillar', shape: 'circle', x: 800, y: -220, r: 44 },
+        { id: 'saeule-7', kind: 'pillar', shape: 'circle', x: -800, y: 220, r: 44 },
+        { id: 'saeule-8', kind: 'pillar', shape: 'circle', x: 800, y: 220, r: 44 },
+      ],
+      marks: [
+        { id: 'spalt-1a', kind: 'rift', shape: 'rect', x: -420, y: -465, w: 60, h: 630, becomes: 'chasm' },
+        { id: 'spalt-1b', kind: 'rift', shape: 'rect', x: -420, y: 465, w: 60, h: 630, becomes: 'chasm' },
+        { id: 'spalt-2a', kind: 'rift', shape: 'rect', x: 420, y: -465, w: 60, h: 630, becomes: 'chasm' },
+        { id: 'spalt-2b', kind: 'rift', shape: 'rect', x: 420, y: 465, w: 60, h: 630, becomes: 'chasm' },
+        { id: 'ruhe-w', kind: 'rest', shape: 'circle', x: -900, y: 0, r: 140 },
+        { id: 'ruhe-o', kind: 'rest', shape: 'circle', x: 900, y: 0, r: 140 },
+      ],
+      deco: [
+        { id: 'runenstein-1', kind: 'runestone', x: -560, y: 120, r: 26 },
+        { id: 'runenstein-2', kind: 'runestone', x: 560, y: -120, r: 26 },
+        { id: 'runenstein-3', kind: 'runestone', x: 0, y: 420, r: 26 },
+      ],
+    },
+  };
+
+  // ===================== B4 Donnersaal (Blitz) – Metallgitter, Leitbahnen, Spulen; Aufblitzen ≤ 0,15 s (Einstellung „Blitze“) =====================
+  const donner = {
+    palette: {
+      floor: '#171a2e', slab: '#1d213a', wall: '#0f1120', vein: '#3e4a8c', core: '#d8e6ff',
+      coal: '#080a14', coal2: '#0f1120', background: '#04050a',
+    },
+    wall: { thickness: 56 },
+    light: { color: '#c4dcff', alpha: [0.07, 0.11], hz: 0.8, flicker: 0.1 },
+    glow: { coreAlpha: [0.40, 0.50], hz: 0.8 },
+    particles: [
+      { kind: 'spark', count: 22, colors: ['#c4dcff', '#5a6cc8'] },
+    ],
+    tint: 'rgba(62, 74, 140, 0.06)',
+    vignette: 0.64,
+    look: {
+      floor: {
+        split: 'axis', big: 280, small: 90, band: 520, curve: 1.3, chips: 0.15, round: 0.06,
+        colors: ['#14172a', '#171a2e', '#1d213a', '#262b48'], vary: 0.05,
+        joint: '#080a14', jointWidth: [2, 4.5], calm: 0.6, light: '#4a5490', shadow: '#04050c', bevel: [0.35, 0.9],
+        mottle: 0.08, cracks: 0.08,
+        grate: { share: 0.45, step: 14, color: '#3e4a8c', alpha: 0.3 }, rivet: '#4a5490',
+        accent: { kind: 'line', color: '#3e4a8c', core: '#5a6cc8', width: 3, alpha: 0.5, coreAlpha: 0.3, share: 0.06 },
+      },
+      // Aufblitzen: ≤ 0,15 s, lokal ≤ 0,22, ≥ 2,5 s Abstand; Funke #c4dcff (Abstand zum Verbündetenring #7ad7ff)
+      bolt: { every: 2.8, alpha: 0.22, flash: '#fff6b0', spark: '#c4dcff' },
+      brazierLight: { r: 200, alpha: 0.08, color: '#5a6cc8' }, // Licht der Spulen am Boden
+      lava: { core: '#b4661e', mid: '#8a4416', rim: '#4e1c10', crustColor: '#1a1012', crustEdge: '#3a2a30', crust: 8, hotAlpha: [0.80, 0.92], hz: 0.5, glow: '#8a2a5e', glowAlpha: [0.08, 0.12], glowHz: 0.8, glowR: 60 },
+      water: { deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 },
+      ob: {
+        pillarTop: '#6a7490', pillarSide: '#434b66', pillarEdge: '#7e89ac', brazierRim: '#6a7490', coilRing: '#7684c4',
+        rockTop: '#666f8a', rockSide: '#40485f', rockEdge: '#7a85a6',
+        slabTop: '#626b88', slabSide: '#3c435c', slabEdge: '#76809f',
+        anvil: '#626b88', anvilEdge: '#76809f', outline: '#020308', shadow: '#010206',
+      },
+      edge: { mass: '#090a16', massEdge: '#1d2140', boulder: '#232846', boulderEdge: '#3a4270', jag: 30, inset: 6 },
+      deco: {
+        rubble: '#14172a', boulder: '#232846', boulderEdge: '#3a4270', ash: '#262b48', lichen: null,
+        band: 200, fade: 420, density: 7, cornerPile: 4,
+      },
+      mood: { fog: '#1d213a', vignette: '#04050a', shaft: '#c4dcff', cool: null, center: '#5a6cc8', centerAlpha: 0.05 },
+      rune: '#5a6cc8', runeAlpha: 0.4,
+    },
+    rooms: [
+      // 1) Vier Spulen im Quadrat (±420, ±300) und vier kleine Wandstücke; Leitbahnen als Kreuz und zwei Querbahnen.
+      {
+        id: 'spulenquadrat', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-500, -200, 60], [500, 200, 55], [0, -500, 65]],
+        runes: [[-700, 300], [700, -300], [-800, -400], [800, 400]],
+        obstacles: [
+          { id: 'spule-1', kind: 'coil', shape: 'circle', x: -420, y: -300, r: 40 },
+          { id: 'spule-2', kind: 'coil', shape: 'circle', x: 420, y: -300, r: 40 },
+          { id: 'spule-3', kind: 'coil', shape: 'circle', x: -420, y: 300, r: 40 },
+          { id: 'spule-4', kind: 'coil', shape: 'circle', x: 420, y: 300, r: 40 },
+          { id: 'wand-1', kind: 'slab', shape: 'rect', x: -760, y: -120, w: 40, h: 220 },
+          { id: 'wand-2', kind: 'slab', shape: 'rect', x: 760, y: 120, w: 40, h: 220 },
+          { id: 'wand-3', kind: 'slab', shape: 'rect', x: 0, y: -560, w: 260, h: 40 },
+          { id: 'wand-4', kind: 'slab', shape: 'rect', x: 0, y: 560, w: 260, h: 40 },
+        ],
+        marks: [
+          { id: 'leitbahn-1', kind: 'conduit', x: 0, y: 0, len: 1400, angle: 0 },
+          { id: 'leitbahn-2', kind: 'conduit', x: 0, y: 0, len: 1000, angle: 90 },
+          { id: 'leitbahn-3', kind: 'conduit', x: 0, y: -430, len: 800, angle: 0 },
+          { id: 'leitbahn-4', kind: 'conduit', x: 0, y: 430, len: 800, angle: 0 },
+        ],
+      },
+      // 2) Zwei Abgründe (200 breit) quer durch den Raum bei x = ±480, je mit zwei Brücken-Lücken (220 px);
+      //    an den Enden bleiben 180 px zur Wand (Engstelle), dazu zwei Wandstücke an der Nord- und Südkante.
+      {
+        id: 'gitterbruecken', purpose: 'choke', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-700, 0, 60], [700, 300, 55], [0, -400, 65]],
+        runes: [[-200, 300], [200, -300], [-900, 0], [900, 0]],
+        obstacles: [
+          // Abgrund West (x −480): Lücken y −340…−120 und 200…420
+          { id: 'abgrund-w1', kind: 'chasm', shape: 'poly', x: -480, y: -480, smooth: 2,
+            points: [[-100, -110], [-70, -140], [70, -140], [100, -110], [100, 110], [70, 140], [-70, 140], [-100, 110]] },
+          { id: 'abgrund-w2', kind: 'chasm', shape: 'poly', x: -480, y: 40, smooth: 2,
+            points: [[-100, -130], [-70, -160], [70, -160], [100, -130], [100, 130], [70, 160], [-70, 160], [-100, 130]] },
+          { id: 'abgrund-w3', kind: 'chasm', shape: 'poly', x: -480, y: 520, smooth: 2,
+            points: [[-100, -70], [-70, -100], [70, -100], [100, -70], [100, 70], [70, 100], [-70, 100], [-100, 70]] },
+          // Abgrund Ost (x +480): Lücken y −400…−180 und 200…420
+          { id: 'abgrund-o1', kind: 'chasm', shape: 'poly', x: 480, y: -510, smooth: 2,
+            points: [[-100, -80], [-70, -110], [70, -110], [100, -80], [100, 80], [70, 110], [-70, 110], [-100, 80]] },
+          { id: 'abgrund-o2', kind: 'chasm', shape: 'poly', x: 480, y: 10, smooth: 2,
+            points: [[-100, -160], [-70, -190], [70, -190], [100, -160], [100, 160], [70, 190], [-70, 190], [-100, 160]] },
+          { id: 'abgrund-o3', kind: 'chasm', shape: 'poly', x: 480, y: 520, smooth: 2,
+            points: [[-100, -70], [-70, -100], [70, -100], [100, -70], [100, 70], [70, 100], [-70, 100], [-100, 70]] },
+          { id: 'wand-1', kind: 'slab', shape: 'rect', x: 0, y: -560, w: 240, h: 40 },
+          { id: 'wand-2', kind: 'slab', shape: 'rect', x: 0, y: 560, w: 240, h: 40 },
+        ],
+        marks: [
+          { id: 'leitbahn-1', kind: 'conduit', x: 0, y: 0, len: 1000, angle: 90 },
+          { id: 'leitbahn-2', kind: 'conduit', x: -480, y: -230, len: 600, angle: 0 },
+          { id: 'leitbahn-3', kind: 'conduit', x: -480, y: 310, len: 600, angle: 0 },
+          { id: 'leitbahn-4', kind: 'conduit', x: 480, y: -290, len: 600, angle: 0 },
+          { id: 'leitbahn-5', kind: 'conduit', x: 480, y: 310, len: 600, angle: 0 },
+        ],
+      },
+      // 3) Große Mittelspule (r 70) mit Ring aus sechs Wandstücken (Lücken ≥ 200 px) zum Umlaufen; Start im Westen.
+      {
+        id: 'mittelspule', purpose: 'circle', w: 2400, h: 1600, start: [-800, 0],
+        shafts: [[-300, -300, 60], [400, 200, 55], [0, 500, 65]],
+        runes: [[-800, 300], [800, -300], [0, -250], [0, 250]],
+        obstacles: [
+          { id: 'spule-mitte', kind: 'coil', shape: 'circle', x: 0, y: 0, r: 70 },
+          { id: 'wand-1', kind: 'slab', shape: 'rect', x: 400, y: 0, w: 40, h: 200 },
+          { id: 'wand-2', kind: 'slab', shape: 'rect', x: -400, y: 0, w: 40, h: 200 },
+          { id: 'wand-3', kind: 'slab', shape: 'rect', x: 200, y: 346, w: 200, h: 40 },
+          { id: 'wand-4', kind: 'slab', shape: 'rect', x: -200, y: 346, w: 200, h: 40 },
+          { id: 'wand-5', kind: 'slab', shape: 'rect', x: -200, y: -346, w: 200, h: 40 },
+          { id: 'wand-6', kind: 'slab', shape: 'rect', x: 200, y: -346, w: 200, h: 40 },
+        ],
+        marks: [
+          { id: 'leitbahn-1', kind: 'conduit', x: -700, y: 0, len: 500, angle: 0 },
+          { id: 'leitbahn-2', kind: 'conduit', x: 700, y: 0, len: 500, angle: 0 },
+          { id: 'leitbahn-3', kind: 'conduit', x: 0, y: -560, len: 1000, angle: 0 },
+          { id: 'leitbahn-4', kind: 'conduit', x: 0, y: 560, len: 1000, angle: 0 },
+        ],
+      },
+    ],
+
+    // Gitterpodest: 4 Eckblöcke, sechs Spulen im Sechseck (Radius 560, Mitte r 520 frei), Leitbahnen auf den Sechseckkanten
+    // und drei Durchmesser (kreuzen sich in der Mitte), Brandflecken unter den Spulen.
+    bossArena: {
+      id: 'gitterpodest', purpose: 'circle', w: 2000, h: 2000, start: [0, 0], rim: 940,
+      shafts: [[-400, -300, 60], [500, 200, 55], [600, -500, 60]],
+      runes: [[0, -750], [0, 750], [-750, 0], [750, 0]],
+      obstacles: [
+        { id: 'ecke-so', kind: 'corner', shape: 'circle', x: 1000, y: 1000, r: 420 },
+        { id: 'ecke-sw', kind: 'corner', shape: 'circle', x: -1000, y: 1000, r: 420 },
+        { id: 'ecke-nw', kind: 'corner', shape: 'circle', x: -1000, y: -1000, r: 420 },
+        { id: 'ecke-no', kind: 'corner', shape: 'circle', x: 1000, y: -1000, r: 420 },
+        { id: 'spule-1', kind: 'coil', shape: 'circle', x: 0, y: 560, r: 40 },
+        { id: 'spule-2', kind: 'coil', shape: 'circle', x: -485, y: 280, r: 40 },
+        { id: 'spule-3', kind: 'coil', shape: 'circle', x: -485, y: -280, r: 40 },
+        { id: 'spule-4', kind: 'coil', shape: 'circle', x: 0, y: -560, r: 40 },
+        { id: 'spule-5', kind: 'coil', shape: 'circle', x: 485, y: -280, r: 40 },
+        { id: 'spule-6', kind: 'coil', shape: 'circle', x: 485, y: 280, r: 40 },
+      ],
+      marks: [
+        { id: 'leitbahn-1', kind: 'conduit', x: -243, y: 420, len: 480, angle: 30 },
+        { id: 'leitbahn-2', kind: 'conduit', x: -485, y: 0, len: 480, angle: 90 },
+        { id: 'leitbahn-3', kind: 'conduit', x: -243, y: -420, len: 480, angle: 150 },
+        { id: 'leitbahn-4', kind: 'conduit', x: 243, y: -420, len: 480, angle: 30 },
+        { id: 'leitbahn-5', kind: 'conduit', x: 485, y: 0, len: 480, angle: 90 },
+        { id: 'leitbahn-6', kind: 'conduit', x: 243, y: 420, len: 480, angle: 150 },
+        { id: 'leitbahn-d1', kind: 'conduit', x: 0, y: 0, len: 1000, angle: 90 },
+        { id: 'leitbahn-d2', kind: 'conduit', x: 0, y: 0, len: 1000, angle: 30 },
+        { id: 'leitbahn-d3', kind: 'conduit', x: 0, y: 0, len: 1000, angle: 150 },
+      ],
+      deco: [
+        { id: 'blitzfleck-1', kind: 'scorch', x: 0, y: 560, r: 70 },
+        { id: 'blitzfleck-2', kind: 'scorch', x: -485, y: 280, r: 70 },
+        { id: 'blitzfleck-3', kind: 'scorch', x: -485, y: -280, r: 70 },
+        { id: 'blitzfleck-4', kind: 'scorch', x: 0, y: -560, r: 70 },
+        { id: 'blitzfleck-5', kind: 'scorch', x: 485, y: -280, r: 70 },
+        { id: 'blitzfleck-6', kind: 'scorch', x: 485, y: 280, r: 70 },
+      ],
+    },
+  };
+
+  // ===================== B5 Nachtgewölbe (Schatten) – blau-schiefer 222–232° (nie violett), Spieler = Lichtquelle (0,45) =====================
+  const nacht = {
+    palette: {
+      floor: '#10131f', slab: '#151926', wall: '#0a0c14', vein: '#8fa0c8', core: '#c9d1ff',
+      coal: '#06070d', coal2: '#0a0c14', background: '#020306',
+    },
+    wall: { thickness: 56 },
+    light: { color: '#a8b8e8', alpha: [0.08, 0.13], hz: 0.4, flicker: 0.05 },
+    glow: { coreAlpha: [0.40, 0.50], hz: 0.5 },
+    particles: [
+      { kind: 'fog', count: 5, colors: ['rgba(40, 52, 90, 0.12)', 'rgba(20, 26, 50, 0.14)'] },
+      { kind: 'mote', count: 12, colors: ['#8fa0c8', '#c9d1ff'] },
+    ],
+    tint: 'rgba(20, 24, 50, 0.10)',
+    vignette: 0.7,
+    look: {
+      floor: {
+        split: 'axis', big: 300, small: 95, band: 520, curve: 1.3, chips: 0.2, round: 0.06,
+        colors: ['#0d1019', '#10131f', '#151926', '#1b2030'], vary: 0.05,
+        joint: '#06070d', jointWidth: [2, 4.5], calm: 0.5, light: '#3a4466', shadow: '#020308', bevel: [0.35, 0.9],
+        mottle: 0.08, cracks: 0.1,
+        accent: { kind: 'silver', color: '#8fa0c8', width: 1.6, alpha: 0.42, share: 1 }, // Silberfugen (Mitte 0,25, Rand 0,42)
+      },
+      // nach der Abdunklung: Mondsilber-Kontur fester Hindernisse (lesbar im Dunkeln) und Laternenlicht
+      litOutline: { color: '#8fa0c8', alpha: 0.5, width: 1.5 },
+      lanternLight: { r: 200, color: '#a8b8e8', alpha: 0.22, hz: 1.0, core: '#e8ecff' },
+      lava: { core: '#b4661e', mid: '#8a4416', rim: '#4e1c10', crustColor: '#1a1012', crustEdge: '#3a2a30', crust: 8, hotAlpha: [0.80, 0.92], hz: 0.5, glow: '#8a2a5e', glowAlpha: [0.08, 0.12], glowHz: 0.8, glowR: 60 },
+      water: { deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 },
+      ob: {
+        pillarTop: '#566283', pillarSide: '#333c58', pillarEdge: '#7080aa', brazierRim: '#566283',
+        rockTop: '#505b7a', rockSide: '#323a54', rockEdge: '#6a78a0',
+        slabTop: '#4a5574', slabSide: '#2e3650', slabEdge: '#66749a',
+        anvil: '#4a5574', anvilEdge: '#66749a', outline: '#020308', shadow: '#010104',
+      },
+      edge: { mass: '#05060d', massEdge: '#1a2034', boulder: '#1c2338', boulderEdge: '#313c5a', jag: 34, inset: 6 },
+      deco: {
+        rubble: '#0d1019', boulder: '#1c2338', boulderEdge: '#313c5a', ash: '#151926', lichen: null,
+        band: 200, fade: 420, density: 7, cornerPile: 4,
+      },
+      mood: { fog: '#1a2034', vignette: '#020306', shaft: '#a8b8e8', cool: null, center: '#8fa0c8', centerAlpha: 0.04 },
+      rune: '#8fa0c8', runeAlpha: 0.4,
+    },
+    rooms: [
+      // 1) Zwei Portalringe (Deko), Säulen in zwei versetzten Reihen (y ±380, Abstände ≥ 310 px) und zwei Laternen.
+      {
+        id: 'portalhalle', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-500, -100, 60], [500, 200, 55], [0, -500, 65]],
+        runes: [[0, 0], [-700, -120], [700, 150], [0, -600]],
+        obstacles: [
+          { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: -600, y: -380, r: 44 },
+          { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: -200, y: -380, r: 44 },
+          { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: 200, y: -380, r: 44 },
+          { id: 'saeule-4', kind: 'pillar', shape: 'circle', x: 600, y: -380, r: 44 },
+          { id: 'saeule-5', kind: 'pillar', shape: 'circle', x: -400, y: 380, r: 44 },
+          { id: 'saeule-6', kind: 'pillar', shape: 'circle', x: 0, y: 380, r: 44 },
+          { id: 'saeule-7', kind: 'pillar', shape: 'circle', x: 400, y: 380, r: 44 },
+          { id: 'saeule-8', kind: 'pillar', shape: 'circle', x: 800, y: 380, r: 44 },
+          { id: 'laterne-1', kind: 'lantern', shape: 'circle', x: -300, y: 0, r: 24 },
+          { id: 'laterne-2', kind: 'lantern', shape: 'circle', x: 300, y: 0, r: 24 },
+        ],
+        deco: [
+          { id: 'portal-1', kind: 'portal', x: -900, y: 300, r: 90 },
+          { id: 'portal-2', kind: 'portal', x: 900, y: -300, r: 90 },
+        ],
+      },
+      // 2) Langer Gang (400 px breit) zwischen zwei Wandreihen (y ±220) mit je zwei Nischen-Öffnungen (240 px);
+      //    in den Nischen dahinter vier Laternen. Engstelle: Wandende–Außenkante 180 px.
+      {
+        id: 'wandelgang', purpose: 'choke', w: 2400, h: 1700, start: [0, 0],
+        shafts: [[-600, 0, 60], [500, -400, 55], [300, 500, 65]],
+        runes: [[0, 0], [-800, 0], [800, 0], [0, -600]],
+        obstacles: [
+          // Nordreihe: Öffnungen x −640…−400 und 160…400
+          { id: 'wand-n1', kind: 'slab', shape: 'rect', x: -830, y: -220, w: 380, h: 40 },
+          { id: 'wand-n2', kind: 'slab', shape: 'rect', x: -120, y: -220, w: 560, h: 40 },
+          { id: 'wand-n3', kind: 'slab', shape: 'rect', x: 710, y: -220, w: 620, h: 40 },
+          // Südreihe: Öffnungen x −300…−60 und 520…760
+          { id: 'wand-s1', kind: 'slab', shape: 'rect', x: -660, y: 220, w: 720, h: 40 },
+          { id: 'wand-s2', kind: 'slab', shape: 'rect', x: 230, y: 220, w: 580, h: 40 },
+          { id: 'wand-s3', kind: 'slab', shape: 'rect', x: 890, y: 220, w: 260, h: 40 },
+          { id: 'laterne-1', kind: 'lantern', shape: 'circle', x: -520, y: -440, r: 24 },
+          { id: 'laterne-2', kind: 'lantern', shape: 'circle', x: 280, y: -440, r: 24 },
+          { id: 'laterne-3', kind: 'lantern', shape: 'circle', x: -180, y: 440, r: 24 },
+          { id: 'laterne-4', kind: 'lantern', shape: 'circle', x: 640, y: 440, r: 24 },
+        ],
+      },
+      // 3) Säulenkreis (8 Säulen, Radius 450, Lücken 256 px) um die Mitte, vier Laternen in den Ecken.
+      {
+        id: 'thronvorsaal', purpose: 'circle', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-300, -300, 60], [400, 200, 55], [0, 500, 65]],
+        runes: [[0, 0], [-800, 0], [800, 0], [0, 600]],
+        obstacles: [
+          { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: 450, y: 0, r: 44 },
+          { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 318, y: 318, r: 44 },
+          { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: 0, y: 450, r: 44 },
+          { id: 'saeule-4', kind: 'pillar', shape: 'circle', x: -318, y: 318, r: 44 },
+          { id: 'saeule-5', kind: 'pillar', shape: 'circle', x: -450, y: 0, r: 44 },
+          { id: 'saeule-6', kind: 'pillar', shape: 'circle', x: -318, y: -318, r: 44 },
+          { id: 'saeule-7', kind: 'pillar', shape: 'circle', x: 0, y: -450, r: 44 },
+          { id: 'saeule-8', kind: 'pillar', shape: 'circle', x: 318, y: -318, r: 44 },
+          { id: 'laterne-1', kind: 'lantern', shape: 'circle', x: -760, y: -380, r: 24 },
+          { id: 'laterne-2', kind: 'lantern', shape: 'circle', x: 760, y: -380, r: 24 },
+          { id: 'laterne-3', kind: 'lantern', shape: 'circle', x: -760, y: 380, r: 24 },
+          { id: 'laterne-4', kind: 'lantern', shape: 'circle', x: 760, y: 380, r: 24 },
+        ],
+      },
+    ],
+
+    // Thronsaal (rechteckig, keine Ecken/Rand): Thron im Norden, 6 Laternen, 8 Säulen an den Seiten (Abstand zu den Portalen
+    // ≥ 240 px), Mitte (r 400) frei mit drei Echo-Plätzen, Mondflecken im Mittelgang.
+    bossArena: {
+      id: 'thronsaal', purpose: 'circle', w: 2400, h: 1800, start: [0, 0],
+      shafts: [[-500, -300, 60], [600, 300, 55], [0, -420, 65]],
+      runes: [[-300, 0], [300, 0], [0, 420], [0, -400]],
+      obstacles: [
+        { id: 'thron', kind: 'throne', shape: 'rect', x: 0, y: -600, w: 240, h: 120 },
+        { id: 'laterne-1', kind: 'lantern', shape: 'circle', x: -620, y: 0, r: 24 },
+        { id: 'laterne-2', kind: 'lantern', shape: 'circle', x: 620, y: 0, r: 24 },
+        { id: 'laterne-3', kind: 'lantern', shape: 'circle', x: -520, y: -430, r: 24 },
+        { id: 'laterne-4', kind: 'lantern', shape: 'circle', x: 520, y: -430, r: 24 },
+        { id: 'laterne-5', kind: 'lantern', shape: 'circle', x: -520, y: 430, r: 24 },
+        { id: 'laterne-6', kind: 'lantern', shape: 'circle', x: 520, y: 430, r: 24 },
+        { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: -900, y: -380, r: 50 },
+        { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 900, y: -380, r: 50 },
+        { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: -900, y: 380, r: 50 },
+        { id: 'saeule-4', kind: 'pillar', shape: 'circle', x: 900, y: 380, r: 50 },
+      ],
+      marks: [
+        { id: 'echo-platz-1', kind: 'echo', shape: 'circle', x: 0, y: -150, r: 60 },
+        { id: 'echo-platz-2', kind: 'echo', shape: 'circle', x: -170, y: 100, r: 60 },
+        { id: 'echo-platz-3', kind: 'echo', shape: 'circle', x: 170, y: 100, r: 60 },
+      ],
+      deco: [
+        { id: 'portal-a', kind: 'portal', x: -880, y: 0, r: 90 },
+        { id: 'portal-b', kind: 'portal', x: 880, y: 0, r: 90 },
+        { id: 'mondfleck-1', kind: 'moon', x: -300, y: -300, r: 120 },
+        { id: 'mondfleck-2', kind: 'moon', x: 300, y: -300, r: 120 },
+        { id: 'mondfleck-3', kind: 'moon', x: -300, y: 300, r: 120 },
+        { id: 'mondfleck-4', kind: 'moon', x: 300, y: 300, r: 120 },
+      ],
+    },
+  };
+
+  // Nur Bereiche mit Räumen eintragen (ohne Räume: geliehene Welt wie bisher)
+  G.towerRooms = deepFreeze({ glut, flut, wurzel, donner, nacht });
 })();

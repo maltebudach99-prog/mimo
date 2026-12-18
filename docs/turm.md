@@ -367,7 +367,7 @@ tower: {
 
 Leistung: Böden einmal als Kachel malen, Zahnräder/Becken als Sprites, Lichter 1/5/8 je Effektqualität, Messung je Bereich.
 
-**Stand T2 Teil 2:** Gelände-Arten fest/Graben/Deko (`js/data/terrain.js`), freie Formen (Polygone), Laufzeit add/remove/move. Raum-Look B1 als Stilprobe in zwei Wegen (A Textur, B gemalt) – der Nutzer wählt, danach bleibt nur ein Weg. T2 Teil 3 = B2–B5. Herkunft der Boden-Textur: `assets/turm/HERKUNFT.md`.
+**Stand T2 Teil 2:** Gelände-Arten fest/Graben/Deko (`js/data/terrain.js`), freie Formen (Polygone), Laufzeit add/remove/move. Raum-Look B1 als Stilprobe in zwei Wegen. Entscheidung 18.12.2026: Der Boden wird per Code gemalt (Weg B); Weg A (Textur aus KI-Referenz) ist entfernt, die Referenz liegt nur lokal. Damit ist keine KI-Datei im Spiel. T2 Teil 3 = B2–B5.
 
 ## 6k) Risiken
 

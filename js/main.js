@@ -115,7 +115,7 @@
     let sc = roomScenes.get(key);
     if (!sc) {
       sc = new G.RoomScene(r.zone, r.room, r.zoneId);
-      sc.lightWorld = { id: 'tower_' + r.zoneId, theme: sc.theme }; // groundLight: keine Abdunklung (Licht aus Becken/Strahlen)
+      sc.lightWorld = { id: 'tower_' + r.zoneId, theme: sc.theme }; // groundLight: Abdunklung nur, wenn artStyle.feel.darkness['tower_<Bereich>'] gesetzt ist (derzeit nacht)
       roomScenes.set(key, sc);
     }
     return sc;
@@ -367,6 +367,7 @@
     if (!camera.shakeEnabled) camera.trauma = 0;
     hitStop.enabled = settings.get('hitStop');
     if (!hitStop.enabled) hitStop.clear();
+    G.roomPainter.setFlashes(settings.get('flashes')); // Turm-Räume: Aufblitzen (B4) an/aus
     const qKey = settings.get('quality'); // Budget je Effektqualität (artStyle.feel)
     groundMarks.setQuality(qKey);
     groundLight.setQuality(qKey);
@@ -496,6 +497,7 @@
     ctx.translate(-camera.renderX + camera.shakeX, -camera.renderY + camera.shakeY);
     world.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time);
     groundLight.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, alpha); // Abdunklung + Licht, nur der Boden
+    world.renderLit(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time); // Turm-Raum: Licht/Konturen nach der Abdunklung
     groundMarks.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight); // Spuren aus Fuchsfeuer leuchten: nach der Abdunklung
     pickups.render(ctx);
     abilities.renderGround(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);

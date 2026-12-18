@@ -1061,3 +1061,97 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 ändert nichts). Entwirft Boss-Steckbriefe nach den Boss-Regeln (Aussehen in Draufsicht, ≥ 6 Fähigkeiten, Phasen, Raum-Interaktion, Fairness-Check)
 und sucht im Internet nach Ideen (nur Inspiration, Namen auf Kollision prüfen). In CLAUDE.md eingetragen; Zeile in technik.md 11 ergänzt VS Code im
 nächsten Prompt. Einsatz: T3 (Mini-Bosse), T4 (Steckbriefe aller 10 Turm-Bosse zuerst), 0.7 Hauptwelt-Bosse, 0.8 Dungeon-Bosse.
+
+## Etappe T2 Teil 2 – fertig (Commit 9597a54, 17.12.2026) – vom Berater geprüft 18.12.2026
+
+**Geprüft:** Bericht, Bilder `t2b-1-kohlebeckenring-a-b.png` und `t2b-4-bossarena-schmiede-a-b.png` selbst angesehen. Tests nicht wiederholt.
+**Gut:** Lava-Gräben sehen gut aus (orange, dunkler Rand), Warnkreise auch über Lava lesbar, Bossarena jetzt klar (Esse, Lavarinnen). Leistung:
+0.6 gegen 0.5.1 gleich schnell – der Anstieg seit 9,3 ms liegt am Rechner (Launcher im Hintergrund), damit ist Befund 4 aus Teil 1 erledigt.
+Test-Lockerung 150 → 135 Ticks annehmbar.
+
+**Weg A gegen B – Empfehlung Berater: Weg B** (wie art-director), aber nachbessern:
+- A ist so stark abgedunkelt, dass von der KI-Textur fast nichts übrig bleibt (beinahe einfarbig) – kaum besser als das Hauptspiel.
+- B wirkt wie ein Ort, ist aber über die ganze Fläche gleich laut (Fugen überall gleich stark, Platten fast gleich groß, wirkt etwas wie Wabenmuster).
+  Nachbessern Richtung Referenz: Fugen zur Mitte hin schwächer (ruhige Mitte), Plattengrößen stark variieren, je Platte leichte Farb-/Helligkeits-
+  schwankung und weiche Kantenschattierung, wenige feine Risse, größere Felsbrocken/Geröll am Rand, weiche Verläufe (Licht vom Raum, Schein um die
+  Lava nur sehr dezent), Hindernisse ~10 % heller. Vorteil B: keine KI-Datei → keine KI-Angabe auf Steam, alle 10 Bereiche aus einem Maler.
+**Wichtiger Befund für T4:** Der Boden wird je Raum in ein Bild gebacken; ändert sich Gelände, wird neu gebacken (Ruckeln). Viele Boss-Ideen ändern
+Gelände oft (Gezeiten B2, Labyrinth B9, Plattformen B10, Schmelzzyklus B1). → In T2 Teil 3 trennen: **nur Boden + feste Deko backen**, Lava/Wasser/
+veränderliches Gelände in eine eigene Ebene (eigener kleiner Cache je Gelände-Stück), damit Änderungen nie den ganzen Boden neu backen.
+
+**Nächster Schritt:** Nutzer wählt Weg A oder B (Empfehlung B), dann Prompt T2 Teil 3 (B2–B5 + Nachbesserung B + Gelände-Ebene).
+
+**Entscheidung des Nutzers (18.12.2026): Weg B** (per Code gemalt). Weg A wird entfernt.
+
+### Prompt Etappe T2 Teil 3 (in VS Code nach /clear einfügen – freigegeben)
+```text
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md die Abschnitte „Etappe T2 Teil 2 – fertig“ (mit Entscheidung)
+und „Neuer Agent boss-designer“. Dazu gezielt docs/turm.md 6c (B2–B5), docs/turm-bosse-ideen.md (nur Übersichtstabelle und B2–B5),
+docs/art-direction.md nur Farbrollen, Warnungen und Abschnitt 15. Sieh dir Ausgaben/turm-t2/referenz/boden-referenz-nutzer-ki.webp und
+Ausgaben/turm-t2/t2b-1-kohlebeckenring-a-b.png an. Weitere Dateien nur gezielt.
+
+Entscheidung Nutzer (18.12.2026): Weg B (per Code gemalt) bleibt.
+
+0. Vorweg:
+   a) Weg A vollständig entfernen: Textur-Weg im Code, setFloorStyle-Umschalter, assets/turm/b1/boden.webp, assets/turm/HERKUNFT.md (die
+      Referenz bleibt nur lokal in Ausgaben/). Damit ist keine KI-Datei im Spiel; den Roadmap-Punkt „KI-Inhalte auf der Steam-Seite angeben“
+      so umformulieren, dass er nur greift, falls später KI-Inhalte ins Spiel kommen.
+   b) docs/technik.md Abschnitt 11: Agent boss-designer in die Agenten-Zeile aufnehmen (in CLAUDE.md steht er schon).
+
+1. Weg B nachbessern, näher an die Referenz (B1 zuerst, Kontaktbogen vorher/nachher):
+   - ruhige Mitte: Fugen und Details zur Raummitte hin deutlich schwächer, zum Rand hin kräftiger,
+   - Plattengrößen stark variieren (große ruhige Platten, kleine Bruchstücke zum Rand), kein gleichmäßiges Wabenmuster,
+   - je Platte leichte Farb- und Helligkeitsschwankung, weiche Kantenschattierung (Licht von oben), wenige feine Risse,
+   - größere Felsbrocken und Geröll am Rand, weiche Lichtverläufe im Raum, Schein um die Lava nur sehr dezent,
+   - Hindernisse etwa 10 % heller (art-director),
+   - Lava nach art-direction.md Abschnitt 15 nachmessen (war offen).
+   Der Maler ist ein gemeinsamer Maler für alle Bereiche, nur Daten (Farben, Plattenart, Deko) unterscheiden sich.
+
+2. Gelände-Ebene trennen (wichtig für T4): Heute wird bei jeder Geländeänderung der ganze Raum neu gebacken (Ruckeln). Viele Boss-Ideen ändern
+   Gelände oft (Gezeiten, Labyrinth, treibende Plattformen, schmelzende Becken). Deshalb: nur Boden + feste Rand-Deko backen; Lava, Wasser und
+   alles, was sich zur Laufzeit ändern kann, in eine eigene Ebene mit eigenem kleinen Cache je Gelände-Stück. Hinzufügen/Entfernen/Verschieben
+   darf nie den ganzen Boden neu backen. Messen: 10 Geländeänderungen pro Sekunde mit 40 Gegnern bleiben ≤ 12 ms, ohne Ruckler (längstes Bild
+   nennen). Speicher je Raum nennen (heute ~16 MB).
+
+3. Räume B2–B5 nach 6c mit Weg B, je drei Raumvarianten + Bossarena, Gelände-Arten wie in B1. Heikle Farbe zuerst: B3 Erde (olivgrau, nie braun).
+   - B2 Wasser: Wasserbecken als Graben (nicht Lava-Orange, eigener kalter Ton), Kaustik, Wasserfall-Bänder; Abgrenzung zu den Kristallhöhlen.
+   - B3 Erde: Säulenfeld, Wurzelwall, Geröllhalde; Felsen als festes Gelände.
+   - B4 Blitz: Gitter, Spulen als festes Gelände; Aufblitzen ≤ 0,15 s und Einstellung „Blitze“ beachten.
+   - B5 Schatten: Spieler als Lichtquelle (darkness 0,45); Warnungen und Hindernisse trotzdem lesbar, Warnungen immer oberste Ebene.
+   Bossarenen so anlegen, dass die empfohlenen Boss-Ideen aus docs/turm-bosse-ideen.md darin funktionieren (B2 Gezeiten: Plattenflächen, die zu
+   Wasser werden können; B3 Säulen, die herausgerissen werden; B4 sechs Spulen; B5 Laternen) – nur Gelände und Kennungen, keine Boss-Logik.
+   Mindestbreite aller Durchgänge wie in B1, Erreichbarkeit jeder freien Stelle prüfen.
+
+4. Spielbarkeit: Mess-Bot alle 6 Klassen in allen Räumen B1–B5 (niemand steckt fest, nichts im Graben, jedes Ziel erreichbar). B5 zusätzlich
+   Zielhilfe und Sichtbarkeit im Dunkeln.
+
+5. Tests: obstacles (Gelände-Ebene: Änderung backt Boden nicht neu, Wasser-Graben wie Lava), tower (Räume B2–B5, Bossarenen). Leistung je Bereich
+   mit 40 Gegnern ≤ 12 ms, B5 mit Dunkelheit eigens; Leistungstests bei geschlossenen Launchern (Riot, Epic), sonst Messung mit 0.5.1 als Vergleich.
+   Speicherformat bleibt 21.
+
+6. Bilder nach Ausgaben/turm-t2/: B1 vorher/nachher (Punkt 1), Kontaktbogen je Bereich B2–B5 (Spieler + 40 Gegner + 6 Warnungen, davon 2 über
+   Graben, jede Raumvariante + Bossarena), 16:9, mindestens 960×540, dazu 1:1-Ausschnitte. Selbst ansehen, bevor du berichtest.
+
+Nicht in Teil 3: B6–B10 (Teil 4), eigene Gegner/Bosse (T3/T4), Hauptwelten (0.7).
+
+Team:
+- Hauptsitzung (Projektleitung): 0a, Punkt 2 (Plan vorher an code-pruefer), Maler-Nachbesserung, Bilder, Zusammenfassung, Commits.
+- art-director: Punkt 1 gegen die Referenz und das Stilblatt prüfen, B2–B5 vor dem Bau (Farbtöne nachrechnen, B3 zuerst), Lava nach Abschnitt 15,
+  danach jeden Kontaktbogen; Muss-Funde beheben, Kann-Funde melden.
+- boss-designer: Bossarenen B2–B5 vor dem Bau prüfen – passen sie zu den Boss-Ideen (Gelände, Kennungen, Platz für Flug/Sprung)? Nur Vorschläge.
+- daten-designer: Raum- und Gelände-Daten B2–B5.
+- code-pruefer: Plan zu Punkt 2 vor dem Bau, danach jede Code-Änderung (Pool, Caches, keine Allokation im Loop).
+- balance-analyst: Engstellen/Deckung B2–B5, Bot-Kurzprobe nur messen.
+- redakteur: 0a/0b (roadmap.md, technik.md), Patchnotes „Neu“ nur für Fertiges (wortgleich CHANGELOG.md und patchnotes.js).
+- speicher-waechter: kurz bestätigen, dass nichts Gespeichertes berührt ist.
+- tester: -Only tower,obstacles,worlds,enemies,allies,abilities,game,polish,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 3: Räume Wasser, Erde, Blitz, Schatten; Gelände-Ebene; Maler verfeinert",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest des Nutzers B1–B5, dann T2 Teil 4 = B6–B10). Bericht mit Tabelle Fall → erwartet →
+Ergebnis, Leistungs- und Speicherwerten, Bildpfaden und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

@@ -1,8 +1,27 @@
-# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 2: Gelände-Arten, Raum-Look B1 als Stilprobe; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 3: Räume B2–B5, Gelände-Ebene, Maler verfeinert; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 3 – 18.12.2026 (Commit „0.6 Etappe T2 Teil 3: Räume Wasser, Erde, Blitz, Schatten; Gelände-Ebene; Maler verfeinert“)
+- **Weg B bleibt** (Nutzer 18.12.): Weg A samt `setFloorStyle`, `assets/turm/` (boden.webp, HERKUNFT.md) entfernt – kein KI-Inhalt im Spiel;
+  Referenz nur lokal in `Ausgaben/turm-t2/referenz/`. Roadmap-Punkt „KI-Inhalte angeben“ gilt nur, falls später KI-Inhalt ins Spiel kommt.
+- **Maler** (`roomPainter.js`, ein Maler, nur Daten je Bereich, `look.floor` in towerRooms.js): rekursiv geteilte Platten, ruhige Mitte →
+  kleine Bruchstücke am Rand, Tonvariation, Fasen, feine Risse, Brocken, Lichtverlauf; Lava-Schein sehr dezent (§15: Y 44,9 %).
+- **Zwei Ebenen:** Boden/Deko einmal gebacken (`stats.bakes`), Gelände je Frame aus LRU-Cache je Bereich (≤ 64 Bilder/40 MB, Schlüssel =
+  Form ohne Position). `scene.markDef(id)` liefert vorgewärmte Defs für T4 (`becomes`). `renderLit` nach der Abdunklung (B5).
+- **Räume B2–B5** (flut/wurzel/donner/nacht, je 3 + Bossarena mit IDs für T4: Gezeiten-Flächen, Säulen/Wurzelsockel, 6 Spulen, Laternen).
+  Neue Gelände-Arten: Wasser/Abgrund (Graben), Spule/Laterne/Wurzel/Thron (fest). Neue Einstellung `flashes` („Blitze …“, kein Formatwechsel).
+- Tests: 369/369 (tower, obstacles, worlds, enemies, allies, abilities, game, polish, patchnotes, save, release, slots). Format 21.
+  Erreichbarkeitstest prüft jetzt auch Radius 12 (Loch zwischen drei Felsen der Geröllhalde war darüber aufgefallen, behoben).
+- Messung (Launcher liefen): Median 0,4–0,6 ms je Bild in allen Räumen wie 0.5.1; Mittel 9–14 ms durch Headless-Stalls (~1 je 22 Bilder,
+  gleich oft wie 0.5.1, Mittel 8,7). Geländewechsel 10×/s: 0× neu gebacken, längstes Bild 340 ms (Stall, nicht Gelände). Speicher je Raum
+  20,8–22,9 MB + Cache 0,1–12,3 MB. Leistungstests (12 ms) schwanken bei laufenden Launchern um die Grenze.
+- Bilder: `Ausgaben/turm-t2/t3-b1-vorher-nachher.png`, `t3-b2…b5-kontaktbogen.png`, `t3-b*-ausschnitte-1zu1.png`; Skripte `t3-gen.js`,
+  `mess-t3.js`, `probe-t3.js` (Ergebnis `probe-t3.txt`), `stuck-bot-t3.js`.
+- Offen für T4: Plateau-Risse bei x ±420 liegen nur 40–46 px neben Säulen/Sockeln – wenn sie zu Abgründen werden, anpassen.
+- **Nächster Schritt:** Spieltest des Nutzers B1–B5 (Profil „MIMO 0.6 Test“), dann T2 Teil 4 = B6–B10.
 
 ## 0.6 Etappe T2 Teil 2 – 18.12.2026 (Commit „0.6 Etappe T2 Teil 2: Gelände-Arten, neuer Raum-Look B1 (Stilprobe)“)
 - **Gelände-Arten** (`js/data/terrain.js`): fest (blockt Laufen + Geschosse), Graben/Lava (blockt nur Laufen), Deko. `obstacles.js`

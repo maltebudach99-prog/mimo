@@ -318,6 +318,7 @@
     'controller.unsupported': 'Dieser Controller wird von deinem Browser nicht richtig zugeordnet. Versuche es mit Edge oder Chrome.',
     'settings.ultimatePortrait': 'Porträt bei ultimativen Fähigkeiten',
     'settings.hitStop': 'Treffer-Stopp bei schweren Treffern',
+    'settings.flashes': 'Blitze und Aufblitzen im Raum',
     'settings.note': 'Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.',
     'common.back': 'Zurück',
     'export.hint': 'Kopiere den Code oder lade ihn als Datei herunter.',

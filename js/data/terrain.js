@@ -4,8 +4,10 @@
  * G.terrainKinds[kind] = { block }
  *   block 'solid'  = fest: blockiert Laufen, Geschosse und Sicht (Säule, Fels, Kohlebecken, Wandstück, Amboss, Eckblock)
  *         'trench' = Graben: blockiert nur Laufen (Spieler, Gegner, Verbündete, Beute im Flug); Geschosse und Sicht gehen
- *                    darüber (Lava, später Wasserbecken, Abgrund)
- *         'none'   = Deko: nur Optik, keine Kollision (Geröll, Moos, Risse, Esse-Grube) – kommt nie in G.obstacles
+ *                    darüber (Lava, Wasser, Abgrund)
+ *         'none'   = Deko: nur Optik, keine Kollision (Geröll, Moos, Risse, Esse-Grube, Portalring …) – kommt nie in G.obstacles
+ * Markierungen (towerRooms `marks`) sind keine Gelände-Art: Flächen mit Kennung ohne Kollision; `becomes` nennt die Art,
+ * in die T4 sie verwandeln kann (z. B. Gezeitenfläche → water, Spalte → chasm).
  *
  * G.terrain.smooth(points, n) – Chaikin-Glättung (n-mal, höchstens 3) für freie Formen (Polygon). Einzige Stelle, an der
  *   geglättet wird: Kollision (G.obstacles) und Zeichnung (roomPainter) nutzen dieselben Punkte – was man sieht, blockiert.
@@ -23,13 +25,25 @@
     slab: { block: 'solid' },
     anvil: { block: 'solid' },
     corner: { block: 'solid' },
+    coil: { block: 'solid' },     // B4 Spulenturm
+    lantern: { block: 'solid' },  // B5 Laterne
+    root: { block: 'solid' },     // B3 Wurzelwall (Polygon)
+    throne: { block: 'solid' },   // B5 Thron
     // Graben
     lava: { block: 'trench' },
+    water: { block: 'trench' },   // B2 Wasserbecken/-graben
+    chasm: { block: 'trench' },   // Abgrund (B3-Spalten, T4)
     // Deko (nur Szene)
     rubble: { block: 'none' },
     moss: { block: 'none' },
     crack: { block: 'none' },
     forge: { block: 'none' },
+    portal: { block: 'none' },
+    fall: { block: 'none' },
+    ruin: { block: 'none' },
+    runestone: { block: 'none' },
+    scorch: { block: 'none' },
+    moon: { block: 'none' },
   };
   for (const k of Object.keys(kinds)) Object.freeze(kinds[k]);
   G.terrainKinds = Object.freeze(kinds);

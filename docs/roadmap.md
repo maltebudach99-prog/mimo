@@ -142,8 +142,8 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
   Bausteinen aus T4 (Signatur-Mechanik, ≥ 6 Fähigkeiten, neue Dinge je Phase, Raum spielt mit, Kombos, Bewegung). Zusammen mit
   Visual-Overhaul Teil 2 (Welten). Aeryx ist Vorbild und wird nur behutsam ergänzt. Kein Speicherbezug (Trophäen, Erstsiege,
   Talentpunkte bleiben). Grund: Für Steam-Screenshots und Trailer zählen wilde Bosse.
-- **KI-Inhalte auf der Steam-Seite angeben** (17.12.2026): Die Turm-Bodentexturen können aus einem vom Nutzer selbst mit KI erzeugten
-  Referenzbild stammen (Herkunft in `assets/turm/HERKUNFT.md`). Steam verlangt dafür die Angabe im Fragebogen „KI-generierte Inhalte“.
+- **KI-Inhalte auf der Steam-Seite angeben** (17.12.2026, angepasst 18.12.2026): Nur nötig, falls später KI-Inhalte ins Spiel kommen. Heute gibt es keine
+  (der Turm-Boden wird per Code gemalt). Steam verlangt die Angabe sonst im Fragebogen „KI-generierte Inhalte“.
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
   wie beim Regenbogenkristall der MIMO-Welt)

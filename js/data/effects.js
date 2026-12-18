@@ -135,6 +135,7 @@
     screenShake: true,
     ultimatePortrait: true, // ab 0.4; fehlt in älteren Ständen → Standard
     hitStop: true,          // ab 0.5: Spielwelt hält bei schweren Treffern kurz an (fehlt in älteren Ständen → Standard)
+    flashes: true,          // ab 0.6: kurzes Aufblitzen im Raum (Turm B4: Spulen, Leitbahnen ≤ 0,15 s); aus = ruhiges Leuchten (fehlt → Standard)
     bindings: Object.freeze({}), // eigene Tasten-/Controller-Belegung, geprüft von js/core/controls.js
     aimAssist: true,        // Controller: leichte Zielhilfe
     deadzone: 0.2,          // Controller: Totzone der Sticks

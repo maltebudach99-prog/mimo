@@ -431,6 +431,11 @@
       return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
     }
 
+    // Nach der Abdunklung (groundLight): nur Turm-Räume (Laternenlicht, Mondsilber-Kontur); ohne Raum nichts
+    renderLit(ctx, camX, camY, viewW, viewH, time) {
+      if (this.room) this.room.renderLit(ctx, camX, camY, viewW, viewH, time || 0);
+    }
+
     render(ctx, camX, camY, viewW, viewH, time) {
       if (this.room) { // Turm-Raum: eigener Boden, Wandkante statt Randlinie
         this.room.render(ctx, camX, camY, viewW, viewH, time || 0);
