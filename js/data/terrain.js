@@ -28,7 +28,11 @@
     coil: { block: 'solid' },     // B4 Spulenturm
     lantern: { block: 'solid' },  // B5 Laterne
     root: { block: 'solid' },     // B3 Wurzelwall (Polygon)
-    throne: { block: 'solid' },   // B5 Thron
+    throne: { block: 'solid' },   // B5 Thron (auch B6 Eisthron)
+    ice: { block: 'solid' },      // B6 Eisblock (Polygon, T2 Teil 4a)
+    barrel: { block: 'solid' },   // B7 Fass (Kreis)
+    pipe: { block: 'solid' },     // B7 Rohr (Rechteck)
+    altar: { block: 'solid' },    // B8 Altar (Rechteck)
     // Graben
     lava: { block: 'trench' },
     water: { block: 'trench' },   // B2 Wasserbecken/-graben

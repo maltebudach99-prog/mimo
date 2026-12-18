@@ -92,6 +92,15 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   Bereich in `PROP_R` (B2 net/shells/barrel/algae, B3 rootTangle/mushrooms/pickaxe/cart, B4 wireCoil/burntCoil/scorch,
   B5 candles/cobweb/brokenLantern); Farben in `vibe.props` (Zusatzschlüssel accent/shell/root/cap/wax), alle ≥ 0,04 Y unter der
   dunkelsten Hindernis-Oberseite (Test).
+  **Seit T2 Teil 4a – Setzstück-Regel (ersetzt die alte ≥ 0,04-Regel):** Flächenfarben bleiben ≥ 0,04 Y unter der dunkelsten
+  Hindernis-Oberseite; nur `vibe.props.glint`/`flame` (Glanzpunkte) dürfen heller sein: ≤ 15 % der gezeichneten Fläche, Y ≤ 200, nie
+  Warnfarbe (Farbton ≤ 30°, Sättigung ≥ 0,5). Setzstücke haben nie Schlagschatten, Höhe oder kräftige Kontur (Test zeichnet jede Art
+  über `roomPainter.drawProp` und fängt shadowBlur/shadowOffset ab). `PROP_SCALE` 2,1 (1,4× von 1,5). Boden-Embleme: `vibe.wear`
+  { alpha, erase, mark: stain|frost|ring|cable|scratch, … } → Rune blass, teils ausradiert, mit Gebrauchsspur (IDs bleiben für T4).
+  `vibe.veins` (Adern in Eis/Marmor), `vibe.stain` (Lache unter Fässern), `vibe.gold` (dünne Goldlinie, B8 ≤ 1,5 px), `look.moonAlpha`.
+  Neue Hindernisarten `ice`, `barrel`, `pipe`, `altar` (terrain.js, feste Kollision; Bild in `spriteFor`, ohne vibe Rückfall auf
+  rock/pillar/slab). B6–B8-Setzstücke: iceShards/frozenWeapon/snowDrift, fungus/tippedBarrel/bones/pipeBits,
+  feathers/candleStand/prayerRug/mosaicShards. Wetter-Teilchen `feather` (weather.js). Klang-Ereignisse zusätzlich crack/bubble/bell.
 - **Klangkulisse (0.6 T2 Teil 3b/3c):** `zone.ambience` → `audio.setAmbience` beim Raumwechsel, Gruppe `ambient` (Einstellung
   `ambientVolume`, Standard 0,3, kein Formatwechsel). Feste Knoten (einmal gebaut): Grollen `drone` (zwei Oszillatoren + Tiefpass + LFO)
   und Rauschbett `wash` (Rauschen → Bandpass, LFO auf Lautstärke, `sweep` = Filter wandert → Wind). Kurze Stimmen in

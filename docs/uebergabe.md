@@ -1,8 +1,26 @@
-# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 3c: lebendige Räume B2–B5; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 4a: Räume B6 Eis, B7 Gift, B8 Licht + Setzstück-Regel; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 4a – 18.12.2026 (Commit „0.6 Etappe T2 Teil 4a: Räume Eis, Gift, Licht; Regel für Setzstücke“)
+- **Setzstück-Regel neu** (technik.md Abschnitt 3): Flächen ≥ 0,04 Y unter Hindernis-Oberseite, nur `glint`/`flame` heller (≤ 15 % Fläche,
+  Y ≤ 200, nie Warnfarbe); nie Schatten/Höhe/kräftige Kontur (Test fängt shadowBlur ab, zeichnet jede Art über `roomPainter.drawProp`,
+  2 Seeds). `PROP_SCALE` 1,5 → 2,1, Props an den Rand verschoben. Embleme per `vibe.wear` blass/ausradiert + Gebrauchsspur (IDs bleiben).
+  B4 Spulen/Hindernisse heller (Kupfer bleibt), B5 Mondfleck 0,05, B3 Spitzhacken-Griff. B2-`props.lit` NICHT erhöht (Regel-Grenze).
+- **B6 frost / B7 sporen / B8 sonne** (Ebenen 51–80) nur per Daten: je 3 Räume + Bossarena (IDs/Andockpunkte für T4 in towerRooms.js).
+  Neue Hindernisse `ice`/`barrel`/`pipe`/`altar` (terrain.js), 11 neue Prop-Arten, Wetter `feather`, Klang crack/bubble/bell (B8 Chor = drone).
+  Rohrhalle/Treppenhof: Riegel als 240-px-Stücke mit 200-px-Lücken; Fässer paarweise; Eisblöcke ×0,75.
+- Bot (`probe-t4a.js`/`probe-t4a-nach.js`): 0× im Hindernis/Graben, blockiert ≤ 1 s; längste Verdeckung ≤ 6 s außer eisflaeche
+  (Bestienmeister 8,4 s, Einzellauf; übrige Klassen 3,1–6,0). Kills B6 ~17 / B7 ~10 / B8 ≤ 7 je Raum – Abfall setzt B1→B5 fort.
+- Messung (`mess-t4a-lauf.ps1` → `mess-t4a.txt`, Discord/Riot geschlossen, CPU 5 %): Median 0,5–0,6 ms in allen B6–B8-Räumen (= 0.5.1);
+  Vorbacken 12–17 ms + 12–22 ms, erstes Bild danach 0× neu gebacken; Speicher 21,0–25,5 MB + Cache 0,1–3,4 MB.
+- Tests (tower, obstacles, polish, game, patchnotes): 132/133; tower-Leistungstest „≤ 12 ms“ wackelt (12,38 / 12,52 / grün) –
+  Mittel über 60 Bilder, ein Headless-Aussetzer ≈ +4 ms. Vorschlag an Nutzer: Median statt Mittel (nicht umgesetzt). Format 21.
+- Bilder: `Ausgaben/turm-t2/t4a-b6…b8-kontaktbogen.png`, `-ausschnitte-1zu1.png`, `-bildfolge.png`, `t4a-regel-b1…b5-vorher-nachher(-2).png`,
+  `-ausschnitte-1zu1.png`; Werkzeuge `t4a-gen.js`, `t4a-compose-gen.js`, `mess-t4a-teile.js`.
+- **Nächster Schritt:** Spieltest B6–B8 (Profil „MIMO 0.6 Test“), dann **T2 Teil 4b = B9, B10** mit denselben Mitteln (nur Daten).
 
 ## 0.6 Etappe T2 Teil 3c – 18.12.2026 (Commit „0.6 Etappe T2 Teil 3c: lebendige Räume für Wasser, Erde, Blitz, Schatten“)
 - **Vibe aus 3b nur per Daten auf B2–B5** (`look.vibe` + `ambience` in towerRooms.js, ein Maler/ein Audiosystem). Neue Daten-Schlüssel:

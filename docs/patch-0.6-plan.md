@@ -1390,3 +1390,75 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 
 ### Entscheidung Nutzer 18.12.2026: Boss-Varianten – „Empfehlungen übernehmen“
 Gilt für B1–B10 laut docs/turm-bosse-ideen.md (Spalte „Empfehlung“). Steckbriefe schreibt der boss-designer vor T4 (zuerst B1, B3, B4).
+
+### Etappe T2 Teil 3c – fertig (18.12.2026, Commit 7d28f93), Spieltest Nutzer: „passt alles“
+Befund Berater (Bilder B2/B4/B5 geprüft): technisch sauber, optisch vorsichtig – Setzstücke winzig/dunkel, B4-Spulen dunkler als vorher
+(weniger Pop), Boden-Embleme (Blitz-Sechseck, Wellen-, Mond-Zeichen) bleiben. Ursache: Testregel „Setzstücke ≥ 0,04 dunkler als dunkelste
+Hindernis-Oberseite“. Empfehlung: Regel umbauen statt lockern → Punkt 0 in T2 Teil 4a. Teil 4 geteilt: **4a = B6 Eis, B7 Gift, B8 Licht**,
+**4b = B9 Maschinen, B10 Chaos** (bewegliche/zerbrochene Räume, mehr Andockpunkte für T4). Danach Etappe A Teil 2 (SAC-Test des Nutzers vorher).
+
+## Prompt Etappe T2 Teil 4a – Räume B6 Eis, B7 Gift, B8 Licht
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md den Abschnitt „Etappe T2 Teil 3c – fertig“.
+Gezielt: docs/turm.md (Tabelle Bereiche B6–B8, Zeile „Je Bereich“, 6e Bossarenen), docs/turm-bosse-ideen.md (B6–B8, Anmerkungen oben),
+js/data/towerRooms.js (Aufbau B1–B5 als Vorlage), js/data/terrain.js, js/world/roomPainter.js (nur was du brauchst), der Test mit der
+Farbregel für Setzstücke, docs/art-direction.md (Farbrollen, Warnungen, Abschnitt 15).
+
+Nutzer (18.12.2026): Spieltest B1–B5 „passt alles“. Jetzt B6–B8 vollständig bauen – Räume UND lebendiger Look in einem Schritt, nur
+über Daten, ein Maler, ein Audiosystem, kein zweites System.
+
+0. Farbregel für Setzstücke umbauen (nicht einfach lockern). Ziel: Setzstücke sichtbar, aber nie mit Hindernissen verwechselbar.
+   - Große Flächen eines Setzstücks bleiben dunkler als die Hindernis-Oberseiten (Regel bleibt dafür bestehen).
+   - Kleine Glanzpunkte dürfen heller sein (Kupferglanz, Kerzenflamme, Muschelschimmer, Metallgriff, Eissplitter): höchstens ~15 %
+     der Fläche eines Setzstücks, nie heller als Warnungen und nie in Warnfarben. Test entsprechend umbauen (Fläche vs. Glanzpunkte).
+   - Setzstücke haben nie Schlagschatten, Höhe oder kräftige Kontur – das bleibt den Hindernissen (Test prüft das).
+   - Setzstücke ca. 1,3–1,5× größer, gern dichter am Rand; Mitte bleibt ruhig, nie in Durchgängen.
+   - Boden-Embleme/Symbole (Blitz-Sechseck B4, Wellen B2, Mond B5 usw.) deutlich zurücknehmen oder durch Gebrauchsspuren ersetzen
+     (Brandflecken, Pfützenränder, Kabel, Kratzer). IDs für T4 bleiben erhalten.
+   - Feste Hindernisse müssen sofort als Hindernis lesbar sein: B4-Spulen wieder etwas heller/kontrastreicher (Kupfer bleibt).
+   - Auf B1–B5 nur diese Regel nachziehen (art-director-Kann-Punkte: mehr/hellere Setzstücke B2/B4, Spitzhacken-Griff B3), keine neue
+     Runde an den Räumen. Vorher/nachher-Bild je Bereich.
+1. Räume B6 Eis, B7 Gift, B8 Licht nach docs/turm.md: je 3 Raumvarianten + Bossarena, mit IDs für T4 (Andockpunkte aus den Boss-Ideen:
+   B6 Thronplattform + Eisblöcke am Rand als Deckung; B7 Becken mit Brücken, Pfützen, die sich später füllen können, Pilzgarten-Plätze;
+   B8 Rundhalle mit 4 Stelen-/Altar-Plätzen, Weg für den wandernden Lichtkegel). Durchgänge ≥ 180 px, Erreichbarkeit inkl. Radius 12,
+   keine langen Sichtblockaden (Ziel wie Wurzelwall: ≤ 6 s).
+   Farbregeln: B6 Eis ≠ Eisreich-Welt (dunkler, drinnen); B7 Gift-Grün dunkel (≤ 40 %) – helle Limette ist das Heil-Signal; B8 Gold nur
+   als dünne Linien (Legendär-Nähe), Boss-/Licht-Weiß nie wie der helle Warnrand (#fff1e0) – silberblau betonen.
+2. Lebendiger Look wie 3b/3c je Raum: Hindernisse als Gegenstände (Eisblöcke mit Frostader, Fässer/Rohre, Altäre/Säulen mit Marmor),
+   Setzstücke nach neuer Regel (6–12 je Raum, z. B. B6 Eiszapfen-Bruch, gefrorene Waffen, Schneewehen; B7 Pilzbüschel, umgekippte Fässer,
+   Knochen, Rohrstücke; B8 Federn, umgestürzte Kerzenständer, Gebetsteppiche, Mosaik-Bruch), 2–3 Lichtinseln, dunkle Ecken,
+   Bewegung (B6 Schneetreiben, Reif glitzert; B7 Sporen treiben, Pfützen blubbern; B8 Lichtstrahlen von oben, Goldstaub, Federn sinken),
+   alles ruhig bei „Effekte reduzieren“. Klang Gruppe „Umgebung“: B6 Wind + Eisknacken, B7 Blubbern + Tropfen, B8 ferner Chor-Hall/Glocke
+   (leise, nicht nervig).
+3. Vorbacken (0× Neubacken im ersten Bild), Speicher je Raum nennen.
+4. Mess-Bot 6 Klassen über B6–B8 (niemand steckt fest, nichts im Graben), Kills im Vergleich zu B1–B5 plausibel.
+5. Leistung je Raum mit 40 Gegnern inkl. aller Effekte, Messung in Einzelteilen mit Zeitgrenze. VOR der Messung League, Epic, Discord u. ä.
+   schließen lassen (frag mich, wenn sie laufen) – dann auch den roten tower-Leistungstest wiederholen.
+6. Bilder nach Ausgaben/turm-t2/: t4a-b6…b8 Kontaktbogen (16:9, ≥ 960×540, 1:1-Ausschnitte), je Bereich eine kurze Bildfolge, dazu
+   t4a-regel-b1…b5-vorher-nachher. Selbst ansehen, bevor du berichtest.
+
+Tests: tower, obstacles, polish, game, patchnotes; Speicherformat bleibt 21.
+
+Nicht in 4a: B9, B10 (Teil 4b), eigene Gegner/Bosse (T3/T4).
+
+Team:
+- Hauptsitzung (Projektleitung): Bau, Bilder, Messung, Zusammenfassung, Commit.
+- art-director: zuerst die neue Setzstück-Regel (Glanzpunkte, Größe, Embleme) und Plan je Bereich B6–B8, danach jede Bildreihe;
+  Muss-Funde beheben, Kann-Funde melden.
+- boss-designer: Bossarenen B6–B8 – passen Andockpunkte, Deckung und Licht zu Isvaldra, Morbarg, Solvarael? Nur Vorschläge.
+- daten-designer: Raumdaten, Setzstücke, Licht-, Bewegungs- und Klang-Daten B6–B8.
+- balance-analyst: Durchgänge, Sichtlinien, Bot-Kurzprobe nur messen.
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation im Loop, Audio-Knoten wiederverwenden), auch der umgebaute Test.
+- redakteur: Patchnotes nur für Spieler-Neues (wortgleich CHANGELOG.md und patchnotes.js).
+- tester: -Only tower,obstacles,polish,game,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO. Test-Spielstand Platz 3 nicht überschreiben.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 4a: Räume Eis, Gift, Licht; Regel für Setzstücke",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: T2 Teil 4b = B9, B10). Bericht mit Tabelle Fall → erwartet → Ergebnis,
+Leistungs- und Speicherwerten, Bildpfaden und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

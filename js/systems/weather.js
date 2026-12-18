@@ -20,6 +20,7 @@
     stormCloud: { vx: [30, 60], vy: [-4, 4], size: [130, 230], parallax: 0.4, colors: ['rgba(60, 72, 110, 0.1)', 'rgba(20, 26, 46, 0.13)'] },
     wind: { vx: [380, 620], vy: [-14, 14], size: [26, 60], parallax: 0.8, colors: ['#dfe9f7', '#b9cde6'] },
     cosmic: { vx: [-18, 18], vy: [-18, 18], size: [1.5, 4], parallax: 0.6, colors: null },
+    feather: { vx: [-6, 6], vy: [10, 20], size: [4, 7], parallax: 0.75, colors: ['#dce8ff'] }, // Turm B8 (T2 Teil 4a): sinkt langsam, pendelt
   };
 
   function rand(a, b) {
@@ -117,7 +118,7 @@
         const k = KINDS[p.kind];
         p.phase += dt;
         let vx = p.vx;
-        if (p.kind === 'leaf' || p.kind === 'snow') vx += Math.sin(p.phase * 2) * 15;
+        if (p.kind === 'leaf' || p.kind === 'snow' || p.kind === 'feather') vx += Math.sin(p.phase * 2) * 15;
         if (p.kind === 'firefly') {
           p.vx += (Math.random() - 0.5) * 30 * dt;
           p.vy += (Math.random() - 0.5) * 30 * dt;
@@ -207,6 +208,17 @@
             ctx.globalAlpha = 1;
             break;
           }
+          case 'feather': // Feder (B8): schmale Ellipse, Deckkraft 0,45, neigt sich beim Pendeln
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(0.5 * Math.sin(p.phase * 2));
+            ctx.globalAlpha = 0.45;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size, p.size * 0.3, 0, 0, TAU);
+            ctx.fill();
+            ctx.restore();
+            break;
           case 'cosmic':
             ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(p.phase * 1.5));
             ctx.fillStyle = hues ? hues[(p.hue + Math.floor(this.time * 6)) % 36] : '#ffffff';

@@ -676,6 +676,10 @@
         wurzel: ['wurzel-sockel-1', 'wurzel-sockel-4', 'saeule-1', 'saeule-8', 'ruhe-w', 'ruhe-o'],
         donner: ['spule-1', 'spule-6', 'leitbahn-1', 'leitbahn-6'],
         nacht: ['thron', 'laterne-1', 'laterne-6', 'portal-a', 'portal-b', 'echo-platz-1'],
+        // T2 Teil 4a (Andockpunkte aus den Boss-Ideen): Isvaldra, Morbarg, Solvarael
+        frost: ['eisthron', 'thron-plattform', 'eisblock-1', 'eisblock-6', 'waerme-platz-1', 'waerme-platz-4', 'eiswachstum-1', 'eiswachstum-6'],
+        sporen: ['becken-west-1', 'becken-ost-3', 'bruecke-west-1', 'bruecke-ost-2', 'pfuetze-1', 'pfuetze-4', 'pilz-platz-1', 'pilz-platz-6', 'wolken-bahn', 'fass-1'],
+        sonne: ['altar-nord', 'altar-ost', 'altar-sued', 'altar-west', 'stele-platz-1', 'stele-platz-4', 'lichtkegel-bahn', 'saeule-nordost'],
       };
       const RP = a.G.roomPainter;
       for (const zid of Object.keys(need)) {
@@ -704,6 +708,13 @@
 
     // ---- T2 Teil 3b: lebendiger Raum (Vibe-Probe B1) ----
     const lumY = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+    const hsv = (r, gg, b) => { // 0–255 → [Farbton°, Sättigung]
+      const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+      const hue = mx === mn ? 0 : mx === r ? (60 * ((gg - b) / (mx - mn)) + 360) % 360 : mx === gg ? 60 * ((b - r) / (mx - mn)) + 120 : 60 * ((r - gg) / (mx - mn)) + 240;
+      return [hue, mx ? (mx - mn) / mx : 0];
+    };
+    const hueOf = (hex) => { const n = parseInt(hex.slice(1), 16); return hsv((n >> 16) & 255, (n >> 8) & 255, n & 255)[0]; };
+    const warnHue = (hex) => { const n = parseInt(hex.slice(1), 16); const [h, s] = hsv((n >> 16) & 255, (n >> 8) & 255, n & 255); return h <= 30 && s >= 0.15; };
     await test('Setzstücke/Lichtinseln: nur mit look.vibe; ≤ 12, Mitte ruhig, nicht im Startkreis, ≥ 20 px von Hindernissen, nie in Durchgängen (< 320 px), Kennungen eindeutig; Lichtinseln ≤ 4, Deckkraft ≤ 0,22; Farben dunkler als Hindernisse', () => {
       const PR = a.G.roomPainter.PROP_R;
       const notes = [];
@@ -772,24 +783,82 @@
         }
         notes.push(room.id + ' ' + sc.props.length + '/' + sc.lights.length + ' (Durchgänge ' + gaps.length + ')');
       }
-      // Farben: Setzstücke dunkler als jedes Hindernis (Oberseite), Lichtfarbe nie Gefahrfarbe (0–30°)
+      // Farben (T2 Teil 4a): Flächenfarben der Setzstücke dunkler als jedes Hindernis (Oberseite); Glanzfarben (glint, flame)
+      // dürfen heller sein, aber Y ≤ 200 (Warnrand #fff1e0 = Y 243) und nie Warnfarbe (0–30°, außer fast grau); Lichtfarbe nie 0–30°
       for (const zid of Object.keys(a.G.towerRooms)) {
         const L = a.G.towerRooms[zid].look;
         if (!L.vibe) continue;
         const top = Math.min(lumY(L.ob.pillarTop), lumY(L.ob.rockTop), lumY(L.ob.slabTop), lumY(L.vibe.metal.mid));
-        for (const k of Object.keys(L.vibe.props)) assert(lumY(L.vibe.props[k]) < top - 0.04, zid + ': Setzstück-Farbe ' + k + ' zu hell');
-        const n = parseInt(L.vibe.lightColor.slice(1), 16), r = (n >> 16) / 255, gg = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-        const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-        let hue = mx === mn ? 0 : mx === r ? (60 * ((gg - b) / (mx - mn)) + 360) % 360 : mx === gg ? 60 * ((b - r) / (mx - mn)) + 120 : 60 * ((r - gg) / (mx - mn)) + 240;
+        assert(L.vibe.props.glint, zid + ': Glanzfarbe vibe.props.glint fehlt');
+        for (const k of Object.keys(L.vibe.props)) {
+          const c = L.vibe.props[k];
+          if (k === 'glint' || k === 'flame') { assert(lumY(c) <= 200 / 255 && !warnHue(c), zid + ': Glanzfarbe ' + k + ' zu hell/Warnfarbe'); continue; }
+          assert(lumY(c) < top - 0.04, zid + ': Setzstück-Farbe ' + k + ' zu hell');
+        }
+        const hue = hueOf(L.vibe.lightColor);
         assert(hue > 30 && hue < 345, zid + ': Lichtfarbe im Gefahrbereich (' + hue.toFixed(0) + '°)');
         assert(L.vibe.flicker.hz[1] <= 2.5 && L.vibe.pulse.hz <= 1, zid + ': Flackern/Puls zu schnell (Warnung 3 Hz)');
       }
       return notes.join(' · ');
     });
 
+    await test('Setzstücke-Regel (T2 Teil 4a), je Bereich und Art gezeichnet: Glanzpunkte (heller als die dunkelste Hindernis-Oberseite) ≤ 15 % der Fläche, kein Punkt heller als Y 200 oder in Warnfarbe; kein Schlagschatten (shadowBlur/shadowOffset nie gesetzt, zwei Ausprägungen je Art)/keine kräftige Kontur (Anteil dunkler Randpunkte – unter der dunkelsten Bodenplatte – höchstens 30 Punkte über dem der ganzen Fläche); Größe 2,1', () => {
+      const RP = a.G.roomPainter;
+      assert(RP.PROP_SCALE >= 2 && RP.PROP_SCALE <= 2.25, 'Maßstab ' + RP.PROP_SCALE);
+      const cv = W.document.createElement('canvas');
+      cv.width = cv.height = 360;
+      const g2 = cv.getContext('2d', { willReadFrequently: true });
+      // Schlagschatten belegen statt schätzen: jedes Setzen von shadowBlur/shadowOffset ≠ 0 wird mitgezählt
+      let shadowSets = 0;
+      for (const prop of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
+        const desc = Object.getOwnPropertyDescriptor(W.CanvasRenderingContext2D.prototype, prop);
+        Object.defineProperty(g2, prop, { configurable: true, get() { return desc.get.call(this); }, set(v) { if (v) shadowSets++; desc.set.call(this, v); } });
+      }
+      const out = [];
+      let worstGlint = 0, worstEdge = 0;
+      for (const zid of Object.keys(a.G.towerRooms)) {
+        const Z = a.G.towerRooms[zid], L = Z.look;
+        if (!L.vibe) continue;
+        const top = Math.min(lumY(L.ob.pillarTop), lumY(L.ob.rockTop), lumY(L.ob.slabTop), lumY(L.vibe.metal.mid));
+        const floorDark = Math.min(...L.floor.colors.map(lumY));
+        const kinds = new Set();
+        for (const room of [...Z.rooms, Z.bossArena]) for (const p of room.props || []) kinds.add(p.kind);
+        for (const kind of kinds) for (const seed of [12345, 777]) { // zwei Ausprägungen je Art
+          g2.clearRect(0, 0, 360, 360);
+          shadowSets = 0;
+          RP.drawProp(g2, Z, kind, 180, 180, 0, 1, seed);
+          assert(shadowSets === 0, zid + '/' + kind + ': setzt einen Schlagschatten (shadowBlur/shadowOffset)');
+          const d = g2.getImageData(0, 0, 360, 360).data;
+          let body = 0, glint = 0, edge = 0, edgeDark = 0, maxY = 0, warn = 0, dark = 0;
+          for (let y = 1; y < 359; y++) for (let x = 1; x < 359; x++) {
+            const i = (y * 360 + x) * 4;
+            if (d[i + 3] < 128) continue;
+            body++;
+            const Y = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+            if (Y > top) glint++;
+            if (Y < floorDark) dark++;
+            if (Y > maxY) maxY = Y;
+            const [h, s] = hsv(d[i], d[i + 1], d[i + 2]);
+            if (h <= 30 && s >= 0.5 && Y > 0.25) warn++;
+            if (d[i - 1] < 128 || d[i + 7] < 128 || d[i - 1437] < 128 || d[i + 1443] < 128) { edge++; if (Y < floorDark) edgeDark++; }
+          }
+          assert(body > 200, zid + '/' + kind + ': kaum sichtbar (' + body + ' Punkte)');
+          const gs = glint / body, es = edge ? edgeDark / edge - dark / body : 0; // Kontur = Rand dunkler als die Fläche (dunkle Stücke wie Schlacke zählen nicht)
+          worstGlint = Math.max(worstGlint, gs);
+          worstEdge = Math.max(worstEdge, es);
+          assert(gs <= 0.15, zid + '/' + kind + ': Glanz ' + (100 * gs).toFixed(1) + ' % der Fläche');
+          assert(maxY <= 200 / 255 + 0.01, zid + '/' + kind + ': heller Punkt Y ' + (255 * maxY).toFixed(0));
+          assert(warn === 0, zid + '/' + kind + ': ' + warn + ' Punkte in Warnfarbe');
+          assert(es <= 0.3, zid + '/' + kind + ': kräftige dunkle Kontur/Schatten (' + (100 * es).toFixed(0) + ' % der Randpunkte)');
+        }
+        out.push(zid + ' ' + kinds.size);
+      }
+      return 'Arten ' + out.join(' · ') + ' – Glanz höchstens ' + (100 * worstGlint).toFixed(1) + ' %, dunkler Rand höchstens ' + (100 * worstEdge).toFixed(0) + ' %';
+    });
+
     await test('Lebendiger Raum B2–B5 (T2 Teil 3c): vibe in jedem Bereich; Becken mit Ringstellen, Laternen mit Glasbild, Spulen als Funkenquellen; Bewegung in den Grenzen (Nebel ≤ 0,12, Glühwürmchen ≤ 1 Hz, Funken ≤ 4 px ohne Spur, Ringe ≤ 0,35); Farbstimmung je Raum', () => {
       const out = [];
-      for (const zid of ['flut', 'wurzel', 'donner', 'nacht']) {
+      for (const zid of ['flut', 'wurzel', 'donner', 'nacht', 'frost', 'sporen', 'sonne']) { // seit 4a auch B6–B8
         const Z = a.G.towerRooms[zid], V = Z.look.vibe;
         assert(V && V.light && V.shadow && V.props && V.events && V.lightColor, zid + ': vibe fehlt/unvollständig');
         assert(Z.ambience, zid + ': Klangkulisse fehlt');
@@ -815,6 +884,35 @@
         out.push(zid + ' ' + [...Z.rooms, Z.bossArena].map((r) => (r.props || []).length).join('/'));
       }
       return 'Setzstücke ' + out.join(' · ');
+    });
+
+    await test('Räume B6–B8 (T2 Teil 4a): je 3 Varianten + Bossarena mit vibe, Klang, 6–12 Setzstücken, 2–3 Lichtinseln; Hindernisse als Gegenstände (Eisblock mit Adern, Fass, Rohr, Altar mit Goldlinie); B7 ohne Heil-Limette (Grün 70–110°, Sättigung > 0,5 nur bis Y 115), B8 Weiß kühl (B ≥ R + 25), Gold nur dünn', () => {
+      const out = [];
+      const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+      const colorsOf = (o, acc) => { for (const v of Object.values(o)) { if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) acc.push(v); else if (v && typeof v === 'object' && !Array.isArray(v)) colorsOf(v, acc); else if (Array.isArray(v)) v.forEach((x) => { if (typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x)) acc.push(x); }); } return acc; };
+      for (const zid of ['frost', 'sporen', 'sonne']) {
+        const Z = a.G.towerRooms[zid], V = Z.look.vibe;
+        assert(Z.rooms.length === 3 && Z.bossArena && V && Z.ambience && a.G.roomPainter.RUNES[zid], zid + ': Bereich unvollständig');
+        for (const room of [...Z.rooms, Z.bossArena]) {
+          const n = (room.props || []).length, l = (room.lights || []).length;
+          assert(n >= 6 && n <= 12 && l >= 2 && l <= 3, room.id + ': ' + n + ' Setzstücke, ' + l + ' Lichtinseln');
+          const sc = new a.G.RoomScene(Z, room, zid);
+          const Q = new a.G.Obstacles();
+          Q.setRoom(sc.obstacles, sc.w, sc.h, sc.startX, sc.startY);
+          sc._sync(Q);
+          for (let i = 0; i < Q.count; i++) assert(Q.def[i].kind === 'corner' || sc.sprites[i], room.id + ': ' + Q.def[i].id + ' ohne Bild');
+        }
+        out.push(zid + ' ' + [...Z.rooms, Z.bossArena].map((r) => r.props.length).join('/'));
+      }
+      // B7: kein helles, gesättigtes Gelbgrün (Heil-Signal) in Daten und Partikeln
+      const S = a.G.towerRooms.sporen;
+      const green = colorsOf(S.look, []).concat(...S.particles.map((p) => p.colors || []));
+      for (const c of green) { const [r, gg, b] = rgb(c); const [h, s] = hsv(r, gg, b); assert(!(h >= 70 && h <= 110 && s > 0.5 && lumY(c) > 115 / 255), 'B7: Limette ' + c); }
+      // B8: Licht-Weiß kühl (nie wie der warme Warnrand #fff1e0); Gold nur als dünne Linie
+      const L8 = a.G.towerRooms.sonne;
+      for (const c of [L8.light.color, L8.look.vibe.lightColor, L8.look.mood.shaft, ...L8.particles.filter((p) => p.kind === 'feather').flatMap((p) => p.colors)]) { const [r, , b] = rgb(c); assert(b >= r + 25, 'B8: Weiß zu warm ' + c); }
+      assert(L8.look.vibe.gold.width <= 1.5 && L8.look.vibe.gold.alpha <= 0.55 && L8.look.floor.accent.width <= 1.5 && L8.look.floor.accent.alpha <= 0.55, 'B8: Gold zu kräftig');
+      return out.join(' · ');
     });
 
     await test('Vibe-Probe B1: Hindernisse als Gegenstände (Becken mit Glutbild), Lava mit Fluss-Ausschnitt, Glut-Bild halbe Auflösung; Ereignis-Auswahl wie in 3b (Staub/Funken)', () => {

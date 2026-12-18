@@ -161,6 +161,55 @@
 
   // ---------- Leitformen (ohne Farbe erkennbar) ----------
   const RUNES = {
+    // B6 Frost: sechsstrahliger Eiskristall mit Seitenzweigen (ohne Rahmen – Sechseck gehört B4)
+    frost(ctx, x, y, s) {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * TAU - Math.PI / 2, c = Math.cos(a), n = Math.sin(a);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + c * s, y + n * s);
+        for (const sg of [-1, 1]) {
+          const b = a + sg * 0.7;
+          ctx.moveTo(x + c * s * 0.55, y + n * s * 0.55);
+          ctx.lineTo(x + c * s * 0.55 + Math.cos(b) * s * 0.28, y + n * s * 0.55 + Math.sin(b) * s * 0.28);
+        }
+        ctx.stroke();
+      }
+    },
+    // B7 Sporen: Pilzhut (Halbkreis) mit Stiel, darunter drei Sporenpunkte im Bogen
+    sporen(ctx, x, y, s) {
+      ctx.beginPath();
+      ctx.arc(x, y - s * 0.1, s * 0.75, Math.PI, TAU);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.18, y - s * 0.1);
+      ctx.lineTo(x - s * 0.12, y + s * 0.55);
+      ctx.lineTo(x + s * 0.12, y + s * 0.55);
+      ctx.lineTo(x + s * 0.18, y - s * 0.1);
+      ctx.stroke();
+      for (const k of [-1, 0, 1]) {
+        ctx.beginPath();
+        ctx.arc(x + k * s * 0.55, y + s * (0.6 + Math.abs(k) * -0.2) + s * 0.25, s * 0.07, 0, TAU);
+        ctx.stroke();
+      }
+    },
+    // B8 Sonne: Kreis mit acht kurzen Strahlen, darin ein Flügelpaar (zwei Bögen)
+    sonne(ctx, x, y, s) {
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.45, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU;
+        ctx.moveTo(x + Math.cos(a) * s * 0.62, y + Math.sin(a) * s * 0.62);
+        ctx.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s);
+      }
+      ctx.moveTo(x - s * 0.3, y + s * 0.05);
+      ctx.quadraticCurveTo(x - s * 0.15, y - s * 0.25, x, y + s * 0.05);
+      ctx.quadraticCurveTo(x + s * 0.15, y - s * 0.25, x + s * 0.3, y + s * 0.05);
+      ctx.stroke();
+    },
     // B1 Glut: auf der Spitze stehende Raute, darin drei senkrechte Flammenstriche (oben spitz, nicht gewellt wie Wasser)
     glut(ctx, x, y, s) {
       ctx.beginPath();
@@ -871,7 +920,91 @@
       g.fillStyle = O.pillarSide;
       g.fill();
     }
+    if (V.veins) veinsAt(g, tx, ty, tr * 0.8, rnd, V.veins); // Frostadern (B6) / Marmoradern (B8)
     if (V.growth) growthAt(g, cx, cy, r, rnd, V.growth, D); // Algensaum (B2) / Moos (B3)
+  }
+
+  // Adern (vibe.veins { color, alpha, width, n }): feine verzweigte Linien innerhalb von r um (cx, cy) – Frostader (B6), Marmor (B8).
+  // Nur beim Bau des Bildes.
+  function veinsAt(g, cx, cy, r, rnd, VN) {
+    g.save();
+    g.lineCap = 'round';
+    g.strokeStyle = rgba(VN.color, VN.alpha);
+    for (let k = 0; k < VN.n; k++) {
+      let a = rnd() * TAU, x = cx + Math.cos(a) * r * 0.9, y = cy + Math.sin(a) * r * 0.9;
+      a += Math.PI + (rnd() - 0.5) * 0.9;
+      g.lineWidth = VN.width;
+      g.beginPath();
+      g.moveTo(x, y);
+      const steps = 4 + Math.floor(rnd() * 3), st = (r * 1.4) / steps;
+      for (let i = 0; i < steps; i++) {
+        a += (rnd() - 0.5) * 0.8;
+        x += Math.cos(a) * st;
+        y += Math.sin(a) * st;
+        if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) break;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // Gebrauchsspur auf der abgetretenen Bodenrune (vibe.wear.mark, Bild 132², Mitte 66): 'stain' Fleck mit Krümeln (Ruß, Schleim),
+  // 'ring' Pfützenrand, 'scratch' Kratzer, 'cable' Kabel mit Brandfleck, 'frost' Reif-Abrieb. Farben wear.color / wear.edge.
+  function wearMark(g, Wr, rr) {
+    g.save();
+    g.lineCap = 'round';
+    const c = Wr.color, e = Wr.edge || Wr.color;
+    switch (Wr.mark) {
+      case 'stain':
+      case 'frost': {
+        for (let k = 0; k < 4; k++) {
+          const x = 46 + rr() * 40, y = 46 + rr() * 40, r = 18 + rr() * 22;
+          const gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rgba(c, 0.5));
+          gr.addColorStop(1, rgba(c, 0));
+          g.fillStyle = gr;
+          g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        g.fillStyle = rgba(e, Wr.mark === 'frost' ? 0.35 : 0.55);
+        for (let k = 0; k < 14; k++) g.fillRect(30 + rr() * 72, 30 + rr() * 72, 1.5 + rr() * 2, 1.5 + rr() * 2);
+        break;
+      }
+      case 'ring': {
+        const pts = blobPoints(rr, 34, 9, 0.25);
+        polyPath(g, pts, 62 + rr() * 8, 62 + rr() * 8);
+        g.lineWidth = 5;
+        g.strokeStyle = rgba(c, 0.6);
+        g.stroke();
+        g.lineWidth = 1;
+        g.strokeStyle = rgba(e, 0.25);
+        g.stroke();
+        break;
+      }
+      case 'cable': {
+        g.lineWidth = 3;
+        g.strokeStyle = c;
+        g.beginPath(); g.moveTo(0, 30 + rr() * 30); g.bezierCurveTo(40, 120, 90, 10, 132, 70 + rr() * 30); g.stroke();
+        g.lineWidth = 1;
+        g.strokeStyle = rgba(e, 0.3);
+        g.stroke();
+        const gr = g.createRadialGradient(80, 70, 0, 80, 70, 26);
+        gr.addColorStop(0, rgba(c, 0.6));
+        gr.addColorStop(1, rgba(c, 0));
+        g.fillStyle = gr;
+        g.fillRect(54, 44, 52, 52);
+        break;
+      }
+      default: { // 'scratch'
+        g.strokeStyle = rgba(c, 0.7);
+        for (let k = 0; k < 5; k++) {
+          const y = 36 + k * 14 + rr() * 6;
+          g.lineWidth = 1 + rr();
+          g.beginPath(); g.moveTo(24 + rr() * 16, y); g.lineTo(96 + rr() * 16, y + 10 + rr() * 6); g.stroke();
+        }
+      }
+    }
+    g.restore();
   }
 
   // Bewuchs (vibe.growth { color, alpha, side }): Flecken am Rand eines Hindernisses – side 1 = Lichtseite, −1 = Schattenseite,
@@ -1017,7 +1150,7 @@
     const rx = D.lx * ext * 0.15 + (rnd() - 0.5) * 8, ry = D.ly * ext * 0.15 + (rnd() - 0.5) * 8;
     const nF = 4 + Math.floor(rnd() * 2), off = Math.floor(rnd() * tp.length);
     const anchors = [];
-    for (let f = 0; f < nF; f++) anchors.push((off + Math.floor(((f + (rnd() - 0.5) * 0.4) * tp.length) / nF)) % tp.length);
+    for (let f = 0; f < nF; f++) anchors.push((((off + Math.floor(((f + (rnd() - 0.5) * 0.4) * tp.length) / nF)) % tp.length) + tp.length) % tp.length); // nie negativ (eckige Eisblöcke, wenige Punkte)
     g.save();
     polyPath(g, tp, tx, ty);
     g.clip();
@@ -1064,28 +1197,33 @@
 
   // Setzstücke (room.props): Grundradius je Art (× s); Tests prüfen damit Mitte, Durchgänge, Abstand zu Hindernissen
   // Gezeichnet wird in Grundgröße × PROP_SCALE × s (Bildprüfung 3b: in Grundgröße zu klein für die Spielansicht); PROP_R schon skaliert
-  const PROP_SCALE = 1.5;
+  // T2 Teil 4a: Maßstab 2,1 (vorher 1,5 = 1,4× größer); PROP_R entsprechend
+  const PROP_SCALE = 2.1;
   const PROP_R = Object.freeze({
-    anvil: 54, chains: 45, tongs: 39, hammer: 36, slag: 51, blade: 45, ashTrail: 90, tippedBrazier: 75, coalPile: 45, ingots: 39, bucket: 27,
-    net: 54, shells: 42, barrel: 57, algae: 54, // B2 (T2 Teil 3c)
-    rootTangle: 66, mushrooms: 36, pickaxe: 45, cart: 66, // B3
-    wireCoil: 57, burntCoil: 39, scorch: 66, // B4
-    candles: 39, cobweb: 57, brokenLantern: 42, // B5
+    anvil: 76, chains: 63, tongs: 55, hammer: 50, slag: 71, blade: 63, ashTrail: 126, tippedBrazier: 105, coalPile: 63, ingots: 55, bucket: 38,
+    net: 76, shells: 59, barrel: 80, algae: 76, // B2 (T2 Teil 3c)
+    rootTangle: 92, mushrooms: 50, pickaxe: 63, cart: 92, // B3
+    wireCoil: 80, burntCoil: 55, scorch: 92, // B4
+    candles: 55, cobweb: 80, brokenLantern: 59, // B5
+    iceShards: 55, frozenWeapon: 63, snowDrift: 84, // B6 (T2 Teil 4a)
+    fungus: 42, tippedBarrel: 63, bones: 50, pipeBits: 63, // B7
+    feathers: 46, candleStand: 67, prayerRug: 71, mosaicShards: 59, // B8
   });
-  // Ein Setzstück in lokalen Koordinaten (Mitte 0,0, gedreht/skaliert vom Aufrufer). sh = Schattengang: nur Umrisse in C.sh.
-  // Farben gedämpft (vibe.props): dunkler als jedes Hindernis, heller als der Boden.
-  function propShape(g, kind, C, sh, rnd, P) {
-    const fill = (c) => { g.fillStyle = sh ? C.sh : c; g.fill(); };
-    const line = (c, wdt) => { g.lineWidth = wdt; g.strokeStyle = sh ? C.sh : c; g.stroke(); };
+  // Ein Setzstück in lokalen Koordinaten (Mitte 0,0, gedreht/skaliert vom Aufrufer).
+  // Regel T2 Teil 4a (Test obstacles): Flächen in vibe.props-Farben (dunkler als jede Hindernis-Oberseite), kleine Glanzpunkte
+  // in C.glint (≤ 15 % der Fläche, nie heller als Warnungen, nie 0–30°); kein Schlagschatten, keine Höhe, keine kräftige Kontur.
+  function propShape(g, kind, C, rnd, P) {
+    const fill = (c) => { g.fillStyle = c; g.fill(); };
+    const line = (c, wdt) => { g.lineWidth = wdt; g.strokeStyle = c; g.stroke(); };
     const blob = (r, x, y, j) => { polyPath(g, blobPoints(rnd, r, 6, j || 0.3), x, y); };
     switch (kind) {
       case 'anvil': {
-        g.beginPath(); g.roundRect(-20, -12, 40, 26, 3); fill(C.dark); // Klotz
+        g.beginPath(); g.roundRect(-20, -12, 40, 26, 3); fill(C.wood); // Holzklotz (4a: nicht dunkel, sonst wirkt er wie Kontur)
         g.beginPath();
         g.moveTo(-26, -10); g.lineTo(14, -10); g.quadraticCurveTo(30, -8, 32, 0); g.quadraticCurveTo(22, 2, 14, 4);
         g.lineTo(10, 12); g.lineTo(-16, 12); g.lineTo(-22, 4); g.closePath();
         fill(C.metal);
-        if (!sh) { line(C.dark, 1.2); g.fillStyle = C.lit; g.fillRect(-22, -9, 34, 3); }
+        { line(rgba(C.dark, 0.25), 1); g.fillStyle = C.lit; g.fillRect(-22, -9, 34, 3); }
         break;
       }
       case 'chains': {
@@ -1097,7 +1235,7 @@
             g.beginPath();
             g.ellipse(x, y, 5.2, 3.2, (i % 2 ? 0.2 : 1.4) + j * 0.3, 0, open ? TAU * 0.7 : TAU);
             line(C.metal, 2.4);
-            if (!sh) { g.beginPath(); g.ellipse(x - 0.6, y - 0.6, 4.6, 2.6, (i % 2 ? 0.2 : 1.4) + j * 0.3, 3.6, 5.4); line(C.lit, 0.9); }
+            { g.beginPath(); g.ellipse(x - 0.6, y - 0.6, 4.6, 2.6, (i % 2 ? 0.2 : 1.4) + j * 0.3, 3.6, 5.4); line(C.lit, 0.9); }
             x += 7.6;
             y += Math.sin(i * 0.9 + j) * 3.2;
           }
@@ -1109,14 +1247,14 @@
         g.lineCap = 'round';
         g.beginPath(); g.moveTo(-24, -4); g.lineTo(8, 0); g.moveTo(-24, 4); g.lineTo(8, 0); line(C.metal, 3);
         g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(16, -7, 23, -3); g.moveTo(8, 0); g.quadraticCurveTo(16, 7, 23, 3); line(C.metal, 3.6);
-        if (!sh) { g.beginPath(); g.moveTo(-22, -4.6); g.lineTo(6, -1.2); line(C.lit, 1); }
+        { g.beginPath(); g.moveTo(-22, -4.6); g.lineTo(6, -1.2); line(C.lit, 1); }
         g.beginPath(); g.arc(8, 0, 2.6, 0, TAU); fill(C.dark);
         break;
       }
       case 'hammer': {
         g.beginPath(); g.roundRect(-20, -2.5, 30, 5, 2); fill(C.wood);
         g.beginPath(); g.roundRect(8, -8, 12, 16, 2); fill(C.metal);
-        if (!sh) { g.fillStyle = C.lit; g.fillRect(9, -7, 10, 3); }
+        { g.fillStyle = C.lit; g.fillRect(9, -7, 10, 3); }
         break;
       }
       case 'slag': {
@@ -1125,8 +1263,8 @@
           const x = Math.cos(a) * d, y = Math.sin(a) * d, r = 7 + rnd() * 9;
           blob(r, x, y, 0.35);
           fill(C.slag);
-          if (!sh) {
-            line(C.dark, 1);
+          {
+            line(rgba(C.dark, 0.25), 1);
             g.beginPath(); g.moveTo(x - r * 0.4, y - r * 0.1); g.lineTo(x + r * 0.1, y + r * 0.2); g.lineTo(x + r * 0.45, y - r * 0.15);
             line(rgba(P.vein, 0.4), 1.3); // matte Glutadern (Magenta, gedeckelt)
           }
@@ -1138,12 +1276,11 @@
         g.beginPath(); g.roundRect(-20, -7, 4, 14, 1); fill(C.dark); // Parierstange
         g.beginPath(); g.moveTo(-16, -3); g.lineTo(6, -3); g.lineTo(9, -1); g.lineTo(7, 1); g.lineTo(10, 3); g.lineTo(-16, 3); g.closePath();
         fill(C.metal);
-        if (!sh) { g.beginPath(); g.moveTo(-16, -2.6); g.lineTo(6, -2.6); line(C.lit, 1); }
+        { g.beginPath(); g.moveTo(-16, -2.6); g.lineTo(6, -2.6); line(C.lit, 1); }
         g.beginPath(); g.moveTo(16, 4); g.lineTo(29, 7); g.lineTo(17, 10); g.closePath(); fill(C.metal); // abgebrochene Spitze
         break;
       }
       case 'ashTrail': { // Aschespur (flach, ohne Schatten), läuft nach +x aus
-        if (sh) break;
         for (let i = 0; i < 10; i++) {
           const u = i / 9, x = -52 + u * 104, y = (rnd() - 0.5) * 14, r = 16 - u * 8 + rnd() * 5;
           const gr = g.createRadialGradient(x, y, 0, x, y, r);
@@ -1156,7 +1293,7 @@
         break;
       }
       case 'tippedBrazier': { // umgestürztes Becken, Kohle nach +x verstreut
-        if (!sh) {
+        {
           const gr = g.createRadialGradient(28, 0, 0, 28, 0, 30);
           gr.addColorStop(0, rgba(C.ash, 0.45));
           gr.addColorStop(1, rgba(C.ash, 0));
@@ -1166,7 +1303,7 @@
         g.lineCap = 'round';
         g.beginPath(); g.moveTo(-14, -8); g.lineTo(-34, -18); g.moveTo(-16, 6); g.lineTo(-36, 13); g.moveTo(-20, 0); g.lineTo(-38, -2); line(C.dark, 3.2);
         g.beginPath(); g.ellipse(-6, 0, 20, 17, 0, 0, TAU); fill(C.metal);
-        if (!sh) {
+        {
           g.beginPath(); g.ellipse(-8, -3, 15, 11, 0, Math.PI * 1.05, Math.PI * 1.7); line(C.lit, 1.4);
           g.beginPath(); g.ellipse(10, 0, 7, 15.5, 0, 0, TAU); fill(C.dark); // Öffnung
           for (let i = 0; i < 14; i++) {
@@ -1184,7 +1321,7 @@
           const a = rnd() * TAU, d = Math.sqrt(rnd()) * 20;
           blob(3 + rnd() * 4, Math.cos(a) * d, Math.sin(a) * d * 0.8, 0.35);
           fill(i % 3 ? P.coal2 : P.coal);
-          if (!sh && i % 5 === 0) line(rgba(P.vein, 0.35), 1);
+          if (i % 5 === 0) line(rgba(P.vein, 0.35), 1);
         }
         break;
       }
@@ -1192,14 +1329,14 @@
         const bar = (x, y) => {
           g.beginPath(); g.moveTo(x - 11, y - 4.5); g.lineTo(x + 11, y - 4.5); g.lineTo(x + 13, y + 4.5); g.lineTo(x - 13, y + 4.5); g.closePath();
           fill(C.metal);
-          if (!sh) { line(C.dark, 1); g.fillStyle = C.lit; g.fillRect(x - 10, y - 4, 20, 2.4); }
+          { line(rgba(C.dark, 0.25), 1); g.fillStyle = C.lit; g.fillRect(x - 10, y - 4, 20, 2.4); }
         };
         bar(-6, 6); bar(10, 7); bar(2, -4);
         break;
       }
       case 'bucket': {
         g.beginPath(); g.arc(0, 0, 13, 0, TAU); fill(C.metal);
-        if (!sh) {
+        {
           g.beginPath(); g.arc(0, 0, 10.5, 0, TAU); g.fillStyle = C.dark; g.fill(); // Löschwasser
           g.beginPath(); g.arc(-2, -2, 6, 3.6, 4.8); line(rgba('#9aa0b0', 0.25), 1.2);
           g.beginPath(); g.arc(0, 0, 12.5, 3.5, 5.2); line(C.lit, 1.2);
@@ -1209,7 +1346,6 @@
       }
       // ---- B2 Wasser ----
       case 'net': { // Fischernetz, flach: verzogenes Gitter, eine Ecke zerrissen, zwei Korkschwimmer
-        if (sh) break;
         const q = [[-32, -18], [27, -23], [34, 17], [-25, 23]];
         const at = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
         g.lineCap = 'round';
@@ -1225,7 +1361,7 @@
             line(C.metal, 1.1);
           }
         }
-        for (const c of [q[0], q[2]]) { g.beginPath(); g.arc(c[0], c[1], 4.2, 0, TAU); fill(C.wood); line(C.dark, 1); }
+        for (const c of [q[0], q[2]]) { g.beginPath(); g.arc(c[0], c[1], 4.2, 0, TAU); fill(C.wood); line(rgba(C.dark, 0.25), 1); }
         break;
       }
       case 'shells': { // Muscheln: drei bis vier Fächer mit Rippen
@@ -1237,12 +1373,13 @@
           g.rotate(rnd() * TAU);
           g.beginPath(); g.moveTo(0, s * 0.45); g.arc(0, s * 0.45, s, Math.PI + 0.4, TAU - 0.4); g.closePath();
           fill(C.shell || C.lit);
-          if (!sh) {
+          {
             for (let j = 1; j < 5; j++) {
               const aa = Math.PI + 0.4 + (j * (Math.PI - 0.8)) / 5;
-              g.beginPath(); g.moveTo(0, s * 0.45); g.lineTo(Math.cos(aa) * s * 0.95, s * 0.45 + Math.sin(aa) * s * 0.95); line(C.dark, 0.8);
+              g.beginPath(); g.moveTo(0, s * 0.45); g.lineTo(Math.cos(aa) * s * 0.95, s * 0.45 + Math.sin(aa) * s * 0.95); line(rgba(C.dark, 0.25), 1);
             }
           }
+          g.beginPath(); g.arc(0, s * 0.45, s * 0.7, Math.PI + 0.9, Math.PI + 1.5); line(C.glint, 0.9); // Perlmuttschimmer
           g.restore();
         }
         break;
@@ -1254,15 +1391,14 @@
           if (j >= 2 && j <= 4) continue; // fehlende Dauben
           g.beginPath(); g.arc(0, 0, 13, (j * TAU) / 12 + 0.04, ((j + 1) * TAU) / 12 - 0.04); line(C.wood, 5);
         }
-        if (!sh) { g.beginPath(); g.arc(0, 0, 15.5, 5 * TAU / 12, TAU * 1.15); line(C.metal, 1.6); }
+        { g.beginPath(); g.arc(0, 0, 15.5, 5 * TAU / 12, TAU * 1.15); line(C.metal, 1.6); }
         g.save(); g.translate(26, 6); g.rotate(0.5);
         g.beginPath(); g.roundRect(-11, -3, 22, 6, 1.5); fill(C.wood);
-        if (!sh) line(C.dark, 1);
+        line(rgba(C.dark, 0.25), 1);
         g.restore();
         break;
       }
       case 'algae': { // angespülte Algen, flach: geschwungene Bänder
-        if (sh) break;
         g.lineCap = 'round';
         for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + rnd() * 0.5, len = 18 + rnd() * 14;
@@ -1293,15 +1429,15 @@
             line(C.root || C.wood, 5.5 - seg * 1.6);
           }
         }
-        if (!sh) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc((rnd() - 0.5) * 20, (rnd() - 0.5) * 20, 2.4, 0, TAU); fill(C.dark); }
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.arc((rnd() - 0.5) * 20, (rnd() - 0.5) * 20, 2.4, 0, TAU); fill(C.dark); }
         break;
       }
       case 'mushrooms': { // Pilzgruppe: drei Hüte mit hellen Punkten
         for (let i = 0; i < 3; i++) {
           const x = (i - 1) * 9 + (rnd() - 0.5) * 5, y = (rnd() - 0.5) * 10, r = 4 + rnd() * 4.5;
           g.beginPath(); g.arc(x, y, r, 0, TAU); fill(C.cap || C.lit);
-          if (!sh) {
-            line(C.dark, 0.9);
+          {
+            line(rgba(C.dark, 0.25), 1);
             for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, 0.9, 0, TAU); g.fillStyle = rgba(C.lit, 0.55); g.fill(); }
           }
         }
@@ -1311,14 +1447,15 @@
         g.beginPath(); g.roundRect(-26, -2, 36, 4, 2); fill(C.wood);
         g.beginPath(); g.moveTo(6, -16); g.quadraticCurveTo(15, 0, 6, 16); g.lineTo(10, 16); g.quadraticCurveTo(20, 0, 10, -16); g.closePath();
         fill(C.metal);
-        if (!sh) { g.beginPath(); g.moveTo(7, -14); g.quadraticCurveTo(14.5, 0, 7, 14); line(C.lit, 1); }
+        { g.beginPath(); g.moveTo(7, -14); g.quadraticCurveTo(14.5, 0, 7, 14); line(C.lit, 1); }
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-23 + i * 4, -2.2); g.lineTo(-21.5 + i * 4, 2.2); line(C.glint, 1); } // Griffwicklung (3c-Kann-Punkt)
         break;
       }
       case 'cart': { // umgekippte Lore: Kasten mit offener Seite (+x), vier Räder, verschüttete Erde
-        if (!sh) for (let i = 0; i < 10; i++) { const x = 18 + rnd() * 22, y = (rnd() - 0.5) * (10 + (x - 18)); blob(2.5 + rnd() * 3.5, x, y, 0.35); g.fillStyle = i % 3 ? C.ash : C.slag; g.fill(); }
+        for (let i = 0; i < 10; i++) { const x = 18 + rnd() * 22, y = (rnd() - 0.5) * (10 + (x - 18)); blob(2.5 + rnd() * 3.5, x, y, 0.35); g.fillStyle = i % 3 ? C.ash : C.slag; g.fill(); }
         g.beginPath(); g.roundRect(-24, -14, 36, 28, 3); fill(C.metal);
-        if (!sh) {
-          line(C.dark, 1.2);
+        {
+          line(rgba(C.dark, 0.25), 1);
           g.beginPath(); g.roundRect(7, -12, 7, 24, 2); g.fillStyle = C.dark; g.fill();
           g.beginPath(); g.moveTo(-23, -13); g.lineTo(11, -13); line(C.lit, 1);
           g.beginPath(); g.roundRect(-24, -14, 36, 28, 3); line(rgba(C.wood, 0.9), 1.4); // Rostkante
@@ -1333,21 +1470,20 @@
         g.beginPath(); g.arc(0, 0, 4, 0, TAU); fill(C.dark);
         g.lineCap = 'round';
         g.beginPath(); g.moveTo(14, 2); g.bezierCurveTo(24, 10, 30, -8, 37, 4); line(C.accent, 1.6);
-        if (!sh) { g.beginPath(); g.arc(0, 0, 14, 3.6, 4.8); line(C.lit, 1); }
+        { g.beginPath(); g.arc(0, 0, 14, 3.6, 4.8); line(C.glint, 1.2); }
         break;
       }
       case 'burntCoil': { // durchgebrannte Spule: kleiner Zylinder, Wicklung angeschmolzen, Splitter
-        if (!sh) { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 24); gr.addColorStop(0, rgba(C.ash, 0.6)); gr.addColorStop(1, rgba(C.ash, 0)); g.fillStyle = gr; g.fillRect(-24, -24, 48, 48); }
+        { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 24); gr.addColorStop(0, rgba(C.ash, 0.6)); gr.addColorStop(1, rgba(C.ash, 0)); g.fillStyle = gr; g.fillRect(-24, -24, 48, 48); }
         g.beginPath(); g.arc(0, 0, 12, 0, TAU); fill(C.metal);
-        if (!sh) {
+        {
           for (const r of [10, 7.5]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); line(C.dark, 1.4); }
           blob(6, 5, -4, 0.45); g.fillStyle = C.slag; g.fill();
-          for (let i = 0; i < 4; i++) { const a = rnd() * TAU; g.fillStyle = C.lit; g.fillRect(Math.cos(a) * 17, Math.sin(a) * 17, 2, 2); }
+          for (let i = 0; i < 4; i++) { const a = rnd() * TAU; g.fillStyle = C.glint; g.fillRect(Math.cos(a) * 17, Math.sin(a) * 17, 2, 2); }
         }
         break;
       }
       case 'scorch': { // Brandspur, flach: Rußfleck mit verzweigten Rissen (Lichtenberg), keine Kontur
-        if (sh) break;
         for (let i = 0; i < 5; i++) {
           const x = (rnd() - 0.5) * 22, y = (rnd() - 0.5) * 16, r = 14 + rnd() * 12;
           const gr = g.createRadialGradient(x, y, 0, x, y, r);
@@ -1365,16 +1501,15 @@
       }
       // ---- B5 Schatten ----
       case 'candles': { // Kerzenreste: Wachsfleck, drei Stümpfe, ein kalter Lichtpunkt (3c: 30 % größer, damit im Dunkeln lesbar)
-        if (!sh) { blob(18, 0, 2, 0.35); g.fillStyle = rgba(C.ash, 0.55); g.fill(); }
+        { blob(18, 0, 2, 0.35); g.fillStyle = rgba(C.ash, 0.55); g.fill(); }
         for (const [x, y, r] of [[-8, -3, 5.5], [6.5, -5, 4.2], [1, 8, 4.7]]) {
           g.beginPath(); g.arc(x, y, r, 0, TAU); fill(C.wax || C.lit);
-          if (!sh) { line(C.dark, 0.8); g.fillStyle = C.dark; g.fillRect(x - 0.6, y - 0.6, 1.2, 1.2); }
+          { line(rgba(C.dark, 0.25), 1); g.fillStyle = C.dark; g.fillRect(x - 0.6, y - 0.6, 1.2, 1.2); }
         }
-        if (!sh) { g.beginPath(); g.arc(-8, -3, 1.6, 0, TAU); g.fillStyle = rgba(P.core, 0.45); g.fill(); }
+        { g.beginPath(); g.arc(-8, -3, 1.8, 0, TAU); g.fillStyle = C.flame || C.glint; g.fill(); }
         break;
       }
       case 'cobweb': { // Spinnweben, flach: Viertelnetz von einer Ecke aus (Ecke bei −x/−y), vier Bögen
-        if (sh) break;
         const o = -24, R = 52;
         g.strokeStyle = rgba(C.lit, 0.7);
         g.lineWidth = 1;
@@ -1392,13 +1527,140 @@
       case 'brokenLantern': { // zerbrochene Laterne: Käfig gekippt, ein Stab fehlt, Glassplitter, kein Leuchten
         g.save(); g.rotate(0.35);
         g.beginPath(); g.rect(-9, -9, 18, 18); fill(C.dark);
-        if (!sh) {
+        {
           g.beginPath(); g.moveTo(-9, 9); g.lineTo(-9, -9); g.lineTo(9, -9); g.lineTo(9, 3); line(C.metal, 2);
           g.beginPath(); g.moveTo(0, -9); g.lineTo(0, 9); line(C.metal, 1.2);
           g.beginPath(); g.arc(0, -12, 5, Math.PI, TAU); line(C.metal, 1.4); // Bügel
         }
         g.restore();
-        if (!sh) for (let i = 0; i < 4; i++) { const x = 12 + rnd() * 12, y = (rnd() - 0.5) * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3 + rnd() * 3, y + 1); g.lineTo(x + 1, y + 3 + rnd() * 2); g.closePath(); g.fillStyle = rgba(C.lit, 0.6); g.fill(); }
+        for (let i = 0; i < 4; i++) { const x = 12 + rnd() * 12, y = (rnd() - 0.5) * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3 + rnd() * 3, y + 1); g.lineTo(x + 1, y + 3 + rnd() * 2); g.closePath(); g.fillStyle = rgba(C.lit, 0.6); g.fill(); }
+        break;
+      }
+      // ---- B6 Eis (T2 Teil 4a) ----
+      case 'iceShards': { // Eiszapfen-Bruch: fünf, sechs spitze Splitter, je eine helle Bruchkante (Glanz)
+        for (let i = 0; i < 6; i++) {
+          const a = rnd() * TAU, d = 4 + rnd() * 16, len = 9 + rnd() * 12, wd = 2.5 + rnd() * 2.5;
+          g.save();
+          g.translate(Math.cos(a) * d, Math.sin(a) * d);
+          g.rotate(rnd() * TAU);
+          g.beginPath(); g.moveTo(-len * 0.5, -wd); g.lineTo(len * 0.5, 0); g.lineTo(-len * 0.5, wd); g.closePath();
+          fill(i % 2 ? C.ice : C.lit);
+          if (i < 3) { g.beginPath(); g.moveTo(-len * 0.45, -wd * 0.7); g.lineTo(len * 0.3, -0.4); line(C.glint, 0.9); }
+          g.restore();
+        }
+        break;
+      }
+      case 'frozenWeapon': { // gefrorenes Schwert in einer Eisplatte: Platte, Klinge darin, Griff schaut heraus
+        blob(19, -4, 0, 0.25); fill(rgba(C.ice, 0.85));
+        g.beginPath(); g.moveTo(-20, -2.5); g.lineTo(8, -2.5); g.lineTo(12, 0); g.lineTo(8, 2.5); g.lineTo(-20, 2.5); g.closePath(); fill(C.metal);
+        g.beginPath(); g.roundRect(8, -8, 3.5, 16, 1); fill(C.dark); // Parierstange
+        g.beginPath(); g.roundRect(11.5, -2, 12, 4, 1.5); fill(C.wood); // Griff
+        g.beginPath(); g.moveTo(-18, -1.6); g.lineTo(6, -1.6); line(C.glint, 0.8); // Glanz auf der Klinge
+        for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-16 + i * 7, -12 + rnd() * 4); g.lineTo(-12 + i * 7, 10 - rnd() * 4); line(rgba(C.lit, 0.35), 0.8); } // Risse im Eis
+        break;
+      }
+      case 'snowDrift': { // Schneewehe, flach: weiche Wellen in einer Richtung (+x = windabgewandt)
+        for (let i = 0; i < 7; i++) {
+          const x = -34 + i * 10 + (rnd() - 0.5) * 6, y = (rnd() - 0.5) * 18, r = 15 - Math.abs(i - 3) * 2 + rnd() * 4;
+          const gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rgba(C.snow, 0.75));
+          gr.addColorStop(1, rgba(C.snow, 0));
+          g.fillStyle = gr;
+          g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(-8 + i * 12, -4 + i * 3, 14, 4, 0.2, Math.PI * 1.1, Math.PI * 1.9); line(rgba(C.lit, 0.5), 1); }
+        for (let i = 0; i < 4; i++) { g.fillStyle = C.glint; g.fillRect(-30 + rnd() * 60, -10 + rnd() * 20, 1, 1); } // Reif
+        break;
+      }
+      // ---- B7 Gift ----
+      case 'fungus': { // Pilzbüschel: vier, fünf Hüte im Kreis, Lamellen dunkel, ein heller Sporenpunkt je Hut
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * TAU + rnd() * 0.5, d = i ? 7 + rnd() * 6 : 0, r = i ? 4 + rnd() * 3 : 7;
+          const x = Math.cos(a) * d, y = Math.sin(a) * d;
+          g.beginPath(); g.arc(x, y, r, 0, TAU); fill(C.cap);
+          g.beginPath(); g.arc(x, y, r * 0.45, 0, TAU); fill(C.dark);
+          g.beginPath(); g.arc(x - r * 0.35, y - r * 0.35, Math.max(0.8, r * 0.18), 0, TAU); fill(C.glint);
+        }
+        break;
+      }
+      case 'tippedBarrel': { // umgekipptes Fass: liegender Zylinder (Längsseite), Reifen, ausgelaufene Lache nach +x
+        { const gr = g.createRadialGradient(22, 4, 0, 22, 4, 18); gr.addColorStop(0, rgba(C.goo, 0.75)); gr.addColorStop(1, rgba(C.goo, 0)); g.fillStyle = gr; g.fillRect(4, -14, 36, 36); }
+        g.beginPath(); g.roundRect(-26, -11, 36, 22, 5); fill(C.wood);
+        for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-24, -7 + i * 4.6); g.lineTo(8, -7 + i * 4.6); line(rgba(C.dark, 0.5), 0.8); } // Dauben
+        for (const x of [-18, 0]) { g.beginPath(); g.moveTo(x, -11); g.lineTo(x, 11); line(C.metal, 2.4); }
+        g.beginPath(); g.ellipse(10, 0, 4.5, 11, 0, 0, TAU); fill(C.dark); // offener Boden
+        g.beginPath(); g.moveTo(-17, -10); g.lineTo(-17, -4); line(C.glint, 1); // Glanz am Reifen
+        break;
+      }
+      case 'bones': { // Knochen: zwei, drei lange Knochen mit Gelenkenden, ein Schädel-Rund
+        const bone = (x, y, a, len) => {
+          g.save(); g.translate(x, y); g.rotate(a);
+          g.beginPath(); g.roundRect(-len / 2, -1.6, len, 3.2, 1.5); fill(C.bone);
+          for (const ex of [-len / 2, len / 2]) for (const ey of [-1.8, 1.8]) { g.beginPath(); g.arc(ex, ey, 2.2, 0, TAU); fill(C.bone); }
+          g.restore();
+        };
+        bone(-6, -5, 0.4 + rnd() * 0.3, 24);
+        bone(4, 6, -0.5 + rnd() * 0.3, 20);
+        bone(10, -8, 1.6, 14);
+        g.beginPath(); g.arc(-14, 9, 6.5, 0, TAU); fill(C.bone); // Schädel
+        g.beginPath(); g.arc(-16, 8, 1.6, 0, TAU); g.arc(-12, 8, 1.6, 0, TAU); fill(C.dark);
+        g.beginPath(); g.arc(-15, 6.5, 2.5, 3.4, 4.6); line(C.glint, 0.8);
+        break;
+      }
+      case 'pipeBits': { // Rohrstücke: zwei kurze Rohre mit Flansch, ein Bogen, Schrauben
+        const pipe = (x, y, a, len) => {
+          g.save(); g.translate(x, y); g.rotate(a);
+          g.beginPath(); g.roundRect(-len / 2, -4.5, len, 9, 2); fill(C.metal);
+          g.beginPath(); g.roundRect(len / 2 - 3, -6.5, 4, 13, 1); fill(C.dark); // Flansch
+          g.beginPath(); g.moveTo(-len / 2 + 2, -3); g.lineTo(len / 2 - 4, -3); line(C.glint, 0.9);
+          g.restore();
+        };
+        pipe(-8, -7, 0.2, 30);
+        pipe(6, 9, -0.6, 22);
+        g.beginPath(); g.arc(18, -10, 7, Math.PI * 0.5, Math.PI * 1.5); line(C.metal, 4.5); // Bogen
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(-24 + rnd() * 48, -14 + rnd() * 28, 1.4, 0, TAU); fill(C.dark); }
+        break;
+      }
+      // ---- B8 Licht ----
+      case 'feathers': { // Federn: vier, fünf Federn mit Kiel, silberblau; Kiel als feiner Glanz
+        for (let i = 0; i < 5; i++) {
+          g.save();
+          g.translate((rnd() - 0.5) * 26, (rnd() - 0.5) * 22);
+          g.rotate(rnd() * TAU);
+          const len = 10 + rnd() * 6;
+          g.beginPath(); g.ellipse(0, 0, len, 3.2, 0, 0, TAU); fill(i % 2 ? C.lit : C.feather);
+          g.beginPath(); g.moveTo(-len * 0.8, 0); g.lineTo(len * 0.6, 0); line(C.glint, 0.5);
+          g.restore();
+        }
+        break;
+      }
+      case 'candleStand': { // umgestürzter Kerzenständer: langer Schaft, Fuß (Dreibein), Teller mit Kerze, Wachsspur
+        { const gr = g.createRadialGradient(26, 2, 0, 26, 2, 12); gr.addColorStop(0, rgba(C.wax, 0.7)); gr.addColorStop(1, rgba(C.wax, 0)); g.fillStyle = gr; g.fillRect(14, -10, 24, 24); }
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-26, 0); g.lineTo(18, 0); line(C.metal, 3.2); // Schaft
+        g.beginPath(); g.moveTo(-26, 0); g.lineTo(-33, -8); g.moveTo(-26, 0); g.lineTo(-34, 6); g.moveTo(-26, 0); g.lineTo(-30, 9); line(C.metal, 2.4);
+        g.beginPath(); g.ellipse(18, 0, 3, 8, 0, 0, TAU); fill(C.metal); // Teller
+        g.beginPath(); g.roundRect(20, -2.5, 9, 5, 1.5); fill(C.wax); // Kerze
+        g.beginPath(); g.moveTo(-24, -1.2); g.lineTo(16, -1.2); line(C.glint, 0.8); // Glanz (Goldlinie, dünn)
+        break;
+      }
+      case 'prayerRug': { // Gebetsteppich, flach: Rechteck mit Bordüre (dünne Goldlinie), Fransen, eine Ecke umgeschlagen
+        g.beginPath(); g.moveTo(-30, -18); g.lineTo(30, -18); g.lineTo(30, 10); g.lineTo(22, 18); g.lineTo(-30, 18); g.closePath(); fill(C.cloth);
+        g.beginPath(); g.moveTo(30, 10); g.lineTo(22, 18); g.lineTo(21, 9); g.closePath(); fill(C.dark); // umgeschlagene Ecke
+        g.beginPath(); g.rect(-25, -13, 50, 26); line(C.glint, 0.7); // Bordüre
+        g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 0); g.lineTo(0, 9); g.lineTo(-7, 0); g.closePath(); line(rgba(C.lit, 0.7), 1); // Raute
+        for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(-32, -16 + i * 4); g.lineTo(-36, -16 + i * 4); line(C.cloth, 0.8); } // Fransen
+        break;
+      }
+      case 'mosaicShards': { // Mosaik-Bruch: herausgebrochene Steinchen, zwei, drei noch im Verband; eines mit Goldkante
+        for (let i = 0; i < 12; i++) {
+          const a = rnd() * TAU, d = Math.sqrt(rnd()) * 22, sz = 3 + rnd() * 3.5;
+          g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); g.rotate(rnd() * 1.5);
+          g.beginPath(); g.rect(-sz / 2, -sz / 2, sz, sz); fill(i % 3 ? C.tile : C.lit);
+          g.restore();
+        }
+        g.beginPath(); g.rect(-6, -6, 12, 12); line(rgba(C.dark, 0.6), 1.2); // Loch im Mosaik
+        g.beginPath(); g.moveTo(8, -3); g.lineTo(13, -3); line(C.glint, 0.8);
         break;
       }
       default:
@@ -1712,6 +1974,107 @@
         g.lineTo(cx - r * 0.42 - 1.5, cy + r * 0.42 - 2.5);
         g.stroke();
         outlineRing(g, cx, cy, r, O);
+        break;
+      }
+      // ---- T2 Teil 4a: B6 Eisblock, B7 Fass/Rohr, B8 Altar (immer mit vibe gezeichnet; ohne vibe wie Fels/Wandstück) ----
+      case 'ice': { // facettierter Eisblock (Farben ob.rock*) mit Frostadern
+        if (!V) return spriteFor(Object.assign({}, o, { kind: 'rock' }), zone, zoneId, seed);
+        vibeRock(g, cx, cy, o.pts2, polyExtent(o.pts), rnd, L);
+        if (V.veins) veinsAt(g, cx - 2, cy - 3, polyExtent(o.pts) * 0.62, rnd, V.veins);
+        break;
+      }
+      case 'barrel': { // Fass (Draufsicht): Deckel aus Brettern, zwei Eisenreifen, Spundloch, Lache am Fuß (Farben ob.pillar*)
+        const r = o.r;
+        if (!V) return spriteFor(Object.assign({}, o, { kind: 'pillar' }), zone, zoneId, seed);
+        const D = lightOf(V), M = V.metal;
+        if (V.stain) { // ausgelaufene Lache auf der Schattenseite (flach, unter dem Fass)
+          const sx = cx - D.lx * r * 0.6, sy = cy - D.ly * r * 0.6;
+          const st = g.createRadialGradient(sx, sy, r * 0.5, sx, sy, r * 1.45);
+          st.addColorStop(0, rgba(V.stain, 0.7));
+          st.addColorStop(1, rgba(V.stain, 0));
+          g.fillStyle = st;
+          g.fillRect(0, 0, w, h);
+        }
+        const circ = () => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); };
+        castShadow(g, circ, L);
+        circ();
+        g.fillStyle = litGradient(g, cx, cy, r, D, O.pillarTop, O.pillarSide, tone(O.pillarSide, 0.75));
+        g.fill();
+        const tx = cx - 1.5, ty = cy - 3; // Deckel (höher = versetzt)
+        g.save();
+        g.beginPath(); g.arc(tx, ty, r * 0.84, 0, TAU); g.clip();
+        g.fillStyle = litGradient(g, tx, ty, r, D, O.pillarEdge, O.pillarTop, tone(O.pillarTop, 0.8));
+        g.fillRect(tx - r, ty - r, r * 2, r * 2);
+        g.strokeStyle = rgba(O.outline, 0.45); // Bretterfugen
+        g.lineWidth = 1.5;
+        for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(tx + k * r * 0.32, ty - r); g.lineTo(tx + k * r * 0.32, ty + r); g.stroke(); }
+        g.restore();
+        for (const [rr, lw] of [[r - 2.5, 4], [r * 0.84, 2.5]]) { // Reifen außen und am Deckelrand
+          g.lineWidth = lw;
+          g.strokeStyle = M.mid;
+          g.beginPath(); g.arc(rr === r - 2.5 ? cx : tx, rr === r - 2.5 ? cy : ty, rr, 0, TAU); g.stroke();
+        }
+        g.lineWidth = 1.5; // Glanz am Reifen zur Lichtseite
+        g.strokeStyle = rgba(M.lit, 0.9);
+        { const la = Math.atan2(D.ly, D.lx); g.beginPath(); g.arc(cx, cy, r - 2.5, la - 0.8, la + 0.8); g.stroke(); }
+        g.fillStyle = M.dark; // Spundloch
+        g.beginPath(); g.arc(tx + r * 0.38, ty + r * 0.2, r * 0.12, 0, TAU); g.fill();
+        outlineRing(g, cx, cy, r, O);
+        break;
+      }
+      case 'pipe': // Rohr (Rechteck): Zylinder quer zur Länge schattiert, Flansche mit Bolzen, Tropfspuren (Farben ob.slab*)
+      case 'altar': { // Altar (Rechteck): Marmorplatte mit Adern, Sockelleiste, dünne Goldlinie, Altartuch (Farben ob.slab*)
+        if (!V) return spriteFor(Object.assign({}, o, { kind: 'slab' }), zone, zoneId, seed);
+        const D = lightOf(V), x = PAD, y = PAD;
+        const box = () => { g.beginPath(); g.roundRect(x, y, o.w, o.h, o.kind === 'pipe' ? Math.min(o.w, o.h) / 2 : 5); };
+        castShadow(g, box, L);
+        if (o.kind === 'pipe') {
+          const horiz = o.w >= o.h, th = horiz ? o.h : o.w;
+          box();
+          const gr = horiz ? g.createLinearGradient(0, y, 0, y + th) : g.createLinearGradient(x, 0, x + th, 0);
+          gr.addColorStop(0, O.slabSide);
+          gr.addColorStop(0.3, O.slabEdge);
+          gr.addColorStop(0.5, O.slabTop);
+          gr.addColorStop(1, tone(O.slabSide, 0.6));
+          g.fillStyle = gr;
+          g.fill();
+          const len = horiz ? o.w : o.h;
+          for (let s = 70; s < len - 40; s += 150) { // Flansche
+            g.fillStyle = V.metal.mid;
+            if (horiz) g.fillRect(x + s - 5, y - 3, 10, th + 6); else g.fillRect(x - 3, y + s - 5, th + 6, 10);
+            g.fillStyle = O.outline;
+            for (const q of [0.2, 0.8]) { g.beginPath(); g.arc(horiz ? x + s : x + th * q, horiz ? y + th * q : y + s, 1.6, 0, TAU); g.fill(); }
+          }
+          if (V.stain) for (let k = 0; k < 3; k++) { // Tropfspuren (Schleim) über die Länge
+            const s = 40 + rnd() * (len - 80);
+            g.fillStyle = rgba(V.stain, 0.75);
+            g.beginPath();
+            if (horiz) g.ellipse(x + s, y + th * 0.7, 6 + rnd() * 6, th * 0.3, 0, 0, TAU); else g.ellipse(x + th * 0.7, y + s, th * 0.3, 6 + rnd() * 6, 0, 0, TAU);
+            g.fill();
+          }
+        } else {
+          box();
+          g.fillStyle = O.slabSide; // Sockel (Front)
+          g.fill();
+          g.beginPath();
+          g.roundRect(x, y, o.w, o.h - 12, 5);
+          g.fillStyle = litGradient(g, x + o.w / 2, y + o.h / 2, Math.max(o.w, o.h) / 2, D, O.slabEdge, O.slabTop, tone(O.slabTop, 0.86));
+          g.fill();
+          if (V.veins) { g.save(); g.clip(); veinsAt(g, x + o.w / 2, y + (o.h - 12) / 2, Math.max(o.w, o.h) * 0.5, rnd, V.veins); g.restore(); }
+          if (V.props.cloth) { // Altartuch quer über die Platte
+            g.fillStyle = tone(V.props.cloth, 1.05);
+            g.fillRect(x + o.w * 0.38, y, o.w * 0.24, o.h - 6);
+          }
+          if (V.gold) { // Goldlinie (dünn, Legendär-Nähe: nie Fläche)
+            g.lineWidth = V.gold.width;
+            g.strokeStyle = rgba(V.gold.color, V.gold.alpha);
+            g.beginPath(); g.roundRect(x + 6, y + 5, o.w - 12, o.h - 23, 3); g.stroke();
+          }
+        }
+        g.lineWidth = 2;
+        g.strokeStyle = rgba(O.outline, 0.9);
+        box();
+        g.stroke();
         break;
       }
       default: // corner: wird als Mauerwerk direkt gezeichnet (zu groß für ein Bild)
@@ -2485,7 +2848,7 @@
           break;
         }
         case 'moon': { // Mondfleck (B5): blasser Silberschein am Boden
-          G.drawKit.groundGlow(g, d.x, d.y, d.r, P.vein, 0.14);
+          G.drawKit.groundGlow(g, d.x, d.y, d.r, P.vein, L.moonAlpha !== undefined ? L.moonAlpha : 0.14); // 4a: B5 0,05 (Daten)
           break;
         }
         default: break;
@@ -2496,22 +2859,21 @@
   // Gebackener Boden (statische Ebene): Boden, Stimmung, Esse, Markierungen/Deko, Rand-Deko, Runen.
   // EIN geteiltes Bild für die gerade gezeichnete Szene; neu nur beim Raumwechsel – nie bei Geländeänderungen.
   const bake = { c: null, owner: null };
-  // Setzstücke ins gebackene Bild: erst Schattenwurf (Gegenrichtung des Lichts), dann das Stück (Zufall fest je Kennung)
-  function paintProps(g, sc) {
-    const L = sc.zone.look, V = L.vibe, P = sc.zone.palette, D = lightOf(V);
-    const C = Object.assign({ sh: rgba(L.ob.shadow, 0.42) }, V.props);
+  // Ein Setzstück zeichnen (Zufall fest je seed) – auch für den Farbregel-Test (G.roomPainter.drawProp)
+  function drawProp(g, zone, kind, x, y, rot, s, seed) {
+    const V = zone.look.vibe;
+    if (!V || !V.props) return; // Setzstücke gibt es nur in Bereichen mit vibe (wie _runeSprite)
+    g.save();
     g.lineJoin = 'round';
-    for (let pass = 0; pass < 2; pass++) {
-      for (const p of sc.props) {
-        const seed = hashStr(sc.zoneId + ':' + (p.id || p.kind) + ':' + p.x + ',' + p.y);
-        g.save();
-        g.translate(p.x + (pass ? 0 : D.sx * 0.55), p.y + (pass ? 0 : D.sy * 0.55));
-        g.rotate(p.rot);
-        g.scale(p.s * PROP_SCALE, p.s * PROP_SCALE);
-        propShape(g, p.kind, C, pass === 0, rng(seed), P);
-        g.restore();
-      }
-    }
+    g.translate(x, y);
+    g.rotate(rot);
+    g.scale(s * PROP_SCALE, s * PROP_SCALE);
+    propShape(g, kind, V.props, rng(seed), zone.palette);
+    g.restore();
+  }
+  // Setzstücke ins gebackene Bild: flach, ohne Schattenwurf (T2 Teil 4a – Schatten und Höhe gehören den Hindernissen)
+  function paintProps(g, sc) {
+    for (const p of sc.props) drawProp(g, sc.zone, p.kind, p.x, p.y, p.rot, p.s, hashStr(sc.zoneId + ':' + (p.id || p.kind) + ':' + p.x + ',' + p.y));
   }
 
   function bakeGround(sc) {
@@ -2650,11 +3012,14 @@
       const rune = RUNES[this.zoneId];
       const c = canvas(132, 132);
       const g = c.getContext('2d');
-      g.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      // T2 Teil 4a: mit vibe.wear abgetreten (Deckkraft × wear.alpha, Anteil wear.erase ausgekratzt) und mit Gebrauchsspur
+      const Wr = L.vibe && L.vibe.wear;
+      const fa = Wr ? Wr.alpha : 1;
+      g.fillStyle = rgba('#000000', 0.25 * fa);
       g.beginPath();
       g.arc(66, 66, 56, 0, TAU);
       g.fill();
-      g.strokeStyle = rgba(L.rune, L.runeAlpha);
+      g.strokeStyle = rgba(L.rune, L.runeAlpha * fa);
       g.lineWidth = 2;
       g.beginPath();
       g.arc(66, 66, 54, 0, TAU);
@@ -2667,6 +3032,20 @@
         g.lineJoin = 'round';
         g.lineCap = 'round';
         rune(g, 66, 66, 34);
+      }
+      if (Wr) {
+        const rr = rng(hashStr(this.zoneId + ':wear'));
+        g.save(); // Abrieb: Kratzer quer durch die Rune radieren (Anteil wear.erase)
+        g.globalCompositeOperation = 'destination-out';
+        g.lineCap = 'round';
+        const n = Math.round(Wr.erase * 14);
+        for (let k = 0; k < n; k++) {
+          const a = rr() * Math.PI, y = 20 + rr() * 92, x = 20 + rr() * 92, l = 30 + rr() * 40;
+          g.lineWidth = 6 + rr() * 8;
+          g.beginPath(); g.moveTo(x - Math.cos(a) * l / 2, y - Math.sin(a) * l / 2); g.lineTo(x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2); g.stroke();
+        }
+        g.restore();
+        wearMark(g, Wr, rr);
       }
       return c;
     }
@@ -3299,5 +3678,5 @@
   function setCalm(on) {
     calm = !!on;
   }
-  G.roomPainter = Object.freeze({ RUNES, PROP_R, glowAlpha, setFlashes, setCalm, release, stats, get flashes() { return flashes; }, get calm() { return calm; } });
+  G.roomPainter = Object.freeze({ RUNES, PROP_R, PROP_SCALE, drawProp, glowAlpha, setFlashes, setCalm, release, stats, get flashes() { return flashes; }, get calm() { return calm; } });
 })();

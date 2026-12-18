@@ -633,12 +633,12 @@
       } finally { a.quit(true); }
     });
 
-    await test('Räume (T2): B1–B5 je Ebene Raumvariante aus den Daten, jede 10. Ebene Bossarena, ab B6 ohne Räume = offene Arena ohne Hindernisse; zurück im Hauptspiel 4096² ohne Hindernisse', async () => {
+    await test('Räume (T2): B1–B8 je Ebene Raumvariante aus den Daten, jede 10. Ebene Bossarena, ab B9 ohne Räume = offene Arena ohne Hindernisse; zurück im Hauptspiel 4096² ohne Hindernisse', async () => {
       const R = G.towerRooms.glut;
       const t = base.g.tower;
       assert(t.roomOf(1).room === R.rooms[0] && t.roomOf(2).room === R.rooms[1] && t.roomOf(3).room === R.rooms[2] && t.roomOf(4).room === R.rooms[0], 'Varianten der Reihe nach');
-      assert(t.roomOf(5).room === R.rooms[1] && t.roomOf(10).room === R.bossArena && t.roomOf(51) === null && t.roomOf(100) === null, 'Bossarena/ohne Räume');
-      const zones = ['flut', 'wurzel', 'donner', 'nacht'];
+      assert(t.roomOf(5).room === R.rooms[1] && t.roomOf(10).room === R.bossArena && t.roomOf(81) === null && t.roomOf(100) === null, 'Bossarena/ohne Räume');
+      const zones = ['flut', 'wurzel', 'donner', 'nacht', 'frost', 'sporen', 'sonne']; // B2–B8 (T2 Teil 4a: B6–B8)
       zones.forEach((z, i) => {
         const Z = G.towerRooms[z], f0 = 11 + i * 10;
         assert(Z && Z.rooms.length === 3 && Z.bossArena, z + ': Räume fehlen');
@@ -665,10 +665,10 @@
         clearFloor(g);
         g.enterRest();
         assert(g.resumeTowerRun() && g.waves.floor === 11, 'nicht weiter zu 11');
-        // B2–B5: jede Ebene im richtigen Raum, Spieler frei, Grenzen gesetzt; nach Ebene 50 offene Arena (B6 ohne Räume)
-        for (let f = 11; f <= 51; f++) {
+        // B2–B8: jede Ebene im richtigen Raum, Spieler frei, Grenzen gesetzt; nach Ebene 80 offene Arena (B9 ohne Räume)
+        for (let f = 11; f <= 81; f++) {
           const sc = g.towerRoom();
-          if (f === 51) { assert(sc === null && !O.active && g.world.width === 4096, 'Bereich 6: geliehene Arena ohne Hindernisse'); break; }
+          if (f === 81) { assert(sc === null && !O.active && g.world.width === 4096, 'Bereich 9: geliehene Arena ohne Hindernisse'); break; }
           const want = t.roomOf(f);
           assert(sc && sc.room.id === want.room.id && sc.zoneId === want.zoneId, 'Raum Ebene ' + f + ': ' + (sc ? sc.room.id : 'kein Raum') + ' statt ' + want.room.id);
           assert(sc.w === g.world.width && O.count === sc.obstacles.length, 'Grenze/Hindernisse Ebene ' + f + ': ' + O.count + '/' + sc.obstacles.length);
