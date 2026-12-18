@@ -107,6 +107,16 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   `audio.updateAmbience(dt)`: `crackle` und die Klang-Ereignisse `AMB_CALLS` hammer/drip/creak/thunder (gleicher Aufbau
   every/hits/gap/f/f1/d/v/wave/noise/partial/near; Standardwerte = Hammerschlag B1; `far` = Fern-Tiefpass). Pause →
   `loop.onPauseChange` → `holdAmbience`. Musik ist nicht Teil davon.
+- **Daten-Schlüssel T2 Teil 4b (B1–B3, B5, B9, B10):**
+  - Hindernis-Felder: `lit` (Laterne; Laufzeit `RoomScene.setLit/isLit`), `swallowedBy` (B3-Sockel verschwindet mit dem Riss), `edge`
+    (Randstück darf an die Wand), `baked` (in den Boden gebacken, kein Laufzeitbild).
+  - Markierungen: `becomes` ist ein Array (erste Art = Standard, weitere über `markDef(id, kind)`); Arten rail, piston (rest, row),
+    belt (dir, speed), mount.
+  - `rift` (B10): center, fragments, inner/outer/gap/bridge/strip/overlap/reach/rim, seams, drift { angle, radial, period, maxSpeed }
+    → `RoomScene.riftOpen()`, `riftPose(rot, d)`.
+  - `G.obstacles.pose(k, x, y, ang)` + `commit()`: viele Teile bewegen, das Raster nur einmal neu bauen.
+  - Deko `gear` dreht sich (steht bei „Effekte reduzieren“); Ereignisse steam/glimmer; neue Terrain-Arten console, cog; Klang hiss.
+  - Regel B9: Sind die Kolbenreihen A+B+C ausgefahren, gibt es höchstens einen Querkolben (sonst abgeschlossene Tasche).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.
@@ -537,5 +547,6 @@ Gebaut wird Etappe A Teil 2 **nach T2** (vor T3). Offen bleibt nur der SAC-Spiel
 ## 11. Tests
 - Tests: alle Seiten in `tests/` im Browser öffnen (save, game, enemies, abilities, items, shop, quests, worlds, crafting, polish, release, patchnotes, classes, balance, talents, talentblocks, talenttrees) (oder headless mit Edge `--dump-dom`). Node.js ist installiert (für `desktop/`: npm, electron-builder); die Testseiten laufen trotzdem nur im Browser bzw. über `tests/run-tests.ps1`. Headless mit `--virtual-time-budget` läuft `requestAnimationFrame` nicht (Loop per `loop._frame()` antreiben) und Web Audio kann hängen (Ton stumm schalten).
 - Spieltests der Desktop-Version (ungepackt) nur über die Verknüpfung „MIMO 0.6 Test“ bzw. mit `--profil=<Ordner ohne Leerzeichen>`, nie mit dem echten Benutzerordner (Abschnitt 10).
+- Leistungstests (tower „40 Gegner je Raum“, obstacles „B1-Raum“) nutzen den getrimmten Mittelwert: Von 60 Bildern werden die 3 langsamsten verworfen, die Grenze bleibt 12 ms. Grund: einzelne Aussetzer des Mess-Browsers (Headless-Stalls, etwa +4 ms aufs Mittel je Aussetzer). Bewusst kein Median.
 
 - Agenten-Team (ab 04.12.2026, Dateien `.claude/agents/*.md`, nur lokal): Ablauf je Aufgabe – Hauptagent baut (oder `daten-designer` für reine Datenarbeit) → `code-pruefer`, bei Speicherbezug `speicher-waechter` → `tester` mit den betroffenen Seiten → `redakteur` für Patchnotes → Commit durch den Hauptagenten. `balance-analyst` und `art-director` liefern nur Vorschläge; `art-director` schreibt auf Wunsch Trendberichte (RPG/Roguelike/Branche, mit Quellen, nur Inspiration, nichts kopieren). `boss-designer` (Sonnet, seit 17.12.2026) liefert Boss-Steckbriefe – Aussehen in Draufsicht, Fähigkeiten, Phasen, Raum-Interaktion – mit Ideen-Recherche im Web; nur Vorschläge, ändert nichts. Nur `redakteur` und `daten-designer` dürfen Dateien ändern, kein Agent ruft `publish.ps1` auf.

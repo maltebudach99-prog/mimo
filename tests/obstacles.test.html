@@ -484,7 +484,9 @@
     const allRooms = [];
     for (const zid of Object.keys(a.G.towerRooms)) { const R = a.G.towerRooms[zid]; for (const room of [...R.rooms, R.bossArena]) allRooms.push([zid, R, room]); }
 
-    await test('Alle Räume B1–B5: Start frei, keine Hindernisse am Rand außer Eckblöcken, Durchgänge ≥ 180 px (Bossarena ≥ 240), auch mit Gräben', () => {
+    // Ausnahmen der Durchgangsregel (Nutzerbeschluss 18.12.2026, Torgrund): Außensäulen des Plateaus auf x = ±860 → 196 px zur Außenkante
+    const PASS_EXCEPT = { plateau: 196 };
+    await test('Alle Räume B1–B10: Start frei, keine Hindernisse am Rand außer Eckblöcken und Randstücken (edge), Durchgänge ≥ 180 px (Bossarena ≥ 240, Ausnahme Plateau 196 = Beschluss), auch mit Gräben', () => {
       const notes = [];
       for (const [zid, R, room] of allRooms) {
         const sc = new a.G.RoomScene(R, room, zid);
@@ -496,18 +498,18 @@
         assert(ids.every((id) => id), room.id + ': Kennungen fehlen');
         const all = [...ids, ...sc.marks.map((m) => m.id), ...sc.decoData.filter((d) => d.id).map((d) => d.id)];
         assert(new Set(all).size === all.length, room.id + ': Kennungen doppelt (Hindernisse, Markierungen, Deko)');
-        assert(sc.marks.length <= 16 && sc.decoData.length <= 8, room.id + ': zu viele Markierungen/Deko');
-        const need = room === R.bossArena ? 240 : 180;
+        assert(sc.marks.length <= 24 && sc.decoData.length <= 8, room.id + ': zu viele Markierungen/Deko'); // 4b: 24 (B9-Kolben)
+        const need = PASS_EXCEPT[room.id] || (room === R.bossArena ? 240 : 180);
         const rims = list.map(rimOf);
         let narrow = Infinity, at = '';
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-          if (list[i].kind === 'corner' && list[j].kind === 'corner') continue;
+          if ((list[i].kind === 'corner' || list[i].edge) && (list[j].kind === 'corner' || list[j].edge)) continue;
           const gap = minDist(rims[i], rims[j]);
           if (gap < 24) continue; // berühren sich (< kleinster Körper) = geschlossener Block, z. B. Felshaufen; Taschen prüft die Erreichbarkeit
           if (gap < narrow) { narrow = gap; at = list[i].id + '↔' + list[j].id; }
         }
         list.forEach((o, i) => {
-          if (o.kind === 'corner') return;
+          if (o.kind === 'corner' || o.edge) return; // Eckblock / Randstück (B10-Randring, Abgrund bis zur Kante) schließen an die Wand an
           for (const [x, y] of rims[i]) {
             const d = Math.min(x, y, room.w - x, room.h - y);
             if (d < narrow) { narrow = d; at = o.id + '↔Rand'; }
@@ -536,7 +538,7 @@
       }
     });
 
-    await test('Erreichbarkeit: jede freie Fläche aller Räume B1–B5 ist vom Start aus erreichbar (Flutfüllung 12 px, Spielerradius 18; 8 px für kleine Gegner/Begleiter, Radius 12: keine Löcher zwischen Felsgruppen)', () => {
+    await test('Erreichbarkeit: jede freie Fläche aller Räume B1–B10 ist vom Start aus erreichbar (Flutfüllung 12 px, Spielerradius 18; 8 px für kleine Gegner/Begleiter, Radius 12: keine Löcher zwischen Felsgruppen)', () => {
       const notes = [];
       for (const [S, r] of [[12, 18], [8, 12]]) for (const [zid, R, room] of allRooms) {
         const sc2 = new a.G.RoomScene(R, room, zid);
@@ -569,7 +571,7 @@
       return notes.join(' · ') + ' Felder';
     });
 
-    await test('Leistung: 40 Gegner im B1-Raum mit Hindernissen und Partikeln, Logik + Zeichnen ≤ 12 ms', () => {
+    await test('Leistung: 40 Gegner im B1-Raum mit Hindernissen und Partikeln, Logik + Zeichnen ≤ 12 ms (getrimmter Mittelwert 57/60)', () => {
       g.enemySystem.clear();
       g.player.setPosition(cx, cy);
       const ids = ['fireImp', 'goblin', 'skeletonWarrior', 'hellhound', 'orcBrute', 'fireDemon', 'goblinArcher'];
@@ -579,7 +581,8 @@
       }
       const n = g.enemySystem.aliveCount();
       for (let i = 0; i < 20; i++) { g.loop.update(1 / 60); g.loop.render(1); }
-      let sum = 0, upd = 0;
+      let upd = 0;
+      const times = []; // getrimmter Mittelwert wie im Turm-Test (technik.md Abschnitt 11): 3 langsamste von 60 verworfen
       for (let i = 0; i < 60; i++) {
         g.player.hp = g.player.maxHp;
         if (i % 6 === 0) { g.player.aimAngle = i / 10; g.combat.performAttack(g.player); }
@@ -587,7 +590,7 @@
         g.loop.update(1 / 60);
         const t1 = W.performance.now();
         g.loop.render(1);
-        sum += W.performance.now() - t0;
+        times.push(W.performance.now() - t0);
         upd += t1 - t0;
       }
       // Anteil des Raum-Malers (Boden, Gelände, Kante) zur Einordnung
@@ -601,13 +604,14 @@
         room += W.performance.now() - t0;
       }
       const split = ` (Logik ${(upd / 60).toFixed(2)}, Raum ${(room / 30).toFixed(2)})`;
-      const ms = sum / 60;
+      times.sort((x, y) => x - y);
+      const ms = times.slice(0, 57).reduce((x, y) => x + y, 0) / 57, raw = times.reduce((x, y) => x + y, 0) / 60;
       let bad = 0;
       for (const e of g.enemySystem.enemies) if (e.alive && e.obsGhost <= 0 && insideAny(e)) bad++;
       assert(n >= 38, 'nur ' + n + ' Gegner');
       assert(bad === 0, bad + ' Gegner im Hindernis');
-      assert(ms <= 12, ms.toFixed(2) + ' ms' + split);
-      return `${n} Gegner, ${ms.toFixed(2)} ms je Tick+Bild` + split;
+      assert(ms <= 12, ms.toFixed(2) + ' ms (ungestutzt ' + raw.toFixed(2) + ')' + split);
+      return `${n} Gegner, ${ms.toFixed(2)} ms je Tick+Bild (ungestutzt ${raw.toFixed(2)})` + split;
     });
 
     await test('Gräben je Raum: Lava ≤ 12 % und ≤ 4 Stücke, Wasser ≤ 30 % und ≤ 6 Stücke; Lava-Kern nie über 0,92 (Stilblatt 15: Y ≤ 45 %)', () => {
@@ -680,7 +684,14 @@
         frost: ['eisthron', 'thron-plattform', 'eisblock-1', 'eisblock-6', 'waerme-platz-1', 'waerme-platz-4', 'eiswachstum-1', 'eiswachstum-6'],
         sporen: ['becken-west-1', 'becken-ost-3', 'bruecke-west-1', 'bruecke-ost-2', 'pfuetze-1', 'pfuetze-4', 'pilz-platz-1', 'pilz-platz-6', 'wolken-bahn', 'fass-1'],
         sonne: ['altar-nord', 'altar-ost', 'altar-sued', 'altar-west', 'stele-platz-1', 'stele-platz-4', 'lichtkegel-bahn', 'saeule-nordost'],
+        // T2 Teil 4b: Ferrumgor (Arena-Anforderungen B9) und Zerrovax (B10, Fragmente/Stege aus rift)
+        zahnrad: ['schiene-n', 'kolben-a1', 'kolben-a2', 'kolben-b', 'kolben-c1', 'kolben-c2', 'kolben-q1', 'kolben-q2', 'kolben-q3', 'kolben-q4',
+          'band-1', 'band-2', 'geschuetz-nw', 'geschuetz-no', 'geschuetz-sw', 'geschuetz-so', 'arm-l', 'arm-r', 'ecke-nw', 'ecke-so'],
+        risse: ['frag-0', 'frag-1', 'frag-2', 'frag-3', 'frag-4', 'frag-5', 'frag-6', 'steg-1', 'steg-2', 'steg-3', 'steg-4', 'steg-5', 'steg-6',
+          'rand-no', 'rand-so', 'rand-sw', 'rand-nw', 'boss-start'],
+        glut: ['basaltinsel-1', 'basaltinsel-8', 'amboss-so', 'lava-no'],
       };
+      need.flut.push('ruine-1', 'ruine-2', 'ruine-3', 'ruine-4');
       const RP = a.G.roomPainter;
       for (const zid of Object.keys(need)) {
         const R = a.G.towerRooms[zid];
@@ -690,8 +701,11 @@
         for (const id of need[zid]) assert(ids.has(id), zid + ': Kennung ' + id + ' fehlt');
         for (const m of sc.marks) {
           if (!m.becomes) continue;
-          const d = sc.markDef(m.id);
-          assert(d && d.kind === m.becomes && a.G.terrainKinds[d.kind].block === 'trench', m.id + ': markDef');
+          assert(Array.isArray(m.becomes) && m.becomes.length, m.id + ': becomes');
+          for (const kind of m.becomes) { // jede Art fertig (erste = Standard ohne kind); Gräben und Feste (B2 Fels, B9 Kolben/Arme)
+            const d = kind === m.becomes[0] ? sc.markDef(m.id) : sc.markDef(m.id, kind);
+            assert(d && d.kind === kind && d === sc.markDef(m.id, kind) && a.G.terrainKinds[d.kind], m.id + ': markDef ' + kind);
+          }
         }
       }
       // Gezeitenfläche → Wasser: im aktuellen Raum (B1) als Probe einsetzen – Bild kommt aus dem Cache des Bereichs flut nicht,
@@ -699,11 +713,11 @@
       const R2 = a.G.towerRooms.flut;
       const sc2 = new a.G.RoomScene(R2, R2.bossArena, 'flut');
       const s0 = RP.stats.sprites;
-      const tide = sc2.marks.find((m) => m.becomes === 'water');
+      const tide = sc2.marks.find((m) => m.becomes && m.becomes[0] === 'water');
       assert(tide, 'keine Gezeitenfläche');
       sc2._sync({ version: 1, count: 1, alive: [1], def: [sc2.markDef(tide.id)] });
       assert(RP.stats.sprites === s0, 'Gezeitenfläche nicht vorgewärmt');
-      return 'B2–B5 vollständig';
+      return 'B1–B10 vollständig';
     });
 
     // ---- T2 Teil 3b: lebendiger Raum (Vibe-Probe B1) ----
@@ -912,6 +926,194 @@
       const L8 = a.G.towerRooms.sonne;
       for (const c of [L8.light.color, L8.look.vibe.lightColor, L8.look.mood.shaft, ...L8.particles.filter((p) => p.kind === 'feather').flatMap((p) => p.colors)]) { const [r, , b] = rgb(c); assert(b >= r + 25, 'B8: Weiß zu warm ' + c); }
       assert(L8.look.vibe.gold.width <= 1.5 && L8.look.vibe.gold.alpha <= 0.55 && L8.look.floor.accent.width <= 1.5 && L8.look.floor.accent.alpha <= 0.55, 'B8: Gold zu kräftig');
+      return out.join(' · ');
+    });
+
+    // ---- T2 Teil 4b: Zustände der Andockpunkte (T4 schaltet sie; hier nur: jeder Zustand bleibt fair begehbar) ----
+    // Flutfüllung wie im Erreichbarkeits-Test: Q mit Raum + Laufzeit-Einträgen → [freie Felder, erreichbar]
+    function reachOf(sc, Q, S, r) {
+      const cols = Math.floor(sc.w / S), rows = Math.floor(sc.h / S);
+      const free = new Uint8Array(cols * rows), seen = new Uint8Array(cols * rows);
+      let total = 0;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const wx = x * S + S / 2, wy = y * S + S / 2;
+        if (wx < r || wy < r || wx > sc.w - r || wy > sc.h - r) continue;
+        if (!Q.overlaps(wx, wy, r)) { free[y * cols + x] = 1; total++; }
+      }
+      const s0 = Math.floor(sc.startY / S) * cols + Math.floor(sc.startX / S);
+      if (!free[s0]) return [total, -1];
+      const stack = [s0]; seen[s0] = 1; let n = 0;
+      while (stack.length) {
+        const i = stack.pop(); n++;
+        const x = i % cols, y = (i / cols) | 0;
+        if (x + 1 < cols && free[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
+        if (x > 0 && free[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); }
+        if (y + 1 < rows && free[i + cols] && !seen[i + cols]) { seen[i + cols] = 1; stack.push(i + cols); }
+        if (y > 0 && free[i - cols] && !seen[i - cols]) { seen[i - cols] = 1; stack.push(i - cols); }
+      }
+      return [total, n];
+    }
+    function arenaQ(zid) {
+      const R = a.G.towerRooms[zid];
+      const sc = new a.G.RoomScene(R, R.bossArena, zid);
+      const Q = new a.G.Obstacles();
+      Q.setRoom(sc.obstacles, sc.w, sc.h, sc.startX, sc.startY);
+      return [sc, Q];
+    }
+    function reachBoth(sc, Q, label) { // Spieler (12 px, r 18) und kleine Gegner (8 px, r 12)
+      for (const [S, r] of [[12, 18], [8, 12]]) {
+        const [total, n] = reachOf(sc, Q, S, r);
+        assert(n === total, label + ': ' + (n < 0 ? 'Start blockiert' : (total - n) + ' Felder nicht erreichbar') + ' (Radius ' + r + ')');
+      }
+    }
+
+    await test('B9 Kolben (Ferrumgor): jeder Zustand erreichbar – alle eingefahren; Reihe A, B, C einzeln und zusammen; q1–q4 mit eingefahrenen Reihen; A+B+C mit je einem Querkolben (Gegenprobe: zwei schneiden ab → T4-Regel höchstens einer); Arme abgetrennt; Schiene, Bänder, Geschützsockel als Markierungen', () => {
+      const [sc, Q] = arenaQ('zahnrad');
+      const P = { A: ['kolben-a1', 'kolben-a2'], B: ['kolben-b'], C: ['kolben-c1', 'kolben-c2'], q1: ['kolben-q1'], q2: ['kolben-q2'], q3: ['kolben-q3'], q4: ['kolben-q4'], arme: ['arm-l', 'arm-r'] };
+      const states = [[], ['A'], ['B'], ['C'], ['A', 'B', 'C'], ['q1', 'q2', 'q3', 'q4'], ['A', 'B', 'C', 'q1'], ['A', 'B', 'C', 'q2'], ['A', 'B', 'C', 'q3'], ['A', 'B', 'C', 'q4'], ['A', 'B', 'C', 'arme']];
+      for (const id of [].concat(...Object.values(P))) assert(sc.markDef(id) && sc.markDef(id).kind === 'slab', id + ': markDef slab');
+      for (const kind of ['rail', 'belt', 'mount']) assert(sc.marks.some((m) => m.kind === kind), 'Markierung ' + kind + ' fehlt');
+      const base = Q.count;
+      for (const st of states) {
+        const ks = [];
+        for (const s of st) for (const id of P[s]) { const k = Q.add(sc.markDef(id)); assert(k >= 0, id + ': add'); ks.push(k); }
+        reachBoth(sc, Q, 'Zustand ' + (st.join('+') || 'eingefahren'));
+        for (const k of ks.reverse()) Q.remove(k);
+        assert(Q.count === base, 'Aufräumen');
+      }
+      // Gegenprobe: A+B+C mit zwei Querkolben (hier q1+q3) schließt eine Tasche ab (darum höchstens einer – Regel für T4)
+      for (const s of ['A', 'B', 'C', 'q1', 'q3']) for (const id of P[s]) Q.add(sc.markDef(id));
+      const [t2, n2] = reachOf(sc, Q, 12, 18);
+      assert(n2 < t2, 'Gegenprobe: zwei Querkolben müssten abschneiden');
+      return states.length + ' Zustände erreichbar (Radius 18 und 12); A+B+C+q1+q3 schließt ' + (t2 - n2) + ' Felder ab → T4: höchstens ein Querkolben';
+    });
+
+    await test('B10 Rissplattform (Zerrovax): geschlossen ohne Bruchstücke; Bruch (riftOpen) und Drift-Extreme (±6°, 0/60 px je Keil) – alles erreichbar über die Stege, Drift ohne Neubacken (Bilder nur gedreht)', () => {
+      const RP = a.G.roomPainter;
+      const [sc, Q] = arenaQ('risse');
+      const Rf = sc.rift;
+      assert(Rf && Rf.fragments.length === 7 && Rf.bridges.length === 6, 'frag-0..6 / steg-1..6');
+      assert(Rf.drift.angle === 6 && Rf.drift.radial[1] === 60 && Rf.drift.period === 6, 'Drift-Daten');
+      assert(Rf.defs.every((d) => Q.indexOf(d.id) < 0), 'geschlossen: Bruchstücke schon im Raum');
+      reachBoth(sc, Q, 'geschlossen');
+      const n = sc.riftOpen(Q);
+      assert(n === Rf.defs.length, 'riftOpen: ' + n + '/' + Rf.defs.length);
+      assert(sc.riftOpen(Q) === 0, 'riftOpen doppelt');
+      reachBoth(sc, Q, 'gebrochen (Ruhe)');
+      // Jedes Fragment muss erreichbar sein (Mittelpunkt frei)
+      for (const f of Rf.fragments) assert(!Q.overlaps(f.x, f.y, 18), f.id + ': Mitte im Abgrund');
+      const b0 = RP.stats.bakes, s0 = RP.stats.sprites;
+      const D = [[0, 0, 0, 0, 0, 0, 0], [0, 60, 60, 60, 60, 60, 60], [0, 60, 0, 60, 0, 60, 0], [0, 0, 60, 0, 60, 0, 60]];
+      let poses = 0;
+      for (const rot of [-6, 0, 6]) for (const d of D) {
+        assert(sc.riftPose(rot, d, Q), 'riftPose');
+        poses++;
+        reachBoth(sc, Q, 'Drift ' + rot + '° / ' + d.slice(1).join(','));
+        for (const f of Rf.fragments) { // Fragment-Mitte mitgedreht und -verschoben
+          const a0 = rot * Math.PI / 180, dr = f.id === 'frag-0' ? 0 : d[+f.id.slice(5)];
+          let x = f.x - Rf.cx + Math.cos(f.angle || 0) * dr, y = f.y - Rf.cy + Math.sin(f.angle || 0) * dr;
+          const px = Rf.cx + x * Math.cos(a0) - y * Math.sin(a0), py = Rf.cy + x * Math.sin(a0) + y * Math.cos(a0);
+          assert(!Q.overlaps(px, py, 18), f.id + ': Mitte bei Drift ' + rot + '° im Abgrund');
+        }
+      }
+      assert(RP.stats.bakes === b0 && RP.stats.sprites === s0, 'Drift backt neu: ' + (RP.stats.bakes - b0) + ' Böden, ' + (RP.stats.sprites - s0) + ' Bilder');
+      sc.riftPose(0, null, Q);
+      return Rf.defs.length + ' Bruchstücke, ' + poses + ' Drift-Lagen erreichbar, 0 Neubacken';
+    });
+
+    await test('B3 Plateau (Kaelthorn): Risse x ±570 (80 breit, bis |y| 170) werden Abgrund, Wurzelsockel darin entfallen (swallowedBy) – erreichbar vor und nach dem Aufreißen; Säulen 5–8 bei x ±860', () => {
+      const [sc, Q] = arenaQ('wurzel');
+      const rifts = sc.marks.filter((m) => m.kind === 'rift');
+      assert(rifts.length === 4, 'vier Risse');
+      for (const m of rifts) {
+        const ox = m.x - sc.w / 2, oy = m.y - sc.h / 2;
+        assert(Math.abs(Math.abs(ox) - 570) < 1 && m.w === 80 && Math.abs(oy) - m.h / 2 >= 168, m.id + ': Lage ' + ox + '/' + oy);
+      }
+      const socks = sc.obstacles.filter((o) => o.swallowedBy);
+      assert(socks.length === 4 && socks.every((o) => rifts.some((m) => m.id === o.swallowedBy)), 'Sockel ↔ Riss');
+      for (const id of ['saeule-5', 'saeule-6', 'saeule-7', 'saeule-8']) { const o = sc.obstacles.find((p) => p.id === id); assert(o && Math.abs(Math.abs(o.x - sc.w / 2) - 860) < 1, id + ': x ±860'); }
+      reachBoth(sc, Q, 'geschlossen');
+      const ks = rifts.map((m) => Q.add(sc.markDef(m.id)));
+      assert(ks.every((k) => k >= 0), 'Riss add');
+      for (const o of socks) Q.remove(Q.indexOf(o.id));
+      reachBoth(sc, Q, 'aufgerissen, Sockel weg');
+      return 'beide Zustände erreichbar';
+    });
+
+    await test('B2 Wasserkuppel (Merduun): Gezeitenflächen als Wasser und als Fels (becomes [water, rock]) erreichbar; Ruinenpfeiler ruine-1..4 fest (r 50)', () => {
+      const [sc, Q] = arenaQ('flut');
+      const tides = sc.marks.filter((m) => m.kind === 'tide');
+      assert(tides.length === 5, 'fünf Gezeitenflächen');
+      for (const kind of ['water', 'rock']) {
+        const ks = tides.map((m) => Q.add(sc.markDef(m.id, kind)));
+        assert(ks.every((k) => k >= 0), kind + ': add');
+        reachBoth(sc, Q, 'alle Gezeiten ' + kind);
+        for (const k of ks.reverse()) Q.remove(k);
+      }
+      for (let i = 1; i <= 4; i++) { const o = sc.obstacles.find((p) => p.id === 'ruine-' + i); assert(o && o.r === 50 && a.G.terrainKinds[o.kind] && a.G.terrainKinds[o.kind].solid !== false, 'ruine-' + i); }
+      return 'Wasser und Fels erreichbar';
+    });
+
+    await test('B5 Thronsaal (Umbrakhal): Laternen haben lit in den Daten; setLit löscht Licht und Glühen (Glas bleibt, Hindernis bleibt), isLit meldet es; fremde Kennung → false', () => {
+      const [sc, Q] = arenaQ('nacht');
+      const lan = a.G.towerRooms.nacht.bossArena.obstacles.filter((o) => o.kind === 'lantern');
+      assert(lan.length === 6 && lan.every((o) => o.lit === true), 'Laternen mit lit');
+      const keepO = a.G.obstacles;
+      try {
+        a.G.obstacles = Q;
+        sc._sync(Q);
+        assert(sc.isLit('laterne-1') && sc.setLit('laterne-1', false) && !sc.isLit('laterne-1'), 'löschen');
+        const k = Q.indexOf('laterne-1');
+        assert(k >= 0 && sc.sprites[k], 'Glas/Hindernis bleibt');
+        assert(sc.setLit('laterne-1', true) && sc.isLit('laterne-1'), 'entzünden');
+        assert(!sc.setLit('thron', false) && !sc.setLit('gibt-es-nicht', false), 'fremde Kennung');
+      } finally { a.G.obstacles = keepO; }
+      return 'setLit/isLit ok';
+    });
+
+    await test('B1 Schmiede (Vulkhar): Basaltinseln basaltinsel-1..8 (r 130, R 780, alle 45°) liegen frei – nicht in Lava, nicht an Eckblöcken; Achsenlücken frei', () => {
+      const [sc, Q] = arenaQ('glut');
+      const isl = sc.marks.filter((m) => /^basaltinsel-/.test(m.id));
+      assert(isl.length === 8, 'acht Inseln');
+      for (const m of isl) {
+        const dx = m.x - sc.w / 2, dy = m.y - sc.h / 2;
+        assert(Math.abs(Math.hypot(dx, dy) - 780) < 2 && m.r === 130, m.id + ': Lage');
+        assert(!Q.overlaps(m.x, m.y, m.r), m.id + ': berührt Lava/Hindernis');
+        const ang = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
+        assert(Math.abs(ang / 45 - Math.round(ang / 45)) < 0.02, m.id + ': nicht auf 45°-Raster');
+      }
+      return '8 Inseln frei';
+    });
+
+    await test('Räume B9/B10 (T2 Teil 4b): je 3 Varianten + Bossarena mit vibe, Klang (B9 Brummen + Zischen, B10 Dröhnen + Knistern, leise), 6–12 Setzstücken, 2–3 Lichtinseln, jedes Hindernis mit Bild; B9 Kern nicht Cyan, B10 kein Violett; Zahnräder stehen bei „Effekte reduzieren“', () => {
+      const out = [];
+      const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+      const colorsOf = (o, acc) => { for (const v of Object.values(o)) { if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) acc.push(v); else if (v && typeof v === 'object' && !Array.isArray(v)) colorsOf(v, acc); else if (Array.isArray(v)) v.forEach((x) => { if (typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x)) acc.push(x); else if (x && typeof x === 'object') colorsOf(x, acc); }); } return acc; };
+      for (const zid of ['zahnrad', 'risse']) {
+        const Z = a.G.towerRooms[zid], V = Z.look.vibe;
+        assert(Z.rooms.length === 3 && Z.bossArena && V && Z.ambience && a.G.roomPainter.RUNES[zid], zid + ': Bereich unvollständig');
+        assert(Z.ambience.drone && Z.ambience.drone.v <= 0.2, zid + ': Dröhnen fehlt/zu laut');
+        for (const room of [...Z.rooms, Z.bossArena]) {
+          const n = (room.props || []).length, l = (room.lights || []).length;
+          assert(n >= 6 && n <= 12 && l >= 2 && l <= 3, room.id + ': ' + n + ' Setzstücke, ' + l + ' Lichtinseln');
+          const sc = new a.G.RoomScene(Z, room, zid);
+          const Q = new a.G.Obstacles();
+          Q.setRoom(sc.obstacles, sc.w, sc.h, sc.startX, sc.startY);
+          sc._sync(Q);
+          for (let i = 0; i < Q.count; i++) assert(Q.def[i].kind === 'corner' || Q.def[i].baked || sc.sprites[i], room.id + ': ' + Q.def[i].id + ' ohne Bild');
+        }
+        out.push(zid + ' ' + [...Z.rooms, Z.bossArena].map((r) => r.props.length).join('/'));
+      }
+      const B9 = a.G.towerRooms.zahnrad, B10 = a.G.towerRooms.risse; // B9 look.water = Standardblock (B9 ohne Wasser) → ausgenommen
+      assert(B9.ambience.hiss && B9.ambience.hiss.v <= 0.08, 'B9: Kolbenzischen');
+      assert(B10.ambience.crackle && B10.ambience.crackle.v <= 0.05, 'B10: Knistern');
+      const [cr, cg, cb] = rgb(B9.palette.core), [ch] = hsv(cr, cg, cb);
+      assert(!(ch >= 175 && ch <= 210), 'B9: Kern Cyan ' + B9.palette.core);
+      for (const c of colorsOf(Object.assign({}, B9.look, { water: null }), []).concat(colorsOf(B9.palette, []))) { const [r, gg, b] = rgb(c); const [h, s] = hsv(r, gg, b); assert(!(h >= 180 && h <= 205 && s > 0.45 && lumY(c) > 0.45), 'B9: Cyan ' + c); }
+      for (const c of colorsOf(B10.look, []).concat(colorsOf(B10.palette, []), ...B10.particles.map((p) => p.colors || []))) { const [r, gg, b] = rgb(c); const [h, s] = hsv(r, gg, b); assert(!(h >= 255 && h <= 300 && s > 0.35 && lumY(c) > 0.15), 'B10: Violett ' + c); }
+      // Zahnräder: bei „Effekte reduzieren“ steht der Winkel (render rechnet a = 0)
+      const sc9 = new a.G.RoomScene(B9, B9.bossArena, 'zahnrad');
+      assert(sc9.gears.length >= 2, 'B9: Zahnräder');
       return out.join(' · ');
     });
 

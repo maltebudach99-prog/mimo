@@ -1,8 +1,25 @@
-# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 4a: Räume B6 Eis, B7 Gift, B8 Licht + Setzstück-Regel; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 4b: Räume B9 Maschinen, B10 Chaos, Boss-Andockpunkte; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 4b – 18.12.2026 (Commit „0.6 Etappe T2 Teil 4b: Räume Maschinen und Chaos, Boss-Andockpunkte, Steckbriefe“)
+- **B9 zahnrad / B10 risse** (Ebenen 81–100) per Daten: je 3 Räume + Bossarena (maschinenhalle, rissplattform). Neu: terrain console/cog,
+  Zahnräder (deco gear, drehen, stehen bei „Effekte reduzieren“), Dampf/Funken (EX_MACHINE), Glimmen der Risse, Klang hiss.
+  B10: `rift` → Maler erzeugt Fragmente/Stege/Randring/Bruchstücke; `riftOpen()`, `riftPose(rot, d)` (Obstacles `pose`+`commit`), 0× Neubacken.
+- Andockpunkte T4: B1 basaltinsel-1..8; B2 ruine-1..4 (±480 statt ±560), Gezeiten becomes [water, rock]; B3 Risse x ±570, Sockel
+  swallowedBy, Säulen 5–8 x ±860; B5 Laternen lit + setLit/isLit; B9 Schiene/Kolben/Bänder/Sockel/Arme. **Regel B9:** bei A+B+C
+  höchstens 1 Querkolben (sonst Tasche, Test-Gegenprobe).
+- 0b Lava-Warnung verstärkt (overTrench 0,55/8/0,9 + helle Mittellinie); 0c getrimmter Mittelwert (57/60) in tower UND obstacles;
+  0d B8 Tuch #3c4860 (art-director: ok). Steckbriefe in docs/turm-bosse-ideen.md (Runde 2), turm.md 6d/6e.
+- Tests 140/140 (tower, obstacles, polish, game, patchnotes), neue Zustandstests B9/B10/B3/B2/B5/B1. Format 21 unverändert.
+- Bilder: `Ausgaben/turm-t2/t4b-b9/b10-kontaktbogen.png`, `-ausschnitte-1zu1.png`, `t4b-b9-kolben-zustaende.png`, `t4b-b10-bruch-drift.png`,
+  `t4b-b2-b3-b5-zustaende.png`, `t4b-lava-warnung-vorher-nachher.png`, Bildfolgen `t4b/neu-b9/b10-bildfolge.png`. Werkzeuge t4b-gen.js, t4b-compose-gen.js, t4b-zustaende.run.js.
+- **Offen:** Mess-Bot B9/B10 (6 Klassen) und Leistung/Speicher je Raum (40 Gegner) – erst nach Schließen von Discord/League/Epic.
+  boss-designer-Hinweise für T4: B2 Fels an gezeit-1/5 lässt nur ~52 px zum Ruinenpfeiler; B10 Lücke Mitte–Keil 140 (Stege 260);
+  B9 Bänder während Kolbenwarnung anhalten, Arme relativ zur Boss-x; Glimmen folgt der Drift noch nicht (code-pruefer).
+- **Nächster Schritt:** Messungen nachholen, dann Spieltest B9/B10, danach T3 (eigene Gegner).
 
 ## 0.6 Etappe T2 Teil 4a – 18.12.2026 (Commit „0.6 Etappe T2 Teil 4a: Räume Eis, Gift, Licht; Regel für Setzstücke“)
 - **Setzstück-Regel neu** (technik.md Abschnitt 3): Flächen ≥ 0,04 Y unter Hindernis-Oberseite, nur `glint`/`flame` heller (≤ 15 % Fläche,

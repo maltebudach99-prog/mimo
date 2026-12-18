@@ -20,12 +20,13 @@
 //   .startX / .startY  Spielerstart (Daten `start`, Standard Mitte) = Notfallpunkt von G.obstacles.freeSpot
 //   .obstacles         Hindernisse in Weltkoordinaten (für G.obstacles.setRoom; Ausgangszustand, wird nie verändert)
 //   .marks             Markierungen in Weltkoordinaten ({ id, kind, x, y, r | w/h | pts, becomes }) – Kennungen für T4
-//   .markDef(id)       fertige Gelände-Definition einer Markierung mit `becomes` (z. B. Gezeitenfläche → Wasser) für
+//   .markDef(id, kind) fertige Gelände-Definition einer Markierung mit `becomes` (z. B. Gezeitenfläche → Wasser oder Fels) für
 //                      G.obstacles.add(); das Bild dazu ist beim Raumbau schon im Cache (kein Ruckeln beim ersten Wechsel)
 //   .theme             Thema für world/weather/groundLight (Hintergrund, Partikel, Tönung, Vignette)
 //   .margin            so weit sieht die Kamera über den Rand (Felskante)
 //   .render(ctx, camX, camY, viewW, viewH, t)     Boden + Gelände (vor der Abdunklung)
 //   .renderLit(ctx, camX, camY, viewW, viewH, t)  nach der Abdunklung (groundLight): Laternen-/Portallicht, Mondsilber-Kontur
+//   .setLit(id, on) / .isLit(id)  B5-Laterne löschen/entzünden (Daten lit; gelöscht = kein Licht/Glühen, Glas bleibt) – T4
 //   .memoryBytes()     Speicher der Szene in Byte (nur Messung/Test, nie im Loop)
 // G.roomPainter.RUNES[zoneId](ctx, x, y, s)   Leitform je Bereich (auch für die Übersicht/Siegel später)
 // G.roomPainter.setFlashes(on)                Einstellung „Blitze“ (B4: Aufblitzen der Spulen ≤ 0,15 s; aus = ruhiges Leuchten)
@@ -45,7 +46,7 @@
   const NEAR = 0.45;     // Licht auf Hindernissen (vibe.overLight): Anteil des Lichtradius um die Quelle
   // Grabenart je Platz (Ereignis _sync, im Loop nur Zahlen)
   const TR_NONE = 0, TR_LAVA = 1, TR_WATER = 2, TR_CHASM = 3;
-  const EX_NONE = 0, EX_BRAZIER = 1, EX_COIL = 2, EX_LANTERN = 3;
+  const EX_NONE = 0, EX_BRAZIER = 1, EX_COIL = 2, EX_LANTERN = 3, EX_MACHINE = 4; // 4b: Konsole/Zahnradblock (B9)
   // Ersatz, falls ein Bereich Wasser einsetzt (T4), aber kein look.water hat
   const EV_KINDS = Object.freeze(['dust', 'sparks']); // Ereignis-Arten ohne events.kinds (B1: gleiche Auswahl wie in 3b)
   const DEF_WATER = Object.freeze({ deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 });
@@ -161,6 +162,40 @@
 
   // ---------- Leitformen (ohne Farbe erkennbar) ----------
   const RUNES = {
+    // B9 Zahnrad: Zahnkranz (8 Zähne als kurze Striche) um eine Achse mit Keil – kein Sechseck (gehört B4)
+    zahnrad(ctx, x, y, s) {
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.62, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU + 0.2;
+        ctx.moveTo(x + Math.cos(a) * s * 0.62, y + Math.sin(a) * s * 0.62);
+        ctx.lineTo(x + Math.cos(a) * s * 0.95, y + Math.sin(a) * s * 0.95);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.2, 0, TAU);
+      ctx.moveTo(x, y - s * 0.2);
+      ctx.lineTo(x, y - s * 0.42);
+      ctx.stroke();
+    },
+    // B10 Risse: Kreis, von einem Zickzack-Riss geteilt, die Hälften leicht versetzt
+    risse(ctx, x, y, s) {
+      ctx.beginPath();
+      ctx.arc(x - s * 0.06, y, s * 0.7, Math.PI * 0.6, Math.PI * 1.4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + s * 0.06, y, s * 0.7, -Math.PI * 0.4, Math.PI * 0.4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.1, y - s);
+      ctx.lineTo(x + s * 0.12, y - s * 0.45);
+      ctx.lineTo(x - s * 0.12, y);
+      ctx.lineTo(x + s * 0.12, y + s * 0.45);
+      ctx.lineTo(x - s * 0.1, y + s);
+      ctx.stroke();
+    },
     // B6 Frost: sechsstrahliger Eiskristall mit Seitenzweigen (ohne Rahmen – Sechseck gehört B4)
     frost(ctx, x, y, s) {
       for (let i = 0; i < 6; i++) {
@@ -1208,6 +1243,8 @@
     iceShards: 55, frozenWeapon: 63, snowDrift: 84, // B6 (T2 Teil 4a)
     fungus: 42, tippedBarrel: 63, bones: 50, pipeBits: 63, // B7
     feathers: 46, candleStand: 67, prayerRug: 71, mosaicShards: 59, // B8
+    gearPile: 63, oilStain: 84, cable: 76, scrap: 67, // B9 (T2 Teil 4b)
+    shards: 59, voidCrack: 88, relic: 59, // B10
   });
   // Ein Setzstück in lokalen Koordinaten (Mitte 0,0, gedreht/skaliert vom Aufrufer).
   // Regel T2 Teil 4a (Test obstacles): Flächen in vibe.props-Farben (dunkler als jede Hindernis-Oberseite), kleine Glanzpunkte
@@ -1663,6 +1700,72 @@
         g.beginPath(); g.moveTo(8, -3); g.lineTo(13, -3); line(C.glint, 0.8);
         break;
       }
+      // ---- B9 Maschinen ----
+      case 'gearPile': { // Zahnradhaufen: drei flache Zahnräder (Stahl, eines Messing), Achslöcher; Glanz am Zahnrand
+        const gear = (x, y, r, col) => {
+          g.beginPath();
+          for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU, q = i % 2 ? r : r * 1.22; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+          g.closePath(); fill(col);
+          g.beginPath(); g.arc(x, y, r * 0.3, 0, TAU); fill(C.dark);
+        };
+        gear(-9, -4, 13, C.metal);
+        gear(12, 8, 9, C.brass);
+        gear(10, -12, 7, C.lit);
+        g.beginPath(); g.arc(-9, -4, 12, 3.6, 4.6); line(C.glint, 0.8);
+        break;
+      }
+      case 'oilStain': { // Öllache, flach: dunkler Fleck mit zwei Ausläufern, matter Schimmer (kein Rand)
+        blob(26, 0, 0, 0.35); fill(rgba(C.oil, 0.85));
+        blob(10, 28, 8, 0.4); fill(rgba(C.oil, 0.7));
+        blob(7, -26, -10, 0.4); fill(rgba(C.oil, 0.6));
+        g.beginPath(); g.arc(-4, -4, 12, 3.4, 4.4); line(rgba(C.lit, 0.55), 1);
+        break;
+      }
+      case 'cable': { // Kabelstrang: zwei geschwungene Kabel mit Stecker und Messingring
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-34, 6); g.bezierCurveTo(-12, -22, 6, 22, 30, -4); line(C.cable, 5);
+        g.beginPath(); g.moveTo(-30, 14); g.bezierCurveTo(-8, -6, 10, 26, 28, 8); line(C.dark, 3.5);
+        g.beginPath(); g.roundRect(26, -9, 10, 10, 2); fill(C.metal); // Stecker
+        g.beginPath(); g.arc(-34, 6, 4, 0, TAU); fill(C.brass);
+        g.beginPath(); g.moveTo(27, -8); g.lineTo(34, -8); line(C.glint, 0.8);
+        break;
+      }
+      case 'scrap': { // Blechschrott: zwei verbogene Platten mit Nieten, ein Winkel
+        g.beginPath(); g.moveTo(-28, -12); g.lineTo(4, -18); g.lineTo(10, 2); g.lineTo(-22, 10); g.closePath(); fill(C.metal);
+        g.beginPath(); g.moveTo(0, 6); g.lineTo(26, 0); g.lineTo(30, 18); g.lineTo(6, 20); g.closePath(); fill(C.lit);
+        g.beginPath(); g.moveTo(-6, -24); g.lineTo(14, -22); g.lineTo(14, -16); line(C.dark, 3);
+        for (const [x, y] of [[-20, -8], [-4, -12], [8, 12], [22, 6]]) { g.beginPath(); g.arc(x, y, 1.6, 0, TAU); fill(C.dark); }
+        g.beginPath(); g.moveTo(-26, -12); g.lineTo(2, -17); line(C.glint, 0.8);
+        break;
+      }
+      // ---- B10 Chaos ----
+      case 'shards': { // Splitter: spitze Scherben, Kobalt und Rose gedämpft, Glanzkante
+        for (let i = 0; i < 6; i++) {
+          g.save(); g.translate((rnd() - 0.5) * 34, (rnd() - 0.5) * 26); g.rotate(rnd() * TAU);
+          const l = 8 + rnd() * 8;
+          g.beginPath(); g.moveTo(-l, 0); g.lineTo(l * 0.4, -4); g.lineTo(l, 1); g.lineTo(0, 4); g.closePath();
+          fill(i % 3 === 0 ? C.cobalt : i % 3 === 1 ? C.rose : C.metal);
+          g.beginPath(); g.moveTo(-l * 0.8, -0.5); g.lineTo(l * 0.3, -3); line(C.glint, 0.6);
+          g.restore();
+        }
+        break;
+      }
+      case 'voidCrack': { // Riss im Boden, flach: gezackter dunkler Spalt mit kaltem Kern
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-40, 0);
+        for (let i = 1; i <= 8; i++) g.lineTo(-40 + i * 10, (rnd() - 0.5) * 12);
+        line(C.dark, 6);
+        g.beginPath(); g.moveTo(-34, 0); g.lineTo(-10, -3); g.lineTo(12, 2); g.lineTo(32, -1); line(rgba(C.cobalt, 0.8), 1.6);
+        g.beginPath(); g.moveTo(-8, 0); g.lineTo(-12, 12); g.moveTo(14, 0); g.lineTo(20, -12); line(C.dark, 2.5); // Seitenrisse
+        break;
+      }
+      case 'relic': { // Bruchstück eines anderen Bereichs: halbe Platte mit Fuge und Runenrest (Rose), Bruchkante
+        g.beginPath(); g.moveTo(-24, -18); g.lineTo(20, -18); g.lineTo(26, -2); g.lineTo(12, 6); g.lineTo(18, 18); g.lineTo(-24, 18); g.closePath(); fill(C.wood);
+        g.beginPath(); g.moveTo(-24, 0); g.lineTo(14, 0); line(C.dark, 2); // Fuge
+        g.beginPath(); g.arc(-6, -9, 6, 0.3, 4.2); line(rgba(C.rose, 0.9), 1.6); // Runenrest
+        g.beginPath(); g.moveTo(-22, -16); g.lineTo(18, -16); line(C.glint, 0.7);
+        break;
+      }
       default:
         break;
     }
@@ -1697,6 +1800,7 @@
     const L = zone.look;
     const O = L.ob;
     const rune = RUNES[zoneId];
+    if (o.baked) return null; // fester Randring (B10): ins gebackene Bild gemalt (paintBakedChasms), kein eigenes Bild
     if (o.kind === 'lava' || o.kind === 'water' || o.kind === 'chasm') return trenchSprites(o, L, seed);
     const ext = o.shape === 'rect' ? Math.max(o.w, o.h) : o.shape === 'poly' ? polyExtent(o.pts) * 2 : o.r * 2;
     const w = (o.shape === 'rect' ? o.w : ext) + PAD * 2;
@@ -2077,6 +2181,68 @@
         g.stroke();
         break;
       }
+      case 'console': { // B9 Konsole (Rechteck): Stahlgehäuse im Licht, Bildschirm, gelbe Lampen (≥ 50°, nie Limette), Messingleiste
+        const D = V ? lightOf(V) : { lx: -0.55, ly: -0.83 }, x = PAD, y = PAD;
+        const box = () => { g.beginPath(); g.roundRect(x, y, o.w, o.h, 6); };
+        castShadow(g, box, L);
+        box();
+        g.fillStyle = O.slabSide;
+        g.fill();
+        g.beginPath();
+        g.roundRect(x, y, o.w, o.h - 10, 6);
+        g.fillStyle = litGradient(g, x + o.w / 2, y + o.h / 2, Math.max(o.w, o.h) / 2, D, O.slabEdge, O.slabTop, tone(O.slabTop, 0.82));
+        g.fill();
+        const sw = Math.min(o.w * 0.5, 110), sh = Math.min((o.h - 10) * 0.45, 30);
+        g.fillStyle = O.screen || O.slabSide; // Bildschirm
+        g.fillRect(x + 10, y + 8, sw, sh);
+        g.strokeStyle = rgba(O.outline, 0.8);
+        g.lineWidth = 1.5;
+        g.strokeRect(x + 10, y + 8, sw, sh);
+        g.strokeStyle = rgba(O.slabEdge, 0.35); // Zeilen auf dem Schirm
+        g.lineWidth = 1;
+        for (let r2 = y + 14; r2 < y + 8 + sh - 3; r2 += 6) { g.beginPath(); g.moveTo(x + 14, r2); g.lineTo(x + 10 + sw * (0.4 + rnd() * 0.5), r2); g.stroke(); }
+        const nL = Math.max(2, Math.min(4, Math.floor((o.w - sw - 24) / 18)));
+        for (let i = 0; i < nL; i++) { // Lampen
+          g.fillStyle = i % 2 ? O.lamp || O.slabEdge : tone(O.lamp || O.slabEdge, 0.6);
+          g.beginPath(); g.arc(x + sw + 22 + i * 16, y + 16, 3.6, 0, TAU); g.fill();
+        }
+        if (O.brass) { g.fillStyle = O.brass; g.fillRect(x + 6, y + o.h - 16, o.w - 12, 3); } // Messingleiste
+        g.lineWidth = 2;
+        g.strokeStyle = rgba(O.outline, 0.9);
+        box();
+        g.stroke();
+        break;
+      }
+      case 'cog': { // B9 Zahnradblock (Kreis): liegendes Zahnrad auf Sockel – Zahnkranz, Speichenfenster, Messingnabe
+        const r = o.r, D = V ? lightOf(V) : { lx: -0.55, ly: -0.83 };
+        const teeth = () => {
+          g.beginPath();
+          const n = Math.max(12, Math.round(r / 5));
+          for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU, q = i % 2 ? r * 0.86 : r; g.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
+          g.closePath();
+        };
+        castShadow(g, teeth, L);
+        teeth();
+        g.fillStyle = litGradient(g, cx, cy, r, D, O.pillarEdge, O.pillarTop, O.pillarSide);
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = rgba(O.outline, 0.9);
+        g.stroke();
+        g.fillStyle = rgba(O.outline, 0.55); // Speichenfenster
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * TAU + 0.3;
+          g.beginPath(); g.arc(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55, r * 0.14, 0, TAU); g.fill();
+        }
+        g.beginPath(); g.arc(cx, cy, r * 0.28, 0, TAU); // Nabe
+        g.fillStyle = litGradient(g, cx, cy, r * 0.28, D, O.brassLit || O.pillarEdge, O.brass || O.pillarTop, tone(O.brass || O.pillarTop, 0.6));
+        g.fill();
+        g.fillStyle = O.outline;
+        g.beginPath(); g.arc(cx, cy, r * 0.09, 0, TAU); g.fill();
+        g.lineWidth = 1.2; // Lichtkante am Zahnkranz
+        g.strokeStyle = rgba(O.pillarEdge, 0.7);
+        g.beginPath(); g.arc(cx, cy, r * 0.8, Math.atan2(D.ly, D.lx) - 0.9, Math.atan2(D.ly, D.lx) + 0.9); g.stroke();
+        break;
+      }
       default: // corner: wird als Mauerwerk direkt gezeichnet (zu groß für ein Bild)
         return null;
     }
@@ -2116,7 +2282,7 @@
     }
     const thick = Math.min(maxX - minX, maxY - minY);
     if (o.kind === 'water') return waterSprites(pts, L, rnd, inner, thick, w, h, ox, oy);
-    if (o.kind === 'chasm') return chasmSprites(pts, L, rnd, w, h, ox, oy);
+    if (o.kind === 'chasm') return chasmSprites(pts, L, rnd, w, h, ox, oy, o);
     const V = L.lava;
     const base = canvas(w, h);
     let g = base.getContext('2d');
@@ -2340,38 +2506,69 @@
     }
     return out;
   }
-  function chasmSprites(pts, L, rnd, w, h, ox, oy) {
-    const V = L.chasm || { deep: '#050506', rim: '#18181c', lip: '#4a4a50' };
-    const base = canvas(w, h);
+  // Abgrund: tiefes Dunkel, Wand der Oberkante, Bruchkante. T2 Teil 4b (B10): o.vis = sichtbare Kanten (1 je Kante i → i+1;
+  // fehlt = alle) – verdeckte Kanten liegen in einem Nachbarstück (Überlappung beim Driften) und bekommen keine Linie;
+  // o.seam = Saumfarbe des Fragments (6 px, Kobalt/Magenta-Rose); große Stücke (> 0,5 Mio. px) in halber Auflösung (sc = 2)
+  function chasmSprites(pts, L, rnd, w, h, ox, oy, o) {
+    const sc = w * h > 500000 ? 2 : 1;
+    const base = canvas(w / sc, h / sc);
     const g = base.getContext('2d');
+    g.scale(1 / sc, 1 / sc);
+    paintChasm(g, pts, ox, oy, L, rnd, o && o.vis, o && o.seam);
+    return { base, hot: null, glow: null, alt: null, ox, oy, gx: 0, gy: 0, sc };
+  }
+  function edgePath(g, pts, ox, oy, vis) { // nur sichtbare Kanten als offene Linienzüge
+    g.beginPath();
+    const n = pts.length;
+    let open = false;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      if (vis && !vis[i]) { open = false; continue; }
+      if (!open) g.moveTo(a[0] + ox, a[1] + oy);
+      g.lineTo(b[0] + ox, b[1] + oy);
+      open = true;
+    }
+  }
+  function paintChasm(g, pts, ox, oy, L, rnd, vis, seam) {
+    const V = L.chasm || { deep: '#050506', rim: '#18181c', lip: '#4a4a50' };
     g.lineJoin = 'round';
     g.save();
     polyPath(g, pts, ox, oy);
     g.clip();
     g.fillStyle = V.deep;
-    g.fillRect(0, 0, w, h);
-    polyPath(g, pts, ox, oy + 6); // Tiefe: Wand der Oberkante sichtbar
+    g.fillRect(ox - 4000, oy - 4000, 8000, 8000);
+    edgePath(g, pts, ox, oy + 6, vis); // Tiefe: Wand der Oberkante sichtbar
     g.lineWidth = 18;
     g.strokeStyle = rgba(V.rim, 0.9);
     g.stroke();
     g.restore();
     for (let i = 0; i < pts.length; i += 2) { // Bruchkante
-      if (rnd() < 0.5) continue;
+      if (rnd() < 0.5 || (vis && !vis[i])) continue;
       const p = pts[i];
       g.fillStyle = V.rim;
       g.beginPath();
       g.arc(p[0] + ox, p[1] + oy, 3 + rnd() * 5, 0, TAU);
       g.fill();
     }
-    polyPath(g, pts, ox, oy);
+    edgePath(g, pts, ox, oy, vis);
     g.lineWidth = 2.5;
     g.strokeStyle = rgba(L.ob.outline, 0.9);
     g.stroke();
-    polyPath(g, pts, ox - 1, oy - 1.5);
+    if (seam) { // Fragment-Saum (nur Linie, keine Fläche)
+      edgePath(g, pts, ox - 1, oy - 1.5, vis);
+      g.lineWidth = 6;
+      g.strokeStyle = rgba(seam, 0.55);
+      g.stroke();
+    }
+    edgePath(g, pts, ox - 1, oy - 1.5, vis);
     g.lineWidth = 1.5;
-    g.strokeStyle = rgba(V.lip, 0.8);
+    g.strokeStyle = rgba(seam || V.lip, 0.8);
     g.stroke();
-    return { base, hot: null, glow: null, alt: null, ox, oy, gx: 0, gy: 0 };
+  }
+  // Feste Abgrund-Stücke mit baked (B10-Randring) ins gebackene Bild (beim Raumwechsel, nie je Bild)
+  function paintBakedChasms(g, sc) {
+    const L = sc.zone.look;
+    for (const o of sc.obstacles) if (o.baked) paintChasm(g, o.pts2, o.x, o.y, L, rng(hashStr(o.id || 'rand')), o.vis, null);
   }
 
   // ---------- Rand: Felskante (vorgerendert) und Rand-Deko (kleine Bilder) ----------
@@ -2783,7 +2980,83 @@
           g.restore();
           break;
         }
-        default: break; // spot, rest, whirl, echo: unsichtbare Kennungen
+        case 'rail': { // Schiene (B9): zwei Stahlschienen mit Schwellen und Messingbolzen (flach, begehbar)
+          const x0 = m.x - m.w / 2, y0 = m.y - m.h / 2;
+          g.fillStyle = rgba(L.ob.shadow, 0.5);
+          g.fillRect(x0, y0 - 4, m.w, m.h + 8);
+          g.fillStyle = rgba(L.ob.slabSide, 0.9);
+          for (let x = x0 + 10; x < x0 + m.w - 10; x += 44) g.fillRect(x, y0 - 2, 14, m.h + 4); // Schwellen
+          g.fillStyle = L.ob.slabTop;
+          g.fillRect(x0, y0 + 6, m.w, 5);
+          g.fillRect(x0, y0 + m.h - 11, m.w, 5);
+          g.fillStyle = rgba(L.ob.slabEdge, 0.6);
+          g.fillRect(x0, y0 + 6, m.w, 1.5);
+          g.fillRect(x0, y0 + m.h - 11, m.w, 1.5);
+          g.fillStyle = rgba(L.ob.brass || L.ob.slabEdge, 0.7);
+          for (let x = x0 + 17; x < x0 + m.w - 10; x += 44) { g.beginPath(); g.arc(x, y0 + m.h / 2, 2, 0, TAU); g.fill(); }
+          break;
+        }
+        case 'piston': { // Kolbenschlitz (B9, Ruhezustand): vertiefte Rinne in der ausgefahrenen Form, Gelb-Schwarz an den Enden
+          const horiz = m.w >= m.h, x0 = m.x - m.w / 2, y0 = m.y - m.h / 2;
+          const th = horiz ? m.h : m.w, len = horiz ? m.w : m.h;
+          const slot = th * 0.45;
+          g.fillStyle = rgba(L.ob.shadow, 0.7);
+          if (horiz) g.fillRect(x0, m.y - slot / 2, m.w, slot); else g.fillRect(m.x - slot / 2, y0, slot, m.h);
+          g.strokeStyle = rgba(F.light, 0.25);
+          g.lineWidth = 1.5;
+          if (horiz) { g.beginPath(); g.moveTo(x0, m.y + slot / 2); g.lineTo(x0 + m.w, m.y + slot / 2); g.stroke(); }
+          else { g.beginPath(); g.moveTo(m.x + slot / 2, y0); g.lineTo(m.x + slot / 2, y0 + m.h); g.stroke(); }
+          const HZ = L.hazard || { color: '#c8b040', alpha: 0.5 };
+          const hazard = (u0) => { // Gelb-Schwarz (gedämpft, Deko-Regel: Deckkraft < 60 %)
+            for (let k = 0; k < 4; k++) {
+              const u = u0 + k * 10;
+              g.fillStyle = k % 2 ? rgba('#14151a', 0.6) : rgba(HZ.color, HZ.alpha);
+              if (horiz) g.fillRect(x0 + u, m.y - th / 2, 10, th); else g.fillRect(m.x - th / 2, y0 + u, th, 10);
+            }
+          };
+          hazard(0);
+          hazard(len - 40);
+          if (m.rest === 'split') hazard(len / 2 - 20); // zweigeteilt: Fuge in der Mitte
+          break;
+        }
+        case 'belt': { // Fließband (B9, still): Gummiband mit Rollen an den Kanten, gedämpfte Pfeile zeigen die Richtung
+          const x0 = m.x - m.w / 2, y0 = m.y - m.h / 2;
+          g.fillStyle = rgba('#15171b', 0.85);
+          g.fillRect(x0, y0, m.w, m.h);
+          g.fillStyle = rgba(L.ob.slabSide, 0.9);
+          g.fillRect(x0, y0 - 6, m.w, 8);
+          g.fillRect(x0, y0 + m.h - 2, m.w, 8);
+          g.fillStyle = rgba(L.ob.slabEdge, 0.4);
+          for (let x = x0 + 8; x < x0 + m.w; x += 36) { g.fillRect(x, y0 - 5, 3, 6); g.fillRect(x, y0 + m.h - 1, 3, 6); } // Rollen
+          g.strokeStyle = rgba('#2a2d33', 0.9); // Querrillen
+          g.lineWidth = 2;
+          for (let x = x0 + 18; x < x0 + m.w; x += 24) { g.beginPath(); g.moveTo(x, y0 + 4); g.lineTo(x, y0 + m.h - 4); g.stroke(); }
+          const dir = m.dir === 'west' ? -1 : 1;
+          g.strokeStyle = rgba(L.ob.slabEdge, 0.3);
+          g.lineWidth = 6;
+          g.lineCap = 'round';
+          for (let x = x0 + 90; x < x0 + m.w - 60; x += 180) {
+            g.beginPath();
+            g.moveTo(x - dir * 22, m.y - m.h * 0.22); g.lineTo(x + dir * 10, m.y); g.lineTo(x - dir * 22, m.y + m.h * 0.22);
+            g.stroke();
+          }
+          break;
+        }
+        case 'mount': { // Geschütz-Sockel (B9): runde Grundplatte mit Bolzenkranz (das Geschütz selbst kommt mit T3, N5)
+          g.fillStyle = rgba(L.ob.shadow, 0.5);
+          g.beginPath(); g.arc(m.x + 3, m.y + 4, m.r + 6, 0, TAU); g.fill();
+          g.fillStyle = L.ob.slabSide;
+          g.beginPath(); g.arc(m.x, m.y, m.r, 0, TAU); g.fill();
+          g.strokeStyle = rgba(L.ob.slabEdge, 0.6);
+          g.lineWidth = 3;
+          g.beginPath(); g.arc(m.x, m.y, m.r - 5, 0, TAU); g.stroke();
+          g.fillStyle = rgba(L.ob.brass || L.ob.slabEdge, 0.8);
+          for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; g.beginPath(); g.arc(m.x + Math.cos(a) * (m.r - 12), m.y + Math.sin(a) * (m.r - 12), 2.4, 0, TAU); g.fill(); }
+          g.fillStyle = rgba(L.ob.outline, 0.7);
+          g.beginPath(); g.arc(m.x, m.y, m.r * 0.32, 0, TAU); g.fill();
+          break;
+        }
+        default: break; // spot, rest, whirl, echo: unsichtbare Kennungen; fragment/bridge: paintFragments (B10)
       }
     }
     for (const d of sc.decoData) {
@@ -2876,6 +3149,33 @@
     for (const p of sc.props) drawProp(g, sc.zone, p.kind, p.x, p.y, p.rot, p.s, hashStr(sc.zoneId + ':' + (p.id || p.kind) + ':' + p.x + ',' + p.y));
   }
 
+  // Zahnrad (B9, deco 'gear'): Zahnkranz, Speichen, Nabe; Boden-Zahnrad (floor) dunkler und vertieft, Wand-Zahnrad heller
+  function gearSprite(d, L) {
+    const r = d.r, S = Math.ceil(r * 2 + 12), c = canvas(S, S), g = c.getContext('2d'), cx = S / 2, cy = S / 2, O = L.ob;
+    const n = Math.max(14, Math.round(r / 7));
+    g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU, q = i % 2 ? r * 0.88 : r; g.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
+    g.closePath();
+    g.fillStyle = d.floor ? tone(O.slabSide, 0.85) : O.slabSide;
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = rgba(O.outline, 0.85);
+    g.stroke();
+    g.lineWidth = 2.5;
+    g.strokeStyle = rgba(d.floor ? O.slabSide : O.slabTop, 0.8);
+    g.beginPath(); g.arc(cx, cy, r * 0.72, 0, TAU); g.stroke();
+    g.lineWidth = r * 0.1; // Speichen
+    g.strokeStyle = d.floor ? tone(O.slabSide, 0.7) : tone(O.slabTop, 0.8);
+    g.beginPath();
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; g.moveTo(cx + Math.cos(a) * r * 0.22, cy + Math.sin(a) * r * 0.22); g.lineTo(cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.7); }
+    g.stroke();
+    g.fillStyle = O.brass ? rgba(O.brass, d.floor ? 0.55 : 0.85) : O.slabTop; // Nabe Messing
+    g.beginPath(); g.arc(cx, cy, r * 0.2, 0, TAU); g.fill();
+    g.fillStyle = O.outline;
+    g.beginPath(); g.arc(cx, cy, r * 0.07, 0, TAU); g.fill();
+    return c;
+  }
+
   function bakeGround(sc) {
     const W = sc.w, H = sc.h;
     if (!bake.c || bake.c.width !== W || bake.c.height !== H) bake.c = canvas(W, H);
@@ -2883,7 +3183,9 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, W, H);
     paintFloor(g, sc);
+    if (sc.rift) paintFragments(g, sc); // B10: Mosaik der Bereiche + Bruchlinien (Fragmente)
     paintMarks(g, sc);
+    paintBakedChasms(g, sc);
     if (sc.props.length) paintProps(g, sc); // vor der Stimmungsebene: Setzstücke werden mit dem Boden abgedunkelt (Nebel, Ecken)
     g.drawImage(sc.mood, 0, 0, W, H);
     for (let i = 0; i < sc.forges.length; i++) {
@@ -2901,6 +3203,160 @@
     for (let i = 0; i < sc.runes.length; i++) g.drawImage(sc.runeSprite, sc.runes[i].x - 66, sc.runes[i].y - 66);
     bake.owner = sc;
     stats.bakes++;
+  }
+
+
+  // ---------- B10 Bruch-Arena (T2 Teil 4b, Zerrovax Phase 3/4): Geometrie aus room.rift (nur Daten → Formen) ----------
+  // Fragmente: Mitte frag-0 (Kreis r center.r) + 6 Keile (r inner…outer, Mittelwinkel angle, Lücken gap = Bänder parallel zur
+  // Trennlinie) + Stege (Breite bridge, radial). Gräben (kind 'chasm', alle über G.obstacles):
+  //   rand-*   fester Randring ab r rim bis zur Raumkante (baked: ins gebackene Bild, Teil des Raums schon in Phase 1/2)
+  //   bruch-ring-i  Ring zwischen Mitte und Keilen, von Steg i bis Steg i+1 (dreht nur mit der gemeinsamen Drift)
+  //   bruch-keil-i  „Hülle“ um Keil i (Innenstreifen strip, beide Halbbänder + overlap über die Trennlinie, Außenstreifen bis
+  //                 reach), Schlitz am Steg; driftet starr mit dem Keil (Drehung um die Mitte + radial entlang des Mittelwinkels).
+  //                 Überlappungen schließen jede Lücke im Drift-Bereich; nur die Keilkante ist sichtbar (vis) und trägt den Saum.
+  // Rückgabe in Raum-Daten-Form (relativ zur Raummitte): { fragments, bridges, rim, pieces }; anchor = Keil-Index (0 = nur Drehung).
+  function riftLayout(R, W, H) {
+    const D = Math.PI / 180, hg = R.gap / 2, hb = R.bridge / 2;
+    const P = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+    const arc = (out, r, a0, a1, step) => { const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / (step || 4 * D))); for (let i = 0; i <= n; i++) out.push(P(r, a0 + (a1 - a0) * i / n)); };
+    // Punkt auf der Parallelen zum Strahl ang im Abstand off (positiv = Richtung wachsender Winkel) mit Abstand r zur Mitte
+    const par = (ang, off, r) => { const t = Math.sqrt(Math.max(0, r * r - off * off)); return [t * Math.cos(ang) - off * Math.sin(ang), t * Math.sin(ang) + off * Math.cos(ang)]; };
+    const angOf = (q) => Math.atan2(q[1], q[0]);
+    const norm = (a, ref) => { while (a - ref > Math.PI) a -= 2 * Math.PI; while (a - ref < -Math.PI) a += 2 * Math.PI; return a; };
+    const line = (out, ang, off, r0, r1) => { const n = Math.max(1, Math.ceil(Math.abs(r1 - r0) / 60)); for (let i = 0; i <= n; i++) out.push(par(ang, off, r0 + (r1 - r0) * i / n)); };
+    const arcBetween = (out, r, q0, q1, ref) => arc(out, r, norm(angOf(q0), ref), norm(angOf(q1), ref));
+    // absolute Punkte → { x, y, points relativ }; v (optional) = Sichtbarkeit der Kante ab Punkt j. Doppelte Punkte: die Kante
+    // gehört zum späteren Punkt (Übergang zwischen zwei Teilstücken)
+    const shape = (abs, extra, v) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const q of abs) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+      const cx = Math.round((x0 + x1) / 2), cy = Math.round((y0 + y1) / 2);
+      const pts = [], vis = [];
+      for (let i = 0; i < abs.length; i++) {
+        const q = abs[i], a = [Math.round((q[0] - cx) * 10) / 10, Math.round((q[1] - cy) * 10) / 10], l = pts[pts.length - 1];
+        if (l && l[0] === a[0] && l[1] === a[1]) { vis[vis.length - 1] = v ? v[i] : 1; continue; }
+        pts.push(a); vis.push(v ? v[i] : 1);
+      }
+      const f = pts[0], l = pts[pts.length - 1];
+      if (pts.length > 1 && f[0] === l[0] && f[1] === l[1]) { pts.pop(); vis.pop(); }
+      const o = Object.assign({ shape: 'poly', x: cx, y: cy, points: pts, smooth: 0 }, extra);
+      if (v) o.vis = vis;
+      return o;
+    };
+    const fragments = [], bridges = [], pieces = [], rim = [];
+    fragments.push({ id: R.center.id, kind: 'fragment', shape: 'circle', x: 0, y: 0, r: R.center.r, floors: R.center.floors });
+    const F = R.fragments, n = F.length;
+    for (let i = 0; i < n; i++) {
+      const f = F[i], phi = f.angle * D, bp = phi + Math.PI / n, bm = phi - Math.PI / n;
+      // Keil: Kanten = Parallelen zu den Trennlinien im Abstand hg (Richtung Keil)
+      const k = [];
+      const eM = (r) => par(bm, hg, r), eP = (r) => par(bp, -hg, r);
+      arcBetween(k, R.inner, eM(R.inner), eP(R.inner), phi);
+      line(k, bp, -hg, R.inner, R.outer);
+      arcBetween(k, R.outer, eP(R.outer), eM(R.outer), phi);
+      line(k, bm, hg, R.outer, R.inner);
+      fragments.push(shape(k, { id: f.id, kind: 'fragment', floor: f.floor, seam: f.seam, angle: f.angle }));
+      bridges.push(shape([par(phi, -hb, R.center.r - 8), par(phi, -hb, R.inner + 8), par(phi, hb, R.inner + 8), par(phi, hb, R.center.r - 8)],
+        { id: f.bridge, kind: 'bridge', angle: f.angle }));
+      // Hülle um den Keil (Schlitzpolygon): außen = Innenstreifen + Bänder über die Trennlinie + Außenstreifen, innen = Keilumriss
+      const r0 = R.inner - R.strip, h = [], vis = [];
+      const push = (list, v) => { for (let j = 0; j < list.length; j++) { h.push(list[j]); vis.push(v); } };
+      const seg = [];
+      const sP = (r) => par(phi, hb, r), sM = (r) => par(phi, -hb, r);
+      const oP = (r) => par(bp, R.overlap, r), oM = (r) => par(bm, -R.overlap, r);
+      arcBetween(seg, r0, sP(r0), oP(r0), phi); line(seg, bp, R.overlap, r0, R.reach); arcBetween(seg, R.reach, oP(R.reach), oM(R.reach), phi);
+      line(seg, bm, -R.overlap, R.reach, r0); arcBetween(seg, r0, oM(r0), sM(r0), phi);
+      push(seg, 0);
+      const inn = [];
+      line(inn, phi, -hb, r0, R.inner); arcBetween(inn, R.inner, sM(R.inner), eM(R.inner), phi); line(inn, bm, hg, R.inner, R.outer);
+      arcBetween(inn, R.outer, eM(R.outer), eP(R.outer), phi); line(inn, bp, -hg, R.outer, R.inner); arcBetween(inn, R.inner, eP(R.inner), sP(R.inner), phi);
+      line(inn, phi, hb, R.inner, r0);
+      push(inn, 1);
+      pieces.push(shape(h, { id: 'bruch-keil-' + (i + 1), kind: 'chasm', anchor: i + 1, seam: R.seams[f.seam] }, vis));
+      // Ring zwischen Steg i und Steg i+1 (Innenkante = Rand der Mitte und Stegkanten sichtbar)
+      const g2 = F[(i + 1) % n], phi2 = g2.angle * D;
+      const rg = [];
+      const rv = [];
+      const a = []; arcBetween(a, R.center.r, par(phi, hb, R.center.r), par(phi2, -hb, R.center.r), bp);
+      for (const q of a) { rg.push(q); rv.push(1); }
+      const b = []; line(b, phi2, -hb, R.center.r, R.inner);
+      for (const q of b) { rg.push(q); rv.push(1); } // Stegkante (sichtbar)
+      const c = []; arcBetween(c, R.inner, par(phi2, -hb, R.inner), par(phi, hb, R.inner), bp);
+      for (const q of c) { rg.push(q); rv.push(0); }
+      const d2 = []; line(d2, phi, hb, R.inner, R.center.r);
+      for (const q of d2) { rg.push(q); rv.push(1); }
+      pieces.push(shape(rg, { id: 'bruch-ring-' + (i + 1), kind: 'chasm', anchor: 0 }, rv));
+    }
+    // fester Randring: vier Viertel (Bogen r rim → Raumkante + 30)
+    const E = Math.max(W, H) / 2 + 30;
+    const names = ['rand-so', 'rand-sw', 'rand-nw', 'rand-no'];
+    for (let qd = 0; qd < 4; qd++) {
+      const a0 = qd * Math.PI / 2, a1 = a0 + Math.PI / 2;
+      const pts = [];
+      arc(pts, R.rim, a0, a1, 3 * D);
+      const sx = Math.round(Math.cos(a1)), sy = Math.round(Math.sin(a1)), tx = Math.round(Math.cos(a0)), ty = Math.round(Math.sin(a0));
+      pts.push([sx * E, sy * E], [(sx + tx) * E, (sy + ty) * E], [tx * E, ty * E]);
+      rim.push(shape(pts, { id: names[qd], kind: 'chasm', baked: true, edge: true }, pts.map((q, j) => (j < pts.length - 4 ? 1 : 0))));
+    }
+    return { fragments, bridges, rim, pieces };
+  }
+
+  // B10: Fragmente als gedämpftes Mosaik der anderen Bereiche (deren Boden-Maler, in der Fragmentform) + dunkle Bruchlinien.
+  // Nur beim Backen (Raumwechsel). Böden: Daten rift.fragments[].floor / center.floors (Bereichs-Kennungen aus towerRooms).
+  function paintFragments(g, sc) {
+    const Rf = sc.rift, L = sc.zone.look, mute = L.mosaic || { color: '#0b0818', alpha: 0.45, line: '#06040f', glow: '#e6d8ff' };
+    const floorIn = (zid, path, x0, y0, w, h, seed) => {
+      const Z = G.towerRooms && G.towerRooms[zid];
+      if (!Z) return;
+      const fake = { zone: Z, w, h, plates: floorPlates(w, h, Z.look.floor, rng(seed)) };
+      g.save();
+      path();
+      g.clip();
+      g.translate(x0, y0);
+      paintFloor(g, fake);
+      g.restore();
+    };
+    for (const m of Rf.fragments) {
+      if (m.shape === 'circle') { // Mitte: drei Drittel (Böden B7/B8/B9)
+        const fl = m.floors || [];
+        for (let i = 0; i < fl.length; i++) {
+          const a0 = -Math.PI / 2 + (i * TAU) / fl.length, a1 = a0 + TAU / fl.length;
+          floorIn(fl[i], () => { g.beginPath(); g.moveTo(m.x, m.y); g.arc(m.x, m.y, m.r, a0, a1); g.closePath(); }, m.x - m.r, m.y - m.r, m.r * 2, m.r * 2, hashStr(m.id + i));
+        }
+      } else {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const q of m.pts2) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+        floorIn(m.floor, () => polyPath(g, m.pts2, m.x, m.y), m.x + x0, m.y + y0, x1 - x0, y1 - y0, hashStr(m.id));
+      }
+      // dämpfen (Mosaik bleibt erkennbar, Chaos-Boden dominiert)
+      g.save();
+      if (m.shape === 'circle') { g.beginPath(); g.arc(m.x, m.y, m.r, 0, TAU); } else polyPath(g, m.pts2, m.x, m.y);
+      if (mute.desat) { // Sättigung senken (Grau im Modus saturation), nur beim Backen
+        g.globalCompositeOperation = 'saturation';
+        g.fillStyle = rgba('#808080', mute.desat);
+        g.fill();
+        g.globalCompositeOperation = 'source-over';
+      }
+      g.fillStyle = rgba(mute.color, mute.alpha);
+      g.fill();
+      g.restore();
+    }
+    // Bruchlinien: dunkle, leicht gezackte Linie um jedes Fragment und jeden Steg (zeigen die spätere Teilung)
+    const rr = rng(hashStr(sc.room.id + ':bruch'));
+    for (const m of [...Rf.fragments, ...Rf.bridges]) {
+      const pts = m.shape === 'circle' ? circlePts(m.r, 64) : m.pts2;
+      for (let pass = 0; pass < 2; pass++) {
+        g.beginPath();
+        for (let i = 0; i <= pts.length; i++) {
+          const q = pts[i % pts.length], j = pass ? 0 : (rr() - 0.5) * 5;
+          const x = m.x + q[0] + j, y = m.y + q[1] + j;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.lineWidth = pass ? 1.2 : 5;
+        g.strokeStyle = pass ? rgba(mute.glow, 0.14) : rgba(mute.line, 0.85);
+        g.stroke();
+      }
+    }
   }
 
   class RoomScene {
@@ -2922,6 +3378,9 @@
       // (G.terrain.smooth – einzige Stelle), pts = flache Liste relativ zur Mitte, pts2 = dieselben Punkte als Paare (Zeichnen)
       const toWorld = (o) => {
         const base = { id: o.id || null, kind: o.kind, block: (kinds[o.kind] || kinds.pillar).block, shape: o.shape, x: o.x + ox, y: o.y + oy };
+        if (o.lit !== undefined) base.lit = o.lit;                   // B5-Laterne: Zustand an/aus (T2 Teil 4b)
+        if (o.swallowedBy) base.swallowedBy = o.swallowedBy;        // B3-Sockel: verschwindet mit diesem Riss (T4)
+        for (const key of ['baked', 'edge', 'vis', 'seam', 'anchor', 'floor', 'floors', 'angle']) if (o[key] !== undefined) base[key] = o[key]; // B10
         if (o.shape === 'rect') { base.w = o.w; base.h = o.h; }
         else if (o.shape === 'poly') {
           const sm = G.terrain.smooth(o.points, o.smooth || 0);
@@ -2930,24 +3389,40 @@
         } else base.r = o.r;
         return base;
       };
-      this.obstacles = room.obstacles.map(toWorld);
+      // B10 (room.rift): fester Randring kommt zu den Hindernissen, Fragmente/Stege zu den Markierungen, Bruchstücke
+      // (Phase 3/4) bleiben vorbereitet (riftDefs, vorgewärmt) – T4 setzt sie mit G.obstacles.add + pose/commit (Drift)
+      const RL = room.rift ? riftLayout(room.rift, room.w, room.h) : null;
+      this.obstacles = room.obstacles.concat(RL ? RL.rim : []).map(toWorld);
       // Markierungen (ohne Kollision): Kennungen für T4; `becomes` = Gelände-Art, in die T4 sie verwandeln kann
-      this.marks = (room.marks || []).map((m) => {
+      this.marks = (room.marks || []).concat(RL ? RL.fragments.concat(RL.bridges) : []).map((m) => {
         const w = toWorld(m);
         w.block = 'none';
-        w.becomes = m.becomes || null;
-        w.angle = m.angle ? (m.angle * Math.PI) / 180 : 0;
+        w.becomes = m.becomes ? [].concat(m.becomes) : null; // Liste: erste Art = Standard (B2-Gezeiten: Wasser oder Fels)
+        w.angle = m.angle ? (m.angle * Math.PI) / 180 : 0; // Leitbahn; B10-Fragment/Steg: Mittelwinkel (Bogenmaß)
         w.len = m.len || 0;
         return w;
       });
       this._markDefs = new Map();
       for (const m of this.marks) {
         if (!m.becomes) continue;
-        const d = { id: m.id, kind: m.becomes, block: kinds[m.becomes].block, shape: m.shape, x: m.x, y: m.y };
-        if (m.shape === 'poly') { d.pts = m.pts; d.pts2 = m.pts2; } else if (m.shape === 'rect') { d.w = m.w; d.h = m.h; } else d.r = m.r;
-        this._markDefs.set(m.id, Object.freeze(d));
+        for (const kind of m.becomes) {
+          const d = { id: m.id, kind, block: kinds[kind].block, shape: m.shape, x: m.x, y: m.y };
+          if (kind === 'rock' && m.shape === 'circle') { // Fels aus einer Kreisfläche: facettiertes Polygon (r × 0,75, z. B. 120 → 90)
+            const rr = rng(hashStr(m.id + ':rock')), pts2 = [];
+            for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = m.r * 0.75 * (0.9 + rr() * 0.1); pts2.push([Math.cos(a) * q, Math.sin(a) * q]); }
+            d.shape = 'poly'; d.pts2 = pts2; d.pts = pts2.flatMap((q) => q);
+          } else if (m.shape === 'poly') { d.pts = m.pts; d.pts2 = m.pts2; } else if (m.shape === 'rect') { d.w = m.w; d.h = m.h; } else d.r = m.r;
+          this._markDefs.set(kind === m.becomes[0] ? m.id : m.id + ':' + kind, Object.freeze(d));
+        }
       }
-      this.decoData = (room.deco || []).map((d) => ({ id: d.id || null, kind: d.kind, x: d.x + ox, y: d.y + oy, r: d.r, w: d.w, h: d.h }));
+      this.rift = RL ? {
+        fragments: this.marks.filter((m) => m.kind === 'fragment'),
+        bridges: this.marks.filter((m) => m.kind === 'bridge'),
+        defs: RL.pieces.map((o) => Object.freeze(toWorld(o))),
+        drift: room.rift.drift,
+        cx: ox, cy: oy,
+      } : null;
+      this.decoData = (room.deco || []).map((d) => ({ id: d.id || null, kind: d.kind, x: d.x + ox, y: d.y + oy, r: d.r, w: d.w, h: d.h, floor: !!d.floor }));
       this.runes = room.runes.map(([x, y]) => ({ x: x + ox, y: y + oy }));
       this.shafts = room.shafts.map(([x, y, a], i) => ({ x: x + ox, y: y + oy, a, phase: i * 1.7 }));
       this.rim = room.rim || 0; // runder Arenarand (Bossarena)
@@ -2970,6 +3445,8 @@
       this.edge = edgeStrips(this, L, rnd);
       this.decoSprites = decoSprites(L, rnd);
       this.deco = scatterDeco(this, L, rnd);
+      // B9: Zahnräder (deco 'gear') drehen live (in der Wand halb verdeckt von der Felskante, floor = Boden-Zahnrad, vertieft)
+      this.gears = this.decoData.filter((d) => d.kind === 'gear').map((d, i) => ({ x: d.x, y: d.y, r: d.r, dir: i % 2 ? -1 : 1, s: gearSprite(d, L) }));
       this.forges = this.decoData.filter((d) => d.kind === 'forge').map((d) => ({ x: d.x, y: d.y, s: forgeSprite(d, L, zone.palette) }));
       this.falls = this.decoData.filter((d) => d.kind === 'fall');
       this.portals = this.decoData.filter((d) => d.kind === 'portal');
@@ -2981,10 +3458,12 @@
       this._spriteDef = new Array(MAXK).fill(null);
       this._trench = new Uint8Array(MAXK);  // Grabenart je Platz (TR_*)
       this._extra = new Uint8Array(MAXK);   // Live-Zusatz je Platz (EX_*)
+      this._unlit = new Uint8Array(MAXK);   // B5-Laterne gelöscht (1 = dunkel, Glas bleibt; Daten lit, Laufzeit setLit)
       this._phase = new Float32Array(MAXK);
       for (let k = 0; k < MAXK; k++) this._phase[k] = k * 1.7;
       for (const o of this.obstacles) spriteOf(o, zone, zoneId);
       for (const d of this._markDefs.values()) spriteOf(d, zone, zoneId);
+      if (this.rift) for (const d of this.rift.defs) spriteOf(d, zone, zoneId); // Bruchstücke vorwärmen (kein Ruckeln beim Bruch)
       this._version = -1;
       this.theme = {
         background: zone.palette.background,
@@ -3001,9 +3480,56 @@
       if (bake.owner !== this) bakeGround(this);
     }
 
+    // B10: Bruchstücke (Phase 3/4) in G.obstacles einsetzen → Anzahl (T4 löst den Bruch aus; hier nur der Zustand)
+    riftOpen(O) {
+      O = O || G.obstacles; // optional: anderes Hindernis-Objekt (Test)
+      if (!this.rift) return 0;
+      let n = 0;
+      for (const d of this.rift.defs) if (O.indexOf(d.id) < 0 && O.add(d) >= 0) n++;
+      return n;
+    }
+    // B10-Drift: gemeinsame Drehung rot (Grad, ±drift.angle) und radiale Verschiebung je Keil d[1..6] (px, drift.radial) →
+    // alle Bruchstücke per pose, danach EIN commit (Raster einmal neu). Bilder werden nur gedreht (kein Neubacken).
+    riftPose(rot, d, O) {
+      O = O || G.obstacles;
+      const R = this.rift;
+      if (!R) return false;
+      const a = (rot * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+      for (const def of R.defs) {
+        const k = O.indexOf(def.id);
+        if (k < 0) continue;
+        let x = def.x - R.cx, y = def.y - R.cy;
+        const f = def.anchor ? R.fragments[def.anchor] : null; // fragments[0] = Mitte, 1..6 = Keile
+        const dr = f && d ? d[def.anchor] || 0 : 0;
+        if (dr) { x += Math.cos(f.angle) * dr; y += Math.sin(f.angle) * dr; }
+        O.pose(k, R.cx + x * c - y * sn, R.cy + x * sn + y * c, a);
+      }
+      return O.commit();
+    }
+
+    // Laterne löschen/entzünden (T2 Teil 4b, Andockpunkt für Umbrakhal in T4): nichts wird entfernt, nur Licht und Glühen gehen
+    // aus (Glas und Käfig bleiben sichtbar). Ereignis, nicht je Bild. → false, wenn die Kennung keine Laterne im aktuellen Raum ist
+    setLit(id, on) {
+      const O = G.obstacles;
+      if (O.room && O.version !== this._version) this._sync(O);
+      const k = O.indexOf(id);
+      if (k < 0 || this._extra[k] !== EX_LANTERN) return false;
+      this._unlit[k] = on ? 0 : 1;
+      return true;
+    }
+    isLit(id) {
+      const O = G.obstacles;
+      if (O.room && O.version !== this._version) this._sync(O);
+      const k = O.indexOf(id);
+      return k >= 0 && this._extra[k] === EX_LANTERN && !this._unlit[k];
+    }
+
     // Fertige Gelände-Definition einer Markierung (für G.obstacles.add, T4); null = unbekannt oder ohne `becomes`
-    markDef(id) {
-      return this._markDefs.get(id) || null;
+    // kind (optional): eine der Arten aus becomes (z. B. 'rock' für eine Gezeitenfläche, die zu Fels wird); ohne = erste Art
+    markDef(id, kind) {
+      const d = this._markDefs.get(id);
+      if (!kind || (d && d.kind === kind)) return d || null;
+      return this._markDefs.get(id + ':' + kind) || null;
     }
 
     // Bodenrune als eingelassene Platte (einmal gemalt)
@@ -3067,11 +3593,13 @@
         const kind = d.kind;
         this._trench[k] = kind === 'lava' ? TR_LAVA : kind === 'water' ? TR_WATER : kind === 'chasm' ? TR_CHASM :
           (kinds[kind] && kinds[kind].block === 'trench' ? TR_LAVA : TR_NONE);
-        this._extra[k] = kind === 'brazier' ? EX_BRAZIER : kind === 'coil' ? EX_COIL : kind === 'lantern' ? EX_LANTERN : EX_NONE;
+        this._extra[k] = kind === 'brazier' ? EX_BRAZIER : kind === 'coil' ? EX_COIL : kind === 'lantern' ? EX_LANTERN :
+          kind === 'console' || kind === 'cog' ? EX_MACHINE : EX_NONE;
+        this._unlit[k] = d.lit === false ? 1 : 0;
       }
       this._nBraz = 0;
-      // Funkenquellen der Ereignisse: Kohlebecken (B1) und Spulen (B4)
-      for (let k = 0; k < MAXK; k++) if (this.sprites[k] && (this._extra[k] === EX_BRAZIER || this._extra[k] === EX_COIL)) this._braz[this._nBraz++] = k;
+      // Funkenquellen der Ereignisse: Kohlebecken (B1), Spulen (B4), Konsolen/Zahnradblöcke (B9: Funken und Dampf)
+      for (let k = 0; k < MAXK; k++) if (this.sprites[k] && (this._extra[k] === EX_BRAZIER || this._extra[k] === EX_COIL || this._extra[k] === EX_MACHINE)) this._braz[this._nBraz++] = k;
     }
 
     _visible(x, y, r, vx, vy, vw, vh) {
@@ -3103,6 +3631,7 @@
           kit.groundGlow(ctx, f.x, f.y, 70, P.core, 0.3 + 0.08 * fp);
         }
         if (this.caustic) this._caustics(ctx, t, camX, camY, viewW, viewH);
+        if (this.gears.length) this._gears(ctx, t, camX, camY, viewW, viewH);
         if (this.conduits.length) this._conduits(ctx, t, camX, camY, viewW, viewH, P);
         if (this.rim) this._rim(ctx, t, P);
       }
@@ -3163,7 +3692,14 @@
             ctx.globalAlpha = 1;
             if (s.inner && !calm && Vb && Vb.ripple) this._bubbles(ctx, s, k, ox, oy, t, null, Vb.ripple);
           } else if (tr === TR_CHASM) {
-            ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
+            const an = O.ang[k], f = s.sc || 1;
+            if (an) { // B10-Drift: Bild mitdrehen (kein Neubacken)
+              ctx.save();
+              ctx.translate(ox, oy);
+              ctx.rotate(an);
+              ctx.drawImage(s.base, -s.ox, -s.oy, s.base.width * f, s.base.height * f);
+              ctx.restore();
+            } else ctx.drawImage(s.base, ox - s.ox, oy - s.oy, s.base.width * f, s.base.height * f);
           } else {
             ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
             const ex = this._extra[k];
@@ -3234,7 +3770,7 @@
       for (let k = 0; k < n; k++) {
         if (!O.alive[k]) continue;
         const ox = O.cx[k], oy = O.cy[k];
-        if (ll && this._extra[k] === EX_LANTERN && this._visible(ox, oy, ll.r, camX, camY, viewW, viewH)) {
+        if (ll && this._extra[k] === EX_LANTERN && !this._unlit[k] && this._visible(ox, oy, ll.r, camX, camY, viewW, viewH)) {
           const ph = this._phase[k];
           // mit vibe flackert die Laterne (± vibe.flicker.amp, ≤ 2,3 Hz; ruhiger ohne Blitze/mit „Effekte reduzieren“), sonst leises Pulsen
           const f = Vb ? 1 - Vb.flicker.amp + 2 * Vb.flicker.amp * glowFlicker(t, ph, Vb) : 1 + 0.06 * Math.sin(t * TAU * ll.hz + ph);
@@ -3266,7 +3802,7 @@
       const hz = pu ? (calm ? pu.hz * 0.5 : pu.hz) : 0;
       for (let k = 0; k < n; k++) {
         const ex = this._extra[k];
-        if (!O.alive[k] || (ex !== EX_BRAZIER && ex !== EX_COIL)) continue;
+        if (!O.alive[k] || (ex !== EX_BRAZIER && ex !== EX_COIL && ex !== EX_MACHINE)) continue;
         let r = bl.r * (near || 1), a = bl.alpha * share;
         if (pu) {
           const w = Math.sin(t * TAU * hz + this._phase[k] * 1.3);
@@ -3393,6 +3929,34 @@
           ctx.fillStyle = ctx.strokeStyle;
           ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
         }
+      } else if (kind === 'steam' && this._nBraz) { // Dampfstoß aus einer Maschine: weiche Wolken steigen und weiten sich (2 s)
+        const k = this._braz[(h >>> 3) % this._nBraz];
+        if (!O.alive[k]) return;
+        const sx = O.cx[k] + (u01(hash2(cyc, 5)) - 0.5) * O.a[k], sy = O.cy[k] - O.b[k] * 0.5;
+        if (!this._visible(sx, sy, 160, vx, vy, vw, vh)) return;
+        ctx.fillStyle = E.steamColor;
+        for (let i = 0; i < E.steam; i++) {
+          const tau = loc - i * 0.18;
+          if (tau < 0 || tau > 2) continue;
+          stats.fx++;
+          const hi = hash2(cyc * 17 + i, 23);
+          const px = sx + (u01(hi) - 0.5) * 30 + tau * 14 * (u01(hash2(hi, 1)) - 0.5), py = sy - 50 * tau;
+          ctx.globalAlpha = 0.16 * (1 - tau / 2);
+          ctx.beginPath();
+          ctx.arc(px, py, 8 + 16 * tau, 0, TAU);
+          ctx.fill();
+        }
+      } else if (kind === 'glimmer') { // Risse glimmen (B10): ein Bruchrand leuchtet einmal sanft auf und ab (< 1 Hz)
+        const list = this.rift ? this.rift.fragments : this._chasmList();
+        if (!list.length) return;
+        const m = list[(h >>> 3) % list.length];
+        if (!this._visible(m.x, m.y, (m.r || 600) + 40, vx, vy, vw, vh)) return;
+        stats.fx++;
+        ctx.globalAlpha = 0.28 * Math.sin((Math.PI * loc) / 2.2);
+        ctx.strokeStyle = h & 1 ? E.glimmer : E.glimmer2 || E.glimmer;
+        ctx.lineWidth = 2;
+        if (m.shape === 'circle') { ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); } else polyPath(ctx, m.pts2, m.x, m.y);
+        ctx.stroke();
       } else if (kind === 'drip' && this.shafts.length) { // Tropfen unter einem Lichtstrahl: Fall (0,3 s), dann Ring
         const sh = this.shafts[(h >>> 3) % this.shafts.length];
         const bx = sh.x + (u01(hash2(cyc, 9)) - 0.5) * 280, by = sh.y + (u01(hash2(cyc, 10)) - 0.5) * 200;
@@ -3553,6 +4117,27 @@
       ctx.drawImage(s, 0, sh - off, s.width, Math.min(d.h, sh), d.x - d.w / 2, d.y - d.h / 2, d.w, Math.min(d.h, sh));
       ctx.globalAlpha = 1;
       G.drawKit.groundGlow(ctx, d.x, d.y + d.h / 2, d.w * 0.7, L.water.caustic, 0.12); // Gischt unten
+    }
+
+    // B9: Zahnräder drehen (Umdrehungen je s aus vibe.gears.hz, im Wechsel gegenläufig); „Effekte reduzieren“ = stehen
+    _gears(ctx, t, vx, vy, vw, vh) {
+      const hz = this.vibe && this.vibe.gears ? this.vibe.gears.hz : 0.05;
+      for (let i = 0; i < this.gears.length; i++) {
+        const q = this.gears[i];
+        if (!this._visible(q.x, q.y, q.r + 20, vx, vy, vw, vh)) continue;
+        const a = calm ? 0 : t * TAU * hz * q.dir;
+        ctx.save();
+        ctx.translate(q.x, q.y);
+        ctx.rotate(a);
+        ctx.drawImage(q.s, -q.s.width / 2, -q.s.height / 2);
+        ctx.restore();
+      }
+    }
+
+    // Abgründe des Ausgangszustands (Ereignis „Glimmen“ ohne Bruch-Arena; einmal je Szene gesammelt)
+    _chasmList() {
+      if (!this._chasms) this._chasms = this.obstacles.filter((o) => o.kind === 'chasm' && !o.baked);
+      return this._chasms;
     }
 
     // Runder Arenarand der Bossarena: dunkler Unterstrich, Akzentband, helle Innenlinie (Phase 2 später heller, ≤ 0,7)

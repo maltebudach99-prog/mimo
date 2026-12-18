@@ -191,6 +191,8 @@ N6 Rotation/Bumerang, N7 Platztausch/Portale. Dazu das **Hindernis-System** aus 
 | B9 Maschinen (Geschütze) | Kampfroboter: Salve mit Laserpunkt · 1,0/1,0/0,9 – Geschützturm: fest, 2er-Salve · 1,5/0,9/0 – Sägewächter: Säge + Ansturm · 3,0/1,3/0,6 – Minendrohne: Minen · 0,4/0,7/1,2 | barrage, charge, explode / **N5** |
 | B10 Chaos (Mischung, Regelbruch) | Wechselbalg: wechselt Element je Angriff (Farbwechsel kündigt an) · 1,2/1,0/1,0 – Risswandler: Platztausch · 0,9/0,7/0,9 – Dimensionssplitter: Teilung · 0,5/0,6/1,2 – Verderbter: eingebaute Entfesselt-Eigenschaft · 3,5/1,5/0,7 | Bausteine aller Bereiche, split, Affixe / N7 |
 
+**Ideen für T3 (Nutzer 18.12.2026):** Feuer-Gegner Lavagolem (kriecht, hinterlässt Schlackeblöcke als Deckung, rammt), Flammengeist (schwebt, Seitensprung, Funkenreihen), Magmaschnecke (langsam, Lavaspur als Bodenzone, Schale = Deckung), Feuerspinne (Sprung mit Landeschatten, Glutnetz aus Linien); Basalt/Magenta, Orange nur Lava/Spur.
+
 **Rollen-Bänder (Basis vor H(n)):** Schwarm 20–45 Leben / 7–10 Schaden / Tempo 160–210; Nahkampf 60–180 / 12–22 / 135–160;
 Fernkampf 35–75 / 7–14 / 140–175; Tank 250–400 / 22–28 / 85–100; Beschwörer 80–120 (2 Diener/6 s, max. 6); Unterstützer 60–90
 (heilt ≤ 4 %/s, in < 5 s tötbar); Elite 330–450 / 20–28; Mini-Boss 1100–1600 / 28–34.
@@ -215,12 +217,12 @@ erreichbar (`tests/enemies.test.html` erweitern). Namen: Vorschlag redakteur (Te
 | # | Boss (Vorschlag) | Fähigkeiten | Phasen | Spielerisch anders durch | Belohnung (grob) |
 |---|---|---|---|---|---|
 | 1 | Pyrkarun, der Aschedrache | Feuerball-Fächer, Ansturm mit Glutspur, Überflug-Linie, Lavaausbruch | 100 % Flächen · 60 % Überflug · 25 % Insel schrumpft (`wall`) | Platzmanagement: der Boden verbrennt | Feuer-Unikat, Siegel, Titel |
-| 2 | Merduun, der Leviathan | Tentakel aus dem Boden, Wasserwalze, wechselnde Strömung, Abtauchen | 100 · 65 (Strömung) · 30 (Doppeltentakel) | Bewegung gegen die Strömung | Wasser-Unikat |
+| 2 | Merduun, die Gezeitengorgone | Tentakel aus dem Boden, Wasserwalze, wechselnde Strömung, Abtauchen | 100 · 65 (Strömung) · 30 (Doppeltentakel) | Bewegung gegen die Strömung | Wasser-Unikat |
 | 3 | Torgrund, der Erdtitan | Steinwurf, Beben (`rings`), Säulen zerschlagen, Panzer −70 % mit offenem Kern nach dem Beben | 100 · 60 (Säulen weg) · 30 (Doppelbeben) | Takt: Deckung nutzen, Schadensfenster abpassen | Erd-Unikat |
 | 4 | Voltharr, der Donnergott | Hammer-Bumerang, Pfeilernetz, Kettensprung im Rhythmus, Warnreihe | 100 · 60 (zwei Hämmer) · 25 (Ketten kreisen) | Rhythmus und Reihenfolge lesen | Blitz-Unikat |
-| 5 | Umbrakhal, der Fürst der Finsternis | Teleport hinter den Spieler, Scheinbilder (1 echt), Verdunkelung, Schattenorbs | 100 · 65 (3 Klone) · 30 (Dunkelheit) | Zielwahl statt Ausweichen | Schatten-Unikat |
-| 6 | Isvaldra, die Frostkönigin | Eisregen, Frostwand, steigende Kälte mit Wärmekreisen als Ruhepunkten, Eislanze | 100 · 60 (Kälte) · 25 (Eisthron) | Ressource: Wärmepunkte erreichen | Eis-Unikat |
-| 7 | Morbarg, der Seuchenkönig | Sporenträger (bersten), wandernde Wolken, wachsende Aura | 100 · 60 (mehr Träger) · 25 (Aura) | Diener priorisieren unter Zeitdruck | Gift-Unikat |
+| 5 | Umbrakhal, der Nachthetzer | Teleport hinter den Spieler, Scheinbilder (1 echt), Verdunkelung, Schattenorbs | 100 · 65 (3 Klone) · 30 (Dunkelheit) | Zielwahl statt Ausweichen | Schatten-Unikat |
+| 6 | Isvaldra, die Reifwitwe | Eisregen, Frostwand, steigende Kälte mit Wärmekreisen als Ruhepunkten, Eislanze | 100 · 60 (Kälte) · 25 (Eisthron) | Ressource: Wärmepunkte erreichen | Eis-Unikat |
+| 7 | Morbarg, der Schimmelfürst | Sporenträger (bersten), wandernde Wolken, wachsende Aura | 100 · 60 (mehr Träger) · 25 (Aura) | Diener priorisieren unter Zeitdruck | Gift-Unikat |
 | 8 | Solvarael, der gefallene Erzengel | rotierende Lichtbalken, Schwerterhagel, Schildphase (4 Stelen zerstören), Himmelssturz | 100 · 65 (Schild) · 30 (Doppelbalken) | Rotationsrhythmus + Schildphase | Licht-Unikat |
 | 9 | Ferrumgor, der Maschinenkoloss | Geschütze aktivieren, Armsalven, Fließbandschub, 2 abtrennbare Arme | 100 · 60 (Arme) · 25 (Kern) | Teilziele, die die Fläche steuern | Maschinen-Unikat |
 | 10 | Zerrovax/Vorgrath, der Chaosfürst | Remix der Bosse 1–9, Platztausch, kurzer Regelbruch, Klone | 100 · 75 · 50 · 25 (4 Phasen) | jede Phase anders | MIMO-Unikat „Chaoskrone“ (Erstsieg garantiert), Titel |
@@ -228,6 +230,7 @@ erreichbar (`tests/enemies.test.html` erweitern). Namen: Vorschlag redakteur (Te
 **Aufwand und Schnitt:** B1 groß (trägt N1), B2/B3 mittel, B4 klein–mittel, B5 mittel–groß, B6 klein, B7 mittel, B8/B9/B10 groß.
 T3 Teil 1 = B1–B4 (zuerst N1/N2), Teil 2 = B5–B7 (N3, wachsende Zonen), Teil 3 = B8–B10 (N4–N7).
 T4 A = Boss 1–3, B = 4–6, C = 7–8, D = 9–10. Jeder Teil mit Leistungstest.
+Steckbriefe/Skizzen: docs/turm-bosse-ideen.md, Ideen-Runde 2.
 
 ## 6f) Loot und Turmsiegel
 

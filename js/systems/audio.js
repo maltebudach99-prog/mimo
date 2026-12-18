@@ -4,13 +4,14 @@
 // langsamem LFO (einmal angelegt, danach nur Frequenz-/Lautstärke-Rampen), Knistern und ferne Hammerschläge als kurze Stimmen
 // (updateAmbience im Spiel-Update, Zähler), Klang beim Betreten (ambienceEnter). Pause → Grollen leise (holdAmbience).
 // T2 Teil 3c (B2–B5): Rauschbett `wash` (Rauschen mit Bandpass, langsames Schwellen, optional wandernder Filter = Wind; einmal angelegt)
-// und Klang-Ereignisse AMB_CALLS mit gleichem Aufbau wie die Hammerschläge (hammer, drip, creak, thunder; seit 4a crack, bubble, bell):
+// und Klang-Ereignisse AMB_CALLS mit gleichem Aufbau wie die Hammerschläge (hammer, drip, creak, thunder; seit 4a crack, bubble, bell;
+// seit 4b hiss = Kolbenzischen B9, als wave 'noise'):
 //   { every: [min, max] s, hits: [min, max], gap, f, f1 (Endfrequenz), d (Dauer), v, wave ('triangle' | 'sine' | 'sawtooth' | 'noise'),
 //     noise (Rauschanteil), partial (Oberton, 0 = keiner), near (true = nicht durch den Fern-Tiefpass) } – Standard = Hammerschlag B1.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
-  const AMB_CALLS = Object.freeze(['hammer', 'drip', 'creak', 'thunder', 'crack', 'bubble', 'bell']); // 4a: Eisknacken B6, Blubbern B7, Glocke B8
+  const AMB_CALLS = Object.freeze(['hammer', 'drip', 'creak', 'thunder', 'crack', 'bubble', 'bell', 'hiss']); // 4a: Eisknacken B6, Blubbern B7, Glocke B8; 4b: Kolbenzischen B9
 
   class AudioSystem {
     constructor({ data, settings }) {

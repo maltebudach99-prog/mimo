@@ -35,7 +35,9 @@
       innerInset: 3.5, innerWidth: 2, innerMin: 0.45, innerMax: 0.95,
       pulseHz: 3,                   // Pulsieren des Innenrands
       denseFrom: [24, 32],          // ab so vielen Warnungen gleichzeitig: Stufe 1 ohne Fortschrittsring, Stufe 2 zusätzlich ohne orangen Rand (Leistung)
-      overTrench: { under: '#2a0806', underAlpha: 0.35, contour: 6, contourAlpha: 0.75 }, // Warnkreis über Lava/Graben (Turm, T2 Teil 2)
+      // Warnkreis über Lava/Graben (Turm, T2 Teil 2; 4b verstärkt – Orange auf Orange in B1): dunkle Unterlage + breite dunkle Kontur
+      // mit heller Mittellinie (halo, Farbe danger.inner) → hell-dunkel-orange trennt die Warnung auch auf heller Glut
+      overTrench: { under: '#1a0504', underAlpha: 0.55, contour: 8, contourAlpha: 0.9, halo: 1.5, haloAlpha: 0.5 },
     },
 
     // Entfesselte Gegner (Abschnitt 14)

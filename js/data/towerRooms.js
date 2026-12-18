@@ -26,7 +26,9 @@
  *             Gebrauchsspur), veins (Frost-/Marmoradern), stain (Lache unter Fass/Rohr), gold (dünne Goldlinie), props.glint –
  *             siehe docs/technik.md Abschnitt 3); moonAlpha (B5 Mondflecken)
  *   ambience  seit 3c auch wash (Rauschbett/Wind), drip, creak, thunder (Aufbau wie hammer), far (Fern-Tiefpass); seit 4a crack,
- *             bubble, bell (gleicher Aufbau)
+ *             bubble, bell (gleicher Aufbau); seit 4b hiss (Kolbenzischen B9)
+ *   (4b) Bossarena kann rift haben (B10: geschlossene Platte, Keile/Stege/Randring werden im Maler erzeugt, Drift-Daten) –
+ *             Laufzeit RoomScene.riftOpen()/riftPose(); siehe docs/technik.md Abschnitt 3
  *   rooms     3 normale Raumvarianten (die Ebene wählt eine davon)
  *   bossArena Raum für Boss-Ebenen (gleiches Format wie ein Raum)
  *
@@ -35,7 +37,10 @@
  *         shafts: [[x, y, winkelGrad], …]   Lichtstrahlen (2–4)
  *         runes:  [[x, y], …]               Bodenrunen (3–4, nie auf Lava)
  *         obstacles: [ … ]                  Hindernisse und Gräben
- *         marks: [ … ]                      Markierungen ohne Kollision mit Kennung (optional, für T4-Bosse)
+ *         marks: [ … ]                      Markierungen ohne Kollision mit Kennung (optional, für T4-Bosse; ≤ 24). becomes = Art
+ *                                           oder Liste von Arten (erste = Standard, markDef(id, kind) für weitere); 4b: rail, piston
+ *                                           (rest, row), belt (dir, speed), mount. Hindernis-Felder 4b: lit (Laterne), swallowedBy
+ *                                           (verschwindet mit dem Riss), edge (Randstück an der Wand)
  *         deco: [ … ]                       flache Deko ohne Kollision (optional)
  *         rim: r                            runder Arenarand um die Mitte (optional, Bossarena)
  *         props: [{ id, kind, x, y, rot, s }]  Setzstücke (nur mit look.vibe; Deko ohne Kollision, ≤ 12, von Hand gesetzt; rot in Grad,
@@ -43,7 +48,7 @@
  *                                           ingots, bucket; B2 net, shells, barrel, algae; B3 rootTangle, mushrooms, pickaxe, cart;
  *                                           B4 wireCoil, burntCoil, scorch; B5 candles, cobweb, brokenLantern; B6 iceShards, frozenWeapon,
  *                                           snowDrift; B7 fungus, tippedBarrel, bones, pipeBits; B8 feathers, candleStand, prayerRug,
- *                                           mosaicShards. Nie in der ruhigen Mitte (Ellipse 0,2·w × 0,2·h), nie in Durchgängen.
+ *                                           mosaicShards; B9 gearPile, oilStain, cable, scrap; B10 shards, voidCrack, relic. Nie in der ruhigen Mitte (Ellipse 0,2·w × 0,2·h), nie in Durchgängen.
  *                                           Regel 4a: flach (kein Schatten, keine Kontur), Flächen in vibe.props (dunkler als Hindernis-
  *                                           Oberseiten), kleine Glanzpunkte in vibe.props.glint (≤ 15 % der Fläche, Y ≤ 200, nie 0–30°)
  *         lights: [{ id, x, y, r, alpha }]  Lichtinseln (nur mit look.vibe, ≤ 4, alpha ≤ 0,22; Farbe look.vibe.lightColor)
@@ -306,6 +311,18 @@
           points: [[-269, -156], [-238, -183], [-97, -120], [25, -25], [120, 97], [183, 238], [156, 269],
             [116, 259], [60, 133], [-25, 25], [-133, -60], [-259, -116]] },
       ],
+      // T2 Teil 4b: Andockpunkte für das Muster „Lavaflut“ (Pyrkarun Phase 3): 8 Basaltinseln r 130 auf Radius 780 alle 45°
+      // (noch unsichtbar, kind 'spot'); sicher sind die Inseln + Mitte r 300. Test: Inseln berühren weder Lava noch Eckblöcke.
+      marks: [
+        { id: 'basaltinsel-1', kind: 'spot', shape: 'circle', x: 780, y: 0, r: 130 },
+        { id: 'basaltinsel-2', kind: 'spot', shape: 'circle', x: 552, y: 552, r: 130 },
+        { id: 'basaltinsel-3', kind: 'spot', shape: 'circle', x: 0, y: 780, r: 130 },
+        { id: 'basaltinsel-4', kind: 'spot', shape: 'circle', x: -552, y: 552, r: 130 },
+        { id: 'basaltinsel-5', kind: 'spot', shape: 'circle', x: -780, y: 0, r: 130 },
+        { id: 'basaltinsel-6', kind: 'spot', shape: 'circle', x: -552, y: -552, r: 130 },
+        { id: 'basaltinsel-7', kind: 'spot', shape: 'circle', x: 0, y: -780, r: 130 },
+        { id: 'basaltinsel-8', kind: 'spot', shape: 'circle', x: 552, y: -552, r: 130 },
+      ],
       // Esse in der Mitte (flach, keine Kollision)
       deco: [{ kind: 'forge', x: 0, y: 0, r: 150 }],
       // Setzstücke (nur Deko, keine Kollision): der Arbeitsplatz des Schmieds
@@ -545,7 +562,7 @@
     bossArena: {
       id: 'wasserkuppel', purpose: 'circle', w: 2000, h: 2000, start: [0, 0], rim: 940,
       shafts: [[-400, -300, 60], [500, 200, 55], [0, 600, 60]],
-      runes: [[0, -300], [-560, -560], [560, 560]],
+      runes: [[0, -300], [-200, 250], [200, 250]],
       obstacles: [
         { id: 'ecke-so', kind: 'corner', shape: 'circle', x: 1000, y: 1000, r: 420 },
         { id: 'ecke-sw', kind: 'corner', shape: 'circle', x: -1000, y: 1000, r: 420 },
@@ -559,6 +576,12 @@
           points: [[-718, 233], [-739, 157], [-751, 79], [-755, 0], [-751, -79], [-739, -157], [-718, -233], [-651, -212], [-670, -142], [-681, -72], [-685, 0], [-681, 72], [-670, 142], [-651, 212]] },
         { id: 'wasser-4', kind: 'water', shape: 'poly', x: 0, y: 0, smooth: 2,
           points: [[-233, -718], [-157, -739], [-79, -751], [0, -755], [79, -751], [157, -739], [233, -718], [212, -651], [142, -670], [72, -681], [0, -685], [-72, -681], [-142, -670], [-212, -651]] },
+        // T2 Teil 4b: 4 feste Ruinenpfeiler (Deckung gegen den versteinernden Blick, Merduun) statt der Deko-Ruinen; auf den
+        // Diagonalen bei (±480, ±480) statt (±560, ±560), damit ≥ 240 px zu den Eckblöcken bleiben (265 px); nicht auf Gezeitenflächen
+        { id: 'ruine-1', kind: 'pillar', shape: 'circle', x: 480, y: 480, r: 50 },
+        { id: 'ruine-2', kind: 'pillar', shape: 'circle', x: -480, y: 480, r: 50 },
+        { id: 'ruine-3', kind: 'pillar', shape: 'circle', x: -480, y: -480, r: 50 },
+        { id: 'ruine-4', kind: 'pillar', shape: 'circle', x: 480, y: -480, r: 50 },
       ],
       marks: [
         { id: 'gitter-mitte', kind: 'platform', shape: 'circle', x: 0, y: 0, r: 220 },
@@ -567,21 +590,15 @@
         { id: 'insel-3', kind: 'island', shape: 'circle', x: -270, y: -372, r: 180 },
         { id: 'insel-4', kind: 'island', shape: 'circle', x: 270, y: -372, r: 180 },
         { id: 'insel-5', kind: 'island', shape: 'circle', x: 437, y: 142, r: 180 },
-        { id: 'gezeit-1', kind: 'tide', shape: 'circle', x: -300, y: 413, r: 120, becomes: 'water' },
-        { id: 'gezeit-2', kind: 'tide', shape: 'circle', x: -485, y: -158, r: 120, becomes: 'water' },
-        { id: 'gezeit-3', kind: 'tide', shape: 'circle', x: 0, y: -510, r: 120, becomes: 'water' },
-        { id: 'gezeit-4', kind: 'tide', shape: 'circle', x: 485, y: -158, r: 120, becomes: 'water' },
-        { id: 'gezeit-5', kind: 'tide', shape: 'circle', x: 300, y: 413, r: 120, becomes: 'water' },
+        { id: 'gezeit-1', kind: 'tide', shape: 'circle', x: -300, y: 413, r: 120, becomes: ['water', 'rock'] },
+        { id: 'gezeit-2', kind: 'tide', shape: 'circle', x: -485, y: -158, r: 120, becomes: ['water', 'rock'] },
+        { id: 'gezeit-3', kind: 'tide', shape: 'circle', x: 0, y: -510, r: 120, becomes: ['water', 'rock'] },
+        { id: 'gezeit-4', kind: 'tide', shape: 'circle', x: 485, y: -158, r: 120, becomes: ['water', 'rock'] },
+        { id: 'gezeit-5', kind: 'tide', shape: 'circle', x: 300, y: 413, r: 120, becomes: ['water', 'rock'] },
         { id: 'strudel-1', kind: 'whirl', shape: 'circle', x: 720, y: 0, r: 60 },
         { id: 'strudel-2', kind: 'whirl', shape: 'circle', x: 0, y: 720, r: 60 },
         { id: 'strudel-3', kind: 'whirl', shape: 'circle', x: -720, y: 0, r: 60 },
         { id: 'strudel-4', kind: 'whirl', shape: 'circle', x: 0, y: -720, r: 60 },
-      ],
-      deco: [
-        { id: 'ruine-1', kind: 'ruin', x: 566, y: 566, r: 44 },
-        { id: 'ruine-2', kind: 'ruin', x: -566, y: 566, r: 47 },
-        { id: 'ruine-3', kind: 'ruin', x: -566, y: -566, r: 50 },
-        { id: 'ruine-4', kind: 'ruin', x: 566, y: -566, r: 53 },
       ],
       // Setzstücke (nur Deko): Strandgut außerhalb des Wasserrings; die Ränder an den Achsen bleiben frei (Engstellen zur Wand)
       props: [
@@ -589,12 +606,9 @@
         { id: 'setz-netz-west', kind: 'net', x: -810, y: -250, rot: 15, s: 0.9 },
         { id: 'setz-algen-ost', kind: 'algae', x: 810, y: -250, rot: 120, s: 0.9 },
         { id: 'setz-muscheln-ost', kind: 'shells', x: 800, y: 260, rot: 200, s: 1 },
-        // Nordosten und Nordwesten: Fass und Algen zwischen Ring und Eckblock
-        { id: 'setz-fass-ne', kind: 'barrel', x: 640, y: -330, rot: 40, s: 1 },
-        { id: 'setz-algen-nw', kind: 'algae', x: -640, y: -330, rot: 300, s: 1 },
-        // Süden: zwei Muschelhaufen
-        { id: 'setz-muscheln-sw', kind: 'shells', x: -380, y: 640, rot: 110, s: 1 },
-        { id: 'setz-muscheln-so', kind: 'shells', x: 380, y: 640, rot: 70, s: 1 },
+        // (4b: Fass im Nordosten und Algen im Nordwesten entfernt – standen neben den Ruinenpfeilern im Durchgang)
+        // Süden: ein Muschelhaufen auf der Südinsel (4b: die beiden seitlichen lagen zwischen Ruinenpfeiler und Wasserring)
+        { id: 'setz-muscheln-sued', kind: 'shells', x: 0, y: 560, rot: 90, s: 1 },
       ],
       // Lichtinseln auf den Inseln (links und rechts) und im Süden
       lights: [
@@ -816,34 +830,37 @@
     ],
 
     // Plateau (rechteckig, keine Ecken/Rand): 4 Wurzelsockel (±560, ±560), 8 Säulen, Rollbahnen frei (waagrecht |y| ≤ 176,
-    // senkrecht |x| ≤ 256), 4 Spalt-Markierungen bei x = ±420, zwei Ruhestellen, drei Runensteine.
+    // senkrecht |x| ≤ 256), zwei Ruhestellen, drei Runensteine.
+    // T2 Teil 4b (Torgrund, beschlossen 18.12.): Risse bei x = ±570, Breite 80 (±530…±610), von der Außenkante bis |y| = 170
+    // (Mittelbrücke 340 px) → drei Plateaus. Die Sockel liegen im Rissbereich: swallowedBy nennt den Riss, mit dem T4 sie
+    // entfernt (verschluckt). Außensäulen saeule-5..8 auf x = ±860 (206 px zum Riss, 196 px zur Außenkante).
     bossArena: {
       id: 'plateau', purpose: 'circle', w: 2200, h: 1800, start: [0, 0],
       shafts: [[-500, -400, 60], [500, 300, 55], [0, 0, 65]],
       runes: [[0, 0], [-640, 0], [640, 0], [0, 640]],
       obstacles: [
-        { id: 'wurzel-sockel-1', kind: 'root', shape: 'poly', x: -560, y: -560, smooth: 1,
+        { id: 'wurzel-sockel-1', kind: 'root', swallowedBy: 'spalt-1a', shape: 'poly', x: -560, y: -560, smooth: 1,
           points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
-        { id: 'wurzel-sockel-2', kind: 'root', shape: 'poly', x: 560, y: -560, smooth: 1,
+        { id: 'wurzel-sockel-2', kind: 'root', swallowedBy: 'spalt-2a', shape: 'poly', x: 560, y: -560, smooth: 1,
           points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
-        { id: 'wurzel-sockel-3', kind: 'root', shape: 'poly', x: -560, y: 560, smooth: 1,
+        { id: 'wurzel-sockel-3', kind: 'root', swallowedBy: 'spalt-1b', shape: 'poly', x: -560, y: 560, smooth: 1,
           points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
-        { id: 'wurzel-sockel-4', kind: 'root', shape: 'poly', x: 560, y: 560, smooth: 1,
+        { id: 'wurzel-sockel-4', kind: 'root', swallowedBy: 'spalt-2b', shape: 'poly', x: 560, y: 560, smooth: 1,
           points: [[-70, -10], [-48, -50], [-8, -70], [36, -60], [68, -20], [60, 30], [28, 64], [-20, 66], [-60, 40]] },
         { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: -300, y: -280, r: 44 },
         { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 300, y: -280, r: 44 },
         { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: -300, y: 280, r: 44 },
         { id: 'saeule-4', kind: 'pillar', shape: 'circle', x: 300, y: 280, r: 44 },
-        { id: 'saeule-5', kind: 'pillar', shape: 'circle', x: -800, y: -220, r: 44 },
-        { id: 'saeule-6', kind: 'pillar', shape: 'circle', x: 800, y: -220, r: 44 },
-        { id: 'saeule-7', kind: 'pillar', shape: 'circle', x: -800, y: 220, r: 44 },
-        { id: 'saeule-8', kind: 'pillar', shape: 'circle', x: 800, y: 220, r: 44 },
+        { id: 'saeule-5', kind: 'pillar', shape: 'circle', x: -860, y: -220, r: 44 },
+        { id: 'saeule-6', kind: 'pillar', shape: 'circle', x: 860, y: -220, r: 44 },
+        { id: 'saeule-7', kind: 'pillar', shape: 'circle', x: -860, y: 220, r: 44 },
+        { id: 'saeule-8', kind: 'pillar', shape: 'circle', x: 860, y: 220, r: 44 },
       ],
       marks: [
-        { id: 'spalt-1a', kind: 'rift', shape: 'rect', x: -420, y: -465, w: 60, h: 630, becomes: 'chasm' },
-        { id: 'spalt-1b', kind: 'rift', shape: 'rect', x: -420, y: 465, w: 60, h: 630, becomes: 'chasm' },
-        { id: 'spalt-2a', kind: 'rift', shape: 'rect', x: 420, y: -465, w: 60, h: 630, becomes: 'chasm' },
-        { id: 'spalt-2b', kind: 'rift', shape: 'rect', x: 420, y: 465, w: 60, h: 630, becomes: 'chasm' },
+        { id: 'spalt-1a', kind: 'rift', shape: 'rect', x: -570, y: -535, w: 80, h: 730, becomes: 'chasm' },
+        { id: 'spalt-1b', kind: 'rift', shape: 'rect', x: -570, y: 535, w: 80, h: 730, becomes: 'chasm' },
+        { id: 'spalt-2a', kind: 'rift', shape: 'rect', x: 570, y: -535, w: 80, h: 730, becomes: 'chasm' },
+        { id: 'spalt-2b', kind: 'rift', shape: 'rect', x: 570, y: 535, w: 80, h: 730, becomes: 'chasm' },
         { id: 'ruhe-w', kind: 'rest', shape: 'circle', x: -900, y: 0, r: 140 },
         { id: 'ruhe-o', kind: 'rest', shape: 'circle', x: 900, y: 0, r: 140 },
       ],
@@ -1333,12 +1350,12 @@
       runes: [[-300, 0], [300, 0], [0, 420], [0, -400]],
       obstacles: [
         { id: 'thron', kind: 'throne', shape: 'rect', x: 0, y: -600, w: 240, h: 120 },
-        { id: 'laterne-1', kind: 'lantern', shape: 'circle', x: -620, y: 0, r: 24 },
-        { id: 'laterne-2', kind: 'lantern', shape: 'circle', x: 620, y: 0, r: 24 },
-        { id: 'laterne-3', kind: 'lantern', shape: 'circle', x: -520, y: -430, r: 24 },
-        { id: 'laterne-4', kind: 'lantern', shape: 'circle', x: 520, y: -430, r: 24 },
-        { id: 'laterne-5', kind: 'lantern', shape: 'circle', x: -520, y: 430, r: 24 },
-        { id: 'laterne-6', kind: 'lantern', shape: 'circle', x: 520, y: 430, r: 24 },
+        { id: 'laterne-1', kind: 'lantern', shape: 'circle', x: -620, y: 0, r: 24, lit: true },
+        { id: 'laterne-2', kind: 'lantern', shape: 'circle', x: 620, y: 0, r: 24, lit: true },
+        { id: 'laterne-3', kind: 'lantern', shape: 'circle', x: -520, y: -430, r: 24, lit: true },
+        { id: 'laterne-4', kind: 'lantern', shape: 'circle', x: 520, y: -430, r: 24, lit: true },
+        { id: 'laterne-5', kind: 'lantern', shape: 'circle', x: -520, y: 430, r: 24, lit: true },
+        { id: 'laterne-6', kind: 'lantern', shape: 'circle', x: 520, y: 430, r: 24, lit: true },
         { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: -900, y: -380, r: 50 },
         { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 900, y: -380, r: 50 },
         { id: 'saeule-3', kind: 'pillar', shape: 'circle', x: -900, y: 380, r: 50 },
@@ -1923,7 +1940,7 @@
         shadow: { len: 9, alpha: 0.45 },
         metal: { lit: '#d0d6ee', mid: '#9aa0bc', dark: '#2a2c46', soot: '#080a18' }, // Pflichtwerte (keine Kohlebecken)
         crack: '#c0c8e4',
-        props: { metal: '#787c98', lit: '#8a8ea8', dark: '#2a2c46', wood: '#4a4060', slag: '#1e2036', ash: '#40445e', cloth: '#4c4680', feather: '#7e84a6', tile: '#74789a', wax: '#8a8ea0', glint: '#b4c8f0' },
+        props: { metal: '#787c98', lit: '#8a8ea8', dark: '#2a2c46', wood: '#4a4060', slag: '#1e2036', ash: '#40445e', cloth: '#3c4860', feather: '#7e84a6', tile: '#74789a', wax: '#8a8ea0', glint: '#b4c8f0' },
         wear: { alpha: 0.4, erase: 0.4, mark: 'scratch', color: '#3a3e5a' }, // Bodenrune abgetreten + Kratzer im Marmor
         veins: { color: '#c8cce0', alpha: 0.35, width: 1, n: 4 },  // Marmoradern (Säulen, Altäre)
         gold: { color: '#d8c27a', alpha: 0.55, width: 1.2 },       // Goldlinie am Altar (dünn, nie Fläche)
@@ -2101,6 +2118,486 @@
     },
   };
 
+  // ===================== B9 Zahnradsaal (Maschinen) – Stahl/Messing, Kern Grünweiß (nie Cyan: Verbündetenring #7ad7ff), kein Kupfer-Orange =====================
+  const zahnrad = {
+    palette: {
+      floor: '#2c3036', slab: '#33383f', wall: '#1c1f24', vein: '#8a7a3e', core: '#d4f0e0',
+      coal: '#101215', coal2: '#1c1f24', background: '#08090b',
+    },
+    wall: { thickness: 56 },
+    light: { color: '#dce4e0', alpha: [0.06, 0.09], hz: 0.5, flicker: 0.06 },
+    glow: { coreAlpha: [0.40, 0.50], hz: 0.5 },
+    particles: [
+      { kind: 'spark', count: 14, colors: ['#e8d8a0', '#8a7a3e'], avoid: 60 },    // Funken (Messing, warm-gelb ≥ 50°)
+      { kind: 'fog', count: 4, colors: ['rgba(150, 160, 160, 0.10)', 'rgba(110, 118, 120, 0.12)'] }, // Dampfschwaden
+    ],
+    tint: 'rgba(60, 70, 70, 0.06)',
+    vignette: 0.64,
+    // Raum-Look (T2 Teil 4b): Rasterplatten mit Gitter und Nieten, Messing nur als dünne Linien/Nieten, Konsolen mit gelben
+    // Lampen (≥ 50°, nie Limette), Zahnradblöcke; Zahnräder in der Wand drehen (deco 'gear'), Dampf und Funken als Ereignisse
+    look: {
+      hazard: { color: '#d8b840', alpha: 0.58 }, // Kolben-Warnstreifen (art-director 18.12.: kräftiger; Deko-Regel < 0,6)
+      floor: {
+        split: 'axis', big: 300, small: 90, band: 520, curve: 1.3, chips: 0.15, round: 0.05,
+        colors: ['#272b30', '#2c3036', '#32373e', '#393e46'], vary: 0.05,
+        joint: '#111316', jointWidth: [2, 4.5], calm: 0.6, light: '#5c636c', shadow: '#08090b', bevel: [0.35, 0.9],
+        mottle: 0.1, cracks: 0.06,
+        grate: { share: 0.4, step: 16, color: '#4a5058', alpha: 0.35 }, rivet: '#8a7a3e',
+        accent: { kind: 'line', color: '#8a7a3e', core: '#b8a860', width: 2, alpha: 0.45, coreAlpha: 0.2, share: 0.05 }, // Messingleiste
+      },
+      chasm: { deep: '#040506', rim: '#121418', lip: '#4a5058' },
+      lava: { core: '#b4661e', mid: '#8a4416', rim: '#4e1c10', crustColor: '#1a1012', crustEdge: '#3a2a30', crust: 8, hotAlpha: [0.80, 0.92], hz: 0.5, glow: '#8a2a5e', glowAlpha: [0.08, 0.12], glowHz: 0.8, glowR: 60 },
+      water: { deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 },
+      ob: {
+        pillarTop: '#7a8088', pillarSide: '#41464e', pillarEdge: '#a0a6ae', brazierRim: '#7a8088',
+        rockTop: '#70767e', rockSide: '#3e434a', rockEdge: '#959ba3',
+        slabTop: '#6e747c', slabSide: '#3a3f46', slabEdge: '#9aa0a8',
+        anvil: '#6e747c', anvilEdge: '#9aa0a8', outline: '#050607', shadow: '#030304',
+        brass: '#8a7a3e', brassLit: '#b8a860', lamp: '#d8d070', screen: '#3e5a50',
+      },
+      edge: { mass: '#0e1013', massEdge: '#262a30', boulder: '#2c3036', boulderEdge: '#4a5058', jag: 22, inset: 6 },
+      deco: {
+        rubble: '#272b30', boulder: '#2c3036', boulderEdge: '#4a5058', ash: '#32373e', lichen: null,
+        band: 200, fade: 420, density: 7, cornerPile: 4,
+      },
+      mood: { fog: '#33383f', vignette: '#08090b', shaft: '#dce4e0', cool: null, center: '#d4f0e0', centerAlpha: 0.04 },
+      rune: '#b8a860', runeAlpha: 0.35,
+      brazierLight: { r: 180, alpha: 0.06, color: '#d8d070' }, // Lampenschein der Konsolen am Boden
+      vibe: {
+        light: [-0.55, -0.83],
+        shadow: { len: 10, alpha: 0.5 },
+        metal: { lit: '#a0a6ae', mid: '#6e747c', dark: '#16181c', soot: '#050607' },
+        crack: '#959ba3',
+        props: { metal: '#4c5158', lit: '#565c64', dark: '#121417', wood: '#3a3a38', slag: '#16181c', ash: '#2c3036', brass: '#5e5636', cable: '#1e2226', oil: '#121416', glint: '#c8c4a0' },
+        wear: { alpha: 0.4, erase: 0.4, mark: 'scratch', color: '#1c1f24' },
+        corners: 0.32,
+        lightColor: '#e0e4c8',
+        pulse: { hz: 0.6, r: 0.05, alpha: 0.12 },
+        overLight: 0.3,
+        flicker: { hz: [0.6, 1.0], amp: 0.08 },
+        gears: { hz: 0.05 },                      // Zahnräder in der Wand: Umdrehungen je s (steht bei „Effekte reduzieren“)
+        events: { every: 6, kinds: ['steam', 'sparks', 'steam', 'dust'], sparks: 9, trail: false, size: 3, steam: 7, steamColor: '#b4bcbc', dust: 8, dustColor: '#4a5058' },
+      },
+    },
+    // Klangkulisse: Maschinen-Brummen (zwei tiefe Töne, Tiefpass), fernes Kolbenzischen, seltenes Klirren
+    ambience: {
+      drone: { f: [48, 96], v: 0.18, lowpass: 320, lfo: 0.4, depth: 0.2 },
+      hiss: { every: [6, 12], hits: [1, 2], gap: 0.5, f: 3200, f1: 1800, d: 0.6, v: 0.05, wave: 'noise' },
+      hammer: { every: [10, 20], hits: [2, 3], gap: 0.45, f: 320, f1: 300, d: 0.25, v: 0.07, noise: 0.4, partial: 2.4 }, // Klirren
+      far: 900,
+      enter: { f: [110, 70], d: 1.1, v: 0.25 },
+    },
+    rooms: [
+      // 1) Fließbandhalle (cover): zwei stille Fließbänder (Deko), zwei Konsolen und zwei Säulen auf der Mittellinie,
+      //    vier Zahnradblöcke in den Ecken. Engster Durchgang: Säule ↔ Konsole 256 px, Zahnradblock ↔ Wand 180 px.
+      {
+        id: 'fliessbandhalle', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-600, -300, 60], [600, 300, 55], [0, 0, 65]],
+        runes: [[0, -560], [0, 560], [-520, 0], [520, 0]],
+        obstacles: [
+          { id: 'konsole-w', kind: 'console', shape: 'rect', x: -750, y: 0, w: 200, h: 110 },
+          { id: 'konsole-o', kind: 'console', shape: 'rect', x: 750, y: 0, w: 200, h: 110 },
+          { id: 'saeule-w', kind: 'pillar', shape: 'circle', x: -300, y: 0, r: 44 },
+          { id: 'saeule-o', kind: 'pillar', shape: 'circle', x: 300, y: 0, r: 44 },
+          { id: 'zahnblock-nw', kind: 'cog', shape: 'circle', x: -950, y: -540, r: 70 },
+          { id: 'zahnblock-no', kind: 'cog', shape: 'circle', x: 950, y: -540, r: 70 },
+          { id: 'zahnblock-sw', kind: 'cog', shape: 'circle', x: -950, y: 540, r: 70 },
+          { id: 'zahnblock-so', kind: 'cog', shape: 'circle', x: 950, y: 540, r: 70 },
+        ],
+        marks: [
+          { id: 'band-nord', kind: 'belt', shape: 'rect', x: 0, y: -330, w: 1500, h: 150, dir: 'east' },
+          { id: 'band-sued', kind: 'belt', shape: 'rect', x: 0, y: 330, w: 1500, h: 150, dir: 'west' },
+        ],
+        deco: [
+          { id: 'zahnrad-wand-w', kind: 'gear', x: -1200, y: -250, r: 120 },
+          { id: 'zahnrad-wand-o', kind: 'gear', x: 1200, y: 250, r: 120 },
+        ],
+        props: [
+          { id: 'setz-oel-nw', kind: 'oilStain', x: -620, y: -620, rot: 20, s: 1 },
+          { id: 'setz-kabel-nord', kind: 'cable', x: 360, y: -660, rot: 10, s: 1 },
+          { id: 'setz-zahnraeder-ne', kind: 'gearPile', x: 620, y: -640, rot: 40, s: 1 },
+          { id: 'setz-schrott-sw', kind: 'scrap', x: -620, y: 640, rot: 200, s: 1 },
+          { id: 'setz-kabel-sued', kind: 'cable', x: -340, y: 660, rot: 190, s: 1 },
+          { id: 'setz-oel-so', kind: 'oilStain', x: 620, y: 620, rot: 120, s: 1 },
+          { id: 'setz-rohre-west', kind: 'pipeBits', x: -1050, y: 120, rot: 80, s: 1 },
+          { id: 'setz-schrott-ost', kind: 'scrap', x: 1050, y: -120, rot: 260, s: 1 },
+        ],
+        lights: [
+          { id: 'licht-konsole-w', x: -750, y: 0, r: 190, alpha: 0.12 },
+          { id: 'licht-konsole-o', x: 750, y: 0, r: 190, alpha: 0.12 },
+          { id: 'licht-nord', x: 0, y: -620, r: 200, alpha: 0.1 },
+        ],
+        mood: { tint: 'rgba(60, 70, 70, 0.06)', vignette: 0.62 },
+      },
+      // 2) Zahnradring (circle): sechs Zahnradblöcke auf Radius 480 (Abstand 320 px), vier Konsolen in den Ecken. h 1800.
+      {
+        id: 'zahnradring', purpose: 'circle', w: 2400, h: 1800, start: [0, 0],
+        shafts: [[-500, -200, 60], [500, 200, 55], [0, -600, 65]],
+        runes: [[-760, 0], [760, 0], [0, 700]],
+        obstacles: [
+          { id: 'zahnblock-1', kind: 'cog', shape: 'circle', x: 480, y: 0, r: 80 },
+          { id: 'zahnblock-2', kind: 'cog', shape: 'circle', x: 240, y: 416, r: 80 },
+          { id: 'zahnblock-3', kind: 'cog', shape: 'circle', x: -240, y: 416, r: 80 },
+          { id: 'zahnblock-4', kind: 'cog', shape: 'circle', x: -480, y: 0, r: 80 },
+          { id: 'zahnblock-5', kind: 'cog', shape: 'circle', x: -240, y: -416, r: 80 },
+          { id: 'zahnblock-6', kind: 'cog', shape: 'circle', x: 240, y: -416, r: 80 },
+          { id: 'konsole-nw', kind: 'console', shape: 'rect', x: -900, y: -560, w: 180, h: 110 },
+          { id: 'konsole-no', kind: 'console', shape: 'rect', x: 900, y: -560, w: 180, h: 110 },
+          { id: 'konsole-sw', kind: 'console', shape: 'rect', x: -900, y: 560, w: 180, h: 110 },
+          { id: 'konsole-so', kind: 'console', shape: 'rect', x: 900, y: 560, w: 180, h: 110 },
+        ],
+        deco: [
+          { id: 'zahnrad-boden', kind: 'gear', x: 0, y: 0, r: 170, floor: true },
+          { id: 'zahnrad-wand-nord', kind: 'gear', x: -500, y: -900, r: 110 },
+          { id: 'zahnrad-wand-sued', kind: 'gear', x: 500, y: 900, r: 110 },
+        ],
+        props: [
+          { id: 'setz-zahnraeder-nw', kind: 'gearPile', x: -1020, y: -260, rot: 20, s: 1 },
+          { id: 'setz-oel-no', kind: 'oilStain', x: 1000, y: -260, rot: 80, s: 1 },
+          { id: 'setz-kabel-sw', kind: 'cable', x: -1000, y: 260, rot: 100, s: 1 },
+          { id: 'setz-schrott-so', kind: 'scrap', x: 1020, y: 260, rot: 300, s: 1 },
+          { id: 'setz-rohre-nord', kind: 'pipeBits', x: 0, y: -740, rot: 0, s: 1 },
+          { id: 'setz-oel-sued', kind: 'oilStain', x: -260, y: 760, rot: 200, s: 1 },
+          { id: 'setz-kabel-nordost', kind: 'cable', x: 520, y: -730, rot: 170, s: 1 },
+          { id: 'setz-zahnraeder-sued', kind: 'gearPile', x: 240, y: 760, rot: 140, s: 1 },
+        ],
+        lights: [
+          { id: 'licht-konsole-nw', x: -900, y: -560, r: 180, alpha: 0.12 },
+          { id: 'licht-konsole-so', x: 900, y: 560, r: 180, alpha: 0.12 },
+          { id: 'licht-konsole-no', x: 900, y: -560, r: 180, alpha: 0.1 }, // Mitte bleibt ruhig (Regel Lichtinseln)
+        ],
+        mood: { tint: 'rgba(60, 70, 70, 0.06)', vignette: 0.64 },
+      },
+      // 3) Kontrollraum (choke): zwei versetzte Reihen aus Pulten (y ±330, Stücke 240 px, Lücken 200 px) wie der Treppenhof,
+      //    zwei Zahnradblöcke dazwischen. Engster Durchgang: Lücken 200 px; Zahnradblock ↔ Reihe ≈ 235 px.
+      {
+        id: 'kontrollraum', purpose: 'choke', w: 2400, h: 1600, start: [0, 0],
+        shafts: [[-600, 0, 60], [600, 0, 55], [0, -500, 65]],
+        runes: [[0, -200], [0, 200], [-300, 0], [300, 0]],
+        obstacles: [
+          { id: 'pult-n1', kind: 'console', shape: 'rect', x: -760, y: -330, w: 240, h: 70 },
+          { id: 'pult-n2', kind: 'console', shape: 'rect', x: -320, y: -330, w: 240, h: 70 },
+          { id: 'pult-n3', kind: 'console', shape: 'rect', x: 120, y: -330, w: 240, h: 70 },
+          { id: 'pult-n4', kind: 'console', shape: 'rect', x: 560, y: -330, w: 240, h: 70 },
+          { id: 'pult-s1', kind: 'console', shape: 'rect', x: -560, y: 330, w: 240, h: 70 },
+          { id: 'pult-s2', kind: 'console', shape: 'rect', x: -120, y: 330, w: 240, h: 70 },
+          { id: 'pult-s3', kind: 'console', shape: 'rect', x: 320, y: 330, w: 240, h: 70 },
+          { id: 'pult-s4', kind: 'console', shape: 'rect', x: 760, y: 330, w: 240, h: 70 },
+          { id: 'zahnblock-w', kind: 'cog', shape: 'circle', x: -600, y: 0, r: 60 },
+          { id: 'zahnblock-o', kind: 'cog', shape: 'circle', x: 600, y: 0, r: 60 },
+        ],
+        deco: [
+          { id: 'zahnrad-wand-nw', kind: 'gear', x: -1200, y: -600, r: 120 },
+          { id: 'zahnrad-wand-so', kind: 'gear', x: 1200, y: 600, r: 120 },
+        ],
+        props: [
+          { id: 'setz-kabel-nw', kind: 'cable', x: -1000, y: -650, rot: 30, s: 1 },
+          { id: 'setz-schrott-nord', kind: 'scrap', x: -640, y: -680, rot: 20, s: 1 },
+          { id: 'setz-oel-nord', kind: 'oilStain', x: 300, y: -665, rot: 10, s: 1 },
+          { id: 'setz-zahnraeder-sw', kind: 'gearPile', x: -1000, y: 500, rot: 70, s: 1 },
+          { id: 'setz-rohre-no', kind: 'pipeBits', x: 1000, y: -500, rot: 250, s: 1 },
+          { id: 'setz-oel-sued', kind: 'oilStain', x: -300, y: 665, rot: 190, s: 1 },
+          { id: 'setz-schrott-so', kind: 'scrap', x: 700, y: 680, rot: 200, s: 1 },
+          { id: 'setz-kabel-ost', kind: 'cable', x: 1050, y: 300, rot: 120, s: 1 },
+        ],
+        lights: [
+          { id: 'licht-pult-nord', x: -320, y: -330, r: 190, alpha: 0.12 },
+          { id: 'licht-pult-sued', x: 320, y: 330, r: 190, alpha: 0.12 },
+          { id: 'licht-nord', x: 0, y: -700, r: 200, alpha: 0.1 },
+        ],
+        mood: { tint: 'rgba(60, 70, 70, 0.06)', vignette: 0.66 },
+      },
+    ],
+    // Bossarena Maschinenhalle (Ferrumgor, Skizze 18.12.): Rechteck 2400×2000, Start (0, 760), Eckblöcke r 360.
+    // Ruhezustand = freier Saal (nur Eckblöcke). Kolben (kind 'piston', becomes 'slab'): Form = AUSGEFAHRENE Lage (Dicke 60),
+    // rest = wohin er einfährt ('west'/'east' = Wandnische, 'floor' = Bodenschlitz, 'split' = zweigeteilt in den Boden);
+    // gezeichnet wird nur der Schlitz mit Gelb-Schwarz-Enden. Ausfahren 0,8 s, Warnstreifen 120 (T4).
+    // Reihen A (y −380, Lücke Mitte 500), B (y 40, Lücken an beiden Enden 500), C (y 460, Lücke Mitte 500), Gänge 360 px.
+    // Querkolben q1..q4 (60×340) sperren je einen Gang zwischen zwei Reihen (q1/q3 West, q2/q4 Ost). Regel für T4: sind A+B+C
+    // ausgefahren, höchstens EIN Querkolben (sonst entsteht eine abgeschlossene Tasche); bei eingefahrenen Reihen beliebig viele.
+    // Fließbänder (kind 'belt', still, Richtung dir, speed px/s), Schiene (kind 'rail'), Geschütz-Sockel (kind 'mount', N5 in T3),
+    // Arm-Marken arm-l/r (spot, becomes 'slab' 160×60 = abgetrennter Arm als festes Hindernis).
+    bossArena: {
+      id: 'maschinenhalle', purpose: 'circle', w: 2400, h: 2000, start: [0, 760],
+      shafts: [[-600, -300, 60], [600, 300, 55], [0, -560, 65]],
+      runes: [[-560, 250], [560, 250], [0, 700]],
+      obstacles: [
+        { id: 'ecke-nw', kind: 'corner', shape: 'circle', x: -1200, y: -1000, r: 360 },
+        { id: 'ecke-no', kind: 'corner', shape: 'circle', x: 1200, y: -1000, r: 360 },
+        { id: 'ecke-sw', kind: 'corner', shape: 'circle', x: -1200, y: 1000, r: 360 },
+        { id: 'ecke-so', kind: 'corner', shape: 'circle', x: 1200, y: 1000, r: 360 },
+      ],
+      marks: [
+        { id: 'schiene-n', kind: 'rail', shape: 'rect', x: 0, y: -780, w: 1600, h: 40 },
+        { id: 'kolben-a1', kind: 'piston', shape: 'rect', x: -725, y: -380, w: 950, h: 60, rest: 'west', row: 'a', becomes: 'slab' },
+        { id: 'kolben-a2', kind: 'piston', shape: 'rect', x: 725, y: -380, w: 950, h: 60, rest: 'east', row: 'a', becomes: 'slab' },
+        { id: 'kolben-b', kind: 'piston', shape: 'rect', x: 0, y: 40, w: 1400, h: 60, rest: 'split', row: 'b', becomes: 'slab' },
+        { id: 'kolben-c1', kind: 'piston', shape: 'rect', x: -725, y: 460, w: 950, h: 60, rest: 'west', row: 'c', becomes: 'slab' },
+        { id: 'kolben-c2', kind: 'piston', shape: 'rect', x: 725, y: 460, w: 950, h: 60, rest: 'east', row: 'c', becomes: 'slab' },
+        { id: 'kolben-q1', kind: 'piston', shape: 'rect', x: -475, y: -170, w: 60, h: 340, rest: 'floor', row: 'q', becomes: 'slab' },
+        { id: 'kolben-q2', kind: 'piston', shape: 'rect', x: 475, y: -170, w: 60, h: 340, rest: 'floor', row: 'q', becomes: 'slab' },
+        { id: 'kolben-q3', kind: 'piston', shape: 'rect', x: -475, y: 250, w: 60, h: 340, rest: 'floor', row: 'q', becomes: 'slab' },
+        { id: 'kolben-q4', kind: 'piston', shape: 'rect', x: 475, y: 250, w: 60, h: 340, rest: 'floor', row: 'q', becomes: 'slab' },
+        { id: 'band-1', kind: 'belt', shape: 'rect', x: 0, y: -170, w: 1200, h: 200, dir: 'east', speed: 90 },
+        { id: 'band-2', kind: 'belt', shape: 'rect', x: 0, y: 250, w: 1200, h: 200, dir: 'west', speed: 90 },
+        { id: 'geschuetz-nw', kind: 'mount', shape: 'circle', x: -900, y: -760, r: 46 },
+        { id: 'geschuetz-no', kind: 'mount', shape: 'circle', x: 900, y: -760, r: 46 },
+        { id: 'geschuetz-sw', kind: 'mount', shape: 'circle', x: -900, y: 760, r: 46 },
+        { id: 'geschuetz-so', kind: 'mount', shape: 'circle', x: 900, y: 760, r: 46 },
+        { id: 'arm-l', kind: 'spot', shape: 'rect', x: -260, y: -780, w: 160, h: 60, becomes: 'slab' },
+        { id: 'arm-r', kind: 'spot', shape: 'rect', x: 260, y: -780, w: 160, h: 60, becomes: 'slab' },
+      ],
+      deco: [
+        { id: 'zahnrad-wand-w', kind: 'gear', x: -1200, y: -170, r: 130 },
+        { id: 'zahnrad-wand-o', kind: 'gear', x: 1200, y: 250, r: 130 },
+        { id: 'zahnrad-boden', kind: 'gear', x: 0, y: -580, r: 130, floor: true },
+      ],
+      props: [
+        { id: 'setz-oel-sw', kind: 'oilStain', x: -620, y: 700, rot: 30, s: 1 },
+        { id: 'setz-kabel-so', kind: 'cable', x: 560, y: 680, rot: 200, s: 1 },
+        { id: 'setz-schrott-nw', kind: 'scrap', x: -560, y: -620, rot: 20, s: 1 },
+        { id: 'setz-zahnraeder-no', kind: 'gearPile', x: 560, y: -620, rot: 300, s: 1 },
+        { id: 'setz-rohre-sued', kind: 'pipeBits', x: -300, y: 860, rot: 0, s: 0.9 },
+        { id: 'setz-oel-sued', kind: 'oilStain', x: 300, y: 860, rot: 140, s: 0.9 },
+      ],
+      lights: [
+        { id: 'licht-schiene', x: 0, y: -760, r: 240, alpha: 0.1 },
+        { id: 'licht-geschuetz-sw', x: -900, y: 760, r: 170, alpha: 0.1 },
+        { id: 'licht-geschuetz-so', x: 900, y: 760, r: 170, alpha: 0.1 },
+      ],
+      mood: { tint: 'rgba(60, 70, 70, 0.06)', vignette: 0.66 },
+    },
+  };
+
+  // ===================== B10 Saal der Risse (Chaos) – Kobalt #4d6bff / Magenta-Rose #d63a8c, Naht #14101e; KEIN Violett, Gold nur Linien =====================
+  const risse = {
+    palette: {
+      floor: '#15161f', slab: '#1b1c27', wall: '#0b0b12', vein: '#d63a8c', core: '#c8d4ff',
+      coal: '#08080d', coal2: '#0f1018', background: '#040408',
+    },
+    wall: { thickness: 56 },
+    light: { color: '#c8d4ff', alpha: [0.05, 0.08], hz: 0.5, flicker: 0.05 },
+    glow: { coreAlpha: [0.40, 0.50], hz: 0.5 },
+    particles: [
+      { kind: 'sparkle', count: 12, colors: ['#a9c0ff', '#e88ab8'] }, // driftende Splitter (Kobalt / Rose, gedämpft)
+      { kind: 'mote', count: 14, colors: ['#4d6bff', '#d63a8c'] },
+    ],
+    tint: 'rgba(40, 40, 80, 0.06)',
+    vignette: 0.7,
+    // Raum-Look (T2 Teil 4b): dunkle Basalt-Glasplatten mit Kobalt-Fugen (dünn), Abgründe mit kaltem Lichtrand, Risse glimmen
+    // ≤ 1 Hz (Ereignis 'glimmer'); Bruchstücke anderer Bereiche (Mosaik) nur in der Bossarena
+    look: {
+      // Mosaik der Fragmente (art-director 18.12.: Sättigung −20 %, Olive Richtung Schiefergrün)
+      mosaic: { color: '#0b0818', alpha: 0.45, line: '#06040f', glow: '#e6d8ff', desat: 0.2 },
+      floor: {
+        split: 'free', big: 320, small: 85, band: 520, curve: 1.3, skew: 1.1, chips: 0.35, round: 0.18,
+        colors: ['#121320', '#161723', '#1b1c29', '#21222f'], vary: 0.06,
+        joint: '#07070c', jointWidth: [2, 4.5], calm: 0.6, light: '#3a3e5a', shadow: '#030306', bevel: [0.35, 0.9],
+        mottle: 0.1, cracks: 0.2,
+        accent: { kind: 'line', color: '#4d6bff', core: '#a9c0ff', width: 1.5, alpha: 0.35, coreAlpha: 0.2, share: 0.06 },
+      },
+      chasm: { deep: '#020205', rim: '#0c0d18', lip: '#4d5a9a' },
+      mosaic: { color: '#0b0b14', alpha: 0.5, line: '#040408', glow: '#c8d4ff' }, // B10-Bossarena: Mosaik dämpfen, Bruchlinien
+      lava: { core: '#b4661e', mid: '#8a4416', rim: '#4e1c10', crustColor: '#1a1012', crustEdge: '#3a2a30', crust: 8, hotAlpha: [0.80, 0.92], hz: 0.5, glow: '#8a2a5e', glowAlpha: [0.08, 0.12], glowHz: 0.8, glowR: 60 },
+      water: { deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 },
+      ob: {
+        pillarTop: '#5a5e78', pillarSide: '#2e3044', pillarEdge: '#8088b0', brazierRim: '#5a5e78',
+        rockTop: '#545872', rockSide: '#2a2c40', rockEdge: '#7880a8',
+        slabTop: '#555970', slabSide: '#2a2c3e', slabEdge: '#7a82a8',
+        anvil: '#555970', anvilEdge: '#7a82a8', outline: '#020205', shadow: '#010103',
+      },
+      edge: { mass: '#07070c', massEdge: '#1b1c29', boulder: '#1b1c29', boulderEdge: '#3a3e5a', jag: 34, inset: 6 },
+      deco: {
+        rubble: '#121320', boulder: '#1b1c29', boulderEdge: '#3a3e5a', ash: '#21222f', lichen: null,
+        band: 200, fade: 420, density: 7, cornerPile: 4,
+      },
+      mood: { fog: '#1b1c29', vignette: '#040408', shaft: '#c8d4ff', cool: null, center: '#4d6bff', centerAlpha: 0.04 },
+      rune: '#a9c0ff', runeAlpha: 0.35,
+      vibe: {
+        light: [-0.55, -0.83],
+        shadow: { len: 10, alpha: 0.55 },
+        metal: { lit: '#8088b0', mid: '#555970', dark: '#0c0d18', soot: '#020205' },
+        crack: '#a9c0ff',                                    // Risse in den Felsen (kalt)
+        props: { metal: '#3a3e56', lit: '#43475f', dark: '#0a0a12', wood: '#2c2a36', slag: '#0c0d16', ash: '#21222f', cobalt: '#2e3a78', rose: '#6a2048', glint: '#b4c0f0' },
+        wear: { alpha: 0.4, erase: 0.4, mark: 'scratch', color: '#0b0b12' },
+        corners: 0.36,
+        lightColor: '#8ea0ff',
+        pulse: { hz: 0.5, r: 0.05, alpha: 0.14 },
+        overLight: 0.3,
+        flicker: { hz: [0.4, 0.8], amp: 0.06 },
+        motes: { n: 4, r: 6, color: '#a9c0ff', core: '#c8d4ff', alpha: 0.35, hz: 0.5, speed: 0.4 },
+        events: { every: 7, kinds: ['glimmer', 'glimmer', 'dust'], glimmer: '#c8d4ff', glimmer2: '#e88ab8', dust: 8, dustColor: '#3a3e5a' },
+      },
+    },
+    // Klangkulisse: tiefes Dröhnen (zwei sehr tiefe Töne, langsames Schweben), fernes Knistern, seltenes Reißen
+    ambience: {
+      drone: { f: [36, 54], v: 0.2, lowpass: 200, lfo: 0.07, depth: 0.45 },
+      crackle: { rate: 0.6, f: [1800, 4200], d: [0.02, 0.05], v: 0.035 },
+      crack: { every: [16, 30], hits: [1, 2], gap: 0.3, f: 140, f1: 60, d: 0.9, v: 0.08, wave: 'noise' },
+      far: 600,
+      enter: { f: [70, 40], d: 1.6, v: 0.25 },
+    },
+    rooms: [
+      // 1) Bruchstückringe (circle): Abgrund-Ring aus vier Bögen (Mittellinie r 560, Breite 110, je ±30° um die Achsen),
+      //    Lücken auf den Diagonalen (≈ 290 px), vier Felssplitter außen. h 1800.
+      {
+        id: 'bruchstueckringe', purpose: 'circle', w: 2400, h: 1800, start: [0, 0],
+        shafts: [[-500, -200, 60], [500, 200, 55], [0, -650, 65]],
+        runes: [[0, 0], [-850, 0], [850, 0]],
+        obstacles: [
+          { id: 'riss-ost', kind: 'chasm', shape: 'poly', x: 560, y: 0, smooth: 1,
+            points: [[-35, -280], [20, -270], [85, -140], [110, 0], [85, 140], [20, 270], [-35, 280], [-60, 140], [-50, 0], [-60, -140]] },
+          { id: 'riss-west', kind: 'chasm', shape: 'poly', x: -560, y: 0, smooth: 1,
+            points: [[35, 280], [-20, 270], [-85, 140], [-110, 0], [-85, -140], [-20, -270], [35, -280], [60, -140], [50, 0], [60, 140]] },
+          { id: 'riss-sued', kind: 'chasm', shape: 'poly', x: 0, y: 560, smooth: 1,
+            points: [[280, -35], [270, 20], [140, 85], [0, 110], [-140, 85], [-270, 20], [-280, -35], [-140, -60], [0, -50], [140, -60]] },
+          { id: 'riss-nord', kind: 'chasm', shape: 'poly', x: 0, y: -560, smooth: 1,
+            points: [[-280, 35], [-270, -20], [-140, -85], [0, -110], [140, -85], [270, -20], [280, 35], [140, 60], [0, 50], [-140, 60]] },
+          { id: 'splitter-nw', kind: 'rock', shape: 'poly', x: -900, y: -560, smooth: 1,
+            points: [[-60, -30], [-10, -70], [50, -40], [62, 20], [10, 60], [-50, 40]] },
+          { id: 'splitter-no', kind: 'rock', shape: 'poly', x: 900, y: -560, smooth: 1,
+            points: [[-55, -40], [20, -66], [64, -10], [40, 50], [-20, 60], [-62, 10]] },
+          { id: 'splitter-sw', kind: 'rock', shape: 'poly', x: -900, y: 560, smooth: 1,
+            points: [[-62, -10], [-20, -60], [40, -50], [64, 10], [20, 66], [-55, 40]] },
+          { id: 'splitter-so', kind: 'rock', shape: 'poly', x: 900, y: 560, smooth: 1,
+            points: [[-50, -40], [10, -60], [62, -20], [50, 30], [-10, 70], [-60, 30]] },
+        ],
+        props: [
+          { id: 'setz-splitter-nw', kind: 'shards', x: -1020, y: -250, rot: 20, s: 1 },
+          { id: 'setz-riss-no', kind: 'voidCrack', x: 1020, y: -250, rot: 160, s: 1 },
+          { id: 'setz-relikt-sw', kind: 'relic', x: -1020, y: 250, rot: 300, s: 1 },
+          { id: 'setz-splitter-so', kind: 'shards', x: 1020, y: 250, rot: 200, s: 1 },
+          { id: 'setz-relikt-nord', kind: 'relic', x: 520, y: -760, rot: 40, s: 1 },
+          { id: 'setz-riss-sued', kind: 'voidCrack', x: -520, y: 760, rot: 10, s: 1 },
+          { id: 'setz-splitter-nord', kind: 'shards', x: -520, y: -760, rot: 90, s: 1 },
+          { id: 'setz-relikt-sued', kind: 'relic', x: 520, y: 760, rot: 250, s: 1 },
+        ],
+        lights: [
+          { id: 'licht-west', x: -850, y: 0, r: 190, alpha: 0.12 },
+          { id: 'licht-ost', x: 850, y: 0, r: 190, alpha: 0.12 },
+          { id: 'licht-nord', x: 0, y: -760, r: 190, alpha: 0.1 },
+        ],
+        mood: { tint: 'rgba(40, 40, 90, 0.07)', vignette: 0.7 },
+      },
+      // 2) Zwei Plattformen mit Riss-Steg (choke): gezackter Abgrund von der Nord- und der Südkante bis |y| ≈ 140 (Randstücke, edge)
+      //    → Steg in der Mitte ≈ 280 px; je Plattform zwei Felssplitter. Start auf der Westplattform.
+      {
+        id: 'zweiPlattformen', purpose: 'choke', w: 2400, h: 1600, start: [-600, 0],
+        shafts: [[-600, 0, 60], [600, 0, 55], [0, 0, 65]],
+        runes: [[-600, -420], [600, 420], [-600, 420], [600, -420]],
+        obstacles: [
+          { id: 'abgrund-nord', kind: 'chasm', shape: 'poly', x: 0, y: -480, smooth: 1, edge: true,
+            points: [[-150, -360], [150, -360], [120, -200], [140, -60], [100, 80], [120, 160], [60, 200], [-50, 190], [-110, 150], [-90, 40], [-130, -90], [-110, -210]] },
+          { id: 'abgrund-sued', kind: 'chasm', shape: 'poly', x: 0, y: 480, smooth: 1, edge: true,
+            points: [[150, 360], [-150, 360], [-120, 200], [-140, 60], [-100, -80], [-120, -160], [-60, -200], [50, -190], [110, -150], [90, -40], [130, 90], [110, 210]] },
+          { id: 'splitter-w1', kind: 'rock', shape: 'poly', x: -800, y: -360, smooth: 1,
+            points: [[-60, -30], [-10, -70], [50, -40], [62, 20], [10, 60], [-50, 40]] },
+          { id: 'splitter-w2', kind: 'rock', shape: 'poly', x: -400, y: 360, smooth: 1,
+            points: [[-55, -40], [20, -66], [64, -10], [40, 50], [-20, 60], [-62, 10]] },
+          { id: 'splitter-o1', kind: 'rock', shape: 'poly', x: 800, y: 360, smooth: 1,
+            points: [[-62, -10], [-20, -60], [40, -50], [64, 10], [20, 66], [-55, 40]] },
+          { id: 'splitter-o2', kind: 'rock', shape: 'poly', x: 400, y: -360, smooth: 1,
+            points: [[-50, -40], [10, -60], [62, -20], [50, 30], [-10, 70], [-60, 30]] },
+        ],
+        props: [
+          { id: 'setz-splitter-nw', kind: 'shards', x: -1050, y: -680, rot: 30, s: 1 },
+          { id: 'setz-relikt-sw', kind: 'relic', x: -1050, y: 640, rot: 200, s: 1 },
+          { id: 'setz-riss-west', kind: 'voidCrack', x: -1060, y: 60, rot: 90, s: 1 },
+          { id: 'setz-relikt-no', kind: 'relic', x: 1050, y: -640, rot: 20, s: 1 },
+          { id: 'setz-splitter-so', kind: 'shards', x: 1050, y: 680, rot: 210, s: 1 },
+          { id: 'setz-riss-ost', kind: 'voidCrack', x: 1060, y: -60, rot: 270, s: 1 },
+          { id: 'setz-splitter-nord', kind: 'shards', x: -560, y: -700, rot: 120, s: 0.9 },
+          { id: 'setz-splitter-sued', kind: 'shards', x: 560, y: 700, rot: 300, s: 0.9 },
+        ],
+        lights: [
+          { id: 'licht-west', x: -700, y: 0, r: 200, alpha: 0.1 },
+          { id: 'licht-ost', x: 700, y: 0, r: 200, alpha: 0.1 },
+        ],
+        mood: { tint: 'rgba(40, 40, 90, 0.07)', vignette: 0.7 },
+      },
+      // 3) Mittel-Riss (cover): gezackter waagrechter Abgrund in der Mitte (1100 × ≈ 150), Enden 650 px von der Wand,
+      //    vier Felssplitter und zwei Säulen als Deckung. Start im Süden.
+      {
+        id: 'mittelRiss', purpose: 'cover', w: 2400, h: 1600, start: [0, 450],
+        shafts: [[-600, -300, 60], [600, 300, 55], [0, 450, 65]],
+        runes: [[-900, -400], [900, 400], [0, -500]],
+        obstacles: [
+          { id: 'riss-mitte', kind: 'chasm', shape: 'poly', x: 0, y: 0, smooth: 1,
+            points: [[-550, -10], [-420, -70], [-260, -40], [-120, -90], [40, -50], [200, -80], [360, -30], [550, -20], [430, 50], [280, 70], [120, 40], [-40, 85], [-200, 50], [-360, 80], [-480, 40]] },
+          { id: 'splitter-nw', kind: 'rock', shape: 'poly', x: -620, y: -420, smooth: 1,
+            points: [[-60, -30], [-10, -70], [50, -40], [62, 20], [10, 60], [-50, 40]] },
+          { id: 'splitter-no', kind: 'rock', shape: 'poly', x: 620, y: -420, smooth: 1,
+            points: [[-55, -40], [20, -66], [64, -10], [40, 50], [-20, 60], [-62, 10]] },
+          { id: 'splitter-sw', kind: 'rock', shape: 'poly', x: -620, y: 420, smooth: 1,
+            points: [[-62, -10], [-20, -60], [40, -50], [64, 10], [20, 66], [-55, 40]] },
+          { id: 'splitter-so', kind: 'rock', shape: 'poly', x: 620, y: 420, smooth: 1,
+            points: [[-50, -40], [10, -60], [62, -20], [50, 30], [-10, 70], [-60, 30]] },
+          { id: 'saeule-w', kind: 'pillar', shape: 'circle', x: -900, y: 0, r: 44 },
+          { id: 'saeule-o', kind: 'pillar', shape: 'circle', x: 900, y: 0, r: 44 },
+        ],
+        props: [
+          { id: 'setz-splitter-nw', kind: 'shards', x: -1050, y: -650, rot: 20, s: 1 },
+          { id: 'setz-relikt-nord', kind: 'relic', x: -200, y: -680, rot: 30, s: 1 },
+          { id: 'setz-riss-no', kind: 'voidCrack', x: 1000, y: -660, rot: 150, s: 1 },
+          { id: 'setz-relikt-sw', kind: 'relic', x: -1000, y: 660, rot: 200, s: 1 },
+          { id: 'setz-splitter-so', kind: 'shards', x: 1050, y: 650, rot: 220, s: 1 },
+          { id: 'setz-riss-west', kind: 'voidCrack', x: -1060, y: -260, rot: 80, s: 1 },
+          { id: 'setz-splitter-ost', kind: 'shards', x: 1060, y: 260, rot: 260, s: 1 },
+          { id: 'setz-relikt-sued', kind: 'relic', x: 520, y: 690, rot: 100, s: 0.9 },
+        ],
+        lights: [
+          { id: 'licht-riss', x: 0, y: -520, r: 200, alpha: 0.1 },
+          { id: 'licht-west', x: -900, y: 0, r: 180, alpha: 0.12 },
+          { id: 'licht-ost', x: 900, y: 0, r: 180, alpha: 0.12 },
+        ],
+        mood: { tint: 'rgba(40, 40, 90, 0.07)', vignette: 0.7 },
+      },
+    ],
+    // Bossarena Rissplattform (Zerrovax, Skizze 18.12.): Kreis 2400; Phase 1/2 geschlossene Platte – Mosaik der Bereiche B1–B9
+    // in den späteren Fragmenten, dunkle Bruchlinien (Deko). rift (Geometrie im Maler, riftLayout): Mitte frag-0 r 420 (Böden
+    // B7/B8/B9 als Drittel), 6 Keile frag-1..6 à 60° (r 560…1100, Böden B1–B6, Süd = Startkeil), Lücken 240 px, Stege steg-1..6
+    // (Breite 260). Fester Randring ab r 1170 (Abgrund, schon in Phase 1/2). Phase 3/4: Bruchstücke bruch-ring-1..6 + bruch-keil-1..6
+    // (Graben, vorgewärmt) – T4 setzt sie (scene.riftOpen) und lässt sie driften (scene.riftPose: gemeinsame Drehung ±6°, radial
+    // 0…60 px je Keil, 6 s je Weg = ≤ 40 px/s am Rand; Lücken 240–300 px, Stege bleiben verbunden). Säume Kobalt/Magenta-Rose.
+    bossArena: {
+      id: 'rissplattform', purpose: 'circle', w: 2400, h: 2400, start: [0, 780],
+      shafts: [[-500, -300, 60], [500, 300, 55], [0, -700, 65]],
+      runes: [[0, 0]],
+      obstacles: [],
+      marks: [
+        { id: 'boss-start', kind: 'spot', shape: 'circle', x: 0, y: 0, r: 80 },
+      ],
+      rift: {
+        center: { id: 'frag-0', r: 420, floors: ['sporen', 'sonne', 'zahnrad'] },
+        inner: 560, outer: 1100, gap: 240, bridge: 260, strip: 60, overlap: 60, reach: 1240, rim: 1170,
+        fragments: [
+          { id: 'frag-1', bridge: 'steg-1', angle: 90, floor: 'glut', seam: 'cobalt' },
+          { id: 'frag-2', bridge: 'steg-2', angle: 150, floor: 'flut', seam: 'rose' },
+          { id: 'frag-3', bridge: 'steg-3', angle: 210, floor: 'wurzel', seam: 'cobalt' },
+          { id: 'frag-4', bridge: 'steg-4', angle: 270, floor: 'donner', seam: 'rose' },
+          { id: 'frag-5', bridge: 'steg-5', angle: 330, floor: 'nacht', seam: 'cobalt' },
+          { id: 'frag-6', bridge: 'steg-6', angle: 30, floor: 'frost', seam: 'rose' },
+        ],
+        seams: { cobalt: '#4d6bff', rose: '#d63a8c' },
+        drift: { angle: 6, radial: [0, 60], period: 6, maxSpeed: 40 },
+      },
+      props: [
+        { id: 'setz-relikt-1', kind: 'relic', x: -330, y: 880, rot: 20, s: 1 },
+        { id: 'setz-splitter-2', kind: 'shards', x: -800, y: 470, rot: 140, s: 1 },
+        { id: 'setz-riss-3', kind: 'voidCrack', x: -760, y: -440, rot: 210, s: 1 },
+        { id: 'setz-relikt-4', kind: 'relic', x: 330, y: -880, rot: 270, s: 1 },
+        { id: 'setz-splitter-5', kind: 'shards', x: 800, y: -470, rot: 330, s: 1 },
+        { id: 'setz-riss-6', kind: 'voidCrack', x: 760, y: 440, rot: 30, s: 1 },
+      ],
+      lights: [
+        { id: 'licht-west', x: -820, y: 0, r: 200, alpha: 0.1 }, // Mitte bleibt ruhig (Regel Lichtinseln)
+        { id: 'licht-start', x: 0, y: 820, r: 200, alpha: 0.1 },
+        { id: 'licht-nord', x: 0, y: -820, r: 200, alpha: 0.1 },
+      ],
+      mood: { tint: 'rgba(40, 40, 90, 0.07)', vignette: 0.72 },
+    },
+  };
+
   // Nur Bereiche mit Räumen eintragen (ohne Räume: geliehene Welt wie bisher)
-  G.towerRooms = deepFreeze({ glut, flut, wurzel, donner, nacht, frost, sporen, sonne });
+  G.towerRooms = deepFreeze({ glut, flut, wurzel, donner, nacht, frost, sporen, sonne, zahnrad, risse });
 })();

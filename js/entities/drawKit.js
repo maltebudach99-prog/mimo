@@ -168,7 +168,6 @@
     }
   }
 
-  // Streifen (Ansturm): Ursprung (x, y), Richtung angle, Länge len, halbe Breite hw
   // Dunkle Unterlage + Kontur auf dem aktuellen Pfad (Warnung über Lava/Graben, Werte warn.overTrench)
   function trenchUnder(ctx) {
     const u = G.artStyle.warn.overTrench;
@@ -177,6 +176,11 @@
     ctx.lineWidth = u.contour;
     ctx.strokeStyle = rgba(u.under, u.contourAlpha);
     ctx.stroke();
+    if (u.halo) { // helle Mittellinie in der dunklen Kontur (4b)
+      ctx.lineWidth = u.halo;
+      ctx.strokeStyle = rgba(G.artStyle.danger.inner, u.haloAlpha);
+      ctx.stroke();
+    }
   }
   // Liegt ein Streifen (Ursprung, Richtung, Länge, halbe Breite) über einem Graben? Kreise entlang der Achse (nur im Turm)
   function rectOverTrench(x, y, angle, len, hw) {
@@ -192,6 +196,7 @@
     return false;
   }
 
+  // Streifen (Ansturm): Ursprung (x, y), Richtung angle, Länge len, halbe Breite hw
   function warnRect(ctx, x, y, angle, len, hw, progress, t, dense) {
     const d = G.artStyle.danger, w = G.artStyle.warn;
     const under = rectOverTrench(x, y, angle, len, hw);

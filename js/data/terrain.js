@@ -33,6 +33,8 @@
     barrel: { block: 'solid' },   // B7 Fass (Kreis)
     pipe: { block: 'solid' },     // B7 Rohr (Rechteck)
     altar: { block: 'solid' },    // B8 Altar (Rechteck)
+    console: { block: 'solid' },  // B9 Konsole/Pult (Rechteck, T2 Teil 4b)
+    cog: { block: 'solid' },      // B9 Zahnradblock (Kreis)
     // Graben
     lava: { block: 'trench' },
     water: { block: 'trench' },   // B2 Wasserbecken/-graben

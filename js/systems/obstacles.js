@@ -23,6 +23,9 @@
 // decaySide(ent, dt)   je Takt: ohne Kontakt (obsHit) seit 1 s → gemerkte Seite vergessen (0.6 T2 Teil 2, Vorschlag code-pruefer)
 //
 // Laufzeit (Anfügepunkte T4, ohne Boss-Logik): add(def) → Index | −1, remove(k), move(k, x, y), indexOf(id), alive[k].
+//   T2 Teil 4b (B10 driftende Bruchstücke): pose(k, x, y, ang) setzt Mitte und Drehung (Bogenmaß, nur Polygone; Punkte aus
+//   def.pts gedreht in den Vorrat, ohne Allokation) OHNE neues Raster; commit() baut danach EINMAL neu (viele Stücke je Takt).
+//   ang[k] = aktuelle Drehung (der Maler dreht das zwischengespeicherte Bild mit – kein Neubacken beim Driften).
 //   Jede Änderung baut das Raster neu (Ereignis, nie je Takt), zählt `version` hoch und ruft onChange(type, k) auf – main.js schiebt
 //   dann Spieler, Gegner, Verbündete und Beute heraus und vergisst gemerkte Seiten. Plätze werden wiederverwendet.
 //   Der Raumzustand wird nicht gespeichert: Beim Betreten baut setRoom ihn immer aus den Daten neu (verändert = wieder heil).
@@ -64,6 +67,7 @@
       this.pStart = new Int32Array(MAX);
       this.pLen = new Int32Array(MAX);
       this.orient = new Int8Array(MAX); // Polygon: +1 = Punkte gegen den Uhrzeigersinn (y nach unten), −1 = im Uhrzeigersinn
+      this.ang = new Float32Array(MAX);  // Drehung je Platz (pose, nur Polygone; 0 = wie in den Daten)
       this.lx = new Float32Array(PMAX); // Polygonpunkte relativ zur Mitte (move verschiebt nur die Mitte: keine Drift)
       this.ly = new Float32Array(PMAX);
       this.pTop = 0;
@@ -135,6 +139,7 @@
       this.mask[k] = o.block === 'trench' ? WALK : WALK | SHOT;
       this.tag[k] = o.id || null;
       this.def[k] = o;
+      this.ang[k] = 0;
       if (o.shape === 'rect') {
         this.kind[k] = RECT;
         this.a[k] = o.w / 2;
@@ -258,6 +263,39 @@
       this._rebuild();
       this._keepSafe();
       if (this.onChange) this.onChange('move', k);
+      return true;
+    }
+
+    // Mitte und Drehung setzen, ohne das Raster neu zu bauen (danach commit()). Polygone: Punkte aus def.pts um ang gedreht.
+    pose(k, x, y, ang) {
+      if (!this.room || k < 0 || k >= this.count || !this.alive[k]) return false;
+      this.cx[k] = x;
+      this.cy[k] = y;
+      if (this.kind[k] === POLY && ang !== this.ang[k]) {
+        const pts = this.def[k].pts, st = this.pStart[k], n = this.pLen[k];
+        const c = Math.cos(ang), sn = Math.sin(ang);
+        let hw = 0, hh = 0;
+        for (let i = 0; i < n; i++) {
+          const px = pts[i * 2], py = pts[i * 2 + 1];
+          const rx = px * c - py * sn, ry = px * sn + py * c;
+          this.lx[st + i] = rx;
+          this.ly[st + i] = ry;
+          if (Math.abs(rx) > hw) hw = Math.abs(rx);
+          if (Math.abs(ry) > hh) hh = Math.abs(ry);
+        }
+        this.a[k] = hw;
+        this.b[k] = hh;
+        this.ang[k] = ang;
+      }
+      return true;
+    }
+
+    // Nach pose(): Raster einmal neu, Notfallpunkt frei halten, Teilnehmer herausschieben (onChange 'move', k = −1 = mehrere)
+    commit() {
+      if (!this.room) return false;
+      this._rebuild();
+      this._keepSafe();
+      if (this.onChange) this.onChange('move', -1);
       return true;
     }
 
