@@ -27,6 +27,9 @@ Daten. 4 Wendepunkt statt „mehr davon“. 5 Eine Aktion = eine Wirkung, kein K
 Meiden: Pyyr, Voltar, Torgund, Mo'arg. Websuche ersetzt keine Markenprüfung (vor Steam).
 
 ## Übersicht – Signatur zur Wahl (Empfehlung fett)
+
+**Entscheidung Nutzer 18.12.2026: Empfehlungen übernehmen** (Spalte „Empfehlung“ gilt für alle 10 Bosse). Vollständige Steckbriefe schreibt der
+boss-designer vor T4, zuerst B1, B3, B4.
 | # | Boss | Variante A | Variante B | Empfehlung | Wow-Moment |
 |---|---|---|---|---|---|
 | B1 | Pyrkarun, Aschedrache | Schmelzzyklus: Becken → Lava → nach 8 s Basaltblock | Brennstoff: frisst Glut, Sockel zerstören | **A** | fliegt hoch, Raum dunkel, 3 Schatten, Einschlag, Becken werden Lava |

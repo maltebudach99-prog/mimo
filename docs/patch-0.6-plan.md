@@ -1250,3 +1250,143 @@ erwartet → Ergebnis, Leistungs- und Speicherwerten, Bildpfaden und allem, was 
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Etappe T2 Teil 3b – fertig (Commit 88debff, 18.12.2026) – Prüfung Beratungs-Chat
+
+Technisch sauber: 279/279 grün, Format 21, Vorbacken (0× Neubacken im ersten Bild), vorige Räume werden freigegeben, Schmiede-Cache 12,3 → 4,6 MB,
+Hauptspiel 0.6 = 0.5.1 (längstes Bild 162–210 vs. 172–202 ms). Leistung Turm-Mittel 12,4–15,1 ms nur mit Launchern – Messung mit geschlossenen
+Launchern bleibt Pflicht vor „Patch hochladen“.
+
+Bilder selbst angesehen: Der Sprung beim „Vibe“ ist **zu vorsichtig** – im Spielbild sind vorher/nachher kaum zu unterscheiden.
+- Kohlebecken wirken weiter wie Marken (runde Bullaugen mit Nieten), keine sichtbare Flamme, kein Lichtwurf.
+- Rauten-Embleme (Runen-Deko) stehen weiter wie Spielmarken im Raum.
+- Setzstücke klein, grau, nur Umriss (wirken wie Symbole); nur am Rand.
+- Funken winzig; Lavafluss dezent, aber ok. Lichtinseln (≤ 0,22) kaum sichtbar.
+Empfehlung: Nutzer spielt B1 mit Ton (Bewegung/Klang wirken live stärker). Danach vermutlich eine **mutigere Runde 3c** an B1:
+Becken mit Flamme + Lichtwurf, Embleme als Bodengravur statt Marke, Setzstücke größer/farbig/schattiert, Lichtinseln kräftiger, mehr Hell-Dunkel.
+Warnungen bleiben oberste Ebene.
+
+### Nutzerwunsch 18.12.2026: Testfigur mit allem freigeschaltet (für Spieltests)
+
+## Prompt Testfigur (nur Entwicklung)
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt). Gezielt: desktop/main.js (DEV, --profil), js/save/slots.js, js/save/saveManager.js,
+die Speicher-Slices in js/main.js. Weitere Dateien nur gezielt.
+
+Nutzerwunsch (18.12.2026): Für Spieltests brauche ich eine Testfigur, bei der alles freigeschaltet ist.
+
+1. Startschalter --testfigur, der NUR wirkt, wenn alle drei gelten: ungepackt (DEV = !app.isPackaged), --profil=… ist gesetzt, und der
+   Profilordner ist nicht %APPDATA%\MIMO. In der Browser-Fassung und im ZIP gibt es den Weg nicht (kein Knopf, kein Menüpunkt, kein
+   verstecktes Tastenkürzel). Test, der das prüft.
+2. Der Schalter legt auf einem freien Spielstand-Platz (sonst fragt er, nie stillschweigend überschreiben) die Testfigur „Testfigur“ an –
+   über die normalen Speicher-Slices (serialize/deserialize), kein eigenes Format, Speicherformat bleibt 21. Inhalt:
+   - alle 6 Klassen freigeschaltet, Stufe maximal, alle Talente/Fähigkeiten auf Höchstrang, Prestige wie im Endspiel,
+   - je Klasse eine starke Ausrüstung (auch MIMO-Seltenheit), Begleiter/Verbündete freigeschaltet, viele Glüglü und Materialien,
+   - alle Welten freigeschaltet, Turm: jede Ebene 1–100 direkt wählbar, Hardcore-Versuche voll,
+   - Herausforderungen/Quests nicht künstlich als erledigt markieren (sonst verfälscht das Tests), außer was zum Freischalten nötig ist.
+   Alle Werte aus den Datenobjekten ableiten (keine fest eingetippten Listen, die bei neuen Inhalten veralten).
+3. Nur im DEV-Test zusätzlich: Taste F9 schaltet „unverwundbar“ an/aus (kleiner Hinweis oben im Bild), damit Räume in Ruhe angesehen
+   werden können. Nicht gespeichert.
+4. Eine zweite Desktop-Verknüpfung „MIMO 0.6 Testfigur“ = wie „MIMO 0.6 Test“, nur mit zusätzlich --testfigur.
+5. Tests: neuer Testfall (Testfigur entsteht, lädt, alles freigeschaltet; ohne Bedingungen aus Punkt 1 passiert nichts), dazu save, release,
+   slots, tower. publish.ps1 -DryRun zeigen, dass nichts davon die gepackte Fassung verändert.
+
+Team:
+- Hauptsitzung (Projektleitung): Bau, Verknüpfung, Commit.
+- speicher-waechter: Testfigur nur über die normalen Slices, kein Überschreiben fremder Spielstände, Format 21; nie %APPDATA%\MIMO.
+- code-pruefer: Absicherung Punkt 1 (kein Weg in Browser/ZIP), keine doppelten Systeme.
+- daten-designer: Auswahl der Ausrüstung je Klasse aus den Datenobjekten.
+- tester: -Only save,release,slots,tower (+ neue Testseite).
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO. Keine Patchnotes (nur Entwicklung).
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6: Testfigur für Spieltests (nur Entwicklung)", docs/uebergabe.md kurz
+aktualisieren (wie man die Testfigur startet). Kurzer Bericht: Fall → erwartet → Ergebnis.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+**Ersetzt (18.12.2026):** Der Nutzer will keine Testfigur im Code, nur einen Test-Spielstand. Der Prompt „Testfigur“ oben wird NICHT verwendet.
+
+## Prompt Test-Spielstand (ohne Code-Änderung am Spiel)
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt). Gezielt nur, was du für den Spielstand brauchst (js/save/, Speicher-Slices in js/main.js).
+
+Nutzerwunsch (18.12.2026): Ein Test-Spielstand im Profil „MIMO 0.6 Test“, bei dem alles frei ist – alle Welten/Maps, alle Turm-Ebenen
+direkt wählbar, alle Klassen, hohe Stufe, gute Ausrüstung, viele Glüglü. Keine neue Funktion im Spiel, keine Code-Änderung am Spiel.
+
+- Spielstand per Skript in Ausgaben/ erzeugen (z. B. Spiel im Testprofil starten und über die normalen Slices speichern) – nur im Profil
+  C:\Users\malte\AppData\Local\MIMO-Test, nie %APPDATA%\MIMO. Bestehende Spielstände dort vorher sichern (Kopie in Ausgaben/), nicht
+  stillschweigend überschreiben: freien Platz nehmen.
+- Speicherformat 21, nur gültige Werte aus den Datenobjekten, Quests/Herausforderungen nicht künstlich abhaken.
+- Danach einmal laden und prüfen (Welten offen, Turm-Ebene 10 wählbar).
+- Kein Commit nötig (nichts am Spiel geändert); Skript bleibt in Ausgaben/. Kurz melden, auf welchem Platz der Stand liegt.
+
+Sicherheit: nur „MIMO 0.6 Test“ (--profil), nie %APPDATA%\MIMO. Kein Agent ruft publish.ps1 auf.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+### Spieltest Nutzer 18.12.2026 (Platz 3, Testprofil)
+„Test war soweit gut … Maps sind soweit gut, das passt so. Bosse müssen besser werden (kommt in T4).“
+→ Keine mutigere Runde 3c an B1. Rechteck-Fliesen in B2/B4/B5 bleiben (Nutzer zufrieden). Weiter mit Ausrollen auf B2–B5.
+
+## Prompt Etappe T2 Teil 3c – Vibe auf B2–B5 übertragen
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md die Abschnitte „Etappe T2 Teil 3b – fertig“ und
+„Spieltest Nutzer 18.12.2026“. Gezielt: js/data/towerRooms.js (B2–B5), js/world/roomPainter.js (nur was 3b für B1 eingeführt hat),
+js/systems/audio.js (Klangkulisse), docs/art-direction.md (Farbrollen, Warnungen, Abschnitt 15).
+
+Nutzer (18.12.2026): B1 im Spiel getestet – „Maps sind soweit gut, das passt so.“ Jetzt die Mittel aus 3b auf B2–B5 übertragen,
+nur über Daten, kein zweites System. Die Rechteck-Fliesen in B2/B4/B5 bleiben.
+
+1. Je Bereich (B2 Wasser, B3 Erde, B4 Blitz, B5 Schatten), jede Raumvariante + Bossarena:
+   - Hindernisse als Gegenstände (wie 3b): Säulen, Spulen, Laternen, Wasserbecken mit Höhe und Schatten in eine Lichtrichtung.
+   - Setzstücke von Hand, 6–12 je Raum, passend zum Bereich, z. B. B2 Netze, Muscheln, zerbrochene Fässer, Algen; B3 Wurzeln, Pilze,
+     Spitzhacke, umgekippte Lore; B4 Kupferdraht, durchgebrannte Spulen, Brandspuren; B5 Kerzenreste, Spinnweben, zerbrochene Laternen.
+     Nie in Durchgängen, nie heller als Warnungen, Mitte ruhig.
+   - Bewegung: B2 Kaustik/Wasserfall-Bänder fließen, Tropfen; B3 Staub rieselt, Glühwürmchen oder Sporen; B4 Funken an den Spulen,
+     kurzes Aufblitzen (≤ 0,15 s, Einstellung „Blitze“); B5 Laternen flackern, Nebel treibt (halbtransparent, unter Warnungen und Gegnern).
+   - Lichtinseln 2–3 je Raum, dunkle Ecken; Farbstimmung über Daten.
+   - Klangkulisse je Bereich: B2 Tropfen und fernes Rauschen, B3 Knarzen und Erdrieseln, B4 Summen und fernes Donnern, B5 leiser Wind.
+     Gleiche Gruppe „Umgebung“, Standard leise.
+2. Kann-Punkte aus Teil 3 mitnehmen: B1 etwas mehr Tonvariation in der Mitte; B2 hellere Wasserkante; B3 Wurzelwall kühler (nicht Senf);
+   B5 Boden minimal heller, Laternenlicht 0,28. Wurzelwall-Wände in zwei Teile mit Lücke teilen (balance-analyst: Sichtlinien), Durchgänge
+   ≥ 180 px bleiben, Erreichbarkeit neu prüfen.
+3. Vorbacken wie in B1 (0× Neubacken im ersten Bild), Speicher je Raum nennen.
+4. Mess-Bot 6 Klassen über B1–B5 (niemand steckt fest, nichts im Graben), B5 Sicht/Zielhilfe im Dunkeln.
+5. Leistung je Raum mit 40 Gegnern inkl. aller Effekte; Messung in Einzelteilen mit Zeitgrenze (wie 3b). Wenn möglich bei geschlossenen
+   Launchern, sonst Vergleich mit 0.5.1 im selben Lauf (Mittel UND längstes Bild).
+6. Bilder nach Ausgaben/turm-t2/: t3c-b2 … t3c-b5 vorher/nachher (16:9, ≥ 960×540, 1:1-Ausschnitte), je Bereich eine kurze Bildfolge
+   (6 Bilder à 0,25 s). Selbst ansehen, bevor du berichtest.
+
+Tests: tower, obstacles, polish, game, patchnotes; Speicherformat bleibt 21.
+
+Nicht in 3c: B6–B10 (Teil 4), eigene Gegner/Bosse (T3/T4).
+
+Team:
+- Hauptsitzung (Projektleitung): Bau, Bilder, Messung, Zusammenfassung, Commit.
+- art-director: Plan je Bereich vor dem Bau (Farben, Setzstücke, Licht), danach jede Bildreihe; Muss-Funde beheben, Kann-Funde melden.
+- boss-designer: Bossarenen B2–B5 – passen Setzstücke und Licht zu den Boss-Ideen (Gezeiten, Säulen, 6 Spulen, Laternen)? Nur Vorschläge.
+- daten-designer: Setzstücke, Licht-, Bewegungs- und Klang-Daten B2–B5.
+- balance-analyst: Wurzelwall-Teilung (Sichtlinien vorher/nachher), Bot-Kurzprobe nur messen.
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation im Loop, Audio-Knoten wiederverwenden).
+- redakteur: Patchnotes nur, wenn sich für Spieler etwas Neues ergibt (wortgleich CHANGELOG.md und patchnotes.js).
+- tester: -Only tower,obstacles,polish,game,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO. Test-Spielstand Platz 3 nicht überschreiben.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 3c: lebendige Räume für Wasser, Erde, Blitz, Schatten",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: T2 Teil 4 = B6–B10 gleich mit diesen Mitteln). Bericht mit Tabelle Fall → erwartet →
+Ergebnis, Leistungs- und Speicherwerten, Bildpfaden und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+### Entscheidung Nutzer 18.12.2026: Boss-Varianten – „Empfehlungen übernehmen“
+Gilt für B1–B10 laut docs/turm-bosse-ideen.md (Spalte „Empfehlung“). Steckbriefe schreibt der boss-designer vor T4 (zuerst B1, B3, B4).

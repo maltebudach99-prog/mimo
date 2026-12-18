@@ -3,9 +3,14 @@
 // Klangkulisse (0.6 T2 Teil 3b): setAmbience(def) je Turm-Bereich (Daten zone.ambience): Grollen aus zwei Oszillatoren + Tiefpass +
 // langsamem LFO (einmal angelegt, danach nur Frequenz-/Lautstärke-Rampen), Knistern und ferne Hammerschläge als kurze Stimmen
 // (updateAmbience im Spiel-Update, Zähler), Klang beim Betreten (ambienceEnter). Pause → Grollen leise (holdAmbience).
+// T2 Teil 3c (B2–B5): Rauschbett `wash` (Rauschen mit Bandpass, langsames Schwellen, optional wandernder Filter = Wind; einmal angelegt)
+// und Klang-Ereignisse AMB_CALLS mit gleichem Aufbau wie die Hammerschläge (hammer, drip, creak, thunder):
+//   { every: [min, max] s, hits: [min, max], gap, f, f1 (Endfrequenz), d (Dauer), v, wave ('triangle' | 'sine' | 'sawtooth' | 'noise'),
+//     noise (Rauschanteil), partial (Oberton, 0 = keiner), near (true = nicht durch den Fern-Tiefpass) } – Standard = Hammerschlag B1.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
+  const AMB_CALLS = Object.freeze(['hammer', 'drip', 'creak', 'thunder']);
 
   class AudioSystem {
     constructor({ data, settings }) {
@@ -22,8 +27,8 @@
       this.ambNodes = null;   // Grollen: { o1, o2, lp, gain, lfo, lfoGain, far } – einmal angelegt, wiederverwendet
       this.ambHold = false;   // Pause: Grollen leise, kein Knistern/Hämmern
       this.ambCrackle = 0;    // s bis zum nächsten Knistern
-      this.ambHammer = 0;     // s bis zur nächsten Schlagfolge
-      this.ambHits = 0;       // restliche Schläge der laufenden Folge
+      this.ambT = new Float32Array(AMB_CALLS.length); // je Klang-Ereignis: s bis zum nächsten Klang
+      this.ambN = new Int8Array(AMB_CALLS.length);    // je Klang-Ereignis: restliche Klänge der laufenden Folge
       // Browser erlauben Ton erst nach einer Nutzeraktion
       const unlock = () => {
         this._init();
@@ -71,8 +76,11 @@
     setAmbience(def) {
       this.amb = def || null;
       this.ambCrackle = 0.5;
-      this.ambHammer = def && def.hammer ? def.hammer.every[0] * 0.5 : 0;
-      this.ambHits = 0;
+      for (let i = 0; i < AMB_CALLS.length; i++) {
+        const H = def ? def[AMB_CALLS[i]] : null;
+        this.ambT[i] = H ? H.every[0] * 0.5 : 0;
+        this.ambN[i] = 0;
+      }
       this._ambApply();
     }
 
@@ -84,12 +92,13 @@
     _ambApply() {
       if (!this.ctx) return;
       const def = this.amb;
-      if (def && def.drone && !this.ambNodes) this._ambBuild();
+      if (def && (def.drone || def.wash) && !this.ambNodes) this._ambBuild();
       const N = this.ambNodes;
       if (!N) return;
       const now = this.ctx.currentTime;
+      const hold = this.ambHold ? 0.25 : 1;
       const D = def && def.drone;
-      const v = D ? D.v * (this.ambHold ? 0.25 : 1) : 0;
+      const v = D ? D.v * hold : 0;
       N.gain.gain.cancelScheduledValues(now);
       N.gain.gain.setValueAtTime(N.gain.gain.value, now);
       N.gain.gain.linearRampToValueAtTime(v, now + 1.2);
@@ -100,7 +109,20 @@
         N.lfo.frequency.setValueAtTime(D.lfo, now);
       }
       N.lfoGain.gain.setTargetAtTime(D ? v * D.depth : 0, now, 0.4); // Schwellen geht mit der Lautstärke (aus → 0)
-      if (def && def.hammer) N.far.frequency.setValueAtTime(def.hammer.far, now);
+      const Wd = def && def.wash; // Rauschbett (Wasser rauscht, Wind)
+      const wv = Wd ? Wd.v * hold : 0;
+      N.wGain.gain.cancelScheduledValues(now);
+      N.wGain.gain.setValueAtTime(N.wGain.gain.value, now);
+      N.wGain.gain.linearRampToValueAtTime(wv, now + 1.5);
+      if (Wd) {
+        N.wBp.frequency.setTargetAtTime(Wd.f, now, 0.4);
+        N.wBp.Q.setValueAtTime(Wd.q || 0.7, now);
+        N.wLfo.frequency.setValueAtTime(Wd.lfo, now);
+      }
+      N.wLfoGain.gain.setTargetAtTime(Wd ? wv * Wd.depth : 0, now, 0.4);
+      N.wSweep.gain.setTargetAtTime(Wd && Wd.sweep ? Wd.sweep : 0, now, 0.4); // Wind: Filter wandert ± sweep Hz
+      const far = def && (def.far || (def.hammer && def.hammer.far));
+      if (far) N.far.frequency.setValueAtTime(far, now);
     }
 
     _ambBuild() {
@@ -127,10 +149,34 @@
       far.type = 'lowpass';
       far.frequency.value = 900;
       far.connect(out);
+      // Rauschbett: endloses Rauschen → Bandpass → Lautstärke; LFO schwellt die Lautstärke und (Wind) verschiebt den Filter
+      const wSrc = c.createBufferSource();
+      wSrc.buffer = this.noiseBuffer;
+      wSrc.loop = true;
+      const wBp = c.createBiquadFilter();
+      wBp.type = 'bandpass';
+      wBp.frequency.value = 600;
+      wBp.Q.value = 0.7;
+      const wGain = c.createGain();
+      wGain.gain.value = 0;
+      wSrc.connect(wBp);
+      wBp.connect(wGain);
+      wGain.connect(out);
+      const wLfo = c.createOscillator();
+      const wLfoGain = c.createGain();
+      wLfoGain.gain.value = 0;
+      const wSweep = c.createGain();
+      wSweep.gain.value = 0;
+      wLfo.connect(wLfoGain);
+      wLfoGain.connect(wGain.gain);
+      wLfo.connect(wSweep);
+      wSweep.connect(wBp.frequency);
       o1.start();
       o2.start();
       lfo.start();
-      this.ambNodes = { o1, o2, lp, gain, lfo, lfoGain, far };
+      wSrc.start();
+      wLfo.start();
+      this.ambNodes = { o1, o2, lp, gain, lfo, lfoGain, far, wBp, wGain, wLfo, wLfoGain, wSweep };
     }
 
     // Spiel-Update (fester Zeitschritt): Knistern und ferne Hammerschläge planen. Zufall nur als Zahl, keine Allokation außer
@@ -139,7 +185,7 @@
       const def = this.amb;
       if (!def || this.ambHold || !this.ctx || this.ctx.state !== 'running') return;
       if (this.settings && (this.settings.get('masterVolume') <= 0 || this.settings.get('ambientVolume') <= 0)) return;
-      if (!this.ambNodes && def.drone) this._ambApply();
+      if (!this.ambNodes && (def.drone || def.wash)) this._ambApply();
       const out = this.groups.ambient;
       const now = this.ctx.currentTime;
       const C = def.crackle;
@@ -151,17 +197,27 @@
           this._noise(out, f, f * 0.8, now, d, C.v * (0.5 + Math.random() * 0.5));
         }
       }
-      const H = def.hammer;
-      if (H && (this.ambHammer -= dt) <= 0) {
-        if (this.ambHits <= 0) this.ambHits = H.hits[0] + Math.floor(Math.random() * (H.hits[1] - H.hits[0] + 1));
-        this.ambHits--;
-        this.ambHammer = this.ambHits > 0 ? H.gap * (0.9 + Math.random() * 0.2) : H.every[0] + Math.random() * (H.every[1] - H.every[0]);
-        if (this._voiceFree(now) && this.ambNodes) {
-          const far = this.ambNodes.far;
-          this._tone(far, 'triangle', H.f, H.f * 0.97, now, 0.35, H.v, 0.6); // Klang des Metalls + Rauschanteil
-          this._tone(far, 'sine', H.f * 2.76, H.f * 2.7, now, 0.18, H.v * 0.35);
-        }
+      for (let i = 0; i < AMB_CALLS.length; i++) { // Klang-Ereignisse (Folgen aus hits Klängen im Abstand gap)
+        const H = def[AMB_CALLS[i]];
+        if (!H || (this.ambT[i] -= dt) > 0) continue;
+        if (this.ambN[i] <= 0) this.ambN[i] = H.hits[0] + Math.floor(Math.random() * (H.hits[1] - H.hits[0] + 1));
+        this.ambN[i]--;
+        this.ambT[i] = this.ambN[i] > 0 ? H.gap * (0.9 + Math.random() * 0.2) : H.every[0] + Math.random() * (H.every[1] - H.every[0]);
+        if (this._voiceFree(now) && this.ambNodes) this._ambCall(H, now);
       }
+    }
+
+    // Ein Klang-Ereignis (Standardwerte = ferner Hammerschlag B1: Dreieck, Rauschanteil 0,6, Oberton 2,76)
+    _ambCall(H, now) {
+      const o = H.near ? this.groups.ambient : this.ambNodes.far;
+      const d = H.d || 0.35;
+      if (H.wave === 'noise') {
+        this._noise(o, H.f, H.f1 || H.f * 0.7, now, d, H.v);
+        return;
+      }
+      this._tone(o, H.wave || 'triangle', H.f, H.f1 || H.f * 0.97, now, d, H.v, H.noise === undefined ? 0.6 : H.noise); // Klang + Rauschanteil
+      const pr = H.partial === undefined ? 2.76 : H.partial;
+      if (pr) this._tone(o, 'sine', H.f * pr, H.f * pr * 0.978, now, d * 0.514, H.v * 0.35);
     }
 
     // Kurzer Klang beim Betreten eines Raums (tiefes Aufschwellen mit Rauschen)

@@ -560,7 +560,25 @@
       audio.holdAmbience(false);
       audio.setAmbience(null);
       assert(audio.amb === null && audio.playing === 0 && audio.ambNodes === null, 'ohne Nutzeraktion Klang angelegt');
-      return 'still, ' + Object.keys(A).length + ' Bausteine';
+      // B2–B5 (T2 Teil 3c): je Bereich eine Kulisse aus bekannten Bausteinen, leise und nicht zu dicht
+      const known = ['drone', 'crackle', 'hammer', 'drip', 'creak', 'thunder', 'wash', 'enter', 'far'];
+      const parts = [];
+      for (const zid of ['flut', 'wurzel', 'donner', 'nacht']) {
+        const B = G.towerRooms[zid].ambience;
+        assert(B && B.enter && (B.drone || B.wash), zid + ': Klangkulisse fehlt');
+        assert(Object.keys(B).every((k) => known.includes(k)), zid + ': unbekannter Baustein');
+        if (B.drone) assert(B.drone.f[0] >= 30 && B.drone.v <= 0.6, zid + ': Grollen zu laut');
+        if (B.wash) assert(B.wash.v <= 0.25 && B.wash.lfo <= 0.5, zid + ': Rauschen zu laut');
+        if (B.crackle) assert(B.crackle.v <= 0.15, zid + ': Knistern zu laut');
+        for (const k of ['drip', 'creak', 'thunder']) if (B[k]) assert(B[k].every[0] >= 1 && B[k].v <= 0.4, zid + ': ' + k + ' zu dicht/laut');
+        audio.setAmbience(B);
+        for (let i = 0; i < 300; i++) audio.updateAmbience(1 / 60);
+        audio.ambienceEnter();
+        parts.push(zid + ' ' + Object.keys(B).length);
+      }
+      audio.setAmbience(null);
+      assert(audio.playing === 0 && audio.ambNodes === null, 'B2–B5: ohne Nutzeraktion Klang angelegt');
+      return 'still, B1 ' + Object.keys(A).length + ' Bausteine, ' + parts.join(', ');
     });
 
     await test('Asche/Funken weichen dem Spieler aus (avoid in den Partikel-Daten), andere Teilchen nicht', () => {

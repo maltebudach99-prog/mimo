@@ -82,9 +82,22 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   „Blitze“ flackert die Glut ≤ 0,8 Hz mit 40 % Ausschlag (`glowAlpha`). `room.mood` überschreibt tint/vignette je Raum.
   `scene.prepare()` backt beim Raumwechsel (`applyTowerArena`), nie im ersten Bild. Lava-`hot` in halber Auflösung.
   Asche/Funken weichen aus: `avoid` in den Partikel-Daten + `weather.setAvoid` je Tick.
-- **Klangkulisse (0.6 T2 Teil 3b):** `zone.ambience` (drone/crackle/hammer/enter) → `audio.setAmbience` beim Raumwechsel, Gruppe
-  `ambient` (Einstellung `ambientVolume`, Standard 0,3, kein Formatwechsel). Grollen = feste Knoten (einmal gebaut), Knistern/Hammer
-  als kurze Stimmen in `audio.updateAmbience(dt)` (Spiel-Update); Pause → `loop.onPauseChange` → `holdAmbience`. Musik ist nicht Teil davon.
+  **Seit T2 Teil 3c haben B1–B5 vibe** (gleicher Maler, nur Daten). Zusätzliche vibe-Schlüssel: `growth` (Algen/Moos an Säulen und
+  Felsen, `side` 1 Licht/−1 Schatten/0 rundum), `curb` (Steinrand der Wasserbecken, innen an der Kante = Kollision, Schatten aufs
+  Wasser), `drift` (Kaustik treibt), `ripple` (Tropfen-Ringe auf dem Wasser, gleicher Baustein wie die Lava-Blasen `_bubbles`),
+  `copper`/`copperLit` (Spulen-Wicklung, Patina – nie Orange), `motes` (Glühwürmchen je Lichtinsel), `fog` (Nebelbänke in
+  `renderLit`: nach der Abdunklung, unter Gegnern/Warnungen), `islandsLit` (Lichtinseln additiv in `renderLit`, für dunkle Bereiche),
+  `events.kinds` ('sparks' aus Becken UND Spulen, 'dust', 'drip'; ohne kinds = B1-Auswahl), `events.trail`/`size`.
+  Hindernisse mit vibe: `vibeCoil`, `vibeLantern` (Glasbild `hot`, flackert in `renderLit` über `glowFlicker`). Setzstück-Arten je
+  Bereich in `PROP_R` (B2 net/shells/barrel/algae, B3 rootTangle/mushrooms/pickaxe/cart, B4 wireCoil/burntCoil/scorch,
+  B5 candles/cobweb/brokenLantern); Farben in `vibe.props` (Zusatzschlüssel accent/shell/root/cap/wax), alle ≥ 0,04 Y unter der
+  dunkelsten Hindernis-Oberseite (Test).
+- **Klangkulisse (0.6 T2 Teil 3b/3c):** `zone.ambience` → `audio.setAmbience` beim Raumwechsel, Gruppe `ambient` (Einstellung
+  `ambientVolume`, Standard 0,3, kein Formatwechsel). Feste Knoten (einmal gebaut): Grollen `drone` (zwei Oszillatoren + Tiefpass + LFO)
+  und Rauschbett `wash` (Rauschen → Bandpass, LFO auf Lautstärke, `sweep` = Filter wandert → Wind). Kurze Stimmen in
+  `audio.updateAmbience(dt)`: `crackle` und die Klang-Ereignisse `AMB_CALLS` hammer/drip/creak/thunder (gleicher Aufbau
+  every/hits/gap/f/f1/d/v/wave/noise/partial/near; Standardwerte = Hammerschlag B1; `far` = Fern-Tiefpass). Pause →
+  `loop.onPauseChange` → `holdAmbience`. Musik ist nicht Teil davon.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

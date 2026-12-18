@@ -47,6 +47,7 @@
   const TR_NONE = 0, TR_LAVA = 1, TR_WATER = 2, TR_CHASM = 3;
   const EX_NONE = 0, EX_BRAZIER = 1, EX_COIL = 2, EX_LANTERN = 3;
   // Ersatz, falls ein Bereich Wasser einsetzt (T4), aber kein look.water hat
+  const EV_KINDS = Object.freeze(['dust', 'sparks']); // Ereignis-Arten ohne events.kinds (B1: gleiche Auswahl wie in 3b)
   const DEF_WATER = Object.freeze({ deep: '#05202a', mid: '#0b3646', rim: '#1e6e7c', lip: '#3e6a70', caustic: '#4fa8a0', causticAlpha: 0.35, hz: 0.35, glow: '#3fa8a8', glowAlpha: 0.18, glowR: 50 });
 
   let flashes = true;
@@ -870,6 +871,126 @@
       g.fillStyle = O.pillarSide;
       g.fill();
     }
+    if (V.growth) growthAt(g, cx, cy, r, rnd, V.growth, D); // Algensaum (B2) / Moos (B3)
+  }
+
+  // Bewuchs (vibe.growth { color, alpha, side }): Flecken am Rand eines Hindernisses – side 1 = Lichtseite, −1 = Schattenseite,
+  // 0 = rundum (Algensaum an der Wasserlinie). Nur beim Bau des Bildes.
+  function growthAt(g, cx, cy, r, rnd, GR, D) {
+    const base = GR.side ? Math.atan2(D.ly * GR.side, D.lx * GR.side) : 0;
+    const spread = GR.side ? 2.2 : TAU;
+    for (let k = 0; k < 16; k++) {
+      const a = base + (GR.side ? (rnd() - 0.5) * spread : rnd() * TAU), d = r * (0.78 + rnd() * 0.3);
+      polyPath(g, blobPoints(rnd, 2.2 + rnd() * 3.6, 6, 0.4), cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+      g.fillStyle = rgba(GR.color, GR.alpha * (0.6 + rnd() * 0.4));
+      g.fill();
+    }
+  }
+
+  // Spulenturm (B4) als Gegenstand: achteckige Sockelplatte mit Bolzen, vier Wicklungen in Patina (zum Licht gestapelt = Höhe),
+  // Isolatorkopf mit Kantenring; Leuchtkern und Aufblitzen bleiben live (_coil)
+  function vibeCoil(g, cx, cy, r, rnd, L) {
+    const V = L.vibe, O = L.ob, D = lightOf(V), Cu = V.copper;
+    const oct = (rr, ox, oy) => {
+      g.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k * TAU) / 8 + TAU / 16;
+        const x = ox + Math.cos(a) * rr, y = oy + Math.sin(a) * rr;
+        if (k) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.closePath();
+    };
+    castShadow(g, () => oct(r, cx, cy), L);
+    oct(r, cx, cy);
+    g.fillStyle = litGradient(g, cx, cy, r, D, O.slabTop, O.slabSide, tone(O.slabSide, 0.75));
+    g.fill();
+    g.lineWidth = 1.5;
+    g.strokeStyle = rgba(O.slabEdge, 0.8);
+    g.stroke();
+    for (let k = 0; k < 8; k++) { // Bolzen
+      const a = (k * TAU) / 8 + TAU / 16;
+      g.fillStyle = O.outline;
+      g.beginPath();
+      g.arc(cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86, 1.8, 0, TAU);
+      g.fill();
+    }
+    for (let k = 0; k < 4; k++) { // Wicklungen: jede höher (zum Licht versetzt) und kleiner
+      const rr = r * (0.74 - k * 0.09), ox = cx - k * 0.9, oy = cy - k * 1.3;
+      g.lineWidth = 5;
+      g.strokeStyle = tone(Cu, 0.7 + k * 0.08);
+      g.beginPath();
+      g.arc(ox, oy, rr, 0, TAU);
+      g.stroke();
+      g.lineWidth = 1.4; // Glanz auf der Lichtseite
+      g.strokeStyle = rgba(V.copperLit || Cu, 0.8);
+      const la = Math.atan2(D.ly, D.lx);
+      g.beginPath();
+      g.arc(ox, oy, rr + 1, la - 0.9, la + 0.9);
+      g.stroke();
+    }
+    const tx = cx - 3, ty = cy - 4, tr = r * 0.36; // Isolatorkopf
+    g.beginPath();
+    g.arc(tx, ty, tr, 0, TAU);
+    g.fillStyle = litGradient(g, tx, ty, tr, D, O.pillarEdge, O.pillarTop, tone(O.pillarTop, 0.75));
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = O.coilRing;
+    g.stroke();
+    outlineRing(g, cx, cy, r, O);
+  }
+
+  // Laterne (B5) als Gegenstand: Steinsockel, Eisenkäfig mit vier Pfosten und Streben, Glas. Das Glasleuchten ist ein eigenes Bild
+  // (hot), das renderLit nach der Abdunklung flackernd überblendet (kaltes Mondlicht, nie warm)
+  function vibeLantern(g, w, h, cx, cy, r, rnd, L) {
+    const V = L.vibe, O = L.ob, D = lightOf(V), M = V.metal, ll = L.lanternLight;
+    const circ = () => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); };
+    castShadow(g, circ, L);
+    circ();
+    g.fillStyle = litGradient(g, cx, cy, r, D, O.pillarTop, O.pillarSide, tone(O.pillarSide, 0.7));
+    g.fill();
+    g.lineWidth = 1.5;
+    g.strokeStyle = rgba(O.pillarEdge, 0.8);
+    g.beginPath();
+    g.arc(cx, cy, r - 2, 0, TAU);
+    g.stroke();
+    const s = r * 0.5, tx = cx - 1.5, ty = cy - 2.5; // Käfig (höher = versetzt)
+    g.fillStyle = rgba(ll.color, 0.35); // Glas
+    g.fillRect(tx - s, ty - s, s * 2, s * 2);
+    g.lineWidth = 2.2;
+    g.strokeStyle = M.dark;
+    g.strokeRect(tx - s, ty - s, s * 2, s * 2);
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(tx, ty - s); g.lineTo(tx, ty + s);
+    g.moveTo(tx - s, ty); g.lineTo(tx + s, ty);
+    g.stroke();
+    g.lineWidth = 1;
+    g.strokeStyle = rgba(M.lit, 0.9); // Glanzkante zum Licht
+    g.beginPath();
+    g.moveTo(tx - s, ty + s); g.lineTo(tx - s, ty - s); g.lineTo(tx + s, ty - s);
+    g.stroke();
+    for (const [px, py] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { // Pfosten
+      g.fillStyle = M.dark;
+      g.beginPath();
+      g.arc(tx + px * s, ty + py * s, 2.6, 0, TAU);
+      g.fill();
+    }
+    outlineRing(g, cx, cy, r, O);
+    const hot = canvas(w, h);
+    const q = hot.getContext('2d');
+    const gr = q.createRadialGradient(tx, ty, 0, tx, ty, s * 1.1);
+    gr.addColorStop(0, rgba(ll.core, 0.95));
+    gr.addColorStop(0.5, rgba(ll.color, 0.6));
+    gr.addColorStop(1, rgba(ll.color, 0));
+    q.fillStyle = gr;
+    q.fillRect(tx - s, ty - s, s * 2, s * 2);
+    q.lineWidth = 1.2; // Streben bleiben dunkel vor dem Licht
+    q.strokeStyle = M.dark;
+    q.beginPath();
+    q.moveTo(tx, ty - s); q.lineTo(tx, ty + s);
+    q.moveTo(tx - s, ty); q.lineTo(tx + s, ty);
+    q.stroke();
+    return hot;
   }
 
   // Fels: Seiten dunkel, Oberseite hell zum Licht, Facetten um einen Grat, Lichtkante nur auf der Lichtseite
@@ -938,12 +1059,19 @@
     g.lineWidth = 2;
     g.strokeStyle = rgba(O.outline, 0.9);
     g.stroke();
+    if (V.growth) growthAt(g, tx, ty, ext * k * 0.75, rnd, V.growth, D); // Moos auf der Oberseite (B3)
   }
 
   // Setzstücke (room.props): Grundradius je Art (× s); Tests prüfen damit Mitte, Durchgänge, Abstand zu Hindernissen
   // Gezeichnet wird in Grundgröße × PROP_SCALE × s (Bildprüfung 3b: in Grundgröße zu klein für die Spielansicht); PROP_R schon skaliert
   const PROP_SCALE = 1.5;
-  const PROP_R = Object.freeze({ anvil: 54, chains: 45, tongs: 39, hammer: 36, slag: 51, blade: 45, ashTrail: 90, tippedBrazier: 75, coalPile: 45, ingots: 39, bucket: 27 });
+  const PROP_R = Object.freeze({
+    anvil: 54, chains: 45, tongs: 39, hammer: 36, slag: 51, blade: 45, ashTrail: 90, tippedBrazier: 75, coalPile: 45, ingots: 39, bucket: 27,
+    net: 54, shells: 42, barrel: 57, algae: 54, // B2 (T2 Teil 3c)
+    rootTangle: 66, mushrooms: 36, pickaxe: 45, cart: 66, // B3
+    wireCoil: 57, burntCoil: 39, scorch: 66, // B4
+    candles: 39, cobweb: 57, brokenLantern: 42, // B5
+  });
   // Ein Setzstück in lokalen Koordinaten (Mitte 0,0, gedreht/skaliert vom Aufrufer). sh = Schattengang: nur Umrisse in C.sh.
   // Farben gedämpft (vibe.props): dunkler als jedes Hindernis, heller als der Boden.
   function propShape(g, kind, C, sh, rnd, P) {
@@ -1079,6 +1207,200 @@
         }
         break;
       }
+      // ---- B2 Wasser ----
+      case 'net': { // Fischernetz, flach: verzogenes Gitter, eine Ecke zerrissen, zwei Korkschwimmer
+        if (sh) break;
+        const q = [[-32, -18], [27, -23], [34, 17], [-25, 23]];
+        const at = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+        g.lineCap = 'round';
+        for (let i = 0; i <= 6; i++) {
+          const u = i / 6;
+          for (let dir = 0; dir < 2; dir++) {
+            const p = dir ? at(q[0], q[1], u) : at(q[0], q[3], u), e = dir ? at(q[3], q[2], u) : at(q[1], q[2], u);
+            const cut = dir === 0 && i >= 4 ? 0.55 : 1; // zerrissen: Fäden enden früh
+            const m = at(p, e, 0.5);
+            g.beginPath();
+            g.moveTo(p[0], p[1]);
+            g.quadraticCurveTo(m[0] + (rnd() - 0.5) * 6, m[1] + (rnd() - 0.5) * 6, p[0] + (e[0] - p[0]) * cut, p[1] + (e[1] - p[1]) * cut);
+            line(C.metal, 1.1);
+          }
+        }
+        for (const c of [q[0], q[2]]) { g.beginPath(); g.arc(c[0], c[1], 4.2, 0, TAU); fill(C.wood); line(C.dark, 1); }
+        break;
+      }
+      case 'shells': { // Muscheln: drei bis vier Fächer mit Rippen
+        const n = 3 + Math.floor(rnd() * 2);
+        for (let i = 0; i < n; i++) {
+          const a = rnd() * TAU, d = 4 + rnd() * 12, s = 6 + rnd() * 4;
+          g.save();
+          g.translate(Math.cos(a) * d, Math.sin(a) * d);
+          g.rotate(rnd() * TAU);
+          g.beginPath(); g.moveTo(0, s * 0.45); g.arc(0, s * 0.45, s, Math.PI + 0.4, TAU - 0.4); g.closePath();
+          fill(C.shell || C.lit);
+          if (!sh) {
+            for (let j = 1; j < 5; j++) {
+              const aa = Math.PI + 0.4 + (j * (Math.PI - 0.8)) / 5;
+              g.beginPath(); g.moveTo(0, s * 0.45); g.lineTo(Math.cos(aa) * s * 0.95, s * 0.45 + Math.sin(aa) * s * 0.95); line(C.dark, 0.8);
+            }
+          }
+          g.restore();
+        }
+        break;
+      }
+      case 'barrel': { // zerbrochenes Fass: Daubenring mit Lücke, dunkles Inneres, Reifen, ein Brett daneben
+        g.beginPath(); g.arc(0, 0, 15, 0, TAU); fill(C.dark);
+        g.lineCap = 'butt';
+        for (let j = 0; j < 12; j++) {
+          if (j >= 2 && j <= 4) continue; // fehlende Dauben
+          g.beginPath(); g.arc(0, 0, 13, (j * TAU) / 12 + 0.04, ((j + 1) * TAU) / 12 - 0.04); line(C.wood, 5);
+        }
+        if (!sh) { g.beginPath(); g.arc(0, 0, 15.5, 5 * TAU / 12, TAU * 1.15); line(C.metal, 1.6); }
+        g.save(); g.translate(26, 6); g.rotate(0.5);
+        g.beginPath(); g.roundRect(-11, -3, 22, 6, 1.5); fill(C.wood);
+        if (!sh) line(C.dark, 1);
+        g.restore();
+        break;
+      }
+      case 'algae': { // angespülte Algen, flach: geschwungene Bänder
+        if (sh) break;
+        g.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05 + rnd() * 0.5, len = 18 + rnd() * 14;
+          let x = (rnd() - 0.5) * 8, y = (rnd() - 0.5) * 8;
+          g.beginPath(); g.moveTo(x, y);
+          for (let k = 1; k <= 4; k++) {
+            const u = k / 4, wob = Math.sin(u * 5 + i) * 4;
+            x = Math.cos(a) * len * u - Math.sin(a) * wob; y = Math.sin(a) * len * u + Math.cos(a) * wob;
+            g.lineTo(x, y);
+          }
+          line(C.accent, 3.4 - (i % 2));
+          line(rgba(C.lit, 0.25), 0.8);
+        }
+        break;
+      }
+      // ---- B3 Erde ----
+      case 'rootTangle': { // Wurzelgeflecht: drei, vier verschlungene Stränge, dick → dünn
+        g.lineCap = 'round';
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.6 + rnd() * 0.6, len = 24 + rnd() * 14;
+          for (let seg = 0; seg < 3; seg++) {
+            g.beginPath();
+            for (let k = 0; k <= 4; k++) {
+              const u = (seg + k / 4) / 3, wob = Math.sin(u * 7 + i * 2) * 5;
+              const x = Math.cos(a) * (u * 2 - 1) * len - Math.sin(a) * wob, y = Math.sin(a) * (u * 2 - 1) * len + Math.cos(a) * wob;
+              if (k) g.lineTo(x, y); else g.moveTo(x, y);
+            }
+            line(C.root || C.wood, 5.5 - seg * 1.6);
+          }
+        }
+        if (!sh) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc((rnd() - 0.5) * 20, (rnd() - 0.5) * 20, 2.4, 0, TAU); fill(C.dark); }
+        break;
+      }
+      case 'mushrooms': { // Pilzgruppe: drei Hüte mit hellen Punkten
+        for (let i = 0; i < 3; i++) {
+          const x = (i - 1) * 9 + (rnd() - 0.5) * 5, y = (rnd() - 0.5) * 10, r = 4 + rnd() * 4.5;
+          g.beginPath(); g.arc(x, y, r, 0, TAU); fill(C.cap || C.lit);
+          if (!sh) {
+            line(C.dark, 0.9);
+            for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, 0.9, 0, TAU); g.fillStyle = rgba(C.lit, 0.55); g.fill(); }
+          }
+        }
+        break;
+      }
+      case 'pickaxe': { // Spitzhacke: Stiel, gebogener Kopf mit Lichtkante
+        g.beginPath(); g.roundRect(-26, -2, 36, 4, 2); fill(C.wood);
+        g.beginPath(); g.moveTo(6, -16); g.quadraticCurveTo(15, 0, 6, 16); g.lineTo(10, 16); g.quadraticCurveTo(20, 0, 10, -16); g.closePath();
+        fill(C.metal);
+        if (!sh) { g.beginPath(); g.moveTo(7, -14); g.quadraticCurveTo(14.5, 0, 7, 14); line(C.lit, 1); }
+        break;
+      }
+      case 'cart': { // umgekippte Lore: Kasten mit offener Seite (+x), vier Räder, verschüttete Erde
+        if (!sh) for (let i = 0; i < 10; i++) { const x = 18 + rnd() * 22, y = (rnd() - 0.5) * (10 + (x - 18)); blob(2.5 + rnd() * 3.5, x, y, 0.35); g.fillStyle = i % 3 ? C.ash : C.slag; g.fill(); }
+        g.beginPath(); g.roundRect(-24, -14, 36, 28, 3); fill(C.metal);
+        if (!sh) {
+          line(C.dark, 1.2);
+          g.beginPath(); g.roundRect(7, -12, 7, 24, 2); g.fillStyle = C.dark; g.fill();
+          g.beginPath(); g.moveTo(-23, -13); g.lineTo(11, -13); line(C.lit, 1);
+          g.beginPath(); g.roundRect(-24, -14, 36, 28, 3); line(rgba(C.wood, 0.9), 1.4); // Rostkante
+        }
+        for (const [x, y] of [[-18, -16], [4, -16], [-18, 16], [4, 16]]) { g.beginPath(); g.arc(x, y, 3.6, 0, TAU); fill(C.dark); }
+        break;
+      }
+      // ---- B4 Blitz ----
+      case 'wireCoil': { // Kupferdraht-Rolle (Patina): Wickelringe, Loch, loses Ende
+        g.beginPath(); g.arc(0, 0, 15, 0, TAU); fill(C.dark);
+        for (const r of [14, 11.5, 9]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); line(C.accent, 2.2); }
+        g.beginPath(); g.arc(0, 0, 4, 0, TAU); fill(C.dark);
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(14, 2); g.bezierCurveTo(24, 10, 30, -8, 37, 4); line(C.accent, 1.6);
+        if (!sh) { g.beginPath(); g.arc(0, 0, 14, 3.6, 4.8); line(C.lit, 1); }
+        break;
+      }
+      case 'burntCoil': { // durchgebrannte Spule: kleiner Zylinder, Wicklung angeschmolzen, Splitter
+        if (!sh) { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 24); gr.addColorStop(0, rgba(C.ash, 0.6)); gr.addColorStop(1, rgba(C.ash, 0)); g.fillStyle = gr; g.fillRect(-24, -24, 48, 48); }
+        g.beginPath(); g.arc(0, 0, 12, 0, TAU); fill(C.metal);
+        if (!sh) {
+          for (const r of [10, 7.5]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); line(C.dark, 1.4); }
+          blob(6, 5, -4, 0.45); g.fillStyle = C.slag; g.fill();
+          for (let i = 0; i < 4; i++) { const a = rnd() * TAU; g.fillStyle = C.lit; g.fillRect(Math.cos(a) * 17, Math.sin(a) * 17, 2, 2); }
+        }
+        break;
+      }
+      case 'scorch': { // Brandspur, flach: Rußfleck mit verzweigten Rissen (Lichtenberg), keine Kontur
+        if (sh) break;
+        for (let i = 0; i < 5; i++) {
+          const x = (rnd() - 0.5) * 22, y = (rnd() - 0.5) * 16, r = 14 + rnd() * 12;
+          const gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rgba(C.slag, 0.7)); gr.addColorStop(1, rgba(C.slag, 0));
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        g.lineCap = 'round';
+        for (let i = 0; i < 4; i++) {
+          let a = (i * TAU) / 4 + rnd() * 0.8, x = 0, y = 0;
+          g.beginPath(); g.moveTo(0, 0);
+          for (let k = 0; k < 5; k++) { a += (rnd() - 0.5) * 0.9; x += Math.cos(a) * 8; y += Math.sin(a) * 8; g.lineTo(x, y); }
+          line(rgba(C.ash, 0.85), 1.3);
+        }
+        break;
+      }
+      // ---- B5 Schatten ----
+      case 'candles': { // Kerzenreste: Wachsfleck, drei Stümpfe, ein kalter Lichtpunkt (3c: 30 % größer, damit im Dunkeln lesbar)
+        if (!sh) { blob(18, 0, 2, 0.35); g.fillStyle = rgba(C.ash, 0.55); g.fill(); }
+        for (const [x, y, r] of [[-8, -3, 5.5], [6.5, -5, 4.2], [1, 8, 4.7]]) {
+          g.beginPath(); g.arc(x, y, r, 0, TAU); fill(C.wax || C.lit);
+          if (!sh) { line(C.dark, 0.8); g.fillStyle = C.dark; g.fillRect(x - 0.6, y - 0.6, 1.2, 1.2); }
+        }
+        if (!sh) { g.beginPath(); g.arc(-8, -3, 1.6, 0, TAU); g.fillStyle = rgba(P.core, 0.45); g.fill(); }
+        break;
+      }
+      case 'cobweb': { // Spinnweben, flach: Viertelnetz von einer Ecke aus (Ecke bei −x/−y), vier Bögen
+        if (sh) break;
+        const o = -24, R = 52;
+        g.strokeStyle = rgba(C.lit, 0.7);
+        g.lineWidth = 1;
+        const ray = [];
+        for (let i = 0; i <= 5; i++) ray.push((i / 5) * (Math.PI / 2) + (rnd() - 0.5) * 0.12);
+        for (const a of ray) { g.beginPath(); g.moveTo(o, o); g.lineTo(o + Math.cos(a) * R, o + Math.sin(a) * R); g.stroke(); }
+        for (let k = 1; k <= 4; k++) {
+          const rr = (k / 4.4) * R;
+          g.beginPath();
+          ray.forEach((a, i) => { const x = o + Math.cos(a) * rr, y = o + Math.sin(a) * rr; if (i) { const b = (a + ray[i - 1]) / 2; g.quadraticCurveTo(o + Math.cos(b) * rr * 0.9, o + Math.sin(b) * rr * 0.9, x, y); } else g.moveTo(x, y); });
+          g.stroke();
+        }
+        break;
+      }
+      case 'brokenLantern': { // zerbrochene Laterne: Käfig gekippt, ein Stab fehlt, Glassplitter, kein Leuchten
+        g.save(); g.rotate(0.35);
+        g.beginPath(); g.rect(-9, -9, 18, 18); fill(C.dark);
+        if (!sh) {
+          g.beginPath(); g.moveTo(-9, 9); g.lineTo(-9, -9); g.lineTo(9, -9); g.lineTo(9, 3); line(C.metal, 2);
+          g.beginPath(); g.moveTo(0, -9); g.lineTo(0, 9); line(C.metal, 1.2);
+          g.beginPath(); g.arc(0, -12, 5, Math.PI, TAU); line(C.metal, 1.4); // Bügel
+        }
+        g.restore();
+        if (!sh) for (let i = 0; i < 4; i++) { const x = 12 + rnd() * 12, y = (rnd() - 0.5) * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3 + rnd() * 3, y + 1); g.lineTo(x + 1, y + 3 + rnd() * 2); g.closePath(); g.fillStyle = rgba(C.lit, 0.6); g.fill(); }
+        break;
+      }
       default:
         break;
     }
@@ -1194,7 +1516,7 @@
         const path = () => polyPath(g, pts, cx, cy);
         const root = o.kind === 'root';
         if (V && !root) { vibeRock(g, cx, cy, pts, polyExtent(o.pts), rnd, L); break; }
-        shadowUnder(g, path, L);
+        castShadow(g, path, L); // ohne vibe = shadowUnder (wie bisher)
         path();
         g.fillStyle = root ? O.rootSide : O.rockSide;
         g.fill();
@@ -1339,6 +1661,7 @@
       }
       case 'coil': { // B4 Spulenturm: Sockel, drei Wicklungsringe, Kopf; Leuchtkern live (render)
         const r = o.r;
+        if (V) { vibeCoil(g, cx, cy, r, rnd, L); break; }
         const circ = () => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); };
         shadowUnder(g, circ, L);
         circ();
@@ -1366,6 +1689,7 @@
       }
       case 'lantern': { // B5 Laterne: Steinsockel, Laternengehäuse (Mondsilber); Licht live
         const r = o.r;
+        if (V && L.lanternLight) { hot = vibeLantern(g, w, h, cx, cy, r, rnd, L); break; }
         const circ = () => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); };
         shadowUnder(g, circ, L);
         circ();
@@ -1591,6 +1915,25 @@
     g.lineWidth = 10;
     g.strokeStyle = rgba(V.rim, 0.9);
     g.stroke();
+    const Vb = L.vibe;
+    if (Vb && Vb.curb) { // Becken mit Höhe (vibe): Schatten des Rands fällt aufs Wasser, Steinrand innen an der Kante (= Kollision)
+      const D = lightOf(Vb), C = Vb.curb;
+      polyPath(g, pts, ox + D.sx * 1.6, oy + D.sy * 1.6);
+      g.lineWidth = C.w * 2 + 10;
+      g.strokeStyle = rgba(L.ob.shadow, Vb.shadow.alpha);
+      g.stroke();
+      polyPath(g, pts, ox, oy); // Innenkante des Rands zum Wasser: dunkle Fuge, darüber der Stein
+      g.lineWidth = C.w * 2 + 4;
+      g.strokeStyle = rgba(L.ob.outline, 0.8);
+      g.stroke();
+      g.lineWidth = C.w * 2;
+      g.strokeStyle = C.color;
+      g.stroke();
+      polyPath(g, pts, ox - D.lx * 1.5, oy - D.ly * 1.5); // Lichtkante oben auf dem Rand
+      g.lineWidth = C.w * 2 - 6;
+      g.strokeStyle = rgba(C.lit, 0.35);
+      g.stroke();
+    }
     g.restore();
     polyPath(g, pts, ox, oy); // nasser Steinrand: dunkle Kontur, helle Uferlinie oben/links
     g.lineWidth = 3;
@@ -1627,7 +1970,12 @@
     const hot = caust();
     const alt = caust();
     const glow = glowSprite(pts, V.glow, V.glowR, w, h, ox, oy);
-    return { base, hot, glow, alt, ox, oy, gx: ox + V.glowR, gy: oy + V.glowR };
+    const out = { base, hot, glow, alt, ox, oy, gx: ox + V.glowR, gy: oy + V.glowR };
+    if (Vb && Vb.ripple) { // Stellen für Wasserringe (Tropfen), flache Liste relativ zur Mitte – wie die Blubberstellen der Lava
+      out.inner = new Float32Array(inner.length * 2);
+      for (let i = 0; i < inner.length; i++) { out.inner[i * 2] = inner[i][0]; out.inner[i * 2 + 1] = inner[i][1]; }
+    }
+    return out;
   }
   function chasmSprites(pts, L, rnd, w, h, ox, oy) {
     const V = L.chasm || { deep: '#050506', rim: '#18181c', lip: '#4a4a50' };
@@ -2343,7 +2691,8 @@
         this._extra[k] = kind === 'brazier' ? EX_BRAZIER : kind === 'coil' ? EX_COIL : kind === 'lantern' ? EX_LANTERN : EX_NONE;
       }
       this._nBraz = 0;
-      for (let k = 0; k < MAXK; k++) if (this.sprites[k] && this._extra[k] === EX_BRAZIER) this._braz[this._nBraz++] = k;
+      // Funkenquellen der Ereignisse: Kohlebecken (B1) und Spulen (B4)
+      for (let k = 0; k < MAXK; k++) if (this.sprites[k] && (this._extra[k] === EX_BRAZIER || this._extra[k] === EX_COIL)) this._braz[this._nBraz++] = k;
     }
 
     _visible(x, y, r, vx, vy, vw, vh) {
@@ -2384,7 +2733,7 @@
       const bl = L.brazierLight;
       const Vb = this.vibe;
       if (bl) this._sourceLight(ctx, t, n, bl, P, 1, camX, camY, viewW, viewH);
-      if (Vb) this._islands(ctx, t, 1, camX, camY, viewW, viewH); // Lichtinseln (Blickfang, nicht in der Mitte)
+      if (Vb && !Vb.islandsLit) this._islands(ctx, t, 1, camX, camY, viewW, viewH); // Lichtinseln (Blickfang, nicht in der Mitte)
       // 2) Gräben, 3) Feste (aktuelle Lage aus G.obstacles)
       const glow = z.glow;
       const gp = 0.5 + 0.5 * Math.sin(t * TAU * glow.hz);
@@ -2425,11 +2774,15 @@
             ctx.globalAlpha = 1;
             ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
             const cp = 0.5 + 0.5 * Math.sin(t * TAU * V.hz + ph);
+            // mit vibe treibt das Kaustik-Netz langsam (gegenläufig je Lage; Rand ist im Bild 30 px frei, Versatz ≤ 6 px)
+            const dd = Vb && Vb.drift ? Vb.drift * (calm ? 0.5 : 1) : 0;
+            const dx = dd * Math.sin(t * 0.35 + ph), dy = dd * 0.7 * Math.cos(t * 0.27 + ph);
             ctx.globalAlpha = V.causticAlpha * cp;
-            ctx.drawImage(s.hot, ox - s.ox, oy - s.oy);
+            ctx.drawImage(s.hot, ox - s.ox + dx, oy - s.oy + dy);
             ctx.globalAlpha = V.causticAlpha * (1 - cp);
-            ctx.drawImage(s.alt, ox - s.ox, oy - s.oy);
+            ctx.drawImage(s.alt, ox - s.ox - dx, oy - s.oy - dy);
             ctx.globalAlpha = 1;
+            if (s.inner && !calm && Vb && Vb.ripple) this._bubbles(ctx, s, k, ox, oy, t, null, Vb.ripple);
           } else if (tr === TR_CHASM) {
             ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
           } else {
@@ -2448,8 +2801,11 @@
       }
       if (Vb) { // Licht fällt auch auf die Hindernisse (schwach, unter Gegnern und Warnungen); kleine Ereignisse
         if (bl) this._sourceLight(ctx, t, n, bl, P, Vb.overLight, camX, camY, viewW, viewH, NEAR);
-        this._islands(ctx, t, Vb.overLight, camX, camY, viewW, viewH, NEAR);
-        if (!calm) this._events(ctx, t, camX, camY, viewW, viewH);
+        if (!Vb.islandsLit) this._islands(ctx, t, Vb.overLight, camX, camY, viewW, viewH, NEAR);
+        if (!calm) {
+          this._events(ctx, t, camX, camY, viewW, viewH);
+          if (Vb.motes) this._motes(ctx, t, camX, camY, viewW, viewH);
+        }
       }
       for (let i = 0; i < this.falls.length; i++) this._fall(ctx, this.falls[i], t, camX, camY, viewW, viewH, L);
 
@@ -2486,13 +2842,30 @@
       const kit = G.drawKit;
       const n = O.room ? O.count : 0;
       const ll = L.lanternLight;
+      const Vb = this.vibe;
+      if (Vb && Vb.fog) this._fog(ctx, t, camX, camY, viewW, viewH); // Nebel treibt: nach der Abdunklung, unter Gegnern und Warnungen
+      if (Vb && Vb.islandsLit) { // Lichtinseln im Dunkeln (B5): additiv nach der Abdunklung, sonst gingen sie unter
+        const pu = Vb.pulse;
+        for (let i = 0; i < this.lights.length; i++) {
+          const l = this.lights[i];
+          const w = Math.sin(t * TAU * pu.hz * 0.7 + l.phase);
+          if (this._visible(l.x, l.y, l.r, camX, camY, viewW, viewH)) kit.light(ctx, l.x, l.y, l.r * (1 + pu.r * w), Vb.lightColor, l.alpha * (1 + pu.alpha * w));
+        }
+      }
       for (let k = 0; k < n; k++) {
         if (!O.alive[k]) continue;
         const ox = O.cx[k], oy = O.cy[k];
         if (ll && this._extra[k] === EX_LANTERN && this._visible(ox, oy, ll.r, camX, camY, viewW, viewH)) {
-          const f = 1 + 0.06 * Math.sin(t * TAU * ll.hz + this._phase[k]);
+          const ph = this._phase[k];
+          // mit vibe flackert die Laterne (± vibe.flicker.amp, ≤ 2,3 Hz; ruhiger ohne Blitze/mit „Effekte reduzieren“), sonst leises Pulsen
+          const f = Vb ? 1 - Vb.flicker.amp + 2 * Vb.flicker.amp * glowFlicker(t, ph, Vb) : 1 + 0.06 * Math.sin(t * TAU * ll.hz + ph);
           kit.light(ctx, ox, oy, ll.r, ll.color, ll.alpha * f);
-          kit.groundGlow(ctx, ox - 1.5, oy - 2.5, 9, ll.core, 0.75);
+          const s = this.sprites[k];
+          if (s && s.hot) {
+            ctx.globalAlpha = Math.min(1, 0.75 * f);
+            ctx.drawImage(s.hot, ox - s.ox, oy - s.oy);
+            ctx.globalAlpha = 1;
+          } else kit.groundGlow(ctx, ox - 1.5, oy - 2.5, 9, ll.core, 0.75);
         }
         const s = this.sprites[k];
         if (s && s.lit && this._visible(ox, oy, Math.max(O.a[k], O.b[k]) + 30, camX, camY, viewW, viewH)) ctx.drawImage(s.lit, ox - s.ox, oy - s.oy);
@@ -2556,12 +2929,13 @@
       ctx.restore();
     }
 
-    // Blubbern: je Lavastück zwei Blasenplätze, Zeitpunkt und Stelle aus einem Hash des Zeitfensters (kein Zustand)
-    _bubbles(ctx, s, k, x, y, t, V) {
-      const B = this.vibe.bubble, inn = s.inner, n = inn.length >> 1;
+    // Blubbern: je Lavastück zwei Blasenplätze, Zeitpunkt und Stelle aus einem Hash des Zeitfensters (kein Zustand).
+    // Mit ripple (vibe.ripple, Wasser B2) statt Krustenblase ein Tropfen-Ring, der sich ausbreitet (zwei Ringe, keine Füllung).
+    _bubbles(ctx, s, k, x, y, t, V, ripple) {
+      const B = ripple || this.vibe.bubble, inn = s.inner, n = inn.length >> 1;
       if (!n) return;
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = V.core;
+      ctx.lineWidth = ripple ? 1.2 : 1.5;
+      ctx.strokeStyle = ripple ? ripple.color : V.core;
       for (let j = 0; j < 2; j++) {
         const per = B.every * (1 + 0.37 * j);
         const tt = t + this._phase[k] * 1.3 + j * 0.77;
@@ -2574,6 +2948,19 @@
         const r = (B.r[0] + (B.r[1] - B.r[0]) * u01(hash2(h, 3))) * (0.45 + 0.55 * u);
         const bx = x + inn[i * 2], by = y + inn[i * 2 + 1];
         stats.fx++;
+        if (ripple) {
+          ctx.globalAlpha = B.alpha * (1 - u);
+          ctx.beginPath();
+          ctx.ellipse(bx, by, r, r * 0.7, 0, 0, TAU);
+          ctx.stroke();
+          if (u > 0.25) {
+            ctx.globalAlpha = B.alpha * 0.6 * (1 - u);
+            ctx.beginPath();
+            ctx.ellipse(bx, by, r * 0.55, r * 0.38, 0, 0, TAU);
+            ctx.stroke();
+          }
+          continue;
+        }
         ctx.globalAlpha = B.alpha * (1 - u * u); // Krustenblase wächst, platzt (Ring), verschwindet
         ctx.fillStyle = V.crustColor;
         ctx.beginPath();
@@ -2587,8 +2974,11 @@
       ctx.globalAlpha = 1;
     }
 
-    // Kleines Ereignis etwa alle events.every s: Funkenregen aus einem Kohlebecken oder Staub rieselt am Rand.
-    // Alles aus Zeit + Hash (gleiches t = gleiches Bild), Teilchen nur gezeichnet (≤ events.sparks / .dust).
+    // Kleines Ereignis etwa alle events.every s, Art aus events.kinds (Standard B1: Staub oder Funkenregen):
+    //   'sparks' Funkenregen aus einem Kohlebecken/einer Spule (ohne Quelle: Staub); trail: false = nur Punkte (B4, nicht wie ein Angriff)
+    //   'dust'   Staub rieselt am Rand (Farbe events.dustColor, sonst vibe.props.ash)
+    //   'drip'   Tropfen fallen unter einem Lichtstrahl und ziehen Ringe (B2)
+    // Alles aus Zeit + Hash (gleiches t = gleiches Bild), Teilchen nur gezeichnet (≤ events.sparks / .dust / .drips).
     _events(ctx, t, vx, vy, vw, vh) {
       const E = this.vibe.events, P = this.zone.palette, O = G.obstacles;
       const per = E.every;
@@ -2596,11 +2986,14 @@
       const h = hash2(cyc, 7);
       const loc = t - (cyc * per + u01(h) * (per - 2.5));
       if (loc < 0 || loc > 2.2) return;
-      if ((h & 1) && this._nBraz) { // Funkenregen
+      const kinds = E.kinds || EV_KINDS;
+      const kind = kinds[h % kinds.length];
+      if (kind === 'sparks' && this._nBraz) { // Funkenregen
         const k = this._braz[(h >>> 3) % this._nBraz];
         if (!O.alive[k]) return;
         const sx = O.cx[k], sy = O.cy[k] - 6;
         if (!this._visible(sx, sy, 220, vx, vy, vw, vh)) return;
+        const trail = E.trail !== false, sz = E.size || 3;
         ctx.lineWidth = 1.5;
         for (let i = 0; i < E.sparks; i++) {
           const hi = hash2(cyc * 31 + i, 101);
@@ -2609,22 +3002,46 @@
           const a = -Math.PI / 2 + (u01(hi) - 0.5) * 2.2, sp = 70 + u01(hash2(hi, 1)) * 90;
           stats.fx++;
           const px = sx + Math.cos(a) * sp * tau, py = sy + Math.sin(a) * sp * tau + 75 * tau * tau;
-          const svx = Math.cos(a) * sp, svy = Math.sin(a) * sp + 150 * tau; // Spur = Weg der letzten 0,05 s
           ctx.globalAlpha = 0.6 * (1 - tau / 1.4);
           ctx.strokeStyle = i % 3 ? P.core : P.vein;
-          ctx.beginPath();
-          ctx.moveTo(px - svx * 0.05, py - svy * 0.05);
-          ctx.lineTo(px, py);
-          ctx.stroke();
+          if (trail) {
+            const svx = Math.cos(a) * sp, svy = Math.sin(a) * sp + 150 * tau; // Spur = Weg der letzten 0,05 s
+            ctx.beginPath();
+            ctx.moveTo(px - svx * 0.05, py - svy * 0.05);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+          }
           ctx.fillStyle = ctx.strokeStyle;
-          ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+          ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
+        }
+      } else if (kind === 'drip' && this.shafts.length) { // Tropfen unter einem Lichtstrahl: Fall (0,3 s), dann Ring
+        const sh = this.shafts[(h >>> 3) % this.shafts.length];
+        const bx = sh.x + (u01(hash2(cyc, 9)) - 0.5) * 280, by = sh.y + (u01(hash2(cyc, 10)) - 0.5) * 200;
+        if (!this._visible(bx, by, 160, vx, vy, vw, vh)) return;
+        ctx.strokeStyle = ctx.fillStyle = E.dripColor;
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < E.drips; i++) {
+          const ti = loc - i * 0.35;
+          if (ti < 0 || ti > 1.5) continue;
+          const px = bx + (u01(hash2(cyc * 13 + i, 3)) - 0.5) * 90, py = by + (u01(hash2(cyc * 13 + i, 4)) - 0.5) * 70;
+          stats.fx++;
+          if (ti < 0.3) {
+            ctx.globalAlpha = 0.5;
+            ctx.fillRect(px - 1, py - 60 * (1 - ti / 0.3) - 2, 2, 4);
+            continue;
+          }
+          const u = (ti - 0.3) / 1.2, r = 3 + 20 * u;
+          ctx.globalAlpha = 0.4 * (1 - u);
+          ctx.beginPath();
+          ctx.ellipse(px, py, r, r * 0.65, 0, 0, TAU);
+          ctx.stroke();
         }
       } else { // Staub rieselt: Wandseite und Stelle aus dem Hash, 80–240 px vor der Wand
         const side = (h >>> 3) & 3, u = u01(hash2(cyc, 9)), d = 80 + u01(hash2(cyc, 10)) * 160;
         const x = side < 2 ? 200 + u * (this.w - 400) : side === 2 ? d : this.w - d;
         const y = side >= 2 ? 200 + u * (this.h - 400) : side === 0 ? d : this.h - d;
         if (!this._visible(x, y, 120, vx, vy, vw, vh)) return;
-        const A = this.vibe.props.ash, q = loc / 2.2;
+        const A = E.dustColor || this.vibe.props.ash, q = loc / 2.2;
         G.drawKit.groundGlow(ctx, x, y + 10, 26 + 40 * q, A, 0.3 * Math.sin(Math.PI * q));
         ctx.fillStyle = A;
         for (let i = 0; i < E.dust; i++) {
@@ -2637,6 +3054,40 @@
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    // Glühwürmchen/Sporen (vibe.motes, B3): je Lichtinsel n Punkte auf ruhigen Bahnen, Leuchten ≤ motes.hz (zustandslos aus der Zeit)
+    _motes(ctx, t, vx, vy, vw, vh) {
+      const M = this.vibe.motes, kit = G.drawKit;
+      for (let i = 0; i < this.lights.length; i++) {
+        const l = this.lights[i];
+        if (!this._visible(l.x, l.y, l.r, vx, vy, vw, vh)) continue;
+        for (let j = 0; j < M.n; j++) {
+          const a = j * 2.39 + i * 1.3;
+          const x = l.x + Math.sin(t * M.speed * (0.6 + 0.13 * j) + a) * l.r * 0.75 + Math.sin(t * M.speed * 0.37 + a * 2) * l.r * 0.2;
+          const y = l.y + Math.cos(t * M.speed * (0.5 + 0.11 * j) + a * 1.3) * l.r * 0.55;
+          const b = 0.5 + 0.5 * Math.sin(t * TAU * M.hz * (0.7 + 0.06 * j) + a * 3);
+          stats.fx++;
+          kit.groundGlow(ctx, x, y, M.r, M.color, M.alpha * b);
+          ctx.globalAlpha = Math.min(1, M.alpha * b * 1.4);
+          ctx.fillStyle = M.core;
+          ctx.fillRect(x - 1, y - 1, 2, 2);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Nebelbänke (vibe.fog, B5): weiche Flecken ziehen langsam quer durch den Raum (nach der Abdunklung, unter Gegnern/Warnungen);
+    // „Effekte reduzieren“ = halbe Geschwindigkeit
+    _fog(ctx, t, vx, vy, vw, vh) {
+      const F = this.vibe.fog, kit = G.drawKit, span = this.w + F.r * 2;
+      const sp = F.speed * (calm ? 0.5 : 1);
+      for (let i = 0; i < F.n; i++) {
+        const y = (this.h * (i + 0.5)) / F.n + Math.sin(t * 0.05 + i * 1.7) * 60;
+        const x = ((i * 977 + t * sp * (0.7 + 0.15 * (i % 3))) % span) - F.r;
+        if (!this._visible(x, y, F.r, vx, vy, vw, vh)) continue;
+        kit.groundGlow(ctx, x, y, F.r, F.color, F.alpha * (0.7 + 0.3 * Math.sin(t * 0.1 + i)));
+      }
     }
 
     // B2: Kaustik unter den Lichtstrahlen (vorgerenderte Scheibe, zwei Lagen überblendet, langsam treibend)

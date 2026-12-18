@@ -787,7 +787,37 @@
       return notes.join(' · ');
     });
 
-    await test('Vibe-Probe B1: Hindernisse als Gegenstände (Becken mit Glutbild), Lava mit Fluss-Ausschnitt, Glut-Bild halbe Auflösung; B2–B5 ohne vibe unverändert (kein Glutbild, kein Fluss)', () => {
+    await test('Lebendiger Raum B2–B5 (T2 Teil 3c): vibe in jedem Bereich; Becken mit Ringstellen, Laternen mit Glasbild, Spulen als Funkenquellen; Bewegung in den Grenzen (Nebel ≤ 0,12, Glühwürmchen ≤ 1 Hz, Funken ≤ 4 px ohne Spur, Ringe ≤ 0,35); Farbstimmung je Raum', () => {
+      const out = [];
+      for (const zid of ['flut', 'wurzel', 'donner', 'nacht']) {
+        const Z = a.G.towerRooms[zid], V = Z.look.vibe;
+        assert(V && V.light && V.shadow && V.props && V.events && V.lightColor, zid + ': vibe fehlt/unvollständig');
+        assert(Z.ambience, zid + ': Klangkulisse fehlt');
+        if (V.fog) assert(V.fog.alpha <= 0.12 && V.fog.speed <= 30, zid + ': Nebel zu kräftig/schnell');
+        if (V.motes) assert(V.motes.hz <= 1 && V.motes.alpha <= 0.5, zid + ': Glühwürmchen zu schnell/hell');
+        if (V.ripple) assert(V.ripple.alpha <= 0.35 && V.ripple.dur >= 0.5, zid + ': Ringe zu kräftig');
+        if ((V.events.kinds || []).includes('sparks') && zid === 'donner') assert(V.events.trail === false && V.events.size <= 4, 'B4: Funken wie Angriffe');
+        for (const room of [...Z.rooms, Z.bossArena]) {
+          const sc = new a.G.RoomScene(Z, room, zid);
+          assert(sc.vibe === V, room.id + ': vibe nicht aktiv');
+          if (room.mood) assert(sc.theme.tint === room.mood.tint && sc.theme.vignette === room.mood.vignette, room.id + ': Farbstimmung nicht übernommen');
+          const Q = new a.G.Obstacles();
+          Q.setRoom(sc.obstacles, sc.w, sc.h, sc.startX, sc.startY);
+          sc._sync(Q);
+          for (let i = 0; i < Q.count; i++) {
+            const d = Q.def[i], s = sc.sprites[i];
+            if (!d || !s) continue;
+            if (d.kind === 'water' && V.ripple) assert(s.inner && s.inner.length > 4, room.id + ': Becken ohne Ringstellen');
+            if (d.kind === 'lantern') assert(s.hot, room.id + ': Laterne ohne Glasbild');
+          }
+          if (zid === 'donner') assert(sc._nBraz === sc.obstacles.filter((o) => o.kind === 'coil').length, room.id + ': Spulen nicht als Funkenquelle');
+        }
+        out.push(zid + ' ' + [...Z.rooms, Z.bossArena].map((r) => (r.props || []).length).join('/'));
+      }
+      return 'Setzstücke ' + out.join(' · ');
+    });
+
+    await test('Vibe-Probe B1: Hindernisse als Gegenstände (Becken mit Glutbild), Lava mit Fluss-Ausschnitt, Glut-Bild halbe Auflösung; Ereignis-Auswahl wie in 3b (Staub/Funken)', () => {
       const R = a.G.towerRooms.glut;
       const sc = new a.G.RoomScene(R, R.rooms[0], 'glut');
       const k = sc.obstacles.findIndex((o) => o.kind === 'brazier');
@@ -802,16 +832,14 @@
       assert(li >= 0 && sc.sprites[li].path && sc.sprites[li].inner.length > 4, 'Lava ohne Fluss/Blasen');
       const ls = sc.sprites[li];
       assert(ls.hot.width <= Math.ceil(ls.base.width / 2) && ls.hot.height <= Math.ceil(ls.base.height / 2), 'Lava-Glutbild nicht halbe Auflösung');
-      for (const zid of ['flut', 'wurzel', 'donner', 'nacht']) {
-        const Z = a.G.towerRooms[zid];
-        const s2 = new a.G.RoomScene(Z, Z.rooms[0], zid);
-        const Q2 = new a.G.Obstacles();
-        Q2.setRoom(s2.obstacles, s2.w, s2.h, s2.startX, s2.startY);
-        s2._sync(Q2);
-        assert(!s2.vibe && !s2._flowTex && s2.props.length === 0, zid + ': vibe aktiv');
-        assert(s2.sprites.every((s) => !s || !s.path), zid + ': Fluss-Ausschnitt ohne vibe');
-        assert(s2.theme.tint === Z.tint && s2.theme.vignette === Z.vignette, zid + ': Farbstimmung geändert');
-      }
+      assert(!R.look.vibe.events.kinds, 'B1: Ereignis-Arten geändert (Standard Staub/Funken)');
+      // Wasser ohne Lava: kein Fluss-Ausschnitt in B2
+      const Z = a.G.towerRooms.flut;
+      const s2 = new a.G.RoomScene(Z, Z.rooms[0], 'flut');
+      const Q2 = new a.G.Obstacles();
+      Q2.setRoom(s2.obstacles, s2.w, s2.h, s2.startX, s2.startY);
+      s2._sync(Q2);
+      assert(s2.sprites.every((s) => !s || !s.path), 'B2: Fluss-Ausschnitt am Wasser');
       return 'Becken ' + sc.sprites[bi].base.width + '² + Glut, Lava-Glut ' + ls.hot.width + '×' + ls.hot.height + ' statt ' + ls.base.width + '×' + ls.base.height;
     });
 

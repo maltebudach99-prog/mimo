@@ -1,8 +1,27 @@
-# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 3b: Vibe-Probe B1; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 3c: lebendige Räume B2–B5; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 3c – 18.12.2026 (Commit „0.6 Etappe T2 Teil 3c: lebendige Räume für Wasser, Erde, Blitz, Schatten“)
+- **Vibe aus 3b nur per Daten auf B2–B5** (`look.vibe` + `ambience` in towerRooms.js, ein Maler/ein Audiosystem). Neue Daten-Schlüssel:
+  `growth` (Algen/Moos an Hindernissen), `curb` (Steinrand der Becken, innerhalb der Kollision), `drift`/`ripple` (Kaustik treibt,
+  Tropfen-Ringe), `motes` (Glühwürmchen in Lichtinseln), `fog` (Nebel in `renderLit`, unter Warnungen/Gegnern), `islandsLit` (B5:
+  Lichtinseln nach der Abdunklung), `events.kinds` (drip/sparks/dust), `copper`. Neue Gelände-Bilder: Spule (Kupfer/Patina/Isolator),
+  Laterne mit Glaskäfig + `hot`-Glühbild. 14 neue Prop-Arten (B2 net/shells/barrel/algae, B3 rootTangle/mushrooms/pickaxe/cart,
+  B4 wireCoil/burntCoil/scorch, B5 candles/cobweb/brokenLantern), 7–9 je Raum, 2–3 Lichtinseln. Klang: `wash` (Rauschen/Wind),
+  `AMB_CALLS` drip/creak/thunder (+hammer), `far`. Details technik.md Abschnitt 3.
+- Kann-Punkte umgesetzt: B1 Mitte `vary` 0,09; B2 heller Steinrand; B3 Wurzelwand oliv statt senf; B5 Boden heller, Laterne 0,28.
+  Wurzelwall-Wände zweigeteilt (Lücke 224 px) → längste Verdeckung 8–12 s → 3–6 s.
+- Bot (`probe-t3.js` → `probe-t3c.txt`, 6 Klassen × 20 Räume): niemand blockiert/im Graben; einzig Krieger 8 Bilder „im Hindernis“
+  = Sprung (leap) über eine Spule, landet frei (gewollt). Kills gesamt 2722 → 2799.
+- Messung (`mess-t3c-lauf.ps1` → `mess-t3c.txt`): Median 0,5–0,7 ms in allen Räumen; 0×neu gebacken; Speicher 21,0–23,2 MB + Cache
+  0,1–15 MB. Mittel/längstes Bild von Headless-Stalls bestimmt; 0.5.1 im selben Lauf 8,2–15,7 ms / 174–402 ms, 0.6 Hauptspiel 10,5–14,3 / 286–380.
+- Tests tower, obstacles, polish, game, patchnotes grün. Format 21.
+- Bilder: `Ausgaben/turm-t2/t3c-b2…b5-vorher-nachher(-2).png`, `-ausschnitte-1zu1.png`, `t3c/nachher-b2…b5-bildfolge.png`.
+- Kann-Punkte art-director offen: mehr/hellere Props in B2/B4 (Testregel „0,04 unter dunkelster Hindernis-Oberseite“ begrenzt), Spitzhacken-Griff B3.
+- **Nächster Schritt:** Spieltest B1–B5 (Profil „MIMO 0.6 Test“), dann **T2 Teil 4 = B6–B10** mit denselben Mitteln (nur Daten).
 
 ## 0.6 Etappe T2 Teil 3b – 18.12.2026 (Commit „0.6 Etappe T2 Teil 3b: Vibe-Probe B1 – Hindernisse, Setzstücke, Bewegung, Licht, Klangkulisse“)
 - **Nur B1 (glut)** hat `look.vibe`; ohne vibe malt `roomPainter.js` unverändert (B2–B5 geprüft im Test). Details: technik.md Abschnitt 3
@@ -24,6 +43,11 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - Vorschläge boss-designer für T4 (Pyrkarun): Schlacke → Lava, Becken/Kohle → Glutfelder, Eimer als Konter, Barren schmelzen,
   Ketten als Ankündigung, Amboss zerschlagbar (bewusst noch keine `reactsTo`-Marke angelegt).
 - **Nächster Schritt:** Nutzer beurteilt B1 im Spiel (Profil „MIMO 0.6 Test“), danach Ausrollen auf B2–B5.
+- **Teststand „alles frei“ (18.12., kein Code geändert):** Profil „MIMO 0.6 Test“ **Platz 3** (Magier St. 100, Prestige 10, MIMO +10,
+  100 Mio. Glüglü, alle 7 Welten offen über Sturmgipfel-Bestwelle 30, Turm offen, 3 Versuche, Turm-Bestwert Ebene 100 für alle 6 Klassen –
+  der Bestwert liegt im Gerätestand und gilt damit für alle Plätze des Profils; Meisterschaft aller 6 Klassen). Das Spiel kennt keine Wahl der Start-Ebene: Jeder Lauf
+  beginnt auf Ebene 1 (Nutzer: „nur Bestwerte“). Klasse ist je Platz fest. Skripte/Sicherung: `Ausgaben/teststand-0.6-alles/`
+  (`erzeugen.ps1 -Platz N` schreibt nur in leere Plätze, `pruefen.js`), Export `Ausgaben/teststand-0.6-alles-magier.mbsave`.
 
 ## 0.6 Etappe T2 Teil 3 – 18.12.2026 (Commit „0.6 Etappe T2 Teil 3: Räume Wasser, Erde, Blitz, Schatten; Gelände-Ebene; Maler verfeinert“)
 - **Weg B bleibt** (Nutzer 18.12.): Weg A samt `setFloorStyle`, `assets/turm/` (boden.webp, HERKUNFT.md) entfernt – kein KI-Inhalt im Spiel;
