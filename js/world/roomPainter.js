@@ -3705,7 +3705,7 @@
             } else ctx.drawImage(s.base, ox - s.ox, oy - s.oy, s.base.width * f, s.base.height * f);
           } else {
             const an = O.ang[k];
-            if (an) { // gedreht gesetzter Block (Eiswand des Frostgolems, 0.6 T3 Teil 2): Bild mitdrehen, kein Neubacken
+            if (an) { // gedreht gesetzter Block (Eiswand des Gletscherklotzs, 0.6 T3 Teil 2): Bild mitdrehen, kein Neubacken
               ctx.save();
               ctx.translate(ox, oy);
               ctx.rotate(an);

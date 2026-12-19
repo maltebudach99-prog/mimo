@@ -4,6 +4,20 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Etappe T3 Teil 2 – Nachbesserung, 19.12.2026 (Commit „0.6 Etappe T3 Teil 2: Leistung, Giftfarben, Eiskristall, Namen“)
+- Leistung (CPU vorher 10–16 %, kein Bot/Test parallel; `Ausgaben/turm-t3/mess-t3f*.{js,ps1,txt}`): B5–B7 mit 40 eigenen Gegnern +
+  24 Bodenzonen: Median 0,6–0,7 ms, getrimmt 0,66–0,75 (B5 einmal 1,74), Formen-Bilder 0× im ersten Bild und im Kampf; 0.5.1
+  Hauptspiel 0,5–0,6 / 0,54–0,65. Die Ausreißer (~250 ms) sind das periodische Abarbeiten der Grafikbefehle im Headless-Edge
+  (nur render, update 0 ms): in B5 etwa alle 19 Bilder statt 24 (B1–B4) → B5 schickt ~30 % mehr Zeichenbefehle (Tarnung doppelt
+  gezeichnet, Sichtkreis). Kandidat für spätere Sparrunde. worlds ohne Last 42/42.
+- B7: eigenes Geschoss `P.venom` (dunkel, fahler Rand, Treffer-Funken dunkel), Konturen Natter/Klumpen/Gift-Zonen entsättigt;
+  Projektilfelder `rim`/`core` (optional, `enemySystem.spawnHostile`, `drawProjectile`). Test „B7-Geschosse … keine helle Limette“.
+- B6: Eiskristall neue Form `icicle` (Splitterstern, r 12) + Zündschnur-Uhr; Kristallmutter r 24 + `extra: 'anchor'` (Sockel).
+- Namen bestätigt: Schleierträger, Flüsterschatten, Eiswolf, Schneehexe, Gletscherklotz, Netzkriecher („vorläufig“ entfernt).
+- Bilder `Ausgaben/turm-t3/b6|b7-vorher-nachher.png`, Kontaktbögen neu.
+- Tests: enemies 86, worlds 42, polish 32, game 15, i18n 8, patchnotes 11 – alle grün.
+- **Nächster Schritt:** Spieltest Ebenen 1–70 durch den Nutzer, dann **T3 Teil 3 = B8–B10**.
+
 ## 0.6 Etappe T3 Teil 2 – 19.12.2026 (Commit „0.6 Etappe T3 Teil 2: eigene Gegner Schatten, Eis, Gift; neue Gegnernamen“)
 - Gebaut (Details `docs/technik.md` Abschnitt 3 „Eigene Turm-Gegner B5–B7“): 12 Gegner B5 nacht / B6 frost / B7 sporen + Diener
   Schattenling + Prop Eiskristall; Bausteine N3 Tarnung, N4 Frontschild, N7 Portale, Eiswand mit Erreichbarkeitsprüfung, Sicht-Einschränkung
@@ -16,8 +30,7 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
   geliehenen Gegnern bei 42–49 (Kurve, nicht Gegner). Ein früherer Lauf mit älterer Kopie (out-t3b-lauf1) hatte 3 Ebenen mit
   Zeitlimit 600 s (B6/B7) – im aktuellen Stand nicht mehr; der Bot schreibt jetzt `REST` (übrige Gegner) bei Zeitlimit.
 - Bilder `Ausgaben/turm-t3/b5|b6|b7-kontaktbogen.png`, `b5-tarnung-im-dunkeln.png`, `b6-eiswand.png`, `b7-wachsende-lache.png` (t3f-gen.js).
-- Offen: Leistungsmessung Punkt 6 (CPU-Last 25 % → nicht gemessen, Nutzer fragen); Namen B5–B7 (Arbeitstitel im Spiel,
-  redakteur-Vorschläge im Bericht); art-director-Vorschlag B6-Boden dunkler; B6 im Spieltest beobachten (Eiswand/Kristallmutter
+- Offen (Leistung und Namen erledigt, siehe Nachbesserung): art-director-Vorschlag B6-Boden dunkler; B6 im Spieltest beobachten (Eiswand/Kristallmutter
   verlängern Ebenen, hängen bleiben?).
 - **Nächster Schritt:** Spieltest Ebenen 1–70 durch den Nutzer, Namensentscheidung, dann **T3 Teil 3 = B8–B10**.
 

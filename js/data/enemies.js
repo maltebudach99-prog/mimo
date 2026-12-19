@@ -51,6 +51,7 @@
     arrow: { kind: 'arrow', speed: 330, radius: 4, color: '#d8c39a' },
     bone: { kind: 'bone', speed: 340, radius: 5, color: '#efe8d2' },
     poison: { kind: 'orb', speed: 260, radius: 7, color: '#7ddc3a' },
+    venom: { kind: 'orb', speed: 260, radius: 7, color: '#4a6a22', rim: '#c8d0b0', core: '#e0e4cc' }, // B7: Gift-Grün dunkel (≤ 40 %), fahler Rand für Kontrast; helle Limette bleibt Heil-Signal
     feather: { kind: 'feather', speed: 360, radius: 4, color: '#e0c08a' },
     fireball: { kind: 'orb', speed: 260, radius: 11, color: '#ff7a1a' },
     fireSmall: { kind: 'orb', speed: 220, radius: 7, color: '#ff9a3a' },
@@ -86,7 +87,7 @@
   const POISON = { poison: { dps: 3, duration: 3 } };
   const SLOW = { slow: { factor: 0.55, duration: 1.6 } };
   const ICE_SLOW = { slow: { factor: 0.8, duration: 1.0 } }; // Eis-Geschoss (B6, zählt in den Slow-Deckel)
-  const COLD = { cold: { stacks: 1 } };                       // Kälte-Stapel (Frostwolf)
+  const COLD = { cold: { stacks: 1 } };                       // Kälte-Stapel (Eiswolf)
 
   // Patch 0.3.2: Standardgegner +35 % Tempo (gedeckelt auf 90 % der langsamsten Klasse, schnelle Typen unverÃ¤ndert),
   // Nahkampf-Reichweite der Standardgegner +50 % (Ausholzeiten unverÃ¤ndert)
@@ -579,7 +580,7 @@
     // Neue Felder: stealth { range } (N3 Tarnung), frontShield { arc, factor, turn } (N4), sight (Faktor Sichtkreis), fixed (steht,
     // kein Rückstoß), burst (Zone beim Ablauf der Lebenszeit, N1), onDeath.zone (Tod = Wolke); Aktionen portal (N7), wall (Eiswand).
     // visual.halo = helle Kontur rim + Kern core als Ring (vorhandene Formen), visual.extra = Zusatzteil (tail, ring, arc, diamond,
-    // spikes, bubbles, vents, lumps) – js/entities/enemyVisuals.js; outer = Außenrand (Albtraumflüsterer). Farben: art-director (B5 Mondsilber, B6 dunkles Eisblau, B7 Gift-Grün ≤ 40 %).
+    // spikes, bubbles, vents, lumps) – js/entities/enemyVisuals.js; outer = Außenrand (Flüsterschatten). Farben: art-director (B5 Mondsilber, B6 dunkles Eisblau, B7 Gift-Grün ≤ 40 %).
     // ----- B5 Schatten -----
     mistStalker: {
       get name() { return G.t('enemy.mistStalker'); }, category: 'normal', tower: 'B5', role: 'melee',
@@ -657,22 +658,22 @@
     },
     crystalMother: {
       get name() { return G.t('enemy.crystalMother'); }, category: 'normal', tower: 'B6', role: 'summoner',
-      hp: 110, damage: 12, speed: 1, radius: 22, behavior: 'chase', fixed: true,
+      hp: 110, damage: 12, speed: 1, radius: 24, behavior: 'chase', fixed: true,
       attack: { type: 'shoot', range: 460, windup: 0.5, cooldown: 3.0, projectile: P.ice, effect: ICE_SLOW },
       abilities: [{ type: 'summon', windup: 0.6, cooldown: 6, minion: 'iceShard', count: 2, maxMinions: 4 }],
       spawn: { minWave: 1, threat: 4, weight: 2 },
       rewards: { xp: 20, glueglue: [2, 5], glueglueChance: 0.8, healChance: 0.06, manaChance: 0.06 },
-      visual: { shape: 'crystal', body: '#1a3050', accent: '#7fd8f0', eyes: '#ffffff', rim: '#eaf6ff', core: '#ffffff', halo: true, warn: '#ff823c' },
+      visual: { shape: 'crystal', body: '#1a3050', accent: '#7fd8f0', eyes: '#ffffff', rim: '#eaf6ff', core: '#ffffff', halo: true, extra: 'anchor', warn: '#ff823c' },
     },
     // Kristall: Hindernis (prop), zerstörbar; nicht zerstört platzt er nach lifetime s (Warnung burst.warn s vorher, weiß aufhellend)
     iceShard: {
       get name() { return G.t('enemy.iceShard'); }, category: 'normal', prop: true,
-      hp: 30, damage: 12, speed: 1, radius: 14, behavior: 'static', lifetime: 5,
+      hp: 30, damage: 12, speed: 1, radius: 12, behavior: 'static', lifetime: 5,
       burst: ZONE_SHARD,
       attack: null,
       spawn: null,
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
-      visual: { shape: 'crystal', body: '#1a3050', accent: '#7fd8f0', eyes: '#bff6ff', rim: '#7fd8f0', core: '#bff6ff', halo: true },
+      visual: { shape: 'icicle', body: '#2a4a70', accent: '#bff2ff', eyes: '#bff6ff', rim: '#eaf6ff', core: '#ffffff' }, // klein, Eiszapfen + Zündschnur-Uhr (≠ Mutter)
     },
     // ----- B7 Gift (Flächen über Zeit; Gift-Grün dunkel, helle Limette bleibt Heil-Signal) -----
     swampViper: {
@@ -682,13 +683,13 @@
       abilities: [{ type: 'zone', layout: 'self', count: 1, range: 420, windup: 0.3, cooldown: 7, zone: ZONE_POOL }],
       spawn: { minWave: 1, threat: 1.5, weight: 7 },
       rewards: { xp: 8, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
-      visual: { shape: 'worm', body: '#1e2e14', accent: '#3d5a1e', eyes: '#f0f0a0', rim: '#a8c860', core: '#d8d890', halo: true, warn: '#ff823c' },
+      visual: { shape: 'worm', body: '#1e2e14', accent: '#3d5a1e', eyes: '#f0f0a0', rim: '#b0b890', core: '#d8d890', halo: true, warn: '#ff823c' },
     },
     webSpinner: {
       get name() { return G.t('enemy.webSpinner'); }, category: 'ranged', tower: 'B7', role: 'ranged',
       hp: 65, damage: 11, speed: 150, radius: 15, behavior: 'kite',
       movement: { preferredRange: 280, minRange: 190, maxRange: 380 },
-      attack: { type: 'shoot', range: 420, windup: 0.45, cooldown: 2.6, projectile: P.poison, effect: POISON_LIGHT },
+      attack: { type: 'shoot', range: 420, windup: 0.45, cooldown: 2.6, projectile: P.venom, effect: POISON_LIGHT },
       abilities: [{ type: 'zone', layout: 'point', count: 1, range: 420, windup: 0.5, cooldown: 8, sight: true, zone: ZONE_WEB2 }],
       spawn: { minWave: 1, threat: 3, weight: 4 },
       rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
@@ -711,7 +712,7 @@
       attack: { type: 'melee', range: 22, windup: 0.7, cooldown: 1.8, aoe: 40 },
       spawn: { minWave: 1, threat: 6, weight: 3 },
       rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
-      visual: { shape: 'blob', body: '#1e2a14', accent: '#3d5a1e', eyes: '#f0f0a0', rim: '#8fb04a', core: '#c8d8b8', halo: true, extra: 'lumps', warn: '#ff823c' },
+      visual: { shape: 'blob', body: '#1e2a14', accent: '#3d5a1e', eyes: '#f0f0a0', rim: '#a8b088', core: '#c8d8b8', halo: true, extra: 'lumps', warn: '#ff823c' },
     },
 
     // ================= MINI-BOSSE (Welle 5, 15, 25, …) =================

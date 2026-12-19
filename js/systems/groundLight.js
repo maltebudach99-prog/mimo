@@ -38,7 +38,7 @@
   class GroundLight {
     constructor({ player, combat, abilities, enemies }) {
       this.player = player;
-      this.enemies = enemies || null; // EnemySystem: sightScale (Albtraumflüsterer, 0.6 T3 Teil 2)
+      this.enemies = enemies || null; // EnemySystem: sightScale (Flüsterschatten, 0.6 T3 Teil 2)
       this.combat = combat;
       this.abilities = abilities;
       this.dark = 0;           // Abdunklung der aktuellen Welt (0 = keine)
@@ -61,7 +61,7 @@
       this.darkOn = !!feel.darkFrom[this.quality];
     }
 
-    // Radius des Lichtkreises: verkleinert durch einen Albtraumflüsterer (enemySystem.sightScale), nie unter sight.min (nur Boden –
+    // Radius des Lichtkreises: verkleinert durch einen Flüsterschatten (enemySystem.sightScale), nie unter sight.min (nur Boden –
     // Gegner, Geschosse und Warnungen liegen darüber und bleiben immer sichtbar)
     lightRadius() {
       const R = G.artStyle.feel.lightRadius;

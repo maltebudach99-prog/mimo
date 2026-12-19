@@ -1583,7 +1583,7 @@
       return out.join('; ');
     });
 
-    test('T3b: Boss-Ebenen 50/60/70 ohne Signatur-Gegner (Flüsterer, Frostgolem, Sporenpilz), sonst im Bereich', () => {
+    test('T3b: Boss-Ebenen 50/60/70 ohne Signatur-Gegner (Flüsterer, Gletscherklotz, Sporenpilz), sonst im Bereich', () => {
       const sys = Object.create(G.TowerSystem.prototype);
       sys.rules = G.towerData.rules;
       const out = [];
@@ -1636,12 +1636,12 @@
       assert(p.coldStacks < ZD.cold.max && p.coldStacks >= 0, 'Kälte klingt nicht ab: ' + p.coldStacks);
       for (let i = 0; i < Math.round(8 / DT); i++) p.update(DT, input, { x: p.x + 300, y: p.y }, null);
       assert(p.coldStacks === 0 && p.slowMult() === 1, 'Rest ' + p.coldStacks + '/' + p.slowMult());
-      // Frostwolf-Biss gibt Kälte, nie Betäubung
+      // Eiswolf-Biss gibt Kälte, nie Betäubung
       for (const d of T3B.filter((x) => x.tower === 'B6')) for (const a of t3Actions(d)) assert(!(a.effect && a.effect.stun), d.id + ': Betäubung');
       return 'Deckel ' + CAP + ' (gemischt ' + mid.toFixed(2) + '), Kälte ' + ZD.cold.max + ' × ' + ZD.cold.perStack;
     });
 
-    test('T3b: Sichtkreis – Albtraumflüsterer wirkt nur einmal, nie unter dem Mindestradius, weich, weg nach dem Tod', () => {
+    test('T3b: Sichtkreis – Flüsterschatten wirkt nur einmal, nie unter dem Mindestradius, weich, weg nach dem Tod', () => {
       const env = makeWorld('warrior', true);
       const p = env.player;
       const light = new G.GroundLight({ player: p, combat: null, abilities: null, enemies: env.sys });
@@ -1831,7 +1831,7 @@
       return out.join(', ');
     });
 
-    test('T3b: Aussehen – Gift-Grün dunkel (≤ 40 %), Webspinne ≠ Feuerspinne (Form), helle Kontur auf dunklem Boden, Formen vorhanden', () => {
+    test('T3b: Aussehen – Gift-Grün dunkel (≤ 40 %), Netzkriecher ≠ Feuerspinne (Form), helle Kontur auf dunklem Boden, Formen vorhanden', () => {
       for (const d of T3B) {
         const v = d.visual;
         assert(G.enemyVisuals.SHAPES[v.shape], d.id + ': Form');
@@ -1840,12 +1840,49 @@
         if (d.tower === 'B7') assert(hexL(v.body) <= 0.4 && hexL(v.accent) <= 0.4, d.id + ': Gift-Grün zu hell');
       }
       for (const k of ['poison', 'spore', 'plague', 'web2']) assert(hexL(ZD.looks[k].fill) <= 0.4, k + ': Fläche zu hell');
-      assert(G.enemies.webSpinner.visual.shape !== G.enemies.fireSpider.visual.shape, 'Webspinne = Feuerspinne');
+      assert(G.enemies.webSpinner.visual.shape !== G.enemies.fireSpider.visual.shape, 'Netzkriecher = Feuerspinne');
       const c = document.createElement('canvas'); c.width = c.height = 120;
       const ctx = c.getContext('2d');
       const env = makeWorld('warrior', true);
       for (const d of T3B) { const e = env.sys.spawnEnemy(d.id, 60, 60, S1); G.enemyVisuals.draw(ctx, e, 60, 60); }
       return T3B.length + ' Figuren gezeichnet';
+    });
+
+    function hexHSL(h) { // [Farbton°, Sättigung, Helligkeit]
+      const n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+      if (!d) return [0, 0, l];
+      const s = d / (1 - Math.abs(2 * l - 1));
+      const hue = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+      return [(hue + 360) % 360, s, l];
+    }
+    // helle Limette = Heil-Signal (artStyle variantHeal #c8f04a: 77°, S 0,85, L 0,62): Farbton 65–110°, satt, mittelhell
+    // (Strohgelb ≤ 60° und fast Weiß L > 0,8 sind keine Limette)
+    function isLime(h) { const [hu, s, l] = hexHSL(h); return hu >= 65 && hu <= 110 && s > 0.45 && l > 0.45 && l <= 0.8; }
+    test('T3b: B7-Geschosse und Treffer-Funken Gift-Grün ≤ 40 %, keine helle Limette an Konturen/Zonen', () => {
+      assert(isLime('#c8f04a'),'Limetten-Prüfung erkennt das Heil-Signal nicht');
+      let n = 0;
+      for (const d of T3B.filter((x) => x.tower === 'B7')) {
+        for (const a of [d.attack, ...(d.abilities || [])]) {
+          if (!a || !a.projectile) continue;
+          n++;
+          assert(hexL(a.projectile.color) <= 0.4, d.id + ': Geschoss zu hell ' + a.projectile.color);
+          for (const k of ['rim', 'core']) if (a.projectile[k]) assert(!isLime(a.projectile[k]), d.id + ': Geschoss-' + k + ' limettig');
+        }
+        for (const k of ['rim', 'core', 'accent']) assert(!isLime(d.visual[k]), d.id + ': ' + k + ' limettig ' + d.visual[k]);
+      }
+      for (const k of ['poison', 'spore', 'plague', 'web2']) for (const f of ['rim', 'core']) assert(!isLime(ZD.looks[k][f]), k + '.' + f + ' limettig');
+      // Treffer-Funke übernimmt die Geschossfarbe
+      const env = makeWorld('warrior', true);
+      const sp = G.enemies.webSpinner.attack.projectile;
+      env.sys.spawnHostile(env.player.x - 40, env.player.y, 0, sp, 5, null);
+      const h = env.sys.hostile.active[env.sys.hostile.active.length - 1];
+      assert(h && h.rim === sp.rim && h.core === sp.core, 'Rand/Kern nicht übernommen');
+      let fx = [];
+      for (let i = 0; i < 30 && !fx.length; i++) { env.sys.update(DT); fx = env.sys.effects.active.filter((f) => f.kind === 'hit'); }
+      assert(fx.length > 0, 'kein Treffer-Funke');
+      for (const f of fx) assert(hexL(f.color) <= 0.4, 'Treffer-Funke zu hell ' + f.color);
+      return n + ' Geschoss(e), ' + fx.length + ' Funken';
     });
 
     const passed = results.filter((r) => r.ok).length;

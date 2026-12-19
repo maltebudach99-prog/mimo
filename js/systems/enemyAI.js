@@ -193,7 +193,7 @@
       case 'shell': return dist <= a.range && e.hp < e.maxHp * (a.below || 1);
       case 'bubble': return !!sys.enemies && bubbleTargets(e, a, sys, false) > 0;
       case 'link': return !!sys.hazards && sys.hazards.wallsOf(e.serial) === 0 && !capped(e, a, sys) && !!linkPartner(e, a, sys);
-      // 0.6 T3 Teil 2: Portal (N7) für Diener/Verbündete, Eiswand (Frostgolem) über das Hindernis-System
+      // 0.6 T3 Teil 2: Portal (N7) für Diener/Verbündete, Eiswand (Gletscherklotz) über das Hindernis-System
       case 'portal': return !!sys.openPortal && dist <= a.range && sys.portalFree() && !capped(e, a, sys) && sys.zones.active.length < sys.zones.max;
       case 'wall': return !!sys.placeWall && dist >= (a.minRange || 0) && dist <= a.range && sys.canPlaceCover() && !capped(e, a, sys);
       default: // nova, slam, spiral, barrage (Salven nur mit Sichtlinie beim Start)

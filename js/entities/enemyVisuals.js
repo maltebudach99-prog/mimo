@@ -467,7 +467,7 @@
     layered(ctx, L_SPIDER, r, t, v, false);
   }
 
-  // Webspinne (0.6 T3 Teil 2, art-director): hängender Sack statt Spinnenkörper – großer runder Hinterleib hinten, kleiner Kopf,
+  // Netzkriecher (0.6 T3 Teil 2, art-director): hängender Sack statt Spinnenkörper – großer runder Hinterleib hinten, kleiner Kopf,
   // 6 lange dünne Beine in V-Form nach vorn, Spinnfaden nach hinten; pendelt (motion). Silhouette ≠ Feuerspinne (8 Beine, zwei Kugeln).
   const L_DANGLER = {
     motion(ctx, r, t) {
@@ -641,6 +641,29 @@
     diamond(ctx, r * 0.55, r * 0.7, v.accent);
     ctx.restore();
     circle(ctx, 0, 0, r * 0.22 + Math.sin(t * 5) * 2, v.eyes);
+  }
+
+  // Eiskristall (0.6 T3 Teil 2, Prop der Kristallmutter): stacheliger Splitterstern (7 ungleich lange Zacken, „platzt gleich“) –
+  // kein Rautenstern, keine umkreisenden Splitter (die gehören der Mutter); die Uhr bis zum Platzen zeichnet draw() darüber
+  const ICICLE_LEN = [1.35, 0.8, 1.15, 0.7, 1.3, 0.85, 1.05];
+  function drawIcicle(ctx, r, t, v) {
+    const n = ICICLE_LEN.length, jit = 1 + Math.sin(t * 9) * 0.04; // leichtes Zittern
+    ctx.beginPath();
+    for (let k = 0; k < n; k++) {
+      const a = (TAU * k) / n - Math.PI / 2, b = a + Math.PI / n;
+      const L = r * ICICLE_LEN[k] * jit, w = r * 0.42;
+      if (k) ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L); else ctx.moveTo(Math.cos(a) * L, Math.sin(a) * L);
+      ctx.lineTo(Math.cos(b) * w, Math.sin(b) * w);
+    }
+    ctx.closePath();
+    ctx.fillStyle = v.body;
+    ctx.strokeStyle = v.rim;
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'miter';
+    ctx.fill();
+    ctx.stroke();
+    circle(ctx, 0, 0, r * 0.32, v.accent);
+    circle(ctx, 0, 0, r * 0.16 + Math.sin(t * 8) * 0.8, v.core);
   }
 
   // ----- Sturmgipfel -----
@@ -1611,7 +1634,8 @@
     aeryx: drawAeryx,
     wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
     magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
-    dangler: drawDangler, // 0.6 T3 Teil 2 (Webspinne)
+    dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)
+    icicle: drawIcicle, // 0.6 T3 Teil 2 (Eiskristall, Prop – immer live)
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -1782,7 +1806,7 @@
         }
         break;
       }
-      case 'arc': { // Schleierwächter: Frontschild als dicker Bogen (Breite = def.frontShield.arc), pulsiert leicht
+      case 'arc': { // Schleierträger: Frontschild als dicker Bogen (Breite = def.frontShield.arc), pulsiert leicht
         const f = e.def.frontShield;
         const half = ((f ? f.arc : 120) * Math.PI) / 360;
         const open = e.state === 'recover';
@@ -1798,7 +1822,7 @@
         ctx.stroke();
         break;
       }
-      case 'eyes': // Albtraumflüsterer: Rautenkopf (rot-violetter Außenrand) + zwei große Augen – nicht rund wie der Portalmagier
+      case 'eyes': // Flüsterschatten: Rautenkopf (rot-violetter Außenrand) + zwei große Augen – nicht rund wie der Portalmagier
         ctx.strokeStyle = v.outer || v.rim;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1813,7 +1837,26 @@
         circle(ctx, r * 0.42, -r * 0.32, r * 0.08, v.body);
         circle(ctx, r * 0.42, r * 0.32, r * 0.08, v.body);
         break;
-      case 'diamond': { // Eishexe: Raute schwebt über der Stabspitze
+      case 'anchor': { // Kristallmutter: feste Sockelplatte (Sechseck) + drei Wurzelzacken – „steht fest, Mutterfigur“
+        ctx.save();
+        ctx.rotate(-e.facing); // Sockel liegt fest im Raum, dreht nicht mit
+        ctx.strokeStyle = kit.rgba(v.rim, 0.85);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k <= 6; k++) {
+          const a = (TAU * k) / 6 + Math.PI / 6;
+          if (k) ctx.lineTo(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6); else ctx.moveTo(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6);
+        }
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        for (let k = 0; k < 3; k++) {
+          const a = (TAU * k) / 3 + Math.PI / 2;
+          line(ctx, Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6, Math.cos(a) * r * 2.0, Math.sin(a) * r * 2.0, v.accent, 3);
+        }
+        ctx.restore();
+        break;
+      }
+      case 'diamond': { // Schneehexe: Raute schwebt über der Stabspitze
         const y = -r * 0.9 + Math.sin(t * 3) * 2.5;
         ctx.fillStyle = v.core;
         ctx.strokeStyle = v.rim;
@@ -1828,7 +1871,7 @@
         ctx.stroke();
         break;
       }
-      case 'spikes': { // v.spikes 'shoulder' = Frostgolem (zwei Schulterzacken), sonst Rückenkamm (Frostwolf): helle Eiszacken
+      case 'spikes': { // v.spikes 'shoulder' = Gletscherklotz (zwei Schulterzacken), sonst Rückenkamm (Eiswolf): helle Eiszacken
         ctx.fillStyle = v.rim;
         const sh = v.spikes === 'shoulder';
         const n = sh ? 2 : 3;
@@ -1949,6 +1992,15 @@
     }
     ctx.restore();
     ctx.globalAlpha = 1;
+    if (def.burst && def.lifetime) { // Zündschnur-Uhr: weißer Bogen läuft von oben im Uhrzeigersinn ab (wie eine Zeitbombe)
+      const k = Math.max(0, 1 - e.spawnAge / def.lifetime), R = r + 6;
+      circle(ctx, x, y, R, null, 'rgba(10, 16, 28, 0.7)', 4);
+      ctx.strokeStyle = k < 0.25 ? (Math.sin(e.animTime * 20) > 0 ? '#ffffff' : '#7fe8ff') : v.rim; // letztes Viertel: Cyan/Weiß-Blinken
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+      ctx.stroke();
+    }
 
     if (v.orbiters) {
       for (let k = 0; k < v.orbiters; k++) {
@@ -2275,8 +2327,8 @@
     const s = Math.sin(h.angle);
     if (h.kind === 'orb') {
       circle(ctx, x, y, h.radius * 1.8, hexAlpha(h.color, 0.3));
-      circle(ctx, x, y, h.radius, h.color);
-      circle(ctx, x, y, h.radius * 0.4, '#ffffff');
+      circle(ctx, x, y, h.radius, h.color, h.rim || undefined, h.rim ? 2 : undefined);
+      circle(ctx, x, y, h.radius * 0.4, h.core || '#ffffff');
       return;
     }
     const len = h.kind === 'shard' ? 12 : 16;

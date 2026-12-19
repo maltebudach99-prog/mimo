@@ -45,7 +45,7 @@
       this.props = 0; // aktive Hindernisse (def.prop, z. B. Blitzstäbe)
       this.trenchSaves = 0; // Zähler (Test/Mess-Bot): so oft wurde ein Gegner vor dem Überqueren eines Grabens zurückgesetzt
       this.hostile = new G.Pool(
-        () => ({ kind: '', color: '', x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, angle: 0, radius: 0, damage: 0, effect: null, life: 0 }),
+        () => ({ kind: '', color: '', rim: '', core: '', x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, angle: 0, radius: 0, damage: 0, effect: null, life: 0 }),
         64,
         400
       );
@@ -71,7 +71,7 @@
       this._coverOut = { x: 0, y: 0 };
       this.auraCount = 0;    // Gegner mit Tempo-Aura im letzten Takt (nur dann wird gesucht)
       this._renderTime = 0;  // Zeit für Warn-Puls der Bodenzonen
-      // 0.6 T3 Teil 2: Sichtkreis (Albtraumflüsterer; groundLight liest sightScale), Portale N7, Erreichbarkeit der Eiswand
+      // 0.6 T3 Teil 2: Sichtkreis (Flüsterschatten; groundLight liest sightScale), Portale N7, Erreichbarkeit der Eiswand
       this.sightScale = 1;
       this.sightOn = false;
       this.portals = new G.Pool(() => ({ x: 0, y: 0, time: 0, warn: 1, owner: 0, minion: '', count: 0, max: 0, carry: 0, scaling: null, src: null }), 2, 4);
@@ -179,7 +179,7 @@
       best.jumped = true;
     }
 
-    // ---------- Eiswand (Frostgolem, 0.6 T3 Teil 2): Block über G.obstacles, gedreht, nie einsperrend ----------
+    // ---------- Eiswand (Gletscherklotz, 0.6 T3 Teil 2): Block über G.obstacles, gedreht, nie einsperrend ----------
     wallCount() {
       let n = 0;
       for (let i = 0; i < this.covers.length; i++) if (this.covers[i].wall) n++;
@@ -477,6 +477,8 @@
       if (!h) return;
       h.kind = spec.kind;
       h.color = spec.color;
+      h.rim = spec.rim || ''; // optionaler Kontrastrand (B7-Gift)
+      h.core = spec.core || '';
       h.x = h.prevX = x;
       h.y = h.prevY = y;
       h.angle = angle;

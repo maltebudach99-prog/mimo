@@ -255,7 +255,7 @@
           ctx.lineWidth = 2;
           ctx.strokeStyle = kit.rgba(L.rim, Math.min(1, a + 0.2));
           ctx.stroke();
-          if (L.spokes) { // Spinnennetz (Webspinne, T3 Teil 2): Speichen + Innenring – anders als das gerade Glutnetz
+          if (L.spokes) { // Spinnennetz (Netzkriecher, T3 Teil 2): Speichen + Innenring – anders als das gerade Glutnetz
             ctx.strokeStyle = kit.rgba(L.core, a);
             ctx.lineWidth = 1.2;
             ctx.beginPath();

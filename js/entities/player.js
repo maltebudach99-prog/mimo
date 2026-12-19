@@ -37,7 +37,7 @@
       this.poisonDps = 0;
       this.slowTime = 0;
       this.slowFactor = 1;
-      this.coldStacks = 0; // Kälte-Stapel (Frostwolf, 0.6 T3 Teil 2): groundZoneData.cold
+      this.coldStacks = 0; // Kälte-Stapel (Eiswolf, 0.6 T3 Teil 2): groundZoneData.cold
       this.coldTime = 0;
       this.rootTime = 0;  // Fessel N2 (0.6 T3): kann nicht laufen (Fähigkeiten/Sprung/Rolle gehen), höchstens groundZoneData.root.maxDuration
       this.rootMax = 0;   // Dauer der laufenden Fessel (Anzeige)

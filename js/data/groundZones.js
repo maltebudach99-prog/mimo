@@ -21,12 +21,12 @@
 //     drift (T3 Teil 2, B7: wandernd) { speed (px/s), turn (rad/s, folgt dem Spieler langsam) } – wandert erst, wenn aktiv }
 // slow    Slow-Deckel (T3 Teil 2): alle Verlangsamungen zusammen (stärkster Slow × Kälte) nie unter cap (Tempofaktor);
 //         slowWarn = Mindest-Vorwarnung von Zonen mit Slow oder Kälte (Fluchtweg mit verlangsamtem Tempo, balance-analyst)
-// cold    Kälte-Stapel (Frostwolf): perStack Verlangsamung je Stapel, max Stapel, duration s (Treffer erneuert), danach decay s je Stapel
-// sight   Sichtkreis (Albtraumflüsterer): factor auf den Lichtkreis, min = fester Mindestradius in px, fade s (weich ein/aus);
+// cold    Kälte-Stapel (Eiswolf): perStack Verlangsamung je Stapel, max Stapel, duration s (Treffer erneuert), danach decay s je Stapel
+// sight   Sichtkreis (Flüsterschatten): factor auf den Lichtkreis, min = fester Mindestradius in px, fade s (weich ein/aus);
 //         höchstens eine Quelle wirkt (nicht stapelnd), nur in dunklen Räumen
 // stealth N3 Tarnung: body = Alpha der Füllung, rim = Alpha der Kontur (nie weniger), reveal s (Aufblenden); Warnungen nie getarnt
 // portal  N7 Portale/Platztausch: warn s (Ausgang angekündigt), playerGap = Mindestabstand des Ausgangs zum Spieler, radius, look
-// wall    Eiswand (Frostgolem): life, blinkLast (Kontur blinkt), playerGap (Abstand zur Spielermitte), gap (freie Lücke), grid
+// wall    Eiswand (Gletscherklotz): life, blinkLast (Kontur blinkt), playerGap (Abstand zur Spielermitte), gap (freie Lücke), grid
 //         (Zelle der Erreichbarkeitsprüfung), reach (vom Spieler muss so viel freie Fläche erreichbar bleiben, Radius in px)
 (function () {
   'use strict';
@@ -46,10 +46,10 @@
       portal: { fill: '#0a0c14', rim: '#c9d1ff', core: '#7a6cff', alpha: 0.7 },
       frost:  { fill: '#3a6a90', rim: '#eaf6ff', core: '#ffffff', alpha: 0.45 },
       shard:  { fill: '#1a3050', rim: '#7fd8f0', core: '#ffffff', alpha: 0.6 },
-      poison: { fill: '#2a4018', rim: '#8fb04a', core: '#c8d8b8', alpha: 0.6, dots: 5 },
+      poison: { fill: '#2a4018', rim: '#a8b088', core: '#c8d8b8', alpha: 0.6, dots: 5 },
       web2:   { fill: '#1c261a', rim: '#c8d8b8', core: '#eef2d0', alpha: 0.7, spokes: 6 }, // Speichen-Netz
       spore:  { fill: '#3a4a28', rim: '#d8d890', core: '#f4f4c0', alpha: 0.4, dots: 9 },
-      plague: { fill: '#1a2410', rim: '#8fb04a', core: '#c8d8b8', alpha: 0.55, dots: 6 },
+      plague: { fill: '#1a2410', rim: '#a8b088', core: '#c8d8b8', alpha: 0.55, dots: 6 },
     },
     root: { maxDuration: 1.2, guard: 1.6 },
     // Warn-Obergrenzen je Art (Lesbarkeit im Gewimmel): höchstens so viele Warnungen der Art gleichzeitig, über alle Gegnertypen.
@@ -68,7 +68,7 @@
       blocks: {
         slag: { kind: 'rock', shape: 'poly', smooth: 1, points: [[-26, -14], [-6, -28], [20, -20], [28, 4], [10, 26], [-18, 22], [-30, 4]] }, // Schlackeblock (Lavagolem)
         stone: { kind: 'pillar', shape: 'circle', r: 22 }, // Steinsäule (Erdwächter)
-        iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Frostgolem, gedreht gesetzt)
+        iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Gletscherklotz, gedreht gesetzt)
       },
     },
   };

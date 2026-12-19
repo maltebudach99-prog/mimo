@@ -159,7 +159,10 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     Wand ein, wird sie sofort entfernt (`wallsRefused`). Blinkt in den letzten 0,8 s.
   - `def.fixed` (Kristallmutter, Sporenpilz): bewegt sich nicht, kein Rückstoß, nicht verschoben. Prop `iceShard` legt kurz vor Ablauf
     seine Splitterzone (`burst`), stirbt er vorher, entfällt sie.
-  - Aussehen: Formen `dangler` (Webspinne, ≠ Feuerspinne), Extras tail, ring, arc, eyes, diamond, spikes, vents, lumps, bubbles; `halo`.
+  - Geschosse können optional `rim` (Kontrastrand) und `core` (Kernfarbe statt Weiß) tragen; B7 nutzt `P.venom` (dunkel ≤ 40 %).
+    Helle Limette (Farbton 65–110°, satt, Helligkeit 0,45–0,8) ist für B7-Konturen/Zonen/Geschosse tabu (Test `enemies`).
+  - Eiskristall: Form `icicle` + Zündschnur-Uhr in `draw()` (für jeden Gegner mit `burst` + `lifetime`); Kristallmutter `extra: 'anchor'`.
+  - Aussehen: Formen `dangler` (Netzkriecher, ≠ Feuerspinne), Extras tail, ring, arc, eyes, diamond, spikes, vents, lumps, bubbles; `halo`.
     Gift-Grün ≤ 40 % Helligkeit, helle Limette bleibt Heil-Signal (Test `enemies`).
 
 ## 4. Fähigkeiten & Talente
