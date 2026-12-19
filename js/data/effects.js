@@ -142,7 +142,14 @@
     deadzone: 0.2,          // Controller: Totzone der Sticks
     vibration: true,        // Controller: Vibration
     autoUpdate: true,       // ab 0.5.1, nur Desktop-Version: beim Start nach Updates suchen (fehlt in älteren Ständen → Standard)
+    // ab 0.6, nur Desktop-Version (ohne Migration: fehlt → Standard). Drei Stufen „Aus / Nur Hinweis / Updates laden“:
+    // autoUpdate aus = Aus; sonst entscheidet updateMode. Ein altes autoUpdate: true gilt als „Nur Hinweis“, bis die einmalige Frage
+    // „Künftig Updates automatisch laden?“ beantwortet ist (updateAsked).
+    updateMode: 'notice',   // 'notice' | 'download' (Prüfung in settings.set)
+    updateAsked: false,
   };
+  // Erlaubte Werte für updateMode (Reihenfolge = Anzeige der Stufen nach „Aus“)
+  const updateModes = Object.freeze(['notice', 'download']);
 
   function deepFreeze(obj) {
     Object.freeze(obj);
@@ -153,5 +160,5 @@
     return obj;
   }
 
-  G.effectData = deepFreeze({ particles, elements, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults });
+  G.effectData = deepFreeze({ particles, elements, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults, updateModes });
 })();

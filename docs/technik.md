@@ -393,7 +393,61 @@ im Browser-Zweig; vor Steam 0.7 entscheiden, ob sie aus der Desktop-Linie versch
 **Rollback:** Browser per Revert-Commit auf `main` zum letzten guten Tag. Desktop: Release wieder auf Vorabversion stellen und eine
 höhere Nummer nachschieben, nie eine ältere Nummer neu veröffentlichen (Einzelheiten in `CLAUDE.md`).
 
-### Auto-Update der Spieldateien (Konzept, 0.6 Etappe A Teil 1 – Machbarkeitsprobe 17.12.2026, noch NICHT gebaut)
+### Auto-Update der Spieldateien (gebaut 0.6 Etappe A Teil 2a, 19.12.2026 – Release-Weg folgt in Teil 2b)
+**Stand 2a (gebaut, lokal getestet):** alles im Spiel und im Hauptprozess; `publish.ps1`, echter Schlüssel, gepacktes ZIP und SAC-Test
+folgen in **Teil 2b**. Bis dahin steht in `desktop/main.js` ein **TEST-Schlüssel** (`PUBLIC_KEYS`, Marker `MIMO-TESTSCHLUESSEL` –
+`publish.ps1` muss in 2b ein Release mit diesem Marker ablehnen); der private Teil liegt nie im Projekt.
+- **`desktop/updater.js`** (eine Datei, ohne `require('electron')` auf oberster Ebene → mit reinem Node testbar, `tests/updater.node.js`,
+  läuft über `run-tests.ps1 -Only updater`): ZIP-Leser, Namensregeln, Manifest, Signatur, `zustand.json`, Wahl beim Start, Probelauf,
+  Abfrage/Download (Electron `net.request`, eigene Session `mimo-spieldaten` ohne Cache/Cookies, `redirect: 'manual'`), IPC.
+- **`main.js`**: `GAME_DIR` ist `let` und wird in `start()` genau einmal über `setGameDir(updater.chooseAtStart().dir)` gesetzt
+  (`realpathSync.native`, zweites Setzen wirft) – nach `requestSingleInstanceLock`/`setPath('userData')`, vor dem Netzfilter.
+  `isGameUrl`/`gameRelative` liefern vorher nichts. Die alte Versionsabfrage (0.5.1) ist in den Updater umgezogen (eine Abfrage für
+  Hinweis und Paket). `vertrieb.json` in `resources/app` (`{ "kanal": "zip" }`, in `package.json` „files“): `steam` = keine Abfrage,
+  kein Paket, `Spiel\` ignoriert; **fehlt/kaputt = nur Hinweis wie 0.5.1, keine Pakete** (vorsichtige Wahl).
+- **Signatur (Entscheidung 3, gebaut):** Die `.sha256.txt` hat sechs Zeilen: `<zipSha>  MIMO-spieldaten.zip`, `# mimo-spieldaten 1`,
+  `# version X.Y.Z`, `# min-desktop X.Y.Z`, `# manifest <sha256 von spieldaten.json>`, `# ed25519 <Base64>`. Signiert ist genau
+  `mimo-spieldaten:1:<version>:<minDesktop>:<zipSha>:<manifestSha>`. Geprüft **vor** dem Lesen des ZIP; danach ZIP-Hash, Manifest-Hash,
+  Manifest (Version = Tag, minDesktop = signiert), jede Datei. Im Ordner liegt die signierte Datei als `signatur.txt` und wird **bei jedem
+  Start** erneut geprüft (Signatur, Manifest, Dateimenge in beiden Richtungen, SHA-256 jeder Datei, realpath jeder Datei im Ordner, keine
+  Verknüpfungen). minDesktop steht damit schon in der kleinen Datei → „Programm zu alt“ wird erkannt, ohne das ZIP zu laden.
+- **Grenzen:** ZIP ≤ 20 MB, ≤ 500 Einträge, Datei ≤ 8 MB, Summe ≤ 40 MB, `.sha256.txt` ≤ 4 KB, API ≤ 1 MB; Download gesamt 120 s, Leerlauf 20 s,
+  Größe wird beim Laden mitgezählt, ≤ 5 Weiterleitungen, höchstens 3 Versuche je Start, immer nur ein Download. ZIP-Leser lehnt zusätzlich ab:
+  Data-Descriptor, lokaler Kopf ≠ Verzeichnis, CRC32 falsch, überlappende Daten, Nicht-ASCII-Namen. Endungen: `.html`/`.webmanifest` nur oben,
+  `.js` nur unter `js/`, `.css` nur unter `css/`, `.png`/`.jpg` nur unter `assets/`, `.json` nur `spieldaten.json`.
+- **Hosts (geprüft 19.12.2026** per Kopfzeilen-Abfrage auf das vorhandene Asset `v0.5.1/MIMO-windows.zip.sha256.txt`, kein Test-Paket):
+  `github.com/maltebudach99-prog/mimo/releases/download/…` → 302 → `release-assets.githubusercontent.com`. Erlaubt: `api.github.com` (nur
+  `releases/latest`, ohne Weiterleitung), `github.com` (nur dieser Pfad), `release-assets.githubusercontent.com`, `objects.githubusercontent.com`;
+  nur `https`, ohne Port/Anmeldedaten. Die Download-Adresse baut der Hauptprozess selbst aus dem Tag (nicht aus der API).
+- **`zustand.json`** `{ v: 1, aktiv, vorher, hoechste, probe: { version, starts, fehl }, ok, defekt, meldung, maxFormat: { save, global } }`:
+  nur bekannte Felder mit Versionsmuster, ≤ 64 KB, tmp + `fsync` + `rename` mit Wiederholung, Kopie `.bak`. `hoechste` = höchste je
+  installierte Version: angenommen wird nur ein Paket > aktive **und** > `hoechste` (kein Zurückspielen nach Rückfall). `defekt` = nicht
+  erneut anbieten (Fehlstart **oder** „Vorige Version starten“).
+- **Probelauf (Punkt 1):** `fehl` bei `did-fail-load`, `render-process-gone` oder 60 s nach dem ersten Laden ohne „bereit“ (Neuladen setzt
+  die Frist nicht zurück); `starts` zählt Starts ohne „bereit“ – ab zwei folgt beim nächsten Start der Rückfall. Fenster vor „bereit“ schließen
+  (sauberes „close“) zählt weder als Fehlstart noch als Start; Abstürze/harte Abbrüche zählen. Paketdateien werden vor dem Umbenennen mit `fsync` geschrieben. Alte Ordner werden erst nach „bereit“ gelöscht (behalten: aktiv, vorher, laufende); Löschen folgt nie Junctions.
+- **Speicherschutz:** Lücke A geschlossen (`writeBackup` in `main.js`, Format aus der Hülle gelesen): eine Datei mit höherem Format wird nie
+  überschrieben, der Stand einer älteren Version landet in `platz-N.format-<v>.mbsave`; bei Formatsprung bleibt der letzte ältere Stand einmalig
+  als `platz-N.vor-format-<neu>.mbsave`; `.vorher` rotiert nie über einen neueren Stand. `maxFormat` meldet das Spiel mit „bereit“
+  (`slots.maxFormats()`: alle Plätze inkl. `.backup`/vor-0.6/vor-0.4 und Gerätestand) und nach jedem Speichern (nur steigend); es sinkt nie.
+  Für den Rückfall zählen zusätzlich die Sicherungsdateien (`backupsMaxFormat`). Mitgelieferte Fassung: Formate per Text aus
+  `js/save/migrations.js`/`saveManager.js` gelesen; nicht gefunden = kein Rückfallziel. Passt keine Fassung: beste gültige startet, das Spiel
+  zeigt sofort „Neueres Spielstand-Format“ mit Knopf zur Download-Seite (T1-Sperre schützt die Plätze).
+- **Spiel:** Einstellung „Updates“ = drei Chips (`settings.updateLevel()`/`setUpdateLevel()`, Schlüssel `autoUpdate` + `updateMode` +
+  `updateAsked`, ohne Migration). „Nur Hinweis“ + ladbares Paket → einmalige Frage „Updates automatisch laden?“ (Ja = „Updates laden“,
+  Nein = nur noch Hinweise). „Updates laden“ lädt ohne weitere Frage; „Update bereit“ mit „Jetzt neu starten“ / „Später“ nur im Titel oder
+  Pausenmenü (Neustart = `app.relaunch` nach dem Speichern, nur mit fertigem Paket oder gewählter voriger Version). Nach einem Update
+  öffnet beim ersten Start einmal das Menü 📰. Rückfall/beschädigt/Format → Meldung beim Start. „Vorige Version starten“ in den
+  Einstellungen nur mit aktivem Paket und passendem Format. Logik in `js/ui/updateNotice.js` (erweitert, kein zweites System).
+- **Brücke (`preload.js`):** `updates.setMode/onState/info/ready/formats/retry/restart/startPrevious/openDownload`, alle Werte geprüft;
+  im Hauptprozess jeder Kanal mit `fromGame`, Pakete nur bei `packagesOn` (gepackt bzw. Testmodus, Kanal `zip`, Schlüssel vorhanden).
+- **Testschalter (nur ungepackt):** `--update-test=http://127.0.0.1:PORT` (erlaubt dann nur diesen Ursprung per http), `--bereit-ms=N`,
+  `--strom-weg=vor-umbenennen|vor-zustand` (harter Abbruch per `process.kill`; `process.exit` liefe in Electron bis zum nächsten Ereignis weiter).
+  Immer mit `--profil` (eigenes userData und eigene Einzelinstanz-Sperre).
+- Abweichungen vom Konzept unten: keine Kanäle `mimo:pkg-accept`/`mimo:pkg-state` als Zustimmung – zugestimmt wird über die Stufe
+  (`mimo:update-mode` = `download`); `mimo:update-auto`/`mimo:update-available` ersetzt durch `mimo:update-mode`/`mimo:pkg-state`.
+
+**Konzept (Teil 1, 17.12.2026 – Grundlage des Baus, Abweichungen siehe „Stand 2a“ oben):**
 Ziel: kleine Updates tauschen nur die Spieldateien (`resources/game` → Kopie unter `<userData>\Spiel\<Version>\`), nie `MIMO.exe`
 oder den Hauptprozess (`resources/app`) – Smart App Control prüft nur Programmdateien, die bleiben bitgleich. Braucht ein Paket einen
 neueren Hauptprozess (`minDesktop`), bleibt es beim heutigen Hinweis mit Download-Seite. Bau in Teil 2 (zwischen T2 und T3).

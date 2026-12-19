@@ -37,6 +37,7 @@
       this.settings = settings || null;
       this.canOpenSettings = canOpenSettings || (() => true);
       this.onSettingsChanged = onSettingsChanged || null;
+      this.updates = null; // G.UpdateNotice (Desktop, seit 0.6), von js/main.js gesetzt
 
       this.root = document.getElementById('menu');
       this.info = document.getElementById('menu-info');
@@ -80,6 +81,12 @@
       });
       view.addEventListener('click', (e) => {
         const chip = e.target.closest('[data-value]');
+        // Updates (Desktop, seit 0.6): drei Stufen aus zwei Schlüsseln (autoUpdate + updateMode)
+        if (chip && chip.closest('[data-update-level]')) {
+          this.settings.setUpdateLevel(chip.dataset.value);
+          this._settingsChanged();
+          return;
+        }
         const group = chip ? chip.closest('[data-setting]') : null;
         if (!group) return;
         this.settings.set(group.dataset.setting, chip.dataset.value);
@@ -107,6 +114,19 @@
         const val = this.settings.get(group.dataset.setting);
         for (const chip of group.querySelectorAll('[data-value]')) chip.classList.toggle('active', chip.dataset.value === val);
       }
+      this.refreshUpdates();
+    }
+
+    // Update-Stufe, Zustandszeile und „Vorige Version starten“ (nur Desktop; auch bei Zustandsmeldungen des Hauptprozesses)
+    refreshUpdates() {
+      const v = this.settingsView;
+      if (!v || G.platform !== 'desktop') return;
+      const level = this.settings.updateLevel();
+      for (const chip of v.querySelectorAll('[data-update-level] [data-value]')) chip.classList.toggle('active', chip.dataset.value === level);
+      const status = v.querySelector('#update-status');
+      if (status && this.updates) status.textContent = this.updates.statusText();
+      const prev = v.querySelector('#update-previous');
+      if (prev) prev.classList.toggle('hidden', !(this.updates && this.updates.previous()));
     }
 
     // Taste O: Einstellungen direkt öffnen/schließen
@@ -266,6 +286,9 @@
           break;
         case 'create-shortcuts': // Einstellungen, nur Desktop-Version
           if (G.desktop) G.desktop.createShortcuts();
+          break;
+        case 'previous-version': // Einstellungen, nur Desktop-Version mit aktivem Paket (Entscheidung 5)
+          if (G.desktop && this.updates) await this.updates.startPrevious();
           break;
       }
     }

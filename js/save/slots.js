@@ -168,6 +168,26 @@
       return F.versionOf(raw, this.gameId);
     }
 
+    // Höchstes vorhandenes Format (Desktop, Update der Spieldateien seit 0.6): alle Schlüssel aller Plätze (Stand, .backup, vor 0.6),
+    // die Sicherung von vor 0.4 und der Gerätestand. Nur lesen, nichts schreiben; unlesbar zählt nicht (-1 bzw. 0).
+    maxFormats() {
+      let save = -1;
+      if (this.storage) {
+        for (const k of this.config.slotKeys) {
+          for (const key of [k.storageKey, k.backupKey, k.pre06Key]) if (key) save = Math.max(save, this._versionOf(this._get(key)));
+        }
+        if (this.config.preBackupKey) save = Math.max(save, this._versionOf(this._get(this.config.preBackupKey)));
+      }
+      let global = 0;
+      try {
+        const g = JSON.parse(this._get(this.config.globalKey));
+        if (isObject(g) && g.game === this.gameId && Number.isInteger(g.format) && g.format > 0) global = g.format;
+      } catch (err) {
+        global = 0;
+      }
+      return { save, global };
+    }
+
     pre06Text(slot) {
       const k = this.keys(slot);
       return k.pre06Key ? this._get(k.pre06Key) : null;

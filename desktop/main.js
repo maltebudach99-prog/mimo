@@ -8,19 +8,31 @@
 // Speichern: localStorage bleibt das Hauptformat (Schlüssel magierballerung.save/.backup, gameId unverändert); zusätzlich schreibt
 // das Spiel über die Brücke eine .mbsave-Sicherung (vorhandener Export) nach <userData>/Sicherungen/, ab 0.6 einmalig je Platz
 // platz-N.vor-0.6.mbsave mit dem Stand von vor 0.6 (Rückweg zu 0.5.1).
-// Neue Versionen (nur entpackt, nur im Hauptprozess): Abfrage von GitHub releases/latest in mimo, im Spiel nur ein Hinweis mit Knopf
-// zur Download-Seite – kein Download, keine Installation. Die Spielseite selbst bleibt ohne Netz.
+// Neue Versionen (nur entpackt, nur im Hauptprozess, desktop/updater.js): Abfrage von GitHub releases/latest in mimo. Seit 0.6 lädt
+// der Hauptprozess mit Einstellung „Updates laden“ kleine Pakete der Spieldateien (signiert, geprüft) nach <userData>\Spiel\<Version>\;
+// sonst bleibt es beim Hinweis mit Knopf zur Download-Seite. MIMO.exe und resources\app werden nie getauscht. Die Spielseite bleibt ohne Netz.
 'use strict';
 
-const { app, BrowserWindow, Menu, ipcMain, screen, session, shell } = require('electron');
+const electron = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, screen, session, shell } = electron;
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL, fileURLToPath } = require('url');
+const { Updater } = require('./updater.js');
 
 // userData = %APPDATA%\MIMO (aus productName) – gepackt und ungepackt derselbe Ordner und derselbe localStorage (Ursprung file://)
-const GAME_DIR = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.resolve(__dirname, '..');
-const GAME_INDEX = path.join(GAME_DIR, 'index.html');
-const GAME_URL = pathToFileURL(GAME_INDEX).href; // ohne Fragment/Suche
+// Mitgelieferte Spieldateien; der Spielordner dieses Laufs (GAME_DIR) wird in start() EINMAL gewählt (mitgeliefert oder ein gültiges
+// Paket unter <userData>\Spiel\<Version>\) und danach eingefroren. Netzfilter, isGameUrl, fromGame und openOutside gelten nur dafür.
+const BUNDLED_DIR = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.resolve(__dirname, '..');
+let GAME_DIR = null;
+let GAME_INDEX = null;
+let GAME_URL = null; // ohne Fragment/Suche
+function setGameDir(dir) {
+  if (GAME_DIR !== null) throw new Error('GAME_DIR ist schon gesetzt');
+  GAME_DIR = fs.realpathSync.native(dir);
+  GAME_INDEX = path.join(GAME_DIR, 'index.html');
+  GAME_URL = pathToFileURL(GAME_INDEX).href;
+}
 const SITE_URL = 'https://mimofantasy.de/'; // Impressum/Datenschutz/Kontakt öffnen im Browser (wie G.config.siteUrl)
 const BACKUP_DIR_NAME = 'Sicherungen';
 const BACKUP_MAX_BYTES = 4 * 1024 * 1024;
@@ -29,9 +41,13 @@ const MAX_SLOT = 9;
 const WINDOW_FILE = 'fenster.json'; // Fenstergröße/-position/Vollbild (gehört zum Gerät, nicht zum Spielstand)
 const SETUP_FILE = 'einrichtung.json'; // Antwort auf die Frage nach Verknüpfungen
 const SHORTCUT_NAME = 'MIMO';
-const UPDATE_API = 'https://api.github.com/repos/maltebudach99-prog/mimo/releases/latest'; // fest: nur dieses Repository
-const UPDATE_TIMEOUT_MS = 10000;
-const DOWNLOAD_URL = 'https://mimofantasy.de/download.html'; // fest; öffnet im Standardbrowser
+// Öffentliche Ed25519-Schlüssel für die Signatur der Spieldaten-Pakete (Entscheidung 3; mehrere = Ersatzschlüssel).
+// !!! TEST-SCHLÜSSEL (0.6 Etappe A Teil 2a) – nur für lokale Tests, der private Teil liegt nur außerhalb des Projekts.
+// !!! Teil 2b ersetzt ihn durch den echten Schlüssel; publish.ps1 muss ein Release mit dem Marker MIMO-TESTSCHLUESSEL ablehnen.
+const PUBLIC_KEYS = Object.freeze([
+  'IOVhTxfoCBqjKADPiYHHcOrj5swYMOpbAtUJHbupeTs=', // MIMO-TESTSCHLUESSEL
+]);
+const DISTRIBUTION_FILE = 'vertrieb.json'; // resources/app/vertrieb.json { "kanal": "zip" | "steam" }
 
 // ---------- Schalter für interne Prüfungen (nur ungepackt, nie in einer Spieler-Version) ----------
 function arg(name) {
@@ -47,6 +63,9 @@ const opts = {
   out: DEV ? arg('ausgabe') : null,
   shot: DEV ? arg('bild') : null,             // Bildschirmfoto nach der Prüfung
   quitAfter: DEV && process.argv.includes('--beenden'),
+  updateTest: DEV ? arg('update-test') : null,  // lokaler Testserver http://127.0.0.1:PORT statt GitHub (Update der Spieldateien)
+  readyMs: DEV ? Number(arg('bereit-ms')) || null : null, // Frist für „bereit“ verkürzen
+  crashAt: DEV ? arg('strom-weg') : null,       // „Strom weg“: vor-umbenennen | vor-zustand (nur mit --update-test)
 };
 if (opts.profile) app.setPath('userData', path.resolve(opts.profile));
 
@@ -67,6 +86,7 @@ function driveFold(href) {
 }
 
 function isGameUrl(url) {
+  if (!GAME_URL) return false;
   try {
     const u = new URL(url);
     u.hash = '';
@@ -86,6 +106,7 @@ function fromGame(event) {
 
 // Pfad einer file://-Adresse relativ zum Spielordner, sonst null (kein Ausbruch über „..“ oder andere Laufwerke)
 function gameRelative(url) {
+  if (!GAME_DIR) return null;
   try {
     const file = fileURLToPath(url);
     const rel = path.relative(GAME_DIR, file);
@@ -118,22 +139,78 @@ function backupDir() {
   return path.join(app.getPath('userData'), BACKUP_DIR_NAME);
 }
 
+// Speicherformat einer .mbsave-Sicherung (seit 0.6, Lücke A): 'MBSAVE2:' + Base64(UTF-8 JSON { format: 2, save: { game, version, data } }).
+// Gleiche Regel wie G.SaveFormat.versionOf (game, version ≥ 1, data als Objekt; Prüfsumme wird hier nicht verlangt), sonst -1.
+const GAME_ID = 'magierballerung';
+function backupFormat(text) {
+  try {
+    if (typeof text !== 'string' || !text.startsWith('MBSAVE2:')) return -1;
+    const env = JSON.parse(Buffer.from(text.slice(8).replace(/\s+/g, ''), 'base64').toString('utf8'));
+    const save = env && env.format === 2 ? env.save : null;
+    const ok = save && save.game === GAME_ID && Number.isInteger(save.version) && save.version >= 1
+      && save.data && typeof save.data === 'object' && !Array.isArray(save.data);
+    return ok ? save.version : -1;
+  } catch (err) {
+    return -1;
+  }
+}
+function fileFormat(file) {
+  try {
+    if (fs.statSync(file).size > BACKUP_MAX_BYTES * 2) return -1;
+    return backupFormat(fs.readFileSync(file, 'utf8'));
+  } catch (err) {
+    return -1;
+  }
+}
+function writeAtomic(file, text) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text, 'utf8');
+  fs.renameSync(tmp, file); // erst vollständig schreiben, dann ersetzen
+}
+// Höchstes Format aller Sicherungsdateien (für den Rückfall des Updaters, nur bei Bedarf gelesen)
+function backupsMaxFormat() {
+  let max = -1;
+  try {
+    for (const name of fs.readdirSync(backupDir())) {
+      if (/^platz-[1-9]\.([\w.-]+\.)?mbsave$/.test(name)) max = Math.max(max, fileFormat(path.join(backupDir(), name)));
+    }
+  } catch (err) { /* kein Ordner */ }
+  return max;
+}
+
+// Lücke A (seit 0.6): Eine Datei mit höherem Format wird nie überschrieben – auch .vorher nicht. Schreibt eine ältere Spielversion
+// (z. B. nach einem Rückfall), landet ihr Stand in platz-N.format-<v>.mbsave. Steigt das Format, bleibt der letzte ältere Stand einmalig
+// als platz-N.vor-format-<neu>.mbsave liegen (nie überschrieben). Unlesbare vorhandene Datei = -1 (überschreibbar wie bisher).
 function writeBackup(slot, text) {
   if (!Number.isInteger(slot) || slot < 1 || slot > MAX_SLOT) return false;
   if (typeof text !== 'string' || !text.startsWith('MBSAVE2:') || text.length > BACKUP_MAX_BYTES) return false;
+  const v = backupFormat(text);
+  if (v < 1) return false;
   const dir = backupDir();
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `platz-${slot}.mbsave`);
   const before = path.join(dir, `platz-${slot}.vorher.mbsave`);
-  const tmp = `${file}.tmp`;
-  // Ältere Fassung behalten, falls die neue einmal unbrauchbar sein sollte
-  if (fs.existsSync(file)) {
+  const exists = fs.existsSync(file);
+  const cur = exists ? fileFormat(file) : -1;
+  if (cur > v) { // Datei stammt von einer neueren Spielversion
+    writeAtomic(path.join(dir, `platz-${slot}.format-${v}.mbsave`), text);
+    return true;
+  }
+  if (cur >= 1 && cur < v) {
+    const keep = path.join(dir, `platz-${slot}.vor-format-${v}.mbsave`);
+    if (!fs.existsSync(keep)) {
+      const tmp = `${keep}.tmp`;
+      fs.copyFileSync(file, tmp);
+      fs.renameSync(tmp, keep); // schlägt das fehl, wirft es: nichts wird überschrieben
+    }
+  }
+  // Ältere Fassung behalten, falls die neue einmal unbrauchbar sein sollte – nie über einen neueren Stand
+  if (exists) {
     let rotate = true;
     try { rotate = Date.now() - fs.statSync(before).mtimeMs > BACKUP_ROTATE_MS; } catch (err) { rotate = true; }
-    if (rotate) fs.copyFileSync(file, before);
+    if (rotate && fileFormat(before) <= cur) fs.copyFileSync(file, before);
   }
-  fs.writeFileSync(tmp, text, 'utf8');
-  fs.renameSync(tmp, file); // erst vollständig schreiben, dann ersetzen
+  writeAtomic(file, text);
   return true;
 }
 // Sicherung von vor 0.6 (seit 0.6): einmalig je Platz, Name fest (nicht aus dem Spiel), nie überschrieben oder rotiert.
@@ -188,69 +265,18 @@ function saveWindowState(win) {
   }
 }
 
-// ---------- Neue Version? (nur entpackte Spieler-Fassung, nur im Hauptprozess) ----------
-// Fragt einmal pro Start die Version des neuesten freigegebenen GitHub Release von mimo ab (releases/latest liefert nie
-// Vorabversionen oder Entwürfe). Kein Download, keine Installation: das Spiel zeigt nur einen Hinweis mit Knopf zur Download-Seite.
-// Eigene Session (ohne Cache/Cookies), weil die Standard-Session für die Spielseite jedes Netz sperrt.
-const updates = {
-  auto: false,      // Einstellung „Automatisch nach Updates suchen“ (meldet das Spiel nach dem Laden der Einstellungen)
-  checked: false,   // höchstens eine Abfrage pro Programmstart
-  available: null,  // neuere Version, z. B. '0.6'
-};
-
-// 'v0.6' / 'v0.5.2' → [0, 6, 0] / [0, 5, 2]; alles andere → null
-function parseVersion(text) {
-  const m = /^v?(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$/.exec(String(text || '').trim());
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
-}
-function isNewer(a, b) {
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-  return false;
-}
-
-async function checkForUpdate() {
-  const current = parseVersion(app.getVersion());
-  if (!current) return;
-  const ses = session.fromPartition('mimo-versionsabfrage', { cache: false });
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), UPDATE_TIMEOUT_MS);
+// ---------- Neue Version / Update der Spieldateien (desktop/updater.js, nur entpackt bzw. Testmodus) ----------
+// Vertriebs-Schalter in resources/app (nie aus Spiel\): "zip" = Abfrage + Pakete, "steam" = nichts (Steam aktualisiert selbst).
+// Fehlt die Datei oder ist sie kaputt: nur der Hinweis wie in 0.5.1, keine Pakete (vorsichtige Wahl).
+function readDistribution() {
   try {
-    const res = await ses.fetch(UPDATE_API, {
-      signal: ctrl.signal,
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MIMO-Desktop' },
-      redirect: 'error',
-    });
-    if (!res.ok) return; // z. B. 404, solange es noch kein Release gibt
-    const data = await res.json();
-    const latest = data && !data.draft && !data.prerelease ? parseVersion(data.tag_name) : null;
-    if (latest && isNewer(latest, current)) {
-      updates.available = latest[2] ? latest.join('.') : `${latest[0]}.${latest[1]}`;
-      sendUpdateAvailable();
-    }
+    const d = JSON.parse(fs.readFileSync(path.join(__dirname, DISTRIBUTION_FILE), 'utf8'));
+    return d && (d.kanal === 'zip' || d.kanal === 'steam') ? d.kanal : null;
   } catch (err) {
-    // ohne Netz oder Zeitüberschreitung: still weiterspielen
-  } finally {
-    clearTimeout(timer);
+    return null;
   }
 }
-
-function sendUpdateAvailable(target) {
-  if (!updates.available || !updates.auto) return;
-  const win = BrowserWindow.getAllWindows()[0];
-  const wc = target || (win && win.webContents);
-  if (wc && !wc.isDestroyed()) wc.send('mimo:update-available', updates.available);
-}
-
-// Das Spiel meldet nach jedem Laden der Einstellungen den Schalter; erst dann wird abgefragt (einmal pro Start, nur entpackt)
-function setAutoUpdate(on, sender) {
-  updates.auto = on === true;
-  if (!app.isPackaged) return;
-  if (updates.available) { sendUpdateAvailable(sender); return; } // z. B. nach Platzwechsel (Seite neu geladen)
-  if (updates.auto && !updates.checked) {
-    updates.checked = true;
-    checkForUpdate();
-  }
-}
+let updater = null; // erst in start() (nach requestSingleInstanceLock und setPath('userData'))
 
 // ---------- Verknüpfungen (Desktop + Startmenü, nur entpackte Spieler-Fassung) ----------
 // Beim ersten Start fragt das Spiel; die Antwort steht in <userData>/einrichtung.json. Über die Einstellungen jederzeit erneut.
@@ -307,8 +333,6 @@ ipcMain.on('mimo:fullscreen', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win) win.setFullScreen(!win.isFullScreen());
 });
-ipcMain.on('mimo:update-auto', (event, on) => { if (fromGame(event)) setAutoUpdate(on === true, event.sender); });
-ipcMain.on('mimo:open-download', (event) => { if (fromGame(event)) shell.openExternal(DOWNLOAD_URL); }); // feste Adresse
 // Verknüpfungen: fragen nur, wenn entpackt und noch nie beantwortet
 ipcMain.on('mimo:shortcuts-ask', (event) => {
   event.returnValue = fromGame(event) && app.isPackaged && process.platform === 'win32' && !readSetup().shortcutsAsked;
@@ -336,6 +360,24 @@ function lockDownSession(ses) {
 
 function start() {
   Menu.setApplicationMenu(null); // keine Browser-Kürzel (Neu laden, Zoom); F11 kommt unten
+  // Spielordner wählen: nach requestSingleInstanceLock und setPath('userData'), vor dem Netzfilter; danach eingefroren.
+  // Gepackt: Pakete unter <userData>\Spiel\ möglich. Ungepackt nur mit --update-test (lokaler Server), sonst immer der Projektordner.
+  const testMode = DEV && !!opts.updateTest;
+  updater = new Updater({
+    userData: app.getPath('userData'),
+    bundledDir: BUNDLED_DIR,
+    appVersion: app.getVersion(),
+    publicKeys: PUBLIC_KEYS,
+    channel: readDistribution(),
+    enabled: app.isPackaged || testMode,
+    testBase: testMode ? opts.updateTest : null,
+    readyMs: testMode ? opts.readyMs : null,
+    crashAt: testMode ? opts.crashAt : null,
+    backupFormat: backupsMaxFormat,
+  });
+  let pick;
+  try { pick = updater.chooseAtStart(); } catch (err) { pick = { dir: BUNDLED_DIR }; } // im Zweifel die mitgelieferte Fassung
+  setGameDir(pick.dir);
   lockDownSession(session.defaultSession);
 
   let width = 1280;
@@ -385,6 +427,18 @@ function start() {
     else if (DEV && input.control && input.shift && input.code === 'KeyI') { e.preventDefault(); wc.toggleDevTools(); }
   });
 
+  updater.init({
+    electron,
+    fromGame,
+    getWindow: () => win,
+    // Neustart nur auf Wunsch des Spielers (Titel/Pausenmenü, nach dem Speichern im Spiel)
+    relaunch: () => {
+      if (!testRun) saveWindowState(win);
+      app.relaunch();
+      app.exit(0);
+    },
+  });
+  updater.attachWindow(win);
   if (opts.check) wc.once('did-finish-load', () => runCheck(win));
   win.loadFile(GAME_INDEX);
 }

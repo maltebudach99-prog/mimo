@@ -24,6 +24,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
+      "vertrieb.json",
       "icon.ico",
       "package.json"
     ],

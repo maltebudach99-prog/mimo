@@ -1,8 +1,21 @@
-# Übergabe – Stand 19.12.2026 (0.6 Etappe T2 Teil 4b abgeschlossen inkl. Messung B9/B10; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 19.12.2026 (0.6 Etappe A Teil 2a abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe A Teil 2a – 19.12.2026 (Commit „0.6 Etappe A Teil 2a: Auto-Update der Spieldateien im Spiel“)
+- T2 vom Nutzer abgenommen (Spieltest B6–B10 „alles gut“), SAC-Test der Probe erledigt.
+- Gebaut (Details `docs/technik.md` Abschnitt 10 „Stand 2a“): `desktop/updater.js` (neu), `main.js` (GAME_DIR einmal gewählt,
+  Lücke A, TEST-Schlüssel `PUBLIC_KEYS` mit Marker `MIMO-TESTSCHLUESSEL`), `preload.js`, `vertrieb.json` (+ package.json „files“),
+  Spiel: `platform.js`, `updateNotice.js`, `settings.js` (Stufen), `effects.js` (updateMode/updateAsked), `slots.maxFormats()`,
+  Einstellungszeile „Updates“ + „Vorige Version starten“, Texte de.js, Patchnotes 0.6 (Neu + Verbesserungen).
+- Tests: `tests/updater.node.js` (Node, über `run-tests.ps1 -Only updater`, 115 Prüfungen); Ende-zu-Ende mit Electron ungepackt,
+  `--profil` im Scratchpad, lokaler Server, echte Spielpakete, Test-Schlüssel nur im Scratchpad (Skript `e2e.js` dort, nicht im Projekt).
+  Speicherformat bleibt 21. Datenschutz-Entwurf Punkt 7 vom redakteur liegt im Bericht (nicht live).
+- **Nächster Schritt:** Etappe A Teil 2b – `publish.ps1` (Paket `MIMO-spieldaten.zip` + signierte `.sha256.txt` im 6-Zeilen-Format,
+  Rundlauf mit demselben Leser, `-Promote` mit vier Anhängen, Ablehnung des Test-Markers), echter Schlüssel (offline, Sicherung USB),
+  `datenschutz.html` Punkt 7 übernehmen, Ende-zu-Ende mit gepacktem ZIP und SAC.
 
 ## 0.6 Etappe T2 Teil 4b – Messung B9/B10 – 19.12.2026 (Commit „0.6 Etappe T2 Teil 4b: Messung B9/B10, turm.md angeglichen“)
 - Messung (`Ausgaben/turm-t2/mess-t4b-lauf.ps1` → `mess-t4b.txt`, CPU 8 %, Discord/League/Epic zu): alle B9/B10-Räume Median 0,5–0,6 ms,

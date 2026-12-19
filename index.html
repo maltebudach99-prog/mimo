@@ -142,9 +142,17 @@
           <label class="setting-row setting-check"><span data-i18n="settings.aimAssist">Controller: Zielhilfe</span><input type="checkbox" data-setting="aimAssist"></label>
           <label class="setting-row setting-check"><span data-i18n="settings.vibration">Controller: Vibration</span><input type="checkbox" data-setting="vibration"></label>
           <label class="setting-row"><span data-i18n="settings.deadzone">Controller: Totzone der Sticks</span><input type="range" min="5" max="50" step="5" data-setting="deadzone"><output data-for="deadzone"></output></label>
-          <label class="setting-row setting-check hidden" data-platform="desktop"><span data-i18n="settings.autoUpdate">Automatisch nach Updates suchen</span><input type="checkbox" data-setting="autoUpdate"></label>
+          <div class="setting-row hidden" data-platform="desktop"><span data-i18n="settings.autoUpdate">Updates</span>
+            <div class="chips" data-update-level>
+              <button type="button" class="chip" data-value="off" data-i18n="settings.updateOff">Aus</button>
+              <button type="button" class="chip" data-value="notice" data-i18n="settings.updateNotice">Nur Hinweis</button>
+              <button type="button" class="chip" data-value="download" data-i18n="settings.updateDownload">Updates laden</button>
+            </div>
+          </div>
+          <p class="muted small setting-hint hidden" data-platform="desktop" id="update-status" aria-live="polite"></p>
         </div>
         <button type="button" data-action="show-bindings" data-i18n="bindings.title">Steuerung belegen</button>
+        <button type="button" class="hidden" data-platform="desktop" data-action="previous-version" id="update-previous" data-i18n="settings.previousVersion">Vorige Version starten</button>
         <button type="button" class="hidden" data-platform="desktop" data-action="create-shortcuts" data-i18n="settings.shortcuts">Verknüpfungen auf Desktop und im Startmenü anlegen</button>
         <p class="muted small" data-i18n="settings.note">Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.</p>
         <button type="button" data-action="back" data-i18n="common.back">Zurück</button>

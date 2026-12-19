@@ -1404,6 +1404,73 @@ gelungen. Lava-Warnung deutlich besser. Empfehlungen: B3-Engstelle 196 px annehm
 höchstens 1 Querkolben“ als T4-Pflicht, getrimmtes Mittel (57/60) ok. Nächster Schritt: Messung nachholen (Prompt unten), Spieltest B6–B10,
 dann laut Reihenfolge **Etappe A Teil 2** (SAC-Test des Nutzers vorher), danach T3. T4-Hinweise aus 4b in den T4-Prompt übernehmen.
 
+**Messung 4b fertig (c034328, 19.12.2026):** Median 0,5–0,6 ms = 0.5.1, 0× Neubacken, B10 Drift 0,09 ms/Bild, Speicher max. 29,8 + 13,2 MB
+(Rissplattform). Bot: niemand im Abgrund; Verdeckung Krieger zahnradring 6,2 s, kontrollraum 5,5–5,9 s. Für **T3 Punkt 0** vormerken:
+zahnradring/kontrollraum Verdeckung knapp senken; bruchstueckringe – Gegner „schlüpfen durch“ (vermutlich Notfall-Durchlass nach Einklemmen –
+über Abgrund prüfen); Bestienmeister-Begleiter > 650 px entfernt (Leine). Alles nicht dringend.
+
+**Spieltest B6–B10 + SAC-Test: Nutzer 19.12.2026 „alles gut soweit“ → T2 abgenommen.** Etappe A Teil 2 geteilt:
+**2a** = Spiel + Hauptprozess (Updater, Rückfall, Lücke A, maxFormat, Einstellung, lokaler Test mit Test-Schlüssel),
+**2b** = `publish.ps1` (Paket, Signatur mit echtem Schlüssel des Nutzers, Rundlauf) + Ende-zu-Ende mit gepacktem ZIP und SAC.
+
+## Prompt Etappe A Teil 2a – Auto-Update im Spiel (ohne Release-Weg)
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/technik.md Abschnitt 10 nur „Auto-Update der Spieldateien (Konzept …)“
+bis einschließlich „Entscheidungen 1–7“. Gezielt: desktop/main.js, desktop/preload.js, js/core/platform.js, js/ui/updateNotice.js,
+js/save/ (nur was du für maxFormat/Lücke A brauchst), js/systems/settings.js bzw. wo autoUpdate liegt, Ausgaben/a-probe/ (Probe-Code).
+
+Nutzer (19.12.2026): T2 abgenommen (Spieltest B6–B10 „alles gut“), SAC-Test der Probe erledigt. Jetzt Etappe A Teil 2 bauen – geteilt:
+2a (dieser Prompt) = alles im Spiel und im Hauptprozess, getestet mit lokalem Server und einem TEST-Schlüssel. Nichts im Release-Weg,
+publish.ps1 bleibt unverändert (kommt in 2b).
+
+1. Hauptprozess nach dem Konzept (Ablauf-Diagramm, Ordner <userData>\Spiel\, aktiv + vorher, mitgeliefert als letzter Rückfall,
+   zustand.json, „bereit“ 60 s nach Laden der Seite, Probelauf ohne „bereit“ → Rückfall + Paket als defekt gemerkt, minDesktop zu hoch →
+   heutiger Hinweis). Alle 7 Punkte „Verbindlich für Teil 2 (code-pruefer)“ umsetzen und im Bericht einzeln abhaken (ZIP-Leser mit
+   Grenzprüfung, Dateimenge = Manifest in beide Richtungen, Endungs-Liste, Pfadprüfung, Signaturprüfung Ed25519 über spieldaten.json inkl.
+   ZIP-Hash, erlaubte Hosts gegen die echte GitHub-Weiterleitung prüfen, GAME_DIR nur resources\game oder gültiger Spiel\-Unterordner).
+   Öffentlicher Schlüssel fest in main.js – in 2a ein TEST-Schlüssel (Paar nur im Scratchpad, nie im Projekt, im Code als Test markiert;
+   2b ersetzt ihn durch den echten).
+2. Speicherschutz: Lücke A schließen (writeBackup überschreibt nie eine Datei mit höherem Format, auch nicht .vorher), maxFormat melden
+   (höchstes Format aus Plätzen, .backup, Gerätestand) und in zustand.json merken; Rückfall nur auf Fassungen mit saveFormat ≥ maxFormat,
+   sonst Hinweis statt Start einer zu alten Fassung. speicher-waechter prüft vorher und nachher.
+3. Einstellung (Entscheidung 2): ein Schalter „Aus / Nur Hinweis / Updates laden“ ohne Migration (zusätzlicher Text-Schlüssel, Standard
+   in den Daten, Prüfung in settings.set). Altes autoUpdate: true = „Nur Hinweis“, bis die einmalige Frage „Künftig Updates automatisch
+   laden?“ mit Ja beantwortet ist. Neustart immer durch den Spieler („Update bereit – beim nächsten Start aktiv“).
+4. Nach einem Update einmal die Patchnotes zeigen (vorhandenes Menü 📰). Knopf „Vorige Version starten“ in den Einstellungen (Entscheidung 5),
+   mit Hinweis auf die Format-Sperre. Alle Texte über G.t (Deutsch, korrekte Umlaute).
+5. Lokaler Test aller Fälle aus der Fehlertabelle im Konzept (lokaler Server, Test-Schlüssel, ungepackt mit --profil): gültiges Update,
+   falsche Prüfsumme, falsche Signatur, fremde Datei, ../, Abbruch im Download, „Strom weg“ vor Umbenennen und vor zustand.json, Probelauf
+   ohne „bereit“, minDesktop zu hoch, Rückfall bei kleinerem saveFormat, Einstellung Aus/Hinweis/Laden, Patchnotes nach Update.
+   Tabelle Fall → erwartet → Ergebnis.
+6. Datenschutz/Doku: prüfen, ob datenschutz.html Punkt 7 noch stimmt (jetzt auch Download von Spieldaten über GitHub) – Text-Entwurf nur
+   vorschlagen, nicht live; technik.md Abschnitt 10 von „Konzept“ auf „gebaut (2a)“ umschreiben.
+
+Tests: save, release, slots, title, patchnotes, controls (+ neue Testseite für den ZIP-Leser/Manifest-Prüfer, falls im Browser testbar).
+Speicherformat bleibt 21 (speicher-waechter bestätigt).
+
+Nicht in 2a: publish.ps1, echter Schlüssel, gepacktes ZIP, SAC-Test (alles 2b).
+
+Team:
+- Hauptsitzung (Projektleitung): Bau, lokaler Test, Zusammenfassung, Commit.
+- code-pruefer: vor dem Bau die 7 Pflichtpunkte als Prüfliste, danach jede Änderung in desktop/main.js, preload.js, platform.js (Sicherheit!).
+- speicher-waechter: Lücke A, maxFormat, Rückfall-Regel, Einstellung ohne Migration.
+- redakteur: alle neuen Texte (Einstellung, Frage, Update-bereit, Vorige Version), Patchnotes „Neu“ wortgleich CHANGELOG.md und patchnotes.js,
+  Datenschutz-Entwurf.
+- art-director: Einstellungszeile und Update-Hinweis (Lesbarkeit, Goldknopf-Regel wie bisher).
+- tester: -Only save,release,slots,title,patchnotes,controls (+ neue Seite).
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO. Keine echte Anfrage an GitHub mit Test-Paketen, kein
+Release, kein Tag. Test-Schlüssel nie ins Projekt.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe A Teil 2a: Auto-Update der Spieldateien im Spiel",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: A Teil 2b – publish.ps1, echter Schlüssel, Ende-zu-Ende mit SAC). Bericht mit
+Fehlertabelle, abgehakten 7 Punkten und allem, was du anders gebaut hast.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Prompt Etappe T2 Teil 4b – Messung nachholen + Aufräumen
 
 ```

@@ -101,10 +101,13 @@ function Invoke-Realtime([string]$url, [string]$name, [int]$port) {
 
 # ---------- Ablauf ----------
 $pages = Get-ChildItem (Join-Path $root 'tests') -Filter '*.test.html' | Sort-Object Name
+# Node-Tests (tests/*.node.js, z. B. updater = Hauptprozess der Desktop-Version): ohne Browser, Ausgabe „x / y Tests bestanden“
+$nodeTests = @(Get-ChildItem (Join-Path $root 'tests') -Filter '*.node.js' | Sort-Object Name)
 if ($Only.Count) {
-  $want = $Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() -replace '\.test(\.html)?$', '' } | Where-Object { $_ }
+  $want = $Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() -replace '\.(test|node)(\.html|\.js)?$', '' } | Where-Object { $_ }
   $pages = $pages | Where-Object { $want -contains ($_.BaseName -replace '\.test$', '') }
-  if (-not $pages) { throw "Keine passende Testseite für: $($Only -join ', ')" }
+  $nodeTests = @($nodeTests | Where-Object { $want -contains ($_.BaseName -replace '\.node$', '') })
+  if (-not $pages -and -not $nodeTests) { throw "Keine passende Testseite für: $($Only -join ', ')" }
 }
 $sumPassed = 0; $sumCount = 0; $failedPages = 0; $port = 9400
 foreach ($t in $pages) {
@@ -119,6 +122,25 @@ foreach ($t in $pages) {
     $failedPages++
     Write-Output ('{0}: {1}/{2} bestanden – FEHLER:' -f $name, $res.passed, $res.count)
     foreach ($f in $res.fails) { Write-Output ('  ✘ ' + ($f -replace '^\s*✘\s*', '')) }
+  }
+}
+foreach ($t in $nodeTests) {
+  $name = $t.BaseName -replace '\.node$', ''
+  $node = Get-Command node -ErrorAction SilentlyContinue
+  if (-not $node) { $failedPages++; Write-Output ('{0}: Node.js nicht gefunden – FEHLER' -f $name); continue }
+  $out = @(& $node.Source $t.FullName 2>&1 | ForEach-Object { [string]$_ })
+  $code = $LASTEXITCODE
+  $m = [regex]::Match(($out -join "`n"), '(\d+) / (\d+) Tests bestanden')
+  $passed = 0; $count = 0
+  if ($m.Success) { $passed = [int]$m.Groups[1].Value; $count = [int]$m.Groups[2].Value }
+  $sumPassed += $passed; $sumCount += $count
+  if ($m.Success -and $passed -eq $count -and $code -eq 0) {
+    Write-Output ('{0}: {1}/{2} bestanden' -f $name, $passed, $count)
+  } else {
+    $failedPages++
+    Write-Output ('{0}: {1}/{2} bestanden – FEHLER:' -f $name, $passed, $count)
+    $lines = if ($m.Success) { $out | Where-Object { $_ -like 'FEHLER:*' } } else { $out }
+    foreach ($f in ($lines | Select-Object -First 20)) { Write-Output ('  ✘ ' + ($f -replace '^FEHLER:\s*', '')) }
   }
 }
 Write-Output ('GESAMT: {0}/{1} bestanden{2}' -f $sumPassed, $sumCount, $(if ($failedPages) { " – $failedPages Seite(n) mit Fehlern" } else { '' }))

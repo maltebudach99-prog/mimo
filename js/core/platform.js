@@ -14,7 +14,8 @@
   const IMMEDIATE = { manual: true, close: true, hidden: true, class: true, import: true };
   let lastBackup = 0;
   const onceDone = {}; // Platz → Text, mit dem die Datei „vor-0.6“ nachweislich vorliegt
-  let lastAuto = null; // zuletzt gemeldete Update-Einstellung (applySettings läuft bei jeder Änderung)
+  let lastAuto = null; // zuletzt gemeldete Update-Stufe (applySettings läuft bei jeder Änderung)
+  let lastFormats = null; // zuletzt gemeldetes höchstes Format { save, global } (erst ab „bereit“)
 
   G.desktop = bridge
     ? {
@@ -50,14 +51,37 @@
           bridge.quit();
           return true;
         },
-        // Neue Versionen (seit 0.5.1): Einstellung „Automatisch nach Updates suchen“ an den Hauptprozess, der abfragt
-        setAutoUpdate(on) {
-          if (!bridge.updates || lastAuto === !!on) return;
-          lastAuto = !!on;
-          bridge.updates.setAuto(lastAuto);
+        // Neue Versionen (seit 0.5.1) und Update der Spieldateien (seit 0.6): Stufe 'off' | 'notice' | 'download' an den
+        // Hauptprozess, der abfragt und (nur bei 'download') lädt und prüft
+        setUpdateLevel(level) {
+          if (!bridge.updates || !bridge.updates.setMode || lastAuto === level) return;
+          lastAuto = level;
+          bridge.updates.setMode(level);
         },
-        onUpdateAvailable(callback) {
-          if (bridge.updates) bridge.updates.onAvailable(callback);
+        // Zustand vom Hauptprozess: { phase: 'notice'|'offer'|'loading'|'checking'|'installed'|'failed', version, percent, error }
+        onUpdateState(callback) {
+          if (bridge.updates && bridge.updates.onState) bridge.updates.onState((st) => { if (st) callback(st); });
+        },
+        // Einmal beim Start (synchron): laufende Fassung, Meldung vom Start (aktualisiert/Rückfall/Format), vorige Version, Zustand
+        updateInfo() {
+          try { return bridge.updates && bridge.updates.info ? bridge.updates.info() : null; } catch (err) { return null; }
+        },
+        // „bereit“ (Titel sichtbar) mit dem höchsten vorhandenen Format; danach nur noch steigende Formate nach dem Speichern
+        reportReady(formats) {
+          if (!bridge.updates || !bridge.updates.ready) return;
+          lastFormats = { save: formats.save, global: formats.global };
+          bridge.updates.ready(lastFormats);
+        },
+        reportFormat(saveFormat, globalFormat) {
+          if (!bridge.updates || !bridge.updates.formats || !lastFormats) return;
+          if (saveFormat <= lastFormats.save && globalFormat <= lastFormats.global) return;
+          lastFormats = { save: Math.max(saveFormat, lastFormats.save), global: Math.max(globalFormat, lastFormats.global) };
+          bridge.updates.formats(lastFormats);
+        },
+        retryUpdate() { if (bridge.updates && bridge.updates.retry) bridge.updates.retry(); },
+        restartForUpdate() { if (bridge.updates && bridge.updates.restart) bridge.updates.restart(); },
+        startPrevious() {
+          try { return !!(bridge.updates && bridge.updates.startPrevious && bridge.updates.startPrevious()); } catch (err) { return false; }
         },
         openDownload() {
           if (bridge.updates) bridge.updates.openDownload();

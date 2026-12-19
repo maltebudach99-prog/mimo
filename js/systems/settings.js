@@ -26,9 +26,25 @@
       else if (typeof def[key] === 'boolean') v = !!value;
       else if (key === 'bindings') v = G.controls.normalize(value); // immer ein neues, geprüftes Objekt
       else if (key === 'quality' && !this.data.quality[value]) return false;
+      else if (key === 'updateMode' && !(this.data.updateModes || []).includes(value)) return false;
       this.values[key] = v;
       for (const fn of this.listeners) fn(key, v);
       return true;
+    }
+
+    // Updates der Desktop-Version in drei Stufen (seit 0.6): 'off' | 'notice' | 'download', abgeleitet aus autoUpdate + updateMode
+    updateLevel() {
+      if (!this.values.autoUpdate) return 'off';
+      return this.values.updateMode === 'download' ? 'download' : 'notice';
+    }
+
+    // Bewusste Wahl in den Einstellungen; „Updates laden“ zählt als Zustimmung (die einmalige Frage entfällt)
+    setUpdateLevel(level) {
+      if (level === 'off') return this.set('autoUpdate', false);
+      if (level !== 'notice' && level !== 'download') return false;
+      this.set('updateMode', level);
+      if (level === 'download') this.set('updateAsked', true);
+      return this.set('autoUpdate', true);
     }
 
     onChange(fn) {

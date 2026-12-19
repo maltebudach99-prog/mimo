@@ -1522,6 +1522,8 @@
     if (saveManager.lastGlobalOk) tower.markSaved(); // Rast steht damit auch im Gerätestand
     // Desktop-Version: zusätzlich .mbsave-Sicherungsdatei im Benutzerordner (gleicher Export, im Browser G.desktop = null)
     if (G.desktop) G.desktop.backup(saveManager.slot, () => saveManager.exportString(), reason);
+    // Desktop (Update der Spieldateien): höchstes Format nur melden, wenn es steigt (Rückfall nie in eine zu alte Fassung)
+    if (G.desktop) G.desktop.reportFormat(saveManager.version, G.SaveFormat.GLOBAL_FORMAT);
   });
   saveManager.on('error', ({ message }) => G.toast(message, 'error', 6000));
 
@@ -1642,8 +1644,22 @@
     if (e.target.closest && e.target.closest('button, .chip, label.button')) audio.play('menuClick');
   }, true);
   // Desktop-Version: Hinweis auf neue Version nur in ruhigen Momenten (Titelbildschirm oder Pausenmenü), nie mitten im Kampf
-  const updateNotice = new G.UpdateNotice({ canAsk: () => (title !== null && title.isOpen) || saveMenu.isOpen });
-  if (G.desktop) G.desktop.onUpdateAvailable((version) => updateNotice.available(version));
+  // Seit 0.6 auch Update der Spieldateien (Stufen Aus / Nur Hinweis / Updates laden, Neustart nur durch den Spieler)
+  const persistSettings = () => {
+    if (title !== null && title.isOpen) slots.updateGlobal({ settings: settings.serializeGlobal() });
+    else saveManager.save('settings');
+  };
+  const updateNotice = new G.UpdateNotice({
+    canAsk: () => ((title !== null && title.isOpen) || saveMenu.isOpen) && !patchNotesMenu.isOpen,
+    settings,
+    persist: persistSettings,
+    patchNotesMenu,
+    beforeRestart: () => { if (!(title !== null && title.isOpen)) saveManager.save('close'); },
+    restartNote: () => (towerPlace === 'floor' && !(title !== null && title.isOpen) ? G.t('tower.quitNote') : ''),
+  });
+  saveMenu.updates = updateNotice; // Einstellungen: Stufe, Zustand, „Vorige Version starten“
+  updateNotice.onStatus(() => saveMenu.refreshUpdates());
+  if (G.desktop) G.desktop.onUpdateState((st) => updateNotice.onState(st));
   const overlayObserver = new MutationObserver((records) => {
     for (const r of records) {
       const el = r.target;
@@ -1652,6 +1668,8 @@
         if (G.desktop && el === saveMenu.root) updateNotice.offer();
         break;
       }
+      // Patchnotes geschlossen → wartende Update-Frage im nächsten ruhigen Moment
+      if (G.desktop && el === patchNotesMenu.root && el.classList.contains('hidden') && r.oldValue && !r.oldValue.includes('hidden')) updateNotice.offer();
     }
   });
   for (const el of document.querySelectorAll('.overlay')) overlayObserver.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
@@ -1665,8 +1683,10 @@
   applySettings();
   if (G.desktop) {
     // Erst jetzt melden: der Gerätestand ist gelesen (deserialize ruft applySettings je Schlüssel). Geprüft wird nur, wenn an.
-    G.desktop.setAutoUpdate(settings.get('autoUpdate'));
-    settings.onChange((key, value) => { if (key === 'autoUpdate') G.desktop.setAutoUpdate(value); });
+    G.desktop.setUpdateLevel(settings.updateLevel());
+    settings.onChange((key) => {
+      if (key === 'autoUpdate' || key === 'updateMode') G.desktop.setUpdateLevel(settings.updateLevel());
+    });
   }
   title = new G.TitleScreen({
     slots,
@@ -1685,7 +1705,13 @@
   title.open();
   if (transferPayload) title.receiveTransfer(transferPayload);
   // Desktop (entpackt): beim ersten Start Verknüpfungen anbieten; ein inzwischen gemeldeter Versionshinweis kommt danach
-  if (G.desktop) G.desktop.offerShortcuts().then(() => updateNotice.offer());
+  // Desktop: „bereit“ an den Hauptprozess (Titel sichtbar, vor jeder Platzwahl/Migration) mit dem höchsten vorhandenen Format.
+  // Danach die Meldung vom Start (Patchnotes nach Update, Rückfall, Format), dann Verknüpfungen (erster Start), dann Update-Fragen.
+  if (G.desktop) {
+    const updateInfo = G.desktop.updateInfo();
+    G.desktop.reportReady(slots.maxFormats());
+    updateNotice.startup(updateInfo).then(() => G.desktop.offerShortcuts()).then(() => updateNotice.offer());
+  }
   // Browser: Hinweis auf die Desktop-Version einmal als Fenster (nicht während eines Umzugs), danach nur der Knopf im Titel.
   // „Gesehen“ im Gerätestand (Patchnotes-Slice) – „Zum Titelbildschirm“ lädt die Seite neu, dort greift wieder autoOffer().
   const desktopHint = new G.DesktopHint({

@@ -5,6 +5,23 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Nur einfache, geprüfte Werte über die Brücke
+const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null);
+const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+function cleanFormats(f) {
+  return f && typeof f === 'object' ? { save: int(f.save, -1, 1000), global: int(f.global, 0, 1000) } : null;
+}
+function cleanState(st) {
+  if (!st || typeof st !== 'object') return null;
+  return { phase: str(st.phase, 16), version: str(st.version, 32), percent: int(st.percent, 0, 100) || 0, error: str(st.error, 16) };
+}
+function cleanInfo(i) {
+  if (!i || typeof i !== 'object') return null;
+  const m = i.message && typeof i.message === 'object' ? { kind: str(i.message.kind, 16), version: str(i.message.version, 32), old: str(i.message.old, 32) } : null;
+  const p = i.previous && typeof i.previous === 'object' ? { version: str(i.previous.version, 32), allowed: i.previous.allowed === true } : null;
+  return { running: str(i.running, 32), source: str(i.source, 16), packages: i.packages === true, message: m, previous: p, state: cleanState(i.state) };
+}
+
 contextBridge.exposeInMainWorld('mimoDesktop', Object.freeze({
   platform: 'desktop',
   quit: () => ipcRenderer.send('mimo:quit'),
@@ -13,14 +30,21 @@ contextBridge.exposeInMainWorld('mimoDesktop', Object.freeze({
   writeBackup: (slot, text) => ipcRenderer.sendSync('mimo:backup', slot, String(text)) === true,
   // Sicherung von vor 0.6 (seit 0.6): Sicherungen/platz-N.vor-0.6.mbsave, nur angelegt, wenn die Datei fehlt (nie überschrieben)
   writeBackupOnce: (slot, text) => ipcRenderer.sendSync('mimo:backup-once', slot, String(text)) === true,
-  // Neue Versionen (seit 0.5.1): abgefragt wird nur im Hauptprozess; das Spiel meldet die Einstellung, erfährt eine neuere
-  // Version und darf die (feste) Download-Seite im Standardbrowser öffnen lassen
+  // Neue Versionen (seit 0.5.1) und Update der Spieldateien (seit 0.6): abgefragt, geladen und geprüft wird nur im Hauptprozess
+  // (desktop/updater.js). Das Spiel meldet die Einstellung, „bereit“ und das höchste Speicherformat, erfährt den Zustand und darf
+  // zustimmen bzw. den Neustart auslösen. Keine Adresse, kein Pfad und keine Version kommt aus dem Spiel.
   updates: Object.freeze({
-    setAuto: (on) => ipcRenderer.send('mimo:update-auto', on === true),
-    onAvailable: (callback) => {
+    setMode: (mode) => ipcRenderer.send('mimo:update-mode', String(mode).slice(0, 16)), // 'off' | 'notice' | 'download'
+    onState: (callback) => {
       if (typeof callback !== 'function') return;
-      ipcRenderer.on('mimo:update-available', (event, version) => callback(String(version).slice(0, 32)));
+      ipcRenderer.on('mimo:pkg-state', (event, st) => callback(cleanState(st)));
     },
+    info: () => cleanInfo(ipcRenderer.sendSync('mimo:pkg-info')),
+    ready: (formats) => ipcRenderer.send('mimo:ready', cleanFormats(formats)),
+    formats: (formats) => ipcRenderer.send('mimo:formats', cleanFormats(formats)),
+    retry: () => ipcRenderer.send('mimo:pkg-retry'),
+    restart: () => ipcRenderer.send('mimo:pkg-restart'),
+    startPrevious: () => ipcRenderer.sendSync('mimo:pkg-previous') === true,
     openDownload: () => ipcRenderer.send('mimo:open-download'),
   }),
   // Verknüpfungen auf Desktop und im Startmenü (seit 0.5.1, nur entpackte Fassung)
