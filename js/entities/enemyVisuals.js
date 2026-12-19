@@ -1185,6 +1185,256 @@
     ctx.stroke();
   }
 
+  // ---------- Turm-Gegner B1–B4 (0.6 T3, Vorgaben art-director) ----------
+  // Fester Teil als Formen-Bild (body), bewegte Teile live mit wenigen Umrissen (under/over). Blick nach +x.
+
+  // Flammengeist: Tropfen ohne Beine, fadendünner Schweif (live), Leuchtkugel an der Hand (Fernkampf)
+  const L_WISP = {
+    motion(ctx, r, t) {
+      ctx.translate(0, Math.sin(t * 3) * r * 0.08); // schwebt
+    },
+    under(ctx, r, t, v) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = hexAlpha(v.accent, 0.7);
+      ctx.lineWidth = Math.max(1.5, r * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.6, 0);
+      ctx.quadraticCurveTo(-r * 1.3, Math.sin(t * 7) * r * 0.5, -r * 1.9, Math.sin(t * 7 + 1.2) * r * 0.35);
+      ctx.stroke();
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.95, 0);
+      ctx.quadraticCurveTo(r * 0.6, -r * 0.95, -r * 0.2, -r * 0.7);
+      ctx.quadraticCurveTo(-r * 0.95, -r * 0.2, -r * 0.8, 0);
+      ctx.quadraticCurveTo(-r * 0.95, r * 0.2, -r * 0.2, r * 0.7);
+      ctx.quadraticCurveTo(r * 0.6, r * 0.95, r * 0.95, 0);
+      ctx.fill();
+      ctx.stroke();
+      circle(ctx, r * 0.05, 0, r * 0.42, hexAlpha(v.accent, 0.55));
+      eyes(ctx, r * 0.45, r * 0.24, Math.max(1.5, r * 0.11), v.eyes);
+    },
+    over(ctx, r, t, v) {
+      const p = 0.75 + 0.25 * Math.sin(t * 9);
+      circle(ctx, r * 0.7, r * 0.75, r * 0.32 * p, hexAlpha(v.accent, 0.45)); // Leuchtkugel (Schein)
+      circle(ctx, r * 0.7, r * 0.75, r * 0.17, v.eyes);
+    },
+  };
+
+  // Magmaschnecke: Körper vorn, hohe Spiralschale hinten (Magenta-Spirale), Augenstiele (live); Lava nur als schmaler Saum
+  const L_SNAIL = {
+    motion(ctx, r, t) {
+      ctx.scale(1 + Math.sin(t * 2.4) * 0.04, 1);
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.05, 0, r * 1.05, r * 0.55, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = hexAlpha(v.lava, 0.55); // glühender Saum am Fuß (Lava, sparsam)
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.05, 0, r * 1.0, r * 0.5, 0, Math.PI * 0.6, Math.PI * 1.4);
+      ctx.stroke();
+      circle(ctx, -r * 0.25, 0, r * 0.72, v.shell, OUTLINE, 2.5);
+      ctx.strokeStyle = v.accent;
+      ctx.lineWidth = Math.max(1.5, r * 0.09);
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) {
+        const a = i * 0.42;
+        const rr = r * 0.62 * (1 - i / 32);
+        const x = -r * 0.25 + Math.cos(a) * rr;
+        const y = Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    },
+    over(ctx, r, t, v) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = v.body;
+      ctx.lineWidth = Math.max(1.5, r * 0.09);
+      const w = Math.sin(t * 4) * r * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.85, -r * 0.15);
+      ctx.lineTo(r * 1.25, -r * 0.38 + w);
+      ctx.moveTo(r * 0.85, r * 0.15);
+      ctx.lineTo(r * 1.25, r * 0.38 - w);
+      ctx.stroke();
+      circle(ctx, r * 1.25, -r * 0.38 + w, Math.max(1.5, r * 0.1), v.eyes);
+      circle(ctx, r * 1.25, r * 0.38 - w, Math.max(1.5, r * 0.1), v.eyes);
+    },
+  };
+
+  // Brandungsgeist: Halbmond-Welle mit Schaumkrone (live), Spitze nach +x
+  const L_WAVE = {
+    motion(ctx, r, t) {
+      const s = Math.sin(t * 8) * 0.07;
+      ctx.scale(1 - s, 1 + s);
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r * 1.05, 0);
+      ctx.quadraticCurveTo(r * 0.2, -r * 1.25, -r * 0.9, -r * 0.75);
+      ctx.quadraticCurveTo(-r * 0.2, -r * 0.2, -r * 0.35, 0);
+      ctx.quadraticCurveTo(-r * 0.2, r * 0.2, -r * 0.9, r * 0.75);
+      ctx.quadraticCurveTo(r * 0.2, r * 1.25, r * 1.05, 0);
+      ctx.fill();
+      ctx.stroke();
+      eyes(ctx, r * 0.45, r * 0.22, Math.max(1.5, r * 0.12), v.eyes);
+    },
+    over(ctx, r, t, v) {
+      ctx.fillStyle = hexAlpha(v.accent, 0.85);
+      for (let k = 0; k < 3; k++) {
+        const a = -1 + k + Math.sin(t * 6 + k) * 0.15;
+        ctx.beginPath();
+        ctx.arc(r * 0.65 + Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.55, r * 0.17, 0, TAU);
+        ctx.fill();
+      }
+    },
+  };
+
+  // Tiefseeschlinger: längliche Walze mit Ringbändern (rollen live mit), Stachelreihen an den Seiten
+  const L_ROLLER = {
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.1, r * 0.72, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = v.accent;
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 5; k++) {
+          const x = -r * 0.7 + k * r * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(x - r * 0.1, s * r * 0.62);
+          ctx.lineTo(x, s * r * 0.92);
+          ctx.lineTo(x + r * 0.1, s * r * 0.62);
+          ctx.fill();
+        }
+      }
+      eyes(ctx, r * 0.85, r * 0.22, Math.max(2, r * 0.08), v.eyes);
+    },
+    over(ctx, r, t, v) {
+      ctx.strokeStyle = hexAlpha(v.accent, 0.8);
+      ctx.lineWidth = Math.max(2, r * 0.1);
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const u = ((k / 4 + t * 0.6) % 1) * 1.5 - 0.75;
+        const x = u * r;
+        const h = r * 0.68 * Math.sqrt(Math.max(0, 1 - (u / 1.1) * (u / 1.1)));
+        ctx.moveTo(x, -h);
+        ctx.lineTo(x, h);
+      }
+      ctx.stroke();
+    },
+  };
+
+  // Quallenschirm: Halbkugel-Schirm (70 % Deckkraft, kein Cyan) mit 4 Fäden (live)
+  const L_JELLY = {
+    motion(ctx, r, t) {
+      const s = Math.sin(t * 3.5) * 0.06;
+      ctx.scale(1 + s, 1 - s);
+    },
+    under(ctx, r, t, v) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = hexAlpha(v.accent, 0.8);
+      ctx.lineWidth = Math.max(1.2, r * 0.08);
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const y = (k - 1.5) * r * 0.32;
+        ctx.moveTo(-r * 0.3, y);
+        ctx.quadraticCurveTo(-r * 1.0, y + Math.sin(t * 5 + k) * r * 0.25, -r * 1.6, y + Math.sin(t * 5 + k + 1) * r * 0.2);
+      }
+      ctx.stroke();
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = hexAlpha(v.body, 0.7);
+      ctx.strokeStyle = v.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.9, -Math.PI / 2, Math.PI / 2);
+      ctx.quadraticCurveTo(-r * 0.25, r * 0.45, -r * 0.3, 0);
+      ctx.quadraticCurveTo(-r * 0.25, -r * 0.45, 0, -r * 0.9);
+      ctx.fill();
+      ctx.stroke();
+      circle(ctx, r * 0.3, -r * 0.3, r * 0.22, 'rgba(255, 255, 255, 0.35)');
+      eyes(ctx, r * 0.5, r * 0.2, Math.max(1.5, r * 0.09), v.eyes);
+    },
+  };
+
+  // Wurzelgreifer: Knäuel aus Wurzeln, 5 Wurzelfinger nach vorn (live), eine lange Wurzel
+  const L_ROOTLING = {
+    under(ctx, r, t, v) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = v.accent;
+      ctx.lineWidth = Math.max(2, r * 0.14);
+      ctx.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = (k - 2) * 0.42 + Math.sin(t * 6 + k) * 0.12;
+        const l = k === 2 ? 1.55 : 1.2;
+        ctx.moveTo(r * 0.4, 0);
+        ctx.quadraticCurveTo(r * 0.9 * Math.cos(a), r * 0.9 * Math.sin(a) + r * 0.15, r * l * Math.cos(a), r * l * Math.sin(a));
+      }
+      ctx.stroke();
+    },
+    body(ctx, r, v) {
+      circle(ctx, 0, 0, r * 0.8, v.body, OUTLINE, 2.5);
+      ctx.strokeStyle = v.accent;
+      ctx.lineWidth = Math.max(1.5, r * 0.08);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.55, 0.4, 2.6);
+      ctx.moveTo(-r * 0.5, -r * 0.2);
+      ctx.quadraticCurveTo(-r * 0.1, -r * 0.6, r * 0.3, -r * 0.45);
+      ctx.stroke();
+      eyes(ctx, r * 0.4, r * 0.22, Math.max(1.5, r * 0.1), v.eyes);
+    },
+  };
+
+  // Grabwurm: drei Segmente (live, wellend), vorn ein Ring aus Zähnen, Maul offen nach +x
+  const L_WORM = {
+    under(ctx, r, t, v) {
+      for (let k = 2; k >= 1; k--) {
+        const y = Math.sin(t * 8 - k * 1.3) * r * 0.25;
+        circle(ctx, -k * r * 0.85, y, r * (0.85 - k * 0.12), v.body, OUTLINE, 2);
+        circle(ctx, -k * r * 0.85, y, r * (0.45 - k * 0.08), hexAlpha(v.accent, 0.6));
+      }
+    },
+    body(ctx, r, v) {
+      circle(ctx, 0, 0, r * 0.9, v.body, OUTLINE, 2.5);
+      circle(ctx, r * 0.2, 0, r * 0.52, '#1a160f');
+      ctx.fillStyle = v.accent;
+      for (let k = 0; k < 8; k++) {
+        const a = (TAU * k) / 8;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.2 + Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55);
+        ctx.lineTo(r * 0.2 + Math.cos(a + 0.2) * r * 0.32, Math.sin(a + 0.2) * r * 0.32);
+        ctx.lineTo(r * 0.2 + Math.cos(a + 0.4) * r * 0.55, Math.sin(a + 0.4) * r * 0.55);
+        ctx.fill();
+      }
+      eyes(ctx, -r * 0.35, r * 0.55, Math.max(1.2, r * 0.1), v.eyes);
+    },
+  };
+
+  function drawWisp(ctx, r, t, v) { layered(ctx, L_WISP, r, t, v, false); }
+  function drawSnail(ctx, r, t, v) { layered(ctx, L_SNAIL, r, t, v, false); }
+  function drawWave(ctx, r, t, v) { layered(ctx, L_WAVE, r, t, v, false); }
+  function drawRoller(ctx, r, t, v) { layered(ctx, L_ROLLER, r, t, v, false); }
+  function drawJelly(ctx, r, t, v) { layered(ctx, L_JELLY, r, t, v, false); }
+  function drawRootling(ctx, r, t, v) { layered(ctx, L_ROOTLING, r, t, v, false); }
+  function drawWorm(ctx, r, t, v) { layered(ctx, L_WORM, r, t, v, false); }
+
   // feste Strichmuster (keine neuen Arrays beim Zeichnen)
   const DASH_ELITE = [6, 4];
   const DASH_LINE = [12, 9];
@@ -1210,6 +1460,7 @@
     cycloneWarden: drawCycloneWarden,
     stormSmith: drawStormSmith,
     aeryx: drawAeryx,
+    wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -1222,6 +1473,7 @@
     blob: L_BLOB, humanoid: L_HUMANOID, quadruped: L_QUADRUPED, spider: L_SPIDER, winged: L_WINGED, golem: L_GOLEM,
     demon: L_DEMON, sparkImp: L_SPARK_IMP, stormHarpy: L_STORM_HARPY, shaman: L_SHAMAN, stormGolem: L_STORM_GOLEM,
     thunderCloud: L_THUNDER_CLOUD,
+    wisp: L_WISP, snail: L_SNAIL, wave: L_WAVE, roller: L_ROLLER, jelly: L_JELLY, rootling: L_ROOTLING, worm: L_WORM, // 0.6 T3
   };
   const SPRITE_MAX = 160;
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
@@ -1372,9 +1624,24 @@
     }
     // Entfesselt (0.5): durchgehender rot-goldener Doppelring – anders als Elite (gold, gestrichelt) und Mini-Boss (orange)
     if (e.affixCount > 0) kit.variantRing(ctx, x, y, r, e.animTime);
+    // Tempo-Aura (Wolkenreiter, 0.6 T3): gestrichelter heller Ring, dreht sich – anders als der Verbündetenring (durchgehend)
+    if (def.aura) {
+      ctx.setLineDash(DASH_LINE);
+      ctx.lineDashOffset = -e.animTime * 30;
+      circle(ctx, x, y, def.aura.radius, null, hexAlpha('#fff0a0', 0.18), 1.5);
+      ctx.setLineDash(DASH_NONE);
+      ctx.lineDashOffset = 0;
+    }
 
     ctx.save();
     ctx.translate(x, y);
+    // Abgetaucht (Grabwurm, Aktion leap mit burrow): nur ein Erdhügel und blasse Gestalt bis zum Auftauchen
+    const burrowed = e.state === 'windup' && e.action && e.action.burrow;
+    if (burrowed) {
+      circle(ctx, 0, 0, r * 1.1, hexAlpha('#2a2418', 0.7), hexAlpha(v.accent || v.body, 0.6), 2);
+      ctx.globalAlpha = 0.3;
+    }
+    if (e.state === 'leap') ctx.scale(1.15, 1.15); // in der Luft: etwas größer
     // Erscheinen: kurz aus einem Wirbel herauswachsen
     if (e.spawnAge !== undefined && e.spawnAge < 0.35) {
       const k = e.spawnAge / 0.35;
@@ -1408,9 +1675,17 @@
       const k = 0.5 + 0.5 * Math.sin(e.animTime * 18);
       circle(ctx, x, y, r + 12, hexAlpha('#ffffff', 0.12 + 0.1 * k), hexAlpha('#ffffff', 0.55 + 0.35 * k), 3);
     }
-    if (e.shield > 0) { // Schild (Entfesselt): helle Hülle, verblasst mit dem Rest-Schild
+    if (e.shield > 0 && e.bubbleTime > 0) { // Blasenschild (Quallenschirm, 0.6 T3): dünner Ring + Glanzpunkt (Form, nicht nur Farbe)
+      const k = e.shield / e.shieldMax;
+      circle(ctx, x, y, r + 4, hexAlpha('#a8e8ff', 0.06 + 0.08 * k), hexAlpha('#a8e8ff', 0.3 + 0.25 * k), 1.5);
+      circle(ctx, x - r * 0.45, y - r * 0.6, Math.max(2, r * 0.16), hexAlpha('#ffffff', 0.7));
+    } else if (e.shield > 0) { // Schild (Entfesselt): helle Hülle, verblasst mit dem Rest-Schild
       const k = e.shield / e.shieldMax;
       circle(ctx, x, y, r + 2.5, hexAlpha('#fff1e0', 0.08 + 0.12 * k), hexAlpha('#fff1e0', 0.35 + 0.5 * k), 2.5);
+    }
+    if (e.shellTime > 0) { // Schale geschlossen (Magmaschnecke): glatter Kreis mit hellem Rand = nimmt weniger Schaden
+      circle(ctx, x, y, r * 0.95, v.shell || v.body, hexAlpha('#e0a0c8', 0.85), 2.5);
+      circle(ctx, x, y, r * 0.5, null, hexAlpha(v.accent, 0.8), 2);
     }
     drawStatuses(ctx, e, x, y, r);
   }
@@ -1547,9 +1822,21 @@
     }
   }
 
+  // Landeschatten (Sprung/Auftauchen, 0.6 T3): dunkler Schatten am festen Landepunkt + gemeinsame Warnform
+  function landShadow(ctx, e, a, progress, dense) {
+    circle(ctx, e.aimX, e.aimY, e.radius * (0.6 + 0.4 * progress), hexAlpha('#000000', 0.25 + 0.2 * progress));
+    kit.warnCircle(ctx, e.aimX, e.aimY, a.radius, progress, e.animTime, dense);
+  }
+
   // Warnung während der Vorbereitungszeit – zeigt, WO der Angriff gleich trifft
   function drawTelegraph(ctx, e, x, y, dense) {
     const a = e.action;
+    if (e.state === 'leap') { // in der Luft: Landeschatten bleibt bis zur Landung (0.6 T3)
+      ctx.save();
+      landShadow(ctx, e, a, 1, dense);
+      ctx.restore();
+      return;
+    }
     if (e.state !== 'windup' && e.state !== 'charge' && !(e.state === 'channel' && a.type === 'vortex')) return;
     const progress = e.state === 'windup' ? 1 - e.stateTime / e.stateDuration : 1;
     ctx.save();
@@ -1603,7 +1890,15 @@
         for (let k = 0; k < e.spotCount; k++) kit.warnCircle(ctx, sp[2 * k], sp[2 * k + 1], r, progress, e.animTime, dense);
         break;
       }
+      case 'leap': // Landepunkt steht fest: Schatten + Warnkreis (Grabwurm: Auftauchstelle)
+        landShadow(ctx, e, a, progress, dense);
+        break;
       case 'vortex': {
+        if (a.cone) { // Sog-Kegel (Sirene, 0.6 T3): genau der Kegel, in dem gezogen wird
+          const total = e.state === 'windup' ? progress : 1;
+          kit.warnCone(ctx, x, y, Math.atan2(e.chargeDirY, e.chargeDirX), a.cone * Math.PI / 180, a.pullRadius, total, e.animTime, dense || e.state !== 'windup'); // Sogphase nur schwach gefüllt (Stapel lesbar)
+          break;
+        }
         // Sog: hellblaue Windbögen laufen zur Mitte; Druckwelle: oranger Kreis füllt sich bis zum Knall
         const total = e.state === 'windup' ? progress * 0.3 : 0.3 + 0.7 * (1 - e.stateTime / e.stateDuration);
         ctx.lineCap = 'round';

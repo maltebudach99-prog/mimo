@@ -13,6 +13,9 @@
 // curve        Formel-Parameter der Ebenen-Kurve (docs/turm.md 6b): H(n)=base·e^(growth·(n−1)), D(n) ebenso, Boss, Budget, Elite
 // difficulties Schwierigkeitsstufen I–III (Aufschläge auf Leben/Schaden, Siegel-Faktor, Gegenstandsstufe)
 // zones        10 Bereiche (Namen als Getter über Schlüssel tower.zone.<id>.name); borrowed = geliehene Arena/Gegner/Bosse bis T3/T4
+//              roster (seit T3 Teil 1, B1–B4): eigene Gegner [{ id, from }], from = erste Ebene im Bereich (1–10), die ihn zieht
+//              mix { floors, id, weight }: in diesen Ebenen im Bereich Gewichtsfaktor auf diesen Gegner (Mischebenen)
+//              B5–B10: weiter borrowed.enemies
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -57,16 +60,24 @@
   // in T3/T4 entstehen.
   const zones = [
     { id: 'glut', get name() { return G.t('tower.zone.glut.name'); }, rune: '♨', color: '#7d6a5a', // Halle der Glut – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'volcano', enemies: ['fireImp', 'goblin', 'skeletonWarrior', 'hellhound', 'orcBrute', 'fireDemon'],
+      roster: [{ id: 'fireSpider', from: 1 }, { id: 'flameWisp', from: 2 }, { id: 'magmaSnail', from: 4 }, { id: 'lavaGolem', from: 6 }],
+      mix: { floors: [8, 9], id: 'lavaGolem', weight: 3 },
+      borrowed: { until: 'T3/T4', arena: 'volcano', // Gegner eigen seit T3 Teil 1
         elites: ['deathKnight'], miniboss: 'orcWarlord', boss: 'demonDragon', bossRole: 0.85, bossDamage: 0.9 } },
     { id: 'flut', get name() { return G.t('tower.zone.flut.name'); }, rune: '≈', color: '#4fa8a0', // Flutsaal – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'crystal', enemies: ['slime', 'giantRat', 'poisonSpider', 'frostWitch', 'harpy', 'iceGolem'],
+      roster: [{ id: 'surfSpirit', from: 1 }, { id: 'siren', from: 2 }, { id: 'jellyShield', from: 4 }, { id: 'deepStrangler', from: 6 }],
+      mix: { floors: [8, 9], id: 'siren', weight: 3 },
+      borrowed: { until: 'T3/T4', arena: 'crystal', // Gegner eigen seit T3 Teil 1
         elites: [], miniboss: 'spiderQueen', boss: 'crystalWarden', bossRole: 0.9, bossDamage: 0.95 } },
     { id: 'wurzel', get name() { return G.t('tower.zone.wurzel.name'); }, rune: '⌘', color: '#4f6b3a', // Wurzelgewölbe – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'forest', enemies: ['slime', 'goblin', 'goblinArcher', 'poisonSpider', 'orcBrute', 'minotaur'],
+      roster: [{ id: 'burrowWorm', from: 1 }, { id: 'rootGrabber', from: 2 }, { id: 'stoneSlinger', from: 4 }, { id: 'earthWarden', from: 6 }],
+      mix: { floors: [8, 9], id: 'rootGrabber', weight: 3 },
+      borrowed: { until: 'T3/T4', arena: 'forest', // Gegner eigen seit T3 Teil 1
         elites: ['deathKnight'], miniboss: 'giantTroll', boss: 'forestSpirit', bossRole: 0.95, bossDamage: 1.0 } },
     { id: 'donner', get name() { return G.t('tower.zone.donner.name'); }, rune: 'ϟ', color: '#3e4a8c', // Donnersaal – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'storm', enemies: ['sparkImp', 'windSpirit', 'stormHarpy', 'thunderShaman', 'stormGolem'],
+      roster: [{ id: 'sparkChain', from: 1 }, { id: 'chainMage', from: 2 }, { id: 'thunderBull', from: 4 }, { id: 'cloudRider', from: 6 }],
+      mix: { floors: [8, 9], id: 'thunderBull', weight: 3 },
+      borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 1
         elites: ['thunderCloud'], miniboss: 'cycloneWarden', boss: 'aeryx', bossRole: 1.0, bossDamage: 1.0 } },
     { id: 'nacht', get name() { return G.t('tower.zone.nacht.name'); }, rune: '☾', color: '#8fa0c8', // Nachtgewölbe – geliehen bis T3/T4
       borrowed: { until: 'T3/T4', arena: 'shadow', enemies: ['skeletonWarrior', 'zombie', 'shadowWolf', 'skeletonArcher', 'darkMage', 'vampire'],

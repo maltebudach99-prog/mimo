@@ -50,6 +50,8 @@ contextBridge.exposeInMainWorld('mimoDesktop', Object.freeze({
   // Verknüpfungen auf Desktop und im Startmenü (seit 0.5.1, nur entpackte Fassung)
   shortcuts: Object.freeze({
     shouldAsk: () => ipcRenderer.sendSync('mimo:shortcuts-ask') === true,
+    allowed: () => ipcRenderer.sendSync('mimo:shortcuts-allowed') === true, // seit 0.6 T3: im Testbau/ungepackt nein → Knopf aus
+
     create: () => ipcRenderer.sendSync('mimo:shortcuts-create') === true,
     decline: () => ipcRenderer.send('mimo:shortcuts-decline'),
   }),

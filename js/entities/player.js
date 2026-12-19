@@ -37,6 +37,9 @@
       this.poisonDps = 0;
       this.slowTime = 0;
       this.slowFactor = 1;
+      this.rootTime = 0;  // Fessel N2 (0.6 T3): kann nicht laufen (Fähigkeiten/Sprung/Rolle gehen), höchstens groundZoneData.root.maxDuration
+      this.rootMax = 0;   // Dauer der laufenden Fessel (Anzeige)
+      this.rootGuard = 0; // Schutzzeit danach – nie nahtlos gefesselt
 
       // Wertequellen (alle optional):
       //   bonusSource  Fortschritt: hpMultiplier(), damageMultiplier(), armorBonus(), manaBonus()
@@ -342,6 +345,17 @@
         this.slowFactor = this.slowTime > 0 ? Math.min(this.slowFactor, effect.slow.factor) : effect.slow.factor;
         this.slowTime = Math.max(this.slowTime, effect.slow.duration);
       }
+      if (effect.root) this.root(effect.root.duration);
+    }
+
+    // Fessel N2 (0.6 T3): kein Laufen für höchstens root.maxDuration s; danach Schutzzeit root.guard (nie nahtlos, nie verlängert).
+    // Fähigkeiten, Sprung und Rolle bleiben möglich (Ausweg). → true, wenn gefesselt
+    root(duration) {
+      if (this.dead || this.rootTime > 0 || this.rootGuard > 0 || this.movementLocked) return false;
+      const R = G.groundZoneData.root;
+      this.rootTime = this.rootMax = Math.min(R.maxDuration, Math.max(0, duration));
+      this.rootGuard = this.rootTime + R.guard;
+      return this.rootTime > 0;
     }
 
     // Stoß weg von (fromX, fromY) über ungefähr distance Pixel (klingt schnell ab). Kurzer Schutz danach, damit mehrere Gegner
@@ -398,6 +412,7 @@
       this.dead = true;
       this.poisonTime = 0;
       this.slowTime = 0;
+      this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
     }
 
@@ -408,6 +423,7 @@
       this.mana = this.maxMana;
       this.poisonTime = 0;
       this.slowTime = 0;
+      this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
       this.attackCooldown = 0;
       this.attackAnim = 0;
@@ -434,6 +450,7 @@
       this.dead = false;
       this.poisonTime = 0;
       this.slowTime = 0;
+      this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
       this.movementLocked = false;
       this.nextAttackCrit = false;
@@ -508,10 +525,13 @@
 
       // Bewegung – unabhängig vom Angriff, also auch während des Angriffs möglich
       // (außer bei Sprung/Rolle: dann bewegt das AbilitySystem den Spieler)
+      if (this.rootGuard > 0) this.rootGuard -= dt;
+      if (this.rootTime > 0) this.rootTime -= dt;
       const axis = input.readMoveAxis();
       this.moveDirX = axis.x;
       this.moveDirY = axis.y;
-      if (!this.movementLocked) {
+      if (this.rootTime > 0 && !this.movementLocked) this.moving = false; // gefesselt (N2): steht, kann aber angreifen und Fähigkeiten nutzen
+      else if (!this.movementLocked) {
         const speed = this.getMoveSpeed();
         this.x = clamp(this.x + axis.x * speed * dt, this.radius, this.worldWidth - this.radius);
         this.y = clamp(this.y + axis.y * speed * dt, this.radius, this.worldHeight - this.radius);
@@ -624,6 +644,29 @@
         ctx.lineWidth = 2 + Math.min(4, (this.shield / Math.max(1, this.maxHp)) * 20);
         ctx.strokeStyle = 'rgba(200, 230, 255, 0.85)';
         ctx.stroke();
+      }
+      // Fessel (N2, 0.6 T3): Wurzelring um die Figur, Restzeit als Bogen (schließt sich, wenn sie endet)
+      if (this.rootTime > 0 && this.rootMax > 0) {
+        const k = this.rootTime / this.rootMax;
+        const rr = this.radius + 9;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(20, 24, 12, 0.95)';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(x, y, rr, 0, Math.PI * 2);
+        // vier Wurzeldornen (als Fessel erkennbar, nicht als Zauberring)
+        for (let q = 0; q < 4; q++) {
+          const c = Math.cos(q * Math.PI / 2), s = Math.sin(q * Math.PI / 2);
+          ctx.moveTo(x + c * (rr + 2), y + s * (rr + 2));
+          ctx.lineTo(x + c * (rr + 8), y + s * (rr + 8));
+        }
+        ctx.stroke();
+        ctx.strokeStyle = '#e8f0a0';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
       }
       // Zustandsringe: grün = vergiftet, blau = verlangsamt
       if (this.poisonTime > 0 || this.slowTime > 0) {

@@ -17,6 +17,7 @@
   <script src="../js/data/lang/de.js"></script>
   <script src="../js/core/i18n.js"></script>
   <script src="../js/data/classes.js"></script>
+  <script src="../js/data/tower.js"></script>
   <script src="../js/data/enemies.js"></script>
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/waves.js"></script>
@@ -26,6 +27,7 @@
   <script src="../js/save/saveManager.js"></script>
   <script src="../js/core/pool.js"></script>
   <script src="../js/systems/obstacles.js"></script>
+  <script src="../js/data/terrain.js"></script>
   <script src="../js/core/camera.js"></script>
   <script src="../js/data/artStyle.js"></script>
   <script src="../js/entities/drawKit.js"></script>
@@ -41,6 +43,8 @@
   <script src="../js/systems/enemyAI.js"></script>
   <script src="../js/data/affixes.js"></script>
   <script src="../js/systems/affixes.js"></script>
+  <script src="../js/data/groundZones.js"></script>
+  <script src="../js/systems/groundZones.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
   <script src="../js/systems/waves.js"></script>
@@ -144,7 +148,7 @@
 
     test('Jeder Gegner hat vollständige, gültige Werte', () => {
       const behaviors = ['chase', 'zigzag', 'kite', 'boss', 'static'];
-      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern'];
+      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern', 'zone', 'leap', 'cover', 'shell', 'bubble', 'link'];
       const kinds = ['arrow', 'bone', 'feather', 'orb', 'shard'];
       for (const d of ENEMIES) {
         const id = d.id;
@@ -1321,6 +1325,221 @@
       assert(n >= 60, n + ' Entfesselte');
       assert(med < 12, `Zeichnen ${med.toFixed(2)} ms`);
       return `${n} Entfesselte, Zeichnen ${med.toFixed(2)} ms (Median), bis ${windups} Warnungen gleichzeitig`;
+    });
+
+    // =================== 0.6 T3: eigene Turm-Gegner B1–B4, Bodenzonen (N1), Fessel (N2) ===================
+    const T3 = ENEMIES.filter((d) => d.tower);
+    const BANDS = { // 6d: Basis vor H(n) – [Leben], [Schaden], [Tempo]
+      swarm: [[20, 45], [7, 10], [160, 210]], melee: [[60, 180], [12, 22], [135, 160]], ranged: [[35, 75], [7, 14], [140, 175]],
+      tank: [[250, 400], [22, 28], [85, 100]], summoner: [[80, 120], null, null], support: [[60, 90], null, null],
+    };
+    const ZD = G.groundZoneData;
+    const PR = cfg.player.radius;
+    function t3Actions(d) { return [d.attack, ...(d.abilities || [])].filter(Boolean); }
+    function t3Zones(d) {
+      const out = [];
+      for (const a of t3Actions(d)) if (a.zone) out.push(a.zone);
+      if (d.trail) out.push(d.trail.zone);
+      return out;
+    }
+    function withRoom(list, fn) {
+      G.obstacles.setRoom(list, W, H, W / 2, H / 2);
+      try { return fn(); } finally { G.obstacles.clear(); }
+    }
+
+    test('T3: 17 eigene Gegner B1–B4 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
+      assert(T3.length === 17, T3.length + ' Turm-Gegner');
+      const per = {};
+      for (const d of T3) {
+        assert(/^B[1-4]$/.test(d.tower), d.id + ': Bereich ' + d.tower);
+        assert(BANDS[d.role], d.id + ': Rolle ' + d.role);
+        assert(d.name && !/^enemy\./.test(d.name), d.id + ': Name fehlt');
+        assert(d.visual && d.visual.shape && d.rewards, d.id + ': Aussehen/Belohnung');
+        per[d.tower] = (per[d.tower] || 0) + 1;
+      }
+      const zones = G.towerData ? G.towerData.zones || [] : [];
+      for (const z of zones.filter((x) => x.roster)) {
+        for (const r of z.roster) assert(G.enemies[r.id] && G.enemies[r.id].tower, z.id + ': unbekannt ' + r.id);
+      }
+      return Object.entries(per).map(([k, v]) => k + ': ' + v).join(', ');
+    });
+
+    test('T3: Rollen-Bänder aus 6d eingehalten (Leben, Schaden, Tempo vor der Kurve)', () => {
+      for (const d of T3) {
+        const [hp, dmg, sp] = BANDS[d.role];
+        assert(d.hp >= hp[0] && d.hp <= hp[1], `${d.id}: Leben ${d.hp} außerhalb ${hp}`);
+        if (dmg) assert(d.damage >= dmg[0] && d.damage <= dmg[1], `${d.id}: Schaden ${d.damage} außerhalb ${dmg}`);
+        if (sp) assert(d.speed >= sp[0] && d.speed <= sp[1], `${d.id}: Tempo ${d.speed} außerhalb ${sp}`);
+      }
+      return T3.length + ' geprüft';
+    });
+
+    test('T3: Vorwarnzeiten ≥ 1 s (Fessel ≥ 0,6 s, Fessel ≤ 1,2 s) für Zonen, Sprung, Endschlag, Stromwand, Ansturm', () => {
+      let n = 0;
+      for (const d of T3) {
+        for (const z of t3Zones(d)) {
+          const root = z.effect && z.effect.root;
+          assert((z.warn || 0) >= (root ? ZD.zones.rootWarn : ZD.zones.minWarn), `${d.id}: Zonen-Warnung ${z.warn}`);
+          if (root) assert(root.duration <= ZD.root.maxDuration, `${d.id}: Fessel ${root.duration} s`);
+          n++;
+        }
+        for (const a of t3Actions(d)) {
+          if (a.type === 'leap') { assert(a.windup >= 1, `${d.id}: Sprung ${a.windup}`); n++; }
+          if (a.type === 'charge') { assert(a.windup >= 1, `${d.id}: Ansturm ${a.windup}`); n++; }
+          if (a.endBlast) { assert(a.endBlast.delay >= 1, `${d.id}: Endschlag ${a.endBlast.delay}`); n++; }
+          if (a.type === 'link') { assert(a.wall.delay >= 1, `${d.id}: Stromwand ${a.wall.delay}`); n++; }
+        }
+      }
+      // Die Systeme erzwingen die Mindestwarnung auch bei zu kurzen Vorlagen
+      const env = makeWorld();
+      const z1 = env.sys.zones.add({ shape: 'circle', radius: 20, warn: 0.2, active: 1 }, 100, 100, 100, 100, 10, 0);
+      const z2 = env.sys.zones.add({ shape: 'circle', radius: 20, warn: 0.1, active: 1, effect: { root: { duration: 9 } } }, 100, 100, 100, 100, 10, 0);
+      assert(z1.warn >= 1 && z2.warn >= 0.6, 'Mindestwarnung nicht erzwungen');
+      assert(ZD.root.maxDuration <= 1.2 && ZD.root.guard > 0, 'Fessel-Daten');
+      return n + ' Warnungen, langsamste Klasse ' + SLOWEST + ' px/s';
+    });
+
+    test('T3: Fluchtweg rechnerisch – langsamste Klasse kommt in (Warnung − 0,25 s Reaktion) aus jeder Fläche', () => {
+      const lines = [];
+      function need(id, what, warn, radius) {
+        const run = SLOWEST * (warn - 0.25);
+        assert(run >= radius + PR, `${id} ${what}: ${run.toFixed(0)} px < ${radius + PR} px`);
+        lines.push(`${what} ${Math.round(run)}/${radius + PR}`);
+      }
+      for (const d of T3) {
+        for (const z of t3Zones(d)) need(d.id, 'Zone', Math.max(z.warn, z.effect && z.effect.root ? ZD.zones.rootWarn : ZD.zones.minWarn), z.radius);
+        for (const a of t3Actions(d)) {
+          if (a.type === 'leap') need(d.id, 'Sprung', a.windup, a.radius);
+          if (a.endBlast) need(d.id, 'Endschlag', a.endBlast.delay, a.endBlast.radius);
+          if (a.strike) need(d.id, 'Einschlag', a.strike.windup, a.strike.radius);
+        }
+      }
+      return lines.length + ' Flächen geprüft';
+    });
+
+    test('T3: Bodenzonen-Pool ≤ 24 (Überzählige entfallen, keine Warnung ersetzt), ≤ 4 je Gegner, Aufräumen', () => {
+      const env = makeWorld('warrior', true);
+      const Z = env.sys.zones;
+      const tpl = { shape: 'circle', radius: 20, warn: 1, active: 2 };
+      for (let i = 0; i < 30; i++) Z.add(tpl, 100 + i * 10, 100, 0, 0, 10, 0);
+      assert(Z.active.length === ZD.zones.max && Z.dropped === 6, Z.active.length + ' aktiv, ' + Z.dropped + ' entfallen');
+      assert(Z.warnCount() === 24, 'Warnungen ' + Z.warnCount());
+      Z.clear();
+      const owner = {};
+      for (let i = 0; i < 8; i++) Z.add(tpl, 100, 100, 0, 0, 10, owner);
+      assert(Z.countOwner(owner) === ZD.zones.perOwner, 'je Gegner ' + Z.countOwner(owner));
+      // Feuerspinnen-Gewimmel: viele Gegner mit Zonen → nie über der Obergrenze
+      Z.clear();
+      const p = env.player;
+      let peak = 0;
+      for (let i = 0; i < 20; i++) env.sys.spawnEnemy(['fireSpider', 'flameWisp', 'magmaSnail', 'rootGrabber', 'thunderBull'][i % 5], p.x + 200 + (i % 5) * 30, p.y - 150 + i * 15, S1);
+      run(env, 15, () => { peak = Math.max(peak, Z.active.length); });
+      assert(peak <= ZD.zones.max, 'Spitze ' + peak);
+      env.sys.clear();
+      assert(Z.active.length === 0, 'clear räumt nicht auf');
+      return 'Spitze im Gewimmel ' + peak + ' Zonen';
+    });
+
+    test('T3: Fessel (N2) ≤ 1,2 s, nie nahtlos (Schutzzeit), nicht im Sprung-Schutz', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      assert(p.applyEffect ? (p.applyEffect({ root: { duration: 5 } }), true) : p.root(5), 'keine Fessel');
+      assert(p.rootTime > 0 && p.rootTime <= ZD.root.maxDuration, 'Dauer ' + p.rootTime);
+      assert(p.root(1) === false, 'Fessel nahtlos verlängert');
+      p.rootTime = 0;
+      assert(p.rootGuard > 0 && p.root(1) === false, 'keine Schutzzeit');
+      p.rootGuard = 0;
+      assert(p.root(1) === true, 'nach der Schutzzeit wieder möglich');
+      p.rootTime = p.rootGuard = 0;
+      p.movementLocked = true;
+      assert(p.root(1) === false, 'Fessel trotz Sprung/Rolle');
+      p.movementLocked = false;
+      // Zone mit Fessel trifft genau einmal beim Aktivwerden
+      p.rootTime = p.rootGuard = 0;
+      env.sys.zones.add(G.enemies.rootGrabber.abilities.find((a) => a.zone && a.zone.effect).zone, p.x, p.y, p.x, p.y, 10, 0);
+      run(env, 0.55);
+      assert(p.rootTime === 0, 'Fessel vor der Warnung');
+      run(env, 0.5);
+      assert(p.rootTime > 0, 'Fessel greift nicht');
+      return 'Dauer ' + ZD.root.maxDuration + ' s, Schutz ' + ZD.root.guard + ' s';
+    });
+
+    test('T3: Sprung und Auftauchen landen nie im Hindernis oder Graben', () => {
+      return withRoom([
+        { kind: 'pillar', block: 'solid', shape: 'circle', x: W / 2 + 300, y: H / 2, r: 60 },
+        { kind: 'lava', block: 'trench', shape: 'rect', x: W / 2, y: H / 2 + 300, w: 600, h: 120 },
+      ], () => {
+        const env = makeWorld('warrior', true);
+        const p = env.player;
+        let bad = 0, n = 0;
+        for (const id of ['fireSpider', 'burrowWorm']) {
+          const a = G.enemies[id].abilities.find((x) => x.type === 'leap');
+          for (let i = 0; i < 60; i++) {
+            const e = env.sys.spawnEnemy(id, p.x - 250, p.y - 200, S1);
+            e.action = a; e.state = 'leap'; e.stateTime = 0;
+            e.leapX0 = e.x; e.leapY0 = e.y;
+            // Ziel absichtlich mitten in die Säule bzw. den Lavagraben
+            e.aimX = i % 2 ? W / 2 + 300 + (i % 7) * 5 : W / 2 - 250 + i * 8;
+            e.aimY = i % 2 ? H / 2 + (i % 5) * 6 : H / 2 + 300;
+            env.sys.update(DT);
+            n++;
+            if (G.obstacles.overlaps(e.x, e.y, e.radius - 0.5)) bad++;
+            e.alive = false;
+            env.sys.update(DT);
+          }
+        }
+        assert(bad === 0, bad + ' von ' + n + ' Landungen im Hindernis/Graben');
+        return n + ' Landungen frei';
+      });
+    });
+
+    test('T3: Gegner werden nie über einen Graben geschoben (zurück zur letzten freien Stelle)', () => {
+      return withRoom([{ kind: 'lava', block: 'trench', shape: 'rect', x: W / 2, y: H / 2 + 200, w: 1200, h: 80 }], () => {
+        assert(G.obstacles.crossesTrench(W / 2, H / 2 + 100, W / 2, H / 2 + 300), 'crossesTrench erkennt Graben nicht');
+        assert(!G.obstacles.crossesTrench(W / 2, H / 2 + 100, W / 2 + 200, H / 2 + 100), 'crossesTrench ohne Graben');
+        const env = makeWorld('warrior', true);
+        const e = env.sys.spawnEnemy('surfSpirit', W / 2, H / 2 + 120, S1);
+        env.sys.update(DT);
+        const x0 = e._obsX, y0 = e._obsY;
+        e.x = W / 2; e.y = H / 2 + 290; // z. B. durch Rückstoß/Schieben auf die andere Seite
+        env.sys._keepOffTrench();
+        assert(e.x === x0 && e.y === y0, 'durch den Graben geschlüpft: ' + e.y.toFixed(0));
+        e.jumped = true; e.x = W / 2; e.y = H / 2 + 290; // echter Sprung ist erlaubt
+        env.sys._keepOffTrench();
+        assert(e.y > H / 2 + 280, 'Sprung zurückgesetzt');
+        return 'Rettungen ' + env.sys.trenchSaves;
+      });
+    });
+
+    test('T3: Deckungsblöcke ≤ 6, nie auf dem Spieler, verschwinden nach Ablauf', () => {
+      return withRoom([{ kind: 'pillar', block: 'solid', shape: 'circle', x: 200, y: 200, r: 30 }], () => {
+        const env = makeWorld('warrior', true);
+        const p = env.player;
+        assert(!env.sys.placeCover('slag', p.x + 10, p.y), 'Block auf dem Spieler');
+        let set = 0;
+        for (let i = 0; i < 12; i++) if (env.sys.placeCover(i % 2 ? 'slag' : 'stone', p.x - 600 + i * 100, p.y - 300, 1)) set++;
+        assert(set === ZD.cover.max && env.sys.covers.length === ZD.cover.max, set + ' gesetzt');
+        run(env, 1.2);
+        assert(env.sys.covers.length === 0, 'Blöcke bleiben');
+        assert(G.obstacles.overlaps(200, 200, 5), 'festes Hindernis mit entfernt');
+        return set + ' Blöcke';
+      });
+    });
+
+    test('T3: höchstens 2 Sirenen-Sogkegel gleichzeitig (Lesbarkeit im Gewimmel)', () => {
+      const env = withHazards(makeWorld('warrior', true));
+      const p = env.player;
+      const a = G.enemies.siren.abilities.find((x) => x.type === 'vortex');
+      for (let i = 0; i < 10; i++) env.sys.spawnEnemy('siren', p.x + Math.cos(i * 0.63) * 250, p.y + Math.sin(i * 0.63) * 250, S1);
+      let peak = 0, seen = 0;
+      runH(env, 20, () => {
+        let n = 0;
+        for (const e of env.sys.enemies) if (e.alive && e.action === a && (e.state === 'windup' || e.state === 'channel')) n++;
+        peak = Math.max(peak, n); if (n) seen++;
+      });
+      assert(seen > 0, 'Sog nie benutzt');
+      assert(peak <= a.maxActive, 'gleichzeitig ' + peak);
+      return 'Spitze ' + peak;
     });
 
     const passed = results.filter((r) => r.ok).length;

@@ -108,5 +108,10 @@
     for (const el of (root || document).querySelectorAll('[data-platform]')) {
       el.classList.toggle('hidden', el.dataset.platform !== G.platform);
     }
+    // Verknüpfungen-Knopf nur, wenn der Hauptprozess es erlaubt (Testbau/ungepackt: aus). Ältere Hauptprozesse ohne allowed: wie bisher.
+    const sc = bridge && bridge.shortcuts;
+    if (sc && typeof sc.allowed === 'function' && !sc.allowed()) {
+      for (const el of (root || document).querySelectorAll('[data-action="create-shortcuts"]')) el.classList.add('hidden');
+    }
   };
 })();

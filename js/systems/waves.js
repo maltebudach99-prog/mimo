@@ -166,7 +166,7 @@
         candidates = pool.filter((d) => d.spawn.minWave <= eff);
         if (candidates.length === 0) candidates = pool.slice().sort((a, b) => a.spawn.threat - b.spawn.threat).slice(0, 2);
       } else {
-        candidates = Object.values(G.enemies).filter((d) => d.spawn && d.spawn.threat && d.spawn.minWave <= wave);
+        candidates = Object.values(G.enemies).filter((d) => d.spawn && d.spawn.threat && d.spawn.minWave <= wave && !d.tower); // Turm-Gegner (0.6 T3) nur im Turm
       }
       return { boss, miniboss, enemies: this.composeFrom(budget, candidates, 0, null) };
     }

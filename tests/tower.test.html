@@ -571,7 +571,8 @@
       for (const z of G.towerData.zones) {
         const b = z.borrowed;
         assert(b.until && G.worldData.byId[b.arena] && G.enemies[b.boss].category === 'boss' && G.enemies[b.miniboss].category === 'miniboss', z.id);
-        for (const id of b.enemies.concat(b.elites)) assert(G.enemies[id] && G.enemies[id].spawn && G.enemies[id].spawn.threat, z.id + ': ' + id);
+        const own = z.roster ? z.roster.map((r) => r.id) : b.enemies; // eigene Gegner seit T3 Teil 1 (B1–B4), sonst geliehen
+        for (const id of own.concat(b.elites)) assert(G.enemies[id] && G.enemies[id].spawn && G.enemies[id].spawn.threat, z.id + ': ' + id);
         assert(typeof z.name === 'string' && z.name.length > 3 && !z.name.includes('tower.'), 'Name ' + z.id);
       }
       for (const n of [1, 5, 9, 10, 15, 40, 55, 99, 100, 101]) {
@@ -804,7 +805,8 @@
         const plan = g.waves.floorPlan;
         let guard = 0;
         while (g.enemySystem.aliveCount() < 40 && guard++ < 200) {
-          const id = plan.zone.borrowed.enemies[guard % plan.zone.borrowed.enemies.length];
+          const ids = plan.zone.roster ? plan.zone.roster.map((r) => r.id) : plan.zone.borrowed.enemies;
+          const id = ids[guard % ids.length];
           if (!g.enemySystem.canSpawnMore()) break;
           g.enemySystem.spawnEnemy(id, g.player.x + Math.cos(guard) * 350, g.player.y + Math.sin(guard) * 250, plan.scaling);
         }

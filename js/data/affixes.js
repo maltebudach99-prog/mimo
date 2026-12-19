@@ -59,9 +59,13 @@
       heal: { symbol: 'heal', weight: 1, heal: { radius: 150, every: 2.5, frac: 0.08, maxTargets: 6 } },
     },
     // Grammatisches Geschlecht der Gegnernamen für „Entfesselter/Entfesselte/Entfesseltes …“ (fehlend = m)
-    // Aktuell gibt es keinen Gegner mit sächlichem Namen.
+    // Sächlich: nur das Spinnenjunge.
     gender: {
       f: [
+        'fireSpider', // Feuerspinne
+        'magmaSnail', // Magmaschnecke
+        'siren', // Sirene
+        'sparkChain', // Funkenkette
         'giantRat', // Pestratte
         'bloodBat', // Blutfledermaus
         'poisonSpider', // Giftspinne
@@ -69,7 +73,7 @@
         'frostWitch', // Frosthexe
         'stormHarpy', // Sturmharpyie
       ],
-      n: [],
+      n: ['spiderling'], // Spinnenjunges
     },
   });
 })();

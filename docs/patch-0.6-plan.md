@@ -1536,6 +1536,99 @@ Ergebnis (DryRun-Proben, gepackter Test), Pfad der Schlüsseldatei für die USB-
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+### Etappe A Teil 2b – fertig (3e1291a, 19.12.2026)
+Gut (314/314, alle DryRun-/Testbau-Fälle grün, %APPDATA%\MIMO unverändert). Panne: Testbau hat die Verknüpfungen „MIMO“ (Desktop + Startmenü)
+überschrieben, wurden gelöscht; auf C: gibt es keine echte MIMO.exe → Nutzer lädt 0.5.1 neu (download.html), Spielstand liegt unberührt in
+%APPDATA%\MIMO. Für **T3 Punkt 0** (bzw. spätestens vor F) vormerken: (1) **Ersatzschlüssel** – zweiter öffentlicher Schlüssel in main.js,
+privater nur auf USB (muss in 0.6 drin sein, sonst später nicht nachrüstbar ohne volles ZIP); (2) Datenschutz Z. 127 f.: lit. f bleibt, aber
+„nur mit deiner Zustimmung“ → „nur, wenn du ‚Updates laden‘ gewählt hast“ (sonst klingt es nach Einwilligung lit. a); (3) Testbau: Knopf
+„Verknüpfungen anlegen“ ausblenden; (4) art-director Kann: Statuszeile kontrastreicher, Chips bündig; (5) npm audit 13 beim Release ansehen.
+
+**SAC-Test Testbau (20.12.2026, vom Berater per Computer-Steuerung durchgeführt, Nutzer sah zu): bestanden.** SAC an (Richtlinie 1),
+MIMO.exe startete beim ersten Mal, 0 CodeIntegrity-Sperren. Frage „Updates automatisch laden?“ → Ja → „Update bereit“ → Neustart → läuft aus
+Spiel\0.6.1, Patchnotes öffneten sich selbst („Du spielst Version 0.6.1“), Titel zeigt 0.6.1, „Vorige Version starten“ vorhanden (unten in den
+Einstellungen), Spiel startet (Magier, Welle 1). Falsche Signatur → „Update fehlgeschlagen – Datei beschädigt und verworfen“, nichts eingebaut.
+Fund für T3 Punkt 0: (6) die Meldung unten rechts „Update 0.6.1 wird geladen …“ bleibt stehen, nachdem „Update bereit“ bzw.
+„Update fehlgeschlagen“ erschienen ist – soll verschwinden. Aufgeräumt bis auf C:\MIMO-Testbau (Löschen wurde blockiert → Nutzer löscht selbst).
+
+## Prompt Etappe T3 Teil 1 – eigene Gegner B1–B4 (+ Punkt 0 Kleinkram)
+
+Schnitt laut turm.md 6e: T3 Teil 1 = B1–B4 (N1 Bodenzone, N2 Fessel), Teil 2 = B5–B7, Teil 3 = B8–B10. B1 nach den Ideen des Nutzers
+(Lavagolem, Flammengeist, Magmaschnecke, Feuerspinne) statt der Arbeitstitel; Rollenregel „1 Schwarm/Beschwörer“ über Spinnenjunge.
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/patch-0.6-plan.md die Abschnitte „Etappe A Teil 2b – fertig“ (inkl. SAC-Test)
+und „Messung 4b fertig“, in docs/turm.md 6d (ganz), 6b (nur Gegner-Zusammenstellung/Elite/Mini-Boss) und 6j. Gezielt: js/data/tower.js
+(zones, geliehene Gegner), js/data/enemies.js bzw. Gegner-Daten, js/systems/enemies.js (Muster/Bausteine), js/entities/enemyVisuals.js,
+js/entities/drawKit.js, js/data/artStyle.js, docs/technik.md Abschnitt 3 (Gegner) und 9 (Formen-Bilder).
+
+Nutzer (20.12.2026): Etappe A abgenommen (SAC-Test Testbau bestanden). Jetzt T3 Teil 1 = eigene Gegner für B1–B4 (Ebenen 1–40).
+
+0. Kleinkram vorweg (eigener Abschnitt im Bericht):
+   a) Ersatzschlüssel: zweites Ed25519-Paar; öffentlicher Teil zusätzlich in desktop/main.js (Updates mit einem der beiden Schlüssel gültig),
+      privater Teil nach C:\Users\malte\MIMO-Schluessel\mimo-update-ersatz-privat.pem – ich verschiebe ihn danach auf den USB-Stick und lösche
+      ihn vom PC. publish.ps1 signiert weiter nur mit dem Hauptschlüssel; Prüfung „privater Schlüssel passt“ gegen die Liste. Doku technik.md 10
+      (was tun bei Verlust des Hauptschlüssels). Test updater: Paket mit Ersatzschlüssel gültig, mit fremdem ungültig.
+   b) Update-Meldung unten rechts („Update 0.6.1 wird geladen …“) verschwindet, sobald „Update bereit“ oder „Update fehlgeschlagen“ erscheint
+      (im SAC-Test blieb sie stehen).
+   c) Testbau: Knopf „Verknüpfungen … anlegen“ ausblenden. Einstellungen: Statuszeile kontrastreicher, Chips bündig zur Häkchen-Spalte (art-director).
+   d) datenschutz.html Punkt 7, Absatz Updates: „der Download der Pakete erfolgt nur mit deiner Zustimmung“ → „… nur, wenn du ‚Updates laden‘
+      gewählt hast“ (Rechtsgrundlage bleibt lit. f, sonst klingt es nach Einwilligung).
+   e) Räume: Verdeckung zahnradring (Krieger 6,2 s) und kontrollraum (5,5–5,9 s) knapp unter 5 s senken (z. B. Zahnradblock kleiner);
+      bruchstueckringe: Gegner „schlüpfen durch“ – prüfen, ob das der Notfall-Durchlass nach Einklemmen ist; über Abgrund/Graben darf er nie
+      greifen (dann lieber zurück zur letzten freien Stelle); Begleiter des Bestienmeisters > 650 px entfernt → an den Spieler binden (Leine).
+1. Gemeinsame Bausteine N1 Bodenzone (gepoolt, ≤ 24, Warnung → aktiv → verblassen, Schaden/Slow, nie über Warnungen gezeichnet) und
+   N2 Fessel (≤ 1,2 s, nie nahtlos, sichtbare Vorwarnung) – je EINMAL bauen, als Daten-Bausteine nutzbar (auch für T4-Bosse).
+   Gegner kennen das Hindernis-System: Deckung, Umwege, Fernkämpfer schießen nur mit Sicht (vorhanden), Sprung-/Grabgegner landen nie in
+   Hindernis/Graben.
+2. 16 Gegner nach turm.md 6d, Werte als Faktoren auf die Kurve (Rollen-Bänder einhalten):
+   - B1 Feuer nach den Ideen des Nutzers (6d „Ideen für T3“): Lavagolem (Tank, kriecht, hinterlässt Schlackeblöcke als Deckung – über das
+     Hindernis-System, begrenzt und gepoolt, verschwinden nach Zeit; rammt), Flammengeist (Fernkampf, schwebt, Seitensprung, Funkenreihen),
+     Magmaschnecke (langsam, Lavaspur als N1, Schale = Deckung), Feuerspinne (Sprung mit Landeschatten, Glutnetz aus Linien; legt 2–3
+     Spinnenjunge = Schwarm-Rolle). Basalt/Magenta, Orange nur für Lava/Spur/Warnung.
+   - B2 Wasser, B3 Erde, B4 Blitz laut Tabelle 6d (Namen = Arbeitstitel; redakteur schlägt endgültige Namen vor, Schema Motiv + Rolle).
+   - Je Bereich die Elite-Fassung bzw. den Mini-Boss so, wie 6b es vorsieht (falls dort festgelegt; sonst melden statt erfinden).
+   - Die geliehenen Gegner in js/data/tower.js zones für B1–B4 ersetzen; B5–B10 bleiben geliehen.
+3. Aussehen per Code in Draufsicht nach Stilblatt (Silhouette in 1:1 unterscheidbar, Rolle auf einen Blick: Tank groß/schwer, Schwarm klein,
+   Fernkampf mit Waffe/Leuchten), Formen-Bilder-Cache nutzen (technik.md 9), Tod/Treffer wie bisher. Warnungen in der gemeinsamen Warnform
+   (drawKit), auch über Lava lesbar (overTrench).
+4. Fairness: jede Vorwarnung ≥ 1 s (Fessel ≥ 0,6 s Ankündigung), Fluchtweg rechnerisch geprüft, Bodenzonen-Obergrenze im Gewimmel.
+   tests/enemies.test.html erweitern (Daten vollständig, Rollen-Bänder, Vorwarnzeiten, Pool-Obergrenzen, nichts landet im Hindernis).
+5. Mess-Bot 6 Klassen über Ebenen 1–40 (Profil „direkt nach Aeryx“ und Voll-MIMO): Tode je Ebene, Zeit je Ebene, wer stirbt woran
+   (Schadensquelle je Gegnerart), Vergleich mit den geliehenen Gegnern (probe-t4a/t4b). balance-analyst bewertet; Werte nur innerhalb der
+   Bänder anpassen, Kurve nicht anfassen (T7).
+6. Leistung: B1–B4 mit 40 eigenen Gegnern + max. Bodenzonen, Median/getrimmtes Mittel/längstes Bild, Vorbacken der Formen-Bilder
+   (0× im ersten Bild). Discord/League/Epic vorher schließen lassen (frag mich).
+7. Bilder nach Ausgaben/turm-t3/: Kontaktbogen je Bereich (alle 4 Gegner 1:1 + Kampfszene 16:9 ≥ 960×540), Warnungen über Lava, Fessel,
+   Spinnenjunge im Gewimmel. Selbst ansehen, bevor du berichtest.
+
+Tests: enemies, tower, obstacles, worlds, polish, game, patchnotes, updater (+ save, release, falls Daten gespeichert werden). Speicherformat
+bleibt 21 (speicher-waechter bestätigt; nichts Neues speichern).
+
+Nicht in Teil 1: B5–B10 (Teil 2/3), eigene Bosse (T4), Loot/Siegel/Shop (T5/T6).
+
+Team:
+- Hauptsitzung (Projektleitung): Bausteine N1/N2, Gegnerlogik, Punkt 0, Messung, Zusammenfassung, Commit.
+- daten-designer: Gegner-Datenobjekte B1–B4 (Werte, Muster, Zusammenstellung je Ebene).
+- art-director: Aussehen je Gegner vor dem Bau (Skizze/Beschreibung), danach Kontaktbögen; Muss-Funde beheben.
+- boss-designer: Elite/Mini-Boss je Bereich – passt die Mechanik zum späteren Boss (Pyrkarun, Merduun, Torgrund, Voltharr)? Nur Vorschläge.
+- balance-analyst: Bot-Auswertung, Rollen-Bänder, Fairness-Rechnung (Fluchtwege).
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation im Loop, kein DOM im Loop), Ersatzschlüssel/updater (Sicherheit).
+- speicher-waechter: bestätigt Format 21 / nichts Neues gespeichert.
+- redakteur: Gegnernamen (Vorschläge), Patchnotes „Neu“ wortgleich CHANGELOG.md + patchnotes.js, Datenschutz-Satz.
+- tester: -Only enemies,tower,obstacles,worlds,polish,game,patchnotes,updater.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie %APPDATA%\MIMO. Test-Spielstand Platz 3 nicht überschreiben. Der private
+Ersatzschlüssel nie ins Projekt, nie nach Ausgaben/, nie in einen Commit. Kein Release, kein Tag.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T3 Teil 1: eigene Gegner Feuer, Wasser, Erde, Blitz; Ersatzschlüssel",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest Ebenen 1–40, dann T3 Teil 2 = B5–B7). Bericht: Tabelle Fall → erwartet →
+Ergebnis, Gegnerliste mit Werten, Bot- und Leistungswerte, Bildpfade, Namensvorschläge zur Entscheidung, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Prompt Etappe T2 Teil 4b – Messung nachholen + Aufräumen
 
 ```

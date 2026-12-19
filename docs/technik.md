@@ -117,6 +117,23 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   - `G.obstacles.pose(k, x, y, ang)` + `commit()`: viele Teile bewegen, das Raster nur einmal neu bauen.
   - Deko `gear` dreht sich (steht bei „Effekte reduzieren“); Ereignisse steam/glimmer; neue Terrain-Arten console, cog; Klang hiss.
   - Regel B9: Sind die Kolbenreihen A+B+C ausgefahren, gibt es höchstens einen Querkolben (sonst abgeschlossene Tasche).
+- **Eigene Turm-Gegner (0.6 T3 Teil 1, B1–B4):** Gegner mit `tower: 'B1'…` und `role` (swarm, melee, ranged, tank, summoner, support)
+  in `js/data/enemies.js`; Basiswerte in den Rollen-Bändern aus docs/turm.md 6d (Test `enemies`), die Kurve H(n)/D(n) kommt über
+  `hpMult`/`damageMult`. Normale Wellen schließen `d.tower` aus. Bereiche nennen sie in `js/data/tower.js` `zones[].roster`
+  ([{ id, from }], from = erste lokale Ebene) und `mix` ({ id, floors, weight }); `tower.rosterAt(zone, n)` baut daraus die Kandidaten
+  für `planFloor`. Eliten/Mini-Bosse/Bosse bleiben bis T4 in `borrowed`.
+  - **N1 Bodenzonen** (`js/data/groundZones.js` + `js/systems/groundZones.js`, `enemySystem.zones`): Pool ≤ 24 (voll → neue Zone
+    entfällt, `dropped` zählt), ≤ 4 je Gegner (`perOwner`), Warnung ≥ 1 s (Fessel ≥ 0,6 s, erzwungen in `add`) → aktiv → verblassen.
+    Vorlage an der Aktion `zone` (Layouts point, row, web, beam + bounce) oder `trail` (Spur). `dps`/`hit` = Anteil des Gegnerschadens,
+    `effect` { slow } | { root }. Flächen zeichnet `renderZones` unter allen Warnungen, Warnungen in der gemeinsamen Warnform.
+  - **N2 Fessel** (`player.root(d)`): ≤ `root.maxDuration` 1,2 s, danach Schutzzeit `guard` (nie nahtlos), nicht bei Sprung/Rolle;
+    Laufen gesperrt, Fähigkeiten gehen.
+  - **Neue Aktionen** (`enemyAI`): `zone`, `leap` (Zustand `leap`, Landepunkt per `freeSpot` beim Ausholen und erneut beim Landen;
+    air 0 = Auftauchen), `cover` (Deckungsblock über `enemySystem.placeCover`: ≤ 6, nie auf Spieler/Gegner/Hindernis, verschwindet
+    nach life), `shell` (Schale, `shellFactor`), `bubble` (Blasenschild für Nachbarn), `link` (Stromwand zwischen zwei Gegnern über
+    `hazards.wall`), `blink mode 'side'`, `vortex cone`, `charge pushSide/endBlast`; Tempo-Aura `def.aura`.
+  - Gräben: `enemySystem._keepOffTrench` setzt Gegner, die in einem Takt über einen Graben geschoben würden, auf die letzte freie Stelle
+    zurück (außer Sprung/Blinzeln, `e.jumped`); `G.obstacles.crossesTrench`.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.
@@ -400,6 +417,16 @@ höhere Nummer nachschieben, nie eine ältere Nummer neu veröffentlichen (Einze
   Spieldaten-Updates mehr für installierte Versionen; dann nur noch volles ZIP-Release mit neuem öffentlichem Schlüssel in main.js (Spieler
   laden es von der Download-Seite). Gelangt er in fremde Hände: sofort neuer Schlüssel + volles ZIP-Release; zusammen mit einem übernommenen
   GitHub-Konto könnte sonst Spielcode verteilt werden. Test-Schlüssel nie in main.js; `updater.TEST_PUBLIC_KEYS` sperrt den 2a-Test-Schlüssel.
+- **Ersatzschlüssel (seit 0.6 T3 Teil 1, 19.12.2026):** zweiter Eintrag in `PUBLIC_KEYS` (`U3Fme62q…`); ein Paket ist gültig, wenn es mit
+  EINEM der beiden Schlüssel signiert ist (`verifySignature` prüft die Liste). Privater Teil `mimo-update-ersatz-privat.pem` liegt **nur auf dem
+  USB-Stick** des Nutzers (nicht auf dem PC, nie im Projekt, nie in `Ausgaben/`). `publish.ps1` signiert immer mit dem Hauptschlüssel
+  (`$signKeyFile`); die Prüfung „privater Schlüssel passt“ (`spieldaten-paket.js schluessel`) akzeptiert jeden Eintrag der Liste.
+  **Hauptschlüssel verloren:** (1) Ersatz-PEM vom USB-Stick nach `%USERPROFILE%\MIMO-Schluessel\mimo-update-privat.pem` kopieren (der Name ist
+  fest in `publish.ps1`); (2) Probebau `-DesktopRelease -Tag vX.Y -DryRun -LocalBuild` – die Schlüsselprüfung meldet den Ersatz-Eintrag;
+  (3) normales Release: alle installierten Versionen ab 0.6 nehmen das Paket an. (4) Im **selben** Release einen neuen Ersatzschlüssel
+  erzeugen und in `main.js` eintragen (der verlorene Hauptschlüssel bleibt drin, bis ein volles ZIP-Release ihn entfernt) – sonst gibt es
+  beim nächsten Verlust keinen Rückweg. **Hauptschlüssel in fremden Händen:** Ersatz hilft nicht (der fremde Schlüssel bleibt gültig) →
+  volles ZIP-Release, in dem der kompromittierte Schlüssel aus `PUBLIC_KEYS` entfernt ist. Test: `updater.node.js` „Ersatzschlüssel: …“.
 - **`G.MIN_DESKTOP`** (`js/data/config.js`, heute `0.6.0`) = Hauptprozess, den die Spieldateien brauchen → `minDesktop` im Paket. Nur erhöhen,
   wenn main.js/preload.js/updater.js sich ändern müssen (dann bekommen ältere Desktop-Versionen nur den Hinweis).
 - **`desktop/spieldaten-paket.js`** (nicht in „files“): `bauen` (extraResources → ZIP mit eigenem Schreiber, `/`, spieldaten.json zuerst, sonst

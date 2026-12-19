@@ -1,8 +1,24 @@
-# Übergabe – Stand 19.12.2026 (0.6 Etappe A Teil 2b abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 19.12.2026 (0.6 Etappe T3 Teil 1 abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T3 Teil 1 – 19.12.2026 (Commit „0.6 Etappe T3 Teil 1: eigene Gegner Feuer, Wasser, Erde, Blitz; Ersatzschlüssel“)
+- Gebaut (Details `docs/technik.md` Abschnitt 3 „Eigene Turm-Gegner“ und 10 „Ersatzschlüssel“): 17 eigene Gegner B1–B4 (`tower: 'B1'…`,
+  `role`), `zones[].roster`/`mix` in tower.js + `tower.rosterAt`; N1 Bodenzonen (`js/data/groundZones.js`, `js/systems/groundZones.js`,
+  Pool ≤ 24), N2 Fessel (`player.root`, ≤ 1,2 s + Schutzzeit), Aktionen zone/leap/cover/shell/bubble/link, Sog-Kegel `maxActive` 2,
+  Deckungsblöcke ≤ 6, Tempo-Aura, Lavaspur; `_keepOffTrench` (Gegner nie über Gräben), Bestienzähmer-Leine 650 px, Zahnblöcke und
+  Kontrollraum-Pulte kleiner. Punkt 0: Ersatzschlüssel (2. Eintrag PUBLIC_KEYS; privat `%USERPROFILE%\MIMO-Schluessel\mimo-update-ersatz-privat.pem`
+  → Nutzer verschiebt auf USB), Update-Meldung verschwindet, Testbau ohne „Verknüpfungen“, Statuszeile/Chips, Datenschutz-Satz.
+- Eliten/Mini-Bosse/Bosse B1–B4 weiter geliehen (6b legt nichts fest); Vorschläge des boss-designers für T4 im Bericht.
+- Tests: 370/370 (enemies 72 inkl. T3-Tests, tower, obstacles, worlds, polish, game, patchnotes, save, release, allies, abilities),
+  updater 159/159. Speicherformat bleibt 21 (speicher-waechter).
+- Messung: Turm-Bot `Ausgaben/messung/bot-0.6/tb3.js` + `runt3.ps1` (Spielkopie g-t3, Ausgabe out-t3, vorher out-t3-v1), Bilder
+  `Ausgaben/turm-t3/` (Skript t3e-gen.js), Verdeckung `Ausgaben/turm-t2/probe-t3e-verdeckung2.txt`.
+- Offen: Leistungsmessung (Punkt 6) – erst nach Rückfrage (Discord/League/Epic geschlossen?); art-director „sollte“ (Lavagolem/Erdwächter
+  Silhouette, B4-Körper heller, Warnung über Lava dunkler Saum prüfen); Kontrollraum-Verdeckung Waldläufer 5,2 s; Namen (redakteur-Vorschläge).
+- **Nächster Schritt:** Spieltest Ebenen 1–40 durch den Nutzer, dann **T3 Teil 2 = B5–B7**.
 
 ## 0.6 Etappe A Teil 2b – 19.12.2026 (Commit „0.6 Etappe A Teil 2b: Release-Weg für Spieldaten-Updates, Schlüssel, Datenschutz“)
 - Gebaut (Details `docs/technik.md` Abschnitt 10 „Stand 2b“): echter Ed25519-Schlüssel (`main.js` PUBLIC_KEYS; privat nur

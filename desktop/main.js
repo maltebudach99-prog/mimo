@@ -46,7 +46,8 @@ const SHORTCUT_NAME = 'MIMO';
 // publish.ps1 signiert damit und prüft vor jedem Bau, dass er zu genau diesem Eintrag passt. Test-Schlüssel nie hier eintragen –
 // die gibt es nur über die Testbau-Datei (unten), die publish.ps1 in keinem Bau duldet.
 const PUBLIC_KEYS = Object.freeze([
-  'Enc7TPDDfYVors5pnbCFrvqg/Iwf+uIiDpVS/wLRfeE=', // MIMO-Update-Schlüssel 1 (19.12.2026)
+  'Enc7TPDDfYVors5pnbCFrvqg/Iwf+uIiDpVS/wLRfeE=', // MIMO-Update-Schlüssel 1 (19.12.2026) – Hauptschlüssel, publish.ps1 signiert damit
+  'U3Fme62qYiit3DQy0fWAEJh+J8hvYY/58bBAAOZUObk=', // Ersatzschlüssel (19.12.2026) – privater Teil nur offline (USB), nur bei Verlust von 1
 ]);
 const DISTRIBUTION_FILE = 'vertrieb.json'; // resources/app/vertrieb.json { "kanal": "zip" | "steam" }
 
@@ -367,9 +368,13 @@ ipcMain.on('mimo:fullscreen', (event) => {
 ipcMain.on('mimo:shortcuts-ask', (event) => {
   event.returnValue = fromGame(event) && app.isPackaged && !TESTBAU && process.platform === 'win32' && !readSetup().shortcutsAsked;
 });
+// Knopf „Verknüpfungen anlegen“ in den Einstellungen: nur in der echten entpackten Fassung (nie im Testbau, seit 0.6 T3)
+ipcMain.on('mimo:shortcuts-allowed', (event) => {
+  event.returnValue = fromGame(event) && app.isPackaged && !TESTBAU && process.platform === 'win32';
+});
 ipcMain.on('mimo:shortcuts-create', (event) => {
   let ok = false;
-  try { ok = fromGame(event) && createShortcuts(); } catch (err) { ok = false; }
+  try { ok = fromGame(event) && app.isPackaged && !TESTBAU && createShortcuts(); } catch (err) { ok = false; }
   event.returnValue = ok;
 });
 ipcMain.on('mimo:shortcuts-decline', (event) => { if (fromGame(event)) writeSetup({ shortcutsAsked: true, shortcuts: false }); });

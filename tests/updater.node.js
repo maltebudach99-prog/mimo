@@ -509,7 +509,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   {
     const P = require('../desktop/spieldaten-paket.js');
     const realMain = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.js'), 'utf8');
-    check('main.js: genau ein gültiger öffentlicher Schlüssel, kein Test-Marker', () => U.publicKeysInMain(realMain).length === 1);
+    check('main.js: genau zwei gültige öffentliche Schlüssel (Haupt + Ersatz, seit T3), kein Test-Marker', () => U.publicKeysInMain(realMain).length === 2);
     check('main.js: kein Testbau-Schlüssel aus 2a mehr', () => !realMain.includes('IOVhTxfoCBqjKADPiYHHcOrj5swYMOpbAtUJHbupeTs='));
     const marker = ['MIMO', 'TESTSCHLUESSEL'].join('-');
     check('Prüfer lehnt bekannten Test-Schlüssel ab (auch ohne Marker)', () => throws(() => U.publicKeysInMain(`const PUBLIC_KEYS = Object.freeze([\n  '${U.TEST_PUBLIC_KEYS[0]}',\n]);`), /Test-Schlüssel/));
@@ -547,6 +547,21 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     check('Rundlauf: falsche Version → abgelehnt', () => throws(() => U.verifyRelease(path.join(out1, U.ZIP_NAME), path.join(out1, U.SHA_NAME), '0.6.2', mainP), /Signatur/));
     check('Rundlauf: verändertes ZIP → abgelehnt', () => { const z = path.join(ROOT, 'veraendert.zip'); const b = fs.readFileSync(path.join(out1, U.ZIP_NAME)); b[b.length - 30] ^= 1; fs.writeFileSync(z, b); return throws(() => U.verifyRelease(z, path.join(out1, U.SHA_NAME), '0.6.1', mainP)); });
     check('Rundlauf: anderer öffentlicher Schlüssel in main.js → abgelehnt', () => { const m2 = path.join(ROOT, 'main-fremd.js'); fs.writeFileSync(m2, `const PUBLIC_KEYS = Object.freeze([ '${pubB64(keyB)}' ]);`); return throws(() => U.verifyRelease(path.join(out1, U.ZIP_NAME), path.join(out1, U.SHA_NAME), '0.6.1', m2), /Signatur/); });
+    // Ersatzschlüssel (T3 Punkt 0a): main.js mit Haupt- UND Ersatzschlüssel; ein Paket mit dem Ersatzschlüssel ist gültig,
+    // eines mit einem fremden Schlüssel nicht. Dazu: die echte desktop/main.js führt genau zwei gültige Schlüssel.
+    const keyE = crypto.generateKeyPairSync('ed25519');
+    const pemE = path.join(ROOT, 'ersatz-privat.pem');
+    fs.writeFileSync(pemE, keyE.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    const proj2 = path.join(ROOT, 'proj-ersatz');
+    fs.cpSync(proj, proj2, { recursive: true });
+    const main2 = path.join(proj2, 'desktop', 'main.js');
+    fs.writeFileSync(main2, `const PUBLIC_KEYS = Object.freeze([\n  '${pubB64(keyA)}', // Haupt\n  '${pubB64(keyE)}', // Ersatz\n]);\n`);
+    const outE = path.join(ROOT, 'paket-ersatz');
+    check('Ersatzschlüssel: Paket mit Ersatzschlüssel gebaut und gültig', () => { P.build(proj2, 'v0.6.1', pemE, outE, '0.6.1'); return U.verifyRelease(path.join(outE, U.ZIP_NAME), path.join(outE, U.SHA_NAME), '0.6.1', main2).ok === true; });
+    check('Ersatzschlüssel: Paket mit Hauptschlüssel weiter gültig', () => U.verifyRelease(path.join(out1, U.ZIP_NAME), path.join(out1, U.SHA_NAME), '0.6.1', main2).ok === true);
+    check('Ersatzschlüssel: fremder Schlüssel → Bau abgelehnt', () => throws(() => P.build(proj2, 'v0.6.1', pemB, path.join(ROOT, 'p-fremd'), '0.6.1'), /passt zu keinem/));
+    check('Ersatzschlüssel: Paket mit fremdem Schlüssel → Prüfung abgelehnt', () => { P.build(proj, 'v0.6.1', pem, path.join(ROOT, 'p-f2'), '0.6.1'); const sig = U.parseSignedSha(fs.readFileSync(path.join(ROOT, 'p-f2', U.SHA_NAME), 'utf8')); return !U.verifySignature(sig, U.publicKeysFrom([pubB64(keyE), pubB64(keyB)])); });
+    check('Ersatzschlüssel: echte desktop/main.js hat genau 2 gültige Schlüssel (Haupt + Ersatz)', () => { const k = U.publicKeysInMain(fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.js'), 'utf8')); return k.length === 2 && new Set(k).size === 2 && U.publicKeysFrom(k).length === 2; });
     const game = path.join(ROOT, 'game');
     for (const d of ['index.html', 'css', 'js', 'assets']) fs.cpSync(path.join(proj, d), path.join(game, d), { recursive: true });
     check('Vergleich Paket ↔ mitgelieferte Spieldateien: gleich', () => P.compare(path.join(out1, U.ZIP_NAME), game).files === 6);

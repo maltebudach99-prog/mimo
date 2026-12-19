@@ -23,6 +23,21 @@
 //   strikeLine    Blitzlinie durch das Ziel: strike { radius, windup, count (ungerade) }, lines: 2 = Kreuz
 //   explode       chain { count, range, heavy, strike }: Entladung springt auf die nächsten Gegner über
 //   melee         push: Stoß des Spielers in Pixeln, wenn der Treffer ankommt
+//   Turm 0.6 T3 (js/systems/enemyAI.js, js/systems/groundZones.js, js/data/groundZones.js):
+//   zone          Bodenzone: layout point | row (count, gap, rowAt 'target') | web (count Linien) | beam (Strahl, bounce { angle, length }),
+//                 spread, range, sight (nur mit Sicht), zone = Vorlage (ZONE_* unten, Format siehe groundZones.js)
+//   leap          Sprung: range, minRange, air (Flugzeit s), radius (Landeschaden), damageMult, burrow (Eingraben statt Flug)
+//   cover         Deckungsblock: block (Schlüssel in groundZones.js), at 'behind'|'front', offset, life, range
+//   shell         Panzer: duration, range, below (Anteil Leben, ab dem sie greift); shellFactor = Schaden × Faktor in der Schale
+//   bubble        Schutzblasen auf Verbündete: range, count, share (Schadensanteil), duration
+//   link          Verbindung zweier Gegner mit Stromwand: range, wall { delay, life, width, hitEvery, damage }
+//   blink         mode 'side' = seitlich ausweichen (distance, maxDist)
+//   vortex        zusätzlich cone (Grad): Sog nur im Kegel vor dem Gegner; maxActive = höchstens so viele Gegner gleichzeitig mit dieser Aktion (Lesbarkeit)
+//   charge        zusätzlich pushSide (seitlicher Stoß), endBlast { radius, delay, damageMult } (Schlag am Ende)
+//   trail         { every s, zone } Gegner hinterlässt Bodenzonen (perOwner begrenzt)
+//   aura          { radius, speed } Verbündete im Umkreis laufen schneller (Faktor)
+//   role          Rollen-Band (docs/turm.md 6d): swarm | melee | ranged | tank | support | summoner
+//   tower         Bereich der eigenen Turm-Gegner: B1 Feuer | B2 Wasser | B3 Erde | B4 Blitz
 //   Alle haben windup (Vorwarnzeit, in der der Angriff sichtbar angekündigt wird) und cooldown.
 //   effect: { poison: { dps, duration } } oder { slow: { factor, duration } }
 (function () {
@@ -44,7 +59,17 @@
     voidOrb: { kind: 'orb', speed: 240, radius: 8, color: '#c06bff' },
     stormFeather: { kind: 'feather', speed: 360, radius: 4, color: '#bfe4ff' },
     spark: { kind: 'orb', speed: 230, radius: 7, color: '#ffe98a' },
+    emberOrb: { kind: 'orb', speed: 210, radius: 8, color: '#d070b0' },
+    waterOrb: { kind: 'orb', speed: 230, radius: 7, color: '#5ad0c0' },
   };
+
+  // Bodenzonen-Vorlagen der Turm-Gegner (Format: js/data/groundZones.js)
+  const ZONE_EMBER = { shape: 'circle', radius: 26, warn: 1.0, active: 0.25, fade: 0.35, hit: 0.9, look: 'ember' };
+  const ZONE_LAVA = { shape: 'circle', radius: 24, warn: 1.0, active: 4.0, fade: 1.0, dps: 0.35, hitEvery: 0.5, look: 'lava', perOwner: 6 };
+  const ZONE_WEB = { shape: 'line', radius: 10, length: 220, warn: 1.0, active: 3.0, fade: 0.6, dps: 0.15, hitEvery: 0.5, effect: { slow: { factor: 0.55, duration: 0.8 } }, look: 'web' };
+  const ZONE_ROOT = { shape: 'circle', radius: 42, warn: 0.8, active: 0.2, fade: 0.4, hit: 0.5, effect: { root: { duration: 1.0 } }, look: 'root' };
+  const ZONE_ROCK = { shape: 'circle', radius: 30, warn: 1.0, active: 0.2, fade: 0.5, hit: 1.0, look: 'rock' };
+  const ZONE_BEAM = { shape: 'line', radius: 14, length: 360, warn: 1.0, active: 0.25, fade: 0.3, hit: 1.0, look: 'beam' };
 
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
@@ -359,6 +384,180 @@
       spawn: null,
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
       visual: { shape: 'lightningRod', body: '#4a4470', accent: '#ffe98a', eyes: '#fff6cf' },
+    },
+
+    // ================= TURM 0.6 T3: B1–B4 (eigene Gegner) =================
+    // ----- B1 Feuer -----
+    fireSpider: {
+      get name() { return G.t('enemy.fireSpider'); }, category: 'normal', tower: 'B1', role: 'summoner',
+      hp: 95, damage: 15, speed: 150, radius: 17, behavior: 'chase',
+      attack: { type: 'melee', range: 12, windup: 0.35, cooldown: 1.1 },
+      abilities: [
+        { type: 'leap', windup: 1.0, cooldown: 6, range: 380, minRange: 150, air: 0.45, radius: 50, damageMult: 1.1 },
+        { type: 'zone', layout: 'web', count: 3, range: 360, windup: 0.5, cooldown: 8, sight: true, zone: ZONE_WEB },
+        { type: 'summon', windup: 0.6, cooldown: 6, minion: 'spiderling', count: 2, maxMinions: 6 },
+      ],
+      spawn: { minWave: 1, threat: 4, weight: 3 },
+      rewards: { xp: 20, glueglue: [2, 4], glueglueChance: 0.8, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'spider', body: '#2a1f28', accent: '#a03a80', eyes: '#e0a0c8', warn: '#ff823c' },
+    },
+    spiderling: {
+      get name() { return G.t('enemy.spiderling'); }, category: 'fast', tower: 'B1', role: 'swarm',
+      hp: 22, damage: 7, speed: 205, radius: 8, behavior: 'chase',
+      attack: { type: 'melee', range: 6, windup: 0.25, cooldown: 0.9 },
+      spawn: null,
+      rewards: { xp: 2, glueglue: [1, 1], glueglueChance: 0.3, healChance: 0, manaChance: 0 },
+      visual: { shape: 'spider', body: '#6a4468', accent: '#c060a8', eyes: '#e0a0c8', small: true },
+    },
+    flameWisp: {
+      get name() { return G.t('enemy.flameWisp'); }, category: 'ranged', tower: 'B1', role: 'ranged',
+      hp: 50, damage: 9, speed: 165, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 290, minRange: 200, maxRange: 380 },
+      attack: { type: 'shoot', range: 420, windup: 0.45, cooldown: 2.6, projectile: P.emberOrb },
+      abilities: [
+        { type: 'blink', mode: 'side', windup: 0.3, cooldown: 5, distance: 120, maxDist: 360 },
+        { type: 'zone', layout: 'row', rowAt: 'target', count: 3, gap: 48, range: 420, windup: 0.5, cooldown: 9, sight: true, zone: ZONE_EMBER },
+      ],
+      spawn: { minWave: 1, threat: 2.5, weight: 4 },
+      rewards: { xp: 12, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'wisp', body: '#6a2a78', accent: '#d070b0', eyes: '#fff0f8', warn: '#ff823c' },
+    },
+    magmaSnail: {
+      get name() { return G.t('enemy.magmaSnail'); }, category: 'strong', tower: 'B1', role: 'tank',
+      hp: 260, damage: 22, speed: 88, radius: 22, behavior: 'chase',
+      shellFactor: 0.3,
+      trail: { every: 0.7, zone: ZONE_LAVA },
+      attack: { type: 'melee', range: 16, windup: 0.6, cooldown: 1.6 },
+      abilities: [{ type: 'shell', windup: 0.3, cooldown: 9, duration: 2.5, range: 260, below: 0.85 }],
+      spawn: { minWave: 1, threat: 5, weight: 3 },
+      rewards: { xp: 25, glueglue: [4, 8], glueglueChance: 0.9, healChance: 0.08, manaChance: 0.06 },
+      visual: { shape: 'snail', body: '#4a3a48', accent: '#8a2a5e', eyes: '#e0a0c8', shell: '#2a1f28', lava: '#b4661e', warn: '#ff823c' },
+    },
+    lavaGolem: {
+      get name() { return G.t('enemy.lavaGolem'); }, category: 'strong', tower: 'B1', role: 'tank',
+      hp: 340, damage: 24, speed: 88, radius: 26, behavior: 'chase',
+      attack: { type: 'melee', range: 24, windup: 0.7, cooldown: 1.8, aoe: 46 },
+      abilities: [
+        { type: 'charge', windup: 1.0, cooldown: 7, speed: 430, duration: 0.55, minRange: 140, maxRange: 380, damageMult: 1.2 },
+        { type: 'cover', windup: 0.4, cooldown: 6, block: 'slag', at: 'behind', offset: 36, life: 9, range: 700 },
+      ],
+      spawn: { minWave: 1, threat: 6, weight: 3 },
+      rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'golem', body: '#3a2c38', accent: '#8a2a5e', eyes: '#e0a0c8', warn: '#ff823c' },
+    },
+    // ----- B2 Wasser -----
+    surfSpirit: {
+      get name() { return G.t('enemy.surfSpirit'); }, category: 'fast', tower: 'B2', role: 'swarm',
+      hp: 30, damage: 8, speed: 195, radius: 11, behavior: 'zigzag',
+      attack: { type: 'melee', range: 8, windup: 0.3, cooldown: 1.0, push: 60 },
+      spawn: { minWave: 1, threat: 1.2, weight: 8 },
+      rewards: { xp: 6, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'wave', body: '#2f6f8f', accent: '#8fd8e8', eyes: '#ffffff', warn: '#ff823c' },
+    },
+    siren: {
+      get name() { return G.t('enemy.siren'); }, category: 'magic', tower: 'B2', role: 'ranged',
+      hp: 60, damage: 9, speed: 150, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 300, minRange: 210, maxRange: 400 },
+      attack: { type: 'shoot', range: 440, windup: 0.45, cooldown: 2.8, projectile: P.waterOrb },
+      abilities: [{ type: 'vortex', windup: 1.0, cooldown: 9, duration: 1.4, pullRadius: 340, pull: 0.3, cone: 35, radius: 0, maxActive: 2 }],
+      spawn: { minWave: 1, threat: 3, weight: 4 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'humanoid', body: '#2a4a7a', skin: '#5ad0c0', eyes: '#e0fff8', weapon: 'staff', headgear: 'hood', accent: '#5ad0c0', warn: '#ff823c' },
+    },
+    deepStrangler: {
+      get name() { return G.t('enemy.deepStrangler'); }, category: 'strong', tower: 'B2', role: 'tank',
+      hp: 330, damage: 25, speed: 90, radius: 25, behavior: 'chase',
+      attack: { type: 'melee', range: 24, windup: 0.7, cooldown: 1.9, aoe: 44 },
+      abilities: [{ type: 'charge', windup: 1.1, cooldown: 7, speed: 380, duration: 0.8, minRange: 120, maxRange: 420, pushSide: 90 }],
+      spawn: { minWave: 1, threat: 6, weight: 3 },
+      rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'roller', body: '#1f3f5a', accent: '#4a8aa8', eyes: '#c8f0ff', warn: '#ff823c' },
+    },
+    jellyShield: {
+      get name() { return G.t('enemy.jellyShield'); }, category: 'ranged', tower: 'B2', role: 'support',
+      hp: 75, damage: 7, speed: 140, radius: 15, behavior: 'kite',
+      movement: { preferredRange: 230, minRange: 160, maxRange: 320 },
+      attack: { type: 'shoot', range: 380, windup: 0.4, cooldown: 2.6, projectile: P.waterOrb },
+      abilities: [{ type: 'bubble', windup: 0.6, cooldown: 7, range: 260, count: 3, share: 0.25, duration: 5 }],
+      spawn: { minWave: 1, threat: 3, weight: 3 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'jelly', body: '#8a70d0', accent: '#c8b8f0', eyes: '#ffffff', warn: '#ff823c' },
+    },
+    // ----- B3 Erde -----
+    rootGrabber: {
+      get name() { return G.t('enemy.rootGrabber'); }, category: 'normal', tower: 'B3', role: 'melee',
+      hp: 120, damage: 14, speed: 135, radius: 17, behavior: 'chase',
+      attack: { type: 'melee', range: 14, windup: 0.45, cooldown: 1.3 },
+      abilities: [{ type: 'zone', layout: 'point', count: 1, range: 360, windup: 0.4, cooldown: 8, zone: ZONE_ROOT }],
+      spawn: { minWave: 1, threat: 3.5, weight: 4 },
+      rewards: { xp: 18, glueglue: [2, 4], glueglueChance: 0.8, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'rootling', body: '#3a4a2a', accent: '#6a8a3a', eyes: '#e8f0a0', warn: '#ff823c' },
+    },
+    stoneSlinger: {
+      get name() { return G.t('enemy.stoneSlinger'); }, category: 'ranged', tower: 'B3', role: 'ranged',
+      hp: 60, damage: 12, speed: 140, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 300, minRange: 200, maxRange: 400 },
+      attack: { type: 'zone', layout: 'row', rowAt: 'target', count: 3, gap: 64, range: 460, windup: 0.5, cooldown: 3.2, sight: true, zone: ZONE_ROCK },
+      spawn: { minWave: 1, threat: 2.5, weight: 4 },
+      rewards: { xp: 12, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'humanoid', body: '#5a5a50', skin: '#8a8a78', eyes: '#e8f0a0', weapon: 'club', headgear: 'helmet', accent: '#d9d2b8', warn: '#ff823c' },
+    },
+    earthWarden: {
+      get name() { return G.t('enemy.earthWarden'); }, category: 'normal', tower: 'B3', role: 'melee',
+      hp: 175, damage: 16, speed: 135, radius: 21, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 1.6, aoe: 40 },
+      abilities: [{ type: 'cover', windup: 0.6, cooldown: 7, block: 'stone', at: 'front', offset: 46, life: 10, range: 520 }],
+      spawn: { minWave: 1, threat: 4.5, weight: 3 },
+      rewards: { xp: 22, glueglue: [3, 6], glueglueChance: 0.85, healChance: 0.07, manaChance: 0.06 },
+      visual: { shape: 'golem', body: '#4a4a42', accent: '#5a7a3a', eyes: '#e8f0a0', warn: '#ff823c' },
+    },
+    burrowWorm: {
+      get name() { return G.t('enemy.burrowWorm'); }, category: 'fast', tower: 'B3', role: 'swarm',
+      hp: 38, damage: 10, speed: 175, radius: 11, behavior: 'chase',
+      attack: { type: 'melee', range: 8, windup: 0.3, cooldown: 1.0 },
+      abilities: [{ type: 'leap', windup: 1.1, cooldown: 6, range: 520, minRange: 160, air: 0, radius: 46, damageMult: 1.0, burrow: true }],
+      spawn: { minWave: 1, threat: 1.5, weight: 6 },
+      rewards: { xp: 8, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'worm', body: '#5f6a4a', accent: '#a89870', eyes: '#e8f0a0', warn: '#ff823c' },
+    },
+    // ----- B4 Blitz -----
+    sparkChain: {
+      get name() { return G.t('enemy.sparkChain'); }, category: 'fast', tower: 'B4', role: 'swarm',
+      hp: 25, damage: 8, speed: 200, radius: 10, behavior: 'chase',
+      attack: { type: 'melee', range: 6, windup: 0.25, cooldown: 0.9 },
+      abilities: [{ type: 'link', windup: 0.3, cooldown: 5, range: 260, wall: { delay: 1.0, life: 3.0, width: 10, hitEvery: 0.5, damage: 0.6 } }],
+      spawn: { minWave: 1, threat: 1.2, weight: 8 },
+      rewards: { xp: 6, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'sparkImp', body: '#3a3a6a', accent: '#ffe85a', eyes: '#ffffff', warn: '#ff823c' },
+    },
+    thunderBull: {
+      get name() { return G.t('enemy.thunderBull'); }, category: 'normal', tower: 'B4', role: 'melee',
+      hp: 175, damage: 21, speed: 155, radius: 22, behavior: 'chase',
+      attack: { type: 'melee', range: 18, windup: 0.5, cooldown: 1.4 },
+      abilities: [{ type: 'charge', windup: 1.2, cooldown: 7, speed: 520, duration: 0.55, minRange: 160, maxRange: 420, damageMult: 1.2, endBlast: { radius: 80, delay: 1.0, damageMult: 0.8 } }],
+      spawn: { minWave: 1, threat: 4.5, weight: 3 },
+      rewards: { xp: 22, glueglue: [3, 6], glueglueChance: 0.85, healChance: 0.07, manaChance: 0.06 },
+      visual: { shape: 'quadruped', body: '#3a4a6a', accent: '#ffe85a', eyes: '#fff8c0', ears: true, tail: true, warn: '#ff823c' },
+    },
+    chainMage: {
+      get name() { return G.t('enemy.chainMage'); }, category: 'magic', tower: 'B4', role: 'ranged',
+      hp: 55, damage: 12, speed: 150, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 320, minRange: 220, maxRange: 420 },
+      attack: { type: 'shoot', range: 440, windup: 0.45, cooldown: 2.3, projectile: P.spark },
+      abilities: [{ type: 'zone', layout: 'beam', range: 440, windup: 0.6, cooldown: 7, sight: true, zone: ZONE_BEAM, bounce: { angle: 60, length: 200 } }],
+      spawn: { minWave: 1, threat: 3, weight: 4 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'shaman', body: '#2a3a5a', skin: '#8fa0c8', eyes: '#fff8c0', weapon: 'stormStaff', headgear: 'hood', accent: '#8fd0ff', warn: '#ff823c' },
+    },
+    cloudRider: {
+      get name() { return G.t('enemy.cloudRider'); }, category: 'ranged', tower: 'B4', role: 'support',
+      hp: 75, damage: 7, speed: 160, radius: 15, behavior: 'kite',
+      movement: { preferredRange: 260, minRange: 180, maxRange: 340 },
+      attack: { type: 'shoot', range: 380, windup: 0.4, cooldown: 2.6, projectile: P.stormFeather },
+      aura: { radius: 200, speed: 1.25 },
+      spawn: { minWave: 1, threat: 3, weight: 3 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'stormHarpy', body: '#5a6a8a', accent: '#c8d8f0', eyes: '#fff8c0', skin: '#c8d8f0', warn: '#ff823c' },
     },
 
     // ================= MINI-BOSSE (Welle 5, 15, 25, …) =================

@@ -511,6 +511,7 @@
     combat.renderTargets(ctx);
     player.renderGround(ctx, alpha); // Lichtschein/Zeichenkreis der Geistfüchsin unter Gegnern und Vorwarnungen
     summons.renderGround(ctx, alpha); // Schattendiener unter Gegnern und Vorwarnungen
+    enemySystem.renderZones(ctx); // Bodenzonen N1 (0.6 T3): Flächen unter allen Warnungen
     hazards.renderGround(ctx);
     enemySystem.render(ctx, alpha, camera.renderX, camera.renderY, viewWidth, viewHeight);
     summons.render(ctx, alpha);

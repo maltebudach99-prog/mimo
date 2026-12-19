@@ -3464,6 +3464,9 @@
       for (const o of this.obstacles) spriteOf(o, zone, zoneId);
       for (const d of this._markDefs.values()) spriteOf(d, zone, zoneId);
       if (this.rift) for (const d of this.rift.defs) spriteOf(d, zone, zoneId); // Bruchstücke vorwärmen (kein Ruckeln beim Bruch)
+      if (G.groundZoneData && G.GroundZones) { // Deckungsblöcke der Gegner (0.6 T3: Schlacke, Steinsäule) vorwärmen
+        for (const id of Object.keys(G.groundZoneData.cover.blocks)) spriteOf(G.GroundZones.coverDef(id), zone, zoneId);
+      }
       this._version = -1;
       this.theme = {
         background: zone.palette.background,

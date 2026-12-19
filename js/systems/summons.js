@@ -507,6 +507,20 @@
         env.critMultAdd = beast ? this._talent('beastCritDamage') : 0;
         env.opts.allyKind = s.kind;
         G.allyAI.update(s, s.def, dt, env);
+        // Leine (0.6 T3): Bestie zu weit weg (z. B. auf der anderen Seite eines Abgrunds) → frei neben dem Spieler absetzen
+        if (beast && G.obstacles.active) { // nur im Turm-Raum; Hauptspiel unverändert
+          const lx = s.x - p.x;
+          const ly = s.y - p.y;
+          const leash = this.data.allies.beastLeash;
+          if (leash && lx * lx + ly * ly > leash * leash) {
+            if (this.particles) this.particles.burst(this._smoke(s.def), s.x, s.y, 8);
+            const spot = G.obstacles.freeSpot(env.homeX, env.homeY, s.radius, this._leashOut || (this._leashOut = { x: 0, y: 0 }));
+            s.x = s.prevX = spot.x;
+            s.y = s.prevY = spot.y;
+            s.focus = null;
+            if (this.particles) this.particles.burst(this._smoke(s.def), s.x, s.y, 8);
+          }
+        }
         // Schattenaura der Diener (Partikel zählen zum Qualitäts-Limit)
         if (this.particles && s.kind !== 'beast' && s.visual.glow === this.data.servants.palette.glow) {
           this.particles.maybe(dt * 2, 'shadowSmoke', s.x, s.y + s.radius * 0.5);

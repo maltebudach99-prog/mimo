@@ -43,6 +43,7 @@
       this.pool = new G.Pool(() => new G.Enemy(), 32, HARD_CAP);
       this._spawnFree = { x: 0, y: 0 }; // freier Spawnpunkt im Turm-Raum (obstacles.freeSpot)
       this.props = 0; // aktive Hindernisse (def.prop, z. B. Blitzstäbe)
+      this.trenchSaves = 0; // Zähler (Test/Mess-Bot): so oft wurde ein Gegner vor dem Überqueren eines Grabens zurückgesetzt
       this.hostile = new G.Pool(
         () => ({ kind: '', color: '', x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, angle: 0, radius: 0, damage: 0, effect: null, life: 0 }),
         64,
@@ -63,6 +64,118 @@
       this.dying = new G.Pool(() => ({ def: null, x: 0, y: 0, r: 0, facing: 0, t: 0, time: 0 }), 16, G.artStyle.feel.dyingMax);
       this.deathSparks = G.artStyle.feel.deathSparks.high; // Funken je Tod (Effektqualität, main.js applySettings)
       this.flashRings = G.artStyle.feel.flashRings.high;   // Ringe beim Aufblitzen je Bild (Effektqualität)
+      // 0.6 T3: Bodenzonen N1 (js/systems/groundZones.js) und Deckungsblöcke der Gegner (Schlacke/Steinsäule über G.obstacles)
+      this.zones = new G.GroundZones(this);
+      this.covers = []; // { k, def, life } – höchstens groundZoneData.cover.max, Vorlagen je Art einmal angelegt (_coverDefs)
+      this._coverDefs = null;
+      this._coverOut = { x: 0, y: 0 };
+      this.auraCount = 0;    // Gegner mit Tempo-Aura im letzten Takt (nur dann wird gesucht)
+      this._renderTime = 0;  // Zeit für Warn-Puls der Bodenzonen
+    }
+
+    // ---------- Tempo-Aura (0.6 T3, def.aura { radius, speed }) ----------
+    // Jeder Gegner bekommt den größten Faktor einer Aura in Reichweite (nicht stapelnd, nicht auf sich selbst, nie Hindernisse/Bosse).
+    _applyAuras() {
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) list[i].auraSpeed = 1;
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        const au = a.alive ? a.def.aura : null;
+        if (!au) continue;
+        const r2 = au.radius * au.radius;
+        for (let j = 0; j < list.length; j++) {
+          const b = list[j];
+          if (b === a || !b.alive || b.def.prop || b.def.category === 'boss') continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          if (dx * dx + dy * dy <= r2 && au.speed > b.auraSpeed) b.auraSpeed = au.speed;
+        }
+      }
+    }
+
+    // Fläche der Bodenzonen (unter allen Warnungen; main.js vor hazards.renderGround)
+    renderZones(ctx) {
+      this.zones.renderGround(ctx);
+    }
+
+    // ---------- Deckungsblöcke (0.6 T3): Schlackeblock (Lavagolem), Steinsäule (Erdwächter) ----------
+    // Echte Hindernisse über G.obstacles.add (blockieren Laufen, Geschosse und Sicht – für beide Seiten), höchstens cover.max
+    // gleichzeitig, verschwinden nach life s. Vorlagen je Art einmal angelegt und wiederverwendet (keine Allokation beim Setzen).
+    // Nie auf dem Spieler (playerGap), nie in Hindernissen/Gräben, nie auf Gegnern. Nur im Turm-Raum.
+    coverDefs() {
+      if (this._coverDefs) return this._coverDefs;
+      const C = G.groundZoneData.cover;
+      const out = {};
+      for (const id of Object.keys(C.blocks)) {
+        const list = [];
+        for (let n = 0; n < C.max; n++) list.push(G.GroundZones.coverDef(id));
+        out[id] = list;
+      }
+      return (this._coverDefs = out);
+    }
+
+    canPlaceCover() {
+      return G.obstacles.active && this.covers.length < G.groundZoneData.cover.max;
+    }
+
+    // Block der Art kind bei (x, y) setzen (life s) → true, wenn gesetzt
+    placeCover(kind, x, y, life) {
+      const O = G.obstacles;
+      if (!this.canPlaceCover()) return false;
+      const defs = this.coverDefs()[kind];
+      if (!defs) return false;
+      let d = null;
+      for (let i = 0; i < defs.length && !d; i++) {
+        let used = false;
+        for (let j = 0; j < this.covers.length; j++) if (this.covers[j].def === defs[i]) used = true;
+        if (!used) d = defs[i];
+      }
+      if (!d) return false;
+      const C = G.groundZoneData.cover;
+      const W = this.world;
+      if (x < d.reach + 20 || y < d.reach + 20 || x > W.width - d.reach - 20 || y > W.height - d.reach - 20) return false;
+      if (O.overlaps(x, y, d.reach + 4)) return false; // nie in/auf Hindernis oder Graben
+      const p = this.player;
+      const pg = d.reach + p.radius + C.playerGap;
+      if ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < pg * pg) return false;
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!e.alive) continue;
+        const g = d.reach + e.radius + C.enemyGap;
+        if ((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) < g * g) return false;
+      }
+      d.x = x;
+      d.y = y;
+      const k = O.add(d);
+      if (k < 0) return false;
+      this.covers.push({ k, def: d, life });
+      if (this.particles) this.particles.burst('debris', x, y, 6, '#4a3a48');
+      return true;
+    }
+
+    _updateCovers(dt) {
+      const O = G.obstacles;
+      for (let i = this.covers.length - 1; i >= 0; i--) {
+        const c = this.covers[i];
+        c.life -= dt;
+        if (c.life > 0 && O.def[c.k] === c.def) continue;
+        if (O.def[c.k] === c.def) {
+          O.remove(c.k);
+          if (this.particles) this.particles.burst('debris', c.def.x, c.def.y, 8, '#4a3a48');
+        }
+        this.covers.splice(i, 1); // Ereignis (höchstens alle paar Sekunden), nicht je Takt
+      }
+    }
+
+    // Raumwechsel/Ende: eigene Blöcke entfernen – nur, wenn der Platz noch genau diesen Block trägt (nie fremde Hindernisse)
+    _clearCovers() {
+      const O = G.obstacles;
+      for (let i = 0; i < this.covers.length; i++) {
+        const c = this.covers[i];
+        if (O.room && O.def[c.k] === c.def) O.remove(c.k);
+      }
+      this.covers.length = 0;
     }
 
     get enemies() {
@@ -278,6 +391,8 @@
       this.featured = null;
       this.props = 0;
       this.blasts = 0;
+      this.zones.clear();
+      this._clearCovers();
     }
 
     // Explosion eines Entfesselten jetzt nicht möglich? Sie zählt zur Obergrenze von 36 Warnkreisen (worldHazards.busy)
@@ -405,12 +520,27 @@
       const H = this.world.height;
       const P = this.particles;
       const O = G.obstacles;
+      this._renderTime += dt;
+      if (this.auraCount > 0 || this._auraOn) { // Tempo-Aura (Wolkenreiter, 0.6 T3): Faktor für diesen Takt (einmal zurücksetzen, wenn keine mehr da ist)
+        this._applyAuras();
+        this._auraOn = this.auraCount > 0;
+      }
+      this.auraCount = 0;
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (e.alive) {
           if (O.active) this._obstacleBefore(e, dt);
           G.enemyAI.update(e, dt, this);
           if (O.active) this._obstacleAfter(e, dt);
+          const def = e.def;
+          if (def.aura) this.auraCount++;
+          if (def.trail && e.alive && e.state === 'move' && (e.x !== e.prevX || e.y !== e.prevY)) { // Spur (Lavaspur der Magmaschnecke)
+            e.trailTimer -= dt;
+            if (e.trailTimer <= 0) {
+              e.trailTimer = def.trail.every;
+              this.zones.add(def.trail.zone, e.x, e.y, e.x, e.y, e.damage * e.markDealt, e.serial);
+            }
+          }
           if (e.affixCount > 0 && this.affixes) this.affixes.tick(e, dt, this);
           e.spawnAge += dt;
           if (e.knockX !== 0 || e.knockY !== 0) {
@@ -437,8 +567,11 @@
         }
       }
       this._separate();
+      if (O.active) this._keepOffTrench();
       this._updateHostile(dt);
       this._updateGroundAoes(dt);
+      this.zones.update(dt);
+      if (this.covers.length) this._updateCovers(dt);
       this.dense = this.denseWarnings(); // einmal je Tick; render und worldHazards.renderGround lesen nur das Feld
 
       const fx = this.effects.active;
@@ -465,6 +598,7 @@
         if (e.obsGhost <= 0 && G.obstacles.overlaps(e.x, e.y, e.radius, true)) e.obsGhost = 0.1; // nur feste (Gräben schiebt resolve immer)
       }
       G.obstacles.decaySide(e, dt); // gemerkte Umgehungsseite nach 1 s ohne Kontakt vergessen
+      e.jumped = false; // Sprung/Blinzeln in diesem Tick (enemyAI) – ausgenommen von _keepOffTrench
       e._obsX = e.x;
       e._obsY = e.y;
     }
@@ -499,6 +633,27 @@
       }
     }
 
+    // Nie über einen Graben (Lava/Wasser/Abgrund) „schlüpfen“ (0.6 T3, Befund bruchstueckringe): Durchlass, Schieben im Pulk oder
+    // Rückstoß dürfen einen Gegner nicht auf die andere Seite drücken – dann zurück an die Stelle vom Taktbeginn, Durchlass endet.
+    // Sprung und Blinzeln (e.jumped) sind ausgenommen; sie landen über freeSpot immer frei.
+    _keepOffTrench() {
+      const O = G.obstacles;
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!e.alive || e.jumped || e.def.behavior === 'static') continue;
+        if (e.x === e._obsX && e.y === e._obsY) continue;
+        if (!O.crossesTrench(e._obsX, e._obsY, e.x, e.y)) continue;
+        e.x = e._obsX;
+        e.y = e._obsY;
+        e.knockX = e.knockY = 0;
+        e.obsGhost = 0;
+        e.obsStuck = 0;
+        e.obsBest = Infinity;
+        this.trenchSaves++;
+      }
+    }
+
     // Gegner schieben sich gegenseitig und vom Spieler weg (keine Stapel)
     _separate() {
       const list = this.pool.active;
@@ -523,11 +678,11 @@
           const pb = overlap - pa;
           const nx = dx / d;
           const ny = dy / d;
-          if (a.state !== 'charge' && a.def.behavior !== 'static') { // Blitzstäbe bleiben stehen
+          if (a.state !== 'charge' && a.state !== 'leap' && a.def.behavior !== 'static') { // Blitzstäbe bleiben stehen
             a.x -= nx * pa;
             a.y -= ny * pa;
           }
-          if (b.state !== 'charge' && b.def.behavior !== 'static') {
+          if (b.state !== 'charge' && b.state !== 'leap' && b.def.behavior !== 'static') {
             b.x += nx * pb;
             b.y += ny * pb;
           }
@@ -625,7 +780,7 @@
     // (drawKit.warnCircle, artStyle.warn.denseFrom). Auch von worldHazards.renderGround genutzt, damit alle gleich aussehen.
     denseWarnings() {
       const list = this.pool.active;
-      let n = this.groundAoes.active.length + (this.hazards ? this.hazards.strikes.active.length : 0);
+      let n = this.groundAoes.active.length + this.zones.warnCount() + (this.hazards ? this.hazards.strikes.active.length : 0);
       for (let i = 0; i < list.length; i++) if (list[i].state === 'windup' || list[i].state === 'charge') n++;
       const from = G.artStyle.warn.denseFrom;
       return n >= from[1] ? 2 : n >= from[0] ? 1 : 0; // Dichte-Stufe 0/1/2
@@ -644,6 +799,7 @@
 
       // Bodenmarkierungen (unter allem)
       for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i], dense);
+      this.zones.renderWarn(ctx, dense, this._renderTime); // Vorwarnungen der Bodenzonen (Flächen selbst: renderZones, darunter)
 
       G.enemyVisuals.beginFrame(this.flashRings);
       // Sterbende Gegner lösen sich auf (unter den lebenden)

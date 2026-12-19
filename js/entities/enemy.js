@@ -73,6 +73,16 @@
       this.obsFree = 0;
       this.moveWant = 0;
       this.obsBest = Infinity;
+      this._obsX = x; // Taktbeginn (enemySystem._keepOffTrench): neu Erschienene nie an die Stelle des vorigen Gegners setzen
+      this._obsY = y;
+      this.jumped = false; // Sprung/Blinzeln in diesem Tick
+      // 0.6 T3 (Turm-Gegner): Spur, Tempo-Aura, Schale, Blasenschild, Sprung
+      this.trailTimer = def.trail ? def.trail.every * Math.random() : 0;
+      this.auraSpeed = 1;    // Faktor einer Tempo-Aura in Reichweite (enemySystem._applyAuras)
+      this.shellTime = 0;    // in der Schale: erlittener Schaden × def.shellFactor (absorb)
+      this.bubbleTime = 0;   // Blasenschild (Quallenschirm): Restzeit, danach verfällt der Schild
+      this.leapX0 = x;       // Sprung: Absprungpunkt (Ziel = aimX/aimY, beim Ausholen festgelegt)
+      this.leapY0 = y;
 
       // Zustandsautomat: move | windup | charge | channel | recover | phase (Phasenwechsel)
       this.state = 'move';
@@ -175,6 +185,7 @@
 
     // Schild (Entfesselt) fängt Schaden zuerst ab; gibt den Rest zurück, der aufs Leben geht
     absorb(amount, shieldMult) {
+      if (this.shellTime > 0 && amount > 0) amount *= this.def.shellFactor || 1; // Schale (Magmaschnecke, 0.6 T3): jeder Schaden, auch DoT
       if (this.shield <= 0 || amount <= 0) return amount;
       const m = shieldMult > 1 ? shieldMult : 1;
       const a = Math.min(this.shield, amount * m);

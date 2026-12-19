@@ -559,7 +559,13 @@
     }
 
     // Erster Treffer der Strecke (Kreis mit Radius r) mit einem Hindernis: Anteil 0…1, 1 = frei. need = Maske (Standard Laufen).
-    segment(x0, y0, x1, y1, r, need) {
+    // Kreuzt die Strecke einen Graben (Lava/Wasser/Abgrund)? Nur Gräben, feste Hindernisse zählen nicht (0.6 T3: Durchlass darf nie
+    // über einen Graben führen – enemySystem setzt den Gegner dann auf seine Stelle vom Taktbeginn zurück).
+    crossesTrench(x0, y0, x1, y1) {
+      return this.segment(x0, y0, x1, y1, 0, WALK, true) < 1;
+    }
+
+    segment(x0, y0, x1, y1, r, need, trenchOnly) {
       this.hitIndex = -1;
       if (!this.active) return 1;
       this.queries++;
@@ -577,7 +583,7 @@
             const k = this.cellItems[i];
             if (this.stamp[k] === s) continue;
             this.stamp[k] = s;
-            if (!(this.mask[k] & want)) continue;
+            if (!(this.mask[k] & want) || (trenchOnly && (this.mask[k] & SHOT))) continue;
             const kind = this.kind[k];
             const t = kind === CIRCLE
               ? hitCircle(x0, y0, dx, dy, this.cx[k], this.cy[k], this.a[k] + r)

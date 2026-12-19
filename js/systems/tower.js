@@ -523,8 +523,24 @@
       return list.find((d) => d.id === tier) || list[0];
     }
 
+    // Eigene Gegner eines Bereichs (0.6 T3, zone.roster/mix): Ebene n → Kandidaten für composeFrom. Ein neuer Typ je Stufe
+    // (roster[].from = Ebene im Bereich), in den Mix-Ebenen (mix.floors) bekommt mix.id das Gewicht × mix.weight. composeFrom liest
+    // nur id und spawn { threat, weight } – deshalb leichte Hüllen (einmal je Ebene, nicht im Takt).
+    rosterAt(zone, n) {
+      const local = ((n - 1) % this.rules.floorsPerZone) + 1;
+      const mix = zone.mix && zone.mix.floors.indexOf(local) >= 0 ? zone.mix : null;
+      const out = [];
+      for (const r of zone.roster) {
+        const d = G.enemies[r.id];
+        if (!d || !d.spawn || !d.spawn.threat || r.from > local) continue;
+        const w = mix && mix.id === r.id ? d.spawn.weight * mix.weight : d.spawn.weight;
+        out.push({ id: d.id, spawn: { threat: d.spawn.threat, weight: w } });
+      }
+      return out;
+    }
+
     // Plan einer Ebene für waves.enterFloors (Spawnen, Schübe, Skalierung). waves: WaveSystem (scalingFor mit Ankerwelt, composeFrom).
-    // Gegner, Mini-Bosse und Bosse sind vorerst aus den Welten geliehen (zones[].borrowed, bis T3/T4).
+    // Gegner: B1–B4 eigene (zones[].roster, seit T3 Teil 1), B5–B10 noch geliehen; Eliten, Mini-Bosse und Bosse vorerst aus den Welten (zones[].borrowed, bis T4).
     planFloor(n, waves) {
       const c = this.data.curve;
       const f = this.rules.floor;
@@ -554,7 +570,7 @@
       if (boss) budget *= c.budget.bossFactor;
       else if (miniboss) budget *= c.budget.miniBossFactor;
       const pick = (ids) => ids.map((id) => G.enemies[id]).filter((d) => d && d.spawn && d.spawn.threat);
-      const enemies = waves.composeFrom(budget, pick(b.enemies), this.eliteAt(n), pick(b.elites));
+      const enemies = waves.composeFrom(budget, zone.roster ? this.rosterAt(zone, n) : pick(b.enemies), this.eliteAt(n), pick(b.elites));
       // Schübe: Anteile aus den Daten, der letzte Schub bekommt den Rest
       const shares = boss || miniboss ? f.pushesBoss : f.pushes;
       const pushes = [];

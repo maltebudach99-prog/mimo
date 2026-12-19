@@ -26,6 +26,7 @@
       this.state = null;       // letzter Zustand vom Hauptprozess
       this.info = null;        // Start-Info (laufende Fassung, vorige Version)
       this.loadingToast = null;
+      this.loadingEl = null; // Hinweis-Element „wird geladen“ (G.toast), verschwindet bei Ergebnis
       this.statusListeners = [];
     }
 
@@ -72,15 +73,21 @@
         case 'loading':
           if (this.loadingToast !== st.version) {
             this.loadingToast = st.version;
-            G.toast(G.t('desktop.pkgLoadingToast', { version: st.version }), 'info', 3500);
+            this.loadingEl = G.toast(G.t('desktop.pkgLoadingToast', { version: st.version }), 'info', 3500);
           }
           break;
-        case 'installed': this._queue('installed', st); break;
-        case 'failed': this._queue('failed', st); break;
+        case 'installed': this._hideLoading(); this._queue('installed', st); break;
+        case 'failed': this._hideLoading(); this._queue('failed', st); break;
         default: break;
       }
       this._status();
       this.offer();
+    }
+
+    // „Update … wird geladen“ verschwindet, sobald „Update bereit“ oder „fehlgeschlagen“ kommt (SAC-Test 20.12.2026)
+    _hideLoading() {
+      if (this.loadingEl && G.toast.dismiss) G.toast.dismiss(this.loadingEl);
+      this.loadingEl = null;
     }
 
     // Alt (0.5.1): nur eine neuere Version bekannt → Hinweis mit Download-Seite

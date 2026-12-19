@@ -15,6 +15,7 @@
     melee: 0.25, shoot: 0.2, explode: 0, charge: 0.5, blink: 0.3,
     summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3, groundStrike: 0.4, strikeLine: 0.5,
     tornado: 0.4, vortex: 0.6, rods: 0.5, mapPattern: 0.5,
+    zone: 0.4, leap: 0.5, cover: 0.3, shell: 0, bubble: 0.3, link: 0.3, // 0.6 T3 (Turm-Gegner)
   });
   const SPOT_MARGIN = 60; // Blitzstäbe und Wirbel nie direkt am Kartenrand
 
@@ -148,7 +149,7 @@
         }
     }
 
-    const step = e.speed * speedFactor * e.slowFactor * dt;
+    const step = e.speed * speedFactor * e.slowFactor * e.auraSpeed * dt; // auraSpeed: Tempo-Aura (Wolkenreiter, 0.6 T3)
     const O = G.obstacles;
     if (O.active && e.obsGhost <= 0 && (mx !== 0 || my !== 0)) { // Umleitung um Hindernisse (auch beim Rückzug)
       const len = Math.sqrt(mx * mx + my * my);
@@ -171,15 +172,22 @@
       case 'explode': return dist <= a.triggerRange + e.radius + p.radius;
       case 'charge': return a.minRange === undefined || (dist >= a.minRange && dist <= a.maxRange);
       case 'blink':
-        if (a.mode === 'away') return dist <= a.maxDist;
+        if (a.mode === 'away' || a.mode === 'side') return dist <= a.maxDist;
         return dist >= a.minDist;
       case 'summon': return sys.countMinions(e.serial) < a.maxMinions && sys.canSpawnMore();
       case 'groundStrike':
       case 'strikeLine': return dist <= a.range && !!sys.hazards && !sys.hazards.busy(a.strike.count * (a.lines || 1));
       case 'tornado': return dist <= a.range && !!sys.hazards && sys.hazards.canAddTornados(a.count || 1);
-      case 'vortex': return dist <= a.pullRadius && !!sys.hazards;
+      case 'vortex': return dist <= a.pullRadius && !!sys.hazards && (!a.maxActive || sameActive(e, a, sys) < a.maxActive);
       case 'rods': return dist <= a.range && !!sys.hazards && sys.countMinions(e.serial) === 0 && sys.hazards.wallsOf(e.serial) === 0;
       case 'mapPattern': return !!sys.hazards && !sys.hazards.patternBusy(); // ein kartenweites Muster gleichzeitig
+      // 0.6 T3 (Turm-Gegner): Bodenzonen N1, Sprung, Deckungsblock, Schale, Blasenschild, Stromlinie
+      case 'zone': return !!sys.zones && dist <= a.range && sys.zones.active.length + zoneCount(a) <= sys.zones.max && (!a.sight || canSee(e, p));
+      case 'leap': return dist >= (a.minRange || 0) && dist <= a.range;
+      case 'cover': return !!sys.canPlaceCover && sys.canPlaceCover() && dist <= (a.range || 600);
+      case 'shell': return dist <= a.range && e.hp < e.maxHp * (a.below || 1);
+      case 'bubble': return !!sys.enemies && bubbleTargets(e, a, sys, false) > 0;
+      case 'link': return !!sys.hazards && sys.hazards.wallsOf(e.serial) === 0 && !!linkPartner(e, a, sys);
       default: // nova, slam, spiral, barrage (Salven nur mit Sichtlinie beim Start)
         return dist <= (a.range || 600) && (!(a.type === 'barrage' || a.type === 'spiral') || canSee(e, p));
     }
@@ -204,7 +212,183 @@
       e.facing = Math.atan2(dy, dx);
     } else if (a.type === 'rods' || a.type === 'tornado') {
       planSpots(e, a, sys); // Vorschau = spätere Stäbe/Wände bzw. Wirbel
+    } else if (a.type === 'leap') {
+      // Landepunkt steht ab dem Ausholen fest (Landeschatten = Vorschau), nie in Hindernis oder Graben
+      const t = target(e, sys);
+      let tx = t.x;
+      let ty = t.y;
+      if (G.obstacles.active) {
+        G.obstacles.freeSpot(tx, ty, e.radius, blinkOut);
+        tx = blinkOut.x;
+        ty = blinkOut.y;
+      }
+      e.aimX = tx;
+      e.aimY = ty;
+    } else if (a.type === 'vortex' && a.cone) {
+      // Sog-Kegel: Richtung beim Ausholen fest (Vorschau zeigt genau diesen Kegel)
+      const t = target(e, sys);
+      const dx = t.x - e.x;
+      const dy = t.y - e.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      e.chargeDirX = dx / len;
+      e.chargeDirY = dy / len;
     }
+  }
+
+  // ---------- Bausteine der Turm-Gegner (0.6 T3) ----------
+
+  // Anzahl Zonen einer Aktion 'zone' (für die Obergrenze vorab)
+  // Wie viele andere Gegner gerade dieselbe Aktion vorbereiten/ausführen (Lesbarkeit: z. B. höchstens 2 Sog-Kegel gleichzeitig, a.maxActive)
+  function sameActive(self, a, sys) {
+    const list = sys.enemies;
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o !== self && o.alive && o.action === a && (o.state === 'windup' || o.state === 'channel')) n++;
+    }
+    return n;
+  }
+
+  function zoneCount(a) {
+    const n = a.count || 1;
+    return a.layout === 'beam' && a.bounce ? 2 : n;
+  }
+
+  // Bodenzonen legen (N1): layout point (am Ziel, weitere gestreut), row (Reihe entlang Gegner → Ziel, rowAt self|target),
+  // web (Linien durch das Ziel), beam (Linie vom Gegner zum Ziel, bounce = zweiter Abschnitt vom Ende im Winkel)
+  function layZones(e, sys, a, p) {
+    const Z = sys.zones;
+    const tpl = a.zone;
+    const dmg = actionDamage(e, a);
+    const n = a.count || 1;
+    let dx = p.x - e.x;
+    let dy = p.y - e.y;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    dx /= len;
+    dy /= len;
+    switch (a.layout) {
+      case 'row': {
+        const gap = a.gap;
+        const cx = a.rowAt === 'self' ? e.x + dx * (e.radius + gap * (n + 1) / 2) : p.x;
+        const cy = a.rowAt === 'self' ? e.y + dy * (e.radius + gap * (n + 1) / 2) : p.y;
+        for (let k = 0; k < n; k++) {
+          const o = (k - (n - 1) / 2) * gap;
+          Z.add(tpl, cx + dx * o, cy + dy * o, 0, 0, dmg, e.serial);
+        }
+        break;
+      }
+      case 'web': {
+        const rot = Math.random() * Math.PI;
+        const h = tpl.length / 2;
+        for (let k = 0; k < n; k++) {
+          const ang = rot + (Math.PI * k) / n;
+          const c = Math.cos(ang) * h;
+          const s = Math.sin(ang) * h;
+          Z.add(tpl, p.x - c, p.y - s, p.x + c, p.y + s, dmg, e.serial);
+        }
+        break;
+      }
+      case 'beam': {
+        const x0 = e.x + dx * e.radius;
+        const y0 = e.y + dy * e.radius;
+        const x1 = x0 + dx * tpl.length;
+        const y1 = y0 + dy * tpl.length;
+        Z.add(tpl, x0, y0, x1, y1, dmg, e.serial);
+        if (a.bounce) {
+          const ang = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * a.bounce.angle * DEG;
+          Z.add(tpl, x1, y1, x1 + Math.cos(ang) * a.bounce.length, y1 + Math.sin(ang) * a.bounce.length, dmg, e.serial);
+        }
+        break;
+      }
+      default: { // point
+        for (let k = 0; k < n; k++) {
+          let tx = p.x;
+          let ty = p.y;
+          if (k > 0) {
+            const ang = Math.random() * TAU;
+            const r = (a.spread || 0) * (0.4 + 0.6 * Math.random());
+            tx += Math.cos(ang) * r;
+            ty += Math.sin(ang) * r;
+          }
+          Z.add(tpl, tx, ty, tx, ty, dmg, e.serial);
+        }
+      }
+    }
+  }
+
+  // Blasenschild (Quallenschirm): Verbündete im Umkreis ohne Schild; apply = false zählt nur. Nie Hindernisse/Bosse/sich selbst.
+  function bubbleTargets(e, a, sys, apply) {
+    const list = sys.enemies;
+    const r2 = a.range * a.range;
+    let n = 0;
+    for (let i = 0; i < list.length && n < a.count; i++) {
+      const o = list[i];
+      if (o === e || !o.alive || o.def.prop || o.shield > 0 || o.def.category === 'boss' || o.def.category === 'miniboss') continue;
+      const dx = o.x - e.x;
+      const dy = o.y - e.y;
+      if (dx * dx + dy * dy > r2) continue;
+      n++;
+      if (!apply) continue;
+      o.shield = o.shieldMax = o.maxHp * a.share;
+      o.bubbleTime = a.duration;
+      sys.spawnEffect('summon', o.x, o.y, o.radius + 8, 0.4, e.def.visual.accent || '#a8e8ff');
+    }
+    return n;
+  }
+
+  // Partner für die Stromlinie: gleicher Gegnertyp in Reichweite, noch an keiner Linie
+  function linkPartner(e, a, sys) {
+    const list = sys.enemies;
+    if (!sys.hazards) return null;
+    const walls = sys.hazards.walls.active;
+    const r2 = a.range * a.range;
+    let best = null;
+    let bestD = r2;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o === e || !o.alive || o.def !== e.def) continue;
+      const dx = o.x - e.x;
+      const dy = o.y - e.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= bestD || d2 < 40 * 40) continue;
+      let used = false;
+      for (let j = 0; j < walls.length && !used; j++) if (walls[j].a === o || walls[j].b === o || walls[j].a === e || walls[j].b === e) used = true;
+      if (used) continue;
+      best = o;
+      bestD = d2;
+    }
+    return best;
+  }
+
+  // Landung nach dem Sprung (auch Auftauchen des Grabwurms): Landepunkt erneut frei suchen (ein Block könnte inzwischen dort stehen)
+  function land(e, sys, a) {
+    let tx = e.aimX;
+    let ty = e.aimY;
+    if (G.obstacles.active) {
+      G.obstacles.freeSpot(tx, ty, e.radius, blinkOut);
+      tx = blinkOut.x;
+      ty = blinkOut.y;
+    }
+    e.jumped = true;
+    e.x = e.prevX = tx;
+    e.y = e.prevY = ty;
+    hitArea(sys, e.x, e.y, a.radius, actionDamage(e, a), a.effect || null, e);
+    sys.spawnEffect('slam', e.x, e.y, a.radius, 0.3, e.def.visual.accent || '#ffffff');
+    if (sys.particles) sys.particles.burst('debris', e.x, e.y, 8, e.def.visual.body);
+    enterRecover(e, a);
+  }
+
+  function updateLeap(e, dt, sys) {
+    const a = e.action;
+    e.stateTime -= dt;
+    e.jumped = true;
+    if (e.stateTime <= 0) {
+      land(e, sys, a);
+      return;
+    }
+    const k = 1 - e.stateTime / e.stateDuration;
+    e.x = e.leapX0 + (e.aimX - e.leapX0) * k;
+    e.y = e.leapY0 + (e.aimY - e.leapY0) * k;
   }
 
   function enterRecover(e, a) {
@@ -308,6 +492,40 @@
         e.stateTime = e.stateDuration = a.duration;
         e.chargeHit = false;
         return;
+      case 'zone': // Bodenzonen N1 (0.6 T3)
+        if (sys.zones) layZones(e, sys, a, p);
+        break;
+      case 'leap': // Sprung mit Landeschatten; air = 0: Auftauchen (Grabwurm)
+        if (!a.air) {
+          land(e, sys, a);
+          return;
+        }
+        e.state = 'leap';
+        e.stateTime = e.stateDuration = a.air;
+        e.leapX0 = e.x;
+        e.leapY0 = e.y;
+        return;
+      case 'cover': { // Deckungsblock hinter (at 'behind') bzw. vor dem Gegner (at 'front')
+        const nx = dist > 0 ? dx / dist : 1;
+        const ny = dist > 0 ? dy / dist : 0;
+        const side = a.at === 'front' ? 1 : -1;
+        const d = e.radius + (a.offset || 40);
+        sys.placeCover(a.block, e.x + nx * d * side, e.y + ny * d * side, a.life);
+        break;
+      }
+      case 'shell': // in die Schale: steht still, nimmt weniger Schaden (absorb)
+        e.shellTime = a.duration;
+        e.state = 'recover';
+        e.stateTime = e.stateDuration = a.duration;
+        return;
+      case 'bubble':
+        bubbleTargets(e, a, sys, true);
+        break;
+      case 'link': { // Stromlinie zum Partner (Stromwand mit Vorwarnung, folgt beiden)
+        const o = linkPartner(e, a, sys);
+        if (o && sys.hazards) sys.hazards.wall(e, o, a.wall, actionDamage(e, a), e.serial);
+        break;
+      }
       case 'blink': {
         let tx;
         let ty;
@@ -316,6 +534,10 @@
         if (a.mode === 'away') {
           tx = e.x - nx * a.distance;
           ty = e.y - ny * a.distance;
+        } else if (a.mode === 'side') { // Seitensprung quer zur Blickrichtung (Flammengeist, 0.6 T3)
+          const s = Math.random() < 0.5 ? -1 : 1;
+          tx = e.x - ny * s * a.distance;
+          ty = e.y + nx * s * a.distance;
         } else if (a.mode === 'behind') {
           const look = p.aimAngle !== undefined ? p.aimAngle : p.facing || 0;
           tx = p.x - Math.cos(look) * (a.distance + e.radius);
@@ -330,6 +552,7 @@
           tx = blinkOut.x;
           ty = blinkOut.y;
         }
+        e.jumped = true; // gewollter Ortswechsel (über Gräben erlaubt, Landung frei)
         e.x = e.prevX = tx;
         e.y = e.prevY = ty;
         clampToWorld(e, sys.world);
@@ -398,10 +621,10 @@
   function updateChannel(e, dt, sys) {
     const a = e.action;
     if (a.type === 'vortex') {
-      if (sys.hazards) sys.hazards.pull(e.x, e.y, a.pullRadius, a.pull);
+      if (sys.hazards && (!a.cone || inCone(e, sys.player, a.cone))) sys.hazards.pull(e.x, e.y, a.pullRadius, a.pull);
       e.stateTime -= dt;
       if (e.stateTime <= 0) {
-        vortexBlast(e, sys, a);
+        if (a.radius > 0) vortexBlast(e, sys, a); // Sog-Kegel der Sirene: ohne Druckwelle (radius 0)
         enterRecover(e, a);
       }
       return;
@@ -422,6 +645,14 @@
     }
     e.stateTime -= dt;
     if (e.stateTime <= 0 || (a.type === 'barrage' && e.channelShots <= 0 && e.channelTimer <= 0)) enterRecover(e, a);
+  }
+
+  // Liegt t im Kegel (halber Öffnungswinkel half in Grad) um die beim Ausholen festgelegte Richtung?
+  function inCone(e, t, half) {
+    const dx = t.x - e.x;
+    const dy = t.y - e.y;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    return (dx * e.chargeDirX + dy * e.chargeDirY) / len >= Math.cos(half * DEG);
   }
 
   function updateCharge(e, dt, sys) {
@@ -445,12 +676,21 @@
         if (dx * dx + dy * dy <= reach * reach) hit = p;
       }
       if (hit) {
-        hitTarget(sys, hit, actionDamage(e, a), a.effect || null, e);
+        const dealt = hitTarget(sys, hit, actionDamage(e, a), a.effect || null, e);
         e.chargeHit = true;
+        if (a.pushSide && dealt > 0 && hit === sys.player) {
+          // Walze (Tiefseeschlinger, 0.6 T3): schiebt quer zur Laufrichtung, zur Seite, auf der der Spieler steht
+          const side = (hit.x - e.x) * -e.chargeDirY + (hit.y - e.y) * e.chargeDirX >= 0 ? 1 : -1;
+          hit.pushFrom(hit.x + e.chargeDirY * side * 10, hit.y - e.chargeDirX * side * 10, a.pushSide);
+        }
       }
     }
     e.stateTime -= dt;
-    if (e.stateTime <= 0 || hitWall) enterRecover(e, a);
+    if (e.stateTime <= 0 || hitWall) {
+      // Entladung am Ende des Ansturms (Donnerbulle, 0.6 T3): Bodenfläche mit Vorwarnung (delay ≥ 1 s)
+      if (a.endBlast) sys.spawnGroundAoe(e.x, e.y, a.endBlast.radius, a.endBlast.delay, actionDamage(e, a) * a.endBlast.damageMult, null);
+      enterRecover(e, a);
+    }
   }
 
   // ---------- Phasen (seit 0.4) ----------
@@ -685,6 +925,11 @@
     if (def.regen) e.heal(def.regen * e.scaling.hpMult * dt);
     for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] -= dt;
     if (e.invulnTime > 0) e.invulnTime -= dt;
+    if (e.shellTime > 0) e.shellTime -= dt; // Schale (0.6 T3)
+    if (e.bubbleTime > 0) { // Blasenschild verfällt nach seiner Zeit (Quallenschirm)
+      e.bubbleTime -= dt;
+      if (e.bubbleTime <= 0) e.shield = e.shieldMax = 0;
+    }
 
     // Zustände: Schaden über Zeit, Verlangsamung, Betäubung
     if (updateStatuses(e, dt, sys)) return; // gestorben
@@ -699,6 +944,7 @@
     if (e.stunTime > 0) {
       e.stunTime -= dt;
       if (e.state === 'charge' || e.state === 'channel') enterRecover(e, e.action);
+      else if (e.state === 'leap') land(e, sys, e.action); // betäubt in der Luft: sofort (frei) landen
       clampToWorld(e, sys.world);
       return;
     }
@@ -753,6 +999,10 @@
         break;
       case 'channel':
         updateChannel(e, dt, sys);
+        break;
+      case 'leap': // in der Luft: keine Grenze/Hindernisse bis zur Landung (Landepunkt ist frei)
+        updateLeap(e, dt, sys);
+        if (e.state === 'leap') return;
         break;
       case 'recover':
       case 'phase': // Phasenwechsel: kurz innehalten, danach weiter mit der neuen Liste

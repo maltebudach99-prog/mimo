@@ -18,6 +18,7 @@
     beastRespawn: 10,        // Sekunden, bis eine gefallene Bestie zurückkehrt (Talent „Wiederkehr“ verkürzt)
     minRespawn: 1,
     beastRegen: 0.01,        // Bestie heilt 1 % ihres Lebens pro Sekunde
+    beastLeash: 650,         // Leine (0.6 T3): weiter weg (z. B. hinter Abgrund/Hindernissen) → Bestie springt frei neben den Spieler
     waveClearHeal: 0.5,      // Wellenende: alle Verbündeten heilen 50 %
     soulBondShare: 0.5,      // Talent „Seelenbund“: Schaden wird je zur Hälfte geteilt
     maxShare: 0.7,           // höchstens 70 % deines Schadens trägt die Bestie

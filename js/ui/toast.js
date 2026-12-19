@@ -14,9 +14,14 @@
     el.className = `toast toast-${type}`;
     el.textContent = message;
     container.appendChild(el);
-    setTimeout(() => {
-      el.classList.add('toast-hide');
-      setTimeout(() => el.remove(), 300);
-    }, durationMs);
+    setTimeout(() => G.toast.dismiss(el), durationMs);
+    return el;
+  };
+
+  // Hinweis vorzeitig ausblenden (z. B. „Update wird geladen …“, sobald „Update bereit“/„fehlgeschlagen“ erscheint)
+  G.toast.dismiss = function dismiss(el) {
+    if (!el || !el.isConnected || el.classList.contains('toast-hide')) return;
+    el.classList.add('toast-hide');
+    setTimeout(() => el.remove(), 300);
   };
 })();
