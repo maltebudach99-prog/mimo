@@ -1471,6 +1471,71 @@ Fehlertabelle, abgehakten 7 Punkten und allem, was du anders gebaut hast.
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+### Etappe A Teil 2a – fertig (f938b9d, 19.12.2026)
+Befund Berater: sehr gründlich (316/316 + E2E 29/29, 7 Pflichtpunkte ok). Abweichungen annehmbar (Signatur in .sha256.txt des Spieldaten-
+Pakets, „keine Fassung passt“ startet mit Meldung – T1-Sperre schützt). Lücken für 2b: (1) e2e.js + Test-Schlüssel liegen nur im flüchtigen
+Scratchpad → sichern; (2) Release-main.js darf den Test-Schlüssel gar nicht enthalten (nicht nur markiert); (3) echtes Auto-Update lässt sich
+vor einem Release nicht testen, weil `releases/latest` Vorabversionen ignoriert → Vorab-Testweg (nur GitHub mimo, nur Tag, Signatur bleibt
+Pflicht) für 0.6.1+; (4) Einstellungszeile bei 960/640 px ungesehen; (5) Patchnote „Sicherungsdateien“ überschneidet sich → zusammenlegen;
+(6) Datenschutz: Satz zu `Spiel\` in „Speicherung auf deinem PC“ ja.
+
+## Prompt Etappe A Teil 2b – Release-Weg, echter Schlüssel, Ende-zu-Ende
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und docs/technik.md Abschnitt 10 „Stand 2a“ + „publish.ps1 (nur Konzept …)“.
+Gezielt: publish.ps1 (nur -DesktopRelease/-Promote/-DryRun), desktop/main.js + desktop/updater.js (Schlüssel, Kanäle), desktop/package.json,
+datenschutz.html Punkt 7 + „Speicherung auf deinem PC“, download.html (Abschnitt neue Version), CLAUDE.md Ablauf „Desktop-Release“.
+
+Nutzer (19.12.2026): 2a abgenommen. Jetzt 2b.
+
+0. Sichern: e2e.js, Testskripte und das TEST-Schlüsselpaar aus dem Scratchpad der 2a-Sitzung
+   (C:\Users\malte\AppData\Local\Temp\claude\s\793220345760\scratchpad\a2\) nach Ausgaben/a-probe/2a/ kopieren (Ausgaben wird nie hochgeladen),
+   LIESMICH mit Startbefehl. Falls der Ordner schon weg ist: melden und Test-Schlüssel neu erzeugen.
+1. Echter Schlüssel (Ed25519): Paar mit Node erzeugen, privater Teil nach C:\Users\malte\MIMO-Schluessel\mimo-update-privat.pem (außerhalb des
+   Projekts, ohne Passwort – publish.ps1 muss ohne Eingabe signieren können), öffentlicher Teil in desktop/main.js. Den Test-Schlüssel
+   NICHT im Release-Code lassen: Test-Schlüssel nur noch zuschaltbar über einen Testbau (siehe 4), nie in einem ZIP, das publish.ps1 baut.
+   Mir am Ende genau sagen, welche Datei ich auf einen USB-Stick kopieren muss (Sicherung) und was passiert, wenn sie verloren geht.
+2. publish.ps1 -DesktopRelease nach Konzept: MIMO-spieldaten.zip aus genau der extraResources-Liste (eigener ZIP-Schreiber, „/“, feste
+   Reihenfolge), spieldaten.json (version = Tag, minDesktop, saveFormat/globalFormat aus dem Code gelesen), Signatur in die .sha256.txt
+   (wie in 2a), Rundlauf mit demselben Leser wie das Spiel (node desktop/updater.js-Prüfer), vier Anhänge; -Promote verlangt genau vier.
+   Abbruch, wenn: Test-Marker MIMO-TESTSCHLUESSEL oder Testbau-Datei im Build, privater Schlüssel fehlt/passt nicht zum öffentlichen in
+   main.js, package.json/Lockfile nach npm ci verändert, MIMO.exe ≠ electron.exe. allowScripts {"electron-winstaller": false} jetzt einbauen
+   (Beschluss turm.md Teil C 13) und mit dem Hash-Vergleich abdecken. Alles nur mit -DryRun probieren – kein Release, kein Tag, kein Upload.
+3. Vorab-Testweg für spätere Updates: releases/latest ignoriert Vorabversionen, ein Update ließe sich also erst nach -Promote echt testen.
+   Vorschlag: Datei vorabtest.json in <userData> (nur von Hand angelegt) nennt einen Tag; der Updater fragt dann genau dieses Release in
+   maltebudach99-prog/mimo ab (keine anderen Hosts/Repos, Signatur bleibt Pflicht, nur höhere Versionen). In CLAUDE.md Ablauf Desktop-Release
+   Schritt 5 ergänzen: ab 0.6.1 zusätzlich Update aus der Vorversion über vorabtest.json prüfen. Wenn du einen sichereren Weg siehst: vorschlagen.
+4. Ende-zu-Ende gepackt: ZIP lokal bauen (ohne Upload), außerhalb des Projekts entpacken, mit --profil im Scratchpad starten. Testbau
+   (zusätzliche Datei in resources/app, nur lokal) erlaubt localhost + Test-Schlüssel: gültiges Update aus <userData>\Spiel\ starten,
+   falsche Signatur, Rückfall. Der Release-Bau ohne diese Datei muss localhost ablehnen (prüfen). Danach eine Anleitung für mich, wie ich mit
+   Smart App Control AN den Testbau entpacke, starte und das Update aus dem lokalen Paket bekomme (wie a-probe/LIESMICH.txt).
+5. Einstellungen: Zeile „Updates“ als Bild bei 1280, 960 und 640 px (Chips, Statuszeile, Knopf) – selbst ansehen, art-director prüft.
+6. Texte: datenschutz.html Punkt 7 nach dem Entwurf des redakteurs übernehmen, dazu in „Speicherung auf deinem PC“ ein Satz zu
+   %APPDATA%\MIMO\Spiel; Stand-Datum. download.html: Abschnitt „neue Version“ um Auto-Update ergänzen (ohne Versprechen für 0.5.1-Nutzer:
+   die bekommen 0.6 noch als ZIP). Patchnote „Sicherungsdateien“ mit „Sicherung von vor 0.6“ zusammenlegen (wortgleich in beiden Dateien).
+   Alles bleibt auf patch/0.6 (nicht live).
+
+Tests: updater, save, release, slots, title, patchnotes, controls. Speicherformat bleibt 21.
+
+Team:
+- Hauptsitzung (Projektleitung): Bau, DryRun-Proben, gepackter Test, Zusammenfassung, Commit.
+- code-pruefer: publish.ps1-Änderungen, Schlüssel-Handhabung, Vorab-Testweg, Testbau-Sperre (Sicherheit!).
+- speicher-waechter: kurz gegenprüfen, dass Rückfall/maxFormat im gepackten Bau gleich wirken.
+- redakteur: Datenschutz, download.html, zusammengelegte Patchnote, Anleitung für mich.
+- art-director: Bilder der Einstellungszeile.
+- tester: -Only updater,save,release,slots,title,patchnotes,controls.
+- Kein Agent ruft publish.ps1 auf (nur die Hauptsitzung, und nur mit -DryRun bzw. normalem Commit-Upload auf patch/0.6).
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ bzw. Scratchpad-Profile, nie %APPDATA%\MIMO. Kein Release, kein Tag, kein -Promote. Der private
+Schlüssel kommt nie ins Projekt, nie in Ausgaben/, nie in einen Commit.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe A Teil 2b: Release-Weg für Spieldaten-Updates, Schlüssel, Datenschutz",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: SAC-Test des Testbaus durch mich, dann T3). Bericht: Tabelle Fall → erwartet →
+Ergebnis (DryRun-Proben, gepackter Test), Pfad der Schlüsseldatei für die USB-Sicherung, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Prompt Etappe T2 Teil 4b – Messung nachholen + Aufräumen
 
 ```

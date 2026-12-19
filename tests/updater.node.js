@@ -87,6 +87,11 @@ function makeServer() {
       u = new URL(next);
     }
     if (u.pathname.endsWith('/releases/latest')) return Buffer.from(JSON.stringify(srv.release));
+    if (u.pathname.includes('/releases/tags/')) { // Vorabtest: genau ein Tag
+      const t = u.pathname.split('/').pop();
+      if (!srv.tagged || !srv.tagged[t]) throw new U.NetError('HTTP 404');
+      return Buffer.from(JSON.stringify(srv.tagged[t]));
+    }
     const name = u.pathname.split('/').pop();
     const data = srv.files[name];
     if (!data) throw new U.NetError('HTTP 404');
@@ -459,6 +464,102 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     srv = s17; s17.offer('0.6.1', pkg('0.6.1'));
     x.setMode('download'); await new Promise((r) => setTimeout(r, 30));
     check('Kein Zurückspielen eines älteren signierten Pakets (0.6.1 < höchste 0.6.2)', () => x.phase === 'notice' && x.readState().aktiv === null);
+  }
+
+  // ---------- Vorab-Testweg (vorabtest.json, 0.6 Etappe A Teil 2b) ----------
+  {
+    const vorab = (u, tag) => fs.writeFileSync(path.join(u.userData, 'vorabtest.json'), JSON.stringify({ tag }));
+    const prerel = (srv, version, p) => { srv.offer(version, p); const r = { ...srv.release, prerelease: true }; srv.release = { tag_name: 'v0.6.0', draft: false, prerelease: false, assets: [] }; srv.tagged = { [`v${version}`]: r }; };
+    const sv = makeServer(); let v = makeUpdater(sv); const pv = v.userData; fs.mkdirSync(pv, { recursive: true }); vorab(v, 'v0.6.3');
+    v = boot(sv, pv); v.onReady({ save: 21, global: 1 });
+    check('Vorabtest: Tag aus vorabtest.json erkannt (Fenstertitel)', () => v.vorabTag === 'v0.6.3');
+    prerel(sv, '0.6.3', pkg('0.6.3')); sv.calls.length = 0;
+    v.setMode('download'); for (let i = 0; i < 50 && v.phase !== 'installed' && v.phase !== 'failed'; i++) await new Promise((r) => setTimeout(r, 5));
+    check('Vorabtest: Vorabversion genau dieses Tags wird geladen und eingebaut', () => v.phase === 'installed' && v.readState().aktiv === '0.6.3');
+    check('Vorabtest: nur releases/tags/<Tag> abgefragt, nicht latest', () => sv.calls[0] === 'https://api.github.com/repos/maltebudach99-prog/mimo/releases/tags/v0.6.3' && !sv.calls.some((c) => c.endsWith('/latest')));
+    check('Vorabtest: andere API-Pfade bleiben gesperrt', () => !v.allowedUrl('https://api.github.com/repos/maltebudach99-prog/mimo/releases/tags/v0.6.4', true) && !v.allowedUrl('https://api.github.com/repos/fremd/mimo/releases/tags/v0.6.3', true));
+    v = boot(sv, pv);
+    check('Vorabtest: Version erreicht → wieder releases/latest (vergessene Datei blockiert nichts)', () => v.vorabTag === null && v.apiUrl().endsWith('/releases/latest'));
+    const sw = makeServer(); let w = makeUpdater(sw); const pw = w.userData; fs.mkdirSync(pw, { recursive: true }); vorab(w, 'v0.6.3');
+    w = boot(sw, pw); w.onReady({ save: 21, global: 1 });
+    prerel(sw, '0.6.3', pkg('0.6.3')); sw.tagged['v0.6.3'].tag_name = 'v0.6.4';
+    w.setMode('download'); await new Promise((r) => setTimeout(r, 20));
+    check('Vorabtest: Antwort mit anderem Tag wird ignoriert', () => w.phase === null);
+    const sx = makeServer(); let x = makeUpdater(sx); const px = x.userData; fs.mkdirSync(px, { recursive: true }); vorab(x, 'v0.6.3');
+    x = boot(sx, px); x.onReady({ save: 21, global: 1 });
+    prerel(sx, '0.6.3', pkg('0.6.3', { key: keyB }));
+    x.setMode('download'); for (let i = 0; i < 50 && x.phase !== 'installed' && x.phase !== 'failed'; i++) await new Promise((r) => setTimeout(r, 5));
+    check('Vorabtest: Signatur bleibt Pflicht (fremder Schlüssel → abgelehnt)', () => x.phase === 'failed' && x.error === 'check' && x.readState().aktiv === null);
+    const sy = makeServer(); let y = makeUpdater(sy); const py = y.userData; fs.mkdirSync(py, { recursive: true });
+    for (const bad of ['{"tag":"v0.6.3/../x"}', '{"tag":"0.6.3"}', 'kaputt', JSON.stringify({ tag: 'v0.6.3', x: 'y'.repeat(2000) })]) {
+      fs.writeFileSync(path.join(py, 'vorabtest.json'), bad);
+      y = boot(sy, py);
+      check(`Vorabtest: ungültige Datei ignoriert (${bad.slice(0, 18)})`, () => y.vorabTag === null);
+    }
+    vorab(y, 'v0.6.3');
+    const st = makeUpdater(sy, { userData: py, channel: 'steam' }); st.chooseAtStart();
+    check('Vorabtest: Steam liest keine vorabtest.json', () => st.vorabTag === null);
+    const ohne = makeServer(); let o = makeUpdater(ohne); o.chooseAtStart(); o.onReady({ save: 21, global: 1 });
+    prerel(ohne, '0.6.3', pkg('0.6.3')); ohne.release = { ...ohne.tagged['v0.6.3'] };
+    o.setMode('download'); await new Promise((r) => setTimeout(r, 20));
+    check('Ohne vorabtest.json: Vorabversion aus releases/latest weiter ignoriert', () => o.phase === null);
+  }
+
+  // ---------- Release-Weg: Prüfer für publish.ps1 und Bau-Skript (0.6 Etappe A Teil 2b) ----------
+  {
+    const P = require('../desktop/spieldaten-paket.js');
+    const realMain = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.js'), 'utf8');
+    check('main.js: genau ein gültiger öffentlicher Schlüssel, kein Test-Marker', () => U.publicKeysInMain(realMain).length === 1);
+    check('main.js: kein Testbau-Schlüssel aus 2a mehr', () => !realMain.includes('IOVhTxfoCBqjKADPiYHHcOrj5swYMOpbAtUJHbupeTs='));
+    const marker = ['MIMO', 'TESTSCHLUESSEL'].join('-');
+    check('Prüfer lehnt bekannten Test-Schlüssel ab (auch ohne Marker)', () => throws(() => U.publicKeysInMain(`const PUBLIC_KEYS = Object.freeze([\n  '${U.TEST_PUBLIC_KEYS[0]}',\n]);`), /Test-Schlüssel/));
+    check('Prüfer: auskommentierter Schlüssel zählt nicht, „//“ im Base64 bleibt gültig', () => throws(() => U.publicKeysInMain(`const PUBLIC_KEYS = Object.freeze([\n  // '${pubB64(keyA)}',\n]);`), /ungültig/)
+      && U.publicKeysInMain(`const PUBLIC_KEYS = Object.freeze([\n  'ab//${pubB64(keyA).slice(4)}', // Kommentar\n]);`).length === 1);
+    check('main.js: Testbau nur gepackt, legt nie Verknüpfungen an, nie %APPDATA%\\MIMO', () => /if \(!app\.isPackaged\) return null;/.test(realMain) && /!app\.isPackaged \|\| TESTBAU \|\|/.test(realMain) && /app\.isPackaged && !TESTBAU &&/.test(realMain) && /real\.includes\(path\.resolve\(opts\.profile\)/.test(realMain));
+    check('Prüfer lehnt main.js mit Test-Marker ab', () => throws(() => U.publicKeysInMain(realMain + `// ${marker}`), /Test-Marker/));
+    for (const f of ['main.js', 'updater.js', 'preload.js', 'vertrieb.json', 'package.json']) {
+      check(`Ausgelieferte Datei desktop/${f} enthält den Test-Marker nicht wörtlich`, () => !fs.readFileSync(path.join(__dirname, '..', 'desktop', f), 'utf8').includes(marker));
+    }
+    // Kleines Probe-Projekt mit eigenem Schlüssel (keyA) in main.js
+    const proj = path.join(ROOT, 'Projekt Ü');
+    const mk = (rel, data) => { const f = path.join(proj, ...rel.split('/')); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
+    mk('desktop/package.json', JSON.stringify({ build: { extraResources: [
+      { from: '../index.html', to: 'game/index.html' }, { from: '../css', to: 'game/css' }, { from: '../js', to: 'game/js' }, { from: '../assets', to: 'game/assets' }] } }));
+    mk('desktop/main.js', `const PUBLIC_KEYS = Object.freeze([\n  '${pubB64(keyA)}',\n]);\n`);
+    mk('index.html', '<!doctype html><title>MIMO</title>');
+    mk('css/style.css', 'body{}');
+    mk('js/data/config.js', "G.VERSION = '0.6.1';\nG.MIN_DESKTOP = '0.6.0';\n");
+    fs.copyFileSync(path.join(__dirname, '..', 'js', 'save', 'migrations.js'), (mk('js/save/migrations.js', ''), path.join(proj, 'js', 'save', 'migrations.js')));
+    fs.copyFileSync(path.join(__dirname, '..', 'js', 'save', 'saveManager.js'), path.join(proj, 'js', 'save', 'saveManager.js'));
+    mk('assets/bild.png', Buffer.from([1, 2, 3]));
+    const pem = path.join(ROOT, 'probe-privat.pem');
+    fs.writeFileSync(pem, keyA.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    const pemB = path.join(ROOT, 'fremd-privat.pem');
+    fs.writeFileSync(pemB, keyB.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    const out1 = path.join(ROOT, 'paket1');
+    const out2 = path.join(ROOT, 'paket2');
+    let b1 = null;
+    check('Bau-Skript: Paket gebaut (v0.6.1 → 0.6.1, minDesktop aus G.MIN_DESKTOP, Formate gelesen)', () => { b1 = P.build(proj, 'v0.6.1', pem, out1, '0.6.1'); return b1.version === '0.6.1' && b1.minDesktop === '0.6.0' && b1.saveFormat === 21 && b1.globalFormat === 1 && b1.files === 6; });
+    check('Bau-Skript: bitgleich wiederholbar', () => { P.build(proj, 'v0.6.1', pem, out2, '0.6.1'); return fs.readFileSync(path.join(out1, U.ZIP_NAME)).equals(fs.readFileSync(path.join(out2, U.ZIP_NAME))) && fs.readFileSync(path.join(out1, U.SHA_NAME), 'utf8') === fs.readFileSync(path.join(out2, U.SHA_NAME), 'utf8'); });
+    check('Bau-Skript: Namen mit „/“, spieldaten.json zuerst, sonst alphabetisch', () => { const names = [...U.readZip(fs.readFileSync(path.join(out1, U.ZIP_NAME))).keys()]; return names.join(',') === 'spieldaten.json,assets/bild.png,css/style.css,index.html,js/data/config.js,js/save/migrations.js,js/save/saveManager.js'; });
+    const mainP = path.join(proj, 'desktop', 'main.js');
+    check('Rundlauf (Prüfer wie im Spiel): gültig', () => U.verifyRelease(path.join(out1, U.ZIP_NAME), path.join(out1, U.SHA_NAME), '0.6.1', mainP).ok === true);
+    check('Rundlauf: falsche Version → abgelehnt', () => throws(() => U.verifyRelease(path.join(out1, U.ZIP_NAME), path.join(out1, U.SHA_NAME), '0.6.2', mainP), /Signatur/));
+    check('Rundlauf: verändertes ZIP → abgelehnt', () => { const z = path.join(ROOT, 'veraendert.zip'); const b = fs.readFileSync(path.join(out1, U.ZIP_NAME)); b[b.length - 30] ^= 1; fs.writeFileSync(z, b); return throws(() => U.verifyRelease(z, path.join(out1, U.SHA_NAME), '0.6.1', mainP)); });
+    check('Rundlauf: anderer öffentlicher Schlüssel in main.js → abgelehnt', () => { const m2 = path.join(ROOT, 'main-fremd.js'); fs.writeFileSync(m2, `const PUBLIC_KEYS = Object.freeze([ '${pubB64(keyB)}' ]);`); return throws(() => U.verifyRelease(path.join(out1, U.ZIP_NAME), path.join(out1, U.SHA_NAME), '0.6.1', m2), /Signatur/); });
+    const game = path.join(ROOT, 'game');
+    for (const d of ['index.html', 'css', 'js', 'assets']) fs.cpSync(path.join(proj, d), path.join(game, d), { recursive: true });
+    check('Vergleich Paket ↔ mitgelieferte Spieldateien: gleich', () => P.compare(path.join(out1, U.ZIP_NAME), game).files === 6);
+    check('Vergleich: geänderte/zusätzliche Datei in resources/game → Abbruch', () => { fs.writeFileSync(path.join(game, 'css', 'style.css'), 'x'); fs.writeFileSync(path.join(game, 'neu.html'), 'x'); return throws(() => P.compare(path.join(out1, U.ZIP_NAME), game), /anders: css\/style\.css.*nur in game: neu\.html|nur in game: neu\.html.*anders/); });
+    check('Bau-Skript: privater Schlüssel passt nicht zu main.js → Abbruch', () => throws(() => P.build(proj, 'v0.6.1', pemB, path.join(ROOT, 'p3'), '0.6.1'), /passt zu keinem/));
+    check('Bau-Skript: privater Schlüssel fehlt → Abbruch', () => throws(() => P.build(proj, 'v0.6.1', path.join(ROOT, 'gibtsnicht.pem'), path.join(ROOT, 'p3'), '0.6.1'), /fehlt/));
+    check('Bau-Skript: minDesktop höher als Desktop-Version → Abbruch', () => throws(() => P.build(proj, 'v0.6.1', pem, path.join(ROOT, 'p3'), '0.5.1'), /minDesktop/));
+    mk('js/test.js', `// ${marker}`);
+    check('Bau-Skript: Test-Marker in den Spieldateien → Abbruch', () => throws(() => P.build(proj, 'v0.6.1', pem, path.join(ROOT, 'p3'), '0.6.1'), /Test-Marker/));
+    fs.unlinkSync(path.join(proj, 'js', 'test.js'));
+    mk('js/werkzeug.exe', 'MZ');
+    check('Bau-Skript: unerlaubte Datei (.exe) → Abbruch', () => throws(() => P.build(proj, 'v0.6.1', pem, path.join(ROOT, 'p3'), '0.6.1'), /Endung|nicht erlaubt/));
+    fs.unlinkSync(path.join(proj, 'js', 'werkzeug.exe'));
   }
 
   // ---------- Ergebnis ----------

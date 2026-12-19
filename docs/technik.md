@@ -393,7 +393,43 @@ im Browser-Zweig; vor Steam 0.7 entscheiden, ob sie aus der Desktop-Linie versch
 **Rollback:** Browser per Revert-Commit auf `main` zum letzten guten Tag. Desktop: Release wieder auf Vorabversion stellen und eine
 höhere Nummer nachschieben, nie eine ältere Nummer neu veröffentlichen (Einzelheiten in `CLAUDE.md`).
 
-### Auto-Update der Spieldateien (gebaut 0.6 Etappe A Teil 2a, 19.12.2026 – Release-Weg folgt in Teil 2b)
+### Auto-Update der Spieldateien (gebaut 0.6 Etappe A Teil 2a + 2b, 19.12.2026)
+**Stand 2b (Release-Weg, Schlüssel, Testbau; gebaut, lokal getestet, nichts veröffentlicht):**
+- **Schlüssel:** echter Ed25519-Schlüssel in `desktop/main.js` `PUBLIC_KEYS` (`Enc7TPDD…`), privater Teil nur
+  `%USERPROFILE%\MIMO-Schluessel\mimo-update-privat.pem` (PEM ohne Passwort, ACL nur Benutzer, Sicherung auf USB). **Verloren** = keine
+  Spieldaten-Updates mehr für installierte Versionen; dann nur noch volles ZIP-Release mit neuem öffentlichem Schlüssel in main.js (Spieler
+  laden es von der Download-Seite). Gelangt er in fremde Hände: sofort neuer Schlüssel + volles ZIP-Release; zusammen mit einem übernommenen
+  GitHub-Konto könnte sonst Spielcode verteilt werden. Test-Schlüssel nie in main.js; `updater.TEST_PUBLIC_KEYS` sperrt den 2a-Test-Schlüssel.
+- **`G.MIN_DESKTOP`** (`js/data/config.js`, heute `0.6.0`) = Hauptprozess, den die Spieldateien brauchen → `minDesktop` im Paket. Nur erhöhen,
+  wenn main.js/preload.js/updater.js sich ändern müssen (dann bekommen ältere Desktop-Versionen nur den Hinweis).
+- **`desktop/spieldaten-paket.js`** (nicht in „files“): `bauen` (extraResources → ZIP mit eigenem Schreiber, `/`, spieldaten.json zuerst, sonst
+  alphabetisch, feste Zeit → bitgleich wiederholbar; Formate über `readBundledFormats`; Signatur; bricht ab bei Test-Marker, fremden Endungen,
+  Schlüssel ≠ main.js, minDesktop > Version), `vergleichen` (Paket = `resources/game`), `schluessel` (Schlüssel passt?).
+- **Rundlauf:** `node desktop/updater.js --pruefen <zip> <sha> <X.Y.Z> <main.js>` = `verifyRelease`: dieselben Funktionen wie der Download
+  (`checkSignedSha`, `checkPackageZip`), dann Einbau in einen Temp-Ordner + `checkInstalled` (Startprüfung). Schlüssel aus dem Text von
+  `PUBLIC_KEYS` (streng zeilenweise, auskommentierte zählen nicht; Test-Marker/-Schlüssel → Abbruch).
+- **`publish.ps1 -DesktopRelease`:** Vorprüfungen (auch in `-DryRun`): privater Schlüssel da/außerhalb des Projekts/passt, kein Test-Marker in
+  `desktop/*.js|json`, kein `desktop/testbau.json`, `allowScripts {"electron-winstaller": false}`, `build.files` ohne testbau, `G.MIN_DESKTOP` ≤ Version.
+  Bau: Hash `package.json`/Lockfile vor = nach `npm ci`/electron-builder, MIMO.exe = electron.exe, ZIP-Scan (`Test-DesktopZip`: resources/app =
+  genau „files“, nirgends `testbau.json`, kein Marker in app/game), Spieldaten bauen + Rundlauf mit `resources/app/updater.js` + `main.js` **aus dem
+  Bau** + Vergleich mit `resources/game`, vier Anhänge (`MIMO-windows.zip`, `.sha256.txt`, `MIMO-spieldaten.zip`, `.sha256.txt`).
+  **`-DryRun -LocalBuild`** = Probebau: alles wie echt (Version per `-c.extraMetadata.version`, package.json bleibt), Release-Stand (G.VERSION,
+  CHANGELOG, Online-Stand) nur als Hinweis, Ergebnis in `%TEMP%\mimo-publish\upload-<Tag>`, kein Upload/Tag/Release. Vor jedem echten Lauf Pflicht.
+  **`-Promote`** verlangt genau vier Anhänge, lädt beide ZIPs und prüft erneut (ZIP-Scan, Rundlauf der Spieldaten, Digest).
+  Abbruch-Proben 19.12.2026 (alle wie erwartet): Schlüssel fehlt, Schlüssel passt nicht, testbau.json im Projekt, Marker in desktop/*.js,
+  allowScripts falsch, testbau.json in „files“, G.MIN_DESKTOP zu hoch, Marker + testbau.json in den Spieldateien (ZIP-Scan).
+- **Testbau** (`resources/app/testbau.json` `{ "MIMO-TESTSCHLUESSEL": true, "testbau": true, "updateTest", "publicKeys", "profil"? }`, nur in einer
+  entpackten Kopie außerhalb des Projekts): nur gepackt; Prüfschalter wie ungepackt, lokaler Server, Test-Schlüssel **zusätzlich**, Profil Pflicht
+  (Standard `%LOCALAPPDATA%\MIMO-Testbau`; `%APPDATA%\MIMO` wird umgeleitet), keine Verknüpfungen, Titel „MIMO – Testbau“. Begründung: wer resources/app
+  beschreiben kann, kann auch main.js ändern – kein neuer Angriffsweg. Release-Bau ohne die Datei ignoriert `--update-test`/`--profil`/`--pruefung`
+  (gepackter Test: 0 Anfragen an localhost). Für eigene Profile im Release-Bau: `MIMO.exe --user-data-dir=<Ordner>` (Electron beachtet es).
+- **Vorab-Testweg:** `<userData>\vorabtest.json` `{ "tag": "v0.6.1" }` (von Hand, ≤ 1 KB) → Abfrage nur `api.github.com/repos/…/mimo/releases/tags/<Tag>`,
+  Vorabversion nur mit genau diesem Tag, Signatur/`hoechste`/`defekt` unverändert Pflicht; gilt nur, solange der Tag > aktive Version (danach wieder
+  `releases/latest`, eine vergessene Datei blockiert nichts). Titel „MIMO – Vorabtest vX“. Nur in einem Testprofil (`--user-data-dir`), nie im echten
+  Profil (ein höheres Format bliebe dort). Ablauf: CLAUDE.md „Desktop-Release“ Schritt 5 (ab 0.6.1).
+- **Prüfschalter neu:** `--zoom=1.5` (ungepackt/Testbau): Seitenzoom, 960-px-Fenster = 640 CSS-px (Bilder schmaler Ansichten).
+- Tests: `tests/updater.node.js` (154, u. a. Vorabtest, Bau-Skript, Rundlauf, Sperrliste); gepackt: `Ausgaben/a-probe/2b/e2e-gepackt.js` (lokal).
+
 **Stand 2a (gebaut, lokal getestet):** alles im Spiel und im Hauptprozess; `publish.ps1`, echter Schlüssel, gepacktes ZIP und SAC-Test
 folgen in **Teil 2b**. Bis dahin steht in `desktop/main.js` ein **TEST-Schlüssel** (`PUBLIC_KEYS`, Marker `MIMO-TESTSCHLUESSEL` –
 `publish.ps1` muss in 2b ein Release mit diesem Marker ablehnen); der private Teil liegt nie im Projekt.
@@ -566,7 +602,7 @@ Satz „baut außer dieser Abfrage keine Verbindungen auf“ → „außer diese
 Status-, Fehler- und Einstellungstexte (redakteur, mit `G.t()`-Schlüsseln): lokal `Ausgaben/a-probe/texte-entwurf.md`. SAC-Spielertest:
 `Ausgaben/a-probe/LIESMICH.txt` + `sac-main.js`, Ablauf-Probe `Ausgaben/a-probe/updater-probe.js` (alles nur lokal).
 
-**`publish.ps1` (nur Konzept, Bau in Teil 2):**
+**`publish.ps1` (Konzept Teil 1 – gebaut in Teil 2b, siehe „Stand 2b“ oben):**
 - `-DesktopRelease` baut zusätzlich `MIMO-spieldaten.zip` aus genau der `extraResources`-Liste + `spieldaten.json` (version = Tag,
   `minDesktop` aus einer Konstante – Vorschlag `desktop/package.json` `version` des Hauptprozesses, den das Paket braucht, in
   `js/data/config.js` als `G.MIN_DESKTOP`; `saveFormat`/`globalFormat` aus `migrations.js`/`saveManager.js` gelesen), prüft das ZIP

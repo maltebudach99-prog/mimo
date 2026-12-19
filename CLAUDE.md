@@ -30,8 +30,11 @@
   1. Alle Tests in `tests/` laufen lassen und das Ergebnis zeigen (bei Fehlern abbrechen und melden).
   2. `G.VERSION`, `desktop/package.json` und `CHANGELOG.md`/`patchnotes.js` aktualisieren („in Arbeit“ → Version mit Datum).
   3. Änderungen gegenüber der letzten Desktop-Version zusammenfassen und auf „Ja“ warten.
-  4. Erst dann: `publish.ps1 -Message "..."` (Arbeitsbranch), `publish.ps1 -DesktopRelease -Tag vX.Y -DryRun` zeigen, dann `publish.ps1 -DesktopRelease -Tag vX.Y` (baut das ZIP, prüft `MIMO.exe` gegen `electron.exe` und legt eine **Vorabversion** an; Versionshinweis und Download-Seite sehen sie noch nicht).
+  4. Erst dann: `publish.ps1 -Message "..."` (Arbeitsbranch), `publish.ps1 -DesktopRelease -Tag vX.Y -DryRun` und den Probebau `-DryRun -LocalBuild` (baut alles lokal mit allen Prüfungen, lädt nichts hoch) zeigen, dann `publish.ps1 -DesktopRelease -Tag vX.Y` (baut das ZIP, prüft `MIMO.exe` gegen `electron.exe`, baut und signiert das Spieldaten-Paket mit dem privaten Schlüssel `%USERPROFILE%\MIMO-Schluessel\mimo-update-privat.pem` und legt eine **Vorabversion** mit vier Anhängen an; Versionshinweis und Download-Seite sehen sie noch nicht).
   5. Der Nutzer lädt das ZIP von der Release-Seite, entpackt es wie ein Spieler (Smart App Control an), startet `MIMO.exe` und spielt kurz.
+     Ab 0.6.1 zusätzlich das Update aus der Vorversion prüfen: vorige Desktop-Version mit eigenem Profil starten (`MIMO.exe --user-data-dir=<Testordner>`,
+     nie `%APPDATA%\MIMO`), dort `vorabtest.json` `{ "tag": "vX.Y" }` anlegen, Einstellung „Updates laden“ → Update wird geladen (Fenstertitel
+     „MIMO – Vorabtest vX.Y“), Neustart, kurz spielen (`docs/technik.md` Abschnitt 10 „Vorab-Testweg“).
   6. Erst auf sein OK: `publish.ps1 -DesktopRelease -Tag vX.Y -Promote` (ab jetzt bekommen alle das Update).
 - Ablauf bei „Patch hochladen“ – **Browser-Hotfix** (`patch/0.5.Z`, ab 0.5.2):
   1. Alle Tests wie oben.

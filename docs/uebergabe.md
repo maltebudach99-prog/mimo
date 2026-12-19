@@ -1,8 +1,24 @@
-# Übergabe – Stand 19.12.2026 (0.6 Etappe A Teil 2a abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 19.12.2026 (0.6 Etappe A Teil 2b abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe A Teil 2b – 19.12.2026 (Commit „0.6 Etappe A Teil 2b: Release-Weg für Spieldaten-Updates, Schlüssel, Datenschutz“)
+- Gebaut (Details `docs/technik.md` Abschnitt 10 „Stand 2b“): echter Ed25519-Schlüssel (`main.js` PUBLIC_KEYS; privat nur
+  `%USERPROFILE%\MIMO-Schluessel\mimo-update-privat.pem`, Nutzer sichert auf USB), `desktop/spieldaten-paket.js` (neu), Prüfer
+  `node desktop/updater.js --pruefen`, `publish.ps1 -DesktopRelease` mit Spieldaten-Paket, vier Anhängen, Sicherheitsprüfungen und
+  Probebau `-DryRun -LocalBuild`; `-Promote` prüft vier Anhänge + beide ZIPs. Testbau (`resources/app/testbau.json`, nur lokal),
+  Vorab-Testweg (`<userData>\vorabtest.json`), `G.MIN_DESKTOP` in config.js, `--zoom`, `allowScripts` in desktop/package.json.
+  Datenschutz Punkt 7 + Speicherung, download.html „Neue Version“, Patchnote „Sicherungsdateien“ zusammengelegt. CLAUDE.md Schritt 4/5.
+- Tests: tester 314/314 (updater 154, save, release, slots, title, patchnotes, controls). DryRun-/Abbruchproben und gepackter
+  Ende-zu-Ende-Test (Testbau + Release-Bau, Profile im Scratchpad) alle wie erwartet – Skripte/Ergebnis in `Ausgaben/a-probe/2b/`.
+  2a-Testdateien und Test-Schlüssel gesichert in `Ausgaben/a-probe/2a/` (LIESMICH). Speicherformat bleibt 21.
+- Panne im Test (gemeldet): ein Testlauf hat die Verknüpfungen „MIMO“ (Desktop/Startmenü) überschrieben; entfernt, Testbau legt jetzt nie
+  Verknüpfungen an. Der Nutzer legt sie bei Bedarf aus seiner MIMO-Version neu an (Einstellungen).
+- Offen/Vorschläge: art-director „sollte“ (Statuszeile kontrastreicher, rechte Kante der Chips 16 px), Ersatzschlüssel (zweites Paar nur auf USB),
+  npm audit jetzt 13 Meldungen (12 mittel, 1 hoch; nur Bauwerkzeuge).
+- **Nächster Schritt:** SAC-Test des Testbaus durch den Nutzer (`Ausgaben/a-probe/2b/LIESMICH.txt`), danach **T3**.
 
 ## 0.6 Etappe A Teil 2a – 19.12.2026 (Commit „0.6 Etappe A Teil 2a: Auto-Update der Spieldateien im Spiel“)
 - T2 vom Nutzer abgenommen (Spieltest B6–B10 „alles gut“), SAC-Test der Probe erledigt.
@@ -13,7 +29,7 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - Tests: `tests/updater.node.js` (Node, über `run-tests.ps1 -Only updater`, 115 Prüfungen); Ende-zu-Ende mit Electron ungepackt,
   `--profil` im Scratchpad, lokaler Server, echte Spielpakete, Test-Schlüssel nur im Scratchpad (Skript `e2e.js` dort, nicht im Projekt).
   Speicherformat bleibt 21. Datenschutz-Entwurf Punkt 7 vom redakteur liegt im Bericht (nicht live).
-- **Nächster Schritt:** Etappe A Teil 2b – `publish.ps1` (Paket `MIMO-spieldaten.zip` + signierte `.sha256.txt` im 6-Zeilen-Format,
+- (erledigt in 2b) Nächster Schritt war: Etappe A Teil 2b – `publish.ps1` (Paket `MIMO-spieldaten.zip` + signierte `.sha256.txt` im 6-Zeilen-Format,
   Rundlauf mit demselben Leser, `-Promote` mit vier Anhängen, Ablehnung des Test-Markers), echter Schlüssel (offline, Sicherung USB),
   `datenschutz.html` Punkt 7 übernehmen, Ende-zu-Ende mit gepacktem ZIP und SAC.
 

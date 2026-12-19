@@ -31,9 +31,8 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Die Bossarenen der Ebenen 10, 20, 30 und 50 sind für die kommenden Bosse vorbereitet: Basaltinseln in der Schmiede, Ruinenpfeiler als Deckung in der Wasserkuppel, Risse im Plateau und Laternen im Thronsaal. Die Bosse selbst und ihr Verhalten folgen später.
 - Warnkreise über Lava und Abgründen sind deutlich besser lesbar: dunklere Unterlage und ein heller Außenring.
 - Das Altartuch im Lichttempel (Ebene 80) ist jetzt schieferblau, damit es nicht mit Seltenheitsfarben verwechselt wird.
-- Sicherung von vor 0.6: Bevor 0.6 einen Spielstand-Platz zum ersten Mal speichert, legt das Spiel dafür eine dauerhafte Sicherung an (Spielstand-Verwaltung → Exportieren). Sie lässt sich in Version 0.5.1 importieren; in der Desktop-Version liegt sie zusätzlich als Datei im Ordner „Sicherungen“. Eine Sicherungskopie aus einer neueren Version wird nie durch einen älteren Stand ersetzt.
+- Sicherung von vor 0.6: Bevor 0.6 einen Spielstand-Platz zum ersten Mal speichert, legt das Spiel dafür eine dauerhafte Sicherung an (Spielstand-Verwaltung → Exportieren). Sie lässt sich in Version 0.5.1 importieren; in der Desktop-Version liegt sie zusätzlich als Datei im Ordner „Sicherungen“. Sicherungskopien und Sicherungsdateien einer neueren Version werden von einer älteren nie durch einen älteren Stand ersetzt oder überschrieben.
 - Ist der Speicher beim ersten Start von 0.6 voll, führt „Abbrechen“ jetzt ohne Änderung zurück zum Titelbildschirm. In der Desktop-Version reicht dann auch die Sicherungsdatei.
-- Sicherungsdateien einer neueren Spielversion werden von einer älteren Version nie mehr überschrieben.
 
 ### Fehlerbehebungen
 - Die Desktop-Version erkannte sich bei einem kleinen Laufwerksbuchstaben im Pfad nicht und legte dann keine Sicherungsdateien an.

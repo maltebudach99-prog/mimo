@@ -42,22 +42,47 @@ const WINDOW_FILE = 'fenster.json'; // Fenstergröße/-position/Vollbild (gehör
 const SETUP_FILE = 'einrichtung.json'; // Antwort auf die Frage nach Verknüpfungen
 const SHORTCUT_NAME = 'MIMO';
 // Öffentliche Ed25519-Schlüssel für die Signatur der Spieldaten-Pakete (Entscheidung 3; mehrere = Ersatzschlüssel).
-// !!! TEST-SCHLÜSSEL (0.6 Etappe A Teil 2a) – nur für lokale Tests, der private Teil liegt nur außerhalb des Projekts.
-// !!! Teil 2b ersetzt ihn durch den echten Schlüssel; publish.ps1 muss ein Release mit dem Marker MIMO-TESTSCHLUESSEL ablehnen.
+// Echter Schlüssel seit 0.6 Etappe A Teil 2b (19.12.2026). Der private Teil liegt nur offline beim Nutzer (nie im Projekt);
+// publish.ps1 signiert damit und prüft vor jedem Bau, dass er zu genau diesem Eintrag passt. Test-Schlüssel nie hier eintragen –
+// die gibt es nur über die Testbau-Datei (unten), die publish.ps1 in keinem Bau duldet.
 const PUBLIC_KEYS = Object.freeze([
-  'IOVhTxfoCBqjKADPiYHHcOrj5swYMOpbAtUJHbupeTs=', // MIMO-TESTSCHLUESSEL
+  'Enc7TPDDfYVors5pnbCFrvqg/Iwf+uIiDpVS/wLRfeE=', // MIMO-Update-Schlüssel 1 (19.12.2026)
 ]);
 const DISTRIBUTION_FILE = 'vertrieb.json'; // resources/app/vertrieb.json { "kanal": "zip" | "steam" }
 
-// ---------- Schalter für interne Prüfungen (nur ungepackt, nie in einer Spieler-Version) ----------
+// ---------- Testbau (nur lokal, nie in einem Bau von publish.ps1) ----------
+// Eine zusätzliche Datei resources/app/testbau.json macht aus einer entpackten Spieler-Fassung einen Testbau: Prüfschalter wie
+// ungepackt, lokaler Update-Server (http://127.0.0.1:PORT) und zusätzliche Test-Schlüssel. Wer diese Datei anlegen kann, kann auch
+// main.js selbst ändern – der Testbau öffnet also keinen neuen Weg. Er nutzt nie %APPDATA%\MIMO: ohne „profil“ bzw. --profil gilt
+// %LOCALAPPDATA%\MIMO-Testbau. Das Fenster heißt dann „MIMO – Testbau“. publish.ps1 bricht ab, wenn die Datei oder der Test-Marker
+// (steht nur in testbau.json, nie wörtlich im Code) im Bau auftaucht.
+const TESTBAU_FILE = 'testbau.json';
+function readTestbau() {
+  if (!app.isPackaged) return null;
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(path.join(__dirname, TESTBAU_FILE), 'utf8')); } catch (err) { return null; }
+  if (!raw || typeof raw !== 'object' || raw.testbau !== true) return null;
+  const local = process.env.LOCALAPPDATA || app.getPath('temp');
+  const fallback = path.join(local, 'MIMO-Testbau');
+  return {
+    fallback,
+    updateTest: typeof raw.updateTest === 'string' ? raw.updateTest : null,
+    publicKeys: Array.isArray(raw.publicKeys) ? raw.publicKeys.filter((k) => typeof k === 'string') : [],
+    profile: typeof raw.profil === 'string' && raw.profil ? raw.profil : fallback,
+  };
+}
+const TESTBAU = readTestbau();
+
+// ---------- Schalter für interne Prüfungen (nur ungepackt bzw. Testbau, nie in einer Spieler-Version) ----------
 function arg(name) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : null;
 }
-const DEV = !app.isPackaged;
+const DEV = !app.isPackaged || !!TESTBAU;
 const opts = {
-  profile: DEV ? arg('profil') : null,        // eigener Benutzerordner (Tests berühren nie den echten Spielstand)
+  profile: DEV ? arg('profil') || (TESTBAU && TESTBAU.profile) : null, // eigener Benutzerordner (Tests berühren nie den echten Spielstand)
   size: DEV ? arg('groesse') : null,          // z. B. 1280x800
+  zoom: DEV ? Number(arg('zoom')) || null : null, // Seitenzoom (z. B. 1.5: 960 px Fenster = 640 CSS-px, für Bilder schmaler Ansichten)
   fullscreen: DEV && process.argv.includes('--vollbild'),
   check: DEV ? arg('pruefung') : null,        // JS-Datei, im Spiel ausgeführt (Promise erlaubt); Ergebnis → --ausgabe
   out: DEV ? arg('ausgabe') : null,
@@ -67,6 +92,11 @@ const opts = {
   readyMs: DEV ? Number(arg('bereit-ms')) || null : null, // Frist für „bereit“ verkürzen
   crashAt: DEV ? arg('strom-weg') : null,       // „Strom weg“: vor-umbenennen | vor-zustand (nur mit --update-test)
 };
+// Testbau: nie der echte Spielstand (%APPDATA%\MIMO bzw. der Standard-Benutzerordner) – dann gilt der Testbau-Ordner
+if (TESTBAU) {
+  const real = [app.getPath('userData'), path.join(app.getPath('appData'), 'MIMO')].map((d) => path.resolve(d).toLowerCase());
+  if (real.includes(path.resolve(opts.profile).toLowerCase())) opts.profile = TESTBAU.fallback;
+}
 if (opts.profile) app.setPath('userData', path.resolve(opts.profile));
 
 // Nur eine Instanz: zwei Fenster würden sich denselben localStorage teilen und gegenseitig überschreiben
@@ -300,7 +330,7 @@ function shortcutPaths() {
 }
 
 function createShortcuts() {
-  if (!app.isPackaged || process.platform !== 'win32') return false;
+  if (!app.isPackaged || TESTBAU || process.platform !== 'win32') return false; // Testbau legt nie Verknüpfungen an
   const options = {
     target: process.execPath,
     cwd: path.dirname(process.execPath),
@@ -335,7 +365,7 @@ ipcMain.on('mimo:fullscreen', (event) => {
 });
 // Verknüpfungen: fragen nur, wenn entpackt und noch nie beantwortet
 ipcMain.on('mimo:shortcuts-ask', (event) => {
-  event.returnValue = fromGame(event) && app.isPackaged && process.platform === 'win32' && !readSetup().shortcutsAsked;
+  event.returnValue = fromGame(event) && app.isPackaged && !TESTBAU && process.platform === 'win32' && !readSetup().shortcutsAsked;
 });
 ipcMain.on('mimo:shortcuts-create', (event) => {
   let ok = false;
@@ -358,19 +388,27 @@ function lockDownSession(ses) {
   ses.setPermissionCheckHandler((wc, permission) => allowed.has(permission));
 }
 
+// Testbau und Vorabtest stehen im Fenstertitel, damit niemand sie vergisst
+function windowTitle() {
+  const parts = ['MIMO'];
+  if (TESTBAU) parts.push('Testbau');
+  if (updater && updater.vorabTag) parts.push(`Vorabtest ${updater.vorabTag}`);
+  return parts.join(' – ');
+}
+
 function start() {
   Menu.setApplicationMenu(null); // keine Browser-Kürzel (Neu laden, Zoom); F11 kommt unten
   // Spielordner wählen: nach requestSingleInstanceLock und setPath('userData'), vor dem Netzfilter; danach eingefroren.
   // Gepackt: Pakete unter <userData>\Spiel\ möglich. Ungepackt nur mit --update-test (lokaler Server), sonst immer der Projektordner.
-  const testMode = DEV && !!opts.updateTest;
+  const testMode = DEV && !!(opts.updateTest || (TESTBAU && TESTBAU.updateTest));
   updater = new Updater({
     userData: app.getPath('userData'),
     bundledDir: BUNDLED_DIR,
     appVersion: app.getVersion(),
-    publicKeys: PUBLIC_KEYS,
+    publicKeys: TESTBAU ? [...PUBLIC_KEYS, ...TESTBAU.publicKeys] : PUBLIC_KEYS, // Test-Schlüssel nur im Testbau
     channel: readDistribution(),
     enabled: app.isPackaged || testMode,
-    testBase: testMode ? opts.updateTest : null,
+    testBase: testMode ? opts.updateTest || TESTBAU.updateTest : null,
     readyMs: testMode ? opts.readyMs : null,
     crashAt: testMode ? opts.crashAt : null,
     backupFormat: backupsMaxFormat,
@@ -394,7 +432,7 @@ function start() {
     minHeight: 540,
     show: false,
     backgroundColor: '#11131c',
-    title: 'MIMO',
+    title: windowTitle(),
     icon: path.join(__dirname, 'icon.ico'), // Fenster und Taskleiste (erzeugt von icon-erstellen.ps1 aus assets/icon-512.png)
     fullscreen: opts.fullscreen || !!(remembered && remembered.fullscreen),
     webPreferences: {
@@ -439,6 +477,7 @@ function start() {
     },
   });
   updater.attachWindow(win);
+  if (opts.zoom && opts.zoom >= 0.5 && opts.zoom <= 3) wc.on('did-finish-load', () => wc.setZoomFactor(opts.zoom));
   if (opts.check) wc.once('did-finish-load', () => runCheck(win));
   win.loadFile(GAME_INDEX);
 }

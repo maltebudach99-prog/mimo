@@ -113,13 +113,24 @@
       (api.github.com) nach, welche Version die neueste ist. Dabei werden technisch deine IP-Adresse sowie Datum und Uhrzeit der
       Anfrage an GitHub übermittelt; als Kennung sendet das Programm nur „MIMO-Desktop“ (keine Programmversion), weder deinen Spielstand noch einen Namen
       oder eine Gerätekennung. Ob eine neuere Version vorliegt, wird nur auf deinem Gerät verglichen. Du kannst die Abfrage in
-      den Einstellungen unter „Automatisch nach Updates suchen“ jederzeit abschalten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
+      den Einstellungen unter „Updates“ → „Aus“ (in Version 0.5.1: „Automatisch nach Updates suchen“) jederzeit abschalten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
       DSGVO; unser berechtigtes Interesse liegt darin, dich über neue Versionen und Fehlerbehebungen zu informieren. Der Knopf
       „Zum Download“ öffnet unsere Download-Seite in deinem normalen Browser (dafür gilt Punkt 3).</p>
+      <p><strong>Updates der Spieldateien:</strong> Mit der Einstellung „Updates laden“ lädt die Desktop-Version kleine Pakete mit den
+      Spieldateien einer neuen Version (<code>MIMO-spieldaten.zip</code> samt Prüfsummendatei) von github.com; GitHub leitet dich dabei
+      auf release-assets.githubusercontent.com bzw. objects.githubusercontent.com weiter. Das geschieht erst, nachdem du zugestimmt hast
+      (einmalige Frage „Updates automatisch laden?“ oder Wahl in den Einstellungen); standardmäßig erscheint nur der Hinweis auf neue
+      Versionen. Technisch werden dabei nur deine IP-Adresse, Datum und Uhrzeit sowie die Kennung „MIMO-Desktop“ an GitHub übermittelt –
+      keine Gerätekennung, keine Cookies, kein Zwischenspeicher und kein Spielstand. Die Pakete sind digital signiert und werden
+      vor dem Einbau geprüft. Das Programm <code>MIMO.exe</code> selbst wird nie ausgetauscht. Die neuen Spieldateien werden beim
+      nächsten Start verwendet; funktioniert eine neue Version nicht, startet automatisch wieder die vorige. Stellst du „Updates“ in den
+      Einstellungen auf „Aus“, findet keine Abfrage und kein Download statt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
+      (berechtigtes Interesse an Fehlerbehebungen und neuen Inhalten); der Download der Pakete erfolgt nur mit deiner Zustimmung.</p>
       <p><strong>Speicherung auf deinem PC:</strong> Alles Weitere bleibt auf deinem Gerät im Ordner <code>%APPDATA%\MIMO</code>:
       deine Spielstände und Einstellungen (wie unter Punkt 5 beschrieben), Sicherungsdateien deiner Spielstände (Unterordner
-      „Sicherungen“), die Fenstergröße und -position sowie deine Antwort auf die Frage nach Verknüpfungen. Auf deinen Wunsch legt das
-      Spiel außerdem Verknüpfungen auf dem Desktop und im Startmenü an. Darüber hinaus baut das Programm außer dieser Abfrage keine Verbindungen ins
+      „Sicherungen“), nach Zustimmung geladene Spieldateien neuer Versionen samt einer kleinen Zustandsdatei im Unterordner
+      <code>%APPDATA%\MIMO\Spiel</code> (ältere Fassungen werden aufgeräumt, die vorige bleibt als Rückfall), die Fenstergröße und -position sowie deine Antwort auf die Frage nach Verknüpfungen. Auf deinen Wunsch legt das
+      Spiel außerdem Verknüpfungen auf dem Desktop und im Startmenü an. Darüber hinaus baut das Programm außer diesen Abfragen und Downloads keine Verbindungen ins
       Internet auf; es wird nichts an uns übertragen. Die Speicherung ist für das von dir gewünschte Spiel unbedingt erforderlich
       (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
       <p>Löschst du den Spielordner, bleibt der Ordner <code>%APPDATA%\MIMO</code> mit deinen Spielständen erhalten, damit du
@@ -174,7 +185,7 @@
       ändern – zum Beispiel bei einer späteren Veröffentlichung auf Steam. Es gilt die jeweils hier
       veröffentlichte Fassung.</p>
 
-      <p class="stand">Stand: 9. Dezember 2026</p>
+      <p class="stand">Stand: 19. Dezember 2026</p>
     </div>
     <p class="legal"><a href="impressum.html">Impressum</a> <a href="kontakt.html">Kontakt</a></p>
   </main>

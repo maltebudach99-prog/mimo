@@ -45,6 +45,7 @@ param(
   [switch]$MovePage,         # Umzugsseite im alten Repository
   [switch]$DesktopRelease,   # Desktop-Linie: ZIP bauen + GitHub Release (Vorabversion), Tag vX.Y
   [switch]$Promote,          # nur mit -DesktopRelease: Vorabversion → für alle freigeben
+  [switch]$LocalBuild,       # nur mit -DesktopRelease -DryRun: Probebau lokal (ZIP + Spieldaten-Paket + alle Prüfungen), nichts veröffentlicht
   [string]$FetchMain = '',   # Ordner (außerhalb des Projekts), in den main bzw. -Tag web-v… geladen wird (nur lesen)
   [string]$Tag = '',
   [string[]]$Files = @(),    # nur diese Dateien hochladen (Pflicht auf Hotfix-Branches patch/X.Y.Z außer $devBranch)
@@ -64,6 +65,7 @@ $hasFiles = @($Files | Where-Object { "$_".Trim() }).Count -gt 0
 $hasDelete = @($Delete | Where-Object { "$_".Trim() }).Count -gt 0
 if ($modes.Count -gt 1) { throw "Abgebrochen: $($modes -join ', ') schließen sich gegenseitig aus – höchstens einen davon angeben." }
 if ($Promote -and -not $DesktopRelease) { throw 'Abgebrochen: -Promote geht nur zusammen mit -DesktopRelease (publish.ps1 -DesktopRelease -Tag vX.Y -Promote).' }
+if ($LocalBuild -and (-not $DesktopRelease -or -not $DryRun -or $Promote)) { throw 'Abgebrochen: -LocalBuild geht nur als publish.ps1 -DesktopRelease -Tag vX.Y -DryRun -LocalBuild (Probebau, ohne -Promote).' }
 if ($Source -and -not $hasFiles) { throw 'Abgebrochen: -Source geht nur zusammen mit -Files.' }
 if ($modes.Count -and ($hasFiles -or $hasDelete -or $Source)) { throw "Abgebrochen: $($modes[0]) nimmt kein -Files/-Delete/-Source (erst auf den Patch-Branch laden)." }
 if (($MovePage -or $TagOnly -or $FetchMain -or $Promote) -and $Branch) { throw "Abgebrochen: $($modes[0]) nimmt kein -Branch." }
@@ -79,6 +81,11 @@ $desktopAsset = 'MIMO-windows.zip'
 # SHA-256 der mit Smart App Control (an) geprüften electron.exe (Electron 45.6.1, 0.5.1 Etappe B). MIMO.exe muss genau diese Datei sein.
 # Neue Electron-Version: erst entpackt mit eingeschaltetem Smart App Control starten, dann hier anpassen (docs/technik.md Abschnitt 10).
 $electronExeSha256 = '31AD458E4D8D04164652574F4CBF9CF05E3E661975110E58585BBDCD1B035F32'
+# Update der Spieldateien (seit 0.6 Etappe A Teil 2b): zwei weitere feste Anhänge, signiert mit dem privaten Schlüssel außerhalb des
+# Projekts (nie hochladen, Sicherung auf USB). Der Test-Marker wird zusammengesetzt, damit er hier nicht wörtlich steht.
+$spielAsset = 'MIMO-spieldaten.zip'
+$signKeyFile = Join-Path $env:USERPROFILE 'MIMO-Schluessel\mimo-update-privat.pem'
+$testMarker = 'MIMO-' + 'TESTSCHLUESSEL'
 $oldRepo = 'maltebudach99-prog/magierballerung'  # nur noch Umzugsseite (ohne Custom Domain!)
 $siteUrl = 'https://mimofantasy.de/'
 $liveBranch = 'main'
@@ -132,6 +139,42 @@ function Invoke-Native([string]$exe, [string[]]$exeArgs) {
   $ErrorActionPreference = 'Continue'
   try { & $exe @exeArgs | Out-Host } finally { $ErrorActionPreference = $prev }
   if ($LASTEXITCODE -ne 0) { throw "$exe $($exeArgs -join ' ') fehlgeschlagen (Exit-Code $LASTEXITCODE)." }
+}
+# Node-Helfer mit einer JSON-Zeile als Ergebnis (desktop/spieldaten-paket.js, desktop/updater.js --pruefen); Fehler → Abbruch
+function Invoke-NodeJson([string]$what, [string[]]$nodeArgs) {
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $enc = [Console]::OutputEncoding
+  [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false # Node schreibt UTF-8 (Umlaute in Fehlermeldungen)
+  try { $out = & node @nodeArgs 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $prev; [Console]::OutputEncoding = $enc }
+  $code = $LASTEXITCODE
+  $line = @($out | Where-Object { $_ -match '^\{' }) | Select-Object -Last 1
+  $res = $null
+  if ($line) { try { $res = $line | ConvertFrom-Json } catch { $res = $null } }
+  if ($code -ne 0 -or -not $res -or $res.ok -ne $true) { throw "Abgebrochen: $what fehlgeschlagen: $(if ($res -and $res.error) { $res.error } else { $out -join ' ' })" }
+  return $res
+}
+# Inhalt des Desktop-ZIPs prüfen (Bau und -Promote): resources/app = genau package.json „files“, keine Testbau-Datei, kein Test-Marker
+function Test-DesktopZip([string]$zipPath, [string[]]$wantApp) {
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $appNames = @()
+  $bad = @()
+  $za = [IO.Compression.ZipFile]::OpenRead($zipPath)
+  try {
+    foreach ($e in $za.Entries) {
+      $n = $e.FullName -replace '\\', '/'
+      if ($n.EndsWith('/')) { continue }
+      if ($n -match '(^|/)testbau\.json$') { $bad += "Testbau-Datei im ZIP: $n" }
+      if ($n -match '^resources/(app|game)/') {
+        if ($n -like 'resources/app/*') { $appNames += $n.Substring(14) }
+        $sr = New-Object IO.StreamReader($e.Open())
+        try { if ($sr.ReadToEnd().Contains($testMarker)) { $bad += "Test-Marker im ZIP: $n" } } finally { $sr.Dispose() }
+      }
+    }
+  } finally { $za.Dispose() }
+  foreach ($w in $wantApp) { if ($appNames -cnotcontains $w) { $bad += "resources/app/$w fehlt im ZIP." } }
+  foreach ($a in $appNames) { if ($wantApp -cnotcontains $a) { $bad += "Unerwartete Datei im ZIP: resources/app/$a" } }
+  return [pscustomobject]@{ bad = $bad; appCount = $appNames.Count }
 }
 function Get-BlobSha([byte[]]$bytes) {
   $header = [Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)`0")
@@ -441,8 +484,25 @@ if ($DesktopRelease) {
     $shaName = "$zipName.sha256.txt"
     if ($names -cnotcontains $zipName) { $problems += "Anhang $zipName fehlt." }
     if ($names -cnotcontains $shaName) { $problems += "Anhang $shaName fehlt." }
-    $extra = @($names | Where-Object { $_ -cne $zipName -and $_ -cne $shaName })
-    if ($extra.Count) { $problems += "Unerwartete Anhänge: $($extra -join ', ') (nur ZIP + Prüfsumme)." }
+    $spielSha = "$spielAsset.sha256.txt"
+    if ($names -cnotcontains $spielAsset) { $problems += "Anhang $spielAsset fehlt." }
+    if ($names -cnotcontains $spielSha) { $problems += "Anhang $spielSha fehlt." }
+    $extra = @($names | Where-Object { $_ -cne $zipName -and $_ -cne $shaName -and $_ -cne $spielAsset -and $_ -cne $spielSha })
+    if ($extra.Count) { $problems += "Unerwartete Anhänge: $($extra -join ', ') (genau vier: ZIP, Prüfsumme, Spieldaten-Paket, signierte Prüfsumme)." }
+    if ($names.Count -ne 4) { $problems += "Es müssen genau vier Anhänge sein, nicht $($names.Count)." }
+    if (($names -ccontains $spielAsset) -and ($names -ccontains $spielSha)) {
+      # Rundlauf mit dem Leser des Spiels gegen die hochgeladenen Dateien (Signatur, ZIP, Manifest, Einbau, Startprüfung)
+      $dlS = Join-Path $tmp "promote-$Tag-spieldaten"
+      if (Test-Path $dlS) { Remove-Item -LiteralPath $dlS -Recurse -Force }
+      New-Item -ItemType Directory -Force $dlS | Out-Null
+      Invoke-GhCli @('release', 'download', $Tag, '--repo', $desktopRepo, '--pattern', $spielAsset, '--pattern', $spielSha, '--dir', $dlS, '--clobber') | Out-Null
+      try {
+        $rt = Invoke-NodeJson 'Rundlauf Spieldaten-Paket' @((Join-Path $root 'desktop\updater.js'), '--pruefen', (Join-Path $dlS $spielAsset), (Join-Path $dlS $spielSha), (ConvertTo-SemVer $tagVersion), (Join-Path $root 'desktop\main.js'))
+        Write-Host "Spieldaten-Paket: Version $($rt.version), minDesktop $($rt.minDesktop), Format $($rt.saveFormat)/$($rt.globalFormat), $($rt.files) Dateien – Signatur und Rundlauf ok"
+        $spielZipAsset = $existing.assets | Where-Object { $_.name -ceq $spielAsset } | Select-Object -First 1
+        if ($spielZipAsset -and $spielZipAsset.digest -and $spielZipAsset.digest -ne "sha256:$($rt.zipSha)") { $problems += "SHA-256 des Anhangs $spielAsset passt nicht zur signierten Prüfsumme." }
+      } catch { $problems += "$_" }
+    }
     if ($names -ccontains $shaName) {
       $dl = Join-Path $tmp "promote-$Tag"
       New-Item -ItemType Directory -Force $dl | Out-Null
@@ -453,6 +513,17 @@ if ($DesktopRelease) {
       if ($shaText -notmatch "^[0-9a-f]{64}  $([regex]::Escape($zipName))$") { $problems += "$shaName hat nicht die Form '<sha256>  $zipName'." }
       elseif ($zipAsset -and $zipAsset.digest -and $zipAsset.digest -ne "sha256:$($shaText.Substring(0,64))") { $problems += "SHA-256 des Anhangs $zipName ($($zipAsset.digest)) passt nicht zu $shaName." }
       if ($zipAsset -and -not $zipAsset.digest) { Write-Host "  Hinweis: GitHub liefert für $zipName keinen SHA-256-Digest – nur die Form der Prüfsummendatei wurde geprüft." -ForegroundColor Yellow }
+    }
+    if ($names -ccontains $zipName) {
+      # Hochgeladenes Desktop-ZIP noch einmal wie beim Bau prüfen (kein Testbau, kein Test-Marker, resources/app = files)
+      $dlZ = Join-Path $tmp "promote-$Tag-zip"
+      if (Test-Path $dlZ) { Remove-Item -LiteralPath $dlZ -Recurse -Force }
+      New-Item -ItemType Directory -Force $dlZ | Out-Null
+      Invoke-GhCli @('release', 'download', $Tag, '--repo', $desktopRepo, '--pattern', $zipName, '--dir', $dlZ, '--clobber') | Out-Null
+      $pkgP = (Get-LocalText $root 'desktop/package.json') | ConvertFrom-Json
+      $scanP = Test-DesktopZip (Join-Path $dlZ $zipName) @($pkgP.build.files)
+      if ($scanP.bad.Count) { $problems += "Hochgeladenes $($zipName): $($scanP.bad -join '; ')" } else { Write-Host "$zipName geprüft: resources/app = $($scanP.appCount) Dateien, kein Testbau, kein Test-Marker." }
+      Remove-Item -LiteralPath $dlZ -Recurse -Force
     }
     if (-not $tagSha) { $problems += "Tag $Tag fehlt." }
     elseif ($tagSha -eq $mainSha) { $problems += "Tag $Tag zeigt auf main – Desktop-Releases gehören auf den Arbeitsbranch." }
@@ -476,14 +547,15 @@ if ($DesktopRelease) {
   $branchSha = Get-BranchSha $relBranch
   if (-not $branchSha) { throw "Es gibt keinen Branch $relBranch." }
   if ($branchSha -eq $mainSha) { throw "Abgebrochen: $relBranch steht auf demselben Commit wie main – erst den Arbeitsstand hochladen." }
-  $problems = @()
+  $problems = @()       # Sicherheit/Bau: bricht immer ab
+  $stateProblems = @()  # Release-Stand (Version, CHANGELOG, Online-Stand): im Probebau (-LocalBuild) nur Hinweis
   $resume = $false
   if ($existing) {
-    if ($existing.draft) { $problems += "Release $Tag existiert als Entwurf – bitte auf GitHub prüfen." }
-    elseif (-not $existing.prerelease) { $problems += "Release $Tag ist schon veröffentlicht – nie neu bauen, eine höhere Nummer nehmen." }
-    elseif ($tagSha -ne $branchSha) { $problems += "Vorabversion $Tag existiert, zeigt aber auf $(if ($tagSha) { $tagSha.Substring(0,7) } else { '-' }), nicht auf $relBranch ($($branchSha.Substring(0,7)))." }
+    if ($existing.draft) { $stateProblems += "Release $Tag existiert als Entwurf – bitte auf GitHub prüfen." }
+    elseif (-not $existing.prerelease) { $stateProblems += "Release $Tag ist schon veröffentlicht – nie neu bauen, eine höhere Nummer nehmen." }
+    elseif ($tagSha -ne $branchSha) { $stateProblems += "Vorabversion $Tag existiert, zeigt aber auf $(if ($tagSha) { $tagSha.Substring(0,7) } else { '-' }), nicht auf $relBranch ($($branchSha.Substring(0,7)))." }
     else { $resume = $true; Write-Host "Vorabversion $Tag existiert schon auf $($branchSha.Substring(0,7)) – Anhänge werden ersetzt (Wiederaufnahme)." }
-  } elseif ($tagSha) { $problems += "Tag $Tag existiert schon ohne Release (gh würde --target ignorieren) – bitte prüfen." }
+  } elseif ($tagSha) { $stateProblems += "Tag $Tag existiert schon ohne Release (gh würde --target ignorieren) – bitte prüfen." }
   # Online-Stand des Branches = lokaler Ordner („nur online“ zählt auch als Abweichung)
   $remote = (Get-RemoteFiles $branchSha).files
   $diff = @()
@@ -494,20 +566,20 @@ if ($DesktopRelease) {
   }
   foreach ($p in $remote.Keys) { if (-not $seen[$p]) { $diff += "nur online: $p" } }
   if ($diff.Count) {
-    $problems += "Online-Stand von $relBranch weicht vom lokalen Ordner ab ($($diff.Count) Datei(en)) – erst hochladen (publish.ps1 -Message ...)."
+    $stateProblems += "Online-Stand von $relBranch weicht vom lokalen Ordner ab ($($diff.Count) Datei(en)) – erst hochladen (publish.ps1 -Message ...)."
     $diff | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" }
     if ($diff.Count -gt 10) { Write-Host "  … und $($diff.Count - 10) weitere" }
   }
   $cfg = Get-ConfigVersion (Get-LocalText $root 'js/data/config.js')
-  if ($cfg -ne $tagVersion) { $problems += "G.VERSION ist '$cfg', erwartet '$tagVersion'." }
+  if ($cfg -ne $tagVersion) { $stateProblems += "G.VERSION ist '$cfg', erwartet '$tagVersion'." }
   $changelog = Get-LocalText $root 'CHANGELOG.md'
   $head = Get-ChangelogHead $changelog
-  if (-not $head -or $head.version -ne $tagVersion -or -not $head.date) { $problems += "Oberste CHANGELOG-Überschrift ist '$(if ($head) { $head.line } else { '-' })', erwartet '## $tagVersion (TT.MM.JJJJ) …' (mit Datum, nicht in Arbeit)." }
+  if (-not $head -or $head.version -ne $tagVersion -or -not $head.date) { $stateProblems += "Oberste CHANGELOG-Überschrift ist '$(if ($head) { $head.line } else { '-' })', erwartet '## $tagVersion (TT.MM.JJJJ) …' (mit Datum, nicht in Arbeit)." }
   $pkgText = Get-LocalText $root 'desktop/package.json'
   $pkgJson = if ($pkgText) { $pkgText | ConvertFrom-Json } else { $null }
   if (-not $pkgJson) { $problems += 'desktop/package.json fehlt.' }
   else {
-    if ($pkgJson.version -ne $semver) { $problems += "desktop/package.json version ist '$($pkgJson.version)', erwartet '$semver'." }
+    if ($pkgJson.version -ne $semver) { $stateProblems += "desktop/package.json version ist '$($pkgJson.version)', erwartet '$semver'." }
     $hasBuilder = $pkgJson.devDependencies -and ($pkgJson.devDependencies.PSObject.Properties.Name -contains 'electron-builder')
     if (-not $hasBuilder) { $problems += 'electron-builder fehlt in desktop/package.json (devDependencies).' }
     # Smart App Control (0.5.1 Etappe B): ohne Code-Signatur läuft nur die unveränderte electron.exe – nie Programmdatei bearbeiten
@@ -517,9 +589,30 @@ if ($DesktopRelease) {
     if (-not $b -or -not $b.win -or $b.win.target -ne 'zip') { $problems += "desktop/package.json build.win.target muss 'zip' sein." }
     if ($b -and ($b.appId -cne 'de.mimofantasy.mimo' -or $b.productName -cne 'MIMO' -or $pkgJson.productName -cne 'MIMO')) { $problems += 'appId/productName in desktop/package.json verändert (NIE ÄNDERN: de.mimofantasy.mimo / MIMO – sonst neuer Spielstand-Ordner).' }
   }
+  # Update-Paket (Etappe A Teil 2b): Schlüssel, Test-Marker, Testbau-Datei, allowScripts, minDesktop – bricht immer ab
+  $keyRel = [IO.Path]::GetFullPath($signKeyFile)
+  if (-not (Test-Path -LiteralPath $signKeyFile)) { $problems += "Privater Update-Schlüssel fehlt ($signKeyFile) – von der USB-Sicherung zurückkopieren. Ohne ihn nur ein volles ZIP-Release mit neuem Schlüssel (docs/technik.md Abschnitt 10)." }
+  elseif ($keyRel.StartsWith([IO.Path]::GetFullPath($root).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { $problems += 'Privater Update-Schlüssel liegt im Projektordner – nie dort ablegen.' }
+  else {
+    try { $kc = Invoke-NodeJson 'Schlüsselprüfung' @((Join-Path $root 'desktop\spieldaten-paket.js'), 'schluessel', $signKeyFile, (Join-Path $root 'desktop\main.js')); Write-Host "Update-Schlüssel passt zu main.js ($($kc.publicKey))" }
+    catch { $problems += "$_" }
+  }
+  foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $root 'desktop') -File | Where-Object { $_.Extension -in '.js', '.json' })) {
+    if ($f.Name -ieq 'testbau.json') { $problems += 'desktop/testbau.json liegt im Projekt – Testbau-Dateien nie ins Projekt.' }
+    elseif ([IO.File]::ReadAllText($f.FullName).Contains($testMarker)) { $problems += "Test-Marker in desktop/$($f.Name)." }
+  }
+  if ($pkgJson) {
+    $as = $pkgJson.allowScripts
+    if (-not $as -or -not ($as.PSObject.Properties.Name -contains 'electron-winstaller') -or $as.'electron-winstaller' -ne $false) { $problems += 'desktop/package.json: allowScripts {"electron-winstaller": false} fehlt (Beschluss turm.md Teil C 13).' }
+    if (-not $pkgJson.build.files -or @($pkgJson.build.files) -contains 'testbau.json') { $problems += 'desktop/package.json build.files fehlt oder enthält testbau.json.' }
+  }
+  $minDesk = if ((Get-LocalText $root 'js/data/config.js') -match "G\.MIN_DESKTOP = '(\d+\.\d+\.\d+)';") { $Matches[1] } else { $null }
+  if (-not $minDesk) { $problems += "G.MIN_DESKTOP = 'X.Y.Z' fehlt in js/data/config.js." }
+  elseif ([version]$minDesk -gt [version]$semver) { $problems += "G.MIN_DESKTOP $minDesk ist höher als die Version $semver." }
+  else { Write-Host "Spieldaten-Paket: minDesktop $minDesk" }
   $notes = Get-ChangelogSection $changelog $tagVersion
-  if ($null -eq $notes) { $problems += "Kein Abschnitt '## $tagVersion' in CHANGELOG.md für die Release-Notizen." }
-  elseif (-not $notes) { $problems += "Abschnitt '## $tagVersion' in CHANGELOG.md ist leer – keine Release-Notizen." }
+  if ($null -eq $notes) { $stateProblems += "Kein Abschnitt '## $tagVersion' in CHANGELOG.md für die Release-Notizen." }
+  elseif (-not $notes) { $stateProblems += "Abschnitt '## $tagVersion' in CHANGELOG.md ist leer – keine Release-Notizen." }
   Write-Host "Desktop-Release $Tag – Branch $relBranch ($($branchSha.Substring(0,7)), main $($mainSha.Substring(0,7))), Repository $repo, Version $semver"
   Write-Host "Geprüft: G.VERSION '$cfg', CHANGELOG '$(if ($head) { $head.line } else { '-' })', package.json '$(if ($pkgJson) { $pkgJson.version } else { '-' })'"
   $distDir = Join-Path $root 'desktop\dist'
@@ -528,15 +621,19 @@ if ($DesktopRelease) {
   $shaFile = "$zip.sha256.txt"
   if (Test-Path $zip) { Write-Host "Schon gebaut (desktop/dist): $zipName – wird beim Bau ersetzt." }
   if ($notes) { Write-Host '--- Release-Notizen (aus CHANGELOG.md) ---'; Write-Host $notes; Write-Host '---' }
+  if ($LocalBuild) { foreach ($p in $stateProblems) { Write-Host "  Hinweis (Probebau, für ein echtes Release nötig): $p" -ForegroundColor Yellow } }
+  else { $problems += $stateProblems }
   if ($problems.Count) {
     foreach ($p in $problems) { Write-Host "  NICHT OK: $p" }
     throw "Abgebrochen: $($problems.Count) Prüfung(en) nicht bestanden – nichts gebaut, nichts veröffentlicht."
   }
-  if ($DryRun) { Write-Host "Probe – alle Prüfungen bestanden. Würde bauen (npm ci, electron-builder ZIP, Prüfsumme) und $Tag mit den Anhängen $desktopAsset + $desktopAsset.sha256.txt als Vorabversion auf $($branchSha.Substring(0,7)) anlegen. Nichts gebaut, nichts veröffentlicht."; return }
+  if ($DryRun -and -not $LocalBuild) { Write-Host "Probe – alle Prüfungen bestanden. Würde bauen (npm ci, electron-builder ZIP, Prüfsumme, Spieldaten-Paket signieren + Rundlauf) und $Tag mit den Anhängen $desktopAsset, $desktopAsset.sha256.txt, $spielAsset, $spielAsset.sha256.txt als Vorabversion auf $($branchSha.Substring(0,7)) anlegen. Nichts gebaut, nichts veröffentlicht."; return }
 
-  # Bauen (nur ohne -DryRun)
-  if (-not $DryRun) {
+  # Bauen (ohne -DryRun bzw. im Probebau -LocalBuild)
+  if (-not $DryRun -or $LocalBuild) {
     $desktopDir = Join-Path $root 'desktop'
+    # npm ci und electron-builder dürfen package.json und Lockfile nicht verändern (npm 11 schreibt z. B. bei install-scripts)
+    $guard = @('package.json', 'package-lock.json') | ForEach-Object { $f = Join-Path $desktopDir $_; @{ name = $_; path = $f; hash = (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash } }
     # Alte Build-Ausgaben in desktop/dist entfernen – nie ein veraltetes ZIP hochladen
     if (Test-Path $distDir) { Get-ChildItem $distDir -File | Where-Object { $_.Name -match '\.(zip|exe|blockmap)$' -or $_.Name -like '*.sha256.txt' -or $_.Name -eq 'latest.yml' } | Remove-Item -Force }
     Push-Location $desktopDir
@@ -544,8 +641,12 @@ if ($DesktopRelease) {
       Invoke-Native 'npm' @('ci')
       # Electron lädt die Programmdatei nicht mehr per postinstall – für den Hash-Vergleich nachholen
       if (-not (Test-Path 'node_modules\electron\dist\electron.exe')) { Invoke-Native 'node' @('node_modules\electron\install.js') }
-      Invoke-Native 'npx' @('--no-install', 'electron-builder', '--win', 'zip', '--publish', 'never')
+      $builderArgs = @('--no-install', 'electron-builder', '--win', 'zip', '--publish', 'never')
+      if ($LocalBuild) { $builderArgs += "-c.extraMetadata.version=$semver" } # Probebau: Version wie das Release, package.json bleibt unverändert
+      Invoke-Native 'npx' $builderArgs
     } finally { Pop-Location }
+    foreach ($g in $guard) { if ((Get-FileHash -LiteralPath $g.path -Algorithm SHA256).Hash -ne $g.hash) { throw "Abgebrochen: desktop/$($g.name) wurde durch npm ci/electron-builder verändert – bitte prüfen (nichts veröffentlicht)." } }
+    Write-Host 'desktop/package.json und package-lock.json nach npm ci unverändert.'
     if (-not (Test-Path -LiteralPath $zip)) { throw "Abgebrochen: $zipName fehlt nach dem Bau (artifactName MIMO-${version}-windows.${ext})." }
     # Programmdatei muss die unveränderte electron.exe sein (Smart App Control lässt nur sie laufen)
     $origExe = Join-Path $desktopDir 'node_modules\electron\dist\electron.exe'
@@ -557,6 +658,18 @@ if ($DesktopRelease) {
     Write-Host "electron.exe $hOrig / MIMO.exe $hBuilt / geprüft $electronExeSha256"
     if ($hOrig -ne $electronExeSha256) { throw 'Abgebrochen: Neue Electron-Version – erst mit eingeschaltetem Smart App Control testen, dann Konstante anpassen ($electronExeSha256 in publish.ps1, docs/technik.md Abschnitt 10). Nichts veröffentlicht.' }
     if ($hOrig -ne $hBuilt) { throw 'Abgebrochen: MIMO.exe ist nicht die unveränderte electron.exe – Smart App Control würde sie blockieren. Nichts veröffentlicht.' }
+    # Inhalt direkt im ZIP prüfen: resources/app = genau package.json files, keine Testbau-Datei, kein Test-Marker in app/game
+    $scan = Test-DesktopZip $zip @($pkgJson.build.files)
+    if ($scan.bad.Count) { foreach ($x in $scan.bad) { Write-Host "  NICHT OK: $x" }; throw 'Abgebrochen: Bau enthält Testbau-Dateien oder unerwartete Programmdateien – nichts veröffentlicht.' }
+    Write-Host "ZIP-Inhalt: resources/app = $($scan.appCount) Dateien wie package.json 'files', kein Testbau, kein Test-Marker."
+    # Spieldaten-Paket: bauen + signieren, dann Rundlauf mit dem Leser aus dem Bau (resources/app/updater.js + main.js-Schlüssel)
+    $spielDir = Join-Path $tmp "spieldaten-$Tag"
+    if (Test-Path $spielDir) { Remove-Item -LiteralPath $spielDir -Recurse -Force }
+    $sp = Invoke-NodeJson 'Bau des Spieldaten-Pakets' @((Join-Path $desktopDir 'spieldaten-paket.js'), 'bauen', $root, $Tag, $signKeyFile, $spielDir, $semver)
+    $builtApp = Join-Path $distDir 'win-unpacked\resources\app'
+    $rt = Invoke-NodeJson 'Rundlauf Spieldaten-Paket' @((Join-Path $builtApp 'updater.js'), '--pruefen', $sp.zip, $sp.sha, $semver, (Join-Path $builtApp 'main.js'))
+    $cmpG = Invoke-NodeJson 'Vergleich Spieldaten-Paket ↔ resources/game' @((Join-Path $desktopDir 'spieldaten-paket.js'), 'vergleichen', $sp.zip, (Join-Path $distDir 'win-unpacked\resources\game'))
+    Write-Host "Spieldaten-Paket: $spielAsset $([math]::Round($sp.zipBytes / 1MB, 1)) MB, Version $($rt.version), minDesktop $($rt.minDesktop), Format $($rt.saveFormat)/$($rt.globalFormat), $($rt.files) Dateien = resources/game ($($cmpG.files)); Signatur + Rundlauf ok"
     $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText($shaFile, "$zipHash  $zipName`n", (New-Object Text.UTF8Encoding $false))
     Write-Host "SHA-256 ${zipName}: $zipHash ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB)"
@@ -569,10 +682,17 @@ if ($DesktopRelease) {
     if ((Get-FileHash -LiteralPath $upZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $zipHash) { throw 'Abgebrochen: Kopie des ZIPs weicht ab – nichts veröffentlicht.' }
     $upSha = "$upZip.sha256.txt"
     [IO.File]::WriteAllText($upSha, "$zipHash  $desktopAsset`n", (New-Object Text.UTF8Encoding $false))
-    Write-Host "Anhänge: $desktopAsset + $desktopAsset.sha256.txt (fester Name für den Direkt-Download)"
-    $assets = @($upZip, $upSha)
+    Copy-Item -LiteralPath $sp.zip -Destination (Join-Path $upDir $spielAsset)
+    Copy-Item -LiteralPath $sp.sha -Destination (Join-Path $upDir "$spielAsset.sha256.txt")
+    Write-Host "Anhänge: $desktopAsset + $desktopAsset.sha256.txt (fester Name für den Direkt-Download), $spielAsset + $spielAsset.sha256.txt (Update der Spieldateien)"
+    $assets = @($upZip, $upSha, (Join-Path $upDir $spielAsset), (Join-Path $upDir "$spielAsset.sha256.txt"))
     $notesFile = Join-Path $tmp "notes-$Tag.md"
     [IO.File]::WriteAllText($notesFile, $notes, (New-Object Text.UTF8Encoding $false))
+  }
+  if ($LocalBuild) {
+    Write-Host "Probebau fertig – NICHTS veröffentlicht (kein Release, kein Tag, kein Upload). Dateien: $upDir"
+    Write-Host 'Nicht weitergeben: das Spieldaten-Paket ist mit dem echten Schlüssel signiert. Nach dem Test löschen.'
+    return
   }
   # Veröffentlichen als Vorabversion (nur ohne -DryRun; nur Releases/Tags, nie refs/heads)
   if (-not $DryRun) {

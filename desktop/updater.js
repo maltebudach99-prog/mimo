@@ -23,8 +23,10 @@ const MANIFEST = 'spieldaten.json';
 const SIGNATURE = 'signatur.txt'; // = die signierte .sha256.txt des Pakets, liegt im Ordner und wird bei jedem Start erneut geprüft
 const STATE_FILE = 'zustand.json';
 const SPIEL_DIR = 'Spiel';
+const VORAB_FILE = 'vorabtest.json'; // <userData>\vorabtest.json { "tag": "v0.6.1" } – nur von Hand angelegt (Vorab-Testweg, siehe check())
 const REPO = 'maltebudach99-prog/mimo';
 const API_PATH = `/repos/${REPO}/releases/latest`;
+const API_TAG_PATH = `/repos/${REPO}/releases/tags/`; // nur Vorabtest: genau der Tag aus vorabtest.json
 const DOWNLOAD_PATH = `/${REPO}/releases/download/`;
 const DOWNLOAD_HOSTS = ['objects.githubusercontent.com', 'release-assets.githubusercontent.com']; // geprüft 19.12.2026: github.com → release-assets
 const DOWNLOAD_PAGE = 'https://mimofantasy.de/download.html';
@@ -281,6 +283,44 @@ function checkManifest(buf, version, names, getData) {
   return { version: m.version, minDesktop: m.minDesktop, saveFormat: m.saveFormat, globalFormat: m.globalFormat, files: m.files };
 }
 
+// ---------- Paketprüfung (gemeinsam für den Download im Spiel und den Rundlauf in publish.ps1) ----------
+// 1. Signierte Prüfsummendatei: Form, Version = erwartet, Signatur (vor jedem Lesen des ZIP)
+function checkSignedSha(shaText, version, keys) {
+  const info = parseSignedSha(shaText);
+  if (info.version !== version || !verifySignature(info, keys)) throw new CheckError('Signatur');
+  return info;
+}
+// 2. ZIP gegen die geprüfte Prüfsummendatei: ZIP-Hash, ZIP-Leser, Manifest-Hash, Manifest + jede Datei, minDesktop wie signiert
+function checkPackageZip(zip, info, version) {
+  if (sha256(zip) !== info.zipSha) throw new CheckError('Prüfsumme');
+  const files = readZip(zip);
+  const manBuf = files.get(MANIFEST);
+  if (!manBuf || sha256(manBuf) !== info.manifestSha) throw new CheckError('Manifest-Prüfsumme');
+  const names = [...files.keys()].filter((f) => f !== MANIFEST);
+  const m = checkManifest(manBuf, version, names, (f) => files.get(f));
+  if (m.minDesktop !== info.minDesktop) throw new CheckError('minDesktop');
+  return { files, names, manBuf, manifest: m };
+}
+
+// ---------- Vorabtest (nur von Hand: <userData>\vorabtest.json) ----------
+// releases/latest liefert keine Vorabversionen. Für den Test vor -Promote nennt diese Datei genau EINEN Tag; abgefragt wird dann nur
+// dieses Release in maltebudach99-prog/mimo (gleiche Hosts, Signatur Pflicht, nur höhere Versionen als aktiv und als „hoechste“).
+// Ist die Version schon erreicht, gilt wieder releases/latest (eine vergessene Datei blockiert keine späteren Updates).
+function readVorab(userData) {
+  try {
+    const file = path.join(userData, VORAB_FILE);
+    const st = fs.lstatSync(file);
+    if (!st.isFile() || st.size > 1024) return null;
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const tag = raw && typeof raw.tag === 'string' ? raw.tag : '';
+    return TAG_RE.test(tag) ? tag : null;
+  } catch (err) { return null; }
+}
+function tagVersion(tag) {
+  const m = TAG_RE.exec(String(tag || ''));
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
+}
+
 // ---------- Dateisystem-Hilfen ----------
 function sleepSync(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
 // Virenscanner/Indexer halten Dateien kurz fest: 5 Versuche mit 50–200 ms
@@ -387,6 +427,7 @@ class Updater {
     this.queryOn = this.enabled && this.channel !== 'steam';
     this.packagesOn = this.enabled && this.channel === 'zip' && this.keys.length > 0;
     this.pick = null;
+    this.vorabFile = this.queryOn ? readVorab(opts.userData) : null;
     this.state = emptyState();
     this.startMessage = null;
     this.readyDone = false;
@@ -593,15 +634,21 @@ class Updater {
   }
 
   // ----- Netz -----
-  apiUrl() { return (this.testBase || 'https://api.github.com') + API_PATH; }
+  // Vorabtest nur, solange der genannte Tag neuer ist als die aktive Fassung
+  get vorabTag() {
+    const v = this.vorabFile ? tagVersion(this.vorabFile) : null;
+    return v && isNewer(v, this.activeVersion()) ? this.vorabFile : null;
+  }
+  apiPath() { const t = this.vorabTag; return t ? API_TAG_PATH + t : API_PATH; }
+  apiUrl() { return (this.testBase || 'https://api.github.com') + this.apiPath(); }
   assetUrl(tag, name) { return `${this.testBase || 'https://github.com'}${DOWNLOAD_PATH}${tag}/${name}`; }
   allowedUrl(url, api) {
     let u;
     try { u = new URL(url); } catch (err) { return false; }
     if (u.username || u.password) return false;
-    if (this.testBase) return u.protocol === 'http:' && u.origin === this.testBase;
+    if (this.testBase) return u.protocol === 'http:' && u.origin === this.testBase && (!api || (u.pathname === this.apiPath() && !u.search));
     if (u.protocol !== 'https:' || u.port !== '') return false;
-    if (api) return u.hostname === 'api.github.com' && u.pathname === API_PATH && !u.search;
+    if (api) return u.hostname === 'api.github.com' && u.pathname === this.apiPath() && !u.search;
     if (u.hostname === 'github.com') return u.pathname.startsWith(DOWNLOAD_PATH);
     return DOWNLOAD_HOSTS.includes(u.hostname);
   }
@@ -684,7 +731,9 @@ class Updater {
       const buf = await this.fetchBuffer(this.apiUrl(), { maxBytes: LIMITS.apiBytes, redirects: false, api: true, totalMs: NET.apiTimeoutMs, idleMs: NET.apiTimeoutMs });
       data = JSON.parse(buf.toString('utf8'));
     } catch (err) { return; } // ohne Netz, 404, Rate-Limit: still weiterspielen
-    if (!data || typeof data !== 'object' || data.draft || data.prerelease) return;
+    if (!data || typeof data !== 'object' || data.draft) return;
+    const vorab = this.vorabTag;
+    if (vorab ? data.tag_name !== vorab : data.prerelease) return; // Vorabversion nur mit vorabtest.json und genau diesem Tag
     const m = TAG_RE.exec(String(data.tag_name || ''));
     if (!m) return;
     const tag = m[0];
@@ -716,8 +765,7 @@ class Updater {
     const tmp = path.join(this.spiel, `.neu-${version}-${crypto.randomBytes(4).toString('hex')}`);
     try {
       const shaText = (await this.fetchBuffer(this.assetUrl(tag, SHA_NAME), { maxBytes: LIMITS.shaBytes, redirects: true })).toString('utf8');
-      const info = parseSignedSha(shaText);
-      if (info.version !== version || !verifySignature(info, this.keys)) throw new CheckError('Signatur');
+      const info = checkSignedSha(shaText, version, this.keys);
       if (isNewer(parseVersion(info.minDesktop), this.appV)) { this._setPhase('notice'); return; } // Programm zu alt → heutiger Hinweis
       const zip = await this.fetchBuffer(this.assetUrl(tag, ZIP_NAME), {
         maxBytes: LIMITS.zipBytes, redirects: true,
@@ -727,13 +775,7 @@ class Updater {
         },
       });
       this._setPhase('checking');
-      if (sha256(zip) !== info.zipSha) throw new CheckError('Prüfsumme');
-      const files = readZip(zip);
-      const manBuf = files.get(MANIFEST);
-      if (!manBuf || sha256(manBuf) !== info.manifestSha) throw new CheckError('Manifest-Prüfsumme');
-      const names = [...files.keys()].filter((f) => f !== MANIFEST);
-      const m = checkManifest(manBuf, version, names, (f) => files.get(f));
-      if (m.minDesktop !== info.minDesktop) throw new CheckError('minDesktop');
+      const { files, names, manBuf } = checkPackageZip(zip, info, version);
       const dir = path.join(tmp, 'spiel');
       for (const f of names) {
         const full = path.join(dir, ...f.split('/'));
@@ -844,8 +886,71 @@ class Updater {
   }
 }
 
+
+// ---------- Prüfer für publish.ps1 (nur mit reinem Node: node desktop/updater.js --pruefen …; Electron lädt diese Datei nie als Hauptskript) ----------
+// Öffentliche Schlüssel genau so, wie main.js sie dem Spiel gibt (Text von PUBLIC_KEYS; Test-Marker verboten)
+const TEST_MARKER = ['MIMO', 'TESTSCHLUESSEL'].join('-'); // zusammengesetzt, damit der Marker in keinem Bau wörtlich steht
+// Bekannte Test-Schlüssel (öffentlich, nur Tests): dürfen nie in einem Release stehen – auch ohne Marker-Kommentar
+const TEST_PUBLIC_KEYS = Object.freeze(['IOVhTxfoCBqjKADPiYHHcOrj5swYMOpbAtUJHbupeTs=']); // 0.6 Etappe A Teil 2a/2b (Ausgaben/a-probe/2a)
+function publicKeysInMain(text) {
+  if (text.includes(TEST_MARKER)) throw new Error('main.js enthält den Test-Marker');
+  const block = /const PUBLIC_KEYS = Object\.freeze\(\[([\s\S]*?)\]\);/.exec(text);
+  if (!block) throw new Error('PUBLIC_KEYS in main.js nicht gefunden');
+  // Streng zeilenweise: nur leere Zeilen, reine Kommentarzeilen oder genau ein Schlüssel ('…',) mit optionalem Kommentar dahinter.
+  // Auskommentierte Schlüssel zählen damit nicht (Base64 kann selbst „//“ enthalten – deshalb kein einfaches Entfernen von Kommentaren).
+  const list = [];
+  for (const raw of block[1].split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('//')) continue;
+    const m = /^'([A-Za-z0-9+/]{43}=)',?(\s*\/\/.*)?$/.exec(line);
+    if (!m) throw new Error(`PUBLIC_KEYS: unerwartete Zeile „${line.slice(0, 40)}“`);
+    list.push(m[1]);
+  }
+  if (list.some((k) => TEST_PUBLIC_KEYS.includes(k))) throw new Error('main.js enthält einen bekannten Test-Schlüssel');
+  if (!list.length || publicKeysFrom(list).length !== list.length) throw new Error('PUBLIC_KEYS in main.js ungültig');
+  return list;
+}
+// Rundlauf: dieselben Prüfungen wie der Download im Spiel, danach Einbau in einen leeren Probeordner und die Startprüfung
+// (checkInstalled) wie bei jedem Start. Ergebnis als JSON auf stdout; Fehler → Ausgang 1.
+function verifyRelease(zipFile, shaFile, version, mainFile) {
+  const keysB64 = publicKeysInMain(fs.readFileSync(mainFile, 'utf8'));
+  const keys = publicKeysFrom(keysB64);
+  const shaText = fs.readFileSync(shaFile, 'utf8');
+  if (Buffer.byteLength(shaText) > LIMITS.shaBytes) throw new CheckError('Prüfsummendatei zu groß');
+  const zip = fs.readFileSync(zipFile);
+  if (zip.length > LIMITS.zipBytes) throw new CheckError('ZIP zu groß');
+  const info = checkSignedSha(shaText, version, keys);
+  const { files, names, manBuf, manifest } = checkPackageZip(zip, info, version);
+  const probe = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mimo-rundlauf-'));
+  try {
+    const dir = path.join(probe, SPIEL_DIR, version);
+    for (const f of names) {
+      const full = path.join(dir, ...f.split('/'));
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, files.get(f), { flag: 'wx' });
+    }
+    fs.writeFileSync(path.join(dir, MANIFEST), manBuf, { flag: 'wx' });
+    fs.writeFileSync(path.join(dir, SIGNATURE), shaText, { flag: 'wx' });
+    const u = new Updater({ userData: probe, bundledDir: dir, appVersion: version, publicKeys: keysB64, channel: 'zip', enabled: true });
+    if (!u.checkInstalled(version)) throw new CheckError('Startprüfung des eingebauten Pakets fehlgeschlagen');
+  } finally { removeTree(probe); }
+  return { ok: true, version, minDesktop: info.minDesktop, saveFormat: manifest.saveFormat, globalFormat: manifest.globalFormat,
+    files: names.length, zipSha: info.zipSha, manifestSha: info.manifestSha, keys: keysB64.length };
+}
+if (require.main === module) {
+  const a = process.argv.slice(2);
+  try {
+    if (a[0] !== '--pruefen' || a.length !== 5) throw new Error('Aufruf: node updater.js --pruefen <MIMO-spieldaten.zip> <.sha256.txt> <Version X.Y.Z> <main.js>');
+    if (!isVersionName(a[3])) throw new Error('Version muss X.Y.Z sein');
+    process.stdout.write(`${JSON.stringify(verifyRelease(a[1], a[2], a[3], a[4]))}\n`);
+  } catch (err) {
+    process.stdout.write(`${JSON.stringify({ ok: false, error: String(err && err.message) })}\n`);
+    process.exitCode = 1;
+  }
+}
+
 module.exports = {
-  Updater, readZip, checkName, checkManifest, parseSignedSha, signedText, verifySignature, publicKeysFrom, sanitizeState,
+  Updater, checkSignedSha, checkPackageZip, readVorab, publicKeysInMain, verifyRelease, TEST_PUBLIC_KEYS, readZip, checkName, checkManifest, parseSignedSha, signedText, verifySignature, publicKeysFrom, sanitizeState,
   parseVersion, compareVersions, readBundledFormats, removeTree, listFiles, crc32, sha256, CheckError, NetError,
   ZIP_NAME, SHA_NAME, MANIFEST, SIGNATURE, LIMITS, DOWNLOAD_PAGE,
 };
