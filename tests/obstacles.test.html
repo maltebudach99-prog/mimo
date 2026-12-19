@@ -484,9 +484,10 @@
     const allRooms = [];
     for (const zid of Object.keys(a.G.towerRooms)) { const R = a.G.towerRooms[zid]; for (const room of [...R.rooms, R.bossArena]) allRooms.push([zid, R, room]); }
 
-    // Ausnahmen der Durchgangsregel (Nutzerbeschluss 18.12.2026, Torgrund): Außensäulen des Plateaus auf x = ±860 → 196 px zur Außenkante
-    const PASS_EXCEPT = { plateau: 196 };
-    await test('Alle Räume B1–B10: Start frei, keine Hindernisse am Rand außer Eckblöcken und Randstücken (edge), Durchgänge ≥ 180 px (Bossarena ≥ 240, Ausnahme Plateau 196 = Beschluss), auch mit Gräben', () => {
+    // Regel (Nutzer 19.12.2026): Durchgänge ≥ 180 px in allen Räumen; Bossarenen ≥ 240 px – außer B3 Plateau, dort gilt die
+    // allgemeine Grenze 180 px (Engstelle Säule ↔ Rand 196 px bleibt, docs/turm.md 6e)
+    const BOSS_180 = new Set(['plateau']);
+    await test('Alle Räume B1–B10: Start frei, keine Hindernisse am Rand außer Eckblöcken und Randstücken (edge), Durchgänge ≥ 180 px (Bossarena ≥ 240, Plateau nach Regel ≥ 180), auch mit Gräben', () => {
       const notes = [];
       for (const [zid, R, room] of allRooms) {
         const sc = new a.G.RoomScene(R, room, zid);
@@ -499,7 +500,7 @@
         const all = [...ids, ...sc.marks.map((m) => m.id), ...sc.decoData.filter((d) => d.id).map((d) => d.id)];
         assert(new Set(all).size === all.length, room.id + ': Kennungen doppelt (Hindernisse, Markierungen, Deko)');
         assert(sc.marks.length <= 24 && sc.decoData.length <= 8, room.id + ': zu viele Markierungen/Deko'); // 4b: 24 (B9-Kolben)
-        const need = PASS_EXCEPT[room.id] || (room === R.bossArena ? 240 : 180);
+        const need = room === R.bossArena && !BOSS_180.has(room.id) ? 240 : 180;
         const rims = list.map(rimOf);
         let narrow = Infinity, at = '';
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {

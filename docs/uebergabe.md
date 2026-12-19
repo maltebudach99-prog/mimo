@@ -1,8 +1,21 @@
-# Übergabe – Stand 18.12.2026 (0.6 Etappe T2 Teil 4b: Räume B9 Maschinen, B10 Chaos, Boss-Andockpunkte; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 19.12.2026 (0.6 Etappe T2 Teil 4b abgeschlossen inkl. Messung B9/B10; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T2 Teil 4b – Messung B9/B10 – 19.12.2026 (Commit „0.6 Etappe T2 Teil 4b: Messung B9/B10, turm.md angeglichen“)
+- Messung (`Ausgaben/turm-t2/mess-t4b-lauf.ps1` → `mess-t4b.txt`, CPU 8 %, Discord/League/Epic zu): alle B9/B10-Räume Median 0,5–0,6 ms,
+  getrimmt (5 %) 0,52–0,60 ms = 0.5.1 Hauptspiel (0,5–0,6 / 0,55–0,63). Mittel/längstes Bild nur Headless-Stalls (B9/B10 9,5–13,0 / 236–303 ms,
+  0.5.1 8,2–8,8 / 174–206 ms). B9 A+B+C+q2: Median 0,6, 0× Neubacken. B10 Bruch (12 Stücke, 1,7 ms) + Drift jedes Bild
+  (riftPose Ø 0,09 ms): Median 0,6, getrimmt 0,63, 0× Neubacken, 0 neue Bilder. Vorbacken 12–19 + 14–29 ms, erstes Bild 0× neu gebacken.
+  Speicher 21,0–29,8 MB + Cache 0,2–13,2 MB (Rissplattform nach Bruch 13,2). E93: Testfigur stirbt nach ~170 Bildern (Gegner 0 am Ende).
+- Bot (`probe-t4b-lauf.ps1` → `probe-t4b.txt`, 6 Klassen × 8 Räume): 0× im Hindernis/Graben/Abgrund, blockiert ≤ 1 s;
+  längste Verdeckung ≤ 6 s außer Krieger zahnradring 6,2 s (kontrollraum 5,5–5,9 s). Kills im Mittel B6 11,5 → B7 8,9 → B8 5,5 → B9 3,3 → B10 2,8.
+  Durchlässe in bruchstueckringe bis 4 (Krieger), Bestienmeister-Begleiter >650 px bis 5 (wie in 4a).
+- Tests tower, obstacles, worlds 124/124. B3-Engstelle 196 px = Regel (Plateau ≥ 180 px), B9-Regel und „Offen für T4“ in turm.md 6e;
+  alte Boss-Liste (Teil C) an 6e angeglichen.
+- **Nächster Schritt:** Spieltest B6–B10 (Profil „MIMO 0.6 Test“), dann Etappe A Teil 2.
 
 ## 0.6 Etappe T2 Teil 4b – 18.12.2026 (Commit „0.6 Etappe T2 Teil 4b: Räume Maschinen und Chaos, Boss-Andockpunkte, Steckbriefe“)
 - **B9 zahnrad / B10 risse** (Ebenen 81–100) per Daten: je 3 Räume + Bossarena (maschinenhalle, rissplattform). Neu: terrain console/cog,
@@ -16,10 +29,8 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - Tests 140/140 (tower, obstacles, polish, game, patchnotes), neue Zustandstests B9/B10/B3/B2/B5/B1. Format 21 unverändert.
 - Bilder: `Ausgaben/turm-t2/t4b-b9/b10-kontaktbogen.png`, `-ausschnitte-1zu1.png`, `t4b-b9-kolben-zustaende.png`, `t4b-b10-bruch-drift.png`,
   `t4b-b2-b3-b5-zustaende.png`, `t4b-lava-warnung-vorher-nachher.png`, Bildfolgen `t4b/neu-b9/b10-bildfolge.png`. Werkzeuge t4b-gen.js, t4b-compose-gen.js, t4b-zustaende.run.js.
-- **Offen:** Mess-Bot B9/B10 (6 Klassen) und Leistung/Speicher je Raum (40 Gegner) – erst nach Schließen von Discord/League/Epic.
   boss-designer-Hinweise für T4: B2 Fels an gezeit-1/5 lässt nur ~52 px zum Ruinenpfeiler; B10 Lücke Mitte–Keil 140 (Stege 260);
   B9 Bänder während Kolbenwarnung anhalten, Arme relativ zur Boss-x; Glimmen folgt der Drift noch nicht (code-pruefer).
-- **Nächster Schritt:** Messungen nachholen, dann Spieltest B9/B10, danach T3 (eigene Gegner).
 
 ## 0.6 Etappe T2 Teil 4a – 18.12.2026 (Commit „0.6 Etappe T2 Teil 4a: Räume Eis, Gift, Licht; Regel für Setzstücke“)
 - **Setzstück-Regel neu** (technik.md Abschnitt 3): Flächen ≥ 0,04 Y unter Hindernis-Oberseite, nur `glint`/`flame` heller (≤ 15 % Fläche,

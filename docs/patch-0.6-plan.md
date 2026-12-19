@@ -1397,6 +1397,48 @@ Befund Berater (Bilder B2/B4/B5 geprüft): technisch sauber, optisch vorsichtig 
 Hindernis-Oberseite“. Empfehlung: Regel umbauen statt lockern → Punkt 0 in T2 Teil 4a. Teil 4 geteilt: **4a = B6 Eis, B7 Gift, B8 Licht**,
 **4b = B9 Maschinen, B10 Chaos** (bewegliche/zerbrochene Räume, mehr Andockpunkte für T4). Danach Etappe A Teil 2 (SAC-Test des Nutzers vorher).
 
+### Etappe T2 Teil 4b – gebaut (Commit edc1527), Messungen offen
+Befund Berater (Bilder B9/B10/Lava geprüft): B9 Maschinenlook stark, Konsolen/Kolben lesbar; großes Boden-Zahnrad im Zahnradring wirkt wie
+ein Hindernis (Höhe/Schatten) – im Spieltest prüfen, ob man es für begehbar hält. B10 Abgründe klar lesbar, Rissplattform mit Bruchstücken
+gelungen. Lava-Warnung deutlich besser. Empfehlungen: B3-Engstelle 196 px annehmen (≥ 180 wie überall, Ausnahme fest), B9-Regel „A+B+C ⇒
+höchstens 1 Querkolben“ als T4-Pflicht, getrimmtes Mittel (57/60) ok. Nächster Schritt: Messung nachholen (Prompt unten), Spieltest B6–B10,
+dann laut Reihenfolge **Etappe A Teil 2** (SAC-Test des Nutzers vorher), danach T3. T4-Hinweise aus 4b in den T4-Prompt übernehmen.
+
+## Prompt Etappe T2 Teil 4b – Messung nachholen + Aufräumen
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt).
+
+Discord, League und Epic sind geschlossen (prüfe kurz die CPU-Last; über ~15 % bitte melden statt messen).
+
+1. Punkte 4–6 aus T2 Teil 4b nachholen, in Einzelteilen mit Zeitgrenze wie in 4a: Mess-Bot 6 Klassen über B9 und B10 (niemand steckt fest,
+   nichts im Graben/Abgrund, längste Verdeckung ≤ 6 s, Kills plausibel gegenüber B6–B8); Leistung je Raum mit 40 Gegnern inkl. aller Effekte
+   (Median, getrimmtes Mittel, längstes Bild), dazu B10 während Bruch/Drift und B9 mit A+B+C + 1 Querkolben; Vorbacken je Raum (ms, 0×
+   Neubacken im ersten Bild); Speicher je Raum + Gelände-Cache. Im selben Lauf einmal 0.5.1 Hauptspiel als Vergleich.
+2. Danach alle Leistungstests einmal: -Only tower,obstacles,worlds.
+3. Entscheidungen Nutzer: B3-Engstelle 196 px bleibt (Grenze ≥ 180 px wie in allen Räumen – Ausnahme im Test als feste Regel umformulieren);
+   B9-Regel „A+B+C ⇒ höchstens 1 Querkolben“ in docs/turm.md 6e als Pflicht für T4 eintragen.
+4. docs/turm.md: alte Boss-Liste um Zeile 415 auf die neuen Beinamen aus 6e angleichen. Die T4-Hinweise aus 4b (B2 Spalt ~52 px an gezeit-1/5,
+   B10 Lücke Mitte–Keil 140 px, B9 Bänder halten bei Kolbenwarnung, Arme relativ zur Boss-x, Geschützsockel vs. Eckblöcke, Glimmen folgt Drift)
+   als Liste in turm.md 6e „Offen für T4“ sammeln.
+
+Kein neuer Spielinhalt, Speicherformat bleibt 21, keine Patchnotes.
+
+Team:
+- Hauptsitzung (Projektleitung): Messung, Zusammenfassung, Commit.
+- balance-analyst: Bot-Auswertung B9/B10 (Verdeckung, Kills, Engstellen) – nur messen.
+- tester: -Only tower,obstacles,worlds.
+- redakteur: turm.md-Angleichung gegenlesen.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie mit %APPDATA%\MIMO. Test-Spielstand Platz 3 nicht überschreiben.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T2 Teil 4b: Messung B9/B10, turm.md angeglichen",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest B6–B10, dann Etappe A Teil 2). Kurzer Bericht mit Messtabelle.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Prompt Etappe T2 Teil 4a – Räume B6 Eis, B7 Gift, B8 Licht
 
 ```

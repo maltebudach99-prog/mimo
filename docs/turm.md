@@ -232,6 +232,18 @@ T3 Teil 1 = B1–B4 (zuerst N1/N2), Teil 2 = B5–B7 (N3, wachsende Zonen), Teil
 T4 A = Boss 1–3, B = 4–6, C = 7–8, D = 9–10. Jeder Teil mit Leistungstest.
 Steckbriefe/Skizzen: docs/turm-bosse-ideen.md, Ideen-Runde 2.
 
+**Pflicht für T4 (Nutzer 19.12.2026):**
+- **B9 Ferrumgor:** Sind die Kolbenreihen A+B+C ausgefahren, darf höchstens **ein** Querkolben (q1–q4) dazukommen – zwei schließen eine Tasche ab (Gegenprobe in `tests/obstacles.test.html`).
+- **B3 Plateau:** Die Engstelle 196 px (Säule ↔ Rand) bleibt; es gilt wie in allen Räumen die Grenze ≥ 180 px (die Bossarenen-Grenze 240 px gilt hier nicht).
+
+**Offen für T4 (Hinweise aus T2 Teil 4b, boss-designer/code-pruefer):**
+- B2 Merduun: Wird gezeit-1 oder gezeit-5 zu Fels, bleibt zum Ruinenpfeiler (ruine-2/ruine-1) nur ein Spalt von ≈ 52 px – Fels dort nur mit ≥ 100 px Rest-Spalt zulassen oder Pfeiler verschieben.
+- B10 Zerrovax: Lücke Mitte–Keil nur 140 px (Stege 260 px); gegenmessen und Doku bzw. `rift.inner` anpassen. Jede Keil-Warnung lässt einen sicheren Teil des Keils oder die Mitte frei.
+- B9 Ferrumgor: Fließbänder während jeder Kolbenwarnung anhalten (oder ≤ 45 px/s).
+- B9 Ferrumgor: abgetrennte Arme relativ zur aktuellen Boss-x auf der Schiene entstehen lassen (nicht fest bei ±260).
+- B9 Ferrumgor: Geschützsockel geschuetz-sw/so (±900, 760) schneiden die Eckblöcke um ≈ 14–22 px – bekommen sie Kollision, nach innen (≈ ±840, ±720) schieben.
+- B10 Zerrovax: Das Glimmen der Risse (Ereignis glimmer) folgt der Drift noch nicht – nach dem Bruch mitdrehen oder nur vor dem Bruch zeigen.
+
 ## 6f) Loot und Turmsiegel
 
 - **Bereichs-Ausrüstung:** je Bereich 1 Waffe + 1 Rüstungsteil als **Item-Basen** (Namen aus der Idee als Ausgangspunkt: Flammenklinge,
@@ -415,9 +427,9 @@ Leistung: Böden einmal als Kachel malen, Zahnräder/Becken als Sprites, Lichter
 1. **Namen** (redakteur; Innenräume, keine Verwechslung mit Eisreich/Schattenreich/Vulkan/Sturmgipfel/Kristallhöhlen):
    Bereiche: Halle der Glut · Flutsaal · Wurzelgewölbe · Donnersaal (Alt.: Funkenkuppel) · Nachtgewölbe · Frosthalle · Sporenkeller ·
    Sonnenempore · Zahnradsaal · Saal der Risse.
-   Bosse: Pyrkarun, der Aschedrache · Merduun, der Leviathan · Torgrund, der Erdtitan · Voltharr, der Donnergott · Umbrakhal, der Fürst
-   der Finsternis · Isvaldra, die Frostkönigin · Morbarg, der Seuchenkönig · Solvarael, der gefallene Erzengel · Ferrumgor, der
-   Maschinenkoloss · Zerrovax, der Weltenzerreißer (eigener als „Vorgrath“). Händler: Quillon, der Siegelkrämer. Währung: Turmsiegel.
+   Bosse: Pyrkarun, der Aschedrache · Merduun, die Gezeitengorgone · Torgrund, der Erdtitan · Voltharr, der Donnergott · Umbrakhal, der
+   Nachthetzer · Isvaldra, die Reifwitwe · Morbarg, der Schimmelfürst · Solvarael, der gefallene Erzengel · Ferrumgor, der
+   Maschinenkoloss · Zerrovax, der Chaosfürst (eigener als „Vorgrath“; Beinamen am 19.12.2026 an 6e angeglichen). Händler: Quillon, der Siegelkrämer. Währung: Turmsiegel.
    Vor dem Festschreiben je Name eine kurze Websuche (Steam/Wikis). **Empfehlung: so übernehmen.**
 2. **Zugang:** Aeryx besiegt (dauerhaft, auch nach Prestige) oder Sturmgipfel Welle 13. Wer schon weiter ist, bekommt den Zugang sofort.
    **Empfehlung: Aeryx besiegt.**
