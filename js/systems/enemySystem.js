@@ -71,6 +71,214 @@
       this._coverOut = { x: 0, y: 0 };
       this.auraCount = 0;    // Gegner mit Tempo-Aura im letzten Takt (nur dann wird gesucht)
       this._renderTime = 0;  // Zeit für Warn-Puls der Bodenzonen
+      // 0.6 T3 Teil 2: Sichtkreis (Albtraumflüsterer; groundLight liest sightScale), Portale N7, Erreichbarkeit der Eiswand
+      this.sightScale = 1;
+      this.sightOn = false;
+      this.portals = new G.Pool(() => ({ x: 0, y: 0, time: 0, warn: 1, owner: 0, minion: '', count: 0, max: 0, carry: 0, scaling: null, src: null }), 2, 4);
+      this._reachGrid = null; // Uint8Array, beim ersten Setzen einer Eiswand angelegt (Ereignis, nie je Takt)
+      this._reachQueue = null;
+      this.wallsRefused = 0;  // Zähler (Test/Mess-Bot): Eiswände, die nicht gesetzt wurden, weil sie einsperren würden
+    }
+
+    // ---------- Portale N7 (0.6 T3 Teil 2): Ausgang angekündigt, nie direkt neben dem Spieler ----------
+    portalFree() {
+      return this.portals.active.length < this.portals.maxSize;
+    }
+
+    // Ausgang suchen: Ring um den Spieler mit Abstand portal.playerGap … +140 px, frei von Hindernissen, im Raum. → true, wenn geöffnet
+    openPortal(e, a) {
+      const P = G.groundZoneData.portal;
+      const p = this.player;
+      const W = this.world;
+      const out = this._spawnFree;
+      const O = G.obstacles;
+      if (!this.portalFree()) return false;
+      const base = Math.random() * TAU;
+      for (let k = 0; k < 8; k++) {
+        const ang = base + (TAU * k) / 8;
+        const d = P.playerGap + 40 + Math.random() * 100;
+        let x = Math.max(60, Math.min(W.width - 60, p.x + Math.cos(ang) * d));
+        let y = Math.max(60, Math.min(W.height - 60, p.y + Math.sin(ang) * d));
+        if (O.active) {
+          O.freeSpot(x, y, P.radius, out);
+          x = out.x;
+          y = out.y;
+        }
+        const gx = x - p.x;
+        const gy = y - p.y;
+        if (gx * gx + gy * gy < P.playerGap * P.playerGap) continue; // nie direkt neben dem Spieler
+        const tpl = a.portalZone;
+        const z = this.zones.add(tpl, x, y, x, y, 0, e.serial, 'portal');
+        if (!z) return false;
+        const q = this.portals.acquire();
+        if (!q) { // kann nach portalFree nicht passieren – trotzdem keine Warnung ohne Portal zurücklassen
+          this.zones.cancelOwner(e.serial);
+          return false;
+        }
+        q.x = x;
+        q.y = y;
+        q.time = 0;
+        q.warn = z.warn;
+        q.owner = e.serial;
+        q.minion = a.minion || '';
+        q.count = a.count || 0;
+        q.max = a.maxMinions || 0;
+        q.carry = a.carry || 0;
+        q.scaling = e.scaling;
+        q.src = e;
+        this.spawnEffect('blink', e.x, e.y, e.radius + 10, 0.3, e.def.visual.accent || '#c9d1ff');
+        return true;
+      }
+      return false;
+    }
+
+    _updatePortals(dt) {
+      const l = this.portals.active;
+      for (let i = l.length - 1; i >= 0; i--) {
+        const q = l[i];
+        q.time += dt;
+        if (q.time < q.warn) continue;
+        const owner = q.src && q.src.alive && q.src.serial === q.owner ? q.src : null;
+        if (owner) { // Portalmagier lebt noch: Diener heraus, dazu ein ferner Verbündeter (Platztausch)
+          const free = Math.min(q.count, q.max - this.countMinions(q.owner));
+          for (let k = 0; k < free && this.canSpawnMore(); k++) {
+            const ang = (TAU * k) / Math.max(1, free) + Math.random() * 0.6;
+            this.spawnEnemy(q.minion, q.x + Math.cos(ang) * 14, q.y + Math.sin(ang) * 14, q.scaling, { summoned: true, ownerSerial: q.owner });
+          }
+          if (q.carry > 0) this._carryThrough(q);
+          this.spawnEffect('summon', q.x, q.y, 40, 0.4, '#c9d1ff');
+        }
+        q.src = null;
+        q.scaling = null;
+        this.portals.releaseAt(i);
+      }
+    }
+
+    // Platztausch: der fernste normale Gegner (≥ 520 px vom Spieler) kommt durch den Ausgang. Nie Bosse, Hindernisse, Getarnte.
+    _carryThrough(q) {
+      const list = this.pool.active;
+      const p = this.player;
+      let best = null;
+      let bestD = 520 * 520;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        const c = o.def.category;
+        if (!o.alive || o.def.prop || c === 'boss' || c === 'miniboss' || o.def.stealth || o.serial === q.owner || o.state !== 'move') continue;
+        const dx = o.x - p.x;
+        const dy = o.y - p.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > bestD) {
+          best = o;
+          bestD = d2;
+        }
+      }
+      if (!best) return;
+      this.spawnEffect('blink', best.x, best.y, best.radius + 10, 0.3, '#c9d1ff');
+      best.x = best.prevX = q.x;
+      best.y = best.prevY = q.y;
+      best.jumped = true;
+    }
+
+    // ---------- Eiswand (Frostgolem, 0.6 T3 Teil 2): Block über G.obstacles, gedreht, nie einsperrend ----------
+    wallCount() {
+      let n = 0;
+      for (let i = 0; i < this.covers.length; i++) if (this.covers[i].wall) n++;
+      return n;
+    }
+
+    // Quer zur Linie Gegner → Ziel, Abstand zur Spielermitte ≥ wall.playerGap. Danach Erreichbarkeit prüfen; sperrt sie ein: wieder weg.
+    placeWall(e, a, t) {
+      const O = G.obstacles;
+      const Wd = G.groundZoneData.wall;
+      if (!O.active || !this.canPlaceCover()) return false;
+      const defs = this.coverDefs()[a.block];
+      if (!defs) return false;
+      let d = null;
+      for (let i = 0; i < defs.length && !d; i++) {
+        let used = false;
+        for (let j = 0; j < this.covers.length; j++) if (this.covers[j].def === defs[i]) used = true;
+        if (!used) d = defs[i];
+      }
+      if (!d) return false;
+      const p = this.player;
+      let dx = e.x - t.x;
+      let dy = e.y - t.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      dx /= len;
+      dy /= len;
+      const half = 12; // halbe Dicke der Vorlage (iceWall)
+      const at = Math.max(Wd.playerGap + half + 4, len * 0.5);
+      if (at > len - e.radius - half - 6) return false; // Golem zu nah: keine Wand
+      const x = t.x + dx * at;
+      const y = t.y + dy * at;
+      const ang = Math.atan2(dy, dx) + Math.PI / 2;
+      const W = this.world;
+      if (x < d.reach + 20 || y < d.reach + 20 || x > W.width - d.reach - 20 || y > W.height - d.reach - 20) return false;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      // nie in/auf Hindernis oder Graben: Mitte und beide Enden prüfen
+      if (O.overlaps(x, y, 20) || O.overlaps(x + ca * 56, y + sa * 56, 16) || O.overlaps(x - ca * 56, y - sa * 56, 16)) return false;
+      const pg = Wd.playerGap;
+      if ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < pg * pg) return false;
+      d.x = x;
+      d.y = y;
+      const k = O.add(d);
+      if (k < 0) return false;
+      O.pose(k, x, y, ang);
+      O.commit();
+      if (!this.reachable(p.x, p.y, p.radius, Wd.reach)) { // sperrt ein → nicht setzen
+        O.remove(k);
+        this.wallsRefused++;
+        return false;
+      }
+      this.covers.push({ k, def: d, life: a.life || Wd.life, wall: true, ang, max: a.life || Wd.life });
+      if (this.particles) this.particles.burst('debris', x, y, 8, '#cfe6f5');
+      return true;
+    }
+
+    // Erreichbarkeit (Flutfüllung über ein Raster mit Zelle wall.grid): Bleibt vom Punkt (x, y) aus eine freie Fläche mit Radius
+    // reach erreichbar (Zellen für einen Spieler mit Radius r)? Bricht ab, sobald genug Zellen gefunden sind. Nur beim Setzen (Ereignis).
+    reachable(x, y, r, reach) {
+      const O = G.obstacles;
+      if (!O.active) return true;
+      const cs = G.groundZoneData.wall.grid;
+      const W = this.world;
+      const cols = Math.ceil(W.width / cs);
+      const rows = Math.ceil(W.height / cs);
+      const n = cols * rows;
+      if (!this._reachGrid || this._reachGrid.length < n) {
+        this._reachGrid = new Uint8Array(n);
+        this._reachQueue = new Int32Array(n);
+      }
+      const seen = this._reachGrid;
+      const queue = this._reachQueue;
+      seen.fill(0, 0, n);
+      const need = Math.min(n, Math.floor((Math.PI * reach * reach) / (cs * cs)));
+      const c0 = Math.max(0, Math.min(cols - 1, Math.floor(x / cs)));
+      const r0 = Math.max(0, Math.min(rows - 1, Math.floor(y / cs)));
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = r0 * cols + c0;
+      seen[r0 * cols + c0] = 1;
+      let found = 0;
+      while (head < tail) {
+        const cell = queue[head++];
+        found++;
+        if (found >= need) return true;
+        const cc = cell % cols;
+        const rr = (cell - cc) / cols;
+        for (let k = 0; k < 4; k++) {
+          const nc = cc + (k === 0 ? 1 : k === 1 ? -1 : 0);
+          const nr = rr + (k === 2 ? 1 : k === 3 ? -1 : 0);
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+          const id = nr * cols + nc;
+          if (seen[id]) continue;
+          seen[id] = 1;
+          if (O.overlaps((nc + 0.5) * cs, (nr + 0.5) * cs, r)) continue;
+          queue[tail++] = id;
+        }
+      }
+      return false;
     }
 
     // ---------- Tempo-Aura (0.6 T3, def.aura { radius, speed }) ----------
@@ -90,6 +298,44 @@
           const dy = b.y - a.y;
           if (dx * dx + dy * dy <= r2 && au.speed > b.auraSpeed) b.auraSpeed = au.speed;
         }
+      }
+    }
+
+    // Tarnung N3: in Reichweite (stealth.range), beim Angreifen oder getroffen aufblenden, sonst wieder abblenden (reveal s)
+    _stealth(e, dt) {
+      const p = this.player;
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const R = e.def.stealth.range;
+      const show = dx * dx + dy * dy <= R * R || e.state !== 'move' || e.flash > 0;
+      const k = dt / G.groundZoneData.stealth.reveal;
+      e.stealthK = show ? Math.min(1, e.stealthK + k) : Math.max(0, e.stealthK - k * 0.5);
+    }
+
+    // Sichtkreis: weich zum Faktor der stärksten Quelle (eine wirkt), nie unter den Mindestradius (groundLight rechnet mit min)
+    _updateSight(want, dt) {
+      const S = G.groundZoneData.sight;
+      this.sightOn = want < 1;
+      const k = dt / S.fade;
+      if (this.sightScale < want) this.sightScale = Math.min(want, this.sightScale + k);
+      else if (this.sightScale > want) this.sightScale = Math.max(want, this.sightScale - k);
+    }
+
+    // Eiswand: in den letzten wall.blinkLast s blinkt die helle Kontur (Ablaufen lesbar). Ohne Allokation.
+    _renderWalls(ctx) {
+      const last = G.groundZoneData.wall.blinkLast;
+      for (let i = 0; i < this.covers.length; i++) {
+        const c = this.covers[i];
+        if (!c.wall || c.life > last) continue;
+        const on = Math.sin(c.life * 18) > 0;
+        if (!on) continue;
+        ctx.save();
+        ctx.translate(c.def.x, c.def.y);
+        ctx.rotate(c.ang);
+        ctx.strokeStyle = 'rgba(234, 246, 255, 0.95)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-70, -12, 140, 24);
+        ctx.restore();
       }
     }
 
@@ -393,6 +639,11 @@
       this.blasts = 0;
       this.zones.clear();
       this._clearCovers();
+      const pl = this.portals.active;
+      for (let i = 0; i < pl.length; i++) pl[i].src = pl[i].scaling = null;
+      this.portals.releaseAll();
+      this.sightScale = 1;
+      this.sightOn = false;
     }
 
     // Explosion eines Entfesselten jetzt nicht möglich? Sie zählt zur Obergrenze von 36 Warnkreisen (worldHazards.busy)
@@ -404,6 +655,8 @@
 
     _handleDeath(e) {
       const def = e.def;
+      if (def.burst && e.hp <= 0) this.zones.cancelOwner(e.serial); // Kristall zerstört, bevor er platzt: Warnung weg
+      if (def.onDeath && def.onDeath.zone) this.zones.add(def.onDeath.zone, e.x, e.y, e.x, e.y, e.damage * e.markDealt, 0); // Tod = Wolke
       if (def.prop) { // Hindernis (Blitzstab): zerfällt ohne Belohnung, Talente und Quests merken nichts
         this.props--;
         this.spawnEffect('death', e.x, e.y, e.radius + 6, 0.35, def.visual.accent || def.visual.body);
@@ -526,6 +779,7 @@
         this._auraOn = this.auraCount > 0;
       }
       this.auraCount = 0;
+      let sightWant = 1;
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (e.alive) {
@@ -542,6 +796,16 @@
             }
           }
           if (e.affixCount > 0 && this.affixes) this.affixes.tick(e, dt, this);
+          if (def.stealth) this._stealth(e, dt);
+          if (def.sight && e.alive && def.sight < sightWant) sightWant = def.sight; // nur eine Quelle wirkt (kleinster Faktor, nie gestapelt)
+          if (def.burst && !e.burstLaid && e.alive) { // Kristall: Platz-Warnung so legen, dass sie mit der Lebenszeit endet
+            const tpl = def.burst;
+            const warn = Math.max(G.groundZoneData.zones.minWarn, tpl.warn || 0);
+            if (e.spawnAge >= def.lifetime - warn) {
+              e.burstLaid = true;
+              this.zones.add(tpl, e.x, e.y, e.x, e.y, e.damage * e.markDealt, e.serial, 'burst');
+            }
+          }
           e.spawnAge += dt;
           if (e.knockX !== 0 || e.knockY !== 0) {
             e.x = Math.max(e.radius, Math.min(W - e.radius, e.x + e.knockX * dt));
@@ -572,6 +836,8 @@
       this._updateGroundAoes(dt);
       this.zones.update(dt);
       if (this.covers.length) this._updateCovers(dt);
+      if (this.portals.active.length) this._updatePortals(dt);
+      this._updateSight(sightWant, dt);
       this.dense = this.denseWarnings(); // einmal je Tick; render und worldHazards.renderGround lesen nur das Feld
 
       const fx = this.effects.active;
@@ -641,7 +907,7 @@
       const list = this.pool.active;
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
-        if (!e.alive || e.jumped || e.def.behavior === 'static') continue;
+        if (!e.alive || e.jumped || e.def.behavior === 'static' || e.def.fixed) continue;
         if (e.x === e._obsX && e.y === e._obsY) continue;
         if (!O.crossesTrench(e._obsX, e._obsY, e.x, e.y)) continue;
         e.x = e._obsX;
@@ -678,11 +944,11 @@
           const pb = overlap - pa;
           const nx = dx / d;
           const ny = dy / d;
-          if (a.state !== 'charge' && a.state !== 'leap' && a.def.behavior !== 'static') { // Blitzstäbe bleiben stehen
+          if (a.state !== 'charge' && a.state !== 'leap' && a.def.behavior !== 'static' && !a.def.fixed) { // Blitzstäbe (und feste Gegner wie die Kristallmutter) bleiben stehen
             a.x -= nx * pa;
             a.y -= ny * pa;
           }
-          if (b.state !== 'charge' && b.state !== 'leap' && b.def.behavior !== 'static') {
+          if (b.state !== 'charge' && b.state !== 'leap' && b.def.behavior !== 'static' && !b.def.fixed) {
             b.x += nx * pb;
             b.y += ny * pb;
           }
@@ -691,7 +957,7 @@
             O.resolve(b, b.obsGhost > 0);
           }
         }
-        if (a.state === 'charge' || a.def.behavior === 'static') continue;
+        if (a.state === 'charge' || a.def.behavior === 'static' || a.def.fixed) continue;
         const dx = a.x - p.x;
         const dy = a.y - p.y;
         const minD = a.radius + p.radius;
@@ -800,6 +1066,7 @@
       // Bodenmarkierungen (unter allem)
       for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i], dense);
       this.zones.renderWarn(ctx, dense, this._renderTime); // Vorwarnungen der Bodenzonen (Flächen selbst: renderZones, darunter)
+      if (this.covers.length) this._renderWalls(ctx);
 
       G.enemyVisuals.beginFrame(this.flashRings);
       // Sterbende Gegner lösen sich auf (unter den lebenden)

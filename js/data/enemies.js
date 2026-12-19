@@ -37,7 +37,9 @@
 //   trail         { every s, zone } Gegner hinterlässt Bodenzonen (perOwner begrenzt)
 //   aura          { radius, speed } Verbündete im Umkreis laufen schneller (Faktor)
 //   role          Rollen-Band (docs/turm.md 6d): swarm | melee | ranged | tank | support | summoner
-//   tower         Bereich der eigenen Turm-Gegner: B1 Feuer | B2 Wasser | B3 Erde | B4 Blitz
+//   tower         Bereich der eigenen Turm-Gegner: B1 Feuer | B2 Wasser | B3 Erde | B4 Blitz | B5 Schatten | B6 Eis | B7 Gift
+//   Turm 0.6 T3 Teil 2: portal { range, minion, count, maxMinions, carry, portalZone } (N7), wall { range, minRange, block, life },
+//                 zone layout 'self' (am Gegner), Felder stealth/frontShield/sight/fixed/burst/onDeath.zone (siehe Abschnitt B5–B7)
 //   Alle haben windup (Vorwarnzeit, in der der Angriff sichtbar angekündigt wird) und cooldown.
 //   effect: { poison: { dps, duration } } oder { slow: { factor, duration } }
 (function () {
@@ -70,10 +72,21 @@
   const ZONE_ROOT = { shape: 'circle', radius: 42, warn: 0.8, active: 0.2, fade: 0.4, hit: 0.5, effect: { root: { duration: 1.0 } }, look: 'root' };
   const ZONE_ROCK = { shape: 'circle', radius: 30, warn: 1.0, active: 0.2, fade: 0.5, hit: 1.0, look: 'rock' };
   const ZONE_BEAM = { shape: 'line', radius: 14, length: 360, warn: 1.0, active: 0.25, fade: 0.3, hit: 1.0, look: 'beam' };
+  // T3 Teil 2 (B5–B7): Portal-Ausgang (nur Ankündigung), Frostfeld, Kristall-Platzen, wachsende Lache, Netz, Sporenwolke, Seuche
+  const ZONE_PORTAL = { shape: 'circle', radius: 30, warn: 1.0, active: 0.3, fade: 0.3, look: 'portal', cap: 'portal' };
+  const ZONE_FROST = { shape: 'circle', radius: 60, warn: 1.2, active: 3.0, fade: 0.6, dps: 0.2, hitEvery: 0.5, effect: { slow: { factor: 0.75, duration: 0.6 } }, look: 'frost', cap: 'frost', perOwner: 1, maxActive: 4 };
+  const ZONE_SHARD = { shape: 'circle', radius: 64, warn: 1.2, active: 0.2, fade: 0.4, hit: 1.0, look: 'shard', cap: 'burst' };
+  const ZONE_POOL = { shape: 'circle', radius: 22, warn: 1.0, active: 6.0, fade: 1.0, dps: 0.3, hitEvery: 0.5, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', cap: 'pool', grow: { to: 64, time: 4 }, perOwner: 1, maxActive: 6 };
+  const ZONE_WEB2 = { shape: 'circle', radius: 56, warn: 1.2, active: 3.5, fade: 0.6, dps: 0.1, hitEvery: 0.5, effect: { slow: { factor: 0.6, duration: 0.8 } }, look: 'web2', cap: 'web', perOwner: 1, maxActive: 4 };
+  const ZONE_SPORE = { shape: 'circle', radius: 44, warn: 1.0, active: 5.0, fade: 1.0, dps: 0.35, hitEvery: 0.5, effect: { poison: { dps: 2, duration: 2 } }, look: 'spore', cap: 'spore', drift: { speed: 45, turn: 0.6 }, perOwner: 1, maxActive: 4 };
+  const ZONE_PLAGUE_AURA = { shape: 'circle', radius: 58, warn: 1.2, active: 1.2, fade: 0.5, dps: 0.3, hitEvery: 0.5, look: 'plague', perOwner: 1, maxActive: 4 };
+  const ZONE_PLAGUE = { shape: 'circle', radius: 72, warn: 1.2, active: 3.0, fade: 1.0, dps: 0.4, hitEvery: 0.5, effect: { poison: { dps: 3, duration: 2 } }, look: 'plague' };
 
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
   const SLOW = { slow: { factor: 0.55, duration: 1.6 } };
+  const ICE_SLOW = { slow: { factor: 0.8, duration: 1.0 } }; // Eis-Geschoss (B6, zählt in den Slow-Deckel)
+  const COLD = { cold: { stacks: 1 } };                       // Kälte-Stapel (Frostwolf)
 
   // Patch 0.3.2: Standardgegner +35 % Tempo (gedeckelt auf 90 % der langsamsten Klasse, schnelle Typen unverÃ¤ndert),
   // Nahkampf-Reichweite der Standardgegner +50 % (Ausholzeiten unverÃ¤ndert)
@@ -560,6 +573,145 @@
       spawn: { minWave: 1, threat: 3, weight: 3 },
       rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
       visual: { shape: 'stormHarpy', body: '#5a6a8a', accent: '#c8d8f0', eyes: '#fff8c0', skin: '#c8d8f0', warn: '#ff823c' },
+    },
+
+    // ================= TURM 0.6 T3 Teil 2: B5–B7 (eigene Gegner) =================
+    // Neue Felder: stealth { range } (N3 Tarnung), frontShield { arc, factor, turn } (N4), sight (Faktor Sichtkreis), fixed (steht,
+    // kein Rückstoß), burst (Zone beim Ablauf der Lebenszeit, N1), onDeath.zone (Tod = Wolke); Aktionen portal (N7), wall (Eiswand).
+    // visual.halo = helle Kontur rim + Kern core als Ring (vorhandene Formen), visual.extra = Zusatzteil (tail, ring, arc, diamond,
+    // spikes, bubbles, vents, lumps) – js/entities/enemyVisuals.js; outer = Außenrand (Albtraumflüsterer). Farben: art-director (B5 Mondsilber, B6 dunkles Eisblau, B7 Gift-Grün ≤ 40 %).
+    // ----- B5 Schatten -----
+    mistStalker: {
+      get name() { return G.t('enemy.mistStalker'); }, category: 'normal', tower: 'B5', role: 'melee',
+      hp: 110, damage: 20, speed: 155, radius: 16, behavior: 'chase',
+      stealth: { range: 160 },
+      attack: { type: 'melee', range: 14, windup: 0.4, cooldown: 1.2 },
+      spawn: { minWave: 1, threat: 3.5, weight: 4 },
+      rewards: { xp: 18, glueglue: [2, 4], glueglueChance: 0.8, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'quadruped', body: '#1b2038', accent: '#5a6a9a', eyes: '#e8f0ff', rim: '#8fa0c8', core: '#dfe6ff', halo: true, extra: 'tail', tail: true, warn: '#ff823c' },
+    },
+    portalMage: {
+      get name() { return G.t('enemy.portalMage'); }, category: 'magic', tower: 'B5', role: 'summoner',
+      hp: 100, damage: 11, speed: 140, radius: 15, behavior: 'kite',
+      movement: { preferredRange: 320, minRange: 220, maxRange: 420 },
+      attack: { type: 'shoot', range: 440, windup: 0.45, cooldown: 2.6, projectile: P.shadow },
+      abilities: [{ type: 'portal', windup: 0.6, cooldown: 6, range: 700, minion: 'voidling', count: 2, maxMinions: 6, carry: 1, portalZone: ZONE_PORTAL }],
+      spawn: { minWave: 1, threat: 4, weight: 3 },
+      rewards: { xp: 20, glueglue: [2, 5], glueglueChance: 0.8, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'shaman', body: '#1a1d3a', skin: '#8fa0c8', eyes: '#c9d1ff', weapon: 'staff', headgear: 'hood', accent: '#9a6cff', rim: '#c9d1ff', core: '#ffffff', halo: true, extra: 'ring', warn: '#ff823c' },
+    },
+    voidling: {
+      get name() { return G.t('enemy.voidling'); }, category: 'fast', tower: 'B5', role: 'swarm',
+      hp: 28, damage: 8, speed: 195, radius: 9, behavior: 'chase',
+      attack: { type: 'melee', range: 6, windup: 0.25, cooldown: 0.9 },
+      spawn: null,
+      rewards: { xp: 2, glueglue: [1, 1], glueglueChance: 0.3, healChance: 0, manaChance: 0 },
+      visual: { shape: 'sparkImp', body: '#232a48', accent: '#7a6cff', eyes: '#e8f0ff', rim: '#c9d1ff', core: '#dfe6ff', halo: true },
+    },
+    veilWarden: {
+      get name() { return G.t('enemy.veilWarden'); }, category: 'strong', tower: 'B5', role: 'tank',
+      hp: 330, damage: 24, speed: 90, radius: 24, behavior: 'chase',
+      frontShield: { arc: 120, factor: 0.25, turn: 1.6 }, // vorn −75 %, dreht 1,6 rad/s nach (umlaufen!)
+      attack: { type: 'melee', range: 22, windup: 0.7, cooldown: 1.8, aoe: 40, push: 70 },
+      spawn: { minWave: 1, threat: 6, weight: 3 },
+      rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'warden', body: '#232a44', accent: '#b8c4e8', eyes: '#e8f0ff', plate: '#2e3654', rim: '#8fa0c8', core: '#c9d1ff', extra: 'arc', warn: '#ff823c' },
+    },
+    nightWhisper: {
+      get name() { return G.t('enemy.nightWhisper'); }, category: 'ranged', tower: 'B5', role: 'support',
+      hp: 75, damage: 8, speed: 150, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 300, minRange: 220, maxRange: 400 },
+      sight: 0.7, // Sichtkreis −30 % solange er lebt (eine Quelle wirkt, nie unter groundZoneData.sight.min)
+      attack: { type: 'shoot', range: 420, windup: 0.45, cooldown: 2.8, projectile: P.voidOrb },
+      spawn: { minWave: 1, threat: 3, weight: 2 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'jelly', body: '#1c1830', accent: '#6a5aa8', eyes: '#ffffff', rim: '#b6a8e8', core: '#ece4ff', outer: '#b06cc8', halo: true, extra: 'eyes', warn: '#ff823c' },
+    },
+    // ----- B6 Eis (nur Verlangsamung, nie Betäubung; Slow-Deckel groundZoneData.slow) -----
+    frostWolf: {
+      get name() { return G.t('enemy.frostWolf'); }, category: 'fast', tower: 'B6', role: 'swarm',
+      hp: 35, damage: 9, speed: 200, radius: 12, behavior: 'chase',
+      attack: { type: 'melee', range: 8, windup: 0.3, cooldown: 1.0, effect: COLD },
+      spawn: { minWave: 1, threat: 1.3, weight: 8 },
+      rewards: { xp: 6, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'quadruped', body: '#14243a', accent: '#7fb4d8', eyes: '#bff2ff', rim: '#cfe6f5', core: '#ffffff', halo: true, ears: true, extra: 'spikes', warn: '#ff823c' },
+    },
+    iceWitch: {
+      get name() { return G.t('enemy.iceWitch'); }, category: 'magic', tower: 'B6', role: 'ranged',
+      hp: 60, damage: 10, speed: 150, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 300, minRange: 210, maxRange: 400 },
+      attack: { type: 'shoot', range: 440, windup: 0.45, cooldown: 2.6, projectile: P.ice, effect: ICE_SLOW },
+      abilities: [{ type: 'zone', layout: 'point', count: 1, range: 440, windup: 0.5, cooldown: 8, sight: true, zone: ZONE_FROST }],
+      spawn: { minWave: 1, threat: 3, weight: 4 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'shaman', body: '#1a2a48', skin: '#cfe6f5', eyes: '#ffffff', weapon: 'staff', headgear: 'hood', accent: '#5aa0d0', rim: '#eaf6ff', core: '#bff2ff', halo: true, extra: 'diamond', warn: '#ff823c' },
+    },
+    frostGolem: {
+      get name() { return G.t('enemy.frostGolem'); }, category: 'strong', tower: 'B6', role: 'tank',
+      hp: 360, damage: 25, speed: 88, radius: 26, behavior: 'chase',
+      attack: { type: 'melee', range: 24, windup: 0.7, cooldown: 1.9, aoe: 44 },
+      abilities: [{ type: 'wall', windup: 0.8, cooldown: 9, range: 560, minRange: 240, block: 'iceWall', life: 4 }],
+      spawn: { minWave: 1, threat: 6, weight: 3 },
+      rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'golem', body: '#1f3350', accent: '#8fc4e8', eyes: '#bff2ff', rim: '#cfe6f5', core: '#eaf6ff', halo: true, extra: 'spikes', spikes: 'shoulder', warn: '#ff823c' },
+    },
+    crystalMother: {
+      get name() { return G.t('enemy.crystalMother'); }, category: 'normal', tower: 'B6', role: 'summoner',
+      hp: 110, damage: 12, speed: 1, radius: 22, behavior: 'chase', fixed: true,
+      attack: { type: 'shoot', range: 460, windup: 0.5, cooldown: 3.0, projectile: P.ice, effect: ICE_SLOW },
+      abilities: [{ type: 'summon', windup: 0.6, cooldown: 6, minion: 'iceShard', count: 2, maxMinions: 4 }],
+      spawn: { minWave: 1, threat: 4, weight: 2 },
+      rewards: { xp: 20, glueglue: [2, 5], glueglueChance: 0.8, healChance: 0.06, manaChance: 0.06 },
+      visual: { shape: 'crystal', body: '#1a3050', accent: '#7fd8f0', eyes: '#ffffff', rim: '#eaf6ff', core: '#ffffff', halo: true, warn: '#ff823c' },
+    },
+    // Kristall: Hindernis (prop), zerstörbar; nicht zerstört platzt er nach lifetime s (Warnung burst.warn s vorher, weiß aufhellend)
+    iceShard: {
+      get name() { return G.t('enemy.iceShard'); }, category: 'normal', prop: true,
+      hp: 30, damage: 12, speed: 1, radius: 14, behavior: 'static', lifetime: 5,
+      burst: ZONE_SHARD,
+      attack: null,
+      spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'crystal', body: '#1a3050', accent: '#7fd8f0', eyes: '#bff6ff', rim: '#7fd8f0', core: '#bff6ff', halo: true },
+    },
+    // ----- B7 Gift (Flächen über Zeit; Gift-Grün dunkel, helle Limette bleibt Heil-Signal) -----
+    swampViper: {
+      get name() { return G.t('enemy.swampViper'); }, category: 'fast', tower: 'B7', role: 'swarm',
+      hp: 40, damage: 9, speed: 180, radius: 11, behavior: 'chase',
+      attack: { type: 'melee', range: 8, windup: 0.3, cooldown: 1.0, effect: POISON_LIGHT },
+      abilities: [{ type: 'zone', layout: 'self', count: 1, range: 420, windup: 0.3, cooldown: 7, zone: ZONE_POOL }],
+      spawn: { minWave: 1, threat: 1.5, weight: 7 },
+      rewards: { xp: 8, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'worm', body: '#1e2e14', accent: '#3d5a1e', eyes: '#f0f0a0', rim: '#a8c860', core: '#d8d890', halo: true, warn: '#ff823c' },
+    },
+    webSpinner: {
+      get name() { return G.t('enemy.webSpinner'); }, category: 'ranged', tower: 'B7', role: 'ranged',
+      hp: 65, damage: 11, speed: 150, radius: 15, behavior: 'kite',
+      movement: { preferredRange: 280, minRange: 190, maxRange: 380 },
+      attack: { type: 'shoot', range: 420, windup: 0.45, cooldown: 2.6, projectile: P.poison, effect: POISON_LIGHT },
+      abilities: [{ type: 'zone', layout: 'point', count: 1, range: 420, windup: 0.5, cooldown: 8, sight: true, zone: ZONE_WEB2 }],
+      spawn: { minWave: 1, threat: 3, weight: 4 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'dangler', body: '#1c261a', accent: '#5a7a3a', eyes: '#e8f0a0', rim: '#c8d8b8', core: '#eef2d0', warn: '#ff823c' },
+    },
+    sporeShroom: {
+      get name() { return G.t('enemy.sporeShroom'); }, category: 'ranged', tower: 'B7', role: 'support',
+      hp: 70, damage: 9, speed: 1, radius: 18, behavior: 'chase', fixed: true,
+      attack: { type: 'melee', range: 10, windup: 0.4, cooldown: 1.4 },
+      abilities: [{ type: 'zone', layout: 'self', count: 1, range: 650, windup: 0.6, cooldown: 7, zone: ZONE_SPORE }],
+      spawn: { minWave: 1, threat: 3, weight: 2 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'blob', body: '#2a3322', accent: '#6a7a3a', eyes: '#f0f0a0', rim: '#d8d890', core: '#f4f4c0', halo: true, extra: 'vents', warn: '#ff823c' },
+    },
+    plagueBlob: {
+      get name() { return G.t('enemy.plagueBlob'); }, category: 'strong', tower: 'B7', role: 'tank',
+      hp: 320, damage: 24, speed: 90, radius: 27, behavior: 'chase',
+      trail: { every: 1.8, zone: ZONE_PLAGUE_AURA },
+      onDeath: { zone: ZONE_PLAGUE },
+      attack: { type: 'melee', range: 22, windup: 0.7, cooldown: 1.8, aoe: 40 },
+      spawn: { minWave: 1, threat: 6, weight: 3 },
+      rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'blob', body: '#1e2a14', accent: '#3d5a1e', eyes: '#f0f0a0', rim: '#8fb04a', core: '#c8d8b8', halo: true, extra: 'lumps', warn: '#ff823c' },
     },
 
     // ================= MINI-BOSSE (Welle 5, 15, 25, …) =================

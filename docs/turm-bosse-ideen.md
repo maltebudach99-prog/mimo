@@ -386,4 +386,178 @@ Kritisch: B6 ↔ B8 (hell/blau) → Graustufen-Kontaktbogen (Helligkeitsabstand 
 1. Erledigt: Übernahme dieser Notiz in `docs/turm-bosse-ideen.md` (Steckbriefe B1/B3/B4, Skizzen, Entscheidungen) und `docs/turm.md` 6e (Beinamen).
 2. Erledigt (T2 Teil 4b): Arenen B9/B10 sowie Nachträge B2 (Ruinenpfeiler), B3 (Risse/Sockel/Säulen), B5 (Laternen `lit`).
 3. art-director: Graustufen-Kontaktbogen aller 10 Bosse und Farbprüfungen; balance-analyst: Schaden/Leben, Diener ×0,5.
-4. Vor T4: volle Steckbriefe B2, B5–B10.
+4. Erledigt (20.12.2026): volle Steckbriefe B2, B5–B10 → „Ideen-Runde 3“ unten. Offen: Freigabe Nutzer + 5 Entscheidungsfragen.
+
+## Ideen-Runde 3 – volle Steckbriefe B2, B5–B10 (boss-designer, 20.12.2026)
+
+Vom Berater eingetragen (gekürzt, Inhalt vollständig). **Status: Entwurf zur Freigabe durch den Nutzer** (zusammen mit B1/B3/B4).
+Fluchtregel s ≤ 190·(windup − 0,25) px; unter Kälte (B6) 133 px/s, unter Versteinerung (B2) 76 px/s.
+Fairness-Angaben: Fluchtstrecke / erlaubt (px).
+
+### Steckbrief B2 Merduun, die Gezeitengorgone (Gezeiten + Versteinernder Blick)
+Arena `wasserkuppel` (Bögen `wasser-1..4`, Ruinenpfeiler, `insel-*`, `gezeit-1..5` becomes water/rock, `strudel-1..4`).
+**Aussehen (r 64):** Schlangenleib aus 12 Kreisen (~560 px), Oberkörper + Kopf, 9 Schlangenhaar-Strähnen. Leib `#1f5560`, Schuppen/Haar
+`#4fa8a0`, Augen `#9fe8d0` (Mint, keine Limette), Kontur `#0b161c`. Lider reißen 0,6 s vor dem Blick auf. P2 Haar steht auf, Gischtkamm
+(„Merduun ruft die Gezeiten!“); P3 Doppelköpfe, Doppelring-Augen („Die Flut kennt keine Gnade!“).
+**Signatur Gezeiten (ab P2):** alle 14 s Flut ↔ Ebbe, 1,8 s Vorwarnung. Flut: Bögen + `gezeit-*` sind Wasser, Boss schwimmt/taucht (200 px/s).
+Ebbe: Wasser in 1,5 s weg, Strudel bleiben als Sog-Löcher; Boss gestrandet 2,5 s (−60 % Tempo, +20 % Schaden = Fenster), dann gleitet/springt
+er. Wer im zurückkehrenden Wasser steht, wird schadlos ausgeworfen. **Blick-Fels:** trifft der Blick `gezeit-2/3/4`, wird sie 14 s Fels
+(Deckung), nie unter dem Spieler, höchstens 2 gleichzeitig, Gänge ≥ 240.
+**Manöver:** Haarstich (3 Kreise r 90, 1,4 s; P3 zweite Reihe) · Wasserwalze (Streifen 180, 1,8 s, 420 px/s, schiebt 120 px; Pfeiler/Fels
+teilen sie) · Versteinernder Blick (Kegel 50°/r 600, 2,0 s; nach 3 s im Kegel −60 % Tempo, kein Schaden, kein Erstarren) · Strudelsog
+(Ring r 240, 1,6 s, Zug 60 px/s < 76) · Tauchangriff (Flut, Spur 2,0 s, Fenster 2,0 s) · Strandsprung (Ebbe, Schatten r 170, 2,0 s) ·
+Zwillingsblick (P3) · Gischtnebel (Kann, ≤ 0,35, pausiert um jeden Blick).
+**Kombos:** Sogfalle (Sog → Haarstich), Steinblick (Blick → ≥ 2 s → Walze), Tiefenjagd, Strandritt, P3 Zwillingsblick → Walze beidseitig.
+**Muster Springflut** (ab P2, alle 50 s, „Hinter die Steine!“): Wasserwand 260 breit, 500 px/s über die Halle; sicher nur im Windschatten
+hinter festen Hindernissen (in der Warnung hell eingezeichnet). P3 zwei Wellen von gegenüber.
+**Phasen:** 100 % Stich, Walze, Blick, 1 Strudel · 65 % Gezeiten, Tauchen, Strandsprung, 4 Strudel, Springflut · 30 % Zwillingsblick,
+Zyklus 10/10 s, ab 3. Ebbe kein Wasser mehr (Landkampf +15 %, Fenster 3,5 s).
+**Fairness:** Stich 106/218, Walze 106/295 (versteinert 119), Blick 269/332, Tauchen 156/295, Strandsprung 186/332, Springflut ~410/522.
+**Unikat:** „Gezeitenschuppe“, Titel „Flutbezwinger“. **Aufwand M–L.** Neu: N8 Sichtlinie/Windschatten, N9 Debuff-Pegel.
+
+### Steckbrief B5 Umbrakhal, der Nachthetzer (Echo-Jagd, Laternen in P3)
+Arena `thronsaal` (Thron, `laterne-1..6` lit, Säulen, `echo-platz-1..3`).
+**Aussehen:** dreiköpfiger Hund (Kapsel 2× r 44), Stachelkamm, Stachelschwanz. Körper `#1a1630`, Kontur/Stacheln `#8fa0c8`, 6 Augen
+`#c9d1ff` (nie rot). Köpfe: links Kegel, Mitte Biss, rechts Mondkreuz. Scheinbild: 60 % Größe, 1 Kopf, matte Augen, weicher Rand,
+kein Lebensbalken. P2 „Umbrakhal spaltet seinen Schatten!“, P3 „Das Licht erlischt!“.
+**Signatur Echo-Jagd:** P2 drei Scheinbilder (14 s, 1 Treffer löst auf); Echotausch (Platzwechsel, 1,2 s Warnung an beiden Orten);
+**Licht entlarvt** (Scheinbild im Laternen- oder Mondlicht löst sich auf, echter Hund zeigt Kontur + Balken); Scheinbilder greifen mit an
+(×0,6, ein Schein-Kegel gleichzeitig). P3: Boss löscht Laternen (Fenster 3 s), Dunkelheit +0,06 je Laterne (max 0,75), Spieler zündet
+durch 1 s Berührung; ab 4 gelöschten keine Scheinbilder mehr – **Dunkelheit und Scheinbilder nie gleichzeitig.**
+**Manöver:** Schattenkegel (60°/r 520, 1,4 s) · Hetzjagd (3 Sprünge, Schatten r 150 je 1,5 s, Fenster 1,8 s) · Mondkreuz (2 Balken 110×900,
+1,6 s, Arme bleiben 3 s als Lichtfeld) · Schwanzhieb (120° hinten, 1,2 s) · Spaltung · Echotausch · Laternenlöschen · Schattenorbs (4, 140 px/s).
+**Kombos:** Fang (Kegel → Kreuz), Hetze, Spiegelspiel (Spaltung → Tausch → Kegel-Fächer, Lücke ≥ 70°), Finsternis (Löschen → Orbs → Kreuz).
+**Muster Neumond** (ab P1, alle 50 s, „Halte dich im Licht!“): Schachbrett 12 Felder 600×600, Hälfte schlägt nach 3,0 s zu; P3 brennende
+Laternen sichere Inseln r 150; nie > 316 px bis zum Licht.
+**Phasen:** 100 % drei Köpfe, Schwanz, Neumond · 65 % Scheinbilder, Tausch, Licht entlarvt · 30 % Laternen, Dunkelheit, Orbs.
+**Fairness:** Kegel 189/218, Hetzjagd 166/237, Kreuz 100/237, Schwanz 155/180, Löschen 136/237, Neumond 316/522; Warnungen immer oben.
+**Unikat:** „Nachtfang“ (Amulett), Titel „Nachtbezwinger“. **Aufwand M–L.** Neu: N10 Mini-Entität (Scheinbild).
+
+### Steckbrief B6 Isvaldra, die Reifwitwe (Kältepegel + Wärmekreise, Eiswuchs in P3)
+Arena `frostthron` (Thron, `eisblock-1..6`, `waerme-platz-1..4` r 110, `eiswachstum-1..6`).
+**Aussehen (r 56):** schlanke Gestalt, gefrorene Schleppe (220 px), Zapfenkrone, Eislanze, Brustkristall. **Kleid `#22344c`** (nicht
+`#3a5470` = Bodenfarbe!), Kontur/Reif `#9cc4e0`, Krone `#cfe6f5`, Kern `#eaf6ff`. Wärmekreise Elfenbein `#f0e4c0` (nie Limette/Gold).
+P2 volle Schleppe („Die Kälte kriecht heran!“), P3 mit dem Thron verschmolzen („Der Thron erwacht!“).
+**Signatur Kälte (ab P2):** Kältepegel K steigt 2,5 %/s, Tempo −30 %·K (nie mehr, nie Betäubung), im Wärmekreis −15 %/s. Getrennt von den
+Frostwolf-Stapeln. Alle Fluchtwerte mit 133 px/s gerechnet.
+**Manöver:** Zapfenfront (7 Kreise, 1,4 s; Zapfen 8 s Mini-Deckung) · Eislanze (Linie bis zum ersten Hindernis, 1,4 s; Block zerplatzt in
+6 Splitterlinien, Spalt ≥ 75 px) · Frostnova (r 200, 2,0 s, K +20 %) · Schleppenschlag (160° hinten, Eisspur) · Thronteleport (1,6 s) ·
+Wärmekreis-Frost (P2, 8 s, max 2, nie benachbart) · Eiswuchs (P3, neuer Block 14 s, max 4) · Doppellanze (P3).
+**Kombos:** Zapfen → Lanze, Eisfalle (Eiswuchs → Lanze → Splitter), Frost → Nova auf den gefrorenen Kreis, P3 Doppellanze → Splitter → Nova.
+**Muster Blizzard** (ab P2, alle 55 s / P3 40 s, „Zu den Wärmekreisen!“): 6 s, außerhalb der Kreise K ×4, bei vollem K leichter Tick, nie
+Sofort-Tod, keine Sichtänderung.
+**Phasen:** 100 % ohne Kälte · 60 % Kälte, Wärmekreise, Frost, Blizzard · 25 % fest am Thron, Eiswuchs, Doppellanze, Thron-Aura.
+**Fairness (133 px/s):** Zapfen 76/153, Lanze 36/153, Nova 216/233 (engstes), Schleppe 146/153, Eiswuchs 136/206, Wärmekreis ≤ 700 px.
+**Unikat:** „Reifkrone“, Titel „Winterbrecher“. **Aufwand M.** Neu: N9 (Kälte), N8 (Lanze stoppt), Block → Splitter.
+
+### Steckbrief B7 Morbarg, der Schimmelfürst (Pilzgarten)
+Arena `seuchenbecken` (Becken, Brücken, `pfuetze-1..4`, `fass-1..4`, `pilz-platz-1..6`).
+**Aussehen (r 64):** runder, getupfter Pilzhut von oben, 4 Klauenfüße, 2 Arme mit Pilzfingern. Hut `#3d5a1e`, Tupfen `#d8d890`, Augen
+`#e8e8b0`, Kontur `#c8d8b8`; Wolken stumpf `#6a7a2a` (nie Limette, kein Rot/Lila). Tupfen glimmen als Zusatz-Ansage. P2 Hut reißt
+(„Morbarg treibt aus!“), P3 Hut platzt, Lamellen offen („Der Schimmel bricht auf!“).
+**Signatur Pilzgarten:** Ableger (r 30, 60 Leben) mit sichtbarer Reife-Uhr (6 s) werden zur Giftwolke (r 150, 8 s, 1,2 s Warnring);
+max 4 Ableger (P2/3: 6), max 3 Wolken; in einer Giftlache reifen sie in 3 s. Der Spieler plant Reihenfolge und Weg.
+**Manöver:** Sporenwurf (wird Ableger) · Pilzaussaat (4–6) · Sporenstern (9 Linien, 1,6 s) · Sprungplumps (r 170, 2,0 s, Ableger-Ring,
+Fenster 2 s) · Erntezeit (P2, alle reifen) · Giftlache (P2, Pfütze → Lache 12 s) · Aura-Atem (P3, r 260).
+**Kombos:** Aussaat, Sprungsaat (Plumps → Stern), Ernte (Erntezeit → Plumps), P3 Aura → Stern.
+**Muster Sporenwelle** (P3, alle 55 s): 5 Wolken r 200 driften auf Bahnen (≥ 400 px Abstand) mit 70 px/s, berührte Ableger reifen sofort.
+**Phasen:** 100 % Garten (4) · 60 % 6 Ableger, Erntezeit, Lachen · 25 % Aura, Sporenwelle, Lamellen-Fenster 3 s ×1,5, Sporennebel (Kann, ≤ 0,3).
+**Fairness:** Wurf 106/218, Plumps 186/332, Erntezeit 166/256, Aura 276/332, Wolkenreife 166/180.
+**Unikat:** „Schimmelhut“, Titel „Sporenbezwinger“. **Aufwand M.** Neu: N10 (Ableger), N1 wachsend/wandernd.
+
+### Steckbrief B8 Solvarael, der gefallene Erzengel (Gnadenkegel, Stelen in P2)
+Arena `rundhalle` (Altäre, 4 Säulen, `lichtkegel-bahn` r 250, `stele-platz-1..4`).
+**Aussehen (r 60):** Kranz aus 3 Flügelpaaren, runder Körper, Schwert, Licht von innen. Körper `#9ec5f0`, Federn `#cfe0f5`, Kern `#f0f6ff`,
+Gold nur 1-px-Linien `#d8c070`, Kontur `#1c2a40`. P2 Kokon (`#7a9cc8`), P3 ein Paar abgefallen, Federn aschegrau `#4a4a5a`.
+**Signatur Gnadenkegel:** Lichtkegel r 220 (Silberblau) wandert mit 75 px/s auf Kreisbahn; darin ×0,5 Schaden vom Boss, Himmelssturz
+trifft dort nicht. Boss schwebt gegenüber (Abwägen Sicherheit ↔ Angriff).
+**Manöver:** Lichtbalken (2,0 s stehen, dann 18°/s rotieren; P3 zwei) · Schwerterhagel (8 Kreise, Schwerter 6 s Deckung) · Federsturm
+(12 Linien, 2 Salven) · Himmelssturz (Ring um den Kegel, 2,4 s, zerbricht Säulen) · Gnadenkranz (Kegelrand) · Urteilsstrahl (P2) ·
+Stelenstrahl (P2) · Lichtschritt (P3, 3 Teleport-Stöße).
+**Stelen (P2):** im Kokon unverwundbar bis 4 Stelen zerstört (Trümmer = Deckung), dann 8 s Fenster ×1,3 („Der Kokon zerbricht!“).
+**Muster Urteil** (ab P2, alle 55 s, „Die Gnade ist vorbei!“): 5 sichere Kegel, Rest nach 3,4 s getroffen; **P3 Umkehr:** 2 s später
+werden die Kegel getroffen.
+**Phasen:** 100 % Kegel, Balken, Hagel, Federn, Sturz, Kranz · 65 % Kokon/Stelen, Urteil · 30 % Doppelbalken, Lichtschritt, Umkehr, Kegel r 180.
+**Fairness:** Balken ≤ 188 px/s bei r ≤ 600, Hagel 76/218, Sturz 216/408, Kranz 86/256, Urteil max 450/598.
+Hinweis: Himmelskrieger (B8-Gegner) hat schon Schritt-Teleport – Lichtschritt unterscheidet sich durch die 3er-Reihe.
+**Unikat:** „Seraphfeder“, Titel „Himmelsstürmer“. **Aufwand L.** N4, N6, Teilziele, Muster-Maske Umkehr.
+
+### Steckbrief B9 Ferrumgor, der Maschinenkoloss (Raumumbau, Arme in P2)
+Arena `zahnrad` (Schiene `schiene-n`, Kolben A/B/C + Querkolben, Bänder, 4 Geschütze, `arm-l/r`).
+**Aussehen (r 80):** genieteter Kasten-Rumpf, Keil-Visier, rechteckiger Kern mit Kühlrippen, linker Riesenarm (Stachelfaust), rechter
+Kolbenarm. Stahl `#2c3036`, Messing `#8a7a3e`, Kern `#d4f0e0` (nie Cyan), Kontur `#a0a6ae`. P2 Arme lösen sich („Ferrumgor wirft seine
+Arme ab!“), P3 Kern überhitzt („Der Kern läuft heiß!“).
+**Signatur Raumumbau:** Zustände L0 Saal · L1 Schiebetür (C) · L2 Serpentine (A+B+C) · L3 Kammern (+ höchstens **1** Querkolben, Pflicht).
+Umbau 1,8 s Warnung, Bänder ≤ 45 px/s während Warnungen, Auswurf statt Einklemmen; Wände sind Deckung und Waffe.
+**Manöver:** Armsalve · Kolbenschlag · Fließbandschub (P2 Richtungswechsel) · Geschützsalve (P1 2, P2 4) · Armwurf (P2, Arm bleibt als
+Hindernis) · Serpentine · Stampfer (P3, von der Schiene, Fenster 3 s) · Dampfstoß (P3, Kern 3 s offen ×1,5).
+**Muster Fließband-Raster** (ab P2, alle 55 s): Umbau zur Serpentine → Rasterfeuer 3 Salven durch die Gänge (Wände blocken) → Bänder 6 s.
+**Phasen:** 100 % Salve, Kolben, Band, 2 Geschütze · 60 % Arme als Teilziele (je ~10 %), Armwurf, 4 Geschütze, Muster · 25 % frei auf dem
+Boden (110 px/s), Kern, Dampfstoß, Umbau-Warnung 1,4 s.
+**Fairness:** Kolben 76/295, Salve 61/218, Geschütz 36/180, Stampfer 256/408; Flood-Fill in jedem Zustand, Gänge ≥ 240.
+**Unikat:** „Getriebeherz“, Titel „Zahnradbrecher“. **Aufwand L.** N5, N8, Kolben-Zustandsplan als Daten, Teilziele.
+
+### Steckbrief B10 Zerrovax, der Chaosfürst (Zugewandte Seite, zerbrochene Arena P3/P4)
+Arena Kreis 2400 (ab P3 `frag-0`, `frag-1..6`, Stege 260, driftende Lücken ≤ 40 px/s, Spieler wird mitgenommen).
+**Aussehen (r 72):** längs geteilt: links Kaltseite Kobalt `#4d6bff`/`#a9c0ff` mit Kristallflügel, rechts Glutseite Magenta-Rose
+`#d63a8c`/`#5a1240` mit Rauchflügel, Naht `#14101e`, Blitzring r 90 in der Farbe der aktiven Seite. Kein Gold/Orange/Rot.
+**Signatur Zugewandte Seite:** dreht sich mit 40°/s zum Spieler, wechselt höchstens alle 10 s die aktive Seite (Ring flackert 1 s vorher).
+Kaltseite = Linien (Stromwand B4, Eislanze B6, Wasserwalze B2), Glutseite = Flächen (Glutfächer B1, Lavaausbruch B1, Steinsalve B3);
+Manöver per `id` geliehen. **P3 tauschen die Seiten ihre Fähigkeiten** (Farbe bleibt), **P4 beide zugleich.**
+**Manöver zusätzlich:** Riss-Linie (Abgrund 6 s, heilt) · Zeitriss (P2, Blase: Geschosse −50 %, auch eigene) · Platztausch mit Klon (P2) ·
+Splitterhagel (P3, Bumerang) · Fragmentwurf (P3, bleibt 10 s als Deckung) · Verschmelzungsstoß (P4, ≥ 70° Lücke). Klone (P2): 2, ein
+Treffer, wiederholen das letzte Remix-Manöver ×0,6 (N10).
+**Muster Rissregen** (P4, alle 50 s, „Zur Mitte!“): Kollaps in 3 Ringen von außen nach innen (3,2 s / +1,8 / +1,8), Kern r < 300 sicher,
+vom Rand 784 px in 4,1 s erreichbar.
+**Phasen:** 100 % zwei Remix je Seite, Riss-Linie · 75 % Klone, Tausch, Zeitriss, dritte Remix · 50 % Arena zerbricht, Seitentausch,
+Splitter, Fragmentwurf · 25 % Verschmelzung, Rissregen.
+**Fairness:** alle Remix-Werte wie im Original, Riss-Linie 56/256, Fragmentwurf 186/332, Rissregen 316/560; Flood-Fill auch in Drift-Extremen.
+**Unikat:** MIMO-Unikat „Chaoskrone“, Titel „Chaosbezwinger“. **Aufwand L.**
+
+### Übersicht aller 10 Bosse
+| # | Boss | Signatur | Phasen | Aufwand |
+|---|---|---|---|---|
+| B1 | Pyrkarun, Aschedrache | Schmelzzyklus: Amboss → Lava → Basaltblock → Schutt; Block im Ansturm betäubt den Boss | 100/60/25 | M–L |
+| B2 | Merduun, Gezeitengorgone | Flut/Ebbe alle 14 s formen Raum und Boss; Blick versteinert Boden zu Deckung | 100/65/30 | M–L |
+| B3 | Torgrund, Erdtitan | Panzer −70 %, Kern 4 s offen nach jedem Beben, Säulen geworfen, Risse | 100/60/30 | M |
+| B4 | Voltharr, Donnergott | Taktschlag 0,6 s mit Spulennetz, Warnzeiten als Vielfache | 100/60/25 | S–M |
+| B5 | Umbrakhal, Nachthetzer | Echo-Jagd: echter Hund unter Scheinbildern, Licht entlarvt; P3 Laternen | 100/65/30 | M–L |
+| B6 | Isvaldra, Reifwitwe | Kältepegel + Wärmekreise; Lanze zerlegt Deckung, Eis wächst | 100/60/25 | M |
+| B7 | Morbarg, Schimmelfürst | Pilzgarten: Ableger reifen sichtbar zur Giftwolke | 100/60/25 | M |
+| B8 | Solvarael, Erzengel | wandernder Gnadenkegel schützt; P2 Stelen; P3 Urteil kehrt sich um | 100/65/30 | L |
+| B9 | Ferrumgor, Maschinenkoloss | Raumumbau per Kolben/Bändern/Geschützen; Arme als Teilziele | 100/60/25 | L |
+| B10 | Zerrovax, Chaosfürst | zugewandte Seite leiht Manöver 1–9; Arena zerbricht | 100/75/50/25 | L |
+
+### Neue Bausteine (zusätzlich zu 1–8 und N1–N7)
+N8 Sichtlinie/Windschatten (B2, B6, B9, B10) · N9 Debuff-Pegel (B2 Versteinerung max −60 %, B6 Kälte max −30 %) · N10 Mini-Entität mit
+Zeitzünder (B5 Scheinbild, B7 Ableger, B10 Klon) · N11 Gelände-Zeitplan (B2, B6, B7, B9, B10) · N12 Muster-Masken in `mapPatterns.js`
+(Schachbrett, Ringe, Umkehr, Windschatten, Raster) · Teilziele (B8 Stelen, B9 Arme).
+
+### Vorschlag T4 in 5 Teilen (nach Bausteinen)
+A = B1 + B3 + B4 · B = B2 + B6 + B7 (N9, N11, N8, N10-Ableger) · C = B5 + B8 (N10-Scheinbild, Dunkelheit, Teilziele, Rotation) ·
+D = B9 (Raumumbau) · E = B10 (nutzt alles). Jeder Teil mit Leistungstest.
+
+### Offene Entscheidungsfragen (Empfehlung boss-designer)
+1. Namenstreffer: „Merduun“ ≈ Mor'duun (WoW), „Zerrovax“ ≈ Terrovax (Infinity Blade). Empf.: Zerrovax → „Vorgrath“, Merduun mit Reserve
+   „Thalmerun“ bis zur Markenprüfung.
+2. Kälte −30 % / Versteinerung −60 % im Hardcore-Turm ok? Empf.: ja (keine Betäubung, Fluchtwege damit gerechnet).
+3. B5 Scheinbilder greifen mit an (×0,6)? Empf.: ja.
+4. B8 Gnadenkegel ×0,5 + Umkehr in P3? Empf.: ja.
+5. B6 in P3 fest am Thron (Abweichung von Regel 5)? Empf.: erlauben, der Raum bewegt sich.
+
+### Offene Punkte für art-director / balance-analyst
+B6-Kleid `#22344c` · B8-Silberblau gegen Marmor `#6a6e8c` (Graustufenbogen) · B3 Smaragd gegen Limette · Boss-Leben/-Schaden aller
+Manöver, Diener ×0,5 · B2 `gezeit-1/5` nur 52 px neben Ruinenpfeilern · B9 Geschützsockel nach innen · B10 Spalt Mitte–Keil 140 px messen.
+
+Quellen (Recherche boss-designer): gamedeveloper.com (Readability in ARPGs 2022; Psychonauts 2 modulare Manöver 2023; Boss Battle Design
+2010), molbv.github.io Boss phases (2025), nex-3.com Hades II Legibility (2025), salt-and-steel Boss design, gamineai.com (Telegraph shape
+language / Cast shadow vs telegraph, 2026); Namenssuche warcraft.wiki.gg (Mor'duun), infinityblade.fandom.com (Terrovax).
+
+### Freigabe Nutzer (20.12.2026): „Ja, alles freigeben“
+Alle 10 Steckbriefe (B1/B3/B4 aus Runde 2, B2/B5–B10 aus Runde 3) sind freigegeben und Grundlage für T4. Die 5 Empfehlungen gelten:
+1. Zerrovax heißt ab jetzt **Vorgrath, der Chaosfürst**; Merduun bleibt (Reserve „Thalmerun“, Markenprüfung vor Steam).
+2. Kälte −30 % (B6) und Versteinerung −60 % (B2) erlaubt – nie Betäubung, Fluchtwege damit gerechnet.
+3. B5-Scheinbilder greifen mit an (×0,6).
+4. B8 Gnadenkegel ×0,5 mit Umkehr in Phase 3.
+5. B6 Isvaldra in Phase 3 fest am Thron (Ausnahme von Boss-Regel 5, der Raum bewegt sich).
+T4 in 5 Teilen nach Bausteinen: A = B1+B3+B4, B = B2+B6+B7, C = B5+B8, D = B9, E = B10. Jeder Teil mit Leistungstest.

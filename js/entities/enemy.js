@@ -81,6 +81,8 @@
       this.auraSpeed = 1;    // Faktor einer Tempo-Aura in Reichweite (enemySystem._applyAuras)
       this.shellTime = 0;    // in der Schale: erlittener Schaden × def.shellFactor (absorb)
       this.bubbleTime = 0;   // Blasenschild (Quallenschirm): Restzeit, danach verfällt der Schild
+      this.stealthK = def.stealth ? 0 : 1; // Tarnung N3 (0.6 T3 Teil 2): 0 = getarnt (nur Kontur), 1 = voll sichtbar
+      this.burstLaid = false; // Kristall (Kristallmutter): Platz-Warnung schon gelegt
       this.leapX0 = x;       // Sprung: Absprungpunkt (Ziel = aimX/aimY, beim Ausholen festgelegt)
       this.leapY0 = y;
 
@@ -183,6 +185,17 @@
       }
     }
 
+    // Frontschild N4 (0.6 T3 Teil 2, def.frontShield { arc (Grad), factor, turn }): Treffer aus Richtung (sx, sy) innerhalb des
+    // Bogens vor dem Gegner → Schaden × factor (1 = ungeschützt). Der Gegner dreht nur langsam nach (enemyAI), man kann ihn umlaufen.
+    guardFactor(sx, sy) {
+      const f = this.def.frontShield;
+      if (!f || this.state === 'recover') return 1; // nach einer Aktion kurz offen
+      let d = Math.atan2(sy - this.y, sx - this.x) - this.facing;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      return Math.abs(d) * 360 <= f.arc * Math.PI ? f.factor : 1;
+    }
+
     // Schild (Entfesselt) fängt Schaden zuerst ab; gibt den Rest zurück, der aufs Leben geht
     absorb(amount, shieldMult) {
       if (this.shellTime > 0 && amount > 0) amount *= this.def.shellFactor || 1; // Schale (Magmaschnecke, 0.6 T3): jeder Schaden, auch DoT
@@ -195,7 +208,7 @@
 
     // Leichter Rückschlag weg von (fromX, fromY). Bosse kaum, Ansturm gar nicht.
     knockback(fromX, fromY, force) {
-      if (!this.alive || this.state === 'charge' || this.def.behavior === 'static') return; // Blitzstäbe stecken fest
+      if (!this.alive || this.state === 'charge' || this.def.behavior === 'static' || this.def.fixed) return; // Blitzstäbe/feste Gegner stecken fest
       const cat = this.def.category;
       const k = cat === 'boss' ? 0.1 : cat === 'miniboss' ? 0.25 : cat === 'elite' || cat === 'strong' ? 0.5 : 1;
       const dx = this.x - fromX;

@@ -16,6 +16,7 @@
     summon: 0.3, nova: 0.3, slam: 0.4, spiral: 0.3, barrage: 0.3, groundStrike: 0.4, strikeLine: 0.5,
     tornado: 0.4, vortex: 0.6, rods: 0.5, mapPattern: 0.5,
     zone: 0.4, leap: 0.5, cover: 0.3, shell: 0, bubble: 0.3, link: 0.3, // 0.6 T3 (Turm-Gegner)
+    portal: 0.4, wall: 0.4, // 0.6 T3 Teil 2
   });
   const SPOT_MARGIN = 60; // Blitzstäbe und Wirbel nie direkt am Kartenrand
 
@@ -96,6 +97,10 @@
 
   function moveBehavior(e, dt, p, dx, dy, dist) {
     const def = e.def;
+    if (def.fixed) { // fest verwurzelt (Kristallmutter, Sporenpilz – 0.6 T3 Teil 2): steht, greift nur an
+      e.moveWant = 0;
+      return;
+    }
     const nx = dist > 0 ? dx / dist : 0;
     const ny = dist > 0 ? dy / dist : 0;
     let mx = 0;
@@ -188,6 +193,9 @@
       case 'shell': return dist <= a.range && e.hp < e.maxHp * (a.below || 1);
       case 'bubble': return !!sys.enemies && bubbleTargets(e, a, sys, false) > 0;
       case 'link': return !!sys.hazards && sys.hazards.wallsOf(e.serial) === 0 && !capped(e, a, sys) && !!linkPartner(e, a, sys);
+      // 0.6 T3 Teil 2: Portal (N7) für Diener/Verbündete, Eiswand (Frostgolem) über das Hindernis-System
+      case 'portal': return !!sys.openPortal && dist <= a.range && sys.portalFree() && !capped(e, a, sys) && sys.zones.active.length < sys.zones.max;
+      case 'wall': return !!sys.placeWall && dist >= (a.minRange || 0) && dist <= a.range && sys.canPlaceCover() && !capped(e, a, sys);
       default: // nova, slam, spiral, barrage (Salven nur mit Sichtlinie beim Start)
         return dist <= (a.range || 600) && (!(a.type === 'barrage' || a.type === 'spiral') || canSee(e, p));
     }
@@ -243,8 +251,10 @@
     switch (a.type) {
       case 'charge': return 'charge';
       case 'vortex': return a.cone ? 'cone' : null;
-      case 'zone': return a.layout === 'row' || a.layout === 'web' || a.layout === 'beam' ? a.layout : null;
+      case 'zone': return a.zone.cap || (a.layout === 'row' || a.layout === 'web' || a.layout === 'beam' ? a.layout : null);
       case 'link': return 'link';
+      case 'portal': return 'portal';
+      case 'wall': return 'wall';
       default: return null;
     }
   }
@@ -265,7 +275,8 @@
       if (o === e || !o.alive || !o.action) continue;
       if ((o.state === 'windup' || o.state === 'channel' || o.state === 'charge') && warnKind(o.action) === kind) n++;
     }
-    if (a.type === 'zone' && sys.zones) n += sys.zones.warnGroups(kind);
+    if (sys.zones) n += sys.zones.warnGroups(kind); // laufende Zonen-Warnungen dieser Art (auch Portal-Ausgänge)
+    if (kind === 'wall' && sys.wallCount) n += sys.wallCount(); // stehende Eiswände
     if (kind === 'link' && sys.hazards) { // nur Stromlinien normaler Gegner (nicht die Stabringe der Bosse, Aktion rods)
       const w = sys.hazards.walls.active;
       for (let i = 0; i < w.length; i++) if (w[i].a && w[i].a.def && !w[i].a.def.prop && !bossLike(w[i].a.def)) n++;
@@ -323,6 +334,10 @@
           const ang = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * a.bounce.angle * DEG;
           Z.add(tpl, x1, y1, x1 + Math.cos(ang) * a.bounce.length, y1 + Math.sin(ang) * a.bounce.length, dmg, e.serial, a.layout);
         }
+        break;
+      }
+      case 'self': { // an sich selbst (Sporenpilz: Wolke steigt aus dem Pilz auf, wandert dann)
+        for (let k = 0; k < n; k++) Z.add(tpl, e.x, e.y, e.x, e.y, dmg, e.serial, a.layout);
         break;
       }
       default: { // point
@@ -545,6 +560,12 @@
         return;
       case 'bubble':
         bubbleTargets(e, a, sys, true);
+        break;
+      case 'portal': // Portal (N7): Ausgang mit Abstand zum Spieler, 1 s angekündigt, dann Diener/Verbündeter heraus (enemySystem)
+        sys.openPortal(e, a);
+        break;
+      case 'wall': // Eiswand quer zwischen Gegner und Ziel (nie einsperrend: enemySystem.placeWall prüft die Erreichbarkeit)
+        sys.placeWall(e, a, p);
         break;
       case 'link': { // Stromlinie zum Partner (Stromwand mit Vorwarnung, folgt beiden)
         const o = linkPartner(e, a, sys);
@@ -993,7 +1014,15 @@
     const dy = p.y - e.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
     if (e.state !== 'charge' && !(e.state === 'windup' && e.action.type === 'charge')) {
-      e.facing = Math.atan2(dy, dx);
+      const want = Math.atan2(dy, dx);
+      const turn = def.frontShield ? def.frontShield.turn : 0;
+      if (turn > 0) { // Frontschild (N4): dreht nur langsam nach – man kann ihn umlaufen
+        let d = want - e.facing;
+        while (d > Math.PI) d -= TAU;
+        while (d < -Math.PI) d += TAU;
+        const m = turn * dt;
+        e.facing += d > m ? m : d < -m ? -m : d;
+      } else e.facing = want;
     }
 
     switch (e.state) {

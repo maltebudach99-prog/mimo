@@ -169,6 +169,7 @@
       if (talentHit) mult *= this.talentFx.damageFactor(target, opts);
       else if (this.talentFx && opts.source === 'ally') mult *= this.talentFx.allyDamageFactor(target, opts); // Talente für Verbündete
       if (target.markTaken !== undefined && target.markTaken !== 1) mult *= target.markTaken; // Markierungen (alle Quellen)
+      if (target.guardFactor && this.player && target.def && target.def.frontShield) mult *= target.guardFactor(this.player.x, this.player.y); // Frontschild (N4, 0.6 T3 Teil 2): von vorn geschützt
       const executing = opts.executeThreshold > 0 && target.maxHp > 0 && target.hp / target.maxHp <= opts.executeThreshold;
       if (executing) mult *= opts.executeMultiplier;
       const amount = Math.round(baseDamage * mult);

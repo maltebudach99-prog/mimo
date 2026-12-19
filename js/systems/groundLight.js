@@ -36,8 +36,9 @@
   }
 
   class GroundLight {
-    constructor({ player, combat, abilities }) {
+    constructor({ player, combat, abilities, enemies }) {
       this.player = player;
+      this.enemies = enemies || null; // EnemySystem: sightScale (Albtraumflüsterer, 0.6 T3 Teil 2)
       this.combat = combat;
       this.abilities = abilities;
       this.dark = 0;           // Abdunklung der aktuellen Welt (0 = keine)
@@ -60,6 +61,14 @@
       this.darkOn = !!feel.darkFrom[this.quality];
     }
 
+    // Radius des Lichtkreises: verkleinert durch einen Albtraumflüsterer (enemySystem.sightScale), nie unter sight.min (nur Boden –
+    // Gegner, Geschosse und Warnungen liegen darüber und bleiben immer sichtbar)
+    lightRadius() {
+      const R = G.artStyle.feel.lightRadius;
+      const k = this.enemies ? this.enemies.sightScale : 1;
+      return k >= 1 ? R : Math.max(G.groundZoneData.sight.min, R * k);
+    }
+
     // Gilt die Abdunklung gerade? (Tests, Leistungsmessung)
     darkActive() {
       return this.dark > 0 && this.darkOn;
@@ -72,7 +81,7 @@
       const px = p.prevX + (p.x - p.prevX) * alpha;
       const py = p.prevY + (p.y - p.prevY) * alpha;
       const darkWorld = this.dark > 0;
-      if (darkWorld && this.darkOn) kit.darkness(ctx, vx, vy, vw, vh, px, py, feel.lightRadius, this.dark, feel.darkColor);
+      if (darkWorld && this.darkOn) kit.darkness(ctx, vx, vy, vw, vh, px, py, this.lightRadius(), this.dark, feel.darkColor);
       const spells = darkWorld || (p.classDef.spellLights && this.groundBright < feel.lightGround);
       if (!darkWorld && !spells) return;
       let left = this.budget;

@@ -139,6 +139,28 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     Linien-/Kegel-Aktion → Art in `warnKind()` eintragen und Obergrenze in warnCaps setzen (Test `enemies`).
   - Aussehen B1–B4: visual `rim` (helle Kontur), `core` (Glutkern gelbweiß, kein Warn-Orange), `crack`, `plate`; Formen magmaGolem, warden.
     `G.enemyVisuals.stats.builds` zählt gebackene Formen-Bilder (Messung: 0× im ersten Bild/Kampf).
+- **Eigene Turm-Gegner B5–B7 (0.6 T3 Teil 2):** 12 Gegner + Diener `voidling` + Prop `iceShard`; Bereichs-Daten wie oben, zusätzlich
+  `bossSkip` (Gegner-ID, die auf der Boss-Ebene `local === floorsPerZone` nicht erscheint). Bausteine (Werte in `G.groundZoneData`):
+  - **N1 erweitert:** Vorlage `grow` { to, time } (wachsende Lache), `drift` { speed, turn } (wandernde Wolke, dreht höchstens turn rad/s
+    zum Spieler, im Raum geklemmt), `maxActive` (höchstens so viele Zonen dieser Vorlage gleichzeitig), Layout `'self'`, `onDeath.zone`.
+    Zonen mit slow/cold warnen `slow.slowWarn` 1,2 s. `zones.cancelOwner(e)` räumt noch nicht ausgelöste Zonen eines Gegners.
+  - **Slow-Deckel:** `player.slowMult()` = max(`slow.cap` 0,5, slowFactor·(1 − Kältestapel·perStack)); alle Bremsen laufen darüber.
+    Kälte `effect.cold` (Stapel ≤ 5, je 10 %, 3 s, Abbau 1 Stapel/s).
+  - **Sicht** (`def.sight`): kleinster Wert lebender Gegner → `enemySystem.sightScale` (weich), `groundLight.lightRadius()` ≥ `sight.min`
+    210 px; dunkelt nur den Boden ab (Gegner/Warnungen bleiben sichtbar, nie stapelnd).
+  - **N3 Tarnung** (`def.stealth` { range }): `e.stealthK` 0…1; Körper-Alpha ≥ `stealth.body`, Kontur + Augen immer (`stealth.rim`),
+    Warnungen nie getarnt; aufgedeckt bei Nähe, eigener Aktion oder Treffer.
+  - **N4 Frontschild** (`def.frontShield` { arc, factor, turn }): `enemy.guardFactor(x,y)` in `combat.dealDamage` für Treffer aus
+    Spielerrichtung; begrenzte Drehrate, in `recover` offen.
+  - **N7 Portale** (Aktion `portal`, `enemySystem.portals` Pool ≤ 2): Ausgang ≥ `portal.playerGap` vom Spieler, per `freeSpot`, 1 s
+    Ankündigung als Zone (Warnart portal); danach Diener und `carry` (fernster Gegner ≥ 520 px wird zum Ausgang geholt).
+  - **Eiswand** (Aktion `wall`, Block `cover.blocks.iceWall`, gedreht über `obstacles.pose`): höchstens eine, quer zwischen Golem und
+    Spieler, nie näher als playerGap; danach `enemySystem.reachable()` (Flutfüllung auf 32-px-Raster bis Fläche π·reach²) – sperrt die
+    Wand ein, wird sie sofort entfernt (`wallsRefused`). Blinkt in den letzten 0,8 s.
+  - `def.fixed` (Kristallmutter, Sporenpilz): bewegt sich nicht, kein Rückstoß, nicht verschoben. Prop `iceShard` legt kurz vor Ablauf
+    seine Splitterzone (`burst`), stirbt er vorher, entfällt sie.
+  - Aussehen: Formen `dangler` (Webspinne, ≠ Feuerspinne), Extras tail, ring, arc, eyes, diamond, spikes, vents, lumps, bubbles; `halo`.
+    Gift-Grün ≤ 40 % Helligkeit, helle Limette bleibt Heil-Signal (Test `enemies`).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

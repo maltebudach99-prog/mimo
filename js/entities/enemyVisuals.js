@@ -467,6 +467,33 @@
     layered(ctx, L_SPIDER, r, t, v, false);
   }
 
+  // Webspinne (0.6 T3 Teil 2, art-director): hängender Sack statt Spinnenkörper – großer runder Hinterleib hinten, kleiner Kopf,
+  // 6 lange dünne Beine in V-Form nach vorn, Spinnfaden nach hinten; pendelt (motion). Silhouette ≠ Feuerspinne (8 Beine, zwei Kugeln).
+  const L_DANGLER = {
+    motion(ctx, r, t) {
+      ctx.rotate(Math.sin(t * 2.2) * 0.12);
+    },
+    body(ctx, r, v) {
+      ctx.lineCap = 'round';
+      line(ctx, -r * 1.0, 0, -r * 2.0, 0, kit.rgba(v.rim, 0.55), 1.2); // Faden
+      for (let s = -1; s <= 1; s += 2) {
+        for (let k = 0; k < 3; k++) {
+          const a = s * (0.35 + k * 0.38);
+          line(ctx, r * 0.15, s * r * 0.1, r * 0.15 + Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35, v.rim, 1.4);
+        }
+      }
+      ctx.lineCap = 'butt';
+      circle(ctx, -r * 0.35, 0, r * 0.78, v.body, v.rim, 2);   // Hinterleib
+      circle(ctx, -r * 0.35, 0, r * 0.4, null, v.accent, 1.5);  // Muster-Ring
+      circle(ctx, -r * 0.35, 0, r * 0.14, v.core);              // heller Kern
+      circle(ctx, r * 0.42, 0, r * 0.3, v.body, v.rim, 1.5);   // Kopf
+      eyes(ctx, r * 0.55, r * 0.11, Math.max(1.2, r * 0.07), v.eyes);
+    },
+  };
+  function drawDangler(ctx, r, t, v) {
+    layered(ctx, L_DANGLER, r, t, v, false);
+  }
+
   const L_WINGED = {
     under(ctx, r, t, v) {
       const flap = 0.55 + 0.45 * Math.sin(t * 16);
@@ -1584,6 +1611,7 @@
     aeryx: drawAeryx,
     wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
     magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
+    dangler: drawDangler, // 0.6 T3 Teil 2 (Webspinne)
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -1598,6 +1626,7 @@
     thunderCloud: L_THUNDER_CLOUD,
     wisp: L_WISP, snail: L_SNAIL, wave: L_WAVE, roller: L_ROLLER, jelly: L_JELLY, rootling: L_ROOTLING, worm: L_WORM, // 0.6 T3
     magmaGolem: L_MAGMAGOLEM, warden: L_WARDEN,
+    dangler: L_DANGLER,
   };
   const SPRITE_MAX = 160;
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
@@ -1725,6 +1754,125 @@
   }
 
 
+  // ---------- Turm B5–B7 (0.6 T3 Teil 2): Zusatzteile, helle Kontur, Tarnung ----------
+  // Live gezeichnet (1–3 Grundformen je Gegner, ohne Allokation). Ursprung = Gegnermitte, +x = Blickrichtung (nach rotate).
+  function drawExtra(ctx, e, r, t, v) {
+    switch (v.extra) {
+      case 'tail': { // Nebelschleicher: drei lange, ungleiche Nebelfahnen hinten (Jäger-Silhouette; hell, damit sie im Dunkeln lesen)
+        for (let k = -1; k <= 1; k++) {
+          const w = Math.sin(t * 6 + k) * r * 0.3;
+          const len = r * (2.1 + 0.35 * k * k);
+          ctx.fillStyle = kit.rgba(v.rim, 0.55 - 0.15 * k * k);
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.7, k * r * 0.3 - r * 0.12);
+          ctx.lineTo(-len, k * r * 0.65 + w);
+          ctx.lineTo(-r * 0.75, k * r * 0.3 + r * 0.2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        break;
+      }
+      case 'ring': { // Portalmagier: großer Portalring vor ihm (Beschwörer-Silhouette), dreht langsam – hellstes Teil der Figur
+        const cx = r * 1.55, rr = r * 0.9;
+        circle(ctx, cx, 0, rr, kit.rgba('#0a0c14', 0.6), v.accent, 3);
+        circle(ctx, cx, 0, rr + 2.5, null, kit.rgba(v.rim, 0.8), 1.2);
+        for (let k = 0; k < 4; k++) {
+          const a = t * 1.2 + (TAU * k) / 4;
+          circle(ctx, cx + Math.cos(a) * rr, Math.sin(a) * rr, 2.2, v.rim);
+        }
+        break;
+      }
+      case 'arc': { // Schleierwächter: Frontschild als dicker Bogen (Breite = def.frontShield.arc), pulsiert leicht
+        const f = e.def.frontShield;
+        const half = ((f ? f.arc : 120) * Math.PI) / 360;
+        const open = e.state === 'recover';
+        ctx.lineWidth = open ? 2 : 4 + Math.sin(t * 3);
+        ctx.strokeStyle = kit.rgba(v.accent, open ? 0.3 : 0.7);
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 7, -half, half);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = kit.rgba(v.rim, open ? 0.25 : 0.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 11, -half, half);
+        ctx.stroke();
+        break;
+      }
+      case 'eyes': // Albtraumflüsterer: Rautenkopf (rot-violetter Außenrand) + zwei große Augen – nicht rund wie der Portalmagier
+        ctx.strokeStyle = v.outer || v.rim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r * 1.35, 0);
+        ctx.lineTo(0, -r * 1.2);
+        ctx.lineTo(-r * 1.1, 0);
+        ctx.lineTo(0, r * 1.2);
+        ctx.closePath();
+        ctx.stroke();
+        circle(ctx, r * 0.35, -r * 0.32, r * 0.2, v.eyes, v.rim, 1);
+        circle(ctx, r * 0.35, r * 0.32, r * 0.2, v.eyes, v.rim, 1);
+        circle(ctx, r * 0.42, -r * 0.32, r * 0.08, v.body);
+        circle(ctx, r * 0.42, r * 0.32, r * 0.08, v.body);
+        break;
+      case 'diamond': { // Eishexe: Raute schwebt über der Stabspitze
+        const y = -r * 0.9 + Math.sin(t * 3) * 2.5;
+        ctx.fillStyle = v.core;
+        ctx.strokeStyle = v.rim;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.9, y - 6);
+        ctx.lineTo(r * 1.15, y);
+        ctx.lineTo(r * 0.9, y + 6);
+        ctx.lineTo(r * 0.65, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        break;
+      }
+      case 'spikes': { // v.spikes 'shoulder' = Frostgolem (zwei Schulterzacken), sonst Rückenkamm (Frostwolf): helle Eiszacken
+        ctx.fillStyle = v.rim;
+        const sh = v.spikes === 'shoulder';
+        const n = sh ? 2 : 3;
+        for (let k = 0; k < n; k++) {
+          const x = sh ? 0 : -r * 0.6 + k * r * 0.4;
+          const y = sh ? (k === 0 ? -r * 0.85 : r * 0.85) : 0;
+          ctx.beginPath();
+          ctx.moveTo(x - 4, y - 3);
+          ctx.lineTo(x + (sh ? 0 : -6), y + (sh ? (k === 0 ? -9 : 9) : 0));
+          ctx.lineTo(x + 4, y + 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+        break;
+      }
+      case 'vents': // Sporenpilz: gedrungener Trichter mit dunkler Öffnung und Sporenkranz (kein Hut – den behält Morbarg)
+        circle(ctx, 0, 0, r * 0.55, kit.rgba('#0e120a', 0.9), v.rim, 2);
+        for (let k = 0; k < 6; k++) {
+          const a = (TAU * k) / 6 + t * 0.4;
+          circle(ctx, Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82, 2.2, v.core);
+        }
+        break;
+      case 'lumps': // Seuchenklumpen: unregelmäßiger Umriss (drei Beulen) + steigende Blasen
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2.2 + 0.6;
+          circle(ctx, Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78, r * 0.38, v.body, v.rim, 2);
+        }
+      // fall through
+      case 'bubbles': // Sporenpilz/Seuchenklumpen: steigende Blasen (kein Hut, keine Tupfen – Morbarg behält den Pilzhut)
+        for (let k = 0; k < 3; k++) {
+          const u = (t * 0.6 + k / 3) % 1;
+          const a = k * 2.1;
+          circle(ctx, Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45 - u * r * 0.5, 2 + 3 * (1 - u), null, kit.rgba(v.rim, 0.9 * (1 - u)), 1.5);
+        }
+        break;
+    }
+  }
+
+  // Helle Kontur + kleiner heller Kern als Ring um vorhandene Formen (Kontrast zum dunklen Boden, Lehre aus B1)
+  function drawHalo(ctx, r, v, alpha) {
+    circle(ctx, 0, 0, r + 1.5, null, kit.rgba(v.rim, 0.85 * alpha), r < 13 ? 2.5 : 2); // kleine Figuren etwas kräftiger
+    if (v.core && alpha > 0.5) circle(ctx, 0, 0, Math.max(1.5, r * 0.14), v.core);
+  }
+
   // ---------- Öffentliche Zeichenfunktionen ----------
 
   function draw(ctx, e, x, y) {
@@ -1781,7 +1929,24 @@
       ctx.scale(s, s);
     }
     ctx.rotate(e.facing);
-    drawShape(ctx, def, r, e.animTime);
+    const hidden = e.stealthK < 1; // Tarnung N3: Füllung fast weg, Kontur und Augen bleiben (nie unsichtbar)
+    if (hidden) {
+      const S = G.groundZoneData.stealth;
+      ctx.globalAlpha = S.body + (1 - S.body) * e.stealthK;
+      drawShape(ctx, def, r, e.animTime);
+      ctx.globalAlpha = 1;
+      circle(ctx, 0, 0, r + 1.5, null, kit.rgba(v.rim || '#c9d1ff', S.rim + (1 - S.rim) * e.stealthK), 2);
+      eyes(ctx, r * 0.55, r * 0.22, Math.max(1.5, r * 0.11), v.eyes);
+      if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
+    } else {
+      drawShape(ctx, def, r, e.animTime);
+      if (v.halo) drawHalo(ctx, r, v, 1);
+      if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
+    }
+    if (def.burst && def.lifetime) { // Kristall: hellt in den letzten 0,6 s weiß auf, bevor er platzt
+      const left = def.lifetime - e.spawnAge;
+      if (left < 0.6) circle(ctx, 0, 0, r + 1, kit.rgba('#ffffff', 0.85 * (1 - left / 0.6)));
+    }
     ctx.restore();
     ctx.globalAlpha = 1;
 

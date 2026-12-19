@@ -1,8 +1,25 @@
-# Übergabe – Stand 19.12.2026 (0.6 Etappe T3 Teil 1 abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 19.12.2026 (0.6 Etappe T3 Teil 2 abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T3 Teil 2 – 19.12.2026 (Commit „0.6 Etappe T3 Teil 2: eigene Gegner Schatten, Eis, Gift; neue Gegnernamen“)
+- Gebaut (Details `docs/technik.md` Abschnitt 3 „Eigene Turm-Gegner B5–B7“): 12 Gegner B5 nacht / B6 frost / B7 sporen + Diener
+  Schattenling + Prop Eiskristall; Bausteine N3 Tarnung, N4 Frontschild, N7 Portale, Eiswand mit Erreichbarkeitsprüfung, Sicht-Einschränkung
+  (≥ 210 px), Kälte + Slow-Deckel 50 %, N1 wachsend/wandernd/maxActive/Todeswolke, `bossSkip` (Boss-Ebenen ohne Signatur-Gegner),
+  Form `dangler`. 9 Umbenennungen (nur Anzeigenamen). Speicherformat bleibt 21.
+- Tests: 384/385 (enemies 85, tower 36, obstacles 46, worlds 41/42, polish 32, game 15, i18n 8, patchnotes 11,
+  save 28, release 35, slots 26, quests 21). worlds-Leistungstests hängen an der Rechnerlast (alte Kopie fällt gleich durch).
+- Bot (`Ausgaben/messung/bot-0.6/tb3b.js`, `runt3b.ps1 -Var/-From/-To`, Spielkopie g-t3b; geliehen zum Vergleich out-t3-geliehen-41-70):
+  E kommt mit allen 6 Klassen bis 70 (B5 10,3 s / B6 17,7 s / B7 15,0 s je Ebene; geliehen 10,3 / 11,4 / 14,4). C stirbt wie mit
+  geliehenen Gegnern bei 42–49 (Kurve, nicht Gegner). Ein früherer Lauf mit älterer Kopie (out-t3b-lauf1) hatte 3 Ebenen mit
+  Zeitlimit 600 s (B6/B7) – im aktuellen Stand nicht mehr; der Bot schreibt jetzt `REST` (übrige Gegner) bei Zeitlimit.
+- Bilder `Ausgaben/turm-t3/b5|b6|b7-kontaktbogen.png`, `b5-tarnung-im-dunkeln.png`, `b6-eiswand.png`, `b7-wachsende-lache.png` (t3f-gen.js).
+- Offen: Leistungsmessung Punkt 6 (CPU-Last 25 % → nicht gemessen, Nutzer fragen); Namen B5–B7 (Arbeitstitel im Spiel,
+  redakteur-Vorschläge im Bericht); art-director-Vorschlag B6-Boden dunkler; B6 im Spieltest beobachten (Eiswand/Kristallmutter
+  verlängern Ebenen, hängen bleiben?).
+- **Nächster Schritt:** Spieltest Ebenen 1–70 durch den Nutzer, Namensentscheidung, dann **T3 Teil 3 = B8–B10**.
 
 ## 0.6 Etappe T3 Teil 1 – Nachbesserung, 19.12.2026 (Commit „0.6 Etappe T3 Teil 1: Leistung, Warn-Obergrenzen, Feuergegner lesbarer“)
 - Leistung (Punkt 6, Discord/League/Epic geschlossen): B1–B4 mit 40 eigenen Gegnern + 24 Bodenzonen dauerhaft: Median 0,5–0,6 ms,

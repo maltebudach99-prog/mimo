@@ -15,7 +15,8 @@
 // zones        10 Bereiche (Namen als Getter über Schlüssel tower.zone.<id>.name); borrowed = geliehene Arena/Gegner/Bosse bis T3/T4
 //              roster (seit T3 Teil 1, B1–B4): eigene Gegner [{ id, from }], from = erste Ebene im Bereich (1–10), die ihn zieht
 //              mix { floors, id, weight }: in diesen Ebenen im Bereich Gewichtsfaktor auf diesen Gegner (Mischebenen)
-//              B5–B10: weiter borrowed.enemies
+//              bossSkip (seit T3 Teil 2): diese Gegner fehlen auf der Boss-Ebene des Bereichs (Signatur des Bosses frei, boss-designer)
+//              B8–B10: weiter borrowed.enemies
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -80,13 +81,22 @@
       borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 1
         elites: ['thunderCloud'], miniboss: 'cycloneWarden', boss: 'aeryx', bossRole: 1.0, bossDamage: 1.0 } },
     { id: 'nacht', get name() { return G.t('tower.zone.nacht.name'); }, rune: '☾', color: '#8fa0c8', // Nachtgewölbe – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'shadow', enemies: ['skeletonWarrior', 'zombie', 'shadowWolf', 'skeletonArcher', 'darkMage', 'vampire'],
+      roster: [{ id: 'mistStalker', from: 1 }, { id: 'portalMage', from: 2 }, { id: 'nightWhisper', from: 4 }, { id: 'veilWarden', from: 6 }],
+      mix: { floors: [8, 9], id: 'veilWarden', weight: 3 },
+      bossSkip: ['nightWhisper'], // Sicht-Einschränkung nicht stapeln: Umbrakhal (T4) hat die Dunkelheit
+      borrowed: { until: 'T3/T4', arena: 'shadow', // Gegner eigen seit T3 Teil 2
         elites: ['shadowAssassin', 'voidPriest'], miniboss: 'orcWarlord', boss: 'boneKing', bossRole: 1.0, bossDamage: 1.05 } },
     { id: 'frost', get name() { return G.t('tower.zone.frost.name'); }, rune: '❄', color: '#cfe6f5', // Frosthalle – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'ice', enemies: ['zombie', 'shadowWolf', 'goblinArcher', 'frostWitch', 'iceGolem'],
+      roster: [{ id: 'frostWolf', from: 1 }, { id: 'iceWitch', from: 2 }, { id: 'crystalMother', from: 4 }, { id: 'frostGolem', from: 6 }],
+      mix: { floors: [8, 9], id: 'frostWolf', weight: 2 },
+      bossSkip: ['frostGolem'], // Eis als Gefängnis bleibt Isvaldras Signatur
+      borrowed: { until: 'T3/T4', arena: 'ice', // Gegner eigen seit T3 Teil 2
         elites: [], miniboss: 'giantTroll', boss: 'frostGiant', bossRole: 1.05, bossDamage: 1.1 } },
     { id: 'sporen', get name() { return G.t('tower.zone.sporen.name'); }, rune: '✿', color: '#3d5a1e', // Sporenkeller – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'forest', enemies: ['slime', 'giantRat', 'bloodBat', 'zombie', 'poisonSpider', 'necromancer'],
+      roster: [{ id: 'swampViper', from: 1 }, { id: 'webSpinner', from: 2 }, { id: 'sporeShroom', from: 4 }, { id: 'plagueBlob', from: 6 }],
+      mix: { floors: [8, 9], id: 'plagueBlob', weight: 3 },
+      bossSkip: ['sporeShroom'], // reifende Pilze bleiben Morbargs Signatur
+      borrowed: { until: 'T3/T4', arena: 'forest', // Gegner eigen seit T3 Teil 2
         elites: ['voidPriest'], miniboss: 'spiderQueen', boss: 'boneKing', bossRole: 1.05, bossDamage: 1.15 } },
     { id: 'sonne', get name() { return G.t('tower.zone.sonne.name'); }, rune: '☀', color: '#a89f86', // Sonnenempore – geliehen bis T3/T4
       borrowed: { until: 'T3/T4', arena: 'crystal', enemies: ['windSpirit', 'harpy', 'stormHarpy', 'skeletonArcher', 'frostWitch'],

@@ -37,6 +37,8 @@
       this.poisonDps = 0;
       this.slowTime = 0;
       this.slowFactor = 1;
+      this.coldStacks = 0; // Kälte-Stapel (Frostwolf, 0.6 T3 Teil 2): groundZoneData.cold
+      this.coldTime = 0;
       this.rootTime = 0;  // Fessel N2 (0.6 T3): kann nicht laufen (Fähigkeiten/Sprung/Rolle gehen), höchstens groundZoneData.root.maxDuration
       this.rootMax = 0;   // Dauer der laufenden Fessel (Anzeige)
       this.rootGuard = 0; // Schutzzeit danach – nie nahtlos gefesselt
@@ -155,7 +157,7 @@
       if (g && g.passives.has('phase')) gear += G.itemData.passives.phase.moveSpeed;
       const comp = this.companion ? this.companion.moveSpeedMult() : 1;
       const pres = this.prestige ? this.prestige.moveSpeedMult() : 1;
-      return base * (this.upgrades ? this.upgrades.moveSpeedMult() : 1) * gear * comp * pres * (1 + this._talent('moveSpeed')) * this.buffs.moveSpeedMult * this.slowFactor;
+      return base * (this.upgrades ? this.upgrades.moveSpeedMult() : 1) * gear * comp * pres * (1 + this._talent('moveSpeed')) * this.buffs.moveSpeedMult * this.slowMult();
     }
 
     getArmor() {
@@ -335,6 +337,15 @@
       this._die();
     }
 
+    // Tempofaktor aller Verlangsamungen zusammen: stärkster Slow × Kälte-Stapel, nie unter groundZoneData.slow.cap (0.6 T3 Teil 2;
+    // Netz, Frostfeld, Eis-Geschosse und Kälte zählen alle hinein; die Fessel ist Stillstand und läuft getrennt)
+    slowMult() {
+      if (this.slowFactor >= 1 && this.coldStacks <= 0) return 1;
+      const D = G.groundZoneData;
+      const cold = 1 - Math.min(D.cold.max, this.coldStacks) * D.cold.perStack;
+      return Math.max(D.slow.cap, this.slowFactor * cold);
+    }
+
     applyEffect(effect) {
       // Gleiche Effekte stapeln nicht, sondern werden aufgefrischt (stärkster Wert zählt)
       if (effect.poison && this._talent('poisonImmune') <= 0) {
@@ -344,6 +355,11 @@
       if (effect.slow && this._talent('slowImmune') <= 0) {
         this.slowFactor = this.slowTime > 0 ? Math.min(this.slowFactor, effect.slow.factor) : effect.slow.factor;
         this.slowTime = Math.max(this.slowTime, effect.slow.duration);
+      }
+      if (effect.cold && this._talent('slowImmune') <= 0) { // Kälte: je Treffer +stacks, erneuert die Dauer (nur Treffer, kein Zeitgeber)
+        const C = G.groundZoneData.cold;
+        this.coldStacks = Math.min(C.max, this.coldStacks + (effect.cold.stacks || 1));
+        this.coldTime = C.duration;
       }
       if (effect.root) this.root(effect.root.duration);
     }
@@ -414,6 +430,7 @@
       this.slowTime = 0;
       this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
+      this.coldStacks = this.coldTime = 0;
     }
 
     revive() {
@@ -425,6 +442,7 @@
       this.slowTime = 0;
       this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
+      this.coldStacks = this.coldTime = 0;
       this.attackCooldown = 0;
       this.attackAnim = 0;
       this.movementLocked = false;
@@ -452,6 +470,7 @@
       this.slowTime = 0;
       this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
+      this.coldStacks = this.coldTime = 0;
       this.movementLocked = false;
       this.nextAttackCrit = false;
       this.renderLift = 0;
@@ -521,6 +540,13 @@
       if (this.slowTime > 0) {
         this.slowTime -= dt;
         if (this.slowTime <= 0) this.slowFactor = 1;
+      }
+      if (this.coldStacks > 0) { // Kälte klingt ab: nach der Dauer ein Stapel je decay s
+        this.coldTime -= dt;
+        if (this.coldTime <= 0) {
+          this.coldStacks--;
+          this.coldTime = G.groundZoneData.cold.decay;
+        }
       }
 
       // Bewegung – unabhängig vom Angriff, also auch während des Angriffs möglich
@@ -669,12 +695,23 @@
         ctx.lineCap = 'butt';
       }
       // Zustandsringe: grün = vergiftet, blau = verlangsamt
-      if (this.poisonTime > 0 || this.slowTime > 0) {
+      if (this.poisonTime > 0 || this.slowTime > 0 || this.coldStacks > 0) {
         ctx.beginPath();
         ctx.arc(x, y, this.radius + 6, 0, Math.PI * 2);
         ctx.lineWidth = 3;
         ctx.strokeStyle = this.poisonTime > 0 ? 'rgba(125, 220, 58, 0.8)' : 'rgba(111, 195, 255, 0.8)';
         ctx.stroke();
+        // Kälte-Stapel (0.6 T3 Teil 2): je Stapel ein kurzer Bogen außen (Form, nicht nur Farbe)
+        if (this.coldStacks > 0) {
+          ctx.strokeStyle = 'rgba(234, 246, 255, 0.9)';
+          ctx.lineWidth = 2;
+          for (let k = 0; k < this.coldStacks; k++) {
+            const a0 = -Math.PI / 2 + k * 0.5 - 1;
+            ctx.beginPath();
+            ctx.arc(x, y, this.radius + 10, a0, a0 + 0.36);
+            ctx.stroke();
+          }
+        }
       }
       // Aura aktiver Stärkungen (z. B. Schattenmonarch: violettes Leuchten)
       if (this.buffs.aura && G.enemyVisuals) {

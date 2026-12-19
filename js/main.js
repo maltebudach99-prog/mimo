@@ -330,7 +330,7 @@
   };
   abilities.particles = particles;
   abilities.audio = audio;
-  groundLight = new G.GroundLight({ player, combat, abilities });
+  groundLight = new G.GroundLight({ player, combat, abilities, enemies: enemySystem });
   groundLight.setWorld(worlds.current());
   abilities.camera = camera;
   abilities.summons = summons;

@@ -1635,6 +1635,79 @@ Flammengeist = violetter Tropfen ohne Feuer. B4 im Gewimmel (Ebene 36): ~10 Anst
 Warnungs-Spaghetti, Muss wie bei Sirenen-Kegeln (Obergrenze). Funkenkette/Wolkenreiter gut, Kettenmagier zu dunkel. Nachbesserung als
 Anhang an die laufende VS-Code-Sitzung (nach der Leistungsmessung), Namen + Mischebenen 8–9 nach dem Spieltest.
 
+**Nachbesserung T3 Teil 1 fertig (a2722be):** Leistung = 0.5.1, gemeinsame Warn-Obergrenzen (`warnCaps`), B1-Gegner lesbar. Namen vom Nutzer
+entschieden (20.12.2026, „Namen so“ = Tabelle Berater). Spieltest 1–40 verschoben (Nutzer testet später 1–70 am Stück). Ersatzschlüssel noch
+nicht auf USB → Pflicht vor F.
+
+## Prompt Etappe T3 Teil 2 – eigene Gegner B5 Schatten, B6 Eis, B7 Gift
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/patch-0.6-plan.md die Abschnitte „Etappe T3 Teil 1 – gebaut“ und
+„Nachbesserung T3 Teil 1 fertig“, in docs/turm.md 6d (Zeilen B5–B7, Fundamente, Rollen-Bänder) und die Anmerkungen oben in
+docs/turm-bosse-ideen.md (Sicht-Einschränkung nicht stapeln, Kälte-Fluchtwege). Gezielt: js/data/groundZones.js (N1, warnCaps),
+js/data/tower.js (zones), die Gegner-Daten und enemyAI aus T3 Teil 1, js/entities/enemyVisuals.js, docs/art-direction.md (Farbrollen, Abschnitt 15).
+
+Nutzer (20.12.2026): T3 Teil 1 abgenommen, Spieltest kommt später für 1–70 am Stück. Jetzt T3 Teil 2 = eigene Gegner für B5–B7 (Ebenen 41–70).
+
+0. Namen (Nutzer: „Namen so“) – nur Anzeigenamen über G.t ändern, IDs bleiben, Patchnotes wortgleich anpassen:
+   Flammengeist → Flammenwicht, Spinnenjunges → Glutspinnling, Brandungsgeist → Gischtbrecher, Quallenschirm → Nesselqualle,
+   Wurzelgreifer → Dornenwürger, Steinschleuderer → Felswerfer, Erdwächter → Felswächter, Grabwurm → Tunnelwurm, Funkenkette → Blitzläufer.
+   Bleiben: Lavagolem, Magmaschnecke, Feuerspinne, Sirene, Tiefseeschlinger, Donnerbulle, Kettenmagier, Wolkenreiter.
+   Für B5–B7 schlägt der redakteur gleich Namen nach denselben Regeln vor (kein „Geist“, keine Vorsilbe öfter als zweimal, kurz und
+   verständlich) – im Spiel erst die Arbeitstitel, Liste im Bericht zur Entscheidung.
+1. Fundamente: N3 Tarnung (Kontur bleibt immer sichtbar, Warnungen nie getarnt), N4 Gegner-Schild + Frontschild und N7 Portale/Platztausch
+   werden schon hier gebraucht (B5) – je EINMAL als Daten-Baustein bauen (Teil 3 und T4 nutzen sie wieder). N1 erweitern um wachsende und
+   wandernde Zonen (B7), weiter in der gemeinsamen Obergrenze 24. Neue Warnarten in warnCaps eintragen.
+2. 12 Gegner nach turm.md 6d, Werte als Faktoren auf die Kurve, Rollen-Bänder einhalten, je Bereich 1 Schwarm/Beschwörer, 1 Fernkampf/
+   Unterstützer, 1 Nahkampf/Tank:
+   - B5 Schatten: Nebelschleicher, Portalmagier, Schleierwächter, Albtraumflüsterer.
+     Regeln: Sicht-Einschränkung nicht stapeln (B5-Raum ist schon dunkel): Albtraumflüsterer höchstens einer gleichzeitig wirksam, Sichtkreis
+     nie unter einen festen Mindestwert (Vorschlag balance-analyst), Warnungen und getarnte Konturen bleiben immer lesbar. Portale: Gegner
+     kommen nie direkt neben dem Spieler heraus (Mindestabstand), Ausgang 1 s vorher angekündigt.
+   - B6 Eis: Frostwolf (Rudel, Kälte-Stapel), Eishexe (Frostfeld), Frostgolem (Eiswand 4 s über das Hindernis-System), Kristallmutter
+     (fest, Kristalle platzen, wenn nicht zerstört).
+     Regeln: nur Verlangsamung, nie Betäubung; alle Verlangsamungen zusammen gedeckelt (Vorschlag ≤ 50 %, auch mit Fessel); Eiswand
+     sperrt den Spieler nie ein (Erreichbarkeit beim Setzen prüfen, sonst nicht setzen), Fluchtwege mit verlangsamtem Tempo rechnen.
+   - B7 Gift: Sumpfnatter (wachsende Lache), Webspinne (Netz-Slow), Sporenpilz (fest, treibende Wolke), Seuchenklumpen (Aura, Tod = Wolke).
+     Regeln: Gift-Grün dunkel (≤ 40 %), helle Limette bleibt Heil-Signal; Netz-Slow zählt in den Slow-Deckel; Webspinne sieht anders aus als
+     Feuerspinne (Silhouette, nicht nur Farbe).
+   - Eliten/Mini-Bosse bleiben geliehen (wie Teil 1). Geliehene Gegner in tower.js zones für B5–B7 ersetzen; B8–B10 bleiben geliehen.
+3. Aussehen von Anfang an mit Kontrast zum Boden des Bereichs (Lehre aus B1: helle Kontur/Unterschatten, kleiner heller Kern, Silhouette
+   zeigt die Rolle). B6 nicht wie die Welt Eisreich, B5 nicht im Schwarz verschwinden. art-director beschreibt jede Figur vor dem Bau.
+4. Fairness: Vorwarnung ≥ 1 s, Fluchtweg rechnerisch (mit Slow-Deckel), Pool-Obergrenzen. tests/enemies.test.html erweitern (wie Teil 1:
+   Daten, Bänder, Vorwarnzeiten, Obergrenzen, Landeplätze, Eiswand sperrt nie ein, Slow-Deckel, Sicht-Mindestwert).
+5. Mess-Bot 6 Klassen über Ebenen 41–70 (Profil „direkt nach Aeryx“ und Voll-MIMO): Tode/Zeit je Ebene, Schadensquelle je Gegnerart,
+   Vergleich mit den geliehenen Gegnern (probe-t4a). Werte nur innerhalb der Bänder anpassen, Kurve nicht (T7).
+6. Leistung B5–B7 mit 40 eigenen Gegnern + vollen Bodenzonen (Median, getrimmtes Mittel, längstes Bild, Formen-Bilder 0× neu). Vorher
+   fragen: League und Epic zu, Discord nur im Leerlauf; CPU-Last nennen, über ~15 % melden statt messen.
+7. Bilder nach Ausgaben/turm-t3/: b5-, b6-, b7-kontaktbogen (1:1 + 3× + Kampfszene 16:9 mit 40 Gegnern), dazu Tarnung im Dunkeln,
+   Eiswand, wachsende Lache. Selbst ansehen, bevor du berichtest.
+
+Tests: enemies, tower, obstacles, worlds, polish, game, patchnotes, i18n. Speicherformat bleibt 21 (speicher-waechter bestätigt).
+
+Nicht in Teil 2: B8–B10 (Teil 3, dazu N5 Geschütz-Prop, N6 Rotation), eigene Bosse (T4).
+
+Team:
+- Hauptsitzung (Projektleitung): Fundamente N3/N4/N7, N1-Erweiterung, Gegnerlogik, Messung, Zusammenfassung, Commit.
+- daten-designer: Gegner-Datenobjekte B5–B7, Zusammenstellung je Ebene.
+- art-director: Figuren vor dem Bau beschreiben, danach Kontaktbögen; Muss-Funde beheben.
+- boss-designer: passen die Gegner zu Umbrakhal, Isvaldra, Morbarg (keine Mechanik vorwegnehmen, die der Boss als Signatur braucht)? Nur Vorschläge.
+- balance-analyst: Sicht-Mindestwert, Slow-Deckel, Bot-Auswertung, Fluchtweg-Rechnung.
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation im Loop, kein DOM im Loop).
+- speicher-waechter: bestätigt Format 21.
+- redakteur: Umbenennung Punkt 0, Namen B5–B7 (Vorschläge), Patchnotes wortgleich CHANGELOG.md + patchnotes.js.
+- tester: -Only enemies,tower,obstacles,worlds,polish,game,patchnotes,i18n.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie %APPDATA%\MIMO. Test-Spielstand Platz 3 nicht überschreiben. Kein Release, kein Tag.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T3 Teil 2: eigene Gegner Schatten, Eis, Gift; neue Gegnernamen",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest Ebenen 1–70, dann T3 Teil 3 = B8–B10). Bericht: Tabelle Fall → erwartet →
+Ergebnis, Gegnerliste mit Werten, Bot- und Leistungswerte, Bildpfade, Namensliste B5–B7 zur Entscheidung, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
 ## Prompt Etappe T2 Teil 4b – Messung nachholen + Aufräumen
 
 ```
@@ -1735,3 +1808,8 @@ Leistungs- und Speicherwerten, Bildpfaden und allem, was du anders gebaut hast.
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Boss-Steckbriefe freigegeben (20.12.2026)
+Nutzer: „Ja, alles freigeben“. Alle 10 Steckbriefe in docs/turm-bosse-ideen.md (Runde 2 + 3, Abschnitt „Freigabe Nutzer“). Zerrovax → Vorgrath.
+Für den T4-A-Prompt (Punkt 0): turm.md 6e/6k anpassen (Name Vorgrath überall, T4 in 5 Teilen A = B1+B3+B4, B = B2+B6+B7, C = B5+B8,
+D = B9, E = B10), Bausteine N8–N12 aus Runde 3 in turm.md übernehmen. Offene art-director/balance-Punkte aus Runde 3 im jeweiligen Teil.

@@ -3704,7 +3704,14 @@
               ctx.restore();
             } else ctx.drawImage(s.base, ox - s.ox, oy - s.oy, s.base.width * f, s.base.height * f);
           } else {
-            ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
+            const an = O.ang[k];
+            if (an) { // gedreht gesetzter Block (Eiswand des Frostgolems, 0.6 T3 Teil 2): Bild mitdrehen, kein Neubacken
+              ctx.save();
+              ctx.translate(ox, oy);
+              ctx.rotate(an);
+              ctx.drawImage(s.base, -s.ox, -s.oy);
+              ctx.restore();
+            } else ctx.drawImage(s.base, ox - s.ox, oy - s.oy);
             const ex = this._extra[k];
             if (ex === EX_BRAZIER && s.hot) { // Glut zwischen den Kohlen flackert (≤ 2,3 Hz, ruhiger ohne Blitze/mit „Effekte reduzieren“)
               const f = glowFlicker(t, ph, Vb);

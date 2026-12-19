@@ -46,8 +46,10 @@
   <script src="../js/data/groundZones.js"></script>
   <script src="../js/systems/groundZones.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
+  <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
   <script src="../js/systems/waves.js"></script>
+  <script src="../js/systems/tower.js"></script>
   <script>
     'use strict';
     const results = [];
@@ -148,7 +150,7 @@
 
     test('Jeder Gegner hat vollständige, gültige Werte', () => {
       const behaviors = ['chase', 'zigzag', 'kite', 'boss', 'static'];
-      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern', 'zone', 'leap', 'cover', 'shell', 'bubble', 'link'];
+      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern', 'zone', 'leap', 'cover', 'shell', 'bubble', 'link', 'portal', 'wall'];
       const kinds = ['arrow', 'bone', 'feather', 'orb', 'shard'];
       for (const d of ENEMIES) {
         const id = d.id;
@@ -1347,11 +1349,11 @@
       try { return fn(); } finally { G.obstacles.clear(); }
     }
 
-    test('T3: 17 eigene Gegner B1–B4 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
-      assert(T3.length === 17, T3.length + ' Turm-Gegner');
+    test('T3: 30 eigene Gegner B1–B7 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
+      assert(T3.length === 30, T3.length + ' Turm-Gegner');
       const per = {};
       for (const d of T3) {
-        assert(/^B[1-4]$/.test(d.tower), d.id + ': Bereich ' + d.tower);
+        assert(/^B[1-7]$/.test(d.tower), d.id + ': Bereich ' + d.tower);
         assert(BANDS[d.role], d.id + ': Rolle ' + d.role);
         assert(d.name && !/^enemy\./.test(d.name), d.id + ': Name fehlt');
         assert(d.visual && d.visual.shape && d.rewards, d.id + ': Aussehen/Belohnung');
@@ -1552,6 +1554,298 @@
         out.push(kind + ' ' + peak + '/' + caps[kind]);
       }
       return out.join(', ');
+    });
+
+
+    // =================== 0.6 T3 Teil 2: B5 Schatten, B6 Eis, B7 Gift – Fundamente N3, N4, N7, N1 wachsend/wandernd ===================
+    const T3B = T3.filter((d) => /^B[5-7]$/.test(d.tower));
+    const CAP = ZD.slow.cap;
+    function hexL(h) { // HSL-Helligkeit 0…1
+      const n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+      return (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
+    }
+    function zoneOf(id) { return G.towerData.zones.find((z) => z.id === id); }
+
+    test('T3b: 13 Gegner B5–B7, je Bereich Schwarm/Beschwörer + Fernkampf/Unterstützer + Nahkampf/Tank; Turm-Listen eigen', () => {
+      assert(T3B.length === 13, T3B.length + ' Gegner');
+      const groups = { swarm: 'a', summoner: 'a', ranged: 'b', support: 'b', melee: 'c', tank: 'c' };
+      const out = [];
+      for (const [zid, area] of [['nacht', 'B5'], ['frost', 'B6'], ['sporen', 'B7']]) {
+        const z = zoneOf(zid);
+        assert(z.roster && z.roster.length === 4, zid + ': roster');
+        assert(!z.borrowed.enemies, zid + ': noch geliehene Gegner');
+        const have = new Set(z.roster.map((r) => groups[G.enemies[r.id].role]));
+        assert(have.size === 3, zid + ': Rollen ' + [...have]);
+        for (const r of z.roster) assert(G.enemies[r.id].tower === area, r.id + ' gehört nicht zu ' + area);
+        out.push(zid + ' ' + z.roster.map((r) => r.id).join('/'));
+      }
+      for (const zid of ['sonne', 'werk', 'chaos']) { const z = zoneOf(zid); if (z) assert(!z.roster && z.borrowed.enemies, zid + ': B8–B10 bleiben geliehen'); }
+      return out.join('; ');
+    });
+
+    test('T3b: Boss-Ebenen 50/60/70 ohne Signatur-Gegner (Flüsterer, Frostgolem, Sporenpilz), sonst im Bereich', () => {
+      const sys = Object.create(G.TowerSystem.prototype);
+      sys.rules = G.towerData.rules;
+      const out = [];
+      for (const [zid, skip, base] of [['nacht', 'nightWhisper', 40], ['frost', 'frostGolem', 50], ['sporen', 'sporeShroom', 60]]) {
+        const z = zoneOf(zid);
+        const at9 = sys.rosterAt(z, base + 9).map((r) => r.id);
+        const at10 = sys.rosterAt(z, base + 10).map((r) => r.id);
+        assert(at9.includes(skip), zid + ': Ebene ' + (base + 9) + ' ohne ' + skip);
+        assert(!at10.includes(skip) && at10.length === 3, zid + ': Boss-Ebene ' + at10);
+        out.push(base + 10 + ': ' + at10.join('/'));
+      }
+      return out.join('; ');
+    });
+
+    test('T3b: Fluchtweg mit Slow-Deckel – langsamste Klasse × ' + CAP + ' kommt in (Warnung − 0,25 s) aus jeder Fläche', () => {
+      const lines = [];
+      const slow = SLOWEST * CAP;
+      for (const d of [...T3B, G.enemies.iceShard]) {
+        const zs = t3Zones(d);
+        if (d.burst) zs.push(d.burst);
+        if (d.onDeath && d.onDeath.zone) zs.push(d.onDeath.zone);
+        for (const a of t3Actions(d)) if (a.portalZone) zs.push(a.portalZone);
+        for (const z of zs) {
+          const slows = z.effect && (z.effect.slow || z.effect.cold);
+          const warn = Math.max(z.warn, slows ? ZD.slow.slowWarn : ZD.zones.minWarn);
+          assert(warn >= 1, d.id + ': Warnung ' + warn);
+          const run = slow * (warn - 0.25);
+          assert(run >= z.radius + PR, `${d.id}: ${run.toFixed(0)} px < ${z.radius + PR} px (verlangsamt)`);
+          if (z.grow) assert((z.grow.to - z.radius) / z.grow.time <= 20 && z.grow.to + PR <= slow * 1.5, d.id + ': Lache wächst zu schnell');
+          if (z.drift) assert(z.drift.speed < slow * 0.6, d.id + ': Wolke schneller als der verlangsamte Spieler');
+          lines.push(d.id + ' ' + Math.round(run) + '/' + (z.radius + PR));
+        }
+      }
+      return lines.length + ' Flächen, verlangsamt ' + Math.round(slow) + ' px/s';
+    });
+
+    test('T3b: Slow-Deckel ≤ 50 % für alle Verlangsamungen zusammen (Netz, Frost, Eis-Geschoss, Kälte-Stapel), Kälte klingt ab', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const base = p.getMoveSpeed();
+      p.applyEffect({ slow: { factor: 0.6, duration: 3 } });
+      for (let i = 0; i < 9; i++) p.applyEffect({ cold: { stacks: 1 } });
+      assert(p.coldStacks === ZD.cold.max, 'Stapel ' + p.coldStacks);
+      assert(Math.abs(p.slowMult() - CAP) < 1e-9 && p.getMoveSpeed() >= base * CAP - 1e-6, 'Faktor ' + p.slowMult());
+      p.applyEffect({ slow: { factor: 0.1, duration: 3 } }); // auch ein extremer Einzelwert
+      assert(p.slowMult() >= CAP, 'unter dem Deckel: ' + p.slowMult());
+      const mid = p.slowMult();
+      const input = { mouse: { leftDown: false }, readMoveAxis: () => ({ x: 0, y: 0 }) };
+      for (let i = 0; i < Math.round((ZD.cold.duration + ZD.cold.decay * 2.5) / DT); i++) p.update(DT, input, { x: p.x + 300, y: p.y }, null);
+      assert(p.coldStacks < ZD.cold.max && p.coldStacks >= 0, 'Kälte klingt nicht ab: ' + p.coldStacks);
+      for (let i = 0; i < Math.round(8 / DT); i++) p.update(DT, input, { x: p.x + 300, y: p.y }, null);
+      assert(p.coldStacks === 0 && p.slowMult() === 1, 'Rest ' + p.coldStacks + '/' + p.slowMult());
+      // Frostwolf-Biss gibt Kälte, nie Betäubung
+      for (const d of T3B.filter((x) => x.tower === 'B6')) for (const a of t3Actions(d)) assert(!(a.effect && a.effect.stun), d.id + ': Betäubung');
+      return 'Deckel ' + CAP + ' (gemischt ' + mid.toFixed(2) + '), Kälte ' + ZD.cold.max + ' × ' + ZD.cold.perStack;
+    });
+
+    test('T3b: Sichtkreis – Albtraumflüsterer wirkt nur einmal, nie unter dem Mindestradius, weich, weg nach dem Tod', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const light = new G.GroundLight({ player: p, combat: null, abilities: null, enemies: env.sys });
+      const full = light.lightRadius();
+      const ws = [];
+      for (let i = 0; i < 3; i++) ws.push(env.sys.spawnEnemy('nightWhisper', p.x + 300 + i * 40, p.y, S1));
+      env.sys.update(DT);
+      assert(env.sys.sightScale > 0.95, 'nicht weich: ' + env.sys.sightScale);
+      run(env, ZD.sight.fade + 0.2);
+      const r = light.lightRadius();
+      assert(Math.abs(env.sys.sightScale - G.enemies.nightWhisper.sight) < 1e-6, '3 Flüsterer stapeln: ' + env.sys.sightScale);
+      assert(r >= ZD.sight.min && r < full, 'Radius ' + r);
+      env.sys.sightScale = 0.1; // selbst ein zu kleiner Faktor bleibt beim Mindestradius
+      assert(light.lightRadius() === ZD.sight.min, 'Mindestradius ' + light.lightRadius());
+      env.sys.sightScale = 0.7;
+      for (const w of ws) w.takeDamage(1e9);
+      run(env, ZD.sight.fade + 0.3);
+      assert(env.sys.sightScale === 1 && light.lightRadius() === full, 'bleibt dunkel: ' + env.sys.sightScale);
+      return 'Licht ' + full + ' → ' + Math.round(r) + ' px (min ' + ZD.sight.min + ')';
+    });
+
+    test('T3b: Tarnung N3 – Kontur bleibt (Alpha ≥ 0,5), Aufblenden in Reichweite/beim Angriff, Warnungen nie getarnt', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const e = env.sys.spawnEnemy('mistStalker', p.x + 600, p.y, S1);
+      e.cooldowns.fill(99);
+      env.sys.update(DT);
+      assert(e.stealthK < 0.1, 'fern sichtbar: ' + e.stealthK);
+      assert(ZD.stealth.rim >= 0.5 && ZD.stealth.body > 0, 'Kontur ' + ZD.stealth.rim);
+      e.x = p.x + G.enemies.mistStalker.stealth.range - 10;
+      run(env, ZD.stealth.reveal + 0.05);
+      assert(e.stealthK === 1, 'nah getarnt: ' + e.stealthK);
+      e.x = p.x + 700; e.state = 'windup'; e.action = G.enemies.mistStalker.attack; e.stateTime = 5;
+      run(env, 0.5);
+      assert(e.stealthK === 1, 'beim Angriff getarnt');
+      e.state = 'move';
+      run(env, 2);
+      assert(e.stealthK === 0, 'tarnt sich nicht wieder');
+      const c = document.createElement('canvas'); c.width = c.height = 200;
+      G.enemyVisuals.draw(c.getContext('2d'), e, 100, 100); // getarnt zeichnen (Kontur + Augen)
+      return 'Reichweite ' + G.enemies.mistStalker.stealth.range + ' px, Füllung ' + ZD.stealth.body + ', Kontur ' + ZD.stealth.rim;
+    });
+
+    test('T3b: Frontschild N4 – vorn ' + G.enemies.veilWarden.frontShield.factor + '×, hinten voll, dreht langsam nach (umlaufbar)', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const e = env.sys.spawnEnemy('veilWarden', p.x + 200, p.y, S1);
+      e.facing = Math.PI; // schaut zum Spieler
+      const f = G.enemies.veilWarden.frontShield;
+      assert(e.guardFactor(p.x, p.y) === f.factor, 'vorn ' + e.guardFactor(p.x, p.y));
+      assert(e.guardFactor(e.x + 200, e.y) === 1, 'hinten ' + e.guardFactor(e.x + 200, e.y));
+      e.cooldowns.fill(99);
+      p.setPosition(e.x + 200, e.y); // Spieler springt hinter ihn
+      env.sys.update(DT);
+      assert(Math.abs(Math.abs(e.facing) - Math.PI) < 0.2, 'dreht zu schnell: ' + e.facing.toFixed(2));
+      return 'Bogen ' + f.arc + '°, Drehung ' + f.turn + ' rad/s (halbe Runde ' + (Math.PI / f.turn).toFixed(1) + ' s)';
+    });
+
+    test('T3b: Portale N7 – Ausgang ≥ ' + ZD.portal.playerGap + ' px vom Spieler, ≥ 1 s angekündigt, Diener ≤ 6, höchstens ' + ZD.warnCaps.portal + ' Ausgänge', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      for (let i = 0; i < 6; i++) env.sys.spawnEnemy('portalMage', p.x + Math.cos(i) * 350, p.y + Math.sin(i) * 350, S1);
+      let peak = 0, minD = Infinity, opened = 0, minWarn = Infinity;
+      run(env, 20, () => {
+        let n = 0;
+        for (const z of env.sys.zones.active) if (z.cap === 'portal' && z.time < z.warn) { n++; minD = Math.min(minD, Math.hypot(z.x - p.x, z.y - p.y)); minWarn = Math.min(minWarn, z.warn); }
+        for (const e of env.sys.enemies) if (e.alive && e.state === 'windup' && e.action && e.action.type === 'portal') n++;
+        peak = Math.max(peak, n);
+        opened = Math.max(opened, env.sys.portals.active.length);
+      });
+      const minions = env.sys.enemies.filter((e) => e.alive && e.def.id === 'voidling');
+      assert(opened > 0 && minions.length > 0, 'keine Portale/Diener');
+      assert(minD >= ZD.portal.playerGap, 'Ausgang zu nah: ' + minD.toFixed(0));
+      assert(minWarn >= 1, 'Ankündigung ' + minWarn);
+      assert(peak <= ZD.warnCaps.portal, 'gleichzeitig ' + peak);
+      for (const m of env.sys.enemies.filter((e) => e.def.id === 'portalMage')) assert(env.sys.countMinions(m.serial) <= 6, 'Diener > 6');
+      env.sys.clear();
+      assert(env.sys.portals.active.length === 0, 'Portale bleiben');
+      return minions.length + ' Diener, nächster Ausgang ' + minD.toFixed(0) + ' px, gleichzeitig ' + peak;
+    });
+
+    test('T3b: Eiswand – gesetzt über das Hindernis-System, nie einsperrend (sonst nicht gesetzt), ≥ 100 px vom Spieler, weg nach 4 s', () => {
+      const out = [];
+      // offen: Wand wird gesetzt, blockiert, verschwindet
+      withRoom([{ kind: 'pillar', block: 'solid', shape: 'circle', x: 200, y: 200, r: 30 }], () => {
+        const env = makeWorld('warrior', true);
+        const p = env.player;
+        const g = env.sys.spawnEnemy('frostGolem', p.x + 420, p.y, S1);
+        g.cooldowns.fill(999); // nur der Test setzt Wände
+        const a = G.enemies.frostGolem.abilities[0];
+        assert(env.sys.placeWall(g, a, p), 'offen nicht gesetzt');
+        const c = env.sys.covers[0];
+        assert(c.wall && G.obstacles.overlaps(c.def.x, c.def.y, 4), 'kein Hindernis');
+        assert(Math.hypot(c.def.x - p.x, c.def.y - p.y) - 12 >= ZD.wall.playerGap, 'zu nah');
+        assert(!env.sys.placeWall(g, a, p) || env.sys.wallCount() <= 2, 'Wände');
+        const cnv = document.createElement('canvas'); cnv.width = cnv.height = 64;
+        c.life = 0.5; env.sys._renderWalls(cnv.getContext('2d'));
+        run(env, 4.2);
+        assert(env.sys.wallCount() === 0 && !G.obstacles.overlaps(c.def.x, c.def.y, 4), 'Wand bleibt');
+        out.push('offen gesetzt, Abstand ' + Math.round(Math.hypot(c.def.x - p.x, c.def.y - p.y)));
+      });
+      // Gang: die Wand würde den Spieler einschließen → wird nicht gesetzt
+      const cx = W / 2, cy = H / 2;
+      withRoom([
+        { kind: 'slab', block: 'solid', shape: 'rect', x: cx - 40, y: cy - 90, w: 460, h: 60 },
+        { kind: 'slab', block: 'solid', shape: 'rect', x: cx - 40, y: cy + 90, w: 460, h: 60 },
+        { kind: 'slab', block: 'solid', shape: 'rect', x: cx - 290, y: cy, w: 60, h: 240 },
+      ], () => {
+        const env = makeWorld('warrior', true);
+        const p = env.player;
+        const g = env.sys.spawnEnemy('frostGolem', cx + 420, cy, S1);
+        const ok = env.sys.placeWall(g, G.enemies.frostGolem.abilities[0], p);
+        assert(!ok && env.sys.wallCount() === 0, 'Spieler eingesperrt');
+        assert(!G.obstacles.overlaps(cx + 200, cy, 4), 'Wandrest im Raum');
+        assert(env.sys.reachable(p.x, p.y, p.radius, 120), 'Gang selbst nicht erreichbar');
+        out.push('Gang: abgelehnt (' + env.sys.wallsRefused + ')');
+      });
+      return out.join('; ');
+    });
+
+    test('T3b: Kristalle platzen nur, wenn nicht zerstört (Warnung ≥ 1 s vorher, Zerstören hebt sie auf)', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const D = G.enemies.iceShard;
+      const k1 = env.sys.spawnEnemy('iceShard', p.x + 300, p.y, S1);
+      const k2 = env.sys.spawnEnemy('iceShard', p.x - 300, p.y, S1);
+      run(env, D.lifetime - D.burst.warn + 0.05);
+      const burst = () => env.sys.zones.active.filter((z) => z.cap === 'burst').length;
+      assert(burst() === 2 && k1.burstLaid, 'Warnungen ' + burst());
+      k1.takeDamage(1e9);
+      run(env, DT * 2);
+      assert(burst() === 1, 'zerstört, aber platzt: ' + burst());
+      const hp0 = p.hp;
+      p.setPosition(k2.x, k2.y);
+      run(env, D.burst.warn + 0.1);
+      assert(p.hp < hp0 && !k2.alive, 'nicht geplatzt');
+      return 'Lebenszeit ' + D.lifetime + ' s, Warnung ' + D.burst.warn + ' s';
+    });
+
+    test('T3b: Bodenzonen wachsend (Lache) und wandernd (Sporenwolke), Tod = Wolke, Obergrenze ≤ 24 gemeinsam', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const Z = env.sys.zones;
+      const tplPool = G.enemies.swampViper.abilities[0].zone;
+      const z = Z.add(tplPool, p.x + 200, p.y, 0, 0, 10, 7);
+      run(env, z.warn + tplPool.grow.time * 0.5);
+      assert(z.r > tplPool.radius && z.r < tplPool.grow.to, 'wächst nicht: ' + z.r);
+      run(env, tplPool.grow.time);
+      assert(Math.abs(z.r - tplPool.grow.to) < 1e-6, 'Endradius ' + z.r);
+      const tplS = G.enemies.sporeShroom.abilities[0].zone;
+      const s = Z.add(tplS, p.x - 400, p.y, 0, 0, 10, 8);
+      const x0 = s.x;
+      run(env, s.warn + 2);
+      assert(s.x > x0 + 50 && s.x < p.x, 'wandert nicht zum Spieler: ' + (s.x - x0).toFixed(0));
+      // Tod = Wolke
+      const b = env.sys.spawnEnemy('plagueBlob', p.x + 500, p.y + 300, S1);
+      const n0 = Z.active.length;
+      b.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(Z.active.length === n0 + 1, 'keine Todeswolke');
+      // Obergrenze
+      for (let i = 0; i < 40; i++) Z.add(tplPool, 100 + i * 20, 100, 0, 0, 10, 0);
+      assert(Z.active.length <= ZD.zones.max, 'Pool ' + Z.active.length);
+      env.sys.clear();
+      assert(Z.active.length === 0, 'Aufräumen');
+      return 'Lache ' + tplPool.radius + ' → ' + tplPool.grow.to + ' px in ' + tplPool.grow.time + ' s, Wolke ' + tplS.drift.speed + ' px/s';
+    });
+
+    test('T3b: Warn-Obergrenzen der neuen Arten (Frostfeld, Lache, Sporen, Netz, Eiswand) halten im Gewimmel', () => {
+      const caps = ZD.warnCaps;
+      const groups = { frost: 'iceWitch', pool: 'swampViper', spore: 'sporeShroom', web: 'webSpinner' };
+      const out = [];
+      for (const [kind, id] of Object.entries(groups)) {
+        const env = makeWorld('warrior', true);
+        const p = env.player;
+        for (let i = 0; i < 12; i++) env.sys.spawnEnemy(id, p.x + Math.cos(i * 0.52) * 300, p.y + Math.sin(i * 0.52) * 300, S1);
+        let peak = 0, seen = 0;
+        run(env, 20, () => {
+          let n = env.sys.zones.warnGroups(kind);
+          for (const e of env.sys.enemies) if (e.alive && e.state === 'windup' && e.action && e.action.zone && e.action.zone.cap === kind) n++;
+          peak = Math.max(peak, n); if (n) seen++;
+        });
+        assert(seen > 0, kind + ': nie benutzt');
+        assert(peak <= caps[kind], kind + ': ' + peak + ' > ' + caps[kind]);
+        out.push(kind + ' ' + peak + '/' + caps[kind]);
+      }
+      return out.join(', ');
+    });
+
+    test('T3b: Aussehen – Gift-Grün dunkel (≤ 40 %), Webspinne ≠ Feuerspinne (Form), helle Kontur auf dunklem Boden, Formen vorhanden', () => {
+      for (const d of T3B) {
+        const v = d.visual;
+        assert(G.enemyVisuals.SHAPES[v.shape], d.id + ': Form');
+        assert(v.rim && hexL(v.rim) >= 0.45, d.id + ': Kontur zu dunkel ' + v.rim);
+        assert(hexL(v.body) <= 0.25, d.id + ': Körper zu hell ' + v.body);
+        if (d.tower === 'B7') assert(hexL(v.body) <= 0.4 && hexL(v.accent) <= 0.4, d.id + ': Gift-Grün zu hell');
+      }
+      for (const k of ['poison', 'spore', 'plague', 'web2']) assert(hexL(ZD.looks[k].fill) <= 0.4, k + ': Fläche zu hell');
+      assert(G.enemies.webSpinner.visual.shape !== G.enemies.fireSpider.visual.shape, 'Webspinne = Feuerspinne');
+      const c = document.createElement('canvas'); c.width = c.height = 120;
+      const ctx = c.getContext('2d');
+      const env = makeWorld('warrior', true);
+      for (const d of T3B) { const e = env.sys.spawnEnemy(d.id, 60, 60, S1); G.enemyVisuals.draw(ctx, e, 60, 60); }
+      return T3B.length + ' Figuren gezeichnet';
     });
 
     const passed = results.filter((r) => r.ok).length;

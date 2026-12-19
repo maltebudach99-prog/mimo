@@ -7,7 +7,7 @@
 //         perOwner     höchstens so viele Zonen je Gegner (Spuren), damit sich das Gewimmel die Obergrenze teilt
 //         minWarn      Vorwarnung jeder Zone in s (Fairness: ≥ 1 s); Ausnahme Fessel: rootWarn (≥ 0,6 s)
 //         hitEdge      Anteil des Spielerradius, der zum Treffer zählt (wie Stromwände)
-// looks   Aussehen der aktiven Fläche je Art (Warnung = gemeinsame Warnform aus drawKit). Felder: fill, rim, core, alpha
+// looks   Aussehen der aktiven Fläche je Art (Warnung = gemeinsame Warnform aus drawKit). Felder: fill, rim, core, alpha, spokes (Netz), dots (Punktwolke statt Kern)
 // root    N2 Fessel: maxDuration (s, ≤ 1,2), guard = Schutzzeit danach (nie nahtlos)
 // cover   Deckungsblöcke: max gleichzeitig (alle Gegner), playerGap/enemyGap = Mindestabstand beim Setzen, blocks = Vorlagen
 //         (Format wie Hindernisse in towerRooms: kind aus js/data/terrain.js, shape circle/poly). Bilder werden beim Raumbau vorgewärmt.
@@ -15,7 +15,19 @@
 // Zonen-Vorlage an einer Gegneraktion (enemies.js, type 'zone' oder trail.zone):
 //   { shape: 'circle' | 'line', radius (Kreis; Linie = halbe Breite), length (Linie), warn, active, fade,
 //     dps (Anteil des Gegnerschadens je s, solange aktiv) | hit (Anteil, einmal beim Aktivwerden),
-//     hitEvery (s, mit dps), effect ({ slow } | { root }), look }
+//     hitEvery (s, mit dps), effect ({ slow } | { root } | { cold }), look, cap (Warnart, sonst aus der Aktion),
+//     maxActive (höchstens so viele Zonen dieser Vorlage gleichzeitig, T3 Teil 2 – Lachen/Wolken teilen sich den Pool fair),
+//     grow (T3 Teil 2, B7: wachsend) { to (End-Radius), time (s bis dahin) } – wächst erst, wenn aktiv; Kante ≤ 20 px/s (Fairness),
+//     drift (T3 Teil 2, B7: wandernd) { speed (px/s), turn (rad/s, folgt dem Spieler langsam) } – wandert erst, wenn aktiv }
+// slow    Slow-Deckel (T3 Teil 2): alle Verlangsamungen zusammen (stärkster Slow × Kälte) nie unter cap (Tempofaktor);
+//         slowWarn = Mindest-Vorwarnung von Zonen mit Slow oder Kälte (Fluchtweg mit verlangsamtem Tempo, balance-analyst)
+// cold    Kälte-Stapel (Frostwolf): perStack Verlangsamung je Stapel, max Stapel, duration s (Treffer erneuert), danach decay s je Stapel
+// sight   Sichtkreis (Albtraumflüsterer): factor auf den Lichtkreis, min = fester Mindestradius in px, fade s (weich ein/aus);
+//         höchstens eine Quelle wirkt (nicht stapelnd), nur in dunklen Räumen
+// stealth N3 Tarnung: body = Alpha der Füllung, rim = Alpha der Kontur (nie weniger), reveal s (Aufblenden); Warnungen nie getarnt
+// portal  N7 Portale/Platztausch: warn s (Ausgang angekündigt), playerGap = Mindestabstand des Ausgangs zum Spieler, radius, look
+// wall    Eiswand (Frostgolem): life, blinkLast (Kontur blinkt), playerGap (Abstand zur Spielermitte), gap (freie Lücke), grid
+//         (Zelle der Erreichbarkeitsprüfung), reach (vom Spieler muss so viel freie Fläche erreichbar bleiben, Radius in px)
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -30,17 +42,33 @@
       rock:  { fill: '#4a4a42', rim: '#8a8a78', core: '#d9d2b8', alpha: 0.7 },  // Felsen-Einschlag (B3)
       beam:  { fill: '#2a3a6a', rim: '#8fd0ff', core: '#c8f0ff', alpha: 0.8 },  // springender Strahl (B4)
       foam:  { fill: '#1f4a5a', rim: '#8fd8e8', core: '#e0fff8', alpha: 0.5 },  // Strömung/Schaum (B2)
+      // T3 Teil 2 (art-director): B5 Portal, B6 Frostfeld/Kristall, B7 Lache/Netz/Sporen/Seuche (Gift-Grün ≤ 40 %, keine Limette)
+      portal: { fill: '#0a0c14', rim: '#c9d1ff', core: '#7a6cff', alpha: 0.7 },
+      frost:  { fill: '#3a6a90', rim: '#eaf6ff', core: '#ffffff', alpha: 0.45 },
+      shard:  { fill: '#1a3050', rim: '#7fd8f0', core: '#ffffff', alpha: 0.6 },
+      poison: { fill: '#2a4018', rim: '#8fb04a', core: '#c8d8b8', alpha: 0.6, dots: 5 },
+      web2:   { fill: '#1c261a', rim: '#c8d8b8', core: '#eef2d0', alpha: 0.7, spokes: 6 }, // Speichen-Netz
+      spore:  { fill: '#3a4a28', rim: '#d8d890', core: '#f4f4c0', alpha: 0.4, dots: 9 },
+      plague: { fill: '#1a2410', rim: '#8fb04a', core: '#c8d8b8', alpha: 0.55, dots: 6 },
     },
     root: { maxDuration: 1.2, guard: 1.6 },
     // Warn-Obergrenzen je Art (Lesbarkeit im Gewimmel): höchstens so viele Warnungen der Art gleichzeitig, über alle Gegnertypen.
     // cone = Sog-Kegel (Sirene), charge = Ansturm-Streifen (Donnerbulle, Lavagolem, Walze des Tiefseeschlingers), row = Reihen
     // (Funkenreihe, Steinschleuderer-Linie), web = Glutnetz, beam = Kettenstrahl, link = Stromlinien (Funkenkette). Logik: enemyAI capped().
-    warnCaps: { cone: 2, charge: 3, row: 3, web: 2, beam: 2, link: 3 },
+    // T3 Teil 2: portal = Portal-Ausgänge, wall = Eiswände, frost = Frostfelder, pool = Lachen, spore = Sporenwolken, burst = platzende Kristalle
+    warnCaps: { cone: 2, charge: 3, row: 3, web: 2, beam: 2, link: 3, portal: 2, wall: 1, frost: 2, pool: 3, spore: 2, burst: 3 },
+    slow: { cap: 0.5, slowWarn: 1.2 },
+    cold: { perStack: 0.1, max: 5, duration: 3, decay: 1 },
+    sight: { factor: 0.7, min: 210, fade: 1 },
+    stealth: { body: 0.12, rim: 0.75, reveal: 0.25 }, // Kontur heller (art-director: getarnt knapp an der Grenze)
+    portal: { warn: 1.0, playerGap: 200, radius: 30, look: 'portal' },
+    wall: { life: 4, blinkLast: 0.8, playerGap: 100, gap: 80, grid: 32, reach: 300 },
     cover: {
       max: 6, playerGap: 70, enemyGap: 6,
       blocks: {
         slag: { kind: 'rock', shape: 'poly', smooth: 1, points: [[-26, -14], [-6, -28], [20, -20], [28, 4], [10, 26], [-18, 22], [-30, 4]] }, // Schlackeblock (Lavagolem)
         stone: { kind: 'pillar', shape: 'circle', r: 22 }, // Steinsäule (Erdwächter)
+        iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Frostgolem, gedreht gesetzt)
       },
     },
   };

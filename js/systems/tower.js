@@ -533,6 +533,7 @@
       for (const r of zone.roster) {
         const d = G.enemies[r.id];
         if (!d || !d.spawn || !d.spawn.threat || r.from > local) continue;
+        if (zone.bossSkip && local === this.rules.floorsPerZone && zone.bossSkip.indexOf(r.id) >= 0) continue; // Boss-Ebene: Signatur frei
         const w = mix && mix.id === r.id ? d.spawn.weight * mix.weight : d.spawn.weight;
         out.push({ id: d.id, spawn: { threat: d.spawn.threat, weight: w } });
       }
@@ -540,7 +541,7 @@
     }
 
     // Plan einer Ebene für waves.enterFloors (Spawnen, Schübe, Skalierung). waves: WaveSystem (scalingFor mit Ankerwelt, composeFrom).
-    // Gegner: B1–B4 eigene (zones[].roster, seit T3 Teil 1), B5–B10 noch geliehen; Eliten, Mini-Bosse und Bosse vorerst aus den Welten (zones[].borrowed, bis T4).
+    // Gegner: B1–B7 eigene (zones[].roster, seit T3 Teil 1/2), B8–B10 noch geliehen; Eliten, Mini-Bosse und Bosse vorerst aus den Welten (zones[].borrowed, bis T4).
     planFloor(n, waves) {
       const c = this.data.curve;
       const f = this.rules.floor;
