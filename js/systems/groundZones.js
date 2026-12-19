@@ -19,7 +19,7 @@
       this.max = D.max;
       this.pool = new G.Pool(() => ({
         shape: CIRCLE, x: 0, y: 0, x2: 0, y2: 0, r: 0, warn: 0, active: 0, fade: 0, time: 0,
-        dps: 0, hit: 0, hitEvery: 0.5, hitTimer: 0, effect: null, look: null, owner: 0, fired: false,
+        dps: 0, hit: 0, hitEvery: 0.5, hitTimer: 0, effect: null, look: null, owner: 0, fired: false, cap: null,
       }), 8, D.max);
       this.dropped = 0; // Zähler (Test/Mess-Bot): Zonen, die wegen der Obergrenze entfallen sind
       this._pt = { x: 0, y: 0 };
@@ -36,6 +36,20 @@
       return n;
     }
 
+    // Laufende Warn-Gruppen einer Art (row/web/beam): Zonen in der Warnung, je Gegner (owner) einmal gezählt. Ohne Allokation.
+    warnGroups(kind) {
+      const l = this.pool.active;
+      let n = 0;
+      for (let i = 0; i < l.length; i++) {
+        const z = l[i];
+        if (z.cap !== kind || z.time >= z.warn) continue;
+        let seen = false;
+        for (let j = 0; j < i && !seen; j++) seen = l[j].cap === kind && l[j].owner === z.owner && l[j].time < l[j].warn;
+        if (!seen) n++;
+      }
+      return n;
+    }
+
     // Warnungen, die gerade laufen (für enemySystem.denseWarnings)
     warnCount() {
       let n = 0;
@@ -46,7 +60,7 @@
 
     // Neue Zone nach Vorlage tpl (Daten an der Gegneraktion). damage = Schaden des Gegners (Anteile dps/hit beziehen sich darauf).
     // Linie: (x, y) → (x2, y2). Gibt die Zone zurück oder null (Obergrenze/je Gegner voll – nie eine laufende Warnung ersetzen).
-    add(tpl, x, y, x2, y2, damage, owner) {
+    add(tpl, x, y, x2, y2, damage, owner, cap) {
       const D = G.groundZoneData.zones;
       if (owner && this.countOwner(owner) >= (tpl.perOwner || D.perOwner)) return null;
       const z = this.pool.acquire();
@@ -73,6 +87,7 @@
       z.effect = tpl.effect || null;
       z.look = G.groundZoneData.looks[tpl.look] || G.groundZoneData.looks.lava;
       z.owner = owner || 0;
+      z.cap = cap || null; // Warnart für die Warn-Obergrenzen (row/web/beam), sonst null
       z.fired = false;
       return z;
     }

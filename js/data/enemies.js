@@ -32,7 +32,7 @@
 //   bubble        Schutzblasen auf Verbündete: range, count, share (Schadensanteil), duration
 //   link          Verbindung zweier Gegner mit Stromwand: range, wall { delay, life, width, hitEvery, damage }
 //   blink         mode 'side' = seitlich ausweichen (distance, maxDist)
-//   vortex        zusätzlich cone (Grad): Sog nur im Kegel vor dem Gegner; maxActive = höchstens so viele Gegner gleichzeitig mit dieser Aktion (Lesbarkeit)
+//   vortex        zusätzlich cone (Grad): Sog nur im Kegel vor dem Gegner; Obergrenze gleichzeitiger Kegel: G.groundZoneData.warnCaps
 //   charge        zusätzlich pushSide (seitlicher Stoß), endBlast { radius, delay, damageMult } (Schlag am Ende)
 //   trail         { every s, zone } Gegner hinterlässt Bodenzonen (perOwner begrenzt)
 //   aura          { radius, speed } Verbündete im Umkreis laufen schneller (Faktor)
@@ -387,6 +387,8 @@
     },
 
     // ================= TURM 0.6 T3: B1–B4 (eigene Gegner) =================
+    // visual zusätzlich: rim = helle Kontur (statt dunkler Umriss, Lesbarkeit auf dunklem Boden), core = Glutkern (gelbweiß, kein
+    // Warn-Orange), crack = Glutrisse (Lavagolem), plate = Schildplatte (Erdwächter). Formen magmaGolem/warden: js/entities/enemyVisuals.js
     // ----- B1 Feuer -----
     fireSpider: {
       get name() { return G.t('enemy.fireSpider'); }, category: 'normal', tower: 'B1', role: 'summoner',
@@ -399,7 +401,7 @@
       ],
       spawn: { minWave: 1, threat: 4, weight: 3 },
       rewards: { xp: 20, glueglue: [2, 4], glueglueChance: 0.8, healChance: 0.05, manaChance: 0.05 },
-      visual: { shape: 'spider', body: '#2a1f28', accent: '#a03a80', eyes: '#e0a0c8', warn: '#ff823c' },
+      visual: { shape: 'spider', body: '#22161f', accent: '#a03a80', eyes: '#e0a0c8', rim: '#c88ab8', core: '#fff4c8', warn: '#ff823c' },
     },
     spiderling: {
       get name() { return G.t('enemy.spiderling'); }, category: 'fast', tower: 'B1', role: 'swarm',
@@ -407,7 +409,7 @@
       attack: { type: 'melee', range: 6, windup: 0.25, cooldown: 0.9 },
       spawn: null,
       rewards: { xp: 2, glueglue: [1, 1], glueglueChance: 0.3, healChance: 0, manaChance: 0 },
-      visual: { shape: 'spider', body: '#6a4468', accent: '#c060a8', eyes: '#e0a0c8', small: true },
+      visual: { shape: 'spider', body: '#6a4468', accent: '#c060a8', eyes: '#e0a0c8', rim: '#e0a0d0', core: '#fff4c8', small: true },
     },
     flameWisp: {
       get name() { return G.t('enemy.flameWisp'); }, category: 'ranged', tower: 'B1', role: 'ranged',
@@ -420,7 +422,7 @@
       ],
       spawn: { minWave: 1, threat: 2.5, weight: 4 },
       rewards: { xp: 12, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.05, manaChance: 0.05 },
-      visual: { shape: 'wisp', body: '#6a2a78', accent: '#d070b0', eyes: '#fff0f8', warn: '#ff823c' },
+      visual: { shape: 'wisp', body: '#a0388a', accent: '#f08ad0', eyes: '#3a0a2a', rim: '#f4c0e4', core: '#fff4c8', warn: '#ff823c' },
     },
     magmaSnail: {
       get name() { return G.t('enemy.magmaSnail'); }, category: 'strong', tower: 'B1', role: 'tank',
@@ -431,7 +433,7 @@
       abilities: [{ type: 'shell', windup: 0.3, cooldown: 9, duration: 2.5, range: 260, below: 0.85 }],
       spawn: { minWave: 1, threat: 5, weight: 3 },
       rewards: { xp: 25, glueglue: [4, 8], glueglueChance: 0.9, healChance: 0.08, manaChance: 0.06 },
-      visual: { shape: 'snail', body: '#4a3a48', accent: '#8a2a5e', eyes: '#e0a0c8', shell: '#2a1f28', lava: '#b4661e', warn: '#ff823c' },
+      visual: { shape: 'snail', body: '#2e2230', accent: '#c04898', eyes: '#e0a0c8', shell: '#1f141c', lava: '#b4661e', rim: '#c88ab8', core: '#fff4c8', warn: '#ff823c' },
     },
     lavaGolem: {
       get name() { return G.t('enemy.lavaGolem'); }, category: 'strong', tower: 'B1', role: 'tank',
@@ -443,7 +445,7 @@
       ],
       spawn: { minWave: 1, threat: 6, weight: 3 },
       rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
-      visual: { shape: 'golem', body: '#3a2c38', accent: '#8a2a5e', eyes: '#e0a0c8', warn: '#ff823c' },
+      visual: { shape: 'magmaGolem', body: '#261a24', accent: '#8a2a5e', eyes: '#ffd8f0', rim: '#c88ab8', crack: '#ffb0d8', core: '#fff4c8', warn: '#ff823c' },
     },
     // ----- B2 Wasser -----
     surfSpirit: {
@@ -459,7 +461,7 @@
       hp: 60, damage: 9, speed: 150, radius: 14, behavior: 'kite',
       movement: { preferredRange: 300, minRange: 210, maxRange: 400 },
       attack: { type: 'shoot', range: 440, windup: 0.45, cooldown: 2.8, projectile: P.waterOrb },
-      abilities: [{ type: 'vortex', windup: 1.0, cooldown: 9, duration: 1.4, pullRadius: 340, pull: 0.3, cone: 35, radius: 0, maxActive: 2 }],
+      abilities: [{ type: 'vortex', windup: 1.0, cooldown: 9, duration: 1.4, pullRadius: 340, pull: 0.3, cone: 35, radius: 0 }],
       spawn: { minWave: 1, threat: 3, weight: 4 },
       rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
       visual: { shape: 'humanoid', body: '#2a4a7a', skin: '#5ad0c0', eyes: '#e0fff8', weapon: 'staff', headgear: 'hood', accent: '#5ad0c0', warn: '#ff823c' },
@@ -509,7 +511,7 @@
       abilities: [{ type: 'cover', windup: 0.6, cooldown: 7, block: 'stone', at: 'front', offset: 46, life: 10, range: 520 }],
       spawn: { minWave: 1, threat: 4.5, weight: 3 },
       rewards: { xp: 22, glueglue: [3, 6], glueglueChance: 0.85, healChance: 0.07, manaChance: 0.06 },
-      visual: { shape: 'golem', body: '#4a4a42', accent: '#5a7a3a', eyes: '#e8f0a0', warn: '#ff823c' },
+      visual: { shape: 'warden', body: '#56564c', accent: '#6a8a3a', eyes: '#e8f0a0', plate: '#6e6a5a', rim: '#a8a890', warn: '#ff823c' },
     },
     burrowWorm: {
       get name() { return G.t('enemy.burrowWorm'); }, category: 'fast', tower: 'B3', role: 'swarm',
@@ -528,7 +530,7 @@
       abilities: [{ type: 'link', windup: 0.3, cooldown: 5, range: 260, wall: { delay: 1.0, life: 3.0, width: 10, hitEvery: 0.5, damage: 0.6 } }],
       spawn: { minWave: 1, threat: 1.2, weight: 8 },
       rewards: { xp: 6, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
-      visual: { shape: 'sparkImp', body: '#3a3a6a', accent: '#ffe85a', eyes: '#ffffff', warn: '#ff823c' },
+      visual: { shape: 'sparkImp', body: '#7070c0', accent: '#ffe85a', eyes: '#ffffff', warn: '#ff823c' },
     },
     thunderBull: {
       get name() { return G.t('enemy.thunderBull'); }, category: 'normal', tower: 'B4', role: 'melee',
@@ -547,7 +549,7 @@
       abilities: [{ type: 'zone', layout: 'beam', range: 440, windup: 0.6, cooldown: 7, sight: true, zone: ZONE_BEAM, bounce: { angle: 60, length: 200 } }],
       spawn: { minWave: 1, threat: 3, weight: 4 },
       rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
-      visual: { shape: 'shaman', body: '#2a3a5a', skin: '#8fa0c8', eyes: '#fff8c0', weapon: 'stormStaff', headgear: 'hood', accent: '#8fd0ff', warn: '#ff823c' },
+      visual: { shape: 'shaman', body: '#5a78b8', skin: '#c8d8ff', eyes: '#fff8c0', weapon: 'stormStaff', headgear: 'hood', accent: '#8fd0ff', warn: '#ff823c' },
     },
     cloudRider: {
       get name() { return G.t('enemy.cloudRider'); }, category: 'ranged', tower: 'B4', role: 'support',

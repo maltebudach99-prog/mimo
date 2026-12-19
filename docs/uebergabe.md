@@ -4,6 +4,16 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Etappe T3 Teil 1 – Nachbesserung, 19.12.2026 (Commit „0.6 Etappe T3 Teil 1: Leistung, Warn-Obergrenzen, Feuergegner lesbarer“)
+- Leistung (Punkt 6, Discord/League/Epic geschlossen): B1–B4 mit 40 eigenen Gegnern + 24 Bodenzonen dauerhaft: Median 0,5–0,6 ms,
+  getrimmt 0,48–0,64 ms (0.5.1: 0,5–0,6 / 0,54–0,62), Formen-Bilder 0× im ersten Bild und im Kampf. Skripte/Ergebnis
+  `Ausgaben/turm-t3/mess-t3e*.{js,ps1,txt}`; neuer Lesezähler `G.enemyVisuals.stats.builds`.
+- Warn-Obergrenzen als ein Baustein (`groundZoneData.warnCaps`, `enemyAI.capped()`; Bosse/Mini-Bosse nie gesperrt), Test „Warn-Obergrenzen je Art“.
+- B1 lesbarer (dunkle Füllung + helle Kontur `rim` + Glutkern `core`), neue Formen magmaGolem (Lavagolem) und warden (Erdwächter),
+  Flammengeist als Flamme, B4 heller. Bilder `Ausgaben/turm-t3/b1|b4-vorher-nachher.png`, Kontaktbögen neu; art-director: Muss erfüllt.
+- Tests 324/324. Mischebenen 8–9 unverändert; Namen entscheidet der Nutzer nach dem Spieltest.
+- **Nächster Schritt:** Spieltest Ebenen 1–40, Namensentscheidung, dann **T3 Teil 2 = B5–B7**.
+
 ## 0.6 Etappe T3 Teil 1 – 19.12.2026 (Commit „0.6 Etappe T3 Teil 1: eigene Gegner Feuer, Wasser, Erde, Blitz; Ersatzschlüssel“)
 - Gebaut (Details `docs/technik.md` Abschnitt 3 „Eigene Turm-Gegner“ und 10 „Ersatzschlüssel“): 17 eigene Gegner B1–B4 (`tower: 'B1'…`,
   `role`), `zones[].roster`/`mix` in tower.js + `tower.rosterAt`; N1 Bodenzonen (`js/data/groundZones.js`, `js/systems/groundZones.js`,
@@ -16,7 +26,7 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
   updater 159/159. Speicherformat bleibt 21 (speicher-waechter).
 - Messung: Turm-Bot `Ausgaben/messung/bot-0.6/tb3.js` + `runt3.ps1` (Spielkopie g-t3, Ausgabe out-t3, vorher out-t3-v1), Bilder
   `Ausgaben/turm-t3/` (Skript t3e-gen.js), Verdeckung `Ausgaben/turm-t2/probe-t3e-verdeckung2.txt`.
-- Offen: Leistungsmessung (Punkt 6) – erst nach Rückfrage (Discord/League/Epic geschlossen?); art-director „sollte“ (Lavagolem/Erdwächter
+- Offen: art-director „sollte“ (Lavagolem/Erdwächter
   Silhouette, B4-Körper heller, Warnung über Lava dunkler Saum prüfen); Kontrollraum-Verdeckung Waldläufer 5,2 s; Namen (redakteur-Vorschläge).
 - **Nächster Schritt:** Spieltest Ebenen 1–40 durch den Nutzer, dann **T3 Teil 2 = B5–B7**.
 

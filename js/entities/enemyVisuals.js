@@ -445,9 +445,10 @@
       ctx.stroke();
     },
     body(ctx, r, v) {
-      circle(ctx, -r * 0.55, 0, r * 0.8, v.body, OUTLINE, 2); // Hinterleib
+      circle(ctx, -r * 0.55, 0, r * 0.8, v.body, v.rim || OUTLINE, 2); // Hinterleib (v.rim: helle Kontur, Turm B1)
       circle(ctx, -r * 0.55, 0, r * 0.35, v.accent);
-      circle(ctx, r * 0.45, 0, r * 0.5, v.body, OUTLINE, 2);
+      if (v.core) circle(ctx, -r * 0.55, 0, r * 0.15, v.core); // Glutkern (Feuerspinne)
+      circle(ctx, r * 0.45, 0, r * 0.5, v.body, v.rim || OUTLINE, 2);
       for (let k = 0; k < 4; k++) circle(ctx, r * 0.75, (k - 1.5) * r * 0.14, Math.max(1.2, r * 0.07), v.eyes);
       if (v.crown) {
         ctx.fillStyle = '#ffd23f';
@@ -1188,39 +1189,157 @@
   // ---------- Turm-Gegner B1–B4 (0.6 T3, Vorgaben art-director) ----------
   // Fester Teil als Formen-Bild (body), bewegte Teile live mit wenigen Umrissen (under/over). Blick nach +x.
 
-  // Flammengeist: Tropfen ohne Beine, fadendünner Schweif (live), Leuchtkugel an der Hand (Fernkampf)
+  // Flammengeist (überarbeitet nach Kontaktbogen T3): Flamme mit Magenta-Feuer – runder Kopf vorn, flackernde Flammenzungen nach hinten
+  // (live), heller Glutkern (gelbweiß, v.core) und helle Kontur (v.rim); Leuchtkugel an der Hand (Fernkampf). Kein Warn-Orange.
   const L_WISP = {
     motion(ctx, r, t) {
       ctx.translate(0, Math.sin(t * 3) * r * 0.08); // schwebt
     },
     under(ctx, r, t, v) {
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = hexAlpha(v.accent, 0.7);
-      ctx.lineWidth = Math.max(1.5, r * 0.16);
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.6, 0);
-      ctx.quadraticCurveTo(-r * 1.3, Math.sin(t * 7) * r * 0.5, -r * 1.9, Math.sin(t * 7 + 1.2) * r * 0.35);
-      ctx.stroke();
+      // drei Flammenzungen, unterschiedlich lang und flackernd
+      for (let k = 0; k < 3; k++) {
+        const y0 = (k - 1) * r * 0.38;
+        const len = r * (1.25 + 0.35 * Math.sin(t * (9 + k * 2.3) + k * 1.7)) * (k === 1 ? 1.25 : 0.9);
+        const sway = Math.sin(t * 7 + k * 2.1) * r * 0.25;
+        ctx.fillStyle = hexAlpha(k === 1 ? v.accent : v.body, 0.85);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.3, y0 - r * 0.3);
+        ctx.quadraticCurveTo(-r * 0.3 - len * 0.6, y0 - r * 0.2 + sway * 0.5, -r * 0.3 - len, y0 + sway);
+        ctx.quadraticCurveTo(-r * 0.3 - len * 0.6, y0 + r * 0.2 + sway * 0.5, -r * 0.3, y0 + r * 0.3);
+        ctx.closePath();
+        ctx.fill();
+      }
     },
     body(ctx, r, v) {
       ctx.fillStyle = v.body;
-      ctx.strokeStyle = OUTLINE;
+      ctx.strokeStyle = v.rim || OUTLINE;
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(r * 0.95, 0);
-      ctx.quadraticCurveTo(r * 0.6, -r * 0.95, -r * 0.2, -r * 0.7);
-      ctx.quadraticCurveTo(-r * 0.95, -r * 0.2, -r * 0.8, 0);
-      ctx.quadraticCurveTo(-r * 0.95, r * 0.2, -r * 0.2, r * 0.7);
-      ctx.quadraticCurveTo(r * 0.6, r * 0.95, r * 0.95, 0);
+      ctx.beginPath(); // Flammenkörper: rund vorn, drei Spitzen hinten
+      ctx.moveTo(r * 0.9, 0);
+      ctx.quadraticCurveTo(r * 0.8, -r * 0.85, 0, -r * 0.8);
+      ctx.lineTo(-r * 0.75, -r * 0.62);
+      ctx.lineTo(-r * 0.45, -r * 0.25);
+      ctx.lineTo(-r * 0.95, 0);
+      ctx.lineTo(-r * 0.45, r * 0.25);
+      ctx.lineTo(-r * 0.75, r * 0.62);
+      ctx.lineTo(0, r * 0.8);
+      ctx.quadraticCurveTo(r * 0.8, r * 0.85, r * 0.9, 0);
       ctx.fill();
       ctx.stroke();
-      circle(ctx, r * 0.05, 0, r * 0.42, hexAlpha(v.accent, 0.55));
-      eyes(ctx, r * 0.45, r * 0.24, Math.max(1.5, r * 0.11), v.eyes);
+      ctx.fillStyle = v.accent; // innere Flamme
+      ctx.beginPath();
+      ctx.moveTo(r * 0.6, 0);
+      ctx.quadraticCurveTo(r * 0.5, -r * 0.5, -r * 0.1, -r * 0.42);
+      ctx.lineTo(-r * 0.55, 0);
+      ctx.lineTo(-r * 0.1, r * 0.42);
+      ctx.quadraticCurveTo(r * 0.5, r * 0.5, r * 0.6, 0);
+      ctx.fill();
+      circle(ctx, r * 0.1, 0, r * 0.3, hexAlpha(v.core, 0.45)); // Glutkern mit Schein
+      circle(ctx, r * 0.1, 0, r * 0.17, v.core);
+      eyes(ctx, r * 0.5, r * 0.24, Math.max(1.5, r * 0.1), v.eyes);
     },
     over(ctx, r, t, v) {
       const p = 0.75 + 0.25 * Math.sin(t * 9);
       circle(ctx, r * 0.7, r * 0.75, r * 0.32 * p, hexAlpha(v.accent, 0.45)); // Leuchtkugel (Schein)
-      circle(ctx, r * 0.7, r * 0.75, r * 0.17, v.eyes);
+      circle(ctx, r * 0.7, r * 0.75, r * 0.17, v.core);
+    },
+  };
+
+  // Lavagolem (nach Kontaktbogen T3, keine Kiste mehr): Draufsicht – breite Schultern, kleiner Kopf vorn, zwei Arme mit Fäusten
+  // (live, schwingen gegenläufig), helle Glutrisse (v.crack, Magenta-Rosa) und gelbweißer Glutkern (v.core) in der Brust.
+  const L_MAGMAGOLEM = {
+    motion(ctx, r, t) {
+      ctx.rotate(Math.sin(t * 3) * 0.04);
+    },
+    under(ctx, r, t, v) {
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const swing = Math.sin(t * 3 + (side > 0 ? Math.PI : 0)) * r * 0.14;
+        const fx = r * 0.62 + swing;
+        const fy = side * r * 1.02;
+        ctx.strokeStyle = v.body;
+        ctx.lineWidth = r * 0.34;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.05, side * r * 0.7);
+        ctx.lineTo(fx, fy);
+        ctx.stroke();
+        circle(ctx, fx, fy, r * 0.3, v.body); // gefüllte Faust mit drei hellen Knöcheln (kein Ring – sah wie ein Rad aus)
+        for (let k = -1; k <= 1; k++) circle(ctx, fx + r * 0.18, fy + k * r * 0.13, Math.max(1.2, r * 0.07), v.crack);
+      }
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = v.rim || OUTLINE;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); // Schultern/Rumpf: breiter Steinblock mit gebrochenen Kanten
+      ctx.moveTo(r * 0.35, -r * 0.55);
+      ctx.lineTo(r * 0.1, -r * 0.92);
+      ctx.lineTo(-r * 0.45, -r * 0.85);
+      ctx.lineTo(-r * 0.7, -r * 0.4);
+      ctx.lineTo(-r * 0.7, r * 0.4);
+      ctx.lineTo(-r * 0.45, r * 0.85);
+      ctx.lineTo(r * 0.1, r * 0.92);
+      ctx.lineTo(r * 0.35, r * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = v.body; // Kopf vorn
+      ctx.beginPath();
+      ctx.moveTo(r * 0.3, -r * 0.32);
+      ctx.lineTo(r * 0.72, -r * 0.24);
+      ctx.lineTo(r * 0.82, 0);
+      ctx.lineTo(r * 0.72, r * 0.24);
+      ctx.lineTo(r * 0.3, r * 0.32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.lineCap = 'round'; // Glutrisse
+      line(ctx, -r * 0.55, -r * 0.3, -r * 0.15, -r * 0.05, v.crack, 2);
+      line(ctx, -r * 0.15, -r * 0.05, -r * 0.3, r * 0.45, v.crack, 2);
+      line(ctx, 0, -r * 0.75, -r * 0.2, -r * 0.4, v.crack, 1.5);
+      line(ctx, -r * 0.4, r * 0.7, -r * 0.05, r * 0.5, v.crack, 1.5);
+      circle(ctx, -r * 0.15, 0, r * 0.26, hexAlpha(v.core, 0.4)); // Glutkern
+      circle(ctx, -r * 0.15, 0, r * 0.14, v.core);
+      line(ctx, r * 0.58, -r * 0.14, r * 0.7, -r * 0.1, v.eyes, 2.5); // Augenschlitze
+      line(ctx, r * 0.58, r * 0.14, r * 0.7, r * 0.1, v.eyes, 2.5);
+    },
+  };
+
+  // Erdwächter (eigene Form statt Golem): flacher, breiter Fels-Rücken mit Schildplatte vorn, Moosflecken (v.accent),
+  // Runenspalt (v.eyes) – niedrig und breit, klar anders als der Lavagolem.
+  const L_WARDEN = {
+    motion(ctx, r, t) {
+      ctx.scale(1, 1 + Math.sin(t * 2) * 0.03);
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.strokeStyle = v.rim || OUTLINE;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); // Rücken: breites Oval aus Platten
+      ctx.ellipse(-r * 0.15, 0, r * 0.7, r * 1.0, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = hexAlpha('#000000', 0.35); // Plattenfugen
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.15, -r * 1.0); ctx.lineTo(-r * 0.15, r * 1.0);
+      ctx.moveTo(-r * 0.8, -r * 0.35); ctx.lineTo(r * 0.5, -r * 0.35);
+      ctx.moveTo(-r * 0.8, r * 0.35); ctx.lineTo(r * 0.5, r * 0.35);
+      ctx.stroke();
+      circle(ctx, -r * 0.45, -r * 0.55, r * 0.18, v.accent); // Moos
+      circle(ctx, -r * 0.3, r * 0.6, r * 0.14, v.accent);
+      circle(ctx, -r * 0.6, r * 0.15, r * 0.1, v.accent);
+      ctx.fillStyle = v.plate || v.body; // Schildplatte vorn
+      ctx.strokeStyle = v.rim || OUTLINE;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.35, -r * 0.85);
+      ctx.quadraticCurveTo(r * 1.0, 0, r * 0.35, r * 0.85);
+      ctx.lineTo(r * 0.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      line(ctx, r * 0.62, -r * 0.3, r * 0.62, r * 0.3, v.eyes, 2); // Runenspalt
     },
   };
 
@@ -1231,7 +1350,7 @@
     },
     body(ctx, r, v) {
       ctx.fillStyle = v.body;
-      ctx.strokeStyle = OUTLINE;
+      ctx.strokeStyle = v.rim || OUTLINE;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(r * 0.05, 0, r * 1.05, r * 0.55, 0, 0, TAU);
@@ -1242,7 +1361,7 @@
       ctx.beginPath();
       ctx.ellipse(r * 0.05, 0, r * 1.0, r * 0.5, 0, Math.PI * 0.6, Math.PI * 1.4);
       ctx.stroke();
-      circle(ctx, -r * 0.25, 0, r * 0.72, v.shell, OUTLINE, 2.5);
+      circle(ctx, -r * 0.25, 0, r * 0.72, v.shell, v.rim || OUTLINE, 2.5);
       ctx.strokeStyle = v.accent;
       ctx.lineWidth = Math.max(1.5, r * 0.09);
       ctx.beginPath();
@@ -1255,6 +1374,7 @@
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      if (v.core) circle(ctx, -r * 0.25, 0, r * 0.12, v.core); // Glutkern in der Schalenmitte
     },
     over(ctx, r, t, v) {
       ctx.lineCap = 'round';
@@ -1428,6 +1548,8 @@
   };
 
   function drawWisp(ctx, r, t, v) { layered(ctx, L_WISP, r, t, v, false); }
+  function drawMagmaGolem(ctx, r, t, v) { layered(ctx, L_MAGMAGOLEM, r, t, v, false); }
+  function drawWarden(ctx, r, t, v) { layered(ctx, L_WARDEN, r, t, v, false); }
   function drawSnail(ctx, r, t, v) { layered(ctx, L_SNAIL, r, t, v, false); }
   function drawWave(ctx, r, t, v) { layered(ctx, L_WAVE, r, t, v, false); }
   function drawRoller(ctx, r, t, v) { layered(ctx, L_ROLLER, r, t, v, false); }
@@ -1461,6 +1583,7 @@
     stormSmith: drawStormSmith,
     aeryx: drawAeryx,
     wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
+    magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -1474,11 +1597,13 @@
     demon: L_DEMON, sparkImp: L_SPARK_IMP, stormHarpy: L_STORM_HARPY, shaman: L_SHAMAN, stormGolem: L_STORM_GOLEM,
     thunderCloud: L_THUNDER_CLOUD,
     wisp: L_WISP, snail: L_SNAIL, wave: L_WAVE, roller: L_ROLLER, jelly: L_JELLY, rootling: L_ROOTLING, worm: L_WORM, // 0.6 T3
+    magmaGolem: L_MAGMAGOLEM, warden: L_WARDEN,
   };
   const SPRITE_MAX = 160;
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
   const spriteRows = new Map();      // def.visual → Map(Schlüssel → Canvas)
   let spriteCount = 0;
+  const stats = { builds: 0 }; // Zähler für Messungen/Tests: wie oft ein Formen-Bild gebacken wurde (nur lesen)
   let scratch = null, scratchCtx = null; // Arbeitsfläche zum Zuschneiden (nur beim Aufbau, nie je Bild)
 
   function phaseOf(L, t) {
@@ -1540,6 +1665,7 @@
     }
     if (!row) spriteRows.set(v, (row = new Map()));
     c = buildSprite(L, r, v, L.phases ? (phase * L.phases.period) / L.phases.count : 0);
+    stats.builds++;
     row.set(key, c);
     spriteCount++;
     return c;
@@ -2052,7 +2178,7 @@
   }
 
   G.enemyVisuals = Object.freeze({
-    SHAPES, drawDetail, drawShape, prewarm, clearSprites, draw, drawDying, beginFrame, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    SHAPES, stats, drawDetail, drawShape, prewarm, clearSprites, draw, drawDying, beginFrame, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
     zap, strokeZap, // Blitzpfade (auch für Stromwände in worldHazards)
   });
 })();

@@ -1629,6 +1629,12 @@ Ergebnis, Gegnerliste mit Werten, Bot- und Leistungswerte, Bildpfade, Namensvors
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
 
+### Etappe T3 Teil 1 – gebaut (929e957, 20.12.2026), Leistung offen
+Befund Berater (b1-/b4-Kontaktbogen): B1-Gegner magenta/violett auf violettem Basalt → heben sich kaum ab; Lavagolem = „Kiste mit Griffen“,
+Flammengeist = violetter Tropfen ohne Feuer. B4 im Gewimmel (Ebene 36): ~10 Ansturm-Warnstreifen der Donnerbullen gleichzeitig →
+Warnungs-Spaghetti, Muss wie bei Sirenen-Kegeln (Obergrenze). Funkenkette/Wolkenreiter gut, Kettenmagier zu dunkel. Nachbesserung als
+Anhang an die laufende VS-Code-Sitzung (nach der Leistungsmessung), Namen + Mischebenen 8–9 nach dem Spieltest.
+
 ## Prompt Etappe T2 Teil 4b – Messung nachholen + Aufräumen
 
 ```

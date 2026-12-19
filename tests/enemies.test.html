@@ -1526,20 +1526,32 @@
       });
     });
 
-    test('T3: höchstens 2 Sirenen-Sogkegel gleichzeitig (Lesbarkeit im Gewimmel)', () => {
-      const env = withHazards(makeWorld('warrior', true));
-      const p = env.player;
-      const a = G.enemies.siren.abilities.find((x) => x.type === 'vortex');
-      for (let i = 0; i < 10; i++) env.sys.spawnEnemy('siren', p.x + Math.cos(i * 0.63) * 250, p.y + Math.sin(i * 0.63) * 250, S1);
-      let peak = 0, seen = 0;
-      runH(env, 20, () => {
-        let n = 0;
-        for (const e of env.sys.enemies) if (e.alive && e.action === a && (e.state === 'windup' || e.state === 'channel')) n++;
-        peak = Math.max(peak, n); if (n) seen++;
-      });
-      assert(seen > 0, 'Sog nie benutzt');
-      assert(peak <= a.maxActive, 'gleichzeitig ' + peak);
-      return 'Spitze ' + peak;
+
+    test('T3: Warn-Obergrenzen je Art (Kegel, Ansturm, Reihe, Netz, Strahl, Stromlinie) – ein Baustein für alle Gegner', () => {
+      const caps = G.groundZoneData.warnCaps;
+      const kindOf = (a) => a.type === 'charge' ? 'charge' : a.type === 'vortex' && a.cone ? 'cone'
+        : a.type === 'zone' && ['row', 'web', 'beam'].includes(a.layout) ? a.layout : a.type === 'link' ? 'link' : null;
+      const groups = { charge: ['thunderBull', 'lavaGolem', 'deepStrangler'], cone: ['siren'], row: ['flameWisp', 'stoneSlinger'],
+        web: ['fireSpider'], beam: ['chainMage'], link: ['sparkChain'] };
+      const out = [];
+      for (const [kind, ids] of Object.entries(groups)) {
+        assert(caps[kind] > 0, 'keine Obergrenze für ' + kind);
+        const env = withHazards(makeWorld('warrior', true));
+        const p = env.player;
+        for (let i = 0; i < 12; i++) env.sys.spawnEnemy(ids[i % ids.length], p.x + Math.cos(i * 0.52) * 300, p.y + Math.sin(i * 0.52) * 300, S1);
+        let peak = 0, seen = 0;
+        runH(env, 20, () => {
+          let n = 0;
+          for (const e of env.sys.enemies) if (e.alive && e.action && ['windup', 'channel', 'charge'].includes(e.state) && kindOf(e.action) === kind) n++;
+          n += env.sys.zones.warnGroups(kind);
+          if (kind === 'link') n += env.hz.walls.active.length;
+          peak = Math.max(peak, n); if (n) seen++;
+        });
+        assert(seen > 0, kind + ': nie benutzt');
+        assert(peak <= caps[kind], kind + ': gleichzeitig ' + peak + ' > ' + caps[kind]);
+        out.push(kind + ' ' + peak + '/' + caps[kind]);
+      }
+      return out.join(', ');
     });
 
     const passed = results.filter((r) => r.ok).length;

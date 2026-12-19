@@ -32,6 +32,10 @@
       foam:  { fill: '#1f4a5a', rim: '#8fd8e8', core: '#e0fff8', alpha: 0.5 },  // Strömung/Schaum (B2)
     },
     root: { maxDuration: 1.2, guard: 1.6 },
+    // Warn-Obergrenzen je Art (Lesbarkeit im Gewimmel): höchstens so viele Warnungen der Art gleichzeitig, über alle Gegnertypen.
+    // cone = Sog-Kegel (Sirene), charge = Ansturm-Streifen (Donnerbulle, Lavagolem, Walze des Tiefseeschlingers), row = Reihen
+    // (Funkenreihe, Steinschleuderer-Linie), web = Glutnetz, beam = Kettenstrahl, link = Stromlinien (Funkenkette). Logik: enemyAI capped().
+    warnCaps: { cone: 2, charge: 3, row: 3, web: 2, beam: 2, link: 3 },
     cover: {
       max: 6, playerGap: 70, enemyGap: 6,
       blocks: {

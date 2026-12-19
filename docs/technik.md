@@ -134,6 +134,11 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     `hazards.wall`), `blink mode 'side'`, `vortex cone`, `charge pushSide/endBlast`; Tempo-Aura `def.aura`.
   - Gräben: `enemySystem._keepOffTrench` setzt Gegner, die in einem Takt über einen Graben geschoben würden, auf die letzte freie Stelle
     zurück (außer Sprung/Blinzeln, `e.jumped`); `G.obstacles.crossesTrench`.
+  - **Warn-Obergrenzen** (ein Baustein): `G.groundZoneData.warnCaps` je Art (cone, charge, row, web, beam, link); `enemyAI.capped()`
+    zählt alle Gegner jeder Art in windup/channel/charge plus laufende Zonen-Gruppen (`zones.warnGroups`) bzw. Stromlinien. Neue
+    Linien-/Kegel-Aktion → Art in `warnKind()` eintragen und Obergrenze in warnCaps setzen (Test `enemies`).
+  - Aussehen B1–B4: visual `rim` (helle Kontur), `core` (Glutkern gelbweiß, kein Warn-Orange), `crack`, `plate`; Formen magmaGolem, warden.
+    `G.enemyVisuals.stats.builds` zählt gebackene Formen-Bilder (Messung: 0× im ersten Bild/Kampf).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

@@ -170,7 +170,7 @@
       case 'melee': return dist <= a.range + e.radius + p.radius;
       case 'shoot': return dist <= a.range && canSee(e, p); // Geschosse prallen an Hindernissen ab: nur mit Sichtlinie
       case 'explode': return dist <= a.triggerRange + e.radius + p.radius;
-      case 'charge': return a.minRange === undefined || (dist >= a.minRange && dist <= a.maxRange);
+      case 'charge': return (a.minRange === undefined || (dist >= a.minRange && dist <= a.maxRange)) && !capped(e, a, sys);
       case 'blink':
         if (a.mode === 'away' || a.mode === 'side') return dist <= a.maxDist;
         return dist >= a.minDist;
@@ -178,16 +178,16 @@
       case 'groundStrike':
       case 'strikeLine': return dist <= a.range && !!sys.hazards && !sys.hazards.busy(a.strike.count * (a.lines || 1));
       case 'tornado': return dist <= a.range && !!sys.hazards && sys.hazards.canAddTornados(a.count || 1);
-      case 'vortex': return dist <= a.pullRadius && !!sys.hazards && (!a.maxActive || sameActive(e, a, sys) < a.maxActive);
+      case 'vortex': return dist <= a.pullRadius && !!sys.hazards && !capped(e, a, sys);
       case 'rods': return dist <= a.range && !!sys.hazards && sys.countMinions(e.serial) === 0 && sys.hazards.wallsOf(e.serial) === 0;
       case 'mapPattern': return !!sys.hazards && !sys.hazards.patternBusy(); // ein kartenweites Muster gleichzeitig
       // 0.6 T3 (Turm-Gegner): Bodenzonen N1, Sprung, Deckungsblock, Schale, Blasenschild, Stromlinie
-      case 'zone': return !!sys.zones && dist <= a.range && sys.zones.active.length + zoneCount(a) <= sys.zones.max && (!a.sight || canSee(e, p));
+      case 'zone': return !!sys.zones && dist <= a.range && sys.zones.active.length + zoneCount(a) <= sys.zones.max && (!a.sight || canSee(e, p)) && !capped(e, a, sys);
       case 'leap': return dist >= (a.minRange || 0) && dist <= a.range;
       case 'cover': return !!sys.canPlaceCover && sys.canPlaceCover() && dist <= (a.range || 600);
       case 'shell': return dist <= a.range && e.hp < e.maxHp * (a.below || 1);
       case 'bubble': return !!sys.enemies && bubbleTargets(e, a, sys, false) > 0;
-      case 'link': return !!sys.hazards && sys.hazards.wallsOf(e.serial) === 0 && !!linkPartner(e, a, sys);
+      case 'link': return !!sys.hazards && sys.hazards.wallsOf(e.serial) === 0 && !capped(e, a, sys) && !!linkPartner(e, a, sys);
       default: // nova, slam, spiral, barrage (Salven nur mit Sichtlinie beim Start)
         return dist <= (a.range || 600) && (!(a.type === 'barrage' || a.type === 'spiral') || canSee(e, p));
     }
@@ -235,20 +235,45 @@
     }
   }
 
-  // ---------- Bausteine der Turm-Gegner (0.6 T3) ----------
-
-  // Anzahl Zonen einer Aktion 'zone' (für die Obergrenze vorab)
-  // Wie viele andere Gegner gerade dieselbe Aktion vorbereiten/ausführen (Lesbarkeit: z. B. höchstens 2 Sog-Kegel gleichzeitig, a.maxActive)
-  function sameActive(self, a, sys) {
-    const list = sys.enemies;
-    let n = 0;
-    for (let i = 0; i < list.length; i++) {
-      const o = list[i];
-      if (o !== self && o.alive && o.action === a && (o.state === 'windup' || o.state === 'channel')) n++;
+  // ---------- Warn-Obergrenzen (Lesbarkeit im Gewimmel, 0.6 T3) ----------
+  // Ein Baustein für alle Linien-/Kegel-Warnungen: Art der Warnung aus der Aktion, Obergrenze je Art aus G.groundZoneData.warnCaps.
+  // Gezählt werden alle Gegner (jeder Typ), die eine Aktion derselben Art gerade vorbereiten/ausführen, dazu laufende Zonen-Warnungen
+  // (je Gegner eine Gruppe) bzw. Stromlinien. Ist die Art voll, startet kein weiterer Gegner sie (er läuft normal weiter).
+  function warnKind(a) {
+    switch (a.type) {
+      case 'charge': return 'charge';
+      case 'vortex': return a.cone ? 'cone' : null;
+      case 'zone': return a.layout === 'row' || a.layout === 'web' || a.layout === 'beam' ? a.layout : null;
+      case 'link': return 'link';
+      default: return null;
     }
-    return n;
   }
 
+  // Bosse/Mini-Bosse werden nie gesperrt (ihre Muster sind eigene Mechanik), zählen aber für normale Gegner mit.
+  function bossLike(d) {
+    return d.category === 'boss' || d.category === 'miniboss';
+  }
+
+  function capped(e, a, sys) {
+    const kind = warnKind(a);
+    const caps = G.groundZoneData.warnCaps;
+    if (!kind || !caps[kind] || bossLike(e.def)) return false;
+    let n = 0;
+    const list = sys.enemies;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o === e || !o.alive || !o.action) continue;
+      if ((o.state === 'windup' || o.state === 'channel' || o.state === 'charge') && warnKind(o.action) === kind) n++;
+    }
+    if (a.type === 'zone' && sys.zones) n += sys.zones.warnGroups(kind);
+    if (kind === 'link' && sys.hazards) { // nur Stromlinien normaler Gegner (nicht die Stabringe der Bosse, Aktion rods)
+      const w = sys.hazards.walls.active;
+      for (let i = 0; i < w.length; i++) if (w[i].a && w[i].a.def && !w[i].a.def.prop && !bossLike(w[i].a.def)) n++;
+    }
+    return n >= caps[kind];
+  }
+
+  // Anzahl Zonen einer Aktion 'zone' (für die Obergrenze vorab)
   function zoneCount(a) {
     const n = a.count || 1;
     return a.layout === 'beam' && a.bounce ? 2 : n;
@@ -273,7 +298,7 @@
         const cy = a.rowAt === 'self' ? e.y + dy * (e.radius + gap * (n + 1) / 2) : p.y;
         for (let k = 0; k < n; k++) {
           const o = (k - (n - 1) / 2) * gap;
-          Z.add(tpl, cx + dx * o, cy + dy * o, 0, 0, dmg, e.serial);
+          Z.add(tpl, cx + dx * o, cy + dy * o, 0, 0, dmg, e.serial, a.layout);
         }
         break;
       }
@@ -284,7 +309,7 @@
           const ang = rot + (Math.PI * k) / n;
           const c = Math.cos(ang) * h;
           const s = Math.sin(ang) * h;
-          Z.add(tpl, p.x - c, p.y - s, p.x + c, p.y + s, dmg, e.serial);
+          Z.add(tpl, p.x - c, p.y - s, p.x + c, p.y + s, dmg, e.serial, a.layout);
         }
         break;
       }
@@ -293,10 +318,10 @@
         const y0 = e.y + dy * e.radius;
         const x1 = x0 + dx * tpl.length;
         const y1 = y0 + dy * tpl.length;
-        Z.add(tpl, x0, y0, x1, y1, dmg, e.serial);
+        Z.add(tpl, x0, y0, x1, y1, dmg, e.serial, a.layout);
         if (a.bounce) {
           const ang = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * a.bounce.angle * DEG;
-          Z.add(tpl, x1, y1, x1 + Math.cos(ang) * a.bounce.length, y1 + Math.sin(ang) * a.bounce.length, dmg, e.serial);
+          Z.add(tpl, x1, y1, x1 + Math.cos(ang) * a.bounce.length, y1 + Math.sin(ang) * a.bounce.length, dmg, e.serial, a.layout);
         }
         break;
       }
@@ -310,7 +335,7 @@
             tx += Math.cos(ang) * r;
             ty += Math.sin(ang) * r;
           }
-          Z.add(tpl, tx, ty, tx, ty, dmg, e.serial);
+          Z.add(tpl, tx, ty, tx, ty, dmg, e.serial, a.layout);
         }
       }
     }
