@@ -609,6 +609,111 @@
       return this.segment(x0, y0, x1, y1, 0, SHOT) >= 1;
     }
 
+    // ---------- Erreichbarkeit (0.6 T3 Teil 3, ein Baustein für Eiswand-Prüfung und Wege-Sicherung der Gegner) ----------
+    // Flutfüllung über ein Raster (Zelle cs px) ab (x, y) für einen Körper mit Radius r (feste Hindernisse UND Gräben sperren).
+    // need > 0: bricht ab, sobald so viele Zellen erreicht sind (gibt die Zahl zurück; die Karte gilt danach nicht).
+    // need = 0: ganze zusammenhängende Fläche; bleibt als Karte für reachHas/reachNearest gültig (reachVersion = version).
+    // Nur bei Ereignissen bzw. höchstens alle groundZoneData.reach.every s (enemySystem) – nie je Bild. Ohne Allokation nach dem
+    // ersten Aufruf (Raster wächst nur mit größeren Räumen).
+    reachFill(x, y, r, cs, need) {
+      if (!this.active) return 0;
+      const cols = Math.ceil(this.width / cs);
+      const rows = Math.ceil(this.height / cs);
+      const n = cols * rows;
+      if (!this._rGrid || this._rGrid.length < n) {
+        this._rGrid = new Uint8Array(n);
+        this._rQueue = new Int32Array(n);
+      }
+      const seen = this._rGrid;
+      const queue = this._rQueue;
+      seen.fill(0, 0, n);
+      this._rCols = cols;
+      this._rRows = rows;
+      this._rCs = cs;
+      this.reachVersion = -1;
+      const c0 = Math.max(0, Math.min(cols - 1, Math.floor(x / cs)));
+      const r0 = Math.max(0, Math.min(rows - 1, Math.floor(y / cs)));
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = r0 * cols + c0;
+      seen[r0 * cols + c0] = 2; // 2 = erreichbar und frei, 1 = besucht, aber gesperrt
+      while (head < tail) {
+        const cell = queue[head++];
+        if (need > 0 && head >= need) return head;
+        const cc = cell % cols;
+        const rr = (cell - cc) / cols;
+        for (let k = 0; k < 4; k++) {
+          const nc = cc + (k === 0 ? 1 : k === 1 ? -1 : 0);
+          const nr = rr + (k === 2 ? 1 : k === 3 ? -1 : 0);
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+          const id = nr * cols + nc;
+          if (seen[id]) continue;
+          if (this.overlaps((nc + 0.5) * cs, (nr + 0.5) * cs, r)) {
+            seen[id] = 1;
+            continue;
+          }
+          seen[id] = 2;
+          queue[tail++] = id;
+        }
+      }
+      this._rCount = tail;
+      if (need === 0) this.reachVersion = this.version;
+      return tail;
+    }
+
+    // Gilt die Karte noch (seit der letzten vollen Füllung kein Gelände geändert)?
+    reachValid() {
+      return this.active && this.reachVersion === this.version;
+    }
+
+    // Liegt (x, y) auf der erreichbaren Fläche der letzten vollen Füllung? Toleranz: eine Zelle ringsum (Körper an einer Kante).
+    reachHas(x, y) {
+      if (!this.reachValid()) return true; // ohne gültige Karte nie etwas versetzen
+      const cs = this._rCs;
+      const c = Math.floor(x / cs);
+      const r = Math.floor(y / cs);
+      for (let dr = -1; dr <= 1; dr++) {
+        const nr = r + dr;
+        if (nr < 0 || nr >= this._rRows) continue;
+        for (let dc = -1; dc <= 1; dc++) {
+          const nc = c + dc;
+          if (nc >= 0 && nc < this._rCols && this._rGrid[nr * this._rCols + nc] === 2) return true;
+        }
+      }
+      return false;
+    }
+
+    // Nächster freier Punkt der erreichbaren Fläche zu (x, y) für Radius r, mit Abstand zu (gx, gy) zwischen minGap und maxGap
+    // (maxGap 0 = egal); sight: nur Zellen mit freier Sichtlinie zu (gx, gy) und ≥ edge px vom Raumrand. Schreibt in out { x, y };
+    // false, wenn nichts passt. Nur beim Versetzen/Erzeugen (Ereignis).
+    reachNearest(x, y, r, gx, gy, minGap, maxGap, sight, edge, out) {
+      if (!this.reachValid()) return false;
+      const cs = this._rCs;
+      const cols = this._rCols;
+      const q = this._rQueue;
+      let best = Infinity;
+      const lo = minGap * minGap;
+      const hi = maxGap > 0 ? maxGap * maxGap : Infinity;
+      const m = edge || 0;
+      for (let i = 0; i < this._rCount; i++) {
+        const cell = q[i];
+        const cc = cell % cols;
+        const cx = (cc + 0.5) * cs;
+        const cy = ((cell - cc) / cols + 0.5) * cs;
+        if (cx < m || cy < m || cx > this.width - m || cy > this.height - m) continue;
+        const d2 = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+        if (d2 >= best) continue;
+        const g2 = (cx - gx) * (cx - gx) + (cy - gy) * (cy - gy);
+        if (g2 < lo || g2 > hi) continue;
+        if (this.overlaps(cx, cy, r)) continue;
+        if (sight && !this.sight(cx, cy, gx, gy)) continue;
+        best = d2;
+        out.x = cx;
+        out.y = cy;
+      }
+      return best < Infinity;
+    }
+
     // Strecke p0 + u·d (Kreis mit Radius r) gegen Polygon k: Start innen oder näher als r = 0; sonst je Kante Kapsel
     // (zwei Endkreise + zwei um r verschobene Kantenstrecken). limit: nur Treffer davor zählen.
     _hitPoly(k, x0, y0, dx, dy, r, limit) {

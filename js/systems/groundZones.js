@@ -11,6 +11,9 @@
 
   const CIRCLE = 0;
   const LINE = 1;
+  const SPIN = 1;  // N6 (T3 Teil 3): Linie dreht sich um ihren Anfang (Drehstrahl)
+  const BOOM = 2;  // N6: Klinge fliegt die Bahn hin und zurück (Bumerang)
+  const DEG = Math.PI / 180;
 
   class GroundZones {
     constructor(sys) {
@@ -21,6 +24,8 @@
         shape: CIRCLE, x: 0, y: 0, x2: 0, y2: 0, r: 0, warn: 0, active: 0, fade: 0, time: 0,
         dps: 0, hit: 0, hitEvery: 0.5, hitTimer: 0, effect: null, look: null, owner: 0, fired: false, cap: null,
         tpl: null, r0: 0, growTo: 0, growTime: 0, driftSpeed: 0, driftTurn: 0, dirX: 0, dirY: 0, // T3 Teil 2: wachsend/wandernd (B7)
+        motion: 0, len: 0, ang: 0, spinW: 0, bx: 0, by: 0, ownerBound: false, // T3 Teil 3: N6 Drehstrahl/Bumerang
+        trigger: 0, trigDelay: 0, trigT: -1, mineR: 0, // T3 Teil 3: Mine (liegt scharf, löst bei Nähe aus)
       }), 8, D.max);
       this.dropped = 0; // Zähler (Test/Mess-Bot): Zonen, die wegen der Obergrenze entfallen sind
       this._pt = { x: 0, y: 0 };
@@ -71,6 +76,8 @@
     add(tpl, x, y, x2, y2, damage, owner, cap) {
       const D = G.groundZoneData.zones;
       if (owner && this.countOwner(owner) >= (tpl.perOwner || D.perOwner)) return null;
+      const pl = this.sys.player;
+      if (tpl.minGap && pl && (pl.x - x) * (pl.x - x) + (pl.y - y) * (pl.y - y) < tpl.minGap * tpl.minGap) return null; // Mine nie am Spieler
       if (tpl.maxActive && this.countTpl(tpl) >= tpl.maxActive) { // je Vorlage gedeckelt (Lachen/Wolken füllen nie den gemeinsamen Pool)
         this.dropped++;
         return null;
@@ -112,6 +119,20 @@
       z.driftTurn = tpl.drift ? tpl.drift.turn || 0 : 0;
       z.dirX = 0;
       z.dirY = 0;
+      // N6 (T3 Teil 3): motion { kind: 'spin', speed (°/s), dir (±1) } | { kind: 'boomerang' } – nur Linien; ownerBound: endet mit dem Gegner
+      const mo = tpl.motion;
+      z.motion = mo && z.shape === LINE ? (mo.kind === 'spin' ? SPIN : BOOM) : 0;
+      z.len = Math.sqrt((z.x2 - z.x) * (z.x2 - z.x) + (z.y2 - z.y) * (z.y2 - z.y)) || 1;
+      z.ang = Math.atan2(z.y2 - z.y, z.x2 - z.x);
+      z.spinW = z.motion === SPIN ? mo.speed * DEG * (mo.dir || 1) : 0;
+      z.bx = z.x;
+      z.by = z.y;
+      z.ownerBound = !!tpl.ownerBound;
+      // Mine: trigger { radius, delay } – nach der Warnung (scharf) liegt sie bis zum Ende von active; Nähe → nach delay Explosion (r)
+      z.trigger = tpl.trigger ? tpl.trigger.radius : 0;
+      z.trigDelay = tpl.trigger ? tpl.trigger.delay || 0 : 0;
+      z.trigT = -1;
+      z.mineR = tpl.trigger ? tpl.trigger.body || 12 : 0;
       if (z.driftSpeed > 0) {
         const p = this.sys.player;
         const dx = p ? p.x - z.x : 1;
@@ -125,6 +146,22 @@
 
     clear() {
       this.pool.releaseAll();
+    }
+
+    // Drehsinn eines Drehstrahls nach dem Ablegen setzen (enemyAI: dreht zum Spieler hin, Start daneben)
+    setSpin(z, dir) {
+      if (z && z.motion === SPIN) z.spinW = Math.abs(z.spinW) * (dir < 0 ? -1 : 1);
+    }
+
+    // Zonen mit ownerBound eines Gegners beenden (Gegner gestorben): Warnungen weg, aktive verblassen sofort
+    endOwner(owner) {
+      const l = this.pool.active;
+      for (let i = l.length - 1; i >= 0; i--) {
+        const z = l[i];
+        if (z.owner !== owner || !z.ownerBound) continue;
+        if (z.time < z.warn) this.pool.releaseAt(i);
+        else if (z.time < z.warn + z.active) z.time = z.warn + z.active;
+      }
     }
 
     // Noch nicht ausgelöste Zonen eines Gegners entfernen (Kristall zerstört, bevor er platzt). Gibt die Anzahl zurück.
@@ -158,6 +195,10 @@
 
     // Liegt (px, py) mit Radius pr in der Zone? (Spieler: Trefferrand hitEdge)
     contains(z, px, py, pr) {
+      if (z.motion === BOOM && z.time >= z.warn) { // Bumerang: nur die Klinge trifft
+        const r = z.r + pr;
+        return (px - z.bx) * (px - z.bx) + (py - z.by) * (py - z.by) <= r * r;
+      }
       const pt = this._nearest(z, px, py);
       const reach = z.r + pr;
       return (px - pt.x) * (px - pt.x) + (py - pt.y) * (py - pt.y) <= reach * reach;
@@ -176,6 +217,28 @@
         if (z.time < z.warn || z.time >= z.warn + z.active) continue;
         if (z.growTo > z.r0) z.r = z.r0 + (z.growTo - z.r0) * Math.min(1, (z.time - z.warn) / (z.growTime || 1));
         if (z.driftSpeed > 0) this._drift(z, dt);
+        if (z.motion === SPIN) {
+          z.ang += z.spinW * dt;
+          z.x2 = z.x + Math.cos(z.ang) * z.len;
+          z.y2 = z.y + Math.sin(z.ang) * z.len;
+        } else if (z.motion === BOOM) {
+          const u = Math.min(1, (z.time - z.warn) / (z.active || 1));
+          const f = u < 0.5 ? u * 2 : 2 - u * 2;
+          z.bx = z.x + (z.x2 - z.x) * f;
+          z.by = z.y + (z.y2 - z.y) * f;
+        }
+        if (z.trigger > 0) { // Mine: liegt scharf; Spieler/Verbündeter in trigger px → nach trigDelay Explosion im Radius r, dann verblassen
+          if (z.trigT < 0 && this._near(z, z.trigger)) z.trigT = z.trigDelay;
+          if (z.trigT >= 0) {
+            z.trigT -= dt;
+            if (z.trigT <= 0) {
+              this._strike(z, z.hit, edge);
+              z.time = z.warn + z.active;
+              z.trigT = -2; // ausgelöst (Explosion wird gezeichnet)
+            }
+          }
+          continue;
+        }
         // aktiv: einmaliger Treffer beim Aktivwerden (hit, Fessel) und/oder Schaden über Zeit (dps).
         // Spieler und Verbündete werden je für sich mit contains geprüft (auch entlang ganzer Linien).
         if (!z.fired) {
@@ -208,6 +271,20 @@
       z.y = Math.max(z.r, Math.min(W.height - z.r, z.y + z.dirY * z.driftSpeed * dt));
       z.x2 = z.x;
       z.y2 = z.y;
+    }
+
+    // Spieler oder Verbündeter näher als d an der Zonenmitte? (Mine)
+    _near(z, d) {
+      const p = this.sys.player;
+      if (p && !p.dead && (p.x - z.x) * (p.x - z.x) + (p.y - z.y) * (p.y - z.y) <= (d + p.radius) * (d + p.radius)) return true;
+      const al = this.sys.allies;
+      if (!al) return false;
+      const list = al.active;
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        if ((s.x - z.x) * (s.x - z.x) + (s.y - z.y) * (s.y - z.y) <= (d + s.radius) * (d + s.radius)) return true;
+      }
+      return false;
     }
 
     // Treffer einer Zone an Spieler und Verbündeten in der Fläche → true, wenn jemand getroffen wurde. Reine Fessel (amount 0)
@@ -247,6 +324,8 @@
         if (k <= 0) continue;
         const L = z.look;
         const a = L.alpha * k;
+        if (z.trigger > 0) { this._drawMine(ctx, z, t, a, kit); continue; }
+        if (z.motion === BOOM) { this._drawBlade(ctx, z, t, a, kit); continue; }
         if (z.shape === CIRCLE) {
           ctx.fillStyle = kit.rgba(L.fill, a);
           ctx.beginPath();
@@ -304,23 +383,121 @@
       }
     }
 
+    // Mine (T3 Teil 3): liegend = kleiner Körper + blinkende Lampe + dünner Auslöserring; ausgelöst = Explosionsblitz im Radius r
+    _drawMine(ctx, z, t, a, kit) {
+      const L = z.look;
+      if (z.trigT === -2) { // explodiert: kurzer Blitz, verblasst
+        const f = Math.max(0, 1 - (t - z.active) / z.fade);
+        ctx.fillStyle = kit.rgba(L.core, 0.5 * f);
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.r * (1 + 0.15 * (1 - f)), 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+      if (t >= z.active) return;
+      ctx.strokeStyle = kit.rgba(L.rim, 0.35);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.trigger, 0, Math.PI * 2);
+      ctx.stroke();
+      const mr = z.mineR * (L.size || 1);
+      ctx.fillStyle = kit.rgba(L.fill, Math.min(1, a + 0.1));
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, mr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = kit.rgba(L.rim, Math.min(1, a + 0.1));
+      ctx.stroke();
+      const blink = (t * 2.5) % 1 < 0.5 ? 1 : 0.35; // 1,25 Hz, kleine Lampe
+      ctx.fillStyle = kit.rgba(L.core, blink);
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, 2.6 + 1.4 * blink, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bumerang-Klinge (T3 Teil 3): Bahn schwach, Sägeblatt mit Zähnen dreht sich
+    _drawBlade(ctx, z, t, a, kit) {
+      const L = z.look;
+      if (t >= z.active) return;
+      ctx.strokeStyle = kit.rgba(L.rim, 0.18);
+      ctx.lineWidth = z.r * 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(z.x, z.y);
+      ctx.lineTo(z.x2, z.y2);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      const rot = t * 14;
+      const n = 10;
+      ctx.fillStyle = kit.rgba(L.fill, Math.min(1, a + 0.1));
+      ctx.beginPath();
+      for (let k = 0; k < n * 2; k++) {
+        const an = rot + (Math.PI * k) / n;
+        const rr = k % 2 ? z.r * 0.78 : z.r;
+        if (k === 0) ctx.moveTo(z.bx + Math.cos(an) * rr, z.by + Math.sin(an) * rr);
+        else ctx.lineTo(z.bx + Math.cos(an) * rr, z.by + Math.sin(an) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+      if (L.shade) { // dunkler Schattenring unter der hellen Kante (Gefahr-Säge ≠ Deko-Zahnrad)
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = kit.rgba(L.shade, Math.min(1, a + 0.2));
+        ctx.stroke();
+      }
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = kit.rgba(L.rim, Math.min(1, a + 0.2));
+      ctx.stroke();
+      ctx.fillStyle = kit.rgba(L.core, a);
+      ctx.beginPath();
+      ctx.arc(z.bx, z.by, z.r * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Vorwarnungen in der gemeinsamen Warnform (über Lava mit dunkler Unterlage – drawKit kümmert sich darum)
     renderWarn(ctx, dense, time) {
       const list = this.pool.active;
       const kit = G.drawKit;
       for (let i = 0; i < list.length; i++) {
         const z = list[i];
+        if (z.trigger > 0 && z.trigT >= 0 && z.trigDelay > 0) { // Mine ausgelöst: Explosionsradius in der Warnform
+          kit.warnCircle(ctx, z.x, z.y, z.r, 1 - z.trigT / z.trigDelay, time, dense);
+          continue;
+        }
         if (z.time >= z.warn) continue;
         const progress = z.time / z.warn;
-        if (z.shape === CIRCLE) kit.warnCircle(ctx, z.x, z.y, z.r, progress, time, dense);
+        if (z.trigger > 0) kit.warnCircle(ctx, z.x, z.y, z.mineR + 4, progress, time, dense); // scharf-Warnung (klein)
+        else if (z.shape === CIRCLE) kit.warnCircle(ctx, z.x, z.y, z.r, progress, time, dense);
         else {
           const dx = z.x2 - z.x;
           const dy = z.y2 - z.y;
           kit.warnRect(ctx, z.x, z.y, Math.atan2(dy, dx), Math.sqrt(dx * dx + dy * dy), z.r, progress, time, dense);
+          if (z.motion === SPIN) this._spinArrow(ctx, z); // Drehsinn anzeigen
         }
       }
     }
   }
+
+  // Drehpfeil an der Spitze eines Drehstrahls (Warnung): kurzer Bogen in Drehrichtung mit Pfeilspitze, dunkle Kontur + heller Kern
+  GroundZones.prototype._spinArrow = function (ctx, z) {
+    const s = z.spinW < 0 ? -1 : 1;
+    const R = z.len * 0.85;
+    const a0 = z.ang;
+    const a1 = z.ang + s * 0.32;
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass ? '#fff1e0' : '#2a0806';
+      ctx.lineWidth = pass ? 2 : 4.5;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, R, Math.min(a0, a1), Math.max(a0, a1));
+      const hx = z.x + Math.cos(a1) * R;
+      const hy = z.y + Math.sin(a1) * R;
+      const tx = -Math.sin(a1) * s;
+      const ty = Math.cos(a1) * s;
+      ctx.moveTo(hx - tx * 10 + Math.cos(a1) * 6, hy - ty * 10 + Math.sin(a1) * 6);
+      ctx.lineTo(hx, hy);
+      ctx.lineTo(hx - tx * 10 - Math.cos(a1) * 6, hy - ty * 10 - Math.sin(a1) * 6);
+      ctx.stroke();
+    }
+  };
 
   // Neue Hindernis-Definition eines Deckungsblocks (Vorlage aus groundZoneData.cover.blocks[id]) – für enemySystem.coverDefs und das
   // Vorwärmen der Bilder beim Raumbau (roomPainter: gleiche Form-Signatur → kein Neubacken im Kampf). Nur beim Aufbau, nie je Takt.

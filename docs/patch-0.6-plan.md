@@ -1813,3 +1813,79 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 Nutzer: „Ja, alles freigeben“. Alle 10 Steckbriefe in docs/turm-bosse-ideen.md (Runde 2 + 3, Abschnitt „Freigabe Nutzer“). Zerrovax → Vorgrath.
 Für den T4-A-Prompt (Punkt 0): turm.md 6e/6k anpassen (Name Vorgrath überall, T4 in 5 Teilen A = B1+B3+B4, B = B2+B6+B7, C = B5+B8,
 D = B9, E = B10), Bausteine N8–N12 aus Runde 3 in turm.md übernehmen. Offene art-director/balance-Punkte aus Runde 3 im jeweiligen Teil.
+
+## T3 Teil 2 abgeschlossen (3595eb8 + de4202d, 20.12.2026)
+Nutzer: „das passt schon so“ (kein eigener Spieltest 1–70 vor Teil 3; Mischebenen 8–9 bleiben). Offener Bot-Fund (Zeitlimit 600 s in
+B6/B7, Ursache unklar) → T3 Teil 3 Punkt 0.
+
+## Prompt Etappe T3 Teil 3 – eigene Gegner B8 Licht, B9 Maschinen, B10 Chaos
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/patch-0.6-plan.md „T3 Teil 2 abgeschlossen“ und „Boss-Steckbriefe freigegeben“,
+in docs/turm.md 6c (Farbregeln B8–B10), 6d (Zeilen B8–B10, Fundamente, Rollen-Bänder), in docs/turm-bosse-ideen.md nur „Freigabe Nutzer“ und
+die Kurzfassungen der Steckbriefe B8 Solvarael, B9 Ferrumgor, B10 Vorgrath (damit kein Gegner eine Boss-Signatur vorwegnimmt). Gezielt:
+js/data/groundZones.js (warnCaps), js/data/tower.js (zones), Gegner-Daten/enemyAI aus T3 Teil 1/2 (N1–N4, N7), js/entities/enemyVisuals.js.
+
+Nutzer (20.12.2026): T3 Teil 2 abgenommen („passt so“). Jetzt T3 Teil 3 = eigene Gegner für B8–B10 (Ebenen 71–100) – danach hat der
+ganze Turm eigene Gegner.
+
+0. Vorweg:
+   a) Hängende Gegner (Bot-Fund aus Teil 2: drei Ebenen in B6/B7 liefen ins Zeitlimit 600 s, Ursache unklar). Ursache suchen
+      (Bot-Protokoll der übrigen Gegner nutzen; Verdacht: feste Gegner Kristallmutter/Sporenpilz an unerreichbarer Stelle, Eiswand,
+      Gegner hinter Hindernis/Graben). Dazu eine allgemeine Sicherung für ALLE Ebenen: Ein Gegner, der > 8 s keinen Weg zum Spieler hat
+      bzw. außerhalb der erreichbaren Fläche steht, wird an die nächste freie erreichbare Stelle versetzt (feste Gegner: nie an
+      unerreichbarer Stelle erzeugen). Test: Ebene endet immer; Bot über B1–B10 ohne Zeitlimit-Treffer.
+   b) docs/turm.md nachziehen (freigegeben 20.12.): Boss 10 heißt „Vorgrath, der Chaosfürst“ (Zerrovax überall ersetzen, auch Doku/Kommentare;
+      Spieltexte nur falls schon vorhanden), T4 in 5 Teilen (A = B1+B3+B4, B = B2+B6+B7, C = B5+B8, D = B9, E = B10), Bausteine N8–N12 aus
+      turm-bosse-ideen.md Runde 3 in 6d/6e übernehmen.
+1. Fundamente N5 Geschütz-Prop (`static` mit Angriff, Sichtlinie nötig, zerstörbar) und N6 Rotation/Bumerang je EINMAL als Daten-Baustein
+   (Ferrumgor und Solvarael/Voltharr nutzen sie in T4). N4 (Schild/Frontschild) und N7 (Portal/Platztausch) aus Teil 2 wiederverwenden.
+   Neue Warnarten in warnCaps.
+2. 12 Gegner nach turm.md 6d (Rollen-Bänder, je Bereich 1 Schwarm/Beschwörer, 1 Fernkampf/Unterstützer, 1 Nahkampf/Tank):
+   - B8 Licht: Lichtwächter (Frontschild + Stoß), Himmelskrieger (Speerlinie + Schritt-Teleport – EIN Schritt; Solvaraels Lichtschritt
+     ist die 3er-Reihe), Gefallener Engel (drehender Strahl über N6, langsam, höchstens 2 gleichzeitig), Seraphkugel (Schildblase für
+     Verbündete). Farben: Gold nur als dünne Linien; Kern nie reinweiß (Warn-Innenrand #fff1e0); Silberblau ist Solvaraels Kegel – Gegner
+     anders. Schildblase klar anders als Heil-Signal.
+   - B9 Maschinen: Kampfroboter (Salve mit Laserpunkt), Geschützturm (N5, fest, 2er-Salve, zerstörbar, nie an unerreichbarer Stelle),
+     Sägewächter (Säge + Ansturm), Minendrohne (Minen; Minen zählen in eine Obergrenze, 1 s scharf-Warnung). Messing #8a7a3e, kein Kupfer;
+     Plasma #8fe8ff mit Abstand zum Verbündeten-Ring #7ad7ff.
+   - B10 Chaos: Wechselbalg (wechselt Element je Angriff, Farbwechsel kündigt an – NICHT als längs geteilte Zweifarb-Figur, das ist Vorgrath),
+     Risswandler (Platztausch über N7, Mindestabstand/Ankündigung wie Portale), Dimensionssplitter (Teilung, Gesamtzahl gedeckelt),
+     Verderbter (Tank mit eingebauter Entfesselt-Eigenschaft). Kein Gold, kein Orange außer Warnung.
+   - Eliten/Mini-Bosse bleiben geliehen. Geliehene Gegner in tower.js zones für B8–B10 ersetzen; Boss-Ebenen 80/90/100 ohne Signatur-Gegner.
+3. Aussehen mit Kontrast zum jeweiligen Boden von Anfang an (helle Kontur/Unterschatten, Silhouette zeigt Rolle), art-director beschreibt
+   jede Figur vor dem Bau.
+4. Fairness: Vorwarnung ≥ 1 s, Fluchtweg rechnerisch (auch mit Slow-Deckel), Strahl-Drehtempo am Rand erreichbar, Pool-/Warn-Obergrenzen.
+   tests/enemies.test.html erweitern (Daten, Bänder, Vorwarnzeiten, Obergrenzen, Landeplätze, Geschütz/Minen nie unerreichbar, Teilungs-Deckel).
+5. Mess-Bot 6 Klassen über Ebenen 71–100 (Profil „direkt nach Aeryx“ und Voll-MIMO) + einmal B1–B10 komplett mit Voll-MIMO (Zeitlimit-Treffer
+   = 0, siehe 0a). Vergleich mit geliehenen Gegnern. Werte nur innerhalb der Bänder, Kurve nicht (T7).
+6. Leistung B8–B10 mit 40 Gegnern + vollen Bodenzonen. Vorher fragen (League/Epic zu, Discord Leerlauf, kein Bot/keine Testseite parallel,
+   CPU-Last nennen, über ~15 % melden statt messen).
+7. Bilder nach Ausgaben/turm-t3/: b8-, b9-, b10-kontaktbogen (1:1 + 3× + Kampfszene 16:9 mit 40 Gegnern), dazu drehender Strahl, Geschütze +
+   Minen, Teilung im Gewimmel. Selbst ansehen, bevor du berichtest. Namen: redakteur schlägt gleich nach den bekannten Regeln vor
+   (kein „Geist“, keine Vorsilbe öfter als zweimal), Liste zur Entscheidung im Bericht.
+
+Tests: enemies, tower, obstacles, worlds, polish, game, i18n, patchnotes. Speicherformat bleibt 21 (speicher-waechter bestätigt).
+
+Nicht in Teil 3: eigene Bosse (T4), Eliten/Mini-Bosse (T4), Loot/Siegel/Shop (T5/T6).
+
+Team:
+- Hauptsitzung (Projektleitung): Punkt 0, Fundamente N5/N6, Gegnerlogik, Messung, Zusammenfassung, Commit.
+- daten-designer: Gegner-Datenobjekte B8–B10, Zusammenstellung je Ebene.
+- art-director: Figuren vor dem Bau, Kontaktbögen, Farbregeln B8–B10; Muss-Funde beheben.
+- boss-designer: prüft Abgrenzung zu Solvarael, Ferrumgor, Vorgrath (keine Signatur vorweggenommen). Nur Vorschläge.
+- balance-analyst: Bot-Auswertung 71–100, Strahl-/Fluchtweg-Rechnung, Teilungs- und Minen-Deckel.
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation/kein DOM im Loop), Versetz-Sicherung aus 0a.
+- speicher-waechter: bestätigt Format 21.
+- redakteur: Namen B8–B10 (Vorschläge), Vorgrath in Doku, Patchnotes wortgleich CHANGELOG.md + patchnotes.js.
+- tester: -Only enemies,tower,obstacles,worlds,polish,game,i18n,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: patch/0.6 nur über „MIMO 0.6 Test“ (--profil), nie %APPDATA%\MIMO. Test-Spielstand Platz 3 nicht überschreiben. Kein Release, kein Tag.
+
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T3 Teil 3: eigene Gegner Licht, Maschinen, Chaos; hängende Gegner",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: T4 Teil A = Pyrkarun, Torgrund, Voltharr). Bericht: Tabelle Fall → erwartet →
+Ergebnis, Ursache der hängenden Gegner, Gegnerliste mit Werten, Bot- und Leistungswerte, Bildpfade, Namensliste B8–B10, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

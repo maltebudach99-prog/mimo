@@ -1,8 +1,32 @@
-# Übergabe – Stand 19.12.2026 (0.6 Etappe T3 Teil 2 abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 20.12.2026 (0.6 Etappe T3 Teil 3 gebaut; Leistungsmessung offen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T3 Teil 3 – 20.12.2026 (Commit „0.6 Etappe T3 Teil 3: eigene Gegner Licht, Maschinen, Chaos; hängende Gegner“)
+- **Hängende Gegner (Ursache):** feste Sporenpilze entstanden am Raumrand (Spawnring an der Weltgrenze geklemmt) oder hinter
+  Hindernissen, bewegen sich nie → Fernkampf-Bot (hält 280 px) bekam sie nie in Sicht → Zeitlimit 600 s. Freie Spawns waren nie
+  unerreichbar (Diagnose über alle 39 Turmräume, `Ausgaben/turm-t3/t3g/diag-erreichbar.js`).
+  **Wege-Sicherung** für alle Ebenen (`groundZones.reach`, technik.md Abschnitt 3 „T3 Teil 3“): ohne Weg > 8 s bzw. im Endspiel
+  (≤ 3 Rest) verdeckt > 8 s → Versetzen an erreichbare freie Stelle; feste Gegner/Geschütze nur ≥ 140 px vom Rand und erreichbar.
+- 13 Gegner B8 sonne / B9 zahnrad / B10 risse (Werte und Mechanik: technik.md + `entwurf-b8-b10.md`), Bausteine N5 Geschütz
+  (`def.turret`), N6 Drehstrahl/Bumerang (Zonen-`motion`), Minen (Zonen-`trigger`), Aktionen `element`/`swap`, `def.innate`,
+  Teilung mit Deckel. Boss-Ebenen 80/90/100 ohne Signatur-Gegner (`bossSkip`). Speicherformat bleibt 21 (speicher-waechter).
+- Doku: Zerrovax → **Vorgrath** (turm.md, Kommentare, tests/obstacles); turm.md 6d/6e: T4 in 5 Teilen (A = B1+B3+B4, B = B2+B6+B7,
+  C = B5+B8, D = B9, E = B10), N8–N12 eingetragen.
+- Bot (`bot-0.6/tb3c.js`, `runt3c.ps1`; Kopien g-t3c neu, g-t3cgel = geliehene B8–B10, g-t3cv):
+  E 71–100: alle 6 Klassen 29/29 Ebenen, 0× Zeitlimit, Ø 18,6–29,0 s je Ebene (geliehen 16,6–23,7), max 46 s; Tod nur am
+  geliehenen Endboss Ebene 100. C stirbt auf 71/72 – mit geliehenen Gegnern genauso (Kurve). B1–B10 mit Magier E: 99/99, 0× Zeitlimit,
+  max 40 s, 0 Versetzungen nötig.
+- Bilder `Ausgaben/turm-t3/b8|b9|b10-kontaktbogen.png`, `b8-drehender-strahl.png`, `b9-geschuetze-und-minen.png`,
+  `b10-teilung-im-gewimmel.png` (`t3g-gen.js` → `t3g.run.js`). art-director: kein Muss; Soll umgesetzt (Minen heller/größer, Säge
+  oranger Kern + Schattenring, Scherben r 13/9).
+- Tests: 352/352 (enemies 99, tower 36, obstacles 46, worlds 42, polish 32, game 15, i18n 8, patchnotes 11, save 28, release 35).
+- **Offen:** Leistungsmessung B8–B10 (40 Gegner + volle Zonen) – erst nach Rückfrage beim Nutzer (League/Epic zu, Discord ruhig, kein
+  Bot/Test parallel, CPU-Last nennen, > 15 % nur melden). Entscheidungen des Nutzers: Namen (redakteur-Liste im Bericht),
+  boss-designer-Vorschläge (Engel als Pendel, Wechselbalg nach Abstand), Seraphkugel = einziger Fernkampf-Schwarm.
+- **Nächster Schritt:** Spieltest 71–100 durch den Nutzer, dann **T4 Teil A = Pyrkarun, Torgrund, Voltharr**.
 
 ## 0.6 Etappe T3 Teil 2 – Nachbesserung, 19.12.2026 (Commit „0.6 Etappe T3 Teil 2: Leistung, Giftfarben, Eiskristall, Namen“)
 - Leistung (CPU vorher 10–16 %, kein Bot/Test parallel; `Ausgaben/turm-t3/mess-t3f*.{js,ps1,txt}`): B5–B7 mit 40 eigenen Gegnern +

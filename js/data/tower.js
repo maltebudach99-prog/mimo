@@ -16,7 +16,7 @@
 //              roster (seit T3 Teil 1, B1–B4): eigene Gegner [{ id, from }], from = erste Ebene im Bereich (1–10), die ihn zieht
 //              mix { floors, id, weight }: in diesen Ebenen im Bereich Gewichtsfaktor auf diesen Gegner (Mischebenen)
 //              bossSkip (seit T3 Teil 2): diese Gegner fehlen auf der Boss-Ebene des Bereichs (Signatur des Bosses frei, boss-designer)
-//              B8–B10: weiter borrowed.enemies
+//              seit T3 Teil 3 haben alle 10 Bereiche eigene Gegner (borrowed nur noch Arena-Ersatz, Eliten, Mini-Boss, Boss)
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -99,13 +99,22 @@
       borrowed: { until: 'T3/T4', arena: 'forest', // Gegner eigen seit T3 Teil 2
         elites: ['voidPriest'], miniboss: 'spiderQueen', boss: 'boneKing', bossRole: 1.05, bossDamage: 1.15 } },
     { id: 'sonne', get name() { return G.t('tower.zone.sonne.name'); }, rune: '☀', color: '#a89f86', // Sonnenempore – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'crystal', enemies: ['windSpirit', 'harpy', 'stormHarpy', 'skeletonArcher', 'frostWitch'],
+      roster: [{ id: 'seraphOrb', from: 1 }, { id: 'skyLancer', from: 2 }, { id: 'fallenAngel', from: 4 }, { id: 'lightWarden', from: 6 }],
+      mix: { floors: [8, 9], id: 'lightWarden', weight: 3 },
+      bossSkip: ['fallenAngel'], // Drehstrahl bleibt Solvaraels Lichtbalken (boss-designer)
+      borrowed: { until: 'T3/T4', arena: 'crystal', // Gegner eigen seit T3 Teil 3
         elites: ['deathKnight'], miniboss: 'stormSmith', boss: 'crystalWarden', bossRole: 1.1, bossDamage: 1.15 } },
     { id: 'zahnrad', get name() { return G.t('tower.zone.zahnrad.name'); }, rune: '⚙', color: '#8a7a3e', // Zahnradsaal – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'storm', enemies: ['sparkImp', 'goblin', 'goblinArcher', 'orcBrute', 'iceGolem', 'stormGolem'],
+      roster: [{ id: 'mineDrone', from: 1 }, { id: 'battleBot', from: 2 }, { id: 'gunTurret', from: 4 }, { id: 'sawWarden', from: 6 }],
+      mix: { floors: [8, 9], id: 'sawWarden', weight: 3 },
+      bossSkip: ['gunTurret'], // Geschütze gehören Ferrumgor (boss-designer)
+      borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 3
         elites: ['thunderCloud', 'deathKnight'], miniboss: 'stormSmith', boss: 'demonDragon', bossRole: 1.1, bossDamage: 1.2 } },
     { id: 'risse', get name() { return G.t('tower.zone.risse.name'); }, rune: '✧', color: '#e6d8ff', // Saal der Risse – geliehen bis T3/T4
-      borrowed: { until: 'T3/T4', arena: 'mimo', enemies: ['slime', 'fireImp', 'windSpirit', 'shadowWolf', 'hellhound', 'darkMage', 'necromancer'],
+      roster: [{ id: 'dimShard', from: 1 }, { id: 'changeling', from: 2 }, { id: 'riftWalker', from: 4 }, { id: 'corrupted', from: 6 }],
+      mix: { floors: [8, 9], id: 'corrupted', weight: 3 },
+      bossSkip: ['changeling', 'riftWalker', 'dimShard'], // Element-Wechsel, Platztausch und Splitter bleiben Vorgrath (boss-designer)
+      borrowed: { until: 'T3/T4', arena: 'mimo', // Gegner eigen seit T3 Teil 3
         elites: ['shadowAssassin', 'voidPriest'], miniboss: 'cycloneWarden', boss: 'mimoGuardian', bossRole: 1.15, bossDamage: 1.3 } },
   ];
 

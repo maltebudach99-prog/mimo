@@ -2553,7 +2553,7 @@
         mood: { tint: 'rgba(40, 40, 90, 0.07)', vignette: 0.7 },
       },
     ],
-    // Bossarena Rissplattform (Zerrovax, Skizze 18.12.): Kreis 2400; Phase 1/2 geschlossene Platte – Mosaik der Bereiche B1–B9
+    // Bossarena Rissplattform (Vorgrath, Skizze 18.12.): Kreis 2400; Phase 1/2 geschlossene Platte – Mosaik der Bereiche B1–B9
     // in den späteren Fragmenten, dunkle Bruchlinien (Deko). rift (Geometrie im Maler, riftLayout): Mitte frag-0 r 420 (Böden
     // B7/B8/B9 als Drittel), 6 Keile frag-1..6 à 60° (r 560…1100, Böden B1–B6, Süd = Startkeil), Lücken 240 px, Stege steg-1..6
     // (Breite 260). Fester Randring ab r 1170 (Abgrund, schon in Phase 1/2). Phase 3/4: Bruchstücke bruch-ring-1..6 + bruch-keil-1..6

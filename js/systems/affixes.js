@@ -76,6 +76,14 @@
       return !first || (id !== first && !this.blocked[first].has(id));
     }
 
+    // Eingebaute Eigenschaften (def.innate, T3 Teil 3): immer, ohne „Entfesselt“-Vorsilbe, ohne Entfesselt-Belohnung/Quest-Zählung
+    innate(e, ids) {
+      for (let i = 0; i < ids.length; i++) this.apply(e, ids[i]);
+      e.affixInnate = e.affixCount;
+      e.affixName = '';
+      return e.affixCount;
+    }
+
     // Gewichtete Wahl ohne Allokation; first = bereits vergebene Eigenschaft
     _pick(def, first) {
       const list = this.data.list;
@@ -95,9 +103,9 @@
 
     // Eine Eigenschaft anwenden (auch für Tests und später den Turm: feste Ebenen-Regel)
     apply(e, id) {
-      const a = this.data.list[id];
+      const a = this.data.list[id] || (this.data.innate && this.data.innate[id]);
       if (!a || e.affixCount >= this.data.maxAffixes) return;
-      for (let i = 0; i < e.affixCount; i++) if (e.affixIds[i] === id || this.blocked[e.affixIds[i]].has(id)) return;
+      for (let i = 0; i < e.affixCount; i++) if (e.affixIds[i] === id || (this.blocked[e.affixIds[i]] && this.blocked[e.affixIds[i]].has(id))) return;
       e.affixIds[e.affixCount] = id;
       e.affixSymbols[e.affixCount] = a.symbol;
       e.affixCount++;
@@ -191,7 +199,7 @@
 
     // Faktoren der Belohnung (null = kein Entfesselter)
     rewardFor(e) {
-      return e.affixCount > 0 ? this.data.reward : null;
+      return e.affixCount > e.affixInnate ? this.data.reward : null;
     }
   }
 

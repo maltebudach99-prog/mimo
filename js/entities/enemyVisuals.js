@@ -136,6 +136,10 @@
         circle(ctx, r * 1.6, r * 0.69, r * 0.34, hexAlpha(v.accent, 0.35));
         circle(ctx, r * 1.6, r * 0.69, r * 0.17, '#fffbe6');
         break;
+      case 'spear': // Himmelskrieger (T3 Teil 3): langer Speer, dünne Goldspitze (Gold nur als Linie)
+        line(ctx, -r * 0.4, hy, r + 22, hy, '#4a3a2a', 2.5);
+        line(ctx, r + 14, hy, r + 26, hy, v.accent, 1.5);
+        break;
       case 'claws':
         for (const side of [-1, 1]) {
           for (let k = -1; k <= 1; k++) line(ctx, r * 0.5, side * r * 0.8 + k * 3, r + 7, side * r * 0.8 + k * 4, '#e8e0d0', 1.5);
@@ -1612,6 +1616,97 @@
   const DASH_LINE = [12, 9];
   const DASH_NONE = [];
 
+  // ---------- Turm B8–B10 (0.6 T3 Teil 3, art-director): neue Formen, live gezeichnet (wenige Pfade, ohne Allokation) ----------
+  // Geschützturm (N5): runde Bodenplatte mit 4 Schrauben, Sockelring, runder schlanker Lauf in Blickrichtung (+x), Mündungsring.
+  // Boss-Geschütze (Ferrumgor, T4) bekommen einen eckigen Messing-Sockel – Unterschied am Umriss (boss-designer).
+  function drawTurret(ctx, r, t, v) {
+    circle(ctx, 0, 0, r, v.body, v.rim, 2);
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + (TAU * k) / 4;
+      circle(ctx, Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78, Math.max(1.5, r * 0.09), v.accent);
+    }
+    circle(ctx, 0, 0, r * 0.6, kit.rgba('#1a1d22', 0.95), v.accent, 2);
+    line(ctx, 0, 0, r * 1.15, 0, v.rim, r * 0.34);
+    line(ctx, 0, 0, r * 1.12, 0, '#1a1d22', r * 0.2);
+    circle(ctx, r * 1.15, 0, r * 0.2, null, v.accent, 2);
+    circle(ctx, 0, 0, r * 0.22, v.eyes);
+  }
+
+  // Kampfroboter: abgerundetes Quadrat, Schulterleiste (Messing), rechter Arm mit Lauf, Kopf mit Augenstrich (Lampe)
+  function drawRobot(ctx, r, t, v) {
+    const s = r * 0.8;
+    ctx.fillStyle = v.body;
+    ctx.strokeStyle = v.rim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-s, -s, s * 2, s * 2, r * 0.28);
+    else ctx.rect(-s, -s, s * 2, s * 2);
+    ctx.fill();
+    ctx.stroke();
+    line(ctx, -s * 0.2, -s * 1.05, -s * 0.2, s * 1.05, v.accent, r * 0.22); // Schulterleiste quer zur Blickrichtung
+    line(ctx, r * 0.2, s * 0.95, r * 1.25, s * 0.95, v.rim, r * 0.26); // Arm mit Lauf
+    line(ctx, r * 0.2, s * 0.95, r * 1.22, s * 0.95, '#1a1d22', r * 0.12);
+    circle(ctx, r * 0.35, 0, r * 0.34, '#22262c', v.rim, 1.5);
+    line(ctx, r * 0.5, -r * 0.18, r * 0.5, r * 0.18, v.eyes, 2.5);
+    circle(ctx, r * 0.68, 0, r * 0.08, v.core);
+  }
+
+  // Seraphkugel: Kugel mit 6 kleinen Sechseck-Waben im Kranz und zwei kurzen Federflügeln, schwebt (leichtes Wippen)
+  function drawSeraph(ctx, r, t, v) {
+    const bob = Math.sin(t * 3) * r * 0.06;
+    for (let k = 0; k < 2; k++) { // Flügel quer zur Blickrichtung (ohne Array je Bild)
+      const side = k ? 1 : -1;
+      ctx.fillStyle = kit.rgba(v.accent, 0.85);
+      ctx.strokeStyle = v.rim;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.2, side * r * 0.4);
+      ctx.quadraticCurveTo(-r * 0.9, side * (r * 1.25 + bob), -r * 0.55, side * r * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = t * 0.8 + (TAU * k) / 6;
+      hexagon(ctx, Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85, r * 0.2, null, kit.rgba(v.accent, 0.9), 1.2);
+    }
+    circle(ctx, 0, bob, r * 0.55, v.body, v.rim, 2);
+    circle(ctx, r * 0.12, bob, r * 0.22, v.core);
+    circle(ctx, r * 0.18, bob, r * 0.09, v.eyes);
+  }
+
+  // Scherbe (Scherbenkern/Scherbchen): fünfspitzige ungleiche Scherbe, helle Bruchlinie quer (Kernfarbe), Augenpunkte
+  const SHARD_LEN = [1.0, 0.62, 0.9, 0.7, 0.82];
+  function drawShard(ctx, r, t, v) {
+    ctx.beginPath();
+    for (let k = 0; k < 5; k++) {
+      const a = (TAU * k) / 5 + t * 0.6, b = a + Math.PI / 5;
+      const L = r * SHARD_LEN[k];
+      if (k) ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L); else ctx.moveTo(Math.cos(a) * L, Math.sin(a) * L);
+      ctx.lineTo(Math.cos(b) * r * 0.45, Math.sin(b) * r * 0.45);
+    }
+    ctx.closePath();
+    ctx.fillStyle = v.body;
+    ctx.strokeStyle = v.rim;
+    ctx.lineWidth = r < 9 ? 1.5 : 2;
+    ctx.lineJoin = 'miter';
+    ctx.fill();
+    ctx.stroke();
+    line(ctx, -r * 0.5, -r * 0.2, r * 0.45, r * 0.25, v.core, 1.5);
+    eyes(ctx, r * 0.35, r * 0.2, Math.max(1.2, r * 0.12), v.eyes);
+  }
+
+  function hexagon(ctx, x, y, s, fill, stroke, lw) {
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (TAU * k) / 6;
+      if (k) ctx.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); else ctx.moveTo(x + Math.cos(a) * s, y + Math.sin(a) * s);
+    }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+
   const SHAPES = {
     blob: drawBlob,
     humanoid: drawHumanoid,
@@ -1636,6 +1731,7 @@
     magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
     dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)
     icicle: drawIcicle, // 0.6 T3 Teil 2 (Eiskristall, Prop – immer live)
+    turret: drawTurret, robot: drawRobot, seraph: drawSeraph, shard: drawShard, // 0.6 T3 Teil 3 (live)
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -1750,8 +1846,8 @@
   }
 
   // Form eines Gegners im Spiel (Ursprung = Gegnermitte, +x = Blickrichtung)
-  function drawShape(ctx, def, r, t) {
-    const v = def.visual;
+  function drawShape(ctx, def, r, t, vv) {
+    const v = vv || def.visual; // vv: Aussehen je Element (Wechselbalg, visual.cycle)
     const L = LAYERS[v.shape];
     if (!L || pen || def.category === 'boss' || def.category === 'miniboss' || def.prop) SHAPES[v.shape](ctx, r, t, v);
     else layered(ctx, L, r, t, v, true);
@@ -1766,6 +1862,7 @@
       if (L.base) L = LAYERS[L.base]; // Schamane: fester Teil = Gestalt (humanoid) mit seinem Aussehen
       const n = L.phases ? L.phases.count : 1;
       for (let k = 0; k < n; k++) spriteFor(L, d.radius, d.visual, n > 1 ? ((k + 0.5) * L.phases.period) / n : 0);
+      if (d.visual.cycle) for (let c = 0; c < d.visual.cycle.length; c++) spriteFor(L, d.radius, d.visual.cycle[c], 0); // Wechselbalg: je Element
     }
   }
 
@@ -1782,6 +1879,36 @@
   // Live gezeichnet (1–3 Grundformen je Gegner, ohne Allokation). Ursprung = Gegnermitte, +x = Blickrichtung (nach rotate).
   function drawExtra(ctx, e, r, t, v) {
     switch (v.extra) {
+      case 'nimbus': // Sturzengel (T3 Teil 3): dünner Goldring über dem Kopf (Gold nur als Linie)
+        circle(ctx, r * 0.25, 0, r * 0.62, null, v.ringColor || v.accent, 1.2);
+        break;
+      case 'saw': { // Sägeschreck: Sägekranz am rechten Arm (Zähne in Stahl), dreht
+        const cx = r * 0.55, cy = r * 0.85, rr = r * 0.48;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 6);
+        ctx.fillStyle = v.ringColor || '#b8c0c8';
+        ctx.beginPath();
+        for (let k = 0; k < 16; k++) {
+          const a = (Math.PI * k) / 8, q = k % 2 ? rr * 0.78 : rr;
+          if (k) ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); else ctx.moveTo(q, 0);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        circle(ctx, cx, cy, rr * 0.3, v.accent, '#1a1d22', 1.5);
+        break;
+      }
+      case 'cracks': { // Wirrseher: Risse in Kernfarbe über dem Körper (rasend: heller)
+        const k2 = e && e.frenzied ? 1 : 0.6;
+        ctx.strokeStyle = kit.rgba(v.core, k2);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.6, -r * 0.3); ctx.lineTo(-r * 0.1, -r * 0.05); ctx.lineTo(r * 0.15, -r * 0.45);
+        ctx.moveTo(-r * 0.3, r * 0.55); ctx.lineTo(r * 0.05, r * 0.15); ctx.lineTo(r * 0.5, r * 0.3);
+        ctx.stroke();
+        break;
+      }
       case 'tail': { // Nebelschleicher: drei lange, ungleiche Nebelfahnen hinten (Jäger-Silhouette; hell, damit sie im Dunkeln lesen)
         for (let k = -1; k <= 1; k++) {
           const w = Math.sin(t * 6 + k) * r * 0.3;
@@ -1811,7 +1938,7 @@
         const half = ((f ? f.arc : 120) * Math.PI) / 360;
         const open = e.state === 'recover';
         ctx.lineWidth = open ? 2 : 4 + Math.sin(t * 3);
-        ctx.strokeStyle = kit.rgba(v.accent, open ? 0.3 : 0.7);
+        ctx.strokeStyle = kit.rgba(v.arc || v.accent, open ? 0.3 : 0.7); // arc: eigene Schildfarbe (Lichtschildner perlweiß)
         ctx.beginPath();
         ctx.arc(0, 0, r + 7, -half, half);
         ctx.stroke();
@@ -1920,7 +2047,7 @@
 
   function draw(ctx, e, x, y) {
     const def = e.def;
-    const v = def.visual;
+    const v = def.visual.cycle ? def.visual.cycle[e.cycleIdx % def.visual.cycle.length] : def.visual; // Wechselbalg: Farbe = nächstes Element
     const r = e.radius;
 
     kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)
@@ -1940,7 +2067,7 @@
       ctx.lineDashOffset = 0;
     }
     // Entfesselt (0.5): durchgehender rot-goldener Doppelring – anders als Elite (gold, gestrichelt) und Mini-Boss (orange)
-    if (e.affixCount > 0) kit.variantRing(ctx, x, y, r, e.animTime);
+    if (e.affixCount > e.affixInnate) kit.variantRing(ctx, x, y, r, e.animTime);
     // Tempo-Aura (Wolkenreiter, 0.6 T3): gestrichelter heller Ring, dreht sich – anders als der Verbündetenring (durchgehend)
     if (def.aura) {
       ctx.setLineDash(DASH_LINE);
@@ -1976,13 +2103,13 @@
     if (hidden) {
       const S = G.groundZoneData.stealth;
       ctx.globalAlpha = S.body + (1 - S.body) * e.stealthK;
-      drawShape(ctx, def, r, e.animTime);
+      drawShape(ctx, def, r, e.animTime, v);
       ctx.globalAlpha = 1;
       circle(ctx, 0, 0, r + 1.5, null, kit.rgba(v.rim || '#c9d1ff', S.rim + (1 - S.rim) * e.stealthK), 2);
       eyes(ctx, r * 0.55, r * 0.22, Math.max(1.5, r * 0.11), v.eyes);
       if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
     } else {
-      drawShape(ctx, def, r, e.animTime);
+      drawShape(ctx, def, r, e.animTime, v);
       if (v.halo) drawHalo(ctx, r, v, 1);
       if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
     }
@@ -2018,7 +2145,11 @@
       const k = 0.5 + 0.5 * Math.sin(e.animTime * 18);
       circle(ctx, x, y, r + 12, hexAlpha('#ffffff', 0.12 + 0.1 * k), hexAlpha('#ffffff', 0.55 + 0.35 * k), 3);
     }
-    if (e.shield > 0 && e.bubbleTime > 0) { // Blasenschild (Quallenschirm, 0.6 T3): dünner Ring + Glanzpunkt (Form, nicht nur Farbe)
+    if (e.shield > 0 && e.bubbleTime > 0 && e.bubbleLook === 'aegis') { // Schildblase der Schimmerblase (T3 Teil 3): Sechseck-Waben-Kontur
+      const k = e.shield / e.shieldMax;
+      hexagon(ctx, x, y, r + 7, hexAlpha('#e6e0cc', 0.1 + 0.12 * k), hexAlpha('#6a5a9e', 0.55 + 0.35 * k), 2);
+      hexagon(ctx, x, y, r + 3, null, hexAlpha('#f2e8c8', 0.35 + 0.3 * k), 1);
+    } else if (e.shield > 0 && e.bubbleTime > 0) { // Blasenschild (Quallenschirm, 0.6 T3): dünner Ring + Glanzpunkt (Form, nicht nur Farbe)
       const k = e.shield / e.shieldMax;
       circle(ctx, x, y, r + 4, hexAlpha('#a8e8ff', 0.06 + 0.08 * k), hexAlpha('#a8e8ff', 0.3 + 0.25 * k), 1.5);
       circle(ctx, x - r * 0.45, y - r * 0.6, Math.max(2, r * 0.16), hexAlpha('#ffffff', 0.7));
@@ -2199,6 +2330,20 @@
       case 'explode':
         kit.warnCircle(ctx, x, y, a.radius, progress, e.animTime, dense);
         break;
+      case 'barrage': { // Laser-/Geschützsalve (T3 Teil 3): Laserlinie + Punkt auf dem Ziel; eingerastet (lock) = Linie wird fest und dicker
+        if (!a.lock) break;
+        const locked = e.stateTime <= a.lock;
+        const tx = e.aimX;
+        const ty = e.aimY;
+        ctx.lineCap = 'round';
+        line(ctx, x, y, tx, ty, '#2a0806', locked ? 4.5 : 3.5);
+        line(ctx, x, y, tx, ty, hexAlpha('#ff5a28', 0.55 + 0.4 * progress), locked ? 2.5 : 1.5);
+        circle(ctx, tx, ty, locked ? 6 : 4.5, '#ff5a28', '#2a0806', 2);
+        circle(ctx, tx, ty, 2, '#fff1e0');
+        if (e.def.turret) circle(ctx, x + Math.cos(e.facing) * e.radius * 1.15, y + Math.sin(e.facing) * e.radius * 1.15, 4 + 4 * progress, hexAlpha(e.def.visual.core, 0.5 + 0.4 * progress)); // Mündung glüht
+        ctx.lineCap = 'butt';
+        break;
+      }
       case 'groundStrike':
         // Beschwört Blitze: oranger Ring zieht sich zusammen, danach erscheinen die Warnkreise am Boden
         circle(ctx, x, y, e.radius + 8 + 20 * (1 - progress), null, hexAlpha('#ff823c', 0.5 + 0.5 * progress), 3.5);

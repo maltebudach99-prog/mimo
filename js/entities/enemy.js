@@ -26,6 +26,8 @@
       this.obsLast = -1;  // Hindernis, zu dem obsSide gehört
       this.obsHit = false; // in diesem Tick umgeleitet
       this.obsStuck = 0;
+      this.cutTime = 0;  // Wege-Sicherung (T3 Teil 3): s außerhalb der erreichbaren Fläche bzw. ohne Sichtlinie am Ende der Ebene
+      this.hideTime = 0;
       this.obsGhost = 0;
       this.obsFree = 0;  // Sekunden ohne Kontakt (decaySide)
       this.moveWant = 0;
@@ -69,6 +71,8 @@
       this.obsLast = -1;
       this.obsHit = false;
       this.obsStuck = 0;
+      this.cutTime = 0;
+      this.hideTime = 0;
       this.obsGhost = 0;
       this.obsFree = 0;
       this.moveWant = 0;
@@ -81,6 +85,11 @@
       this.auraSpeed = 1;    // Faktor einer Tempo-Aura in Reichweite (enemySystem._applyAuras)
       this.shellTime = 0;    // in der Schale: erlittener Schaden × def.shellFactor (absorb)
       this.bubbleTime = 0;   // Blasenschild (Quallenschirm): Restzeit, danach verfällt der Schild
+      this.bubbleLook = null; // Aussehen des Blasenschilds (T3 Teil 3: Seraphkugel aegis = Waben), null = Quallenschirm
+      this.cycleIdx = 0;     // Element-Wechsel (Wechselbalg, T3 Teil 3): aktuelles Element = nächster Angriff
+      this.elemPending = null; 
+      this.swapSerial = 0;   // Platztausch (Risswandler): Partner
+      this.affixInnate = 0;  // eingebaute Eigenschaften (Verderbter): zählen nicht als „Entfesselt“ (Name, Belohnung, Quests)
       this.stealthK = def.stealth ? 0 : 1; // Tarnung N3 (0.6 T3 Teil 2): 0 = getarnt (nur Kontur), 1 = voll sichtbar
       this.burstLaid = false; // Kristall (Kristallmutter): Platz-Warnung schon gelegt
       this.leapX0 = x;       // Sprung: Absprungpunkt (Ziel = aimX/aimY, beim Ausholen festgelegt)

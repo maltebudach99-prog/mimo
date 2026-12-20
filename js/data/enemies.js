@@ -37,9 +37,11 @@
 //   trail         { every s, zone } Gegner hinterlässt Bodenzonen (perOwner begrenzt)
 //   aura          { radius, speed } Verbündete im Umkreis laufen schneller (Faktor)
 //   role          Rollen-Band (docs/turm.md 6d): swarm | melee | ranged | tank | support | summoner
-//   tower         Bereich der eigenen Turm-Gegner: B1 Feuer | B2 Wasser | B3 Erde | B4 Blitz | B5 Schatten | B6 Eis | B7 Gift
+//   tower         Bereich der eigenen Turm-Gegner: B1 Feuer | B2 Wasser | B3 Erde | B4 Blitz | B5 Schatten | B6 Eis | B7 Gift | B8 Licht | B9 Maschinen | B10 Chaos
 //   Turm 0.6 T3 Teil 2: portal { range, minion, count, maxMinions, carry, portalZone } (N7), wall { range, minRange, block, life },
 //                 zone layout 'self' (am Gegner), Felder stealth/frontShield/sight/fixed/burst/onDeath.zone (siehe Abschnitt B5–B7)
+//   Turm 0.6 T3 Teil 3: turret (N5), zone motion/trigger (N6, Minen), element, swap, blink 'toward', barrage laser/lock, bubble look,
+//                 onDeath.split.cap/family, innate (siehe Abschnitt B8–B10)
 //   Alle haben windup (Vorwarnzeit, in der der Angriff sichtbar angekündigt wird) und cooldown.
 //   effect: { poison: { dps, duration } } oder { slow: { factor, duration } }
 (function () {
@@ -64,6 +66,10 @@
     spark: { kind: 'orb', speed: 230, radius: 7, color: '#ffe98a' },
     emberOrb: { kind: 'orb', speed: 210, radius: 8, color: '#d070b0' },
     waterOrb: { kind: 'orb', speed: 230, radius: 7, color: '#5ad0c0' },
+    // T3 Teil 3 (art-director): B8 Perlgeschoss (dunkler Rand, Kern nie reinweiß), B9 Plasma (gefüllt), B10 Rissgeschoss
+    pearl: { kind: 'orb', speed: 250, radius: 6, color: '#e6e0cc', rim: '#1c1830', core: '#f2e8c8' },
+    plasma: { kind: 'orb', speed: 300, radius: 6, color: '#8fe8ff', rim: '#1a4a60', core: '#e8fcff' },
+    riftShard: { kind: 'shard', speed: 280, radius: 6, color: '#b02a9c', rim: '#e6d8ff', core: '#e6d8ff' },
   };
 
   // Bodenzonen-Vorlagen der Turm-Gegner (Format: js/data/groundZones.js)
@@ -83,6 +89,15 @@
   const ZONE_PLAGUE_AURA = { shape: 'circle', radius: 58, warn: 1.2, active: 1.2, fade: 0.5, dps: 0.3, hitEvery: 0.5, look: 'plague', perOwner: 1, maxActive: 4 };
   const ZONE_PLAGUE = { shape: 'circle', radius: 72, warn: 1.2, active: 3.0, fade: 1.0, dps: 0.4, hitEvery: 0.5, effect: { poison: { dps: 3, duration: 2 } }, look: 'plague' };
 
+  // T3 Teil 3 (B8–B10). Drehstrahl: Spitze 260 px × 14°/s = 64 px/s < 95 px/s (Slow-Deckel, balance-analyst); Säge: Bahn 320 px,
+  // Klinge r 22, hin und zurück in 2,5 s; Mine: 1 s scharf, Auslöser 30 px, 0,5 s Zündung, Explosion r 48, nie näher als 60 px am Spieler
+  const ZONE_SPEAR = { shape: 'line', radius: 12, length: 320, warn: 1.0, active: 0.25, fade: 0.3, hit: 1.0, look: 'spear', cap: 'spear' };
+  const ZONE_SPIN = { shape: 'line', radius: 12, length: 260, warn: 1.2, active: 4.0, fade: 0.4, dps: 0.6, hitEvery: 0.4, look: 'spin', cap: 'sweep', motion: { kind: 'spin', speed: 14 }, ownerBound: true, perOwner: 1, maxActive: 2 };
+  const ZONE_SAW = { shape: 'line', radius: 22, length: 320, warn: 1.0, active: 2.5, fade: 0.2, dps: 1.2, hitEvery: 0.5, look: 'saw', cap: 'saw', motion: { kind: 'boomerang' }, ownerBound: true, perOwner: 1 };
+  const ZONE_MINE = { shape: 'circle', radius: 48, warn: 1.0, active: 8.0, fade: 0.35, hit: 1.1, look: 'mine', cap: 'mine', trigger: { radius: 30, delay: 0.5, body: 12 }, perOwner: 2, maxActive: 8, minGap: 60 };
+  const ZONE_GLOW = { shape: 'circle', radius: 40, warn: 1.0, active: 0.25, fade: 0.35, hit: 0.9, look: 'ember' }; // Wechselbalg Glut
+  const ZONE_SWAP = { shape: 'circle', radius: 30, warn: 1.0, active: 0.3, fade: 0.3, look: 'swap', cap: 'portal' };
+  const ZONE_SHOCK = { shape: 'circle', radius: 34, warn: 1.0, active: 0.2, fade: 0.4, hit: 1.0, look: 'rift', cap: 'row' };
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
   const SLOW = { slow: { factor: 0.55, duration: 1.6 } };
@@ -713,6 +728,156 @@
       spawn: { minWave: 1, threat: 6, weight: 3 },
       rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
       visual: { shape: 'blob', body: '#1e2a14', accent: '#3d5a1e', eyes: '#f0f0a0', rim: '#a8b088', core: '#c8d8b8', halo: true, extra: 'lumps', warn: '#ff823c' },
+    },
+
+    // ================= TURM 0.6 T3 Teil 3: B8–B10 (eigene Gegner) =================
+    // Neue Felder: turret { turn, arc } (N5 Geschütz, mit behavior 'static'), Zonen-Vorlagen mit motion (N6 Drehstrahl/Bumerang),
+    // trigger (Mine), Aktionen element (Wechselbalg: list = Elemente, visual.cycle = Aussehen je Element), swap (Platztausch N7),
+    // blink mode 'toward' (EIN Schritt, keep = Restabstand), barrage laser/lock (Laserpunkt, Ziel rastet lock s vorher ein),
+    // bubble look 'aegis', onDeath.split.cap + family (Teilung gedeckelt), innate (eingebaute Eigenschaft aus affixes.js).
+    // Farben (art-director): B8 dunkle Körper mit dunkler Kontur auf hellem Marmor, Gold nur dünn, Kern nie reinweiß, kein Silberblau;
+    // B9 Stahl/Messing, Plasma #8fe8ff gefüllt; B10 einfarbig Indigo/Magenta mit Risslinie #e6d8ff, nie längs geteilt, kein Gold/Orange.
+    // ----- B8 Licht (Schilde, Strahlen) -----
+    lightWarden: {
+      get name() { return G.t('enemy.lightWarden'); }, category: 'strong', tower: 'B8', role: 'tank',
+      hp: 330, damage: 24, speed: 90, radius: 24, behavior: 'chase',
+      frontShield: { arc: 120, factor: 0.25, turn: 1.4 }, // vorn −75 %, dreht 1,4 rad/s nach
+      attack: { type: 'melee', range: 22, windup: 0.7, cooldown: 1.8, aoe: 40 },
+      abilities: [{ type: 'charge', windup: 1.0, cooldown: 6, speed: 360, duration: 0.35, minRange: 60, maxRange: 220, push: 110 }], // Schildstoß
+      spawn: { minWave: 1, threat: 6, weight: 3 },
+      rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'warden', body: '#3a3552', accent: '#d8c27a', eyes: '#e8dcc0', plate: '#4a4468', rim: '#1c1830', core: '#f2e8c8', halo: true, extra: 'arc', arc: '#e6e0cc', warn: '#ff823c' },
+    },
+    skyLancer: {
+      get name() { return G.t('enemy.skyLancer'); }, category: 'normal', tower: 'B8', role: 'melee',
+      hp: 130, damage: 18, speed: 150, radius: 15, behavior: 'chase',
+      attack: { type: 'melee', range: 14, windup: 0.4, cooldown: 1.2 },
+      abilities: [
+        { type: 'blink', mode: 'toward', windup: 0.5, cooldown: 6, distance: 180, minDist: 320, keep: 130 }, // EIN Schritt (Solvarael: 3er-Reihe)
+        { type: 'zone', layout: 'beam', range: 380, windup: 0.6, cooldown: 7, sight: true, zone: ZONE_SPEAR },
+      ],
+      spawn: { minWave: 1, threat: 3.5, weight: 4 },
+      rewards: { xp: 18, glueglue: [2, 4], glueglueChance: 0.8, healChance: 0.05, manaChance: 0.05 },
+      visual: { shape: 'humanoid', body: '#4a4666', skin: '#8a7a9e', eyes: '#fff1d0', weapon: 'spear', headgear: 'helmet', accent: '#d8c27a', rim: '#1c1830', core: '#f2e8c8', halo: true, warn: '#ff823c' },
+    },
+    fallenAngel: {
+      get name() { return G.t('enemy.fallenAngel'); }, category: 'ranged', tower: 'B8', role: 'ranged',
+      hp: 60, damage: 11, speed: 145, radius: 13, behavior: 'kite',
+      movement: { preferredRange: 300, minRange: 210, maxRange: 400 },
+      attack: { type: 'shoot', range: 420, windup: 0.45, cooldown: 2.6, projectile: P.pearl },
+      abilities: [{ type: 'zone', layout: 'spin', hold: true, spinOffset: 35, range: 360, windup: 0.6, cooldown: 10, sight: true, zone: ZONE_SPIN }],
+      spawn: { minWave: 1, threat: 3, weight: 3 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'winged', body: '#2e2a44', accent: '#8a7a9e', eyes: '#f0d8a0', rim: '#1c1830', core: '#f2e8c8', halo: true, extra: 'nimbus', ringColor: '#d8c27a', warn: '#ff823c' },
+    },
+    seraphOrb: {
+      get name() { return G.t('enemy.seraphOrb'); }, category: 'fast', tower: 'B8', role: 'swarm',
+      hp: 40, damage: 7, speed: 180, radius: 12, behavior: 'kite',
+      movement: { preferredRange: 220, minRange: 150, maxRange: 300 },
+      attack: { type: 'shoot', range: 360, windup: 0.4, cooldown: 2.8, projectile: P.pearl },
+      abilities: [{ type: 'bubble', windup: 0.6, cooldown: 7, range: 240, count: 1, share: 0.25, duration: 4, look: 'aegis' }],
+      spawn: { minWave: 1, threat: 1.5, weight: 6 },
+      rewards: { xp: 8, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'seraph', body: '#5a5478', accent: '#e6e0cc', eyes: '#4a3a6a', rim: '#1c1830', core: '#efe6d0', warn: '#ff823c' },
+    },
+    // ----- B9 Maschinen (Geschütze) -----
+    battleBot: {
+      get name() { return G.t('enemy.battleBot'); }, category: 'ranged', tower: 'B9', role: 'ranged',
+      hp: 70, damage: 12, speed: 145, radius: 14, behavior: 'kite',
+      movement: { preferredRange: 290, minRange: 200, maxRange: 380 },
+      attack: { type: 'barrage', range: 440, windup: 1.0, cooldown: 3.2, shots: 3, interval: 0.18, spread: 4, projectile: P.plasma, laser: true, lock: 0.25 },
+      spawn: { minWave: 1, threat: 3, weight: 4 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'robot', body: '#3e444c', accent: '#8a7a3e', eyes: '#c8f04a', rim: '#9aa4ae', core: '#8fe8ff', warn: '#ff823c' },
+    },
+    gunTurret: {
+      get name() { return G.t('enemy.gunTurret'); }, category: 'normal', tower: 'B9', role: 'ranged',
+      hp: 75, damage: 10, speed: 1, radius: 20, behavior: 'static', fixed: true,
+      turret: { turn: 1.6, arc: 10 }, // N5: Lauf dreht 1,6 rad/s, schießt nur mit Sichtlinie
+      attack: { type: 'barrage', range: 560, windup: 1.0, cooldown: 2.6, shots: 2, interval: 0.35, spread: 0, projectile: P.plasma, lock: 0.25 },
+      spawn: { minWave: 1, threat: 3, weight: 2 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.06 },
+      visual: { shape: 'turret', body: '#2a2e34', accent: '#8a7a3e', eyes: '#c8f04a', rim: '#8a929c', core: '#8fe8ff', warn: '#ff823c' },
+    },
+    sawWarden: {
+      get name() { return G.t('enemy.sawWarden'); }, category: 'strong', tower: 'B9', role: 'tank',
+      hp: 340, damage: 25, speed: 88, radius: 25, behavior: 'chase',
+      attack: { type: 'melee', range: 24, windup: 0.7, cooldown: 1.8, aoe: 44 },
+      abilities: [
+        { type: 'zone', layout: 'beam', range: 420, minRange: 80, windup: 0.6, cooldown: 8, sight: true, zone: ZONE_SAW }, // Sägewurf (N6 Bumerang)
+        { type: 'charge', windup: 1.1, cooldown: 7, speed: 400, duration: 0.6, minRange: 140, maxRange: 400, damageMult: 1.2 },
+      ],
+      spawn: { minWave: 1, threat: 6, weight: 3 },
+      rewards: { xp: 30, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'golem', body: '#4a4e56', accent: '#8a7a3e', eyes: '#c8f04a', rim: '#a8b0b8', halo: true, extra: 'saw', ringColor: '#b8c0c8', warn: '#ff823c' },
+    },
+    mineDrone: {
+      get name() { return G.t('enemy.mineDrone'); }, category: 'fast', tower: 'B9', role: 'swarm',
+      hp: 30, damage: 9, speed: 195, radius: 10, behavior: 'chase',
+      attack: { type: 'melee', range: 6, windup: 0.25, cooldown: 0.9 },
+      abilities: [{ type: 'zone', layout: 'self', count: 1, range: 520, windup: 0.3, cooldown: 5, zone: ZONE_MINE }],
+      spawn: { minWave: 1, threat: 1.3, weight: 7 },
+      rewards: { xp: 6, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'sparkImp', body: '#343a44', accent: '#8a7a3e', eyes: '#c8f04a', rim: '#9aa4ae', core: '#8a7a3e', halo: true, warn: '#ff823c' },
+    },
+    // ----- B10 Chaos (Mischung, Regelbruch; einfarbig, nie längs geteilt) -----
+    changeling: {
+      get name() { return G.t('enemy.changeling'); }, category: 'normal', tower: 'B10', role: 'melee',
+      hp: 140, damage: 16, speed: 145, radius: 16, behavior: 'chase',
+      attack: { type: 'melee', range: 14, windup: 0.45, cooldown: 1.3 },
+      // Element je Angriff: Glut → Frost → Gift → Blitz; die Farbe des ganzen Körpers zeigt das nächste Element (≥ Abklingzeit vorher)
+      abilities: [{ type: 'element', windup: 1.0, cooldown: 5, list: [
+        { type: 'zone', layout: 'point', count: 1, range: 400, windup: 1.0, sight: true, zone: ZONE_GLOW },
+        { type: 'zone', layout: 'point', count: 1, range: 400, windup: 1.0, sight: true, zone: ZONE_FROST },
+        { type: 'zone', layout: 'point', count: 1, range: 400, windup: 1.0, sight: true, zone: ZONE_POOL },
+        { type: 'zone', layout: 'beam', range: 400, windup: 1.0, sight: true, zone: ZONE_BEAM },
+      ] }],
+      spawn: { minWave: 1, threat: 4, weight: 3 },
+      rewards: { xp: 20, glueglue: [2, 5], glueglueChance: 0.8, healChance: 0.06, manaChance: 0.06 },
+      visual: { shape: 'quadruped', body: '#4a1830', accent: '#d070b0', eyes: '#e6d8ff', rim: '#e6d8ff', ears: true, tail: true, halo: true, core: '#e6d8ff', warn: '#ff823c',
+        cycle: [ // Aussehen je Element (Glut Beerenrot – kein Orange, Frost, Gift, Blitz); Formen-Bild je Eintrag
+          { shape: 'quadruped', body: '#4a1830', accent: '#d070b0', eyes: '#e6d8ff', rim: '#e6d8ff', core: '#e6d8ff', ears: true, tail: true, halo: true },
+          { shape: 'quadruped', body: '#1a3a58', accent: '#7fd8f0', eyes: '#e6d8ff', rim: '#e6d8ff', core: '#e6d8ff', ears: true, tail: true, halo: true },
+          { shape: 'quadruped', body: '#1c3018', accent: '#a8b088', eyes: '#e6d8ff', rim: '#e6d8ff', core: '#e6d8ff', ears: true, tail: true, halo: true },
+          { shape: 'quadruped', body: '#241c4a', accent: '#c9d1ff', eyes: '#e6d8ff', rim: '#e6d8ff', core: '#e6d8ff', ears: true, tail: true, halo: true },
+        ] },
+    },
+    riftWalker: {
+      get name() { return G.t('enemy.riftWalker'); }, category: 'magic', tower: 'B10', role: 'support',
+      hp: 72, damage: 10, speed: 145, radius: 13, behavior: 'kite',
+      movement: { preferredRange: 300, minRange: 210, maxRange: 400 },
+      attack: { type: 'shoot', range: 420, windup: 0.45, cooldown: 2.6, projectile: P.riftShard },
+      abilities: [{ type: 'swap', windup: 1.0, cooldown: 9, range: 900, minDist: 520, portalZone: ZONE_SWAP }], // Platztausch (N7)
+      spawn: { minWave: 1, threat: 3, weight: 3 },
+      rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.75, healChance: 0.06, manaChance: 0.08 },
+      visual: { shape: 'wisp', body: '#1c1240', accent: '#b02a9c', eyes: '#e6d8ff', rim: '#e6d8ff', core: '#3a2a8a', warn: '#ff823c' },
+    },
+    dimShard: {
+      get name() { return G.t('enemy.dimShard'); }, category: 'fast', tower: 'B10', role: 'swarm', family: 'shard',
+      hp: 34, damage: 8, speed: 200, radius: 13, behavior: 'chase',
+      attack: { type: 'melee', range: 8, windup: 0.3, cooldown: 1.0 },
+      onDeath: { split: { minion: 'shardling', count: 2, cap: 14 } }, // Familie gesamt ≤ 14 (balance-analyst), Teile teilen sich nicht
+      spawn: { minWave: 1, threat: 1.4, weight: 7 },
+      rewards: { xp: 6, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
+      visual: { shape: 'shard', body: '#1a1038', accent: '#3a2a8a', eyes: '#e6d8ff', rim: '#e6d8ff', core: '#b02a9c', warn: '#ff823c' },
+    },
+    shardling: {
+      get name() { return G.t('enemy.shardling'); }, category: 'fast', tower: 'B10', role: 'swarm', family: 'shard',
+      hp: 20, damage: 7, speed: 205, radius: 9, behavior: 'chase',
+      attack: { type: 'melee', range: 6, windup: 0.25, cooldown: 0.9 },
+      spawn: null,
+      rewards: { xp: 1, glueglue: [0, 1], glueglueChance: 0.2, healChance: 0, manaChance: 0 },
+      visual: { shape: 'shard', body: '#2a1a50', accent: '#3a2a8a', eyes: '#e6d8ff', rim: '#e6d8ff', core: '#b02a9c', small: true },
+    },
+    corrupted: {
+      get name() { return G.t('enemy.corrupted'); }, category: 'strong', tower: 'B10', role: 'tank',
+      hp: 380, damage: 27, speed: 95, radius: 26, behavior: 'chase',
+      innate: ['corrupt'], // eingebaut „verderbt“ (rasend unter 30 %, +15 % Tempo), ohne Entfesselt-Vorsilbe
+      attack: { type: 'melee', range: 24, windup: 0.7, cooldown: 1.9, aoe: 44 },
+      abilities: [{ type: 'zone', layout: 'row', rowAt: 'self', count: 3, gap: 56, range: 300, windup: 0.7, cooldown: 7, zone: ZONE_SHOCK }], // Frontwelle (kein Beben)
+      spawn: { minWave: 1, threat: 6.5, weight: 3 },
+      rewards: { xp: 32, glueglue: [5, 9], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
+      visual: { shape: 'golem', body: '#241638', accent: '#3a2a8a', eyes: '#e6d8ff', rim: '#6a4aa8', core: '#b02a9c', halo: true, extra: 'cracks', warn: '#ff823c' },
     },
 
     // ================= MINI-BOSSE (Welle 5, 15, 25, …) =================

@@ -58,6 +58,11 @@
       // nie Bosse/Mini-Bosse; betäubte (später auch verwirrte) Heiler heilen nicht
       heal: { symbol: 'heal', weight: 1, heal: { radius: 150, every: 2.5, frac: 0.08, maxTargets: 6 } },
     },
+    // Nur eingebaut (def.innate, nie zufällig; T3 Teil 3): „verderbt“ des Wirrsehers (Turm B10) – rasend unter 30 %, aber höchstens
+    // +15 % Tempo (balance-analyst: Tank-Band bleibt ≤ 110 px/s). Gleiches Format wie list.
+    innate: {
+      corrupt: { symbol: 'frenzy', threshold: 0.3, speedMult: 1.15, damageMult: 1.3 },
+    },
     // Grammatisches Geschlecht der Gegnernamen für „Entfesselter/Entfesselte/Entfesseltes …“ (fehlend = m)
     // Sächlich: nur das Spinnenjunge.
     gender: {
@@ -72,8 +77,9 @@
         'harpy', // Harpyie
         'frostWitch', // Frosthexe
         'stormHarpy', // Sturmharpyie
+        'seraphOrb', // Schimmerblase (T3 Teil 3)
       ],
-      n: ['spiderling'], // Spinnenjunges
+      n: ['spiderling', 'shardling'], // Spinnenjunges, Scherbchen
     },
   });
 })();

@@ -211,7 +211,7 @@
         // Selbst gesprengte Gegner und mit dem Boss verschwundene Diener zählen nicht
         // affixed: Entfesselte zählen für Elite-Quests/-Statistik, Loot und Talente laufen weiter über def.category
         // Turm (0.6): geliehene Bosse/Mini-Bosse zählen als normaler Kill (category 'tower'), nicht als Boss
-        if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.borrowed ? 'tower' : e.def.category, summoned: e.summoned, affixed: e.affixCount > 0, tower: towerPlace !== 'main' });
+        if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.borrowed ? 'tower' : e.def.category, summoned: e.summoned, affixed: e.affixCount > e.affixInnate, tower: towerPlace !== 'main' });
         summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
         talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
       },
@@ -309,6 +309,7 @@
   hazards.audio = audio;
   hazards.camera = camera;
   enemySystem.hazards = hazards; // Blitze der Gegner nutzen dieselben Einschläge
+  enemySystem.remaining = () => (waves.mode === 'floor' ? waves.remainingEnemies() : Infinity); // Wege-Sicherung: Ende der Turm-Ebene (T3 Teil 3)
   hazards.onGust = () => combat.showText(player.x, player.y - player.radius - 24, G.t('msg.gust'), 'info');
 
   const companionUnlockContext = () => ({

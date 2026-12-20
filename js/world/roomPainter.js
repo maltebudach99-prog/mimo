@@ -3206,7 +3206,7 @@
   }
 
 
-  // ---------- B10 Bruch-Arena (T2 Teil 4b, Zerrovax Phase 3/4): Geometrie aus room.rift (nur Daten → Formen) ----------
+  // ---------- B10 Bruch-Arena (T2 Teil 4b, Vorgrath Phase 3/4): Geometrie aus room.rift (nur Daten → Formen) ----------
   // Fragmente: Mitte frag-0 (Kreis r center.r) + 6 Keile (r inner…outer, Mittelwinkel angle, Lücken gap = Bänder parallel zur
   // Trennlinie) + Stege (Breite bridge, radial). Gräben (kind 'chasm', alle über G.obstacles):
   //   rand-*   fester Randring ab r rim bis zur Raumkante (baked: ins gebackene Bild, Teil des Raums schon in Phase 1/2)

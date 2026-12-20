@@ -685,7 +685,7 @@
         frost: ['eisthron', 'thron-plattform', 'eisblock-1', 'eisblock-6', 'waerme-platz-1', 'waerme-platz-4', 'eiswachstum-1', 'eiswachstum-6'],
         sporen: ['becken-west-1', 'becken-ost-3', 'bruecke-west-1', 'bruecke-ost-2', 'pfuetze-1', 'pfuetze-4', 'pilz-platz-1', 'pilz-platz-6', 'wolken-bahn', 'fass-1'],
         sonne: ['altar-nord', 'altar-ost', 'altar-sued', 'altar-west', 'stele-platz-1', 'stele-platz-4', 'lichtkegel-bahn', 'saeule-nordost'],
-        // T2 Teil 4b: Ferrumgor (Arena-Anforderungen B9) und Zerrovax (B10, Fragmente/Stege aus rift)
+        // T2 Teil 4b: Ferrumgor (Arena-Anforderungen B9) und Vorgrath (B10, Fragmente/Stege aus rift)
         zahnrad: ['schiene-n', 'kolben-a1', 'kolben-a2', 'kolben-b', 'kolben-c1', 'kolben-c2', 'kolben-q1', 'kolben-q2', 'kolben-q3', 'kolben-q4',
           'band-1', 'band-2', 'geschuetz-nw', 'geschuetz-no', 'geschuetz-sw', 'geschuetz-so', 'arm-l', 'arm-r', 'ecke-nw', 'ecke-so'],
         risse: ['frag-0', 'frag-1', 'frag-2', 'frag-3', 'frag-4', 'frag-5', 'frag-6', 'steg-1', 'steg-2', 'steg-3', 'steg-4', 'steg-5', 'steg-6',
@@ -989,7 +989,7 @@
       return states.length + ' Zustände erreichbar (Radius 18 und 12); A+B+C+q1+q3 schließt ' + (t2 - n2) + ' Felder ab → T4: höchstens ein Querkolben';
     });
 
-    await test('B10 Rissplattform (Zerrovax): geschlossen ohne Bruchstücke; Bruch (riftOpen) und Drift-Extreme (±6°, 0/60 px je Keil) – alles erreichbar über die Stege, Drift ohne Neubacken (Bilder nur gedreht)', () => {
+    await test('B10 Rissplattform (Vorgrath): geschlossen ohne Bruchstücke; Bruch (riftOpen) und Drift-Extreme (±6°, 0/60 px je Keil) – alles erreichbar über die Stege, Drift ohne Neubacken (Bilder nur gedreht)', () => {
       const RP = a.G.roomPainter;
       const [sc, Q] = arenaQ('risse');
       const Rf = sc.rift;

@@ -17,6 +17,7 @@
     tornado: 0.4, vortex: 0.6, rods: 0.5, mapPattern: 0.5,
     zone: 0.4, leap: 0.5, cover: 0.3, shell: 0, bubble: 0.3, link: 0.3, // 0.6 T3 (Turm-Gegner)
     portal: 0.4, wall: 0.4, // 0.6 T3 Teil 2
+    swap: 0.4, // 0.6 T3 Teil 3 (Platztausch)
   });
   const SPOT_MARGIN = 60; // Blitzstäbe und Wirbel nie direkt am Kartenrand
 
@@ -187,7 +188,11 @@
       case 'rods': return dist <= a.range && !!sys.hazards && sys.countMinions(e.serial) === 0 && sys.hazards.wallsOf(e.serial) === 0;
       case 'mapPattern': return !!sys.hazards && !sys.hazards.patternBusy(); // ein kartenweites Muster gleichzeitig
       // 0.6 T3 (Turm-Gegner): Bodenzonen N1, Sprung, Deckungsblock, Schale, Blasenschild, Stromlinie
-      case 'zone': return !!sys.zones && dist <= a.range && sys.zones.active.length + zoneCount(a) <= sys.zones.max && (!a.sight || canSee(e, p)) && !capped(e, a, sys);
+      case 'zone': return !!sys.zones && dist <= a.range && dist >= (a.minRange || 0) && sys.zones.active.length + zoneCount(a) <= sys.zones.max
+        && (!a.zone.maxActive || sys.zones.countTpl(a.zone) + zoneCount(a) <= a.zone.maxActive) && (!a.sight || canSee(e, p)) && !capped(e, a, sys);
+      // 0.6 T3 Teil 3: Element-Wechsel (Wechselbalg) = aktuelles Element der Liste; Platztausch (Risswandler, N7)
+      case 'element': return canUse(e, a.list[e.cycleIdx % a.list.length], dist, sys);
+      case 'swap': return !!sys.zones && dist <= a.range && !capped(e, a, sys) && sys.zones.active.length + 2 <= sys.zones.max && !!swapPartner(e, a, sys);
       case 'leap': return dist >= (a.minRange || 0) && dist <= a.range;
       case 'cover': return !!sys.canPlaceCover && sys.canPlaceCover() && dist <= (a.range || 600);
       case 'shell': return dist <= a.range && e.hp < e.maxHp * (a.below || 1);
@@ -196,12 +201,20 @@
       // 0.6 T3 Teil 2: Portal (N7) für Diener/Verbündete, Eiswand (Gletscherklotz) über das Hindernis-System
       case 'portal': return !!sys.openPortal && dist <= a.range && sys.portalFree() && !capped(e, a, sys) && sys.zones.active.length < sys.zones.max;
       case 'wall': return !!sys.placeWall && dist >= (a.minRange || 0) && dist <= a.range && sys.canPlaceCover() && !capped(e, a, sys);
-      default: // nova, slam, spiral, barrage (Salven nur mit Sichtlinie beim Start)
-        return dist <= (a.range || 600) && (!(a.type === 'barrage' || a.type === 'spiral') || canSee(e, p));
+      default: // nova, slam, spiral, barrage (Salven nur mit Sichtlinie beim Start; Laser-Salven mit Obergrenze)
+        return dist <= (a.range || 600) && (!(a.type === 'barrage' || a.type === 'spiral') || canSee(e, p)) && !capped(e, a, sys);
     }
   }
 
   function startAction(e, a, index, sys) {
+    if (a.type === 'element') { // Wechselbalg: Abklingzeit am Element-Eintrag, ausgeführt wird das aktuelle Element (Farbe zeigt es schon)
+      if (index >= 0) e.cooldowns[index] = (a.cooldown || 0) * e.cooldownMult + a.windup;
+      const sub = a.list[e.cycleIdx % a.list.length];
+      startAction(e, sub, -1, sys);
+      e.stateTime = e.stateDuration = Math.max(a.windup, sub.windup);
+      e.elemPending = sub; // Unteraktion merken: nur sie schaltet das Element weiter (abgebrochenes Ausholen zählt nicht)
+      return;
+    }
     e.action = a;
     e.state = 'windup';
     e.stateTime = e.stateDuration = a.windup;
@@ -232,6 +245,17 @@
       }
       e.aimX = tx;
       e.aimY = ty;
+    } else if (a.lock) { // Laser-/Geschützsalve (T3 Teil 3): Ziel folgt bis lock s vor dem Schuss, dann eingerastet (update)
+      const t = target(e, sys);
+      e.aimX = t.x;
+      e.aimY = t.y;
+    } else if (a.type === 'swap') { // Platztausch: Partner und beide Orte stehen ab jetzt fest (Ankündigung = zwei Portale)
+      const o = swapPartner(e, a, sys);
+      e.swapSerial = o ? o.serial : 0;
+      if (o && sys.zones) {
+        sys.zones.add(a.portalZone, e.x, e.y, e.x, e.y, 0, e.serial, 'portal');
+        sys.zones.add(a.portalZone, o.x, o.y, o.x, o.y, 0, e.serial, 'portal');
+      }
     } else if (a.type === 'vortex' && a.cone) {
       // Sog-Kegel: Richtung beim Ausholen fest (Vorschau zeigt genau diesen Kegel)
       const t = target(e, sys);
@@ -255,6 +279,8 @@
       case 'link': return 'link';
       case 'portal': return 'portal';
       case 'wall': return 'wall';
+      case 'swap': return 'portal'; // Platztausch teilt sich die Obergrenze der Portale
+      case 'barrage': return a.laser ? 'laser' : null;
       default: return null;
     }
   }
@@ -336,6 +362,15 @@
         }
         break;
       }
+      case 'spin': { // Drehstrahl (N6, Gefallener Engel): Start spinOffset° neben dem Spieler, dreht dann zu ihm hin
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const ang = Math.atan2(dy, dx) + side * (a.spinOffset || 35) * DEG;
+        const x0 = e.x + Math.cos(ang) * e.radius;
+        const y0 = e.y + Math.sin(ang) * e.radius;
+        const z = Z.add(tpl, x0, y0, x0 + Math.cos(ang) * tpl.length, y0 + Math.sin(ang) * tpl.length, dmg, e.serial, a.layout);
+        if (z) Z.setSpin(z, -side);
+        break;
+      }
       case 'self': { // an sich selbst (Sporenpilz: Wolke steigt aus dem Pilz auf, wandert dann)
         for (let k = 0; k < n; k++) Z.add(tpl, e.x, e.y, e.x, e.y, dmg, e.serial, a.layout);
         break;
@@ -371,6 +406,7 @@
       if (!apply) continue;
       o.shield = o.shieldMax = o.maxHp * a.share;
       o.bubbleTime = a.duration;
+      o.bubbleLook = a.look || null; // Seraphkugel: Waben (aegis), sonst Quallenschirm-Blase
       sys.spawnEffect('summon', o.x, o.y, o.radius + 8, 0.4, e.def.visual.accent || '#a8e8ff');
     }
     return n;
@@ -398,6 +434,63 @@
       bestD = d2;
     }
     return best;
+  }
+
+  // Partner für den Platztausch (Risswandler, T3 Teil 3): fernster Verbündeter ≥ a.minDist, kein Boss/Hindernis/fester Gegner.
+  // Der Partner landet am Ort des Risswandlers – der muss ≥ portal.playerGap vom Spieler sein (sonst kein Tausch).
+  function swapPartner(e, a, sys) {
+    const p = sys.player;
+    const gap = G.groundZoneData.portal.playerGap;
+    if ((p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) < gap * gap) return null;
+    const list = sys.enemies;
+    let best = null;
+    let bestD = a.minDist * a.minDist;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      const d = o.def;
+      if (o === e || !o.alive || d.prop || d.fixed || d.turret || d.category === 'boss' || d.category === 'miniboss' || o.state === 'leap' || o.state === 'charge') continue;
+      const d2 = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+      if (d2 <= bestD) continue;
+      best = o;
+      bestD = d2;
+    }
+    return best;
+  }
+
+  // Tausch ausführen: beide Orte frei (freeSpot), Partner muss noch leben, Ankunftsort weiter ≥ playerGap vom Spieler
+  function settleSwap(b) { // nach dem Platztausch: freie Stelle, kein Interpolieren, kein Rückstoß
+    if (G.obstacles.active) {
+      G.obstacles.freeSpot(b.x, b.y, b.radius, blinkOut);
+      b.x = blinkOut.x;
+      b.y = blinkOut.y;
+    }
+    b.prevX = b.x;
+    b.prevY = b.y;
+    b.jumped = true;
+    b.knockX = b.knockY = 0;
+  }
+
+  function doSwap(e, sys) {
+    let o = null;
+    const list = sys.enemies;
+    for (let i = 0; i < list.length && !o; i++) if (list[i].serial === e.swapSerial && list[i].alive) o = list[i];
+    e.swapSerial = 0;
+    if (!o) return false;
+    const p = sys.player;
+    const gap = G.groundZoneData.portal.playerGap;
+    if ((p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) < gap * gap) return false;
+    const ex = e.x;
+    const ey = e.y;
+    const col = e.def.visual.accent || e.def.visual.eyes;
+    sys.spawnEffect('blink', ex, ey, e.radius + 12, 0.35, col);
+    sys.spawnEffect('blink', o.x, o.y, o.radius + 12, 0.35, col);
+    e.x = o.x;
+    e.y = o.y;
+    o.x = ex;
+    o.y = ey;
+    settleSwap(e);
+    settleSwap(o);
+    return true;
   }
 
   // Landung nach dem Sprung (auch Auftauchen des Grabwurms): Landepunkt erneut frei suchen (ein Block könnte inzwischen dort stehen)
@@ -453,6 +546,10 @@
 
   function executeAction(e, sys) {
     const a = e.action;
+    if (e.elemPending) { // Wechselbalg: dieses Element wird jetzt ausgeführt, die Farbe springt schon auf das nächste
+      if (e.elemPending === a) e.cycleIdx++;
+      e.elemPending = null;
+    }
     const p = target(e, sys);
     const dx = p.x - e.x;
     const dy = p.y - e.y;
@@ -532,8 +629,16 @@
         e.stateTime = e.stateDuration = a.duration;
         e.chargeHit = false;
         return;
+      case 'swap': // Platztausch (N7, Risswandler): nach der Ankündigung (windup = Portal-Warnung)
+        doSwap(e, sys);
+        break;
       case 'zone': // Bodenzonen N1 (0.6 T3)
         if (sys.zones) layZones(e, sys, a, p);
+        if (a.hold) { // hält still, solange die Zone warnt und wirkt (Drehstrahl, T3 Teil 3)
+          e.state = 'channel';
+          e.stateTime = e.stateDuration = (a.zone.warn || 1) + a.zone.active;
+          return;
+        }
         break;
       case 'leap': // Sprung mit Landeschatten; air = 0: Auftauchen (Grabwurm)
         if (!a.air) {
@@ -584,6 +689,10 @@
           const s = Math.random() < 0.5 ? -1 : 1;
           tx = e.x - ny * s * a.distance;
           ty = e.y + nx * s * a.distance;
+        } else if (a.mode === 'toward') { // EIN Schritt auf das Ziel zu (Himmelskrieger, T3 Teil 3), nie näher als minDist
+          const step = Math.max(0, Math.min(a.distance, dist - (a.keep || 0)));
+          tx = e.x + nx * step;
+          ty = e.y + ny * step;
         } else if (a.mode === 'behind') {
           const look = p.aimAngle !== undefined ? p.aimAngle : p.facing || 0;
           tx = p.x - Math.cos(look) * (a.distance + e.radius);
@@ -644,6 +753,7 @@
         e.channelAngle = toPlayer;
         return;
       case 'barrage':
+        if (a.lock) e.channelAngle = Math.atan2(e.aimY - e.y, e.aimX - e.x); // eingerastete Linie (Laser/Geschütz)
         e.state = 'channel';
         e.stateTime = e.stateDuration = a.shots * a.interval + 0.1;
         e.channelTimer = 0;
@@ -666,6 +776,11 @@
 
   function updateChannel(e, dt, sys) {
     const a = e.action;
+    if (a.type === 'zone') { // Gegner hält still, solange sein Drehstrahl läuft (hold)
+      e.stateTime -= dt;
+      if (e.stateTime <= 0) enterRecover(e, a);
+      return;
+    }
     if (a.type === 'vortex') {
       if (sys.hazards && (!a.cone || inCone(e, sys.player, a.cone))) sys.hazards.pull(e.x, e.y, a.pullRadius, a.pull);
       e.stateTime -= dt;
@@ -684,7 +799,7 @@
       }
     } else if (e.channelTimer <= 0 && e.channelShots > 0) {
       const t = target(e, sys);
-      const toPlayer = Math.atan2(t.y - e.y, t.x - e.x);
+      const toPlayer = a.lock ? e.channelAngle : Math.atan2(t.y - e.y, t.x - e.x);
       fire(e, sys, toPlayer + (Math.random() - 0.5) * (a.spread || 0) * DEG, a);
       e.channelShots--;
       e.channelTimer = a.interval;
@@ -724,6 +839,7 @@
       if (hit) {
         const dealt = hitTarget(sys, hit, actionDamage(e, a), a.effect || null, e);
         e.chargeHit = true;
+        if (a.push && dealt > 0 && hit === sys.player) hit.pushFrom(e.x, e.y, a.push); // Schildstoß (Lichtwächter, T3 Teil 3)
         if (a.pushSide && dealt > 0 && hit === sys.player) {
           // Walze (Tiefseeschlinger, 0.6 T3): schiebt quer zur Laufrichtung, zur Seite, auf der der Spieler steht
           const side = (hit.x - e.x) * -e.chargeDirY + (hit.y - e.y) * e.chargeDirX >= 0 ? 1 : -1;
@@ -959,6 +1075,53 @@
     if (sys.spawnEffect) sys.spawnEffect('confuseHit', foe.x, foe.y, foe.radius + 4, 0.25, '#c9d4ff');
   }
 
+  // ---------- N5 Geschütz-Prop (0.6 T3 Teil 3; Ferrumgor-Geschütze in T4 mit prop: true) ----------
+  // def.turret { turn (rad/s), arc (°) }: Lauf dreht höchstens turn rad/s zum Ziel; Angriff (def.attack) nur mit Sichtlinie und wenn der
+  // Lauf auf ±arc zeigt. Fest (kein Rückstoß, nie verschoben), zerstörbar. Laser-/Salvenziel rastet lock s vor dem Schuss ein.
+  function updateTurret(e, dt, sys) {
+    const def = e.def;
+    const T = def.turret;
+    if (e.stunTime > 0) {
+      e.stunTime -= dt;
+      if (e.state === 'channel') enterRecover(e, e.action);
+      return;
+    }
+    const p = sys.targetFor ? sys.targetFor(e, dt) : sys.player;
+    const dx = p.x - e.x;
+    const dy = p.y - e.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const locked = e.state === 'channel' || (e.state === 'windup' && e.action && e.action.lock && e.stateTime <= e.action.lock);
+    let d = Math.atan2(dy, dx) - e.facing;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    if (!locked) {
+      const m = T.turn * dt;
+      e.facing += d > m ? m : d < -m ? -m : d;
+    }
+    switch (e.state) {
+      case 'move': {
+        const a = def.attack;
+        const hidden = p === sys.player && p.invisibleTime > 0;
+        if (!hidden && e.cooldowns[0] <= 0 && Math.abs(d) <= (T.arc || 12) * DEG && canUse(e, a, dist, sys)) startAction(e, a, 0, sys);
+        break;
+      }
+      case 'windup':
+        e.stateTime -= dt;
+        if (e.action.lock && e.stateTime > e.action.lock) {
+          e.aimX = p.x;
+          e.aimY = p.y;
+        }
+        if (e.stateTime <= 0) executeAction(e, sys);
+        break;
+      case 'channel':
+        updateChannel(e, dt, sys);
+        break;
+      default: // recover
+        e.stateTime -= dt;
+        if (e.stateTime <= 0) e.state = 'move';
+    }
+  }
+
   // ---------- Haupt-Update ----------
 
   function update(e, dt, sys) {
@@ -980,6 +1143,10 @@
     // Zustände: Schaden über Zeit, Verlangsamung, Betäubung
     if (updateStatuses(e, dt, sys)) return; // gestorben
     if (def.behavior === 'static') { // Blitzstab u. Ä.: steht nur da, vergeht nach def.lifetime s
+      if (def.turret) { // N5 Geschütz (T3 Teil 3): steht, dreht den Lauf, schießt mit Sichtlinie
+        updateTurret(e, dt, sys);
+        return;
+      }
       if (def.lifetime && e.spawnAge >= def.lifetime) {
         e.noReward = true;
         e.alive = false;
@@ -1046,6 +1213,10 @@
         break;
       case 'windup':
         e.stateTime -= dt;
+        if (e.action.lock && e.stateTime > e.action.lock) { // Laserpunkt folgt dem Ziel bis lock s vor dem Schuss
+          e.aimX = p.x;
+          e.aimY = p.y;
+        }
         if (e.stateTime <= 0) executeAction(e, sys);
         break;
       case 'charge':

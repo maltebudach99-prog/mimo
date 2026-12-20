@@ -178,6 +178,10 @@ H(n)/D(n). Je Bereich mindestens: 1 Schwarm/Beschwörer, 1 Fernkampf/Unterstütz
 (≤ 1,2 s, nie nahtlos), N3 Tarnung (Kontur bleibt), N4 Gegner-Schild + Frontschild, N5 Geschütz-Prop (`static` mit Angriff),
 N6 Rotation/Bumerang, N7 Platztausch/Portale. Dazu das **Hindernis-System** aus T2.
 
+**Gebaut in T3 Teil 3 (20.12.2026):** N5 = `def.turret` (`{ turn, arc }`, dreht begrenzt, schießt nur mit Sichtlinie, zerstörbar; Aufstellung ≥ `reach.edge` 140 px vom Rand und erreichbar) · N6 = Zonen-Bewegung `motion: 'spin'` (Strahl dreht um den Werfer, `ownerBound`) und `'boomerang'` (nur die Klinge trifft) · Minen = Zone mit `trigger` (Scharfschalten → Auslösung bei Annäherung → Explosion nach Warnung) · N7 Platztausch = Aktion `swap` mit zwei Portal-Warnungen · Element-Wechsel = Aktion `element` · eingebaute Eigenschaft = `def.innate` (zählt nicht als Variante). **Wege-Sicherung (alle Ebenen):** `groundZones.reach` – Gegner ohne Weg > 8 s oder versteckt im Endspiel (≤ 3 Rest) springen an die nächste erreichbare freie Stelle.
+
+**Neue Bausteine für T4 (turm-bosse-ideen.md, Runde 3):** N8 Sichtlinie/Windschatten (B2, B6, B9, B10) · N9 Debuff-Pegel (B2 Versteinerung max −60 %, B6 Kälte max −30 %) · N10 Mini-Entität mit Zeitzünder (B5 Scheinbild, B7 Ableger, B10 Klon) · N11 Gelände-Zeitplan (B2, B6, B7, B9, B10) · N12 Muster-Masken in `mapPatterns.js` (Schachbrett, Ringe, Umkehr, Windschatten, Raster) · Teilziele (B8 Stelen, B9 Arme).
+
 | Bereich (Thema) | Gegner: Rolle · Muster · Leben/Schaden/Tempo | Bausteine wieder / neu |
 |---|---|---|
 | B1 Feuer (Bodenflächen) | Glutkrabbler: Schwarm, Funkenfleck beim Tod · 0,4/0,5/1,2 – Lavahund: Ansturm mit Glutspur · 0,9/1,0/1,1 – Aschemagier: Glutball wird Feld · 0,7/0,9/0,9 – Magmagolem: Tank, Stampfen, Lavatropfen, Tod = Pfütze · 3,2/1,4/0,6 | charge, kite, groundStrike, slam / **N1** |
@@ -207,9 +211,9 @@ Fernkampf 35–75 / 7–14 / 140–175; Tank 250–400 / 22–28 / 85–100; Bes
 5. Bewegung: Bosse springen, fliegen weg und landen (Schatten zeigt den Punkt), stürmen, teleportieren – sie stehen nicht still.
 6. Fairness bleibt: Vorwarnung ≥ 1 s, Fluchtweg rechnerisch geprüft, keine Steuerungsumkehr.
 
-Beispiele: Pyrkarun, Torgrund, Umbrakhal, Ferrumgor, Zerrovax (Pyrkarun schmilzt Kohlebecken und fliegt für einen Feuerteppich hoch; Torgrund reißt Säulen heraus und rollt als Felsbrocken; Umbrakhal löscht das Licht; Ferrumgor baut den Raum um; Zerrovax mischt Mechaniken der Bosse 1–9 und zerbricht die Arena in Plattformen).
+Beispiele: Pyrkarun, Torgrund, Umbrakhal, Ferrumgor, Vorgrath (Pyrkarun schmilzt Kohlebecken und fliegt für einen Feuerteppich hoch; Torgrund reißt Säulen heraus und rollt als Felsbrocken; Umbrakhal löscht das Licht; Ferrumgor baut den Raum um; Vorgrath mischt Mechaniken der Bosse 1–9 und zerbricht die Arena in Plattformen).
 
-Die Tabelle unten bleibt Entwurf; zu Beginn von T4 wird je Boss ein Steckbrief nach diesen Regeln zur Freigabe neu gefasst (T4 ggf. in 5 statt 4 Teilen). Die Regeln gelten auch für die Bosse der Hauptwelten (0.7, siehe roadmap.md); Aeryx ist Vorbild und wird nur behutsam ergänzt.
+Die Tabelle unten bleibt Entwurf; zu Beginn von T4 wird je Boss ein Steckbrief nach diesen Regeln zur Freigabe neu gefasst (T4 in 5 Teilen, siehe „Aufwand und Schnitt“). Die Regeln gelten auch für die Bosse der Hauptwelten (0.7, siehe roadmap.md); Aeryx ist Vorbild und wird nur behutsam ergänzt.
 
 Alle mit Phasen-System, Muster-Liste und Lebensbalken mit Phasenmarken. Fairness: `windup ≥ 1 s`, sichere Zone in `windup − 0,25 s`
 erreichbar (`tests/enemies.test.html` erweitern). Namen: Vorschlag redakteur (Teil C, Frage 1).
@@ -225,11 +229,11 @@ erreichbar (`tests/enemies.test.html` erweitern). Namen: Vorschlag redakteur (Te
 | 7 | Morbarg, der Schimmelfürst | Sporenträger (bersten), wandernde Wolken, wachsende Aura | 100 · 60 (mehr Träger) · 25 (Aura) | Diener priorisieren unter Zeitdruck | Gift-Unikat |
 | 8 | Solvarael, der gefallene Erzengel | rotierende Lichtbalken, Schwerterhagel, Schildphase (4 Stelen zerstören), Himmelssturz | 100 · 65 (Schild) · 30 (Doppelbalken) | Rotationsrhythmus + Schildphase | Licht-Unikat |
 | 9 | Ferrumgor, der Maschinenkoloss | Geschütze aktivieren, Armsalven, Fließbandschub, 2 abtrennbare Arme | 100 · 60 (Arme) · 25 (Kern) | Teilziele, die die Fläche steuern | Maschinen-Unikat |
-| 10 | Zerrovax/Vorgrath, der Chaosfürst | Remix der Bosse 1–9, Platztausch, kurzer Regelbruch, Klone | 100 · 75 · 50 · 25 (4 Phasen) | jede Phase anders | MIMO-Unikat „Chaoskrone“ (Erstsieg garantiert), Titel |
+| 10 | Vorgrath, der Chaosfürst | Remix der Bosse 1–9, Platztausch, kurzer Regelbruch, Klone | 100 · 75 · 50 · 25 (4 Phasen) | jede Phase anders | MIMO-Unikat „Chaoskrone“ (Erstsieg garantiert), Titel |
 
 **Aufwand und Schnitt:** B1 groß (trägt N1), B2/B3 mittel, B4 klein–mittel, B5 mittel–groß, B6 klein, B7 mittel, B8/B9/B10 groß.
 T3 Teil 1 = B1–B4 (zuerst N1/N2), Teil 2 = B5–B7 (N3, wachsende Zonen), Teil 3 = B8–B10 (N4–N7).
-T4 A = Boss 1–3, B = 4–6, C = 7–8, D = 9–10. Jeder Teil mit Leistungstest.
+T4 in 5 Teilen (freigegeben 20.12.2026): A = B1 + B3 + B4 · B = B2 + B6 + B7 (N9, N11, N8, N10-Ableger) · C = B5 + B8 (N10-Scheinbild, Dunkelheit, Teilziele, Rotation) · D = B9 (Raumumbau, N5, N8) · E = B10 (nutzt alles, N12). Bausteine N8–N12 siehe 6d. Jeder Teil mit Leistungstest.
 Steckbriefe/Skizzen: docs/turm-bosse-ideen.md, Ideen-Runde 2.
 
 **Pflicht für T4 (Nutzer 19.12.2026):**
@@ -238,11 +242,11 @@ Steckbriefe/Skizzen: docs/turm-bosse-ideen.md, Ideen-Runde 2.
 
 **Offen für T4 (Hinweise aus T2 Teil 4b, boss-designer/code-pruefer):**
 - B2 Merduun: Wird gezeit-1 oder gezeit-5 zu Fels, bleibt zum Ruinenpfeiler (ruine-2/ruine-1) nur ein Spalt von ≈ 52 px – Fels dort nur mit ≥ 100 px Rest-Spalt zulassen oder Pfeiler verschieben.
-- B10 Zerrovax: Lücke Mitte–Keil nur 140 px (Stege 260 px); gegenmessen und Doku bzw. `rift.inner` anpassen. Jede Keil-Warnung lässt einen sicheren Teil des Keils oder die Mitte frei.
+- B10 Vorgrath: Lücke Mitte–Keil nur 140 px (Stege 260 px); gegenmessen und Doku bzw. `rift.inner` anpassen. Jede Keil-Warnung lässt einen sicheren Teil des Keils oder die Mitte frei.
 - B9 Ferrumgor: Fließbänder während jeder Kolbenwarnung anhalten (oder ≤ 45 px/s).
 - B9 Ferrumgor: abgetrennte Arme relativ zur aktuellen Boss-x auf der Schiene entstehen lassen (nicht fest bei ±260).
 - B9 Ferrumgor: Geschützsockel geschuetz-sw/so (±900, 760) schneiden die Eckblöcke um ≈ 14–22 px – bekommen sie Kollision, nach innen (≈ ±840, ±720) schieben.
-- B10 Zerrovax: Das Glimmen der Risse (Ereignis glimmer) folgt der Drift noch nicht – nach dem Bruch mitdrehen oder nur vor dem Bruch zeigen.
+- B10 Vorgrath: Das Glimmen der Risse (Ereignis glimmer) folgt der Drift noch nicht – nach dem Bruch mitdrehen oder nur vor dem Bruch zeigen.
 
 ## 6f) Loot und Turmsiegel
 
@@ -429,7 +433,7 @@ Leistung: Böden einmal als Kachel malen, Zahnräder/Becken als Sprites, Lichter
    Sonnenempore · Zahnradsaal · Saal der Risse.
    Bosse: Pyrkarun, der Aschedrache · Merduun, die Gezeitengorgone · Torgrund, der Erdtitan · Voltharr, der Donnergott · Umbrakhal, der
    Nachthetzer · Isvaldra, die Reifwitwe · Morbarg, der Schimmelfürst · Solvarael, der gefallene Erzengel · Ferrumgor, der
-   Maschinenkoloss · Zerrovax, der Chaosfürst (eigener als „Vorgrath“; Beinamen am 19.12.2026 an 6e angeglichen). Händler: Quillon, der Siegelkrämer. Währung: Turmsiegel.
+   Maschinenkoloss · Vorgrath, der Chaosfürst (Beinamen am 19.12.2026 an 6e angeglichen). Händler: Quillon, der Siegelkrämer. Währung: Turmsiegel.
    Vor dem Festschreiben je Name eine kurze Websuche (Steam/Wikis). **Empfehlung: so übernehmen.**
 2. **Zugang:** Aeryx besiegt (dauerhaft, auch nach Prestige) oder Sturmgipfel Welle 13. Wer schon weiter ist, bekommt den Zugang sofort.
    **Empfehlung: Aeryx besiegt.**

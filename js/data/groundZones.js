@@ -9,6 +9,10 @@
 //         hitEdge      Anteil des Spielerradius, der zum Treffer zählt (wie Stromwände)
 // looks   Aussehen der aktiven Fläche je Art (Warnung = gemeinsame Warnform aus drawKit). Felder: fill, rim, core, alpha, spokes (Netz), dots (Punktwolke statt Kern)
 // root    N2 Fessel: maxDuration (s, ≤ 1,2), guard = Schutzzeit danach (nie nahtlos)
+// reach   Wege-Sicherung (T3 Teil 3, alle Turm-Räume; obstacles.reachFill): grid = Rasterzelle px (auch Eiswand-Prüfung), every =
+//         Prüftakt s; cutoff = so lange außerhalb der erreichbaren Fläche → versetzen; hidden = so lange ohne Sichtlinie, wenn nur noch
+//         endgameAt Gegner übrig sind → versetzen (mit Sichtlinie, ≤ near px vom Spieler); playerGap = Mindestabstand des neuen Orts zum
+//         Spieler; edge = Mindestabstand zum Raumrand (feste Gegner/Geschütze beim Erzeugen, Versetzen mit Sichtlinie)
 // cover   Deckungsblöcke: max gleichzeitig (alle Gegner), playerGap/enemyGap = Mindestabstand beim Setzen, blocks = Vorlagen
 //         (Format wie Hindernisse in towerRooms: kind aus js/data/terrain.js, shape circle/poly). Bilder werden beim Raumbau vorgewärmt.
 //
@@ -50,19 +54,29 @@
       web2:   { fill: '#1c261a', rim: '#c8d8b8', core: '#eef2d0', alpha: 0.7, spokes: 6 }, // Speichen-Netz
       spore:  { fill: '#3a4a28', rim: '#d8d890', core: '#f4f4c0', alpha: 0.4, dots: 9 },
       plague: { fill: '#1a2410', rim: '#a8b088', core: '#c8d8b8', alpha: 0.55, dots: 6 },
+      // T3 Teil 3 (art-director): B8 Speer/Drehstrahl (Perl-Violett, kein Gold-Fleck, kein Silberblau), B9 Säge (Stahl) und Mine (Messing,
+      // kleine Lampe), B10 Platztausch und Frontwelle (Riss-Weißviolett, Magenta)
+      spear: { fill: '#3a3560', rim: '#e6dcc0', core: '#f2e8c8', alpha: 0.75 },
+      spin:  { fill: '#3a3560', rim: '#e6dcc0', core: '#f2e8c8', alpha: 0.75 },
+      saw:   { fill: '#3a4048', rim: '#b8c0c8', core: '#ff823c', shade: '#2a0806', alpha: 0.9 }, // oranger Kern + dunkler Schattenring ≠ Deko-Zahnräder (art-director)
+      mine:  { fill: '#22262c', rim: '#f0e2b0', core: '#ff823c', size: 1.3, alpha: 0.9 }, // scharf: heller Ring, oranger Kern, 30 % größer gezeichnet (art-director)
+      swap:  { fill: '#0a0c14', rim: '#e6d8ff', core: '#b02a9c', alpha: 0.7 },
+      rift:  { fill: '#2a1a50', rim: '#e6d8ff', core: '#b02a9c', alpha: 0.7 },
     },
     root: { maxDuration: 1.2, guard: 1.6 },
     // Warn-Obergrenzen je Art (Lesbarkeit im Gewimmel): höchstens so viele Warnungen der Art gleichzeitig, über alle Gegnertypen.
     // cone = Sog-Kegel (Sirene), charge = Ansturm-Streifen (Donnerbulle, Lavagolem, Walze des Tiefseeschlingers), row = Reihen
     // (Funkenreihe, Steinschleuderer-Linie), web = Glutnetz, beam = Kettenstrahl, link = Stromlinien (Funkenkette). Logik: enemyAI capped().
     // T3 Teil 2: portal = Portal-Ausgänge, wall = Eiswände, frost = Frostfelder, pool = Lachen, spore = Sporenwolken, burst = platzende Kristalle
-    warnCaps: { cone: 2, charge: 3, row: 3, web: 2, beam: 2, link: 3, portal: 2, wall: 1, frost: 2, pool: 3, spore: 2, burst: 3 },
+    // T3 Teil 3: spear = Speerlinien, sweep = Drehstrahlen (Warnung), saw = Sägewürfe, mine = Minen-Warnungen, laser = Laser-Salven
+    warnCaps: { cone: 2, charge: 3, row: 3, web: 2, beam: 2, link: 3, portal: 2, wall: 1, frost: 2, pool: 3, spore: 2, burst: 3, spear: 3, sweep: 2, saw: 2, mine: 4, laser: 3 },
     slow: { cap: 0.5, slowWarn: 1.2 },
     cold: { perStack: 0.1, max: 5, duration: 3, decay: 1 },
     sight: { factor: 0.7, min: 210, fade: 1 },
     stealth: { body: 0.12, rim: 0.75, reveal: 0.25 }, // Kontur heller (art-director: getarnt knapp an der Grenze)
     portal: { warn: 1.0, playerGap: 200, radius: 30, look: 'portal' },
     wall: { life: 4, blinkLast: 0.8, playerGap: 100, gap: 80, grid: 32, reach: 300 },
+    reach: { grid: 32, every: 0.5, cutoff: 8, hidden: 8, endgameAt: 3, edge: 140, playerGap: 220, near: 520 },
     cover: {
       max: 6, playerGap: 70, enemyGap: 6,
       blocks: {

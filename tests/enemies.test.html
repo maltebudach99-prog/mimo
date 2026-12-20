@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
@@ -150,7 +150,7 @@
 
     test('Jeder Gegner hat vollständige, gültige Werte', () => {
       const behaviors = ['chase', 'zigzag', 'kite', 'boss', 'static'];
-      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern', 'zone', 'leap', 'cover', 'shell', 'bubble', 'link', 'portal', 'wall'];
+      const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern', 'zone', 'leap', 'cover', 'shell', 'bubble', 'link', 'portal', 'wall', 'element', 'swap'];
       const kinds = ['arrow', 'bone', 'feather', 'orb', 'shard'];
       for (const d of ENEMIES) {
         const id = d.id;
@@ -161,7 +161,8 @@
           const m = d.movement;
           assert(m && m.minRange < m.preferredRange && m.preferredRange < m.maxRange, `${id}: movement`);
         }
-        if (d.behavior === 'static') assert(d.prop && !d.spawn && d.lifetime > 0, `${id}: Hindernis braucht prop, lifetime und spawn: null`);
+        if (d.behavior === 'static' && !d.turret) assert(d.prop && !d.spawn && d.lifetime > 0, `${id}: Hindernis braucht prop, lifetime und spawn: null`);
+        if (d.turret) assert(d.fixed && d.attack && d.turret.turn > 0, `${id}: Geschütz (N5) braucht fixed, attack, turret.turn`); // T3 Teil 3
         for (const a of allActions(d)) {
           assert(actions.includes(a.type), `${id}: Aktion ${a.type}`);
           assert(a.windup >= 0.2, `${id}: ${a.type} ohne ausreichende Vorwarnung (${a.windup})`);
@@ -1349,11 +1350,11 @@
       try { return fn(); } finally { G.obstacles.clear(); }
     }
 
-    test('T3: 30 eigene Gegner B1–B7 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
-      assert(T3.length === 30, T3.length + ' Turm-Gegner');
+    test('T3: 43 eigene Gegner B1–B10 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
+      assert(T3.length === 43, T3.length + ' Turm-Gegner'); // T3 Teil 3: +13 (B8–B10 inkl. Scherbchen)
       const per = {};
       for (const d of T3) {
-        assert(/^B[1-7]$/.test(d.tower), d.id + ': Bereich ' + d.tower);
+        assert(/^B([1-9]|10)$/.test(d.tower), d.id + ': Bereich ' + d.tower);
         assert(BANDS[d.role], d.id + ': Rolle ' + d.role);
         assert(d.name && !/^enemy\./.test(d.name), d.id + ': Name fehlt');
         assert(d.visual && d.visual.shape && d.rewards, d.id + ': Aussehen/Belohnung');
@@ -1371,7 +1372,7 @@
         const [hp, dmg, sp] = BANDS[d.role];
         assert(d.hp >= hp[0] && d.hp <= hp[1], `${d.id}: Leben ${d.hp} außerhalb ${hp}`);
         if (dmg) assert(d.damage >= dmg[0] && d.damage <= dmg[1], `${d.id}: Schaden ${d.damage} außerhalb ${dmg}`);
-        if (sp) assert(d.speed >= sp[0] && d.speed <= sp[1], `${d.id}: Tempo ${d.speed} außerhalb ${sp}`);
+        if (sp && !d.fixed) assert(d.speed >= sp[0] && d.speed <= sp[1], `${d.id}: Tempo ${d.speed} außerhalb ${sp}`); // feste (Geschütz) stehen
       }
       return T3.length + ' geprüft';
     });
@@ -1579,7 +1580,6 @@
         for (const r of z.roster) assert(G.enemies[r.id].tower === area, r.id + ' gehört nicht zu ' + area);
         out.push(zid + ' ' + z.roster.map((r) => r.id).join('/'));
       }
-      for (const zid of ['sonne', 'werk', 'chaos']) { const z = zoneOf(zid); if (z) assert(!z.roster && z.borrowed.enemies, zid + ': B8–B10 bleiben geliehen'); }
       return out.join('; ');
     });
 
@@ -1883,6 +1883,305 @@
       assert(fx.length > 0, 'kein Treffer-Funke');
       for (const f of fx) assert(hexL(f.color) <= 0.4, 'Treffer-Funke zu hell ' + f.color);
       return n + ' Geschoss(e), ' + fx.length + ' Funken';
+    });
+
+    // =================== T3 Teil 3: B8–B10 (eigene Gegner, N5 Geschütz, N6 Drehstrahl/Bumerang, Minen, Wege-Sicherung) ===================
+    const T3C = T3.filter((d) => /^B(8|9|10)$/.test(d.tower));
+    const PIL = (x, y) => ({ kind: 'pillar', block: 'solid', shape: 'circle', x, y, r: 20 });
+    const BOX = (x, y, s) => [ // geschlossener Kasten aus vier Wänden um (x, y), Innenmaß s
+      { kind: 'slab', block: 'solid', shape: 'rect', x, y: y - s / 2 - 20, w: s + 80, h: 40 },
+      { kind: 'slab', block: 'solid', shape: 'rect', x, y: y + s / 2 + 20, w: s + 80, h: 40 },
+      { kind: 'slab', block: 'solid', shape: 'rect', x: x - s / 2 - 20, y, w: 40, h: s + 80 },
+      { kind: 'slab', block: 'solid', shape: 'rect', x: x + s / 2 + 20, y, w: 40, h: s + 80 },
+    ];
+    function t3cZones(d) { // auch die Elemente des Wechselbalgs und Portal-Zonen
+      const out = t3Zones(d);
+      for (const a of t3Actions(d)) {
+        if (a.list) for (const s of a.list) if (s.zone) out.push(s.zone);
+        if (a.portalZone) out.push(a.portalZone);
+      }
+      return out;
+    }
+
+    test('T3c: 13 Gegner B8–B10, je Bereich Schwarm/Beschwörer + Fernkampf/Unterstützer + Nahkampf/Tank; Turm-Listen eigen', () => {
+      assert(T3C.length === 13, T3C.length + ' Gegner');
+      const groups = { swarm: 'a', summoner: 'a', ranged: 'b', support: 'b', melee: 'c', tank: 'c' };
+      const out = [];
+      for (const [zid, area] of [['sonne', 'B8'], ['zahnrad', 'B9'], ['risse', 'B10']]) {
+        const z = zoneOf(zid);
+        assert(z.roster && z.roster.length === 4 && !z.borrowed.enemies, zid + ': roster/geliehen');
+        const have = new Set(z.roster.map((r) => groups[G.enemies[r.id].role]));
+        assert(have.size === 3, zid + ': Rollen ' + [...have]);
+        for (const r of z.roster) assert(G.enemies[r.id].tower === area, r.id + ' gehört nicht zu ' + area);
+        out.push(zid + ' ' + z.roster.map((r) => r.id).join('/'));
+      }
+      for (const z of G.towerData.zones) assert(z.roster && !z.borrowed.enemies, z.id + ': noch geliehene Gegner');
+      return out.join('; ');
+    });
+
+    test('T3c: Boss-Ebenen 80/90/100 ohne Signatur-Gegner (Engel, Geschütz, Wechselbalg/Risswandler/Scherbenkern)', () => {
+      const sys = Object.create(G.TowerSystem.prototype);
+      sys.rules = G.towerData.rules;
+      const out = [];
+      for (const [zid, skip, base] of [['sonne', ['fallenAngel'], 70], ['zahnrad', ['gunTurret'], 80], ['risse', ['changeling', 'riftWalker', 'dimShard'], 90]]) {
+        const z = zoneOf(zid);
+        const at9 = sys.rosterAt(z, base + 9).map((r) => r.id);
+        const at10 = sys.rosterAt(z, base + 10).map((r) => r.id);
+        for (const id of skip) {
+          assert(at9.includes(id), zid + ': Ebene ' + (base + 9) + ' ohne ' + id);
+          assert(!at10.includes(id), zid + ': Boss-Ebene mit ' + id);
+        }
+        assert(at10.length === 4 - skip.length, zid + ': Boss-Ebene ' + at10);
+        out.push(base + 10 + ': ' + at10.join('/'));
+      }
+      return out.join('; ');
+    });
+
+    test('T3c: Vorwarnungen ≥ 1 s (Zonen inkl. Elemente, Laser-/Geschützsalve, Ansturm, Platztausch), Fluchtweg mit Slow-Deckel', () => {
+      const slow = SLOWEST * CAP;
+      let n = 0;
+      for (const d of T3C) {
+        for (const z of t3cZones(d)) {
+          const slows = z.effect && (z.effect.slow || z.effect.cold);
+          const warn = Math.max(z.warn, slows ? ZD.slow.slowWarn : ZD.zones.minWarn);
+          assert(warn >= 1, d.id + ': Zonen-Warnung ' + warn);
+          const half = z.motion && z.motion.kind === 'spin' ? z.radius : z.trigger ? 0 : z.radius; // Mine: Fluchtweg siehe Minen-Test
+          if (!z.trigger) assert(slow * (warn - 0.25) >= half + PR * ZD.zones.hitEdge, `${d.id}: kein Fluchtweg aus ${z.look}`);
+          n++;
+        }
+        for (const a of t3Actions(d)) {
+          if (a.type === 'barrage' || a.type === 'charge' || a.type === 'swap' || a.type === 'element') { assert(a.windup >= 1, d.id + ': ' + a.type + ' Windup ' + a.windup); n++; }
+          if (a.type === 'swap') assert(a.windup >= a.portalZone.warn, d.id + ': Tausch vor der Ankündigung');
+          if (a.lock) assert(a.windup - a.lock >= 0.7, d.id + ': Laser zu kurz sichtbar');
+        }
+      }
+      return n + ' Warnungen, verlangsamt ' + Math.round(slow) + ' px/s';
+    });
+
+    test('T3c: Drehstrahl (N6) – Spitze langsamer als der verlangsamte Spieler, startet neben ihm, dreht, endet mit dem Engel; ≤ 2 gleichzeitig', () => {
+      const z = G.enemies.fallenAngel.abilities[0].zone;
+      const tip = z.length * z.motion.speed * Math.PI / 180;
+      assert(tip <= SLOWEST * CAP * 0.85, 'Spitze ' + tip.toFixed(0) + ' px/s');
+      assert(ZD.warnCaps.sweep <= 2 && z.maxActive <= 2, 'Obergrenze');
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const e = env.sys.spawnEnemy('fallenAngel', p.x + 200, p.y, S1);
+      e.cooldowns.fill(999);
+      e.cooldowns[1] = 0;
+      let zone = null;
+      for (let i = 0; i < 120 && !zone; i++) { env.sys.update(DT); zone = env.sys.zones.active.find((q) => q.tpl === z); }
+      assert(zone, 'kein Drehstrahl');
+      const toP = Math.atan2(p.y - e.y, p.x - e.x);
+      let off = Math.abs(((zone.ang - toP + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      assert(off >= 30 * Math.PI / 180, 'Start zu nah am Spieler ' + (off * 180 / Math.PI).toFixed(0) + '°');
+      const a0 = zone.ang;
+      run(env, z.warn + 1);
+      const turned = Math.abs(zone.ang - a0) * 180 / Math.PI;
+      assert(turned > 5 && turned < z.motion.speed * 1.3, 'gedreht ' + turned.toFixed(1) + '°');
+      assert(e.state === 'channel', 'Engel läuft weg');
+      e.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(!env.sys.zones.active.some((q) => q.tpl === z && q.time < q.warn + q.active), 'Strahl bleibt nach dem Tod');
+      // Obergrenze im Gewimmel
+      const env2 = makeWorld('warrior', true);
+      for (let k = 0; k < 6; k++) env2.sys.spawnEnemy('fallenAngel', env2.player.x + 250 * Math.cos(k), env2.player.y + 250 * Math.sin(k), S1);
+      let most = 0;
+      run(env2, 20, () => { most = Math.max(most, env2.sys.zones.countTpl(z)); });
+      assert(most <= z.maxActive, most + ' Drehstrahlen');
+      return 'Spitze ' + tip.toFixed(0) + ' px/s, Start ' + (off * 180 / Math.PI).toFixed(0) + '° daneben, höchstens ' + most;
+    });
+
+    test('T3c: Sägewurf (N6 Bumerang) – Klinge fliegt die angekündigte Bahn hin und zurück, seitlicher Fluchtweg', () => {
+      const z = G.enemies.sawWarden.abilities[0].zone;
+      assert(SLOWEST * CAP * (z.warn - 0.25) >= z.radius + PR * ZD.zones.hitEdge, 'kein seitlicher Fluchtweg');
+      const env = makeWorld('warrior', true);
+      const zn = env.sys.zones.add(z, 1000, 1000, 1320, 1000, 10, 7);
+      assert(!env.sys.zones.contains(zn, 1160, 1000, 1) || zn.time < zn.warn, 'Warnung trifft');
+      run(env, z.warn + z.active / 2);
+      assert(Math.abs(zn.bx - 1320) < 20, 'Mitte nicht am Ende: ' + zn.bx.toFixed(0));
+      assert(env.sys.zones.contains(zn, zn.bx, zn.by, 1) && !env.sys.zones.contains(zn, 1000, 1000, 1), 'nur die Klinge trifft');
+      run(env, z.active / 2 - 0.05);
+      assert(Math.abs(zn.bx - 1000) < 20, 'nicht zurück: ' + zn.bx.toFixed(0));
+      return 'Bahn ' + z.length + ' px, Klinge r ' + z.radius;
+    });
+
+    test('T3c: Minen – 1 s scharf-Warnung, Zündung nur bei Nähe (' + G.enemies.mineDrone.abilities[0].zone.trigger.delay + ' s), nie am Spieler, gesamt ≤ ' + G.enemies.mineDrone.abilities[0].zone.maxActive, () => {
+      const z = G.enemies.mineDrone.abilities[0].zone;
+      assert(z.warn >= 1 && z.trigger.delay > 0, 'Warnung/Zündung');
+      assert(ZD.warnCaps.mine >= 1 && z.maxActive <= 8, 'Obergrenze');
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      assert(!env.sys.zones.add(z, p.x + 20, p.y, p.x + 20, p.y, 10, 9), 'Mine am Spieler gelegt');
+      const m = env.sys.zones.add(z, p.x + 200, p.y, p.x + 200, p.y, 10, 9);
+      const hp0 = p.hp;
+      run(env, 3);
+      assert(p.hp === hp0 && m.trigT === -1, 'ohne Nähe ausgelöst');
+      p.setPosition(m.x + z.trigger.radius, m.y);
+      env.sys.update(DT);
+      assert(m.trigT > 0 && p.hp === hp0, 'nicht verzögert');
+      run(env, z.trigger.delay + 0.05);
+      assert(p.hp < hp0 && m.trigT === -2, 'keine Explosion');
+      // Gewimmel: höchstens maxActive Minen
+      const env2 = makeWorld('warrior', true);
+      for (let k = 0; k < 14; k++) env2.sys.spawnEnemy('mineDrone', env2.player.x + 300 + k * 30, env2.player.y + (k % 3) * 80, S1);
+      let most = 0;
+      run(env2, 25, () => { most = Math.max(most, env2.sys.zones.countTpl(z)); });
+      assert(most <= z.maxActive, most + ' Minen');
+      return 'höchstens ' + most + ' Minen bei 14 Minenlegern';
+    });
+
+    test('T3c: Geschütz N5 – fest, Lauf dreht begrenzt, schießt nur mit Sichtlinie, zerstörbar; erscheint nie am Rand/unerreichbar', () => {
+      const d = G.enemies.gunTurret;
+      assert(d.fixed && d.behavior === 'static' && d.turret && d.hp > 0 && d.spawn, 'Daten');
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const t = env.sys.spawnEnemy('gunTurret', p.x + 360, p.y, S1);
+      t.facing = Math.PI; // zeigt schon zum Spieler
+      t.facing += 1.2;
+      env.sys.update(DT);
+      assert(Math.abs(t.facing - (Math.PI + 1.2)) <= d.turret.turn * DT + 1e-6, 'Lauf springt');
+      let shots = 0;
+      run(env, 6, () => { shots = Math.max(shots, env.sys.hostile.active.length); });
+      assert(shots > 0 && t.x === p.x + 360, 'schießt nicht / bewegt sich');
+      t.takeDamage(1e9);
+      env.sys.update(DT);
+      assert(!t.alive, 'nicht zerstörbar');
+      // verdeckt: kein Schuss
+      withRoom([{ kind: 'slab', block: 'solid', shape: 'rect', x: W / 2 + 180, y: H / 2, w: 40, h: 400 }], () => {
+        const env2 = makeWorld('warrior', true);
+        const t2 = env2.sys.spawnEnemy('gunTurret', env2.player.x + 360, env2.player.y, S1);
+        let s2 = 0;
+        run(env2, 5, () => { s2 += env2.sys.hostile.active.length; });
+        assert(t2.alive && s2 === 0, 'schießt durch die Wand');
+      });
+      // Rand und Kasten: Erzeugen landet ≥ edge vom Rand und auf erreichbarer Fläche
+      withRoom([PIL(W / 2 - 600, H / 2), ...BOX(W / 2 + 700, H / 2, 160)], () => {
+        const env3 = makeWorld('warrior', true);
+        const t3 = env3.sys.spawnEnemy('gunTurret', 10, 10, S1);
+        assert(t3.x >= ZD.reach.edge - 1 && t3.y >= ZD.reach.edge - 1, 'am Rand: ' + Math.round(t3.x) + ',' + Math.round(t3.y));
+        const t4 = env3.sys.spawnEnemy('gunTurret', W / 2 + 700, H / 2, S1);
+        assert(G.obstacles.reachHas(t4.x, t4.y) && Math.hypot(t4.x - (W / 2 + 700), t4.y - H / 2) > 100, 'im Kasten erzeugt');
+      });
+      return 'Lauf ' + d.turret.turn + ' rad/s, ' + shots + ' Geschoss(e)';
+    });
+
+    test('T3c: Wege-Sicherung – unerreichbarer Gegner nach ' + ZD.reach.cutoff + ' s versetzt, am Ende verdeckter Gegner nach ' + ZD.reach.hidden + ' s mit Sichtlinie, sonst nie', () => {
+      const out = [];
+      withRoom([PIL(W / 2 - 600, H / 2), ...BOX(W / 2 + 700, H / 2, 160)], () => {
+        const env = makeWorld('warrior', true);
+        const e = env.sys.spawnEnemy('gunTurret', W / 2 - 300, H / 2 + 300, S1);
+        e.x = e.prevX = W / 2 + 700; e.y = e.prevY = H / 2; // in den Kasten gesetzt (wie durch Rückstoß/Geländeänderung)
+        e.cooldowns.fill(999);
+        run(env, ZD.reach.cutoff - 1);
+        assert(env.sys.relocCut === 0, 'zu früh versetzt');
+        run(env, 2);
+        assert(env.sys.relocCut === 1 && G.obstacles.reachHas(e.x, e.y), 'nicht versetzt');
+        assert(Math.hypot(e.x - env.player.x, e.y - env.player.y) >= ZD.reach.playerGap - 1, 'zu nah am Spieler');
+        out.push('Kasten → ' + Math.round(e.x) + ',' + Math.round(e.y));
+      });
+      withRoom([{ kind: 'slab', block: 'solid', shape: 'rect', x: W / 2 + 300, y: H / 2, w: 60, h: 500 }], () => {
+        const env = makeWorld('warrior', true);
+        const e = env.sys.spawnEnemy('crystalMother', W / 2 + 420, H / 2, S1);
+        e.cooldowns.fill(999);
+        run(env, ZD.reach.hidden + 2);
+        assert(env.sys.relocHidden === 0, 'verdeckt mitten in der Ebene versetzt');
+        env.sys.remaining = () => 1;
+        run(env, ZD.reach.hidden + 1);
+        assert(env.sys.relocHidden === 1 && G.obstacles.sight(e.x, e.y, env.player.x, env.player.y), 'am Ende nicht sichtbar versetzt');
+        out.push('verdeckt → sichtbar');
+      });
+      return out.join('; ');
+    });
+
+    test('T3c: Scherbenkern-Teilung gedeckelt (Familie ≤ ' + G.enemies.dimShard.onDeath.split.cap + '), Scherbchen teilen sich nie', () => {
+      const cap = G.enemies.dimShard.onDeath.split.cap;
+      assert(!G.enemies.shardling.onDeath && cap <= 14, 'Daten');
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      for (let k = 0; k < 12; k++) env.sys.spawnEnemy('dimShard', p.x + 300 + k * 20, p.y + 200, S1);
+      let most = 0;
+      for (let r = 0; r < 4; r++) {
+        for (const e of env.sys.enemies.filter((x) => x.alive && x.def.id === 'dimShard')) e.takeDamage(1e9);
+        env.sys.update(DT);
+        most = Math.max(most, env.sys.countFamily('shard'));
+      }
+      assert(most <= cap, most + ' Splitter');
+      return 'höchstens ' + most;
+    });
+
+    test('T3c: Wirrseher – eingebaut „verderbt“ (+15 % Tempo unter 30 %), ohne Entfesselt-Ring/-Belohnung, nie zufällig entfesselt', () => {
+      const env = makeWorld('warrior', true);
+      env.sys.affixes = new G.AffixSystem(G.affixData);
+      const e = env.sys.spawnEnemy('corrupted', env.player.x + 300, env.player.y, { ...S1, affixWave: 999, affixWorld: 'mimo' });
+      assert(e.affixCount === 1 && e.affixInnate === 1 && e.affixName === '', 'eingebaut ' + e.affixCount);
+      assert(env.sys.affixes.rewardFor(e) === null, 'Entfesselt-Belohnung');
+      const sp = e.speed;
+      e.hp = e.maxHp * 0.2;
+      env.sys.update(DT);
+      assert(e.frenzied && e.speed <= sp * 1.15 + 1e-6 && e.speed > sp, 'rasend ' + e.speed);
+      assert(G.affixData.innate.corrupt && !G.affixData.list.corrupt, 'nie zufällig');
+      return 'Tempo ' + sp + ' → ' + e.speed.toFixed(0);
+    });
+
+    test('T3c: Platztausch (Risswandler) – zwei Portale ≥ 1 s angekündigt, Partner landet ≥ ' + ZD.portal.playerGap + ' px vom Spieler, beide frei', () => {
+      const env = makeWorld('warrior', true);
+      const p = env.player;
+      const r = env.sys.spawnEnemy('riftWalker', p.x + 320, p.y, S1);
+      const o = env.sys.spawnEnemy('corrupted', p.x + 320 + 700, p.y + 100, S1);
+      r.cooldowns.fill(999);
+      r.cooldowns[1] = 0;
+      o.cooldowns.fill(999);
+      let warned = false;
+      const rx = r.x;
+      for (let i = 0; i < 90 && Math.abs(o.x - rx) > 60; i++) {
+        env.sys.update(DT);
+        if (env.sys.zones.active.filter((z) => z.cap === 'portal' && z.time < z.warn).length === 2) warned = true;
+      }
+      assert(warned, 'keine zwei Ankündigungen');
+      assert(Math.abs(o.x - rx) < 60, 'kein Tausch: ' + Math.round(o.x));
+      assert(Math.hypot(o.x - p.x, o.y - p.y) >= ZD.portal.playerGap - 40, 'Partner zu nah');
+      return 'Partner jetzt ' + Math.round(Math.hypot(o.x - p.x, o.y - p.y)) + ' px vom Spieler';
+    });
+
+    test('T3c: Wechselbalg – Element wechselt je Angriff, Farbe zeigt das nächste (ganze Figur einfarbig, nie geteilt)', () => {
+      const d = G.enemies.changeling;
+      const list = d.abilities[0].list;
+      assert(list.length === 4 && d.visual.cycle.length === 4, 'Elemente');
+      const env = makeWorld('warrior', true);
+      const e = env.sys.spawnEnemy('changeling', env.player.x + 250, env.player.y, S1);
+      e.cooldowns.fill(999);
+      const seen = [];
+      for (let k = 0; k < 3; k++) {
+        e.cooldowns[1] = 0;
+        const i0 = e.cycleIdx;
+        for (let i = 0; i < 200 && e.cycleIdx === i0; i++) env.sys.update(DT);
+        seen.push(e.cycleIdx);
+      }
+      assert(seen.join() === '1,2,3', 'Wechsel ' + seen);
+      for (const c of d.visual.cycle) assert(!c.split && !c.left && !c.right, 'zweigeteilt');
+      return 'Elemente ' + seen.join('→');
+    });
+
+    test('T3c: Aussehen – B8 kein Silberblau, Kern nie reinweiß/Warn-Innenrand; B9 kein Kupfer, Plasma ≠ Verbündeten-Ring; B10 kein Gold/Orange', () => {
+      const hsl = (hex) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dd = mx - mn; let h = 0; if (dd) h = mx === r ? ((g - b) / dd + 6) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; return { h: h * 60, s: dd ? dd / (1 - Math.abs(2 * l - 1)) : 0, l }; };
+      const cols = (v) => ['body', 'accent', 'rim', 'core', 'eyes', 'skin', 'plate', 'arc', 'ringColor'].map((k) => v[k]).filter((c) => typeof c === 'string' && c[0] === '#');
+      let n = 0;
+      for (const d of T3C) {
+        const vs = [d.visual, ...(d.visual.cycle || [])];
+        for (const v of vs) for (const c of cols(v)) {
+          n++;
+          const lc = c.toLowerCase();
+          assert(lc !== '#ff5a28' && lc !== '#fff1e0' && lc !== '#2a0806', d.id + ': Warnfarbe ' + c);
+          const q = hsl(c);
+          if (d.tower === 'B8') assert(lc !== '#9ec5f0' && lc !== '#ffffff' && !(q.h > 200 && q.h < 220 && q.s > 0.6 && q.l > 0.7), d.id + ': Silberblau/Weiß ' + c);
+          if (d.tower === 'B9') assert(!(q.h >= 10 && q.h <= 35 && q.s > 0.4 && q.l > 0.25), d.id + ': Kupfer ' + c);
+          if (d.tower === 'B10') assert(!(q.h >= 15 && q.h <= 58 && q.s > 0.35 && q.l > 0.25), d.id + ': Gold/Orange ' + c);
+        }
+        assert(G.enemyVisuals.SHAPES[d.visual.shape], d.id + ': Form ' + d.visual.shape);
+      }
+      assert(G.enemies.gunTurret.attack.projectile.color.toLowerCase() !== '#7ad7ff', 'Plasma = Verbündeten-Ring');
+      for (const k of ['spin', 'saw', 'mine', 'spear', 'swap', 'rift']) assert(ZD.looks[k], 'Look ' + k);
+      return n + ' Farben';
     });
 
     const passed = results.filter((r) => r.ok).length;

@@ -164,6 +164,24 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   - Eiskristall: Form `icicle` + Zündschnur-Uhr in `draw()` (für jeden Gegner mit `burst` + `lifetime`); Kristallmutter `extra: 'anchor'`.
   - Aussehen: Formen `dangler` (Netzkriecher, ≠ Feuerspinne), Extras tail, ring, arc, eyes, diamond, spikes, vents, lumps, bubbles; `halo`.
     Gift-Grün ≤ 40 % Helligkeit, helle Limette bleibt Heil-Signal (Test `enemies`).
+- **T3 Teil 3 – B8 Licht, B9 Maschinen, B10 Chaos (20.12.2026):**
+  - **Wege-Sicherung (alle Ebenen, `groundZones.reach`):** `obstacles.reachFill/reachHas/reachNearest` (eine Flutfüllung, auch von
+    `enemySystem.reachable()` genutzt; Karte gilt, solange `obstacles.version` gleich bleibt). `enemySystem._guard` alle `every` 0,5 s:
+    Gegner ohne Weg > `cutoff` 8 s oder (bei ≤ `endgameAt` 3 Rest) ohne Sicht > `hidden` 8 s → `_relocate` an die nächste erreichbare
+    freie Stelle (≥ playerGap, möglichst mit Sicht). Feste Gegner/Geschütze entstehen über `_spawnSpot` ≥ `edge` 140 px vom Rand und
+    erreichbar. Ausgenommen: Bosse, Mini-Bosse, Props, Sprung/Ansturm/Kanal. Zähler `relocCut`, `relocHidden`, `reachFills`.
+  - **N5 Geschütz** (`def.turret` { turn, arc } + `static`/`fixed`): `enemyAI.updateTurret` dreht höchstens `turn` rad/s, schießt nur,
+    wenn |Winkel| ≤ arc und Sicht frei; Aktion mit `lock` (Ziel friert `lock` s vor Ende der Ausholzeit ein, Laserlinie als Warnung).
+  - **N6 Rotation/Bumerang** (Zonen-Vorlage `motion`): `'spin'` (Strahl dreht `spin` °/s um den Werfer, `ownerBound` → endet mit ihm,
+    Start `spinOffset` neben dem Spieler, Drehsinn weg vom Spieler), `'boomerang'` (Klinge fliegt `len` hin und zurück, nur der
+    Klingenkreis trifft). Warnarten `sweep`/`saw` in `warnCaps`.
+  - **Minen** (Zonen-Vorlage `trigger` { radius, delay, body }): scharf nach `warn`, Annäherung ≤ radius → Explosionswarnung `delay`
+    → Treffer `mineR`; `perOwner`, `maxActive`, `minGap` (nie direkt am Spieler).
+  - **Aktionen** `element` (Unteraktionen im Wechsel, `e.cycleIdx` → `visual.cycle` färbt vor), `swap` (Platztausch mit fernstem
+    Verbündeten ≥ minDist, zwei Portal-Warnungen, Cap 'portal'), Ansturm mit `push`, Blink `mode: 'toward'` mit `keep`.
+  - **Eingebaute Eigenschaft** (`def.innate`, Liste in `affixes.innate`): `e.affixInnate` – zählt nicht als Variante (kein Ring, keine
+    Variantenbelohnung). Teilung (`split`) mit `cap` über `countFamily(family)`.
+  - Formen turret, robot, seraph, shard; Extras nimbus, saw, cracks; Waffe spear.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

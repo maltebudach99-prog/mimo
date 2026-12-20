@@ -75,8 +75,11 @@
       this.sightScale = 1;
       this.sightOn = false;
       this.portals = new G.Pool(() => ({ x: 0, y: 0, time: 0, warn: 1, owner: 0, minion: '', count: 0, max: 0, carry: 0, scaling: null, src: null }), 2, 4);
-      this._reachGrid = null; // Uint8Array, beim ersten Setzen einer Eiswand angelegt (Ereignis, nie je Takt)
-      this._reachQueue = null;
+      this.reachFills = 0;    // Zähler (Test/Mess-Bot): volle Füllungen der Wegekarte (Wege-Sicherung, T3 Teil 3)
+      this.relocCut = 0;      // Zähler: versetzt, weil außerhalb der erreichbaren Fläche
+      this.relocHidden = 0;   // Zähler: versetzt, weil am Ende der Ebene lange ohne Sichtlinie
+      this.remaining = null;  // () => übrige Gegner der Turm-Ebene (main.js), sonst null
+      this._guardTime = 0;
       this.wallsRefused = 0;  // Zähler (Test/Mess-Bot): Eiswände, die nicht gesetzt wurden, weil sie einsperren würden
     }
 
@@ -236,49 +239,99 @@
       return true;
     }
 
-    // Erreichbarkeit (Flutfüllung über ein Raster mit Zelle wall.grid): Bleibt vom Punkt (x, y) aus eine freie Fläche mit Radius
+    // Erreichbarkeit (Flutfüllung über ein Raster mit Zelle reach.grid): Bleibt vom Punkt (x, y) aus eine freie Fläche mit Radius
     // reach erreichbar (Zellen für einen Spieler mit Radius r)? Bricht ab, sobald genug Zellen gefunden sind. Nur beim Setzen (Ereignis).
     reachable(x, y, r, reach) {
       const O = G.obstacles;
       if (!O.active) return true;
-      const cs = G.groundZoneData.wall.grid;
+      const cs = G.groundZoneData.reach.grid;
       const W = this.world;
-      const cols = Math.ceil(W.width / cs);
-      const rows = Math.ceil(W.height / cs);
-      const n = cols * rows;
-      if (!this._reachGrid || this._reachGrid.length < n) {
-        this._reachGrid = new Uint8Array(n);
-        this._reachQueue = new Int32Array(n);
+      const need = Math.min(Math.ceil(W.width / cs) * Math.ceil(W.height / cs), Math.floor((Math.PI * reach * reach) / (cs * cs)));
+      return O.reachFill(x, y, r, cs, need) >= need; // gemeinsamer Baustein (obstacles.reachFill); die Wegekarte gilt danach nicht mehr
+    }
+
+    // ---------- Wege-Sicherung (0.6 T3 Teil 3, alle Turm-Räume) ----------
+    // Wegekarte = erreichbare Fläche des Spielers (obstacles.reachFill, volle Füllung); neu nur nach einer Geländeänderung oder wenn
+    // der Spieler sie verlassen hat. Geprüft höchstens alle reach.every s (nie je Bild).
+    _reachFresh() {
+      const O = G.obstacles;
+      if (!O.active) return false;
+      const p = this.player;
+      if (O.reachValid() && O.reachHas(p.x, p.y)) return true;
+      O.reachFill(p.x, p.y, p.radius, G.groundZoneData.reach.grid, 0);
+      this.reachFills++;
+      return true;
+    }
+
+    // Je reach.every s: Gegner außerhalb der erreichbaren Fläche (länger als cutoff s) oder – wenn nur noch endgameAt Gegner übrig
+    // sind – länger als hidden s ohne Sichtlinie zum Spieler werden an die nächste freie erreichbare Stelle versetzt (im zweiten Fall
+    // mit Sichtlinie). So endet jede Ebene. Bosse/Mini-Bosse (eigene Arena) und Hindernisse (prop) nie.
+    _guard(step) {
+      if (!this._reachFresh()) return;
+      const O = G.obstacles;
+      const R = G.groundZoneData.reach;
+      const p = this.player;
+      const endgame = this.remaining ? this.remaining() <= R.endgameAt : false;
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        const d = e.def;
+        if (!e.alive || d.prop || d.category === 'boss' || d.category === 'miniboss') continue;
+        if (e.state === 'leap' || e.state === 'charge' || e.state === 'channel') continue;
+        e.cutTime = O.reachHas(e.x, e.y) ? 0 : e.cutTime + step;
+        e.hideTime = endgame && !O.sight(e.x, e.y, p.x, p.y) ? e.hideTime + step : 0;
+        if (e.cutTime >= R.cutoff) this._relocate(e, false);
+        else if (e.hideTime >= R.hidden) this._relocate(e, true);
       }
-      const seen = this._reachGrid;
-      const queue = this._reachQueue;
-      seen.fill(0, 0, n);
-      const need = Math.min(n, Math.floor((Math.PI * reach * reach) / (cs * cs)));
-      const c0 = Math.max(0, Math.min(cols - 1, Math.floor(x / cs)));
-      const r0 = Math.max(0, Math.min(rows - 1, Math.floor(y / cs)));
-      let head = 0;
-      let tail = 0;
-      queue[tail++] = r0 * cols + c0;
-      seen[r0 * cols + c0] = 1;
-      let found = 0;
-      while (head < tail) {
-        const cell = queue[head++];
-        found++;
-        if (found >= need) return true;
-        const cc = cell % cols;
-        const rr = (cell - cc) / cols;
-        for (let k = 0; k < 4; k++) {
-          const nc = cc + (k === 0 ? 1 : k === 1 ? -1 : 0);
-          const nr = rr + (k === 2 ? 1 : k === 3 ? -1 : 0);
-          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
-          const id = nr * cols + nc;
-          if (seen[id]) continue;
-          seen[id] = 1;
-          if (O.overlaps((nc + 0.5) * cs, (nr + 0.5) * cs, r)) continue;
-          queue[tail++] = id;
-        }
+    }
+
+    // Versetzen (Ereignis): nächste freie erreichbare Zelle, ≥ playerGap vom Spieler; mit sight zusätzlich Sichtlinie, ≤ near px
+    // vom Spieler und ≥ edge px vom Rand. Findet sich nichts, ohne diese Zusatzbedingungen.
+    _relocate(e, sight) {
+      const O = G.obstacles;
+      const R = G.groundZoneData.reach;
+      const p = this.player;
+      const out = this._spawnFree;
+      if (!O.reachNearest(e.x, e.y, e.radius, p.x, p.y, R.playerGap, sight ? R.near : 0, sight, R.edge, out)
+        && !O.reachNearest(e.x, e.y, e.radius, p.x, p.y, R.playerGap, 0, false, e.def.fixed || e.def.turret ? R.edge : 0, out)) return false;
+      const col = e.def.visual.accent || e.def.visual.eyes;
+      this.spawnEffect('blink', e.x, e.y, e.radius + 10, 0.3, col);
+      e.x = e.prevX = out.x;
+      e.y = e.prevY = out.y;
+      e.knockX = e.knockY = 0;
+      e.obsGhost = 0;
+      e.obsStuck = 0;
+      e.obsBest = Infinity;
+      e.cutTime = e.hideTime = 0;
+      if (e.state === 'windup') e.state = 'move'; // angekündigte Aktion am alten Ort verfällt
+      e.elemPending = null;
+      e.swapSerial = 0;
+      this.spawnEffect('blink', e.x, e.y, e.radius + 10, 0.3, col);
+      if (sight) this.relocHidden++;
+      else this.relocCut++;
+      return true;
+    }
+
+    // Feste Gegner (fixed, Geschütz N5) und alle neuen Gegner im Turm-Raum: nie am Rand (fest: ≥ reach.edge) und nie außerhalb der
+    // erreichbaren Fläche erscheinen. Schreibt in out.
+    _spawnSpot(def, x, y, out) {
+      const O = G.obstacles;
+      const R = G.groundZoneData.reach;
+      const W = this.world;
+      if (def.fixed || def.turret) {
+        x = Math.max(R.edge, Math.min(W.width - R.edge, x));
+        y = Math.max(R.edge, Math.min(W.height - R.edge, y));
       }
-      return false;
+      O.freeSpot(x, y, def.radius, out);
+      if (def.category === 'boss' || def.category === 'miniboss' || !this._reachFresh() || O.reachHas(out.x, out.y)) return out;
+      const p = this.player;
+      const px = out.x;
+      const py = out.y;
+      if (!O.reachNearest(px, py, def.radius, p.x, p.y, 0, 0, false, def.fixed || def.turret ? R.edge : 0, out)) {
+        out.x = px;
+        out.y = py;
+      }
+      return out;
     }
 
     // ---------- Tempo-Aura (0.6 T3, def.aura { radius, speed }) ----------
@@ -445,7 +498,7 @@
       const e = this.pool.acquire();
       if (!e) return null;
       if (G.obstacles.active) { // Turm-Raum: nie in einem Hindernis erscheinen (Welle, Schub, Beschwörung, Teilung, Boss)
-        const free = G.obstacles.freeSpot(x, y, def.radius, this._spawnFree);
+        const free = this._spawnSpot(def, x, y, this._spawnFree); // frei, erreichbar, feste Gegner nie am Rand (Wege-Sicherung)
         x = free.x;
         y = free.y;
       }
@@ -453,7 +506,10 @@
       // Bosse/Mini-Bosse: eigenes Leben-Wachstum und Schaden ohne den Grundschaden-Faktor der Standardgegner
       const s = isBossLike && scaling.bossHpMult ? { hpMult: scaling.bossHpMult, damageMult: scaling.bossDamageMult || scaling.damageMult, rewardMult: scaling.rewardMult, itemLevel: scaling.itemLevel, rarityBoost: scaling.rarityBoost } : scaling;
       e.spawn(def, x, y, s, options);
-      if (this.affixes) this.affixes.roll(e, s, options);
+      if (this.affixes) {
+        if (def.innate) this.affixes.innate(e, def.innate); // eingebaute Eigenschaft (Verderbter, T3 Teil 3), nie zusätzlich zufällig
+        else this.affixes.roll(e, s, options);
+      }
       if (def.prop) this.props++;
       if (isBossLike) this.featured = e;
       if (this.particles) this.particles.burst('spawn', x, y, isBossLike ? 30 : 8, def.visual.aura || null);
@@ -463,6 +519,14 @@
         if (this.callbacks.onBossSpawn) this.callbacks.onBossSpawn(e);
       }
       return e;
+    }
+
+    // Lebende Gegner einer Familie (def.family, Teilung mit Deckel)
+    countFamily(family) {
+      let n = 0;
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) if (list[i].alive && list[i].def.family === family) n++;
+      return n;
     }
 
     countMinions(ownerSerial) {
@@ -657,6 +721,7 @@
 
     _handleDeath(e) {
       const def = e.def;
+      this.zones.endOwner(e.serial); // Drehstrahl/Säge (ownerBound, T3 Teil 3) enden mit dem Gegner
       if (def.burst && e.hp <= 0) this.zones.cancelOwner(e.serial); // Kristall zerstört, bevor er platzt: Warnung weg
       if (def.onDeath && def.onDeath.zone) this.zones.add(def.onDeath.zone, e.x, e.y, e.x, e.y, e.damage * e.markDealt, 0); // Tod = Wolke
       if (def.prop) { // Hindernis (Blitzstab): zerfällt ohne Belohnung, Talente und Quests merken nichts
@@ -672,7 +737,9 @@
 
       if (def.onDeath && def.onDeath.split) {
         const s = def.onDeath.split;
-        for (let k = 0; k < s.count; k++) {
+        // T3 Teil 3: cap = höchstens so viele Gegner derselben Familie (def.family) gleichzeitig (Dimensionssplitter); Teile teilen sich nie weiter
+        const room = s.cap ? Math.max(0, s.cap - this.countFamily(def.family)) : s.count;
+        for (let k = 0; k < Math.min(s.count, room); k++) {
           const ang = (TAU * k) / s.count + Math.random();
           this.spawnEnemy(s.minion, e.x + Math.cos(ang) * 12, e.y + Math.sin(ang) * 12, e.scaling, { summoned: e.summoned });
         }
@@ -833,7 +900,14 @@
         }
       }
       this._separate();
-      if (O.active) this._keepOffTrench();
+      if (O.active) {
+        this._keepOffTrench();
+        this._guardTime += dt;
+        if (this._guardTime >= G.groundZoneData.reach.every) { // Wege-Sicherung (T3 Teil 3): höchstens alle every s
+          this._guard(this._guardTime);
+          this._guardTime = 0;
+        }
+      }
       this._updateHostile(dt);
       this._updateGroundAoes(dt);
       this.zones.update(dt);
