@@ -30,8 +30,11 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
   Tests im tower-Test „Pyrkarun (Spiel)“ (Hinweis genau 1×, Geometrie).
 - Eliten/Mini-Bosse B1/B3/B4 für A2 freigegeben: Eliten **ohne Eigennamen** (Brandhüter, Steinhirte, Polwächter), Mini-Bosse Skorvash, Ylvara, Vrenn
   (Namenssuche Vrenn: frei). `docs/turm-bosse-ideen.md`.
-- **Teststand Profil C:** `Ausgaben/teststand-0.6-alles/erzeugen-profil-c.ps1 -Platz <n>` (nur leere Plätze, Platz 3 verweigert; Export
-  `Ausgaben/teststand-0.6-profil-c-magier.mbsave`). Noch nicht angelegt: Desktop-Version lief im Testprofil.
+- **Teststand Profil C in Platz 1** des Testprofils „MIMO 0.6 Test“ (Magier Stufe 90, legendär +5, Talente 30/30, Trophäen 11, kein Prestige, Turm offen, 3 Versuche).
+  Der alte Fuchsgeist-Stand (Stufe 2) aus Platz 1 liegt als `Ausgaben/teststand-0.6-alles/sicherung-platz1-fuchsgeist-stufe2.mbsave`. Skript:
+  `Ausgaben/teststand-0.6-alles/erzeugen-profil-c.ps1 -Platz <n>` (nur leere Plätze, Platz 3 verweigert; Export
+  `Ausgaben/teststand-0.6-profil-c-magier.mbsave`). Platz 2 (Bestienzähmer) und Platz 3 („alles frei“) unverändert.
+- Patchnotes: Satz mit den Werten gestrichen (Pyrkarun ist neu; Werte ändern sich in T7).
 - Tests enemies, tower, i18n, patchnotes = 156/156.
 
 ## 0.6 Etappe T3 Nachbesserung – 22.12.2026 (Commit „0.6 Etappe T3: Zielkreuz einstellbar, Eisberge in B6, Plan B10 gefährlicher“)
