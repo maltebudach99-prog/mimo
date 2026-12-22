@@ -17,7 +17,7 @@
 //              mix { floors, id, weight }: in diesen Ebenen im Bereich Gewichtsfaktor auf diesen Gegner (Mischebenen)
 //              bossSkip (seit T3 Teil 2): diese Gegner fehlen auf der Boss-Ebene des Bereichs (Signatur des Bosses frei, boss-designer)
 //              seit T3 Teil 3 haben alle 10 Bereiche eigene Gegner (borrowed nur noch Arena-Ersatz, Eliten, Mini-Boss, Boss)
-//              boss (seit T4): eigener Boss { id (Gegner), role (Rollenfaktor Leben), damage (Faktor Schaden) } – ersetzt borrowed.boss
+//              boss (seit T4): eigener Boss { id (Gegner), role (Rollenfaktor Leben), damage (Faktor Schaden), adds (optional: Begleiter-Budget statt budget.bossFactor) } – ersetzt borrowed.boss
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -81,7 +81,8 @@
     { id: 'donner', get name() { return G.t('tower.zone.donner.name'); }, rune: 'ϟ', color: '#3e4a8c', // Donnersaal – geliehen bis T3/T4
       roster: [{ id: 'sparkChain', from: 1 }, { id: 'chainMage', from: 2 }, { id: 'thunderBull', from: 4 }, { id: 'cloudRider', from: 6 }],
       mix: { floors: [8, 9], id: 'thunderBull', weight: 3 },
-      boss: { id: 'voltharr', role: 3.0, damage: 1.3 }, // eigener Boss seit T4 A2 (Voltharr, der Donnergott); Bot C: Median 87 s, 18/18
+      bossSkip: ['chainMage'], // Kettenblitz-Zonen bleiben Voltharrs Stromwand (Boss Hauptgefahr, T4 A2)
+      boss: { id: 'voltharr', role: 3.0, damage: 1.8, adds: 0.15 }, // eigener Boss seit T4 A2 (Voltharr, der Donnergott); Boss Hauptgefahr: Schaden 1,8, halbe Begleiter, ohne chainMage
       borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 1
         elites: ['thunderCloud'], miniboss: 'cycloneWarden', boss: 'aeryx', bossRole: 1.0, bossDamage: 1.0 } },
     { id: 'nacht', get name() { return G.t('tower.zone.nacht.name'); }, rune: '☾', color: '#8fa0c8', // Nachtgewölbe – geliehen bis T3/T4

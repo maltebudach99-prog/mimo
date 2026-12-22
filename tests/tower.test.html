@@ -22,9 +22,14 @@
   (async () => {
     'use strict';
     const results = [];
+    // Fester Zufall (T4 A2): Seed aus ?seed=… oder der Uhr; steht in jeder Fehlermeldung, damit ein Wackler wiederholbar ist
+    const SEED = (+new URLSearchParams(location.search).get('seed')) || (Date.now() % 2147483647);
+    let rs = SEED;
+    const rnd = () => { rs = (rs + 0x6D2B79F5) | 0; let t = Math.imul(rs ^ (rs >>> 15), 1 | rs); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    Math.random = rnd;
     async function test(name, fn) {
       try { const note = await fn(); results.push({ name, ok: true, note }); }
-      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message + ' [Zufall ' + SEED + ']' }); }
     }
     function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,6 +43,7 @@
       let W = null;
       for (let i = 0; i < 150 && !(W && W.G && W.G.game && W.document.readyState === 'complete'); i++) { await wait(100); W = frame.contentWindow; }
       assert(W && W.G && W.G.game, 'Spiel nicht geladen');
+      W.Math.random = rnd; // Spiel im iframe nutzt denselben festen Zufall
       const started = slot ? W.G.game.title.play(slot) : null;
       if (W.G.confirmDialog.isOpen()) W.G.confirmDialog.cancel();
       return { W, G: W.G, g: W.G.game, started, quit(write) {

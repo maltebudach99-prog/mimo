@@ -53,7 +53,7 @@
 // chains     B2 Kombo-Ketten: steps [{ m, gapAfter }] (gapAfter ≥ rules.combo.minGap), phase = ab welcher Phase
 // defs       je Boss: enemy (Gegner-Id), script, spawn [x, y] relativ zur Arena-Mitte, phases [{ at (Lebensanteil), call (Ruftext als Getter mit G.t, damit der i18n-Test die Schlüssel prüfen kann),
 //            moves [[id, Gewicht]], chains [[id, Gewicht]], pause (s zwischen Manövern), taken (Faktor auf erlittenen Schaden),
-//            pattern { id, first, every } }], range [min, max] Wunschabstand beim Laufen
+//            pattern { id, first, every, notAfter?: Ketten-Id, gap?: s } }], range [min, max] Wunschabstand beim Laufen
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -106,14 +106,14 @@
       get call() { return G.t('boss.torgrund.quake'); } },
 
     // ---- Voltharr (B4), Präfix 'vol.'; alle Warnzeiten sind Vielfache des Takts 0,6 s ----
-    'vol.bumerang': { kind: 'boomerang', phase: 1, windup: 1.2, length: 900, width: 70, out: 0.6, back: 0.6, count: 1, spread: 0, damage: 1.0, recover: 1.2,
+    'vol.bumerang': { kind: 'boomerang', phase: 1, windup: 1.2, length: 900, width: 70, out: 0.6, back: 0.6, count: 1, spread: 0, damage: 1.0, recover: 0.6,
       byPhase: { 2: { count: 2, spread: 30 } } },
-    'vol.spulensprung': { kind: 'leap', phase: 1, windup: 1.8, follow: 0, freeze: 1.8, r: 120, damage: 1.0, push: 80, target: 'coil', recover: 1.2 },
-    'vol.stromwand': { kind: 'zones', phase: 1, windup: 1.8, zone: Z_WALL, layout: 'conduit', recover: 0.8, byPhase: { 2: { layout: 'triangle' } } },
-    'vol.donnerklatsch': { kind: 'stomp', phase: 1, windup: 1.8, r: 200, damage: 1.0, recover: 1.0 },
-    'vol.warnreihe': { kind: 'salvo', phase: 2, windup: 1.8, count: 4, r: 130, stagger: 0.6, at: 'script', damage: 0.6, recover: 1.0 },
-    'vol.ueberladung': { kind: 'stomp', phase: 2, windup: 4.2, r: 420, damage: 1.6, recover: 3.0, window: { dur: 3.0, mult: 1.25 }, byPhase: { 3: { breaks: 'spule-' } } },
-    'vol.kettenschwung': { kind: 'swing', phase: 3, windup: 1.8, r: 380, band: 120, heads: 3, headR: 60, turn: 60, dur: 4.0, damage: 1.6, recover: 1.2 },
+    'vol.spulensprung': { kind: 'leap', phase: 1, windup: 1.8, follow: 0, freeze: 1.8, r: 120, damage: 1.0, push: 80, target: 'coil', recover: 0.6, window: { dur: 1.8, mult: 1.5 } },
+    'vol.stromwand': { kind: 'zones', phase: 1, windup: 1.8, zone: Z_WALL, layout: 'conduit', recover: 0.6, byPhase: { 2: { layout: 'triangle' } } },
+    'vol.donnerklatsch': { kind: 'stomp', phase: 1, windup: 1.8, r: 200, damage: 1.0, recover: 0.6 },
+    'vol.warnreihe': { kind: 'salvo', phase: 2, windup: 1.8, count: 4, r: 130, stagger: 0.6, at: 'script', damage: 0.6, recover: 0.6 },
+    'vol.ueberladung': { kind: 'stomp', phase: 2, windup: 4.2, r: 420, damage: 1.6, recover: 3.0, window: { dur: 3.6, mult: 1.5 }, byPhase: { 3: { breaks: 'spule-' } } },
+    'vol.kettenschwung': { kind: 'swing', phase: 3, windup: 1.8, r: 380, band: 120, heads: 3, headR: 60, turn: 60, dur: 4.0, damage: 1.6, recover: 0.6 },
     'vol.gewitterrad': { kind: 'pattern', phase: 2, pattern: 'thunderWheel', calm: 0.6, recover: 0.6, byPhase: { 3: { pattern: 'thunderWheelFast' } },
       get call() { return G.t('boss.voltharr.wheel'); } },
   };
@@ -171,10 +171,10 @@
         { at: 1, call: null, pause: 1.2, taken: 1,
           moves: [['tor.salve', 3], ['tor.beben', 3], ['tor.stampfer', 2]],
           chains: [['tor.steinhagel', 2]] },
-        { at: 0.6, get call() { return G.t('boss.torgrund.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'tor.doppelbeben', first: 8, every: 30 },
+        { at: 0.6, get call() { return G.t('boss.torgrund.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'tor.doppelbeben', first: 8, every: 30, notAfter: 'tor.bergsturz', gap: 3.0 },
           moves: [['tor.salve', 1], ['tor.beben', 2], ['tor.stampfer', 1], ['tor.saeulenwurf', 2], ['tor.felsrolle', 2], ['tor.steinregen', 2]],
           chains: [['tor.steinhagel', 1], ['tor.bergsturz', 2]] },
-        { at: 0.3, get call() { return G.t('boss.torgrund.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'tor.doppelbeben', first: 6, every: 26 },
+        { at: 0.3, get call() { return G.t('boss.torgrund.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'tor.doppelbeben', first: 6, every: 26, notAfter: 'tor.bergsturz', gap: 3.0 },
           moves: [['tor.beben', 2], ['tor.stampfer', 1], ['tor.saeulenwurf', 1], ['tor.felsrolle', 2], ['tor.steinregen', 2], ['tor.erdspalt', 3]],
           chains: [['tor.bergsturz', 1], ['tor.erdbruch', 2]] },
       ],
@@ -184,13 +184,13 @@
       phases: [
         { at: 1, call: null, pause: 1.2, taken: 1,
           moves: [['vol.bumerang', 3], ['vol.spulensprung', 2], ['vol.stromwand', 2], ['vol.donnerklatsch', 2]],
-          chains: [['vol.donnerwurf', 2]] },
+          chains: [['vol.donnerwurf', 3]] },
         { at: 0.6, get call() { return G.t('boss.voltharr.call2'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 8, every: 30 },
-          moves: [['vol.bumerang', 2], ['vol.spulensprung', 2], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 1]],
-          chains: [['vol.donnerwurf', 1], ['vol.blitzfolge', 2]] },
+          moves: [['vol.bumerang', 2], ['vol.spulensprung', 2], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 2]],
+          chains: [['vol.donnerwurf', 1], ['vol.blitzfolge', 3]] },
         { at: 0.25, get call() { return G.t('boss.voltharr.call3'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 6, every: 26 },
-          moves: [['vol.bumerang', 2], ['vol.spulensprung', 1], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 1], ['vol.kettenschwung', 2]],
-          chains: [['vol.blitzfolge', 1], ['vol.kettensturm', 2]] },
+          moves: [['vol.bumerang', 2], ['vol.spulensprung', 1], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 3], ['vol.kettenschwung', 2]],
+          chains: [['vol.blitzfolge', 1], ['vol.kettensturm', 3]] },
       ],
     },
   };

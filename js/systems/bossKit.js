@@ -293,6 +293,8 @@
           return;
         }
         bk.chain = null;
+        const pa = bk.ph.pattern; // Muster nicht direkt nach dieser Kette (pattern.notAfter = Ketten-Id, Abstand gap s)
+        if (pa && pa.notAfter === bk.last) bk.patT = Math.max(bk.patT, pa.gap || 3);
       }
       const ph = bk.ph;
       if (ph.pattern && bk.patT <= 0 && sys.hazards && !sys.hazards.patternBusy() && !this._cmdWarning()) { // nie während einer Gelände-Warnung (keine neue Lava auf den sicheren Flächen)

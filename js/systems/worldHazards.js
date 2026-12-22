@@ -1054,6 +1054,36 @@
           ctx.globalAlpha = 1;
         }
       }
+      if (pt.time < t2) this._altNumbers(ctx, pt, d, pt.time < t1 ? 0 : 1);
+    }
+
+    // Reihenfolge 1/2 in die Flächen schreiben (boss-designer T4 A2): „1“ schlägt zuerst, „2“ danach; nach dem ersten Schlag nur noch „2“
+    _altNumbers(ctx, pt, d, from) {
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(10, 12, 24, 0.85)';
+      ctx.fillStyle = '#fff1e0';
+      for (let g = from; g < 2; g++) {
+        const want = (g === 0) === (d.first === 'odd') ? 1 : 0, label = g === 0 ? '1' : '2';
+        if (d.layout === 'bands') {
+          const half = (d.count * d.width) / 2;
+          for (let k = want; k < d.count; k += 2) {
+            const x = pt.x - half + (k + 0.5) * d.width;
+            for (let j = -1; j <= 1; j++) { const y = pt.y + j * 420; ctx.strokeText(label, x, y); ctx.fillText(label, x, y); }
+          }
+        } else {
+          const w = TAU / d.count;
+          for (let k = want; k < d.count; k += 2) {
+            const a = (k + 0.5) * w;
+            for (let j = 0; j < 2; j++) { const r = d.center + 160 + j * 420; const x = pt.x + Math.cos(a) * r, y = pt.y + Math.sin(a) * r; ctx.strokeText(label, x, y); ctx.fillText(label, x, y); }
+          }
+        }
+      }
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.lineWidth = 1;
     }
 
     // Pfad: Arena minus Sicherheitsflächen (evenodd), grow = Versatz (negativ = nach innen in die Gefahr)

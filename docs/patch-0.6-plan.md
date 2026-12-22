@@ -2109,3 +2109,15 @@ Bausteine mit Daten-Schnittstelle, Boss-Werte, Bot- und Leistungswerte, Bildpfad
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## T4 A2 gebaut (d0ca33c, 22.12.2026) – Befund Berater
+- Torgrund gut: Kern-Fenster ablesbar (Kristalle + Bodenring), 60 % des Schadens im Fenster = Signatur greift. Median 82 s, 17/18.
+  Magier-Bot 6–29 % Leben → im Spieltest beobachten.
+- **Voltharr Aussehen schwach** (Bild voltharr-phasen): wirkt wie blauer Klotz mit zwei Rechtecken; Hörner, Helm, Hammer mit Stiel nicht
+  erkennbar, Phase 1/2 kaum unterscheidbar. Neben Pyrkarun/Torgrund klar schwächer → Nachbesserung Silhouette (Blitzhörner groß genug,
+  Hammer als Kopf + Stiel, Kopf/Helm sichtbar, Phase 2 zweiter Hammer schwebend erkennbar).
+- **Voltharr Kampf:** Fenster-Anteil 0–10 %, Schaden kommt v. a. von normalen Gegnern → Boss selbst eher zahm; im Spieltest prüfen.
+- Gewitterrad lesbar (B-Einschlag mit Blitzen klar); Nummern 1/2 (Soll boss-designer) mitnehmen.
+- Wackelnder Turm-Test (1 von 9) muss vor Release gefunden werden: Meldung festhalten (Seed/Log), nicht wegdiskutieren.
+- Spieltest-Weg `-Ebene 29|39`: ja, aber Platz 1 neu erzeugen (Teststand C ist per Skript jederzeit wiederherstellbar), Platz 2/3 nicht anfassen.
+- Leistungsmessung: MIMO-Testversion lief seit 18:20 und Riot-Client im Hintergrund → vorher schließen.

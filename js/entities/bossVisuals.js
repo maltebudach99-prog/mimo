@@ -321,8 +321,8 @@
     }
     ctx.closePath();
   }
-  function crystal(ctx, x, y, ang, lit, v, flick) {
-    const L = 0.28 * TR, W = 0.12 * TR, c = Math.cos(ang), s = Math.sin(ang);
+  function crystal(ctx, x, y, ang, lit, v, flick, next) { // next: erlischt als Nächster (größer, weißer Rand)
+    const k = next ? 1.3 : 1, L = 0.28 * TR * k, W = 0.12 * TR * k, c = Math.cos(ang), s = Math.sin(ang);
     ctx.beginPath();
     ctx.moveTo(x + c * L * 0.5, y + s * L * 0.5);
     ctx.lineTo(x - s * W * 0.5, y + c * W * 0.5);
@@ -331,8 +331,8 @@
     ctx.closePath();
     ctx.fillStyle = flick ? '#ffffff' : lit ? v.crystal : v.crystalDark;
     ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = lit ? v.crystalEdge : v.crystalDarkEdge;
+    ctx.lineWidth = next ? 3 : 1.5;
+    ctx.strokeStyle = next ? '#ffffff' : lit ? v.crystalEdge : v.crystalDarkEdge;
     ctx.stroke();
   }
   function drawTorgrund(ctx, e, x, y) {
@@ -421,8 +421,10 @@
         rockPath(ctx, r[0] * TR, r[1] * TR, r[2] * TR * (i === 0 ? 1 + 0.02 * Math.sin(t * 1.4) : 1), i);
         if (pass === 0) { ctx.lineWidth = phase >= 2 ? 10 : 7; ctx.strokeStyle = v.dark; ctx.stroke(); }
         else {
-          ctx.fillStyle = v.body; ctx.fill();
+          const sh = i === 3 || i === 4; // Schulterplatten heller + kräftiger Rand (art-director A2)
+          ctx.fillStyle = sh ? v.shoulder : v.body; ctx.fill();
           ctx.lineWidth = 3; ctx.strokeStyle = v.joint; ctx.stroke();
+          if (sh) { ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke(); }
         }
       }
     }
@@ -461,7 +463,7 @@
       const c = T_CRYS[i];
       const on = n < lit;
       const flick = on && n === lit - 1 && (win % 0.6) < 0.08; // 80 ms Blitz, bevor er erlischt
-      crystal(ctx, c[0] * TR + jit, c[1] * TR - jit, c[2], on || intro, v, flick);
+      crystal(ctx, c[0] * TR + jit, c[1] * TR - jit, c[2], on || intro, v, flick, on && win > 0 && n === lit - 1);
       n++;
     }
     // Augen im Kopf
@@ -482,8 +484,25 @@
   // P2: zweiter Hammer schwebt, linke Schulterplatte gebrochen, gelbe Adern; P3: Ketten an den Armen, Kopfring r 80.
   const VR = 56;
   const DANGER_RIM = '#ff823c'; // Gefahrenrand schwerer Treffer-Objekte (Kettenköpfe)
+  // Blitzform (Hörner): Achse u = Basis → Spitze (0..1), w quer (× Länge); vorberechnet, keine Allokation beim Zeichnen
+  const BOLT = new Float32Array([0, -0.06, 0.55, -0.26, 0.52, -0.07, 1, -0.2, 0.42, 0.24, 0.45, 0.07, 0, 0.2]); // ϟ
+  function boltPath(ctx, x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0;
+    ctx.moveTo(x0 + dx * BOLT[0] - dy * BOLT[1], y0 + dy * BOLT[0] + dx * BOLT[1]);
+    for (let i = 2; i < BOLT.length; i += 2) ctx.lineTo(x0 + dx * BOLT[i] - dy * BOLT[i + 1], y0 + dy * BOLT[i] + dx * BOLT[i + 1]);
+    ctx.closePath();
+  }
+  // Hammer = Stiel (hinter dem Kopf, gegen ang) + Kopf quer zum Stiel mit Blitz-Rune; auch für die Hämmer im Flug
   function hammerHead(ctx, x, y, ang, v, s) {
-    const c = Math.cos(ang), sn = Math.sin(ang), hw = 0.35 * VR * s, hh = 0.22 * VR * s;
+    const c = Math.cos(ang), sn = Math.sin(ang), hl = 0.95 * VR * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - c * hl, y - sn * hl);
+    ctx.lineWidth = 10 * s; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.lineWidth = 6 * s; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.arc(x - c * hl, y - sn * hl, 4.5 * s, 0, TAU); // Knauf am Stielende
+    ctx.fillStyle = v.horn; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    const hw = 0.25 * VR * s, hh = 0.42 * VR * s;
     ctx.beginPath();
     ctx.moveTo(x + c * hw - sn * hh, y + sn * hw + c * hh);
     ctx.lineTo(x - c * hw - sn * hh, y - sn * hw + c * hh);
@@ -493,6 +512,12 @@
     ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); // dunkle Außenkontur (Lesbarkeit auf dem blauen Gitterboden)
     ctx.fillStyle = v.body; ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
+    // Schlagflächen: dunkle Kappen an beiden Enden des Kopfs (quer zum Stiel) – liest sich als Hammer, nicht als Tafel
+    ctx.strokeStyle = v.horn; ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    for (let k = -1; k <= 1; k += 2) { const ex = x - sn * hh * k * 0.82, ey = y + c * hh * k * 0.82; ctx.moveTo(ex + c * hw * 0.9, ey + sn * hw * 0.9); ctx.lineTo(ex - c * hw * 0.9, ey - sn * hw * 0.9); }
+    ctx.stroke();
+    ctx.fillStyle = v.horn; ctx.beginPath(); ctx.arc(x, y, 3.5 * s, 0, TAU); ctx.fill(); // Bolzen in der Mitte
   }
   function zig(ctx, x0, y0, x1, y1, n, amp) {
     const dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l;
@@ -555,10 +580,10 @@
     ctx.lineJoin = 'round';
     // Umhang (hinten) mit Funken im Takt
     ctx.beginPath();
-    ctx.moveTo(-0.2 * VR, -0.55 * VR); ctx.lineTo(-1.15 * VR, -0.8 * VR); ctx.lineTo(-1.15 * VR, 0.8 * VR); ctx.lineTo(-0.2 * VR, 0.55 * VR); ctx.closePath();
+    ctx.moveTo(-0.2 * VR, -0.55 * VR); ctx.lineTo(-1.0 * VR, -0.75 * VR); ctx.lineTo(-1.0 * VR, 0.75 * VR); ctx.lineTo(-0.2 * VR, 0.55 * VR); ctx.closePath();
     ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
     ctx.fillStyle = v.cape; ctx.fill();
-    ctx.globalAlpha = 0.55; ctx.lineWidth = 1.3; ctx.strokeStyle = v.rim; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.8; ctx.lineWidth = 2.5; ctx.strokeStyle = v.rim; ctx.stroke(); ctx.globalAlpha = 1;
     if (beat < 0.2) {
       ctx.fillStyle = v.spark;
       ctx.beginPath();
@@ -570,7 +595,7 @@
     ctx.globalAlpha = 0.18; ctx.lineWidth = 10; ctx.strokeStyle = v.rim; ctx.stroke(); ctx.globalAlpha = 1;
     ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke();
     ctx.fillStyle = v.body; ctx.fill();
-    ctx.lineWidth = intro ? 3.5 : 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.lineWidth = intro ? 4.5 : 3.5; ctx.strokeStyle = v.rim; ctx.stroke();
     if (phase >= 1) { // helle Adern (kein Gold)
       ctx.strokeStyle = v.vein; ctx.globalAlpha = 0.7; ctx.lineWidth = 1;
       ctx.beginPath(); zig(ctx, -0.35 * VR, -0.5 * VR, 0.2 * VR, -0.1 * VR, 4, 3); zig(ctx, -0.35 * VR, 0.5 * VR, 0.2 * VR, 0.1 * VR, 4, 3); ctx.stroke();
@@ -582,8 +607,9 @@
       ctx.beginPath();
       if (i === 0 && phase >= 1) { ctx.moveTo(-0.3 * VR, sy); ctx.ellipse(0, sy, 0.3 * VR, 0.22 * VR, 0, Math.PI, TAU); ctx.lineTo(0.12 * VR, sy + 0.04 * VR); ctx.lineTo(0, sy - 0.04 * VR); ctx.lineTo(-0.12 * VR, sy + 0.05 * VR); ctx.closePath(); }
       else ellipse(ctx, 0, sy, 0.3 * VR, 0.22 * VR);
-      ctx.fillStyle = v.cape; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.body; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = v.rim; ctx.stroke();
     }
     if (phase >= 1) { ctx.fillStyle = v.rim; ctx.beginPath(); ctx.rect(0.32 * VR, -0.95 * VR, 4, 3); ctx.rect(0.38 * VR, -0.85 * VR, 3, 3); ctx.fill(); }
     // Ketten an den Armen (P3)
@@ -594,24 +620,40 @@
       ctx.stroke(); ctx.globalAlpha = 1;
     }
     // Hammer in der Hand (nicht im Flug), P2 zweiter Hammer schwebt an der Schulter
-    if (!(H && H.out)) hammerHead(ctx, 0.65 * VR, 0.8 * VR, 0, v, 1);
-    if (phase >= 1 && !(H && H.out && H.n > 1)) hammerHead(ctx, -0.05 * VR, -1.05 * VR + Math.sin(t * 2) * 3, 0.3, v, 0.85);
-    // Kopf: Helm, Nasenschutz, kleine Flügel, Zickzack-Hörner
-    ctx.beginPath(); ctx.arc(0.15 * VR, 0, 0.3 * VR, 0, TAU);
-    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
-    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0.3 * VR, 0); ctx.lineTo(0.55 * VR, 0); ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = v.rim;
-    ctx.beginPath(); ctx.moveTo(0.05 * VR, -0.25 * VR); ctx.lineTo(-0.3 * VR, -0.5 * VR); ctx.lineTo(0.1 * VR, -0.32 * VR); ctx.closePath();
-    ctx.moveTo(0.05 * VR, 0.25 * VR); ctx.lineTo(-0.3 * VR, 0.5 * VR); ctx.lineTo(0.1 * VR, 0.32 * VR); ctx.closePath(); ctx.fill();
+    if (!(H && H.out)) hammerHead(ctx, 0.95 * VR, 1.05 * VR, 0.3, v, 1); // in der rechten Hand: Stiel zur Hand, Kopf nach vorn außen
+    if (phase >= 1 && !(H && H.out && H.n > 1)) { // P2: zweiter Hammer schwebt vorn links – Schatten + Schein zeigen „in der Luft“
+      const fx = 0.95 * VR, fy = -1.4 * VR + Math.sin(t * 2) * 4;
+      ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.45;
+      ctx.beginPath(); ctx.ellipse(fx + 14, fy + 28, 0.45 * VR, 0.22 * VR, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.6 + 0.3 * hit; ctx.strokeStyle = v.horn; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(fx, fy, 0.55 * VR, 0, TAU); ctx.stroke();
+      ctx.fillStyle = v.spark; ctx.beginPath();
+      for (let k = 0; k < 3; k++) { const a = t * 2.5 + (k * TAU) / 3, sx = fx + Math.cos(a) * 0.55 * VR, sy = fy + Math.sin(a) * 0.55 * VR; ctx.moveTo(sx + 3, sy); ctx.arc(sx, sy, 3, 0, TAU); }
+      ctx.fill(); ctx.globalAlpha = 1;
+      hammerHead(ctx, fx, fy, -0.5 + Math.sin(t * 1.3) * 0.15, v, 0.9);
+    }
+    // Kopf: Helm (dunkel) mit Kamm, Sehschlitz + leuchtende Augen, Nasenschutz, große Blitzhörner
     const hornHot = spark > 0;
-    ctx.strokeStyle = hornHot ? '#ffffff' : v.horn; ctx.lineWidth = hornHot ? 2.5 : 1.5;
-    ctx.beginPath(); zig(ctx, 0.2 * VR, -0.22 * VR, -0.25 * VR, -0.75 * VR, 4, 4); zig(ctx, 0.2 * VR, 0.22 * VR, -0.25 * VR, 0.75 * VR, 4, 4); ctx.stroke();
+    ctx.beginPath(); // Hörner zuerst (hinter dem Helm): Basis an der Helmseite, Spitze nach hinten außen
+    boltPath(ctx, 0.05 * VR, -0.28 * VR, -0.35 * VR, -1.5 * VR);
+    boltPath(ctx, 0.05 * VR, 0.28 * VR, -0.35 * VR, 1.5 * VR);
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = hornHot ? '#ffffff' : v.horn; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0.15 * VR, 0, 0.42 * VR, 0, TAU);
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.helm; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-0.24 * VR, 0); ctx.lineTo(0.02 * VR, 0); ctx.lineWidth = 5; ctx.strokeStyle = '#e8f6ff'; ctx.stroke(); // kurzer Kamm (hinten)
+    ctx.beginPath(); ctx.arc(0.15 * VR, 0, 0.3 * VR, -1.0, 1.0); ctx.lineWidth = 6; ctx.strokeStyle = v.rim; ctx.stroke(); // Visier vorn
+    ctx.fillStyle = v.horn; ctx.beginPath(); // Augen: zwei helle Ovale vorn
+    ctx.ellipse(0.33 * VR, -0.15 * VR, 0.05 * VR, 0.08 * VR, 0, 0, TAU);
+    ctx.moveTo(0.33 * VR + 0.05 * VR, 0.15 * VR); ctx.ellipse(0.33 * VR, 0.15 * VR, 0.05 * VR, 0.08 * VR, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0.45 * VR, 0); ctx.lineTo(0.7 * VR, 0); ctx.lineWidth = 4; ctx.strokeStyle = v.rim; ctx.stroke(); // Nasenschutz
     if (hornHot || phase >= 2) { // Hornfunken (vor Wurf/Klatsch, P3 dauerhaft dichter)
       ctx.strokeStyle = v.spark; ctx.lineWidth = 1.5;
       ctx.beginPath();
       const nsp = (hornHot ? 4 : 0) + (phase >= 2 ? 2 : 0);
-      for (let i = 0; i < nsp; i++) { const b = t * 9 + i * 1.9, s2 = i % 2 ? 1 : -1; zig(ctx, -0.25 * VR, s2 * 0.75 * VR, -0.25 * VR + Math.cos(b) * 12, s2 * 0.75 * VR + Math.sin(b) * 12, 3, 2); }
+      for (let i = 0; i < nsp; i++) { const b = t * 9 + i * 1.9, s2 = i % 2 ? 1 : -1; zig(ctx, -0.35 * VR, s2 * 1.5 * VR, -0.35 * VR + Math.cos(b) * 14, s2 * 1.5 * VR + Math.sin(b) * 14, 3, 2); }
       ctx.stroke();
     }
     if (phase >= 2) { // Kopfring r 80, dreht langsam

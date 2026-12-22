@@ -569,7 +569,7 @@
       s.affixBlocked = !!miniboss;
       s.affixBossWave = !!boss;
       let budget = this.budgetAt(n);
-      if (boss) budget *= c.budget.bossFactor;
+      if (boss) budget *= own && own.adds !== undefined ? own.adds : c.budget.bossFactor; // eigener Boss: zone.boss.adds (Begleiter-Menge)
       else if (miniboss) budget *= c.budget.miniBossFactor;
       const pick = (ids) => ids.map((id) => G.enemies[id]).filter((d) => d && d.spawn && d.spawn.threat);
       const enemies = waves.composeFrom(budget, zone.roster ? this.rosterAt(zone, n) : pick(b.enemies), this.eliteAt(n), pick(b.elites));

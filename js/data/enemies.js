@@ -1121,7 +1121,7 @@
     spawn: null,
     rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
     bossReward: { trophy: false, coinShower: 18 },
-    visual: { shape: 'torgrund', boss: true, body: '#34362c', rim: '#7d8266', dark: '#12140e', joint: '#0c0e09', moss: '#4f6b3a',
+    visual: { shape: 'torgrund', shoulder: '#454838', boss: true, body: '#34362c', rim: '#7d8266', dark: '#12140e', joint: '#0c0e09', moss: '#4f6b3a',
       crystal: '#2fbf86', crystalEdge: '#8fe6c0', crystalDark: '#1c3a30', crystalDarkEdge: '#2f6b52', core: '#e8fff3', breakEdge: '#a8ab8c', particle: '#8fe6c0' },
   };
   // Voltharr, der Donnergott (0.6 T4 A2): eigener Turm-Boss Ebene 40 (Bereich Donner, Arena gitterpodest) – Takt + Spulennetz (defs.voltharr).
@@ -1132,7 +1132,7 @@
     spawn: null,
     rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
     bossReward: { trophy: false, coinShower: 18 },
-    visual: { shape: 'voltharr', boss: true, body: '#5566b8', rim: '#bfe8ff', dark: '#0a0c18', cape: '#2a3366', horn: '#9ff0ff', vein: '#9ff0ff',
+    visual: { shape: 'voltharr', boss: true, body: '#5566b8', rim: '#bfe8ff', dark: '#0a0c18', cape: '#3a4f9a', helm: '#1b2244', horn: '#9ff0ff', vein: '#9ff0ff',
       spark: '#e8f6ff', particle: '#bfe8ff' },
   };
   enemies.mimoGuardian = {

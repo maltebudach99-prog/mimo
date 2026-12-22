@@ -1,8 +1,26 @@
-# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A2 abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A2 + Nachtrag abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil A2 – Nachtrag, 22.12.2026 (Commit „0.6 Etappe T4 Teil A2: Voltharr-Aussehen und -Gefahr, Soll-Punkte, Testzufall, Spieltest-Weg“)
+- **Leistung Phase 3** (40 Gegner, Zonen ≤ 24, Manöver/Muster erzwungen, CPU 4–9 %): 0.5.1 Median 0,5–0,6 ms; Torgrund 0,5–0,7 ms; Voltharr
+  0,6–0,7 ms; Ausreißer gleich häufig wie im Hauptspiel (Headless-Artefakt). Skripte/Ergebnis `Ausgaben/turm-t4/mess/` (`ergebnis-a2.txt`).
+- **Voltharr-Aussehen neu** (`bossVisuals.js`): Blitzhörner als große ϟ bis ±1,5 VR, Hammer = Kopf (Kappen) + Stiel + Knauf (`hammerHead`),
+  Helm mit Visierbogen, Augen, Nasenschutz; P2 zweiter Hammer schwebend oben rechts mit Schatten + Ring. Bild `voltharr-phasen.png` (1:1 + 1,5×).
+- **Voltharr gefährlicher:** `tower.js` Schaden 1,8, `adds: 0.15` (neues Feld: Gegner-Budget auf Boss-Ebene), `bossSkip: ['chainMage']`; alle vol.*
+  Erholung 0,6 s (Überladung 3,0), Spulensprung mit Fenster 1,8 s ×1,5, Überladung Fenster 3,6 s ×1,5, Gewichte Überladung P2 2/P3 3, Ketten +1.
+  Bot (`out-t4vol`): Median 88 s, 18/18, Fenster-Anteil Median ≈ 19 %. „Boss Hauptgefahr“ kann der Bot nicht zeigen (weicht jeder Warnung perfekt aus) –
+  Spieltest-Frage. Nächste Stellschrauben falls zu harmlos: adds 0,15 → 0,10/0, Überladung P3 3 → 4, Schaden 1,8 → 2,0 (Warnzeiten nie kürzen).
+- **Soll-Punkte:** Zahlen 1/2 im Muster `alternate` (`_altNumbers`), `pattern.notAfter`/`gap` (kein Doppelbeben direkt nach Bergsturz, 3 s),
+  Torgrund Schulterplatten eigene Farbe + Rand, erlöschender Kristall ×1,3 mit weißem Rand.
+- **tower-Test mit Zufallswert:** `tests/tower.test.html` setzt `Math.random` auf einen Seed (`?seed=` zum Nachstellen), Fehlermeldungen enden mit
+  „[Zufall N]“. 20/20 grün (`Ausgaben/turm-t4/tower-20x.txt`); der alte Fehler war nicht mehr nachzustellen (Kandidaten: Zeitmessung 12 ms unter Last,
+  seltene Pyrkarun-Erreichbarkeit).
+- **Spieltest-Weg:** `Ausgaben/teststand-0.6-alles/erzeugen-profil-c.ps1 -Platz 1 -Ersetzen -Ebene 29|39` (Platz 2/3 verweigert, Sicherung
+  `sicherung-platz1-*.mbsave`), Prüfung `pruefen-ebene.js`. **Platz 1 steht jetzt auf Rast nach Ebene 29** (Magier 90, Versuche 3; im Turmmenü „Weiter“ → Ebene 30).
+- **Nächster Schritt:** Spieltest Torgrund (Platz 1), danach Platz 1 mit `-Ebene 39` für Voltharr; dann **T4 Teil A3**.
 
 ## 0.6 Etappe T4 Teil A2 – 22.12.2026 (Commit „0.6 Etappe T4 Teil A2: Torgrund und Voltharr“)
 - **Torgrund, der Erdtitan** (Ebene 30, Plateau, `bossTorgrund.js`): Panzer ×0,3, Kern-Fenster nach Beben 4,0 / Felsrolle 4,5 / P3 5,0 s

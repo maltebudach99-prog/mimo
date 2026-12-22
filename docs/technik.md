@@ -186,10 +186,10 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   sondern über `G.bossKit` (`js/systems/bossKit.js`, ein Boss gleichzeitig). Daten `G.bossData` (`js/data/bosses.js`):
   `rules` (Werte unten), `maneuvers` (je Id: kind, phase, windup, Form-Werte, `byPhase` {n: Überschreibungen}), `chains`
   (steps [{ m, gapAfter }]), `defs[id]` (enemy, script, spawn [dx, dy] relativ zur Raummitte, range [min, max], phases
-  [{ at, call, pause, taken, pattern { id, first, every }, moves [[id, Gewicht]], chains [[id, Gewicht]] }], Signatur-Daten des Skripts).
+  [{ at, call, pause, taken, pattern { id, first, every, notAfter (Ketten-Id: Muster frühestens gap s nach deren Ende) }, moves [[id, Gewicht]], chains [[id, Gewicht]] }], Signatur-Daten des Skripts).
   Signatur je Boss als Skript `G.bossScripts[script]` (`init`, `update`, `wants` (erzwingt ein Manöver), `onRam`, `onImpact`,
   `handlers` (eigene kinds), `renderGround`, `end`). Aussehen `G.bossVisuals.shapes[shape]` (`js/entities/bossVisuals.js`,
-  `visual.boss: true`). Turm: `tower.js` Zone `boss: { id, role, damage }` statt `borrowed.boss`; `planFloor` liefert `bossAt`;
+  `visual.boss: true`). Turm: `tower.js` Zone `boss: { id, role, damage, adds? }` (adds = Begleiter-Budget statt `budget.bossFactor`) statt `borrowed.boss`; `planFloor` liefert `bossAt`;
   der Boss entsteht weiter mit `{ borrowed: true }` (Kategorie 'tower', keine Trophäe, Belohnungen erst T5/T6). Speicherformat unberührt.
   - **B1 Phasenauftritt** (`rules.intro` still 1,5 / rest 1,0 / camera 0,9 / shake / call 2,0 / flash 1,2): Schwelle aus `phases[n].at`
     → Handler abbrechen, landen, eigene Warnungen + angekündigte Geländebefehle verfallen (`onCancel`), Zonen/Muster des Bosses enden,
