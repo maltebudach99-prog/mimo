@@ -43,7 +43,7 @@
   const PULL_CAP = 0.6;        // stärkster Sog als Anteil des Lauftempos (alle Quellen zusammen)
   const TORNADO_CAP = 4;       // so viele Wirbel gleichzeitig
   const WIND = '#bfe9ff';      // Wind hellblau
-  const MAX_SAFE = 8;          // Ruhepunkte je Muster
+  const MAX_SAFE = 9;          // Ruhepunkte je Muster (islands: 8 Inseln + Mitte)
   const PATTERN_LINGER = 0.4;  // so lange bleibt ein Einschlagmuster nach dem Treffer sichtbar
   const WALL_OUTER = 600;      // so weit über die Arena hinaus reicht die Sturmwand
   const WALL_DASH = [10, 10];  // feste Strichmuster (keine neuen Arrays beim Zeichnen)
@@ -70,7 +70,7 @@
       this.wind = { active: false, time: 0, data: null, heavy: null, dx: 1, dy: 0, angle: 0 };
       this.tornados = new G.Pool(() => ({ x: 0, y: 0, prevX: 0, prevY: 0, dirX: 1, dirY: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 4, TORNADO_CAP);
       this.walls = new G.Pool(() => ({ a: null, b: null, aSerial: 0, bSerial: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 8, 32);
-      this.patterns = new G.Pool(() => ({ data: null, x: 0, y: 0, time: 0, damage: 0, owner: 0, angle: 0, offset: 0, hit: false, hitTimer: 0, safe: new Float32Array(2 * MAX_SAFE), safeCount: 0 }), 1, 2);
+      this.patterns = new G.Pool(() => ({ data: null, x: 0, y: 0, time: 0, damage: 0, owner: 0, angle: 0, offset: 0, hit: false, hitTimer: 0, safe: new Float32Array(2 * MAX_SAFE), safeR: new Float32Array(MAX_SAFE), safeCount: 0 }), 1, 2);
       this.pullX = 0; // Sog dieses Ticks (Anteile des Lauftempos), angewandt in update()
       this.pullY = 0;
       this.cfg = null;
@@ -105,7 +105,8 @@
       return this.patterns.active.length > 0;
     }
 
-    mapPattern(data, x, y, damageMult, owner) {
+    // safeList (nur kind 'islands'): flache Liste [x, y, r, …] der Sicherheitsflächen (Andockpunkte des Raums)
+    mapPattern(data, x, y, damageMult, owner, safeList) {
       if (this.patternBusy()) return null;
       const pt = this.patterns.acquire();
       if (!pt) return null;
@@ -121,7 +122,15 @@
       pt.hitTimer = 0;
       pt.safeCount = 0;
       if (data.kind === 'field') this._planSafe(pt);
-      else if (data.kind === 'gale') {
+      else if (data.kind === 'islands') {
+        const n = safeList ? Math.min(MAX_SAFE, Math.floor(safeList.length / 3)) : 0;
+        for (let k = 0; k < n; k++) {
+          pt.safe[2 * k] = safeList[3 * k];
+          pt.safe[2 * k + 1] = safeList[3 * k + 1];
+          pt.safeR[k] = safeList[3 * k + 2];
+        }
+        pt.safeCount = n;
+      } else if (data.kind === 'gale') {
         this.gust(data.gust, Math.random() * TAU);
         this.volley(x, y, data.debris.count, data.debris, damageMult);
       }
@@ -158,7 +167,7 @@
     }
 
     _patternEnd(d) {
-      if (d.kind === 'wall') return d.windup + d.duration;
+      if (d.kind === 'wall' || d.kind === 'islands') return d.windup + d.duration;
       if (d.kind === 'gale') return d.gust.windup + d.gust.duration;
       return d.windup + PATTERN_LINGER;
     }
@@ -205,6 +214,16 @@
         }
         case 'wall':
           return pt.time >= d.windup && dist >= this.wallRadius(pt) - r && dist <= d.arena + WALL_OUTER;
+        case 'islands': { // alles in der Arena, außer ganz auf einer Sicherheitsfläche
+          if (dist > d.arena + WALL_OUTER) return false;
+          for (let i = 0; i < pt.safeCount; i++) {
+            const sr = pt.safeR[i] - r;
+            const sx = x - pt.safe[2 * i];
+            const sy = y - pt.safe[2 * i + 1];
+            if (sx * sx + sy * sy <= sr * sr) return false;
+          }
+          return true;
+        }
         default:
           return false;
       }
@@ -254,7 +273,7 @@
           this.patterns.releaseAt(i);
           continue;
         }
-        if (d.kind === 'wall') {
+        if (d.kind === 'wall' || d.kind === 'islands') {
           if (pt.time < d.windup) continue;
           pt.hitTimer -= dt;
           if (pt.hitTimer <= 0) {
@@ -863,6 +882,10 @@
         const d = pt.data;
         if (d.kind === 'gale') continue; // Pfeile und Windstreifen zeichnet der Wind
         const u = Math.min(1, pt.time / d.windup);
+        if (d.kind === 'islands') {
+          this._renderIslands(ctx, pt, d, u, dense);
+          continue;
+        }
         const struck = pt.time >= d.windup && d.kind !== 'wall';
         const evenodd = d.kind !== 'grid';
         ctx.save();
@@ -925,6 +948,67 @@
       }
     }
 
+    // Pfad: Arena minus Sicherheitsflächen (evenodd), grow = Versatz (negativ = nach innen in die Gefahr)
+    _islandsPath(ctx, pt, d, grow) {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, d.arena + Math.max(0, grow), 0, TAU);
+      for (let k = 0; k < pt.safeCount; k++) {
+        const r = Math.max(1, pt.safeR[k] - grow);
+        ctx.moveTo(pt.safe[2 * k] + r, pt.safe[2 * k + 1]);
+        ctx.arc(pt.safe[2 * k], pt.safe[2 * k + 1], r, 0, TAU);
+      }
+    }
+
+    // Lavaflut (islands): Vorwarnung in der gemeinsamen Warnform, danach rote Schraffur mit dunkler Kontur, glühender Rand
+    _renderIslands(ctx, pt, d, u, dense) {
+      const kit = G.drawKit;
+      const inset = G.artStyle.warn.innerInset;
+      if (pt.time < d.windup) {
+        this._islandsPath(ctx, pt, d, 0);
+        kit.warnFill(ctx, u, dense, true);
+        kit.warnEdge(ctx, u, dense);
+        this._islandsPath(ctx, pt, d, inset);
+        kit.warnInner(ctx, this.time);
+        return;
+      }
+      if (!this._hatch) { // Schraffur einmal als Muster anlegen (Ereignis, nie je Bild)
+        const c = document.createElement('canvas');
+        c.width = c.height = 28;
+        const g = c.getContext('2d');
+        g.fillStyle = 'rgba(120, 18, 10, 0.55)';
+        g.fillRect(0, 0, 28, 28);
+        g.strokeStyle = 'rgba(255, 90, 40, 0.75)';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(-4, 32); g.lineTo(32, -4);
+        g.moveTo(-18, 18); g.lineTo(18, -18);
+        g.moveTo(10, 46); g.lineTo(46, 10);
+        g.stroke();
+        this._hatch = c;
+        this._hatchPat = ctx.createPattern(c, 'repeat');
+      }
+      const k = Math.min(1, (pt.time - d.windup) / 0.3); // Lava steigt in 0,3 s
+      ctx.globalAlpha = 0.85 * k;
+      this._islandsPath(ctx, pt, d, 0);
+      ctx.fillStyle = this._hatchPat;
+      ctx.fill('evenodd');
+      ctx.globalAlpha = 1;
+      // Ränder der Inseln: dunkle Kontur + glühender Saum (Gefahrenseite außen)
+      ctx.beginPath();
+      for (let s = 0; s < pt.safeCount; s++) {
+        ctx.moveTo(pt.safe[2 * s] + pt.safeR[s], pt.safe[2 * s + 1]);
+        ctx.arc(pt.safe[2 * s], pt.safe[2 * s + 1], pt.safeR[s], 0, TAU);
+      }
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(42, 8, 6, 0.9)';
+      ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 0.6 + 0.3 * Math.sin(this.time * 6);
+      ctx.strokeStyle = '#ff823c';
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
     // Über allem: Ruhepunkte bzw. ruhige Mitte – immer sichtbar, auch unter Gegnern
     _renderPatternTop(ctx) {
       const list = this.patterns.active;
@@ -932,6 +1016,30 @@
       for (let i = 0; i < list.length; i++) {
         const pt = list[i];
         const d = pt.data;
+        if (d.kind === 'islands') { // Sicherheitsflächen wie Ruhepunkte (art-direction 11.2 „sicher“ = #5ee08a): grün, heller Rand, Kreuz „hier hin“
+          ctx.globalAlpha = 0.3 + 0.12 * pulse;
+          ctx.fillStyle = '#5ee08a';
+          ctx.beginPath();
+          for (let k = 0; k < pt.safeCount; k++) {
+            ctx.moveTo(pt.safe[2 * k] + pt.safeR[k], pt.safe[2 * k + 1]);
+            ctx.arc(pt.safe[2 * k], pt.safe[2 * k + 1], pt.safeR[k], 0, TAU);
+          }
+          ctx.fill();
+          ctx.globalAlpha = 0.75 + 0.25 * pulse;
+          ctx.strokeStyle = '#dcffe9';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let k = 0; k < pt.safeCount; k++) {
+            const x = pt.safe[2 * k], y = pt.safe[2 * k + 1];
+            ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y);
+            ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14);
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          continue;
+        }
         if (d.kind === 'field' && pt.time < d.windup) {
           for (let k = 0; k < pt.safeCount; k++) { // Ruhepunkte: grün gefüllt, heller pulsierender Rand, Kreuz „hier hin“
             const x = pt.safe[2 * k];

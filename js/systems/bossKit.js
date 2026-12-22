@@ -1,0 +1,1036 @@
+// Gemeinsame Bausteine der eigenen Turm-Bosse (0.6 T4 A1) – je EINMAL gebaut, datengetrieben (js/data/bosses.js), für alle 10 Bosse.
+// Ein Boss mit behavior 'scripted' (js/data/enemies.js) wird statt von der normalen Gegner-KI von hier gesteuert (enemyAI.update ruft
+// G.bossKit.update). Die Signatur-Mechanik je Boss liegt in einem eigenen Skript (G.bossScripts[id], z. B. js/systems/bossPyrkarun.js).
+//
+// B1 Phasenauftritt   _intro: Boss still und unverwundbar (rules.intro.still), eigene Warnungen + Bodenzonen-Warnungen + Muster des
+//                     Bosses gelöscht, Kamera zum Boss (callbacks.onBossCamera), Ruftext über G.t (callbacks.onBossCall), Phasenmarke
+//                     blitzt (bk.markFlash, waveHud), danach rules.intro.rest s Ruhe.
+// B2 Kombo-Ketten     G.bossData.chains: Schritte nacheinander, zwischen Wirkungsende und nächster Warnung gapAfter (≥ combo.minGap).
+// B3 Gelände-Befehle  terrain(e, c): c = { cmd 'remove' | 'add' | 'convert' | 'crumble', target (Kennung im Raum), to (Markierung mit
+//                     becomes oder gemerkte Raum-Kennung), warn (s, ≥ terrain.minWarn; 0 = schon angekündigt), x, y, warnR (Warnkreis,
+//                     wird auf ≥ Wirkform × warnGrow vergrößert), eject (Auswurf), loss (Anteil Leben beim Auswurf; crumble), onApply(e, c) }.
+//                     Angewandt wird höchstens ein Befehl je terrain.every s (Teil-Neubacken: G.obstacles baut nur das Raster neu, der
+//                     Maler nimmt die vorgewärmten Bilder). Auswurf: Wer in der neuen Wirkform steht, kommt per Flood-Fill (obstacles.
+//                     reachFill + reachNearest) an den nächsten freien, erreichbaren Punkt – schadlos, bei crumble mit loss (nie tödlich).
+//                     B10-Zerfall (crumble) braucht damit nur Daten.
+// B4 Flug/Sprung      Manöver overfly/leap: Landeschatten folgt dem Ziel und friert ein; in der Luft rules.air.taken auf erlittenen
+//                     Schaden (nie unverwundbar), keine Kollision mit Hindernissen, Landung immer frei (obstacles.freeSpot).
+// B5 Rammen           Manöver charge mit ram: Prall an einem Block (Kennung ram.tag…) → Betäubung ram.stun s, Schaden × ram.taken.
+// Kartenweite Muster  Manöver pattern → worldHazards.mapPattern (js/data/mapPatterns.js) mit Sicherheitsflächen aus den Andockpunkten.
+//
+// Verbündete: Schaden an ihnen × rules.ally.hitMult (summons.hitMult, nur solange ein Skript-Boss lebt); dangerAt() lässt sie Warnflächen
+// meiden (allyAI). Fairness-Daten für Tests: maneuverFor(), WARN-Formen. Keine Allokation im Takt (Warnungen/Befehle in festen Vorräten).
+(function () {
+  'use strict';
+  const G = (window.G = window.G || {});
+  const TAU = Math.PI * 2;
+  const DEG = Math.PI / 180;
+  const MAXW = 40;   // eigene Warnungen (Obergrenze rules.caps.warns ≤ MAXW)
+  const MAXT = 12;   // laufende Gelände-Befehle
+  const W_CIRCLE = 0, W_RECT = 1, W_SECTOR = 2, W_CHEV = 3;      // Formen
+  const S_NORMAL = 0, S_FOLLOW = 1, S_FROZEN = 2;                 // Stil (Landeschatten folgt / gefroren)
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  // Manöver mit Phasen-Überschreibung (byPhase) – beim Anlegen des Bosses einmal je Phase zusammengesetzt
+  function merged(m, phase) {
+    if (!m.byPhase) return m;
+    let out = m;
+    for (const k of Object.keys(m.byPhase)) {
+      if (Number(k) > phase) continue;
+      out = Object.assign({}, out, m.byPhase[k]);
+    }
+    return out;
+  }
+
+  class BossKit {
+    constructor() {
+      this.boss = null;
+      this.sys = null;
+      this.warns = [];
+      for (let i = 0; i < MAXW; i++) this.warns.push({ on: false, shape: 0, style: 0, x: 0, y: 0, r: 0, ang: 0, len: 0, hw: 0, half: 0, t: 0, dur: 1, tag: 0 });
+      this.nWarn = 0;
+      this.cmds = [];
+      for (let i = 0; i < MAXT; i++) this.cmds.push({ on: false, c: null, t: 0, warn: 0, w: null, queued: false, x: 0, y: 0 });
+      this.applyCd = 0;
+      this.orig = new Map(); // Kennung → ursprüngliche Hindernis-Definition des Raums (zum Wiederherstellen, z. B. Amboss)
+      this.safeList = new Float32Array(27);
+      this._out = { x: 0, y: 0 };
+      this._flag = [];
+      this._old = null; // Umwandeln: altes Hindernis für den Rückfall
+      this.stats = { terrain: 0, ejects: 0, refused: 0, maxWarns: 0, maxZones: 0, intros: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
+      this.byManeuver = null; // optional (Bot): Treffer je Manöver zählen { id: Schaden }
+    }
+
+    get live() { return this.boss !== null; }
+
+    // ---------- Anlegen / Entfernen ----------
+
+    attach(e, sys) {
+      const def = G.bossData.defs[e.def.boss];
+      if (!def) return;
+      this.boss = e;
+      this.sys = sys;
+      this._clearWarns();
+      this._clearCmds();
+      const mans = [];
+      for (let p = 1; p <= 3; p++) { // Manöver je Phase (1–3) mit byPhase zusammengesetzt (Ereignis)
+        const map = {};
+        for (const id of Object.keys(G.bossData.maneuvers)) map[id] = merged(G.bossData.maneuvers[id], p);
+        mans.push(map);
+      }
+      e.bk = {
+        def, mans, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: def.phases[0],
+        man: null, chain: null, step: 0, last: null, pause: 1.2,
+        air: false, z: 0, stunT: 0, stunMax: 0, stunTaken: 1, markFlash: 0, introT: 0, camOn: false,
+        patT: Infinity, glow: 0, strafe: 1, strafeT: 2,
+        // Manöver-Zustand (wiederverwendet, keine Allokation je Manöver)
+        st: { t: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false },
+      };
+      this.orig.clear();
+      const O = G.obstacles;
+      for (let k = 0; k < O.count; k++) if (O.alive[k] && O.tag[k]) this.orig.set(O.tag[k], O.def[k]);
+      if (sys.allies) sys.allies.hitMult = G.bossData.rules.ally.hitMult;
+      const S = G.bossScripts && G.bossScripts[def.script];
+      if (S && S.init) S.init(e, this);
+      e.state = 'boss';
+      e.action = null;
+    }
+
+    detach(e) {
+      if (this.boss !== e) return;
+      const S = G.bossScripts && G.bossScripts[e.bk.def.script];
+      if (S && S.end) S.end(e, this);
+      if (e.bk.camOn) this._camera(e, false);
+      this.boss = null;
+      this._clearWarns();
+      this._clearCmds();
+      if (this.sys && this.sys.allies) this.sys.allies.hitMult = 1;
+      this.sys = null;
+    }
+
+    clear() {
+      if (this.boss) this.detach(this.boss);
+    }
+
+    // ---------- Takt ----------
+
+    update(e, dt, sys) {
+      const bk = e.bk;
+      if (!bk || this.boss !== e) return;
+      const R = G.bossData.rules;
+      const p = sys.targetFor ? sys.targetFor(e, dt) : sys.player;
+      const phases = bk.def.phases;
+      // B1: Phasenschwelle (großer Treffer: gleich in die tiefste Phase)
+      if (bk.mode !== 'intro' && bk.phase + 1 < phases.length && e.hp <= e.maxHp * phases[bk.phase + 1].at) {
+        let n = bk.phase + 1;
+        while (n + 1 < phases.length && e.hp <= e.maxHp * phases[n + 1].at) n++;
+        this._intro(e, n, sys);
+      }
+      if (bk.markFlash > 0) bk.markFlash -= dt;
+      if (bk.camOn && bk.mode === 'intro' && bk.t >= R.intro.camera) this._camera(e, false);
+      const S = G.bossScripts[bk.def.script];
+      if (S && S.update) S.update(e, dt, this, sys);
+      this._updateWarns(dt);
+      this._updateCmds(dt, e, sys);
+      if (bk.ph.pattern && bk.mode !== 'intro') bk.patT -= dt;
+      if (e.stunTime > 0) e.stunTime -= dt; // Betäubung durch Fähigkeiten: nur im Laufen wirksam (unten)
+      bk.glow = 0;
+      bk.t += dt;
+      switch (bk.mode) {
+        case 'intro':
+          if (bk.t >= R.intro.still) this._rest(e, R.intro.rest);
+          break;
+        case 'rest':
+        case 'stun':
+          if (bk.mode === 'stun') bk.stunT -= dt;
+          if (bk.t >= bk.dur) {
+            bk.mode = 'walk';
+            bk.t = 0;
+          }
+          break;
+        case 'gap': // Kombo-Takt: Wirkungsende → nächste Warnung
+          if (bk.t >= bk.dur) this._next(e, sys, p);
+          break;
+        case 'walk':
+          if (e.stunTime <= 0) this._walk(e, dt, p, sys);
+          bk.pause -= dt;
+          if (bk.pause <= 0 && e.stunTime <= 0) this._next(e, sys, p);
+          break;
+        case 'man': {
+          const H = HANDLERS[bk.man.kind] || (S && S.handlers && S.handlers[bk.man.kind]);
+          if (!H || H.update(e, bk.st, bk.man, dt, this, sys, p)) this._finish(e, sys, p);
+          break;
+        }
+      }
+      // Schadensfaktor: Luft × Betäubung × Phase; unverwundbar nur im Auftritt
+      e.takenMult = (bk.air ? R.air.taken : 1) * (bk.mode === 'stun' ? bk.stunTaken : 1) * (bk.ph.taken || 1);
+      if (bk.air || e.state === 'charge') e.knockX = e.knockY = 0;
+      e.jumped = bk.air || e.jumped; // in der Luft über Gräben erlaubt (enemySystem._keepOffTrench)
+      const W = sys.world;
+      e.x = clamp(e.x, e.radius, W.width - e.radius);
+      e.y = clamp(e.y, e.radius, W.height - e.radius);
+      if (this.nWarn > this.stats.maxWarns) this.stats.maxWarns = this.nWarn;
+      if (sys.zones && sys.zones.active.length > this.stats.maxZones) this.stats.maxZones = sys.zones.active.length;
+    }
+
+    _rest(e, dur) {
+      const bk = e.bk;
+      bk.mode = 'rest';
+      bk.t = 0;
+      bk.dur = dur;
+      e.state = 'boss';
+    }
+
+    // B5: Betäubung mit offenem Schadensfenster
+    stun(e, dur, taken) {
+      const bk = e.bk;
+      this._land(e);
+      bk.mode = 'stun';
+      bk.t = 0;
+      bk.dur = dur;
+      bk.stunT = bk.stunMax = dur;
+      bk.stunTaken = taken || 1;
+      bk.chain = null;
+      e.state = 'boss';
+    }
+
+    _intro(e, n, sys) {
+      const bk = e.bk;
+      const I = G.bossData.rules.intro;
+      if (bk.mode === 'man') {
+        const H = HANDLERS[bk.man.kind] || (G.bossScripts[bk.def.script].handlers || {})[bk.man.kind];
+        if (H && H.cancel) H.cancel(e, bk.st, bk.man, this, sys);
+      }
+      this._land(e);
+      this._clearWarns();
+      this._cancelCmdWarns();
+      if (sys.zones) sys.zones.cancelOwner(e.serial); // Bodenzonen-Warnungen weg, aktive Flächen laufen aus
+      if (sys.hazards) sys.hazards.clearOwner(e.serial);
+      bk.phase = n;
+      bk.ph = bk.def.phases[n];
+      e.phase = n; // Lebensbalken (waveHud: Phasenmarken)
+      bk.man = null;
+      bk.chain = null;
+      bk.mode = 'intro';
+      bk.t = 0;
+      bk.introT = 0;
+      bk.markFlash = I.flash;
+      e.invulnTime = I.still;
+      e.state = 'boss';
+      if (bk.ph.pattern) bk.patT = bk.ph.pattern.first;
+      this.stats.intros++;
+      const S = G.bossScripts[bk.def.script];
+      if (S && S.onPhase) S.onPhase(e, n, this, sys);
+      this._camera(e, true);
+      const cb = sys.callbacks;
+      if (cb && cb.onBossCall) cb.onBossCall(e, n, bk.ph.call || '', I.call, I.shake);
+    }
+
+    _camera(e, on) {
+      e.bk.camOn = on;
+      const cb = this.sys && this.sys.callbacks;
+      if (cb && cb.onBossCamera) cb.onBossCamera(e, on);
+    }
+
+    // Nächstes Manöver: laufende Kette weiter, sonst Muster (fällig), Signatur des Skripts (fällig) oder gewichtete Wahl
+    _next(e, sys, p) {
+      const bk = e.bk;
+      if (bk.chain) {
+        bk.step++;
+        if (bk.step < bk.chain.steps.length) {
+          this._start(e, bk.chain.steps[bk.step].m, sys, p);
+          return;
+        }
+        bk.chain = null;
+      }
+      const ph = bk.ph;
+      if (ph.pattern && bk.patT <= 0 && sys.hazards && !sys.hazards.patternBusy() && !this._cmdWarning()) { // nie während einer Gelände-Warnung (keine neue Lava auf den sicheren Flächen)
+        bk.patT = ph.pattern.every;
+        this._start(e, ph.pattern.id, sys, p);
+        return;
+      }
+      const S = G.bossScripts[bk.def.script];
+      const want = S && S.wants ? S.wants(e, this, sys) : null;
+      if (want) {
+        this._start(e, want, sys, p);
+        return;
+      }
+      // gewichtete Wahl (Manöver + Ketten), nie dasselbe zweimal hintereinander
+      let total = 0;
+      for (let i = 0; i < ph.moves.length; i++) if (ph.moves[i][0] !== bk.last) total += ph.moves[i][1];
+      for (let i = 0; i < ph.chains.length; i++) if (ph.chains[i][0] !== bk.last) total += ph.chains[i][1];
+      let r = Math.random() * total;
+      for (let i = 0; i < ph.chains.length; i++) {
+        const c = ph.chains[i];
+        if (c[0] === bk.last) continue;
+        r -= c[1];
+        if (r <= 0) {
+          bk.last = c[0];
+          bk.chain = G.bossData.chains[c[0]];
+          bk.step = 0;
+          this._start(e, bk.chain.steps[0].m, sys, p);
+          return;
+        }
+      }
+      for (let i = 0; i < ph.moves.length; i++) {
+        const m = ph.moves[i];
+        if (m[0] === bk.last) continue;
+        r -= m[1];
+        if (r <= 0 || i === ph.moves.length - 1) {
+          bk.last = m[0];
+          this._start(e, m[0], sys, p);
+          return;
+        }
+      }
+    }
+
+    _start(e, id, sys, p) {
+      const bk = e.bk;
+      const m = bk.mans[Math.min(2, bk.phase)][id];
+      const S = G.bossScripts[bk.def.script];
+      const H = m && (HANDLERS[m.kind] || (S && S.handlers && S.handlers[m.kind]));
+      const st = bk.st;
+      st.t = 0; st.stage = 0; st.n = 0; st.hit = false; st.tag = null; st.w0 = st.w1 = -1; st.dmgDone = false; st.abort = false; st.recover = m ? m.recover || 0 : 0;
+      if (!H || !H.start(e, st, m, this, sys, p)) { // geht gerade nicht (z. B. kein Platz) → kurz laufen
+        bk.mode = 'walk';
+        bk.pause = 0.4;
+        bk.chain = null;
+        return;
+      }
+      bk.man = m;
+      bk.mode = 'man';
+      bk.t = 0;
+    }
+
+    // Manöver fertig: in der Kette gapAfter, sonst Erholung (Fenster) und Pause
+    _finish(e, sys, p) {
+      const bk = e.bk;
+      const st = bk.st;
+      this._land(e);
+      e.state = 'boss';
+      bk.man = null;
+      if (bk.mode === 'stun') return; // B5 hat übernommen
+      if (bk.chain && bk.step + 1 < bk.chain.steps.length && !st.abort) {
+        bk.mode = 'gap';
+        bk.t = 0;
+        bk.dur = Math.max(G.bossData.rules.combo.minGap, bk.chain.steps[bk.step].gapAfter);
+        return;
+      }
+      bk.chain = null;
+      st.abort = false;
+      this._rest(e, st.recover);
+      bk.pause = bk.ph.pause;
+    }
+
+    _land(e) {
+      const bk = e.bk;
+      if (!bk.air) return;
+      bk.air = false;
+      bk.z = 0;
+      const O = G.obstacles;
+      if (O.active && O.overlaps(e.x, e.y, e.radius)) {
+        O.freeSpot(e.x, e.y, e.radius, this._out);
+        e.x = this._out.x;
+        e.y = this._out.y;
+      }
+      e.prevX = e.x;
+      e.prevY = e.y;
+    }
+
+    // Laufen im Wunschabstand (umläuft Hindernisse)
+    _walk(e, dt, p, sys) {
+      const bk = e.bk;
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const nx = dx / dist;
+      const ny = dy / dist;
+      bk.strafeT -= dt;
+      if (bk.strafeT <= 0) { bk.strafeT = 1.5 + Math.random() * 2; bk.strafe = -bk.strafe; }
+      let mx, my;
+      const rg = bk.def.range;
+      if (dist > rg[1]) { mx = nx; my = ny; } else if (dist < rg[0]) { mx = -nx; my = -ny; } else { mx = -ny * bk.strafe * 0.7; my = nx * bk.strafe * 0.7; }
+      e.facing = Math.atan2(dy, dx);
+      const O = G.obstacles;
+      const spd = e.speed * (e.slowFactor || 1);
+      if (O.active) {
+        O.steer(e, mx, my, e.radius + 70, this._out, p.x, p.y);
+        mx = this._out.x;
+        my = this._out.y;
+      }
+      e.x += mx * spd * dt;
+      e.y += my * spd * dt;
+      e.moveWant = spd * dt;
+      if (O.active) O.resolve(e);
+    }
+
+    // ---------- Warnungen (eigene, gezeichnet von renderWarn) ----------
+
+    warn(shape, x, y, dur, style) {
+      const R = G.bossData.rules.caps;
+      if (this.nWarn >= R.warns) { this.stats.refused++; return null; }
+      for (let i = 0; i < MAXW; i++) {
+        const w = this.warns[i];
+        if (w.on) continue;
+        w.on = true; w.shape = shape; w.style = style || S_NORMAL; w.x = x; w.y = y;
+        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.t = 0; w.dur = dur; w.tag = 0;
+        this.nWarn++;
+        return w;
+      }
+      return null;
+    }
+
+    drop(w) {
+      if (w && w.on) { w.on = false; this.nWarn--; }
+    }
+
+    _clearWarns() {
+      for (let i = 0; i < MAXW; i++) this.warns[i].on = false;
+      this.nWarn = 0;
+    }
+
+    _updateWarns(dt) {
+      for (let i = 0; i < MAXW; i++) if (this.warns[i].on) this.warns[i].t += dt;
+    }
+
+    // Liegt (x, y, r) in einer Warnfläche dieser Form?
+    static inWarn(w, x, y, r) {
+      const dx = x - w.x, dy = y - w.y;
+      switch (w.shape) {
+        case W_CIRCLE: return dx * dx + dy * dy <= (w.r + r) * (w.r + r);
+        case W_RECT: case W_CHEV: {
+          const c = Math.cos(w.ang), s = Math.sin(w.ang);
+          const u = dx * c + dy * s, v = -dx * s + dy * c;
+          return u >= -r && u <= w.len + r && Math.abs(v) <= w.hw + r;
+        }
+        case W_SECTOR: {
+          const d2 = dx * dx + dy * dy;
+          if (d2 > (w.r + r) * (w.r + r)) return false;
+          let a = Math.atan2(dy, dx) - w.ang;
+          while (a > Math.PI) a -= TAU;
+          while (a < -Math.PI) a += TAU;
+          return Math.abs(a) <= w.half + (d2 > 1 ? Math.asin(Math.min(1, r / Math.sqrt(d2))) : Math.PI);
+        }
+      }
+      return false;
+    }
+
+    // Verbündete meiden Warnflächen: Fluchtrichtung (Einheitsvektor) in out, true = in Gefahr. Auch Bodenzonen des Bosses.
+    dangerAt(x, y, r, out) {
+      if (!this.boss) return false;
+      const m = r + G.bossData.rules.ally.avoid;
+      let ax = 0, ay = 0, hit = false;
+      for (let i = 0; i < MAXW; i++) {
+        const w = this.warns[i];
+        if (!w.on || w.shape === W_CHEV || !BossKit.inWarn(w, x, y, m)) continue;
+        hit = true;
+        let dx = x - w.x, dy = y - w.y;
+        if (w.shape === W_RECT) { const c = Math.cos(w.ang), s = Math.sin(w.ang), v = -dx * s + dy * c; dx = -s * (v >= 0 ? 1 : -1); dy = c * (v >= 0 ? 1 : -1); }
+        const l = Math.sqrt(dx * dx + dy * dy) || 1;
+        ax += dx / l; ay += dy / l;
+      }
+      const Z = this.sys && this.sys.zones;
+      if (Z) {
+        const l = Z.active;
+        for (let i = 0; i < l.length; i++) {
+          const z = l[i];
+          if (z.owner !== this.boss.serial || !Z.contains(z, x, y, m)) continue;
+          Z._nearest(z, x, y);
+          let dx = x - Z._pt.x, dy = y - Z._pt.y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 1) { dx = x - z.x; dy = y - z.y; }
+          const q = Math.sqrt(dx * dx + dy * dy) || 1;
+          ax += dx / q; ay += dy / q;
+          hit = true;
+        }
+      }
+      if (!hit) return false;
+      const l = Math.sqrt(ax * ax + ay * ay) || 1;
+      out.x = ax / l;
+      out.y = ay / l;
+      return true;
+    }
+
+    // Schaden an Spieler und Verbündeten in einer Warnform (Verbündete × summons.hitMult in damageAlly)
+    hitWarn(w, amount, id) {
+      const sys = this.sys;
+      const p = sys.player;
+      const edge = G.groundZoneData.zones.hitEdge;
+      let any = false;
+      if (!p.dead && BossKit.inWarn(w, p.x, p.y, p.radius * edge)) {
+        const d = p.takeDamage(amount, null, this.boss);
+        if (this.byManeuver && id) this.byManeuver[id] = (this.byManeuver[id] || 0) + (d || amount);
+        any = true;
+      }
+      if (sys.allies) {
+        const l = sys.allies.active;
+        for (let i = l.length - 1; i >= 0; i--) if (BossKit.inWarn(w, l[i].x, l[i].y, l[i].radius * edge)) sys.allies.damageAlly(l[i], amount, null);
+      }
+      return any;
+    }
+
+    damage(e, mult) {
+      return e.damage * mult * (e.markDealt || 1);
+    }
+
+    // ---------- B3 Gelände-Befehle ----------
+
+    // Kennung → Definition: Markierung mit becomes (Raum-Szene) oder gemerkte Raum-Definition (Ausgangszustand)
+    defFor(id) {
+      const sc = this.sys && this.sys.roomScene ? this.sys.roomScene() : null;
+      return (sc && sc.markDef(id)) || this.orig.get(id) || null;
+    }
+
+    static reach(d) {
+      if (!d) return 0;
+      if (d.shape === 'circle') return d.r;
+      if (d.shape === 'rect') return Math.sqrt(d.w * d.w + d.h * d.h) / 2;
+      let m = 0;
+      for (let i = 0; i < d.pts.length; i += 2) m = Math.max(m, Math.sqrt(d.pts[i] * d.pts[i] + d.pts[i + 1] * d.pts[i + 1]));
+      return m;
+    }
+
+    terrain(e, c) {
+      const R = G.bossData.rules.terrain;
+      let slot = null;
+      for (let i = 0; i < MAXT && !slot; i++) if (!this.cmds[i].on) slot = this.cmds[i];
+      if (!slot) { this.stats.refused++; return false; }
+      slot.on = true;
+      slot.c = c;
+      slot.t = 0;
+      slot.queued = false;
+      slot.w = null;
+      slot.warn = c.warn > 0 ? Math.max(R.minWarn, c.warn) : 0;
+      if (slot.warn > 0) { // Warnform größer als die Wirkform
+        const d = c.to ? this.defFor(c.to) : null;
+        const eff = d ? BossKit.reach(d) : 0;
+        const w = this.warn(W_CIRCLE, c.x, c.y, slot.warn);
+        if (w) w.r = Math.max(c.warnR || 0, eff * R.warnGrow + 4);
+        slot.w = w;
+      }
+      return slot.w || true; // Warnform (für Abstandsregeln der Kombos) oder true
+    }
+
+    _cmdWarning() { // läuft noch eine angekündigte Geländeänderung (Warnung)?
+      for (let i = 0; i < MAXT; i++) if (this.cmds[i].on && !this.cmds[i].queued) return true;
+      return false;
+    }
+
+    _clearCmds() {
+      for (let i = 0; i < MAXT; i++) { this.cmds[i].on = false; this.cmds[i].c = null; this.cmds[i].w = null; }
+    }
+
+    // Phasenauftritt: angekündigte (noch nicht angewandte) Befehle verfallen; das Skript erfährt es über c.onCancel
+    _cancelCmdWarns() {
+      for (let i = 0; i < MAXT; i++) {
+        const s = this.cmds[i];
+        if (!s.on || s.queued || s.t >= s.warn) continue;
+        if (s.c.onCancel) s.c.onCancel(this.boss, s.c);
+        s.on = false;
+        s.c = null;
+        s.w = null;
+      }
+    }
+
+    _updateCmds(dt, e, sys) {
+      this.applyCd -= dt;
+      let pick = null;
+      for (let i = 0; i < MAXT; i++) {
+        const s = this.cmds[i];
+        if (!s.on) continue;
+        s.t += dt;
+        if (s.t >= s.warn && !s.queued) { s.queued = true; this.drop(s.w); s.w = null; }
+        if (s.queued && (!pick || s.t > pick.t)) pick = s; // ältester zuerst
+      }
+      if (!pick || this.applyCd > 0) return;
+      this.applyCd = G.bossData.rules.terrain.every;
+      const c = pick.c;
+      pick.on = false;
+      pick.c = null;
+      this._apply(e, c, sys);
+    }
+
+    _apply(e, c, sys) {
+      const O = G.obstacles;
+      if (!O.room) return;
+      this.stats.terrain++;
+      if (c.cmd === 'remove' || c.cmd === 'convert') {
+        const k = O.indexOf(c.target);
+        this._old = k >= 0 && c.cmd === 'convert' ? O.def[k] : null; // falls das Einsetzen scheitert: zurück (kein Loch im Gelände)
+        if (k >= 0) O.remove(k);
+      }
+      if (c.cmd === 'add' || c.cmd === 'convert' || c.cmd === 'crumble') {
+        const d = this.defFor(c.to);
+        if (d && O.indexOf(c.to) < 0) {
+          // Wer steht in der neuen Wirkform? (vor dem Einsetzen merken – main.js schiebt danach schon heraus)
+          const flag = this._flag;
+          flag.length = 0;
+          const rr = BossKit.reach(d);
+          const p = sys.player;
+          const near = (b) => (b.x - d.x) * (b.x - d.x) + (b.y - d.y) * (b.y - d.y) <= (rr + b.radius) * (rr + b.radius);
+          if (!p.dead && near(p)) flag.push(p, p.x, p.y);
+          if (sys.allies) for (const s of sys.allies.active) if (near(s)) flag.push(s, s.x, s.y);
+          if (O.add(d) < 0) { if (this._old) O.add(this._old); this._old = null; return; }
+          if (flag.length && c.eject !== false) this._eject(flag, c, sys);
+        }
+      }
+      this._old = null;
+      if (c.onApply) c.onApply(e, c);
+    }
+
+    // Auswurf per Flood-Fill: nächster freier Punkt der vom Startpunkt erreichbaren Fläche (nie in eine abgeschnittene Tasche)
+    _eject(flag, c, sys) {
+      const O = G.obstacles;
+      const R = G.bossData.rules.terrain;
+      O.reachFill(O.safeX, O.safeY, R.body, R.grid, 0);
+      const out = this._out;
+      for (let i = 0; i < flag.length; i += 3) {
+        const b = flag[i];
+        const ox = flag[i + 1], oy = flag[i + 2];
+        const inside = O.overlaps(b.x, b.y, b.radius) || !O.reachHas(b.x, b.y);
+        const moved = (b.x - ox) * (b.x - ox) + (b.y - oy) * (b.y - oy) > 1;
+        if ((inside || moved) && O.reachNearest(ox, oy, b.radius, ox, oy, 0, 0, false, 0, out)) {
+          b.x = b.prevX = out.x;
+          b.y = b.prevY = out.y;
+          if (b.pushX !== undefined) b.pushX = b.pushY = 0;
+        }
+        this.stats.ejects++;
+        if (c.loss > 0 && b === sys.player && b.hp > 1) b.hp = Math.max(1, b.hp - b.maxHp * c.loss); // crumble: nie tödlich
+      }
+      flag.length = 0;
+    }
+
+    // ---------- Zeichnen ----------
+
+    renderGround(ctx, time) {
+      const e = this.boss;
+      if (!e) return;
+      const S = G.bossScripts[e.bk.def.script];
+      if (S && S.renderGround) S.renderGround(ctx, e, this, time);
+    }
+
+    renderWarn(ctx, dense, time) {
+      if (!this.boss) return;
+      const kit = G.drawKit;
+      for (let i = 0; i < MAXW; i++) {
+        const w = this.warns[i];
+        if (!w.on) continue;
+        const k = Math.min(1, w.t / w.dur);
+        switch (w.shape) {
+          case W_CIRCLE:
+            if (w.style === S_FOLLOW) { // Landeschatten folgt: gestrichelt, ruhig, schwache Füllung
+              ctx.globalAlpha = 0.55;
+              kit.warnCircle(ctx, w.x, w.y, w.r, 0.15, time, 1);
+              ctx.globalAlpha = 1;
+              ctx.setLineDash(DASH);
+              ctx.strokeStyle = '#fff1e0';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(w.x, w.y, w.r - 6, 0, TAU);
+              ctx.stroke();
+              ctx.setLineDash(NODASH);
+            } else {
+              kit.warnCircle(ctx, w.x, w.y, w.r, k, time, dense);
+              if (w.style === S_FROZEN) { // gefroren: dicker Innenrand + Ring von außen nach innen
+                ctx.strokeStyle = '#fff1e0';
+                ctx.lineWidth = 4;
+                ctx.globalAlpha = 0.8;
+                ctx.beginPath();
+                ctx.arc(w.x, w.y, Math.max(4, w.r * (1 - ((w.t * 1.5) % 1))), 0, TAU);
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+              }
+            }
+            break;
+          case W_RECT:
+            kit.warnRect(ctx, w.x, w.y, w.ang, w.len, w.hw, k, time, dense);
+            break;
+          case W_SECTOR:
+            kit.warnCone(ctx, w.x, w.y, w.ang, w.half, w.r, k, time, dense);
+            break;
+          case W_CHEV: { // Flugrichtung: drei laufende Pfeilspitzen im Streifen (Überflug ≠ Ansturm)
+            const c = Math.cos(w.ang), s = Math.sin(w.ang);
+            ctx.strokeStyle = '#fff1e0';
+            ctx.lineWidth = 4;
+            ctx.globalAlpha = 0.5;
+            ctx.beginPath();
+            for (let j = 0; j < 3; j++) {
+              const u = ((j / 3 + w.t * 0.5) % 1) * w.len;
+              const px = w.x + c * u, py = w.y + s * u;
+              const h = w.hw * 0.5;
+              ctx.moveTo(px - c * 30 - s * h, py - s * 30 + c * h);
+              ctx.lineTo(px, py);
+              ctx.lineTo(px - c * 30 + s * h, py - s * 30 - c * h);
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            break;
+          }
+        }
+      }
+    }
+  }
+  const DASH = [12, 10];
+  const NODASH = [];
+
+  // ---------- Manöver-Arten (gemeinsam für alle Bosse) ----------
+  // start(e, st, m, kit, sys, p) → false = jetzt nicht möglich; update(...) → true = fertig; cancel(...) optional (Phasenauftritt)
+
+  const O_ = () => G.obstacles;
+
+  // Strecke von (x, y) in Richtung ang bis zum ersten Hindernis/Rand (Körperradius r) → Länge
+  function rayLength(x, y, ang, r, max, W) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    let len = max;
+    // Raumgrenze
+    if (c > 1e-6) len = Math.min(len, (W.width - r - x) / c); else if (c < -1e-6) len = Math.min(len, (r - x) / c);
+    if (s > 1e-6) len = Math.min(len, (W.height - r - y) / s); else if (s < -1e-6) len = Math.min(len, (r - y) / s);
+    len = Math.max(0, len);
+    const O = O_();
+    let hitK = -1;
+    if (O.active && len > 0) {
+      const f = O.segment(x, y, x + c * len, y + s * len, r);
+      if (f < 1) { len *= f; hitK = O.hitIndex; }
+    }
+    rayLength.hit = hitK;
+    return len;
+  }
+  rayLength.hit = -1;
+
+  const HANDLERS = {
+    // Glutfächer: Linien vom Boss zum Ziel, danach je Linie ein Geschoss
+    fan: {
+      start(e, st, m, kit, sys, p) {
+        st.ang = Math.atan2(p.y - e.y, p.x - e.x);
+        e.facing = st.ang;
+        const n = m.lines;
+        for (let i = 0; i < n; i++) {
+          const a = st.ang + (n > 1 ? (i / (n - 1) - 0.5) * m.spread * DEG : 0);
+          const w = kit.warn(W_RECT, e.x, e.y, m.windup);
+          if (!w) continue;
+          w.ang = a; w.len = m.length; w.hw = m.width / 2; w.tag = 1;
+        }
+        return true;
+      },
+      update(e, st, m, dt, kit, sys) {
+        st.t += dt;
+        e.facing = st.ang;
+        e.bk.glow = clamp((st.t - (m.windup - m.glow)) / m.glow, 0, 1);
+        if (st.t < m.windup) return false;
+        const n = m.lines;
+        for (let i = 0; i < n; i++) {
+          const a = st.ang + (n > 1 ? (i / (n - 1) - 0.5) * m.spread * DEG : 0);
+          sys.spawnHostile(e.x + Math.cos(a) * e.radius, e.y + Math.sin(a) * e.radius, a, m.projectile, kit.damage(e, m.damage), null);
+        }
+        for (let i = 0; i < MAXW; i++) if (kit.warns[i].on && kit.warns[i].tag === 1) kit.drop(kit.warns[i]);
+        if (sys.audio) sys.audio.play('bossAppear', 0.3);
+        return true;
+      },
+      cancel() {},
+    },
+
+    // Ansturm: Streifen bis zum ersten Hindernis/Wand; Prall am Block → B5 (Betäubung + Fenster), an der Wand kurze Erholung
+    charge: {
+      start(e, st, m, kit, sys, p) {
+        st.ang = Math.atan2(p.y - e.y, p.x - e.x);
+        e.facing = st.ang;
+        st.len = rayLength(e.x, e.y, st.ang, e.radius * 0.6, 2400, sys.world);
+        const k = rayLength.hit;
+        st.tag = k >= 0 ? O_().tag[k] : null;
+        st.ax = e.x; st.ay = e.y;
+        const w = kit.warn(W_RECT, e.x, e.y, m.windup);
+        if (w) { w.ang = st.ang; w.len = st.len + e.radius; w.hw = m.width / 2; w.tag = 2; }
+        st.w0 = w ? kit.warns.indexOf(w) : -1;
+        return true;
+      },
+      update(e, st, m, dt, kit, sys, p) {
+        st.t += dt;
+        if (st.stage === 0) {
+          e.facing = st.ang;
+          if (st.t < m.windup) return false;
+          st.stage = 1;
+          e.state = 'charge';
+          if (m.trail && sys.zones) { // Glutspur über die ganze Strecke (eigene Warnung ≥ 1 s, Spieler steht zu diesem Zeitpunkt schon seitlich)
+            const c = Math.cos(st.ang), s = Math.sin(st.ang);
+            sys.zones.add(m.trail, st.ax, st.ay, st.ax + c * st.len, st.ay + s * st.len, kit.damage(e, 1), e.serial);
+          }
+          if (st.w0 >= 0) kit.drop(kit.warns[st.w0]);
+        }
+        // Lauf
+        const c = Math.cos(st.ang), s = Math.sin(st.ang);
+        const done = Math.sqrt((e.x - st.ax) * (e.x - st.ax) + (e.y - st.ay) * (e.y - st.ay));
+        const step = Math.min(m.speed * dt, Math.max(0, st.len - done));
+        e.x += c * step;
+        e.y += s * step;
+        if (!st.hit) {
+          const pr = p.radius + e.radius;
+          if (!p.dead && (p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) <= pr * pr) {
+            st.hit = true;
+            const d = p.takeDamage(kit.damage(e, m.damage), null, e);
+            if (kit.byManeuver) kit.byManeuver[m.id] = (kit.byManeuver[m.id] || 0) + (d || 0);
+          }
+        }
+        if (sys.allies) {
+          const l = sys.allies.active;
+          for (let i = l.length - 1; i >= 0; i--) {
+            const a = l[i];
+            const r = a.radius + e.radius;
+            if ((a.x - e.x) * (a.x - e.x) + (a.y - e.y) * (a.y - e.y) <= r * r && !a.bossHit) { a.bossHit = true; sys.allies.damageAlly(a, kit.damage(e, m.damage), null); }
+          }
+        }
+        if (step > 0.5) return false;
+        if (sys.allies) for (const a of sys.allies.active) a.bossHit = false;
+        // Ende: Prall
+        if (sys.camera) sys.camera.shake(0.4);
+        const O = O_();
+        if (m.ram && st.tag && st.tag.indexOf(m.ram.tag) === 0 && O.indexOf(st.tag) >= 0) {
+          const S = G.bossScripts[e.bk.def.script];
+          if (S && S.onRam) S.onRam(e, st.tag, kit, sys);
+          kit.stun(e, m.ram.stun, m.ram.taken);
+          return true;
+        }
+        st.recover = Math.max(st.recover, m.wall || 0);
+        st.abort = !!(st.tag); // an einem Hindernis gestoppt: Kette endet (kurze Erholung)
+        return true;
+      },
+    },
+
+    // Schwanzfegen: Sektor hinter dem Boss
+    sweep: {
+      start(e, st, m, kit, sys, p) {
+        st.ang = Math.atan2(p.y - e.y, p.x - e.x) + Math.PI;
+        e.facing = st.ang - Math.PI;
+        const w = kit.warn(W_SECTOR, e.x, e.y, m.windup);
+        if (!w) return false;
+        w.ang = st.ang; w.r = m.r; w.half = m.half * DEG; w.tag = 3;
+        st.w0 = kit.warns.indexOf(w);
+        return true;
+      },
+      update(e, st, m, dt, kit) {
+        st.t += dt;
+        if (st.t < m.windup) return false;
+        const w = kit.warns[st.w0];
+        if (w.on) {
+          w.x = e.x; w.y = e.y;
+          kit.hitWarn(w, kit.damage(e, m.damage), m.id);
+          kit.drop(w);
+        }
+        return true;
+      },
+    },
+
+    // Lavaausbruch: Kreise um das Ziel (Bodenzonen mit Treffer + Brandzone), Abstand untereinander und zu Schmelzwarnungen
+    erupt: {
+      start(e, st, m, kit, sys, p) {
+        if (!sys.zones) return false;
+        const O = O_();
+        const W = sys.world;
+        let n = 0;
+        const pts = ERUPT_PTS;
+        for (let tries = 0; tries < 60 && n < m.count; tries++) {
+          let x, y;
+          if (n === 0) { x = p.x; y = p.y; } else {
+            const a = Math.random() * TAU, d = m.minGap + Math.random() * (m.spread - m.minGap * 0.5);
+            x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d;
+          }
+          if (x < 80 || y < 80 || x > W.width - 80 || y > W.height - 80) continue;
+          if (n > 0 && O.active && O.overlaps(x, y, 20)) continue;
+          let ok = true;
+          for (let j = 0; j < n && ok; j++) ok = (pts[2 * j] - x) ** 2 + (pts[2 * j + 1] - y) ** 2 >= m.minGap * m.minGap;
+          for (let j = 0; j < MAXW && ok; j++) { // Kombo K2: nie auf die Schmelzkreise (deren Fluchtzone bleibt frei)
+            const w = kit.warns[j];
+            if (w.on && w.shape === W_CIRCLE && w.tag === 9) ok = (w.x - x) ** 2 + (w.y - y) ** 2 >= (m.awayFromMelt + w.r) ** 2 * 0.5;
+          }
+          if (!ok) continue;
+          pts[2 * n] = x; pts[2 * n + 1] = y;
+          n++;
+        }
+        for (let j = 0; j < n; j++) sys.zones.add(m.zone, pts[2 * j], pts[2 * j + 1], pts[2 * j], pts[2 * j + 1], kit.damage(e, 1), e.serial);
+        st.n = n;
+        e.facing = Math.atan2(p.y - e.y, p.x - e.x);
+        return n > 0;
+      },
+      update(e, st, m, dt) {
+        st.t += dt;
+        return st.t >= m.zone.warn;
+      },
+    },
+
+    // B4 Überflug-Feuerteppich: zum Startrand fliegen (Schatten folgt), Streifen quer durch die Arena über das Ziel, Teppich in Stücken
+    overfly: {
+      start(e, st, m, kit, sys, p) {
+        if (!sys.zones) return false;
+        const W = sys.world;
+        const cx = W.width / 2, cy = W.height / 2;
+        const sc = sys.roomScene ? sys.roomScene() : null;
+        const rim = (sc && sc.rim) || Math.min(W.width, W.height) / 2 - 60;
+        // Richtung: vom Boss über den Spieler hinweg
+        let ang = Math.atan2(p.y - e.y, p.x - e.x);
+        if (!isFinite(ang)) ang = 0;
+        st.ang = ang;
+        // Anfang/Ende auf dem Rand (Kreis um die Mitte, Radius rim − Boss)
+        const R = rim - e.radius;
+        const c = Math.cos(ang), s = Math.sin(ang);
+        const ox = p.x - cx, oy = p.y - cy;
+        const b = ox * c + oy * s;
+        const q = b * b - (ox * ox + oy * oy - R * R);
+        const sq = Math.sqrt(Math.max(0, q));
+        const t0 = -b - sq, t1 = -b + sq;
+        st.ax = p.x + c * t0; st.ay = p.y + s * t0;
+        st.bx = p.x + c * t1; st.by = p.y + s * t1;
+        st.len = t1 - t0;
+        this._lay(e, st, m, kit, sys, st.ax, st.ay, 0);
+        if (m.double) { // zweiter Streifen parallel, Lücke m.double.gap (zur Mitte hin)
+          const side = (ox * -s + oy * c) > 0 ? -1 : 1;
+          const off = m.width + m.double.gap;
+          const nx = -s * side * off, ny = c * side * off;
+          const ox2 = ox + nx, oy2 = oy + ny;
+          const b2 = ox2 * c + oy2 * s;
+          const q2 = b2 * b2 - (ox2 * ox2 + oy2 * oy2 - R * R);
+          if (q2 > 0) {
+            const sq2 = Math.sqrt(q2);
+            st.n = 1;
+            this._lay(e, st, m, kit, sys, p.x + nx + c * (-b2 - sq2), p.y + ny + s * (-b2 - sq2), 2 * sq2);
+          }
+        }
+        const w = kit.warn(W_CHEV, st.ax, st.ay, m.windup);
+        if (w) { w.ang = ang; w.len = st.len; w.hw = m.width / 2; w.tag = 4; }
+        e.bk.air = true;
+        e.state = 'leap';
+        st.cx = e.x; st.cy = e.y;
+        return true;
+      },
+      // Teppich-Stücke (Bodenzonen, je mit eigener Warnung ≥ 2 s, nacheinander aktiv)
+      _lay(e, st, m, kit, sys, x0, y0, len) {
+        const L = len || st.len;
+        const c = Math.cos(st.ang), s = Math.sin(st.ang);
+        const seg = L / m.segments;
+        for (let i = 0; i < m.segments; i++) {
+          const tpl = CARPET[Math.min(i, CARPET.length - 1)](m);
+          sys.zones.add(tpl, x0 + c * seg * i, y0 + s * seg * i, x0 + c * seg * (i + 1), y0 + s * seg * (i + 1), kit.damage(e, 1), e.serial);
+        }
+      },
+      update(e, st, m, dt, kit, sys) {
+        st.t += dt;
+        const bk = e.bk;
+        if (st.t < m.takeoff) { // abheben, zum Startrand
+          const k = st.t / m.takeoff;
+          bk.z = k;
+          e.x = st.cx + (st.ax - st.cx) * k;
+          e.y = st.cy + (st.ay - st.cy) * k;
+          e.facing = st.ang;
+          return false;
+        }
+        if (st.t < m.windup) { e.x = st.ax; e.y = st.ay; bk.z = 1; e.facing = st.ang; return false; }
+        const k = Math.min(1, (st.t - m.windup) / m.flight);
+        e.x = st.ax + (st.bx - st.ax) * k;
+        e.y = st.ay + (st.by - st.ay) * k;
+        if (k < 1) return false;
+        for (let i = 0; i < MAXW; i++) if (kit.warns[i].on && kit.warns[i].tag === 4) kit.drop(kit.warns[i]);
+        if (sys.camera) sys.camera.shake(0.3);
+        return true; // _finish landet (freeSpot) → Fenster m.recover
+      },
+    },
+
+    // B4 Landesprung: Schatten folgt dem Ziel (follow s), friert ein (freeze s), Landung mit Druckring; zerstört Blöcke im Radius
+    leap: {
+      start(e, st, m, kit, sys, p) {
+        const w = kit.warn(W_CIRCLE, p.x, p.y, m.follow + m.freeze, S_FOLLOW);
+        if (!w) return false;
+        w.r = m.r;
+        st.w0 = kit.warns.indexOf(w);
+        st.cx = e.x; st.cy = e.y;
+        e.bk.air = true;
+        e.state = 'leap';
+        return true;
+      },
+      update(e, st, m, dt, kit, sys, p) {
+        st.t += dt;
+        const w = kit.warns[st.w0];
+        const bk = e.bk;
+        if (st.t < m.follow) { // Schatten folgt
+          w.x = p.x; w.y = p.y;
+          bk.z = Math.min(1, st.t / 0.4);
+        } else if (w.style !== S_FROZEN) {
+          w.style = S_FROZEN; // friert ein: ab jetzt durchgezogen + Puls (art-director)
+          w.t = 0; w.dur = m.freeze;
+          if (sys.audio) sys.audio.play('bossAppear', 0.25);
+        }
+        // Körper schwebt zum Schatten (in der Luft, keine Kollision)
+        const k = Math.min(1, st.t / (m.follow + m.freeze));
+        e.x = st.cx + (w.x - st.cx) * k;
+        e.y = st.cy + (w.y - st.cy) * k;
+        e.facing = Math.atan2(w.y - st.cy, w.x - st.cx);
+        bk.z = st.t > m.follow + m.freeze - 0.3 ? Math.max(0, (m.follow + m.freeze - st.t) / 0.3) : 1;
+        if (st.t < m.follow + m.freeze) return false;
+        e.x = w.x; e.y = w.y;
+        kit.hitWarn(w, kit.damage(e, m.damage), m.id);
+        // Druckring: Spieler nach außen schieben (kein Schaden)
+        const pl = sys.player;
+        const dx = pl.x - w.x, dy = pl.y - w.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (d < m.r + m.push && pl.pushX !== undefined) { pl.pushX += (dx / d) * m.push * 4; pl.pushY += (dy / d) * m.push * 4; }
+        const S = G.bossScripts[bk.def.script];
+        if (m.breaks && S && S.onImpact) S.onImpact(e, w.x, w.y, m.r, m.breaks, kit, sys);
+        kit.drop(w);
+        if (sys.camera) sys.camera.shake(0.6);
+        if (sys.particles) sys.particles.burst('dust', w.x, w.y, 18);
+        return true;
+      },
+    },
+
+    // Kartenweites Muster mit Sicherheitsflächen aus den Andockpunkten (Muster-Maske)
+    pattern: {
+      start(e, st, m, kit, sys) {
+        const H = sys.hazards;
+        if (!H || H.patternBusy()) return false;
+        const data = G.mapPatterns[m.pattern];
+        const sc = sys.roomScene ? sys.roomScene() : null;
+        const W = sys.world;
+        const L = kit.safeList;
+        let n = 0;
+        if (sc) for (const mk of sc.marks) if (n < 8 && mk.id.indexOf(m.safeMarks) === 0) { L[3 * n] = mk.x; L[3 * n + 1] = mk.y; L[3 * n + 2] = mk.r; n++; }
+        if (m.center) { L[3 * n] = W.width / 2; L[3 * n + 1] = W.height / 2; L[3 * n + 2] = m.center; n++; }
+        const pt = H.mapPattern(data, W.width / 2, W.height / 2, e.damage * (e.markDealt || 1), e.serial, L.subarray(0, 3 * n));
+        if (!pt) return false;
+        st.len = data.windup + data.duration + (m.calm || 0); // Flut-Ruhe: kein Angriff bis calm s nach der Flut (boss-designer T4 A1)
+        const cb = sys.callbacks;
+        if (m.call && cb && cb.onBossCall) cb.onBossCall(e, -1, m.call, 2, 0.2);
+        const S = G.bossScripts[e.bk.def.script];
+        if (S && S.onPattern) S.onPattern(e, kit); // Signatur räumt die Sicherheitsflächen (z. B. Pfützen erstarren)
+        return true;
+      },
+      update(e, st, m, dt, kit, sys, p) {
+        st.t += dt;
+        kit._walk(e, dt, p, sys); // Boss läuft weiter, greift aber nicht an (ein Muster gleichzeitig, keine zusätzlichen Warnungen)
+        return st.t >= st.len;
+      },
+    },
+  };
+
+  const ERUPT_PTS = new Float32Array(32);
+  // Teppich-Vorlagen je Stück (Warnung staffelt sich, der Boss überfliegt sie nacheinander) – einmal je Manöver angelegt
+  const carpetCache = new Map();
+  function carpetTpl(i) {
+    return (m) => {
+      let a = carpetCache.get(m);
+      if (!a) {
+        a = [];
+        for (let j = 0; j < 8; j++) a.push(Object.freeze(Object.assign({}, m.zone, { warn: m.windup + m.stagger * j })));
+        carpetCache.set(m, a);
+      }
+      return a[i];
+    };
+  }
+  const CARPET = [carpetTpl(0), carpetTpl(1), carpetTpl(2), carpetTpl(3), carpetTpl(4), carpetTpl(5), carpetTpl(6), carpetTpl(7)];
+
+  BossKit.W_CIRCLE = W_CIRCLE;
+  BossKit.W_RECT = W_RECT;
+  BossKit.W_SECTOR = W_SECTOR;
+  BossKit.W_CHEV = W_CHEV;
+  BossKit.S_FROZEN = S_FROZEN;
+  BossKit.HANDLERS = HANDLERS;
+  G.BossKit = BossKit;
+  G.bossKit = new BossKit();
+  G.bossScripts = G.bossScripts || {};
+})();

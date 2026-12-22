@@ -344,7 +344,12 @@
       const featuredId = plan.boss || plan.miniboss;
       if (featuredId) {
         const pos = this._findSpawnPosition(G.enemies[featuredId].radius);
-        this.enemySystem.spawnEnemy(featuredId, pos.x, pos.y, this.scaling, { borrowed: true }); // geliehen: keine Trophäe
+        if (plan.boss && plan.bossAt) { // eigener Turm-Boss (0.6 T4): fester Startpunkt aus den Boss-Daten (relativ zur Raummitte)
+          pos.x = this.enemySystem.world.width / 2 + plan.bossAt[0];
+          pos.y = this.enemySystem.world.height / 2 + plan.bossAt[1];
+        }
+        // geliehen und eigene Turm-Bosse: keine Trophäe, Kill zählt als Kategorie 'tower'
+        this.enemySystem.spawnEnemy(featuredId, pos.x, pos.y, this.scaling, { borrowed: true });
       }
       if (this.callbacks.onFloorStart) this.callbacks.onFloorStart(this.floor, plan);
     }

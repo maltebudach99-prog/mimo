@@ -216,6 +216,11 @@
     'enemy.cycloneWarden': 'Zyklonwächter',
     'enemy.stormSmith': 'Blitzschmied',
     'enemy.aeryx': 'Sturmfürst Aeryx',
+    'enemy.pyrkarun': 'Pyrkarun, der Aschedrache',
+    // Eigene Turm-Bosse (0.6 T4): Ruftexte beim Phasenauftritt und bei kartenweiten Mustern
+    'boss.pyrkarun.call2': 'Pyrkarun breitet die Flügel aus!',
+    'boss.pyrkarun.call3': 'Die Glut bricht auf!',
+    'boss.pyrkarun.flood': 'Auf die Inseln!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)
     'item.base.spiritFan': 'Geisterfächer',
     'item.base.bellStaff': 'Glöckchenstab',

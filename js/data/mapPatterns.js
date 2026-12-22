@@ -10,6 +10,9 @@
 //   wall    Sturmwand: alles außerhalb des Radius ist gefährlich, er schrumpft mit speed bis minRadius (ruhige Mitte),
 //           dauert duration s, trifft alle hitEvery s
 //   gale    Orkan in eine Richtung (gust wie das Wetter, mit Richtungspfeilen) plus fliegende Trümmer (debris wie volley)
+//   islands (0.6 T4, Turm-Bosse) die ganze Arena ist Gefahr außer den Sicherheitsflächen, die der Auslöser beim Start mitgibt
+//           („Muster-Maske“ aus den Andockpunkten des Raums, z. B. Basaltinseln + Mitte, höchstens 9): dauert duration s, trifft
+//           alle hitEvery s mit damage – nie sofort tödlich (Tod erst nach mehreren Treffern)
 // Fairness (prüft tests/enemies.test.html rechnerisch): sichere Zone mit der langsamsten Klasse in windup − 0,25 s erreichbar.
 (function () {
   'use strict';
@@ -30,6 +33,9 @@
       gust: { windup: 1.2, duration: 2.4, playerShare: 0.5, enemySpeed: 0 },
       debris: { radius: 55, windup: 1.6, count: 7, spread: 520, gap: 60, damage: 0.6 },
     },
+    // Lavaflut (Pyrkarun, Phase 3): Lava steigt überall außer auf den 8 Basaltinseln und der Mitte. 5,0 s Warnung (T4 A1: längster Weg im Raster 386 px an der Ostwand, gegen
+    // 95 px/s ≤ 451 px, Reserve ≈ 0,7 s für Hänger/Verlangsamung, boss-designer; vorher 3,4 s), 3 s Flut, je Treffer 0,9 × Bossschaden alle 0,5 s (Tod nach ca. 1,5–3 s Aufenthalt, nie sofort)
+    lavaFlood: { kind: 'islands', windup: 5.0, arena: 940, damage: 0.9, duration: 3, hitEvery: 0.5 },
   };
 
   const freeze = (o) => { Object.freeze(o); for (const v of Object.values(o)) if (v && typeof v === 'object' && !Object.isFrozen(v)) freeze(v); return o; };

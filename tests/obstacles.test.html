@@ -780,7 +780,7 @@
           const ex = (p.x - cx) / (0.2 * room.w), ey = (p.y - cy) / (0.2 * room.h);
           assert(ex * ex + ey * ey >= 1, p.id + ': in der ruhigen Mitte');
           assert(Math.hypot(p.x - sc.startX, p.y - sc.startY) >= 160 + r, p.id + ': im Startkreis');
-          assert(p.x - r >= 40 && p.y - r >= 40 && p.x + r <= room.w - 40 && p.y + r <= room.h - 40, p.id + ': zu nah am Rand');
+          assert(p.x - r >= 40 && p.y - r >= 40 && p.x + r <= room.w - 40 && p.y + r <= room.h - 40, room.id + '/' + p.id + ': zu nah am Rand (' + p.x.toFixed(0) + ', ' + p.y.toFixed(0) + ', r ' + r.toFixed(0) + ', Raum ' + room.w + '×' + room.h + ')');
           if (room.rim) assert(Math.hypot(p.x - cx, p.y - cy) + r <= room.rim - 20, p.id + ': außerhalb des Arenarands');
           rims.forEach((pts, i) => {
             let m = Infinity;

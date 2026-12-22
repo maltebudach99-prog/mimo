@@ -4,7 +4,8 @@
 // Felder:
 //   category   normal | fast | strong | ranged | magic | elite | miniboss | boss
 //   hp, damage, speed (Pixel/s), radius        Grundwerte (Welle 1), steigen pro Welle (js/data/waves.js)
-//   behavior   chase | zigzag | kite | boss    Bewegungsart
+//   behavior   chase | zigzag | kite | boss    Bewegungsart; scripted (0.6 T4) = eigener Turm-Boss, gesteuert von js/systems/bossKit.js
+//              mit den Daten in js/data/bosses.js (Feld boss = Schlüssel in G.bossData.defs)
 //   movement   { preferredRange, minRange, maxRange }  für kite/boss
 //   attack     Hauptangriff, abilities: Sonderfähigkeiten (beide gleiche Aktionsformate, s. u.)
 //   patterns   nur Bosse: Angriffsmuster, werden der Reihe nach ausgeführt
@@ -1097,6 +1098,20 @@
       visual: { shape: 'aeryx', body: '#5d6675', dark: '#3c4350', accent: '#fff2a8', crest: '#9fd8ff', beak: '#e8c46a', eyes: '#fff6cf', aura: '#9fd8ff' },
     };
   })();
+  // Pyrkarun, der Aschedrache (0.6 T4 A1): eigener Turm-Boss Ebene 10 (Bereich Glut, Arena schmiede). behavior 'scripted' = gesteuert
+  // von js/systems/bossKit.js mit den Daten in js/data/bosses.js (Manöver, Kombos, Phasen, Schmelzzyklus); phases hier nur für die
+  // Phasenmarken im Lebensbalken. Werte (balance-analyst): Leben/Schaden sind die Basis, der Turm skaliert sie (tower.js bossRole 1,0).
+  // Keine Trophäe (Turm-Boss wie die geliehenen, Kategorie 'tower'); Belohnung/Unikat folgen in T5/T6.
+  enemies.pyrkarun = {
+    get name() { return G.t('enemy.pyrkarun'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 100, radius: 70, behavior: 'scripted', boss: 'pyrkarun',
+    phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'pyrkarun', boss: true, body: '#2c1f2d', rim: '#f0b8da', dark: '#0a060c', sail: '#5a3a52', vein: '#a03070',
+      core: '#f4e4ff', coreGlow: '#b070ff', bone: '#e0a0c8', flame: ['#e0a0c8', '#d070b0', '#8a2a5e'], particle: '#d070b0' },
+  };
   enemies.mimoGuardian = {
     name: 'MIMO-Wächter', category: 'boss',
     hp: 4800, damage: 30, speed: 110, radius: 44, behavior: 'boss', // 0.4 Etappe E: 3200 → 4800 (klar härter als Aeryx)

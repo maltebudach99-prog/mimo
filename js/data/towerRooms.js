@@ -322,6 +322,16 @@
         { id: 'basaltinsel-6', kind: 'spot', shape: 'circle', x: -552, y: -552, r: 130 },
         { id: 'basaltinsel-7', kind: 'spot', shape: 'circle', x: 0, y: -780, r: 130 },
         { id: 'basaltinsel-8', kind: 'spot', shape: 'circle', x: 552, y: -552, r: 130 },
+        // T4 A1: Schmelzzyklus Pyrkarun je Amboss-Stelle – Lava-Pfütze r 130 und Basaltblock (Fels r 80 → Polygon ≈ r 60, roomPainter
+        // markDef). Bilder werden beim Raumbau vorgewärmt; die Achsenlücken des Lavakanals (Radius 600) berühren sie nie.
+        { id: 'schmelze-so', kind: 'spot', shape: 'circle', x: 184, y: 184, r: 130, becomes: 'lava' },
+        { id: 'schmelze-sw', kind: 'spot', shape: 'circle', x: -184, y: 184, r: 130, becomes: 'lava' },
+        { id: 'schmelze-nw', kind: 'spot', shape: 'circle', x: -184, y: -184, r: 130, becomes: 'lava' },
+        { id: 'schmelze-no', kind: 'spot', shape: 'circle', x: 184, y: -184, r: 130, becomes: 'lava' },
+        { id: 'basalt-so', kind: 'spot', shape: 'circle', x: 184, y: 184, r: 80, becomes: 'rock' },
+        { id: 'basalt-sw', kind: 'spot', shape: 'circle', x: -184, y: 184, r: 80, becomes: 'rock' },
+        { id: 'basalt-nw', kind: 'spot', shape: 'circle', x: -184, y: -184, r: 80, becomes: 'rock' },
+        { id: 'basalt-no', kind: 'spot', shape: 'circle', x: 184, y: -184, r: 80, becomes: 'rock' },
       ],
       // Esse in der Mitte (flach, keine Kollision)
       deco: [{ kind: 'forge', x: 0, y: 0, r: 150 }],
@@ -1429,8 +1439,8 @@
         rockTop: '#7ca0c0', rockSide: '#3e5a74', rockEdge: '#a4c8e4',
         slabTop: '#7498b8', slabSide: '#3a566f', slabEdge: '#98bcd8',
         anvil: '#7498b8', anvilEdge: '#98bcd8', outline: '#040a14', shadow: '#02060e',
-        // Eisberge (T3 Nachbesserung 22.12.): heller als Eisblöcke (Oberseite Y ≈ 186), Fuß dunkler als der Boden, Glanz fast weiß (nie reinweiß)
-        bergTop: '#94b8d8', bergSide: '#42638a', bergEdge: '#c4e0f4', bergFoot: '#1b3550', bergGlint: '#e6f4ff', bergSnow: '#eaf6ff', bergWater: '#9fd4ff',
+        // Eisberge (T3 Nachbesserung 22.12.): heller als Eisblöcke (Oberseite Y ≈ 186), Fuß dunkler als der Boden, Kern bläulich-weiß abgedunkelt (T4 A1: hellster Ton ≈ #d6e6f2, nie reinweiß, Abstand zu hellen Warnflächen)
+        bergTop: '#94b8d8', bergSide: '#42638a', bergEdge: '#c4e0f4', bergFoot: '#1b3550', bergGlint: '#c4dcee', bergSnow: '#d6e6f2', bergWater: '#9fd4ff',
       },
       edge: { mass: '#0a1220', massEdge: '#22364e', boulder: '#2a405a', boulderEdge: '#44607e', jag: 36, inset: 6 },
       deco: {
@@ -1465,6 +1475,8 @@
     rooms: [
       // 1) Eisfläche (cover): drei große Eisberge (Halbmesser ≈ 90–115, alle ≥ 420 px von der Wand; T3-Sichtprobe: Verdeckung ≤ 5,1 s), ein kleiner Eisblock, zwei Säulen, große freie Fläche.
       //    Engster Durchgang: Säule ↔ Berg ≈ 315 px, Berge untereinander weiter. Start [0,0]: nächster Berg ≈ 500 px entfernt.
+      //    T4 A1: dazu drei große Randberge aus der Wand (randberg-nw, -so, -no; je ≈ 490–620 px lang, höchstens ≈ 275 px tief im Feld, edge).
+      //    Engster Abstand Randberg ↔ anderes Hindernis ≈ 270 px (randberg-so ↔ eisberg-2); Seitenmitten (x 0 / y 0) frei.
       {
         id: 'eisflaeche', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
         shafts: [[-500, -100, 60], [500, 200, 55], [0, -500, 65]],
@@ -1480,12 +1492,19 @@
             points: [[-60, -37], [0, -67], [56, -30], [64, 34], [-4, 64], [-56, 30]] },
           { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: 0, y: -430, r: 46 },
           { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 200, y: 430, r: 46 },
+          // Randberge (T4 A1): wachsen aus der Wand. Außenpunkte liegen ≈ 70 px hinter dem Feldrand (Bildrand 80 px) und sind in Stufen von höchstens ≈ 100 px gesetzt, damit keine gerade Kante im Feld entsteht; feldseitig 9–10 Knicke.
+          { id: 'randberg-nw', kind: 'iceberg', shape: 'poly', x: -980, y: -690, smooth: 0, edge: true,
+            points: [[-285, -120], [-250, -178], [-130, -172], [-20, -180], [60, -150], [70, -80], [90, -30], [100, 40], [85, 100], [50, 140], [-20, 120], [-90, 150], [-150, 115], [-210, 135], [-250, 100], [-290, 60]] },
+          { id: 'randberg-so', kind: 'iceberg', shape: 'poly', x: 1000, y: 700, smooth: 0, edge: true,
+            points: [[270, 150], [200, 172], [60, 165], [-80, 172], [-200, 170], [-230, 110], [-235, 40], [-210, -20], [-225, -80], [-170, -125], [-100, -150], [-40, -125], [30, -165], [100, -140], [170, -160], [240, -125], [272, -60], [268, 20], [275, 90]] },
+          { id: 'randberg-no', kind: 'iceberg', shape: 'poly', x: 1000, y: -600, smooth: 0, edge: true,
+            points: [[270, -265], [190, -272], [100, -268], [20, -272], [-20, -262], [-45, -200], [-70, -140], [-55, -80], [-75, -20], [-45, 40], [-10, 100], [30, 150], [85, 190], [140, 220], [190, 260], [270, 270], [272, 180], [268, 90], [274, 0], [270, -90], [272, -180]] },
         ],
-        // Setzstücke in den Randzonen (|y| ≥ 640 oder |x| ≥ 1000), nie in der Mitte
+        // Setzstücke in den Randzonen (|y| ≥ 640 oder |x| ≥ 1000), nie in der Mitte; unter den Randbergen verschoben (wehe-so, splitter-ost, wehe-nw)
         props: [
-          { id: 'setz-wehe-nw', kind: 'snowDrift', x: -1000, y: -640, rot: 20, s: 1 },
-          { id: 'setz-wehe-so', kind: 'snowDrift', x: 1000, y: 640, rot: 200, s: 1 },
-          { id: 'setz-splitter-ost', kind: 'iceShards', x: 1050, y: -300, rot: 40, s: 1 },
+          { id: 'setz-wehe-nw', kind: 'snowDrift', x: -1000, y: -60, rot: 20, s: 1 },
+          { id: 'setz-wehe-so', kind: 'snowDrift', x: 1070, y: 420, rot: 200, s: 1 },
+          { id: 'setz-splitter-ost', kind: 'iceShards', x: 1060, y: -200, rot: 40, s: 1 },
           { id: 'setz-splitter-west', kind: 'iceShards', x: -1050, y: 320, rot: 130, s: 1 },
           { id: 'setz-waffe-sw', kind: 'frozenWeapon', x: -700, y: 690, rot: 70, s: 1 },
           { id: 'setz-waffe-no', kind: 'frozenWeapon', x: 700, y: -690, rot: 250, s: 1 },
@@ -1503,6 +1522,8 @@
       // 2) Säulenhalle (cover): zwei Säulenreihen (y ±380, Abstand 400) und je Seite zwei Eisberge (±420 und ±820, y 0) zwischen den Reihen
       //    (Halbbreite ≈ 85, Halbhöhe ≈ 96, ≥ 296 px von der Wand), dazwischen eine Sichtgasse von 220 px.
       //    Engster Durchgang: Eisberg ↔ Eisberg ≈ 220 px (Säulenreihen unverändert, Säule ↔ Säule 308 px).
+      //    T4 A1: dazu zwei große Randberge aus den Ecken NO und SW (randberg-no, -sw; je ≈ 630 px lang, höchstens ≈ 255 px tief im Feld, edge).
+      //    Engster Abstand Randberg ↔ Säule ≈ 340 px (Rand-Rand, Säulenradius 46 abgezogen); Seitenmitten frei.
       {
         id: 'saeulenhalle', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
         shafts: [[-600, 0, 60], [500, -300, 55], [300, 400, 65]],
@@ -1524,6 +1545,11 @@
             points: [[87, -2], [67, 81], [29, 81], [-6, 91], [-31, 90], [-77, 56], [-80, 2], [-54, -67], [-36, -99], [5, -83], [27, -79], [72, -52]] },
           { id: 'eisberg-2b', kind: 'iceberg', shape: 'poly', x: 820, y: 0, smooth: 0,
             points: [[-87, -2], [-67, 81], [-29, 81], [6, 91], [31, 90], [77, 56], [80, 2], [54, -67], [36, -99], [-5, -83], [-27, -79], [-72, -52]] },
+          // Randberge (T4 A1): zwei große Eisberge aus den Ecken NO und SW. Außenpunkte ≈ 70 px hinter dem Feldrand (Bildrand 80 px), in Stufen von höchstens ≈ 100 px; feldseitig 10 Knicke.
+          { id: 'randberg-no', kind: 'iceberg', shape: 'poly', x: 1000, y: -600, smooth: 0, edge: true,
+            points: [[272, -268], [190, -274], [100, -266], [10, -272], [-100, -268], [-190, -274], [-250, -200], [-230, -145], [-190, -105], [-140, -70], [-95, -35], [-50, 0], [-10, 25], [45, 55], [100, 80], [160, 110], [235, 112], [272, 100], [268, 20], [274, -70], [270, -170]] },
+          { id: 'randberg-sw', kind: 'iceberg', shape: 'poly', x: -1000, y: 700, smooth: 0, edge: true,
+            points: [[-272, 172], [-190, 174], [-100, 168], [0, 172], [100, 168], [190, 174], [240, 170], [250, 100], [230, 40], [190, 5], [150, -30], [105, -65], [60, -100], [10, -130], [-45, -150], [-100, -190], [-160, -200], [-240, -195], [-272, -110], [-266, -30], [-274, 50], [-268, 130]] },
         ],
         props: [
           { id: 'setz-wehe-nw', kind: 'snowDrift', x: -1000, y: -640, rot: 10, s: 1 },
@@ -1546,6 +1572,8 @@
       // 3) Thronvorhof (choke): vier Eisberge (y ±355, ≥ 355 px von der Wand): Nord-Tor aus zwei
       //    Bergen (±200, Halbbreite ≈ 70) mit 250 px Lücke, Süd-Flügel an den Seiten (±640, Halbbreite ≈ 120), dazu zwei Säulen.
       //    Engster Durchgang: Säule ↔ Süd-Berg ≈ 244 px, Lücke im Nord-Tor 250 px (T3-Sichtprobe: Verdeckung ≤ 4,1 s).
+      //    T4 A1: dazu drei große Randberge in den Ecken NW, NO, SW (randberg-nw, -no, -sw; je ≈ 500–620 px lang, höchstens ≈ 330 px tief, edge).
+      //    Engster Abstand Randberg ↔ anderes Hindernis ≈ 280 px (randberg-sw ↔ eisberg-s1); Seitenmitten und Südost-Ecke frei.
       {
         id: 'thronvorhof', purpose: 'choke', w: 2400, h: 1600, start: [0, 0],
         shafts: [[-600, 0, 60], [600, 100, 55], [0, -500, 65]],
@@ -1561,15 +1589,22 @@
             points: [[124, 1], [80, 63], [36, 64], [-9, 65], [-42, 72], [-116, 47], [-111, -1], [-69, -54], [-41, -73], [10, -68], [39, -66], [107, -44]] },
           { id: 'saeule-w', kind: 'pillar', shape: 'circle', x: -700, y: 0, r: 46 },
           { id: 'saeule-o', kind: 'pillar', shape: 'circle', x: 700, y: 0, r: 46 },
+          // Randberge (T4 A1): aus den Ecken NW, NO und SW. Außenpunkte ≈ 70 px hinter dem Feldrand (Bildrand 80 px), in Stufen von höchstens ≈ 100 px; feldseitig 9–10 Knicke.
+          { id: 'randberg-nw', kind: 'iceberg', shape: 'poly', x: -1000, y: -700, smooth: 0, edge: true,
+            points: [[-272, -100], [-245, -168], [-140, -172], [-30, -170], [30, -165], [70, -130], [95, -70], [105, -15], [90, 40], [125, 100], [90, 155], [25, 145], [-30, 125], [-90, 160], [-150, 125], [-200, 145], [-245, 105], [-272, 40], [-268, -40]] },
+          { id: 'randberg-no', kind: 'iceberg', shape: 'poly', x: 1000, y: -600, smooth: 0, edge: true,
+            points: [[270, -265], [190, -272], [100, -268], [20, -272], [-20, -262], [-45, -200], [-70, -140], [-55, -80], [-75, -20], [-45, 40], [-10, 100], [30, 150], [85, 190], [140, 220], [190, 260], [270, 255], [268, 170], [274, 80], [270, 0], [272, -90], [268, -180]] },
+          { id: 'randberg-sw', kind: 'iceberg', shape: 'poly', x: -1000, y: 700, smooth: 0, edge: true,
+            points: [[-270, 170], [-190, 174], [-100, 168], [-20, 172], [60, 168], [85, 110], [105, 50], [90, -10], [110, -60], [75, -110], [10, -140], [-50, -125], [-110, -155], [-170, -140], [-235, -170], [-272, -100], [-266, -20], [-274, 60], [-270, 130]] },
         ],
         props: [
-          { id: 'setz-wehe-nw', kind: 'snowDrift', x: -1000, y: -640, rot: 30, s: 1 },
+          { id: 'setz-wehe-nw', kind: 'snowDrift', x: -720, y: -670, rot: 30, s: 1 },
           { id: 'setz-wehe-so', kind: 'snowDrift', x: 1000, y: 640, rot: 210, s: 1 },
           { id: 'setz-splitter-west', kind: 'iceShards', x: -1050, y: 100, rot: 20, s: 1 },
           { id: 'setz-splitter-ost', kind: 'iceShards', x: 1050, y: -120, rot: 200, s: 1 },
           { id: 'setz-waffe-sw', kind: 'frozenWeapon', x: -300, y: 690, rot: 80, s: 1 },
           { id: 'setz-waffe-no', kind: 'frozenWeapon', x: 400, y: -690, rot: 260, s: 1 },
-          { id: 'setz-ketten-no', kind: 'chains', x: 1000, y: -640, rot: 0, s: 1 },
+          { id: 'setz-ketten-no', kind: 'chains', x: 700, y: -680, rot: 0, s: 1 },
           { id: 'setz-ketten-sued', kind: 'chains', x: 0, y: 690, rot: 90, s: 1 },
         ],
         lights: [

@@ -24,10 +24,13 @@
       // Treffer der Verbündeten: noProc (keine Item-Effekte/Lebensraub), Quelle 'ally' für Talente
       this._opts = { critChance: 0, critMultiplier: 1, guaranteedCrit: false, effects: null, extraCritMult: 0, executeThreshold: 0, executeMultiplier: 1, noProc: true, source: 'ally', allyKind: '' };
       this.talentFx = null; // optional: Talent-Ereignisse (Diener erweckt/verschwunden)
+      this.hitMult = 1; // Faktor auf Schaden an Verbündeten (eigene Turm-Bosse: 0,5, gesetzt von bossKit, sonst 1)
       this._env = {
         player, combat, opts: this._opts, homeX: 0, homeY: 0, damageMult: 1, speedMult: 1, focus: null,
         snap: (e) => this._snap(e),
         get enemies() { return enemySystem.enemies; },
+        // Eigene Turm-Bosse (0.6 T4): Warnflächen meiden (bossKit.dangerAt → Fluchtrichtung), nur solange ein Skript-Boss lebt
+        danger: (x, y, r, out) => G.bossKit.live && G.bossKit.dangerAt(x, y, r, out),
       };
       this._servantDefs = new Map(); // Gegner-ID → Werte/Aussehen des Dieners (einmal gebaut)
       this.bossSoulTime = 0;         // > 0: Bosse/Mini-Bosse hinterlassen ebenfalls eine Seele
@@ -66,6 +69,7 @@
     // Gibt den erlittenen Schaden zurück.
     damageAlly(s, amount, attacker, raw) {
       if (!s || s.hpFrac <= 0 || amount <= 0) return 0;
+      if (!raw && this.hitMult !== 1) amount *= this.hitMult;
       const p = this.player;
       const max = this.allyMaxHp(s);
       let dealt = amount;

@@ -182,6 +182,42 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   - **Eingebaute Eigenschaft** (`def.innate`, Liste in `affixes.innate`): `e.affixInnate` – zählt nicht als Variante (kein Ring, keine
     Variantenbelohnung). Teilung (`split`) mit `cap` über `countFamily(family)`.
   - Formen turret, robot, seraph, shard; Extras nimbus, saw, cracks; Waffe spear.
+- **Eigene Turm-Bosse (0.6 T4 A1, Boss-Bausteine):** Gegner mit `behavior: 'scripted'` + `boss: '<id>'` laufen nicht über enemyAI,
+  sondern über `G.bossKit` (`js/systems/bossKit.js`, ein Boss gleichzeitig). Daten `G.bossData` (`js/data/bosses.js`):
+  `rules` (Werte unten), `maneuvers` (je Id: kind, phase, windup, Form-Werte, `byPhase` {n: Überschreibungen}), `chains`
+  (steps [{ m, gapAfter }]), `defs[id]` (enemy, script, spawn [dx, dy] relativ zur Raummitte, range [min, max], phases
+  [{ at, call, pause, taken, pattern { id, first, every }, moves [[id, Gewicht]], chains [[id, Gewicht]] }], Signatur-Daten des Skripts).
+  Signatur je Boss als Skript `G.bossScripts[script]` (`init`, `update`, `wants` (erzwingt ein Manöver), `onRam`, `onImpact`,
+  `handlers` (eigene kinds), `renderGround`, `end`). Aussehen `G.bossVisuals.shapes[shape]` (`js/entities/bossVisuals.js`,
+  `visual.boss: true`). Turm: `tower.js` Zone `boss: { id, role, damage }` statt `borrowed.boss`; `planFloor` liefert `bossAt`;
+  der Boss entsteht weiter mit `{ borrowed: true }` (Kategorie 'tower', keine Trophäe, Belohnungen erst T5/T6). Speicherformat unberührt.
+  - **B1 Phasenauftritt** (`rules.intro` still 1,5 / rest 1,0 / camera 0,9 / shake / call 2,0 / flash 1,2): Schwelle aus `phases[n].at`
+    → Handler abbrechen, landen, eigene Warnungen + angekündigte Geländebefehle verfallen (`onCancel`), Zonen/Muster des Bosses enden,
+    `invulnTime` 1,5 s, `callbacks.onBossCamera(e, on)`, `callbacks.onBossCall(e, n, call, dur, shake)` (`call` ist in den Daten ein Getter `get call() { return G.t(…) }`, damit der i18n-Test die Schlüssel findet) (main.js: Banner),
+    `bk.markFlash` lässt die Phasenmarke im Lebensbalken blinken (waveHud), danach Ruhe 1,0 s.
+  - **B2 Kombo-Ketten:** `chains` wie Manöver gewichtet gewählt; zwischen Wirkungsende und nächster Warnung `max(combo.minGap 0,4,
+    gapAfter)`; `st.abort` beendet die Kette. Regel „spätere Schritte überdecken nie die Fluchtzone davor“ steckt in den Handlern
+    (z. B. Ausbruch hält `awayFromMelt` zu Warnungen mit `tag 9` Abstand).
+  - **B3 Gelände-Befehle:** `kit.terrain(e, c)` mit c = { cmd: remove|convert|add|crumble, target, to, warn ≥ `terrain.minWarn` 1,2,
+    warnR (Warnform ×`warnGrow` größer als die Wirkform), eject, loss (crumble: Lebensverlust beim Auswurf, nie tödlich), onApply,
+    onCancel }. Neue Formen kommen aus Raum-Markierungen mit `becomes` (vorgebacken, kein Neubacken) oder dem Original im Raum
+    (`kit.orig`). Angewandt höchstens ein Befehl je `terrain.every` 0,25 s (ältester zuerst); Wer in der neuen Form steht, wird per
+    Flood-Fill (`obstacles.reachFill` + `reachNearest`, Raster `grid` 32, Körper `body` 12) an den nächsten erreichbaren freien Punkt
+    gesetzt. Scheitert beim Umwandeln das Einsetzen, kommt das alte Hindernis zurück. Fixes Feld: 12 Befehle.
+  - **B4 Flug/Sprung:** `bk.air`/`bk.z`; in der Luft erlittener Schaden × `air.taken` 0,2 (nie unverwundbar). Landeschatten =
+    Warnkreis Stil „folgt“ (gestrichelt) → „gefroren“ (durchgezogen + Puls) ab `follow` s; Landung über `freeSpot`.
+  - **B5 Rammen:** `kit.stun(e, dur, taken)` – Ansturm trifft ein Hindernis mit `ram.tag` → `script.onRam`, Boss betäubt `stun` s,
+    erlittener Schaden × `taken` (offenes Fenster, Sterne + Ring).
+  - **Kartenweites Muster:** Manöver `kind 'pattern'` → `worldHazards.mapPattern(data, cx, cy, dmg, owner, safeList)`, kind `islands`
+    (`js/data/mapPatterns.js`): Sicherheitsflächen = Raum-Markierungen mit Kennung `safeMarks` + Mitte r `center` (höchstens 9), grün
+    wie Ruhepunkte. Start nur ohne offene Gelände-Warnung; der Boss greift während Warnung + Flut + `calm` s nicht an.
+  - **Fairness (`rules.fair`):** jede Warnung ≥ 1 s; Fluchtweg (Körper 12 eingerechnet) ≤ 95 px/s × (Warnzeit − 0,25 s). Geprüft in
+    `tests/tower.test.html` (Daten-Test je Manöver/Phase, Lauf-Test: Lavaflut-Raster mit kürzestem Weg, Erreichbarkeit nach jeder
+    Geländeänderung, Obergrenzen `caps` warns 36 / zones 24). Verbündete: Bossschaden × `ally.hitMult` 0,5 (`summons.hitMult`, gilt
+    während des Kampfs für allen Gegnerschaden auf Diener), Diener meiden Warnflächen + Zonen des Bosses (`allyAI`, `env.danger` →
+    `bossKit.dangerAt`, Abstand `ally.avoid` 40).
+  - Erster eigener Boss: **Pyrkarun** (Ebene 10, Schmiede; `js/systems/bossPyrkarun.js` Schmelzzyklus Amboss → Warnung → Lava →
+    Basalt → Schutt → Neubau; Stellen `melt.sites` aus Markierungen `schmelze-*`/`basalt-*`).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

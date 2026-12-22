@@ -17,6 +17,8 @@
       this.alive = false;
       this.markTaken = 1;
       this.markDealt = 1;
+      this.takenMult = 1; // eigene Turm-Bosse (0.6 T4): Faktor auf erlittenen Schaden (Flug, Betäubungsfenster, Phase) – setzt bossKit
+      this.bk = null;     // Zustand des Boss-Kits (nur behavior scripted)
       // Entfesselt (seit 0.5): feste Arrays, damit beim Würfeln nichts angelegt wird (js/systems/affixes.js)
       this.affixIds = [null, null];
       this.affixSymbols = [null, null];
@@ -149,6 +151,8 @@
       this.markCount = 0;
       this.markTaken = 1;        // Faktor auf erlittenen Schaden (Markierungen)
       this.markDealt = 1;        // Faktor auf verursachten Schaden (Flüche)
+      this.takenMult = 1;
+      this.bk = null;
       this.lastHitSplash = false; // letzter Treffer war eine Explosion (Talent „Kettenreaktion“)
       this.talentCounters = null; // Zähler einzelner Talente pro Ziel (z. B. „3× verlangsamt in 4 s“)
       this.target = null;         // Ziel: Spieler oder Verbündeter (Patch 0.3, Wahl in EnemySystem.targetFor)
@@ -208,6 +212,7 @@
     // Schild (Entfesselt) fängt Schaden zuerst ab; gibt den Rest zurück, der aufs Leben geht
     absorb(amount, shieldMult) {
       if (this.shellTime > 0 && amount > 0) amount *= this.def.shellFactor || 1; // Schale (Magmaschnecke, 0.6 T3): jeder Schaden, auch DoT
+      if (this.takenMult !== 1 && amount > 0) amount *= this.takenMult; // eigene Turm-Bosse (bossKit): Flug ×0,2, Fenster ×1,3, Phase 3 ×1,15
       if (this.shield <= 0 || amount <= 0) return amount;
       const m = shieldMult > 1 ? shieldMult : 1;
       const a = Math.min(this.shield, amount * m);

@@ -226,6 +226,20 @@
         hitStop.request(G.artStyle.feel.hitStop.boss);
         audio.play('bossAppear', 0.7);
       },
+      // Eigene Turm-Bosse (0.6 T4, js/systems/bossKit.js): Phasenauftritt (phase ≥ 1) bzw. Muster-Ruf (phase −1) – Ruftext, Wackeln
+      onBossCall(e, phase, text, dur, shake) {
+        if (phase >= 0) {
+          waveHud.showBanner(G.t('banner.bossPhase', { name: e.def.name, phase: phase + 1 }), text || G.t('banner.bossPhaseSub'), '#e0a0c8');
+          hitStop.request(G.artStyle.feel.hitStop.boss);
+          audio.play('bossAppear', 0.7);
+        } else if (text) waveHud.showBanner(text, '', '#ff823c');
+        if (shake) camera.shake(shake);
+      },
+      // Phasenauftritt: Kamera kurz zum Boss, danach wieder zum Spieler
+      onBossCamera(e, on) {
+        camera.follow(on ? e : player);
+        if (!on) camera.shake(G.bossData.rules.intro.shake);
+      },
       onBossSpawn(e) {
         const world = { world: towerPlace !== 'main' ? towerZoneName(waves.floor) : worlds.current().name }; // Turm: Bereichsname
         waveHud.showBossIntro(e.def.name, e.def.category === 'boss' ? G.t('banner.bossIntro', world) : G.t('banner.minibossIntro', world));
@@ -310,6 +324,7 @@
   hazards.camera = camera;
   enemySystem.hazards = hazards; // Blitze der Gegner nutzen dieselben Einschläge
   enemySystem.remaining = () => (waves.mode === 'floor' ? waves.remainingEnemies() : Infinity); // Wege-Sicherung: Ende der Turm-Ebene (T3 Teil 3)
+  enemySystem.roomScene = () => towerRoom; // eigene Turm-Bosse (0.6 T4): Markierungen/markDef für Gelände-Befehle, Arenarand
   hazards.onGust = () => combat.showText(player.x, player.y - player.radius - 24, G.t('msg.gust'), 'info');
 
   const companionUnlockContext = () => ({

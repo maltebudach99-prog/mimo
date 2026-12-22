@@ -36,6 +36,7 @@
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
   <script src="../js/entities/enemyVisuals.js"></script>
+  <script src="../js/entities/bossVisuals.js"></script>
   <script src="../js/systems/damageNumbers.js"></script>
   <script src="../js/systems/combat.js"></script>
   <script src="../js/systems/progression.js"></script>
@@ -44,7 +45,10 @@
   <script src="../js/data/affixes.js"></script>
   <script src="../js/systems/affixes.js"></script>
   <script src="../js/data/groundZones.js"></script>
+  <script src="../js/data/bosses.js"></script>
   <script src="../js/systems/groundZones.js"></script>
+  <script src="../js/systems/bossKit.js"></script>
+  <script src="../js/systems/bossPyrkarun.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -149,7 +153,7 @@
     });
 
     test('Jeder Gegner hat vollständige, gültige Werte', () => {
-      const behaviors = ['chase', 'zigzag', 'kite', 'boss', 'static'];
+      const behaviors = ['chase', 'zigzag', 'kite', 'boss', 'static', 'scripted']; // scripted: eigener Turm-Boss (0.6 T4 A1, G.bossData)
       const actions = ['melee', 'shoot', 'explode', 'charge', 'blink', 'summon', 'nova', 'slam', 'spiral', 'barrage', 'groundStrike', 'strikeLine', 'tornado', 'vortex', 'rods', 'mapPattern', 'zone', 'leap', 'cover', 'shell', 'bubble', 'link', 'portal', 'wall', 'element', 'swap'];
       const kinds = ['arrow', 'bone', 'feather', 'orb', 'shard'];
       for (const d of ENEMIES) {
@@ -190,14 +194,24 @@
 
     test('Endbosse: mindestens 3 verschiedene Angriffsmuster + Wut-Phase (oder Phasen) + Sonderbelohnung', () => {
       const bosses = ENEMIES.filter((d) => d.category === 'boss');
-      for (const b of bosses) {
+      const own = bosses.filter((b) => b.behavior === 'scripted');
+      for (const b of own) {
+        // Eigene Turm-Bosse (0.6 T4 A1): Manöver und Phasen in G.bossData, keine Trophäe (wie geliehene Turm-Bosse)
+        const def = G.bossData && G.bossData.defs[b.boss];
+        assert(def && def.phases && def.phases.length >= 2, `${b.id}: kein Eintrag/keine Phasen in G.bossData`);
+        const kinds = new Set();
+        for (const ph of def.phases) for (const [mid] of ph.moves) kinds.add(G.bossData.maneuvers[mid].kind);
+        assert(kinds.size >= 3, `${b.id}: nur ${kinds.size} Manöverarten`);
+        assert(b.bossReward && b.bossReward.trophy === false, `${b.id}: eigener Turm-Boss darf keine Trophäe geben`);
+      }
+      for (const b of bosses.filter((x) => x.behavior !== 'scripted')) {
         const types = new Set(b.patterns.map((p) => p.type));
         assert(types.size >= 3, `${b.id}: nur ${types.size} Mustertypen`);
         assert((b.enrage && b.enrage.extraPatterns.length > 0) || (b.phases && b.phases.length >= 2 && b.phases.every((p) => p.patterns && p.patterns.length <= G.Enemy.MAX_ACTIONS)), `${b.id}: keine Wut-Phase/Phasen`);
         assert(b.bossReward && b.bossReward.trophy, `${b.id}: keine Sonderbelohnung`);
       }
       for (const id of G.waveConfig.bossRotation) assert(G.enemies[id] && G.enemies[id].category === 'boss', `Rotation: ${id}`);
-      return bosses.map((b) => `${b.name}: ${[...new Set(b.patterns.map((p) => p.type))].join('/')}`).join(' | ');
+      return bosses.filter((b) => b.patterns).map((b) => `${b.name}: ${[...new Set(b.patterns.map((p) => p.type))].join('/')}`).join(' | ') + (own.length ? ` | eigene Turm-Bosse: ${own.map((b) => b.name).join(', ')}` : '');
     });
 
     // =================== Wellen ===================
@@ -741,8 +755,14 @@
       const r = p.radius * G.WorldHazards.HIT_EDGE;
       const notes = [];
       for (const d of PATTERNS) {
-        assert(['field', 'grid', 'rings', 'wall', 'gale'].includes(d.kind), `${d.id}: Art ${d.kind}`);
+        assert(['field', 'grid', 'rings', 'wall', 'gale', 'islands'].includes(d.kind), `${d.id}: Art ${d.kind}`);
         assert(d.windup >= 1 && d.damage > 0, `${d.id}: Vorwarnung ${d.windup} s / Schaden`);
+        if (d.kind === 'islands') {
+          // 0.6 T4 A1: Die sicheren Inseln gibt der Turm-Boss vor; den Fluchtweg über echte Wege prüft tower.test.html „Pyrkarun“
+          assert(d.arena > 0 && d.duration > 0 && d.hitEvery > 0, `${d.id}: Inseln brauchen arena, duration, hitEvery`);
+          notes.push(`${d.id}: Inseln (Wegprüfung im Turm-Test)`);
+          continue;
+        }
         const way = SLOWEST * (d.windup - 0.25); // 0,25 s Reaktionszeit
         if (d.kind === 'gale') {
           // Trümmer gegen den Orkan: Weg mit dem eigenen Spieleranteil des Windes
@@ -793,6 +813,11 @@
         assert(g.hits === 0, `${d.id}: trifft in der Vorwarnung`);
         for (let t = 0; t < 1; t += DT) { hz.update(DT); p.x = hold.x; p.y = hold.y; }
         assert(g.hits >= 1 && g.outside === 0, `${d.id}: ${g.hits} Treffer, außerhalb hitArea ${g.outside}`);
+        if (d.kind === 'islands') {
+          // Lava trifft absichtlich alle hitEvery Sekunden; Ausweichen auf die Inseln prüft tower.test.html „Pyrkarun“
+          assert(g.hits <= Math.ceil(1 / d.hitEvery) + 1, `${d.id}: ${g.hits} Treffer in 1 s`);
+          hz.stop(); notes.push(d.id); continue;
+        }
         if (d.kind !== 'wall') assert(g.hits === 1, `${d.id}: ${g.hits} Treffer statt 1`);
         // Ausweichen: rechtzeitig auf den nächsten sicheren Punkt
         const env2 = withHazards(makeWorld('warrior', true));

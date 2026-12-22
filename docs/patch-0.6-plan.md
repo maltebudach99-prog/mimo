@@ -1948,3 +1948,79 @@ docs/uebergabe.md kurz aktualisieren (nächster Schritt: T4 Teil A). Bericht: Fa
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## T3 Nachbesserung gebaut (b27b238, 22.12.2026) – Entscheidungen
+- Zielkreuz 40/56 px, Farben/Größe, 237/237 grün → ok (Nutzer testet im Profil).
+- Eisberge: wegen 6-s-Verdeckung nur 140–250 px → wirken im Bild wie helle Edelsteine, nicht wie Eisberge. Entscheidung Nutzer
+  (22.12.): große Eisberg-Formationen am Raumrand/in den Ecken (verdecken nichts), Mitte bleibt; weißen Kern abdunkeln → T4 A Teil 1 Punkt 0.
+- B10-Zerfall (turm.md 6e): Rausstoßen kostet Leben wie vorgeschlagen (Vorgrath 6 %, Ebenen 91–99 4 → 7 %), **ein Wert, keine
+  Extra-Strafe**, Zerfall **ab Ebene 91** (1 Stück). Bau: Ebenen 91–99 als kleiner Teil direkt nach T4 A, Vorgrath in T4 E.
+- T4 A geteilt: **A1** = Boss-Bausteine + Pyrkarun (B1 ist der größte), **A2** = Torgrund + Voltharr + eigene Eliten/Mini-Bosse B1/B3/B4
+  (Vorschläge boss-designer aus A1). Danach Zerfall 91–99, dann T4 B.
+
+## Prompt Etappe T4 Teil A1 – Boss-Bausteine + Pyrkarun (B1)
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/patch-0.6-plan.md „T3 Nachbesserung gebaut … Entscheidungen“, in docs/turm.md
+6e (Boss-Regeln, B10-Zerfall, „Pflicht/Offen für T4“) und 6b (Boss-Leben Ebene 10), in docs/turm-bosse-ideen.md „Gemeinsame Regeln“
+(Phasenauftritt, Gelände-Befehle, Kombo-Takt, Schaden grob), „Steckbrief B1 Pyrkarun“, „Freigabe Nutzer“. Gezielt: Phasen-System und
+Muster von Aeryx (js/data/mapPatterns.js, Boss-Logik), js/systems/obstacles.js (add/remove/move, onChange), js/data/towerRooms.js
+(Bossarena schmiede, basaltinsel-1..8), js/data/groundZones.js (warnCaps), js/data/tower.js (geliehener Boss Ebene 10).
+
+Nutzer (22.12.2026): T3 abgenommen. Entscheidungen: Eisberge an den Rand, B10-Zerfall wie im Plan (ein Wert, ab 91). Jetzt T4 = eigene
+Bosse. Teil A ist geteilt: A1 (dieser Prompt) = gemeinsame Boss-Bausteine + Pyrkarun; A2 = Torgrund + Voltharr + Eliten/Mini-Bosse B1/B3/B4.
+
+0. Vorweg – Eisberge B6 (Entscheidung Nutzer): Die Berge in der Mitte bleiben wie in b27b238. Dazu je Raum 2–3 GROSSE Eisberg-Formationen
+   am Raumrand bzw. in den Ecken (aus der Wand wachsend, ca. 400–700 px, facettiert, Schneekappe, Wasserlinie), nur Daten + Maler. Weißen
+   Kern aller Eisberge abdunkeln (bläulich-weiß, nie reinweiß – Abstand zu hellen Warnflächen). Regeln: Erreichbarkeit (r 12), Gänge
+   ≥ 180 px, Sichtprobe 6 Klassen ≤ 6 s / blockiert ≤ 1 s, Spawnring und Isvaldra-Andockpunkte unberührt. art-director prüft diesmal die
+   Endfassung. Bild: b6-eisberge-rand-vorher-nachher.png (16:9 + 1:1).
+1. Gemeinsame Boss-Bausteine (je EINMAL, datengetrieben, für alle 10 Bosse; Doku technik.md Abschnitt 3):
+   B1 Phasenauftritt (Stopp 1,5 s unverwundbar, Warnflächen gelöscht, Kamera, Ruftext über G.t, Phasenmarke im Lebensbalken, 1,0 s Ruhe).
+   B2 Kombo-Ketten als Daten (Schritte, Abstände ≥ 0,4 s, spätere Schritte verdecken die Fluchtzone des vorigen nicht).
+   B3 Gelände-Befehle remove/convert/add mit Warnung (≥ 1,2 s, Warnform größer als Wirkform) + Auswurf (Flood-Fill zum nächsten freien
+      erreichbaren Punkt, schadlos) – so gebaut, dass der B10-Zerfall (`crumble`, Auswurf mit Lebensverlust) später nur Daten braucht.
+      Teil-Neubacken nur im Bereich, höchstens 1× je 0,25 s.
+   B4 Flug/Sprung mit Landeschatten (Schatten folgt, friert ein; im Flug Schadensabzug laut Steckbrief, nie unverwundbar).
+   B5 Rammen → Betäubung + offenes Schadensfenster.
+   Kartenweites Muster über mapPatterns.js wie bei Aeryx (Muster-Maske, Sicherheitsflächen aus Andockpunkten).
+   Eigene Bosse wie geliehene: keine Trophäe, Kategorie 'tower', Belohnung/Unikat erst T5/T6.
+2. Pyrkarun, der Aschedrache (Ebene 10, Arena schmiede) GENAU nach Steckbrief: Aussehen je Phase (kein Orange am Körper), Signatur
+   Schmelzzyklus (Amboss → Lava → Basaltblock → Schutt → Amboss), alle 8 Manöver, Kombos K1–K4, Muster Lavaflut mit 8 Basaltinseln + Mitte,
+   Phasen 100/60/25, Raum-Regeln (Achsenlücken immer frei), Nekromant: Diener meiden Warnflächen + Bossschaden auf Diener ×0,5.
+   Werte (Leben aus 6b, Schaden leicht/mittel/schwer) vom balance-analyst. Abweichungen vom Steckbrief nur mit Begründung im Bericht.
+3. Fairness als Test (tests/enemies.test.html bzw. tower): jede Warnung ≥ 1 s, Fluchtweg je Manöver gegen 95 px/s (langsamste Klasse mit
+   Slow-Deckel), Lavaflut-Rastertest, Kombo-Abstände, Erreichbarkeit in jedem Zustand des Schmelzzyklus, Warn-/Zonen-Obergrenzen.
+4. Bot: 6 Klassen gegen Pyrkarun (Profil C „direkt nach Aeryx“ und E Voll-MIMO), Vergleich mit dem geliehenen Boss auf Ebene 10:
+   Kampfdauer, Siege, Schadensquellen, Tode je Manöver, Block-Konter genutzt. Ziel: fordernd, aber kein Manöver mit > 40 % der Tode.
+5. Leistung Bossarena (Phase 3, Lavaflut + volle Zonen + Gelände-Wechsel): Median/getrimmt gegen 0.5.1. Vorher fragen (League/Epic zu,
+   Discord ganz zu, kein Bot/Test parallel, CPU > 15 % nur melden).
+6. boss-designer: prüft den gebauten Pyrkarun auf „wild genug“ und fair (Bilder/Bildfolge) UND schreibt Vorschläge für eigene Elite +
+   Mini-Boss je Bereich B1, B3, B4 (Rollen-Band 6d, keine Boss-Signatur vorwegnehmen; Hinweis: geliehene Elite Todesritter macht bei
+   Profil C 58–78 % des Schadens in B8 – keine Elite darf so dominieren). Nur Vorschläge, Bau in A2.
+7. Bilder nach Ausgaben/turm-t4/: pyrkarun-phasen (3 Phasen 1:1), Bildfolge Schmelzzyklus, Lavaflut mit Inseln, Kombo K3. Selbst ansehen.
+
+Tests: enemies, tower, obstacles, worlds, polish, game, i18n, patchnotes. Speicherformat bleibt 21 (speicher-waechter bestätigt).
+Patchnotes: Pyrkarun (Neu), Eisberge-Zeile anpassen – wortgleich CHANGELOG.md + patchnotes.js.
+
+Nicht in A1: Torgrund, Voltharr, Eliten/Mini-Bosse (A2), Zerfall 91–99 (eigener Teil nach A), Loot/Unikate (T5/T6), Kurve (T7).
+
+Team:
+- Hauptsitzung (Projektleitung): Bausteine B1–B5, Boss-Logik Pyrkarun, Messung, Commit.
+- daten-designer: Pyrkarun-Daten (Manöver, Kombos, Phasen), Eisberge am Rand (towerRooms.js).
+- boss-designer: Punkt 6 (nur Vorschläge).
+- art-director: Pyrkarun vor dem Bau beschreiben + Bilder prüfen, Eisberge-Endfassung; Muss beheben.
+- balance-analyst: Boss-Werte, Fluchtwege, Bot-Auswertung.
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation/kein DOM im Loop, Teil-Neubacken).
+- speicher-waechter: bestätigt Format 21.
+- redakteur: Ruftexte (G.t, Deutsch), Patchnotes.
+- tester: -Only enemies,tower,obstacles,worlds,polish,game,i18n,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: nur „MIMO 0.6 Test“ (--profil), Platz 3 nicht überschreiben. Kein Release, kein Tag.
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T4 Teil A1: Boss-Bausteine, Pyrkarun, Eisberge am Rand",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest Pyrkarun, dann T4 A2). Bericht: Fall → erwartet → Ergebnis,
+Bausteine mit Daten-Schnittstelle, Boss-Werte, Bot- und Leistungswerte, Bildpfade, Vorschläge Eliten/Mini-Bosse, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

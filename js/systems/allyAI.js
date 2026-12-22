@@ -28,6 +28,7 @@
   }
 
   const steerOut = { x: 0, y: 0 };
+  const dangerOut = { x: 0, y: 0 }; // Fluchtrichtung aus Boss-Warnflächen (env.danger, 0.6 T4)
 
   function update(e, def, dt, env) {
     const p = env.player;
@@ -50,6 +51,16 @@
     } else {
       tx = env.homeX;
       ty = env.homeY;
+    }
+    // Eigene Turm-Bosse (0.6 T4): Warnflächen und Bodenzonen des Bosses meiden – aus der Fläche heraus, nie hinein
+    if (env.danger) {
+      if (env.danger(e.x, e.y, e.radius, dangerOut)) {
+        tx = e.x + dangerOut.x * 160;
+        ty = e.y + dangerOut.y * 160;
+      } else if (env.danger(tx, ty, e.radius, dangerOut)) {
+        tx = e.x;
+        ty = e.y;
+      }
     }
     const dx = tx - e.x;
     const dy = ty - e.y;

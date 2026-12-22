@@ -1162,28 +1162,43 @@
   }
 
   // Fels: Seiten dunkel, Oberseite hell zum Licht, Facetten um einen Grat, Lichtkante nur auf der Lichtseite
-  // Eisberg (B6): Fuß als dunkler Kranz (Wasserlinie mit heller Reflexlinie), darüber der Körper wie vibeRock in Eisbergfarben
+  // Eisberg (B6): Fuß als dunkler Kranz (Wasserlinie mit heller Reflexlinie), darüber der Körper wie vibeRock in Eisbergfarben; Lichtfacetten in ob.bergSnow statt Weiß (T4 A1).
   // (ob.bergTop/Side/Edge), dann eine breite Glanzkante zur Lichtseite und 3–5 kurze Lichtpunkte auf den hellen Facetten.
-  function vibeIceberg(g, cx, cy, pts, ext, rnd, L) {
+  // T4 A1 (art-director): Randberge (edge) bekommen einen Fuß + 14 px nach außen und eine Wasserlinie rundum (zwei Ringe);
+  // die Schneekappe wächst bei großen Bergen nur bis ca. 130 px Halbmesser, Deckkraft 0,62 statt 0,8.
+  function vibeIceberg(g, cx, cy, pts, ext, rnd, L, edge) {
     const O = L.ob, D = lightOf(L.vibe);
-    const foot = pts.map((p) => [p[0] * 1.07, p[1] * 1.07 + 6]); // Fuß: dunkler Kranz, nach unten versetzt (liegt im Wasser)
+    const out = (p, d) => { const l = Math.hypot(p[0], p[1]) || 1; return [p[0] + p[0] / l * d, p[1] + p[1] / l * d]; };
+    const foot = edge ? pts.map((p) => out(p, 14)) : pts.map((p) => [p[0] * 1.07, p[1] * 1.07 + 6]); // Fuß: dunkler Kranz (liegt im Wasser)
     polyPath(g, foot, cx, cy);
-    g.fillStyle = rgba(O.bergFoot, 0.85);
+    g.fillStyle = rgba(O.bergFoot, edge ? 0.9 : 0.85);
     g.fill();
-    g.lineWidth = 2; // Wasserlinie: heller Rand nur an der Unterkante (Verlauf von oben unsichtbar nach unten hell)
-    const wl = g.createLinearGradient(0, cy - ext, 0, cy + ext);
-    wl.addColorStop(0, rgba(O.bergWater, 0));
-    wl.addColorStop(0.55, rgba(O.bergWater, 0));
-    wl.addColorStop(1, rgba(O.bergWater, 0.55));
-    g.strokeStyle = wl;
-    g.stroke();
-    const L2 = Object.assign({}, L, { ob: Object.assign({}, O, { rockTop: O.bergTop, rockSide: O.bergSide, rockEdge: O.bergEdge }) });
+    if (edge) { // Wasserlinie rundum: heller Ring an der Kontur und eine schwache Welle davor
+      g.lineWidth = 3;
+      g.strokeStyle = rgba(O.bergWater, 0.5);
+      polyPath(g, pts.map((p) => out(p, 4)), cx, cy);
+      g.stroke();
+      g.lineWidth = 2;
+      g.strokeStyle = rgba(O.bergWater, 0.22);
+      polyPath(g, pts.map((p) => out(p, 22)), cx, cy);
+      g.stroke();
+    } else {
+      g.lineWidth = 2; // Wasserlinie: heller Rand nur an der Unterkante (Verlauf von oben unsichtbar nach unten hell)
+      const wl = g.createLinearGradient(0, cy - ext, 0, cy + ext);
+      wl.addColorStop(0, rgba(O.bergWater, 0));
+      wl.addColorStop(0.55, rgba(O.bergWater, 0));
+      wl.addColorStop(1, rgba(O.bergWater, 0.55));
+      g.strokeStyle = wl;
+      g.stroke();
+    }
+    const L2 = Object.assign({}, L, { ob: Object.assign({}, O, { rockTop: O.bergTop, rockSide: O.bergSide, rockEdge: O.bergEdge, rockLight: O.bergSnow }) });
     vibeRock(g, cx, cy, pts, ext, rnd, L2, 3); // Facetten deutlich hell/dunkel
-    { // Schneekappe: kleinere, zur Lichtseite versetzte Form, fast weiß, gezackter Rand durch die Facettenpunkte
-      const sx = cx + D.lx * ext * 0.22, sy = cy + D.ly * ext * 0.22 - 3;
-      const cap = pts.map((p, i) => { const f = 0.38 + (i % 2 ? 0.06 : -0.04) + rnd() * 0.05; return [p[0] * f, p[1] * f]; });
+    { // Schneekappe: kleinere, zur Lichtseite versetzte Form, bläulich-weiß, gezackter Rand durch die Facettenpunkte
+      const big = ext > 150, sc = Math.sqrt(Math.min(1, 150 / ext));
+      const sx = cx + D.lx * ext * (big ? 0.3 : 0.22), sy = cy + D.ly * ext * (big ? 0.3 : 0.22) - 3;
+      const cap = pts.map((p, i) => { const f = (0.38 + (i % 2 ? 0.06 : -0.04) + rnd() * (big ? 0.12 : 0.05)) * sc; return [p[0] * f, p[1] * f]; });
       polyPath(g, cap, sx, sy);
-      g.fillStyle = rgba(O.bergSnow, 0.8);
+      g.fillStyle = rgba(O.bergSnow, 0.62);
       g.fill();
       g.lineWidth = 1;
       g.strokeStyle = rgba(O.bergSide, 0.5);
@@ -1227,7 +1242,8 @@
     g.fill();
     // Facetten: 4–5 große Bruchflächen um einen kurzen Grat (zur Lichtseite versetzt); Helligkeit je Fläche nach Ausrichtung zum Licht
     const rx = D.lx * ext * 0.15 + (rnd() - 0.5) * 8, ry = D.ly * ext * 0.15 + (rnd() - 0.5) * 8;
-    const nF = 4 + Math.floor(rnd() * 2), off = Math.floor(rnd() * tp.length);
+    const big = fk > 1 && ext > 250; // T4 A1: große Eisberge mit mehr Bruchflächen (bis 9), Lichtseite höchstens 0,35
+    const nF = big ? Math.max(5, Math.min(9, Math.round(ext / 55), tp.length)) : 4 + Math.floor(rnd() * 2), off = Math.floor(rnd() * tp.length);
     const anchors = [];
     for (let f = 0; f < nF; f++) anchors.push((((off + Math.floor(((f + (rnd() - 0.5) * 0.4) * tp.length) / nF)) % tp.length) + tp.length) % tp.length); // nie negativ (eckige Eisblöcke, wenige Punkte)
     g.save();
@@ -1247,7 +1263,7 @@
       let nx = mx / cnt - rx, ny = my / cnt - ry;
       const nl = Math.hypot(nx, ny) || 1;
       const dot = (nx / nl) * D.lx + (ny / nl) * D.ly;
-      g.fillStyle = dot > 0 ? rgba('#ffffff', Math.min(0.5, 0.07 * fk * dot)) : rgba('#000000', Math.min(0.5, -0.2 * fk * dot));
+      g.fillStyle = dot > 0 ? rgba(O.rockLight || '#ffffff', Math.min(big ? 0.35 : 0.5, 0.07 * fk * dot)) : rgba('#000000', Math.min(0.5, -0.2 * fk * dot));
       g.fill();
     }
     g.strokeStyle = rgba(O.outline, 0.4); // Grate zwischen den Flächen
@@ -2127,7 +2143,7 @@
       // ---- T2 Teil 4a: B6 Eisblock, B7 Fass/Rohr, B8 Altar (immer mit vibe gezeichnet; ohne vibe wie Fels/Wandstück) ----
       case 'iceberg': { // großer Eisberg (T3 Nachbesserung, B6): dunkler Fuß/Wasserlinie, facettierter Körper (ob.berg*), Glanzkante + Lichtpunkte
         if (!V || !O.bergTop) return spriteFor(Object.assign({}, o, { kind: 'ice' }), zone, zoneId, seed);
-        vibeIceberg(g, cx, cy, o.pts2, polyExtent(o.pts), rnd, L);
+        vibeIceberg(g, cx, cy, o.pts2, polyExtent(o.pts), rnd, L, !!o.edge);
         if (V.veins) veinsAt(g, cx - 4, cy - 6, polyExtent(o.pts) * 0.55, rnd, V.veins);
         break;
       }
@@ -3486,6 +3502,9 @@
       this._flowCtx = null;
       this._braz = new Int16Array(MAXK); // Plätze der Kohlebecken (Ereignis Funkenregen), gefüllt in _sync
       this._nBraz = 0;
+      this._over = new Int16Array(MAXK); // T4 A1: Randberge (iceberg mit edge) liegen über der Felskante (wachsen aus der Wand), gefüllt in _sync
+      this._isOver = new Uint8Array(MAXK);
+      this._nOver = 0;
       const seed = hashStr(zoneId + ':' + room.id);
       const rnd = rng(seed);
       const L = zone.look;
@@ -3651,6 +3670,9 @@
         this._unlit[k] = d.lit === false ? 1 : 0;
       }
       this._nBraz = 0;
+      this._nOver = 0;
+      this._isOver.fill(0);
+      for (let k = 0; k < MAXK; k++) if (this.sprites[k] && this._spriteDef[k].edge && this._spriteDef[k].kind === 'iceberg') { this._over[this._nOver++] = k; this._isOver[k] = 1; }
       // Funkenquellen der Ereignisse: Kohlebecken (B1), Spulen (B4), Konsolen/Zahnradblöcke (B9: Funken und Dampf)
       for (let k = 0; k < MAXK; k++) if (this.sprites[k] && (this._extra[k] === EX_BRAZIER || this._extra[k] === EX_COIL || this._extra[k] === EX_MACHINE)) this._braz[this._nBraz++] = k;
     }
@@ -3712,7 +3734,7 @@
             this._corner(ctx, ox, oy, O.a[k], L);
             continue;
           }
-          if (!s) continue;
+          if (!s || this._isOver[k]) continue; // Randberge erst nach der Felskante
           const ph = this._phase[k];
           if (tr === TR_LAVA) {
             const V = L.lava;
@@ -3806,6 +3828,12 @@
         const ew = e.c.width, eh = e.c.height;
         if (ex + ew < camX || ex > camX + viewW || ey + eh < camY || ey > camY + viewH) continue;
         ctx.drawImage(e.c, ex, ey);
+      }
+      for (let i = 0; i < this._nOver; i++) { // T4 A1: Randberge wachsen aus der Wand (über der Felskante, unter Gegnern)
+        const k = this._over[i];
+        const s = this.sprites[k];
+        if (!s || !O.alive[k] || !this._visible(O.cx[k], O.cy[k], Math.max(O.a[k], O.b[k]) + 120, camX, camY, viewW, viewH)) continue;
+        ctx.drawImage(s.base, O.cx[k] - s.ox, O.cy[k] - s.oy);
       }
     }
 

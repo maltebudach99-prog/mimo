@@ -1708,6 +1708,7 @@
   }
 
   const SHAPES = {
+    pyrkarun: (ctx, r, t, v) => G.bossVisuals.shapes.pyrkarun(ctx, r, t, v), // eigener Turm-Boss (bossVisuals.js) – Sterbebild, Vorschau
     blob: drawBlob,
     humanoid: drawHumanoid,
     quadruped: drawQuadruped,
@@ -2046,6 +2047,10 @@
   // ---------- Öffentliche Zeichenfunktionen ----------
 
   function draw(ctx, e, x, y) {
+    if (e.def.visual.boss && G.bossVisuals) { // eigene Turm-Bosse (0.6 T4): js/entities/bossVisuals.js (Zustand aus e.bk)
+      G.bossVisuals.draw(ctx, e, x, y);
+      return;
+    }
     const def = e.def;
     const v = def.visual.cycle ? def.visual.cycle[e.cycleIdx % def.visual.cycle.length] : def.visual; // Wechselbalg: Farbe = nächstes Element
     const r = e.radius;
@@ -2304,6 +2309,7 @@
 
   // Warnung während der Vorbereitungszeit – zeigt, WO der Angriff gleich trifft
   function drawTelegraph(ctx, e, x, y, dense) {
+    if (e.def.behavior === 'scripted') return; // eigene Turm-Bosse zeichnen ihre Warnungen selbst (bossKit.renderWarn)
     const a = e.action;
     if (e.state === 'leap') { // in der Luft: Landeschatten bleibt bis zur Landung (0.6 T3)
       ctx.save();

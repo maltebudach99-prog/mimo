@@ -17,6 +17,7 @@
 //              mix { floors, id, weight }: in diesen Ebenen im Bereich Gewichtsfaktor auf diesen Gegner (Mischebenen)
 //              bossSkip (seit T3 Teil 2): diese Gegner fehlen auf der Boss-Ebene des Bereichs (Signatur des Bosses frei, boss-designer)
 //              seit T3 Teil 3 haben alle 10 Bereiche eigene Gegner (borrowed nur noch Arena-Ersatz, Eliten, Mini-Boss, Boss)
+//              boss (seit T4): eigener Boss { id (Gegner), role (Rollenfaktor Leben), damage (Faktor Schaden) } – ersetzt borrowed.boss
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -63,6 +64,7 @@
     { id: 'glut', get name() { return G.t('tower.zone.glut.name'); }, rune: '♨', color: '#7d6a5a', // Halle der Glut – geliehen bis T3/T4
       roster: [{ id: 'fireSpider', from: 1 }, { id: 'flameWisp', from: 2 }, { id: 'magmaSnail', from: 4 }, { id: 'lavaGolem', from: 6 }],
       mix: { floors: [8, 9], id: 'lavaGolem', weight: 3 },
+      boss: { id: 'pyrkarun', role: 1.0, damage: 0.9 }, // eigener Boss seit T4 A1 (Pyrkarun, der Aschedrache; Ziel-Leben Ebene 10 = 44.108)
       borrowed: { until: 'T3/T4', arena: 'volcano', // Gegner eigen seit T3 Teil 1
         elites: ['deathKnight'], miniboss: 'orcWarlord', boss: 'demonDragon', bossRole: 0.85, bossDamage: 0.9 } },
     { id: 'flut', get name() { return G.t('tower.zone.flut.name'); }, rune: '≈', color: '#4fa8a0', // Flutsaal – geliehen bis T3/T4

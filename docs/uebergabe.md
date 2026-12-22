@@ -1,8 +1,25 @@
-# Übergabe – Stand 22.12.2026 (0.6 Etappe T3 Nachbesserung abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A1 abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil A1 – 22.12.2026 (Commit „0.6 Etappe T4 Teil A1: Boss-Bausteine, Pyrkarun, Eisberge am Rand“)
+- **Boss-Bausteine** (technik.md Abschnitt 3 „Eigene Turm-Bosse“): Daten `js/data/bosses.js` (rules, maneuvers, chains, defs), Logik
+  `js/systems/bossKit.js` (B1 Phasenauftritt, B2 Kombo-Ketten, B3 Gelände-Befehle mit Auswurf – bereit für den B10-Zerfall, B4 Flug/Sprung mit
+  Landeschatten, B5 Rammen/Betäubung; Warnungen ≤ 40, Befehle ≤ 12, höchstens ein Befehl je 0,25 s), Skript je Boss (`js/systems/bossPyrkarun.js`),
+  Zeichnung `js/entities/bossVisuals.js`. Gegner `behavior: 'scripted'` + `boss: '<id>'`; eigene Bosse laufen wie geliehene (keine Trophäe, Kategorie Turm).
+  Kartenmuster `islands` (`lavaFlood` in `mapPatterns.js`, sichere Inseln vom Boss). Ruftexte als Getter mit `G.t` (i18n-Test prüft die Schlüssel).
+- **Pyrkarun** (Ebene 10, Arena schmiede): 3 Phasen, 8 Manöver, Ketten K1–K3, Schmelzzyklus Amboss → Lava → Basalt → Trümmer → Neubau,
+  Lavaflut 5,0 s mit 9 grünen Inseln, Pfützen erstarren beim Flutbeginn (`onPattern`), keine Muster während eines Gelände-Befehls (`_cmdWarning`).
+  Boss-interne Werte nach balance-analyst (Fächer 0,8, Ansturm/Landesprung 2,0, Fegen 1,4, Zonen 0,9/s, Schmelze alle 8/7/6 s, Lava 6 s).
+  **Offen (Nutzer):** Rolle/Schaden auf Ebene 10 (Vorschlag 6,0 / 1,6, Messkopie `g-t4bhp`), Hinweistext „Lock den Drachen in den Block!“ (boss-designer Muss 3).
+- **Eisberge B6:** je Raum 2–3 Randberge (`edge: true`, aus der Wand, nach den Randstreifen gezeichnet), Kern aller Berge dunkler. Setzstücke
+  wehe-nw (Eisfläche, Thronvorhof) und ketten-no (Thronvorhof) vom Rand weg; obstacles-Meldung nennt jetzt Raum und Lage.
+- Tests: enemies-Seite kennt `scripted`/`islands`; tower-Test „Boss-Bausteine (Daten)“ und „Pyrkarun (Spiel)“ (Erreichbarkeit mit der
+  `reachHas`-Toleranz des Spiels – ein seltener 2-Zellen-Fall bei (424,−344) ließ sich in 750 s Probe nicht nachstellen).
+- Bilder `Ausgaben/turm-t4/`, Messungen `Ausgaben/turm-t4/mess/`, Bot `Ausgaben/messung/bot-0.6/` (tb4.js, runt4.ps1, out-t4a/-t4agel/-t4ahp/-t4b/-t4bhp).
+- **Nächster Schritt:** Spieltest Pyrkarun durch den Nutzer (Entscheidungen oben), danach **T4 Teil A2** (Torgrund, Voltharr).
 
 ## 0.6 Etappe T3 Nachbesserung – 22.12.2026 (Commit „0.6 Etappe T3: Zielkreuz einstellbar, Eisberge in B6, Plan B10 gefährlicher“)
 - **Zielkreuz:** `js/ui/crosshair.js` (SVG-Cursor als data-URL, Mitte als Hotspot, zweifarbig mit dunklem Rand, Cache) – Daten in `effects.js`

@@ -395,6 +395,7 @@
     // Fläche der Bodenzonen (unter allen Warnungen; main.js vor hazards.renderGround)
     renderZones(ctx) {
       this.zones.renderGround(ctx);
+      if (G.bossKit && G.bossKit.live) G.bossKit.renderGround(ctx, this._renderTime); // Schutt, Erstarren, Glühen (Boss-Skript)
     }
 
     // ---------- Deckungsblöcke (0.6 T3): Schlackeblock (Lavagolem), Steinsäule (Erdwächter) ----------
@@ -512,6 +513,7 @@
       }
       if (def.prop) this.props++;
       if (isBossLike) this.featured = e;
+      if (def.behavior === 'scripted') G.bossKit.attach(e, this); // eigener Turm-Boss (0.6 T4): Bausteine + Skript
       if (this.particles) this.particles.burst('spawn', x, y, isBossLike ? 30 : 8, def.visual.aura || null);
       if (def.category === 'boss' || def.intro) { // intro: Mini-Boss mit großem Auftritt (seit 0.4)
         if (this.audio) this.audio.play('bossAppear', def.category === 'boss' ? 1 : 0.8);
@@ -704,6 +706,7 @@
       this.props = 0;
       this.blasts = 0;
       this.zones.clear();
+      if (G.bossKit) G.bossKit.clear();
       this._clearCovers();
       const pl = this.portals.active;
       for (let i = 0; i < pl.length; i++) pl[i].src = pl[i].scaling = null;
@@ -724,6 +727,10 @@
       this.zones.endOwner(e.serial); // Drehstrahl/Säge (ownerBound, T3 Teil 3) enden mit dem Gegner
       if (def.burst && e.hp <= 0) this.zones.cancelOwner(e.serial); // Kristall zerstört, bevor er platzt: Warnung weg
       if (def.onDeath && def.onDeath.zone) this.zones.add(def.onDeath.zone, e.x, e.y, e.x, e.y, e.damage * e.markDealt, 0); // Tod = Wolke
+      if (def.behavior === 'scripted') { // eigener Turm-Boss: angekündigte Flächen verfallen, Kit gibt den Raum frei
+        this.zones.cancelOwner(e.serial);
+        G.bossKit.detach(e);
+      }
       if (def.prop) { // Hindernis (Blitzstab): zerfällt ohne Belohnung, Talente und Quests merken nichts
         this.props--;
         this.spawnEffect('death', e.x, e.y, e.radius + 6, 0.35, def.visual.accent || def.visual.body);
@@ -889,7 +896,7 @@
           if (P) {
             const cat = e.def.category;
             if (cat === 'elite') P.maybe(dt * 6, 'aura', e.x + (Math.random() - 0.5) * e.radius * 2, e.y + e.radius * 0.4, '#ffd23f');
-            else if (cat === 'miniboss' || cat === 'boss') P.maybe(dt * 10, 'aura', e.x + (Math.random() - 0.5) * e.radius * 2, e.y + e.radius * 0.4, cat === 'boss' ? '#ff5a3a' : '#ff7a3a');
+            else if (cat === 'miniboss' || cat === 'boss') P.maybe(dt * 10, 'aura', e.x + (Math.random() - 0.5) * e.radius * 2, e.y + e.radius * 0.4, cat === 'boss' ? e.def.visual.particle || '#ff5a3a' : '#ff7a3a'); // eigene Bosse: Farbe aus den Daten (Pyrkarun nie rot)
           }
         }
         if (!e.alive) {
@@ -1123,6 +1130,7 @@
     denseWarnings() {
       const list = this.pool.active;
       let n = this.groundAoes.active.length + this.zones.warnCount() + (this.hazards ? this.hazards.strikes.active.length : 0);
+      if (G.bossKit && G.bossKit.live) n += G.bossKit.nWarn; // eigene Warnungen der Turm-Bosse zählen mit
       for (let i = 0; i < list.length; i++) if (list[i].state === 'windup' || list[i].state === 'charge') n++;
       const from = G.artStyle.warn.denseFrom;
       return n >= from[1] ? 2 : n >= from[0] ? 1 : 0; // Dichte-Stufe 0/1/2
@@ -1142,6 +1150,7 @@
       // Bodenmarkierungen (unter allem)
       for (let i = 0; i < aoes.length; i++) G.enemyVisuals.drawGroundAoe(ctx, aoes[i], dense);
       this.zones.renderWarn(ctx, dense, this._renderTime); // Vorwarnungen der Bodenzonen (Flächen selbst: renderZones, darunter)
+      if (G.bossKit && G.bossKit.live) G.bossKit.renderWarn(ctx, dense, this._renderTime); // eigene Warnformen der Turm-Bosse (0.6 T4)
       if (this.covers.length) this._renderWalls(ctx);
 
       G.enemyVisuals.beginFrame(this.flashRings);

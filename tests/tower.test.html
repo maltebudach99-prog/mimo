@@ -793,6 +793,134 @@
       } finally { a.quit(true); }
     });
 
+    // T4 A1: Fairness der eigenen Bosse (Daten). Fluchtweg = nötige Strecke (Körper r 12 eingerechnet) ≤ 95 px/s × (Warnzeit − 0,25 s Reaktion)
+    await test('Boss-Bausteine (Daten): jede Warnung ≥ 1 s, Fluchtweg je Manöver gegen 95 px/s, Kombo-Lücken ≥ 0,4 s, Phasenauftritt wie vereinbart', () => {
+      const B = G.bossData, F = B.rules.fair, body = B.rules.terrain.body;
+      assert(F.speed === 95 && F.react === 0.25 && B.rules.combo.minGap >= 0.4 && B.rules.terrain.minWarn >= 1.2, 'Regeln geändert');
+      const I = B.rules.intro;
+      assert(I.still === 1.5 && I.rest === 1.0, 'Phasenauftritt nicht 1,5 s + 1,0 s');
+      const rows = [];
+      const check = (id, need, time) => {
+        assert(time >= 1, id + ': Warnung ' + time + ' s < 1 s');
+        const can = F.speed * (time - F.react);
+        assert(need <= can, id + ': Fluchtweg ' + need.toFixed(0) + ' px > ' + can.toFixed(0) + ' px');
+        rows.push(id.replace('pyr.', '') + ' ' + need.toFixed(0) + '/' + can.toFixed(0));
+      };
+      const zone = (id, z) => check(id + '.zone', z.radius + body, z.warn);
+      for (const id of Object.keys(B.maneuvers)) {
+        for (let ph = 1; ph <= 3; ph++) {
+          const m = Object.assign({}, B.maneuvers[id], (B.maneuvers[id].byPhase || {})[ph] || {});
+          switch (m.kind) {
+            case 'fan': check(id, m.width / 2 + body, m.windup); break;
+            case 'charge': check(id, m.width / 2 + body, m.windup); if (m.trail) zone(id, m.trail); break;
+            case 'melt': check(id, m.r + body, m.windup); break;
+            case 'sweep': check(id, (m.half >= 90 ? m.r / 2 : Math.min(m.r / 2, m.r * Math.sin(m.half * Math.PI / 180))) + body, m.windup); break; // Mitte des Sektors: halb nach außen oder hinter den Boss
+            case 'erupt': zone(id, m.zone); break;
+            case 'overfly': zone(id, m.zone); check(id, m.width / 2 + body, m.windup); break;
+            case 'leap': check(id, m.r + body, m.freeze); break; // ab dem Einfrieren
+            case 'pattern': assert(G.mapPatterns[m.pattern].windup >= 1, id + ': Muster-Warnung < 1 s'); break; // Strecke: Rastertest im Spiel
+            default: throw new Error(id + ': unbekannte Art ' + m.kind);
+          }
+        }
+      }
+      for (const id of Object.keys(B.defs)) { const r = B.defs[id].melt && B.defs[id].melt.rebuild; if (r) check(id + '.amboss', r.r + body, r.warn); }
+      for (const id of Object.keys(B.chains)) {
+        const c = B.chains[id];
+        c.steps.forEach((s, i) => {
+          assert(B.maneuvers[s.m], id + ': Manöver ' + s.m + ' fehlt');
+          if (i < c.steps.length - 1) assert(s.gapAfter >= B.rules.combo.minGap, id + ': Lücke ' + s.gapAfter + ' s nach ' + s.m);
+        });
+      }
+      return [...new Set(rows)].join(', ');
+    });
+
+    await test('Pyrkarun (Ebene 10, Spiel): Lavaflut-Raster ≤ 95 px/s, Erreichbarkeit in jedem Schmelz-Zustand, Warn-/Zonen-Obergrenzen, Diener ×0,5', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g, GG = a.G, O = GG.obstacles, K = GG.bossKit, R = GG.bossData.rules;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        g.progression.level = Math.max(g.progression.level, 60);
+        assert(await g.startTowerRun(), 'kein Start');
+        while (g.waves.floor < 10) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
+        g.waves.countdown = 0;
+        for (let i = 0; i < 5; i++) g.loop.update(1 / 60);
+        const e = g.enemySystem.featured;
+        assert(e && e.def.id === 'pyrkarun' && e.bk && e.borrowed, 'Pyrkarun nicht (geliehen) auf Ebene 10: ' + (e && e.def.id));
+        assert(g.enemySystem.allies.hitMult === R.ally.hitMult, 'Diener-Schaden nicht ×' + R.ally.hitMult);
+        // Warnzeiten im Lauf mitschreiben (Landeschatten „folgt“ ausgenommen: Daten-Test prüft die Zeit ab dem Einfrieren)
+        let minWarn = 99, minZone = 99;
+        const warn0 = K.warn.bind(K);
+        K.warn = (shape, x, y, dur, style) => { if (style !== 1) minWarn = Math.min(minWarn, dur); return warn0(shape, x, y, dur, style); };
+        const Z = g.enemySystem.zones, add0 = Z.add.bind(Z);
+        Z.add = function (tpl, ...rest) { if (rest[5] === e || (tpl && tpl.look === 'ember')) minZone = Math.min(minZone, tpl.warn); return add0(tpl, ...rest); };
+        const seen = new Set(), cs = 32;
+        let maxW = 0, maxZ = 0, ver = -1, cut = 0, checks = 0, cutAt = '';
+        const reachCheck = () => {
+          O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+          const cols = O._rCols, rows = O._rRows;
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            if (O._rGrid[r * cols + c] === 2) continue;
+            if (!O.overlaps((c + 0.5) * cs, (r + 0.5) * cs, 12) && !O.reachHas((c + 0.5) * cs, (r + 0.5) * cs)) { cut++; // gleiche Toleranz wie das Spiel (eine Zelle ringsum)
+              if (!cutAt) cutAt = Math.round((c + 0.5) * cs - W / 2) + ',' + Math.round((r + 0.5) * cs - H / 2) + ' Stellen ' + e.bk.sites.map((s) => s.sd.id + s.state).join(' ') + ' Spieler ' + Math.round(g.player.x - W / 2) + ',' + Math.round(g.player.y - H / 2) + ' nah: ' + Array.from({ length: O.count }, (_, k) => k).filter((k) => O.alive[k] && Math.hypot(O.cx[k] - (c + 0.5) * cs, O.cy[k] - (r + 0.5) * cs) < 400).map((k) => (O.def[k].id || O.def[k].kind) + '@' + Math.round(O.cx[k] - W / 2) + ',' + Math.round(O.cy[k] - H / 2) + ' a' + Math.round(O.a[k])).join(' '); }
+          }
+          checks++;
+        };
+        const W = g.world.width, H = g.world.height;
+        for (let i = 0; i < 150 * 60; i++) {
+          const t = i / 60;
+          if (i === 50 * 60) e.hp = e.maxHp * 0.55;
+          if (i === 100 * 60) e.hp = e.maxHp * 0.2;
+          const tx = W / 2 + Math.sin(t * 0.5) * 600, ty = H / 2 + Math.sin(t) * 500, dx = tx - g.player.x, dy = ty - g.player.y, d = Math.hypot(dx, dy) || 1, sp = g.player.getMoveSpeed() / 60;
+          g.player.x += dx / d * Math.min(d, sp); g.player.y += dy / d * Math.min(d, sp); O.resolve(g.player);
+          g.player.maxHp = 1e9; g.player.hp = 1e9; e.hp = Math.max(e.hp, e.maxHp * 0.05);
+          g.loop.update(1 / 60);
+          for (const s of e.bk.sites) { seen.add(s.state); if (s.state === 3 && i % 600 === 0) GG.bossScripts.pyrkarun.onRam(e, s.sd.rock, K); } // Rammen ist Zufall: Blöcke regelmäßig brechen (Schutt → Neubau)
+          maxW = Math.max(maxW, K.nWarn); maxZ = Math.max(maxZ, Z.active.length);
+          if (O.version !== ver) { ver = O.version; reachCheck(); }
+        }
+        assert(cut === 0, cut + ' freie Felder abgeschnitten, zuerst ' + cutAt);
+        assert(seen.size >= 6, 'Schmelz-Zustände gesehen: ' + [...seen].join(','));
+        assert(maxW <= R.caps.warns && maxZ <= R.caps.zones, 'Obergrenzen: Warnungen ' + maxW + ', Zonen ' + maxZ);
+        assert(minWarn >= 1 && minZone >= 1, 'Warnung zu kurz: Boss ' + minWarn + ' s, Zone ' + minZone + ' s');
+        assert(e.bk.phase === 2, 'Phase 3 nicht erreicht');
+        // Lavaflut: Muster starten, dann von jedem erreichbaren Feld kürzester Weg (8 Nachbarn) zur nächsten Sicherheitsfläche
+        const hz = g.enemySystem.hazards;
+        if (hz.patternBusy()) for (let i = 0; i < 600 && hz.patternBusy(); i++) g.loop.update(1 / 60);
+        K._start(e, 'pyr.lavaflut', g.enemySystem, g.player);
+        const pt = hz.patterns.active[0];
+        assert(pt && pt.data.kind === 'islands' && pt.safeCount === 9, 'Lavaflut ohne 9 Sicherheitsflächen');
+        O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+        const cols = O._rCols, rows = O._rRows, n = cols * rows, dist = new Float32Array(n).fill(1e9), q = [];
+        for (let id = 0; id < n; id++) {
+          if (O._rGrid[id] !== 2) continue;
+          const c = id % cols, r = (id - c) / cols;
+          if (!hz.inDanger(pt, (c + 0.5) * cs, (r + 0.5) * cs, 12)) { dist[id] = 0; q.push(id); }
+        }
+        for (let h = 0; h < q.length; h++) { // Dijkstra-Näherung (BFS in Wellen genügt bei kleinem Raster: wiederholt entspannen)
+          const id = q[h], c = id % cols, r = (id - c) / cols;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const nc = c + dc, nr = r + dr;
+            if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+            const nid = nr * cols + nc;
+            if (O._rGrid[nid] !== 2) continue;
+            const nd = dist[id] + cs * (dr && dc ? Math.SQRT2 : 1);
+            if (nd < dist[nid] - 0.01) { dist[nid] = nd; q.push(nid); }
+          }
+        }
+        let worst = 0;
+        let wid = -1; for (let id = 0; id < n; id++) if (O._rGrid[id] === 2 && dist[id] < 1e9 && dist[id] > worst) { worst = dist[id]; wid = id; }
+        const wx = Math.round((wid % cols + 0.5) * cs - pt.x), wy = Math.round((Math.floor(wid / cols) + 0.5) * cs - pt.y);
+        const can = R.fair.speed * (pt.data.windup - R.fair.react);
+        assert(worst <= can, 'Lavaflut: längster Weg ' + worst.toFixed(0) + ' px > ' + can.toFixed(0) + ' px bei ' + wx + ',' + wy + ' (Mitte ' + Math.round(pt.x - W / 2) + ',' + Math.round(pt.y - H / 2) + ')');
+        K.warn = warn0; Z.add = add0;
+        g.towerEnd('giveUp'); g.leaveTower();
+        assert(g.enemySystem.allies.hitMult === 1, 'Diener-Faktor nach dem Kampf nicht zurück');
+        return `Erreichbarkeit ${checks}× geprüft, Zustände ${[...seen].sort().join('')}, max. Warnungen ${maxW}/${R.caps.warns}, Zonen ${maxZ}/${R.caps.zones}, kürzeste Warnung ${minWarn.toFixed(1)} s / Zone ${minZone.toFixed(1)} s, Lavaflut längster Weg ${worst.toFixed(0)} von ${can.toFixed(0)} px`;
+      } finally { a.quit(true); }
+    });
+
     // 0c (Nutzer 18.12.2026): gestutztes Mittel – die 3 langsamsten von 60 Bildern zählen nicht (Aussetzer des Messbrowsers), Grenze bleibt 12 ms
     await test('Leistung: 40 Gegner im Turm, Zeichenzeit ≤ 12 ms (gestutztes Mittel: 60 Bilder ohne die 3 langsamsten)', async () => {
       const a = await boot(1);

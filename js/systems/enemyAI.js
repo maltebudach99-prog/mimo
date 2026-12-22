@@ -1142,6 +1142,10 @@
 
     // Zustände: Schaden über Zeit, Verlangsamung, Betäubung
     if (updateStatuses(e, dt, sys)) return; // gestorben
+    if (def.behavior === 'scripted') { // eigener Turm-Boss (0.6 T4): Bausteine und Skript in js/systems/bossKit.js
+      G.bossKit.update(e, dt, sys);
+      return;
+    }
     if (def.behavior === 'static') { // Blitzstab u. Ä.: steht nur da, vergeht nach def.lifetime s
       if (def.turret) { // N5 Geschütz (T3 Teil 3): steht, dreht den Lauf, schießt mit Sichtlinie
         updateTurret(e, dt, sys);

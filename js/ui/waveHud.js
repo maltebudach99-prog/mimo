@@ -134,6 +134,12 @@
             const reached = k < f.phase;
             ctx.fillStyle = reached ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.85)';
             ctx.fillRect(mx - 1, y - (reached ? 0 : 3), 2, h + (reached ? 0 : 6));
+            if (f.bk && f.bk.markFlash > 0 && k === f.phase - 1) { // eigene Turm-Bosse (Phasenauftritt): erreichte Marke blitzt
+              ctx.globalAlpha = Math.min(1, f.bk.markFlash) * (0.6 + 0.4 * Math.sin(f.bk.markFlash * 18));
+              ctx.fillStyle = '#f4d0e4';
+              ctx.fillRect(mx - 3, y - 6, 6, h + 12);
+              ctx.globalAlpha = 1;
+            }
           }
         }
         ctx.font = '12px system-ui, sans-serif';

@@ -548,7 +548,8 @@
       const zone = this.zoneOf(n);
       const b = zone.borrowed;
       const tier = this.difficulty(this.run ? this.run.tier : 1);
-      const boss = this.isBossFloor(n) ? b.boss : null;
+      const own = zone.boss || null; // eigener Boss (seit T4) statt des geliehenen
+      const boss = this.isBossFloor(n) ? (own ? own.id : b.boss) : null;
       const miniboss = !boss && this.isMiniBossFloor(n) ? b.miniboss : null;
       const spawnWave = c.anchor.wave + n - 1;
       // Grundlage: Sturmgipfel an der entsprechenden Welle (Tempo, Belohnung, Seltenheit, Entfesselte); Leben/Schaden aus der Kurve
@@ -558,8 +559,8 @@
       s.hpMult = H;
       s.damageMult = D;
       if (boss) {
-        s.bossHpMult = (this.bossHpAt(this.zoneNumber(n), b.bossRole) * tier.hp) / G.enemies[boss].hp;
-        s.bossDamageMult = (D / c.boss.damageDivisor) * (b.bossDamage || 1);
+        s.bossHpMult = (this.bossHpAt(this.zoneNumber(n), own ? own.role : b.bossRole) * tier.hp) / G.enemies[boss].hp;
+        s.bossDamageMult = (D / c.boss.damageDivisor) * ((own ? own.damage : b.bossDamage) || 1);
       } else {
         s.bossHpMult = H * c.miniboss.hpFactor;
         s.bossDamageMult = D / c.miniboss.damageDivisor;
@@ -593,6 +594,8 @@
         nextPushAt: f.nextPushAt,
         markAt: f.markAt,
         targetSec: boss ? f.bossTargetSec : f.targetSec,
+        // Startpunkt eigener Bosse (G.bossData.defs[…].spawn, relativ zur Raummitte), sonst frei gewählt
+        bossAt: boss && G.bossData && G.enemies[boss].boss && G.bossData.defs[G.enemies[boss].boss] ? G.bossData.defs[G.enemies[boss].boss].spawn : null,
         overtime: f.overtime,
       };
     }
