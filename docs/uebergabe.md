@@ -1,8 +1,26 @@
-# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A1 abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A2 abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil A2 – 22.12.2026 (Commit „0.6 Etappe T4 Teil A2: Torgrund und Voltharr“)
+- **Torgrund, der Erdtitan** (Ebene 30, Plateau, `bossTorgrund.js`): Panzer ×0,3, Kern-Fenster nach Beben 4,0 / Felsrolle 4,5 / P3 5,0 s
+  (7 Kristalle erlöschen je 0,6 s), Beben = Ringwelle mit 3 grünen Korridoren + Nachbeben (versetzt, bis 420 px), Säulenwurf (innere Säulen),
+  Erdspalt → Abgrund (Sockel verschluckt), Doppelbeben (Muster `alternate` bands, Vorlauf 3,0 s), Schutzflächen `keep` (Rollbahnen, Mittelbrücke).
+- **Voltharr, der Donnergott** (Ebene 40, Gitterpodest, `bossVoltharr.js`): Takt 0,6 s (Manöver nur auf dem Schlag, alle Warnzeiten Vielfache),
+  Spulensprung, Hammer-Bumerang, Stromwand (Leitbahn/Dreieck), Donnerklatsch, Warnreihe, Überladung (P3, zerstört ≤ 2 Spulen, Fenster ×1,25),
+  Kettenschwung, Gewitterrad (Muster `alternate` wedges, 3,6 s, P3 Nachschlag 1,2 s), im Sprung Schaden ×0,5.
+- Neue Bausteine in technik.md Abschnitt 3 („Bausteine T4 A2“). Werte (balance-analyst): Torgrund **Leben ×2,4 / Schaden ×1,15**,
+  Voltharr **×3,0 / ×1,3** (`tower.js`). Bot `tb5.js` (Korridore, alternate, Fenster-/Flug-Anteil): Torgrund Median 82 s, 17/18, Fenster ≈ 60 %
+  des Schadens; Voltharr 87 s, 18/18, Fenster 0–10 %. Magier-Bot an Torgrund knapp (6/12/29 %). Ausgaben `out-t4tor*`, `out-t4vol*`, Kopien `g-t4tor/-t4vol/-t4d`.
+- Look nach art-director: Voltharr dunkle Außenkontur, Körper #5566b8, Hörner/Adern #9ff0ff (kein Gold), Kettenköpfe orangener Gefahrenrand, Takt-Ring
+  2,5 px + Puls. Bilder `Ausgaben/turm-t4/torgrund-*.png`, `voltharr-*.png` (Skripte `bild-torgrund.js`, `bild-voltharr.js`).
+- Offen: Leistungsmessung Phase 3 (Nutzer fragen), ein einmaliger tower-Testfehler (1 von 9 Läufen, nicht nachstellbar), Soll-Punkte art-director
+  (Torgrund Schulterplatten, aktueller Kristall größer) und boss-designer (Rad-Nummer 1/2, kein Doppelbeben direkt nach Bergsturz).
+- Spieltest-Weg (nur Vorschlag): `erzeugen-profil-c.ps1` um `-Ebene 29|39` erweitern (Turmlauf mit Rast vor dem Boss im Spielstand) – braucht
+  einen freien Platz (Platz 1 und 3 nicht überschreiben).
+- **Nächster Schritt:** Spieltest Torgrund/Voltharr durch den Nutzer, danach **T4 Teil A3** (Eliten, Mini-Bosse, Todesritter).
 
 ## 0.6 Etappe T4 Teil A1 – 22.12.2026 (Commit „0.6 Etappe T4 Teil A1: Boss-Bausteine, Pyrkarun, Eisberge am Rand“)
 - **Boss-Bausteine** (technik.md Abschnitt 3 „Eigene Turm-Bosse“): Daten `js/data/bosses.js` (rules, maneuvers, chains, defs), Logik

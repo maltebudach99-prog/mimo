@@ -581,7 +581,7 @@
         assert(p.maxAlive === 40 && p.pushes.length >= 2 && p.pushes.length <= 3 && total > 0, 'Plan ' + n);
         assert(!!p.boss === (n % 10 === 0) && !!p.miniboss === (n % 10 === 5), 'Boss/Mini ' + n);
       }
-      assert(t.planFloor(40, base.g.waves).boss === 'aeryx', 'Aeryx im Donnersaal');
+      assert(t.planFloor(40, base.g.waves).boss === 'voltharr' && t.planFloor(30, base.g.waves).boss === 'torgrund', 'eigene Bosse Ebene 30/40 (T4 A2)');
     });
 
     // ----- Ablauf im Spiel -----
@@ -807,10 +807,51 @@
         rows.push(id.replace('pyr.', '') + ' ' + need.toFixed(0) + '/' + can.toFixed(0));
       };
       const zone = (id, z) => check(id + '.zone', z.radius + body, z.warn);
+      // Manöver → Boss (für Körperradius und Takt), aus Phasen und Ketten
+      const owner = {};
+      for (const bid of Object.keys(B.defs)) {
+        for (const ph of B.defs[bid].phases) {
+          for (const [mid] of ph.moves) owner[mid] = bid;
+          for (const [cid] of ph.chains) for (const s of B.chains[cid].steps) owner[s.m] = bid;
+          if (ph.pattern) owner[ph.pattern.id] = bid;
+        }
+      }
+      // T4 A2: Takt – alle Warnzeiten eines Takt-Bosses sind Vielfache der Periode
+      const onBeat = (id, v) => { const d = B.defs[owner[id]], P = d && d.beat && d.beat.period; if (!P || v === undefined) return; const q = v / P; assert(Math.abs(q - Math.round(q)) < 1e-6, id + ': ' + v + ' s ist kein Vielfaches des Takts ' + P + ' s'); };
       for (const id of Object.keys(B.maneuvers)) {
         for (let ph = 1; ph <= 3; ph++) {
           const m = Object.assign({}, B.maneuvers[id], (B.maneuvers[id].byPhase || {})[ph] || {});
+          const bossR = owner[id] ? G.enemies[B.defs[owner[id]].enemy].radius : 70;
+          for (const k of ['windup', 'freeze', 'stagger']) onBeat(id, m[k]);
+          if (m.zone) onBeat(id, m.zone.warn);
+          if (m.kind === 'pattern') { onBeat(id, G.mapPatterns[m.pattern].windup); onBeat(id, G.mapPatterns[m.pattern].second); }
           switch (m.kind) {
+            case 'salvo': check(id, m.r + body, m.windup); break;
+            case 'stomp': check(id, m.r - (bossR + 16) + body, m.windup); break; // Spieler steht mindestens am Körper des Bosses
+            case 'throw': check(id, m.r + body, m.windup); break;
+            case 'rift': check(id, m.width / 2 + body, m.windup); assert(m.windup >= B.rules.terrain.minWarn, id + ': Gelände-Warnung < ' + B.rules.terrain.minWarn); break;
+            case 'boomerang': check(id, m.width / 2 + body, m.windup); break;
+            case 'swing': check(id, m.band / 2 + body, m.windup); break;
+            case 'zones': zone(id, m.zone); break;
+            case 'quake': { // Ring 1: vom Ort zum nächsten Korridor, bevor das Band ankommt; Ring 2 (bis reach): Korridor zu Korridor in delay s
+              const L = m.lanes, half = L.half * Math.PI / 180, sep = Math.PI / L.count, r0 = bossR + m.band / 2;
+              let worst = 0, worst2 = 0;
+              for (let d = bossR + 16; d <= 1500; d += 10) {
+                const arrive = m.windup + Math.max(0, d - r0 - m.band / 2 - body) / m.speed;
+                const lat = Math.max(0, Math.min(d * Math.sin(Math.max(0, sep - half)), d * Math.sin(sep) - (L.width / 2 - body))) + body;
+                const can = F.speed * (arrive - F.react);
+                worst = Math.max(worst, lat - can);
+                if (m.second && d <= m.second.reach + m.band / 2 + body) { // nächster Korridor des 2. Rings (rotate versetzt), Weg zwischen den Keilkanten
+                  const gapA = Math.max(0, m.second.rotate * Math.PI / 180 - 2 * half);
+                  const lat2 = Math.min(2 * d * Math.sin(gapA / 2), Math.max(0, d * Math.sin(m.second.rotate * Math.PI / 180) - L.width)) + 2 * body;
+                  worst2 = Math.max(worst2, lat2 - F.speed * (m.second.delay - F.react));
+                }
+              }
+              assert(worst <= 0, id + ': Ring 1 – Korridor ' + worst.toFixed(0) + ' px zu weit');
+              assert(worst2 <= 0, id + ': Ring 2 – Korridor ' + worst2.toFixed(0) + ' px zu weit');
+              rows.push(id.replace(/^\w+\./, '') + ' Ring ok');
+              break;
+            }
             case 'fan': check(id, m.width / 2 + body, m.windup); break;
             case 'charge': check(id, m.width / 2 + body, m.windup); if (m.trail) zone(id, m.trail); break;
             case 'melt': check(id, m.r + body, m.windup); break;
@@ -942,6 +983,164 @@
         assert(g.enemySystem.allies.hitMult === 1, 'Diener-Faktor nach dem Kampf nicht zurück');
         return `Erreichbarkeit ${checks}× geprüft, Zustände ${[...seen].sort().join('')}, max. Warnungen ${maxW}/${R.caps.warns}, Zonen ${maxZ}/${R.caps.zones}, kürzeste Warnung ${minWarn.toFixed(1)} s / Zone ${minZone.toFixed(1)} s, Lavaflut längster Weg ${worst.toFixed(0)} von ${can.toFixed(0)} px`;
       } finally { a.quit(true); }
+    });
+
+    // T4 A2: gemeinsamer Kampf-Ablauf für Torgrund (Ebene 30) und Voltharr (Ebene 40): 150 s mit erzwungenen Phasen, Erreichbarkeit nach
+    // jeder Geländeänderung, Obergrenzen, kürzeste Warnung, Auswurf ≤ 100 px; danach Rastertest des Wechsel-Musters (zwei Stufen, 8 Nachbarn).
+    async function ownBossFight(floor, id, perFrame) {
+      const a = await boot(1);
+      const g = a.g, GG = a.G, O = GG.obstacles, K = GG.bossKit, R = GG.bossData.rules;
+      g.loop.setPaused(true, 'test');
+      refill(g);
+      g.progression.level = Math.max(g.progression.level, 60);
+      assert(await g.startTowerRun(), 'kein Start');
+      while (g.waves.floor < floor) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
+      g.waves.countdown = 0;
+      for (let i = 0; i < 5; i++) g.loop.update(1 / 60);
+      const e = g.enemySystem.featured;
+      assert(e && e.def.id === id && e.bk, id + ' nicht auf Ebene ' + floor + ': ' + (e && e.def.id));
+      const W = g.world.width, H = g.world.height, cs = 32;
+      let minWarn = 99, minZone = 99, maxW = 0, maxZ = 0, ver = -1, cut = 0, checks = 0, cutAt = '', offBeat = 0, starts = 0;
+      const warn0 = K.warn.bind(K);
+      K.warn = (shape, x, y, dur, style) => { if (style !== 1 && shape !== 4) minWarn = Math.min(minWarn, dur); return warn0(shape, x, y, dur, style); };
+      const Z = g.enemySystem.zones, add0 = Z.add.bind(Z);
+      Z.add = function (tpl, ...rest) { if (rest[5] === e.serial) minZone = Math.min(minZone, tpl.warn); return add0(tpl, ...rest); };
+      const start0 = K._start.bind(K);
+      K._start = (en, mid, ...rest) => { starts++; if (en.bk.def.beat && !en.bk.tick) offBeat++; return start0(en, mid, ...rest); };
+      const reachCheck = () => {
+        O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+        const cols = O._rCols, rows = O._rRows;
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          if (O._rGrid[r * cols + c] === 2) continue;
+          if (!O.overlaps((c + 0.5) * cs, (r + 0.5) * cs, 12) && !O.reachHas((c + 0.5) * cs, (r + 0.5) * cs)) { cut++; if (!cutAt) cutAt = Math.round((c + 0.5) * cs - W / 2) + ',' + Math.round((r + 0.5) * cs - H / 2); }
+        }
+        checks++;
+      };
+      for (let i = 0; i < 150 * 60; i++) {
+        const t = i / 60;
+        if (i === 50 * 60) e.hp = e.maxHp * 0.55;
+        if (i === 100 * 60) e.hp = e.maxHp * 0.2;
+        const tx = W / 2 + Math.sin(t * 0.5) * 600, ty = H / 2 + Math.sin(t) * 500, dx = tx - g.player.x, dy = ty - g.player.y, d = Math.hypot(dx, dy) || 1, sp = g.player.getMoveSpeed() / 60;
+        g.player.x += dx / d * Math.min(d, sp); g.player.y += dy / d * Math.min(d, sp); O.resolve(g.player);
+        g.player.maxHp = 1e9; g.player.hp = 1e9; e.hp = Math.max(e.hp, e.maxHp * 0.05);
+        g.loop.update(1 / 60);
+        if (perFrame) perFrame(e, i, K, g);
+        maxW = Math.max(maxW, K.nWarn); maxZ = Math.max(maxZ, Z.active.length);
+        if (O.version !== ver) { ver = O.version; reachCheck(); }
+      }
+      K.warn = warn0; Z.add = add0; K._start = start0;
+      assert(cut === 0, cut + ' freie Felder abgeschnitten, zuerst ' + cutAt);
+      assert(maxW <= R.caps.warns && maxZ <= R.caps.zones, 'Obergrenzen: Warnungen ' + maxW + ', Zonen ' + maxZ);
+      assert(minWarn >= 1 && minZone >= 1, 'Warnung zu kurz: Boss ' + minWarn + ' s, Zone ' + minZone + ' s');
+      assert(e.bk.phase === 2, 'Phase 3 nicht erreicht');
+      assert(K.stats.ejectMax <= 100, 'Auswurf ' + K.stats.ejectMax.toFixed(0) + ' px > 100');
+      return { a, g, GG, O, K, R, e, W, H, cs, note: `Erreichbarkeit ${checks}× geprüft, max. Warnungen ${maxW}/${R.caps.warns}, Zonen ${maxZ}/${R.caps.zones}, kürzeste Warnung ${minWarn.toFixed(1)} s / Zone ${minZone === 99 ? '–' : minZone.toFixed(1) + ' s'}, Auswurf max. ${K.stats.ejectMax.toFixed(0)} px`, offBeat, starts };
+    }
+
+    // Wechsel-Muster im Raster: Stufe 1 = von jedem erreichbaren Feld zu einem Feld außerhalb von A, von dem aus man B rechtzeitig verlässt
+    function altGrid(f, mid) {
+      const { g, O, K, R, e, cs } = f;
+      const hz = g.enemySystem.hazards;
+      for (let i = 0; i < 900 && hz.patternBusy(); i++) g.loop.update(1 / 60);
+      K._start(e, mid, g.enemySystem, g.player);
+      const pt = hz.patterns.active[0];
+      assert(pt && pt.data.kind === 'alternate', mid + ': Muster startet nicht');
+      O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+      const cols = O._rCols, rows = O._rRows, n = cols * rows;
+      const bfs = (seed) => {
+        const dist = new Float32Array(n).fill(1e9), q = [];
+        for (let id = 0; id < n; id++) if (O._rGrid[id] === 2 && seed(id)) { dist[id] = 0; q.push(id); }
+        for (let h = 0; h < q.length; h++) {
+          const id = q[h], c = id % cols, r = (id - c) / cols;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const nc = c + dc, nr = r + dr;
+            if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+            const nid = nr * cols + nc;
+            if (O._rGrid[nid] !== 2) continue;
+            const nd = dist[id] + cs * (dr && dc ? Math.SQRT2 : 1);
+            if (nd < dist[nid] - 0.01) { dist[nid] = nd; q.push(nid); }
+          }
+        }
+        return dist;
+      };
+      const X = (id) => (id % cols + 0.5) * cs, Y = (id) => (Math.floor(id / cols) + 0.5) * cs;
+      const d = pt.data, F = R.fair;
+      const canA = F.speed * (d.windup - F.react), canB = F.speed * (d.second - F.react);
+      const toB = bfs((id) => !hz.altIn(pt, X(id), Y(id), 12, 1)); // Weg zu „sicher vor B“
+      const good = bfs((id) => !hz.altIn(pt, X(id), Y(id), 12, 0) && toB[id] <= canB); // sicher vor A und B rechtzeitig verlassbar
+      let worst = 0, wid = -1;
+      for (let id = 0; id < n; id++) if (O._rGrid[id] === 2 && good[id] > worst) { worst = good[id]; wid = id; }
+      const where = wid >= 0 ? Math.round(X(wid) - pt.x) + ',' + Math.round(Y(wid) - pt.y) : '–';
+      assert(worst <= canA, mid + ': längster Weg ' + worst.toFixed(0) + ' px > ' + canA.toFixed(0) + ' px bei ' + where);
+      for (let i = 0; i < 600 && hz.patternBusy(); i++) g.loop.update(1 / 60);
+      return `${mid} Raster ${worst.toFixed(0)}/${canA.toFixed(0)} px (2. Schlag ${canB.toFixed(0)} px)`;
+    }
+
+    await test('Torgrund (Ebene 30, Spiel): Panzer −70 %/Fenster, Erdspalt → Abgrund + Sockel verschluckt, Rollbahnen frei, Doppelbeben-Raster ≤ 95 px/s, Erreichbarkeit', async () => {
+      let armorOk = 0, armorBad = '', winSeen = 0, winBad = '';
+      let f;
+      try {
+        f = await ownBossFight(30, 'torgrund', (e, i, K, g) => {
+          const bk = e.bk;
+          if (bk.mode === 'intro' || bk.air || bk.mode === 'stun') return;
+          if (bk.winT > 0) { winSeen++; if (Math.abs(e.takenMult - (bk.ph.taken || 1)) > 1e-9 && !winBad) winBad = e.takenMult.toFixed(2); }
+          else if (Math.abs(e.takenMult - 0.3 * (bk.ph.taken || 1)) < 1e-9) armorOk++; else if (!armorBad) armorBad = e.takenMult.toFixed(2);
+          if (i % 300 === 0 && bk.phase === 2 && bk.mode === 'walk' && bk.riftState.some((s) => s === 0)) K._start(e, 'tor.erdspalt', g.enemySystem, g.player); // Erdspalt gezielt (Wahl ist Zufall)
+        });
+        const { g, O, K, e, W, H } = f;
+        assert(!armorBad && armorOk > 600, 'Panzer nicht ×0,3: ' + armorBad + ' (' + armorOk + ' Bilder)');
+        assert(!winBad && winSeen > 60 && K.stats.windows >= 2, 'Fenster: ' + K.stats.windows + '×, Faktor ' + winBad);
+        // Erdspalt: Risse offen → Abgrund, verschluckte Sockel weg
+        const open = e.bk.rifts.filter((r, k) => e.bk.riftState[k] === 2);
+        assert(open.length >= 2, 'Erdspalt: nur ' + open.length + ' Risse offen');
+        for (const r of open) {
+          assert(O.indexOf(r.id) >= 0 && O.def[O.indexOf(r.id)].kind === 'chasm', r.id + ' ist kein Abgrund');
+          if (r.cmd.socket) assert(O.indexOf(r.cmd.socket.cmd.target) < 0, r.cmd.socket.cmd.target + ' nicht verschluckt');
+        }
+        // Rollbahnen und Mittelbrücke frei (keine Hindernisse, keine Felsen)
+        let blocked = '';
+        for (let k = 0; k < O.count; k++) {
+          if (!O.alive[k] || (O.def[k].cover && O.def[k].kind !== 'rock')) continue; // Steinsäulen der Erdwächter zählen nicht (nicht vom Boss)
+          const x = O.cx[k] - W / 2, y = O.cy[k] - H / 2, hx = O.a[k], hy = O.def[k].shape === 'circle' ? O.a[k] : O.b[k];
+          const lim = O.def[k].kind === 'chasm' ? 170 : 176; // Risse enden an der Mittelbrücke (|y| = 170)
+          if (Math.abs(y) - hy < lim - 0.5 || Math.abs(x) - hx < 256) blocked = blocked || ((O.def[k].id || O.def[k].kind) + '@' + Math.round(x) + ',' + Math.round(y));
+        }
+        assert(!blocked, 'Rollbahn blockiert: ' + blocked);
+        const pat = altGrid(f, 'tor.doppelbeben');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Panzer ${armorOk} Bilder ×0,3, Fenster ${K.stats.windows}×, Risse offen ${open.length}, ${pat}`;
+      } finally { if (f) f.a.quit(true); }
+    });
+
+    await test('Voltharr (Ebene 40, Spiel): Manöver nur auf dem Takt, ≤ 2 Spulen zerstört, Mitte r 520 frei, Flug ×0,5, Gewitterrad-Raster ≤ 95 px/s, Erreichbarkeit', async () => {
+      let airOk = 0, airBad = '';
+      let f;
+      try {
+        f = await ownBossFight(40, 'voltharr', (e, i, K, g) => {
+          const bk = e.bk;
+          if (bk.air && bk.mode === 'man' && bk.winT <= 0) { if (Math.abs(e.takenMult - 0.5 * (bk.ph.taken || 1)) < 1e-9) airOk++; else if (!airBad) airBad = e.takenMult.toFixed(2); }
+          if (bk.phase === 2 && bk.mode === 'walk' && bk.tick && bk.burned < 2) K._start(e, 'vol.ueberladung', g.enemySystem, g.player); // Überladung gezielt (zerstört Spulen)
+        });
+        const { g, O, e, W, H } = f;
+        assert(f.offBeat === 0 && f.starts > 20, f.offBeat + ' von ' + f.starts + ' Manövern nicht auf dem Takt');
+        assert(!airBad && airOk > 30, 'Flug nicht ×0,5: ' + airBad + ' (' + airOk + ' Bilder)');
+        const burned = e.bk.coils.filter((c) => !c.alive).length;
+        assert(burned >= 1 && burned <= e.bk.def.burnMax, 'Spulen zerstört: ' + burned);
+        for (const c of e.bk.coils) assert(c.alive === (O.indexOf(c.id) >= 0), c.id + ': Zustand und Raum passen nicht');
+        let inner = '';
+        for (let k = 0; k < O.count; k++) {
+          if (!O.alive[k]) continue;
+          const dd = Math.hypot(O.cx[k] - W / 2, O.cy[k] - H / 2) - (O.def[k].shape === 'circle' ? O.a[k] : Math.hypot(O.a[k], O.b[k]));
+          if (dd < 520 - 0.5) inner = inner || ((O.def[k].id || O.def[k].kind) + ' ' + dd.toFixed(0));
+        }
+        assert(!inner, 'Mitte r 520 nicht frei: ' + inner);
+        const pat = altGrid(f, 'vol.gewitterrad');
+        e.bk.phase = 2; e.bk.ph = e.bk.def.phases[2];
+        const pat3 = altGrid(f, 'vol.gewitterrad');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Manöver ${f.starts} alle auf dem Takt, Flug ${airOk} Bilder ×0,5, Spulen zerstört ${burned}, ${pat}; Phase 3 ${pat3}`;
+      } finally { if (f) f.a.quit(true); }
     });
 
     // 0c (Nutzer 18.12.2026): gestutztes Mittel – die 3 langsamsten von 60 Bildern zählen nicht (Aussetzer des Messbrowsers), Grenze bleibt 12 ms

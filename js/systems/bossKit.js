@@ -17,6 +17,14 @@
 //                     Schaden (nie unverwundbar), keine Kollision mit Hindernissen, Landung immer frei (obstacles.freeSpot).
 // B5 Rammen           Manöver charge mit ram: Prall an einem Block (Kennung ram.tag…) → Betäubung ram.stun s, Schaden × ram.taken.
 // Kartenweite Muster  Manöver pattern → worldHazards.mapPattern (js/data/mapPatterns.js) mit Sicherheitsflächen aus den Andockpunkten.
+// T4 A2 (Torgrund, Voltharr), ebenfalls je einmal und datengetrieben:
+// Fenster             def.armor { taken } = Panzer (Faktor auf erlittenen Schaden für ALLE Quellen); Manöverfeld window { dur, mult }
+//                     öffnet nach dem Manöver ein Fenster (Panzer aus bzw. Schaden × mult) – Zustand bk.winT/winMax, kein Teilziel.
+// Takt                def.beat { period }: Zähler bk.beatN/beatT; neue Manöver beginnen nur auf einem Taktschlag (bk.tick), die
+//                     Warnzeiten sind Vielfache (Test). Für Anzeige (Bodenring, Spulen) und spätere Bosse.
+// Ringwelle           Manöver quake: Ringband (Warnform W_RING mit Korridoren) läuft nach außen; zweiter Ring versetzt (second).
+// Salve / Stampfer    salvo (Kreise um das Ziel oder an Skript-Stellen, gestaffelt, optional Deckungsfelsen), stomp (Kreis um den Boss).
+// Flug                def.airTaken überschreibt rules.air.taken; leap mit Skript-Haken leapTarget (fester Landepunkt, z. B. Spule).
 //
 // Verbündete: Schaden an ihnen × rules.ally.hitMult (summons.hitMult, nur solange ein Skript-Boss lebt); dangerAt() lässt sie Warnflächen
 // meiden (allyAI). Fairness-Daten für Tests: maneuverFor(), WARN-Formen. Keine Allokation im Takt (Warnungen/Befehle in festen Vorräten).
@@ -27,7 +35,10 @@
   const DEG = Math.PI / 180;
   const MAXW = 40;   // eigene Warnungen (Obergrenze rules.caps.warns ≤ MAXW)
   const MAXT = 12;   // laufende Gelände-Befehle
-  const W_CIRCLE = 0, W_RECT = 1, W_SECTOR = 2, W_CHEV = 3;      // Formen
+  const W_CIRCLE = 0, W_RECT = 1, W_SECTOR = 2, W_CHEV = 3, W_RING = 4; // Formen (Ring: Band um r mit Korridoren, T4 A2)
+  const MAXR = 4;    // laufende Ringwellen (quake)
+  // Steht b (Spieler/Verbündeter) in der Wirkform d (Reichweite rr)? – ohne Closure je Geländebefehl
+  function inReach(b, d, rr) { const dx = b.x - d.x, dy = b.y - d.y, q = rr + b.radius; return dx * dx + dy * dy <= q * q; }
   const S_NORMAL = 0, S_FOLLOW = 1, S_FROZEN = 2;                 // Stil (Landeschatten folgt / gefroren)
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -48,7 +59,10 @@
       this.boss = null;
       this.sys = null;
       this.warns = [];
-      for (let i = 0; i < MAXW; i++) this.warns.push({ on: false, shape: 0, style: 0, x: 0, y: 0, r: 0, ang: 0, len: 0, hw: 0, half: 0, t: 0, dur: 1, tag: 0 });
+      for (let i = 0; i < MAXW; i++) this.warns.push({ on: false, shape: 0, style: 0, x: 0, y: 0, r: 0, ang: 0, len: 0, hw: 0, half: 0, lw: 0, t: 0, dur: 1, tag: 0 });
+      this.rings = []; // Ringwellen (quake): Warnform W_RING wächst nach dem Start nach außen, trifft jeden einmal
+      for (let i = 0; i < MAXR; i++) this.rings.push({ on: false, t: 0, delay: 0, r0: 0, speed: 0, reach: 0, dmg: 0, w: null, hitP: false, id: 0, man: null });
+      this.ringSerial = 0;
       this.nWarn = 0;
       this.cmds = [];
       for (let i = 0; i < MAXT; i++) this.cmds.push({ on: false, c: null, t: 0, warn: 0, w: null, queued: false, x: 0, y: 0 });
@@ -58,7 +72,7 @@
       this._out = { x: 0, y: 0 };
       this._flag = [];
       this._old = null; // Umwandeln: altes Hindernis für den Rückfall
-      this.stats = { terrain: 0, ejects: 0, refused: 0, maxWarns: 0, maxZones: 0, intros: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
+      this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
       this.byManeuver = null; // optional (Bot): Treffer je Manöver zählen { id: Schaden }
     }
 
@@ -72,6 +86,7 @@
       this.boss = e;
       this.sys = sys;
       this._clearWarns();
+      this._clearRings();
       this._clearCmds();
       const mans = [];
       for (let p = 1; p <= 3; p++) { // Manöver je Phase (1–3) mit byPhase zusammengesetzt (Ereignis)
@@ -84,6 +99,8 @@
         man: null, chain: null, step: 0, last: null, pause: 1.2,
         air: false, z: 0, stunT: 0, stunMax: 0, stunTaken: 1, markFlash: 0, introT: 0, camOn: false,
         patT: Infinity, glow: 0, strafe: 1, strafeT: 2,
+        winT: 0, winMax: 0, winMult: 1,      // Fenster (Panzer aus / Schaden × winMult), T4 A2
+        beatT: 0, beatN: 0, tick: false,     // Takt (def.beat), T4 A2
         // Manöver-Zustand (wiederverwendet, keine Allokation je Manöver)
         st: { t: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false },
       };
@@ -104,6 +121,7 @@
       if (e.bk.camOn) this._camera(e, false);
       this.boss = null;
       this._clearWarns();
+      this._clearRings();
       this._clearCmds();
       if (this.sys && this.sys.allies) this.sys.allies.hitMult = 1;
       this.sys = null;
@@ -132,7 +150,16 @@
       const S = G.bossScripts[bk.def.script];
       if (S && S.update) S.update(e, dt, this, sys);
       this._updateWarns(dt);
+      this._updateRings(dt, sys);
       this._updateCmds(dt, e, sys);
+      if (bk.winT > 0) bk.winT -= dt;
+      const B = bk.def.beat;
+      bk.tick = false;
+      if (B) { // Takt: Schlag, sobald beatT die Periode erreicht (Manöver beginnen nur auf einem Schlag)
+        bk.beatT += dt;
+        if (bk.beatT >= B.period) { bk.beatT -= B.period; bk.beatN++; bk.tick = true; }
+      }
+      const onBeat = !B || bk.tick;
       if (bk.ph.pattern && bk.mode !== 'intro') bk.patT -= dt;
       if (e.stunTime > 0) e.stunTime -= dt; // Betäubung durch Fähigkeiten: nur im Laufen wirksam (unten)
       bk.glow = 0;
@@ -150,12 +177,12 @@
           }
           break;
         case 'gap': // Kombo-Takt: Wirkungsende → nächste Warnung
-          if (bk.t >= bk.dur) this._next(e, sys, p);
+          if (bk.t >= bk.dur && onBeat) this._next(e, sys, p);
           break;
         case 'walk':
           if (e.stunTime <= 0) this._walk(e, dt, p, sys);
           bk.pause -= dt;
-          if (bk.pause <= 0 && e.stunTime <= 0) this._next(e, sys, p);
+          if (bk.pause <= 0 && e.stunTime <= 0 && onBeat) this._next(e, sys, p);
           break;
         case 'man': {
           const H = HANDLERS[bk.man.kind] || (S && S.handlers && S.handlers[bk.man.kind]);
@@ -163,8 +190,9 @@
           break;
         }
       }
-      // Schadensfaktor: Luft × Betäubung × Phase; unverwundbar nur im Auftritt
-      e.takenMult = (bk.air ? R.air.taken : 1) * (bk.mode === 'stun' ? bk.stunTaken : 1) * (bk.ph.taken || 1);
+      // Schadensfaktor: Luft × Betäubung × Phase × Panzer/Fenster; unverwundbar nur im Auftritt
+      const armor = bk.winT > 0 ? bk.winMult : bk.def.armor ? bk.def.armor.taken : 1;
+      e.takenMult = (bk.air ? (bk.def.airTaken || R.air.taken) : 1) * (bk.mode === 'stun' ? bk.stunTaken : 1) * (bk.ph.taken || 1) * armor;
       if (bk.air || e.state === 'charge') e.knockX = e.knockY = 0;
       e.jumped = bk.air || e.jumped; // in der Luft über Gräben erlaubt (enemySystem._keepOffTrench)
       const W = sys.world;
@@ -180,6 +208,27 @@
       bk.t = 0;
       bk.dur = dur;
       e.state = 'boss';
+    }
+
+    // Fenster (T4 A2): dur s Panzer aus (def.armor) bzw. Schaden × mult; ein neues Fenster verlängert nur, kürzt nie
+    openWindow(e, dur, mult) {
+      const bk = e.bk;
+      if (!(dur > 0)) return;
+      if (dur > bk.winT) { bk.winT = dur; bk.winMax = dur; }
+      bk.winMult = mult || 1;
+      this.stats.windows++;
+    }
+
+    // Liegt (x, y) mit Rand r in einer Freihalte-Fläche des Bosses (def.keep, relativ zur Raummitte)?
+    kept(e, x, y, r, sys) {
+      const K = e.bk.def.keep;
+      if (!K) return false;
+      const cx = sys.world.width / 2, cy = sys.world.height / 2;
+      for (let i = 0; i < K.length; i++) {
+        const q = K[i];
+        if (x + r >= cx + q[0] && x - r <= cx + q[0] + q[2] && y + r >= cy + q[1] && y - r <= cy + q[1] + q[3]) return true;
+      }
+      return false;
     }
 
     // B5: Betäubung mit offenem Schadensfenster
@@ -204,6 +253,7 @@
       }
       this._land(e);
       this._clearWarns();
+      this._clearRings();
       this._cancelCmdWarns();
       if (sys.zones) sys.zones.cancelOwner(e.serial); // Bodenzonen-Warnungen weg, aktive Flächen laufen aus
       if (sys.hazards) sys.hazards.clearOwner(e.serial);
@@ -307,6 +357,7 @@
     _finish(e, sys, p) {
       const bk = e.bk;
       const st = bk.st;
+      if (bk.man && bk.man.window) this.openWindow(e, bk.man.window.dur, bk.man.window.mult);
       this._land(e);
       e.state = 'boss';
       bk.man = null;
@@ -374,7 +425,7 @@
         const w = this.warns[i];
         if (w.on) continue;
         w.on = true; w.shape = shape; w.style = style || S_NORMAL; w.x = x; w.y = y;
-        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.t = 0; w.dur = dur; w.tag = 0;
+        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.lw = 0; w.t = 0; w.dur = dur; w.tag = 0;
         this.nWarn++;
         return w;
       }
@@ -394,6 +445,54 @@
       for (let i = 0; i < MAXW; i++) if (this.warns[i].on) this.warns[i].t += dt;
     }
 
+    // ---------- Ringwellen (quake, T4 A2) ----------
+    // Ring mit Warnform W_RING: delay s steht er als Warnung am Boss (Radius r0), danach läuft er mit speed px/s nach außen bis reach.
+    // Trifft Spieler und Verbündete je einmal (Korridore der Warnform sind sicher).
+    ring(e, x, y, delay, m, ang, reach) {
+      let g = null;
+      for (let i = 0; i < MAXR && !g; i++) if (!this.rings[i].on) g = this.rings[i];
+      if (!g) { this.stats.refused++; return null; }
+      const w = this.warn(W_RING, x, y, delay);
+      if (!w) return null;
+      const L = m.lanes;
+      w.hw = m.band / 2; w.len = L ? L.count : 0; w.lw = L ? L.width / 2 : 0; w.half = L ? L.half * DEG : 0; w.ang = ang;
+      w.r = e.radius + w.hw; w.tag = 7;
+      g.on = true; g.t = 0; g.delay = delay; g.r0 = w.r; g.speed = m.speed; g.reach = reach; g.dmg = this.damage(e, m.damage);
+      g.w = w; g.hitP = false; g.id = ++this.ringSerial; g.man = m.id;
+      return g;
+    }
+
+    _clearRings() {
+      for (let i = 0; i < MAXR; i++) { this.rings[i].on = false; this.rings[i].w = null; }
+    }
+
+    _updateRings(dt, sys) {
+      const edge = G.groundZoneData.zones.hitEdge;
+      for (let i = 0; i < MAXR; i++) {
+        const g = this.rings[i];
+        if (!g.on) continue;
+        g.t += dt;
+        const w = g.w;
+        if (!w || !w.on) { g.on = false; continue; }
+        if (g.t < g.delay) continue;
+        w.r = g.r0 + g.speed * (g.t - g.delay);
+        if (w.r - w.hw > g.reach) { this.drop(w); g.on = false; g.w = null; continue; }
+        const p = sys.player;
+        if (!g.hitP && !p.dead && BossKit.inWarn(w, p.x, p.y, p.radius * edge)) {
+          g.hitP = true;
+          const d = p.takeDamage(g.dmg, null, this.boss);
+          if (this.byManeuver) this.byManeuver[g.man] = (this.byManeuver[g.man] || 0) + (d || g.dmg);
+        }
+        if (sys.allies) {
+          const l = sys.allies.active;
+          for (let j = l.length - 1; j >= 0; j--) {
+            const a = l[j];
+            if (a.ringHit !== g.id && BossKit.inWarn(w, a.x, a.y, a.radius * edge)) { a.ringHit = g.id; sys.allies.damageAlly(a, g.dmg, null); }
+          }
+        }
+      }
+    }
+
     // Liegt (x, y, r) in einer Warnfläche dieser Form?
     static inWarn(w, x, y, r) {
       const dx = x - w.x, dy = y - w.y;
@@ -403,6 +502,20 @@
           const c = Math.cos(w.ang), s = Math.sin(w.ang);
           const u = dx * c + dy * s, v = -dx * s + dy * c;
           return u >= -r && u <= w.len + r && Math.abs(v) <= w.hw + r;
+        }
+        case W_RING: { // Band |d − r| ≤ hw; Korridore (Streifen lw ∪ Keil half um len Achsen ab ang) sind sicher
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (Math.abs(d - w.r) > w.hw + r) return false;
+          for (let k = 0; k < w.len; k++) {
+            const a = w.ang + (k * TAU) / w.len;
+            const c = Math.cos(a), s = Math.sin(a);
+            const along = dx * c + dy * s;
+            if (along <= 0) continue;
+            const perp = Math.abs(-dx * s + dy * c);
+            if (perp <= w.lw - r) return false;
+            if (d > r && Math.atan2(perp, along) <= w.half - Math.asin(Math.min(1, r / d))) return false;
+          }
+          return true;
         }
         case W_SECTOR: {
           const d2 = dx * dx + dy * dy;
@@ -504,10 +617,18 @@
       slot.warn = c.warn > 0 ? Math.max(R.minWarn, c.warn) : 0;
       if (slot.warn > 0) { // Warnform größer als die Wirkform
         const d = c.to ? this.defFor(c.to) : null;
-        const eff = d ? BossKit.reach(d) : 0;
-        const w = this.warn(W_CIRCLE, c.x, c.y, slot.warn);
-        if (w) w.r = Math.max(c.warnR || 0, eff * R.warnGrow + 4);
-        slot.w = w;
+        if (c.warnPad !== undefined && d && d.shape === 'rect') { // Streifen (T4 A2, z. B. Erdspalt): Rechteck + warnPad px je Seite, Achse längs
+          const vert = d.h >= d.w;
+          const len = (vert ? d.h : d.w) * R.warnGrow + 8, hw = (vert ? d.w : d.h) / 2 + c.warnPad;
+          const w = this.warn(W_RECT, d.x - (vert ? 0 : len / 2), d.y - (vert ? len / 2 : 0), slot.warn);
+          if (w) { w.ang = vert ? Math.PI / 2 : 0; w.len = len; w.hw = hw; w.tag = 8; }
+          slot.w = w;
+        } else {
+          const eff = d ? BossKit.reach(d) : 0;
+          const w = this.warn(W_CIRCLE, c.x, c.y, slot.warn);
+          if (w) w.r = Math.max(c.warnR || 0, eff * R.warnGrow + 4);
+          slot.w = w;
+        }
       }
       return slot.w || true; // Warnform (für Abstandsregeln der Kombos) oder true
     }
@@ -568,9 +689,8 @@
           flag.length = 0;
           const rr = BossKit.reach(d);
           const p = sys.player;
-          const near = (b) => (b.x - d.x) * (b.x - d.x) + (b.y - d.y) * (b.y - d.y) <= (rr + b.radius) * (rr + b.radius);
-          if (!p.dead && near(p)) flag.push(p, p.x, p.y);
-          if (sys.allies) for (const s of sys.allies.active) if (near(s)) flag.push(s, s.x, s.y);
+          if (!p.dead && inReach(p, d, rr)) flag.push(p, p.x, p.y);
+          if (sys.allies) { const A = sys.allies.active; for (let i = 0; i < A.length; i++) { const s = A[i]; if (inReach(s, d, rr)) flag.push(s, s.x, s.y); } }
           if (O.add(d) < 0) { if (this._old) O.add(this._old); this._old = null; return; }
           if (flag.length && c.eject !== false) this._eject(flag, c, sys);
         }
@@ -591,6 +711,8 @@
         const inside = O.overlaps(b.x, b.y, b.radius) || !O.reachHas(b.x, b.y);
         const moved = (b.x - ox) * (b.x - ox) + (b.y - oy) * (b.y - oy) > 1;
         if ((inside || moved) && O.reachNearest(ox, oy, b.radius, ox, oy, 0, 0, false, 0, out)) {
+          const moved2 = Math.sqrt((out.x - ox) * (out.x - ox) + (out.y - oy) * (out.y - oy));
+          if (moved2 > this.stats.ejectMax) this.stats.ejectMax = moved2;
           b.x = b.prevX = out.x;
           b.y = b.prevY = out.y;
           if (b.pushX !== undefined) b.pushX = b.pushY = 0;
@@ -646,6 +768,9 @@
           case W_RECT:
             kit.warnRect(ctx, w.x, w.y, w.ang, w.len, w.hw, k, time, dense);
             break;
+          case W_RING:
+            this._renderRing(ctx, w, k, time, dense);
+            break;
           case W_SECTOR:
             kit.warnCone(ctx, w.x, w.y, w.ang, w.half, w.r, k, time, dense);
             break;
@@ -671,6 +796,58 @@
       }
     }
   }
+  // Ringband (W_RING): Bandstücke zwischen den Korridoren in der Warnform, Korridore „sicher“ (#5ee08a, art-director T4 A2)
+  BossKit.prototype._ringPath = function (ctx, w, grow) {
+    const ro = w.r + w.hw - grow, ri = Math.max(1, w.r - w.hw + grow);
+    ctx.beginPath();
+    if (!w.len) { ctx.arc(w.x, w.y, ro, 0, TAU); ctx.moveTo(w.x + ri, w.y); ctx.arc(w.x, w.y, ri, 0, TAU, true); return; }
+    const gap = Math.max(w.half, Math.asin(Math.min(1, w.lw / Math.max(1, w.r)))) + grow / Math.max(20, w.r);
+    for (let k = 0; k < w.len; k++) {
+      const a0 = w.ang + (k * TAU) / w.len + gap, a1 = w.ang + ((k + 1) * TAU) / w.len - gap;
+      if (a1 <= a0) continue;
+      ctx.moveTo(w.x + Math.cos(a0) * ro, w.y + Math.sin(a0) * ro);
+      ctx.arc(w.x, w.y, ro, a0, a1);
+      ctx.arc(w.x, w.y, ri, a1, a0, true);
+      ctx.closePath();
+    }
+  };
+  BossKit.prototype._renderRing = function (ctx, w, k, time, dense) {
+    const kit = G.drawKit;
+    const inset = G.artStyle.warn.innerInset;
+    this._ringPath(ctx, w, 0);
+    kit.warnFill(ctx, k, dense, !w.len);
+    kit.warnEdge(ctx, k, dense);
+    this._ringPath(ctx, w, inset);
+    kit.warnInner(ctx, time);
+    if (!w.len) return;
+    // Korridore: grün, heller Rand, Pfeil nach außen
+    const ro = w.r + w.hw, ri = Math.max(1, w.r - w.hw);
+    const gap = Math.max(w.half, Math.asin(Math.min(1, w.lw / Math.max(1, w.r))));
+    ctx.beginPath();
+    for (let j = 0; j < w.len; j++) {
+      const a = w.ang + (j * TAU) / w.len;
+      ctx.moveTo(w.x + Math.cos(a - gap) * ro, w.y + Math.sin(a - gap) * ro);
+      ctx.arc(w.x, w.y, ro, a - gap, a + gap);
+      ctx.arc(w.x, w.y, ri, a + gap, a - gap, true);
+      ctx.closePath();
+    }
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = '#5ee08a';
+    ctx.fill();
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = '#dcffe9';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    for (let j = 0; j < w.len; j++) {
+      const a = w.ang + (j * TAU) / w.len, c = Math.cos(a), s = Math.sin(a);
+      const px = w.x + c * w.r, py = w.y + s * w.r;
+      ctx.moveTo(px - c * 12 - s * 9, py - s * 12 + c * 9); ctx.lineTo(px + c * 6, py + s * 6); ctx.lineTo(px - c * 12 + s * 9, py - s * 12 - c * 9);
+    }
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
   const DASH = [12, 10];
   const NODASH = [];
 
@@ -940,7 +1117,13 @@
     // B4 Landesprung: Schatten folgt dem Ziel (follow s), friert ein (freeze s), Landung mit Druckring; zerstört Blöcke im Radius
     leap: {
       start(e, st, m, kit, sys, p) {
-        const w = kit.warn(W_CIRCLE, p.x, p.y, m.follow + m.freeze, S_FOLLOW);
+        let tx = p.x, ty = p.y;
+        const S = G.bossScripts[e.bk.def.script];
+        if (m.target && S && S.leapTarget) { // fester Landepunkt (T4 A2, z. B. Spule): Skript wählt, false = gerade keiner
+          if (!S.leapTarget(e, m, p, kit._out)) return false;
+          tx = kit._out.x; ty = kit._out.y;
+        }
+        const w = kit.warn(W_CIRCLE, tx, ty, m.follow + m.freeze, m.follow > 0 ? S_FOLLOW : S_FROZEN);
         if (!w) return false;
         w.r = m.r;
         st.w0 = kit.warns.indexOf(w);
@@ -954,9 +1137,10 @@
         const w = kit.warns[st.w0];
         const bk = e.bk;
         if (st.t < m.follow) { // Schatten folgt
-          w.x = p.x; w.y = p.y;
+          if (!m.target) { w.x = p.x; w.y = p.y; }
           bk.z = Math.min(1, st.t / 0.4);
-        } else if (w.style !== S_FROZEN) {
+        } else if (w.style !== S_FROZEN || (m.follow <= 0 && st.stage === 0)) {
+          st.stage = 1;
           w.style = S_FROZEN; // friert ein: ab jetzt durchgezogen + Puls (art-director)
           w.t = 0; w.dur = m.freeze;
           if (sys.audio) sys.audio.play('bossAppear', 0.25);
@@ -976,9 +1160,112 @@
         if (d < m.r + m.push && pl.pushX !== undefined) { pl.pushX += (dx / d) * m.push * 4; pl.pushY += (dy / d) * m.push * 4; }
         const S = G.bossScripts[bk.def.script];
         if (m.breaks && S && S.onImpact) S.onImpact(e, w.x, w.y, m.r, m.breaks, kit, sys);
+        if (S && S.onLand) S.onLand(e, m, w.x, w.y, kit, sys);
         kit.drop(w);
         if (sys.camera) sys.camera.shake(0.6);
         if (sys.particles) sys.particles.burst('dust', w.x, w.y, 18);
+        return true;
+      },
+    },
+
+    // Salve (T4 A2): count Kreise r um das Ziel (erster auf dem Ziel, Abstand minGap, Streuung spread) oder an Skript-Stellen
+    // (at 'script' → S.salvoSpots(e, m, p, SALVO) = Anzahl); stagger s zwischen den Kreisen (jeder mit eigener Warnung windup);
+    // cover { block, life } = nach dem Einschlag Deckungsfelsen (enemySystem.placeCover, nie auf dem Spieler)
+    salvo: {
+      start(e, st, m, kit, sys, p) {
+        const S = G.bossScripts[e.bk.def.script];
+        const P = SALVO;
+        let n = 0;
+        if (m.at === 'script') n = S && S.salvoSpots ? S.salvoSpots(e, m, p, P) : 0;
+        else {
+          const O = O_(), W = sys.world;
+          for (let tries = 0; tries < 60 && n < m.count; tries++) {
+            let x = p.x, y = p.y;
+            if (n > 0) { const a = Math.random() * TAU, d = m.minGap + Math.random() * Math.max(1, m.spread - m.minGap); x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d; }
+            if (x < 60 || y < 60 || x > W.width - 60 || y > W.height - 60) continue;
+            if (n > 0 && O.active && O.overlaps(x, y, 24)) continue;
+            let ok = true;
+            for (let j = 0; j < n && ok; j++) ok = (P[2 * j] - x) ** 2 + (P[2 * j + 1] - y) ** 2 >= m.minGap * m.minGap;
+            if (!ok) continue;
+            P[2 * n] = x; P[2 * n + 1] = y; n++;
+          }
+        }
+        if (!n) return false;
+        st.n = n; st.stage = 0; // stage = angelegte Warnungen
+        e.facing = Math.atan2(p.y - e.y, p.x - e.x);
+        return true;
+      },
+      update(e, st, m, dt, kit, sys) {
+        st.t += dt;
+        const stg = m.stagger || 0;
+        while (st.stage < st.n && st.t >= st.stage * stg) { // Warnung anlegen (nacheinander im Takt)
+          const w = kit.warn(W_CIRCLE, SALVO[2 * st.stage], SALVO[2 * st.stage + 1], m.windup);
+          if (w) { w.r = m.r; w.tag = 5; }
+          SALVO_W[st.stage] = w ? kit.warns.indexOf(w) : -1;
+          st.stage++;
+        }
+        let left = 0;
+        for (let i = 0; i < st.stage; i++) {
+          const k = SALVO_W[i];
+          if (k < 0) continue;
+          if (st.t < i * stg + m.windup) { left++; continue; }
+          const w = kit.warns[k];
+          SALVO_W[i] = -1;
+          if (!w.on) continue;
+          kit.hitWarn(w, kit.damage(e, m.damage), m.id);
+          if (sys.particles) sys.particles.burst('dust', w.x, w.y, 10);
+          if (m.cover && sys.placeCover && !kit.kept(e, w.x, w.y, 44, sys)) sys.placeCover(m.cover.block, w.x, w.y, m.cover.life);
+          kit.drop(w);
+        }
+        if (stg && sys.camera && left === 0 && st.stage === st.n) sys.camera.shake(0.2);
+        return st.stage >= st.n && left === 0;
+      },
+      cancel(e, st) { st.stage = st.n; for (let i = 0; i < 16; i++) SALVO_W[i] = -1; },
+    },
+
+    // Stampfer / Klatsch / Überladung (T4 A2): Kreis r um den Boss (steht still), Einschlag nach windup; breaks = Kennungs-Anfang für
+    // S.onImpact (z. B. Spulen); bk.glow = Aufladung (Zeichnung)
+    stomp: {
+      start(e, st, m, kit) {
+        const w = kit.warn(W_CIRCLE, e.x, e.y, m.windup);
+        if (!w) return false;
+        w.r = m.r; w.tag = 6;
+        st.w0 = kit.warns.indexOf(w);
+        return true;
+      },
+      update(e, st, m, dt, kit, sys) {
+        st.t += dt;
+        e.bk.glow = Math.min(1, st.t / m.windup);
+        if (st.t < m.windup) return false;
+        const w = kit.warns[st.w0];
+        if (w.on) {
+          w.x = e.x; w.y = e.y;
+          kit.hitWarn(w, kit.damage(e, m.damage), m.id);
+          kit.drop(w);
+        }
+        const S = G.bossScripts[e.bk.def.script];
+        if (m.breaks && S && S.onImpact) S.onImpact(e, e.x, e.y, m.r, m.breaks, kit, sys);
+        if (sys.camera) sys.camera.shake(m.r > 300 ? 0.7 : 0.4);
+        if (sys.particles) sys.particles.burst('dust', e.x, e.y, 14);
+        return true;
+      },
+    },
+
+    // Beben (T4 A2): Ringwelle mit Korridoren (lanes) vom Boss; second { delay, rotate, reach } = zweiter Ring, Warnung ab dem Schlag,
+    // Korridore um rotate Grad versetzt, läuft nur bis reach (Fluchtweg gegen 95 px/s, Test). Der Boss ist nach dem Schlag fertig (Fenster).
+    quake: {
+      start(e, st, m, kit, sys, p) {
+        st.ang = Math.atan2(p.y - e.y, p.x - e.x) + Math.PI / m.lanes.count; // Spieler steht zwischen zwei Korridoren
+        if (!kit.ring(e, e.x, e.y, m.windup, m, st.ang, 2600)) return false;
+        return true;
+      },
+      update(e, st, m, dt, kit, sys) {
+        st.t += dt;
+        e.bk.glow = Math.min(1, st.t / m.windup); // Fäuste heben sich
+        if (st.t < m.windup) return false;
+        if (m.second) kit.ring(e, e.x, e.y, m.second.delay, m, st.ang + m.second.rotate * DEG, m.second.reach);
+        if (sys.camera) sys.camera.shake(0.6);
+        if (sys.particles) sys.particles.burst('dust', e.x, e.y, 20);
         return true;
       },
     },
@@ -997,7 +1284,7 @@
         if (m.center) { L[3 * n] = W.width / 2; L[3 * n + 1] = W.height / 2; L[3 * n + 2] = m.center; n++; }
         const pt = H.mapPattern(data, W.width / 2, W.height / 2, e.damage * (e.markDealt || 1), e.serial, L.subarray(0, 3 * n));
         if (!pt) return false;
-        st.len = data.windup + data.duration + (m.calm || 0); // Flut-Ruhe: kein Angriff bis calm s nach der Flut (boss-designer T4 A1)
+        st.len = H._patternEnd(data) + (m.calm || 0); // Flut-Ruhe: kein Angriff bis calm s nach der Flut (boss-designer T4 A1)
         const cb = sys.callbacks;
         if (m.call && cb && cb.onBossCall) cb.onBossCall(e, -1, m.call, 2, 0.2);
         const S = G.bossScripts[e.bk.def.script];
@@ -1013,6 +1300,8 @@
   };
 
   const ERUPT_PTS = new Float32Array(32);
+  const SALVO = new Float32Array(32);   // Salve: Punkte (x, y) – höchstens 16
+  const SALVO_W = new Int16Array(16);   // Salve: Warnung je Punkt (−1 = erledigt)
   // Teppich-Vorlagen je Stück (Warnung staffelt sich, der Boss überfliegt sie nacheinander) – einmal je Manöver angelegt
   const carpetCache = new Map();
   function carpetTpl(i) {
@@ -1032,6 +1321,7 @@
   BossKit.W_RECT = W_RECT;
   BossKit.W_SECTOR = W_SECTOR;
   BossKit.W_CHEV = W_CHEV;
+  BossKit.W_RING = W_RING;
   BossKit.S_FROZEN = S_FROZEN;
   BossKit.HANDLERS = HANDLERS;
   G.BossKit = BossKit;

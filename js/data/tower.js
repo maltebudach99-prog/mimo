@@ -75,11 +75,13 @@
     { id: 'wurzel', get name() { return G.t('tower.zone.wurzel.name'); }, rune: '⌘', color: '#4f6b3a', // Wurzelgewölbe – geliehen bis T3/T4
       roster: [{ id: 'burrowWorm', from: 1 }, { id: 'rootGrabber', from: 2 }, { id: 'stoneSlinger', from: 4 }, { id: 'earthWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'rootGrabber', weight: 3 },
+      boss: { id: 'torgrund', role: 2.4, damage: 1.15 }, // eigener Boss seit T4 A2 (Torgrund, der Erdtitan); Panzer ×0,3 → niedrige Rolle; Bot C: Median 82 s, 17/18
       borrowed: { until: 'T3/T4', arena: 'forest', // Gegner eigen seit T3 Teil 1
         elites: ['deathKnight'], miniboss: 'giantTroll', boss: 'forestSpirit', bossRole: 0.95, bossDamage: 1.0 } },
     { id: 'donner', get name() { return G.t('tower.zone.donner.name'); }, rune: 'ϟ', color: '#3e4a8c', // Donnersaal – geliehen bis T3/T4
       roster: [{ id: 'sparkChain', from: 1 }, { id: 'chainMage', from: 2 }, { id: 'thunderBull', from: 4 }, { id: 'cloudRider', from: 6 }],
       mix: { floors: [8, 9], id: 'thunderBull', weight: 3 },
+      boss: { id: 'voltharr', role: 3.0, damage: 1.3 }, // eigener Boss seit T4 A2 (Voltharr, der Donnergott); Bot C: Median 87 s, 18/18
       borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 1
         elites: ['thunderCloud'], miniboss: 'cycloneWarden', boss: 'aeryx', bossRole: 1.0, bossDamage: 1.0 } },
     { id: 'nacht', get name() { return G.t('tower.zone.nacht.name'); }, rune: '☾', color: '#8fa0c8', // Nachtgewölbe – geliehen bis T3/T4

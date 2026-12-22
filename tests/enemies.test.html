@@ -49,6 +49,8 @@
   <script src="../js/systems/groundZones.js"></script>
   <script src="../js/systems/bossKit.js"></script>
   <script src="../js/systems/bossPyrkarun.js"></script>
+  <script src="../js/systems/bossTorgrund.js"></script>
+  <script src="../js/systems/bossVoltharr.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -755,12 +757,18 @@
       const r = p.radius * G.WorldHazards.HIT_EDGE;
       const notes = [];
       for (const d of PATTERNS) {
-        assert(['field', 'grid', 'rings', 'wall', 'gale', 'islands'].includes(d.kind), `${d.id}: Art ${d.kind}`);
+        assert(['field', 'grid', 'rings', 'wall', 'gale', 'islands', 'alternate'].includes(d.kind), `${d.id}: Art ${d.kind}`);
         assert(d.windup >= 1 && d.damage > 0, `${d.id}: Vorwarnung ${d.windup} s / Schaden`);
         if (d.kind === 'islands') {
           // 0.6 T4 A1: Die sicheren Inseln gibt der Turm-Boss vor; den Fluchtweg über echte Wege prüft tower.test.html „Pyrkarun“
           assert(d.arena > 0 && d.duration > 0 && d.hitEvery > 0, `${d.id}: Inseln brauchen arena, duration, hitEvery`);
           notes.push(`${d.id}: Inseln (Wegprüfung im Turm-Test)`);
+          continue;
+        }
+        if (d.kind === 'alternate') {
+          // 0.6 T4 A2: zwei Schläge im Wechsel (Bänder/Keile); den Fluchtweg im Raster (zwei Stufen, mit Hindernissen) prüft tower.test.html
+          assert(d.second >= 1 && d.count >= 4 && (d.layout === 'bands' ? d.width > 0 : d.center > 0), `${d.id}: Wechsel-Muster unvollständig`);
+          notes.push(`${d.id}: Wechsel (Rasterprüfung im Turm-Test)`);
           continue;
         }
         const way = SLOWEST * (d.windup - 0.25); // 0,25 s Reaktionszeit
@@ -813,6 +821,7 @@
         assert(g.hits === 0, `${d.id}: trifft in der Vorwarnung`);
         for (let t = 0; t < 1; t += DT) { hz.update(DT); p.x = hold.x; p.y = hold.y; }
         assert(g.hits >= 1 && g.outside === 0, `${d.id}: ${g.hits} Treffer, außerhalb hitArea ${g.outside}`);
+        if (d.kind === 'alternate') { assert(g.hits === 1, `${d.id}: ${g.hits} Treffer statt 1 im ersten Schlag`); hz.stop(); notes.push(d.id); continue; }
         if (d.kind === 'islands') {
           // Lava trifft absichtlich alle hitEvery Sekunden; Ausweichen auf die Inseln prüft tower.test.html „Pyrkarun“
           assert(g.hits <= Math.ceil(1 / d.hitEvery) + 1, `${d.id}: ${g.hits} Treffer in 1 s`);

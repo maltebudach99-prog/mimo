@@ -70,7 +70,7 @@
       this.wind = { active: false, time: 0, data: null, heavy: null, dx: 1, dy: 0, angle: 0 };
       this.tornados = new G.Pool(() => ({ x: 0, y: 0, prevX: 0, prevY: 0, dirX: 1, dirY: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 4, TORNADO_CAP);
       this.walls = new G.Pool(() => ({ a: null, b: null, aSerial: 0, bSerial: 0, time: 0, hitTimer: 0, damage: 0, owner: 0, data: null }), 8, 32);
-      this.patterns = new G.Pool(() => ({ data: null, x: 0, y: 0, time: 0, damage: 0, owner: 0, angle: 0, offset: 0, hit: false, hitTimer: 0, safe: new Float32Array(2 * MAX_SAFE), safeR: new Float32Array(MAX_SAFE), safeCount: 0 }), 1, 2);
+      this.patterns = new G.Pool(() => ({ data: null, x: 0, y: 0, time: 0, damage: 0, owner: 0, angle: 0, offset: 0, hit: false, hitTimer: 0, stage: 0, safe: new Float32Array(2 * MAX_SAFE), safeR: new Float32Array(MAX_SAFE), safeCount: 0 }), 1, 2);
       this.pullX = 0; // Sog dieses Ticks (Anteile des Lauftempos), angewandt in update()
       this.pullY = 0;
       this.cfg = null;
@@ -120,6 +120,7 @@
       pt.offset = Math.random();
       pt.hit = false;
       pt.hitTimer = 0;
+      pt.stage = 0;
       pt.safeCount = 0;
       if (data.kind === 'field') this._planSafe(pt);
       else if (data.kind === 'islands') {
@@ -169,6 +170,7 @@
     _patternEnd(d) {
       if (d.kind === 'wall' || d.kind === 'islands') return d.windup + d.duration;
       if (d.kind === 'gale') return d.gust.windup + d.gust.duration;
+      if (d.kind === 'alternate') return d.windup + d.second + PATTERN_LINGER;
       return d.windup + PATTERN_LINGER;
     }
 
@@ -224,9 +226,34 @@
           }
           return true;
         }
+        case 'alternate': // zwei Schläge im Wechsel: vor dem ersten Gruppe A, danach Gruppe B, dann nichts mehr
+          return pt.stage < 2 && this.altIn(pt, x, y, r, pt.stage);
         default:
           return false;
       }
+    }
+
+    // Muster 'alternate' (T4 A2): liegt (x, y, Rand r) in Gruppe g (0 = schlägt zuerst, 1 = danach)? Auch für Tests (Rasterprüfung).
+    altIn(pt, x, y, r, g) {
+      const d = pt.data;
+      const want = (g === 0) === (d.first === 'odd') ? 1 : 0; // Paritaet der Gruppe
+      const dx = x - pt.x, dy = y - pt.y;
+      if (d.layout === 'bands') {
+        const half = (d.count * d.width) / 2;
+        const k1 = Math.max(0, Math.min(d.count - 1, Math.floor((dx - r + half) / d.width)));
+        const k2 = Math.max(0, Math.min(d.count - 1, Math.floor((dx + r + half) / d.width)));
+        for (let k = k1; k <= k2; k++) if (k % 2 === want) return true;
+        return false;
+      }
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= d.center - r || dist > d.arena + WALL_OUTER) return false;
+      const w = TAU / d.count;
+      let a = Math.atan2(dy, dx);
+      if (a < 0) a += TAU;
+      const da = dist > r ? Math.asin(Math.min(1, r / dist)) : Math.PI;
+      const k1 = Math.floor((a - da) / w), k2 = Math.floor((a + da) / w);
+      for (let k = k1; k <= k2; k++) if ((((k % d.count) + d.count) % d.count) % 2 === want) return true;
+      return false;
     }
 
     _hitPattern(pt) {
@@ -249,7 +276,8 @@
       const d = pt.data;
       const p = this.player;
       let n = 0;
-      for (let tries = 0; tries < d.bolts * 4 && n < d.bolts; tries++) {
+      const nb = d.bolts || 12; // Wechsel-Muster ohne eigene Zahl
+      for (let tries = 0; tries < nb * 4 && n < nb; tries++) {
         const a = Math.random() * TAU;
         const dist = 60 + Math.random() * 640;
         const x = p.x + Math.cos(a) * dist;
@@ -271,6 +299,11 @@
         pt.time += dt;
         if (pt.time >= this._patternEnd(d)) {
           this.patterns.releaseAt(i);
+          continue;
+        }
+        if (d.kind === 'alternate') { // erster Schlag nach windup (Gruppe A), zweiter second s später (Gruppe B)
+          if (pt.stage === 0 && pt.time >= d.windup) { this._hitPattern(pt); this._patternBolts(pt); pt.stage = 1; }
+          else if (pt.stage === 1 && pt.time >= d.windup + d.second) { this._hitPattern(pt); this._patternBolts(pt); pt.stage = 2; }
           continue;
         }
         if (d.kind === 'wall' || d.kind === 'islands') {
@@ -886,6 +919,10 @@
           this._renderIslands(ctx, pt, d, u, dense);
           continue;
         }
+        if (d.kind === 'alternate') {
+          this._renderAlternate(ctx, pt, d, dense);
+          continue;
+        }
         const struck = pt.time >= d.windup && d.kind !== 'wall';
         const evenodd = d.kind !== 'grid';
         ctx.save();
@@ -942,6 +979,77 @@
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, d.arena, 0, TAU);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // Pfad der Gruppe g eines Wechsel-Musters (Bänder als Rechtecke, Keile als Ringsektoren ab der sicheren Mitte); grow = nach innen
+    _altPath(ctx, pt, d, g, grow) {
+      const want = (g === 0) === (d.first === 'odd') ? 1 : 0;
+      ctx.beginPath();
+      if (d.layout === 'bands') {
+        const half = (d.count * d.width) / 2, H = d.arena;
+        for (let k = want; k < d.count; k += 2) {
+          const x0 = pt.x - half + k * d.width + grow;
+          ctx.rect(x0, pt.y - H + grow, Math.max(1, d.width - 2 * grow), 2 * H - 2 * grow);
+        }
+        return;
+      }
+      const w = TAU / d.count, R = d.arena - grow, r0 = d.center + grow;
+      for (let k = want; k < d.count; k += 2) {
+        const da = grow / Math.max(40, r0);
+        const a0 = k * w + da, a1 = (k + 1) * w - da;
+        ctx.moveTo(pt.x + Math.cos(a0) * r0, pt.y + Math.sin(a0) * r0);
+        ctx.arc(pt.x, pt.y, R, a0, a1);
+        ctx.arc(pt.x, pt.y, r0, a1, a0, true);
+        ctx.closePath();
+      }
+    }
+
+    // Wechsel-Muster (art-director T4 A2): die schlagende Gruppe in der Warnform, die nächste nur schraffiert; nach jedem Schlag kurz hell
+    _renderAlternate(ctx, pt, d, dense) {
+      const kit = G.drawKit;
+      const inset = G.artStyle.warn.innerInset;
+      if (!this._altHatch) { // Schraffur der zweiten Welle einmal als Muster anlegen (Ereignis, nie je Bild)
+        const c = document.createElement('canvas');
+        c.width = c.height = 20;
+        const g2 = c.getContext('2d');
+        g2.strokeStyle = 'rgba(255, 90, 40, 0.6)';
+        g2.lineWidth = 3;
+        g2.beginPath();
+        g2.moveTo(-5, 25); g2.lineTo(25, -5);
+        g2.moveTo(-15, 15); g2.lineTo(15, -15);
+        g2.moveTo(5, 35); g2.lineTo(35, 5);
+        g2.stroke();
+        this._altHatch = ctx.createPattern(c, 'repeat');
+      }
+      const t1 = d.windup, t2 = d.windup + d.second;
+      for (let g = 0; g < 2; g++) {
+        const start = g === 0 ? 0 : t1, hitAt = g === 0 ? t1 : t2;
+        if (pt.time >= hitAt) { // Nachglühen nach dem Schlag
+          const k = 1 - (pt.time - hitAt) / PATTERN_LINGER;
+          if (k <= 0) continue;
+          ctx.globalAlpha = 0.5 * k;
+          this._altPath(ctx, pt, d, g, 0);
+          ctx.fillStyle = '#ffeca0';
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        } else if (pt.time >= start) { // schlägt als Nächstes: volle Warnform
+          const u = Math.min(1, (pt.time - start) / (hitAt - start));
+          this._altPath(ctx, pt, d, g, 0);
+          kit.warnFill(ctx, u, dense, false);
+          kit.warnEdge(ctx, u, dense);
+          this._altPath(ctx, pt, d, g, inset);
+          kit.warnInner(ctx, this.time);
+        } else { // zweite Welle schon sichtbar, aber nur schraffiert mit dünnem Rand
+          this._altPath(ctx, pt, d, g, 0);
+          ctx.fillStyle = this._altHatch;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#ff823c';
+          ctx.globalAlpha = 0.7;
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
@@ -1036,6 +1144,19 @@
             ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y);
             ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14);
           }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          continue;
+        }
+        if (d.kind === 'alternate' && d.layout === 'wedges' && pt.stage < 2) { // sichere Mitte des Gewitterrads
+          ctx.globalAlpha = 0.28 + 0.1 * pulse;
+          ctx.fillStyle = '#5ee08a';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, d.center, 0, TAU);
+          ctx.fill();
+          ctx.globalAlpha = 0.75 + 0.25 * pulse;
+          ctx.strokeStyle = '#dcffe9';
+          ctx.lineWidth = 2.5;
           ctx.stroke();
           ctx.globalAlpha = 1;
           continue;

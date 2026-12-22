@@ -299,24 +299,374 @@
     }
   }
 
-  // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
-  const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
-  function shape(ctx, r, t, v) {
-    STILL.def = STILL.def || { visual: v };
-    STILL.def.visual = v;
-    STILL.animTime = t;
+
+  // ===================== Torgrund, der Erdtitan (T4 A2, Bauanleitung art-director 22.12.2026) =====================
+  // ~9 Felsbrocken mit dunklen Fugen und 2,5-px-Außenkontur (Fels liegt nah am Boden), heller Innenrand oben, Moos nur innen.
+  // 7 Smaragd-Kristalle: im Panzer dunkel, im Kern-Fenster leuchtend; sie erlöschen je 0,6 s einzeln (Feinanzeige), Hauptanzeige ist der
+  // Bodenring, der mit der Restzeit von 360° auf 0° schrumpft. P2: linke Schulter + 2 Kristalle weg, Säule in der Hand; P3: Fugen glimmen,
+  // Fäuste locker, Kern frei. Felsrolle: Kugel mit Rissen und Moos, Drehung aus der Laufstrecke.
+  const TR = 72;
+  // Brocken: [x, y, r] in Anteilen von TR (Reihenfolge = Zeichenfolge); 3 = linke Schulter (fällt in P2 ab)
+  const T_ROCKS = [[-0.34, 0, 0.44], [0.06, -0.24, 0.36], [0.06, 0.24, 0.36], [0.02, -0.64, 0.3], [0.02, 0.64, 0.3], [0.5, 0, 0.3]];
+  const T_FISTS = [[0.62, -0.86, 0.5], [0.62, 0.86, 0.5]]; // Fäuste (40 px)
+  const T_JIT = [1, 0.86, 0.97, 0.82, 1.04, 0.9, 0.95]; // feste Zacken je Brocken (7 Ecken)
+  // Kristalle: [x, y, Winkel]; Verlust P2: 0 (linke Schulter) + 2; P3: 1, 3, 4 → übrig Brust (5) + Kopf (6)
+  const T_CRYS = [[0.02, -0.64, 0.3], [0.02, 0.64, -0.3], [-0.55, -0.2, 0.6], [-0.62, 0.12, -0.2], [-0.42, 0.32, 0.9], [0.14, 0, 0], [0.5, 0, 0]];
+  const T_LOST = [[], [0, 2], [0, 2, 1, 3, 4]];
+  function rockPath(ctx, x, y, r, seed) {
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU + seed, q = r * T_JIT[(i + seed * 3) % 7 | 0];
+      const px = x + Math.cos(a) * q, py = y + Math.sin(a) * q;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  }
+  function crystal(ctx, x, y, ang, lit, v, flick) {
+    const L = 0.28 * TR, W = 0.12 * TR, c = Math.cos(ang), s = Math.sin(ang);
+    ctx.beginPath();
+    ctx.moveTo(x + c * L * 0.5, y + s * L * 0.5);
+    ctx.lineTo(x - s * W * 0.5, y + c * W * 0.5);
+    ctx.lineTo(x - c * L * 0.5, y - s * L * 0.5);
+    ctx.lineTo(x + s * W * 0.5, y - c * W * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = flick ? '#ffffff' : lit ? v.crystal : v.crystalDark;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = lit ? v.crystalEdge : v.crystalDarkEdge;
+    ctx.stroke();
+  }
+  function drawTorgrund(ctx, e, x, y) {
+    const v = e.def.visual;
+    const bk = e.bk;
+    const t = e.animTime;
+    const phase = bk ? bk.phase : 0;
+    const intro = bk && bk.mode === 'intro';
+    const win = bk && bk.winT > 0 ? bk.winT : 0;
+    const roll = bk && bk.mode === 'man' && bk.man && bk.man.roll;
+    const prep = bk ? bk.glow : 0;
+    // Bodenschatten
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.ellipse(x + 6, y + 16, TR * 1.15, TR * 0.6, 0, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Fenster: Bodenring schrumpft mit der Restzeit (Hauptanzeige)
+    if (win > 0) {
+      const k = win / Math.max(0.1, bk.winMax);
+      ctx.strokeStyle = v.crystalEdge;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.arc(x, y, TR * 1.25, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+      ctx.stroke();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = v.crystal;
+      ctx.beginPath();
+      ctx.arc(x, y, TR * 1.05, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     ctx.save();
-    ctx.scale(r / R, r / R);
-    drawPyrkarun(ctx, STILL, 0, 0);
+    ctx.translate(x, y);
+    ctx.lineJoin = 'round';
+    if (roll) { // Felsrolle: Kugel, Drehung aus der Zeit (Laufgeschwindigkeit / Radius)
+      const rr = TR * 0.8, rot = t * (520 / rr);
+      ctx.rotate(e.facing);
+      ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU);
+      ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.body; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, 0, rr - 2, 0, TAU); ctx.clip();
+      const off = ((rot * rr) % (TAU * rr)) / TAU; // Streifen wandert durch die Kugel
+      ctx.strokeStyle = v.joint; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = -1; i <= 2; i++) { const px = -rr + ((off + i * rr * 0.7) % (rr * 2.1)); ctx.moveTo(px, -rr); ctx.lineTo(px + 10, -rr * 0.2); ctx.lineTo(px - 6, rr * 0.4); ctx.lineTo(px + 4, rr); }
+      ctx.stroke();
+      ctx.fillStyle = v.moss; ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ellipse(ctx, -rr + ((off + rr * 0.4) % (rr * 2)), -rr * 0.3, 12, 8); ellipse(ctx, -rr + ((off + rr * 1.3) % (rr * 2)), rr * 0.35, 10, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+    ctx.rotate(e.facing);
+    const loose = phase >= 2 ? Math.sin(t * 3) * 0.15 * TR : 0;
+    const lift = 1 + 0.2 * prep;
+    const lost = T_LOST[Math.min(2, phase)];
+    // Fäuste (unter dem Rumpf), heben sich vor Beben/Stampfer
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < 2; i++) {
+        const f = T_FISTS[i];
+        const fx = f[0] * TR + (i ? loose : -loose) * 0.5, fy = f[1] * TR, fr = f[2] * TR * lift;
+        ctx.beginPath();
+        rockPath(ctx, fx, fy, fr, i + 2);
+        if (pass === 0) { ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); }
+        else { ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = v.rim; ctx.stroke(); }
+      }
+    }
+    if (bk && bk.held) { // Säule in der Hand (P2)
+      ctx.beginPath(); ctx.arc(0.75 * TR, 0.86 * TR, 44, 0, TAU);
+      ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = '#5a5e4a'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = v.rim; ctx.stroke();
+    }
+    // Brocken: erst alle dunklen Außenkonturen (Fugen entstehen dazwischen), dann Füllung + heller Rand
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < T_ROCKS.length; i++) {
+        if (i === 3 && phase >= 1) continue; // linke Schulter abgeplatzt
+        const r = T_ROCKS[i];
+        ctx.beginPath();
+        rockPath(ctx, r[0] * TR, r[1] * TR, r[2] * TR * (i === 0 ? 1 + 0.02 * Math.sin(t * 1.4) : 1), i);
+        if (pass === 0) { ctx.lineWidth = phase >= 2 ? 10 : 7; ctx.strokeStyle = v.dark; ctx.stroke(); }
+        else {
+          ctx.fillStyle = v.body; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = v.joint; ctx.stroke();
+        }
+      }
+    }
+    // heller Innenrand an der Oberkante, Moos innen
+    ctx.strokeStyle = v.rim; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < T_ROCKS.length; i++) { if (i === 3 && phase >= 1) continue; const r = T_ROCKS[i]; ctx.moveTo(r[0] * TR + Math.cos(-2.4) * r[2] * TR * 0.85, r[1] * TR + Math.sin(-2.4) * r[2] * TR * 0.85); ctx.arc(r[0] * TR, r[1] * TR, r[2] * TR * 0.85, -2.4, -1.0); }
+    ctx.stroke();
+    ctx.fillStyle = v.moss;
+    ctx.beginPath(); ellipse(ctx, -0.42 * TR, -0.12 * TR, 9, 6); ellipse(ctx, -0.2 * TR, 0.16 * TR, 7, 5); ellipse(ctx, 0.12 * TR, -0.3 * TR, 6, 4); ctx.fill();
+    if (phase >= 1) { // Bruchrand der Schulter
+      ctx.strokeStyle = v.breakEdge; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-0.1 * TR, -0.5 * TR); ctx.lineTo(0.02 * TR, -0.42 * TR); ctx.lineTo(0.12 * TR, -0.5 * TR); ctx.lineTo(0.2 * TR, -0.44 * TR); ctx.stroke();
+    }
+    if (phase >= 2) { // Fugen glimmen, Kern frei
+      ctx.strokeStyle = v.crystalDark; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * TAU * 1.2); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-0.6 * TR, -0.1 * TR); ctx.lineTo(-0.1 * TR, 0); ctx.lineTo(0.3 * TR, -0.1 * TR); ctx.moveTo(-0.1 * TR, 0); ctx.lineTo(0.05 * TR, 0.4 * TR); ctx.stroke();
+      ctx.globalAlpha = 1;
+      const pulse = 0.5 + 0.5 * Math.sin(t * TAU * 1.2);
+      ctx.fillStyle = v.crystal; ctx.beginPath(); ctx.arc(-0.2 * TR, 0, 0.35 * TR * (0.9 + 0.1 * pulse), 0, TAU); ctx.fill();
+      ctx.fillStyle = v.core; ctx.globalAlpha = 0.6 + 0.4 * pulse; ctx.beginPath(); ctx.arc(-0.2 * TR, 0, 0.16 * TR, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Kristalle: im Fenster leuchten so viele, wie Restzeit übrig ist (1 je 0,6 s), der Rest dunkel
+    let alive = 0;
+    for (let i = 0; i < T_CRYS.length; i++) if (lost.indexOf(i) < 0) alive++;
+    const lit = win > 0 ? Math.min(alive, Math.ceil(win / 0.6)) : 0;
+    let n = 0;
+    const jit = prep > 0 ? Math.sin(t * TAU * 6) : 0;
+    if (lit > 0) { // Schein unter den leuchtenden Kristallen
+      ctx.globalAlpha = 0.35; ctx.fillStyle = v.crystal;
+      ctx.beginPath(); ctx.arc(0, 0, 0.6 * TR, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    for (let i = 0; i < T_CRYS.length; i++) {
+      if (lost.indexOf(i) >= 0) continue;
+      const c = T_CRYS[i];
+      const on = n < lit;
+      const flick = on && n === lit - 1 && (win % 0.6) < 0.08; // 80 ms Blitz, bevor er erlischt
+      crystal(ctx, c[0] * TR + jit, c[1] * TR - jit, c[2], on || intro, v, flick);
+      n++;
+    }
+    // Augen im Kopf
+    ctx.fillStyle = win > 0 ? v.core : v.crystalEdge;
+    ctx.beginPath(); ellipse(ctx, 0.66 * TR, -0.08 * TR, 3, 2.5); ellipse(ctx, 0.66 * TR, 0.08 * TR, 3, 2.5); ctx.fill();
+    if (e.flash > 0.02) { // Treffer: im Panzer nur matter grauer Schimmer, im Fenster heller
+      ctx.globalAlpha = Math.min(1, e.flash / 0.08) * (win > 0 ? 0.45 : 0.2);
+      ctx.fillStyle = win > 0 ? v.core : '#9a9c8a';
+      ctx.beginPath(); ctx.arc(0, 0, TR * 0.75, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   }
 
-  const DRAW = { pyrkarun: drawPyrkarun };
+  // ===================== Voltharr, der Donnergott (T4 A2, Bauanleitung art-director 22.12.2026) =====================
+  // Plattenträger #5566b8 mit dunkler Außenkontur + 2,5-px-Kontur #bfe8ff (Lesbarkeit auf dem Gitterboden), Umhang hinten, Zickzack-Hörner #9ff0ff (kein Gold).
+  // Takt als kurzer Einzelschlag (Bodenring r 90, 150 ms; Umhang-Funken 200 ms) – blau-weiß, 1 px, ohne Füllung ≠ Warnung.
+  // P2: zweiter Hammer schwebt, linke Schulterplatte gebrochen, gelbe Adern; P3: Ketten an den Armen, Kopfring r 80.
+  const VR = 56;
+  const DANGER_RIM = '#ff823c'; // Gefahrenrand schwerer Treffer-Objekte (Kettenköpfe)
+  function hammerHead(ctx, x, y, ang, v, s) {
+    const c = Math.cos(ang), sn = Math.sin(ang), hw = 0.35 * VR * s, hh = 0.22 * VR * s;
+    ctx.beginPath();
+    ctx.moveTo(x + c * hw - sn * hh, y + sn * hw + c * hh);
+    ctx.lineTo(x - c * hw - sn * hh, y - sn * hw + c * hh);
+    ctx.lineTo(x - c * hw + sn * hh, y - sn * hw - c * hh);
+    ctx.lineTo(x + c * hw + sn * hh, y + sn * hw - c * hh);
+    ctx.closePath();
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); // dunkle Außenkontur (Lesbarkeit auf dem blauen Gitterboden)
+    ctx.fillStyle = v.body; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
+  }
+  function zig(ctx, x0, y0, x1, y1, n, amp) {
+    const dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l;
+    ctx.moveTo(x0, y0);
+    for (let i = 1; i < n; i++) { const k = i / n, o = (i % 2 ? 1 : -1) * amp; ctx.lineTo(x0 + dx * k + nx * o, y0 + dy * k + ny * o); }
+    ctx.lineTo(x1, y1);
+  }
+  function drawVoltharr(ctx, e, x, y) {
+    const v = e.def.visual;
+    const bk = e.bk;
+    const t = e.animTime;
+    const phase = bk ? bk.phase : 0;
+    const z = bk ? bk.z : 0;
+    const intro = bk && bk.mode === 'intro';
+    const beat = bk && bk.def.beat ? bk.beatT : 1;
+    const hit = beat < 0.15 ? 1 - beat / 0.15 : 0;
+    const spark = bk ? bk.glow : 0;
+    const H = bk && bk.ham;
+    const S = bk && bk.swing;
+    // Takt: Bodenring an den Füßen (kurzer Einzelschlag)
+    ctx.strokeStyle = v.rim;
+    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = 0.45 + 0.45 * hit;
+    ctx.beginPath(); ctx.arc(x, y, 90 + 4 * hit, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 0.35 - 0.12 * z;
+    ctx.fillStyle = '#000000';
+    ctx.beginPath(); ctx.ellipse(x + 10 * z, y + 14 + 18 * z, VR * (1 + 0.3 * z), VR * (0.5 + 0.15 * z), 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    if (bk && bk.winT > 0) { // Überladung erschöpft: Fenster +25 % – Ring schrumpft mit der Restzeit
+      ctx.strokeStyle = v.horn; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(x, y, VR * 1.35, -Math.PI / 2, -Math.PI / 2 + TAU * (bk.winT / Math.max(0.1, bk.winMax))); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // Kettenschwung: Ketten (harmlos, dünn) und Hammerköpfe (schwer: groß, dunkler Schatten, schwarzer Rand)
+    if (S && S.on) {
+      ctx.setLineDash(CHAIN_DASH);
+      ctx.strokeStyle = v.rim; ctx.globalAlpha = 0.5; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < S.n; i++) { const a = S.ang + (i * TAU) / S.n; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * S.r, y + Math.sin(a) * S.r); }
+      ctx.stroke();
+      ctx.setLineDash(NO_DASH); ctx.globalAlpha = 1;
+      for (let i = 0; i < S.n; i++) {
+        const a = S.ang + (i * TAU) / S.n, hx = x + Math.cos(a) * S.r, hy = y + Math.sin(a) * S.r;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; ctx.beginPath(); ctx.arc(hx + 4, hy + 8, S.headR + 6, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx, hy, S.headR, 0, TAU);
+        ctx.fillStyle = v.body; ctx.fill();
+        ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+        ctx.lineWidth = 3; ctx.strokeStyle = DANGER_RIM; ctx.stroke(); // Gefahr = Orange (schwerer Kopf trifft)
+        ctx.strokeStyle = v.spark; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let j = 0; j < 4; j++) { const b = t * 7 + j * 1.6 + i; zig(ctx, hx + Math.cos(b) * S.headR, hy + Math.sin(b) * S.headR, hx + Math.cos(b) * (S.headR + 14), hy + Math.sin(b) * (S.headR + 14), 3, 3); }
+        ctx.stroke();
+      }
+    }
+    ctx.save();
+    ctx.translate(x, y - 10 * z);
+    ctx.rotate(e.facing);
+    const sc = 1 + 0.15 * z;
+    ctx.scale(sc, sc);
+    ctx.lineJoin = 'round';
+    // Umhang (hinten) mit Funken im Takt
+    ctx.beginPath();
+    ctx.moveTo(-0.2 * VR, -0.55 * VR); ctx.lineTo(-1.15 * VR, -0.8 * VR); ctx.lineTo(-1.15 * VR, 0.8 * VR); ctx.lineTo(-0.2 * VR, 0.55 * VR); ctx.closePath();
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.cape; ctx.fill();
+    ctx.globalAlpha = 0.55; ctx.lineWidth = 1.3; ctx.strokeStyle = v.rim; ctx.stroke(); ctx.globalAlpha = 1;
+    if (beat < 0.2) {
+      ctx.fillStyle = v.spark;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) { const k = ((bk.beatN * 3 + i) * 0.37) % 1; ctx.moveTo(-1.15 * VR + 2, (k * 1.6 - 0.8) * VR); ctx.arc(-1.15 * VR, (k * 1.6 - 0.8) * VR, 2, 0, TAU); }
+      ctx.fill();
+    }
+    // Torso: Außenschein → Kontur → Füllung
+    ctx.beginPath(); ellipse(ctx, 0, 0, 0.5 * VR, 0.9 * VR);
+    ctx.globalAlpha = 0.18; ctx.lineWidth = 10; ctx.strokeStyle = v.rim; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill();
+    ctx.lineWidth = intro ? 3.5 : 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
+    if (phase >= 1) { // helle Adern (kein Gold)
+      ctx.strokeStyle = v.vein; ctx.globalAlpha = 0.7; ctx.lineWidth = 1;
+      ctx.beginPath(); zig(ctx, -0.35 * VR, -0.5 * VR, 0.2 * VR, -0.1 * VR, 4, 3); zig(ctx, -0.35 * VR, 0.5 * VR, 0.2 * VR, 0.1 * VR, 4, 3); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // Schulterplatten (P2: linke gebrochen, zwei Splitter)
+    for (let i = 0; i < 2; i++) {
+      const sy = (i ? 1 : -1) * 0.7 * VR;
+      ctx.beginPath();
+      if (i === 0 && phase >= 1) { ctx.moveTo(-0.3 * VR, sy); ctx.ellipse(0, sy, 0.3 * VR, 0.22 * VR, 0, Math.PI, TAU); ctx.lineTo(0.12 * VR, sy + 0.04 * VR); ctx.lineTo(0, sy - 0.04 * VR); ctx.lineTo(-0.12 * VR, sy + 0.05 * VR); ctx.closePath(); }
+      else ellipse(ctx, 0, sy, 0.3 * VR, 0.22 * VR);
+      ctx.fillStyle = v.cape; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    }
+    if (phase >= 1) { ctx.fillStyle = v.rim; ctx.beginPath(); ctx.rect(0.32 * VR, -0.95 * VR, 4, 3); ctx.rect(0.38 * VR, -0.85 * VR, 3, 3); ctx.fill(); }
+    // Ketten an den Armen (P3)
+    if (phase >= 2) {
+      ctx.strokeStyle = v.rim; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let s2 = -1; s2 <= 1; s2 += 2) for (let i = 0; i < 6; i++) { const cx = (0.2 + i * 0.12) * VR, cy = s2 * (0.85 + Math.sin(t * 4 + i) * 0.04) * VR; ctx.moveTo(cx + 3, cy); ctx.arc(cx, cy, 3, 0, TAU); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // Hammer in der Hand (nicht im Flug), P2 zweiter Hammer schwebt an der Schulter
+    if (!(H && H.out)) hammerHead(ctx, 0.65 * VR, 0.8 * VR, 0, v, 1);
+    if (phase >= 1 && !(H && H.out && H.n > 1)) hammerHead(ctx, -0.05 * VR, -1.05 * VR + Math.sin(t * 2) * 3, 0.3, v, 0.85);
+    // Kopf: Helm, Nasenschutz, kleine Flügel, Zickzack-Hörner
+    ctx.beginPath(); ctx.arc(0.15 * VR, 0, 0.3 * VR, 0, TAU);
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.3 * VR, 0); ctx.lineTo(0.55 * VR, 0); ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = v.rim;
+    ctx.beginPath(); ctx.moveTo(0.05 * VR, -0.25 * VR); ctx.lineTo(-0.3 * VR, -0.5 * VR); ctx.lineTo(0.1 * VR, -0.32 * VR); ctx.closePath();
+    ctx.moveTo(0.05 * VR, 0.25 * VR); ctx.lineTo(-0.3 * VR, 0.5 * VR); ctx.lineTo(0.1 * VR, 0.32 * VR); ctx.closePath(); ctx.fill();
+    const hornHot = spark > 0;
+    ctx.strokeStyle = hornHot ? '#ffffff' : v.horn; ctx.lineWidth = hornHot ? 2.5 : 1.5;
+    ctx.beginPath(); zig(ctx, 0.2 * VR, -0.22 * VR, -0.25 * VR, -0.75 * VR, 4, 4); zig(ctx, 0.2 * VR, 0.22 * VR, -0.25 * VR, 0.75 * VR, 4, 4); ctx.stroke();
+    if (hornHot || phase >= 2) { // Hornfunken (vor Wurf/Klatsch, P3 dauerhaft dichter)
+      ctx.strokeStyle = v.spark; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const nsp = (hornHot ? 4 : 0) + (phase >= 2 ? 2 : 0);
+      for (let i = 0; i < nsp; i++) { const b = t * 9 + i * 1.9, s2 = i % 2 ? 1 : -1; zig(ctx, -0.25 * VR, s2 * 0.75 * VR, -0.25 * VR + Math.cos(b) * 12, s2 * 0.75 * VR + Math.sin(b) * 12, 3, 2); }
+      ctx.stroke();
+    }
+    if (phase >= 2) { // Kopfring r 80, dreht langsam
+      ctx.strokeStyle = v.rim; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.arc(0.15 * VR, 0, 80, 0, TAU); ctx.stroke();
+      ctx.fillStyle = v.spark; ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = t * 0.8 + (i * TAU) / 6; ctx.moveTo(0.15 * VR + Math.cos(a) * 80 + 2.5, Math.sin(a) * 80); ctx.arc(0.15 * VR + Math.cos(a) * 80, Math.sin(a) * 80, 2.5, 0, TAU); }
+      ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if (spark > 0 && bk && bk.mode === 'man' && bk.man && bk.man.kind === 'stomp' && bk.man.r > 300) { // Überladung lädt: knisternde Hülle
+      ctx.strokeStyle = v.spark; ctx.lineWidth = 2; ctx.globalAlpha = 0.4 + 0.5 * spark;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + t * 3; zig(ctx, Math.cos(a) * 0.6 * VR, Math.sin(a) * 0.9 * VR, Math.cos(a) * 1.3 * VR, Math.sin(a) * 1.4 * VR, 3, 4); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (e.flash > 0.02) {
+      ctx.beginPath(); ellipse(ctx, 0, 0, 0.5 * VR, 0.9 * VR);
+      ctx.fillStyle = v.spark; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.45; ctx.fill(); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    // Hämmer im Flug: drehend, 4 Nachbilder
+    if (H && H.out) {
+      for (let i = 0; i < H.n; i++) {
+        for (let j = 3; j >= 0; j--) {
+          ctx.globalAlpha = j ? 0.15 * (4 - j) : 1;
+          const bx = H.x[i] - Math.cos(H.a[i]) * j * 10, by = H.y[i] - Math.sin(H.a[i]) * j * 10;
+          hammerHead(ctx, bx, by, t * 9.4 - j * 0.3, v, 1.4);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  const CHAIN_DASH = [6, 6];
+  const NO_DASH = [];
+
+  // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
+  const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
+  function shapeOf(draw, size) {
+    return (ctx, r, t, v) => {
+      STILL.def = STILL.def || { visual: v };
+      STILL.def.visual = v;
+      STILL.animTime = t;
+      ctx.save();
+      ctx.scale(r / size, r / size);
+      draw(ctx, STILL, 0, 0);
+      ctx.restore();
+    };
+  }
+
+  const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
       if (f) f(ctx, e, x, y);
     },
-    shapes: { pyrkarun: shape },
+    shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR) },
   });
 })();

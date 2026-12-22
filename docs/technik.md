@@ -218,6 +218,31 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     `bossKit.dangerAt`, Abstand `ally.avoid` 40).
   - Erster eigener Boss: **Pyrkarun** (Ebene 10, Schmiede; `js/systems/bossPyrkarun.js` Schmelzzyklus Amboss → Warnung → Lava →
     Basalt → Schutt → Neubau; Stellen `melt.sites` aus Markierungen `schmelze-*`/`basalt-*`).
+  - **Bausteine T4 A2** (alle datengetrieben, Werte in `bosses.js`/`mapPatterns.js`):
+    - **Panzer + Kern-Fenster:** `def.armor { taken }` = erlittener Schaden außerhalb eines Fensters (Torgrund 0,3). Manöverfeld
+      `window { dur, mult? }` (auch über `byPhase`) öffnet nach Wirkungsende `kit.openWindow(e, dur, mult)` (verlängert nur, kürzt nie);
+      Zustand `bk.winT/winMax/winMult` (Standard-mult 1). Wirkt über `e.takenMult` auf jede Schadensquelle. Zählt `stats.windows`.
+    - **Takt:** `def.beat { period }` → `bk.beatT/beatN/tick`; Manöver und Kettenschritte beginnen nur auf einem Schlag (`tick`).
+      Alle Warnzeiten des Bosses sind Vielfache der Periode (Test). `def.airTaken` ersetzt `air.taken` für diesen Boss (Voltharr 0,5).
+    - **Warnform `W_RING` (4) + Art `quake`:** wandernde Ringwelle (Band `band`, `speed`, Reichweite `reach`) mit sicheren Korridoren
+      `lanes { count, width, half }` = Streifen der Breite `width` ∪ Keil ±`half`° je Achse; `second { delay, offset, reach }` = zweiter
+      Ring mit versetzten Korridoren. Ring-Pool `MAXR` 4, jeder Ring trifft jedes Ziel einmal (`ringHit`). Korridore grün mit Pfeilen.
+    - **Arten `salvo`** (count Einschläge r, `minGap`, `spread`, `stagger`, `at: 'script'` → `S.salvoSpots`; optional `cover` = Deckung
+      aus Trümmern, nie in `def.keep`), **`stomp`** (Kreis um den Boss r, Warnung ab Körperrand), **`leap` mit `target`** (`S.leapTarget`
+      liefert das Ziel; `follow` ≤ 0 = sofort gefroren; `S.onLand`).
+    - **Gelände-Warnung als Rechteck:** `kit.terrain(e, c)` mit `c.warnPad` (px um die Rechteckform) statt Kreis (`tag 8`).
+    - **Schutzflächen `def.keep`** [[x, y, w, h], …] relativ zur Raummitte: `kit.kept(e, x, y, r)` – dort entsteht nie neues Gelände
+      (Rollbahnen, Mittelbrücke 340 px).
+    - **Musterart `alternate`** (`mapPatterns.js`): `layout 'bands'` (count × width, senkrechte Streifen) oder `'wedges'` (count Keile,
+      grüne Mitte r `center`); Gruppe `first` ('odd'/'even') schlägt nach `windup`, die andere `second` s später (die zweite ist von
+      Anfang an schraffiert zu sehen). `worldHazards.altIn(pt, x, y, r, g)` (auch für Tests), `pt.stage` 0/1/2. Test: zweistufige
+      Rasterprüfung (`altGrid`) – sicher vor A erreichbar und von dort B rechtzeitig verlassbar.
+    - **Auswurf-Grenze:** `stats.ejectMax` ≤ 100 px (Test).
+  - **Torgrund** (Ebene 30, Plateau; `bossTorgrund.js`): eigene Arten `throw` (Säulenwurf reißt eine innere Säule heraus; Trümmer-Deckung
+    höchstens 6 je 12 s) und `rift` (Erdspalt: Rechteck-Warnung → Abgrund, Sockel darin werden verschluckt).
+  - **Voltharr** (Ebene 40, Gitterpodest; `bossVoltharr.js`): Spulen aus Markierungen `def.coils` ('spule-'), Leitbahnen ('conduit');
+    eigene Arten `boomerang`, `zones` (Stromwand an Leitbahn oder Dreieck aus Spulen), `swing` (Kettenschwung, Köpfe mit Abklingzeit 1 s);
+    Überladung (P3) zerstört höchstens `burnMax` 2 Spulen, Mitte r 520 bleibt frei.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

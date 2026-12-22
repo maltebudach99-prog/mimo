@@ -82,6 +82,7 @@
       blocks: {
         slag: { kind: 'rock', shape: 'poly', smooth: 1, points: [[-26, -14], [-6, -28], [20, -20], [28, 4], [10, 26], [-18, 22], [-30, 4]] }, // Schlackeblock (Lavagolem)
         stone: { kind: 'pillar', shape: 'circle', r: 22 }, // Steinsäule (Erdwächter)
+        boulder: { kind: 'rock', shape: 'poly', smooth: 1, points: [[-38, -12], [-14, -38], [18, -34], [38, -8], [30, 26], [0, 38], [-30, 28]] }, // Steinwurf-Felsen (Torgrund, T4 A2)
         iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Gletscherklotz, gedreht gesetzt)
       },
     },

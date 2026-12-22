@@ -2035,3 +2035,77 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 - Eliten/Mini-Bosse B1/B3/B4: frei, aber Eliten OHNE Eigennamen (treten mehrfach je Ebene auf): Brandhüter, Steinhirte, Polwächter.
   Mini-Boss-Namen bleiben, Vrenn Namenssuche nachholen.
 - Eisberge am Rand: besser, wirken aber wie flache helle Glasplatten, an der Wand gerade abgeschnitten → Feinschliff A2 Punkt 0, nach Nutzerblick.
+
+## Spieltest Pyrkarun + Eisberge (Nutzer, 22.12.2026)
+- Teststand Profil C in Platz 1 (935cb11; alter Platz 1 gesichert in `Ausgaben/teststand-0.6-alles/sicherung-platz1-fuchsgeist-stufe2.mbsave`).
+- **Pyrkarun: „spielt sich gut, genau richtig als ersten Boss“** → Werte ×6,0 Leben / ×1,3 Schaden bleiben bis T7.
+- **Eisberge am Rand: passen** → kein Feinschliff, bleiben wie in 869c294.
+- Entscheidung Berater: Teil A2 wird geteilt, damit eine Sitzung nicht zu groß wird:
+  A2 = Torgrund (B3) + Voltharr (B4) · A3 = Eliten + Mini-Bosse B1/B3/B4 + Todesritter im Turm.
+- Todesritter steht auch in 5 Hauptwelten (`worlds.js`) → Nachziehen NUR für den Turm (Turm-Variante bzw. Turm-Werte), Hauptwelten unverändert.
+
+## Prompt Etappe T4 Teil A2 – Torgrund (B3) + Voltharr (B4)
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/patch-0.6-plan.md „Spieltest Pyrkarun + Eisberge“ und „T4 A1 gebaut …
+Befund Berater“, in docs/turm.md 6e (Boss-Regeln, „Pflicht/Offen für T4“) und 6b (Boss-Leben Ebene 30/40), in docs/turm-bosse-ideen.md
+„Gemeinsame Regeln“, „Steckbrief B3 Torgrund“, „Steckbrief B4 Voltharr“, „Datenformat Manöver als Daten“. Gezielt: js/data/bosses.js
+(rules, maneuvers, chains, defs von Pyrkarun als Vorbild), bossKit.js, bossVisuals.js, js/data/mapPatterns.js, js/data/towerRooms.js
+(Arenen plateau, gitterpodest), js/data/tower.js (geliehene Bosse Ebene 30/40).
+
+Nutzer (22.12.2026): Spieltest Pyrkarun „genau richtig als erster Boss“, Werte bleiben bis T7. Eisberge passen (kein Feinschliff).
+A2 ist geteilt: A2 (dieser Prompt) = Torgrund + Voltharr; A3 = Eliten + Mini-Bosse B1/B3/B4 + Todesritter.
+
+0. Vorweg: offene Kann-Punkte des code-pruefers aus A1 (869c294/f95f1fd), falls klein; sonst nur auflisten.
+1. Torgrund, der Erdtitan (Ebene 30, Arena plateau) GENAU nach Steckbrief: Aussehen aus Brocken + 7 Smaragd-Kristallen je Phase
+   (Restzeit des Kern-Fensters an den erlöschenden Kristallen ablesbar), Signatur Panzer −70 % / Kern-Fenster 4,0 s nach jedem Beben
+   (4,5 s nach Rolle, 5,0 s in Phase 3) als ZUSTAND für alle Quellen, alle 7 Manöver, Kombos K1–K3, Muster Doppelbeben, Phasen
+   100/60/30. Raum: Säulenwurf entfernt innere Säulen (remove), Erdspalt → Abgrund (convert), Sockel verschluckt, Trümmer max. 6 / 12 s,
+   nie verschieben, Auswurf ≤ 100 px, Rollbahnen und Mittelbrücke 340 px immer frei. Erreichbarkeit in jedem Zustand (3 Plateaus).
+   Neue Bausteine nur, wenn die A1-Bausteine nicht reichen (Verwundbarkeitsfenster als kleiner Zustand im Boss-Baukasten, nicht
+   im Boss-Code) – dann einmal und datengetrieben, Doku technik.md Abschnitt 3.
+2. Voltharr, der Donnergott (Ebene 40, Arena gitterpodest) GENAU nach Steckbrief: Aussehen je Phase (kein Gold/Orange, keine großen
+   Flügel), Signatur Taktschlag 0,6 s (alle Warnzeiten Vielfache) + Spulennetz, ohne Ton lesbar (Bodenring, pulsierende Spulen, Umhang),
+   alle 7 Manöver, Kombos K1–K3, Muster Gewitterrad (12 Keile, Mitte r 220 sicher; Phase 3 schneller), Phasen 100/60/25. Raum:
+   Überladung zerstört in Phase 3 bis zu 2 Spulen (Brandfleck), Mitte r 520 frei, Gänge ≥ 240. Im Flug −50 % Schaden, nie unverwundbar.
+   Takt-Zähler als Teil des Boss-Baukastens (später für andere Bosse nutzbar).
+3. Werte (balance-analyst): Leben aus 6b mit demselben Ansatz wie Pyrkarun (Grundfaktor, Kampfdauer), Schaden leicht/mittel/schwer.
+   Ziel Bot: Profil C Kampfdauer Median ca. 60–100 s, alle Phasen erreicht, geringstes Leben möglichst ≥ 20 %, kein Manöver > 40 % der
+   Tode, Krieger beim Donnerklatsch (146/180) gesondert prüfen. Für Ebene 30/40 passendes Profil vorschlagen (C reicht oder C+?),
+   begründen. Bot nutzt die Kern-Fenster / Überladungs-Fenster mit; Anteil Schaden im Fenster melden.
+4. Fairness als Test (enemies/tower): jede Warnung ≥ 1 s (Voltharr: Vielfache des Takts), Fluchtweg je Manöver gegen 95 px/s,
+   Rastertest Doppelbeben und Gewitterrad, Kombo-Abstände ≥ 0,4 s, Erreichbarkeit nach jedem Gelände-Befehl, Warn-/Zonen-Obergrenzen.
+5. Leistung je Bossarena in Phase 3 (Torgrund: Doppelbeben + Erdspalt + Trümmer; Voltharr: Gewitterrad + Kettenschwung): Median/
+   getrimmt gegen 0.5.1. Vorher fragen (League/Epic zu, Discord ganz zu, kein Bot/Test parallel, CPU > 15 % nur melden).
+6. boss-designer prüft beide gebauten Bosse auf „wild genug“ und fair (Bilder). art-director prüft Aussehen/Lesbarkeit vor dem Bau
+   (Beschreibung) und an den Bildern; Muss beheben.
+7. Spieltest-Weg (nur Vorschlag, NICHT bauen): Wie kann ich Torgrund und Voltharr im Testprofil direkt spielen, ohne 30/40 Ebenen zu
+   laufen? Nur für „MIMO 0.6 Test“, nie für Spieler sichtbar, kein zweites System (z. B. Teststand per erzeugen.ps1 mit Turm-Fortschritt?).
+   Mit Aufwand und Risiko im Bericht.
+8. Bilder nach Ausgaben/turm-t4/: torgrund-phasen, voltharr-phasen (je 3 Phasen 1:1), Doppelbeben mit Plateaus, Gewitterrad,
+   Kern-Fenster (Kristalle erlöschen). Selbst ansehen (16:9 ≥ 960×540 bzw. 1:1-Ausschnitte).
+
+Tests: enemies, tower, obstacles, worlds, polish, game, i18n, patchnotes. Speicherformat bleibt 21 (speicher-waechter bestätigt).
+Patchnotes: Torgrund und Voltharr (Neu), ohne Zahlenwerte (ändern sich in T7) – wortgleich CHANGELOG.md + patchnotes.js.
+
+Nicht in A2: Eliten/Mini-Bosse + Todesritter (A3), Zerfall 91–99 (eigener Teil), Loot/Unikate/Titel (T5/T6), Kurve (T7).
+
+Team:
+- Hauptsitzung (Projektleitung): Boss-Logik Torgrund/Voltharr, ggf. Baustein-Erweiterung, Messung, Commit.
+- daten-designer: Manöver, Kombos, Phasen, Muster beider Bosse in bosses.js / mapPatterns.js.
+- boss-designer: Punkt 6 (nur Prüfung/Vorschläge).
+- art-director: Aussehen vorab beschreiben + Bilder prüfen; Muss beheben.
+- balance-analyst: Punkt 3, Fluchtwege, Bot-Auswertung.
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation/kein DOM im Loop, Teil-Neubacken ≤ 1× je 0,25 s).
+- speicher-waechter: bestätigt Format 21.
+- redakteur: Ruftexte (G.t, Deutsch), Patchnotes.
+- tester: -Only enemies,tower,obstacles,worlds,polish,game,i18n,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: nur „MIMO 0.6 Test“ (--profil), Platz 1 (Teststand C) und Platz 3 nicht überschreiben. Kein Release, kein Tag.
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T4 Teil A2: Torgrund und Voltharr",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest, dann T4 A3). Bericht: Fall → erwartet → Ergebnis, neue
+Bausteine mit Daten-Schnittstelle, Boss-Werte, Bot- und Leistungswerte, Bildpfade, Spieltest-Weg, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

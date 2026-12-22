@@ -1112,6 +1112,29 @@
     visual: { shape: 'pyrkarun', boss: true, body: '#2c1f2d', rim: '#f0b8da', dark: '#0a060c', sail: '#5a3a52', vein: '#a03070',
       core: '#f4e4ff', coreGlow: '#b070ff', bone: '#e0a0c8', flame: ['#e0a0c8', '#d070b0', '#8a2a5e'], particle: '#d070b0' },
   };
+  // Torgrund, der Erdtitan (0.6 T4 A2): eigener Turm-Boss Ebene 30 (Bereich Wurzel, Arena plateau) – Panzer/Kern (bosses.js defs.torgrund).
+  // Torgrund und Voltharr: Leben/Schaden wie Pyrkarun als Basis (der Turm skaliert, tower.js boss.role/damage); keine Trophäe.
+  enemies.torgrund = {
+    get name() { return G.t('enemy.torgrund'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 80, radius: 72, behavior: 'scripted', boss: 'torgrund',
+    phases: [{ threshold: 0.6 }, { threshold: 0.3 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'torgrund', boss: true, body: '#34362c', rim: '#7d8266', dark: '#12140e', joint: '#0c0e09', moss: '#4f6b3a',
+      crystal: '#2fbf86', crystalEdge: '#8fe6c0', crystalDark: '#1c3a30', crystalDarkEdge: '#2f6b52', core: '#e8fff3', breakEdge: '#a8ab8c', particle: '#8fe6c0' },
+  };
+  // Voltharr, der Donnergott (0.6 T4 A2): eigener Turm-Boss Ebene 40 (Bereich Donner, Arena gitterpodest) – Takt + Spulennetz (defs.voltharr).
+  enemies.voltharr = {
+    get name() { return G.t('enemy.voltharr'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 120, radius: 56, behavior: 'scripted', boss: 'voltharr',
+    phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'voltharr', boss: true, body: '#5566b8', rim: '#bfe8ff', dark: '#0a0c18', cape: '#2a3366', horn: '#9ff0ff', vein: '#9ff0ff',
+      spark: '#e8f6ff', particle: '#bfe8ff' },
+  };
   enemies.mimoGuardian = {
     name: 'MIMO-Wächter', category: 'boss',
     hp: 4800, damage: 30, speed: 110, radius: 44, behavior: 'boss', // 0.4 Etappe E: 3200 → 4800 (klar härter als Aeryx)

@@ -13,6 +13,9 @@
 //   islands (0.6 T4, Turm-Bosse) die ganze Arena ist Gefahr außer den Sicherheitsflächen, die der Auslöser beim Start mitgibt
 //           („Muster-Maske“ aus den Andockpunkten des Raums, z. B. Basaltinseln + Mitte, höchstens 9): dauert duration s, trifft
 //           alle hitEvery s mit damage – nie sofort tödlich (Tod erst nach mehreren Treffern)
+//   alternate (0.6 T4 A2, Torgrund/Voltharr) zwei Schläge im Wechsel, schwer, nie sofort tödlich: layout 'bands' (count senkrechte Bänder je
+//           width px um die Mitte) | 'wedges' (count Keile um die Mitte, sicher bis center px); first = welche Gruppe zuerst schlägt
+//           (odd/even Index); windup = Warnung bis zum ersten Schlag, second = s bis zum zweiten Schlag (andere Gruppe); arena = Reichweite
 // Fairness (prüft tests/enemies.test.html rechnerisch): sichere Zone mit der langsamsten Klasse in windup − 0,25 s erreichbar.
 (function () {
   'use strict';
@@ -36,6 +39,14 @@
     // Lavaflut (Pyrkarun, Phase 3): Lava steigt überall außer auf den 8 Basaltinseln und der Mitte. 5,0 s Warnung (T4 A1: längster Weg im Raster 386 px an der Ostwand, gegen
     // 95 px/s ≤ 451 px, Reserve ≈ 0,7 s für Hänger/Verlangsamung, boss-designer; vorher 3,4 s), 3 s Flut, je Treffer 0,9 × Bossschaden alle 0,5 s (Tod nach ca. 1,5–3 s Aufenthalt, nie sofort)
     lavaFlood: { kind: 'islands', windup: 5.0, arena: 940, damage: 0.9, duration: 3, hitEvery: 0.5 },
+    // Torgrund: 9 senkrechte Bänder, Gruppe A = ungerade Bänder (innen), B = gerade (Ränder) 1,8 s später; 3,0 s statt 2,5 s (Steckbrief): am Riss
+    // zum Außenplateau bis 256 px Weg im Raster (tower-Test) gegen 95 px/s
+    doubleQuake: { kind: 'alternate', layout: 'bands', count: 9, width: 244, first: 'odd', windup: 3.0, second: 1.8, damage: 1.6, arena: 1500 },
+    // Voltharr: 12 Keile à 30°, Mitte r 220 sicher; 3,6/1,8 s (6/3 Takte; Steckbrief 2,6 s ist kein Takt-Vielfaches, und ganz außen
+    // zwischen den Eckblöcken sind es im Raster bis 288 px Weg gegen 95 px/s)
+    thunderWheel: { kind: 'alternate', layout: 'wedges', count: 12, center: 220, first: 'even', windup: 3.6, second: 1.8, damage: 1.6, arena: 1500 },
+    // Phase 3: zweite Welle schneller (2 Takte)
+    thunderWheelFast: { kind: 'alternate', layout: 'wedges', count: 12, center: 220, first: 'even', windup: 3.6, second: 1.2, damage: 1.6, arena: 1500 },
   };
 
   const freeze = (o) => { Object.freeze(o); for (const v of Object.values(o)) if (v && typeof v === 'object' && !Object.isFrozen(v)) freeze(v); return o; };

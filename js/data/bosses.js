@@ -29,6 +29,27 @@
 //            zerstörter Blöcke im Radius)
 //   melt     Signatur Pyrkarun (Skript): Warnkreis r um eine Amboss-Stelle, danach Gelände-Befehl (Schmelzzyklus, siehe defs.pyrkarun.melt)
 //   pattern  kartenweites Muster (js/data/mapPatterns.js), safeMarks = Kennungs-Anfang der Andockpunkte, center = sichere Mitte (r), calm = s ohne Angriff nach der Flut
+//   Torgrund (B3):
+//   salvo    Salve: count Einschlagkreise r (Warnung windup), minGap (px zwischen Kreisen), spread (px um das Ziel); at: 'script' = Stellen
+//            bestimmt das Skript (Voltharr, stagger s zwischen den Einschlägen); cover { block, life } = Einschlag lässt Deckungsfels (life s) stehen
+//   quake    Beben: Ringband (band breit) läuft mit speed px/s vom Boss nach außen; lanes { count, width, half } = sichere Korridore
+//            (Streifen width px ∪ Keil ±half°), second { delay, rotate, reach }
+//            = zweite Welle nach delay s, um rotate° gedreht, reach px weit; window = offenes Fenster danach
+//   stomp    Stampfer/Donnerklatsch: Kreis r um den Boss (Warnung windup, dann damage)
+//   throw    Säulenwurf: Wurfkreis r auf dem Ziel, pillars = Kennungen der Säulen im Raum, die zerbrechen
+//   rift     Erdspalt: sides [[a, b], …] = Riss-Markierungen je Seite (becomes chasm); Streifen-Warnung width breit, zweiter Riss stagger s später
+//   roll     (an charge) roll: true = Felsrolle (rollt weiter, Pralle an Wand = wall s Erholung)
+//   armor    (defs) Panzer: taken = Faktor auf erlittenen Schaden, solange kein Fenster offen ist
+//   window   Manöverfeld { dur, mult }: offenes Fenster nach dem Manöver – Panzer aus (armor) bzw. Schaden × mult (Standard 1), dur s
+//   keep     (defs) Rechtecke [x, y, w, h] relativ zur Raummitte, in denen keine Deckungsfelsen (salvo cover) liegen bleiben
+//   Voltharr (B4):
+//   boomerang Hammer-Bumerang: Linie length lang, width breit (Warnung windup); Hammer fliegt out s hin, back s zurück, trifft je Weg
+//            einmal; count Hämmer über spread Grad (Skript bossVoltharr.js)
+//   zones    Bodenzonen-Layout: zone (Vorlage), layout 'conduit' | 'triangle' (feste Muster, Skript legt die Linien)
+//   swing    Kettenschwung: rotierender Ring r um den Boss, band breit, heads Köpfe (Radius headR), turn °/s, dur s
+//   leap     (Voltharr) target: 'coil' = springt zur nächsten Spule statt zum Ziel
+//   beat     (defs) Takt { period s }: Warnzeiten sind Vielfache; airTaken = Schaden-Faktor in der Luft; coils = Kennungs-Anfang der
+//            Spulen; burnMax = so viele Spulen zerstört die Überladung (breaks) höchstens je Kampf (Brandfleck bleibt)
 // chains     B2 Kombo-Ketten: steps [{ m, gapAfter }] (gapAfter ≥ rules.combo.minGap), phase = ab welcher Phase
 // defs       je Boss: enemy (Gegner-Id), script, spawn [x, y] relativ zur Arena-Mitte, phases [{ at (Lebensanteil), call (Ruftext als Getter mit G.t, damit der i18n-Test die Schlüssel prüfen kann),
 //            moves [[id, Gewicht]], chains [[id, Gewicht]], pause (s zwischen Manövern), taken (Faktor auf erlittenen Schaden),
@@ -52,6 +73,8 @@
   const Z_ERUPT = { shape: 'circle', radius: 100, warn: 1.6, active: 3.0, fade: 0.8, hit: 1.0, dps: 0.9, hitEvery: 0.5, look: 'ember', perOwner: 14 };
   const Z_CARPET = { shape: 'line', radius: 110, warn: 2.0, active: 3.0, fade: 0.8, hit: 1.6, dps: 0.9, hitEvery: 0.5, look: 'ember', perOwner: 14 };
 
+  const Z_WALL = { shape: 'line', radius: 30, warn: 1.8, active: 1.2, fade: 0.3, hit: 1.0, dps: 0.5, hitEvery: 0.6, look: 'beam', perOwner: 14 }; // Stromwand Voltharr (Warnung 3 Takte)
+
   const maneuvers = {
     // Phase 1
     'pyr.faecher': { kind: 'fan', phase: 1, windup: 1.2, glow: 0.6, lines: 5, spread: 56, width: 30, length: 900, damage: 0.8, recover: 1.6,
@@ -68,6 +91,31 @@
     'pyr.landesprung': { kind: 'leap', phase: 2, windup: 2.6, follow: 0.6, freeze: 2.0, r: 140, damage: 2.0, push: 120, breaks: 'basalt-', recover: 2.5 },
     // Phase 3: Lavaflut (Muster)
     'pyr.lavaflut': { kind: 'pattern', phase: 3, pattern: 'lavaFlood', safeMarks: 'basaltinsel-', center: 300, calm: 1.0, recover: 0.5, get call() { return G.t('boss.pyrkarun.flood'); } },
+
+    // ---- Torgrund (B3), Präfix 'tor.' ----
+    'tor.salve': { kind: 'salvo', phase: 1, windup: 1.4, count: 3, r: 90, minGap: 200, spread: 360, damage: 1.0, recover: 1.2, cover: { block: 'boulder', life: 12 } },
+    'tor.beben': { kind: 'quake', phase: 1, windup: 1.6, band: 70, speed: 150, lanes: { count: 3, width: 200, half: 22.5 },
+      second: { delay: 1.8, rotate: 60, reach: 420 }, damage: 1.0, recover: 0.4, window: { dur: 4.0 }, byPhase: { 3: { window: { dur: 5.0 } } } },
+    'tor.stampfer': { kind: 'stomp', phase: 1, windup: 1.5, r: 190, damage: 1.0, recover: 1.0 },
+    'tor.saeulenwurf': { kind: 'throw', phase: 2, windup: 1.6, r: 110, damage: 1.6, recover: 1.5, pillars: ['saeule-1', 'saeule-2', 'saeule-3', 'saeule-4'] },
+    'tor.felsrolle': { kind: 'charge', phase: 2, windup: 1.8, width: 200, speed: 520, damage: 1.6, recover: 0.3, wall: 0.3, roll: true,
+      window: { dur: 4.5 }, byPhase: { 3: { window: { dur: 5.0 } } } },
+    'tor.steinregen': { kind: 'salvo', phase: 2, windup: 1.6, count: 6, r: 100, minGap: 240, spread: 600, damage: 0.6, recover: 1.0 },
+    'tor.erdspalt': { kind: 'rift', phase: 3, windup: 2.2, stagger: 1.0, width: 160, recover: 1.5, sides: [['spalt-1a', 'spalt-1b'], ['spalt-2a', 'spalt-2b']] },
+    'tor.doppelbeben': { kind: 'pattern', phase: 2, pattern: 'doubleQuake', calm: 0.6, recover: 0.5, window: { dur: 4.0 }, byPhase: { 3: { window: { dur: 5.0 } } },
+      get call() { return G.t('boss.torgrund.quake'); } },
+
+    // ---- Voltharr (B4), Präfix 'vol.'; alle Warnzeiten sind Vielfache des Takts 0,6 s ----
+    'vol.bumerang': { kind: 'boomerang', phase: 1, windup: 1.2, length: 900, width: 70, out: 0.6, back: 0.6, count: 1, spread: 0, damage: 1.0, recover: 1.2,
+      byPhase: { 2: { count: 2, spread: 30 } } },
+    'vol.spulensprung': { kind: 'leap', phase: 1, windup: 1.8, follow: 0, freeze: 1.8, r: 120, damage: 1.0, push: 80, target: 'coil', recover: 1.2 },
+    'vol.stromwand': { kind: 'zones', phase: 1, windup: 1.8, zone: Z_WALL, layout: 'conduit', recover: 0.8, byPhase: { 2: { layout: 'triangle' } } },
+    'vol.donnerklatsch': { kind: 'stomp', phase: 1, windup: 1.8, r: 200, damage: 1.0, recover: 1.0 },
+    'vol.warnreihe': { kind: 'salvo', phase: 2, windup: 1.8, count: 4, r: 130, stagger: 0.6, at: 'script', damage: 0.6, recover: 1.0 },
+    'vol.ueberladung': { kind: 'stomp', phase: 2, windup: 4.2, r: 420, damage: 1.6, recover: 3.0, window: { dur: 3.0, mult: 1.25 }, byPhase: { 3: { breaks: 'spule-' } } },
+    'vol.kettenschwung': { kind: 'swing', phase: 3, windup: 1.8, r: 380, band: 120, heads: 3, headR: 60, turn: 60, dur: 4.0, damage: 1.6, recover: 1.2 },
+    'vol.gewitterrad': { kind: 'pattern', phase: 2, pattern: 'thunderWheel', calm: 0.6, recover: 0.6, byPhase: { 3: { pattern: 'thunderWheelFast' } },
+      get call() { return G.t('boss.voltharr.wheel'); } },
   };
 
   const chains = {
@@ -75,6 +123,14 @@
     'pyr.schmelzdruck': { phase: 1, steps: [{ m: 'pyr.schmelze', gapAfter: 0.4 }, { m: 'pyr.ausbruch', gapAfter: 0.6 }, { m: 'pyr.fegen', gapAfter: 0 }] }, // K2
     'pyr.himmelsritt': { phase: 2, steps: [{ m: 'pyr.ueberflug', gapAfter: 0.6 }, { m: 'pyr.landesprung', gapAfter: 0.4 }, { m: 'pyr.ansturm', gapAfter: 0 }] }, // K3
     'pyr.aschesturm': { phase: 3, steps: [{ m: 'pyr.ueberflug', gapAfter: 0.4 }, { m: 'pyr.schmelze', gapAfter: 0.4 }, { m: 'pyr.schmelze', gapAfter: 0 }] }, // K4
+
+    'tor.steinhagel': { phase: 1, steps: [{ m: 'tor.salve', gapAfter: 0.6 }, { m: 'tor.stampfer', gapAfter: 0 }] },                                  // Torgrund K1
+    'tor.bergsturz': { phase: 2, steps: [{ m: 'tor.saeulenwurf', gapAfter: 0.6 }, { m: 'tor.felsrolle', gapAfter: 0.6 }, { m: 'tor.beben', gapAfter: 0 }] }, // K2
+    'tor.erdbruch': { phase: 3, steps: [{ m: 'tor.erdspalt', gapAfter: 1.0 }, { m: 'tor.erdspalt', gapAfter: 0.4 }, { m: 'tor.doppelbeben', gapAfter: 0 }] }, // K3
+
+    'vol.donnerwurf': { phase: 1, steps: [{ m: 'vol.bumerang', gapAfter: 0.6 }, { m: 'vol.spulensprung', gapAfter: 0 }] },                           // Voltharr K1
+    'vol.blitzfolge': { phase: 2, steps: [{ m: 'vol.warnreihe', gapAfter: 1.2 }, { m: 'vol.spulensprung', gapAfter: 0.6 }, { m: 'vol.donnerklatsch', gapAfter: 0 }] }, // K2
+    'vol.kettensturm': { phase: 3, steps: [{ m: 'vol.kettenschwung', gapAfter: 1.2 }, { m: 'vol.ueberladung', gapAfter: 0 }] },                      // K3
   };
 
   const defs = {
@@ -106,6 +162,36 @@
         // Hinweis (Nutzer 22.12.2026): einmal je Kampf, sobald der erste Basaltblock steht (Banner, nicht während eines Phasenauftritts)
         get hint() { return G.t('boss.pyrkarun.hint'); },
       },
+    },
+    torgrund: {
+      enemy: 'torgrund', script: 'torgrund', spawn: [0, -150], range: [220, 400], armor: { taken: 0.3 },
+      // Freihalten (Steckbrief): Rollbahnen waagrecht |y| ≤ 176 (mit Mittelbrücke) und senkrecht |x| ≤ 256 – dort bleiben keine Felsen liegen
+      keep: [[-1100, -176, 2200, 352], [-256, -900, 512, 1800]],
+      phases: [
+        { at: 1, call: null, pause: 1.2, taken: 1,
+          moves: [['tor.salve', 3], ['tor.beben', 3], ['tor.stampfer', 2]],
+          chains: [['tor.steinhagel', 2]] },
+        { at: 0.6, get call() { return G.t('boss.torgrund.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'tor.doppelbeben', first: 8, every: 30 },
+          moves: [['tor.salve', 1], ['tor.beben', 2], ['tor.stampfer', 1], ['tor.saeulenwurf', 2], ['tor.felsrolle', 2], ['tor.steinregen', 2]],
+          chains: [['tor.steinhagel', 1], ['tor.bergsturz', 2]] },
+        { at: 0.3, get call() { return G.t('boss.torgrund.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'tor.doppelbeben', first: 6, every: 26 },
+          moves: [['tor.beben', 2], ['tor.stampfer', 1], ['tor.saeulenwurf', 1], ['tor.felsrolle', 2], ['tor.steinregen', 2], ['tor.erdspalt', 3]],
+          chains: [['tor.bergsturz', 1], ['tor.erdbruch', 2]] },
+      ],
+    },
+    voltharr: {
+      enemy: 'voltharr', script: 'voltharr', spawn: [0, -350], range: [240, 420], beat: { period: 0.6 }, airTaken: 0.5, coils: 'spule-', burnMax: 2,
+      phases: [
+        { at: 1, call: null, pause: 1.2, taken: 1,
+          moves: [['vol.bumerang', 3], ['vol.spulensprung', 2], ['vol.stromwand', 2], ['vol.donnerklatsch', 2]],
+          chains: [['vol.donnerwurf', 2]] },
+        { at: 0.6, get call() { return G.t('boss.voltharr.call2'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 8, every: 30 },
+          moves: [['vol.bumerang', 2], ['vol.spulensprung', 2], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 1]],
+          chains: [['vol.donnerwurf', 1], ['vol.blitzfolge', 2]] },
+        { at: 0.25, get call() { return G.t('boss.voltharr.call3'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 6, every: 26 },
+          moves: [['vol.bumerang', 2], ['vol.spulensprung', 1], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 1], ['vol.kettenschwung', 2]],
+          chains: [['vol.blitzfolge', 1], ['vol.kettensturm', 2]] },
+      ],
     },
   };
 

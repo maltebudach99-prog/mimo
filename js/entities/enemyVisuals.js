@@ -1709,6 +1709,8 @@
 
   const SHAPES = {
     pyrkarun: (ctx, r, t, v) => G.bossVisuals.shapes.pyrkarun(ctx, r, t, v), // eigener Turm-Boss (bossVisuals.js) – Sterbebild, Vorschau
+    torgrund: (ctx, r, t, v) => G.bossVisuals.shapes.torgrund(ctx, r, t, v),
+    voltharr: (ctx, r, t, v) => G.bossVisuals.shapes.voltharr(ctx, r, t, v),
     blob: drawBlob,
     humanoid: drawHumanoid,
     quadruped: drawQuadruped,
