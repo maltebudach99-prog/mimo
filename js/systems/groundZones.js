@@ -244,6 +244,8 @@
         if (!z.fired) {
           z.fired = true;
           if (z.hit > 0 || (z.effect && z.effect.root)) this._strike(z, z.hit, edge);
+          // T4 A3: Block nach der Warnung (Wurzelblock des Steinhirten) – nie auf dem Spieler, nie einsperrend (placeCover reach)
+          if (z.tpl.block && this.sys.placeCover) this.sys.placeCover(z.tpl.block, z.x, z.y, z.tpl.blockLife, true);
         }
         if (z.dps > 0) {
           z.hitTimer -= dt;
@@ -295,8 +297,10 @@
       let any = false;
       if (p && !p.dead && this.contains(z, p.x, p.y, p.radius * edge)) {
         any = true;
-        if (amount > 0) p.takeDamage(amount, z.effect, null);
-        else if (p.applyEffect && z.effect) p.applyEffect(z.effect);
+        if (amount > 0) {
+          const d = p.takeDamage(amount, z.effect, null);
+          if (z.tpl && z.tpl.push && d > 0 && p.pushFrom) p.pushFrom(z.x, z.y, z.tpl.push); // Schub (Polstoß, T4 A3), nur wenn der Treffer ankam
+        } else if (p.applyEffect && z.effect) p.applyEffect(z.effect);
       }
       if (amount > 0 && sys.allies) {
         const list = sys.allies.active;

@@ -689,6 +689,221 @@
   const CHAIN_DASH = [6, 6];
   const NO_DASH = [];
 
+  // ---------- Mini-Bosse T4 A3 (art-director): dunkle Kontur + heller Rand, keine orangen Körper; Phase 2 sichtbar anders ----------
+  const MINI_DASH = [8, 6];
+  // gemeinsamer Rahmen: Schatten, Mini-Boss-Ring (orange gestrichelt wie enemyVisuals), Fenster-Ring, Betäubungs-Sterne
+  function miniFrame(ctx, e, x, y, r, rim) {
+    const bk = e.bk, t = e.animTime, z = bk ? bk.z : 0;
+    ctx.globalAlpha = 0.35 - 0.12 * z;
+    ctx.fillStyle = '#000000';
+    ctx.beginPath(); ctx.ellipse(x + 6 * z, y + 8 + 12 * z, r * 1.2, r * 0.6, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    if (!(bk && bk.burrow)) {
+      ctx.setLineDash(MINI_DASH);
+      ctx.lineDashOffset = -t * 20;
+      ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, r + 10, 0, TAU); ctx.stroke();
+      ctx.setLineDash(NO_DASH); ctx.lineDashOffset = 0;
+    }
+    if (bk && bk.winT > 0) { // offenes Fenster (Schaden × mult): Ring schrumpft mit der Restzeit
+      ctx.strokeStyle = rim; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.55, -Math.PI / 2, -Math.PI / 2 + TAU * (bk.winT / Math.max(0.1, bk.winMax))); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+  function miniStun(ctx, e, x, y, r) {
+    const bk = e.bk;
+    if (!bk || bk.mode !== 'stun') return;
+    ctx.fillStyle = '#fff6cf';
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) { const a = e.animTime * 3 + (i * TAU) / 3; star(ctx, x + Math.cos(a) * r * 0.7, y - r * 0.9 + Math.sin(a) * r * 0.25, 6); }
+    ctx.fill();
+  }
+  function miniFlash(ctx, e, rx, ry, color) {
+    if (!(e.flash > 0.02)) return;
+    ctx.beginPath(); ellipse(ctx, 0, 0, rx, ry);
+    ctx.fillStyle = color; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.45; ctx.fill(); ctx.globalAlpha = 1;
+  }
+
+  // Skorvash: Salamander (2,2 r lang), 4 Beine, 6 Schwanzglieder mit glühender Spitze; P2 Häutung (heller, Risse, Glühen)
+  const SR = 34;
+  function drawSkorvash(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const p2 = bk && bk.phase >= 1, z = bk ? bk.z : 0;
+    miniFrame(ctx, e, x, y, SR, v.rim);
+    ctx.save();
+    ctx.translate(x, y - 8 * z);
+    ctx.rotate(e.facing);
+    const sc = 1 + 0.15 * z; ctx.scale(sc, sc);
+    ctx.lineJoin = 'round';
+    const run = e.state === 'charge' ? 3 : 1, wig = Math.sin(t * 6 * run);
+    const skin = p2 ? v.skin2 : v.body;
+    // Schwanz (6 Glieder, schlängelt) – zuerst, liegt unter dem Rumpf
+    let tx = -0.85 * SR, ty = 0;
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI + Math.sin(t * 4 * run - i * 0.7) * 0.35;
+      tx += Math.cos(a) * 0.32 * SR; ty += Math.sin(a) * 0.32 * SR;
+      const rr = (0.3 - i * 0.04) * SR;
+      ctx.beginPath(); ctx.arc(tx, ty, rr, 0, TAU);
+      ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = i === 5 ? v.tip : skin; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = v.rim; ctx.stroke();
+    }
+    ctx.fillStyle = v.tipCore; ctx.beginPath(); ctx.arc(tx, ty, 0.07 * SR + 1.5 * (0.5 + 0.5 * Math.sin(t * 7.5)), 0, TAU); ctx.fill();
+    // Beine (4, gegengleich)
+    for (let i = 0; i < 4; i++) {
+      const fx = (i < 2 ? 0.45 : -0.45) * SR, sy = i % 2 ? 1 : -1, sw = (i === 0 || i === 3 ? wig : -wig) * 0.18 * SR;
+      ctx.beginPath(); ctx.moveTo(fx, sy * 0.3 * SR); ctx.lineTo(fx + sw, sy * 0.72 * SR); ctx.lineTo(fx + sw + 0.14 * SR, sy * 0.8 * SR);
+      ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.lineWidth = 4; ctx.strokeStyle = skin; ctx.stroke();
+    }
+    // Rumpf
+    ctx.beginPath(); ellipse(ctx, 0, 0, 0.95 * SR, 0.45 * SR);
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = skin; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    if (!p2) { // Schuppenreihe
+      ctx.fillStyle = v.scale;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) { const sx = (-0.6 + i * 0.3) * SR; ctx.moveTo(sx + 0.1 * SR, 0); ctx.arc(sx, 0, 0.1 * SR, 0, TAU); }
+      ctx.fill();
+    } else { // Häutung: helle Risse + Glühen
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 7.5);
+      ctx.fillStyle = v.glow; ctx.beginPath(); ellipse(ctx, 0, 0, 0.6 * SR, 0.22 * SR); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = v.crack; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-0.7 * SR, -0.1 * SR); ctx.lineTo(-0.3 * SR, 0.15 * SR); ctx.lineTo(0.1 * SR, -0.12 * SR); ctx.lineTo(0.5 * SR, 0.1 * SR);
+      ctx.moveTo(-0.4 * SR, -0.32 * SR); ctx.lineTo(-0.2 * SR, -0.12 * SR);
+      ctx.moveTo(0.2 * SR, 0.34 * SR); ctx.lineTo(0.3 * SR, 0.12 * SR);
+      ctx.stroke();
+    }
+    // Kopf (breit, flach) mit Augen
+    ctx.beginPath(); ellipse(ctx, 1.0 * SR, 0, 0.36 * SR, 0.3 * SR);
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = skin; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    const glow = bk ? bk.glow : 0;
+    ctx.fillStyle = glow > 0 ? '#ffffff' : v.eyes;
+    ctx.beginPath(); ctx.arc(1.12 * SR, -0.16 * SR, 3, 0, TAU); ctx.arc(1.12 * SR, 0.16 * SR, 3, 0, TAU); ctx.fill();
+    if (glow > 0) { ctx.fillStyle = v.tipCore; ctx.globalAlpha = 0.5 * glow; ctx.beginPath(); ctx.arc(1.34 * SR, 0, 0.16 * SR, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    miniFlash(ctx, e, 0.95 * SR, 0.45 * SR, v.glow);
+    ctx.restore();
+    miniStun(ctx, e, x, y, SR);
+  }
+
+  // Ylvara: Pflanze von oben – 8 Blätter mit Dornen um eine Knospe; P2 öffnet sich die Knospe (Blüte, heller Kern); unter der Erde nur Hügel
+  const YR = 38;
+  function drawYlvara(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const p2 = bk && bk.phase >= 1;
+    if (bk && bk.burrow) { // Wurzelsprung: abgetaucht – Erdhügel + blasse Blattspitzen
+      ctx.fillStyle = 'rgba(42, 36, 24, 0.75)';
+      ctx.beginPath(); ctx.arc(x, y, YR * 0.8, 0, TAU); ctx.fill();
+      ctx.strokeStyle = v.vein; ctx.lineWidth = 2; ctx.stroke();
+      return;
+    }
+    miniFrame(ctx, e, x, y, YR, v.rim);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(e.facing + Math.sin(t * 0.8) * 0.05);
+    ctx.lineJoin = 'round';
+    const n = 8, sway = (bk ? bk.glow : 0) * 0.15;
+    for (let i = 0; i < n; i++) { // Blätter
+      const a = (i * TAU) / n + Math.sin(t * 1.5 + i) * 0.06;
+      const L = (i % 2 ? 1.05 : 1.25) * YR * (1 + sway);
+      ctx.save(); ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0.2 * YR, 0); ctx.quadraticCurveTo(0.6 * L, -0.28 * YR, L, 0); ctx.quadraticCurveTo(0.6 * L, 0.28 * YR, 0.2 * YR, 0);
+      ctx.lineWidth = 4.5; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.body; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = v.vein;
+      ctx.beginPath(); ctx.moveTo(0.25 * YR, 0); ctx.lineTo(L * 0.92, 0); ctx.stroke();
+      ctx.fillStyle = v.thorn; // Dornen an der Kante
+      ctx.beginPath();
+      for (let k = 1; k <= 2; k++) { const dx = L * (0.35 + k * 0.2); ctx.moveTo(dx, -0.16 * YR); ctx.lineTo(dx + 4, -0.28 * YR); ctx.lineTo(dx + 6, -0.14 * YR); ctx.moveTo(dx, 0.16 * YR); ctx.lineTo(dx + 4, 0.28 * YR); ctx.lineTo(dx + 6, 0.14 * YR); }
+      ctx.fill();
+      ctx.restore();
+    }
+    if (!p2) { // Knospe geschlossen
+      ctx.beginPath(); ctx.arc(0, 0, 0.42 * YR, 0, TAU);
+      ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.bud; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = v.tip; ctx.stroke();
+      ctx.strokeStyle = v.tip; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const a = (k * TAU) / 4 + 0.4; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 0.38 * YR, Math.sin(a) * 0.38 * YR); }
+      ctx.stroke();
+    } else { // Blüte offen: 5 Blütenblätter + heller Kern (pulsiert langsam)
+      for (let k = 0; k < 5; k++) {
+        const a = (k * TAU) / 5 + t * 0.2;
+        ctx.beginPath(); ctx.ellipse(Math.cos(a) * 0.32 * YR, Math.sin(a) * 0.32 * YR, 0.3 * YR, 0.18 * YR, a, 0, TAU);
+        ctx.lineWidth = 3.5; ctx.strokeStyle = v.dark; ctx.stroke();
+        ctx.fillStyle = v.bloom; ctx.fill();
+      }
+      ctx.fillStyle = v.bloomCore; ctx.beginPath(); ctx.arc(0, 0, 0.2 * YR * (1 + 0.08 * Math.sin(t * 2.4)), 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = v.eyes; // Augen vorn an der Knospe
+    ctx.beginPath(); ctx.arc(0.3 * YR, -0.12 * YR, 3, 0, TAU); ctx.arc(0.3 * YR, 0.12 * YR, 3, 0, TAU); ctx.fill();
+    miniFlash(ctx, e, 0.9 * YR, 0.9 * YR, v.bloomCore);
+    ctx.restore();
+  }
+
+  // Vrenn: Aal – Kopf mit Barteln, 7 Glieder (0,9 → 0,45 r) aus e.bk.lx/ly, gelbe Streifen mit hellem Kern, Funken;
+  // P2 zweiter Kopf am Schwanz (Kopftausch tauscht, welcher führt)
+  const VNR = 30;
+  function eelHead(ctx, x, y, ang, v, s, t, hot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+    ctx.strokeStyle = v.spark; ctx.lineWidth = 1.5; ctx.beginPath(); // Barteln
+    for (let k = -1; k <= 1; k += 2) { ctx.moveTo(0.8 * VNR, k * 0.2 * VNR); ctx.quadraticCurveTo(1.15 * VNR, k * (0.35 + 0.08 * Math.sin(t * 5)) * VNR, 1.3 * VNR, k * 0.5 * VNR); }
+    ctx.stroke();
+    ctx.beginPath(); ellipse(ctx, 0.1 * VNR, 0, 0.95 * VNR, 0.72 * VNR);
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.fillStyle = v.belly; ctx.beginPath(); ellipse(ctx, 0.2 * VNR, 0, 0.55 * VNR, 0.3 * VNR); ctx.fill();
+    ctx.strokeStyle = v.stripe; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-0.7 * VNR, 0); ctx.lineTo(0.3 * VNR, 0); ctx.stroke();
+    ctx.strokeStyle = v.stripeCore; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = hot ? '#ffffff' : v.eyes;
+    ctx.beginPath(); ctx.arc(0.6 * VNR, -0.32 * VNR, 3.2, 0, TAU); ctx.arc(0.6 * VNR, 0.32 * VNR, 3.2, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  function drawVrenn(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const p2 = bk && bk.phase >= 1;
+    const hot = bk ? bk.glow > 0 : false;
+    miniFrame(ctx, e, x, y, VNR, v.rim);
+    const n = bk && bk.lx ? bk.lx.length : 7;
+    // Glieder von hinten nach vorn (liegen unter dem Kopf)
+    let tailAng = e.facing;
+    for (let i = n - 1; i >= 0; i--) {
+      const lx = bk && bk.lx ? bk.lx[i] - e.x + x : x - Math.cos(e.facing) * 20 * (i + 1);
+      const ly = bk && bk.lx ? bk.ly[i] - e.y + y : y - Math.sin(e.facing) * 20 * (i + 1);
+      const rr = (0.9 - (0.45 * i) / Math.max(1, n - 1)) * VNR;
+      if (i === n - 1 && p2) { // zweiter Kopf am Schwanz (blickt nach hinten)
+        const px = i > 0 ? (bk && bk.lx ? bk.lx[i - 1] - e.x + x : x) : x, py = i > 0 ? (bk && bk.lx ? bk.ly[i - 1] - e.y + y : y) : y;
+        tailAng = Math.atan2(ly - py, lx - px);
+        eelHead(ctx, lx, ly, tailAng, v, 0.75, t, hot);
+        continue;
+      }
+      ctx.beginPath(); ctx.arc(lx, ly, rr, 0, TAU);
+      ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.body; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.fillStyle = (i + Math.floor(t * 4)) % 3 === 0 ? v.stripeCore : v.stripe; // Streifen flackern (Stromlauf)
+      ctx.beginPath(); ctx.arc(lx, ly, rr * 0.35, 0, TAU); ctx.fill();
+    }
+    eelHead(ctx, x, y, e.facing, v, 1, t, hot);
+    if (hot || p2) { // Funken um den Kopf
+      ctx.strokeStyle = v.spark; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i < (hot ? 4 : 2); i++) { const b = t * 8 + i * 1.7; zig(ctx, x + Math.cos(b) * VNR, y + Math.sin(b) * VNR, x + Math.cos(b) * (VNR + 14), y + Math.sin(b) * (VNR + 14), 3, 2); }
+      ctx.stroke();
+    }
+    if (e.flash > 0.02) {
+      ctx.fillStyle = v.stripeCore; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.45;
+      ctx.beginPath(); ctx.arc(x, y, VNR, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -703,12 +918,13 @@
     };
   }
 
-  const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr };
+  const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
       if (f) f(ctx, e, x, y);
     },
-    shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR) },
+    shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR),
+      skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR) },
   });
 })();

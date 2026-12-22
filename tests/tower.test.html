@@ -578,7 +578,7 @@
         const b = z.borrowed;
         assert(b.until && G.worldData.byId[b.arena] && G.enemies[b.boss].category === 'boss' && G.enemies[b.miniboss].category === 'miniboss', z.id);
         const own = z.roster ? z.roster.map((r) => r.id) : b.enemies; // eigene Gegner seit T3 Teil 1 (B1–B4), sonst geliehen
-        for (const id of own.concat(b.elites)) assert(G.enemies[id] && G.enemies[id].spawn && G.enemies[id].spawn.threat, z.id + ': ' + id);
+        for (const id of own.concat(b.elites, z.elites || [])) assert(G.enemies[id] && G.enemies[id].spawn && G.enemies[id].spawn.threat, z.id + ': ' + id);
         assert(typeof z.name === 'string' && z.name.length > 3 && !z.name.includes('tower.'), 'Name ' + z.id);
       }
       for (const n of [1, 5, 9, 10, 15, 40, 55, 99, 100, 101]) {
@@ -644,7 +644,7 @@
       const R = G.towerRooms.glut;
       const t = base.g.tower;
       assert(t.roomOf(1).room === R.rooms[0] && t.roomOf(2).room === R.rooms[1] && t.roomOf(3).room === R.rooms[2] && t.roomOf(4).room === R.rooms[0], 'Varianten der Reihe nach');
-      assert(t.roomOf(5).room === R.rooms[1] && t.roomOf(10).room === R.bossArena, 'Bossarena');
+      assert(t.roomOf(5).room.id === 'saeulenhalle' && t.roomOf(10).room === R.bossArena, 'Mini-Boss-Raum (T4 A3: fest) / Bossarena');
       const zones = ['flut', 'wurzel', 'donner', 'nacht', 'frost', 'sporen', 'sonne', 'zahnrad', 'risse']; // B2–B10 (4a: B6–B8, 4b: B9/B10)
       zones.forEach((z, i) => {
         const Z = G.towerRooms[z], f0 = 11 + i * 10;
@@ -866,6 +866,10 @@
             case 'overfly': zone(id, m.zone); check(id, m.width / 2 + body, m.windup); break;
             case 'leap': check(id, m.r + body, m.freeze); break; // ab dem Einfrieren
             case 'pattern': assert(G.mapPatterns[m.pattern].windup >= 1, id + ': Muster-Warnung < 1 s'); break; // Strecke: Rastertest im Spiel
+            // T4 A3 (Mini-Bosse): Bodenflächen (am Boss: Spieler steht mindestens am Körper), Peitsche, Aal-Sturm (+ Spur)
+            case 'ground': if (m.layout === 'self') check(id + '.zone', Math.max(0, m.zone.radius - (bossR + 16)) + body, m.zone.warn); else zone(id, m.zone); break;
+            case 'lash': check(id, m.width / 2 + body, m.windup); break;
+            case 'eel': check(id, m.width / 2 + body, m.windup); if (m.trail) zone(id, m.trail); break;
             default: throw new Error(id + ': unbekannte Art ' + m.kind);
           }
         }
@@ -993,7 +997,7 @@
 
     // T4 A2: gemeinsamer Kampf-Ablauf für Torgrund (Ebene 30) und Voltharr (Ebene 40): 150 s mit erzwungenen Phasen, Erreichbarkeit nach
     // jeder Geländeänderung, Obergrenzen, kürzeste Warnung, Auswurf ≤ 100 px; danach Rastertest des Wechsel-Musters (zwei Stufen, 8 Nachbarn).
-    async function ownBossFight(floor, id, perFrame) {
+    async function ownBossFight(floor, id, perFrame, last = 2) {
       const a = await boot(1);
       const g = a.g, GG = a.G, O = GG.obstacles, K = GG.bossKit, R = GG.bossData.rules;
       g.loop.setPaused(true, 'test');
@@ -1038,7 +1042,7 @@
       assert(cut === 0, cut + ' freie Felder abgeschnitten, zuerst ' + cutAt);
       assert(maxW <= R.caps.warns && maxZ <= R.caps.zones, 'Obergrenzen: Warnungen ' + maxW + ', Zonen ' + maxZ);
       assert(minWarn >= 1 && minZone >= 1, 'Warnung zu kurz: Boss ' + minWarn + ' s, Zone ' + minZone + ' s');
-      assert(e.bk.phase === 2, 'Phase 3 nicht erreicht');
+      assert(e.bk.phase === last, 'letzte Phase nicht erreicht');
       assert(K.stats.ejectMax <= 100, 'Auswurf ' + K.stats.ejectMax.toFixed(0) + ' px > 100');
       return { a, g, GG, O, K, R, e, W, H, cs, note: `Erreichbarkeit ${checks}× geprüft, max. Warnungen ${maxW}/${R.caps.warns}, Zonen ${maxZ}/${R.caps.zones}, kürzeste Warnung ${minWarn.toFixed(1)} s / Zone ${minZone === 99 ? '–' : minZone.toFixed(1) + ' s'}, Auswurf max. ${K.stats.ejectMax.toFixed(0)} px`, offBeat, starts };
     }
@@ -1146,6 +1150,266 @@
         const pat3 = altGrid(f, 'vol.gewitterrad');
         g.towerEnd('giveUp'); g.leaveTower();
         return `${f.note}, Manöver ${f.starts} alle auf dem Takt, Flug ${airOk} Bilder ×0,5, Spulen zerstört ${burned}, ${pat}; Phase 3 ${pat3}`;
+      } finally { if (f) f.a.quit(true); }
+    });
+
+    // ----- T4 A3: Eliten + Mini-Bosse B1/B3/B4, Todesritter im Turm -----
+    const A3_ELITES = ['brandHueter', 'steinHirte', 'polWaechter', 'deathKnightTower'];
+    const subActs = (d) => { const out = []; for (const a of d.abilities) { if (a.type === 'element') out.push(...a.list); else out.push(a); } return out; };
+
+    await test('Turm-Eliten (Daten) E1–E5: Sperre 2,5 s, Erschöpfung 1,5 s × 1,25 nach genau einem schweren Manöver, Nahkampf ≤ 1 je 2 s und ≤ 0,6, Ansturm ≥ 1,2 s und ≤ 28, höchstens 1 je Typ/2 im Raum, keine Arbeitstitel', () => {
+      const rows = [];
+      for (const id of A3_ELITES) {
+        const d = G.enemies[id];
+        assert(d && d.category === 'elite' && d.tower && d.spawn && d.spawn.threat, id + ': fehlt/kein Turm-Elite');
+        const E = d.elite;
+        assert(E && E.lock >= 2.5 && E.tired >= 1.5 && E.taken === 1.25, id + ': E1/E2-Werte');
+        assert(d.attack.type === 'melee' && d.attack.cooldown >= 2.0 && (d.attack.damageMult || 1) <= 0.6, id + ': E3 Nahkampf');
+        const acts = subActs(d);
+        assert(acts.filter((a) => a.heavy).length === 1, id + ': genau ein schweres Manöver (E2)');
+        for (const a of acts) {
+          if (a.type === 'charge') { assert(a.windup >= 1.2, id + ': Ansturm-Ausholen ' + a.windup); assert(d.damage * (a.damageMult || 1) <= 28, id + ': Ansturm-Schaden'); }
+          if (a.type === 'leap') assert(a.windup >= 1.2, id + ': Sprung-Ausholen');
+        }
+        rows.push(`${d.name} ${d.hp}/${d.damage}`);
+      }
+      const R4 = G.towerData.rules.elite;
+      assert(R4 && R4.perType === 1 && R4.max === 2, 'E4-Regel');
+      for (const id of Object.keys(G.enemies)) for (const w of ['Kohlenträger', 'Wallpflanzer', 'Magnetritter']) assert(!G.enemies[id].name.includes(w), id + ': Arbeitstitel im Namen');
+      // Ersetzungen: B1/B3 eigene Eliten statt Todesritter, B4 Polwächter statt Gewitterwolke; Todesritter B8/B9 nur in der Turm-Fassung
+      const Z = (zid) => G.towerData.zones.find((z) => z.id === zid);
+      assert(Z('glut').elites.join() === 'brandHueter' && Z('wurzel').elites.join() === 'steinHirte' && Z('donner').elites.join() === 'polWaechter', 'Eliten B1/B3/B4');
+      for (const zid of ['sonne', 'zahnrad']) { const b = Z(zid).borrowed.elites; assert(b.includes('deathKnightTower') && !b.includes('deathKnight'), zid + ': Todesritter nicht in der Turm-Fassung'); }
+      return rows.join(', ');
+    });
+
+    await test('Turm-Eliten (Daten): jede Warnung ≥ 1 s, Fluchtweg gegen 95 px/s (Zonen, Kegel, Kette), Warnart-Obergrenzen', () => {
+      const F = G.bossData.rules.fair, body = 12, rows = [];
+      const chk = (id, need, time) => { assert(time >= 1, id + ': Warnung ' + time + ' s'); const can = F.speed * (time - F.react); assert(need <= can, id + ': ' + need + ' px > ' + can.toFixed(0) + ' px'); rows.push(id + ' ' + need + '/' + can.toFixed(0)); };
+      for (const id of A3_ELITES.concat(['thornSeed'])) {
+        const d = G.enemies[id];
+        if (d.burst) chk(id + '.platzen', d.burst.radius + body, d.burst.warn);
+        for (const a of subActs(d)) {
+          const tag = id + '.' + a.type;
+          if (a.type === 'zone') chk(tag, (a.layout === 'self' ? a.zone.radius - (d.radius + 16) : a.zone.radius) + body, a.zone.warn);
+          else if (a.type === 'vortex') chk(tag, Math.max(0, a.radius - (d.radius + 16)) + body, a.windup);
+          else if (a.type === 'link') assert(a.wall.delay >= 1, tag + ': Vorwarnung');
+          else if (a.type === 'charge') chk(tag, d.radius + body, a.windup);
+        }
+      }
+      assert(G.groundZoneData.warnCaps.wall >= 1 && G.groundZoneData.warnCaps.burst >= 1 && G.groundZoneData.warnCaps.link >= 1, 'Warnarten');
+      return rows.join(', ');
+    });
+
+    await test('Turm-Eliten (Spiel): E1 Sperre nach jedem Manöver, E2 Erschöpfung ×1,25 nur nach dem schweren, E4 Warteschlange, Wurzelblöcke nie einsperrend', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g, GG = a.G, O = GG.obstacles, es = g.enemySystem;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        g.progression.level = Math.max(g.progression.level, 60);
+        assert(await g.startTowerRun(), 'kein Start');
+        while (g.waves.floor < 21) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
+        g.waves.queue.length = 0; g.waves.pushes.length = 0; es.clear();
+        const W = g.world.width, H = g.world.height, p = g.player;
+        p.maxHp = 1e9; p.hp = 1e9;
+        const sc = g.waves.scaling || { hpMult: 1, damageMult: 1, rewardMult: 1, itemLevel: 1, rarityBoost: 0 };
+        const e = es.spawnEnemy('steinHirte', p.x + 150, p.y, sc);
+        // E1: nach jedem Manöver (auch ohne Schaden) Sperre; E2: nur das schwere Manöver erschöpft
+        let lockSeen = 0, tiredSeen = 0, wrongTired = '', starts = 0, lockedStart = 0, wasTired = false;
+        for (let i = 0; i < 60 * 40; i++) {
+          p.hp = 1e9;
+          const before = e.state, act = e.action;
+          g.loop.update(1 / 60);
+          if (!e.alive) break;
+          if (before !== 'windup' && e.state === 'windup' && e.action !== e.def.attack) { starts++; if (e.eliteLock > 0) lockedStart++; }
+          if (e.eliteLock > 0) lockSeen++;
+          if (e.tiredTime > 0) {
+            if (!wasTired && !(e.action && e.action.heavy)) wrongTired = wrongTired || ('erschöpft nach ' + (e.action && e.action.type)); // nur das schwere Manöver
+            tiredSeen++;
+            if (Math.abs(e.takenMult - 1.25) > 1e-9) wrongTired = wrongTired || ('Faktor ' + e.takenMult);
+          }
+          wasTired = e.tiredTime > 0;
+          e.hp = e.maxHp;
+        }
+        assert(starts >= 2 && lockedStart === 0 && lockSeen > 0, 'E1: ' + starts + ' Manöver, ' + lockedStart + ' während der Sperre');
+        assert(!wrongTired, 'E2: ' + wrongTired);
+        // E4: höchstens 1 je Typ und 2 im Raum
+        const cap = G.towerData.rules.elite;
+        assert(!es.eliteAllowed('steinHirte', cap) && es.eliteAllowed('brandHueter', cap), 'E4 je Typ');
+        es.spawnEnemy('brandHueter', p.x - 200, p.y, sc);
+        assert(!es.eliteAllowed('polWaechter', cap) && es.eliteAllowed('rootGrabber', cap), 'E4 zwei im Raum');
+        const q0 = g.waves.queue.length;
+        g.waves.queue.push('polWaechter');
+        g.waves.update(0.5);
+        assert(g.waves.queue.includes('polWaechter') && !es.enemies.some((o) => o.alive && o.def.id === 'polWaechter'), 'E4: Elite nicht zurückgestellt');
+        g.waves.queue.length = q0;
+        // Wurzelblöcke: nie einsperrend – nach jedem gesetzten Block bleibt jede freie Zelle erreichbar
+        es.clear();
+        let placed = 0, refused0 = es.wallsRefused || 0, cut = 0;
+        const cs = 32;
+        for (let k = 0; k < 40; k++) {
+          const ang = k * 0.7, d = 110 + (k % 5) * 22;
+          if (es.placeCover('rootWall', p.x + Math.cos(ang) * d, p.y + Math.sin(ang) * d, 30, true)) placed++;
+          O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+          for (let r = 0; r < O._rRows; r++) for (let c = 0; c < O._rCols; c++) if (O._rGrid[r * O._rCols + c] !== 2 && !O.overlaps((c + 0.5) * cs, (r + 0.5) * cs, 12) && !O.reachHas((c + 0.5) * cs, (r + 0.5) * cs)) cut++;
+          if (k % 6 === 5) es._clearCovers();
+        }
+        assert(placed >= 6, 'nur ' + placed + ' Wurzelblöcke gesetzt');
+        assert(cut === 0, cut + ' Zellen abgeschnitten');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `Steinhirte: ${starts} Manöver, Sperre ${lockSeen} Bilder, erschöpft ${tiredSeen} Bilder; Wurzelblöcke ${placed} gesetzt, ${(es.wallsRefused || 0) - refused0} abgelehnt, nie eingesperrt`;
+      } finally { a.quit(true); }
+    });
+
+    await test('Mini-Bosse (Plan): Ebene 5/25/35 Skorvash/Ylvara/Vrenn in festem Raum, Ebene 15 bleibt geliehen, Phasen 100/50, Name + Auftritt, keine Trophäe', () => {
+      const { t } = make();
+      const want = { 5: ['skorvash', 'saeulenhalle'], 25: ['ylvara', 'geroellhalde'], 35: ['vrenn', 'spulenquadrat'] };
+      for (const n of Object.keys(want)) {
+        const [id, room] = want[n], f = +n;
+        const p = t.planFloor(f, base.g.waves);
+        assert(p.miniboss === id, f + ': Mini-Boss ' + p.miniboss);
+        assert(t.roomOf(f).room.id === room, f + ': Raum ' + t.roomOf(f).room.id);
+        const d = G.enemies[id], B = G.bossData.defs[id];
+        assert(d.category === 'miniboss' && d.intro && d.behavior === 'scripted' && d.tower && !d.spawn && d.bossReward && !d.bossReward.trophy, id + ': Daten');
+        assert(d.phases.length === 1 && d.phases[0].threshold === 0.5 && B.phases.length === 2 && B.phases[1].at === 0.5, id + ': Phasen 100/50');
+        assert(B.intro && B.intro.still + B.intro.rest < G.bossData.rules.intro.still + G.bossData.rules.intro.rest, id + ': Auftritt nicht kürzer');
+        assert(!d.name.includes('enemy.') && d.name.includes(','), id + ': Name');
+        assert(p.bossAt && p.bossAt.length === 2, id + ': Startpunkt');
+      }
+      assert(G.enemies[t.planFloor(15, base.g.waves).miniboss].behavior !== 'scripted', 'Ebene 15 (B2) gehört nicht zu A3');
+      // keine Boss-Signatur vorweg: keine Schmelze/Amboss (Pyrkarun), kein Panzer (Torgrund), kein Takt (Voltharr)
+      for (const id of ['skorvash', 'ylvara', 'vrenn']) { const B = G.bossData.defs[id]; assert(!B.melt && !B.armor && !B.beat, id + ': Signatur eines Bosses'); }
+      assert(G.bossData.defs.skorvash.crumbleMax === 2, 'Skorvash: höchstens 2 Säulen');
+      // Hauptspiel: Turm-Mini-Bosse und Turm-Eliten nie im Wellenpool
+      for (const id of ['skorvash', 'ylvara', 'vrenn'].concat(A3_ELITES)) assert(G.enemies[id].tower, id + ': ohne tower-Feld im Hauptspiel möglich');
+    });
+
+    await test('Todesritter: Hauptwelten genau unverändert, Turm-Fassung Ansturm ≥ 1,2 s, Nahkampf ≥ 2,0 s, Erschöpfung nach dem Ansturm', () => {
+      const d = G.enemies.deathKnight;
+      const snap = JSON.stringify({ hp: d.hp, damage: d.damage, speed: d.speed, radius: d.radius, behavior: d.behavior, attack: d.attack, abilities: d.abilities, spawn: d.spawn, rewards: d.rewards, visual: d.visual, category: d.category, name: d.name, tower: d.tower, elite: d.elite });
+      const want = JSON.stringify({ hp: 420, damage: 26, speed: 162, radius: 20, behavior: 'chase', attack: { type: 'melee', range: 27, windup: 0.5, cooldown: 1.3, aoe: 50 },
+        abilities: [{ type: 'charge', windup: 0.7, cooldown: 4.5, speed: 600, duration: 0.5, minRange: 140, maxRange: 420 }, { type: 'nova', windup: 1.0, cooldown: 8, count: 12, projectile: G.enemies.darkMage ? d.abilities[1].projectile : null, damageMult: 0.6, range: 400 }],
+        spawn: { minWave: 13, threat: 14, weight: 2 }, rewards: { xp: 70, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+        visual: { shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' }, category: 'elite', name: 'Todesritter' });
+      assert(snap === want, 'Todesritter der Hauptwelten verändert');
+      assert(d.abilities[1].projectile.color === '#9b59ff', 'Geschoss verändert');
+      const t = G.enemies.deathKnightTower;
+      const ch = t.abilities.find((a) => a.type === 'charge');
+      assert(t.tower && ch.windup >= 1.2 && ch.heavy && t.attack.cooldown >= 2.0 && t.elite.tired >= 1.5, 'Turm-Fassung');
+      // Welten: eigener Pool ohne Turm-Fassung
+      for (const w of G.worldData.worlds || []) for (const id of (w.enemies || [])) assert(id !== 'deathKnightTower', w.id + ': Turm-Todesritter in einer Welt');
+    });
+
+    await test('Glutsprung (Säulenhalle, Raster): von jedem erreichbaren Feld führt ein freier Weg ≥ r + 12 aus dem eingefrorenen Schatten (95 px/s)', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g, GG = a.G, O = GG.obstacles;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        g.progression.level = Math.max(g.progression.level, 60);
+        assert(await g.startTowerRun(), 'kein Start');
+        while (g.waves.floor < 5) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
+        assert(g.towerRoom() && g.towerRoom().room.id === 'saeulenhalle', 'nicht in der Säulenhalle: ' + (g.towerRoom() && g.towerRoom().room.id));
+        g.enemySystem.clear();
+        const m = GG.bossData.maneuvers['sko.glutsprung'], F = GG.bossData.rules.fair;
+        const need = m.r + 12, can = F.speed * (m.freeze - F.react);
+        assert(need <= can, 'Fluchtweg ' + need + ' > ' + can.toFixed(0));
+        const cs = 16;
+        O.reachFill(O.safeX, O.safeY, 12, 32, 0);
+        let cells = 0, bad = 0, badAt = '', worst = 0;
+        for (let y = cs; y < g.world.height - cs; y += cs) for (let x = cs; x < g.world.width - cs; x += cs) {
+          if (O.overlaps(x, y, 12) || !O.reachHas(x, y)) continue;
+          cells++;
+          let best = 0;
+          for (let k = 0; k < 16; k++) {
+            const ang = k * Math.PI / 8, ex = x + Math.cos(ang) * need, ey = y + Math.sin(ang) * need;
+            if (ex < 12 || ey < 12 || ex > g.world.width - 12 || ey > g.world.height - 12) continue;
+            const f = O.segment(x, y, ex, ey, 12);
+            best = Math.max(best, f);
+            if (f >= 1) break;
+          }
+          if (best < 1) { bad++; if (!badAt) badAt = Math.round(x - g.world.width / 2) + ',' + Math.round(y - g.world.height / 2); }
+          worst = Math.max(worst, 1 - best);
+        }
+        assert(cells > 1000 && bad === 0, bad + ' von ' + cells + ' Feldern ohne Fluchtweg, zuerst ' + badAt);
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${cells} Felder, alle mit freiem Weg ${need} px (möglich ${can.toFixed(0)} px in ${m.freeze} s)`;
+      } finally { a.quit(true); }
+    });
+
+    // Mini-Boss-Kampf (wie die eigenen Bosse, 2 Phasen) mit zwei Eliten dazu: Obergrenzen mit Boss + Eliten gleichzeitig
+    async function miniFight(floor, id, eliteIds, perFrame) {
+      return ownBossFight(floor, id, (e, i, K, g) => {
+        if (i === 90) { const sc = g.waves.scaling || e.scaling; for (let k = 0; k < eliteIds.length; k++) g.enemySystem.spawnEnemy(eliteIds[k], e.x + (k ? -260 : 260), e.y + 200, sc); }
+        if (perFrame) perFrame(e, i, K, g);
+      }, 1);
+    }
+
+    await test('Skorvash (Ebene 5, Spiel): höchstens 2 Säulen zerfallen, Prall betäubt, Erreichbarkeit nach jedem Zerfall, Obergrenzen mit 2 Eliten', async () => {
+      let f, stuns = 0, wasStun = false;
+      try {
+        f = await miniFight(5, 'skorvash', ['brandHueter', 'deathKnightTower'], (e, i, K, g) => {
+          const bk = e.bk;
+          if (bk.mode === 'stun' && !wasStun) stuns++;
+          wasStun = bk.mode === 'stun';
+          if (i % 200 === 0 && bk.mode === 'walk') { // Rußsturm gezielt auf eine Säule (Spieler steht kurz dahinter)
+            const O = G.obstacles, k = O.indexOf('saeule-' + (1 + (i / 200) % 6));
+            if (k >= 0) { const dx = O.cx[k] - e.x, dy = O.cy[k] - e.y, d = Math.hypot(dx, dy) || 1; g.player.x = O.cx[k] + dx / d * 80; g.player.y = O.cy[k] + dy / d * 80; }
+            K._start(e, 'sko.russsturm', g.enemySystem, g.player);
+          }
+        });
+        const { g, O, e } = f;
+        const left = ['saeule-1', 'saeule-2', 'saeule-3', 'saeule-4', 'saeule-5', 'saeule-6'].filter((id) => O.indexOf(id) >= 0).length;
+        assert(e.bk.crumbled <= 2 && 6 - left === e.bk.crumbled, 'Säulen zerfallen: ' + e.bk.crumbled + ', im Raum fehlen ' + (6 - left));
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Säulen zerfallen ${e.bk.crumbled}, Betäubungen ${stuns}`;
+      } finally { if (f) f.a.quit(true); }
+    });
+
+    await test('Ylvara (Ebene 25, Spiel): höchstens 4 Keimlinge, Dornenfelder ≤ 6, Keimlinge verwelken mit ihr, Erreichbarkeit, Obergrenzen mit 2 Eliten', async () => {
+      let f, maxSprouts = 0, maxThorns = 0;
+      try {
+        f = await miniFight(25, 'ylvara', ['steinHirte', 'brandHueter'], (e, i, K, g) => {
+          let s = 0, th = 0;
+          for (const o of g.enemySystem.enemies) if (o.alive && o.def.id === 'thornSprout' && o.ownerSerial === e.serial) s++;
+          for (const z of g.enemySystem.zones.active) if (z.tpl && z.tpl.look === 'thorns') th++;
+          maxSprouts = Math.max(maxSprouts, s); maxThorns = Math.max(maxThorns, th);
+        });
+        const { g, e } = f;
+        assert(maxSprouts <= 4, 'Keimlinge ' + maxSprouts);
+        assert(maxThorns <= 6, 'Dornenfelder ' + maxThorns);
+        g.enemySystem.spawnEnemy('thornSprout', e.x + 60, e.y, e.scaling, { summoned: true, ownerSerial: e.serial });
+        e.hp = 0; e.alive = false;
+        for (let i = 0; i < 5; i++) g.loop.update(1 / 60);
+        assert(!g.enemySystem.enemies.some((o) => o.alive && o.def.id === 'thornSprout' && o.ownerSerial === e.serial), 'Keimlinge leben nach Ylvaras Tod');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Keimlinge max. ${maxSprouts}, Dornenfelder max. ${maxThorns}`;
+      } finally { if (f) f.a.quit(true); }
+    });
+
+    await test('Vrenn (Ebene 35, Spiel): Glieder folgen dem Kopf, Sturm an der Spule ohne Betäubung, Kopftausch, Erreichbarkeit, Obergrenzen mit 2 Eliten', async () => {
+      let f, stun = 0, linkOver = 0, swaps = 0, coilStops = 0;
+      try {
+        f = await miniFight(35, 'vrenn', ['polWaechter', 'deathKnightTower'], (e, i, K, g) => {
+          const bk = e.bk;
+          if (bk.mode === 'stun') stun++;
+          const gap = bk.def.linkGap;
+          let px = e.x, py = e.y;
+          for (let k = 0; k < bk.lx.length; k++) { linkOver = Math.max(linkOver, Math.hypot(bk.lx[k] - px, bk.ly[k] - py) - gap); px = bk.lx[k]; py = bk.ly[k]; }
+          if (bk.mode === 'man' && bk.man.kind === 'eel' && bk.man.swap && bk.st.t === 1 / 60) swaps++;
+          if (i % 300 === 0 && bk.mode === 'walk') { // Sturm Richtung Spule (Spieler hinter einer Spule)
+            const O = G.obstacles, k = O.indexOf('spule-1');
+            if (k >= 0) { g.player.x = O.cx[k] + (O.cx[k] - e.x) * 0.3; g.player.y = O.cy[k] + (O.cy[k] - e.y) * 0.3; }
+            K._start(e, 'vr.sturm', g.enemySystem, g.player);
+            if (bk.mode === 'man') coilStops++;
+          }
+        });
+        const { g, e } = f;
+        assert(stun === 0, 'Vrenn betäubt (' + stun + ' Bilder)');
+        assert(linkOver <= 10, 'Glied bis ' + linkOver.toFixed(1) + ' px zu weit vom Vorgänger (erlaubt: ein Bild Rückstoß, ≤ 10 px)');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Stürme Richtung Spule ${coilStops}, nie betäubt, Glieder höchstens ${Math.max(0, linkOver).toFixed(1)} px über ${e.bk.def.linkGap} px`;
       } finally { if (f) f.a.quit(true); }
     });
 

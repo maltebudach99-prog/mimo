@@ -25,6 +25,9 @@
 // Ringwelle           Manöver quake: Ringband (Warnform W_RING mit Korridoren) läuft nach außen; zweiter Ring versetzt (second).
 // Salve / Stampfer    salvo (Kreise um das Ziel oder an Skript-Stellen, gestaffelt, optional Deckungsfelsen), stomp (Kreis um den Boss).
 // Flug                def.airTaken überschreibt rules.air.taken; leap mit Skript-Haken leapTarget (fester Landepunkt, z. B. Spule).
+// T4 A3 (Mini-Bosse Skorvash, Ylvara, Vrenn): def.intro = eigener, kürzerer Phasenauftritt; Manöver ground (Bodenflächen point/web/self),
+//                     lash (Peitsche), salvo at 'row' + minion (Diener am Einschlag), leap burrow (nur Zeichnung); Skript-Haken late (nach der
+//                     Bewegung, z. B. Glieder) und end (Kampfende). BossKit.rayLength für Skript-Manöver (Aal-Sturm, bossVrenn.js).
 //
 // Verbündete: Schaden an ihnen × rules.ally.hitMult (summons.hitMult, nur solange ein Skript-Boss lebt); dangerAt() lässt sie Warnflächen
 // meiden (allyAI). Fairness-Daten für Tests: maneuverFor(), WARN-Formen. Keine Allokation im Takt (Warnungen/Befehle in festen Vorräten).
@@ -97,7 +100,7 @@
       e.bk = {
         def, mans, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: def.phases[0],
         man: null, chain: null, step: 0, last: null, pause: 1.2,
-        air: false, z: 0, stunT: 0, stunMax: 0, stunTaken: 1, markFlash: 0, introT: 0, camOn: false,
+        air: false, burrow: false, z: 0, stunT: 0, stunMax: 0, stunTaken: 1, markFlash: 0, introT: 0, camOn: false,
         patT: Infinity, glow: 0, strafe: 1, strafeT: 2,
         winT: 0, winMax: 0, winMult: 1,      // Fenster (Panzer aus / Schaden × winMult), T4 A2
         beatT: 0, beatN: 0, tick: false,     // Takt (def.beat), T4 A2
@@ -146,7 +149,8 @@
         this._intro(e, n, sys);
       }
       if (bk.markFlash > 0) bk.markFlash -= dt;
-      if (bk.camOn && bk.mode === 'intro' && bk.t >= R.intro.camera) this._camera(e, false);
+      const I = bk.def.intro || R.intro; // Mini-Bosse (T4 A3): kürzerer Phasenauftritt (defs[…].intro)
+      if (bk.camOn && bk.mode === 'intro' && bk.t >= I.camera) this._camera(e, false);
       const S = G.bossScripts[bk.def.script];
       if (S && S.update) S.update(e, dt, this, sys);
       this._updateWarns(dt);
@@ -166,7 +170,7 @@
       bk.t += dt;
       switch (bk.mode) {
         case 'intro':
-          if (bk.t >= R.intro.still) this._rest(e, R.intro.rest);
+          if (bk.t >= I.still) this._rest(e, I.rest);
           break;
         case 'rest':
         case 'stun':
@@ -200,6 +204,7 @@
       e.y = clamp(e.y, e.radius, W.height - e.radius);
       if (this.nWarn > this.stats.maxWarns) this.stats.maxWarns = this.nWarn;
       if (sys.zones && sys.zones.active.length > this.stats.maxZones) this.stats.maxZones = sys.zones.active.length;
+      if (S && S.late) S.late(e, dt, this, sys); // nach Bewegung und Randbegrenzung (Vrenn: Glieder ziehen nach, T4 A3)
     }
 
     _rest(e, dur) {
@@ -246,9 +251,9 @@
 
     _intro(e, n, sys) {
       const bk = e.bk;
-      const I = G.bossData.rules.intro;
+      const I = bk.def.intro || G.bossData.rules.intro;
       if (bk.mode === 'man') {
-        const H = HANDLERS[bk.man.kind] || (G.bossScripts[bk.def.script].handlers || {})[bk.man.kind];
+        const H = HANDLERS[bk.man.kind] || ((G.bossScripts[bk.def.script] || {}).handlers || {})[bk.man.kind];
         if (H && H.cancel) H.cancel(e, bk.st, bk.man, this, sys);
       }
       this._land(e);
@@ -380,6 +385,7 @@
       const bk = e.bk;
       if (!bk.air) return;
       bk.air = false;
+      bk.burrow = false;
       bk.z = 0;
       const O = G.obstacles;
       if (O.active && O.overlaps(e.x, e.y, e.radius)) {
@@ -1131,6 +1137,7 @@
         st.w0 = kit.warns.indexOf(w);
         st.cx = e.x; st.cy = e.y;
         e.bk.air = true;
+        e.bk.burrow = !!m.burrow; // unter der Erde statt in der Luft (Ylvara, T4 A3) – nur Zeichnung
         e.state = 'leap';
         return true;
       },
@@ -1179,7 +1186,14 @@
         const P = SALVO;
         let n = 0;
         if (m.at === 'script') n = S && S.salvoSpots ? S.salvoSpots(e, m, p, P) : 0;
-        else {
+        else if (m.at === 'row') { // Reihe (T4 A3, Funkenregen): count Kreise im Abstand minGap auf der Linie Boss → Ziel, mittig am Ziel
+          const dx = p.x - e.x, dy = p.y - e.y, l = Math.sqrt(dx * dx + dy * dy) || 1, W = sys.world;
+          for (let k = 0; k < m.count && n < 16; k++) {
+            const o = (k - (m.count - 1) / 2) * m.minGap, x = p.x + (dx / l) * o, y = p.y + (dy / l) * o;
+            if (x < 40 || y < 40 || x > W.width - 40 || y > W.height - 40) continue;
+            P[2 * n] = x; P[2 * n + 1] = y; n++;
+          }
+        } else {
           const O = O_(), W = sys.world;
           for (let tries = 0; tries < 60 && n < m.count; tries++) {
             let x = p.x, y = p.y;
@@ -1217,6 +1231,8 @@
           kit.hitWarn(w, kit.damage(e, m.damage), m.id);
           if (sys.particles) sys.particles.burst('dust', w.x, w.y, 10);
           if (m.cover && sys.placeCover && !kit.kept(e, w.x, w.y, 44, sys)) sys.placeCover(m.cover.block, w.x, w.y, m.cover.life);
+          if (m.minion && sys.countMinions(e.serial) < m.minion.max && sys.canSpawnMore()) // Samenmörser (T4 A3): Keimling am Einschlag
+            sys.spawnEnemy(m.minion.id, w.x, w.y, e.scaling, { summoned: true, ownerSerial: e.serial });
           kit.drop(w);
         }
         if (stg && sys.camera && left === 0 && st.stage === st.n) sys.camera.shake(0.2);
@@ -1299,6 +1315,77 @@
         return st.t >= st.len;
       },
     },
+
+    // T4 A3 (Mini-Bosse): Bodenflächen als Manöver – layout 'point' (count Zonen am Ziel, weitere im Abstand minGap…spread, nie in
+    // Hindernissen), 'web' (count Linien durch das Ziel, Vorlage shape 'line' mit length), 'self' (am Boss). Wartet die Warnung ab.
+    ground: {
+      start(e, st, m, kit, sys, p) {
+        if (!sys.zones) return false;
+        const Z = sys.zones, tpl = m.zone, dmg = kit.damage(e, 1);
+        let n = 0;
+        if (m.layout === 'web') {
+          const rot = Math.random() * Math.PI, h = tpl.length / 2;
+          for (let k = 0; k < m.count; k++) {
+            const a = rot + (Math.PI * k) / m.count, c = Math.cos(a) * h, s = Math.sin(a) * h;
+            if (Z.add(tpl, p.x - c, p.y - s, p.x + c, p.y + s, dmg, e.serial)) n++;
+          }
+        } else if (m.layout === 'self') {
+          for (let k = 0; k < m.count; k++) if (Z.add(tpl, e.x, e.y, e.x, e.y, dmg, e.serial)) n++;
+        } else {
+          const O = O_(), W = sys.world, P = ERUPT_PTS;
+          for (let tries = 0; tries < 60 && n < m.count; tries++) {
+            let x = p.x, y = p.y;
+            if (n > 0) { const a = Math.random() * TAU, d = m.minGap + Math.random() * Math.max(1, m.spread - m.minGap); x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d; }
+            if (x < 60 || y < 60 || x > W.width - 60 || y > W.height - 60) continue;
+            if (n > 0 && O.active && O.overlaps(x, y, 20)) continue;
+            let ok = true;
+            for (let j = 0; j < n && ok; j++) ok = (P[2 * j] - x) ** 2 + (P[2 * j + 1] - y) ** 2 >= m.minGap * m.minGap;
+            if (!ok) continue;
+            if (!Z.add(tpl, x, y, x, y, dmg, e.serial)) break;
+            P[2 * n] = x; P[2 * n + 1] = y; n++;
+          }
+        }
+        e.facing = Math.atan2(p.y - e.y, p.x - e.x);
+        return n > 0;
+      },
+      update(e, st, m, dt) {
+        st.t += dt;
+        e.bk.glow = Math.min(1, st.t / m.zone.warn);
+        return st.t >= m.zone.warn;
+      },
+    },
+
+    // T4 A3: Peitsche – count Streifen (length × width) vom Boss über spread Grad zum Ziel, Treffer nach windup (kein Geschoss)
+    lash: {
+      start(e, st, m, kit, sys, p) {
+        st.ang = Math.atan2(p.y - e.y, p.x - e.x);
+        e.facing = st.ang;
+        st.n = 0;
+        const n = m.count || 1;
+        for (let i = 0; i < n; i++) {
+          const a = st.ang + (n > 1 ? (i / (n - 1) - 0.5) * m.spread * DEG : 0);
+          const w = kit.warn(W_RECT, e.x, e.y, m.windup);
+          if (!w) continue;
+          w.ang = a; w.len = m.length; w.hw = m.width / 2; w.tag = 13;
+          st.n++;
+        }
+        return st.n > 0;
+      },
+      update(e, st, m, dt, kit) {
+        st.t += dt;
+        e.facing = st.ang;
+        e.bk.glow = Math.min(1, st.t / m.windup);
+        if (st.t < m.windup) return false;
+        for (let i = 0; i < MAXW; i++) {
+          const w = kit.warns[i];
+          if (!w.on || w.tag !== 13) continue;
+          w.x = e.x; w.y = e.y;
+          kit.hitWarn(w, kit.damage(e, m.damage), m.id);
+          kit.drop(w);
+        }
+        return true;
+      },
+    },
   };
 
   const ERUPT_PTS = new Float32Array(32);
@@ -1326,6 +1413,7 @@
   BossKit.W_RING = W_RING;
   BossKit.S_FROZEN = S_FROZEN;
   BossKit.HANDLERS = HANDLERS;
+  BossKit.rayLength = rayLength; // Strahl bis Wand/Hindernis (rayLength.hit = Hindernis-Index), für Skript-Manöver (Vrenn, T4 A3)
   G.BossKit = BossKit;
   G.bossKit = new BossKit();
   G.bossScripts = G.bossScripts || {};

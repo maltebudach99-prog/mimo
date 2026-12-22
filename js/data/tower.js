@@ -18,6 +18,9 @@
 //              bossSkip (seit T3 Teil 2): diese Gegner fehlen auf der Boss-Ebene des Bereichs (Signatur des Bosses frei, boss-designer)
 //              seit T3 Teil 3 haben alle 10 Bereiche eigene Gegner (borrowed nur noch Arena-Ersatz, Eliten, Mini-Boss, Boss)
 //              boss (seit T4): eigener Boss { id (Gegner), role (Rollenfaktor Leben), damage (Faktor Schaden), adds (optional: Begleiter-Budget statt budget.bossFactor) } – ersetzt borrowed.boss
+//              elites (seit T4 A3): eigene Eliten [ids] – ersetzt borrowed.elites; mini (seit T4 A3): eigener Mini-Boss { id, room (Raum-Id aus
+//              towerRooms, fester Raum der Mini-Boss-Ebene) } – ersetzt borrowed.miniboss
+// rules.elite  E4 (T4 A3): höchstens perType lebende Eliten je Typ und max insgesamt – weitere warten in der Schlange (waves)
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -28,6 +31,7 @@
     tiers: 3,
     attempts: { max: 3, rechargeMs: 3600000 },
     rest: { everyFloors: 10 },
+    elite: { perType: 1, max: 2 },
     unlock: { bossId: 'aeryx' },
     floor: {
       targetSec: 45, bossTargetSec: 100,
@@ -64,6 +68,7 @@
     { id: 'glut', get name() { return G.t('tower.zone.glut.name'); }, rune: '♨', color: '#7d6a5a', // Halle der Glut – geliehen bis T3/T4
       roster: [{ id: 'fireSpider', from: 1 }, { id: 'flameWisp', from: 2 }, { id: 'magmaSnail', from: 4 }, { id: 'lavaGolem', from: 6 }],
       mix: { floors: [8, 9], id: 'lavaGolem', weight: 3 },
+      elites: ['brandHueter'], mini: { id: 'skorvash', room: 'saeulenhalle' }, // eigene Elite + Mini-Boss seit T4 A3 (Säulen zum Rammen)
       boss: { id: 'pyrkarun', role: 6.0, damage: 1.3 }, // Nutzer 22.12.2026 (Bot-Messung T4 A1) // eigener Boss seit T4 A1 (Pyrkarun, der Aschedrache; Ziel-Leben Ebene 10 = 44.108)
       borrowed: { until: 'T3/T4', arena: 'volcano', // Gegner eigen seit T3 Teil 1
         elites: ['deathKnight'], miniboss: 'orcWarlord', boss: 'demonDragon', bossRole: 0.85, bossDamage: 0.9 } },
@@ -75,6 +80,7 @@
     { id: 'wurzel', get name() { return G.t('tower.zone.wurzel.name'); }, rune: '⌘', color: '#4f6b3a', // Wurzelgewölbe – geliehen bis T3/T4
       roster: [{ id: 'burrowWorm', from: 1 }, { id: 'rootGrabber', from: 2 }, { id: 'stoneSlinger', from: 4 }, { id: 'earthWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'rootGrabber', weight: 3 },
+      elites: ['steinHirte'], mini: { id: 'ylvara', room: 'geroellhalde' }, // eigene Elite + Mini-Boss seit T4 A3
       boss: { id: 'torgrund', role: 2.4, damage: 1.15 }, // eigener Boss seit T4 A2 (Torgrund, der Erdtitan); Panzer ×0,3 → niedrige Rolle; Bot C: Median 82 s, 17/18
       borrowed: { until: 'T3/T4', arena: 'forest', // Gegner eigen seit T3 Teil 1
         elites: ['deathKnight'], miniboss: 'giantTroll', boss: 'forestSpirit', bossRole: 0.95, bossDamage: 1.0 } },
@@ -82,6 +88,7 @@
       roster: [{ id: 'sparkChain', from: 1 }, { id: 'chainMage', from: 2 }, { id: 'thunderBull', from: 4 }, { id: 'cloudRider', from: 6 }],
       mix: { floors: [8, 9], id: 'thunderBull', weight: 3 },
       bossSkip: ['chainMage'], // Kettenblitz-Zonen bleiben Voltharrs Stromwand (Boss Hauptgefahr, T4 A2)
+      elites: ['polWaechter'], mini: { id: 'vrenn', room: 'spulenquadrat' }, // eigene Elite (statt Gewitterwolke) + Mini-Boss seit T4 A3 (Spulen stoppen den Aal-Sturm)
       boss: { id: 'voltharr', role: 3.0, damage: 1.8, adds: 0.15 }, // eigener Boss seit T4 A2 (Voltharr, der Donnergott); Boss Hauptgefahr: Schaden 1,8, halbe Begleiter, ohne chainMage
       borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 1
         elites: ['thunderCloud'], miniboss: 'cycloneWarden', boss: 'aeryx', bossRole: 1.0, bossDamage: 1.0 } },
@@ -108,13 +115,13 @@
       mix: { floors: [8, 9], id: 'lightWarden', weight: 3 },
       bossSkip: ['fallenAngel'], // Drehstrahl bleibt Solvaraels Lichtbalken (boss-designer)
       borrowed: { until: 'T3/T4', arena: 'crystal', // Gegner eigen seit T3 Teil 3
-        elites: ['deathKnight'], miniboss: 'stormSmith', boss: 'crystalWarden', bossRole: 1.1, bossDamage: 1.15 } },
+        elites: ['deathKnightTower'], miniboss: 'stormSmith', boss: 'crystalWarden', bossRole: 1.1, bossDamage: 1.15 } },
     { id: 'zahnrad', get name() { return G.t('tower.zone.zahnrad.name'); }, rune: '⚙', color: '#8a7a3e', // Zahnradsaal – geliehen bis T3/T4
       roster: [{ id: 'mineDrone', from: 1 }, { id: 'battleBot', from: 2 }, { id: 'gunTurret', from: 4 }, { id: 'sawWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'sawWarden', weight: 3 },
       bossSkip: ['gunTurret'], // Geschütze gehören Ferrumgor (boss-designer)
       borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 3
-        elites: ['thunderCloud', 'deathKnight'], miniboss: 'stormSmith', boss: 'demonDragon', bossRole: 1.1, bossDamage: 1.2 } },
+        elites: ['thunderCloud', 'deathKnightTower'], miniboss: 'stormSmith', boss: 'demonDragon', bossRole: 1.1, bossDamage: 1.2 } },
     { id: 'risse', get name() { return G.t('tower.zone.risse.name'); }, rune: '✧', color: '#e6d8ff', // Saal der Risse – geliehen bis T3/T4
       roster: [{ id: 'dimShard', from: 1 }, { id: 'changeling', from: 2 }, { id: 'riftWalker', from: 4 }, { id: 'corrupted', from: 6 }],
       mix: { floors: [8, 9], id: 'corrupted', weight: 3 },

@@ -2121,3 +2121,99 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
 - Wackelnder Turm-Test (1 von 9) muss vor Release gefunden werden: Meldung festhalten (Seed/Log), nicht wegdiskutieren.
 - Spieltest-Weg `-Ebene 29|39`: ja, aber Platz 1 neu erzeugen (Teststand C ist per Skript jederzeit wiederherstellbar), Platz 2/3 nicht anfassen.
 - Leistungsmessung: MIMO-Testversion lief seit 18:20 und Riot-Client im Hintergrund → vorher schließen.
+
+## T4 A2 Nachbesserung (b45fb3d, 22.12.2026) – Befund Berater
+- Leistung Phase 3 gleichauf mit 0.5.1 (0,5–0,7 ms). Voltharr jetzt erkennbar (Blitzhörner, Helm mit Augen, Hämmer mit Stiel,
+  Phase 2 schwebender Hammer); Hammerköpfe wirken noch etwas wie Tafeln – nur nachbessern, falls es im Spieltest stört.
+- Doppelbeben mit Nummern 1/2 sehr gut lesbar. Voltharr: Begleiter 15 %, ×1,8, Fenster-Anteil ≈ 19 %; nächste Hebel laut Bericht
+  (Begleiter 10 %/0 → Überladung P3 öfter → ×2,0), Warnzeiten bleiben.
+- Turm-Test: 1 Fehler in 29 Läufen, jetzt mit „[Zufall N]“ + ?seed=N nachstellbar – vor Release noch einmal 20× prüfen.
+- Spieltest-Weg: `Ausgaben/teststand-0.6-alles/erzeugen-profil-c.ps1 -Platz 1 -Ersetzen -Ebene 29|39`. Nächster Schritt: Spieltest
+  Torgrund + Voltharr, dann Prompt T4 A3.
+- Spieltest Nutzer 22.12.2026: **Torgrund spielt sich gut.** Platz 1 danach auf Ebene 39 gesetzt (Magier 90, Leben 555 – zufällig schwächer als zuvor 771).
+- Spieltest Nutzer 22.12.2026: **Voltharr „alles geil“** → Torgrund + Voltharr abgenommen, Werte bleiben bis T7.
+
+## Prompt Etappe T4 Teil A3 – Eliten + Mini-Bosse B1/B3/B4, Todesritter im Turm
+
+Entscheidungen Berater zu den offenen Fragen des boss-designers (vom Nutzer mit dem Prompt bestätigt):
+Todesritter in B1/B3 durch die neuen Eliten ersetzen (B4: Polwächter ersetzt die Gewitterwolke) · Todesritter in B8/B9 bleibt, wird
+aber NUR im Turm nachgezogen (steht in 5 Hauptwelten, dort unverändert) · Zitteraal mit Gliedern, Starrkörper nur als Rückfall.
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/patch-0.6-plan.md „Spieltest Pyrkarun + Eisberge“ bis hier, in
+docs/turm-bosse-ideen.md „T4 A1 – Vorschläge Eliten und Mini-Bosse B1/B3/B4“ (Elite-Regeln E1–E5, Tabelle, Freigabe) und „Gemeinsame
+Regeln“, in docs/turm.md 6d (Rollen-Bänder Elite/Mini-Boss) und den Abschnitt zu Elite-Anteil/Mini-Boss-Ebenen. Gezielt: js/data/tower.js
+(borrowed.elites/miniboss je Bereich, miniboss hpFactor), js/data/enemies.js (deathKnight, thunderCloud), js/data/bosses.js + bossKit.js
+(Bausteine aus A1/A2 wiederverwenden), js/data/towerRooms.js (B1/B3/B4-Räume, Säulen für Rammen).
+
+Nutzer (22.12.2026): Pyrkarun, Torgrund und Voltharr im Spieltest abgenommen. Jetzt A3 = eigene Eliten und Mini-Bosse für B1/B3/B4.
+
+1. Drei Eliten OHNE Eigennamen (treten mehrfach je Ebene auf): Brandhüter (B1), Steinhirte (B3), Polwächter (B4) GENAU nach Tabelle.
+   Muss-Regeln E1–E5: 2,5 s Sperre nach jedem Schadensmanöver, 1,5 s Erschöpfung (×1,25) nach dem schwersten Manöver, Nahkampf
+   ≤ 1 Treffer je 2,0 s und ≤ 0,6 × Elite-Schaden, höchstens 1 Elite je Typ und 2 im Raum, Sprints/Rammen windup ≥ 1,2 s und
+   Direktschaden ≤ 28. Ersetzen in tower.js: B1/B3 statt Todesritter, B4 statt Gewitterwolke. Arbeitstitel (Kohlenträger usw.) nie im Spiel.
+2. Drei Mini-Bosse mit Namen, Phasen 100/50, auf den Mini-Boss-Ebenen des Bereichs (5/15/25/35 usw. laut turm.md):
+   Skorvash, der Rußläufer (B1) · Ylvara, die Dornenmutter (B3) · Vrenn, der Zitteraal (B4, mit Gliedern; Starrkörper nur, wenn
+   Kollision/Leistung es verlangen – dann begründen). Je Mini-Boss Phasenauftritt (B1-Baustein, kürzer erlaubt), Lebensbalken mit Namen,
+   keine Trophäe, keine Boss-Signatur vorwegnehmen (keine Lava/Amboss bei Skorvash, kein Panzer bei Ylvara, kein Takt bei Vrenn).
+   Höchstens 2 Säulen zerfallen je Skorvash-Kampf; Vrenns Sturm an einer Spule endet ohne Betäubung. Glutsprung: Rastertest (knapp).
+3. Todesritter NUR im Turm nachziehen (B8/B9 bleiben mit ihm): Ansturm windup ≥ 1,2 s, Nahkampf ≥ 2,0 s, Erschöpfung nach dem Ansturm.
+   Über Turm-Werte/Turm-Variante, die 5 Hauptwelten bleiben exakt unverändert (Test, der das prüft).
+4. Werte (balance-analyst): Bänder aus 6d (Elite 330–450 / 20–28, Mini-Boss 1100–1600 / 28–34 als Ausgangspunkt, dann Turm-Skalierung).
+   Bot Profil C, 6 Klassen: erlittener Schaden je Gegnertyp und Aktion. Ziel: kein Typ > 35 %, Eliten zusammen ≤ 45 %, kein Manöver
+   > 40 % der Tode; Gegenprobe B8 mit/ohne nachgezogenen Todesritter (vorher 58–78 %).
+5. Fairness als Test: jede Warnung ≥ 1 s, Fluchtweg gegen 95 px/s, E1–E5 als Prüfung, Erreichbarkeit nach jedem Gelände-Befehl
+   (Wurzelblöcke, Dornenfelder, Säulenzerfall), Warn-/Zonen-Obergrenzen mit Boss + Eliten gleichzeitig.
+6. Leistung: nur wenn Vrenns Glieder oder Ylvaras Keimlinge spürbar kosten – dann vorher fragen (Programme zu, CPU < 15 %).
+7. Teststand: erzeugen-profil-c.ps1 -Ebene für die Mini-Boss-Ebenen nutzbar machen (z. B. -Ebene 4/24/34), nur Platz 1, Sicherung wie bisher.
+8. art-director beschreibt vorab und prüft die Bilder; boss-designer prüft „wild genug“ und fair. Bilder nach Ausgaben/turm-t4/:
+   eliten-b1-b3-b4 (1:1), skorvash-phasen, ylvara-phasen, vrenn-phasen. Selbst ansehen.
+
+Tests: enemies, tower, obstacles, worlds, polish, game, i18n, patchnotes. Speicherformat bleibt 21 (speicher-waechter bestätigt).
+Patchnotes: neue Eliten und Mini-Bosse (Neu), Todesritter im Turm (Balance), ohne Zahlenwerte – wortgleich CHANGELOG.md + patchnotes.js.
+
+Nicht in A3: Eliten/Mini-Bosse der übrigen Bereiche (T4 B), Zerfall 91–99 (eigener Teil), Loot/Unikate (T5/T6), Kurve (T7).
+
+Team:
+- Hauptsitzung (Projektleitung): Logik, Turm-Variante Todesritter, Messung, Commit.
+- daten-designer: Eliten/Mini-Bosse als Datenobjekte, tower.js-Einträge.
+- boss-designer: Prüfung „wild genug“/fair (nur Vorschläge).
+- art-director: Aussehen vorab + Bilder; Muss beheben.
+- balance-analyst: Punkt 4, Fluchtwege, Bot-Auswertung.
+- code-pruefer: jede Code-Änderung (Pool, Glieder ohne Allokation im Loop, kein DOM im Loop).
+- speicher-waechter: bestätigt Format 21.
+- redakteur: Namen/Ruftexte (G.t, Deutsch), Patchnotes.
+- tester: -Only enemies,tower,obstacles,worlds,polish,game,i18n,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: nur „MIMO 0.6 Test“ (--profil), nur Platz 1 überschreiben (mit Sicherung), Platz 2 und 3 nicht. Kein Release, kein Tag.
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T4 Teil A3: Eliten und Mini-Bosse B1/B3/B4, Todesritter im Turm",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest, dann Zerfall 91–99 bzw. T4 B). Bericht: Fall → erwartet → Ergebnis,
+Werte, Bot-Anteile je Gegnertyp, Bildpfade, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+## Nutzerwunsch Turm-Menü (22.12.2026) – Bau NACH allen Bossen (nach T4 B, vor T5)
+Vorlage des Nutzers: Bild eines Stockwerk-Fensters (links Liste der Stockwerke mit Bossbild, rechts Einzelheiten). „Ungefähr so, dass
+es zu MIMO passt“ → nur den Aufbau übernehmen; Bilder, Farben, Texte und Rahmen bleiben eigener MIMO-Stil. Umbau der vorhandenen
+Übersicht in `js/ui/towerMenu.js`, kein zweites Menü; ersetzt die Skizze in turm.md 6h (Rast- und Ergebnis-Ansicht bleiben).
+- **Aufbau verbindlich (Nutzer 22.12.2026, „soll so aussehen wie geschickt“):** ein Fenster, links die Zeilen untereinander (Name links,
+  Schloss in der Mitte, Bossbild rechts, „Geschafft“ in Grün), rechts gestapelte Felder (oben Boss + Bedingungen + Belohnung, darunter
+  Versuche), unten rechts die Knöpfe. Gestaltung (Rahmen, Farben, Schrift, Symbole, Bossbilder) aus MIMO, nichts nachzeichnen.
+  Vor dem Bau einen Entwurf als Bild zeigen und auf das OK des Nutzers warten.
+- **Links:** 10 große Bereichszeilen (Name, „Ebene 1–10“, Bossbild rechts in der Zeile). Zustände: geschafft (grüner Haken + Text),
+  aktuell/ausgewählt (violetter Fokus), noch nicht erreicht (Schloss, Boss nur als dunkle Silhouette, Name verdeckt).
+- **Rechts:** Bossname + großes Bild, Ebenen des Bereichs (10 kleine Kacheln), beste Ebene, Belohnungen (Inhalt erst mit T5),
+  Versuche + Zeit bis zum nächsten, darunter „Lauf starten/fortsetzen“; Rangliste erst, wenn es sie gibt (T7).
+- **Bossbilder** aus den vorhandenen Boss-Zeichnungen einmal vorgebacken, keine neuen Bilddateien.
+- **Entscheidung Nutzer (22.12.2026): Start-Ebene wählbar** – ersetzt „jeder Lauf ab Ebene 1“ (turm.md Entscheidung 1, `tower.rules`).
+  Auswahl links bestimmt den Start, Knopf z. B. „Lauf starten (Ebene 21)“. Ausgestaltung (Vorschlag Berater):
+  - Start nur am Anfang eines Bereichs (1, 11, 21 … 91), frei, sobald der Boss davor mit DIESER Klasse (und Stufe) besiegt ist.
+    Ableitbar aus `best.<classId>.<tier>.floor` → voraussichtlich kein neues Speicherfeld (speicher-waechter prüft).
+  - Bleibt: 1 Versuch je Lauf, Tod beendet den Lauf, Rast nach jedem Boss. Bestwert zählt von jeder Start-Ebene.
+  - T5 (Siegel/Loot): Dauer-Farmen hoher Bereiche einrechnen; Erstsieg-Belohnungen bleiben einmalig; Bonus für einen vollen Aufstieg
+    ab Ebene 1 vorschlagen. Die Siegel-Schätzungen in 6f gehen noch von Läufen ab Ebene 1 aus.
+  - T7: Rangliste zeigt die Start-Ebene bzw. wertet volle Aufstiege getrennt.
+  - Beim Bau: turm.md, `tower.rules`, Patchnotes und Tests anpassen.
+- Controller/Tastatur, schmale Bildschirme und G.t wie in 6h. Keine Platzhalter-Knöpfe.

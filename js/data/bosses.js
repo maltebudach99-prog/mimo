@@ -50,10 +50,21 @@
 //   leap     (Voltharr) target: 'coil' = springt zur nächsten Spule statt zum Ziel
 //   beat     (defs) Takt { period s }: Warnzeiten sind Vielfache; airTaken = Schaden-Faktor in der Luft; coils = Kennungs-Anfang der
 //            Spulen; burnMax = so viele Spulen zerstört die Überladung (breaks) höchstens je Kampf (Brandfleck bleibt)
+//   Mini-Bosse (T4 A3, Phasen 100/50, Präfixe sko./yl./vr.):
+//   ground   Bodenflächen als Manöver: zone (Vorlage), layout 'point' (count am Ziel, weitere minGap…spread) | 'web' (count Linien durch
+//            das Ziel) | 'self' (am Boss); wartet die Warnung ab
+//   lash     Peitsche: count Streifen length × width über spread Grad vom Boss zum Ziel, Treffer nach windup
+//   salvo    zusätzlich at 'row' (Reihe count Kreise im Abstand minGap auf der Linie Boss → Ziel) und minion { id, max } (Diener am Einschlag)
+//   leap     zusätzlich burrow: true (unter der Erde statt in der Luft – nur Zeichnung)
+//   eel      Aal-Sturm (Skript bossVrenn.js): S-Kurve aus segs Abschnitten (segLen, abwechselnd ±bend Grad), Streifen width, speed,
+//            trail = Spur; stoppt an Hindernissen (Spule) ohne Betäubung; swap: true = vorher tauscht der Kopf ans Schwanzende (Kopftausch)
+//            Treffer: Kopf trifft einmal je Sturm im Streifen width (wie die Warnung)
 // chains     B2 Kombo-Ketten: steps [{ m, gapAfter }] (gapAfter ≥ rules.combo.minGap), phase = ab welcher Phase
 // defs       je Boss: enemy (Gegner-Id), script, spawn [x, y] relativ zur Arena-Mitte, phases [{ at (Lebensanteil), call (Ruftext als Getter mit G.t, damit der i18n-Test die Schlüssel prüfen kann),
 //            moves [[id, Gewicht]], chains [[id, Gewicht]], pause (s zwischen Manövern), taken (Faktor auf erlittenen Schaden),
 //            pattern { id, first, every, notAfter?: Ketten-Id, gap?: s } }], range [min, max] Wunschabstand beim Laufen
+//            intro (optional, Mini-Bosse T4 A3): eigener, kürzerer Phasenauftritt statt rules.intro; crumbleMax (Skorvash): so viele Säulen
+//            zerfallen höchstens je Kampf; links/linkGap (Vrenn): Glieder hinter dem Kopf (nur Zeichnung, Treffer am Kopf)
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -72,6 +83,17 @@
   const Z_TRAIL = { shape: 'line', radius: 30, warn: 1.0, active: 4.0, fade: 0.8, dps: 0.9, hitEvery: 0.5, look: 'ember', perOwner: 14 };
   const Z_ERUPT = { shape: 'circle', radius: 100, warn: 1.6, active: 3.0, fade: 0.8, hit: 1.0, dps: 0.9, hitEvery: 0.5, look: 'ember', perOwner: 14 };
   const Z_CARPET = { shape: 'line', radius: 110, warn: 2.0, active: 3.0, fade: 0.8, hit: 1.6, dps: 0.9, hitEvery: 0.5, look: 'ember', perOwner: 14 };
+
+  // Mini-Bosse (T4 A3): Spur/Netz Skorvash, Fessel/Dornen/Pollen Ylvara, Funkensee/Spur Vrenn (perOwner hoch: ein Mini-Boss legt viele)
+  const Z_SOOT = { shape: 'line', radius: 26, warn: 1.0, active: 3.0, fade: 0.8, dps: 0.5, hitEvery: 0.5, look: 'soot', perOwner: 14 };
+  const Z_NET = { shape: 'line', radius: 16, length: 420, warn: 1.5, active: 0.3, fade: 0.6, hit: 0.5, look: 'soot', perOwner: 14 };
+  const Z_GRIP = { shape: 'circle', radius: 70, warn: 1.5, active: 0.3, fade: 0.5, hit: 0.3, effect: { root: { duration: 1.0 } }, look: 'root', perOwner: 14 };
+  const Z_THORN = { shape: 'circle', radius: 30, warn: 1.5, active: 12, fade: 1.0, dps: 0.4, hitEvery: 0.5, effect: { slow: { factor: 0.75, duration: 0.6 } },
+    grow: { to: 70, time: 2.0 }, look: 'thorns', perOwner: 14, maxActive: 6 };
+  const Z_POLLEN = { shape: 'circle', radius: 75, warn: 1.2, active: 6, fade: 1.0, dps: 0.05, hitEvery: 0.5, effect: { slow: { factor: 0.7, duration: 0.6 } },
+    drift: { speed: 40, turn: 0.5 }, look: 'pollen', perOwner: 14, maxActive: 2 };
+  const Z_SPARK = { shape: 'circle', radius: 70, warn: 1.5, active: 3.5, fade: 0.8, hit: 0.5, dps: 0.6, hitEvery: 0.5, look: 'sparkPool', perOwner: 14, maxActive: 3 };
+  const Z_EELTRAIL = { shape: 'line', radius: 24, warn: 1.0, active: 2.5, fade: 0.6, dps: 0.5, hitEvery: 0.5, look: 'sparkPool', perOwner: 14 };
 
   const Z_WALL = { shape: 'line', radius: 30, warn: 1.8, active: 1.2, fade: 0.3, hit: 1.0, dps: 0.5, hitEvery: 0.6, look: 'beam', perOwner: 14 }; // Stromwand Voltharr (Warnung 3 Takte)
 
@@ -116,6 +138,31 @@
     'vol.kettenschwung': { kind: 'swing', phase: 3, windup: 1.8, r: 380, band: 120, heads: 3, headR: 60, turn: 60, dur: 4.0, damage: 1.6, recover: 0.6 },
     'vol.gewitterrad': { kind: 'pattern', phase: 2, pattern: 'thunderWheel', calm: 0.6, recover: 0.6, byPhase: { 3: { pattern: 'thunderWheelFast' } },
       get call() { return G.t('boss.voltharr.wheel'); } },
+
+    // ---- Mini-Boss Skorvash, der Rußläufer (B1), Präfix 'sko.' – Werte balance-analyst T4 A3 ----
+    'sko.russsturm': { kind: 'charge', phase: 1, windup: 1.2, width: 80, speed: 760, damage: 1.5, recover: 0.8, wall: 1.0, trail: Z_SOOT, ram: { tag: 'saeule-', stun: 2.0, taken: 1.3 } },
+    'sko.schwanz': { kind: 'sweep', phase: 1, windup: 1.5, half: 80, r: 100, damage: 1.0, recover: 1.0 },
+    'sko.funkenregen': { kind: 'salvo', phase: 1, windup: 1.5, at: 'row', count: 5, r: 50, minGap: 110, stagger: 0.15, damage: 0.6, recover: 1.2 },
+    'sko.haeutung': { kind: 'fan', phase: 2, windup: 1.4, glow: 0.6, lines: 8, spread: 315, width: 30, length: 700, damage: 0.6, recover: 1.4,
+      projectile: { kind: 'orb', speed: 340, radius: 10, color: '#d070b0', rim: '#2a0806', core: '#fff1e0' } },
+    'sko.glutsprung': { kind: 'leap', phase: 2, windup: 1.8, follow: 0.5, freeze: 1.3, r: 80, damage: 1.5, push: 60, recover: 1.6, window: { dur: 1.5, mult: 1.3 } },
+    'sko.glutnetz': { kind: 'ground', phase: 2, windup: 1.5, layout: 'web', count: 3, zone: Z_NET, recover: 1.2 },
+
+    // ---- Mini-Boss Ylvara, die Dornenmutter (B3), Präfix 'yl.' ----
+    'yl.moerser': { kind: 'salvo', phase: 1, windup: 1.5, count: 3, r: 60, minGap: 160, spread: 320, damage: 0.6, recover: 1.2, minion: { id: 'thornSprout', max: 4 } },
+    'yl.wurzelgriff': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 1, minGap: 0, spread: 0, zone: Z_GRIP, recover: 1.2 },
+    'yl.ranke': { kind: 'lash', phase: 1, windup: 1.4, count: 1, spread: 0, length: 380, width: 70, damage: 1.2, recover: 1.2, byPhase: { 2: { count: 2, spread: 40 } } },
+    'yl.wurzelsprung': { kind: 'leap', phase: 2, windup: 1.8, follow: 0.5, freeze: 1.3, r: 80, damage: 1.4, push: 60, recover: 1.8, burrow: true, window: { dur: 1.5, mult: 1.3 } },
+    'yl.bewuchs': { kind: 'ground', phase: 2, windup: 1.5, layout: 'point', count: 3, minGap: 180, spread: 420, zone: Z_THORN, recover: 1.0 },
+    'yl.pollen': { kind: 'ground', phase: 2, windup: 1.2, layout: 'self', count: 1, zone: Z_POLLEN, recover: 1.0 },
+
+    // ---- Mini-Boss Vrenn, der Zitteraal (B4), Präfix 'vr.' ----
+    'vr.sturm': { kind: 'eel', phase: 1, windup: 1.2, segs: 3, segLen: 260, bend: 40, width: 70, speed: 900, damage: 1.4, recover: 1.0, trail: Z_EELTRAIL },
+    'vr.sturm2': { kind: 'eel', phase: 2, swap: true, windup: 1.2, segs: 3, segLen: 260, bend: 40, width: 70, speed: 900, damage: 1.2, recover: 1.6, trail: Z_EELTRAIL, window: { dur: 1.5, mult: 1.3 } },
+    'vr.schweif': { kind: 'stomp', phase: 1, windup: 1.5, r: 110, damage: 1.0, recover: 1.0 },
+    'vr.funkenseen': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 3, minGap: 160, spread: 380, zone: Z_SPARK, recover: 1.0 },
+    'vr.salve': { kind: 'fan', phase: 2, windup: 1.4, glow: 0.6, lines: 10, spread: 324, width: 26, length: 700, damage: 0.5, recover: 1.4,
+      projectile: { kind: 'orb', speed: 320, radius: 9, color: '#ffe85a', rim: '#1a2440', core: '#fff6cf' } },
   };
 
   const chains = {
@@ -132,6 +179,18 @@
     'vol.blitzfolge': { phase: 2, steps: [{ m: 'vol.warnreihe', gapAfter: 1.2 }, { m: 'vol.spulensprung', gapAfter: 0.6 }, { m: 'vol.donnerklatsch', gapAfter: 0 }] }, // K2
     'vol.kettensturm': { phase: 3, steps: [{ m: 'vol.kettenschwung', gapAfter: 1.2 }, { m: 'vol.ueberladung', gapAfter: 0 }] },                      // K3
   };
+
+  // Mini-Bosse (T4 A3)
+  Object.assign(chains, {
+    'sko.russkette': { phase: 1, steps: [{ m: 'sko.funkenregen', gapAfter: 0.6 }, { m: 'sko.russsturm', gapAfter: 0 }] },
+    'sko.glutfalle': { phase: 2, steps: [{ m: 'sko.glutnetz', gapAfter: 0.4 }, { m: 'sko.glutsprung', gapAfter: 0 }] },
+    'yl.saat': { phase: 1, steps: [{ m: 'yl.moerser', gapAfter: 0.6 }, { m: 'yl.ranke', gapAfter: 0 }] },
+    'yl.dickicht': { phase: 2, steps: [{ m: 'yl.bewuchs', gapAfter: 0.6 }, { m: 'yl.wurzelsprung', gapAfter: 0 }] },
+    'vr.funkenjagd': { phase: 1, steps: [{ m: 'vr.funkenseen', gapAfter: 0.6 }, { m: 'vr.sturm', gapAfter: 0 }] },
+    'vr.kopftausch': { phase: 2, steps: [{ m: 'vr.sturm', gapAfter: 0.5 }, { m: 'vr.sturm2', gapAfter: 0 }] }, // 2. Sturm vom Schwanzende (Kopftausch)
+  });
+
+  const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
     pyrkarun: {
@@ -191,6 +250,39 @@
         { at: 0.25, get call() { return G.t('boss.voltharr.call3'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 6, every: 26 },
           moves: [['vol.bumerang', 2], ['vol.spulensprung', 1], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 3], ['vol.kettenschwung', 2]],
           chains: [['vol.blitzfolge', 1], ['vol.kettensturm', 3]] },
+      ],
+    },
+    skorvash: {
+      enemy: 'skorvash', script: 'skorvash', spawn: [0, -260], range: [200, 380], intro: MINI_INTRO, crumbleMax: 2,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['sko.russsturm', 3], ['sko.schwanz', 2], ['sko.funkenregen', 2]],
+          chains: [['sko.russkette', 1]] },
+        { at: 0.5, get call() { return G.t('boss.skorvash.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['sko.russsturm', 2], ['sko.schwanz', 1], ['sko.funkenregen', 1], ['sko.haeutung', 2], ['sko.glutsprung', 2], ['sko.glutnetz', 2]],
+          chains: [['sko.russkette', 1], ['sko.glutfalle', 2]] },
+      ],
+    },
+    ylvara: {
+      enemy: 'ylvara', spawn: [0, -300], range: [220, 420], intro: MINI_INTRO,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['yl.moerser', 3], ['yl.wurzelgriff', 2], ['yl.ranke', 2]],
+          chains: [['yl.saat', 1]] },
+        { at: 0.5, get call() { return G.t('boss.ylvara.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['yl.moerser', 2], ['yl.wurzelgriff', 1], ['yl.ranke', 2], ['yl.wurzelsprung', 2], ['yl.bewuchs', 2], ['yl.pollen', 1]],
+          chains: [['yl.saat', 1], ['yl.dickicht', 2]] },
+      ],
+    },
+    vrenn: {
+      enemy: 'vrenn', script: 'vrenn', spawn: [0, 0], range: [200, 400], intro: MINI_INTRO, links: 7, linkGap: 20,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['vr.sturm', 3], ['vr.schweif', 2], ['vr.funkenseen', 2]],
+          chains: [['vr.funkenjagd', 1]] },
+        { at: 0.5, get call() { return G.t('boss.vrenn.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['vr.sturm', 2], ['vr.schweif', 1], ['vr.funkenseen', 2], ['vr.salve', 2]],
+          chains: [['vr.kopftausch', 3], ['vr.funkenjagd', 1]] },
       ],
     },
   };

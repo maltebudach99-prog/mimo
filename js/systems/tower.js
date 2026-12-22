@@ -510,8 +510,17 @@
       const rooms = G.towerRooms && G.towerRooms[zone.id];
       if (!rooms) return null;
       if (this.isBossFloor(n)) return { zoneId: zone.id, zone: rooms, room: rooms.bossArena };
+      if (zone.mini && zone.mini.room && this.isMiniBossFloor(n)) { // eigener Mini-Boss (T4 A3): fester Raum
+        for (const r of rooms.rooms) if (r.id === zone.mini.room) return { zoneId: zone.id, zone: rooms, room: r };
+      }
       const k = ((n - 1) % this.rules.floorsPerZone) % rooms.rooms.length;
       return { zoneId: zone.id, zone: rooms, room: rooms.rooms[k] };
+    }
+
+    // Startpunkt eines eigenen Bosses/Mini-Bosses (G.bossData.defs[…].spawn, relativ zur Raummitte), sonst null
+    _spawnAt(id) {
+      const d = id && G.bossData && G.enemies[id] && G.enemies[id].boss ? G.bossData.defs[G.enemies[id].boss] : null;
+      return d ? d.spawn : null;
     }
 
     isMiniBossFloor(n) {
@@ -541,7 +550,7 @@
     }
 
     // Plan einer Ebene für waves.enterFloors (Spawnen, Schübe, Skalierung). waves: WaveSystem (scalingFor mit Ankerwelt, composeFrom).
-    // Gegner: B1–B7 eigene (zones[].roster, seit T3 Teil 1/2), B8–B10 noch geliehen; Eliten, Mini-Bosse und Bosse vorerst aus den Welten (zones[].borrowed, bis T4).
+    // Gegner: eigene (zones[].roster, seit T3); Eliten/Mini-Bosse eigene in B1/B3/B4 (zones[].elites/mini, T4 A3), sonst geliehen (zones[].borrowed).
     planFloor(n, waves) {
       const c = this.data.curve;
       const f = this.rules.floor;
@@ -550,7 +559,7 @@
       const tier = this.difficulty(this.run ? this.run.tier : 1);
       const own = zone.boss || null; // eigener Boss (seit T4) statt des geliehenen
       const boss = this.isBossFloor(n) ? (own ? own.id : b.boss) : null;
-      const miniboss = !boss && this.isMiniBossFloor(n) ? b.miniboss : null;
+      const miniboss = !boss && this.isMiniBossFloor(n) ? (zone.mini ? zone.mini.id : b.miniboss) : null; // eigener Mini-Boss seit T4 A3
       const spawnWave = c.anchor.wave + n - 1;
       // Grundlage: Sturmgipfel an der entsprechenden Welle (Tempo, Belohnung, Seltenheit, Entfesselte); Leben/Schaden aus der Kurve
       const s = waves.scalingFor(spawnWave, G.worldData.byId[c.anchor.world]);
@@ -572,7 +581,7 @@
       if (boss) budget *= own && own.adds !== undefined ? own.adds : c.budget.bossFactor; // eigener Boss: zone.boss.adds (Begleiter-Menge)
       else if (miniboss) budget *= c.budget.miniBossFactor;
       const pick = (ids) => ids.map((id) => G.enemies[id]).filter((d) => d && d.spawn && d.spawn.threat);
-      const enemies = waves.composeFrom(budget, zone.roster ? this.rosterAt(zone, n) : pick(b.enemies), this.eliteAt(n), pick(b.elites));
+      const enemies = waves.composeFrom(budget, zone.roster ? this.rosterAt(zone, n) : pick(b.enemies), this.eliteAt(n), pick(zone.elites || b.elites)); // eigene Eliten seit T4 A3
       // Schübe: Anteile aus den Daten, der letzte Schub bekommt den Rest
       const shares = boss || miniboss ? f.pushesBoss : f.pushes;
       const pushes = [];
@@ -595,7 +604,8 @@
         markAt: f.markAt,
         targetSec: boss ? f.bossTargetSec : f.targetSec,
         // Startpunkt eigener Bosse (G.bossData.defs[…].spawn, relativ zur Raummitte), sonst frei gewählt
-        bossAt: boss && G.bossData && G.enemies[boss].boss && G.bossData.defs[G.enemies[boss].boss] ? G.bossData.defs[G.enemies[boss].boss].spawn : null,
+        bossAt: this._spawnAt(boss || miniboss), // eigene Bosse/Mini-Bosse: G.bossData.defs[…].spawn
+        eliteCap: this.rules.elite || null, // E4 (T4 A3)
         overtime: f.overtime,
       };
     }

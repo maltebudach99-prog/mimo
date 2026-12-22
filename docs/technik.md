@@ -243,6 +243,25 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   - **Voltharr** (Ebene 40, Gitterpodest; `bossVoltharr.js`): Spulen aus Markierungen `def.coils` ('spule-'), Leitbahnen ('conduit');
     eigene Arten `boomerang`, `zones` (Stromwand an Leitbahn oder Dreieck aus Spulen), `swing` (Kettenschwung, Köpfe mit Abklingzeit 1 s);
     Überladung (P3) zerstört höchstens `burnMax` 2 Spulen, Mitte r 520 bleibt frei.
+  - **Bausteine T4 A3** (Turm-Eliten + Mini-Bosse):
+    - **Turm-Eliten** `def.elite { lock, tired, taken }` (Konstante `ELITE` in `enemies.js`): `enemyAI.enterRecover` → `eliteAfter` –
+      E1 Sperre `eliteLock` nach jeder Aktion außer dem Grundangriff (dann nur Grundangriff), E2 nach einer Aktion mit `heavy: true`
+      `tired` s offen (recover, `tiredTime`, Zeichnung grau + Plakette) mit Schaden × `taken` über `takenMult`. Auch ein betäubter
+      Ansturm zählt; ein Korb (`cover`) ohne Platz nicht. E4 `rules.elite { perType, max }` (`data/tower.js`): `waves` stellt Eliten
+      zurück, die `enemySystem.eliteAllowed(id, cap)` ablehnt. Zonen je Turmzone `zone.elites`, Mini-Boss `zone.mini { id, room }`
+      (fester Raum, Ebenen n % 10 = 5). `placeCover(kind, x, y, life, reach)` baut mit `reach` zurück, wenn der Spieler sonst
+      eingesperrt wäre (`wallsRefused`); Zonenfeld `block`/`blockLife` legt so Wurzelwände. Weitere Zonenfelder: `push` (Stoß nach
+      Treffer), `grow` (Radius wächst), `drift` (wandert zum Spieler); Gegnerfeld `lifetime` (s, auch für bewegliche Diener, ohne Beute).
+    - **Todesritter im Turm:** eigener Eintrag `deathKnightTower` (`towerOf: 'deathKnight'`); das Hauptspiel behält `deathKnight`
+      unverändert (Test: JSON-Abbild). `waves.compose` und der Mini-Boss-Pool nehmen keine Gegner mit `tower`.
+    - **Mini-Bosse** über das Boss-Kit ohne Signatur: `def.intro` (kürzerer Auftritt, `MINI_INTRO`), 2 Phasen, `bossReward.trophy`
+      false. Neue Arten: `ground` (Bodenzonen: point/row/web/self), `lash` (Rankenpeitsche, Rechteck), `salvo at 'row'` + `minion`
+      (Diener am Einschlag, `max`), `leap burrow` (unter der Erde, nicht treffbar), Skript-Hook `late(e, dt, kit, sys)` am Ende von
+      `BossKit.update` (nach der Bewegung), `BossKit.rayLength` für Skripte. Ein Boss ohne `script` ist erlaubt (Ylvara).
+    - **Skorvash** (B1, Säulenhalle; `bossSkorvash.js`): Rammen an Säulen (`ram.tag 'saeule-'`) lässt höchstens `crumbleMax` 2 bröckeln.
+      **Vrenn** (B4, Spulenquadrat; `bossVrenn.js`): Glieder `def.links`/`linkGap` (nur Zeichnung, Treffer am Kopf), Art `eel`
+      (S-Kurve aus `segs` Strecken mit Rechteck-Warnungen, endet an Spule/Wand ohne Betäubung; `swap` = Kopftausch, erst wenn die
+      Strecke steht). **Ylvara** (B3, Geröllhalde): nur Bausteine; ihre Keimlinge verschwinden mit ihr (Standard-Aufräumen der Diener).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

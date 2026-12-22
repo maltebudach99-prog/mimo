@@ -375,6 +375,16 @@
         for (let k = 0; k < n; k++) Z.add(tpl, e.x, e.y, e.x, e.y, dmg, e.serial, a.layout);
         break;
       }
+      case 'wall': { // quer zwischen Gegner und Ziel (Wallpflanzer, T4 A3): Mitte at px vor dem Ziel, Abstand gap; Zone setzt den Block (tpl.block)
+        const at = Math.min(len * 0.5, a.at || 180);
+        const cx = p.x - dx * at;
+        const cy = p.y - dy * at;
+        for (let k = 0; k < n; k++) {
+          const o = (k - (n - 1) / 2) * a.gap;
+          Z.add(tpl, cx - dy * o, cy + dx * o, 0, 0, dmg, e.serial, a.layout);
+        }
+        break;
+      }
       default: { // point
         for (let k = 0; k < n; k++) {
           let tx = p.x;
@@ -412,17 +422,20 @@
     return n;
   }
 
-  // Partner für die Stromlinie: gleicher Gegnertyp in Reichweite, noch an keiner Linie
+  // Partner für die Stromlinie: gleicher Gegnertyp in Reichweite, noch an keiner Linie. a.partner 'any' (Polwächter, T4 A3):
+  // jeder normale Gegner (kein Hindernis, keine Elite, kein Boss), weil Eliten höchstens einmal je Typ leben (E4)
   function linkPartner(e, a, sys) {
     const list = sys.enemies;
     if (!sys.hazards) return null;
     const walls = sys.hazards.walls.active;
     const r2 = a.range * a.range;
+    const any = a.partner === 'any';
     let best = null;
     let bestD = r2;
     for (let i = 0; i < list.length; i++) {
       const o = list[i];
-      if (o === e || !o.alive || o.def !== e.def) continue;
+      if (o === e || !o.alive) continue;
+      if (any ? o.def.prop || o.def.category === 'elite' || bossLike(o.def) : o.def !== e.def) continue;
       const dx = o.x - e.x;
       const dy = o.y - e.y;
       const d2 = dx * dx + dy * dy;
@@ -527,6 +540,20 @@
   function enterRecover(e, a) {
     e.state = 'recover';
     e.stateTime = e.stateDuration = RECOVER[a.type] || 0.2;
+    const E = e.def.elite;
+    if (E && a !== e.def.attack) eliteAfter(e, a, E);
+  }
+
+  // Turm-Eliten (0.6 T4 A3, def.elite { lock, tired, taken }): E1 Sperre lock s nach jedem Manöver (Grundangriff ausgenommen),
+  // E2 nach dem schweren Manöver (Aktion mit heavy: true) tired s erschöpft – steht offen (recover) und nimmt Schaden × taken.
+  // Auch ein betäubter/abgebrochener Ansturm zählt (bewusst: wer den Ansturm unterbricht, bekommt das Fenster trotzdem).
+  function eliteAfter(e, a, E) {
+    e.eliteLock = E.lock;
+    if (!a.heavy) return;
+    if (a.type === 'cover' && e.coverTime <= 0) return; // Korb fand keinen Platz: kein schweres Manöver, also nicht erschöpft (nur Sperre)
+    e.stateTime = e.stateDuration = Math.max(e.stateDuration, E.tired);
+    e.tiredTime = E.tired;
+    e.takenMult = E.taken;
   }
 
   function actionDamage(e, a) {
@@ -655,7 +682,7 @@
         const ny = dist > 0 ? dy / dist : 0;
         const side = a.at === 'front' ? 1 : -1;
         const d = e.radius + (a.offset || 40);
-        sys.placeCover(a.block, e.x + nx * d * side, e.y + ny * d * side, a.life);
+        if (sys.placeCover(a.block, e.x + nx * d * side, e.y + ny * d * side, a.life) !== false) e.coverTime = a.life; // Brandhüter: Korb liegt (Zeichnung)
         break;
       }
       case 'shell': // in die Schale: steht still, nimmt weniger Schaden (absorb)
@@ -719,10 +746,14 @@
       case 'summon': {
         const free = Math.min(a.count, a.maxMinions - sys.countMinions(e.serial));
         const minionDef = G.enemies[a.minion];
+        // at 'target' (Keimsaat, T4 A3): im Ring um das Ziel (Abstand ring px, nie auf ihm), sonst um den Beschwörer
+        const cx = a.at === 'target' ? p.x : e.x;
+        const cy = a.at === 'target' ? p.y : e.y;
+        const rot = Math.random() * TAU;
         for (let k = 0; k < free; k++) {
-          const ang = (TAU * k) / Math.max(1, free) + Math.random() * 0.5;
-          const d = e.radius + minionDef.radius + 16;
-          sys.spawnEnemy(a.minion, e.x + Math.cos(ang) * d, e.y + Math.sin(ang) * d, e.scaling, { summoned: true, ownerSerial: e.serial });
+          const ang = (a.at === 'target' ? rot : 0) + (TAU * k) / Math.max(1, free) + Math.random() * 0.5;
+          const d = a.at === 'target' ? a.ring : e.radius + minionDef.radius + 16;
+          sys.spawnEnemy(a.minion, cx + Math.cos(ang) * d, cy + Math.sin(ang) * d, e.scaling, { summoned: true, ownerSerial: e.serial });
         }
         sys.spawnEffect('summon', e.x, e.y, e.radius + 30, 0.5, e.def.visual.accent || '#9b59ff');
         break;
@@ -1135,6 +1166,12 @@
     for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] -= dt;
     if (e.invulnTime > 0) e.invulnTime -= dt;
     if (e.shellTime > 0) e.shellTime -= dt; // Schale (0.6 T3)
+    if (e.eliteLock > 0) e.eliteLock -= dt; // Turm-Elite (T4 A3): E1-Sperre
+    if (e.coverTime > 0) e.coverTime -= dt; // gesetzter Deckungsblock steht noch (Zeichnung, z. B. Korb fehlt)
+    if (e.tiredTime > 0) { // E2: Erschöpfung läuft ab → Schaden wieder normal
+      e.tiredTime -= dt;
+      if (e.tiredTime <= 0) e.takenMult = 1;
+    }
     if (e.bubbleTime > 0) { // Blasenschild verfällt nach seiner Zeit (Quallenschirm)
       e.bubbleTime -= dt;
       if (e.bubbleTime <= 0) e.shield = e.shieldMax = 0;
@@ -1155,6 +1192,11 @@
         e.noReward = true;
         e.alive = false;
       }
+      return;
+    }
+    if (def.lifetime && e.spawnAge >= def.lifetime) { // Diener mit Lebenszeit (Keimling, T4 A3): verwelkt ohne Belohnung
+      e.noReward = true;
+      e.alive = false;
       return;
     }
     checkPhase(e, sys);
@@ -1204,7 +1246,7 @@
         } else {
           let started = false;
           const list = e.abilityList;
-          const n = Math.min(list.length, e.cooldowns.length - 1); // Platz 0 = Grundangriff
+          const n = e.eliteLock > 0 ? 0 : Math.min(list.length, e.cooldowns.length - 1); // Platz 0 = Grundangriff; Elite-Sperre (E1): nur Grundangriff
           for (let i = 0; i < n && !started; i++) {
             const a = list[i];
             if (e.cooldowns[i + 1] <= 0 && canUse(e, a, dist, sys)) {

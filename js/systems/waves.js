@@ -148,7 +148,7 @@
           pool = list.filter((d) => d.spawn.minWave <= eff);
           if (pool.length === 0) pool = list.slice(0, 1);
         } else {
-          pool = Object.values(G.enemies).filter((d) => d.category === 'miniboss' && d.spawn.minWave <= wave);
+          pool = Object.values(G.enemies).filter((d) => d.category === 'miniboss' && d.spawn && !d.tower && d.spawn.minWave <= wave); // Turm-Mini-Bosse (T4 A3) nur im Turm
         }
         if (pool.length > 0) {
           // Neuester freigeschalteter Mini-Boss ist am wahrscheinlichsten
@@ -257,8 +257,13 @@
       if (this.spawnTimer <= 0 && this.queue.length > 0) {
         const s = this.cfg.spawn;
         const group = Math.min(s.groupMax, 1 + Math.floor((sw - 1) / s.groupPerWaves));
+        const cap = floor ? this.floorPlan.eliteCap : null; // Turm-Eliten E4 (T4 A3): ohne Platz zurückgestellt (an den Anfang der Liste = kommt zuletzt dran)
         for (let k = 0; k < group && this.queue.length > 0 && this.enemySystem.canSpawnMore(); k++) {
           const id = this.queue.pop();
+          if (cap && !this.enemySystem.eliteAllowed(id, cap)) {
+            this.queue.unshift(id);
+            continue;
+          }
           const pos = this._findSpawnPosition(G.enemies[id].radius);
           this.enemySystem.spawnEnemy(id, pos.x, pos.y, this.scaling);
         }
@@ -344,7 +349,7 @@
       const featuredId = plan.boss || plan.miniboss;
       if (featuredId) {
         const pos = this._findSpawnPosition(G.enemies[featuredId].radius);
-        if (plan.boss && plan.bossAt) { // eigener Turm-Boss (0.6 T4): fester Startpunkt aus den Boss-Daten (relativ zur Raummitte)
+        if (plan.bossAt) { // eigener Turm-Boss/Mini-Boss (0.6 T4): fester Startpunkt aus den Boss-Daten (relativ zur Raummitte)
           pos.x = this.enemySystem.world.width / 2 + plan.bossAt[0];
           pos.y = this.enemySystem.world.height / 2 + plan.bossAt[1];
         }

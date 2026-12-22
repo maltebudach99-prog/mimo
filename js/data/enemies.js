@@ -99,6 +99,18 @@
   const ZONE_GLOW = { shape: 'circle', radius: 40, warn: 1.0, active: 0.25, fade: 0.35, hit: 0.9, look: 'ember' }; // Wechselbalg Glut
   const ZONE_SWAP = { shape: 'circle', radius: 30, warn: 1.0, active: 0.3, fade: 0.3, look: 'swap', cap: 'portal' };
   const ZONE_SHOCK = { shape: 'circle', radius: 34, warn: 1.0, active: 0.2, fade: 0.4, hit: 1.0, look: 'rift', cap: 'row' };
+  // T4 A3 Turm-Eliten (balance-analyst): Glutkohlen (Brandhüter), Wurzelwand (Steinhirte, Zone setzt Deckungsblock mit Wege-Prüfung),
+  // Samen-Fessel (Wurzelsamen platzt), Stampfen r 90 / Kettenschwung r 110 / Polstoß r 120 um sich selbst (Warnung 1,5 s; der Spieler steht
+  // mindestens am Körper: r − 40 + 12 ≤ 95 × 1,25). Werte nach der Tabelle in docs/turm-bosse-ideen.md (T4 A1)
+  const ZONE_COALS = { shape: 'circle', radius: 60, warn: 1.5, active: 3.0, fade: 0.6, dps: 0.45, hitEvery: 0.5, look: 'coals', perOwner: 2, maxActive: 4 };
+  const ZONE_ROOTWALL = { shape: 'circle', radius: 30, warn: 1.5, active: 0.2, fade: 0.3, look: 'root', cap: 'wall', block: 'rootWall', blockLife: 8, perOwner: 3 };
+  const ZONE_SEED = { shape: 'circle', radius: 40, warn: 1.0, active: 0.2, fade: 0.4, hit: 0.4, effect: { root: { duration: 1.0 } }, look: 'root', cap: 'burst' };
+  const ZONE_STOMP = { shape: 'circle', radius: 90, warn: 1.5, active: 0.2, fade: 0.4, hit: 1.2, look: 'rock', perOwner: 2 };
+  const ZONE_SWING = { shape: 'circle', radius: 110, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.9, look: 'ember', perOwner: 2 };
+  const ZONE_POLE = { shape: 'circle', radius: 120, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, push: 200, look: 'beam', perOwner: 2 };
+  // E1–E3 (Turm-Eliten, enemyAI eliteAfter): lock = Sperre s nach jedem Manöver, tired = s erschöpft nach dem schweren Manöver (heavy),
+  // taken = Schadensfaktor solange erschöpft; Nahkampf ≤ 1 Treffer je 2 s und ≤ 0,6 × Eliteschaden (Test E3)
+  const ELITE = { lock: 2.5, tired: 1.5, taken: 1.25 };
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
   const SLOW = { slow: { factor: 0.55, duration: 1.6 } };
@@ -551,6 +563,89 @@
       spawn: { minWave: 1, threat: 1.5, weight: 6 },
       rewards: { xp: 8, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
       visual: { shape: 'worm', body: '#5f6a4a', accent: '#a89870', eyes: '#e8f0a0', warn: '#ff823c' },
+    },
+    // ----- T4 A3: Turm-Eliten B1/B3/B4 (ohne Eigennamen, def.elite = E1–E3) -----
+    brandHueter: {
+      get name() { return G.t('enemy.brandHueter'); }, category: 'elite', tower: 'B1', role: 'tank', elite: ELITE,
+      hp: 360, damage: 22, speed: 100, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'point', count: 2, spread: 150, range: 420, windup: 0.3, cooldown: 7, sight: true, zone: ZONE_COALS }, // Kohlenwurf
+        { type: 'zone', layout: 'self', count: 1, range: 160, windup: 0.3, cooldown: 8, zone: ZONE_SWING },                        // Kettenschwung
+        { type: 'cover', windup: 0.6, cooldown: 14, block: 'slag', at: 'front', offset: 50, life: 9, range: 520, heavy: true },  // Korbabwurf
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'brandHueter', body: '#241a22', dark: '#0a060c', shoulder: '#3a2a3a', rim: '#c88ab8', basket: '#2e2230', strut: '#a03a80',
+        coal: '#fff4c8', glow: '#c060a8', eyes: '#e0a0c8', accent: '#c060a8', extra: 'basket', warn: '#ff823c' },
+    },
+    steinHirte: {
+      get name() { return G.t('enemy.steinHirte'); }, category: 'elite', tower: 'B3', role: 'summoner', elite: ELITE,
+      hp: 400, damage: 20, speed: 95, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 22, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'wall', count: 3, gap: 64, at: 180, range: 480, minRange: 200, windup: 0.3, cooldown: 10, zone: ZONE_ROOTWALL }, // Wallpflanzer
+        { type: 'summon', at: 'target', ring: 90, windup: 1.0, cooldown: 12, minion: 'thornSeed', count: 3, maxMinions: 3 },                      // Keimsaat
+        { type: 'zone', layout: 'self', count: 1, range: 140, windup: 0.3, cooldown: 9, zone: ZONE_STOMP, heavy: true },                        // Stampfen
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'steinHirte', body: '#4a4030', dark: '#12140e', antler: '#8a7a56', antlerEdge: '#c0b48a', bud: '#a8c860', eyes: '#e8f0a0',
+        rim: '#c0b48a', accent: '#a8c860', warn: '#ff823c' },
+    },
+    // Wurzelsamen (Hindernis der Keimsaat): steckt fest, platzt nach lifetime s zur Fessel (burst, Warnung 1 s), zerstörbar
+    thornSeed: {
+      get name() { return G.t('enemy.thornSeed'); }, category: 'normal', prop: true,
+      hp: 20, damage: 20, speed: 1, radius: 10, behavior: 'static', lifetime: 4,
+      burst: ZONE_SEED,
+      attack: null,
+      spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'seed', body: '#5a4a30', accent: '#8ab84a', eyes: '#e8f0a0', rim: '#c0b48a', core: '#e8f0a0' },
+    },
+    // Keimling (Diener von Ylvara, Samenmörser): hüpft heran, verwelkt nach lifetime s, höchstens 4 je Ylvara
+    thornSprout: {
+      get name() { return G.t('enemy.thornSprout'); }, category: 'fast', tower: 'B3', role: 'swarm',
+      hp: 28, damage: 8, speed: 160, radius: 9, behavior: 'chase', lifetime: 12,
+      attack: { type: 'melee', range: 6, windup: 0.3, cooldown: 1.4 },
+      spawn: null,
+      rewards: { xp: 2, glueglue: [1, 1], glueglueChance: 0.3, healChance: 0, manaChance: 0 },
+      visual: { shape: 'sprout', body: '#5a4a30', accent: '#8ab84a', eyes: '#e8f0a0', rim: '#c0b48a', small: true },
+    },
+    polWaechter: (() => {
+      const LOOK = { shape: 'polWaechter', body: '#3a4a6a', dark: '#0a0c18', edge: '#8fa0c8', helm: '#1b2244', rim: '#8fa0c8', eyes: '#fff0a8',
+        accent: '#ffe85a', warn: '#ff823c' };
+      return {
+        get name() { return G.t('enemy.polWaechter'); }, category: 'elite', tower: 'B4', role: 'melee', elite: ELITE,
+        hp: 340, damage: 24, speed: 125, radius: 24, behavior: 'chase',
+        attack: { type: 'melee', range: 20, windup: 0.5, cooldown: 2.0, damageMult: 0.6 },
+        // Pol-Wechsel: Plus (Polsog – Kegel zieht, Entladung r 90) und Minus (Polstoß – Ring stößt weg, schwer) im Wechsel;
+        // der Pol auf der Brust zeigt den nächsten (visual.cycle). Magnetkette: Stromlinie zu einem beliebigen Gegner (partner 'any')
+        abilities: [
+          { type: 'element', windup: 0.3, cooldown: 9, list: [
+            { type: 'vortex', windup: 1.5, duration: 1.0, pullRadius: 300, pull: 0.25, cone: 35, radius: 90, damageMult: 1.0 },
+            { type: 'zone', layout: 'self', count: 1, range: 160, windup: 0.3, zone: ZONE_POLE, heavy: true },
+          ] },
+          { type: 'link', partner: 'any', windup: 0.4, cooldown: 8, range: 300, wall: { delay: 1.0, life: 2.5, width: 10, hitEvery: 0.5, damage: 0.4 } },
+        ],
+        spawn: { minWave: 1, threat: 12, weight: 2 },
+        rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+        visual: Object.assign({}, LOOK, { pole: 'plus', cycle: [Object.assign({}, LOOK, { pole: 'plus' }), Object.assign({}, LOOK, { pole: 'minus' })] }),
+      };
+    })(),
+    // Todesritter im Turm (B8/B9, T4 A3): eigene, fairere Fassung – Hauptwelten behalten deathKnight unverändert (Test); towerOf = gleiches
+    // Monster, gleiches Aussehen (Test „unterscheidbar“ nimmt die Turm-Fassung aus)
+    deathKnightTower: {
+      get name() { return G.t('enemy.deathKnightTower'); }, category: 'elite', tower: 'B8', towerOf: 'deathKnight', role: 'melee', elite: { lock: 2.5, tired: 1.5, taken: 1.25 },
+      hp: 400, damage: 24, speed: 140, radius: 20, behavior: 'chase',
+      attack: { type: 'melee', range: 27, windup: 0.6, cooldown: 2.0, aoe: 40, damageMult: 0.6 },
+      abilities: [
+        { type: 'charge', windup: 1.2, cooldown: 8, speed: 560, duration: 0.5, minRange: 140, maxRange: 420, damageMult: 1.0, heavy: true },
+        { type: 'nova', windup: 1.2, cooldown: 12, count: 10, projectile: P.shadow, damageMult: 0.5, range: 400 },
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 70, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' },
     },
     // ----- B4 Blitz -----
     sparkChain: {
@@ -1134,6 +1229,39 @@
     bossReward: { trophy: false, coinShower: 18 },
     visual: { shape: 'voltharr', boss: true, body: '#5566b8', rim: '#bfe8ff', dark: '#0a0c18', cape: '#3a4f9a', helm: '#1b2244', horn: '#9ff0ff', vein: '#9ff0ff',
       spark: '#e8f6ff', particle: '#bfe8ff' },
+  };
+  // Mini-Bosse des Turms (0.6 T4 A3): Ebenen 5/15/25/35 je Bereich (tower.js zone.mini, fester Raum), gesteuert von bossKit.js mit den
+  // Daten in bosses.js (Phasen 100/50, kürzerer Auftritt). Eigenname + Lebensbalken (intro), keine Trophäe, keine Boss-Signatur.
+  const MINI_REWARD = { xp: 200, glueglue: [50, 80], glueglueChance: 1, healChance: 1, manaChance: 1 };
+  enemies.skorvash = {
+    get name() { return G.t('enemy.skorvash'); }, category: 'miniboss', intro: true, tower: 'B1',
+    hp: 1400, damage: 30, speed: 125, radius: 34, behavior: 'scripted', boss: 'skorvash',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'skorvash', boss: true, body: '#241824', scale: '#3a2a3a', rim: '#c88ab8', dark: '#0a060c', eyes: '#f0c8e8', tip: '#c060a8', tipCore: '#fff4c8',
+      skin2: '#4a3040', crack: '#a03a80', glow: '#f4e4ff', particle: '#c060a8' },
+  };
+  enemies.ylvara = {
+    get name() { return G.t('enemy.ylvara'); }, category: 'miniboss', intro: true, tower: 'B3',
+    hp: 1600, damage: 28, speed: 80, radius: 38, behavior: 'scripted', boss: 'ylvara',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'ylvara', boss: true, body: '#3a5a2a', vein: '#6a8a3a', dark: '#12200e', bud: '#7a3a6a', tip: '#c880b0', thorn: '#d8d0a0', eyes: '#e8f0a0',
+      bloom: '#c880b0', bloomCore: '#fff0b0', rim: '#a8c860', particle: '#a8c860' },
+  };
+  enemies.vrenn = {
+    get name() { return G.t('enemy.vrenn'); }, category: 'miniboss', intro: true, tower: 'B4',
+    hp: 1300, damage: 32, speed: 150, radius: 30, behavior: 'scripted', boss: 'vrenn',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'vrenn', boss: true, body: '#3a4a5a', belly: '#6a7a8a', stripe: '#ffe85a', stripeCore: '#fff6cf', eyes: '#fff0a8', spark: '#bfe8ff',
+      dark: '#0a0c18', rim: '#bfe8ff', particle: '#bfe8ff' },
   };
   enemies.mimoGuardian = {
     name: 'MIMO-Wächter', category: 'boss',

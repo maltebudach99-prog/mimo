@@ -1,8 +1,78 @@
-# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A2 + Nachtrag abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A3 PAUSIERT, Zwischenstand; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## PAUSE – T4 Teil A3 (22.12.2026, Commit „0.6 Etappe T4 Teil A3: Zwischenstand“)
+Auftrag: `docs/patch-0.6-plan.md` „Prompt Etappe T4 Teil A3“ (~2136–2195). Entscheidungen des Nutzers: Todesritter in B1/B3 durch die neuen
+Eliten ersetzt, Polwächter statt Gewitterwolke in B4, Todesritter nur im Turm nachgezogen (B8/B9), Vrenn mit Gliedern.
+
+**Stand je Punkt**
+1. Eliten Brandhüter (B1), Steinhirte (B3), Polwächter (B4) mit E1–E5 – **fertig** (Logik, Daten, Texte, Tests). Werte nach Tabelle
+   `docs/turm-bosse-ideen.md` ~590 (hp/dmg/speed: 360/22/100, 400/20/95, 340/24/125; `ELITE { lock 2.5, tired 1.5, taken 1.25 }`).
+2. Mini-Bosse Skorvash (Ebene 5, Säulenhalle), Ylvara (25, Geröllhalde), Vrenn (35, Spulenquadrat, 7 Glieder) – **fertig** (Phasen 100/50,
+   Auftritt `MINI_INTRO`, Namensbalken, keine Trophäe, ≤ 2 Säulen bröckeln, Aalsturm endet ohne Betäubung, Glutsprung-Rastertest).
+   hp/dmg/speed/r: 1400/30/125/34, 1600/28/80/38, 1300/32/150/30.
+3. Todesritter im Turm (`deathKnightTower`, Ausholen 1,2 s, Nahkampf 2,0 s × 0,6, erschöpft nach Ansturm) – **fertig**; Hauptspiel-
+   `deathKnight` unverändert (Test JSON-Abbild).
+4. Bot-Lauf – **fertig**, balance-analyst: **Werte so lassen** (Ergebnisse unten, nicht neu messen).
+5. Fairness-Tests – **fertig** (Warnungen ≥ 1 s, Fluchtweg 95 px/s inkl. ground/lash/eel, E1–E5 Daten + Spiel, Erreichbarkeit nach
+   Wurzelwänden, Obergrenzen mit Mini + 2 Eliten gleichzeitig).
+6. Leistung – **nicht nötig** (Glieder = 2 Float32Array, Keimlinge ≤ 4; keine Auffälligkeit), nicht gemessen.
+7. Teststand – **fertig**: `-Ebene 34`, `24`, `4` erzeugt (Exporte `Ausgaben/teststand-0.6-profil-c-ebene{34,24,4}.mbsave`,
+   Sicherungen `sicherung-platz1-20261222-2115*.mbsave`). **Platz 1 = Rast nach Ebene 4** (weiter → Skorvash). Platz 2 (Bestienzähmer 17)
+   und Platz 3 (Magier 137) unverändert geprüft (`plaetze.js`).
+8. Look-/Design-Prüfung – **halb fertig**:
+   - art-director-Bericht liegt vor, **7 Muss-Punkte noch nicht umgesetzt** (nichts davon angefangen):
+     1. Erschöpft-Plakette verdeckt von Name/Balken → `enemyVisuals.js` `drawTired` (~1853) seitlich `x + r + 12, y - r * 0.6`, Radius 9,5;
+        Bodenring in `draw` (~2235) `#e8eefc` 0,7 / 3 px atmend; Elite-Ring (~2240) bei `tired` auf 40 % und ohne Drehung.
+     2. Steinhirte zu bodenfarben → `enemies.js` ~593 `body '#2a2418'`, `antler '#d4c694'`; `L_STAG` (~1753) `contour(ctx, v.dark, v.rim, 2)`
+        für Leib und Kopf, Geweih-Linien 8/5/1,2, Knospen r 4.
+     3. Polwächter → `enemies.js` ~616 `LOOK body '#1c2440'`, `helm '#0e1228'`, `edge '#a8b8e0'`; `L_POLE` (~1792) Pol `r * 0.32`, Linie 2,5,
+        Plus `#fff6a0`, Minus `#9fd4ff` mit Schein (auch Schulterpunkte ~1803).
+     4. Skorvash zu schlank → `bossVisuals.js` `drawSkorvash` (~761) Rumpf `0.62 * SR`, Kopf `0.4 * SR`, Beine 8/5 px; Mini-Ring in `miniFrame`
+        (~704) 2,5 px, `MINI_DASH` [10, 5].
+     5. Fenster-Ring violett (wirkt wie „Episch“) → `miniFrame` (~709) `#e8f4ff` 3 px mit dunkler Unterkontur 5,5 px `#0a0c18` 70 %.
+     6. Vrenn-Schwanzkopf unkenntlich → `eelHead` (~854) Skalierung 0,9 (Aufruf ~885), Augen weiß 4 px, Barteln 2,5 px, Rand 3 px `v.stripeCore`
+        (neuer Parameter `tail`).
+     7. Aalsturm-Warnung: Rechtecke überlappen an den Knicken (dunklere Quadrate) → Plan: in `bossKit.renderWarn` W_RECT (~776) optional
+        `w.after` (vorheriges Warnobjekt) per `clip('evenodd')` ausschneiden, `kit.warn` setzt `w.after = null`, `bossVrenn.js` setzt es je Segment.
+   - Soll/Kann des art-directors (nicht Pflicht): Brandhüter-Kontrast + Korb 20 % größer, Mini-Ring doppelt, Skorvash-P2-Risse 3 px,
+     Bewuchs-Warnung kräftiger, Keimling heller, Beute-Namen unter Gegnern, orange „16“ über Minis klären.
+   - boss-designer („wild genug“/fair) wurde **vor dem Ergebnis abgebrochen** (Pause) → neu starten.
+   - Bilder (Stand vor den Muss-Punkten): `Ausgaben/turm-t4/eliten-b1-b3-b4.png`, `skorvash-phasen.png`, `ylvara-phasen.png`, `vrenn-phasen.png`
+     (Skript `Ausgaben/turm-t4/bild-a3.js`, Reihenfolge nach Ebene). Nach den Muss-Punkten neu erzeugen und selbst ansehen.
+
+**code-pruefer** (erledigt, umgesetzt): Korb ohne Platz → keine Erschöpfung (`eliteAfter`); Vrenn-Kopftausch erst, wenn die Strecke steht;
+Ylvara-Skript gestrichen (doppelt zum Standard-Aufräumen, jetzt mit Blink-Effekt; Boss ohne `script` erlaubt, `bossKit` ~256 abgesichert,
+Script-Tags aus `index.html` + 9 Testseiten entfernt); Todesritter-Name über `G.t('enemy.deathKnightTower')`; Kommentare. Bewusst gelassen:
+betäubter Ansturm macht trotzdem erschöpft (in technik.md notiert). **speicher-waechter:** Format 21 bleibt, keine Migration.
+**redakteur:** Patchnotes Neu (Eliten, Minis) + Balance (Todesritter im Turm) wortgleich, ohne Zahlen.
+
+**Bot-Ergebnisse (tb6, Profil C, je 1 Lauf, nicht neu messen)** – `Ausgaben/messung/bot-0.6/out-t4a3-1-40`, `out-t4a3-b8`, `out-t4a3dk`:
+- Ebenen 1–40: Krieger/Bestienzähmer/Waldläufer alle 40 geschafft; Magier + Geistfüchsin tot Ebene 19 (Sirene), Nekromant tot Ebene 4
+  (Flammenirrlicht). Eliten gesamt 0–6 % (Brandhüter 1–6, Steinhirte 2–5, Polwächter 0–1 %), kein Tod durch A3-Gegner. Überschreitungen
+  > 35 % nur durch alte Normalgegner (chainMage 38 % Waldläufer, flameWisp 52 % Nekromant, siren 49 % Füchsin) – Altthema, nicht A3.
+- Mini-Ebenen 5/25/35: 11–28 s aktive Ebenenzeit, HPmin meist ≥ 77 %. (Die „35–55“ in der balance-befund-Datei ist die Boss-Wand-Ebene von
+  Profil C, **kein** Ziel für die Mini-Dauer.) Ob die Minis zu leicht sind, entscheidet der Spieltest.
+- B8-Gegenprobe (Ebenen 71–79): Todesritter-Anteil alt → neu: Krieger 99 → 58 %, Bestienzähmer 64 → 19 %, Waldläufer 56 → 21 %, Magier
+  100 → 91 %, Nekromant 73 → 54 %, Füchsin 66 → 66 %; Tode durch Todesritter 5/6 → 2/6. Hohe Werte nur bei Läufen, die auf 71–73 sterben.
+  Spielkopien `g-t4a3`, `g-t4a3dk` (Stand vor den code-pruefer-Fixes, für die Messung egal).
+
+**Tests zuletzt (nach allen Codeänderungen):** tower 49/49, enemies 99/99, worlds 42/42, i18n 8/8, obstacles 46/46, polish 32/32, game 15/15,
+patchnotes 11/11 – alle grün. Bekannte Fehler: keine. Hinweis: obstacles läuft parallel zu tower manchmal in die Zeitgrenze – einzeln laufen lassen. worlds „Leistung Spielgefühl Hoch“
+war beim Zwischenstand einmal rot (13,2 ms > 12, auch „ohne Effekte“ 11,4 ms = Rechner ausgelastet), einzeln danach 42/42 grün.
+
+**Geänderte Dateien seit dem letzten Commit:** CHANGELOG.md, index.html, docs/patch-0.6-plan.md, docs/technik.md (Abschnitt 3 „Bausteine T4 A3“),
+js/data/{bosses,enemies,groundZones,patchnotes,tower}.js, js/data/lang/de.js, js/entities/{bossVisuals,enemy,enemyVisuals}.js,
+js/systems/{bossKit,enemyAI,enemySystem,groundZones,tower,waves}.js, neu js/systems/bossSkorvash.js + bossVrenn.js, js/world/roomPainter.js,
+tests/{abilities,allies,crafting,enemies,items,talentblocks,talents,talenttrees,tower,worlds}.test.html.
+
+**Nächster Schritt:** die 7 Muss-Punkte des art-directors umsetzen (Liste oben) → tower/enemies/polish laufen lassen → Bilder mit
+`bild-a3.js` neu erzeugen und ansehen → boss-designer neu fragen → Muss-Punkte daraus → Abschluss-Commit
+„0.6 Etappe T4 Teil A3: Eliten und Mini-Bosse B1/B3/B4, Todesritter im Turm“ + Bericht. Danach Spieltest (Platz 1 = Ebene 4), dann Zerfall
+91–99 bzw. T4 B.
 
 ## 0.6 Etappe T4 Teil A2 – Nachtrag, 22.12.2026 (Commit „0.6 Etappe T4 Teil A2: Voltharr-Aussehen und -Gefahr, Soll-Punkte, Testzufall, Spieltest-Weg“)
 - **Leistung Phase 3** (40 Gegner, Zonen ≤ 24, Manöver/Muster erzwungen, CPU 4–9 %): 0.5.1 Median 0,5–0,6 ms; Torgrund 0,5–0,7 ms; Voltharr

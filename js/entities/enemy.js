@@ -96,6 +96,9 @@
       this.burstLaid = false; // Kristall (Kristallmutter): Platz-Warnung schon gelegt
       this.leapX0 = x;       // Sprung: Absprungpunkt (Ziel = aimX/aimY, beim Ausholen festgelegt)
       this.leapY0 = y;
+      this.eliteLock = 0;    // Turm-Elite (0.6 T4 A3, def.elite): Sperre nach jedem Manöver (E1)
+      this.tiredTime = 0;    // Turm-Elite: erschöpft nach dem schweren Manöver (E2, Schaden × def.elite.taken über takenMult)
+      this.coverTime = 0;    // eigener Deckungsblock steht noch s (Brandhüter: Korb abgeworfen, T4 A3 – nur Zeichnung)
 
       // Zustandsautomat: move | windup | charge | channel | recover | phase (Phasenwechsel)
       this.state = 'move';

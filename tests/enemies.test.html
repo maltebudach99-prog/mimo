@@ -51,6 +51,8 @@
   <script src="../js/systems/bossPyrkarun.js"></script>
   <script src="../js/systems/bossTorgrund.js"></script>
   <script src="../js/systems/bossVoltharr.js"></script>
+  <script src="../js/systems/bossSkorvash.js"></script>
+  <script src="../js/systems/bossVrenn.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -189,6 +191,7 @@
       const seen = new Map();
       for (const d of ENEMIES) {
         const key = JSON.stringify(d.visual);
+        if (d.towerOf && seen.get(key) === d.towerOf) continue; // Turm-Fassung desselben Monsters (Todesritter, T4 A3)
         assert(!seen.has(key), `${d.id} sieht aus wie ${seen.get(key)}`);
         seen.set(key, d.id);
       }
@@ -1365,7 +1368,7 @@
     });
 
     // =================== 0.6 T3: eigene Turm-Gegner B1–B4, Bodenzonen (N1), Fessel (N2) ===================
-    const T3 = ENEMIES.filter((d) => d.tower);
+    const T3 = ENEMIES.filter((d) => d.tower && d.category !== 'elite' && d.category !== 'miniboss'); // normale Turm-Gegner (Eliten/Mini-Bosse T4 A3: eigene Prüfungen in tower.test)
     const BANDS = { // 6d: Basis vor H(n) – [Leben], [Schaden], [Tempo]
       swarm: [[20, 45], [7, 10], [160, 210]], melee: [[60, 180], [12, 22], [135, 160]], ranged: [[35, 75], [7, 14], [140, 175]],
       tank: [[250, 400], [22, 28], [85, 100]], summoner: [[80, 120], null, null], support: [[60, 90], null, null],
@@ -1384,8 +1387,8 @@
       try { return fn(); } finally { G.obstacles.clear(); }
     }
 
-    test('T3: 43 eigene Gegner B1–B10 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
-      assert(T3.length === 43, T3.length + ' Turm-Gegner'); // T3 Teil 3: +13 (B8–B10 inkl. Scherbchen)
+    test('T3: 44 eigene Gegner B1–B10 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
+      assert(T3.length === 44, T3.length + ' Turm-Gegner'); // T3 Teil 3: +13 (B8–B10 inkl. Scherbchen); T4 A3: + Keimling (Diener Ylvara)
       const per = {};
       for (const d of T3) {
         assert(/^B([1-9]|10)$/.test(d.tower), d.id + ': Bereich ' + d.tower);

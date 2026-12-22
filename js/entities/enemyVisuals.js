@@ -1707,6 +1707,160 @@
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
   }
 
+  // ---------- Turm-Eliten T4 A3 (art-director): dunkle 2-px-Kontur, B1 mit hellem Rand, Silhouetten klar verschieden ----------
+  function contour(ctx, dark, rim, lw) { // erst dunkler Umriss, dann heller Rand darüber
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = lw + 2.5;
+    ctx.stroke();
+    if (rim) { ctx.strokeStyle = rim; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  // Brandhüter: massiger Basalt-Rumpf, breite Schultern; Kohlenkorb (live, drawExtra 'basket') auf dem Rücken, Kettenkugel schwingt
+  const L_BRAND = {
+    motion(ctx, r, t) { ctx.scale(1, 1 + Math.sin(t * 1.8) * 0.025); },
+    under(ctx, r, t, v) { // Kettenkugel an der rechten Hand
+      const a = Math.sin(t * 2.2) * 0.6 + 0.4;
+      const hx = r * 0.35, hy = r * 0.95, bx = hx + Math.cos(a) * r * 0.75, by = hy + Math.sin(a) * r * 0.55;
+      line(ctx, hx, hy, bx, by, v.strut, 2);
+      circle(ctx, bx, by, r * 0.26, v.dark, v.rim, 1.5);
+      circle(ctx, bx, by, r * 0.1, v.glow);
+    },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.shoulder;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.05, 0, r * 0.72, r * 1.08, 0, 0, TAU);
+      ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      ctx.fillStyle = v.body;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.05, 0, r * 0.55, r * 0.7, 0, 0, TAU);
+      ctx.fill();
+      contour(ctx, v.dark, null, 1.5);
+      ctx.strokeStyle = hexAlpha(v.strut, 0.7); // Glutfugen im Basalt (sparsam)
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.3, -r * 0.7); ctx.lineTo(-r * 0.1, -r * 0.35);
+      ctx.moveTo(-r * 0.25, r * 0.75); ctx.lineTo(-r * 0.05, r * 0.4);
+      ctx.stroke();
+      circle(ctx, r * 0.42, 0, r * 0.3, v.body, v.dark, 2.5); // Kopf
+      circle(ctx, r * 0.42, 0, r * 0.3, null, v.rim, 1);
+      eyes(ctx, r * 0.58, r * 0.12, Math.max(1.5, r * 0.07), v.eyes);
+    },
+  };
+  function drawBrandHueter(ctx, r, t, v) { layered(ctx, L_BRAND, r, t, v, false); }
+
+  // Steinhirte: Hirsch von oben – ovaler Leib, Kopf vorn, weit ausladendes Geweih mit Knospen
+  const L_STAG = {
+    motion(ctx, r, t) { ctx.rotate(Math.sin(t * 1.6) * 0.04); },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.15, 0, r * 1.0, r * 0.66, 0, 0, TAU);
+      ctx.fill();
+      contour(ctx, v.dark, null, 2);
+      ctx.strokeStyle = hexAlpha('#000000', 0.3); // Rückenlinie
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-r * 1.0, 0); ctx.lineTo(r * 0.5, 0); ctx.stroke();
+      // Geweih: zwei Stangen mit je zwei Enden, Holz mit heller Kante
+      for (let s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(r * 0.9, s * r * 0.2);
+        ctx.quadraticCurveTo(r * 0.8, s * r * 0.9, r * 0.35, s * r * 1.4);
+        ctx.moveTo(r * 0.84, s * r * 0.62);
+        ctx.lineTo(r * 1.25, s * r * 1.0);
+        ctx.moveTo(r * 0.62, s * r * 1.08);
+        ctx.lineTo(r * 0.9, s * r * 1.38);
+        ctx.strokeStyle = v.dark; ctx.lineWidth = 6; ctx.stroke();
+        ctx.strokeStyle = v.antler; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.strokeStyle = v.antlerEdge; ctx.lineWidth = 1; ctx.stroke();
+        circle(ctx, r * 0.35, s * r * 1.4, 3, v.bud, v.dark, 1.2);
+        circle(ctx, r * 1.25, s * r * 1.0, 3, v.bud, v.dark, 1.2);
+        circle(ctx, r * 0.9, s * r * 1.38, 2.5, v.bud, v.dark, 1.2);
+      }
+      ctx.fillStyle = v.body; // Kopf
+      ctx.beginPath();
+      ctx.ellipse(r * 0.95, 0, r * 0.38, r * 0.28, 0, 0, TAU);
+      ctx.fill();
+      contour(ctx, v.dark, null, 1.5);
+      circle(ctx, r * 1.3, 0, r * 0.08, v.dark); // Nase
+      eyes(ctx, r * 1.05, r * 0.16, Math.max(1.5, r * 0.07), v.eyes);
+    },
+  };
+  function drawSteinHirte(ctx, r, t, v) { layered(ctx, L_STAG, r, t, v, false); }
+
+  // Polwächter: Stahlritter mit Hufeisen-Schultern; Brustpol zeigt den nächsten Wechsel (Plus gelb „+“, Minus weißblau „−“)
+  const L_POLE = {
+    motion(ctx, r, t) { ctx.scale(1, 1 + Math.sin(t * 2.4) * 0.025); },
+    body(ctx, r, v) {
+      circle(ctx, 0, 0, r * 0.82, v.body, v.dark, 4.5);
+      circle(ctx, 0, 0, r * 0.82, null, v.edge, 1.5);
+      for (let s = -1; s <= 1; s += 2) { // Hufeisen-Schultern (offen nach außen)
+        ctx.beginPath();
+        ctx.arc(-r * 0.05, s * r * 0.78, r * 0.36, s > 0 ? Math.PI * 1.05 : Math.PI * 0.05, s > 0 ? Math.PI * 1.95 : Math.PI * 0.95, s < 0);
+        ctx.strokeStyle = v.dark; ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = v.edge; ctx.lineWidth = 5; ctx.stroke();
+        const ex = -r * 0.05 + r * 0.36, ey = s * r * 0.78;
+        circle(ctx, ex, ey, 2.5, s > 0 ? '#ffe85a' : '#dfe8ff', v.dark, 1);
+        circle(ctx, ex - r * 0.72, ey, 2.5, s > 0 ? '#dfe8ff' : '#ffe85a', v.dark, 1);
+      }
+      circle(ctx, -r * 0.15, 0, r * 0.42, v.helm, v.dark, 2.5); // Helm
+      line(ctx, -r * 0.15, -r * 0.3, -r * 0.15, r * 0.3, v.edge, 1.5);
+      const plus = v.pole !== 'minus', c = plus ? '#ffe85a' : '#dfe8ff';
+      circle(ctx, r * 0.45, 0, r * 0.26, v.dark, c, 2);
+      line(ctx, r * 0.45 - r * 0.14, 0, r * 0.45 + r * 0.14, 0, c, 2.5);
+      if (plus) line(ctx, r * 0.45, -r * 0.14, r * 0.45, r * 0.14, c, 2.5);
+      eyes(ctx, r * 0.05, r * 0.14, Math.max(1.5, r * 0.06), v.eyes);
+    },
+  };
+  function drawPolWaechter(ctx, r, t, v) { layered(ctx, L_POLE, r, t, v, false); }
+
+  // Wurzelsamen (Hindernis, live): Samenkapsel mit zwei Keimblättern; die Zündschnur-Uhr zeichnet draw() (def.burst)
+  function drawSeed(ctx, r, t, v) {
+    const k = 1 + Math.sin(t * 6) * 0.05;
+    ctx.fillStyle = v.body;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.95 * k, r * 0.75 * k, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#12140e'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = v.rim; ctx.lineWidth = 1; ctx.stroke();
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.fillStyle = v.accent;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.2, s * r * 0.45, r * 0.5, r * 0.22, s * 0.6, 0, TAU);
+      ctx.fill();
+    }
+    circle(ctx, 0, 0, r * 0.2, v.core);
+  }
+
+  // Keimling (live, klein): hüpfender Samen mit zwei Blättern
+  function drawSprout(ctx, r, t, v) {
+    const hop = Math.abs(Math.sin(t * 7));
+    ctx.save();
+    ctx.scale(1 + hop * 0.12, 1 - hop * 0.08);
+    circle(ctx, 0, 0, r * 0.85, v.body, '#12140e', 2.5);
+    circle(ctx, 0, 0, r * 0.85, null, v.rim, 1);
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.fillStyle = v.accent;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.2, s * r * 0.75, r * 0.6, r * 0.28, s * 0.5, 0, TAU);
+      ctx.fill();
+    }
+    eyes(ctx, r * 0.4, r * 0.26, Math.max(1.2, r * 0.12), v.eyes);
+    ctx.restore();
+  }
+
+  // Erschöpft (Turm-Elite E2, art-director): Bodenring, eingesunken + entsättigt (in draw), Plakette mit Doppelpfeil nach unten
+  function drawTired(ctx, x, y, r) {
+    const px = x, py = y - r - 16;
+    circle(ctx, px, py, 8.5, '#14161e', '#ffd23f', 1.5);
+    ctx.strokeStyle = '#d8dff0';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px - 3.5, py - 4); ctx.lineTo(px, py - 0.5); ctx.lineTo(px + 3.5, py - 4);
+    ctx.moveTo(px - 3.5, py + 0.5); ctx.lineTo(px, py + 4); ctx.lineTo(px + 3.5, py + 0.5);
+    ctx.stroke();
+  }
+
   const SHAPES = {
     pyrkarun: (ctx, r, t, v) => G.bossVisuals.shapes.pyrkarun(ctx, r, t, v), // eigener Turm-Boss (bossVisuals.js) – Sterbebild, Vorschau
     torgrund: (ctx, r, t, v) => G.bossVisuals.shapes.torgrund(ctx, r, t, v),
@@ -1735,6 +1889,9 @@
     dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)
     icicle: drawIcicle, // 0.6 T3 Teil 2 (Eiskristall, Prop – immer live)
     turret: drawTurret, robot: drawRobot, seraph: drawSeraph, shard: drawShard, // 0.6 T3 Teil 3 (live)
+    brandHueter: drawBrandHueter, steinHirte: drawSteinHirte, polWaechter: drawPolWaechter, seed: drawSeed, sprout: drawSprout, // 0.6 T4 A3
+    skorvash: (ctx, r, t, v) => G.bossVisuals.shapes.skorvash(ctx, r, t, v), ylvara: (ctx, r, t, v) => G.bossVisuals.shapes.ylvara(ctx, r, t, v),
+    vrenn: (ctx, r, t, v) => G.bossVisuals.shapes.vrenn(ctx, r, t, v),
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -1750,6 +1907,7 @@
     wisp: L_WISP, snail: L_SNAIL, wave: L_WAVE, roller: L_ROLLER, jelly: L_JELLY, rootling: L_ROOTLING, worm: L_WORM, // 0.6 T3
     magmaGolem: L_MAGMAGOLEM, warden: L_WARDEN,
     dangler: L_DANGLER,
+    brandHueter: L_BRAND, steinHirte: L_STAG, polWaechter: L_POLE, // 0.6 T4 A3
   };
   const SPRITE_MAX = 160;
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
@@ -1882,6 +2040,20 @@
   // Live gezeichnet (1–3 Grundformen je Gegner, ohne Allokation). Ursprung = Gegnermitte, +x = Blickrichtung (nach rotate).
   function drawExtra(ctx, e, r, t, v) {
     switch (v.extra) {
+      case 'basket': { // Brandhüter (T4 A3): Kohlenkorb auf dem Rücken, fehlt, solange der abgeworfene Korb liegt (e.coverTime)
+        if (e.coverTime > 0) break;
+        const bx = -r * 0.6, br = r * 0.42;
+        circle(ctx, bx, 0, br, v.basket, v.dark, 3.5);
+        circle(ctx, bx, 0, br, null, v.strut, 1.5);
+        line(ctx, bx - br * 0.7, -br * 0.7, bx + br * 0.7, br * 0.7, v.strut, 1.2);
+        line(ctx, bx - br * 0.7, br * 0.7, bx + br * 0.7, -br * 0.7, v.strut, 1.2);
+        const g = 0.55 + 0.45 * Math.sin(t * 5);
+        circle(ctx, bx, 0, br * 0.8, hexAlpha(v.glow, 0.25 * g));
+        circle(ctx, bx - br * 0.3, -br * 0.2, 2.6, v.coal);
+        circle(ctx, bx + br * 0.25, br * 0.15, 2.2, v.coal);
+        circle(ctx, bx - br * 0.05, br * 0.4, 1.8, v.coal);
+        break;
+      }
       case 'nimbus': // Sturzengel (T3 Teil 3): dünner Goldring über dem Kopf (Gold nur als Linie)
         circle(ctx, r * 0.25, 0, r * 0.62, null, v.ringColor || v.accent, 1.2);
         break;
@@ -2059,6 +2231,8 @@
 
     kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)
 
+    const tired = e.tiredTime > 0; // Turm-Elite erschöpft (E2)
+    if (tired) circle(ctx, x, y, r + 5, null, hexAlpha('#d8dff0', 0.35), 2);
     if (v.aura) {
       const pulse = 0.5 + 0.5 * Math.sin(e.animTime * 4);
       circle(ctx, x, y, r * (1.35 + 0.1 * pulse), hexAlpha(v.aura, 0.18 + 0.1 * pulse));
@@ -2106,6 +2280,7 @@
       ctx.scale(s, s);
     }
     ctx.rotate(e.facing);
+    if (tired) ctx.scale(0.94, 0.94); // eingesunken
     const hidden = e.stealthK < 1; // Tarnung N3: Füllung fast weg, Kontur und Augen bleiben (nie unsichtbar)
     if (hidden) {
       const S = G.groundZoneData.stealth;
@@ -2119,6 +2294,7 @@
       drawShape(ctx, def, r, e.animTime, v);
       if (v.halo) drawHalo(ctx, r, v, 1);
       if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
+      if (tired) circle(ctx, 0, 0, r * 0.95, hexAlpha('#7a7f8a', 0.4)); // entsättigt (grauer Schleier statt Filter – billig)
     }
     if (def.burst && def.lifetime) { // Kristall: hellt in den letzten 0,6 s weiß auf, bevor er platzt
       const left = def.lifetime - e.spawnAge;
@@ -2168,6 +2344,7 @@
       circle(ctx, x, y, r * 0.95, v.shell || v.body, hexAlpha('#e0a0c8', 0.85), 2.5);
       circle(ctx, x, y, r * 0.5, null, hexAlpha(v.accent, 0.8), 2);
     }
+    if (tired) drawTired(ctx, x, y, r);
     drawStatuses(ctx, e, x, y, r);
   }
 

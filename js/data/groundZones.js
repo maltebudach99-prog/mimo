@@ -62,6 +62,12 @@
       mine:  { fill: '#22262c', rim: '#f0e2b0', core: '#ff823c', size: 1.3, alpha: 0.9 }, // scharf: heller Ring, oranger Kern, 30 % größer gezeichnet (art-director)
       swap:  { fill: '#0a0c14', rim: '#e6d8ff', core: '#b02a9c', alpha: 0.7 },
       rift:  { fill: '#2a1a50', rim: '#e6d8ff', core: '#b02a9c', alpha: 0.7 },
+      // T4 A3 (art-director): Rußspur/Glutnetz Skorvash, Dornenfeld/Pollen Ylvara, Funkensee Vrenn, Glutkohlen des Brandhüters
+      soot:      { fill: '#6a2a4a', rim: '#c060a8', core: '#fff4c8', alpha: 0.35 },
+      thorns:    { fill: '#3a5a2a', rim: '#6a8a3a', core: '#d8d0a0', alpha: 0.55, spokes: 8 },
+      pollen:    { fill: '#c8d070', rim: '#e8f0a0', core: '#fff8c0', alpha: 0.28, dots: 9 },
+      sparkPool: { fill: '#3a4a6a', rim: '#bfe8ff', core: '#ffe85a', alpha: 0.4 },
+      coals:     { fill: '#2e2230', rim: '#c060a8', core: '#fff4c8', alpha: 0.6, dots: 6 },
     },
     root: { maxDuration: 1.2, guard: 1.6 },
     // Warn-Obergrenzen je Art (Lesbarkeit im Gewimmel): höchstens so viele Warnungen der Art gleichzeitig, über alle Gegnertypen.
@@ -83,6 +89,7 @@
         slag: { kind: 'rock', shape: 'poly', smooth: 1, points: [[-26, -14], [-6, -28], [20, -20], [28, 4], [10, 26], [-18, 22], [-30, 4]] }, // Schlackeblock (Lavagolem)
         stone: { kind: 'pillar', shape: 'circle', r: 22 }, // Steinsäule (Erdwächter)
         boulder: { kind: 'rock', shape: 'poly', smooth: 1, points: [[-38, -12], [-14, -38], [18, -34], [38, -8], [30, 26], [0, 38], [-30, 28]] }, // Steinwurf-Felsen (Torgrund, T4 A2)
+        rootWall: { kind: 'root', shape: 'poly', smooth: 1, points: [[-30, -12], [-10, -22], [14, -18], [30, -4], [22, 14], [-4, 20], [-26, 12]] }, // Wurzelwand (Steinhirte/Wurzelblock, T4 A3)
         iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Gletscherklotz, gedreht gesetzt)
       },
     },

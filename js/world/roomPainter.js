@@ -1940,7 +1940,7 @@
       case 'root': {
         const pts = o.pts2;
         const path = () => polyPath(g, pts, cx, cy);
-        const root = o.kind === 'root';
+        const root = o.kind === 'root' && !!O.rootSide; // Wurzelfarben nur in B3; anderswo (Vorwärmen der Wurzelwand, T4 A3) wie Fels
         if (V && !root) { vibeRock(g, cx, cy, pts, polyExtent(o.pts), rnd, L); break; }
         castShadow(g, path, L); // ohne vibe = shadowUnder (wie bisher)
         path();

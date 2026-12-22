@@ -418,8 +418,9 @@
       return G.obstacles.active && this.covers.length < G.groundZoneData.cover.max;
     }
 
-    // Block der Art kind bei (x, y) setzen (life s) → true, wenn gesetzt
-    placeCover(kind, x, y, life) {
+    // Block der Art kind bei (x, y) setzen (life s) → true, wenn gesetzt. reach (T4 A3, Wurzelblöcke): danach muss vom Spieler
+    // wall.reach px freie Fläche erreichbar bleiben, sonst wird der Block wieder entfernt (nie einsperrend)
+    placeCover(kind, x, y, life, reach) {
       const O = G.obstacles;
       if (!this.canPlaceCover()) return false;
       const defs = this.coverDefs()[kind];
@@ -449,6 +450,13 @@
       d.y = y;
       const k = O.add(d);
       if (k < 0) return false;
+      if (reach) { // add hat das Raster schon neu gebaut
+        if (!this.reachable(p.x, p.y, p.radius, G.groundZoneData.wall.reach)) {
+          O.remove(k);
+          this.wallsRefused++;
+          return false;
+        }
+      }
       this.covers.push({ k, def: d, life });
       if (this.particles) this.particles.burst('debris', x, y, 6, '#4a3a48');
       return true;
@@ -529,6 +537,23 @@
       const list = this.pool.active;
       for (let i = 0; i < list.length; i++) if (list[i].alive && list[i].def.family === family) n++;
       return n;
+    }
+
+    // Turm-Eliten E4 (0.6 T4 A3): darf ein Gegner id jetzt erscheinen? cap { perType, max } – höchstens perType lebende Eliten
+    // desselben Typs und max Eliten insgesamt. Andere Gegner immer.
+    eliteAllowed(id, cap) {
+      const d = G.enemies[id];
+      if (!cap || !d || d.category !== 'elite') return true;
+      let same = 0;
+      let all = 0;
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!e.alive || e.def.category !== 'elite') continue;
+        all++;
+        if (e.def === d) same++;
+      }
+      return same < cap.perType && all < cap.max;
     }
 
     countMinions(ownerSerial) {
