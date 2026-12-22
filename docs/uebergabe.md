@@ -33,6 +33,10 @@ nachgezogen (B8/B9), Vrenn mit Gliedern. Technik: `docs/technik.md` Abschnitt 3 
   „Spielgefühl auf Hoch – Aeryx (Phase 3) + 79 Gegner“ (Grenze 12 ms, nicht angehoben) rot, Rechner-bedingt. Messung 22.12.2026 (League/Riot/Opera zu,
   Discord offen), Median „mit Effekten / ohne“: A3 13,17 / 11,82 ms (CPU vorher 17 %), 13,42 / 11,80 (18 %), 12,35 / 11,02 (31 %); direkt danach
   Stand vor A3 (Commit b45fb3d, A2-Nachtrag, eigene Tests) 12,30 / 11,58 ms (16 %) → gleich langsam, A3 ist nicht langsamer. Vorher (Rechner frei) 42/42.
+  **Geklärt** (Nachmessung, Rechner frei, im Wechsel je 5 Läufe, nur worlds, Messwert stets ausgegeben): b45fb3d mit Effekten 10,37 / 11,10 / 11,08 /
+  11,03 / 10,48 ms (ohne 10,38 / 9,30 / 10,68 / 9,13 / 9,10; CPU vorher 18/12/9/8/19 %), 84d1883 (A3) 10,63 / 10,28 / 10,37 / 10,85 / 9,97 ms
+  (ohne 9,75 / 9,12 / 9,05 / 9,67 / 8,83; CPU 12/11/17/7/15 %). Median mit Effekten 11,03 vs. 10,37 ms, ohne 9,30 vs. 9,12 ms → A3 nicht langsamer
+  (≈ 6 % schneller, im Rauschen), alle unter 12 ms. Die roten Läufe vorher kamen von der Rechnerlast.
 - **Teststand:** Platz 1 = Rast nach Ebene 4 (weiter → Skorvash), Exporte `Ausgaben/teststand-0.6-profil-c-ebene{4,24,34}.mbsave`;
   Platz 2/3 unverändert.
 - **Nächster Schritt:** Spieltest (Platz 1 Ebene 4 → Skorvash; für Ylvara/Vrenn `erzeugen-profil-c.ps1 -Platz 1 -Ersetzen -Ebene 24|34`), dann

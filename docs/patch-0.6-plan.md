@@ -2227,3 +2227,7 @@ es zu MIMO passt“ → nur den Aufbau übernehmen; Bilder, Farben, Texte und Ra
   kaum zu sehen (gleiches Bild wie Pyrkarun vor ×6). Entscheidung nach Spieltest Skorvash (4), Ylvara (24), Vrenn (34).
 - Vorschläge boss-designer (Dornen 9 s, Pollen 0,12, Vrenn P2 wilder, weniger Ruß) erst nach Spieltest. Ylvara ohne eigene Raum-Idee: bleibt.
 - T7: chainMage 38 % (Waldläufer), flameWisp 52 % (Nekromant), siren 49 % (Geistfüchsin) einzeln prüfen.
+- A3 hochgeladen als 84d1883 (22.12.2026). **Zeitmessung noch nicht geklärt:** A3 13,17 / 13,42 / 12,35 ms gegen nur EINEN Lauf vor A3
+  (12,30 ms). Der Bericht vergleicht nur mit dem schnellsten A3-Lauf; Median A3 13,17 ms → bis ca. 7 % langsamer möglich, bei wechselnder
+  Last nicht entscheidbar. Vor Beginn von T4 B bei ruhigem Rechner im Wechsel messen: je 5 Läufe b45fb3d / 84d1883, Mediane vergleichen.
+- Spieltest Nutzer 22.12.2026: **Skorvash passt** (Werte und Aussehen bleiben).
