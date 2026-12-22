@@ -734,6 +734,10 @@
     charge: {
       start(e, st, m, kit, sys, p) {
         st.ang = Math.atan2(p.y - e.y, p.x - e.x);
+        if (m.lean) { // leichte Vorliebe für einen Block nahe der Linie (Skript entscheidet, Spieler bleibt im Streifen)
+          const S = G.bossScripts[e.bk.def.script];
+          if (S && S.aimCharge) st.ang = S.aimCharge(e, st.ang, m, p);
+        }
         e.facing = st.ang;
         st.len = rayLength(e.x, e.y, st.ang, e.radius * 0.6, 2400, sys.world);
         const k = rayLength.hit;

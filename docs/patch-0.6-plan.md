@@ -2024,3 +2024,14 @@ Bausteine mit Daten-Schnittstelle, Boss-Werte, Bot- und Leistungswerte, Bildpfad
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## T4 A1 gebaut (869c294, 22.12.2026) – Befund Berater
+- Bausteine B1–B5 + Pyrkarun sauber, 380/380 + 225/225, Leistung Boss +0,1 ms. Bild Phasen geprüft = gut (Silhouette, Flügel, Kern).
+- **Problem Kampfdauer:** Pyrkarun stirbt bei C in 8–27 s, bei E in 5–9 s → Phase 3/Lavaflut sieht kaum jemand. Empfehlung: Boss-Leben
+  Ebene 10 ×6,0, Schaden ×1,3 statt 1,6 (erster Boss eines Hardcore-Laufs; bei 1,6 fiel C bis 24 % Leben, Überflug bis 90 % des Schadens).
+  Endgültig in T7.
+- **Spieltest:** Platz 3 (Magier 100, MIMO +10) tötet ihn in Sekunden → Teststand Profil C in freiem Platz anlegen (erzeugen.ps1).
+- Hinweis „Lock den Drachen in den Block!“ + leichte Ansturm-Vorliebe: ja (Bot nutzt den Konter nie, Spieler finden ihn sonst nicht).
+- Eliten/Mini-Bosse B1/B3/B4: frei, aber Eliten OHNE Eigennamen (treten mehrfach je Ebene auf): Brandhüter, Steinhirte, Polwächter.
+  Mini-Boss-Namen bleiben, Vrenn Namenssuche nachholen.
+- Eisberge am Rand: besser, wirken aber wie flache helle Glasplatten, an der Wand gerade abgeschnitten → Feinschliff A2 Punkt 0, nach Nutzerblick.

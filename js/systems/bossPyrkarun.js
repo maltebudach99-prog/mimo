@@ -55,6 +55,7 @@
         if (d) bk.sites.push(makeSite(sd, d.x, d.y));
       }
       bk.meltT = M.every[0];
+      bk.hinted = false;
     },
 
     update(e, dt, kit) {
@@ -73,7 +74,34 @@
           kit.terrain(e, s.build);
         }
         if (s.state === MELTWARN || s.state === REBUILD) s.warnT += dt;
+        if (s.state === ROCK && !bk.hinted && bk.mode !== 'intro') { // Hinweis einmal je Kampf, sobald der erste Basaltblock steht (nicht im Phasenauftritt)
+          bk.hinted = true;
+          const cb = kit.sys.callbacks;
+          if (cb && cb.onBossCall) cb.onBossCall(e, -1, M.hint, 2, 0);
+        }
       }
+    },
+
+    // Ansturm-Vorliebe (Manöverdaten lean): nächstliegender Basaltblock höchstens arc° neben der Linie zum Spieler und höchstens
+    // beyond px hinter ihm. Abknicken nur so weit, dass der Spieler im inneren keep-Anteil des Streifens bleibt.
+    aimCharge(e, ang, m, p) {
+      const L = m.lean, sites = e.bk.sites;
+      const dp = Math.hypot(p.x - e.x, p.y - e.y);
+      if (dp < 1) return ang;
+      const arc = (L.arc * Math.PI) / 180;
+      const maxDev = Math.min(arc, Math.asin(Math.min(1, (L.keep * m.width * 0.5) / dp)));
+      let best = 0, bestAbs = Infinity;
+      for (let i = 0; i < sites.length; i++) {
+        const s = sites[i];
+        if (s.state !== ROCK) continue;
+        const ds = Math.hypot(s.x - e.x, s.y - e.y);
+        if (ds < e.radius || ds > dp + L.beyond) continue;
+        let d = Math.atan2(s.y - e.y, s.x - e.x) - ang;
+        d -= TAU * Math.round(d / TAU);
+        if (Math.abs(d) <= arc && Math.abs(d) < bestAbs) { bestAbs = Math.abs(d); best = d; }
+      }
+      if (bestAbs === Infinity) return ang;
+      return ang + Math.max(-maxDev, Math.min(maxDev, best));
     },
 
     // Schmelze fällig? (Takt je Phase, Obergrenze gleichzeitiger Pfützen)

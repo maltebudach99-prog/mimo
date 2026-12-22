@@ -221,6 +221,7 @@
     'boss.pyrkarun.call2': 'Pyrkarun breitet die Flügel aus!',
     'boss.pyrkarun.call3': 'Die Glut bricht auf!',
     'boss.pyrkarun.flood': 'Auf die Inseln!',
+    'boss.pyrkarun.hint': 'Lock den Drachen in den Block!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)
     'item.base.spiritFan': 'Geisterfächer',
     'item.base.bellStaff': 'Glöckchenstab',

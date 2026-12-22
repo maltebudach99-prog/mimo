@@ -21,6 +21,19 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - Bilder `Ausgaben/turm-t4/`, Messungen `Ausgaben/turm-t4/mess/`, Bot `Ausgaben/messung/bot-0.6/` (tb4.js, runt4.ps1, out-t4a/-t4agel/-t4ahp/-t4b/-t4bhp).
 - **Nächster Schritt:** Spieltest Pyrkarun durch den Nutzer (Entscheidungen oben), danach **T4 Teil A2** (Torgrund, Voltharr).
 
+## 0.6 Etappe T4 Teil A1 – Nachtrag, 22.12.2026 (Commit „0.6 Etappe T4 Teil A1: Pyrkarun-Werte, Block-Hinweis, Teststand Profil C“)
+- Entscheidungen Nutzer: Pyrkarun Ebene 10 **Leben ×6,0, Schaden ×1,3** (`tower.js`). Bot `out-t4c` (C ×3, E ×2, 6 Klassen): alle geschafft, 0 Tode,
+  C 33–99 s (Median 60,5), geringstes Leben 21–94 % (Median 84,5; Magier am knappsten 21/40 %), E 5–12 s; Bossanteil C 56 % (Fächer 33 %, Überflug 8 %,
+  Lavaflut 6 %, Landesprung 6 %). balance-analyst: passt; optional Überflug seltener, falls der Magier zu knapp ist.
+- **Block-Hinweis:** Ruf `boss.pyrkarun.hint` („Lock den Drachen in den Block!“) einmal je Kampf beim ersten Basaltblock (nicht im Phasenauftritt);
+  Ansturm-Vorliebe `lean` (arc 30°, keep 0,6, beyond 260) über Skript-Haken `aimCharge` – Spieler bleibt im inneren Streifen, Warnung zeigt die echte Richtung.
+  Tests im tower-Test „Pyrkarun (Spiel)“ (Hinweis genau 1×, Geometrie).
+- Eliten/Mini-Bosse B1/B3/B4 für A2 freigegeben: Eliten **ohne Eigennamen** (Brandhüter, Steinhirte, Polwächter), Mini-Bosse Skorvash, Ylvara, Vrenn
+  (Namenssuche Vrenn: frei). `docs/turm-bosse-ideen.md`.
+- **Teststand Profil C:** `Ausgaben/teststand-0.6-alles/erzeugen-profil-c.ps1 -Platz <n>` (nur leere Plätze, Platz 3 verweigert; Export
+  `Ausgaben/teststand-0.6-profil-c-magier.mbsave`). Noch nicht angelegt: Desktop-Version lief im Testprofil.
+- Tests enemies, tower, i18n, patchnotes = 156/156.
+
 ## 0.6 Etappe T3 Nachbesserung – 22.12.2026 (Commit „0.6 Etappe T3: Zielkreuz einstellbar, Eisberge in B6, Plan B10 gefährlicher“)
 - **Zielkreuz:** `js/ui/crosshair.js` (SVG-Cursor als data-URL, Mitte als Hotspot, zweifarbig mit dunklem Rand, Cache) – Daten in `effects.js`
   (`crosshair`, Farben Weiß/Gelb/Cyan/Grün/Magenta, Größen 40/56 px statt 32/48 auf Rat des art-director), Einstellungen `crosshairColor`/`crosshairSize`

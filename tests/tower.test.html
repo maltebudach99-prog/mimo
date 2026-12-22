@@ -867,6 +867,9 @@
           checks++;
         };
         const W = g.world.width, H = g.world.height;
+        const CB = g.enemySystem.callbacks, call0 = CB.onBossCall;
+        let hints = 0;
+        CB.onBossCall = function (en, ph, text, ...rest) { if (text === GG.bossData.defs.pyrkarun.melt.hint) hints++; return call0 && call0.call(this, en, ph, text, ...rest); };
         for (let i = 0; i < 150 * 60; i++) {
           const t = i / 60;
           if (i === 50 * 60) e.hp = e.maxHp * 0.55;
@@ -884,6 +887,26 @@
         assert(maxW <= R.caps.warns && maxZ <= R.caps.zones, 'Obergrenzen: Warnungen ' + maxW + ', Zonen ' + maxZ);
         assert(minWarn >= 1 && minZone >= 1, 'Warnung zu kurz: Boss ' + minWarn + ' s, Zone ' + minZone + ' s');
         assert(e.bk.phase === 2, 'Phase 3 nicht erreicht');
+        CB.onBossCall = call0;
+        assert(hints === 1, 'Block-Hinweis ' + hints + '× statt einmal');
+        // Ansturm-Vorliebe: Block nahe der Linie zieht an, Spieler bleibt im inneren keep-Anteil des Streifens; Block abseits ändert nichts
+        {
+          const M = GG.bossData.maneuvers['pyr.ansturm'], S = GG.bossScripts.pyrkarun, L = M.lean;
+          const st0 = e.bk.sites.map((s) => s.state), ex = e.x, ey = e.y;
+          e.x = W / 2; e.y = H / 2;
+          const pp = { x: e.x + 500, y: e.y };
+          const rock = e.bk.sites[0];
+          e.bk.sites.forEach((s) => { s.state = 0; });
+          rock.state = 3;
+          const rx = rock.x, ry = rock.y;
+          rock.x = e.x + 400; rock.y = e.y + 120; // ≈ 17° neben der Linie
+          const a1 = S.aimCharge(e, 0, M, pp);
+          const lat = Math.abs(Math.sin(a1) * 500);
+          assert(a1 > 0.01 && lat <= L.keep * M.width / 2 + 0.5, 'Vorliebe: Winkel ' + a1.toFixed(3) + ', Spieler ' + lat.toFixed(0) + ' px neben der Mitte');
+          rock.x = e.x; rock.y = e.y + 400; // 90° daneben
+          assert(S.aimCharge(e, 0, M, pp) === 0, 'Block abseits zieht den Ansturm');
+          rock.x = rx; rock.y = ry; e.bk.sites.forEach((s, i) => { s.state = st0[i]; }); e.x = ex; e.y = ey;
+        }
         // Lavaflut: Muster starten, dann von jedem erreichbaren Feld kürzester Weg (8 Nachbarn) zur nächsten Sicherheitsfläche
         const hz = g.enemySystem.hazards;
         if (hz.patternBusy()) for (let i = 0; i < 600 && hz.patternBusy(); i++) g.loop.update(1 / 60);

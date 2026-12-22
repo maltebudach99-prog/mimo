@@ -17,6 +17,9 @@
 //   fan      Glutfächer: lines Linien (width breit, length lang) über spread Grad, je ein Geschoss (projectile) nach windup; glow = s Maul-Glimmen
 //   charge   Ansturm: Streifen width bis zum ersten Hindernis/Wand; speed px/s; trail = Bodenzone der Spur (groundZones-Vorlage);
 //            wall = Erholung an Wand/Fels, ram { tag (Kennungs-Anfang), stun s, taken } = Prall am Block → B5 Betäubung + offenes Fenster
+//            lean { arc (°), keep (Anteil der halben Breite), beyond (px) } = leichte Vorliebe für einen Block (Skript aimCharge): liegt ein
+//            Block höchstens arc° neben der Linie zum Spieler und höchstens beyond px hinter ihm, knickt der Ansturm zu ihm ab – nur so weit,
+//            dass der Spieler im inneren keep-Anteil des Streifens bleibt (zielt weiter auf ihn; Warnung zeigt die echte Richtung)
 //   sweep    Schwanzfegen: Sektor hinter dem Boss, half (halber Winkel, Grad), r
 //   erupt    Lavaausbruch: count Kreise r (Bodenzone zone, hit + Brandzone), minGap (px zwischen Kreisen), spread (px um das Ziel),
 //            awayFromMelt (px Abstand zu laufenden Schmelzwarnungen, Kombo K2)
@@ -54,7 +57,7 @@
     'pyr.faecher': { kind: 'fan', phase: 1, windup: 1.2, glow: 0.6, lines: 5, spread: 56, width: 30, length: 900, damage: 0.8, recover: 1.6,
       projectile: { kind: 'orb', speed: 380, radius: 12, color: '#ff823c', rim: '#2a0806', core: '#fff1e0' } },
     'pyr.ansturm': { kind: 'charge', phase: 1, windup: 1.4, width: 150, speed: 900, damage: 2.0, recover: 0.6, wall: 1.5,
-      trail: Z_TRAIL, ram: { tag: 'basalt-', stun: 3.5, taken: 1.3 } },
+      trail: Z_TRAIL, ram: { tag: 'basalt-', stun: 3.5, taken: 1.3 }, lean: { arc: 30, keep: 0.6, beyond: 260 } },
     'pyr.schmelze': { kind: 'melt', phase: 1, windup: 2.0, r: 140, recover: 0.8 },
     'pyr.fegen': { kind: 'sweep', phase: 1, windup: 1.7, half: 100, r: 200, damage: 1.4, recover: 1.5 },
     'pyr.ausbruch': { kind: 'erupt', phase: 1, windup: 1.6, count: 3, zone: Z_ERUPT, minGap: 240, spread: 420, awayFromMelt: 260, recover: 1.0,
@@ -100,6 +103,8 @@
           { id: 'no', anvil: 'amboss-no', lava: 'schmelze-no', rock: 'basalt-no' },
         ],
         every: [8, 7, 6], max: [2, 3, 3], lava: 6, cool: 1.5, rubble: 20, rebuild: { r: 80, warn: 1.4 },
+        // Hinweis (Nutzer 22.12.2026): einmal je Kampf, sobald der erste Basaltblock steht (Banner, nicht während eines Phasenauftritts)
+        get hint() { return G.t('boss.pyrkarun.hint'); },
       },
     },
   };
