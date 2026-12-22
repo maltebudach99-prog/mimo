@@ -1414,6 +1414,216 @@
     });
 
     // 0c (Nutzer 18.12.2026): gestutztes Mittel – die 3 langsamsten von 60 Bildern zählen nicht (Aussetzer des Messbrowsers), Grenze bleibt 12 ms
+    // =================== T4 A4: bröckelnde Kanten (Saal der Risse, Ebenen 91–99) ===================
+    async function crumbleRun(floor) {
+      const a = await boot(1);
+      const g = a.g, GG = a.G;
+      g.loop.setPaused(true, 'test');
+      refill(g);
+      g.progression.level = Math.max(g.progression.level, 60);
+      assert(await g.startTowerRun(), 'kein Start');
+      const go = (f) => {
+        while (g.waves.floor < f) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
+        g.waves.countdown = 0;
+        for (let i = 0; i < 3; i++) g.loop.update(1 / 60);
+      };
+      go(floor);
+      return { a, g, GG, O: GG.obstacles, K: GG.bossKit, go };
+    }
+    // Ebene laufen lassen: Spieler unverwundbar in der Mitte, Gegner bleiben am Leben (die Ebene endet nicht vorzeitig)
+    function crumbleSim(r, sec, perFrame) {
+      const { g } = r;
+      for (let i = 0; i < sec * 60; i++) {
+        g.player.hp = g.player.maxHp;
+        const E = g.enemySystem.pool.active;
+        for (let k = 0; k < E.length; k++) E[k].hp = Math.max(E[k].hp, E[k].maxHp * 0.5);
+        g.loop.update(1 / 60);
+        if (perFrame) perFrame(i);
+      }
+    }
+
+    await test('Zerfall (Spiel): Ebene 91 bricht genau 1 Stück (≥ 2,4 s Warnung), Ebene 95 neben dem Mini-Boss, Ebene 99 alle 6 (Paare ≥ 400 px); Ebene geschafft → Zerfall endet sofort; Ebene 1–90 und 100 ohne', async () => {
+      let r;
+      try {
+        r = await crumbleRun(90);
+        const { g, O, K } = r;
+        assert(!K.cr.on && [1, 81, 90, 100].every((f) => !g.tower.planFloor(f, g.waves).crumble) && [91, 99].every((f) => g.tower.planFloor(f, g.waves).crumble), 'Zerfall nur 91–99');
+        r.go(91);
+        assert(K.cr.on && K.cr.n === g.towerRoom().crumble.length && K.cr.left === 1, 'Ebene 91 nicht gestartet: ' + K.cr.n + '/' + K.cr.left);
+        const warnAt = new Float32Array(16).fill(-1), notes = [];
+        let minWarn = 99, pairs = 0, minApart = Infinity;
+        const watch = (t0) => (i) => {
+          const t = t0 + i / 60, st = K.cr.state, fresh = [];
+          for (let k = 0; k < K.cr.n; k++) {
+            if (st[k] === 1 && warnAt[k] < 0) { warnAt[k] = t; fresh.push(k); }
+            if (st[k] >= 2 && warnAt[k] >= 0 && warnAt[k] < 1e8) { minWarn = Math.min(minWarn, t - warnAt[k]); warnAt[k] = 1e9; }
+          }
+          if (fresh.length === 2) { pairs++; const A = g.towerRoom().crumble[fresh[0]], B = g.towerRoom().crumble[fresh[1]]; minApart = Math.min(minApart, Math.hypot(A.cx - B.cx, A.cy - B.cy)); }
+        };
+        K.crStats.fell = 0;
+        crumbleSim(r, 16, watch(0));
+        const ids = g.towerRoom().crumble.map((c) => c.id).filter((id) => O.indexOf(id) >= 0);
+        assert(K.crStats.fell === 1 && ids.length === 1, 'Ebene 91: ' + K.crStats.fell + ' gebrochen, im Gelände ' + ids.length);
+        assert(minWarn >= 2.4, 'Warnung nur ' + minWarn.toFixed(2) + ' s');
+        notes.push('91: 1 Stück nach ' + minWarn.toFixed(2) + ' s Warnung');
+        clearFloor(g);
+        assert(!K.cr.on && !K._cmdWarning(), 'Zerfall läuft nach Ebenenende weiter');
+        r.go(95);
+        const mini = g.enemySystem.featured;
+        assert(mini && mini.def.category === 'miniboss' && K.cr.on, 'Ebene 95: Mini-Boss ' + (mini && mini.def.id) + ', Zerfall ' + K.cr.on);
+        warnAt.fill(-1);
+        K.crStats.fell = 0;
+        crumbleSim(r, 17, watch(0));
+        assert(K.crStats.fell === 2, 'Ebene 95: ' + K.crStats.fell + ' gebrochen nach 17 s (erwartet 2)');
+        notes.push('95 (' + mini.def.id + '): 2 in 17 s');
+        // Warnung läuft gerade? Ebene geschafft → sofort aus, kein Stück bricht mehr
+        crumbleSim(r, 4.5);
+        const before = K.crStats.fell;
+        clearFloor(g);
+        assert(!K.cr.on && !K._cmdWarning() && K.cr.state.every((s) => s !== 1), 'gewarnte Stücke nach Ebenenende');
+        r.go(99);
+        warnAt.fill(-1);
+        K.crStats.fell = 0;
+        crumbleSim(r, 22, watch(0));
+        assert(K.crStats.fell === 6, 'Ebene 99: ' + K.crStats.fell + ' gebrochen nach 22 s (erwartet 6)');
+        assert(pairs === 3 && minApart >= 400, 'Ebene 99: ' + pairs + ' Paare, Abstand ' + minApart.toFixed(0));
+        assert(minWarn >= 2.4, 'Warnung nur ' + minWarn.toFixed(2) + ' s');
+        // Erreichbarkeit nach dem Zerfall (r 12, vom Spieler aus)
+        O.reachFill(g.player.x, g.player.y, 12, 32, 0);
+        let cut = 0;
+        for (let y = 16; y < g.world.height; y += 32) for (let x = 16; x < g.world.width; x += 32) if (x > 18 && y > 18 && x < g.world.width - 18 && y < g.world.height - 18 && !O.overlaps(x, y, 12) && !O.reachHas(x, y)) cut++;
+        assert(cut === 0, 'Ebene 99: ' + cut + ' Felder abgeschnitten');
+        notes.push('99: 6 Stücke, ' + pairs + ' Paare ≥ ' + minApart.toFixed(0) + ' px, kürzeste Warnung ' + minWarn.toFixed(2) + ' s; Ebenenende stoppt (' + before + ' vor dem Ende)');
+        g.towerEnd('giveUp'); g.leaveTower();
+        assert(K.cr.n === 0 && !K.cr.on, 'Zerfall nach dem Lauf nicht zurückgesetzt');
+        return notes.join(' · ');
+      } finally { if (r) r.a.quit(true); }
+    });
+
+    await test('Zerfall (Spiel, Randfälle): Spieler steht/rollt/springt auf dem Stück, Verbündete + Begleiter, Gegner meiden/werden versetzt und sterben nie, feste Gegner nie auf einem Stück, Beute + Legendär rutschen, Boss-Wechsel, nichts gespeichert', async () => {
+      let r;
+      try {
+        r = await crumbleRun(91);
+        const { g, GG, O, K } = r;
+        const sys = g.enemySystem, sc = g.towerRoom(), p = g.player;
+        g.waves.queue.length = 0; g.waves.pushes.length = 0;
+        sys.pool.releaseAll && sys.pool.releaseAll();
+        const step = { n: 8, warn: 2.4, together: 1, loss: 0.05, start: 1e9, every: 1e9 };
+        assert(K.crumbleStart(sys, step, 400), 'Start');
+        const inside = (c) => [c.side === 'w' ? 60 : c.side === 'o' ? sc.w - 60 : (c.x0 + c.x1) / 2, c.side === 'n' ? 60 : c.side === 's' ? sc.h - 60 : (c.y0 + c.y1) / 2];
+        const tick = (s) => { for (let k = 0; k < Math.round(s * 60); k++) K.crumbleTick(1 / 60, sys); };
+        const force = (i) => { // genau Stück i ankündigen (alle anderen kurz gesperrt)
+          const st = K.cr.state, keep = [];
+          for (let j = 0; j < K.cr.n; j++) if (j !== i && st[j] === 0) { st[j] = 9; keep.push(j); }
+          K.cr.left = 1; K.cr.next = 0;
+          K.crumbleTick(1 / 60, sys);
+          keep.forEach((j) => { st[j] = 0; });
+          K.cr.next = 1e9;
+          assert(st[i] === 1, 'Stück ' + i + ' nicht angekündigt');
+        };
+        const onFloor = (b) => !O.overlaps(b.x, b.y, b.radius * 0.5) && O.reachHas(b.x, b.y);
+        const notes = [];
+        // 1) Spieler steht auf dem Stück: versetzt, verliert genau loss × Leben
+        let c = sc.crumble[0], [x, y] = inside(c);
+        p.x = p.prevX = x; p.y = p.prevY = y; p.hp = p.maxHp;
+        force(0); tick(2.7);
+        assert(K.cr.state[0] >= 2 && O.indexOf(c.id) >= 0, 'Stück 0 nicht gebrochen');
+        assert(onFloor(p) && Math.abs(p.maxHp - p.hp - p.maxHp * step.loss) < 1e-6, 'Spieler: Platz ' + onFloor(p) + ', Verlust ' + (p.maxHp - p.hp).toFixed(1) + ' / ' + p.maxHp + ', von ' + x.toFixed(0) + ',' + y.toFixed(0) + ' nach ' + p.x.toFixed(0) + ',' + p.y.toFixed(0) + ', ' + JSON.stringify(K.crStats));
+        notes.push('Auswurf ' + Math.hypot(p.x - x, p.y - y).toFixed(0) + ' px, −' + (step.loss * 100) + ' %');
+        // 2) nie tödlich: 1 Leben bleibt 1, 3 % bleiben ≥ 1
+        for (const [k, hp] of [[1, 1], [2, p.maxHp * 0.03]]) {
+          c = sc.crumble[k]; [x, y] = inside(c);
+          p.x = p.prevX = x; p.y = p.prevY = y; p.hp = hp;
+          force(k); tick(2.7);
+          assert(!p.dead && p.hp >= 1 && onFloor(p), 'tödlich bei ' + hp.toFixed(1) + ': ' + p.hp);
+        }
+        // 3) Rolle/Sprung: Ziel auf dem Stück → landet daneben (ein Wert, kein Zusatzabzug)
+        const ab = sys.abilities;
+        c = sc.crumble[3]; [x, y] = inside(c);
+        p.x = p.prevX = sc.w / 2; p.y = p.prevY = sc.h / 2; p.hp = p.maxHp;
+        force(3); tick(2.35);
+        ab.motion = { type: 'leap', t: 0, duration: 0.5, fromX: p.x, fromY: p.y, toX: x, toY: y, stats: { radius: 10 } };
+        tick(0.2);
+        assert(!O.overlaps(ab.motion ? ab.motion.toX : p.x, ab.motion ? ab.motion.toY : p.y, p.radius * 0.5), 'Sprungziel liegt im Abgrund');
+        ab.motion = null;
+        assert(p.hp === p.maxHp, 'Sprung: Abzug ohne auf dem Stück zu stehen');
+        c = sc.crumble[4]; [x, y] = inside(c);
+        p.x = p.prevX = x; p.y = p.prevY = y; p.hp = p.maxHp;
+        force(4); tick(2.35);
+        ab.motion = { type: 'dash', t: 0, duration: 0.22, fromX: x, fromY: y, toX: x + 4, toY: y + 4, stats: {} };
+        tick(0.2);
+        assert(onFloor(p) && ab.motion && !O.overlaps(ab.motion.toX, ab.motion.toY, p.radius * 0.5) && Math.abs(p.maxHp - p.hp - p.maxHp * step.loss) < 1e-6, 'Rolle auf dem Stück');
+        ab.motion = null;
+        // 4) Verbündete und Begleiter: mitgeschoben, kein Schaden; Gegner: versetzt, leben, Leben unverändert
+        c = sc.crumble[5]; [x, y] = inside(c);
+        p.x = p.prevX = sc.w / 2; p.y = p.prevY = sc.h / 2;
+        const ally = { x, y: y + (c.ny ? 0 : 20), prevX: x, prevY: y, radius: 16, hp: 50, maxHp: 50 };
+        const pet = { x: x + 10, y, prevX: x, prevY: y, radius: 14 };
+        const A = g.summons.active, comp = p.companion;
+        A.push(ally);
+        p.companion = { activeId: 'test', entity: pet };
+        const en = sys.spawnEnemy('corrupted', x - 15, y - 15 * c.ny, g.waves.scaling);
+        const ehp = en.hp;
+        force(5); tick(2.7);
+        A.splice(A.indexOf(ally), 1);
+        p.companion = comp;
+        assert(onFloor(ally) && ally.hp === 50 && onFloor(pet), 'Verbündeter/Begleiter nicht versetzt');
+        assert(en.alive && en.hp === ehp && onFloor(en), 'Gegner: lebt ' + en.alive + ', Leben ' + en.hp + '/' + ehp + ', Platz ' + onFloor(en));
+        // 5) Gegner meiden gewarnte Stücke
+        c = sc.crumble[6]; [x, y] = inside(c);
+        const walker = sys.spawnEnemy('corrupted', x, y, g.waves.scaling);
+        const w0 = c.nx ? Math.abs(walker.x - (c.nx > 0 ? 0 : sc.w)) : Math.abs(walker.y - (c.ny > 0 ? 0 : sc.h));
+        force(6);
+        for (let k = 0; k < 60; k++) K._crumbleAvoid(1 / 60, sys);
+        const w1 = c.nx ? Math.abs(walker.x - (c.nx > 0 ? 0 : sc.w)) : Math.abs(walker.y - (c.ny > 0 ? 0 : sc.h));
+        assert(w1 > w0 + 20, 'Gegner weicht nicht aus: ' + w0.toFixed(0) + ' → ' + w1.toFixed(0));
+        tick(2.7);
+        assert(walker.alive && onFloor(walker), 'Gegner nach dem Bruch');
+        // 6) feste Gegner: Erzeugung nie auf einem Stück; steht doch einer darauf, bricht dieses Stück nie
+        let fixedBad = 0;
+        for (const q of sc.crumble) {
+          const [fx, fy] = inside(q);
+          const f = sys.spawnEnemy('crystalMother', fx, fy, g.waves.scaling);
+          if (sc.crumble.some((s) => f.x > s.x0 - f.radius && f.x < s.x1 + f.radius && f.y > s.y0 - f.radius && f.y < s.y1 + f.radius)) fixedBad++;
+          f.alive = false;
+        }
+        assert(fixedBad === 0, fixedBad + ' feste Gegner auf einem Stück erzeugt');
+        // 7) Beute: Glüglü und Legendär rutschen auf erreichbaren Boden, nichts verschwindet
+        c = sc.crumble[7]; [x, y] = inside(c);
+        const item = g.itemGen.generate({ rarity: 'legendary', type: 'weapon', classId: p.classId, ilvl: 90 });
+        g.pickups.spawn('coin', x, y, 5, 0);
+        g.pickups.spawnItem(item, x + 6, y, false);
+        const P = g.pickups.pool.active, nP = P.length;
+        const fixedE = sys.spawnEnemy('crystalMother', sc.w / 2, sc.h / 2, g.waves.scaling);
+        fixedE.x = (c.x0 + c.x1) / 2; fixedE.y = (c.y0 + c.y1) / 2; // steht (künstlich) auf Stück 7
+        K.cr.left = 1; K.cr.next = 0;
+        K.crumbleTick(1 / 60, sys);
+        assert(K.cr.state[7] === 0, 'Stück unter festem Gegner angekündigt');
+        fixedE.alive = false;
+        force(7); tick(2.7);
+        const leg = P.find((q) => q.item === item), coin = P.find((q) => q.type === 'coin');
+        assert(P.length === nP && leg && coin, 'Beute verschwunden');
+        for (const q of [leg, coin]) assert(!O.overlaps(q.x, q.y, 4) && O.reachHas(q.x, q.y), q.type + ' liegt im Abgrund');
+        // 8) Boss-Wechsel: Phasenauftritt/Anlegen löscht den Zerfall der Ebene nicht; Löschen ohne keep setzt das Stück zurück
+        K.crumbleReset();
+        assert(K.crumbleStart(sys, step, 400), 'Neustart');
+        force(2);
+        K._cancelCmdWarns(); K._clearCmds(true);
+        assert(K._cmdWarning() && K.cr.state[2] === 1, 'Boss-Wechsel löscht den Zerfall');
+        K._clearCmds();
+        assert(!K._cmdWarning() && K.cr.state[2] === 0, 'Stück bleibt halb gewarnt');
+        // 9) nichts gespeichert, Format 21
+        g.saveManager.save('test');
+        const raw = Object.keys(a2keys(g)).map((k) => g.saveManager.storage.getItem(k) || '').join('');
+        assert(raw.length > 100 && !/kante-|crumble/.test(raw), 'Zerfall im Spielstand');
+        assert(GG.saveMigrations.CURRENT_VERSION === 21, 'Format ' + GG.saveMigrations.CURRENT_VERSION);
+        notes.push('Stats ' + JSON.stringify(K.crStats));
+        g.towerEnd('giveUp'); g.leaveTower();
+        return notes.join(' · ');
+      } finally { if (r) r.a.quit(true); }
+      function a2keys(g) { const o = {}; const s = g.saveManager.storage; for (let i = 0; i < s.length; i++) o[s.key(i)] = 1; return o; }
+    });
+
     await test('Leistung: 40 Gegner im Turm, Zeichenzeit ≤ 12 ms (gestutztes Mittel: 60 Bilder ohne die 3 langsamsten)', async () => {
       const a = await boot(1);
       try {

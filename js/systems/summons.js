@@ -30,7 +30,7 @@
         snap: (e) => this._snap(e),
         get enemies() { return enemySystem.enemies; },
         // Eigene Turm-Bosse (0.6 T4): Warnflächen meiden (bossKit.dangerAt → Fluchtrichtung), nur solange ein Skript-Boss lebt
-        danger: (x, y, r, out) => G.bossKit.live && G.bossKit.dangerAt(x, y, r, out),
+        danger: (x, y, r, out) => (G.bossKit.live || G.bossKit.cr.on) && G.bossKit.dangerAt(x, y, r, out), // auch bröckelnde Kanten (T4 A4)
       };
       this._servantDefs = new Map(); // Gegner-ID → Werte/Aussehen des Dieners (einmal gebaut)
       this.bossSoulTime = 0;         // > 0: Bosse/Mini-Bosse hinterlassen ebenfalls eine Seele

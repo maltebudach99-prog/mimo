@@ -41,6 +41,9 @@
  *                                           oder Liste von Arten (erste = Standard, markDef(id, kind) für weitere); 4b: rail, piston
  *                                           (rest, row), belt (dir, speed), mount. Hindernis-Felder 4b: lit (Laterne), swallowedBy
  *                                           (verschwindet mit dem Riss), edge (Randstück an der Wand)
+ *         crumble: [{ id, side, x, y, points }]  bröckelnde Kanten (nur B10-Räume, 8 Stücke): Randstücke, die im Kampf nacheinander
+ *                                           wegbrechen und zu Abgrund werden; side 'n'|'s'|'w'|'o' = Wand; Polygon relativ zu (x, y)
+ *                                           wie bei obstacles, Außenseite 40 px hinter der Raumkante, Tiefe ≤ 180 px, Länge 200–360 px
  *         deco: [ … ]                       flache Deko ohne Kollision (optional)
  *         rim: r                            runder Arenarand um die Mitte (optional, Bossarena)
  *         props: [{ id, kind, x, y, rot, s }]  Setzstücke (nur mit look.vibe; Deko ohne Kollision, ≤ 12, von Hand gesetzt; rot in Grad,
@@ -2500,6 +2503,24 @@
           { id: 'splitter-so', kind: 'rock', shape: 'poly', x: 900, y: 560, smooth: 1,
             points: [[-50, -40], [10, -60], [62, -20], [50, 30], [-10, 70], [-60, 30]] },
         ],
+        crumble: [
+          { id: 'kante-n1', side: 'n', x: 730, y: -900,
+            points: [[-130, -40], [130, -40], [130, 85], [50, 100], [0, 125], [-45, 115], [-85, 168], [-130, 105]] },
+          { id: 'kante-n2', side: 'n', x: -730, y: -900,
+            points: [[130, -40], [-130, -40], [-130, 85], [-50, 100], [0, 125], [45, 115], [85, 168], [130, 105]] },
+          { id: 'kante-s1', side: 's', x: 730, y: 900,
+            points: [[-130, 40], [130, 40], [130, -85], [50, -100], [0, -125], [-45, -115], [-85, -168], [-130, -105]] },
+          { id: 'kante-s2', side: 's', x: -730, y: 900,
+            points: [[130, 40], [-130, 40], [-130, -85], [-50, -100], [0, -125], [45, -115], [85, -168], [130, -105]] },
+          { id: 'kante-w1', side: 'w', x: -1200, y: -165,
+            points: [[-40, -100], [-40, 100], [90, 100], [125, 60], [85, 20], [150, -10], [100, -45], [95, -75], [70, -100]] },
+          { id: 'kante-w2', side: 'w', x: -1200, y: 165,
+            points: [[-40, 100], [-40, -100], [90, -100], [125, -60], [85, -20], [150, 10], [100, 45], [95, 75], [70, 100]] },
+          { id: 'kante-o1', side: 'o', x: 1200, y: -165,
+            points: [[40, -100], [40, 100], [-90, 100], [-125, 60], [-85, 20], [-150, -10], [-100, -45], [-95, -75], [-70, -100]] },
+          { id: 'kante-o2', side: 'o', x: 1200, y: 165,
+            points: [[40, 100], [40, -100], [-90, -100], [-125, -60], [-85, -20], [-150, 10], [-100, 45], [-95, 75], [-70, 100]] },
+        ],
         props: [
           { id: 'setz-splitter-nw', kind: 'shards', x: -1020, y: -250, rot: 20, s: 1 },
           { id: 'setz-riss-no', kind: 'voidCrack', x: 1020, y: -250, rot: 160, s: 1 },
@@ -2537,6 +2558,24 @@
           { id: 'splitter-o2', kind: 'rock', shape: 'poly', x: 400, y: -360, smooth: 1,
             points: [[-50, -40], [10, -60], [62, -20], [50, 30], [-10, 70], [-60, 30]] },
         ],
+        crumble: [
+          { id: 'kante-n1', side: 'n', x: 710, y: -800,
+            points: [[-130, -40], [130, -40], [130, 80], [95, 115], [50, 100], [0, 140], [-45, 120], [-85, 150], [-130, 100]] },
+          { id: 'kante-n2', side: 'n', x: -760, y: -800,
+            points: [[-130, -40], [130, -40], [130, 80], [95, 115], [50, 100], [0, 140], [-45, 120], [-85, 150], [-130, 100]] },
+          { id: 'kante-s1', side: 's', x: 760, y: 800,
+            points: [[130, 40], [-130, 40], [-130, -80], [-95, -115], [-50, -100], [0, -140], [45, -120], [85, -150], [130, -100]] },
+          { id: 'kante-s2', side: 's', x: -710, y: 800,
+            points: [[130, 40], [-130, 40], [-130, -80], [-95, -115], [-50, -100], [0, -140], [45, -120], [85, -150], [130, -100]] },
+          { id: 'kante-w1', side: 'w', x: -1200, y: -130,
+            points: [[-40, -100], [-40, 100], [75, 100], [110, 70], [80, 35], [150, 5], [105, -35], [135, -70], [90, -100]] },
+          { id: 'kante-w2', side: 'w', x: -1200, y: 380,
+            points: [[-40, -120], [-40, 120], [80, 120], [115, 85], [85, 40], [150, 0], [110, -45], [135, -85], [85, -120]] },
+          { id: 'kante-o1', side: 'o', x: 1200, y: 130,
+            points: [[40, 100], [40, -100], [-75, -100], [-110, -70], [-80, -35], [-150, -5], [-105, 35], [-135, 70], [-90, 100]] },
+          { id: 'kante-o2', side: 'o', x: 1200, y: -380,
+            points: [[40, 120], [40, -120], [-80, -120], [-115, -85], [-85, -40], [-150, 0], [-110, 45], [-135, 85], [-85, 120]] },
+        ],
         props: [
           { id: 'setz-splitter-nw', kind: 'shards', x: -1050, y: -680, rot: 30, s: 1 },
           { id: 'setz-relikt-sw', kind: 'relic', x: -1050, y: 640, rot: 200, s: 1 },
@@ -2573,14 +2612,32 @@
           { id: 'saeule-w', kind: 'pillar', shape: 'circle', x: -900, y: 0, r: 44 },
           { id: 'saeule-o', kind: 'pillar', shape: 'circle', x: 900, y: 0, r: 44 },
         ],
+        crumble: [
+          { id: 'kante-n1', side: 'n', x: 870, y: -800,
+            points: [[-120, -40], [120, -40], [120, 65], [85, 95], [40, 120], [-10, 100], [-55, 150], [-95, 115], [-120, 95]] },
+          { id: 'kante-n2', side: 'n', x: -860, y: -800,
+            points: [[120, -40], [-120, -40], [-120, 65], [-85, 95], [-40, 120], [10, 100], [55, 150], [95, 115], [120, 95]] },
+          { id: 'kante-s1', side: 's', x: 870, y: 800,
+            points: [[-120, 40], [120, 40], [120, -65], [85, -95], [40, -120], [-10, -100], [-55, -150], [-95, -115], [-120, -95]] },
+          { id: 'kante-s2', side: 's', x: -860, y: 800,
+            points: [[120, 40], [-120, 40], [-120, -65], [-85, -95], [-40, -120], [10, -100], [55, -150], [95, -115], [120, -95]] },
+          { id: 'kante-w1', side: 'w', x: -1200, y: -400,
+            points: [[-40, -120], [-40, 120], [70, 120], [110, 90], [80, 50], [150, 10], [100, -35], [135, -75], [60, -120]] },
+          { id: 'kante-w2', side: 'w', x: -1200, y: 420,
+            points: [[-40, -120], [-40, 120], [90, 120], [125, 85], [95, 45], [160, 5], [115, -40], [145, -80], [100, -120]] },
+          { id: 'kante-o1', side: 'o', x: 1200, y: 400,
+            points: [[40, 120], [40, -120], [-70, -120], [-110, -90], [-80, -50], [-150, -10], [-100, 35], [-135, 75], [-60, 120]] },
+          { id: 'kante-o2', side: 'o', x: 1200, y: -420,
+            points: [[40, 120], [40, -120], [-90, -120], [-125, -85], [-95, -45], [-160, -5], [-115, 40], [-145, 80], [-100, 120]] },
+        ],
         props: [
           { id: 'setz-splitter-nw', kind: 'shards', x: -1050, y: -650, rot: 20, s: 1 },
           { id: 'setz-relikt-nord', kind: 'relic', x: -200, y: -680, rot: 30, s: 1 },
           { id: 'setz-riss-no', kind: 'voidCrack', x: 1000, y: -660, rot: 150, s: 1 },
           { id: 'setz-relikt-sw', kind: 'relic', x: -1000, y: 660, rot: 200, s: 1 },
           { id: 'setz-splitter-so', kind: 'shards', x: 1050, y: 650, rot: 220, s: 1 },
-          { id: 'setz-riss-west', kind: 'voidCrack', x: -1060, y: -260, rot: 80, s: 1 },
-          { id: 'setz-splitter-ost', kind: 'shards', x: 1060, y: 260, rot: 260, s: 1 },
+          { id: 'setz-riss-west', kind: 'voidCrack', x: -1060, y: -235, rot: 80, s: 1 },
+          { id: 'setz-splitter-ost', kind: 'shards', x: 1060, y: 235, rot: 260, s: 1 },
           { id: 'setz-relikt-sued', kind: 'relic', x: 520, y: 690, rot: 100, s: 0.9 },
         ],
         lights: [

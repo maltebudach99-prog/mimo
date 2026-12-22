@@ -126,6 +126,24 @@
       roster: [{ id: 'dimShard', from: 1 }, { id: 'changeling', from: 2 }, { id: 'riftWalker', from: 4 }, { id: 'corrupted', from: 6 }],
       mix: { floors: [8, 9], id: 'corrupted', weight: 3 },
       bossSkip: ['changeling', 'riftWalker', 'dimShard'], // Element-Wechsel, Platztausch und Splitter bleiben Vorgrath (boss-designer)
+      // Bröckelnde Kanten (T4 A4, turm.md 6e): Randstücke des Raums (towerRooms room.crumble) brechen nach Zeitplan weg und werden Abgrund.
+      // steps[Ebene im Bereich 1–9] (Ebene 100 = Vorgrath, eigener Zerfall in T4 E – gleiches Format): n Stücke, warn s Warnung (nie < 2,4),
+      // together gleichzeitig (≥ apart px auseinander), loss Lebensanteil beim Auswurf (nie tödlich, ein Wert), start s nach Ebenenbeginn,
+      // every s zwischen zwei Brüchen. Zeiten nach Bot-Messung T4 A4 (Ebenen dauern im Median nur 11–22 s, Profil E): 91 → 1, 99 → ≥ 4 von 6.
+      crumble: {
+        apart: 400,
+        steps: [null,
+          { n: 1, warn: 3.0, together: 1, loss: 0.04, start: 7, every: 0 },
+          { n: 2, warn: 2.9, together: 1, loss: 0.044, start: 7, every: 8 },
+          { n: 2, warn: 2.85, together: 1, loss: 0.048, start: 7, every: 7 },
+          { n: 3, warn: 2.75, together: 1, loss: 0.051, start: 6, every: 7 },
+          { n: 3, warn: 2.7, together: 1, loss: 0.055, start: 6, every: 7 },
+          { n: 4, warn: 2.65, together: 1, loss: 0.059, start: 6, every: 5.5 },
+          { n: 4, warn: 2.55, together: 2, loss: 0.063, start: 6, every: 6 },
+          { n: 5, warn: 2.5, together: 2, loss: 0.066, start: 6, every: 6 },
+          { n: 6, warn: 2.4, together: 2, loss: 0.07, start: 5, every: 6 },
+        ],
+      },
       borrowed: { until: 'T3/T4', arena: 'mimo', // Gegner eigen seit T3 Teil 3
         elites: ['shadowAssassin', 'voidPriest'], miniboss: 'cycloneWarden', boss: 'mimoGuardian', bossRole: 1.15, bossDamage: 1.3 } },
   ];

@@ -318,16 +318,19 @@
       const O = G.obstacles;
       const R = G.groundZoneData.reach;
       const W = this.world;
+      // Feste Gegner nie am Rand; in Räumen mit bröckelnden Kanten (T4 A4) nie auf einem Randstück (Tiefe ≤ 180 px)
+      const sc = def.fixed || def.turret ? this.roomScene && this.roomScene() : null;
+      const edge = sc && sc.crumble && sc.crumble.length ? Math.max(R.edge, 180 + def.radius) : R.edge;
       if (def.fixed || def.turret) {
-        x = Math.max(R.edge, Math.min(W.width - R.edge, x));
-        y = Math.max(R.edge, Math.min(W.height - R.edge, y));
+        x = Math.max(edge, Math.min(W.width - edge, x));
+        y = Math.max(edge, Math.min(W.height - edge, y));
       }
       O.freeSpot(x, y, def.radius, out);
       if (def.category === 'boss' || def.category === 'miniboss' || !this._reachFresh() || O.reachHas(out.x, out.y)) return out;
       const p = this.player;
       const px = out.x;
       const py = out.y;
-      if (!O.reachNearest(px, py, def.radius, p.x, p.y, 0, 0, false, def.fixed || def.turret ? R.edge : 0, out)) {
+      if (!O.reachNearest(px, py, def.radius, p.x, p.y, 0, 0, false, def.fixed || def.turret ? edge : 0, out)) {
         out.x = px;
         out.y = py;
       }
@@ -395,7 +398,7 @@
     // Fläche der Bodenzonen (unter allen Warnungen; main.js vor hazards.renderGround)
     renderZones(ctx) {
       this.zones.renderGround(ctx);
-      if (G.bossKit && G.bossKit.live) G.bossKit.renderGround(ctx, this._renderTime); // Schutt, Erstarren, Glühen (Boss-Skript)
+      if (G.bossKit && (G.bossKit.live || G.bossKit.cr.n)) G.bossKit.renderGround(ctx, this._renderTime); // Zerfall (T4 A4); Schutt, Erstarren, Glühen (Boss-Skript)
     }
 
     // ---------- Deckungsblöcke (0.6 T3): Schlackeblock (Lavagolem), Steinsäule (Erdwächter) ----------
@@ -934,6 +937,7 @@
       this._separate();
       if (O.active) {
         this._keepOffTrench();
+        if (G.bossKit) G.bossKit.crumbleTick(dt, this); // bröckelnde Kanten (T4 A4): Zeitplan, Brüche, Ausweichen
         this._guardTime += dt;
         if (this._guardTime >= G.groundZoneData.reach.every) { // Wege-Sicherung (T3 Teil 3): höchstens alle every s
           this._guard(this._guardTime);

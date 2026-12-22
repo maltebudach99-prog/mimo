@@ -572,6 +572,107 @@
       return notes.join(' · ') + ' Felder';
     });
 
+    // =================== T4 A4: bröckelnde Kanten (Saal der Risse, Ebenen 91–99) ===================
+    const crumbleRooms = allRooms.filter(([zid, R, room]) => room.crumble);
+    await test('Zerfall (Daten): nur die 3 B10-Räume, je 8 Randstücke an der Wand, Tiefe ≤ 180, Länge 200–360, ≥ 300 px vom Start, nie in der Ecke, Ebene 100 ohne', () => {
+      assert(crumbleRooms.length === 3 && crumbleRooms.every(([zid, R, room]) => zid === 'risse' && room !== R.bossArena), 'Räume mit Zerfall: ' + crumbleRooms.map((q) => q[2].id).join());
+      const notes = [];
+      for (const [zid, R, room] of crumbleRooms) {
+        const sc = new a.G.RoomScene(R, room, zid);
+        assert(sc.crumble.length === room.crumble.length && room.crumble.length >= 6 && room.crumble.length <= 16, room.id + ': ' + sc.crumble.length + ' Stücke');
+        let minStart = Infinity;
+        for (const c of sc.crumble) {
+          const d = sc.markDef(c.id);
+          assert(d && d.kind === 'chasm' && d.block === 'trench', room.id + '/' + c.id + ': kein vorgewärmter Abgrund');
+          const vert = c.side === 'w' || c.side === 'o';
+          const depth = c.side === 'n' ? c.y1 : c.side === 's' ? room.h - c.y0 : c.side === 'w' ? c.x1 : room.w - c.x0; // Tiefe im Raum (ab der Kante)
+          const len = vert ? c.y1 - c.y0 : c.x1 - c.x0;
+          assert(depth <= 180 + 0.5 && len >= 200 - 0.5 && len <= 360 + 0.5, room.id + '/' + c.id + ': Tiefe ' + depth.toFixed(0) + ', Länge ' + len.toFixed(0));
+          const wallOk = c.side === 'n' ? c.y0 <= 0 : c.side === 's' ? c.y1 >= room.h : c.side === 'w' ? c.x0 <= 0 : c.x1 >= room.w;
+          assert(wallOk, room.id + '/' + c.id + ': schließt nicht an die Wand an');
+          const a0 = vert ? c.y0 : c.x0, a1 = vert ? c.y1 : c.x1, L = vert ? room.h : room.w;
+          assert(a0 >= 180 && L - a1 >= 180, room.id + '/' + c.id + ': zu nah an der Ecke');
+          for (let i = 0; i < c.pts.length; i += 2) minStart = Math.min(minStart, Math.hypot(c.pts[i] - sc.startX, c.pts[i + 1] - sc.startY));
+          const P = new a.G.Obstacles(); P.setRoom([d], room.w, room.h, sc.startX, sc.startY);
+          for (const q of [...sc.props, ...sc.decoData]) assert(!P.overlaps(q.x, q.y, 40), room.id + '/' + c.id + ': Setzstück/Deko ' + q.id + ' läge im Abgrund');
+        }
+        assert(minStart >= 300, room.id + ': Stück ' + minStart.toFixed(0) + ' px vom Start');
+        notes.push(room.id + ' Start ≥ ' + minStart.toFixed(0));
+      }
+      const S = a.G.towerData.zones.find((z) => z.id === 'risse').crumble;
+      assert(S && S.steps[1].n === 1 && S.steps[9].n === 6 && S.apart >= 400, 'Zeitplan 91 → 1, 99 → 6, Abstand ≥ 400');
+      for (let k = 1; k <= 9; k++) {
+        const s = S.steps[k];
+        assert(s.warn >= 2.4 && s.warn <= 3 && s.loss >= 0.04 && s.loss <= 0.07 && s.together === (k >= 7 ? 2 : 1), 'Stufe ' + k);
+        if (k > 1) assert(s.n >= S.steps[k - 1].n && s.warn <= S.steps[k - 1].warn && s.loss >= S.steps[k - 1].loss, 'Stufe ' + k + ' nicht steigend');
+        if (s.n > 1) assert(s.every >= s.warn, 'Stufe ' + k + ': neue Warnung vor dem Bruch');
+      }
+      return notes.join(' · ');
+    });
+
+    await test('Zerfall (Fairness): alle Stücke weg → jede freie Fläche erreichbar (r 12), Durchgänge ≥ 180 px, Fluchtweg aus jedem Punkt eines Stücks gegen 95 px/s', () => {
+      const B = a.G.bossData.rules, S = a.G.towerData.zones.find((z) => z.id === 'risse').crumble;
+      const minWarn = Math.min(...S.steps.slice(1).map((s) => s.warn));
+      const notes = [];
+      for (const [zid, R, room] of crumbleRooms) {
+        const sc = new a.G.RoomScene(R, room, zid);
+        const Q = new a.G.Obstacles();
+        Q.setRoom(sc.obstacles, room.w, room.h, sc.startX, sc.startY);
+        // Fluchtweg (heiles Gelände): von jedem Punkt im Stück nach innen bis außerhalb (+ halber Körper) – Zeit ≤ Warnung − Reaktion
+        let worst = 0;
+        for (const c of sc.crumble) {
+          const d = sc.markDef(c.id), P = new a.G.Obstacles();
+          P.setRoom([d], room.w, room.h, sc.startX, sc.startY);
+          for (let x = Math.max(c.x0, 12); x <= Math.min(c.x1, room.w - 12); x += 8) for (let y = Math.max(c.y0, 12); y <= Math.min(c.y1, room.h - 12); y += 8) {
+            if (!P.overlaps(x, y, 9)) continue; // nicht auf dem Stück (Auswurf ab halbem Körper im Stück)
+            let s = 0;
+            while (s < 400 && (P.overlaps(x + c.nx * s, y + c.ny * s, 9) || Q.overlaps(x + c.nx * s, y + c.ny * s, 18))) s += 2;
+            worst = Math.max(worst, s);
+          }
+        }
+        assert(worst / B.fair.speed <= minWarn - B.fair.react, room.id + ': Fluchtweg ' + worst + ' px = ' + (worst / B.fair.speed).toFixed(2) + ' s > ' + (minWarn - B.fair.react) + ' s');
+        // Alle Stücke weg: Erreichbarkeit (r 12) und Durchgänge ≥ 180 (Kreis r 90 kommt überall hin, wo er vorher hinkam)
+        for (const c of sc.crumble) assert(Q.add(sc.markDef(c.id)) >= 0, room.id + '/' + c.id + ': nicht einsetzbar');
+        const G2 = 12, cols = Math.floor(room.w / G2), rows = Math.floor(room.h / G2);
+        Q.reachFill(sc.startX, sc.startY, 12, G2, 0);
+        let cut = 0, at = '';
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+          const wx = x * G2 + G2 / 2, wy = y * G2 + G2 / 2;
+          if (wx < 18 || wy < 18 || wx > room.w - 18 || wy > room.h - 18 || Q.overlaps(wx, wy, 12)) continue;
+          if (!Q.reachHas(wx, wy)) { cut++; if (!at) at = Math.round(wx - room.w / 2) + ',' + Math.round(wy - room.h / 2); }
+        }
+        assert(cut === 0, room.id + ': ' + cut + ' Felder abgeschnitten, zuerst ' + at);
+        const Q0 = new a.G.Obstacles();
+        Q0.setRoom(sc.obstacles, room.w, room.h, sc.startX, sc.startY);
+        Q0.reachFill(sc.startX, sc.startY, 90, 24, 0);
+        Q.reachFill(sc.startX, sc.startY, 90, 24, 0);
+        let lost = 0, lostAt = '';
+        for (let y = 12; y < room.h; y += 24) for (let x = 12; x < room.w; x += 24) {
+          if (x < 90 || y < 90 || x > room.w - 90 || y > room.h - 90) continue; // Körper r 90 passt nicht an die Wand
+          if (Q0.overlaps(x, y, 90) || !Q0.reachHas(x, y) || Q.overlaps(x, y, 90)) continue; // vorher erreichbar, jetzt frei
+          if (!Q.reachHas(x, y)) { lost++; if (!lostAt) lostAt = Math.round(x - room.w / 2) + ',' + Math.round(y - room.h / 2); }
+        }
+        assert(lost === 0, room.id + ': Durchgang < 180 px nach dem Zerfall (' + lost + ' Felder, zuerst ' + lostAt + ')');
+        notes.push(room.id + ' Flucht ' + (worst / B.fair.speed).toFixed(2) + ' s');
+      }
+      return notes.join(' · ') + ' (Warnung ≥ ' + minWarn + ' s, Reaktion ' + B.fair.react + ' s)';
+    });
+
+    await test('Zerfall (Aussehen): Warnung hebt sich vom dunklen Boden und den Rissfarben ab und ist nie mit Gegner-Warnungen (warm, gefüllt) zu verwechseln', () => {
+      const L = a.G.roomPainter.crumbleLook, D = a.G.artStyle.danger;
+      const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255).map((v) => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+      const con = (p, q) => { const x = lum(p), y = lum(q); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const floor = ['#15161f', '#1b1c27'];
+      for (const f of floor) assert(con(L.line, f) >= 12, 'Kontur ↔ Boden ' + con(L.line, f).toFixed(1));
+      assert(con(L.line, L.crack) >= 1.4, 'Kontur ↔ Riss ' + con(L.line, L.crack).toFixed(2));
+      assert(con(L.line, L.dark) >= 15, 'heller Strich auf dunkler Kontur');
+      const warm = (h) => { const r = parseInt(h.substr(1, 2), 16), b = parseInt(h.substr(5, 2), 16); return r > b; };
+      for (const k of ['line', 'cobalt', 'crack', 'lip']) assert(!warm(L[k]), k + ' warm wie eine Gegner-Warnung: ' + L[k]);
+      assert(warm(D.warn) && warm(D.warnFill) && warm(D.inner), 'Gegner-Warnungen sind warm');
+      assert(L.dash.length === 2 && L.dash[0] > 0, 'Kontur gestrichelt');
+      return 'Kontur ' + L.line + ' auf Boden ' + con(L.line, floor[0]).toFixed(1) + ':1, gegen Riss ' + con(L.line, L.crack).toFixed(2) + ':1; Gegner-Warnung ' + D.warn + '/' + D.inner;
+    });
+
     await test('Leistung: 40 Gegner im B1-Raum mit Hindernissen und Partikeln, Logik + Zeichnen ≤ 12 ms (getrimmter Mittelwert 57/60)', () => {
       g.enemySystem.clear();
       g.player.setPosition(cx, cy);

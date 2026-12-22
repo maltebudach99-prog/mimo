@@ -3242,6 +3242,235 @@
     return c;
   }
 
+  // ---------- Bröckelnde Kanten (T4 A4, art-director): Randstück = Polygon an der Wand; alles beim Raumaufbau vorbereitet ----------
+  // pts (Welt, flach), ins (3 px nach innen), Risse (3 Hauptlinien von der Wand + 2 Abzweige) als Punktlisten mit kumulierten Längen.
+  const CR_W = '#eef3ff', CR_DARK = '#020205', CR_COBALT = '#4d6bff', CR_CRACK = '#a9c0ff', CR_LIP = '#4d5a9a';
+  const CR_DASH = [10, 6], CR_NODASH = [];
+  function crumblePiece(m, W, H) {
+    const n = m.pts.length / 2, pts = new Float32Array(m.pts.length), ins = new Float32Array(m.pts.length);
+    let cx = 0, cy = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const x = m.x + m.pts[2 * i], y = m.y + m.pts[2 * i + 1];
+      pts[2 * i] = x; pts[2 * i + 1] = y; cx += x / n; cy += y / n;
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    for (let i = 0; i < n; i++) { // Innenlinie: 3 px zur Mitte des Stücks
+      const dx = cx - pts[2 * i], dy = cy - pts[2 * i + 1], d = Math.sqrt(dx * dx + dy * dy) || 1;
+      ins[2 * i] = pts[2 * i] + (dx / d) * 3; ins[2 * i + 1] = pts[2 * i + 1] + (dy / d) * 3;
+    }
+    const side = m.side || (cy < H * 0.25 ? 'n' : cy > H * 0.75 ? 's' : cx < W / 2 ? 'w' : 'o');
+    const nx = side === 'w' ? 1 : side === 'o' ? -1 : 0, ny = side === 'n' ? 1 : side === 's' ? -1 : 0; // nach innen
+    // Risse: Startpunkte an der Wand (Raumkante), laufen in 5 Schritten nach innen bis ≈ 85 % der Tiefe
+    const rr = rng(hashStr(m.id + ':riss'));
+    const along = nx ? [y0, y1] : [x0, x1];
+    const wall = side === 'n' ? 0 : side === 's' ? H : side === 'w' ? 0 : W;
+    const depth = nx ? (side === 'w' ? x1 : W - x0) : (side === 'n' ? y1 : H - y0);
+    const lines = [], starts = [0, 0.15, 0.3, 0.4, 0.5]; // Startzeit je Linie (Anteil der Warnzeit)
+    const mk = (ax, ay, len, steps, wob) => {
+      const q = [ax, ay];
+      let x = ax, y = ay;
+      for (let s = 0; s < steps; s++) {
+        const j = (rr() - 0.5) * wob;
+        x += nx * (len / steps) + (nx ? 0 : j); y += ny * (len / steps) + (ny ? 0 : j);
+        q.push(x, y);
+      }
+      return q;
+    };
+    for (let j = 0; j < 3; j++) {
+      const a = along[0] + (along[1] - along[0]) * (0.25 + 0.25 * j + (rr() - 0.5) * 0.08);
+      lines.push(nx ? mk(wall, a, depth * 0.85, 5, 34) : mk(a, wall, depth * 0.85, 5, 34));
+    }
+    for (let j = 0; j < 2; j++) { // Abzweige an Linie 1 und 2 (Mitte), schräg
+      const L = lines[j + 1], k = 4;
+      const bx = L[k], by = L[k + 1], t = (j ? 1 : -1) * (30 + rr() * 20);
+      const q = [bx, by];
+      for (let s = 1; s <= 3; s++) q.push(bx + (nx ? s * depth * 0.1 : s * t / 3), by + (ny ? s * depth * 0.1 : s * t / 3));
+      lines.push(q);
+    }
+    const cracks = lines.map((q, j) => {
+      const P = new Float32Array(q), cum = new Float32Array(q.length / 2);
+      for (let i = 1; i < cum.length; i++) cum[i] = cum[i - 1] + Math.hypot(P[2 * i] - P[2 * i - 2], P[2 * i + 1] - P[2 * i - 1]);
+      return { P, cum, start: starts[j] };
+    });
+    // Bruchkante: nur die Innenseite (Punkte, die weiter als 30 px von der Wand liegen) – Saum + Kobalt-Funken an den Zacken
+    const edgeIdx = [];
+    for (let i = 0; i < n; i++) {
+      const x = pts[2 * i], y = pts[2 * i + 1];
+      const dw = side === 'n' ? y : side === 's' ? H - y : side === 'w' ? x : W - x;
+      if (dw > 30) edgeIdx.push(i);
+    }
+    const sparks = new Float32Array(8);
+    for (let s = 0; s < 4 && edgeIdx.length; s++) { const i = edgeIdx[Math.floor(((s + 0.5) / 4) * edgeIdx.length)]; sparks[2 * s] = pts[2 * i]; sparks[2 * s + 1] = pts[2 * i + 1]; }
+    // Rissnarben auf dem Restboden: je Hauptlinie ab dem nächsten Bruchkanten-Punkt 2 kurze Stücke nach innen
+    const scars = new Float32Array(18);
+    for (let j = 0; j < 3; j++) {
+      const L = lines[j], ex = L[L.length - 2], ey = L[L.length - 1];
+      let bi = -1, bd = Infinity;
+      for (const i of edgeIdx) { const d = (pts[2 * i] - ex) ** 2 + (pts[2 * i + 1] - ey) ** 2; if (d < bd) { bd = d; bi = i; } }
+      const sx = bi >= 0 ? pts[2 * bi] : ex, sy = bi >= 0 ? pts[2 * bi + 1] : ey;
+      const j1 = (j - 1) * 14 + (rr() - 0.5) * 10, j2 = (j - 1) * 26 + (rr() - 0.5) * 12; // auseinander (keine Raute)
+      scars.set([sx, sy, sx + nx * 18 + (nx ? 0 : j1), sy + ny * 18 + (ny ? 0 : j1), sx + nx * 36 + (nx ? 0 : j2), sy + ny * 36 + (ny ? 0 : j2)], 6 * j);
+    }
+    return { id: m.id, side, nx, ny, cx, cy, x0, y0, x1, y1, pts, ins, cracks, edge: Int16Array.from(edgeIdx), sparks, scars, img: null };
+  }
+  function crumblePath(ctx, P, dx, dy) {
+    ctx.beginPath();
+    ctx.moveTo(P[0] + dx, P[1] + dy);
+    for (let i = 2; i < P.length; i += 2) ctx.lineTo(P[i] + dx, P[i + 1] + dy);
+    ctx.closePath();
+  }
+  function crackPath(ctx, C, k, dx, dy) { // Teilstück der Risslinie (k = Anteil der Länge)
+    const P = C.P, cum = C.cum, lim = cum[cum.length - 1] * k;
+    ctx.moveTo(P[0] + dx, P[1] + dy);
+    for (let i = 1; i < cum.length; i++) {
+      if (cum[i] <= lim) { ctx.lineTo(P[2 * i] + dx, P[2 * i + 1] + dy); continue; }
+      const f = (lim - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+      ctx.lineTo(P[2 * i - 2] + (P[2 * i] - P[2 * i - 2]) * f + dx, P[2 * i - 1] + (P[2 * i + 1] - P[2 * i - 1]) * f + dy);
+      return;
+    }
+  }
+  function bakeCrumble(c, src) { // Bodenbild des Stücks (Ausschnitt aus dem gebackenen Boden, nur innerhalb des Raums)
+    const x0 = Math.max(0, Math.floor(c.x0)), y0 = Math.max(0, Math.floor(c.y0));
+    const x1 = Math.min(src.width, Math.ceil(c.x1)), y1 = Math.min(src.height, Math.ceil(c.y1));
+    if (x1 <= x0 || y1 <= y0) { c.img = null; return; }
+    const cv = c.img && c.img.width === x1 - x0 && c.img.height === y1 - y0 ? c.img : canvas(x1 - x0, y1 - y0);
+    const g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    crumblePath(g, c.pts, -x0, -y0);
+    g.save();
+    g.clip();
+    g.drawImage(src, x0, y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+    g.restore();
+    c.img = cv; c.ix = x0; c.iy = y0;
+  }
+  // Warnung (Zustand 1): Abdunkeln, wachsende Risse, Zittern, Kontur (dunkel + weiß gestrichelt, wandernd), Kobalt-Innenlinie,
+  // letzte 0,5 s: Kontur durchgehend weiß, Strich zur Raummitte. Hebt sich vom dunklen Boden, den Rissfarben und den Gegner-Warnungen ab.
+  function drawCrumbleWarn(ctx, c, t, dur, time, W, H) {
+    const k = Math.min(1, t / dur), last = dur - t < 0.5;
+    let ox = 0, oy = 0;
+    if (!calm && k >= 0.5) { const a = last ? 1.8 : 0.8; ox = Math.sin(time * 53 + c.cx) * a; oy = Math.cos(time * 47 + c.cy) * a; }
+    if ((ox || oy) && c.img) { ctx.globalAlpha = 0.5; ctx.drawImage(c.img, c.ix + ox, c.iy + oy); ctx.globalAlpha = 1; } // Zittern (halb, kein doppelter Streifen)
+    crumblePath(ctx, c.pts, ox, oy);
+    ctx.fillStyle = CR_DARK;
+    ctx.globalAlpha = last ? 0.7 : 0.55 * k;
+    ctx.fill();
+    if (!calm) { ctx.fillStyle = CR_COBALT; ctx.globalAlpha = 0.1 + 0.04 * Math.sin(time * 9.42); ctx.fill(); } // Kobalt-Puls 1,5 Hz (art-director)
+    ctx.globalAlpha = 1;
+    ctx.save();
+    crumblePath(ctx, c.pts, ox, oy);
+    ctx.clip(); // Risse bleiben im Stück
+    ctx.beginPath(); // Risse: dunkle Fuge, dann heller Kern
+    for (let j = 0; j < c.cracks.length; j++) {
+      const C = c.cracks[j], q = Math.max(0, Math.min(1, (k - C.start) / 0.55));
+      if (q > 0) crackPath(ctx, C, 1 - (1 - q) * (1 - q), ox, oy);
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = CR_DARK;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.strokeStyle = k >= 0.6 ? CR_W : CR_CRACK;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+    crumblePath(ctx, c.ins, ox, oy);
+    ctx.strokeStyle = CR_COBALT;
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    crumblePath(ctx, c.pts, ox, oy);
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = CR_DARK;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.globalAlpha = last ? 1 : 0.7 + 0.3 * k;
+    ctx.strokeStyle = CR_W;
+    ctx.lineWidth = 2.5;
+    if (!last) { ctx.setLineDash(CR_DASH); ctx.lineDashOffset = calm ? 0 : -time * 40; }
+    ctx.stroke();
+    ctx.setLineDash(CR_NODASH);
+    ctx.lineDashOffset = 0;
+    if (last && !calm) { // Strich zur Raummitte: wohin man ausweicht
+      const sx = c.cx + c.nx * (c.x1 - c.x0) * 0.25 * Math.abs(c.nx), sy = c.cy + c.ny * (c.y1 - c.y0) * 0.25 * Math.abs(c.ny);
+      const ex = sx + c.nx * 110, ey = sy + c.ny * 110, px = -c.ny * 10, py = c.nx * 10; // Pfeil zur Raummitte
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = CR_W;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.moveTo(ex - c.nx * 10 + px, ey - c.ny * 10 + py);
+      ctx.lineTo(ex, ey);
+      ctx.lineTo(ex - c.nx * 10 - px, ey - c.ny * 10 - py);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Bruchkante (nach dem Fall): dunkler Saum + Kante in Lippenfarbe, Rissnarben, vier ruhige Kobalt-Funken
+  function drawCrumbleEdge(ctx, c, time) {
+    const P = c.pts, E = c.edge, n = P.length / 2;
+    ctx.beginPath();
+    for (let j = 0; j < E.length; j++) {
+      const i = E[j], prev = j > 0 ? E[j - 1] : -9;
+      if (prev === i - 1 || (j > 0 && prev === n - 1 && i === 0)) ctx.lineTo(P[2 * i], P[2 * i + 1]);
+      else ctx.moveTo(P[2 * i], P[2 * i + 1]);
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = CR_DARK;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = CR_LIP;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const S = c.scars;
+    ctx.beginPath();
+    for (let j = 0; j < 18; j += 6) { ctx.moveTo(S[j], S[j + 1]); ctx.lineTo(S[j + 2], S[j + 3]); ctx.lineTo(S[j + 4], S[j + 5]); }
+    ctx.globalAlpha = 0.6;
+    ctx.strokeStyle = CR_CRACK;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = CR_COBALT;
+    for (let s = 0; s < 8; s += 2) {
+      if (!c.sparks[s] && !c.sparks[s + 1]) continue;
+      ctx.globalAlpha = calm ? 0.75 : 0.75 + 0.15 * Math.sin(time * 2.2 + s);
+      ctx.fillRect(c.sparks[s] - 2, c.sparks[s + 1] - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Fall (Zustand 2, 0,45 s): Bodenbild kippt zur Mitte (≤ 6°), schrumpft auf 0,92, dunkelt ab und blendet aus (ease-in);
+  // „Weniger Effekte“: nur Überblendung 0,15 s
+  function drawCrumbleFall(ctx, c, t, time) {
+    drawCrumbleEdge(ctx, c, time);
+    if (!c.img) return;
+    if (calm) {
+      const a = 1 - t / 0.15;
+      if (a <= 0) return;
+      ctx.globalAlpha = a;
+      ctx.drawImage(c.img, c.ix, c.iy);
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const f = Math.min(1, t / 0.45), a = 1 - f * f;
+    if (a <= 0) return;
+    const px = c.nx ? (c.nx > 0 ? c.x0 : c.x1) : c.cx, py = c.ny ? (c.ny > 0 ? c.y0 : c.y1) : c.cy; // Drehpunkt an der Wand
+    const ang = 6 * (Math.PI / 180) * f * (c.nx + c.ny >= 0 ? 1 : -1), s = 1 - 0.08 * f;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(ang);
+    ctx.scale(s, s);
+    ctx.translate(-px, -py);
+    ctx.globalAlpha = a;
+    ctx.drawImage(c.img, c.ix, c.iy);
+    crumblePath(ctx, c.pts, 0, 0);
+    ctx.fillStyle = CR_DARK;
+    ctx.globalAlpha = a * f;
+    ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
   function bakeGround(sc) {
     const W = sc.w, H = sc.h;
     if (!bake.c || bake.c.width !== W || bake.c.height !== H) bake.c = canvas(W, H);
@@ -3267,6 +3496,7 @@
       g.drawImage(s, d.x - s.width / 2, d.y - s.height / 2);
     }
     for (let i = 0; i < sc.runes.length; i++) g.drawImage(sc.runeSprite, sc.runes[i].x - 66, sc.runes[i].y - 66);
+    for (let i = 0; i < sc.crumble.length; i++) bakeCrumble(sc.crumble[i], bake.c); // Bodenbild je Randstück (für den Fall, T4 A4) – nur beim Raumaufbau, solange alle heil sind
     bake.owner = sc;
     stats.bakes++;
   }
@@ -3460,12 +3690,15 @@
       const RL = room.rift ? riftLayout(room.rift, room.w, room.h) : null;
       this.obstacles = room.obstacles.concat(RL ? RL.rim : []).map(toWorld);
       // Markierungen (ohne Kollision): Kennungen für T4; `becomes` = Gelände-Art, in die T4 sie verwandeln kann
-      this.marks = (room.marks || []).concat(RL ? RL.fragments.concat(RL.bridges) : []).map((m) => {
+      // Bröckelnde Kanten (T4 A4): room.crumble → Markierungen mit becomes 'chasm' (Abgrund vorgewärmt, kein Neubacken beim Bruch)
+      const CR = (room.crumble || []).map((c) => ({ id: c.id, kind: 'crumble', shape: 'poly', x: c.x, y: c.y, points: c.points, smooth: 1, becomes: 'chasm', side: c.side }));
+      this.marks = (room.marks || []).concat(RL ? RL.fragments.concat(RL.bridges) : [], CR).map((m) => {
         const w = toWorld(m);
         w.block = 'none';
         w.becomes = m.becomes ? [].concat(m.becomes) : null; // Liste: erste Art = Standard (B2-Gezeiten: Wasser oder Fels)
         w.angle = m.angle ? (m.angle * Math.PI) / 180 : 0; // Leitbahn; B10-Fragment/Steg: Mittelwinkel (Bogenmaß)
         w.len = m.len || 0;
+        if (m.side) w.side = m.side;
         return w;
       });
       this._markDefs = new Map();
@@ -3481,6 +3714,7 @@
           this._markDefs.set(kind === m.becomes[0] ? m.id : m.id + ':' + kind, Object.freeze(d));
         }
       }
+      this.crumble = this.marks.filter((m) => m.kind === 'crumble').map((m) => crumblePiece(m, this.w, this.h)); // Zerfall (T4 A4)
       this.rift = RL ? {
         fragments: this.marks.filter((m) => m.kind === 'fragment'),
         bridges: this.marks.filter((m) => m.kind === 'bridge'),
@@ -3598,6 +3832,20 @@
 
     // Fertige Gelände-Definition einer Markierung (für G.obstacles.add, T4); null = unbekannt oder ohne `becomes`
     // kind (optional): eine der Arten aus becomes (z. B. 'rock' für eine Gezeitenfläche, die zu Fels wird); ohne = erste Art
+    // Zerfall (T4 A4): ein Randstück zeichnen – st 1 Warnung (t von dur), 2 Fall (t), 3 Bruchkante. Nur im Raum (Wandstreifen frei)
+    crumbleDraw(ctx, i, st, t, dur, time) {
+      const c = this.crumble[i];
+      if (!c) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, this.w, this.h);
+      ctx.clip();
+      if (st === 1) drawCrumbleWarn(ctx, c, t, dur, time, this.w, this.h);
+      else if (st === 2) drawCrumbleFall(ctx, c, t, time);
+      else if (st === 3) drawCrumbleEdge(ctx, c, time);
+      ctx.restore();
+    }
+
     markDef(id, kind) {
       const d = this._markDefs.get(id);
       if (!kind || (d && d.kind === kind)) return d || null;
@@ -4351,5 +4599,7 @@
   function setCalm(on) {
     calm = !!on;
   }
-  G.roomPainter = Object.freeze({ RUNES, PROP_R, PROP_SCALE, drawProp, glowAlpha, setFlashes, setCalm, release, stats, get flashes() { return flashes; }, get calm() { return calm; } });
+  G.roomPainter = Object.freeze({ RUNES, PROP_R, PROP_SCALE, drawProp, glowAlpha, setFlashes, setCalm, release, stats,
+    crumbleLook: Object.freeze({ line: CR_W, dark: CR_DARK, cobalt: CR_COBALT, crack: CR_CRACK, lip: CR_LIP, dash: CR_DASH }), // Zerfall-Farben (Test)
+    get flashes() { return flashes; }, get calm() { return calm; } });
 })();

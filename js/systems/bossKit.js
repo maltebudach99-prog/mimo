@@ -28,6 +28,13 @@
 // T4 A3 (Mini-Bosse Skorvash, Ylvara, Vrenn): def.intro = eigener, kürzerer Phasenauftritt; Manöver ground (Bodenflächen point/web/self),
 //                     lash (Peitsche), salvo at 'row' + minion (Diener am Einschlag), leap burrow (nur Zeichnung); Skript-Haken late (nach der
 //                     Bewegung, z. B. Glieder) und end (Kampfende). BossKit.rayLength für Skript-Manöver (Aal-Sturm, bossVrenn.js).
+// T4 A4 (Saal der Risse): Zerfall-Modus der Ebene – crumbleStart(sys, step, apart) / crumbleStop() / crumbleTick(dt, sys) (enemySystem).
+//                     Zeitplan als Daten (towerData risse.crumble.steps, Vorgrath T4 E gleiches Format), Stücke = room.crumble (Maler:
+//                     sc.crumble, sc.markDef → 'chasm'). Jeder Bruch ist ein normaler Befehl terrain(null, { cmd 'crumble', noWarn, crumble: i })
+//                     – auch ohne Boss (dann ruft crumbleTick _updateCmds). Auswurf beim Bruch: Spieler (mit loss, nie tödlich), Verbündete,
+//                     Gegner (schadlos, sterben nie) und Beute (rutscht auf erreichbaren Boden, Legendär/MIMO gehen nie verloren).
+//                     Gegner meiden gewarnte Stücke; feste Gegner stehen nie auf einem Stück (Auswahl + enemySystem._spawnSpot).
+//                     Zustand nur zur Laufzeit (nie gespeichert). Zeichnen: sc.crumbleDraw (Maler, vorgebacken, „Weniger Effekte“).
 //
 // Verbündete: Schaden an ihnen × rules.ally.hitMult (summons.hitMult, nur solange ein Skript-Boss lebt); dangerAt() lässt sie Warnflächen
 // meiden (allyAI). Fairness-Daten für Tests: maneuverFor(), WARN-Formen. Keine Allokation im Takt (Warnungen/Befehle in festen Vorräten).
@@ -40,8 +47,24 @@
   const MAXT = 12;   // laufende Gelände-Befehle
   const W_CIRCLE = 0, W_RECT = 1, W_SECTOR = 2, W_CHEV = 3, W_RING = 4; // Formen (Ring: Band um r mit Korridoren, T4 A2)
   const MAXR = 4;    // laufende Ringwellen (quake)
+  const MAXC = 16;   // Randstücke je Raum (Zerfall, T4 A4)
+  const CR_FALL = 0.45; // Bruch: Kippen + Ausblenden (s, art-director); „Weniger Effekte“: Überblendung 0,15 s
+  const CR_IDLE = 0, CR_WARN = 1, CR_FALLING = 2, CR_GONE = 3;
+  const CR_SHARD = '#1b1c27', CR_DUST = 'rgba(77, 90, 154, 0.4)'; // Splitter (Boden) und Staub (Lippe 40 %), art-director
   // Steht b (Spieler/Verbündeter) in der Wirkform d (Reichweite rr)? – ohne Closure je Geländebefehl
   function inReach(b, d, rr) { const dx = b.x - d.x, dy = b.y - d.y, q = rr + b.radius; return dx * dx + dy * dy <= q * q; }
+  // Liegt (x, y) im Polygon P (flach, Welt) oder näher als r an seinem Rand? – Zerfall: wer steht auf dem Stück (T4 A4)
+  function inPiece(P, x, y, r) {
+    let inside = false, best = Infinity;
+    for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) {
+      const xi = P[i], yi = P[i + 1], xj = P[j], yj = P[j + 1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      const dx = xj - xi, dy = yj - yi, L = dx * dx + dy * dy || 1;
+      const t = clamp(((x - xi) * dx + (y - yi) * dy) / L, 0, 1), ex = xi + dx * t - x, ey = yi + dy * t - y, d2 = ex * ex + ey * ey;
+      if (d2 < best) best = d2;
+    }
+    return inside || best < r * r;
+  }
   const S_NORMAL = 0, S_FOLLOW = 1, S_FROZEN = 2;                 // Stil (Landeschatten folgt / gefroren)
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -77,6 +100,12 @@
       this._old = null; // Umwandeln: altes Hindernis für den Rückfall
       this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
       this.byManeuver = null; // optional (Bot): Treffer je Manöver zählen { id: Schaden }
+      // Zerfall (T4 A4): Etagen-Modus, auch ohne Boss. Befehle je Stück fest angelegt (keine Allokation im Takt)
+      const fell = (e, c) => this._crumbleFell(c.crumble);
+      this.cr = { on: false, sys: null, sc: null, step: null, apart: 0, n: 0, t: 0, next: 0, left: 0,
+        state: new Uint8Array(MAXC), st: new Float32Array(MAXC), dur: new Float32Array(MAXC), cmds: [] };
+      for (let i = 0; i < MAXC; i++) this.cr.cmds.push({ cmd: 'crumble', to: null, warn: 0, loss: 0, eject: true, noWarn: true, crumble: i, onApply: fell });
+      this.crStats = { warned: 0, fell: 0, ejects: 0, loss: 0, enemies: 0, allies: 0, loot: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
     }
 
     get live() { return this.boss !== null; }
@@ -90,7 +119,7 @@
       this.sys = sys;
       this._clearWarns();
       this._clearRings();
-      this._clearCmds();
+      this._clearCmds(true); // Zerfall der Ebene läuft weiter (Mini-Boss Ebene 95)
       const mans = [];
       for (let p = 1; p <= 3; p++) { // Manöver je Phase (1–3) mit byPhase zusammengesetzt (Ereignis)
         const map = {};
@@ -125,13 +154,14 @@
       this.boss = null;
       this._clearWarns();
       this._clearRings();
-      this._clearCmds();
+      this._clearCmds(true);
       if (this.sys && this.sys.allies) this.sys.allies.hitMult = 1;
       this.sys = null;
     }
 
     clear() {
       if (this.boss) this.detach(this.boss);
+      this.crumbleReset();
     }
 
     // ---------- Takt ----------
@@ -539,9 +569,26 @@
 
     // Verbündete meiden Warnflächen: Fluchtrichtung (Einheitsvektor) in out, true = in Gefahr. Auch Bodenzonen des Bosses.
     dangerAt(x, y, r, out) {
-      if (!this.boss) return false;
+      const cr = this.cr;
+      if (!this.boss && !cr.on) return false;
       const m = r + G.bossData.rules.ally.avoid;
       let ax = 0, ay = 0, hit = false;
+      if (cr.on) { // gewarnte Randstücke (Zerfall): Flucht nach innen (Normale der Wand)
+        for (let i = 0; i < cr.n; i++) {
+          if (cr.state[i] !== CR_WARN) continue;
+          const c = cr.sc.crumble[i];
+          if (x < c.x0 - m || x > c.x1 + m || y < c.y0 - m || y > c.y1 + m) continue;
+          ax += c.nx; ay += c.ny;
+          hit = true;
+        }
+      }
+      if (!this.boss) {
+        if (!hit) return false;
+        const l = Math.sqrt(ax * ax + ay * ay) || 1;
+        out.x = ax / l;
+        out.y = ay / l;
+        return true;
+      }
       for (let i = 0; i < MAXW; i++) {
         const w = this.warns[i];
         if (!w.on || w.shape === W_CHEV || !BossKit.inWarn(w, x, y, m)) continue;
@@ -599,7 +646,8 @@
 
     // Kennung → Definition: Markierung mit becomes (Raum-Szene) oder gemerkte Raum-Definition (Ausgangszustand)
     defFor(id) {
-      const sc = this.sys && this.sys.roomScene ? this.sys.roomScene() : null;
+      const sys = this.sys || this.cr.sys; // Zerfall läuft auch ohne Boss
+      const sc = sys && sys.roomScene ? sys.roomScene() : null;
       return (sc && sc.markDef(id)) || this.orig.get(id) || null;
     }
 
@@ -623,7 +671,7 @@
       slot.queued = false;
       slot.w = null;
       slot.warn = c.warn > 0 ? Math.max(R.minWarn, c.warn) : 0;
-      if (slot.warn > 0) { // Warnform größer als die Wirkform
+      if (slot.warn > 0 && !c.noWarn) { // Warnform größer als die Wirkform (noWarn: zeichnet der Aufrufer, z. B. Zerfall)
         const d = c.to ? this.defFor(c.to) : null;
         if (c.warnPad !== undefined && d && d.shape === 'rect') { // Streifen (T4 A2, z. B. Erdspalt): Rechteck + warnPad px je Seite, Achse längs
           const vert = d.h >= d.w;
@@ -646,15 +694,20 @@
       return false;
     }
 
-    _clearCmds() {
-      for (let i = 0; i < MAXT; i++) { this.cmds[i].on = false; this.cmds[i].c = null; this.cmds[i].w = null; }
+    _clearCmds(keepCrumble) { // keepCrumble: Zerfall der Ebene gehört nicht dem Boss (attach/detach)
+      for (let i = 0; i < MAXT; i++) {
+        const s = this.cmds[i];
+        if (keepCrumble && s.on && s.c && s.c.noWarn && s.c.cmd === 'crumble') continue;
+        if (s.on && s.c && s.c.cmd === 'crumble' && s.c.noWarn) this.cr.state[s.c.crumble] = CR_IDLE; // nie halb gewarnt stehen lassen
+        s.on = false; s.c = null; s.w = null;
+      }
     }
 
     // Phasenauftritt: angekündigte (noch nicht angewandte) Befehle verfallen; das Skript erfährt es über c.onCancel
     _cancelCmdWarns() {
       for (let i = 0; i < MAXT; i++) {
         const s = this.cmds[i];
-        if (!s.on || s.queued || s.t >= s.warn) continue;
+        if (!s.on || s.queued || s.t >= s.warn || (s.c.cmd === 'crumble' && s.c.noWarn)) continue; // Zerfall der Ebene läuft weiter
         if (s.c.onCancel) s.c.onCancel(this.boss, s.c);
         s.on = false;
         s.c = null;
@@ -672,8 +725,9 @@
         if (s.t >= s.warn && !s.queued) { s.queued = true; this.drop(s.w); s.w = null; }
         if (s.queued && (!pick || s.t > pick.t)) pick = s; // ältester zuerst
       }
-      if (!pick || this.applyCd > 0) return;
-      this.applyCd = G.bossData.rules.terrain.every;
+      const crumb = pick && pick.c.cmd === 'crumble' && pick.c.noWarn; // Zerfall der Ebene: bricht pünktlich (keine Sperre durch Boss-Befehle)
+      if (!pick || (this.applyCd > 0 && !crumb)) return;
+      if (!crumb) this.applyCd = G.bossData.rules.terrain.every;
       const c = pick.c;
       pick.on = false;
       pick.c = null;
@@ -688,6 +742,19 @@
         const k = O.indexOf(c.target);
         this._old = k >= 0 && c.cmd === 'convert' ? O.def[k] : null; // falls das Einsetzen scheitert: zurück (kein Loch im Gelände)
         if (k >= 0) O.remove(k);
+      }
+      if (c.cmd === 'crumble' && c.noWarn) { // Zerfall der Ebene (T4 A4): wer steht auf dem Stück? (vor dem Einsetzen – main.js schiebt danach heraus)
+        const d = this.defFor(c.to), pc = this.cr.sc && this.cr.sc.crumble[c.crumble];
+        let ok = false;
+        if (d && pc && O.indexOf(c.to) < 0) {
+          this._crumbleFlag(pc.pts, sys);
+          ok = O.add(d) >= 0;
+          if (ok) this._crumbleEject(c, sys);
+          this._flag.length = 0;
+        }
+        if (ok) { if (c.onApply) c.onApply(e, c); }
+        else if (this.cr.state[c.crumble] === CR_WARN) { this.cr.state[c.crumble] = CR_IDLE; this.cr.left++; } // nicht einsetzbar: Stück bleibt heil, später erneut
+        return;
       }
       if (c.cmd === 'add' || c.cmd === 'convert' || c.cmd === 'crumble') {
         const d = this.defFor(c.to);
@@ -731,9 +798,193 @@
       flag.length = 0;
     }
 
+    // ---------- Zerfall (T4 A4): bröckelnde Kanten als Etagen-Modus ----------
+
+    crumbleReset() {
+      const cr = this.cr;
+      this.crumbleStop();
+      cr.sc = null;
+      cr.sys = null;
+      cr.n = 0;
+      cr.state.fill(CR_IDLE);
+    }
+
+    // Ebenenbeginn (main.js onFloorStart): step = towerData-Zeitplan der Ebene, Stücke aus der Raum-Szene
+    crumbleStart(sys, step, apart) {
+      this.crumbleReset();
+      const sc = sys && sys.roomScene ? sys.roomScene() : null;
+      const list = sc && sc.crumble;
+      if (!step || !list || !list.length) return false;
+      const cr = this.cr;
+      cr.on = true;
+      cr.sys = sys;
+      cr.sc = sc;
+      cr.step = step;
+      cr.apart = apart || 0;
+      cr.n = Math.min(MAXC, list.length);
+      cr.t = 0;
+      cr.next = step.start;
+      cr.left = Math.min(step.n, cr.n);
+      return true;
+    }
+
+    // Ebene geschafft/verloren: Zerfall endet sofort; angekündigte Brüche verfallen, Gebrochenes bleibt bis zum Raumwechsel
+    crumbleStop() {
+      const cr = this.cr;
+      if (!cr.on) return;
+      cr.on = false;
+      for (let i = 0; i < MAXT; i++) {
+        const s = this.cmds[i];
+        if (!s.on || !s.c || s.c.cmd !== 'crumble' || !s.c.noWarn) continue;
+        cr.state[s.c.crumble] = CR_IDLE;
+        s.on = false; s.c = null; s.w = null;
+      }
+    }
+
+    // Takt (enemySystem.update, nach der Gegner-Bewegung): Zeitplan, Warnzeit, Fall, Ausweichen der Gegner
+    crumbleTick(dt, sys) {
+      const cr = this.cr;
+      if (!cr.n) return;
+      for (let i = 0; i < cr.n; i++) {
+        const s = cr.state[i];
+        if (s === CR_WARN) cr.st[i] += dt;
+        else if (s === CR_FALLING) { cr.st[i] += dt; if (cr.st[i] >= CR_FALL) cr.state[i] = CR_GONE; }
+      }
+      if (!cr.on) return;
+      if (!this.boss) this._updateCmds(dt, null, sys); // mit Boss (Ebene 95) ruft update() die Befehle
+      cr.t += dt;
+      if (cr.left > 0 && cr.t >= cr.next && this._crumbleIssue(sys)) cr.next = cr.t + cr.step.every;
+      this._crumbleAvoid(dt, sys);
+    }
+
+    // Nächste Brüche ankündigen: zufällig unter den heilen Stücken, nie unter einem festen Gegner, Paare ≥ apart px auseinander
+    _crumbleIssue(sys) {
+      const cr = this.cr, step = cr.step, L = cr.sc.crumble;
+      const want = Math.min(step.together || 1, cr.left);
+      let first = -1, got = 0;
+      for (let k = 0; k < want; k++) {
+        let pick = -1, seen = 0;
+        for (let i = 0; i < cr.n; i++) {
+          if (cr.state[i] !== CR_IDLE || this._crumbleFixedOn(L[i], sys)) continue;
+          if (first >= 0) { const dx = L[i].cx - L[first].cx, dy = L[i].cy - L[first].cy; if (dx * dx + dy * dy < cr.apart * cr.apart) continue; }
+          seen++;
+          if (Math.random() * seen < 1) pick = i; // gleichverteilt (Reservoir)
+        }
+        if (pick < 0) break;
+        const c = cr.cmds[pick];
+        c.to = L[pick].id;
+        c.warn = step.warn;
+        c.loss = step.loss;
+        if (!this.terrain(null, c)) break;
+        cr.state[pick] = CR_WARN;
+        cr.st[pick] = 0;
+        cr.dur[pick] = step.warn;
+        cr.left--;
+        this.crStats.warned++;
+        if (first < 0) first = pick;
+        got++;
+      }
+      return got > 0;
+    }
+
+    _crumbleFixedOn(c, sys) { // steht ein fester Gegner (Geschütz, Totem …) auf dem Stück?
+      const list = sys.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i], d = e.def;
+        if (!e.alive || !(d.fixed || d.turret || d.behavior === 'static')) continue;
+        if (e.x > c.x0 - e.radius && e.x < c.x1 + e.radius && e.y > c.y0 - e.radius && e.y < c.y1 + e.radius) return true;
+      }
+      return false;
+    }
+
+    // Gegner meiden gewarnte Stücke: wer darauf steht, geht mit seinem Tempo nach innen (Bosse/feste Gegner ausgenommen)
+    _crumbleAvoid(dt, sys) {
+      const cr = this.cr;
+      let any = false;
+      for (let i = 0; i < cr.n; i++) if (cr.state[i] === CR_WARN) { any = true; break; }
+      if (!any) return;
+      const list = sys.pool.active, O = G.obstacles;
+      for (let j = 0; j < list.length; j++) {
+        const e = list[j], d = e.def;
+        if (!e.alive || d.fixed || d.turret || d.behavior === 'static' || d.category === 'boss' || e === this.boss) continue;
+        for (let i = 0; i < cr.n; i++) {
+          if (cr.state[i] !== CR_WARN) continue;
+          const c = cr.sc.crumble[i];
+          if (e.x < c.x0 - e.radius || e.x > c.x1 + e.radius || e.y < c.y0 - e.radius || e.y > c.y1 + e.radius) continue;
+          const v = (e.speed || 80) * dt;
+          e.x += c.nx * v;
+          e.y += c.ny * v;
+          if (O.active) O.resolve(e, false);
+        }
+      }
+    }
+
+    // Bruch (onApply des Befehls): Zustand Fall, Splitter + Staub (gepoolte Teilchen, nicht bei „Weniger Effekte“)
+    _crumbleFell(i) {
+      const cr = this.cr;
+      if (i < 0 || i >= cr.n || cr.state[i] !== CR_WARN) return;
+      cr.state[i] = CR_FALLING;
+      cr.st[i] = 0;
+      this.crStats.fell++;
+      const sys = cr.sys, c = cr.sc.crumble[i];
+      if (sys && sys.particles && !(G.roomPainter && G.roomPainter.calm)) {
+        const x = (c.x0 + c.x1) / 2 + c.nx * (c.x1 - c.x0) * 0.2, y = (c.y0 + c.y1) / 2 + c.ny * (c.y1 - c.y0) * 0.2;
+        sys.particles.burst('debris', x, y, 4, CR_SHARD);
+        sys.particles.burst('debris', x, y, 4, CR_DUST);
+      }
+    }
+
+    // Wer steht auf dem Stück (halber Körper)? In _flag: Objekt, alter Platz, Art (0 Spieler, 1 Verbündeter/Begleiter, 2 Gegner, 3 Beute).
+    // Wer nur mit dem Rand im Stück steht, schiebt main.js (obstacles.onChange) wie bei jedem neuen Gelände heraus.
+    _crumbleFlag(P, sys) {
+      const f = this._flag;
+      f.length = 0;
+      const p = sys.player;
+      if (!p.dead && inPiece(P, p.x, p.y, p.radius * 0.5)) f.push(p, p.x, p.y, 0);
+      if (sys.allies) { const A = sys.allies.active; for (let i = 0; i < A.length; i++) if (inPiece(P, A[i].x, A[i].y, A[i].radius * 0.5)) f.push(A[i], A[i].x, A[i].y, 1); }
+      const cp = p.companion && p.companion.activeId ? p.companion.entity : null; // Begleiter (Haustier) des Spielers
+      if (cp && inPiece(P, cp.x, cp.y, cp.radius * 0.5)) f.push(cp, cp.x, cp.y, 1);
+      const E = sys.pool.active;
+      for (let i = 0; i < E.length; i++) if (E[i].alive && inPiece(P, E[i].x, E[i].y, E[i].radius * 0.5)) f.push(E[i], E[i].x, E[i].y, 2);
+      const L = sys.pickups && sys.pickups.pool.active;
+      if (L) for (let i = 0; i < L.length; i++) if (inPiece(P, L[i].x, L[i].y, 12)) f.push(L[i], L[i].x, L[i].y, 3); // wie fitInto (Körper 12 px)
+    }
+
+    // Auswurf nach dem Bruch (das Stück ist schon Abgrund): vom alten Platz zum nächsten erreichbaren freien Punkt (Flood-Fill).
+    // Spieler mit loss (nie tödlich, ein Wert), Verbündete/Begleiter und Gegner schadlos (sterben nie), Beute rutscht (Legendär/MIMO nie verloren).
+    _crumbleEject(c, sys) {
+      const O = G.obstacles;
+      const R = G.bossData.rules.terrain;
+      O.reachFill(O.safeX, O.safeY, R.body, R.grid, 0);
+      const out = this._out, S = this.crStats, f = this._flag, p = sys.player;
+      const mo = sys.abilities && sys.abilities.motion; // Rolle/Sprung: Ziel auf dem Stück → landet am nächsten erreichbaren Punkt
+      if (mo && !p.dead && O.overlaps(mo.toX, mo.toY, p.radius * 0.5) && O.reachNearest(mo.toX, mo.toY, p.radius, mo.toX, mo.toY, 0, 0, false, 0, out)) { mo.toX = out.x; mo.toY = out.y; }
+      for (let i = 0; i < f.length; i += 4) {
+        const b = f[i], ox = f[i + 1], oy = f[i + 2], kind = f[i + 3];
+        const r = kind === 3 ? 12 : b.radius;
+        if (!O.reachNearest(ox, oy, r, ox, oy, 0, 0, false, 0, out)) { if (kind !== 3) continue; O.freeSpot(ox, oy, r, out); } // Beute nie im Abgrund
+        b.x = out.x; b.y = out.y;
+        if (kind === 3) { b.vx = b.vy = 0; S.loot++; continue; }
+        b.prevX = out.x; b.prevY = out.y;
+        if (kind === 2) { b.knockX = b.knockY = 0; b._obsX = b.x; b._obsY = b.y; S.enemies++; continue; } // kein Graben-Rücksetzen
+        if (kind === 1) { S.allies++; continue; }
+        if (b.pushX !== undefined) b.pushX = b.pushY = 0;
+        const moved = Math.sqrt((out.x - ox) * (out.x - ox) + (out.y - oy) * (out.y - oy));
+        if (moved > this.stats.ejectMax) this.stats.ejectMax = moved;
+        if (mo && O.overlaps(mo.toX, mo.toY, p.radius * 0.5)) { mo.fromX = mo.toX = out.x; mo.fromY = mo.toY = out.y; } // ohne freies Ziel: bleibt am Auswurfpunkt
+        if (c.loss > 0 && b.hp > 1) { const lost = Math.min(b.hp - 1, b.maxHp * c.loss); b.hp -= lost; S.loss += lost; } // nie tödlich
+        S.ejects++;
+        this.stats.ejects++;
+      }
+    }
+
     // ---------- Zeichnen ----------
 
     renderGround(ctx, time) {
+      const cr = this.cr;
+      if (cr.sc && cr.sys && cr.sys.roomScene() === cr.sc) { // Zerfall: Warnung, Fall, Bruchkante (auch nach Ebenenende bis zum Raumwechsel)
+        for (let i = 0; i < cr.n; i++) if (cr.state[i]) cr.sc.crumbleDraw(ctx, i, cr.state[i], cr.st[i], cr.dur[i], time);
+      }
       const e = this.boss;
       if (!e) return;
       const S = G.bossScripts[e.bk.def.script];

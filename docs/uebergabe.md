@@ -1,8 +1,21 @@
-# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A3 abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A4 abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil A4 – 22.12.2026 (Commit „0.6 Etappe T4 Teil A4: Bröckelnde Kanten im Saal der Risse“)
+Spieltest A3 abgenommen (Skorvash, Ylvara, Vrenn). A4: bröckelnde Kanten auf Ebenen 91–99 (Ebene 100 = Vorgrath, T4 E, gleiches Datenformat).
+- Zeitplan `js/data/tower.js` (risse.crumble), Stücke `towerRooms.js` (je 8 in bruchstueckringe/zweiPlattformen/mittelRiss; mittelRiss
+  w1/o1 auf y ∓400 versetzt, sonst Engstelle 106 px in der Ecke; Setzstücke riss-west/splitter-ost verschoben). Technik: technik.md 3 „Bausteine T4 A4“.
+- Bot (out-t4a4ohne / out-t4a4mit / out-t4a4unacht, tb7.js/tb7u.js): 91 immer 1 Stück; 99 ≥ 4 bei 5/6 Klassen (Waldläufer 13 s → 2).
+  Auswürfe: normaler Bot 0 (hält 160 px Randabstand), unachtsamer Bot 2 in 5 Läufen; nie Todesursache. Tode Profil C wie ohne Zerfall (Gegner).
+- boss-designer: „fair, eher dekorativ“ – Vorschläge (nicht umgesetzt, Entscheidung Nutzer): erstes Stück bevorzugt nahe am Spieler,
+  start 4–5 s auf 91–94; für T4 E: Vorgrath zerschlägt Stücke selbst, Risiko-Beute auf der Kante.
+- Teststand: Platz 1 = Profil C, Rast nach Ebene 90 (`erzeugen-profil-c.ps1 -Platz 1 -Ersetzen -Ebene 90`; 96 geht auch). Bilder:
+  `Ausgaben/turm-t4/zerfall-bildfolge.png`, `zerfall-ebene-91-und-99.png` (Skript bild-a4.js).
+- Bekannt: obstacles-Test „Fernkämpfer verstecken sich nicht“ wackelt selten (Zufall), im zweiten Lauf grün.
+- **Nächster Schritt:** Spieltest (Platz 1 → Weiter = Ebene 91), dann T4 B = Merduun, Isvaldra, Morbarg.
 
 ## 0.6 Etappe T4 Teil A3 – 22.12.2026 (Commit „0.6 Etappe T4 Teil A3: Eliten und Mini-Bosse B1/B3/B4, Todesritter im Turm“)
 Entscheidungen des Nutzers: Todesritter in B1/B3 durch die neuen Eliten ersetzt, Polwächter statt Gewitterwolke in B4, Todesritter nur im Turm

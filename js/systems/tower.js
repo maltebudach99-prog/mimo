@@ -606,6 +606,8 @@
         // Startpunkt eigener Bosse (G.bossData.defs[…].spawn, relativ zur Raummitte), sonst frei gewählt
         bossAt: this._spawnAt(boss || miniboss), // eigene Bosse/Mini-Bosse: G.bossData.defs[…].spawn
         eliteCap: this.rules.elite || null, // E4 (T4 A3)
+        crumble: zone.crumble ? zone.crumble.steps[n % 10] || null : null, // bröckelnde Kanten (T4 A4): Schritt dieser Ebene, sonst null
+        crumbleApart: zone.crumble ? zone.crumble.apart : 0,
         overtime: f.overtime,
       };
     }

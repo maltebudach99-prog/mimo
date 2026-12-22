@@ -265,6 +265,21 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     - **Zeichnung:** Rechteck-Warnungen einer Kette setzen `w.after` (vorige Warnung) → `renderWarn` spart deren Fläche per `clip('evenodd')`
       aus (kein doppelt gefüllter Knick). Wachsende Bodenzonen (`grow`) zeigen die Endgröße in der Warnung als gestrichelten Außenring.
       Erschöpfte Eliten: Plakette seitlich oben, atmender Bodenring, Elite-Ring gedimmt und still. Mini-Fenster-Ring kühlweiß (nie violett).
+  - **Bausteine T4 A4** (bröckelnde Kanten, Saal der Risse 91–99; ein System, auch für Vorgrath T4 E):
+    - **Daten:** Zeitplan `towerData.zones[risse].crumble = { apart, steps[1–9]: { n, warn, together, loss, start, every } }` →
+      `tower.planFloor` gibt `plan.crumble`/`crumbleApart`; Stücke `room.crumble: [{ id, side, x, y, points }]` (Außenseite 40 px hinter
+      der Wand, Tiefe im Raum ≤ 180, Länge 200–360, ≥ 180 px von Ecken, ≥ 300 px vom Start, Setzstücke/Deko ≥ 40 px entfernt – Tests in obstacles).
+    - **Ablauf (bossKit, auch ohne Boss):** `crumbleStart(sys, step, apart)` in main.js `onFloorStart`, `crumbleStop()` bei Ebenenende/Tod,
+      `crumbleTick` aus enemySystem.update. Jeder Bruch = normaler Befehl `terrain(null, { cmd 'crumble', noWarn, crumble: i })`; ohne Boss
+      ruft crumbleTick `_updateCmds`; Zerfall-Befehle überleben attach/detach/Phasenauftritt und sind nicht an `applyCd` gebunden.
+      Vor `O.add` merkt `_crumbleFlag`, wer auf dem Stück steht (halber Körper, Beute 12 px) – main.js schiebt nach add alle heraus;
+      `_crumbleEject` setzt vom alten Platz per reachNearest um (Spieler −loss, nie tödlich; Verbündete, Begleiter, Gegner schadlos;
+      Beute notfalls freeSpot). Rolle/Sprung: Ziel im Stück → Ziel umgesetzt (`enemySystem.abilities`). Gegner meiden gewarnte Stücke
+      (`_crumbleAvoid`), feste Gegner: nie gewählt, Erzeugung ≥ 180 + r vom Rand. `dangerAt` kennt gewarnte Stücke (Verbündete, Bot).
+      Zähler `bossKit.crStats` (Test/Bot). Nichts gespeichert.
+    - **Zeichnung (Maler):** `sc.crumble[i]` (Float32-Punkte, Innenlinie, Risse mit kumulierten Längen, Bruchkante, Funken, Narben) beim
+      Raumaufbau; Bodenbild je Stück in `bakeGround` ausgeschnitten. `sc.crumbleDraw(ctx, i, st, t, dur, time)`: 1 Warnung, 2 Fall (0,45 s),
+      3 Kante; „Weniger Effekte“ ohne Zittern/Puls/Kippen/Pfeil/Teilchen. Farben `G.roomPainter.crumbleLook` (kühl, nie warm wie Gegner-Warnungen).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

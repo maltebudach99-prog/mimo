@@ -334,6 +334,7 @@
   });
 
   const abilities = new G.AbilitySystem({ player, combat, enemySystem, world, skillTree, data: G.abilityData });
+  enemySystem.abilities = abilities; // bröckelnde Kanten (T4 A4): Rolle/Sprung mit Ziel auf einem brechenden Stück landet daneben
   abilities.onMessage = (text) => combat.showText(player.x, player.y - player.radius - 14, text, 'info');
   const ultimatePortrait = new G.UltimatePortrait({ settings, camera, enemySystem });
   abilities.onCast = (id) => {
@@ -756,11 +757,14 @@
       else waveHud.showBanner(title, zoneName, '#b48cff');
       talentFx.onWaveStart(); // „1× pro Welle“-Talente gelten je Ebene
       tails.reset();
+      if (plan.crumble) G.bossKit.crumbleStart(enemySystem, plan.crumble, plan.crumbleApart); // bröckelnde Kanten (T4 A4, Ebenen 91–99)
+      else G.bossKit.crumbleReset(); // alte Raum-Szene nicht festhalten
     },
     onFloorOvertime() {
       combat.showText(player.x, player.y - player.radius - 24, G.t('tower.overtime'), 'crit');
     },
     onFloorComplete(floor) {
+      G.bossKit.crumbleStop(); // Ebene geschafft: Zerfall endet sofort
       talentFx.onWaveEnd();
       summons.healAll(G.summonData.allies.waveClearHeal);
       const oldBest = bestFloorOf(player.classId); // vor clearFloor (Ebene 100 setzt den Bestwert)
@@ -777,6 +781,7 @@
       }
     },
     onFloorDefeat() {
+      G.bossKit.crumbleStop();
       towerEnd('death');
     },
   });

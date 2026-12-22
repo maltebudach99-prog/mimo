@@ -2202,6 +2202,13 @@ es zu MIMO passt“ → nur den Aufbau übernehmen; Bilder, Farben, Texte und Ra
   Schloss in der Mitte, Bossbild rechts, „Geschafft“ in Grün), rechts gestapelte Felder (oben Boss + Bedingungen + Belohnung, darunter
   Versuche), unten rechts die Knöpfe. Gestaltung (Rahmen, Farben, Schrift, Symbole, Bossbilder) aus MIMO, nichts nachzeichnen.
   Vor dem Bau einen Entwurf als Bild zeigen und auf das OK des Nutzers warten.
+- **Entwurf vom Nutzer/ChatGPT (22.12.2026):** `Ausgaben/turm-t4/entwurf-turm-menue-chatgpt.webp` = Vorlage für Aufbau und Stimmung.
+  Beim Bau berichtigen: echte Bereichsnamen aus `tower.zone.*` (die Namen ab Zeile 3 sind erfunden) · keine erfundenen Belohnungen
+  (Mengen, Kristalle, Flammen, Truhe); Feld erst mit T5 aus echten Daten, vorher weglassen · Währung Glüglü und Turmsiegel ·
+  Zustände „Geschafft“, „Offen“, „Gesperrt“ (Auswahl = nur der violette Rahmen, auch geschaffte Bereiche sind wählbar) · Schloss-Hinweis
+  „Besiege erst den Boss davor“ · je Bereich die eigene Silhouette statt zehnmal derselben · Bossbilder aus `bossVisuals.js`
+  (Pyrkarun ohne Orange am Körper, Merduun petrol) · Ebenen-Kacheln zeigen geschafft/offen, Boss-Ebene mit Krone, Mini-Boss markiert ·
+  beste Ebene und Zeit bis zum nächsten Versuch fehlen im Bild · Schrift und Rahmen wie in den übrigen MIMO-Menüs, Zierrat sparsam.
 - **Links:** 10 große Bereichszeilen (Name, „Ebene 1–10“, Bossbild rechts in der Zeile). Zustände: geschafft (grüner Haken + Text),
   aktuell/ausgewählt (violetter Fokus), noch nicht erreicht (Schloss, Boss nur als dunkle Silhouette, Name verdeckt).
 - **Rechts:** Bossname + großes Bild, Ebenen des Bereichs (10 kleine Kacheln), beste Ebene, Belohnungen (Inhalt erst mit T5),
@@ -2231,3 +2238,201 @@ es zu MIMO passt“ → nur den Aufbau übernehmen; Bilder, Farben, Texte und Ra
   (12,30 ms). Der Bericht vergleicht nur mit dem schnellsten A3-Lauf; Median A3 13,17 ms → bis ca. 7 % langsamer möglich, bei wechselnder
   Last nicht entscheidbar. Vor Beginn von T4 B bei ruhigem Rechner im Wechsel messen: je 5 Läufe b45fb3d / 84d1883, Mediane vergleichen.
 - Spieltest Nutzer 22.12.2026: **Skorvash passt** (Werte und Aussehen bleiben).
+- Spieltest Nutzer 22.12.2026: **Ylvara passt** (Werte bleiben, keine Nachbesserung).
+- Spieltest Nutzer 22.12.2026: **Vrenn „sehr gut“** → **T4 A komplett abgenommen** (3 Bosse, 3 Mini-Bosse, 3 Eliten, Todesritter im Turm).
+
+## Prompt Etappe T4 Teil A4 – Saal der Risse: bröckelnde Kanten (Ebenen 91–99)
+
+```
+Antworte auf Deutsch. Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/turm.md 6e den Absatz „B10 gefährlicher … Ebenen 91–99“,
+in docs/patch-0.6-plan.md „T3 Nachbesserung gebaut – Entscheidungen“ (B10-Zerfall) und in docs/technik.md Abschnitt 3 „B3 Gelände-Befehle“.
+Gezielt: js/systems/bossKit.js (terrain, crumble, reachFill), js/data/towerRooms.js (Räume B10), js/systems/obstacles.js, js/systems/tower.js.
+
+Nutzer (22.12.2026): Skorvash, Ylvara und Vrenn im Spieltest abgenommen, T4 A ist fertig. Die offenen Spieltest-Vorschläge aus A3 werden
+nicht umgesetzt. Jetzt sein Wunsch aus dem T3-Spieltest: Der Saal der Risse soll gefährlicher werden, der Boden bricht langsam weg.
+
+0. Vorweg – Zeitmessung A3 klären (falls noch nicht geschehen; vorher fragen, ob der Rechner frei ist): im Wechsel je 5 Läufe b45fb3d und
+   84d1883, gleicher Test, CPU-Last je Lauf notieren, alle Werte und beide Mediane melden. A3 > 3 % langsamer: Ursache suchen, Vorschlag
+   machen. Die 12-ms-Grenze nicht anheben. Punkt 1 darf vorher beginnen, wenn der Rechner nicht frei ist.
+1. Bröckelnde Kanten auf den Ebenen 91–99 (nicht 100) nach turm.md 6e: Stücke nur am Raumrand (≤ 180 px tief, 200–360 px lang), feste Liste
+   je Raum als Daten (`crumble`), nie ≤ 300 px an Tür/Spawner/Truhe, nie an Engstellen. Steigerung 91 → 99: 1 → 6 Stücke, Warnung
+   3,0 → nie unter 2,4 s, ab 97 zwei gleichzeitig (≥ 400 px auseinander), Auswurf 4 → 7 % Leben, nie tödlich, ein Wert ohne Extra-Strafe.
+   Vorhandenen Befehl `crumble` nutzen und aus dem Boss-Zusammenhang heraus nutzbar machen, kein zweites System. Zeitplan als Daten, so
+   dass Vorgrath (T4 E) ihn später mitbenutzt.
+2. Zeitplan prüfen, BEVOR die Werte feststehen: Wie lange dauern die Ebenen 91–99 wirklich (Bot C und E)? Mit „Start nach 15 s, dann alle
+   12 s“ sähe man bei kurzen Ebenen kaum ein Stück fallen. Zeiten so wählen, dass auf 91 das eine Stück und auf 99 mindestens 4 von 6
+   Stücken im normalen Kampf fallen. Abweichung vom Plan begründen.
+3. Randfälle, je mit Test: Spieler steht/rollt/springt auf dem Stück; Begleiter und Diener werden mitversetzt (ohne Schaden); Gegner meiden
+   Warnstücke und werden sonst versetzt, sterben nicht (kein Gratis-Loot); feste Gegner stehen nie auf einem Stück; Beute und Glüglü auf dem
+   Stück rutschen auf erreichbaren Boden, legendäre und MIMO-Items gehen nie verloren; kein Stück unter dem Ausgang; Mini-Boss auf Ebene 95.
+   Ebene geschafft → Zerfall stoppt sofort. Zustand wird nicht gespeichert.
+4. Fairness als Test: Fluchtweg gegen 95 px/s, alle Stücke weg → Kern zusammenhängend (r 12), Gänge ≥ 180 px, jeder Punkt erreichbar;
+   Warnung hebt sich klar vom dunklen Boden und den Riss-Farben ab und ist nicht mit Gegner-Warnflächen verwechselbar.
+5. Optik (art-director vorab + Bilder): Risse wachsen in der Warnzeit, das Stück zittert, kippt weg und fällt in den Abgrund, danach klare
+   Bruchkante. Vorgebacken, Einstellung für reduzierte Effekte beachten. Kein Ton-Zwang (Musik/Dröhnen kommt in 0.7).
+6. Bot: 91–99 mit/ohne Zerfall, 6 Klassen, Profile C und E: Stücke gefallen, Auswürfe, Anteil am Schaden, Tode. Ziel: spürbar, aber nie
+   Hauptursache der Tode.
+7. Teststand: erzeugen-profil-c.ps1 für -Ebene 90 und 96 nutzbar (Rast davor), nur Platz 1 mit Sicherung. Am Ende Platz 1 auf 90 stellen,
+   wenn die Testversion zu ist.
+8. Bilder nach Ausgaben/turm-t4/: zerfall-bildfolge (Warnung → Fall → Kante), zerfall-ebene-91-und-99 (16:9 + 1:1). Selbst ansehen.
+
+Tests: enemies, tower, obstacles, worlds, polish, game, loot (falls vorhanden), i18n, patchnotes. Speicherformat bleibt 21.
+Patchnotes (Neu): bröckelnder Boden im Saal der Risse, ohne Zahlen – wortgleich CHANGELOG.md + patchnotes.js.
+
+Nicht in A4: Vorgrath und Ebene 100 (T4 E), Bosse B2/B6/B7 (T4 B), Turm-Menü (nach allen Bossen), Loot (T5), Figuren-Optik (0.7).
+
+Team:
+- Hauptsitzung (Projektleitung): Zerfalls-Zeitplan, Befehl crumble außerhalb der Bosse, Messung, Commit.
+- daten-designer: crumble-Listen der B10-Räume.
+- art-director: Optik vorab + Bilder; Muss beheben.
+- boss-designer: prüft, ob es bedrohlich wirkt und fair bleibt (nur Vorschläge).
+- balance-analyst: Punkt 2 und 6, Fluchtwege.
+- code-pruefer: jede Code-Änderung (kein Neubacken im Kampf, keine Allokation/kein DOM im Loop).
+- speicher-waechter: bestätigt Format 21 und dass keine Beute verloren geht.
+- redakteur: Patchnotes, Texte (G.t, Deutsch).
+- tester: betroffene Seiten über run-tests.ps1 -Only.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: nur „MIMO 0.6 Test“ (--profil), nur Platz 1 mit Sicherung, Platz 2 und 3 nicht anfassen. Kein Release, kein Tag.
+Abschluss: Tests grün → Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T4 Teil A4: Bröckelnde Kanten im Saal der Risse",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest, dann T4 B = Merduun, Isvaldra, Morbarg). Bericht: Fall → erwartet →
+Ergebnis, Zeitplan, Bot-Werte, Messwerte aus Punkt 0, Bildpfade, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+## Bildvorlagen für T4 B (Nutzer/ChatGPT, nur Vorlage, Steckbriefe bleiben verbindlich)
+- **Merduun (22.12.2026):** `Ausgaben/turm-t4/vorlage-merduun-chatgpt.webp`. Übernehmen: S-förmiger Schuppenleib, 9 Schlangensträhnen als
+  Fächer, Schwimmhäute, Gischtkamm (P2) → große Brandung (P3); Phasen klar an der Form unterscheidbar.
+  Anpassen: Draufsicht (Gesicht im Bild schräg; Blickrichtung über Kopfform, Augenlicht und Arme zeigen) · echter Boden der Wasserkuppel ist
+  petrol, nicht dunkelblau wie im Bild → Kontur/heller Rand dort prüfen · Gischt klar von Gefahrenwasser und Warnflächen trennen ·
+  P3 Doppelköpfe wirklich doppelt oder weglassen · Leib folgt dem Kopf in Gliedern (wie Vrenn, nur Zeichnung).
+- **Isvaldra, stehend (22.12.2026):** `Ausgaben/turm-t4/vorlage-isvaldra-stehend-chatgpt.webp`. NICHT als Spielfigur bauen: Ansicht von vorn,
+  Kleid fällt nach vorn statt als Schleppe nach hinten. Gut für Stimmung, Farben, Kontrast zum Boden, Krone, Eisplatten und Thronform
+  (auch als Vorlage für ein Bossbild im Turm-Menü). Draufsicht-Fassung folgt.
+- **Isvaldra, Draufsicht = VORLAGE (22.12.2026):** `Ausgaben/turm-t4/vorlage-isvaldra-chatgpt.webp`. Übernehmen: Zapfenkrone als Stern,
+  Schleppe nach hinten (P1 schmal, P2 Fächer aus Eisplatten), P3 Thron als Halbkreis, Lanze rechts, Brustkristall zeigt nach vorn.
+  Anpassen: Schleppe P1 etwas breiter auslaufend und weich nachschwingend · Reifrisse am Boden nur schwache Deko (nicht mit Eisspur/
+  Warnflächen verwechselbar) · Thronzacken dunkler als `eisblock-*`/Eisberge, damit klar ist, was Boss und was Hindernis ist ·
+  Trefferfläche P3 passt zur sichtbaren Form.
+- **Morbarg = VORLAGE (22.12.2026):** `Ausgaben/turm-t4/vorlage-morbarg-chatgpt.webp`. Übernehmen: riesiger getupfter Hut, Krallen an den
+  Seiten, Pilzfinger, Augen unter dem Hutrand, P2 Risse mit Austrieben, P3 aufgeplatzter Hut mit Lamellen. Anpassen: Boden im Spiel ist
+  grünlich (Kontur `#c8d8b8` dort prüfen) · Austriebe auf dem Hut deutlich kleiner/matter als angreifbare Ableger am Boden (keine
+  Reife-Uhr am Hut) · schwebende Sporen P3 nur Deko, blasser als echte Giftwolken · Lamellen leuchten nur im Schadensfenster.
+
+## Prompt Etappe T4 Teil B1 – Merduun (Wasser) + Isvaldra (Eis)  [erst schicken, wenn A4 abgenommen ist]
+
+T4 B ist geteilt, damit eine Sitzung nicht zu groß wird: **B1** = Merduun + Isvaldra (teilen sich Sichtlinie und Debuff-Pegel) ·
+**B2** = Morbarg + Eliten + Mini-Bosse der Bereiche Flutsaal, Frosthalle und Sporenkeller.
+
+```
+Antworte auf Deutsch. Lies docs/uebergabe.md (nur den obersten Abschnitt), in docs/patch-0.6-plan.md „Bildvorlagen für T4 B“, in
+docs/turm.md 6e (Boss-Regeln) und 6b (Boss-Leben Ebene 20/60), in docs/turm-bosse-ideen.md „Gemeinsame Regeln“, „Steckbrief B2 Merduun“,
+„Steckbrief B6 Isvaldra“, „Neue Bausteine“ (N8, N9, N11) und „Freigabe Nutzer (20.12.2026)“. Gezielt: js/data/bosses.js, js/systems/bossKit.js,
+js/entities/bossVisuals.js, js/data/towerRooms.js (Arenen wasserkuppel, frostthron), js/data/tower.js. Sieh dir die Vorlagen
+Ausgaben/turm-t4/vorlage-merduun-chatgpt.webp und vorlage-isvaldra-chatgpt.webp an.
+
+Nutzer: T4 A ist abgenommen. Die Bilder sind Vorlagen für Form und Stimmung (KI-Bilder: nie ins Spiel oder Repository, alles per Canvas
+zeichnen). Bei Widerspruch gelten Steckbrief, art-direction.md und die Notizen unter „Bildvorlagen für T4 B“.
+
+1. Neue Bausteine, je EINMAL und datengetrieben im Boss-Baukasten (Doku technik.md Abschnitt 3):
+   N8 Sichtlinie/Windschatten (Linie oder Welle endet an Hindernissen, sicherer Schatten wird in der Warnung hell gezeigt).
+   N9 Debuff-Pegel (steigt/sinkt, Höchstwert, sichtbare Anzeige an der Figur bzw. im HUD, nie Betäubung, endet mit Boss/Ebene/Tod).
+   N11 Gelände-Zeitplan: den Zeitplan aus A4 (Zerfall) mitbenutzen, kein zweites System.
+2. Merduun, die Gezeitengorgone (Ebene 20, wasserkuppel) GENAU nach Steckbrief: Gezeiten ab P2, Blick-Fels, alle Manöver, Kombos, Muster
+   Springflut, Phasen 100/65/30. „Gischtnebel“ (Kann) weglassen. Leib als Glieder hinter dem Kopf (Technik von Vrenn). Blickrichtung
+   muss in P1–P3 eindeutig sein. Flut/Ebbe: Spieler, Begleiter und Beute werden schadlos auf freien Boden gesetzt.
+3. Isvaldra, die Reifwitwe (Ebene 60, frostthron) GENAU nach Steckbrief: Kälte ab P2 mit Wärmekreisen, alle Manöver, Kombos, Muster
+   Blizzard, Phasen 100/60/25, in P3 fest am Thron. Block → 6 Splitterlinien. Thron und Eisblöcke klar unterscheidbar.
+   Es sind immer mindestens 2 Wärmekreise nutzbar und erreichbar.
+4. Werte (balance-analyst) mit den Lehren aus T4 A: Ziel Bot Profil C Median 60–100 s, alle Phasen erreicht, der BOSS ist die Hauptgefahr
+   (Begleiter über `adds`/`bossSkip`), Schadensfenster lohnen sich, kein Manöver > 40 % der Tode, Krieger und Magier gesondert prüfen.
+   Wirkung von Kälte/Versteinerung auf die langsamste Klasse nachrechnen.
+5. Fairness als Test: jede Warnung ≥ 1 s, Fluchtwege mit den Steckbrief-Tempi (Kälte 133 px/s) und gegen 95 px/s bzw. begründete
+   Ausnahme, Rastertest Springflut und Blizzard, Erreichbarkeit in jedem Zustand (Flut, Ebbe, Fels, Eiswuchs), Obergrenzen Warnungen/Zonen.
+6. Optik: art-director beschreibt vorab, wie die Vorlage auf den echten Boden kommt, und prüft die Bilder. Pflicht: Merduun auf petrolem Boden
+   und Isvaldra auf Eisboden heben sich ab (Graustufenprobe), Gischt und Reif sind nicht mit Gefahrenflächen verwechselbar.
+   boss-designer prüft „wild genug“ und fair.
+7. boss-designer schreibt Vorschläge für eigene Eliten (ohne Eigennamen) und Mini-Bosse (mit Namen + Namenssuche) für Flutsaal, Frosthalle
+   und Sporenkeller nach den Elite-Regeln E1–E5, keine Boss-Signatur vorwegnehmen. NUR Vorschläge, Bau in B2 nach Freigabe des Nutzers.
+8. Leistung je Arena in Phase 3 gegen den Stand vor diesem Teil, im Wechsel gemessen (je 5 Läufe, Mediane, alle Werte zeigen). Vorher
+   fragen, ob der Rechner frei ist (League/Riot/Opera zu; Discord darf offen bleiben).
+9. Teststand: erzeugen-profil-c.ps1 -Ebene 19 und 59 prüfen; am Ende Platz 1 auf 19 stellen, wenn die Testversion zu ist.
+10. Bilder nach Ausgaben/turm-t4/: merduun-phasen, merduun-gezeiten (Flut/Ebbe), merduun-springflut, isvaldra-phasen, isvaldra-blizzard,
+    dazu je ein Vergleich Vorlage ↔ Spielbild. Selbst ansehen.
+
+Tests: enemies, tower, obstacles, worlds, polish, game, i18n, patchnotes. Speicherformat bleibt 21 (speicher-waechter bestätigt).
+Patchnotes (Neu): Merduun und Isvaldra, ohne Zahlenwerte – wortgleich CHANGELOG.md + patchnotes.js.
+
+Nicht in B1: Morbarg, Eliten/Mini-Bosse (B2), übrige Bosse, Turm-Menü (nach allen Bossen), Loot/Unikate/Titel (T5/T6), Kurve (T7).
+
+Team:
+- Hauptsitzung (Projektleitung): Bausteine N8/N9, Boss-Logik, Messung, Commit.
+- daten-designer: Manöver, Kombos, Phasen, Muster beider Bosse.
+- art-director: Punkt 6; Muss beheben.
+- boss-designer: Prüfung + Punkt 7 (nur Vorschläge).
+- balance-analyst: Punkt 4, Fluchtwege, Bot-Auswertung.
+- code-pruefer: jede Code-Änderung (Pool, keine Allokation/kein DOM im Loop, kein Neubacken im Kampf).
+- speicher-waechter: bestätigt Format 21.
+- redakteur: Ruftexte (G.t, Deutsch), Patchnotes.
+- tester: -Only enemies,tower,obstacles,worlds,polish,game,i18n,patchnotes.
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: nur „MIMO 0.6 Test“ (--profil), nur Platz 1 mit Sicherung, Platz 2 und 3 nicht anfassen. Kein Release, kein Tag.
+Abschluss: Tests grün → Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T4 Teil B1: Merduun und Isvaldra",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: Spieltest, dann T4 B2). Bericht: Fall → erwartet → Ergebnis, Bausteine mit
+Daten-Schnittstelle, Boss-Werte, Bot- und Messwerte, Bildpfade, Vorschläge Eliten/Mini-Bosse, alles anders Gebaute.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```
+
+## Bildvorlagen für T4 C, D und E (Nutzer/ChatGPT, 22.12.2026; nur Vorlage, Steckbriefe bleiben verbindlich)
+Alle in `Ausgaben/turm-t4/`, echte Draufsicht, Phasen an der Form unterscheidbar. KI-Bilder nie ins Spiel oder Repository.
+- **Umbrakhal (T4 C):** `vorlage-umbrakhal-chatgpt.webp`. Drei Köpfe, Rückenplatten → Stacheln → Schattenrauch. Anpassen: P1 zu dunkel für
+  den dunklen Thronsaal → durchgehende mondblaue Außenkontur, Augen immer sichtbar (auch bei Dunkelheit 0,75) · 3 Scheinbilder laut
+  Steckbrief als kleine einköpfige Hunde (60 %), nicht als Flammengeister · Rauch in P3 verdeckt keine Warnflächen.
+- **Solvarael (T4 C):** `vorlage-solvarael-chatgpt.webp`. Sechs Flügel → Federkokon → vier graue, zerrissene Flügel. Anpassen: echter Boden der
+  Sonnenempore ist hell, im Bild dunkel → dunkle Kontur und Schatten kräftig, Graustufenprobe · P2 Kokon ohne Schwert, ganz geschlossen
+  (= unverwundbar) · Flügel sind Optik, Trefferfläche bleibt r 60 · abgefallenes Flügelpaar nur kurz als Deko.
+- **Ferrumgor (T4 D):** `vorlage-ferrumgor-chatgpt.webp`. Kastenrumpf, Stachelfaust + Kolbenarm, Arme fallen ab, Kern frei mit Dampf. Anpassen:
+  abgetrennte Arme klar als Hindernis erkennbar · Dampf als Deko blass, Dampfstoß als echte Warnfläche getrennt · Kern leuchtet voll nur im
+  Schadensfenster.
+- **Vorgrath (T4 E):** `vorlage-vorgrath-chatgpt.webp`. Kristall-/Rauchflügel, geteilter gehörnter Kopf, Riss wächst, P4 doppelte Flügel.
+  Anpassen: aktive Seite muss zusätzlich zur Farbe an der Form erkennbar sein (Flügel ausgebreitet/angelegt) · Ring auch in P3 zeigen (im
+  Bild fehlt er) · Klone als ganze blasse Gestalten statt nur Köpfe · Seitenlage (Kaltseite links aus Sicht des Bosses) einmal festlegen.
+
+## Nutzerwunsch Menü-Optik (22.12.2026) – entschieden: Turm-Menü als Probe in 0.6, Rest in 0.7
+Vorlagen (Nutzer/ChatGPT, nur Vorlage, nie ins Spiel oder Repository): `Ausgaben/menue-optik/vorlage-alle-menues-chatgpt.webp` (18 Menüs)
+und `Ausgaben/menue-optik/vorlage-talente-chatgpt.webp` (Talentmenü mit Menüleiste links).
+- **Übernehmen:** dunkles Nachtblau, violett leuchtender Rahmen mit abgeschrägten Ecken, Kristalle/Ranken nur in den Ecken, Überschrift mit
+  Symbol und Zierlinie, Knopfform mit Spitzen links/rechts, einheitliche Symbole statt Emojis, Menüleiste links zum direkten Wechseln.
+- **Anpassen:** nur Optik und Navigation, Inhalte kommen aus dem Spiel. Erfundenes nicht bauen (z. B. Ausrüstungssets, Rückkauf, Meisterschaft
+  Kampf/Überleben/Sammeln, erfundene Quests und Werte). In der Leiste nur vorhandene Menüs; „Neues Spiel/Laden/Beenden“ gehört auf Titel und
+  Pause. Zustand (ausgewählt, gesperrt, gewählt) nie nur über Violett zeigen: Violett ist auch Episch und der Fokus. Zierschrift nur für
+  Überschriften, Fließtext gut lesbar ab 12 px; Schriftlizenz für Steam prüfen. Verzierung ohne Leistungskosten, Talent-Detailfeld bleibt.
+  Controller, schmale Bildschirme und G.t bleiben. Stilblatt 11.5 und 17 (heute Gold) vor dem Bau ändern.
+- **Empfehlung Berater:** Turm-Menü (0.6, nach allen Bossen) als erstes Menü im neuen Stil = Probe; übrige Menüs in 0.7, Visual-Overhaul Teil 2.
+  Dort Reihenfolge: gemeinsamer Rahmen/Knöpfe/Leiste → Talente → Inventar/Shop/Crafting → Rest → Titel. Je Schritt Bild und Nutzer-OK.
+- **Begleiter-Menü (Nachtrag 22.12.2026):** `Ausgaben/menue-optik/vorlage-begleiter-menue-chatgpt.webp`. Namen, Rollen und Werte stimmen mit
+  `companions.js` überein. Übernehmen: Karten mit Bild oben, Werte mit Symbolen, Glüglü-Stand und X oben rechts, aktiver Begleiter mit Schild
+  „Aktiv“. Anpassen: gleich breite Karten · statt Seitenansicht die neue Draufsicht-Zeichnung groß zeigen (eine Zeichnung für Menü und Spiel) ·
+  Karte des Drachen grün statt orange · gesperrte Begleiter mit Schloss und Freischalt-Bedingung fehlen im Bild. Gleicher Zeitpunkt wie Menüs.
+- **Begleiter-Figuren:** `Ausgaben/0.7-figuren/konzept-begleiter-draufsicht-chatgpt.webp`, Regeln in `docs/figuren-optik-0.7.md`.
+- **Entscheidung Nutzer (22.12.2026): „Ja, so machen“.** Turm-Menü (nach allen Bossen, vor T5) wird das erste Menü im neuen Stil; Rahmen, Knöpfe
+  und Symbole dabei so bauen, dass 0.7 sie für alle Menüs weiterverwendet. Das ersetzt im Abschnitt „Nutzerwunsch Turm-Menü“ die Vorgabe
+  „Schrift und Rahmen wie in den übrigen MIMO-Menüs“; Aufbau und übrige Berichtigungen dort gelten weiter. Vor dem Bau Entwurf als Bild + OK.
+  Alle anderen Menüs (mit Menüleiste links) und die Begleiter-Figuren kommen in 0.7. In 0.6 bleiben sie unverändert.
+- **Übersicht Fassung 2 (Nutzer/ChatGPT, 22.12.2026):** `Ausgaben/menue-optik/vorlage-alle-menues-2-chatgpt.webp` (17 Menüs im Querformat) =
+  neue Hauptvorlage für Stil und Aufteilung, ersetzt Fassung 1. Gut: Querformat, zwei-/dreispaltiger Aufbau, Säulen mit Flammen in der Pause,
+  Crafting dreispaltig, Prestige mit Boni rechts. Inhalte aus dem Spiel statt aus dem Bild:
+  Ausrüstung = 6 Plätze (Waffe, Helm, Rüstung, Schuhe, Amulett, Ring), keine Sets, kein Schild/Handschuhe; „Charakter“, „Ausrüstung“, „Inventar“
+  bleiben EIN Menü · Shop = Kisten mit offenen Chancen und Glücksbonus, keine Tränke/Eier/Prestige-Kerne, kein Rückkauf · Crafting-Reiter =
+  Rezepte, Verbessern, Materialien · Quests = Reiter Quests, Herausforderungen, Erfolge, Profil & Titel, Statistik, Rangliste; täglich/
+  wöchentlich statt Geschichte · Meisterschaft = je Klasse mit Marken-Laden · Turm-Bosse gehören ins Turm-Menü, kein eigenes Boss-Menü ·
+  Klassen: 6 (Waldläufer, nicht Jäger) · Titel: vorhandene Szene mit der eigenen Figur bleibt, neuer Stil für Logo, Knöpfe und Rahmen ·
+  Pilzfigur im Shop: siehe nächster Punkt.
+- **Entscheidung Nutzer (22.12.2026): Pilzfigur wird Händler im Glüglü-Shop** (Bau in 0.7 mit dem Shop-Menü). Vorlage: Shop in beiden
+  Übersichten (violetter Hut, blaues leuchtendes Gesicht, Theke). Vorschlag Berater: nur im Shop-Menü, per Code gezeichnet, reine Optik ohne
+  neue Shop-Funktion und ohne Speicherbezug; kurze Reaktion beim Öffnen einer Kiste (je Seltenheit), bei reduzierten Effekten ruhig; darf
+  Chancen, Preise und Knöpfe nie verdecken, auf schmalen Bildschirmen klein oder weg. Muss sich klar von Pilzgegnern und Morbarg (Turm B7)
+  unterscheiden: freundlich, rund, blau/violett statt giftgrün. Name noch offen.
