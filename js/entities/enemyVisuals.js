@@ -1757,7 +1757,7 @@
       ctx.beginPath();
       ctx.ellipse(-r * 0.15, 0, r * 1.0, r * 0.66, 0, 0, TAU);
       ctx.fill();
-      contour(ctx, v.dark, null, 2);
+      contour(ctx, v.dark, v.rim, 2);
       ctx.strokeStyle = hexAlpha('#000000', 0.3); // Rückenlinie
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(-r * 1.0, 0); ctx.lineTo(r * 0.5, 0); ctx.stroke();
@@ -1770,18 +1770,18 @@
         ctx.lineTo(r * 1.25, s * r * 1.0);
         ctx.moveTo(r * 0.62, s * r * 1.08);
         ctx.lineTo(r * 0.9, s * r * 1.38);
-        ctx.strokeStyle = v.dark; ctx.lineWidth = 6; ctx.stroke();
-        ctx.strokeStyle = v.antler; ctx.lineWidth = 3.5; ctx.stroke();
-        ctx.strokeStyle = v.antlerEdge; ctx.lineWidth = 1; ctx.stroke();
-        circle(ctx, r * 0.35, s * r * 1.4, 3, v.bud, v.dark, 1.2);
-        circle(ctx, r * 1.25, s * r * 1.0, 3, v.bud, v.dark, 1.2);
-        circle(ctx, r * 0.9, s * r * 1.38, 2.5, v.bud, v.dark, 1.2);
+        ctx.strokeStyle = v.dark; ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = v.antler; ctx.lineWidth = 5; ctx.stroke();
+        ctx.strokeStyle = v.antlerEdge; ctx.lineWidth = 1.2; ctx.stroke();
+        circle(ctx, r * 0.35, s * r * 1.4, 4, v.bud, v.dark, 1.2);
+        circle(ctx, r * 1.25, s * r * 1.0, 4, v.bud, v.dark, 1.2);
+        circle(ctx, r * 0.9, s * r * 1.38, 3.5, v.bud, v.dark, 1.2);
       }
       ctx.fillStyle = v.body; // Kopf
       ctx.beginPath();
       ctx.ellipse(r * 0.95, 0, r * 0.38, r * 0.28, 0, 0, TAU);
       ctx.fill();
-      contour(ctx, v.dark, null, 1.5);
+      contour(ctx, v.dark, v.rim, 1.5);
       circle(ctx, r * 1.3, 0, r * 0.08, v.dark); // Nase
       eyes(ctx, r * 1.05, r * 0.16, Math.max(1.5, r * 0.07), v.eyes);
     },
@@ -1789,6 +1789,7 @@
   function drawSteinHirte(ctx, r, t, v) { layered(ctx, L_STAG, r, t, v, false); }
 
   // Polwächter: Stahlritter mit Hufeisen-Schultern; Brustpol zeigt den nächsten Wechsel (Plus gelb „+“, Minus weißblau „−“)
+  const POLE_PLUS = '#fff6a0', POLE_MINUS = '#9fd4ff'; // warmweiß / blauweiß – klar getrennt vom goldenen Elite-Ring
   const L_POLE = {
     motion(ctx, r, t) { ctx.scale(1, 1 + Math.sin(t * 2.4) * 0.025); },
     body(ctx, r, v) {
@@ -1800,15 +1801,16 @@
         ctx.strokeStyle = v.dark; ctx.lineWidth = 8; ctx.stroke();
         ctx.strokeStyle = v.edge; ctx.lineWidth = 5; ctx.stroke();
         const ex = -r * 0.05 + r * 0.36, ey = s * r * 0.78;
-        circle(ctx, ex, ey, 2.5, s > 0 ? '#ffe85a' : '#dfe8ff', v.dark, 1);
-        circle(ctx, ex - r * 0.72, ey, 2.5, s > 0 ? '#dfe8ff' : '#ffe85a', v.dark, 1);
+        circle(ctx, ex, ey, 2.5, s > 0 ? POLE_PLUS : POLE_MINUS, v.dark, 1);
+        circle(ctx, ex - r * 0.72, ey, 2.5, s > 0 ? POLE_MINUS : POLE_PLUS, v.dark, 1);
       }
       circle(ctx, -r * 0.15, 0, r * 0.42, v.helm, v.dark, 2.5); // Helm
       line(ctx, -r * 0.15, -r * 0.3, -r * 0.15, r * 0.3, v.edge, 1.5);
-      const plus = v.pole !== 'minus', c = plus ? '#ffe85a' : '#dfe8ff';
-      circle(ctx, r * 0.45, 0, r * 0.26, v.dark, c, 2);
-      line(ctx, r * 0.45 - r * 0.14, 0, r * 0.45 + r * 0.14, 0, c, 2.5);
-      if (plus) line(ctx, r * 0.45, -r * 0.14, r * 0.45, r * 0.14, c, 2.5);
+      const plus = v.pole !== 'minus', c = plus ? POLE_PLUS : POLE_MINUS, pr = r * 0.32, q = pr * 0.55;
+      circle(ctx, r * 0.45, 0, pr + 3, hexAlpha(c, 0.3)); // Schein
+      circle(ctx, r * 0.45, 0, pr, v.dark, c, 2.5);
+      line(ctx, r * 0.45 - q, 0, r * 0.45 + q, 0, c, 2.5);
+      if (plus) line(ctx, r * 0.45, -q, r * 0.45, q, c, 2.5);
       eyes(ctx, r * 0.05, r * 0.14, Math.max(1.5, r * 0.06), v.eyes);
     },
   };
@@ -1850,14 +1852,14 @@
   }
 
   // Erschöpft (Turm-Elite E2, art-director): Bodenring, eingesunken + entsättigt (in draw), Plakette mit Doppelpfeil nach unten
-  function drawTired(ctx, x, y, r) {
-    const px = x, py = y - r - 16;
-    circle(ctx, px, py, 8.5, '#14161e', '#ffd23f', 1.5);
-    ctx.strokeStyle = '#d8dff0';
-    ctx.lineWidth = 1.6;
+  function drawTired(ctx, x, y, r) { // seitlich oben – Name und Lebensbalken liegen darüber und verdecken sie nicht
+    const px = x + r + 12, py = y - r * 0.6;
+    circle(ctx, px, py, 9.5, '#14161e', '#ffd23f', 1.5);
+    ctx.strokeStyle = '#e8eefc';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(px - 3.5, py - 4); ctx.lineTo(px, py - 0.5); ctx.lineTo(px + 3.5, py - 4);
-    ctx.moveTo(px - 3.5, py + 0.5); ctx.lineTo(px, py + 4); ctx.lineTo(px + 3.5, py + 0.5);
+    ctx.moveTo(px - 4, py - 4.5); ctx.lineTo(px, py - 0.5); ctx.lineTo(px + 4, py - 4.5);
+    ctx.moveTo(px - 4, py + 0.5); ctx.lineTo(px, py + 4.5); ctx.lineTo(px + 4, py + 0.5);
     ctx.stroke();
   }
 
@@ -2232,7 +2234,7 @@
     kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)
 
     const tired = e.tiredTime > 0; // Turm-Elite erschöpft (E2)
-    if (tired) circle(ctx, x, y, r + 5, null, hexAlpha('#d8dff0', 0.35), 2);
+    if (tired) circle(ctx, x, y, r + 5, null, hexAlpha('#e8eefc', 0.5 + 0.2 * Math.sin(e.animTime * 3.8)), 3); // atmet (≈ 0,6 Hz)
     if (v.aura) {
       const pulse = 0.5 + 0.5 * Math.sin(e.animTime * 4);
       circle(ctx, x, y, r * (1.35 + 0.1 * pulse), hexAlpha(v.aura, 0.18 + 0.1 * pulse));
@@ -2242,8 +2244,8 @@
       const color = def.category === 'elite' ? '#ffd23f' : '#ff7a3a';
       circle(ctx, x, y, r + 10, hexAlpha(color, 0.08 + 0.06 * Math.sin(e.animTime * 5)));
       ctx.setLineDash(DASH_ELITE);
-      ctx.lineDashOffset = -e.animTime * 20;
-      circle(ctx, x, y, r + 7, null, color, 2);
+      ctx.lineDashOffset = tired ? 0 : -e.animTime * 20; // erschöpft: Ring steht still und ist gedimmt („Ring aus“)
+      circle(ctx, x, y, r + 7, null, tired ? hexAlpha(color, 0.4) : color, 2);
       ctx.setLineDash(DASH_NONE);
       ctx.lineDashOffset = 0;
     }

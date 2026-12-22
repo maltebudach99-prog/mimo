@@ -58,6 +58,7 @@
           const ray = G.BossKit.rayLength;
           const a0 = Math.atan2(p.y - y, p.x - x);
           const side = Math.random() < 0.5 ? -1 : 1;
+          let prevW = null; // voriger Streifen (Knick ohne doppelte Füllung, bossKit.renderWarn)
           PTS[0] = x; PTS[1] = y;
           for (let k = 0; k < Math.min(MAXS, m.segs); k++) {
             const ang = a0 + side * (k % 2 === 0 ? 1 : -1) * m.bend * DEG;
@@ -65,7 +66,7 @@
             const blocked = len < m.segLen - 1;
             if (len < 20) break;
             const w = kit.warn(G.BossKit.W_RECT, x, y, m.windup);
-            if (w) { w.ang = ang; w.len = len + (blocked ? 0 : e.radius * 0.5); w.hw = m.width / 2; w.tag = TAG; }
+            if (w) { w.ang = ang; w.len = len + (blocked ? 0 : e.radius * 0.5); w.hw = m.width / 2; w.tag = TAG; w.after = prevW; prevW = w; }
             x += Math.cos(ang) * len; y += Math.sin(ang) * len;
             LEN[n] = len; n++;
             PTS[2 * n] = x; PTS[2 * n + 1] = y;

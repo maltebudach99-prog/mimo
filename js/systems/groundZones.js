@@ -14,6 +14,7 @@
   const SPIN = 1;  // N6 (T3 Teil 3): Linie dreht sich um ihren Anfang (Drehstrahl)
   const BOOM = 2;  // N6: Klinge fliegt die Bahn hin und zurück (Bumerang)
   const DEG = Math.PI / 180;
+  const GROW_DASH = [6, 6], NO_DASH = []; // Endgröße wachsender Zonen in der Warnung (keine Allokation je Bild)
 
   class GroundZones {
     constructor(sys) {
@@ -470,8 +471,18 @@
         if (z.time >= z.warn) continue;
         const progress = z.time / z.warn;
         if (z.trigger > 0) kit.warnCircle(ctx, z.x, z.y, z.mineR + 4, progress, time, dense); // scharf-Warnung (klein)
-        else if (z.shape === CIRCLE) kit.warnCircle(ctx, z.x, z.y, z.r, progress, time, dense);
-        else {
+        else if (z.shape === CIRCLE) {
+          kit.warnCircle(ctx, z.x, z.y, z.r, progress, time, dense);
+          if (z.growTo > z.r0) { // wachsend (Dornenfeld T4 A3, B7): Endgröße schon in der Warnung als dünner gestrichelter Außenring
+            ctx.setLineDash(GROW_DASH);
+            ctx.strokeStyle = 'rgba(255, 241, 224, 0.7)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(z.x, z.y, z.growTo, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash(NO_DASH);
+          }
+        } else {
           const dx = z.x2 - z.x;
           const dy = z.y2 - z.y;
           kit.warnRect(ctx, z.x, z.y, Math.atan2(dy, dx), Math.sqrt(dx * dx + dy * dy), z.r, progress, time, dense);

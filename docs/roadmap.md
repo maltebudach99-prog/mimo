@@ -136,6 +136,7 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
 
 ### 0.7 – Visual-Overhaul & Steam-Integration & Shopseite
 - **Visual-Overhaul Teil 1** (aus 0.6 verschoben, 10.12.2026): Spielfiguren, Gegner, Effekte
+  – eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers (22.12.2026), Magier zuerst: `docs/figuren-optik-0.7.md`
 - **Visual-Overhaul Teil 2**: Menüs, HUD, Welten – Steckbriefe der 7 Welten in `docs/welten-optik-0.7.md` (Vorlage des Nutzers,
   an Stilblatt angepasst, 13.12.2026)
 - **Bosse der Hauptwelten überarbeiten** (Wunsch Nutzer 17.12.2026, „Alle Bosse“): nach den Boss-Regeln in `docs/turm.md` 6e, mit den

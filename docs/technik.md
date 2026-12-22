@@ -262,6 +262,9 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
       **Vrenn** (B4, Spulenquadrat; `bossVrenn.js`): Glieder `def.links`/`linkGap` (nur Zeichnung, Treffer am Kopf), Art `eel`
       (S-Kurve aus `segs` Strecken mit Rechteck-Warnungen, endet an Spule/Wand ohne Betäubung; `swap` = Kopftausch, erst wenn die
       Strecke steht). **Ylvara** (B3, Geröllhalde): nur Bausteine; ihre Keimlinge verschwinden mit ihr (Standard-Aufräumen der Diener).
+    - **Zeichnung:** Rechteck-Warnungen einer Kette setzen `w.after` (vorige Warnung) → `renderWarn` spart deren Fläche per `clip('evenodd')`
+      aus (kein doppelt gefüllter Knick). Wachsende Bodenzonen (`grow`) zeigen die Endgröße in der Warnung als gestrichelten Außenring.
+      Erschöpfte Eliten: Plakette seitlich oben, atmender Bodenring, Elite-Ring gedimmt und still. Mini-Fenster-Ring kühlweiß (nie violett).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

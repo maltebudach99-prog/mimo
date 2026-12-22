@@ -2217,3 +2217,13 @@ es zu MIMO passt“ → nur den Aufbau übernehmen; Bilder, Farben, Texte und Ra
   - T7: Rangliste zeigt die Start-Ebene bzw. wertet volle Aufstiege getrennt.
   - Beim Bau: turm.md, `tower.rules`, Patchnotes und Tests anpassen.
 - Controller/Tastatur, schmale Bildschirme und G.t wie in 6h. Keine Platzhalter-Knöpfe.
+
+## T4 A3 gebaut (Commit noch offen, 22.12.2026) – Befund Berater
+- Bilder geprüft: Ylvara und Vrenn sehr gut erkennbar, Eliten unterscheidbar (Geweih, Korb, Plus/Minus). Skorvash Phase 1 dunkel auf
+  dunklem Boden, liest sich eher als Skorpion als Salamander → im Spieltest ansehen, noch nichts ändern.
+- worlds 2/42 rot nur bei Zeitmessung unter Last (League, Discord, Opera offen; alter Stand unter gleicher Last ebenso) → erst Programme
+  schließen, worlds wiederholen, dann Commit.
+- **Beobachten:** Eliten machen beim Bot nur 0–6 % des Schadens und Mini-Boss-Ebenen dauern 11–28 s → evtl. zu harmlos/zu kurz, Phase 2
+  kaum zu sehen (gleiches Bild wie Pyrkarun vor ×6). Entscheidung nach Spieltest Skorvash (4), Ylvara (24), Vrenn (34).
+- Vorschläge boss-designer (Dornen 9 s, Pollen 0,12, Vrenn P2 wilder, weniger Ruß) erst nach Spieltest. Ylvara ohne eigene Raum-Idee: bleibt.
+- T7: chainMage 38 % (Waldläufer), flameWisp 52 % (Nekromant), siren 49 % (Geistfüchsin) einzeln prüfen.

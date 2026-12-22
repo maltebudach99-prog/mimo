@@ -690,7 +690,7 @@
   const NO_DASH = [];
 
   // ---------- Mini-Bosse T4 A3 (art-director): dunkle Kontur + heller Rand, keine orangen Körper; Phase 2 sichtbar anders ----------
-  const MINI_DASH = [8, 6];
+  const MINI_DASH = [10, 5];
   // gemeinsamer Rahmen: Schatten, Mini-Boss-Ring (orange gestrichelt wie enemyVisuals), Fenster-Ring, Betäubungs-Sterne
   function miniFrame(ctx, e, x, y, r, rim) {
     const bk = e.bk, t = e.animTime, z = bk ? bk.z : 0;
@@ -701,13 +701,14 @@
     if (!(bk && bk.burrow)) {
       ctx.setLineDash(MINI_DASH);
       ctx.lineDashOffset = -t * 20;
-      ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2.5; // Mini-Ring kräftiger als der goldene Elite-Ring (2 px)
       ctx.beginPath(); ctx.arc(x, y, r + 10, 0, TAU); ctx.stroke();
       ctx.setLineDash(NO_DASH); ctx.lineDashOffset = 0;
     }
-    if (bk && bk.winT > 0) { // offenes Fenster (Schaden × mult): Ring schrumpft mit der Restzeit
-      ctx.strokeStyle = rim; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
-      ctx.beginPath(); ctx.arc(x, y, r * 1.55, -Math.PI / 2, -Math.PI / 2 + TAU * (bk.winT / Math.max(0.1, bk.winMax))); ctx.stroke();
+    if (bk && bk.winT > 0) { // offenes Fenster (Schaden × mult): kühlweißer Bogen schrumpft mit der Restzeit (nicht violett = nie „Episch“)
+      ctx.beginPath(); ctx.arc(x, y, r * 1.55, -Math.PI / 2, -Math.PI / 2 + TAU * (bk.winT / Math.max(0.1, bk.winMax)));
+      ctx.strokeStyle = '#0a0c18'; ctx.lineWidth = 5.5; ctx.globalAlpha = 0.7; ctx.stroke();
+      ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.95; ctx.stroke();
       ctx.globalAlpha = 1;
     }
   }
@@ -753,12 +754,12 @@
     // Beine (4, gegengleich)
     for (let i = 0; i < 4; i++) {
       const fx = (i < 2 ? 0.45 : -0.45) * SR, sy = i % 2 ? 1 : -1, sw = (i === 0 || i === 3 ? wig : -wig) * 0.18 * SR;
-      ctx.beginPath(); ctx.moveTo(fx, sy * 0.3 * SR); ctx.lineTo(fx + sw, sy * 0.72 * SR); ctx.lineTo(fx + sw + 0.14 * SR, sy * 0.8 * SR);
-      ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke();
-      ctx.lineWidth = 4; ctx.strokeStyle = skin; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx, sy * 0.4 * SR); ctx.lineTo(fx + sw, sy * 0.92 * SR); ctx.lineTo(fx + sw + 0.16 * SR, sy * 1.02 * SR);
+      ctx.lineWidth = 8; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = skin; ctx.stroke();
     }
-    // Rumpf
-    ctx.beginPath(); ellipse(ctx, 0, 0, 0.95 * SR, 0.45 * SR);
+    // Rumpf (breit: deutlich massiger als der Brandhüter)
+    ctx.beginPath(); ellipse(ctx, 0, 0, 0.95 * SR, 0.62 * SR);
     ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
     ctx.fillStyle = skin; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
@@ -779,7 +780,7 @@
       ctx.stroke();
     }
     // Kopf (breit, flach) mit Augen
-    ctx.beginPath(); ellipse(ctx, 1.0 * SR, 0, 0.36 * SR, 0.3 * SR);
+    ctx.beginPath(); ellipse(ctx, 1.0 * SR, 0, 0.4 * SR, 0.4 * SR);
     ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
     ctx.fillStyle = skin; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
@@ -851,20 +852,21 @@
   // Vrenn: Aal – Kopf mit Barteln, 7 Glieder (0,9 → 0,45 r) aus e.bk.lx/ly, gelbe Streifen mit hellem Kern, Funken;
   // P2 zweiter Kopf am Schwanz (Kopftausch tauscht, welcher führt)
   const VNR = 30;
-  function eelHead(ctx, x, y, ang, v, s, t, hot) {
+  function eelHead(ctx, x, y, ang, v, s, t, hot, tail) { // tail: zweiter Kopf am Schwanz (Phase 2) – heller Rand
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
-    ctx.strokeStyle = v.spark; ctx.lineWidth = 1.5; ctx.beginPath(); // Barteln
+    ctx.strokeStyle = v.spark; ctx.lineWidth = 2.5; ctx.beginPath(); // Barteln
     for (let k = -1; k <= 1; k += 2) { ctx.moveTo(0.8 * VNR, k * 0.2 * VNR); ctx.quadraticCurveTo(1.15 * VNR, k * (0.35 + 0.08 * Math.sin(t * 5)) * VNR, 1.3 * VNR, k * 0.5 * VNR); }
     ctx.stroke();
     ctx.beginPath(); ellipse(ctx, 0.1 * VNR, 0, 0.95 * VNR, 0.72 * VNR);
     ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
     ctx.fillStyle = v.body; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.lineWidth = tail ? 3 : 2; ctx.strokeStyle = tail ? v.stripeCore : v.rim; ctx.stroke();
     ctx.fillStyle = v.belly; ctx.beginPath(); ellipse(ctx, 0.2 * VNR, 0, 0.55 * VNR, 0.3 * VNR); ctx.fill();
     ctx.strokeStyle = v.stripe; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-0.7 * VNR, 0); ctx.lineTo(0.3 * VNR, 0); ctx.stroke();
     ctx.strokeStyle = v.stripeCore; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = hot ? '#ffffff' : v.eyes;
-    ctx.beginPath(); ctx.arc(0.6 * VNR, -0.32 * VNR, 3.2, 0, TAU); ctx.arc(0.6 * VNR, 0.32 * VNR, 3.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = hot || tail ? '#ffffff' : v.eyes;
+    const er = tail ? 4 / s : 3.2;
+    ctx.beginPath(); ctx.arc(0.6 * VNR, -0.32 * VNR, er, 0, TAU); ctx.arc(0.6 * VNR, 0.32 * VNR, er, 0, TAU); ctx.fill();
     ctx.restore();
   }
   function drawVrenn(ctx, e, x, y) {
@@ -882,7 +884,7 @@
       if (i === n - 1 && p2) { // zweiter Kopf am Schwanz (blickt nach hinten)
         const px = i > 0 ? (bk && bk.lx ? bk.lx[i - 1] - e.x + x : x) : x, py = i > 0 ? (bk && bk.lx ? bk.ly[i - 1] - e.y + y : y) : y;
         tailAng = Math.atan2(ly - py, lx - px);
-        eelHead(ctx, lx, ly, tailAng, v, 0.75, t, hot);
+        eelHead(ctx, lx, ly, tailAng, v, 0.9, t, hot, true);
         continue;
       }
       ctx.beginPath(); ctx.arc(lx, ly, rr, 0, TAU);

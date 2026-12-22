@@ -433,7 +433,7 @@
         const w = this.warns[i];
         if (w.on) continue;
         w.on = true; w.shape = shape; w.style = style || S_NORMAL; w.x = x; w.y = y;
-        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.lw = 0; w.t = 0; w.dur = dur; w.tag = 0;
+        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.lw = 0; w.t = 0; w.dur = dur; w.tag = 0; w.after = null;
         this.nWarn++;
         return w;
       }
@@ -774,7 +774,20 @@
             }
             break;
           case W_RECT:
-            kit.warnRect(ctx, w.x, w.y, w.ang, w.len, w.hw, k, time, dense);
+            if (w.after && w.after.on) { // Kette aus Streifen (Vrenn-Aalsturm): Fläche des vorigen Streifens aussparen → keine doppelte Füllung im Knick
+              const a = w.after, c = Math.cos(a.ang), s = Math.sin(a.ang);
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(w.x - w.len - w.hw - 50, w.y - w.len - w.hw - 50, (w.len + w.hw + 50) * 2, (w.len + w.hw + 50) * 2);
+              ctx.moveTo(a.x - s * a.hw, a.y + c * a.hw);
+              ctx.lineTo(a.x + c * a.len - s * a.hw, a.y + s * a.len + c * a.hw);
+              ctx.lineTo(a.x + c * a.len + s * a.hw, a.y + s * a.len - c * a.hw);
+              ctx.lineTo(a.x + s * a.hw, a.y - c * a.hw);
+              ctx.closePath();
+              ctx.clip('evenodd');
+              kit.warnRect(ctx, w.x, w.y, w.ang, w.len, w.hw, k, time, dense);
+              ctx.restore();
+            } else kit.warnRect(ctx, w.x, w.y, w.ang, w.len, w.hw, k, time, dense);
             break;
           case W_RING:
             this._renderRing(ctx, w, k, time, dense);

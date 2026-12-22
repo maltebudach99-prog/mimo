@@ -590,7 +590,7 @@
       ],
       spawn: { minWave: 1, threat: 12, weight: 2 },
       rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
-      visual: { shape: 'steinHirte', body: '#4a4030', dark: '#12140e', antler: '#8a7a56', antlerEdge: '#c0b48a', bud: '#a8c860', eyes: '#e8f0a0',
+      visual: { shape: 'steinHirte', body: '#2a2418', dark: '#12140e', antler: '#d4c694', antlerEdge: '#f4ecc8', bud: '#a8c860', eyes: '#e8f0a0',
         rim: '#c0b48a', accent: '#a8c860', warn: '#ff823c' },
     },
     // Wurzelsamen (Hindernis der Keimsaat): steckt fest, platzt nach lifetime s zur Fessel (burst, Warnung 1 s), zerstörbar
@@ -613,7 +613,7 @@
       visual: { shape: 'sprout', body: '#5a4a30', accent: '#8ab84a', eyes: '#e8f0a0', rim: '#c0b48a', small: true },
     },
     polWaechter: (() => {
-      const LOOK = { shape: 'polWaechter', body: '#3a4a6a', dark: '#0a0c18', edge: '#8fa0c8', helm: '#1b2244', rim: '#8fa0c8', eyes: '#fff0a8',
+      const LOOK = { shape: 'polWaechter', body: '#1c2440', dark: '#0a0c18', edge: '#a8b8e0', helm: '#0e1228', rim: '#8fa0c8', eyes: '#fff0a8',
         accent: '#ffe85a', warn: '#ff823c' };
       return {
         get name() { return G.t('enemy.polWaechter'); }, category: 'elite', tower: 'B4', role: 'melee', elite: ELITE,
