@@ -1429,6 +1429,8 @@
         rockTop: '#7ca0c0', rockSide: '#3e5a74', rockEdge: '#a4c8e4',
         slabTop: '#7498b8', slabSide: '#3a566f', slabEdge: '#98bcd8',
         anvil: '#7498b8', anvilEdge: '#98bcd8', outline: '#040a14', shadow: '#02060e',
+        // Eisberge (T3 Nachbesserung 22.12.): heller als Eisblöcke (Oberseite Y ≈ 186), Fuß dunkler als der Boden, Glanz fast weiß (nie reinweiß)
+        bergTop: '#94b8d8', bergSide: '#42638a', bergEdge: '#c4e0f4', bergFoot: '#1b3550', bergGlint: '#e6f4ff', bergSnow: '#eaf6ff', bergWater: '#9fd4ff',
       },
       edge: { mass: '#0a1220', massEdge: '#22364e', boulder: '#2a405a', boulderEdge: '#44607e', jag: 36, inset: 6 },
       deco: {
@@ -1461,20 +1463,21 @@
       enter: { f: [160, 110], d: 1.3, v: 0.22 },
     },
     rooms: [
-      // 1) Eisfläche (cover): vier kleinere Eisblöcke (4a nach Bot-Probe: 75 %, Verdeckung war bis 8 s), zwei Säulen, große freie Fläche.
+      // 1) Eisfläche (cover): drei große Eisberge (Halbmesser ≈ 90–115, alle ≥ 420 px von der Wand; T3-Sichtprobe: Verdeckung ≤ 5,1 s), ein kleiner Eisblock, zwei Säulen, große freie Fläche.
+      //    Engster Durchgang: Säule ↔ Berg ≈ 315 px, Berge untereinander weiter. Start [0,0]: nächster Berg ≈ 500 px entfernt.
       {
         id: 'eisflaeche', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
         shafts: [[-500, -100, 60], [500, 200, 55], [0, -500, 65]],
         runes: [[-700, 60], [700, -60], [0, -250], [0, 260]],
         obstacles: [
-          { id: 'eisblock-1', kind: 'ice', shape: 'poly', x: -620, y: -280, smooth: 0,
-            points: [[-45, -60], [19, -67], [60, -34], [66, 26], [26, 64], [-41, 59], [-67, 8]] },
-          { id: 'eisblock-2', kind: 'ice', shape: 'poly', x: 620, y: 280, smooth: 0,
-            points: [[-64, -22], [-30, -64], [23, -60], [64, -22], [56, 38], [8, 66], [-45, 45]] },
+          { id: 'eisberg-1', kind: 'iceberg', shape: 'poly', x: -640, y: -250, smooth: 0,
+            points: [[109, -4], [101, 70], [52, 82], [-9, 97], [-47, 90], [-108, 50], [-99, 4], [-86, -60], [-66, -104], [10, -101], [49, -95], [102, -48]] },
+          { id: 'eisberg-2', kind: 'iceberg', shape: 'poly', x: 640, y: 250, smooth: 0,
+            points: [[111, -4], [78, 55], [57, 90], [-11, 125], [-48, 92], [-101, 47], [-114, 4], [-85, -61], [-63, -101], [10, -100], [51, -96], [94, -43]] },
+          { id: 'eisberg-3', kind: 'iceberg', shape: 'poly', x: 420, y: -290, smooth: 0,
+            points: [[103, -4], [68, 48], [45, 73], [-9, 88], [-40, 73], [-91, 41], [-82, 3], [-70, -50], [-48, -78], [9, -84], [47, -87], [81, -37]] },
           { id: 'eisblock-3', kind: 'ice', shape: 'poly', x: -300, y: 330, smooth: 0,
             points: [[-60, -37], [0, -67], [56, -30], [64, 34], [-4, 64], [-56, 30]] },
-          { id: 'eisblock-4', kind: 'ice', shape: 'poly', x: 350, y: -330, smooth: 0,
-            points: [[-34, -64], [26, -67], [64, -26], [66, 23], [30, 64], [-26, 60], [-64, 26], [-67, -22]] },
           { id: 'saeule-1', kind: 'pillar', shape: 'circle', x: 0, y: -430, r: 46 },
           { id: 'saeule-2', kind: 'pillar', shape: 'circle', x: 200, y: 430, r: 46 },
         ],
@@ -1497,8 +1500,9 @@
         ],
         mood: { tint: 'rgba(40, 70, 130, 0.08)', vignette: 0.66 },
       },
-      // 2) Säulenhalle (cover): zwei Säulenreihen (y ±380, Abstand 400) und zwei Eisblöcke zwischen den Reihen.
-      //    Engster Durchgang: Eisblock ↔ Säule ≈ 227 px.
+      // 2) Säulenhalle (cover): zwei Säulenreihen (y ±380, Abstand 400) und je Seite zwei Eisberge (±420 und ±820, y 0) zwischen den Reihen
+      //    (Halbbreite ≈ 85, Halbhöhe ≈ 96, ≥ 296 px von der Wand), dazwischen eine Sichtgasse von 220 px.
+      //    Engster Durchgang: Eisberg ↔ Eisberg ≈ 220 px (Säulenreihen unverändert, Säule ↔ Säule 308 px).
       {
         id: 'saeulenhalle', purpose: 'cover', w: 2400, h: 1600, start: [0, 0],
         shafts: [[-600, 0, 60], [500, -300, 55], [300, 400, 65]],
@@ -1512,10 +1516,14 @@
           { id: 'saeule-6', kind: 'pillar', shape: 'circle', x: -200, y: 380, r: 46 },
           { id: 'saeule-7', kind: 'pillar', shape: 'circle', x: 200, y: 380, r: 46 },
           { id: 'saeule-8', kind: 'pillar', shape: 'circle', x: 600, y: 380, r: 46 },
-          { id: 'eisblock-1', kind: 'ice', shape: 'poly', x: -650, y: 0, smooth: 0,
-            points: [[-85, -30], [-40, -85], [30, -80], [85, -30], [75, 50], [10, 88], [-60, 60]] },
-          { id: 'eisblock-2', kind: 'ice', shape: 'poly', x: 650, y: 0, smooth: 0,
-            points: [[-80, -50], [0, -90], [75, -40], [85, 45], [-5, 85], [-75, 40]] },
+          { id: 'eisberg-1a', kind: 'iceberg', shape: 'poly', x: -420, y: 0, smooth: 0,
+            points: [[84, -4], [63, 75], [38, 103], [-5, 88], [-29, 87], [-66, 48], [-90, 4], [-67, -81], [-30, -81], [6, -91], [28, -85], [62, -45]] },
+          { id: 'eisberg-1b', kind: 'iceberg', shape: 'poly', x: -820, y: 0, smooth: 0,
+            points: [[-84, -4], [-63, 75], [-38, 103], [5, 88], [29, 87], [66, 48], [90, 4], [67, -81], [30, -81], [-6, -91], [-28, -85], [-62, -45]] },
+          { id: 'eisberg-2a', kind: 'iceberg', shape: 'poly', x: 420, y: 0, smooth: 0,
+            points: [[87, -2], [67, 81], [29, 81], [-6, 91], [-31, 90], [-77, 56], [-80, 2], [-54, -67], [-36, -99], [5, -83], [27, -79], [72, -52]] },
+          { id: 'eisberg-2b', kind: 'iceberg', shape: 'poly', x: 820, y: 0, smooth: 0,
+            points: [[-87, -2], [-67, 81], [-29, 81], [6, 91], [31, 90], [77, 56], [80, 2], [54, -67], [36, -99], [-5, -83], [-27, -79], [-72, -52]] },
         ],
         props: [
           { id: 'setz-wehe-nw', kind: 'snowDrift', x: -1000, y: -640, rot: 10, s: 1 },
@@ -1525,8 +1533,8 @@
           { id: 'setz-waffe-sued', kind: 'frozenWeapon', x: -300, y: 690, rot: 100, s: 1 },
           { id: 'setz-waffe-nord', kind: 'frozenWeapon', x: 300, y: -690, rot: 280, s: 1 },
           { id: 'setz-ketten-sued', kind: 'chains', x: 0, y: 690, rot: 90, s: 1 },
-          { id: 'setz-klinge-ost', kind: 'blade', x: 1000, y: 0, rot: 330, s: 1 },
-          { id: 'setz-splitter-mitte-west', kind: 'iceShards', x: -1000, y: 0, rot: 150, s: 1 },
+          { id: 'setz-klinge-ost', kind: 'blade', x: 1000, y: 560, rot: 330, s: 1 },
+          { id: 'setz-splitter-mitte-west', kind: 'iceShards', x: -1000, y: -560, rot: 150, s: 1 },
         ],
         lights: [
           { id: 'licht-saeule-nw', x: -600, y: -380, r: 180, alpha: 0.14 },
@@ -1535,27 +1543,22 @@
         ],
         mood: { tint: 'rgba(40, 70, 130, 0.08)', vignette: 0.68 },
       },
-      // 3) Thronvorhof (choke): zwei versetzte Eisblock-Riegel (y ±350), Lücken 240–260 px, dazu zwei Säulen in der Mittelzone.
-      //    Engster Durchgang: Lücken im Riegel ≥ 240 px (mit Block-Halbmesser 110 gerechnet), Säule ↔ Block ≈ 194 px.
+      // 3) Thronvorhof (choke): vier Eisberge (y ±355, ≥ 355 px von der Wand): Nord-Tor aus zwei
+      //    Bergen (±200, Halbbreite ≈ 70) mit 250 px Lücke, Süd-Flügel an den Seiten (±640, Halbbreite ≈ 120), dazu zwei Säulen.
+      //    Engster Durchgang: Säule ↔ Süd-Berg ≈ 244 px, Lücke im Nord-Tor 250 px (T3-Sichtprobe: Verdeckung ≤ 4,1 s).
       {
         id: 'thronvorhof', purpose: 'choke', w: 2400, h: 1600, start: [0, 0],
         shafts: [[-600, 0, 60], [600, 100, 55], [0, -500, 65]],
         runes: [[0, -200], [0, 200], [-300, 0], [300, 0]],
         obstacles: [
-          { id: 'eisblock-n1', kind: 'ice', shape: 'poly', x: -700, y: -350, smooth: 0,
-            points: [[-60, -80], [25, -90], [80, -45], [88, 35], [35, 85], [-55, 78], [-90, 10]] },
-          { id: 'eisblock-n2', kind: 'ice', shape: 'poly', x: -240, y: -350, smooth: 0,
-            points: [[-45, -85], [35, -90], [85, -35], [88, 30], [40, 85], [-35, 80], [-85, 35], [-90, -30]] },
-          { id: 'eisblock-n3', kind: 'ice', shape: 'poly', x: 240, y: -350, smooth: 0,
-            points: [[-85, -30], [-40, -85], [30, -80], [85, -30], [75, 50], [10, 88], [-60, 60]] },
-          { id: 'eisblock-n4', kind: 'ice', shape: 'poly', x: 700, y: -350, smooth: 0,
-            points: [[-80, -50], [0, -90], [75, -40], [85, 45], [-5, 85], [-75, 40]] },
-          { id: 'eisblock-s1', kind: 'ice', shape: 'poly', x: -460, y: 350, smooth: 0,
-            points: [[-80, -50], [0, -90], [75, -40], [85, 45], [-5, 85], [-75, 40]] },
-          { id: 'eisblock-s2', kind: 'ice', shape: 'poly', x: 0, y: 350, smooth: 0,
-            points: [[-60, -80], [25, -90], [80, -45], [88, 35], [35, 85], [-55, 78], [-90, 10]] },
-          { id: 'eisblock-s3', kind: 'ice', shape: 'poly', x: 460, y: 350, smooth: 0,
-            points: [[-45, -85], [35, -90], [85, -35], [88, 30], [40, 85], [-35, 80], [-85, 35], [-90, -30]] },
+          { id: 'eisberg-n1a', kind: 'iceberg', shape: 'poly', x: -200, y: -355, smooth: 0,
+            points: [[75, -2], [43, 62], [23, 77], [-5, 90], [-22, 77], [-53, 44], [-74, 2], [-44, -65], [-26, -85], [5, -82], [22, -77], [54, -45]] },
+          { id: 'eisberg-n2a', kind: 'iceberg', shape: 'poly', x: 200, y: -355, smooth: 0,
+            points: [[-75, -1], [-41, 73], [-21, 86], [4, 89], [22, 90], [58, 57], [56, 1], [39, -69], [22, -87], [-5, -90], [-22, -90], [-48, -48]] },
+          { id: 'eisberg-s1', kind: 'iceberg', shape: 'poly', x: -640, y: 355, smooth: 0,
+            points: [[119, 0], [80, 61], [44, 76], [-9, 70], [-36, 63], [-86, 36], [-130, 0], [-83, -63], [-38, -65], [8, -67], [38, -67], [88, -37]] },
+          { id: 'eisberg-s2', kind: 'iceberg', shape: 'poly', x: 640, y: 355, smooth: 0,
+            points: [[124, 1], [80, 63], [36, 64], [-9, 65], [-42, 72], [-116, 47], [-111, -1], [-69, -54], [-41, -73], [10, -68], [39, -66], [107, -44]] },
           { id: 'saeule-w', kind: 'pillar', shape: 'circle', x: -700, y: 0, r: 46 },
           { id: 'saeule-o', kind: 'pillar', shape: 'circle', x: 700, y: 0, r: 46 },
         ],

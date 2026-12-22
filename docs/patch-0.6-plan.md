@@ -1889,3 +1889,62 @@ Ergebnis, Ursache der hängenden Gegner, Gegnerliste mit Werten, Bot- und Leistu
 
 Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
 ```
+
+## Spieltest T3 (Ebenen 1–100) – Nutzer, 22.12.2026
+- „Spieltest fertig“ → T3 abgenommen, mit drei Funden:
+  1. **Mauszeiger ab Ebene 71 nicht zu sehen** (B8 Licht hell). Ursache: `#game { cursor: crosshair }` (css/style.css:12) = dünnes
+     System-Fadenkreuz ohne Rand. → eigenes Zielkreuz (zweifarbig mit dunklem Rand) + Einstellung Farbe/Größe, ganzes Spiel.
+  2. **B6 Frost braucht „so etwas wie Eisberge“** – heute nur kleine Eisblöcke (×0,75). → große Eisberge als Hindernisse (nur Daten/Maler).
+  3. **B10 „Saal der Risse“ soll gefährlicher werden, z. B. Boss-Arena bricht langsam weg.** Steckbrief Vorgrath hat Bruch erst ab 50 %
+     + Rissregen (Ringe stürzen kurz ein). → Steckbrief um dauerhaftes Abbröckeln ergänzen; Ebenen 91–99 mit bröckelnden Kanten.
+     Braucht Baustein 3 (Gelände-Befehle + Warnung + Auswurf) aus T4 A → Bau in T4 E (Vorgrath) bzw. Ebenen 91–99 direkt nach T4 A.
+
+## Prompt Etappe T3 Nachbesserung – Zielkreuz, Eisberge, Vorgrath-Steckbrief
+
+```
+Lies docs/uebergabe.md (nur den obersten Abschnitt) und in docs/patch-0.6-plan.md „Spieltest T3 (Ebenen 1–100)“. Gezielt:
+css/style.css (#game cursor), Einstellungen (js/data/effects.js wie `flashes`, js/main.js), js/data/towerRooms.js (B6 frost), js/world/roomPainter.js (ice),
+docs/turm-bosse-ideen.md nur „Steckbrief B10 Vorgrath“.
+
+Nutzer (22.12.2026): Spieltest Ebenen 1–100 fertig, T3 abgenommen. Drei Funde – 1 und 2 jetzt bauen, 3 nur planen.
+
+1. Zielkreuz (ganzes Spiel, nicht nur Turm): Ab Ebene 71 (B8 hell) sieht man den Mauszeiger nicht. Ursache: `#game { cursor: crosshair }`
+   (System-Fadenkreuz, dünn, ohne Rand). Neu: eigenes Zielkreuz als CSS-Cursor (SVG/PNG als data-URL, Hotspot Mitte) – KEIN Zeichnen im
+   Canvas (Eingabeverzögerung, Game Loop unberührt). Immer zweifarbig: helle Farbe + dunkler Rand 1,5–2 px, damit es auf jedem Boden lesbar
+   ist. Einstellung „Zielkreuz“: Farbe (Weiß [Standard], Gelb, Cyan, Grün, Magenta – keine Warnfarbe Rot/Orange) und Größe (Normal/Groß).
+   Nur bei Ereignissen setzen (Einstellung ändern, Start), Menüs behalten ihren Zeiger. Texte über G.t (de.js). Speichern im
+   Einstellungs-Slice; fehlender Wert = Standard (speicher-waechter: Format 21 bleibt oder Migration). art-director: Form + Farben prüfen
+   auf allen Böden (Hauptwelten + B1–B10). Bild: Zielkreuz je Farbe auf B5 (dunkel), B6, B8 (hell), Vulkan – 1:1-Ausschnitte.
+2. Eisberge B6 frost (Ebenen 51–60): Die Räume haben nur kleine Eisblöcke. Neu: 2–4 große Eisberge je Raum (Polygon, deutlich größer als
+   die Blöcke, facettiert mit heller Kante/Glanz nach Setzstück-Regel, dunklerer Fuß/Wasserlinie), fest (blockt Laufen + Geschosse) – nur
+   Daten + Maler, kein neues System. Regeln bleiben: Erreichbarkeit (auch r 12), Gänge ≥ 180 px, Verdeckung beobachten (Bot-Probe 6 Klassen
+   wie in T2: blockiert ≤ 1 s, längste Verdeckung ≤ 6 s), Bossarena-Andockpunkte für Isvaldra (T4 B) NICHT verschieben. Vorgebacken,
+   Leistung wie vorher. Bilder: B6-Kontaktbogen vorher/nachher.
+3. Nur planen, nicht bauen – B10 gefährlicher („Boss-Arena bricht langsam weg“): boss-designer ergänzt den Steckbrief Vorgrath um ein
+   dauerhaftes Abbröckeln (z. B. ab Phase 2 alle ~20 s bricht ein äußeres Randstück mit Warnung ≥ 2 s weg und bleibt Abgrund; Kern
+   bleibt immer; Fluchtweg/Flood-Fill auch im kleinsten Zustand; Auswurf), passend zu Bruch ab 50 % und Rissregen. Dazu Vorschlag für die
+   Ebenen 91–99: bröckelnde Kanten im Raum (wenige Stücke, Warnung, Obergrenze, nie Weg abschneiden), Steigerung 91 → 99. Beides nutzt
+   Baustein 3 (Gelände-Befehle) aus T4 A → in docs/turm.md 6e eintragen: Ebenen 91–99 direkt nach T4 A, Vorgrath in T4 E.
+   balance-analyst rechnet Fluchtwege. Nutzer entscheidet nach dem Bericht.
+
+Tests: controls, title (Zielkreuz), tower, obstacles, polish, game, i18n, patchnotes, save. Patchnotes: Zielkreuz (Neu bzw.
+Verbesserungen), Eisberge (Verbesserungen) – wortgleich CHANGELOG.md + patchnotes.js.
+
+Team:
+- Hauptsitzung: Zielkreuz + Einstellung, Commit.
+- daten-designer: Eisberge in towerRooms.js (B6).
+- art-director: Zielkreuz-Form/Farben, Eisberge, Bilder prüfen; Muss beheben.
+- boss-designer: Punkt 3 (nur Vorschlag).
+- balance-analyst: Fluchtwege Punkt 3, Verdeckung Eisberge.
+- code-pruefer: jede Code-Änderung (kein DOM im Loop).
+- speicher-waechter: Einstellungsfeld Zielkreuz.
+- redakteur: Texte (G.t, Deutsch), Patchnotes.
+- tester: -Only controls,title,tower,obstacles,polish,game,i18n,patchnotes,save (nur vorhandene Seiten).
+- Kein Agent ruft publish.ps1 auf.
+
+Sicherheit: nur „MIMO 0.6 Test“ (--profil), Platz 3 nicht überschreiben. Kein Release, kein Tag.
+Abschluss: Commit auf patch/0.6 mit publish.ps1 -Message "0.6 Etappe T3: Zielkreuz einstellbar, Eisberge in B6, Plan B10 gefährlicher",
+docs/uebergabe.md kurz aktualisieren (nächster Schritt: T4 Teil A). Bericht: Fall → erwartet → Ergebnis, Bildpfade, Vorschlag Punkt 3.
+
+Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren Patches passen (Mehrsprachigkeit, Controller, Desktop-Version). Nach jedem veröffentlichten Patch den Status in der Roadmap aktualisieren.
+```

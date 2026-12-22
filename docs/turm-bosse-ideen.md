@@ -497,7 +497,7 @@ Boden (110 px/s), Kern, Dampfstoß, Umbau-Warnung 1,4 s.
 **Fairness:** Kolben 76/295, Salve 61/218, Geschütz 36/180, Stampfer 256/408; Flood-Fill in jedem Zustand, Gänge ≥ 240.
 **Unikat:** „Getriebeherz“, Titel „Zahnradbrecher“. **Aufwand L.** N5, N8, Kolben-Zustandsplan als Daten, Teilziele.
 
-### Steckbrief B10 Zerrovax, der Chaosfürst (Zugewandte Seite, zerbrochene Arena P3/P4)
+### Steckbrief B10 Vorgrath (früher Zerrovax), der Chaosfürst (Zugewandte Seite, zerbrochene Arena P3/P4)
 Arena Kreis 2400 (ab P3 `frag-0`, `frag-1..6`, Stege 260, driftende Lücken ≤ 40 px/s, Spieler wird mitgenommen).
 **Aussehen (r 72):** längs geteilt: links Kaltseite Kobalt `#4d6bff`/`#a9c0ff` mit Kristallflügel, rechts Glutseite Magenta-Rose
 `#d63a8c`/`#5a1240` mit Rauchflügel, Naht `#14101e`, Blitzring r 90 in der Farbe der aktiven Seite. Kein Gold/Orange/Rot.
@@ -513,6 +513,23 @@ vom Rand 784 px in 4,1 s erreichbar.
 Splitter, Fragmentwurf · 25 % Verschmelzung, Rissregen.
 **Fairness:** alle Remix-Werte wie im Original, Riss-Linie 56/256, Fragmentwurf 186/332, Rissregen 316/560; Flood-Fill auch in Drift-Extremen.
 **Unikat:** MIMO-Unikat „Chaoskrone“, Titel „Chaosbezwinger“. **Aufwand L.**
+
+**Ergänzung 22.12.2026 – Randzerfall (Vorschlag boss-designer, Fluchtwege balance-analyst; Entscheidung Nutzer offen):**
+- Kern bleibt immer: Mitte r 420, 6 Stege, Anker je Keil r 560…900. Nur 12 Randstücke (je halber Keil, 30°) r 900 → Kante bröckeln
+  dauerhaft weg (bleiben Abgrund). In P2 (geschlossene Platte bis r 1170) liegt die Bruchnaht bei r 970 → überall Tiefe 200 px.
+- Takt: P1 keiner · P2 alle 20 s, max 4 · P3 alle 16 s, max 8 · P4 alle 14 s, ab dem 2. zwei gleichzeitig (≥ 90° auseinander), max 10
+  (≥ 66 % Fläche bleiben). Warnung **2,8 / 2,8 / 2,7 s** (balance-analyst: nötig verlangsamt (200 + 16) / 95 + 0,25 = 2,52 s; die
+  ersten Werte 2,5/2,3/2,2 s reichten nur unverlangsamt). Erste Warnung 6 s nach Phasenauftritt; erstes Stück ≥ 600 px vom Spieler,
+  3,0 s. Nie beide Hälften eines Keils vor P4, nie benachbart nacheinander, nie gezielt unter dem Spieler.
+- Warnbild: Bruchnaht r 900/970 ab P1 sichtbar; Stück als Ringsektor (dunkle Kontur, heller Innenrand, Rot-Magenta-Schleier), Knacken,
+  Krümel, 0,6 s Absinken; danach Abgrund mit kaltem Lichtrand. Riss-Linie (heilt) bleibt Kobalt.
+- Auswurf (nie tödlich): auf nächsten sicheren Punkt (≥ 70 px von der Kante), Schaden min(6 % – Hardcore 8 % – max. LP, LP − 1),
+  0,6 s unverwundbar, kein Treffer-Effekt (Dornen/Rache); zwei Auswürfe in 2 s = einmal Schaden. Begleiter mit; Gegner fallen (XP zählt),
+  Drops an den Kernrand.
+- Drift: Stücke hängen am Keil; Zerfall pausiert 4 s vor bis 3 s nach jeder Rissregen-Warnung; Fragmentwurf/Riss-Linie meiden Stücke in Warnung.
+- Test: „alle 12 Stücke weg“ per Flood-Fill (r 12) in den Drift-Extremen; Stege 260, Anker ≥ 346 px breit → Gänge ≥ 180 bleiben.
+- Offene Fragen: Auswurf nie tödlich? · erst Stufe 1 (max 10/12), Stufe 2 nach Spieltest? · Pause bei Rissregen/Phasenauftritt? ·
+  Gegner fallen mit, Drops gerettet? · HUD-Ring mit 12 Segmenten (Kann)?
 
 ### Übersicht aller 10 Bosse
 | # | Boss | Signatur | Phasen | Aufwand |

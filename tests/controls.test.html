@@ -683,6 +683,42 @@
       assert(!g.loop.paused, 'zu');
     });
 
+    await test('Zielkreuz (0.6): eigener zweifarbiger CSS-Cursor auf dem Spielfeld, Farbe/Größe einstellbar, keine Warnfarbe, fehlt → Standard', async () => {
+      const S = g.settings, C = G.effectData.crosshair, cv = doc.getElementById('game');
+      assert(S.get('crosshairColor') === 'white' && S.get('crosshairSize') === 'normal', 'Standard Weiß/Normal');
+      const cur = () => cv.style.cursor;
+      assert(cur().includes('data:image/svg+xml') && /20 20, crosshair$/.test(cur()), 'Cursor mit Hotspot Mitte: ' + cur().slice(-30));
+      const svgOf = () => decodeURIComponent(cur().split('svg+xml,')[1].split('")')[0]);
+      assert(svgOf().includes('stroke="' + C.edge + '"') && svgOf().includes('stroke="#ffffff"'), 'zweifarbig: dunkler Rand + Farbe');
+      for (const [k, hex] of Object.entries(C.colors)) { // keine Warnfarbe: Farbton nicht Rot/Orange (0–45° bzw. ≥ 345°), immer hell
+        const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, gg = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+        const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        let h = 0;
+        if (mx !== mn) h = mx === r ? (60 * ((gg - b) / (mx - mn)) + 360) % 360 : mx === gg ? 60 * ((b - r) / (mx - mn)) + 120 : 60 * ((r - gg) / (mx - mn)) + 240;
+        assert(mx === mn || (h > 45 && h < 345), k + ' ist Warnfarbe (' + Math.round(h) + '°)');
+        assert(0.2126 * r + 0.7152 * gg + 0.0722 * b > 0.35, k + ' zu dunkel');
+      }
+      g.saveMenu.toggleSettings();
+      await tick();
+      doc.querySelector('[data-setting="crosshairColor"] [data-value="cyan"]').click();
+      doc.querySelector('[data-setting="crosshairSize"] [data-value="large"]').click();
+      assert(S.get('crosshairColor') === 'cyan' && S.get('crosshairSize') === 'large', 'Chips wirken');
+      assert(svgOf().includes(C.colors.cyan) && /28 28, crosshair$/.test(cur()) && svgOf().includes('width="56"'), 'sofort angewandt (groß, Hotspot 28)');
+      assert(doc.querySelector('[data-setting="crosshairColor"] [data-value="cyan"]').classList.contains('active'), 'Chip markiert');
+      assert(S.set('crosshairColor', 'red') === false && S.set('crosshairSize', 'huge') === false, 'unbekannte Werte abgelehnt');
+      const menuCursor = getComputedStyle(doc.querySelector('[data-setting="crosshairSize"] [data-value="normal"]')).cursor;
+      assert(menuCursor === 'pointer', 'Menü behält seinen Zeiger: ' + menuCursor);
+      S.deserialize({ masterVolume: 0.5 }); // älterer Stand ohne Zielkreuz-Felder: Werte bleiben gültig
+      S.set('crosshairColor', 'white');
+      S.set('crosshairSize', 'normal');
+      const fresh = new G.SettingsSystem({ data: G.effectData });
+      fresh.deserialize({ masterVolume: 0.5, crosshairColor: 'orange' });
+      assert(fresh.get('crosshairColor') === 'white' && fresh.get('crosshairSize') === 'normal', 'fehlend/unbekannt → Standard');
+      assert(/20 20, crosshair$/.test(cur()), 'zurück auf Standard');
+      g.saveMenu.toggleSettings();
+      await tick();
+    });
+
     await test('Belegen: alle Aktionen benannt, neue Taste wirkt sofort, Tausch-Frage, Festes gesperrt, Entf leert', async () => {
       const S = g.saveMenu;
       S.open();

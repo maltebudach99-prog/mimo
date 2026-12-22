@@ -1,8 +1,22 @@
-# Übergabe – Stand 22.12.2026 (0.6 Etappe T3 Teil 3 abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 22.12.2026 (0.6 Etappe T3 Nachbesserung abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T3 Nachbesserung – 22.12.2026 (Commit „0.6 Etappe T3: Zielkreuz einstellbar, Eisberge in B6, Plan B10 gefährlicher“)
+- **Zielkreuz:** `js/ui/crosshair.js` (SVG-Cursor als data-URL, Mitte als Hotspot, zweifarbig mit dunklem Rand, Cache) – Daten in `effects.js`
+  (`crosshair`, Farben Weiß/Gelb/Cyan/Grün/Magenta, Größen 40/56 px statt 32/48 auf Rat des art-director), Einstellungen `crosshairColor`/`crosshairSize`
+  (Slice settings, Fehlwert → Standard, `set()` prüft), gesetzt in `applySettings` (nur bei Ereignissen). Test in `controls.test.html`.
+- **Eisberge B6:** neue `kind: 'iceberg'` im `roomPainter.js` (`vibeIceberg`: Fuß, Wasserlinie, facettierter Körper, Schneekappe, Glanzkante),
+  Farben `ob.berg*` in `towerRooms.js`. Eisfläche 3 Berge, Säulenhalle 4 (zwei Paare mit 220-px-Sichtgasse), Thronvorhof 4 (Nord-Tor ±200 mit 250-px-Lücke,
+  Süd-Flügel ±640). Bossarena (Isvaldra) unverändert. Sichtprobe (`Ausgaben/turm-t3/t3h/probe-eisberge.js`, Logs -5/-6/-7): längste Verdeckung ≤ 6,0 s,
+  blockiert 0 s. Wegen der 6-s-Grenze sind die Berge nur Halbmesser ≈ 70–125 (kaum größer als die alten Blöcke).
+  Der Vergleichslauf mit der alten Kopie `g-t3c` hing, weil dort `tests/fixtures/save-v0.5.1.js` fehlt → Vergleich mit den T2-Werten (probe-t4a).
+- **Plan B10 (nicht gebaut):** Randzerfall Vorgrath in `docs/turm-bosse-ideen.md`, Ebenen 91–99 in `docs/turm.md` 6e (direkt nach T4 A; Vorgrath in T4 E).
+  Wartet auf die Entscheidung des Nutzers.
+- Tests: controls, title, tower, obstacles, polish, game, i18n, patchnotes, save = 237/237.
+- **Nächster Schritt:** Entscheidung zum B10-Plan, dann **T4 Teil A = Pyrkarun, Torgrund, Voltharr**.
 
 ## 0.6 Etappe T3 Teil 3 – Nachtrag, 22.12.2026 (Commit „0.6 Etappe T3 Teil 3: Leistung B8–B10, Schimmerblase Nahkampf“)
 - Leistung (CPU 11 %, Discord-Prozesse im Hintergrund, kein Bot/Test parallel; `Ausgaben/turm-t3/mess-t3g*.{js,ps1,txt}`): 40 eigene Gegner + 24 Zonen:

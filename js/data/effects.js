@@ -137,6 +137,8 @@
     ultimatePortrait: true, // ab 0.4; fehlt in älteren Ständen → Standard
     hitStop: true,          // ab 0.5: Spielwelt hält bei schweren Treffern kurz an (fehlt in älteren Ständen → Standard)
     flashes: true,          // ab 0.6: kurzes Aufblitzen im Raum (Turm B4: Spulen, Leitbahnen ≤ 0,15 s); aus = ruhiges Leuchten (fehlt → Standard)
+    crosshairColor: 'white', // ab 0.6: Zielkreuz-Farbe (Schlüssel aus crosshair.colors; fehlt/unbekannt → Standard)
+    crosshairSize: 'normal', // ab 0.6: Zielkreuz-Größe (Schlüssel aus crosshair.sizes)
     bindings: Object.freeze({}), // eigene Tasten-/Controller-Belegung, geprüft von js/core/controls.js
     aimAssist: true,        // Controller: leichte Zielhilfe
     deadzone: 0.2,          // Controller: Totzone der Sticks
@@ -148,6 +150,17 @@
     updateMode: 'notice',   // 'notice' | 'download' (Prüfung in settings.set)
     updateAsked: false,
   };
+  // Zielkreuz (seit 0.6, js/ui/crosshair.js): helle Farbe + dunkler Rand, keine Warnfarben (Rot/Orange gehören den Gegnern).
+  // Reihenfolge der Farben = Anzeige in den Einstellungen. shape im Raster 32×32: Lücke um die Mitte, Armende, Strich, Rand, Punkt.
+  const crosshair = {
+    colors: { white: '#ffffff', yellow: '#ffe14a', cyan: '#4fe6ff', green: '#6cff7a', magenta: '#ff6cf2' },
+    edge: '#0a0d14',
+    sizes: { normal: 40, large: 56 }, // Bildpunkte des Zeigers (Browser erlauben bis 128; art-director: 32 war zu zierlich)
+    shape: { gap: 3, arm: 13, line: 2, edge: 1.2, dot: 1.6 }, // bei 40 px: Strich 2,5 px, Rand 1,5 px, Punkt ≈ 4 px
+    defaultColor: 'white',
+    defaultSize: 'normal',
+  };
+
   // Erlaubte Werte für updateMode (Reihenfolge = Anzeige der Stufen nach „Aus“)
   const updateModes = Object.freeze(['notice', 'download']);
 
@@ -160,5 +173,5 @@
     return obj;
   }
 
-  G.effectData = deepFreeze({ particles, elements, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults, updateModes });
+  G.effectData = deepFreeze({ particles, elements, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults, updateModes, crosshair });
 })();

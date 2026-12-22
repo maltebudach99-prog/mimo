@@ -27,6 +27,8 @@
       else if (key === 'bindings') v = G.controls.normalize(value); // immer ein neues, geprüftes Objekt
       else if (key === 'quality' && !this.data.quality[value]) return false;
       else if (key === 'updateMode' && !(this.data.updateModes || []).includes(value)) return false;
+      else if (key === 'crosshairColor' && !(this.data.crosshair && this.data.crosshair.colors[value])) return false;
+      else if (key === 'crosshairSize' && !(this.data.crosshair && this.data.crosshair.sizes[value])) return false;
       this.values[key] = v;
       for (const fn of this.listeners) fn(key, v);
       return true;

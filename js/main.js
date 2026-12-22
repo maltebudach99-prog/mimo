@@ -370,6 +370,7 @@
     hitStop.enabled = settings.get('hitStop');
     if (!hitStop.enabled) hitStop.clear();
     G.roomPainter.setFlashes(settings.get('flashes')); // Turm-Räume: Aufblitzen (B4) an/aus
+    G.crosshair.apply(canvas, settings.get('crosshairColor'), settings.get('crosshairSize')); // Zielkreuz (CSS-Cursor, nur bei Ereignissen)
     // „Effekte reduzieren“ = Effektqualität Niedrig oder Systemwunsch „weniger Bewegung“: Räume ruhiger (kein Blubbern/Ereignis)
     G.roomPainter.setCalm(settings.get('quality') === 'low' || !!(reducedMotion && reducedMotion.matches));
     const qKey = settings.get('quality'); // Budget je Effektqualität (artStyle.feel)

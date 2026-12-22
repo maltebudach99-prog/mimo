@@ -236,6 +236,17 @@ T3 Teil 1 = B1–B4 (zuerst N1/N2), Teil 2 = B5–B7 (N3, wachsende Zonen), Teil
 T4 in 5 Teilen (freigegeben 20.12.2026): A = B1 + B3 + B4 · B = B2 + B6 + B7 (N9, N11, N8, N10-Ableger) · C = B5 + B8 (N10-Scheinbild, Dunkelheit, Teilziele, Rotation) · D = B9 (Raumumbau, N5, N8) · E = B10 (nutzt alles, N12). Bausteine N8–N12 siehe 6d. Jeder Teil mit Leistungstest.
 Steckbriefe/Skizzen: docs/turm-bosse-ideen.md, Ideen-Runde 2.
 
+**B10 gefährlicher (Spieltest T3, Nutzer 22.12.2026 – Plan, Entscheidung offen):** „Boss-Arena bricht langsam weg“.
+- **Ebenen 91–99 – bröckelnde Kanten:** nur am Raumrand (Streifen ≤ 180 px tief, 200–360 px lang), nie ≤ 300 px an Tür/Spawner/Truhe,
+  nie an Engstellen; feste Liste je Raum (`crumble`), Test „alle Stücke weg“ (Kern zusammenhängend, r 12, Gänge ≥ 180). Steigerung
+  91 → 99: 1 → 6 Stücke, Takt einmalig → alle 12 s, Fläche 2 → 12 % (nur in Räumen ab ≈ 3,2 Mio. px², sonst weniger Stücke),
+  Warnung 3,0 → **nie unter 2,4 s** (verlangsamt nötig (180 + 16) / 95 + 0,25 = 2,31 s). Ab 97 zwei gleichzeitig (≥ 400 px auseinander).
+  Start 15 s nach Betreten, Zustand nicht gespeichert, Auswurf 4 % (91) → 7 % (99), nie tödlich.
+- **Vorgrath (T4 E):** Randzerfall ab P2, Kern/Stege/Anker bleiben – Steckbrief-Ergänzung in docs/turm-bosse-ideen.md (Warnung 2,8/2,8/2,7 s, Tiefe 200).
+- **Baustein:** beides braucht Baustein 3 (Gelände-Befehle + Warnung + Auswurf) aus T4 A, dazu Zerfalls-Zeitplan (N11), Befehl `crumble`,
+  Auswurf per Flood-Fill, Warnform Ringsektor, Maler-Overlays je Stück, Validator (Fluchtzeit gegen 95 px/s), Gegner meiden Warnstücke.
+- **Reihenfolge:** Ebenen 91–99 direkt nach T4 A (eigener kleiner Teil), Vorgrath-Randzerfall in T4 E.
+
 **Pflicht für T4 (Nutzer 19.12.2026):**
 - **B9 Ferrumgor:** Sind die Kolbenreihen A+B+C ausgefahren, darf höchstens **ein** Querkolben (q1–q4) dazukommen – zwei schließen eine Tasche ab (Gegenprobe in `tests/obstacles.test.html`).
 - **B3 Plateau:** Die Engstelle 196 px (Säule ↔ Rand) bleibt; es gilt wie in allen Räumen die Grenze ≥ 180 px (die Bossarenen-Grenze 240 px gilt hier nicht).

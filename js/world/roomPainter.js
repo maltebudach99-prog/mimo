@@ -1162,7 +1162,51 @@
   }
 
   // Fels: Seiten dunkel, Oberseite hell zum Licht, Facetten um einen Grat, Lichtkante nur auf der Lichtseite
-  function vibeRock(g, cx, cy, pts, ext, rnd, L) {
+  // Eisberg (B6): Fuß als dunkler Kranz (Wasserlinie mit heller Reflexlinie), darüber der Körper wie vibeRock in Eisbergfarben
+  // (ob.bergTop/Side/Edge), dann eine breite Glanzkante zur Lichtseite und 3–5 kurze Lichtpunkte auf den hellen Facetten.
+  function vibeIceberg(g, cx, cy, pts, ext, rnd, L) {
+    const O = L.ob, D = lightOf(L.vibe);
+    const foot = pts.map((p) => [p[0] * 1.07, p[1] * 1.07 + 6]); // Fuß: dunkler Kranz, nach unten versetzt (liegt im Wasser)
+    polyPath(g, foot, cx, cy);
+    g.fillStyle = rgba(O.bergFoot, 0.85);
+    g.fill();
+    g.lineWidth = 2; // Wasserlinie: heller Rand nur an der Unterkante (Verlauf von oben unsichtbar nach unten hell)
+    const wl = g.createLinearGradient(0, cy - ext, 0, cy + ext);
+    wl.addColorStop(0, rgba(O.bergWater, 0));
+    wl.addColorStop(0.55, rgba(O.bergWater, 0));
+    wl.addColorStop(1, rgba(O.bergWater, 0.55));
+    g.strokeStyle = wl;
+    g.stroke();
+    const L2 = Object.assign({}, L, { ob: Object.assign({}, O, { rockTop: O.bergTop, rockSide: O.bergSide, rockEdge: O.bergEdge }) });
+    vibeRock(g, cx, cy, pts, ext, rnd, L2, 3); // Facetten deutlich hell/dunkel
+    { // Schneekappe: kleinere, zur Lichtseite versetzte Form, fast weiß, gezackter Rand durch die Facettenpunkte
+      const sx = cx + D.lx * ext * 0.22, sy = cy + D.ly * ext * 0.22 - 3;
+      const cap = pts.map((p, i) => { const f = 0.38 + (i % 2 ? 0.06 : -0.04) + rnd() * 0.05; return [p[0] * f, p[1] * f]; });
+      polyPath(g, cap, sx, sy);
+      g.fillStyle = rgba(O.bergSnow, 0.8);
+      g.fill();
+      g.lineWidth = 1;
+      g.strokeStyle = rgba(O.bergSide, 0.5);
+      g.stroke();
+    }
+    const k = 0.8, tx = cx + D.lx * ext * 0.08, ty = cy + D.ly * ext * 0.08 - 2;
+    g.save();
+    polyPath(g, pts.map((p) => [p[0] * k, p[1] * k]), tx, ty);
+    g.lineWidth = 4;
+    g.strokeStyle = litGradient(g, tx, ty, ext * k, D, rgba(O.bergGlint, 0.85), rgba(O.bergGlint, 0), rgba(O.bergGlint, 0));
+    g.stroke(); // breite Glanzkante nur zur Lichtseite
+    g.restore();
+    g.fillStyle = rgba(O.bergGlint, 0.9);
+    const n = 3 + Math.floor(rnd() * 3);
+    for (let i = 0; i < n; i++) { // Lichtpunkte auf der Lichtseite (kurze Striche quer zum Licht)
+      const f = 0.25 + rnd() * 0.45, a = Math.atan2(D.ly, D.lx) + (rnd() - 0.5) * 1.6;
+      const px = tx + Math.cos(a) * ext * k * f, py = ty + Math.sin(a) * ext * k * f;
+      g.fillRect(px - 3, py - 0.75, 6, 1.5);
+    }
+  }
+
+  function vibeRock(g, cx, cy, pts, ext, rnd, L, facet) {
+    const fk = facet || 1; // Stärke der Facetten-Hell/Dunkel (Eisberg kräftiger)
     const V = L.vibe, O = L.ob, D = lightOf(V);
     const path = () => polyPath(g, pts, cx, cy);
     castShadow(g, path, L);
@@ -1203,7 +1247,7 @@
       let nx = mx / cnt - rx, ny = my / cnt - ry;
       const nl = Math.hypot(nx, ny) || 1;
       const dot = (nx / nl) * D.lx + (ny / nl) * D.ly;
-      g.fillStyle = dot > 0 ? rgba('#ffffff', 0.07 * dot) : rgba('#000000', -0.2 * dot);
+      g.fillStyle = dot > 0 ? rgba('#ffffff', Math.min(0.5, 0.07 * fk * dot)) : rgba('#000000', Math.min(0.5, -0.2 * fk * dot));
       g.fill();
     }
     g.strokeStyle = rgba(O.outline, 0.4); // Grate zwischen den Flächen
@@ -2081,6 +2125,12 @@
         break;
       }
       // ---- T2 Teil 4a: B6 Eisblock, B7 Fass/Rohr, B8 Altar (immer mit vibe gezeichnet; ohne vibe wie Fels/Wandstück) ----
+      case 'iceberg': { // großer Eisberg (T3 Nachbesserung, B6): dunkler Fuß/Wasserlinie, facettierter Körper (ob.berg*), Glanzkante + Lichtpunkte
+        if (!V || !O.bergTop) return spriteFor(Object.assign({}, o, { kind: 'ice' }), zone, zoneId, seed);
+        vibeIceberg(g, cx, cy, o.pts2, polyExtent(o.pts), rnd, L);
+        if (V.veins) veinsAt(g, cx - 4, cy - 6, polyExtent(o.pts) * 0.55, rnd, V.veins);
+        break;
+      }
       case 'ice': { // facettierter Eisblock (Farben ob.rock*) mit Frostadern
         if (!V) return spriteFor(Object.assign({}, o, { kind: 'rock' }), zone, zoneId, seed);
         vibeRock(g, cx, cy, o.pts2, polyExtent(o.pts), rnd, L);
