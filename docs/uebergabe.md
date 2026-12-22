@@ -1,8 +1,18 @@
-# Übergabe – Stand 20.12.2026 (0.6 Etappe T3 Teil 3 gebaut; Leistungsmessung offen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 22.12.2026 (0.6 Etappe T3 Teil 3 abgeschlossen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T3 Teil 3 – Nachtrag, 22.12.2026 (Commit „0.6 Etappe T3 Teil 3: Leistung B8–B10, Schimmerblase Nahkampf“)
+- Leistung (CPU 11 %, Discord-Prozesse im Hintergrund, kein Bot/Test parallel; `Ausgaben/turm-t3/mess-t3g*.{js,ps1,txt}`): 40 eigene Gegner + 24 Zonen:
+  B8 Median 0,8 / getrimmt 0,79 ms, B9 0,7 / 0,79, B10 0,7 / 0,74; 0.5.1 Hauptspiel 0,6–0,7 / 0,64–0,77. Formen-Bilder 0× im ersten Bild und im Kampf.
+- Nutzer: Namen alle wie eingebaut (auch Scherbenkern/Scherbchen – „Splitter-“ ist mit Splitterfeuer/-frost/-ladung schon belegt);
+  zwei Drehstrahlen, Wirrseher ohne Varianten-Belohnung, Sägeblatt statt Deko-Zahnräder bleiben so.
+- Schimmerblase jetzt Nahkampf-Schwarm (chase/melee 1,0 s, Schildblase bleibt). Bot B8 71–80 (out-b8vor/out-b8nach): E Ø 21,1 → 19,7 s je Ebene,
+  Anteil 4–45 % → < Anzeigeschwelle; C stirbt weiter auf 71/72 (Überleben 18–66 → 28–72 s), Anteil 28–76 % → 0–18 %. Hauptschaden bei C:
+  geliehene Elite Todesritter (deathKnight) 58–78 % + Geschoss – Thema für T4 (eigene Eliten). balance-analyst: keine Nachjustierung.
+- Tests: enemies 99, tower 36, patchnotes 11 grün.
 
 ## 0.6 Etappe T3 Teil 3 – 20.12.2026 (Commit „0.6 Etappe T3 Teil 3: eigene Gegner Licht, Maschinen, Chaos; hängende Gegner“)
 - **Hängende Gegner (Ursache):** feste Sporenpilze entstanden am Raumrand (Spawnring an der Weltgrenze geklemmt) oder hinter
@@ -23,9 +33,7 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
   `b10-teilung-im-gewimmel.png` (`t3g-gen.js` → `t3g.run.js`). art-director: kein Muss; Soll umgesetzt (Minen heller/größer, Säge
   oranger Kern + Schattenring, Scherben r 13/9).
 - Tests: 352/352 (enemies 99, tower 36, obstacles 46, worlds 42, polish 32, game 15, i18n 8, patchnotes 11, save 28, release 35).
-- **Offen:** Leistungsmessung B8–B10 (40 Gegner + volle Zonen) – erst nach Rückfrage beim Nutzer (League/Epic zu, Discord ruhig, kein
-  Bot/Test parallel, CPU-Last nennen, > 15 % nur melden). Entscheidungen des Nutzers: Namen (redakteur-Liste im Bericht),
-  boss-designer-Vorschläge (Engel als Pendel, Wechselbalg nach Abstand), Seraphkugel = einziger Fernkampf-Schwarm.
+- Offene Punkte erledigt (siehe Nachtrag 22.12.).
 - **Nächster Schritt:** Spieltest 71–100 durch den Nutzer, dann **T4 Teil A = Pyrkarun, Torgrund, Voltharr**.
 
 ## 0.6 Etappe T3 Teil 2 – Nachbesserung, 19.12.2026 (Commit „0.6 Etappe T3 Teil 2: Leistung, Giftfarben, Eiskristall, Namen“)

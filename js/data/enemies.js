@@ -772,9 +772,8 @@
     },
     seraphOrb: {
       get name() { return G.t('enemy.seraphOrb'); }, category: 'fast', tower: 'B8', role: 'swarm',
-      hp: 40, damage: 7, speed: 180, radius: 12, behavior: 'kite',
-      movement: { preferredRange: 220, minRange: 150, maxRange: 300 },
-      attack: { type: 'shoot', range: 360, windup: 0.4, cooldown: 2.8, projectile: P.pearl },
+      hp: 40, damage: 7, speed: 180, radius: 12, behavior: 'chase', // Nahkampf-Schwarm wie alle Schwärme (Nutzer 22.12.2026; vorher Fernkampf mit Lichtperlen)
+      attack: { type: 'melee', range: 8, windup: 0.3, cooldown: 1.0 },
       abilities: [{ type: 'bubble', windup: 0.6, cooldown: 7, range: 240, count: 1, share: 0.25, duration: 4, look: 'aegis' }],
       spawn: { minWave: 1, threat: 1.5, weight: 6 },
       rewards: { xp: 8, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
