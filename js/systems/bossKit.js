@@ -142,7 +142,7 @@
       this._clearRings();
       this._clearCmds(true); // Zerfall der Ebene läuft weiter (Mini-Boss Ebene 95)
       const mans = [];
-      for (let p = 1; p <= 3; p++) { // Manöver je Phase (1–3) mit byPhase zusammengesetzt (Ereignis)
+      for (let p = 1; p <= Math.max(3, def.phases.length); p++) { // Manöver je Phase (1–3, Vorgrath 1–4) mit byPhase zusammengesetzt (Ereignis)
         const map = {};
         for (const id of Object.keys(G.bossData.maneuvers)) map[id] = merged(G.bossData.maneuvers[id], p);
         mans.push(map);
@@ -452,7 +452,7 @@
 
     _start(e, id, sys, p) {
       const bk = e.bk;
-      const m = bk.mans[Math.min(2, bk.phase)][id];
+      const m = bk.mans[Math.min(bk.mans.length - 1, bk.phase)][id];
       const S = G.bossScripts[bk.def.script];
       const H = m && (HANDLERS[m.kind] || (S && S.handlers && S.handlers[m.kind]));
       const st = bk.st;
@@ -541,7 +541,7 @@
         const w = this.warns[i];
         if (w.on) continue;
         w.on = true; w.shape = shape; w.style = style || S_NORMAL; w.x = x; w.y = y;
-        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.lw = 0; w.t = 0; w.dur = dur; w.tag = 0; w.after = null; w.sight = false; w.run = 0;
+        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.lw = 0; w.t = 0; w.dur = dur; w.tag = 0; w.after = null; w.sight = false; w.run = 0; w.inward = false;
         this.nWarn++;
         return w;
       }
@@ -688,6 +688,7 @@
         hit = true;
         let dx = x - w.x, dy = y - w.y;
         if (w.shape === W_RECT) { const c = Math.cos(w.ang), s = Math.sin(w.ang), v = -dx * s + dy * c; dx = -s * (v >= 0 ? 1 : -1); dy = c * (v >= 0 ? 1 : -1); }
+        if (w.inward) { dx = -dx; dy = -dy; } // Kollaps von außen (T4 E1): Flucht zur Mitte
         const l = Math.sqrt(dx * dx + dy * dy) || 1;
         ax += dx / l; ay += dy / l;
       }
@@ -1183,6 +1184,9 @@
   };
   BossKit.prototype._renderRing = function (ctx, w, k, time, dense) {
     const kit = G.drawKit;
+    if (w.inward) { // Kollaps (T4 E1): nur der nächste Ring in voller Warnform, spätere als gestrichelte Kontur
+      for (let i = 0; i < MAXW; i++) { const o = this.warns[i]; if (o.on && o.inward && o.dur - o.t < w.dur - w.t - 0.01) { ctx.setLineDash(DASH); ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5; ctx.strokeStyle = '#ff823c'; ctx.beginPath(); ctx.arc(w.x, w.y, w.r - w.hw, 0, TAU); ctx.stroke(); ctx.setLineDash(NODASH); ctx.globalAlpha = 1; return; } }
+    }
     const inset = G.artStyle.warn.innerInset;
     this._ringPath(ctx, w, 0);
     kit.warnFill(ctx, k, dense, !w.len);

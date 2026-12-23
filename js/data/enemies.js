@@ -658,6 +658,14 @@
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
       visual: { shape: 'ferrumArm', body: '#4a525c', body2: '#333a42', accent: '#b8a050', core: '#d4f0e0', eyes: '#d4f0e0', rim: '#c4cad2', dark: '#121418' },
     },
+    // Chaosklon (Vorgrath, T4 E1): 1 Treffer löst ihn auf; Bewegung und Echo: bossVorgrath.js
+    vorClone: {
+      get name() { return G.t('enemy.vorClone'); }, category: 'normal', prop: true, echo: true,
+      hp: 1, damage: 24, speed: 1, radius: 34, behavior: 'static', lifetime: 18,
+      attack: null, spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'vorClone', body: '#5a5f9a', cold: '#8094d8', coldEdge: '#c8d4ff', hot: '#a8608c', hotEdge: '#f0c0da', seam: '#14101e', horn: '#b8b4d8', eyes: '#ffffff', dark: '#0b0b12', rim: '#c8d4ff' },
+    },
     // Keimling (Diener von Ylvara, Samenmörser): hüpft heran, verwelkt nach lifetime s, höchstens 4 je Ylvara
     thornSprout: {
       get name() { return G.t('enemy.thornSprout'); }, category: 'fast', tower: 'B3', role: 'swarm',
@@ -1466,6 +1474,17 @@
     rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
     bossReward: { trophy: false, coinShower: 18 },
     visual: { shape: 'ferrumgor', boss: true, body: '#4a525c', body2: '#333a42', accent: '#b8a050', core: '#d4f0e0', coreDark: '#3a5a4c', eyes: '#d4f0e0', rim: '#c4cad2', dark: '#121418', steam: '#cfe0d8', particle: '#b8a050' },
+  };
+  // Vorgrath, der Chaosfürst (0.6 T4 E1): letzter Turm-Boss Ebene 100 (Bereich Risse, Arena rissplattform), vier Phasen, Skript bossVorgrath.js.
+  // Farben: Steckbrief B10 (Kaltseite Kobalt, Glutseite Magenta-Rose, Naht fast schwarz; kein Gold/Orange/Rot).
+  enemies.vorgrath = {
+    get name() { return G.t('enemy.vorgrath'); }, category: 'boss',
+    hp: 3400, damage: 30, speed: 120, radius: 72, behavior: 'scripted', boss: 'vorgrath',
+    phases: [{ threshold: 0.75 }, { threshold: 0.5 }, { threshold: 0.25 }],
+    spawn: null,
+    rewards: { xp: 1500, glueglue: [1000, 1300], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 26 },
+    visual: { shape: 'vorgrath', boss: true, body: '#4d6bff', coldDim: '#3448a0', hotDim: '#8c2a62', cold: '#4d6bff', coldEdge: '#a9c0ff', hot: '#d63a8c', hotDark: '#7a1e58', hotEdge: '#ff9ccc', seam: '#14101e', horn: '#8a86c0', eyes: '#ffffff', dark: '#0b0b12', rim: '#c8d4ff', particle: '#a9c0ff' },
   };
   // Mini-Bosse des Turms (0.6 T4 A3): Ebenen 5/15/25/35 je Bereich (tower.js zone.mini, fester Raum), gesteuert von bossKit.js mit den
   // Daten in bosses.js (Phasen 100/50, kürzerer Auftritt). Eigenname + Lebensbalken (intro), keine Trophäe, keine Boss-Signatur.

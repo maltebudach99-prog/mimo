@@ -456,9 +456,68 @@
     'fer.ueberdruck': { phase: 3, steps: [{ m: 'fer.stampfer', gapAfter: 0.6 }, { m: 'fer.dampf', gapAfter: 0 }] },
   });
 
+  // ---- Vorgrath, der Chaosfürst (B10, Ebene 100, rissplattform), Präfix 'vor.' – T4 E1 (23.12.2026) ----
+  // Remix der Bosse 1–9 in seinen Farben (Skript bossVorgrath.js, defs.vorgrath.sides). Warnzeiten gegen 95 px/s; Stöße fehlen (nie in den Abgrund).
+  const Z_CHAOS = { shape: 'circle', radius: 100, warn: 1.6, active: 2.5, fade: 0.8, hit: 0.9, dps: 0.7, hitEvery: 0.5, look: 'shardrift', perOwner: 14 };
+  const Z_RIFTLINE = { shape: 'line', radius: 28, length: 1100, warn: 1.6, active: 6, fade: 0.8, hit: 0.8, dps: 0.8, hitEvery: 0.5, look: 'riftline', perOwner: 14, maxActive: 2 }; // Spalt, heilt nach 6 s
+  const COLD_ORB = { kind: 'orb', speed: 300, radius: 10, color: '#4d6bff', rim: '#0b0b12', core: '#c8d4ff' };
+  const HOT_ORB = { kind: 'orb', speed: 330, radius: 11, color: '#d63a8c', rim: '#0b0b12', core: '#ffe4f2' };
+  Object.assign(maneuvers, {
+    // Kaltseite (Linien)
+    'vor.lanze': { kind: 'lash', phase: 1, windup: 1.4, count: 1, spread: 0, length: 1300, width: 50, damage: 1.1, recover: 0.7, byPhase: { 3: { count: 2, spread: 40 } } }, // Eislanze (B6)
+    'vor.walze': { kind: 'wave', phase: 1, from: 'boss', windup: 1.8, width: 180, length: 1000, band: 80, speed: 420, shadow: 400, push: 0, damage: 1.0, recover: 0.8 },     // Wasserwalze (B2)
+    'vor.stromwand': { kind: 'lash', phase: 2, windup: 1.6, count: 3, spread: 120, length: 1200, width: 60, damage: 0.9, recover: 0.8 },                                       // Stromwand (B4)
+    // Glutseite (Flächen)
+    'vor.faecher': { kind: 'fan', phase: 1, windup: 1.3, glow: 0.6, lines: 5, spread: 60, width: 30, length: 900, damage: 0.7, recover: 0.8, projectile: HOT_ORB },              // Glutfächer (B1)
+    'vor.salve': { kind: 'salvo', phase: 1, windup: 1.4, count: 4, r: 80, minGap: 200, spread: 380, stagger: 0.12, damage: 0.9, recover: 0.8 },                               // Steinsalve (B3)
+    'vor.ausbruch': { kind: 'erupt', phase: 2, windup: 1.6, count: 3, zone: Z_CHAOS, minGap: 240, spread: 420, awayFromMelt: 0, recover: 0.8 },                               // Lavaausbruch (B1)
+    // eigene
+    'vor.riss': { kind: 'ground', phase: 1, windup: 1.6, layout: 'web', count: 1, zone: Z_RIFTLINE, recover: 0.5 },
+    'vor.klone': { kind: 'clones', phase: 2, windup: 1.2, recover: 0.4, get call() { return G.t('boss.vorgrath.clones'); } },
+    'vor.tausch': { kind: 'echoswap', phase: 2, windup: 1.2, recover: 0.3 },
+    'vor.zeitriss': { kind: 'bubble', phase: 2, windup: 1.2, r: 220, dur: 7, recover: 0.3 },
+    'vor.splitter': { kind: 'fan', phase: 3, windup: 1.4, glow: 0.6, lines: 10, spread: 324, width: 28, length: 800, damage: 0.7, recover: 0.8, projectile: COLD_ORB },
+    'vor.brocken': { kind: 'salvo', phase: 3, windup: 2.1, count: 1, r: 140, minGap: 0, spread: 0, damage: 1.2, recover: 0.8, window: { dur: 2.0, mult: 1.3 }, cover: { block: 'boulder', life: 10, keep: 1, reach: true } }, // Fragmentwurf
+    'vor.mitte': { kind: 'leap', phase: 4, windup: 1.6, follow: 0, freeze: 1.6, r: 100, target: 'center', damage: 0.8, push: 0, recover: 0.2 }, // Sprung zur Mitte vor dem Stoß
+    'vor.stoss': { kind: 'merge', phase: 4, windup: 2.6, r: 290, gap: 80, turn: 60, damage: 1.2, recover: 0.8, window: { dur: 3.0, mult: 1.5 } },
+    'vor.rissregen': { kind: 'collapse', phase: 4, windup: 6.0, rings: [[800, 1160, 6.0], [550, 800, 9.4], [300, 550, 12.8]], damage: 1.4, recover: 1.0, window: { dur: 3.0, mult: 1.3 },
+      get call() { return G.t('boss.vorgrath.rain'); } },
+  });
+  Object.assign(chains, {
+    'vor.zerreissen': { phase: 1, steps: [{ m: 'vor.riss', gapAfter: 0.5 }, { m: 'vor.salve', gapAfter: 0 }] },
+    'vor.frostspur': { phase: 1, steps: [{ m: 'vor.riss', gapAfter: 0.5 }, { m: 'vor.lanze', gapAfter: 0 }] },
+    'vor.spiegel': { phase: 2, steps: [{ m: 'vor.klone', gapAfter: 0.8 }, { m: 'vor.tausch', gapAfter: 0 }] },
+    'vor.zeitfalle': { phase: 2, steps: [{ m: 'vor.zeitriss', gapAfter: 0.4 }, { m: 'vor.faecher', gapAfter: 0 }] },
+    'vor.bruch': { phase: 3, steps: [{ m: 'vor.brocken', gapAfter: 0.6 }, { m: 'vor.splitter', gapAfter: 0 }] },
+    'vor.verschmelzung': { phase: 4, steps: [{ m: 'vor.lanze', gapAfter: 0.5 }, { m: 'vor.salve', gapAfter: 0.6 }, { m: 'vor.mitte', gapAfter: 0.4 }, { m: 'vor.stoss', gapAfter: 0 }] },
+    'vor.kernstoss': { phase: 4, steps: [{ m: 'vor.mitte', gapAfter: 0.4 }, { m: 'vor.stoss', gapAfter: 0 }] },
+  });
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Vorgrath (T4 E1): sides = geliehene Manöver je Seite, side = Wechsel (s), clone = Klone (P2), bubble.factor = Tempo der Geschosse im Zeitriss, rift.warn = Ankündigung des Bruchs
+    vorgrath: {
+      enemy: 'vorgrath', script: 'vorgrath', spawn: [0, 0], range: [230, 380],
+      sides: { cold: ['vor.lanze', 'vor.walze', 'vor.stromwand', 'vor.frostspur'], hot: ['vor.faecher', 'vor.salve', 'vor.ausbruch', 'vor.zerreissen', 'vor.zeitfalle'] },
+      side: { every: 10, warn: 1.0 },
+      clone: { orbit: 300, speed: 85, echo: { windup: 1.5, width: 44, length: 700, damage: 0.6 } },
+      bubble: { factor: 0.5 }, rift: { warn: 2.8 },
+      phases: [
+        { at: 1, call: null, pause: 1.0, taken: 1,
+          moves: [['vor.lanze', 3], ['vor.walze', 2], ['vor.faecher', 3], ['vor.salve', 2]],
+          chains: [['vor.zerreissen', 2], ['vor.frostspur', 2]] },
+        { at: 0.75, get call() { return G.t('boss.vorgrath.call2'); }, pause: 0.9, taken: 1,
+          moves: [['vor.lanze', 2], ['vor.walze', 1], ['vor.stromwand', 2], ['vor.faecher', 2], ['vor.salve', 1], ['vor.ausbruch', 2], ['vor.tausch', 2]],
+          chains: [['vor.spiegel', 4], ['vor.zeitfalle', 2]] },
+        { at: 0.5, get call() { return G.t('boss.vorgrath.call3'); }, pause: 0.9, taken: 1,
+          moves: [['vor.lanze', 2], ['vor.stromwand', 2], ['vor.salve', 2], ['vor.ausbruch', 1], ['vor.splitter', 2], ['vor.brocken', 2]],
+          chains: [['vor.bruch', 2]] },
+        { at: 0.25, get call() { return G.t('boss.vorgrath.call4'); }, pause: 0.9, taken: 1, pattern: { id: 'vor.rissregen', first: 12, every: 50 },
+          moves: [['vor.stromwand', 2], ['vor.ausbruch', 1], ['vor.splitter', 2], ['vor.walze', 1]],
+          chains: [['vor.verschmelzung', 3], ['vor.kernstoss', 3], ['vor.bruch', 1]] },
+      ],
+    },
     // Ferrumgor (T4 D1): rail = Schiene (y, half zur Mitte, speed), rows = y der Kolbenreihen, lanes = Gangmitten (Seitensalve des Rasters), arm = Teilziel (share Anteil Leben je Arm), belt.speed px/s (< halbe Laufgeschwindigkeit)
     ferrumgor: {
       enemy: 'ferrumgor', script: 'ferrumgor', spawn: [0, -780], range: [220, 380], floorSpeed: 1.0,

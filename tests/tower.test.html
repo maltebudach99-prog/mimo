@@ -907,6 +907,10 @@
             case 'gunsalvo': check(id, (m.width / 2 + body) / Math.sin(Math.PI / 2 / m.count), m.windup); break;
             case 'armthrow': check(id, m.r + body, m.windup); break;
             case 'belt': assert(m.windup >= 1 && B.defs.ferrumgor.belt.speed <= F.speed * 0.5, id + ': Band zu schnell'); break;
+            // T4 E1 (Vorgrath): Rundumschlag – aus dem Kreis hinaus ab Körperkontakt; Kollaps – je Ring bis zur Innenkante, gemessen vom Vorgänger (Raster im Spiel)
+            case 'merge': check(id, m.r - bossR - 16 + body, m.windup); assert(m.gap >= 70, id + ': Lücke < 70°'); break;
+            case 'collapse': { let t0 = 0; for (const R of m.rings) { check(id + '.ring' + R[1], Math.min(R[1], 1100) - R[0] + body - (t0 ? 0 : 0), R[2] - t0 + (t0 ? F.react : 0)); t0 = R[2]; } break; }
+            case 'clones': case 'bubble': assert(m.windup >= 1, id + ': Ankündigung < 1 s'); break;
             case 'split': case 'echoswap': case 'douse': assert(m.windup >= 1, id + ': Ankündigung < 1 s'); break; // kein Schaden
             case 'sporewave': check(id, m.zone.radius + body, m.windup + m.zone.warn); assert(m.zone.drift.speed < F.speed * 0.8, id + ': Wolke zu schnell'); break;
             default: throw new Error(id + ': unbekannte Art ' + m.kind);
@@ -1374,6 +1378,65 @@
       if (worstLance) return { ok: false, why: 'Lanze aus Ausweg ' + worstLance + ' nicht ausweichbar' };
       return { ok: true, spread };
     }
+
+    // T4 E1 (23.12.2026): Vorgrath – vier Phasen, Seiten, Klone, zerbrochene Arena, Rissregen
+    await test('Vorgrath (Ebene 100, Spiel): Seiten wechseln und bestimmen die Manöver, Klone nur in P2, Arena bricht in P3, niemand steht im Abgrund, Rissregen erreichbar, Zeitblase bremst', async () => {
+      let f, bad = '', maxC = 0, rainW = -1e9, rains = 0, at = '', stuck = 0, inRift = 0, slow = '', cold = 0, hot = 0, was = false, wall = 0;
+      const due = { clone: 0, rain: 0 }, seen = new Set();
+      try {
+        f = await ownBossFight(100, 'vorgrath', (e, i, K, g, c) => {
+          const bk = e.bk, sys = g.enemySystem, S = c.GG.bossScripts.vorgrath, O = c.O, F = c.R.fair;
+          if (i > 125 * 60 && bk.phase < 3) e.hp = e.maxHp * 0.24; // vierte Phase
+          const n = S.clones(e, sys); maxC = Math.max(maxC, n);
+          if (n > 2 || (n && bk.phase !== 1)) bad = n + ' Klone in Phase ' + (bk.phase + 1);
+          if (bk.mode === 'man' && bk.man) {
+            seen.add(bk.man.id);
+            const own = S._groupOf(bk, bk.man.id), G2 = S.group(bk);
+            if (!was && own >= 0 && !bk.chain && G2 >= 0 && own !== G2 && !bk.flick) bad = bk.man.id + ' auf der falschen Seite (Phase ' + (bk.phase + 1) + ')';
+            if (!was && own === 0) cold++; if (!was && own === 1) hot++;
+          }
+          was = bk.mode === 'man';
+          if (bk.broken && O.overlaps(g.player.x, g.player.y, 6)) stuck++;
+          if (bk.broken && !bk.air && O.overlaps(e.x, e.y, 20)) inRift++;
+          if (bk.mode === 'walk' && bk.phase === 1 && n === 0 && i >= due.clone) { due.clone = i + 600; K._start(e, 'vor.klone', sys, g.player); }
+          if (bk.mode === 'walk' && bk.phase === 3 && i >= due.rain) {
+            due.rain = i + 1500; K._start(e, 'vor.rissregen', sys, g.player); rains++;
+            // unabhängige Wegsuche: je Ring – sicher ist alles innerhalb seiner Innenkante, Frist = sein Einschlag
+            for (const R of c.GG.bossData.maneuvers['vor.rissregen'].rings) {
+              const r = deadlineGrid(O, c.cs, F.speed, (x, y) => Math.hypot(x - c.W / 2, y - c.H / 2) <= R[0] - 12, () => R[2] - F.react);
+              if (r.worst > rainW) { rainW = r.worst; at = R[0] + ' bei ' + r.at; }
+            }
+          }
+        }, 3); // vier Phasen
+        const { g, e, a } = f, bk = e.bk, GG = a.G, S = GG.bossScripts.vorgrath, sys = g.enemySystem;
+        assert(!bad, bad);
+        assert(bk.phase === 3 && bk.broken, 'Phase ' + (bk.phase + 1) + ', gebrochen ' + bk.broken);
+        assert(bk.scene.rift.defs.every((d) => GG.obstacles.indexOf(d.id) >= 0), 'Bruchstücke fehlen');
+        assert(maxC === 2 && bk.count.split >= 1, 'Klone max. ' + maxC);
+        assert(bk.count.turns >= 4 && cold >= 2 && hot >= 2, 'Seiten: ' + bk.count.turns + ' Wechsel, kalt ' + cold + ', Glut ' + hot);
+        assert(stuck === 0, 'Spieler im Abgrund (' + stuck + ' Bilder)');
+        assert(inRift <= 2, 'Boss im Abgrund (' + inRift + ' Bilder)');
+        assert(rains >= 1 && rainW <= 0, 'Rissregen ' + rains + '×: ' + (rainW / 95).toFixed(2) + ' s zu spät, Ring ' + at);
+        // Zeitblase: Gegnergeschoss halb so schnell
+        bk.bubble.x = bk.cx; bk.bubble.y = bk.cy; bk.bubble.r = 220; bk.bubble.t = 5;
+        g.player.setPosition(bk.cx, bk.cy + 380); sys.hostile.releaseAll();
+        sys.spawnHostile(bk.cx - 100, bk.cy - 150, 0, { kind: 'orb', speed: 200, radius: 6, color: '#fff', rim: '#000', core: '#fff' }, 1, null);
+        const h = sys.hostile.active[0], x0 = h.x;
+        for (let i = 0; i < 30; i++) { bk.mode = 'rest'; bk.t = 0; bk.dur = 9; g.player.hp = 1e9; g.loop.update(1 / 60); }
+        assert(Math.abs(h.x - x0 - 50) < 8, 'Zeitblase: ' + (h.x - x0).toFixed(0) + ' px statt etwa 50');
+        { // eigene Geschosse ebenso, ihre Reichweite bleibt
+          const pr = g.combat.projectiles.active[0] || g.combat.projectiles.acquire(); pr.x = bk.cx; pr.y = bk.cy; pr.dirX = 1; pr.dirY = 0; pr.speed = 300; pr.travelled = 100; pr.allyKind = null;
+          bk.bubble.t = 5; S.update(e, 0.1, GG.bossKit, sys);
+          assert(Math.abs(pr.x - bk.cx + 15) < 0.1 && Math.abs(pr.travelled - 85) < 0.1, 'eigenes Geschoss ungebremst: ' + (pr.x - bk.cx));
+          g.combat.projectiles.releaseAll();
+        }
+        e.hp = 0; e.alive = false;
+        for (let i = 0; i < 5; i++) g.loop.update(1 / 60);
+        assert(!sys.enemies.some((o) => o.alive && o.def.id === 'vorClone'), 'Klone leben nach dem Tod');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return f.note + ', Wechsel ' + bk.count.turns + ', Klon-Echos ' + bk.count.echo + ', Tausch ' + bk.count.swap + ', Manöver ' + seen.size + ', Rissregen Reserve ' + (-rainW / 95).toFixed(2) + ' s';
+      } finally { if (f) f.a.quit(true); }
+    });
 
     // T4 D1 (23.12.2026): Ferrumgor – Raumumbau, Arme als Teilziele, Rasterfeuer
     await test('Ferrumgor (Ebene 90, Spiel): Kolben fahren aus und ein, nie abgeschlossene Tasche, höchstens 1 Querkolben mit a+b+c, Arme kosten Leben, Raster ausweichbar, nie eingeklemmt', async () => {

@@ -2095,6 +2095,8 @@
     solvarael: (ctx, r, t, v) => G.bossVisuals.shapes.solvarael(ctx, r, t, v), // T4 C2
     ferrumgor: (ctx, r, t, v) => G.bossVisuals.shapes.ferrumgor(ctx, r, t, v), // T4 D1
     ferrumArm: (ctx, r, t, v) => G.bossVisuals.shapes.ferrumArm(ctx, r, t, v),
+    vorgrath: (ctx, r, t, v) => G.bossVisuals.shapes.vorgrath(ctx, r, t, v), // T4 E1
+    vorClone: (ctx, r, t, v) => G.bossVisuals.shapes.vorClone(ctx, r, t, v),
     lightStele: (ctx, r, t, v) => G.bossVisuals.shapes.lightStele(ctx, r, t, v),
   };
 

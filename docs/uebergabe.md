@@ -1,8 +1,15 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil D komplett, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 komplett, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil E1 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil E1: Vorgrath, der Chaosfürst“) – T4 komplett
+- **Vorgrath** (Ebene 100, rissplattform, vier Phasen): Skript `js/systems/bossVorgrath.js`, Werte `vor.*` + `defs.vorgrath` (sides, side, clone, bubble, rift), Diener `vorClone`.
+  Baukasten: `mans` je Phasenzahl (byPhase bis 4), Warnung `w.inward` (Kollaps: nur der nächste Ring voll, Flucht nach innen). Platztausch nutzt Umbrakhals Handler.
+- Bot 18/18, Median 131 s, Boss-Schaden 15/18, unachtsam 5/6 tot (`out-vtn`, `out-vtu`; tb11rr). **Merken:** Turmsieg = Lauf endet (Bot zeigt „tot“, Boss 0 %).
+- Offen für alle T4-Teile ab B2: Leistungsmessung, Spieltest des Nutzers (Liste im Nachtbericht). Randzerfall Vorgrath: Entscheidung offen. Unikate/Titel → T5.
+- **Nächster Schritt:** Turm-Menü im neuen Stil (Entwurf als Bild + OK des Nutzers vor dem Bau, docs/menue-optik-0.7.md), dann T5.
 
 ## 0.6 Etappe T4 Teil D2 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil D2: Eliten und Mini-Bosse Zahnradsaal, Saal der Risse“)
 - Eliten `kesselHeizer` (B9), `schollenWaechter` (B10); Mini-Bosse `tickwerk` (85, zahnradring), `ysgrul` (95, mittelRiss) – Daten + Zeichnung. Nur Ebene 100 ist noch geliehen.

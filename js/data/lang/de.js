@@ -306,6 +306,14 @@
     'boss.tickwerk.call2': 'Tickwerk läuft schneller – die Feder ist gespannt!',
     'enemy.ysgrul': 'Ysgrul, der Rissrochen',
     'boss.ysgrul.call2': 'Ysgruls Schwingen reißen auf!',
+    // Turm 0.6 T4 E1: Vorgrath (Ebene 100) und seine Klone
+    'enemy.vorgrath': 'Vorgrath, der Chaosfürst',
+    'enemy.vorClone': 'Chaosklon',
+    'boss.vorgrath.call2': 'Vorgrath reißt die Zeit auf!',
+    'boss.vorgrath.call3': 'Die Arena zerbricht!',
+    'boss.vorgrath.call4': 'Kälte und Glut verschmelzen!',
+    'boss.vorgrath.clones': 'Zwei Klone – ein Treffer genügt!',
+    'boss.vorgrath.rain': 'Rissregen – zur Mitte!',
     'boss.umbrakhal.split': 'Scheinbilder! Das Licht entlarvt sie.',
     'boss.umbrakhal.moon': 'Neumond – raus aus den roten Feldern!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)

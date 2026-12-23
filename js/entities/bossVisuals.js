@@ -1892,6 +1892,70 @@
     miniStun(ctx, e, x, y, S);
   }
 
+  // Vorgrath, der Chaosfürst (T4 E1, Vorlage Ausgaben/turm-t4/vorlage-vorgrath-chatgpt.webp, Steckbrief B10): längs geteilt, +x = Blickrichtung,
+  // links (−y) Kaltseite mit Kristallflügel, rechts (+y) Glutseite mit Rauchflügel, dunkle Naht. Aktive Seite an Farbe UND Form: ihr Flügel ist
+  // ausgebreitet, der andere angelegt; Ring r 90 in ihrer Farbe (flackert 1 s vor dem Wechsel). P2 Naht breiter, P3 Trümmer kreisen und die Naht klafft,
+  // P4 beide Flügel ausgebreitet, doppelt und größer, Ring zweifarbig.
+  const VOR = 72;
+  function vorHalf(ctx, v, s, open, big, t, calm, hot) { // eine Körperhälfte nach −y gezeichnet (Glutseite gespiegelt); open 0–1 Flügelspannung
+    const dim = open < 0.5 && v.coldDim, fill = hot ? (dim ? v.hotDim : v.hot) : dim ? v.coldDim : v.cold; // ruhende Seite dunkler
+    const n = big ? 7 : 5, sway = calm ? 0 : Math.sin(t * 2) * 0.05;
+    for (let i = 0; i < n; i++) { // Flügel: Kristallklingen bzw. Rauchzungen, Fächer nach hinten außen
+      const q = i / (n - 1), a = -(Math.PI - 0.35) + (q * 1.5 + 0.1) * open + sway, L = s * (0.95 + 0.75 * Math.sin(0.5 + q * 2.1)) * (big ? 1.35 : 1.05) * (0.72 + 0.28 * open), c = Math.cos(a), sn = Math.sin(a), bx = -0.15 * s, by = -0.35 * s, wd = s * (hot ? 0.2 : 0.16);
+      ctx.beginPath(); ctx.moveTo(bx - sn * wd * 0.6, by + c * wd * 0.6);
+      if (hot) { const w = calm ? 0 : Math.sin(t * 3 + i) * 0.12 * s; ctx.quadraticCurveTo(bx + c * L * 0.5 - sn * wd * 2.2, by + sn * L * 0.5 + c * wd * 2.2, bx + c * L - sn * w, by + sn * L + c * w); ctx.quadraticCurveTo(bx + c * L * 0.55 + sn * wd * 1.1, by + sn * L * 0.55 - c * wd * 1.1, bx + sn * wd * 0.6, by - c * wd * 0.6); }
+      else { ctx.lineTo(bx + c * L * 0.62 - sn * wd, by + sn * L * 0.62 + c * wd); ctx.lineTo(bx + c * L, by + sn * L); ctx.lineTo(bx + c * L * 0.62 + sn * wd, by + sn * L * 0.62 - c * wd); ctx.lineTo(bx + sn * wd * 0.6, by - c * wd * 0.6); }
+      ctx.closePath(); ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = hot && i % 2 ? v.hotDark || fill : fill; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hot ? v.hotEdge : v.coldEdge; ctx.stroke();
+      if (!hot) { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + c * L * 0.94, by + sn * L * 0.94); ctx.lineWidth = 1.6; ctx.stroke(); }
+    }
+    ctx.beginPath(); ctx.moveTo(0.35 * s, -0.42 * s); ctx.quadraticCurveTo(0.62 * s, -0.95 * s, 0.98 * s, -0.82 * s); ctx.lineWidth = 0.3 * s; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 0.22 * s; ctx.strokeStyle = fill; ctx.stroke(); // Arm
+    ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(1.0 * s, (-0.82 + k * 0.09) * s); ctx.lineTo(1.24 * s, (-0.78 + k * 0.13) * s); } ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = hot ? v.hotEdge : v.coldEdge; ctx.stroke(); // Krallen
+    ctx.beginPath(); ctx.moveTo(0.95 * s, 0); ctx.quadraticCurveTo(0.7 * s, -0.6 * s, -0.1 * s, -0.62 * s); ctx.quadraticCurveTo(-0.75 * s, -0.5 * s, -0.85 * s, 0); ctx.closePath(); // Rumpfhälfte
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = hot ? v.hotEdge : v.coldEdge; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1.32 * s, -0.02 * s); ctx.lineTo(0.95 * s, -0.36 * s); ctx.lineTo(0.5 * s, -0.4 * s); ctx.lineTo(0.42 * s, -0.02 * s); ctx.closePath(); // Kopfhälfte
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hot ? v.hotEdge : v.coldEdge; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.62 * s, -0.36 * s); ctx.quadraticCurveTo(0.35 * s, -0.78 * s, -0.12 * s, -0.7 * s); ctx.lineWidth = 0.21 * s; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 0.13 * s; ctx.strokeStyle = v.horn; ctx.stroke(); // Horn
+    ctx.beginPath(); ctx.moveTo(1.08 * s, -0.12 * s); ctx.lineTo(0.84 * s, -0.25 * s); ctx.lineTo(0.86 * s, -0.13 * s); ctx.closePath(); ctx.fillStyle = v.eyes; ctx.fill(); // Auge
+  }
+  function drawVorgrath(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const phase = bk ? bk.phase : 0, glow = bk ? bk.glow || 0 : 0, side = bk ? bk.side : 0, fused = phase >= 3;
+    const calm = G.roomPainter && G.roomPainter.calm, S = VOR * (fused ? 1.12 : 1);
+    bigFrame(ctx, e, x, y, VOR * 1.1, v.rim);
+    // Ring der aktiven Seite (P4 zweifarbig), flackert vor dem Wechsel
+    const col = side ? v.hot : v.cold, blink = bk && bk.flick && Math.sin(t * 28) > 0 ? 0.25 : 1;
+    ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc(x, y, 96, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 4; ctx.globalAlpha = (0.85 + 0.15 * Math.sin(t * 5)) * blink;
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + t * 0.4; ctx.beginPath(); ctx.arc(x, y, 96, a, a + 0.8); ctx.strokeStyle = fused ? (i % 2 ? v.hot : v.cold) : col; ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(e.facing); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const gap = (phase >= 3 ? 0.03 : phase === 2 ? 0.13 : phase === 1 ? 0.06 : 0.02) * S; // Naht klafft
+    const inner = fused ? -1 : 1 - side; // zuerst die inaktive Hälfte, die aktive liegt oben
+    for (let k = 0; k < 2; k++) {
+      const h = fused ? k : k === 0 ? inner : side, on = fused || h === side;
+      ctx.save(); if (h) ctx.scale(1, -1); ctx.translate(0, -gap);
+      vorHalf(ctx, v, S, on ? 1 : 0.3, fused, t + h, calm, !!h);
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.moveTo(1.3 * S, 0); for (let i = 1; i <= 6; i++) ctx.lineTo((1.3 - 0.36 * i) * S, (i % 2 ? 1 : -1) * (3 + gap * 0.5)); // Naht
+    ctx.lineWidth = 5 + gap * 1.6; ctx.strokeStyle = v.seam; ctx.stroke();
+    if (glow > 0.05) { ctx.globalAlpha = 0.8 * glow; ctx.lineWidth = 3; ctx.strokeStyle = v.eyes; ctx.stroke(); ctx.globalAlpha = 1; }
+    if (e.flash > 0.02) { ctx.fillStyle = v.eyes; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.35; ctx.beginPath(); ctx.ellipse(0, 0, 0.9 * S, 0.62 * S, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.restore();
+    if (phase >= 2) { // Trümmer kreisen
+      ctx.fillStyle = '#6a6a94'; ctx.strokeStyle = v.dark; ctx.lineWidth = 2.5;
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 - (calm ? 0 : t * 0.5), d = VOR * (1.75 + 0.18 * Math.sin(i * 2.3)), r = 6 + (i % 3) * 3, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; ctx.beginPath(); ctx.moveTo(px + r, py); ctx.lineTo(px + r * 0.2, py + r); ctx.lineTo(px - r, py + r * 0.3); ctx.lineTo(px - r * 0.4, py - r); ctx.closePath(); ctx.stroke(); ctx.fill(); }
+    }
+  }
+  // Chaosklon: ganze, blasse Gestalt (kleiner, matte Farben, kein Ring)
+  function drawVorClone(ctx, r, t, v) {
+    ctx.save(); ctx.globalAlpha *= 0.78; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const s = r * 1.25;
+    vorHalf(ctx, v, s, 0.55, false, t, false, false); ctx.save(); ctx.scale(1, -1); vorHalf(ctx, v, s, 0.55, false, t + 1, false, true); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(1.25 * s, 0); ctx.lineTo(-0.8 * s, 0); ctx.lineWidth = 4; ctx.strokeStyle = v.seam; ctx.stroke();
+    ctx.restore();
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1907,7 +1971,7 @@
   }
 
   const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
-    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar, ferrumgor: drawFerrumgor, tickwerk: drawTickwerk, ysgrul: drawYsgrul };
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar, ferrumgor: drawFerrumgor, tickwerk: drawTickwerk, ysgrul: drawYsgrul, vorgrath: drawVorgrath };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1920,6 +1984,7 @@
       solvarael: shapeOf(drawSolvarael, SVR), lightStele: drawLightStele,
       nyxara: shapeOf(drawNyxara, NYR), aurivar: shapeOf(drawAurivar, AUR),
       ferrumgor: shapeOf(drawFerrumgor, FER), ferrumArm: drawFerrumArm,
-      tickwerk: shapeOf(drawTickwerk, TKR), ysgrul: shapeOf(drawYsgrul, YSR) },
+      tickwerk: shapeOf(drawTickwerk, TKR), ysgrul: shapeOf(drawYsgrul, YSR),
+      vorgrath: shapeOf(drawVorgrath, VOR), vorClone: drawVorClone },
   });
 })();

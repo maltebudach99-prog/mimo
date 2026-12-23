@@ -521,6 +521,8 @@ vom Rand 784 px in 4,1 s erreichbar.
 **Phasen:** 100 % zwei Remix je Seite, Riss-Linie · 75 % Klone, Tausch, Zeitriss, dritte Remix · 50 % Arena zerbricht, Seitentausch,
 Splitter, Fragmentwurf · 25 % Verschmelzung, Rissregen.
 **Fairness:** alle Remix-Werte wie im Original, Riss-Linie 56/256, Fragmentwurf 186/332, Rissregen 316/560; Flood-Fill auch in Drift-Extremen.
+**Gebaut (T4 E1, 23.12.2026):** Warnzeiten für 95 px/s (Rissregen 6,0/9,4/12,8 s); Bruchstücke ohne Drift; Riss-Linie als Schadensfläche (6 s); Splitterhagel als Fächer ohne
+Rückweg; vor dem Verschmelzungsstoß Sprung zur Mitte; Randzerfall nicht gebaut.
 **Unikat:** MIMO-Unikat „Chaoskrone“, Titel „Chaosbezwinger“. **Aufwand L.**
 
 **Ergänzung 22.12.2026 – Randzerfall (Vorschlag boss-designer, Fluchtwege balance-analyst; Entscheidung Nutzer offen):**

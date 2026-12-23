@@ -137,7 +137,8 @@
     { id: 'risse', get name() { return G.t('tower.zone.risse.name'); }, rune: '✧', color: '#e6d8ff', // Saal der Risse – geliehen bis T3/T4
       roster: [{ id: 'dimShard', from: 1 }, { id: 'changeling', from: 2 }, { id: 'riftWalker', from: 4 }, { id: 'corrupted', from: 6 }],
       mix: { floors: [8, 9], id: 'corrupted', weight: 3 },
-      bossSkip: ['changeling', 'riftWalker', 'dimShard'], // Element-Wechsel, Platztausch und Splitter bleiben Vorgrath (boss-designer)
+      bossSkip: ['changeling', 'riftWalker', 'corrupted'], // Element-Wechsel und Platztausch bleiben Vorgrath (boss-designer); Wirrseher zu stark neben dem Boss (T4 E1), dafür nur Scherbenkerne
+      boss: { id: 'vorgrath', role: 0.55, damage: 1.3, adds: 0.1 }, // eigener Boss seit T4 E1 (Vorgrath, der Chaosfürst – vier Phasen); Bot C 23.12.2026: 18/18, Median 131 s
       elites: ['schollenWaechter'], mini: { id: 'ysgrul', room: 'mittelRiss' }, // eigene Elite + Mini-Boss seit T4 D2 (Gleitstoß am Felssplitter → Rissfunken)
       // Bröckelnde Kanten (T4 A4, turm.md 6e): Randstücke des Raums (towerRooms room.crumble) brechen nach Zeitplan weg und werden Abgrund.
       // steps[Ebene im Bereich 1–9] (Ebene 100 = Vorgrath, eigener Zerfall in T4 E – gleiches Format): n Stücke, warn s Warnung (nie < 2,4),
