@@ -682,7 +682,7 @@
         const ny = dist > 0 ? dy / dist : 0;
         const side = a.at === 'front' ? 1 : -1;
         const d = e.radius + (a.offset || 40);
-        if (sys.placeCover(a.block, e.x + nx * d * side, e.y + ny * d * side, a.life) !== false) e.coverTime = a.life; // Brandhüter: Korb liegt (Zeichnung)
+        if (sys.placeCover(a.block, e.x + nx * d * side, e.y + ny * d * side, a.life, a.reach) !== false) e.coverTime = a.life; // Brandhüter: Korb liegt (Zeichnung); reach (Schneewall T4 B2): nie einsperrend
         break;
       }
       case 'shell': // in die Schale: steht still, nimmt weniger Schaden (absorb)
@@ -882,6 +882,11 @@
     if (e.stateTime <= 0 || hitWall) {
       // Entladung am Ende des Ansturms (Donnerbulle, 0.6 T3): Bodenfläche mit Vorwarnung (delay ≥ 1 s)
       if (a.endBlast) sys.spawnGroundAoe(e.x, e.y, a.endBlast.radius, a.endBlast.delay, actionDamage(e, a) * a.endBlast.damageMult, null);
+      // Steinrolle (Mahlsteinträger, T4 B2): der Stein bleibt hinter dem Gegner als Deckung liegen – nie einsperrend (reach), sonst entfällt er
+      if (a.coverAfter && sys.placeCover) {
+        const d = e.radius + 40;
+        if (sys.placeCover(a.coverAfter.block, e.x - e.chargeDirX * d, e.y - e.chargeDirY * d, a.coverAfter.life, true) !== false) e.coverTime = a.coverAfter.life;
+      }
       enterRecover(e, a);
     }
   }

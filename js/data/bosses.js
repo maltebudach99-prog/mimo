@@ -263,6 +263,46 @@
     'isv.winterzorn': { phase: 3, steps: [{ m: 'isv.doppellanze', gapAfter: 0.6 }, { m: 'isv.nova', gapAfter: 0 }] },
   });
 
+  // ---- T4 B2: Mini-Bosse Kelvorn (Flutsaal), Kaldrum (Frosthalle), Gresmol (Sporenkeller) – Phasen 100/50, keine Boss-Signatur
+  // (keine Gezeiten/kein Blick, keine Kälte/Wärmekreise/kein Eiswuchs, keine reifenden Ableger). Präfixe kel./kal./gre.
+  const Z_LURE = { shape: 'circle', radius: 70, warn: 1.5, active: 0.3, fade: 0.5, hit: 0.8, look: 'foam', perOwner: 14 };             // Köderblitz (hit 0.8 wie Zapfen, balance-analyst 23.12.2026)
+  const Z_INK = { shape: 'circle', radius: 120, warn: 1.2, active: 5, fade: 1.0, dps: 0.05, hitEvery: 0.5, effect: { slow: { factor: 0.7, duration: 0.6 } },
+    look: 'ink', perOwner: 14, maxActive: 2 };                                                                                           // Tintenwolke (nur langsam)
+  const Z_ICEFALL = { shape: 'circle', radius: 55, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'frost', perOwner: 14 };          // Zapfenfall / Zapfen am Säulenfuß
+  const Z_BILE = { shape: 'circle', radius: 50, warn: 1.5, active: 3.0, fade: 0.6, hit: 0.5, dps: 0.4, hitEvery: 0.5, look: 'poison', perOwner: 14, maxActive: 6 }; // Gallespucke
+  const Z_GAS = { shape: 'circle', radius: 60, warn: 1.2, active: 6, fade: 1.0, dps: 0.3, hitEvery: 0.5, drift: { speed: 40, turn: 0.5 }, look: 'spore',
+    perOwner: 14, maxActive: 3 };                                                                                                        // Gasblase (treibt)
+  const Z_BARREL = { shape: 'circle', radius: 90, warn: 1.0, active: 6, fade: 1.0, dps: 0.5, hitEvery: 0.5, look: 'poison', perOwner: 14, maxActive: 3 }; // zerbrochenes Fass (6 s, stapelt nicht mit Galle/Gas – balance-analyst)
+  Object.assign(maneuvers, {
+    'kel.koeder': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 1, minGap: 0, spread: 0, zone: Z_LURE, recover: 1.0 },
+    'kel.schnapper': { kind: 'charge', phase: 1, windup: 1.4, width: 80, speed: 760, damage: 1.4, recover: 0.8, wall: 1.0,
+      ram: { tag: 'saeule-', stun: 0, zones: { zone: Z_LURE, count: 2, edge: 60 } } }, // an der Säule: zwei Köderblitze seitlich (boss-designer B2a, ohne Betäubung)
+    'kel.tinte': { kind: 'ground', phase: 1, windup: 1.2, layout: 'self', count: 1, zone: Z_INK, recover: 0.8 },
+    'kel.quallen': { kind: 'salvo', phase: 2, windup: 1.5, at: 'row', count: 4, r: 50, minGap: 110, stagger: 0.15, damage: 0.6, recover: 1.2,
+      minion: { id: 'deepJelly', max: 3 } },
+    'kel.sogstoss': { kind: 'stomp', phase: 2, windup: 1.5, r: 110, damage: 1.0, push: 90, recover: 1.0 },
+    'kal.stoss': { kind: 'charge', phase: 1, windup: 1.4, width: 90, speed: 720, damage: 1.5, recover: 0.8, wall: 1.0,
+      ram: { tag: 'saeule-', stun: 0, zones: { zone: Z_ICEFALL, count: 3, ring: 95 } } }, // an der Säule: Zapfen fallen am Säulenfuß (keine Betäubung)
+    'kal.stampfen': { kind: 'stomp', phase: 1, windup: 1.5, r: 100, damage: 1.0, recover: 1.0 },
+    'kal.zapfenfall': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 3, minGap: 160, spread: 380, zone: Z_ICEFALL, recover: 1.0 },
+    'kal.brocken': { kind: 'salvo', phase: 2, windup: 1.5, at: 'row', count: 5, r: 50, minGap: 110, stagger: 0.15, damage: 0.6, recover: 1.2 },
+    'gre.platzsprung': { kind: 'leap', phase: 1, windup: 1.8, follow: 0.5, freeze: 1.3, r: 80, damage: 1.4, push: 60, breaks: 'fass-', recover: 1.6,
+      window: { dur: 1.5, mult: 1.3 } },
+    'gre.waelzen': { kind: 'charge', phase: 1, windup: 1.4, width: 80, speed: 620, damage: 1.3, recover: 0.8, wall: 1.0, ram: { tag: 'fass-', stun: 0 } },
+    'gre.galle': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 3, minGap: 120, spread: 300, zone: Z_BILE, recover: 1.0 },
+    'gre.aufblaehen': { kind: 'stomp', phase: 2, windup: 1.5, r: 110, damage: 1.2, recover: 1.2 },
+    'gre.gasblasen': { kind: 'ground', phase: 2, windup: 1.2, layout: 'self', count: 1, zone: Z_GAS, recover: 1.0 },
+  });
+  Object.assign(chains, {
+    'kel.lockruf': { phase: 1, steps: [{ m: 'kel.koeder', gapAfter: 0.6 }, { m: 'kel.schnapper', gapAfter: 0 }] },
+    'kel.truebung': { phase: 1, steps: [{ m: 'kel.tinte', gapAfter: 0.6 }, { m: 'kel.schnapper', gapAfter: 0 }] }, // Tinte verlangsamt, dann Schnapper (boss-designer B2a)
+    'kel.doppelschnapper': { phase: 2, steps: [{ m: 'kel.schnapper', gapAfter: 0.6 }, { m: 'kel.schnapper', gapAfter: 0 }] },
+    'kal.lawine': { phase: 1, steps: [{ m: 'kal.zapfenfall', gapAfter: 0.6 }, { m: 'kal.stampfen', gapAfter: 0 }] },
+    'kal.doppelsturm': { phase: 2, steps: [{ m: 'kal.stoss', gapAfter: 0.6 }, { m: 'kal.stoss', gapAfter: 0 }] },
+    'gre.gallsprung': { phase: 1, steps: [{ m: 'gre.galle', gapAfter: 0.6 }, { m: 'gre.platzsprung', gapAfter: 0 }] },
+    'gre.blaehwalze': { phase: 2, steps: [{ m: 'gre.waelzen', gapAfter: 0.6 }, { m: 'gre.aufblaehen', gapAfter: 0 }] },
+  });
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
@@ -403,6 +443,41 @@
         { at: 0.5, get call() { return G.t('boss.vrenn.call2'); }, pause: 1.2, taken: 1.1,
           moves: [['vr.sturm', 2], ['vr.schweif', 1], ['vr.funkenseen', 2], ['vr.salve', 2]],
           chains: [['vr.kopftausch', 3], ['vr.funkenjagd', 1]] },
+      ],
+    },
+    // T4 B2: Mini-Bosse B2/B6/B7 (Werte Ausgangspunkt nach turm.md 6d, Bot-Prüfung)
+    kelvorn: {
+      enemy: 'kelvorn', spawn: [560, 0], range: [220, 400], intro: MINI_INTRO,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['kel.koeder', 3], ['kel.schnapper', 3], ['kel.tinte', 1]],
+          chains: [['kel.lockruf', 2], ['kel.truebung', 1]] },
+        { at: 0.5, get call() { return G.t('boss.kelvorn.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['kel.koeder', 2], ['kel.schnapper', 2], ['kel.tinte', 1], ['kel.quallen', 2], ['kel.sogstoss', 2]],
+          chains: [['kel.lockruf', 1], ['kel.doppelschnapper', 2]] },
+      ],
+    },
+    kaldrum: {
+      enemy: 'kaldrum', spawn: [0, -200], range: [220, 400], intro: MINI_INTRO,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['kal.stoss', 3], ['kal.stampfen', 2], ['kal.zapfenfall', 2]],
+          chains: [['kal.lawine', 1]] },
+        { at: 0.5, get call() { return G.t('boss.kaldrum.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['kal.stoss', 2], ['kal.stampfen', 1], ['kal.zapfenfall', 2], ['kal.brocken', 2]],
+          chains: [['kal.lawine', 1], ['kal.doppelsturm', 2]] },
+      ],
+    },
+    // Gresmol: Platzsprung und Wälzen zerbrechen Fässer (Kennung fass-) → Giftlache, höchstens barrelMax je Kampf (Nutzer 23.12.2026: 3)
+    gresmol: {
+      enemy: 'gresmol', script: 'gresmol', spawn: [0, -200], range: [200, 380], intro: MINI_INTRO, barrelMax: 3, barrelZone: Z_BARREL,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['gre.platzsprung', 3], ['gre.waelzen', 2], ['gre.galle', 2]],
+          chains: [['gre.gallsprung', 1]] },
+        { at: 0.5, get call() { return G.t('boss.gresmol.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['gre.platzsprung', 2], ['gre.waelzen', 2], ['gre.galle', 1], ['gre.aufblaehen', 2], ['gre.gasblasen', 1]],
+          chains: [['gre.gallsprung', 1], ['gre.blaehwalze', 2]] },
       ],
     },
   };

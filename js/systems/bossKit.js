@@ -1532,8 +1532,19 @@
         const O = O_();
         if (m.ram && st.tag && st.tag.indexOf(m.ram.tag) === 0 && O.indexOf(st.tag) >= 0) {
           const S = G.bossScripts[e.bk.def.script];
+          const k = O.indexOf(st.tag);
+          // T4 B2: ram.zones = Bodenzonen ringsum am Fuß des Blocks (Kaldrum: Zapfen fallen), eigene Warnung ≥ 1 s
+          if (m.ram.zones && sys.zones) {
+            const rz = m.ram.zones, bx = O.cx[k], by = O.cy[k], a0 = Math.atan2(e.y - by, e.x - bx), dmg = kit.damage(e, 1);
+            const ring = rz.edge !== undefined ? O.a[k] + rz.edge : rz.ring; // edge: Abstand vom Blockrand (Kelvorn: Säulen r 44 und r 90)
+            for (let j = 0; j < rz.count; j++) {
+              const a = a0 + ((j + 0.5) / rz.count) * TAU;
+              sys.zones.add(rz.zone, bx + Math.cos(a) * ring, by + Math.sin(a) * ring, bx + Math.cos(a) * ring, by + Math.sin(a) * ring, dmg, e.serial);
+            }
+          }
           if (S && S.onRam) S.onRam(e, st.tag, kit, sys);
-          kit.stun(e, m.ram.stun, m.ram.taken);
+          if (m.ram.stun > 0) kit.stun(e, m.ram.stun, m.ram.taken);
+          else st.recover = Math.max(st.recover, m.wall || 0); // T4 B2: Prall ohne Betäubung (Kelvorn/Kaldrum/Gresmol)
           return true;
         }
         st.recover = Math.max(st.recover, m.wall || 0);
@@ -1819,6 +1830,10 @@
           w.x = e.x; w.y = e.y;
           kit.hitWarn(w, kit.damage(e, m.damage), m.id);
           kit.drop(w);
+        }
+        if (m.push) { // T4 B2 Sogstoß: Druckring schiebt den Spieler nach außen (Schaden nur über hitWarn oben, der Stoß selbst trifft nicht)
+          const pl = sys.player, dx = pl.x - e.x, dy = pl.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+          if (!pl.dead && d < m.r + m.push && pl.pushX !== undefined) { pl.pushX += (dx / d) * m.push * 4; pl.pushY += (dy / d) * m.push * 4; }
         }
         const S = G.bossScripts[e.bk.def.script];
         if (m.breaks && S && S.onImpact) S.onImpact(e, e.x, e.y, m.r, m.breaks, kit, sys);

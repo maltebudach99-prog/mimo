@@ -1,8 +1,27 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil B1 committet, Leistungsmessung offen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil B2a committet, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil B2a – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil B2a: Eliten und Mini-Bosse Flutsaal, Frosthalle, Sporenkeller“)
+Nachtauftrag `Ausgaben/nachtauftrag-2026-12-23.md`, Bericht `Ausgaben/nachtbericht-2026-12-23.md` (Bitte bestätigen / Spieltest-Liste dort).
+- Leistungsmessung B1 (01:10): nicht deutlich langsamer (Mediane im Nachtbericht). B2 = B2a (dieser Commit) + B2b (Morbarg, offen).
+- **Eliten** (E1–E5): Muschelbrecher B2 (Blasenfeld, Seitensturm heavy), Splitterjäger B6 (Speerreihe, Splitterwurf, Schneewall heavy mit
+  `reach` – sperrt nie ein), Mahlsteinträger B7 (Mahlstaub r100, Staubspur, Steinrolle heavy: `coverAfter` legt nach dem Ansturm einen
+  Mahlstein als Deckung, neu in enemyAI.updateCharge). Diener Tiefenqualle (deepJelly, Schwarm). Kein Muschelschluss (Nutzer).
+- **Mini-Bosse** (zone.mini in tower.js): Kelvorn Ebene 15 (mittelsaeule; Köder, Schnapper – an der Säule 2 Köderblitze seitlich via
+  `ram.zones.edge`, Tinte, Kette Trübung; P2 Quallen ≤ 3, Sogstoß `push`), Kaldrum Ebene 55 (saeulenhalle; Stoß an der Säule → 3 Zapfen
+  ringsum statt Betäubung = `ram.stun 0` + `ram.zones`), Gresmol Ebene 65 (faessergewoelbe; `js/systems/bossGresmol.js`: Sprung/Wälzen
+  zerbrechen Fässer → Lache, `barrelMax 3`). Ebene 45 bleibt geliehen (B5 folgt mit T4 C).
+- Tests: tower (Kelvorn/Kaldrum/Gresmol im Spiel, Mini-Plan 5/15/25/35/55/65, Eliten E1–E5), enemies (T3-Zahl 45). Vollauf 948/948.
+- Bot (`Ausgaben/messung/bot-0.6/diag-b2a.ps1`, Vergleich `diag-b2a-vor.ps1` auf g-t4b1): Eliten-Anteil gepoolt Flut 15 %, Frost 36 %,
+  Sporen 21 % (≤ 45 %). Tode Frost 5/6 und Sporen 6/6 **auch vor B2 gleich** (Eishexe/Leerenpriester/Netzspinner, Profil-C-Stand), nie durch Eliten.
+- Agenten: speicher-waechter Format 21 bleibt; code-pruefer ok; balance-analyst (Köderblitz 0,8, Fass-Lache 6 s übernommen);
+  art-director (Kontrastfarben, Kelvorn/Gresmol P2 deutlicher übernommen); boss-designer (Kelvorn-Säulenzug + Trübung übernommen;
+  offen: Galle als Wurf „fan 3“, Doppelsturm-Pause 0,6 → 1,0 nur bei Bot-Befund, Mahlsteinträger-Kittel dunkler).
+- Bilder: `Ausgaben/turm-t4/eliten-b2-b6-b7.png`, `kelvorn-/kaldrum-/gresmol-phasen.png` (Skript bild-b2.js).
+- **Nächster Schritt:** T4 B2b Morbarg (Steckbrief B7 in turm-bosse-ideen.md, N10 Ableger, Arena seuchenbecken), dann T4 C.
 
 ## 0.6 Etappe T4 Teil B1 – 23.12.2026 (Commit „0.6 Etappe T4 Teil B1: Merduun und Isvaldra“)
 Merduun (Ebene 20) + Isvaldra (Ebene 60) gebaut, Optik beider vom Nutzer angenommen. Isvaldra-Umbau (Befund plan, letzter Abschnitt):

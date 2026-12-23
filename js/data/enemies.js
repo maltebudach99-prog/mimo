@@ -111,6 +111,14 @@
   // E1–E3 (Turm-Eliten, enemyAI eliteAfter): lock = Sperre s nach jedem Manöver, tired = s erschöpft nach dem schweren Manöver (heavy),
   // taken = Schadensfaktor solange erschöpft; Nahkampf ≤ 1 Treffer je 2 s und ≤ 0,6 × Eliteschaden (Test E3)
   const ELITE = { lock: 2.5, tired: 1.5, taken: 1.25 };
+  // T4 B2 Turm-Eliten B2/B6/B7: Blasenfeld (Muschelbrecher, langsam), Speerreihe/Splitterwurf (Splitterjäger, nichts bleibt liegen),
+  // Mahlstaub/Staubspur (Mahlsteinträger; Giftlache nur kurz beim Einschlag, Nutzer 23.12.2026). Warnung immer 1,5 s.
+  const ZONE_BUBBLES = { shape: 'circle', radius: 55, warn: 1.5, active: 3.0, fade: 0.6, dps: 0.3, hitEvery: 0.5, effect: { slow: { factor: 0.7, duration: 0.6 } },
+    look: 'foam', perOwner: 2, maxActive: 4 };
+  const ZONE_SPEARROW = { shape: 'circle', radius: 40, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.9, look: 'frost', cap: 'row' };
+  const ZONE_SHARDS = { shape: 'circle', radius: 60, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'shard', perOwner: 2, maxActive: 4 };
+  const ZONE_MILLDUST = { shape: 'circle', radius: 100, warn: 1.5, active: 0.4, fade: 0.5, hit: 0.7, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', perOwner: 2 };
+  const ZONE_DUSTPOOL = { shape: 'circle', radius: 50, warn: 1.5, active: 0.6, fade: 0.5, hit: 0.6, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', cap: 'row' };
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
   const SLOW = { slow: { factor: 0.55, duration: 1.6 } };
@@ -633,6 +641,62 @@
         visual: Object.assign({}, LOOK, { pole: 'plus', cycle: [Object.assign({}, LOOK, { pole: 'plus' }), Object.assign({}, LOOK, { pole: 'minus' })] }),
       };
     })(),
+    // ----- T4 B2: Turm-Eliten B2/B6/B7 (ohne Eigennamen, E1–E5; Arbeitstitel nie im Spiel) -----
+    // Muschelbrecher (B2): Krebs mit großer Schere – Scherenzwick (E3), Blasenfeld, Seitensturm (schwer → erschöpft)
+    muschelBrecher: {
+      get name() { return G.t('enemy.muschelBrecher'); }, category: 'elite', tower: 'B2', role: 'tank', elite: ELITE,
+      hp: 380, damage: 22, speed: 105, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'point', count: 2, spread: 140, range: 420, windup: 0.3, cooldown: 7, sight: true, zone: ZONE_BUBBLES }, // Blasenfeld
+        { type: 'charge', windup: 1.3, cooldown: 9, speed: 520, duration: 0.45, minRange: 120, maxRange: 360, damageMult: 1.0, heavy: true }, // Seitensturm
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'muschelBrecher', body: '#e6dcc8', shell: '#b8ab92', dark: '#2a2420', rim: '#fff6e4', claw: '#e0607a', clawEdge: '#ffc0cc',
+        eyes: '#1c1a30', accent: '#d98aa6', warn: '#ff823c' },
+    },
+    // Splitterjäger (B6): Jäger mit Fellkapuze und Speer – Speerstich (E3), Speerreihe, Splitterwurf, Schneewall (schwer, nie einsperrend)
+    splitterJaeger: {
+      get name() { return G.t('enemy.splitterJaeger'); }, category: 'elite', tower: 'B6', role: 'ranged', elite: ELITE,
+      hp: 340, damage: 24, speed: 115, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 26, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'row', rowAt: 'target', count: 3, gap: 64, range: 460, windup: 0.3, cooldown: 8, sight: true, zone: ZONE_SPEARROW }, // Speerreihe
+        { type: 'zone', layout: 'point', count: 2, spread: 150, range: 420, windup: 0.3, cooldown: 7, sight: true, zone: ZONE_SHARDS },             // Splitterwurf
+        { type: 'cover', windup: 0.6, cooldown: 14, block: 'snowWall', at: 'front', offset: 56, life: 9, range: 520, heavy: true, reach: true },  // Schneewall
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'splitterJaeger', body: '#4a9a82', fur: '#b8a99a', furEdge: '#e8dccc', dark: '#0e1c18', rim: '#cfe6f5', spear: '#cfe6f5',
+        shaft: '#6a5a48', eyes: '#eaf6ff', accent: '#9fd4f8', warn: '#ff823c' },
+    },
+    // Mahlsteinträger (B7): Mühlstein auf dem Rücken – Steinhieb (E3), Mahlstaub (Giftring um sich), Staubspur (3 kurze Lachen),
+    // Steinrolle (schwer; der Stein bleibt danach als Deckung liegen, nur mit Wege-Prüfung)
+    mahlsteinTraeger: {
+      get name() { return G.t('enemy.mahlsteinTraeger'); }, category: 'elite', tower: 'B7', role: 'tank', elite: ELITE,
+      hp: 420, damage: 22, speed: 90, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'self', count: 1, range: 150, windup: 0.3, cooldown: 8, zone: ZONE_MILLDUST },                                     // Mahlstaub
+        { type: 'zone', layout: 'row', rowAt: 'target', count: 3, gap: 70, range: 460, windup: 0.3, cooldown: 9, sight: true, zone: ZONE_DUSTPOOL }, // Staubspur
+        { type: 'charge', windup: 1.4, cooldown: 11, speed: 480, duration: 0.5, minRange: 140, maxRange: 380, damageMult: 1.0, heavy: true,
+          coverAfter: { block: 'millstone', life: 8 } },                                                                                         // Steinrolle
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'mahlsteinTraeger', body: '#b8c43c', bodyDark: '#7a842a', stone: '#c4c4b8', stoneEdge: '#f0f0e4', dark: '#1a1c10', rim: '#e8ecc0',
+        eyes: '#f4f4c0', accent: '#c8d8b8', warn: '#ff823c', extra: 'millstone' },
+    },
+    // Tiefenqualle (Diener von Kelvorn, Quallenschwarm): treibt heran, vergeht nach lifetime s, höchstens 3 je Kelvorn
+    deepJelly: {
+      get name() { return G.t('enemy.deepJelly'); }, category: 'fast', tower: 'B2', role: 'swarm',
+      hp: 26, damage: 8, speed: 160, radius: 10, behavior: 'chase', lifetime: 12,
+      attack: { type: 'melee', range: 6, windup: 0.3, cooldown: 1.4 },
+      spawn: null,
+      rewards: { xp: 2, glueglue: [1, 1], glueglueChance: 0.3, healChance: 0, manaChance: 0 },
+      visual: { shape: 'deepJelly', body: '#5a90b8', bell: '#c0eef6', dark: '#1c1a40', rim: '#d8d4f8', glow: '#fff3c4', small: true },
+    },
     // Todesritter im Turm (B8/B9, T4 A3): eigene, fairere Fassung – Hauptwelten behalten deathKnight unverändert (Test); towerOf = gleiches
     // Monster, gleiches Aussehen (Test „unterscheidbar“ nimmt die Turm-Fassung aus)
     deathKnightTower: {
@@ -1286,6 +1350,37 @@
     bossReward: { trophy: false, coinShower: 8 },
     visual: { shape: 'vrenn', boss: true, body: '#3a4a5a', belly: '#6a7a8a', stripe: '#ffe85a', stripeCore: '#fff6cf', eyes: '#fff0a8', spark: '#bfe8ff',
       dark: '#0a0c18', rim: '#bfe8ff', particle: '#bfe8ff' },
+  };
+  // T4 B2: Mini-Bosse B2/B6/B7 (Ebenen 15/25/35 der Bereiche, fester Raum laut tower.js zone.mini)
+  enemies.kelvorn = { // Tiefenangler: Indigo-Leib, leuchtender Köder an der Angel (P2 Köder heller, Flossen gespreizt)
+    get name() { return G.t('enemy.kelvorn'); }, category: 'miniboss', intro: true, tower: 'B2',
+    hp: 1400, damage: 30, speed: 120, radius: 34, behavior: 'scripted', boss: 'kelvorn',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'kelvorn', boss: true, body: '#2c2a6e', belly: '#4a4890', dark: '#0c0a24', rim: '#a8a4e8', fin: '#3c3a88', teeth: '#efe8d8',
+      lure: '#fff3c4', lureGlow: '#fff8dc', eyes: '#fff3c4', particle: '#d8d4f8' },
+  };
+  enemies.kaldrum = { // Eiszahn: kleines Mammut von oben, Fell Graublau, große Stoßzähne (P2 Reif auf dem Fell, Zähne länger)
+    get name() { return G.t('enemy.kaldrum'); }, category: 'miniboss', intro: true, tower: 'B6',
+    hp: 1600, damage: 30, speed: 110, radius: 38, behavior: 'scripted', boss: 'kaldrum',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'kaldrum', boss: true, body: '#a8b8cc', fur: '#c4d2e2', dark: '#1a2232', rim: '#cfe6f5', tusk: '#efe6cf', tuskEdge: '#fffaf0',
+      frost: '#eaf6ff', eyes: '#eaf6ff', particle: '#cfe6f5' },
+  };
+  enemies.gresmol = { // Fäulnisbalg: Riesenkröte von oben, Olivgelb mit Warzen, heller Bauch an den Seiten (P2 aufgebläht, Blasen)
+    get name() { return G.t('enemy.gresmol'); }, category: 'miniboss', intro: true, tower: 'B7',
+    hp: 1500, damage: 28, speed: 95, radius: 36, behavior: 'scripted', boss: 'gresmol',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'gresmol', boss: true, body: '#b4bf4a', belly: '#d9d38a', dark: '#1e220c', rim: '#e4e8b0', wart: '#6a7428', eyes: '#8a5fb0',
+      eyeCore: '#f0e8ff', bubble: '#c8d8b8', particle: '#c8d8b8' },
   };
   enemies.mimoGuardian = {
     name: 'MIMO-Wächter', category: 'boss',

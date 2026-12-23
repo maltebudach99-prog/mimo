@@ -254,6 +254,17 @@
     'boss.ylvara.call2': 'Ylvara erblüht!',
     'enemy.vrenn': 'Vrenn, der Zitteraal',
     'boss.vrenn.call2': 'Vrenn zeigt seinen zweiten Kopf!',
+    // T4 B2: Eliten und Mini-Bosse Flutsaal, Frosthalle, Sporenkeller
+    'enemy.muschelBrecher': 'Muschelbrecher',
+    'enemy.splitterJaeger': 'Splitterjäger',
+    'enemy.mahlsteinTraeger': 'Mahlsteinträger',
+    'enemy.deepJelly': 'Tiefenqualle',
+    'enemy.kelvorn': 'Kelvorn, der Tiefenangler',
+    'boss.kelvorn.call2': 'Der Köder glüht auf – der Schwarm kommt!',
+    'enemy.kaldrum': 'Kaldrum, der Eiszahn',
+    'boss.kaldrum.call2': 'Kaldrum schüttelt Reif und Eis ab!',
+    'enemy.gresmol': 'Gresmol, der Fäulnisbalg',
+    'boss.gresmol.call2': 'Gresmol bläht sich auf!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)
     'item.base.spiritFan': 'Geisterfächer',
     'item.base.bellStaff': 'Glöckchenstab',

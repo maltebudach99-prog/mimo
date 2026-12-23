@@ -1271,6 +1271,174 @@
     ctx.restore();
   }
 
+  // ---- T4 B2 Mini-Bosse (Draufsicht, +x = Blickrichtung, ohne Allokation) ----
+  // Kelvorn: Anglerfisch – runder Indigo-Leib, breites Maul mit Zahnreihe vorn, Angel mit warmweißem Köder über dem Kopf,
+  // Seitenflossen + Schwanzflosse. P2: Köder größer und heller, Flossen gespreizt, Leuchtpunkte am Leib.
+  const KR = 34;
+  function drawKelvorn(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const p2 = !!(bk && bk.phase >= 1), glow = bk ? bk.glow || 0 : 0, run = e.state === 'charge';
+    miniFrame(ctx, e, x, y, KR, v.rim);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(e.facing);
+    ctx.lineJoin = 'round';
+    const sw = Math.sin(t * (run ? 14 : 5));
+    // Schwanzflosse
+    ctx.beginPath(); ctx.moveTo(-0.8 * KR, 0);
+    ctx.lineTo(-1.45 * KR, -0.5 * KR + sw * 4); ctx.lineTo(-1.25 * KR, sw * 3); ctx.lineTo(-1.45 * KR, 0.5 * KR + sw * 4); ctx.closePath();
+    ctx.fillStyle = v.fin; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    // Seitenflossen (P2 gespreizt)
+    const spread = p2 ? 1.25 : 0.95;
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(-0.1 * KR, s * 0.7 * KR);
+      ctx.quadraticCurveTo(-0.5 * KR, s * (1.1 * spread) * KR, -0.75 * KR, s * (0.95 * spread + 0.05 * sw) * KR);
+      ctx.lineTo(-0.45 * KR, s * 0.62 * KR); ctx.closePath();
+      ctx.fillStyle = v.fin; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    }
+    // Leib
+    ctx.beginPath(); ellipse(ctx, 0, 0, 0.95 * KR, 0.82 * KR);
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); ellipse(ctx, -0.1 * KR, 0, 0.55 * KR, 0.45 * KR); ctx.fillStyle = v.belly; ctx.fill();
+    // Maul vorn: dunkler Bogen + Zahnreihe (beim Schnapper weit offen)
+    const open = run ? 0.42 : 0.28 + 0.04 * Math.sin(t * 3);
+    ctx.beginPath(); ctx.ellipse(0.72 * KR, 0, open * KR, 0.62 * KR, 0, -1.4, 1.4);
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.teeth; ctx.beginPath();
+    for (let k = 0; k < 7; k++) {
+      const a = -1.2 + k * 0.4, bx = 0.72 * KR + Math.cos(a) * open * KR, by = Math.sin(a) * 0.62 * KR;
+      ctx.moveTo(bx, by - 2.2); ctx.lineTo(bx + (p2 ? 7.5 : 5), by); ctx.lineTo(bx, by + 2.2); // P2 längere Zähne
+    }
+    ctx.fill();
+    // Augen (oben auf dem Kopf)
+    ctx.fillStyle = v.eyes;
+    ctx.beginPath(); ctx.arc(0.3 * KR, -0.36 * KR, 2.8, 0, TAU); ctx.arc(0.3 * KR, 0.36 * KR, 2.8, 0, TAU); ctx.fill();
+    if (p2) { ctx.fillStyle = v.lure; ctx.globalAlpha = 0.6; ctx.beginPath(); for (let k = 0; k < 5; k++) { const lx = (-0.5 + k * 0.22) * KR, ly = (k % 2 ? 0.25 : -0.25) * KR; ctx.moveTo(lx + 2, ly); ctx.arc(lx, ly, 2, 0, TAU); } ctx.fill(); ctx.globalAlpha = 1; }
+    // Angel: vom Kopf nach vorn gebogen, Köder schwingt
+    const lx = 1.45 * KR + Math.sin(t * 2.2) * 4, ly = Math.cos(t * 1.7) * 6;
+    ctx.beginPath(); ctx.moveTo(0.1 * KR, 0); ctx.quadraticCurveTo(0.6 * KR, -0.9 * KR, lx, ly);
+    ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = v.fin; ctx.stroke();
+    const lr = (p2 ? 9 : 5) + (p2 ? 2.5 : 1.5) * Math.sin(t * 6) + glow * 3; // P2: Köder groß und pulsierend (art-director B2a)
+    ctx.globalAlpha = (p2 ? 0.55 : 0.3) + 0.2 * glow; ctx.fillStyle = v.lureGlow; ctx.beginPath(); ctx.arc(lx, ly, lr * 2.4, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = v.lure; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    miniFlash(ctx, e, 0.95 * KR, 0.82 * KR, v.lure);
+    ctx.restore();
+    miniStun(ctx, e, x, y, KR);
+  }
+
+  // Kaldrum: kleines Mammut – graublaues Fell mit Strähnen, Kopf mit Ohren und Rüssel vorn, zwei große helle Stoßzähne nach vorn außen.
+  // P2: Reif-Zacken auf dem Rücken, Stoßzähne länger, Eisatem am Rüssel.
+  const KDR = 38;
+  function drawKaldrum(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const p2 = !!(bk && bk.phase >= 1), run = e.state === 'charge';
+    miniFrame(ctx, e, x, y, KDR, v.rim);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(e.facing);
+    ctx.lineJoin = 'round';
+    const step = Math.sin(t * (run ? 14 : 4));
+    // Beine (4 Stumpen unter dem Leib)
+    for (let i = 0; i < 4; i++) {
+      const fx = (i < 2 ? 0.45 : -0.5) * KDR + (i === 0 || i === 3 ? step : -step) * 3, sy = i % 2 ? 1 : -1;
+      ctx.beginPath(); ctx.arc(fx, sy * 0.7 * KDR, 0.2 * KDR, 0, TAU);
+      ctx.fillStyle = v.dark; ctx.fill();
+    }
+    // Leib mit Fell
+    ctx.beginPath(); ellipse(ctx, -0.1 * KDR, 0, 1.0 * KDR, 0.78 * KDR);
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.strokeStyle = v.fur; ctx.lineWidth = 2; ctx.beginPath();
+    for (let k = 0; k < 9; k++) { const sx = (-0.85 + k * 0.17) * KDR, sy = (k % 3 - 1) * 0.28 * KDR; ctx.moveTo(sx, sy - 6); ctx.quadraticCurveTo(sx - 5, sy, sx - 2, sy + 7); }
+    ctx.stroke();
+    if (p2) { // Reif-Zacken auf dem Rücken
+      ctx.fillStyle = v.frost; ctx.beginPath();
+      for (let k = 0; k < 5; k++) { const sx = (-0.7 + k * 0.3) * KDR; ctx.moveTo(sx - 5, 0); ctx.lineTo(sx, -0.22 * KDR); ctx.lineTo(sx + 5, 0); ctx.lineTo(sx, 0.22 * KDR); ctx.closePath(); }
+      ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = v.dark; ctx.stroke();
+    }
+    // Ohren
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.ellipse(0.55 * KDR, s * 0.5 * KDR, 0.22 * KDR, 0.32 * KDR, s * 0.4, 0, TAU);
+      ctx.fillStyle = v.fur; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    }
+    // Kopf
+    ctx.beginPath(); ctx.arc(0.75 * KDR, 0, 0.42 * KDR, 0, TAU);
+    ctx.lineWidth = 4.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.rim; ctx.stroke();
+    // Stoßzähne (nach vorn außen gebogen)
+    const tl = p2 ? 1.0 : 0.8;
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(0.95 * KDR, s * 0.2 * KDR);
+      ctx.quadraticCurveTo((1.1 + 0.5 * tl) * KDR, s * 0.55 * KDR, (1.25 + 0.55 * tl) * KDR, s * 0.25 * KDR);
+      ctx.lineWidth = 8; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = v.tusk; ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = v.tuskEdge; ctx.stroke();
+    }
+    // Rüssel (schwingt), P2 mit Eisatem
+    const ta = Math.sin(t * 2.5) * 0.4;
+    ctx.beginPath(); ctx.moveTo(1.05 * KDR, 0); ctx.quadraticCurveTo(1.35 * KDR, ta * 12, 1.5 * KDR, ta * 22);
+    ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = v.body; ctx.stroke();
+    if (p2) { ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 5); ctx.fillStyle = v.frost; ctx.beginPath(); ctx.arc(1.62 * KDR, ta * 26, 7, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.fillStyle = v.eyes; // Augen
+    ctx.beginPath(); ctx.arc(0.85 * KDR, -0.2 * KDR, 2.8, 0, TAU); ctx.arc(0.85 * KDR, 0.2 * KDR, 2.8, 0, TAU); ctx.fill();
+    miniFlash(ctx, e, 1.0 * KDR, 0.78 * KDR, v.frost);
+    ctx.restore();
+    miniStun(ctx, e, x, y, KDR);
+  }
+
+  // Gresmol: Riesenkröte – breiter olivgelber Leib mit Warzen, Hinterbeine weit ausgestellt, helle Bauchseiten, violette Augen oben vorn.
+  // P2: aufgebläht (größer, Bauch heller), Blasen auf dem Rücken. Im Sprung (bk.z) größer gezeichnet.
+  const GR = 36;
+  function drawGresmol(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const p2 = !!(bk && bk.phase >= 1), z = bk ? bk.z || 0 : 0, glow = bk ? bk.glow || 0 : 0;
+    miniFrame(ctx, e, x, y, GR, v.rim);
+    ctx.save();
+    ctx.translate(x, y - 8 * z);
+    ctx.rotate(e.facing);
+    const sc = (1 + 0.15 * z) * (p2 ? 1.08 : 1) * (1 + 0.1 * glow); ctx.scale(sc, sc);
+    ctx.lineJoin = 'round';
+    // Beine: hinten groß (gespreizt), vorn klein
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(-0.4 * GR, s * 0.5 * GR); ctx.lineTo(-0.95 * GR, s * 0.95 * GR); ctx.lineTo(-0.55 * GR, s * 1.15 * GR);
+      ctx.lineWidth = 11; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 7; ctx.strokeStyle = v.wart; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0.45 * GR, s * 0.5 * GR); ctx.lineTo(0.75 * GR, s * 0.85 * GR);
+      ctx.lineWidth = 8; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = v.wart; ctx.stroke();
+    }
+    // Bauchseiten + Leib
+    const breath = 1 + 0.03 * Math.sin(t * 2);
+    ctx.beginPath(); ellipse(ctx, 0, 0, 0.98 * GR * breath, 0.9 * GR * breath);
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.belly; ctx.fill();
+    ctx.beginPath(); ellipse(ctx, -0.05 * GR, 0, 0.88 * GR, 0.72 * GR); ctx.fillStyle = v.body; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.fillStyle = v.wart; ctx.beginPath(); // Warzen
+    for (let k = 0; k < 9; k++) { const a = k * 2.4, d = (0.2 + (k % 3) * 0.18) * GR, wx = -0.1 * GR + Math.cos(a) * d, wy = Math.sin(a) * d * 0.9, wr = 2.2 + (k % 2); ctx.moveTo(wx + wr, wy); ctx.arc(wx, wy, wr, 0, TAU); }
+    ctx.fill();
+    if (p2) { // Blasen auf dem Rücken
+      ctx.globalAlpha = 0.85; ctx.fillStyle = v.bubble; ctx.beginPath(); // größere Blasen (art-director B2a)
+      for (let k = 0; k < 6; k++) { const q = (t * 0.6 + k * 0.17) % 1, bx = (-0.55 + k * 0.2) * GR, by = (k % 2 ? 0.3 : -0.3) * GR, br = 4 + 4 * q; ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU); }
+      ctx.fill();
+      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 3); ctx.beginPath(); ellipse(ctx, 0, 0, 1.04 * GR * breath, 0.96 * GR * breath); // aufquellender Umriss
+      ctx.lineWidth = 2.5; ctx.strokeStyle = v.bubble; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // Augen oben vorn (violett, hervorstehend)
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.arc(0.55 * GR, s * 0.36 * GR, 0.17 * GR, 0, TAU);
+      ctx.fillStyle = v.eyes; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.eyeCore; ctx.beginPath(); ctx.arc(0.6 * GR, s * 0.36 * GR, 2.2, 0, TAU); ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(0.82 * GR, 0, 0.12 * GR, 0.42 * GR, 0, -1.3, 1.3); // Maulspalt
+    ctx.lineWidth = 2.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    miniFlash(ctx, e, 0.98 * GR, 0.9 * GR, v.belly);
+    ctx.restore();
+    miniStun(ctx, e, x, y, GR);
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1285,7 +1453,8 @@
     };
   }
 
-  const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra };
+  const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1293,6 +1462,7 @@
     },
     shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR),
       skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR),
-      merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR) },
+      merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR),
+      kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR) },
   });
 })();

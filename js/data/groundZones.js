@@ -68,6 +68,8 @@
       pollen:    { fill: '#c8d070', rim: '#e8f0a0', core: '#fff8c0', alpha: 0.28, dots: 9 },
       sparkPool: { fill: '#3a4a6a', rim: '#bfe8ff', core: '#ffe85a', alpha: 0.4 },
       coals:     { fill: '#2e2230', rim: '#c060a8', core: '#fff4c8', alpha: 0.6, dots: 6 },
+      // T4 B2: Tintenwolke Kelvorn (Indigo, nur langsam – kein Schadens-Look)
+      ink:       { fill: '#1c1a40', rim: '#8a86c8', core: '#d8d4f8', alpha: 0.45, dots: 6 },
     },
     root: { maxDuration: 1.2, guard: 1.6 },
     // Warn-Obergrenzen je Art (Lesbarkeit im Gewimmel): höchstens so viele Warnungen der Art gleichzeitig, über alle Gegnertypen.
@@ -92,6 +94,8 @@
         rootWall: { kind: 'root', shape: 'poly', smooth: 1, points: [[-30, -12], [-10, -22], [14, -18], [30, -4], [22, 14], [-4, 20], [-26, 12]] }, // Wurzelwand (Steinhirte/Wurzelblock, T4 A3)
         iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Gletscherklotz, gedreht gesetzt)
         icicle: { kind: 'ice', shape: 'poly', smooth: 0, points: [[0, -26], [12, -8], [24, 4], [8, 10], [0, 24], [-8, 10], [-24, 4], [-12, -8]] }, // Eiszapfen (Isvaldra Zapfenfront, T4 B1: 8 s Mini-Deckung)
+        snowWall: { kind: 'ice', shape: 'poly', smooth: 1, points: [[-46, -12], [-20, -18], [20, -18], [46, -10], [42, 12], [0, 16], [-42, 12]] }, // Schneewall (Splitterjäger, T4 B2)
+        millstone: { kind: 'rock', shape: 'poly', smooth: 1, points: [[26, 0], [18, 18], [0, 26], [-18, 18], [-26, 0], [-18, -18], [0, -26], [18, -18]] }, // Mühlstein (Mahlsteinträger nach der Steinrolle, T4 B2)
       },
     },
   };

@@ -2451,3 +2451,12 @@ Bilder angesehen, Rohdaten `out-t4b1-{isv,mer}-{d18,u6}` nachgerechnet. Tests (3
 - **Lanzenfächer: vorerst nein.** 98 px ist der Abstand der Linienmitten bei 280 px; frei sind rund 57 px, im Nahkampf nichts. P2 hätte 3 Linien, die
   Doppellanze in P3 nur 2 (Steigerung verkehrt), und bis zu 3 Blöcke könnten gleichzeitig zersplittern.
 - Zielwerte des perfekten Bots sind nur Richtwerte; über die Schwierigkeit entscheidet der Spieltest.
+
+## T4 B1 gebaut (0af726f, 23.12.2026) – Befund Berater
+Bot-Rohdaten `out-t4b1-isv-{n18,nu6,a18,au6}` nachgerechnet, Bild merduun-phasen angesehen. Tests (378/378) und Commit nur laut Bericht. Leistung offen.
+- Zahlen stimmen: 18/18 geschafft, Median 91 s (alt 89 s), Boss-Schaden 5/18 (alt 6/18), unachtsam tot 5/6 (alt 3/6), längster Lauf 151 s.
+- Der Zapfenkranz macht Isvaldra fair, für den achtsamen Bot aber nicht gefährlicher. Nicht weiter verschärfen; der Spieltest entscheidet, auch über die
+  vier Ideen des boss-designers. Lanze UND Zapfen liegen mit je 2 von 5 Toden genau bei 40 % (nur 6 Läufe).
+- Merduun: Schaumkamm liegt jetzt zusammenhängend an. Optik für 0.6 abgenommen (Berater), Spieltest offen.
+- **B2, Empfehlung zu den 5 Fragen:** Namen und Tiere ja · Muschelschluss nein (kein neuer Zustand) · Kaldrum: Zapfen an der Säule ·
+  Mahlsteinträger: Giftlache nur kurz beim Einschlag, bleibt nicht liegen (Morbarg lebt von liegenden Lachen) · Gresmol zerbricht Fässer, höchstens 3 Lachen je Kampf.

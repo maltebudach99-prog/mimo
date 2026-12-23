@@ -55,6 +55,7 @@
   <script src="../js/systems/bossVrenn.js"></script>
   <script src="../js/systems/bossMerduun.js"></script>
   <script src="../js/systems/bossIsvaldra.js"></script>
+  <script src="../js/systems/bossGresmol.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -1389,8 +1390,8 @@
       try { return fn(); } finally { G.obstacles.clear(); }
     }
 
-    test('T3: 44 eigene Gegner B1–B10 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
-      assert(T3.length === 44, T3.length + ' Turm-Gegner'); // T3 Teil 3: +13 (B8–B10 inkl. Scherbchen); T4 A3: + Keimling (Diener Ylvara)
+    test('T3: 45 eigene Gegner B1–B10 vollständig (Bereich, Rolle, Name übersetzt, Turm-Liste je Bereich)', () => {
+      assert(T3.length === 45, T3.length + ' Turm-Gegner'); // T3 Teil 3: +13 (B8–B10 inkl. Scherbchen); T4 A3: + Keimling (Diener Ylvara); T4 B2: + Tiefenqualle (Diener Kelvorn)
       const per = {};
       for (const d of T3) {
         assert(/^B([1-9]|10)$/.test(d.tower), d.id + ': Bereich ' + d.tower);

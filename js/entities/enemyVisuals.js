@@ -1851,6 +1851,101 @@
     ctx.restore();
   }
 
+  // ---------- Turm-Eliten T4 B2 (B2 Flutsaal, B6 Frosthalle, B7 Sporenkeller): gleiche Machart wie A3 (dunkle Kontur + heller Rand) ----------
+  // Muschelbrecher: Krebs von oben – breiter Perlmutt-Panzer mit Rillen, sechs Beine, EINE große korallrosa Schere (rechts) + kleine Schere
+  const L_CRAB = {
+    motion(ctx, r, t) { ctx.rotate(Math.sin(t * 3) * 0.05); },
+    under(ctx, r, t, v) { // Beine (wackeln seitlich)
+      for (let s = -1; s <= 1; s += 2) for (let k = 0; k < 3; k++) {
+        const bx = -r * 0.45 + k * r * 0.35, w = Math.sin(t * 8 + k * 1.7 + s) * r * 0.08;
+        line(ctx, bx, s * r * 0.55, bx - r * 0.2 + w, s * r * 1.05, v.dark, 4);
+        line(ctx, bx, s * r * 0.55, bx - r * 0.2 + w, s * r * 1.05, v.shell, 2);
+      }
+    },
+    body(ctx, r, v) {
+      for (let s = -1; s <= 1; s += 2) { // Scheren: rechts groß, links klein
+        const big = s > 0, cx = r * (big ? 0.95 : 0.7), cy = s * r * (big ? 0.72 : 0.55), cr = r * (big ? 0.42 : 0.22);
+        line(ctx, r * 0.3, s * r * 0.45, cx - cr * 0.4, cy, v.dark, big ? 7 : 5);
+        line(ctx, r * 0.3, s * r * 0.45, cx - cr * 0.4, cy, v.claw, big ? 4 : 3);
+        ctx.fillStyle = v.claw;
+        ctx.beginPath(); ctx.ellipse(cx, cy, cr * 1.15, cr * 0.75, s * 0.35, 0, TAU); ctx.fill();
+        contour(ctx, v.dark, v.clawEdge, 1.5);
+        ctx.strokeStyle = v.dark; ctx.lineWidth = 2; // Scherenspalt
+        ctx.beginPath(); ctx.moveTo(cx + cr * 1.1, cy); ctx.lineTo(cx + cr * 0.1, cy + s * cr * 0.15); ctx.stroke();
+      }
+      ctx.fillStyle = v.body; // Panzer
+      ctx.beginPath(); ctx.ellipse(-r * 0.05, 0, r * 0.78, r * 0.92, 0, 0, TAU); ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      ctx.strokeStyle = hexAlpha(v.shell, 0.9); ctx.lineWidth = 1.5; // Rillen
+      for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.ellipse(-r * 0.05 - k * r * 0.12, 0, r * 0.78 * (1 - k * 0.2), r * 0.92 * (1 - k * 0.2), 0, -1.3, 1.3); ctx.stroke(); }
+      for (let s = -1; s <= 1; s += 2) { // Stielaugen vorn
+        line(ctx, r * 0.6, s * r * 0.2, r * 0.82, s * r * 0.28, v.dark, 3);
+        circle(ctx, r * 0.84, s * r * 0.28, Math.max(2, r * 0.1), v.eyes, v.rim, 1);
+      }
+    },
+  };
+  function drawMuschelBrecher(ctx, r, t, v) { layered(ctx, L_CRAB, r, t, v, false); }
+
+  // Splitterjäger: Jäger von oben – tannengrüner Umhang, helle Fellkapuze, langer Speer mit Eisspitze rechts nach vorn
+  const L_HUNTER = {
+    motion(ctx, r, t) { ctx.scale(1, 1 + Math.sin(t * 2.6) * 0.03); },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body; // Umhang (Tropfenform nach hinten)
+      ctx.beginPath();
+      ctx.moveTo(r * 0.45, -r * 0.62);
+      ctx.quadraticCurveTo(-r * 0.6, -r * 0.95, -r * 1.05, 0);
+      ctx.quadraticCurveTo(-r * 0.6, r * 0.95, r * 0.45, r * 0.62);
+      ctx.closePath(); ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      line(ctx, -r * 0.2, -r * 0.45, -r * 0.8, -r * 0.1, hexAlpha(v.dark, 0.6), 1.5); // Falten
+      line(ctx, -r * 0.2, r * 0.45, -r * 0.8, r * 0.1, hexAlpha(v.dark, 0.6), 1.5);
+      line(ctx, -r * 0.1, r * 0.55, r * 1.55, r * 0.35, v.dark, 5); // Speer
+      line(ctx, -r * 0.1, r * 0.55, r * 1.55, r * 0.35, v.shaft, 2.5);
+      ctx.fillStyle = v.spear; ctx.beginPath();
+      ctx.moveTo(r * 1.95, r * 0.3); ctx.lineTo(r * 1.5, r * 0.22); ctx.lineTo(r * 1.5, r * 0.48); ctx.closePath(); ctx.fill();
+      contour(ctx, v.dark, null, 1.2);
+      circle(ctx, r * 0.15, 0, r * 0.5, v.fur, v.dark, 2.5); // Fellkapuze
+      ctx.strokeStyle = v.furEdge; ctx.lineWidth = 2;
+      for (let k = 0; k < 7; k++) { const a = -1.9 + k * 0.63; ctx.beginPath(); ctx.moveTo(r * 0.15 + Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36); ctx.lineTo(r * 0.15 + Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5); ctx.stroke(); }
+      circle(ctx, r * 0.3, 0, r * 0.24, v.dark); // Gesicht im Schatten
+      eyes(ctx, r * 0.4, r * 0.1, Math.max(1.4, r * 0.06), v.eyes);
+    },
+  };
+  function drawSplitterJaeger(ctx, r, t, v) { layered(ctx, L_HUNTER, r, t, v, false); }
+
+  // Mahlsteinträger: gedrungener Träger im gelbgrünen Kittel; der Mühlstein auf dem Rücken ist live (drawExtra 'millstone') und
+  // fehlt, solange der abgerollte Stein liegt (e.coverTime)
+  const L_MILL = {
+    motion(ctx, r, t) { ctx.scale(1, 1 + Math.sin(t * 1.6) * 0.03); },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.bodyDark; // Schultern
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.7, r * 1.02, 0, 0, TAU); ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      ctx.fillStyle = v.body; // Kittel
+      ctx.beginPath(); ctx.ellipse(r * 0.08, 0, r * 0.55, r * 0.75, 0, 0, TAU); ctx.fill();
+      contour(ctx, v.dark, null, 1.5);
+      for (let s = -1; s <= 1; s += 2) line(ctx, -r * 0.45, s * r * 0.55, r * 0.2, s * r * 0.2, v.dark, 2.5); // Tragegurte
+      circle(ctx, r * 0.45, 0, r * 0.28, v.bodyDark, v.dark, 2.5); // Kopf
+      circle(ctx, r * 0.45, 0, r * 0.28, null, v.rim, 1);
+      eyes(ctx, r * 0.6, r * 0.11, Math.max(1.5, r * 0.06), v.eyes);
+    },
+  };
+  function drawMahlsteinTraeger(ctx, r, t, v) { layered(ctx, L_MILL, r, t, v, false); }
+
+  // Tiefenqualle (Diener Kelvorn): Glocke mit Leuchtpunkt, Tentakel schwingen nach hinten
+  function drawDeepJelly(ctx, r, t, v) {
+    for (let k = 0; k < 4; k++) {
+      const y0 = (k - 1.5) * r * 0.4, w = Math.sin(t * 6 + k) * r * 0.25;
+      ctx.strokeStyle = hexAlpha(v.rim, 0.7); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-r * 0.3, y0); ctx.quadraticCurveTo(-r * 1.0, y0 + w, -r * 1.6, y0 - w * 0.5); ctx.stroke();
+    }
+    const pulse = 1 + Math.sin(t * 5) * 0.08;
+    circle(ctx, 0, 0, r * 0.9 * pulse, v.bell, v.dark, 2.5);
+    circle(ctx, 0, 0, r * 0.9 * pulse, null, v.rim, 1);
+    circle(ctx, r * 0.1, 0, r * 0.5, v.body);
+    circle(ctx, r * 0.15, 0, Math.max(1.8, r * 0.2), v.glow);
+  }
+
   // Erschöpft (Turm-Elite E2, art-director): Bodenring, eingesunken + entsättigt (in draw), Plakette mit Doppelpfeil nach unten
   function drawTired(ctx, x, y, r) { // seitlich oben – Name und Lebensbalken liegen darüber und verdecken sie nicht
     const px = x + r + 12, py = y - r * 0.6;
@@ -1896,6 +1991,9 @@
     vrenn: (ctx, r, t, v) => G.bossVisuals.shapes.vrenn(ctx, r, t, v),
     merduun: (ctx, r, t, v) => G.bossVisuals.shapes.merduun(ctx, r, t, v),
     isvaldra: (ctx, r, t, v) => G.bossVisuals.shapes.isvaldra(ctx, r, t, v),
+    muschelBrecher: drawMuschelBrecher, splitterJaeger: drawSplitterJaeger, mahlsteinTraeger: drawMahlsteinTraeger, deepJelly: drawDeepJelly, // 0.6 T4 B2
+    kelvorn: (ctx, r, t, v) => G.bossVisuals.shapes.kelvorn(ctx, r, t, v), kaldrum: (ctx, r, t, v) => G.bossVisuals.shapes.kaldrum(ctx, r, t, v),
+    gresmol: (ctx, r, t, v) => G.bossVisuals.shapes.gresmol(ctx, r, t, v),
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -1912,6 +2010,7 @@
     magmaGolem: L_MAGMAGOLEM, warden: L_WARDEN,
     dangler: L_DANGLER,
     brandHueter: L_BRAND, steinHirte: L_STAG, polWaechter: L_POLE, // 0.6 T4 A3
+    muschelBrecher: L_CRAB, splitterJaeger: L_HUNTER, mahlsteinTraeger: L_MILL, // 0.6 T4 B2
   };
   const SPRITE_MAX = 160;
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
@@ -2056,6 +2155,18 @@
         circle(ctx, bx - br * 0.3, -br * 0.2, 2.6, v.coal);
         circle(ctx, bx + br * 0.25, br * 0.15, 2.2, v.coal);
         circle(ctx, bx - br * 0.05, br * 0.4, 1.8, v.coal);
+        break;
+      }
+      case 'millstone': { // Mahlsteinträger (T4 B2): Mühlstein auf dem Rücken, fehlt, solange der abgerollte Stein liegt (e.coverTime)
+        if (e.coverTime > 0) break;
+        const bx = -r * 0.55, br = r * 0.62;
+        circle(ctx, bx, 0, br, v.stone, v.dark, 3.5);
+        circle(ctx, bx, 0, br, null, v.stoneEdge, 1.2);
+        ctx.strokeStyle = hexAlpha(v.dark, 0.55); ctx.lineWidth = 1.2; // Mahlrillen
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) { const a = k * 1.047 + 0.3; ctx.moveTo(bx + Math.cos(a) * br * 0.3, Math.sin(a) * br * 0.3); ctx.lineTo(bx + Math.cos(a + 0.4) * br * 0.9, Math.sin(a + 0.4) * br * 0.9); }
+        ctx.stroke();
+        circle(ctx, bx, 0, br * 0.22, v.dark, v.stoneEdge, 1);
         break;
       }
       case 'nimbus': // Sturzengel (T3 Teil 3): dünner Goldring über dem Kopf (Gold nur als Linie)
