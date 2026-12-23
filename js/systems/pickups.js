@@ -24,12 +24,17 @@
       this.goldMultProvider = null; // () => Faktor auf eingesammelte Glüglü-Münzen
       this.onMaterial = null;       // (materialId, anzahl) => void – Material eingesammelt
       this.pool = new G.Pool(
-        () => ({ type: '', x: 0, y: 0, vx: 0, vy: 0, value: 0, life: 0, age: 0, item: null }),
+        () => ({ type: '', x: 0, y: 0, vx: 0, vy: 0, value: 0, life: 0, age: 0, item: null, nameW: 0 }),
         32,
         data.maxCount
       );
       // Drop-Effekte (Ring bei Episch/Legendär, kosmische Explosion bei MIMO)
       this.bursts = new G.Pool(() => ({ rarity: '', x: 0, y: 0, time: 0, duration: 0 }), 4, 32);
+      // Namen dicht liegender Legendär-/MIMO-Beute stapeln statt übereinander (feste Felder, keine Allokation je Bild)
+      this._lblX = new Float32Array(64);
+      this._lblY = new Float32Array(64);
+      this._lblW = new Float32Array(64);
+      this._lblN = 0;
       this.time = 0;
       this.particles = null; // optional: Sternenregen, Funken (nur Anzeige)
       this.audio = null;     // optional: Klänge für Drops und Einsammeln
@@ -50,6 +55,7 @@
       const pop = scatter ? scatter * (1.5 + Math.random()) : 60 + Math.random() * 40;
       p.type = 'item';
       p.item = item;
+      p.nameW = 0; // Breite des Namens, beim ersten Zeichnen gemessen
       p.x = x;
       p.y = y;
       p.vx = Math.cos(ang) * pop;
@@ -298,15 +304,43 @@
       ctx.fillText(m.icon, p.x, p.y + bob + 1);
     }
 
+    // Höhe des Namens: rückt nach oben, solange er einen schon gezeichneten Namen überdeckt
+    _nameY(ctx, p, x, y) {
+      if (!p.nameW) {
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        p.nameW = ctx.measureText(p.item.name).width;
+      }
+      const gap = G.itemData.dropLook.nameGap;
+      let ny = y - 22;
+      for (let tries = 0; tries < 6; tries++) {
+        let hit = false;
+        for (let k = 0; k < this._lblN; k++) {
+          if (Math.abs(x - this._lblX[k]) < (p.nameW + this._lblW[k]) / 2 + 6 && Math.abs(ny - this._lblY[k]) < gap - 1) { hit = true; break; }
+        }
+        if (!hit) break;
+        ny -= gap;
+      }
+      if (this._lblN < this._lblX.length) {
+        this._lblX[this._lblN] = x;
+        this._lblY[this._lblN] = ny;
+        this._lblW[this._lblN] = p.nameW;
+        this._lblN++;
+      }
+      return ny;
+    }
+
     render(ctx) {
       const list = this.pool.active;
+      this._lblN = 0;
       for (let i = 0; i < list.length; i++) {
         const p = list[i];
         // Blinken in den letzten 5 Sekunden
         if (p.life < 5 && Math.floor(p.life * 6) % 2 === 0) continue;
         const bob = Math.sin(p.age * 5) * 2;
         if (p.type === 'item') {
-          G.itemVisuals.drawGroundItem(ctx, p.item, p.x, p.y + bob, p.age);
+          const r = p.item.rarity;
+          const named = r === 'legendary' || r === 'mimo';
+          G.itemVisuals.drawGroundItem(ctx, p.item, p.x, p.y + bob, p.age, named ? this._nameY(ctx, p, p.x, p.y + bob) : undefined);
         } else if (p.type === 'material') {
           this._renderMaterial(ctx, p, bob);
         } else if (p.type === 'coin') {

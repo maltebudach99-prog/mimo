@@ -1,4 +1,17 @@
-# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, F1 abgenommen, F2 Magier-Effekte und Drops eingebaut; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, F1 + F2 abgenommen, F2b Nachbesserung eingebaut; als Nächstes Hotfix 0.6.1; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 F2b Nachbesserung eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
+- **F2 abgenommen** (Nutzer 23.12.2026). Nachbesserung: Schadenszahlen zusammengefasst (`damageNumbers.spawnHit`, 0,35 s, Krit getrennt), höchstens 14
+  gleichzeitig (+6 Krit), nahe der Figur 150 px auf 22 % (Werte `config.combat.damageNumber*`); MIMO-Beute mit vorgebackenem türkisem Leuchten
+  (`dropLook.mimoGlow`, `itemVisuals.prewarm`), hellem Namen; Säulen Episch/Legendär mit dunklen Seitennähten; Namen stapeln (`pickups._nameY`);
+  Einschläge `drawKit.impact` (`flame` für Magier-Feuer inkl. Feuerflächen-Ticks/Feuer-Talente, `spark` für Zaubergeschoss).
+- **Beschlüsse:** „Gold nur Legendär“ gilt für Gegenstände, nicht für Zauber (Magier-Feuer bleibt gold-weiß). Regler „Deckkraft eigener Effekte“ wird nicht gebaut.
+- **Prüfung:** Tests 513/514 (nur `worlds` 12,43 ms, bekannt), polish/patchnotes nach letzter Wertänderung 48/48; Leistung vorher/nachher gleich (Median 1,2–1,3 ms);
+  code-pruefer ohne Muss; art-director: Zahlenbrei in der Mitte → Werte verschärft und neu gerendert. Bilder `Ausgaben/0.7-effekte/f2b/`.
+  Kann (offen): Zahl eines im Pool wiederverwendeten Gegners könnte binnen 0,35 s mit der alten verschmelzen (nur Optik); MIMO-Namen evtl. vorbacken.
+- **Nächster Schritt:** Desktop-Hotfix **0.6.1** (Auftrag des Nutzers folgt; Ablauf CLAUDE.md „Desktop-Hotfix“, Probe-Branch `patch/0.6.1` existiert).
+  Schon bekannt: in 0.6 liegen eigene Zauber über den Gegnerwarnungen – Warnzeichen des Todesangriffs und rote Boss-Zonen müssen dort über Zaubern,
+  Schadenszahlen und Partikeln sichtbar sein. **F3 Krieger erst**, wenn 0.6.1 gebaut ist und auf den Test des Nutzers wartet.
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),

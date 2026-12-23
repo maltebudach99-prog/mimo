@@ -653,8 +653,59 @@
     return els[elementLookId(id)] || els[id] || null;
   }
 
+  // Einschlag des Magiers (0.7 nach F2, Werte G.effectData.mageFx.impact): style 'flame' = ein dünner Ring mit Flammenzungen
+  // nach außen, 'spark' = ein dünner Ring mit kurzen Strahlen (kein Doppelring – der gehört der MIMO-Beute). t = 0 … 1.
+  function impact(ctx, style, x, y, radius, t, color) {
+    const I = G.effectData.mageFx.impact;
+    const rr = radius * (0.4 + 0.6 * t);
+    ctx.beginPath();
+    ctx.arc(x, y, rr, 0, TAU);
+    if (style === 'flame') {
+      ctx.fillStyle = rgba(color, I.fill);
+      ctx.fill();
+    }
+    ctx.lineWidth = I.ring;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    if (style === 'flame') {
+      const n = I.flames;
+      const len = radius * I.flameLen * (1 - 0.6 * t);
+      const w = 4 + radius * 0.03;
+      const off = x * 0.01; // feste Lage je Einschlag, ohne Zufall
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) {
+        const a = (TAU * k) / n + off;
+        const c = Math.cos(a), s = Math.sin(a);
+        const bx = x + c * rr, by = y + s * rr;
+        ctx.moveTo(bx - s * w, by + c * w);
+        ctx.quadraticCurveTo(bx + c * len * 0.6 - s * w * 0.4, by + s * len * 0.6 + c * w * 0.4, bx + c * len, by + s * len);
+        ctx.quadraticCurveTo(bx + c * len * 0.6 + s * w * 0.4, by + s * len * 0.6 - c * w * 0.4, bx + s * w, by - c * w);
+        ctx.closePath();
+      }
+      ctx.fillStyle = rgba(color, 0.55);
+      ctx.fill();
+      ctx.fillStyle = rgba(I.flameCore, 0.5);
+      for (let k = 0; k < n; k++) {
+        const a = (TAU * k) / n + off;
+        ctx.fillRect(x + Math.cos(a) * (rr + len * 0.3) - 1.2, y + Math.sin(a) * (rr + len * 0.3) - 1.2, 2.4, 2.4);
+      }
+    } else {
+      const n = I.rays;
+      const len = radius * I.rayLen * (1 - 0.5 * t);
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) {
+        const a = (TAU * k) / n + 0.39;
+        const c = Math.cos(a), s = Math.sin(a);
+        ctx.moveTo(x + c * rr, y + s * rr);
+        ctx.lineTo(x + c * (rr + len), y + s * (rr + len));
+      }
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
   G.drawKit = Object.freeze({
-    wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook,
+    wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook, impact,
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
     SPRITE_SCALE, // Auflösung aller vorgezeichneten Bilder (auch Gegnerformen, enemyVisuals)

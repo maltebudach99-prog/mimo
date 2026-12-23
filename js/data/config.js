@@ -64,6 +64,14 @@
       maxProjectiles: 256,
       maxEffects: 64,
       maxDamageNumbers: 96,
+      // 0.7: Treffer auf denselben Gegner innerhalb dieser Zeit (s) zu einer Zahl zusammenfassen (nur Anzeige)
+      damageNumberMerge: 0.35,
+      // höchstens so viele Schadenszahlen gleichzeitig; Krit-Zahlen dürfen bis critExtra darüber (Warnungen bleiben sichtbar)
+      damageNumberCap: 14,
+      damageNumberCritExtra: 6,
+      // Schadenszahlen näher als so viele Pixel an der Spielfigur werden blasser (Deckkraft), Warnungen in der Mitte bleiben lesbar
+      damageNumberNearFade: 150,
+      damageNumberNearAlpha: 0.22,
     }),
 
     save: Object.freeze({

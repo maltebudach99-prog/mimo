@@ -84,7 +84,7 @@ vorgezogen werden, wenn der Nutzer will.
   (95 %: 2,1/2,1/2,0 gegen 2,0/2,1/2,0); `worlds` (zeichnet die Figur nicht) im Wechsel bei 22 % CPU: vorher 13,08/12,95/13,45 ms,
   nachher 13,27/bestanden/12,55 ms – beide Stände reißen die 12 ms gleich → Rechner, nicht F1. Bilder `Ausgaben/0.7-figuren/magier-f1b/` (neu `f1-angriff.png`, Werkzeug `ausschnitt.ps1`).
   **Abgenommen (Nutzer 23.12.2026).**
-- **F2 eingebaut (23.12.2026, wartet auf OK):** Magier-Kleinigkeiten zuerst – Aufleuchten beim Angriff kleiner/blasser und bei hohem
+- **F2 eingebaut (23.12.2026) – ✔ abgenommen (Nutzer 23.12.2026), danach Nachbesserung F2b:** Magier-Kleinigkeiten zuerst – Aufleuchten beim Angriff kleiner/blasser und bei hohem
   Angriffstempo schwächer (`player.attackInterval` → `opts.interval`, Stärke 0,25 … 1), violetter Rüstungsring (Episch) und Goldpunkte
   (Legendär) beim Magier entfernt (das waren die „Flecken auf den Armen“; Amulett/Ringe waren schon klein), MIMO-Kugel mit dunkler Kontur,
   heller Rand an Kapuze/Hut/Helm, Eisglitzern weich. Effekte: Element-Optik je Klasse (`classElementLooks`, `drawKit.elementLook`) – Spiel-
@@ -98,13 +98,25 @@ vorgezogen werden, wenn der Nutzer will.
   `drops-blatt-1zu1.png`. Leistung im Wechsel: `leistung.ps1` Median vorher 1,60/1,60/1,60, nachher 1,60/1,60/1,60 ms (95 %: 2,2/2,1/2,1
   gegen 2,1/2,0/2,2); `worlds` vorher 13,23/13,58/12,88 ms, nachher 13,32/13,63/bestanden → kein Unterschied. **Ursache worlds:** schon
   „ohne Effekte“ 11,5–12,6 ms – die Grundzeichnung der Messszene liegt auf diesem Rechner nahe der Grenze; vor dem 0.7-Release klären
-  (Messung mit Profil der Grundzeichnung, offen). Regler „Deckkraft eigener Effekte“ **nicht gebaut** (Nutzer entscheidet nach den Bildern).
+  (Messung mit Profil der Grundzeichnung, offen). Regler „Deckkraft eigener Effekte“ **nicht gebaut** (Beschluss 13, endgültig).
+- **F2b Nachbesserung (23.12.2026, wartet auf OK):** Schadenszahlen im Gedränge – Treffer auf denselben Gegner werden 0,35 s lang zu einer
+  Zahl zusammengefasst (`damageNumbers.spawnHit`, Krit getrennt mit „!“), höchstens 14 gleichzeitige Schadenszahlen (+6 für Krits,
+  Hinweise wie Glüglü/Stufe nie begrenzt), nahe der Figur (150 px) auf 22 % ausgeblendet, damit Warnungen in der Mitte sichtbar bleiben;
+  Werte in `G.config.combat.damageNumber*`. MIMO-Beute: vorgebackenes türkises Leuchten mit hellem Kern unter dem Gegenstand, kräftigere
+  Säule, heller Name mit türkisem Schein. Säulen Episch/Legendär mit dunklen Seitennähten (auf Eis kräftiger). Namen dicht liegender
+  Beute weichen nach oben aus (`pickups._nameY`). Einschläge: `drawKit.impact` – Magier-Feuer mit einem dünnen Ring und Flammenzungen
+  (auch Feuerflächen-Ticks und Feuer-Talente), Zaubergeschoss als Funkenstern statt Doppelring. Schaden, Reichweiten, Dauer, Dropchancen,
+  Speicherformat unverändert. Bilder `Ausgaben/0.7-effekte/f2b/`: `vorher-/nachher-kampf-80.png`, `drops-blatt-1zu1.png`,
+  `mimo-schattenreich-2x.png`, `vorher-/nachher-zauber-blatt.png`. Leistung im Wechsel: Median vorher 1,30/1,20/1,20, nachher
+  1,20/1,20/1,30 ms (95 %: 1,6/1,5/1,6 gegen 1,6/1,5/1,6); Tests 513/514 (nur `worlds` 12,43 ms, ohne Effekte 11,40 – bekannt).
+  Danach: **Hotfix 0.6.1 zuerst**, F3 erst, wenn 0.6.1 gebaut ist und auf
+  den Test des Nutzers wartet.
 
 ### Figuren (F1–F8)
 | Etappe | Umfang | Abnahme (Bilder) | Risiko |
 |---|---|---|---|
 | **F1 Magier** | Spielfigur + Titelfigur, ohne / mit legendärer / mit MIMO-Ausrüstung, Mischungen (MIMO-Hut + normaler Umhang). Probe für „Klassenform bleibt, Ausrüstung ändert das Material“ | Matrix 3 Stufen × 8 Richtungen 1:1, Laufen/Angriff, heller/dunkler Boden | hoch (Krempe verdeckt viel, MIMO-Leuchten ohne geschlossenen Ring) |
-| **F2 Magier-Effekte, Drops** | Feuer gold-weiß mit Türkis-Funken (AD 18), Schattenkugel, Eisnova als Splitterkranz; Drops und Lichtsäulen (Normal ohne Säule); **MIMO-Beute türkis-weiß** (nur Boden, Rest in M2) | Kontaktbogen volles Feld | mittel – ✔ eingebaut, wartet auf OK |
+| **F2 Magier-Effekte, Drops** | Feuer gold-weiß mit Türkis-Funken (AD 18), Schattenkugel, Eisnova als Splitterkranz; Drops und Lichtsäulen (Normal ohne Säule); **MIMO-Beute türkis-weiß** (nur Boden, Rest in M2) | Kontaktbogen volles Feld | mittel – ✔ abgenommen, Nachbesserung F2b wartet auf OK |
 | **F3 Krieger** | Figur, Titelfigur, drei klar verschiedene Schläge, Schildwall als Ring, Banner/Horn | wie F1 | mittel (Rot nur am Helmbusch) |
 | **F4 Waldläufer** | Figur, Titelfigur, Effekte | wie F1 + Vergleich Goblinschütze | mittel (Bogen in Spielgröße, Grüntöne) |
 | **F5 Nekromant** | Figur, Titelfigur, Effekte, **Markierung Schattendiener** | wie F1 auf dunklem Boden | hoch (dunkel auf dunkel, Violett dreifach belegt) |
@@ -193,7 +205,8 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 2. **Zierschrift nur für Überschriften** (Lizenz prüfen, bevor sie eingebaut wird); Fließtext bleibt Systemschrift.
 3. **MIMO bei allen Klassen:** sanft pulsierender Rand in Klassenfarbe, höchstens 1 Hz, nie rot oder orange (Legendär ohne Puls).
    **MIMO-Gegenstände türkis-weiß statt rosa** (Beschluss 23.12.2026): überall – Waffen und Teile an der Figur, Symbole, Beute am Boden,
-   Inventar, Kisten, Texte; der Leuchtrand um die Figur bleibt in Klassenfarbe. Gold nur Legendär, Violett nur Episch. **F2:** nur Beute
+   Inventar, Kisten, Texte; der Leuchtrand um die Figur bleibt in Klassenfarbe. Gold nur Legendär, Violett nur Episch – **das gilt für
+   Gegenstände, nicht für Zauber**: Magier-Feuer bleibt gold-weiß (Nutzer 23.12.2026). **F2:** nur Beute
    am Boden + Lichtsäulen (✔). **M2:** alles andere zusammen mit den Menüs (`--r-mimo`, Rahmen `mimo` in `icons.js`, Kisten, Texte,
    `rarities.mimo.color` – kein zentraler Schalter, AD 11.4). Nicht jedes Rosa ist MIMO (MIMO-Dimension, Gegner, Kampftexte einzeln prüfen).
    Abgrenzung zu Eis, Schilden und Magier-Zaubern über Form und Leuchten. Vorlage für die Seltenheitsstufen derselben Waffe:
@@ -204,14 +217,13 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 7. **Bosse:** durch die Steckbriefe geklärt (`docs/welt-bosse-ideen.md`); je Welt eine eigene Etappe.
 12. **Titel-Hintergrund** je Welt des Spielstands, Nachtlandschaft als Standard (neuer Spielstand, kein Spielstand).
 9. **Pilz-Händler heißt Glimmhut** (M2; Nutzer 23.12.2026).
+13. **Regler „Deckkraft eigener Effekte“ wird nicht gebaut** (Nutzer 23.12.2026, nach den F2-Bildern).
 11. **Abzeichen kommen mit den Menüs** (M3/M4); Vorlagen und Regeln in `docs/menue-optik-0.7.md`. **Glimmhut ist zugleich das Maskottchen**
     für Spieltipps, Patchnotes und leere Menüs – nie im Kampf (Nutzer 23.12.2026).
 
 **Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
 8. **Musik** (U1): Stilwunsch oder Vorlage? Per Code erzeugt (wie bisher alle Klänge) oder Dateien (Lizenz)?
 10. **UI-Größe einstellbar + Abstand zum Bildschirmrand** (M1, Migration nötig): bleibt das in 0.7? Ebenso Controller-Tastenbilder im HUD.
-13. **Regler „Deckkraft eigener Effekte“** (F2): ja/nein? Braucht eine neue Einstellung. **Noch nicht bauen** – der Nutzer entscheidet,
-    wenn er die neuen Effekte gesehen hat (23.12.2026).
 
 ## Branchenblick (art-director, Web-Recherche 23.12.2026, Quellen vor dem Zitieren prüfen)
 - Lesbarkeit kommt aus Helligkeitsunterschieden, nicht aus Menge – passt zu „Gegner dunkel, Spieler hell, Warnungen am hellsten“.

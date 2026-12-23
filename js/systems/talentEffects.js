@@ -876,7 +876,10 @@
           else if (a.effects) this._statusArea(pt.x, pt.y, a.radius, a.effects, a.element);
           // fx: eigene Optik aus dem AbilitySystem (z. B. 'brushRing' = Pinselstrich-Ring der Geistfüchsin)
           if (a.fx && this.abilities) this.abilities.spawnFx(a.fx, pt.x, pt.y, a.radius, a.color || '#ffffff');
-          else cb.spawnEffect('explosion', pt.x, pt.y, a.radius, 0.35, a.color || '#ffffff');
+          else { // Talent-Nova des Spielers: eigene Explosion (Magier: Druckwelle in Zauberfarbe, Feuer mit Flammenform)
+            const flame = a.element === 'fire' && G.drawKit && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire';
+            cb.spawnEffect('explosion', pt.x, pt.y, a.radius, 0.35, a.color || '#ffffff', true, flame ? 'flame' : '');
+          }
           break;
         }
         case 'explode': {
@@ -888,7 +891,9 @@
           const dmg = this._amount(a, c);
           if (dmg > 0) cb.hitArea(x, y, a.radius, dmg, this._opts(a, true));
           else if (a.effects) this._statusArea(x, y, a.radius, a.effects, a.element);
-          cb.spawnEffect('explosion', x, y, a.radius, 0.35, a.color || '#ff9a3a');
+          // Magier-Feuer-Talente (0.7): Flammen-Einschlag statt Doppelring (nur Optik)
+          const flame = a.element === 'fire' && G.drawKit && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire';
+          cb.spawnEffect('explosion', x, y, a.radius, 0.35, a.color || '#ff9a3a', flame, flame ? 'flame' : '');
           break;
         }
         case 'projectile': {

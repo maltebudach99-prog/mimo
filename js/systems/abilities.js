@@ -970,7 +970,9 @@
         if (z.tickTimer > 0) continue;
         this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), s.ticks > 1 ? this._repeatOpts(s) : this._fillOpts(s));
         if (!QUIET_ZONES[s.visual]) {
-          this._spawnFx('ring', z.x, z.y, s.radius, 0.35, z.color);
+          // Magier-Feuerflächen (0.7): Flammen-Einschlag statt gefülltem Ring (weniger und dünnere Ringe)
+          const flame = s.element === 'fire' && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire';
+          this._spawnFx(flame ? 'flameRing' : 'ring', z.x, z.y, s.radius, 0.35, z.color);
           this._elementBurst(s.element, z.x, z.y, s.radius, 8);
           if (s.ticks <= 1 || z.ticksLeft === s.ticks) this._sound('explosion', 0.5);
         } else if (s.visual === 'whirl' && this.particles) {
@@ -1666,7 +1668,9 @@
         if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'brush' || f.kind === 'brushRoar' || f.kind === 'brushRing') continue; // schon in renderGround
         const k = f.time / f.duration;
         ctx.globalAlpha = 1 - k;
-        if (f.kind === 'shardRing') {
+        if (f.kind === 'flameRing') {
+          G.drawKit.impact(ctx, 'flame', f.x, f.y, f.radius, k, f.color);
+        } else if (f.kind === 'shardRing') {
           // Eisnova (0.7 F2): runder Kranz aus Eissplittern, Spitzen nach außen, dunkle Kontur, kaum Fläche
           const mf = G.effectData.mageFx;
           const e = 1 - (1 - k) * (1 - k);

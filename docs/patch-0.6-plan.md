@@ -2699,3 +2699,10 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
   übrige Bereiche am Anfang 43–92, auf Ebene 9 nur 23–41. Zum Bereichsende werden es weniger, weil teure Gegner dazukommen. Obergrenze gleichzeitig 40 wird selten erreicht.
   Vorschlag: zusätzliches „Fußvolk“ nur aus Nahkämpfern des Bereichs mit weniger Leben, eigener Zähler neben dem Budget; Fernkämpfer und Geschosse nicht mehr als heute. Ziel 35–50 (früh) bis 80–110 (spät) je Ebene.
   EP, Glüglü, Siegel und Beute je Ebene insgesamt gleich, sonst wird der Spieler noch schneller stark. Gleichzeitig höchstens 40, mehr nur nach Messung. Bereich 10 beginnt schon mit ≈ 90, dort vor allem das Ende auffüllen.
+
+### 0.7 F2 Magier-Effekte und Beute (930d326, 23.12.2026) – Befund Berater
+- Bilder (Kampf, Zauberblätter, Beuteblatt, je vorher/nachher) angesehen. In den Datendateien `abilities.js`, `talents.js`, `effects.js`, `items.js` nur Farben und Aussehen geändert, soweit der Vergleich sichtbar ist. `main` 1a6318f, v0.6 und patch/0.6.1 (e4c76ef) unverändert. Tests und Messung laut Bericht.
+- Sehr gut: Meteor-Vorschau sieht nicht mehr wie eine Gegnerwarnung aus, rote Warnungen liegen über den eigenen Zaubern, Legendär und MIMO unterscheiden sich durch die Form. Empfehlung: abnehmen.
+- Noch in F2: gestapelte Schadenszahlen verdecken in der Kampfszene die Mitte samt Warnungen; MIMO-Beute wirkt im dunklen Schattenreich blass und grau; Säulen von Episch/Legendär auf Eis schwach; Beutenamen überlappen; Feuer besteht vor allem aus vielen dünnen Goldringen → weniger Ringe, mehr Flammenform.
+- „Gold nur Legendär“ gilt für Gegenstände, nicht für Zauber (Empfehlung): Magier-Feuer bleibt gold-weiß. Deckkraft-Regler: Empfehlung nicht bauen.
+- **Für 0.6.1 wichtig:** Die neue Reihenfolge „eigene Zauber unter Gegnerwarnungen“ gibt es in 0.6 nicht. Das Zeichen des Todesangriffs muss dort trotzdem über Zaubern, Schadenszahlen und Partikeln liegen.

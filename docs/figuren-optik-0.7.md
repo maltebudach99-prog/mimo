@@ -262,3 +262,8 @@ Schwert nutzen: gleiche Form in allen Stufen, Gold nur bei Legendär, MIMO türk
 ## Beschluss MIMO-Farbe (Nutzer, 23.12.2026: „Ja, türkis-weiß“)
 MIMO-**Gegenstände** sind überall türkis-weiß, bei allen Klassen: Waffe und Teile an der Figur, Symbole, Beute am Boden, Inventar, Texte (statt heutigem Rosa). Der Leuchtrand um die **Figur** bleibt in
 Klassenfarbe. Ergänzt Plan Punkt 3 und art-direction.md. Gegen Eis, Schilde, Magier- und Fuchs-Effekte abgrenzen (Form und Leuchten, nicht nur Farbe).
+
+## Vorlagen Waffen an der Figur und Angriffe (Nutzer/ChatGPT, 23.12.2026) – nur Vorlage, KI-Bilder nie ins Spiel oder Repository
+Bilder `Ausgaben/waffen-idee/an-der-figur/` (alle sechs Klassen) und `Ausgaben/waffen-idee/angriffe/` (alle sechs Klassen), Notizen und Abweichungen in
+`Ausgaben/waffen-idee/waffen/notizen.md`. Von oben gezeichnet, deshalb gehen sie bei Waffenhaltung und Schwung den älteren Bewegungsbildern vor. Der abgenommene Magier (F1) bleibt. Für F3 Krieger: `figur-krieger-chatgpt.webp` (Haltung) und `angriff-krieger-chatgpt.webp` (Schwung), Großschwert aber
+beidhändig ohne Schild wie heute im Spiel. In 0.7 nur für vorhandene Waffen und nur das Aussehen: Schaden, Reichweite und Zeitpunkt unverändert. Neue Waffen und eigene Angriffe je Waffe kommen mit 0.8.

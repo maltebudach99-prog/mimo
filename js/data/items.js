@@ -191,10 +191,13 @@
   // Legendär: Säule + Strahlenkranz. Gold nur Legendär, Violett nur Episch, nie Rot/Orange.
   const dropLook = {
     pillars: {
-      epic: { w: 12, h: 90, color: '#b072ff', core: 0.22, alpha: 0.32 },
-      legendary: { w: 28, h: 150, color: '#ffb020', core: 0.32, alpha: 0.42 },
-      mimo: { w: 30, h: 170, color: '#5fe3d6', core: 0.5, alpha: 0.42 },
+      // edge: dunkler Saum an den Seiten (auf hellem Boden wie dem Eisreich sichtbar), 0.7 nach F2
+      epic: { w: 12, h: 90, color: '#b072ff', core: 0.22, alpha: 0.42, edge: 'rgba(40, 10, 80, 0.55)' },
+      legendary: { w: 28, h: 150, color: '#ffb020', core: 0.32, alpha: 0.5, edge: 'rgba(70, 40, 0, 0.5)' },
+      mimo: { w: 30, h: 170, color: '#7ff5e4', core: 0.5, alpha: 0.65, edge: 'rgba(3, 40, 44, 0.5)' },
     },
+    // weicher Bodenschein unter MIMO-Beute: in dunklen Welten nicht blass und grau
+    mimoGlow: { r: 42, color: '#7ff5e4', alpha: 0.55, core: '#ffffff', coreAlpha: 0.75 },
     pillarCore: '#ffffff', // heller Kern in der Säulenmitte
     mimoMaterial: '#5fe3d6', // Füllung der MIMO-Materialien am Boden
     legendary: { rays: '#ffd23f', rayEdge: 'rgba(40, 24, 0, 0.7)', name: '#ffb020' },
@@ -202,10 +205,12 @@
       tones: ['#7ff5e4', '#bffbf2', '#ffffff', '#dffffb', '#9ff0ff', '#e8fffc'], // ruhiger Wechsel Türkis ↔ Weiß
       splinterEdge: 'rgba(3, 30, 34, 0.85)',
       ringEdge: 'rgba(3, 30, 34, 0.55)', // dunkle Unterlage der Ringe (heller Boden)
-      name: '#bffbf2',
+      name: '#e8fffc',
+      nameGlow: 'rgba(127, 245, 228, 0.9)', // türkiser Schein hinter dem Namen
       frame: 'mimoDrop', // Rahmen des Symbols am Boden (G.iconData.frames)
     },
-    nameEdge: 'rgba(0, 0, 0, 0.8)',
+    nameEdge: 'rgba(0, 0, 0, 0.85)',
+    nameGap: 15, // Abstand gestapelter Namen dicht liegender Beute
   };
 
   for (const id of Object.keys(bases)) bases[id].id = id;

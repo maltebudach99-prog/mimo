@@ -72,6 +72,9 @@
     shard: '#e8f6ff', shardEdge: 'rgba(10, 30, 50, 0.7)', // Eisnova-Splitterkranz
     center: '#fffbe8',                   // heller Kern (Brocken, Flammenzungen)
     flash: { min: 0.25, fast: 0.15, range: 0.35 }, // Aufleuchten des Stabs: Stärke 0,25 … 1 je Angriffsabstand (s), volle Stärke ab 0,5 s
+    // Einschläge des Magiers (0.7 nach F2): Feuer mit Flammenzungen und nur einem dünnen Ring, Zaubergeschoss als Funkenstern
+    // (ein Ring + kurze Strahlen, kein Doppelring – der gehört der MIMO-Beute)
+    impact: { ring: 1.5, fill: 0.14, flames: 9, flameLen: 0.32, flameCore: '#fffbe8', rays: 8, rayLen: 0.45 },
     preview: '#fff4c8',                // Einschlag-Vorschau eigener Zauber: heller Goldring (art-director F2, M1)
     shockwave: 'spell',                  // Druckwelle der Explosionen in der Zauberfarbe statt Weiß
     beamEdge: 'rgba(3, 25, 29, 0.35)',   // dunkle Kontur des Arkanen Strahls

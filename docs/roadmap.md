@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6 (GitHub Release `v0.6`, Repository `mimo`) · in Arbeit: 0.7 (Etappe 0, Plan `docs/patch-0.7-plan.md`), daneben Desktop-Hotfixes 0.6.Z bei Bedarf
+Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6 (GitHub Release `v0.6`, Repository `mimo`) · in Arbeit: 0.7 (F1 + F2 abgenommen, F2b wartet auf OK, Plan `docs/patch-0.7-plan.md`), als Nächstes Desktop-Hotfix 0.6.1
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -142,9 +142,14 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   Angriffsbewegung – ✔ abgenommen (23.12.2026)
 - **F2 Magier-Effekte und Drops** (23.12.2026): eingebaut – Magier-Feuer gold-weiß, Eisnova-Splitterkranz, dunkle Konturen, eigene
   Zauber aller Klassen unter den Gegnerwarnungen, Beute neu (Normal ohne Säule, Legendär Strahlenkranz, MIMO türkis-weiß mit Doppelring
-  und Splittern) – wartet auf Abnahme. **MIMO türkis-weiß** (Beschluss 23.12.2026): in F2 nur die Beute am Boden, Symbole/Inventar/Kisten/
-  Texte in M2. Offen: Regler „Deckkraft eigener Effekte“ (Nutzer entscheidet nach den Bildern), Namen dicht liegender Beute überlappen
-  (schon vorher), Leistungstest `worlds` reißt 12 ms auch ohne F2 – Ursache vor dem 0.7-Release klären
+  und Splittern) – ✔ abgenommen (23.12.2026). **MIMO türkis-weiß** (Beschluss 23.12.2026): in F2 nur die Beute am Boden, Symbole/Inventar/Kisten/
+  Texte in M2. Regler „Deckkraft eigener Effekte“ wird nicht gebaut (Beschluss 23.12.2026). Offen: Leistungstest `worlds` reißt 12 ms
+  auch ohne F2 – Ursache vor dem 0.7-Release klären
+- **F2b Nachbesserung** (23.12.2026): Schadenszahlen im Gedränge zusammengefasst und begrenzt, MIMO-Beute in dunklen Welten kräftiger,
+  Säulen auf Eis kräftiger, Namen dicht liegender Beute nicht übereinander, Magier-Feuer mit Flammenzungen statt Ringen, Zaubergeschoss-
+  Einschlag als Funkenstern – wartet auf Abnahme
+- **Als Nächstes: Desktop-Hotfix 0.6.1** (Auftrag folgt; u. a. in 0.6 Todesangriff-Warnzeichen und rote Boss-Zonen über Zaubern,
+  Schadenszahlen und Partikeln). **F3 Krieger** erst, wenn 0.6.1 gebaut ist und auf den Test des Nutzers wartet
 - **Figuren** (Visual-Overhaul Teil 1, aus 0.6 verschoben 10.12.2026): eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers
   (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
 - **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)

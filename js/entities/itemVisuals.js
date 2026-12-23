@@ -55,6 +55,12 @@
       hx.addColorStop(1, rgba(spec.color, 0));
       g.fillStyle = hx;
       g.fillRect(0, 0, c.width, c.height);
+      if (spec.edge) { // dunkler Saum links und rechts: auf hellem Boden (Eis) sichtbar
+        g.fillStyle = spec.edge;
+        const ex = (0.5 - spec.core / 2 - 0.1) * c.width;
+        g.fillRect(Math.max(0, ex - S), 0, 1.5 * S, c.height);
+        g.fillRect(Math.min(c.width - 1.5 * S, c.width - ex - 0.5 * S), 0, 1.5 * S, c.height);
+      }
       // nach oben ausblenden
       g.globalCompositeOperation = 'destination-in';
       const hy = g.createLinearGradient(0, 0, 0, c.height);
@@ -67,6 +73,33 @@
     pillarCache[rarity] = c;
     return c;
   }
+  // weicher Bodenschein unter MIMO-Beute (vorgebacken), heller Kern
+  let glowCache;
+  function glowSprite() {
+    if (glowCache !== undefined) return glowCache;
+    glowCache = null;
+    if (typeof document === 'undefined') return null;
+    const spec = G.itemData.dropLook.mimoGlow;
+    const S = 2, R = spec.r * S;
+    const c = document.createElement('canvas');
+    c.width = c.height = R * 2;
+    const g = c.getContext('2d');
+    const rgba = G.drawKit.rgba;
+    const gr = g.createRadialGradient(R, R, 0, R, R, R);
+    gr.addColorStop(0, rgba(spec.core, spec.coreAlpha));
+    gr.addColorStop(0.25, rgba(spec.color, spec.alpha));
+    gr.addColorStop(1, rgba(spec.color, 0));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, R * 2, R * 2);
+    glowCache = c;
+    return c;
+  }
+  // Alle Beute-Bilder einmal beim Start bauen (kein Aufbau beim ersten Drop)
+  function prewarm() {
+    for (const r of ['epic', 'legendary', 'mimo']) pillarSprite(r);
+    glowSprite();
+  }
+
   function drawPillar(ctx, rarity, x, y, a) {
     const img = pillarSprite(rarity);
     if (!img) return;
@@ -114,11 +147,22 @@
     ctx.globalAlpha = a0;
   }
 
-  function drawGroundItem(ctx, item, x, y, age) {
+  // nameY: Höhe des Namens (pickups stapelt Namen dicht liegender Beute), sonst y - 22
+  function drawGroundItem(ctx, item, x, y, age, nameY) {
     const r = item.rarity;
     const L = G.itemData.dropLook;
     const pulse = 0.75 + 0.25 * Math.sin(age * 4);
 
+    if (r === 'mimo') { // Bodenschein zuerst (unter Säule und Symbol)
+      const gl = glowSprite();
+      if (gl) {
+        const gr = L.mimoGlow.r;
+        const a0 = ctx.globalAlpha;
+        ctx.globalAlpha = a0 * (0.8 + 0.2 * pulse);
+        ctx.drawImage(gl, x - gr, y - gr, gr * 2, gr * 2);
+        ctx.globalAlpha = a0;
+      }
+    }
     if (r === 'epic' || r === 'legendary' || r === 'mimo') drawPillar(ctx, r, x, y + 4, pulse);
 
     if (r === 'legendary') {
@@ -159,11 +203,17 @@
       ctx.font = 'bold 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
+      const ny = nameY === undefined ? y - 22 : nameY;
       ctx.lineWidth = 3;
       ctx.strokeStyle = L.nameEdge;
-      ctx.strokeText(item.name, x, y - 22);
+      if (r === 'mimo') { // türkiser Schein: Name auch im dunklen Schattenreich gut lesbar
+        ctx.shadowColor = L.mimo.nameGlow;
+        ctx.shadowBlur = 6;
+      }
+      ctx.strokeText(item.name, x, ny);
+      ctx.shadowBlur = 0;
       ctx.fillStyle = r === 'mimo' ? L.mimo.name : L.legendary.name;
-      ctx.fillText(item.name, x, y - 22);
+      ctx.fillText(item.name, x, ny);
     }
   }
 
@@ -200,5 +250,5 @@
     }
   }
 
-  G.itemVisuals = Object.freeze({ drawGroundItem, drawDropBurst, HUES, hue, mimoTone, rarityColor });
+  G.itemVisuals = Object.freeze({ drawGroundItem, drawDropBurst, prewarm, HUES, hue, mimoTone, rarityColor });
 })();

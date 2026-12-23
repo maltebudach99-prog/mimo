@@ -28,6 +28,11 @@
     shadowBlade: '#8f6bff',
     soulSpear: '#6fd3ff',
   };
+  // Einschlag-Form der Magier-Geschosse (nur Optik): Feuerball → Flammen, Zaubergeschoss → Funkenstern; sonst klassisch
+  function explosionStyle(p) {
+    if (p.allyKind || !G.drawKit || !G.effectData || !G.effectData.mageFx || G.drawKit.elementLookId('fire') !== 'mageFire') return '';
+    return p.kind === 'fireball' ? 'flame' : p.kind === 'magicBolt' ? 'spark' : '';
+  }
   // Explosionsfarbe eines Geschosses; Magier-Feuerball (0.7 F2) gold statt orange, Verbündete unverändert
   function explosionColor(p) {
     if (p.kind === 'fireball' && !p.allyKind && G.drawKit && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId(p.element || 'fire') === 'mageFire') return G.effectData.mageFx.explosion;
@@ -42,11 +47,11 @@
       this.targetGroups = [this.targets]; // + Live-Listen anderer Systeme (z. B. Gegner-Pool)
       this.projectiles = new G.Pool(() => new G.Projectile(), 64, cfg.maxProjectiles);
       this.effects = new G.Pool(
-        () => ({ kind: '', x: 0, y: 0, radius: 0, time: 0, duration: 0, color: '' }),
+        () => ({ kind: '', x: 0, y: 0, radius: 0, time: 0, duration: 0, color: '', style: '' }),
         16,
         cfg.maxEffects
       );
-      this.damageNumbers = new G.DamageNumbers(cfg.maxDamageNumbers);
+      this.damageNumbers = new G.DamageNumbers(cfg.maxDamageNumbers, { merge: cfg.damageNumberMerge, cap: cfg.damageNumberCap, critExtra: cfg.damageNumberCritExtra, nearFade: cfg.damageNumberNearFade, nearAlpha: cfg.damageNumberNearAlpha });
       // Wiederverwendetes Optionsobjekt für Normalangriffe (keine Allokation pro Angriff)
       this._basicOpts = { critChance: 0, critMultiplier: 1, guaranteedCrit: false, effects: null, extraCritMult: 0, executeThreshold: 0, executeMultiplier: 1, source: 'basic' };
       this.talentFx = null; // optional: G.TalentEffectSystem (Talent-Schaden und -Auslöser)
@@ -182,7 +187,7 @@
       target.lastHitSplash = !!opts.splash;
       target.takeDamage(amount, opts.shieldBreak || 1); // shieldBreak: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       if (opts.effects && target.applyStatus && target.isAlive()) this.applyStatusFromPlayer(target, opts.effects, opts);
-      this.damageNumbers.spawn(target.x, target.y - target.radius - 6, crit || executing ? `${amount}!` : String(amount), crit || executing ? 'crit' : 'normal');
+      this.damageNumbers.spawnHit(target, target.x, target.y - target.radius - 6, amount, crit || executing); // gleicher Gegner: kurz zusammengefasst (0.7)
       const pl = this.player;
       // Treffer-Feedback: Aufblitzen (takeDamage), leichter Rückschlag, Partikel, Klang
       // Rückschlag: Fähigkeiten können ihn verstärken (opts.knockback, z. B. Herrscherhand)
@@ -427,7 +432,8 @@
     }
 
     // own: eigenes Geschoss des Spielers (nur Optik, z. B. Druckwelle in Zauberfarbe beim Magier)
-    spawnEffect(kind, x, y, radius, duration, color, own) {
+    // style: 'flame' | 'spark' = Einschlag-Form des Magiers ohne zweite Druckwelle (nur Optik)
+    spawnEffect(kind, x, y, radius, duration, color, own, style) {
       const e = this.effects.acquire();
       if (!e) return;
       e.kind = kind;
@@ -437,11 +443,13 @@
       e.time = 0;
       e.duration = duration;
       e.color = color || '#fff3c4';
+      e.style = style || '';
       if (kind === 'explosion') {
-        // Explosion: Druckwelle (zweiter, schnellerer Ring) + Trümmer + Klang
-        const w = this.effects.acquire();
+        // Explosion: Druckwelle (zweiter, schnellerer Ring) + Trümmer + Klang; Magier-Formen ohne Druckwelle (weniger Ringe)
+        const w = e.style ? null : this.effects.acquire();
         if (w) {
           w.kind = 'shockwave';
+          w.style = '';
           w.x = x;
           w.y = y;
           w.radius = radius * 1.6;
@@ -536,7 +544,7 @@
         if (target) {
           if (p.splashRadius > 0) {
             this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
-            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, explosionColor(p), !p.allyKind);
+            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, explosionColor(p), !p.allyKind, explosionStyle(p));
             if (this.groundMarks && !p.allyKind) this.groundMarks.addElement(p.element, p.x, p.y, p.splashRadius);
           } else {
             this.dealDamage(target, p.damage, p);
@@ -558,7 +566,7 @@
         if (wall) { // Aufprall an der Säule: Splash explodiert dort, alles andere verpufft (auch durchbohrende/zielsuchende)
           if (p.splashRadius > 0) {
             this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
-            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, explosionColor(p), !p.allyKind);
+            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, explosionColor(p), !p.allyKind, explosionStyle(p));
           } else {
             this.spawnEffect('spark', p.x, p.y, 10, 0.15);
           }
@@ -613,6 +621,7 @@
         const e = effects[i];
         const t = e.time / e.duration;
         ctx.globalAlpha = 1 - t;
+        if (e.style) { this._renderImpact(ctx, e, t); continue; }
         ctx.beginPath();
         ctx.arc(e.x, e.y, e.radius * (0.4 + 0.6 * t), 0, TAU);
         if (e.kind === 'explosion') {
@@ -635,9 +644,16 @@
       ctx.globalAlpha = 1;
     }
 
+    // Einschlag des Magiers (Zeichnung in drawKit.impact, auch für Feuerflächen der Fähigkeiten)
+    _renderImpact(ctx, e, t) {
+      G.drawKit.impact(ctx, e.style, e.x, e.y, e.radius, t, e.color);
+    }
+
     // Schadenszahlen: ganz oben
     renderNumbers(ctx) {
-      this.damageNumbers.render(ctx);
+      const p = this.player;
+      if (p) this.damageNumbers.render(ctx, p.x, p.y);
+      else this.damageNumbers.render(ctx);
     }
   }
 

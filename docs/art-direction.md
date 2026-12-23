@@ -176,7 +176,7 @@ spart 0–35° ebenfalls aus (Roadmap 0.7).
 
 **MIMO-Gegenstände türkis-weiß (Beschluss 23.12.2026, alle Klassen):** MIMO-Gegenstände sind überall türkis-weiß statt rosa –
 Waffen und Teile an der Figur, Symbole, Beute am Boden, Inventar, Kisten und Texte. Der Leuchtrand um die Figur bleibt in der
-**Klassenfarbe** (siehe oben). **Gold gehört nur zu Legendär, Violett nur zu Episch.** Umstellung in zwei Schritten, damit es nie halb
+**Klassenfarbe** (siehe oben). **Gold gehört nur zu Legendär, Violett nur zu Episch** – bei Gegenständen, nicht bei Zaubern (Magier-Feuer bleibt gold-weiß, Nutzer 23.12.2026). Umstellung in zwei Schritten, damit es nie halb
 rosa, halb türkis ist: ✔ 0.7 F2 nur die Beute am Boden (Säule, Ringe, Splitter, Funken, Symbolrahmen am Boden: `G.itemData.dropLook`,
 Rahmen `mimoDrop` in `js/data/icons.js`); alles andere (Symbole, Inventar, Kisten, Texte, `--r-mimo` in `css/style.css`,
 `rarities.mimo.color`) zusammen mit den Menüs in **M2**. `rarities.mimo.color` ist dabei **kein** zentraler Schalter: das Spiel liest es

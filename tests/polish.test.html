@@ -163,6 +163,32 @@
       assert(dn.pool.active.length === 3, 'Item-Hinweis fehlt');
     });
 
+    await test('Schadenszahlen 0.7: gleicher Gegner wird zusammengefasst, Krit getrennt und erkennbar, Anzahl begrenzt', () => {
+      const C = G.config.combat;
+      const dn = new G.DamageNumbers(C.maxDamageNumbers, { merge: C.damageNumberMerge, cap: C.damageNumberCap, critExtra: C.damageNumberCritExtra });
+      const foe = {}, other = {};
+      dn.spawnHit(foe, 0, 0, 10, false);
+      dn.spawnHit(foe, 0, 0, 15, false);
+      assert(dn.pool.active.length === 1 && dn.pool.active[0].text === '25', 'nicht zusammengefasst: ' + dn.pool.active.map((n) => n.text));
+      dn.spawnHit(foe, 0, 0, 40, true);
+      assert(dn.pool.active.length === 2 && dn.pool.active[1].text === '40!' && dn.pool.active[1].pop, 'Krit nicht getrennt/erkennbar');
+      dn.spawnHit(other, 0, 0, 7, false);
+      assert(dn.pool.active.length === 3, 'anderer Gegner mitgezählt');
+      dn.update(C.damageNumberMerge + 0.05);
+      dn.spawnHit(foe, 0, 0, 5, false);
+      assert(dn.pool.active.length === 4, 'nach dem Zeitfenster nicht neu');
+      dn.clear();
+      const foes = [];
+      for (let i = 0; i < 80; i++) { foes.push({}); dn.spawnHit(foes[i], 0, 0, 3, false); }
+      assert(dn.pool.active.length === C.damageNumberCap, 'Begrenzung: ' + dn.pool.active.length);
+      for (let i = 0; i < 20; i++) dn.spawnHit(foes[i + 40], 0, 0, 9, true);
+      assert(dn.pool.active.length === C.damageNumberCap + C.damageNumberCritExtra, 'Krit-Vorrang: ' + dn.pool.active.length);
+      dn.spawn(0, 0, 'Legendäres Item', 'item-legendary');
+      assert(dn.pool.active.length === C.damageNumberCap + C.damageNumberCritExtra + 1, 'Hinweise dürfen nicht begrenzt werden');
+      dn.update(5);
+      assert(dn.pool.active.length === 0 && dn.hits === 0 && dn.pool.free.every((n) => n.owner === null), 'Gegner festgehalten / Zähler falsch');
+    });
+
     await test('Bildschirmwackeln: abschaltbar, klingt ab, Zielen unverändert', () => {
       const cam = new G.Camera({ followSharpness: 8 });
       cam.setViewport(800, 600);

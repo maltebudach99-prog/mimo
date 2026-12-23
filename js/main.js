@@ -322,6 +322,7 @@
   enemySystem.affixes = new G.AffixSystem(G.affixData); // Entfesselte Gegner (0.5), nur in der Welle – nichts gespeichert
   G.drawKit.prewarm(G.enemies); // Ring/Symbol-Bilder einmal beim Start statt im ersten Kampfbild
   G.enemyVisuals.prewarm(G.enemies); // Gegnerformen-Bilder (0.5 C Teil 3b) ebenso
+  G.itemVisuals.prewarm(); // Lichtsäulen und Bodenschein der Beute (0.7)
   enemySystem.allies = summons; // Gegner greifen auch Bestie, Diener und gerufene Wesen an (Patch 0.3)
   player.allies = summons;      // Talente „Treuer Gefährte“/„Seelenbund“
 
