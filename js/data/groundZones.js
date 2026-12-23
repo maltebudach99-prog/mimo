@@ -59,6 +59,7 @@
       // kleine Lampe), B10 Platztausch und Frontwelle (Riss-Weißviolett, Magenta)
       spear: { fill: '#3a3560', rim: '#e6dcc0', core: '#f2e8c8', alpha: 0.75 },
       spin:  { fill: '#3a3560', rim: '#e6dcc0', core: '#f2e8c8', alpha: 0.75 },
+      lightbeam: { fill: '#2a0806', rim: '#ff823c', core: '#fff1e0', alpha: 0.8 }, // T4 C2 Solvaraels Lichtbalken: Boss-Gefahr in Warnfarben (spin der normalen Gegner bleibt)
       saw:   { fill: '#3a4048', rim: '#b8c0c8', core: '#ff823c', shade: '#2a0806', alpha: 0.9 }, // oranger Kern + dunkler Schattenring ≠ Deko-Zahnräder (art-director)
       mine:  { fill: '#22262c', rim: '#f0e2b0', core: '#ff823c', size: 1.3, alpha: 0.9 }, // scharf: heller Ring, oranger Kern, 30 % größer gezeichnet (art-director)
       swap:  { fill: '#0a0c14', rim: '#e6d8ff', core: '#b02a9c', alpha: 0.7 },

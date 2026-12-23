@@ -58,6 +58,7 @@
   <script src="../js/systems/bossGresmol.js"></script>
   <script src="../js/systems/bossMorbarg.js"></script>
   <script src="../js/systems/bossUmbrakhal.js"></script>
+  <script src="../js/systems/bossSolvarael.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -1974,7 +1975,7 @@
       const sys = Object.create(G.TowerSystem.prototype);
       sys.rules = G.towerData.rules;
       const out = [];
-      for (const [zid, skip, base] of [['sonne', ['fallenAngel'], 70], ['zahnrad', ['gunTurret'], 80], ['risse', ['changeling', 'riftWalker', 'dimShard'], 90]]) {
+      for (const [zid, skip, base] of [['sonne', ['fallenAngel', 'skyLancer'], 70], ['zahnrad', ['gunTurret'], 80], ['risse', ['changeling', 'riftWalker', 'dimShard'], 90]]) {
         const z = zoneOf(zid);
         const at9 = sys.rosterAt(z, base + 9).map((r) => r.id);
         const at10 = sys.rosterAt(z, base + 10).map((r) => r.id);

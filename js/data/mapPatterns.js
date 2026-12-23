@@ -13,6 +13,7 @@
 //   islands (0.6 T4, Turm-Bosse) die ganze Arena ist Gefahr außer den Sicherheitsflächen, die der Auslöser beim Start mitgibt
 //           („Muster-Maske“ aus den Andockpunkten des Raums, z. B. Basaltinseln + Mitte, höchstens 9): dauert duration s, trifft
 //           alle hitEvery s mit damage – nie sofort tödlich (Tod erst nach mehreren Treffern)
+//           reverse { after } (T4 C2, Solvarael): after s nach der Gefahr schlagen einmal die Sicherheitsflächen selbst ein (Umkehr); flash = heller Schlag statt Lava
 //   alternate (0.6 T4 A2, Torgrund/Voltharr) zwei Schläge im Wechsel, schwer, nie sofort tödlich: layout 'bands' (count senkrechte Bänder je
 //           width px um die Mitte) | 'wedges' (count Keile um die Mitte, sicher bis center px); first = welche Gruppe zuerst schlägt
 //           (odd/even Index); windup = Warnung bis zum ersten Schlag, second = s bis zum zweiten Schlag (andere Gruppe); arena = Reichweite
@@ -48,6 +49,9 @@
     thunderWheel: { kind: 'alternate', layout: 'wedges', count: 12, center: 220, first: 'even', windup: 3.6, second: 1.8, damage: 1.6, arena: 1500 },
     // Umbrakhal (Neumond): Felder 600 × 600 um ein halbes Feld versetzt (am Rand halbe Felder, sonst wären es aus den Ecken 584 px), die Hälfte schlägt zu; Weg bis 316 px + Umweg um Hindernisse gegen 95 px/s (Steckbrief 3,0 s reichte nicht)
     newMoon: { kind: 'alternate', layout: 'checker', cols: 5, rows: 4, cell: 600, single: true, first: 'odd', windup: 4.2, second: 0, damage: 1.5, arena: 1500 },
+    // Solvarael (Urteil): Mitte + 4 Kreise r 200 sicher; auf den Achsen, weil die Halle dort Nischen bis r 1100 hat; weitester Weg ≈ 450 px gegen 95 px/s. Umkehr: danach aus dem Kreis hinaus (216 px)
+    judgement: { kind: 'islands', windup: 5.4, arena: 940, damage: 1.2, duration: 0.4, hitEvery: 0.5, flash: true },
+    judgementTurn: { kind: 'islands', windup: 5.4, arena: 940, damage: 1.2, duration: 0.4, hitEvery: 0.5, flash: true, reverse: { after: 2.7 } },
     // Phase 3: zweite Welle schneller (2 Takte)
     thunderWheelFast: { kind: 'alternate', layout: 'wedges', count: 12, center: 220, first: 'even', windup: 3.6, second: 1.2, damage: 1.6, arena: 1500 },
   };

@@ -632,6 +632,14 @@
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
       visual: { shape: 'umbraEcho', body: '#2c2a52', rim: '#8fa0c8', eyes: '#9aa4d8', dark: '#0c0a1a' },
     },
+    // Lichtstele (Solvarael, T4 C2): Teilziel im Kokon, steht fest, greift nicht selbst an (Stelenstrahl: bossSolvarael.js)
+    lightStele: {
+      get name() { return G.t('enemy.lightStele'); }, category: 'normal', prop: true,
+      hp: 180, damage: 24, speed: 1, radius: 30, behavior: 'static', lifetime: 46, // etwas länger als cocoon.limit
+      attack: null, spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'lightStele', body: '#4a6490', accent: '#cfe0f5', core: '#f0f6ff', eyes: '#f0f6ff', rim: '#f0f6ff', dark: '#1c2a40' },
+    },
     // Keimling (Diener von Ylvara, Samenmörser): hüpft heran, verwelkt nach lifetime s, höchstens 4 je Ylvara
     thornSprout: {
       get name() { return G.t('enemy.thornSprout'); }, category: 'fast', tower: 'B3', role: 'swarm',
@@ -1362,6 +1370,17 @@
     bossReward: { trophy: false, coinShower: 18 },
     visual: { shape: 'umbrakhal', boss: true, body: '#262048', plate: '#3a3468', spike: '#8fa0c8', spikeCore: '#dfe6ff', eyes: '#c9d1ff', eyeCore: '#ffffff', rim: '#a9b8e0', dark: '#0a0816',
       claw: '#c0cae8', smoke: '#5a639c', smokeCore: '#8089c4', particle: '#8fa0c8' },
+  };
+  // Solvarael, der gefallene Erzengel (0.6 T4 C2): eigener Turm-Boss Ebene 80 (Bereich Sonne, Arena rundhalle), Skript bossSolvarael.js.
+  // Farben: Steckbrief B8 (Körper #9ec5f0, Federn #cfe0f5, Kern #f0f6ff, dunkle Kontur #1c2a40 gegen den hellen Marmor; Gold nur dünne Linien).
+  enemies.solvarael = {
+    get name() { return G.t('enemy.solvarael'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 105, radius: 60, behavior: 'scripted', boss: 'solvarael',
+    phases: [{ threshold: 0.65 }, { threshold: 0.3 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'solvarael', boss: true, body: '#9ec5f0', feather: '#b4cdf0', feather2: '#8fb0de', cocoon: '#7a9cc8', ash: '#a4a2b0', ash2: '#86849a', core: '#f0f6ff', eyes: '#f0f6ff', gold: '#d8c070', rim: '#f0f6ff', dark: '#1c2a40', blade: '#e8f0fa', particle: '#cfe0f5' },
   };
   // Mini-Bosse des Turms (0.6 T4 A3): Ebenen 5/15/25/35 je Bereich (tower.js zone.mini, fester Raum), gesteuert von bossKit.js mit den
   // Daten in bosses.js (Phasen 100/50, kürzerer Auftritt). Eigenname + Lebensbalken (intro), keine Trophäe, keine Boss-Signatur.

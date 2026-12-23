@@ -277,6 +277,14 @@
     'enemy.umbraEcho': 'Scheinbild',
     'boss.umbrakhal.call2': 'Umbrakhal spaltet seinen Schatten!',
     'boss.umbrakhal.call3': 'Das Licht erlischt!',
+    // Turm 0.6 T4 C2: Solvarael (Ebene 80) und seine Lichtstelen
+    'enemy.solvarael': 'Solvarael, der gefallene Erzengel',
+    'enemy.lightStele': 'Lichtstele',
+    'boss.solvarael.call2': 'Solvarael hüllt sich in Licht – zerstöre die Stelen!',
+    'boss.solvarael.call3': 'Die Federn werden zu Asche!',
+    'boss.solvarael.cocoon': 'Der Kokon zerbricht!',
+    'boss.solvarael.fall': 'Himmelssturz – in den Gnadenkegel!',
+    'boss.solvarael.judge': 'Die Gnade ist vorbei! In die Lichtkreise!',
     'boss.umbrakhal.split': 'Scheinbilder! Das Licht entlarvt sie.',
     'boss.umbrakhal.moon': 'Neumond – raus aus den roten Feldern!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)

@@ -40,6 +40,7 @@
       this.coldStacks = 0; // Kälte-Stapel (Eiswolf, 0.6 T3 Teil 2): groundZoneData.cold
       this.coldTime = 0;
       this.gaugeSlow = 1; // Debuff-Pegel eines Turm-Bosses (N9, 0.6 T4 B1): Tempofaktor, setzt bossKit je Takt; zurück auf 1 bei Tod/Kampfende
+      this.mercy = 1; // Schadensfaktor im Gnadenkegel (Solvarael, T4 C2; setzt bossSolvarael je Takt, sonst 1)
       this.rootTime = 0;  // Fessel N2 (0.6 T3): kann nicht laufen (Fähigkeiten/Sprung/Rolle gehen), höchstens groundZoneData.root.maxDuration
       this.rootMax = 0;   // Dauer der laufenden Fessel (Anzeige)
       this.rootGuard = 0; // Schutzzeit danach – nie nahtlos gefesselt
@@ -298,7 +299,7 @@
       }
       if (this.talentFx && this.talentFx.beforeDamaged(amount)) return 0; // z. B. Talent „Parade“
       const armor = this.getArmor();
-      let dealt = amount * (1 - armor / (armor + this.cfg.armorConstant)) * this.buffs.damageTakenMult * Math.max(0.1, 1 + this._talent('damageTaken'));
+      let dealt = amount * (1 - armor / (armor + this.cfg.armorConstant)) * this.buffs.damageTakenMult * Math.max(0.1, 1 + this._talent('damageTaken')) * this.mercy;
       // Talente: Teil des Schadens vom Mana abziehen, dann Schild
       const ms = this._talent('manaShield');
       if (ms > 0 && this.mana > 0) {

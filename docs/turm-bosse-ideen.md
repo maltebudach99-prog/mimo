@@ -431,6 +431,8 @@ durch 1 s Berührung; ab 4 gelöschten keine Scheinbilder mehr – **Dunkelheit 
 Laternen sichere Inseln r 150; nie > 316 px bis zum Licht.
 **Phasen:** 100 % drei Köpfe, Schwanz, Neumond · 65 % Scheinbilder, Tausch, Licht entlarvt · 30 % Laternen, Dunkelheit, Orbs.
 **Fairness:** Kegel 189/218, Hetzjagd 166/237, Kreuz 100/237, Schwanz 155/180, Löschen 136/237, Neumond 316/522; Warnungen immer oben.
+**Gebaut (T4 C1, 23.12.2026):** Warnzeiten für 95 px/s (Kegel r 480/2,1 s, Sprünge r 110/1,85 s, Neumond 4,2 s, Raster versetzt); Schein-Kegel nach dem echten;
+P3 ohne Scheinbilder; Laterne anzünden = Fenster 2 s ×1,3.
 **Unikat:** „Nachtfang“ (Amulett), Titel „Nachtbezwinger“. **Aufwand M–L.** Neu: N10 Mini-Entität (Scheinbild).
 
 ### Steckbrief B6 Isvaldra, die Reifwitwe (Kältepegel + Wärmekreise, Eiswuchs in P3)
@@ -484,6 +486,8 @@ werden die Kegel getroffen.
 **Phasen:** 100 % Kegel, Balken, Hagel, Federn, Sturz, Kranz · 65 % Kokon/Stelen, Urteil · 30 % Doppelbalken, Lichtschritt, Umkehr, Kegel r 180.
 **Fairness:** Balken ≤ 188 px/s bei r ≤ 600, Hagel 76/218, Sturz 216/408, Kranz 86/256, Urteil max 450/598.
 Hinweis: Himmelskrieger (B8-Gegner) hat schon Schritt-Teleport – Lichtschritt unterscheidet sich durch die 3er-Reihe.
+**Gebaut (T4 C2, 23.12.2026):** Warnzeiten für 95 px/s (Balken 12°/s, Urteil 5,4 s, Umkehr 2,7 s, Kreise auf den Achsen bei r 700); Gnade gilt für jeden Schaden;
+Trümmer statt Schwertern; Himmelssturz zerbricht höchstens 2 Säulen.
 **Unikat:** „Seraphfeder“, Titel „Himmelsstürmer“. **Aufwand L.** N4, N6, Teilziele, Muster-Maske Umkehr.
 
 ### Steckbrief B9 Ferrumgor, der Maschinenkoloss (Raumumbau, Arme in P2)

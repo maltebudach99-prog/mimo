@@ -168,7 +168,7 @@
     }
 
     _patternEnd(d) {
-      if (d.kind === 'wall' || d.kind === 'islands') return d.windup + d.duration;
+      if (d.kind === 'wall' || d.kind === 'islands') return d.windup + d.duration + (d.reverse ? d.reverse.after + PATTERN_LINGER : d.flash ? PATTERN_LINGER : 0);
       if (d.kind === 'gale') return d.gust.windup + d.gust.duration;
       if (d.kind === 'alternate') return d.windup + d.second + PATTERN_LINGER;
       return d.windup + PATTERN_LINGER;
@@ -218,6 +218,11 @@
           return pt.time >= d.windup && dist >= this.wallRadius(pt) - r && dist <= d.arena + WALL_OUTER;
         case 'islands': { // alles in der Arena, außer ganz auf einer Sicherheitsfläche
           if (dist > d.arena + WALL_OUTER) return false;
+          if (d.flash && pt.time >= d.windup + d.duration) { // Umkehr (T4 C2): jetzt sind die Kreise die Gefahr, nach dem Einschlag nichts mehr
+            if (!d.reverse || pt.stage > 0) return false;
+            for (let i = 0; i < pt.safeCount; i++) { const q = pt.safeR[i] + r, ax = x - pt.safe[2 * i], ay = y - pt.safe[2 * i + 1]; if (ax * ax + ay * ay <= q * q) return true; }
+            return false;
+          }
           for (let i = 0; i < pt.safeCount; i++) {
             const sr = pt.safeR[i] - r;
             const sx = x - pt.safe[2 * i];
@@ -317,6 +322,10 @@
         }
         if (d.kind === 'wall' || d.kind === 'islands') {
           if (pt.time < d.windup) continue;
+          if (d.flash && pt.time >= d.windup + d.duration) {
+            if (d.reverse && pt.stage === 0 && pt.time >= d.windup + d.duration + d.reverse.after) { this._hitPattern(pt); this._patternBolts(pt); pt.stage = 1; }
+            continue;
+          }
           pt.hitTimer -= dt;
           if (pt.hitTimer <= 0) {
             pt.hitTimer = d.hitEvery;
@@ -1123,6 +1132,7 @@
         kit.warnInner(ctx, this.time);
         return;
       }
+      if (d.flash) { this._renderJudge(ctx, pt, d, dense); return; }
       if (!this._hatch) { // Schraffur einmal als Muster anlegen (Ereignis, nie je Bild)
         const c = document.createElement('canvas');
         c.width = c.height = 28;
@@ -1161,6 +1171,20 @@
       ctx.globalAlpha = 1;
     }
 
+    // Urteil (T4 C2): heller Schlag außerhalb der Kreise, bei Umkehr danach die Kreise selbst in der Warnform
+    _renderJudge(ctx, pt, d, dense) {
+      const kit = G.drawKit, t1 = d.windup + d.duration, k = 1 - (pt.time - d.windup) / (d.duration + PATTERN_LINGER);
+      if (k > 0) { this._islandsPath(ctx, pt, d, 0); ctx.globalAlpha = 0.5 * k; ctx.fillStyle = '#ffeca0'; ctx.fill('evenodd'); ctx.globalAlpha = 1; }
+      if (!d.reverse || pt.time < t1) return;
+      const u = (pt.time - t1) / d.reverse.after;
+      if (u < 1) { this._safeCircles(ctx, pt, 0); kit.warnFill(ctx, u, dense, false); kit.warnEdge(ctx, u, dense); this._safeCircles(ctx, pt, G.artStyle.warn.innerInset); kit.warnInner(ctx, this.time); }
+      else { this._safeCircles(ctx, pt, 0); ctx.globalAlpha = 0.5 * Math.max(0, 1 - (pt.time - t1 - d.reverse.after) / PATTERN_LINGER); ctx.fillStyle = '#ffeca0'; ctx.fill(); ctx.globalAlpha = 1; }
+    }
+    _safeCircles(ctx, pt, inset) {
+      ctx.beginPath();
+      for (let s = 0; s < pt.safeCount; s++) { const r = pt.safeR[s] - inset; ctx.moveTo(pt.safe[2 * s] + r, pt.safe[2 * s + 1]); ctx.arc(pt.safe[2 * s], pt.safe[2 * s + 1], r, 0, TAU); }
+    }
+
     // Über allem: Ruhepunkte bzw. ruhige Mitte – immer sichtbar, auch unter Gegnern
     _renderPatternTop(ctx) {
       const list = this.patterns.active;
@@ -1168,7 +1192,7 @@
       for (let i = 0; i < list.length; i++) {
         const pt = list[i];
         const d = pt.data;
-        if (d.kind === 'islands' || (d.layout === 'checker' && pt.stage < 1 && pt.safeCount > 0)) { // Sicherheitsflächen wie Ruhepunkte (art-direction 11.2 „sicher“ = #5ee08a): grün, heller Rand, Kreuz „hier hin“
+        if ((d.kind === 'islands' && !(d.flash && pt.time >= d.windup + d.duration)) || (d.layout === 'checker' && pt.stage < 1 && pt.safeCount > 0)) { // Sicherheitsflächen wie Ruhepunkte (art-direction 11.2 „sicher“ = #5ee08a): grün, heller Rand, Kreuz „hier hin“
           ctx.globalAlpha = 0.3 + 0.12 * pulse;
           ctx.fillStyle = '#5ee08a';
           ctx.beginPath();

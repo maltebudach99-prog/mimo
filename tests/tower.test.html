@@ -897,6 +897,10 @@
             case 'cone': { const cw = (r, h) => { let q = 0; for (let d = bossR + 16; d <= r; d += 4) q = Math.max(q, Math.min(d * Math.sin(h * Math.PI / 180), r - d)); return q + body; };
               check(id, cw(m.r, m.half), m.windup); const ec = B.defs.umbrakhal.echo.cone; check(id + '.echo', cw(ec.r, ec.half), ec.windup); break; }
             case 'mooncross': check(id, (m.width / 2 + body) * Math.SQRT2, m.windup); break;
+            // T4 C2 (Solvarael): Lichtbalken (Breite; Drehtempo bis r 450 zu Fuß), Ring um den Kegel (bis zur Bandmitte), Stelenstrahlen über Kreuz
+            case 'beam': check(id, m.zone.radius + body, m.zone.warn); assert(m.zone.motion.speed * Math.PI / 180 * 450 <= F.speed, id + ': dreht zu schnell'); assert(m.windup === m.zone.warn, id + ': windup ≠ zone.warn'); break;
+            case 'gracering': check(id, (m.to - m.from) / 2 + body, m.windup); break;
+            case 'stelebeam': check(id, (m.width / 2 + body) * Math.SQRT2, m.windup); break;
             case 'split': case 'echoswap': case 'douse': assert(m.windup >= 1, id + ': Ankündigung < 1 s'); break; // kein Schaden
             case 'sporewave': check(id, m.zone.radius + body, m.windup + m.zone.warn); assert(m.zone.drift.speed < F.speed * 0.8, id + ': Wolke zu schnell'); break;
             default: throw new Error(id + ': unbekannte Art ' + m.kind);
@@ -1364,6 +1368,59 @@
       if (worstLance) return { ok: false, why: 'Lanze aus Ausweg ' + worstLance + ' nicht ausweichbar' };
       return { ok: true, spread };
     }
+
+    // T4 C2 (23.12.2026): Solvarael – Gnadenkegel, Kokon mit Stelen, Urteil mit Umkehr
+    await test('Solvarael (Ebene 80, Spiel): Kegel halbiert Schaden, Kokon unverwundbar bis alle Stelen fallen, dann Fenster; Urteil und Umkehr erreichbar, höchstens 2 Säulen, Erreichbarkeit', async () => {
+      let f, judged = 0, turned = 0, lastPt = null, worst = -1e9, worst2 = -1e9, at = '', stage = 0, hpAt = 0, hurt = false, steles = 0, winAfter = 0;
+      const due = { judge: 300, fall: 200 };
+      try {
+        f = await ownBossFight(80, 'solvarael', (e, i, K, g, c) => {
+          const bk = e.bk, sys = g.enemySystem, S = c.GG.bossScripts.solvarael, hz = sys.hazards, F = c.R.fair;
+          if (bk.cocoon === 2) { // 4 s Kokon: kein Schaden möglich, dann Stelen zerstören
+            if (stage === 0) { stage = 1; hpAt = i; steles = S.stelesUp(bk); }
+            if (i - hpAt === 120) { const h0 = e.hp; e.takeDamage(1000); hurt = e.hp < h0; }
+            if (i - hpAt > 240) for (const q of bk.spots) if (q.up) { q.o.hp = 0; q.o.alive = false; }
+          } else if (stage === 1) { stage = 2; winAfter = bk.winT; }
+          if (bk.mode === 'walk' && bk.phase >= 1 && bk.cocoon === 3 && i >= due.judge && !hz.patternBusy()) { due.judge = i + 1000; K._start(e, bk.phase === 2 ? 'sol.urteilkehr' : 'sol.urteil', sys, g.player); }
+          if (bk.mode === 'walk' && i >= due.fall && bk.cocoon !== 2) { due.fall = i + 700; K._start(e, 'sol.sturz', sys, g.player); }
+          const pt = hz.patterns.active[0];
+          if (pt && pt.data.flash && !lastPt) {
+            judged++;
+            const r1 = deadlineGrid(c.O, c.cs, F.speed, (x, y) => !hz.inDanger(pt, x, y, 12), () => pt.data.windup - F.react);
+            if (r1.worst > worst) { worst = r1.worst; at = r1.at; }
+            if (pt.data.reverse) {
+              turned++;
+              const inC = (x, y, r) => { for (let k = 0; k < pt.safeCount; k++) if (Math.hypot(x - pt.safe[2 * k], y - pt.safe[2 * k + 1]) <= pt.safeR[k] + r) return true; return false; };
+              const r2 = deadlineGrid(c.O, c.cs, F.speed, (x, y) => !inC(x, y, 12), () => pt.data.reverse.after - F.react);
+              worst2 = Math.max(worst2, r2.worst);
+            }
+          }
+          lastPt = pt || null;
+        });
+        const { g, e, a } = f, bk = e.bk, sys = g.enemySystem, GG = a.G, S = GG.bossScripts.solvarael;
+        assert(stage === 2 && steles === 4, 'Kokon: Stufe ' + stage + ', Stelen ' + steles);
+        assert(!hurt, 'im Kokon verwundbar');
+        assert(winAfter > 6, 'kein Fenster nach dem Kokon: ' + winAfter);
+        assert(judged >= 2 && turned >= 1, 'Urteil ' + judged + '×, Umkehr ' + turned + '×');
+        assert(worst <= 0, 'Urteil: ' + (worst / 95).toFixed(2) + ' s zu spät bei ' + at);
+        assert(worst2 <= 0, 'Umkehr: ' + (worst2 / 95).toFixed(2) + ' s zu spät');
+        assert(bk.pillars <= 2, bk.pillars + ' Säulen zerbrochen');
+        // Gnadenkegel: halber Schaden, danach zurückgesetzt
+        for (const q of sys.hazards.patterns.active) q.time = 1e6;
+        const p = g.player, put = (x, y) => { bk.mode = 'rest'; bk.t = 0; bk.dur = 9; bk.cone.hold = 9; p.setPosition(x, y); g.loop.update(1 / 60); };
+        put(bk.cone.x, bk.cone.y); put(bk.cone.x, bk.cone.y);
+        assert(p.mercy === 0.5, 'im Kegel Faktor ' + p.mercy);
+        put(bk.cone.x + bk.cone.r + 60, bk.cone.y);
+        assert(p.mercy === 1, 'außerhalb Faktor ' + p.mercy);
+        put(bk.cone.x, bk.cone.y);
+        e.hp = 0; e.alive = false;
+        for (let i = 0; i < 5; i++) g.loop.update(1 / 60);
+        assert(p.mercy === 1, 'Gnade bleibt nach dem Tod');
+        assert(!sys.enemies.some((o) => o.alive && o.def.id === 'lightStele'), 'Stelen leben nach dem Tod');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return f.note + ', Urteil ' + judged + '× (Reserve ' + (-worst / 95).toFixed(2) + ' s), Umkehr ' + turned + '× (' + (-worst2 / 95).toFixed(2) + ' s), Säulen ' + bk.pillars + ', Ringe ' + bk.count.ring + ', Balken ' + bk.count.beam;
+      } finally { if (f) f.a.quit(true); }
+    });
 
     // T4 C1 (23.12.2026): Umbrakhal – Echo-Jagd, Neumond, Laternen
     await test('Umbrakhal (Ebene 50, Spiel): ≤ 3 Scheinbilder nur in P2, Licht löst sie auf, Laternen löschen/anzünden, Dunkelheit ≤ 0,75, nie Scheinbilder und Dunkelheit zugleich, Neumond erreichbar', async () => {

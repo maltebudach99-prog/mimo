@@ -353,9 +353,52 @@
     'umb.finsternis': { phase: 3, steps: [{ m: 'umb.loeschen', gapAfter: 0.6 }, { m: 'umb.orbs', gapAfter: 0.8 }, { m: 'umb.kreuz', gapAfter: 0 }] },
   });
 
+  // ---- Solvarael, der gefallene Erzengel (B8, Ebene 80, rundhalle), Präfix 'sol.' – T4 C2 (23.12.2026) ----
+  // Signatur Gnadenkegel + Kokon mit Lichtstelen (Skript bossSolvarael.js). Warnzeiten und Drehtempo gegen 95 px/s (Steckbrief: 190 px/s).
+  const Z_LIGHTBEAM = { shape: 'line', radius: 28, length: 900, warn: 2.0, active: 5.0, fade: 0.3, dps: 0.8, hitEvery: 0.4, look: 'lightbeam', motion: { kind: 'spin', speed: 12 }, ownerBound: true, perOwner: 6 };
+  Object.assign(maneuvers, {
+    'sol.balken': { kind: 'beam', phase: 1, windup: 2.0, count: 1, lead: 45, zone: Z_LIGHTBEAM, recover: 0.8, byPhase: { 3: { count: 2 } } }, // 12°/s: bis r 450 zu Fuß zu halten, P3 zwei gegenüber
+    'sol.hagel': { kind: 'salvo', phase: 1, windup: 1.4, count: 7, r: 60, minGap: 190, spread: 460, stagger: 0.12, damage: 0.8, recover: 0.8, cover: { block: 'stone', life: 6, keep: 3, reach: true } },
+    'sol.federn': { kind: 'fan', phase: 1, windup: 1.4, glow: 0.6, lines: 12, spread: 330, width: 26, length: 800, damage: 0.6, recover: 0.8,
+      projectile: { kind: 'orb', speed: 300, radius: 9, color: '#7a9cc8', rim: '#1c2a40', core: '#f0f6ff' } },
+    'sol.sturz': { kind: 'gracering', phase: 1, windup: 2.4, from: 0, to: 190, lift: true, breaks: 'saeule-', damage: 1.2, recover: 0.8, window: { dur: 2.0, mult: 1.3 }, // Himmelssturz: rein in den Kegel oder weit weg
+      get call() { return G.t('boss.solvarael.fall'); } },
+    'sol.kranz': { kind: 'gracering', phase: 1, windup: 1.6, from: -36, to: 36, damage: 0.8, recover: 0.6 },
+    'sol.strahl': { kind: 'lash', phase: 2, windup: 1.5, count: 3, spread: 60, length: 900, width: 70, damage: 0.9, recover: 0.8 },
+    'sol.stelenstrahl': { kind: 'stelebeam', phase: 2, windup: 1.6, count: 2, length: 900, width: 50, damage: 0.7, recover: 0.6 },
+    'sol.schritt': { kind: 'leap', phase: 3, windup: 1.65, follow: 0.2, freeze: 1.45, r: 95, damage: 0.8, push: 40, recover: 0.3 },
+    'sol.schrittende': { kind: 'leap', phase: 3, windup: 1.65, follow: 0.2, freeze: 1.45, r: 95, damage: 0.8, push: 40, recover: 0.8, window: { dur: 2.0, mult: 1.3 } },
+    'sol.urteil': { kind: 'pattern', phase: 2, pattern: 'judgement', safeMarks: 'kein-', calm: 0.6, recover: 0.6, get call() { return G.t('boss.solvarael.judge'); } },
+    'sol.urteilkehr': { kind: 'pattern', phase: 3, pattern: 'judgementTurn', safeMarks: 'kein-', calm: 0.6, recover: 0.6, get call() { return G.t('boss.solvarael.judge'); } },
+  });
+  Object.assign(chains, {
+    'sol.federsturm': { phase: 1, steps: [{ m: 'sol.federn', gapAfter: 0.5 }, { m: 'sol.federn', gapAfter: 0 }] },
+    'sol.gericht': { phase: 1, steps: [{ m: 'sol.kranz', gapAfter: 0.6 }, { m: 'sol.sturz', gapAfter: 0 }] },
+    'sol.schwerttanz': { phase: 2, steps: [{ m: 'sol.hagel', gapAfter: 0.5 }, { m: 'sol.strahl', gapAfter: 0 }] },
+    'sol.lichtschritt': { phase: 3, steps: [{ m: 'sol.schritt', gapAfter: 0.4 }, { m: 'sol.schritt', gapAfter: 0.4 }, { m: 'sol.schrittende', gapAfter: 0 }] },
+  });
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Solvarael (T4 C2): cone = Gnadenkegel (r je Phase, speed px/s auf der Bahn orbit, mercy Schadensfaktor), cocoon = Kokon mit Stelen (P2), judge = Kreise des Urteils
+    solvarael: {
+      enemy: 'solvarael', script: 'solvarael', spawn: [0, -260], range: [240, 400], pillarMax: 2,
+      cone: { r: [220, 220, 180], orbit: 250, speed: 75, mercy: 0.5 },
+      cocoon: { limit: 45, rubble: 14, pause: 2.0, window: { dur: 8, mult: 1.3 } },
+      judge: { r: 200, ring: 700, angle: 0 },
+      phases: [
+        { at: 1, call: null, pause: 1.1, taken: 1,
+          moves: [['sol.balken', 2], ['sol.hagel', 2], ['sol.sturz', 2], ['sol.kranz', 1]],
+          chains: [['sol.federsturm', 2], ['sol.gericht', 1]] },
+        { at: 0.65, get call() { return G.t('boss.solvarael.call2'); }, pause: 1.0, taken: 1, pattern: { id: 'sol.urteil', first: 14, every: 55 },
+          moves: [['sol.balken', 1], ['sol.hagel', 1], ['sol.sturz', 2], ['sol.kranz', 1], ['sol.strahl', 3], ['sol.stelenstrahl', 4]],
+          chains: [['sol.federsturm', 2], ['sol.gericht', 1], ['sol.schwerttanz', 3]] },
+        { at: 0.3, get call() { return G.t('boss.solvarael.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'sol.urteilkehr', first: 12, every: 50 },
+          moves: [['sol.balken', 3], ['sol.hagel', 1], ['sol.sturz', 2], ['sol.strahl', 2]],
+          chains: [['sol.lichtschritt', 3], ['sol.federsturm', 1], ['sol.gericht', 1], ['sol.schwerttanz', 1]] },
+      ],
+    },
     // Umbrakhal (T4 C1): echo = Scheinbilder (P2), light = was entlarvt, dark = Laternen in P3 (step je gelöschter Laterne, höchstens maxOut)
     umbrakhal: {
       enemy: 'umbrakhal', script: 'umbrakhal', spawn: [0, -260], range: [230, 400],

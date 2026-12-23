@@ -1636,6 +1636,82 @@
     ctx.restore();
   }
 
+  // Solvarael, der gefallene Erzengel (T4 C2, Vorlage Ausgaben/turm-t4/vorlage-solvarael-chatgpt.webp, Steckbrief B8): Engel von oben,
+  // +x = Blickrichtung. Kräftige dunkle Kontur gegen den hellen Marmor. Phasen am Umriss: P1/P2 drei Flügelpaare, im Kokon (bk.cocoon 2)
+  // geschlossene Federhülle ohne Schwert, P3 zwei zerrissene aschgraue Paare. Flügel sind Optik, Trefferfläche bleibt r 60.
+  const SVR = 60;
+  const S_WING = [[0.95, 1.75], [1.65, 2.05], [2.4, 1.65]]; // Paar: Winkel zur Blickrichtung, Länge (× SVR)
+  // ein Flügel ab der Mitte: gebogener Flügelarm, daran 7 lange, runde Federn, nach außen länger; sd = Seite, torn = Federn fehlen
+  function solWing(ctx, v, a, L, sd, torn, f1, f2) {
+    const n = 7;
+    ctx.save(); ctx.rotate(a * sd); ctx.scale(1, sd);
+    for (let pass = 0; pass < 2; pass++) { // erst dunkle Kontur aller Federn, dann Füllung (Fächer wirkt als ein Flügel)
+      for (let i = 0; i < n; i++) {
+        if (torn && (i === 2 || i === 5)) continue;
+        const q = 0.24 + (0.72 * i) / (n - 1), bx = q * L, by = -0.3 * SVR * Math.sin(q * Math.PI) - 0.02 * SVR, g = 1.5 - 1.28 * q, len = SVR * (0.6 + 0.5 * q) * (torn && i % 2 ? 0.5 : 1), c = Math.cos(g), s = Math.sin(g), wd = 0.17 * SVR;
+        const tx = bx + c * len, ty = by + s * len;
+        ctx.beginPath(); ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx + c * len * 0.55 + s * wd * 1.5, by + s * len * 0.55 - c * wd * 1.5, tx, ty);
+        ctx.quadraticCurveTo(bx + c * len * 0.55 - s * wd * 1.5, by + s * len * 0.55 + c * wd * 1.5, bx, by); ctx.closePath();
+        if (pass === 0) { ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke(); } else {
+          ctx.fillStyle = f1; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = v.dark; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + c * len * 0.8, by + s * len * 0.8); ctx.lineWidth = 1.6; ctx.strokeStyle = f2; ctx.stroke();
+        }
+      }
+    }
+    ctx.beginPath(); ctx.moveTo(0.2 * SVR, 0); ctx.quadraticCurveTo(0.55 * L, -0.62 * SVR, L, -0.04 * SVR); // Flügelarm
+    ctx.lineWidth = 15; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 10; ctx.strokeStyle = f1; ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = v.gold; ctx.stroke();
+    ctx.restore();
+  }
+  function drawSolvarael(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const phase = bk ? bk.phase : 0, glow = bk ? bk.glow || 0 : 0, z = bk ? bk.z || 0 : 0, shell = bk && (bk.cocoon === 1 || bk.cocoon === 2);
+    const calm = G.roomPainter && G.roomPainter.calm, flap = calm ? 0 : Math.sin(t * 2.2) * 0.07;
+    bigFrame(ctx, e, x, y, SVR * 1.1, v.core);
+    ctx.save();
+    ctx.translate(x, y - 30 * z);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (shell) { // Federkokon: geschlossen, ohne Blickrichtung
+      ctx.scale(1 + flap * 0.3, 1 + flap * 0.3);
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) { const a = (i / 28) * TAU - Math.PI / 2, r = SVR * (i % 2 ? 1.24 : 1.34); if (i) ctx.lineTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 1.08); else ctx.moveTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 1.08); }
+      ctx.closePath(); ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.cocoon; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
+      for (let k = 0; k < 3; k++) { // Federlagen
+        ctx.beginPath(); const q = 1 - k * 0.27;
+        for (let i = 0; i <= 20; i++) { const a = (i / 20) * TAU + k * 0.16, r = SVR * q * (i % 2 ? 0.86 : 1.02); if (i) ctx.lineTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 1.08); else ctx.moveTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 1.08); }
+        ctx.closePath(); ctx.fillStyle = k % 2 ? v.cocoon : v.feather2; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.dark; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.beginPath(); ctx.moveTo(0.05 * SVR, -1.28 * SVR); ctx.quadraticCurveTo(0.95 * SVR, 0, 0.05 * SVR, 1.28 * SVR); ctx.moveTo(-0.05 * SVR, -1.28 * SVR); ctx.quadraticCurveTo(-0.95 * SVR, 0, -0.05 * SVR, 1.28 * SVR); ctx.lineWidth = 3; ctx.strokeStyle = v.rim; ctx.stroke(); // angelegte Flügelkanten
+      ctx.beginPath(); ctx.moveTo(0, -1.2 * SVR); ctx.lineTo(0, 1.2 * SVR); ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke(); // geschlossene Naht
+      ctx.restore();
+      return;
+    }
+    ctx.rotate(e.facing);
+    ctx.scale(1 + 0.14 * z, 1 + 0.14 * z);
+    const torn = phase >= 2;
+    for (let i = torn ? 1 : 2; i >= 0; i--) for (let sd = -1; sd <= 1; sd += 2) solWing(ctx, v, S_WING[i][0] + flap * (i + 1), S_WING[i][1] * SVR, sd, torn, torn ? (i ? v.ash2 : v.ash) : i === 1 ? v.feather2 : v.feather, torn ? '#5a5a6c' : v.rim);
+    // Schwert (rechte Hand, nach vorn)
+    ctx.beginPath(); ctx.moveTo(0.45 * SVR, 0.5 * SVR); ctx.lineTo(0.62 * SVR, 0.38 * SVR); ctx.lineTo(1.75 * SVR, 0.42 * SVR); ctx.lineTo(1.95 * SVR, 0.52 * SVR); ctx.lineTo(1.75 * SVR, 0.62 * SVR); ctx.lineTo(0.62 * SVR, 0.64 * SVR); ctx.closePath();
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.blade; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = v.gold; ctx.beginPath(); ctx.moveTo(0.62 * SVR, 0.51 * SVR); ctx.lineTo(1.8 * SVR, 0.52 * SVR); ctx.stroke();
+    // Körper: Federkrone + leuchtender Kern
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) { const a = (i / 16) * TAU, r = SVR * (i % 2 ? 0.46 : 0.68); if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    if (torn) { ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; ctx.moveTo(Math.cos(a) * 0.2 * SVR, Math.sin(a) * 0.2 * SVR); ctx.lineTo(Math.cos(a + 0.2) * 0.42 * SVR, Math.sin(a + 0.2) * 0.42 * SVR); ctx.lineTo(Math.cos(a) * 0.9 * SVR, Math.sin(a) * 0.9 * SVR); } ctx.lineWidth = 4; ctx.strokeStyle = v.core; ctx.stroke(); } // Lichtrisse
+    ctx.beginPath(); ctx.arc(0, 0, SVR * (0.24 + 0.08 * glow), 0, TAU); ctx.fillStyle = v.core; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    if (e.flash > 0.02) { ctx.fillStyle = v.core; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.45; ctx.beginPath(); ctx.arc(0, 0, SVR * 0.7, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  // Lichtstele (Teilziel im Kokon): facettierter Kristallpfeiler von oben, pulsierender Kern
+  function drawLightStele(ctx, r, t, v) {
+    ctx.save(); ctx.lineJoin = 'round';
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.52; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath();
+    ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.52; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.lineWidth = 1.5; ctx.strokeStyle = v.accent; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * (0.42 + 0.06 * Math.sin(t * 5)), 0, TAU); ctx.fillStyle = v.core; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.restore();
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1651,7 +1727,7 @@
   }
 
   const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
-    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal };
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1660,6 +1736,7 @@
     shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR),
       skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR),
       merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR),
-      kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR), umbrakhal: shapeOf(drawUmbrakhal, UR), umbraEcho: drawUmbraEcho },
+      kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR), umbrakhal: shapeOf(drawUmbrakhal, UR), umbraEcho: drawUmbraEcho,
+      solvarael: shapeOf(drawSolvarael, SVR), lightStele: drawLightStele },
   });
 })();

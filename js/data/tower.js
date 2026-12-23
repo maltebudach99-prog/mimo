@@ -120,7 +120,8 @@
     { id: 'sonne', get name() { return G.t('tower.zone.sonne.name'); }, rune: '☀', color: '#a89f86', // Sonnenempore – geliehen bis T3/T4
       roster: [{ id: 'seraphOrb', from: 1 }, { id: 'skyLancer', from: 2 }, { id: 'fallenAngel', from: 4 }, { id: 'lightWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'lightWarden', weight: 3 },
-      bossSkip: ['fallenAngel'], // Drehstrahl bleibt Solvaraels Lichtbalken (boss-designer)
+      bossSkip: ['fallenAngel', 'skyLancer'], // Drehstrahl bleibt Solvaraels Lichtbalken (boss-designer); Speerspringer (Fernangriffe) nicht neben dem Boss (T4 C2)
+      boss: { id: 'solvarael', role: 0.6, damage: 2.0, adds: 0.1 }, // eigener Boss seit T4 C2 (Solvarael, der gefallene Erzengel – Gnadenkegel, Kokon)
       borrowed: { until: 'T3/T4', arena: 'crystal', // Gegner eigen seit T3 Teil 3
         elites: ['deathKnightTower'], miniboss: 'stormSmith', boss: 'crystalWarden', bossRole: 1.1, bossDamage: 1.15 } },
     { id: 'zahnrad', get name() { return G.t('tower.zone.zahnrad.name'); }, rune: '⚙', color: '#8a7a3e', // Zahnradsaal – geliehen bis T3/T4

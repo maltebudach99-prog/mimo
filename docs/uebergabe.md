@@ -1,8 +1,14 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil C1 Umbrakhal fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil C2 Solvarael fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil C2 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil C2: Solvarael, der gefallene Erzengel“)
+- **Solvarael** (Ebene 80, rundhalle): Skript `js/systems/bossSolvarael.js`, Werte `sol.*` + `defs.solvarael` (cone, cocoon, judge), Teilziel `lightStele`.
+  Neu gemeinsam: `player.mercy` (Schadensfaktor, setzt das Skript je Takt, `end` setzt 1), Muster `islands` mit `flash`/`reverse` (Umkehr), Zonen-Look `lightbeam`.
+- Bot tb11/tb11u (Teilziele zuerst, Umkehr): 17/18, Median 102,5 s, Boss-Schaden 11/18, unachtsam 5/6 tot (`out-sdn`, `out-sdu`).
+- Offen: Leistungsmessung Rundhalle, Spieltest. **Nächster Schritt:** C3 Eliten/Mini-Bosse B5/B8 (Entwurf am Ende von turm-bosse-ideen.md), dann T4 D.
 
 ## 0.6 Etappe T4 Teil C1 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil C1: Umbrakhal, der Nachthetzer“)
 - **Umbrakhal** (Ebene 50, thronsaal): Skript `js/systems/bossUmbrakhal.js`, Werte `umb.*` + `defs.umbrakhal` (echo, light, dark), Diener `umbraEcho`.
