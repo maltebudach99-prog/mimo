@@ -4,6 +4,13 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Teil 2c – 23.12.2026 (Commit „0.6 Teil 2c: Prestige – Vorschau vorher → nachher (P4), halbe Trophäen bleiben (P1)“)
+- P1: `G.prestigeData.trophyKeep` 0,5 → performPrestige setzt trophies = prestige.keptTrophies(n) (abgerundet). Nur für künftige Prestiges, keine Formatänderung.
+- P4: `prestige.preview(ctx)` (Stufe, Punkte, Trophäen, Glüglü, neue Titel) + `progression.damageMultAt/hpMultAt`, `inventory.prestigeLoss`, `crafting.prestigeLoss`; main.js gibt PrestigeMenu `previewSource`.
+  Tabelle „Vorher → nachher“ im Prestige-Fenster, Abfrage beginnt mit prestige.confirmLoss. Bilder `Ausgaben/turm-t8/prestige-*.png`.
+- Roadmap: P3 und V2/P6 als „Endspiel/Prestige Teil 2“ unter 0.7 (frühestens, nach dem Spieltest).
+- Tests: crafting (Einheit + Menü + Abfrage), tower (Prestige-Spieltest 11 → 5 Trophäen), release, talents grün.
+
 ## 0.6 Teil 2b – 23.12.2026 (Commit „0.6 Teil 2b: Endspiel V1 – Turm-Ausrüstung mit Glüglü und Turmsiegeln aufwerten“)
 - Bestehendes Crafting (kein zweites System): `crafting.upgradeCost` gibt für item.tower { glueglue, seals, materials: {} } nach `G.craftingData.upgrade.tower` (10.000·1,4^(n−1) Glüglü, 50·1,4^(n−1) Siegel → je Teil ≈ 698.000 / 3.490).
   Siegel über `crafting.seals { have, pay }` (main.js) → `tower.spendSeals`. Menü: Siegelzeile + Hinweis crafting.towerNote. Keine Formatänderung (speicher-waechter ok), Prestige: epische Turm-Teile gehen wie bisher, legendäre bleiben mit Stufe.

@@ -521,6 +521,12 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .prestige-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 12px; font-size: 13px; }
 .prestige-lists h4 { margin: 0 0 4px; }
 .pl-reset li { color: #ff9a8a; }
+.prestige-preview { width: auto; min-width: 520px; border-collapse: collapse; margin: 4px 0 6px; font-size: 13px; }
+.prestige-preview td { white-space: nowrap; } .prestige-preview td:first-child { padding-right: 28px; }
+.prestige-preview td { padding: 3px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.prestige-preview td:first-child { color: #a9b4c2; }
+.prestige-preview tr.loss td:last-child { color: #ff9a8a; } .prestige-preview tr.gain td:last-child { color: #7ee08a; }
+.prestige-preview .pv-arrow { color: #6b7685; width: 1.5em; text-align: center; }
 .pl-keep li { color: #5ee08a; }
 .prestige-btn { width: 100%; padding: 12px; font-size: 16px; font-weight: 800; }
 .perk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 10px; }

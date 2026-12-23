@@ -1441,7 +1441,7 @@
     // Zurücksetzen
     progression.level = 1;
     progression.xp = 0;
-    progression.trophies = 0; // Boss-Siege (bossKills) bleiben für Begleiter/Rezepte gespeichert
+    progression.trophies = prestige.keptTrophies(progression.trophies); // P1: Hälfte bleibt (abgerundet); Boss-Siege (bossKills) bleiben für Begleiter/Rezepte
     progression.glueglue = prestige.startGold();
     upgrades.reset();
     skillTree.resetForPrestige(); // Ränge folgen der Stufe, Bestandsschutz verfällt
@@ -1476,6 +1476,16 @@
     prestige,
     progression,
     highestWave: () => stats.highestWave,
+    // Vorschau vorher → nachher (P4): Werte aus den Systemen, die das Prestige zurücksetzt
+    previewSource: () => {
+      const v = prestige.preview({ level: progression.level, wave: stats.highestWave, trophies: progression.trophies, glueglue: progression.glueglue });
+      const t = v.trophies[1];
+      v.damage = [progression.damageMultiplier(), progression.damageMultAt(1, t)];
+      v.hp = [progression.hpMultiplier(), progression.hpMultAt(1, t)];
+      v.items = inventory.prestigeLoss();
+      v.materials = crafting.prestigeLoss();
+      return v;
+    },
     loop,
     input,
     canOpen: canOpenAs('prestige'),

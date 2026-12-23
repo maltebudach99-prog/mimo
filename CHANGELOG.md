@@ -60,6 +60,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Waldläufer: Der Pfeilschuss (Grundangriff) hat auf Rang 3 jetzt „Mehr Reichweite (+120)“ statt „Zwei Pfeile“. Kritische Treffer machen ×1,6 statt ×2,2 Schaden, der Pfeil 9 statt 10 Grundschaden (Krit-Chance bleibt bei 35 %). Gegen Bosse trafen beide Pfeile den großen Körper und die hohen Krit-Werte stapelten sich mit dem Krit-Schaden der Ausrüstung: An Aeryx, dem MIMO-Wächter und den Sturmgipfel-Bossen machte der Waldläufer etwa 50–110 % mehr Schaden als der Durchschnitt der Klassen. Jetzt liegt er im Rahmen (höchstens etwa +15 %) und gehört gegen Gruppen weiter zu den stärksten Klassen.
 - Turm: Flammenwicht und Sirene treffen etwas schwächer und seltener, ihre Geschosse sind langsamer und leichter auszuweichen. Die Funkenreihe hat 3 statt 4 Felder und kommt seltener.
 - Turm: Alle Verlangsamungen zusammen bremsen dich höchstens auf die Hälfte – auch mit Kälte und Netz zusammen.
+- Prestige: Die Hälfte deiner Boss-Trophäen bleibt erhalten (abgerundet; von 11 bleiben 5). Bisher gingen alle verloren.
 
 ### Verbesserungen
 - Der gemalte Boden der „Halle der Glut“ im Turm wirkt natürlicher: ruhige Mitte, große Platten innen und kleinere Bruchstücke zum Rand hin, weiche Kanten und wenige feine Risse. Der Lava-Schein ist dezenter, Hindernisse sind etwas heller. In der Mitte hat der Boden etwas mehr Tonvariation.
@@ -78,6 +79,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Desktop-Testbau: Der Knopf „Verknüpfungen“ erscheint nur noch in der echten Desktop-Version, und die Statuszeile der Updates ist besser lesbar.
 - Turm: Die Zahnblöcke im Zahnradsaal und im Kontrollraum sind etwas kleiner, damit Gegner seltener lange verdeckt sind.
 - Turm, Frosthalle (Ebenen 51–60): Facettierte Eisberge mit Schneekappe und Wasserlinie statt der alten Eisblöcke – sie blockieren Laufen und Geschosse. Zusätzlich wachsen große Eisberge am Rand und in den Ecken aus der Wand, und der helle Kern aller Eisberge ist abgedunkelt (bläulich statt weiß). Die Bossarena bleibt unverändert.
+- Prestige-Fenster: Eine Tabelle „Vorher → nachher“ zeigt, was ein Prestige jetzt bringt und was verloren geht – Prestige-Stufe und Punkte, Stufe, Boss-Trophäen, Schaden und Leben aus Stufe und Trophäen, Glüglü sowie die Zahl der normalen und epischen Items und Materialien. Die Sicherheitsabfrage nennt dieselben Zahlen.
 
 ### Fehlerbehebungen
 - Die Desktop-Version erkannte sich bei einem kleinen Laufwerksbuchstaben im Pfad nicht und legte dann keine Sicherungsdateien an.

@@ -446,7 +446,9 @@
         delete exp.purchases.counts.gear_glut_epic_weapon;
         const before = JSON.stringify(exp);
         a.g.progression.level = Math.max(a.g.progression.level, 500);
+        a.g.progression.trophies = 11;
         assert(a.g.performPrestige() !== false, 'Prestige nicht möglich');
+        assert(a.g.progression.trophies === 5, 'P1: Trophäen nach Prestige ' + a.g.progression.trophies);
         assert(noClock() === before && a.g.prestige.level >= 1, 'Prestige hat den Turm verändert: ' + before + ' → ' + noClock());
         const m = reload(t.serialize(), t.serializeGlobal());
         assert(m.t.shopOffer('gear_glut_epic_weapon').bought === false && m.t.shopOffer('gear_glut_legendary_weapon').bought === true, 'Prestige-Freigabe nach dem Laden');

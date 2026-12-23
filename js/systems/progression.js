@@ -51,13 +51,22 @@
     }
 
     hpMultiplier() {
-      const d = this.data;
-      return 1 + d.perLevel.hpBonus * (this.level - 1) + d.bossTrophy.hpBonus * this.trophies;
+      return this.hpMultAt(this.level, this.trophies);
     }
 
     damageMultiplier() {
+      return this.damageMultAt(this.level, this.trophies);
+    }
+
+    // Dieselbe Rechnung für eine andere Stufe/Trophäenzahl (Prestige-Vorschau)
+    hpMultAt(level, trophies) {
       const d = this.data;
-      return 1 + d.perLevel.damageBonus * (this.level - 1) + d.bossTrophy.damageBonus * this.trophies;
+      return 1 + d.perLevel.hpBonus * (level - 1) + d.bossTrophy.hpBonus * trophies;
+    }
+
+    damageMultAt(level, trophies) {
+      const d = this.data;
+      return 1 + d.perLevel.damageBonus * (level - 1) + d.bossTrophy.damageBonus * trophies;
     }
 
     armorBonus() {

@@ -177,11 +177,20 @@
     // ---------- Prestige ----------
 
     // Normale und epische Materialien entfernen, legendäre und MIMO-Materialien behalten
+    _lostOnPrestige(id) {
+      const tier = this.data.materials[id].tier;
+      return tier === 'normal' || tier === 'epic';
+    }
+
+    // Anzahl Materialien, die ein Prestige wegnimmt (Vorschau P4)
+    prestigeLoss() {
+      let n = 0;
+      for (const id of Object.keys(this.materials)) if (this._lostOnPrestige(id)) n += this.materials[id];
+      return n;
+    }
+
     resetForPrestige() {
-      for (const id of Object.keys(this.materials)) {
-        const tier = this.data.materials[id].tier;
-        if (tier === 'normal' || tier === 'epic') delete this.materials[id];
-      }
+      for (const id of Object.keys(this.materials)) if (this._lostOnPrestige(id)) delete this.materials[id];
     }
 
     // ---------- Speichern ----------

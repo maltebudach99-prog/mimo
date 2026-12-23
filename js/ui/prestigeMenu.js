@@ -7,10 +7,14 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  const num = (n) => Math.round(n).toLocaleString('de-DE');
+
   class PrestigeMenu {
     // highestWave(): höchste erreichte Welle (für die Punkte); onPrestige(): führt das Prestige aus
-    constructor({ prestige, progression, highestWave, loop, input, canOpen, onPrestige, onChanged }) {
+    // previewSource(): Vorschau vorher → nachher (P4, main.js), sonst keine Tabelle
+    constructor({ prestige, progression, highestWave, previewSource, loop, input, canOpen, onPrestige, onChanged }) {
       this.prestige = prestige;
+      this.previewSource = previewSource || null;
       this.progression = progression;
       this.highestWave = highestWave;
       this.loop = loop;
@@ -75,9 +79,11 @@
         const pts = p.pointsFor(level, this.highestWave());
         const d = G.prestigeData;
         // Sicherheitsabfrage, zweistufig: erst Übersicht, dann endgültige Bestätigung
+        const v = this.previewSource ? this.previewSource() : null;
+        const loss = v ? G.t('prestige.confirmLoss', { level: v.level[0], trophies: v.trophies[0], kept: v.trophies[1], items: v.items.items, materials: num(v.materials) }) + ' ' : '';
         const first = await G.confirmDialog({
           title: G.t('prestige.confirmTitle', { level: p.level + 1 }),
-          text: G.t('prestige.confirmText', { points: pts, resets: d.resets.join('; '), keeps: d.keeps.join('; ') }),
+          text: loss + G.t('prestige.confirmText', { points: pts, resets: d.resets.join('; '), keeps: d.keeps.join('; ') }),
           confirmLabel: G.t('prestige.confirmNext'),
           danger: true,
         });
@@ -97,6 +103,26 @@
       this.render();
     }
 
+    // Tabelle vorher → nachher (P4): Prestige, Punkte, Stufe, Trophäen, Schaden/Leben aus Stufe und Trophäen, Glüglü, Verluste
+    _previewHtml() {
+      if (!this.previewSource) return '';
+      const v = this.previewSource();
+      const mult = (x) => '×' + x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const row = (label, a, b, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${esc(label)}</td><td>${esc(a)}</td><td class="pv-arrow">→</td><td>${esc(b)}</td></tr>`;
+      let h = `<h4>${G.t('prestige.previewTitle')}</h4><table class="prestige-preview">` +
+        row(G.t('prestige.pvPrestige'), String(v.prestige[0]), String(v.prestige[1]), 'gain') +
+        row(G.t('prestige.pvPoints'), String(v.points[0]), String(v.points[1]) + ' (+' + v.gain + ')', 'gain') +
+        row(G.t('prestige.pvLevel'), String(v.level[0]), String(v.level[1]), 'loss') +
+        row(G.t('prestige.pvTrophies'), String(v.trophies[0]), String(v.trophies[1]), 'loss') +
+        row(G.t('prestige.pvDamage'), mult(v.damage[0]), mult(v.damage[1]), 'loss') +
+        row(G.t('prestige.pvHp'), mult(v.hp[0]), mult(v.hp[1]), 'loss') +
+        row(G.t('prestige.pvGlueglue'), num(v.glueglue[0]), num(v.glueglue[1]), 'loss') +
+        `<tr class="loss"><td>${esc(G.t('prestige.pvItems'))}</td><td colspan="3">${esc(G.t('prestige.pvItemsVal', { count: v.items.items, equipped: v.items.equipped }))}</td></tr>` +
+        `<tr class="loss"><td>${esc(G.t('prestige.pvMaterials'))}</td><td colspan="3">${esc(G.t('prestige.pvMaterialsVal', { count: num(v.materials) }))}</td></tr>`;
+      for (const t of v.titles) h += `<tr class="gain"><td>${esc(G.t('prestige.pvTitle'))}</td><td colspan="3">${esc(G.titleName(t))}</td></tr>`;
+      return h + `</table><p class="muted small">${G.t('prestige.pvNote')}</p>`;
+    }
+
     render() {
       const p = this.prestige;
       const d = G.prestigeData;
@@ -112,6 +138,7 @@
         `<div class="q-progress"><div class="q-bar"><div class="q-fill ${can ? 'done' : ''}" style="width:${frac * 100}%"></div></div><span class="q-count">${G.t('prestige.levelProgress', { level, required: d.requiredLevel })}</span></div>` +
         (can ? `<p class="up">${G.t('prestige.ready', { points: `<strong>${G.t('prestige.points', { count: pts })}</strong>`, base: d.points.base, levelStep: d.points.levelStep, required: d.requiredLevel, waveStep: d.points.waveStep })}</p>`
           : `<p class="muted">${G.t('prestige.requires', { level: d.requiredLevel })}</p>`) +
+        this._previewHtml() +
         `<div class="prestige-lists"><div><h4>${G.t('prestige.resets')}</h4><ul class="pl-reset">${d.resets.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` +
         `<div><h4>${G.t('prestige.keeps')}</h4><ul class="pl-keep">${d.keeps.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></div>` +
         `<button type="button" class="prestige-btn danger" data-action="prestige" ${can ? '' : 'disabled'}>${G.t('prestige.doIt')}</button></section>`;

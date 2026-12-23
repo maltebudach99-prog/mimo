@@ -36,6 +36,25 @@
       return this.data.titles.filter((t) => t.level === this.level).map((t) => t.title);
     }
 
+    // Boss-Trophäen, die ein Prestige übersteht (P1: Hälfte, abgerundet)
+    keptTrophies(n) {
+      return Math.floor(Math.max(0, n) * this.data.trophyKeep);
+    }
+
+    // Vorschau vorher → nachher für das Prestige-Fenster (P4). ctx: { level, wave, trophies, glueglue } → je Wert [vorher, nachher]
+    preview(ctx) {
+      const pts = this.pointsFor(ctx.level, ctx.wave);
+      return {
+        gain: pts,
+        prestige: [this.level, this.level + 1],
+        points: [this.points, this.points + pts],
+        level: [ctx.level, 1],
+        trophies: [ctx.trophies, this.keptTrophies(ctx.trophies)],
+        glueglue: [ctx.glueglue, this.startGold()],
+        titles: this.data.titles.filter((t) => t.level === this.level + 1).map((t) => t.title),
+      };
+    }
+
     // Alle Titel, die zur aktuellen Prestige-Stufe gehören
     earnedTitles() {
       return this.data.titles.filter((t) => this.level >= t.level).map((t) => t.title);

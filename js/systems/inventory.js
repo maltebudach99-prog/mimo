@@ -236,6 +236,13 @@
       return total;
     }
 
+    // Was ein Prestige wegnimmt (Vorschau P4): ungeschützte Items, davon angelegt
+    prestigeLoss() {
+      let items = 0, equipped = 0;
+      for (const i of this.items) if (!this.isProtected(i)) { items++; if (this.isEquipped(i.id)) equipped++; }
+      return { items, equipped };
+    }
+
     // Prestige (vom Spieler ausdrücklich bestätigt): entfernt normale und epische Items.
     // Legendäre und MIMO-Items bleiben IMMER erhalten. Gibt die Anzahl entfernter Items zurück.
     removeUnprotectedForPrestige() {

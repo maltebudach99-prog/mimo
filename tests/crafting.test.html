@@ -473,6 +473,40 @@
       assert(done === 1, 'Prestige nicht ausgelöst');
     });
 
+    await test('Prestige P1/P4: Hälfte der Trophäen bleibt (abgerundet), Vorschau vorher → nachher mit Verlusten, Abfrage nennt die Zahlen', async () => {
+      const env = makeEnv();
+      const P = env.prestige;
+      assert(P.keptTrophies(11) === 5 && P.keptTrophies(1) === 0 && P.keptTrophies(0) === 0 && P.keptTrophies(30) === 15, 'Hälfte abgerundet');
+      env.progression.level = 120; env.progression.trophies = 11; env.progression.glueglue = 355734;
+      const v = P.preview({ level: 120, wave: 20, trophies: 11, glueglue: 355734 });
+      assert(v.gain === P.pointsFor(120, 20) && v.prestige.join() === '0,1' && v.level.join() === '120,1' && v.trophies.join() === '11,5' && v.glueglue.join() === '355734,0', JSON.stringify(v));
+      assert(v.titles.length === 1, 'Titel der ersten Stufe');
+      const items = ['normal', 'epic', 'legendary'].map((r) => env.gen.generate({ rarity: r, ilvl: 5, classId: 'warrior' }));
+      items.forEach((i) => env.inventory.add(i));
+      env.inventory.equip(items[0].id);
+      give(env, { iron: 40, bone: 2, bossSoul: 3 });
+      assert(JSON.stringify(env.inventory.prestigeLoss()) === '{"items":2,"equipped":1}', 'Items: ' + JSON.stringify(env.inventory.prestigeLoss()));
+      assert(env.crafting.prestigeLoss() === 42, 'Materialien ' + env.crafting.prestigeLoss());
+      const pg = env.progression;
+      const src = () => Object.assign(P.preview({ level: pg.level, wave: 20, trophies: pg.trophies, glueglue: pg.glueglue }),
+        { damage: [pg.damageMultiplier(), pg.damageMultAt(1, 5)], hp: [pg.hpMultiplier(), pg.hpMultAt(1, 5)], items: env.inventory.prestigeLoss(), materials: env.crafting.prestigeLoss() });
+      assert(pg.damageMultAt(pg.level, pg.trophies) === pg.damageMultiplier() && pg.damageMultAt(1, 5) < pg.damageMultiplier(), 'Rechnung');
+      const menu = new G.PrestigeMenu({ prestige: P, progression: pg, highestWave: () => 20, previewSource: src, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onPrestige() {}, onChanged() {} });
+      menu.open();
+      const tab = document.querySelector('#prestige-content .prestige-preview');
+      assert(tab, 'Vorschau fehlt');
+      const txt = tab.textContent;
+      assert(txt.includes('120') && txt.includes('11') && txt.includes('355.734') && txt.includes('2 gehen verloren (davon 1 angelegt)') && txt.includes('42 gehen verloren') && txt.includes('×'), 'Vorschau: ' + txt);
+      document.querySelector('#prestige-content [data-action="prestige"]').click();
+      await wait(5);
+      const ct = document.getElementById('confirm-text').textContent;
+      assert(ct.includes('Stufe 120 → 1') && ct.includes('Boss-Trophäen 11 → 5') && ct.includes('Items (2) und Materialien (42)'), 'Abfrage: ' + ct);
+      document.getElementById('confirm-cancel').click();
+      await wait(5);
+      menu.close();
+      return 'Trophäen 11 → 5, Schaden ' + pg.damageMultiplier().toFixed(2) + ' → ' + pg.damageMultAt(1, 5).toFixed(2);
+    });
+
     const passed = results.filter((r) => r.ok).length;
     document.getElementById('summary').innerHTML =
       `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;

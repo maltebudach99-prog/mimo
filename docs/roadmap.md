@@ -156,6 +156,10 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
   „MIMO je Welle steiler“
 - **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026, aus 0.6 verschoben 10.12.2026):
   Skalierung ab 1080p, sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration)
+- **Endspiel/Prestige Teil 2** (Beschluss Nutzer 23.12.2026: nicht in 0.6, frühestens 0.7, erst nach dem Spieltest des Turms; Plan `docs/turm.md` 6l):
+  **P3** tieferer Perk-Pool (heute nach ≈ 3 Prestiges ausgeschöpft) · **V2 mit P6** Turm gibt Prestige-Punkte (+1 je 20 beste Ebenen, max. +5, +1 für Boss 10)
+  und eigene Turm-Knoten (+1 Versuch, Aufladung −10 %, +5 % Siegel, je 3–5 Ränge). Speicher: neue Prestige-Felder → Migration. In 0.6 gebaut: V1 (Aufwerten mit
+  Glüglü + Siegeln), P1 (halbe Trophäen bleiben), P4 (Prestige-Fenster vorher → nachher), Stufen II/III.
 - **Steam-Integration**: Steam-Erfolge (an das bestehende Erfolgssystem angebunden), Steam Cloud für Speicherstände, Turm-Rangliste online
 - **Steam-Shopseite online** (Titelbild, Screenshots, Trailer, Beschreibung) → **Wunschlisten sammeln**; zeigt Turm und einen
   Dungeon-Teaser (`docs/beschluss-turm-dungeons.md`)

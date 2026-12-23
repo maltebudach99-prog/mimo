@@ -4,6 +4,7 @@
 //   points          Prestige-Punkte: base + 1 pro levelStep Stufen über requiredLevel + 1 pro waveStep höchster Welle
 //   perks           permanente Boni, mit Punkten gekauft (Kosten pro Rang)
 //   titles          Prestige-Titel ab bestimmter Prestige-Stufe
+//   trophyKeep      Anteil der Boss-Trophäen, der ein Prestige übersteht (abgerundet; P1, docs/turm.md 6l, seit 0.6)
 //   keeps / resets  Anzeige in der Sicherheitsabfrage (muss zur Logik in main.js passen)
 (function () {
   'use strict';
@@ -11,6 +12,7 @@
 
   G.prestigeData = Object.freeze({
     requiredLevel: 100,
+    trophyKeep: 0.5,
     points: Object.freeze({ base: 5, levelStep: 5, waveStep: 10 }),
     perks: Object.freeze([
       Object.freeze({ id: 'damage', name: 'Ewige Kraft', icon: '⚔️', text: '+5 % Schaden', stat: 'damageMult', value: 0.05, maxRank: 10, cost: 1 }),
@@ -41,7 +43,7 @@
       'Stufe und XP (zurück auf Stufe 1)',
       'Verbesserungen vom Stufenaufstieg und Talentverteilung (Bonuspunkte aus Endbossen bleiben)',
       'Normale und epische Items sowie normale und epische Materialien',
-      'Glüglü und Boss-Trophäen',
+      'Glüglü und die Hälfte der Boss-Trophäen (die andere Hälfte bleibt, abgerundet)',
       'Wellenfortschritt aller Welten (Welten werden neu freigeschaltet)',
     ]),
   });
