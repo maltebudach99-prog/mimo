@@ -1,8 +1,27 @@
-# Übergabe – Stand 23.12.2026 (0.6 veröffentlicht als Desktop-Release v0.6; Browser bleibt 0.5.1)
+# Übergabe – Stand 23.12.2026 abends (0.7 in Arbeit, Etappe 0 fertig; Desktop live 0.6, Browser live 0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.7 Etappe 0 – 23.12.2026 abends (Commit „0.7 Etappe 0: …“ auf patch/0.7)
+- 0.7 angelegt: `## 0.7 (in Arbeit) – Neuer Look` (CHANGELOG + patchnotes, Titel vorläufig), `$devBranch = 'patch/0.7'`, `$devBase = 'patch/0.6'`.
+  `patch/0.7` online von `patch/0.6` (02b38a2) abgezweigt, main unverändert (1a6318f), kein Tag, kein Release.
+- **Desktop-Hotfix-Weg** in `publish.ps1` (Doku: CLAUDE.md „Ablauf Desktop-Hotfix“, technik.md 10 „Desktop-Hotfix“): `-FetchMain` lädt
+  Desktop-Tags und Patch-Branches; `-DesktopRelease`/`-Promote` mit `-Source <Hotfix-Ordner>` bauen nur von dort; neue Branches je Linie
+  (Hotfix ← neuestes freigegebenes vX.Y[.Z]); `Get-HotfixProblems` (keine höhere Version, Format = Basis, Abstammung, Promote: Ordner = Tag);
+  kein Release unter einem höheren freigegebenen (nach 0.7-Freigabe keine 0.6.Z mehr). Formatregel R1–R3 (speicher-waechter).
+- **Probe-Branch `patch/0.6.1`** online (e4c76ef, von v0.6, nur „## 0.6.1 (in Arbeit) – Fehlerbehebungen“ in CHANGELOG/patchnotes, kein Fix).
+  Hotfix-Ordner der Probe: `C:\Users\malte\AppData\Local\Temp\claude\s\675701292556\scratchpad\hotfix-0.6` (Scratchpad, kann verschwinden →
+  neu holen mit `publish.ps1 -FetchMain <Ordner> -Branch patch/0.6.1`). Dort Tests 260/260, `-DesktopRelease -Tag v0.6.1 -Source … -DryRun`
+  (nur „in Arbeit“-Punkte offen), Probebau `-DryRun -LocalBuild` vollständig ok (MIMO.exe = electron.exe, Format 22/1, 165 Spieldateien);
+  signierte Probedateien gelöscht. Ablehnungen geprüft: Hotfix aus Projekt/ohne -Source, Format 23, `## 0.7` in der Quelle, Arbeitsbranch-Commits,
+  -Source beim Arbeitsbranch, Browser-Branch als Desktop-Release, Laufwerks-Wurzel, Ordner im Projekt.
+- code-pruefer: kein Muss; alle 4 Sollte umgesetzt. Offen (Kann): Junctions/Symlinks werden in `Resolve-OutsideFolder` nicht aufgelöst.
+- Plan `docs/patch-0.7-plan.md` (E0, F1–F8, G1–G2, W0–W7, M1–M4, U1, A; 13 offene Entscheidungen), Roadmap: 0.7 ohne Steam,
+  „Später, noch offen“ (Prestige P3/V2/P6), eigener Abschnitt „Steam – frühestens 2027“.
+- **Nächster Schritt:** Nutzer entscheidet die offenen Punkte im Plan (vor allem 1–6 vor F1), dann E0 (Skill mimo-design, Mess-/Bildvorlage),
+  dann F1 Magier (erst Entwurf als Bild). Ob `patch/0.6.1` als Probe-Branch bleiben soll, fragt der Bericht.
 
 ## 0.6 veröffentlicht – 23.12.2026
 - Nutzer-Test der Vorabversion bestanden, `-Promote` ausgeführt: v0.6 ist das neueste Release (kein Vorab, kein Entwurf). Der Download-Knopf auf mimofantasy.de/download.html (`releases/latest/download/MIMO-windows.zip`) leitet auf `v0.6/MIMO-windows.zip` weiter, SHA-256 46269ee5…f7567 stimmt.
