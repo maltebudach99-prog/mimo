@@ -645,6 +645,14 @@
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
       visual: { shape: 'lightStele', body: '#4a6490', accent: '#cfe0f5', core: '#f0f6ff', eyes: '#f0f6ff', rim: '#f0f6ff', dark: '#1c2a40' },
     },
+    // Abgetrennter Arm (Ferrumgor, T4 D1): Teilziel, liegt still, wird vom Boss geworfen (bossFerrumgor.js)
+    ferrumArm: {
+      get name() { return G.t('enemy.ferrumArm'); }, category: 'normal', prop: true,
+      hp: 420, damage: 24, speed: 1, radius: 38, behavior: 'static', lifetime: 3600, // vergeht praktisch nie von selbst (Pflichtfeld für Hindernisse)
+      attack: null, spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'ferrumArm', body: '#4a525c', body2: '#333a42', accent: '#b8a050', core: '#d4f0e0', eyes: '#d4f0e0', rim: '#c4cad2', dark: '#121418' },
+    },
     // Keimling (Diener von Ylvara, Samenmörser): hüpft heran, verwelkt nach lifetime s, höchstens 4 je Ylvara
     thornSprout: {
       get name() { return G.t('enemy.thornSprout'); }, category: 'fast', tower: 'B3', role: 'swarm',
@@ -1414,6 +1422,17 @@
     rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
     bossReward: { trophy: false, coinShower: 18 },
     visual: { shape: 'solvarael', boss: true, body: '#9ec5f0', feather: '#b4cdf0', feather2: '#8fb0de', cocoon: '#7a9cc8', ash: '#a4a2b0', ash2: '#86849a', core: '#f0f6ff', eyes: '#f0f6ff', gold: '#d8c070', rim: '#f0f6ff', dark: '#1c2a40', blade: '#e8f0fa', particle: '#cfe0f5' },
+  };
+  // Ferrumgor, der Maschinenkoloss (0.6 T4 D1): eigener Turm-Boss Ebene 90 (Bereich Zahnrad, Arena maschinenhalle), Skript bossFerrumgor.js.
+  // Farben: Steckbrief B9 (Stahl, Messing, Kern Grünweiß #d4f0e0 – nie Cyan); Stahl eine Stufe heller als der Hallenboden.
+  enemies.ferrumgor = {
+    get name() { return G.t('enemy.ferrumgor'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 105, radius: 80, behavior: 'scripted', boss: 'ferrumgor',
+    phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'ferrumgor', boss: true, body: '#4a525c', body2: '#333a42', accent: '#b8a050', core: '#d4f0e0', coreDark: '#3a5a4c', eyes: '#d4f0e0', rim: '#c4cad2', dark: '#121418', steam: '#cfe0d8', particle: '#b8a050' },
   };
   // Mini-Bosse des Turms (0.6 T4 A3): Ebenen 5/15/25/35 je Bereich (tower.js zone.mini, fester Raum), gesteuert von bossKit.js mit den
   // Daten in bosses.js (Phasen 100/50, kürzerer Auftritt). Eigenname + Lebensbalken (intro), keine Trophäe, keine Boss-Signatur.

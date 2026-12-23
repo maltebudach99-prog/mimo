@@ -1771,6 +1771,77 @@
     miniStun(ctx, e, x, y, AUR);
   }
 
+  // Ferrumgor, der Maschinenkoloss (T4 D1, Vorlage Ausgaben/turm-t4/vorlage-ferrumgor-chatgpt.webp, Steckbrief B9): genieteter Kastenrumpf
+  // von oben, +x = Blickrichtung (Keil-Visier vorn). Phasen am Umriss: P1 breite Schultern mit Stachelfaust und Kolbenarm, P2 ohne Arme
+  // (Schulterplatten aufgeklappt, Kabel), P3 ohne Platten, Kern frei mit Dampf (blasse Deko). Kern leuchtet voll nur im Fenster (bk.winT).
+  const FER = 80;
+  function ferBox(ctx, v, x, y, w, h, r, fill) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke(); }
+  function ferArm(ctx, v, s, sd) { // Unterarm mit Faust (Ursprung = Ellbogen, +x nach vorn); sd −1 = Stachelfaust, +1 = Kolbenarm
+    ferBox(ctx, v, -0.1 * s, -0.19 * s, 0.5 * s, 0.38 * s, 6, v.body2);
+    ctx.fillStyle = v.accent; ctx.fillRect(0.02 * s, -0.19 * s, 0.09 * s, 0.38 * s);
+    if (sd < 0) {
+      ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = -1.5 + i * 0.5; ctx.moveTo(0.55 * s + Math.cos(a - 0.17) * 0.26 * s, Math.sin(a - 0.17) * 0.26 * s); ctx.lineTo(0.55 * s + Math.cos(a) * 0.46 * s, Math.sin(a) * 0.46 * s); ctx.lineTo(0.55 * s + Math.cos(a + 0.17) * 0.26 * s, Math.sin(a + 0.17) * 0.26 * s); }
+      ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.accent; ctx.fill();
+      ctx.beginPath(); ctx.arc(0.55 * s, 0, 0.29 * s, 0, TAU); ctx.lineWidth = 6; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    } else {
+      ferBox(ctx, v, 0.36 * s, -0.27 * s, 0.4 * s, 0.54 * s, 8, v.body);
+      ctx.fillStyle = v.accent; ctx.fillRect(0.44 * s, -0.27 * s, 0.08 * s, 0.54 * s); ctx.fillRect(0.64 * s, -0.27 * s, 0.08 * s, 0.54 * s);
+    }
+  }
+  function drawFerrumgor(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const phase = bk ? bk.phase : 0, glow = bk ? bk.glow || 0 : 0, z = bk ? bk.z || 0 : 0, win = bk && bk.winT > 0;
+    const calm = G.roomPainter && G.roomPainter.calm;
+    bigFrame(ctx, e, x, y, FER, v.core);
+    ctx.save(); ctx.translate(x, y - 14 * z); ctx.rotate(e.facing); ctx.scale(1 + 0.14 * z, 1 + 0.14 * z);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (phase >= 2) { // zwei Dampffahnen seitlich nach hinten: eigener Umriss in P3 (blass, Deko)
+      ctx.fillStyle = v.steam;
+      for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < 5; i++) { const w = calm ? 0 : Math.sin(t * 2 + i * 0.9) * 0.06 * FER; ctx.globalAlpha = 0.46 - 0.06 * i; ctx.beginPath(); ctx.arc((-0.15 - 0.3 * i) * FER, sd * ((0.85 + 0.2 * i) * FER + w), (0.2 + 0.055 * i) * FER, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    if (phase >= 2 && !calm) { // aufsteigende Wölkchen
+      ctx.fillStyle = v.steam;
+      for (let i = 0; i < 8; i++) { const sd = i % 2 ? 1 : -1, q = (t * 0.5 + i * 0.125) % 1; ctx.globalAlpha = 0.3 * (1 - q); ctx.beginPath(); ctx.arc((-0.2 - 0.3 * q) * FER, sd * (0.8 + 0.8 * q) * FER, (8 + 16 * q), 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    for (let sd = -1; sd <= 1; sd += 2) {
+      if (phase === 0) { // Schulter + Arm
+        ctx.save(); ctx.translate(0.2 * FER, sd * 1.12 * FER); ctx.rotate(-sd * 0.12 * (1 + glow)); ferArm(ctx, v, FER * 0.95, sd); ctx.restore();
+        ferBox(ctx, v, -0.42 * FER, sd > 0 ? 0.68 * FER : -1.36 * FER, 0.78 * FER, 0.68 * FER, 10, v.body);
+        ctx.fillStyle = v.accent; ctx.fillRect(-0.42 * FER, sd * 1.24 * FER - 5, 0.78 * FER, 10);
+      } else { // Kabel; P2 zusätzlich aufgeklappte Platte
+        ctx.beginPath(); for (let i = 0; i < 3; i++) { const bx = (0.25 - 0.3 * i) * FER, w = calm ? 0 : Math.sin(t * 3 + i * 2) * 6; ctx.moveTo(bx, sd * 0.6 * FER); ctx.quadraticCurveTo(bx + 14, sd * 1.05 * FER, bx - 6 + w, sd * 1.32 * FER); }
+        ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = v.body; ctx.stroke();
+        ctx.fillStyle = v.core; for (let i = 0; i < 3; i++) { const bx = (0.25 - 0.3 * i) * FER, w = calm ? 0 : Math.sin(t * 3 + i * 2) * 6; ctx.beginPath(); ctx.arc(bx - 6 + w, sd * 1.32 * FER, 4, 0, TAU); ctx.fill(); }
+        if (phase === 1) { ctx.save(); ctx.translate(-0.05 * FER, sd * 0.78 * FER); ctx.rotate(sd * 0.32); ferBox(ctx, v, -0.36 * FER, -0.2 * FER, 0.72 * FER, 0.4 * FER, 8, v.body); ctx.fillStyle = v.accent; ctx.fillRect(-0.36 * FER, -4, 0.72 * FER, 8); ctx.restore(); }
+      }
+    }
+    // Rumpf + Kühlrippen
+    ferBox(ctx, v, -0.86 * FER, -0.62 * FER, 1.42 * FER, 1.24 * FER, 14, phase >= 2 ? v.body2 : v.body);
+    ferBox(ctx, v, -1.02 * FER, -0.36 * FER, 0.24 * FER, 0.72 * FER, 6, v.body2);
+    ctx.fillStyle = v.accent; ctx.fillRect(0.34 * FER, -0.58 * FER, 0.12 * FER, 1.16 * FER);
+    for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc((-0.72 + i * 0.3) * FER, sd * 0.51 * FER, 3, 0, TAU); ctx.fillStyle = v.rim; ctx.fill(); } // Nieten
+    const cw = phase >= 2 ? 0.86 : 0.66, ch = phase >= 2 ? 0.8 : phase >= 1 ? 0.52 : 0.4; // Kern: wächst je Phase
+    ctx.beginPath(); ctx.roundRect(-0.66 * FER, -ch / 2 * FER, cw * FER, ch * FER, 8); ctx.fillStyle = v.dark; ctx.fill();
+    const lit = win ? 0.85 + 0.15 * Math.sin(t * 10) : phase >= 2 ? 0.5 : phase >= 1 ? 0.35 : 0.12;
+    for (let i = 0; i < 4; i++) { const by = (-ch / 2 + ch * (i + 0.5) / 4) * FER; ctx.beginPath(); ctx.roundRect(-0.61 * FER, by - ch * FER * 0.085, (cw - 0.1) * FER, ch * FER * 0.17, 4); ctx.fillStyle = v.coreDark; ctx.fill(); ctx.globalAlpha = Math.max(lit, glow * 0.6); ctx.fillStyle = v.core; ctx.fill(); ctx.globalAlpha = 1; }
+    // Kopf: Keil mit Visier
+    ctx.beginPath(); ctx.moveTo(0.5 * FER, -0.36 * FER); ctx.lineTo(0.86 * FER, -0.3 * FER); ctx.lineTo(1.24 * FER, 0); ctx.lineTo(0.86 * FER, 0.3 * FER); ctx.lineTo(0.5 * FER, 0.36 * FER); ctx.closePath();
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.84 * FER, -0.23 * FER); ctx.lineTo(1.09 * FER, 0); ctx.lineTo(0.84 * FER, 0.23 * FER); ctx.lineWidth = 7; ctx.strokeStyle = v.eyes; ctx.stroke();
+    if (e.flash > 0.02) { ctx.fillStyle = v.core; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.35; ctx.beginPath(); ctx.roundRect(-0.86 * FER, -0.62 * FER, 1.42 * FER, 1.24 * FER, 14); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  // Abgetrennter Arm (Teilziel): gleicher Unterarm wie am Rumpf, mit abgerissenen Kabeln
+  function drawFerrumArm(ctx, r, t, v) {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.translate(-0.55 * r, 0);
+    ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(-0.1 * r, i * 0.2 * r); ctx.quadraticCurveTo(-0.5 * r, i * 0.45 * r + Math.sin(t * 4 + i) * 4, -0.75 * r, i * 0.35 * r); }
+    ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = v.core; ctx.stroke();
+    ferArm(ctx, v, r * 2.0, -1);
+    ctx.restore();
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1786,7 +1857,7 @@
   }
 
   const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
-    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar };
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar, ferrumgor: drawFerrumgor };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1797,6 +1868,7 @@
       merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR),
       kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR), umbrakhal: shapeOf(drawUmbrakhal, UR), umbraEcho: drawUmbraEcho,
       solvarael: shapeOf(drawSolvarael, SVR), lightStele: drawLightStele,
-      nyxara: shapeOf(drawNyxara, NYR), aurivar: shapeOf(drawAurivar, AUR) },
+      nyxara: shapeOf(drawNyxara, NYR), aurivar: shapeOf(drawAurivar, AUR),
+      ferrumgor: shapeOf(drawFerrumgor, FER), ferrumArm: drawFerrumArm },
   });
 })();

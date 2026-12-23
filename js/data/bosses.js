@@ -406,9 +406,47 @@
     'sol.lichtschritt': { phase: 3, steps: [{ m: 'sol.schritt', gapAfter: 0.4 }, { m: 'sol.schritt', gapAfter: 0.4 }, { m: 'sol.schrittende', gapAfter: 0 }] },
   });
 
+  // ---- Ferrumgor, der Maschinenkoloss (B9, Ebene 90, maschinenhalle), Präfix 'fer.' – T4 D1 (23.12.2026) ----
+  // Signatur Raumumbau (Skript bossFerrumgor.js). Warnzeiten gegen 95 px/s gerechnet.
+  Object.assign(maneuvers, {
+    'fer.armsalve': { kind: 'salvo', phase: 1, windup: 1.4, count: 4, r: 70, minGap: 190, spread: 380, stagger: 0.18, damage: 0.9, recover: 0.8 }, // nur solange er Arme trägt (P1)
+    'fer.kolben': { kind: 'piston', phase: 1, windup: 1.8, hold: 9, damage: 1.0, recover: 0.6, byPhase: { 3: { windup: 1.5 } } },               // Reihe nächst dem Ziel, hold s als Wand
+    'fer.geschuetz': { kind: 'gunsalvo', phase: 1, windup: 1.5, count: 2, width: 40, damage: 0.8, recover: 0.5, byPhase: { 2: { count: 4 } } },
+    'fer.band': { kind: 'belt', phase: 1, windup: 1.2, dur: 6, turn: false, recover: 0.2, byPhase: { 2: { turn: true } } },
+    'fer.umbau': { kind: 'rebuild', phase: 1, windup: 1.8, hold: 7, damage: 0.8, volleys: 0, recover: 0.4, get call() { return G.t('boss.ferrumgor.rebuild'); } },
+    'fer.armwurf': { kind: 'armthrow', phase: 2, windup: 1.9, r: 110, damage: 1.2, recover: 0.7 },
+    'fer.raster': { kind: 'rebuild', phase: 2, windup: 1.8, hold: 11, damage: 0.8, volleys: 3, pause: 1.5, salvo: 1.5, gap: 240, width: 90, shot: 1.0, belt: 6, recover: 1.0,
+      byPhase: { 3: { cross: true, pause: 2.1 } }, get call() { return G.t('boss.ferrumgor.grid'); } }, // Muster: Serpentine → 3 Salven durch die Gänge → Bänder
+    'fer.stampfer': { kind: 'leap', phase: 3, windup: 2.35, follow: 0.3, freeze: 2.05, r: 150, damage: 1.2, push: 80, recover: 0.8, window: { dur: 3.0, mult: 1.3 } },
+    'fer.dampf': { kind: 'stomp', phase: 3, windup: 2.4, r: 230, damage: 1.1, recover: 0.8, window: { dur: 3.0, mult: 1.5 } }, // Dampfstoß, danach Kern offen
+  });
+  Object.assign(chains, {
+    'fer.presse': { phase: 1, steps: [{ m: 'fer.kolben', gapAfter: 0.5 }, { m: 'fer.geschuetz', gapAfter: 0 }] },
+    'fer.irrgarten': { phase: 2, steps: [{ m: 'fer.umbau', gapAfter: 1.2 }, { m: 'fer.geschuetz', gapAfter: 0 }] },
+    'fer.foerderung': { phase: 2, steps: [{ m: 'fer.band', gapAfter: 0.4 }, { m: 'fer.geschuetz', gapAfter: 0 }] },
+    'fer.ueberdruck': { phase: 3, steps: [{ m: 'fer.stampfer', gapAfter: 0.6 }, { m: 'fer.dampf', gapAfter: 0 }] },
+  });
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Ferrumgor (T4 D1): rail = Schiene (y, half zur Mitte, speed), rows = y der Kolbenreihen, lanes = Gangmitten (Seitensalve des Rasters), arm = Teilziel (share Anteil Leben je Arm), belt.speed px/s (< halbe Laufgeschwindigkeit)
+    ferrumgor: {
+      enemy: 'ferrumgor', script: 'ferrumgor', spawn: [0, -780], range: [220, 380], floorSpeed: 1.0,
+      rail: { y: -780, half: 640, speed: 110 }, rows: { a: -380, b: 40, c: 460 }, lanes: [-580, -170, 250, 640], belt: { speed: 45 },
+      arm: { share: 0.08, window: { dur: 2.5, mult: 1.3 } },
+      phases: [
+        { at: 1, call: null, pause: 1.0, taken: 1,
+          moves: [['fer.armsalve', 3], ['fer.kolben', 2], ['fer.geschuetz', 2], ['fer.band', 1]],
+          chains: [['fer.presse', 2]] },
+        { at: 0.6, get call() { return G.t('boss.ferrumgor.call2'); }, pause: 0.9, taken: 1, pattern: { id: 'fer.raster', first: 14, every: 55 },
+          moves: [['fer.armwurf', 4], ['fer.kolben', 1], ['fer.geschuetz', 2]],
+          chains: [['fer.presse', 1], ['fer.irrgarten', 2], ['fer.foerderung', 2]] },
+        { at: 0.25, get call() { return G.t('boss.ferrumgor.call3'); }, pause: 0.9, taken: 1, pattern: { id: 'fer.raster', first: 16, every: 50 },
+          moves: [['fer.stampfer', 3], ['fer.dampf', 2], ['fer.kolben', 1], ['fer.geschuetz', 1]],
+          chains: [['fer.ueberdruck', 2], ['fer.foerderung', 1], ['fer.irrgarten', 1]] },
+      ],
+    },
     // Solvarael (T4 C2): cone = Gnadenkegel (r je Phase, speed px/s auf der Bahn orbit, mercy Schadensfaktor), cocoon = Kokon mit Stelen (P2), judge = Kreise des Urteils
     solvarael: {
       enemy: 'solvarael', script: 'solvarael', spawn: [0, -260], range: [240, 400], pillarMax: 2,

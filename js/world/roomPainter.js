@@ -3699,6 +3699,8 @@
         w.angle = m.angle ? (m.angle * Math.PI) / 180 : 0; // Leitbahn; B10-Fragment/Steg: Mittelwinkel (Bogenmaß)
         w.len = m.len || 0;
         if (m.side) w.side = m.side;
+        if (m.dir) w.dir = m.dir;    // Fließband: Laufrichtung (T4 D1)
+        if (m.rest) w.rest = m.rest; // Kolben: Ruhelage ('split' = Fuge in der Mitte)
         return w;
       });
       this._markDefs = new Map();

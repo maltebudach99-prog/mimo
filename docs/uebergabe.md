@@ -1,8 +1,15 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil C komplett, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil D1 Ferrumgor fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil D1 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil D1: Ferrumgor, der Maschinenkoloss“)
+- **Ferrumgor** (Ebene 90, maschinenhalle): Skript `js/systems/bossFerrumgor.js`, Werte `fer.*` + `defs.ferrumgor` (rail, rows, lanes, belt, arm), Teilziel `ferrumArm`.
+  Kolben = Gelände-Befehle add/remove auf `kolben-*` mit eigenen Warnstreifen (`noWarn`); `roomPainter.marks` reicht jetzt `dir`/`rest` weiter.
+- Bot 16/18, Median 90 s, Boss-Schaden 8/18, unachtsam 5/6 tot (`out-fcn`, `out-fcu`).
+- **Merken:** Szenen-Markierungen enthalten nur die Felder aus `toWorld` + marks-Map (row fehlt → aus der Kennung lesen).
+- Offen: Leistungsmessung, Spieltest. **Nächster Schritt:** D2 Kesselheizer + Tickwerk, dann T4 E Vorgrath (Entwürfe am Ende von turm-bosse-ideen.md).
 
 ## 0.6 Etappe T4 Teil C3 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil C3: Eliten und Mini-Bosse Nachtgewölbe, Sonnenempore“)
 - Eliten `sargSchlepper` (B5), `glockenTraeger` (B8); Mini-Bosse `nyxara` (Ebene 45, thronvorsaal), `aurivar` (Ebene 75, rundtempel) – nur Daten + Zeichnung,

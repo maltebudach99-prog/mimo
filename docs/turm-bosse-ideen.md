@@ -503,6 +503,7 @@ Hindernis) · Serpentine · Stampfer (P3, von der Schiene, Fenster 3 s) · Dampf
 **Phasen:** 100 % Salve, Kolben, Band, 2 Geschütze · 60 % Arme als Teilziele (je ~10 %), Armwurf, 4 Geschütze, Muster · 25 % frei auf dem
 Boden (110 px/s), Kern, Dampfstoß, Umbau-Warnung 1,4 s.
 **Fairness:** Kolben 76/295, Salve 61/218, Geschütz 36/180, Stampfer 256/408; Flood-Fill in jedem Zustand, Gänge ≥ 240.
+**Gebaut (T4 D1, 23.12.2026):** Arme als Teilziele (je 8 % Bossleben), werden geworfen; Raster wechselt die Richtung (Nord, Seite, Süd); Bänder 45 px/s ohne Schaden.
 **Unikat:** „Getriebeherz“, Titel „Zahnradbrecher“. **Aufwand L.** N5, N8, Kolben-Zustandsplan als Daten, Teilziele.
 
 ### Steckbrief B10 Vorgrath (früher Zerrovax), der Chaosfürst (Zugewandte Seite, zerbrochene Arena P3/P4)
@@ -646,3 +647,17 @@ Regeln E1–E5 wie oben, nur vorhandene Manöver-Arten, keine Boss-Signatur. Flu
   (lash 2×, 40°, 380 × 70, 1,4 s), Mähnenbrüllen (stomp r 100, 1,5 s). Ketten: Krallenspur → Schweifschlag; P2 Ansturm → Ansturm.
 - Minis: Phasen 100/50, MINI_INTRO, range [200, 400], pause 1,4 / 1,2, taken 1 / 1,1. Prüfen: ram.tag an rechteckigen Altären, Ring 150 frei.
 - Namen (grobe Websuche, keine Markenprüfung): Nyxara – nur Fan-Figuren (Reserve Morvek); Aurivar – kein Treffer (Reserve Caldrion).
+
+## T4 D/E – Vorschläge Eliten und Mini-Bosse B9/B10 (boss-designer, 23.12.2026; Bau mit T4 D2 bzw. E2, Bestätigung des Nutzers offen)
+Elite-Basis (beide): r 24, speed 90, hp 390, damage 16, Nahkampf/Spawn/Belohnung wie `glockenTraeger`; Ramme 1,4 s, 480 px/s, 0,5 s, heavy, Abklingzeit 11; Zonen warn 1,5 s.
+- **B9 Elite „Kesselheizer“:** Kessel auf dem Rücken, zwei Rohrstutzen; Körper `#b8c0c8`, Kontur `#f0f4f8`, dunkel `#050607`, Akzent `#d8d070`. Überdruck (self r 90, 0,6) ·
+  Nietenreihe (row 3× r 40, Abstand 80, 0,6) · Kesselramme.
+- **B9 Mini Tickwerk, der Unruhkäfer** (r 34, `zahnradring`, `tick.`): ovaler Panzer, Aufziehschlüssel, sechs Beine; Körper `#c8b870`, Kontur `#fff4c8`, dunkel `#141208`, Akzent `#d4f0e0`.
+  P1 Aufziehsturm (charge 90 px, ×1,4; ram `zahnblock-`, 4 Zonen r 45, Ring 140), Scherenschnitt (sweep half 80, r 100), Nietenwurf (3× r 55); P2 Federsprung (r 80,
+  0,5 + 1,35 s), Zeigerschlag (lash 2×, 40°, 380 × 70), Ticken (stomp r 95). Ketten: Nietenwurf → Scherenschnitt; P2 Aufziehsturm ×2.
+- **B10 Elite „Schollenwächter“:** sechseckige Bodenplatte als Rückenschild; Körper `#a9c0ff`, Kontur `#f0f4ff`, dunkel `#0b0b12`, Akzent `#d63a8c` (einfarbig, nicht längs geteilt).
+  Schollenschlag (self r 90) · Bruchspur (row 3× r 40) · Schollenramme (endet am Abgrund).
+- **B10 Mini Ysgrul, der Rissrochen** (r 36, `mittelRiss`, `ysg.`): Rautenflügel, Stachelschwanz; Körper `#e88ab8`, Kontur `#ffe4f2`, dunkel `#1a0c16`, Akzent `#a9c0ff`. P1 Gleitstoß (wie
+  Aufziehsturm, ram `splitter-`), Schwanzfeger, Rissfunken; P2 Gleitsprung, Stachelfächer (5 Linien, 100°), Flügelschlag (r 95). Ketten: Rissfunken → Schwanzfeger; P2 Gleitstoß ×2.
+- Prüfen: Abgründe nie als ram-Ziel; Sprunglandung nie im Abgrund, auch neben bröckelnden Kanten. Beide: Phasen 100/50, spawn [0, -350], range [200, 400], pause 1,4/1,2.
+- Namen (grobe Websuche): Tickwerk – kein Treffer (Reserve Rasselzahn); Ysgrul – kein Treffer (Reserve Vhaskel).

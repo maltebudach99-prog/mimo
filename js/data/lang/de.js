@@ -292,6 +292,13 @@
     'boss.nyxara.call2': 'Nyxara schüttelt ihre Flügel – der Staub wirbelt!',
     'enemy.aurivar': 'Aurivar, der Tempellöwe',
     'boss.aurivar.call2': 'Aurivar sträubt die Mähne!',
+    // Turm 0.6 T4 D1: Ferrumgor (Ebene 90) und seine Arme
+    'enemy.ferrumgor': 'Ferrumgor, der Maschinenkoloss',
+    'enemy.ferrumArm': 'Maschinenarm',
+    'boss.ferrumgor.call2': 'Ferrumgor wirft seine Arme ab!',
+    'boss.ferrumgor.call3': 'Der Kern läuft heiß!',
+    'boss.ferrumgor.rebuild': 'Umbau – der Raum schließt sich!',
+    'boss.ferrumgor.grid': 'Rasterfeuer! Hinter die Wände!',
     'boss.umbrakhal.split': 'Scheinbilder! Das Licht entlarvt sie.',
     'boss.umbrakhal.moon': 'Neumond – raus aus den roten Feldern!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)

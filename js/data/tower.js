@@ -129,7 +129,8 @@
     { id: 'zahnrad', get name() { return G.t('tower.zone.zahnrad.name'); }, rune: '⚙', color: '#8a7a3e', // Zahnradsaal – geliehen bis T3/T4
       roster: [{ id: 'mineDrone', from: 1 }, { id: 'battleBot', from: 2 }, { id: 'gunTurret', from: 4 }, { id: 'sawWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'sawWarden', weight: 3 },
-      bossSkip: ['gunTurret'], // Geschütze gehören Ferrumgor (boss-designer)
+      bossSkip: ['gunTurret', 'battleBot'], // Geschütze gehören Ferrumgor (boss-designer); Salvenbot (Fernschütze) nicht neben dem Boss (T4 D1)
+      boss: { id: 'ferrumgor', role: 0.6, damage: 1.5, adds: 0.1 }, // eigener Boss seit T4 D1 (Ferrumgor, der Maschinenkoloss – Raumumbau)
       borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 3
         elites: ['thunderCloud', 'deathKnightTower'], miniboss: 'stormSmith', boss: 'demonDragon', bossRole: 1.1, bossDamage: 1.2 } },
     { id: 'risse', get name() { return G.t('tower.zone.risse.name'); }, rune: '✧', color: '#e6d8ff', // Saal der Risse – geliehen bis T3/T4
