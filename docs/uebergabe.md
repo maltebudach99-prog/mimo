@@ -1,8 +1,17 @@
-# Übergabe – Stand 23.12.2026 (0.6: Funktionsstopp, Fehlerbehebungen vor dem Spieltest; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6: Release vorbereitet, wartet auf „Patch hochladen“; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Release-Vorbereitung – 23.12.2026 (Commit „0.6: Release-Vorbereitung – Patchnotes berichtigt“)
+- Spieltest des Nutzers bestanden. Bosse und Balancing bleiben für 0.6 unverändert, weiter Funktionsstopp.
+- Alle 26 Testseiten + updater.node.js: 986/986 grün (tester). Alte Stände 0.0–0.5.1 → Format 22 verlustfrei (speicher-waechter, release/save/slots).
+- Patchnotes (redakteur + Hauptagent): Bereichsnamen an das Spiel angepasst (Frosthalle, Sporenkeller, Sonnenempore), veralteter Eintrag
+  „für die kommenden Bosse vorbereitet“ und nicht sichtbare Namen „Wasserkuppel“/„Lichttempel“ ersetzt, Frosthalle „Eisberge“. Wortgleich, patchnotes 11/11.
+- code-pruefer: nichts blockierend; offen (nach Release): fest verdrahtete Texte craftingMenu.js:135, prestigeMenu.js:72, crafting.js:109/148 → G.t.
+- Offen zur Entscheidung: Herkunft der 5 Klassenporträts aus 0.4 (`assets/portraets/`, seit 0.4 im Spiel) ist nicht dokumentiert (KI-Bild?).
+- **Nächster Schritt:** auf „Patch hochladen“ warten → Ablauf Desktop-Release (CLAUDE.md): Version 0.6/0.6.0 + Datum, Tests, Zusammenfassung, „Ja“.
 
 ## 0.6 Funktionsstopp-Fixes – 23.12.2026 (Commit „0.6: Hänger fester Gegner behoben, Sofort-Tod-Anzeige, Crafting-Speicherwarnung“)
 - **Funktionsstopp** (Nutzer 23.12.): nur noch Fehler beheben. Stufe III, Bosse, Trank und Kurve bleiben bis nach dem Spieltest unverändert.

@@ -2570,3 +2570,22 @@ Tests (985/985) nur laut Bericht.
   Eine Ebene darf nie unlösbar sein, in der Hardcore-Regel kostet das den ganzen Lauf. Feste Gegner (`fixed`) unabhängig von `endgameAt` prüfen.
 - Stufe III erst nach dem Spieltest anpassen, Datenlage (1 Lauf je Zelle) zu dünn.
 - **Danach Funktionsstopp für 0.6:** nur noch Fehler und Ergebnisse aus dem Spieltest des Nutzers.
+
+## Hänger-Fix (ba641e9) – Befund Berater (23.12.2026)
+Commit auf GitHub geprüft, `main` unverändert. Bot-Daten `out-t8` nachgezählt: 12 volle Läufe, 1.188 Ebenen geschafft, 0 Zeitüberschreitungen; die 12 „tot“ stehen alle auf Ebene 100
+mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur laut Bericht.
+- **Angenommen.** Fass stand in der Schusslinie, kein Spielfehler; Sicherung für feste Gegner trotzdem gut.
+- 0.6 ist damit bereit für Etappe F (Spieltest). Runde 1: Merduun (19), Umbrakhal (49), Isvaldra (59). Runde 2: Morbarg (69), Solvarael (79), Ferrumgor (89), Vorgrath (99).
+  Runde 3: Quillon, Vorräte, Aufwerten, Prestige-Fenster. Danach alle Testseiten, dann „Patch hochladen“ nur auf Wort des Nutzers.
+
+### Etappe F – Entscheidung des Nutzers zu den Bossen (23.12.2026)
+
+- Wortlaut: „bosse passen so find das gut balacing werden wir dann sehen wenn wir mehr spieltests haben“.
+- Die Bosse bleiben, wie sie sind. Keine Änderung an Bossen, Stufe III (×10,9) oder Randzerfall Vorgrath für 0.6; Feinschliff an den Werten erst, wenn mehr Spieltests vorliegen.
+- Welche Bosse im Einzelnen gespielt wurden, hat der Nutzer nicht gesagt.
+- Noch offen: Runde 3 (Quillon, Vorräte, Aufwerten, Prestige-Fenster), danach alle Testseiten. „Patch hochladen“ nur auf Wort des Nutzers.
+
+### Etappe F – Runde 3 (23.12.2026)
+
+- Rückmeldung des Nutzers zu Quillon, Vorräten, Aufwerten und Prestige-Fenster: „ja alles gut“. Keine Änderungswünsche, Spieltest damit abgenommen.
+- Nächster Schritt in VS Code: alle Testseiten, Patchnotes prüfen, Zusammenfassung gegenüber 0.5.1. Version, Datum und Release erst, wenn der Nutzer dort „Patch hochladen“ sagt.
