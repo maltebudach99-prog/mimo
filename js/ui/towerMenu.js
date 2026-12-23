@@ -647,7 +647,9 @@
       const newBest = r.floor > 0 && r.floor >= r.best && r.newBest;
       return `<header class="journal-head"><h1 id="tower-title">${esc(title)}</h1></header>` +
         `<div class="journal-content tower-body tower-result">` +
-          `<p class="tower-big">${esc(G.t('tower.resultFloor', { floor: r.floor }))}</p>` +
+          // Start-Ebene (T5): gefallen/aufgegeben auf der Ebene NACH der zuletzt geschafften; geschafft im Lauf = floor − start + 1 (Sofort-Tod ab 31: 0)
+          `<p class="tower-big">${esc(r.reason === 'done' ? G.t('tower.resultFloor', { floor: r.floor }) : G.t('tower.resultFell', { floor: r.floor + 1 }))}</p>` +
+          (r.reason !== 'done' ? `<p>${esc(G.t('tower.resultCleared', { n: Math.max(0, r.floor - (r.start || 1) + 1), start: r.start || 1 }))}</p>` : '') +
           `<p>${esc(G.t('tower.resultBest', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', floor: r.best }))}${newBest ? ` <strong class="tower-new">${esc(G.t('tower.newBest'))}</strong>` : ''}</p>` +
           (r.seals > 0 ? `<p>◈ ${esc(G.t('tower.resultSeals', { count: r.seals.toLocaleString('de-DE'), total: this.tower.seals.toLocaleString('de-DE') }))}</p>` : '') +
           `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +

@@ -2532,3 +2532,12 @@ und brachen mit Format 22 (T6 Teil 2). Sie rechnen jetzt relativ zum mitgeliefer
 - `tower` – Ferrumgor „nicht auf der Schiene (1)“, einmal (Zufall 580996731), mit gleichem Zufall wiederholt grün → zeitabhängig.
 - Bot (kein Test): Ebene 64/65/84 einmal bei vollem Leben in die 600-s-Grenze, danach nicht wieder.
 - In dieser Sitzung sonst keine Seite unregelmäßig rot.
+
+## T6 Teil 1b/2 und T7 (c6d9846, ad707d2, c48a7d3, 2b787da) – Befund Berater (23.12.2026)
+Commits auf GitHub geprüft, `main` unverändert. Bilder angesehen (Händler, Vorräte, HUD, Rangliste): gut. Tests (974, 159) nur laut Bericht.
+- **T7-Messung taugt nicht für Boss-Aussagen: Sie lief mit dem alten Bot `tb2.js`**, der weder Boss-Warnungen/Zonen meidet noch freie Schusslinien sucht. Mit dem T4-Bot
+  (Profil C, Start direkt an der Boss-Ebene) schaffen alle 6 Klassen Pyrkarun 18/18 (`out-st10n`) und Isvaldra 18/18 (`out-t4b1-isv-n18`). Die „Wand“ an Ebene 10,
+  das Hängen bei Isvaldra und der starke Vorräte-Effekt sind damit sehr wahrscheinlich Bot-Fehler. Deshalb KEINE Änderung an Trank, Bossen oder Kurve.
+  → Volle Läufe mit dem neuesten Bot (tb11) wiederholen.
+- **Empfehlung Restumfang 0.6 (Nutzer entscheidet):** Schwierigkeitsstufen II/III, Aufwerten mit Glüglü + Siegeln (V1), Prestige-Fenster mit Zahlen (P4) und halbe
+  Trophäen (P1) noch in 0.6. Tieferer Perk-Pool (P3) und Turm-Prestige-Punkte/-Knoten (V2/P6) später, erst nach dem Spieltest.

@@ -878,7 +878,7 @@
         const doc = a.W.document;
         assert(g.towerState().place === 'result' && g.tower.run === null && g.towerMenu.view === 'result', 'kein Ergebnis');
         assert(doc.getElementById('defeat').classList.contains('hidden') && g.stats.deaths === deaths, 'Niederlage des Hauptspiels');
-        assert(doc.querySelector('#tower .tower-big').textContent.includes('Ebene 4') && doc.querySelector('#tower [data-attempts]').textContent.includes('Versuche'), 'Ergebnis-Text');
+        assert(doc.querySelector('#tower .tower-big').textContent.includes('Bis Ebene 5') && doc.querySelector('#tower .tower-result').textContent.includes('geschafft: 4 Ebenen') && doc.querySelector('#tower [data-attempts]').textContent.includes('Versuche'), 'Ergebnis-Text');
         doc.querySelector('#tower [data-tower="to-main"]').click();
         assert(g.towerState().place === 'main' && !g.player.dead, 'nicht zurück');
         // Aufgeben über das Pausenmenü (mit Rückfrage)
@@ -2665,6 +2665,10 @@
         for (let i = 0; i < 30 && g.towerState().place !== 'floor'; i++) await wait(30);
         assert(g.towerState().place === 'floor' && g.tower.run.floor === 30 && g.waves.floor === 31, 'Lauf nicht auf Ebene 31: ' + g.waves.floor);
         assert(!(await g.startTowerRun(41)), 'zweiter Start');
+        // Sofort-Tod auf Ebene 31: Ergebnis nennt Ebene 31 und 0 geschaffte Ebenen, nicht „Ebene 30“ (T7, Nutzer 23.12.2026)
+        g.towerEnd('death'); await wait(30);
+        const res = doc.querySelector('#tower .tower-result').textContent;
+        assert(res.includes('Bis Ebene 31 gekommen') && res.includes('geschafft: 0 Ebenen (Start auf Ebene 31)') && !res.includes('Ebene 30'), 'Ergebnis: ' + res);
       } finally { a.quit(); }
     });
 
@@ -2786,6 +2790,36 @@
         assert(b.g.tower.cosmetics.badge === 'seal' && b.g.tower.purchases.counts.stock_potion === 1 && b.g.tower.shopError('mat_glut') === 'daily', 'nach dem Laden');
         b.g.towerMenu.close();
       } finally { b.quit(); }
+    });
+
+    await test('Geheimer Erfolg „Auf Messers Schneide“ (T7): echter Kampf auf Ebene 10, Pyrkarun stirbt durch Angriffe, Spieler unter 5 % Leben → Erfolg + Titel', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      try {
+        const g = a.g, p = g.player, step = g.loop.step;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        assert(await g.startTowerRun(), 'kein Start');
+        while (g.waves.floor < 10) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
+        for (const r of [...g.loop.pauseReasons]) g.loop.setPaused(false, r);
+        g.loop.stop();
+        let boss = null;
+        for (let i = 0; i < 60 * 30 && !boss; i++) { if (g.waves.state === 'countdown') g.waves.countdown = 0; g.loop.update(step); boss = g.enemySystem.enemies.find((e) => e.alive && e.def.category === 'boss'); }
+        assert(boss && boss.def.id === 'pyrkarun', 'kein Boss');
+        // echter Kampf: Spieler greift an (Ziel = Boss), bleibt auf 3 % Leben; Boss nur noch wenig Leben, damit der Test kurz bleibt
+        g.input.attackHeld = () => true; g.input.aimSource = 'pad';
+        g.gamepad.aimPoint = (pl, groups, aim) => { aim.x = boss.x; aim.y = boss.y; };
+        const td = p.takeDamage; p.takeDamage = () => 0;
+        let killed = false; g.events.on('enemyKilled', (q) => { if (q.category === 'boss') killed = true; });
+        boss.hp = Math.min(boss.hp, boss.maxHp * 0.002);
+        for (let i = 0; i < 60 * 40 && boss.alive; i++) { p.hp = p.maxHp * 0.03; p.x = boss.x - 260; p.y = boss.y; g.loop.update(step); }
+        for (let i = 0; i < 60 * 4 && !killed; i++) { p.hp = p.maxHp * 0.03; g.loop.update(step); } // Todesablauf des Bosses bis zum Kill-Ereignis
+        p.takeDamage = td;
+        assert(!boss.alive, 'Boss nicht besiegt');
+        assert(g.quests.secretsDone.s_towerEdge && g.quests.titles.edgeWalker, 'Erfolg nicht ausgelöst (Leben ' + Math.round(p.hp / p.maxHp * 100) + ' %, Ort ' + g.towerState().place + ')');
+        g.towerEnd('giveUp');
+      } finally { a.quit(); }
     });
 
     SaveKeys.restore();

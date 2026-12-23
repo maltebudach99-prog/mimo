@@ -84,6 +84,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Turm und Welten: Gegner, die keinen Weg zu dir finden oder sich hinter Hindernissen verstecken, tauchen nach einigen Sekunden an einer erreichbaren Stelle wieder auf – Ebenen enden nicht mehr in der Zeitgrenze, weil ein fester Gegner am Rand oder hinter Felsen steht. Feste Gegner entstehen nur noch an erreichbaren Stellen.
 - Turm, Ebene 90: Die Pfeile auf dem südlichen Fließband zeigen jetzt in die richtige Richtung.
 - Turm: Zwischen Deckungsblöcken der Gegner (Schlackeblock, Steinsäule, Felsbrocken, Eiswand) und dem Gelände der Bosse (Amboss und Lava bei Pyrkarun, Eisblöcke bei Isvaldra) konnte selten eine kleine abgeschlossene Bodentasche entstehen, in der man feststecken konnte. Ein Deckungsblock, der eine solche Tasche schließen würde, wird nicht mehr gesetzt; wächst Boss-Gelände nach, zerbrechen die Deckungsblöcke daneben.
+- Turm: Das Ergebnis nach einem Lauf zeigt jetzt die Ebene, bis zu der du gekommen bist, und wie viele Ebenen du in diesem Lauf geschafft hast – auch wenn du nicht auf Ebene 1 gestartet bist.
 
 ## 0.5.1 (09.12.2026) – Desktop-Version
 

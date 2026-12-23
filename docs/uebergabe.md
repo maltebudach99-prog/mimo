@@ -1,8 +1,13 @@
-# Übergabe – Stand 23.12.2026 (0.6 nach T7: Gesamttest + ehrliche Liste; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6: Restumfang nach Nutzer-Auftrag 23.12. – Punkte 3, 1, 2a–c, 4; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Punkt 3 – 23.12.2026 (Commit „0.6: Turm-Ergebnis nach Start auf späterer Ebene, „Auf Messers Schneide“ im echten Kampf“)
+- Ergebnis: towerEnd gibt start mit, _renderResult zeigt „Bis Ebene {floor+1} gekommen“ + „In diesem Lauf geschafft: n Ebenen (Start auf Ebene s)“ (tower.resultFell/resultCleared). Bild `Ausgaben/turm-t8/ergebnis-start31.png`.
+- towerEdge: Fenster towerEdgeT (1 s) am Anfang von update() bei < 5 % Leben, Prüfung in onKilled (Lebensraub des letzten Treffers zählt nicht mehr dagegen), Reset in towerEnd. Echter Kampftest gegen Pyrkarun in tower.test.html (80/80).
+- Bekannt: Hinter dem Ergebnisfenster steht nach Sofort-Tod kurz der Banner „Ebene geschafft“ (Kosmetik, nicht geändert).
 
 ## 0.6 Gesamttest – 23.12.2026 (Commit „0.6: Updater-Test rechnet relativ zum Speicherformat, ehrliche Liste“)
 - Alle 26 Testseiten grün (974), updater.node.js 159/159 nach Korrektur (Formatzahlen relativ zu SF statt fest 21/22).

@@ -69,6 +69,7 @@
   const mastery = new G.MasterySystem({ data: G.masteryData, classProvider: () => player.classId });
   // Turm der 100 Prüfungen (0.6): Lauf-Regeln und Speicher; Start, Rast und Tod speichern sofort (saveManager steht weiter unten)
   let towerPlace = 'main'; // 'main' | 'floor' (in einer Ebene) | 'rest' (Rast) | 'result' (Ergebnis nach Tod/Aufgeben)
+  let towerEdgeT = 0;      // > 0: Spieler war in der letzten Sekunde unter 5 % Leben (geheimer Erfolg „Auf Messers Schneide“, T7)
   let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
   let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
@@ -211,6 +212,8 @@
     itemDropper: itemGen,
     callbacks: {
       onKilled(e) {
+        // geheimer Erfolg (T7): Turm-Boss besiegt, Spieler war in der letzten Sekunde unter 5 % Leben (Lebensraub des letzten Treffers zählt nicht dagegen)
+        if (towerPlace === 'floor' && e.def.category === 'boss' && !e.summoned && !player.dead && towerEdgeT > 0) quests.unlockSecret('towerEdge');
         // Selbst gesprengte Gegner und mit dem Boss verschwundene Diener zählen nicht
         // affixed: Entfesselte zählen für Elite-Quests/-Statistik, Loot und Talente laufen weiter über def.category
         // Turm (0.6): geliehene Bosse/Mini-Bosse zählen als normaler Kill (category 'tower'), nicht als Boss
@@ -218,7 +221,6 @@
         summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
         talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
         if (towerPlace === 'floor' && !e.noReward && !e.summoned && !e.def.prop) tower.killSeals(e.def.category); // Turmsiegel (T5)
-        if (towerPlace === 'floor' && e.def.category === 'boss' && !e.summoned && player.hp > 0 && player.hp < player.maxHp * 0.05) quests.unlockSecret('towerEdge'); // geheimer Erfolg (T7), vor der Ebenen-Heilung
       },
       onBossEnrage(e) {
         waveHud.showBanner(G.t('banner.bossEnraged', { name: e.def.name }), G.t('banner.bossEnragedSub'), '#ff5a3a');
@@ -515,6 +517,8 @@
 
   // ----- Game Loop -----
   function update(dt) {
+    // „Auf Messers Schneide“ (T7): Stand VOR diesem Schritt (Lebensraub im selben Schritt hebt das Leben sonst schon über 5 %)
+    if (towerPlace === 'floor' && player.hp > 0 && player.hp < player.maxHp * 0.05) towerEdgeT = 1; else if (towerEdgeT > 0) towerEdgeT -= dt;
     // Maus → Welt: muss jeden Tick neu berechnet werden, weil sich die Kamera
     // auch bewegt, wenn die Maus stillsteht.
     if (input.aimSource === 'pad') {
@@ -1294,7 +1298,8 @@
   function towerEnd(reason) {
     const run = tower.run;
     if (!run) return;
-    const info = { floor: run.floor, reason, classId: run.classId, oldBest: bestFloorOf(run.classId) };
+    towerEdgeT = 0; // kein Restfenster in den nächsten Lauf
+    const info = { floor: run.floor, start: run.start || 1, reason, classId: run.classId, oldBest: bestFloorOf(run.classId) };
     towerItems.clear(); // laufende Buffs enden mit dem Lauf
     tower.die();
     quests.checkChallenges(); // Bestwert jetzt fest (Turm-Herausforderungen, T7)
@@ -1312,7 +1317,7 @@
     towerPlace = 'result';
     input.clear();
     const best = bestFloorOf(info.classId);
-    towerMenu.show('result', { floor: info.floor, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run });
+    towerMenu.show('result', { floor: info.floor, start: info.start || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run });
   }
 
   // Zurück ins Hauptspiel (aus Rast oder Ergebnis): Welle des Hauptspiels startet mit Countdown neu

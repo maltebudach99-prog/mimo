@@ -1515,6 +1515,8 @@
     'tower.resultGiveUp': 'Lauf aufgegeben',
     'tower.resultDone': 'Turm bezwungen!',
     'tower.resultFloor': 'Erreicht: Ebene {floor}',
+    'tower.resultFell': 'Bis Ebene {floor} gekommen',
+    'tower.resultCleared': 'In diesem Lauf geschafft: {n} Ebenen (Start auf Ebene {start})',
     'tower.resultBest': 'Beste Ebene als {name}: {floor}',
     'tower.newBest': 'Neuer Bestwert!',
     'tower.resultKeep': 'Beute, XP und Glüglü aus dem Lauf bleiben dir.',
