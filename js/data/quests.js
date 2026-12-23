@@ -101,6 +101,17 @@
     ascended: 'Aufgestiegener',
     eternal: 'der Ewige',
     grandmaster: 'Großmeister der Ewigkeit',
+    // Turm-Titel „tower_<Bereichs-ID>“: erster Sieg über den Boss des Bereichs (T5; abgeleitet aus tower.firstClears, main.js)
+    get tower_glut() { return G.t('title.tower.glut'); },
+    get tower_flut() { return G.t('title.tower.flut'); },
+    get tower_wurzel() { return G.t('title.tower.wurzel'); },
+    get tower_donner() { return G.t('title.tower.donner'); },
+    get tower_nacht() { return G.t('title.tower.nacht'); },
+    get tower_frost() { return G.t('title.tower.frost'); },
+    get tower_sporen() { return G.t('title.tower.sporen'); },
+    get tower_sonne() { return G.t('title.tower.sonne'); },
+    get tower_zahnrad() { return G.t('title.tower.zahnrad'); },
+    get tower_risse() { return G.t('title.tower.risse'); },
   };
 
   function deepFreeze(obj) {

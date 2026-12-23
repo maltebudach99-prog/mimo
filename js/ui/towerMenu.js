@@ -152,7 +152,7 @@
       const t = this.tower, n = (zone + 1) * t.rules.floorsPerZone, T = t.lootTable('boss', n), z = t.data.zones[zone];
       if (!T) return '';
       const parts = ['epic', 'legendary', 'mimo'].filter((r) => T.rarityWeights[r] > 0).map((r) => `<li>${esc(G.itemData.rarities[r].name)}<strong>${T.rarityWeights[r]} %</strong></li>`).join('');
-      const vars = { count: (t.data.loot.seals.firstClear.perZone * (zone + 1)).toLocaleString('de-DE') };
+      const vars = { count: (t.data.loot.seals.firstClear.perZone * (zone + 1)).toLocaleString('de-DE'), title: G.titleName('tower_' + z.id) };
       const first = t.firstClears[z.id] ? '' : `<p class="muted">${esc(zone + 1 >= t.data.zones.length ? G.t('tower.lootFirstLast', vars) : G.t('tower.lootFirst', vars))}</p>`;
       return `<h2>${esc(G.t('tower.lootTitle', { floor: n }))}</h2><ul class="tower-bests">${parts}</ul><p class="muted">${esc(G.t('tower.lootCount', { count: T.count }))}</p>${first}`;
     }

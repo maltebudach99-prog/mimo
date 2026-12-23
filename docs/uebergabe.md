@@ -1,8 +1,14 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T5 Teil 1, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T5 Teil 2a, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T5 Teil 2a – 23.12.2026 früh (Commit „0.6 Etappe T5 Teil 2a: Titel für die Turm-Bosse“)
+- Zehn Titel `tower_<Bereichs-ID>` (`quests.js`, Texte `title.tower.*`), abgeleitet aus `tower.firstClears` (`syncTowerTitles` in main.js, auch beim Laden). Kein neues Speicherfeld.
+- **Fehler behoben (bossKit.js, Manöver `charge`, alle Bosse mit Ansturm):** Lief der Boss fast parallel an einem Block entlang, endete der Ansturm nicht (bis 30 s auf der Stelle).
+  Jetzt zählen 0,25 s fast ohne Fortschritt als Prall (`st.stall`). Test in der Schleife Nyxara/Aurivar/Tickwerk/Ysgrul, ohne Korrektur rot.
+- **Offen, Entscheidung des Nutzers (Nachtbericht „Wartet auf dich“):** Bereichs-Ausrüstung und Boss-Unikate (Klassenbindung der Waffen, Spezialeffekte), Turm-Menü, Siegelpreise für T6.
 
 ## 0.6 Etappe T5 Teil 1 – 23.12.2026 früh (Commit „0.6 Etappe T5 Teil 1: Turmsiegel und eigene Boss-Beute“)
 - Werte in `G.towerData.loot` (Beutetabellen, Siegel-Quellen, Erstsieg), Logik in `tower.js` (`floorSeals`, `killSeals`, `firstClear`, `lootTable`). Speicherformat bleibt 21.

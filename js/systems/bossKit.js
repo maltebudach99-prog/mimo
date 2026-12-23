@@ -156,7 +156,7 @@
         speedMul: 1, still: false, takenMul: 1, // Lauftempo-Faktor / steht fest / Schaden-Faktor (Skript, T4 B1)
         beatT: 0, beatN: 0, tick: false,     // Takt (def.beat), T4 A2
         // Manöver-Zustand (wiederverwendet, keine Allokation je Manöver)
-        st: { t: 0, id: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false, kept: 0 },
+        st: { t: 0, id: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false, kept: 0, far: 0, stall: 0 },
       };
       if (def.links) { // Glieder hinter dem Kopf (nur Zeichnung, Treffer am Kopf): Vrenn (T4 A3), Merduun (T4 B1)
         e.bk.lx = new Float32Array(def.links);
@@ -1489,6 +1489,7 @@
         const k = rayLength.hit;
         st.tag = k >= 0 ? O_().tag[k] : null;
         st.ax = e.x; st.ay = e.y;
+        st.far = 0; st.stall = 0;
         const w = kit.warn(W_RECT, e.x, e.y, m.windup);
         if (w) { w.ang = st.ang; w.len = st.len + e.radius; w.hw = m.width / 2; w.tag = 2; }
         st.w0 = w ? kit.warns.indexOf(w) : -1;
@@ -1501,6 +1502,7 @@
           if (st.t < m.windup) return false;
           st.stage = 1;
           e.state = 'charge';
+          st.far = (e.x - st.ax) * Math.cos(st.ang) + (e.y - st.ay) * Math.sin(st.ang); // im Ausholen verschoben? Fortschritt zählt ab hier
           if (m.trail && sys.zones) { // Glutspur über die ganze Strecke (eigene Warnung ≥ 1 s, Spieler steht zu diesem Zeitpunkt schon seitlich)
             const c = Math.cos(st.ang), s = Math.sin(st.ang);
             sys.zones.add(m.trail, st.ax, st.ay, st.ax + c * st.len, st.ay + s * st.len, kit.damage(e, 1), e.serial);
@@ -1509,8 +1511,11 @@
         }
         // Lauf
         const c = Math.cos(st.ang), s = Math.sin(st.ang);
-        const done = Math.sqrt((e.x - st.ax) * (e.x - st.ax) + (e.y - st.ay) * (e.y - st.ay));
+        const done = (e.x - st.ax) * c + (e.y - st.ay) * s; // Weg in Laufrichtung (seitliches Abrutschen zählt nicht)
         const step = Math.min(m.speed * dt, Math.max(0, st.len - done));
+        // Aufgehalten (Block neben der Linie, z. B. Start direkt am Altar): 0,25 s kaum Fortschritt zählt als Prall – sonst rennt er endlos auf der Stelle
+        st.stall = done - st.far < m.speed * dt * 0.25 ? st.stall + dt : 0;
+        st.far = Math.max(st.far, done);
         e.x += c * step;
         e.y += s * step;
         if (!st.hit) {
@@ -1529,14 +1534,16 @@
             if ((a.x - e.x) * (a.x - e.x) + (a.y - e.y) * (a.y - e.y) <= r * r && !a.bossHit) { a.bossHit = true; sys.allies.damageAlly(a, kit.damage(e, m.damage), null); }
           }
         }
-        if (step > 0.5) return false;
+        if (step > 0.5 && st.stall < 0.25) return false;
         if (sys.allies) for (const a of sys.allies.active) a.bossHit = false;
         // Ende: Prall
         if (sys.camera) sys.camera.shake(0.4);
         const O = O_();
-        if (m.ram && st.tag && st.tag.indexOf(m.ram.tag) === 0 && O.indexOf(st.tag) >= 0) {
+        const k = m.ram && st.tag && st.tag.indexOf(m.ram.tag) === 0 ? O.indexOf(st.tag) : -1;
+        // Unterwegs aufgehalten: Prall am Block zählt nur, wenn er wirklich dort steht
+        const there = k >= 0 && (st.stall < 0.25 || Math.hypot(e.x - O.cx[k], e.y - O.cy[k]) <= Math.max(O.a[k], O.b[k] || 0) + e.radius + 40);
+        if (there) {
           const S = G.bossScripts[e.bk.def.script];
-          const k = O.indexOf(st.tag);
           // T4 B2: ram.zones = Bodenzonen ringsum am Fuß des Blocks (Kaldrum: Zapfen fallen), eigene Warnung ≥ 1 s
           if (m.ram.zones && sys.zones) {
             const rz = m.ram.zones, bx = O.cx[k], by = O.cy[k], a0 = Math.atan2(e.y - by, e.x - bx), dmg = kit.damage(e, 1);

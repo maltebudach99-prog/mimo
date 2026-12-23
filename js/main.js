@@ -770,14 +770,16 @@
       talentFx.onWaveEnd();
       summons.healAll(G.summonData.allies.waveClearHeal);
       const oldBest = bestFloorOf(player.classId); // vor clearFloor (Ebene 100 setzt den Bestwert)
-      const zoneFirst = tower.run ? tower.firstClear(floor) : null; // vor clearFloor: Erstsieg-Siegel zählen zu dieser Ebene
-      const firstSeals = zoneFirst ? tower.earned.floor : 0;
-      if (zoneFirst) { // einmal je Bereich: garantiertes Teil und Siegel; vor clearFloor, damit Merker und Teil im selben gespeicherten Stand liegen
+      const sealsBefore = tower.seals;
+      const zoneFirst = tower.run ? tower.firstClear(floor) : null; // Seltenheit des Erstsieg-Teils oder null
+      if (zoneFirst) { // einmal je Bereich: Titel, garantiertes Teil und Siegel; vor clearFloor, damit Merker und Teil im selben gespeicherten Stand liegen
+        syncTowerTitles();
+        G.toast(G.t('tower.titleEarned', { title: G.titleName('tower_' + tower.zoneOf(floor).id) }), 'success', 6000);
         const item = itemGen.generate({ rarity: zoneFirst, ilvl: waves.scaling ? waves.scaling.itemLevel || 1 : 1, classId: player.classId });
         pickups.spawnItem(item, player.x, player.y - 60, 0);
       }
       const r = tower.clearFloor(floor);
-      const gained = tower.earned.floor + firstSeals;
+      const gained = tower.seals - sealsBefore; // Ebene, Gegner, Erstsieg (Ebene 100 auch Bestleistung)
       if (gained > 0) combat.showText(player.x, player.y - player.radius - 42, zoneFirst ? G.t('tower.sealsFirst', { count: gained.toLocaleString('de-DE') }) : G.t('tower.sealsGain', { count: gained.toLocaleString('de-DE') }), 'crit');
       if (r === 'next') {
         waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('banner.waveDoneSub', { percent: Math.round(G.waveConfig.waveClearHeal * 100) }), '#5ee08a');
@@ -978,6 +980,10 @@
         if (stats.selectedTitle === t) stats.selectedTitle = null;
       }
     }
+  }
+  // Turm-Titel folgen den Erstsiegen (tower.firstClears ist maßgeblich, kein eigenes Speicherfeld)
+  function syncTowerTitles() {
+    for (const id of Object.keys(tower.firstClears)) if (G.titleName('tower_' + id)) quests.titles['tower_' + id] = true;
   }
   events.on('masteryChanged', () => {
     syncMasteryTitles();
@@ -1510,6 +1516,7 @@
     stats.prestige = prestige.level; // Prestige-System ist maßgeblich
     for (const t of prestige.earnedTitles()) quests.titles[t] = true;
     syncMasteryTitles(); // Saison-Klassentitel der Meisterschaft
+    syncTowerTitles();
     applyWorldTheme();
     defeatOverlay.classList.add('hidden');
     loop.setPaused(false, 'defeat');

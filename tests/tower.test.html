@@ -607,6 +607,13 @@
       return 'erster Lauf ' + one.all + ', jeder weitere ' + two.all;
     });
 
+    await test('Turm-Titel: je Bereich genau einer, zehn verschiedene, über G.titleName bekannt', () => {
+      const names = G.towerData.zones.map((z) => G.titleName('tower_' + z.id));
+      assert(names.every((n) => n && !n.includes('title.')) && new Set(names).size === 10, names.join());
+      assert(Object.keys(G.questData.titles).filter((k) => k.startsWith('tower_')).length === 10, 'Titel ohne Bereich');
+      return names.join(', ');
+    });
+
     await test('Beute (Daten): alle zehn Bosse und Mini-Bosse haben die Kategorie, zu der die eigene Beutetabelle gehört', () => {
       for (const z of G.towerData.zones) {
         assert(z.boss && G.enemies[z.boss.id].category === 'boss', z.id + ': Boss');
@@ -2111,6 +2118,33 @@
           assert(stun === 0, 'betäubt (' + stun + ' Bilder)');
           assert(maxZ > 0, 'kein Ansturm am Hindernis hat Zonen ausgelöst');
           assert(seen.size >= 4, 'nur ' + seen.size + ' Manöver gesehen: ' + [...seen].join());
+          // Start direkt am Block und schräg daran vorbei: der Ansturm muss trotzdem enden (hing 23.12.2026 bis zu 30 s fest)
+          { const { g, e, K, O } = f, bk = e.bk, tag = tags.find((q) => O.indexOf(q) >= 0); let longest = 0;
+            for (let j = 0; tag && j < 64; j++) { // 16 Seiten × fast parallel zum Block (nur dort blieb er hängen)
+              const k = O.indexOf(tag); if (k < 0) break;
+              const a = (j % 16) * Math.PI / 8, off = a + Math.PI + [-1.54, -1.26, 1.26, 1.54][j >> 4], r = O.a[k] + e.radius;
+              e.x = e.prevX = O.cx[k] + Math.cos(a) * r; e.y = e.prevY = O.cy[k] + Math.sin(a) * r; O.resolve(e);
+              g.player.x = e.x + Math.cos(off) * 400; g.player.y = e.y + Math.sin(off) * 400;
+              K._clearWarns(); bk.mode = 'walk'; K._start(e, man, g.enemySystem, g.player);
+              let n = 0;
+              for (; n < 600 && bk.mode === 'man' && bk.man && bk.man.id === man; n++) { g.player.maxHp = g.player.hp = 1e9; e.hp = Math.max(e.hp, e.maxHp * 0.1); g.loop.update(1 / 60); }
+              longest = Math.max(longest, n / 60);
+            }
+            assert(longest > 1 && longest <= 6, 'Ansturm neben dem Block dauert ' + longest.toFixed(1) + ' s');
+            // Im Ausholen 140 px zurückgeschoben (Spieler drängt ihn weg): er muss den Block trotzdem erreichen, nicht vorher stoppen
+            const k = O.indexOf(tag);
+            if (k >= 0) {
+              const cx = g.world.width / 2 - O.cx[k], cy = g.world.height / 2 - O.cy[k], cd = Math.hypot(cx, cy) || 1, ux = cx / cd, uy = cy / cd;
+              e.x = e.prevX = O.cx[k] + ux * 260; e.y = e.prevY = O.cy[k] + uy * 260;
+              g.player.x = O.cx[k] - ux * 110; g.player.y = O.cy[k] - uy * 110;
+              K._clearWarns(); bk.mode = 'walk'; K._start(e, man, g.enemySystem, g.player);
+              for (let n = 0; n < 600 && bk.mode === 'man'; n++) {
+                if (n === 40) { e.x += ux * 140; e.y += uy * 140; }
+                g.player.maxHp = g.player.hp = 1e9; e.hp = Math.max(e.hp, e.maxHp * 0.1); g.loop.update(1 / 60);
+              }
+              const rest = Math.hypot(e.x - O.cx[k], e.y - O.cy[k]) - O.a[k] - e.radius;
+              assert(rest < 60, 'nach Verschiebung zu früh gestoppt, ' + Math.round(rest) + ' px vor dem Block');
+            } }
           f.g.towerEnd('giveUp'); f.g.leaveTower();
           return f.note + ', Zonen am Hindernis max. ' + maxZ + ', Manöver ' + seen.size;
         } finally { if (f) f.a.quit(true); }
