@@ -168,10 +168,11 @@
       if (!cat) return [];
       const base = enemyDef.rewards && enemyDef.rewards.itemChance !== undefined ? enemyDef.rewards.itemChance : cat.chance;
       const chance = Math.min(1, base * (bonus && bonus.chanceMult ? bonus.chanceMult : 1) * (G.balance ? G.balance.dropChance : 1));
-      const weights = this.boostedWeights(cat.rarityWeights, bonus ? bonus.rarityBoost : 0);
+      const own = bonus && bonus.table; // eigene Tabelle (Turm-Boss, T5): Chancen genau wie angezeigt, ohne Boni
+      const weights = own ? own.rarityWeights : this.boostedWeights(cat.rarityWeights, bonus ? bonus.rarityBoost : 0);
       const items = [];
-      for (let i = 0; i < cat.count; i++) {
-        if (Math.random() >= chance) continue;
+      for (let i = 0; i < (own ? own.count : cat.count); i++) {
+        if (!own && Math.random() >= chance) continue;
         items.push(this.generate({ rarity: this.rollRarity(weights), ilvl, classId }));
       }
       return items;

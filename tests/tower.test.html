@@ -559,6 +559,61 @@
     });
 
     // ----- Kurve (6b) -----
+    // T5 Teil 1: Turmsiegel, Erstsiege, eigene Boss-Beute
+    await test('Beute (Daten): Tabellen je Bereich lückenlos, Summe 100 %, MIMO erst ab Bereich 4, Mengen wie im Plan', () => {
+      const { t } = make();
+      for (const kind of ['boss', 'miniboss']) for (let b = 1; b <= 10; b++) {
+        const T = t.lootTable(kind, b * 10), w = T.rarityWeights;
+        assert(T && w.normal + w.epic + w.legendary + w.mimo === 100, kind + ' ' + b + ': Summe');
+        assert(b >= 4 ? w.mimo > 0 : w.mimo === 0, kind + ' ' + b + ': MIMO ' + w.mimo);
+        assert(T.count === (kind === 'boss' ? 3 : 2), kind + ' ' + b + ': Anzahl');
+      }
+      assert(t.lootTable('normal', 10) === null && t.lootTable('elite', 10) === null, 'normale Gegner behalten die Tabelle des Hauptspiels');
+      const g = new G.ItemGenerator(G.itemData), T = t.lootTable('boss', 100), n = { normal: 0, epic: 0, legendary: 0, mimo: 0 };
+      for (let i = 0; i < 1500; i++) for (const it of g.rollDrops(G.enemies.vorgrath, 100, 'mage', { chanceMult: 0, rarityBoost: 9, table: T })) n[it.rarity]++;
+      const sum = n.normal + n.epic + n.legendary + n.mimo;
+      assert(sum === 4500 && n.normal === 0, 'immer 3 Teile: ' + JSON.stringify(n));
+      for (const r of ['epic', 'legendary', 'mimo']) assert(Math.abs(n[r] / sum * 100 - T.rarityWeights[r]) < 3, r + ': ' + (n[r] / sum * 100).toFixed(1) + ' % statt ' + T.rarityWeights[r] + ' % (Boni dürfen nicht wirken)');
+      return 'Ebene 100: ' + JSON.stringify(n);
+    });
+
+    await test('Turmsiegel: Voll-Lauf ≈ 3000 ohne Einmal-Boni, Erstsieg je Bereich genau einmal, Bestleistung nur für neue Ebenen, übersteht Speichern', () => {
+      const { t } = make();
+      t.unlocked = true;
+      const climb = () => { t.attempts = { left: 3, nextAt: 0 }; assert(t.startRun({ classId: 'mage' }), 'kein Start'); const s0 = t.seals; let first = 0;
+        for (let f = 1; f <= 100; f++) {
+          for (let k = 0; k < 20; k++) t.killSeals('normal');
+          if (f % 10 === 5) t.killSeals('miniboss');
+          const a = t.seals, r = t.firstClear(f); first += t.seals - a;
+          assert(f % 10 ? r === null : true, 'Erstsieg ohne Boss');
+          const res = t.clearFloor(f);
+          if (res === 'rest') { t.rest(); t.leaveRest(); }
+        }
+        return { all: t.seals - s0, first }; };
+      const one = climb(), two = climb();
+      assert(one.first === 5500, 'Erstsieg-Siegel ' + one.first);
+      assert(two.first === 0, 'Erstsieg zweimal: ' + two.first);
+      assert(one.all - one.first - 500 === two.all, 'Bestleistung nur beim ersten Mal: ' + JSON.stringify([one, two]));
+      assert(two.all >= 2700 && two.all <= 3300, 'Voll-Lauf ' + two.all);
+      const copy = make().t; copy.deserialize(JSON.parse(JSON.stringify(t.serialize())));
+      assert(copy.seals === t.seals && Object.keys(copy.firstClears).length === 10, 'Rundlauf');
+      const s = t.seals; t.attempts = { left: 3, nextAt: 0 }; t.startRun({ classId: 'mage' }); t.killSeals('elite'); t.die();
+      assert(t.seals === s + 1, 'Gegner der angefangenen Ebene: ' + (t.seals - s));
+      t.attempts = { left: 3, nextAt: 0 }; t.startRun({ classId: 'mage' });
+      assert(t.earned.run === 0 && t.earned.kills === 0, 'neuer Lauf übernimmt Siegel des vorigen: ' + JSON.stringify(t.earned));
+      for (let k = 0; k < 10; k++) t.killSeals('normal');
+      const s2 = t.seals; t.die();
+      assert(t.seals === s2 + 1 && t.earned.run === 1, 'zehn Gegner = 1 Siegel (Rundung): ' + (t.seals - s2));
+      return 'erster Lauf ' + one.all + ', jeder weitere ' + two.all;
+    });
+
+    await test('Beute (Daten): alle zehn Bosse und Mini-Bosse haben die Kategorie, zu der die eigene Beutetabelle gehört', () => {
+      for (const z of G.towerData.zones) {
+        assert(z.boss && G.enemies[z.boss.id].category === 'boss', z.id + ': Boss');
+        assert(z.mini && G.enemies[z.mini.id].category === 'miniboss', z.id + ': Mini-Boss');
+      }
+    });
+
     await test('Kurve: Tabelle 6b (±1 %), ohne Obergrenze, stetig (≤ 3 % je Ebene), G.balance nicht doppelt', () => {
       const { t } = make();
       const near = (a, b, tol) => Math.abs(a - b) / b <= (tol || 0.01);

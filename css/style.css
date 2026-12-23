@@ -1164,7 +1164,7 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 .tower-stat span { color: #8b949e; }
 .tower-attempts { display: inline-flex; align-items: center; gap: 6px; }
 .tower-dot { color: #56607a; font-size: 16px; } .tower-dot.on { color: #e6edf3; }
-.tower-side h2 { font-size: 14px; margin: 6px 0 0; }
+.tower-side h2 { font-size: 14px; margin: 6px 0 0; } .tower-side p { margin: 0; font-size: 13px; line-height: 1.35; }
 .tower-bests { list-style: none; margin: 0; padding: 0; font-size: 13px; }
 .tower-bests li { display: flex; justify-content: space-between; padding: 2px 0; } .tower-bests li.mine { color: #fff; font-weight: bold; }
 .tower-rules { font-size: 12px; }

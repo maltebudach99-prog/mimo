@@ -150,9 +150,11 @@
     // keepProtected (Standard): Legendär/MIMO vom Boden ins Inventar retten.
     // false nur beim Laden eines Spielstands – dann ist der geladene Stand maßgeblich
     // (am Boden liegende Legendär/MIMO wurden mitgespeichert).
-    clear(keepProtected = true) {
+    // takeEpic (Turm, nach dem Boss): auch epische Teile mitnehmen, solange der Beutel Platz hat – sonst wäre die Boss-Beute nach dem Übergang weg.
+    clear(keepProtected = true, takeEpic = false) {
       if (keepProtected) {
         for (const p of this.pool.active) {
+          if (takeEpic && p.type === 'item' && this.inventory && p.item.rarity === 'epic') this.inventory.add(p.item);
           if (p.type === 'item' && this.inventory && this._isProtected(p.item)) this.inventory.add(p.item, true);
           if (p.type === 'material' && this.onMaterial && this._isRareMaterial(p.material)) this.onMaterial(p.material, p.value);
         }

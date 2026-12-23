@@ -65,6 +65,7 @@
       this.unlockedTiers = 1;
       this.firstClears = {};
       this.seals = 0; // eigene Währung, getrennt von progression.glueglue
+      this.earned = { floor: 0, run: 0, kills: 0 }; // nur Laufzeit: Siegel der letzten Ebene / des Laufs, Siegel-Anteile der Gegner dieser Ebene
       this.cosmetics = { titles: {}, badges: {}, frames: {} };
       this.purchases = { day: null, counts: {} };
       this.stats = { runs: 0, deaths: 0, floorsCleared: 0, bossesBeaten: 0 };
@@ -337,6 +338,7 @@
       this.runId = id;
       this.runSeq = 1;
       this.stats.runs += 1;
+      this.earned = { floor: 0, run: 0, kills: 0 };
       if (this._persist()) return this.run;
       this.run = null;
       this.attempts = before.attempts;
@@ -368,6 +370,8 @@
       const run = this.run;
       const r = this.rules;
       if (!run || run.resting || floor !== run.floor + 1 || floor > r.floors) return null;
+      this.earned.floor = 0;
+      this._addSeals(this.floorSeals(floor, run.tier) + this._takeKills());
       run.floor = floor;
       this.stats.floorsCleared += 1;
       if (floor % r.floorsPerZone === 0) this.stats.bossesBeaten += 1;
@@ -438,12 +442,63 @@
       return true;
     }
 
+    // ---------- Turmsiegel und Beute (T5 Teil 1, Werte in G.towerData.loot) ----------
+
+    _addSeals(n) {
+      const k = Math.max(0, Math.round(n));
+      this.seals += k;
+      this.earned.floor += k;
+      this.earned.run += k;
+      return k;
+    }
+
+    // Siegel für das Schaffen der Ebene n (Boss-Ebene mit Boss-Anteil), × Siegel-Faktor der Stufe; Erst-Abschluss kommt in firstClear dazu
+    floorSeals(n, tier) {
+      const S = this.data.loot.seals;
+      const base = S.floor.base + S.floor.perFloor * n + (this.isBossFloor(n) ? S.boss.base + S.boss.perZone * this.zoneNumber(n) : 0);
+      return base * this.difficulty(tier || 1).seals;
+    }
+
+    // Gegner einer Ebene: Bruchteile sammeln, gutgeschrieben beim Schaffen der Ebene bzw. am Laufende (Diener und Boss zählen hier nicht)
+    killSeals(category) {
+      if (!this.run || this.run.resting) return;
+      const K = this.data.loot.seals.kill;
+      this.earned.kills += category === 'boss' ? 0 : category === 'elite' || category === 'miniboss' ? K[category] : K.normal;
+    }
+
+    _takeKills() {
+      const f = this.difficulty(this.run.tier).seals;
+      const k = Math.floor(this.earned.kills * f + 1e-6); // 1e-6: zehnmal 0,1 ist als Gleitkommazahl knapp unter 1
+      this.earned.kills = Math.max(0, this.earned.kills - k / f); // Rest zählt für die nächste Ebene weiter
+      return k;
+    }
+
+    // Erster Boss-Sieg im Bereich der Ebene n (je Spielstand einmal, über alle Stufen): Merker setzen, Siegel gutschreiben → Seltenheit des Teils oder null
+    firstClear(n) {
+      if (!this.isBossFloor(n)) return null;
+      const z = this.zoneOf(n), b = this.zoneNumber(n), F = this.data.loot.firstClear;
+      if (this.firstClears[z.id]) return null;
+      this.firstClears[z.id] = true;
+      this._addSeals(this.data.loot.seals.firstClear.perZone * b);
+      return b >= this.data.zones.length ? F.last : F.rarity;
+    }
+
+    // Eigene Beutetabelle für Boss/Mini-Boss der Ebene n, sonst null (normale Tabelle des Hauptspiels)
+    lootTable(category, n) {
+      const list = this.data.loot[category];
+      if (!Array.isArray(list)) return null;
+      const b = Math.min(this.data.zones.length, this.zoneNumber(n));
+      return list.find((t) => b >= t.zones[0] && b <= t.zones[1]) || null;
+    }
+
     // Lauf beenden: Bestwert (höchste geschaffte Ebene je Klasse und Stufe), offene ID des Geräts schließen
     _endRun(death) {
       const run = this.run;
+      if (this.earned.kills > 0) this._addSeals(this._takeKills()); // Gegner der angefangenen Ebene
       if (run.floor > 0) {
         const byClass = this.best[run.classId] || (this.best[run.classId] = {});
         const old = byClass[run.tier];
+        this._addSeals(this.data.loot.seals.best * Math.max(0, run.floor - (old ? old.floor : 0))); // neue Bestleistung
         if (!old || old.floor < run.floor) byClass[run.tier] = { floor: run.floor, at: this.now() };
       }
       if (death) this.stats.deaths += 1;

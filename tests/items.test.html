@@ -270,6 +270,22 @@
       assert(env2.inventory.count === 0, 'beim Laden übernommen');
     });
 
+    test('Turm nach dem Boss: epische Teile vom Boden kommen mit, solange Platz ist; normale nicht, ohne den Schalter wie bisher', () => {
+      const env = makeEnv();
+      for (const rarity of ['normal', 'epic', 'epic', 'legendary']) env.pickups.spawnItem(item({ rarity }), 3000, 3000, 0);
+      env.pickups.clear(true, true);
+      assert(env.inventory.items.map((i) => i.rarity).sort().join() === 'epic,epic,legendary', env.inventory.items.map((i) => i.rarity).join());
+      const full = makeEnv();
+      for (let k = 0; k < D.capacity; k++) full.inventory.add(item());
+      full.pickups.spawnItem(item({ rarity: 'epic' }), 3000, 3000, 0);
+      full.pickups.clear(true, true);
+      assert(full.inventory.count === D.capacity, 'voller Beutel');
+      const plain = makeEnv();
+      plain.pickups.spawnItem(item({ rarity: 'epic' }), 3000, 3000, 0);
+      plain.pickups.clear();
+      assert(plain.inventory.count === 0, 'Weltwechsel unverändert');
+    });
+
     // =================== Inventar ===================
 
     test('Ausrüsten, Ablegen, Ringe, Klassenbeschränkung', () => {

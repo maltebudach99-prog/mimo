@@ -1,8 +1,15 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 komplett, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T5 Teil 1, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T5 Teil 1 – 23.12.2026 früh (Commit „0.6 Etappe T5 Teil 1: Turmsiegel und eigene Boss-Beute“)
+- Werte in `G.towerData.loot` (Beutetabellen, Siegel-Quellen, Erstsieg), Logik in `tower.js` (`floorSeals`, `killSeals`, `firstClear`, `lootTable`). Speicherformat bleibt 21.
+- Epische Teile vom Boden kommen nach dem Boss in den Beutel (`pickups.clear(true, true)`), auch auf Ebene 100. Bereichs-IDs (`glut` … `risse`) nie ohne Migration umbenennen (`firstClears`).
+- Gerechnet: Voll-Lauf ≈ 3350 Siegel, erster voller Aufstieg ≈ 9350. **Vor T6 klären:** Gesamtangebot 25.000 (6f) passt nicht zu den Preisen in 6g (bis ≈ 54.500 + Kosmetik).
+- Leistung der neuen Arenen: Median 0,5–0,9 ms, ohne Vorher-Vergleich (alter Stand brach ab). **Merken:** Volltest = alle 26 Seiten, auch balance, classes, controls, mastery, quests, shop, title, umzug.
+- Erstsieg gibt vorerst ein allgemeines Legendär/MIMO-Teil. **Nächster Schritt:** T5 Teil 2 (Bereichs-Ausrüstung, Unikate, Titel). Turm-Menü: Entwurf in `Ausgaben/turm-menue-entwurf/`, Bau erst nach OK.
 
 ## 0.6 Etappe T4 Teil E1 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil E1: Vorgrath, der Chaosfürst“) – T4 komplett
 - **Vorgrath** (Ebene 100, rissplattform, vier Phasen): Skript `js/systems/bossVorgrath.js`, Werte `vor.*` + `defs.vorgrath` (sides, side, clone, bubble, rift), Diener `vorClone`.

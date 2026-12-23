@@ -214,6 +214,7 @@
         if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.borrowed ? 'tower' : e.def.category, summoned: e.summoned, affixed: e.affixCount > e.affixInnate, tower: towerPlace !== 'main' });
         summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
         talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
+        if (towerPlace === 'floor' && !e.noReward && !e.summoned && !e.def.prop) tower.killSeals(e.def.category); // Turmsiegel (T5)
       },
       onBossEnrage(e) {
         waveHud.showBanner(G.t('banner.bossEnraged', { name: e.def.name }), G.t('banner.bossEnragedSub'), '#ff5a3a');
@@ -748,6 +749,7 @@
   });
 
   // ----- Turm der 100 Prüfungen (0.6): Ebenen über das Wellensystem, Lauf-Regeln in tower.js -----
+  enemySystem.lootTableProvider = (category) => (towerPlace === 'floor' && waves.floor ? tower.lootTable(category, waves.floor) : null); // eigene Boss-Beute (T5)
   Object.assign(waves.callbacks, {
     onFloorStart(floor, plan) {
       const zoneName = plan.zone.name;
@@ -768,7 +770,15 @@
       talentFx.onWaveEnd();
       summons.healAll(G.summonData.allies.waveClearHeal);
       const oldBest = bestFloorOf(player.classId); // vor clearFloor (Ebene 100 setzt den Bestwert)
+      const zoneFirst = tower.run ? tower.firstClear(floor) : null; // vor clearFloor: Erstsieg-Siegel zählen zu dieser Ebene
+      const firstSeals = zoneFirst ? tower.earned.floor : 0;
+      if (zoneFirst) { // einmal je Bereich: garantiertes Teil und Siegel; vor clearFloor, damit Merker und Teil im selben gespeicherten Stand liegen
+        const item = itemGen.generate({ rarity: zoneFirst, ilvl: waves.scaling ? waves.scaling.itemLevel || 1 : 1, classId: player.classId });
+        pickups.spawnItem(item, player.x, player.y - 60, 0);
+      }
       const r = tower.clearFloor(floor);
+      const gained = tower.earned.floor + firstSeals;
+      if (gained > 0) combat.showText(player.x, player.y - player.radius - 42, zoneFirst ? G.t('tower.sealsFirst', { count: gained.toLocaleString('de-DE') }) : G.t('tower.sealsGain', { count: gained.toLocaleString('de-DE') }), 'crit');
       if (r === 'next') {
         waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('banner.waveDoneSub', { percent: Math.round(G.waveConfig.waveClearHeal * 100) }), '#5ee08a');
         if (applyTowerArena(floor + 1)) fitIntoRoom(); // eigener Raum je Ebene (T2) bzw. neuer Bereich
@@ -777,7 +787,9 @@
         waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('tower.restSoon'), '#ffd23f');
         towerRestIn = G.towerData.rules.floor.transitionSec;
       } else if (r === 'done') {
+        pickups.clear(true, true); // Ebene 100 hat keinen Übergang zum Aufsammeln: Boss-Beute direkt mitnehmen
         showTowerResult({ floor, reason: 'done', classId: player.classId, oldBest });
+        saveManager.save('tower');
       }
     },
     onFloorDefeat() {
@@ -1205,7 +1217,7 @@
   function enterRest() {
     towerRestIn = 0;
     if (towerPlace !== 'floor' || !tower.run) return;
-    pickups.clear(); // Beute vom Boden: Legendär/MIMO ins Inventar
+    pickups.clear(true, true); // Beute vom Boden ins Inventar: Legendär/MIMO immer, Episch solange Platz ist
     hazards.stop();
     player.revive();
     waves.idle();
@@ -1234,7 +1246,7 @@
     towerPlace = 'result';
     input.clear();
     const best = bestFloorOf(info.classId);
-    towerMenu.show('result', { floor: info.floor, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId });
+    towerMenu.show('result', { floor: info.floor, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run });
   }
 
   // Zurück ins Hauptspiel (aus Rast oder Ergebnis): Welle des Hauptspiels startet mit Countdown neu

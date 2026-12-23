@@ -1,7 +1,7 @@
 // Turm der 100 Prüfungen (0.6, docs/turm.md 6h): ein Fenster mit drei Ansichten – Übersicht (100 Ebenen, Bestwert, Versuche,
 // Lauf starten/fortsetzen), Rast (nach jedem Boss: gesichert, weiter oder zurück) und Ergebnis (Tod/Aufgeben/Turm geschafft).
 // Nur Anzeige und Knöpfe; die Regeln liegen in js/systems/tower.js, der Ablauf (Ebenen betreten, verlassen) in js/main.js.
-// Noch nicht gezeigt (gibt es erst ab T4–T6): Turmhändler, Turmsiegel, Boss-Porträts, Schwierigkeitsstufen.
+// Noch nicht gezeigt (gibt es erst mit dem neuen Turm-Menü bzw. T6): Turmhändler, Boss-Porträts, Schwierigkeitsstufen.
 // DOM nur bei Ereignissen (Öffnen, Knopf, 1×/s Restzeit bei offenem Fenster), nie im Game Loop.
 (function () {
   'use strict';
@@ -147,6 +147,16 @@
       return `<span class="tower-attempts"><span class="tower-label">${esc(G.t('tower.attempts', { left, max }))}</span> ${dots}</span>${wait}`;
     }
 
+    // Beute des nächsten Bosses: echte Chancen aus G.towerData.loot, Erstsieg-Teil nur, solange es noch aussteht (T5)
+    _lootHtml(zone) {
+      const t = this.tower, n = (zone + 1) * t.rules.floorsPerZone, T = t.lootTable('boss', n), z = t.data.zones[zone];
+      if (!T) return '';
+      const parts = ['epic', 'legendary', 'mimo'].filter((r) => T.rarityWeights[r] > 0).map((r) => `<li>${esc(G.itemData.rarities[r].name)}<strong>${T.rarityWeights[r]} %</strong></li>`).join('');
+      const vars = { count: (t.data.loot.seals.firstClear.perZone * (zone + 1)).toLocaleString('de-DE') };
+      const first = t.firstClears[z.id] ? '' : `<p class="muted">${esc(zone + 1 >= t.data.zones.length ? G.t('tower.lootFirstLast', vars) : G.t('tower.lootFirst', vars))}</p>`;
+      return `<h2>${esc(G.t('tower.lootTitle', { floor: n }))}</h2><ul class="tower-bests">${parts}</ul><p class="muted">${esc(G.t('tower.lootCount', { count: T.count }))}</p>${first}`;
+    }
+
     render() {
       const html = this.view === 'rest' ? this._renderRest() : this.view === 'result' ? this._renderResult() : this._renderOverview();
       this.root.innerHTML = `<div class="journal-panel tower-panel${this.view === 'overview' ? '' : ' compact'}">${html}</div>`;
@@ -234,6 +244,8 @@
               `<div class="tower-stat"><span>${esc(G.t('tower.bestLabel'))}</span><strong>${esc(best ? G.t('tower.floorShort', { floor: best }) : G.t('tower.none'))}</strong></div>` +
               `<div class="tower-stat"><span>${esc(G.t('tower.runLabel'))}</span><strong>${esc(status)}</strong></div>` +
               `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +
+              `<div class="tower-stat"><span>${esc(G.t('tower.seals'))}</span><strong>◈ ${t.seals.toLocaleString('de-DE')}</strong></div>` +
+              this._lootHtml(curZone) +
               (bests ? `<h2>${esc(G.t('tower.bestByClass'))}</h2><ul class="tower-bests">${bests}</ul>` : '') +
               `<p class="muted tower-rules">${esc(G.t('tower.rules'))}</p>` +
             `</aside>` +
@@ -274,6 +286,7 @@
         `<div class="journal-content tower-body tower-result">` +
           `<p class="tower-big">${esc(G.t('tower.resultFloor', { floor: r.floor }))}</p>` +
           `<p>${esc(G.t('tower.resultBest', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', floor: r.best }))}${newBest ? ` <strong class="tower-new">${esc(G.t('tower.newBest'))}</strong>` : ''}</p>` +
+          (r.seals > 0 ? `<p>◈ ${esc(G.t('tower.resultSeals', { count: r.seals.toLocaleString('de-DE'), total: this.tower.seals.toLocaleString('de-DE') }))}</p>` : '') +
           `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +
           `<p class="muted">${esc(G.t('tower.resultKeep'))}</p>` +
           `<div class="tower-actions"><button type="button" data-tower="to-main" data-focus>${esc(G.t('tower.toMain'))}</button></div>` +

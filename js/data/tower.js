@@ -21,6 +21,8 @@
 //              elites (seit T4 A3): eigene Eliten [ids] – ersetzt borrowed.elites; mini (seit T4 A3): eigener Mini-Boss { id, room (Raum-Id aus
 //              towerRooms, fester Raum der Mini-Boss-Ebene) } – ersetzt borrowed.miniboss
 // rules.elite  E4 (T4 A3): höchstens perType lebende Eliten je Typ und max insgesamt – weitere warten in der Schlange (waves)
+// loot (T5 Teil 1, docs/turm.md 6f): boss/miniboss = eigene Beutetabelle je Bereichsspanne (count Teile, rarityWeights in Prozent, wird im Turm-Menü
+//              angezeigt und nicht durch Welt-/Begleiter-Boni verändert); seals = Quellen der Turmsiegel; firstClear = Seltenheit des Erstsieg-Teils
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -162,6 +164,23 @@
         elites: ['shadowAssassin', 'voidPriest'], miniboss: 'cycloneWarden', boss: 'mimoGuardian', bossRole: 1.15, bossDamage: 1.3 } },
   ];
 
+  // Beute und Turmsiegel (T5 Teil 1). zones = [erster, letzter Bereich]
+  const loot = {
+    boss: [
+      { zones: [1, 3], count: 3, rarityWeights: { normal: 0, epic: 82, legendary: 18, mimo: 0 } },
+      { zones: [4, 6], count: 3, rarityWeights: { normal: 0, epic: 74, legendary: 24, mimo: 2 } },
+      { zones: [7, 9], count: 3, rarityWeights: { normal: 0, epic: 68, legendary: 29, mimo: 3 } },
+      { zones: [10, 10], count: 3, rarityWeights: { normal: 0, epic: 60, legendary: 35, mimo: 5 } },
+    ],
+    miniboss: [
+      { zones: [1, 3], count: 2, rarityWeights: { normal: 16, epic: 74, legendary: 10, mimo: 0 } },
+      { zones: [4, 10], count: 2, rarityWeights: { normal: 15, epic: 74, legendary: 10, mimo: 1 } },
+    ],
+    firstClear: { rarity: 'legendary', last: 'mimo' }, // einmal je Bereich und Spielstand; letzter Bereich = last
+    // Siegel: Ebene base + perFloor·n; Gegner/Elite/Mini-Boss je Stück; Boss base + perZone·b; Erst-Abschluss perZone·b; neue Bestleistung je Ebene
+    seals: { floor: { base: 4, perFloor: 0.16 }, kill: { normal: 0.1, elite: 1, miniboss: 10 }, boss: { base: 50, perZone: 20 }, firstClear: { perZone: 100 }, best: 5 },
+  };
+
   function deepFreeze(obj) {
     Object.freeze(obj);
     for (const key of Object.keys(obj)) {
@@ -173,5 +192,5 @@
     return obj;
   }
 
-  G.towerData = deepFreeze({ rules, curve, difficulties, zones });
+  G.towerData = deepFreeze({ rules, curve, difficulties, zones, loot });
 })();

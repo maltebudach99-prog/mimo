@@ -269,7 +269,7 @@ Steckbriefe/Skizzen: docs/turm-bosse-ideen.md, Ideen-Runde 2.
 
   | Bereich | Boss-Teil (3 Teile): Episch / Legendär / MIMO | Erstsieg |
   |---|---|---|
-  | 1–3 | 80 / 18 / 0 % | Bereichs-Legendär garantiert |
+  | 1–3 | 82 / 18 / 0 % (gebaut 23.12.2026; 80 / 18 ergab nur 98 %) | Bereichs-Legendär garantiert |
   | 4–6 | 74 / 24 / 2 % | wie oben |
   | 7–9 | 68 / 29 / 3 % | wie oben |
   | 10 | 60 / 35 / 5 % | MIMO-Unikat „Chaoskrone“ garantiert |
