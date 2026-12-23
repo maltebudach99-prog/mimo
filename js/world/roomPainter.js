@@ -3706,8 +3706,8 @@
         if (!m.becomes) continue;
         for (const kind of m.becomes) {
           const d = { id: m.id, kind, block: kinds[kind].block, shape: m.shape, x: m.x, y: m.y };
-          if (kind === 'rock' && m.shape === 'circle') { // Fels aus einer Kreisfläche: facettiertes Polygon (r × 0,75, z. B. 120 → 90)
-            const rr = rng(hashStr(m.id + ':rock')), pts2 = [];
+          if ((kind === 'rock' || kind === 'ice') && m.shape === 'circle') { // Fels/Eis aus einer Kreisfläche: facettiertes Polygon (r × 0,75, z. B. 120 → 90; Eiswuchs T4 B1)
+            const rr = rng(hashStr(m.id + ':' + kind)), pts2 = [];
             for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = m.r * 0.75 * (0.9 + rr() * 0.1); pts2.push([Math.cos(a) * q, Math.sin(a) * q]); }
             d.shape = 'poly'; d.pts2 = pts2; d.pts = pts2.flatMap((q) => q);
           } else if (m.shape === 'poly') { d.pts = m.pts; d.pts2 = m.pts2; } else if (m.shape === 'rect') { d.w = m.w; d.h = m.h; } else d.r = m.r;

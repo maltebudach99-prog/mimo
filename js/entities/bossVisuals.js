@@ -255,7 +255,7 @@
     ctx.strokeStyle = v.bone;
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.lineCap = 'butt';
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
     // Augen
     ctx.fillStyle = v.core;
     ctx.beginPath();
@@ -906,6 +906,371 @@
     }
   }
 
+  // ---------- T4 B1 (Vorgabe art-director: Ausgaben/turm-t4/b1/optik-vorgabe.md) ----------
+  // Boss-Rahmen der großen Bosse: Schatten + Fenster-Ring (wie Voltharr)
+  function bigFrame(ctx, e, x, y, r, rim) {
+    const bk = e.bk, z = bk ? bk.z : 0;
+    ctx.globalAlpha = 0.35 - 0.12 * z;
+    ctx.fillStyle = '#000000';
+    ctx.beginPath(); ctx.ellipse(x + 8 * z, y + 12 + 14 * z, r * 1.1, r * 0.55, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    if (bk && bk.winT > 0) {
+      ctx.beginPath(); ctx.arc(x, y, r * 1.4, -Math.PI / 2, -Math.PI / 2 + TAU * (bk.winT / Math.max(0.1, bk.winMax)));
+      ctx.strokeStyle = '#0a0c18'; ctx.lineWidth = 5.5; ctx.globalAlpha = 0.7; ctx.stroke();
+      ctx.strokeStyle = rim; ctx.lineWidth = 3; ctx.globalAlpha = 0.95; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Merduun (Nachbesserung Zwischenstand T4 B1, näher an Ausgaben/turm-t4/vorlage-merduun-chatgpt.webp): durchgehender Schlangenleib
+  // (eine dunkle Außenkontur, heller Rand, Rückenstreifen, Schuppen-Winkel, verjüngt zum Schwanz) entlang der Glieder bk.lx/ly (Weltlage),
+  // Oberkörper mit hellem Gesicht, Armen und großen Schwimmhaut-Händen; Haar = Schlangen mit Köpfen und Augen. +x = Blickrichtung.
+  // Phasen am Umriss: P1 Haar angelegt (9, kurz), P2 breit gefächert (11) + Schaumkamm auf dem Rücken, P3 13 größere Schlangen mit
+  // leuchtenden Augen + große Gischt am Leib. Gischt = zusammenhängender weißer Schaumkamm am Rücken und Tropfen, nie Kreis/Kegel/Streifen und nie Orange (keine Gefahr).
+  const MR = 64;
+  const MPTS = new Float32Array(2 * 40); // Leibpunkte (Bildlage), wiederverwendet
+  const HAIR = [ // je Phase: Strähnen, Fächer (rad zur Rückrichtung), Länge (× MR), Kopfgröße, Biegung
+    { n: 7, spread: 0.95, len: 0.95, head: 1.8, bend: 10 },
+    { n: 9, spread: 1.75, len: 1.3, head: 2.2, bend: 16 },
+    { n: 11, spread: 1.95, len: 1.5, head: 2.6, bend: 18 },
+  ];
+  // Schlangenkopf: ovaler Kopf in Richtung a, zwei Augen (glow = leuchtend, halo = Schein)
+  function snakeHead(ctx, x, y, a, s, v, glow, halo) {
+    const c = Math.cos(a), sn = Math.sin(a);
+    ctx.beginPath(); ctx.ellipse(x + c * 2 * s, y + sn * 2 * s, 5.5 * s, 3.6 * s, a, 0, TAU);
+    ctx.fillStyle = v.hair; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = v.dark; ctx.stroke();
+    const ex = x + c * 3.6 * s, ey = y + sn * 3.6 * s, px = -sn * 1.8 * s, py = c * 1.8 * s;
+    if (halo) { ctx.globalAlpha = 0.55; ctx.fillStyle = v.eyes; ctx.beginPath(); ctx.arc(ex, ey, 4.6 * s, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.beginPath(); ctx.moveTo(x + c * 7.2 * s - sn * 1.6 * s, y + sn * 7.2 * s + c * 1.6 * s); ctx.lineTo(x + c * 5.2 * s, y + sn * 5.2 * s); ctx.lineTo(x + c * 7.2 * s + sn * 1.6 * s, y + sn * 7.2 * s - c * 1.6 * s); ctx.lineWidth = 1.2; ctx.strokeStyle = v.dark; ctx.stroke(); // Maul
+    ctx.fillStyle = glow ? v.eyeGlow : v.dark;
+    ctx.beginPath(); ctx.arc(ex + px, ey + py, (glow ? 1.2 : 0.9) * s, 0, TAU); ctx.arc(ex - px, ey - py, (glow ? 1.2 : 0.9) * s, 0, TAU); ctx.fill();
+  }
+  function mw(j, n) { const q = 1 - j / n; return MR * (0.12 + 1.13 * Math.pow(q, 1.35)); } // Leibbreite: dick am Oberkörper, spitz zum Schwanz
+  // Schaumkamm: Knoten j des Leibs → CRN = Punkt + Normale zur Rückenseite (Richtung − 90°)
+  const CRN = new Float32Array(4);
+  function crestNode(j, n) {
+    const a0 = Math.max(0, j - 1), a1 = Math.min(n, j + 1);
+    const dx = MPTS[2 * a1] - MPTS[2 * a0], dy = MPTS[2 * a1 + 1] - MPTS[2 * a0 + 1], L = Math.hypot(dx, dy) || 1;
+    CRN[0] = MPTS[2 * j]; CRN[1] = MPTS[2 * j + 1]; CRN[2] = dy / L; CRN[3] = -dx / L;
+  }
+  function crestH(j, from, to, big, sc, t) { // Kammhöhe: zum Kopf hoch, zum Ende hin auslaufend, leicht wogend
+    const q = (j - from) / Math.max(1, to - from), h = (j * 37) % 7;
+    const env = Math.pow(Math.sin(Math.PI * (0.18 + 0.82 * q)), 0.7);
+    return sc * env * ((big ? 12 + 18 * (1 - q) : 8 + 11 * (1 - q)) * (0.85 + h * 0.05) + 2.5 * Math.sin(t * 4 + j * 1.3));
+  }
+  // ein Band: außen Schaumbögen zwischen den Knoten (keine Lücken), innen auf dem Leib aufliegend; closeIt = false → nur die Außenkante
+  function crestPath(ctx, from, to, sg, sc, big, n, t, closeIt) {
+    crestNode(from, n);
+    let half = mw(from, n) * 0.5, hh = crestH(from, from, to, big, sc, t);
+    let px = CRN[0], py = CRN[1], nx = CRN[2] * sg, ny = CRN[3] * sg;
+    if (closeIt) { ctx.moveTo(px + nx * half * 0.3, py + ny * half * 0.3); ctx.lineTo(px + nx * (half + hh), py + ny * (half + hh)); }
+    else ctx.moveTo(px + nx * (half + hh), py + ny * (half + hh));
+    for (let j = Math.min(to, from + 2); ; j = Math.min(to, j + 2)) { // ein Schaumbogen je zwei Glieder
+      crestNode(j, n);
+      const half2 = mw(j, n) * 0.5, h2 = crestH(j, from, to, big, sc, t), nx2 = CRN[2] * sg, ny2 = CRN[3] * sg;
+      const bump = (half + half2 + hh + h2) * 0.5 + (hh + h2) * 0.35 + 8 * sc;
+      const mx = (px + CRN[0]) * 0.5 + (nx + nx2) * 0.5 * bump, my = (py + CRN[1]) * 0.5 + (ny + ny2) * 0.5 * bump;
+      ctx.quadraticCurveTo(mx, my, CRN[0] + nx2 * (half2 + h2), CRN[1] + ny2 * (half2 + h2));
+      px = CRN[0]; py = CRN[1]; nx = nx2; ny = ny2; half = half2; hh = h2;
+      if (j >= to) break;
+    }
+    if (!closeIt) return;
+    for (let j = to; j >= from; j--) { crestNode(j, n); const hf = mw(j, n) * 0.3; ctx.lineTo(CRN[0] + CRN[2] * sg * hf, CRN[1] + CRN[3] * sg * hf); }
+    ctx.closePath();
+  }
+  function drawMerduun(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const phase = bk ? Math.min(2, bk.phase | 0) : 0;
+    const intro = bk && bk.mode === 'intro';
+    const lids = bk ? bk.lids : 0, gaze = bk ? bk.gaze : 0;
+    const calm = G.roomPainter && G.roomPainter.calm;
+    if (bk && bk.burrow) { // abgetaucht: nur Wellenring + dunkler Umriss unter Wasser (Ziel bleibt erkennbar)
+      ctx.globalAlpha = 0.35; ctx.fillStyle = v.dark;
+      ctx.beginPath(); ctx.ellipse(x, y, MR * 1.1, MR * 0.6, e.facing, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.8; ctx.strokeStyle = v.foam; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, MR * (0.9 + 0.15 * Math.sin(t * 6)), 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+      return;
+    }
+    bigFrame(ctx, e, x, y, MR, v.eyeGlow);
+    // ---- Leib: Punkte 0 = Rücken des Oberkörpers, 1..n = Glieder (Weltlage → Bildlage)
+    const has = !!(bk && bk.lx);
+    const n = Math.min(39, has ? bk.lx.length : 12);
+    const fc = Math.cos(e.facing), fs = Math.sin(e.facing);
+    MPTS[0] = x - fc * 0.3 * MR; MPTS[1] = y - fs * 0.3 * MR;
+    for (let i = 0; i < n; i++) {
+      if (has) { MPTS[2 * i + 2] = bk.lx[i] - e.x + x; MPTS[2 * i + 3] = bk.ly[i] - e.y + y; }
+      else { const q = (i + 1) * 40; MPTS[2 * i + 2] = x - fc * q - fs * Math.sin(i * 0.7) * 26; MPTS[2 * i + 3] = y - fs * q + fc * Math.sin(i * 0.7) * 26; }
+    }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // drei Lagen je Abschnitt (dunkle Außenkontur, heller Rand, Körper) → eine durchgehende Form, Breite nimmt zum Schwanz ab
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.strokeStyle = layer === 0 ? v.dark : layer === 1 ? v.rim : v.body;
+      for (let j = 0; j < n; j++) {
+        const w = mw(j, n);
+        ctx.lineWidth = layer === 0 ? w + 10 : layer === 1 ? w + 5 : w - 2;
+        ctx.beginPath(); ctx.moveTo(MPTS[2 * j], MPTS[2 * j + 1]); ctx.lineTo(MPTS[2 * j + 2], MPTS[2 * j + 3]); ctx.stroke();
+      }
+    }
+    // Rückenstreifen + Schuppen-Winkel (zeigen zum Schwanz)
+    ctx.strokeStyle = v.belly; ctx.globalAlpha = 0.9;
+    for (let j = 0; j < n; j++) {
+      ctx.lineWidth = mw(j, n) * 0.22;
+      ctx.beginPath(); ctx.moveTo(MPTS[2 * j], MPTS[2 * j + 1]); ctx.lineTo(MPTS[2 * j + 2], MPTS[2 * j + 3]); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.6; ctx.strokeStyle = v.scale || v.rim; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let j = 0; j < n; j++) {
+      const ax = MPTS[2 * j], ay = MPTS[2 * j + 1], bx = MPTS[2 * j + 2], by = MPTS[2 * j + 3];
+      const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, w = mw(j, n) * 0.42;
+      for (let h = 0; h < 2; h++) {
+        const mx = ax + dx * (0.25 + 0.5 * h), my = ay + dy * (0.25 + 0.5 * h);
+        const sa = Math.atan2(uy, ux), cx = mx - ux * w * 0.7, cy = my - uy * w * 0.7;
+        ctx.moveTo(cx + Math.cos(sa - 1.05) * w, cy + Math.sin(sa - 1.05) * w); ctx.arc(cx, cy, w, sa - 1.05, sa + 1.05);
+      }
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    { // Schwanzflosse
+      const lx = MPTS[2 * n], ly = MPTS[2 * n + 1], px = MPTS[2 * n - 2], py = MPTS[2 * n - 1];
+      const a = Math.atan2(ly - py, lx - px), c = Math.cos(a), s = Math.sin(a);
+      ctx.beginPath(); ctx.moveTo(lx - c * 6, ly - s * 6);
+      ctx.lineTo(lx + c * 34 - s * 24, ly + s * 34 + c * 24); ctx.lineTo(lx + c * 20, ly + s * 20); ctx.lineTo(lx + c * 34 + s * 24, ly + s * 34 - c * 24);
+      ctx.closePath(); ctx.fillStyle = v.fin; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    }
+    // Gischt: zusammenhängender Schaumkamm, der am Rücken aufliegt (eine Seite; P2 vordere Hälfte, P3 höher und länger + schmaler Gegenkamm) + Tropfen
+    if (phase >= 1 && !calm) {
+      const big = phase >= 2, upto = Math.max(2, Math.min(n, Math.ceil(n * (big ? 0.8 : 0.55))));
+      for (let side = 0; side < (big ? 2 : 1); side++) {
+        const sg = side ? -1 : 1, sc = side ? 0.45 : 1;
+        const from = side ? Math.floor(upto * 0.3) : 0, to = side ? Math.max(from + 2, Math.ceil(upto * 0.75)) : upto;
+        ctx.globalAlpha = 0.92; ctx.fillStyle = v.foam;
+        ctx.beginPath(); crestPath(ctx, from, to, sg, sc, big, n, t, true); ctx.fill();
+        ctx.globalAlpha = 0.7; ctx.strokeStyle = v.fin; ctx.lineWidth = 2; // Außenkante, damit der Kamm sich vom Boden abhebt
+        ctx.beginPath(); crestPath(ctx, from, to, sg, sc, big, n, t, false); ctx.stroke();
+      }
+      ctx.fillStyle = v.foam;
+      ctx.globalAlpha = 0.85; ctx.beginPath(); // Tropfen über dem Kamm
+      const drops = big ? 12 : 6;
+      for (let k = 0; k < drops; k++) {
+        const j = 1 + ((k * 5) % Math.max(1, upto - 1)), q = (t * 0.9 + k * 0.17) % 1;
+        const bx = MPTS[2 * j], by = MPTS[2 * j + 1], ax = MPTS[2 * j - 2], ay = MPTS[2 * j - 1];
+        const a = Math.atan2(by - ay, bx - ax) - Math.PI / 2 + ((k * 0.7) % 1.2) - 0.6, d = mw(j, n) * 0.5 + (big ? 30 : 20) + q * 26;
+        const dx = bx + Math.cos(a) * d, dy = by + Math.sin(a) * d, r = (big ? 3.4 : 2.4) * (1 - q * 0.5);
+        ctx.moveTo(dx + r, dy); ctx.arc(dx, dy, r, 0, TAU);
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.lineCap = 'butt';
+    // ---- Oberkörper, Arme, Haar, Kopf (gedreht: +x = Blickrichtung)
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(e.facing);
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ellipse(ctx, -0.1 * MR, 0, 0.5 * MR, 0.66 * MR);
+    ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.lineWidth = intro ? 5 : 4; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill();
+    ctx.beginPath(); ellipse(ctx, 0.05 * MR, 0, 0.22 * MR, 0.3 * MR); ctx.fillStyle = v.belly; ctx.fill(); // Brustschuppen
+    // Arme (helle Haut) nach vorn, große Schwimmhaut-Hände mit vier Fingern
+    for (let side = -1; side <= 1; side += 2) {
+      ctx.beginPath(); ctx.moveTo(0.05 * MR, 0.45 * MR * side); ctx.quadraticCurveTo(0.4 * MR, 0.7 * MR * side, 0.78 * MR, 0.6 * MR * side);
+      ctx.lineWidth = 11; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.lineWidth = 6; ctx.strokeStyle = v.arm || v.face; ctx.stroke();
+      const hx = 0.78 * MR, hy = 0.6 * MR * side;
+      ctx.beginPath(); ctx.moveTo(hx, hy);
+      for (let f = 0; f < 4; f++) { const a = (-0.55 + f * 0.37) * side + (side > 0 ? 0.25 : -0.25), L = 0.42 * MR; ctx.lineTo(hx + Math.cos(a) * L, hy + Math.sin(a) * L); ctx.lineTo(hx + Math.cos(a + 0.18 * side) * L * 0.62, hy + Math.sin(a + 0.18 * side) * L * 0.62); }
+      ctx.closePath();
+      ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.fin; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = v.hairTip; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // Haar: Schlangen vom Kopf nach hinten/außen
+    const H = HAIR[phase], hx0 = 0.32 * MR;
+    const glow = phase >= 1 || lids > 0, halo = phase >= 2;
+    for (let i = 0; i < H.n; i++) {
+      const q = H.n > 1 ? i / (H.n - 1) - 0.5 : 0;
+      const a = Math.PI + q * 2 * H.spread + (calm ? 0 : Math.sin(t * 2 + i) * 0.07);
+      const L = H.len * MR * (i % 2 ? 0.86 : 1);
+      const c = Math.cos(a), s = Math.sin(a), bend = (i % 2 ? H.bend : -H.bend) + (calm ? 0 : 5 * Math.sin(t * 3 + i));
+      const sx = hx0 + c * 0.2 * MR, sy = s * 0.2 * MR;
+      const mx = hx0 + c * L * 0.55 - s * bend, my = s * L * 0.55 + c * bend, ex = hx0 + c * L + s * bend * 0.7, ey = s * L - c * bend * 0.7;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.lineWidth = 14; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.lineWidth = 9; ctx.strokeStyle = v.hair; ctx.stroke();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = v.hairTip; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+      snakeHead(ctx, ex, ey, Math.atan2(ey - my, ex - mx), H.head, v, glow, halo);
+    }
+    if (phase >= 2) { // P3: Schulter-Schlangen (Zwillingsblick), Doppelring wenn sie blicken
+      for (let side = -1; side <= 1; side += 2) {
+        const sx = 0.15 * MR, sy = 1.0 * MR * side;
+        ctx.beginPath(); ctx.moveTo(-0.1 * MR, 0.45 * MR * side); ctx.quadraticCurveTo(-0.15 * MR, 0.85 * MR * side, sx, sy);
+        ctx.lineWidth = 10; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = v.hair; ctx.stroke();
+        snakeHead(ctx, sx, sy, side * 0.6, 2.3, v, true, true);
+        if (bk && bk.twin && gaze > 0) { ctx.strokeStyle = v.eyeGlow; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, sy, 12, 0, TAU); ctx.stroke(); }
+      }
+    }
+    // Kopf: helles Gesicht (Keil), Nasenrücken, Augen mit Lidern
+    ctx.beginPath();
+    ctx.moveTo(0.08 * MR, -0.3 * MR); ctx.lineTo(0.55 * MR, -0.22 * MR); ctx.lineTo(0.88 * MR, 0); ctx.lineTo(0.55 * MR, 0.22 * MR); ctx.lineTo(0.08 * MR, 0.3 * MR);
+    ctx.quadraticCurveTo(-0.1 * MR, 0, 0.08 * MR, -0.3 * MR); ctx.closePath();
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.face; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0.3 * MR, 0); ctx.lineTo(0.82 * MR, 0); ctx.lineWidth = 1.5; ctx.strokeStyle = v.dark; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+    const er = 4.5 + 3 * lids, open = Math.max(lids, gaze, phase >= 1 ? 0.5 : 0.25);
+    for (let side = -1; side <= 1; side += 2) {
+      const ex = 0.52 * MR, ey = 0.12 * MR * side;
+      ctx.fillStyle = v.dark; ctx.beginPath(); ctx.ellipse(ex, ey, er + 1.5, er * open + 1.5, side * 0.25, 0, TAU); ctx.fill();
+      ctx.fillStyle = lids > 0 || gaze > 0 ? v.eyeGlow : v.eyes;
+      ctx.beginPath(); ctx.ellipse(ex, ey, er, er * open, side * 0.25, 0, TAU); ctx.fill();
+      if (gaze > 0) { ctx.strokeStyle = v.eyeGlow; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(ex, ey, er + 4, 0, TAU); ctx.stroke(); }
+    }
+    miniFlash(ctx, e, 0.5 * MR, 0.72 * MR, v.foam);
+    ctx.restore();
+    if (bk && bk.T && bk.T.strandT > 0 && !calm) { // gestrandet: Tropfen
+      ctx.fillStyle = v.foam; ctx.globalAlpha = 0.8; ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const q = (t * 1.5 + i * 0.25) % 1, a = i * 1.6; const px = x + Math.cos(a) * MR * 0.7, py = y + Math.sin(a) * MR * 0.5 + q * 18; ctx.moveTo(px + 2.5, py); ctx.arc(px, py, 2.5, 0, TAU); }
+      ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+
+  // Isvaldra: schlanke Gestalt mit gefrorener Schleppe (hinten), Zapfenkrone als Stern, Eislanze rechts, Brustkristall.
+  // P2 Fächer aus 7 Eisplatten hinter dem Rücken; P3 Thron-Halbkreis (dunkler als die Eisblöcke) zur Thronseite.
+  const IR = 56;
+  function drawIsvaldra(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const phase = bk ? bk.phase : 0;
+    const intro = bk && bk.mode === 'intro';
+    const glow = bk ? bk.glow : 0;
+    const calm = G.roomPainter && G.roomPainter.calm;
+    if (bk && bk.air) ctx.globalAlpha = 0.45; // Teleport: verblasst
+    if (phase >= 2 && bk && bk.throne) { // Thron-Halbkreis (Zacken) zur Thronseite
+      const a0 = Math.atan2(bk.throne.y - y, bk.throne.x - x);
+      ctx.beginPath();
+      for (let i = 0; i <= 9; i++) {
+        const a = a0 - Math.PI / 2 + (i / 9) * Math.PI, rr = i % 2 ? 130 : 104;
+        if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.arc(x, y, 70, a0 + Math.PI / 2, a0 - Math.PI / 2, true);
+      ctx.closePath();
+      ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.throne; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = v.throneEdge; ctx.stroke();
+    }
+    bigFrame(ctx, e, x, y, IR, v.crownCore);
+    if (bk && bk.air) ctx.globalAlpha = 0.45;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(e.facing);
+    ctx.lineJoin = 'round';
+    // Schleppe (≈ 170 px) nach hinten, gezackter Eissaum, leicht wehend
+    const sw = calm ? 0 : Math.sin(t * 1.6) * 8;
+    const A = bk && bk.air ? 0.45 : 1;
+    if (phase >= 2) { // P3 größer (nur Zeichnung, Trefferfläche bleibt) + Reifrisse im Boden rundum (dünne Eislinien, nie Fläche/Orange)
+      ctx.scale(1.14, 1.14);
+      ctx.globalAlpha = 0.9 * A; ctx.strokeStyle = v.crack || v.rim; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * TAU + 0.2, L = (1.7 + 0.5 * ((i * 7) % 3) / 2) * IR, c = Math.cos(a), s = Math.sin(a);
+        ctx.moveTo(c * 0.7 * IR, s * 0.7 * IR);
+        ctx.lineTo(c * L * 0.62 - s * 9, s * L * 0.62 + c * 9); ctx.lineTo(c * L * 0.8 + s * 7, s * L * 0.8 - c * 7); ctx.lineTo(c * L, s * L);
+        ctx.moveTo(c * L * 0.8 + s * 7, s * L * 0.8 - c * 7); ctx.lineTo(Math.cos(a + 0.22) * L * 0.95, Math.sin(a + 0.22) * L * 0.95); // Abzweig
+      }
+      ctx.stroke(); ctx.globalAlpha = A;
+      // hohe Eiszacken hinter ihr (Prismen mit heller Facette), mittlere am höchsten
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI + (i / 6 - 0.5) * 2.3, c = Math.cos(a), s = Math.sin(a);
+        const L = (i === 3 ? 4.0 : i === 2 || i === 4 ? 2.85 : i === 1 || i === 5 ? 2.35 : 1.85) * IR, wd = (i === 3 ? 0.58 : 0.32) * IR, b0 = 0.4 * IR;
+        ctx.beginPath();
+        ctx.moveTo(c * b0 - s * wd, s * b0 + c * wd); ctx.lineTo(c * L * 0.78 - s * wd, s * L * 0.78 + c * wd); ctx.lineTo(c * L, s * L);
+        ctx.lineTo(c * L * 0.78 + s * wd, s * L * 0.78 - c * wd); ctx.lineTo(c * b0 + s * wd, s * b0 - c * wd); ctx.closePath();
+        ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+        ctx.fillStyle = v.prism || v.crystal; ctx.fill();
+        ctx.beginPath(); // helle Facette (eine Hälfte)
+        ctx.moveTo(c * b0, s * b0); ctx.lineTo(c * L * 0.78 - s * wd, s * L * 0.78 + c * wd); ctx.lineTo(c * L, s * L); ctx.closePath();
+        ctx.fillStyle = v.crownCore; ctx.globalAlpha = 0.45 * A; ctx.fill(); ctx.globalAlpha = A;
+        ctx.beginPath(); ctx.moveTo(c * b0 - s * wd, s * b0 + c * wd); ctx.lineTo(c * L * 0.78 - s * wd, s * L * 0.78 + c * wd); ctx.lineTo(c * L, s * L); ctx.lineTo(c * L * 0.78 + s * wd, s * L * 0.78 - c * wd); ctx.lineTo(c * b0 + s * wd, s * b0 - c * wd); ctx.closePath();
+        ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+      }
+    }
+    if (phase < 2) { // Schleppe (in P3 sitzt sie am Thron: statt der Schleppe die hohen Eiszacken)
+    ctx.beginPath();
+    ctx.moveTo(-0.3 * IR, -0.42 * IR);
+    ctx.quadraticCurveTo(-1.6 * IR, -0.95 * IR + sw, -2.9 * IR, -0.55 * IR + sw);
+    for (let i = 0; i <= 6; i++) { const q = i / 6, yy = (-0.55 + 1.1 * q) * IR + sw; ctx.lineTo((i % 2 ? -2.6 : -3.05) * IR, yy); } // Zacken am Saum
+    ctx.quadraticCurveTo(-1.6 * IR, 0.95 * IR + sw, -0.3 * IR, 0.42 * IR);
+    ctx.closePath();
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.robe; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.globalAlpha = 0.5 * A; ctx.lineWidth = 1.2; ctx.strokeStyle = v.rim; // Reiflinien (Falten)
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const yy = (i - 2) * 0.17 * IR; ctx.moveTo(-0.5 * IR, yy); ctx.quadraticCurveTo(-1.6 * IR, yy * 1.9 + sw * 0.5, -2.6 * IR, yy * 2.4 + sw); }
+    ctx.stroke();
+    }
+    ctx.globalAlpha = A;
+    if (phase >= 1) { // P2: Fächer aus 7 Eisplatten hinter dem Rücken (Kristallkranz)
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI + (i / 6 - 0.5) * 2.6, c = Math.cos(a), s = Math.sin(a), L = (i === 3 ? 2.0 : i % 2 ? 1.55 : 1.8) * IR, wd = 0.2 * IR;
+        ctx.beginPath();
+        ctx.moveTo(c * 0.25 * IR - s * wd, s * 0.25 * IR + c * wd); ctx.lineTo(c * L * 0.8 - s * wd * 0.8, s * L * 0.8 + c * wd * 0.8); ctx.lineTo(c * L, s * L);
+        ctx.lineTo(c * L * 0.8 + s * wd * 0.8, s * L * 0.8 - c * wd * 0.8); ctx.lineTo(c * 0.25 * IR + s * wd, s * 0.25 * IR - c * wd);
+        ctx.closePath();
+        ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke();
+        ctx.fillStyle = i % 2 ? v.fan2 || v.fan : v.fan; ctx.fill(); // je zweite Platte heller (Fächer liest sich nicht als eine Fläche)
+        ctx.lineWidth = 1.8; ctx.strokeStyle = v.rim; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(c * 0.25 * IR, s * 0.25 * IR); ctx.lineTo(c * L * 0.8 - s * wd * 0.8, s * L * 0.8 + c * wd * 0.8); ctx.lineTo(c * L, s * L); ctx.closePath(); // helle Facette (kristallig)
+        ctx.fillStyle = v.crownCore; ctx.globalAlpha = 0.3 * A; ctx.fill(); ctx.globalAlpha = A;
+        ctx.beginPath(); ctx.moveTo(c * 0.35 * IR, s * 0.35 * IR); ctx.lineTo(c * L * 0.9, s * L * 0.9); ctx.lineWidth = 1; ctx.strokeStyle = v.crownCore; ctx.globalAlpha = 0.5 * A; ctx.stroke(); ctx.globalAlpha = A; // Mittelgrat
+      }
+    }
+    // Leib: schlanke Raute längs der Blickrichtung
+    ctx.beginPath(); ctx.moveTo(0.55 * IR, 0); ctx.quadraticCurveTo(0.2 * IR, -0.5 * IR, -0.6 * IR, -0.34 * IR); ctx.lineTo(-0.75 * IR, 0); ctx.lineTo(-0.6 * IR, 0.34 * IR); ctx.quadraticCurveTo(0.2 * IR, 0.5 * IR, 0.55 * IR, 0); ctx.closePath();
+    ctx.globalAlpha = 0.25 * A; ctx.lineWidth = 10; ctx.strokeStyle = v.rim; ctx.stroke(); ctx.globalAlpha = A;
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill();
+    ctx.lineWidth = intro ? 3.5 : 2.2; ctx.strokeStyle = v.rim; ctx.stroke();
+    // Arme mit Krallen nach vorn; rechte Hand hält die Eislanze schräg nach vorn
+    for (let side = -1; side <= 1; side += 2) {
+      ctx.beginPath(); ctx.moveTo(0.05 * IR, 0.36 * IR * side); ctx.quadraticCurveTo(0.45 * IR, 0.62 * IR * side, 0.78 * IR, 0.5 * IR * side);
+      ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(0.78 * IR, 0.5 * IR * side); ctx.lineTo(0.95 * IR, (0.5 + 0.09 * k) * IR * side); } ctx.lineWidth = 1.6; ctx.stroke();
+    }
+    const lg = 0.6 + 0.4 * glow;
+    ctx.beginPath(); ctx.moveTo(-0.5 * IR, 0.72 * IR); ctx.lineTo(1.9 * IR, 0.3 * IR); // Schaft
+    ctx.lineWidth = 10; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.lineWidth = 5.5; ctx.strokeStyle = v.lance; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1.8 * IR, 0.17 * IR); ctx.lineTo(2.45 * IR, 0.22 * IR); ctx.lineTo(1.86 * IR, 0.44 * IR); ctx.closePath(); // Spitze (Kristall)
+    ctx.fillStyle = v.lance; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    if (glow > 0) { ctx.globalAlpha = 0.5 * lg * A; ctx.fillStyle = v.crown; ctx.beginPath(); ctx.arc(2.3 * IR, 0.22 * IR, 6 + 8 * glow, 0, TAU); ctx.fill(); ctx.globalAlpha = A; }
+    // Brustkristall (Raute, pulsiert ruhig)
+    const pk = calm ? 0.8 : 0.7 + 0.3 * Math.sin(t * 2);
+    ctx.beginPath(); ctx.moveTo(-0.22 * IR, 0); ctx.lineTo(-0.02 * IR, -0.14 * IR); ctx.lineTo(0.18 * IR, 0); ctx.lineTo(-0.02 * IR, 0.14 * IR); ctx.closePath();
+    ctx.fillStyle = v.crystal; ctx.globalAlpha = pk * A; ctx.fill(); ctx.globalAlpha = A;
+    ctx.lineWidth = 1.2; ctx.strokeStyle = v.dark; ctx.stroke();
+    // Kristallkrone als Stern: 9 Kristallspitzen rundum (vorn die längste, hinten kurz), Kopf als dunkle Mitte mit hellem Kern
+    const hx = 0.42 * IR;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU, fw = Math.cos(a), L = (0.36 + 0.24 * Math.max(0, fw) + (i % 2 ? 0 : 0.06)) * IR, b = 0.16 * IR;
+      if (i === 0) ctx.moveTo(hx + Math.cos(a) * L, Math.sin(a) * L); else ctx.lineTo(hx + Math.cos(a) * L, Math.sin(a) * L);
+      ctx.lineTo(hx + Math.cos(a + TAU / 18) * b, Math.sin(a + TAU / 18) * b);
+    }
+    ctx.closePath();
+    ctx.lineWidth = 4.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.crown; ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = v.crownCore; ctx.stroke(); // Facettenkante
+    ctx.beginPath(); ctx.arc(hx, 0, 0.12 * IR, 0, TAU);
+    ctx.fillStyle = v.robe; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.crownCore; ctx.beginPath(); ctx.arc(hx, 0, 0.05 * IR, 0, TAU); ctx.fill(); // Kronenkern
+    ctx.fillStyle = v.face; // Augen (Blickrichtung, hell auf dunklem Kopf)
+    ctx.beginPath(); ctx.arc(hx + 0.08 * IR, -0.06 * IR, 1.8, 0, TAU); ctx.arc(hx + 0.08 * IR, 0.06 * IR, 1.8, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    miniFlash(ctx, e, 0.55 * IR, 0.45 * IR, v.crown);
+    ctx.restore();
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -920,13 +1285,14 @@
     };
   }
 
-  const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn };
+  const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
       if (f) f(ctx, e, x, y);
     },
     shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR),
-      skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR) },
+      skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR),
+      merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR) },
   });
 })();

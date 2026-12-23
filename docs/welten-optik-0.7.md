@@ -81,3 +81,55 @@ Orange (Roadmap 0.7) passend dazu.
 3. Je Welt: art-director (Kontaktbogen, Regeln 2–3), tester (`-Only worlds,polish`), Leistungstest ≤ 12 ms.
 4. Der Turm (0.6) bekommt eigene Innenräume – diese Steckbriefe gelten nur für die 7 Welten, Überschneidungen (z. B. Glut, Frost)
    bewusst unterschiedlich halten (Turm = Innenraum/Architektur, Welten = Landschaft).
+
+## Bild-Vorlagen (Nutzer/ChatGPT, ab 22.12.2026) – nur Vorlage, KI-Bilder nie ins Spiel oder Repository
+### Vulkanische Hölle: `Ausgaben/0.7-welten/vorlage-vulkan-chatgpt.webp`
+- **Übernehmen:** Boden aus großen dunklen Basaltplatten mit wenigen gelblich glimmenden Fugen, ruhige Kampfmitte, Rand aus schwarzem Fels,
+  Lavaflüssen, kleinem Krater und Rauch. Warnkreis und Figur sind sofort zu sehen.
+- **Anpassen:**
+  - Lava am Rand ist zu hell und zu orange → gedämpfter, dunkelrot bis gelblich (Stilblatt 11.1); Flammen an den Felsspitzen weglassen,
+    sie sehen wie Gegner/Geschosse aus.
+  - Felsen strenger von oben (im Bild leicht schräg). Figur nur Größenvergleich, im Spiel die Draufsicht aus `figuren-optik-0.7.md` und kleiner.
+  - Das Spielfeld ist größer als der Bildschirm: der prächtige Rand ist nur am Feldrand zu sehen. Im Feld braucht es ruhige, flache Abwechslung
+    (Plattengrößen, erstarrte Lava, Aschefelder, einzelne Fugen-Gruppen), damit es unterwegs nicht leer wirkt.
+
+### MIMO-Dimension: `Ausgaben/0.7-welten/vorlage-mimo-dimension-chatgpt.webp`
+- **Übernehmen:** fast schwarzvioletter Plattenboden, Glasplatten mit Sternen, feine Goldlinien, blasse Runenkreise als flache Abwechslung;
+  am Rand Abbruch ins All mit Portal, Steininseln, Kristallen, goldenen Ringkörpern und Energieströmen. Mitte ruhig, Warnung klar.
+- **Anpassen:**
+  - Runenkreise im Boden dürfen nicht wie eine Warnung oder der Zeichenkreis der Geistfüchsin wirken → blass, ohne Füllung, ohne Pulsieren, kleiner Kontrast.
+  - Goldlinien kühler/blasser als legendäre Beute, damit Drops auffallen. Sterne in den Glasplatten nicht wie aufhebbare Dinge zeichnen.
+  - Violett dominiert → klar vom Schattenreich trennen: hier Cyan, Magenta, Gold und Sterne, dort Nebel und Ruinen. Regenbogen (50–320°) sparsam
+    am Rand, damit die Welt zum Namen MIMO passt.
+  - Bögen, Säulen und Portal strenger von oben.
+
+### Verzauberter Wald: `Ausgaben/0.7-welten/vorlage-wald-chatgpt.webp`
+- **Übernehmen:** sattes, ruhiges Dunkelgrün mit Moosflecken, Pfaden, Trittsteinen und Lichtflecken; am Rand Baumkronen, Wurzeln, Moosfelsen,
+  Bach, Teich mit Seerosen, türkise Leuchtpilze, weiße/violette/hellblaue Blumen, Augen im Dickicht.
+- **Anpassen:**
+  - Bäume und Wasserfall sind von schräg vorn gezeichnet → Baumkronen als runde Dächer von oben, Wasserfall als flache Stufe im Bach.
+  - Gelbe Lichtflecken und Glühwürmchen matter, sonst wirken sie wie Glüglü-Münzen oder Beute am Boden.
+  - Leuchtendes Baumloch gelblich statt orange. Augen im Dickicht blinzeln selten und bleiben außerhalb des Felds (keine Gegner-Verwechslung).
+  - Grüne Gegner (Schleim, Goblin) müssen sich vom Boden abheben → dunkle Kontur prüfen. Helligkeitskurve (Wald ≈ 28 %) einhalten.
+- **Fassung 2 (ruhiger): `Ausgaben/0.7-welten/vorlage-wald-2-ruhig-chatgpt.webp`** → Maßstab für die Kampffläche (Ruhe, Helligkeit) und den Bach
+  ohne Wasserfall. Pfade, Trittsteine und Moosflecken aus Fassung 1 kommen matt und verstreut dazu, sonst wirkt das große Feld leer.
+  Empfehlung Berater: beide Fassungen zusammen verwenden.
+
+### Eisreich: `Ausgaben/0.7-welten/vorlage-eisreich-chatgpt.webp`
+- **Übernehmen:** helles Blaugrau statt Reinweiß, Schneewehen, kleine Eisplatten, gefrorene Seen mit Rissen; Rand mit Burgresten, Banner,
+  verschneiten Tannen, Eiskristallen, Polarlicht.
+- **Anpassen:** Warnungen auf hellem Boden mit dunkler Kontur (im Bild am schwächsten von allen Welten) · Tannen, Bögen, Treppe von oben ·
+  Polarlicht als Schimmer über dem Boden/Rand statt Himmel · Eisgegner und eingefrorene Gegner vom Boden abheben · Seen sind nur Boden, bremsen nicht.
+
+### Schattenreich: `Ausgaben/0.7-welten/vorlage-schattenreich-chatgpt.webp`
+- **Übernehmen:** fast schwarzer Boden mit zerbrochenen Platten, Nebel am Rand, tote Bäume, Ruinen, Grabsteine mit Runen, violettes Portal,
+  Lichtschein um die Figur. Klar anders als die MIMO-Dimension (kein Gold, keine Sterne).
+- **Anpassen:** Runenkreise noch blasser oder zerbrochen, damit sie keiner für einen Angriff hält (Leerenpriester!) · christliche Kreuze durch schlichte
+  Grabsteine ersetzen · dunkle Gegner und Nekromant brauchen hellen Rand · Nebel nie über Warnungen.
+
+### Kristallhöhlen: `Ausgaben/0.7-welten/vorlage-kristallhoehlen-chatgpt.webp`
+- **Übernehmen:** blaugrauer Höhlenboden mit türkisen Adern, Pfützen mit Spiegelung, Kristalle in Cyan und Rosa als einzige Lichtquellen.
+- **Anpassen:** kleine Kristalle in Pfützen und im Feld weglassen oder matt (sehen wie Beute/Materialien aus) · Tropfsteine und Wasserfälle von oben ·
+  Rosa Richtung Violett-Magenta, nie rötlich · Leuchten der Adern gedämpft.
+
+**Stand 23.12.2026:** Vorlagen für 6 Welten vollständig; Sturmgipfel bleibt Maßstab und wird nur verfeinert.

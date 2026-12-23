@@ -230,6 +230,17 @@
     'boss.voltharr.call2': 'Voltharr ruft den zweiten Hammer!',
     'boss.voltharr.call3': 'Die Ketten sind gelöst!',
     'boss.voltharr.wheel': 'Das Gewitterrad dreht sich!',
+    // Turm 0.6 T4 B1: Merduun (Ebene 20) und Isvaldra (Ebene 60)
+    'enemy.merduun': 'Merduun, die Gezeitengorgone',
+    'boss.merduun.call2': 'Merduun ruft die Gezeiten!',
+    'boss.merduun.call3': 'Die Flut kennt keine Gnade!',
+    'boss.merduun.flood': 'Hinter die Steine!',
+    'enemy.isvaldra': 'Isvaldra, die Reifwitwe',
+    'boss.isvaldra.call2': 'Die Kälte kriecht heran!',
+    'boss.isvaldra.call3': 'Der Thron erwacht!',
+    'boss.isvaldra.blizzard': 'Zu den Wärmekreisen!',
+    'boss.gauge.stone': 'Versteinerung',
+    'boss.gauge.cold': 'Kälte',
     // Turm 0.6 T4 A3: Eliten (ohne Eigennamen), Diener und Mini-Bosse B1/B3/B4
     'enemy.deathKnightTower': 'Todesritter',
     'enemy.brandHueter': 'Brandhüter',

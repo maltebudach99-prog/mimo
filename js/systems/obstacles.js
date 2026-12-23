@@ -926,6 +926,8 @@
     return t0 < 1 ? t0 : 1;
   }
 
+  Obstacles.CIRCLE = CIRCLE; // Formen/Masken für Leser der Felder (bossKit N8 Windschatten, 0.6 T4 B1)
+  Obstacles.SHOT = SHOT;
   G.Obstacles = Obstacles;
   G.obstacles = new Obstacles();
 })();

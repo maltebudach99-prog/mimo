@@ -1230,6 +1230,30 @@
     visual: { shape: 'voltharr', boss: true, body: '#5566b8', rim: '#bfe8ff', dark: '#0a0c18', cape: '#3a4f9a', helm: '#1b2244', horn: '#9ff0ff', vein: '#9ff0ff',
       spark: '#e8f6ff', particle: '#bfe8ff' },
   };
+  // Merduun, die Gezeitengorgone (0.6 T4 B1): eigener Turm-Boss Ebene 20 (Bereich Flut, Arena wasserkuppel) – Gezeiten + Blick (defs.merduun,
+  // Skript js/systems/bossMerduun.js). Leib als Glieder hinter dem Kopf (defs.merduun.links). Farben: Ausgaben/turm-t4/b1/optik-vorgabe.md.
+  enemies.merduun = {
+    get name() { return G.t('enemy.merduun'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 120, radius: 64, behavior: 'scripted', boss: 'merduun',
+    phases: [{ threshold: 0.65 }, { threshold: 0.3 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'merduun', boss: true, body: '#48a09a', belly: '#7fd0c4', rim: '#b8f0e4', dark: '#0b161c', fin: '#4fb8ac', hair: '#4fa8a0',
+      hairTip: '#9fe8d0', eyes: '#5fe8c8', eyeGlow: '#eaf6ff', foam: '#e6f8f4', face: '#cfe3dc', arm: '#9fc4bc', scale: '#8fdccf', stone: '#9aa8b8', particle: '#9fe8d0' },
+  };
+  // Isvaldra, die Reifwitwe (0.6 T4 B1): eigener Turm-Boss Ebene 60 (Bereich Frost, Arena frostthron) – Kälte + Wärmekreise (defs.isvaldra,
+  // Skript js/systems/bossIsvaldra.js); Phase 3 fest am Thron.
+  enemies.isvaldra = {
+    get name() { return G.t('enemy.isvaldra'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 110, radius: 56, behavior: 'scripted', boss: 'isvaldra',
+    phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'isvaldra', boss: true, body: '#22344c', robe: '#1a2a40', rim: '#9cc4e0', dark: '#0e1a2c', crown: '#cfe6f5', crownCore: '#eaf6ff',
+      fan: '#4f7fae', fan2: '#6c9fcc', prism: '#8fc4ec', crack: '#9fd4f8', lance: '#cfe6f5', crystal: '#bfe0ff', face: '#dfe8f2', throne: '#1b2c44', throneEdge: '#6a90b4', particle: '#cfe6f5' },
+  };
   // Mini-Bosse des Turms (0.6 T4 A3): Ebenen 5/15/25/35 je Bereich (tower.js zone.mini, fester Raum), gesteuert von bossKit.js mit den
   // Daten in bosses.js (Phasen 100/50, kürzerer Auftritt). Eigenname + Lebensbalken (intro), keine Trophäe, keine Boss-Signatur.
   const MINI_REWARD = { xp: 200, glueglue: [50, 80], glueglueChance: 1, healChance: 1, manaChance: 1 };

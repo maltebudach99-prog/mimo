@@ -124,3 +124,45 @@ Bild: `Ausgaben/0.7-figuren/konzept-begleiter-draufsicht-chatgpt.webp` (Fuchs, D
 - **Geisterwolf:** durchscheinend lassen, nicht mit der Bestie des Bestienzähmers oder Eisgegnern verwechselbar.
 - **Spielgröße:** Radius 11 px, viel kleiner als die kleine Reihe im Bild → nur Umriss, Augen, Schweif/Flügel tragen, Schuppen und Fell weglassen.
 - Gestrichelter Verbündeten-Ring bleibt. Werte, Trefferfläche und IDs unverändert. Eine Zeichnung für Spiel und Begleiter-Menü.
+
+## Titelfiguren aller Klassen (Entscheidung Nutzer 22.12.2026)
+„Auf jeden Fall in dem neuen Charakterdesign.“ Vorlage Magier: `Ausgaben/menue-optik/vorlage-titel-final-chatgpt.webp`; Merkmale der übrigen Klassen
+aus den Hauptvorlagen oben (`vergleich-alle-klassen.png`).
+- **Dieselbe Figur in zwei Ansichten:** im Spiel von oben, auf dem Titel stehend von vorn mit Gesicht, Händen und Umhang. Gleiche Merkmale, Farben
+  und Ausrüstung, damit man sie sofort wiedererkennt. Magier: petroler Hut mit geknickter Spitze, Zackenumhang, Kristallstab.
+- Übrige Klassen: Krieger Helm mit rotem Kamm, breite Schultern, Schwert und Schild · Waldläufer grüne Kapuze, Blattumhang, Bogen, Köcher ·
+  Nekromant Knochenkrone, Rauchmantel, Sichel, Seelenflamme, zwei Schädel · Bestienzähmer Hörner, Fellumhang, Zahnkette, Peitsche ·
+  Geistfüchsin weiße Haare, Fuchsohren, Schweife, Karminkragen, Fuchsfeuer (art-direction.md 12.1 bleibt verbindlich).
+- **Klassenmerkmal bleibt immer**, auch mit Helm/Krone: Ausrüstung verändert Material, Rand, Verzierung und Waffe, ersetzt nicht Hut, Kapuze usw.
+- Anpassen am Magier-Bild: Kristalle türkis wie in der Klassenvorlage (Violett gehört dem Nekromanten), Stab in der rechten Hand.
+- Per Code in Teilen gezeichnet (Körper, Umhang, Kopf, Waffe), ruhige Bewegung (Atmen, Umhang, Leuchten), vorgebacken. Vorhandene Detailstufe
+  in `equipmentLook.js`/`titleScene.js` erweitern, kein zweites Ausrüstungssystem.
+- Reihenfolge: je Klasse Spielfigur und Titelfigur zusammen bauen, Magier zuerst, Nutzer nimmt ab. Auch für Klassenwahl und Inventar prüfen.
+
+### Vorlage Titelfiguren der übrigen fünf Klassen (Nutzer/ChatGPT, 22.12.2026)
+Bild: `Ausgaben/0.7-figuren/konzept-titelfiguren-5-klassen-chatgpt.webp` (Krieger, Waldläufer, Nekromant, Bestienzähmer, Geistfüchsin). Nur Vorlage.
+- **Übernehmen:** Stil, Größe und Haltung wie der Magier auf dem Titel, gleiche Augen und Konturen, klare Umrisse, Klassenfarben.
+- **Anpassen:**
+  - Krieger und andere: viel Goldrand → ohne Ausrüstung schlicht, Gold erst bei Legendär (sonst keine Steigerung sichtbar).
+  - Nekromant: Seelenflamme in die freie Hand statt an die Klinge; kurze Sichel wie in der Klassenvorlage statt langer Sense; Schädel schweben
+    klein neben ihm statt auf der Brust; Mantel nach unten in Rauch auslaufen lassen.
+  - Geistfüchsin: Schweife einzeln zählbar, Anzahl nach den Regeln in art-direction.md 12.1 (Bild zeigt mehr als die verlangten 5).
+  - Bestienzähmer: Bemalung der Arme fehlt. Waldläufer: Pfeil und Bogensehne sauber zeichnen.
+  - Geistfüchsin, Kleid: im Bild ganz rot; laut art-direction.md ist Karmesin nur für den Kragen erlaubt (Rot gehört den Gegnern) → Kleid weiß,
+    Kragen karmesin mit Goldrand.
+
+## Vorlagen normale Gegner und Mini-Bosse (Nutzer/ChatGPT, 23.12.2026) – nur Vorlage
+Ordner `Ausgaben/0.7-gegner/`: `vorlage-1-wald`, `-2-untote`, `-3-bestien`, `-4-feuer-eis`, `-5-dunkle-magie-elite`, `-6-mini-bosse` (jeweils `-chatgpt.webp`).
+- **Übernehmen:** Umrisse, dunkle Körper, leuchtende Augen, dicke Kontur; alle auch klein erkennbar. Größe, Trefferfläche, Werte, IDs unverändert.
+- **Für alle:** im Spiel strenger von oben (Gesicht kaum sichtbar, Augen als Leuchtpunkte vorn). Vereinfacht zeichnen und als Formen-Bild vorbacken,
+  viele Gegner gleichzeitig (Leistung). Angriff und Vorwarnung bleiben, wie sie sind.
+- **Verwechslung mit Spielfiguren verhindern** (Test nebeneinander, klein und ohne Farbe):
+  - Goblinbogenschütze ↔ Waldläufer (grüne Kapuze, Bogen): Kapuze braungrau, Ohren groß.
+  - Frosthexe ↔ Magier (Spitzhut, Stab): Hut zerfranst und fast schwarzblau, Eiszapfen am Rand.
+  - Minotaurus ↔ Bestienzähmer (Hörner, Fell): deutlich größer, Doppelaxt vorn. Dunkler Magier/Leerenpriester ↔ Klasse Nekromant.
+  - Skelettkrieger, Skelettschütze und Gegner „Nekromant“ ↔ Diener des Spielers: Verbündeten-Markierung bleibt Pflicht.
+- **Gruppe 5 zu violett** (Violett gehört Nekromant und epischer Beute): Körper fast schwarz, Leuchten je Gegner eigen – Assassine Rosa-Rot, Todesritter
+  Eisblau, wie heute in `enemies.js`; Violett nur gedämpft beim Dunklen Magier.
+- **Grün:** Augen und Gift matter als die Limette der Heil-Variante (`#c8f04a`). Schleim und Goblin auf Waldboden prüfen (heller Rand).
+- **Höllenhund und Feuerwesen:** Glut nie mit hellem Innenrand oder schnellem Pulsieren (gehört der Warnung).
+- Mini-Bosse: Spinnenkönigin klar anders als Giftspinne (Eier, Krone, Größe); Ork-Kriegsherr-Banner von oben als flaches Tuch hinter ihm.

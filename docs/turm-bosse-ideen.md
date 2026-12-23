@@ -440,14 +440,18 @@ Arena `frostthron` (Thron, `eisblock-1..6`, `waerme-platz-1..4` r 110, `eiswachs
 P2 volle Schleppe („Die Kälte kriecht heran!“), P3 mit dem Thron verschmolzen („Der Thron erwacht!“).
 **Signatur Kälte (ab P2):** Kältepegel K steigt 2,5 %/s, Tempo −30 %·K (nie mehr, nie Betäubung), im Wärmekreis −15 %/s. Getrennt von den
 Frostwolf-Stapeln. Alle Fluchtwerte mit 133 px/s gerechnet.
-**Manöver:** Zapfenfront (7 Kreise, 1,4 s; Zapfen 8 s Mini-Deckung) · Eislanze (Linie bis zum ersten Hindernis, 1,4 s; Block zerplatzt in
+**Manöver:** Zapfenkranz (Umbau 23.12.2026 statt Zapfenfront: 1 Kreis r 60 auf dem Spieler + 4 Kreise r 60 auf Ring r 200, zufällig
+gedreht, 1,4 s; immer ≥ 2 Auswege ≥ 90° auseinander, auch an Wand/Thron/Eisblöcken, mit 95 px/s nach 0,25 s erreichbar – sonst Ring
+drehen, notfalls nur der Mittelkreis; höchstens 2 Zapfen bleiben 8 s als Mini-Deckung, nie einsperrend für Spieler und Begleiter; aus
+jedem Ausweg ist die folgende Lanze noch ausweichbar. Abgelehnt: 1 + 6 Kreise auf 150 px; Lanzenfächer in P2 vorerst nicht) · Eislanze (Linie bis zum ersten Hindernis, 1,4 s; Block zerplatzt in
 6 Splitterlinien, Spalt ≥ 75 px) · Frostnova (r 200, 2,0 s, K +20 %) · Schleppenschlag (160° hinten, Eisspur) · Thronteleport (1,6 s) ·
 Wärmekreis-Frost (P2, 8 s, max 2, nie benachbart) · Eiswuchs (P3, neuer Block 14 s, max 4) · Doppellanze (P3).
 **Kombos:** Zapfen → Lanze, Eisfalle (Eiswuchs → Lanze → Splitter), Frost → Nova auf den gefrorenen Kreis, P3 Doppellanze → Splitter → Nova.
 **Muster Blizzard** (ab P2, alle 55 s / P3 40 s, „Zu den Wärmekreisen!“): 6 s, außerhalb der Kreise K ×4, bei vollem K leichter Tick, nie
 Sofort-Tod, keine Sichtänderung.
 **Phasen:** 100 % ohne Kälte · 60 % Kälte, Wärmekreise, Frost, Blizzard · 25 % fest am Thron, Eiswuchs, Doppellanze, Thron-Aura.
-**Fairness (133 px/s):** Zapfen 76/153, Lanze 36/153, Nova 216/233 (engstes), Schleppe 146/153, Eiswuchs 136/206, Wärmekreis ≤ 700 px.
+**Schadensfenster:** nach dem Blizzard 5 s ×1,5; P3 zusätzlich 2 s ×1,3 nach der Doppellanze.
+**Fairness (133 px/s; Zapfenkranz mit 95 px/s):** Zapfen 76/109, Lanze 36/153, Nova 216/233 (engstes), Schleppe 146/153, Eiswuchs 136/206, Wärmekreis ≤ 700 px.
 **Unikat:** „Reifkrone“, Titel „Winterbrecher“. **Aufwand M.** Neu: N9 (Kälte), N8 (Lanze stoppt), Block → Splitter.
 
 ### Steckbrief B7 Morbarg, der Schimmelfürst (Pilzgarten)
@@ -598,3 +602,28 @@ Namenssuche (grob, 22.12.2026): keine Treffer für Skorvash, Kessarn, Oldrun, Yl
 (Brandhüter, Steinhirte, Polwächter), weil sie mehrfach je Ebene auftreten; die Beinamen in Klammern sind nur Arbeitstitel, kein Spieltext.
 Mini-Boss-Namen bleiben (Skorvash, der Rußläufer · Ylvara, die Dornenmutter · Vrenn, der Zitteraal). Offene Fragen oben (Todesritter ersetzen/nachziehen,
 Zitteraal mit Gliedern) beim Bau in A2 vorlegen.
+
+## T4 B1 – Vorschläge Eliten und Mini-Bosse B2/B6/B7 (boss-designer, 22.12.2026; NUR Vorschlag, Bau in T4 B2 nach Freigabe)
+Regeln E1–E5 wie oben; nur vorhandene Manöver-Arten (ground, salvo row/minion, charge, sweep, stomp, lash, leap, fan); keine Boss-Signatur
+(Gezeiten/Blick-Fels, Kälte/Wärmekreise/Eiswuchs, Pilzgarten/Ableger). Fluchtwege gegen 95 px/s: 1,2 s → 90 px, 1,5 s → 119 px. Werte macht der balance-analyst.
+- **B2 Elite „Muschelbrecher“ (Arbeitstitel):** r 24, Krebs mit großer Schere, Panzer Perlmutt `#e6dcc8`, Schere Korallrosa `#d98aa6`. Scherenzwick
+  (schwach, E3) · Blasenfeld (ground point, 2× r 55, 1,5 s, langsam) · Seitensturm (charge, heavy, 70 px, 1,3 s → 1,5 s erschöpft) · optional
+  Muschelschluss (vorn ×0,5 für 3 s, neuer Zustand).
+- **B2 Mini-Boss Kelvorn, der Tiefenangler** (Raum `mittelsaeule`): r 34, Anglerfisch Indigo `#2c2a6e`, Köder warmweiß `#fff3c4`. P1 Köderblitz
+  (ground r 70, 1,5 s), Schnapper (charge 80 px, 1,4 s, endet an der Säule ohne Betäubung), Tintenwolke (ground self r 120, nur langsam, keine Sicht);
+  P2 Quallenschwarm (salvo row + minion max 3), Sogstoß (stomp + push), Doppel-Schnapper.
+- **B6 Elite „Splitterjäger“:** r 24, Jäger mit Fellkapuze und Speer, Fell `#b8a99a`, Umhang Tannengrün `#2f6b5a`. Speerstich (E3) · Speerreihe
+  (salvo row, 3 Linien, 1,5 s) · Splitterwurf (ground point 2× r 60, 1,5 s, nichts bleibt liegen) · Schneewall (heavy, cover 9 s mit reach → erschöpft).
+- **B6 Mini-Boss Kaldrum, der Eiszahn** (Raum `saeulenhalle`): r 38, kleines Mammut, Fell Graublau `#6f7f9a`, Stoßzähne `#efe6cf`. P1 Stoßzahnsturm
+  (charge 90 px, 1,4 s; endet er an einer Säule, fallen Zapfen als Zonen am Säulenfuß, keine Betäubung), Stampfen (stomp r 100, 1,5 s), Zapfenfall
+  (ground 3× r 55); P2 Schneebrockensalve (salvo row 5), Doppelsturm (0,6 s Pause).
+- **B7 Elite „Mahlsteinträger“:** r 24, Mühlstein auf dem Rücken `#9a9a8a`, Kittel Gelbgrün `#b8c43c` (gegen Giftzonen und Heil-Limette prüfen).
+  Steinhieb (E3) · Mahlstaub (ground self, Giftring r 100 mit Lücke) · Staubspur (3 Lachen in einer Reihe) · Steinrolle (charge, heavy, 70 px, 1,4 s;
+  Stein bleibt als Deckung, nur mit reach).
+- **B7 Mini-Boss Gresmol, der Fäulnisbalg** (Raum `faessergewoelbe`): r 36, Riesenkröte Olivgelb `#8f9a3c`, Bauch `#d9d38a`, Augen `#8a5fb0`.
+  P1 Platzsprung (leap r 80, 1,3 s – Rastertest wie Skorvash), Wälzen (charge 80 px), Gallespucken (fan 3, Lache am Einschlag); P2 Aufblähen
+  (stomp r 120, 1,5 s – knapp über 119 px, ggf. kleiner), Gasblasen (drift, lifetime). Sprung/Wälzen zerbrechen Fässer (höchstens 3 Lachen je Kampf).
+- **Namenssuche (Websuche, grob, keine Markenprüfung):** Kelvorn, Kaldrum, Gresmol ohne Treffer als Spielfigur (nächste: Kelvin/Battleborn,
+  Kelvris/Pathfinder, Kelvren/Valdemar, Gremile/Kings of Hell). Reserve frei: Marvash, Thalwen, Quellmar.
+- **Fragen an den Nutzer:** 1. Namen und Tiere so? 2. Muschelschluss (neuer Zustand) ja/nein? 3. Kaldrum an der Säule Zapfen (empfohlen) statt Betäubung?
+  4. Giftlache des Mahlsteinträgers bis 8 s liegen lassen oder nur Einschlag? 5. Gresmol zerbricht Fässer (Raum-Interaktion) ja/nein?

@@ -861,7 +861,7 @@
             case 'fan': check(id, m.width / 2 + body, m.windup); break;
             case 'charge': check(id, m.width / 2 + body, m.windup); if (m.trail) zone(id, m.trail); break;
             case 'melt': check(id, m.r + body, m.windup); break;
-            case 'sweep': check(id, (m.half >= 90 ? m.r / 2 : Math.min(m.r / 2, m.r * Math.sin(m.half * Math.PI / 180))) + body, m.windup); break; // Mitte des Sektors: halb nach außen oder hinter den Boss
+            case 'sweep': check(id, (m.half >= 90 ? m.r / 2 : Math.min(m.r / 2, m.r * Math.sin(m.half * Math.PI / 180))) + body, m.windup); if (m.trail) zone(id, m.trail); break; // Mitte des Sektors: halb nach außen oder hinter den Boss
             case 'erupt': zone(id, m.zone); break;
             case 'overfly': zone(id, m.zone); check(id, m.width / 2 + body, m.windup); break;
             case 'leap': check(id, m.r + body, m.freeze); break; // ab dem Einfrieren
@@ -870,6 +870,17 @@
             case 'ground': if (m.layout === 'self') check(id + '.zone', Math.max(0, m.zone.radius - (bossR + 16)) + body, m.zone.warn); else zone(id, m.zone); break;
             case 'lash': check(id, m.width / 2 + body, m.windup); break;
             case 'eel': check(id, m.width / 2 + body, m.windup); if (m.trail) zone(id, m.trail); break;
+            // T4 B1 (Merduun, Isvaldra)
+            case 'wave': // vom Boss: seitlich aus dem Streifen; Raumwelle (Springflut): Windschatten – Rastertest im Spiel
+              if (m.from === 'boss') check(id, m.width / 2 + body, m.windup);
+              else { assert(m.windup >= 1 && m.shadow > 0 && m.dirs.length > 0, id + ': Springflut ohne Warnung/Windschatten'); rows.push(id.replace(/^\w+\./, '') + ' Raster'); }
+              break;
+            case 'gaze': assert(m.windup >= 1 && m.lids < m.windup, id + ': Blick-Warnung < 1 s'); rows.push(id.replace(/^\w+\./, '') + ' Pegel'); break; // kein Schaden, nur Versteinerungs-Pegel
+            case 'whirl': check(id + '.kern', m.zone.radius + body, m.windup); zone(id, m.zone); assert(m.pull < 76, id + ': Sog ' + m.pull + ' px/s ≥ 76 (versteinert nicht mehr zu entkommen)'); break;
+            case 'lance': check(id, m.width / 2 + body, m.windup); check(id + '.splitter', m.width / 2 + body, m.splinterWarn); assert(m.splinterFrom >= 100, id + ': Splitter zu nah am Block'); break;
+            case 'frost': assert(m.windup >= 1 && m.dur > 0, id + ': Frost-Warnung < 1 s'); break; // nimmt nur einen Wärmekreis, kein Schaden
+            case 'grow': assert(m.windup >= B.rules.terrain.minWarn, id + ': Gelände-Warnung < ' + B.rules.terrain.minWarn); break; // Auswurf (Flood-Fill)
+            case 'blizzard': assert(m.windup >= 1 && m.factor > 1, id + ': Blizzard-Warnung < 1 s'); rows.push(id.replace(/^\w+\./, '') + ' Raster'); break; // Weg zum Wärmekreis: Rastertest im Spiel
             default: throw new Error(id + ': unbekannte Art ' + m.kind);
           }
         }
@@ -1010,6 +1021,7 @@
       const e = g.enemySystem.featured;
       assert(e && e.def.id === id && e.bk, id + ' nicht auf Ebene ' + floor + ': ' + (e && e.def.id));
       const W = g.world.width, H = g.world.height, cs = 32;
+      const ctx = { a, g, GG, O, K, R, e, W, H, cs }; // für perFrame (z. B. Raster mitten im Kampf, T4 B1)
       let minWarn = 99, minZone = 99, maxW = 0, maxZ = 0, ver = -1, cut = 0, checks = 0, cutAt = '', offBeat = 0, starts = 0;
       const warn0 = K.warn.bind(K);
       K.warn = (shape, x, y, dur, style) => { if (style !== 1 && shape !== 4) minWarn = Math.min(minWarn, dur); return warn0(shape, x, y, dur, style); };
@@ -1034,7 +1046,7 @@
         g.player.x += dx / d * Math.min(d, sp); g.player.y += dy / d * Math.min(d, sp); O.resolve(g.player);
         g.player.maxHp = 1e9; g.player.hp = 1e9; e.hp = Math.max(e.hp, e.maxHp * 0.05);
         g.loop.update(1 / 60);
-        if (perFrame) perFrame(e, i, K, g);
+        if (perFrame) perFrame(e, i, K, g, ctx);
         maxW = Math.max(maxW, K.nWarn); maxZ = Math.max(maxZ, Z.active.length);
         if (O.version !== ver) { ver = O.version; reachCheck(); }
       }
@@ -1150,6 +1162,231 @@
         const pat3 = altGrid(f, 'vol.gewitterrad');
         g.towerEnd('giveUp'); g.leaveTower();
         return `${f.note}, Manöver ${f.starts} alle auf dem Takt, Flug ${airOk} Bilder ×0,5, Spulen zerstört ${burned}, ${pat}; Phase 3 ${pat3}`;
+      } finally { if (f) f.a.quit(true); }
+    });
+
+    // ----- T4 B1: Merduun (Ebene 20) und Isvaldra (Ebene 60) -----
+    // Raster mit Frist: Dijkstra von den sicheren Feldern (Schlüssel −v·Frist), ein Feld ist rechtzeitig, wenn sein Schlüssel ≤ 0 ist
+    function deadlineGrid(O, cs, v, safeAt, dueAt) {
+      O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+      const cols = O._rCols, rows = O._rRows, n = cols * rows, key = new Float64Array(n).fill(Infinity), heap = [];
+      const X = (id) => (id % cols + 0.5) * cs, Y = (id) => (Math.floor(id / cols) + 0.5) * cs;
+      const push = (k, val) => { heap.push([val, k]); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
+      const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+      let nSafe = 0;
+      for (let id = 0; id < n; id++) if (O._rGrid[id] === 2 && safeAt(X(id), Y(id))) { nSafe++; key[id] = -v * dueAt(X(id), Y(id)); push(id, key[id]); }
+      while (heap.length) {
+        const [val, id] = pop();
+        if (val > key[id]) continue;
+        const c = id % cols, r = (id - c) / cols;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nc = c + dc, nr = r + dr;
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+          const q = nr * cols + nc;
+          if (O._rGrid[q] !== 2) continue;
+          const nv = val + cs * (dr && dc ? Math.SQRT2 : 1);
+          if (nv < key[q]) { key[q] = nv; push(q, nv); }
+        }
+      }
+      let worst = -Infinity, wid = -1, cells = 0;
+      for (let id = 0; id < n; id++) if (O._rGrid[id] === 2) { cells++; if (key[id] > worst) { worst = key[id]; wid = id; } }
+      return { worst, nSafe, cells, at: wid >= 0 ? [X(wid), Y(wid)] : null };
+    }
+
+    // Springflut: je Richtung Wellenfront ab dem Rand des Raums; sicher = Windschatten (BossKit.shaded), Frist = Ankunft der Front − Reaktion
+    function floodRaster(f, label) {
+      const { GG, O, R, W, H, cs } = f;
+      const m = GG.bossData.maneuvers['mer.springflut'], F = R.fair, BK = GG.BossKit;
+      const out = [];
+      for (const deg of m.dirs) {
+        const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+        const ext = (W / 2) * Math.abs(c) + (H / 2) * Math.abs(s);
+        const w = { shape: BK.W_BAND, x: W / 2 - c * ext, y: H / 2 - s * ext, ang: a, r: m.shadow, sight: true };
+        const res = deadlineGrid(O, cs, F.speed, (x, y) => BK.shaded(w, x, y),
+          (x, y) => m.windup - F.react + Math.max(0, (x - w.x) * c + (y - w.y) * s - m.band / 2 - 12) / m.speed);
+        const at = res.at ? Math.round(res.at[0] - W / 2) + ',' + Math.round(res.at[1] - H / 2) : '–';
+        assert(res.nSafe > 0 && res.worst <= 0, label + ' ' + deg + '°: ' + (res.worst / F.speed).toFixed(2) + ' s zu spät bei ' + at + ' (' + res.nSafe + ' sichere Felder)');
+        out.push(deg + '° ' + (res.worst / F.speed).toFixed(2) + ' s');
+      }
+      return label + ' ' + out.join(' / ');
+    }
+
+    await test('Merduun (Ebene 20, Spiel): Gezeiten ab P2, Springflut-Raster ≤ 95 px/s in Flut und Ebbe, Pegel endet mit dem Boss, Erreichbarkeit', async () => {
+      let f, flood = 0, ebb = 0, lastFlood = null, rocks = 0, dives = 0, strands = 0, rasterF = '', rasterE = '', wasStrand = false, early = '';
+      try {
+        f = await ownBossFight(20, 'merduun', (e, i, K, g, cx) => {
+          const bk = e.bk, T = bk.T;
+          if (T.on && bk.phase === 0 && !early) early = 'Gezeiten schon in Phase 1';
+          if (T.flood !== lastFlood) { if (T.flood) flood++; else if (lastFlood) ebb++; lastFlood = T.flood; }
+          if (T.strandT > 0 && !wasStrand) strands++;
+          wasStrand = T.strandT > 0;
+          if (bk.mode === 'man' && bk.man.id === 'mer.tauchen' && bk.st.t < 1 / 60 + 1e-9) dives++;
+          for (const b of bk.areas) if (b.state === 2) rocks = Math.max(rocks, 1);
+          // Raster einmal je Zustand, sobald keine Gelände-Befehle mehr offen sind
+          if (bk.phase >= 1 && i % 30 === 0 && !K.cmds.some((s) => s.on)) {
+            const cur = !!T.flood && bk.bows.every((b) => b.state === 1);
+            const dry = !T.flood && bk.bows.every((b) => b.state === 0);
+            if (cur && !rasterF) rasterF = floodRaster(cx, 'Flut');
+            if (dry && !rasterE) rasterE = floodRaster(cx, 'Ebbe');
+          }
+        });
+        const { g, K, e } = f;
+        assert(!early, early);
+        assert(flood >= 2 && ebb >= 2, 'Gezeiten: Flut ' + flood + '×, Ebbe ' + ebb + '×');
+        assert(rasterF && rasterE, 'Springflut-Raster nicht in beiden Zuständen geprüft (Flut ' + !!rasterF + ', Ebbe ' + !!rasterE + ')');
+        // Blick-Probe: Spieler frei sichtbar vor dem Boss → Versteinerung steigt und bremst (nie Betäubung); Zufallslauf oben zählt nur mit
+        const W2 = g.world.width / 2, H2 = g.world.height / 2, a0 = Math.atan2(H2 - e.y, W2 - e.x);
+        g.player.x = e.x + Math.cos(a0) * 240; g.player.y = e.y + Math.sin(a0) * 240;
+        const probeV = K.gauge.v;
+        K._start(e, 'mer.blick', g.enemySystem, g.player);
+        let slowSeen = 1;
+        for (let i = 0; i < 4 * 60; i++) { const px = g.player.x, py = g.player.y; g.player.hp = 1e9; g.loop.update(1 / 60); g.player.x = px; g.player.y = py; slowSeen = Math.min(slowSeen, g.player.slowMult()); }
+        assert(K.gauge.peak > 0 && slowSeen < 1 && slowSeen >= 1 - e.bk.def.gauge.max - 1e-9, 'Versteinerung: Spitze ' + K.gauge.peak.toFixed(2) + ', Tempo ×' + slowSeen.toFixed(2) + ' (vorher ' + probeV.toFixed(2) + ')');
+        // Pegel endet mit dem Boss
+        e.hp = 1; e.takeDamage(1e9);
+        for (let i = 0; i < 30; i++) g.loop.update(1 / 60);
+        assert(g.player.gaugeSlow === 1 && !K.gauge.on, 'Pegel nach dem Tod noch aktiv');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Flut ${flood}×/Ebbe ${ebb}×, gestrandet ${strands}×, Tauchen ${dives}×, Versteinerung max. ${(K.gauge.peak * 100).toFixed(0)} %; ${rasterF}; ${rasterE}`;
+      } finally { if (f) f.a.quit(true); }
+    });
+
+    await test('Isvaldra (Ebene 60, Spiel): Kälte ab P2, immer ≥ 2 Wärmekreise nutzbar und erreichbar, Blizzard-Raster, P3 fest am Thron, Lanze zerplatzt Blöcke, Pegel endet', async () => {
+      let f, minWarm = 9, unreach = '', early = '', throneBad = '', shattered = 0, grown = 0, blizzards = 0, rasterB = '', p3 = 0;
+      try {
+        f = await ownBossFight(60, 'isvaldra', (e, i, K, g) => {
+          const bk = e.bk;
+          if (K.gauge.on && bk.phase === 0 && !early) early = 'Kälte schon in Phase 1';
+          let usable = 0;
+          for (const w of bk.warm) if (w.frozen <= 0) usable++;
+          minWarm = Math.min(minWarm, usable);
+          if (bk.bliz > 0 && bk.st.t < 1 / 60 + 1e-9) blizzards++;
+          for (const b of bk.blocks) if (b.state === 0) shattered = Math.max(shattered, bk.blocks.filter((q) => q.state === 0).length);
+          grown = Math.max(grown, bk.grow.filter((q) => q.state === 1).length);
+          if (bk.phase === 2 && bk.mode !== 'intro') { p3++; const d = Math.hypot(e.x - bk.throne.x, e.y - (bk.throne.y + bk.def.throne.dy)); if (d > 40 && !throneBad) throneBad = d.toFixed(0) + ' px vom Thron'; }
+          if (bk.phase >= 1 && bk.mode === 'walk' && i % 600 === 0) K._start(e, 'isv.lanze', g.enemySystem, g.player);
+        });
+        const { g, GG, O, K, e, R, cs, W, H } = f;
+        assert(!early, early);
+        assert(minWarm >= 2, 'nur ' + minWarm + ' Wärmekreise nutzbar');
+        assert(!throneBad && p3 > 600, 'Phase 3 nicht fest am Thron: ' + throneBad + ' (' + p3 + ' Bilder)');
+        // Erreichbarkeit der Wärmekreise (Mitte) im jetzigen Gelände
+        O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+        for (const w of e.bk.warm) if (!O.reachHas(w.x, w.y)) unreach = unreach || (Math.round(w.x - W / 2) + ',' + Math.round(w.y - H / 2));
+        assert(!unreach, 'Wärmekreis nicht erreichbar: ' + unreach);
+        // Blizzard-Raster: von jedem Feld zu einem nutzbaren Wärmekreis, bevor der Pegel aus 50 % voll ist (Warnung + 0,5 / (rise × factor)).
+        // Begründete Ausnahme zur 95-px/s-Regel (Steckbrief B6): Kälte-Wege mit 133 px/s (langsamste Klasse 190 × 0,7) – der Blizzard trifft nicht,
+        // er füllt nur den Pegel; bei vollem Pegel leichter Tick, nie Sofort-Tod.
+        const m = GG.bossData.maneuvers['isv.blizzard'], D = e.bk.def.gauge, F = { speed: 133, react: R.fair.react };
+        const due = m.windup - F.react + 0.5 / (D.rise * m.factor);
+        for (const w of e.bk.warm) w.frozen = 0;
+        const res = deadlineGrid(O, cs, F.speed, (x, y) => e.bk.warm.some((w) => Math.hypot(x - w.x, y - w.y) <= w.r - 12), () => due);
+        const bAt = res.at ? Math.round(res.at[0] - W / 2) + ',' + Math.round(res.at[1] - H / 2) : '–';
+        const far = deadlineGrid(O, cs, 1, (x, y) => e.bk.warm.some((w) => Math.hypot(x - w.x, y - w.y) <= w.r - 12), () => 0).worst; // längster Weg zum nächsten Wärmekreis
+        assert(res.worst <= 0, 'Blizzard: ' + (res.worst / F.speed).toFixed(2) + ' s zu spät bei ' + bAt + ', längster Weg ' + far.toFixed(0) + ' px');
+        rasterB = 'Blizzard-Raster ' + (res.worst / F.speed).toFixed(2) + ' s (Frist ' + due.toFixed(1) + ' s)';
+        assert(K.gauge.peak > 0, 'Kälte nie gestiegen');
+        e.hp = 1; e.takeDamage(1e9);
+        for (let i = 0; i < 30; i++) g.loop.update(1 / 60);
+        assert(g.player.gaugeSlow === 1 && !K.gauge.on, 'Pegel nach dem Tod noch aktiv');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Wärmekreise nutzbar min. ${minWarm}/4, Kälte max. ${(K.gauge.peak * 100).toFixed(0)} %, Blöcke zerplatzt max. ${shattered}, Eiswuchs max. ${grown}, ${rasterB}`;
+      } finally { if (f) f.a.quit(true); }
+    });
+
+    // Zapfenkranz (Zwischenstand T4 B1): unabhängige Wegsuche (8-px-Raster, Dijkstra) statt der Strahlprüfung des Spiels.
+    // Auswege = Felder außerhalb aller Kreise (+ Körper), die in fair.speed · (windup − react) erreichbar sind; nötig: zwei ≥ 90° auseinander.
+    // Danach Lanze: aus jedem Ausweg seitlich (≥ Breite/2 + Körper quer zur Linie Boss → Ausweg) in derselben Zeit, stehende Zapfen an
+    // allen Kreisstellen als Hindernis (ungünstigster Fall).
+    function zapfenCheck(cx, px, py, P, n, m, lanceW, boss) {
+      const { GG, O, W, H } = cx, F = GG.bossData.rules.fair, pr = 16, st = 8;
+      const budget = F.speed * (m.windup - F.react), ice = 26 + pr;
+      const free = (x, y, icy) => {
+        if (x < pr || y < pr || x > W - pr || y > H - pr) return false;
+        if (O.active && O.overlaps(x, y, pr)) return false;
+        if (icy) for (let i = 1; i < n; i++) if (Math.hypot(x - P[2 * i], y - P[2 * i + 1]) < ice) return false;
+        return true;
+      };
+      const reach = (sx, sy, icy) => { // Dijkstra im Fenster ± budget → Map id → { x, y, d }
+        const N = Math.ceil(budget / st) + 1, side = 2 * N + 1, dist = new Float64Array(side * side).fill(Infinity), out = [];
+        const id = (i, j) => (j + N) * side + (i + N), q = [[0, 0, 0]];
+        dist[id(0, 0)] = 0;
+        while (q.length) {
+          let bi = 0; for (let k = 1; k < q.length; k++) if (q[k][2] < q[bi][2]) bi = k;
+          const [i, j, d] = q.splice(bi, 1)[0];
+          if (d > dist[id(i, j)]) continue;
+          out.push([sx + i * st, sy + j * st, d]);
+          for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+            if (!di && !dj) continue;
+            const ni = i + di, nj = j + dj; if (Math.abs(ni) > N || Math.abs(nj) > N) continue;
+            const nd = d + st * (di && dj ? Math.SQRT2 : 1); if (nd > budget) continue;
+            const x = sx + ni * st, y = sy + nj * st; if (!free(x, y, icy)) continue;
+            if (nd < dist[id(ni, nj)]) { dist[id(ni, nj)] = nd; q.push([ni, nj, nd]); }
+          }
+        }
+        return out;
+      };
+      const outside = (x, y) => { for (let i = 0; i < n; i++) if (Math.hypot(x - P[2 * i], y - P[2 * i + 1]) < m.r + pr) return false; return true; };
+      const esc = reach(px, py, false).filter(([x, y]) => outside(x, y));
+      const angs = esc.map(([x, y]) => Math.atan2(y - py, x - px));
+      let spread = 0;
+      for (let a = 0; a < angs.length; a += 3) for (let b = a + 1; b < angs.length; b += 3) { let d = Math.abs(angs[a] - angs[b]); d = Math.min(d, 2 * Math.PI - d); if (d > spread) spread = d; }
+      if (spread < Math.PI / 2 - 0.2) return { ok: false, why: 'Auswege nur ' + Math.round(spread * 180 / Math.PI) + '° auseinander (' + esc.length + ' Felder)' };
+      // Lanze aus Auswegen (je Richtungsachtel der weiteste Ausweg) – stehende Zapfen als Hindernis
+      let worstLance = null;
+      for (let s8 = 0; s8 < 8; s8++) {
+        let pick = null;
+        for (const c of esc) { const a = Math.atan2(c[1] - py, c[0] - px); const k = Math.floor(((a + Math.PI) / (2 * Math.PI)) * 8) % 8; if (k === s8 && (!pick || c[2] < pick[2])) pick = c; }
+        if (!pick) continue;
+        const ux = pick[0] - boss.x, uy = pick[1] - boss.y, ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul;
+        const side = reach(pick[0], pick[1], true).some(([x, y]) => Math.abs((x - pick[0]) * nx + (y - pick[1]) * ny) >= lanceW / 2 + pr);
+        if (!side) { worstLance = Math.round(pick[0] - W / 2) + ',' + Math.round(pick[1] - H / 2); break; }
+      }
+      if (worstLance) return { ok: false, why: 'Lanze aus Ausweg ' + worstLance + ' nicht ausweichbar' };
+      return { ok: true, spread };
+    }
+
+    await test('Isvaldra Zapfenkranz: Mitte + Ring, ≥ 2 Auswege ≥ 90° (95 px/s, Warnung − 0,25 s), auch an Wand/Thron/Eisblöcken, nach einer Zapfenfront und mit Eiswuchs; Lanze danach ausweichbar; nie eingesperrt (Spieler + Begleiter)', async () => {
+      let f, checks = 0, skipped = 0, bad = '', minSpread = 9, trapped = '', fronts = 0, grows = 0, kept = 0, wantZ = false, wantG = false, withGrow = 0, allyMax = 0;
+      try {
+        f = await ownBossFight(60, 'isvaldra', (e, i, K, g, cx) => {
+          const bk = e.bk, GG = cx.GG, m = GG.bossData.maneuvers['isv.zapfen'], P = new Float32Array(32), sys = g.enemySystem;
+          // Zapfen erzwingen (Fronten folgen dicht aufeinander → stehende Zapfen der vorigen liegen im Weg), in P3 auch Eiswuchs
+          if (i % 150 === 0) wantZ = true;
+          if (bk.phase === 2 && i % 400 === 200) wantG = true;
+          if (bk.mode === 'walk' && wantG) { K._start(e, 'isv.eiswuchs', sys, g.player); if (bk.mode === 'man') { grows++; wantG = false; } }
+          else if (bk.mode === 'walk' && wantZ) { K._start(e, 'isv.zapfen', sys, g.player); if (bk.mode === 'man') { fronts++; wantZ = false; } }
+          const grownNow = bk.grow.filter((q) => q.state === 1).length;
+          kept = Math.max(kept, sys.covers.length); allyMax = Math.max(allyMax, sys.allies ? sys.allies.active.length : 0);
+          if (i % 60 !== 0) return;
+          if (!sys.reachable(g.player.x, g.player.y, g.player.radius, GG.groundZoneData.wall.reach) && !trapped) trapped = 'Spieler @' + Math.round(g.player.x - cx.W / 2) + ',' + Math.round(g.player.y - cx.H / 2);
+          if (sys.allies) for (const s of sys.allies.active) if (!sys.reachable(s.x, s.y, s.radius || 12, GG.groundZoneData.wall.reach) && !trapped) trapped = 'Begleiter';
+          // Stichproben: Spielerstelle + Stellen an Wand, Thron, Eisblöcken, Wärmekreisen und zufällig
+          const spots = [[g.player.x, g.player.y], [bk.throne.x, bk.throne.y + bk.def.throne.dy + 30], [60, 60], [cx.W - 60, cx.H - 60], [cx.W / 2, 40]];
+          for (const b of bk.blocks) spots.push([b.x + 90, b.y]);
+          for (const w of bk.warm) spots.push([w.x, w.y]);
+          for (let k = 0; k < 6; k++) spots.push([80 + Math.random() * (cx.W - 160), 80 + Math.random() * (cx.H - 160)]);
+          const out = { x: 0, y: 0 };
+          for (const [sx, sy] of spots) {
+            cx.O.freeSpot(sx, sy, 18, out);
+            const pp = { x: out.x, y: out.y, radius: 16 };
+            const n = GG.BossKit.ringSpots(m, pp, sys, P);
+            if (!n) { skipped++; continue; }
+            checks++; if (grownNow) withGrow++;
+            const r = zapfenCheck(cx, pp.x, pp.y, P, n, m, GG.bossData.maneuvers['isv.lanze'].width, e);
+            if (!r.ok && !bad) bad = r.why + ' (Spieler @' + Math.round(pp.x - cx.W / 2) + ',' + Math.round(pp.y - cx.H / 2) + ', ' + n + ' Kreise, Phase ' + (bk.phase + 1) + ')';
+            if (r.ok) minSpread = Math.min(minSpread, r.spread);
+          }
+        });
+        const { g } = f;
+        assert(!bad, bad);
+        assert(!trapped, 'eingesperrt: ' + trapped);
+        assert(checks >= 200 && skipped <= checks * 0.1, 'Prüfungen ' + checks + ', ausgelassen ' + skipped);
+        assert(fronts >= 20, 'nur ' + fronts + ' Zapfenkränze');
+        assert(withGrow >= 20, 'mit Eiswuchs nur ' + withGrow + ' Stellen geprüft (' + grows + ' Eiswuchs)');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${checks} Stellen geprüft (${skipped} ohne Kranz), Auswege min. ${Math.round(minSpread * 180 / Math.PI)}° auseinander, Kränze ${fronts}, Eiswuchs ${grows} (${withGrow} Stellen mit gewachsenem Eis), stehende Deckungen max. ${kept}, Begleiter max. ${allyMax}`;
       } finally { if (f) f.a.quit(true); }
     });
 

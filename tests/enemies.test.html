@@ -53,6 +53,8 @@
   <script src="../js/systems/bossVoltharr.js"></script>
   <script src="../js/systems/bossSkorvash.js"></script>
   <script src="../js/systems/bossVrenn.js"></script>
+  <script src="../js/systems/bossMerduun.js"></script>
+  <script src="../js/systems/bossIsvaldra.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -1624,12 +1626,16 @@
       const sys = Object.create(G.TowerSystem.prototype);
       sys.rules = G.towerData.rules;
       const out = [];
-      for (const [zid, skip, base] of [['nacht', 'nightWhisper', 40], ['frost', 'frostGolem', 50], ['sporen', 'sporeShroom', 60]]) {
+      // frost: seit T4 B1 auch ohne Kristallmutter und Eishexe (Fernschützen nicht neben Isvaldra – Boss bleibt Hauptgefahr)
+      for (const [zid, skips, base] of [['nacht', ['nightWhisper'], 40], ['frost', ['frostGolem', 'crystalMother', 'iceWitch'], 50], ['sporen', ['sporeShroom'], 60]]) {
         const z = zoneOf(zid);
         const at9 = sys.rosterAt(z, base + 9).map((r) => r.id);
         const at10 = sys.rosterAt(z, base + 10).map((r) => r.id);
-        assert(at9.includes(skip), zid + ': Ebene ' + (base + 9) + ' ohne ' + skip);
-        assert(!at10.includes(skip) && at10.length === 3, zid + ': Boss-Ebene ' + at10);
+        for (const skip of skips) {
+          assert(at9.includes(skip), zid + ': Ebene ' + (base + 9) + ' ohne ' + skip);
+          assert(!at10.includes(skip), zid + ': Boss-Ebene mit ' + skip);
+        }
+        assert(at10.length === 4 - skips.length, zid + ': Boss-Ebene ' + at10);
         out.push(base + 10 + ': ' + at10.join('/'));
       }
       return out.join('; ');

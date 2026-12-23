@@ -1894,6 +1894,8 @@
     brandHueter: drawBrandHueter, steinHirte: drawSteinHirte, polWaechter: drawPolWaechter, seed: drawSeed, sprout: drawSprout, // 0.6 T4 A3
     skorvash: (ctx, r, t, v) => G.bossVisuals.shapes.skorvash(ctx, r, t, v), ylvara: (ctx, r, t, v) => G.bossVisuals.shapes.ylvara(ctx, r, t, v),
     vrenn: (ctx, r, t, v) => G.bossVisuals.shapes.vrenn(ctx, r, t, v),
+    merduun: (ctx, r, t, v) => G.bossVisuals.shapes.merduun(ctx, r, t, v),
+    isvaldra: (ctx, r, t, v) => G.bossVisuals.shapes.isvaldra(ctx, r, t, v),
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------

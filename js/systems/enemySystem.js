@@ -422,7 +422,7 @@
     }
 
     // Block der Art kind bei (x, y) setzen (life s) → true, wenn gesetzt. reach (T4 A3, Wurzelblöcke): danach muss vom Spieler
-    // wall.reach px freie Fläche erreichbar bleiben, sonst wird der Block wieder entfernt (nie einsperrend)
+    // wall.reach px freie Fläche erreichbar bleiben (T4 B1: auch von jedem Begleiter), sonst wird der Block wieder entfernt (nie einsperrend)
     placeCover(kind, x, y, life, reach) {
       const O = G.obstacles;
       if (!this.canPlaceCover()) return false;
@@ -454,7 +454,22 @@
       const k = O.add(d);
       if (k < 0) return false;
       if (reach) { // add hat das Raster schon neu gebaut
-        if (!this.reachable(p.x, p.y, p.radius, G.groundZoneData.wall.reach)) {
+        let shut = !this.reachable(p.x, p.y, p.radius, G.groundZoneData.wall.reach);
+        if (!shut && this.allies) { // T4 B1: auch kein Begleiter wird eingesperrt
+          const L = this.allies.active;
+          for (let i = 0; i < L.length && !shut; i++) { const s = L[i]; if (s.alive === false || s.dead) continue; shut = !this.reachable(s.x, s.y, s.radius || 12, G.groundZoneData.wall.reach); }
+        }
+        const T = G.bossData && G.bossData.rules && G.bossData.rules.terrain;
+        if (!shut && T && O.safeX !== undefined) { // T4 B1: keine abgeschlossene freie Tasche neben dem Block (Raster wie die Arena-Prüfung)
+          O.reachFill(O.safeX, O.safeY, T.body, T.grid, 0);
+          const cs = T.grid, span = Math.ceil((d.reach + 2 * cs) / cs), c0 = Math.floor(x / cs), r0 = Math.floor(y / cs);
+          for (let rr = r0 - span; rr <= r0 + span && !shut; rr++) for (let cc = c0 - span; cc <= c0 + span && !shut; cc++) {
+            const qx = (cc + 0.5) * cs, qy = (rr + 0.5) * cs;
+            if (qx < 0 || qy < 0 || qx > W.width || qy > W.height) continue;
+            if (!O.overlaps(qx, qy, T.body) && !O.reachHas(qx, qy)) shut = true;
+          }
+        }
+        if (shut) {
           O.remove(k);
           this.wallsRefused++;
           return false;

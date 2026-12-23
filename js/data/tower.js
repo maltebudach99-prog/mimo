@@ -75,6 +75,7 @@
     { id: 'flut', get name() { return G.t('tower.zone.flut.name'); }, rune: '≈', color: '#4fa8a0', // Flutsaal – geliehen bis T3/T4
       roster: [{ id: 'surfSpirit', from: 1 }, { id: 'siren', from: 2 }, { id: 'jellyShield', from: 4 }, { id: 'deepStrangler', from: 6 }],
       mix: { floors: [8, 9], id: 'siren', weight: 3 },
+      boss: { id: 'merduun', role: 4.0, damage: 1.6 }, // eigener Boss seit T4 B1 (Merduun, die Gezeitengorgone); Bot C: Median 72 s, 18/18
       borrowed: { until: 'T3/T4', arena: 'crystal', // Gegner eigen seit T3 Teil 1
         elites: [], miniboss: 'spiderQueen', boss: 'crystalWarden', bossRole: 0.9, bossDamage: 0.95 } },
     { id: 'wurzel', get name() { return G.t('tower.zone.wurzel.name'); }, rune: '⌘', color: '#4f6b3a', // Wurzelgewölbe – geliehen bis T3/T4
@@ -101,7 +102,8 @@
     { id: 'frost', get name() { return G.t('tower.zone.frost.name'); }, rune: '❄', color: '#cfe6f5', // Frosthalle – geliehen bis T3/T4
       roster: [{ id: 'frostWolf', from: 1 }, { id: 'iceWitch', from: 2 }, { id: 'crystalMother', from: 4 }, { id: 'frostGolem', from: 6 }],
       mix: { floors: [8, 9], id: 'frostWolf', weight: 2 },
-      bossSkip: ['frostGolem'], // Eis als Gefängnis bleibt Isvaldras Signatur
+      bossSkip: ['frostGolem', 'crystalMother', 'iceWitch'], // Eis als Gefängnis bleibt Isvaldras Signatur; Fernschützen (Kristallmutter, Eishexe) nicht neben dem Boss (T4 B1: Boss Hauptgefahr)
+      boss: { id: 'isvaldra', role: 1.6, damage: 2.0, adds: 0.1 }, // eigener Boss seit T4 B1 (Isvaldra, die Reifwitwe); Bot C: Median 95,5 s, 18/18 (Ausreißer bis 291 s)
       borrowed: { until: 'T3/T4', arena: 'ice', // Gegner eigen seit T3 Teil 2
         elites: [], miniboss: 'giantTroll', boss: 'frostGiant', bossRole: 1.05, bossDamage: 1.1 } },
     { id: 'sporen', get name() { return G.t('tower.zone.sporen.name'); }, rune: '✿', color: '#3d5a1e', // Sporenkeller – geliehen bis T3/T4

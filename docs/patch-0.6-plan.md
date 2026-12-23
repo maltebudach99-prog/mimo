@@ -2320,7 +2320,7 @@ Fahrplan: docs/roadmap.md beachten. Neue Systeme so bauen, dass sie zu späteren
   grünlich (Kontur `#c8d8b8` dort prüfen) · Austriebe auf dem Hut deutlich kleiner/matter als angreifbare Ableger am Boden (keine
   Reife-Uhr am Hut) · schwebende Sporen P3 nur Deko, blasser als echte Giftwolken · Lamellen leuchten nur im Schadensfenster.
 
-## Prompt Etappe T4 Teil B1 – Merduun (Wasser) + Isvaldra (Eis)  [erst schicken, wenn A4 abgenommen ist]
+## Prompt Etappe T4 Teil B1 – Merduun (Wasser) + Isvaldra (Eis)  [freigegeben 22.12.2026, A4 ist abgenommen]
 
 T4 B ist geteilt, damit eine Sitzung nicht zu groß wird: **B1** = Merduun + Isvaldra (teilen sich Sichtlinie und Debuff-Pegel) ·
 **B2** = Morbarg + Eliten + Mini-Bosse der Bereiche Flutsaal, Frosthalle und Sporenkeller.
@@ -2332,7 +2332,8 @@ docs/turm.md 6e (Boss-Regeln) und 6b (Boss-Leben Ebene 20/60), in docs/turm-boss
 js/entities/bossVisuals.js, js/data/towerRooms.js (Arenen wasserkuppel, frostthron), js/data/tower.js. Sieh dir die Vorlagen
 Ausgaben/turm-t4/vorlage-merduun-chatgpt.webp und vorlage-isvaldra-chatgpt.webp an.
 
-Nutzer: T4 A ist abgenommen. Die Bilder sind Vorlagen für Form und Stimmung (KI-Bilder: nie ins Spiel oder Repository, alles per Canvas
+Nutzer: T4 A und A4 (bröckelnde Kanten) sind abgenommen; die beiden Vorschläge des boss-designers zu A4 werden NICHT umgesetzt.
+Die Bilder sind Vorlagen für Form und Stimmung (KI-Bilder: nie ins Spiel oder Repository, alles per Canvas
 zeichnen). Bei Widerspruch gelten Steckbrief, art-direction.md und die Notizen unter „Bildvorlagen für T4 B“.
 
 1. Neue Bausteine, je EINMAL und datengetrieben im Boss-Baukasten (Doku technik.md Abschnitt 3):
@@ -2402,37 +2403,51 @@ Alle in `Ausgaben/turm-t4/`, echte Draufsicht, Phasen an der Form unterscheidbar
   Bild fehlt er) · Klone als ganze blasse Gestalten statt nur Köpfe · Seitenlage (Kaltseite links aus Sicht des Bosses) einmal festlegen.
 
 ## Nutzerwunsch Menü-Optik (22.12.2026) – entschieden: Turm-Menü als Probe in 0.6, Rest in 0.7
-Vorlagen (Nutzer/ChatGPT, nur Vorlage, nie ins Spiel oder Repository): `Ausgaben/menue-optik/vorlage-alle-menues-chatgpt.webp` (18 Menüs)
-und `Ausgaben/menue-optik/vorlage-talente-chatgpt.webp` (Talentmenü mit Menüleiste links).
-- **Übernehmen:** dunkles Nachtblau, violett leuchtender Rahmen mit abgeschrägten Ecken, Kristalle/Ranken nur in den Ecken, Überschrift mit
-  Symbol und Zierlinie, Knopfform mit Spitzen links/rechts, einheitliche Symbole statt Emojis, Menüleiste links zum direkten Wechseln.
-- **Anpassen:** nur Optik und Navigation, Inhalte kommen aus dem Spiel. Erfundenes nicht bauen (z. B. Ausrüstungssets, Rückkauf, Meisterschaft
-  Kampf/Überleben/Sammeln, erfundene Quests und Werte). In der Leiste nur vorhandene Menüs; „Neues Spiel/Laden/Beenden“ gehört auf Titel und
-  Pause. Zustand (ausgewählt, gesperrt, gewählt) nie nur über Violett zeigen: Violett ist auch Episch und der Fokus. Zierschrift nur für
-  Überschriften, Fließtext gut lesbar ab 12 px; Schriftlizenz für Steam prüfen. Verzierung ohne Leistungskosten, Talent-Detailfeld bleibt.
-  Controller, schmale Bildschirme und G.t bleiben. Stilblatt 11.5 und 17 (heute Gold) vor dem Bau ändern.
-- **Empfehlung Berater:** Turm-Menü (0.6, nach allen Bossen) als erstes Menü im neuen Stil = Probe; übrige Menüs in 0.7, Visual-Overhaul Teil 2.
-  Dort Reihenfolge: gemeinsamer Rahmen/Knöpfe/Leiste → Talente → Inventar/Shop/Crafting → Rest → Titel. Je Schritt Bild und Nutzer-OK.
-- **Begleiter-Menü (Nachtrag 22.12.2026):** `Ausgaben/menue-optik/vorlage-begleiter-menue-chatgpt.webp`. Namen, Rollen und Werte stimmen mit
-  `companions.js` überein. Übernehmen: Karten mit Bild oben, Werte mit Symbolen, Glüglü-Stand und X oben rechts, aktiver Begleiter mit Schild
-  „Aktiv“. Anpassen: gleich breite Karten · statt Seitenansicht die neue Draufsicht-Zeichnung groß zeigen (eine Zeichnung für Menü und Spiel) ·
-  Karte des Drachen grün statt orange · gesperrte Begleiter mit Schloss und Freischalt-Bedingung fehlen im Bild. Gleicher Zeitpunkt wie Menüs.
-- **Begleiter-Figuren:** `Ausgaben/0.7-figuren/konzept-begleiter-draufsicht-chatgpt.webp`, Regeln in `docs/figuren-optik-0.7.md`.
-- **Entscheidung Nutzer (22.12.2026): „Ja, so machen“.** Turm-Menü (nach allen Bossen, vor T5) wird das erste Menü im neuen Stil; Rahmen, Knöpfe
-  und Symbole dabei so bauen, dass 0.7 sie für alle Menüs weiterverwendet. Das ersetzt im Abschnitt „Nutzerwunsch Turm-Menü“ die Vorgabe
+**Alles dazu steht in `docs/menue-optik-0.7.md`** (Vorlagen, Stil, Regeln je Menü, Pilz-Händler), Begleiter-Figuren in
+`docs/figuren-optik-0.7.md`. Nicht Teil von T4.
+- Turm-Menü (nach allen Bossen, vor T5) wird das erste Menü im neuen Stil. Das ersetzt im Abschnitt „Nutzerwunsch Turm-Menü“ die Vorgabe
   „Schrift und Rahmen wie in den übrigen MIMO-Menüs“; Aufbau und übrige Berichtigungen dort gelten weiter. Vor dem Bau Entwurf als Bild + OK.
-  Alle anderen Menüs (mit Menüleiste links) und die Begleiter-Figuren kommen in 0.7. In 0.6 bleiben sie unverändert.
-- **Übersicht Fassung 2 (Nutzer/ChatGPT, 22.12.2026):** `Ausgaben/menue-optik/vorlage-alle-menues-2-chatgpt.webp` (17 Menüs im Querformat) =
-  neue Hauptvorlage für Stil und Aufteilung, ersetzt Fassung 1. Gut: Querformat, zwei-/dreispaltiger Aufbau, Säulen mit Flammen in der Pause,
-  Crafting dreispaltig, Prestige mit Boni rechts. Inhalte aus dem Spiel statt aus dem Bild:
-  Ausrüstung = 6 Plätze (Waffe, Helm, Rüstung, Schuhe, Amulett, Ring), keine Sets, kein Schild/Handschuhe; „Charakter“, „Ausrüstung“, „Inventar“
-  bleiben EIN Menü · Shop = Kisten mit offenen Chancen und Glücksbonus, keine Tränke/Eier/Prestige-Kerne, kein Rückkauf · Crafting-Reiter =
-  Rezepte, Verbessern, Materialien · Quests = Reiter Quests, Herausforderungen, Erfolge, Profil & Titel, Statistik, Rangliste; täglich/
-  wöchentlich statt Geschichte · Meisterschaft = je Klasse mit Marken-Laden · Turm-Bosse gehören ins Turm-Menü, kein eigenes Boss-Menü ·
-  Klassen: 6 (Waldläufer, nicht Jäger) · Titel: vorhandene Szene mit der eigenen Figur bleibt, neuer Stil für Logo, Knöpfe und Rahmen ·
-  Pilzfigur im Shop: siehe nächster Punkt.
-- **Entscheidung Nutzer (22.12.2026): Pilzfigur wird Händler im Glüglü-Shop** (Bau in 0.7 mit dem Shop-Menü). Vorlage: Shop in beiden
-  Übersichten (violetter Hut, blaues leuchtendes Gesicht, Theke). Vorschlag Berater: nur im Shop-Menü, per Code gezeichnet, reine Optik ohne
-  neue Shop-Funktion und ohne Speicherbezug; kurze Reaktion beim Öffnen einer Kiste (je Seltenheit), bei reduzierten Effekten ruhig; darf
-  Chancen, Preise und Knöpfe nie verdecken, auf schmalen Bildschirmen klein oder weg. Muss sich klar von Pilzgegnern und Morbarg (Turm B7)
-  unterscheiden: freundlich, rund, blau/violett statt giftgrün. Name noch offen.
+- Alle anderen Menüs, die Begleiter-Figuren und der Pilz-Händler im Glüglü-Shop kommen in 0.7.
+- Beim nächsten Doku-Update der Arbeitssitzung: in `docs/roadmap.md` bei 0.7 „Visual-Overhaul Teil 2“ auf `docs/menue-optik-0.7.md` verweisen.
+
+## T4 A4 gebaut (b732098, 22.12.2026) – Befund Berater
+Geprüft: Bericht, Bilder, `tower.js`, `bossKit.js`, Bot-Dateien `out-t4a4*`, Messwerte in uebergabe.md. **Technisch gut, bereit für den Spieltest.**
+- **Zeitmessung A3 geklärt:** je 5 Läufe im Wechsel, alle Werte notiert, Mediane nachgerechnet: 11,03 → 10,37 ms, A3 ist nicht langsamer.
+- **Zeitplan erfüllt:** Ebene 91 in allen Bot-Läufen 1 Stück, Ebene 99 bei 5 von 6 Klassen 4–6 (Waldläufer 2, nach 13 s fertig). Warnung 3,0 → 2,4 s,
+  Auswurf 4 → 7 %, nie tödlich. Format 21, Commit liegt auf `patch/0.6`.
+- **Bilder:** Warnung klar erkennbar und nicht wie eine Gegner-Warnung. Kippen/Fallen ist auf dem dunklen Boden kaum zu sehen → Spieltest.
+- **Berichtigung zum Bericht:** Nach 5–7 s beginnt die WARNUNG (`start`), der erste Bruch folgt erst nach rund 7,5–10 s (Ebene 91: 10 s).
+- **Schwach belegt:** Ebenen 97–99 nur mit Profil E (Endausrüstung); Profil C kam nie über 93. Unachtsamer Bot: 2 Auswürfe in 5 E-Läufen
+  (Ebene 92 und 97). Raumnamen in den Bot-Dateien sind unzuverlässig (Raum wird erst nach dem Wechsel notiert).
+- **Kern:** „gefährlicher“ ist noch knapp. Stücke werden gleichverteilt im großen Raum gewählt, oft außerhalb des Bildes; wer Abstand zum Rand hält,
+  merkt wenig. Empfehlung: beide boss-designer-Vorschläge (erstes Stück je Schritt nahe am Spieler, `start` 4–5 s auf 91–94) nach dem
+  Spieltest umsetzen, falls der Nutzer den Zerfall zu zahm findet; dann als Punkt 0 von T4 B1. Warnzeiten und Lebensverlust nicht ändern.
+- Vorgrath zerschlägt Stücke selbst: gut, für T4 E vormerken. Beute als Köder auf der Kante: erst mit T5 entscheiden (Legendär/MIMO nie als Köder).
+- **Spieltest Nutzer (22.12.2026): „Gut so“ → A4 abgenommen.** Der Zerfall bleibt wie gebaut, die beiden boss-designer-Vorschläge (näher am Spieler,
+  früherer Start) werden nicht umgesetzt. Nächster Schritt: T4 B1.
+
+## T4 B1 Zwischenstand (Merduun + Isvaldra) – Befund Berater (23.12.2026, vor der Leistungsmessung)
+Bilder angesehen, Bot-Rohdaten nachgerechnet (`Ausgaben/messung/bot-0.6/out-t4b1-mer-f14`, `out-t4b1-isv-f15`). Tests (398/398, 324/324) nur laut Bericht.
+- **Mediane stimmen:** Merduun 72 s, Isvaldra 95,5 s; je 18/18 geschafft, alle Phase 3.
+- **Im Bericht nicht erwähnt: Isvaldra trifft den Bot fast nie.** In 11 von 18 Läufen kein Lebensverlust (niedrigstes Leben 100 %). Boss-Schaden nur in 3 Läufen
+  (2× Zapfen, 1× Zone), sonst nur Eiswölfe. Ziel aus Prompt Punkt 4 („der BOSS ist die Hauptgefahr“) damit nicht belegt. Merduun erfüllt es (Walze, Springflut).
+- **Schadensfenster Isvaldra:** in 6 von 18 Läufen gar nicht genutzt (0 %), sonst 4–9 % des Schadens. Merduun 0–19 %.
+- **Ausreißer Isvaldra** (Magier 291 s, Nekromant 219 s): dort 85 s bzw. 54 s verdeckt (vermutlich ohne freie Schusslinie), Magier fiel auf 11 % Leben.
+- **Optik Merduun: noch nicht abnahmereif.** Leib wirkt wie eine Perlenkette aus Kreisen statt wie ein Schlangenleib, Haare wie Pfeile statt Schlangen,
+  Phasen 1–3 fast gleich, Schaumkamm kaum sichtbar, Farbe nahe am Boden. Blickrichtung ist klar.
+- **Optik Isvaldra:** Krone, Schleppe, Fächer und Lanze gut erkennbar. Phase 3 zu wenig gesteigert, Eis insgesamt matt gegenüber der Vorlage.
+- Gut: Flut/Ebbe, Windschatten, Wärmekreise, Lanze endet am Eisblock und Splitterlinien sind klar lesbar.
+- **Empfehlung:** erst Optik und Isvaldra klären, dann einmal messen (sonst müsste die Leistung doppelt gemessen werden).
+
+## T4 B1 zweiter Zwischenstand – Befund Berater (23.12.2026, noch vor der Leistungsmessung)
+Bilder angesehen, Rohdaten `out-t4b1-{isv,mer}-{d18,u6}` nachgerechnet. Tests (309/309) nur laut Bericht.
+- **Merduun-Optik angenommen:** durchgehender Schlangenleib, Schlangenköpfe, helles Gesicht, Phasen am Umriss unterscheidbar. Rest: Gischt wirkt wie lose
+  weiße Halbmonde statt wie ein zusammenhängender Schaumkamm (eine kleine Runde, sonst 0.7).
+- **Isvaldra-Optik angenommen:** Phase 3 mit hohen Eisprismen sehr nah an der Vorlage.
+- **Ursache bestätigt:** achtsamer Bot 18/18 geschafft (Median 89,5 s), unachtsamer Bot stirbt in 4 von 6 Läufen. Merduun lassen.
+- **Fenster-Vorschlag (5 s, dazu P3 2 s): ja.**
+- **Zapfen-Ring: ja, aber geändert.** 1 + 6 Kreise (r 60, Ring 150) lassen zwischen Mitte und Ring nur 30 px, also keinen Platz für die Figur; es gäbe nur EINEN
+  Ausweg. Zapfen bleiben außerdem 8 s als feste Hindernisse stehen und könnten den Spieler einsperren. Nötig: mindestens zwei Auswege, kein Einsperren.
+- **Lanzenfächer: vorerst nein.** 98 px ist der Abstand der Linienmitten bei 280 px; frei sind rund 57 px, im Nahkampf nichts. P2 hätte 3 Linien, die
+  Doppellanze in P3 nur 2 (Steigerung verkehrt), und bis zu 3 Blöcke könnten gleichzeitig zersplittern.
+- Zielwerte des perfekten Bots sind nur Richtwerte; über die Schwierigkeit entscheidet der Spieltest.

@@ -91,6 +91,7 @@
         boulder: { kind: 'rock', shape: 'poly', smooth: 1, points: [[-38, -12], [-14, -38], [18, -34], [38, -8], [30, 26], [0, 38], [-30, 28]] }, // Steinwurf-Felsen (Torgrund, T4 A2)
         rootWall: { kind: 'root', shape: 'poly', smooth: 1, points: [[-30, -12], [-10, -22], [14, -18], [30, -4], [22, 14], [-4, 20], [-26, 12]] }, // Wurzelwand (Steinhirte/Wurzelblock, T4 A3)
         iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Gletscherklotz, gedreht gesetzt)
+        icicle: { kind: 'ice', shape: 'poly', smooth: 0, points: [[0, -26], [12, -8], [24, 4], [8, 10], [0, 24], [-8, 10], [-24, 4], [-12, -8]] }, // Eiszapfen (Isvaldra Zapfenfront, T4 B1: 8 s Mini-Deckung)
       },
     },
   };

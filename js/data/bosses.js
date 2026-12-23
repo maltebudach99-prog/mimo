@@ -59,12 +59,33 @@
 //   eel      Aal-Sturm (Skript bossVrenn.js): S-Kurve aus segs Abschnitten (segLen, abwechselnd ±bend Grad), Streifen width, speed,
 //            trail = Spur; stoppt an Hindernissen (Spule) ohne Betäubung; swap: true = vorher tauscht der Kopf ans Schwanzende (Kopftausch)
 //            Treffer: Kopf trifft einmal je Sturm im Streifen width (wie die Warnung)
+//   Merduun (B2, T4 B1, Präfix 'mer.'):
+//   wave     N8 Welle mit Windschatten: band (Dicke), speed px/s, shadow (px Schatten hinter festen Hindernissen), push (px Stoß),
+//            Raumwelle: dirs (Grad, zufällig gewählt), count 2 = zweite Welle von gegenüber, calm, call · Walze: from 'boss', width, length,
+//            both (zugleich nach hinten)
+//   gaze     Versteinernder Blick (Skript bossMerduun.js): Kegel half (Grad, halber Winkel) / r, Warnung windup (Lider öffnen lids s vorher),
+//            danach dur s Blick; wer sichtbar im Kegel steht, dem steigt der Pegel (defs.merduun.gauge, gazeRise s⁻¹); twin = zweiter Kegel
+//            (Zwillingsblick, um twinOff Grad versetzt); trifft der Kegel eine Gezeitenfläche aus tide.rockIds, wird sie Fels (tide.rock)
+//   whirl    Strudelsog (Skript): count Strudel nächst dem Ziel ziehen dur s lang mit pull px/s (immer < 76 = langsamste Klasse versteinert)
+//            im Ring r zur Mitte; Kern = Bodenzone zone (Warnung windup)
+//   charge   zusätzlich over: true (nur feste Hindernisse stoppen, über Wasser) und dive: true (abgetaucht in der Warnzeit, Tauchangriff)
+//   Isvaldra (B6, T4 B1, Präfix 'isv.'):
+//   salvo    zusätzlich at 'front' (Reihe quer zur Linie Boss → Ziel, Zapfenfront)
+//   sweep    zusätzlich trail (Bodenzone hinter dem Boss, Eisspur)
+//   lance    Eislanze (Skript bossIsvaldra.js): Linie width bis zum ersten Hindernis; trifft sie einen Eisblock (shatter = Kennungs-Anfänge),
+//            zerplatzt er in splinters Linien (splinterLen, splinterWarn s, ab splinterFrom px von der Mitte, Spalt ≥ 75 px); count/spread = Doppellanze
+//   frost    Wärmekreis-Frost (Skript): ein Wärmekreis gefriert dur s (höchstens isvaldra.warm.maxFrozen, nie benachbart), Warnung windup
+//   grow     Eiswuchs (Skript): neuer Eisblock an einer Markierung growMarks (life s, höchstens max), Gelände-Warnung windup
+//   blizzard Muster (Skript): windup s Warnung, dur s Blizzard – außerhalb nutzbarer Wärmekreise steigt die Kälte × factor; bei vollem
+//            Pegel leichter Treffer tick (× Bossschaden) je tickEvery s; nie Sofort-Tod, keine Sichtänderung
+//   gauge    (Manöverfeld) Sofortzuschlag auf den Debuff-Pegel bei Treffer (Frostnova +0,2)
 // chains     B2 Kombo-Ketten: steps [{ m, gapAfter }] (gapAfter ≥ rules.combo.minGap), phase = ab welcher Phase
 // defs       je Boss: enemy (Gegner-Id), script, spawn [x, y] relativ zur Arena-Mitte, phases [{ at (Lebensanteil), call (Ruftext als Getter mit G.t, damit der i18n-Test die Schlüssel prüfen kann),
 //            moves [[id, Gewicht]], chains [[id, Gewicht]], pause (s zwischen Manövern), taken (Faktor auf erlittenen Schaden),
 //            pattern { id, first, every, notAfter?: Ketten-Id, gap?: s } }], range [min, max] Wunschabstand beim Laufen
 //            intro (optional, Mini-Bosse T4 A3): eigener, kürzerer Phasenauftritt statt rules.intro; crumbleMax (Skorvash): so viele Säulen
-//            zerfallen höchstens je Kampf; links/linkGap (Vrenn): Glieder hinter dem Kopf (nur Zeichnung, Treffer am Kopf)
+//            zerfallen höchstens je Kampf; links/linkGap (Vrenn, Merduun): Glieder hinter dem Kopf (nur Zeichnung, Treffer am Kopf)
+//            gauge (T4 B1, N9 Debuff-Pegel): { max (Tempo-Abzug bei vollem Pegel), rise/fall (s⁻¹), from (Phase), look, label (Getter) }
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -94,6 +115,10 @@
     drift: { speed: 40, turn: 0.5 }, look: 'pollen', perOwner: 14, maxActive: 2 };
   const Z_SPARK = { shape: 'circle', radius: 70, warn: 1.5, active: 3.5, fade: 0.8, hit: 0.5, dps: 0.6, hitEvery: 0.5, look: 'sparkPool', perOwner: 14, maxActive: 3 };
   const Z_EELTRAIL = { shape: 'line', radius: 24, warn: 1.0, active: 2.5, fade: 0.6, dps: 0.5, hitEvery: 0.5, look: 'sparkPool', perOwner: 14 };
+
+  // T4 B1: Strudelkern (Merduun), Eisspur (Isvaldra)
+  const Z_WHIRL = { shape: 'circle', radius: 60, warn: 1.6, active: 3.0, fade: 0.6, dps: 0.6, hitEvery: 0.5, look: 'foam', perOwner: 14, maxActive: 4 };
+  const Z_ICETRAIL = { shape: 'line', radius: 34, warn: 1.0, active: 4.0, fade: 0.8, dps: 0.3, hitEvery: 0.5, effect: { slow: { factor: 0.75, duration: 0.6 } }, look: 'frost', perOwner: 14, maxActive: 3 };
 
   const Z_WALL = { shape: 'line', radius: 30, warn: 1.8, active: 1.2, fade: 0.3, hit: 1.0, dps: 0.5, hitEvery: 0.6, look: 'beam', perOwner: 14 }; // Stromwand Voltharr (Warnung 3 Takte)
 
@@ -165,6 +190,41 @@
       projectile: { kind: 'orb', speed: 320, radius: 9, color: '#ffe85a', rim: '#1a2440', core: '#fff6cf' } },
   };
 
+  // ---- Merduun, die Gezeitengorgone (B2, Ebene 20, wasserkuppel), Präfix 'mer.' – Steckbrief Ideen-Runde 3; Abweichungen siehe Doku ----
+  Object.assign(maneuvers, {
+    'mer.haarstich': { kind: 'salvo', phase: 1, windup: 1.4, count: 3, r: 90, minGap: 200, spread: 380, damage: 1.0, recover: 1.0,
+      byPhase: { 3: { count: 6, stagger: 0.45 } } }, // P3 zweite Reihe
+    'mer.walze': { kind: 'wave', phase: 1, from: 'boss', windup: 1.8, width: 180, length: 1000, band: 80, speed: 420, shadow: 400, push: 120, damage: 1.2, recover: 1.0 },
+    'mer.walze2': { kind: 'wave', phase: 3, from: 'boss', both: true, windup: 1.8, width: 180, length: 1000, band: 80, speed: 420, shadow: 400, push: 120, damage: 1.2, recover: 1.2 },
+    'mer.blick': { kind: 'gaze', phase: 1, windup: 2.0, lids: 0.6, half: 25, r: 600, dur: 3.0, recover: 1.0 },
+    'mer.zwillingsblick': { kind: 'gaze', phase: 3, windup: 2.0, lids: 0.6, half: 25, r: 600, dur: 3.0, twin: true, twinOff: 90, recover: 1.0 },
+    'mer.strudel': { kind: 'whirl', phase: 1, windup: 1.6, count: 1, r: 240, pull: 60, dur: 3.0, zone: Z_WHIRL, recover: 1.0, byPhase: { 2: { count: 4 } } },
+    'mer.tauchen': { kind: 'charge', phase: 2, dive: true, over: true, windup: 2.0, width: 280, speed: 700, damage: 1.4, recover: 0.6, wall: 0.6,
+      window: { dur: 2.0, mult: 1.2 } },
+    'mer.strandsprung': { kind: 'leap', phase: 2, windup: 2.8, follow: 0.5, freeze: 2.3, r: 170, damage: 1.4, push: 100, recover: 1.2 },
+    'mer.springflut': { kind: 'wave', phase: 2, dirs: [45, 135, 225, 315], windup: 3.6, band: 260, speed: 300, shadow: 600, push: 80, damage: 1.6,
+      calm: 1.0, recover: 0.5, byPhase: { 3: { count: 2 } }, get call() { return G.t('boss.merduun.flood'); } },
+  });
+
+  // ---- Isvaldra, die Reifwitwe (B6, Ebene 60, frostthron), Präfix 'isv.' ----
+  const ICICLE = { block: 'icicle', life: 8, keep: 2, reach: true }; // höchstens 2 bleiben je Salve stehen, nie einsperrend (Spieler + Begleiter)
+  Object.assign(maneuvers, {
+    // Zapfenkranz (T4 B1, 23.12.2026): Mitte auf dem Spieler + 4 im Ring 200 px, freier Gürtel 48 px für den Körper (80 px ohne), ≥ 2 Auswege ≥ 90° auseinander (ringSpots)
+    'isv.zapfen': { kind: 'salvo', phase: 1, at: 'ring', windup: 1.4, count: 5, r: 60, ring: { radius: 200 }, stagger: 0.1, damage: 0.8, recover: 1.0, cover: ICICLE },
+    'isv.lanze': { kind: 'lance', phase: 1, windup: 1.4, width: 40, count: 1, spread: 0, damage: 1.2, recover: 1.0,
+      shatter: ['eisblock-', 'eiswachstum-'], splinters: 6, splinterLen: 420, splinterWarn: 1.2, splinterFrom: 115, splinterDamage: 0.7 },
+    'isv.doppellanze': { kind: 'lance', phase: 3, windup: 1.4, width: 40, count: 2, spread: 40, damage: 1.2, recover: 1.2, window: { dur: 2.0, mult: 1.3 },
+      shatter: ['eisblock-', 'eiswachstum-'], splinters: 6, splinterLen: 420, splinterWarn: 1.2, splinterFrom: 115, splinterDamage: 0.7 },
+    'isv.nova': { kind: 'stomp', phase: 1, windup: 2.0, r: 200, damage: 1.0, gauge: 0.2, recover: 1.2 },
+    'isv.kreisnova': { kind: 'salvo', phase: 2, at: 'script', windup: 2.5, count: 1, r: 200, damage: 1.0, gauge: 0.2, recover: 1.2 }, // Nova auf den gefrorenen Kreis
+    'isv.schleppe': { kind: 'sweep', phase: 1, windup: 1.8, half: 80, r: 260, damage: 1.2, recover: 1.2, trail: Z_ICETRAIL },
+    'isv.teleport': { kind: 'leap', phase: 1, windup: 1.6, follow: 0, freeze: 1.6, r: 110, damage: 1.0, push: 80, target: 'throne', recover: 1.0 },
+    'isv.frost': { kind: 'frost', phase: 2, windup: 1.4, dur: 8, recover: 0.8 },
+    'isv.eiswuchs': { kind: 'grow', phase: 3, windup: 1.8, life: 14, max: 4, recover: 0.8 },
+    'isv.blizzard': { kind: 'blizzard', phase: 2, windup: 3.0, dur: 6, factor: 4, tick: 0.15, tickEvery: 0.5, recover: 0.5, window: { dur: 5.0, mult: 1.5 }, // danach erschöpft: Fenster
+      get call() { return G.t('boss.isvaldra.blizzard'); } },
+  });
+
   const chains = {
     'pyr.glutstoss': { phase: 1, steps: [{ m: 'pyr.faecher', gapAfter: 0.5 }, { m: 'pyr.ansturm', gapAfter: 0 }] },            // K1
     'pyr.schmelzdruck': { phase: 1, steps: [{ m: 'pyr.schmelze', gapAfter: 0.4 }, { m: 'pyr.ausbruch', gapAfter: 0.6 }, { m: 'pyr.fegen', gapAfter: 0 }] }, // K2
@@ -188,6 +248,19 @@
     'yl.dickicht': { phase: 2, steps: [{ m: 'yl.bewuchs', gapAfter: 0.6 }, { m: 'yl.wurzelsprung', gapAfter: 0 }] },
     'vr.funkenjagd': { phase: 1, steps: [{ m: 'vr.funkenseen', gapAfter: 0.6 }, { m: 'vr.sturm', gapAfter: 0 }] },
     'vr.kopftausch': { phase: 2, steps: [{ m: 'vr.sturm', gapAfter: 0.5 }, { m: 'vr.sturm2', gapAfter: 0 }] }, // 2. Sturm vom Schwanzende (Kopftausch)
+  });
+
+  // T4 B1: Merduun, Isvaldra
+  Object.assign(chains, {
+    'mer.sogfalle': { phase: 1, steps: [{ m: 'mer.strudel', gapAfter: 0.4 }, { m: 'mer.haarstich', gapAfter: 0 }] },
+    'mer.steinblick': { phase: 1, steps: [{ m: 'mer.blick', gapAfter: 2.0 }, { m: 'mer.walze', gapAfter: 0 }] }, // Walze ≥ 2 s nach dem Blick
+    'mer.tiefenjagd': { phase: 2, steps: [{ m: 'mer.tauchen', gapAfter: 0.6 }, { m: 'mer.haarstich', gapAfter: 0 }] },
+    'mer.strandritt': { phase: 2, steps: [{ m: 'mer.strandsprung', gapAfter: 0.6 }, { m: 'mer.walze', gapAfter: 0 }] },
+    'mer.zwillingsflut': { phase: 3, steps: [{ m: 'mer.zwillingsblick', gapAfter: 2.0 }, { m: 'mer.walze2', gapAfter: 0 }] },
+    'isv.zapfenlanze': { phase: 1, steps: [{ m: 'isv.zapfen', gapAfter: 0.6 }, { m: 'isv.lanze', gapAfter: 0 }] },
+    'isv.eisfalle': { phase: 3, steps: [{ m: 'isv.eiswuchs', gapAfter: 0.6 }, { m: 'isv.lanze', gapAfter: 0 }] }, // Splitter folgen aus der Lanze
+    'isv.frostnova': { phase: 2, steps: [{ m: 'isv.frost', gapAfter: 0.4 }, { m: 'isv.kreisnova', gapAfter: 0 }] },
+    'isv.winterzorn': { phase: 3, steps: [{ m: 'isv.doppellanze', gapAfter: 0.6 }, { m: 'isv.nova', gapAfter: 0 }] },
   });
 
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
@@ -250,6 +323,53 @@
         { at: 0.25, get call() { return G.t('boss.voltharr.call3'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 6, every: 26 },
           moves: [['vol.bumerang', 2], ['vol.spulensprung', 1], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 3], ['vol.kettenschwung', 2]],
           chains: [['vol.blitzfolge', 1], ['vol.kettensturm', 3]] },
+      ],
+    },
+    // Merduun (T4 B1): Signatur Gezeiten ab Phase 2 (tide), Blick-Fels; Debuff-Pegel Versteinerung (max −60 %, nie Betäubung)
+    merduun: {
+      enemy: 'merduun', script: 'merduun', spawn: [0, -320], range: [260, 460], links: 12, linkGap: 40,
+      gauge: { max: 0.6, rise: 0, fall: 0.5, from: 1, look: 'stone', get label() { return G.t('boss.gauge.stone'); } },
+      gazeRise: 1 / 3, // Pegel je s sichtbar im Blick (nach 3 s voll = −60 %)
+      // Gezeiten: start s nach dem Phasenauftritt, every [P2, P3] s Wechsel Flut ↔ Ebbe, warn s Vorwarnung; swim px/s bei Flut; Ebbe: strand s
+      // gestrandet (Tempo × strandSpeed, Schaden × strandMult = Fenster); P3: ab der dryAfter-ten Ebbe kein Wasser mehr (Landkampf: Schaden ×
+      // landTaken, Strandsprung öffnet ein Fenster landWindow s). Sog-Löcher bei Ebbe: whirlR/whirlPull. rock = Blick-Fels (life s, max gleichzeitig)
+      tide: {
+        start: 2.0, every: [14, 10], warn: 1.8, swim: 200, strand: 2.5, strandSpeed: 0.4, strandMult: 1.4, dryAfter: 3, landTaken: 1.15, landWindow: 3.5,
+        bows: ['wasser-1', 'wasser-2', 'wasser-3', 'wasser-4'], areas: ['gezeit-1', 'gezeit-2', 'gezeit-3', 'gezeit-4', 'gezeit-5'],
+        rockIds: ['gezeit-2', 'gezeit-3', 'gezeit-4'], rock: { life: 14, max: 2, playerGap: 40 }, whirls: 'strudel-', whirlR: 160, whirlPull: 30,
+      },
+      phases: [
+        { at: 1, call: null, pause: 1.2, taken: 1,
+          moves: [['mer.haarstich', 3], ['mer.walze', 3], ['mer.blick', 2], ['mer.strudel', 2]],
+          chains: [['mer.sogfalle', 1], ['mer.steinblick', 2]] },
+        { at: 0.65, get call() { return G.t('boss.merduun.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'mer.springflut', first: 10, every: 50 },
+          moves: [['mer.haarstich', 2], ['mer.walze', 2], ['mer.blick', 2], ['mer.strudel', 1], ['mer.tauchen', 2], ['mer.strandsprung', 2]],
+          chains: [['mer.sogfalle', 1], ['mer.steinblick', 1], ['mer.tiefenjagd', 2], ['mer.strandritt', 2]] },
+        { at: 0.3, get call() { return G.t('boss.merduun.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'mer.springflut', first: 8, every: 45 },
+          moves: [['mer.haarstich', 2], ['mer.walze', 1], ['mer.blick', 1], ['mer.strudel', 1], ['mer.tauchen', 2], ['mer.strandsprung', 2], ['mer.zwillingsblick', 2]],
+          chains: [['mer.tiefenjagd', 1], ['mer.strandritt', 1], ['mer.zwillingsflut', 3], ['mer.steinblick', 1]] },
+      ],
+    },
+    // Isvaldra (T4 B1): Signatur Kälte ab Phase 2 (gauge, max −30 %) mit Wärmekreisen (warm), Eiswuchs in P3; P3 fest am Thron (Ausnahme Regel 5)
+    isvaldra: {
+      enemy: 'isvaldra', script: 'isvaldra', spawn: [0, -400], range: [240, 440],
+      gauge: { max: 0.3, rise: 0.025, fall: 0.15, from: 2, look: 'frost', get label() { return G.t('boss.gauge.cold'); } },
+      // Wärmekreise: Markierungen marks (r aus dem Raum), maxFrozen gleichzeitig gefroren, nie benachbart (Nachbarn = Ecken des Quadrats);
+      // throne = Thron-Kennung, Teleport-Punkt dy px vor seiner Mitte, Aura (P3) r px um den Thron: Kälte × auraFactor; grow = Eiswuchs-Markierungen
+      warm: { marks: ['waerme-platz-1', 'waerme-platz-2', 'waerme-platz-3', 'waerme-platz-4'], maxFrozen: 2, neighbors: [[1, 2], [0, 3], [0, 3], [1, 2]] },
+      throne: { id: 'eisthron', dy: 130, auraR: 300, auraFactor: 2 },
+      growMarks: ['eiswachstum-1', 'eiswachstum-2', 'eiswachstum-3', 'eiswachstum-4', 'eiswachstum-5', 'eiswachstum-6'],
+      regrow: { after: 18, warn: 1.4 }, // zerplatzter Eisblock der Arena wächst nach (Deckung bleibt)
+      phases: [
+        { at: 1, call: null, pause: 1.2, taken: 1,
+          moves: [['isv.zapfen', 3], ['isv.lanze', 3], ['isv.nova', 2], ['isv.schleppe', 2], ['isv.teleport', 1]],
+          chains: [['isv.zapfenlanze', 2]] },
+        { at: 0.6, get call() { return G.t('boss.isvaldra.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'isv.blizzard', first: 12, every: 55 },
+          moves: [['isv.zapfen', 2], ['isv.lanze', 2], ['isv.nova', 2], ['isv.schleppe', 2], ['isv.teleport', 1], ['isv.frost', 2]],
+          chains: [['isv.zapfenlanze', 2], ['isv.frostnova', 2]] },
+        { at: 0.25, get call() { return G.t('boss.isvaldra.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'isv.blizzard', first: 10, every: 40 },
+          moves: [['isv.zapfen', 2], ['isv.lanze', 2], ['isv.nova', 1], ['isv.frost', 2], ['isv.eiswuchs', 2], ['isv.doppellanze', 2]],
+          chains: [['isv.eisfalle', 2], ['isv.frostnova', 1], ['isv.winterzorn', 2], ['isv.zapfenlanze', 1]] },
       ],
     },
     skorvash: {

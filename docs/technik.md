@@ -280,6 +280,32 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     - **Zeichnung (Maler):** `sc.crumble[i]` (Float32-Punkte, Innenlinie, Risse mit kumulierten Längen, Bruchkante, Funken, Narben) beim
       Raumaufbau; Bodenbild je Stück in `bakeGround` ausgeschnitten. `sc.crumbleDraw(ctx, i, st, t, dur, time)`: 1 Warnung, 2 Fall (0,45 s),
       3 Kante; „Weniger Effekte“ ohne Zittern/Puls/Kippen/Pfeil/Teilchen. Farben `G.roomPainter.crumbleLook` (kühl, nie warm wie Gegner-Warnungen).
+  - **Bausteine T4 B1** (Merduun `bossMerduun.js`, Isvaldra `bossIsvaldra.js`; je einmal im Baukasten, datengetrieben):
+    - **N8 Sichtlinie/Windschatten:** Warnung mit `w.sight = true` trifft nicht, wo ein festes Hindernis (Maske SHOT) davorsteht –
+      `BossKit.shaded(w, x, y)`: Kegel/Kreis per `O.sight` vom Ursprung, Band (`W_BAND`) per Strahl `w.r` px gegen die Laufrichtung.
+      `inWarn` prüft das zuerst (Treffer, `dangerAt`, Tests). Zeichnung: Schattenvierecke hinter festen Hindernissen (`_shadows`, hell
+      `#cfeee8`/Rand `#9fe8d0`), Blick-Kegel mit Stil `S_GAZE` (kühl gestrichelt, `_renderGaze`). Neue Form `W_BAND` (Wasserwand: Breite `hw`,
+      Querbreite `lw`, Fortschritt `len`, Strecke `run`) und Manöver-Art `wave` (`from: 'boss'` = Walze aus dem Boss, sonst Raumwelle aus einer
+      Richtung `dirs` über den ganzen Raum; `band`, `speed`, `shadow`, `push`, `count` 2 = zweite Welle von gegenüber, `calm`, `both`).
+      `rayLength(..., need)` reicht die Maske an `O.segment` (Lanze/Tauchen gehen über Wasser hinweg). `charge` kennt `over` (SHOT) und `dive`
+      (abgetaucht), `sweep` `trail` (Zone hinter dem Boss), `salvo` `at: 'front'` (Reihe quer zur Linie Boss → Ziel).
+    - **N9 Debuff-Pegel:** `defs.<boss>.gauge = { max, rise, fall, from, look, label }` → `bossKit.gauge { on, v, src, safe, peak }`; je Takt
+      `_gaugeTick`: aktiv ab Phase `from` (1-basiert), Rate = `safe` ? −fall : rise + src (Skript meldet `src`/`safe` im Takt davor),
+      `player.gaugeSlow = 1 − max·v` (`player.slowMult` nimmt den stärkeren Slow, nie Betäubung). `gaugeAdd(a)` (Manöver-Feld `gauge`, z. B.
+      Frostnova +20 % beim Treffer). Endet mit Boss/Ebene/Tod (`_gaugeOff` in detach, `gaugeSlow = 1` in `_die`/`revive`/`clearClass`).
+      Anzeige: Bogen + Risse an der Figur (`_renderGauge`) und schmaler Balken unter dem Boss-Lebensbalken (`waveHud`, Text `label`). Nicht gespeichert.
+    - **N11 Gelände-Zeitplan:** `BossKit.sched(s, start, every, left)`, `due(s, dt)`, `done(s)` – ein Zeitplan für Zerfall (A4, `cr`) und
+      Gezeiten (`bk.T.s`); kein zweites System. Wechsel laufen als normale Gelände-Befehle (Auswurf per Flood-Fill, `noWarn` + eigene Zeichnung).
+    - **Allgemein:** `def.links`/`linkGap` = Glieder hinter dem Kopf (`bk.lx/ly`, `_links`, vorher nur Vrenn); Skript-Haken `allow(e, id, kit)`
+      sperrt Manöver/Ketten (Tauchen nur bei Flut); `bk.speedMul`, `bk.still` (fest am Ort, dreht zum Spieler), `bk.takenMul`. Raum-Markierungen
+      mit `becomes: 'ice'|'rock'` aus Kreisen werden facettierte Polygone (`sc.markDef(id[, kind])`, Schlüssel `id:kind`).
+    - **Merduun:** `defs.merduun.tide` (Bögen, Gezeitenflächen, Blick-Fels `rockIds`/`rock`, Strudel, Stranden mit Fenster, Landkampf ab der
+      `dryAfter`-ten Ebbe in P3), Arten `gaze` (Versteinerung steigt nur sichtbar im Kegel) und `whirl` (Sog < 76 px/s). **Isvaldra:**
+      `warm` (Wärmekreise, `maxFrozen`, `neighbors` – nie benachbart gefroren, Frost nie kurz vor dem Blizzard), `throne` (Teleport, Aura,
+      P3 `bk.still`), `growMarks` + Art `grow` (Eiswuchs, Gelände-Warnung), Art `lance` (Linie bis zum ersten festen Hindernis; Eisblock mit
+      Kennungs-Anfang aus `shatter` zerplatzt in `splinters` Linien ab `splinterFrom` px, wächst nach `regrow.after` s nach), Arten `frost`, `blizzard`.
+    - **Fairness-Ausnahmen (begründet, Tests in `tower`):** Springflut per Raster mit Frist (Windschatten, 95 px/s, in Flut und Ebbe);
+      Blizzard-Raster mit 133 px/s ab halbem Pegel (Steckbrief: Kälte-Wege mit 133 px/s, der Blizzard trifft nicht, nur leichter Tick bei vollem Pegel).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

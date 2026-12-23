@@ -1,5 +1,5 @@
 // Vrenn, der Zitteraal (0.6 T4 A3) – Mini-Boss B4 (Ebenen 5/15/25/35, Spulenquadrat), Phasen 100/50. Keine Boss-Signatur (kein Takt).
-// Glieder: defs.vrenn.links Glieder folgen dem Kopf im Abstand linkGap (Kette, nur Zeichnung – getroffen wird der Kopf).
+// Glieder: defs.vrenn.links Glieder folgen dem Kopf im Abstand linkGap (bossKit._links, nur Zeichnung – getroffen wird der Kopf).
 // Eigene Manöver-Art:
 //   eel  Aal-Sturm: S-Kurve aus m.segs Abschnitten (m.segLen, abwechselnd ±m.bend Grad um die Richtung zum Spieler), jeder Abschnitt
 //        mit eigener Streifen-Warnung (m.width) ab Beginn; nach m.windup schlängelt der Kopf mit m.speed die Kurve entlang, trifft
@@ -21,26 +21,7 @@
   G.bossScripts = G.bossScripts || {};
   G.bossScripts.vrenn = {
     init(e) {
-      const bk = e.bk;
-      const n = bk.def.links || 0;
-      bk.lx = new Float32Array(n);
-      bk.ly = new Float32Array(n);
-      const c = Math.cos(e.facing), s = Math.sin(e.facing);
-      for (let i = 0; i < n; i++) { bk.lx[i] = e.x - c * bk.def.linkGap * (i + 1); bk.ly[i] = e.y - s * bk.def.linkGap * (i + 1); }
-      bk.swapped = false; // Kopftausch: Zeichnung weiß, welcher Kopf gerade führt
-    },
-
-    // Glieder folgen (Kette, nach der Bewegung des Kopfes): nur ziehen, wenn ein Glied zu weit vom Vorgänger ist
-    late(e) {
-      const bk = e.bk;
-      const g = bk.def.linkGap;
-      let px = e.x, py = e.y;
-      for (let i = 0; i < bk.lx.length; i++) {
-        const dx = bk.lx[i] - px, dy = bk.ly[i] - py;
-        const d = Math.sqrt(dx * dx + dy * dy);
-        if (d > g) { bk.lx[i] = px + (dx / d) * g; bk.ly[i] = py + (dy / d) * g; }
-        px = bk.lx[i]; py = bk.ly[i];
-      }
+      e.bk.swapped = false; // Kopftausch: Zeichnung weiß, welcher Kopf gerade führt (Glieder legt bossKit an: def.links)
     },
 
     handlers: {

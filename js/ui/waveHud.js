@@ -146,6 +146,22 @@
         ctx.textBaseline = 'middle';
         outlinedText(ctx, `${Math.ceil(f.hp)} / ${f.maxHp}`, viewW / 2, y + h / 2 + 1, '#ffffff', 3);
         ctx.textBaseline = 'alphabetic';
+        // Debuff-Pegel des Bosses (T4 B1, N9: Versteinerung/Kälte) – schmaler Balken unter dem Lebensbalken, nur solange aktiv
+        const g = G.bossKit && G.bossKit.boss === f ? G.bossKit.gauge : null;
+        if (g && g.on && g.def) {
+          const gw = Math.min(220, w * 0.4), gx = (viewW - gw) / 2, gy = y + h + 8;
+          const col = g.def.look === 'stone' ? '#9aa8b8' : '#cfe6f5';
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+          ctx.fillRect(gx - 2, gy - 2, gw + 4, 10);
+          ctx.fillStyle = '#1a2230';
+          ctx.fillRect(gx, gy, gw, 6);
+          ctx.fillStyle = col;
+          ctx.fillRect(gx, gy, gw * g.v, 6);
+          ctx.font = 'bold 11px system-ui, sans-serif';
+          ctx.textBaseline = 'middle';
+          outlinedText(ctx, g.def.label, gx - 8 - ctx.measureText(g.def.label).width / 2, gy + 3, col, 3);
+          ctx.textBaseline = 'alphabetic';
+        }
       }
 
       // Pfeile zu den letzten Gegnern außerhalb des Bildschirms

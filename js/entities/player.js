@@ -39,6 +39,7 @@
       this.slowFactor = 1;
       this.coldStacks = 0; // Kälte-Stapel (Eiswolf, 0.6 T3 Teil 2): groundZoneData.cold
       this.coldTime = 0;
+      this.gaugeSlow = 1; // Debuff-Pegel eines Turm-Bosses (N9, 0.6 T4 B1): Tempofaktor, setzt bossKit je Takt; zurück auf 1 bei Tod/Kampfende
       this.rootTime = 0;  // Fessel N2 (0.6 T3): kann nicht laufen (Fähigkeiten/Sprung/Rolle gehen), höchstens groundZoneData.root.maxDuration
       this.rootMax = 0;   // Dauer der laufenden Fessel (Anzeige)
       this.rootGuard = 0; // Schutzzeit danach – nie nahtlos gefesselt
@@ -339,11 +340,13 @@
 
     // Tempofaktor aller Verlangsamungen zusammen: stärkster Slow × Kälte-Stapel, nie unter groundZoneData.slow.cap (0.6 T3 Teil 2;
     // Netz, Frostfeld, Eis-Geschosse und Kälte zählen alle hinein; die Fessel ist Stillstand und läuft getrennt)
+    // Debuff-Pegel eines Turm-Bosses (N9, 0.6 T4 B1, gaugeSlow): eigener Slow, der stärkere von beiden wirkt (nie gestapelt); sein Deckel
+    // steht in bosses.js (Versteinerung −60 %, Kälte −30 %)
     slowMult() {
-      if (this.slowFactor >= 1 && this.coldStacks <= 0) return 1;
+      if (this.slowFactor >= 1 && this.coldStacks <= 0) return this.gaugeSlow;
       const D = G.groundZoneData;
       const cold = 1 - Math.min(D.cold.max, this.coldStacks) * D.cold.perStack;
-      return Math.max(D.slow.cap, this.slowFactor * cold);
+      return Math.min(this.gaugeSlow, Math.max(D.slow.cap, this.slowFactor * cold));
     }
 
     applyEffect(effect) {
@@ -431,6 +434,7 @@
       this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
       this.coldStacks = this.coldTime = 0;
+      this.gaugeSlow = 1;
     }
 
     revive() {
@@ -443,6 +447,7 @@
       this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
       this.coldStacks = this.coldTime = 0;
+      this.gaugeSlow = 1;
       this.attackCooldown = 0;
       this.attackAnim = 0;
       this.movementLocked = false;
@@ -471,6 +476,7 @@
       this.rootTime = this.rootGuard = 0;
       this.slowFactor = 1;
       this.coldStacks = this.coldTime = 0;
+      this.gaugeSlow = 1;
       this.movementLocked = false;
       this.nextAttackCrit = false;
       this.renderLift = 0;

@@ -1646,13 +1646,14 @@
         { id: 'waerme-platz-2', kind: 'rest', shape: 'circle', x: 340, y: -340, r: 110 },
         { id: 'waerme-platz-3', kind: 'rest', shape: 'circle', x: -340, y: 340, r: 110 },
         { id: 'waerme-platz-4', kind: 'rest', shape: 'circle', x: 340, y: 340, r: 110 },
-        // Eiswachstum: ~140–185 px neben je einem Block, ≥ 300 px von jedem Wärmeplatz (nur Markierung)
-        { id: 'eiswachstum-1', kind: 'spot', shape: 'circle', x: -800, y: -420, r: 60 },
-        { id: 'eiswachstum-2', kind: 'spot', shape: 'circle', x: 800, y: -420, r: 60 },
-        { id: 'eiswachstum-3', kind: 'spot', shape: 'circle', x: -840, y: 270, r: 60 },
-        { id: 'eiswachstum-4', kind: 'spot', shape: 'circle', x: 840, y: 270, r: 60 },
-        { id: 'eiswachstum-5', kind: 'spot', shape: 'circle', x: -660, y: 560, r: 60 },
-        { id: 'eiswachstum-6', kind: 'spot', shape: 'circle', x: 660, y: 560, r: 60 },
+        // Eiswachstum: ~140–185 px neben je einem Block, ≥ 300 px von jedem Wärmeplatz; T4 B1: becomes 'ice' (Isvaldra P3, facettierter Block
+        // r × 0,75 ≈ 70 px, vorgebacken) – r 60 → 95
+        { id: 'eiswachstum-1', kind: 'spot', shape: 'circle', x: -800, y: -420, r: 95, becomes: 'ice' },
+        { id: 'eiswachstum-2', kind: 'spot', shape: 'circle', x: 800, y: -420, r: 95, becomes: 'ice' },
+        { id: 'eiswachstum-3', kind: 'spot', shape: 'circle', x: -840, y: 270, r: 95, becomes: 'ice' },
+        { id: 'eiswachstum-4', kind: 'spot', shape: 'circle', x: 840, y: 270, r: 95, becomes: 'ice' },
+        { id: 'eiswachstum-5', kind: 'spot', shape: 'circle', x: -660, y: 560, r: 95, becomes: 'ice' },
+        { id: 'eiswachstum-6', kind: 'spot', shape: 'circle', x: 660, y: 560, r: 95, becomes: 'ice' },
       ],
       props: [
         { id: 'setz-wehe-nw', kind: 'snowDrift', x: -1000, y: -720, rot: 20, s: 1 },

@@ -1,8 +1,23 @@
-# Übergabe – Stand 22.12.2026 (0.6 Etappe T4 Teil A4 abgeschlossen; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil B1 committet, Leistungsmessung offen; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil B1 – 23.12.2026 (Commit „0.6 Etappe T4 Teil B1: Merduun und Isvaldra“)
+Merduun (Ebene 20) + Isvaldra (Ebene 60) gebaut, Optik beider vom Nutzer angenommen. Isvaldra-Umbau (Befund plan, letzter Abschnitt):
+- Fenster: Blizzard 5 s ×1,5; P3 Doppellanze 2 s ×1,3 (öffnet auch mitten in der Kette Winterzorn, wie alle Fenster in `_finish`).
+- Zapfenkranz statt Zapfenfront: `isv.zapfen` at 'ring' (1 Kreis r 60 auf dem Spieler + 4 auf Ring r 200), `BossKit.ringSpots`/`ringEscapes`
+  (≥ 2 Auswege ≥ 90°, Budget 95 × (windup − 0,25); sonst drehen, dann nur Mitte, sonst nichts). Zapfen-Deckung `keep 2`, `reach true`:
+  `placeCover` lehnt ab, wenn Spieler/Begleiter < 300 px frei erreichen oder eine abgeschlossene Tasche entsteht. Test „Isvaldra Zapfenkranz“
+  (`zapfenCheck`, auch Zapfen → Lanze, Folge-Zapfen, Eiswuchs P3). Lanzenfächer P2 NICHT gebaut (Nutzer).
+- Bot tb10/tb10u (`mk-tb10.ps1`, sucht freie Schusslinie), Läufe `out-t4b1-isv-n18/-nu6` (neu) und `-a18/-au6` (alter Stand, `alt-isv.js`
+  auf Kopie g-t4b1alt), Auswertung `sum-b2.js`. Neu: 18/18, Median 91 s (max 151 s, vorher Ausreißer 291 s), Boss-Schaden 5/18 (Ziel 9 nicht
+  erreicht → nur berichtet), unachtsam 5/6 tot (Lanze 2, Zapfen 2, Blizzard 1). Alt mit tb10: Median 89 s, 6/18, unachtsam 3/6 tot.
+- Merduun-Gischt P2/P3 = zusammenhängender Schaumkamm (`crestPath` in bossVisuals.js), Werte unverändert. Rest der Optik → 0.7.
+- boss-designer-Vorschläge (nicht gebaut): rollender Kranz (stagger 0,25), Ring 180 in P3, Doppelkranz P3, Hinweis „Zapfen schützen vor der Lanze“.
+- **Offen:** Leistungsmessung (`Ausgaben/turm-t4/mess/lauf-b1.ps1`, erst wenn der Nutzer den Rechner freigibt), dann Spieltest
+  (Platz 1 = Rast nach Ebene 19; Ebene 59 als `teststand-0.6-profil-c-ebene59.mbsave`), danach T4 B2 (Eliten/Mini-Bosse, docs/turm-bosse-ideen.md).
 
 ## 0.6 Etappe T4 Teil A4 – 22.12.2026 (Commit „0.6 Etappe T4 Teil A4: Bröckelnde Kanten im Saal der Risse“)
 Spieltest A3 abgenommen (Skorvash, Ylvara, Vrenn). A4: bröckelnde Kanten auf Ebenen 91–99 (Ebene 100 = Vorgrath, T4 E, gleiches Datenformat).
