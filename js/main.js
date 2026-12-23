@@ -202,6 +202,7 @@
     if (res.item && res.item.rarity === 'mimo') waveHud.showBanner(G.t('banner.mimoCrafted'), res.item.name, '#ff7ad9');
   };
   crafting.onUpgraded = (item) => events.emit('itemUpgraded', { level: item.upgrade });
+  crafting.seals = { have: () => tower.seals, pay: (n) => tower.spendSeals(n) }; // Turm-Ausrüstung aufwerten kostet Turmsiegel (6l V1)
 
   const enemySystem = new G.EnemySystem({
     world,

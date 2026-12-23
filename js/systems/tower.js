@@ -411,6 +411,14 @@
       return { ok: true, offer: o, got };
     }
 
+    // Turmsiegel ausgeben (Aufwerten der Turm-Ausrüstung im Crafting, 6l V1); false = zu wenig, nichts abgezogen
+    spendSeals(n) {
+      const k = Math.max(0, Math.round(n));
+      if (k > this.seals) return false;
+      this.seals -= k;
+      return true;
+    }
+
     // ---------- Lauf ----------
 
     // Wählbare Start-Ebene (Nutzer 22.12.2026, Turm-Menü): nur der Anfang eines Bereichs (1, 11 … 91), frei, sobald der Boss davor mit

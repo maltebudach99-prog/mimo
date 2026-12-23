@@ -236,6 +236,40 @@
       assert(c10.materials.bossSoul === 1, '+10 braucht eine Bossseele');
     });
 
+    await test('Turm-Ausrüstung (Endspiel V1): Aufwerten kostet Glüglü + Turmsiegel statt Material, +1 … +10 ≈ 0,7 Mio. Glüglü, scheitert ohne Siegel', () => {
+      const env = makeEnv();
+      const item = env.gen.generate({ rarity: 'epic', ilvl: 40, classId: 'warrior', type: 'ring' });
+      item.tower = 'glut';
+      env.inventory.add(item);
+      let seals = 0;
+      env.crafting.seals = { have: () => seals, pay: (n) => { seals -= n; } };
+      give(env, {}, 1e7);
+      assert(env.crafting.upgradeError(item).includes('Turmsiegel'), 'ohne Siegel: ' + env.crafting.upgradeError(item));
+      seals = 1e6;
+      const T = CD.upgrade.tower;
+      let gl = 0, se = 0;
+      for (let lvl = 1; lvl <= 10; lvl++) {
+        const c = env.crafting.upgradeCost(item);
+        assert(c.level === lvl && !Object.keys(c.materials).length, 'Material bei Turm-Teil ' + JSON.stringify(c));
+        assert(c.glueglue === Math.round(T.glueglueBase * Math.pow(T.growth, lvl - 1)), 'Glüglü ' + lvl);
+        gl += c.glueglue; se += c.seals;
+        const g0 = env.progression.glueglue, s0 = seals;
+        assert(env.crafting.upgrade(item), 'Stufe ' + lvl);
+        assert(g0 - env.progression.glueglue === c.glueglue && s0 - seals === c.seals, 'falsch abgebucht ' + lvl);
+      }
+      assert(item.upgrade === 10 && gl > 650000 && gl < 750000, 'Summe Glüglü ' + gl);
+      assert(env.crafting.count('iron') === 0, 'Material verbraucht');
+      const normal = env.gen.generate({ rarity: 'epic', ilvl: 40, classId: 'warrior', type: 'ring' });
+      assert(!env.crafting.upgradeCost(normal).seals, 'normales Teil kostet Siegel');
+      const menu = new G.CraftingMenu({ crafting: env.crafting, inventory: env.inventory, player: env.player, progression: env.progression, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onChanged() {} });
+      const it2 = env.gen.generate({ rarity: 'legendary', ilvl: 40, classId: 'warrior', type: 'helmet' }); it2.tower = 'flut'; env.inventory.add(it2);
+      menu.open('upgrade'); menu.selectedId = it2.id; menu.render();
+      const html = document.getElementById('crafting-content').textContent;
+      assert(html.includes('Turmsiegel') && html.includes('ohne Material'), 'Menü zeigt keine Siegel');
+      menu.close();
+      return 'je Teil ' + gl.toLocaleString('de-DE') + ' Glüglü + ' + se.toLocaleString('de-DE') + ' Turmsiegel';
+    });
+
     await test('Verbesserung wirkt auf den Spieler und wird gespeichert', () => {
       const env = makeEnv();
       const ring = env.gen.generate({ rarity: 'epic', ilvl: 5, classId: 'warrior', type: 'ring' });

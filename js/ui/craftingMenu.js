@@ -157,6 +157,10 @@
         const ok = this.progression.glueglue >= cost.glueglue;
         html += `<li class="${ok ? 'ok' : 'lack'}"><span class="coin-sm"></span> ${G.t('common.glueglue', { amount: gold(cost.glueglue) })}</li>`;
       }
+      if (cost.seals) {
+        const have = c.seals ? c.seals.have() : 0;
+        html += `<li class="${have >= cost.seals ? 'ok' : 'lack'}">◈ ${esc(G.t('crafting.sealsCost', { have: gold(have), need: gold(cost.seals) }))}</li>`;
+      }
       for (const id of Object.keys(cost.materials || {})) {
         const m = G.craftingData.materials[id];
         const need = cost.materials[id];
@@ -198,7 +202,7 @@
           if (item.stats[k] === undefined) continue;
           detail += `<tr><td>${G.itemData.stats[k].name}</td><td>${G.itemText.fmtStat(k, item.stats[k])}</td><td class="up">${G.itemText.fmtStat(k, next[k])}</td></tr>`;
         }
-        detail += `</table><h4>${G.t('crafting.cost')}</h4>` + this._costHtml(cost);
+        detail += `</table><h4>${G.t('crafting.cost')}</h4>` + this._costHtml(cost) + (item.tower ? `<p class="muted small">${esc(G.t('crafting.towerNote'))}</p>` : '');
         const err = c.upgradeError(item);
         detail += `<button type="button" class="craft-btn" data-action="upgrade" data-id="${item.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${G.t('crafting.upgradeTo', { level: cost.level })}</button>`;
         if (err) detail += `<div class="craft-err">${esc(err)}</div>`;

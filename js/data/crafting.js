@@ -99,6 +99,9 @@
       { upTo: 9, materials: (n) => ({ iron: 4 * n, bone: 2 * n, arcane: n - 6 }) },
       { upTo: 10, materials: () => ({ iron: 50, arcane: 5, bossSoul: 1 }) },
     ],
+    // Turm-Ausrüstung (item.tower, Endspiel V1, docs/turm.md 6l): Glüglü UND Turmsiegel statt Material; Zielstufe n kostet
+    // glueglueBase·growth^(n−1) Glüglü (+1 … +10 zusammen ≈ 0,7 Mio.) und sealsBase·growth^(n−1) Siegel (zusammen ≈ 3.500 je Teil)
+    tower: { glueglueBase: 10000, sealsBase: 50, growth: 1.4 },
   };
 
   const recipes = [

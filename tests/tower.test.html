@@ -2742,6 +2742,37 @@
       } finally { a.quit(); }
     });
 
+    await test('Endspiel V1 (Spiel): gekaufte Turm-Ausrüstung im Crafting mit Glüglü + Turmsiegeln aufwerten, Siegel und Stufe nach dem Laden da', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      let a = await boot(1);
+      let id, seals;
+      try {
+        const g = a.g;
+        g.loop.setPaused(true, 'test');
+        g.tower.firstClears = { glut: true }; g.tower.seals = 5000;
+        const before = new Set(g.inventory.items.map((it) => it.id));
+        assert(g.towerMenu.actions.shopBuy('gear_glut_epic_weapon').ok, 'Kauf');
+        const tp = g.inventory.items.find((it) => !before.has(it.id) && it.tower === 'glut');
+        assert(tp, 'gekauftes Teil fehlt');
+        id = tp.id;
+        g.tower.seals = 1000; g.progression.glueglue = 100000;
+        g.craftingMenu.open('upgrade'); g.craftingMenu.selectedId = id; g.craftingMenu.render();
+        const btn = a.W.document.querySelector('#crafting-content [data-action="upgrade"]');
+        assert(btn && !btn.disabled, 'Knopf gesperrt');
+        btn.click();
+        const c = G.craftingData.upgrade.tower;
+        assert(tp.upgrade === 1 && g.tower.seals === 1000 - c.sealsBase && g.progression.glueglue === 100000 - c.glueglueBase, 'Abbuchung: ' + g.tower.seals + ' / ' + g.progression.glueglue);
+        g.craftingMenu.close();
+        seals = g.tower.seals;
+      } finally { a.quit(); }
+      a = await boot(1);
+      try {
+        const it = a.g.inventory.get(id);
+        assert(it && it.upgrade === 1 && it.tower && a.g.tower.seals === seals, 'nach dem Laden: ' + (it && it.upgrade) + ' / ' + a.g.tower.seals);
+      } finally { a.quit(); }
+    });
+
     await test('Quillons Kammer (Spiel): Kauf legt Bereichs-Ausrüstung der Klasse ab (Legendär geschützt), Titel wählbar und nach dem Laden da, volles Inventar zieht nichts ab, Zurück behält die Auswahl', async () => {
       SaveKeys.clear();
       localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));

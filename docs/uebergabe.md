@@ -4,6 +4,12 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Teil 2b – 23.12.2026 (Commit „0.6 Teil 2b: Endspiel V1 – Turm-Ausrüstung mit Glüglü und Turmsiegeln aufwerten“)
+- Bestehendes Crafting (kein zweites System): `crafting.upgradeCost` gibt für item.tower { glueglue, seals, materials: {} } nach `G.craftingData.upgrade.tower` (10.000·1,4^(n−1) Glüglü, 50·1,4^(n−1) Siegel → je Teil ≈ 698.000 / 3.490).
+  Siegel über `crafting.seals { have, pay }` (main.js) → `tower.spendSeals`. Menü: Siegelzeile + Hinweis crafting.towerNote. Keine Formatänderung (speicher-waechter ok), Prestige: epische Turm-Teile gehen wie bisher, legendäre bleiben mit Stufe.
+- Tests: crafting (Einheit + Menü), tower (Kauf bei Quillon → Aufwerten → Laden). Bild `Ausgaben/turm-t8/aufwerten-turmteil.png`. balance-analyst: Siegel-Grundwert 50 behalten.
+- Vorschlag (alt, nicht geändert): craftingMenu onChanged verwirft das Ergebnis von saveManager.save – keine Warnung bei vollem Speicher.
+
 ## 0.6 Teil 2a – 23.12.2026 (Commit „0.6 Teil 2a: Turm-Schwierigkeitsstufen II und III“)
 - Freischaltung: tower.clearFloor(100) setzt unlockedTiers = run.tier + 1 (≤ 3) und newTier (Laufzeit) → Toast tower.tierUnlocked in main.js. Keine Formatänderung (tier/unlockedTiers/best je Stufe gab es schon, speicher-waechter ok).
   Prestige behält die Stufe. „Zurücksetzen“ setzt sie wie unlocked/firstClears/Siegel zurück (Platzteil).

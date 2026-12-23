@@ -67,10 +67,11 @@
       return out;
     }
 
-    // costs: { glueglue, materials: { id: n } }
+    // costs: { glueglue, seals?, materials: { id: n } } – seals = Turmsiegel (nur Turm-Ausrüstung), aus this.seals { have(), pay(n) } (main.js)
     missing(costs) {
       const lacks = [];
       if ((costs.glueglue || 0) > this.progression.glueglue) lacks.push(G.t('common.currency'));
+      if ((costs.seals || 0) > (this.seals ? this.seals.have() : 0)) lacks.push(G.t('crafting.seals'));
       for (const id of Object.keys(costs.materials || {})) {
         if (this.count(id) < costs.materials[id]) lacks.push(this.data.materials[id].name);
       }
@@ -79,6 +80,7 @@
 
     _pay(costs) {
       this.progression.glueglue -= costs.glueglue || 0;
+      if (costs.seals && this.seals) this.seals.pay(costs.seals);
       for (const id of Object.keys(costs.materials || {})) this.materials[id] -= costs.materials[id];
     }
 
@@ -88,6 +90,10 @@
       const u = this.data.upgrade;
       const next = (item.upgrade || 0) + 1;
       if (next > u.maxLevel) return null;
+      if (item.tower && u.tower) { // Turm-Ausrüstung: Glüglü + Turmsiegel, kein Material (6l V1)
+        const f = Math.pow(u.tower.growth, next - 1);
+        return { level: next, glueglue: Math.round(u.tower.glueglueBase * f), seals: Math.round(u.tower.sealsBase * f), materials: {} };
+      }
       const tier = u.materialTiers.find((t) => next <= t.upTo);
       const materials = {};
       const raw = tier.materials(next);
