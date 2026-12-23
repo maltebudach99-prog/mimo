@@ -118,6 +118,8 @@
   const ZONE_SPEARROW = { shape: 'circle', radius: 40, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.9, look: 'frost', cap: 'row' };
   const ZONE_SHARDS = { shape: 'circle', radius: 60, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'shard', perOwner: 2, maxActive: 4 };
   const ZONE_MILLDUST = { shape: 'circle', radius: 100, warn: 1.5, active: 0.4, fade: 0.5, hit: 0.7, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', perOwner: 2 };
+  // Giftwolke eines reifen Ablegers (Morbarg, T4 B2b): r 150, 8 s, eigene Warnung 2,0 s (166 px mit 95 px/s), höchstens 3 gleichzeitig (Signatur Pilzgarten)
+  const ZONE_MOLDCLOUD = { shape: 'circle', radius: 150, warn: 2.0, active: 8, fade: 1.0, dps: 0.35, hitEvery: 0.5, look: 'mold', maxActive: 3, cap: 'burst', danger: true }; // danger: Verbündete meiden sie (bossKit.dangerAt)
   const ZONE_DUSTPOOL = { shape: 'circle', radius: 50, warn: 1.5, active: 0.6, fade: 0.5, hit: 0.6, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', cap: 'row' };
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
@@ -610,6 +612,17 @@
       spawn: null,
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
       visual: { shape: 'seed', body: '#5a4a30', accent: '#8ab84a', eyes: '#e8f0a0', rim: '#c0b48a', core: '#e8f0a0' },
+    },
+    // Ableger (Morbarg, T4 B2b, Baustein N10): steckt fest, Reife-Uhr lifetime s (sichtbar), platzt zur Giftwolke; zerstörbar (60 Leben);
+    // reift in einer Giftlache schneller (bossMorbarg.js), stirbt mit Morbarg
+    moldSprout: {
+      get name() { return G.t('enemy.moldSprout'); }, category: 'normal', prop: true,
+      hp: 60, damage: 24, speed: 1, radius: 30, behavior: 'static', lifetime: 6,
+      burst: ZONE_MOLDCLOUD,
+      attack: null,
+      spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'moldSprout', body: '#4a5a24', cap: '#6a7a2a', dots: '#d8d890', dark: '#1a200c', rim: '#c8d8b8', clock: '#e8e8b0', ripe: '#f4f4c0' },
     },
     // Keimling (Diener von Ylvara, Samenmörser): hüpft heran, verwelkt nach lifetime s, höchstens 4 je Ylvara
     thornSprout: {
@@ -1317,6 +1330,18 @@
     bossReward: { trophy: false, coinShower: 18 },
     visual: { shape: 'isvaldra', boss: true, body: '#22344c', robe: '#1a2a40', rim: '#9cc4e0', dark: '#0e1a2c', crown: '#cfe6f5', crownCore: '#eaf6ff',
       fan: '#4f7fae', fan2: '#6c9fcc', prism: '#8fc4ec', crack: '#9fd4f8', lance: '#cfe6f5', crystal: '#bfe0ff', face: '#dfe8f2', throne: '#1b2c44', throneEdge: '#6a90b4', particle: '#cfe6f5' },
+  };
+  // Morbarg, der Schimmelfürst (0.6 T4 B2b): eigener Turm-Boss Ebene 70 (Bereich Sporen, Arena seuchenbecken) – Pilzgarten (defs.morbarg.garden,
+  // Skript js/systems/bossMorbarg.js). Farben: Steckbrief B7 (Hut #3d5a1e, Tupfen #d8d890, Kontur #c8d8b8; Wolken stumpf, nie Limette).
+  enemies.morbarg = {
+    get name() { return G.t('enemy.morbarg'); }, category: 'boss',
+    hp: 3200, damage: 29, speed: 100, radius: 64, behavior: 'scripted', boss: 'morbarg',
+    phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'morbarg', boss: true, body: '#3d5a1e', cap: '#3d5a1e', capDark: '#2a3e14', dots: '#d8d890', eyes: '#e8e8b0', rim: '#c8d8b8', dark: '#121a08',
+      stem: '#b8b48a', claw: '#5a5030', finger: '#a8a070', gill: '#e8e0a8', gillGlow: '#fff6c8', crack: '#1a2a0c', sprout: '#7a8a3a', particle: '#c8d8b8' },
   };
   // Mini-Bosse des Turms (0.6 T4 A3): Ebenen 5/15/25/35 je Bereich (tower.js zone.mini, fester Raum), gesteuert von bossKit.js mit den
   // Daten in bosses.js (Phasen 100/50, kürzerer Auftritt). Eigenname + Lebensbalken (intro), keine Trophäe, keine Boss-Signatur.

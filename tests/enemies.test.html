@@ -56,6 +56,7 @@
   <script src="../js/systems/bossMerduun.js"></script>
   <script src="../js/systems/bossIsvaldra.js"></script>
   <script src="../js/systems/bossGresmol.js"></script>
+  <script src="../js/systems/bossMorbarg.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -1627,8 +1628,8 @@
       const sys = Object.create(G.TowerSystem.prototype);
       sys.rules = G.towerData.rules;
       const out = [];
-      // frost: seit T4 B1 auch ohne Kristallmutter und Eishexe (Fernschützen nicht neben Isvaldra – Boss bleibt Hauptgefahr)
-      for (const [zid, skips, base] of [['nacht', ['nightWhisper'], 40], ['frost', ['frostGolem', 'crystalMother', 'iceWitch'], 50], ['sporen', ['sporeShroom'], 60]]) {
+      // frost: seit T4 B1 auch ohne Kristallmutter und Eishexe (Fernschützen nicht neben Isvaldra – Boss bleibt Hauptgefahr); sporen: seit T4 B2b auch ohne Netzkriecher
+      for (const [zid, skips, base] of [['nacht', ['nightWhisper'], 40], ['frost', ['frostGolem', 'crystalMother', 'iceWitch'], 50], ['sporen', ['sporeShroom', 'webSpinner'], 60]]) {
         const z = zoneOf(zid);
         const at9 = sys.rosterAt(z, base + 9).map((r) => r.id);
         const at10 = sys.rosterAt(z, base + 10).map((r) => r.id);

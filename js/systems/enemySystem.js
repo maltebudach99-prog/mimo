@@ -802,6 +802,7 @@
           if (list[i].ownerSerial === e.serial && list[i].alive) {
             list[i].alive = false;
             list[i].noReward = true;
+            if (list[i].def.burst) this.zones.cancelOwner(list[i].serial); // Ableger warnt schon: keine Wolke nach dem Bosstod
             this.spawnEffect('blink', list[i].x, list[i].y, list[i].radius + 8, 0.3, '#ffffff');
           }
         }

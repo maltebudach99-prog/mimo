@@ -111,8 +111,9 @@
     { id: 'sporen', get name() { return G.t('tower.zone.sporen.name'); }, rune: '✿', color: '#3d5a1e', // Sporenkeller – geliehen bis T3/T4
       roster: [{ id: 'swampViper', from: 1 }, { id: 'webSpinner', from: 2 }, { id: 'sporeShroom', from: 4 }, { id: 'plagueBlob', from: 6 }],
       mix: { floors: [8, 9], id: 'plagueBlob', weight: 3 },
-      bossSkip: ['sporeShroom'], // reifende Pilze bleiben Morbargs Signatur
+      bossSkip: ['sporeShroom', 'webSpinner'], // reifende Pilze bleiben Morbargs Signatur; Netzkriecher (Fernschütze, Netz entwertet Fluchtwege) nicht neben dem Boss (T4 B2b)
       elites: ['mahlsteinTraeger'], mini: { id: 'gresmol', room: 'faessergewoelbe' }, // eigene Elite + Mini-Boss seit T4 B2 (Fässer → höchstens 3 Lachen)
+      boss: { id: 'morbarg', role: 1.15, damage: 2.0, adds: 0.1 }, // eigener Boss seit T4 B2b (Morbarg, der Schimmelfürst – Pilzgarten); Bot C 23.12.2026: mit role 1.6 16/18, Median 144 s (zu lang) → 1.15
       borrowed: { until: 'T3/T4', arena: 'forest', // Gegner eigen seit T3 Teil 2
         elites: ['voidPriest'], miniboss: 'spiderQueen', boss: 'boneKing', bossRole: 1.05, bossDamage: 1.15 } },
     { id: 'sonne', get name() { return G.t('tower.zone.sonne.name'); }, rune: '☀', color: '#a89f86', // Sonnenempore – geliehen bis T3/T4

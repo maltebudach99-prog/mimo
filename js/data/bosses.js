@@ -303,9 +303,53 @@
     'gre.blaehwalze': { phase: 2, steps: [{ m: 'gre.waelzen', gapAfter: 0.6 }, { m: 'gre.aufblaehen', gapAfter: 0 }] },
   });
 
+  // ---- Morbarg, der Schimmelfürst (B7, Ebene 70, seuchenbecken), Präfix 'mor.' – T4 B2b (23.12.2026) ----
+  // Signatur Pilzgarten (N10 Ableger): Ableger (enemies.moldSprout, r 30, Reife-Uhr lifetime 6 s) platzen zur Giftwolke (burst Z_MOLDCLOUD,
+  // r 150, 8 s, Warnung 2,0 s, höchstens 3 gleichzeitig); in einer Giftlache (Z_POOL) reifen sie in poolRipen s. defs.morbarg.garden.max je Phase.
+  const Z_POOL = { shape: 'circle', radius: 90, warn: 1.5, active: 12, fade: 1.0, dps: 0.35, hitEvery: 0.5, look: 'poison', perOwner: 14, maxActive: 4 }; // Pfütze → Giftlache (P2)
+  const Z_SPOREWAVE = { shape: 'circle', radius: 200, warn: 1.2, active: 20, fade: 1.0, dps: 0.3, hitEvery: 0.5, look: 'mold', perOwner: 14, maxActive: 5,
+    drift: { speed: 70, turn: 0 } }; // Sporenwelle (P3): driftet geradeaus über die Arena (Richtung setzt das Skript), berührte Ableger reifen sofort
+  const SPROUT = { id: 'moldSprout', max: 4 };
+  Object.assign(maneuvers, {
+    'mor.sporenwurf': { kind: 'salvo', phase: 1, windup: 1.4, count: 3, r: 60, minGap: 150, spread: 320, stagger: 0.15, damage: 0.7, recover: 1.0,
+      minion: SPROUT, byPhase: { 2: { minion: { id: 'moldSprout', max: 6 } } } }, // Einschlag wird Ableger
+    'mor.aussaat': { kind: 'salvo', phase: 1, at: 'script', windup: 1.5, count: 4, r: 50, stagger: 0.12, damage: 0.5, recover: 1.0,
+      minion: SPROUT, byPhase: { 2: { count: 6, minion: { id: 'moldSprout', max: 6 } } } }, // Pilz-Plätze (pilz-platz-*)
+    'mor.sporenstern': { kind: 'fan', phase: 1, windup: 1.6, glow: 0.6, lines: 9, spread: 320, width: 30, length: 900, damage: 0.8, recover: 1.2,
+      projectile: { kind: 'orb', speed: 320, radius: 10, color: '#a8a848', rim: '#1e220c', core: '#e8e8b0' } }, // stumpfe Sporen (nie Limette)
+    'mor.plumps': { kind: 'leap', phase: 1, windup: 2.6, follow: 0.4, freeze: 2.2, r: 150, damage: 1.3, push: 90, recover: 1.0, window: { dur: 2.0, mult: 1.3 },
+      ring: { count: 3, radius: 230 } }, // Landung: Ableger-Ring (Skript onLand, höchstens garden.max)
+    'mor.erntezeit': { kind: 'harvest', phase: 2, windup: 1.6, recover: 0.8, get call() { return G.t('boss.morbarg.harvest'); } }, // alle Ableger reifen
+    'mor.giftlache': { kind: 'ground', phase: 2, layout: 'marks', marks: 'pfuetze-', count: 4, zone: Z_POOL, recover: 0.8 },
+    'mor.aura': { kind: 'stomp', phase: 3, windup: 2.4, r: 260, damage: 1.2, recover: 1.0, window: { dur: 3.0, mult: 1.5 } }, // Aura-Atem, danach Lamellen offen
+    'mor.sporenwelle': { kind: 'sporewave', phase: 3, windup: 2.0, zone: Z_SPOREWAVE, lanes: [[-800, 1], [0, 1], [800, 1], [-400, -1], [400, -1]], recover: 0.6,
+      get call() { return G.t('boss.morbarg.wave'); } }, // 3 Wolken von Norden, 2 von Süden (Bahnen x, Richtung y)
+  });
+  Object.assign(chains, {
+    'mor.sprungsaat': { phase: 1, steps: [{ m: 'mor.plumps', gapAfter: 0.6 }, { m: 'mor.sporenstern', gapAfter: 0 }] },
+    'mor.ernte': { phase: 2, steps: [{ m: 'mor.erntezeit', gapAfter: 0.6 }, { m: 'mor.plumps', gapAfter: 0 }] },
+    'mor.aurastern': { phase: 3, steps: [{ m: 'mor.aura', gapAfter: 0.6 }, { m: 'mor.sporenstern', gapAfter: 0 }] },
+  });
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Morbarg (T4 B2b): Signatur Pilzgarten (garden), Muster Sporenwelle in P3; Fenster nach Plumps (2 s ×1,3) und Aura-Atem (3 s ×1,5, Lamellen)
+    morbarg: {
+      enemy: 'morbarg', script: 'morbarg', spawn: [0, -260], range: [240, 420],
+      garden: { max: [4, 6, 6], poolRipen: 3, spots: 'pilz-platz-' },
+      phases: [
+        { at: 1, call: null, pause: 1.2, taken: 1,
+          moves: [['mor.sporenwurf', 3], ['mor.aussaat', 2], ['mor.sporenstern', 2], ['mor.plumps', 2]],
+          chains: [['mor.sprungsaat', 2]] },
+        { at: 0.6, get call() { return G.t('boss.morbarg.call2'); }, pause: 1.1, taken: 1,
+          moves: [['mor.sporenwurf', 2], ['mor.aussaat', 2], ['mor.sporenstern', 2], ['mor.plumps', 1], ['mor.erntezeit', 2], ['mor.giftlache', 2]],
+          chains: [['mor.sprungsaat', 1], ['mor.ernte', 2]] },
+        { at: 0.25, get call() { return G.t('boss.morbarg.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'mor.sporenwelle', first: 10, every: 55 },
+          moves: [['mor.sporenwurf', 2], ['mor.aussaat', 1], ['mor.sporenstern', 2], ['mor.erntezeit', 1], ['mor.giftlache', 1], ['mor.aura', 2]],
+          chains: [['mor.ernte', 1], ['mor.aurastern', 2], ['mor.sprungsaat', 1]] },
+      ],
+    },
     pyrkarun: {
       enemy: 'pyrkarun', script: 'pyrkarun', spawn: [0, -620], range: [240, 420],
       phases: [

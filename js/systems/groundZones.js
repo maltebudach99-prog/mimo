@@ -336,7 +336,8 @@
           ctx.beginPath();
           ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.lineWidth = 2;
+          if (L.outline) { ctx.lineWidth = 6; ctx.strokeStyle = kit.rgba(L.outline, Math.min(1, a + 0.3)); ctx.stroke(); } // dunkle Außenkontur (Giftwolke, T4 B2b)
+          ctx.lineWidth = L.outline ? 3 : 2;
           ctx.strokeStyle = kit.rgba(L.rim, Math.min(1, a + 0.2));
           ctx.stroke();
           if (L.spokes) { // Spinnennetz (Netzkriecher, T3 Teil 2): Speichen + Innenring – anders als das gerade Glutnetz

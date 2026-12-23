@@ -265,6 +265,13 @@
     'boss.kaldrum.call2': 'Kaldrum schüttelt Reif und Eis ab!',
     'enemy.gresmol': 'Gresmol, der Fäulnisbalg',
     'boss.gresmol.call2': 'Gresmol bläht sich auf!',
+    // Turm 0.6 T4 B2b: Morbarg (Ebene 70) und seine Ableger
+    'enemy.morbarg': 'Morbarg, der Schimmelfürst',
+    'enemy.moldSprout': 'Ableger',
+    'boss.morbarg.call2': 'Morbarg treibt aus!',
+    'boss.morbarg.call3': 'Der Schimmel bricht auf!',
+    'boss.morbarg.harvest': 'Erntezeit – die Ableger reifen!',
+    'boss.morbarg.wave': 'Die Sporenwelle rollt heran!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)
     'item.base.spiritFan': 'Geisterfächer',
     'item.base.bellStaff': 'Glöckchenstab',

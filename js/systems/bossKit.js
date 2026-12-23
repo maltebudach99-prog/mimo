@@ -696,7 +696,7 @@
         const l = Z.active;
         for (let i = 0; i < l.length; i++) {
           const z = l[i];
-          if (z.owner !== this.boss.serial || !Z.contains(z, x, y, m)) continue;
+          if ((z.owner !== this.boss.serial && !z.tpl.danger) || !Z.contains(z, x, y, m)) continue; // danger: auch Wolken der Ableger (T4 B2b)
           Z._nearest(z, x, y);
           let dx = x - Z._pt.x, dy = y - Z._pt.y;
           const d = Math.sqrt(dx * dx + dy * dy);
@@ -1905,6 +1905,9 @@
           }
         } else if (m.layout === 'self') {
           for (let k = 0; k < m.count; k++) if (Z.add(tpl, e.x, e.y, e.x, e.y, dmg, e.serial)) n++;
+        } else if (m.layout === 'marks') { // T4 B2b (Morbarg, Giftlache): an den Raum-Markierungen mit Kennungs-Anfang m.marks
+          const sc = sys.roomScene ? sys.roomScene() : null;
+          if (sc) for (const mk of sc.marks) if (n < m.count && mk.id.indexOf(m.marks) === 0 && Z.add(tpl, mk.x, mk.y, mk.x, mk.y, dmg, e.serial)) n++;
         } else {
           const O = O_(), W = sys.world, P = ERUPT_PTS;
           for (let tries = 0; tries < 60 && n < m.count; tries++) {

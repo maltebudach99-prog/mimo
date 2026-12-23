@@ -1834,6 +1834,22 @@
     circle(ctx, 0, 0, r * 0.2, v.core);
   }
 
+  // Ableger (Morbarg, T4 B2b): kleiner getupfter Pilz von oben, matt (nie Limette); die Reife-Uhr zeichnet draw() (def.burst)
+  function drawMoldSprout(ctx, r, t, v) {
+    const k = 1 + Math.sin(t * 3) * 0.04;
+    ctx.fillStyle = v.body;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.95 * k, 0, TAU); ctx.fill();
+    ctx.strokeStyle = v.dark; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = v.cap;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.72 * k, 0, TAU); ctx.fill();
+    ctx.fillStyle = v.dots;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3, d = r * (i ? 0.48 : 0), rr = r * (i ? 0.13 : 0.18); ctx.moveTo(Math.cos(a) * d + rr, Math.sin(a) * d); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, rr, 0, TAU); }
+    ctx.fill();
+    ctx.strokeStyle = v.rim; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.95 * k, 0, TAU); ctx.stroke();
+  }
+
   // Keimling (live, klein): hüpfender Samen mit zwei Blättern
   function drawSprout(ctx, r, t, v) {
     const hop = Math.abs(Math.sin(t * 7));
@@ -1986,7 +2002,7 @@
     dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)
     icicle: drawIcicle, // 0.6 T3 Teil 2 (Eiskristall, Prop – immer live)
     turret: drawTurret, robot: drawRobot, seraph: drawSeraph, shard: drawShard, // 0.6 T3 Teil 3 (live)
-    brandHueter: drawBrandHueter, steinHirte: drawSteinHirte, polWaechter: drawPolWaechter, seed: drawSeed, sprout: drawSprout, // 0.6 T4 A3
+    brandHueter: drawBrandHueter, steinHirte: drawSteinHirte, polWaechter: drawPolWaechter, seed: drawSeed, sprout: drawSprout, moldSprout: drawMoldSprout, // 0.6 T4 A3
     skorvash: (ctx, r, t, v) => G.bossVisuals.shapes.skorvash(ctx, r, t, v), ylvara: (ctx, r, t, v) => G.bossVisuals.shapes.ylvara(ctx, r, t, v),
     vrenn: (ctx, r, t, v) => G.bossVisuals.shapes.vrenn(ctx, r, t, v),
     merduun: (ctx, r, t, v) => G.bossVisuals.shapes.merduun(ctx, r, t, v),
@@ -1994,6 +2010,7 @@
     muschelBrecher: drawMuschelBrecher, splitterJaeger: drawSplitterJaeger, mahlsteinTraeger: drawMahlsteinTraeger, deepJelly: drawDeepJelly, // 0.6 T4 B2
     kelvorn: (ctx, r, t, v) => G.bossVisuals.shapes.kelvorn(ctx, r, t, v), kaldrum: (ctx, r, t, v) => G.bossVisuals.shapes.kaldrum(ctx, r, t, v),
     gresmol: (ctx, r, t, v) => G.bossVisuals.shapes.gresmol(ctx, r, t, v),
+    morbarg: (ctx, r, t, v) => G.bossVisuals.shapes.morbarg(ctx, r, t, v), // T4 B2b
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------
@@ -2419,9 +2436,9 @@
     ctx.globalAlpha = 1;
     if (def.burst && def.lifetime) { // Zündschnur-Uhr: weißer Bogen läuft von oben im Uhrzeigersinn ab (wie eine Zeitbombe)
       const k = Math.max(0, 1 - e.spawnAge / def.lifetime), R = r + 6;
-      circle(ctx, x, y, R, null, 'rgba(10, 16, 28, 0.7)', 4);
-      ctx.strokeStyle = k < 0.25 ? (Math.sin(e.animTime * 20) > 0 ? '#ffffff' : '#7fe8ff') : v.rim; // letztes Viertel: Cyan/Weiß-Blinken
-      ctx.lineWidth = 3;
+      circle(ctx, x, y, R, null, 'rgba(10, 16, 28, 0.7)', v.clock ? 8 : 4);
+      ctx.strokeStyle = k < 0.25 ? (Math.sin(e.animTime * 20) > 0 ? '#ffffff' : v.ripe || '#7fe8ff') : v.clock || v.rim; // letztes Viertel: Blinken (Cyan/Weiß, Ableger: Blassgelb/Weiß)
+      ctx.lineWidth = v.clock ? 5 : 3;
       ctx.beginPath();
       ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * k);
       ctx.stroke();

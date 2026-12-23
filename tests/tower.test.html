@@ -881,6 +881,10 @@
             case 'frost': assert(m.windup >= 1 && m.dur > 0, id + ': Frost-Warnung < 1 s'); break; // nimmt nur einen Wärmekreis, kein Schaden
             case 'grow': assert(m.windup >= B.rules.terrain.minWarn, id + ': Gelände-Warnung < ' + B.rules.terrain.minWarn); break; // Auswurf (Flood-Fill)
             case 'blizzard': assert(m.windup >= 1 && m.factor > 1, id + ': Blizzard-Warnung < 1 s'); rows.push(id.replace(/^\w+\./, '') + ' Raster'); break; // Weg zum Wärmekreis: Rastertest im Spiel
+            // T4 B2b (Morbarg): Erntezeit = Ableger reifen nach windup, ihre Wolke hat dann noch die eigene Warnung (vom Ableger weg);
+            // Sporenwelle = Warnkreise am Rand (windup) + Wolken-Warnung, Wolken treiben langsamer als der Spieler
+            case 'harvest': { const cl = G.enemies.moldSprout.burst; check(id, cl.radius + body, m.windup + cl.warn); break; }
+            case 'sporewave': check(id, m.zone.radius + body, m.windup + m.zone.warn); assert(m.zone.drift.speed < F.speed * 0.8, id + ': Wolke zu schnell'); break;
             default: throw new Error(id + ': unbekannte Art ' + m.kind);
           }
         }
@@ -1346,6 +1350,60 @@
       if (worstLance) return { ok: false, why: 'Lanze aus Ausweg ' + worstLance + ' nicht ausweichbar' };
       return { ok: true, spread };
     }
+
+    // T4 B2b (23.12.2026): Morbarg – Pilzgarten
+    await test('Morbarg (Ebene 70, Spiel): Ableger ≤ 4/6/6, Giftwolken ≤ 3, Erntezeit und Lachen lassen Ableger reifen, Sporenwelle in P3, Ableger sterben mit ihm, Erreichbarkeit', async () => {
+      let f, over = '', maxCloud = 0, maxSprout = 0, jumps = 0, waves = 0, lost = '';
+      const age = new Map();
+      try {
+        f = await ownBossFight(70, 'morbarg', (e, i, K, g, c) => {
+          const bk = e.bk, GG = c.GG, D = GG.bossData;
+          let n = 0, cl = 0;
+          for (const o of g.enemySystem.enemies) {
+            if (!o.alive || o.ownerSerial !== e.serial || o.def.id !== 'moldSprout') continue;
+            n++;
+            const prev = age.get(o.serial);
+            if (prev !== undefined && o.spawnAge - prev > 0.1) { // Reife-Uhr vorgestellt (Erntezeit, Lache, Welle): die Wolken-Warnung muss noch hineinpassen
+              jumps++;
+              if (o.spawnAge > o.def.lifetime - o.def.burst.warn + 0.1) lost = 'Ableger vergeht ohne Giftwolke (Uhr ' + o.spawnAge.toFixed(2) + ' s)';
+            }
+            age.set(o.serial, o.spawnAge);
+          }
+          const cloud = GG.enemies.moldSprout.burst;
+          for (const z of g.enemySystem.zones.active) if (z.tpl === cloud) cl++;
+          maxCloud = Math.max(maxCloud, cl); maxSprout = Math.max(maxSprout, n);
+          if (bk.mode !== 'intro' && n > bk.def.garden.max[bk.phase] && !over) over = n + ' Ableger in Phase ' + (bk.phase + 1);
+          if (bk.mode === 'walk' && i % 420 === 0) K._start(e, bk.phase >= 1 && n >= 2 ? 'mor.erntezeit' : 'mor.aussaat', g.enemySystem, g.player);
+          if (bk.phase === 2 && bk.mode === 'walk' && i % 900 === 0) K._start(e, 'mor.sporenwelle', g.enemySystem, g.player);
+          waves = bk.waves;
+        });
+        const { g, e } = f;
+        assert(!over, 'zu viele Ableger: ' + over);
+        assert(!lost, lost);
+        assert(maxCloud <= 3, 'Giftwolken gleichzeitig ' + maxCloud);
+        assert(maxSprout >= 3, 'Garten wächst nicht (max. ' + maxSprout + ' Ableger)');
+        assert(e.bk.harvests >= 1 && jumps >= 2, 'Erntezeit ' + e.bk.harvests + '×, vorgestellte Reife-Uhren ' + jumps);
+        assert(waves >= 1, 'keine Sporenwelle in Phase 3');
+        g.enemySystem.spawnEnemy('moldSprout', e.x + 200, e.y, e.scaling, { summoned: true, ownerSerial: e.serial });
+        { // Erntezeit wirkt wirklich: ein reifender Ableger legt seine Wolke, und ein warnender hinterlässt nach dem Bosstod keine
+          const Z = g.enemySystem.zones, B = f.a.G.enemies.moldSprout.burst;
+          for (let k = Z.active.length - 1; k >= 0; k--) if (Z.active[k].tpl === B) Z.active[k].time = 1e6;
+          const o = g.enemySystem.enemies.filter((q) => q.alive && q.def.id === 'moldSprout').pop();
+          for (const q of g.enemySystem.enemies) if (q !== o && q.def.id === 'moldSprout') { q.alive = false; q.noReward = true; }
+          g.loop.update(1 / 60);
+          f.a.G.bossScripts.morbarg.handlers.harvest.update(e, { t: 9 }, f.a.G.bossData.maneuvers['mor.erntezeit'], 0, f.a.G.bossKit, g.enemySystem);
+          for (let i = 0; i < 6; i++) g.loop.update(1 / 60);
+          assert(o.alive && o.burstLaid && Z.active.some((z) => z.tpl === B && z.time < z.warn), 'Erntezeit: keine Wolken-Warnung (Ableger ' + (o.alive ? 'lebt' : 'weg') + ')');
+          assert(f.a.G.bossKit.dangerAt(o.x + 40, o.y, 12, { x: 0, y: 0 }), 'Verbündete meiden die Giftwolke nicht');
+          e.hp = 0; e.alive = false;
+          for (let i = 0; i < 5; i++) g.loop.update(1 / 60);
+          assert(!Z.active.some((z) => z.tpl === B && z.time < z.warn), 'Wolken-Warnung überlebt Morbargs Tod');
+        }
+        assert(!g.enemySystem.enemies.some((o) => o.alive && o.def.id === 'moldSprout'), 'Ableger leben nach Morbargs Tod');
+        g.towerEnd('giveUp'); g.leaveTower();
+        return `${f.note}, Ableger max. ${maxSprout}, Wolken max. ${maxCloud}, Erntezeit ${e.bk.harvests}×, Reife vorgestellt ${jumps}×, Sporenwellen ${waves}`;
+      } finally { if (f) f.a.quit(true); }
+    });
 
     await test('Isvaldra Zapfenkranz: Mitte + Ring, ≥ 2 Auswege ≥ 90° (95 px/s, Warnung − 0,25 s), auch an Wand/Thron/Eisblöcken, nach einer Zapfenfront und mit Eiswuchs; Lanze danach ausweichbar; nie eingesperrt (Spieler + Begleiter)', async () => {
       let f, checks = 0, skipped = 0, bad = '', minSpread = 9, trapped = '', fronts = 0, grows = 0, kept = 0, wantZ = false, wantG = false, withGrow = 0, allyMax = 0;

@@ -1,8 +1,17 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil B2a committet, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil B2b Morbarg fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil B2b – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil B2b: Morbarg, der Schimmelfürst“)
+- **Morbarg** (Ebene 70, seuchenbecken): Skript `js/systems/bossMorbarg.js`, Werte `mor.*` + `defs.morbarg.garden` in bosses.js, Diener `moldSprout`
+  (Baustein N10 Ableger: Reife-Uhr = `lifetime`, platzt über `burst` zur Giftwolke, höchstens 3). Kit neu: ground `layout 'marks'`.
+- **Merken:** Reife nie über `lifetime − burst.warn` vorstellen, sonst vergeht der Ableger ohne Wolke. Zonen von Dienern, die Verbündete (und der Bot)
+  meiden sollen, brauchen `danger: true` in der Zonen-Vorlage (bossKit.dangerAt) – gilt auch für die Scheinbilder in T4 C.
+- Werte: role 1,15, damage 2,0, ohne Sporenpilz und Netzkriecher. Bot C 17/18, Median 95,5 s, unachtsam 5/6 tot (`out-mzn`, `out-mzu`).
+- Offen: Leistungsmessung Seuchenbecken, Spieltest (Plumps im Nahkampf).
+- **Nächster Schritt:** T4 C (Umbrakhal, Solvarael, Eliten/Mini-Bosse Nachtgewölbe und Sonnenempore).
 
 ## 0.6 Etappe T4 Teil B2a – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil B2a: Eliten und Mini-Bosse Flutsaal, Frosthalle, Sporenkeller“)
 Nachtauftrag `Ausgaben/nachtauftrag-2026-12-23.md`, Bericht `Ausgaben/nachtbericht-2026-12-23.md` (Bitte bestätigen / Spieltest-Liste dort).

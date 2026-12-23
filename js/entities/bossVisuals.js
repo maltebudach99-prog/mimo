@@ -1439,6 +1439,105 @@
     miniStun(ctx, e, x, y, GR);
   }
 
+  // Morbarg, der Schimmelfürst (T4 B2b, Vorlage Ausgaben/turm-t4/vorlage-morbarg-chatgpt.webp, Steckbrief B7): von oben ein riesiger runder,
+  // getupfter Pilzhut; vier Klauenfüße schauen unter dem Rand hervor, zwei Arme mit Pilzfingern seitlich, Augen unter dem Hutrand vorn (+x).
+  // Tupfen glimmen bei Aufladung (bk.glow, Zusatz-Ansage). P2: Risse mit kleinen, matten Austrieben (keine Reife-Uhr – die haben nur die
+  // Ableger am Boden). P3: Hut aufgeplatzt, Lamellen sichtbar – sie leuchten nur im Schadensfenster (bk.winT). Sporen um ihn: nur blasse Deko.
+  const MBR = 64;
+  const MB_SPROUTS = [0.65, -0.65, 2.0, -2.0, 2.85, -2.85]; // P2: Austriebe am Rand (frei von Augen und Armen)
+  // Hutumriss: rund, in P3 sechs Lappen mit Kerben (Umriss je Phase unterscheidbar, art-director)
+  function capPath(ctx, phase) {
+    ctx.beginPath();
+    if (phase < 2) { ctx.arc(0, 0, MBR, 0, TAU); return; }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      ctx.arc(0, 0, MBR * 1.12, a - 0.42, a + 0.42);
+      ctx.lineTo(Math.cos(a + TAU / 12) * MBR * 0.87, Math.sin(a + TAU / 12) * MBR * 0.87);
+    }
+    ctx.closePath();
+  }
+  function drawMorbarg(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const phase = bk ? bk.phase : 0, glow = bk ? bk.glow || 0 : 0, z = bk ? bk.z || 0 : 0, win = bk && bk.winT > 0;
+    const calm = G.roomPainter && G.roomPainter.calm;
+    bigFrame(ctx, e, x, y, MBR, v.gillGlow);
+    ctx.save();
+    ctx.translate(x, y - 10 * z);
+    ctx.rotate(e.facing);
+    ctx.scale(1 + 0.12 * z, 1 + 0.12 * z);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const step = calm ? 0 : Math.sin(t * 4);
+    // Klauenfüße (4, diagonal unter dem Hut hervor)
+    for (let i = 0; i < 4; i++) {
+      const a = (i < 2 ? 0.75 : 2.35) * (i % 2 ? -1 : 1), c = Math.cos(a), s = Math.sin(a), L = MBR * (1.08 + 0.04 * step * (i % 2 ? 1 : -1));
+      ctx.beginPath();
+      for (let k = -1; k <= 1; k++) { const b = a + k * 0.16; ctx.moveTo(c * MBR * 0.8, s * MBR * 0.8); ctx.lineTo(Math.cos(b) * L, Math.sin(b) * L); }
+      ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = v.claw; ctx.stroke();
+    }
+    // Arme mit Pilzfingern (seitlich, leicht nach vorn)
+    for (let sd = -1; sd <= 1; sd += 2) {
+      const ax = 0.25 * MBR, ay = sd * 1.18 * MBR + sd * 2 * step;
+      ctx.beginPath(); ctx.moveTo(0, sd * 0.7 * MBR); ctx.quadraticCurveTo(-0.05 * MBR, sd * 1.05 * MBR, ax, ay);
+      ctx.lineWidth = 12; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = v.stem; ctx.stroke();
+      ctx.fillStyle = v.finger; ctx.strokeStyle = v.dark; ctx.lineWidth = 2;
+      for (let k = 0; k < 3; k++) { const fx = ax + (k - 1) * 8 + 10, fy = ay + sd * (4 + (k === 1 ? 6 : 2)); ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, TAU); ctx.fill(); ctx.stroke(); }
+    }
+    if (phase === 1) { // P2: Austriebe ragen über den Rand
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const c = Math.cos(MB_SPROUTS[i]), s = Math.sin(MB_SPROUTS[i]); ctx.moveTo(c * MBR * 0.85, s * MBR * 0.85); ctx.lineTo(c * MBR * 1.1, s * MBR * 1.1); }
+      ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = v.stem; ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const sx = Math.cos(MB_SPROUTS[i]) * MBR * 1.14, sy = Math.sin(MB_SPROUTS[i]) * MBR * 1.14; ctx.moveTo(sx + 9, sy); ctx.arc(sx, sy, 9, 0, TAU); }
+      ctx.fillStyle = '#a8a070'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    }
+    // Hut
+    capPath(ctx, phase);
+    ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.cap; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, MBR * 0.84, 0, TAU); ctx.lineWidth = 6; ctx.strokeStyle = v.capDark; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+    if (phase >= 2) { // P3: aufgeplatzt – Riss in der Mitte, darunter Lamellen (leuchten nur im Fenster)
+      ctx.beginPath();
+      for (let i = 0; i <= 12; i++) { const a = (i / 12) * TAU, rr = MBR * (i % 2 ? 0.62 : 0.72); if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fillStyle = v.crack; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); ctx.lineTo(Math.cos(a) * MBR * 0.6, Math.sin(a) * MBR * 0.6); }
+      ctx.lineWidth = 2; ctx.strokeStyle = win ? v.gillGlow : v.gill; ctx.globalAlpha = win ? 0.75 + 0.25 * Math.sin(t * 8) : 0.55; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // Tupfen (glimmen bei Aufladung)
+    ctx.fillStyle = v.dots;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.3 + 0.4, d = MBR * (i < 3 ? 0.3 : phase >= 2 ? 0.86 : 0.66), r = i < 3 ? 7 : 5 + (i % 3);
+      if (phase >= 2 && d < MBR * 0.62) continue; // innen ist der Hut offen
+      const dx = Math.cos(a) * d, dy = Math.sin(a) * d; ctx.moveTo(dx + r, dy); ctx.arc(dx, dy, r, 0, TAU);
+    }
+    ctx.fill();
+    if (glow > 0.05) { ctx.globalAlpha = 0.5 * glow; ctx.fillStyle = v.gillGlow; ctx.fill(); ctx.globalAlpha = 1; }
+    if (phase >= 1) { // P2: Risse mit kleinen matten Austrieben
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5; ctx.moveTo(Math.cos(a) * MBR * 0.35, Math.sin(a) * MBR * 0.35); ctx.lineTo(Math.cos(a + 0.15) * MBR * 0.7, Math.sin(a + 0.15) * MBR * 0.7); ctx.lineTo(Math.cos(a + 0.05) * MBR * 0.95, Math.sin(a + 0.05) * MBR * 0.95); }
+      ctx.lineWidth = 3; ctx.strokeStyle = v.crack; ctx.stroke();
+      ctx.fillStyle = v.sprout; ctx.globalAlpha = 0.8; ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.62, sx = Math.cos(a) * MBR * 0.72, sy = Math.sin(a) * MBR * 0.72; ctx.moveTo(sx + 4, sy); ctx.arc(sx, sy, 4, 0, TAU); }
+      ctx.fill(); ctx.globalAlpha = 1;
+    }
+    capPath(ctx, phase); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke(); // helle Kontur gegen den grünlichen Boden
+    // Augen unter dem Hutrand vorn
+    for (let sd = -1; sd <= 1; sd += 2) {
+      ctx.beginPath(); ctx.ellipse(MBR * 0.93, sd * 0.24 * MBR, 6, 8, 0, 0, TAU);
+      ctx.fillStyle = v.eyes; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.fillStyle = v.dark; ctx.beginPath(); ctx.arc(MBR * 0.96, sd * 0.24 * MBR, 2.4, 0, TAU); ctx.fill();
+    }
+    if (e.flash > 0.02) { ctx.fillStyle = v.eyes; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.4; capPath(ctx, phase); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.restore();
+    if (phase >= 2 && !calm) { // P3: schwebende Sporen, nur Deko (blass, klein)
+      ctx.fillStyle = v.rim; ctx.globalAlpha = 0.22; ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = t * 0.4 + i * 1.05, d = MBR * (1.3 + 0.15 * Math.sin(t + i)); const sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d; ctx.moveTo(sx + 3, sy); ctx.arc(sx, sy, 3, 0, TAU); }
+      ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1454,7 +1553,7 @@
   }
 
   const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
-    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol };
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1463,6 +1562,6 @@
     shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR),
       skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR),
       merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR),
-      kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR) },
+      kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR) },
   });
 })();

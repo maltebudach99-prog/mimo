@@ -459,7 +459,7 @@ Arena `seuchenbecken` (Becken, Brücken, `pfuetze-1..4`, `fass-1..4`, `pilz-plat
 **Aussehen (r 64):** runder, getupfter Pilzhut von oben, 4 Klauenfüße, 2 Arme mit Pilzfingern. Hut `#3d5a1e`, Tupfen `#d8d890`, Augen
 `#e8e8b0`, Kontur `#c8d8b8`; Wolken stumpf `#6a7a2a` (nie Limette, kein Rot/Lila). Tupfen glimmen als Zusatz-Ansage. P2 Hut reißt
 („Morbarg treibt aus!“), P3 Hut platzt, Lamellen offen („Der Schimmel bricht auf!“).
-**Signatur Pilzgarten:** Ableger (r 30, 60 Leben) mit sichtbarer Reife-Uhr (6 s) werden zur Giftwolke (r 150, 8 s, 1,2 s Warnring);
+**Signatur Pilzgarten:** Ableger (r 30, 60 Leben) mit sichtbarer Reife-Uhr (6 s) werden zur Giftwolke (r 150, 8 s, 2,0 s Warnring – seit 23.12.2026, vorher 1,2 s);
 max 4 Ableger (P2/3: 6), max 3 Wolken; in einer Giftlache reifen sie in 3 s. Der Spieler plant Reihenfolge und Weg.
 **Manöver:** Sporenwurf (wird Ableger) · Pilzaussaat (4–6) · Sporenstern (9 Linien, 1,6 s) · Sprungplumps (r 170, 2,0 s, Ableger-Ring,
 Fenster 2 s) · Erntezeit (P2, alle reifen) · Giftlache (P2, Pfütze → Lache 12 s) · Aura-Atem (P3, r 260).

@@ -54,6 +54,7 @@
       web2:   { fill: '#1c261a', rim: '#c8d8b8', core: '#eef2d0', alpha: 0.7, spokes: 6 }, // Speichen-Netz
       spore:  { fill: '#3a4a28', rim: '#d8d890', core: '#f4f4c0', alpha: 0.4, dots: 9 },
       plague: { fill: '#1a2410', rim: '#a8b088', core: '#c8d8b8', alpha: 0.55, dots: 6 },
+      mold:   { fill: '#8a8a3a', rim: '#ececb8', core: '#f4f4c8', outline: '#121a08', alpha: 0.42, dots: 10 }, // T4 B2b Morbarg-Giftwolke: stumpf-oliv, hell genug auf dem Sporenkeller-Boden (nie Limette)
       // T3 Teil 3 (art-director): B8 Speer/Drehstrahl (Perl-Violett, kein Gold-Fleck, kein Silberblau), B9 Säge (Stahl) und Mine (Messing,
       // kleine Lampe), B10 Platztausch und Frontwelle (Riss-Weißviolett, Magenta)
       spear: { fill: '#3a3560', rim: '#e6dcc0', core: '#f2e8c8', alpha: 0.75 },
