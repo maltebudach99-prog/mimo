@@ -1,8 +1,24 @@
-# Übergabe – Stand 23.12.2026 abends (0.7 in Arbeit, Etappe 0 fertig; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 23.12.2026 spätabends (0.7 in Arbeit, E0 fertig, F1 Magier als Entwurfsbild; Desktop live 0.6, Browser live 0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.7 Plan-Korrektur, E0, F1-Entwurf – 23.12.2026 spätabends (Commit auf patch/0.7)
+- Nutzer: Etappe 0 angenommen, `patch/0.6.1` bleibt, Titel „Neuer Look“ bleibt. Steckbriefe → `docs/welt-bosse-ideen.md` (gehen vor);
+  Plan-Welten als WO1/WO2 (nur Optik Vulkan, MIMO) + WB0–WB7 (Aeryx, Waldgeist, Frostriese, Drache am Boden, Knochenkönig, Kristallwächter,
+  MIMO-Wächter nur Portal-Regel); boss-designer-Abgleich eingearbeitet (Leben bleibt zunächst, Neufärbung, Plattenzahl vor dem Bau …).
+  Entscheidungen 1–7 und 12 in `docs/art-direction.md`; offen 8–11, 13 (Nutzer will in der Etappe gefragt werden).
+- **E0:** Skill `.claude/skills/mimo-design/SKILL.md` (lokal); `Ausgaben/0.7-werkzeug/` (`leistung.ps1` → `leistung.txt`, `magier-entwurf.js`,
+  `LIESMICH.md`); `shot.ps1` Befehl `open`. Vorher-Wert: Median 1,6 ms / 95 % 2,4 ms (Core Ultra 5 225F, MIMO-Welt, 80 Gegner + 36 Warnkreise).
+- **F1 nur Entwurf:** `entwurf/0.7-magier/` (`magier.js`, `blatt.js`), Bilder `Ausgaben/0.7-figuren/magier-entwurf/magier-*.png` (5 Blätter).
+  art-director: gut, nah an der Vorlage; Muss umgesetzt (ohne = Petrol statt Gold, Legendär goldene Zacken, Umhang-Innenkante gegen Waldboden;
+  Größe nachgerechnet: Stabspitze 2,29 × r). code-pruefer: kein Muss, Sollte umgesetzt; Hinweise für den Einbau: Leuchtrand vorbacken,
+  Cache wie `equipmentLook.cached`, Zustand nur in update, Zeichnung in classVisuals/equipmentLook (kein `G.mageDraft` übernehmen).
+- Tests: patchnotes, release, save, slots, title grün; **worlds 41/42** – Leistungsprüfung Aeryx + 79 Gegner 13,2/13,9 ms (> 12), auch allein
+  wiederholt. Spielcode seit 0.6 unverändert (DryRun: nur docs) → vermutlich Rechnerlast; beim nächsten Mal ohne andere Sitzungen wiederholen.
+- `docs/patch-0.6-plan.md` (Befund Berater) und `docs/welten-optik-0.7.md` (Vorlagen Weltobjekte) wurden von einer anderen Sitzung ergänzt, mit hochgeladen.
+- **Nächster Schritt:** Nutzer nimmt den Magier-Entwurf ab (oder nennt Änderungen); erst dann F1 ins Spiel einbauen (+ Leistung „nachher“).
 
 ## 0.7 Etappe 0 – 23.12.2026 abends (Commit „0.7 Etappe 0: …“ auf patch/0.7)
 - 0.7 angelegt: `## 0.7 (in Arbeit) – Neuer Look` (CHANGELOG + patchnotes, Titel vorläufig), `$devBranch = 'patch/0.7'`, `$devBase = 'patch/0.6'`.

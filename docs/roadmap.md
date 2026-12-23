@@ -142,7 +142,9 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
 - **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)
 - **Welten samt Bossen** (Visual-Overhaul Teil 2): Steckbriefe der 7 Welten in `docs/welten-optik-0.7.md` (Vorlage des Nutzers,
-  an Stilblatt angepasst, 13.12.2026). **Bosse der Hauptwelten überarbeiten** (Wunsch Nutzer 17.12.2026, „Alle Bosse“): nach den
+  an Stilblatt angepasst, 13.12.2026). **Bosse der Hauptwelten überarbeiten** (Wunsch Nutzer 17.12.2026, „Alle Bosse“; beschlossene
+  Steckbriefe `docs/welt-bosse-ideen.md`, Reihenfolge Aeryx → Waldgeist → Frostriese → Drache → Knochenkönig → Kristallwächter → MIMO-Wächter,
+  vorher Vulkan und MIMO-Dimension als Optik-Stilprobe): nach den
   Boss-Regeln in `docs/turm.md` 6e, mit den Bausteinen aus T4 (Signatur-Mechanik, ≥ 6 Fähigkeiten, neue Dinge je Phase, Raum spielt mit,
   Kombos, Bewegung), je Welt zusammen mit ihrer Optik. Aeryx ist Vorbild und wird nur behutsam ergänzt. Kein Speicherbezug (Trophäen,
   Erstsiege, Talentpunkte bleiben).

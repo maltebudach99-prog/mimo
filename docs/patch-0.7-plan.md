@@ -1,12 +1,14 @@
 # Plan 0.7 – Neuer Look (Visual-Overhaul, nur Desktop-Version)
 
-Stand: 23.12.2026, Entwurf. **Noch nichts davon ist gebaut.** Arbeitsbranch `patch/0.7` (abgezweigt von `patch/0.6`), daneben
+Stand: 23.12.2026, Etappe 0 angenommen, Plan korrigiert (Welt-Bosse nach den beschlossenen Steckbriefen, Entscheidungen 1–7 und 12).
+**Gebaut: E0 fertig, F1 nur als Entwurfsbild** (siehe dort). Arbeitsbranch `patch/0.7` (abgezweigt von `patch/0.6`), daneben
 Desktop-Hotfixes `patch/0.6.Z` (Ablauf `CLAUDE.md` und `docs/technik.md` Abschnitt 10 „Desktop-Hotfix“). Veröffentlicht wird nur auf
 „Patch hochladen“ + „Ja“.
 
 Beiträge: art-director (Etappen, Abnahme-Kriterien, offene Punkte, Branchenblick), boss-designer (Hauptwelt-Bosse),
 speicher-waechter (Formatregel). Verbindlich ist `docs/art-direction.md` (unten „AD n“ = Abschnitt n). Vorlagen:
-`docs/figuren-optik-0.7.md`, `docs/welten-optik-0.7.md`, `docs/menue-optik-0.7.md`.
+`docs/figuren-optik-0.7.md`, `docs/welten-optik-0.7.md`, `docs/menue-optik-0.7.md`, **Welt-Bosse: `docs/welt-bosse-ideen.md`
+(beschlossene Steckbriefe, gehen bei Widerspruch vor)**.
 
 ## Was in 0.7 gehört
 1. **Figuren:** die 6 Klassen mit eigener Silhouette (Magier zuerst), Titelfiguren, Begleiter.
@@ -28,7 +30,9 @@ Prestige-Ausbau P3, V2 und P6: „später, noch offen“ (Roadmap).
   80 Gegner, Silhouettentest (alle 6 einfarbig nebeneinander).
 - **Nur per Code gezeichnet:** KI-Bilder sind nur Vorlage und kommen nie ins Spiel oder Repository (sie liegen nur in `Ausgaben/`).
 - **Trefferflächen und Balance bleiben gleich:** Radien, Werte, IDs, Leben, Schaden und Belohnungen unverändert. Tests
-  `balance`, `classes`, `enemies` und `game` grün. Bei Bossen kommt der Bot-Vergleich dazu (siehe Welten).
+  `balance`, `classes`, `enemies` und `game` grün. **Ausnahme Welt-Bosse:** Größen, Phasen und Vorwarnungen (≥ 1,0 s) kommen aus den
+  Steckbriefen (`docs/welt-bosse-ideen.md`); dort bleiben nur Belohnungen und IDs fest, die Schwierigkeit wird vorher und nachher gemessen
+  und jede Abweichung gezeigt (siehe Welten).
 - **Leistung vorher und nachher messen:** vor dem ersten Strich und nach der Etappe, gleiche Szene, gleicher Rechnerzustand
   (CPU vorher notieren). Szene: Hauptspiel mit 80 Gegnern und 36 Warnungen (Grenze 12 ms, `tests/worlds`) und je nach Etappe die
   betroffene Welt oder das Menü. Gezeichnetes kommt weiter aus dem Cache (Zähler für „neu gebacken“ = 0 im Kampf).
@@ -46,7 +50,13 @@ vorgezogen werden, wenn der Nutzer will.
 ### E0 – Grundlage (kein sichtbarer Inhalt)
 - Skill `mimo-design` (`.claude/skills/mimo-design/SKILL.md`, nur lokal, verweist auf AD und die Vorlagen, Prüfschritte).
 - Messvorlage Leistung (eine Szene, ein Befehl, Ergebnis als Textdatei) und Bildvorlage (Kontaktbogen, 1:1, Silhouettenblatt).
-- Offene Entscheidungen 1–6 (unten) klären, AD 1, 11.5, 12 und 17 danach anpassen.
+- Entscheidungen 1–7 und 12 (Nutzer 23.12.2026, unten) in `docs/art-direction.md` eingearbeitet.
+- **Erledigt 23.12.2026:** Skill angelegt; Werkzeuge in `Ausgaben/0.7-werkzeug/` (`leistung.ps1` = 80 Gegner + 36 Warnkreise, schreibt
+  `leistung.txt` mit CPU; `magier-entwurf.js` = Kontaktbögen der Entwurfsseite; `LIESMICH.md`); `shot.ps1` kann Entwurfsseiten öffnen.
+  Erster Messwert (vorher F1, Intel Core Ultra 5 225F, MIMO-Welt, Edge ohne Fenster): render Median 1,6 ms, 95 % 2,4 ms.
+- **F1-Entwurf (nur Bild, nicht im Spiel):** `entwurf/0.7-magier/` (`magier.js` Zeichnung, `blatt.js` Kontaktbögen), Bilder in
+  `Ausgaben/0.7-figuren/magier-entwurf/` (8 Richtungen, ×3 dunkel/hell, alt↔neu mit Silhouette und Bewegung, Titelfigur alt↔neu).
+  Wartet auf die Abnahme durch den Nutzer.
 
 ### Figuren (F1–F8)
 | Etappe | Umfang | Abnahme (Bilder) | Risiko |
@@ -56,7 +66,7 @@ vorgezogen werden, wenn der Nutzer will.
 | **F3 Krieger** | Figur, Titelfigur, drei klar verschiedene Schläge, Schildwall als Ring, Banner/Horn | wie F1 | mittel (Rot nur am Helmbusch) |
 | **F4 Waldläufer** | Figur, Titelfigur, Effekte | wie F1 + Vergleich Goblinschütze | mittel (Bogen in Spielgröße, Grüntöne) |
 | **F5 Nekromant** | Figur, Titelfigur, Effekte, **Markierung Schattendiener** | wie F1 auf dunklem Boden | hoch (dunkel auf dunkel, Violett dreifach belegt) |
-| **F6 Bestienzähmer** | Figur, Titelfigur, Effekte, Bestienform | wie F1 + Vergleich Minotaurus | hoch (Haut/Fell nahe Orange) |
+| **F6 Bestienzähmer** | Figur, Titelfigur, Effekte, Bestienform; **großer heller Fellkragen, Klauen statt Axt** (Beschluss 23.12.2026) | wie F1 + **Vergleich mit dem Minotaurus – erst danach entscheidet der Nutzer**, ob der Minotaurus geändert wird | hoch (Haut/Fell nahe Orange) |
 | **F7 Geistfüchsin** | nur angleichen (Kopf, Kragen, Konturen; Schweife unverändert, AD 12.1), **Eisring ↔ Verbündeten-Ring** | wie F1 | niedrig |
 | **F8 Begleiter** | 5 Begleiter in Draufsicht, eine Zeichnung für Spiel und Menü | Gruppenbild 1:1 | niedrig bis mittel |
 
@@ -70,32 +80,49 @@ Abnahme-Kriterien F1–F8: AD 3, 8, 11.2, 11.3, 12 (Radius 16 px, Waffe/Schweif 
 - **G2 Mini-Bosse und Entfesselte** (ein Zusatz je Eigenschaft, Ring und Symbol bleiben) und **eingefrorene Gegner im Eisreich**.
 - Abnahme: AD 4, 11.1, 12 („Lesbarkeit bei 80 Gegnern“), 13, 14.
 
-### Welten samt Bossen (W0–W7)
-Je Welt erst die Optik (Wa), dann der Boss (Wb). Jede Teil-Etappe ist einzeln spielbar. Reihenfolge nach `welten-optik-0.7.md`
-„Vorgehen“ und Empfehlung des boss-designers.
+### Welten samt Bossen (WO = Welt-Optik, WB = Welt-Boss)
+Grundlage: Steckbriefe der Welten (`docs/welten-optik-0.7.md`) und der Bosse (`docs/welt-bosse-ideen.md`, beschlossen 19.12.2026 –
+**bei Widerspruch gilt der Steckbrief**). Die W-Nummern der Steckbriefe (W1 Waldgeist … W7 MIMO-Wächter) sind nicht die Etappen-Nummern
+hier → **immer den Bossnamen dazuschreiben.** Je Welt eine eigene Etappe, jede einzeln spielbar.
 
-| Etappe | Welt | Boss heute (`js/data/enemies.js`) | Kurz-Idee boss-designer (Arbeitstitel, Steckbrief erst in der Etappe) |
-|---|---|---|---|
-| **W0** | – | – | **Boss-Arena der Hauptwelt:** Hindernisse und Gelände nur im Bosskampf (heute hat die Hauptwelt kein Gelände, `main.js` ~98), prüfen, ob `bossKit` dort nutzbar ist. Baustein für alle Wb |
-| **W1** Stilprobe | Vulkanische Hölle | Dämonendrache (`demonDragon`, :1276) | Basaltinseln über Lava, Überflug mit Feuerteppich, Landung zerbricht Basalt, Phase 3 Flut mit Inseln. **Klar von Pyrkarun (Turm) abgrenzen** |
-| **W2** Stilprobe | MIMO-Dimension | MIMO-Wächter (`mimoGuardian`, :1589) | Aspektwechsel je Phase (Regenbogen ohne 0–35°), schaltende Bodenplattformen, Portale am Rand, mind. 1 Teleport + 1 kartenweites Muster |
-| – | **Freigabe des Nutzers** nach W1 und W2, bevor die übrigen Welten folgen | | |
-| **W3** | Verzauberter Wald | Waldgeist (`forestSpirit`, :1302) | „Der Wald wächst mit“: Wurzelhecken teilen das Feld, Sporenzonen, „Dickicht schließt sich“ mit Lichtungen, Abtauchen + Auftauchen |
-| **W4** | Eisreich | Frostriese (`frostGiant`, :1322) | Eisblöcke erschaffen und zerschmettern, Wärmekreise, Blizzard als Fenster, Schlitten-Ansturm; keine rutschige Steuerung |
-| **W5** | Schattenreich | Knochenkönig (`boneKing`, :1236) | Grabsteine als Deckung, Skelette aus Warnkreisen, Nebelsenken, Schattenportale, Phase 3 Lichtinseln |
-| **W6** | Kristallhöhlen | Kristallwächter (`crystalWarden`, :1256) | Kristallsäulen spiegeln seinen Strahl (Spieler stellt sich passend), Säulen zerbrechen und wachsen nach, Kristallgitter; nie rot/orange |
-| **W7** | Sturmgipfel | Aeryx (`aeryx`, :1344) | nur Feinschliff und behutsam: Phasenauftritt mit Ruf, Windkanal-Optik, höchstens ein zusätzlicher angekündigter Sturzflug |
+**Reihenfolge (Beschluss Nutzer 23.12.2026):**
+1. **WO1 Vulkanische Hölle – nur Optik** (Stilprobe; Boss Dämonendrache bleibt vorerst wie heute)
+2. **WO2 MIMO-Dimension – nur Optik** (Stilprobe; Boss MIMO-Wächter bleibt vorerst wie heute)
+3. **Freigabe des Nutzers** für den Weltenstil, dann die Bosse in dieser Reihenfolge, jeweils mit der Optik ihrer Welt, falls die noch fehlt:
 
-- **Welt-Abnahme:** AD 5, 13, 15 (Helligkeitskurve, kein Boden über 85 %, Lava Y ≤ 47 %, Warnkreis über Lava), 16; Tests `worlds`, `polish`;
-  Leistung ≤ 12 ms. Turm-Innenräume und Welten bewusst verschieden halten (Turm = Architektur, Welt = Landschaft).
-- **Boss-Abnahme:** AD 4, 7, 13 (Vorwarnung, höchstens 36 Warnkreise); Regeln `docs/turm.md` 6e (Signatur, ≥ 6 Fähigkeiten, Neues je Phase,
-  Raum spielt mit, Kombos, Bewegung). **Balance gleich:** Leben, Schaden, Radius (36–46), Belohnungen, Trophäen, Talentpunkte und IDs
-  unverändert (kein Speicherbezug); Bot-Median der Kampfzeit vorher/nachher ±10 % (gleicher Bot, gleicher Stand), Tode „unachtsam“
-  nicht steigend; `tests/balance` (Aeryx > Kristallwächter, < MIMO-Wächter). Die Boss-IDs hängen an Trophäen, Talentpunkten, Begleitern,
-  Crafting und Wellen – nie umbenennen.
-- **Neue Bausteine:** Hauptwelt-Arena (W0), Strahl mit Spiegelung (W6), Aspektwechsel (W2), wachsende Hindernisse (Grabsteine/Wurzeln, auf
-  `grow` aus T4). Alles andere kommt aus T4: Phasenauftritt, Kombo-Ketten, Gelände-Befehle, Flug/Sprung, Fenster, Kartenmuster.
+| Etappe | Boss (Steckbrief) | Welt-Optik in derselben Etappe | Kern laut Steckbrief | Aufwand |
+|---|---|---|---|---|
+| **WB0** | – | – | Bausteine für alle: Boss-Arena der Hauptwelt (Hindernisse/Gelände nur im Bosskampf; heute hat die Hauptwelt kein Gelände, `main.js` ~98), `bossKit` in der Hauptwelt, Beiname vorn im Lebensbalken (alter Name bleibt in den Daten), Regel „ab der 2. Begegnung kommt eine Fähigkeit der nächsten Phase früher“ | mittel |
+| **WB1** | **Aeryx** (W6) | Sturmgipfel (nur Feinschliff) | behutsam: Bestand bleibt; Phasenauftritt bei 60 %/25 %, Wolkensturz, Säulenbruch, Kombo-Ketten, **Phase 4 „Windstille“** bei 10 % (Fenster ×1,3, 4 s, danach alles verkürzt); Wolkensturz-Schaden ≤ DIVE | klein |
+| **WB2** | **Waldgeist „der Hainhüter“** (W1) | Verzauberter Wald | Lehr-Boss, **2 Phasen** (100/50; 3. Phase nur, wenn ein Spieltest zeigt, dass er zu leicht ist), r ≈ 44, Signatur „Saat“ (Knospen → Dornenring), 8 Fähigkeiten, Findlinge, Dornenhecken, Muster „Frühlingssturm“ | klein–mittel |
+| **WB3** | **Frostriese Ymrak „der Eisbrecher“** (W3) | Eisreich (+ eingefrorene Gegner abheben) | 3 Phasen, r ≈ 58, Schiefergrau, Signatur „Feststecken“ (Lauf gegen Eisblock → 3 s Fenster +50 %), Muster „Gletscherbruch“ | mittel |
+| **WB4** | **Dämonendrache „der Schlackenfürst“** (W2) | (Vulkan schon in WO1) | **bleibt am Boden** (kein Überflug, Flügel angelegt), 3 Phasen, r ≈ 52, Signatur „Glutplatten“ (Plattenraster; **vor dem Bau legt der boss-designer Raster und höchstens heiße Platten als eine Zahl fest**, Bodenzonen ≤ 24), Randlava, Muster „Schachbrettglut“; Abgrenzung: Pyrkarun fliegt mit Lavabecken, der Schlackenfürst bleibt am Boden mit kurz heißen Platten | mittel–groß |
+| **WB5** | **Knochenkönig Morvath „der Gruftherr“** (W4) | Schattenreich | 3 Phasen (Thron/Wanderung/Schattenkönig), r ≈ 40, Signatur „Seelenernte“ (Funken der Diener), Teleport nur 3 feste Randorte, Muster „Totenglocke“ | mittel |
+| **WB6** | **Kristallwächter „der Prismenhüter“** (W5) | Kristallhöhlen | 3 Phasen, r ≈ 52, silber-rosé, Signatur „Spiegelstrahl“ (Reflexion an Pfeilern, ein Strahl = ein Treffer), Muster „Prismenraster“ | groß |
+| **WB7** | **MIMO-Wächter „Hüter der Letzten Pforte“** (W7) | (MIMO schon in WO2) | 4 Phasen (100/70/40/15), r ≈ 52, **nur die Portal-Regel** (Torring-Portale ohne Wirkung für den Spieler, kein Teleport, kein Echo der Lern-Regeln), Kern 50–250° ohne 170–200°, Phase 4 ≤ ≈ 90 s | groß |
 
+- **Welt-Abnahme (WO und Welt-Teil der WB):** AD 5, 13, 15 (Helligkeitskurve, kein Boden über 85 %, Lava Y ≤ 47 %, Warnkreis über Lava), 16;
+  Tests `worlds`, `polish`; Leistung ≤ 12 ms. Turm-Innenräume und Welten bewusst verschieden (Turm = Architektur, Welt = Landschaft).
+- **Boss-Abnahme:** Steckbrief vollständig (Silhouette, Farben, Signatur, Fähigkeiten, Phasen, Raum, Kombo, Muster, Abgrenzung zum Turm-Boss),
+  Regeln `docs/turm.md` 6e, AD 4, 7, 13. **Alle Vorwarnungen ≥ 1,0 s** (heute 0,3–0,9 s), Fluchtregel s ≤ 190·(windup − 0,25) px.
+  Vor dem Bau: Graustufen-Kontaktbogen aller 7 Welt-Bosse (Schlackenfürst und Pyrkarun als Paar), Farbfallen prüfen (Violett bei
+  Kristallwächter/MIMO-Wächter, helle Limette bei den Seelenlichtern des Knochenkönigs). **Neufärbung laut Steckbrief (Beschluss 6):** Waldgeist
+  Augen `#e8dc8a` statt Limette, Drache ohne Orange (Kohlebraun), Knochenkönig Augen nicht Cyan, Kristallwächter und MIMO-Wächter ohne Violett,
+  Frostriese Schiefergrau (nicht nahe Isvaldra); Gold (Glutadern, Krone, MIMO-Wächter) nur als dünne Linie. Look-Feinschliff und Hinweise zu den
+  Bildvorlagen aus dem Steckbrief gelten beim Entwurf (Warnkreise rund, Warnfläche = Wirkfläche, strenger von oben, Drache Flügel eng).
+  KI-Bild-Vorlagen in `Ausgaben/0.7-bosse/` nur als Vorlage.
+- **Was fest bleibt:** Boss-IDs, Belohnungen, Trophäen, Erstsiege, Talentpunkte (kein Speicherbezug). Die IDs hängen an Trophäen, Talentpunkten,
+  Begleitern, Crafting und Wellen – nie umbenennen. **Größe (r), Phasen, Fähigkeiten und Vorwarnungen kommen aus dem Steckbrief.** Das Leben bleibt zunächst
+  wie heute; die Zahlen im Steckbrief (Waldgeist 1300, MIMO-Wächter 4800) sind Balance-Hinweise, die der balance-analyst prüft (die alte
+  Regel „Radius 36–46 unverändert“ gilt für diese Bosse nicht). Die Hauptwelt-Bosse kämpfen nicht mehr im Turm: Alle 10 Bereiche haben
+  eigene Bosse und Mini-Bosse (`tower.planFloor` nimmt `zone.boss`/`zone.mini`); `zones[].borrowed` in `js/data/tower.js` ist nur noch ein
+  ungenutzter Ersatz (geprüft 23.12.2026). Ein Umbau wirkt also nur in der Hauptwelt.
+- **Schwierigkeit vorher/nachher messen und Abweichungen zeigen** (balance-analyst, Hinweise im Steckbrief): Bot-Median der Kampfzeit,
+  Tode normal und „unachtsam“, geringstes Leben, Anteil Boss-Schaden je Fähigkeit – gleicher Bot, gleiche Teststände, je Klasse. Kein festes
+  ±-Ziel; jede Abweichung wird mit Ursache berichtet, der Nutzer entscheidet. `tests/balance` (Aeryx > Kristallwächter, < MIMO-Wächter) bleibt.
+- **Neue Bausteine** (Steckbrief „Neue Manöver-Typen“): Plattenraster (Dämonendrache), Reflexions-Linie (Kristallwächter), Portalpaar
+  (MIMO-Wächter, auch für Dungeons), Boss-Block-Kollision mit Fenster (Frostriese, Kristallwächter), rotierender Kegel (erst prüfen, ob
+  `strikeLine`/`shoot` reichen), Seelenfunke als Teilziel-Variante (Knochenkönig), Randlava-Streifen (Dämonendrache). Alles andere aus T4.
 ### Menüs (M1–M4)
 Reihenfolge nach `menue-optik-0.7.md` („Ja, so machen“): gemeinsamer Rahmen → Talente → Inventar/Shop/Crafting → übrige Menüs → Titel und
 Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbild ist das Turm-Menü aus 0.6.
@@ -117,27 +144,27 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
 ### A – Abschluss
 Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle Testseiten, ehrliche Liste (Plan ↔ gebaut), Patchnotes.
 
-## Offene Entscheidungen (Nutzer)
-1. **UI-Rahmen:** Gold-Haarlinie (AD 11.5/17) oder violette Rahmen (Menü-Vorlage)? Fokus und „Episch“ sind schon violett.
-2. **Schrift:** Systemschrift (AD 17) oder eine Zierschrift für Überschriften (Lizenz prüfen)?
-3. **Legendär ↔ MIMO bei Bestienzähmer und Geistfüchsin:** Vorschlag sanft pulsierender Rand in Klassenfarbe (≤ 1 Hz). Vor F1 festlegen,
-   damit der Magier nicht nachträglich geändert werden muss.
-4. **Titelfiguren:** Der Beschluss vom 02.12. (alte Titelfigur) wird durch die neuen Titelfiguren ersetzt – bestätigen.
-5. **Magier-Stab:** Vorlage links, Regel rechts → im Bild angleichen, nur bestätigen.
-6. **Bestienzähmer ↔ Minotaurus:** reicht der helle Fellkragen, oder wird der Minotaurus geändert?
-7. **Bosse:** je Welt eine eigene Etappe (Vorschlag oben) – einverstanden? Dämonendrache und Pyrkarun ähnlich (Feuer, Flug, Basalt):
-   andere Signatur für den Drachen?
-8. **Musik:** Stilwunsch oder Vorlage? Per Code erzeugt (wie bisher alle Klänge) oder Dateien (Lizenz)?
-9. **Pilz-Händler-Name:** Glimmhut, Knuffel oder Morchel?
-10. **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Roadmap 0.7, Migration nötig): bleibt das in 0.7, obwohl Steam raus ist?
-    Ebenso Controller-Tastenbilder im HUD.
-11. **Abzeichen und Maskottchen** (Menü-Vorlage „später in 0.7“): einplanen oder streichen?
-12. **Titel-Hintergrund:** fest Nachtlandschaft oder je Welt des Spielstands?
-13. **Kleiner Zusatz (Branchenblick):** Regler „Deckkraft eigener Effekte“ (gibt es in anderen Spielen dieser Art, z. B. Brotato,
-    Soulstone Survivors) – ja/nein? Braucht eine neue Einstellung.
+## Entscheidungen
+**Beschlossen (Nutzer 23.12.2026):**
+1. **UI-Rahmen violett** wie in der Menü-Vorlage. Auswahl (Fokus) und Episch zusätzlich durch Form oder weißen Rahmen unterscheiden –
+   Violett ist nie das einzige Zeichen.
+2. **Zierschrift nur für Überschriften** (Lizenz prüfen, bevor sie eingebaut wird); Fließtext bleibt Systemschrift.
+3. **MIMO bei allen Klassen:** sanft pulsierender Rand in Klassenfarbe, höchstens 1 Hz, nie rot oder orange (Legendär ohne Puls).
+4. **Neue Titelfiguren:** ja (ersetzt den Beschluss vom 02.12.2026).
+5. **Magier-Stab in der rechten Hand.**
+6. **Bestienzähmer:** großer heller Fellkragen, Klauen statt Axt. Vergleich mit dem Minotaurus zeigen, erst dann entscheiden (F6).
+7. **Bosse:** durch die Steckbriefe geklärt (`docs/welt-bosse-ideen.md`); je Welt eine eigene Etappe.
+12. **Titel-Hintergrund** je Welt des Spielstands, Nachtlandschaft als Standard (neuer Spielstand, kein Spielstand).
+
+**Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
+8. **Musik** (U1): Stilwunsch oder Vorlage? Per Code erzeugt (wie bisher alle Klänge) oder Dateien (Lizenz)?
+9. **Pilz-Händler-Name** (M2): Glimmhut, Knuffel oder Morchel?
+10. **UI-Größe einstellbar + Abstand zum Bildschirmrand** (M1, Migration nötig): bleibt das in 0.7? Ebenso Controller-Tastenbilder im HUD.
+11. **Abzeichen und Maskottchen** (M3/M4): einplanen oder streichen?
+13. **Regler „Deckkraft eigener Effekte“** (F2): ja/nein? Braucht eine neue Einstellung.
 
 ## Branchenblick (art-director, Web-Recherche 23.12.2026, Quellen vor dem Zitieren prüfen)
 - Lesbarkeit kommt aus Helligkeitsunterschieden, nicht aus Menge – passt zu „Gegner dunkel, Spieler hell, Warnungen am hellsten“.
 - Randlicht hält Gegner unabhängig vom Szenenlicht unterscheidbar (Half Past Yellow, Unity-Blog) – passt zum hellen Rand für dunkle Figuren.
 - Lange stehende Effekte verdecken Position und Gefahr – passt zu „eigene Effekte ≤ 55 %, Effekte unter den Gegnern“.
-- Arena und Boss gleichzeitig umbauen und Phasenwechsel ankündigen; sichere Zonen über den Standort (boss-designer) – passt zu B1 + W0.
+- Arena und Boss gleichzeitig umbauen und Phasenwechsel ankündigen; sichere Zonen über den Standort (boss-designer) – passt zu den Turm-Bossen (T4) und WB0.

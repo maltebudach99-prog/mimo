@@ -133,3 +133,30 @@ Orange (Roadmap 0.7) passend dazu.
   Rosa Richtung Violett-Magenta, nie rötlich · Leuchten der Adern gedämpft.
 
 **Stand 23.12.2026:** Vorlagen für 6 Welten vollständig; Sturmgipfel bleibt Maßstab und wird nur verfeinert.
+
+## Vorlagen Weltobjekte (Nutzer/ChatGPT, 23.12.2026) – nur Vorlage, KI-Bilder nie ins Spiel oder Repository
+Bilder: `Ausgaben/0.7-welten/objekte-<wald|vulkan|eisreich|schattenreich|kristallhoehlen|sturmgipfel|mimo-dimension>-chatgpt.webp`.
+Links die Objekte groß und klein, rechts eine Szene. Alle 21 Deko-Objekte aus `js/data/worlds.js` sind dabei (`kinds`, IDs unverändert).
+**Achtung Beschriftung:** Bei Wald, Vulkan, Kristallhöhlen und MIMO stehen die Objekte in **Zeilen**, die Spalten sind Varianten. Die Schilder
+unten passen dort nicht zu den Spalten (Wald: oben Baum, Mitte Busch, unten Blumen).
+
+- **Für alle:** ruhige Kampfmitte, dunkle Kontur, 2–3 Varianten je Objekt und Lesbarkeit in klein übernehmen. Objekte sind von schräg vorn
+  gezeichnet → im Spiel strenger von oben. Deko hat keine Wirkung und blockiert nicht: Im Feld klein, flach und matt, große Formen nur am Rand.
+  Nichts darf wie Beute, Gegner oder Warnung aussehen.
+- **Wald:** Blattbüschel-Kronen, drei Grüntöne, Blumen weiß/violett/blau. Am stärksten von oben. Stamm weglassen; Baum und Busch klar in der Größe
+  trennen; helles Gelbgrün dämpfen; Wasserfall als flache Stufe.
+- **Vulkan:** Basaltinseln in der Lava, spitze Felsen, drei Schädelformen. Lava zu rot-orange → dunkelrot bis gelblich, matt, ohne hellen Rand;
+  Lavapfütze im Feld am wichtigsten (sieht sonst wie eine Gefahrenfläche aus) → fast erstarrt zeichnen. Schädel matter als Knochengegner.
+- **Eisreich:** Schnee auf dunklem Fels, Schneehaufen, Kristalle. Kristalle weniger leuchtend; gefrorener Fels nicht wie die Eisblöcke des
+  Frostriesen (dort wirken sie als Hindernis). Boden etwas kühler halten, damit Schnee und Warnungen sich abheben.
+- **Schattenreich:** knorrige Bäume, Schädel, Bögen, Nebel. Irrlicht zu auffällig (sieht aus wie Seelenflamme des Nekromanten, Fuchsfeuer oder Beute)
+  → klein, fahl, ohne hellen Kern. Kreuz durch schlichten Grabstein ersetzen. Bäume von oben als flacher Astkranz.
+- **Kristallhöhlen:** drei klar verschiedene Formen, Adern im Boden, Höhlenrand. Edelsteine sehen genau wie aufhebbare Beute aus → halb im Stein
+  steckend und matt. Kleine Kristalle in den Pfützen weglassen. Tropfsteine nur als Schatten am Rand.
+- **Sturmgipfel (erste Vorlage):** Runensäule, Sturmfels, Wolkenfetzen, ruhiger blaugrauer Boden. Runen sind violett → **Gold wie heute** (Steckbrief 6).
+  Schwebende Inseln, Wolkenmeer und Klippen fehlen im Bild und **bleiben**. Wolken halbdurchsichtig, nie über Gegnern oder Warnungen. Nur Feinschliff.
+- **MIMO-Dimension:** Stern, Kristallinsel, Planet mit Ring, Portale am Rand. Stern mit Goldrand sieht wie legendäre Beute aus → flach und blass im
+  Boden. Goldringe kühler. „Regenbogenkristall“ ist im Bild einfarbig → Farbverlauf 50–320°. Mehr Cyan/Magenta gegen die Verwechslung mit dem
+  Schattenreich. Runenkreise noch blasser.
+
+**Stand 23.12.2026:** Weltobjekte für alle 7 Welten vollständig, keine neue ChatGPT-Runde nötig.

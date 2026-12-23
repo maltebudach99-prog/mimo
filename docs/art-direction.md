@@ -14,7 +14,7 @@ Stilprobe: `entwurf/stilprobe-geistfuechsin.html` und `entwurf/stilprobe-figur3.
 ## 1. Perspektive
 - **Draufsicht bleibt** (wie heute in `classVisuals.js` / `equipmentLook.js`). Figuren drehen sich zur Zielrichtung.
 - Kein Wechsel auf Schrägansicht – Zielen, sichtbare Ausrüstung und Treffer sind auf Draufsicht gebaut.
-- **Ausnahme Titelbildschirm** (Beschluss 02.12.2026): Dort dürfen die Figur und ihre Verbündeten schräg zum Betrachter stehen und ein Gesicht haben (Detailstufe in `equipmentLook.js` / `enemyVisuals.js`). Im Spiel bleibt die Draufsicht. Form und Proportionen der Titelfigur sind freigegeben.
+- **Ausnahme Titelbildschirm** (Beschluss 02.12.2026): Dort dürfen die Figur und ihre Verbündeten schräg zum Betrachter stehen und ein Gesicht haben (Detailstufe in `equipmentLook.js` / `enemyVisuals.js`). Im Spiel bleibt die Draufsicht. **Seit 23.12.2026 (Beschluss Nutzer): neue Titelfiguren für alle Klassen** nach `docs/figuren-optik-0.7.md` „Titelfiguren“ – sie ersetzen die am 02.12.2026 freigegebene Form. **Hintergrund des Titels** je Welt des Spielstands (zuletzt gespielte Welt), ohne Spielstand die Nachtlandschaft als Standard.
 - Weiter **per Code gezeichnet** (Canvas, Offscreen-Cache), damit das System der sichtbaren Ausrüstung erhalten bleibt.
 
 ## 2. Stilformel
@@ -101,7 +101,7 @@ Reihenfolge im Spiel: Wald → Vulkan → Eis → Schatten → Kristall → **St
 
 ## 10. Offene Punkte
 - Porträts: **für 0.5 per Code als Stilprobe** (Geistfüchsin, Einblendung wie seit 0.4 über `ultimatePortrait`). Für Steam-Shopseite und Titelbild (0.6) bleibt ein Künstler die sicherste Wahl (Rechte) – **offen**. KI-Bilder müssen auf Steam offengelegt werden.
-- Schriftart: bleibt vorerst Systemschrift (Abschnitt 17); eine eigene Schrift (Lizenz für Steam prüfen) frühestens 0.6.
+- Schriftart: ✔ entschieden 23.12.2026 – Zierschrift nur für Überschriften (Lizenz vor dem Einbau prüfen), Fließtext Systemschrift (Abschnitt 17).
 - Musik/Klang-Stil passend zur Stimmungskurve
 - Feuer-Orange des Magiers → Abschnitt 18 (Aufgabe 0.6).
 - Seltenheit „Legendär“ (#ffb020) liegt nah an der Gefahrfarbe → Abschnitt 11.4 (Entscheidung: Farbe bleibt, Trennung über Form).
@@ -140,11 +140,11 @@ Werte als Daten: Vorschlag `js/data/artStyle.js` (Entwurf `entwurf/stilprobe/art
 ### 11.3 Klassen-Hauptfarben (eine je Klasse, aus `js/data/classes.js`)
 | Klasse | Hauptfarbe | Effektfarbe | Formsprache |
 |---|---|---|---|
-| Magier | Petrol `#127477` | Türkis `#7ff5e4`, Gold `#e0b04a` | spitz (Hut, Stab) |
+| Magier | Petrol `#127477` | Türkis `#7ff5e4`, Gold `#e0b04a` | spitz (Hut, Stab **in der rechten Hand**) |
 | Krieger | Stahlgrau `#7d8894` | Weiß `#dfe5ea`, Akzent Rot `#b8322a` (nur Stoff, nie Effekt) | eckig, massiv |
 | Waldläufer | Waldgrün `#3c8a47` | Hellgrün `#a7d98c`, Braun `#8b5a2b` | Kapuze, Bogen, schlank |
 | Nekromant | tiefes Violett `#5b2a9e` (Körper `#14101f`) | Violett `#8f6bff`, Leuchten `#6fd3ff` | zackig, zerfetzt |
-| Bestienzähmer | Erdbraun `#6b4a2e` | Sand `#d9b38c`, Glühen `#ffb36b` (nur Augen/Fell, nie Fläche) | wild, fellig |
+| Bestienzähmer | Erdbraun `#6b4a2e` | Sand `#d9b38c`, Glühen `#ffb36b` (nur Augen/Fell, nie Fläche) | wild, fellig; **großer heller Fellkragen, Klauen statt Axt** (23.12.2026; Abgrenzung zum Minotaurus erst nach dem Vergleichsbild entschieden) |
 | **Geistfüchsin** | Weiß `#f5f2ee` / `#eef0f6` | Fuchsfeuer `#5fe3f0`; Akzent Karmesin `#b3142c` (nur Kragen, mit Goldrand `#e2b84a`); Gold außerdem Stirnmarke und Zeichenkreis; Rosa `#ee8fa6` Ohr-Innenseite | rund, fließend, große Spitzohren + Blütenblatt-Schweife |
 
 **Rot/Orange an Spielerfiguren (Beschluss 04.12.2026, ersetzt „kein Rot an der Figur“):** Kleine Farbakzente in Karmesin oder
@@ -169,14 +169,20 @@ Bestienzähmer, Kragen der Geistfüchsin) bleiben kleine Stoff-/Fellflächen auf
 Ort: Beute liegt klein mit Symbol/Leuchten am Boden, Warnungen sind große flache Flächen mit hellem Innenrand. Dazu in
 ✔ Etappe B: Explosionsrand `#ffc83c` → Warnorange (über `drawKit.warnCircle`, erledigt). In 0.6 das Magier-Feuer (Abschnitt 18).
 
+**Ausrüstung an der Spielfigur (Beschluss 23.12.2026, alle Klassen):** Die Klassenform bleibt, die Ausrüstung ändert nur das Material.
+Legendär = edleres Material mit Goldlinien, **ohne** Puls. **MIMO = sanft pulsierender Rand in der Klassenfarbe, höchstens 1 Hz, nie rot
+oder orange** (auch beim Bestienzähmer und der Geistfüchsin; Farbton 0–35° bleibt ausgespart). Der MIMO-Seltenheitsring der Ausrüstung
+spart 0–35° ebenfalls aus (Roadmap 0.7).
+
 ### 11.5 UI (aus `css/style.css`)
 | Rolle | Wert |
 |---|---|
 | Fläche | `#0d1118`, im Spiel halbtransparent `rgba(13, 17, 24, 0.82)` |
 | Feld / Knopf | `#2d333b`, Rand `#444c56` |
 | Text | `#e6edf3`, gedämpft `#8b949e` |
-| Gold (Titel, Rahmen) | `#ffd23f`, Haarlinie `rgba(255, 210, 63, 0.45)` |
+| Gold (Titel, Rahmen) | `#ffd23f`, Haarlinie `rgba(255, 210, 63, 0.45)` – **bis 0.6**; ab 0.7 Menüs violett (Zeilen darunter) |
 | Fokus (Controller/Tastatur) | `#b48cff` |
+| **Menü ab 0.7** (Werte des Turm-Menüs, `css/style.css` „Turm-Übersicht im neuen Menü-Stil“) | Rahmen Violett `#a874ff` (Schein `rgba(168,116,255,0.18)`), Hell `#d9c2ff`, Tinte `#0b0a1c`, Feld `#13112b`, Linie `#3b3466`, Text `#f3efff`, Neben `#a9a2cc`, Gut `#5ee08a` |
 
 ## 12. Figuren in Draufsicht
 - **Größe:** Spielerfigur Radius **16 px** (`config.js` player.radius). Waffe/Schweife reichen höchstens **2,3 × Radius vom
@@ -315,8 +321,13 @@ kostet Füllfläche: auf 1280 × 720 hochgerechnet ca. +2 ms → in Etappe C im 
 
 ## 17. UI-Stil
 - **Flächen:** dunkel und halbtransparent (`rgba(13,17,24,0.82)`), keine vollen Kästen über dem Spielfeld.
-- **Rahmen:** goldene Haarlinien (1 px, `#ffd23f` mit 45 %), Hervorhebung voll gold; Fokus violett `#b48cff` (besteht).
-- **Schriftgrößen** (Systemschrift wie heute): 12 px Hinweise (Minimum, auch Steam Deck), 13 px Standard/HUD, 18 px
+- **Rahmen (ab 0.7, Beschluss 23.12.2026):** violett wie in der Menü-Vorlage und im Turm-Menü (`#a874ff`, abgeschrägte Ecken, Werte 11.5).
+  Weil Violett auch Episch und der Fokus ist, ist es **nie das einzige Zeichen**: Auswahl/Fokus zusätzlich über die Form oder einen
+  **weißen bzw. hellen Rahmen** (`#d9c2ff`/weiß, dicker), Episch über den Seltenheitsrahmen mit eigener Form; gesperrt/gewählt/nicht
+  bezahlbar über Schloss, Haken und Text. (Bis 0.6: goldene Haarlinien `#ffd23f` mit 45 %.)
+- **Schrift (Beschluss 23.12.2026):** eine Zierschrift **nur für Überschriften** – Lizenz vor dem Einbau prüfen (frei für kommerzielle
+  Nutzung und Einbettung); Fließtext, Zahlen und HUD bleiben schlicht (Systemschrift).
+- **Schriftgrößen** (Fließtext Systemschrift): 12 px Hinweise (Minimum, auch Steam Deck), 13 px Standard/HUD, 18 px
   Menüüberschrift, 22–24 px Welle/Titel, 40 px große Einblendung. Zahlen mit festen Ziffernbreiten.
 - **Symbole** in Klassenfarbe (HUD) bzw. Seltenheit (Items, Abschnitt 19).
 - **Porträt-Einblendung:** 0,5 s, **nur Ultimative und Bosse**, abschaltbar (Einstellung `ultimatePortrait` seit 0.4), seitlich

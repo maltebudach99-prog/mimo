@@ -2616,3 +2616,13 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Wortlaut: „können 0.7 doch schon fertig machen daswenn wir soweit sind direkt hochladen und zwischendurch hotfixes an 0.6 geht doch klar“.
 - Fund in `publish.ps1` (nur gelesen): Für Desktop-Hotfixes neben 0.7 fehlt der Weg. `-DesktopRelease` baut aus dem Ordner des Skripts und nimmt kein `-Source`; `-FetchMain` lehnt den Tag `v0.6` ab. Vor dem ersten 0.7-Code als Etappe 0 lösen und mit Probelauf prüfen.
 - Speicherformat: Ein 0.6.x-Hotfix darf keine Formatnummer benutzen, die 0.7 schon anders belegt.
+
+### 0.7 Etappe 0 und Plan – Befund Berater (23.12.2026)
+
+- **Hotfix-Weg angenommen.** Selbst geprüft: `patch/0.6.1` (e4c76ef) stammt direkt von v0.6 (0412d93), ein Commit, nur CHANGELOG.md und patchnotes.js; `patch/0.7` (ef3d3ce) von `patch/0.6` (02b38a2); `main` 1a6318f, neuestes Release v0.6, kein neuer Tag. Tests und Probebau nur laut Bericht. `patch/0.6.1` darf stehen bleiben.
+- **Plan 0.7: Reihenfolge gut, Boss-Teil muss korrigiert werden.** Die am 19.12.2026 vom Nutzer beschlossenen Steckbriefe (`Ausgaben/welt-bosse-ideen-2026-12-19.md`, „Ja, alle übernehmen“) und die Vorlagen `Ausgaben/0.7-bosse/` fehlen. Ursache: Der Berater-Prompt für 0.7 hat sie nicht genannt.
+  - Widersprüche: Drache mit Überflug (Beschluss: bleibt am Boden); MIMO-Wächter mit Aspektwechsel/Teleport (Beschluss: nur Portal-Regel); Waldgeist, Frostriese, Knochenkönig, Kristallwächter mit neuen Ideen statt der beschlossenen Signaturen; Aeryx ohne Phase 4 „Windstille“.
+  - „Radius 36–46, alles unverändert“ passt nicht zu den Steckbriefen (r 40–58, Vorwarnungen ≥ 1,0 s, mehr Phasen) → Boss-Balance gezielt nachmessen.
+  - Bau-Reihenfolge der Bosse laut Beschluss: Aeryx → Waldgeist → Frostriese → Drache → Knochenkönig → Kristallwächter → MIMO-Wächter. Stilprobe Vulkan und MIMO nur für die Optik.
+- Offene Entscheidungen, schon früher geklärt: 1 violett · 2 Zierschrift nur für Überschriften · 4 neue Titelfiguren · 5 Stab rechts · 6 Fellkragen und Klauen, Test nebeneinander · 7 siehe oben · 12 Hintergrund je Welt, Nacht als Standard.
+- Empfehlung Berater, gilt mit Absenden der Nachricht durch den Nutzer: 3 sanft pulsierender Rand in Klassenfarbe für MIMO. 8–11 und 13 erst in der jeweiligen Etappe.
