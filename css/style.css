@@ -1253,6 +1253,26 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 .tm-sr { position: absolute; right: 12px; top: 32px; font-size: 14px; color: #a9a2cc; line-height: 1; white-space: nowrap; }
 .tm-oname { max-width: 156px; overflow: hidden; text-overflow: ellipsis; }
 .tm-seals { font-size: 46px; font-weight: 700; color: #f0d9a0; }
-.tm-shint { font-size: 16px; color: #a9a2cc; line-height: 1.35; white-space: normal; width: 440px; transform: none; }
+.tm-shint { font-size: 16px; color: #a9a2cc; line-height: 1.35; white-space: normal; width: 270px; transform: none; }
+.tm-quillon { position: absolute; width: 170px; height: 220px; pointer-events: none; }
+/* Vorschau vor dem Kauf */
+.tm-modal, .tm-under { position: absolute; inset: 0; }
+.tm-modal-bg { position: absolute; inset: 0; background: rgba(5, 4, 14, 0.74); }
+.tm-pv-box .f { fill: #13112b; } .tm-pv-box .g { stroke: rgba(168, 116, 255, 0.18); stroke-width: 10; } .tm-pv-box .s { stroke: #a874ff; stroke-width: 2.5; }
+.tm-pv-name { font: 700 32px Georgia, "Palatino Linotype", serif; }
+.tm-pv-sub { font-size: 19px; color: #a9a2cc; }
+.tm-pv-text { font-size: 19px; color: #f3efff; white-space: normal; width: 760px; text-align: center; line-height: 1.4; }
+.tm-pv-col { position: absolute; top: 336px; width: 470px; font-size: 17px; color: #a9a2cc; line-height: 1.35; }
+.tm-pv-col.l { left: 470px; } .tm-pv-col.r { left: 990px; padding-left: 24px; border-left: 2px solid #3b3466; width: 440px; }
+.tm-pv-col h3 { margin: 0 0 8px; font: 700 21px "Segoe UI", system-ui, sans-serif; color: #f3efff; }
+.tm-pv-col p { margin: 0 0 8px; } .tm-pv-col ul { list-style: none; margin: 0; padding: 0; }
+.tm-pv-col li { display: grid; grid-template-columns: 1fr auto 96px; gap: 12px; padding: 2px 0; white-space: nowrap; } .tm-pv-col li b { color: #f3efff; text-align: right; }
+.tm-pv-col.r li { grid-template-columns: 1fr auto; }
+.tm-pv-main { font-size: 20px; color: #f3efff; } .tm-pv-main b { color: #f0d9a0; }
+.tm-pv-now { font-size: 15px; color: #8a83ad; font-weight: 500; white-space: nowrap; }
+.tm-pv-col li .tm-pv-now { text-align: left; }
+.tm-pv-safe { margin-top: 10px !important; color: #f0d9a0; font-weight: 700; }
+.tm-pv-eqname { font-size: 19px; font-weight: 700; }
+.tm-modal .tm-start .f { fill: url(#tm-go); }
 .tm-locked .tm-zfloors { color: #8a83ad; }
 .tm-note { font-size: 17px; color: #f0d9a0; transform: none; white-space: normal; width: 800px; }

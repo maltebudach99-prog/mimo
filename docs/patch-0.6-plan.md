@@ -2476,3 +2476,11 @@ nachgerechnet: stimmen (Vorgrath zählt im Bot als „tot“, Boss 0 % in 18/18)
   (keine Optik-Runde). Spieltest der neuen Bosse später. Ausnahme (Berater): Fehler, durch die ein Spieler feststecken kann, werden trotzdem behoben.
 - **Turm-Menü: Entwurf vom Nutzer abgenommen (23.12.2026, „find ich sehr gut“)** → `Ausgaben/turm-menue-entwurf/entwurf-1-offen.png` und `entwurf-2-gesperrt.png`
   sind die verbindliche Vorlage: Aufbau, Farben, Rahmen und Schrift so übernehmen. Dazu nur: wählbare Start-Ebene, Belohnungen aus T5, Startknopf grün (Stilregel).
+
+## T5 Teil 2, Turm-Menü, T6 Teil 1 (e1b605e, e769bf1, ec48bf2; Bodentaschen adae1dc) – Befund Berater (23.12.2026)
+Commits auf GitHub geprüft, `main` unverändert. Bilder angesehen, Preise nachgerechnet: 4.800 (Episch) + 20.200 (Legendär) = 25.000. Tests nur laut Bericht.
+- **Turm-Menü: sehr nah am abgenommenen Entwurf**, Beute und Erstsieg gut lesbar, Startknopf grün. Händler-Knopf oben rechts passt.
+- **Quillons Kammer:** übersichtlich, gleicher Stil. Verbessern: „Rüstungsteil“ durch den echten Platz ersetzen (Sturmring = Ring, Dimensionsstiefel = Schuhe);
+  vor dem Kauf Werte und Item-Stufe zeigen; im leeren Feld rechts Quillon als gezeichnete Figur.
+- **Prestige, Empfehlung:** gekaufte epische Teile dürfen nach einem Prestige erneut gekauft werden (kostet wieder Siegel), Legendäres bleibt einmalig.
+- **T7:** Bosse bleiben (Entscheidung Nutzer) → nur messen und vorschlagen, Boss-Werte nicht ändern. Spieltest der neuen Bosse vor dem Release.

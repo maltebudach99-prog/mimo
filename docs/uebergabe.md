@@ -1,8 +1,17 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T6 Teil 1 Händler; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T6 Teil 1b Händler-Vorschau; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T6 Teil 1b – 23.12.2026 (Commit „0.6 Etappe T6 Teil 1b: Händler-Vorschau, Quillon, Prestige-Regel“)
+- Nutzer: T5 Teil 2, Turm-Menü, Händler Teil 1 angenommen. Prestige: gekaufte EPISCHE Turm-Teile wieder kaufbar, Legendäres/Titel einmalig → `TowerSystem.onPrestige` (aus shopOffers, nicht per Muster), Aufruf in performPrestige.
+- Kacheln zeigen den echten Platz (`_offerType` aus typeNames). Kauf läuft über die Vorschau (`_previewHtml`): Item-Stufe, Hauptwert-Spanne, Zahl + Spannen der Zusatzwerte
+  (`itemGen.towerGearPreview`, gleiche Faktoren wie generate), Vergleich „jetzt …“ und angelegtes Teil; „Kaufen für ◈ …“ fokussiert, Esc/B = Abbrechen. Darunter `inert` (focusNav überspringt [inert]).
+  Rückfrage-Dialog und `shop.confirmFrom` entfallen.
+- Quillon als gezeichnete Figur `js/ui/quillonPortrait.js` (Bauanleitung art-director, einmal gebacken). Bilder `Ausgaben/turm-t6/` (t6-1 … t6-5).
+- Tests: tower (Prestige-Weg mit Neuladen, Vorschau, inert), controls, polish, crafting, talents, slots, game, items, save, release, i18n, patchnotes grün.
+- **Nächster Schritt:** T6 Teil 2 (Trank, Buffs, Abzeichen, Rahmen, Materialien), dann T7, dann Gesamttest + ehrliche Liste.
 
 ## 0.6 Etappe T6 Teil 1 – 23.12.2026 Nachmittag (Commit „0.6 Etappe T6 Teil 1: Quillons Kammer (Turm-Händler)“)
 - Daten `G.towerData.shop`: je Bereich mit Erstsieg einmal Waffe der Klasse + Rüstungsteil, Episch 150 + 20·(b−1), Legendär 560 + 100·(b−1) (Staffel nach balance-analyst, Summe 25.000);

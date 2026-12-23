@@ -127,6 +127,21 @@
       return this._finish({ baseId: base.id, rarity, ilvl, name, stats, passive: null, uniqueId: null });
     }
 
+    // Vorschau eines Teils der Bereichs-Ausrüstung (Quillons Kammer): fester Grundgegenstand, Hauptwert-Spanne, Anzahl und mögliche
+    // Zusatzwerte mit Spannen – dieselben Faktoren wie generate() (Hauptwert 1,1–1,3, Zusatzwerte 0,7–1,05). null wie generateTowerGear.
+    towerGearPreview({ zone, kind, rarity, ilvl, classId }) {
+      if (rarity === 'mimo') return null;
+      const d = this.data, baseId = towerBase(zone, kind, classId) || towerBase(zone, 'armor');
+      if (!baseId) return null;
+      const base = d.bases[baseId], lv = Math.max(1, Math.floor(ilvl || 1));
+      const eligible = this._eligibleStats(classId);
+      const main = eligible.includes(base.main) ? base.main : 'damage';
+      const span = (k, lo, hi) => ({ key: k, min: this._scale(k, lo, lv, rarity), max: this._scale(k, hi, lv, rarity) });
+      const [minExtra, maxExtra] = d.rarities[rarity].extraStats;
+      return { baseId, type: base.type, ilvl: lv, rarity, main: span(main, 1.1, 1.3), extra: { min: minExtra, max: maxExtra },
+        pool: eligible.filter((k) => k !== main).map((k) => span(k, 0.7, 1.05)) };
+    }
+
     // Teil der Bereichs-Ausrüstung (Turm, T5 Teil 2): Werte wie ein normales Teil derselben Seltenheit, fester Grundgegenstand und Name.
     // kind 'weapon' (Waffe der Klasse classId) | 'armor'. MIMO gibt es nur als Unikat → null. Ohne passende Waffe: Rüstungsteil.
     generateTowerGear({ zone, kind, rarity, ilvl, classId }) {

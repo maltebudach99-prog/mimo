@@ -12,7 +12,7 @@
 // Speicher: Platzteil (alles unten) + Gerätestand (serializeGlobal: Versuche, lastSeen, Bestwerte, offene Lauf-ID). Beim Laden gilt
 // das Gerät, aus dem Platz kommen nur höheres lastSeen und höhere Bestwerte, bei den Versuchen das Minimum (beide vorher aufgeladen) –
 // so erzeugt Kopieren, Importieren oder ein Gerätestand ohne Turm nie frische Versuche.
-// Prestige ruft hier nichts auf (alles bleibt). „Zurücksetzen“ (reset mit keepDevice) löscht nur den Platzteil.
+// Prestige ruft nur onPrestige auf (gekaufte epische Waren wieder kaufbar), sonst bleibt alles. „Zurücksetzen“ (reset mit keepDevice) löscht nur den Platzteil.
 // tier/unlockedTiers, firstClears, seals, cosmetics, purchases gehören schon zum Speicherformat (v: 1, geprüft und zurückgesetzt),
 // gefüllt werden sie erst ab T1 Teil 2 / T5 / T6 – so braucht es dafür keine weitere Migration.
 (function () {
@@ -295,6 +295,14 @@
       });
       for (const c of S.titles) out.push({ id: 'cos_' + c.id, kind: 'title', title: c.id, price: c.price, open: true, bought: !!this.cosmetics.titles[c.id] });
       return out;
+    }
+
+    // Prestige (Nutzer 23.12.2026): gekaufte EPISCHE Teile darf man danach wieder kaufen (Prestige entfernt sie aus dem Inventar);
+    // Legendäres und Titel bleiben einmalig. Gibt die Zahl freigegebener Waren zurück.
+    onPrestige() {
+      let n = 0;
+      for (const o of this.shopOffers()) if (o.kind === 'gear' && o.rarity === 'epic' && this.purchases.counts[o.id]) { delete this.purchases.counts[o.id]; n++; }
+      return n;
     }
 
     shopOffer(id) {

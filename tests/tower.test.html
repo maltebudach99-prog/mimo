@@ -138,6 +138,10 @@
       t.seals = 750;
       const m = reload(t.serialize(), t.serializeGlobal());
       assert(m.t.seals === 750 && m.t.shopError('gear_glut_epic_weapon') === 'bought' && m.t.shopError('cos_towershop_guest') === 'bought', 'nach dem Laden');
+      t.purchases.counts.gear_glut_legendary_armor = 1;
+      const freed = t.onPrestige();
+      assert(freed === 1 && t.shopError('gear_glut_epic_weapon') === null && t.shopError('gear_glut_legendary_armor') === 'bought' && t.shopError('cos_towershop_guest') === 'bought', 'Prestige: nur Episch wieder kaufbar');
+      t.purchases.counts.gear_glut_epic_weapon = 1; delete t.purchases.counts.gear_glut_legendary_armor;
       const bad = t.serialize(); bad.seals = -50; bad.purchases.counts = { 'gear_glut_epic_weapon': 'x', '../x': 3 };
       const m2 = reload(bad, t.serializeGlobal());
       assert(m2.t.seals === 0 && m2.t.shopError('gear_glut_epic_weapon') !== 'bought' && !m2.t.purchases.counts['../x'], 'kaputte Daten');
@@ -393,12 +397,18 @@
       try {
         const t = a.g.tower;
         t.seals = 25;
+        t.purchases.counts.gear_glut_epic_weapon = 1; // Quillons Kammer: Episch nach Prestige wieder kaufbar, Legendär nicht
+        t.purchases.counts.gear_glut_legendary_weapon = 1;
         a.g.saveManager.save('test'); // Gerätestand einrechnen (Versuche aus früheren Tests)
         const noClock = () => JSON.stringify(Object.assign(t.serialize(), { lastSeen: 0 })); // lastSeen folgt der echten Uhr
-        const before = noClock();
+        const exp = JSON.parse(noClock());
+        delete exp.purchases.counts.gear_glut_epic_weapon;
+        const before = JSON.stringify(exp);
         a.g.progression.level = Math.max(a.g.progression.level, 500);
         assert(a.g.performPrestige() !== false, 'Prestige nicht möglich');
         assert(noClock() === before && a.g.prestige.level >= 1, 'Prestige hat den Turm verändert: ' + before + ' → ' + noClock());
+        const m = reload(t.serialize(), t.serializeGlobal());
+        assert(m.t.shopOffer('gear_glut_epic_weapon').bought === false && m.t.shopOffer('gear_glut_legendary_weapon').bought === true, 'Prestige-Freigabe nach dem Laden');
         const dev = JSON.stringify(t.serializeGlobal().attempts);
         a.g.saveManager.resetAll();
         assert(!t.unlocked && t.seals === 0 && JSON.stringify(t.serializeGlobal().attempts) === dev, 'Zurücksetzen');
@@ -2626,27 +2636,42 @@
         doc.querySelector('#tower [data-tower="shop"]').click(); await wait(30);
         assert(g.towerMenu.view === 'shop' && doc.querySelectorAll('#tower .tm-offer').length === 43, 'Händler-Ansicht');
         assert(doc.querySelector('#tower [data-offer="gear_wurzel_epic_weapon"]').disabled, 'gesperrter Bereich kaufbar');
+        assert(doc.querySelector('#tower [data-offer="gear_flut_epic_armor"] .tm-sr').textContent === G.itemData.typeNames[G.itemData.bases[G.towerData.gear.zones.flut.armor].type], 'Platzname');
         doc.querySelector('#tower [data-offer="gear_flut_legendary_weapon"]').click(); await wait(30);
-        assert(a.G.confirmDialog.isOpen(), 'keine Rückfrage bei 660');
-        doc.getElementById('confirm-ok').click(); await wait(60);
+        const pv = doc.querySelector('#tower .tm-modal');
+        assert(pv && pv.textContent.includes('Item-Stufe 50') && pv.textContent.includes('zufällige Werte') && doc.activeElement === pv.querySelector('[data-tower="buy-ok"]'), 'Vorschau/Fokus');
+        assert(g.tower.seals === 5000, 'Vorschau kauft schon');
+        assert(doc.querySelector('#tower [data-offer="gear_glut_epic_armor"]').closest('[inert]') && doc.querySelector('#tower [data-tower="shop-back"]').closest('[inert]'), 'unter der Vorschau erreichbar');
+        g.towerMenu.back(); await wait(30);
+        assert(!doc.querySelector('#tower .tm-modal') && g.towerMenu.view === 'shop', 'Zurück schließt die Vorschau nicht');
+        doc.querySelector('#tower [data-offer="gear_flut_legendary_weapon"]').click(); await wait(30);
+        doc.querySelector('#tower [data-tower="buy-ok"]').click(); await wait(60);
         const it = g.inventory.items.find((x) => x && x.tower === 'flut' && x.rarity === 'legendary');
         assert(it && g.tower.seals === 4340 && G.itemData.bases[it.baseId].classId === cls, 'Waffe der Klasse fehlt');
         assert(g.inventory.isProtected(it), 'nicht geschützt');
         doc.querySelector('#tower [data-offer="cos_towershop_keeper"]').click(); await wait(30);
-        if (a.G.confirmDialog.isOpen()) doc.getElementById('confirm-ok').click();
-        await wait(60);
+        doc.querySelector('#tower [data-tower="buy-ok"]').click(); await wait(60);
         assert(g.quests.titles.towershop_keeper && g.tower.seals === 3840, 'Titel nicht freigeschaltet');
         const free = g.inventory.data.capacity - g.inventory.items.length;
         g.inventory.isFull = () => true;
-        doc.querySelector('#tower [data-offer="gear_glut_epic_armor"]').click(); await wait(60);
+        doc.querySelector('#tower [data-offer="gear_glut_epic_armor"]').click(); await wait(30);
+        doc.querySelector('#tower [data-tower="buy-ok"]').click(); await wait(60);
+        delete g.inventory.isFull;
         assert(g.tower.seals === 3840 && !g.tower.purchases.counts.gear_glut_epic_armor, 'volles Inventar: abgezogen (' + free + ')');
+        doc.querySelector('#tower [data-offer="gear_glut_epic_armor"]').click(); await wait(30);
+        doc.querySelector('#tower [data-tower="buy-ok"]').click(); await wait(60);
+        assert(g.tower.purchases.counts.gear_glut_epic_armor === 1 && g.tower.seals === 3690, 'epischer Kauf');
         doc.querySelector('#tower [data-tower="shop-back"]').click(); await wait(30);
         assert(g.towerMenu.view === 'overview' && doc.querySelectorAll('#tower .tm-row')[1].classList.contains('on'), 'Auswahl verloren');
         g.towerMenu.close();
       } finally { a.quit(true); }
       const b = await boot(1);
       try {
-        assert(b.g.quests.titles.towershop_keeper && b.g.tower.seals === 3840 && b.g.tower.purchases.counts.gear_flut_legendary_weapon === 1, 'nach dem Laden');
+        assert(b.g.quests.titles.towershop_keeper && b.g.tower.seals === 3690 && b.g.tower.purchases.counts.gear_flut_legendary_weapon === 1, 'nach dem Laden');
+        b.g.towerMenu.close();
+        const before = b.g.tower.seals;
+        b.g.tower.onPrestige();
+        assert(!b.g.tower.purchases.counts.gear_glut_epic_armor && b.g.tower.purchases.counts.gear_flut_legendary_weapon === 1 && b.g.tower.cosmetics.titles.towershop_keeper && b.g.tower.seals === before, 'Prestige-Freigabe');
         assert(b.g.inventory.items.some((x) => x && x.tower === 'flut' && x.rarity === 'legendary'), 'Gegenstand nach dem Laden');
       } finally { b.quit(); }
     });

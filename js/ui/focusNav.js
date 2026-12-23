@@ -14,7 +14,7 @@
   const SELECTOR = 'button:not(:disabled), a[href], input:not(:disabled), textarea, select, summary, [tabindex]';
   const SCROLL_STEP = 140;
 
-  const visible = (el) => el.getClientRects().length > 0;
+  const visible = (el) => el.getClientRects().length > 0 && !el.closest('[inert]'); // inert = unter einem Fenster (z. B. Kauf-Vorschau)
   const isText = (el) => el.tagName === 'INPUT' && !['checkbox', 'range', 'file'].includes(el.type);
   const center = (r) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
   // Kennung eines Elements, um es nach einem Neuaufbau wiederzufinden

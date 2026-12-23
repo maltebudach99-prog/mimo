@@ -1303,6 +1303,12 @@
         if (!tower.resave()) G.toast(G.t('tower.restUnsaved'), 'error', 5000);
       },
       atRest: () => towerPlace === 'rest',
+      // Vorschau einer Ware: mögliche Werte (itemGen.towerGearPreview) und das Teil, das sie ersetzen würde
+      shopPreview: (o) => {
+        if (!o || o.kind !== 'gear' || !player.classId) return null;
+        const gear = itemGen.towerGearPreview({ zone: o.zone, kind: o.part, rarity: o.rarity, ilvl: o.ilvl, classId: player.classId });
+        return gear ? { gear, equipped: inventory.equippedItem(inventory.targetSlotFor({ id: null, type: gear.type })) } : null;
+      },
       // Quillons Kammer (T6 Teil 1): Ware ablegen, dann Siegel abziehen (tower.buy), sofort speichern. Legendär geschützt (nie automatisch verkauft).
       shopBuy: (id) => {
         if (towerPlace === 'floor') return { ok: false, error: 'floor' };
@@ -1367,6 +1373,7 @@
     skillTree.resetForPrestige(); // Ränge folgen der Stufe, Bestandsschutz verfällt
     talents.resetForPrestige();   // Verteilung zurück; Bonuspunkte aus Endbossen bleiben (bossKills)
     inventory.removeUnprotectedForPrestige(); // Legendär und MIMO bleiben IMMER
+    tower.onPrestige(); // Quillons Kammer: gekaufte epische Turm-Teile wieder kaufbar (Legendäres/Titel einmalig)
     crafting.resetForPrestige();
     worlds.reset({ keepPrizes: true }); // Wellen-Prämien sind einmalig je Spielstand
     waves.reset();

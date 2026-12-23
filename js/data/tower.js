@@ -233,7 +233,6 @@
   const shop = {
     gear: { epic: { base: 150, perZone: 20 }, legendary: { base: 560, perZone: 100 } },
     parts: ['weapon', 'armor'],
-    confirmFrom: 500, // ab diesem Preis fragt der Kauf nach
     titles: [
       { id: 'towershop_guest', price: 300 },
       { id: 'towershop_keeper', price: 500 },
