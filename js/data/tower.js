@@ -130,6 +130,7 @@
       roster: [{ id: 'mineDrone', from: 1 }, { id: 'battleBot', from: 2 }, { id: 'gunTurret', from: 4 }, { id: 'sawWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'sawWarden', weight: 3 },
       bossSkip: ['gunTurret', 'battleBot'], // Geschütze gehören Ferrumgor (boss-designer); Salvenbot (Fernschütze) nicht neben dem Boss (T4 D1)
+      elites: ['kesselHeizer'], mini: { id: 'tickwerk', room: 'zahnradring' }, // eigene Elite + Mini-Boss seit T4 D2 (Aufziehsturm am Zahnradblock → Splitter)
       boss: { id: 'ferrumgor', role: 0.6, damage: 1.5, adds: 0.1 }, // eigener Boss seit T4 D1 (Ferrumgor, der Maschinenkoloss – Raumumbau)
       borrowed: { until: 'T3/T4', arena: 'storm', // Gegner eigen seit T3 Teil 3
         elites: ['thunderCloud', 'deathKnightTower'], miniboss: 'stormSmith', boss: 'demonDragon', bossRole: 1.1, bossDamage: 1.2 } },
@@ -137,6 +138,7 @@
       roster: [{ id: 'dimShard', from: 1 }, { id: 'changeling', from: 2 }, { id: 'riftWalker', from: 4 }, { id: 'corrupted', from: 6 }],
       mix: { floors: [8, 9], id: 'corrupted', weight: 3 },
       bossSkip: ['changeling', 'riftWalker', 'dimShard'], // Element-Wechsel, Platztausch und Splitter bleiben Vorgrath (boss-designer)
+      elites: ['schollenWaechter'], mini: { id: 'ysgrul', room: 'mittelRiss' }, // eigene Elite + Mini-Boss seit T4 D2 (Gleitstoß am Felssplitter → Rissfunken)
       // Bröckelnde Kanten (T4 A4, turm.md 6e): Randstücke des Raums (towerRooms room.crumble) brechen nach Zeitplan weg und werden Abgrund.
       // steps[Ebene im Bereich 1–9] (Ebene 100 = Vorgrath, eigener Zerfall in T4 E – gleiches Format): n Stücke, warn s Warnung (nie < 2,4),
       // together gleichzeitig (≥ apart px auseinander), loss Lebensanteil beim Auswurf (nie tödlich, ein Wert), start s nach Ebenenbeginn,

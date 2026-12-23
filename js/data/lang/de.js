@@ -299,6 +299,13 @@
     'boss.ferrumgor.call3': 'Der Kern läuft heiß!',
     'boss.ferrumgor.rebuild': 'Umbau – der Raum schließt sich!',
     'boss.ferrumgor.grid': 'Rasterfeuer! Hinter die Wände!',
+    // Turm 0.6 T4 D2: Eliten und Mini-Bosse Zahnradsaal/Saal der Risse
+    'enemy.kesselHeizer': 'Kesselheizer',
+    'enemy.schollenWaechter': 'Schollenwächter',
+    'enemy.tickwerk': 'Tickwerk, der Unruhkäfer',
+    'boss.tickwerk.call2': 'Tickwerk läuft schneller – die Feder ist gespannt!',
+    'enemy.ysgrul': 'Ysgrul, der Rissrochen',
+    'boss.ysgrul.call2': 'Ysgruls Schwingen reißen auf!',
     'boss.umbrakhal.split': 'Scheinbilder! Das Licht entlarvt sie.',
     'boss.umbrakhal.moon': 'Neumond – raus aus den roten Feldern!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)

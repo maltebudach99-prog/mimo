@@ -1986,6 +1986,43 @@
   };
   function drawGlockenTraeger(ctx, r, t, v) { layered(ctx, L_BELL, r, t, v, false); }
 
+  // Kesselheizer (B9, T4 D2): runder Messingkessel mit zwei Rohrstutzen auf dem Rücken
+  const L_KETTLE = {
+    motion(ctx, r, t) { ctx.scale(1, 1 + Math.sin(t * 2.2) * 0.03); },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.beginPath(); ctx.ellipse(r * 0.1, 0, r * 0.72, r * 0.98, 0, 0, TAU); ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      circle(ctx, r * 0.7, 0, r * 0.29, v.bodyDark, v.dark, 2.5);
+      circle(ctx, r * 0.7, 0, r * 0.29, null, v.rim, 1.2);
+      eyes(ctx, r * 0.83, r * 0.1, Math.max(1.5, r * 0.07), v.eyes);
+      for (let s = -1; s <= 1; s += 2) { line(ctx, -r * 0.5, s * r * 0.5, -r * 1.25, s * r * 0.75, v.dark, 9); line(ctx, -r * 0.5, s * r * 0.5, -r * 1.22, s * r * 0.74, v.bodyDark, 5.5); } // Rohrstutzen
+      circle(ctx, -r * 0.42, 0, r * 0.7, v.kettle, v.dark, 4);
+      circle(ctx, -r * 0.42, 0, r * 0.7, null, v.rim, 1.2);
+      circle(ctx, -r * 0.42, 0, r * 0.38, v.kettleDark, v.dark, 2);
+      line(ctx, -r * 0.6, 0, -r * 0.24, 0, v.rim, 2.5); line(ctx, -r * 0.42, -r * 0.18, -r * 0.42, r * 0.18, v.rim, 2.5); // Handrad
+    },
+  };
+  function drawKesselHeizer(ctx, r, t, v) { layered(ctx, L_KETTLE, r, t, v, false); }
+
+  // Schollenwächter (B10, T4 D2): sechseckige Bodenplatte mit Magenta-Riss als Rückenschild
+  const L_SLAB = {
+    motion(ctx, r, t) { ctx.rotate(Math.sin(t * 1.5) * 0.04); },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.beginPath(); ctx.ellipse(r * 0.15, 0, r * 0.68, r * 0.9, 0, 0, TAU); ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      circle(ctx, r * 0.72, 0, r * 0.29, v.bodyDark, v.dark, 2.5);
+      circle(ctx, r * 0.72, 0, r * 0.29, null, v.rim, 1.2);
+      eyes(ctx, r * 0.85, r * 0.1, Math.max(1.5, r * 0.07), v.eyes);
+      ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.52; ctx.lineTo(-r * 0.4 + Math.cos(a) * r * 0.98, Math.sin(a) * r * 1.08); } ctx.closePath();
+      ctx.fillStyle = v.slab; ctx.fill(); contour(ctx, v.dark, v.slabEdge, 2.5);
+      ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 0.35); ctx.lineTo(-r * 0.6, -r * 0.05); ctx.lineTo(-r * 0.5, r * 0.25); ctx.lineTo(r * 0.1, r * 0.55); // Riss
+      ctx.lineWidth = 3; ctx.strokeStyle = v.accent; ctx.stroke();
+    },
+  };
+  function drawSchollenWaechter(ctx, r, t, v) { layered(ctx, L_SLAB, r, t, v, false); }
+
   // Tiefenqualle (Diener Kelvorn): Glocke mit Leuchtpunkt, Tentakel schwingen nach hinten
   function drawDeepJelly(ctx, r, t, v) {
     for (let k = 0; k < 4; k++) {
@@ -2047,6 +2084,8 @@
     isvaldra: (ctx, r, t, v) => G.bossVisuals.shapes.isvaldra(ctx, r, t, v),
     muschelBrecher: drawMuschelBrecher, splitterJaeger: drawSplitterJaeger, mahlsteinTraeger: drawMahlsteinTraeger, deepJelly: drawDeepJelly, // 0.6 T4 B2
     sargSchlepper: drawSargSchlepper, glockenTraeger: drawGlockenTraeger, // 0.6 T4 C3
+    kesselHeizer: drawKesselHeizer, schollenWaechter: drawSchollenWaechter, // 0.6 T4 D2
+    tickwerk: (ctx, r, t, v) => G.bossVisuals.shapes.tickwerk(ctx, r, t, v), ysgrul: (ctx, r, t, v) => G.bossVisuals.shapes.ysgrul(ctx, r, t, v),
     nyxara: (ctx, r, t, v) => G.bossVisuals.shapes.nyxara(ctx, r, t, v), aurivar: (ctx, r, t, v) => G.bossVisuals.shapes.aurivar(ctx, r, t, v),
     kelvorn: (ctx, r, t, v) => G.bossVisuals.shapes.kelvorn(ctx, r, t, v), kaldrum: (ctx, r, t, v) => G.bossVisuals.shapes.kaldrum(ctx, r, t, v),
     gresmol: (ctx, r, t, v) => G.bossVisuals.shapes.gresmol(ctx, r, t, v),
@@ -2075,6 +2114,7 @@
     brandHueter: L_BRAND, steinHirte: L_STAG, polWaechter: L_POLE, // 0.6 T4 A3
     muschelBrecher: L_CRAB, splitterJaeger: L_HUNTER, mahlsteinTraeger: L_MILL, // 0.6 T4 B2
     sargSchlepper: L_COFFIN, glockenTraeger: L_BELL, // 0.6 T4 C3
+    kesselHeizer: L_KETTLE, schollenWaechter: L_SLAB, // 0.6 T4 D2
   };
   const SPRITE_MAX = 160;
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)

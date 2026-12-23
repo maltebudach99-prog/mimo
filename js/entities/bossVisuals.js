@@ -1842,6 +1842,56 @@
     ctx.restore();
   }
 
+  // Tickwerk, der Unruhkäfer (Mini-Boss B9, T4 D2): ovaler Messingpanzer, Aufziehschlüssel am Heck, sechs Beine; P2 Panzer offen, Unruh schwingt
+  const TKR = 34;
+  function drawTickwerk(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime, p2 = !!(bk && bk.phase >= 1), run = e.state === 'charge', z = bk ? bk.z || 0 : 0, S = TKR;
+    miniFrame(ctx, e, x, y, S, v.rim);
+    ctx.save(); ctx.translate(x, y - 10 * z); ctx.rotate(e.facing); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const step = Math.sin(t * (run ? 20 : 7)) * 0.12;
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, bx = (0.5 - 0.5 * (i >> 1)) * S, k = (i % 4 < 2 ? step : -step) * S; ctx.moveTo(bx, s * 0.5 * S); ctx.lineTo(bx + 0.1 * S + k, s * 1.0 * S); ctx.lineTo(bx - 0.12 * S + k, s * 1.32 * S); }
+    ctx.lineWidth = 8; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = v.steel; ctx.stroke();
+    ctx.save(); ctx.translate(-1.02 * S, 0); ctx.scale(1, Math.cos(t * (p2 ? 5 : 2.4))); // Aufziehschlüssel (dreht sich um die Längsachse)
+    ctx.beginPath(); ctx.moveTo(0.1 * S, 0); ctx.lineTo(-0.3 * S, 0); ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = v.steel; ctx.stroke();
+    ctx.beginPath(); for (let s = -1; s <= 1; s += 2) { ctx.moveTo(-0.45 * S + 0.24 * S, s * 0.32 * S); ctx.arc(-0.45 * S, s * 0.32 * S, 0.24 * S, 0, TAU); } ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = v.steel; ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ellipse(ctx, -0.08 * S, 0, 1.0 * S, 0.74 * S); ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = p2 ? v.dark : v.body; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    if (p2) { // offene Flügeldecken, darunter die schwingende Unruh
+      for (let s = -1; s <= 1; s += 2) { ctx.beginPath(); ctx.moveTo(0.6 * S, s * 0.28 * S); ctx.quadraticCurveTo(0.2 * S, s * 1.25 * S, -1.15 * S, s * 1.12 * S); ctx.quadraticCurveTo(-0.7 * S, s * 0.5 * S, 0.6 * S, s * 0.28 * S); ctx.closePath(); ctx.lineWidth = 4.5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.rim; ctx.stroke(); }
+      ctx.save(); ctx.translate(-0.2 * S, 0); ctx.rotate(Math.sin(t * 9) * 1.1);
+      ctx.beginPath(); ctx.arc(0, 0, 0.36 * S, 0, TAU); ctx.moveTo(-0.36 * S, 0); ctx.lineTo(0.36 * S, 0); ctx.moveTo(0, -0.36 * S); ctx.lineTo(0, 0.36 * S); ctx.lineWidth = 3.5; ctx.strokeStyle = v.core; ctx.stroke(); ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.moveTo(0.65 * S, 0); ctx.lineTo(-1.05 * S, 0); ctx.lineWidth = 3; ctx.strokeStyle = v.dark; ctx.stroke();
+      ctx.beginPath(); for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 3; i++) { const bx = (0.3 - 0.4 * i) * S, by = s * 0.4 * S; ctx.moveTo(bx + 3, by); ctx.arc(bx, by, 3, 0, TAU); } ctx.fillStyle = v.body2; ctx.fill(); ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(0.85 * S, 0, 0.36 * S, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body2; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); for (let s = -1; s <= 1; s += 2) { ctx.moveTo(1.12 * S, s * 0.2 * S); ctx.quadraticCurveTo(1.55 * S, s * 0.42 * S, 1.6 * S, s * 0.08 * S); } ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 3.6; ctx.strokeStyle = v.steel; ctx.stroke(); // Zangen
+    ctx.fillStyle = v.eyes; ctx.beginPath(); for (let s = -1; s <= 1; s += 2) { ctx.moveTo(0.98 * S + 3.6, s * 0.17 * S); ctx.arc(0.98 * S, s * 0.17 * S, 3.6, 0, TAU); } ctx.fill();
+    miniFlash(ctx, e, 1.0 * S, 0.74 * S, v.rim);
+    ctx.restore();
+    miniStun(ctx, e, x, y, S);
+  }
+
+  // Ysgrul, der Rissrochen (Mini-Boss B10, T4 D2): breite Rautenflügel, langer Stachelschwanz; P2 leuchtende Risse und Stachelkranz am Flügelrand
+  const YSR = 36;
+  function drawYsgrul(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime, p2 = !!(bk && bk.phase >= 1), z = bk ? bk.z || 0 : 0, S = YSR;
+    miniFrame(ctx, e, x, y, S, v.rim);
+    ctx.save(); ctx.translate(x, y - 10 * z); ctx.rotate(e.facing); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const f = Math.sin(t * (e.state === 'charge' ? 12 : 3.5)) * 0.1, sw = Math.sin(t * 2.6) * 0.35;
+    ctx.beginPath(); ctx.moveTo(-0.7 * S, 0); ctx.quadraticCurveTo(-1.6 * S, sw * 0.6 * S, -2.4 * S, sw * S); ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = v.body2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-2.75 * S, sw * 1.15 * S); ctx.lineTo(-2.3 * S, sw * S - 7); ctx.lineTo(-2.3 * S, sw * S + 7); ctx.closePath(); ctx.fillStyle = v.core; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    if (p2) { ctx.beginPath(); for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 4; i++) { const q = 0.2 + i * 0.22, bx = (0.95 - 1.0 * q) * S, by = s * (0.15 + 1.45 * q) * S; ctx.moveTo(bx - 4, by); ctx.lineTo(bx + 0.42 * S, by + s * 0.12 * S); ctx.lineTo(bx - 2, by + s * 9); } ctx.closePath(); ctx.fillStyle = v.core; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(1.1 * S, 0); ctx.quadraticCurveTo(0.8 * S, -0.55 * S, (0.05 + f) * S, -1.75 * S); ctx.quadraticCurveTo(-0.35 * S, -0.8 * S, -0.85 * S, 0); ctx.quadraticCurveTo(-0.35 * S, 0.8 * S, (0.05 + f) * S, 1.75 * S); ctx.quadraticCurveTo(0.8 * S, 0.55 * S, 1.1 * S, 0); ctx.closePath();
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); ellipse(ctx, 0.05 * S, 0, 0.72 * S, 0.34 * S); ctx.fillStyle = v.body2; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.beginPath(); for (let s = -1; s <= 1; s += 2) { ctx.moveTo(0.25 * S, s * 0.45 * S); ctx.lineTo(0.02 * S, s * 0.75 * S); ctx.lineTo(0.16 * S, s * 0.98 * S); ctx.lineTo(0.02 * S, s * 1.3 * S); } ctx.lineWidth = p2 ? 4 : 2; ctx.strokeStyle = p2 ? v.core : v.body2; ctx.stroke();
+    ctx.fillStyle = v.eyes; ctx.beginPath(); for (let s = -1; s <= 1; s += 2) { ctx.moveTo(0.7 * S + 3.6, s * 0.2 * S); ctx.arc(0.7 * S, s * 0.2 * S, 3.6, 0, TAU); } ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = v.dark; ctx.stroke();
+    miniFlash(ctx, e, 0.9 * S, 0.8 * S, v.rim);
+    ctx.restore();
+    miniStun(ctx, e, x, y, S);
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1857,7 +1907,7 @@
   }
 
   const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
-    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar, ferrumgor: drawFerrumgor };
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar, ferrumgor: drawFerrumgor, tickwerk: drawTickwerk, ysgrul: drawYsgrul };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1869,6 +1919,7 @@
       kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR), umbrakhal: shapeOf(drawUmbrakhal, UR), umbraEcho: drawUmbraEcho,
       solvarael: shapeOf(drawSolvarael, SVR), lightStele: drawLightStele,
       nyxara: shapeOf(drawNyxara, NYR), aurivar: shapeOf(drawAurivar, AUR),
-      ferrumgor: shapeOf(drawFerrumgor, FER), ferrumArm: drawFerrumArm },
+      ferrumgor: shapeOf(drawFerrumgor, FER), ferrumArm: drawFerrumArm,
+      tickwerk: shapeOf(drawTickwerk, TKR), ysgrul: shapeOf(drawYsgrul, YSR) },
   });
 })();

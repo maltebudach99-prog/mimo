@@ -125,6 +125,11 @@
   const ZONE_BONEROW = { shape: 'circle', radius: 40, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.7, look: 'gravedust', cap: 'row' };
   const ZONE_BELL = { shape: 'circle', radius: 90, warn: 1.5, active: 0.3, fade: 0.5, hit: 0.6, look: 'marble', perOwner: 2 };
   const ZONE_BELLSHARD = { shape: 'circle', radius: 55, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.5, look: 'marble', perOwner: 2, maxActive: 4 };
+  // T4 D2 (B9 Kesselheizer, B10 Schollenwächter)
+  const ZONE_PRESSURE = { shape: 'circle', radius: 90, warn: 1.5, active: 0.3, fade: 0.5, hit: 0.6, look: 'rivet', perOwner: 2 };
+  const ZONE_RIVETROW = { shape: 'circle', radius: 40, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.6, look: 'rivet', cap: 'row' };
+  const ZONE_SLABHIT = { shape: 'circle', radius: 90, warn: 1.5, active: 0.3, fade: 0.5, hit: 0.6, look: 'shardrift', perOwner: 2 };
+  const ZONE_CRACKROW = { shape: 'circle', radius: 40, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.6, look: 'shardrift', cap: 'row' };
   const ZONE_DUSTPOOL = { shape: 'circle', radius: 50, warn: 1.5, active: 0.6, fade: 0.5, hit: 0.6, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', cap: 'row' };
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
@@ -757,6 +762,34 @@
       spawn: { minWave: 1, threat: 12, weight: 2 },
       rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
       visual: { shape: 'glockenTraeger', body: '#4a2a55', bodyDark: '#341c3e', bell: '#d8d0c0', bellEdge: '#fff8e8', dark: '#12142a', rim: '#e8d8f0', eyes: '#f0e8ff', accent: '#d8d0c0', warn: '#ff823c' },
+    },
+    // Kesselheizer (B9, T4 D2): Kessel auf dem Rücken – Nahkampf (E3), Überdruck um sich, Nietenreihe, Kesselramme (schwer)
+    kesselHeizer: {
+      get name() { return G.t('enemy.kesselHeizer'); }, category: 'elite', tower: 'B9', role: 'tank', elite: ELITE,
+      hp: 320, damage: 11, speed: 90, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'self', count: 1, range: 150, windup: 0.3, cooldown: 8, zone: ZONE_PRESSURE },
+        { type: 'zone', layout: 'row', rowAt: 'target', count: 3, gap: 80, range: 460, windup: 0.3, cooldown: 9, sight: true, zone: ZONE_RIVETROW },
+        { type: 'charge', windup: 1.4, cooldown: 11, speed: 480, duration: 0.5, minRange: 140, maxRange: 380, damageMult: 1.0, heavy: true },
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'kesselHeizer', body: '#b8c0c8', bodyDark: '#7c858e', kettle: '#d8d070', kettleDark: '#8a8238', dark: '#050607', rim: '#f0f4f8', eyes: '#fff4c8', accent: '#d8d070', warn: '#ff823c' },
+    },
+    // Schollenwächter (B10, T4 D2): sechseckige Bodenplatte als Rückenschild – Nahkampf (E3), Schollenschlag, Bruchspur, Schollenramme (schwer)
+    schollenWaechter: {
+      get name() { return G.t('enemy.schollenWaechter'); }, category: 'elite', tower: 'B10', role: 'tank', elite: ELITE,
+      hp: 320, damage: 11, speed: 90, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'self', count: 1, range: 150, windup: 0.3, cooldown: 8, zone: ZONE_SLABHIT },
+        { type: 'zone', layout: 'row', rowAt: 'target', count: 3, gap: 80, range: 460, windup: 0.3, cooldown: 9, sight: true, zone: ZONE_CRACKROW },
+        { type: 'charge', windup: 1.4, cooldown: 11, speed: 480, duration: 0.5, minRange: 140, maxRange: 380, damageMult: 1.0, heavy: true },
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'schollenWaechter', body: '#a9c0ff', bodyDark: '#6a80c8', slab: '#5a6496', slabEdge: '#f0f4ff', dark: '#0b0b12', rim: '#f0f4ff', eyes: '#ffffff', accent: '#d63a8c', warn: '#ff823c' },
     },
     // Tiefenqualle (Diener von Kelvorn, Quallenschwarm): treibt heran, vergeht nach lifetime s, höchstens 3 je Kelvorn
     deepJelly: {
@@ -1505,6 +1538,24 @@
     rewards: MINI_REWARD,
     bossReward: { trophy: false, coinShower: 8 },
     visual: { shape: 'aurivar', boss: true, body: '#2f3358', body2: '#454a7a', mane: '#e8e4d8', mane2: '#b9b2c4', accent: '#8a5fb0', dark: '#101226', rim: '#dfe2ff', eyes: '#f0e8ff', claw: '#fff8e8', particle: '#e8e4d8' },
+  };
+  enemies.tickwerk = { // Unruhkäfer (B9, T4 D2): ovaler Messingpanzer, Aufziehschlüssel am Heck, sechs Beine (P2 Panzer offen, Unruh schwingt)
+    get name() { return G.t('enemy.tickwerk'); }, category: 'miniboss', intro: true, tower: 'B9',
+    hp: 1650, damage: 27, speed: 125, radius: 34, behavior: 'scripted', boss: 'tickwerk',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'tickwerk', boss: true, body: '#c8b870', body2: '#9a8a48', dark: '#141208', rim: '#fff4c8', core: '#d4f0e0', steel: '#8a929c', eyes: '#d4f0e0', particle: '#c8b870' },
+  };
+  enemies.ysgrul = { // Rissrochen (B10, T4 D2): breite Rautenflügel, langer Stachelschwanz (P2 Flügel mit leuchtenden Rissen, Stachelkranz)
+    get name() { return G.t('enemy.ysgrul'); }, category: 'miniboss', intro: true, tower: 'B10',
+    hp: 1650, damage: 27, speed: 130, radius: 36, behavior: 'scripted', boss: 'ysgrul',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'ysgrul', boss: true, body: '#e88ab8', body2: '#b85a8c', dark: '#1a0c16', rim: '#ffe4f2', core: '#a9c0ff', eyes: '#ffffff', particle: '#e88ab8' },
   };
   enemies.gresmol = { // Fäulnisbalg: Riesenkröte von oben, Olivgelb mit Warzen, heller Bauch an den Seiten (P2 aufgebläht, Blasen)
     get name() { return G.t('enemy.gresmol'); }, category: 'miniboss', intro: true, tower: 'B7',

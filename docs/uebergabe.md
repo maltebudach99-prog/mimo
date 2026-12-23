@@ -1,8 +1,13 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil D1 Ferrumgor fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil D komplett, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil D2 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil D2: Eliten und Mini-Bosse Zahnradsaal, Saal der Risse“)
+- Eliten `kesselHeizer` (B9), `schollenWaechter` (B10); Mini-Bosse `tickwerk` (85, zahnradring), `ysgrul` (95, mittelRiss) – Daten + Zeichnung. Nur Ebene 100 ist noch geliehen.
+- **Merken:** In tests/tower.test.html ist `G` die Testseite. Hindernisse des Spiels immer über den 5. Parameter `c.O` (ownBossFight/miniFight) lesen.
+- **Nächster Schritt:** T4 E Vorgrath (Steckbrief B10, Arena rissplattform mit `riftOpen`/`riftPose`).
 
 ## 0.6 Etappe T4 Teil D1 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil D1: Ferrumgor, der Maschinenkoloss“)
 - **Ferrumgor** (Ebene 90, maschinenhalle): Skript `js/systems/bossFerrumgor.js`, Werte `fer.*` + `defs.ferrumgor` (rail, rows, lanes, belt, arm), Teilziel `ferrumArm`.

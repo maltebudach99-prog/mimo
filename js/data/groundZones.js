@@ -61,6 +61,8 @@
       spin:  { fill: '#3a3560', rim: '#e6dcc0', core: '#f2e8c8', alpha: 0.75 },
       gravedust: { fill: '#7a6a9a', rim: '#e8e0ff', core: '#f0e8ff', alpha: 0.5, dots: 8 }, // T4 C3 Grabstaub/Flügelstaub (B5): hell auf dem dunklen Boden
       marble: { fill: '#3a3f5e', rim: '#f0f6ff', core: '#e8e4d8', outline: '#12142a', alpha: 0.5, dots: 6 },    // T4 C3 Marmorsplitter/Glockenschlag (B8): dunkel auf dem hellen Boden
+      rivet: { fill: '#5a5230', rim: '#fff4c8', core: '#d8d070', alpha: 0.5, dots: 6 },   // T4 D2 Überdruck/Nieten (B9): Messing, hell auf dem Stahlboden
+      shardrift: { fill: '#4a2440', rim: '#ffe4f2', core: '#e88ab8', alpha: 0.5, dots: 6 }, // T4 D2 Schollen/Rissfunken (B10): Rose auf dem dunklen Glasboden
       lightbeam: { fill: '#2a0806', rim: '#ff823c', core: '#fff1e0', alpha: 0.8 }, // T4 C2 Solvaraels Lichtbalken: Boss-Gefahr in Warnfarben (spin der normalen Gegner bleibt)
       saw:   { fill: '#3a4048', rim: '#b8c0c8', core: '#ff823c', shade: '#2a0806', alpha: 0.9 }, // oranger Kern + dunkler Schattenring ≠ Deko-Zahnräder (art-director)
       mine:  { fill: '#22262c', rim: '#f0e2b0', core: '#ff823c', size: 1.3, alpha: 0.9 }, // scharf: heller Ring, oranger Kern, 30 % größer gezeichnet (art-director)

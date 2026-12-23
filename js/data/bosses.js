@@ -331,6 +331,35 @@
     'aur.doppelansturm': { phase: 2, steps: [{ m: 'aur.ansturm', gapAfter: 0.6 }, { m: 'aur.ansturm', gapAfter: 0 }] },
   });
 
+  // ---- Mini-Bosse B9/B10 (T4 D2, 23.12.2026): Tickwerk (Ebene 85, zahnradring), Ysgrul (Ebene 95, mittelRiss) ----
+  const Z_RIVET = { shape: 'circle', radius: 55, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'rivet', perOwner: 14 };
+  const Z_COGCHIP = { shape: 'circle', radius: 45, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'rivet', perOwner: 14 };
+  const Z_RIFTSPARK = { shape: 'circle', radius: 55, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'shardrift', perOwner: 14 };
+  const Z_RIFTCHIP = { shape: 'circle', radius: 45, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'shardrift', perOwner: 14 };
+  Object.assign(maneuvers, {
+    'tick.aufziehsturm': { kind: 'charge', phase: 1, windup: 1.4, width: 90, speed: 720, damage: 1.4, recover: 0.8, wall: 1.0,
+      ram: { tag: 'zahnblock-', stun: 0, zones: { zone: Z_COGCHIP, count: 4, ring: 140 } } }, // am Zahnradblock springen Zähne ab
+    'tick.schere': { kind: 'sweep', phase: 1, windup: 1.5, half: 80, r: 100, damage: 1.0, recover: 0.8 },
+    'tick.nieten': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 3, minGap: 160, spread: 380, zone: Z_RIVET, recover: 1.0 },
+    'tick.federsprung': { kind: 'leap', phase: 2, windup: 1.85, follow: 0.5, freeze: 1.35, r: 80, damage: 1.2, push: 60, recover: 1.4, window: { dur: 1.5, mult: 1.3 } },
+    'tick.zeiger': { kind: 'lash', phase: 2, windup: 1.4, count: 2, spread: 40, length: 380, width: 70, damage: 0.9, recover: 0.8 },
+    'tick.ticken': { kind: 'stomp', phase: 2, windup: 1.5, r: 95, damage: 1.0, recover: 1.0 },
+    'ysg.gleitstoss': { kind: 'charge', phase: 1, windup: 1.4, width: 90, speed: 720, damage: 1.4, recover: 0.8, wall: 1.0,
+      ram: { tag: 'splitter-', stun: 0, zones: { zone: Z_RIFTCHIP, count: 4, ring: 140 } } }, // nur an Felssplittern (Abgründe stoppen ihn ohne Zonen)
+    'ysg.schwanz': { kind: 'sweep', phase: 1, windup: 1.5, half: 80, r: 100, damage: 1.0, recover: 0.8 },
+    'ysg.funken': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 3, minGap: 160, spread: 380, zone: Z_RIFTSPARK, recover: 1.0 },
+    'ysg.gleitsprung': { kind: 'leap', phase: 2, windup: 1.85, follow: 0.5, freeze: 1.35, r: 80, damage: 1.2, push: 0, recover: 1.4, window: { dur: 1.5, mult: 1.3 } }, // ohne Stoß: nie in den Abgrund schieben
+    'ysg.stacheln': { kind: 'fan', phase: 2, windup: 1.4, glow: 0.5, lines: 5, spread: 100, width: 26, length: 700, damage: 0.6, recover: 1.0,
+      projectile: { kind: 'orb', speed: 320, radius: 9, color: '#e88ab8', rim: '#1a0c16', core: '#ffe4f2' } },
+    'ysg.fluegel': { kind: 'stomp', phase: 2, windup: 1.5, r: 95, damage: 1.0, recover: 1.0 },
+  });
+  Object.assign(chains, {
+    'tick.werkbank': { phase: 1, steps: [{ m: 'tick.nieten', gapAfter: 0.6 }, { m: 'tick.schere', gapAfter: 0 }] },
+    'tick.doppelsturm': { phase: 2, steps: [{ m: 'tick.aufziehsturm', gapAfter: 0.6 }, { m: 'tick.aufziehsturm', gapAfter: 0 }] },
+    'ysg.rissschlag': { phase: 1, steps: [{ m: 'ysg.funken', gapAfter: 0.6 }, { m: 'ysg.schwanz', gapAfter: 0 }] },
+    'ysg.doppelstoss': { phase: 2, steps: [{ m: 'ysg.gleitstoss', gapAfter: 0.6 }, { m: 'ysg.gleitstoss', gapAfter: 0 }] },
+  });
+
   // ---- Morbarg, der Schimmelfürst (B7, Ebene 70, seuchenbecken), Präfix 'mor.' – T4 B2b (23.12.2026) ----
   // Signatur Pilzgarten (N10 Ableger): Ableger (enemies.moldSprout, r 30, Reife-Uhr lifetime 6 s) platzen zur Giftwolke (burst Z_MOLDCLOUD,
   // r 150, 8 s, Warnung 2,0 s, höchstens 3 gleichzeitig); in einer Giftlache (Z_POOL) reifen sie in poolRipen s. defs.morbarg.garden.max je Phase.
@@ -679,6 +708,26 @@
         { at: 0.5, get call() { return G.t('boss.aurivar.call2'); }, pause: 1.2, taken: 1.1,
           moves: [['aur.prankensprung', 3], ['aur.doppelpranke', 2], ['aur.gebruell', 2], ['aur.krallenspur', 1]],
           chains: [['aur.doppelansturm', 2], ['aur.pirsch', 1]] },
+      ],
+    },
+    tickwerk: {
+      enemy: 'tickwerk', spawn: [0, -350], range: [200, 400], intro: MINI_INTRO,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['tick.aufziehsturm', 3], ['tick.schere', 1], ['tick.nieten', 2]], chains: [['tick.werkbank', 1]] },
+        { at: 0.5, get call() { return G.t('boss.tickwerk.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['tick.federsprung', 3], ['tick.zeiger', 2], ['tick.ticken', 2]],
+          chains: [['tick.doppelsturm', 2], ['tick.werkbank', 1]] },
+      ],
+    },
+    ysgrul: {
+      enemy: 'ysgrul', spawn: [0, -350], range: [200, 400], intro: MINI_INTRO,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['ysg.gleitstoss', 3], ['ysg.schwanz', 1], ['ysg.funken', 2]], chains: [['ysg.rissschlag', 1]] },
+        { at: 0.5, get call() { return G.t('boss.ysgrul.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['ysg.gleitsprung', 2], ['ysg.stacheln', 3], ['ysg.fluegel', 2]],
+          chains: [['ysg.doppelstoss', 2], ['ysg.rissschlag', 1]] },
       ],
     },
     // Gresmol: Platzsprung und Wälzen zerbrechen Fässer (Kennung fass-) → Giftlache, höchstens barrelMax je Kampf (Nutzer 23.12.2026: 3)
