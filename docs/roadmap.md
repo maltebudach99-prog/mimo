@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul + Steam, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6 (GitHub Release `v0.6`, Repository `mimo`) · als Nächstes: 0.7 (noch nicht begonnen)
+Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6 (GitHub Release `v0.6`, Repository `mimo`) · in Arbeit: 0.7 (Etappe 0, Plan `docs/patch-0.7-plan.md`), daneben Desktop-Hotfixes 0.6.Z bei Bedarf
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -14,7 +14,7 @@ Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Bala
    ändert sie sich nur noch für Download-Hinweis, Download-Knopf und Fehlerbehebungen. Adresse nie ändern (Spielstände im localStorage).
    **Neue Inhalte ab 0.6 gibt es nur in der Desktop-Version** (Electron). Die Desktop-Version ist bis zum Steam-Launch kostenlos,
    zuerst nur für Windows und ohne Code-Signatur (Download über GitHub Releases von `mimo`, Hinweis zur SmartScreen-Warnung).
-   Spielstand wechselt über Export/Import (`.mbsave`). Die Steam-Integration (0.7) baut auf derselben Desktop-Version auf.
+   Spielstand wechselt über Export/Import (`.mbsave`). Die Steam-Integration (frühestens 2027) baut auf derselben Desktop-Version auf.
 2. **Jeder Patch ist spielbar und stabil.** Release-Regeln aus `CLAUDE.md` gelten (Entwicklungs-Branch, Veröffentlichung nur auf „Patch hochladen“).
 3. **Alte Spielstände funktionieren immer** – jede Formatänderung mit Migration.
 4. **Insgesamt 8 Klassen** bis 1.0 (Beschluss vom 30.11.2026, statt bisher 10) – jede richtig gut, alle mit gleichem Aufbau (Fähigkeiten, 3 Talentbäume, Klassen-Meisterschaft) und hochwertigen Visuals.
@@ -134,17 +134,20 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
 - Wartung: `npm audit` / Installationsskripte in `desktop/` (Etappe 0)
 - **Bei dir (kein Code):** Steamworks-Konto anlegen (Woche ab 14.12.2026); Kontakt-Mail vor der Shopseite (0.7)
 
-### 0.7 – Visual-Overhaul & Steam-Integration & Shopseite
-- **Visual-Overhaul Teil 1** (aus 0.6 verschoben, 10.12.2026): Spielfiguren, Gegner, Effekte
-  – eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers (22.12.2026), Magier zuerst: `docs/figuren-optik-0.7.md`
-- **Visual-Overhaul Teil 2**: Menüs, HUD, Welten – Steckbriefe der 7 Welten in `docs/welten-optik-0.7.md` (Vorlage des Nutzers,
-  an Stilblatt angepasst, 13.12.2026)
-- **Bosse der Hauptwelten überarbeiten** (Wunsch Nutzer 17.12.2026, „Alle Bosse“): nach den Boss-Regeln in `docs/turm.md` 6e, mit den
-  Bausteinen aus T4 (Signatur-Mechanik, ≥ 6 Fähigkeiten, neue Dinge je Phase, Raum spielt mit, Kombos, Bewegung). Zusammen mit
-  Visual-Overhaul Teil 2 (Welten). Aeryx ist Vorbild und wird nur behutsam ergänzt. Kein Speicherbezug (Trophäen, Erstsiege,
-  Talentpunkte bleiben). Grund: Für Steam-Screenshots und Trailer zählen wilde Bosse.
-- **KI-Inhalte auf der Steam-Seite angeben** (17.12.2026, angepasst 18.12.2026): Nur nötig, falls später KI-Inhalte ins Spiel kommen. Heute gibt es keine
-  (der Turm-Boden wird per Code gemalt). Steam verlangt die Angabe sonst im Fragebogen „KI-generierte Inhalte“.
+### 0.7 – Neuer Look (Visual-Overhaul, nur Desktop-Version) – in Arbeit seit 23.12.2026
+Plan: `docs/patch-0.7-plan.md` (kleine Etappen, je einzeln spielbar und mit Bildern zum Abnehmen; Trefferflächen und Balance bleiben gleich,
+Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z laufen daneben (`CLAUDE.md`, `docs/technik.md` Abschnitt 10).
+- **Etappe 0** (23.12.2026): 0.7 angelegt, Weg für Desktop-Hotfixes (`publish.ps1`, Formatregel), Plan geschrieben
+- **Figuren** (Visual-Overhaul Teil 1, aus 0.6 verschoben 10.12.2026): eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers
+  (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
+- **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)
+- **Welten samt Bossen** (Visual-Overhaul Teil 2): Steckbriefe der 7 Welten in `docs/welten-optik-0.7.md` (Vorlage des Nutzers,
+  an Stilblatt angepasst, 13.12.2026). **Bosse der Hauptwelten überarbeiten** (Wunsch Nutzer 17.12.2026, „Alle Bosse“): nach den
+  Boss-Regeln in `docs/turm.md` 6e, mit den Bausteinen aus T4 (Signatur-Mechanik, ≥ 6 Fähigkeiten, neue Dinge je Phase, Raum spielt mit,
+  Kombos, Bewegung), je Welt zusammen mit ihrer Optik. Aeryx ist Vorbild und wird nur behutsam ergänzt. Kein Speicherbezug (Trophäen,
+  Erstsiege, Talentpunkte bleiben).
+- **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
+- **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
   wie beim Regenbogenkristall der MIMO-Welt)
@@ -155,15 +158,23 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
   Schattendiener, eingefrorene Gegner im Eisreich abheben, Eisring vs. Verbündeten-Ring (Stilblatt 11.2 angleichen), Weltkarten-Hinweis
   „MIMO je Welle steiler“
 - **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026, aus 0.6 verschoben 10.12.2026):
-  Skalierung ab 1080p, sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration)
-- **Endspiel/Prestige Teil 2** (Beschluss Nutzer 23.12.2026: nicht in 0.6, frühestens 0.7, erst nach dem Spieltest des Turms; Plan `docs/turm.md` 6l):
+  Skalierung ab 1080p, sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration) –
+  ob es in 0.7 bleibt, entscheidet der Nutzer (Plan, offene Entscheidung 10)
+- Offene Punkte aus 0.6: Texte ohne `G.t` (`craftingMenu.js:135`, `prestigeMenu.js:72`, `crafting.js:109/148`), Balance nach weiteren Spieltests
+
+### Später, noch offen
+- **Endspiel/Prestige Teil 2** (Beschluss Nutzer 23.12.2026: nicht in 0.6; am 23.12.2026 auch aus 0.7 genommen, Zeitpunkt offen; Plan `docs/turm.md` 6l):
   **P3** tieferer Perk-Pool (heute nach ≈ 3 Prestiges ausgeschöpft) · **V2 mit P6** Turm gibt Prestige-Punkte (+1 je 20 beste Ebenen, max. +5, +1 für Boss 10)
   und eigene Turm-Knoten (+1 Versuch, Aufladung −10 %, +5 % Siegel, je 3–5 Ränge). Speicher: neue Prestige-Felder → Migration. In 0.6 gebaut: V1 (Aufwerten mit
   Glüglü + Siegeln), P1 (halbe Trophäen bleiben), P4 (Prestige-Fenster vorher → nachher), Stufen II/III.
+
+### Steam – frühestens 2027 (Beschluss Nutzer 23.12.2026: komplett aus 0.7 genommen; der Nutzer sagt, wann es losgeht)
 - **Steam-Integration**: Steam-Erfolge (an das bestehende Erfolgssystem angebunden), Steam Cloud für Speicherstände, Turm-Rangliste online
 - **Steam-Shopseite online** (Titelbild, Screenshots, Trailer, Beschreibung) → **Wunschlisten sammeln**; zeigt Turm und einen
   Dungeon-Teaser (`docs/beschluss-turm-dungeons.md`)
 - Internationalen Titel/Untertitel festlegen
+- **KI-Inhalte auf der Steam-Seite angeben** (17.12.2026, angepasst 18.12.2026): Nur nötig, falls später KI-Inhalte ins Spiel kommen. Heute gibt es keine
+  (alles wird per Code gezeichnet). Steam verlangt die Angabe sonst im Fragebogen „KI-generierte Inhalte“.
 - **Code-Signatur neu bewerten** (Beschluss 09.12.2026: bis dahin keine, alles kostenlos; kostenlose Möglichkeit z. B. SignPath nur für
   Open Source → Lizenzfrage); Steam liefert selbst aus, Smart App Control betrifft dann vor allem die Download-Seite
 - **Kontakt-Mail reparieren** (Fund 04.12.2026, Nutzer erledigt es selbst in IONOS/Formdall, kein Spielcode): `info@mimofantasy.de` ist bei

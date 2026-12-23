@@ -536,12 +536,13 @@ Speichersystem → Etappe C).
 | `-TagOnly -Tag web-v0.5.Z` | nur Tag auf `main` | nur `web-v0.5.Z`; `G.VERSION` auf `main` = Tag |
 | `-DesktopRelease -Tag vX.Y` | ZIP bauen, GitHub Release als **Vorabversion** | siehe unten |
 | `-DesktopRelease -Tag vX.Y -Promote` | Vorabversion → für alle freigeben (`--prerelease=false --latest`) | genau zwei Anhänge `MIMO-windows.zip` + `MIMO-windows.zip.sha256.txt` (fester Name, Form `<sha256>  MIMO-windows.zip`, passt zum SHA-256 des Anhangs); Tag zeigt nicht auf `main`, Ziel-SHA = Tag |
-| `-FetchMain <Ordner> [-Tag web-v0.5.Z \| v0.5]` | Live-Stand (oder Browser-Tag) in einen leeren Ordner **außerhalb** des Projekts laden – nur lesen | Ordner außerhalb, leer (überschreibt nie etwas); keine Desktop-Tags |
+| `-FetchMain <Ordner> [-Tag web-v0.5.Z \| v0.5 \| vX.Y[.Z]] [-Branch patch/…]` (Alias `-Fetch`) | Live-Stand, einen Tag (Browser **oder** Desktop, seit 0.7 Etappe 0) oder einen Patch-Branch in einen leeren Ordner **außerhalb** des Projekts laden – nur lesen | Ordner außerhalb, leer (überschreibt nie etwas); `-Tag` oder `-Branch`, nicht beides |
+| `-DesktopRelease -Tag vX.Y.Z -Source <Hotfix-Ordner>` | Desktop-Hotfix bauen/veröffentlichen (auch `-DryRun [-LocalBuild]`, `-Promote`) | siehe „Desktop-Hotfix“ unten |
 | `-MovePage -Message "..."` | Umzugsseite im alten Repository | neue Seite per HTTPS erreichbar, keine CNAME im alten Repository; `-DryRun` zeigt „gleich/geändert“ |
 
 **Sicherungen, die immer gelten:**
 - Schalter-Ausschluss ganz am Anfang: höchstens einer von `-MovePage`, `-Release`, `-TagOnly`, `-DesktopRelease`, `-FetchMain`;
-  `-Promote` nur mit `-DesktopRelease`; `-Source` nur mit `-Files`; die Release-Schalter nehmen kein `-Files`/`-Delete`/`-Source`.
+  `-Promote` nur mit `-DesktopRelease`; `-Source` nur mit `-Files` oder (Desktop-Hotfix) `-DesktopRelease`; die Release-Schalter nehmen kein `-Files`/`-Delete`.
 - Tag-Format `vX.Y[.Z]` oder `web-vX.Y.Z`; `-Release`/`-TagOnly` verlangen `web-v0.5.Z`, `-DesktopRelease` verbietet `web-`.
 - `-MovePage` benutzt eine eigene Variable (`$moveRepo`), `$repo` bleibt immer `mimo`.
 - Uploads gehen nur auf `patch/…`, nie auf `main`. Jeder Schreibweg steht in einer eigenen `if (-not $DryRun)`-Klammer.
@@ -581,6 +582,51 @@ im Browser-Zweig; vor Steam 0.7 entscheiden, ob sie aus der Desktop-Linie versch
 
 **Rollback:** Browser per Revert-Commit auf `main` zum letzten guten Tag. Desktop: Release wieder auf Vorabversion stellen und eine
 höhere Nummer nachschieben, nie eine ältere Nummer neu veröffentlichen (Einzelheiten in `CLAUDE.md`).
+
+### Desktop-Hotfix 0.6.Z neben dem Arbeitsbranch (gebaut 0.7 Etappe 0, 23.12.2026)
+Ab 0.7 laufen zwei Desktop-Linien: der Arbeitsbranch (`$devBranch = 'patch/0.7'`) und Hotfixes der veröffentlichten Linie
+(`patch/0.6.1`, `patch/0.6.2` …). Der Projektordner ist immer der Arbeitsstand; ein Hotfix lebt in einem **eigenen Ordner
+außerhalb des Projekts** (Hotfix-Ordner) und geht nur mit `-Files … -Source <Ordner>` hoch.
+
+**Abzweig neuer Branches** (beim ersten Upload, `publish.ps1` Upload-Teil): `patch/0.5.Z` ← `main` (Browser); `$devBranch` ← `$devBase`
+(`patch/0.6`, nie `main`); Desktop-Hotfix `patch/X.Y.Z` ← **neuestes freigegebene Release der Linie X.Y unter X.Y.Z** (`Get-HotfixBase`:
+für 0.6.1 und 0.6.2 heute `v0.6`, nach Freigabe von 0.6.1 für 0.6.2 dann `v0.6.1`). Andere neue Branches lehnt das Skript ab.
+
+**Ablauf Desktop-Hotfix** (verbindlich auch in `CLAUDE.md`):
+1. `publish.ps1 -FetchMain <Ordner> -Tag v0.6` (erster Hotfix) bzw. `-Branch patch/0.6.Z` (Weiterarbeit, z. B. nach Neustart).
+2. Im Hotfix-Ordner zuerst `## 0.6.Z (in Arbeit) – …` in CHANGELOG.md und patchnotes.js, dann der Fix. Tests im Hotfix-Ordner:
+   `<Ordner>\tests\run-tests.ps1` (rechnet relativ zu seinem eigenen Ordner; Fixtures liegen im Tag mit).
+3. Upload: `publish.ps1 -Branch patch/0.6.Z -Files "…" -Source <Ordner> -Message "..."` (legt den Branch beim ersten Mal vom Basis-Tag an).
+4. Release wie gewohnt, nur mit `-Source`: `-DesktopRelease -Tag v0.6.Z -Source <Ordner> -DryRun`, `… -DryRun -LocalBuild`, ohne
+   `-DryRun`, nach dem Test `-Promote -Source <Ordner>`. Ohne `-Branch` leitet das Skript den Branch aus dem Tag ab (`v0.6.1` → `patch/0.6.1`).
+5. Den Fix samt Patchnotes-Eintrag auch in den Arbeitsbranch übernehmen (Projektordner, normaler Upload). In 0.7 steht er unter
+   `## 0.7 (in Arbeit)` → Fehlerbehebungen; die Überschrift `## 0.6.Z` gibt es nur in der Hotfix-Linie.
+
+**Schutz: nie 0.7-Inhalt in einem 0.6.Z-Release** (`Get-HotfixProblems`, bricht immer ab, auch im Probebau; alle bisherigen Prüfungen bleiben):
+- Gebaut, geprüft und signiert wird **nur** aus dem Hotfix-Ordner (`$buildRoot`): `npm ci`, `dist/`, Spieldaten-Paket, Schlüsselprüfung,
+  `G.MIN_DESKTOP`, Rundlauf und `-Promote`-Prüfung (updater.js/main.js/`build.files`) lesen dort. Ohne `-Source` → Abbruch; der Ordner muss
+  außerhalb des Projekts liegen. `-Source` beim Arbeitsbranch → Abbruch.
+- Online-Stand des Hotfix-Branches = Hotfix-Ordner (wie bisher beim Arbeitsbranch: Datei für Datei, auch „nur online“).
+- Quelle enthält keine höhere Version: keine CHANGELOG-Überschrift und kein `version:` in patchnotes.js über X.Y.Z; `desktop/package.json`
+  = X.Y.x; `G.VERSION` = X.Y bzw. X.Y.x. Uploads auf `patch/X.Y.Z` lehnen eine Quelle aus der falschen Linie schon vorher ab (`Assert-SourceVersion`).
+- Abstammung (Compare-API): der Branch enthält den Basis-Tag, und der gemeinsame Stand mit `$devBranch` liegt nicht nach dem Basis-Tag
+  (sonst stecken Arbeitsbranch-Commits drin). Ausgabe: Dateiliste gegenüber dem Basis-Tag.
+- Speicherformat = Basis-Tag (siehe Formatregel).
+- Kein freigegebenes Release mit höherer Nummer (`Get-HigherPublished`): sonst würde `/releases/latest` (Updater, Download-Seite) auf eine
+  ältere Version zurückspringen. Vorabversion: Abbruch (im Probebau nur Hinweis); `-Promote`: immer Abbruch. Folge: **Nach der Freigabe
+  von 0.7 gibt es keine 0.6.Z-Hotfixes mehr**, Fehler werden dann als 0.7.Z behoben.
+
+**Formatregel (speicher-waechter, 23.12.2026):** Formatnummern sind `CURRENT_VERSION` (`js/save/migrations.js`, Spielstand, 0.6 = 22) und
+`GLOBAL_FORMAT` (`js/save/saveManager.js`, Gerätestand, 0.6 = 1); der Updater liest sie mit denselben Mustern (`desktop/updater.js`
+`readBundledFormats`) und nimmt nie eine Fassung mit niedrigerem Format als das schon gesehene.
+- **R1:** Ein Hotfix ändert kein Format (22/1 bleibt für alle 0.6.Z). Neue Felder nur lesetolerant in `deserialize` (fehlt → Standard).
+  `publish.ps1` prüft das beim Upload und beim Release gegen den Basis-Tag.
+- **R2 (nur mit ausdrücklicher Freigabe des Nutzers, Skript lehnt sonst ab):** Der Hotfix nimmt die nächste Nummer (23), solange 0.7 noch
+  kein Format 23 veröffentlicht hat. 0.7 übernimmt denselben Schritt **wortgleich** als `22:`; seine eigenen, unveröffentlichten Schritte rücken
+  um eins nach hinten (Fixtures/Tests anpassen). Veröffentlichte Schritte behalten immer Nummer und Inhalt. Hotfix-Schritte nur additiv.
+- **R3:** 0.7 darf eigene Formatschritte frei umnummerieren, solange sie in keinem Release stehen. Vor der ersten Formatänderung in 0.7 einen
+  echten 0.6-Spielstand als Fixture `tests/fixtures/save-v0.6.js` ablegen. Die festen Prüfungen `=== 22` (save, tower, release) zeigen im
+  Hotfix-Ordner absichtlich jede Formatänderung an; in 0.7 werden sie bei der ersten Formatänderung angepasst.
 
 ### Auto-Update der Spieldateien (gebaut 0.6 Etappe A Teil 2a + 2b, 19.12.2026)
 **Stand 2b (Release-Weg, Schlüssel, Testbau; gebaut, lokal getestet, nichts veröffentlicht):**

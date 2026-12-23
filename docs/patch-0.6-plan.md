@@ -2597,3 +2597,22 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Für Steam (0.7) klären: Ob von einer KI geschriebener Zeichencode im KI-Fragebogen angegeben werden muss. Im Zweifel angeben.
 - Update aus der Vorversion: 0.5.1 kann sich noch nicht selbst aktualisieren, dort kommt nur der Hinweis auf das neue Release. Der Prüfschritt gilt laut CLAUDE.md ab 0.6.1.
 - Übrige offene Punkte (feste deutsche Texte, Raumnamen, Stufen II/III, Pyrkarun/Merduun, wackelige Tests) blockieren 0.6 nicht.
+
+### 0.6 veröffentlicht – Befund Berater (23.12.2026)
+
+- Test der Vorabversion durch den Nutzer: „Ja, alles passt“ (Start, Spielstand, Turm-Ebene, Neustart). Danach freigegeben.
+- Selbst geprüft: v0.6 ist neuestes Release, Prüfsumme gleich der getesteten Vorabversion, Download-Knopf auf mimofantasy.de führt auf v0.6, `main` unverändert 1a6318f.
+- Nächstes: Rückmeldungen zu 0.6 sammeln (Balancing der Bosse, Stufen II/III); Fehler gehen in 0.6.1. 0.7 beginnt erst auf Wort des Nutzers.
+
+### Entscheidung des Nutzers: Steam wartet (23.12.2026)
+
+- Wortlaut: „lass mit steam noch warten bin noch nicht soweit nächtest jahr erst“.
+- Steam (Konto, Erfolge, Cloud, Online-Rangliste, Shopseite, Trailer) kommt aus 0.7 heraus und frühestens 2027, Zeitpunkt nennt der Nutzer. Ein genauer Patch ist nicht festgelegt.
+- 0.7 damit: Optik (Figuren, Gegner, Effekte, Welten samt Bossen, Menüs) und Musik. Prestige-Ausbau (P3, V2, P6): Empfehlung Berater später, vom Nutzer noch nicht entschieden.
+- `docs/roadmap.md` nennt Steam noch unter 0.7: beim Start von 0.7 in VS Code anpassen.
+
+### Entscheidung des Nutzers: 0.7 jetzt bauen, Hotfixes für 0.6 nebenher (23.12.2026)
+
+- Wortlaut: „können 0.7 doch schon fertig machen daswenn wir soweit sind direkt hochladen und zwischendurch hotfixes an 0.6 geht doch klar“.
+- Fund in `publish.ps1` (nur gelesen): Für Desktop-Hotfixes neben 0.7 fehlt der Weg. `-DesktopRelease` baut aus dem Ordner des Skripts und nimmt kein `-Source`; `-FetchMain` lehnt den Tag `v0.6` ab. Vor dem ersten 0.7-Code als Etappe 0 lösen und mit Probelauf prüfen.
+- Speicherformat: Ein 0.6.x-Hotfix darf keine Formatnummer benutzen, die 0.7 schon anders belegt.
