@@ -4,6 +4,11 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Punkt 4 – 23.12.2026 (Commit „0.6: Gesamttest nach 2a–2c, ehrliche Liste neu“)
+- Alle 26 Testseiten + updater.node.js grün: 985/985 (826 + 159).
+- Ehrliche Liste neu: `docs/patch-0.6-plan.md` Abschnitt „Stand 0.6 – ehrliche Liste“.
+- **Nächster Schritt:** Spieltest des Nutzers (Etappe F): Turm 1–100, Stufen II/III, Aufwerten, Prestige-Fenster; danach ggf. Stufe III Schaden und Sicherheitsnetz feste Gegner (Vorschläge). Kein Release ohne „Patch hochladen“.
+
 ## 0.6 Teil 2c – 23.12.2026 (Commit „0.6 Teil 2c: Prestige – Vorschau vorher → nachher (P4), halbe Trophäen bleiben (P1)“)
 - P1: `G.prestigeData.trophyKeep` 0,5 → performPrestige setzt trophies = prestige.keptTrophies(n) (abgerundet). Nur für künftige Prestiges, keine Formatänderung.
 - P4: `prestige.preview(ctx)` (Stufe, Punkte, Trophäen, Glüglü, neue Titel) + `progression.damageMultAt/hpMultAt`, `inventory.prestigeLoss`, `crafting.prestigeLoss`; main.js gibt PrestigeMenu `previewSource`.

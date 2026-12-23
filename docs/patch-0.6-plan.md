@@ -2515,30 +2515,44 @@ alten Bot tb2 (ohne Ausweichen vor Boss-Warnungen, ohne Sichtsuche). Ihre Aussag
   Spielseitig setzt das Sicherheitsnetz versteckte Gegner erst bei ≤ 3 übrigen um (`reach.endgameAt`). Vorschlag (nicht umgesetzt): Feste Gegner unabhängig davon umsetzen.
 - **Gebaut in T7:** Turm-Herausforderungen (Ebene 10/50/100, 25 Bosse, 6 Klassen), geheimer Erfolg „Auf Messers Schneide“, Turm-Rangliste je Klasse/Stufe mit Start-Ebene (best.start, run.start, ohne Migration).
 
-## Stand 0.6 – ehrliche Liste (23.12.2026, nach T7, alle Testseiten)
+## Stand 0.6 – ehrliche Liste (23.12.2026, neu nach Restumfang 2a–2c, alle Testseiten)
 
-**Tests:** alle 26 Browser-Testseiten grün (974 Tests), dazu `updater.node.js` 159/159 – erst nach einer Korrektur: Die Fallbeispiele setzten fest „mitgeliefert = 21, neuer = 22“ voraus
-und brachen mit Format 22 (T6 Teil 2). Sie rechnen jetzt relativ zum mitgelieferten Format (SF, SF + 1), auch die Testpakete.
+**Tests:** alle 26 Browser-Testseiten und `updater.node.js` grün – zusammen 985/985 (Seiten 826, Updater 159). Gelaufen nach Commit d9c94fe.
+
+**Gebaut seit der letzten Liste (Auftrag Nutzer 23.12.2026):**
+1. T7-Messung mit Bot tb12 (tb11) wiederholt. Ergebnis im Abschnitt T7 und in `Ausgaben/messung/bot-0.6/t7-ergebnis.md`. Trank, Bosse und Kurve sind unverändert.
+2. Turm-Ergebnis nach Sofort-Tod bei Start ab Ebene 31 korrigiert. „Auf Messers Schneide“ im echten Kampf gegen Pyrkarun ausgelöst und getestet (288b862).
+3. **2a Stufen II + III**: Freischaltung nach Ebene 100, Reiter I/II/III im Turm-Menü (LB/RB), Bestebene je Klasse und Stufe, Erstsieg einmal je Bereich über alle Stufen, Messung (49f082d).
+4. **2b Endspiel V1**: Turm-Ausrüstung im bestehenden Crafting mit Glüglü und Turmsiegeln aufwerten, +1 bis +10 (becd5e8).
+5. **2c Prestige P4 + P1**: Tabelle „vorher → nachher“ mit Verlusten im Prestige-Fenster. Die Hälfte der Boss-Trophäen bleibt, abgerundet (d9c94fe).
+6. P3 und V2/P6 stehen in `docs/roadmap.md` unter 0.7 als „Endspiel/Prestige Teil 2“.
 
 **Im Plan für 0.6, aber nicht gebaut:**
-1. **Schwierigkeitsstufen II + III** (turm.md 6b): nur Daten (`difficulties`, `selectable: false`) und Rechnung im TowerSystem. Es fehlen die Freischaltung nach Ebene 100 (`unlockedTiers` wird nie erhöht), die Wahl im Turm-Menü, Tests und die Messung (Stufen-Sweep Magier 117/154).
-2. **Endspiel V1** – Turm-Ausrüstung beim Händler mit Glüglü + Siegel aufwerten (+1…+10): nicht gebaut.
-3. **Endspiel V2 / Prestige-Plan** (P4 Zahlenanzeige im Prestige-Fenster, P1 Trophäen zur Hälfte behalten, P3 tieferer Perk-Pool, P6 Turm gibt Prestige-Punkte + Turm-Knoten): nicht gebaut. Gebaut ist nur „Turm bleibt beim Prestige“ und die Prestige-Regel für epische Käufe.
-4. **Tägliche/wöchentliche Turm-Quests:** bewusst nicht gebaut (würden Spielern ohne Turmzugang zugelost). Gebaut sind Herausforderungen, ein geheimer Erfolg und die Rangliste.
-5. **Etappe F:** Spieltest des Nutzers aller neuen Bosse (T4 komplett, Spieltest stand aus), Turm 1–100 am Stück, Vorräte, Händler.
+1. **P3** tieferer Perk-Pool und **V2/P6** Turm-Prestige-Punkte und Turm-Knoten. Beides auf Wunsch des Nutzers verschoben, steht in der Roadmap.
+2. **Tägliche und wöchentliche Turm-Quests:** bewusst nicht gebaut, weil sie Spielern ohne Turmzugang zugelost würden. Gebaut sind Herausforderungen, ein geheimer Erfolg und die Rangliste.
+3. **Etappe F:** Spieltest des Nutzers. Offen sind alle neuen Bosse, der Turm 1–100 am Stück, die Stufen II/III, Vorräte, Händler, Aufwerten und Prestige-Fenster.
 
 **Gebaut, aber nicht (voll) geprüft:**
-- Geheimer Erfolg „Auf Messers Schneide“: seit 288b862 im echten Kampf gegen Pyrkarun ausgelöst (tower.test.html).
-- Laufender Kampf-Buff geht beim Laden aus der Rast verloren (gilt als benutzt) – bewusst, nicht gespeichert.
-- Ergebnis nach Sofort-Tod bei Start ab Ebene 31: behoben in 288b862 („Bis Ebene 31 gekommen“, 0 Ebenen geschafft).
-- Messung mit tb12 wiederholt: keine Pyrkarun-Wand (56/57), Vorräte helfen Magier/Geistfüchsin um etwa einen Bereich (am Boss), sonst kaum. Mensch-Spieltest mit Profil C steht noch aus.
-- Isvaldra Phase 3: hängt mit tb12 nicht (45/45). Das alte Hängen lag am Bot. Boss unverändert.
-- Desktop: Update-Weg aus der Vorversion (Vorab-Testweg) erst beim Release prüfbar.
+- Die Stufen II/III sind nur mit dem Bot gemessen, mit je 1 Lauf.
+  - Ergebnis Stufe II: 6/12 Läufe ganz geschafft. Ergebnis Stufe III: 0–98 Ebenen.
+  - Magier, Nekromant und Geistfüchsin sterben in Stufe III schon in Bereich 1.
+  - Profil E ist auffällig schwächer als R. Das ist vermutlich ein Profil- oder Bot-Artefakt und ungeklärt.
+  - Vorschlag balance-analyst nach dem Spieltest: Schaden in Stufe III 10,9 → ≈ 8.
+- Pyrkarun ist mit Profil C keine Wand (56/57), aber knapp. Der Magier gewinnt bei 1–5 % Leben. Merduun bremst Magier und Geistfüchsin (17/20, mit Vorräten 24/24). Ein Mensch-Test mit Profil C fehlt.
+- Das Sicherheitsnetz für versteckte Gegner greift erst ab ≤ 3 übrigen Gegnern (`reach.endgameAt`).
+  - Bei 4 verdeckten Geschütztürmen oder Kristallmüttern greift es nie.
+  - Im Bot hängen Magier und Nekromant in 7 von 36 E/R-Läufen auf Ebene 54/64/84–87. Hauptursache ist die Zielwahl des Bots.
+  - Den Sporenpilz auf Ebene 64 (Sicht frei, 0 Schaden) einmal von Hand ansehen. Vorschlag, nicht umgesetzt.
+- Ein laufender Kampf-Buff geht beim Laden aus der Rast verloren und gilt als benutzt. Das ist bewusst so, die Restzeit wird nicht gespeichert.
+- Hinter dem Ergebnisfenster steht nach einem Sofort-Tod kurz der Banner „Ebene geschafft“. Das ist nur Kosmetik.
+- Bei misslungenem Speichern nach dem Crafting erscheint keine Warnung (craftingMenu onChanged). Das war schon vorher so, es geht nichts verloren.
+- Das Zurücksetzen eines Platzes setzt die freigeschalteten Stufen zurück, so wie Turm-Zugang, Erstsiege und Siegel (Platzteil).
+- Desktop: Der Update-Weg aus der Vorversion (Vorab-Testweg) lässt sich erst beim Release prüfen.
 
 **Seltene Wackler:**
-- `tower` – Ferrumgor „nicht auf der Schiene (1)“, einmal (Zufall 580996731), mit gleichem Zufall wiederholt grün → zeitabhängig.
-- Bot (kein Test): Magier/Nekromant 7 von 36 E/R-Läufen in der 600-s-Grenze auf Ebene 54/64/84–87 (feste Gegner hinter Deckung, Sicherheitsnetz erst ab ≤ 3 Gegnern), siehe T7.
-- In dieser Sitzung sonst keine Seite unregelmäßig rot.
+- `tower` – „Zerfall (Spiel) Ebene 99: 2 gebrochen nach 22 s (erwartet 6)“: einmal, während 5 Bot-Browser parallel liefen (Zufall 590303428), ohne Last grün → zeitabhängig.
+- `tower` – Ferrumgor „nicht auf der Schiene (1)“, einmal (Zufall 580996731), mit demselben Zufall wiederholt grün.
+- Sonst war in dieser Sitzung keine Seite unregelmäßig rot.
 
 ## T6 Teil 1b/2 und T7 (c6d9846, ad707d2, c48a7d3, 2b787da) – Befund Berater (23.12.2026)
 Commits auf GitHub geprüft, `main` unverändert. Bilder angesehen (Händler, Vorräte, HUD, Rangliste): gut. Tests (974, 159) nur laut Bericht.
