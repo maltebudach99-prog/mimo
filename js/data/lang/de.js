@@ -285,6 +285,13 @@
     'boss.solvarael.cocoon': 'Der Kokon zerbricht!',
     'boss.solvarael.fall': 'Himmelssturz – in den Gnadenkegel!',
     'boss.solvarael.judge': 'Die Gnade ist vorbei! In die Lichtkreise!',
+    // Turm 0.6 T4 C3: Eliten und Mini-Bosse Nachtgewölbe/Sonnenempore
+    'enemy.sargSchlepper': 'Sargschlepper',
+    'enemy.glockenTraeger': 'Glockenträger',
+    'enemy.nyxara': 'Nyxara, die Grabmotte',
+    'boss.nyxara.call2': 'Nyxara schüttelt ihre Flügel – der Staub wirbelt!',
+    'enemy.aurivar': 'Aurivar, der Tempellöwe',
+    'boss.aurivar.call2': 'Aurivar sträubt die Mähne!',
     'boss.umbrakhal.split': 'Scheinbilder! Das Licht entlarvt sie.',
     'boss.umbrakhal.moon': 'Neumond – raus aus den roten Feldern!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)

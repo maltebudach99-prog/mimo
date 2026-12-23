@@ -120,6 +120,11 @@
   const ZONE_MILLDUST = { shape: 'circle', radius: 100, warn: 1.5, active: 0.4, fade: 0.5, hit: 0.7, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', perOwner: 2 };
   // Giftwolke eines reifen Ablegers (Morbarg, T4 B2b): r 150, 8 s, eigene Warnung 2,0 s (166 px mit 95 px/s), höchstens 3 gleichzeitig (Signatur Pilzgarten)
   const ZONE_MOLDCLOUD = { shape: 'circle', radius: 150, warn: 2.0, active: 8, fade: 1.0, dps: 0.35, hitEvery: 0.5, look: 'mold', maxActive: 3, cap: 'burst', danger: true }; // danger: Verbündete meiden sie (bossKit.dangerAt)
+  // T4 C3 (B5 Sargschlepper, B8 Glockenträger)
+  const ZONE_GRAVEDUST = { shape: 'circle', radius: 90, warn: 1.5, active: 0.4, fade: 0.5, hit: 0.7, look: 'gravedust', perOwner: 2 };
+  const ZONE_BONEROW = { shape: 'circle', radius: 40, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.7, look: 'gravedust', cap: 'row' };
+  const ZONE_BELL = { shape: 'circle', radius: 90, warn: 1.5, active: 0.3, fade: 0.5, hit: 0.6, look: 'marble', perOwner: 2 };
+  const ZONE_BELLSHARD = { shape: 'circle', radius: 55, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.5, look: 'marble', perOwner: 2, maxActive: 4 };
   const ZONE_DUSTPOOL = { shape: 'circle', radius: 50, warn: 1.5, active: 0.6, fade: 0.5, hit: 0.6, effect: { poison: { dps: 2, duration: 2 } }, look: 'poison', cap: 'row' };
   const POISON_LIGHT = { poison: { dps: 2, duration: 3 } };
   const POISON = { poison: { dps: 3, duration: 3 } };
@@ -716,6 +721,34 @@
       rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
       visual: { shape: 'mahlsteinTraeger', body: '#b8c43c', bodyDark: '#7a842a', stone: '#c4c4b8', stoneEdge: '#f0f0e4', dark: '#1a1c10', rim: '#e8ecc0',
         eyes: '#f4f4c0', accent: '#c8d8b8', warn: '#ff823c', extra: 'millstone' },
+    },
+    // Sargschlepper (B5, T4 C3): gebeugt unter einem Sargdeckel – Nahkampf (E3), Grabstaub um sich, Knochenreihe, Sargstoß (schwer)
+    sargSchlepper: {
+      get name() { return G.t('enemy.sargSchlepper'); }, category: 'elite', tower: 'B5', role: 'tank', elite: ELITE,
+      hp: 390, damage: 22, speed: 90, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'self', count: 1, range: 150, windup: 0.3, cooldown: 8, zone: ZONE_GRAVEDUST },                                    // Grabstaub
+        { type: 'zone', layout: 'row', rowAt: 'target', count: 3, gap: 80, range: 460, windup: 0.3, cooldown: 9, sight: true, zone: ZONE_BONEROW }, // Knochenreihe
+        { type: 'charge', windup: 1.4, cooldown: 11, speed: 480, duration: 0.5, minRange: 140, maxRange: 380, damageMult: 1.0, heavy: true },      // Sargstoß
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'sargSchlepper', body: '#b8a8d0', bodyDark: '#7f6f9a', lid: '#6a4a7a', lidEdge: '#c8a8dc', dark: '#120e1e', rim: '#f0e8ff', eyes: '#f0e8ff', accent: '#c8a8dc', warn: '#ff823c' },
+    },
+    // Glockenträger (B8, T4 C3): große Glocke auf dem Rücken – Nahkampf (E3), Glockenschlag um sich, Scherbenwurf, Glockenramme (schwer)
+    glockenTraeger: {
+      get name() { return G.t('enemy.glockenTraeger'); }, category: 'elite', tower: 'B8', role: 'tank', elite: ELITE,
+      hp: 360, damage: 16, speed: 90, radius: 24, behavior: 'chase',
+      attack: { type: 'melee', range: 20, windup: 0.6, cooldown: 2.0, damageMult: 0.6 },
+      abilities: [
+        { type: 'zone', layout: 'self', count: 1, range: 150, windup: 0.3, cooldown: 8, zone: ZONE_BELL },                                         // Glockenschlag
+        { type: 'zone', layout: 'point', count: 2, spread: 150, range: 420, windup: 0.3, cooldown: 9, sight: true, zone: ZONE_BELLSHARD },         // Scherbenwurf
+        { type: 'charge', windup: 1.4, cooldown: 11, speed: 480, duration: 0.5, minRange: 140, maxRange: 380, damageMult: 1.0, heavy: true },      // Glockenramme
+      ],
+      spawn: { minWave: 1, threat: 12, weight: 2 },
+      rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
+      visual: { shape: 'glockenTraeger', body: '#4a2a55', bodyDark: '#341c3e', bell: '#d8d0c0', bellEdge: '#fff8e8', dark: '#12142a', rim: '#e8d8f0', eyes: '#f0e8ff', accent: '#d8d0c0', warn: '#ff823c' },
     },
     // Tiefenqualle (Diener von Kelvorn, Quallenschwarm): treibt heran, vergeht nach lifetime s, höchstens 3 je Kelvorn
     deepJelly: {
@@ -1435,6 +1468,24 @@
     bossReward: { trophy: false, coinShower: 8 },
     visual: { shape: 'kaldrum', boss: true, body: '#a8b8cc', fur: '#c4d2e2', dark: '#1a2232', rim: '#cfe6f5', tusk: '#efe6cf', tuskEdge: '#fffaf0',
       frost: '#eaf6ff', eyes: '#eaf6ff', particle: '#cfe6f5' },
+  };
+  enemies.nyxara = { // Grabmotte (B5, T4 C3): breite Dreiecksflügel mit Augenflecken, Federfühler (P2 Flügel zerfranst, Flecken leuchten)
+    get name() { return G.t('enemy.nyxara'); }, category: 'miniboss', intro: true, tower: 'B5',
+    hp: 1450, damage: 30, speed: 125, radius: 36, behavior: 'scripted', boss: 'nyxara',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'nyxara', boss: true, body: '#7a55b8', wing: '#b89ae0', wing2: '#9474c4', spot: '#f0e8ff', spotDark: '#2a1a48', dark: '#120c22', rim: '#e8e0ff', eyes: '#f0e8ff', particle: '#b89ae0' },
+  };
+  enemies.aurivar = { // Tempellöwe (B8, T4 C3): Zackenmähne, vier Pranken, Schweifquaste (P2 Mähne gesträubt, violette Glut)
+    get name() { return G.t('enemy.aurivar'); }, category: 'miniboss', intro: true, tower: 'B8',
+    hp: 1600, damage: 30, speed: 120, radius: 38, behavior: 'scripted', boss: 'aurivar',
+    phases: [{ threshold: 0.5 }],
+    spawn: null,
+    rewards: MINI_REWARD,
+    bossReward: { trophy: false, coinShower: 8 },
+    visual: { shape: 'aurivar', boss: true, body: '#2f3358', body2: '#454a7a', mane: '#e8e4d8', mane2: '#b9b2c4', accent: '#8a5fb0', dark: '#101226', rim: '#dfe2ff', eyes: '#f0e8ff', claw: '#fff8e8', particle: '#e8e4d8' },
   };
   enemies.gresmol = { // Fäulnisbalg: Riesenkröte von oben, Olivgelb mit Warzen, heller Bauch an den Seiten (P2 aufgebläht, Blasen)
     get name() { return G.t('enemy.gresmol'); }, category: 'miniboss', intro: true, tower: 'B7',

@@ -1948,6 +1948,44 @@
   };
   function drawMahlsteinTraeger(ctx, r, t, v) { layered(ctx, L_MILL, r, t, v, false); }
 
+  // Sargschlepper (B5, T4 C3): schräg über dem Rücken ein langer Sargdeckel, der die Silhouette bestimmt
+  const L_COFFIN = {
+    motion(ctx, r, t) { ctx.scale(1, 1 + Math.sin(t * 1.6) * 0.03); },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.72, r * 0.95, 0, 0, TAU); ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      circle(ctx, r * 0.62, 0, r * 0.32, v.bodyDark, v.dark, 2.5); // Kopf (Kapuze)
+      circle(ctx, r * 0.62, 0, r * 0.32, null, v.rim, 1.2);
+      eyes(ctx, r * 0.76, r * 0.12, Math.max(1.5, r * 0.07), v.eyes);
+      ctx.save(); ctx.translate(-r * 0.4, 0); ctx.rotate(1.15); // Sargdeckel: Sechseck, steht beidseitig über
+      ctx.beginPath(); ctx.moveTo(-r * 1.55, -r * 0.24); ctx.lineTo(-r * 0.75, -r * 0.5); ctx.lineTo(r * 1.45, -r * 0.27); ctx.lineTo(r * 1.45, r * 0.27); ctx.lineTo(-r * 0.75, r * 0.5); ctx.lineTo(-r * 1.55, r * 0.24); ctx.closePath();
+      ctx.fillStyle = v.lid; ctx.fill(); contour(ctx, v.dark, v.lidEdge, 2.5);
+      line(ctx, -r * 1.1, 0, r * 0.6, 0, v.lidEdge, 2.5); line(ctx, -r * 0.6, -r * 0.26, -r * 0.6, r * 0.26, v.lidEdge, 2.5); // Kreuz
+      ctx.restore();
+    },
+  };
+  function drawSargSchlepper(ctx, r, t, v) { layered(ctx, L_COFFIN, r, t, v, false); }
+
+  // Glockenträger (B8, T4 C3): große runde Glocke auf dem Rücken, kleiner Kopf vorn
+  const L_BELL = {
+    motion(ctx, r, t) { ctx.rotate(Math.sin(t * 1.8) * 0.04); },
+    body(ctx, r, v) {
+      ctx.fillStyle = v.body;
+      ctx.beginPath(); ctx.ellipse(r * 0.12, 0, r * 0.7, r * 0.98, 0, 0, TAU); ctx.fill();
+      contour(ctx, v.dark, v.rim, 2);
+      circle(ctx, r * 0.72, 0, r * 0.28, v.bodyDark, v.dark, 2.5);
+      circle(ctx, r * 0.72, 0, r * 0.28, null, v.rim, 1.2);
+      eyes(ctx, r * 0.84, r * 0.1, Math.max(1.5, r * 0.07), v.eyes);
+      circle(ctx, -r * 0.42, 0, r * 0.84, v.bell, v.dark, 4); // Glocke von oben: Rand, Wulst, Krone mit Bügel
+      circle(ctx, -r * 0.42, 0, r * 0.84, null, v.bellEdge, 1.4);
+      circle(ctx, -r * 0.42, 0, r * 0.56, null, v.dark, 1.6);
+      circle(ctx, -r * 0.42, 0, r * 0.22, v.bodyDark, v.bellEdge, 1.6);
+      line(ctx, -r * 0.42, -r * 0.34, -r * 0.42, r * 0.34, v.dark, 3);
+    },
+  };
+  function drawGlockenTraeger(ctx, r, t, v) { layered(ctx, L_BELL, r, t, v, false); }
+
   // Tiefenqualle (Diener Kelvorn): Glocke mit Leuchtpunkt, Tentakel schwingen nach hinten
   function drawDeepJelly(ctx, r, t, v) {
     for (let k = 0; k < 4; k++) {
@@ -2008,6 +2046,8 @@
     merduun: (ctx, r, t, v) => G.bossVisuals.shapes.merduun(ctx, r, t, v),
     isvaldra: (ctx, r, t, v) => G.bossVisuals.shapes.isvaldra(ctx, r, t, v),
     muschelBrecher: drawMuschelBrecher, splitterJaeger: drawSplitterJaeger, mahlsteinTraeger: drawMahlsteinTraeger, deepJelly: drawDeepJelly, // 0.6 T4 B2
+    sargSchlepper: drawSargSchlepper, glockenTraeger: drawGlockenTraeger, // 0.6 T4 C3
+    nyxara: (ctx, r, t, v) => G.bossVisuals.shapes.nyxara(ctx, r, t, v), aurivar: (ctx, r, t, v) => G.bossVisuals.shapes.aurivar(ctx, r, t, v),
     kelvorn: (ctx, r, t, v) => G.bossVisuals.shapes.kelvorn(ctx, r, t, v), kaldrum: (ctx, r, t, v) => G.bossVisuals.shapes.kaldrum(ctx, r, t, v),
     gresmol: (ctx, r, t, v) => G.bossVisuals.shapes.gresmol(ctx, r, t, v),
     morbarg: (ctx, r, t, v) => G.bossVisuals.shapes.morbarg(ctx, r, t, v), // T4 B2b
@@ -2032,6 +2072,7 @@
     dangler: L_DANGLER,
     brandHueter: L_BRAND, steinHirte: L_STAG, polWaechter: L_POLE, // 0.6 T4 A3
     muschelBrecher: L_CRAB, splitterJaeger: L_HUNTER, mahlsteinTraeger: L_MILL, // 0.6 T4 B2
+    sargSchlepper: L_COFFIN, glockenTraeger: L_BELL, // 0.6 T4 C3
   };
   const SPRITE_MAX = 160;
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)

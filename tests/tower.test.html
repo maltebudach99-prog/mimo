@@ -1577,7 +1577,7 @@
     });
 
     // ----- T4 A3: Eliten + Mini-Bosse B1/B3/B4, Todesritter im Turm -----
-    const A3_ELITES = ['brandHueter', 'steinHirte', 'polWaechter', 'deathKnightTower', 'muschelBrecher', 'splitterJaeger', 'mahlsteinTraeger']; // + T4 B2 (B2/B6/B7)
+    const A3_ELITES = ['brandHueter', 'steinHirte', 'polWaechter', 'deathKnightTower', 'muschelBrecher', 'splitterJaeger', 'mahlsteinTraeger', 'sargSchlepper', 'glockenTraeger']; // + T4 B2 (B2/B6/B7), T4 C3 (B5/B8)
     const subActs = (d) => { const out = []; for (const a of d.abilities) { if (a.type === 'element') out.push(...a.list); else out.push(a); } return out; };
 
     await test('Turm-Eliten (Daten) E1–E5: Sperre 2,5 s, Erschöpfung 1,5 s × 1,25 nach genau einem schweren Manöver, Nahkampf ≤ 1 je 2 s und ≤ 0,6, Ansturm ≥ 1,2 s und ≤ 28, höchstens 1 je Typ/2 im Raum, keine Arbeitstitel', () => {
@@ -1603,6 +1603,7 @@
       const Z = (zid) => G.towerData.zones.find((z) => z.id === zid);
       assert(Z('glut').elites.join() === 'brandHueter' && Z('wurzel').elites.join() === 'steinHirte' && Z('donner').elites.join() === 'polWaechter', 'Eliten B1/B3/B4');
       assert(Z('flut').elites.join() === 'muschelBrecher' && Z('frost').elites.join() === 'splitterJaeger' && Z('sporen').elites.join() === 'mahlsteinTraeger', 'Eliten B2/B6/B7 (T4 B2)');
+      assert(Z('nacht').elites.join() === 'sargSchlepper' && Z('sonne').elites.join() === 'glockenTraeger', 'Eliten B5/B8 (T4 C3)');
       for (const zid of ['sonne', 'zahnrad']) { const b = Z(zid).borrowed.elites; assert(b.includes('deathKnightTower') && !b.includes('deathKnight'), zid + ': Todesritter nicht in der Turm-Fassung'); }
       return rows.join(', ');
     });
@@ -1686,10 +1687,10 @@
       } finally { a.quit(true); }
     });
 
-    await test('Mini-Bosse (Plan): Ebene 5/15/25/35/55/65 Skorvash/Kelvorn/Ylvara/Vrenn/Kaldrum/Gresmol in festem Raum, Ebene 45 bleibt geliehen, Phasen 100/50, Name + Auftritt, keine Trophäe', () => {
+    await test('Mini-Bosse (Plan): Ebene 5/15/25/35/45/55/65/75 eigene Mini-Bosse in festem Raum, Ebene 85 bleibt geliehen, Phasen 100/50, Name + Auftritt, keine Trophäe', () => {
       const { t } = make();
       const want = { 5: ['skorvash', 'saeulenhalle'], 15: ['kelvorn', 'mittelsaeule'], 25: ['ylvara', 'geroellhalde'], 35: ['vrenn', 'spulenquadrat'],
-        55: ['kaldrum', 'saeulenhalle'], 65: ['gresmol', 'faessergewoelbe'] }; // T4 B2: +15/55/65
+        55: ['kaldrum', 'saeulenhalle'], 65: ['gresmol', 'faessergewoelbe'], 45: ['nyxara', 'thronvorsaal'], 75: ['aurivar', 'rundtempel'] }; // T4 B2: +15/55/65, T4 C3: +45/75
       for (const n of Object.keys(want)) {
         const [id, room] = want[n], f = +n;
         const p = t.planFloor(f, base.g.waves);
@@ -1702,14 +1703,14 @@
         assert(!d.name.includes('enemy.') && d.name.includes(','), id + ': Name');
         assert(p.bossAt && p.bossAt.length === 2, id + ': Startpunkt');
       }
-      assert(G.enemies[t.planFloor(45, base.g.waves).miniboss].behavior !== 'scripted', 'Ebene 45 (B5) gehört nicht zu T4 A3/B2');
+      assert(G.enemies[t.planFloor(85, base.g.waves).miniboss].behavior !== 'scripted', 'Ebene 85 (B9) kommt erst mit T4 D');
       // keine Boss-Signatur vorweg: keine Schmelze/Amboss (Pyrkarun), kein Panzer (Torgrund), kein Takt (Voltharr)
-      for (const id of ['skorvash', 'ylvara', 'vrenn', 'kelvorn', 'kaldrum', 'gresmol']) { const B = G.bossData.defs[id]; assert(!B.melt && !B.armor && !B.beat && !B.tide && !B.gauge && !B.warm && !B.garden, id + ': Signatur eines Bosses'); }
+      for (const id of ['skorvash', 'ylvara', 'vrenn', 'kelvorn', 'kaldrum', 'gresmol', 'nyxara', 'aurivar']) { const B = G.bossData.defs[id]; assert(!B.melt && !B.armor && !B.beat && !B.tide && !B.gauge && !B.warm && !B.garden, id + ': Signatur eines Bosses'); }
       assert(G.bossData.defs.gresmol.barrelMax === 3, 'Gresmol: höchstens 3 Lachen (Nutzer)');
       assert(G.bossData.maneuvers['kal.stoss'].ram.stun === 0 && G.bossData.maneuvers['kal.stoss'].ram.zones, 'Kaldrum: an der Säule Zapfen statt Betäubung (Nutzer)');
       assert(G.bossData.defs.skorvash.crumbleMax === 2, 'Skorvash: höchstens 2 Säulen');
       // Hauptspiel: Turm-Mini-Bosse und Turm-Eliten nie im Wellenpool
-      for (const id of ['skorvash', 'ylvara', 'vrenn', 'kelvorn', 'kaldrum', 'gresmol', 'deepJelly'].concat(A3_ELITES)) assert(G.enemies[id].tower, id + ': ohne tower-Feld im Hauptspiel möglich');
+      for (const id of ['skorvash', 'ylvara', 'vrenn', 'kelvorn', 'kaldrum', 'gresmol', 'nyxara', 'aurivar', 'deepJelly'].concat(A3_ELITES)) assert(G.enemies[id].tower, id + ': ohne tower-Feld im Hauptspiel möglich');
     });
 
     await test('Todesritter: Hauptwelten genau unverändert, Turm-Fassung Ansturm ≥ 1,2 s, Nahkampf ≥ 2,0 s, Erschöpfung nach dem Ansturm', () => {
@@ -1900,6 +1901,34 @@
         return `${f.note}, Zapfenfelder gleichzeitig max. ${maxIce}, nie betäubt`;
       } finally { if (f) f.a.quit(true); }
     });
+
+    // T4 C3: Nyxara (45) und Aurivar (75) – Ansturm am Hindernis löst Zonen aus, nie betäubt, Erreichbarkeit, Obergrenzen mit 2 Eliten
+    for (const [floor, id, man, tags, el] of [[45, 'nyxara', 'nyx.sturzflug', ['saeule-1', 'saeule-3', 'saeule-5', 'saeule-7'], 'sargSchlepper'], [75, 'aurivar', 'aur.ansturm', ['altar-n', 'altar-o', 'altar-s', 'altar-w'], 'glockenTraeger']]) {
+      await test(G.enemies[id].name + ' (Ebene ' + floor + ', Spiel): Ansturm am Hindernis ohne Betäubung, dafür Zonen, Erreichbarkeit, Obergrenzen mit 2 Eliten', async () => {
+        let f, stun = 0, maxZ = 0, was = null, due = 0, n0 = 0;
+        const seen = new Set();
+        try {
+          f = await miniFight(floor, id, [el, 'deathKnightTower'], (e, i, K, g) => {
+            const bk = e.bk, O = G.obstacles;
+            if (bk.mode === 'stun') stun++;
+            if (bk.mode === 'man' && bk.man) { seen.add(bk.man.id); }
+            if (bk.mode === 'man' && bk.man && bk.man.id === man) was = bk.man;
+            else if (was) { let n = 0; for (const z of g.enemySystem.zones.active) if (z.tpl === was.ram.zones.zone && z.time < 0.1) n++; maxZ = Math.max(maxZ, n); was = null; }
+            if (i >= due && bk.mode === 'walk') {
+              due = i + 600; // dazwischen wählt der Boss selbst
+              const k = O.indexOf(tags[n0++ % 4]);
+              if (k >= 0) { const dx = O.cx[k] - e.x, dy = O.cy[k] - e.y, d = Math.hypot(dx, dy) || 1; g.player.x = O.cx[k] + dx / d * 110; g.player.y = O.cy[k] + dy / d * 110; }
+              K._start(e, man, g.enemySystem, g.player);
+            }
+          });
+          assert(stun === 0, 'betäubt (' + stun + ' Bilder)');
+          assert(maxZ > 0, 'kein Ansturm am Hindernis hat Zonen ausgelöst');
+          assert(seen.size >= 4, 'nur ' + seen.size + ' Manöver gesehen: ' + [...seen].join());
+          f.g.towerEnd('giveUp'); f.g.leaveTower();
+          return f.note + ', Zonen am Hindernis max. ' + maxZ + ', Manöver ' + seen.size;
+        } finally { if (f) f.a.quit(true); }
+      });
+    }
 
     await test('Gresmol (Ebene 65, Spiel): höchstens 3 Fässer zerbrechen (je eine Lache), Erreichbarkeit nach jedem Bruch, Obergrenzen mit 2 Eliten', async () => {
       let f, maxPools = 0;

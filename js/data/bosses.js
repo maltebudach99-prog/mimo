@@ -303,6 +303,34 @@
     'gre.blaehwalze': { phase: 2, steps: [{ m: 'gre.waelzen', gapAfter: 0.6 }, { m: 'gre.aufblaehen', gapAfter: 0 }] },
   });
 
+  // ---- Mini-Bosse B5/B8 (T4 C3, 23.12.2026): Nyxara (Ebene 45, thronvorsaal), Aurivar (Ebene 75, rundtempel) – nur vorhandene Manöver-Arten ----
+  const Z_MOTHDUST = { shape: 'circle', radius: 55, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'gravedust', perOwner: 14 };
+  const Z_MOTHCLOUD = { shape: 'circle', radius: 70, warn: 1.2, active: 6, fade: 1.0, dps: 0.05, hitEvery: 0.5, effect: { slow: { factor: 0.7, duration: 0.6 } }, drift: { speed: 40, turn: 0.5 },
+    look: 'gravedust', perOwner: 14, maxActive: 2 }; // Staubwolke: bremst, wandert
+  const Z_MARBLE = { shape: 'circle', radius: 50, warn: 1.5, active: 0.2, fade: 0.4, hit: 0.8, look: 'marble', perOwner: 14 };
+  Object.assign(maneuvers, {
+    'nyx.sturzflug': { kind: 'charge', phase: 1, windup: 1.4, width: 90, speed: 720, damage: 1.4, recover: 0.8, wall: 1.0,
+      ram: { tag: 'saeule-', stun: 0, zones: { zone: Z_MOTHDUST, count: 3, ring: 95 } } }, // an der Säule rieselt Grabstaub
+    'nyx.fluegelhieb': { kind: 'sweep', phase: 1, windup: 1.5, half: 80, r: 100, damage: 1.0, recover: 0.8 },
+    'nyx.staubfall': { kind: 'ground', phase: 1, windup: 1.5, layout: 'point', count: 3, minGap: 160, spread: 380, zone: Z_MOTHDUST, recover: 1.0 },
+    'nyx.schuppen': { kind: 'fan', phase: 2, windup: 1.4, glow: 0.5, lines: 7, spread: 120, width: 26, length: 700, damage: 0.6, recover: 1.0,
+      projectile: { kind: 'orb', speed: 320, radius: 9, color: '#c9a8ff', rim: '#120c22', core: '#f0e8ff' } },
+    'nyx.flattersprung': { kind: 'leap', phase: 2, windup: 1.85, follow: 0.5, freeze: 1.35, r: 80, damage: 1.2, push: 60, recover: 1.4, window: { dur: 1.5, mult: 1.3 } },
+    'nyx.staubwolke': { kind: 'ground', phase: 2, windup: 1.2, layout: 'self', count: 1, zone: Z_MOTHCLOUD, recover: 0.8 },
+    'aur.ansturm': { kind: 'charge', phase: 1, windup: 1.4, width: 90, speed: 720, damage: 1.5, recover: 0.8, wall: 1.0,
+      ram: { tag: 'altar-', stun: 0, zones: { zone: Z_MARBLE, count: 4, ring: 150 } } }, // am Altar springen Marmorsplitter ab
+    'aur.schweif': { kind: 'sweep', phase: 1, windup: 1.5, half: 80, r: 100, damage: 1.0, recover: 0.8 },
+    'aur.krallenspur': { kind: 'salvo', phase: 1, windup: 1.5, at: 'row', count: 5, r: 50, minGap: 110, stagger: 0.15, damage: 0.7, recover: 1.0 },
+    'aur.prankensprung': { kind: 'leap', phase: 2, windup: 1.85, follow: 0.5, freeze: 1.35, r: 80, damage: 1.3, push: 60, recover: 1.4, window: { dur: 1.5, mult: 1.3 } },
+    'aur.doppelpranke': { kind: 'lash', phase: 2, windup: 1.4, count: 2, spread: 40, length: 380, width: 70, damage: 0.9, recover: 0.8 },
+    'aur.gebruell': { kind: 'stomp', phase: 2, windup: 1.5, r: 100, damage: 1.0, recover: 1.0 },
+  });
+  Object.assign(chains, {
+    'nyx.staubhieb': { phase: 2, steps: [{ m: 'nyx.staubfall', gapAfter: 0.6 }, { m: 'nyx.fluegelhieb', gapAfter: 0 }] },
+    'aur.pirsch': { phase: 1, steps: [{ m: 'aur.krallenspur', gapAfter: 0.6 }, { m: 'aur.schweif', gapAfter: 0 }] },
+    'aur.doppelansturm': { phase: 2, steps: [{ m: 'aur.ansturm', gapAfter: 0.6 }, { m: 'aur.ansturm', gapAfter: 0 }] },
+  });
+
   // ---- Morbarg, der Schimmelfürst (B7, Ebene 70, seuchenbecken), Präfix 'mor.' – T4 B2b (23.12.2026) ----
   // Signatur Pilzgarten (N10 Ableger): Ableger (enemies.moldSprout, r 30, Reife-Uhr lifetime 6 s) platzen zur Giftwolke (burst Z_MOLDCLOUD,
   // r 150, 8 s, Warnung 2,0 s, höchstens 3 gleichzeitig); in einer Giftlache (Z_POOL) reifen sie in poolRipen s. defs.morbarg.garden.max je Phase.
@@ -593,6 +621,26 @@
         { at: 0.5, get call() { return G.t('boss.kaldrum.call2'); }, pause: 1.2, taken: 1.1,
           moves: [['kal.stoss', 2], ['kal.stampfen', 1], ['kal.zapfenfall', 2], ['kal.brocken', 2]],
           chains: [['kal.lawine', 1], ['kal.doppelsturm', 2]] },
+      ],
+    },
+    nyxara: {
+      enemy: 'nyxara', spawn: [0, -200], range: [200, 400], intro: MINI_INTRO,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['nyx.sturzflug', 3], ['nyx.fluegelhieb', 1], ['nyx.staubfall', 2]], chains: [] },
+        { at: 0.5, get call() { return G.t('boss.nyxara.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['nyx.sturzflug', 2], ['nyx.schuppen', 3], ['nyx.flattersprung', 2], ['nyx.staubwolke', 1]],
+          chains: [['nyx.staubhieb', 2]] },
+      ],
+    },
+    aurivar: {
+      enemy: 'aurivar', spawn: [0, -200], range: [200, 400], intro: MINI_INTRO,
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1,
+          moves: [['aur.ansturm', 3], ['aur.schweif', 1], ['aur.krallenspur', 2]], chains: [['aur.pirsch', 2]] },
+        { at: 0.5, get call() { return G.t('boss.aurivar.call2'); }, pause: 1.2, taken: 1.1,
+          moves: [['aur.prankensprung', 3], ['aur.doppelpranke', 2], ['aur.gebruell', 2], ['aur.krallenspur', 1]],
+          chains: [['aur.doppelansturm', 2], ['aur.pirsch', 1]] },
       ],
     },
     // Gresmol: Platzsprung und Wälzen zerbrechen Fässer (Kennung fass-) → Giftlache, höchstens barrelMax je Kampf (Nutzer 23.12.2026: 3)

@@ -1712,6 +1712,65 @@
     ctx.restore();
   }
 
+  // Nyxara, die Grabmotte (Mini-Boss B5, T4 C3): breite Dreiecksflügel mit Augenflecken, Federfühler; P2 Flügel zerfranst, Flecken leuchten
+  const NYR = 36;
+  function drawNyxara(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime, p2 = !!(bk && bk.phase >= 1), z = bk ? bk.z || 0 : 0;
+    miniFrame(ctx, e, x, y, NYR, v.rim);
+    ctx.save(); ctx.translate(x, y - 10 * z); ctx.rotate(e.facing); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const k = 0.92 + 0.1 * Math.sin(t * (e.state === 'charge' ? 16 : 6));
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.save(); ctx.scale(1, s * k);
+      ctx.beginPath(); ctx.moveTo(-0.1 * NYR, 0.2 * NYR); ctx.lineTo(-1.25 * NYR, 0.75 * NYR); ctx.lineTo(-0.75 * NYR, 1.25 * NYR); ctx.lineTo(-0.2 * NYR, 0.9 * NYR); ctx.closePath(); // Hinterflügel
+      ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.wing2; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0.45 * NYR, 0.1 * NYR); ctx.lineTo(0.75 * NYR, 1.75 * NYR);
+      if (p2) { ctx.lineTo(0.4 * NYR, 1.45 * NYR); ctx.lineTo(0.2 * NYR, 1.6 * NYR); ctx.lineTo(0.0, 1.2 * NYR); ctx.lineTo(-0.3 * NYR, 1.35 * NYR); } else ctx.lineTo(-0.05 * NYR, 1.4 * NYR);
+      ctx.lineTo(-0.6 * NYR, 0.75 * NYR); ctx.lineTo(-0.35 * NYR, 0.15 * NYR); ctx.closePath(); // Vorderflügel
+      ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.wing; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0.12 * NYR, 0.85 * NYR, 0.27 * NYR, 0, TAU); ctx.fillStyle = v.spotDark; ctx.fill(); // Augenfleck
+      ctx.beginPath(); ctx.arc(0.14 * NYR, 0.85 * NYR, (p2 ? 0.18 + 0.03 * Math.sin(t * 6) : 0.12) * NYR, 0, TAU); ctx.fillStyle = v.spot; ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(0.75 * NYR, s * 0.12 * NYR); ctx.quadraticCurveTo(1.15 * NYR, s * 0.2 * NYR, 1.35 * NYR, s * 0.62 * NYR); // Federfühler
+      for (let i = 1; i <= 4; i++) { const q = i / 5, fx = (0.75 + 0.6 * q) * NYR, fy = s * (0.12 + 0.5 * q * q) * NYR; ctx.moveTo(fx, fy); ctx.lineTo(fx + 5, fy - s * 6); }
+      ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    }
+    ctx.beginPath(); ellipse(ctx, -0.05 * NYR, 0, 0.85 * NYR, 0.27 * NYR); ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.beginPath(); for (let i = 0; i < 4; i++) { const bx = (-0.65 + i * 0.25) * NYR; ctx.moveTo(bx, -0.18 * NYR); ctx.lineTo(bx, 0.18 * NYR); } ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.eyes; ctx.beginPath(); for (let s = -1; s <= 1; s += 2) { ctx.moveTo(0.68 * NYR + 4, s * 0.15 * NYR); ctx.arc(0.68 * NYR, s * 0.15 * NYR, 4, 0, TAU); } ctx.fill(); ctx.lineWidth = 1.2; ctx.stroke();
+    miniFlash(ctx, e, 0.9 * NYR, 0.6 * NYR, v.spot);
+    ctx.restore();
+    miniStun(ctx, e, x, y, NYR);
+  }
+
+  // Aurivar, der Tempellöwe (Mini-Boss B8, T4 C3): Zackenmähne, vier Pranken, Schweifquaste; P2 Mähne gesträubt mit violettem Kern
+  const AUR = 38;
+  function drawAurivar(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime, p2 = !!(bk && bk.phase >= 1), run = e.state === 'charge', z = bk ? bk.z || 0 : 0;
+    miniFrame(ctx, e, x, y, AUR, v.rim);
+    ctx.save(); ctx.translate(x, y - 10 * z); ctx.rotate(e.facing); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const step = Math.sin(t * (run ? 14 : 4)), sw = Math.sin(t * 2.4) * 0.5;
+    ctx.beginPath(); ctx.moveTo(-0.85 * AUR, 0); ctx.quadraticCurveTo(-1.35 * AUR, sw * 0.4 * AUR, -1.7 * AUR, sw * AUR); // Schweif + Quaste
+    ctx.lineWidth = 9; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = v.body2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-1.75 * AUR, sw * AUR, 0.18 * AUR, 0, TAU); ctx.fillStyle = v.mane; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = v.dark; ctx.stroke();
+    for (let i = 0; i < 4; i++) { // Pranken mit Krallen
+      const s = i % 2 ? 1 : -1, fx = (i < 2 ? 0.75 : -0.65) * AUR + (i === 0 || i === 3 ? step : -step) * 4, fy = s * (i < 2 ? 0.85 : 0.72) * AUR;
+      ctx.beginPath(); ctx.arc(fx, fy, 0.25 * AUR, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body2; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.beginPath(); for (let c = -1; c <= 1; c++) { ctx.moveTo(fx + 0.18 * AUR, fy + c * 5); ctx.lineTo(fx + 0.36 * AUR, fy + c * 5.5); } ctx.lineWidth = 2.6; ctx.strokeStyle = v.claw; ctx.stroke();
+    }
+    ctx.beginPath(); ellipse(ctx, -0.25 * AUR, 0, 0.88 * AUR, 0.58 * AUR); ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.rim; ctx.stroke();
+    const spikes = 14, R1 = (p2 ? 1.02 : 0.8) * AUR, R0 = 0.55 * AUR; // Mähne
+    ctx.beginPath(); for (let i = 0; i < spikes * 2; i++) { const a = (i / (spikes * 2)) * TAU, r = i % 2 ? R0 : R1 * (0.94 + 0.06 * Math.sin(t * 3 + i)); ctx.lineTo(0.5 * AUR + Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath();
+    ctx.lineWidth = 5; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.mane; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = v.mane2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0.5 * AUR, 0, 0.5 * AUR, 0, TAU); ctx.fillStyle = p2 ? v.accent : v.mane2; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0.25 * AUR, -0.33 * AUR); ctx.quadraticCurveTo(0.95 * AUR, -0.36 * AUR, 1.16 * AUR, 0); ctx.quadraticCurveTo(0.95 * AUR, 0.36 * AUR, 0.25 * AUR, 0.33 * AUR); ctx.closePath(); // Kopf
+    ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body2; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.fillStyle = v.eyes; ctx.beginPath(); for (let s = -1; s <= 1; s += 2) { ctx.moveTo(0.78 * AUR + 3.4, s * 0.17 * AUR); ctx.arc(0.78 * AUR, s * 0.17 * AUR, 3.4, 0, TAU); } ctx.fill();
+    ctx.beginPath(); ctx.arc(1.1 * AUR, 0, 3, 0, TAU); ctx.fillStyle = v.dark; ctx.fill();
+    miniFlash(ctx, e, 1.0 * AUR, 0.7 * AUR, v.mane);
+    ctx.restore();
+    miniStun(ctx, e, x, y, AUR);
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1727,7 +1786,7 @@
   }
 
   const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
-    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael };
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1737,6 +1796,7 @@
       skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR),
       merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR),
       kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR), umbrakhal: shapeOf(drawUmbrakhal, UR), umbraEcho: drawUmbraEcho,
-      solvarael: shapeOf(drawSolvarael, SVR), lightStele: drawLightStele },
+      solvarael: shapeOf(drawSolvarael, SVR), lightStele: drawLightStele,
+      nyxara: shapeOf(drawNyxara, NYR), aurivar: shapeOf(drawAurivar, AUR) },
   });
 })();

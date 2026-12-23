@@ -98,6 +98,7 @@
       roster: [{ id: 'mistStalker', from: 1 }, { id: 'portalMage', from: 2 }, { id: 'nightWhisper', from: 4 }, { id: 'veilWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'veilWarden', weight: 3 },
       bossSkip: ['nightWhisper'], // Sicht-Einschränkung nicht stapeln: Umbrakhal (T4) hat die Dunkelheit
+      elites: ['sargSchlepper'], mini: { id: 'nyxara', room: 'thronvorsaal' }, // eigene Elite + Mini-Boss seit T4 C3 (Sturzflug an der Säule → Grabstaub)
       boss: { id: 'umbrakhal', role: 1.6, damage: 2.0, adds: 0.1 }, // eigener Boss seit T4 C1 (Umbrakhal, der Nachthetzer – Echo-Jagd)
       borrowed: { until: 'T3/T4', arena: 'shadow', // Gegner eigen seit T3 Teil 2
         elites: ['shadowAssassin', 'voidPriest'], miniboss: 'orcWarlord', boss: 'boneKing', bossRole: 1.0, bossDamage: 1.05 } },
@@ -121,6 +122,7 @@
       roster: [{ id: 'seraphOrb', from: 1 }, { id: 'skyLancer', from: 2 }, { id: 'fallenAngel', from: 4 }, { id: 'lightWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'lightWarden', weight: 3 },
       bossSkip: ['fallenAngel', 'skyLancer'], // Drehstrahl bleibt Solvaraels Lichtbalken (boss-designer); Speerspringer (Fernangriffe) nicht neben dem Boss (T4 C2)
+      elites: ['glockenTraeger'], mini: { id: 'aurivar', room: 'rundtempel' }, // eigene Elite + Mini-Boss seit T4 C3 (Ansturm am Altar → Marmorsplitter)
       boss: { id: 'solvarael', role: 0.6, damage: 2.0, adds: 0.1 }, // eigener Boss seit T4 C2 (Solvarael, der gefallene Erzengel – Gnadenkegel, Kokon)
       borrowed: { until: 'T3/T4', arena: 'crystal', // Gegner eigen seit T3 Teil 3
         elites: ['deathKnightTower'], miniboss: 'stormSmith', boss: 'crystalWarden', bossRole: 1.1, bossDamage: 1.15 } },

@@ -1,8 +1,13 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil C2 Solvarael fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil C komplett, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil C3 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil C3: Eliten und Mini-Bosse Nachtgewölbe, Sonnenempore“)
+- Eliten `sargSchlepper` (B5), `glockenTraeger` (B8); Mini-Bosse `nyxara` (Ebene 45, thronvorsaal), `aurivar` (Ebene 75, rundtempel) – nur Daten + Zeichnung,
+  kein Skript. Zonen-Looks `gravedust`, `marble`. Ebene 85/95 weiter geliehen (T4 D/E).
+- Bot: Eliten-Anteil B5 4–31 %, B8 16–39 % (Magier 87 %, eine Ebene). **Nächster Schritt:** T4 D Ferrumgor + Elite/Mini-Boss Zahnradsaal.
 
 ## 0.6 Etappe T4 Teil C2 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil C2: Solvarael, der gefallene Erzengel“)
 - **Solvarael** (Ebene 80, rundhalle): Skript `js/systems/bossSolvarael.js`, Werte `sol.*` + `defs.solvarael` (cone, cocoon, judge), Teilziel `lightStele`.
