@@ -28,6 +28,11 @@
     shadowBlade: '#8f6bff',
     soulSpear: '#6fd3ff',
   };
+  // Explosionsfarbe eines Geschosses; Magier-Feuerball (0.7 F2) gold statt orange, Verbündete unverändert
+  function explosionColor(p) {
+    if (p.kind === 'fireball' && !p.allyKind && G.drawKit && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId(p.element || 'fire') === 'mageFire') return G.effectData.mageFx.explosion;
+    return EXPLOSION_COLORS[p.kind] || '#fff3c4';
+  }
 
   class CombatSystem {
     constructor(cfg, world) {
@@ -119,7 +124,7 @@
         this.hitArc(player.x, player.y, player.aimAngle, attack.range, (attack.arcDegrees * DEG) / 2, damage, opts);
         // Schwungspur in Waffenfarbe
         if (this.particles && opts.element && opts.element !== 'physical') {
-          const el = G.effectData.elements[opts.element];
+          const el = G.drawKit ? G.drawKit.elementLook(opts.element) : G.effectData.elements[opts.element];
           for (let k = 0; k < 4; k++) {
             const a = player.aimAngle + ((k - 1.5) / 1.5) * (attack.arcDegrees * DEG) * 0.4;
             this.particles.emit(el.impact, player.x + Math.cos(a) * attack.range * 0.8, player.y + Math.sin(a) * attack.range * 0.8, null, a, 0.5);
@@ -185,7 +190,8 @@
       if (pl && target.knockback && (!opts.noProc || (opts.knockback && opts.source === 'talent'))) target.knockback(pl.x, pl.y, opts.knockback || (crit ? 220 : 120));
       if (this.particles) {
         const dir = pl ? Math.atan2(target.y - pl.y, target.x - pl.x) : undefined;
-        this._impact(opts.element, target.x, target.y, crit ? 6 : 3, dir);
+        // Optik je Klasse (0.7 F2): Magier-Feuer gold-weiß; Verbündete behalten ihre Farben
+        this._impact(opts.allyKind || !G.drawKit ? opts.element : G.drawKit.elementLookId(opts.element), target.x, target.y, crit ? 6 : 3, dir);
       }
       if (this.audio && this._hitSoundsThisTick < 2) {
         this._hitSoundsThisTick++;
@@ -420,7 +426,8 @@
       return best || hidden;
     }
 
-    spawnEffect(kind, x, y, radius, duration, color) {
+    // own: eigenes Geschoss des Spielers (nur Optik, z. B. Druckwelle in Zauberfarbe beim Magier)
+    spawnEffect(kind, x, y, radius, duration, color, own) {
       const e = this.effects.acquire();
       if (!e) return;
       e.kind = kind;
@@ -440,7 +447,9 @@
           w.radius = radius * 1.6;
           w.time = 0;
           w.duration = duration * 1.2;
-          w.color = '#ffffff';
+          // Magier (0.7 F2, Daten mageFx.shockwave): Druckwelle in der Zauberfarbe statt Weiß – weniger helle Ringe im Gedränge
+          const mf = G.effectData && G.effectData.mageFx;
+          w.color = own && mf && mf.shockwave === 'spell' && G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire' ? e.color : '#ffffff';
         }
         if (this.particles) {
           this.particles.burst('spark', x, y, 6, e.color);
@@ -510,7 +519,7 @@
           p.trailTimer -= dt;
           if (p.trailTimer <= 0) {
             p.trailTimer = 0.035;
-            const el = G.effectData.elements[p.element];
+            const el = p.allyKind ? G.effectData.elements[p.element] : G.drawKit.elementLook(p.element);
             if (el && el.trail) P.emit(el.trail, p.x - p.dirX * 6, p.y - p.dirY * 6, null, Math.atan2(-p.dirY, -p.dirX), 1.4);
           }
         }
@@ -527,11 +536,12 @@
         if (target) {
           if (p.splashRadius > 0) {
             this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
-            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, EXPLOSION_COLORS[p.kind] || '#fff3c4');
+            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, explosionColor(p), !p.allyKind);
             if (this.groundMarks && !p.allyKind) this.groundMarks.addElement(p.element, p.x, p.y, p.splashRadius);
           } else {
             this.dealDamage(target, p.damage, p);
-            this.spawnEffect('spark', p.x, p.y, 10, 0.15, p.element && G.effectData && G.effectData.elements[p.element] && p.element !== 'rainbow' ? G.effectData.elements[p.element].color : undefined);
+            const sparkEl = p.element && p.element !== 'rainbow' && G.effectData ? (p.allyKind ? G.effectData.elements[p.element] : G.drawKit.elementLook(p.element)) : null;
+            this.spawnEffect('spark', p.x, p.y, 10, 0.15, sparkEl ? sparkEl.color : undefined);
           }
           p.hitList.push(target);
           // Talente: Wirkung beim ersten Aufprall (Splitter, Giftwolke …) – nach der Schleife ausführen
@@ -548,7 +558,7 @@
         if (wall) { // Aufprall an der Säule: Splash explodiert dort, alles andere verpufft (auch durchbohrende/zielsuchende)
           if (p.splashRadius > 0) {
             this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
-            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, EXPLOSION_COLORS[p.kind] || '#fff3c4');
+            this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, explosionColor(p), !p.allyKind);
           } else {
             this.spawnEffect('spark', p.x, p.y, 10, 0.15);
           }
@@ -586,8 +596,15 @@
       for (let i = 0; i < this.targets.length; i++) this.targets[i].render(ctx);
     }
 
-    // Über dem Spieler: Projektile, Effekte, Zahlen
+    // Projektile, Effekte, Zahlen in einem Aufruf (Testseiten, ältere Aufrufer)
     renderEffects(ctx, alpha) {
+      this.renderShots(ctx, alpha);
+      this.renderNumbers(ctx);
+    }
+
+    // Eigene Geschosse und Explosionen. Seit 0.7 F2 unter den Gegnerwarnungen gezeichnet (main.js, AD 13):
+    // Vorwarnungen der Gegner bleiben über allen eigenen Effekten erkennbar
+    renderShots(ctx, alpha) {
       const list = this.projectiles.active;
       for (let i = 0; i < list.length; i++) if (!list[i].ground) list[i].render(ctx, alpha);
 
@@ -616,7 +633,10 @@
         }
       }
       ctx.globalAlpha = 1;
+    }
 
+    // Schadenszahlen: ganz oben
+    renderNumbers(ctx) {
       this.damageNumbers.render(ctx);
     }
   }

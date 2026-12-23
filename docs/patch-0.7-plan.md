@@ -83,13 +83,28 @@ vorgezogen werden, wenn der Nutzer will.
   Heller Schulterpunkt = wanderndes Eis-Glitzern (Absicht). Leistung im Wechsel: Median vorher 1,60/1,50/1,50, nachher 1,60/1,60/1,50 ms
   (95 %: 2,1/2,1/2,0 gegen 2,0/2,1/2,0); `worlds` (zeichnet die Figur nicht) im Wechsel bei 22 % CPU: vorher 13,08/12,95/13,45 ms,
   nachher 13,27/bestanden/12,55 ms – beide Stände reißen die 12 ms gleich → Rechner, nicht F1. Bilder `Ausgaben/0.7-figuren/magier-f1b/` (neu `f1-angriff.png`, Werkzeug `ausschnitt.ps1`).
-  **Wartet auf OK des Nutzers, dann F2.**
+  **Abgenommen (Nutzer 23.12.2026).**
+- **F2 eingebaut (23.12.2026, wartet auf OK):** Magier-Kleinigkeiten zuerst – Aufleuchten beim Angriff kleiner/blasser und bei hohem
+  Angriffstempo schwächer (`player.attackInterval` → `opts.interval`, Stärke 0,25 … 1), violetter Rüstungsring (Episch) und Goldpunkte
+  (Legendär) beim Magier entfernt (das waren die „Flecken auf den Armen“; Amulett/Ringe waren schon klein), MIMO-Kugel mit dunkler Kontur,
+  heller Rand an Kapuze/Hut/Helm, Eisglitzern weich. Effekte: Element-Optik je Klasse (`classElementLooks`, `drawKit.elementLook`) – Spiel-
+  Element bleibt `fire`; Feuerball/Explosion/Brennen/Meteor/Feuerregen/Feuer-Talente gold-weiß mit Türkis-Funken und dunklem Rand,
+  Druckwelle in Zauberfarbe, Feuerflächen blass mit Flammenzungen, eigene Einschlag-Vorschau als dünner Ring (anders als Gegnerwarnungen),
+  Eisnova als Splitterkranz, Kettenblitz/Strahl/Zaubergeschoss mit dunkler Kontur. **Zeichenreihenfolge (alle Klassen):** eigene Zauber,
+  Geschosse, Explosionen unter den Gegnerwarnungen (`combat.renderShots`/`renderNumbers`). Beute: Normal ohne Säule, vorgebackene
+  Verlaufssäulen, Legendär Strahlenkranz, MIMO türkis-weiß (Beschluss unten, Punkt 3) mit Doppelring und vier Kristallsplittern, Farben in
+  `G.itemData.dropLook` und Rahmen `mimoDrop`. Begleiter-Drache bleibt orange (F8). Werte, Dropchancen, Speicherformat unverändert.
+  Bilder `Ausgaben/0.7-effekte/f2/` (Werkzeug `szene-f2.ps1`): `nachher-/vorher-zauber-blatt.png`, `nachher-/vorher-kampf-80.png`,
+  `drops-blatt-1zu1.png`. Leistung im Wechsel: `leistung.ps1` Median vorher 1,60/1,60/1,60, nachher 1,60/1,60/1,60 ms (95 %: 2,2/2,1/2,1
+  gegen 2,1/2,0/2,2); `worlds` vorher 13,23/13,58/12,88 ms, nachher 13,32/13,63/bestanden → kein Unterschied. **Ursache worlds:** schon
+  „ohne Effekte“ 11,5–12,6 ms – die Grundzeichnung der Messszene liegt auf diesem Rechner nahe der Grenze; vor dem 0.7-Release klären
+  (Messung mit Profil der Grundzeichnung, offen). Regler „Deckkraft eigener Effekte“ **nicht gebaut** (Nutzer entscheidet nach den Bildern).
 
 ### Figuren (F1–F8)
 | Etappe | Umfang | Abnahme (Bilder) | Risiko |
 |---|---|---|---|
 | **F1 Magier** | Spielfigur + Titelfigur, ohne / mit legendärer / mit MIMO-Ausrüstung, Mischungen (MIMO-Hut + normaler Umhang). Probe für „Klassenform bleibt, Ausrüstung ändert das Material“ | Matrix 3 Stufen × 8 Richtungen 1:1, Laufen/Angriff, heller/dunkler Boden | hoch (Krempe verdeckt viel, MIMO-Leuchten ohne geschlossenen Ring) |
-| **F2 Magier-Effekte, Drops** | Feuer gold-weiß mit Türkis-Funken (AD 18), Schattenkugel, Eisnova als Splitterkranz; Drops und Lichtsäulen (Normal ohne Säule); **MIMO-Ring ohne Orange** | Kontaktbogen volles Feld | mittel |
+| **F2 Magier-Effekte, Drops** | Feuer gold-weiß mit Türkis-Funken (AD 18), Schattenkugel, Eisnova als Splitterkranz; Drops und Lichtsäulen (Normal ohne Säule); **MIMO-Beute türkis-weiß** (nur Boden, Rest in M2) | Kontaktbogen volles Feld | mittel – ✔ eingebaut, wartet auf OK |
 | **F3 Krieger** | Figur, Titelfigur, drei klar verschiedene Schläge, Schildwall als Ring, Banner/Horn | wie F1 | mittel (Rot nur am Helmbusch) |
 | **F4 Waldläufer** | Figur, Titelfigur, Effekte | wie F1 + Vergleich Goblinschütze | mittel (Bogen in Spielgröße, Grüntöne) |
 | **F5 Nekromant** | Figur, Titelfigur, Effekte, **Markierung Schattendiener** | wie F1 auf dunklem Boden | hoch (dunkel auf dunkel, Violett dreifach belegt) |
@@ -177,6 +192,12 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
    Violett ist nie das einzige Zeichen.
 2. **Zierschrift nur für Überschriften** (Lizenz prüfen, bevor sie eingebaut wird); Fließtext bleibt Systemschrift.
 3. **MIMO bei allen Klassen:** sanft pulsierender Rand in Klassenfarbe, höchstens 1 Hz, nie rot oder orange (Legendär ohne Puls).
+   **MIMO-Gegenstände türkis-weiß statt rosa** (Beschluss 23.12.2026): überall – Waffen und Teile an der Figur, Symbole, Beute am Boden,
+   Inventar, Kisten, Texte; der Leuchtrand um die Figur bleibt in Klassenfarbe. Gold nur Legendär, Violett nur Episch. **F2:** nur Beute
+   am Boden + Lichtsäulen (✔). **M2:** alles andere zusammen mit den Menüs (`--r-mimo`, Rahmen `mimo` in `icons.js`, Kisten, Texte,
+   `rarities.mimo.color` – kein zentraler Schalter, AD 11.4). Nicht jedes Rosa ist MIMO (MIMO-Dimension, Gegner, Kampftexte einzeln prüfen).
+   Abgrenzung zu Eis, Schilden und Magier-Zaubern über Form und Leuchten. Vorlage für die Seltenheitsstufen derselben Waffe:
+   `Ausgaben/waffen-idee/seltenheiten/` – beim Krieger (F3) für das vorhandene Schwert nutzen; neue Waffen und Waffenboni erst 0.8.
 4. **Neue Titelfiguren:** ja (ersetzt den Beschluss vom 02.12.2026).
 5. **Magier-Stab in der rechten Hand.**
 6. **Bestienzähmer:** großer heller Fellkragen, Klauen statt Axt. Vergleich mit dem Minotaurus zeigen, erst dann entscheiden (F6).
@@ -189,7 +210,8 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 **Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
 8. **Musik** (U1): Stilwunsch oder Vorlage? Per Code erzeugt (wie bisher alle Klänge) oder Dateien (Lizenz)?
 10. **UI-Größe einstellbar + Abstand zum Bildschirmrand** (M1, Migration nötig): bleibt das in 0.7? Ebenso Controller-Tastenbilder im HUD.
-13. **Regler „Deckkraft eigener Effekte“** (F2): ja/nein? Braucht eine neue Einstellung.
+13. **Regler „Deckkraft eigener Effekte“** (F2): ja/nein? Braucht eine neue Einstellung. **Noch nicht bauen** – der Nutzer entscheidet,
+    wenn er die neuen Effekte gesehen hat (23.12.2026).
 
 ## Branchenblick (art-director, Web-Recherche 23.12.2026, Quellen vor dem Zitieren prüfen)
 - Lesbarkeit kommt aus Helligkeitsunterschieden, nicht aus Menge – passt zu „Gegner dunkel, Spieler hell, Warnungen am hellsten“.

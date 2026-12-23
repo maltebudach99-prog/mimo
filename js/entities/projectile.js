@@ -96,14 +96,17 @@
     render(ctx, alpha) {
       const x = this.prevX + (this.x - this.prevX) * alpha;
       const y = this.prevY + (this.y - this.prevY) * alpha;
-      const orb = ORB_KINDS[this.kind];
+      let orb = ORB_KINDS[this.kind];
+      // Magier (0.7 F2): Feuerball gold-weiß mit dunklem Rand und Türkis-Funken; Verbündete (Drache) bleiben orange
+      const mageLook = !this.allyKind && G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire';
+      if (mageLook && this.kind === 'fireball' && G.effectData.mageFx) orb = G.effectData.mageFx.fireball;
       if (this.style && !orb && this.kind !== 'magicBolt') return renderArrow(ctx, this, x, y, ARROW_KINDS[this.style]);
-      const tint = this.element && this.element !== 'physical' && (this.kind === 'magicBolt' || this.kind === 'arrow') ? elementStyle(this.element) : null;
+      const tint = this.element && this.element !== 'physical' && (this.kind === 'magicBolt' || this.kind === 'arrow') ? elementStyle(this.allyKind || !G.drawKit ? this.element : G.drawKit.elementLookId(this.element)) : null;
       if (tint) {
         // Normalangriff übernimmt das Element der Waffe (z. B. Feuerstab → Feuerball-Spur)
         if (this.kind === 'magicBolt') renderOrb(ctx, this, x, y, tint.orb);
         else renderArrow(ctx, this, x, y, tint.arrow);
-      } else if (this.kind === 'magicBolt') renderMagicBolt(ctx, this, x, y);
+      } else if (this.kind === 'magicBolt') renderMagicBolt(ctx, this, x, y, mageLook);
       else if (orb) renderOrb(ctx, this, x, y, orb);
       else renderArrow(ctx, this, x, y, ARROW_KINDS[this.kind] || ARROW_KINDS.arrow);
     }
@@ -132,7 +135,7 @@
       if (!el) return null;
       const ha = G.enemyVisuals.hexAlpha;
       s = _styleCache[id] = {
-        orb: { glow: ha(el.color, 0.35), core: el.color, center: el.glow, trail: ha(el.color, 0.4) },
+        orb: { glow: ha(el.color, 0.35), core: el.color, center: el.glow, trail: ha(el.color, 0.4), edge: id === 'mageFire' && G.effectData.mageFx ? G.effectData.mageFx.edge : null },
         arrow: { shaft: '#d8c39a', head: el.color, glow: ha(el.color, 0.5), width: 2.5 },
       };
     }
@@ -177,6 +180,12 @@
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 1.7, 0, TAU);
     ctx.fill();
+    if (c.edge) { // dunkle Kontur: auf hellem Boden und vor Feuer-Gegnern erkennbar (0.7 F2)
+      ctx.fillStyle = c.edge;
+      ctx.beginPath();
+      ctx.arc(x, y, p.radius + 1.4, 0, TAU);
+      ctx.fill();
+    }
     ctx.fillStyle = c.core;
     ctx.beginPath();
     ctx.arc(x, y, p.radius, 0, TAU);
@@ -194,9 +203,16 @@
       ctx.strokeStyle = c.ring;
       ctx.stroke();
     }
+    if (c.sparks) { // zwei Türkis-Funken kreisen um den Kern (Lage aus der Flugstrecke, keine Zufallszahlen)
+      const a = p.travelled * 0.05;
+      const rr = p.radius * 1.35;
+      ctx.fillStyle = c.sparks;
+      ctx.fillRect(x + Math.cos(a) * rr - 1, y + Math.sin(a) * rr - 1, 2, 2);
+      ctx.fillRect(x - Math.cos(a) * rr - 1, y - Math.sin(a) * rr - 1, 2, 2);
+    }
   }
 
-  function renderMagicBolt(ctx, p, x, y) {
+  function renderMagicBolt(ctx, p, x, y, mageLook) {
     // Schweif
     ctx.lineCap = 'round';
     ctx.lineWidth = p.radius * 1.2;
@@ -210,6 +226,12 @@
     ctx.beginPath();
     ctx.arc(x, y, p.radius * 1.9, 0, TAU);
     ctx.fill();
+    if (mageLook && G.effectData.mageFx) { // dunkle Kontur (0.7 F2), Spielfigur Magier
+      ctx.fillStyle = G.effectData.mageFx.boltEdge;
+      ctx.beginPath();
+      ctx.arc(x, y, p.radius + 1.3, 0, TAU);
+      ctx.fill();
+    }
     ctx.fillStyle = '#2fd6c4';
     ctx.beginPath();
     ctx.arc(x, y, p.radius, 0, TAU);

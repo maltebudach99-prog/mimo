@@ -1,8 +1,22 @@
-# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, E0 fertig, F1 Magier Runde 2 eingebaut; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, F1 abgenommen, F2 Magier-Effekte und Drops eingebaut; Desktop live 0.6, Browser live 0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.7 F2 Magier-Effekte und Drops eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
+- Nutzer: F1 abgenommen. F2 mit Magier-Kleinigkeiten (Aufleuchten, Arm-Flecken, Kugelkontur, Hut-/Helmrand, Eisglitzern), Feuer gold-weiß,
+  Warnungen über eigenen Effekten, Beute neu. **Neuer Beschluss:** MIMO-Gegenstände türkis-weiß (F2 nur Bodenbeute, Rest in M2) – art-direction 11.4,
+  Plan Entscheidung 3. Regler „Deckkraft eigener Effekte“ NICHT bauen (Nutzer entscheidet nach den Bildern). Einzelheiten Plan „F2 eingebaut“, technik.md 9.
+- Bilder `Ausgaben/0.7-effekte/f2/` (Werkzeug `Ausgaben/0.7-werkzeug/szene-f2.ps1 -Modus zauber|kampf|drops [-Game vorher-ordner]`).
+- Team: art-director „vorlegen ja“ (M1 Vorschau-Ring heller → umgesetzt; M2 Namen dicht liegender Beute überlappen – schon vorher, offen);
+  code-pruefer Muss (Druckwelle hing an der Spielerklasse, traf Gegner-Explosionen) → behoben über `spawnEffect(…, own)`, Kann 2/3/5/6/7 umgesetzt;
+  offen Kann 8 (Säulen vorbacken beim Start), 9 (`renderEffects` nur noch für Testseiten). redakteur: 5 Einträge „Verbesserungen“.
+- Leistung im Wechsel: leistung.ps1 Median 1,60 ms vorher und nachher; worlds vorher 13,23/13,58/12,88, nachher 13,32/13,63/bestanden.
+  worlds „ohne Effekte“ schon 11,5–12,6 ms → Grundzeichnung der Messszene ist die Ursache-Spur (vor dem 0.7-Release klären).
+- Offene Kann-Punkte art-director: Schadenszahlen im Pulk, Feuerball-Ringe dünner/mehr Flammenform, Säulen Episch/Legendär auf Eis blass,
+  Zaubergeschoss-Einschlag ähnelt MIMO-Doppelring; Frage an den Nutzer: gilt „Gold nur Legendär“ auch für Effekte (Magier-Feuer ist gold)?
+- **Nächster Schritt:** OK des Nutzers zu F2 abwarten, dann F3 Krieger (Vorlage `Ausgaben/waffen-idee/seltenheiten/` für das Schwert).
 
 ## 0.7 F1 Magier Runde 2 eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
 - Nutzer: Empfehlungen des art-directors umsetzen (Flügel, ein dünner Ring, Helm-Goldring weg), MIMO türkis/weiß statt Gold, Bewegungsregeln
@@ -12,7 +26,7 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
   (redakteur) ergänzt. code-pruefer: kein Muss, Angriffszeitpunkt bestätigt. art-director: vorlegen; Sollte offen beim Nutzer: Kapuze
   Episch / Helm Legendär in der Draufsicht dunkel (hellerer Rand?).
 - Fahrplan: 0.8 = Waffen-Update (Hämmer), Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag, wartet auf Nutzer).
-- **Nächster Schritt:** OK des Nutzers abwarten, dann F2.
+- ✔ Abgenommen (Nutzer 23.12.2026).
 
 ## 0.7 F1 Magier eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
 - Nutzer: Entwurf 2 abgenommen, Einbau mit Wünschen (Legendär-Goldsaum ganz, MIMO-Rand um die ganze Titelfigur, keine Striche neben den

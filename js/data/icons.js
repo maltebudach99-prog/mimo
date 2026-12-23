@@ -131,6 +131,8 @@
     epic: { color: '#b072ff', accent: '#b072ff', width: 1.9, radius: 9, inner: 50, tile, glow: 0.34 },
     legendary: { color: '#ffb020', accent: '#ffe066', glowColor: '#ffe27a', width: 2.8, radius: 9, inner: 50, tile: 'rgba(26, 20, 8, 0.88)', glow: 0.3, innerLine: 0.5, corners: 3.4, cornerColor: '#ffe08a', sparks: [[50, 12, 4.6], [13, 50, 3.4]], sparkColor: '#fff6d8' },
     mimo: { color: '#ff7ad9', accent: '#ff7ad9', glowColor: '#ff7ad9', width: 2.6, radius: 9, inner: 50, tile, glow: 0.4, rainbow: ['#ff7ad9', '#b072ff', '#7ad7ff', '#7cf0a8', '#ffe27a', '#ff9fd0', '#ff7ad9'], corners: 3, cornerColor: '#ffffff', sparks: [[52, 10, 5], [10, 30, 3.4], [33, 55, 3], [55, 44, 3.6]], sparkColor: '#ffffff' },
+    // MIMO-Beute am Boden (0.7 F2): türkis-weiß statt rosa; Inventar und Kisten behalten bis M2 den Rahmen „mimo“
+    mimoDrop: { color: '#7ff5e4', accent: '#9ff0ff', glowColor: '#bffbf2', width: 2.6, radius: 9, inner: 50, tile: 'rgba(4, 22, 26, 0.85)', glow: 0.4, rainbow: ['#7ff5e4', '#ffffff', '#5fe3d6', '#dffffb', '#7ff5e4'], corners: 3, cornerColor: '#ffffff', sparks: [[52, 10, 5], [10, 30, 3.4], [33, 55, 3], [55, 44, 3.6]], sparkColor: '#ffffff' },
     slot: { flat: 'rgba(139, 148, 158, 0.38)', inner: 48 }, // leerer Ausrüstungsplatz: nur Silhouette
   };
 

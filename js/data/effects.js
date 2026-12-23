@@ -29,6 +29,11 @@
     foxfire: { shape: 'circle', life: [0.4, 0.8], speed: [8, 26], size: [1.2, 2.4], gravity: -45, drag: 1.4, colors: ['#5fe3f0', '#dffbff', '#9fe9f5'], glow: true },
     spiritSpark: { shape: 'line', life: [0.18, 0.38], speed: [110, 240], size: [4, 7], gravity: 0, drag: 4, colors: ['#dffbff', '#5fe3f0', '#ffffff'], glow: true },
     dissolve: { shape: 'line', life: [0.25, 0.55], speed: [60, 170], size: [3, 7], gravity: -40, drag: 3.5, colors: null, glow: true }, // Gegner-Tod: Funken in Körper-/Akzentfarbe (artStyle.feel.deathSparks)
+    // Magier-Feuer (0.7 F2, art-direction.md 18): gold-weiße Glut mit Türkis-Funken, nie Orange
+    mageEmber: { shape: 'square', life: [0.4, 0.9], speed: [20, 70], size: [1.5, 3.2], gravity: -60, drag: 1.5, colors: ['#ffe58a', '#fffbe8', '#f2c14e', '#7ff5e4'], glow: true },
+    mimoStar: { shape: 'star', life: [0.6, 1.2], speed: [15, 60], size: [2.5, 4], gravity: 10, drag: 1.2, colors: ['#7ff5e4', '#ffffff', '#bffbf2'], glow: true }, // liegende MIMO-Beute (0.7 F2, türkis-weiß)
+    mimoSplinter: { shape: 'shard', life: [0.6, 1.1], speed: [40, 120], size: [3, 5], gravity: 0, drag: 1.6, colors: ['#7ff5e4', '#bffbf2', '#ffffff', '#5fe3d6'], glow: true }, // MIMO-Drop: türkis-weiß (0.7 F2)
+    iceShard: { shape: 'shard', life: [0.35, 0.65], speed: [140, 260], size: [3, 6], gravity: 0, drag: 3, colors: ['#e8f6ff', '#bfe9ff', '#ffffff'] }, // Eisnova: Splitter nach außen
     confetti: { shape: 'square', life: [0.8, 1.4], speed: [80, 200], size: [2.5, 4], gravity: 220, drag: 1.5, colors: ['#ffd23f', '#5ee08a', '#ff7ad9', '#7fe3ff', '#ff7a1a'] },
   };
 
@@ -48,6 +53,35 @@
     spirit: { color: '#5fe3f0', glow: '#dffbff', trail: 'foxfire', impact: 'spiritSpark', mark: 'spirit' }, // Geistfüchsin: Fuchsfeuer, Geistbrand (türkis)
     poison: { color: '#7ddc3a', glow: '#b6ff3a', trail: null, impact: 'leaf' },
     rainbow: { color: 'rainbow', glow: '#ff7ad9', trail: 'rainbow', impact: 'rainbow' },
+    // nur Aussehen (classElementLooks): Spielwerte, Talente (@element:fire, fireDamage) rechnen weiter mit 'fire'
+    mageFire: { color: '#f2c14e', glow: '#fffbe8', trail: 'mageEmber', impact: 'mageEmber', smoke: 'smoke' },
+  };
+
+  // Aussehen eines Elements je Klasse der Spielfigur (0.7 F2). Ändert nur Farbe und Partikel, nie das Element selbst.
+  // Magier: Feuer gold-weiß mit Türkis-Funken (art-direction.md 18). Andere Klassen folgen in ihrer Etappe.
+  const classElementLooks = {
+    mage: { fire: 'mageFire' },
+  };
+  // Farben der Magier-Zauber, die nicht über ein Element laufen (Geschosse, Explosionen, Vorschau)
+  const mageFx = {
+    fireball: { glow: 'rgba(255, 229, 138, 0.32)', core: '#ffe58a', center: '#fffbe8', trail: 'rgba(242, 193, 78, 0.38)', edge: 'rgba(58, 38, 6, 0.75)', sparks: '#7ff5e4' },
+    explosion: '#f2c14e',     // Rand der Feuer-Explosion (Feuerball, Splitter)
+    meteor: '#ffe58a',        // fallender Brocken (Kern), Rand edge
+    edge: 'rgba(40, 26, 4, 0.8)',
+    boltEdge: 'rgba(3, 25, 29, 0.85)', // dunkle Kontur des Zaubergeschosses (Klassen-outline)
+    shard: '#e8f6ff', shardEdge: 'rgba(10, 30, 50, 0.7)', // Eisnova-Splitterkranz
+    center: '#fffbe8',                   // heller Kern (Brocken, Flammenzungen)
+    flash: { min: 0.25, fast: 0.15, range: 0.35 }, // Aufleuchten des Stabs: Stärke 0,25 … 1 je Angriffsabstand (s), volle Stärke ab 0,5 s
+    preview: '#fff4c8',                // Einschlag-Vorschau eigener Zauber: heller Goldring (art-director F2, M1)
+    shockwave: 'spell',                  // Druckwelle der Explosionen in der Zauberfarbe statt Weiß
+    beamEdge: 'rgba(3, 25, 29, 0.35)',   // dunkle Kontur des Arkanen Strahls
+    beamGlint: '#ffffff',                // wandernde Lichtpunkte im Strahl
+    chainEdge: 'rgba(4, 20, 40, 0.45)',  // dunkle Kontur des Kettenblitzes
+    zoneEdge: 'rgba(40, 26, 4, 0.35)',   // dunkle Außenlinie der Feuerfläche
+    burn: ['rgba(242, 193, 78, 0.9)', 'rgba(255, 251, 232, 0.9)', 'rgba(127, 245, 228, 0.9)'], // Brennen auf Gegnern (Magier)
+    orbEdge: 'rgba(3, 25, 29, 0.8)',     // dunkle Kontur der MIMO-Kugel (Draufsicht)
+    glitter: ['#e8f6ff', '#ffffff'],    // weiches Eisglitzern: Schimmer, Kern
+    rimLight: '#ffffff', rimMix: 0.45, helmRim: '#dfe9ee', // heller Rand an Kapuze/Hut/Helm (Mischfarbe)
   };
 
   // Element jeder Fähigkeit (Farbe/Partikel bei Flug und Einschlag)
@@ -173,5 +207,5 @@
     return obj;
   }
 
-  G.effectData = deepFreeze({ particles, elements, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults, updateModes, crosshair });
+  G.effectData = deepFreeze({ particles, elements, classElementLooks, mageFx, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults, updateModes, crosshair });
 })();

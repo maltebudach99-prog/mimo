@@ -223,7 +223,7 @@
     _elementBurst(element, x, y, radius, count) {
       const P = this.particles;
       if (!P || !G.effectData) return;
-      const el = G.effectData.elements[element] || G.effectData.elements.physical;
+      const el = G.drawKit.elementLook(element) || G.effectData.elements.physical; // Optik je Klasse (0.7 F2)
       const n = Math.max(1, Math.round(count));
       for (let k = 0; k < n; k++) {
         const a = Math.random() * TAU;
@@ -417,8 +417,10 @@
         case 'nova':
           this.combat.hitArea(p.x, p.y, stats.radius, this._damage(stats), this._fillOpts(stats));
           if (stats.fx) this.spawnFx(stats.fx, p.x, p.y, stats.radius, color); // z. B. Irrlichterkreis: Pinselstrich-Ring
+          else if (stats.element === 'ice' && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire') this._spawnFx('shardRing', p.x, p.y, stats.radius, 0.45, color); // Eisnova (0.7 F2): runder Splitterkranz
           else this._spawnFx('ring', p.x, p.y, stats.radius, 0.4, color);
           this._elementBurst(stats.element, p.x, p.y, stats.radius, 18);
+          if (stats.element === 'ice' && this.particles) this.particles.burst('iceShard', p.x, p.y, 10);
           this._sound(stats.element === 'ice' ? 'crit' : 'explosion', 0.7);
           break;
         case 'zone':
@@ -1193,26 +1195,46 @@
         const r = s.radius;
         const ha = G.enemyVisuals.hexAlpha;
         if (z.delay > 0) {
-          // Vorschau: wo es gleich einschlägt
+          // Vorschau: wo es gleich einschlägt. Seit 0.7 F2 bewusst anders als Gegnerwarnungen (die füllen sich von innen):
+          // fast keine Füllung, dünner Rand und ein Ring, der von außen auf den Rand zuläuft
           const k = 1 - z.delay / Math.max(0.01, z.totalDelay);
           ctx.beginPath();
           ctx.arc(z.x, z.y, r, 0, TAU);
-          ctx.fillStyle = ha(z.color, 0.12);
+          ctx.fillStyle = ha(z.color, 0.06);
           ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = ha(z.color, 0.7);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = ha(z.color, 0.45);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(z.x, z.y, r * k, 0, TAU);
-          ctx.fillStyle = ha(z.color, 0.2);
-          ctx.fill();
+          ctx.arc(z.x, z.y, r * (1 + 0.35 * (1 - k)), 0, TAU);
+          ctx.lineWidth = 2;
+          // Magier: heller Goldring (mageFx.preview), sicher weg vom Warnrand der Gegner
+          const pv = G.effectData && G.effectData.mageFx && G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire' ? G.effectData.mageFx.preview : z.color;
+          ctx.strokeStyle = ha(pv, 0.35 + 0.55 * k);
+          ctx.stroke();
           if (s.visual === 'meteor' || s.visual === 'fire') {
-            // fallender Brocken
+            // fallender Brocken; Magier (0.7 F2): gold-weißer Kern mit dunklem Rand statt Orange
             const h = (1 - k) * 220;
+            const bx = z.x + (1 - k) * 60;
+            const by = z.y - h;
+            const br = s.visual === 'meteor' ? 16 : 8;
+            const mf = G.drawKit && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire' ? G.effectData.mageFx : null;
+            if (mf) {
+              ctx.beginPath();
+              ctx.arc(bx, by, br + 2, 0, TAU);
+              ctx.fillStyle = mf.edge;
+              ctx.fill();
+            }
             ctx.beginPath();
-            ctx.arc(z.x + (1 - k) * 60, z.y - h, s.visual === 'meteor' ? 16 : 8, 0, TAU);
-            ctx.fillStyle = '#ff7a1a';
+            ctx.arc(bx, by, br, 0, TAU);
+            ctx.fillStyle = mf ? mf.meteor : '#ff7a1a';
             ctx.fill();
+            if (mf) {
+              ctx.beginPath();
+              ctx.arc(bx - br * 0.2, by - br * 0.2, br * 0.45, 0, TAU);
+              ctx.fillStyle = mf.center;
+              ctx.fill();
+            }
           }
           continue;
         }
@@ -1354,6 +1376,48 @@
             ctx.moveTo(z.x + 7.1, z.y - 4.5);
             ctx.arc(z.x + 5.2, z.y - 4.5, 1.9, 0, TAU);
             ctx.fill();
+            break;
+          }
+          case 'fire': {
+            if (!(G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire')) { // andere Klassen: Fläche wie bisher
+              ctx.beginPath();
+              ctx.arc(z.x, z.y, r, 0, TAU);
+              ctx.fillStyle = ha(z.color, 0.15);
+              ctx.fill();
+              break;
+            }
+            // Feuerfläche des Magiers (0.7 F2): blasse Fläche, klarer Rand mit dunkler Außenlinie, wenige flackernde Flammenzungen
+            ctx.beginPath();
+            ctx.arc(z.x, z.y, r, 0, TAU);
+            ctx.fillStyle = ha(z.color, 0.1);
+            ctx.fill();
+            const MF = G.effectData && G.effectData.mageFx;
+            if (MF) {
+              ctx.lineWidth = 3;
+              ctx.strokeStyle = MF.zoneEdge;
+              ctx.stroke();
+            }
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = ha(z.color, 0.7);
+            ctx.stroke();
+            const n = r > 60 ? 7 : 4;
+            for (let k = 0; k < n; k++) {
+              const a = (TAU * k) / n + i * 0.7;
+              const d = r * (0.3 + 0.4 * ((k * 37 + i * 11) % 10) / 10);
+              const fx = z.x + Math.cos(a) * d;
+              const fy = z.y + Math.sin(a) * d;
+              const fl = 0.6 + 0.4 * Math.sin(t * 9 + k * 1.7);
+              ctx.beginPath();
+              ctx.moveTo(fx - 3, fy);
+              ctx.quadraticCurveTo(fx, fy - 11 * fl, fx + 3, fy);
+              ctx.closePath();
+              ctx.fillStyle = ha(z.color, 0.55);
+              ctx.fill();
+              if (MF) {
+                ctx.fillStyle = ha(MF.center, 0.6);
+                ctx.fillRect(fx - 1, fy - 4 * fl, 2, 3);
+              }
+            }
             break;
           }
           default:
@@ -1567,11 +1631,17 @@
         const x2 = p.x + Math.cos(p.aimAngle) * s.length;
         const y2 = p.y + Math.sin(p.aimAngle) * s.length;
         ctx.lineCap = 'round';
-        ctx.lineWidth = s.width;
-        ctx.strokeStyle = ha(this.beam.color, 0.35);
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(x2, y2);
+        const MF = G.effectData && G.effectData.mageFx;
+        if (MF) {
+          ctx.lineWidth = s.width + 5; // dunkle Kontur (0.7 F2): auf hellem Boden lesbar
+          ctx.strokeStyle = MF.beamEdge;
+          ctx.stroke();
+        }
+        ctx.lineWidth = s.width;
+        ctx.strokeStyle = ha(this.beam.color, 0.35);
         ctx.stroke();
         if (s.core) { // zweite Farbe um den hellen Kern (Arkaner Strahl: Gold)
           ctx.lineWidth = s.width * 0.55;
@@ -1581,6 +1651,13 @@
         ctx.lineWidth = s.width * (s.core ? 0.22 : 0.35);
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
+        // drei helle Lichtpunkte wandern den Strahl entlang (zeigen die Richtung)
+        const gw = Math.max(2, s.width * 0.3);
+        if (MF) ctx.fillStyle = MF.beamGlint;
+        for (let j = 0; MF && j < 3; j++) {
+          const u = (t * 1.6 + j / 3) % 1;
+          ctx.fillRect(p.x + (x2 - p.x) * u - gw / 2, p.y + (y2 - p.y) * u - gw / 2, gw, gw);
+        }
       }
 
       const fx = this.fx.active;
@@ -1589,7 +1666,33 @@
         if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'brush' || f.kind === 'brushRoar' || f.kind === 'brushRing') continue; // schon in renderGround
         const k = f.time / f.duration;
         ctx.globalAlpha = 1 - k;
-        if (f.kind === 'ring') {
+        if (f.kind === 'shardRing') {
+          // Eisnova (0.7 F2): runder Kranz aus Eissplittern, Spitzen nach außen, dunkle Kontur, kaum Fläche
+          const mf = G.effectData.mageFx;
+          const e = 1 - (1 - k) * (1 - k);
+          const rr = f.radius * (0.3 + 0.7 * e);
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, rr, 0, TAU);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = ha(f.color, 0.5);
+          ctx.stroke();
+          ctx.beginPath();
+          for (let j = 0; j < 18; j++) {
+            const a = (TAU * j) / 18 + (j % 2) * 0.08;
+            const len = j % 2 ? 9 : 14;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            const bx = f.x + ca * (rr - 4), by = f.y + sa * (rr - 4);
+            ctx.moveTo(f.x + ca * (rr + len), f.y + sa * (rr + len));
+            ctx.lineTo(bx - sa * 3.5, by + ca * 3.5);
+            ctx.lineTo(bx + sa * 3.5, by - ca * 3.5);
+            ctx.closePath();
+          }
+          ctx.fillStyle = mf.shard;
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = mf.shardEdge;
+          ctx.stroke();
+        } else if (f.kind === 'ring') {
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.radius * (0.3 + 0.7 * k), 0, TAU);
           ctx.fillStyle = ha(f.color, 0.25);
@@ -1643,6 +1746,13 @@
               ctx.lineTo(ax + (bx - ax) * u + jitter, ay + (by - ay) * u + jitter);
             }
           }
+          if (G.effectData && G.effectData.mageFx) { // dunkle Kontur (0.7 F2), danach Farbe und weißer Kern auf demselben Pfad
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = G.effectData.mageFx.chainEdge;
+            ctx.stroke();
+          }
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = f.color;
           ctx.stroke();
           ctx.lineWidth = 1.2;
           ctx.strokeStyle = '#ffffff';

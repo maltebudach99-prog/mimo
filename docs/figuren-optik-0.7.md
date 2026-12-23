@@ -254,3 +254,11 @@ Im Spiel gilt die strenge Draufsicht aus den Hauptvorlagen und beim Magier der a
 - **Bestienzähmer:** Peitsche holt in einer S-Kurve aus und schnellt gestreckt nach vorn, sehr gut. Spitze nicht violett, sondern hell knochenfarben.
 - **Geistfüchsin:** Schweife legen sich beim Laufen enger zusammen. Im Bild sind meist nur 4 Schweife zu sehen → Anzahl folgt immer dem Spielwert (1–9) und
   bleibt zählbar. art-direction.md 12.1 bleibt verbindlich.
+
+## Vorlage Seltenheitsstufen an Waffen (Nutzer/ChatGPT, 23.12.2026)
+Bild `Ausgaben/waffen-idee/seltenheiten/seltenheit-langschwert-chatgpt.webp`, Notizen `Ausgaben/waffen-idee/waffen/notizen.md`. Schon beim Krieger (F3) als Vorlage für das vorhandene
+Schwert nutzen: gleiche Form in allen Stufen, Gold nur bei Legendär, MIMO türkis-weiß. Neue Waffen und Waffenboni kommen erst mit 0.8.
+
+## Beschluss MIMO-Farbe (Nutzer, 23.12.2026: „Ja, türkis-weiß“)
+MIMO-**Gegenstände** sind überall türkis-weiß, bei allen Klassen: Waffe und Teile an der Figur, Symbole, Beute am Boden, Inventar, Texte (statt heutigem Rosa). Der Leuchtrand um die **Figur** bleibt in
+Klassenfarbe. Ergänzt Plan Punkt 3 und art-direction.md. Gegen Eis, Schilde, Magier- und Fuchs-Effekte abgrenzen (Form und Leuchten, nicht nur Farbe).

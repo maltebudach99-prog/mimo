@@ -254,7 +254,7 @@
           {
             id: 'mf_wildfire', name: 'Flächenbrand', icon: '💥',
             text: 'Brennende Gegner explodieren beim Tod (Radius 70, 30 Schaden) und setzen Umstehende in Brand.',
-            effects: [{ on: 'enemyDeath', if: { targetStatus: 'burn' }, do: { type: 'explode', radius: 70, damage: 30, element: 'fire', effects: { burn: { dps: 6, duration: 2 } }, color: '#ff7a1a' } }],
+            effects: [{ on: 'enemyDeath', if: { targetStatus: 'burn' }, do: { type: 'explode', radius: 70, damage: 30, element: 'fire', effects: { burn: { dps: 6, duration: 2 } }, color: '#f2c14e' } }],
           },
           {
             id: 'mf_heatShield', name: 'Hitzeschild', icon: '🛡️',
@@ -264,7 +264,7 @@
           {
             id: 'mf_flameTrail', name: 'Flammenspur', icon: '🛤️',
             text: 'Feuerbälle hinterlassen eine Spur aus brennendem Boden (2 s).',
-            abilityMods: [{ target: 'fireball', add: { trail: { every: 70, zone: { radius: 35, duration: 2, interval: 0.5, damage: 6, element: 'fire', effects: { burn: { dps: 6, duration: 2 } }, visual: 'fire', color: '#ff7a1a' } } } }],
+            abilityMods: [{ target: 'fireball', add: { trail: { every: 70, zone: { radius: 35, duration: 2, interval: 0.5, damage: 6, element: 'fire', effects: { burn: { dps: 6, duration: 2 } }, visual: 'fire', color: '#f2c14e' } } } }],
           },
         ],
         [
@@ -275,7 +275,7 @@
           {
             id: 'mf_phoenix', name: 'Phönixfeder', icon: '🪶',
             text: '1× pro Welle: Ein tödlicher Treffer belebt dich mit 30 % Leben wieder und löst eine Feuernova aus.',
-            effects: [{ on: 'lethal', oncePerWave: true, do: [{ type: 'revive', hp: 0.3, invuln: 1, text: 'Phönixfeder!' }, { type: 'nova', radius: 160, damage: 80, element: 'fire', effects: { burn: { dps: 10, duration: 3 } }, color: '#ff7a1a' }] }],
+            effects: [{ on: 'lethal', oncePerWave: true, do: [{ type: 'revive', hp: 0.3, invuln: 1, text: 'Phönixfeder!' }, { type: 'nova', radius: 160, damage: 80, element: 'fire', effects: { burn: { dps: 10, duration: 3 } }, color: '#ffe58a' }] }],
           },
           {
             id: 'mf_blazingFury', name: 'Lodernde Wut', icon: '😤',
@@ -286,7 +286,7 @@
             id: 'mf_starfall', name: 'Sternenfall', icon: '☄️',
             text: 'Meteor: −2 s Abklingzeit, der Einschlag hinterlässt 3 s Lava.',
             abilityMods: [{ target: 'meteor', add: { cooldown: -2 } }],
-            effects: [{ on: 'cast', if: { ability: 'meteor' }, do: { type: 'zone', at: 'aim', delay: 0.9, radius: 80, duration: 3, interval: 0.5, damage: 10, element: 'fire', effects: { burn: { dps: 8, duration: 2 } }, visual: 'fire', color: '#ff5a2a' } }],
+            effects: [{ on: 'cast', if: { ability: 'meteor' }, do: { type: 'zone', at: 'aim', delay: 0.9, radius: 80, duration: 3, interval: 0.5, damage: 10, element: 'fire', effects: { burn: { dps: 8, duration: 2 } }, visual: 'fire', color: '#ffd56a' } }],
           },
         ],
         [
@@ -303,7 +303,7 @@
             id: 'mf_emberCore', name: 'Glutkern', icon: '🔴',
             text: 'Brennen stapelt sich bis 5×. Bei 5 Stapeln explodiert das Ziel (Radius 90, 75 Schaden).',
             stats: { burnStacks: 5 },
-            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 5 } }, do: [{ type: 'explode', radius: 90, damage: 75, element: 'fire', color: '#ff3a1a' }, { type: 'clearStatus', status: 'burn' }] }],
+            effects: [{ on: 'statusApplied', if: { targetStacks: { status: 'burn', min: 5 } }, do: [{ type: 'explode', radius: 90, damage: 75, element: 'fire', color: '#ffe58a' }, { type: 'clearStatus', status: 'burn' }] }],
           },
           {
             id: 'mf_sunHeart', name: 'Sonnenherz', icon: '🌞',

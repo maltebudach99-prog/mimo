@@ -100,7 +100,7 @@
       for (let i = 0; i < shots.length && left > 0; i++) {
         const s = shots[i];
         if (s.allyKind || s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue;
-        const el = s.element && G.effectData.elements[s.element];
+        const el = s.element && G.drawKit.elementLook(s.element); // Optik je Klasse (0.7 F2)
         kit.light(ctx, s.x, s.y, sl.radius, safeColor(el ? el.color : ''), sl.alpha);
         left--;
       }

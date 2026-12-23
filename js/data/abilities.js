@@ -40,7 +40,7 @@
 
   const mage = [
     {
-      id: 'fireball', name: 'Feuerball', icon: '🔥', color: '#ff7a1a', unlockLevel: 2,
+      id: 'fireball', name: 'Feuerball', icon: '🔥', color: '#f2c14e', unlockLevel: 2,
       description: 'Ein explodierender Feuerball, der Gegner in Brand setzt.',
       type: 'projectile', cooldown: 4, manaCost: 20,
       params: { damage: 55, speed: 520, range: 750, radius: 12, kind: 'fireball', splashRadius: 70, effects: { burn: { dps: 8, duration: 3 } } },
@@ -73,7 +73,7 @@
       },
     },
     {
-      id: 'meteor', name: 'Meteor', icon: '☄️', color: '#ff5a2a', unlockLevel: 7,
+      id: 'meteor', name: 'Meteor', icon: '☄️', color: '#ffd56a', unlockLevel: 7,
       description: 'Ein Meteor schlägt nach kurzer Verzögerung am Zielpunkt ein.',
       type: 'zone', cooldown: 12, manaCost: 40,
       params: { target: 'mouse', range: 650, delay: 0.9, ticks: 1, interval: 0.1, damage: 140, radius: 100, visual: 'meteor', effects: { burn: { dps: 12, duration: 3 } } },
@@ -106,7 +106,7 @@
       },
     },
     {
-      id: 'fireRain', name: 'Feuerregen', icon: '🌋', color: '#ff9a3a', unlockLevel: 15,
+      id: 'fireRain', name: 'Feuerregen', icon: '🌋', color: '#ffe58a', unlockLevel: 15,
       description: 'Feuerbrocken regnen verteilt auf das Gebiet um den Zielpunkt.',
       type: 'zone', cooldown: 14, manaCost: 45,
       params: { target: 'mouse', range: 650, count: 7, spread: 120, delay: 0.4, delaySpread: 1.2, ticks: 1, interval: 0.1, damage: 55, radius: 50, visual: 'fire', effects: { burn: { dps: 10, duration: 3 } } },

@@ -18,6 +18,13 @@
           'Die MIMO-Effekte beim Magier sind ruhiger, damit Hut, Umhang und Stab auch im dichten Kampf gut zu sehen sind: kleinere, blassere Flügel, nur noch ein dünner Ring am Boden und wenige türkise Funken statt bunter Sterne.',
           'Neue Angriffsbewegung beim Magier: Er stößt den Stab gerade nach vorn, der Kristall leuchtet auf, danach holt er kurz aus. Der Angriff kommt genauso schnell wie vorher.',
         ],
+        Verbesserungen: [
+          'Die Zauber des Magiers sind neu gezeichnet: Sein Feuer leuchtet jetzt gold-weiß mit türkisen Funken statt orange (Feuerball, Meteor, Feuerregen, Brennen auf Gegnern und die Feuer-Talente). Die Eisnova ist ein runder Kranz aus Eissplittern. Kettenblitz, Arkaner Strahl und Zaubergeschoss haben eine dunkle Kontur und sind auch auf hellem Boden gut zu sehen. Werte bleiben gleich.',
+          'Die Einschlag-Vorschau deiner eigenen Zauber (Meteor, Feuerregen) ist jetzt ein dünner Ring, der sich zusammenzieht. Sie sieht nicht mehr wie eine Gegnerwarnung aus.',
+          'Gegnerwarnungen liegen jetzt bei allen Klassen immer über deinen Zaubern, Geschossen und Explosionen und gehen nicht mehr darin unter. Schadenszahlen bleiben ganz oben.',
+          'Magier-Feinschliff: Das Aufleuchten des Stabs beim Angriff ist kleiner und bei schnellen Angriffen schwächer. Epische und legendäre Rüstung hinterlässt keine Leuchtflecken mehr auf den Armen. Die MIMO-Kugel hat einen dunklen Rand, Kapuze, Hut und Helm haben in der Draufsicht einen hellen Rand, und das Eisglitzern ist weicher.',
+          'Beute am Boden ist besser zu unterscheiden: Normale Gegenstände haben keine Lichtsäule mehr, die Lichtsäulen sind ein weicher Verlauf. Legendäre Beute hat einen Strahlenkranz, MIMO-Beute einen Doppelring mit kreisenden Kristallsplittern – so erkennst du beide auch ohne die Farbe sofort. MIMO-Beute am Boden leuchtet jetzt türkis-weiß statt rosa. Inventar, Kisten und Menüs folgen mit dem neuen Menü-Look.',
+        ],
       },
     },
     {

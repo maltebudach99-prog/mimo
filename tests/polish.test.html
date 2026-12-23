@@ -423,6 +423,69 @@
       }
     });
 
+    await test('Magier 0.7 F2: Feuer-Optik nur Aussehen, Zauberfarben ohne Orange, eigene Effekte unter Warnungen', () => {
+      const K = G.drawKit;
+      K.setLookClass('mage');
+      assert(K.elementLookId('fire') === 'mageFire' && K.elementLookId('ice') === 'ice', 'Magier-Feuer nicht gold');
+      assert(K.elementLook('fire').color === G.effectData.elements.mageFire.color, 'elementLook');
+      K.setLookClass('warrior');
+      assert(K.elementLookId('fire') === 'fire', 'Andere Klassen verändert');
+      K.setLookClass(null);
+      // Spiel-Element bleibt Feuer (Talente, Brennen, Schadensfaktoren)
+      assert(G.effectData.abilityElements.fireball === 'fire' && G.effectData.abilityElements.meteor === 'fire', 'Spiel-Element geändert');
+      const hueOf = (hex) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx === mn) return -1; let h = mx === r ? (60 * (g - b)) / (mx - mn) : mx === g ? 120 + (60 * (b - r)) / (mx - mn) : 240 + (60 * (r - g)) / (mx - mn); return (h + 360) % 360; };
+      for (const id of ['fireball', 'meteor', 'fireRain']) {
+        const h = hueOf(G.abilityData.byId[id].color);
+        assert(h > 35 && h < 70, id + ' noch orange/rot: ' + h);
+      }
+      const CP = G.CombatSystem.prototype;
+      assert(typeof CP.renderShots === 'function' && typeof CP.renderNumbers === 'function', 'Zeichenebenen fehlen');
+    });
+
+    await test('Beute 0.7 F2: Normal ohne Säule, MIMO türkis-weiß ohne Rot/Orange, Legendär und MIMO in Form verschieden', () => {
+      const W = 200, H = 260, X = 100, Y = 200;
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const draw = (rar) => {
+        c2.clearRect(0, 0, W, H);
+        G.itemVisuals.drawGroundItem(c2, item('staff', rar, 'none', { uniqueId: null }), X, Y, 0.3);
+        return c2.getImageData(0, 0, W, H).data;
+      };
+      const inIcon = (x, y) => Math.abs(x - X) <= 17 && Math.abs(y - Y) <= 17;
+      const normal = draw('normal');
+      let above = 0;
+      for (let y = 0; y < Y - 25; y++) for (let x = 0; x < W; x++) if (normal[(y * W + x) * 4 + 3] > 10) above++;
+      assert(above === 0, 'Normal hat eine Lichtsäule: ' + above);
+      const mimo = draw('mimo');
+      let warm = 0, turq = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (inIcon(x, y)) continue;
+        const k = (y * W + x) * 4;
+        if (mimo[k + 3] < 60) continue;
+        const r = mimo[k], g = mimo[k + 1], b = mimo[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (mx === mn || (mx - mn) / mx < 0.35) continue;
+        const h = mx === r ? ((60 * (g - b)) / (mx - mn) + 360) % 360 : mx === g ? 120 + (60 * (b - r)) / (mx - mn) : 240 + (60 * (r - g)) / (mx - mn);
+        if (h <= 35 || h >= 330) warm++;
+        if (h >= 160 && h <= 195) turq++;
+      }
+      assert(warm === 0, 'MIMO-Beute zeigt Rot/Orange/Rosa: ' + warm);
+      assert(turq > 80, 'MIMO-Beute nicht türkis: ' + turq);
+      // Form ohne Farbe: Deckkraft-Masken im Ring um das Symbol (Säule ausgenommen) unterscheiden sich deutlich
+      const leg = draw('legendary');
+      const m2 = draw('mimo');
+      let diff = 0;
+      for (let y = Y - 40; y <= Y + 40; y++) for (let x = X - 40; x <= X + 40; x++) {
+        const d = Math.hypot(x - X, y - Y);
+        if (d < 18 || d > 38 || (Math.abs(x - X) < 16 && y < Y)) continue;
+        const k = (y * W + x) * 4;
+        if ((leg[k + 3] > 80) !== (m2[k + 3] > 80)) diff++;
+      }
+      assert(diff > 150, 'Legendär und MIMO in der Form zu ähnlich: ' + diff);
+      // Farben stehen in den Daten
+      assert(G.itemData.dropLook.pillars.mimo && !G.itemData.dropLook.pillars.normal, 'dropLook');
+    });
+
     await test('Alle Klassen, Waffen und Seltenheiten lassen sich zeichnen', () => {
       const ctx = document.createElement('canvas').getContext('2d');
       let n = 0;

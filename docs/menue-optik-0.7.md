@@ -292,3 +292,6 @@ Genau die vorhandenen: Meisterschaft `bronze`, `silver`, `gold`, `crystal`, `cos
   - Violetter Rahmen bedeutet hier Kosmetik, nicht Seltenheit: nur dünne Linie um den Namen.
   - Vorgebacken zeichnen, Name nur bei Änderung neu bauen (wie heute in `main.js`).
 - Dieselben Symbole überall verwenden: am Namen, in der Meisterschaft und bei Quillon. Passt in Etappe M1 (Symbole), Anzeige am Namen in M4.
+
+## Beschluss MIMO-Farbe (Nutzer, 23.12.2026)
+Seltenheit MIMO in allen Menüs türkis-weiß statt rosa: Rahmen, Namen, Filter, Kisten, Effektkästen der MIMO-Teile. Legendäre Effektkästen gold.

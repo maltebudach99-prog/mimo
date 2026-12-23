@@ -125,6 +125,7 @@
       // Zustände durch Spielerangriffe
       this.burnTime = 0;
       this.burnSpirit = false; // Geistbrand (türkis), nur Optik
+      this.burnGold = false;   // Magier-Feuer (0.7 F2): gold-weiß statt orange, nur Optik
       this.burnDps = 0;
       this.poisonTime = 0;
       this.poisonDps = 0;
@@ -334,6 +335,7 @@
       if (effects.burn) {
         this._dot('burn', effects.burn);
         this.burnSpirit = element === 'spirit'; // Geistbrand der Geistfüchsin: türkis statt orange (nur Optik)
+        this.burnGold = element === 'fire' && !!G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire'; // Magier: gold-weiß (nur Optik)
       }
       if (effects.poison) this._dot('poison', effects.poison);
       if (effects.bleed) this._dot('bleed', effects.bleed);

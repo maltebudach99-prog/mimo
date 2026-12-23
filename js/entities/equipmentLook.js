@@ -1140,6 +1140,7 @@
     const oy = handY * 0.7 + bob;
     // MIMO: hell leuchtender Kern (Türkis-Weiß) wie in der Titelfigur, keine dunkle Scheibe
     circle(ctx, ox, oy, 9 + 8 * glow + 4 * up, ha(orbColor, (p.rank === 3 ? 0.34 : 0.22) + 0.35 * glow), null);
+    if (p.rank === 3 && G.effectData) circle(ctx, ox, oy, 7.1 + p.tier * 0.3, G.effectData.mageFx.orbEdge, null); // dunkle Kontur (0.7 F2): auf hellem Boden sichtbar
     circle(ctx, ox, oy, 5.5 + p.tier * 0.3, p.rank === 3 ? G.artStyle.mage.colors.crystalCore : orbColor, '#ffffff', 1);
     if (p.rank === 3) circle(ctx, ox - 1.6, oy - 1.6, 1.8, '#ffffff', null);
     if (p.rank === 3) cosmicOrbiters(ctx, ox, oy, 9, time, mimoGlow);
@@ -1721,8 +1722,9 @@
     const P = look.pieces;
     const armor = P.armor;
     if (armor && !(detail && armor.rank !== 2)) { // Detailstufe: keine Ringe um die Figur, nur Runenglanz
-      if (armor.rank === 1) circle(ctx, 0, 0, r + 1, null, ha('#b072ff', 0.25 + 0.25 * Math.sin(time * 3)), 2);
-      else if (armor.rank === 2) {
+      // Magier (0.7 F2): kein violetter Ring und keine Goldpunkte – sie lagen als Flecken auf den Armen; Saum und Hutband zeigen die Seltenheit
+      if (armor.rank === 1 && !mc) circle(ctx, 0, 0, r + 1, null, ha('#b072ff', 0.25 + 0.25 * Math.sin(time * 3)), 2);
+      else if (armor.rank === 2 && !mc) {
         const pulse = 0.5 + 0.5 * Math.sin(time * 4);
         for (let k = 0; k < 4; k++) {
           const a = -0.9 + k * 0.6;
@@ -1733,7 +1735,12 @@
       if (armor.world === 'ice' || armor.world === 'crystal') {
         const a = time * 2.3;
         const s = 0.5 + 0.5 * Math.sin(time * 7);
-        circle(ctx, Math.cos(a) * r * 0.6, Math.sin(a * 1.3) * r * 0.6, 1.5 + s, ha('#ffffff', 0.4 + 0.5 * s));
+        const gx = Math.cos(a) * r * 0.6, gy = Math.sin(a * 1.3) * r * 0.6;
+        if (mc && G.effectData) { // Magier (0.7 F2): weicher Schimmer statt hartem Punkt
+          const gl = G.effectData.mageFx.glitter;
+          circle(ctx, gx, gy, 2.5 + 1.5 * s, ha(gl[0], 0.1 + 0.12 * s));
+          circle(ctx, gx, gy, 0.8 + 0.4 * s, ha(gl[1], 0.3 + 0.3 * s));
+        } else circle(ctx, gx, gy, 1.5 + s, ha('#ffffff', 0.4 + 0.5 * s));
       } else if (armor.world === 'storm' && !detail) { // Gewitterglühen: ruhiges Violett, kurzes helles Aufflackern
         const s = Math.sin(time * 1.7) * Math.sin(time * 5.3);
         circle(ctx, 0, 0, r - 1, null, s > 0.7 ? ha('#fff0a8', 0.75) : ha('#b08cff', 0.25 + 0.15 * s), 2);
@@ -1843,7 +1850,7 @@
   function drawHeldNow(ctx) {
     drawMageHeld(ctx, mageHeld.wp, mageHeld.def, mageHeld.r, mageHeld.progress, mageHeld.time);
   }
-  const mageOpts = { time: 0, walk: 0, res: 1, darkFloor: false, preview: false, front: null };
+  const mageOpts = { time: 0, walk: 0, res: 1, darkFloor: false, preview: false, front: null, interval: 0 };
   // Heller Außenschein nur auf dunklen Böden (Welten mit Abdunklung, art-direction.md 15)
   function darkFloor() {
     const w = G.game && G.game.worlds ? G.game.worlds.current() : null;
@@ -1893,6 +1900,7 @@
     mageOpts.time = time;
     mageOpts.walk = opts.walk || 0;
     mageOpts.res = opts.res || 1;
+    mageOpts.interval = opts.interval || 0; // Angriffstempo: Aufleuchten bei schnellen Angriffen schwächer (0.7 F2)
     mageOpts.darkFloor = darkFloor();
     mageOpts.preview = !!opts.preview; // Inventarvorschau: eigener Zwischenspeicher, verdrängt die Spielfigur nicht
     mageOpts.front = held ? drawHeldNow : null;

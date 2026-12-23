@@ -59,7 +59,7 @@
       p.age = 0;
       if (this.audio && item.rarity !== 'normal') this.audio.play('drop_' + item.rarity);
       if (this.particles) {
-        if (item.rarity === 'mimo') this.particles.burst('rainbow', x, y, 40);
+        if (item.rarity === 'mimo') this.particles.burst('mimoSplinter', x, y, 30); // 0.7 F2: Splitter ohne Rot/Orange
         else if (item.rarity === 'legendary') this.particles.burst('rune', x, y, 20);
         else if (item.rarity === 'epic') this.particles.burst('spark', x, y, 8, '#b072ff');
       }
@@ -201,9 +201,9 @@
             p.vx = p.vy = 0;
           }
         }
-        // Liegende MIMO-Items: ständiger Sternenregen; Legendär: aufsteigende Runen
+        // Liegende MIMO-Items: ständiger Sternenregen (seit 0.7 F2 türkis-weiß); Legendär: aufsteigende Runen
         if (this.particles && p.type === 'item') {
-          if (p.item.rarity === 'mimo') this.particles.maybe(dt * 14, 'rainbow', p.x + (Math.random() - 0.5) * 40, p.y - 60 - Math.random() * 80);
+          if (p.item.rarity === 'mimo') this.particles.maybe(dt * 14, 'mimoStar', p.x + (Math.random() - 0.5) * 40, p.y - 60 - Math.random() * 80);
           else if (p.item.rarity === 'legendary') this.particles.maybe(dt * 5, 'rune', p.x + (Math.random() - 0.5) * 14, p.y);
         }
         if (pl.dead || p.age < (p.type === 'item' ? 0.6 : 0.35)) continue; // kurz liegen lassen, damit man das Auftauchen sieht
@@ -283,10 +283,10 @@
 
     _renderMaterial(ctx, p, bob) {
       const m = G.craftingData.materials[p.material];
-      const color = m.tier === 'mimo' ? G.itemVisuals.HUES[G.itemVisuals.hue(p.age, 0)] : G.itemData.rarities[m.tier].color;
+      const color = m.tier === 'mimo' ? G.itemVisuals.mimoTone(p.age, 0) : G.itemData.rarities[m.tier].color;
       ctx.beginPath();
       ctx.arc(p.x, p.y + bob, m.tier === 'normal' ? 9 : 12, 0, TAU);
-      ctx.fillStyle = G.enemyVisuals.hexAlpha(m.tier === 'mimo' ? '#ff7ad9' : color, m.tier === 'normal' ? 0.18 : 0.32);
+      ctx.fillStyle = G.enemyVisuals.hexAlpha(m.tier === 'mimo' ? G.itemData.dropLook.mimoMaterial : color, m.tier === 'normal' ? 0.18 : 0.32);
       ctx.fill();
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = color;

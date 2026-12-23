@@ -139,7 +139,12 @@ Plan: `docs/patch-0.7-plan.md` (kleine Etappen, je einzeln spielbar und mit Bild
 Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z laufen daneben (`CLAUDE.md`, `docs/technik.md` Abschnitt 10).
 - **Etappe 0** (23.12.2026): 0.7 angelegt, Weg für Desktop-Hotfixes (`publish.ps1`, Formatregel), Plan geschrieben
 - **F1 Magier** (23.12.2026): eingebaut (Spiel, Titel, Klassenwahl, Inventar), Runde 2 mit ruhigeren MIMO-Effekten, Gold nur Legendär,
-  Angriffsbewegung – wartet auf Abnahme, danach F2
+  Angriffsbewegung – ✔ abgenommen (23.12.2026)
+- **F2 Magier-Effekte und Drops** (23.12.2026): eingebaut – Magier-Feuer gold-weiß, Eisnova-Splitterkranz, dunkle Konturen, eigene
+  Zauber aller Klassen unter den Gegnerwarnungen, Beute neu (Normal ohne Säule, Legendär Strahlenkranz, MIMO türkis-weiß mit Doppelring
+  und Splittern) – wartet auf Abnahme. **MIMO türkis-weiß** (Beschluss 23.12.2026): in F2 nur die Beute am Boden, Symbole/Inventar/Kisten/
+  Texte in M2. Offen: Regler „Deckkraft eigener Effekte“ (Nutzer entscheidet nach den Bildern), Namen dicht liegender Beute überlappen
+  (schon vorher), Leistungstest `worlds` reißt 12 ms auch ohne F2 – Ursache vor dem 0.7-Release klären
 - **Figuren** (Visual-Overhaul Teil 1, aus 0.6 verschoben 10.12.2026): eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers
   (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
 - **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)

@@ -584,6 +584,9 @@
     combat.renderTargets(ctx);
     player.renderGround(ctx, alpha); // Lichtschein/Zeichenkreis der Geistfüchsin unter Gegnern und Vorwarnungen
     summons.renderGround(ctx, alpha); // Schattendiener unter Gegnern und Vorwarnungen
+    // Eigene Zauber (Stärkungs-Auren, Strahl, Ringe, Blitze, Geschosse, Explosionen) unter allen Gegnerwarnungen (0.7 F2, AD 13)
+    abilities.renderTop(ctx);
+    combat.renderShots(ctx, alpha);
     enemySystem.renderZones(ctx); // Bodenzonen N1 (0.6 T3): Flächen unter allen Warnungen
     hazards.renderGround(ctx);
     enemySystem.render(ctx, alpha, camera.renderX, camera.renderY, viewWidth, viewHeight);
@@ -596,9 +599,8 @@
       const look = towerLook(); // Turm-Abzeichen und Namensrahmen aus Quillons Kammer (T6 Teil 2)
       G.renderPlayerName(ctx, player.prevX + (player.x - player.prevX) * alpha, player.prevY + (player.y - player.prevY) * alpha - player.renderLift, player.radius, playerLabel(badge, look.badge), title, look.frame);
     }
-    abilities.renderTop(ctx);
     particles.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
-    combat.renderEffects(ctx, alpha);
+    combat.renderNumbers(ctx);
     hazards.renderTop(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     levelUpFx.renderWorld(ctx, player.x, player.y);
     ctx.restore();

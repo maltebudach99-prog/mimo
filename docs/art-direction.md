@@ -157,7 +157,7 @@ die Silhouette (weiße Figur mit Schweifen ↔ petrolfarbene Robe) und die Form 
 Nekromanten-Leuchten `#6fd3ff` ist nur in Augen/Klinge, nie als Fläche. Rote/bernsteinfarbene Klassenakzente (Krieger,
 Bestienzähmer, Kragen der Geistfüchsin) bleiben kleine Stoff-/Fellflächen auf der Figur und werden **nie** zu Effekten.
 
-### 11.4 Seltenheiten (aus `js/data/items.js`, unverändert)
+### 11.4 Seltenheiten (aus `js/data/items.js`; MIMO wird türkis-weiß, Beschluss 23.12.2026 unten)
 | Seltenheit | Wert | Farbton | Kollision mit Gefahr? |
 |---|---|---|---|
 | Normal | `#c9d1d9` | neutral | nein |
@@ -173,6 +173,17 @@ Ort: Beute liegt klein mit Symbol/Leuchten am Boden, Warnungen sind große flach
 Legendär = edleres Material mit Goldlinien, **ohne** Puls. **MIMO = sanft pulsierender Rand in der Klassenfarbe, höchstens 1 Hz, nie rot
 oder orange** (auch beim Bestienzähmer und der Geistfüchsin; Farbton 0–35° bleibt ausgespart). Der MIMO-Seltenheitsring der Ausrüstung
 spart 0–35° ebenfalls aus (Roadmap 0.7).
+
+**MIMO-Gegenstände türkis-weiß (Beschluss 23.12.2026, alle Klassen):** MIMO-Gegenstände sind überall türkis-weiß statt rosa –
+Waffen und Teile an der Figur, Symbole, Beute am Boden, Inventar, Kisten und Texte. Der Leuchtrand um die Figur bleibt in der
+**Klassenfarbe** (siehe oben). **Gold gehört nur zu Legendär, Violett nur zu Episch.** Umstellung in zwei Schritten, damit es nie halb
+rosa, halb türkis ist: ✔ 0.7 F2 nur die Beute am Boden (Säule, Ringe, Splitter, Funken, Symbolrahmen am Boden: `G.itemData.dropLook`,
+Rahmen `mimoDrop` in `js/data/icons.js`); alles andere (Symbole, Inventar, Kisten, Texte, `--r-mimo` in `css/style.css`,
+`rarities.mimo.color`) zusammen mit den Menüs in **M2**. `rarities.mimo.color` ist dabei **kein** zentraler Schalter: das Spiel liest es
+nur an zwei Stellen (Titelbild-Ausrüstung, Bodenbeute-Fallback); UI-Farben stehen in `css/style.css`, Rahmen in `js/data/icons.js`.
+Nicht jedes Rosa ist MIMO: Farben der MIMO-Dimension, Gegner und Kampftexte einzeln prüfen, nie blind ersetzen.
+**Abgrenzung** der türkis-weißen Beute zu Eis, Schilden und türkisen Magier-Zaubern über Form und Leuchten: senkrechte Lichtsäule,
+Doppelring mit dunkler Unterlage, vier kreisende Kristallsplitter mit dunkler Kontur, Name darüber, liegt still am Boden.
 
 ### 11.5 UI (aus `css/style.css`)
 | Rolle | Wert |
@@ -242,8 +253,13 @@ Kontaktbogen: `Ausgaben/0.5-a-stilprobe-figur3.png`. Runde 1 (Maske/Helm) und Ru
   abgedunkelt wird nur der Boden.
 - **Überlappende Warnungen:** Liegen 3 oder mehr Flächen übereinander, wird die Füllung je Fläche auf 25 % gedeckelt, Rand und
   Innenrand bleiben. Höchstens 36 Warnkreise gleichzeitig (besteht seit 0.4, `ENEMY_STRIKE_CAP`, Grund: Lesbarkeit und Leistung).
-- **Ausnahme bis 0.6:** Magier-Feuer (Abschnitt 18) ist ein bekannter Verstoß gegen die Rot/Orange-Regel; neue Inhalte dürfen
-  es nicht als Vorbild nehmen. (Der Explosionsrand `#ffc83c` ist seit 0.5 Etappe B Warnorange.)
+- ✔ **Seit 0.7 F2 behoben:** Magier-Feuer (Abschnitt 18) ist gold-weiß mit Türkis-Funken (nur Optik über
+  `G.effectData.classElementLooks`, Spiel-Element bleibt `fire`). Begleiter-Drache bleibt bis F8 orange. (Der Explosionsrand `#ffc83c`
+  ist seit 0.5 Etappe B Warnorange.)
+- ✔ **Zeichenreihenfolge seit 0.7 F2:** Alle eigenen Zauber, Geschosse und Explosionen (alle Klassen) liegen unter Gegnern und
+  Gegnerwarnungen (`main.js`: `abilities.renderTop` + `combat.renderShots` vor `enemySystem.renderZones`); nur Partikel und Schadenszahlen
+  (`combat.renderNumbers`) liegen oben. Eigene Einschlag-Vorschau: fast ohne Füllung, dünner Rand, Ring läuft von außen auf den Rand
+  zu – Gegnerwarnungen füllen sich von innen.
 - Lava = Gelände, gilt nicht als Deko, Y ≤ 47 %.
 - Warnkreis über Lava/Graben: dunkle Unterlage `#2a0806` (35 %) und Außenkontur 6 px (75 %) – Werte in `js/data/artStyle.js` `warn.overTrench`.
 - **Hindernisse sind heller als der Boden und haben immer eine Kontur.** Ein Hindernis (alles, wogegen man stößt) hat eine Oberseite
@@ -337,6 +353,8 @@ kostet Füllfläche: auf 1280 × 720 hochgerechnet ca. +2 ms → in Etappe C im 
 Heute: `effects.js` fire `#ff7a1a`, Leuchten `#ffb020` (= Legendär), Feuerball `#ff7a1a`/Kern `#fff3a0`/Spur `rgba(255,90,20,0.4)`
 (`projectile.js`) – liegt mitten in der Gefahrfarbe. **Vorschlag 0.6:** gold-weiße Flammen (Kern `#fffbe8`, Flamme `#ffe58a`,
 Rand `#f2c14e`, Spur mit Türkis-Funken `#7ff5e4` als Magier-Identität), Rauch weiterhin grau. **In 0.5 nichts ändern.**
+✔ **Umgesetzt in 0.7 F2** (Werte in `js/data/effects.js`: Element `mageFire`, `mageFx`, Partikel `mageEmber`): Feuerball, Explosion,
+Meteor, Feuerregen, Feuer-Talente und Brennen auf Gegnern gold-weiß; dunkler Rand um Feuerball und Brocken.
 
 ## 19. Item-Symbole (Vorbereitung Etappe A2) – Regeln, noch keine Symbole
 - **Eigene, per Code gezeichnete Symbole** statt System-Emojis (Emojis sehen je Gerät anders aus und passen nicht zum Stil).

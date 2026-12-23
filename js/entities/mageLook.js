@@ -403,6 +403,12 @@
       ctx.clip();
       ctx.fillStyle = h.tint(C.hatDark);
       ctx.fillRect(-r, 0.05 * r, 2 * r, r);
+      if (G.effectData) { // heller Innenrand (0.7 F2): Kapuze hebt sich in der Draufsicht vom dunklen Boden ab
+        hoodPath(ctx, r);
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = mix(h.tint(C.brim), G.effectData.mageFx.rimLight, G.effectData.mageFx.rimMix);
+        ctx.stroke();
+      }
       ctx.restore();
       hoodPath(ctx, r);
       ctx.lineWidth = 1.6;
@@ -438,6 +444,15 @@
     ctx.lineWidth = helm ? 2.6 : h.leg ? 1.7 : 1.2;
     ctx.strokeStyle = helm ? metal : trim;
     ctx.stroke();
+    // heller Rand (0.7 F2): Lichtkante außen an der Krempe bzw. Glanz auf dem Helmrand
+    const fx = G.effectData && G.effectData.mageFx;
+    if (fx) {
+      ctx.beginPath();
+      ctx.arc(0.04 * r, 0, 0.64 * r - (helm ? 2.4 : 0.9), 0, TAU);
+      ctx.lineWidth = helm ? 0.9 : 0.8;
+      ctx.strokeStyle = helm ? (hex(metal) ? mix(metal, fx.rimLight, fx.rimMix + 0.1) : fx.helmRim) : mix(h.tint(C.brim), fx.rimLight, fx.rimMix);
+      ctx.stroke();
+    }
     if (helm) {
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       for (let k = 0; k < 6; k++) {
@@ -531,7 +546,9 @@
   }
 
   // Stab/Zauberstab mit rechter Hand (live: Stoß beim Zaubern). Kristallkugel und Zauberbuch zeichnet equipmentLook (opts.front).
-  function drawStaffTop(ctx, g, r, cast, t, C) {
+  // flash (0.7 F2): Stärke des Aufleuchtens 0.25 … 1 – bei hohem Angriffstempo schwächer, damit es nicht dauernd leuchtet
+  function drawStaffTop(ctx, g, r, cast, t, C, flash) {
+    const fl = flash === undefined ? 1 : flash;
     const st = g.staff;
     const wand = st.base === 'wand';
     // Angriff (cast 0 = Schaden ausgelöst … 1, Zeitpunkt unverändert): im selben Bild gerade nach vorn gestoßen, Kristall
@@ -587,28 +604,28 @@
     const gem = st.p ? st.gem : C.crystal;
     const a0 = ctx.globalAlpha; // Deckkraft des Aufrufers (z. B. unsichtbar/tot) bleibt erhalten
     if (st.mimo || glowA > 0) {
-      ctx.globalAlpha = a0 * (st.mimo ? 0.25 + 0.25 * pulse(t) + 0.4 * glowA : 0.2 + 0.4 * glowA);
+      ctx.globalAlpha = a0 * (st.mimo ? 0.25 + 0.25 * pulse(t) + 0.25 * glowA * fl : 0.12 + 0.25 * glowA * fl);
       ctx.fillStyle = st.mimo ? C.glow : gem;
       ctx.beginPath();
-      ctx.arc(kx, ky, 0.3 * r + 0.5 * r * glowA, 0, TAU);
+      ctx.arc(kx, ky, 0.3 * r + 0.25 * r * glowA * fl, 0, TAU);
       ctx.fill();
       ctx.globalAlpha = a0;
     }
     crystal(ctx, kx, ky, (wand ? 0.22 : 0.3) * r, (wand ? 0.13 : 0.17) * r, dir, 1.4, gem, C);
     if (cast >= 0 && cast < 0.3) { // Aufleuchten: weißer Kern im Kristall direkt beim Stoß
-      ctx.globalAlpha = a0 * (1 - cast / 0.3);
+      ctx.globalAlpha = a0 * 0.7 * fl * (1 - cast / 0.3);
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(kx, ky, 0.17 * r, 0, TAU);
+      ctx.arc(kx, ky, 0.12 * r, 0, TAU);
       ctx.fill();
       ctx.globalAlpha = a0;
     }
     if (cast >= 0 && cast < 0.5) {
       ctx.beginPath();
-      ctx.arc(kx, ky, 0.4 * r + 1.8 * r * cast, 0, TAU);
-      ctx.lineWidth = 2;
+      ctx.arc(kx, ky, 0.35 * r + 1.0 * r * cast, 0, TAU);
+      ctx.lineWidth = 1.5;
       ctx.strokeStyle = '#ffffff';
-      ctx.globalAlpha = a0 * (1 - cast * 2);
+      ctx.globalAlpha = a0 * 0.5 * fl * (1 - cast * 2);
       ctx.stroke();
       ctx.globalAlpha = a0;
     }
@@ -673,7 +690,10 @@
     if (base === 'orb' || base === 'tome') {
       if (o.front) o.front(ctx);
     } else {
-      const hand = drawStaffTop(ctx, g, r, progress, t, C);
+      const iv = o.interval || 0; // Sekunden zwischen Angriffen; 0 = unbekannt (volle Stärke)
+      const F = G.effectData && G.effectData.mageFx && G.effectData.mageFx.flash;
+      const flash = iv > 0 && F ? Math.max(F.min, Math.min(1, (iv - F.fast) / F.range)) : 1;
+      const hand = drawStaffTop(ctx, g, r, progress, t, C, flash);
       hx = hand[0];
       hy = hand[1];
     }

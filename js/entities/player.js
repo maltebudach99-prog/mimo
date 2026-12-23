@@ -28,6 +28,7 @@
       this.attackAngle = 0;     // Richtung des letzten Angriffs (für die Animation)
       this.attackCooldown = 0;  // Sekunden bis zum nächsten möglichen Angriff
       this.attackAnim = 0;      // verbleibende Animationszeit des letzten Angriffs
+      this.attackInterval = 0;  // Abstand der letzten Angriffe in Sekunden (nur Optik)
       this.noManaTimer = 0;
 
       // Kampfzustand
@@ -210,6 +211,8 @@
 
     // Aussehen neu bauen, wenn sich Ausrüstung/Transmog/Klasse geändert hat (sonst nichts tun)
     refreshLook() {
+      // Element-Optik der Klasse (0.7 F2, nur Aussehen): Magier-Feuer gold-weiß
+      if (G.drawKit && G.drawKit.setLookClass) G.drawKit.setLookClass(this.classId);
       const inv = this.equipment;
       if (!inv || !G.equipmentLook || !this.classId) {
         this.look = null;
@@ -618,7 +621,8 @@
         const manaCost = attack.manaCost * this.getManaCostMultiplier();
         if (this.mana >= manaCost) {
           this.mana -= manaCost;
-          this.attackCooldown += attack.cooldown / this.getAttackSpeedMultiplier();
+          this.attackInterval = attack.cooldown / this.getAttackSpeedMultiplier();
+          this.attackCooldown += this.attackInterval;
           this.attackAngle = this.aimAngle;
           this.attackAnim = attack.animTime;
           combat.performAttack(this);
@@ -754,12 +758,13 @@
       this.refreshLook();
       if (this.look && G.equipmentLook) {
         // Ebenen: Auren → Füße → Waffe → Körper (Cache) → Schild/Bogen → Schimmer
-        G.equipmentLook.draw(ctx, this.look, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress(), {
-          time: this.lookTime,
-          walk: this.walkPhase,
-          res: this.renderScale,
-          figure: this.foxLook, // lebende Figur (Geistfüchsin)
-        });
+        const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0 }); // wiederverwendet, keine Allokation je Bild
+        o.time = this.lookTime;
+        o.walk = this.walkPhase;
+        o.res = this.renderScale;
+        o.figure = this.foxLook; // lebende Figur (Geistfüchsin)
+        o.interval = this.attackInterval || 0; // Sekunden zwischen Angriffen (0.7 F2: Aufleuchten bei hohem Tempo schwächer)
+        G.equipmentLook.draw(ctx, this.look, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress(), o);
       } else {
         if (G.equipmentLook) G.equipmentLook.drawPlainFeet(ctx, this.classDef, x, y, this.radius, this.aimAngle, this.walkPhase);
         G.classVisuals.draw(ctx, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress(), this.foxLook);

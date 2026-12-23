@@ -638,8 +638,23 @@
     ctx.globalAlpha = a0;
   }
 
+  // Element-Optik je Klasse (0.7 F2): Das Spiel-Element bleibt (z. B. 'fire' für Talente,
+  // Brennen, Schadensfaktoren) – nur das Aussehen wird für die Klasse der Spielfigur getauscht
+  // (Magier-Feuer gold-weiß statt orange, AD 18). Gegner nutzen das nie.
+  const lookState = { cls: null };
+  function setLookClass(cls) { lookState.cls = cls || null; }
+  function elementLookId(id) {
+    const map = G.effectData && G.effectData.classElementLooks && G.effectData.classElementLooks[lookState.cls];
+    return (map && map[id]) || id;
+  }
+  function elementLook(id) {
+    const els = G.effectData && G.effectData.elements;
+    if (!els) return null;
+    return els[elementLookId(id)] || els[id] || null;
+  }
+
   G.drawKit = Object.freeze({
-    wall, wallShadow, lightShaft,
+    wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook,
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
     SPRITE_SCALE, // Auflösung aller vorgezeichneten Bilder (auch Gegnerformen, enemyVisuals)

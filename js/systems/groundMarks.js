@@ -50,7 +50,7 @@
 
     // Spur eines Elements (effectData.elements[id].mark) an einer Explosion; Elemente ohne `mark` hinterlassen nichts
     addElement(element, x, y, radius) {
-      const el = element && G.effectData.elements[element];
+      const el = element && G.drawKit.elementLook(element); // Optik je Klasse (0.7 F2)
       if (!el || !el.mark) return;
       this.add(el.mark, x, y, 0, Math.max(6, radius * 0.45), el.color);
     }

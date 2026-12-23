@@ -185,12 +185,35 @@
     return obj;
   }
 
+  // Aussehen der Beute am Boden (0.7 F2, js/entities/itemVisuals.js). Normal ohne Lichtsäule.
+  // MIMO am Boden türkis-weiß (Beschluss 23.12.2026; Symbole, Inventar, Kisten und Texte folgen in M2).
+  // Abgrenzung zu Eis, Schilden und Magier-Zaubern über die Form: Säule + Doppelring + kreisende Splitter mit dunkler Kontur.
+  // Legendär: Säule + Strahlenkranz. Gold nur Legendär, Violett nur Episch, nie Rot/Orange.
+  const dropLook = {
+    pillars: {
+      epic: { w: 12, h: 90, color: '#b072ff', core: 0.22, alpha: 0.32 },
+      legendary: { w: 28, h: 150, color: '#ffb020', core: 0.32, alpha: 0.42 },
+      mimo: { w: 30, h: 170, color: '#5fe3d6', core: 0.5, alpha: 0.42 },
+    },
+    pillarCore: '#ffffff', // heller Kern in der Säulenmitte
+    mimoMaterial: '#5fe3d6', // Füllung der MIMO-Materialien am Boden
+    legendary: { rays: '#ffd23f', rayEdge: 'rgba(40, 24, 0, 0.7)', name: '#ffb020' },
+    mimo: {
+      tones: ['#7ff5e4', '#bffbf2', '#ffffff', '#dffffb', '#9ff0ff', '#e8fffc'], // ruhiger Wechsel Türkis ↔ Weiß
+      splinterEdge: 'rgba(3, 30, 34, 0.85)',
+      ringEdge: 'rgba(3, 30, 34, 0.55)', // dunkle Unterlage der Ringe (heller Boden)
+      name: '#bffbf2',
+      frame: 'mimoDrop', // Rahmen des Symbols am Boden (G.iconData.frames)
+    },
+    nameEdge: 'rgba(0, 0, 0, 0.8)',
+  };
+
   for (const id of Object.keys(bases)) bases[id].id = id;
   for (const id of Object.keys(uniques)) uniques[id].id = id;
 
   G.itemData = deepFreeze({
     rarities, rarityOrder, stats, statOrder, slots, slotOrder, typeNames, typeOrder,
-    bases, nameParts, passives, uniques, drops,
+    bases, nameParts, passives, uniques, drops, dropLook,
     capacity: 300,
     levelScaling: 0.045, // +4,5 % Werte pro Gegenstandsstufe (Patch 0.1: vorher 6 %)
     sellLevelScaling: 0.1,
