@@ -69,6 +69,12 @@
       return k >= 1 ? R : Math.max(G.groundZoneData.sight.min, R * k);
     }
 
+    // Abdunklung mit Boss-Zuschlag (Umbrakhal löscht Laternen: enemySystem.bossDark, höchstens defs.umbrakhal.dark.max)
+    darkNow() {
+      const add = this.enemies ? this.enemies.bossDark || 0 : 0;
+      return add > 0 ? Math.max(this.dark, Math.min(G.bossData.defs.umbrakhal.dark.max, this.dark + add)) : this.dark;
+    }
+
     // Gilt die Abdunklung gerade? (Tests, Leistungsmessung)
     darkActive() {
       return this.dark > 0 && this.darkOn;
@@ -81,7 +87,7 @@
       const px = p.prevX + (p.x - p.prevX) * alpha;
       const py = p.prevY + (p.y - p.prevY) * alpha;
       const darkWorld = this.dark > 0;
-      if (darkWorld && this.darkOn) kit.darkness(ctx, vx, vy, vw, vh, px, py, this.lightRadius(), this.dark, feel.darkColor);
+      if (darkWorld && this.darkOn) kit.darkness(ctx, vx, vy, vw, vh, px, py, this.lightRadius(), this.darkNow(), feel.darkColor);
       const spells = darkWorld || (p.classDef.spellLights && this.groundBright < feel.lightGround);
       if (!darkWorld && !spells) return;
       let left = this.budget;

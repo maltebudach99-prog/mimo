@@ -16,6 +16,7 @@
 //   alternate (0.6 T4 A2, Torgrund/Voltharr) zwei Schläge im Wechsel, schwer, nie sofort tödlich: layout 'bands' (count senkrechte Bänder je
 //           width px um die Mitte) | 'wedges' (count Keile um die Mitte, sicher bis center px); first = welche Gruppe zuerst schlägt
 //           (odd/even Index); windup = Warnung bis zum ersten Schlag, second = s bis zum zweiten Schlag (andere Gruppe); arena = Reichweite
+//           layout 'checker' (T4 C1, Umbrakhal): cols × rows Felder je cell px, nur EIN Schlag (single, Hälfte zufällig); Sicherheitsflächen wie islands
 // Fairness (prüft tests/enemies.test.html rechnerisch): sichere Zone mit der langsamsten Klasse in windup − 0,25 s erreichbar.
 (function () {
   'use strict';
@@ -45,6 +46,8 @@
     // Voltharr: 12 Keile à 30°, Mitte r 220 sicher; 3,6/1,8 s (6/3 Takte; Steckbrief 2,6 s ist kein Takt-Vielfaches, und ganz außen
     // zwischen den Eckblöcken sind es im Raster bis 288 px Weg gegen 95 px/s)
     thunderWheel: { kind: 'alternate', layout: 'wedges', count: 12, center: 220, first: 'even', windup: 3.6, second: 1.8, damage: 1.6, arena: 1500 },
+    // Umbrakhal (Neumond): Felder 600 × 600 um ein halbes Feld versetzt (am Rand halbe Felder, sonst wären es aus den Ecken 584 px), die Hälfte schlägt zu; Weg bis 316 px + Umweg um Hindernisse gegen 95 px/s (Steckbrief 3,0 s reichte nicht)
+    newMoon: { kind: 'alternate', layout: 'checker', cols: 5, rows: 4, cell: 600, single: true, first: 'odd', windup: 4.2, second: 0, damage: 1.5, arena: 1500 },
     // Phase 3: zweite Welle schneller (2 Takte)
     thunderWheelFast: { kind: 'alternate', layout: 'wedges', count: 12, center: 220, first: 'even', windup: 3.6, second: 1.2, damage: 1.6, arena: 1500 },
   };

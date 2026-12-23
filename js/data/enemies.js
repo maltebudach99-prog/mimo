@@ -624,6 +624,14 @@
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
       visual: { shape: 'moldSprout', body: '#4a5a24', cap: '#6a7a2a', dots: '#d8d890', dark: '#1a200c', rim: '#c8d8b8', clock: '#e8e8b0', ripe: '#f4f4c0' },
     },
+    // Scheinbild (Umbrakhal, T4 C1, Baustein N10): 1 Treffer löst es auf, vergeht im Licht; Bewegung und Kegel: bossUmbrakhal.js
+    umbraEcho: {
+      get name() { return G.t('enemy.umbraEcho'); }, category: 'normal', prop: true, echo: true,
+      hp: 1, damage: 24, speed: 1, radius: 30, behavior: 'static', lifetime: 14,
+      attack: null, spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'umbraEcho', body: '#2c2a52', rim: '#8fa0c8', eyes: '#9aa4d8', dark: '#0c0a1a' },
+    },
     // Keimling (Diener von Ylvara, Samenmörser): hüpft heran, verwelkt nach lifetime s, höchstens 4 je Ylvara
     thornSprout: {
       get name() { return G.t('enemy.thornSprout'); }, category: 'fast', tower: 'B3', role: 'swarm',
@@ -1342,6 +1350,18 @@
     bossReward: { trophy: false, coinShower: 18 },
     visual: { shape: 'morbarg', boss: true, body: '#3d5a1e', cap: '#3d5a1e', capDark: '#2a3e14', dots: '#d8d890', eyes: '#e8e8b0', rim: '#c8d8b8', dark: '#121a08',
       stem: '#b8b48a', claw: '#5a5030', finger: '#a8a070', gill: '#e8e0a8', gillGlow: '#fff6c8', crack: '#1a2a0c', sprout: '#7a8a3a', particle: '#c8d8b8' },
+  };
+  // Umbrakhal, der Nachthetzer (0.6 T4 C1): eigener Turm-Boss Ebene 50 (Bereich Nacht, Arena thronsaal) – Echo-Jagd, Skript bossUmbrakhal.js.
+  // Farben: Steckbrief B5 (Körper #1a1630, Stacheln/Kontur mondblau #8fa0c8, Augen #c9d1ff – nie rot).
+  enemies.umbrakhal = {
+    get name() { return G.t('enemy.umbrakhal'); }, category: 'boss',
+    hp: 3200, damage: 28, speed: 125, radius: 56, behavior: 'scripted', boss: 'umbrakhal',
+    phases: [{ threshold: 0.65 }, { threshold: 0.3 }],
+    spawn: null,
+    rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
+    bossReward: { trophy: false, coinShower: 18 },
+    visual: { shape: 'umbrakhal', boss: true, body: '#262048', plate: '#3a3468', spike: '#8fa0c8', spikeCore: '#dfe6ff', eyes: '#c9d1ff', eyeCore: '#ffffff', rim: '#a9b8e0', dark: '#0a0816',
+      claw: '#c0cae8', smoke: '#5a639c', smokeCore: '#8089c4', particle: '#8fa0c8' },
   };
   // Mini-Bosse des Turms (0.6 T4 A3): Ebenen 5/15/25/35 je Bereich (tower.js zone.mini, fester Raum), gesteuert von bossKit.js mit den
   // Daten in bosses.js (Phasen 100/50, kürzerer Auftritt). Eigenname + Lebensbalken (intro), keine Trophäe, keine Boss-Signatur.

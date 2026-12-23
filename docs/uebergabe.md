@@ -1,8 +1,17 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil B2b Morbarg fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T4 Teil C1 Umbrakhal fertig, Nachtarbeit; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T4 Teil C1 – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil C1: Umbrakhal, der Nachthetzer“)
+- **Umbrakhal** (Ebene 50, thronsaal): Skript `js/systems/bossUmbrakhal.js`, Werte `umb.*` + `defs.umbrakhal` (echo, light, dark), Diener `umbraEcho`.
+  Neu gemeinsam: Muster-Layout `checker` + `single` (worldHazards, mapPatterns.newMoon), Skript-Haken `patternSafe` (Inseln ergänzen),
+  `enemySystem.bossDark` → `groundLight.darkNow()` (Abdunklung höchstens 0,75).
+- Bot C 18/18, Median 83 s, Boss-Schaden 12/18, unachtsam 3/6 tot (`out-uan`, `out-uau`).
+- **Merken:** Steckbriefe B5, B8–B10 rechnen Fluchtwege mit 190 px/s, der Test mit 95 px/s → Warnzeiten beim Bauen neu rechnen; Muster auch aus den Raumecken prüfen.
+- Tests: `tower.test.html?teil=2/4` verteilt die Seite auf Prozesse (alles bis „Boss-Bausteine“ bleibt in Teil 1).
+- Offen: Leistungsmessung Thronsaal, Spieltest. **Nächster Schritt:** C2 Solvarael, C3 Eliten/Mini-Bosse B5/B8 (Entwurf am Ende von turm-bosse-ideen.md).
 
 ## 0.6 Etappe T4 Teil B2b – 23.12.2026 nachts (Commit „0.6 Etappe T4 Teil B2b: Morbarg, der Schimmelfürst“)
 - **Morbarg** (Ebene 70, seuchenbecken): Skript `js/systems/bossMorbarg.js`, Werte `mor.*` + `defs.morbarg.garden` in bosses.js, Diener `moldSprout`

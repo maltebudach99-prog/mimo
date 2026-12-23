@@ -74,6 +74,7 @@
       // 0.6 T3 Teil 2: Sichtkreis (Flüsterschatten; groundLight liest sightScale), Portale N7, Erreichbarkeit der Eiswand
       this.sightScale = 1;
       this.sightOn = false;
+      this.bossDark = 0; // Zuschlag auf die Abdunklung (Umbrakhal löscht Laternen, T4 C1; groundLight.darkNow)
       this.portals = new G.Pool(() => ({ x: 0, y: 0, time: 0, warn: 1, owner: 0, minion: '', count: 0, max: 0, carry: 0, scaling: null, src: null }), 2, 4);
       this.reachFills = 0;    // Zähler (Test/Mess-Bot): volle Füllungen der Wegekarte (Wege-Sicherung, T3 Teil 3)
       this.relocCut = 0;      // Zähler: versetzt, weil außerhalb der erreichbaren Fläche
@@ -756,6 +757,7 @@
       this.portals.releaseAll();
       this.sightScale = 1;
       this.sightOn = false;
+      this.bossDark = 0;
     }
 
     // Explosion eines Entfesselten jetzt nicht möglich? Sie zählt zur Obergrenze von 36 Warnkreisen (worldHazards.busy)

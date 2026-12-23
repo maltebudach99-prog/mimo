@@ -627,3 +627,18 @@ Regeln E1–E5 wie oben; nur vorhandene Manöver-Arten (ground, salvo row/minion
   Kelvris/Pathfinder, Kelvren/Valdemar, Gremile/Kings of Hell). Reserve frei: Marvash, Thalwen, Quellmar.
 - **Fragen an den Nutzer:** 1. Namen und Tiere so? 2. Muschelschluss (neuer Zustand) ja/nein? 3. Kaldrum an der Säule Zapfen (empfohlen) statt Betäubung?
   4. Giftlache des Mahlsteinträgers bis 8 s liegen lassen oder nur Einschlag? 5. Gresmol zerbricht Fässer (Raum-Interaktion) ja/nein?
+
+## T4 C3 – Vorschläge Eliten und Mini-Bosse B5/B8 (boss-designer, 23.12.2026; Bau in T4 C3 nach Nachtauftrag Abschnitt 3, Bestätigung des Nutzers offen)
+Regeln E1–E5 wie oben, nur vorhandene Manöver-Arten, keine Boss-Signatur. Fluchtweg: Bedarf / möglich gegen 95 px/s abzüglich 0,25 s.
+- **B5 Elite „Sargschlepper“** (r 24, 90): gebeugt, langer Sargdeckel; Körper `#b8a8d0`, Deckel `#6a4a7a`, Kontur `#f0e8ff`. Grabstaub (self r 90, 1,5 s;
+  106/119) · Knochenreihe (row 3× r 40, Abstand 80, 1,5 s) · Sargstoß (charge heavy, 1,4 s, 480 px/s, 0,5 s → erschöpft).
+- **B5 Mini Nyxara, die Grabmotte** (r 36, `thronvorsaal`, `nyx.`): Körper `#7a55b8`, Flügel `#b89ae0`, Kontur `#e8e0ff`. P1 Sturzflug (charge 90 px, 1,4 s; an der
+  Säule 3 Staubzonen r 55, Ring 95), Flügelhieb (sweep half 80, r 100, 1,5 s), Staubfall (3× r 55); P2 Schuppenfächer (7 Linien, 120°), Flattersprung
+  (r 80, follow 0,5, freeze 1,3 – 96/99 knapp, Rastertest), Staubwolke (r 70, wandert, nur langsam). Kette P2 Staubfall → Flügelhieb.
+- **B8 Elite „Glockenträger“** (r 24, 90): Glocke auf dem Rücken; Körper `#4a2a55`, Glocke `#d8d0c0`, Kontur `#12142a`. Glockenschlag (self r 90, 1,5 s, Stoß 150) ·
+  Scherbenwurf (2× r 55, 1,5 s) · Glockenramme (wie Sargstoß).
+- **B8 Mini Aurivar, der Tempellöwe** (r 38, `rundtempel`, `aur.`): Körper `#2f3358`, Mähne `#e8e4d8`, Akzent `#8a5fb0`, Kontur `#101226`. P1 Ansturm (90 px, 1,4 s; am Altar
+  4 Splitter r 50, Ring 150), Schweifschlag (wie Flügelhieb), Krallenspur (Reihe 5× r 50, 1,5 s); P2 Prankensprung (wie Flattersprung), Doppelpranke
+  (lash 2×, 40°, 380 × 70, 1,4 s), Mähnenbrüllen (stomp r 100, 1,5 s). Ketten: Krallenspur → Schweifschlag; P2 Ansturm → Ansturm.
+- Minis: Phasen 100/50, MINI_INTRO, range [200, 400], pause 1,4 / 1,2, taken 1 / 1,1. Prüfen: ram.tag an rechteckigen Altären, Ring 150 frei.
+- Namen (grobe Websuche, keine Markenprüfung): Nyxara – nur Fan-Figuren (Reserve Morvek); Aurivar – kein Treffer (Reserve Caldrion).

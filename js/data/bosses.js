@@ -331,9 +331,49 @@
     'mor.aurastern': { phase: 3, steps: [{ m: 'mor.aura', gapAfter: 0.6 }, { m: 'mor.sporenstern', gapAfter: 0 }] },
   });
 
+  // ---- Umbrakhal, der Nachthetzer (B5, Ebene 50, thronsaal), Präfix 'umb.' – T4 C1 (23.12.2026) ----
+  // Signatur Echo-Jagd (Skript bossUmbrakhal.js). Warnzeiten gegen 95 px/s gerechnet (Steckbrief rechnete mit 190 px/s).
+  Object.assign(maneuvers, {
+    'umb.kegel': { kind: 'cone', phase: 1, windup: 2.1, half: 30, r: 480, damage: 1.0, recover: 0.9 }, // Schattenkegel; P2: danach schnappt ein Scheinbild nach (defs.umbrakhal.echo.cone)
+    'umb.sprung': { kind: 'leap', phase: 1, windup: 1.85, follow: 0.25, freeze: 1.6, r: 110, damage: 0.8, push: 40, recover: 0.3 },
+    'umb.sprungende': { kind: 'leap', phase: 1, windup: 1.85, follow: 0.25, freeze: 1.6, r: 110, damage: 0.8, push: 40, recover: 0.8, window: { dur: 1.8, mult: 1.3 } },
+    'umb.kreuz': { kind: 'mooncross', phase: 1, windup: 1.6, width: 110, length: 900, light: 3, damage: 0.9, recover: 0.8 }, // Arme bleiben light s als Lichtfeld (schadlos, entlarvt)
+    'umb.schwanz': { kind: 'sweep', phase: 1, windup: 1.6, half: 60, r: 220, damage: 0.8, recover: 0.6 },
+    'umb.spaltung': { kind: 'split', phase: 2, windup: 1.2, recover: 0.4, get call() { return G.t('boss.umbrakhal.split'); } },
+    'umb.tausch': { kind: 'echoswap', phase: 2, windup: 1.2, recover: 0.3 },
+    'umb.loeschen': { kind: 'douse', phase: 3, windup: 1.4, recover: 0.6, window: { dur: 3.0, mult: 1.3 } },
+    'umb.orbs': { kind: 'fan', phase: 3, windup: 1.4, glow: 0.6, lines: 4, spread: 96, width: 34, length: 900, damage: 0.7, recover: 0.8,
+      projectile: { kind: 'orb', speed: 140, radius: 13, color: '#5a5f9a', rim: '#0c0a1a', core: '#c9d1ff' } },
+    'umb.neumond': { kind: 'pattern', phase: 1, pattern: 'newMoon', safeMarks: 'kein-', calm: 0.6, recover: 0.6, get call() { return G.t('boss.umbrakhal.moon'); } },
+  });
+  Object.assign(chains, {
+    'umb.fang': { phase: 1, steps: [{ m: 'umb.kegel', gapAfter: 0.5 }, { m: 'umb.kreuz', gapAfter: 0 }] },
+    'umb.hetze': { phase: 1, steps: [{ m: 'umb.sprung', gapAfter: 0.4 }, { m: 'umb.sprung', gapAfter: 0.4 }, { m: 'umb.sprungende', gapAfter: 0 }] },
+    'umb.spiegelspiel': { phase: 2, steps: [{ m: 'umb.spaltung', gapAfter: 0.8 }, { m: 'umb.tausch', gapAfter: 0.5 }, { m: 'umb.kegel', gapAfter: 0 }] },
+    'umb.finsternis': { phase: 3, steps: [{ m: 'umb.loeschen', gapAfter: 0.6 }, { m: 'umb.orbs', gapAfter: 0.8 }, { m: 'umb.kreuz', gapAfter: 0 }] },
+  });
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Umbrakhal (T4 C1): echo = Scheinbilder (P2), light = was entlarvt, dark = Laternen in P3 (step je gelöschter Laterne, höchstens maxOut)
+    umbrakhal: {
+      enemy: 'umbrakhal', script: 'umbrakhal', spawn: [0, -260], range: [230, 400],
+      echo: { count: 3, orbit: 290, speed: 85, cone: { windup: 1.6, half: 25, r: 320, damage: 0.6 } },
+      light: { lantern: 190, moons: [[-300, -300, 120], [300, -300, 120], [-300, 300, 120], [300, 300, 120]] },
+      dark: { step: 0.06, max: 0.75, touch: 1.0, reach: 74, maxOut: 5, island: 150, window: { dur: 2.0, mult: 1.3 } },
+      phases: [
+        { at: 1, call: null, pause: 1.1, taken: 1, pattern: { id: 'umb.neumond', first: 25, every: 50 },
+          moves: [['umb.kegel', 3], ['umb.kreuz', 2], ['umb.schwanz', 1]],
+          chains: [['umb.fang', 2], ['umb.hetze', 2]] },
+        { at: 0.65, get call() { return G.t('boss.umbrakhal.call2'); }, pause: 1.0, taken: 1, pattern: { id: 'umb.neumond', first: 22, every: 50 },
+          moves: [['umb.kegel', 3], ['umb.kreuz', 2], ['umb.schwanz', 1], ['umb.spaltung', 2], ['umb.tausch', 2]],
+          chains: [['umb.fang', 1], ['umb.hetze', 2], ['umb.spiegelspiel', 3]] },
+        { at: 0.3, get call() { return G.t('boss.umbrakhal.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'umb.neumond', first: 18, every: 50 },
+          moves: [['umb.kegel', 2], ['umb.kreuz', 2], ['umb.schwanz', 1], ['umb.loeschen', 3], ['umb.orbs', 2]],
+          chains: [['umb.fang', 1], ['umb.hetze', 2], ['umb.finsternis', 2]] },
+      ],
+    },
     // Morbarg (T4 B2b): Signatur Pilzgarten (garden), Muster Sporenwelle in P3; Fenster nach Plumps (2 s ×1,3) und Aura-Atem (3 s ×1,5, Lamellen)
     morbarg: {
       enemy: 'morbarg', script: 'morbarg', spawn: [0, -260], range: [240, 420],

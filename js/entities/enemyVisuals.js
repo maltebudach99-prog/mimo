@@ -2011,6 +2011,8 @@
     kelvorn: (ctx, r, t, v) => G.bossVisuals.shapes.kelvorn(ctx, r, t, v), kaldrum: (ctx, r, t, v) => G.bossVisuals.shapes.kaldrum(ctx, r, t, v),
     gresmol: (ctx, r, t, v) => G.bossVisuals.shapes.gresmol(ctx, r, t, v),
     morbarg: (ctx, r, t, v) => G.bossVisuals.shapes.morbarg(ctx, r, t, v), // T4 B2b
+    umbrakhal: (ctx, r, t, v) => G.bossVisuals.shapes.umbrakhal(ctx, r, t, v), // T4 C1
+    umbraEcho: (ctx, r, t, v) => G.bossVisuals.shapes.umbraEcho(ctx, r, t, v),
   };
 
   // ---------- Formen-Bilder (0.5 C Teil 3b, Leistung) ----------

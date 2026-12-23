@@ -272,6 +272,13 @@
     'boss.morbarg.call3': 'Der Schimmel bricht auf!',
     'boss.morbarg.harvest': 'Erntezeit – die Ableger reifen!',
     'boss.morbarg.wave': 'Die Sporenwelle rollt heran!',
+    // Turm 0.6 T4 C1: Umbrakhal (Ebene 50) und seine Scheinbilder
+    'enemy.umbrakhal': 'Umbrakhal, der Nachthetzer',
+    'enemy.umbraEcho': 'Scheinbild',
+    'boss.umbrakhal.call2': 'Umbrakhal spaltet seinen Schatten!',
+    'boss.umbrakhal.call3': 'Das Licht erlischt!',
+    'boss.umbrakhal.split': 'Scheinbilder! Das Licht entlarvt sie.',
+    'boss.umbrakhal.moon': 'Neumond – raus aus den roten Feldern!',
     // Waffen-Basistypen der Geistfüchsin (Klasse foxspirit)
     'item.base.spiritFan': 'Geisterfächer',
     'item.base.bellStaff': 'Glöckchenstab',

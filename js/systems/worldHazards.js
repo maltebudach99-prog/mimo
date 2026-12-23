@@ -123,7 +123,7 @@
       pt.stage = 0;
       pt.safeCount = 0;
       if (data.kind === 'field') this._planSafe(pt);
-      else if (data.kind === 'islands') {
+      else if (data.kind === 'islands' || data.layout === 'checker') {
         const n = safeList ? Math.min(MAX_SAFE, Math.floor(safeList.length / 3)) : 0;
         for (let k = 0; k < n; k++) {
           pt.safe[2 * k] = safeList[3 * k];
@@ -227,7 +227,7 @@
           return true;
         }
         case 'alternate': // zwei Schläge im Wechsel: vor dem ersten Gruppe A, danach Gruppe B, dann nichts mehr
-          return pt.stage < 2 && this.altIn(pt, x, y, r, pt.stage);
+          return pt.stage < (pt.data.single ? 1 : 2) && this.altIn(pt, x, y, r, pt.stage);
         default:
           return false;
       }
@@ -238,6 +238,15 @@
       const d = pt.data;
       const want = (g === 0) === (d.first === 'odd') ? 1 : 0; // Paritaet der Gruppe
       const dx = x - pt.x, dy = y - pt.y;
+      if (d.layout === 'checker') { // Schachbrett (T4 C1): ein Schlag, Inseln (safe) ausgenommen
+        if (g > 0) return false;
+        for (let i = 0; i < pt.safeCount; i++) { const sr = pt.safeR[i] - r, sx = x - pt.safe[2 * i], sy = y - pt.safe[2 * i + 1]; if (sx * sx + sy * sy <= sr * sr) return false; }
+        const odd = pt.offset < 0.5 ? 1 : 0, hx = (d.cols * d.cell) / 2, hy = (d.rows * d.cell) / 2;
+        const c1 = Math.max(0, Math.min(d.cols - 1, Math.floor((dx - r + hx) / d.cell))), c2 = Math.max(0, Math.min(d.cols - 1, Math.floor((dx + r + hx) / d.cell)));
+        const r1 = Math.max(0, Math.min(d.rows - 1, Math.floor((dy - r + hy) / d.cell))), r2 = Math.max(0, Math.min(d.rows - 1, Math.floor((dy + r + hy) / d.cell)));
+        for (let i = c1; i <= c2; i++) for (let j = r1; j <= r2; j++) if ((i + j) % 2 === odd) return true;
+        return false;
+      }
       if (d.layout === 'bands') {
         const half = (d.count * d.width) / 2;
         const k1 = Math.max(0, Math.min(d.count - 1, Math.floor((dx - r + half) / d.width)));
@@ -303,7 +312,7 @@
         }
         if (d.kind === 'alternate') { // erster Schlag nach windup (Gruppe A), zweiter second s später (Gruppe B)
           if (pt.stage === 0 && pt.time >= d.windup) { this._hitPattern(pt); this._patternBolts(pt); pt.stage = 1; }
-          else if (pt.stage === 1 && pt.time >= d.windup + d.second) { this._hitPattern(pt); this._patternBolts(pt); pt.stage = 2; }
+          else if (pt.stage === 1 && !d.single && pt.time >= d.windup + d.second) { this._hitPattern(pt); this._patternBolts(pt); pt.stage = 2; }
           continue;
         }
         if (d.kind === 'wall' || d.kind === 'islands') {
@@ -989,6 +998,11 @@
     _altPath(ctx, pt, d, g, grow) {
       const want = (g === 0) === (d.first === 'odd') ? 1 : 0;
       ctx.beginPath();
+      if (d.layout === 'checker') {
+        const odd = pt.offset < 0.5 ? 1 : 0, s = Math.max(1, d.cell - 2 * grow);
+        for (let i = 0; i < d.cols; i++) for (let j = 0; j < d.rows; j++) if ((i + j) % 2 === odd) ctx.rect(pt.x + (i - d.cols / 2) * d.cell + grow, pt.y + (j - d.rows / 2) * d.cell + grow, s, s);
+        return;
+      }
       if (d.layout === 'bands') {
         const half = (d.count * d.width) / 2, H = d.arena;
         for (let k = want; k < d.count; k += 2) {
@@ -1026,7 +1040,7 @@
         this._altHatch = ctx.createPattern(c, 'repeat');
       }
       const t1 = d.windup, t2 = d.windup + d.second;
-      for (let g = 0; g < 2; g++) {
+      for (let g = 0; g < (d.single ? 1 : 2); g++) {
         const start = g === 0 ? 0 : t1, hitAt = g === 0 ? t1 : t2;
         if (pt.time >= hitAt) { // Nachglühen nach dem Schlag
           const k = 1 - (pt.time - hitAt) / PATTERN_LINGER;
@@ -1054,7 +1068,7 @@
           ctx.globalAlpha = 1;
         }
       }
-      if (pt.time < t2) this._altNumbers(ctx, pt, d, pt.time < t1 ? 0 : 1);
+      if (!d.single && pt.time < t2) this._altNumbers(ctx, pt, d, pt.time < t1 ? 0 : 1);
     }
 
     // Reihenfolge 1/2 in die Flächen schreiben (boss-designer T4 A2): „1“ schlägt zuerst, „2“ danach; nach dem ersten Schlag nur noch „2“
@@ -1154,7 +1168,7 @@
       for (let i = 0; i < list.length; i++) {
         const pt = list[i];
         const d = pt.data;
-        if (d.kind === 'islands') { // Sicherheitsflächen wie Ruhepunkte (art-direction 11.2 „sicher“ = #5ee08a): grün, heller Rand, Kreuz „hier hin“
+        if (d.kind === 'islands' || (d.layout === 'checker' && pt.stage < 1 && pt.safeCount > 0)) { // Sicherheitsflächen wie Ruhepunkte (art-direction 11.2 „sicher“ = #5ee08a): grün, heller Rand, Kreuz „hier hin“
           ctx.globalAlpha = 0.3 + 0.12 * pulse;
           ctx.fillStyle = '#5ee08a';
           ctx.beginPath();

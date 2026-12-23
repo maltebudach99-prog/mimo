@@ -57,6 +57,7 @@
   <script src="../js/systems/bossIsvaldra.js"></script>
   <script src="../js/systems/bossGresmol.js"></script>
   <script src="../js/systems/bossMorbarg.js"></script>
+  <script src="../js/systems/bossUmbrakhal.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -774,6 +775,11 @@
         }
         if (d.kind === 'alternate') {
           // 0.6 T4 A2: zwei Schläge im Wechsel (Bänder/Keile); den Fluchtweg im Raster (zwei Stufen, mit Hindernissen) prüft tower.test.html
+          if (d.layout === 'checker') { // T4 C1 (Neumond): ein Schlag, Weg im Raster prüft tower.test.html
+            assert(d.single && d.cols >= 2 && d.rows >= 2 && SLOWEST * (d.windup - 0.25) >= d.cell / 2 + r, `${d.id}: Schachbrett unvollständig oder Feld zu groß`);
+            notes.push(`${d.id}: Schachbrett (Rasterprüfung im Turm-Test)`);
+            continue;
+          }
           assert(d.second >= 1 && d.count >= 4 && (d.layout === 'bands' ? d.width > 0 : d.center > 0), `${d.id}: Wechsel-Muster unvollständig`);
           notes.push(`${d.id}: Wechsel (Rasterprüfung im Turm-Test)`);
           continue;

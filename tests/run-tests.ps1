@@ -75,7 +75,7 @@ function Invoke-Realtime([string]$url, [string]$name, [int]$port) {
     for ($i = 0; $i -lt 40 -and -not $ws; $i++) {
       Start-Sleep -Milliseconds 500
       try {
-        $page = (Invoke-RestMethod "http://127.0.0.1:$port/json" -TimeoutSec 2) | Where-Object { $_.type -eq 'page' } | Select-Object -First 1
+        $page = (Invoke-RestMethod "http://127.0.0.1:$port/json" -TimeoutSec 2) | Where-Object { $_.type -eq 'page' -and $_.url -like 'file:*' } | Select-Object -First 1 # nie ein Edge-eigener Dialog
         if ($page) {
           $ws = New-Object Net.WebSockets.ClientWebSocket
           $ws.ConnectAsync([Uri]$page.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait()

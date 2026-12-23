@@ -1538,6 +1538,104 @@
     }
   }
 
+  // Umbrakhal, der Nachthetzer (T4 C1, Vorlage Ausgaben/turm-t4/vorlage-umbrakhal-chatgpt.webp, Steckbrief B5): dreiköpfiger Hund von oben,
+  // +x = Blickrichtung. Durchgehende mondblaue Außenkontur, Augen immer hell. Phasen am Umriss: P1 glatte Rückenplatten, P2 Stachelkamm,
+  // P3 lange Stacheln + Schattenrauch (blasse Deko, liegt unter den Warnflächen-Rändern, nie Orange). Im Licht (bk.inLight) hellere Kontur.
+  const UR = 56;
+  const U_HEAD = [[0.92, -0.62, -0.32], [0.92, 0.62, 0.32], [1.12, 0, 0]]; // Kopf: x, y (× UR), Drehung – Mitte zuletzt (liegt oben)
+  function umbraHead(ctx, v, s, rim, bright) { // ein Hundekopf, Ursprung am Hals, +x = Schnauze
+    ctx.beginPath();
+    ctx.moveTo(-0.3 * s, -0.3 * s); ctx.lineTo(-0.42 * s, -0.62 * s); ctx.lineTo(0.02 * s, -0.4 * s); // Ohr
+    ctx.quadraticCurveTo(0.4 * s, -0.34 * s, 0.86 * s, -0.12 * s); ctx.lineTo(0.98 * s, 0); ctx.lineTo(0.86 * s, 0.12 * s);
+    ctx.quadraticCurveTo(0.4 * s, 0.34 * s, 0.02 * s, 0.4 * s); ctx.lineTo(-0.42 * s, 0.62 * s); ctx.lineTo(-0.3 * s, 0.3 * s);
+    ctx.closePath();
+    ctx.lineWidth = 6; ctx.strokeStyle = v.dark; ctx.stroke();
+    ctx.fillStyle = v.plate || v.body; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = rim; ctx.stroke();
+    for (let q = -1; q <= 1; q += 2) { // Augen: schmale Schlitze
+      ctx.beginPath(); ctx.moveTo(0.18 * s, q * 0.3 * s); ctx.lineTo(0.5 * s, q * 0.12 * s); ctx.lineTo(0.22 * s, q * 0.12 * s); ctx.closePath();
+      ctx.fillStyle = v.eyes; ctx.fill();
+      if (bright) { ctx.lineWidth = 1.5; ctx.strokeStyle = v.eyeCore; ctx.stroke(); }
+    }
+  }
+  function drawUmbrakhal(ctx, e, x, y) {
+    const v = e.def.visual, bk = e.bk, t = e.animTime;
+    const phase = bk ? bk.phase : 0, glow = bk ? bk.glow || 0 : 0, z = bk ? bk.z || 0 : 0;
+    const calm = G.roomPainter && G.roomPainter.calm;
+    const rim = bk && bk.inLight ? v.spikeCore : v.rim;
+    bigFrame(ctx, e, x, y, UR * 1.15, v.spikeCore);
+    ctx.save();
+    ctx.translate(x, y - 12 * z);
+    ctx.rotate(e.facing);
+    ctx.scale(1 + 0.14 * z, 1 + 0.14 * z);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const step = calm ? 0 : Math.sin(t * 6), sw = calm ? 0 : Math.sin(t * 2) * 0.18;
+    if (phase >= 2) { // Schattenrauch hinten und seitlich
+      ctx.strokeStyle = v.smoke; ctx.lineWidth = 20; ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const sd = i % 2 ? 1 : -1, bx = (0.1 - 0.5 * (i >> 1)) * UR, w = calm ? 0 : Math.sin(t * 1.7 + i) * 0.16 * UR;
+        ctx.moveTo(bx, sd * 0.7 * UR); ctx.bezierCurveTo(bx - 0.5 * UR, sd * 1.5 * UR + w, bx + 0.1 * UR, sd * 1.7 * UR - w, bx - 0.7 * UR, sd * 1.95 * UR + w);
+      }
+      ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = v.smokeCore; ctx.stroke(); ctx.globalAlpha = 1; // heller Kern
+    }
+    // Schwanz (Stachelschwanz, schwingt)
+    const TX = -2.35 * UR, TY = sw * 2.2 * UR + 0.35 * UR;
+    ctx.beginPath(); ctx.moveTo(-0.8 * UR, 0); ctx.quadraticCurveTo(-1.6 * UR, sw * UR - 0.35 * UR, TX, TY);
+    ctx.lineWidth = 20; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 15; ctx.strokeStyle = rim; ctx.stroke(); ctx.lineWidth = 11; ctx.strokeStyle = v.body; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(TX + 10, TY - 11); ctx.lineTo(TX - 24, TY + 8); ctx.lineTo(TX + 6, TY + 12); ctx.closePath();
+    ctx.fillStyle = v.spike; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = v.dark; ctx.stroke();
+    // Pfoten (4) mit Krallen
+    for (let i = 0; i < 4; i++) {
+      const sd = i % 2 ? 1 : -1, fx = (i < 2 ? 0.62 : -0.75) * UR + step * (i === 0 || i === 3 ? 5 : -5), fy = sd * (i < 2 ? 1.12 : 0.98) * UR;
+      ctx.beginPath(); ctx.moveTo((i < 2 ? 0.3 : -0.6) * UR, sd * 0.5 * UR); ctx.lineTo(fx, fy);
+      ctx.lineWidth = 24; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.lineWidth = 19; ctx.strokeStyle = rim; ctx.stroke(); ctx.lineWidth = 15; ctx.strokeStyle = v.body; ctx.stroke();
+      ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(fx + 5, fy + k * 6); ctx.lineTo(fx + 17, fy + k * 7); }
+      ctx.lineWidth = 3.5; ctx.strokeStyle = v.claw; ctx.stroke();
+    }
+    // Rumpf
+    ctx.beginPath(); ctx.moveTo(0.85 * UR, -0.62 * UR); ctx.quadraticCurveTo(0.1 * UR, -0.92 * UR, -0.7 * UR, -0.6 * UR); ctx.quadraticCurveTo(-1.25 * UR, 0, -0.7 * UR, 0.6 * UR); ctx.quadraticCurveTo(0.1 * UR, 0.92 * UR, 0.85 * UR, 0.62 * UR); ctx.closePath();
+    ctx.lineWidth = 7; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = rim; ctx.stroke();
+    // Rückenplatten (P1 Winkel) bzw. Stachelkamm (P2/P3)
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const bx = (0.45 - 0.38 * i) * UR, h = (0.42 - 0.05 * i) * UR; ctx.moveTo(bx - 0.18 * UR, -h); ctx.lineTo(bx + 0.1 * UR, 0); ctx.lineTo(bx - 0.18 * UR, h); }
+    ctx.lineWidth = 6; ctx.strokeStyle = v.plate; ctx.stroke(); ctx.lineWidth = 1.8; ctx.strokeStyle = v.spike; ctx.stroke();
+    if (phase >= 1) {
+      const L = phase >= 2 ? 1.45 : 1.0; // Seitenstacheln ragen über den Rumpf (Umriss je Phase, art-director)
+      for (let i = 0; i < 9; i++) {
+        const row = i % 3 - 1, col = Math.floor(i / 3), bx = (0.3 - 0.45 * col) * UR, by = row * 0.42 * UR, a = Math.PI - row * 1.15, l = L * (row ? 0.95 : 1.05) * UR, c = Math.cos(a), s = Math.sin(a), wd = 0.13 * UR;
+        ctx.beginPath(); ctx.moveTo(bx - s * wd, by + c * wd); ctx.lineTo(bx + c * l, by + s * l); ctx.lineTo(bx + s * wd, by - c * wd); ctx.closePath();
+        ctx.lineWidth = 4; ctx.strokeStyle = v.dark; ctx.stroke(); ctx.fillStyle = v.spike; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + c * l * 0.92, by + s * l * 0.92); ctx.lineWidth = 1.6; ctx.strokeStyle = v.spikeCore; ctx.stroke();
+      }
+    }
+    // drei Köpfe
+    for (let i = 0; i < 3; i++) {
+      const h = U_HEAD[i];
+      ctx.save(); ctx.translate(h[0] * UR, h[1] * UR); ctx.rotate(h[2] + (calm ? 0 : Math.sin(t * 2.4 + i * 2) * 0.06));
+      umbraHead(ctx, v, UR * (i === 2 ? 0.86 : 0.74), rim, phase >= 2 || glow > 0.05);
+      ctx.restore();
+    }
+    if (glow > 0.05) { // Aufladung im Maul (mondblau, Zusatz-Ansage)
+      ctx.globalAlpha = 0.7 * glow; ctx.fillStyle = v.spikeCore; ctx.beginPath(); ctx.arc(2.0 * UR, 0, 5 + 7 * glow, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if (e.flash > 0.02) { ctx.fillStyle = v.eyes; ctx.globalAlpha = Math.min(1, e.flash / 0.08) * 0.35; ctx.beginPath(); ctx.ellipse(0, 0, 1.0 * UR, 0.75 * UR, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  // Scheinbild (60 %): ein Kopf, matte Augen, weicher Rand – kein Lebensbalken (enemyVisuals ruft shapes.umbraEcho)
+  function drawUmbraEcho(ctx, r, t, v) {
+    const s = r * 1.15;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha *= 0.85;
+    ctx.beginPath(); ctx.moveTo(0.5 * r, -0.55 * r); ctx.quadraticCurveTo(-0.9 * r, -0.9 * r, -1.9 * r, Math.sin(t * 3) * 0.3 * r); ctx.quadraticCurveTo(-0.9 * r, 0.9 * r, 0.5 * r, 0.55 * r); ctx.closePath();
+    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(143, 160, 200, 0.35)'; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = v.rim; ctx.stroke();
+    ctx.translate(0.55 * r, 0);
+    umbraHead(ctx, v, s, v.rim, false);
+    ctx.restore();
+  }
+
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
   const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
@@ -1553,7 +1651,7 @@
   }
 
   const DRAW = { pyrkarun: drawPyrkarun, torgrund: drawTorgrund, voltharr: drawVoltharr, skorvash: drawSkorvash, ylvara: drawYlvara, vrenn: drawVrenn, merduun: drawMerduun, isvaldra: drawIsvaldra,
-    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg };
+    kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
       const f = DRAW[e.def.visual.shape];
@@ -1562,6 +1660,6 @@
     shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR),
       skorvash: shapeOf(drawSkorvash, SR), ylvara: shapeOf(drawYlvara, YR), vrenn: shapeOf(drawVrenn, VNR),
       merduun: shapeOf(drawMerduun, MR), isvaldra: shapeOf(drawIsvaldra, IR),
-      kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR) },
+      kelvorn: shapeOf(drawKelvorn, KR), kaldrum: shapeOf(drawKaldrum, KDR), gresmol: shapeOf(drawGresmol, GR), morbarg: shapeOf(drawMorbarg, MBR), umbrakhal: shapeOf(drawUmbrakhal, UR), umbraEcho: drawUmbraEcho },
   });
 })();

@@ -1874,6 +1874,8 @@
         let n = 0;
         if (sc) for (const mk of sc.marks) if (n < 8 && mk.id.indexOf(m.safeMarks) === 0) { L[3 * n] = mk.x; L[3 * n + 1] = mk.y; L[3 * n + 2] = mk.r; n++; }
         if (m.center) { L[3 * n] = W.width / 2; L[3 * n + 1] = W.height / 2; L[3 * n + 2] = m.center; n++; }
+        const SP = G.bossScripts[e.bk.def.script];
+        if (SP && SP.patternSafe) n = SP.patternSafe(e, kit, L, n); // Skript ergänzt Inseln (T4 C1: brennende Laternen)
         const pt = H.mapPattern(data, W.width / 2, W.height / 2, e.damage * (e.markDealt || 1), e.serial, L.subarray(0, 3 * n));
         if (!pt) return false;
         st.len = H._patternEnd(data) + (m.calm || 0); // Flut-Ruhe: kein Angriff bis calm s nach der Flut (boss-designer T4 A1)

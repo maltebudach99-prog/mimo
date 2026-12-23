@@ -98,6 +98,7 @@
       roster: [{ id: 'mistStalker', from: 1 }, { id: 'portalMage', from: 2 }, { id: 'nightWhisper', from: 4 }, { id: 'veilWarden', from: 6 }],
       mix: { floors: [8, 9], id: 'veilWarden', weight: 3 },
       bossSkip: ['nightWhisper'], // Sicht-Einschränkung nicht stapeln: Umbrakhal (T4) hat die Dunkelheit
+      boss: { id: 'umbrakhal', role: 1.6, damage: 2.0, adds: 0.1 }, // eigener Boss seit T4 C1 (Umbrakhal, der Nachthetzer – Echo-Jagd)
       borrowed: { until: 'T3/T4', arena: 'shadow', // Gegner eigen seit T3 Teil 2
         elites: ['shadowAssassin', 'voidPriest'], miniboss: 'orcWarlord', boss: 'boneKing', bossRole: 1.0, bossDamage: 1.05 } },
     { id: 'frost', get name() { return G.t('tower.zone.frost.name'); }, rune: '❄', color: '#cfe6f5', // Frosthalle – geliehen bis T3/T4
