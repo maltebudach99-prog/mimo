@@ -683,6 +683,26 @@
       return false;
     }
 
+    // Treffbar von erreichbarem Boden? Eine Zelle der letzten vollen Füllung (ohne die Toleranz von reachHas), deren Mitte höchstens
+    // maxDist px von (x, y) liegt und freie Sichtlinie hat. Ohne gültige Karte true (nie etwas versetzen). Nur bei Ereignissen
+    // (enemySystem._guard je Gegner und Kartenstand einmal), ohne Allokation.
+    hittableFrom(x, y, maxDist) {
+      if (!this.reachValid()) return true;
+      const cs = this._rCs, cols = this._rCols, rows = this._rRows;
+      const c0 = Math.max(0, Math.floor((x - maxDist) / cs)), c1 = Math.min(cols - 1, Math.floor((x + maxDist) / cs));
+      const r0 = Math.max(0, Math.floor((y - maxDist) / cs)), r1 = Math.min(rows - 1, Math.floor((y + maxDist) / cs));
+      const m2 = maxDist * maxDist;
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          if (this._rGrid[r * cols + c] !== 2) continue;
+          const cx = (c + 0.5) * cs, cy = (r + 0.5) * cs;
+          if ((cx - x) * (cx - x) + (cy - y) * (cy - y) > m2) continue;
+          if (this.sight(cx, cy, x, y)) return true;
+        }
+      }
+      return false;
+    }
+
     // Nächster freier Punkt der erreichbaren Fläche zu (x, y) für Radius r, mit Abstand zu (gx, gy) zwischen minGap und maxGap
     // (maxGap 0 = egal); sight: nur Zellen mit freier Sichtlinie zu (gx, gy) und ≥ edge px vom Raumrand. Schreibt in out { x, y };
     // false, wenn nichts passt. Nur beim Versetzen/Erzeugen (Ereignis).

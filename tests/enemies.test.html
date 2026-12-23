@@ -2119,19 +2119,33 @@
       return 'Lauf ' + d.turret.turn + ' rad/s, ' + shots + ' Geschoss(e)';
     });
 
-    test('T3c: Wege-Sicherung – unerreichbarer Gegner nach ' + ZD.reach.cutoff + ' s versetzt, am Ende verdeckter Gegner nach ' + ZD.reach.hidden + ' s mit Sichtlinie, sonst nie', () => {
+    test('T3c: Wege-Sicherung – unerreichbarer Gegner nach ' + ZD.reach.cutoff + ' s versetzt, fester Gegner ohne Schusslinie sofort (auch bei vielen Gegnern), am Ende verdeckter Gegner nach ' + ZD.reach.hidden + ' s mit Sichtlinie, sonst nie', () => {
       const out = [];
       withRoom([PIL(W / 2 - 600, H / 2), ...BOX(W / 2 + 700, H / 2, 160)], () => {
         const env = makeWorld('warrior', true);
-        const e = env.sys.spawnEnemy('gunTurret', W / 2 - 300, H / 2 + 300, S1);
+        env.sys.remaining = () => 20; // viele Gegner übrig: Ende-Regel greift nicht
+        const e = env.sys.spawnEnemy('goblin', W / 2 - 300, H / 2 + 300, S1);
         e.x = e.prevX = W / 2 + 700; e.y = e.prevY = H / 2; // in den Kasten gesetzt (wie durch Rückstoß/Geländeänderung)
         e.cooldowns.fill(999);
+        e.speed = 0; // bleibt im Kasten (sonst befreit ihn die Hindernis-Ausweichhilfe)
         run(env, ZD.reach.cutoff - 1);
         assert(env.sys.relocCut === 0, 'zu früh versetzt');
         run(env, 2);
-        assert(env.sys.relocCut === 1 && G.obstacles.reachHas(e.x, e.y), 'nicht versetzt');
+        assert(env.sys.relocCut === 1 && G.obstacles.reachHas(e.x, e.y), 'nicht versetzt ' + env.sys.relocCut);
         assert(Math.hypot(e.x - env.player.x, e.y - env.player.y) >= ZD.reach.playerGap - 1, 'zu nah am Spieler');
         out.push('Kasten → ' + Math.round(e.x) + ',' + Math.round(e.y));
+        // Nutzer 23.12.2026: fester Gegner in einer Tasche ohne Schusslinie → sofort umsetzen, sichtbarer fester Gegner bleibt stehen
+        const t = env.sys.spawnEnemy('gunTurret', W / 2 - 300, H / 2 + 300, S1);
+        const v = env.sys.spawnEnemy('sporeShroom', W / 2 - 300, H / 2 - 300, S1);
+        t.x = t.prevX = W / 2 + 700; t.y = t.prevY = H / 2;
+        t.cooldowns.fill(999); v.cooldowns.fill(999);
+        const vx = v.x, vy = v.y;
+        run(env, 1);
+        assert(env.sys.relocUnhit === 1 && G.obstacles.reachHas(t.x, t.y), 'Geschütz im Kasten nicht sofort versetzt (' + env.sys.relocUnhit + ')');
+        assert(G.obstacles.hittableFrom(t.x, t.y, t.radius + ZD.reach.hitGap), 'neuer Platz nicht treffbar');
+        run(env, ZD.reach.cutoff + 2);
+        assert(env.sys.relocUnhit === 1 && v.x === vx && v.y === vy, 'treffbarer Pilz versetzt');
+        out.push('Geschütz sofort → ' + Math.round(t.x) + ',' + Math.round(t.y) + ', Pilz bleibt');
       });
       withRoom([{ kind: 'slab', block: 'solid', shape: 'rect', x: W / 2 + 300, y: H / 2, w: 60, h: 500 }], () => {
         const env = makeWorld('warrior', true);

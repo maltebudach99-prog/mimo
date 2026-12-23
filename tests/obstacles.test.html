@@ -487,6 +487,40 @@
     // Regel (Nutzer 19.12.2026): Durchgänge ≥ 180 px in allen Räumen; Bossarenen ≥ 240 px – außer B3 Plateau, dort gilt die
     // allgemeine Grenze 180 px (Engstelle Säule ↔ Rand 196 px bleibt, docs/turm.md 6e)
     const BOSS_180 = new Set(['plateau']);
+    // Nutzer 23.12.2026: Eine Ebene darf nie unlösbar sein. Feste Gegner (fixed/turret) erscheinen über _spawnSpot auf erreichbarem
+    // Boden (Rand ≥ reach.edge); liegt ein Platz in einer Tasche ohne Schusslinie, setzt _guard ihn sofort um (hittableFrom, hitGap).
+    await test('Alle Räume: Jeder Platz für feste Gegner (Sporenpilz, Geschütz, Kristallmutter) ist von erreichbarem Boden aus treffbar (nach Umsetzen immer)', () => {
+      const R = a.G.groundZoneData.reach, PR = a.G.config.player.radius;
+      const fixed = Object.values(a.G.enemies).filter((d) => d.fixed || d.turret).map((d) => [d.id, d.radius]);
+      assert(fixed.length >= 3, 'feste Gegner fehlen: ' + fixed.map((f) => f[0]).join());
+      let spots = 0, moved = 0; const bad = [], pockets = [];
+      const out = { x: 0, y: 0 }, out2 = { x: 0, y: 0 };
+      for (const [zid, RS, room] of allRooms) {
+        const sc = new a.G.RoomScene(RS, room, zid);
+        const Q = new a.G.Obstacles();
+        Q.setRoom(sc.obstacles, room.w, room.h, sc.startX, sc.startY);
+        if (!Q.active) continue;
+        Q.reachFill(sc.startX, sc.startY, PR, R.grid, 0);
+        const edge = sc.crumble && sc.crumble.length ? (r) => Math.max(R.edge, 180 + r) : () => R.edge;
+        for (const [id, r] of fixed) {
+          const m = edge(r);
+          for (let y = m; y <= room.h - m; y += 48) for (let x = m; x <= room.w - m; x += 48) {
+            Q.freeSpot(x, y, r, out); // wie enemySystem._spawnSpot
+            if (!Q.reachHas(out.x, out.y) && !Q.reachNearest(out.x, out.y, r, sc.startX, sc.startY, 0, 0, false, m, out)) continue;
+            spots++;
+            if (Q.hittableFrom(out.x, out.y, r + R.hitGap)) continue;
+            pockets.push(room.id + ' ' + id + '@' + Math.round(out.x) + ',' + Math.round(out.y));
+            // wie _relocate(e, false): nächste freie erreichbare Zelle ≥ playerGap vom Spieler (hier: Start)
+            if (!Q.reachNearest(out.x, out.y, r, sc.startX, sc.startY, R.playerGap, 0, false, m, out2)) { bad.push(room.id + ' ' + id + ' kein Ziel'); continue; }
+            moved++;
+            if (!Q.hittableFrom(out2.x, out2.y, r + R.hitGap)) bad.push(room.id + ' ' + id + '@' + Math.round(out2.x) + ',' + Math.round(out2.y));
+          }
+        }
+      }
+      assert(!bad.length, 'nicht treffbar: ' + bad.slice(0, 8).join(' · '));
+      return allRooms.length + ' Räume, ' + spots + ' Plätze, davon ' + moved + ' in Taschen (werden umgesetzt)' + (pockets.length ? ': ' + [...new Set(pockets.map((q) => q.split(' ')[0]))].join(', ') : '');
+    });
+
     await test('Alle Räume B1–B10: Start frei, keine Hindernisse am Rand außer Eckblöcken und Randstücken (edge), Durchgänge ≥ 180 px (Bossarena ≥ 240, Plateau nach Regel ≥ 180), auch mit Gräben', () => {
       const notes = [];
       for (const [zid, R, room] of allRooms) {

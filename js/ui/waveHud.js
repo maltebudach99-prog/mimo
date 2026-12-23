@@ -101,7 +101,7 @@
       let info = '';
       if (waves.state === 'countdown') info = G.t('wave.countdown', { seconds: Math.ceil(waves.countdown) });
       else if (waves.state === 'active') info = G.t('wave.remaining', { count: waves.remainingEnemies() });
-      else if (floor && waves.state === 'idle') info = G.t('tower.hudIdle');
+      else if (floor && waves.state === 'idle' && !waves.idleLost) info = G.t('tower.hudIdle');
       if (info) outlinedText(ctx, info, cx, compact ? this.top + 35 : 66, '#c9d1d9', 3);
 
       // Großer Lebensbalken für Boss / Mini-Boss

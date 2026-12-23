@@ -166,3 +166,68 @@ Ordner `Ausgaben/0.7-gegner/`: `vorlage-1-wald`, `-2-untote`, `-3-bestien`, `-4-
 - **Grün:** Augen und Gift matter als die Limette der Heil-Variante (`#c8f04a`). Schleim und Goblin auf Waldboden prüfen (heller Rand).
 - **Höllenhund und Feuerwesen:** Glut nie mit hellem Innenrand oder schnellem Pulsieren (gehört der Warnung).
 - Mini-Bosse: Spinnenkönigin klar anders als Giftspinne (Eier, Krone, Größe); Ork-Kriegsherr-Banner von oben als flaches Tuch hinter ihm.
+
+## Ideenrunde Effekte und Bewegung (Nutzer/ChatGPT, 23.12.2026) – Einordnung Berater, Vorschlag
+1. **Kampfeffekte je Klasse:** übernehmen, zuerst. Nie rot/orange (art-direction.md 11.3, 13); Magier-Feuer wird gold-weiß mit Türkis-Funken (Abschnitt 18).
+2. **Item-Drops:** Licht je Seltenheit gibt es schon (`pickups.js`, `itemVisuals.js`) → verfeinern, nicht neu bauen. MIMO-Fund als besonderer Moment.
+3. **Animationen:** übernehmen, aber beim Bau per Code (Einzelbild-Reihen von ChatGPT taugen nicht); Schwung von Hut, Umhang, Schweifen nur Optik, Trefferfläche bleibt.
+4. **Eliten:** zehn Turm-Eliten sind in 0.6 gebaut, Vorlagen für Todesritter, Schattenassassine und Leerenpriester liegen vor. Offen nur die Elite-VARIANTEN
+   normaler Gegner: Hörner/Panzer/Runen zusätzlich zu Ring und Symbol, die bleiben.
+5. **Weltobjekte:** übernehmen, je Welt wenige Stücke; Deko immer dunkler als Hindernisse.
+6. **Abzeichen:** später in 0.7, zu den Turm-Abzeichen und Namensrahmen aus 0.6 passend.
+7. **Weltportale:** auf dem Spielfeld nicht nötig (Weltwechsel läuft über die Weltkarte). Höchstens kurzer Reise-Moment.
+8. **Maskottchen:** Pilz-Händler ja, für Spieltipps, Patchnotes und leere Menüs; nicht im Kampf.
+
+## Vorlagen Kampfeffekte und Item-Drops (Nutzer/ChatGPT, 23.12.2026)
+Ordner `Ausgaben/0.7-effekte/`: `vorlage-1-magier`, `-2-krieger`, `-3-waldlaeufer`, `-4-nekromant`, `-5-bestienzaehmer`, `-6-geistfuechsin`, `-7-item-drops` (je `-chatgpt.webp`).
+Nur Vorlage, KI-Bilder kommen nie ins Spiel, Repository oder auf Steam. Mechanik, Reichweite, Werte und IDs bleiben unverändert; die Texte in `abilities.js`/`de.js` gelten.
+
+**Für alle:**
+- Übernehmen: dunkle Kontur, heller Kern, klare Klassenfarbe, Steigerung Start → Flug → Einschlag.
+- Die Bilder zeigen Bodeneffekte schräg (Ovale, aufragende Säulen). Im Spiel strenge Draufsicht: runde Kreise, Strahlen sternförmig nach außen.
+- Eigene Effekte höchstens 55 % Füllung und unter den Gegnern (art-direction.md 13). Gezeigte Größe ist nicht die Reichweite.
+
+**Magier:** Feuer gold-weiß mit Türkis-Funken = Lösung für art-direction.md 18. Farbe bei Gelbgold halten, nicht Richtung Orange. Schattenkugel NICHT violett (Nekromant), sondern
+dunkles Türkis (heute `#2a9d9a`). Eisnova als runder Splitterkranz um den Spieler.
+**Krieger:** Weiß/Stahl passt. Schwertschlag, Schwerthieb und Doppelschlag sehen zu gleich aus: schmal / breit und schwer / zwei gekreuzte Bögen. Berserkerwut weiß ist richtig, dünner,
+damit die Figur sichtbar bleibt. Schildwall als Schildring um die Figur, nicht als stehendes Schild. Kriegsbanner fehlt.
+**Waldläufer:** Pfeile gut. Jagdmond ist falsch: im Spiel silberner Mond, 3 durchbohrende Pfeile, Mondmale, Mondfall, kein Wolf (Wölfe gehören dem Bestienzähmer).
+Giftpfeil dunkleres Gelbgrün als der normale Pfeil. Steine der Explosion grau statt orangebraun. Schattenrolle grau-violett, nicht grün.
+**Nekromant:** Schattenklinge, Sense, Seelenspeer (Kern Eisblau `#6fd3ff`) und Fluchfeld übernehmen. Herrscherhand ist ein Kraftstoß rundum, keine Knochenhand am Boden.
+Schattenlegion = Schattenritter wie heutige Diener, keine Skelette (sonst Verwechslung mit Skelett-Gegnern). Violett ist auch Episch und Menüfarbe: dunkler Körper mit hellem Rand hält es getrennt.
+**Bestienzähmer:** Peitsche, Speer, Dornenpeitsche und Netz übernehmen. Bei Fass! springt der echte Wolf, der grüne Geisterwolf höchstens als Schweif. Rudelruf ruft echte Wölfe.
+Sand `#d9b38c` nicht Richtung Orange. Kriegshorn trifft rundum: ganzer Ring statt Bogen.
+**Geistfüchsin:** am stimmigsten. Geistglut ist ein Glutkreis um die Spielerin, keine einzelne Flamme. Geistkugel und Mondbann übernehmen. Erwachen mit genau 9 zählbaren Schweifen in Draufsicht.
+**Item-Drops:** Steigerung übernehmen. Lichtsäulen für Episch, Legendär und MIMO gibt es schon (`itemVisuals.js drawGroundItem`) → weicher Verlauf statt Rechteck, Splitter statt Textsterne.
+Normal ohne Säule (sonst zu unruhig bei vielen Drops). Säule hinter Gegnern und Warnungen. MIMO-Splitter ohne Rot und Orange, damit sie nicht wie Gefahr wirken.
+
+## Entfesselte Gegner (Entscheidung Nutzer 23.12.2026)
+„Normale Gegner soll ChatGPT nichts erfinden, sondern unsere nehmen.“ → Grundlage sind immer `Ausgaben/0.7-gegner/vorlage-1` bis `-5`, keine neuen Gegner.
+Stärkere Fassung = die vorhandenen **Entfesselten** (`js/data/affixes.js`): schnell, Schild, rasend, explodiert, teilt sich, heilt. Doppelring und Symbol bleiben (art-direction.md 14).
+Beim Bauen: je Eigenschaft EIN Zusatz, der auf jeden Gegner passt, nicht je Gegner eine neue Zeichnung. Trefferfläche und Werte unverändert.
+
+### Nachtrag Kampfeffekte: Korrekturen und Talent-Fähigkeiten (23.12.2026)
+Bilder `Ausgaben/0.7-effekte/vorlage-8-korrekturen-chatgpt.webp` und `vorlage-9-talent-faehigkeiten-chatgpt.webp`. **Bild 8 ersetzt die betroffenen Felder in Bild 1–6.**
+- **Nur die Effekte gelten, nicht die Figuren:** Magier ist dort violett mit Kapuze (richtig: petrolfarbener Spitzhut), Krieger schwarz mit Hörnern (richtig: Stahl mit Helmbusch).
+- Übernehmen: Schattenkugel Türkis, drei klar verschiedene Schläge, Herrscherhand als Druckwelle (ohne Pfeile), Schattenritter, Fass! mit grauem Wolf, Geistglut,
+  Phasensprung, Wintersturm, Opfergabe, Irrlichterkreis, Trugbild.
+- Kriegsbanner und Kriegshorn ähneln sich (goldener Sternring): Banner in Weiß/Stahl, Gold nur am Tuch; Horn als Schallwellen in Sand/Blattgrün.
+- Jagdmond: Lichtkreis rund, Mondmal klein über dem Gegner; Lichtkegel von oben entfällt (Draufsicht).
+- Bestienform: nicht als grauer Wolf (Verwechslung mit dem eigenen Wolf, der weiterkämpft), sondern braune Bestie mit seinen Hörnern und dem hellen Fellkragen, größer als der Wolf.
+- Geistglut (stehende Flammen, bleibt 6 s) und Irrlichterkreis (kreisende Kometen, einmalig) bleiben so klar getrennt.
+
+### Vorlagen Entfesselte (23.12.2026) – gut, übernehmen
+Bilder `Ausgaben/0.7-gegner/vorlage-7-entfesselte-goblin`, `-8-entfesselte-vergleich`, `-9-entfesselte-uebersicht` (je `-chatgpt.webp`). Gegner sind unsere, Zusätze auf allen gleich.
+- Übernehmen: Windstreifen, vier Schildplatten, Risse mit hellen Augen, glühender Kern, grüne Pluszeichen, Plaketten.
+- **Teilt sich** sieht aus wie ein Blitz und damit wie „Rasend“ → glatter, gerader Spalt, die beiden Hälften leicht versetzt. Symbol: zwei getrennte Kreise, kein Unendlich-Zeichen.
+- **Ring:** um den Gegner herum, Gegner wird NICHT kleiner (im Bild teils in den Ring gequetscht, der Pestratte fehlt der Schwanz). Kein dunkler Teller dahinter, Boden bleibt sichtbar.
+- Glühender Kern ruhig leuchten lassen, kein 3-Hz-Takt (gehört der Warnung). Schildplatten verschwinden, wenn der Schild gebrochen ist.
+- Klein zählt der Ring zuerst, dann das Symbol. Auf Höllenhund und Feuerwichtel (Glut) und Eisgolem (Blau) Lesbarkeit prüfen. Zusätze je Eigenschaft einmal vorbacken (viele Gegner).
+- Der Feuerwichtel bekommt nie „Explodiert“, Schleime nie „Teilt sich“ (Regeln in `affixes.js`).
+
+### Bestienform (23.12.2026) – Vorlage gut, übernehmen
+Bild `Ausgaben/0.7-effekte/vorlage-10-bestienform-chatgpt.webp`, ersetzt das Feld in `vorlage-9`.
+- Übernehmen: Hörner, heller Fellkragen, Gürtel, sandfarbene Verwandlung, drei Krallenspuren, klar größer als der graue Wolf.
+- **Verwechslung mit dem Gegner Minotaurus** (braun, Hörner, massig; `0.7-gegner/vorlage-3-bestien`/`-9`): großer heller Fellkragen als Erkennungszeichen von oben, Klauen statt Axt,
+  Blattgrün aus der Klassenfarbe an Gürtel/Kragen, sandfarbener Bodenschein. Nebeneinander klein und ohne Farbe testen.
+- Nur Optik: Trefferfläche bleibt Radius 16. Lichtsäule der Verwandlung in Draufsicht als runder Schein.

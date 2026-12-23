@@ -2539,13 +2539,12 @@ alten Bot tb2 (ohne Ausweichen vor Boss-Warnungen, ohne Sichtsuche). Ihre Aussag
   - Profil E ist auffällig schwächer als R. Das ist vermutlich ein Profil- oder Bot-Artefakt und ungeklärt.
   - Vorschlag balance-analyst nach dem Spieltest: Schaden in Stufe III 10,9 → ≈ 8.
 - Pyrkarun ist mit Profil C keine Wand (56/57), aber knapp. Der Magier gewinnt bei 1–5 % Leben. Merduun bremst Magier und Geistfüchsin (17/20, mit Vorräten 24/24). Ein Mensch-Test mit Profil C fehlt.
-- Das Sicherheitsnetz für versteckte Gegner greift erst ab ≤ 3 übrigen Gegnern (`reach.endgameAt`).
-  - Bei 4 verdeckten Geschütztürmen oder Kristallmüttern greift es nie.
-  - Im Bot hängen Magier und Nekromant in 7 von 36 E/R-Läufen auf Ebene 54/64/84–87. Hauptursache ist die Zielwahl des Bots.
-  - Den Sporenpilz auf Ebene 64 (Sicht frei, 0 Schaden) einmal von Hand ansehen. Vorschlag, nicht umgesetzt.
+- ~~Hänger Ebene 54/64/84–87~~ erledigt (Funktionsstopp-Fixes): Ebene 64 nachgestellt, der Pilz war von 631,1128 aus durch ein Fass verdeckt und ist
+  von erreichbaren Stellen aus für alle 6 Klassen treffbar. Feste Gegner ohne Schusslinie werden jetzt sofort umgesetzt, unabhängig von der Gegnerzahl.
+  Test über alle 40 Räume: 0 Taschen. Bot tb14 mit Sichtsuche: Magier/Nekromant E/R 12 volle Läufe, 0 Zeitüberschreitungen (vorher 7), längste Ebene 63 s.
+  Normale (bewegliche) verdeckte Gegner setzt weiter erst die Ende-Regel (≤ 3 übrig) um, sie laufen aber selbst zum Spieler.
 - Ein laufender Kampf-Buff geht beim Laden aus der Rast verloren und gilt als benutzt. Das ist bewusst so, die Restzeit wird nicht gespeichert.
-- Hinter dem Ergebnisfenster steht nach einem Sofort-Tod kurz der Banner „Ebene geschafft“. Das ist nur Kosmetik.
-- Bei misslungenem Speichern nach dem Crafting erscheint keine Warnung (craftingMenu onChanged). Das war schon vorher so, es geht nichts verloren.
+- ~~„Ebene geschafft“ hinter dem Ergebnis nach Sofort-Tod~~ und ~~fehlende Warnung bei misslungenem Speichern nach dem Crafting~~: behoben.
 - Das Zurücksetzen eines Platzes setzt die freigeschalteten Stufen zurück, so wie Turm-Zugang, Erstsiege und Siegel (Platzteil).
 - Desktop: Der Update-Weg aus der Vorversion (Vorab-Testweg) lässt sich erst beim Release prüfen.
 
@@ -2562,3 +2561,12 @@ Commits auf GitHub geprüft, `main` unverändert. Bilder angesehen (Händler, Vo
   → Volle Läufe mit dem neuesten Bot (tb11) wiederholen.
 - **Empfehlung Restumfang 0.6 (Nutzer entscheidet):** Schwierigkeitsstufen II/III, Aufwerten mit Glüglü + Siegeln (V1), Prestige-Fenster mit Zahlen (P4) und halbe
   Trophäen (P1) noch in 0.6. Tieferer Perk-Pool (P3) und Turm-Prestige-Punkte/-Knoten (V2/P6) später, erst nach dem Spieltest.
+
+## Restumfang 0.6 (288b862, 8304288, 49f082d, becd5e8, d9c94fe, dbf90d2) – Befund Berater (23.12.2026)
+Commits auf GitHub geprüft, `main` unverändert. Bilder angesehen, Bot-Rohdaten `out-t7b` nachgezählt (alle Profile): Pyrkarun 92 von 93, Merduun 77 von 80, Isvaldra 45 von 45 gewonnen.
+Tests (985/985) nur laut Bericht.
+- **Angenommen:** Stufen II/III mit Reitern, Aufwerten im Crafting, Prestige-Tabelle, Ergebnis nach Start ab Ebene 31. Siegel-Faktor der Stufe ist im Menü eingerechnet (Code gelesen).
+- **Vor dem Release klären:** Hänger auf Ebene 54/64/84–87. Sporenpilz auf Ebene 64 bekommt trotz „Sicht frei“ keinen Schaden (Rohdaten: Pilz 848,912 · Spieler 631,1128).
+  Eine Ebene darf nie unlösbar sein, in der Hardcore-Regel kostet das den ganzen Lauf. Feste Gegner (`fixed`) unabhängig von `endgameAt` prüfen.
+- Stufe III erst nach dem Spieltest anpassen, Datenlage (1 Lauf je Zelle) zu dünn.
+- **Danach Funktionsstopp für 0.6:** nur noch Fehler und Ergebnisse aus dem Spieltest des Nutzers.

@@ -12,7 +12,9 @@
 // reach   Wege-Sicherung (T3 Teil 3, alle Turm-Räume; obstacles.reachFill): grid = Rasterzelle px (auch Eiswand-Prüfung), every =
 //         Prüftakt s; cutoff = so lange außerhalb der erreichbaren Fläche → versetzen; hidden = so lange ohne Sichtlinie, wenn nur noch
 //         endgameAt Gegner übrig sind → versetzen (mit Sichtlinie, ≤ near px vom Spieler); playerGap = Mindestabstand des neuen Orts zum
-//         Spieler; edge = Mindestabstand zum Raumrand (feste Gegner/Geschütze beim Erzeugen, Versetzen mit Sichtlinie)
+//         Spieler; edge = Mindestabstand zum Raumrand (feste Gegner/Geschütze beim Erzeugen, Versetzen mit Sichtlinie);
+//         hitGap = feste Gegner/Geschütze (fixed/turret) gelten als treffbar, wenn eine erreichbare Zelle höchstens radius + hitGap px
+//         entfernt freie Sichtlinie hat (Nahkampf reicht hin, Fernkampf erst recht) – sonst sofort versetzen, egal wie viele Gegner übrig sind
 // cover   Deckungsblöcke: max gleichzeitig (alle Gegner), playerGap/enemyGap = Mindestabstand beim Setzen, blocks = Vorlagen
 //         (Format wie Hindernisse in towerRooms: kind aus js/data/terrain.js, shape circle/poly). Bilder werden beim Raumbau vorgewärmt.
 //
@@ -91,7 +93,7 @@
     stealth: { body: 0.12, rim: 0.75, reveal: 0.25 }, // Kontur heller (art-director: getarnt knapp an der Grenze)
     portal: { warn: 1.0, playerGap: 200, radius: 30, look: 'portal' },
     wall: { life: 4, blinkLast: 0.8, playerGap: 100, gap: 80, grid: 32, reach: 300 },
-    reach: { grid: 32, every: 0.5, cutoff: 8, hidden: 8, endgameAt: 3, edge: 140, playerGap: 220, near: 520 },
+    reach: { grid: 32, every: 0.5, cutoff: 8, hidden: 8, endgameAt: 3, edge: 140, playerGap: 220, near: 520, hitGap: 48 },
     cover: {
       max: 6, playerGap: 70, enemyGap: 6,
       blocks: {

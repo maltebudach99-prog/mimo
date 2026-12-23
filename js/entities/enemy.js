@@ -30,6 +30,7 @@
       this.obsStuck = 0;
       this.cutTime = 0;  // Wege-Sicherung (T3 Teil 3): s außerhalb der erreichbaren Fläche bzw. ohne Sichtlinie am Ende der Ebene
       this.hideTime = 0;
+      this.hitVer = -1;  // feste Gegner: Kartenstand (obstacles.reachVersion), für den die Treffbarkeit zuletzt geprüft wurde
       this.obsGhost = 0;
       this.obsFree = 0;  // Sekunden ohne Kontakt (decaySide)
       this.moveWant = 0;
@@ -75,6 +76,7 @@
       this.obsStuck = 0;
       this.cutTime = 0;
       this.hideTime = 0;
+      this.hitVer = -1;
       this.obsGhost = 0;
       this.obsFree = 0;
       this.moveWant = 0;

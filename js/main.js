@@ -1318,7 +1318,7 @@
 
   function showTowerResult(info) {
     clearTowerArena();
-    waves.idle();
+    waves.idle(info.reason !== 'done'); // nach Tod/Aufgabe kein „Ebene geschafft“ hinter dem Ergebnis
     towerPlace = 'result';
     input.clear();
     const best = bestFloorOf(info.classId, info.tier || 1);
@@ -1420,7 +1420,7 @@
     loop,
     input,
     canOpen: canOpenAs('crafting'),
-    onChanged: () => saveManager.save('crafting'),
+    onChanged: () => saveManager.save('crafting'), // false = nicht gesichert (das Menü warnt)
   });
 
   // Prestige: Stufe zurück auf 1, ausgewählte Dinge bleiben (siehe js/data/prestige.js keeps/resets)

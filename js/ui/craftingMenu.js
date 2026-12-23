@@ -139,7 +139,7 @@
         if (res && res.item) G.toast(G.t('crafting.crafted', { name: res.item.name }), 'success');
         else if (res) G.toast(G.t('crafting.craftedMaterial', { count: res.count, name: G.craftingData.materials[res.material].name }), 'success');
       }
-      if (this.onChanged) this.onChanged();
+      if (this.onChanged && this.onChanged() === false) G.toast(G.t('crafting.unsaved'), 'error', 8000); // Speichern misslungen: warnen
       this.render();
     }
 

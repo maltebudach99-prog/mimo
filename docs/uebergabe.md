@@ -1,8 +1,16 @@
-# Übergabe – Stand 23.12.2026 (0.6: Restumfang nach Nutzer-Auftrag 23.12. – Punkte 3, 1, 2a–c, 4; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6: Funktionsstopp, Fehlerbehebungen vor dem Spieltest; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Funktionsstopp-Fixes – 23.12.2026 (Commit „0.6: Hänger fester Gegner behoben, Sofort-Tod-Anzeige, Crafting-Speicherwarnung“)
+- **Funktionsstopp** (Nutzer 23.12.): nur noch Fehler beheben. Stufe III, Bosse, Trank und Kurve bleiben bis nach dem Spieltest unverändert.
+- Feste Gegner (fixed/turret) ohne Schusslinie von erreichbarem Boden → sofort umsetzen (`Obstacles.hittableFrom`, `reach.hitGap` 48, `enemySystem._guard`, Zähler `relocUnhit`), auch bei > 3 Gegnern.
+- Tests: obstacles „Alle Räume: Jeder Platz für feste Gegner … treffbar“ (40 Räume, 0 Taschen), enemies T3c erweitert.
+- Ebene 64 nachgestellt (alle 6 Klassen), Bot tb14 (Sichtsuche für jedes Ziel): 0 Zeitüberschreitungen in 12 Läufen. Befund: `Ausgaben/messung/bot-0.6/t8-ergebnis.md`.
+- Kein „Ebene geschafft“ nach Tod/Aufgabe (`waves.idle(lost)` → `idleLost`); Crafting-Menü warnt bei misslungenem Speichern (`crafting.unsaved`).
+- **Nächster Schritt:** Spieltest des Nutzers abwarten. Nichts Neues bauen, kein Release ohne „Patch hochladen“.
 
 ## 0.6 Punkt 4 – 23.12.2026 (Commit „0.6: Gesamttest nach 2a–2c, ehrliche Liste neu“)
 - Alle 26 Testseiten + updater.node.js grün: 985/985 (826 + 159).

@@ -313,9 +313,11 @@
       this.prepare(countdown);
     }
 
-    // Turm ruht (Rast, Ergebnis): nichts spawnt, nichts schließt ab
-    idle() {
+    // Turm ruht (Rast, Ergebnis): nichts spawnt, nichts schließt ab. lost = Lauf endete ohne geschaffte Ebene (Ergebnis nach Tod/Aufgabe):
+    // die Anzeige zeigt dann kein „Ebene geschafft“
+    idle(lost = false) {
       this.state = 'idle';
+      this.idleLost = lost;
       this.queue.length = 0;
       if (this.pushes) this.pushes.length = 0;
       this.encircleTimer = 0;

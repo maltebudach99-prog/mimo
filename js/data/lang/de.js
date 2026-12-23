@@ -713,6 +713,7 @@
     'crafting.discovered': '{known} von {total} Rezepten entdeckt.',
     'crafting.sectionItems': 'Items herstellen',
     'crafting.sectionMaterials': 'Materialien kombinieren',
+    'crafting.unsaved': 'Herstellen/Verbessern ist noch nicht gesichert. Speichere im Menü, bevor du das Spiel schließt.',
     // ----- Zeitangaben -----
     'time.daysHours': { one: '{count} Tag {hours} Std.', other: '{count} Tagen {hours} Std.' },
     'time.hoursMinutes': '{hours} Std. {minutes} Min.',

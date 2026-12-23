@@ -79,6 +79,7 @@
       this.reachFills = 0;    // Zähler (Test/Mess-Bot): volle Füllungen der Wegekarte (Wege-Sicherung, T3 Teil 3)
       this.relocCut = 0;      // Zähler: versetzt, weil außerhalb der erreichbaren Fläche
       this.relocHidden = 0;   // Zähler: versetzt, weil am Ende der Ebene lange ohne Sichtlinie
+      this.relocUnhit = 0;    // Zähler: fester Gegner versetzt, weil von erreichbarem Boden nicht treffbar
       this.remaining = null;  // () => übrige Gegner der Turm-Ebene (main.js), sonst null
       this._guardTime = 0;
       this.wallsRefused = 0;  // Zähler (Test/Mess-Bot): Eiswände, die nicht gesetzt wurden, weil sie einsperren würden
@@ -268,6 +269,8 @@
     // Je reach.every s: Gegner außerhalb der erreichbaren Fläche (länger als cutoff s) oder – wenn nur noch endgameAt Gegner übrig
     // sind – länger als hidden s ohne Sichtlinie zum Spieler werden an die nächste freie erreichbare Stelle versetzt (im zweiten Fall
     // mit Sichtlinie). So endet jede Ebene. Bosse/Mini-Bosse (eigene Arena) und Hindernisse (prop) nie.
+    // Feste Gegner/Geschütze (fixed/turret) zusätzlich je Kartenstand einmal: nicht treffbar von erreichbarem Boden (obstacles.hittableFrom,
+    // reach.hitGap) → sofort versetzen, auch wenn mehr als endgameAt Gegner übrig sind. Sichtbare/treffbare bleiben stehen.
     _guard(step) {
       if (!this._reachFresh()) return;
       const O = G.obstacles;
@@ -282,6 +285,10 @@
         if (e.state === 'leap' || e.state === 'charge' || e.state === 'channel') continue;
         e.cutTime = O.reachHas(e.x, e.y) ? 0 : e.cutTime + step;
         e.hideTime = endgame && !O.sight(e.x, e.y, p.x, p.y) ? e.hideTime + step : 0;
+        if ((d.fixed || d.turret) && e.hitVer !== O.reachVersion) {
+          e.hitVer = O.reachVersion;
+          if (!O.hittableFrom(e.x, e.y, e.radius + R.hitGap) && this._relocate(e, false)) { this.relocCut--; this.relocUnhit++; e.hitVer = -1; continue; } // neuer Ort: im nächsten Takt erneut prüfen
+        }
         if (e.cutTime >= R.cutoff) this._relocate(e, false);
         else if (e.hideTime >= R.hidden) this._relocate(e, true);
       }
