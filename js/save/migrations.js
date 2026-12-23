@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 21,
+    CURRENT_VERSION: 22,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -271,6 +271,17 @@
         const unlocked = (Number.isFinite(kills.aeryx) && kills.aeryx >= 1) || mimo || storm;
         if (!obj(d.tower)) d.tower = { v: 1, unlocked };
         else if (unlocked) d.tower.unlocked = true;
+        return save;
+      },
+      // 21 → 22 (Spielversion 0.6, T6 Teil 2): angelegtes Abzeichen/Namensrahmen aus Quillons Kammer (tower.cosmetics.badge/frame).
+      // Ältere Stände haben nichts angelegt → null; gekaufte Kosmetik (badges/frames-Merker) bleibt unverändert.
+      21: function (save) {
+        const d = save.data;
+        const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+        if (obj(d.tower) && obj(d.tower.cosmetics)) {
+          if (typeof d.tower.cosmetics.badge !== 'string') d.tower.cosmetics.badge = null;
+          if (typeof d.tower.cosmetics.frame !== 'string') d.tower.cosmetics.frame = null;
+        }
         return save;
       },
     }),

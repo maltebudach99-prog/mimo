@@ -1082,6 +1082,16 @@
         }
         if (s.markOnHit) out.markOnHit = s.markOnHit;
       }
+      const ext = this.externalBuffs ? this.externalBuffs() : null; // Turm-Buffs aus Quillons Kammer (js/systems/towerConsumables.js)
+      if (ext) {
+        for (let i = 0; i < ext.length; i++) {
+          const s = ext[i].stats;
+          if (s.damageMult) out.damageMult *= s.damageMult;
+          if (s.damageTakenMult) out.damageTakenMult *= Math.max(0.1, s.damageTakenMult);
+          if (s.moveSpeedMult) out.moveSpeedMult *= s.moveSpeedMult;
+          if (s.cooldownRate) out.cooldownRate += s.cooldownRate;
+        }
+      }
       if (this.charging) out.moveSpeedMult *= this.charging.moveMult; // Aufladen: langsamer
       if (bossSouls > 0 && this.summons) this.summons.bossSoulTime = Math.max(this.summons.bossSoulTime, bossSouls);
       out.invulnerable = !!this.motion && (this.motion.type === 'leap' || !!this.motion.stats.invulnerable);

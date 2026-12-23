@@ -387,7 +387,7 @@
       for (const [key, unlocked] of cases) {
         assert(typeof window[key] === 'string', 'Prüfdatei fehlt: ' + key);
         const migrated = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), M.CURRENT_VERSION, M.steps).save;
-        assert(M.CURRENT_VERSION === 21 && migrated.version === 21, `${key}: Format ${migrated.version}`);
+        assert(M.CURRENT_VERSION === 22 && migrated.version === 22, `${key}: Format ${migrated.version}`);
         assert(migrated.data.tower && migrated.data.tower.v === 1 && migrated.data.tower.unlocked === unlocked, `${key}: tower ${JSON.stringify(migrated.data.tower)}`);
         if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
         g.saveManager.importInspected(g.saveManager.inspectImport(window[key]));

@@ -238,6 +238,35 @@
       { id: 'towershop_keeper', price: 500 },
       { id: 'towershop_legend', price: 800 },
     ],
+    // T6 Teil 2 (turm.md 6g), zusätzlich zu den 25.000 Siegeln: Vorräte nur im Turm (in einer Ebene, nicht in der Rast).
+    // Vorrat liegt in purchases.counts["stock_<id>"] (höchstens stock), verbraucht wird im Lauf (run.consumables, höchstens perRun).
+    potion: { id: 'potion', get name() { return G.t('tower.potionName'); }, price: 25, heal: 0.15, cooldown: 20, stock: 3, perRun: 3 },
+    // Kampf-Buffs: Taste „Turm-Buff“ wirft alle vorrätigen auf einmal (je Art 1 je Lauf), Werte wie Fähigkeits-Stärkungen (player.buffs)
+    buffs: [
+      { id: 'wrath', get name() { return G.t('tower.buffWrath'); }, icon: '🔥', price: 90, duration: 60, stats: { damageMult: 1.2 } },
+      { id: 'stoneskin', get name() { return G.t('tower.buffStoneskin'); }, icon: '🛡️', price: 90, duration: 60, stats: { damageTakenMult: 0.85 } },
+      { id: 'haste', get name() { return G.t('tower.buffHaste'); }, icon: '💨', price: 60, duration: 90, stats: { moveSpeedMult: 1.15 } },
+      { id: 'focus', get name() { return G.t('tower.buffFocus'); }, icon: '✴️', price: 120, duration: 60, stats: { cooldownRate: 0.2 } },
+    ],
+    buffStock: 1,
+    // Seltene Materialien: je Bereich mit Erstsieg einmal am Tag (purchases.day + counts["mat_<Bereich>"]), vorhandene Handwerks-Materialien
+    materials: {
+      price: { base: 150, perZone: 25 },
+      zones: {
+        glut: { id: 'demonHorn', n: 3 }, flut: { id: 'arcane', n: 3 }, wurzel: { id: 'firefly', n: 3 }, donner: { id: 'lightningHeart', n: 3 },
+        nacht: { id: 'soulShard', n: 3 }, frost: { id: 'eternalIce', n: 3 }, sporen: { id: 'arcane', n: 4 }, sonne: { id: 'prismHeart', n: 3 },
+        zahnrad: { id: 'stardust', n: 2 }, risse: { id: 'bossSoul', n: 1 },
+      },
+    },
+    // Kosmetik: Abzeichen (Zeichen vor dem Namen) und Namensrahmen (Linie um den Namen, keine rote/orange Fläche); je eins anlegbar
+    badges: [
+      { id: 'seal', get name() { return G.t('tower.badgeSeal'); }, icon: '◈', price: 500 },
+      { id: 'spire', get name() { return G.t('tower.badgeSpire'); }, icon: '♜', price: 500 },
+    ],
+    frames: [
+      { id: 'violet', get name() { return G.t('tower.frameViolet'); }, color: '#a874ff', price: 800 },
+      { id: 'pale', get name() { return G.t('tower.framePale'); }, color: '#f0d9a0', price: 800 },
+    ],
   };
 
   G.towerData = deepFreeze({ rules, curve, difficulties, zones, loot, gear, shop });

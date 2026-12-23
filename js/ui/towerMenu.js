@@ -128,8 +128,27 @@
         case 'shop': // Quillons Kammer aus Übersicht oder Rast
           this._shopFrom = this.view === 'rest' ? 'rest' : 'overview';
           this._preview = null;
+          if (!this._shopTab) this._shopTab = 'gear';
           this.show('shop');
           break;
+        case 'shop-tab': // Reiter Ausrüstung / Vorräte / Kosmetik
+          if (el && el.dataset.tab) {
+            this._shopTab = el.dataset.tab;
+            this.render();
+            const f = this.root.querySelector('[data-tab="' + this._shopTab + '"]');
+            if (f) f.focus();
+          }
+          break;
+        case 'wear': { // gekauftes Abzeichen/Namensrahmen anlegen oder ablegen
+          const o = el ? this.tower.shopOffer(el.dataset.offer) : null;
+          if (!o || !o.bought) break;
+          const res = a.wear(o.kind, o.worn ? null : o.item);
+          if (res && res.saved === false) G.toast(G.t('tower.wearUnsaved'), 'error', 6000);
+          this.render();
+          const f = this.root.querySelector('[data-offer="' + o.id + '"]');
+          if (f) f.focus();
+          break;
+        }
         case 'shop-back':
           this._preview = null;
           this.show(this._shopFrom || this._defaultView());
@@ -321,7 +340,7 @@
 
     _shopErrText(e) {
       return e === 'seals' ? G.t('tower.shopErrSeals') : e === 'full' ? G.t('tower.shopErrFull') : e === 'locked' ? G.t('tower.shopErrLocked')
-        : e === 'bought' ? G.t('tower.shopErrBought') : e === 'floor' ? G.t('tower.lockedFloor') : e === 'class' ? G.t('tower.noClass') : G.t('tower.shopErrGrant');
+        : e === 'bought' ? G.t('tower.shopErrBought') : e === 'daily' ? G.t('tower.shopErrDaily') : e === 'stock' ? G.t('tower.shopErrStock') : e === 'floor' ? G.t('tower.lockedFloor') : e === 'class' ? G.t('tower.noClass') : G.t('tower.shopErrGrant');
     }
 
     // echter Platz der Ware (Waffe, Ring, Schuhe, Rüstung …) aus dem Grundgegenstand des Bereichs
@@ -333,6 +352,10 @@
 
     _offerName(o) {
       if (o.kind === 'title') return G.titleName(o.title);
+      if (o.kind === 'potion') return this.tower.data.shop.potion.name;
+      if (o.kind === 'buff') return o.def.name;
+      if (o.kind === 'material') return G.t('tower.shopMatName', { n: o.n, name: G.craftingData.materials[o.material].name });
+      if (o.kind === 'badge' || o.kind === 'frame') return o.name;
       const n = this.tower.data.gear.zones[o.zone].names;
       return (o.part === 'weapon' ? n[this.player.classId] : n.armor) || '';
     }
@@ -348,6 +371,14 @@
       if (o.kind === 'title') {
         body = this._txt('tm-pv-sub c', 960, 300, G.t('tower.shopPvTitleSub')) +
           `<p class="tm-t tm-pv-text c" style="left:960px;top:420px">${esc(G.t('tower.shopPvTitleText'))}</p>`;
+      } else if (o.kind !== 'gear') {
+        const S = t.data.shop, P = S.potion;
+        const sub = o.kind === 'potion' || o.kind === 'buff' ? G.t('tower.shopPvStock', { stock: o.stock, max: o.max }) : o.kind === 'material' ? G.t('tower.shopPvDaily') : G.t('tower.shopPvLook');
+        const text = o.kind === 'potion' ? G.t('tower.potionText', { percent: Math.round(P.heal * 100), cd: P.cooldown, perRun: P.perRun, key: G.controlText.tag('towerPotion') })
+          : o.kind === 'buff' ? G.t('tower.buffText', { effect: this._buffEffect(o.def), duration: o.def.duration, key: G.controlText.tag('towerBuff') })
+          : o.kind === 'material' ? G.t('tower.shopMatText', { zone: t.data.zones[o.zoneIndex].name })
+          : o.kind === 'badge' ? G.t('tower.badgeText', { icon: o.icon }) : G.t('tower.frameText');
+        body = this._txt('tm-pv-sub c', 960, 300, sub) + `<p class="tm-t tm-pv-text c" style="left:960px;top:400px">${esc(text)}</p>` + this._supplyArt(o, 960, 560, 120);
       } else {
         const pv = this.actions.shopPreview ? this.actions.shopPreview(o) : null;
         const zone = t.data.zones[o.zoneIndex];
@@ -373,7 +404,7 @@
       const price = G.t('tower.shopBuyFor', { price: o.price.toLocaleString('de-DE') });
       return `<div class="tm-modal" role="dialog" aria-modal="true" aria-label="${esc(name)}"><span class="tm-modal-bg"></span>` +
         this._shape('tm-box tm-pv-box', 420, 180, 1080, 720, 22) +
-        `<h2 class="tm-t tm-pv-name c r-text-${o.kind === 'title' ? 'legendary' : o.rarity}" style="left:960px;top:246px">${esc(o.kind === 'title' ? '„' + name + '“' : name)}</h2>` + body +
+        `<h2 class="tm-t tm-pv-name c r-text-${o.kind === 'gear' ? o.rarity : o.kind === 'potion' || o.kind === 'buff' || o.kind === 'material' ? 'epic' : 'legendary'}" style="left:960px;top:246px">${esc(o.kind === 'title' ? '„' + name + '“' : name)}</h2>` + body +
         `<button type="button" class="tm-start" data-tower="buy-ok" style="left:540px;top:780px;width:500px"${err ? ' disabled' : ''}>` +
         `<svg class="tm-svg" width="500" height="92" viewBox="0 0 500 92" aria-hidden="true"><defs><linearGradient id="tm-go" x1="0" y1="0" x2="0" y2="1"><stop class="a" offset="0"/><stop class="b" offset="1"/></linearGradient></defs>` +
         '<polygon class="f" points="34,0 466,0 500,46 466,92 34,92 0,46"/><polygon class="s" points="34,0 466,0 500,46 466,92 34,92 0,46"/></svg>' +
@@ -383,25 +414,57 @@
     }
 
     // Quillons Kammer (T6 Teil 1): links je Bereich vier Waren (Waffe/Rüstungsteil × Episch/Legendär), rechts Siegel und Kauf-Titel
+    // Wirkung eines Kampf-Buffs als kurzer Text („+20 % Schaden“)
+    _buffEffect(def) {
+      const st = def.stats, pc = (v) => Math.round(v * 100);
+      if (st.damageMult) return G.t('tower.buffFxDamage', { n: pc(st.damageMult - 1) });
+      if (st.damageTakenMult) return G.t('tower.buffFxArmor', { n: pc(1 - st.damageTakenMult) });
+      if (st.moveSpeedMult) return G.t('tower.buffFxSpeed', { n: pc(st.moveSpeedMult - 1) });
+      return G.t('tower.buffFxCooldown', { n: pc(st.cooldownRate) });
+    }
+
+    // Bild einer Vorrats-/Kosmetik-Ware: Symbol in einem Edelstein-Kreis, Rahmen als farbiges Namensschild
+    _supplyArt(o, cx, cy, size) {
+      const icon = o.kind === 'potion' ? '🧪' : o.kind === 'buff' ? o.def.icon : o.kind === 'material' ? G.craftingData.materials[o.material].icon : o.kind === 'badge' ? o.icon : '';
+      if (o.kind === 'frame') {
+        return `<span class="tm-framepv" style="left:${cx - 130}px;top:${cy - 24}px;border-color:${o.color};color:#fff">${esc(G.t('tower.framePvName'))}</span>`;
+      }
+      return `<span class="tm-supart" style="left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px">${esc(icon)}</span>`;
+    }
+
     _renderShop() {
       const t = this.tower, D = G.itemData, offers = t.shopOffers(), per = t.rules.floorsPerZone, X0 = 100, W0 = 1180, RX = 1320, RW = 500;
+      const tab = this._shopTab || 'gear';
       let h = this._frameHtml(G.t('tower.shopTitle')), focus = false;
       const tile = (o, x, y, w, hh, label, line2, tip) => {
-        const err = t.shopError(o.id), can = !err, f = can && !focus && !this._preview;
+        const wear = (o.kind === 'badge' || o.kind === 'frame') && o.bought; // Gekaufte Kosmetik: Kachel legt an/ab
+        const err = t.shopError(o.id), can = !err || wear, f = can && !focus && !this._preview;
         if (f) focus = true;
-        return `<button type="button" class="tm-offer${o.bought ? ' bought' : ''}${o.open ? '' : ' locked'}" data-tower="buy" data-offer="${o.id}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px"${tip ? ` title="${esc(tip)}"` : ''}` +
-          `${o.bought || !o.open ? ' disabled' : ''}${f ? ' data-focus' : ''}>` + this._shape('tm-offer-shape', 0, 0, w, hh, 10) + label +
-          this._txt('tm-oprice' + (o.bought ? ' ok' : err === 'seals' ? ' short' : ''), 14, hh - 18, o.bought ? '✔ ' + G.t('tower.shopBought') : G.t('tower.shopPrice', { price: o.price.toLocaleString('de-DE') })) + line2 + '</button>';
+        const priceTxt = wear ? (o.worn ? '✔ ' + G.t('tower.shopWorn') : G.t('tower.shopWear'))
+          : o.bought ? '✔ ' + (o.kind === 'material' ? G.t('tower.shopBoughtToday') : G.t('tower.shopBought'))
+          : err === 'stock' ? G.t('tower.shopFull') : G.t('tower.shopPrice', { price: o.price.toLocaleString('de-DE') });
+        return `<button type="button" class="tm-offer${o.bought && !wear ? ' bought' : ''}${o.worn ? ' worn' : ''}${o.open ? '' : ' locked'}" data-tower="${wear ? 'wear' : 'buy'}" data-offer="${o.id}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px"${tip ? ` title="${esc(tip)}"` : ''}` +
+          `${(o.bought && !wear) || !o.open ? ' disabled' : ''}${f ? ' data-focus' : ''}>` + this._shape('tm-offer-shape', 0, 0, w, hh, 10) + label +
+          this._txt('tm-oprice' + (o.bought || o.worn ? ' ok' : err === 'seals' || err === 'stock' ? ' short' : ''), 14, hh - 18, priceTxt) + line2 + '</button>';
       };
-      t.data.zones.forEach((z, i) => {
-        const y = 160 + i * 84, open = !!t.firstClears[z.id];
-        h += `<div class="tm-srow${open ? '' : ' tm-locked'}" style="left:${X0}px;top:${y}px">` + this._shape('tm-row-shape', 0, 0, W0, 74, 14) +
-          `<svg class="tm-svg tm-num" style="left:20px;top:9px" width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true"><circle r="25"/></svg>` +
-          this._txt('tm-numt', 48, 38, String(i + 1), 'center') + this._txt('tm-zname', 92, 26, z.name) +
-          this._txt('tm-zfloors', 92, 54, open ? G.t('tower.shopZoneOpen', { floor: (i + 1) * per }) : G.t('tower.shopZoneLocked', { floor: (i + 1) * per })) + '</div>';
+      // Reiter
+      h += '<div class="tm-tabs" data-tabs>';
+      [['gear', G.t('tower.shopTabGear')], ['supply', G.t('tower.shopTabSupply')], ['look', G.t('tower.shopTabLook')]].forEach(([id, label], k) => {
+        h += `<button type="button" class="tm-tab${tab === id ? ' on active' : ''}" data-tower="shop-tab" data-tab="${id}" aria-pressed="${tab === id}" style="left:${X0 + k * 236}px;top:150px">` +
+          this._shape('tm-tab-shape', 0, 0, 220, 46, 14) + this._txt('tm-tabt', 110, 24, label, 'center') + '</button>';
+      });
+      h += '</div>';
+      if (tab === 'supply') h += this._shopSupply(offers, tile, X0, W0);
+      else if (tab === 'look') h += this._shopLook(offers, tile, X0, W0);
+      else t.data.zones.forEach((z, i) => {
+        const y = 212 + i * 78, open = !!t.firstClears[z.id];
+        h += `<div class="tm-srow${open ? '' : ' tm-locked'}" style="left:${X0}px;top:${y}px">` + this._shape('tm-row-shape', 0, 0, W0, 70, 14) +
+          `<svg class="tm-svg tm-num" style="left:20px;top:8px" width="54" height="54" viewBox="-27 -27 54 54" aria-hidden="true"><circle r="24"/></svg>` +
+          this._txt('tm-numt', 47, 36, String(i + 1), 'center') + this._txt('tm-zname', 92, 24, z.name) +
+          this._txt('tm-zfloors', 92, 51, open ? G.t('tower.shopZoneOpen', { floor: (i + 1) * per }) : G.t('tower.shopZoneLocked', { floor: (i + 1) * per })) + '</div>';
         offers.filter((o) => o.kind === 'gear' && o.zoneIndex === i).forEach((o, k) => {
           const label = this._txt('tm-oname r-text-' + o.rarity, 14, 18, this._offerName(o));
-          h += tile(o, X0 + 400 + k * 195, y + 8, 180, 58, label, `<span class="tm-sr">${esc(this._offerType(o))}</span>`, D.rarities[o.rarity].name);
+          h += tile(o, X0 + 400 + k * 195, y + 7, 180, 56, label, `<span class="tm-sr">${esc(this._offerType(o))}</span>`, D.rarities[o.rarity].name);
         });
       });
       // rechts: Quillon, Siegel, Hinweis, Titel
@@ -418,6 +481,40 @@
         this._shape('tm-back-shape', 0, 0, 260, 92, 34, 'point') + this._txt('tm-btxt', 130, 47, G.t('tower.back'), 'center') + '</button>';
       if (this._preview) h = `<div class="tm-under" inert>${h}</div>` + this._previewHtml(t.shopOffer(this._preview)); // darunter weder Maus noch Fokus
       return `<div class="tm-stage"><div class="tm-win tm-shop" role="document">${h}</div></div>`;
+    }
+
+    // Reiter „Vorräte“: Heiltrank und Kampf-Buffs (nur im Turm), darunter Materialien je Bereich (einmal am Tag)
+    _shopSupply(offers, tile, X0, W0) {
+      const t = this.tower;
+      let h = this._txt('tm-sub19', X0, 236, G.t('tower.shopFight'));
+      offers.filter((o) => o.kind === 'potion' || o.kind === 'buff').forEach((o, k) => {
+        const name = this._offerName(o), fx = o.kind === 'potion' ? G.t('tower.potionShort', { percent: Math.round(t.data.shop.potion.heal * 100) }) : this._buffEffect(o.def) + ' · ' + G.t('tower.seconds', { n: o.def.duration });
+        h += tile(o, X0 + k * 240, 262, 220, 150, this._supplyArt(o, 36, 36, 48) + this._txt('tm-oname wide', 14, 84, name) + this._txt('tm-ofx', 14, 108, fx), `<span class="tm-sr">${esc(G.t('tower.shopStock', { stock: o.stock, max: o.max }))}</span>`);
+      });
+      h += `<p class="tm-t tm-note" style="left:${X0}px;top:432px;width:${W0}px">${esc(G.t('tower.shopFightHint', { potion: G.controlText.tag('towerPotion'), buff: G.controlText.tag('towerBuff'), perRun: t.data.shop.potion.perRun }))}</p>`;
+      h += this._txt('tm-sub19', X0, 520, G.t('tower.shopMaterials'));
+      offers.filter((o) => o.kind === 'material').forEach((o, k) => {
+        const m = G.craftingData.materials[o.material];
+        h += tile(o, X0 + (k % 5) * 240, 546 + Math.floor(k / 5) * 130, 220, 116, this._supplyArt(o, 30, 30, 38) + this._txt('tm-ofx', 58, 30, t.data.zones[o.zoneIndex].name) +
+          this._txt('tm-oname wide', 14, 66, G.t('tower.shopMatName', { n: o.n, name: m.name })), '', o.open ? '' : G.t('tower.shopZoneLocked', { floor: (o.zoneIndex + 1) * t.rules.floorsPerZone }));
+      });
+      return h + `<p class="tm-t tm-note" style="left:${X0}px;top:820px;width:${W0}px">${esc(G.t('tower.shopMatHint'))}</p>`;
+    }
+
+    // Reiter „Kosmetik“: Abzeichen vor dem Namen, Namensrahmen; gekauft → Kachel legt an/ab
+    _shopLook(offers, tile, X0, W0) {
+      let h = '';
+      [['badge', G.t('tower.shopBadges'), 236], ['frame', G.t('tower.shopFrames'), 470]].forEach(([kind, head, y]) => {
+        h += this._txt('tm-sub19', X0, y, head);
+        offers.filter((o) => o.kind === kind).forEach((o, k) => {
+          const art = kind === 'badge' ? this._supplyArt(o, 40, 40, 52) : ''; // Rahmen: die Vorschau „Dein Name“ zeigt ihn
+          // kleine Vorschau, wie es über der Spielfigur aussieht
+          const nx = kind === 'badge' ? 84 : 18;
+          const look = `<span class="tm-lookpv" style="left:${nx}px;${kind === 'frame' ? 'border-color:' + o.color : 'border-color:transparent;background:none'}">${esc((kind === 'badge' ? o.icon + ' ' : '') + G.t('tower.framePvName'))}</span>`;
+          h += tile(o, X0 + k * 400, y + 26, 380, 150, art + this._txt('tm-oname wide', nx, 30, this._offerName(o)) + look, '');
+        });
+      });
+      return h + `<p class="tm-t tm-note" style="left:${X0}px;top:720px;width:${W0}px">${esc(G.t('tower.shopLookHint'))}</p>`;
     }
 
     _renderOverview() {

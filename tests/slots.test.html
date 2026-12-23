@@ -455,8 +455,8 @@
       assert(rm.getItem(K(2).pre06Key) === null && rm.getItem(K(2).storageKey) === null, 'mit Häkchen');
     });
 
-    await test('Höheres Format: Sicherungskopie mit Format 22 wird durch keinen älteren Stand ersetzt', () => {
-      const v22 = JSON.stringify({ game: G.config.gameId, version: 22, savedAt: null, data: {} });
+    await test('Höheres Format: Sicherungskopie mit neuerem Format (aktuell + 1) wird durch keinen älteren Stand ersetzt', () => {
+      const v22 = JSON.stringify({ game: G.config.gameId, version: G.saveMigrations.CURRENT_VERSION + 1, savedAt: null, data: {} }); // Name aus der Zeit von Format 21
       for (const [name, run] of [['Kopieren', (s) => s.copy(1, 2, { overwrite: true })], ['Import', (s) => s.importTo(2, window.SAVE_V0_0, { overwrite: true })], ['Löschen', (s) => s.remove(2)]]) {
         const st = memory({ [K(1).storageKey]: RAW['0.3'], [K(2).storageKey]: v21(), [K(2).backupKey]: v22 });
         const s = slotsOn(st);
@@ -467,7 +467,7 @@
         assert(err && err.name === 'SaveError' && err.message.includes('neueren Version'), name + ': ' + (err ? err.message : 'nicht abgelehnt'));
         assert(st.dump() === before, name + ': verändert');
       }
-      // Platz mit Format 22 = gesperrt (neuere Version)
+      // Platz mit neuerem Format = gesperrt (neuere Version)
       const st = memory({ [K(2).storageKey]: v22 });
       assert(slotsOn(st).preview(2).status === 'newer', 'nicht gesperrt');
       assert(G.t('title.slotNewerSub').includes('Aktualisiere'), 'Hinweis auf neue Version fehlt');
@@ -480,7 +480,7 @@
       try {
         assert(b.started && localStorage.getItem(K(2).pre06Key) === RAW['0.5.1'], 'nicht gesichert');
         const now = JSON.parse(localStorage.getItem(K(2).storageKey));
-        assert(now.version === 21 && now.data.tower && now.data.tower.unlocked === true, 'Format/Turm: ' + now.version);
+        assert(now.version === 22 && now.data.tower && now.data.tower.unlocked === true, 'Format/Turm: ' + now.version);
         assert(localStorage.getItem(K(1).pre06Key) === null && localStorage.getItem(C.preBackupKey) === null, 'fremder Platz gesichert');
       } finally { b.quit(true); }
       const c = await boot(2);

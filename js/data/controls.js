@@ -30,6 +30,8 @@
     ability3: { context: 'game', keys: ['Digit3', 'KeyR'], pad: ['RB'] },
     ability4: { context: 'game', keys: ['Digit4', 'KeyF'], pad: ['A'] },
     ultimate: { context: 'game', keys: ['Digit5', 'KeyG'], pad: ['Y'] },
+    towerPotion: { context: 'game', keys: ['KeyX'], pad: ['X'] }, // Turm: Heiltrank (Quillons Kammer, nur in einer Turm-Ebene)
+    towerBuff: { context: 'game', keys: ['KeyV'], pad: ['LS'] },  // Turm: alle vorrätigen Kampf-Buffs
     // Pause: am Controller die Menü-Taste; auf der Tastatur übernimmt das die Zurück-Taste (Esc)
     pause: { context: 'global', keys: [], pad: ['Menu'], padOnly: true, required: true },
     menuOverview: { context: 'global', keys: [], pad: ['View'], padOnly: true }, // alle Menüs auf einen Blick

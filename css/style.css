@@ -1275,4 +1275,18 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 .tm-pv-eqname { font-size: 19px; font-weight: 700; }
 .tm-modal .tm-start .f { fill: url(#tm-go); }
 .tm-locked .tm-zfloors { color: #8a83ad; }
+/* Quillons Kammer: Reiter, Vorräte, Kosmetik (T6 Teil 2) */
+.tm-tab { position: absolute; width: 220px; height: 46px; cursor: pointer; }
+.tm-tab-shape .f { fill: #13112b; } .tm-tab-shape .s { stroke: #3b3466; stroke-width: 2; }
+.tm-tab.on .tm-tab-shape .f { fill: #2a2152; } .tm-tab.on .tm-tab-shape .s { stroke: #a874ff; }
+.tm-tab:hover .tm-tab-shape .s { stroke: #d9c2ff; }
+.tm-tab:focus-visible { outline: 2px dashed #d9c2ff; outline-offset: 4px; }
+.tm-tabt { font-size: 18px; font-weight: 700; color: #a9a2cc; } .tm-tab.on .tm-tabt { color: #f3efff; }
+.tm-oname.wide { max-width: 196px; } .tm-offer .tm-ofx { max-width: 196px; overflow: hidden; text-overflow: ellipsis; }
+.tm-ofx { font-size: 14px; color: #a9a2cc; white-space: nowrap; }
+.tm-offer.worn .tm-offer-shape .s { stroke: #f0d9a0; }
+.tm-supart { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2d6b, #15122b 70%); border: 2px solid #6a5aa8; line-height: 1; pointer-events: none; }
+.tm-framepv { position: absolute; width: 260px; height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid; background: rgba(13, 17, 23, 0.6); font: 700 22px system-ui, sans-serif; }
+.tm-tabs { position: absolute; inset: 0; pointer-events: none; } .tm-tabs .tm-tab { pointer-events: auto; }
+.tm-lookpv { position: absolute; left: 84px; top: 56px; padding: 3px 12px; border: 2px solid; background: rgba(13, 17, 23, 0.6); font: 700 17px system-ui, sans-serif; color: #fff; pointer-events: none; white-space: nowrap; }
 .tm-note { font-size: 17px; color: #f0d9a0; transform: none; white-space: normal; width: 800px; }

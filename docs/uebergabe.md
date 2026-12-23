@@ -1,8 +1,22 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T6 Teil 1b Händler-Vorschau; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T6 Teil 2 Vorräte & Kosmetik; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T6 Teil 2 – 23.12.2026 (Commit „0.6 Etappe T6 Teil 2: Heiltrank, Kampf-Buffs, Materialien, Abzeichen und Namensrahmen“)
+- Daten `G.towerData.shop`: potion (25, 15 % maxHp, 20 s, Vorrat 3, 3 je Lauf), buffs wrath/stoneskin/haste/focus (90/90/60/120, je 1 Vorrat, je Lauf 1), materials (150 + 25·(b−1), je Bereich mit Erstsieg einmal am Tag),
+  badges seal/spire (500), frames violet/pale (800). Namen als Getter (G.t fest). Kommt zu den 25.000 Siegeln Ausrüstung dazu.
+- Logik: `TowerSystem` shopOffers (Arten potion/buff/material/badge/frame), usePotion/useBuffs (run.consumables), wearCosmetic, dayKey; Laden begrenzt stock_* auf das Kauf-Maximum.
+  **Format 22** (Migration 21→22: cosmetics.badge/frame). Neu `js/systems/towerConsumables.js` (Abklingzeit, laufende Buffs, Anfrage → update), Buffs über `abilities.externalBuffs` → player.buffs.
+- Tasten: Aktionen `towerPotion` (X / Controller X) und `towerBuff` (V / linker Stick), Kontext game, belegbar; nur in einer Turm-Ebene und nicht pausiert. HUD `G.renderTowerSupplies` rechts neben der Fähigkeitsleiste.
+  Name über der Figur: Turm-Abzeichen + Rahmenfarbe (`renderPlayerName(…, frame)`, gecacht in main.js towerLook/playerLabel).
+- Händler-UI: Reiter Ausrüstung/Vorräte/Kosmetik (`data-tabs`, LB/RB), Kauf über dieselbe Vorschau, gekaufte Kosmetik = Kachel „Anlegen“/„Angelegt“ (actions.wear speichert).
+- Bekannt/bewusst: Buffs ruhen in der Rast; Laden aus der Rast verliert einen laufenden Buff (gilt als benutzt, Restzeit nicht gespeichert – kleiner Verlust, keine Formatänderung).
+- Prüfer: balance-analyst (≈ 14 % des Lauf-Ertrags für volle Vorräte → hilfreich, nicht Pflicht; keine Änderung, ggf. Klarer Geist 120 → 100 nach Spieltests),
+  speicher-waechter (kein Muss; stock-Obergrenze umgesetzt), code-pruefer (LB/RB-Reiter + Buff im Todesbild umgesetzt), art-director (Einblendung kurz, Tasten unter den Plätzen, größere Zahlen, Rahmen-Rechteck weg, Titel unter dem Rahmen).
+- Tests: tower (+2, 79), controls (KeyX/KeyV jetzt belegt), slots („Höheres Format“ relativ zu CURRENT_VERSION), save, release, i18n, polish, abilities, crafting, patchnotes grün. Bilder `Ausgaben/turm-t6b/`.
+- **Nächster Schritt:** T7 (6 Klassen messen, Kurve 1–100, Siegel je Lauf, Quests/Erfolge/Rangliste laut Plan; Bosse nur messen), dann alle 26 Seiten + ehrliche Liste.
 
 ## 0.6 Etappe T6 Teil 1b – 23.12.2026 (Commit „0.6 Etappe T6 Teil 1b: Händler-Vorschau, Quillon, Prestige-Regel“)
 - Nutzer: T5 Teil 2, Turm-Menü, Händler Teil 1 angenommen. Prestige: gekaufte EPISCHE Turm-Teile wieder kaufbar, Legendäres/Titel einmalig → `TowerSystem.onPrestige` (aus shopOffers, nicht per Muster), Aufruf in performPrestige.

@@ -347,9 +347,21 @@
       assert(r.save.data.player === undefined);
     });
 
+    test('Migration 21 → 22: angelegtes Abzeichen/Namensrahmen des Turm-Händlers (null), gekaufte Kosmetik bleibt, Stand ohne Turm unverändert', () => {
+      const M = G.saveMigrations;
+      assert(M.CURRENT_VERSION === 22, 'Format ' + M.CURRENT_VERSION);
+      const run = (data) => migrateSave({ game: 'magierballerung', version: 21, data }, 22, M.steps).save;
+      const a = run({ tower: { v: 1, unlocked: true, cosmetics: { titles: { towershop_guest: true }, badges: { seal: true }, frames: {} } } });
+      assert(a.version === 22 && a.data.tower.cosmetics.badge === null && a.data.tower.cosmetics.frame === null && a.data.tower.cosmetics.badges.seal === true && a.data.tower.cosmetics.titles.towershop_guest === true, JSON.stringify(a.data.tower));
+      const b = run({ tower: { v: 1, unlocked: false } });
+      assert(b.version === 22 && !('cosmetics' in b.data.tower), 'ohne Kosmetik verändert');
+      const c = run({ stats: { highestWave: 3 } });
+      assert(c.version === 22 && !c.data.tower && c.data.stats.highestWave === 3, 'ohne Turm verändert');
+    });
+
     test('Migration 18 → 19 → 20 → 21: Turm-Grundstand, Merker nur für Aeryx-Sieg, MIMO oder Sturmgipfel-Welle ≥ 1', () => {
       const M = G.saveMigrations;
-      assert(M.CURRENT_VERSION === 21, 'Format ' + M.CURRENT_VERSION);
+      assert(M.CURRENT_VERSION >= 21, 'Format ' + M.CURRENT_VERSION);
       const run = (data) => migrateSave({ game: 'magierballerung', version: 18, data }, 21, M.steps).save.data;
       const fresh = run({ worlds: { current: 'forest', progress: {}, knownUnlocked: ['forest', 'storm'] }, progression: { bossKills: {} } });
       assert(fresh.tower && fresh.tower.v === 1 && fresh.tower.unlocked === false, 'Grundstand: ' + JSON.stringify(fresh.tower));

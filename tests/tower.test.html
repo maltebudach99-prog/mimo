@@ -120,7 +120,7 @@
       const offers = t.shopOffers(), gear = offers.filter((o) => o.kind === 'gear'), titles = offers.filter((o) => o.kind === 'title');
       assert(gear.length === 40 && titles.length === 3, 'Anzahl ' + gear.length + '/' + titles.length);
       assert(gear.reduce((s, o) => s + o.price, 0) === 25000 && titles.reduce((s, o) => s + o.price, 0) === 1600, 'Summen');
-      assert(gear.every((o) => /^[a-z0-9_]{1,40}$/.test(o.id)) && new Set(offers.map((o) => o.id)).size === 43, 'IDs');
+      assert(offers.every((o) => /^[a-z0-9_]{1,40}$/.test(o.id)) && new Set(offers.map((o) => o.id)).size === offers.length && offers.length === 43 + 1 + 4 + 10 + 2 + 2, 'IDs ' + offers.length);
       assert(gear.find((o) => o.id === 'gear_donner_legendary_armor').ilvl === 30 + 40, 'Gegenstandsstufe = Boss-Ebene');
       assert(t.shopError('gear_glut_epic_weapon') === 'locked' && t.shopError('nix') === 'unknown' && t.shopError('cos_towershop_guest') === 'seals', 'Sperren');
       t.firstClears.glut = true;
@@ -145,6 +145,37 @@
       const bad = t.serialize(); bad.seals = -50; bad.purchases.counts = { 'gear_glut_epic_weapon': 'x', '../x': 3 };
       const m2 = reload(bad, t.serializeGlobal());
       assert(m2.t.seals === 0 && m2.t.shopError('gear_glut_epic_weapon') !== 'bought' && !m2.t.purchases.counts['../x'], 'kaputte Daten');
+    });
+
+    await test('Quillons Kammer, Vorräte & Kosmetik (T6 Teil 2): Trank-/Buff-Vorrat begrenzt, Verbrauch je Lauf, Material einmal am Tag, Abzeichen/Rahmen anlegen, speichern', () => {
+      const { t, c } = unlocked(), S = G.towerData.shop;
+      t.seals = 3000;
+      for (let i = 0; i < S.potion.stock; i++) assert(t.buy('use_potion').ok, 'Trank ' + i);
+      assert(t.purchases.counts.stock_potion === S.potion.stock && t.shopError('use_potion') === 'stock' && t.seals === 3000 - S.potion.stock * S.potion.price, 'Trank-Vorrat');
+      assert(t.buy('use_wrath').ok && t.shopError('use_wrath') === 'stock' && t.buy('use_haste').ok, 'Buff-Vorrat');
+      assert(t.shopError('mat_glut') === 'locked', 'Material ohne Boss-Sieg');
+      t.firstClears.glut = true;
+      assert(t.buy('mat_glut').ok && t.shopError('mat_glut') === 'daily' && t.purchases.day === t.dayKey(), 'Material heute');
+      c.t += 24 * H;
+      assert(t.shopError('mat_glut') === null && t.buy('mat_glut').ok && t.shopError('mat_glut') === 'daily', 'Material am nächsten Tag');
+      assert(t.wearCosmetic('badge', 'seal') === false && t.buy('badge_seal').ok && t.wearCosmetic('badge', 'seal') && t.cosmetics.badge === 'seal', 'Abzeichen anlegen');
+      assert(t.wearCosmetic('badge', 'spire') === false && t.wearCosmetic('frame', 'violet') === false && t.buy('frame_violet').ok && t.wearCosmetic('frame', 'violet'), 'nur Gekauftes');
+      assert(t.shopOffer('badge_seal').worn && t.shopError('badge_seal') === 'bought', 'angelegt/gekauft');
+      assert(t.usePotion() === 'place' && !t.useBuffs().length, 'ohne Lauf');
+      t.startRun({ classId: 'ranger', level: 90, tier: 1 });
+      for (let i = 0; i < S.potion.perRun; i++) assert(t.usePotion() === true, 'trinken ' + i);
+      assert(t.usePotion() === 'limit' && !t.purchases.counts.stock_potion, 'Grenze je Lauf');
+      const used = t.useBuffs();
+      assert(used.length === 2 && used.some((b) => b.id === 'wrath') && !t.useBuffs().length && !t.purchases.counts.stock_wrath, 'Buffs einmal je Lauf');
+      t.buy('use_potion');
+      const m = reload(t.serialize(), t.serializeGlobal(), c);
+      assert(m.t.cosmetics.badge === 'seal' && m.t.cosmetics.frame === 'violet' && m.t.purchases.counts.stock_potion === 1 && m.t.shopError('mat_glut') === 'daily', 'nach dem Laden');
+      const bad = t.serialize(); bad.cosmetics.badge = 'spire'; bad.cosmetics.frame = 7;
+      const m2 = reload(bad, t.serializeGlobal(), c);
+      assert(m2.t.cosmetics.badge === null && m2.t.cosmetics.frame === null, 'nicht Gekauftes angelegt');
+      const big = t.serialize(); big.purchases.counts.stock_potion = 999; big.purchases.counts.stock_focus = 50;
+      const m3 = reload(big, t.serializeGlobal(), c);
+      assert(m3.t.purchases.counts.stock_potion === S.potion.stock && m3.t.purchases.counts.stock_focus === S.buffStock, 'Vorrat über dem Maximum geladen');
     });
 
     await test('Grundstand und reset(): gesperrt, 3 Versuche, kein Lauf, keine Siegel; Siegel getrennt von Glüglü', () => {
@@ -2544,7 +2575,7 @@
         g.saveManager.save('test');
         const raw = Object.keys(a2keys(g)).map((k) => g.saveManager.storage.getItem(k) || '').join('');
         assert(raw.length > 100 && !/kante-|crumble/.test(raw), 'Zerfall im Spielstand');
-        assert(GG.saveMigrations.CURRENT_VERSION === 21, 'Format ' + GG.saveMigrations.CURRENT_VERSION);
+        assert(GG.saveMigrations.CURRENT_VERSION === 22, 'Format ' + GG.saveMigrations.CURRENT_VERSION);
         notes.push('Stats ' + JSON.stringify(K.crStats));
         g.towerEnd('giveUp'); g.leaveTower();
         return notes.join(' · ');
@@ -2673,6 +2704,70 @@
         b.g.tower.onPrestige();
         assert(!b.g.tower.purchases.counts.gear_glut_epic_armor && b.g.tower.purchases.counts.gear_flut_legendary_weapon === 1 && b.g.tower.cosmetics.titles.towershop_keeper && b.g.tower.seals === before, 'Prestige-Freigabe');
         assert(b.g.inventory.items.some((x) => x && x.tower === 'flut' && x.rarity === 'legendary'), 'Gegenstand nach dem Laden');
+      } finally { b.quit(); }
+    });
+
+    await test('Quillons Kammer, Vorräte (Spiel): Reiter, Trank heilt nur in einer Ebene (Taste X), Buffs stärken (Controller), HUD zeichnet, Material in die Schmiede, Abzeichen anlegen, nach dem Laden da', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      try {
+        const g = a.g, doc = a.W.document, S = G.towerData.shop;
+        const press = (code) => { g.loop.setPaused(false, 'test'); a.W.dispatchEvent(new a.W.KeyboardEvent('keydown', { code, bubbles: true, cancelable: true })); a.W.dispatchEvent(new a.W.KeyboardEvent('keyup', { code, bubbles: true })); g.loop.setPaused(true, 'test'); };
+        const buy = async (id) => { doc.querySelector('#tower [data-offer="' + id + '"]').click(); await wait(30); doc.querySelector('#tower [data-tower="buy-ok"]').click(); await wait(60); };
+        g.loop.setPaused(true, 'test');
+        g.tower.firstClears = { glut: true };
+        g.tower.seals = 3000;
+        g.towerMenu.open();
+        doc.querySelector('#tower [data-tower="shop"]').click(); await wait(30);
+        doc.querySelector('#tower [data-tab="supply"]').click(); await wait(30);
+        assert(doc.querySelectorAll('#tower .tm-offer[data-offer^="use_"]').length === 5 && doc.querySelectorAll('#tower .tm-offer[data-offer^="mat_"]').length === 10, 'Reiter Vorräte');
+        assert(doc.activeElement && doc.activeElement.dataset.tab === 'supply', 'Fokus nach Reiterwechsel');
+        g.focusNav.tab(1); await wait(30);
+        assert(g.towerMenu._shopTab === 'look' && doc.activeElement.dataset.tab === 'look', 'RB wechselt den Reiter nicht');
+        g.focusNav.tab(-1); await wait(30);
+        assert(g.towerMenu._shopTab === 'supply', 'LB zurück');
+        doc.querySelector('#tower [data-offer="use_potion"]').click(); await wait(30);
+        assert(doc.querySelector('#tower .tm-modal').textContent.includes('15 %'), 'Vorschau Trank');
+        doc.querySelector('#tower [data-tower="buy-cancel"]').click(); await wait(30);
+        await buy('use_potion'); await buy('use_potion'); await buy('use_wrath');
+        const horn = g.crafting.count('demonHorn');
+        await buy('mat_glut');
+        assert(g.crafting.count('demonHorn') === horn + S.materials.zones.glut.n && doc.querySelector('#tower [data-offer="mat_glut"]').disabled, 'Material');
+        doc.querySelector('#tower [data-tab="look"]').click(); await wait(30);
+        await buy('badge_seal');
+        doc.querySelector('#tower [data-offer="badge_seal"]').click(); await wait(60);
+        assert(g.tower.cosmetics.badge === 'seal' && doc.querySelector('#tower [data-offer="badge_seal"]').classList.contains('worn'), 'Abzeichen angelegt');
+        const spent = 2 * S.potion.price + S.buffs[0].price + S.materials.price.base + S.badges[0].price;
+        assert(g.tower.seals === 3000 - spent && g.tower.purchases.counts.stock_potion === 2, 'Siegel ' + g.tower.seals);
+        g.towerMenu.close();
+        // Hauptspiel: Taste tut nichts
+        g.player.hp = Math.round(g.player.maxHp / 2);
+        press('KeyX'); g.towerItems.update(1 / 60, g.towerState().place === 'floor');
+        assert(g.player.hp === Math.round(g.player.maxHp / 2) && g.tower.purchases.counts.stock_potion === 2, 'Trank im Hauptspiel');
+        assert(await g.startTowerRun(), 'kein Start');
+        g.player.hp = Math.round(g.player.maxHp / 2);
+        const hp0 = g.player.hp;
+        press('KeyX'); g.towerItems.update(1 / 60, true);
+        assert(g.player.hp > hp0 && g.tower.purchases.counts.stock_potion === 1 && g.towerItems.hudInfo().potionCd > 0, 'Trank in der Ebene');
+        const hp1 = g.player.hp;
+        press('KeyX'); g.towerItems.update(1 / 60, true);
+        assert(g.player.hp === hp1 && g.tower.purchases.counts.stock_potion === 1, 'Abklingzeit');
+        const dmg0 = g.player.buffs.damageMult || 1;
+        g.loop.setPaused(false, 'test'); g.gamepad.onPress('towerBuff'); g.loop.setPaused(true, 'test'); // Controller: linker Stick
+        g.towerItems.update(1 / 60, true); g.abilities._recomputeBuffs();
+        assert(Math.abs((g.player.buffs.damageMult || 1) - dmg0 * S.buffs[0].stats.damageMult) < 1e-6 && !g.tower.purchases.counts.stock_wrath, 'Buff wirkt ' + g.player.buffs.damageMult);
+        const cv = doc.createElement('canvas'); cv.width = 1280; cv.height = 720;
+        G.renderTowerSupplies(cv.getContext('2d'), 1280, 720, g.towerItems.hudInfo());
+        g.towerEnd('giveUp');
+        g.abilities._recomputeBuffs();
+        assert(!g.towerItems.active.length && Math.abs((g.player.buffs.damageMult || 1) - dmg0) < 1e-6, 'Buff nach dem Lauf');
+        g.towerMenu.close();
+      } finally { a.quit(true); }
+      const b = await boot(1);
+      try {
+        assert(b.g.tower.cosmetics.badge === 'seal' && b.g.tower.purchases.counts.stock_potion === 1 && b.g.tower.shopError('mat_glut') === 'daily', 'nach dem Laden');
+        b.g.towerMenu.close();
       } finally { b.quit(); }
     });
 

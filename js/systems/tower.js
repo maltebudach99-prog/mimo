@@ -66,7 +66,7 @@
       this.firstClears = {};
       this.seals = 0; // eigene Währung, getrennt von progression.glueglue
       this.earned = { floor: 0, run: 0, kills: 0 }; // nur Laufzeit: Siegel der letzten Ebene / des Laufs, Siegel-Anteile der Gegner dieser Ebene
-      this.cosmetics = { titles: {}, badges: {}, frames: {} };
+      this.cosmetics = { titles: {}, badges: {}, frames: {}, badge: null, frame: null }; // badge/frame = angelegt (seit Format 22)
       this.purchases = { day: null, counts: {} };
       this.stats = { runs: 0, deaths: 0, floorsCleared: 0, bossesBeaten: 0 };
     }
@@ -100,7 +100,7 @@
         unlockedTiers: this.unlockedTiers,
         firstClears: Object.assign({}, this.firstClears),
         seals: this.seals,
-        cosmetics: { titles: Object.assign({}, this.cosmetics.titles), badges: Object.assign({}, this.cosmetics.badges), frames: Object.assign({}, this.cosmetics.frames) },
+        cosmetics: { titles: Object.assign({}, this.cosmetics.titles), badges: Object.assign({}, this.cosmetics.badges), frames: Object.assign({}, this.cosmetics.frames), badge: this.cosmetics.badge, frame: this.cosmetics.frame },
         purchases: { day: this.purchases.day, counts: Object.assign({}, this.purchases.counts) },
         stats: Object.assign({}, this.stats),
       };
@@ -121,10 +121,15 @@
       this.firstClears = flags(d.firstClears);
       this.seals = count(d.seals);
       const c = isObject(d.cosmetics) ? d.cosmetics : {};
-      this.cosmetics = { titles: flags(c.titles), badges: flags(c.badges), frames: flags(c.frames) };
+      this.cosmetics = { titles: flags(c.titles), badges: flags(c.badges), frames: flags(c.frames), badge: null, frame: null };
+      if (typeof c.badge === 'string' && this.cosmetics.badges[c.badge]) this.cosmetics.badge = c.badge; // nur Gekauftes anlegbar
+      if (typeof c.frame === 'string' && this.cosmetics.frames[c.frame]) this.cosmetics.frame = c.frame;
       const p = isObject(d.purchases) ? d.purchases : {};
       const counts = {};
       if (isObject(p.counts)) for (const k of Object.keys(p.counts)) if (ID.test(k) && count(p.counts[k]) > 0) counts[k] = count(p.counts[k]);
+      // Vorrat (Trank/Buffs) nie über das Kauf-Maximum (manipulierte Stände); T6 Teil 2
+      const S = this.data.shop;
+      for (const k of Object.keys(counts)) if (k.indexOf('stock_') === 0) counts[k] = Math.min(counts[k], k === 'stock_' + S.potion.id ? S.potion.stock : S.buffStock);
       this.purchases = { day: typeof p.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.day) ? p.day : null, counts };
       const s = isObject(d.stats) ? d.stats : {};
       this.stats = { runs: count(s.runs), deaths: count(s.deaths), floorsCleared: count(s.floorsCleared), bossesBeaten: count(s.bossesBeaten) };
@@ -294,6 +299,61 @@
         }
       });
       for (const c of S.titles) out.push({ id: 'cos_' + c.id, kind: 'title', title: c.id, price: c.price, open: true, bought: !!this.cosmetics.titles[c.id] });
+      // T6 Teil 2: Vorräte (Trank, Buffs), Materialien (Tagesgrenze), Abzeichen, Namensrahmen
+      const P = S.potion, st = (id) => this.purchases.counts['stock_' + id] || 0;
+      out.push({ id: 'use_' + P.id, kind: 'potion', item: P.id, price: P.price, open: true, bought: false, stock: st(P.id), max: P.stock });
+      for (const b of S.buffs) out.push({ id: 'use_' + b.id, kind: 'buff', item: b.id, price: b.price, open: true, bought: false, stock: st(b.id), max: S.buffStock, def: b });
+      const today = this.dayKey(), M = S.materials;
+      this.data.zones.forEach((z, i) => {
+        const m = M.zones[z.id];
+        if (!m) return;
+        const id = 'mat_' + z.id;
+        out.push({ id, kind: 'material', zone: z.id, zoneIndex: i, material: m.id, n: m.n, price: M.price.base + M.price.perZone * i, open: !!this.firstClears[z.id],
+          bought: this.purchases.day === today && (this.purchases.counts[id] || 0) > 0 });
+      });
+      for (const c of S.badges) out.push({ id: 'badge_' + c.id, kind: 'badge', item: c.id, name: c.name, icon: c.icon, price: c.price, open: true, bought: !!this.cosmetics.badges[c.id], worn: this.cosmetics.badge === c.id });
+      for (const c of S.frames) out.push({ id: 'frame_' + c.id, kind: 'frame', item: c.id, name: c.name, color: c.color, price: c.price, open: true, bought: !!this.cosmetics.frames[c.id], worn: this.cosmetics.frame === c.id });
+      return out;
+    }
+
+    // Kalendertag (Ortszeit) für die Tagesgrenze der Materialien
+    dayKey() {
+      const d = new Date(this.now());
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // Abzeichen/Rahmen anlegen (id) oder ablegen (null); nur Gekauftes. kind 'badge' | 'frame'
+    wearCosmetic(kind, id) {
+      const owned = kind === 'badge' ? this.cosmetics.badges : kind === 'frame' ? this.cosmetics.frames : null;
+      if (!owned || (id !== null && !owned[id])) return false;
+      this.cosmetics[kind] = id;
+      return true;
+    }
+
+    // Verbrauch im Lauf (nur in einer Ebene; main.js prüft den Ort). Trank: Vorrat −1, höchstens perRun je Lauf → true/Grund.
+    usePotion() {
+      const P = this.data.shop.potion, run = this.run, key = 'stock_' + P.id;
+      if (!run || run.resting) return 'place';
+      if ((run.consumables[P.id] || 0) >= P.perRun) return 'limit';
+      if (!(this.purchases.counts[key] > 0)) return 'none';
+      this.purchases.counts[key] -= 1;
+      if (this.purchases.counts[key] <= 0) delete this.purchases.counts[key];
+      run.consumables[P.id] = (run.consumables[P.id] || 0) + 1;
+      return true;
+    }
+
+    // Buffs: alle vorrätigen, die in diesem Lauf noch nicht benutzt wurden (je Art 1) → Liste der Buff-Daten (leer = keiner)
+    useBuffs() {
+      const run = this.run, out = [];
+      if (!run || run.resting) return out;
+      for (const b of this.data.shop.buffs) {
+        const key = 'stock_' + b.id;
+        if (run.consumables[b.id] || !(this.purchases.counts[key] > 0)) continue;
+        this.purchases.counts[key] -= 1;
+        if (this.purchases.counts[key] <= 0) delete this.purchases.counts[key];
+        run.consumables[b.id] = 1;
+        out.push(b);
+      }
       return out;
     }
 
@@ -309,12 +369,13 @@
       return this.shopOffers().find((o) => o.id === id) || null;
     }
 
-    // null = kaufbar, sonst Grund: 'unknown' | 'locked' | 'bought' | 'seals'
+    // null = kaufbar, sonst Grund: 'unknown' | 'locked' | 'bought' | 'daily' | 'stock' | 'seals'
     shopError(id) {
       const o = this.shopOffer(id);
       if (!o) return 'unknown';
-      if (o.bought) return 'bought';
+      if (o.bought) return o.kind === 'material' ? 'daily' : 'bought';
       if (!o.open) return 'locked';
+      if ((o.kind === 'potion' || o.kind === 'buff') && o.stock >= o.max) return 'stock';
       if (this.seals < o.price) return 'seals';
       return null;
     }
@@ -328,7 +389,17 @@
       if (!got) return { ok: false, error: 'grant' };
       this.seals = Math.max(0, this.seals - o.price);
       if (o.kind === 'title') this.cosmetics.titles[o.title] = true;
-      else this.purchases.counts[o.id] = 1;
+      else if (o.kind === 'badge') this.cosmetics.badges[o.item] = true;
+      else if (o.kind === 'frame') this.cosmetics.frames[o.item] = true;
+      else if (o.kind === 'potion' || o.kind === 'buff') this.purchases.counts['stock_' + o.item] = o.stock + 1;
+      else if (o.kind === 'material') {
+        const today = this.dayKey();
+        if (this.purchases.day !== today) { // neuer Tag: Tageszähler der Materialien leeren
+          for (const k of Object.keys(this.purchases.counts)) if (k.indexOf('mat_') === 0) delete this.purchases.counts[k];
+          this.purchases.day = today;
+        }
+        this.purchases.counts[o.id] = 1;
+      } else this.purchases.counts[o.id] = 1;
       return { ok: true, offer: o, got };
     }
 

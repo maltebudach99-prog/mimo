@@ -335,6 +335,46 @@
   });
 
   const abilities = new G.AbilitySystem({ player, combat, enemySystem, world, skillTree, data: G.abilityData });
+  // Turm-Vorräte (T6 Teil 2): Heiltrank und Kampf-Buffs aus Quillons Kammer, nur in einer Turm-Ebene
+  const towerItems = new G.TowerConsumables({
+    tower, player, data: G.towerData.shop,
+    onUse(kind, result, list) {
+      if (result === 'ok') {
+        if (kind === 'potion') G.toast(G.t('tower.useHealed', { percent: Math.round(G.towerData.shop.potion.heal * 100) }), 'success', 1500);
+        else G.toast(G.t('tower.useBuffs', { count: list.length }), 'success', 1500); // Symbole stehen schon über dem HUD-Platz
+        audio.play && audio.play('pickup');
+        return;
+      }
+      const text = result === 'cooldown' ? G.t('tower.useCooldown') : result === 'full' ? G.t('tower.useFull') : result === 'limit' ? G.t('tower.useLimit', { max: G.towerData.shop.potion.perRun })
+        : kind === 'buff' ? G.t('tower.useNoBuff') : G.t('tower.useNoPotion');
+      G.toast(text, 'info', 1500);
+    },
+  });
+  // Name über der Figur: Meisterschafts- und Turm-Abzeichen; Text nur neu bauen, wenn sich etwas ändert (kein String je Bild)
+  const towerLookCache = { badgeId: undefined, frameId: undefined, badge: null, frame: null };
+  function towerLook() {
+    const c = tower.cosmetics, L = towerLookCache;
+    if (L.badgeId !== c.badge || L.frameId !== c.frame) {
+      L.badgeId = c.badge;
+      L.frameId = c.frame;
+      const S = G.towerData.shop;
+      L.badge = c.badge ? (S.badges.find((x) => x.id === c.badge) || {}).icon || null : null;
+      L.frame = c.frame ? (S.frames.find((x) => x.id === c.frame) || {}).color || null : null;
+    }
+    return L;
+  }
+  const labelCache = { a: undefined, b: undefined, name: undefined, text: '' };
+  function playerLabel(badge, towerBadge) {
+    const icon = badge ? badge.icon : null, L = labelCache;
+    if (L.a !== icon || L.b !== towerBadge || L.name !== stats.playerName) {
+      L.a = icon;
+      L.b = towerBadge;
+      L.name = stats.playerName;
+      labelCache.text = (badge ? badge.icon + ' ' : '') + (towerBadge ? towerBadge + ' ' : '') + stats.playerName;
+    }
+    return labelCache.text;
+  }
+  abilities.externalBuffs = () => (towerPlace === 'floor' ? towerItems.activeStats() : null);
   enemySystem.abilities = abilities; // bröckelnde Kanten (T4 A4): Rolle/Sprung mit Ziel auf einem brechenden Stück landet daneben
   abilities.onMessage = (text) => combat.showText(player.x, player.y - player.radius - 14, text, 'info');
   const ultimatePortrait = new G.UltimatePortrait({ settings, camera, enemySystem });
@@ -407,6 +447,10 @@
   // Fähigkeiten und Ultimative per Tastatur (nur während das Spiel läuft).
   // Alle Eingabegeräte wirken über abilities.queueCast(platz) – auch der Controller und der Touch-Knopf.
   window.addEventListener('keydown', (e) => {
+    if (!e.repeat && !loop.paused && towerPlace === 'floor' && !(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) {
+      if (G.controls.matches(e, 'towerPotion')) return towerItems.request('potion'); // Turm-Vorräte (T6 Teil 2)
+      if (G.controls.matches(e, 'towerBuff')) return towerItems.request('buff');
+    }
     const slot = G.controls.indexOf(e, G.controlData.abilityActions);
     if (slot < 0 || e.repeat || loop.paused) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -487,6 +531,7 @@
     companions.update(dt);
     summons.update(dt);
     abilities.update(dt, aim);
+    towerItems.update(dt, towerPlace === 'floor');
     talentFx.update(dt);
     if (towerPlace === 'main') mastery.update(dt); // Meisterschafts-Lauf ruht im Turm
     if (towerRestIn > 0 && (towerRestIn -= dt) <= 0) enterRest(); // Boss besiegt → nach dem Übergang in die Rast
@@ -539,7 +584,8 @@
     if (player.classDef) {
       const title = G.titleName(stats.selectedTitle);
       const badge = mastery.badge(player.classId); // Abzeichen der Klassen-Meisterschaft vor dem Namen
-      G.renderPlayerName(ctx, player.prevX + (player.x - player.prevX) * alpha, player.prevY + (player.y - player.prevY) * alpha - player.renderLift, player.radius, badge ? `${badge.icon} ${stats.playerName}` : stats.playerName, title);
+      const look = towerLook(); // Turm-Abzeichen und Namensrahmen aus Quillons Kammer (T6 Teil 2)
+      G.renderPlayerName(ctx, player.prevX + (player.x - player.prevX) * alpha, player.prevY + (player.y - player.prevY) * alpha - player.renderLift, player.radius, playerLabel(badge, look.badge), title, look.frame);
     }
     abilities.renderTop(ctx);
     particles.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
@@ -564,6 +610,7 @@
     if (hudScale !== 1) ctx.setTransform(pixelRatio * hudScale, 0, 0, pixelRatio * hudScale, 0, 0);
     G.renderHud(ctx, player, hudW, hudH, progression, prestige.level);
     G.renderAbilityBar(ctx, hudW, hudH, player, skillTree, abilities, playStats.playTime);
+    if (towerPlace === 'floor') G.renderTowerSupplies(ctx, hudW, hudH, towerItems.hudInfo());
     G.renderTalentHud(ctx, hudW, hudH, player);
     G.renderEquipmentBar(ctx, hudW, hudH, player, inventory, playStats.playTime);
     // Questliste nur, wenn Platz ist (sonst über J / 📜 erreichbar)
@@ -609,6 +656,8 @@
   const openIfPlaying = (menu) => { if (!loop.paused) menu.open(); };
   const PAD_ACTIONS = {
     pause: () => togglePause(),
+    towerPotion: () => { if (!loop.paused && towerPlace === 'floor') towerItems.request('potion'); },
+    towerBuff: () => { if (!loop.paused && towerPlace === 'floor') towerItems.request('buff'); },
     menuOverview: () => { if (!title.isOpen) menuOverview.toggle(); },
     menuSkills: () => openIfPlaying(skillMenu),
     menuInventory: () => openIfPlaying(inventoryMenu),
@@ -1240,6 +1289,7 @@
     const run = tower.run;
     if (!run) return;
     const info = { floor: run.floor, reason, classId: run.classId, oldBest: bestFloorOf(run.classId) };
+    towerItems.clear(); // laufende Buffs enden mit dem Lauf
     tower.die();
     showTowerResult(info);
   }
@@ -1262,6 +1312,7 @@
   function leaveTower() {
     if (towerPlace === 'main') return;
     clearTowerArena();
+    towerItems.clear();
     towerPlace = 'main';
     applyTowerArena(null);
     G.roomPainter.release();
@@ -1309,12 +1360,18 @@
         const gear = itemGen.towerGearPreview({ zone: o.zone, kind: o.part, rarity: o.rarity, ilvl: o.ilvl, classId: player.classId });
         return gear ? { gear, equipped: inventory.equippedItem(inventory.targetSlotFor({ id: null, type: gear.type })) } : null;
       },
+      // Abzeichen/Namensrahmen anlegen (id) oder ablegen (null), danach speichern (T6 Teil 2)
+      wear: (kind, id) => {
+        if (!tower.wearCosmetic(kind, id)) return { ok: false };
+        return { ok: true, saved: saveManager.save('towerWear') !== false };
+      },
       // Quillons Kammer (T6 Teil 1): Ware ablegen, dann Siegel abziehen (tower.buy), sofort speichern. Legendär geschützt (nie automatisch verkauft).
       shopBuy: (id) => {
         if (towerPlace === 'floor') return { ok: false, error: 'floor' };
         if (!player.classId) return { ok: false, error: 'class' };
         const res = tower.buy(id, (o) => {
-          if (o.kind === 'title') return true;
+          if (o.kind === 'title' || o.kind === 'badge' || o.kind === 'frame' || o.kind === 'potion' || o.kind === 'buff') return true;
+          if (o.kind === 'material') { crafting.addMaterial(o.material, o.n); return true; }
           if (inventory.isFull()) return false;
           const item = itemGen.generateTowerGear({ zone: o.zone, kind: o.part, rarity: o.rarity, ilvl: o.ilvl, classId: player.classId });
           if (!item || !inventory.add(item, G.itemData.rarities[o.rarity].protected)) return false;
@@ -1533,6 +1590,7 @@
     towerMenu.close();
     if (towerPlace !== 'main') { // Import/Zurücksetzen gibt es im Turm nicht; Sicherheitsnetz
       towerPlace = 'main';
+      towerItems.clear();
       towerRestIn = 0;
       towerArena = null;
       towerRoom = null; // applyWorldTheme unten setzt Grenze und Hindernisse zurück
@@ -1794,5 +1852,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

@@ -16,6 +16,8 @@
     ability3: () => G.t('action.ability', { n: 3 }),
     ability4: () => G.t('action.ability', { n: 4 }),
     ultimate: () => G.t('talents.kindUltimate'),
+    towerPotion: () => G.t('action.towerPotion'),
+    towerBuff: () => G.t('action.towerBuff'),
     pause: () => G.t('pause.title'),
     menuOverview: () => G.t('overview.title'),
     menuSkills: () => G.t('hudButton.skills'),

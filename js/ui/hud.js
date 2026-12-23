@@ -131,6 +131,13 @@
   const SPEND_LABELS = [];
   for (let i = 0; i <= 9; i++) SPEND_LABELS.push('−' + i);
 
+  let abilityBarRight = 0;
+  // „×3“ / „2/3“ für die Turm-Vorräte, einmal erzeugt
+  const COUNT_LABELS = [];
+  for (let i = 0; i <= 99; i++) COUNT_LABELS.push('×' + i);
+  const SECONDS = [];
+  for (let i = 0; i <= 120; i++) SECONDS.push(i + ' s');
+
   function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
     if (!player.classDef || !skillTree.classId) return;
     const size = 52;
@@ -143,6 +150,7 @@
     const x0 = Math.max((viewW - total) / 2, Math.min(252, viewW - total - 8));
     const y0 = viewH - size - 22;
     const data = G.abilityData.byId;
+    abilityBarRight = x0 + total; // für die Turm-Vorräte rechts daneben
 
     for (let i = 0; i < count; i++) {
       const isUltimate = i === normal;
@@ -350,23 +358,131 @@
     ctx.fillText(txt, tx, y0 + size / 2);
   }
 
+  // ---------- Turm-Vorräte (T6 Teil 2): Heiltrank und Kampf-Buffs rechts neben der Fähigkeitsleiste, nur in einer Turm-Ebene ----------
+  // info: TowerConsumables.hudInfo() (wiederverwendetes Objekt)
+  function supplySlot(ctx, x, y, size, icon, color, count, dim, keyLabel) {
+    ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
+    ctx.fillRect(x, y, size, size);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = dim ? '#30363d' : color;
+    ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+    ctx.globalAlpha = dim ? 0.4 : 1;
+    ctx.font = '22px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(icon, x + size / 2, y + size / 2);
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    const n = COUNT_LABELS[Math.min(99, count)];
+    ctx.strokeText(n, x + size - 3, y + size - 2);
+    ctx.fillStyle = count > 0 ? '#e6edf3' : '#ff7b72';
+    ctx.fillText(n, x + size - 3, y + size - 2);
+    if (keyLabel) { // Taste unter dem Platz wie bei der Fähigkeitsleiste („1 / Q“)
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.font = 'bold 15px system-ui, sans-serif';
+      ctx.strokeText(keyLabel, x + size / 2, y + size + 4);
+      ctx.fillStyle = '#c9d1d9';
+      ctx.fillText(keyLabel, x + size / 2, y + size + 4);
+    }
+  }
+
+  function renderTowerSupplies(ctx, viewW, viewH, info) {
+    const size = 44, gap = 6;
+    let x = abilityBarRight + 18;
+    let y = viewH - size - 22;
+    if (x + size * 2 + gap > viewW - 8) { x = viewW - 8 - size * 2 - gap; y -= 60; } // schmal: über die Leiste
+    // Heiltrank: Vorrat, Abklingzeit als Kreissektor, darunter „genutzt/je Lauf“
+    const left = info.potionMax - info.potionUsed;
+    supplySlot(ctx, x, y, size, '🧪', '#ff6b8a', info.potionStock, info.potionStock <= 0 || left <= 0, G.controlText.label('towerPotion'));
+    if (info.potionCd > 0) {
+      const frac = Math.min(1, info.potionCd / info.potionCdMax);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x + 2, y + 2, size - 4, size - 4);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.beginPath();
+      ctx.moveTo(x + size / 2, y + size / 2);
+      ctx.arc(x + size / 2, y + size / 2, size * 0.72, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.font = 'bold 18px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      const t = SECONDS[Math.min(120, Math.ceil(info.potionCd))];
+      ctx.strokeText(t, x + size / 2, y + size / 2 - 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(t, x + size / 2, y + size / 2 - 4);
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      const n = COUNT_LABELS[Math.min(99, info.potionStock)];
+      ctx.strokeText(n, x + size - 3, y + size - 2);
+      ctx.fillStyle = '#e6edf3';
+      ctx.fillText(n, x + size - 3, y + size - 2);
+    }
+    // Lauf-Grenze als kleine Punkte unter dem Trank
+    for (let i = 0; i < info.potionMax; i++) {
+      ctx.fillStyle = i < left ? '#ff6b8a' : '#30363d';
+      ctx.fillRect(x + 6 + i * 12, y - 7, 8, 4);
+    }
+    // Kampf-Buffs: ein Knopf wirkt alle vorrätigen; laufende Buffs als Symbole mit Restbalken darüber
+    const bx = x + size + gap;
+    supplySlot(ctx, bx, y, size, '✨', '#a874ff', info.buffStock, info.buffStock <= 0, G.controlText.label('towerBuff'));
+    const act = info.active;
+    for (let i = 0; i < act.length; i++) {
+      const b = act[i];
+      const ax = x + i * 26, ay = y - 38;
+      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
+      ctx.fillRect(ax, ay, 24, 24);
+      ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(b.icon, ax + 12, ay + 12);
+      ctx.fillStyle = '#a874ff';
+      ctx.fillRect(ax, ay + 22, 24 * Math.max(0, b.remaining / b.duration), 2);
+    }
+  }
+
   // ---------- Name und Titel über der Spielfigur (Weltkoordinaten) ----------
 
-  function renderPlayerName(ctx, x, y, radius, name, title) {
+  // frame: Farbe des Namensrahmens aus Quillons Kammer (T6 Teil 2) oder null
+  function renderPlayerName(ctx, x, y, radius, name, title, frame) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
     const top = y - radius - (title ? 22 : 10);
     ctx.font = 'bold 12px system-ui, sans-serif';
+    if (frame) {
+      const w = ctx.measureText(name).width + 14;
+      ctx.fillStyle = 'rgba(13, 17, 23, 0.6)';
+      ctx.fillRect(x - w / 2, top - 15, w, 17);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = frame;
+      ctx.strokeRect(x - w / 2, top - 15, w, 17);
+      ctx.fillStyle = frame;
+      ctx.fillRect(x - w / 2 - 3, top - 9, 3, 5); // kleine Zierecken links/rechts
+      ctx.fillRect(x + w / 2, top - 9, 3, 5);
+    }
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
     ctx.strokeText(name, x, top);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(name, x, top);
     if (title) {
       ctx.font = 'italic 11px system-ui, sans-serif';
-      ctx.strokeText(title, x, top + 13);
+      ctx.strokeText(title, x, top + (frame ? 19 : 13));
       ctx.fillStyle = '#ffd23f';
-      ctx.fillText(title, x, top + 13);
+      ctx.fillText(title, x, top + (frame ? 19 : 13));
     }
   }
 
@@ -410,6 +526,7 @@
 
   G.renderHud = renderHud;
   G.renderAbilityBar = renderAbilityBar;
+  G.renderTowerSupplies = renderTowerSupplies;
 
   // Talent-Stapel und Ladeanzeigen über der Fähigkeitenleiste (nur aktive; reines Zeichnen, keine Allokation)
   function renderTalentHud(ctx, viewW, viewH, player) {
