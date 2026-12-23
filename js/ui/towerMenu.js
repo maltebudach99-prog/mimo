@@ -1,7 +1,8 @@
 // Turm der 100 Prüfungen (0.6, docs/turm.md 6h): ein Fenster mit drei Ansichten – Übersicht (100 Ebenen, Bestwert, Versuche,
 // Lauf starten/fortsetzen), Rast (nach jedem Boss: gesichert, weiter oder zurück) und Ergebnis (Tod/Aufgeben/Turm geschafft).
 // Nur Anzeige und Knöpfe; die Regeln liegen in js/systems/tower.js, der Ablauf (Ebenen betreten, verlassen) in js/main.js.
-// Noch nicht gezeigt (gibt es erst mit dem neuen Turm-Menü bzw. T6): Turmhändler, Boss-Porträts, Schwierigkeitsstufen.
+// Übersicht seit 0.6 im neuen Menü-Stil (Entwurf vom Nutzer abgenommen): Bereiche, Bossbilder, Beute (T5), wählbare Start-Ebene.
+// Noch nicht gezeigt: Turmhändler (T6), Schwierigkeitsstufen.
 // DOM nur bei Ereignissen (Öffnen, Knopf, 1×/s Restzeit bei offenem Fenster), nie im Game Loop.
 (function () {
   'use strict';
@@ -33,7 +34,8 @@
       this.isOpen = false;
       this.view = 'overview';
       this.result = null;
-      this.page = 0; // schmales Fenster: angezeigter Bereich (0 = Bereich 1)
+      this.sel = undefined; // gewählter Bereich der Übersicht (= Start-Ebene); beim Öffnen neu bestimmt
+      window.addEventListener('resize', () => { if (this.isOpen) this._fit(); }); // Ereignis, nicht im Game Loop
       this._timer = null;
       this.root = document.createElement('div');
       this.root.id = 'tower';
@@ -44,7 +46,7 @@
       document.body.appendChild(this.root);
       this.root.addEventListener('click', (e) => {
         const b = e.target.closest('[data-tower]');
-        if (b && !b.disabled) this._act(b.dataset.tower);
+        if (b && !b.disabled) this._act(b.dataset.tower, b);
       });
       window.addEventListener('keydown', (e) => {
         if (!this.isOpen || G.confirmDialog.isOpen() || !G.controls.matches(e, 'back')) return;
@@ -68,7 +70,7 @@
 
     // Ansicht zeigen, auch ohne canOpen (Rast und Ergebnis kommen aus dem Ablauf, nicht vom Spieler)
     show(view, result) {
-      if (!this.isOpen || view !== this.view) this._paged = false; // Seite im schmalen Fenster: aktueller Bereich
+      if (!this.isOpen || view !== this.view) this._paged = false; // Auswahl der Übersicht beim Öffnen neu bestimmen
       this.view = view;
       if (result) this.result = result;
       this.isOpen = true;
@@ -94,17 +96,26 @@
       else this.close();
     }
 
-    async _act(what) {
+    async _act(what, el) {
       const a = this.actions;
       switch (what) {
         case 'close':
           this.close();
           break;
         case 'start': {
+          const start = this.tower.unlocked && this.sel !== undefined ? this.sel * this.tower.rules.floorsPerZone + 1 : 1; // Start-Ebene = gewählter Bereich
           const ok = await G.confirmDialog({ title: G.t('tower.startTitle'), text: G.t('tower.startText'), confirmLabel: G.t('tower.startOk'), danger: false });
-          if (ok) await a.start();
+          if (ok) await a.start(start);
           break;
         }
+        case 'zone': // Bereich wählen (Maus, Tastatur, Controller): Ansicht rechts + Start-Ebene
+          if (el) {
+            this.sel = Math.max(0, Math.min(this.tower.data.zones.length - 1, +el.dataset.zone || 0));
+            this.render();
+            const f = this.root.querySelector('[data-tower="zone"][data-zone="' + this.sel + '"]');
+            if (f) f.focus();
+          }
+          break;
         case 'resume': {
           const ok = await G.confirmDialog({ title: G.t('tower.resumeTitle'), text: G.t('tower.startText'), confirmLabel: G.t('tower.resumeOk'), danger: false });
           if (ok) await a.resume();
@@ -121,20 +132,12 @@
           this.close();
           a.toMain();
           break;
-        case 'prev-zone':
-          this.page = Math.max(0, this.page - 1);
-          this.render();
-          break;
-        case 'next-zone':
-          this.page = Math.min(this.tower.data.zones.length - 1, this.page + 1);
-          this.render();
-          break;
       }
     }
 
     _tick() {
       const el = this.root.querySelector('[data-attempts]');
-      if (el) el.innerHTML = this._attemptsHtml();
+      if (el) el.innerHTML = this.root.classList.contains('tm-on') ? this._tmAttempts() : this._attemptsHtml();
     }
 
     _attemptsHtml() {
@@ -147,19 +150,12 @@
       return `<span class="tower-attempts"><span class="tower-label">${esc(G.t('tower.attempts', { left, max }))}</span> ${dots}</span>${wait}`;
     }
 
-    // Beute des nächsten Bosses: echte Chancen aus G.towerData.loot, Erstsieg-Teil nur, solange es noch aussteht (T5)
-    _lootHtml(zone) {
-      const t = this.tower, n = (zone + 1) * t.rules.floorsPerZone, T = t.lootTable('boss', n), z = t.data.zones[zone];
-      if (!T) return '';
-      const parts = ['epic', 'legendary', 'mimo'].filter((r) => T.rarityWeights[r] > 0).map((r) => `<li>${esc(G.itemData.rarities[r].name)}<strong>${T.rarityWeights[r]} %</strong></li>`).join('');
-      const vars = { count: (t.data.loot.seals.firstClear.perZone * (zone + 1)).toLocaleString('de-DE'), title: G.titleName('tower_' + z.id) };
-      const first = t.firstClears[z.id] ? '' : `<p class="muted">${esc(zone + 1 >= t.data.zones.length ? G.t('tower.lootFirstLast', vars) : G.t('tower.lootFirst', vars))}</p>`;
-      return `<h2>${esc(G.t('tower.lootTitle', { floor: n }))}</h2><ul class="tower-bests">${parts}</ul><p class="muted">${esc(G.t('tower.lootCount', { count: T.count }))}</p>${first}`;
-    }
-
     render() {
+      const neu = this.view === 'overview' && this.tower.unlocked; // neuer Menü-Stil (Übersicht); Rast/Ergebnis wie bisher
       const html = this.view === 'rest' ? this._renderRest() : this.view === 'result' ? this._renderResult() : this._renderOverview();
-      this.root.innerHTML = `<div class="journal-panel tower-panel${this.view === 'overview' ? '' : ' compact'}">${html}</div>`;
+      this.root.classList.toggle('tm-on', neu);
+      this.root.innerHTML = neu ? html : `<div class="journal-panel tower-panel${this.view === 'overview' ? '' : ' compact'}">${html}</div>`;
+      if (neu) this._fit();
     }
 
     _bestFloor(classId) {
@@ -167,91 +163,207 @@
       return b && b[1] ? b[1].floor : 0;
     }
 
+    // ---------- Übersicht im neuen Menü-Stil (0.6, Entwurf entwurf/0.6-turm-menue/entwurf-turm-menue.js, vom Nutzer abgenommen) ----------
+    // Fenster 1800 × 980 in Entwurfs-Pixeln, als Ganzes auf das Browserfenster skaliert (_fit). Links zehn Bereiche (Auswahl = Start-Ebene),
+    // rechts Boss, Beute (T5), Ebenen des Bereichs, beste Ebene, Versuche, Knöpfe. Bossbilder einmal je Boss vorgebacken (_bossImg).
+
+    // Bossbild (Blick nach unten) als Bild-URL, Silhouette für unbekannte – einmal je Boss und Art gebacken, danach aus dem Zwischenspeicher
+    _bossImg(id, hidden) {
+      const key = id + (hidden ? ':s' : '');
+      if (!this._imgs) this._imgs = new Map();
+      let url = this._imgs.get(key);
+      if (url !== undefined) return url;
+      url = '';
+      const draw = G.bossVisuals && G.bossVisuals.shapes && G.bossVisuals.shapes[id];
+      if (draw && G.enemies[id]) {
+        const s = document.createElement('canvas');
+        s.width = s.height = 640;
+        const q = s.getContext('2d');
+        if (q) {
+          q.translate(320, 320);
+          q.rotate(Math.PI / 2);
+          draw(q, 96, 1.3, G.enemies[id].visual);
+          if (hidden) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#211d40'; q.fillRect(0, 0, 640, 640); }
+          url = s.toDataURL();
+        }
+      }
+      this._imgs.set(key, url);
+      return url;
+    }
+
+    // Skalierung des Fensters (Entwurf 1920 × 1080 um das 1800 × 980 große Fenster); nur beim Öffnen und bei Größenänderung
+    _fit() {
+      const w = this.root.querySelector('.tm-win');
+      if (!w) return;
+      const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      w.style.setProperty('--k', String(Math.max(0.3, k)));
+    }
+
+    _zoneState(i, beaten) {
+      return i < beaten ? 'done' : i === beaten ? 'open' : 'locked';
+    }
+
+    // Beute des Bereichs-Bosses (T5, echte Werte aus G.towerData.loot und .gear) – links und rechts im Bossfeld
+    _tmLoot(zone, hidden) {
+      const t = this.tower, D = G.itemData, per = t.rules.floorsPerZone, n = (zone + 1) * per, T = t.lootTable('boss', n), z = t.data.zones[zone];
+      if (!T) return '';
+      const S = t.data.loot.seals;
+      const rows = ['epic', 'legendary', 'mimo'].filter((r) => T.rarityWeights[r] > 0)
+        .map((r) => `<li><span class="r-text-${r}">${esc(D.rarities[r].name)}</span><strong>${T.rarityWeights[r]} %</strong></li>`).join('');
+      const left = `<div class="tm-loot tm-loot-l"><h3>${esc(G.t('tower.tmLootTitle'))}</h3>` +
+        `<p>${esc(G.t('tower.tmLootCount', { count: T.count }))}</p><ul>${rows}</ul>` +
+        `<p class="tm-seal">◈ ${esc(G.t('tower.tmLootSeals', { count: (S.boss.base + S.boss.perZone * (zone + 1)).toLocaleString('de-DE') }))}</p></div>`;
+      const gz = t.data.gear && t.data.gear.zones[z.id];
+      const u = gz ? D.uniques[gz.unique] : null;
+      let right;
+      if (t.firstClears[z.id]) right = `<p class="tm-got">✔ ${esc(G.t('tower.tmFirstDone'))}</p>`;
+      else {
+        const r = u ? u.rarity || 'mimo' : 'legendary';
+        right = `<p class="tm-uname r-text-${r}">${esc(hidden || !u ? G.t('tower.tmUniqueHidden') : u.name)}</p>` +
+          `<p>${esc(D.rarities[r].name)}${u && !hidden ? ' · ' + esc(D.typeNames[D.bases[u.base].type]) : ''}</p>` +
+          `<p class="tm-seal">◈ ${esc(G.t('tower.tmLootSeals', { count: (S.firstClear.perZone * (zone + 1)).toLocaleString('de-DE') }))}</p>` +
+          `<p>${esc(G.t('tower.tmFirstTitle', { title: hidden ? '???' : G.titleName('tower_' + z.id) }))}</p>`;
+      }
+      return left + `<div class="tm-loot tm-loot-r"><h3>${esc(G.t('tower.tmFirstHead'))}</h3>${right}` +
+        `<p class="tm-own">${esc(G.t('tower.tmOwnSeals', { count: t.seals.toLocaleString('de-DE') }))}</p></div>`;
+    }
+
+    // Feld „Versuche“ (Entwurf: Punkte Radius 15, Text „2 von 3“, Wartezeit); auch von _tick neu geschrieben (nur das Feld)
+    _tmAttempts() {
+      const t = this.tower, max = t.rules.attempts.max, left = t.attemptsLeft();
+      let dots = '';
+      for (let k = 0; k < max; k++) dots += `<span class="tm-dot${k < left ? ' on' : ''}" style="left:${44 + k * 46}px" aria-hidden="true"></span>`;
+      const wait = left < max ? G.t('tower.tmNext', { min: Math.max(1, Math.ceil(t.nextAttemptIn() / 60000)) }) : G.t('tower.tmFull');
+      return this._txt('tm-sub18', 26, 32, G.t('tower.tmAttempts')) + dots + this._txt('tm-left', 44 + max * 46 + 8, 79, G.t('tower.tmOf', { left, max })) +
+        this._txt('tm-wait', 26, 118, wait);
+    }
+
+    // Formen des Entwurfs als SVG (abgeschrägte Ecken „cut“, Spitzknopf „point“); Füllung/Linie über CSS-Klassen (.f Füllung, .g Leuchtsaum, .s Linie)
+    _shape(cls, x, y, w, h, q, kind, inner) {
+      const p = kind === 'point'
+        ? `${q},0 ${w - q},0 ${w},${h / 2} ${w - q},${h} ${q},${h} 0,${h / 2}`
+        : `${q},0 ${w - q},0 ${w},${q} ${w},${h - q} ${w - q},${h} ${q},${h} 0,${h - q} 0,${q}`;
+      return `<svg class="tm-svg ${cls}" style="left:${x}px;top:${y}px" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">` +
+        `<polygon class="f" points="${p}"/>${inner ? inner(p) : ''}<polygon class="g" points="${p}"/><polygon class="s" points="${p}"/></svg>`;
+    }
+
+    _gem(x, y, r, cls) {
+      const k = 0.7 * r;
+      return `<svg class="tm-svg tm-gem${cls ? ' ' + cls : ''}" style="left:${x - r}px;top:${y - r}px" width="${2 * r}" height="${2 * r}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}" aria-hidden="true">` +
+        `<polygon points="0,${-r} ${k},0 0,${r} ${-k},0"/></svg>`;
+    }
+
+    // kleine Zeichen des Entwurfs (Haken, Ring, Schloss), Mittelpunkt (x, y)
+    _icon(kind, x, y) {
+      const body = kind === 'tick' ? '<path class="tick" d="M-9,0 L-2,8 L11,-9"/>'
+        : kind === 'ring' ? '<circle class="ring" r="8"/>'
+          : '<path class="lock-b" d="M-8,-5 A8,8 0 0 1 8,-5"/><rect class="lock-f" x="-12" y="-4" width="24" height="18" rx="4"/>';
+      return `<svg class="tm-svg tm-icon" style="left:${x - 16}px;top:${y - 16}px" width="32" height="32" viewBox="-16 -16 32 32" aria-hidden="true">${body}</svg>`;
+    }
+
+    _txt(cls, x, y, s, align) {
+      return `<span class="tm-t ${cls}${align === 'center' ? ' c' : ''}" style="left:${x}px;top:${y}px">${esc(s)}</span>`;
+    }
+
     _renderOverview() {
       const t = this.tower;
       const classId = this.player.classId;
-      const head =
-        `<header class="journal-head">` +
-          `<h1 id="tower-title">${esc(G.t('tower.title'))}</h1>` +
-          `<button type="button" class="inv-close" data-tower="close" title="${esc(G.t('common.close'))}">✕</button>` +
-        `</header>`;
       if (!t.unlocked) {
-        return head + `<div class="journal-content"><p class="tower-locked">🔒 ${esc(G.t('tower.lockedHint'))}</p>` +
+        return `<header class="journal-head"><h1 id="tower-title">${esc(G.t('tower.title'))}</h1>` +
+          `<button type="button" class="inv-close" data-tower="close" title="${esc(G.t('common.close'))}">✕</button></header>` +
+          `<div class="journal-content"><p class="tower-locked">🔒 ${esc(G.t('tower.lockedHint'))}</p>` +
           `<div class="tower-actions"><button type="button" data-tower="close" data-focus>${esc(G.t('tower.back'))}</button></div></div>`;
       }
-      const run = t.run;
+      const run = t.run, zones = t.data.zones, per = t.rules.floorsPerZone;
       const best = classId ? this._bestFloor(classId) : 0;
-      const runFloor = run ? run.floor : -1;
-      const zones = t.data.zones;
-      const perZone = t.rules.floorsPerZone;
-      // aktueller Bereich: der des Laufs, sonst der nächste offene Bereich nach dem Bestwert
-      const curZone = Math.min(zones.length - 1, Math.floor((run ? run.floor : best) / perZone));
-      if (!this._paged) { this.page = curZone; this._paged = true; }
-      const rows = [];
-      for (let z = zones.length - 1; z >= 0; z--) {
-        const zone = zones[z];
-        const first = z * perZone + 1;
-        const reached = best >= first - 1 || (run && run.floor >= first - 1); // Bereich gesehen?
-        let tiles = '';
-        for (let n = first; n < first + perZone; n++) {
-          const boss = n % perZone === 0;
-          const done = n <= best || n <= runFloor;
-          const here = run && n === runFloor + 1;
-          const sym = boss ? (done ? '♚' : '♛') : done ? '■' : here ? '▣' : '□';
-          const label = boss ? G.t('tower.tileBoss', { floor: n }) : G.t('tower.tile', { floor: n });
-          tiles += `<span class="tower-tile ${boss ? 'boss' : ''} ${done ? 'done' : ''} ${here ? 'here' : ''} ${n <= best ? 'best' : ''}" title="${esc(label)}" aria-label="${esc(label)}">${sym}</span>`;
-        }
-        rows.push(
-          `<div class="tower-zone ${reached ? '' : 'dim'} ${z === curZone ? 'current' : ''} ${z === this.page ? 'on-page' : ''}" style="--zone:${zone.color}">` +
-            `<span class="tower-rune" aria-hidden="true">${zone.rune}</span>` +
-            `<span class="tower-zone-name">${esc(G.t('tower.zoneLabel', { n: z + 1, name: zone.name }))}</span>` +
-            `<span class="tower-tiles">${tiles}</span>` +
-          `</div>`
-        );
+      const beaten = Math.min(zones.length, Math.floor(best / per)); // Bereiche, deren Boss diese Klasse besiegt hat
+      if (this.sel === undefined || !this._paged) { // Auswahl beim Öffnen: Bereich des Laufs, sonst der offene
+        this.sel = run ? Math.min(zones.length - 1, Math.floor(run.floor / per)) : Math.min(zones.length - 1, beaten);
+        this._paged = true;
       }
-      const pager =
-        `<div class="tower-pager">` +
-          `<button type="button" data-tower="prev-zone" ${this.page <= 0 ? 'disabled' : ''} aria-label="${esc(G.t('tower.prevZone'))}">◀</button>` +
-          `<span>${esc(G.t('tower.zoneOf', { n: this.page + 1, total: zones.length }))}</span>` +
-          `<button type="button" data-tower="next-zone" ${this.page >= zones.length - 1 ? 'disabled' : ''} aria-label="${esc(G.t('tower.nextZone'))}">▶</button>` +
-        `</div>`;
-      // Seitenleiste: Lauf, Versuche, Bestwert je Klasse
-      const status = run
-        ? (run.resting ? G.t('tower.runResting', { floor: run.floor }) : G.t('tower.runActive', { floor: run.floor + 1 }))
-        : G.t('tower.noRun');
-      const bests = Object.keys(G.classes)
-        .map((id) => ({ id, floor: this._bestFloor(id) }))
-        .filter((e) => e.floor > 0)
-        .sort((a, b) => b.floor - a.floor)
-        .map((e) => `<li${e.id === classId ? ' class="mine"' : ''}>${esc(G.classes[e.id].name)}<strong>${esc(G.t('tower.floorShort', { floor: e.floor }))}</strong></li>`)
-        .join('');
-      const lockText = this.actions.lockText();
-      let main;
+      const sel = this.sel, X0 = 100, W0 = 880, RX = 1020, RW = 800;
+      // Fenster, Überschrift mit Zierlinie
+      let h = this._shape('tm-window', 60, 50, 1800, 980, 34);
+      for (const [a, b] of [[77, 67], [1843, 67], [77, 1013], [1843, 1013]]) h += this._gem(a, b, 13);
+      h += `<span class="tm-line" style="left:${960 - 640}px"></span><span class="tm-line" style="left:${960 + 372}px"></span>` +
+        this._gem(960 - 372, 104, 8) + this._gem(960 + 372, 104, 8) +
+        `<h1 id="tower-title" class="tm-t tm-title c" style="left:960px;top:104px">${esc(G.t('tower.tmTitle'))}</h1>`;
+      // links: zehn Bereiche (Auswahl = Start-Ebene)
+      zones.forEach((z, i) => {
+        const st = this._zoneState(i, beaten), on = i === sel, y = 160 + i * 84, img = this._bossImg(z.boss.id, st === 'locked');
+        const r = 40 / 96 * 320; // Bild 640 px, Boss mit Radius 96 → 40 px
+        const inner = (p) => `<clipPath id="tm-c${i}"><polygon points="${p}"/></clipPath><g clip-path="url(#tm-c${i})">` +
+          `<rect class="band" x="${W0 - 250}" y="0" width="250" height="80" style="fill:${st === 'locked' ? '#0e0d1f' : z.color}"/>` +
+          `<rect x="${W0 - 262}" y="0" width="262" height="80" fill="url(#tm-fade-${st}${on ? '-on' : ''})"/>` +
+          (img ? `<image href="${img}" x="${W0 - 100 - r}" y="${30 - r}" width="${2 * r}" height="${2 * r}"/>` : '') + '</g>';
+        const label = st === 'done' ? this._icon('tick', 420, 37) + this._txt('tm-st-done', 448, 37, G.t('tower.tmDone'))
+          : st === 'open' ? this._icon('ring', 420, 37) + this._txt('tm-st-open', 448, 37, G.t('tower.tmOpen'))
+            : this._icon('lock', 420, 37) + this._txt('tm-st-lock' + (i === beaten + 1 ? ' small' : ''), 448, 37, i === beaten + 1 ? G.t('tower.tmBeatFirst') : G.t('tower.tmLocked'));
+        h += `<button type="button" class="tm-row tm-${st}${on ? ' on' : ''}" data-tower="zone" data-zone="${i}" style="left:${X0}px;top:${y}px"${on ? (run && run.resting ? '' : ' data-focus') + ' aria-current="true"' : ''}>` +
+          this._shape('tm-row-shape', 0, 0, W0, 74, 14, 'cut', inner) +
+          `<svg class="tm-svg tm-num" style="left:${48 - 28}px;top:${37 - 28}px" width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true"><circle r="25"/></svg>` +
+          this._txt('tm-numt', 48, 38, String(i + 1), 'center') + this._txt('tm-zname', 92, 26, z.name) +
+          this._txt('tm-zfloors', 92, 54, G.t('tower.tmFloors', { from: i * per + 1, to: i * per + per })) + label + '</button>';
+      });
+      // rechts: Bereich sel – Boss mit Beute (T5), Ebenen, beste Ebene, Versuche, Knöpfe
+      const z = zones[sel], hid = this._zoneState(sel, beaten) === 'locked', bigImg = this._bossImg(z.boss.id, hid);
+      const bossName = hid ? G.t('tower.tmUnknown') : G.enemies[z.boss.id] ? G.enemies[z.boss.id].name : '';
+      const R = 118 / 96 * 320;
+      h += `<div class="tm-boss" style="left:${RX}px;top:160px">` + this._shape('tm-boss-shape', 0, 0, RW, 372, 18, 'cut', (p) =>
+        `<radialGradient id="tm-bg" gradientUnits="userSpaceOnUse" cx="${RW / 2}" cy="170" r="420" fx="${RW / 2}" fy="170">` +
+        `<stop offset="0.095" style="stop-color:${z.color}"/><stop offset="1" style="stop-color:#0b0a1c"/></radialGradient>` +
+        `<clipPath id="tm-cb"><polygon points="${p}"/></clipPath><g clip-path="url(#tm-cb)"><rect class="glow" width="${RW}" height="372" fill="url(#tm-bg)"/>` +
+        (bigImg ? `<image href="${bigImg}" x="${RW / 2 - R}" y="${158 - R}" width="${2 * R}" height="${2 * R}"/>` : '') + '</g>') +
+        this._tmLoot(sel, hid) + '</div>';
+      h += this._shape('tm-banner', RX + 90, 486, RW - 180, 62, 26, 'point') + this._txt('tm-bname', RX + RW / 2, 518, bossName, 'center');
+      h += this._txt('tm-sub19', RX + 30, 586, G.t('tower.tmZoneFloors'));
+      for (let k = 0; k < per; k++) {
+        const n = sel * per + k + 1, boss = k === per - 1, mini = k === 4, ok = n <= best;
+        const deco = (boss ? '<polygon class="crown" points="20,20 18,6 26,13 32,4 38,13 46,6 44,20"/>' : '') +
+          (mini ? '<polygon class="mini" points="32,5 40,13 32,21 24,13"/>' : '') +
+          (ok ? '<path class="tick" d="M43,54 L50,62 L63,45"/>' : '');
+        h += `<span class="tm-tile${boss ? ' boss' : ''}${mini ? ' mini' : ''}${ok ? ' ok' : ''}" style="left:${RX + 30 + k * 75}px;top:606px" title="${esc(boss ? G.t('tower.tileBoss', { floor: n }) : G.t('tower.tile', { floor: n }))}">` +
+          this._shape('tm-tile-shape', 0, 0, 64, 62, 9, 'cut', () => '') +
+          (deco ? `<svg class="tm-svg tm-deco" width="64" height="62" viewBox="0 0 64 62" aria-hidden="true">${deco}</svg>` : '') +
+          this._txt('tm-tnum', 32, boss || mini ? 40 : 32, String(n), 'center') + '</span>';
+      }
+      h += `<svg class="tm-svg tm-gem-s" style="left:${RX + 33}px;top:688px" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><polygon points="7,0 14,7 7,14 0,7"/></svg>` +
+        this._txt('tm-sub16', RX + 56, 696, G.t('tower.tmLegendMini')) + this._txt('tm-sub16', RX + 160, 696, G.t('tower.tmLegendBoss')) +
+        this._txt('tm-sub16', RX + 284, 696, G.t('tower.tmLegendDone'));
+      const cls = classId && G.classes[classId] ? G.classes[classId].name : '';
+      h += this._shape('tm-box', RX, 722, 390, 140, 14) + this._txt('tm-sub18', RX + 26, 754, G.t('tower.bestLabel')) +
+        this._txt('tm-best', RX + 26, 806, String(best)) + this._txt('tm-cls', RX + Math.max(110, 26 + String(best).length * 29 + 12), 814, cls);
+      h += this._shape('tm-box', RX + 410, 722, 390, 140, 14) + `<div class="tm-tries" data-attempts style="left:${RX + 410}px;top:722px">${this._tmAttempts()}</div>`;
+      // Knöpfe: Start (Hauptaktion, grün) und Zurück
+      const start = sel * per + 1, lockText = this.actions.lockText();
+      let attr, label, note = '';
       if (run && run.resting) {
         const wrong = run.classId !== classId;
-        main = `<button type="button" data-tower="resume" data-focus ${wrong || lockText ? 'disabled' : ''}>${esc(G.t('tower.resume', { floor: run.floor + 1 }))}</button>` +
-          (wrong ? `<p class="tower-note">${esc(G.t('tower.wrongClass', { name: G.classes[run.classId].name }))}</p>` : '');
+        attr = `data-tower="resume" data-focus ${wrong || lockText ? 'disabled' : ''}`;
+        label = G.t('tower.resume', { floor: run.floor + 1 });
+        if (wrong) note = G.t('tower.wrongClass', { name: G.classes[run.classId].name });
+      } else if (hid) {
+        attr = 'data-tower="start" disabled';
+        label = G.t('tower.tmStillLocked');
       } else {
-        main = `<button type="button" data-tower="start" data-focus ${run || lockText || t.attemptsLeft() < 1 ? 'disabled' : ''}>${esc(G.t('tower.start'))}</button>`;
+        const noTry = t.attemptsLeft() < 1;
+        attr = `data-tower="start" data-start="${start}" ${run || lockText || noTry ? 'disabled' : ''}`;
+        label = G.t('tower.tmStart', { floor: start });
+        if (noTry) note = G.t('tower.tmNoTry');
       }
-      if (lockText) main += `<p class="tower-note">${esc(lockText)}</p>`;
-      return head +
-        `<div class="journal-content tower-body">` +
-          `<p class="muted tower-sub">${esc(G.t('tower.subtitle'))}</p>` +
-          `<div class="tower-grid">` +
-            `<div class="tower-zones">${rows.join('')}${pager}</div>` +
-            `<aside class="tower-side">` +
-              `<div class="tower-stat"><span>${esc(G.t('tower.bestLabel'))}</span><strong>${esc(best ? G.t('tower.floorShort', { floor: best }) : G.t('tower.none'))}</strong></div>` +
-              `<div class="tower-stat"><span>${esc(G.t('tower.runLabel'))}</span><strong>${esc(status)}</strong></div>` +
-              `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +
-              `<div class="tower-stat"><span>${esc(G.t('tower.seals'))}</span><strong>◈ ${t.seals.toLocaleString('de-DE')}</strong></div>` +
-              this._lootHtml(curZone) +
-              (bests ? `<h2>${esc(G.t('tower.bestByClass'))}</h2><ul class="tower-bests">${bests}</ul>` : '') +
-              `<p class="muted tower-rules">${esc(G.t('tower.rules'))}</p>` +
-            `</aside>` +
-          `</div>` +
-          `<div class="tower-actions">${main}<button type="button" data-tower="close">${esc(G.t('tower.back'))}</button></div>` +
-        `</div>`;
+      if (lockText) note = lockText;
+      h += `<button type="button" class="tm-start" ${attr} style="left:${RX}px;top:892px">` +
+        `<svg class="tm-svg" width="510" height="92" viewBox="0 0 510 92" aria-hidden="true"><defs><linearGradient id="tm-go" x1="0" y1="0" x2="0" y2="1"><stop class="a" offset="0"/><stop class="b" offset="1"/></linearGradient></defs>` +
+        `<polygon class="f" points="34,0 476,0 510,46 476,92 34,92 0,46"/><polygon class="s" points="34,0 476,0 510,46 476,92 34,92 0,46"/></svg>` +
+        this._txt('tm-btxt', 255, 47, label, 'center') + '</button>';
+      h += `<button type="button" class="tm-back" data-tower="close" style="left:${RX + 540}px;top:892px">` +
+        this._shape('tm-back-shape', 0, 0, 260, 92, 34, 'point') + this._txt('tm-btxt', 130, 47, G.t('tower.back'), 'center') + '</button>';
+      if (note) h += `<p class="tm-t tm-note" style="left:${RX}px;top:1006px">${esc(note)}</p>`;
+      // Verläufe der Zeilen (Bossbild zum Text hin ausblenden), je Zustand einmal
+      const fade = (id, col) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${W0 - 260}" y1="0" x2="${W0 - 150}" y2="0"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;
+      const defs = `<svg class="tm-defs" width="0" height="0" aria-hidden="true"><defs>${fade('tm-fade-done', '#13112b')}${fade('tm-fade-open', '#13112b')}${fade('tm-fade-locked', '#0e0d1f')}` +
+        `${fade('tm-fade-done-on', '#2a1f55')}${fade('tm-fade-open-on', '#2a1f55')}${fade('tm-fade-locked-on', '#2a1f55')}</defs></svg>`;
+      return `<div class="tm-stage"><div class="tm-win" role="document">${defs}${h}</div></div>`;
     }
 
     _renderRest() {

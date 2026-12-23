@@ -281,6 +281,18 @@
 
     // ---------- Lauf ----------
 
+    // Wählbare Start-Ebene (Nutzer 22.12.2026, Turm-Menü): nur der Anfang eines Bereichs (1, 11 … 91), frei, sobald der Boss davor mit
+    // DIESER Klasse auf dieser Stufe besiegt ist (abgeleitet aus best, kein eigenes Speicherfeld). → höchste erlaubte Start-Ebene
+    maxStart(classId, tier = 1) {
+      const per = this.rules.floorsPerZone;
+      const b = this.best[classId] && this.best[classId][tier];
+      return Math.min(this.data.zones.length - 1, Math.floor((b ? b.floor : 0) / per)) * per + 1;
+    }
+
+    canStartAt(classId, start, tier = 1) {
+      return Number.isInteger(start) && start >= 1 && (start - 1) % this.rules.floorsPerZone === 0 && start <= this.maxStart(classId, tier);
+    }
+
     canStart(classId) {
       return this.unlocked && !this.run && !!this.classes[classId] && this.refresh() >= 1;
     }
@@ -308,10 +320,13 @@
     // Verbraucht einen Versuch und speichert sofort Gerät + Platz (Schließen/Absturz danach = Tod). null = nicht möglich;
     // misslingt das Speichern, wird alles zurückgenommen (lastError 'save'; 'rollback', wenn auch das Zurückschreiben misslang –
     // dann ist der Versuch im Gerät womöglich verbraucht, ein Lauf liegt aber nirgends).
-    startRun({ classId, level, tier }) {
+    // start = erste Ebene des Laufs (Standard 1; nur erlaubte Bereichsanfänge, siehe maxStart)
+    startRun({ classId, level, tier, start }) {
       this.lastError = null;
       this.failedRunId = null;
       if (!this.canStart(classId)) return null;
+      const first = start === undefined ? 1 : start;
+      if (!this.canStartAt(classId, first, intIn(tier, 1, this.unlockedTiers, 1))) return null;
       const before = {
         attempts: { left: this.attempts.left, nextAt: this.attempts.nextAt },
         runId: this.runId,
@@ -328,7 +343,7 @@
         seq: 1,
         active: true,
         resting: false,
-        floor: 0,
+        floor: first - 1, // geschaffte Ebene vor dem Start (Bereichsanfang: Ebene davor gilt als geschafft)
         tier: intIn(tier, 1, this.unlockedTiers, 1),
         classId,
         startedAt: this.now(),

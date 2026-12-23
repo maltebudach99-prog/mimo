@@ -1,8 +1,19 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T5 Teil 2a, Nachtarbeit; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T5 Turm-Menü; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T5 Turm-Menü – 23.12.2026 Nachmittag (Commit „0.6 Etappe T5: Neues Turm-Menü mit wählbarer Start-Ebene“)
+- Übersicht in `js/ui/towerMenu.js` nach dem abgenommenen Entwurf (`entwurf/0.6-turm-menue/entwurf-turm-menue.js`): Fenster 1920 × 1080 in Entwurfs-Pixeln, per `--k` skaliert (`_fit`, nur Öffnen/Größenänderung).
+  Formen als SVG (`_shape` cut/point, Klassen .f/.g/.s, Farben nur in css/style.css „Turm-Übersicht im neuen Menü-Stil“), Bossbilder einmal je Boss gebacken (`_bossImg`). Rast/Ergebnis/gesperrter Turm: alte Ansichten.
+- Zusätze zum Entwurf: Beute-Spalten im Bossfeld (`_tmLoot`: Chancen aus `lootTable('boss')`, Siegel, Erstsieg-Unikat/Titel/Siegel; bei gesperrtem Bereich Unikat verdeckt), grüner Startknopf.
+- Start-Ebene: `TowerSystem.maxStart/canStartAt` (Bereichsanfang, Boss davor mit dieser Klasse + Stufe besiegt, aus `best`, kein Speicherfeld), `startRun({start})` → `run.floor = start − 1`; `main.startTowerRun(start)`.
+- 19 unbenutzte tower.*-Texte und die alten Übersichts-CSS-Regeln entfernt. Tests: tower (+2), i18n, controls, polish, patchnotes grün.
+- Vergleichsbilder `Ausgaben/turm-menue-vergleich/` (vergleich-1-offen, vergleich-2-gesperrt; Skript bilder.js).
+- Prüfer: code-pruefer (Fokus bei Rast-Lauf behoben), art-director (Beute größer + dunkler Verlauf, MIMO-Zeile aufgehellt, Titel bei gesperrtem Bereich „???“), speicher-waechter (keine Migration). Offen (Vorschlag): Ergebnis nach Sofort-Tod ab 31 zeigt „Ebene 30“.
+- Beobachtet: Ferrumgor-Test einmal rot („nicht auf der Schiene (1)“, Zufall 580996731), mit gleichem Zufall wiederholt grün → Zeit-Wackler, beobachten.
+- **Nächster Schritt:** T6 Händler (Gesamtangebot ≈ 25.000 Siegel, Einzelpreise gesenkt, Kosmetik dazu; Bestleistungs-Siegel bleiben).
 
 ## 0.6 Etappe T5 Teil 2 – 23.12.2026 Mittag (Commit „0.6 Etappe T5 Teil 2: Bereichs-Ausrüstung und Unikate der Turm-Bosse“)
 - Daten: `G.towerData.gear` (je Bereich Waffe je Klasse = Grundgegenstand, Rüstungsteil, Unikat; share 0,5 der epischen/legendären Boss-Teile, davon 50 % Waffe).

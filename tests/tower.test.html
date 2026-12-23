@@ -100,6 +100,21 @@
       assert(Object.isFrozen(G.towerData) && Object.isFrozen(R.attempts), 'nicht eingefroren');
     });
 
+    await test('Start-Ebene: nur Bereichsanfänge, frei ab dem Boss davor (je Klasse und Stufe, aus best), Lauf beginnt dort', () => {
+      const { t } = unlocked();
+      assert(t.maxStart('ranger') === 1 && t.canStartAt('ranger', 1) && !t.canStartAt('ranger', 11), 'ohne Bestwert nur Ebene 1');
+      t.best = { ranger: { 1: { floor: 34, at: T0 } }, mage: { 1: { floor: 9, at: T0 } } };
+      assert(t.maxStart('ranger') === 31 && t.maxStart('mage') === 1 && t.maxStart('warrior') === 1 && t.maxStart('ranger', 2) === 1, 'maxStart je Klasse/Stufe');
+      for (const s of [1, 11, 21, 31]) assert(t.canStartAt('ranger', s), 'erlaubt ' + s);
+      for (const s of [0, 2, 30, 32, 41, '31', 31.5, NaN, null]) assert(!t.canStartAt('ranger', s), 'verboten ' + s);
+      const left = t.attempts.left;
+      assert(t.startRun({ classId: 'ranger', level: 90, tier: 1, start: 41 }) === null && t.run === null && t.attempts.left === left, 'gesperrte Start-Ebene verbraucht nichts');
+      const run = t.startRun({ classId: 'ranger', level: 90, tier: 1, start: 31 });
+      assert(run && run.floor === 30 && t.attempts.left === left - 1, 'Lauf ab 31');
+      t.best.ranger[1].floor = 100;
+      assert(t.maxStart('ranger') === 91, 'höchstens Ebene 91');
+    });
+
     await test('Grundstand und reset(): gesperrt, 3 Versuche, kein Lauf, keine Siegel; Siegel getrennt von Glüglü', () => {
       const { t } = make();
       const s = t.serialize();
@@ -2527,6 +2542,44 @@
         assert(ms <= 12, `${ms.toFixed(2)} ms (ungestutzt ${raw.toFixed(2)}, langsamste ${times.slice(57).map((x) => x.toFixed(0)).join('/')})`);
         return `${ms.toFixed(2)} ms je Bild (ungestutzt ${raw.toFixed(2)}, verworfen ${times.slice(57).map((x) => x.toFixed(1)).join(' / ')} ms)`;
       } finally { a.quit(true); }
+    });
+
+    await test('Turm-Menü (Spiel): zehn Bereiche, Auswahl = Start-Ebene, gesperrte Bereiche ohne Start, Beute mit echten Werten, Lauf beginnt auf Ebene 31', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      try {
+        const g = a.g, doc = a.W.document;
+        g.loop.setPaused(true, 'test');
+        assert(g.tower.unlocked && !g.tower.run, 'Turm nicht bereit');
+        refill(g);
+        g.tower.best[g.player.classId] = { 1: { floor: 34, at: Date.now() } };
+        g.towerMenu.open();
+        const rows = doc.querySelectorAll('#tower .tm-row');
+        assert(doc.querySelector('#tower').classList.contains('tm-on') && rows.length === 10, 'neue Übersicht fehlt');
+        assert(rows[3].classList.contains('on') && rows[0].classList.contains('tm-done') && rows[3].classList.contains('tm-open') && rows[4].classList.contains('tm-locked'), 'Zustände/Auswahl');
+        assert(doc.querySelector('#tower .tm-win').style.getPropertyValue('--k'), 'Skalierung fehlt');
+        const T = g.tower.lootTable('boss', 40);
+        const loot = doc.querySelector('#tower .tm-loot-l').textContent;
+        assert(loot.includes(T.rarityWeights.epic + ' %') && loot.includes(String(G.towerData.loot.seals.boss.base + G.towerData.loot.seals.boss.perZone * 4)), 'Beute: ' + loot);
+        assert(doc.querySelector('#tower .tm-loot-r').textContent.includes(G.itemData.uniques[G.towerData.gear.zones[G.towerData.zones[3].id].unique].name), 'Unikat fehlt');
+        assert(doc.querySelector('#tower [data-attempts]').textContent.includes('Versuche'), 'Versuche');
+        rows[5].click(); await wait(30);
+        let btn = doc.querySelector('#tower .tm-start');
+        assert(btn.disabled && btn.textContent.includes('Noch gesperrt') && doc.querySelector('#tower .tm-bname').textContent === 'Unbekannter Boss', 'gesperrter Bereich');
+        assert(!doc.querySelector('#tower .tm-loot-r').textContent.includes(G.itemData.uniques[G.towerData.gear.zones[G.towerData.zones[5].id].unique].name), 'Unikat verraten');
+        doc.querySelectorAll('#tower .tm-row')[1].click(); await wait(30);
+        assert(doc.querySelector('#tower .tm-start').dataset.start === '11', 'Start 11');
+        doc.querySelectorAll('#tower .tm-row')[3].click(); await wait(30);
+        btn = doc.querySelector('#tower .tm-start');
+        assert(!btn.disabled && btn.dataset.start === '31' && btn.textContent.includes('Ebene 31') && doc.activeElement === doc.querySelectorAll('#tower .tm-row')[3], 'Start 31/Fokus');
+        btn.click(); await wait(30);
+        assert(a.G.confirmDialog.isOpen(), 'keine Rückfrage');
+        doc.getElementById('confirm-ok').click();
+        for (let i = 0; i < 30 && g.towerState().place !== 'floor'; i++) await wait(30);
+        assert(g.towerState().place === 'floor' && g.tower.run.floor === 30 && g.waves.floor === 31, 'Lauf nicht auf Ebene 31: ' + g.waves.floor);
+        assert(!(await g.startTowerRun(41)), 'zweiter Start');
+      } finally { a.quit(); }
     });
 
     SaveKeys.restore();

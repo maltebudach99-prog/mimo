@@ -41,7 +41,7 @@ mit eigenen Daten füttert.
 
 ## 6a) Hardcore-Regeln technisch, Lauflänge, Zugang
 
-**Regeln (Entscheidung 1):** jeder Lauf ab Ebene 1, Tod = Lauf vorbei, 3 Versuche, Aufladung 1 pro Stunde (`rules.attempts` in den Daten).
+**Regeln (Entscheidung 1, geändert 22.12.2026):** Start am Anfang eines Bereichs (1, 11 … 91), frei, sobald der Boss davor mit dieser Klasse und Stufe besiegt ist (`TowerSystem.maxStart`, aus `best`, kein Speicherfeld), Tod = Lauf vorbei, 3 Versuche, Aufladung 1 pro Stunde (`rules.attempts` in den Daten).
 Turmsiegel und Loot bleiben nach dem Tod.
 
 - **Versuch** wird beim **Start** eines Laufs verbraucht (nicht beim Tod). Aufladung als absoluter Zeitstempel `nextAt`; bei mehreren

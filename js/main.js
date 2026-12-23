@@ -1177,7 +1177,7 @@
     return null;
   }
 
-  async function startTowerRun() {
+  async function startTowerRun(start = 1) {
     if (!player.classId || towerPlace !== 'main') return false;
     const stored = saveManager.readGlobal();
     tower.mergeGlobal(stored && stored.data ? stored.data.tower : null); // zweiter Tab: Versuche und offene Lauf-ID aus dem Speicher
@@ -1186,7 +1186,7 @@
       const ok = await G.confirmDialog({ title: G.t('tower.otherRunTitle'), text: G.t('tower.otherRunText', { slot: other.slot, floor: other.floor }), confirmLabel: G.t('tower.otherRunOk') });
       if (!ok) return false;
     }
-    const run = tower.startRun({ classId: player.classId, level: progression.level, tier: 1 });
+    const run = tower.startRun({ classId: player.classId, level: progression.level, tier: 1, start });
     if (!run) {
       if (tower.lastError) {
         // Zurückschreiben misslungen: verbraucht ist der Versuch nur, wenn der Gerätestand den neuen Lauf wirklich enthält
@@ -1198,7 +1198,7 @@
       return false;
     }
     towerMenu.close();
-    enterFloors(1);
+    enterFloors(start);
     return true;
   }
 
