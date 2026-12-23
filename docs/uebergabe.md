@@ -1,8 +1,17 @@
-# Übergabe – Stand 23.12.2026 (0.6: Release vorbereitet, wartet auf „Patch hochladen“; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 veröffentlicht als Desktop-Release v0.6; Browser bleibt 0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 veröffentlicht – 23.12.2026
+- Nutzer-Test der Vorabversion bestanden, `-Promote` ausgeführt: v0.6 ist das neueste Release (kein Vorab, kein Entwurf). Der Download-Knopf auf mimofantasy.de/download.html (`releases/latest/download/MIMO-windows.zip`) leitet auf `v0.6/MIMO-windows.zip` weiter, SHA-256 46269ee5…f7567 stimmt.
+- main unverändert (1a6318f), Browser bleibt 0.5.1 (`web-v0.5.1`). Roadmap-Status aktualisiert.
+- **Nächster Schritt (erst auf Anweisung):** 0.7 beginnen: zuerst `## 0.7 (in Arbeit)` in CHANGELOG.md und patchnotes.js, dann `$devBranch = 'patch/0.7'` in publish.ps1. Offene Punkte nach 0.6: Texte ohne G.t (craftingMenu.js:135, prestigeMenu.js:72, crafting.js:109/148), Endspiel/Prestige Teil 2, Balance nach weiteren Spieltests.
+
+## 0.6 Vorabversion – 23.12.2026 (Commit 0412d93)
+- Vorabversion v0.6: https://github.com/maltebudach99-prog/mimo/releases/tag/v0.6 (4 Anhänge, prerelease). main unverändert (1a6318f), Browser unverändert.
+- **Nächster Schritt:** Nutzer lädt ZIP, entpackt (Smart App Control an), spielt kurz. Erst nach seinem OK: `publish.ps1 -DesktopRelease -Tag v0.6 -Promote`, danach Roadmap-Status 0.6 aktualisieren und `## 0.7 (in Arbeit)` + `$devBranch` anlegen.
 
 ## 0.6 Release-Vorbereitung – 23.12.2026 (Commit „0.6: Release-Vorbereitung – Patchnotes berichtigt“)
 - Spieltest des Nutzers bestanden. Bosse und Balancing bleiben für 0.6 unverändert, weiter Funktionsstopp.

@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 10.12.2026 (Fahrplan neu geordnet: 0.6 Turm + Balance, 0.7 Visual-Overhaul + Steam, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.5.1 (GitHub Release `v0.5.1`, Repository `mimo`) · in Arbeit: 0.6 (Branch `patch/0.6`, nur Desktop)
+Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul + Steam, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6 (GitHub Release `v0.6`, Repository `mimo`) · als Nächstes: 0.7 (noch nicht begonnen)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -116,7 +116,7 @@ Beim Auswählen neuer Klassen darauf achten, dass sich jede deutlich anders spie
 - Rechtliches: Datenschutz-Abschnitt Desktop (Update-Prüfung, Sicherungsdateien), Impressum um Download; Lizenzen (Electron/Chromium,
   ALTCHA) mitliefern. Details: `docs/desktop-test-0.5.md`
 
-### 0.6 – Der Turm der 100 Prüfungen & Spiel-Balance (nur Desktop-Version)
+### 0.6 – Der Turm der 100 Prüfungen & Spiel-Balance (nur Desktop-Version) – ✔ veröffentlicht 23.12.2026 (Desktop: GitHub Release `v0.6`, Commit 0412d93; Browser unverändert 0.5.1)
 Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.md`, Idee des Nutzers `docs/turm-idee-nutzer.md`):
 **nur Turm + Spiel-Balance, dafür soll der Turm richtig gut werden.** Alles andere wanderte nach 0.7 (Tabelle „Was aus 0.6 herausfällt“).
 - **Turm „Der Turm der 100 Prüfungen“** – Beschluss `docs/beschluss-turm-dungeons.md`, Entscheidungen 10.12.2026: Hardcore (jeder Lauf ab
