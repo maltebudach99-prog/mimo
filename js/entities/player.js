@@ -62,6 +62,7 @@
       this.onPassive = null;       // (text) => void, Hinweis bei ausgelösten passiven Effekten
       this.shieldCooldown = 0;     // Kosmischer Schild
       this.lastStandCooldown = 0;  // Letzter Widerstand
+      this.chaosCooldown = 0;      // Chaosriss (Chaoskrone)
       this.passiveInvuln = 0;
       this.buffs = { damageMult: 1, attackSpeedMult: 1, damageTakenMult: 1, moveSpeedMult: 1, lifesteal: 0, invulnerable: false, minionDamageMult: 1, minionSpeedMult: 1, beastDamageMult: 1, beastSpeedMult: 1, beastScale: 1, aura: null, basicOverride: null, transformScale: 1, transformForm: null, abilitySet: null, cooldownRate: 0 };
       this.movementLocked = false; // Sprung/Rolle bewegt den Spieler selbst
@@ -110,6 +111,12 @@
       return !!g && g.passives.has(id);
     }
 
+    // Werte des getragenen Effekts id (Turm-Unikate haben eigene Werte, T5 Teil 2); ohne Ausrüstung die Grundwerte aus items.js
+    passiveDef(id) {
+      const g = this._gear();
+      return (g && g.passiveDefs && g.passiveDefs[id]) || G.itemData.passives[id];
+    }
+
     getDamageMultiplier() {
       let m = this.bonusSource ? this.bonusSource.damageMultiplier() : 1;
       if (this.upgrades) m *= this.upgrades.damageMult();
@@ -156,7 +163,7 @@
       const base = this.classDef ? this.classDef.stats.speed : 0;
       const g = this._gear();
       let gear = g ? 1 + g.moveSpeed / 100 : 1;
-      if (g && g.passives.has('phase')) gear += G.itemData.passives.phase.moveSpeed;
+      if (g && g.passives.has('phase')) gear += this.passiveDef('phase').moveSpeed;
       const comp = this.companion ? this.companion.moveSpeedMult() : 1;
       const pres = this.prestige ? this.prestige.moveSpeedMult() : 1;
       return base * (this.upgrades ? this.upgrades.moveSpeedMult() : 1) * gear * comp * pres * (1 + this._talent('moveSpeed')) * this.buffs.moveSpeedMult * this.slowMult();
@@ -171,12 +178,12 @@
 
     getCooldownMultiplier() {
       const m = (this.upgrades ? this.upgrades.cooldownMult() : 1) * (this.prestige ? this.prestige.cooldownMult() : 1) * Math.max(0.3, 1 - this._talent('cooldown'));
-      return this.hasPassive('cooldownSurge') ? m * G.itemData.passives.cooldownSurge.cooldownMult : m;
+      return this.hasPassive('cooldownSurge') ? m * this.passiveDef('cooldownSurge').cooldownMult : m;
     }
 
     getManaCostMultiplier() {
       const m = Math.max(0.2, 1 - this._talent('manaCost'));
-      return this.hasPassive('infinity') ? m * G.itemData.passives.infinity.manaCostMult : m;
+      return this.hasPassive('infinity') ? m * this.passiveDef('infinity').manaCostMult : m;
     }
 
     getManaRegen() {
@@ -286,14 +293,13 @@
     // attacker: angreifender Gegner bei Nahkampf/Ansturm (für Talente wie „Dornenpanzer“), sonst leer
     takeDamage(amount, effect, attacker) {
       if (this.dead || !this.classDef || this.buffs.invulnerable || this.passiveInvuln > 0) return 0;
-      const P = G.itemData ? G.itemData.passives : null;
-      // Passive Effekte der Ausrüstung (MIMO)
-      if (this.hasPassive('phase') && Math.random() < P.phase.dodge) {
+      // Passive Effekte der Ausrüstung (MIMO, Turm-Unikate)
+      if (this.hasPassive('phase') && Math.random() < this.passiveDef('phase').dodge) {
         if (this.onPassive) this.onPassive(G.t('msg.dodged'), 'phase');
         return 0;
       }
       if (this.hasPassive('cosmicShield') && this.shieldCooldown <= 0) {
-        this.shieldCooldown = P.cosmicShield.cooldown;
+        this.shieldCooldown = this.passiveDef('cosmicShield').cooldown;
         if (this.onPassive) this.onPassive(G.t('msg.blocked'), 'cosmicShield');
         return 0;
       }
@@ -328,7 +334,7 @@
     _lethal() {
       if (this.talentFx && this.talentFx.onLethal()) return;
       if (this.hasPassive('lastStand') && this.lastStandCooldown <= 0) {
-        const p = G.itemData.passives.lastStand;
+        const p = this.passiveDef('lastStand');
         this.hp = 1;
         this.lastStandCooldown = p.cooldown;
         this.passiveInvuln = p.invuln;
@@ -456,6 +462,7 @@
       this.renderLift = 0;
       this.shieldCooldown = 0;
       this.lastStandCooldown = 0;
+      this.chaosCooldown = 0;
       this.passiveInvuln = 0;
       this.nextAttackCritBonus = 0;
       this.shield = this.shieldTime = 0;
@@ -526,7 +533,8 @@
       if (this.shieldCooldown > 0) this.shieldCooldown -= dt;
       if (this.lastStandCooldown > 0) this.lastStandCooldown -= dt;
       if (this.passiveInvuln > 0) this.passiveInvuln -= dt;
-      if (this.hasPassive('infinity')) this.heal(this.maxHp * G.itemData.passives.infinity.regen * dt);
+      if (this.hasPassive('infinity')) this.heal(this.maxHp * this.passiveDef('infinity').regen * dt);
+      if (this.chaosCooldown > 0) this.chaosCooldown -= dt; // Chaosriss (Chaoskrone, T5 Teil 2)
       // Talente: Regeneration (Anteil max. Leben pro Sekunde), Schild, Unsichtbarkeit, Unbeugsam
       const regen = this._talent('hpRegen');
       if (regen > 0 && !this.dead) this.heal(this.maxHp * regen * dt);

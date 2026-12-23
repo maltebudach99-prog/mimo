@@ -112,6 +112,19 @@
     phase: { name: 'Nebelgang', text: '+15 % Bewegungsgeschwindigkeit und 12 % Chance, Angriffen komplett auszuweichen.', moveSpeed: 0.15, dodge: 0.12 },
     cooldownSurge: { name: 'Sternenfokus', text: 'Abklingzeiten aller Fähigkeiten −20 %.', cooldownMult: 0.8 },
     infinity: { name: 'Unendlichkeit', text: 'Manakosten −30 % und du regenerierst 1 % Leben pro Sekunde.', manaCostMult: 0.7, regen: 0.01 },
+    // Turm-Unikate (T5 Teil 2): vorhandene Effekte mit eigenem Namen und eigenen Werten (effect = Effekt, dessen Logik gilt).
+    // Trägt man zwei Teile mit demselben Effekt, gilt das Teil der höheren Seltenheit (inventory.totals).
+    ashRebirth: { effect: 'lastStand', get name() { return G.t('item.passive.ashRebirth.name'); }, get text() { return G.t('item.passive.ashRebirth.text'); }, cooldown: 120, invuln: 1.5 },
+    tideSpring: { effect: 'infinity', get name() { return G.t('item.passive.tideSpring.name'); }, get text() { return G.t('item.passive.tideSpring.text'); }, manaCostMult: 0.8, regen: 0.006 },
+    stoneSkin: { effect: 'cosmicShield', get name() { return G.t('item.passive.stoneSkin.name'); }, get text() { return G.t('item.passive.stoneSkin.text'); }, cooldown: 13 },
+    thunderStrike: { effect: 'starfall', get name() { return G.t('item.passive.thunderStrike.name'); }, get text() { return G.t('item.passive.thunderStrike.text'); }, chance: 0.12, damage: 0.8, radius: 65 },
+    nightBite: { effect: 'bigBang', get name() { return G.t('item.passive.nightBite.name'); }, get text() { return G.t('item.passive.nightBite.text'); }, chance: 0.2, damage: 0.5, radius: 85 },
+    clearFrost: { effect: 'cooldownSurge', get name() { return G.t('item.passive.clearFrost.name'); }, get text() { return G.t('item.passive.clearFrost.text'); }, cooldownMult: 0.85 },
+    sporeHarvest: { effect: 'prism', get name() { return G.t('item.passive.sporeHarvest.name'); }, get text() { return G.t('item.passive.sporeHarvest.text'); }, heal: 0.015, mana: 4 },
+    featherStep: { effect: 'phase', get name() { return G.t('item.passive.featherStep.name'); }, get text() { return G.t('item.passive.featherStep.text'); }, moveSpeed: 0.1, dodge: 0.08 },
+    clockwork: { effect: 'cooldownSurge', get name() { return G.t('item.passive.clockwork.name'); }, get text() { return G.t('item.passive.clockwork.text'); }, cooldownMult: 0.88 },
+    // Neuer Effekt (nur Chaoskrone): Treffer öffnen höchstens alle cooldown s einen Riss am Ziel – damage × Trefferschaden im Umkreis radius
+    chaosRift: { get name() { return G.t('item.passive.chaosRift.name'); }, get text() { return G.t('item.passive.chaosRift.text'); }, cooldown: 4, damage: 2.0, radius: 110 },
   };
 
   // MIMO-Unikate: feste Namen, feste Werte (werden mit Gegenstandsstufe und MIMO-Faktor skaliert)
@@ -130,6 +143,18 @@
     // Geistfüchsin (0.5): nötig, sonst hätte der MIMO-Waffenwurf (Boss-Zusatzwurf, Crafting) für sie keine Waffe
     moonBell: { base: 'bellStaff', name: 'Glöckchen des Mondschweifs', stats: { magicDamage: 1.4, mana: 1, critChance: 1, attackSpeed: 1 }, passive: 'prism', flavor: 'Sein Klang ruft Fuchsfeuer aus dem Mondlicht.' },
     infinityRing: { base: 'signet', name: 'Ring der Unendlichkeit', stats: { attackSpeed: 1.2, critDamage: 1, damage: 1, hp: 1 }, passive: 'infinity', flavor: 'Er hat weder Anfang noch Ende.' },
+    // Turm-Unikate (T5 Teil 2): rarity (fehlt = 'mimo'), tower = Bereich; exclusive = nur als Erstsieg-Teil des Bereichs (nie Zufallswurf,
+    // nie Crafting). Legendäre Unikate skalieren mit dem Legendär-Faktor. IDs nie umbenennen (gespeichert als uniqueId).
+    basaltWing: { base: 'plate', rarity: 'legendary', tower: 'glut', exclusive: true, get name() { return G.t('item.unique.basaltWing.name'); }, stats: { armor: 1.3, hp: 1.1, damage: 1, critDamage: 1 }, passive: 'ashRebirth', get flavor() { return G.t('item.unique.basaltWing.flavor'); } },
+    tideScale: { base: 'robe', rarity: 'legendary', tower: 'flut', exclusive: true, get name() { return G.t('item.unique.tideScale.name'); }, stats: { hp: 1.3, armor: 1, attackSpeed: 1, moveSpeed: 1 }, passive: 'tideSpring', get flavor() { return G.t('item.unique.tideScale.flavor'); } },
+    stoneHeart: { base: 'amulet', rarity: 'legendary', tower: 'wurzel', exclusive: true, get name() { return G.t('item.unique.stoneHeart.name'); }, stats: { critDamage: 1.2, armor: 1.1, hp: 1, damage: 1 }, passive: 'stoneSkin', get flavor() { return G.t('item.unique.stoneHeart.flavor'); } },
+    thunderHammer: { base: 'signet', rarity: 'legendary', tower: 'donner', exclusive: true, get name() { return G.t('item.unique.thunderHammer.name'); }, stats: { attackSpeed: 1.2, damage: 1, critChance: 1, critDamage: 1 }, passive: 'thunderStrike', get flavor() { return G.t('item.unique.thunderHammer.flavor'); } },
+    nightFang: { base: 'talisman', rarity: 'legendary', tower: 'nacht', exclusive: true, get name() { return G.t('item.unique.nightFang.name'); }, stats: { damage: 1.2, critChance: 1.1, critDamage: 1, moveSpeed: 1 }, passive: 'nightBite', get flavor() { return G.t('item.unique.nightFang.flavor'); } },
+    rimeCrown: { base: 'circlet', rarity: 'legendary', tower: 'frost', exclusive: true, get name() { return G.t('item.unique.rimeCrown.name'); }, stats: { hp: 1.2, armor: 1, critChance: 1, attackSpeed: 1 }, passive: 'clearFrost', get flavor() { return G.t('item.unique.rimeCrown.flavor'); } },
+    moldCap: { base: 'hood', rarity: 'legendary', tower: 'sporen', exclusive: true, get name() { return G.t('item.unique.moldCap.name'); }, stats: { critChance: 1.2, hp: 1, damage: 1, moveSpeed: 1 }, passive: 'sporeHarvest', get flavor() { return G.t('item.unique.moldCap.flavor'); } },
+    seraphFeather: { base: 'sandals', rarity: 'legendary', tower: 'sonne', exclusive: true, get name() { return G.t('item.unique.seraphFeather.name'); }, stats: { attackSpeed: 1.2, moveSpeed: 1.1, hp: 1, critChance: 1 }, passive: 'featherStep', get flavor() { return G.t('item.unique.seraphFeather.flavor'); } },
+    gearHeart: { base: 'ring', rarity: 'legendary', tower: 'zahnrad', exclusive: true, get name() { return G.t('item.unique.gearHeart.name'); }, stats: { critChance: 1.2, attackSpeed: 1, armor: 1, damage: 1 }, passive: 'clockwork', get flavor() { return G.t('item.unique.gearHeart.flavor'); } },
+    chaosCrown: { base: 'circlet', rarity: 'mimo', tower: 'risse', exclusive: true, get name() { return G.t('item.unique.chaosCrown.name'); }, stats: { damage: 1.3, critChance: 1, critDamage: 1, hp: 1 }, passive: 'chaosRift', get flavor() { return G.t('item.unique.chaosCrown.flavor'); } },
   };
 
   // Dropchancen nach Gegnerkategorie (kann pro Gegner mit rewards.itemChance überschrieben werden).

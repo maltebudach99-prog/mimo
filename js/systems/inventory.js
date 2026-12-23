@@ -257,15 +257,23 @@
     // Summe aller Werte der Ausrüstung + passive Effekte (zwischengespeichert)
     totals() {
       if (this._totals) return this._totals;
-      const t = { passives: new Set() };
+      const t = { passives: new Set(), passiveDefs: {} }; // passives = Effekte; passiveDefs: Effekt → Werte (Turm-Unikate: eigene Werte, T5 Teil 2)
       for (const k of this.data.statOrder) t[k] = 0;
       const classId = this.classIdProvider();
       for (const slot of this.data.slotOrder) {
         const item = this.equippedItem(slot);
         if (!item || (item.classId && item.classId !== classId)) continue;
         for (const k of Object.keys(item.stats)) t[k] += item.stats[k];
-        if (item.passive) t.passives.add(item.passive);
+        if (item.passive) {
+          const def = this.data.passives[item.passive];
+          const eff = (def && def.effect) || item.passive;
+          const had = t.passiveDefs[eff];
+          // gleicher Effekt zweimal: das Teil der höheren Seltenheit gilt (gleich: das erste)
+          if (!had || this.data.rarities[item.rarity].rank > had.rank) t.passiveDefs[eff] = { def, rank: this.data.rarities[item.rarity].rank };
+          t.passives.add(eff);
+        }
       }
+      for (const eff of Object.keys(t.passiveDefs)) t.passiveDefs[eff] = t.passiveDefs[eff].def;
       if (t.passives.size === 0) t.passives = EMPTY_PASSIVES;
       this._totals = t;
       return t;
@@ -277,7 +285,7 @@
       if (this._dups) return this._dups;
       const groups = new Map();
       for (const item of this.items) {
-        const key = item.uniqueId ? `u:${item.uniqueId}` : `${item.baseId}|${item.rarity}`;
+        const key = item.uniqueId ? `u:${item.uniqueId}` : `${item.baseId}|${item.rarity}|${item.tower || ""}`; // Bereichs-Ausrüstung: je Bereich eigene Gruppe (T5 Teil 2)
         let g = groups.get(key);
         if (!g) {
           g = [];
@@ -360,6 +368,7 @@
         upgrade: i.upgrade || 0,
         uniqueId: i.uniqueId, locked: !!i.locked,
         world: i.world || null,
+        tower: i.tower || null, // Bereich der Turm-Ausrüstung (T5 Teil 2); fehlt in älteren Spielständen
       };
     }
 
@@ -386,8 +395,13 @@
       for (const raw of Array.isArray(data.items) ? data.items : []) {
         const base = d.bases[raw.baseId];
         if (!base || !d.rarities[raw.rarity] || typeof raw.id !== 'string' || this.byId.has(raw.id)) continue;
-        const unique = raw.rarity === 'mimo' ? d.uniques[raw.uniqueId] : null;
+        // Unikate: MIMO immer, Legendär nur Turm-Unikate (T5 Teil 2); Seltenheit muss zum Unikat passen
+        const u0 = typeof raw.uniqueId === 'string' && Object.prototype.hasOwnProperty.call(d.uniques, raw.uniqueId) ? d.uniques[raw.uniqueId] : null;
+        const unique = u0 && (u0.rarity || 'mimo') === raw.rarity ? u0 : null;
         if (raw.rarity === 'mimo' && !unique) continue;
+        const towerGear = G.towerData && G.towerData.gear;
+        const tz = !unique && typeof raw.tower === 'string' && towerGear && Object.prototype.hasOwnProperty.call(towerGear.zones, raw.tower) ? towerGear.zones[raw.tower] : null;
+        const tower = unique ? unique.tower || null : tz && (tz.armor === base.id || (base.classId && tz.weapon[base.classId] === base.id)) ? raw.tower : null; // Grundgegenstand muss zum Bereich gehören
         const stats = {};
         if (raw.stats && typeof raw.stats === 'object') {
           for (const k of Object.keys(raw.stats)) {
@@ -410,7 +424,9 @@
           locked: !!raw.locked,
           isNew: false,
           world: typeof raw.world === 'string' && G.worldData && G.worldData.byId[raw.world] ? raw.world : null,
+          tower,
         };
+        if (tower && !unique) item.name = G.itemMath.towerName(Object.assign({}, item, { baseStats: stats }), d); // Name aus den Daten (Sprache)
         const maxUp = G.craftingData ? G.craftingData.upgrade.maxLevel : 10;
         item.baseStats = stats;
         item.upgrade = Number.isInteger(raw.upgrade) ? Math.max(0, Math.min(maxUp, raw.upgrade)) : 0;

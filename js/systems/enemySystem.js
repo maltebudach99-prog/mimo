@@ -911,6 +911,7 @@
           chanceMult: (1 + (extra ? extra.chance : 0)) * (ar ? ar.dropChance : 1),
           rarityBoost: (e.scaling.rarityBoost || 0) + (extra ? extra.rarity : 0),
           table: e.borrowed && this.lootTableProvider ? this.lootTableProvider(e.def.category) : null, // Turm-Boss/Mini-Boss (T5)
+          gear: e.borrowed && this.towerGearProvider ? this.towerGearProvider(e.def.category) : null, // Bereich der Turm-Ausrüstung (T5 Teil 2)
         };
         const items = this.itemDropper.rollDrops(e.def, e.scaling.itemLevel || 1, this.player.classId, bonus);
         for (let k = 0; k < items.length; k++) this.pickups.spawnItem(items[k], e.x, e.y, items.length > 1 ? 50 : 0);

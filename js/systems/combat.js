@@ -287,21 +287,33 @@
       if (this.talentFx && target.isAlive()) this.talentFx.onStatusApplied(target, out, opts);
     }
 
-    // Passive Effekte der MIMO-Items
+    // Passive Effekte der MIMO-Items und Turm-Unikate (Werte des getragenen Teils: player.passiveDef)
     _itemProcs(target, amount, crit, killed) {
       const pl = this.player;
-      const P = G.itemData.passives;
-      if (pl.hasPassive('starfall') && Math.random() < P.starfall.chance) {
-        this.spawnEffect('explosion', target.x, target.y, P.starfall.radius, 0.4, '#ffe14a');
-        this.hitArea(target.x, target.y, P.starfall.radius, amount * P.starfall.damage, this._procOpts);
+      if (pl.hasPassive('starfall')) {
+        const P = pl.passiveDef('starfall');
+        if (Math.random() < P.chance) {
+          this.spawnEffect('explosion', target.x, target.y, P.radius, 0.4, '#ffe14a');
+          this.hitArea(target.x, target.y, P.radius, amount * P.damage, this._procOpts);
+        }
       }
-      if (crit && pl.hasPassive('bigBang') && Math.random() < P.bigBang.chance) {
-        this.spawnEffect('explosion', target.x, target.y, P.bigBang.radius, 0.5, '#ff7ad9');
-        this.hitArea(target.x, target.y, P.bigBang.radius, amount * P.bigBang.damage, this._procOpts);
+      if (crit && pl.hasPassive('bigBang')) {
+        const P = pl.passiveDef('bigBang');
+        if (Math.random() < P.chance) {
+          this.spawnEffect('explosion', target.x, target.y, P.radius, 0.5, '#ff7ad9');
+          this.hitArea(target.x, target.y, P.radius, amount * P.damage, this._procOpts);
+        }
       }
       if (killed && pl.hasPassive('prism')) {
-        pl.heal(pl.maxHp * P.prism.heal);
-        pl.restoreMana(P.prism.mana);
+        const P = pl.passiveDef('prism');
+        pl.heal(pl.maxHp * P.heal);
+        pl.restoreMana(P.mana);
+      }
+      if (pl.hasPassive('chaosRift') && !(pl.chaosCooldown > 0)) { // Chaoskrone: höchstens alle cooldown s ein Riss am Ziel
+        const P = pl.passiveDef('chaosRift');
+        pl.chaosCooldown = P.cooldown;
+        this.spawnEffect('explosion', target.x, target.y, P.radius, 0.6, '#9b5cff');
+        this.hitArea(target.x, target.y, P.radius, amount * P.damage, this._procOpts);
       }
     }
 

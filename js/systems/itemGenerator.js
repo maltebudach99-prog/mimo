@@ -23,6 +23,25 @@
     return Math.round(s);
   }
 
+  // Name eines Teils der Bereichs-Ausrüstung (Turm, T5 Teil 2): fester Name je Bereich und Klasse (Waffe) bzw. Bereich (Rüstungsteil),
+  // ab Episch mit dem Zusatz des ersten Nebenwerts (Reihenfolge der Werte bleibt beim Speichern erhalten). Beim Laden neu gebildet.
+  function towerName(item, data) {
+    const base = data.bases[item.baseId];
+    const z = G.towerData.gear.zones[item.tower];
+    let name = z.names[base.type === 'weapon' ? base.classId : 'armor'] || base.name;
+    const keys = Object.keys(item.baseStats || item.stats);
+    if (data.rarities[item.rarity].rank >= 1 && keys.length > 1 && data.nameParts.suffix[keys[1]]) name += ' ' + data.nameParts.suffix[keys[1]];
+    return name;
+  }
+
+  // Grundgegenstand der Bereichs-Ausrüstung (kind 'weapon' | 'armor') oder null (unbekannter Bereich, Waffe ohne Klasse)
+  function towerBase(zoneId, kind, classId) {
+    const T = G.towerData && G.towerData.gear;
+    const z = T && T.zones[zoneId];
+    if (!z) return null;
+    return kind === 'weapon' ? (classId && z.weapon[classId]) || null : z.armor;
+  }
+
   function sellValue(item, data) {
     const r = data.rarities[item.rarity];
     return Math.round(r.sellBase * (1 + data.sellLevelScaling * (item.ilvl - 1)) * (1 + 0.15 * (item.upgrade || 0)));
@@ -83,9 +102,10 @@
       const d = this.data;
       const ilvl = Math.max(1, Math.floor(options.ilvl || 1));
       const rarity = options.rarity || 'normal';
-      if (rarity === 'mimo') return this._generateUnique(ilvl, options.classId, options.uniqueId, options.type);
+      if (rarity === 'mimo' || options.uniqueId) return this._generateUnique(ilvl, options.classId, options.uniqueId, options.type);
 
-      const base = this._pickBase(options.classId, options.type);
+      const fixed = options.baseId ? d.bases[options.baseId] : null; // Bereichs-Ausrüstung (generateTowerGear)
+      const base = fixed || this._pickBase(options.classId, options.type);
       const eligible = this._eligibleStats(options.classId);
       const main = eligible.includes(base.main) ? base.main : 'damage';
       const stats = {};
@@ -107,19 +127,34 @@
       return this._finish({ baseId: base.id, rarity, ilvl, name, stats, passive: null, uniqueId: null });
     }
 
+    // Teil der Bereichs-Ausrüstung (Turm, T5 Teil 2): Werte wie ein normales Teil derselben Seltenheit, fester Grundgegenstand und Name.
+    // kind 'weapon' (Waffe der Klasse classId) | 'armor'. MIMO gibt es nur als Unikat → null. Ohne passende Waffe: Rüstungsteil.
+    generateTowerGear({ zone, kind, rarity, ilvl, classId }) {
+      if (rarity === 'mimo') return null;
+      const baseId = towerBase(zone, kind, classId) || towerBase(zone, 'armor');
+      if (!baseId) return null;
+      const item = this.generate({ rarity, ilvl, classId, baseId });
+      item.tower = zone;
+      item.name = towerName(item, this.data);
+      return item;
+    }
+
     _generateUnique(ilvl, classId, uniqueId, type) {
       const d = this.data;
       let u = uniqueId ? d.uniques[uniqueId] : null;
-      if (!u) {
+      if (!u) { // Zufall: nur MIMO-Unikate, die nicht exklusiv sind (Turm-Unikate gibt es nur als Erstsieg-Teil)
         const list = Object.values(d.uniques).filter((x) => {
           const b = d.bases[x.base];
-          return (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId);
+          return !x.exclusive && (x.rarity || 'mimo') === 'mimo' && (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId);
         });
         u = list[Math.floor(Math.random() * list.length)];
       }
+      const rarity = u.rarity || 'mimo';
       const stats = {};
-      for (const key of Object.keys(u.stats)) stats[key] = this._scale(key, u.stats[key] * randRange(0.95, 1.1), ilvl, 'mimo');
-      return this._finish({ baseId: u.base, rarity: 'mimo', ilvl, name: u.name, stats, passive: u.passive, uniqueId: u.id });
+      for (const key of Object.keys(u.stats)) stats[key] = this._scale(key, u.stats[key] * randRange(0.95, 1.1), ilvl, rarity);
+      const item = this._finish({ baseId: u.base, rarity, ilvl, name: u.name, stats, passive: u.passive, uniqueId: u.id });
+      if (u.tower) item.tower = u.tower;
+      return item;
     }
 
     _finish(item) {
@@ -129,6 +164,7 @@
       item.classId = base.classId || null;
       item.locked = false;
       item.isNew = true;
+      item.tower = null; // Bereich der Turm-Ausrüstung (T5 Teil 2), sonst null
       // Herkunftswelt bestimmt das Aussehen am Charakter (Vulkan glüht, Eis glitzert …)
       if (this.worldProvider) item.world = this.worldProvider();
       item.score = computeScore(item, this.data);
@@ -170,15 +206,21 @@
       const chance = Math.min(1, base * (bonus && bonus.chanceMult ? bonus.chanceMult : 1) * (G.balance ? G.balance.dropChance : 1));
       const own = bonus && bonus.table; // eigene Tabelle (Turm-Boss, T5): Chancen genau wie angezeigt, ohne Boni
       const weights = own ? own.rarityWeights : this.boostedWeights(cat.rarityWeights, bonus ? bonus.rarityBoost : 0);
+      const gear = own && bonus.gear && G.towerData ? G.towerData.gear : null; // Turm-Boss: Bereichs-Ausrüstung (T5 Teil 2)
       const items = [];
       for (let i = 0; i < (own ? own.count : cat.count); i++) {
         if (!own && Math.random() >= chance) continue;
-        items.push(this.generate({ rarity: this.rollRarity(weights), ilvl, classId }));
+        const rarity = this.rollRarity(weights);
+        let item = null;
+        if (gear && (rarity === 'epic' || rarity === 'legendary') && Math.random() < gear.share) {
+          item = this.generateTowerGear({ zone: bonus.gear, kind: Math.random() < gear.weapon ? 'weapon' : 'armor', rarity, ilvl, classId });
+        }
+        items.push(item || this.generate({ rarity, ilvl, classId }));
       }
       return items;
     }
   }
 
   G.ItemGenerator = ItemGenerator;
-  G.itemMath = Object.freeze({ computeScore, sellValue, upgradedStats });
+  G.itemMath = Object.freeze({ computeScore, sellValue, upgradedStats, towerName });
 })();

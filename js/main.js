@@ -750,6 +750,7 @@
 
   // ----- Turm der 100 Prüfungen (0.6): Ebenen über das Wellensystem, Lauf-Regeln in tower.js -----
   enemySystem.lootTableProvider = (category) => (towerPlace === 'floor' && waves.floor ? tower.lootTable(category, waves.floor) : null); // eigene Boss-Beute (T5)
+  enemySystem.towerGearProvider = (category) => (category === 'boss' && towerPlace === 'floor' && waves.floor ? tower.zoneOf(waves.floor).id : null); // Bereichs-Ausrüstung (T5 Teil 2)
   Object.assign(waves.callbacks, {
     onFloorStart(floor, plan) {
       const zoneName = plan.zone.name;
@@ -775,7 +776,8 @@
       if (zoneFirst) { // einmal je Bereich: Titel, garantiertes Teil und Siegel; vor clearFloor, damit Merker und Teil im selben gespeicherten Stand liegen
         syncTowerTitles();
         G.toast(G.t('tower.titleEarned', { title: G.titleName('tower_' + tower.zoneOf(floor).id) }), 'success', 6000);
-        const item = itemGen.generate({ rarity: zoneFirst, ilvl: waves.scaling ? waves.scaling.itemLevel || 1 : 1, classId: player.classId });
+        const gz = G.towerData.gear.zones[tower.zoneOf(floor).id]; // Bereichs-Unikat (T5 Teil 2); Seltenheit steht im Unikat (Legendär, Bereich 10 MIMO)
+        const item = itemGen.generate({ rarity: zoneFirst, uniqueId: gz ? gz.unique : undefined, ilvl: waves.scaling ? waves.scaling.itemLevel || 1 : 1, classId: player.classId });
         pickups.spawnItem(item, player.x, player.y - 60, 0);
       }
       const r = tower.clearFloor(floor);

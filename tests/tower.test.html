@@ -990,6 +990,39 @@
       return [...new Set(rows)].join(', ');
     });
 
+    // T5 Teil 2: Erstsieg gibt das Bereichs-Unikat (Ebene 10 Legendär „Basaltschwinge“, Ebene 100 MIMO „Chaoskrone“) – einmal je Bereich
+    await test('Erstsieg im Spiel: Bereichs-Unikat je Bereich (Basaltschwinge … Chaoskrone), einmal, landet im Spielstand', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g, D = a.G.itemData;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        g.progression.level = Math.max(g.progression.level, 60);
+        g.tower.firstClears = {};
+        const have = () => [...g.pickups.protectedGroundItems(), ...g.inventory.items].filter((it) => it.uniqueId && D.uniques[it.uniqueId].tower);
+        const before = have().length;
+        assert(await g.startTowerRun(), 'kein Start');
+        let guard = 0;
+        while (g.tower.run && g.waves.floor <= 100 && guard++ < 200) {
+          const f = g.waves.floor;
+          if (f === 10 || f === 5) assert(g.enemySystem.towerGearProvider('boss') === 'glut' && g.enemySystem.towerGearProvider('miniboss') === null, 'Boss-Beute ohne Bereich');
+          clearFloor(g);
+          if (f === 10) { const u = have().find((it) => it.uniqueId === 'basaltWing'); assert(u && u.rarity === 'legendary' && u.tower === 'glut' && u.passive === 'ashRebirth', 'Ebene 10: kein Unikat'); }
+          if (f === 100) break;
+          if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); }
+        }
+        const got = have().map((it) => it.uniqueId);
+        const want = G.towerData.zones.map((z) => G.towerData.gear.zones[z.id].unique);
+        for (const id of want) assert(got.includes(id), 'fehlt: ' + id + ' (da: ' + got.join(',') + ')');
+        assert(got.length - before === 10, 'Anzahl ' + (got.length - before));
+        const k = have().find((it) => it.uniqueId === 'chaosCrown');
+        assert(k.rarity === 'mimo' && k.name === 'Chaoskrone', 'Chaoskrone');
+        const saved = JSON.stringify(g.inventory.serialize());
+        for (const id of want) assert(saved.includes('"uniqueId":"' + id + '"'), 'nicht im Spielstand: ' + id);
+        return 'alle 10 Unikate erhalten';
+      } finally { a.quit(true); }
+    });
+
     // T5 (Nutzer: „nie feststecken“): Bodentaschen bei Pyrkarun (Schlackeblöcke + Amboss) und Isvaldra (Eisblock) gezielt nachgestellt.
     // Drei Deckungsblöcke der Gegner (ohne reach, wie Lavagolem/Brandhüter) bilden einen Becher, dessen Öffnung der nachwachsende Block
     // des Bosses schließt. Erwartung: der Block kommt (Kampf unverändert), nahe Deckungsblöcke zerbrechen, keine Zelle abgeschnitten.

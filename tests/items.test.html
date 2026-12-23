@@ -43,6 +43,7 @@
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/data/items.js"></script>
+  <script src="../js/data/tower.js"></script>
   <script src="../js/data/icons.js"></script>
   <script src="../js/ui/icons.js"></script>
   <script src="../js/utils/base64.js"></script>
@@ -564,6 +565,135 @@
       menu.close();
       assert(!loop.paused);
       return `Öffnen mit 300 Items: ${ms.toFixed(1)} ms`;
+    });
+
+    // =================== Turm: Bereichs-Ausrüstung und Unikate (0.6 T5 Teil 2) ===================
+
+    const TG = G.towerData.gear, TZ = G.towerData.zones;
+    const CLASSES = ['warrior', 'ranger', 'mage', 'necromancer', 'beastmaster', 'foxspirit'];
+
+    test('Turm-Daten: jeder Bereich hat Waffe je Klasse, ein Rüstungsteil, ein Unikat – Texte vorhanden', () => {
+      assert(TZ.length === 10 && TZ.every((z) => TG.zones[z.id]), 'Bereiche ohne Ausrüstung');
+      for (const z of TZ) {
+        const g = TG.zones[z.id];
+        for (const c of CLASSES) { const b = D.bases[g.weapon[c]]; assert(b && b.type === 'weapon' && b.classId === c, z.id + '/' + c); assert(!/⟦/.test(G.t('item.tower.' + z.id + '.' + c)), 'Text ' + z.id + '.' + c); }
+        assert(D.bases[g.armor] && D.bases[g.armor].type !== 'weapon' && !/⟦/.test(G.t('item.tower.' + z.id + '.armor')), 'Rüstungsteil ' + z.id);
+        const u = D.uniques[g.unique];
+        assert(u && u.tower === z.id && u.exclusive && D.passives[u.passive] && D.bases[u.base].type !== 'weapon', 'Unikat ' + z.id);
+        assert(u.rarity === (z.id === 'risse' ? 'mimo' : 'legendary'), 'Seltenheit ' + z.id);
+        assert(!/⟦/.test(u.name + u.flavor + D.passives[u.passive].name + D.passives[u.passive].text), 'Unikat-Texte ' + z.id);
+      }
+      const eff = new Set(TZ.map((z) => D.passives[D.uniques[TG.zones[z.id].unique].passive].effect).filter(Boolean));
+      for (const e of eff) assert(D.passives[e] && !D.passives[e].effect, 'Effekt ' + e);
+      assert(!D.passives.chaosRift.effect, 'Chaoskrone: neuer Effekt');
+      const allNames = new Set();
+      for (const z of TZ) for (const c of [...CLASSES, 'armor']) allNames.add(G.t('item.tower.' + z.id + '.' + c));
+      assert(allNames.size === 70, 'Namen doppelt: ' + allNames.size);
+      return '10 Bereiche × 6 Waffen + Rüstungsteil, ' + eff.size + ' vorhandene Effekte + Chaosriss';
+    });
+
+    test('Turm-Ausrüstung: feste Grundgegenstände und Namen je Klasse, Werte wie normale Teile, MIMO nur als Unikat', () => {
+      for (const z of TZ) for (const c of CLASSES) for (const r of ['epic', 'legendary']) {
+        const w = gen.generateTowerGear({ zone: z.id, kind: 'weapon', rarity: r, ilvl: 40, classId: c });
+        assert(w && w.baseId === TG.zones[z.id].weapon[c] && w.classId === c && w.tower === z.id && w.rarity === r, z.id + '/' + c);
+        assert(Object.keys(w.stats).length === (r === 'epic' ? 3 : 4) && w.name.indexOf(G.t('item.tower.' + z.id + '.' + c) + ' ') === 0, w.name);
+        for (const k of Object.keys(w.stats)) assert(w.stats[k] <= D.stats[k].max && (!D.stats[k].classes || D.stats[k].classes.includes(c)), k);
+        const a = gen.generateTowerGear({ zone: z.id, kind: 'armor', rarity: r, ilvl: 40, classId: c });
+        assert(a.baseId === TG.zones[z.id].armor && a.tower === z.id, 'Rüstungsteil');
+      }
+      assert(gen.generateTowerGear({ zone: 'glut', kind: 'weapon', rarity: 'mimo', ilvl: 40, classId: 'mage' }) === null, 'MIMO-Bereichsteil');
+      assert(gen.generateTowerGear({ zone: 'glut', kind: 'weapon', rarity: 'epic', ilvl: 40, classId: null }).type !== 'weapon', 'ohne Klasse → Rüstungsteil');
+      assert(gen.generateTowerGear({ zone: 'gibtsnicht', kind: 'armor', rarity: 'epic', ilvl: 40 }) === null, 'unbekannter Bereich');
+      return gen.generateTowerGear({ zone: 'glut', kind: 'weapon', rarity: 'legendary', ilvl: 40, classId: 'warrior' }).name;
+    });
+
+    test('Turm-Unikate: Legendär bzw. MIMO mit eigenem Effekt; nie im Zufallswurf und nie automatisch verkauft', () => {
+      const u = gen.generate({ rarity: 'legendary', uniqueId: 'basaltWing', ilvl: 40, classId: 'mage' });
+      assert(u.rarity === 'legendary' && u.uniqueId === 'basaltWing' && u.passive === 'ashRebirth' && u.tower === 'glut' && u.name === 'Basaltschwinge', JSON.stringify(u));
+      const l = gen.generate({ rarity: 'legendary', ilvl: 40, classId: 'mage' });
+      assert(u.stats.armor > 0 && Object.keys(u.stats).length === 4 && l.uniqueId === null, 'Werte');
+      const k = gen.generate({ rarity: 'legendary', uniqueId: 'chaosCrown', ilvl: 40, classId: 'mage' });
+      assert(k.rarity === 'mimo' && k.passive === 'chaosRift' && k.name === 'Chaoskrone', 'Chaoskrone');
+      for (let i = 0; i < 2000; i++) { const m = gen.generate({ rarity: 'mimo', ilvl: 40, classId: CLASSES[i % 6] }); assert(!D.uniques[m.uniqueId].exclusive, 'Turm-Unikat im Zufallswurf: ' + m.uniqueId); }
+      const env = makeEnv('mage'), inv = env.inventory;
+      for (const it of [u, k]) { it.score = 1; inv.add(it); }
+      assert(!inv.cleanupCandidates().includes(u.id) && !inv.cleanupCandidates().includes(k.id), 'Aufräumen markiert Unikat');
+      inv.sellMany([u.id, k.id]);
+      assert(inv.get(u.id) && inv.get(k.id), 'Unikat verkauft');
+    });
+
+    test('Turm-Ausrüstung speichern/laden: Bereich, Unikat und Name bleiben; Murks wird verworfen', () => {
+      const env = makeEnv('ranger'), inv = env.inventory;
+      const w = gen.generateTowerGear({ zone: 'frost', kind: 'weapon', rarity: 'legendary', ilvl: 50, classId: 'ranger' });
+      const u = gen.generate({ uniqueId: 'seraphFeather', ilvl: 50, classId: 'ranger' });
+      const k = gen.generate({ uniqueId: 'chaosCrown', ilvl: 50, classId: 'ranger' });
+      for (const it of [w, u, k]) inv.add(it);
+      const raw = JSON.parse(JSON.stringify(inv.serialize()));
+      const again = new G.Inventory({ data: D }); again.deserialize(raw);
+      const w2 = again.get(w.id), u2 = again.get(u.id), k2 = again.get(k.id);
+      assert(w2 && w2.tower === 'frost' && w2.name === w.name && w2.rarity === 'legendary', 'Waffe ' + (w2 && w2.name));
+      assert(u2 && u2.uniqueId === 'seraphFeather' && u2.passive === 'featherStep' && u2.tower === 'sonne' && u2.rarity === 'legendary', 'Unikat');
+      assert(k2 && k2.uniqueId === 'chaosCrown' && k2.passive === 'chaosRift', 'Chaoskrone');
+      // Murks: Legendär mit MIMO-Unikat-ID → normales Teil ohne Effekt; unbekannter Bereich → kein Bereich; alter Stand ohne Feld → null
+      const bad = JSON.parse(JSON.stringify(raw));
+      bad.items.push({ id: 'i900', baseId: 'staff', rarity: 'legendary', ilvl: 5, name: 'X', stats: { magicDamage: 5 }, uniqueId: 'cosmicStaff', tower: 'quatsch' });
+      bad.items.push({ id: 'i901', baseId: 'circlet', rarity: 'legendary', ilvl: 5, name: 'Y', stats: { hp: 5 }, uniqueId: 'chaosCrown' });
+      bad.items.push({ id: 'i903', baseId: 'axe', rarity: 'epic', ilvl: 5, name: 'W', stats: { damage: 2, hp: 1, armor: 1 }, tower: 'glut' }); // Axt gehört nicht zur Halle der Glut
+      bad.items.push({ id: 'i902', baseId: 'ring', rarity: 'epic', ilvl: 5, name: 'Z', stats: { critChance: 2 }, uniqueId: null });
+      const inv3 = new G.Inventory({ data: D }); inv3.deserialize(bad);
+      const x = inv3.get('i900'), y = inv3.get('i901'), z = inv3.get('i902');
+      assert(x && x.uniqueId === null && x.passive === null && x.tower === null && x.name === 'X', 'Murks 1');
+      assert(y && y.uniqueId === null && y.passive === null, 'Murks 2');
+      assert(z && z.tower === null, 'alter Stand');
+      const v = inv3.get('i903'); assert(v && v.tower === null && v.name === 'W', 'fremder Grundgegenstand mit Bereich');
+    });
+
+    test('Effekte der Turm-Unikate: eigene Werte, höhere Seltenheit gewinnt, Chaosriss mit Abklingzeit', () => {
+      const env = makeEnv('mage'), inv = env.inventory, pl = env.player;
+      const f = gen.generate({ uniqueId: 'seraphFeather', ilvl: 40, classId: 'mage' }); inv.add(f); inv.equip(f.id); pl.refreshBonuses(true);
+      assert(pl.hasPassive('phase') && pl.passiveDef('phase').dodge === 0.08 && pl.passiveDef('phase').moveSpeed === 0.1, 'Federleicht');
+      const r = gen.generate({ uniqueId: 'rimeCrown', ilvl: 40, classId: 'mage' }); inv.add(r); inv.equip(r.id);
+      const gh = gen.generate({ uniqueId: 'gearHeart', ilvl: 40, classId: 'mage' }); inv.add(gh); inv.equip(gh.id);
+      pl.refreshBonuses(true);
+      assert(pl.passiveDef('cooldownSurge').cooldownMult === 0.85, 'gleiche Seltenheit: erstes Teil (Helm) gilt');
+      const cs = gen.generate({ rarity: 'mimo', uniqueId: 'crownOfStars', ilvl: 40, classId: 'mage' }); inv.add(cs); inv.equip(cs.id); pl.refreshBonuses(true);
+      assert(pl.passiveDef('cooldownSurge').cooldownMult === 0.8, 'MIMO schlägt Legendär');
+      const s = withPassive('warrior', 'stoneHeart');
+      assert(s.player.passiveDef('cosmicShield').cooldown === 13 && s.player.takeDamage(50) === 0 && s.player.shieldCooldown === 13, 'Steinhaut');
+      const c = withPassive('mage', 'chaosCrown');
+      const a = c.sys.spawnEnemy('iceGolem', c.player.x + 300, c.player.y, { hpMult: 1, damageMult: 1, rewardMult: 1 });
+      const b = c.sys.spawnEnemy('iceGolem', c.player.x + 380, c.player.y, { hpMult: 1, damageMult: 1, rewardMult: 1 });
+      a.maxHp = a.hp = b.maxHp = b.hp = 1e6;
+      withRandom(0.99, () => c.combat.dealDamage(a, 100, { critChance: 0, critMultiplier: 1 }));
+      const hit1 = b.maxHp - b.hp;
+      assert(hit1 >= 150 && c.player.chaosCooldown === 4, 'Chaosriss: ' + hit1);
+      withRandom(0.99, () => c.combat.dealDamage(a, 100, { critChance: 0, critMultiplier: 1 }));
+      assert(b.maxHp - b.hp === hit1, 'Chaosriss ohne Abklingzeit');
+      c.player.chaosCooldown = 0;
+      withRandom(0.99, () => c.combat.dealDamage(a, 100, { critChance: 0, critMultiplier: 1 }));
+      assert(b.maxHp - b.hp > hit1, 'Chaosriss nach Abklingzeit');
+    });
+
+    test('Turm-Boss-Beute: Hälfte der Epischen/Legendären Teile ist Bereichs-Ausrüstung, Mini-Boss nie', () => {
+      const table = G.towerData.loot.boss[1];
+      let gear = 0, n = 0, wrongZone = 0;
+      for (let i = 0; i < 400; i++) for (const it of gen.rollDrops({ category: 'boss' }, 40, 'necromancer', { table, gear: 'nacht' })) {
+        if (it.rarity === 'mimo') { assert(!D.uniques[it.uniqueId].exclusive, 'Turm-Unikat als Beute'); continue; }
+        n++; if (it.tower) { gear++; if (it.tower !== 'nacht') wrongZone++; if (it.type === 'weapon') assert(it.classId === 'necromancer', 'fremde Waffe'); }
+      }
+      assert(wrongZone === 0 && gear / n > 0.42 && gear / n < 0.58, 'Anteil ' + (gear / n).toFixed(2));
+      for (let i = 0; i < 100; i++) for (const it of gen.rollDrops({ category: 'miniboss' }, 40, 'mage', { table: G.towerData.loot.miniboss[1], gear: null })) assert(!it.tower, 'Mini-Boss gibt Bereichs-Teil');
+      return 'Anteil ' + Math.round(gear / n * 100) + ' %';
+    });
+
+    test('Tooltip: Turm-Ausrüstung nennt den Bereich, Unikat zeigt Effekt und Text', () => {
+      const env = makeEnv('warrior');
+      const w = gen.generateTowerGear({ zone: 'glut', kind: 'weapon', rarity: 'epic', ilvl: 20, classId: 'warrior' });
+      const u = gen.generate({ uniqueId: 'nightFang', ilvl: 20, classId: 'warrior' });
+      env.inventory.add(w); env.inventory.add(u);
+      const h1 = G.itemText.itemInfoHtml(w, env.inventory, 'warrior'), h2 = G.itemText.itemInfoHtml(u, env.inventory, 'warrior');
+      assert(h1.includes('Turm-Ausrüstung: Halle der Glut'), h1);
+      assert(h2.includes('Nachtbiss') && h2.includes('Ein Zahn des Nachthetzers') && h2.includes('Nachtgewölbe'), h2);
     });
 
     test('Tooltip zeigt Vergleich grün/rot', () => {

@@ -4,6 +4,15 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Etappe T5 Teil 2 – 23.12.2026 Mittag (Commit „0.6 Etappe T5 Teil 2: Bereichs-Ausrüstung und Unikate der Turm-Bosse“)
+- Daten: `G.towerData.gear` (je Bereich Waffe je Klasse = Grundgegenstand, Rüstungsteil, Unikat; share 0,5 der epischen/legendären Boss-Teile, davon 50 % Waffe).
+  Namen `item.tower.<Bereich>.<Klasse|armor>` (de.js), beim Laden neu gebildet (`G.itemMath.towerName`). Item-Feld `tower` (optional, nur wenn der Grundgegenstand zum Bereich gehört).
+- Unikate in items.js `uniques` mit `rarity` (fehlt = mimo), `tower`, `exclusive` (nie Zufall/Crafting): 9 Legendär + Chaoskrone (MIMO). Erstsieg (main.js) gibt `gear.zones[id].unique`.
+- Passiven: Varianten mit `effect` (Logik des Originals, eigene Werte); `inventory.totals().passiveDefs`, `player.passiveDef(id)` – gleicher Effekt zweimal: höhere Seltenheit gilt. Neuer Effekt `chaosRift` (combat._itemProcs, `player.chaosCooldown`).
+- Werte nach balance-analyst: Uhrwerk 0,88, Steinhaut 13 s, Chaosriss 4 s. speicher-waechter: Format 21 bleibt (v21 nie veröffentlicht – vor dem Release bestätigen).
+- Bilder `Ausgaben/turm-t5b/` (Tooltips Chaoskrone, Basaltschwinge, Bereichswaffe, Rüstungsteil). Offen (Vorschläge, nicht gebaut): Mindestschaden für Chaosriss, Hinweis im Tooltip, wenn ein Effekt von einem selteneren Teil überdeckt wird.
+- **Nächster Schritt:** Turm-Menü nach `Ausgaben/turm-menue-entwurf/` (Entwurf verbindlich, + Start-Ebene, T5-Belohnungen, grüner Start), Vergleichsbild nach Ausgaben/.
+
 ## 0.6 Taschen-Korrektur – 23.12.2026 Mittag (Commit „0.6: Keine abgeschlossenen Bodentaschen mehr (Pyrkarun, Isvaldra)“)
 - Ursache der Wackeltests: Deckungsblöcke ohne `reach` (Schlacke, Steinsäule, Felsbrocken) und Eiswände prüften keine Tasche; Boss-Gelände (`bossKit._apply` add/convert) auch nicht.
   Jetzt: `enemySystem.sealsPocket` für jeden Deckungsblock und jede Eiswand; `clearPocket` zerbricht nach Boss-Gelände nahe Deckungsblöcke (Zähler `pocketBreaks`), sonst nimmt der Boss das Gelände zurück (`bossKit.stats.pockets`, onCancel).

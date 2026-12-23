@@ -181,6 +181,40 @@
     seals: { floor: { base: 4, perFloor: 0.16 }, kill: { normal: 0.1, elite: 1, miniboss: 10 }, boss: { base: 50, perZone: 20 }, firstClear: { perZone: 100 }, best: 5 },
   };
 
+  // Bereichs-Ausrüstung (T5 Teil 2, docs/turm.md 6f; Nutzer 23.12.2026: jede Klasse bekommt ihre eigene Waffe). Je Bereich:
+  //   weapon   Klasse → Grundgegenstand (items.js bases, Waffe der Klasse); Name aus Text item.tower.<Bereich>.<Klasse>
+  //   armor    ein Rüstungsteil (beliebiger Platz außer Waffe) für alle Klassen; Name aus Text item.tower.<Bereich>.armor
+  //   names    Anzeigenamen je Klasse + armor (Getter mit festen Text-Schlüsseln, i18n-Test)
+  //   unique   Bereichs-Unikat (items.js uniques, Legendär; Bereich 10 MIMO „Chaoskrone“) = Erstsieg-Teil
+  // Werte wie normale Teile derselben Seltenheit (Hauptwert des Grundgegenstands, ilvl der Ebene) – keine neuen Obergrenzen.
+  // share = Anteil der Boss-Teile (Episch/Legendär), die Bereichs-Ausrüstung werden; weapon = davon Waffe (sonst Rüstungsteil).
+  // Bereichs-IDs = zones[].id (gespeichert im Item-Feld tower, nie ohne Migration umbenennen).
+  const gear = {
+    share: 0.5, weapon: 0.5,
+    zones: {
+      glut: { weapon: { warrior: 'sword', ranger: 'bow', mage: 'staff', necromancer: 'shadowBlade', beastmaster: 'whip', foxspirit: 'spiritFan' }, armor: 'plate', unique: 'basaltWing',
+        names: { get warrior() { return G.t('item.tower.glut.warrior'); }, get ranger() { return G.t('item.tower.glut.ranger'); }, get mage() { return G.t('item.tower.glut.mage'); }, get necromancer() { return G.t('item.tower.glut.necromancer'); }, get beastmaster() { return G.t('item.tower.glut.beastmaster'); }, get foxspirit() { return G.t('item.tower.glut.foxspirit'); }, get armor() { return G.t('item.tower.glut.armor'); } } },
+      flut: { weapon: { warrior: 'axe', ranger: 'longbow', mage: 'wand', necromancer: 'skull', beastmaster: 'spear', foxspirit: 'bellStaff' }, armor: 'robe', unique: 'tideScale',
+        names: { get warrior() { return G.t('item.tower.flut.warrior'); }, get ranger() { return G.t('item.tower.flut.ranger'); }, get mage() { return G.t('item.tower.flut.mage'); }, get necromancer() { return G.t('item.tower.flut.necromancer'); }, get beastmaster() { return G.t('item.tower.flut.beastmaster'); }, get foxspirit() { return G.t('item.tower.flut.foxspirit'); }, get armor() { return G.t('item.tower.flut.armor'); } } },
+      wurzel: { weapon: { warrior: 'mace', ranger: 'crossbow', mage: 'tome', necromancer: 'boneStaff', beastmaster: 'horn', foxspirit: 'foxMask' }, armor: 'plate', unique: 'stoneHeart',
+        names: { get warrior() { return G.t('item.tower.wurzel.warrior'); }, get ranger() { return G.t('item.tower.wurzel.ranger'); }, get mage() { return G.t('item.tower.wurzel.mage'); }, get necromancer() { return G.t('item.tower.wurzel.necromancer'); }, get beastmaster() { return G.t('item.tower.wurzel.beastmaster'); }, get foxspirit() { return G.t('item.tower.wurzel.foxspirit'); }, get armor() { return G.t('item.tower.wurzel.armor'); } } },
+      donner: { weapon: { warrior: 'greatsword', ranger: 'bow', mage: 'orb', necromancer: 'shadowBlade', beastmaster: 'whip', foxspirit: 'spiritFan' }, armor: 'ring', unique: 'thunderHammer',
+        names: { get warrior() { return G.t('item.tower.donner.warrior'); }, get ranger() { return G.t('item.tower.donner.ranger'); }, get mage() { return G.t('item.tower.donner.mage'); }, get necromancer() { return G.t('item.tower.donner.necromancer'); }, get beastmaster() { return G.t('item.tower.donner.beastmaster'); }, get foxspirit() { return G.t('item.tower.donner.foxspirit'); }, get armor() { return G.t('item.tower.donner.armor'); } } },
+      nacht: { weapon: { warrior: 'sword', ranger: 'longbow', mage: 'staff', necromancer: 'skull', beastmaster: 'spear', foxspirit: 'bellStaff' }, armor: 'leather', unique: 'nightFang',
+        names: { get warrior() { return G.t('item.tower.nacht.warrior'); }, get ranger() { return G.t('item.tower.nacht.ranger'); }, get mage() { return G.t('item.tower.nacht.mage'); }, get necromancer() { return G.t('item.tower.nacht.necromancer'); }, get beastmaster() { return G.t('item.tower.nacht.beastmaster'); }, get foxspirit() { return G.t('item.tower.nacht.foxspirit'); }, get armor() { return G.t('item.tower.nacht.armor'); } } },
+      frost: { weapon: { warrior: 'axe', ranger: 'crossbow', mage: 'wand', necromancer: 'boneStaff', beastmaster: 'horn', foxspirit: 'foxMask' }, armor: 'plate', unique: 'rimeCrown',
+        names: { get warrior() { return G.t('item.tower.frost.warrior'); }, get ranger() { return G.t('item.tower.frost.ranger'); }, get mage() { return G.t('item.tower.frost.mage'); }, get necromancer() { return G.t('item.tower.frost.necromancer'); }, get beastmaster() { return G.t('item.tower.frost.beastmaster'); }, get foxspirit() { return G.t('item.tower.frost.foxspirit'); }, get armor() { return G.t('item.tower.frost.armor'); } } },
+      sporen: { weapon: { warrior: 'mace', ranger: 'bow', mage: 'tome', necromancer: 'shadowBlade', beastmaster: 'whip', foxspirit: 'spiritFan' }, armor: 'robe', unique: 'moldCap',
+        names: { get warrior() { return G.t('item.tower.sporen.warrior'); }, get ranger() { return G.t('item.tower.sporen.ranger'); }, get mage() { return G.t('item.tower.sporen.mage'); }, get necromancer() { return G.t('item.tower.sporen.necromancer'); }, get beastmaster() { return G.t('item.tower.sporen.beastmaster'); }, get foxspirit() { return G.t('item.tower.sporen.foxspirit'); }, get armor() { return G.t('item.tower.sporen.armor'); } } },
+      sonne: { weapon: { warrior: 'greatsword', ranger: 'longbow', mage: 'orb', necromancer: 'skull', beastmaster: 'spear', foxspirit: 'bellStaff' }, armor: 'plate', unique: 'seraphFeather',
+        names: { get warrior() { return G.t('item.tower.sonne.warrior'); }, get ranger() { return G.t('item.tower.sonne.ranger'); }, get mage() { return G.t('item.tower.sonne.mage'); }, get necromancer() { return G.t('item.tower.sonne.necromancer'); }, get beastmaster() { return G.t('item.tower.sonne.beastmaster'); }, get foxspirit() { return G.t('item.tower.sonne.foxspirit'); }, get armor() { return G.t('item.tower.sonne.armor'); } } },
+      zahnrad: { weapon: { warrior: 'mace', ranger: 'crossbow', mage: 'staff', necromancer: 'boneStaff', beastmaster: 'horn', foxspirit: 'foxMask' }, armor: 'leather', unique: 'gearHeart',
+        names: { get warrior() { return G.t('item.tower.zahnrad.warrior'); }, get ranger() { return G.t('item.tower.zahnrad.ranger'); }, get mage() { return G.t('item.tower.zahnrad.mage'); }, get necromancer() { return G.t('item.tower.zahnrad.necromancer'); }, get beastmaster() { return G.t('item.tower.zahnrad.beastmaster'); }, get foxspirit() { return G.t('item.tower.zahnrad.foxspirit'); }, get armor() { return G.t('item.tower.zahnrad.armor'); } } },
+      risse: { weapon: { warrior: 'sword', ranger: 'bow', mage: 'tome', necromancer: 'shadowBlade', beastmaster: 'spear', foxspirit: 'spiritFan' }, armor: 'boots', unique: 'chaosCrown',
+        names: { get warrior() { return G.t('item.tower.risse.warrior'); }, get ranger() { return G.t('item.tower.risse.ranger'); }, get mage() { return G.t('item.tower.risse.mage'); }, get necromancer() { return G.t('item.tower.risse.necromancer'); }, get beastmaster() { return G.t('item.tower.risse.beastmaster'); }, get foxspirit() { return G.t('item.tower.risse.foxspirit'); }, get armor() { return G.t('item.tower.risse.armor'); } } },
+    },
+  };
+
   function deepFreeze(obj) {
     Object.freeze(obj);
     for (const key of Object.keys(obj)) {
@@ -192,5 +226,5 @@
     return obj;
   }
 
-  G.towerData = deepFreeze({ rules, curve, difficulties, zones, loot });
+  G.towerData = deepFreeze({ rules, curve, difficulties, zones, loot, gear });
 })();

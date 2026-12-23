@@ -30,6 +30,8 @@
 
     let html = `<div class="tt-name r-text-${item.rarity}">${esc(inv.displayName ? inv.displayName(item) : item.name)}</div>`;
     html += `<div class="tt-sub">${G.t('inv.ttSub', { rarity: rarity.name, type: d.typeNames[item.type], ilvl: item.ilvl })}</div>`;
+    const tz = item.tower && G.towerData ? G.towerData.zones.find((z) => z.id === item.tower) : null; // Turm-Ausrüstung (T5 Teil 2)
+    if (tz) html += `<div class="tt-sub">${esc(G.t('inv.ttTower', { zone: tz.name }))}</div>`;
     if (equippedSlot) html += `<div class="tt-equipped">${G.t('inv.ttEquipped', { slot: d.slots[equippedSlot].name })}</div>`;
     if (item.classId) {
       const ok = item.classId === playerClassId;
