@@ -1,8 +1,19 @@
-# Übergabe – Stand 23.12.2026 spätabends (0.7 in Arbeit, E0 fertig, F1 Magier als Entwurfsbild; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 23.12.2026 nachts (0.7 in Arbeit, E0 fertig, F1 Magier Entwurf Runde 2; Desktop live 0.6, Browser live 0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.7 F1 Magier Runde 2 – 23.12.2026 nachts (Commit auf patch/0.7)
+- Nutzer: Plan und E0 angenommen; Magier „auf dem richtigen Weg“, zweite Entwurfsrunde, **noch nicht einbauen**. Entscheidung 9 (Pilz-Händler
+  Glimmhut) und 11 (Abzeichen mit den Menüs, Glimmhut = Maskottchen für Tipps/Patchnotes/leere Menüs, nie im Kampf) im Plan.
+- Runde 2 in `entwurf/0.7-magier/magier2.js` (Runde 1 bleibt in `magier.js`): weicher Kegel mit Knick, Fächer-Umhang mit 6 ungleichen Zacken
+  (≤ 2,03 r), schmalere Krempe/Ringe, MIMO mit Runen, Kristallkontur, kräftigerem Rand (weißlicher Kern); Titelfigur mit Kragen, Falten,
+  Zackensaum, Unter-/Obergewand, Fassung, Krempenschatten, Verläufen. Bilder: 5 Blätter + `magier-runden.png` (Vorlage · E1 · E2, nur
+  Ausgaben/) + `magier-szene-80.png` (`Ausgaben/0.7-werkzeug/szene-80.ps1`). art-director: Muss (Szene, MIMO auf Eis) umgesetzt.
+- **Leistung worlds:** schwankt um die Grenze 12 ms, v0.6 aus dem Hotfix-Ordner genauso (gleiche Spieldateien) → Rechner, nicht 0.7.
+  Werte im Plan (E0). Vor dem F1-Einbau entscheidet der Nutzer, wie gemessen wird.
+- **Nächster Schritt:** Nutzer nimmt Runde 2 ab oder nennt Änderungen; Entscheidung zur Leistungsgrenze; dann F1-Einbau.
 
 ## 0.7 Plan-Korrektur, E0, F1-Entwurf – 23.12.2026 spätabends (Commit auf patch/0.7)
 - Nutzer: Etappe 0 angenommen, `patch/0.6.1` bleibt, Titel „Neuer Look“ bleibt. Steckbriefe → `docs/welt-bosse-ideen.md` (gehen vor);

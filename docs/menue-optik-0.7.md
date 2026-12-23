@@ -73,7 +73,7 @@ Auftrag und Entscheidungen des Nutzers vom 22.12.2026. Gesammelt vom Beratungs-C
 - **Kampfanzeige:** schlicht, halbdurchsichtig, ohne Kristalle und große Rahmen, Bildmitte frei. Notizen unten.
 
 ## Pilz-Händler im Glüglü-Shop (Nutzer: „Ja, als Händler“)
-- Nur im Shop-Menü, per Code gezeichnet, reine Optik ohne neue Funktion. Name noch offen (Vorschläge: Glimmhut, Knuffel, Morchel).
+- Nur im Shop-Menü, per Code gezeichnet, reine Optik ohne neue Funktion. Name: **Glimmhut** (Entscheidung Nutzer 23.12.2026).
 - Violetter Hut mit Flecken, blau leuchtendes Gesicht, Theke mit Banner. Klar anders als Pilzgegner und Morbarg: rund, freundlich, nie giftgrün.
 - Fünf Gesichter: ruhig · freut sich (Normal) · staunt (Episch) · jubelt (Legendär) · flippt aus mit Sternaugen (MIMO).
 - In Teilen zeichnen (Hut, Gesicht, Augen, Mund, Arme), nur diese Teile wechseln oder bewegen sich.
@@ -275,3 +275,20 @@ Ordner `Ausgaben/0.7-steam/`: `entwurf-boss`, `entwurf-turm`, `entwurf-horde` (j
 ## Turm-Menü als Stil-Vorbild (Nutzer, 23.12.2026: „find ich sehr gut“)
 Der Entwurf `Ausgaben/turm-menue-entwurf/entwurf-1-offen.png` (im Spiel gezeichnet, kein KI-Bild) ist abgenommen. Die Menüs in 0.7 übernehmen Rahmen, Kristallecken,
 Überschrift mit Zierlinien, abgeschrägte Zeilen und Kacheln, damit alles aus einem Guss wirkt.
+
+## Abzeichen und Namensrahmen (Nutzer/ChatGPT, 23.12.2026) – nur Vorlage, KI-Bilder nie ins Spiel oder Repository
+Bilder in `Ausgaben/menue-optik/`: `vorlage-abzeichen-chatgpt.webp` (**Hauptvorlage Formen**), `vorlage-namensschilder-chatgpt.webp` (Anordnung am Namen).
+Genau die vorhandenen: Meisterschaft `bronze`, `silver`, `gold`, `crystal`, `cosmos` (`js/data/mastery.js`), Turm `seal`, `spire` und Rahmen `violet`,
+`pale` (`js/data/tower.js`). IDs, Preise und Stufen bleiben, nur die Zeichen (heute Emojis bzw. ◈ ♜) werden gezeichnete Symbole über `G.icons`.
+- **Übernehmen:** eigene Umrissform je Abzeichen (Rundschild, Flügelschild, Stern mit Lorbeer, Kristall in Fassung, Ringplanet, Raute, Turm),
+  dunkle Kontur, dunkle Fläche hinter dem Namen (auf Schnee gut lesbar), dünne Rahmen.
+- **Anpassen:**
+  - Im Namensschild sind Kristall und Siegel beide Rauten und nur an der Farbe zu trennen → Formen aus dem Abzeichen-Bild nehmen
+    (Kristall hoch in offener Silberfassung, Siegel als Raute mit Turm).
+  - Kleine Fassung vereinfachen: Bronze ohne Nieten, Gold nur Stern mit zwei kurzen Zweigen, Kosmos ohne Außenring und Sterne, Siegel nur mit
+    Turm-Umriss. Test in echter Größe am Namen, dunkler und heller Boden, auch ohne Farbe.
+  - Kosmos: Ring geht ins Lachsrosa → Goldgelb bis Magenta, ohne Rot/Orange. Bronze braun lassen, nicht rötlich.
+  - Schilder im Bild sind für das Kampffeld zu groß → Größe der heutigen Namensanzeige behalten, nichts verdecken. Namen in der schlichten Schrift.
+  - Violetter Rahmen bedeutet hier Kosmetik, nicht Seltenheit: nur dünne Linie um den Namen.
+  - Vorgebacken zeichnen, Name nur bei Änderung neu bauen (wie heute in `main.js`).
+- Dieselben Symbole überall verwenden: am Namen, in der Meisterschaft und bei Quillon. Passt in Etappe M1 (Symbole), Anzeige am Namen in M4.

@@ -56,7 +56,12 @@ vorgezogen werden, wenn der Nutzer will.
   Erster Messwert (vorher F1, Intel Core Ultra 5 225F, MIMO-Welt, Edge ohne Fenster): render Median 1,6 ms, 95 % 2,4 ms.
 - **F1-Entwurf (nur Bild, nicht im Spiel):** `entwurf/0.7-magier/` (`magier.js` Zeichnung, `blatt.js` Kontaktbögen), Bilder in
   `Ausgaben/0.7-figuren/magier-entwurf/` (8 Richtungen, ×3 dunkel/hell, alt↔neu mit Silhouette und Bewegung, Titelfigur alt↔neu).
-  Wartet auf die Abnahme durch den Nutzer.
+  Runde 1 vom Nutzer gesehen („auf dem richtigen Weg“), **Runde 2** (`magier2.js`: weicher Kegel, Fächer-Umhang, schmalere Krempe, MIMO mit
+  Runen; Titelfigur mit Kragen, Stoffebenen, Fassung, Licht/Schatten) + Blatt `magier-runden.png` (Vorlage · Entwurf 1 · Entwurf 2) und
+  `magier-szene-80.png`. Wartet auf die Abnahme.
+- **Leistungsprüfung `worlds` (23.12.2026):** schwankt auf diesem Rechner um die Grenze, mit v0.6 genauso (gleiche Spieldateien; tester: je 1× bestanden, 1× durchgefallen; 3 weitere Läufe je: 0.7 14,35/13,55/12,57 ms,
+  v0.6 ≈ 13,7/13,9/13,0 ms; Grenze < 12 ms, Median mit Effekten). Ursache Rechner/Messumgebung, nicht 0.7. Vor dem F1-Einbau: Entscheidung,
+  wie gemessen wird (vorher/nachher auf demselben Rechner statt fester Grenze, oder Grenze beibehalten und Ursache am Rechner suchen).
 
 ### Figuren (F1–F8)
 | Etappe | Umfang | Abnahme (Bilder) | Risiko |
@@ -129,7 +134,7 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
 - **M1 Fundament:** Rahmen, Knöpfe, Symbole (`G.icons`), Knopffarben-Regel, Menüleiste links (breit in der Pause, sonst schmal), Pause,
   Einstellungen in Gruppen, die 4 Knöpfe oben rechts (kommen mit der Menüleiste, sonst sind Menüs per Maus/Touch nicht erreichbar).
   Controller, Touch und Tasten prüfen (`tests/controls`). Risiko hoch.
-- **M2 Talente, Inventar, Fähigkeiten, Crafting, Shop mit Pilz-Händler**, dazu die **Material-Symbole** (20 Materialien + Rezeptkarten).
+- **M2 Talente, Inventar, Fähigkeiten, Crafting, Shop mit Pilz-Händler Glimmhut**, dazu die **Material-Symbole** (20 Materialien + Rezeptkarten).
   Raster bis 300 Items flüssig.
 - **M3 übrige Menüs:** Weltkarte (mit Hinweis „MIMO je Welle steiler“), Quests, Meisterschaft, Prestige, Klassenwahl, Begleiter,
   Verbesserungswahl, Niederlage, Truhe, „Gegenstand erhalten“.
@@ -155,12 +160,13 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 6. **Bestienzähmer:** großer heller Fellkragen, Klauen statt Axt. Vergleich mit dem Minotaurus zeigen, erst dann entscheiden (F6).
 7. **Bosse:** durch die Steckbriefe geklärt (`docs/welt-bosse-ideen.md`); je Welt eine eigene Etappe.
 12. **Titel-Hintergrund** je Welt des Spielstands, Nachtlandschaft als Standard (neuer Spielstand, kein Spielstand).
+9. **Pilz-Händler heißt Glimmhut** (M2; Nutzer 23.12.2026).
+11. **Abzeichen kommen mit den Menüs** (M3/M4); Vorlagen und Regeln in `docs/menue-optik-0.7.md`. **Glimmhut ist zugleich das Maskottchen**
+    für Spieltipps, Patchnotes und leere Menüs – nie im Kampf (Nutzer 23.12.2026).
 
 **Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
 8. **Musik** (U1): Stilwunsch oder Vorlage? Per Code erzeugt (wie bisher alle Klänge) oder Dateien (Lizenz)?
-9. **Pilz-Händler-Name** (M2): Glimmhut, Knuffel oder Morchel?
 10. **UI-Größe einstellbar + Abstand zum Bildschirmrand** (M1, Migration nötig): bleibt das in 0.7? Ebenso Controller-Tastenbilder im HUD.
-11. **Abzeichen und Maskottchen** (M3/M4): einplanen oder streichen?
 13. **Regler „Deckkraft eigener Effekte“** (F2): ja/nein? Braucht eine neue Einstellung.
 
 ## Branchenblick (art-director, Web-Recherche 23.12.2026, Quellen vor dem Zitieren prüfen)

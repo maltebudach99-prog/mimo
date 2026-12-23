@@ -2626,3 +2626,14 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
   - Bau-Reihenfolge der Bosse laut Beschluss: Aeryx → Waldgeist → Frostriese → Drache → Knochenkönig → Kristallwächter → MIMO-Wächter. Stilprobe Vulkan und MIMO nur für die Optik.
 - Offene Entscheidungen, schon früher geklärt: 1 violett · 2 Zierschrift nur für Überschriften · 4 neue Titelfiguren · 5 Stab rechts · 6 Fellkragen und Klauen, Test nebeneinander · 7 siehe oben · 12 Hintergrund je Welt, Nacht als Standard.
 - Empfehlung Berater, gilt mit Absenden der Nachricht durch den Nutzer: 3 sanft pulsierender Rand in Klassenfarbe für MIMO. 8–11 und 13 erst in der jeweiligen Etappe.
+
+- **0.7, offene Entscheidung 9 geklärt (Nutzer, 23.12.2026: „Ja, Glimmhut“):** Der Pilz-Händler im Glüglü-Shop heißt Glimmhut. In `docs/patch-0.7-plan.md` beim nächsten VS-Code-Auftrag nachtragen. Entscheidung 11: Vorlagen für Abzeichen liegen vor (`docs/menue-optik-0.7.md`), Einbau mit den Menüs.
+
+### 0.7 E0 und Magier-Entwurf 1 (5366c17) – Befund Berater (23.12.2026)
+
+- **Plan und E0 angenommen.** Welt-Bosse entsprechen den Steckbriefen, Reihenfolge stimmt. Geprüft: Commit nur Doku, `main` 1a6318f, Live v0.6.
+- **Magier: Empfehlung zweite Runde, noch nicht einbauen** (alle 5 Bilder angesehen, mit `konzept-magier-final` und `vorlage-titel-final` verglichen).
+  - Gut: Blickrichtung sofort erkennbar, Stab rechts, drei Stufen auch klein trennbar, klare Silhouette, kein Orange.
+  - Spielfigur: Hutspitze zu schmal und kantig (wirkt wie Dolch/Kompassnadel) → breiter, runder Kegel nach hinten. Umhang zu schmal und kurz (wirkt wie eine Krone) → breiter Fächer, der seitlich über die Krempe reicht. Schultern und Hände kaum sichtbar.
+  - Titelfigur: deutlich einfacher als die Vorlage (großes glattes Gesicht, dünner Umhang ohne Zacken und Kragen, schlichter Stab).
+- Leistung `worlds` 13,2/13,9 ms (Grenze 12) bei unverändertem Spielcode: offen, in Ruhe wiederholen und mit dem Stand v0.6 vergleichen, bevor F1 eingebaut wird.
