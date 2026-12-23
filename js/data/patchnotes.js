@@ -8,6 +8,12 @@
 
   const versions = [
     {
+      version: '0.6.1',
+      date: null,
+      title: 'Fehlerbehebungen',
+      sections: {},
+    },
+    {
       version: '0.6',
       date: '23.12.2026',
       title: 'Der Turm der 100 Prüfungen',
