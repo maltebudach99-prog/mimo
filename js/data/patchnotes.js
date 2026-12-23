@@ -9,8 +9,9 @@
   const versions = [
     {
       version: '0.6',
-      date: null,
+      date: '23.12.2026',
       title: 'Der Turm der 100 Prüfungen',
+      short: ['Turm der 100 Prüfungen mit 10 Bossen', 'Quillons Kammer: Ausrüstung für Turmsiegel', 'Stufen II und III, Aufwerten bis +10'],
       sections: {
         Neu: [
           'Der Turm der 100 Prüfungen ist offen, sobald du Aeryx besiegt hast (Weltkarte oder Menü-Übersicht). Er hat 100 Ebenen in 10 Bereichen: Alle 10 Ebenen wartet ein Boss, auf Ebene 5, 15 und so weiter ein Mini-Boss. Du spielst mit deiner eigenen Figur. Du hast 3 Versuche, jede Stunde lädt einer nach. Ein Tod beendet den Lauf, Beute und XP bleiben dir. Nach jedem Boss gibt es eine Rast, in der du sicher speichern und das Spiel schließen kannst (der Lauf ist an deinen PC gebunden). In allen 10 Bereichen warten eigene Gegner, Eliten, Mini-Bosse und Bosse.',

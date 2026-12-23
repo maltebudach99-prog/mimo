@@ -4,7 +4,7 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.6 (in Arbeit) – Der Turm der 100 Prüfungen
+## 0.6 (23.12.2026) – Der Turm der 100 Prüfungen
 
 ### Neu
 - Der Turm der 100 Prüfungen ist offen, sobald du Aeryx besiegt hast (Weltkarte oder Menü-Übersicht). Er hat 100 Ebenen in 10 Bereichen: Alle 10 Ebenen wartet ein Boss, auf Ebene 5, 15 und so weiter ein Mini-Boss. Du spielst mit deiner eigenen Figur. Du hast 3 Versuche, jede Stunde lädt einer nach. Ein Tod beendet den Lauf, Beute und XP bleiben dir. Nach jedem Boss gibt es eine Rast, in der du sicher speichern und das Spiel schließen kannst (der Lauf ist an deinen PC gebunden). In allen 10 Bereichen warten eigene Gegner, Eliten, Mini-Bosse und Bosse.

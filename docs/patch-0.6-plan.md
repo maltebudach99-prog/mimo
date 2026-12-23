@@ -2589,3 +2589,11 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 
 - Rückmeldung des Nutzers zu Quillon, Vorräten, Aufwerten und Prestige-Fenster: „ja alles gut“. Keine Änderungswünsche, Spieltest damit abgenommen.
 - Nächster Schritt in VS Code: alle Testseiten, Patchnotes prüfen, Zusammenfassung gegenüber 0.5.1. Version, Datum und Release erst, wenn der Nutzer dort „Patch hochladen“ sagt.
+
+### Release-Vorbereitung 0.6 (323bedf) – Befund Berater (23.12.2026)
+
+- Angenommen. Selbst geprüft: 323bedf ist die Spitze von `patch/0.6`, `main` unverändert 1a6318f, neuestes Release weiter v0.5.1; Testsumme ergibt 986; Patchnotes 47/5/17/10; alte Bereichsnamen sind raus. Testlauf und Spielstand-Prüfung selbst nur laut Bericht.
+- **Herkunft der 5 Klassenporträts geklärt:** per Code gezeichnet, nicht aus einem Bildgenerator. Quelle: `Ausgaben/klassen-portraets-neu.html` (SVG-Pfade, keine eingebetteten Bilder, 02.12.2026), Ergebnis `Ausgaben/klassen-portraets-neu.png`; die fünf Dateien in `assets/portraets/` sind bytegleich mit `Ausgaben/portraets/`. Kein Hindernis für 0.6. Quelle nicht löschen.
+- Für Steam (0.7) klären: Ob von einer KI geschriebener Zeichencode im KI-Fragebogen angegeben werden muss. Im Zweifel angeben.
+- Update aus der Vorversion: 0.5.1 kann sich noch nicht selbst aktualisieren, dort kommt nur der Hinweis auf das neue Release. Der Prüfschritt gilt laut CLAUDE.md ab 0.6.1.
+- Übrige offene Punkte (feste deutsche Texte, Raumnamen, Stufen II/III, Pyrkarun/Merduun, wackelige Tests) blockieren 0.6 nicht.

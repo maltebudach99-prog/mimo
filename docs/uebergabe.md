@@ -10,7 +10,8 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 - Patchnotes (redakteur + Hauptagent): Bereichsnamen an das Spiel angepasst (Frosthalle, Sporenkeller, Sonnenempore), veralteter Eintrag
   „für die kommenden Bosse vorbereitet“ und nicht sichtbare Namen „Wasserkuppel“/„Lichttempel“ ersetzt, Frosthalle „Eisberge“. Wortgleich, patchnotes 11/11.
 - code-pruefer: nichts blockierend; offen (nach Release): fest verdrahtete Texte craftingMenu.js:135, prestigeMenu.js:72, crafting.js:109/148 → G.t.
-- Offen zur Entscheidung: Herkunft der 5 Klassenporträts aus 0.4 (`assets/portraets/`, seit 0.4 im Spiel) ist nicht dokumentiert (KI-Bild?).
+- ~~Herkunft der Klassenporträts~~ erledigt (Nutzer 23.12.2026): Alle Porträts in `assets/portraets/` sind per Code gezeichnet, Quelle `Ausgaben/klassen-portraets-neu.html` (Geistfüchsin: `entwurf/portraet-geistfuechsin.js`). Keine KI-Bilder.
+- Release 0.6 vorbereitet: G.VERSION 0.6, desktop/package.json 0.6.0, CHANGELOG/patchnotes Datum 23.12.2026, Kurztexte für die Titelkarte. Alle Tests 986/986. Wartet auf „Ja“.
 - **Nächster Schritt:** auf „Patch hochladen“ warten → Ablauf Desktop-Release (CLAUDE.md): Version 0.6/0.6.0 + Datum, Tests, Zusammenfassung, „Ja“.
 
 ## 0.6 Funktionsstopp-Fixes – 23.12.2026 (Commit „0.6: Hänger fester Gegner behoben, Sofort-Tod-Anzeige, Crafting-Speicherwarnung“)
