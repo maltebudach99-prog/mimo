@@ -75,6 +75,15 @@ vorgezogen werden, wenn der Nutzer will.
   innerhalb der Streuung, nicht messbar langsamer. **Offen (Nutzer):** gemeinsame Effekte beim Magier – MIMO-Flügel, gestrichelter
   MIMO-Bodenring, Goldring des Legendär-Helms (art-director: abschwächen / abschwächen / entfernen); MIMO-Hutband und Stabfassung
   gold (abgenommen) oder türkis/weiß (art-director).
+- **F1 Runde 2 (23.12.2026, Entscheidungen Nutzer):** nur beim Magier – MIMO-Flügel ×0,72 und blasser, MIMO-Bodenring dünn/blass/durchgehend
+  und nie zusammen mit der Set-Aura (Set-Aura dünn ohne Füllung), Goldring am Helm und MIMO-Rüstungsring weg (Leuchtrand zeigt MIMO),
+  MIMO-Funken (Welt + Seltenheit) türkis, 0,4/s je Quelle, am Rand statt auf der Figur, Amulett-/Ringleuchten klein. MIMO-Hutband türkis,
+  Stirnreif/Stabfassung/Ketten/Ringe Türkis-Weiß `mimoMetal` – Gold nur Legendär (Draufsicht + Titel). MIMO-Kugel hell in beiden Ansichten.
+  Angriff: Stab im selben Bild gerade nach vorn (Schaden unverändert sofort), weißes Aufleuchten, Rückschwung = Ausholen (≤ 2,3 r).
+  Heller Schulterpunkt = wanderndes Eis-Glitzern (Absicht). Leistung im Wechsel: Median vorher 1,60/1,50/1,50, nachher 1,60/1,60/1,50 ms
+  (95 %: 2,1/2,1/2,0 gegen 2,0/2,1/2,0); `worlds` (zeichnet die Figur nicht) im Wechsel bei 22 % CPU: vorher 13,08/12,95/13,45 ms,
+  nachher 13,27/bestanden/12,55 ms – beide Stände reißen die 12 ms gleich → Rechner, nicht F1. Bilder `Ausgaben/0.7-figuren/magier-f1b/` (neu `f1-angriff.png`, Werkzeug `ausschnitt.ps1`).
+  **Wartet auf OK des Nutzers, dann F2.**
 
 ### Figuren (F1–F8)
 | Etappe | Umfang | Abnahme (Bilder) | Risiko |

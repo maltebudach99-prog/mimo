@@ -369,6 +369,60 @@
       }
     });
 
+    await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {
+      G.equipmentLook.clearCache();
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 140;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const draw = (pieces, detail, progress) => {
+        c2.setTransform(1, 0, 0, 1, 0, 0);
+        c2.clearRect(0, 0, 140, 140);
+        const look = G.equipmentLook.build('mage', (s) => pieces[s] || null, { bare: true });
+        G.equipmentLook.draw(c2, look, G.classes.mage, 70, detail ? 40 : 70, 16, 0, 0, progress, { time: 0, walk: 0, res: 1, detail });
+        return c2.getImageData(0, 0, 140, 140).data;
+      };
+      const goldPixels = (px) => { // kräftiges Gold: Farbton 38–55°, satt und hell
+        let n = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] < 200) continue;
+          const r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx !== r || mx < 128 || (mx - mn) / mx < 0.45) continue;
+          const h = (60 * (g - b)) / (mx - mn);
+          if (h >= 38 && h <= 55) n++;
+        }
+        return n;
+      };
+      const set = (rar, world) => ({ helmet: item('circlet', rar, world), armor: item('robe', rar, world), weapon: item('staff', rar, world), boots: item('boots', rar, world), amulet: item('amulet', rar, world) });
+      for (const detail of [false, true]) {
+        const leg = goldPixels(draw(set('legendary', 'none'), detail, -1));
+        const mimo = goldPixels(draw(set('mimo', 'mimo'), detail, -1));
+        assert(leg > 40, `Legendär zeigt kaum Gold (${leg})${detail ? ' (Titel)' : ''}`);
+        assert(mimo * 50 < leg, `MIMO zeigt Gold (${mimo} gegen ${leg})${detail ? ' (Titel)' : ''}`);
+      }
+      // MIMO-Kugel in der Draufsicht: heller Kern (vor der rechten Hand bei x = r + 8, y = 0,525 r)
+      const px = draw({ weapon: item('orb', 'mimo', 'mimo') }, false, -1);
+      let bright = 0; // helle, deckende Pixel im Kugelbereich (ein schwebender Kristall darf davor liegen)
+      for (let y = 2; y <= 14; y++) for (let x = 18; x <= 30; x++) {
+        const k = ((70 + y) * 140 + 70 + x) * 4;
+        if (px[k + 3] > 200 && (px[k] + px[k + 1] + px[k + 2]) / 3 > 190) bright++;
+      }
+      assert(bright >= 55, 'MIMO-Kugel nicht hell: ' + bright + ' helle Pixel');
+      // MIMO-Funken beim Magier: türkis und am Rand der Figur, andere Klassen unverändert
+      const all = (s) => set('mimo', 'mimo')[s] || null;
+      const fx = G.equipmentLook.build('mage', all, { bare: true }).fx.filter((f) => f.kind === 'rainbow');
+      assert(fx.length > 0 && fx.every((f) => f.color === G.artStyle.mage.colors.glow && f.slot === 'aura'), 'MIMO-Funken des Magiers nicht türkis am Rand');
+      const wfx = G.equipmentLook.build('warrior', (s) => (s === 'weapon' ? null : all(s))).fx.filter((f) => f.kind === 'rainbow');
+      assert(wfx.length > 0 && wfx.every((f) => !f.color), 'Krieger-Funken verändert');
+      // Stab-Stoß beim Angriff: gerade nach vorn, Figur samt Stab bleibt ≤ 2,3 × Radius (+ Kontur)
+      for (const prog of [0, 0.3, 0.7, 0.95]) {
+        const p2 = draw({ weapon: item('staff', 'normal', 'none') }, false, prog);
+        let maxX = 0;
+        // Aufleuchten (Lichtschein, weißer Ring) ist ein Effekt und zählt nicht zur Figur (figuren-optik-0.7.md)
+        for (let i = 3; i < p2.length; i += 4) if (p2[i] > 200 && !(p2[i - 3] > 235 && p2[i - 2] > 235 && p2[i - 1] > 235)) maxX = Math.max(maxX, ((i - 3) / 4) % 140);
+        assert(maxX - 70 <= 2.3 * 16 + 3, `Stab bei Fortschritt ${prog} zu weit vorn: ${maxX - 70}`);
+      }
+    });
+
     await test('Alle Klassen, Waffen und Seltenheiten lassen sich zeichnen', () => {
       const ctx = document.createElement('canvas').getContext('2d');
       let n = 0;

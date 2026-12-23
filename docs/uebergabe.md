@@ -1,8 +1,18 @@
-# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, E0 fertig, F1 Magier eingebaut; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, E0 fertig, F1 Magier Runde 2 eingebaut; Desktop live 0.6, Browser live 0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.7 F1 Magier Runde 2 eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
+- Nutzer: Empfehlungen des art-directors umsetzen (Flügel, ein dünner Ring, Helm-Goldring weg), MIMO türkis/weiß statt Gold, Bewegungsregeln
+  aus figuren-optik-0.7.md für alle Klassen, Magier-Angriff. Einzelheiten Plan „F1 Runde 2“, technik.md 7.
+- Tests: 14 Seiten 478/479 – nur worlds-Leistung (Grenze 12 ms) knapp gerissen, im Wechsel vorher 13,08/12,95/13,45 gegen nachher
+  13,27/bestanden/12,55 ms → Rechnerlast, nicht F1. polish neu 34/34 (Test „Runde 2“: Gold nur Legendär, Kugel hell, Funken türkis, Stab ≤ 2,3 r); tester siehe Bericht. Patchnotes
+  (redakteur) ergänzt. code-pruefer: kein Muss, Angriffszeitpunkt bestätigt. art-director: vorlegen; Sollte offen beim Nutzer: Kapuze
+  Episch / Helm Legendär in der Draufsicht dunkel (hellerer Rand?).
+- Fahrplan: 0.8 = Waffen-Update (Hämmer), Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag, wartet auf Nutzer).
+- **Nächster Schritt:** OK des Nutzers abwarten, dann F2.
 
 ## 0.7 F1 Magier eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
 - Nutzer: Entwurf 2 abgenommen, Einbau mit Wünschen (Legendär-Goldsaum ganz, MIMO-Rand um die ganze Titelfigur, keine Striche neben den

@@ -14,7 +14,9 @@
       sections: {
         Neu: [
           'Der Magier hat ein neues Aussehen: Spitzhut mit weicher, nach hinten kippender Spitze, breiter Zacken-Umhang, der beim Laufen schwingt, und Kristallstab in der rechten Hand. Er sieht überall gleich aus: im Spiel, auf dem Titelbildschirm, in der Klassenwahl und im Inventar.',
-          'Jedes Teil zeigt seine eigene Seltenheit und Herkunftswelt: Episch mit violetten Kanten, Legendär mit hellem Goldsaum am ganzen Umhang, MIMO mit türkisem Leuchtrand, Runen im Umhang und schwebenden Kristallen (ein Kristall je MIMO-Teil). Hüte, Kapuzen, Helme, Stäbe, Kugeln und Bücher bleiben unterscheidbar.',
+          'Jedes Teil zeigt seine eigene Seltenheit und Herkunftswelt: Episch mit violetten Kanten, Legendär mit hellem Goldsaum am ganzen Umhang, MIMO mit türkisem Leuchtrand, Runen im Umhang und schwebenden Kristallen (ein Kristall je MIMO-Teil). Gold gibt es beim Magier nur noch bei Legendär: MIMO-Teile haben türkis-weiße Beschläge (Hutband, Stirnreif, Stabfassung) und eine hell leuchtende Kristallkugel. Hüte, Kapuzen, Helme, Stäbe, Kugeln und Bücher bleiben unterscheidbar.',
+          'Die MIMO-Effekte beim Magier sind ruhiger, damit Hut, Umhang und Stab auch im dichten Kampf gut zu sehen sind: kleinere, blassere Flügel, nur noch ein dünner Ring am Boden und wenige türkise Funken statt bunter Sterne.',
+          'Neue Angriffsbewegung beim Magier: Er stößt den Stab gerade nach vorn, der Kristall leuchtet auf, danach holt er kurz aus. Der Angriff kommt genauso schnell wie vorher.',
         ],
       },
     },

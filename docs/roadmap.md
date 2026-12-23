@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6 (GitHub Release `v0.6`, Repository `mimo`) · in Arbeit: 0.7 (Etappe 0, Plan `docs/patch-0.7-plan.md`), daneben Desktop-Hotfixes 0.6.Z bei Bedarf
+Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6 (GitHub Release `v0.6`, Repository `mimo`) · in Arbeit: 0.7 (Etappe 0, Plan `docs/patch-0.7-plan.md`), daneben Desktop-Hotfixes 0.6.Z bei Bedarf
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -33,8 +33,8 @@ Stand: 23.12.2026 (0.6 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Bala
 | 4 | Nekromant | Zauber/Beschwörer | 0.1 | fertig |
 | 5 | Bestienzähmer | Nahkampf + Bestie | 0.1 | fertig |
 | 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | **fertig, wartet auf Release** (Etappe C vom Nutzer abgenommen 08.12.2026: Fähigkeiten, 3 Talentbäume, Meisterschaft) · freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
-| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.8 | Entwurf (`docs/klassen/paladin.md`) |
-| 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.9 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
+| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.9 | Entwurf (`docs/klassen/paladin.md`) |
+| 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.10 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
 
 Verteilung: 4 Fernkampf/Zauber, 4 Nahkampf. Gestrichen: Blutmagier, Alchemist, Chronomant (zu viele Zauberer). Alle 3 neuen Klassen entstehen **nach bzw. mit der Art-Direction** – direkt im neuen Stil, nie doppelt zeichnen.
 
@@ -138,6 +138,8 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
 Plan: `docs/patch-0.7-plan.md` (kleine Etappen, je einzeln spielbar und mit Bildern zum Abnehmen; Trefferflächen und Balance bleiben gleich,
 Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z laufen daneben (`CLAUDE.md`, `docs/technik.md` Abschnitt 10).
 - **Etappe 0** (23.12.2026): 0.7 angelegt, Weg für Desktop-Hotfixes (`publish.ps1`, Formatregel), Plan geschrieben
+- **F1 Magier** (23.12.2026): eingebaut (Spiel, Titel, Klassenwahl, Inventar), Runde 2 mit ruhigeren MIMO-Effekten, Gold nur Legendär,
+  Angriffsbewegung – wartet auf Abnahme, danach F2
 - **Figuren** (Visual-Overhaul Teil 1, aus 0.6 verschoben 10.12.2026): eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers
   (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
 - **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)
@@ -184,17 +186,29 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   kamen nicht an). Lösung: info@ als echtes IONOS-Postfach (in GMX/App abrufen), Formdall-Empfänger und Zustellprotokoll prüfen, Test von
   fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
 
-### 0.8 – Paladin & erster Dungeon
+### 0.8 – Waffen-Update (Beschluss Nutzer 23.12.2026: direkt nach 0.7, vor dem Paladin; nichts davon in 0.7)
+Unterlagen: `Ausgaben/waffen-idee/` (Originaltext `idee-nutzer-original.md` – dort heißen die Hämmer noch „Wandelsteine“, es gelten die
+Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehende Waffen, Schmiede und Inventar erweitern, kein zweites System.
+- **Sechs Waffenboni** je Waffe und **Waffenkraft** als eigener Schadensfaktor (heute haben Waffen keinen Grundschaden)
+- **Neuwürfeln** mit drei Hämmern: **Wandelhammer** (violett, alle sechs Boni neu), **Feinhammer** (türkis, einen gewählten Bonus neu),
+  **Goldener Hammer** (gold, Schloss-Zeichen, schützt einen Bonus beim nächsten Wandeln); kurzer Schmiedehammer, nicht mit dem Ring
+  „Donnerhammer“ verwechselbar
+- Vor dem Bau klären (Befund Punkte 1–7): Verhältnis zu heutigen Waffenwerten (mit Migration, alte Waffen und MIMO-Unikate verlieren nichts),
+  Rüstungsdurchdringung (Vorschlag: weglassen), Balance messen, Monstergruppen, Speichern von Wurf und Vergleich
+- Reihenfolge (Vorschlag): A Monstergruppen + sechs Boni + Schaden, B Hämmer + Vergleich + Menü, C eigenes Verhalten je Waffentyp
+
+### 0.9 – Paladin & erster Dungeon (vorher 0.8; verschoben durch das Waffen-Update, Versionsnummer Vorschlag)
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`)
 - **Dungeon-System + erster Dungeon** (10 Räume, großer Boss in Raum 10, erst nach dem Visual-Overhaul) – Beschluss:
   `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`
 
-### 0.9 – Klingentänzerin & Demo
+### 0.10 – Klingentänzerin & Demo (vorher 0.9; Versionsnummer Vorschlag – der Desktop-Updater vergleicht zahlenweise, 0.10 > 0.9;
+vor der Freigabe `publish.ps1` und die Versionsanzeige mit zweistelliger Nebennummer prüfen)
 - **Klingentänzerin „Wellenklinge“** (Klasse 8, neuer Stil, `docs/klassen/klingentaenzerin.md`) – damit alle 8 Klassen spielbar
 - Demo-Version für das **Steam Next Fest**
 - **Zweiter Dungeon**: hier oder im Feinschliff vor 1.0 (dann entscheiden, `docs/beschluss-turm-dungeons.md`)
 
-### Feinschliff & Beta (nach 0.9, Versionsnummer offen)
+### Feinschliff & Beta (nach 0.10, Versionsnummer offen)
 - Englisch vollständig
 - Großer Balance-Durchgang über alle 8 Klassen, inkl. Turm und Dungeons
 - Beta-Test mit echten Spielern, Fehlerbehebung, Leistung auf schwächeren Geräten / Steam Deck

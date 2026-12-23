@@ -225,11 +225,16 @@
     const wp = look.pieces.weapon;
     look.element = wp ? wp.element : null;
     // Partikelquellen (werden im Update ausgesendet, nicht beim Zeichnen)
+    const mc = mimoTint(classId);
     for (const slot of SLOTS) {
       const p = look.pieces[slot];
       if (!p) continue;
-      if (p.fx) look.fx.push({ kind: p.fx, rate: slot === 'weapon' ? 3 : 1.2, slot });
-      if (p.particles) look.fx.push({ kind: p.particles, rate: p.rank === 3 ? 3 : 1.5, slot });
+      // Magier (0.7 F1): MIMO-Funken (Welt und Seltenheit) in Klassenfarbe, seltener und am Rand statt auf der Figur,
+      // damit Hut, Umhang und Stab im Gedränge lesbar bleiben
+      if (p.fx === 'rainbow' && mc) look.fx.push({ kind: p.fx, rate: 0.4, slot: 'aura', color: mc });
+      else if (p.fx) look.fx.push({ kind: p.fx, rate: slot === 'weapon' ? 3 : 1.2, slot });
+      if (p.particles === 'rainbow' && mc) look.fx.push({ kind: p.particles, rate: 0.4, slot: 'aura', color: mc });
+      else if (p.particles) look.fx.push({ kind: p.particles, rate: p.rank === 3 ? 3 : 1.5, slot });
     }
     if (look.setCount >= 4) look.fx.push({ kind: 'aura', rate: 5, slot: 'set', color: G.effectData.worldLooks[look.set].glow });
     if (look.mimo > 0) look.fx.push({ kind: 'star', rate: 1 + look.mimo, slot: 'aura' });
@@ -1133,8 +1138,10 @@
     const bob = Math.sin(time * 3) * 2;
     const ox = r + 8 + thrust;
     const oy = handY * 0.7 + bob;
-    circle(ctx, ox, oy, 9 + 8 * glow + 4 * up, ha(orbColor, 0.22 + 0.35 * glow), null);
-    circle(ctx, ox, oy, 5.5 + p.tier * 0.3, p.rank === 3 ? G.artStyle.mage.colors.mimoDeep : orbColor, '#ffffff', 1);
+    // MIMO: hell leuchtender Kern (Türkis-Weiß) wie in der Titelfigur, keine dunkle Scheibe
+    circle(ctx, ox, oy, 9 + 8 * glow + 4 * up, ha(orbColor, (p.rank === 3 ? 0.34 : 0.22) + 0.35 * glow), null);
+    circle(ctx, ox, oy, 5.5 + p.tier * 0.3, p.rank === 3 ? G.artStyle.mage.colors.crystalCore : orbColor, '#ffffff', 1);
+    if (p.rank === 3) circle(ctx, ox - 1.6, oy - 1.6, 1.8, '#ffffff', null);
     if (p.rank === 3) cosmicOrbiters(ctx, ox, oy, 9, time, mimoGlow);
   }
 
@@ -1626,6 +1633,10 @@
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.rotate(side * flap);
+      if (mc) { // Magier: kleiner (bis ≈ 1,5 r) und blasser, damit Hut, Umhang und Stab vorn bleiben
+        ctx.scale(0.72, 0.72);
+        ctx.globalAlpha *= 0.55;
+      }
       ctx.beginPath();
       ctx.moveTo(-r * 0.2, side * r * 0.4);
       ctx.quadraticCurveTo(-r * 1.2, side * r * 2.4, -r * 2.1, side * r * 1.9);
@@ -1654,7 +1665,9 @@
       circle(ctx, 0, 0, r * 1.75, ha(color, 0.06 + 0.16 * look.upgradeGlow));
     }
     if (look.setCount >= 4) circle(ctx, 0, 0, r * 1.95, null, ha(look.set === 'mimo' && mc ? mc : G.effectData.worldLooks[look.set].glow, 0.35 + 0.1 * Math.sin(time * 3)), 1.2);
-    if (look.mimo > 0) {
+    if (look.mimo > 0 && mc) { // Magier: ein dünner, blasser, durchgehender Ring – und nie zusammen mit der Set-Aura
+      if (look.setCount < 4) circle(ctx, 0, 0, r * 2.15, null, ha(mc, 0.3), 1);
+    } else if (look.mimo > 0) {
       ctx.globalAlpha = 0.6;
       ctx.lineWidth = 1.4;
       for (let k = 0; k < 12; k++) {
@@ -1683,9 +1696,12 @@
     if (look.setCount >= 4) {
       const color = look.set === 'mimo' && mc ? mc : G.effectData.worldLooks[look.set].glow;
       const pulse = 0.5 + 0.5 * Math.sin(time * 3);
-      circle(ctx, x, y + 2, r + 12 + pulse * 3, ha(color, 0.1), ha(color, 0.45 + 0.25 * pulse), 2);
+      if (mc) circle(ctx, x, y + 2, r + 12 + pulse * 2, null, ha(color, 0.3 + 0.15 * pulse), 1.2); // Magier: der einzige Ring, dünn
+      else circle(ctx, x, y + 2, r + 12 + pulse * 3, ha(color, 0.1), ha(color, 0.45 + 0.25 * pulse), 2);
     }
-    if (look.mimo > 0) {
+    if (look.mimo > 0 && mc) { // Magier: ein dünner, blasser, durchgehender Ring – und nie zusammen mit der Set-Aura
+      if (look.setCount < 4) circle(ctx, x, y, r + 14 + look.mimo, null, ha(mc, 0.3), 1.2);
+    } else if (look.mimo > 0) {
       const rr = r + 14 + look.mimo;
       ctx.lineWidth = 2;
       const seg = 12;
@@ -1712,7 +1728,7 @@
           const a = -0.9 + k * 0.6;
           circle(ctx, Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72, 2.5, ha('#ffd23f', 0.25 + 0.4 * pulse));
         }
-      } else if (armor.rank === 3) circle(ctx, 0, 0, r + 1, null, mc || rainbow(time, 0), 1.5);
+      } else if (armor.rank === 3 && !mc) circle(ctx, 0, 0, r + 1, null, rainbow(time, 0), 1.5); // Magier: kein Ring, der Leuchtrand zeigt MIMO
       // Weltthemen: Eis glitzert, Kristall funkelt
       if (armor.world === 'ice' || armor.world === 'crystal') {
         const a = time * 2.3;
@@ -1726,12 +1742,14 @@
       }
     }
     const h = P.helmet;
-    if (h && h.rank >= 2 && !detail) circle(ctx, 0, 0, r * 0.62, null, h.rank === 3 ? (mc ? ha(mc, 0.5) : rainbowSoft(time, 6)) : ha('#ffd23f', 0.3 + 0.2 * Math.sin(time * 4)), 1.5);
+    // Magier: kein Ring über dem Hut (der Hut zeigt die Seltenheit selbst)
+    if (h && h.rank >= 2 && !detail && !mc) circle(ctx, 0, 0, r * 0.62, null, h.rank === 3 ? rainbowSoft(time, 6) : ha('#ffd23f', 0.3 + 0.2 * Math.sin(time * 4)), 1.5);
     // Amulett: kleines Leuchten
     const am = P.amulet;
     if (am) {
       const color = am.rank === 3 ? mc || '#ff7ad9' : am.rank === 2 ? '#ffb020' : am.rank === 1 ? '#b072ff' : '#7fe3ff';
-      circle(ctx, r * 0.74, 0, 4 + am.rank * 1.5 + Math.sin(time * 5), am.rank === 3 && !mc ? rainbowSoft(time, 0) : ha(color, 0.25 + 0.1 * am.rank));
+      if (mc) circle(ctx, r * 0.74, 0, 2.5 + am.rank * 0.5 + 0.5 * Math.sin(time * 5), ha(color, 0.18 + 0.05 * am.rank)); // Magier: klein, Hutkrempe bleibt frei
+      else circle(ctx, r * 0.74, 0, 4 + am.rank * 1.5 + Math.sin(time * 5), am.rank === 3 && !mc ? rainbowSoft(time, 0) : ha(color, 0.25 + 0.1 * am.rank));
     }
     // Ringe: farbige Aura an den Händen
     const mageHands = def.id === 'mage'; // Magier 0.7: Hände bei (0,73 r; ±0,63 r)
@@ -1741,7 +1759,8 @@
       const ring = P[k === 0 ? 'ring1' : 'ring2'];
       if (!ring) continue;
       const color = ring.rank === 3 ? mc : ring.rank === 2 ? '#ffb020' : ring.rank === 1 ? '#b072ff' : ring.world === 'none' ? '#c9d1d9' : ring.glow;
-      circle(ctx, handX, hands[k], (2.5 + ring.rank + 0.8 * Math.sin(time * 4 + k)) * (detail ? 0.75 : 1), color ? ha(color, 0.35 + 0.1 * ring.rank) : rainbowSoft(time, k * 18));
+      if (mageHands) circle(ctx, handX, hands[k], (1.8 + 0.4 * ring.rank + 0.4 * Math.sin(time * 4 + k)) * (detail ? 0.75 : 1), ha(color, 0.2 + 0.06 * ring.rank)); // Magier: dezent
+      else circle(ctx, handX, hands[k], (2.5 + ring.rank + 0.8 * Math.sin(time * 4 + k)) * (detail ? 0.75 : 1), color ? ha(color, 0.35 + 0.1 * ring.rank) : rainbowSoft(time, k * 18));
       circle(ctx, handX, hands[k], 1.4, color || rainbow(time, k * 18));
     }
   }

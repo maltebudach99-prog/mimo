@@ -369,7 +369,7 @@
       if (g.amulet) {
         const am = g.amulet;
         ctx.lineWidth = 1;
-        ctx.strokeStyle = am.rank >= 2 ? C.gold : C.silver;
+        ctx.strokeStyle = am.rank === 3 ? C.mimoMetal : am.rank === 2 ? C.gold : C.silver;
         ctx.beginPath();
         ctx.arc(0.1 * r, 0, 0.66 * r, -0.6, 0.6);
         ctx.stroke();
@@ -387,7 +387,7 @@
   }
 
   function drawHatTop(ctx, r, h, C) {
-    const trim = h.trim(C.hatTrim, C.gold);
+    const trim = h.trim(C.hatTrim, C.glow);
     if (h.base === 'hood') { // Kapuze statt Spitzhut; vorn schaut das Gesicht heraus (auch 1:1 vom Hut unterscheidbar)
       ctx.beginPath();
       ctx.ellipse(0.5 * r, 0, 0.17 * r, 0.3 * r, 0, 0, TAU);
@@ -470,7 +470,7 @@
     ctx.beginPath();
     ctx.arc(-0.02 * r, 0, 0.38 * r, -0.95, 0.95);
     ctx.lineWidth = circlet ? 2.4 : h.leg ? 2.2 : 1.7;
-    ctx.strokeStyle = circlet ? (h.rank >= 2 ? C.gold : C.silver) : helm ? metal : trim;
+    ctx.strokeStyle = circlet ? (h.rank === 3 ? C.mimoMetal : h.rank === 2 ? C.gold : C.silver) : helm ? metal : trim;
     ctx.stroke();
     if (circlet) {
       for (const a of [-0.6, 0.6]) {
@@ -534,12 +534,20 @@
   function drawStaffTop(ctx, g, r, cast, t, C) {
     const st = g.staff;
     const wand = st.base === 'wand';
-    const dir = 0.36;
+    // Angriff (cast 0 = Schaden ausgelöst … 1, Zeitpunkt unverändert): im selben Bild gerade nach vorn gestoßen, Kristall
+    // leuchtet auf; danach zurück mit kurzem Rückschwung = Ausholen für den nächsten Angriff. Bei hohem Angriffstempo beginnt
+    // der nächste Stoß schon im Rückschwung (kürzere Bewegung, kein Zappeln). figuren-optik-0.7.md „Vorlagen Bewegungen“.
+    let fwd = 0;
+    let back = 0;
+    if (cast >= 0) {
+      if (cast < 0.55) fwd = 1 - easeOut(cast / 0.55);
+      else back = Math.sin((Math.PI * (cast - 0.55)) / 0.45);
+    }
+    const dir = 0.36 - 0.3 * fwd + 0.12 * back; // beim Stoß zeigt der Stab gerade in Zielrichtung
     const dx = Math.cos(dir);
     const dy = Math.sin(dir);
-    const thrust = cast >= 0 ? 0.35 * r * (1 - easeOut(cast)) : 0;
-    const hx = 0.72 * r + thrust * dx;
-    const hy = 0.64 * r + thrust * dy;
+    const hx = 0.72 * r + (0.28 * fwd - 0.16 * back) * r; // Kristallspitze höchstens 2,3 r
+    const hy = 0.64 * r - 0.12 * fwd * r;
     const reach = wand ? 0.6 : 1.0;
     const kx = hx + dx * reach * r;
     const ky = hy + dy * reach * r;
@@ -555,7 +563,7 @@
     ctx.strokeStyle = wood;
     ctx.stroke();
     if (!wand) { // geschwungene Fassung: Holz ohne Ausrüstung, Violett bei Episch, Gold ab Legendär
-      const prong = st.rank >= 2 ? C.gold : st.epic ? C.epic : C.woodDark;
+      const prong = st.rank === 3 ? C.mimoMetal : st.rank === 2 ? C.gold : st.epic ? C.epic : C.woodDark;
       for (const s of [-1, 1]) {
         ctx.beginPath();
         ctx.moveTo(kx - dx * 0.3 * r, ky - dy * 0.3 * r);
@@ -572,7 +580,7 @@
       ctx.moveTo(kx - dx * 0.24 * r - dy * 0.1 * r, ky - dy * 0.24 * r + dx * 0.1 * r);
       ctx.lineTo(kx - dx * 0.24 * r + dy * 0.1 * r, ky - dy * 0.24 * r - dx * 0.1 * r);
       ctx.lineWidth = 2;
-      ctx.strokeStyle = st.rank >= 2 ? C.gold : C.epic;
+      ctx.strokeStyle = st.rank === 3 ? C.mimoMetal : st.rank === 2 ? C.gold : C.epic;
       ctx.stroke();
     }
     const glowA = cast >= 0 ? 1 - cast : 0;
@@ -587,6 +595,14 @@
       ctx.globalAlpha = a0;
     }
     crystal(ctx, kx, ky, (wand ? 0.22 : 0.3) * r, (wand ? 0.13 : 0.17) * r, dir, 1.4, gem, C);
+    if (cast >= 0 && cast < 0.3) { // Aufleuchten: weißer Kern im Kristall direkt beim Stoß
+      ctx.globalAlpha = a0 * (1 - cast / 0.3);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(kx, ky, 0.17 * r, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = a0;
+    }
     if (cast >= 0 && cast < 0.5) {
       ctx.beginPath();
       ctx.arc(kx, ky, 0.4 * r + 1.8 * r * cast, 0, TAU);
@@ -994,7 +1010,7 @@
         ctx.moveTo(-0.55 * u, -5.2 * u);
         ctx.quadraticCurveTo(0, -4.3 * u, 0.55 * u, -5.2 * u);
         ctx.lineWidth = 0.07 * u;
-        ctx.strokeStyle = am.rank >= 2 ? C.gold : C.silver;
+        ctx.strokeStyle = am.rank === 3 ? C.mimoMetal : am.rank === 2 ? C.gold : C.silver;
         ctx.stroke();
         const gem = am.rank === 3 ? C.crystalCore : am.rank === 2 ? C.gold : am.rank === 1 ? C.epic : am.world === 'none' ? C.crystal : am.glow;
         ctx.beginPath();
@@ -1071,7 +1087,7 @@
   }
 
   function drawHatFront(ctx, h, u, lw, C) {
-    const trim = h.trim(C.hatTrim, C.gold);
+    const trim = h.trim(C.hatTrim, C.glow);
     if (h.base === 'hood') {
       hoodFrontPath(ctx, u);
       ctx.fillStyle = lg(ctx, -2 * u, -8.5 * u, 2 * u, -5.5 * u, h.tint(C.hatLight), h.tint(C.hatDark));
@@ -1126,7 +1142,7 @@
     ctx.lineTo(1.5 * u, -8.75 * u);
     ctx.quadraticCurveTo(0, -8.45 * u, -1.42 * u, -8.75 * u);
     ctx.closePath();
-    ctx.fillStyle = circlet ? (h.rank >= 2 ? C.gold : C.silver) : helm ? lg(ctx, 0, -8.8 * u, 0, -8.0 * u, mix(metal, '#ffffff', 0.3), metal) : trim;
+    ctx.fillStyle = circlet ? (h.rank === 3 ? C.mimoMetal : h.rank === 2 ? C.gold : C.silver) : helm ? lg(ctx, 0, -8.8 * u, 0, -8.0 * u, mix(metal, '#ffffff', 0.3), metal) : trim;
     ctx.fill();
     ctx.lineWidth = lw * 0.8;
     ctx.strokeStyle = C.outline;
@@ -1163,15 +1179,15 @@
       const ox = sx + 0.05 * u;
       const oy = sy - 1.25 * u;
       ctx.save();
-      ctx.globalAlpha = 0.25;
+      ctx.globalAlpha = st.mimo ? 0.45 : 0.25; // MIMO: hell türkis leuchtend wie in der Draufsicht
       ctx.fillStyle = st.mimo ? C.glow : gem;
       ctx.beginPath();
-      ctx.arc(ox, oy, 1.05 * u, 0, TAU);
+      ctx.arc(ox, oy, (st.mimo ? 1.3 : 1.05) * u, 0, TAU);
       ctx.fill();
       ctx.restore();
       ctx.beginPath();
       ctx.arc(ox, oy, 0.7 * u, 0, TAU);
-      ctx.fillStyle = lg(ctx, ox - 0.6 * u, oy - 0.6 * u, ox + 0.6 * u, oy + 0.6 * u, '#ffffff', gem);
+      ctx.fillStyle = lg(ctx, ox - 0.6 * u, oy - 0.6 * u, ox + 0.6 * u, oy + 0.6 * u, '#ffffff', st.mimo ? C.glow : gem);
       ctx.fill();
       ctx.lineWidth = lw;
       ctx.strokeStyle = C.outline;
@@ -1180,7 +1196,7 @@
         ctx.beginPath();
         ctx.ellipse(ox, oy + 0.62 * u, 0.55 * u, 0.16 * u, 0, 0, TAU);
         ctx.lineWidth = 0.12 * u;
-        ctx.strokeStyle = st.rank >= 2 ? C.gold : C.epic;
+        ctx.strokeStyle = st.rank === 3 ? C.mimoMetal : st.rank === 2 ? C.gold : C.epic;
         ctx.stroke();
       }
       return [sx / u + 0.1, sy / u];
@@ -1207,7 +1223,7 @@
     const kx = sx - 0.18 * u;
     const ky = (top - (wand ? 0.6 : 0.95)) * u;
     if (!wand) { // geschwungene Fassung, Krallen offen und nach außen gerollt
-      const prong = st.rank >= 2 ? C.gold : st.epic ? C.epic : C.prongWood;
+      const prong = st.rank === 3 ? C.mimoMetal : st.rank === 2 ? C.gold : st.epic ? C.epic : C.prongWood;
       for (const s of [-1, 1]) {
         ctx.beginPath();
         ctx.moveTo(kx, ky + 1.05 * u);
@@ -1225,7 +1241,7 @@
       ctx.moveTo(kx - 0.3 * u, ky + 0.45 * u);
       ctx.lineTo(kx + 0.3 * u, ky + 0.45 * u);
       ctx.lineWidth = 0.14 * u;
-      ctx.strokeStyle = st.rank >= 2 ? C.gold : C.epic;
+      ctx.strokeStyle = st.rank === 3 ? C.mimoMetal : st.rank === 2 ? C.gold : C.epic;
       ctx.stroke();
     }
     ctx.save();
@@ -1257,7 +1273,7 @@
     ctx.fillStyle = C.page;
     ctx.fillRect(-0.6 * u, -0.85 * u, 0.2 * u, 1.7 * u);
     ctx.lineWidth = 0.1 * u;
-    ctx.strokeStyle = st.rank >= 2 ? C.gold : st.epic ? C.epic : C.tomeTrim;
+    ctx.strokeStyle = st.rank === 3 ? C.mimoMetal : st.rank === 2 ? C.gold : st.epic ? C.epic : C.tomeTrim;
     ctx.strokeRect(-0.55 * u, -0.75 * u, 1.15 * u, 1.5 * u);
     crystal(ctx, 0.05 * u, 0, 0.3 * u, 0.22 * u, -Math.PI / 2, lw * 0.7, st.gem, C);
     ctx.restore();

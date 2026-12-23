@@ -237,6 +237,7 @@ Bilder: `Ausgaben/0.7-figuren/bewegungen/bewegung-<magier|krieger|waldlaeufer|ne
 (Stand, Laufen 1, Laufen 2, Ausholen, Angriff, Getroffen).
 **Nur Haltung und Schwung übernehmen, NICHT Blickwinkel oder Aussehen:** Die Figuren sind schräg von der Seite gezeichnet (Beine, Gesicht, Körper sichtbar).
 Im Spiel gilt die strenge Draufsicht aus den Hauptvorlagen und beim Magier der abgenommene Entwurf 2.
+**Verbindlich für alle Klassen (Nutzer 23.12.2026).** Umgesetzt beim Magier in F1 Runde 2 (`mageLook.js` `drawStaffTop`, Blatt `f1-angriff.png`).
 
 - **Alle:** Stoff, Haare und Schweife ziehen beim Laufen nach hinten und schwingen abwechselnd zu beiden Seiten. Per Code aus Teilen bewegt, keine Einzelbilder.
   Trefferfläche bleibt Radius 16, Stoff und Waffe zählen nicht dazu. Größenregel ≤ 2,3 × Radius gilt auch in Bewegung (Peitschenhieb und Schwertbogen

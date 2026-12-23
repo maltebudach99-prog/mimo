@@ -95,6 +95,7 @@
         brim: '#13797d', cone: '#1a959a', coneShade: '#0f6266',
         gold: '#e0b04a', goldBright: '#f6d66e', goldDark: '#8f6a1e', epic: '#b072ff',
         crystal: '#7ff5e4', crystalCore: '#e8fffd', glow: '#7ff5e4',
+        mimoMetal: '#c8fff6', // MIMO-Metall (Stirnreif, Stabfassung, Ringe): Türkis-Weiß – Gold gehört nur Legendär
         cloth: '#5f7d8a', plate: '#8b9aaa', plateMimo: '#26525e',
         skin: '#eab68c', skinShade: '#c48d66', hair: '#5a3d2a', hairShade: '#33231a',
         wood: '#7a4e2a', woodDark: '#4a2d16', boot: '#4d3a30', bootShade: '#2a1d18', belt: '#6e4a2c', beltShade: '#3e2814',

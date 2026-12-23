@@ -2653,3 +2653,19 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Nutzer trägt teils sehr alte Teile (Rüstung Stufe 13, Stiefel 18, Helm 27), obwohl im Rucksack Stufe 47–70 liegt; 5 Talentpunkte frei. Prüfen, ob das Spiel bessere Gegenstände und freie Talentpunkte deutlich genug zeigt (Etappe M2). Einzelfall, noch kein Balance-Befund.
 - Gesamtlautstärke steht auf 0: Rückmeldungen zu Klang und Klangkulisse sind mit diesem Stand nicht möglich.
 - Als echter 0.6-Stand für die Formatregel R3 geeignet; Aufnahme ins öffentliche Repository nur mit Zustimmung des Nutzers.
+
+### Neue Idee: Waffenboni und Wandelsteine (Nutzer, 23.12.2026) – beschlossen: direkt nach 0.7
+- Original, Skizze und Abgleich: `Ausgaben/waffen-idee/`. Reihenfolge: 0.7 wie geplant fertig, dann Waffen-Update, danach Paladin + erster Dungeon. Hämmer statt Steine: Wandelhammer, Feinhammer, Goldener Hammer. Fahrplan (`docs/roadmap.md`) trägt VS Code nach.
+
+### 0.7 F1 Magier eingebaut (cafbf1d, 23.12.2026) – Befund Berater
+- Alle 9 Bilder angesehen. Commit auf `patch/0.7`, `main` 1a6318f und Release v0.6 unverändert. Tests (478/478) und Messung laut Bericht, nicht selbst gelaufen.
+- Erfüllt: heller Goldsaum, MIMO-Leuchtrand um die ganze Titelfigur, Striche an den Händen weg, gezackter runder Umhang, Mischungen stimmig, Gegenstände unterscheidbar.
+- Problem: Im echten Spiel verdecken bei voller MIMO-Ausrüstung Flügel, zwei Ringe und Leuchten die Figur (`f1-szene-80-mimo.png`). Empfehlung wie art-director: Flügel und Bodenring abschwächen, Helm-Goldring weg; nie zwei Ringe gleichzeitig, nichts gestrichelt.
+- Empfehlung: MIMO-Hutband und Stabfassung türkis/weiß, weil ein einzelnes MIMO-Teil sonst wie Legendär aussieht. Entscheidung Nutzer (Entwurf 2 war mit Gold abgenommen).
+- Prüfen: MIMO-Kugel ist in der Draufsicht eine dunkle Scheibe, in der Titelansicht weiß; einzelner heller Punkt nur auf einer Schulter bei Episch und Brustpanzer (`f1-teile.png`, `f1-stufen.png`).
+
+### Fehlersammlung 0.6 (für 0.6.1, noch kein Auftrag)
+1. **Goldene Turm-Unikate zeigen den Namen eines MIMO-Effekts** (Nutzer, 23.12.2026, Donnerhammer). `js/ui/inventoryMenu.js:354` (auch in v0.6) nimmt den Namen über den Grundeffekt (`t.passives`), nicht über das getragene Teil (`t.passiveDefs[eff]`). Beispiel: Donnerhammer steht in „Werte durch Ausrüstung“ als „Sternenregen“ statt „Donnerschlag“. Nur Anzeige: `player.passiveDef` rechnet mit den richtigen, schwächeren Werten.
+   Dazu `css/style.css` `.tt-passive`/`.tot-passive`: Kasten immer MIMO-Rosa, auch bei Legendär → bei legendären Teilen Gold. Test: jedes der neun legendären Unikate zeigt seinen eigenen Effektnamen; mit MIMO-Teil gleichen Effekts gilt der MIMO-Name. Auch in 0.7 beheben.
+2. **Sackgasse in der Rast mit Maus und Tastatur** (Nutzer, 23.12.2026). „In der Rast bleiben“ oder Esc schließt das Rast-Fenster. Danach öffnet es sich nicht wieder: Der Turm-Knopf steht nur in der Weltkarte (in der Rast gesperrt, `TOWER_REST_OK`) und in „Alle Menüs“ (nur Controller, `padOnly`). Gleich in v0.6. Umweg: Esc → „Zum Titelbildschirm“ → Spielen → M → Turm → „Lauf fortsetzen“.
+   Vorschlag: in der Rast gut sichtbarer Knopf „Weiter zu Ebene X“ in der Kampfanzeige, dazu M öffnet in der Rast das Rast-Fenster statt der Sperrmeldung. Test: Rast schließen, dann nur mit Tastatur, nur mit Maus, nur mit Controller und per Touch weiterkommen. **Wichtigster Fund für 0.6.1.** Auch in 0.7 beheben.
