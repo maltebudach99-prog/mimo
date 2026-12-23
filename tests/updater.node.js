@@ -8,6 +8,8 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const U = require('../desktop/updater.js');
+// Speicherformat des mitgelieferten Spiels (CURRENT_VERSION); die Fälle unten rechnen relativ dazu (SF + 1 = neuer, SF − 1 = älter)
+const SF = U.readBundledFormats(path.join(__dirname, '..')).save;
 
 const results = [];
 function check(name, fn) {
@@ -61,7 +63,7 @@ function pkg(version, opt = {}) {
     'css/style.css': Buffer.from('body{}'),
     'assets/bild.png': Buffer.from([1, 2, 3]),
   };
-  const m = { format: 1, version: opt.manifestVersion || version, minDesktop: opt.minDesktop || '0.6.0', saveFormat: opt.saveFormat || 21, globalFormat: 1, files: {} };
+  const m = { format: 1, version: opt.manifestVersion || version, minDesktop: opt.minDesktop || '0.6.0', saveFormat: opt.saveFormat || SF, globalFormat: 1, files: {} };
   for (const [f, d] of Object.entries(files)) m.files[f] = U.sha256(d);
   if (opt.dropFromManifest) delete m.files[opt.dropFromManifest];
   const manifest = Buffer.from(JSON.stringify(m));
@@ -193,9 +195,9 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
 
   // ---------- Manifest ----------
   const files = { 'index.html': Buffer.from('a'), 'js/a.js': Buffer.from('b') };
-  const man = (over = {}) => Buffer.from(JSON.stringify({ format: 1, version: '0.6.1', minDesktop: '0.6.0', saveFormat: 21, globalFormat: 1, files: { 'index.html': U.sha256(files['index.html']), 'js/a.js': U.sha256(files['js/a.js']) }, ...over }));
+  const man = (over = {}) => Buffer.from(JSON.stringify({ format: 1, version: '0.6.1', minDesktop: '0.6.0', saveFormat: (SF), globalFormat: 1, files: { 'index.html': U.sha256(files['index.html']), 'js/a.js': U.sha256(files['js/a.js']) }, ...over }));
   const get = (f) => files[f];
-  check('Manifest: gültig', () => U.checkManifest(man(), '0.6.1', ['index.html', 'js/a.js'], get).saveFormat === 21);
+  check('Manifest: gültig', () => U.checkManifest(man(), '0.6.1', ['index.html', 'js/a.js'], get).saveFormat === (SF));
   check('Manifest: fremde Datei (nicht im Manifest)', () => throws(() => U.checkManifest(man(), '0.6.1', ['index.html', 'js/a.js', 'js/b.js'], get), /fremde|Dateimenge/));
   check('Manifest: Datei fehlt (nur im Manifest)', () => throws(() => U.checkManifest(man(), '0.6.1', ['index.html'], get)));
   check('Manifest: Prüfsumme falsch', () => throws(() => U.checkManifest(man(), '0.6.1', ['index.html', 'js/a.js'], (f) => Buffer.from('z')), /Prüfsumme/));
@@ -218,11 +220,11 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   // ---------- Versionen, Zustand ----------
   check('Versionen: v0.6 = 0.6.0, numerisch', () => U.compareVersions(U.parseVersion('v0.6'), U.parseVersion('0.6.0')) === 0 && U.compareVersions(U.parseVersion('0.10.0'), U.parseVersion('0.9.0')) > 0);
   check('Zustand: manipulierte Pfade verworfen', () => {
-    const s = U.sanitizeState({ v: 1, aktiv: '..\\..\\Windows', vorher: '0.6.1/../x', probe: { version: 'C:\\x', starts: 1 }, ok: ['0.6.1', '../a'], defekt: [5], maxFormat: { save: 21, global: 1 } });
-    return s.aktiv === null && s.vorher === null && s.probe === null && s.ok.join() === '0.6.1' && s.defekt.length === 0 && s.maxFormat.save === 21;
+    const s = U.sanitizeState({ v: 1, aktiv: '..\\..\\Windows', vorher: '0.6.1/../x', probe: { version: 'C:\\x', starts: 1 }, ok: ['0.6.1', '../a'], defekt: [5], maxFormat: { save: (SF), global: 1 } });
+    return s.aktiv === null && s.vorher === null && s.probe === null && s.ok.join() === '0.6.1' && s.defekt.length === 0 && s.maxFormat.save === (SF);
   });
   check('Zustand: unbekannte Version v ≠ 1 → leer', () => U.sanitizeState({ v: 2, aktiv: '0.6.1' }) === null);
-  check('Mitgelieferte Formate per Text gelesen (21 / 1)', () => { const f = U.readBundledFormats(path.join(__dirname, '..')); return f && f.save === 21 && f.global === 1; });
+  check(`Mitgelieferte Formate per Text gelesen (${SF} / 1)`, () => { const f = U.readBundledFormats(path.join(__dirname, '..')); return f && f.save === (SF) && f.global === 1; });
   check('Mitgelieferte Formate: nicht gefunden → null (kein Rückfallziel)', () => U.readBundledFormats(path.join(ROOT, 'gibtsnicht')) === null);
 
   // ---------- Ablauf (Fehlertabelle) ----------
@@ -238,10 +240,10 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   check('F1 Download nur über erlaubte Adressen (api + github.com/…/releases/download/)', () => srv.calls.every((c) => /^https:\/\/(api\.github\.com\/repos\/maltebudach99-prog\/mimo\/releases\/latest|github\.com\/maltebudach99-prog\/mimo\/releases\/download\/v0\.6\.1\/)/.test(c)));
   u = boot(srv, prof);
   check('F1 Start 1: Paket aktiv, Probelauf läuft', () => u.pick.source === 'paket' && u.pick.version === '0.6.1' && u.probing() && u.info().message.kind === 'aktualisiert');
-  u.onReady({ save: 21, global: 1 });
-  check('F1 „bereit“ → ok, Meldung gelöscht, maxFormat gemerkt', () => { const s = u.readState(); return s.ok.includes('0.6.1') && !s.probe && !s.meldung && s.maxFormat.save === 21 && u.info().message === null; });
-  check('„bereit“ idempotent (Seite neu geladen)', () => { u.onReady({ save: 20, global: 1 }); return u.readState().maxFormat.save === 21; });
-  check('maxFormat sinkt nie', () => { u.onFormats({ save: 19, global: 0 }); return u.readState().maxFormat.save === 21 && u.readState().maxFormat.global === 1; });
+  u.onReady({ save: (SF), global: 1 });
+  check('F1 „bereit“ → ok, Meldung gelöscht, maxFormat gemerkt', () => { const s = u.readState(); return s.ok.includes('0.6.1') && !s.probe && !s.meldung && s.maxFormat.save === (SF) && u.info().message === null; });
+  check('„bereit“ idempotent (Seite neu geladen)', () => { u.onReady({ save: (SF - 1), global: 1 }); return u.readState().maxFormat.save === (SF); });
+  check('maxFormat sinkt nie', () => { u.onFormats({ save: (SF - 2), global: 0 }); return u.readState().maxFormat.save === (SF) && u.readState().maxFormat.global === 1; });
   u.setMode('off');
 
   for (const [label, opt, want] of [
@@ -256,13 +258,13 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     const v = '0.6.2';
     const before = tree(u);
     const uu = boot(srv, prof);
-    uu.onReady({ save: 21, global: 1 });
+    uu.onReady({ save: (SF), global: 1 });
     await install(uu, srv, v, opt);
     check(`${label} → abgelehnt („Datei beschädigt“), Spiel\\ unverändert, nicht defekt`, () => uu.phase === 'failed' && uu.error === want && tree(uu) === before && uu.readState().aktiv === '0.6.1' && !uu.readState().defekt.includes(v));
   }
   await checkAsync('F9 Abbruch im Download → „fehlgeschlagen“, keine Reste', async () => {
     const uu = boot(srv, prof);
-    uu.onReady({ save: 21, global: 1 });
+    uu.onReady({ save: (SF), global: 1 });
     srv.abortZip = true;
     const phase = await install(uu, srv, '0.6.2');
     srv.abortZip = false;
@@ -270,7 +272,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   });
   await checkAsync('F10 Weiterleitung zu fremdem Host → abgelehnt', async () => {
     const uu = boot(srv, prof);
-    uu.onReady({ save: 21, global: 1 });
+    uu.onReady({ save: (SF), global: 1 });
     srv.redirectTo = 'https://boese.example.com';
     const phase = await install(uu, srv, '0.6.2');
     srv.redirectTo = null;
@@ -291,25 +293,25 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   });
   await checkAsync('F11 minDesktop zu hoch → heutiger Hinweis, nichts geladen', async () => {
     const uu = boot(srv, prof);
-    uu.onReady({ save: 21, global: 1 });
+    uu.onReady({ save: (SF), global: 1 });
     srv.calls = [];
     const phase = await install(uu, srv, '0.6.2', { minDesktop: '0.7.0' });
     return phase === 'notice' && !srv.calls.some((c) => c.endsWith('.zip')) && uu.readState().aktiv === '0.6.1';
   });
   await checkAsync('Kein Paket am Release → heutiger Hinweis', async () => {
-    const uu = boot(srv, prof); uu.onReady({ save: 21, global: 1 });
+    const uu = boot(srv, prof); uu.onReady({ save: (SF), global: 1 });
     srv.offer('0.6.2', pkg('0.6.2')); srv.release.assets = srv.release.assets.filter((a) => a.name === 'MIMO-windows.zip');
     uu.setMode('download'); await new Promise((r) => setTimeout(r, 20));
     return uu.phase === 'notice';
   });
   await checkAsync('Vorabversion/Entwurf wird ignoriert', async () => {
-    const uu = boot(srv, prof); uu.onReady({ save: 21, global: 1 });
+    const uu = boot(srv, prof); uu.onReady({ save: (SF), global: 1 });
     srv.offer('0.6.2', pkg('0.6.2')); srv.release.prerelease = true;
     uu.setMode('download'); await new Promise((r) => setTimeout(r, 20));
     return uu.phase === null;
   });
   await checkAsync('Stufe „Nur Hinweis“ + Paket → nur Angebot (keine Datei geladen)', async () => {
-    const uu = boot(srv, prof); uu.onReady({ save: 21, global: 1 });
+    const uu = boot(srv, prof); uu.onReady({ save: (SF), global: 1 });
     srv.offer('0.6.2', pkg('0.6.2')); srv.calls = [];
     uu.setMode('notice'); await new Promise((r) => setTimeout(r, 20));
     const offered = uu.phase === 'offer' && srv.calls.length === 1;
@@ -331,7 +333,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   check('F12 60 s ohne „bereit“ → als Fehlstart gemerkt', () => u.readState().probe.fehl === true);
   u = boot(srv, prof);
   check('F12 nächster Start: Rückfall auf vorige Paket-Fassung, defekt, Meldung', () => u.pick.version === '0.6.1' && u.readState().defekt.includes('0.6.2') && u.info().message.kind === 'rueckfall' && u.info().message.old === '0.6.1');
-  u.onReady({ save: 21, global: 1 });
+  u.onReady({ save: (SF), global: 1 });
   await checkAsync('F12 defektes Paket wird nicht erneut angeboten (Hinweis statt Laden)', async () => {
     srv.offer('0.6.2', pkg('0.6.2'));
     u.setMode('download'); await new Promise((r) => setTimeout(r, 20));
@@ -391,7 +393,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     try { fs.symlinkSync(foreign, path.join(f.spiel, '0.6.1'), 'junction'); } catch (err) { junctionOk = false; }
     f = boot(s7, pf);
     check('Junction Spiel\\0.6.1 → Fremdordner wird abgelehnt', () => junctionOk && f.pick.source === 'mitgeliefert');
-    f.onReady({ save: 21, global: 1 });
+    f.onReady({ save: (SF), global: 1 });
     check('Aufräumen löscht nur die Junction, nie den Fremdordner', () => fs.existsSync(path.join(foreign, 'index.html')) && !fs.existsSync(path.join(f.spiel, '0.6.1')));
     // Mitgelieferte Fassung gleich/neuer gewinnt
     const s8 = makeServer(); let g = makeUpdater(s8); const pg = g.userData; g.chooseAtStart(); await install(g, s8, '0.6.1');
@@ -418,38 +420,38 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   // F14 Rückfall bei kleinerem saveFormat
   {
     const s11 = makeServer(); let m = makeUpdater(s11); const pm = m.userData; m.chooseAtStart();
-    await install(m, s11, '0.6.1', { saveFormat: 21 });
-    m = boot(s11, pm); m.onReady({ save: 21, global: 1 });
+    await install(m, s11, '0.6.1', { saveFormat: (SF) });
+    m = boot(s11, pm); m.onReady({ save: (SF), global: 1 });
     m.setMode('off'); m.checked = false;
-    await install(m, s11, '0.7.0', { saveFormat: 22 });
-    m = boot(s11, pm); // 0.7.0 im Probelauf, Spieler spielt → Format 22
-    m.onFormats({ save: 22, global: 1 });
+    await install(m, s11, '0.7.0', { saveFormat: (SF + 1) });
+    m = boot(s11, pm); // 0.7.0 im Probelauf, Spieler spielt → neueres Format (SF + 1)
+    m.onFormats({ save: (SF + 1), global: 1 });
     m.markFailed();
     m = boot(s11, pm);
-    check('F14 Rückfall: keine Fassung mit saveFormat ≥ 22 → Meldung „Format“, beste gültige Fassung', () => m.info().message.kind === 'format' && m.pick.version === '0.6.1');
+    check(`F14 Rückfall: keine Fassung mit saveFormat ≥ ${SF + 1} → Meldung „Format“, beste gültige Fassung`, () => m.info().message.kind === 'format' && m.pick.version === '0.6.1');
     const s12 = makeServer(); let n = makeUpdater(s12); const pn = n.userData; n.chooseAtStart();
-    await install(n, s12, '0.6.1', { saveFormat: 20 });
-    n = boot(s12, pn); n.onReady({ save: 21, global: 1 }); n.setMode('off'); n.checked = false;
-    await install(n, s12, '0.6.2', { saveFormat: 21 });
+    await install(n, s12, '0.6.1', { saveFormat: (SF - 1) });
+    n = boot(s12, pn); n.onReady({ save: (SF), global: 1 }); n.setMode('off'); n.checked = false;
+    await install(n, s12, '0.6.2', { saveFormat: (SF) });
     n = boot(s12, pn); n.markFailed();
     n = boot(s12, pn);
-    check('F14b vorige Paket-Fassung zu alt (20 < 21) → mitgeliefert (21) statt 0.6.1', () => n.pick.source === 'mitgeliefert' && n.info().message.kind === 'rueckfall');
-    const s13 = makeServer(); let o = makeUpdater(s13, { backupFormat: () => 22 }); const po = o.userData; o.chooseAtStart();
-    await install(o, s13, '0.6.1'); o = boot(s13, po, { backupFormat: () => 22 }); o.markFailed();
-    o = boot(s13, po, { backupFormat: () => 22 });
-    check('F14c Sicherungsdatei mit Format 22 zählt mit (localStorage leer)', () => o.info().message.kind === 'format');
+    check(`F14b vorige Paket-Fassung zu alt (${SF - 1} < ${SF}) → mitgeliefert (${SF}) statt 0.6.1`, () => n.pick.source === 'mitgeliefert' && n.info().message.kind === 'rueckfall');
+    const s13 = makeServer(); let o = makeUpdater(s13, { backupFormat: () => (SF + 1) }); const po = o.userData; o.chooseAtStart();
+    await install(o, s13, '0.6.1'); o = boot(s13, po, { backupFormat: () => (SF + 1) }); o.markFailed();
+    o = boot(s13, po, { backupFormat: () => (SF + 1) });
+    check(`F14c Sicherungsdatei mit Format ${SF + 1} zählt mit (localStorage leer)`, () => o.info().message.kind === 'format');
   }
 
   // „Vorige Version starten“ (Entscheidung 5)
   {
     const s14 = makeServer(); let q = makeUpdater(s14); const pq = q.userData; q.chooseAtStart();
     await install(q, s14, '0.6.1');
-    q = boot(s14, pq); q.onReady({ save: 21, global: 1 });
+    q = boot(s14, pq); q.onReady({ save: (SF), global: 1 });
     check('Vorige Version: angeboten (mitgeliefert 0.6.0)', () => { const p = q.info().previous; return p && p.version === '0.6.0' && p.allowed; });
     check('Vorige Version: Neustart vorher nicht erlaubt', () => !q.canRestart());
     check('Vorige Version: gewählt → aktiv = mitgeliefert, Paket nicht erneut angeboten, Neustart erlaubt', () => q.startPrevious() && q.readState().aktiv === null && q.readState().defekt.includes('0.6.1') && q.canRestart());
     const s15 = makeServer(); let r = makeUpdater(s15); const pr = r.userData; r.chooseAtStart();
-    await install(r, s15, '0.6.1'); r = boot(s15, pr); r.onReady({ save: 22, global: 1 });
+    await install(r, s15, '0.6.1'); r = boot(s15, pr); r.onReady({ save: (SF + 1), global: 1 });
     check('Vorige Version: gesperrt bei neuerem Format', () => r.info().previous.allowed === false && r.startPrevious() === false && r.readState().aktiv === '0.6.1');
     const s16 = makeServer(); let w = makeUpdater(s16); w.chooseAtStart();
     check('Vorige Version: ohne Paket nicht angeboten', () => w.info().previous === null);
@@ -458,9 +460,9 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
   {
     const s17 = makeServer(); let x = makeUpdater(s17); const px = x.userData; x.chooseAtStart();
     await install(x, s17, '0.6.2');
-    x = boot(s17, px); x.onReady({ save: 21, global: 1 });
+    x = boot(s17, px); x.onReady({ save: (SF), global: 1 });
     x.startPrevious();
-    x = boot(s17, px); x.onReady({ save: 21, global: 1 });
+    x = boot(s17, px); x.onReady({ save: (SF), global: 1 });
     srv = s17; s17.offer('0.6.1', pkg('0.6.1'));
     x.setMode('download'); await new Promise((r) => setTimeout(r, 30));
     check('Kein Zurückspielen eines älteren signierten Pakets (0.6.1 < höchste 0.6.2)', () => x.phase === 'notice' && x.readState().aktiv === null);
@@ -471,7 +473,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     const vorab = (u, tag) => fs.writeFileSync(path.join(u.userData, 'vorabtest.json'), JSON.stringify({ tag }));
     const prerel = (srv, version, p) => { srv.offer(version, p); const r = { ...srv.release, prerelease: true }; srv.release = { tag_name: 'v0.6.0', draft: false, prerelease: false, assets: [] }; srv.tagged = { [`v${version}`]: r }; };
     const sv = makeServer(); let v = makeUpdater(sv); const pv = v.userData; fs.mkdirSync(pv, { recursive: true }); vorab(v, 'v0.6.3');
-    v = boot(sv, pv); v.onReady({ save: 21, global: 1 });
+    v = boot(sv, pv); v.onReady({ save: (SF), global: 1 });
     check('Vorabtest: Tag aus vorabtest.json erkannt (Fenstertitel)', () => v.vorabTag === 'v0.6.3');
     prerel(sv, '0.6.3', pkg('0.6.3')); sv.calls.length = 0;
     v.setMode('download'); for (let i = 0; i < 50 && v.phase !== 'installed' && v.phase !== 'failed'; i++) await new Promise((r) => setTimeout(r, 5));
@@ -481,12 +483,12 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     v = boot(sv, pv);
     check('Vorabtest: Version erreicht → wieder releases/latest (vergessene Datei blockiert nichts)', () => v.vorabTag === null && v.apiUrl().endsWith('/releases/latest'));
     const sw = makeServer(); let w = makeUpdater(sw); const pw = w.userData; fs.mkdirSync(pw, { recursive: true }); vorab(w, 'v0.6.3');
-    w = boot(sw, pw); w.onReady({ save: 21, global: 1 });
+    w = boot(sw, pw); w.onReady({ save: (SF), global: 1 });
     prerel(sw, '0.6.3', pkg('0.6.3')); sw.tagged['v0.6.3'].tag_name = 'v0.6.4';
     w.setMode('download'); await new Promise((r) => setTimeout(r, 20));
     check('Vorabtest: Antwort mit anderem Tag wird ignoriert', () => w.phase === null);
     const sx = makeServer(); let x = makeUpdater(sx); const px = x.userData; fs.mkdirSync(px, { recursive: true }); vorab(x, 'v0.6.3');
-    x = boot(sx, px); x.onReady({ save: 21, global: 1 });
+    x = boot(sx, px); x.onReady({ save: (SF), global: 1 });
     prerel(sx, '0.6.3', pkg('0.6.3', { key: keyB }));
     x.setMode('download'); for (let i = 0; i < 50 && x.phase !== 'installed' && x.phase !== 'failed'; i++) await new Promise((r) => setTimeout(r, 5));
     check('Vorabtest: Signatur bleibt Pflicht (fremder Schlüssel → abgelehnt)', () => x.phase === 'failed' && x.error === 'check' && x.readState().aktiv === null);
@@ -499,7 +501,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     vorab(y, 'v0.6.3');
     const st = makeUpdater(sy, { userData: py, channel: 'steam' }); st.chooseAtStart();
     check('Vorabtest: Steam liest keine vorabtest.json', () => st.vorabTag === null);
-    const ohne = makeServer(); let o = makeUpdater(ohne); o.chooseAtStart(); o.onReady({ save: 21, global: 1 });
+    const ohne = makeServer(); let o = makeUpdater(ohne); o.chooseAtStart(); o.onReady({ save: (SF), global: 1 });
     prerel(ohne, '0.6.3', pkg('0.6.3')); ohne.release = { ...ohne.tagged['v0.6.3'] };
     o.setMode('download'); await new Promise((r) => setTimeout(r, 20));
     check('Ohne vorabtest.json: Vorabversion aus releases/latest weiter ignoriert', () => o.phase === null);
@@ -539,7 +541,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     const out1 = path.join(ROOT, 'paket1');
     const out2 = path.join(ROOT, 'paket2');
     let b1 = null;
-    check('Bau-Skript: Paket gebaut (v0.6.1 → 0.6.1, minDesktop aus G.MIN_DESKTOP, Formate gelesen)', () => { b1 = P.build(proj, 'v0.6.1', pem, out1, '0.6.1'); return b1.version === '0.6.1' && b1.minDesktop === '0.6.0' && b1.saveFormat === 21 && b1.globalFormat === 1 && b1.files === 6; });
+    check('Bau-Skript: Paket gebaut (v0.6.1 → 0.6.1, minDesktop aus G.MIN_DESKTOP, Formate gelesen)', () => { b1 = P.build(proj, 'v0.6.1', pem, out1, '0.6.1'); return b1.version === '0.6.1' && b1.minDesktop === '0.6.0' && b1.saveFormat === (SF) && b1.globalFormat === 1 && b1.files === 6; });
     check('Bau-Skript: bitgleich wiederholbar', () => { P.build(proj, 'v0.6.1', pem, out2, '0.6.1'); return fs.readFileSync(path.join(out1, U.ZIP_NAME)).equals(fs.readFileSync(path.join(out2, U.ZIP_NAME))) && fs.readFileSync(path.join(out1, U.SHA_NAME), 'utf8') === fs.readFileSync(path.join(out2, U.SHA_NAME), 'utf8'); });
     check('Bau-Skript: Namen mit „/“, spieldaten.json zuerst, sonst alphabetisch', () => { const names = [...U.readZip(fs.readFileSync(path.join(out1, U.ZIP_NAME))).keys()]; return names.join(',') === 'spieldaten.json,assets/bild.png,css/style.css,index.html,js/data/config.js,js/save/migrations.js,js/save/saveManager.js'; });
     const mainP = path.join(proj, 'desktop', 'main.js');

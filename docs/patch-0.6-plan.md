@@ -2507,3 +2507,28 @@ Rohdaten und Tabelle: `Ausgaben/messung/bot-0.6/t7-ergebnis.md` (Bot tb2, `runt2
 - **Vorräte:** heben Krieger/Waldläufer in C von 2/5 auf 5/5 über Ebene 10 → nach dem Spieltest prüfen; falls weiter so deutlich: Trank 15 % → 12 % oder 3 → 2 je Lauf (balance-analyst). Messung durch Lava-Artefakt verzerrt.
 - **Selten:** Ebene 64/65/84 einmal bei vollem Leben in die 600-s-Grenze (vor der Diagnose; danach nicht wieder) → beobachten.
 - **Gebaut in T7:** Turm-Herausforderungen (Ebene 10/50/100, 25 Bosse, 6 Klassen), geheimer Erfolg „Auf Messers Schneide“, Turm-Rangliste je Klasse/Stufe mit Start-Ebene (best.start, run.start, ohne Migration).
+
+## Stand 0.6 – ehrliche Liste (23.12.2026, nach T7, alle Testseiten)
+
+**Tests:** alle 26 Browser-Testseiten grün (974 Tests), dazu `updater.node.js` 159/159 – erst nach einer Korrektur: Die Fallbeispiele setzten fest „mitgeliefert = 21, neuer = 22“ voraus
+und brachen mit Format 22 (T6 Teil 2). Sie rechnen jetzt relativ zum mitgelieferten Format (SF, SF + 1), auch die Testpakete.
+
+**Im Plan für 0.6, aber nicht gebaut:**
+1. **Schwierigkeitsstufen II + III** (turm.md 6b): nur Daten (`difficulties`, `selectable: false`) und Rechnung im TowerSystem. Es fehlen die Freischaltung nach Ebene 100 (`unlockedTiers` wird nie erhöht), die Wahl im Turm-Menü, Tests und die Messung (Stufen-Sweep Magier 117/154).
+2. **Endspiel V1** – Turm-Ausrüstung beim Händler mit Glüglü + Siegel aufwerten (+1…+10): nicht gebaut.
+3. **Endspiel V2 / Prestige-Plan** (P4 Zahlenanzeige im Prestige-Fenster, P1 Trophäen zur Hälfte behalten, P3 tieferer Perk-Pool, P6 Turm gibt Prestige-Punkte + Turm-Knoten): nicht gebaut. Gebaut ist nur „Turm bleibt beim Prestige“ und die Prestige-Regel für epische Käufe.
+4. **Tägliche/wöchentliche Turm-Quests:** bewusst nicht gebaut (würden Spielern ohne Turmzugang zugelost). Gebaut sind Herausforderungen, ein geheimer Erfolg und die Rangliste.
+5. **Etappe F:** Spieltest des Nutzers aller neuen Bosse (T4 komplett, Spieltest stand aus), Turm 1–100 am Stück, Vorräte, Händler.
+
+**Gebaut, aber nicht (voll) geprüft:**
+- Geheimer Erfolg „Auf Messers Schneide“: nur im Code und im Quest-Test, nicht im echten Kampf ausgelöst.
+- Laufender Kampf-Buff geht beim Laden aus der Rast verloren (gilt als benutzt) – bewusst, nicht gespeichert.
+- Ergebnis nach Sofort-Tod bei Start ab Ebene 31 zeigt „Ebene 30“ (kosmetisch, offen).
+- Bot-Messung ist ohne Boden-Mechaniken: Pyrkarun-Wand bei Profil C (4/6 Klassen) und Vorräte-Effekt (Krieger/Waldläufer 2/5 → 5/5) sind dadurch verzerrt → Spieltest Profil C.
+- Isvaldra Phase 3: Fernkämpfer bleiben bei ≈ 23 % stecken (Bot, 600 s) – Ursache nicht geprüft (Eiswuchs blockt vermutlich Schüsse). Boss unverändert.
+- Desktop: Update-Weg aus der Vorversion (Vorab-Testweg) erst beim Release prüfbar.
+
+**Seltene Wackler:**
+- `tower` – Ferrumgor „nicht auf der Schiene (1)“, einmal (Zufall 580996731), mit gleichem Zufall wiederholt grün → zeitabhängig.
+- Bot (kein Test): Ebene 64/65/84 einmal bei vollem Leben in die 600-s-Grenze, danach nicht wieder.
+- In dieser Sitzung sonst keine Seite unregelmäßig rot.

@@ -1,8 +1,13 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T7 Messung, Turm-Quests und Rangliste; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 nach T7: Gesamttest + ehrliche Liste; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Gesamttest – 23.12.2026 (Commit „0.6: Updater-Test rechnet relativ zum Speicherformat, ehrliche Liste“)
+- Alle 26 Testseiten grün (974), updater.node.js 159/159 nach Korrektur (Formatzahlen relativ zu SF statt fest 21/22).
+- Ehrliche Liste (nicht gebaut: Stufen II/III, Endspiel V1, Prestige-Plan V2/P1/P3/P4/P6; nicht geprüft; Wackler): `docs/patch-0.6-plan.md` letzter Abschnitt.
+- **Nächster Schritt:** Entscheidung des Nutzers, was davon noch in 0.6 kommt; Spieltest (Etappe F).
 
 ## 0.6 Etappe T7 – 23.12.2026 (Commit „0.6 Etappe T7: Turm-Messung aller Klassen, Herausforderungen und Turm-Rangliste“)
 - Messung: Bot tb2 (`Ausgaben/messung/bot-0.6/tb2.js`, `runt2.ps1 -Copy -Jobs klasse:profil:vorräte:läufe:seed`), Ergebnis `t7-ergebnis.md` und `docs/patch-0.6-plan.md` letzter Abschnitt.
