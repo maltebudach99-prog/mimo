@@ -154,10 +154,16 @@
           const floor = intIn(e.floor, 1, this.rules.floors, 0);
           if (!floor) continue;
           if (!out[classId]) out[classId] = {};
-          out[classId][t] = { floor, at: stamp(e.at) };
+          out[classId][t] = { floor, at: stamp(e.at), start: this._readStart(e.start, floor) };
         }
       }
       return out;
+    }
+
+    // Start-Ebene eines Laufs/Bestwerts (T7, Rangliste): Bereichsanfang 1, 11 … 91, höchstens eine Ebene über dem Geschafften; fehlt = 1 (alte Stände)
+    _readStart(v, floor) {
+      const per = this.rules.floorsPerZone;
+      return Number.isInteger(v) && v >= 1 && (v - 1) % per === 0 && v <= this.rules.floors && v <= floor + 1 ? v : 1;
     }
 
     // Ungültiger Lauf → null (der Versuch ist ohnehin verbraucht, es gibt nichts zu gewinnen)
@@ -178,6 +184,7 @@
         active: true,
         resting: d.resting === true,
         floor: intIn(d.floor, 0, r.floors, 0), // höchste geschaffte Ebene (0 = noch keine)
+        start: this._readStart(d.start, intIn(d.floor, 0, r.floors, 0)),
         tier: intIn(d.tier, 1, r.tiers, 1),
         classId: d.classId,
         startedAt: stamp(d.startedAt),
@@ -190,7 +197,7 @@
       const out = {};
       for (const c of Object.keys(best)) {
         out[c] = {};
-        for (const t of Object.keys(best[c])) out[c][t] = { floor: best[c][t].floor, at: best[c][t].at };
+        for (const t of Object.keys(best[c])) out[c][t] = { floor: best[c][t].floor, at: best[c][t].at, start: best[c][t].start || 1 };
       }
       return out;
     }
@@ -222,7 +229,7 @@
         for (const tier of Object.keys(this.best[c])) {
           const e = this.best[c][tier];
           if (!best[c]) best[c] = {};
-          if (!best[c][tier] || best[c][tier].floor < e.floor) best[c][tier] = { floor: e.floor, at: e.at };
+          if (!best[c][tier] || best[c][tier].floor < e.floor) best[c][tier] = { floor: e.floor, at: e.at, start: e.start || 1 };
         }
       }
       this.best = best;
@@ -468,6 +475,7 @@
         active: true,
         resting: false,
         floor: first - 1, // geschaffte Ebene vor dem Start (Bereichsanfang: Ebene davor gilt als geschafft)
+        start: first, // für die Rangliste (T7)
         tier: intIn(tier, 1, this.unlockedTiers, 1),
         classId,
         startedAt: this.now(),
@@ -638,7 +646,7 @@
         const byClass = this.best[run.classId] || (this.best[run.classId] = {});
         const old = byClass[run.tier];
         this._addSeals(this.data.loot.seals.best * Math.max(0, run.floor - (old ? old.floor : 0))); // neue Bestleistung
-        if (!old || old.floor < run.floor) byClass[run.tier] = { floor: run.floor, at: this.now() };
+        if (!old || old.floor < run.floor) byClass[run.tier] = { floor: run.floor, at: this.now(), start: run.start || 1 };
       }
       if (death) this.stats.deaths += 1;
       this._ended.add(run.id); // nie wieder aus dem Speicher übernehmen (mergeGlobal)

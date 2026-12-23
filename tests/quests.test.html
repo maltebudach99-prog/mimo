@@ -282,6 +282,7 @@
       env.inventory.sellMany(env.inventory.items.slice(0, 60).map((i) => i.id));
       e.emit('passiveTriggered', { id: 'lastStand' });
       env.progression.addGlueglue(100000);
+      env.quests.unlockSecret('towerEdge'); // Turm (T7): main.js löst ihn beim Boss-Sieg mit < 5 % Leben aus
       const done = Object.keys(env.quests.secretsDone).sort();
       assert(done.length === QD.secrets.length, `nur ${done.join(', ')}`);
       const before = env.notes.filter((n) => n.kind === 'secret').length;

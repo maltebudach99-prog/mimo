@@ -95,7 +95,7 @@
         case 'prestige': return this.prestige;
         case 'prestigeWave': return this.prestigeWave;
         case 'prestigeLevel': return this.prestigeLevel;
-        default: return 0;
+        default: return this.extraMetrics && this.extraMetrics[def.metric] ? this.extraMetrics[def.metric]() : 0; // z. B. Turm (main.js, T7)
       }
     }
 

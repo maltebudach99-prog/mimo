@@ -1,8 +1,18 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T6 Teil 2 Vorräte & Kosmetik; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T7 Messung, Turm-Quests und Rangliste; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T7 – 23.12.2026 (Commit „0.6 Etappe T7: Turm-Messung aller Klassen, Herausforderungen und Turm-Rangliste“)
+- Messung: Bot tb2 (`Ausgaben/messung/bot-0.6/tb2.js`, `runt2.ps1 -Copy -Jobs klasse:profil:vorräte:läufe:seed`), Ergebnis `t7-ergebnis.md` und `docs/patch-0.6-plan.md` letzter Abschnitt.
+  Kurve bleibt, Siegel bleiben. Bosse unverändert, Vorschläge: Pyrkarun mit Profil C als Mensch testen; Isvaldra P3 (Fernkämpfer bleiben bei ≈ 23 % stecken, Eiswuchs blockt vermutlich Schüsse) prüfen.
+- Gebaut: Herausforderungen c_tower10/50/100, c_towerBoss25, c_towerClasses (stats.extraMetrics in main.js), geheimer Erfolg s_towerEdge (Boss-Tod mit < 5 % Leben, im onKilled vor der Ebenen-Heilung),
+  Titel towerHunter/towerAllround/edgeWalker; Turm-Rangliste im Tagebuch (`_renderTowerBoard`), run.start/best.start (optional, `_readStart`, keine Migration).
+- Prüfer: balance-analyst (Kurve ×250 behalten, Vorräte nach Spieltest prüfen), speicher-waechter (keine Migration), code-pruefer (towerEdge-Reihenfolge – behoben).
+- Tests: tower (Start-Ebene im Bestwert, Herausforderung + Rangliste im Spiel), quests (towerEdge), game, title, i18n, save, release, slots grün. Bilder `Ausgaben/turm-t7/`.
+- Nicht im Spiel geprüft: towerEdge-Auslösung (nur Code + Quest-Test).
+- **Nächster Schritt:** alle 26 Testseiten + ehrliche Liste (Plan vs. gebaut).
 
 ## 0.6 Etappe T6 Teil 2 – 23.12.2026 (Commit „0.6 Etappe T6 Teil 2: Heiltrank, Kampf-Buffs, Materialien, Abzeichen und Namensrahmen“)
 - Daten `G.towerData.shop`: potion (25, 15 % maxHp, 20 s, Vorrat 3, 3 je Lauf), buffs wrath/stoneskin/haste/focus (90/90/60/120, je 1 Vorrat, je Lauf 1), materials (150 + 25·(b−1), je Bereich mit Erstsieg einmal am Tag),

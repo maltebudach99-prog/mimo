@@ -50,10 +50,11 @@
   }
 
   class JournalMenu {
-    constructor({ quests, stats, leaderboard, progression, playStats, player, loop, input, canOpen, onChanged }) {
+    constructor({ quests, stats, leaderboard, tower, progression, playStats, player, loop, input, canOpen, onChanged }) {
       this.quests = quests;
       this.stats = stats;
       this.leaderboard = leaderboard;
+      this.tower = tower || null; // Turm-Rangliste (T7): höchste Ebene je Klasse, lokal
       this.progression = progression;
       this.playStats = playStats;
       this.player = player;
@@ -259,7 +260,28 @@
       const note = cur && curRank > top.length ? `<p class="muted small">${G.t('leaderboard.current', { rank: curRank, wave: cur.wave, level: cur.level })}</p>` : '';
       return `<section class="j-section"><h2>${G.t('leaderboard.title')} <span class="j-reset">${G.t('leaderboard.subtitle')}</span></h2>` +
         (top.length ? `<table class="lb-table"><thead><tr><th>${G.t('leaderboard.colRank')}</th><th>${G.t('leaderboard.colClass')}</th><th>${G.t('leaderboard.colWave')}</th><th>${G.t('leaderboard.colWorld')}</th><th>${G.t('leaderboard.colLevel')}</th><th>${G.t('leaderboard.colDate')}</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="muted">${G.t('leaderboard.empty')}</p>`) +
-        `${note}<p class="muted small">${G.t('leaderboard.note')}</p></section>`;
+        `${note}<p class="muted small">${G.t('leaderboard.note')}</p></section>` + this._renderTowerBoard();
+    }
+
+    // Turm: höchste geschaffte Ebene je Klasse und Stufe (Gerätestand, gilt für alle Plätze); Start-Ebene, wenn nicht ab Ebene 1
+    _renderTowerBoard() {
+      const t = this.tower;
+      if (!t || !t.unlocked) return '';
+      const rows = [];
+      for (const classId of Object.keys(t.best)) {
+        for (const tier of Object.keys(t.best[classId])) rows.push({ classId, tier: Number(tier), e: t.best[classId][tier] });
+      }
+      rows.sort((a, b) => b.tier - a.tier || b.e.floor - a.e.floor || a.e.at - b.e.at);
+      let body = '';
+      rows.forEach((r, i) => {
+        const cls = G.classes[r.classId];
+        const floor = r.tier > 1 ? G.t('leaderboard.towerTier', { tier: ['I', 'II', 'III'][r.tier - 1], floor: r.e.floor }) : String(r.e.floor);
+        body += `<tr><td class="lb-rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${esc(cls ? cls.name : r.classId)}</td><td class="num">${esc(floor)}</td>` +
+          `<td>${r.e.start > 1 ? esc(G.t('leaderboard.towerFrom', { floor: r.e.start })) : esc(G.t('leaderboard.towerFull'))}</td><td>${r.e.at ? esc(new Date(r.e.at).toLocaleDateString('de-DE')) : '–'}</td></tr>`;
+      });
+      return `<section class="j-section"><h2>${G.t('leaderboard.towerTitle')} <span class="j-reset">${G.t('leaderboard.towerSubtitle')}</span></h2>` +
+        (rows.length ? `<table class="lb-table"><thead><tr><th>${G.t('leaderboard.colRank')}</th><th>${G.t('leaderboard.colClass')}</th><th>${G.t('leaderboard.colFloor')}</th><th>${G.t('leaderboard.colStart')}</th><th>${G.t('leaderboard.colDate')}</th></tr></thead><tbody>${body}</tbody></table>` : `<p class="muted">${G.t('leaderboard.towerEmpty')}</p>`) +
+        `<p class="muted small">${G.t('leaderboard.towerNote')}</p></section>`;
     }
   }
 

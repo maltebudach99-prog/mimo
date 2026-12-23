@@ -113,6 +113,16 @@
       assert(run && run.floor === 30 && t.attempts.left === left - 1, 'Lauf ab 31');
       t.best.ranger[1].floor = 100;
       assert(t.maxStart('ranger') === 91, 'höchstens Ebene 91');
+      assert(t.run.start === 31, 'Start im Lauf');
+      t.clearFloor(31); t.die();
+      assert(t.best.ranger[1].floor === 100, 'alter Bestwert bleibt');
+      t.best.ranger[1] = { floor: 30, at: 1, start: 1 };
+      t.startRun({ classId: 'ranger', level: 90, tier: 1, start: 31 }); t.clearFloor(31); t.clearFloor(32); t.die();
+      assert(t.best.ranger[1].floor === 32 && t.best.ranger[1].start === 31, 'Bestwert mit Start-Ebene');
+      const m = reload(t.serialize(), t.serializeGlobal());
+      assert(m.t.best.ranger[1].start === 31, 'Start nach dem Laden');
+      const bad = t.serializeGlobal(); bad.best.ranger['1'].start = 35;
+      assert(reload(t.serialize(), bad).t.best.ranger[1].start === 1, 'ungültige Start-Ebene');
     });
 
     await test('Quillons Kammer: 40 Waren (10 Bereiche × Waffe/Rüstung × Episch/Legendär) = 25.000 Siegel + 3 Titel (1.600), Sperren, Abzug erst nach der Ware, je einmal, speichern', () => {
@@ -196,7 +206,7 @@
       const s = t.serialize();
       assert(s.unlocked === false && s.attempts.left === 3 && s.attempts.nextAt === 0 && s.lastSeen === 0 && s.seals === 0, 'Grundwerte');
       assert(s.tier === 1 && s.unlockedTiers === 2 && s.run === null, 'Stufe/Lauf');
-      assert(JSON.stringify(s.best) === JSON.stringify({ ranger: { 1: { floor: 40, at: 1 } } }), 'best ' + JSON.stringify(s.best));
+      assert(JSON.stringify(s.best) === JSON.stringify({ ranger: { 1: { floor: 40, at: 1, start: 1 } } }), 'best ' + JSON.stringify(s.best));
       assert(JSON.stringify(s.firstClears) === '{"zone1":true}' && JSON.stringify(s.cosmetics.titles) === '{"a":true}', 'IDs');
       assert(s.purchases.day === null && JSON.stringify(s.purchases.counts) === '{"trank":3}' && s.stats.runs === 0 && s.stats.deaths === 0 && s.stats.floorsCleared === 5, 'Käufe/Statistik');
       t.deserialize({ attempts: { left: -3 } });
@@ -789,6 +799,13 @@
         clearFloor(g);
         assert(g.tower.run.floor === 11, 'Ebene 11');
         g.towerEnd('giveUp');
+        // T7: Herausforderung „Turmgänger“ (Ebene 10) erst mit dem Bestwert am Lauf-Ende; Rangliste zeigt den vollen Aufstieg
+        assert(g.quests.challengesDone.c_tower10 && !g.quests.challengesDone.c_tower50 && g.tower.stats.bossesBeaten >= 1, 'Turm-Herausforderung');
+        assert(g.tower.best[g.player.classId][1].start === 1, 'Start-Ebene im Bestwert');
+        g.journalMenu.open(); g.journalMenu.showTab && g.journalMenu.showTab('leaderboard');
+        const board = g.journalMenu._renderLeaderboard();
+        assert(board.includes('Turm der 100 Prüfungen') && board.includes('voller Aufstieg') && board.includes('>11<'), 'Turm-Rangliste');
+        g.journalMenu.close();
         g.leaveTower();
         assert(g.waves.mode === 'main' && g.waves.state === 'countdown', 'nicht zurück mit Countdown');
         assert(mainSlices(g) === before, 'Hauptspiel verändert');

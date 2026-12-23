@@ -54,6 +54,12 @@
     // Crafting
     { id: 'c_craft10', name: 'Handwerker', text: '10 Items herstellen.', metric: 'itemsCrafted', target: 10, reward: { glueglue: 2000, title: 'craftsman' } },
     { id: 'c_upgrade10', name: 'Meisterschmied', text: 'Ein Item auf +10 verbessern.', metric: 'maxUpgrade', target: 10, reward: { glueglue: 5000, title: 'mastersmith' } },
+    // Turm (0.6 T7; Werte aus dem Turm-Stand, main.js stats.extraMetrics; erst nach Aeryx erreichbar)
+    { id: 'c_tower10', name: 'Turmgänger', text: 'Im Turm Ebene 10 schaffen.', metric: 'towerFloor', target: 10, reward: { glueglue: 2000 } },
+    { id: 'c_tower50', name: 'Halber Weg nach oben', text: 'Im Turm Ebene 50 schaffen.', metric: 'towerFloor', target: 50, reward: { glueglue: 10000, item: { rarity: 'legendary' } } },
+    { id: 'c_tower100', name: 'Turmspitze', text: 'Im Turm Ebene 100 schaffen.', metric: 'towerFloor', target: 100, reward: { glueglue: 25000, item: { rarity: 'mimo' } } },
+    { id: 'c_towerBoss25', name: 'Turmbosshatz', text: '25 Turm-Bosse besiegen.', metric: 'towerBosses', target: 25, reward: { glueglue: 10000, title: 'towerHunter' } },
+    { id: 'c_towerClasses', name: 'Sechs Wege hinauf', text: 'Mit allen 6 Klassen im Turm Ebene 10 schaffen.', metric: 'towerClasses', target: 6, reward: { glueglue: 15000, title: 'towerAllround' } },
     // Prestige (requiresPrestige: erst ab dieser Prestige-Stufe verfügbar)
     { id: 'c_prestige1', name: 'Wiedergeburt', text: 'Das erste Prestige durchführen.', metric: 'prestige', target: 1, reward: { glueglue: 5000 } },
     { id: 'c_prestigeWave30', name: 'Neuer Anlauf', text: 'Nach einem Prestige wieder Welle 30 erreichen.', metric: 'prestigeWave', target: 30, requiresPrestige: 1, reward: { glueglue: 10000, item: { rarity: 'legendary' } } },
@@ -69,6 +75,7 @@
     { id: 's_hoarder', trigger: 'hoarder', name: 'Sammelwut', text: '200 Items gleichzeitig im Inventar gehabt.', reward: { glueglue: 500, title: 'hoarder' } },
     { id: 's_bulkSale', trigger: 'bulkSale', name: 'Ausverkauf', text: '50 Items auf einmal verkauft.', reward: { glueglue: 500, title: 'merchant' } },
     { id: 's_lastStand', trigger: 'lastStand', name: 'Dem Tod entronnen', text: 'Durch „Letzter Widerstand“ einen tödlichen Treffer überlebt.', reward: { glueglue: 750, title: 'deathDodger' } },
+    { id: 's_towerEdge', trigger: 'towerEdge', name: 'Auf Messers Schneide', text: 'Einen Turm-Boss mit weniger als 5 % Leben besiegt.', reward: { glueglue: 1500, title: 'edgeWalker' } },
     { id: 's_rich', trigger: 'rich', name: 'Dagobert', text: '100.000 Glüglü gleichzeitig besessen.', reward: { title: 'dagobert' } },
   ];
 
@@ -94,6 +101,9 @@
     merchant: 'Händler',
     deathDodger: 'Todesflüchtiger',
     dagobert: 'Dagobert',
+    towerHunter: 'Turmjäger',
+    towerAllround: 'Meister aller Wege',
+    edgeWalker: 'Grenzgänger',
     craftsman: 'Handwerker',
     mastersmith: 'Meisterschmied',
     // Prestige-Titel (vergeben von js/systems/prestige.js)

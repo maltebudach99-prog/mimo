@@ -2484,3 +2484,26 @@ Commits auf GitHub geprüft, `main` unverändert. Bilder angesehen, Preise nachg
   vor dem Kauf Werte und Item-Stufe zeigen; im leeren Feld rechts Quillon als gezeichnete Figur.
 - **Prestige, Empfehlung:** gekaufte epische Teile dürfen nach einem Prestige erneut gekauft werden (kostet wieder Siegel), Legendäres bleibt einmalig.
 - **T7:** Bosse bleiben (Entscheidung Nutzer) → nur messen und vorschlagen, Boss-Werte nicht ändern. Spieltest der neuen Bosse vor dem Release.
+
+## T7 – Messung und Ergebnis (23.12.2026, Hauptagent)
+
+Rohdaten und Tabelle: `Ausgaben/messung/bot-0.6/t7-ergebnis.md` (Bot tb2, `runt2.ps1`, Ausgabe `out-t7/`). Bot weicht keinen Boden-Mechaniken aus (Lava, Kälte, Kolben) → schwächer als ein Mensch.
+
+| Klasse | C (nach Aeryx) | C + Vorräte | E (MIMO +10) | R (Teststand) |
+|---|---|---|---|---|
+| Magier | 9 | 9 | 59 | 100 (1× 59) |
+| Krieger | 9 (2/5 bis 39) | 39 | 100 | 100 |
+| Waldläufer | 9 (2/5 bis 46–52) | 47 | 100 | 100 |
+| Nekromant | 9 | 9 | 59 | 100 (1× 59) |
+| Bestienzähmer | 68 | 67 | 100 | 100 |
+| Geistfüchsin | 9 | 9 | 59 (1× 100) | 100 |
+
+- **Kurve 1–100:** bleibt (Anker ×250, H und D unverändert; balance-analyst). Normale Ebenen 13 s → 16–18 s, kein Sprung. Wenn Ebene 100 schwerer werden soll: nur D (growth 0,01227 → ≈ 0,0128), kein Muss.
+- **Siegel je Lauf:** voller Erstlauf ≈ 9.380 (mit Erstsieg-Siegeln), Wiederholung ≈ 3.370 (≈ 34 je Ebene, ≈ 31 min), Wiederholung bis Ebene 9 ≈ 67. 25.000 Siegel Ausrüstung ≈ 3–5 volle Läufe. Keine Änderung.
+- **Bosse (nur Vorschläge, nichts geändert):**
+  - Pyrkarun (Ebene 10): Profil C scheitert bei 4/6 Klassen fast immer genau dort – vermutlich Lava-Artefakt des Bots (Spieltest Nutzer: „genau richtig“). Vorschlag: Profil C als Mensch mit den drei Fernkämpfern spielen; erst bei echtem Scheitern Hilfen (z. B. Rast vor dem Boss).
+  - Isvaldra (Ebene 60): Fernkämpfer (Magier, Nekromant, Geistfüchsin) in Profil E/R nach 600 s nicht fertig, immer Phase 3 bei ≈ 23 % Boss-Leben, Spieler 85–98 % Leben. Vermutung: Eiswuchs-Blöcke zwischen Schütze und Thron fangen alle Schüsse. Erst prüfen (Spieltest/Diagnose), Vorschlag: Blöcke lassen Spielerschüsse durch oder zerfallen schneller.
+  - Boss-Kampfzeiten (Median aller geschafften Kämpfe, starke Profile dominieren): 7–14 s, Sonnen-Boss Ebene 80 ≈ 49 s. Sollzeit 60–90 s gilt für die Mindest-Figur, dort fehlen Daten (Wand Ebene 10).
+- **Vorräte:** heben Krieger/Waldläufer in C von 2/5 auf 5/5 über Ebene 10 → nach dem Spieltest prüfen; falls weiter so deutlich: Trank 15 % → 12 % oder 3 → 2 je Lauf (balance-analyst). Messung durch Lava-Artefakt verzerrt.
+- **Selten:** Ebene 64/65/84 einmal bei vollem Leben in die 600-s-Grenze (vor der Diagnose; danach nicht wieder) → beobachten.
+- **Gebaut in T7:** Turm-Herausforderungen (Ebene 10/50/100, 25 Bosse, 6 Klassen), geheimer Erfolg „Auf Messers Schneide“, Turm-Rangliste je Klasse/Stufe mit Start-Ebene (best.start, run.start, ohne Migration).

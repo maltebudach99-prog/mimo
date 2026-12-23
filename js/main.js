@@ -73,6 +73,9 @@
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
   let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
   const tower = new G.TowerSystem({ rules: G.towerData.rules, data: G.towerData, classes: G.classes, save: (reason) => saveManager.saveBoth(reason).ok });
+  // Turm-Herausforderungen (T7): Werte direkt aus dem Turm-Stand (Bestwerte im Gerätestand, Boss-Zähler im Platz)
+  const towerBestFloor = (min) => { let top = 0, n = 0; for (const c of Object.keys(tower.best)) { let m = 0; for (const t of Object.keys(tower.best[c])) m = Math.max(m, tower.best[c][t].floor); top = Math.max(top, m); if (m >= min) n++; } return min ? n : top; };
+  stats.extraMetrics = { towerFloor: () => towerBestFloor(0), towerBosses: () => tower.stats.bossesBeaten, towerClasses: () => towerBestFloor(10) };
   mastery.bind(events);
   player.mastery = mastery;
   talents.pageLock = (i) => mastery.pageUnlocked(i); // 3. Talentseite aus dem Marken-Laden
@@ -215,6 +218,7 @@
         summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
         talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
         if (towerPlace === 'floor' && !e.noReward && !e.summoned && !e.def.prop) tower.killSeals(e.def.category); // Turmsiegel (T5)
+        if (towerPlace === 'floor' && e.def.category === 'boss' && !e.summoned && player.hp > 0 && player.hp < player.maxHp * 0.05) quests.unlockSecret('towerEdge'); // geheimer Erfolg (T7), vor der Ebenen-Heilung
       },
       onBossEnrage(e) {
         waveHud.showBanner(G.t('banner.bossEnraged', { name: e.def.name }), G.t('banner.bossEnragedSub'), '#ff5a3a');
@@ -830,6 +834,7 @@
         pickups.spawnItem(item, player.x, player.y - 60, 0);
       }
       const r = tower.clearFloor(floor);
+      quests.checkChallenges(); // Turm-Herausforderungen (Bestwert steht spätestens beim Lauf-Ende fest, Boss-Zähler sofort)
       const gained = tower.seals - sealsBefore; // Ebene, Gegner, Erstsieg (Ebene 100 auch Bestleistung)
       if (gained > 0) combat.showText(player.x, player.y - player.radius - 42, zoneFirst ? G.t('tower.sealsFirst', { count: gained.toLocaleString('de-DE') }) : G.t('tower.sealsGain', { count: gained.toLocaleString('de-DE') }), 'crit');
       if (r === 'next') {
@@ -1069,6 +1074,7 @@
     quests,
     stats,
     leaderboard,
+    tower,
     progression,
     playStats,
     player,
@@ -1291,6 +1297,7 @@
     const info = { floor: run.floor, reason, classId: run.classId, oldBest: bestFloorOf(run.classId) };
     towerItems.clear(); // laufende Buffs enden mit dem Lauf
     tower.die();
+    quests.checkChallenges(); // Bestwert jetzt fest (Turm-Herausforderungen, T7)
     showTowerResult(info);
   }
 
