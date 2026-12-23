@@ -323,7 +323,7 @@
       // Blick nach oben, Waffe leicht zur Seite gedreht
       const aim = -Math.PI / 2;
       if (look) {
-        G.equipmentLook.draw(ctx, look, this.player.classDef, 0, 0, r, aim, aim, -1, { time: t, walk: 0, res: dpr * scale });
+        G.equipmentLook.draw(ctx, look, this.player.classDef, 0, 0, r, aim, aim, -1, { time: t, walk: 0, res: dpr * scale, preview: true }); // preview: eigener Zwischenspeicher (Magier)
       } else {
         G.classVisuals.draw(ctx, this.player.classDef, 0, 0, r, aim, aim, -1);
       }

@@ -218,7 +218,8 @@
       if (inv.version === this._lookVersion && this._lookClass === this.classId) return;
       this._lookVersion = inv.version;
       this._lookClass = this.classId;
-      this.look = G.equipmentLook.build(this.classId, (slot) => (inv.appearanceItem ? inv.appearanceItem(slot) : inv.equippedItem(slot)));
+      // Magier (0.7 F1): auch ohne Ausrüstung über equipmentLook, damit der Umhang beim Laufen schwingt
+      this.look = G.equipmentLook.build(this.classId, (slot) => (inv.appearanceItem ? inv.appearanceItem(slot) : inv.equippedItem(slot)), { bare: this.classId === 'mage' });
     }
 
     // Partikel der Ausrüstung (Glut, Frost, Runen, Sterne …) – nur im Update, nicht beim Zeichnen

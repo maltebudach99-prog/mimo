@@ -48,6 +48,7 @@
   <script src="../js/entities/bossVisuals.js"></script>
   <script src="../js/entities/itemVisuals.js"></script>
   <script src="../js/entities/equipmentLook.js"></script>
+  <script src="../js/entities/mageLook.js"></script>
   <script src="../js/systems/settings.js"></script>
   <script src="../js/systems/audio.js"></script>
   <script src="../js/systems/particles.js"></script>
@@ -184,11 +185,14 @@
     });
 
     // ---------- Sichtbare Ausrüstung ----------
-    await test('Ohne Ausrüstung bleibt das bisherige Aussehen (kein Look)', () => {
-      const inv = makeInv('mage');
-      const p = makePlayer('mage', inv);
+    await test('Ohne Ausrüstung bleibt das bisherige Aussehen (kein Look); Magier seit 0.7 F1: Figur ohne Teile', () => {
+      const inv = makeInv('warrior');
+      const p = makePlayer('warrior', inv);
       p.refreshLook();
-      assert(p.look === null && p.getWeaponElement() === null);
+      assert(p.look === null && p.getWeaponElement() === null, 'Krieger');
+      const m = makePlayer('mage', makeInv('mage'));
+      m.refreshLook();
+      assert(m.look && !m.look.any && m.look.fx.length === 0 && m.getWeaponElement() === null, 'Magier');
     });
 
     await test('Ausrüstung wird sichtbar und ändert sich sofort beim An-/Ablegen', () => {
@@ -210,7 +214,7 @@
       inv.unequip('weapon');
       inv.unequip('armor');
       p.refreshLook();
-      assert(p.look === null, 'Ablegen nicht sichtbar');
+      assert(p.look && !p.look.any && !p.look.pieces.weapon && !p.look.pieces.armor, 'Ablegen nicht sichtbar');
     });
 
     await test('Waffen-Element färbt Angriffe (Vulkan-Stab → Feuer, MIMO → Regenbogen)', () => {
@@ -293,6 +297,76 @@
       p.refreshLook();
       p.render(ctx, 1);
       assert(G.equipmentLook.stats.renders === before + 2, 'Wechsel nicht neu gezeichnet');
+    });
+
+    await test('Magier 0.7 F1: vorgebacken nur beim Wechsel, Teile und Mischungen unterscheidbar, Trefferfläche gleich', () => {
+      G.equipmentLook.clearCache();
+      const inv = makeInv('mage');
+      const p = makePlayer('mage', inv);
+      assert(p.radius === G.config.player.radius, 'Trefferfläche verändert');
+      p.refreshLook();
+      const ctx = document.createElement('canvas').getContext('2d');
+      const b0 = G.mageLook.stats.bakes;
+      for (let i = 0; i < 30; i++) {
+        p.lookTime += 0.016;
+        p.walkPhase += 0.3;
+        p.attackAnim = i % 2 ? 0.1 : 0;
+        p.render(ctx, 1);
+      }
+      assert(G.mageLook.stats.bakes === b0 + 1, `ohne Ausrüstung ${G.mageLook.stats.bakes - b0}× gebacken`);
+      const hat = item('circlet', 'mimo', 'mimo');
+      inv.add(hat);
+      inv.equip(hat.id);
+      p.refreshLook();
+      for (let i = 0; i < 10; i++) p.render(ctx, 1);
+      assert(G.mageLook.stats.bakes === b0 + 2, 'Wechsel nicht genau einmal gebacken');
+      // Deckkraft des Aufrufers (unsichtbar/tot) bleibt erhalten, auch mit MIMO-Leuchtrand und auf dunklem Boden
+      const ac = document.createElement('canvas');
+      ac.width = ac.height = 120;
+      const a2 = ac.getContext('2d', { willReadFrequently: true });
+      const rimLook = G.equipmentLook.build('mage', (s) => ({ helmet: item('circlet', 'mimo', 'mimo'), armor: item('robe', 'mimo', 'mimo'), weapon: item('staff', 'mimo', 'mimo') })[s] || null);
+      const alphaSum = (alpha) => {
+        a2.setTransform(1, 0, 0, 1, 0, 0);
+        a2.clearRect(0, 0, 120, 120);
+        a2.translate(60, 60);
+        a2.globalAlpha = alpha;
+        G.mageLook.drawTop(a2, rimLook, G.classes.mage, 16, 0.2, { time: 0.4, walk: 0, res: 1, darkFloor: true });
+        assert(Math.abs(a2.globalAlpha - alpha) < 1e-6, 'Deckkraft danach ' + a2.globalAlpha);
+        a2.globalAlpha = 1;
+        const px = a2.getImageData(0, 0, 120, 120).data;
+        let sum = 0;
+        for (let i = 3; i < px.length; i += 4) sum += px[i];
+        return sum;
+      };
+      const ratio = alphaSum(0.3) / alphaSum(1); // Ebenen überlagern sich, deshalb nicht genau 0,3
+      assert(ratio > 0.05 && ratio < 0.7, 'Deckkraft 0,3 nicht übernommen: ' + ratio.toFixed(2));
+      // Bilder vergleichen: jedes Teil und jede Seltenheit zeigt sich, gemischt ≠ einheitlich
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 140;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const shot = (pieces, detail) => {
+        c2.setTransform(1, 0, 0, 1, 0, 0);
+        c2.clearRect(0, 0, 140, 140);
+        const look = G.equipmentLook.build('mage', (s) => pieces[s] || null, { bare: true });
+        G.equipmentLook.draw(c2, look, G.classes.mage, 70, detail ? 40 : 70, 16, 0, 0, -1, { time: 0, walk: 0, res: 1, detail });
+        return c2.getImageData(0, 0, 140, 140).data.join();
+      };
+      const seen = new Map();
+      const add = (name, pieces, detail) => {
+        const s = shot(pieces, detail);
+        assert(!seen.has(s), `${name} sieht aus wie ${seen.get(s)}`);
+        seen.set(s, name);
+      };
+      for (const detail of [false, true]) {
+        const tag = detail ? ' (Titel)' : '';
+        add('ohne' + tag, {}, detail);
+        for (const rar of ['normal', 'epic', 'legendary', 'mimo']) add(rar + tag, { helmet: item('circlet', rar, 'none'), armor: item('robe', rar, 'none'), weapon: item('staff', rar, 'none') }, detail);
+        add('MIMO-Hut + normaler Umhang' + tag, { helmet: item('circlet', 'mimo', 'mimo'), armor: item('robe', 'normal', 'none'), weapon: item('staff', 'normal', 'none') }, detail);
+        for (const b of ['helm', 'hood']) add(b + tag, { helmet: item(b, 'epic', 'none') }, detail);
+        for (const b of ['plate', 'leather']) add(b + tag, { armor: item(b, 'epic', 'none') }, detail);
+        for (const b of ['wand', 'orb', 'tome']) add(b + tag, { weapon: item(b, 'epic', 'none') }, detail);
+        for (const w of ['forest', 'volcano']) add(w + tag, { armor: item('robe', 'normal', w) }, detail);
+      }
     });
 
     await test('Alle Klassen, Waffen und Seltenheiten lassen sich zeichnen', () => {

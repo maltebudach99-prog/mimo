@@ -1,8 +1,20 @@
-# Übergabe – Stand 23.12.2026 nachts (0.7 in Arbeit, E0 fertig, F1 Magier Entwurf Runde 2; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, E0 fertig, F1 Magier eingebaut; Desktop live 0.6, Browser live 0.5.1)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.7 F1 Magier eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
+- Nutzer: Entwurf 2 abgenommen, Einbau mit Wünschen (Legendär-Goldsaum ganz, MIMO-Rand um die ganze Titelfigur, keine Striche neben den
+  Händen, Umhang weniger dreieckig). Messweise entschieden: vorher/nachher im Wechsel, Unterschied zählt, Grenze 12 ms bleibt.
+- Neu `js/entities/mageLook.js` (Draufsicht + Titelfigur, vorgebacken in 3 LRU-Speichern), Farben `G.artStyle.mage`; `equipmentLook.draw`
+  → `drawMage`, `classVisuals.drawMage` → mageLook, Spieler-Magier immer `{ bare: true }`, Inventar `preview: true`; alte Magier-Zeichnung
+  und tote Zweige entfernt; MIMO beim Magier Türkis (`mimoTint`). Einzelheiten `docs/technik.md` Abschnitt 7, Plan F1.
+- Tests: 14 Seiten 478/478 (polish mit neuer Prüfung „Magier 0.7 F1“, zwei alte Prüfungen ans neue Verhalten angepasst). Patchnotes
+  (Neu, 2 Punkte) wortgleich. code-pruefer: Muss (Deckkraft) + Sollte (Allokationen, Vorschau-Speicher) behoben. art-director: vorlegen.
+- Leistung: echtes Spiel Median +0,07 ms, worlds +0,14 ms – innerhalb der Streuung (Werte im Plan).
+- **Offen beim Nutzer:** MIMO-Flügel, gestrichelter MIMO-Bodenring, Goldring Legendär-Helm beim Magier (art-director: abschwächen /
+  abschwächen / entfernen), MIMO-Hutband/Stabfassung gold oder türkis. Danach F2 bzw. die nächste Klasse laut Plan.
 
 ## 0.7 F1 Magier Runde 2 – 23.12.2026 nachts (Commit auf patch/0.7)
 - Nutzer: Plan und E0 angenommen; Magier „auf dem richtigen Weg“, zweite Entwurfsrunde, **noch nicht einbauen**. Entscheidung 9 (Pilz-Händler

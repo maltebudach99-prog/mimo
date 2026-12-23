@@ -6,6 +6,10 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ## 0.7 (in Arbeit) – Neuer Look
 
+### Neu
+- Der Magier hat ein neues Aussehen: Spitzhut mit weicher, nach hinten kippender Spitze, breiter Zacken-Umhang, der beim Laufen schwingt, und Kristallstab in der rechten Hand. Er sieht überall gleich aus: im Spiel, auf dem Titelbildschirm, in der Klassenwahl und im Inventar.
+- Jedes Teil zeigt seine eigene Seltenheit und Herkunftswelt: Episch mit violetten Kanten, Legendär mit hellem Goldsaum am ganzen Umhang, MIMO mit türkisem Leuchtrand, Runen im Umhang und schwebenden Kristallen (ein Kristall je MIMO-Teil). Hüte, Kapuzen, Helme, Stäbe, Kugeln und Bücher bleiben unterscheidbar.
+
 ## 0.6 (23.12.2026) – Der Turm der 100 Prüfungen
 
 ### Neu

@@ -231,3 +231,25 @@ Bild `Ausgaben/0.7-effekte/vorlage-10-bestienform-chatgpt.webp`, ersetzt das Fel
 - **Verwechslung mit dem Gegner Minotaurus** (braun, Hörner, massig; `0.7-gegner/vorlage-3-bestien`/`-9`): großer heller Fellkragen als Erkennungszeichen von oben, Klauen statt Axt,
   Blattgrün aus der Klassenfarbe an Gürtel/Kragen, sandfarbener Bodenschein. Nebeneinander klein und ohne Farbe testen.
 - Nur Optik: Trefferfläche bleibt Radius 16. Lichtsäule der Verwandlung in Draufsicht als runder Schein.
+
+## Vorlagen Bewegungen (Nutzer/ChatGPT, 23.12.2026) – nur Vorlage, KI-Bilder nie ins Spiel oder Repository
+Bilder: `Ausgaben/0.7-figuren/bewegungen/bewegung-<magier|krieger|waldlaeufer|nekromant|bestienzaehmer|geistfuechsin>-chatgpt.webp`, je 6 Haltungen
+(Stand, Laufen 1, Laufen 2, Ausholen, Angriff, Getroffen).
+**Nur Haltung und Schwung übernehmen, NICHT Blickwinkel oder Aussehen:** Die Figuren sind schräg von der Seite gezeichnet (Beine, Gesicht, Körper sichtbar).
+Im Spiel gilt die strenge Draufsicht aus den Hauptvorlagen und beim Magier der abgenommene Entwurf 2.
+
+- **Alle:** Stoff, Haare und Schweife ziehen beim Laufen nach hinten und schwingen abwechselnd zu beiden Seiten. Per Code aus Teilen bewegt, keine Einzelbilder.
+  Trefferfläche bleibt Radius 16, Stoff und Waffe zählen nicht dazu. Größenregel ≤ 2,3 × Radius gilt auch in Bewegung (Peitschenhieb und Schwertbogen
+  sind Effekte, keine Figurenteile).
+- **Angriff darf nicht träger werden:** Der Schaden kommt genau zum gleichen Zeitpunkt wie heute. Ausholen ist nur ein kurzer Rückschwung nach dem letzten Angriff bzw.
+  ein sehr kurzer Ansatz ohne Verzögerung. Bei hohem Angriffstempo wird die Bewegung kürzer oder fällt weg, damit nichts zappelt.
+- **Getroffen:** kurzes weißes Aufhellen und kleiner Ruck nur in der Zeichnung, die Position ändert sich nicht. Bei vielen Treffern hintereinander begrenzen (kein Flackern).
+  Splitter weglassen oder weiß, sie wirken sonst wie eigene Effekte.
+- **Magier:** Stab zurück, dann gerade nach vorn, Aufleuchten am Kristall.
+- **Krieger:** Schwert von hinten im weiten Bogen, hell stahlblauer Hieb. Im Bild bleibt das Schwert beim Angriff fast stehen → es muss den Bogen mitlaufen. Kamm rot wie in der
+  Hauptvorlage (Bild: grau).
+- **Waldläufer:** Bogen quer vor der Figur, Sehne spannt sich, Pfeil genau in Zielrichtung. Beste Vorlage der Reihe.
+- **Nekromant:** Sichelschwung, Schattenklinge nach vorn. Figur ist im Bild von vorn gezeichnet → von oben und in Zielrichtung drehen.
+- **Bestienzähmer:** Peitsche holt in einer S-Kurve aus und schnellt gestreckt nach vorn, sehr gut. Spitze nicht violett, sondern hell knochenfarben.
+- **Geistfüchsin:** Schweife legen sich beim Laufen enger zusammen. Im Bild sind meist nur 4 Schweife zu sehen → Anzahl folgt immer dem Spielwert (1–9) und
+  bleibt zählbar. art-direction.md 12.1 bleibt verbindlich.

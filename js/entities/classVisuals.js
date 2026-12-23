@@ -15,43 +15,9 @@
     return 1 - (1 - t) * (1 - t);
   }
 
-  // ---------- Magier: Robe, Spitzhut, Stab mit leuchtender Kugel ----------
+  // ---------- Magier: seit 0.7 F1 eine Figur für alle Ansichten (js/entities/mageLook.js, ohne Ausrüstung) ----------
   function drawMage(ctx, def, r, progress) {
-    const c = def.colors;
-    const casting = progress >= 0;
-
-    // Stab in der rechten Hand, beim Zaubern nach vorne gestoßen
-    const thrust = casting ? 6 * (1 - easeOut(progress)) : 0;
-    const handY = r * 0.75;
-    const tipX = r + 12 + thrust;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#5a3a1e';
-    ctx.beginPath();
-    ctx.moveTo(-6 + thrust, handY);
-    ctx.lineTo(tipX, handY);
-    ctx.stroke();
-
-    // Körper (Robe)
-    circle(ctx, 0, 0, r, c.body, c.outline, 3);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = c.trim;
-    ctx.beginPath();
-    ctx.arc(0, 0, r - 4, -0.9, 0.9);
-    ctx.stroke();
-
-    // Hut: Krempe, Kegel, nach hinten fallende Spitze
-    circle(ctx, 0, 0, r * 0.72, c.outline, null);
-    circle(ctx, -1, 0, r * 0.48, c.body, c.trim, 1.5);
-    circle(ctx, -r * 0.28, 0, 2.5, c.accent, null);
-
-    // Kugel am Stab; leuchtet beim Zaubern auf
-    const glow = casting ? 1 - progress : 0;
-    circle(ctx, tipX, handY, 9 + 10 * glow, `rgba(127, 245, 228, ${0.18 + 0.4 * glow})`, null);
-    circle(ctx, tipX, handY, 4 + 2 * glow, c.accent, '#ffffff', 1);
-    if (casting && progress < 0.5) {
-      circle(ctx, tipX, handY, 6 + 30 * progress, null, `rgba(255, 255, 255, ${1 - progress * 2})`, 2);
-    }
+    G.mageLook.drawTop(ctx, null, def, r, progress, null);
   }
 
   // ---------- Krieger: Rüstung, Helm mit Federbusch, Schild, Schwert ----------

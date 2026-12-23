@@ -6,6 +6,7 @@
 // Offscreen-Canvas gezeichnet und zwischengespeichert – neu gezeichnet wird nur beim Wechsel der
 // Ausrüstung. Live gezeichnet werden nur Waffe (Angriffsanimation), Füße (Laufen) und Leuchteffekte.
 // Ohne angelegte Ausrüstung bleibt das bisherige Klassenaussehen (js/entities/classVisuals.js) unverändert.
+// Magier seit 0.7 F1: Figur in js/entities/mageLook.js (Draufsicht und Titelfigur, auch ohne Ausrüstung), hier nur Auren/Schimmer.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -27,6 +28,10 @@
   }
   function rainbowSoft(time, offset) {
     return HUE_SOFT[(Math.floor(time * 12 + (offset || 0)) % 36 + 36) % 36];
+  }
+  // MIMO in Klassenfarbe statt Regenbogen (seit 0.7 F1 der Magier: Türkis, art-direction.md 11.4); sonst null
+  function mimoTint(classId) {
+    return classId === 'mage' ? G.artStyle.mage.colors.glow : null;
   }
 
   function ha(hex, a) {
@@ -386,7 +391,7 @@
   function drawLimbs(ctx, look, def, r) {
     const armor = look.pieces.armor;
     const fill = materialFor(armor, def);
-    const robe = armor ? armor.baseId === 'robe' : def.id === 'mage' || def.id === 'necromancer';
+    const robe = armor ? armor.baseId === 'robe' : def.id === 'necromancer';
     const end = r * (robe ? 1.32 : 1.02);
     const wide = r * (robe ? 0.98 : 0.8);
     ctx.beginPath();
@@ -589,8 +594,7 @@
     ctx.lineWidth = 2;
     ctx.strokeStyle = c.trim;
     ctx.beginPath();
-    if (def.id === 'mage') ctx.arc(0, 0, r - 4, -0.9, 0.9);
-    else if (def.id === 'necromancer') ctx.arc(0, 0, r - 4, -1.1, 1.1);
+    if (def.id === 'necromancer') ctx.arc(0, 0, r - 4, -1.1, 1.1);
     else if (def.id === 'beastmaster') {
       ctx.moveTo(-r * 0.6, -r * 0.7);
       ctx.lineTo(r * 0.6, r * 0.7);
@@ -605,40 +609,7 @@
 
   function drawDefaultHead(ctx, def, r) {
     const c = def.colors;
-    if (def.id === 'mage') {
-      if (detail) { // Gesicht unter der Krempe, Hutspitze nach hinten
-        circle(ctx, r * 0.48, 0, r * 0.4, SKIN, null);
-        eyes(ctx, r * 0.72, r * 0.15, 1.1, INK);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 0.6, r * 0.95, 0, 0, TAU);
-        contour(ctx, 2.4);
-        ctx.fillStyle = tone(ctx, c.outline, 0, 0, r * 0.95);
-        ctx.fill();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = c.trim;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(r * 0.12, -r * 0.56);
-        ctx.quadraticCurveTo(-r * 0.7, -r * 0.5, -r * 1.35, r * 0.32);
-        ctx.quadraticCurveTo(-r * 0.75, r * 0.3, r * 0.12, r * 0.56);
-        ctx.quadraticCurveTo(r * 0.32, 0, r * 0.12, -r * 0.56);
-        ctx.closePath();
-        contour(ctx, 2.4);
-        ctx.fillStyle = tone(ctx, c.body, -r * 0.35, 0, r * 0.8);
-        ctx.fill();
-        ctx.lineWidth = r * 0.13; // Hutband mit Stein
-        ctx.strokeStyle = c.trim;
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.08, -r * 0.52);
-        ctx.quadraticCurveTo(r * 0.14, 0, -r * 0.08, r * 0.52);
-        edge(ctx);
-        circle(ctx, r * 0.04, 0, 2.2, c.accent, '#ffffff', 0.6);
-        return;
-      }
-      circle(ctx, 0, 0, r * 0.72, c.outline, null);
-      circle(ctx, -1, 0, r * 0.48, c.body, c.trim, 1.5);
-      circle(ctx, -r * 0.28, 0, 2.5, c.accent, null);
-    } else if (def.id === 'warrior') {
+    if (def.id === 'warrior') {
       circle(ctx, 0, 0, r * 0.55, c.trim, c.outline, 2);
       ctx.lineWidth = 4;
       ctx.lineCap = 'round';
@@ -1127,108 +1098,50 @@
     ctx.restore();
   }
 
-  function drawMageWeapon(ctx, p, def, r, progress, time, front) {
-    const c = def.colors;
+  // Magier: Kristallkugel und Zauberbuch in der Draufsicht (seit 0.7 F1; Stab, Zauberstab und Titelfigur zeichnet
+  // js/entities/mageLook.js). MIMO in Klassenfarbe Türkis statt Regenbogen (art-direction.md 11.4).
+  function drawMageHeld(ctx, p, def, r, progress, time) {
     const casting = progress >= 0;
     const glow = casting ? 1 - progress : 0;
-    const base = p ? p.baseId : 'staff';
-    const col = p ? weaponColors(p, def) : null;
+    const col = weaponColors(p, def);
+    const mimoGlow = G.artStyle.mage.colors.glow;
     const handY = r * 0.75;
     const thrust = casting ? 6 * (1 - easeOut(progress)) : 0;
-    const orbColor = p ? (p.rank === 3 ? rainbow(time, 0) : col.gem) : c.accent;
-    const up = p ? p.upgrade / 10 : 0;
-
-    if (base === 'tome') {
-      if (!front) return;
+    const orbColor = p.rank === 3 ? mimoGlow : col.gem;
+    const up = p.upgrade / 10;
+    if (p.baseId === 'tome') {
       // Zauberbuch vor der Brust; beim Zaubern öffnen sich die Seiten
       const open = casting ? 0.6 + 0.4 * (1 - progress) : 0.35;
       ctx.save();
       ctx.translate(r * 0.85 + thrust * 0.5, handY * 0.55);
-      ctx.fillStyle = p.rank === 3 ? '#1a0a33' : p.world === 'none' ? '#6a2a1e' : p.cloth || p.leather;
-      if (detail) {
-        ctx.beginPath();
-        ctx.rect(-5, -8 - open * 4, 10, 16 + open * 8);
-        contour(ctx, 3);
-      }
+      ctx.fillStyle = p.rank === 3 ? G.artStyle.mage.colors.mimoDeep : p.world === 'none' ? '#6a2a1e' : p.cloth || p.leather;
       ctx.fillRect(-5, -8 - open * 4, 10, 16 + open * 8);
       ctx.fillStyle = '#f2ead8';
       ctx.fillRect(-3.5, -7 - open * 3, 7, 14 + open * 6);
-      ctx.strokeStyle = p.rank === 3 ? rainbow(time, 0) : col.trim;
+      ctx.strokeStyle = p.rank === 3 ? mimoGlow : col.trim;
       ctx.lineWidth = 1.2;
       ctx.strokeRect(-5, -8 - open * 4, 10, 16 + open * 8);
       ctx.beginPath();
       ctx.moveTo(0, -7 - open * 3);
       ctx.lineTo(0, 7 + open * 3);
       ctx.stroke();
-      if (detail) { // Schriftzeilen
-        ctx.lineWidth = 0.5;
-        ctx.strokeStyle = 'rgba(60, 35, 30, 0.7)';
-        ctx.beginPath();
-        for (const x of [-2.4, -1.3, 1.3, 2.4]) for (const s of [-1, 1]) { ctx.moveTo(x, s * 1.5); ctx.lineTo(x, s * 6); }
-        ctx.stroke();
-      }
-      circle(ctx, 0, 0, 5 + 8 * glow + 3 * up, ha(p.rank === 3 ? '#ff7ad9' : orbColor.charAt(0) === '#' ? orbColor : '#ff7ad9', 0.2 + 0.4 * glow), null);
+      circle(ctx, 0, 0, 5 + 8 * glow + 3 * up, ha(isHex(orbColor) ? orbColor : mimoGlow, 0.2 + 0.4 * glow), null);
       ctx.restore();
       return;
     }
-    if (base === 'orb') {
-      if (!front) return;
-      const bob = Math.sin(time * 3) * 2;
-      const ox = r + 8 + thrust;
-      const oy = handY * 0.7 + bob;
-      circle(ctx, ox, oy, 9 + 8 * glow + 4 * up, p.rank === 3 ? rainbowSoft(time, 0) : ha(orbColor, 0.22 + 0.35 * glow), null);
-      circle(ctx, ox, oy, 5.5 + p.tier * 0.3, p.rank === 3 ? '#1a0a33' : orbColor, '#ffffff', 1);
-      if (p.rank === 3) cosmicOrbiters(ctx, ox, oy, 9, time);
-      return;
-    }
-    // Stab / Zauberstab / Standard
-    const len = base === 'wand' ? 4 : 12 + (p ? p.tier * 1.5 : 0);
-    const tipX = r + len + thrust;
-    if (!front) {
-      ctx.lineCap = 'round';
-      ctx.lineWidth = base === 'wand' ? 3 : 4;
-      ctx.strokeStyle = col ? col.wood : '#5a3a1e';
-      ctx.beginPath();
-      ctx.moveTo(-6 + thrust, handY);
-      ctx.lineTo(tipX, handY);
-      edge(ctx);
-      if (p && p.rank >= 2) {
-        // Goldene bzw. bunte Ringe am Schaft
-        ctx.strokeStyle = p.rank === 3 ? rainbow(time, 6) : '#ffd23f';
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'butt';
-        for (const u of [0.35, 0.7]) {
-          const x = -6 + thrust + (tipX + 6 - thrust) * u;
-          ctx.beginPath();
-          ctx.moveTo(x, handY);
-          ctx.lineTo(x + 1.5, handY);
-          ctx.stroke();
-        }
-      }
-      return;
-    }
-    const tipR = base === 'wand' ? 3 : 4 + (p ? p.tier * 0.35 : 0);
-    if (detail) { // Fassung: zwei Krallen halten den Stein
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = col && col.trim ? col.trim : '#c9a227';
-      ctx.beginPath();
-      for (const s of [-1, 1]) {
-        ctx.moveTo(tipX - tipR - 3, handY);
-        ctx.quadraticCurveTo(tipX - tipR, handY + s * (tipR + 3.5), tipX + tipR * 0.7, handY + s * (tipR + 1.2));
-      }
-      edge(ctx);
-    }
-    circle(ctx, tipX, handY, 9 + 10 * glow + 5 * up, p && p.rank === 3 ? rainbowSoft(time, 0) : p ? ha(orbColor, 0.18 + 0.4 * glow) : `rgba(127, 245, 228, ${0.18 + 0.4 * glow})`, null);
-    circle(ctx, tipX, handY, tipR + 2 * glow, orbColor, '#ffffff', 1);
-    if (p && p.rank === 3) cosmicOrbiters(ctx, tipX, handY, 10, time);
-    if (casting && progress < 0.5) circle(ctx, tipX, handY, 6 + 30 * progress, null, `rgba(255, 255, 255, ${1 - progress * 2})`, 2);
+    // Kristallkugel schwebt vor der rechten Hand
+    const bob = Math.sin(time * 3) * 2;
+    const ox = r + 8 + thrust;
+    const oy = handY * 0.7 + bob;
+    circle(ctx, ox, oy, 9 + 8 * glow + 4 * up, ha(orbColor, 0.22 + 0.35 * glow), null);
+    circle(ctx, ox, oy, 5.5 + p.tier * 0.3, p.rank === 3 ? G.artStyle.mage.colors.mimoDeep : orbColor, '#ffffff', 1);
+    if (p.rank === 3) cosmicOrbiters(ctx, ox, oy, 9, time, mimoGlow);
   }
 
-  function cosmicOrbiters(ctx, x, y, radius, time) {
+  function cosmicOrbiters(ctx, x, y, radius, time, color) {
     for (let k = 0; k < 3; k++) {
       const a = time * 2.5 + (TAU * k) / 3;
-      circle(ctx, x + Math.cos(a) * radius, y + Math.sin(a) * radius * 0.6, 1.4, rainbow(time, k * 12));
+      circle(ctx, x + Math.cos(a) * radius, y + Math.sin(a) * radius * 0.6, 1.4, color || rainbow(time, k * 12));
     }
   }
 
@@ -1678,7 +1591,7 @@
     const p = look ? look.pieces.boots : null;
     const step = Math.sin(walk) * 4;
     const fill = !p ? def.colors.outline : p.rank === 3 ? cosmic(def).cloth : p.baseId === 'sandals' ? '#5f6f82' : p.tier >= 2 ? (p.world === 'none' ? '#8a96a3' : p.metal) : p.leather;
-    const stroke = !p ? null : p.rank === 3 ? '#ff7ad9' : p.trim || null;
+    const stroke = !p ? null : p.rank === 3 ? mimoTint(def.id) || '#ff7ad9' : p.trim || null;
     for (const side of [-1, 1]) {
       ctx.beginPath();
       if (detail) ctx.ellipse(r * 1.3, side * r * 0.42, 5.8 + (p ? p.tier * 0.2 : 0), 4.8, 0, 0, TAU);
@@ -1708,6 +1621,7 @@
   }
 
   function drawWings(ctx, look, r, time) {
+    const mc = mimoTint(look.classId);
     const flap = Math.sin(time * 3) * 0.18;
     for (const side of [-1, 1]) {
       ctx.save();
@@ -1718,10 +1632,10 @@
       ctx.quadraticCurveTo(-r * 1.4, side * r * 1.3, -r * 1.7, side * r * 0.9);
       ctx.quadraticCurveTo(-r * 1.1, side * r * 0.8, -r * 0.6, side * r * 0.3);
       ctx.closePath();
-      ctx.fillStyle = rainbowSoft(time, side * 9);
+      ctx.fillStyle = mc ? ha(mc, 0.3) : rainbowSoft(time, side * 9);
       ctx.fill();
       ctx.lineWidth = 1.2;
-      ctx.strokeStyle = rainbow(time, side * 9 + 4);
+      ctx.strokeStyle = mc || rainbow(time, side * 9 + 4);
       ctx.stroke();
       ctx.restore();
     }
@@ -1730,6 +1644,7 @@
   // Unter der Figur, nicht gedreht: Set-Aura, MIMO-Aura, Verbesserungs-Leuchten
   // Detailstufe: alles flach am Boden und zurückhaltend, damit es die Figur nicht verdeckt
   function drawGroundAuras(ctx, look, x, y, r, time) {
+    const mc = mimoTint(look.classId);
     ctx.save();
     ctx.translate(x, y + r * 1.42);
     ctx.scale(1, 0.26);
@@ -1738,7 +1653,7 @@
       const color = wp && isHex(wp.glow) ? wp.glow : '#fff3c4';
       circle(ctx, 0, 0, r * 1.75, ha(color, 0.06 + 0.16 * look.upgradeGlow));
     }
-    if (look.setCount >= 4) circle(ctx, 0, 0, r * 1.95, null, ha(G.effectData.worldLooks[look.set].glow, 0.35 + 0.1 * Math.sin(time * 3)), 1.2);
+    if (look.setCount >= 4) circle(ctx, 0, 0, r * 1.95, null, ha(look.set === 'mimo' && mc ? mc : G.effectData.worldLooks[look.set].glow, 0.35 + 0.1 * Math.sin(time * 3)), 1.2);
     if (look.mimo > 0) {
       ctx.globalAlpha = 0.6;
       ctx.lineWidth = 1.4;
@@ -1746,7 +1661,7 @@
         const a = time * 0.4 + (TAU * k) / 12;
         ctx.beginPath();
         ctx.arc(0, 0, r * 2.15, a, a + TAU / 12 - 0.12);
-        ctx.strokeStyle = HUE_SOFT[(k * 3 + Math.floor(time * 4)) % 36];
+        ctx.strokeStyle = mc ? ha(mc, 0.45) : HUE_SOFT[(k * 3 + Math.floor(time * 4)) % 36];
         ctx.stroke();
       }
     }
@@ -1754,6 +1669,7 @@
   }
 
   function drawAuras(ctx, look, x, y, r, time) {
+    const mc = mimoTint(look.classId);
     if (detail) {
       drawGroundAuras(ctx, look, x, y, r, time);
       return;
@@ -1765,7 +1681,7 @@
       circle(ctx, x, y, r + 4 + 6 * k, ha(color.charAt(0) === '#' ? color : '#fff3c4', 0.08 + 0.22 * k * (0.75 + 0.25 * Math.sin(time * 4))));
     }
     if (look.setCount >= 4) {
-      const color = G.effectData.worldLooks[look.set].glow;
+      const color = look.set === 'mimo' && mc ? mc : G.effectData.worldLooks[look.set].glow;
       const pulse = 0.5 + 0.5 * Math.sin(time * 3);
       circle(ctx, x, y + 2, r + 12 + pulse * 3, ha(color, 0.1), ha(color, 0.45 + 0.25 * pulse), 2);
     }
@@ -1777,7 +1693,7 @@
         const a = time * 1.2 + (TAU * k) / seg;
         ctx.beginPath();
         ctx.arc(x, y, rr, a, a + TAU / seg - 0.12);
-        ctx.strokeStyle = HUE_SOFT[(k * 3 + Math.floor(time * 12)) % 36];
+        ctx.strokeStyle = mc ? ha(mc, 0.45) : HUE_SOFT[(k * 3 + Math.floor(time * 12)) % 36];
         ctx.stroke();
       }
     }
@@ -1785,6 +1701,7 @@
 
   // Schimmer/Leuchten über der Figur (gedreht)
   function drawShimmer(ctx, look, def, r, time) {
+    const mc = mimoTint(def.id);
     const P = look.pieces;
     const armor = P.armor;
     if (armor && !(detail && armor.rank !== 2)) { // Detailstufe: keine Ringe um die Figur, nur Runenglanz
@@ -1795,7 +1712,7 @@
           const a = -0.9 + k * 0.6;
           circle(ctx, Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72, 2.5, ha('#ffd23f', 0.25 + 0.4 * pulse));
         }
-      } else if (armor.rank === 3) circle(ctx, 0, 0, r + 1, null, rainbow(time, 0), 1.5);
+      } else if (armor.rank === 3) circle(ctx, 0, 0, r + 1, null, mc || rainbow(time, 0), 1.5);
       // Weltthemen: Eis glitzert, Kristall funkelt
       if (armor.world === 'ice' || armor.world === 'crystal') {
         const a = time * 2.3;
@@ -1809,20 +1726,21 @@
       }
     }
     const h = P.helmet;
-    if (h && h.rank >= 2 && !detail) circle(ctx, 0, 0, r * 0.62, null, h.rank === 3 ? rainbowSoft(time, 6) : ha('#ffd23f', 0.3 + 0.2 * Math.sin(time * 4)), 1.5);
+    if (h && h.rank >= 2 && !detail) circle(ctx, 0, 0, r * 0.62, null, h.rank === 3 ? (mc ? ha(mc, 0.5) : rainbowSoft(time, 6)) : ha('#ffd23f', 0.3 + 0.2 * Math.sin(time * 4)), 1.5);
     // Amulett: kleines Leuchten
     const am = P.amulet;
     if (am) {
-      const color = am.rank === 3 ? '#ff7ad9' : am.rank === 2 ? '#ffb020' : am.rank === 1 ? '#b072ff' : '#7fe3ff';
-      circle(ctx, r * 0.74, 0, 4 + am.rank * 1.5 + Math.sin(time * 5), am.rank === 3 ? rainbowSoft(time, 0) : ha(color, 0.25 + 0.1 * am.rank));
+      const color = am.rank === 3 ? mc || '#ff7ad9' : am.rank === 2 ? '#ffb020' : am.rank === 1 ? '#b072ff' : '#7fe3ff';
+      circle(ctx, r * 0.74, 0, 4 + am.rank * 1.5 + Math.sin(time * 5), am.rank === 3 && !mc ? rainbowSoft(time, 0) : ha(color, 0.25 + 0.1 * am.rank));
     }
     // Ringe: farbige Aura an den Händen
-    const handX = r * (detail ? HAND_X + 0.06 : 0.55);
-    const hands = detail ? [r * handY(look, 1), r * handY(look, -1)] : [r * 0.75, -r * 0.75];
+    const mageHands = def.id === 'mage'; // Magier 0.7: Hände bei (0,73 r; ±0,63 r)
+    const handX = r * (detail ? HAND_X + 0.06 : mageHands ? 0.73 : 0.55);
+    const hands = detail ? [r * handY(look, 1), r * handY(look, -1)] : mageHands ? [r * 0.64, -r * 0.62] : [r * 0.75, -r * 0.75];
     for (let k = 0; k < 2; k++) {
       const ring = P[k === 0 ? 'ring1' : 'ring2'];
       if (!ring) continue;
-      const color = ring.rank === 3 ? null : ring.rank === 2 ? '#ffb020' : ring.rank === 1 ? '#b072ff' : ring.world === 'none' ? '#c9d1d9' : ring.glow;
+      const color = ring.rank === 3 ? mc : ring.rank === 2 ? '#ffb020' : ring.rank === 1 ? '#b072ff' : ring.world === 'none' ? '#c9d1d9' : ring.glow;
       circle(ctx, handX, hands[k], (2.5 + ring.rank + 0.8 * Math.sin(time * 4 + k)) * (detail ? 0.75 : 1), color ? ha(color, 0.35 + 0.1 * ring.rank) : rainbowSoft(time, k * 18));
       circle(ctx, handX, hands[k], 1.4, color || rainbow(time, k * 18));
     }
@@ -1833,10 +1751,6 @@
   // Haltung der Waffe in der Detailstufe: [Griffpunkt x, y, Zielpunkt x, y, Drehung, Größe].
   // Neue Grundgegenstände ohne Eintrag nutzen die Haltung der Klassenwaffe.
   const POSES = {
-    staff: (r) => [4, r * 0.75, r * HAND_X, r * HAND_Y, Math.PI, 1.4],
-    wand: (r) => [-2, r * 0.75, r * HAND_X, r * HAND_Y, Math.PI - 0.25, 1.35],
-    orb: (r) => [r + 8, r * 0.525, r * 0.05, r * 1.5, 0, 1.4],
-    tome: (r) => [r * 0.85, r * 0.41, r * 0.42, r * 1.25, 0.12, 1.45],
     shadowBlade: (r) => [r * 0.55 - 5, r * 0.78, r * HAND_X, r * HAND_Y, Math.PI - 0.3, 1.3],
     boneStaff: (r) => [4, r * 0.75, r * HAND_X, r * HAND_Y, Math.PI, 1.4],
     skull: (r) => [r + 6, r * 0.546, r * 0.12, r * 1.75, 0, 1.15],
@@ -1852,7 +1766,7 @@
     horn: (r) => [r * 0.5 + 4, -r * 0.85 - 2, r * HAND_X, -r * HAND_Y, Math.PI + 1, 1.15],
   };
   // Geistfüchsin fehlt hier bewusst: sie zeichnet ihre Waffen selbst (drawFox/drawFoxWeapon), ohne Körper-Cache und POSES
-  const CLASS_WEAPON = { mage: 'staff', warrior: 'sword', ranger: 'bow', necromancer: 'shadowBlade', beastmaster: 'whip' };
+  const CLASS_WEAPON = { warrior: 'sword', ranger: 'bow', necromancer: 'shadowBlade', beastmaster: 'whip' };
 
   function pose(ctx, def, base, r) {
     const [fx, fy, tx, ty, angle, size] = (POSES[base] || POSES[CLASS_WEAPON[def.id]])(r);
@@ -1870,10 +1784,7 @@
     ctx.drawImage(entry.canvas, -entry.half, -entry.half, entry.half * 2, entry.half * 2);
     ctx.save();
     pose(ctx, def, base === 'horn' ? 'whip' : base, r);
-    if (def.id === 'mage') {
-      drawMageWeapon(ctx, wp, def, r, -1, time, false);
-      drawMageWeapon(ctx, wp, def, r, -1, time, true);
-    } else if (def.id === 'necromancer') {
+    if (def.id === 'necromancer') {
       drawNecroWeapon(ctx, wp, def, r, -1, time, false);
       drawNecroWeapon(ctx, wp, def, r, -1, time, true);
     } else if (def.id === 'beastmaster') drawBeastWeapon(ctx, wp, def, r, -1, 0, time, false, null);
@@ -1907,8 +1818,73 @@
     try { fn(pen); } finally { detail = before; }
   }
 
-  // opts: { walk (Laufphase), time, res (Auflösung für den Cache), detail (große Ansicht) }
+  // Magier (seit 0.7 F1): Figur aus js/entities/mageLook.js (vorgebacken). Hier bleiben die Teile, die alle Klassen
+  // teilen: Auren, MIMO-Flügel, Füße, Kristallkugel/Zauberbuch und Schimmer (MIMO dabei in Klassenfarbe Türkis).
+  const mageHeld = { wp: null, def: null, r: 16, progress: -1, time: 0 };
+  function drawHeldNow(ctx) {
+    drawMageHeld(ctx, mageHeld.wp, mageHeld.def, mageHeld.r, mageHeld.progress, mageHeld.time);
+  }
+  const mageOpts = { time: 0, walk: 0, res: 1, darkFloor: false, preview: false, front: null };
+  // Heller Außenschein nur auf dunklen Böden (Welten mit Abdunklung, art-direction.md 15)
+  function darkFloor() {
+    const w = G.game && G.game.worlds ? G.game.worlds.current() : null;
+    return !!(w && G.artStyle.feel.darkness[w.id]);
+  }
+  function drawMage(ctx, look, def, x, y, r, aimAngle, progress, opts) {
+    const time = opts.time || 0;
+    if (opts.detail) {
+      detail = true;
+      try {
+        drawAuras(ctx, look, x, y, r, time);
+        if (look.pieces.armor && look.pieces.armor.rank === 3) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(aimAngle);
+          ctx.globalAlpha *= 0.6;
+          drawWings(ctx, look, r, time);
+          ctx.restore();
+        }
+        G.mageLook.drawFront(ctx, look, def, x, y, r, time, opts.res || 1);
+      } finally {
+        detail = false;
+      }
+      return;
+    }
+    drawAuras(ctx, look, x, y, r, time);
+    const sh = G.artStyle.shadow;
+    ctx.fillStyle = sh.color;
+    ctx.beginPath();
+    ctx.ellipse(x, y + sh.offset * r, sh.w * r, sh.h * r, 0, 0, TAU);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(aimAngle);
+    const P = look.pieces;
+    if (P.armor && P.armor.rank === 3) drawWings(ctx, look, r, time);
+    drawFeet(ctx, look, def, r, opts.walk || 0);
+    const wp = P.weapon;
+    const held = wp && (wp.baseId === 'orb' || wp.baseId === 'tome');
+    if (held) {
+      mageHeld.wp = wp;
+      mageHeld.def = def;
+      mageHeld.r = r;
+      mageHeld.progress = progress;
+      mageHeld.time = time;
+    }
+    mageOpts.time = time;
+    mageOpts.walk = opts.walk || 0;
+    mageOpts.res = opts.res || 1;
+    mageOpts.darkFloor = darkFloor();
+    mageOpts.preview = !!opts.preview; // Inventarvorschau: eigener Zwischenspeicher, verdrängt die Spielfigur nicht
+    mageOpts.front = held ? drawHeldNow : null;
+    G.mageLook.drawTop(ctx, look, def, r, progress, mageOpts);
+    drawShimmer(ctx, look, def, r, time);
+    ctx.restore();
+  }
+
+  // opts: { walk (Laufphase), time, res (Auflösung für den Cache), detail (große Ansicht), preview (Inventarvorschau) }
   function draw(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
+    if (def.id === 'mage') return drawMage(ctx, look, def, x, y, r, aimAngle, progress, opts);
     if (def.id === 'foxspirit') { // lebende Figur ohne Körper-Cache (opts.figure = player.foxLook)
       if (!opts.detail) return drawFox(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts);
       detail = true;
@@ -1953,8 +1929,7 @@
     // Waffe hinter dem Körper
     const wp = P.weapon;
     const elCol = look.element ? elementColor(look.element, time) : null;
-    if (def.id === 'mage') drawMageWeapon(ctx, wp, def, r, progress, time, false);
-    else if (def.id === 'necromancer') drawNecroWeapon(ctx, wp, def, r, progress, time, false);
+    if (def.id === 'necromancer') drawNecroWeapon(ctx, wp, def, r, progress, time, false);
     else if (def.id === 'beastmaster') drawBeastWeapon(ctx, wp, def, r, progress, swing, time, false, elCol);
     else if (def.id === 'warrior') {
       const a = swordAngleFor(def, progress, swing, ctx, elCol && elCol.charAt(0) === '#' ? elCol : null);
@@ -1969,8 +1944,7 @@
     ctx.drawImage(entry.canvas, -entry.half, -entry.half, entry.half * 2, entry.half * 2);
 
     // Waffe vor dem Körper
-    if (def.id === 'mage') drawMageWeapon(ctx, wp, def, r, progress, time, true);
-    else if (def.id === 'necromancer') drawNecroWeapon(ctx, wp, def, r, progress, time, true);
+    if (def.id === 'necromancer') drawNecroWeapon(ctx, wp, def, r, progress, time, true);
     else if (def.id === 'beastmaster') drawBeastWeapon(ctx, wp, def, r, progress, swing, time, true, elCol);
     else if (def.id === 'warrior') {
       if (!wp || wp.baseId !== 'greatsword') drawShield(ctx, wp, def, wp ? weaponColors(wp, def) : null, r, time);
@@ -1989,5 +1963,5 @@
     ctx.restore();
   }
 
-  G.equipmentLook = Object.freeze({ build, draw, drawPlainFeet, withDetail, pieceStyle, setInfo, stats, clearCache: () => cache.clear() });
+  G.equipmentLook = Object.freeze({ build, draw, drawPlainFeet, withDetail, pieceStyle, setInfo, stats, clearCache: () => { cache.clear(); if (G.mageLook) G.mageLook.clearCache(); } });
 })();

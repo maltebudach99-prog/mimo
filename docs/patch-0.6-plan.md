@@ -2637,3 +2637,19 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
   - Spielfigur: Hutspitze zu schmal und kantig (wirkt wie Dolch/Kompassnadel) → breiter, runder Kegel nach hinten. Umhang zu schmal und kurz (wirkt wie eine Krone) → breiter Fächer, der seitlich über die Krempe reicht. Schultern und Hände kaum sichtbar.
   - Titelfigur: deutlich einfacher als die Vorlage (großes glattes Gesicht, dünner Umhang ohne Zacken und Kragen, schlichter Stab).
 - Leistung `worlds` 13,2/13,9 ms (Grenze 12) bei unverändertem Spielcode: offen, in Ruhe wiederholen und mit dem Stand v0.6 vergleichen, bevor F1 eingebaut wird.
+
+### 0.7 Magier-Entwurf 2 (f9e141e) – Befund Berater (23.12.2026)
+
+- 6 der 7 Bilder angesehen (nicht `magier-gross-dunkel`), Commit nur Doku, `main` 1a6318f, Live v0.6. **Empfehlung: abnehmen und einbauen**, Kleinigkeiten beim Einbau mitnehmen. Die Abnahme liegt beim Nutzer.
+- Gut: Umhang-Fächer, Hutkegel, Ärmel und Hände, MIMO auch auf Eis klar erkennbar; Titelfigur viel näher an der Vorlage.
+- Beim Einbau: Legendär-Goldsaum zu matt und nur eine goldene Zacke im Stand → durchgehender heller Saum. Titelfigur: Leuchten bei MIMO nur am Hut, Goldlinien ragen neben den Händen heraus, Umhang dreieckig.
+- Leistung: Grenze 12 ms im Test nicht lockern. Für F1 zählt der Vergleich vorher/nachher im Wechsel auf demselben Rechner. Vor dem Release muss `worlds` trotzdem grün sein oder die Messumgebung geklärt werden.
+
+- **Abnahme durch den Nutzer (23.12.2026): „Ja, gefällt mir“.** F1 darf eingebaut werden, sobald er die Nachricht an VS Code schickt.
+
+### Erster echter Spielstand aus 0.6 (Nutzer, 23.12.2026 21:46) – Befund Berater
+- Kopie: `Ausgaben/spieltest-nutzer-0.6-ebene40.mbsave` (nur gelesen, Original unverändert). Format 22, Geistfüchsin, Stufe 51, 0 Prestige.
+- Turm: Lauf aktiv, Ebene 40 geschafft (4 Bosse besiegt: Pyrkarun, Merduun, Torgrund, Voltharr; 1 Tod insgesamt, vor diesem Lauf). Zweiter Lauf Ebene 11–40 ohne Tod in etwa 47 Minuten Uhrzeit (Pausen eingeschlossen). 1.782 Turmsiegel, davon bisher fast nichts ausgegeben.
+- Nutzer trägt teils sehr alte Teile (Rüstung Stufe 13, Stiefel 18, Helm 27), obwohl im Rucksack Stufe 47–70 liegt; 5 Talentpunkte frei. Prüfen, ob das Spiel bessere Gegenstände und freie Talentpunkte deutlich genug zeigt (Etappe M2). Einzelfall, noch kein Balance-Befund.
+- Gesamtlautstärke steht auf 0: Rückmeldungen zu Klang und Klangkulisse sind mit diesem Stand nicht möglich.
+- Als echter 0.6-Stand für die Formatregel R3 geeignet; Aufnahme ins öffentliche Repository nur mit Zustimmung des Nutzers.

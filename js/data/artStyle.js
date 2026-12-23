@@ -87,6 +87,32 @@
       glow: { base: 3, perTail: 0.12, alpha: 0.18, awakenAlpha: 0.27 }, // Erwachen +15 % (art-director C2: Figur im Gewühl) // Bodenschein: Radius × (base + perTail · n)
     },
 
+    // Magier (0.7 F1, Entwurf 2 abgenommen 23.12.2026; docs/figuren-optik-0.7.md). Zeichnung: js/entities/mageLook.js.
+    // Gold nur ab Legendär (heller Saum, nie orange), MIMO in Klassenfarbe Türkis, Puls ≤ 1 Hz.
+    mage: {
+      colors: {
+        outline: '#03191d', robe: '#127477', robeShade: '#0b5053',
+        brim: '#13797d', cone: '#1a959a', coneShade: '#0f6266',
+        gold: '#e0b04a', goldBright: '#f6d66e', goldDark: '#8f6a1e', epic: '#b072ff',
+        crystal: '#7ff5e4', crystalCore: '#e8fffd', glow: '#7ff5e4',
+        cloth: '#5f7d8a', plate: '#8b9aaa', plateMimo: '#26525e',
+        skin: '#eab68c', skinShade: '#c48d66', hair: '#5a3d2a', hairShade: '#33231a',
+        wood: '#7a4e2a', woodDark: '#4a2d16', boot: '#4d3a30', bootShade: '#2a1d18', belt: '#6e4a2c', beltShade: '#3e2814',
+        capeEdge: '#1fa8a0', hatTrim: '#2a9c9c',
+        fan: '#0f666a', fanLight: '#16858a', fanDark: '#083b3e', fanMimo: '#0a3844', fold: 'rgba(0, 20, 24, 0.35)',
+        coat: '#13797d', coatLight: '#1c9599', coatDark: '#0a4d50', inner: '#0b3c44', innerLight: '#115560',
+        collar: '#1a8f93', hatLight: '#22a5a9', hatDark: '#0c5d61', rune: '#bffff6', runeUnder: 'rgba(0, 20, 24, 0.7)',
+        capeMimoLight: '#0f5462', capeMimoDark: '#061f27', mimoDeep: '#123c48', bootMimo: '#20505c', bootMimoShade: '#0d2a33',
+        sandal: '#6f7f92', sandalShade: '#4a5868', sandalWrap: '#d9a066', silver: '#c9d1d9', beltGem: '#8fb8b0',
+        hairLight: '#664530', eye: '#16121c', prongWood: '#5a3a1e', tome: '#6a2a1e', tomeTrim: '#c9a227', page: '#f2ead8',
+      },
+      pulseHz: 0.8,         // MIMO-Puls (≤ 1 Hz)
+      worldTint: 0.55,      // Anteil der Weltfarbe an Umhang/Hut (Herkunftswelt bleibt erkennbar)
+      rimFrom: 2,           // Leuchtrand um die ganze Figur ab so vielen MIMO-Teilen
+      maxCrystals: 4,       // schwebende MIMO-Kristalle: einer je MIMO-Teil, höchstens 4
+      frontUnit: 0.33,      // Titelfigur: Skizzen-Einheit u = Radius × frontUnit, Füße 1,4 Radien unter der Mitte
+    },
+
     // Spielgefühl (Abschnitt 16, eingebaut 0.5 C Teil 3). Budget je Effektqualität: Schlüssel wie effectData.quality (low/medium/high).
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring

@@ -1,7 +1,7 @@
 # Plan 0.7 – Neuer Look (Visual-Overhaul, nur Desktop-Version)
 
 Stand: 23.12.2026, Etappe 0 angenommen, Plan korrigiert (Welt-Bosse nach den beschlossenen Steckbriefen, Entscheidungen 1–7 und 12).
-**Gebaut: E0 fertig, F1 nur als Entwurfsbild** (siehe dort). Arbeitsbranch `patch/0.7` (abgezweigt von `patch/0.6`), daneben
+**Gebaut: E0 fertig, F1 Magier eingebaut** (Entwurf 2 abgenommen; offene Fragen siehe F1). Arbeitsbranch `patch/0.7` (abgezweigt von `patch/0.6`), daneben
 Desktop-Hotfixes `patch/0.6.Z` (Ablauf `CLAUDE.md` und `docs/technik.md` Abschnitt 10 „Desktop-Hotfix“). Veröffentlicht wird nur auf
 „Patch hochladen“ + „Ja“.
 
@@ -58,10 +58,23 @@ vorgezogen werden, wenn der Nutzer will.
   `Ausgaben/0.7-figuren/magier-entwurf/` (8 Richtungen, ×3 dunkel/hell, alt↔neu mit Silhouette und Bewegung, Titelfigur alt↔neu).
   Runde 1 vom Nutzer gesehen („auf dem richtigen Weg“), **Runde 2** (`magier2.js`: weicher Kegel, Fächer-Umhang, schmalere Krempe, MIMO mit
   Runen; Titelfigur mit Kragen, Stoffebenen, Fassung, Licht/Schatten) + Blatt `magier-runden.png` (Vorlage · Entwurf 1 · Entwurf 2) und
-  `magier-szene-80.png`. Wartet auf die Abnahme.
+  `magier-szene-80.png`. **Runde 2 abgenommen** (Nutzer 23.12.2026).
 - **Leistungsprüfung `worlds` (23.12.2026):** schwankt auf diesem Rechner um die Grenze, mit v0.6 genauso (gleiche Spieldateien; tester: je 1× bestanden, 1× durchgefallen; 3 weitere Läufe je: 0.7 14,35/13,55/12,57 ms,
   v0.6 ≈ 13,7/13,9/13,0 ms; Grenze < 12 ms, Median mit Effekten). Ursache Rechner/Messumgebung, nicht 0.7. Vor dem F1-Einbau: Entscheidung,
   wie gemessen wird (vorher/nachher auf demselben Rechner statt fester Grenze, oder Grenze beibehalten und Ursache am Rechner suchen).
+  **Entschieden (Nutzer 23.12.2026):** vorher und nachher im Wechsel auf demselben Rechner (`leistung.ps1` und `worlds`, je ≥ 3 Läufe),
+  bewertet wird der Unterschied; die Grenze 12 ms im Test bleibt. Wird es messbar langsamer: anhalten und melden.
+- **F1 eingebaut (23.12.2026):** `js/entities/mageLook.js` (Draufsicht + Titelfigur, vorgebacken), Farben in `G.artStyle.mage`,
+  angebunden über `equipmentLook.draw` (Spiel, Inventar, Titel) und `classVisuals.draw` (Klassenwahl); alte Magier-Zeichnung entfernt.
+  Je Teil eigene Seltenheit/Herkunftswelt (Hut = Helm-Platz, Umhang + Gewand = Rüstung, Stab = Waffe, Stiefel = Schuhe), Legendär mit
+  durchgehendem hellem Goldsaum, MIMO-Leuchtrand um die ganze Figur ab 2 MIMO-Teilen, ein schwebender Kristall je MIMO-Teil (höchstens 4).
+  Titelfigur: Striche neben den Händen entfernt, Umhang runder mit 7 Zacken und mehr Falten. Trefferfläche, Werte, Speicherformat unverändert.
+  Bilder `Ausgaben/0.7-figuren/magier-f1/` (Werkzeuge `f1-blaetter.js`, `szene-f1.ps1`). Leistung im Wechsel (je 3 Läufe):
+  echtes Spiel render Median vorher 1,20/1,30/1,20 ms, nachher 1,20/1,30/1,40 ms (95 %: 1,50/1,70/1,90 gegen 1,50/1,80/1,90);
+  `worlds` Zeichnen vorher 10,68/10,85/10,88 ms, nachher 11,07/10,95/10,82 ms (alle 42/42) → Unterschied +0,07 bzw. +0,14 ms,
+  innerhalb der Streuung, nicht messbar langsamer. **Offen (Nutzer):** gemeinsame Effekte beim Magier – MIMO-Flügel, gestrichelter
+  MIMO-Bodenring, Goldring des Legendär-Helms (art-director: abschwächen / abschwächen / entfernen); MIMO-Hutband und Stabfassung
+  gold (abgenommen) oder türkis/weiß (art-director).
 
 ### Figuren (F1–F8)
 | Etappe | Umfang | Abnahme (Bilder) | Risiko |
