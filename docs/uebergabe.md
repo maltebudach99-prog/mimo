@@ -4,6 +4,13 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Taschen-Korrektur – 23.12.2026 Mittag (Commit „0.6: Keine abgeschlossenen Bodentaschen mehr (Pyrkarun, Isvaldra)“)
+- Ursache der Wackeltests: Deckungsblöcke ohne `reach` (Schlacke, Steinsäule, Felsbrocken) und Eiswände prüften keine Tasche; Boss-Gelände (`bossKit._apply` add/convert) auch nicht.
+  Jetzt: `enemySystem.sealsPocket` für jeden Deckungsblock und jede Eiswand; `clearPocket` zerbricht nach Boss-Gelände nahe Deckungsblöcke (Zähler `pocketBreaks`), sonst nimmt der Boss das Gelände zurück (`bossKit.stats.pockets`, onCancel).
+  Boss-Werte/Manöver unverändert. Test „Nie feststecken: Pyrkarun/Isvaldra“ (Becher aus 3 Steinsäulen, ohne Korrektur rot). Zerfall (crumble noWarn) prüft weiter nicht (nur Randstücke).
+- Teststände Profil C: `erzeugen-profil-c.ps1` erlaubt jetzt -Ebene bis 99; Exporte ebene49/69/79/89/99 in Ausgaben/. **Platz 1 steht auf Rast nach Ebene 19.**
+- **Nächster Schritt:** T5 Teil 2 (Bereichs-Ausrüstung je Klasse, Unikate, legendäre Unikate beim Erstsieg), dann Turm-Menü (Entwurf verbindlich), dann T6 Händler (25.000 Siegel).
+
 ## 0.6 Etappe T5 Teil 2a – 23.12.2026 früh (Commit „0.6 Etappe T5 Teil 2a: Titel für die Turm-Bosse“)
 - Zehn Titel `tower_<Bereichs-ID>` (`quests.js`, Texte `title.tower.*`), abgeleitet aus `tower.firstClears` (`syncTowerTitles` in main.js, auch beim Laden). Kein neues Speicherfeld.
 - **Fehler behoben (bossKit.js, Manöver `charge`, alle Bosse mit Ansturm):** Lief der Boss fast parallel an einem Block entlang, endete der Ansturm nicht (bis 30 s auf der Stelle).

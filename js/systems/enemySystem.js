@@ -82,6 +82,7 @@
       this.remaining = null;  // () => übrige Gegner der Turm-Ebene (main.js), sonst null
       this._guardTime = 0;
       this.wallsRefused = 0;  // Zähler (Test/Mess-Bot): Eiswände, die nicht gesetzt wurden, weil sie einsperren würden
+      this.pocketBreaks = 0;  // Zähler (Test): Deckungsblöcke, die zerbrachen, weil Boss-Gelände sonst eine Tasche geschlossen hätte
     }
 
     // ---------- Portale N7 (0.6 T3 Teil 2): Ausgang angekündigt, nie direkt neben dem Spieler ----------
@@ -230,7 +231,7 @@
       if (k < 0) return false;
       O.pose(k, x, y, ang);
       O.commit();
-      if (!this.reachable(p.x, p.y, p.radius, Wd.reach)) { // sperrt ein → nicht setzen
+      if (!this.reachable(p.x, p.y, p.radius, Wd.reach) || this.sealsPocket(x, y, d.reach)) { // sperrt ein oder schließt eine Tasche → nicht setzen
         O.remove(k);
         this.wallsRefused++;
         return false;
@@ -454,30 +455,64 @@
       d.y = y;
       const k = O.add(d);
       if (k < 0) return false;
-      if (reach) { // add hat das Raster schon neu gebaut
-        let shut = !this.reachable(p.x, p.y, p.radius, G.groundZoneData.wall.reach);
+      // add hat das Raster schon neu gebaut
+      let shut = false;
+      if (reach) {
+        shut = !this.reachable(p.x, p.y, p.radius, G.groundZoneData.wall.reach);
         if (!shut && this.allies) { // T4 B1: auch kein Begleiter wird eingesperrt
           const L = this.allies.active;
           for (let i = 0; i < L.length && !shut; i++) { const s = L[i]; if (s.alive === false || s.dead) continue; shut = !this.reachable(s.x, s.y, s.radius || 12, G.groundZoneData.wall.reach); }
         }
-        const T = G.bossData && G.bossData.rules && G.bossData.rules.terrain;
-        if (!shut && T && O.safeX !== undefined) { // T4 B1: keine abgeschlossene freie Tasche neben dem Block (Raster wie die Arena-Prüfung)
-          O.reachFill(O.safeX, O.safeY, T.body, T.grid, 0);
-          const cs = T.grid, span = Math.ceil((d.reach + 2 * cs) / cs), c0 = Math.floor(x / cs), r0 = Math.floor(y / cs);
-          for (let rr = r0 - span; rr <= r0 + span && !shut; rr++) for (let cc = c0 - span; cc <= c0 + span && !shut; cc++) {
-            const qx = (cc + 0.5) * cs, qy = (rr + 0.5) * cs;
-            if (qx < 0 || qy < 0 || qx > W.width || qy > W.height) continue;
-            if (!O.overlaps(qx, qy, T.body) && !O.reachHas(qx, qy)) shut = true;
-          }
-        }
-        if (shut) {
-          O.remove(k);
-          this.wallsRefused++;
-          return false;
-        }
+      }
+      if (!shut) shut = this.sealsPocket(x, y, d.reach); // T5: für JEDEN Block (auch ohne reach), sonst schließen Schlackeblöcke Taschen
+      if (shut) {
+        O.remove(k);
+        this.wallsRefused++;
+        return false;
       }
       this.covers.push({ k, def: d, life });
       if (this.particles) this.particles.burst('debris', x, y, 6, '#4a3a48');
+      return true;
+    }
+
+    // Liegt neben einem gerade gesetzten Hindernis (Mitte x, y, Reichweite reach) eine abgeschlossene freie Tasche? Raster und Körper wie
+    // die Arena-Prüfung (bossData.rules.terrain), Füllung ab dem sicheren Punkt des Raums. Nur im Turm-Raum, nur bei Ereignissen.
+    sealsPocket(x, y, reach) {
+      const O = G.obstacles;
+      const T = G.bossData && G.bossData.rules && G.bossData.rules.terrain;
+      if (!T || !O.active || O.safeX === undefined) return false;
+      O.reachFill(O.safeX, O.safeY, T.body, T.grid, 0);
+      const W = this.world;
+      const cs = T.grid, span = Math.ceil((reach + 2 * cs) / cs), c0 = Math.floor(x / cs), r0 = Math.floor(y / cs);
+      for (let rr = r0 - span; rr <= r0 + span; rr++) for (let cc = c0 - span; cc <= c0 + span; cc++) {
+        const qx = (cc + 0.5) * cs, qy = (rr + 0.5) * cs;
+        if (qx < 0 || qy < 0 || qx > W.width || qy > W.height) continue;
+        if (!O.overlaps(qx, qy, T.body) && !O.reachHas(qx, qy)) return true;
+      }
+      return false;
+    }
+
+    // Boss-Gelände (bossKit) hat neben (x, y) eine Tasche geschlossen: Deckungsblöcke der Gegner in der Nähe nacheinander (nächster
+    // zuerst) zerbrechen, bis keine Tasche mehr da ist → true. false: ohne nahe Blöcke bleibt eine Tasche (dann nimmt der Boss sein
+    // Gelände zurück). Die Blöcke vergehen ohnehin nach wenigen Sekunden; der Kampf des Bosses bleibt unverändert.
+    clearPocket(x, y, reach) {
+      const O = G.obstacles;
+      const lim = (reach + 240) * (reach + 240);
+      while (this.sealsPocket(x, y, reach)) {
+        let best = -1, bd = lim;
+        for (let i = 0; i < this.covers.length; i++) {
+          const c = this.covers[i];
+          if (O.def[c.k] !== c.def) continue;
+          const d2 = (c.def.x - x) * (c.def.x - x) + (c.def.y - y) * (c.def.y - y);
+          if (d2 < bd) { bd = d2; best = i; }
+        }
+        if (best < 0) return false;
+        const c = this.covers[best];
+        O.remove(c.k);
+        if (this.particles) this.particles.burst('debris', c.def.x, c.def.y, 8, '#4a3a48');
+        this.covers.splice(best, 1); // Ereignis (selten), nicht je Takt
+        this.pocketBreaks++;
+      }
       return true;
     }
 

@@ -2460,3 +2460,19 @@ Bot-Rohdaten `out-t4b1-isv-{n18,nu6,a18,au6}` nachgerechnet, Bild merduun-phasen
 - Merduun: Schaumkamm liegt jetzt zusammenhängend an. Optik für 0.6 abgenommen (Berater), Spieltest offen.
 - **B2, Empfehlung zu den 5 Fragen:** Namen und Tiere ja · Muschelschluss nein (kein neuer Zustand) · Kaldrum: Zapfen an der Säule ·
   Mahlsteinträger: Giftlache nur kurz beim Einschlag, bleibt nicht liegen (Morbarg lebt von liegenden Lachen) · Gresmol zerbricht Fässer, höchstens 3 Lachen je Kampf.
+
+## Nachtarbeit 23.12.2026 (T4 B2 bis T5 Teil 2a, 10 Commits 25a5d10 … 4351db5) – Befund Berater
+Commits auf GitHub geprüft, `main` und Release unverändert (0.5.1). Phasenbilder der fünf neuen Bosse und Menü-Entwurf 1 angesehen, Bot-Rohdaten Ebene 10/20/30/90/100
+nachgerechnet: stimmen (Vorgrath zählt im Bot als „tot“, Boss 0 % in 18/18). Tests (26 Seiten) nur laut Bericht.
+- **T4 komplett gebaut**, Spieltest aller neuen Bosse steht aus. Optik: Vorgrath, Solvarael und Umbrakhal stark, Ferrumgor gut; Morbarg am schwächsten
+  (P1 und P2 sehr ähnlich, dunkelgrün auf dunkelgrünem Boden).
+- **Außerhalb der Richtwerte:** Vorgrath 131 s und Solvarael 102,5 s Kampfdauer; unachtsam 5/6 tot bei Morbarg, Solvarael, Ferrumgor, Vorgrath (Richtwert 4/6).
+- **Offen:** Leistung B2b–E ohne Vorher-Vergleich; Mini-Bosse nach der Ansturm-Korrektur nicht neu gemessen; seltene Wackeltests bei Isvaldra und Pyrkarun
+  (abgeschnittene Tasche von 4–5 Feldern): vor dem Release klären, weil ein Spieler dort festsitzen könnte.
+- **Empfehlungen (Nutzer entscheidet):** Waffen je Klasse eigene Fassung · vorhandene Effekte, nur Chaoskrone neu · legendäre Unikate ja (steht so in turm.md) ·
+  Händler: 25.000 Siegel gelten, Preise senken · Bestleistungs-Siegel so lassen · Randzerfall bei Vorgrath erst nach dem Spieltest ·
+  Turm-Menü bauen, Startknopf grün (Stilregel), Belohnungsfeld mit echten Werten aus T5.
+- **Entscheidung Nutzer (23.12.2026): „die bosse lassen wir erstmal so“** → Werte, Manöver und Aussehen aller Turm-Bosse bleiben vorerst unverändert, auch Morbarg
+  (keine Optik-Runde). Spieltest der neuen Bosse später. Ausnahme (Berater): Fehler, durch die ein Spieler feststecken kann, werden trotzdem behoben.
+- **Turm-Menü: Entwurf vom Nutzer abgenommen (23.12.2026, „find ich sehr gut“)** → `Ausgaben/turm-menue-entwurf/entwurf-1-offen.png` und `entwurf-2-gesperrt.png`
+  sind die verbindliche Vorlage: Aufbau, Farben, Rahmen und Schrift so übernehmen. Dazu nur: wählbare Start-Ebene, Belohnungen aus T5, Startknopf grün (Stilregel).

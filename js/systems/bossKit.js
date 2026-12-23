@@ -110,7 +110,7 @@
       this._out = { x: 0, y: 0 };
       this._flag = [];
       this._old = null; // Umwandeln: altes Hindernis für den Rückfall
-      this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
+      this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, pockets: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
       this.byManeuver = null; // optional (Bot): Treffer je Manöver zählen { id: Schaden }
       // Zerfall (T4 A4): Etagen-Modus, auch ohne Boss. Befehle je Stück fest angelegt (keine Allokation im Takt)
       const fell = (e, c) => this._crumbleFell(c.crumble);
@@ -863,6 +863,18 @@
           if (!p.dead && inReach(p, d, rr)) flag.push(p, p.x, p.y);
           if (sys.allies) { const A = sys.allies.active; for (let i = 0; i < A.length; i++) { const s = A[i]; if (inReach(s, d, rr)) flag.push(s, s.x, s.y); } }
           if (O.add(d) < 0) { if (this._old) O.add(this._old); this._old = null; if (c.onCancel) c.onCancel(e, c); return; }
+          // Nie eine abgeschlossene Tasche (T5, „nie feststecken“): zuerst nahe Deckungsblöcke der Gegner zerbrechen; geht es ohne sie
+          // nicht, bleibt das alte Gelände (wie ein gescheitertes Einsetzen)
+          if (sys.clearPocket && !sys.clearPocket(d.x, d.y, rr)) {
+            const k = O.indexOf(c.to);
+            if (k >= 0) O.remove(k);
+            if (this._old) O.add(this._old);
+            this._old = null;
+            this.stats.pockets++;
+            flag.length = 0;
+            if (c.onCancel) c.onCancel(e, c);
+            return;
+          }
           if (flag.length && c.eject !== false) this._eject(flag, c, sys);
         }
       }

@@ -271,3 +271,7 @@ Ordner `Ausgaben/0.7-steam/`: `entwurf-boss`, `entwurf-turm`, `entwurf-horde` (j
 - Beim echten Bild: nur Figuren, die es im Spiel gibt. Geistfüchsin mit mehreren zählbaren Schweifen und weißem Kleid, Schleime grün, Drache nach
   Vorlage W2 bzw. Pyrkarun (B1). Kleinste Steam-Größe früh prüfen: Logo muss dort noch lesbar sein.
 - Das echte Titelbild entsteht aus den fertigen Spielfiguren. KI-Bild nur nach neuem Beschluss des Nutzers und mit Angabe im Steam-Fragebogen.
+
+## Turm-Menü als Stil-Vorbild (Nutzer, 23.12.2026: „find ich sehr gut“)
+Der Entwurf `Ausgaben/turm-menue-entwurf/entwurf-1-offen.png` (im Spiel gezeichnet, kein KI-Bild) ist abgenommen. Die Menüs in 0.7 übernehmen Rahmen, Kristallecken,
+Überschrift mit Zierlinien, abgeschrägte Zeilen und Kacheln, damit alles aus einem Guss wirkt.

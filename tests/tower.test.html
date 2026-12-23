@@ -990,6 +990,85 @@
       return [...new Set(rows)].join(', ');
     });
 
+    // T5 (Nutzer: „nie feststecken“): Bodentaschen bei Pyrkarun (Schlackeblöcke + Amboss) und Isvaldra (Eisblock) gezielt nachgestellt.
+    // Drei Deckungsblöcke der Gegner (ohne reach, wie Lavagolem/Brandhüter) bilden einen Becher, dessen Öffnung der nachwachsende Block
+    // des Bosses schließt. Erwartung: der Block kommt (Kampf unverändert), nahe Deckungsblöcke zerbrechen, keine Zelle abgeschnitten.
+    // Gegenprobe: mit stehendem Block wird der dritte Deckungsblock, der die Tasche schließen würde, gar nicht erst gesetzt.
+    async function pocketCase(floor, id, pick) {
+      const a = await boot(1);
+      try {
+        const g = a.g, GG = a.G, O = GG.obstacles, BK = GG.bossKit, sys = g.enemySystem;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        g.progression.level = Math.max(g.progression.level, 60);
+        assert(await g.startTowerRun(), 'kein Start');
+        while (g.waves.floor < floor) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
+        g.waves.countdown = 0;
+        for (let i = 0; i < 5; i++) g.loop.update(1 / 60);
+        const e = sys.featured;
+        assert(e && e.def.id === id && e.bk, id + ' nicht auf Ebene ' + floor + ': ' + (e && e.def.id));
+        const cs = 32, W = g.world.width, H = g.world.height;
+        const cutCells = () => {
+          O.reachFill(O.safeX, O.safeY, 12, cs, 0);
+          let n = 0;
+          for (let r = 0; r < O._rRows; r++) for (let c = 0; c < O._rCols; c++) if (O._rGrid[r * O._rCols + c] !== 2 && !O.overlaps((c + 0.5) * cs, (r + 0.5) * cs, 12) && !O.reachHas((c + 0.5) * cs, (r + 0.5) * cs)) n++;
+          return n;
+        };
+        const blk = pick(e, GG, g); // { tag, x, y, take(), back() }: Block entfernen bzw. das Nachwachsen anstoßen
+        // Zelle P: erste freie Zelle östlich der Blockmitte (Westnachbar gehört zum Block); Becher = Steinsäulen 40 px vor N, S, O von P
+        const c0 = Math.floor(blk.x / cs), r0 = Math.floor(blk.y / cs);
+        let pc = c0 + 1;
+        while (O.overlaps((pc + 0.5) * cs, (r0 + 0.5) * cs, 12) && pc < c0 + 8) pc++;
+        const px = (pc + 0.5) * cs, py = (r0 + 0.5) * cs;
+        assert(!O.overlaps(px, py, 12) && O.overlaps(px - cs, py, 12), 'keine Zelle neben dem Block');
+        const cups = [[px, py - 40], [px, py + 40], [px + 40, py]];
+        const calm = () => { // Spieler und Boss weit weg, keine anderen Gegner
+          for (const en of [...sys.pool.active]) if (en !== e) en.alive = false;
+          g.player.x = W - blk.x; g.player.y = H - blk.y; g.player.maxHp = 1e9; g.player.hp = 1e9;
+          e.x = e.prevX = W / 2 + (W / 2 - blk.x) * 0.3; e.y = e.prevY = H / 2 - 520;
+        };
+        calm();
+        for (let i = 0; i < 2; i++) g.loop.update(1 / 60);
+        blk.take();
+        assert(O.indexOf(blk.tag) < 0, 'Block nicht entfernt');
+        for (const [x, y] of cups) assert(sys.placeCover('stone', x, y, 60) !== false, 'Becher-Block nicht gesetzt bei ' + Math.round(x - W / 2) + ',' + Math.round(y - H / 2));
+        assert(cutCells() === 0, 'schon vor dem Nachwachsen abgeschnitten');
+        const breaks0 = sys.pocketBreaks, pockets0 = BK.stats.pockets;
+        blk.back();
+        for (let i = 0; i < 6 * 60 && O.indexOf(blk.tag) < 0 && BK.stats.pockets === pockets0; i++) { calm(); g.loop.update(1 / 60); }
+        assert(O.indexOf(blk.tag) >= 0, 'Block des Bosses kam nicht zurück (Kampf verändert), Rücknahmen ' + (BK.stats.pockets - pockets0));
+        const cut = cutCells();
+        assert(cut === 0, cut + ' Felder abgeschnitten (Tasche)');
+        assert(sys.pocketBreaks > breaks0, 'kein Deckungsblock zerbrochen');
+        // Gegenprobe: Becherseiten bei entferntem Block, Block wieder einsetzen – der schließende dritte Deckungsblock wird verweigert
+        sys._clearCovers();
+        O.remove(O.indexOf(blk.tag));
+        assert(sys.placeCover('stone', cups[0][0], cups[0][1], 60) !== false && sys.placeCover('stone', cups[1][0], cups[1][1], 60) !== false, 'Becherseiten nicht gesetzt');
+        assert(O.add(BK.defFor(blk.tag)) >= 0, 'Block nicht wieder eingesetzt');
+        const refused0 = sys.wallsRefused;
+        const shut = sys.placeCover('stone', cups[2][0], cups[2][1], 60);
+        assert(shut === false && sys.wallsRefused === refused0 + 1 && cutCells() === 0, 'schließender Deckungsblock wurde gesetzt');
+        sys._clearCovers();
+        return 'Becher an ' + blk.tag + ': ' + (sys.pocketBreaks - breaks0) + ' Deckungsblock zerbrochen, Block des Bosses steht, schließender Block verweigert';
+      } finally { a.quit(true); }
+    }
+
+    await test('Nie feststecken: Pyrkarun – Amboss wächst in einen Becher aus Deckungsblöcken → Blöcke zerbrechen, keine Tasche', async () => pocketCase(10, 'pyrkarun', (e, GG) => {
+      const O = GG.obstacles, s = e.bk.sites.find((q) => q.sd.id === 'sw'), M = e.bk.def.melt;
+      e.bk.meltT = 1e9; // keine Schmelze dazwischen
+      return { tag: s.sd.anvil, x: s.x, y: s.y,
+        take() { O.remove(O.indexOf(s.sd.anvil)); s.state = 4; s.t = 0; }, // Schutt
+        back() { s.t = M.rubble; } }; // Schutt-Zeit um → Warnring → Amboss
+    }));
+
+    await test('Nie feststecken: Isvaldra – Eisblock wächst in einen Becher aus Deckungsblöcken → Blöcke zerbrechen, keine Tasche', async () => pocketCase(60, 'isvaldra', (e, GG, g) => {
+      const O = GG.obstacles, W = g.world.width, H = g.world.height;
+      const b = e.bk.blocks.slice().sort((p, q) => Math.abs(p.y - H / 2) - Math.abs(q.y - H / 2))[0]; // ein Block nahe der Mittelachse
+      return { tag: b.id, x: b.x, y: b.y,
+        take() { O.remove(O.indexOf(b.id)); b.state = 0; b.busy = false; b.regrowT = 0; },
+        back() { b.regrowT = 0.05; } };
+    }));
+
     await test('Pyrkarun (Ebene 10, Spiel): Lavaflut-Raster ≤ 95 px/s, Erreichbarkeit in jedem Schmelz-Zustand, Warn-/Zonen-Obergrenzen, Diener ×0,5', async () => {
       const a = await boot(1);
       try {
