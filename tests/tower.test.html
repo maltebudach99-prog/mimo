@@ -115,6 +115,34 @@
       assert(t.maxStart('ranger') === 91, 'höchstens Ebene 91');
     });
 
+    await test('Quillons Kammer: 40 Waren (10 Bereiche × Waffe/Rüstung × Episch/Legendär) = 25.000 Siegel + 3 Titel (1.600), Sperren, Abzug erst nach der Ware, je einmal, speichern', () => {
+      const { t } = unlocked();
+      const offers = t.shopOffers(), gear = offers.filter((o) => o.kind === 'gear'), titles = offers.filter((o) => o.kind === 'title');
+      assert(gear.length === 40 && titles.length === 3, 'Anzahl ' + gear.length + '/' + titles.length);
+      assert(gear.reduce((s, o) => s + o.price, 0) === 25000 && titles.reduce((s, o) => s + o.price, 0) === 1600, 'Summen');
+      assert(gear.every((o) => /^[a-z0-9_]{1,40}$/.test(o.id)) && new Set(offers.map((o) => o.id)).size === 43, 'IDs');
+      assert(gear.find((o) => o.id === 'gear_donner_legendary_armor').ilvl === 30 + 40, 'Gegenstandsstufe = Boss-Ebene');
+      assert(t.shopError('gear_glut_epic_weapon') === 'locked' && t.shopError('nix') === 'unknown' && t.shopError('cos_towershop_guest') === 'seals', 'Sperren');
+      t.firstClears.glut = true;
+      assert(gear.find((o) => o.id === 'gear_glut_epic_weapon').price === 150 && gear.find((o) => o.id === 'gear_risse_legendary_armor').price === 1460, 'Preisstaffel');
+      t.seals = 1200;
+      assert(t.shopError('gear_glut_epic_weapon') === null && t.shopError('gear_flut_epic_weapon') === 'locked', 'nur besiegte Bereiche');
+      const fail = t.buy('gear_glut_epic_weapon', () => false);
+      assert(!fail.ok && fail.error === 'grant' && t.seals === 1200 && !t.purchases.counts.gear_glut_epic_weapon, 'ohne Ware nichts abgezogen');
+      let n = 0;
+      assert(t.buy('gear_glut_epic_weapon', () => ++n).ok && t.seals === 1050 && n === 1, 'Kauf');
+      assert(t.shopError('gear_glut_epic_weapon') === 'bought' && !t.buy('gear_glut_epic_weapon', () => ++n).ok && n === 1 && t.seals === 1050, 'nur einmal');
+      assert(t.buy('cos_towershop_guest').ok && t.cosmetics.titles.towershop_guest && t.seals === 750, 'Titel');
+      t.seals = 559;
+      assert(t.shopError('gear_glut_legendary_weapon') === 'seals' && t.shopError('gear_glut_epic_armor') === null, 'zu wenig Siegel');
+      t.seals = 750;
+      const m = reload(t.serialize(), t.serializeGlobal());
+      assert(m.t.seals === 750 && m.t.shopError('gear_glut_epic_weapon') === 'bought' && m.t.shopError('cos_towershop_guest') === 'bought', 'nach dem Laden');
+      const bad = t.serialize(); bad.seals = -50; bad.purchases.counts = { 'gear_glut_epic_weapon': 'x', '../x': 3 };
+      const m2 = reload(bad, t.serializeGlobal());
+      assert(m2.t.seals === 0 && m2.t.shopError('gear_glut_epic_weapon') !== 'bought' && !m2.t.purchases.counts['../x'], 'kaputte Daten');
+    });
+
     await test('Grundstand und reset(): gesperrt, 3 Versuche, kein Lauf, keine Siegel; Siegel getrennt von Glüglü', () => {
       const { t } = make();
       const s = t.serialize();
@@ -2580,6 +2608,47 @@
         assert(g.towerState().place === 'floor' && g.tower.run.floor === 30 && g.waves.floor === 31, 'Lauf nicht auf Ebene 31: ' + g.waves.floor);
         assert(!(await g.startTowerRun(41)), 'zweiter Start');
       } finally { a.quit(); }
+    });
+
+    await test('Quillons Kammer (Spiel): Kauf legt Bereichs-Ausrüstung der Klasse ab (Legendär geschützt), Titel wählbar und nach dem Laden da, volles Inventar zieht nichts ab, Zurück behält die Auswahl', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      let cls;
+      try {
+        const g = a.g, doc = a.W.document;
+        g.loop.setPaused(true, 'test');
+        cls = g.player.classId;
+        g.tower.firstClears = { glut: true, flut: true };
+        g.tower.seals = 5000;
+        g.towerMenu.open();
+        doc.querySelectorAll('#tower .tm-row')[1].click(); await wait(30);
+        doc.querySelector('#tower [data-tower="shop"]').click(); await wait(30);
+        assert(g.towerMenu.view === 'shop' && doc.querySelectorAll('#tower .tm-offer').length === 43, 'Händler-Ansicht');
+        assert(doc.querySelector('#tower [data-offer="gear_wurzel_epic_weapon"]').disabled, 'gesperrter Bereich kaufbar');
+        doc.querySelector('#tower [data-offer="gear_flut_legendary_weapon"]').click(); await wait(30);
+        assert(a.G.confirmDialog.isOpen(), 'keine Rückfrage bei 660');
+        doc.getElementById('confirm-ok').click(); await wait(60);
+        const it = g.inventory.items.find((x) => x && x.tower === 'flut' && x.rarity === 'legendary');
+        assert(it && g.tower.seals === 4340 && G.itemData.bases[it.baseId].classId === cls, 'Waffe der Klasse fehlt');
+        assert(g.inventory.isProtected(it), 'nicht geschützt');
+        doc.querySelector('#tower [data-offer="cos_towershop_keeper"]').click(); await wait(30);
+        if (a.G.confirmDialog.isOpen()) doc.getElementById('confirm-ok').click();
+        await wait(60);
+        assert(g.quests.titles.towershop_keeper && g.tower.seals === 3840, 'Titel nicht freigeschaltet');
+        const free = g.inventory.data.capacity - g.inventory.items.length;
+        g.inventory.isFull = () => true;
+        doc.querySelector('#tower [data-offer="gear_glut_epic_armor"]').click(); await wait(60);
+        assert(g.tower.seals === 3840 && !g.tower.purchases.counts.gear_glut_epic_armor, 'volles Inventar: abgezogen (' + free + ')');
+        doc.querySelector('#tower [data-tower="shop-back"]').click(); await wait(30);
+        assert(g.towerMenu.view === 'overview' && doc.querySelectorAll('#tower .tm-row')[1].classList.contains('on'), 'Auswahl verloren');
+        g.towerMenu.close();
+      } finally { a.quit(true); }
+      const b = await boot(1);
+      try {
+        assert(b.g.quests.titles.towershop_keeper && b.g.tower.seals === 3840 && b.g.tower.purchases.counts.gear_flut_legendary_weapon === 1, 'nach dem Laden');
+        assert(b.g.inventory.items.some((x) => x && x.tower === 'flut' && x.rarity === 'legendary'), 'Gegenstand nach dem Laden');
+      } finally { b.quit(); }
     });
 
     SaveKeys.restore();

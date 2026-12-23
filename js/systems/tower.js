@@ -279,6 +279,51 @@
       return true;
     }
 
+    // ---------- Quillons Kammer (T6 Teil 1) ----------
+    // Angebote: Bereichs-Ausrüstung „gear_<Bereich>_<Seltenheit>_<Teil>“ (je einmal, purchases.counts) und Kauf-Titel (cosmetics.titles).
+    // Keine neuen Speicherfelder: purchases und cosmetics gehören seit v: 1 zum Platzteil.
+    shopOffers() {
+      const S = this.data.shop, per = this.rules.floorsPerZone, out = [];
+      this.data.zones.forEach((z, i) => {
+        for (const rarity of ['epic', 'legendary']) {
+          for (const part of S.parts) {
+            const id = `gear_${z.id}_${rarity}_${part}`;
+            out.push({ id, kind: 'gear', zone: z.id, zoneIndex: i, rarity, part, price: S.gear[rarity].base + S.gear[rarity].perZone * i, ilvl: this.data.curve.itemLevel.base + this.data.curve.itemLevel.perFloor * (i + 1) * per,
+              open: !!this.firstClears[z.id], bought: (this.purchases.counts[id] || 0) > 0 });
+          }
+        }
+      });
+      for (const c of S.titles) out.push({ id: 'cos_' + c.id, kind: 'title', title: c.id, price: c.price, open: true, bought: !!this.cosmetics.titles[c.id] });
+      return out;
+    }
+
+    shopOffer(id) {
+      return this.shopOffers().find((o) => o.id === id) || null;
+    }
+
+    // null = kaufbar, sonst Grund: 'unknown' | 'locked' | 'bought' | 'seals'
+    shopError(id) {
+      const o = this.shopOffer(id);
+      if (!o) return 'unknown';
+      if (o.bought) return 'bought';
+      if (!o.open) return 'locked';
+      if (this.seals < o.price) return 'seals';
+      return null;
+    }
+
+    // grant(offer) legt die Ware ab (Gegenstand ins Inventar); falsch = nichts gekauft. Siegel erst danach abziehen, nie unter 0.
+    buy(id, grant) {
+      const err = this.shopError(id);
+      if (err) return { ok: false, error: err };
+      const o = this.shopOffer(id);
+      const got = grant ? grant(o) : true;
+      if (!got) return { ok: false, error: 'grant' };
+      this.seals = Math.max(0, this.seals - o.price);
+      if (o.kind === 'title') this.cosmetics.titles[o.title] = true;
+      else this.purchases.counts[o.id] = 1;
+      return { ok: true, offer: o, got };
+    }
+
     // ---------- Lauf ----------
 
     // Wählbare Start-Ebene (Nutzer 22.12.2026, Turm-Menü): nur der Anfang eines Bereichs (1, 11 … 91), frei, sobald der Boss davor mit

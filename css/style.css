@@ -1235,4 +1235,24 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 .tm-back .tm-btxt { font-size: 26px; font-weight: 700; }
 .tm-back:hover .tm-back-shape .s { stroke: #6a5aa8; }
 .tm-start:focus-visible, .tm-back:focus-visible { outline: 2px dashed #d9c2ff; outline-offset: 6px; }
+/* Quillons Kammer (Händler, T6 Teil 1) im selben Stil */
+.tm-shopbtn { position: absolute; width: 200px; height: 50px; cursor: pointer; }
+.tm-shopbtn .tm-sbtxt { font-size: 19px; font-weight: 700; color: #f0d9a0; }
+.tm-shopbtn:hover .tm-back-shape .s { stroke: #6a5aa8; }
+.tm-shopbtn:focus-visible, .tm-offer:focus-visible { outline: 2px dashed #d9c2ff; outline-offset: 4px; }
+.tm-srow { position: absolute; width: 1180px; height: 74px; }
+.tm-srow.tm-locked .tm-row-shape .f { fill: #0e0d1f; } .tm-srow.tm-locked .tm-row-shape .s { stroke: #2a2548; }
+.tm-offer { position: absolute; cursor: pointer; text-align: left; }
+.tm-offer-shape .f { fill: #17142f; } .tm-offer-shape .s { stroke: #3b3466; stroke-width: 2; }
+.tm-offer:hover:not(:disabled) .tm-offer-shape .s { stroke: #d9c2ff; }
+.tm-offer.bought .tm-offer-shape .f { fill: #1d3b30; } .tm-offer.bought .tm-offer-shape .s { stroke: #5ee08a; }
+.tm-offer.locked { opacity: 0.5; cursor: not-allowed; }
+.tm-offer:disabled { opacity: 1; } .tm-offer.locked:disabled { opacity: 0.5; }
+.tm-oname { font-size: 15px; font-weight: 700; } .tm-otitle { font: 700 22px Georgia, "Palatino Linotype", serif; color: #f3efff; }
+.tm-oprice { font-size: 17px; font-weight: 700; color: #f0d9a0; } .tm-oprice.ok { color: #5ee08a; } .tm-oprice.short { color: #a9a2cc; }
+.tm-sr { position: absolute; right: 12px; top: 32px; font-size: 14px; color: #a9a2cc; line-height: 1; white-space: nowrap; }
+.tm-oname { max-width: 156px; overflow: hidden; text-overflow: ellipsis; }
+.tm-seals { font-size: 46px; font-weight: 700; color: #f0d9a0; }
+.tm-shint { font-size: 16px; color: #a9a2cc; line-height: 1.35; white-space: normal; width: 440px; transform: none; }
+.tm-locked .tm-zfloors { color: #8a83ad; }
 .tm-note { font-size: 17px; color: #f0d9a0; transform: none; white-space: normal; width: 800px; }

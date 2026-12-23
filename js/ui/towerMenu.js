@@ -70,7 +70,7 @@
 
     // Ansicht zeigen, auch ohne canOpen (Rast und Ergebnis kommen aus dem Ablauf, nicht vom Spieler)
     show(view, result) {
-      if (!this.isOpen || view !== this.view) this._paged = false; // Auswahl der Übersicht beim Öffnen neu bestimmen
+      if (!this.isOpen || (view !== this.view && this.view !== 'shop' && view !== 'shop')) this._paged = false; // Auswahl der Übersicht beim Öffnen neu bestimmen
       this.view = view;
       if (result) this.result = result;
       this.isOpen = true;
@@ -93,6 +93,7 @@
     // Esc/B: Ergebnis = zurück ins Hauptspiel (eine Entscheidung gibt es dort nicht), sonst schließen
     back() {
       if (this.view === 'result') this._act('to-main');
+      else if (this.view === 'shop') this._act('shop-back');
       else this.close();
     }
 
@@ -124,6 +125,34 @@
         case 'next':
           a.next();
           break;
+        case 'shop': // Quillons Kammer aus Übersicht oder Rast
+          this._shopFrom = this.view === 'rest' ? 'rest' : 'overview';
+          this.show('shop');
+          break;
+        case 'shop-back':
+          this.show(this._shopFrom || this._defaultView());
+          break;
+        case 'buy': {
+          const o = el ? this.tower.shopOffer(el.dataset.offer) : null;
+          if (!o || this._buying) break;
+          this._buying = true; // Sperre gegen Doppelklick/Doppeldruck, bis Rückfrage und Kauf fertig sind
+          try {
+            const name = this._offerName(o);
+            if (o.price >= this.tower.data.shop.confirmFrom) {
+              const ok = await G.confirmDialog({ title: G.t('tower.shopConfirmTitle'), text: G.t('tower.shopConfirmText', { name, price: o.price.toLocaleString('de-DE') }), confirmLabel: G.t('tower.shopBuyOk'), danger: false });
+              if (!ok) break;
+            }
+            const res = a.shopBuy(o.id);
+            if (res.ok) G.toast(res.saved === false ? G.t('tower.shopUnsaved', { name }) : G.t('tower.shopDone', { name }), res.saved === false ? 'error' : 'success', res.saved === false ? 8000 : 4000);
+            else G.toast(this._shopErrText(res.error), 'error', 5000);
+            if (this.isOpen && this.view === 'shop') {
+              this.render();
+              const f = this.root.querySelector('[data-offer="' + o.id + '"]:not([disabled])') || this.root.querySelector('[data-focus]');
+              if (f) f.focus();
+            }
+          } finally { this._buying = false; }
+          break;
+        }
         case 'retry-save':
           a.retrySave();
           this.render();
@@ -151,8 +180,8 @@
     }
 
     render() {
-      const neu = this.view === 'overview' && this.tower.unlocked; // neuer Menü-Stil (Übersicht); Rast/Ergebnis wie bisher
-      const html = this.view === 'rest' ? this._renderRest() : this.view === 'result' ? this._renderResult() : this._renderOverview();
+      const neu = (this.view === 'overview' || this.view === 'shop') && this.tower.unlocked; // neuer Menü-Stil (Übersicht, Händler); Rast/Ergebnis wie bisher
+      const html = this.view === 'rest' ? this._renderRest() : this.view === 'result' ? this._renderResult() : this.view === 'shop' && this.tower.unlocked ? this._renderShop() : this._renderOverview();
       this.root.classList.toggle('tm-on', neu);
       this.root.innerHTML = neu ? html : `<div class="journal-panel tower-panel${this.view === 'overview' ? '' : ' compact'}">${html}</div>`;
       if (neu) this._fit();
@@ -265,6 +294,62 @@
       return `<span class="tm-t ${cls}${align === 'center' ? ' c' : ''}" style="left:${x}px;top:${y}px">${esc(s)}</span>`;
     }
 
+    // Fenster mit Eck-Rauten und Überschrift samt Zierlinie (Entwurf); auch für Quillons Kammer
+    _frameHtml(title) {
+      let h = this._shape('tm-window', 60, 50, 1800, 980, 34);
+      for (const [a, b] of [[77, 67], [1843, 67], [77, 1013], [1843, 1013]]) h += this._gem(a, b, 13);
+      return h + `<span class="tm-line" style="left:${960 - 640}px"></span><span class="tm-line" style="left:${960 + 372}px"></span>` +
+        this._gem(960 - 372, 104, 8) + this._gem(960 + 372, 104, 8) +
+        `<h1 id="tower-title" class="tm-t tm-title c" style="left:960px;top:104px">${esc(title)}</h1>`;
+    }
+
+    _shopErrText(e) {
+      return e === 'seals' ? G.t('tower.shopErrSeals') : e === 'full' ? G.t('tower.shopErrFull') : e === 'locked' ? G.t('tower.shopErrLocked')
+        : e === 'bought' ? G.t('tower.shopErrBought') : e === 'floor' ? G.t('tower.lockedFloor') : e === 'class' ? G.t('tower.noClass') : G.t('tower.shopErrGrant');
+    }
+
+    _offerName(o) {
+      if (o.kind === 'title') return G.titleName(o.title);
+      const n = this.tower.data.gear.zones[o.zone].names;
+      return (o.part === 'weapon' ? n[this.player.classId] : n.armor) || '';
+    }
+
+    // Quillons Kammer (T6 Teil 1): links je Bereich vier Waren (Waffe/Rüstungsteil × Episch/Legendär), rechts Siegel und Kauf-Titel
+    _renderShop() {
+      const t = this.tower, D = G.itemData, offers = t.shopOffers(), per = t.rules.floorsPerZone, X0 = 100, W0 = 1180, RX = 1320, RW = 500;
+      let h = this._frameHtml(G.t('tower.shopTitle')), focus = false;
+      const tile = (o, x, y, w, hh, label, line2, tip) => {
+        const err = t.shopError(o.id), can = !err, f = can && !focus;
+        if (f) focus = true;
+        return `<button type="button" class="tm-offer${o.bought ? ' bought' : ''}${o.open ? '' : ' locked'}" data-tower="buy" data-offer="${o.id}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px"${tip ? ` title="${esc(tip)}"` : ''}` +
+          `${o.bought || !o.open ? ' disabled' : ''}${f ? ' data-focus' : ''}>` + this._shape('tm-offer-shape', 0, 0, w, hh, 10) + label +
+          this._txt('tm-oprice' + (o.bought ? ' ok' : err === 'seals' ? ' short' : ''), 14, hh - 18, o.bought ? '✔ ' + G.t('tower.shopBought') : G.t('tower.shopPrice', { price: o.price.toLocaleString('de-DE') })) + line2 + '</button>';
+      };
+      t.data.zones.forEach((z, i) => {
+        const y = 160 + i * 84, open = !!t.firstClears[z.id];
+        h += `<div class="tm-srow${open ? '' : ' tm-locked'}" style="left:${X0}px;top:${y}px">` + this._shape('tm-row-shape', 0, 0, W0, 74, 14) +
+          `<svg class="tm-svg tm-num" style="left:20px;top:9px" width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true"><circle r="25"/></svg>` +
+          this._txt('tm-numt', 48, 38, String(i + 1), 'center') + this._txt('tm-zname', 92, 26, z.name) +
+          this._txt('tm-zfloors', 92, 54, open ? G.t('tower.shopZoneOpen', { floor: (i + 1) * per }) : G.t('tower.shopZoneLocked', { floor: (i + 1) * per })) + '</div>';
+        offers.filter((o) => o.kind === 'gear' && o.zoneIndex === i).forEach((o, k) => {
+          const label = this._txt('tm-oname r-text-' + o.rarity, 14, 18, this._offerName(o));
+          h += tile(o, X0 + 400 + k * 195, y + 8, 180, 58, label, `<span class="tm-sr">${esc(o.part === 'weapon' ? G.t('tower.shopWeapon') : G.t('tower.shopArmor'))}</span>`, D.rarities[o.rarity].name);
+        });
+      });
+      // rechts: Quillon, Siegel, Hinweis, Titel
+      h += this._shape('tm-box', RX, 160, RW, 300, 18) + this._shape('tm-banner', RX + 30, 178, RW - 60, 58, 24, 'point') +
+        this._txt('tm-bname', RX + RW / 2, 207, G.t('tower.shopMerchant'), 'center') +
+        this._txt('tm-sub18', RX + 30, 272, G.t('tower.shopSeals')) + this._txt('tm-seals', RX + 30, 322, '◈ ' + t.seals.toLocaleString('de-DE')) +
+        `<p class="tm-t tm-shint" style="left:${RX + 30}px;top:360px">${esc(G.t('tower.shopHint'))}</p>`;
+      h += this._txt('tm-sub19', RX + 30, 494, G.t('tower.shopTitles'));
+      offers.filter((o) => o.kind === 'title').forEach((o, k) => {
+        h += tile(o, RX, 516 + k * 108, RW, 92, this._txt('tm-otitle', 18, 32, '„' + this._offerName(o) + '“'), '');
+      });
+      h += `<button type="button" class="tm-back" data-tower="shop-back"${focus ? '' : ' data-focus'} style="left:${RX + RW - 260}px;top:892px">` +
+        this._shape('tm-back-shape', 0, 0, 260, 92, 34, 'point') + this._txt('tm-btxt', 130, 47, G.t('tower.back'), 'center') + '</button>';
+      return `<div class="tm-stage"><div class="tm-win tm-shop" role="document">${h}</div></div>`;
+    }
+
     _renderOverview() {
       const t = this.tower;
       const classId = this.player.classId;
@@ -283,11 +368,9 @@
       }
       const sel = this.sel, X0 = 100, W0 = 880, RX = 1020, RW = 800;
       // Fenster, Überschrift mit Zierlinie
-      let h = this._shape('tm-window', 60, 50, 1800, 980, 34);
-      for (const [a, b] of [[77, 67], [1843, 67], [77, 1013], [1843, 1013]]) h += this._gem(a, b, 13);
-      h += `<span class="tm-line" style="left:${960 - 640}px"></span><span class="tm-line" style="left:${960 + 372}px"></span>` +
-        this._gem(960 - 372, 104, 8) + this._gem(960 + 372, 104, 8) +
-        `<h1 id="tower-title" class="tm-t tm-title c" style="left:960px;top:104px">${esc(G.t('tower.tmTitle'))}</h1>`;
+      let h = this._frameHtml(G.t('tower.tmTitle')) +
+        `<button type="button" class="tm-shopbtn" data-tower="shop" style="left:1630px;top:80px">` + this._shape('tm-back-shape', 0, 0, 200, 50, 18, 'point') +
+        this._txt('tm-sbtxt', 100, 26, G.t('tower.shopOpen'), 'center') + '</button>';
       // links: zehn Bereiche (Auswahl = Start-Ebene)
       zones.forEach((z, i) => {
         const st = this._zoneState(i, beaten), on = i === sel, y = 160 + i * 84, img = this._bossImg(z.boss.id, st === 'locked');
@@ -382,6 +465,7 @@
           `<div class="tower-actions">` +
             (saved ? '' : `<button type="button" data-tower="retry-save" data-focus>${esc(G.t('tower.retrySave'))}</button>`) +
             `<button type="button" class="tower-main" data-tower="next" ${saved ? 'data-focus' : ''}>${esc(G.t('tower.next', { floor: run.floor + 1 }))}</button>` +
+            `<button type="button" data-tower="shop">${esc(G.t('tower.shopOpen'))}</button>` +
             `<button type="button" data-tower="close">${esc(G.t('tower.restStay'))}</button>` +
             `<button type="button" data-tower="to-main">${esc(G.t('tower.toMain'))}</button>` +
           `</div>` +

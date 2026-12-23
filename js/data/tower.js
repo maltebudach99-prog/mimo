@@ -226,5 +226,20 @@
     return obj;
   }
 
-  G.towerData = deepFreeze({ rules, curve, difficulties, zones, loot, gear });
+  // Quillons Kammer (T6 Teil 1): Händler für Turmsiegel. Je Bereich, dessen Boss auf diesem Platz besiegt ist (firstClears), einmal:
+  // Waffe deiner Klasse und Rüstungsteil, je Episch und Legendär (Bereichs-Ausrüstung aus gear, Stufe = Boss-Ebene des Bereichs).
+  // Preis je Bereich b (1–10) = base + perZone · (b − 1), steigt mit der Gegenstandsstufe (Vorschlag balance-analyst):
+  // Episch 150 … 330, Legendär 560 … 1.460 → Gesamtangebot 2 · (2.400 + 10.100) = 25.000 Siegel (turm.md 6f), Titel dazu (1.600).
+  const shop = {
+    gear: { epic: { base: 150, perZone: 20 }, legendary: { base: 560, perZone: 100 } },
+    parts: ['weapon', 'armor'],
+    confirmFrom: 500, // ab diesem Preis fragt der Kauf nach
+    titles: [
+      { id: 'towershop_guest', price: 300 },
+      { id: 'towershop_keeper', price: 500 },
+      { id: 'towershop_legend', price: 800 },
+    ],
+  };
+
+  G.towerData = deepFreeze({ rules, curve, difficulties, zones, loot, gear, shop });
 })();

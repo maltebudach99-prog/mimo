@@ -288,6 +288,11 @@ Steckbriefe/Skizzen: docs/turm-bosse-ideen.md, Ideen-Runde 2.
 
 Händler-Vorschlag: **Quillon, der Siegelkrämer** („Quillons Kammer“). Erreichbar in der Turm-Übersicht und in der **Rast**.
 
+**Gebaut T6 Teil 1 (23.12.2026, Nutzer: Gesamtangebot 25.000 gilt, Preise senken, Kosmetik dazu):** je Bereich mit Erstsieg (`firstClears`) einmal
+Waffe der Klasse + Rüstungsteil, Preis je Bereich b: Episch 150 + 20·(b−1), Legendär 560 + 100·(b−1) → 25.000; Titel 300 / 500 / 800 (`G.towerData.shop`, `TowerSystem.shopOffers/buy`,
+`purchases.counts`, `cosmetics.titles`, kein neues Speicherfeld). Ansicht `shop` in `js/ui/towerMenu.js`. Noch offen (T6 Teil 2): Heiltrank, Kampf-Buffs
+(Tasten, HUD), Abzeichen, Namensrahmen, Materialien mit Tagesgrenze. Die Tabelle unten ist der ursprüngliche Vorschlag.
+
 | Ware | Preis (Siegel) | Regeln |
 |---|---|---|
 | Heiltrank (15 % Leben) | 25 | Vorrat höchstens 3 je Lauf, Abklingzeit, nur im Turm |

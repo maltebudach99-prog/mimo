@@ -1,8 +1,18 @@
-# Übergabe – Stand 23.12.2026 (0.6 Etappe T5 Turm-Menü; Arbeit auf `patch/0.6`)
+# Übergabe – Stand 23.12.2026 (0.6 Etappe T6 Teil 1 Händler; Arbeit auf `patch/0.6`)
 
 Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md` (technische Konventionen je System),
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
+
+## 0.6 Etappe T6 Teil 1 – 23.12.2026 Nachmittag (Commit „0.6 Etappe T6 Teil 1: Quillons Kammer (Turm-Händler)“)
+- Daten `G.towerData.shop`: je Bereich mit Erstsieg einmal Waffe der Klasse + Rüstungsteil, Episch 150 + 20·(b−1), Legendär 560 + 100·(b−1) (Staffel nach balance-analyst, Summe 25.000);
+  Titel towershop_guest/keeper/legend 300/500/800 (quests.js titles, de.js title.towershop.*). Ab 500 Siegeln Rückfrage.
+- Logik `TowerSystem.shopOffers/shopOffer/shopError/buy` (Ware zuerst über grant, dann Abzug; `purchases.counts`, `cosmetics.titles`, keine neuen Felder, keine Migration – speicher-waechter).
+  main.js `actions.shopBuy` (generateTowerGear, inventory.add mit protected, sofort speichern, Warnung bei Speicherfehler), `syncTowerTitles` übernimmt Kauf-Titel.
+- UI: Ansicht `shop` in towerMenu.js (`_renderShop`, `_frameHtml`), Knopf oben rechts in der Übersicht und in der Rast; Zurück behält die Bereichsauswahl. Bilder `Ausgaben/turm-t6/`.
+- Tests tower (+2), i18n, quests, game, items, save, release, slots, controls, polish, patchnotes, title, shop grün.
+- Hinweise: Prestige entfernt gekaufte EPISCHE Teile wie epische Beute (Kauf bleibt verbraucht) – ggf. entscheiden. code-pruefer: Händler bei Teil 2 evtl. in js/systems/towerShop.js auslagern.
+- **Nächster Schritt:** T6 Teil 2 – Heiltrank + Kampf-Buffs (controls.js-Aktionen, HUD-Ring, nur im Turm, run.consumables), Abzeichen/Namensrahmen, Materialien mit Tagesgrenze (purchases.day).
 
 ## 0.6 Etappe T5 Turm-Menü – 23.12.2026 Nachmittag (Commit „0.6 Etappe T5: Neues Turm-Menü mit wählbarer Start-Ebene“)
 - Übersicht in `js/ui/towerMenu.js` nach dem abgenommenen Entwurf (`entwurf/0.6-turm-menue/entwurf-turm-menue.js`): Fenster 1920 × 1080 in Entwurfs-Pixeln, per `--k` skaliert (`_fit`, nur Öffnen/Größenänderung).

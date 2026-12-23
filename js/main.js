@@ -986,6 +986,7 @@
   // Turm-Titel folgen den Erstsiegen (tower.firstClears ist maßgeblich, kein eigenes Speicherfeld)
   function syncTowerTitles() {
     for (const id of Object.keys(tower.firstClears)) if (G.titleName('tower_' + id)) quests.titles['tower_' + id] = true;
+    for (const id of Object.keys(tower.cosmetics.titles)) if (G.titleName(id)) quests.titles[id] = true; // Kauf-Titel aus Quillons Kammer
   }
   events.on('masteryChanged', () => {
     syncMasteryTitles();
@@ -1302,6 +1303,24 @@
         if (!tower.resave()) G.toast(G.t('tower.restUnsaved'), 'error', 5000);
       },
       atRest: () => towerPlace === 'rest',
+      // Quillons Kammer (T6 Teil 1): Ware ablegen, dann Siegel abziehen (tower.buy), sofort speichern. Legendär geschützt (nie automatisch verkauft).
+      shopBuy: (id) => {
+        if (towerPlace === 'floor') return { ok: false, error: 'floor' };
+        if (!player.classId) return { ok: false, error: 'class' };
+        const res = tower.buy(id, (o) => {
+          if (o.kind === 'title') return true;
+          if (inventory.isFull()) return false;
+          const item = itemGen.generateTowerGear({ zone: o.zone, kind: o.part, rarity: o.rarity, ilvl: o.ilvl, classId: player.classId });
+          if (!item || !inventory.add(item, G.itemData.rarities[o.rarity].protected)) return false;
+          return item;
+        });
+        if (!res.ok && res.error === 'grant') res.error = inventory.isFull() ? 'full' : 'grant';
+        if (res.ok) {
+          if (res.offer.kind === 'title') syncTowerTitles();
+          res.saved = saveManager.save('towerShop') !== false; // misslingt es, warnt das Menü
+        }
+        return res;
+      },
       // Warum Starten/Fortsetzen gerade nicht geht (null = geht)
       lockText: () => (towerPlace === 'floor' ? G.t('tower.lockedFloor') : !player.classId ? G.t('tower.noClass') : null),
     },

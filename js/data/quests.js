@@ -112,6 +112,10 @@
     get tower_sonne() { return G.t('title.tower.sonne'); },
     get tower_zahnrad() { return G.t('title.tower.zahnrad'); },
     get tower_risse() { return G.t('title.tower.risse'); },
+    // Kauf-Titel aus Quillons Kammer (T6; abgeleitet aus tower.cosmetics.titles, main.js)
+    get towershop_guest() { return G.t('title.towershop.guest'); },
+    get towershop_keeper() { return G.t('title.towershop.keeper'); },
+    get towershop_legend() { return G.t('title.towershop.legend'); },
   };
 
   function deepFreeze(obj) {
