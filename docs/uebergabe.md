@@ -4,6 +4,11 @@ Zu Beginn jeder Sitzung nur diese Datei lesen. Ausführliches: `docs/technik.md`
 `docs/roadmap.md` (Fahrplan), `docs/patch-0.5.1-plan.md` (Plan 0.5.1, erledigt), `docs/ideen-0.5.md`, `docs/klassen/` (Entwürfe 6–8),
 `docs/art-direction.md`.
 
+## 0.6 Punkt 1 – 23.12.2026 (Commit „0.6: T7-Messung mit Bot tb12 wiederholt, Ergebnis berichtigt“)
+- Bot tb12 (`Ausgaben/messung/bot-0.6/mk-tb12.js` → tb12.js aus tb11; `runt5.ps1 -Copy -Jobs klasse:profil:vorräte:läufe:seed`, Daten `out-t7b/`). Ebene 100 steht dort als „tot“ = in Wahrheit geschafft (Ergebnisfenster).
+- Ergebnis (`t7-ergebnis.md`, Plan Abschnitt T7): Pyrkarun keine Wand (56/57, aber knapp), Merduun bremst Magier/Geistfüchsin, Isvaldra 45/45 (kein Hängen in Phase 3 – alter Bot), C endet meist auf normalen Ebenen. Kurve, Trank, Bosse unverändert (balance-analyst geprüft).
+- Offen als Vorschlag: Sicherheitsnetz für feste Gegner hinter Deckung greift erst bei ≤ 3 Gegnern (`reach.endgameAt`), 7/36 Bot-Läufe von Magier/Nekromant hängen auf 54/64/84–87.
+
 ## 0.6 Punkt 3 – 23.12.2026 (Commit „0.6: Turm-Ergebnis nach Start auf späterer Ebene, „Auf Messers Schneide“ im echten Kampf“)
 - Ergebnis: towerEnd gibt start mit, _renderResult zeigt „Bis Ebene {floor+1} gekommen“ + „In diesem Lauf geschafft: n Ebenen (Start auf Ebene s)“ (tower.resultFell/resultCleared). Bild `Ausgaben/turm-t8/ergebnis-start31.png`.
 - towerEdge: Fenster towerEdgeT (1 s) am Anfang von update() bei < 5 % Leben, Prüfung in onKilled (Lebensraub des letzten Treffers zählt nicht mehr dagegen), Reset in towerEnd. Echter Kampftest gegen Pyrkarun in tower.test.html (80/80).

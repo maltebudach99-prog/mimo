@@ -2485,27 +2485,34 @@ Commits auf GitHub geprüft, `main` unverändert. Bilder angesehen, Preise nachg
 - **Prestige, Empfehlung:** gekaufte epische Teile dürfen nach einem Prestige erneut gekauft werden (kostet wieder Siegel), Legendäres bleibt einmalig.
 - **T7:** Bosse bleiben (Entscheidung Nutzer) → nur messen und vorschlagen, Boss-Werte nicht ändern. Spieltest der neuen Bosse vor dem Release.
 
-## T7 – Messung und Ergebnis (23.12.2026, Hauptagent)
+## T7 – Messung und Ergebnis (23.12.2026, Hauptagent; wiederholt mit Bot tb12 = tb11, ersetzt die tb2-Fassung)
 
-Rohdaten und Tabelle: `Ausgaben/messung/bot-0.6/t7-ergebnis.md` (Bot tb2, `runt2.ps1`, Ausgabe `out-t7/`). Bot weicht keinen Boden-Mechaniken aus (Lava, Kälte, Kolben) → schwächer als ein Mensch.
+Rohdaten und Tabelle: `Ausgaben/messung/bot-0.6/t7-ergebnis.md` (Bot tb12 aus tb11 mit `mk-tb12.js`, `runt5.ps1`, Ausgabe `out-t7b/`). Die erste Fassung lief mit dem
+alten Bot tb2 (ohne Ausweichen vor Boss-Warnungen, ohne Sichtsuche). Ihre Aussagen zu Pyrkarun, Isvaldra und Vorräten waren Bot-Fehler und sind hier ersetzt.
 
 | Klasse | C (nach Aeryx) | C + Vorräte | E (MIMO +10) | R (Teststand) |
 |---|---|---|---|---|
-| Magier | 9 | 9 | 59 | 100 (1× 59) |
-| Krieger | 9 (2/5 bis 39) | 39 | 100 | 100 |
-| Waldläufer | 9 (2/5 bis 46–52) | 47 | 100 | 100 |
-| Nekromant | 9 | 9 | 59 | 100 (1× 59) |
-| Bestienzähmer | 68 | 67 | 100 | 100 |
-| Geistfüchsin | 9 | 9 | 59 (1× 100) | 100 |
+| Magier | 18 | 27 | 63 (1× 86) | 100 (1× 63) |
+| Krieger | 46 (1× 9) | 46 | 100 | 100 |
+| Waldläufer | 46 | 47 | 100 | 100 |
+| Nekromant | 16 | 22 | 100 (1× 86) | 85 (1× 100) |
+| Bestienzähmer | 67 | 67 | 100 | 100 |
+| Geistfüchsin | 19 | 26 | 100 | 100 |
 
-- **Kurve 1–100:** bleibt (Anker ×250, H und D unverändert; balance-analyst). Normale Ebenen 13 s → 16–18 s, kein Sprung. Wenn Ebene 100 schwerer werden soll: nur D (growth 0,01227 → ≈ 0,0128), kein Muss.
-- **Siegel je Lauf:** voller Erstlauf ≈ 9.380 (mit Erstsieg-Siegeln), Wiederholung ≈ 3.370 (≈ 34 je Ebene, ≈ 31 min), Wiederholung bis Ebene 9 ≈ 67. 25.000 Siegel Ausrüstung ≈ 3–5 volle Läufe. Keine Änderung.
-- **Bosse (nur Vorschläge, nichts geändert):**
-  - Pyrkarun (Ebene 10): Profil C scheitert bei 4/6 Klassen fast immer genau dort – vermutlich Lava-Artefakt des Bots (Spieltest Nutzer: „genau richtig“). Vorschlag: Profil C als Mensch mit den drei Fernkämpfern spielen; erst bei echtem Scheitern Hilfen (z. B. Rast vor dem Boss).
-  - Isvaldra (Ebene 60): Fernkämpfer (Magier, Nekromant, Geistfüchsin) in Profil E/R nach 600 s nicht fertig, immer Phase 3 bei ≈ 23 % Boss-Leben, Spieler 85–98 % Leben. Vermutung: Eiswuchs-Blöcke zwischen Schütze und Thron fangen alle Schüsse. Erst prüfen (Spieltest/Diagnose), Vorschlag: Blöcke lassen Spielerschüsse durch oder zerfallen schneller.
-  - Boss-Kampfzeiten (Median aller geschafften Kämpfe, starke Profile dominieren): 7–14 s, Sonnen-Boss Ebene 80 ≈ 49 s. Sollzeit 60–90 s gilt für die Mindest-Figur, dort fehlen Daten (Wand Ebene 10).
-- **Vorräte:** heben Krieger/Waldläufer in C von 2/5 auf 5/5 über Ebene 10 → nach dem Spieltest prüfen; falls weiter so deutlich: Trank 15 % → 12 % oder 3 → 2 je Lauf (balance-analyst). Messung durch Lava-Artefakt verzerrt.
-- **Selten:** Ebene 64/65/84 einmal bei vollem Leben in die 600-s-Grenze (vor der Diagnose; danach nicht wieder) → beobachten.
+- **Bosse (nichts geändert):** Pyrkarun mit Profil C 56/57 Kämpfe gewonnen, alle 6 Klassen kommen vorbei → **keine Wand**. Isvaldra 45/45
+  (C 10/10 mit Bestienzähmer, E 17/17, R 18/18), keine Zeitüberschreitung → **Phase 3 hängt nicht**. Das alte Steckenbleiben lag am Bot ohne Sichtsuche.
+  Pyrkarun ist aber knapp: 6/57 Kämpfe mit ≤ 10 % Leben, Magier 100–116 s bei 1–5 % Leben. Merduun (Ebene 20) bremst Magier und Geistfüchsin
+  (C 17/20, mit Vorräten 24/24). Boss-Kampfzeit Profil C (Median): 80–100 s je Boss, im Soll 60–90 s bis knapp darüber. E/R 6–13 s.
+- **Wo Profil C endet:** Magier, Nekromant und Geistfüchsin auf Ebene 14–30, meist auf normalen Ebenen (Geschosse in Bereich 2, Zonen in Bereich 3), teils an Merduun;
+  Krieger und Waldläufer auf normalen Ebenen 46–48 (Portalmagier, Schleierwächter), Bestienzähmer auf 67–77 (Seuchenblob).
+- **Kurve 1–100:** bleibt (×250). Normale Ebene E/R 9 s → 20 s, C 16 s → 58 s (Bereich 8). Vorschlag für den Spieltest: Prüfen, ob die drei Fernkämpfer in Bereich 2/3
+  zu früh enden. Erst dann über Gegner-Schaden dort reden.
+- **Vorräte:** Magier 18 → 27, Geistfüchsin 19 → 26 (etwa ein Bereich), Nekromant 16 → 22 (in der Streuung). Krieger, Waldläufer und Bestienzähmer bleiben gleich:
+  Vorräte helfen, wo ein Boss bremst, nicht auf normalen Ebenen → Trank bleibt. Je Zelle 5 Läufe (E/R 3), also dünn (balance-analyst).
+- **Siegel je Lauf:** voller Erstlauf ≈ 9.380, Wiederholung ≈ 3.375 (≈ 34 je Ebene, ≈ 26–35 min). Keine Änderung.
+- **Zeitüberschreitungen:** 7 von 36 E/R-Läufen, nur Magier und Nekromant, auf Ebene 54, 64 und 84–87. Übrig sind dann feste Gegner
+  (Geschütztürme, Kristallmütter, Sporenpilz), teils hinter Deckung. Hauptursache ist der Bot: Er wählt den nächsten Gegner und sucht nur beim Boss eine Schusslinie.
+  Spielseitig setzt das Sicherheitsnetz versteckte Gegner erst bei ≤ 3 übrigen um (`reach.endgameAt`). Vorschlag (nicht umgesetzt): Feste Gegner unabhängig davon umsetzen.
 - **Gebaut in T7:** Turm-Herausforderungen (Ebene 10/50/100, 25 Bosse, 6 Klassen), geheimer Erfolg „Auf Messers Schneide“, Turm-Rangliste je Klasse/Stufe mit Start-Ebene (best.start, run.start, ohne Migration).
 
 ## Stand 0.6 – ehrliche Liste (23.12.2026, nach T7, alle Testseiten)
@@ -2521,16 +2528,16 @@ und brachen mit Format 22 (T6 Teil 2). Sie rechnen jetzt relativ zum mitgeliefer
 5. **Etappe F:** Spieltest des Nutzers aller neuen Bosse (T4 komplett, Spieltest stand aus), Turm 1–100 am Stück, Vorräte, Händler.
 
 **Gebaut, aber nicht (voll) geprüft:**
-- Geheimer Erfolg „Auf Messers Schneide“: nur im Code und im Quest-Test, nicht im echten Kampf ausgelöst.
+- Geheimer Erfolg „Auf Messers Schneide“: seit 288b862 im echten Kampf gegen Pyrkarun ausgelöst (tower.test.html).
 - Laufender Kampf-Buff geht beim Laden aus der Rast verloren (gilt als benutzt) – bewusst, nicht gespeichert.
-- Ergebnis nach Sofort-Tod bei Start ab Ebene 31 zeigt „Ebene 30“ (kosmetisch, offen).
-- Bot-Messung ist ohne Boden-Mechaniken: Pyrkarun-Wand bei Profil C (4/6 Klassen) und Vorräte-Effekt (Krieger/Waldläufer 2/5 → 5/5) sind dadurch verzerrt → Spieltest Profil C.
-- Isvaldra Phase 3: Fernkämpfer bleiben bei ≈ 23 % stecken (Bot, 600 s) – Ursache nicht geprüft (Eiswuchs blockt vermutlich Schüsse). Boss unverändert.
+- Ergebnis nach Sofort-Tod bei Start ab Ebene 31: behoben in 288b862 („Bis Ebene 31 gekommen“, 0 Ebenen geschafft).
+- Messung mit tb12 wiederholt: keine Pyrkarun-Wand (56/57), Vorräte helfen Magier/Geistfüchsin um etwa einen Bereich (am Boss), sonst kaum. Mensch-Spieltest mit Profil C steht noch aus.
+- Isvaldra Phase 3: hängt mit tb12 nicht (45/45). Das alte Hängen lag am Bot. Boss unverändert.
 - Desktop: Update-Weg aus der Vorversion (Vorab-Testweg) erst beim Release prüfbar.
 
 **Seltene Wackler:**
 - `tower` – Ferrumgor „nicht auf der Schiene (1)“, einmal (Zufall 580996731), mit gleichem Zufall wiederholt grün → zeitabhängig.
-- Bot (kein Test): Ebene 64/65/84 einmal bei vollem Leben in die 600-s-Grenze, danach nicht wieder.
+- Bot (kein Test): Magier/Nekromant 7 von 36 E/R-Läufen in der 600-s-Grenze auf Ebene 54/64/84–87 (feste Gegner hinter Deckung, Sicherheitsnetz erst ab ≤ 3 Gegnern), siehe T7.
 - In dieser Sitzung sonst keine Seite unregelmäßig rot.
 
 ## T6 Teil 1b/2 und T7 (c6d9846, ad707d2, c48a7d3, 2b787da) – Befund Berater (23.12.2026)
