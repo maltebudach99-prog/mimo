@@ -827,7 +827,7 @@
       G.bossKit.crumbleStop(); // Ebene geschafft: Zerfall endet sofort
       talentFx.onWaveEnd();
       summons.healAll(G.summonData.allies.waveClearHeal);
-      const oldBest = bestFloorOf(player.classId); // vor clearFloor (Ebene 100 setzt den Bestwert)
+      const oldBest = bestFloorOf(player.classId, tower.run ? tower.run.tier : 1); // vor clearFloor (Ebene 100 setzt den Bestwert)
       const sealsBefore = tower.seals;
       const zoneFirst = tower.run ? tower.firstClear(floor) : null; // Seltenheit des Erstsieg-Teils oder null
       if (zoneFirst) { // einmal je Bereich: Titel, garantiertes Teil und Siegel; vor clearFloor, damit Merker und Teil im selben gespeicherten Stand liegen
@@ -850,7 +850,11 @@
         towerRestIn = G.towerData.rules.floor.transitionSec;
       } else if (r === 'done') {
         pickups.clear(true, true); // Ebene 100 hat keinen Übergang zum Aufsammeln: Boss-Beute direkt mitnehmen
-        showTowerResult({ floor, reason: 'done', classId: player.classId, oldBest });
+        showTowerResult({ floor, reason: 'done', classId: player.classId, oldBest, tier: tower.tier });
+        if (tower.newTier) { // erster Sieg über Ebene 100 in dieser Stufe: nächste Stufe frei (turm.md 6b)
+          G.toast(G.t('tower.tierUnlocked', { tier: tower.difficulty(tower.newTier).name }), 'success', 8000);
+          tower.newTier = 0;
+        }
         saveManager.save('tower');
       }
     },
@@ -1237,7 +1241,7 @@
     return null;
   }
 
-  async function startTowerRun(start = 1) {
+  async function startTowerRun(start = 1, tier) {
     if (!player.classId || towerPlace !== 'main') return false;
     const stored = saveManager.readGlobal();
     tower.mergeGlobal(stored && stored.data ? stored.data.tower : null); // zweiter Tab: Versuche und offene Lauf-ID aus dem Speicher
@@ -1246,7 +1250,7 @@
       const ok = await G.confirmDialog({ title: G.t('tower.otherRunTitle'), text: G.t('tower.otherRunText', { slot: other.slot, floor: other.floor }), confirmLabel: G.t('tower.otherRunOk') });
       if (!ok) return false;
     }
-    const run = tower.startRun({ classId: player.classId, level: progression.level, tier: 1, start });
+    const run = tower.startRun({ classId: player.classId, level: progression.level, tier: tier || tower.tier, start }); // Stufe aus dem Turm-Menü, sonst die zuletzt gewählte
     if (!run) {
       if (tower.lastError) {
         // Zurückschreiben misslungen: verbraucht ist der Versuch nur, wenn der Gerätestand den neuen Lauf wirklich enthält
@@ -1299,16 +1303,16 @@
     const run = tower.run;
     if (!run) return;
     towerEdgeT = 0; // kein Restfenster in den nächsten Lauf
-    const info = { floor: run.floor, start: run.start || 1, reason, classId: run.classId, oldBest: bestFloorOf(run.classId) };
+    const info = { floor: run.floor, start: run.start || 1, reason, classId: run.classId, tier: run.tier, oldBest: bestFloorOf(run.classId, run.tier) };
     towerItems.clear(); // laufende Buffs enden mit dem Lauf
     tower.die();
     quests.checkChallenges(); // Bestwert jetzt fest (Turm-Herausforderungen, T7)
     showTowerResult(info);
   }
 
-  function bestFloorOf(classId) {
+  function bestFloorOf(classId, tier = 1) {
     const b = tower.best[classId];
-    return b && b[1] ? b[1].floor : 0;
+    return b && b[tier] ? b[tier].floor : 0;
   }
 
   function showTowerResult(info) {
@@ -1316,8 +1320,8 @@
     waves.idle();
     towerPlace = 'result';
     input.clear();
-    const best = bestFloorOf(info.classId);
-    towerMenu.show('result', { floor: info.floor, start: info.start || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run });
+    const best = bestFloorOf(info.classId, info.tier || 1);
+    towerMenu.show('result', { floor: info.floor, start: info.start || 1, tier: info.tier || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run });
   }
 
   // Zurück ins Hauptspiel (aus Rast oder Ergebnis): Welle des Hauptspiels startet mit Countdown neu

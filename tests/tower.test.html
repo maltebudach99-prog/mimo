@@ -701,6 +701,36 @@
       return 'erster Lauf ' + one.all + ', jeder weitere ' + two.all;
     });
 
+    await test('Stufen II/III (turm.md 6b): frei nach Ebene 100 der Stufe davor, eigene Bestebene je Stufe, Erstsieg nur einmal, Aufschläge in Kurve und Siegeln', () => {
+      const { t } = make();
+      t.unlocked = true;
+      const climb = (tier) => { t.attempts = { left: 3, nextAt: 0 }; const run = t.startRun({ classId: 'mage', tier }); assert(run, 'kein Start ' + tier); const tr = run.tier; let first = 0, r;
+        for (let f = 1; f <= 100; f++) { const a = t.seals; t.firstClear(f); first += t.seals - a; r = t.clearFloor(f); if (r === 'rest') { t.rest(); t.leaveRest(); } }
+        return { tier: tr, first, r }; };
+      assert(t.unlockedTiers === 1 && t.startRun({ classId: 'mage', tier: 2 }).tier === 1, 'Stufe II vor der Freischaltung');
+      t.die();
+      const one = climb(1);
+      assert(one.r === 'done' && t.unlockedTiers === 2 && t.newTier === 2 && one.first > 0, 'Stufe II nicht frei: ' + JSON.stringify(one));
+      t.newTier = 0;
+      climb(1);
+      assert(t.unlockedTiers === 2 && t.newTier === 0, 'Stufe I zweimal schaltet weiter');
+      t.attempts = { left: 3, nextAt: 0 };
+      assert(!t.startRun({ classId: 'mage', tier: 2, start: 11 }), 'Start-Ebene aus Stufe I in Stufe II');
+      const two = climb(2);
+      assert(two.tier === 2 && t.tier === 2 && two.first === 0 && t.unlockedTiers === 3 && t.newTier === 3, 'Stufe II: ' + JSON.stringify(two));
+      assert(t.best.mage[1].floor === 100 && t.best.mage[2].floor === 100 && !t.best.mage[3], 'Bestebene je Stufe');
+      assert(t.maxStart('mage', 2) === 91 && t.maxStart('mage', 3) === 1, 'Start-Ebene je Stufe');
+      t.newTier = 0;
+      climb(3);
+      assert(t.unlockedTiers === 3 && t.newTier === 0, 'über Stufe III hinaus');
+      assert(t.floorSeals(37, 2) === t.floorSeals(37, 1) * 1.5 && t.floorSeals(37, 3) === t.floorSeals(37, 1) * 3, 'Siegel-Faktor');
+      const copy = make().t; copy.deserialize(JSON.parse(JSON.stringify(t.serialize())));
+      assert(copy.unlockedTiers === 3 && copy.tier === 3, 'Rundlauf');
+      t.onPrestige();
+      assert(t.unlockedTiers === 3, 'Prestige nimmt die Stufe');
+      return 'Stufe II/III frei nach je einem vollen Lauf';
+    });
+
     await test('Turm-Titel: je Bereich genau einer, zehn verschiedene, über G.titleName bekannt', () => {
       const names = G.towerData.zones.map((z) => G.titleName('tower_' + z.id));
       assert(names.every((n) => n && !n.includes('title.')) && new Set(names).size === 10, names.join());
@@ -733,7 +763,7 @@
       const w = base.g.waves.scalingFor(13, G.worldData.byId.storm);
       const p = t.planFloor(1, base.g.waves);
       assert(near(p.scaling.hpMult, w.hpMult, 0.01) && near(p.scaling.damageMult, w.damageMult, 0.01), `doppelt: ${p.scaling.hpMult} / ${w.hpMult}`);
-      assert(G.towerData.difficulties.filter((d) => d.selectable).length === 1, 'Stufe II/III wählbar');
+      assert(G.towerData.difficulties.map((d) => d.id).join() === '1,2,3' && G.towerData.difficulties.length === G.towerData.rules.tiers, 'Stufen I–III');
       return `H(100)=${t.hpAt(100).toFixed(1)}, Boss 10=${Math.round(t.bossHpAt(1, 1))}`;
     });
 
@@ -2669,6 +2699,46 @@
         g.towerEnd('death'); await wait(30);
         const res = doc.querySelector('#tower .tower-result').textContent;
         assert(res.includes('Bis Ebene 31 gekommen') && res.includes('geschafft: 0 Ebenen (Start auf Ebene 31)') && !res.includes('Ebene 30'), 'Ergebnis: ' + res);
+      } finally { a.quit(); }
+    });
+
+    await test('Stufen-Reiter (Spiel): gesperrt mit Hinweis, frei wählbar, Lauf in Stufe II mit Aufschlag, Bestwert und Ergebnis je Stufe', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(1).storageKey, JSON.stringify(G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+      const a = await boot(1);
+      try {
+        const g = a.g, doc = a.W.document, cls = g.player.classId;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        g.tower.best[cls] = { 1: { floor: 34, at: Date.now() } };
+        g.towerMenu.open();
+        let tabs = doc.querySelectorAll('#tower [data-tower="tier"]');
+        assert(tabs.length === 3 && tabs[0].classList.contains('active') && tabs[1].disabled && tabs[2].disabled, 'Reiter gesperrt');
+        assert(tabs[1].title.includes('Ebene 100') && tabs[1].title.includes('Stufe I'), 'Hinweis: ' + tabs[1].title);
+        g.towerMenu.close();
+        g.tower.unlockedTiers = 2;
+        g.towerMenu.open();
+        tabs = doc.querySelectorAll('#tower [data-tower="tier"]');
+        assert(!tabs[1].disabled && tabs[2].disabled && tabs[1].title.includes('×13'), 'Stufe II frei: ' + tabs[1].title);
+        g.focusNav.tab(1); await wait(30);
+        assert(g.towerMenu.tierSel === 2 && doc.querySelector('#tower [data-tier="2"]').classList.contains('active'), 'RB wählt Stufe II');
+        const rows = doc.querySelectorAll('#tower .tm-row');
+        assert(rows[0].classList.contains('on') && rows[0].classList.contains('tm-open') && rows[1].classList.contains('tm-locked'), 'Bereiche je Stufe');
+        const btn = doc.querySelector('#tower .tm-start');
+        assert(btn.textContent.includes('Stufe II') && btn.dataset.start === '1', 'Start-Knopf: ' + btn.textContent);
+        const S = G.towerData.loot.seals.boss;
+        assert(doc.querySelector('#tower .tm-loot-l').textContent.includes(String(Math.round((S.base + S.perZone) * 1.5))), 'Boss-Siegel ohne Stufen-Faktor');
+        btn.click(); await wait(30);
+        doc.getElementById('confirm-ok').click();
+        for (let i = 0; i < 30 && g.towerState().place !== 'floor'; i++) await wait(30);
+        assert(g.tower.run && g.tower.run.tier === 2 && g.tower.tier === 2, 'Lauf nicht in Stufe II');
+        const s1 = g.tower.planFloor(3, g.waves).scaling.hpMult;
+        assert(Math.abs(s1 / g.tower.hpAt(3) - 13) < 1e-6, 'Aufschlag Leben: ' + s1 / g.tower.hpAt(3));
+        g.tower.clearFloor(1); g.tower.clearFloor(2);
+        g.towerEnd('death'); await wait(30);
+        const res = doc.querySelector('#tower .tower-result').textContent;
+        assert(g.tower.best[cls][2].floor === 2 && g.tower.best[cls][1].floor === 34, 'Bestwert je Stufe');
+        assert(res.includes('in Stufe II: 2'), 'Ergebnis: ' + res);
       } finally { a.quit(); }
     });
 

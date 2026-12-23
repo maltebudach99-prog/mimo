@@ -11,7 +11,8 @@
 //              overtime Überzeit (nach afterFactor·Sollzeit alle everySec Sekunden +step), transitionSec, maxAlive
 //   run        Obergrenze je Verbrauchsgut im Lauf (Prüfung beim Laden)
 // curve        Formel-Parameter der Ebenen-Kurve (docs/turm.md 6b): H(n)=base·e^(growth·(n−1)), D(n) ebenso, Boss, Budget, Elite
-// difficulties Schwierigkeitsstufen I–III (Aufschläge auf Leben/Schaden, Siegel-Faktor, Gegenstandsstufe)
+// difficulties Schwierigkeitsstufen I–III (Aufschläge auf Leben/Schaden, Siegel-Faktor, Gegenstandsstufe); Stufe k+1 wird mit dem ersten Sieg über
+//              Ebene 100 in Stufe k freigeschaltet (TowerSystem.unlockedTiers, übersteht Prestige), gewählt im Turm-Menü
 // zones        10 Bereiche (Namen als Getter über Schlüssel tower.zone.<id>.name); borrowed = geliehene Arena/Gegner/Bosse bis T3/T4
 //              roster (seit T3 Teil 1, B1–B4): eigene Gegner [{ id, from }], from = erste Ebene im Bereich (1–10), die ihn zieht
 //              mix { floors, id, weight }: in diesen Ebenen im Bereich Gewichtsfaktor auf diesen Gegner (Mischebenen)
@@ -57,11 +58,11 @@
     itemLevel: { base: 30, perFloor: 1 },
   };
 
-  // Schwierigkeitsstufen: Stufe II/III erst in T6 wählbar.
+  // Schwierigkeitsstufen (turm.md 6b): fester Aufschlag auf H(n)/D(n) und Boss-Leben; Stufe II nach Ebene 100 in I, III nach Ebene 100 in II.
   const difficulties = [
-    { id: 1, hp: 1, damage: 1, seals: 1, ilvl: 0, selectable: true },
-    { id: 2, hp: 13, damage: 3.3, seals: 1.5, ilvl: 30, selectable: false },
-    { id: 3, hp: 169, damage: 10.9, seals: 3, ilvl: 90, selectable: false },
+    { id: 1, get name() { return G.t('tower.tierName1'); }, short: 'I', hp: 1, damage: 1, seals: 1, ilvl: 0 },
+    { id: 2, get name() { return G.t('tower.tierName2'); }, short: 'II', hp: 13, damage: 3.3, seals: 1.5, ilvl: 30 },
+    { id: 3, get name() { return G.t('tower.tierName3'); }, short: 'III', hp: 169, damage: 10.9, seals: 3, ilvl: 90 },
   ];
 
   // Bereiche (Namen: Schlüssel tower.zone.<id>.name). borrowed = geliehene Arena/Gegner, bis eigene Räume und Gegner

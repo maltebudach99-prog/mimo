@@ -63,6 +63,7 @@
       this.run = null;
       this.tier = 1;
       this.unlockedTiers = 1;
+      this.newTier = 0; // nur Laufzeit: eben freigeschaltete Stufe (Ebene 100 geschafft), main.js zeigt den Hinweis und setzt 0
       this.firstClears = {};
       this.seals = 0; // eigene Währung, getrennt von progression.glueglue
       this.earned = { floor: 0, run: 0, kills: 0 }; // nur Laufzeit: Siegel der letzten Ebene / des Laufs, Siegel-Anteile der Gegner dieser Ebene
@@ -463,6 +464,7 @@
         runId: this.runId,
         runSeq: this.runSeq,
         stats: Object.assign({}, this.stats),
+        tier: this.tier,
       };
       const t = this.lastSeen;
       const { max, rechargeMs } = this.rules.attempts;
@@ -484,6 +486,7 @@
       };
       this.runId = id;
       this.runSeq = 1;
+      this.tier = this.run.tier; // zuletzt gewählte Stufe (Vorauswahl im Turm-Menü)
       this.stats.runs += 1;
       this.earned = { floor: 0, run: 0, kills: 0 };
       if (this._persist()) return this.run;
@@ -492,6 +495,7 @@
       this.runId = before.runId;
       this.runSeq = before.runSeq;
       this.stats = before.stats;
+      this.tier = before.tier;
       this._ended.add(id);
       this.failedRunId = id; // main.js prüft damit, ob der Gerätestand den Start trotzdem enthält
       this._rollingBack = true;
@@ -523,6 +527,7 @@
       this.stats.floorsCleared += 1;
       if (floor % r.floorsPerZone === 0) this.stats.bossesBeaten += 1;
       if (floor >= r.floors) {
+        if (run.tier >= this.unlockedTiers && this.unlockedTiers < r.tiers) this.newTier = this.unlockedTiers = run.tier + 1; // Stufe II/III frei (turm.md 6b)
         this._endRun(false);
         this._persist();
         return 'done';

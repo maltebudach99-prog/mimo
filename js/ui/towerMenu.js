@@ -106,7 +106,18 @@
         case 'start': {
           const start = this.tower.unlocked && this.sel !== undefined ? this.sel * this.tower.rules.floorsPerZone + 1 : 1; // Start-Ebene = gewählter Bereich
           const ok = await G.confirmDialog({ title: G.t('tower.startTitle'), text: G.t('tower.startText'), confirmLabel: G.t('tower.startOk'), danger: false });
-          if (ok) await a.start(start);
+          if (ok) await a.start(start, this.tierSel || 1);
+          break;
+        }
+        case 'tier': { // Schwierigkeitsstufe wählen (turm.md 6b): nur freigeschaltete, nicht im Lauf; Bereich = der offene dieser Stufe
+          const n = el ? +el.dataset.tier || 1 : 1;
+          if (this.tower.run || n < 1 || n > this.tower.unlockedTiers) break;
+          this.tierSel = n;
+          const per = this.tower.rules.floorsPerZone, zl = this.tower.data.zones.length;
+          this.sel = Math.min(zl - 1, Math.floor(this._bestFloor(this.player.classId, n) / per));
+          this.render();
+          const f = this.root.querySelector('[data-tower="tier"][data-tier="' + n + '"]');
+          if (f) f.focus();
           break;
         }
         case 'zone': // Bereich wählen (Maus, Tastatur, Controller): Ansicht rechts + Start-Ebene
@@ -222,9 +233,9 @@
       if (neu) this._fit();
     }
 
-    _bestFloor(classId) {
+    _bestFloor(classId, tier = 1) {
       const b = this.tower.best[classId];
-      return b && b[1] ? b[1].floor : 0;
+      return b && b[tier] ? b[tier].floor : 0;
     }
 
     // ---------- Übersicht im neuen Menü-Stil (0.6, Entwurf entwurf/0.6-turm-menue/entwurf-turm-menue.js, vom Nutzer abgenommen) ----------
@@ -276,7 +287,7 @@
         .map((r) => `<li><span class="r-text-${r}">${esc(D.rarities[r].name)}</span><strong>${T.rarityWeights[r]} %</strong></li>`).join('');
       const left = `<div class="tm-loot tm-loot-l"><h3>${esc(G.t('tower.tmLootTitle'))}</h3>` +
         `<p>${esc(G.t('tower.tmLootCount', { count: T.count }))}</p><ul>${rows}</ul>` +
-        `<p class="tm-seal">◈ ${esc(G.t('tower.tmLootSeals', { count: (S.boss.base + S.boss.perZone * (zone + 1)).toLocaleString('de-DE') }))}</p></div>`;
+        `<p class="tm-seal">◈ ${esc(G.t('tower.tmLootSeals', { count: Math.round((S.boss.base + S.boss.perZone * (zone + 1)) * t.difficulty(this.tierSel || 1).seals).toLocaleString('de-DE') }))}</p></div>`;
       const gz = t.data.gear && t.data.gear.zones[z.id];
       const u = gz ? D.uniques[gz.unique] : null;
       let right;
@@ -517,6 +528,21 @@
       return h + `<p class="tm-t tm-note" style="left:${X0}px;top:720px;width:${W0}px">${esc(G.t('tower.shopLookHint'))}</p>`;
     }
 
+    // Stufen-Reiter oben links (Stufe I–III, turm.md 6b): gesperrte mit Schloss und Hinweis, im Lauf fest; LB/RB über data-tabs
+    _tierTabs(tier) {
+      const t = this.tower, fmt = (v) => v.toLocaleString('de-DE');
+      let h = '<div class="tm-tabs" data-tabs>';
+      t.data.difficulties.forEach((d, k) => {
+        const open = d.id <= t.unlockedTiers, on = d.id === tier;
+        const tip = open ? G.t('tower.tierInfo', { tier: d.name, hp: fmt(d.hp), damage: fmt(d.damage), seals: fmt(d.seals), ilvl: d.ilvl })
+          : G.t('tower.tierLocked', { prev: t.difficulty(d.id - 1).name });
+        h += `<button type="button" class="tm-tab tm-tier${on ? ' on active' : ''}${open ? '' : ' tm-tlock'}" data-tower="tier" data-tier="${d.id}" aria-pressed="${on}"` +
+          ` title="${esc(tip)}" aria-label="${esc(d.name)}" style="left:${100 + k * 72}px;top:79px"${!open || (t.run && !on) ? ' disabled' : ''}>` +
+          this._shape('tm-tab-shape', 0, 0, 64, 50, 12) + (open ? this._txt('tm-tabt', 32, 26, d.short, 'center') : this._icon('lock', 32, 25)) + '</button>';
+      });
+      return h + '</div>';
+    }
+
     _renderOverview() {
       const t = this.tower;
       const classId = this.player.classId;
@@ -527,7 +553,10 @@
           `<div class="tower-actions"><button type="button" data-tower="close" data-focus>${esc(G.t('tower.back'))}</button></div></div>`;
       }
       const run = t.run, zones = t.data.zones, per = t.rules.floorsPerZone;
-      const best = classId ? this._bestFloor(classId) : 0;
+      if (run) this.tierSel = run.tier; // im Lauf fest
+      else if (!this._paged || !(this.tierSel >= 1 && this.tierSel <= t.unlockedTiers)) this.tierSel = Math.max(1, Math.min(t.unlockedTiers, t.tier || 1));
+      const tier = this.tierSel, diff = t.difficulty(tier);
+      const best = classId ? this._bestFloor(classId, tier) : 0;
       const beaten = Math.min(zones.length, Math.floor(best / per)); // Bereiche, deren Boss diese Klasse besiegt hat
       if (this.sel === undefined || !this._paged) { // Auswahl beim Öffnen: Bereich des Laufs, sonst der offene
         this.sel = run ? Math.min(zones.length - 1, Math.floor(run.floor / per)) : Math.min(zones.length - 1, beaten);
@@ -538,6 +567,7 @@
       let h = this._frameHtml(G.t('tower.tmTitle')) +
         `<button type="button" class="tm-shopbtn" data-tower="shop" style="left:1630px;top:80px">` + this._shape('tm-back-shape', 0, 0, 200, 50, 18, 'point') +
         this._txt('tm-sbtxt', 100, 26, G.t('tower.shopOpen'), 'center') + '</button>';
+      h += this._tierTabs(tier);
       // links: zehn Bereiche (Auswahl = Start-Ebene)
       zones.forEach((z, i) => {
         const st = this._zoneState(i, beaten), on = i === sel, y = 160 + i * 84, img = this._bossImg(z.boss.id, st === 'locked');
@@ -582,7 +612,7 @@
         this._txt('tm-sub16', RX + 284, 696, G.t('tower.tmLegendDone'));
       const cls = classId && G.classes[classId] ? G.classes[classId].name : '';
       h += this._shape('tm-box', RX, 722, 390, 140, 14) + this._txt('tm-sub18', RX + 26, 754, G.t('tower.bestLabel')) +
-        this._txt('tm-best', RX + 26, 806, String(best)) + this._txt('tm-cls', RX + Math.max(110, 26 + String(best).length * 29 + 12), 814, cls);
+        this._txt('tm-best', RX + 26, 806, String(best)) + this._txt('tm-cls', RX + Math.max(110, 26 + String(best).length * 29 + 12), 814, tier > 1 ? cls + ' · ' + diff.name : cls);
       h += this._shape('tm-box', RX + 410, 722, 390, 140, 14) + `<div class="tm-tries" data-attempts style="left:${RX + 410}px;top:722px">${this._tmAttempts()}</div>`;
       // Knöpfe: Start (Hauptaktion, grün) und Zurück
       const start = sel * per + 1, lockText = this.actions.lockText();
@@ -598,7 +628,7 @@
       } else {
         const noTry = t.attemptsLeft() < 1;
         attr = `data-tower="start" data-start="${start}" ${run || lockText || noTry ? 'disabled' : ''}`;
-        label = G.t('tower.tmStart', { floor: start });
+        label = tier > 1 ? G.t('tower.tmStartTier', { floor: start, tier: diff.short }) : G.t('tower.tmStart', { floor: start });
         if (noTry) note = G.t('tower.tmNoTry');
       }
       if (lockText) note = lockText;
@@ -650,7 +680,7 @@
           // Start-Ebene (T5): gefallen/aufgegeben auf der Ebene NACH der zuletzt geschafften; geschafft im Lauf = floor − start + 1 (Sofort-Tod ab 31: 0)
           `<p class="tower-big">${esc(r.reason === 'done' ? G.t('tower.resultFloor', { floor: r.floor }) : G.t('tower.resultFell', { floor: r.floor + 1 }))}</p>` +
           (r.reason !== 'done' ? `<p>${esc(G.t('tower.resultCleared', { n: Math.max(0, r.floor - (r.start || 1) + 1), start: r.start || 1 }))}</p>` : '') +
-          `<p>${esc(G.t('tower.resultBest', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', floor: r.best }))}${newBest ? ` <strong class="tower-new">${esc(G.t('tower.newBest'))}</strong>` : ''}</p>` +
+          `<p>${esc((r.tier || 1) > 1 ? G.t('tower.resultBestTier', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', tier: this.tower.difficulty(r.tier).name, floor: r.best }) : G.t('tower.resultBest', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', floor: r.best }))}${newBest ? ` <strong class="tower-new">${esc(G.t('tower.newBest'))}</strong>` : ''}</p>` +
           (r.seals > 0 ? `<p>◈ ${esc(G.t('tower.resultSeals', { count: r.seals.toLocaleString('de-DE'), total: this.tower.seals.toLocaleString('de-DE') }))}</p>` : '') +
           `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +
           `<p class="muted">${esc(G.t('tower.resultKeep'))}</p>` +

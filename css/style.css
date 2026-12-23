@@ -1288,5 +1288,8 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 .tm-supart { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2d6b, #15122b 70%); border: 2px solid #6a5aa8; line-height: 1; pointer-events: none; }
 .tm-framepv { position: absolute; width: 260px; height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid; background: rgba(13, 17, 23, 0.6); font: 700 22px system-ui, sans-serif; }
 .tm-tabs { position: absolute; inset: 0; pointer-events: none; } .tm-tabs .tm-tab { pointer-events: auto; }
+.tm-tab.tm-tier { width: 64px; height: 50px; } .tm-tier .tm-tabt { font-size: 20px; letter-spacing: 1px; }
+.tm-tier.tm-tlock { cursor: default; } .tm-tier.tm-tlock .tm-tab-shape .f { fill: #0e0d1f; } .tm-tier.tm-tlock .tm-tab-shape .s { stroke: #2a2547; }
+.tm-tier:disabled:hover .tm-tab-shape .s { stroke: #2a2547; } .tm-tier.on:disabled .tm-tab-shape .s { stroke: #a874ff; }
 .tm-lookpv { position: absolute; left: 84px; top: 56px; padding: 3px 12px; border: 2px solid; background: rgba(13, 17, 23, 0.6); font: 700 17px system-ui, sans-serif; color: #fff; pointer-events: none; white-space: nowrap; }
 .tm-note { font-size: 17px; color: #f0d9a0; transform: none; white-space: normal; width: 800px; }
