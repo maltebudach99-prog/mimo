@@ -41,6 +41,7 @@
     'banner.bossPhase': '{name}: Phase {phase}!',
     'banner.bossPhaseSub': 'Stärkere Angriffe – bleib in Bewegung!',
     'wave.bossPhase': '{name} – Phase {phase}',
+    'wave.bossEpithet': '{epithet} · {name}', // Beiname vorn im Lebensbalken (0.7 WB0)
     'banner.bossDefeated': '{name} besiegt!',
     'banner.bossDefeatedSub': 'Trophäe: +{hp} % Leben, +{damage} % Schaden (dauerhaft)',
     'banner.firstWin': 'Erstsieg in {world}!',

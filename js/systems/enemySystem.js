@@ -583,6 +583,7 @@
       }
       if (def.prop) this.props++;
       if (isBossLike) this.featured = e;
+      e.encounter = (options && options.encounter) || 1; // Begegnung mit diesem Boss im Lauf (0.7 WB0: ab der 2. kommt eine Fähigkeit früher)
       if (def.behavior === 'scripted') G.bossKit.attach(e, this); // eigener Turm-Boss (0.6 T4): Bausteine + Skript
       if (this.particles) this.particles.burst('spawn', x, y, isBossLike ? 30 : 8, def.visual.aura || null);
       if (def.category === 'boss' || def.intro) { // intro: Mini-Boss mit großem Auftritt (seit 0.4)

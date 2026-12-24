@@ -1343,6 +1343,61 @@
       assert(GO.queries === q0, 'Abfragen nach der Rückkehr');
     });
 
+    await test('Welt-Boss-Bausteine (0.7 WB0): Arena nur im Bosskampf (Kollision, Deckung, Bilder einmal gebacken), Beiname vorn, 2. Begegnung', () => {
+      const A = a.G.bossArena, W = a.W, p = g.player;
+      assert(!A.active && !GO.room && !GO.active, 'Arena schon aktiv');
+      const arena = { pieces: [{ id: 'wb0-1', dx: 0, dy: 0, r: 34, look: 'boulder' }, { id: 'wb0-2', dx: 220, dy: 0, r: 34, look: 'boulder' }],
+        colors: { stone: '#4a4a52', stoneTop: '#5a5a64', edge: '#0c0c10', shadow: '#000000' } };
+      p.setPosition(2048, 2048); // Spieler steht genau im ersten Fels → wird herausgeschoben
+      assert(A.start(arena, 2048, 2048, g.world.width, g.world.height), 'Arena nicht angelegt');
+      assert(GO.active && GO.room && GO.count === 2 && GO.indexOf('wb0-1') >= 0 && GO.indexOf('wb0-2') >= 0, 'Gelände fehlt');
+      assert(!GO.overlaps(p.x, p.y, p.radius), 'Spieler steckt im Fels');
+      assert(GO.shot(2048 - 200, 2048, 2048 + 120, 2048) < 1 && GO.shot(2048 - 200, 2300, 2048 + 120, 2300) === 1, 'Fels ist keine Deckung gegen Geschosse');
+      assert(!A.start(arena, 1000, 1000, g.world.width, g.world.height), 'zweite Arena gleichzeitig');
+      const bakes = A.stats.bakes;
+      const cv = W.document.createElement('canvas');
+      cv.width = 1280; cv.height = 720;
+      const ctx = cv.getContext('2d');
+      let made = 0;
+      const orig = W.document.createElement;
+      W.document.createElement = function () { made++; return orig.apply(this, arguments); };
+      try { for (let i = 0; i < 30; i++) A.render(ctx, 1500, 1700, 1280, 720); } finally { W.document.createElement = orig; }
+      assert(made === 0 && A.stats.bakes === bakes && bakes === 1, 'Arena backt beim Zeichnen (' + made + '/' + A.stats.bakes + ')');
+      GO.remove(GO.indexOf('wb0-1')); // Gelände-Befehl (z. B. Säulenbruch): Stück weg, Bild wird nicht mehr gezeichnet
+      assert(GO.active && GO.indexOf('wb0-1') < 0, 'Stück nicht entfernt');
+      g.enemySystem.clear(); // Kampfende (Sieg, Tod, Weltwechsel)
+      assert(!A.active && !GO.active && !GO.room && GO.count === 0 && A.sprites.size === 0, 'Arena bleibt nach dem Kampf');
+      const q0 = GO.queries;
+      tick(60);
+      assert(GO.queries === q0, 'Abfragen nach dem Kampf');
+      // Kampfort an der Weltkante: alle Stücke bleiben in der Welt
+      A.start(arena, 30, 30, g.world.width, g.world.height);
+      const k2 = GO.indexOf('wb0-2');
+      assert(A.cx - 34 >= 160 && GO.cx[k2] + 34 <= g.world.width - 160, 'Arena ragt aus der Welt: ' + A.cx);
+      A.stop();
+      assert(!GO.room && !GO.active, 'stop räumt nicht ab');
+      // Beiname vorn im Lebensbalken, alter Name bleibt
+      const L = a.G.WaveHud.bossLabel;
+      const f = { def: { name: 'Waldgeist', epithet: 'Der Hainhüter' }, phase: 1, enraged: false };
+      assert(L(f, false) === 'Der Hainhüter · Waldgeist' && L(f, true) === 'Der Hainhüter · Waldgeist – Phase 2', 'Beiname: ' + L(f, true));
+      assert(L({ def: { name: 'Sturmfürst Aeryx' }, phase: 0, enraged: false }, false) === 'Sturmfürst Aeryx', 'ohne Beiname geändert');
+      // 2. Begegnung: je Phase eine Fähigkeit der nächsten Phase früher (an einem Turm-Boss als Datenbeispiel)
+      const def = a.G.bossData.defs.torgrund, P = a.G.BossKit.phasesFor;
+      assert(P(def, 1) === def.phases, 'erste Begegnung verändert');
+      const ph2 = P(def, 2), ids = (ph) => ph.moves.map((m) => m[0]);
+      const added = ph2.map((ph, i) => ids(ph).filter((id) => ids(def.phases[i]).indexOf(id) < 0));
+      assert(added[0].length === 1 && ids(def.phases[1]).indexOf(added[0][0]) >= 0 && added[1].length === 1 && ids(def.phases[2]).indexOf(added[1][0]) >= 0 && added[2].length === 0, 'früher: ' + JSON.stringify(added));
+      assert(ids(def.phases[0]).length === 3, 'Daten verändert');
+      // Wellen geben die Begegnung mit: Welle 10 = 1., Welle 20 = 2.
+      const es = g.enemySystem, spawn = es.spawnEnemy, seen = [];
+      es.spawnEnemy = function (id, x, y, sc, o) { const e = spawn.call(this, id, x, y, sc, o); if (e && e.def.category === 'boss') seen.push(e.encounter); return e; };
+      try {
+        for (const w of [10, 20]) { es.clear(); g.waves.wave = w; g.waves.startWave(); }
+      } finally { es.spawnEnemy = spawn; es.clear(); }
+      assert(seen.join() === '1,2', 'Begegnung je Welle: ' + seen.join());
+      return 'früher in Phase 1/2: ' + added[0][0] + ', ' + added[1][0] + ' · Begegnung Welle 10/20: ' + seen.join('/');
+    });
+
     a.quit(false);
     base.quit(false);
     SaveKeys.restore();

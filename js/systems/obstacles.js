@@ -95,6 +95,7 @@
     }
 
     setRoom(list, w, h, sx, sy) {
+      this.roomId = (this.roomId || 0) + 1; // jeder setRoom-Aufruf = neuer Raum (G.bossArena räumt nur den eigenen ab, 0.7 WB0)
       this.count = 0;
       this.pTop = 0;
       this.active = false;

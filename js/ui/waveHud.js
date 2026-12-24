@@ -10,6 +10,19 @@
   const BANNER_MARGIN = 10; // Abstand der großen Einblendung zum Rand und zu den Menüknöpfen
   const HALF = 92;       // halbe Breite der Wellenanzeige
 
+  // Text über dem Boss-Lebensbalken: Beiname vorn (0.7 WB0, Beschluss 1 der Welt-Bosse; def.epithet als Getter mit G.t, der alte Name bleibt
+  // in den Daten), dazu „Phase n“ bzw. „wütend!“. Nur beim Zeichnen des Balkens (G.t setzt die Platzhalter ein).
+  const lbl = { def: null, key: -1, text: '' }; // zuletzt gebauter Text (neu nur bei anderem Boss, Phase oder Wut)
+  function bossLabel(f, stepped) {
+    const key = f.enraged ? -2 : stepped ? f.phase : -1;
+    if (lbl.def === f.def && lbl.key === key) return lbl.text;
+    const name = f.def.epithet ? G.t('wave.bossEpithet', { epithet: f.def.epithet, name: f.def.name }) : f.def.name;
+    lbl.def = f.def;
+    lbl.key = key;
+    lbl.text = f.enraged ? G.t('wave.bossEnraged', { name }) : stepped ? G.t('wave.bossPhase', { name, phase: f.phase + 1 }) : name;
+    return lbl.text;
+  }
+
   function outlinedText(ctx, text, x, y, fill, strokeWidth) {
     ctx.lineWidth = strokeWidth;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)'; // 0.7: kräftiger, wie die Textkontur im HUD (über dem gemalten Weltrand lesbar)
@@ -115,7 +128,7 @@
         ctx.font = `bold ${isBoss ? 18 : 15}px system-ui, sans-serif`;
         const phases = G.enemyAI.phases(f.def);
         const stepped = f.phase > 0 && !f.enraged; // Phasen (seit 0.4); Wut zeigt weiter „wütend“
-        const label = f.enraged ? G.t('wave.bossEnraged', { name: f.def.name }) : stepped ? G.t('wave.bossPhase', { name: f.def.name, phase: f.phase + 1 }) : f.def.name;
+        const label = bossLabel(f, stepped);
         outlinedText(ctx, label, viewW / 2, y - 6, isBoss ? '#ffb07a' : '#ffd23f', 4);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
         ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
@@ -274,5 +287,6 @@
     }
   }
 
+  WaveHud.bossLabel = bossLabel; // für Tests (Beiname vorn)
   G.WaveHud = WaveHud;
 })();

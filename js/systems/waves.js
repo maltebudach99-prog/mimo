@@ -232,7 +232,9 @@
       this._planEncircle(!!featuredId);
       if (featuredId) {
         const pos = this._findSpawnPosition(G.enemies[featuredId].radius);
-        this.enemySystem.spawnEnemy(featuredId, pos.x, pos.y, this.scaling);
+        // Begegnung (0.7 WB0): der Weltboss kommt jede bossEvery-te Welle – Welle 20 = 2. Begegnung (Mini-Bosse und Turm: immer 1)
+        const encounter = comp.boss ? Math.max(1, Math.floor(this.wave / this.cfg.bossEvery)) : 1;
+        this.enemySystem.spawnEnemy(featuredId, pos.x, pos.y, this.scaling, encounter > 1 ? { encounter } : undefined);
       }
       if (this.callbacks.onWaveStart) {
         this.callbacks.onWaveStart(this.wave, {

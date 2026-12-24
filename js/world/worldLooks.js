@@ -906,9 +906,42 @@
     },
   };
 
+  // ---------- Boss-Arena der Hauptwelt (0.7 WB0, js/systems/bossArena.js): Gelände nur im Bosskampf ----------
+  // { pad, draw(ctx, x, y, r, C, rnd) }: r = Kollisionsradius (Kreis), gezeichnete Form bleibt nah daran (Wirkfläche = sichtbare Fläche);
+  // Farben C aus G.bossData.defs[boss].arena.colors. Matt, Schatten unten rechts, Licht oben links, dunkle Kontur (hebt sich von jedem Boden ab).
+  const arena = {
+    // Findling: unregelmäßiger, flacher Fels (Farben stone, stoneTop, edge, shadow)
+    boulder: {
+      pad: 14,
+      draw(ctx, x, y, r, C, rnd) {
+        const pts = blob(rnd, x, y, r, 11, 0.08, 1);
+        ctx.fillStyle = rgba(C.shadow, 0.45);
+        polyPath(ctx, shrink(pts, x, y, 1, 5, 7));
+        ctx.fill();
+        polyPath(ctx, pts);
+        ctx.fillStyle = C.stone;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = C.edge;
+        ctx.stroke();
+        polyPath(ctx, shrink(pts, x, y, 0.72, -r * 0.1, -r * 0.12));
+        ctx.fillStyle = C.stoneTop;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = rgba(C.edge, 0.6);
+        ctx.beginPath();
+        const a = rnd() * TAU;
+        ctx.moveTo(x + Math.cos(a) * r * 0.15, y + Math.sin(a) * r * 0.15);
+        ctx.lineTo(x + Math.cos(a + 0.4) * r * 0.6, y + Math.sin(a + 0.4) * r * 0.6);
+        ctx.stroke();
+      },
+    },
+  };
+
   G.worldLooks = Object.freeze({
     ground: { basalt, voidTiles },
     rims: { lavaRim, voidRim },
     decor: { basalt: basaltDecor, void: voidDecor },
+    arena,
   });
 })();

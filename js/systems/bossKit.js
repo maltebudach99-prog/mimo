@@ -35,6 +35,8 @@
 //                     Gegner (schadlos, sterben nie) und Beute (rutscht auf erreichbaren Boden, Legendär/MIMO gehen nie verloren).
 //                     Gegner meiden gewarnte Stücke; feste Gegner stehen nie auf einem Stück (Auswahl + enemySystem._spawnSpot).
 //                     Zustand nur zur Laufzeit (nie gespeichert). Zeichnen: sc.crumbleDraw (Maler, vorgebacken, „Weniger Effekte“).
+// 0.7 WB0 (Welt-Bosse): läuft auch in der Hauptwelt. defs[…].arena = Gelände nur im Bosskampf (js/systems/bossArena.js, um den Spieler beim
+//                     Auftritt; attach/detach/clear legen es an bzw. räumen es ab). Regel 2. Begegnung: phasesFor (e.encounter aus waves) → bk.phases.
 // T4 B1 (Merduun, Isvaldra), je einmal und datengetrieben:
 // N8 Sichtlinie       Warnungen mit w.sight: Kegel (W_SECTOR) mit Quelle w.x/w.y bzw. Welle (W_BAND, Richtung w.ang, Schatten w.r px)
 //                     treffen nicht, wo ein festes Hindernis (Maske SHOT) davorsteht – inWarn prüft das (Treffer, dangerAt, Tests); die
@@ -90,6 +92,21 @@
       out = Object.assign({}, out, m.byPhase[k]);
     }
     return out;
+  }
+
+  // Phasen eines Kampfs (0.7 WB0, Beschluss 2 der Welt-Bosse): ab der 2. Begegnung (Welle 20, 30 … – waves gibt encounter mit) kommt je Phase
+  // eine Fähigkeit der nächsten Phase früher dazu – phases[i].early (Manöver-Id) oder sonst das erste Manöver der nächsten Phase, das
+  // in dieser noch fehlt (Gewicht earlyWeight, Standard 1). Ohne Änderung bleiben die Daten-Objekte selbst (Ereignis beim Anlegen)
+  function phasesFor(def, encounter) {
+    if (encounter < 2) return def.phases;
+    return def.phases.map((ph, i) => {
+      const next = def.phases[i + 1];
+      if (!next) return ph;
+      const has = (id) => ph.moves.some((m) => m[0] === id);
+      const early = ph.early || (next.moves.find((m) => !has(m[0])) || [])[0];
+      if (!early || has(early)) return ph;
+      return Object.assign({}, ph, { moves: ph.moves.concat([[early, def.earlyWeight || 1]]) });
+    });
   }
 
   class BossKit {
@@ -207,8 +224,9 @@
       // Todesangriff (0.6.1): dasselbe Manöver mit längerer Warnzeit, je Phase einmal zusammengesetzt (Ereignis, keine Allokation im Takt)
       const K = G.bossData.towerHits.kills[e.def.boss] || null;
       const kmans = K ? mans.map((map) => Object.assign({}, map[K.move], K.set)) : null;
+      const phases = phasesFor(def, e.encounter || 1);
       e.bk = {
-        def, mans, kill: K, kmans, lethal: false, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: def.phases[0],
+        def, phases, mans, kill: K, kmans, lethal: false, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: phases[0],
         man: null, chain: null, step: 0, last: null, pause: 1.2,
         air: false, burrow: false, z: 0, stunT: 0, stunMax: 0, stunTaken: 1, markFlash: 0, introT: 0, camOn: false,
         patT: Infinity, glow: 0, strafe: 1, strafeT: 2,
@@ -224,6 +242,8 @@
         const c = Math.cos(e.facing), s = Math.sin(e.facing);
         for (let i = 0; i < def.links; i++) { e.bk.lx[i] = e.x - c * def.linkGap * (i + 1); e.bk.ly[i] = e.y - s * def.linkGap * (i + 1); }
       }
+      // Boss-Arena der Hauptwelt (0.7 WB0): Gelände nur im Bosskampf, um den Spieler beim Auftritt (im Turm hat der Raum sein eigenes Gelände)
+      if (def.arena && G.bossArena && !G.obstacles.room && sys.player && sys.world) G.bossArena.start(def.arena, sys.player.x, sys.player.y, sys.world.width, sys.world.height);
       this.orig.clear();
       const O = G.obstacles;
       for (let k = 0; k < O.count; k++) if (O.alive[k] && O.tag[k]) this.orig.set(O.tag[k], O.def[k]);
@@ -247,10 +267,12 @@
       this._clearCmds(true);
       if (this.sys && this.sys.allies) this.sys.allies.hitMult = 1;
       this.sys = null;
+      if (G.bossArena) G.bossArena.stop(); // Hauptwelt wieder ohne Gelände (0.7 WB0)
     }
 
     clear() {
       if (this.boss) this.detach(this.boss);
+      else if (G.bossArena) G.bossArena.stop();
       this.crumbleReset();
     }
 
@@ -261,7 +283,7 @@
       if (!bk || this.boss !== e) return;
       const R = G.bossData.rules;
       const p = sys.targetFor ? sys.targetFor(e, dt) : sys.player;
-      const phases = bk.def.phases;
+      const phases = bk.phases;
       // B1: Phasenschwelle (großer Treffer: gleich in die tiefste Phase)
       if (bk.mode !== 'intro' && bk.phase + 1 < phases.length && e.hp <= e.maxHp * phases[bk.phase + 1].at) {
         let n = bk.phase + 1;
@@ -428,7 +450,7 @@
       if (sys.zones) sys.zones.cancelOwner(e.serial); // Bodenzonen-Warnungen weg, aktive Flächen laufen aus
       if (sys.hazards) sys.hazards.clearOwner(e.serial);
       bk.phase = n;
-      bk.ph = bk.def.phases[n];
+      bk.ph = bk.phases[n];
       e.phase = n; // Lebensbalken (waveHud: Phasenmarken)
       bk.man = null;
       bk.chain = null;
@@ -2282,6 +2304,7 @@
   BossKit.W_BAND = W_BAND;
   BossKit.HANDLERS = HANDLERS;
   BossKit.rayLength = rayLength; // Strahl bis Wand/Hindernis (rayLength.hit = Hindernis-Index), für Skript-Manöver (Vrenn, T4 A3)
+  BossKit.phasesFor = phasesFor; // Phasen eines Kampfs mit der Regel 2. Begegnung (0.7 WB0), für Tests
   G.BossKit = BossKit;
   G.bossKit = new BossKit();
   G.bossScripts = G.bossScripts || {};

@@ -1,4 +1,12 @@
-# Übergabe – Stand 24.12.2026 spätabends (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil WO1/WO2 freigegeben + Nachbesserung; als Nächstes WB0 Boss-Bausteine und WB1 Aeryx; Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 spätabends (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil WO1/WO2 freigegeben + Nachbesserung; WB0 Boss-Bausteine gebaut; als Nächstes WB1 Aeryx (offene Werte beim Nutzer); Desktop live 0.6.1, Browser live 0.5.1)
+
+## 0.7 WB0 Bausteine der Welt-Bosse (24.12.2026 spätabends, patch/0.7)
+- `js/systems/bossArena.js` (G.bossArena): Gelände nur im Bosskampf der Hauptwelt aus `defs.<boss>.arena` (um den Spieler beim Auftritt), über
+  G.obstacles (Kollision, Geschoss-Deckung, Gelände-Befehle), abgeräumt in bossKit detach/clear. Aussehen `worldLooks.arena.boulder`.
+  bossKit: `phasesFor` → `bk.phases` (2. Begegnung: je Phase eine Fähigkeit der nächsten Phase früher, `e.encounter` aus waves.startWave).
+  Lebensbalken: `WaveHud.bossLabel` (Beiname vorn, `wave.bossEpithet`). Doku technik.md Abschnitt 3 „Welt-Bosse (0.7 WB0)“.
+- Test obstacles „Welt-Boss-Bausteine (0.7 WB0)“ (51/51). speicher-waechter: kein Speicherbezug, Laden mitten im Kampf räumt ab.
+  Noch kein Boss nutzt die Bausteine → keine Patchnote (kommt mit WB1 Aeryx).
 
 ## 0.7 Nachbesserung Weltenstil (24.12.2026 spätabends, patch/0.7) – Weltenstil WO1/WO2 vom Nutzer freigegeben
 - Vulkan: Basalt wärmer (base #2e251e), glimmende Risse `worldLooks.basaltCracks` (1–2 je Glutpunkt + 11 freie je Kachel, Kern #8a4a22 → #4a1e12, beim Backen).

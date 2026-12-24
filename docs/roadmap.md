@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; als Nächstes WB0 Boss-Bausteine und WB1 Aeryx, Plan `docs/patch-0.7-plan.md`)
+Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut; als Nächstes WB1 Aeryx, Plan `docs/patch-0.7-plan.md`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -183,6 +183,9 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   - **WO2 MIMO-Dimension – nur Optik** (24.12.2026 nachts, patch/0.7): ruhige, fast schwarzviolette Plattenmitte (Mittel 7 %) mit Glasplatten,
     kühlen Goldlinien und blassen Runenkreisen; am Rand außerhalb des Felds All mit Nebel, Energieströmen (Cyan, Magenta), schwebenden Inseln
     mit Kristallen und Portalen an den Ecken; Sternenstaub statt Regenbogen (kein Rot/Orange mehr); MIMO-Wächter unverändert – Weltenstil freigegeben 24.12.2026 (Nachbesserung: Glasplatten und Runenkreise deutlicher)
+  - **WB0 Bausteine der Welt-Bosse** (24.12.2026, patch/0.7): Boss-Gelände der Hauptwelt nur im Bosskampf (`js/systems/bossArena.js`, über das
+    Hindernis-System: Kollision und Deckung gegen Geschosse, abgeräumt bei Sieg, Tod, Weltwechsel und Laden), `bossKit` in der Hauptwelt, Beiname vorn
+    im Lebensbalken, ab der 2. Begegnung je Phase eine Fähigkeit der nächsten Phase früher; noch kein Boss nutzt sie (ab WB1 Aeryx), kein Speicherbezug
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring

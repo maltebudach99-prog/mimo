@@ -578,6 +578,7 @@
     // Bildschirmwackeln nur als Anzeige-Versatz (Zielen nutzt weiterhin renderX/renderY)
     ctx.translate(-camera.renderX + camera.shakeX, -camera.renderY + camera.shakeY);
     world.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time);
+    G.bossArena.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight); // Boss-Arena der Hauptwelt (0.7 WB0): Gelände nur im Bosskampf
     groundLight.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, alpha); // Abdunklung + Licht, nur der Boden
     world.renderLit(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time); // Turm-Raum: Licht/Konturen nach der Abdunklung
     groundMarks.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight); // Spuren aus Fuchsfeuer leuchten: nach der Abdunklung
