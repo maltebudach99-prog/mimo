@@ -49,6 +49,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Im Ergebnisfenster des Turms steht nach einer Niederlage, welcher Angriff dich besiegt hat.
 
 ### Fehlerbehebungen
+- Updates wurden oft nicht gefunden: Die Desktop-Version 0.6 hat neue Versionen häufig übersehen, sowohl mit „Nur Hinweis“ als auch mit „Updates laden“. Das lässt sich nur mit einer neuen Programmdatei beheben: Wer noch 0.6 hat, lädt die neue Version einmal von der Download-Seite und entpackt sie wie gewohnt. Deine Spielstände bleiben erhalten. Klappt die Suche nach Updates nicht (z. B. ohne Internet), steht das jetzt in den Einstellungen unter „Updates“ mit dem Knopf „Erneut prüfen“, ohne Fenster und ohne Störung im Spiel.
 - In der Rast konntest du nach „In der Rast bleiben“ oder Esc nicht mehr weiter, weil die Weltkarte gesperrt ist. Jetzt gibt es in der Rast einen gut sichtbaren Knopf „Weiter zu Ebene …“, und die Taste M öffnet dort das Rast-Fenster.
 - Goldene Turm-Unikate zeigen im Inventar jetzt den richtigen Effektnamen (z. B. „Donnerschlag“ beim Donnerhammer statt „Sternenregen“), und der Effektkasten legendärer Teile ist golden statt rosa.
 

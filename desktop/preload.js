@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('mimoDesktop', Object.freeze({
     ready: (formats) => ipcRenderer.send('mimo:ready', cleanFormats(formats)),
     formats: (formats) => ipcRenderer.send('mimo:formats', cleanFormats(formats)),
     retry: () => ipcRenderer.send('mimo:pkg-retry'),
+    recheck: () => ipcRenderer.send('mimo:update-recheck'), // seit 0.6.1: „Erneut prüfen“ nach fehlgeschlagener Abfrage
     restart: () => ipcRenderer.send('mimo:pkg-restart'),
     startPrevious: () => ipcRenderer.sendSync('mimo:pkg-previous') === true,
     openDownload: () => ipcRenderer.send('mimo:open-download'),

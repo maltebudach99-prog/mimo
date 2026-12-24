@@ -653,8 +653,17 @@ für 0.6.1 und 0.6.2 heute `v0.6`, nach Freigabe von 0.6.1 für 0.6.2 dann `v0.6
   erzeugen und in `main.js` eintragen (der verlorene Hauptschlüssel bleibt drin, bis ein volles ZIP-Release ihn entfernt) – sonst gibt es
   beim nächsten Verlust keinen Rückweg. **Hauptschlüssel in fremden Händen:** Ersatz hilft nicht (der fremde Schlüssel bleibt gültig) →
   volles ZIP-Release, in dem der kompromittierte Schlüssel aus `PUBLIC_KEYS` entfernt ist. Test: `updater.node.js` „Ersatzschlüssel: …“.
-- **`G.MIN_DESKTOP`** (`js/data/config.js`, heute `0.6.0`) = Hauptprozess, den die Spieldateien brauchen → `minDesktop` im Paket. Nur erhöhen,
-  wenn main.js/preload.js/updater.js sich ändern müssen (dann bekommen ältere Desktop-Versionen nur den Hinweis).
+- **`G.MIN_DESKTOP`** (`js/data/config.js`, seit 0.6.1 `0.6.1`, vorher `0.6.0`) = Hauptprozess, den die Spieldateien brauchen → `minDesktop` im Paket.
+  Nur erhöhen, wenn main.js/preload.js/updater.js sich ändern müssen (dann bekommen ältere Desktop-Versionen nur den Hinweis). 0.6.1: Updater-Fix
+  (siehe „Netz“) – 0.6 tauscht deshalb nie nur die Spieldateien, sondern zeigt den Hinweis zur Download-Seite (volles ZIP).
+- **Netz (0.6.1, Befund 24.12.2026):** GitHub schickt API-Antworten gzip-komprimiert; `content-length` ist dann die gepackte Größe, Electron `net`
+  liefert entpackt → 0.6 verwarf `tags/…` und `latest` still als „unvollständig“ (gemessen: alt 0/4, neu 10/10). Seit 0.6.1 sendet `_netFetch`
+  bei allen Abfragen `Accept-Encoding: identity` und vergleicht die Größe nur ohne `Content-Encoding` (bzw. `identity`); die Obergrenze gilt immer
+  (Kopfzeile und jedes Byte), Signatur/SHA unverändert. Echter Netztest: `Ausgaben/a-probe/0.6.1-netz/netz-echt.js` (Electron gegen GitHub).
+- **Suche fehlgeschlagen (0.6.1):** `check()` meldet bei jedem Fehler (Netz, 404, Ratenlimit, kaputtes JSON) den Zustand `checkfail` (ohne
+  `offerInfo`, `publicState()` → `{ phase: 'checkfail' }`), kein Fenster: nur die Zeile unter „Updates“ in den Einstellungen mit Knopf „Erneut prüfen“
+  (`#update-recheck`, IPC `mimo:update-recheck` → `recheck()`: nur nach `checkfail`, nie parallel, höchstens alle 3 s; meldet `searching`, danach
+  `checkfail` oder `idle`). Spieldaten erkennen den Knopf über `G.desktop.canRecheckUpdates()` (ältere Hauptprozesse: kein Knopf).
 - **`desktop/spieldaten-paket.js`** (nicht in „files“): `bauen` (extraResources → ZIP mit eigenem Schreiber, `/`, spieldaten.json zuerst, sonst
   alphabetisch, feste Zeit → bitgleich wiederholbar; Formate über `readBundledFormats`; Signatur; bricht ab bei Test-Marker, fremden Endungen,
   Schlüssel ≠ main.js, minDesktop > Version), `vergleichen` (Paket = `resources/game`), `schluessel` (Schlüssel passt?).
@@ -681,7 +690,9 @@ für 0.6.1 und 0.6.2 heute `v0.6`, nach Freigabe von 0.6.1 für 0.6.2 dann `v0.6
   `releases/latest`, eine vergessene Datei blockiert nichts). Titel „MIMO – Vorabtest vX“. Nur in einem Testprofil (`--user-data-dir`), nie im echten
   Profil (ein höheres Format bliebe dort). Ablauf: CLAUDE.md „Desktop-Release“ Schritt 5 (ab 0.6.1).
 - **Prüfschalter neu:** `--zoom=1.5` (ungepackt/Testbau): Seitenzoom, 960-px-Fenster = 640 CSS-px (Bilder schmaler Ansichten).
-- Tests: `tests/updater.node.js` (154, u. a. Vorabtest, Bau-Skript, Rundlauf, Sperrliste); gepackt: `Ausgaben/a-probe/2b/e2e-gepackt.js` (lokal).
+- Tests: `tests/updater.node.js` (180, u. a. Vorabtest, Bau-Skript, Rundlauf, Sperrliste, seit 0.6.1 nachgebautes Electron `net` mit gzip/Abbruch/
+  unkomprimiert und „Erneut prüfen“); gepackt: `Ausgaben/a-probe/2b/e2e-gepackt.js` (lokaler Server), seit 0.6.1 `Ausgaben/a-probe/0.6.1-netz/
+  e2e-github.js` (Probebau als 0.6.0 ausgegeben, Testbau ohne `updateTest` = echtes GitHub, Import, Update, Neustart, Spielstand; Fall „Suche fehlgeschlagen“).
 
 **Stand 2a (gebaut, lokal getestet):** alles im Spiel und im Hauptprozess; `publish.ps1`, echter Schlüssel, gepacktes ZIP und SAC-Test
 folgen in **Teil 2b**. Bis dahin steht in `desktop/main.js` ein **TEST-Schlüssel** (`PUBLIC_KEYS`, Marker `MIMO-TESTSCHLUESSEL` –

@@ -1,4 +1,18 @@
-# Übergabe – Stand 24.12.2026 nachmittags (Hotfix 0.6.1 auf patch/0.6.1 inkl. Nacharbeit Fußvolk, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachmittags (Release 0.6.1 läuft: Updater-Fix gebaut, Vorabversion v0.6.1 wird ersetzt, wartet auf Test des Nutzers und sein OK zur Freigabe; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6, Browser live 0.5.1)
+
+## Release 0.6.1 – Updater-Fix (24.12.2026 nachmittags, patch/0.6.1 und patch/0.7, NICHT freigegeben)
+- Ablauf „Patch hochladen“: alle Testseiten im Hotfix (986/987, shop-Chancentest zufällig rot, Nutzer: blockiert nicht), Version 0.6.1 + Datum,
+  Kurztexte (Titelkarte), patch/0.6.1 Commit 46ff014, erste Vorabversion v0.6.1 (46ff014) – Updatetest des Nutzers: 0.6 lädt 0.6.1 nicht.
+- Ursache (Befund Berater, `docs/patch-0.6-plan.md` Ende): GitHub schickt die API-Antwort gzip, `content-length` = gepackte Größe, Electron liefert
+  entpackt → `_netFetch` „unvollständig“, `check()` still. Betrifft `tags/…` und `latest`, also alle 0.6-Spieler (Programmteil, kommt nicht per Paket).
+- Fix (`docs/technik.md` Abschnitt 10 „Netz“, „Suche fehlgeschlagen“): `Accept-Encoding: identity`, Größenvergleich nur ohne Content-Encoding,
+  Obergrenzen/Signatur/SHA unverändert; `checkfail` → Zeile + Knopf „Erneut prüfen“ (`#update-recheck`), kein Fenster; „Auch der neue Versuch …“ nach
+  erneutem Fehler; `G.MIN_DESKTOP` 0.6.1. Tests updater 180/180 (+21). Patchnote (Fehlerbehebungen, redakteur), Kurztext 3 „Updates werden jetzt
+  zuverlässig gefunden“. code-pruefer: kein Muss, Sollte („sucht …“ bleibt nach „Aus“ stehen) behoben; speicher-waechter: Format 22/1 unverändert.
+- Echt geprüft: `Ausgaben/a-probe/0.6.1-netz/netz-echt.js` (Electron gegen GitHub: neu 10/10 ohne Kompression, alt 0/4 mit gzip) und `e2e-github.js`
+  (Probebau als 0.6.0, Testbau ohne updateTest, Spielstand `Ausgaben/spieltest-nutzer-0.6-ebene40.mbsave` importiert → Update von GitHub → Neustart →
+  0.6.1 aus Profil, alle 20 Teile gleich; Suche 404 → Zeile + Knopf, kein Fenster; %APPDATA%\MIMO unberührt) – 11/11. Bild `scratchpad`, nicht abgelegt.
+- Für 0.7 vorgemerkt (Fahrplan): Chancen-Test in `tests/shop.test.html` mit festem Seed (Abweichung bleibt 0,5 Prozentpunkte).
 
 ## Hotfix 0.6.1 Nacharbeit Fußvolk Bereich 1 (24.12.2026 nachmittags, patch/0.6.1 Commit 0fff9bc und patch/0.7, wartet auf Spieltest)
 - Im ersten Turm-Bereich (Ebenen 1–9) kommt Fußvolk erst im letzten Schub: `js/data/tower.js` `fodder.zones.glut.fromPush: 2`, `js/systems/tower.js` planFloor

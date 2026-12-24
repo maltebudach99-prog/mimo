@@ -2728,3 +2728,15 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Laut Bericht (12 Seeds je Klasse) reicht es nicht: Geistfüchsin 20,5 ohne Fußvolk / 8,8 vorher / 10,6 nachher, Magier 17,3 / 11,6 / 9,7, Nekromant 12,0 / 8,4 / 11,5. Fußvolk fängt eigene Geschosse ab und deckt so die Fernkämpfer. Messdaten nicht selbst nachgerechnet.
 - Empfehlung: Variante A (Fußvolk im ersten Bereich erst im letzten Schub), gemessen mit einem Bot, der Fußvolk zuletzt angreift, 24 Seeds. Reicht das nicht, dort zusätzlich halb so viel Fußvolk, dann Schluss mit Messen und Spieltest durch den Nutzer.
 - Variante B (Geschosse fliegen durch Fußvolk) nicht im Hotfix: ändert das Kampfgefühl aller Klassen in allen Bereichen.
+
+### 0.6.1 Fußvolk erst im letzten Schub (0fff9bc, in 0.7: 3461dd6, 24.12.2026) – Befund Berater
+- Änderung am Commit geprüft: nur Bereich 1 (`fromPush: 2`), Gesamtzahl gleich, kein Speicherformat. Hotfix-Ordner und Branch bei beiden Spieldateien gleich. `main` 1a6318f und v0.6 unverändert. Tests (987/987) und Messung (16,8 → 15,2 Ebenen, Grenze 3) laut Bericht.
+- Bau von 0.6.1 abgeschlossen, keine weitere Messung. Es fehlen: Spieltest des Nutzers (besonders Ebene 7–9), dann „Patch hochladen“ + „Ja“, Vorabversion, Updatetest, Freigabe.
+
+### Update 0.6 → 0.6.1 lädt nicht (24.12.2026) – Befund Berater, blockiert die Freigabe
+- Vom Nutzer im Updatetest gefunden, mit Profilkopien nachgestellt und mit einer Protokollkopie belegt: `check()` in `desktop/updater.js` bricht mit NetError „unvollständig“ ab, ohne Meldung an den Spieler.
+- Ursache: GitHub schickt die API-Antwort gzip-komprimiert. `content-length` ist die komprimierte Größe, Electron liefert entpackte Daten. `_netFetch` vergleicht beides (`total !== expected`).
+  Gemessen mit Electron: `tags/v0.6.1` 2.610 gegen 10.787 Byte, `latest` 16.606 gegen 43.431 Byte, je 3 von 3. Mit `Accept-Encoding: identity` stimmen beide Größen, 6 von 6. Ein früherer Lauf mit einer Profilkopie hat geladen, der Fehler tritt also nicht immer auf.
+- Betrifft auch `releases/latest`, also alle Spieler mit 0.6, Hinweis und Laden. `updater.js` gehört zum Programm und kommt nicht mit dem Spieldaten-Paket: Wer 0.6 hat, braucht einmal das volle ZIP.
+- Paket v0.6.1 selbst ist in Ordnung (Signatur, Inhalt, Einbau geprüft).
+- Empfehlung: in 0.6.1 beheben, `minDesktop` auf 0.6.1, Vorabversion v0.6.1 ersetzen (Zustimmung des Nutzers nötig), nicht freigeben.

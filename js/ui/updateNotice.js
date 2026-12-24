@@ -27,6 +27,7 @@
       this.info = null;        // Start-Info (laufende Fassung, vorige Version)
       this.loadingToast = null;
       this.loadingEl = null; // Hinweis-Element „wird geladen“ (G.toast), verschwindet bei Ergebnis
+      this.rechecked = false; // „Erneut prüfen“ gedrückt (seit 0.6.1)
       this.statusListeners = [];
     }
 
@@ -178,9 +179,19 @@
         else if (st.phase === 'checking') parts.push(G.t('desktop.pkgChecking'));
         else if (st.phase === 'installed') parts.push(G.t('desktop.pkgReadyHint', { version: st.version }));
         else if (st.phase === 'failed') parts.push(G.t('desktop.pkgFailShort'));
+        else if (st.phase === 'checkfail') parts.push(this.rechecked ? G.t('desktop.checkFailAgain') : G.t('desktop.checkFailShort')); // seit 0.6.1: Abfrage fehlgeschlagen
+        else if (st.phase === 'searching') parts.push(G.t('desktop.checkSearching'));
       }
       return parts.join(' ');
     }
+
+    // Knopf „Erneut prüfen“ (seit 0.6.1): nur nach fehlgeschlagener Abfrage und nur, wenn der Hauptprozess ihn kennt
+    canRecheck() {
+      const level = this.settings ? this.settings.updateLevel() : 'notice';
+      return level !== 'off' && !!(this.state && this.state.phase === 'checkfail' && G.desktop && G.desktop.canRecheckUpdates && G.desktop.canRecheckUpdates());
+    }
+    // Antwortet GitHub schnell, ist „sucht …“ kaum zu sehen – darum sagt die Zeile danach „Auch der neue Versuch …“
+    recheck() { if (this.canRecheck()) { this.rechecked = true; G.desktop.recheckUpdates(); } }
   }
 
   G.UpdateNotice = UpdateNotice;

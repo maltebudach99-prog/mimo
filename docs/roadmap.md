@@ -151,6 +151,11 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
 - **Desktop-Hotfix 0.6.1 gebaut** (24.12.2026, patch/0.6.1 Commit 6ff3469, auch in patch/0.7): Todesangriff je Turm-Boss mit eigenem Warnzeichen,
   Mindestanteil angekündigter Boss-Treffer, Fußvolk im Turm, Rast-Knopf „Weiter“, Effektname goldener Turm-Unikate – wartet auf Spieltest und „Patch hochladen“.
   Nacharbeit Fußvolk (24.12.2026, patch/0.6.1 und patch/0.7): im ersten Bereich kommt Fußvolk erst im letzten Schub (Bot: Mittel 1,6 Ebenen unter „ohne Fußvolk“)
+  „Patch hochladen“ 24.12.2026: Version 0.6.1 gesetzt, erste Vorabversion v0.6.1 angelegt – Updatetest des Nutzers fehlgeschlagen (0.6 lädt 0.6.1 nicht:
+  GitHub schickt gzip, `_netFetch` verglich gepackte mit entpackter Größe). **Updater-Fix** (patch/0.6.1 und patch/0.7): Abfrage ohne Kompression,
+  Größenvergleich nur unkomprimiert, Zeile + Knopf „Erneut prüfen“ in den Einstellungen, `G.MIN_DESKTOP` 0.6.1 (0.6-Spieler laden 0.6.1 einmal von der
+  Download-Seite). Echt geprüft: Electron gegen GitHub neu 10/10, alt 0/4; gepackter Testbau als 0.6.0 → Update von GitHub, Neustart, Spielstand gleich.
+  Vorabversion v0.6.1 wird ersetzt (Zustimmung des Nutzers) – wartet auf Test des Nutzers und Freigabe.
 - **F3 Krieger:** Figur, Fähigkeiten-Effekte und Titelfigur im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
 - **F4 Waldläufer:** Figur, Titelfigur und Effekte im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
 - **F5 Nekromant:** Figur, Titelfigur, Effekte und Markierung der Schattendiener im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
@@ -183,6 +188,9 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   Skalierung ab 1080p, sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration) –
   ob es in 0.7 bleibt, entscheidet der Nutzer (Plan, offene Entscheidung 10)
 - Offene Punkte aus 0.6: Texte ohne `G.t` (`craftingMenu.js:135`, `prestigeMenu.js:72`, `crafting.js:109/148`), Balance nach weiteren Spieltests
+- **Chancen-Test im Shop mit festem Seed** (Beschluss Nutzer 24.12.2026, vorgemerkt, noch nicht gebaut): `tests/shop.test.html` „Angezeigte Chancen =
+  tatsächliche Chancen (100.000 Würfe)“ würfelt mit echtem Zufall und wurde beim Release-Lauf von 0.6.1 einmal zufällig rot (Legendär 44,67 % statt
+  45,25 %). In 0.7 mit festem Seed würfeln; die erlaubte Abweichung bleibt 0,5 Prozentpunkte. Im Hotfix 0.6.1 bleibt der Test unverändert.
 
 ### Später, noch offen
 - **Endspiel/Prestige Teil 2** (Beschluss Nutzer 23.12.2026: nicht in 0.6; am 23.12.2026 auch aus 0.7 genommen, Zeitpunkt offen; Plan `docs/turm.md` 6l):

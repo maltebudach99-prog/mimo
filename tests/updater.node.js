@@ -579,6 +579,130 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     fs.unlinkSync(path.join(proj, 'js', 'werkzeug.exe'));
   }
 
+  // ---------- Netz: _netFetch mit nachgebautem Electron net (seit 0.6.1: GitHub schickt gzip, content-length = gepackte Größe) ----------
+  {
+    const { EventEmitter } = require('events');
+    const LIMITS_API = U.LIMITS.apiBytes;
+    // plan: { status, headers, chunks: [Buffer], abort } – wie Electron: Antwort-Ereignisse nach req.end(), Daten bereits entpackt
+    const netUpd = (plan) => {
+      const u = makeUpdater(null);
+      const seen = { headers: {}, requests: 0 };
+      u.net = { request() {
+        seen.requests++;
+        const req = new EventEmitter();
+        req.setHeader = (k, v) => { seen.headers[String(k).toLowerCase()] = v; };
+        req.followRedirect = () => {};
+        req.abort = () => {};
+        req.end = () => setImmediate(() => {
+          const res = new EventEmitter();
+          res.statusCode = plan.status || 200;
+          res.headers = plan.headers || {};
+          req.emit('response', res);
+          for (const c of plan.chunks || []) res.emit('data', c);
+          if (plan.abort) res.emit('aborted'); else res.emit('end');
+        });
+        return req;
+      } };
+      u.ses = {};
+      return { u, seen };
+    };
+    const body = Buffer.from(JSON.stringify({ tag_name: 'v0.6.1', draft: false, prerelease: true, assets: [], text: 'x'.repeat(10000) }));
+    const fetchApi = async (plan, max = LIMITS_API) => { const { u, seen } = netUpd(plan); const buf = await u._netFetch(u.apiUrl(), { maxBytes: max, redirects: false, api: true }); return { buf, seen }; };
+    const fails = async (plan, re, max = LIMITS_API) => { try { await fetchApi(plan, max); return false; } catch (err) { return err instanceof U.NetError && re.test(err.message); } };
+    const halves = [body.subarray(0, 4000), body.subarray(4000)];
+    await checkAsync('Netz: Anfrage ohne Kompression (Accept-Encoding: identity), Accept für die API gesetzt', async () => {
+      const { seen } = await fetchApi({ headers: { 'content-length': String(body.length) }, chunks: halves });
+      return seen.headers['accept-encoding'] === 'identity' && seen.headers.accept === 'application/vnd.github+json' && seen.headers['user-agent'] === 'MIMO-Desktop';
+    });
+    await checkAsync('Netz: auch beim Laden der Anhänge Accept-Encoding: identity', async () => {
+      const { u, seen } = netUpd({ headers: { 'content-length': '3' }, chunks: [Buffer.from('abc')] });
+      const buf = await u._netFetch(u.assetUrl('v0.6.1', U.SHA_NAME), { maxBytes: 4096, redirects: true });
+      return buf.toString() === 'abc' && seen.headers['accept-encoding'] === 'identity' && seen.headers.accept === 'application/octet-stream';
+    });
+    await checkAsync('Netz: komprimierte Antwort (gzip) mit kleinerer content-length → vollständig angenommen (Fehler aus 0.6)', async () => {
+      const { buf } = await fetchApi({ headers: { 'content-encoding': 'gzip', 'content-length': String(Math.floor(body.length / 4)) }, chunks: halves });
+      return buf.equals(body) && JSON.parse(buf.toString('utf8')).tag_name === 'v0.6.1';
+    });
+    await checkAsync('Netz: komprimiert, Kopfzeile als Liste (["br"]) → angenommen', async () => {
+      const { buf } = await fetchApi({ headers: { 'content-encoding': ['br'], 'content-length': '100' }, chunks: halves });
+      return buf.equals(body);
+    });
+    await checkAsync('Netz: unkomprimierte Antwort, Größe passt → angenommen', async () => {
+      const { buf } = await fetchApi({ headers: { 'content-length': String(body.length) }, chunks: halves });
+      return buf.equals(body);
+    });
+    await checkAsync('Netz: wirklich abgebrochene Antwort (unkomprimiert, weniger Bytes als content-length) → „unvollständig“', async () => fails({ headers: { 'content-length': String(body.length) }, chunks: [body.subarray(0, body.length - 100)] }, /^unvollständig$/));
+    await checkAsync('Netz: „identity“ zählt als unkomprimiert → zu wenig Bytes = „unvollständig“', async () => fails({ headers: { 'content-encoding': 'Identity', 'content-length': String(body.length) }, chunks: [body.subarray(0, 50)] }, /^unvollständig$/));
+    await checkAsync('Netz: Verbindung bricht ab (auch komprimiert) → „abgebrochen“', async () => fails({ headers: { 'content-encoding': 'gzip', 'content-length': '10' }, chunks: [body.subarray(0, 50)], abort: true }, /^abgebrochen$/));
+    await checkAsync('Netz: Obergrenze bleibt streng – komprimiert mit content-length über der Grenze → „zu groß“', async () => fails({ headers: { 'content-encoding': 'gzip', 'content-length': String(LIMITS_API + 1) }, chunks: halves }, /^zu groß$/));
+    await checkAsync('Netz: Obergrenze bleibt streng – komprimiert, entpackt mehr als erlaubt → „zu groß“', async () => fails({ headers: { 'content-encoding': 'gzip', 'content-length': '100' }, chunks: halves }, /^zu groß$/, 5000));
+    await checkAsync('Netz: HTTP 404 → Fehler, nichts angenommen', async () => fails({ status: 404, headers: {}, chunks: [] }, /^HTTP 404$/));
+    check('Netz: plainEncoding – leer/identity ja, gzip/br/deflate nein', () => [undefined, null, '', 'identity', ' IDENTITY ', ['identity']].every((v) => U.plainEncoding(v))
+      && ['gzip', 'br', 'deflate', ['gzip'], 'gzip, identity'].every((v) => !U.plainEncoding(v)));
+  }
+
+  // ---------- Suche fehlgeschlagen: Zeile in den Einstellungen + „Erneut prüfen“ (seit 0.6.1) ----------
+  {
+    const waitIdle = async (u) => { for (let i = 0; i < 100 && (u.searching || u.busy); i++) await new Promise((r) => setTimeout(r, 5)); };
+    const mkFailing = (failCount) => {
+      const srv = makeServer();
+      const inner = srv.fetch;
+      srv.failLeft = failCount;
+      srv.apiCalls = 0;
+      srv.fetch = async (url, opts) => { if (opts.api) { srv.apiCalls++; if (srv.failLeft > 0) { srv.failLeft--; throw new U.NetError('unvollständig'); } } return inner(url, opts); };
+      return srv;
+    };
+    const srv = mkFailing(1);
+    srv.release = { tag_name: 'v0.6.1', draft: false, prerelease: false, assets: [] }; // gleiche Version: nichts Neues
+    const u = boot(srv, path.join(ROOT, 'Suche 1'), { appVersion: '0.6.1' });
+    const sent = [];
+    u.send = (st) => sent.push(st);
+    u.setMode('notice');
+    await waitIdle(u);
+    check('Suche fehlgeschlagen → Zustand „checkfail“ an das Spiel (kein Phasenwechsel, kein Fenster)', () => u.publicState() && u.publicState().phase === 'checkfail' && u.phase === null && sent.length === 1 && sent[0].phase === 'checkfail' && u.info().state.phase === 'checkfail');
+    u.recheck();
+    check('„Erneut prüfen“ sofort danach (< 3 s) → keine neue Abfrage', () => srv.apiCalls === 1 && u.publicState().phase === 'checkfail');
+    u.setMode('off');
+    u.lastCheckAt = 0;
+    u.recheck();
+    check('„Erneut prüfen“ bei Stufe „Aus“ → keine Abfrage', () => srv.apiCalls === 1);
+    u.setMode('notice');
+    u.recheck();
+    check('„Erneut prüfen“ → „sucht …“ wird gemeldet', () => sent.some((s) => s.phase === 'searching'));
+    await waitIdle(u);
+    check('„Erneut prüfen“ erfolgreich, nichts Neues → Zeile gelöscht („idle“), Zustand leer', () => srv.apiCalls === 2 && u.publicState() === null && sent[sent.length - 1].phase === 'idle' && u.phase === null);
+    u.lastCheckAt = 0;
+    u.recheck();
+    check('„Erneut prüfen“ ohne vorherigen Fehler → keine Abfrage', () => srv.apiCalls === 2);
+    // Fehler, dann Erfolg mit neuer Version: danach gilt der normale Weg (Angebot/Hinweis)
+    const srv2 = mkFailing(1);
+    srv2.offer('0.6.2', pkg('0.6.2'));
+    const u2 = boot(srv2, path.join(ROOT, 'Suche 2'), { appVersion: '0.6.1' });
+    u2.setMode('notice');
+    await waitIdle(u2);
+    const first = u2.publicState();
+    u2.lastCheckAt = 0;
+    u2.recheck();
+    await waitIdle(u2);
+    check('Erst Fehler, dann „Erneut prüfen“ findet 0.6.2 → Angebot wie gewohnt (Phase offer, Version 0.6.2)', () => first && first.phase === 'checkfail' && u2.phase === 'offer' && u2.publicState().phase === 'offer' && u2.publicState().version === '0.6.2' && srv2.apiCalls === 2);
+    u2.lastCheckAt = 0;
+    u2.recheck();
+    check('Mit bekannter neuer Version → „Erneut prüfen“ ohne Wirkung', () => srv2.apiCalls === 2);
+    // Stufe „Aus“ während der Abfrage (code-pruefer): Ergebnis wird trotzdem gemeldet, „sucht …“ bleibt nicht stehen
+    const srv3 = mkFailing(1);
+    srv3.release = { tag_name: 'v0.6.1', draft: false, prerelease: false, assets: [] };
+    const u3 = boot(srv3, path.join(ROOT, 'Suche 3'), { appVersion: '0.6.1' });
+    const sent3 = [];
+    u3.send = (st) => sent3.push(st);
+    u3.setMode('notice');
+    await waitIdle(u3);
+    u3.lastCheckAt = 0;
+    u3.recheck();
+    u3.setMode('off');
+    await waitIdle(u3);
+    check('Wechsel auf „Aus“ während „Erneut prüfen“ → Ergebnis („idle“) kommt trotzdem an', () => sent3.length >= 3 && sent3[sent3.length - 1].phase === 'idle' && u3.publicState() === null);
+  }
+
   // ---------- Ergebnis ----------
   try { U.removeTree(ROOT); } catch (err) { /* Temp */ }
   const passed = results.filter((r) => r[1]).length;

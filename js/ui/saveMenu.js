@@ -127,6 +127,8 @@
       if (status && this.updates) status.textContent = this.updates.statusText();
       const prev = v.querySelector('#update-previous');
       if (prev) prev.classList.toggle('hidden', !(this.updates && this.updates.previous()));
+      const recheck = v.querySelector('#update-recheck'); // seit 0.6.1: nur nach fehlgeschlagener Abfrage
+      if (recheck) recheck.classList.toggle('hidden', !(this.updates && this.updates.canRecheck()));
     }
 
     // Taste O: Einstellungen direkt öffnen/schließen
@@ -289,6 +291,9 @@
           break;
         case 'previous-version': // Einstellungen, nur Desktop-Version mit aktivem Paket (Entscheidung 5)
           if (G.desktop && this.updates) await this.updates.startPrevious();
+          break;
+        case 'recheck-updates': // Einstellungen, nur Desktop-Version nach fehlgeschlagener Abfrage (seit 0.6.1)
+          if (G.desktop && this.updates) this.updates.recheck();
           break;
       }
     }

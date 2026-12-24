@@ -9,7 +9,7 @@
   // Desktop-Version (Hauptprozess, desktop/package.json), die diese Spieldateien mindestens braucht (seit 0.6 Etappe A Teil 2b).
   // publish.ps1 schreibt den Wert als minDesktop in das Update-Paket MIMO-spieldaten.zip: ältere Desktop-Versionen bekommen dann
   // nur den Hinweis mit Download-Seite statt des Pakets. Nur erhöhen, wenn sich main.js/preload.js/updater.js ändern muss.
-  G.MIN_DESKTOP = '0.6.0';
+  G.MIN_DESKTOP = '0.6.1'; // 0.6.1: Updater-Fix (Antwort ohne Kompression) und „Erneut prüfen“ – 0.6 bekommt den Hinweis zur Download-Seite
 
   // Impressum und Datenschutz (Adressen der Seiten, z. B. 'impressum.html'). null = Link wird nicht angezeigt.
   // Inhalte liefert der Betreiber selbst – keine Platzhalter veröffentlichen.
