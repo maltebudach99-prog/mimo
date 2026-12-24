@@ -252,6 +252,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .up { color: #5ee08a; font-weight: 600; }
 .down { color: #ff7b72; font-weight: 600; }
 .tt-passive { margin: 6px 0; padding: 6px 8px; border-radius: 8px; background: rgba(255, 122, 217, 0.1); color: #ffc6ef; }
+/* Effektkasten legendärer Teile (Turm-Unikate) golden statt MIMO-rosa (0.6.1) */
+.tot-passive.r-pass-legendary { background: rgba(255, 176, 32, 0.12); color: #ffc85a; }
+.tt-passive.r-pass-legendary { background: rgba(255, 176, 32, 0.1); color: #ffdd9a; }
 .tt-flavor { color: #8b949e; font-style: italic; font-size: 12px; }
 .tt-foot { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid #232a37; }
 .tt-gold { color: #ffd23f; }
@@ -1160,6 +1163,13 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 .tower-unsaved { color: #ffd23f; font-size: 18px; font-weight: bold; }
 .tower-device { color: #e6edf3; }
 .tower-actions button.tower-main { border-color: #ffd23f; }
+/* Turm-Rast (0.6.1): gut sichtbarer Knopf „Weiter zu Ebene X“, solange das Rast-Fenster geschlossen ist */
+.tower-rest-next {
+  position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 9;
+  padding: 12px 24px; font-size: 18px; font-weight: 700; border: 2px solid #ffd23f; border-radius: 10px;
+  background: rgba(22, 18, 8, 0.9); color: #ffe9a8; box-shadow: 0 0 14px rgba(255, 210, 63, 0.35); cursor: pointer;
+}
+.tower-rest-next:hover, .tower-rest-next:focus-visible { background: rgba(48, 38, 12, 0.95); }
 .journal-panel.tower-panel.compact { height: auto; max-height: calc(100vh - 24px); }
 .tower-panel { background: linear-gradient(160deg, rgba(23, 28, 40, 0.97), rgba(13, 17, 24, 0.97)); }
 .tower-big { font-size: 28px; font-weight: bold; }

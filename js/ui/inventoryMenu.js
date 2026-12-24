@@ -53,7 +53,7 @@
     html += '</ul>';
     if (item.passive) {
       const p = d.passives[item.passive];
-      html += `<div class="tt-passive"><strong>✦ ${esc(p.name)}</strong><br>${esc(p.text)}</div>`;
+      html += `<div class="tt-passive r-pass-${item.rarity}"><strong>✦ ${esc(p.name)}</strong><br>${esc(p.text)}</div>`;
       const u = d.uniques[item.uniqueId];
       if (u) html += `<div class="tt-flavor">„${esc(u.flavor)}“</div>`;
     }
@@ -351,7 +351,11 @@
         if (t[k] > 0) html += `<div class="tot-row"><span>${d.stats[k].name}</span><span>${fmtStat(k, t[k])}</span></div>`;
       }
       if (!html) html = `<div class="muted">${G.t('inv.noEquipment')}</div>`;
-      for (const p of t.passives) html += `<div class="tot-passive">✦ ${esc(d.passives[p].name)}</div>`;
+      for (const p of t.passives) { // Name des getragenen Teils (Turm-Unikat: eigener Effektname statt Grundeffekt, 0.6.1), Kasten in dessen Seltenheit
+        const def = (t.passiveDefs && t.passiveDefs[p]) || d.passives[p];
+        const r = (t.passiveRarity && t.passiveRarity[p]) || "mimo";
+        html += `<div class="tot-passive r-pass-${r}">✦ ${esc(def.name)}</div>`;
+      }
       this.totalsEl.innerHTML = html;
     }
 

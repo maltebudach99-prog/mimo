@@ -100,6 +100,38 @@
     caps: { warns: 36, zones: 24 },
   };
 
+  // Turm-Bosse gefährlicher (0.6.1, Nutzer 23.12.2026; Auswahl boss-designer, Anteile balance-analyst). Nur die zehn Bereichs-Bosse, nur im Turm.
+  // floor   Mindestanteil des Höchstlebens je angekündigtem Boss-Treffer (Warnform, Ringwelle, Ansturm, Welle), an Rüstung vorbei; es gilt der
+  //         größere Wert aus heutigem Schaden und Anteil. tiers[Stufe] = [Anteil auf Ebene from, Anteil auf Ebene to], dazwischen linear.
+  //         Nicht für Bodenflächen (groundZones), Geschosse, Begleiter/Diener und Treffer an Verbündeten.
+  // repeat  derselbe Angriff (Manöver-Id) zählt höchstens einmal je repeat s mit Mindestanteil (Mehrfachtreffer: Salven, Hin- und Rückweg …)
+  // gap     höchstens ein Mindestanteil-Treffer je gap s (zwei Angriffe kurz nacheinander summieren sich nicht zum Tod)
+  // skip    Manöver ohne Mindestanteil (Dauer-Ticks)
+  // kill    Todesangriff: share (× Höchstleben, an Rüstung vorbei; ≥ 1 = tötet aus vollem Leben), gap = s zwischen zwei Todesangriffen,
+  //         gaugeMax = höchster Debuff-Pegel beim Start (Merduun/Isvaldra), sound = Klang beim Start (effects.js), deny = s Abstand zu
+  //         eigenen Warnungen, Mustern, Gelände-Warnungen und Bodenzonen-Warnungen des Bosses. Nur als Einzelzug tödlich (in Ketten normaler Treffer).
+  // kills   je Boss (defs-Schlüssel): move = Manöver-Id, set = überschriebene Felder (längere Warnzeit; leap: freeze = Zeit nach dem Einfrieren),
+  //         gaugeMax (optional, sonst kill.gaugeMax)
+  const towerHits = {
+    floor: { from: 10, to: 100, tiers: { 1: [0.25, 0.45], 2: [0.35, 0.6], 3: [0.5, 0.8] } },
+    repeat: 3.0,
+    gap: 1.0,
+    skip: { 'isv.blizzard': true, 'vol.kettenschwung': true }, // Dauer-Ticks bzw. kreisender Dauerring (trifft je Sekunde)
+    kill: { share: 1.0, gap: 10, gaugeMax: 0.3, sound: 'deathKnell' },
+    kills: {
+      pyrkarun: { move: 'pyr.ansturm', set: { windup: 2.2 } },
+      merduun: { move: 'mer.strandsprung', set: { windup: 3.4, freeze: 2.9 }, gaugeMax: 0.3 },
+      torgrund: { move: 'tor.stampfer', set: { windup: 2.6 } },
+      voltharr: { move: 'vol.ueberladung', set: { windup: 4.8 } },
+      umbrakhal: { move: 'umb.kegel', set: { windup: 2.7 } },
+      isvaldra: { move: 'isv.nova', set: { windup: 2.8 }, gaugeMax: 0.15 },
+      morbarg: { move: 'mor.plumps', set: { windup: 3.2, freeze: 2.8 } },
+      solvarael: { move: 'sol.sturz', set: { windup: 3.0 } },
+      ferrumgor: { move: 'fer.armwurf', set: { windup: 3.2 } },
+      vorgrath: { move: 'vor.brocken', set: { windup: 3.0 } },
+    },
+  };
+
   // Bodenzonen-Vorlagen (Format js/data/groundZones.js); perOwner hoch, weil der Boss in Phase 3 bis zu 12 Zonen legt
   const Z_TRAIL = { shape: 'line', radius: 30, warn: 1.0, active: 4.0, fade: 0.8, dps: 0.9, hitEvery: 0.5, look: 'ember', perOwner: 14 };
   const Z_ERUPT = { shape: 'circle', radius: 100, warn: 1.6, active: 3.0, fade: 0.8, hit: 1.0, dps: 0.9, hitEvery: 0.5, look: 'ember', perOwner: 14 };
@@ -803,6 +835,58 @@
     },
   };
 
+  // Anzeigenamen der Angriffe (0.6.1, Ergebnisfenster „Tödlicher Treffer“), Texte in lang/de.js unter boss.move.<Id>
+  const moveNames = {
+    get 'pyr.faecher'() { return G.t('boss.move.pyr.faecher'); }, get 'pyr.ansturm'() { return G.t('boss.move.pyr.ansturm'); },
+    get 'pyr.schmelze'() { return G.t('boss.move.pyr.schmelze'); }, get 'pyr.fegen'() { return G.t('boss.move.pyr.fegen'); },
+    get 'pyr.ausbruch'() { return G.t('boss.move.pyr.ausbruch'); }, get 'pyr.ueberflug'() { return G.t('boss.move.pyr.ueberflug'); },
+    get 'pyr.landesprung'() { return G.t('boss.move.pyr.landesprung'); }, get 'pyr.lavaflut'() { return G.t('boss.move.pyr.lavaflut'); },
+    get 'tor.salve'() { return G.t('boss.move.tor.salve'); }, get 'tor.beben'() { return G.t('boss.move.tor.beben'); },
+    get 'tor.stampfer'() { return G.t('boss.move.tor.stampfer'); }, get 'tor.saeulenwurf'() { return G.t('boss.move.tor.saeulenwurf'); },
+    get 'tor.felsrolle'() { return G.t('boss.move.tor.felsrolle'); }, get 'tor.steinregen'() { return G.t('boss.move.tor.steinregen'); },
+    get 'tor.erdspalt'() { return G.t('boss.move.tor.erdspalt'); }, get 'tor.doppelbeben'() { return G.t('boss.move.tor.doppelbeben'); },
+    get 'vol.bumerang'() { return G.t('boss.move.vol.bumerang'); }, get 'vol.spulensprung'() { return G.t('boss.move.vol.spulensprung'); },
+    get 'vol.stromwand'() { return G.t('boss.move.vol.stromwand'); }, get 'vol.donnerklatsch'() { return G.t('boss.move.vol.donnerklatsch'); },
+    get 'vol.warnreihe'() { return G.t('boss.move.vol.warnreihe'); }, get 'vol.ueberladung'() { return G.t('boss.move.vol.ueberladung'); },
+    get 'vol.kettenschwung'() { return G.t('boss.move.vol.kettenschwung'); }, get 'vol.gewitterrad'() { return G.t('boss.move.vol.gewitterrad'); },
+    get 'mer.haarstich'() { return G.t('boss.move.mer.haarstich'); }, get 'mer.walze'() { return G.t('boss.move.mer.walze'); },
+    get 'mer.walze2'() { return G.t('boss.move.mer.walze2'); }, get 'mer.blick'() { return G.t('boss.move.mer.blick'); },
+    get 'mer.zwillingsblick'() { return G.t('boss.move.mer.zwillingsblick'); }, get 'mer.strudel'() { return G.t('boss.move.mer.strudel'); },
+    get 'mer.tauchen'() { return G.t('boss.move.mer.tauchen'); }, get 'mer.strandsprung'() { return G.t('boss.move.mer.strandsprung'); },
+    get 'mer.springflut'() { return G.t('boss.move.mer.springflut'); }, get 'isv.zapfen'() { return G.t('boss.move.isv.zapfen'); },
+    get 'isv.lanze'() { return G.t('boss.move.isv.lanze'); }, get 'isv.doppellanze'() { return G.t('boss.move.isv.doppellanze'); },
+    get 'isv.nova'() { return G.t('boss.move.isv.nova'); }, get 'isv.kreisnova'() { return G.t('boss.move.isv.kreisnova'); },
+    get 'isv.schleppe'() { return G.t('boss.move.isv.schleppe'); }, get 'isv.teleport'() { return G.t('boss.move.isv.teleport'); },
+    get 'isv.frost'() { return G.t('boss.move.isv.frost'); }, get 'isv.eiswuchs'() { return G.t('boss.move.isv.eiswuchs'); },
+    get 'isv.blizzard'() { return G.t('boss.move.isv.blizzard'); }, get 'mor.sporenwurf'() { return G.t('boss.move.mor.sporenwurf'); },
+    get 'mor.aussaat'() { return G.t('boss.move.mor.aussaat'); }, get 'mor.sporenstern'() { return G.t('boss.move.mor.sporenstern'); },
+    get 'mor.plumps'() { return G.t('boss.move.mor.plumps'); }, get 'mor.erntezeit'() { return G.t('boss.move.mor.erntezeit'); },
+    get 'mor.giftlache'() { return G.t('boss.move.mor.giftlache'); }, get 'mor.aura'() { return G.t('boss.move.mor.aura'); },
+    get 'mor.sporenwelle'() { return G.t('boss.move.mor.sporenwelle'); }, get 'umb.kegel'() { return G.t('boss.move.umb.kegel'); },
+    get 'umb.sprung'() { return G.t('boss.move.umb.sprung'); }, get 'umb.sprungende'() { return G.t('boss.move.umb.sprungende'); },
+    get 'umb.kreuz'() { return G.t('boss.move.umb.kreuz'); }, get 'umb.schwanz'() { return G.t('boss.move.umb.schwanz'); },
+    get 'umb.spaltung'() { return G.t('boss.move.umb.spaltung'); }, get 'umb.tausch'() { return G.t('boss.move.umb.tausch'); },
+    get 'umb.loeschen'() { return G.t('boss.move.umb.loeschen'); }, get 'umb.orbs'() { return G.t('boss.move.umb.orbs'); },
+    get 'umb.neumond'() { return G.t('boss.move.umb.neumond'); }, get 'sol.balken'() { return G.t('boss.move.sol.balken'); },
+    get 'sol.hagel'() { return G.t('boss.move.sol.hagel'); }, get 'sol.federn'() { return G.t('boss.move.sol.federn'); },
+    get 'sol.sturz'() { return G.t('boss.move.sol.sturz'); }, get 'sol.kranz'() { return G.t('boss.move.sol.kranz'); },
+    get 'sol.strahl'() { return G.t('boss.move.sol.strahl'); }, get 'sol.stelenstrahl'() { return G.t('boss.move.sol.stelenstrahl'); },
+    get 'sol.schritt'() { return G.t('boss.move.sol.schritt'); }, get 'sol.schrittende'() { return G.t('boss.move.sol.schrittende'); },
+    get 'sol.urteil'() { return G.t('boss.move.sol.urteil'); }, get 'sol.urteilkehr'() { return G.t('boss.move.sol.urteilkehr'); },
+    get 'fer.armsalve'() { return G.t('boss.move.fer.armsalve'); }, get 'fer.kolben'() { return G.t('boss.move.fer.kolben'); },
+    get 'fer.geschuetz'() { return G.t('boss.move.fer.geschuetz'); }, get 'fer.band'() { return G.t('boss.move.fer.band'); },
+    get 'fer.umbau'() { return G.t('boss.move.fer.umbau'); }, get 'fer.armwurf'() { return G.t('boss.move.fer.armwurf'); },
+    get 'fer.raster'() { return G.t('boss.move.fer.raster'); }, get 'fer.stampfer'() { return G.t('boss.move.fer.stampfer'); },
+    get 'fer.dampf'() { return G.t('boss.move.fer.dampf'); }, get 'vor.lanze'() { return G.t('boss.move.vor.lanze'); },
+    get 'vor.walze'() { return G.t('boss.move.vor.walze'); }, get 'vor.stromwand'() { return G.t('boss.move.vor.stromwand'); },
+    get 'vor.faecher'() { return G.t('boss.move.vor.faecher'); }, get 'vor.salve'() { return G.t('boss.move.vor.salve'); },
+    get 'vor.ausbruch'() { return G.t('boss.move.vor.ausbruch'); }, get 'vor.riss'() { return G.t('boss.move.vor.riss'); },
+    get 'vor.klone'() { return G.t('boss.move.vor.klone'); }, get 'vor.tausch'() { return G.t('boss.move.vor.tausch'); },
+    get 'vor.zeitriss'() { return G.t('boss.move.vor.zeitriss'); }, get 'vor.splitter'() { return G.t('boss.move.vor.splitter'); },
+    get 'vor.brocken'() { return G.t('boss.move.vor.brocken'); }, get 'vor.mitte'() { return G.t('boss.move.vor.mitte'); },
+    get 'vor.stoss'() { return G.t('boss.move.vor.stoss'); }, get 'vor.rissregen'() { return G.t('boss.move.vor.rissregen'); },
+  };
+
   function deepFreeze(o) {
     Object.freeze(o);
     for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object' && !Object.isFrozen(o[k])) deepFreeze(o[k]);
@@ -811,5 +895,5 @@
   for (const id of Object.keys(maneuvers)) maneuvers[id].id = id;
   for (const id of Object.keys(chains)) chains[id].id = id;
   for (const id of Object.keys(defs)) defs[id].id = id;
-  G.bossData = deepFreeze({ rules, maneuvers, chains, defs });
+  G.bossData = deepFreeze({ rules, towerHits, moveNames, maneuvers, chains, defs });
 })();

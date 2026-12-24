@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
+  const FODDER_SPLIT = Object.freeze({ summoned: true, fodder: true, noReward: true, plain: true });
   const TAU = Math.PI * 2;
 
   const HARD_CAP = 120;           // absolute Obergrenze (inkl. Beschwörungen)
@@ -835,7 +836,7 @@
         const room = s.cap ? Math.max(0, s.cap - this.countFamily(def.family)) : s.count;
         for (let k = 0; k < Math.min(s.count, room); k++) {
           const ang = (TAU * k) / s.count + Math.random();
-          this.spawnEnemy(s.minion, e.x + Math.cos(ang) * 12, e.y + Math.sin(ang) * 12, e.scaling, { summoned: e.summoned });
+          this.spawnEnemy(s.minion, e.x + Math.cos(ang) * 12, e.y + Math.sin(ang) * 12, e.scaling, e.fodder ? FODDER_SPLIT : { summoned: e.summoned }); // Fußvolk-Splitter bleiben Fußvolk (0.6.1)
         }
       }
 
@@ -1168,6 +1169,7 @@
           }
         }
         if (!p.dead && segmentHitsCircle(h.prevX, h.prevY, h.x, h.y, p.x, p.y, h.radius + p.radius)) {
+          if (p.nextHit) p.nextHit.kind = 2; // Todesursache: Geschoss (0.6.1)
           p.takeDamage(h.damage, h.effect);
           this.spawnEffect('hit', h.x, h.y, 10, 0.15, h.color);
           this.hostile.releaseAt(i);

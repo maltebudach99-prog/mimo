@@ -38,6 +38,12 @@
       // Warnkreis über Lava/Graben (Turm, T2 Teil 2; 4b verstärkt – Orange auf Orange in B1): dunkle Unterlage + breite dunkle Kontur
       // mit heller Mittellinie (halo, Farbe danger.inner) → hell-dunkel-orange trennt die Warnung auch auf heller Glut
       overTrench: { under: '#1a0504', underAlpha: 0.55, contour: 8, contourAlpha: 0.9, halo: 1.5, haloAlpha: 0.5 },
+      // 0.6.1: Warnungen der Turm-Bosse ein zweites Mal ganz oben (über Zaubern, Schadenszahlen, Partikeln) – nur als Kontur, damit sie
+      // auch unter eigenen Effekten sichtbar bleiben (top). Todesangriff (death): Warn-Streifen schwarz-weiß (auch ohne Farbe erkennbar),
+      // Fortschritt als helle Fläche von innen, Schädel in der Mitte, drei fallende Glockentöne (effects.js deathKnell)
+      top: { color: '#ff5a28', width: 2, alpha: 0.85, inner: '#fff1e0', innerAlpha: 0.55 },
+      death: { dark: '#0b0a0d', light: '#ffffff', width: 7, dash: [16, 12], speed: 40, veil: 'rgba(10, 6, 12, 0.32)', fill: '#ffffff', fillAlpha: 0.22,
+        skull: 15, skullHz: 1.5, ringStep: 120 },
     },
 
     // Entfesselte Gegner (Abschnitt 14)

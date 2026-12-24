@@ -7,6 +7,7 @@
   const MAX_ACTIONS = 8;
   const MAX_SPOTS = 8; // höchstens so viele Blitzstäbe/Wirbel je Aktion
   let nextSerial = 1;
+  const NO_ABILITIES = Object.freeze([]); // Fußvolk (0.6.1): nur Nahangriff
 
   class Enemy {
     constructor() {
@@ -46,9 +47,11 @@
       this.x = this.prevX = x;
       this.y = this.prevY = y;
       this.radius = def.radius;
-      this.maxHp = Math.round(def.hp * scaling.hpMult);
+      // Fußvolk im Turm (0.6.1): weniger Leben (hpFactor), ohne Fähigkeiten (plain), keine Kill-Effekte/kein Lebensraub (fodder)
+      this.fodder = !!(options && options.fodder);
+      this.maxHp = Math.max(1, Math.round(def.hp * scaling.hpMult * (options && options.hpFactor ? options.hpFactor : 1)));
       this.hp = this.maxHp;
-      this.damage = def.damage * scaling.damageMult;
+      this.damage = def.damage * scaling.damageMult * (options && options.dmgFactor ? options.dmgFactor : 1); // Fußvolk (0.6.1): weniger Schaden
       // Tempo pro Welle (Patch 0.3.2): höchstens bis zum Deckel, schnelle Gegner werden nie langsamer
       this.speed = scaling.speedMult ? Math.max(def.speed, Math.min(def.speed * scaling.speedMult, scaling.speedCap || Infinity)) : def.speed;
       this.scaling = scaling;
@@ -165,7 +168,7 @@
       this.retargetTimer = Math.random() * 0.5; // versetzt, damit nicht alle Gegner im selben Tick wählen
 
       this.patternList = def.patterns || null;
-      this.abilityList = def.abilities; // wechselt mit den Phasen (def.phases, seit 0.4)
+      this.abilityList = options && options.plain ? NO_ABILITIES : def.abilities; // wechselt mit den Phasen (def.phases, seit 0.4); Fußvolk: keine
       this.patternIndex = 0;
       this.patternTimer = 1.5;
       this.enraged = false;

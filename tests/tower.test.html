@@ -45,7 +45,9 @@
     SaveKeys.isolate();
 
     // Spiel starten (frischer iframe = neue Sitzung). quit(true) speichert vorher, quit() schreibt danach nichts mehr (= Absturz)
-    async function boot(slot = 1) {
+    // hits: true = Mindestanteil und Todesangriff der Turm-Bosse (0.6.1) aktiv. Die älteren Kampftests halten den Spieler mit 1e9 Leben am
+    // Leben – Anteile des Höchstlebens würden ihn trotzdem treffen, deshalb dort aus (setTower bleibt bei Ebene 0).
+    async function boot(slot = 1, hits = false) {
       const frame = document.createElement('iframe');
       frame.src = '../index.html';
       document.body.appendChild(frame);
@@ -53,6 +55,7 @@
       for (let i = 0; i < 150 && !(W && W.G && W.G.game && W.document.readyState === 'complete'); i++) { await wait(100); W = frame.contentWindow; }
       assert(W && W.G && W.G.game, 'Spiel nicht geladen');
       W.Math.random = rnd; // Spiel im iframe nutzt denselben festen Zufall
+      if (!hits) { const K = W.G.bossKit; K.setTower = function () { this.tFloor = 0; this.tTier = 1; }; }
       const started = slot ? W.G.game.title.play(slot) : null;
       if (W.G.confirmDialog.isOpen()) W.G.confirmDialog.cancel();
       return { W, G: W.G, g: W.G.game, started, quit(write) {
@@ -792,7 +795,7 @@
     function clearFloor(g) {
       if (g.waves.state === 'countdown') { g.waves.countdown = 0; g.waves.update(0.016); }
       g.waves.queue.length = 0;
-      g.waves.pushes.length = 0;
+      g.waves.pushes.length = 0; g.waves.fodderQ = 0; g.waves.fodderPushes.length = 0;
       g.enemySystem.clear();
       g.waves.update(0.016);
     }
@@ -948,6 +951,8 @@
         g.towerMenu.close();
         for (const m of [g.inventoryMenu, g.skillMenu, g.shopMenu, g.companionMenu, g.craftingMenu]) { m.open(); assert(m.isOpen, 'in Rast zu: ' + m.root.id); m.close(); }
         for (const m of [g.worldMenu, g.prestigeMenu]) { m.open(); assert(!m.isOpen, 'in Rast offen: ' + m.root.id); }
+        assert(g.towerMenu.isOpen && g.towerMenu.view === 'rest', 'Weltkarte (M) öffnet in der Rast nicht das Rast-Fenster'); // 0.6.1: keine Sackgasse
+        g.towerMenu.close();
         g.leaveTower(); // Lauf bleibt in der Rast
         assert(g.tower.run && g.tower.run.resting && g.performPrestige() === false, 'Prestige mit Rast-Lauf');
         g.worldMenu.open(); assert(g.worldMenu.isOpen, 'Weltkarte im Hauptspiel zu'); g.worldMenu.close();
@@ -2069,7 +2074,7 @@
         g.progression.level = Math.max(g.progression.level, 60);
         assert(await g.startTowerRun(), 'kein Start');
         while (g.waves.floor < 21) { clearFloor(g); if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); } }
-        g.waves.queue.length = 0; g.waves.pushes.length = 0; es.clear();
+        g.waves.queue.length = 0; g.waves.pushes.length = 0; g.waves.fodderQ = 0; g.waves.fodderPushes.length = 0; es.clear();
         const W = g.world.width, H = g.world.height, p = g.player;
         p.maxHp = 1e9; p.hp = 1e9;
         const sc = g.waves.scaling || { hpMult: 1, damageMult: 1, rewardMult: 1, itemLevel: 1, rarityBoost: 0 };
@@ -2514,7 +2519,7 @@
         r = await crumbleRun(91);
         const { g, GG, O, K } = r;
         const sys = g.enemySystem, sc = g.towerRoom(), p = g.player;
-        g.waves.queue.length = 0; g.waves.pushes.length = 0;
+        g.waves.queue.length = 0; g.waves.pushes.length = 0; g.waves.fodderQ = 0; g.waves.fodderPushes.length = 0;
         sys.pool.releaseAll && sys.pool.releaseAll();
         const step = { n: 8, warn: 2.4, together: 1, loss: 0.05, start: 1e9, every: 1e9 };
         assert(K.crumbleStart(sys, step, 400), 'Start');

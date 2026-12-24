@@ -109,6 +109,7 @@
     chestShake: { group: 'ui', type: 'noise', f: [900, 500], d: 0.05, v: 0.15, minGap: 0.08 },
     chestOpen: { group: 'ui', notes: [392, 523, 784], d: 0.11, type: 'sawtooth', v: 0.2, noise: 0.2, minGap: 0.3 },
     bossAppear: { group: 'sfx', type: 'sawtooth', f: [90, 40], d: 0.9, v: 0.35, noise: 0.3, minGap: 1 },
+    deathKnell: { group: 'sfx', type: 'triangle', notes: [392, 277, 196], d: 0.26, v: 0.55, noise: 0.15, minGap: 2 }, // Todesangriff eines Turm-Bosses (0.6.1): drei fallende Glockentöne, anders als jede andere Warnung
     warHorn: { group: 'sfx', notes: [147, 196, 196], d: 0.28, type: 'sawtooth', v: 0.22, minGap: 1 },      // Kriegsbanner
     moonRise: { group: 'sfx', notes: [440, 659, 880, 1319], d: 0.16, type: 'sine', v: 0.22, minGap: 1 },   // Jagdmond
     windGust: { group: 'sfx', type: 'noise', f: [300, 1400], d: 1.1, v: 0.22, minGap: 1 },   // Windböe zieht auf

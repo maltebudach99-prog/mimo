@@ -97,7 +97,7 @@
       this.boss = null;
       this.sys = null;
       this.warns = [];
-      for (let i = 0; i < MAXW; i++) this.warns.push({ on: false, shape: 0, style: 0, x: 0, y: 0, r: 0, ang: 0, len: 0, hw: 0, half: 0, lw: 0, t: 0, dur: 1, tag: 0, after: null, sight: false, run: 0 });
+      for (let i = 0; i < MAXW; i++) this.warns.push({ on: false, shape: 0, style: 0, x: 0, y: 0, r: 0, ang: 0, len: 0, hw: 0, half: 0, lw: 0, t: 0, dur: 1, tag: 0, after: null, sight: false, run: 0, death: false });
       this.rings = []; // Ringwellen (quake): Warnform W_RING wächst nach dem Start nach außen, trifft jeden einmal
       for (let i = 0; i < MAXR; i++) this.rings.push({ on: false, t: 0, delay: 0, r0: 0, speed: 0, reach: 0, dmg: 0, w: null, hitP: false, id: 0, man: null });
       this.ringSerial = 0;
@@ -112,6 +112,13 @@
       this._old = null; // Umwandeln: altes Hindernis für den Rückfall
       this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, pockets: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
       this.byManeuver = null; // optional (Bot): Treffer je Manöver zählen { id: Schaden }
+      // 0.6.1 Turm-Bosse gefährlicher (G.bossData.towerHits): Ebene/Stufe des Laufs (setTower), Uhr, letzter Mindestanteil-Treffer, Todesangriff
+      this.tFloor = 0; this.tTier = 1; this.clock = 0;
+      this.flId = null; this.flAt = -1e9;   // Mindestanteil: Manöver und Zeitpunkt des letzten Treffers mit Anteil
+      this.lethalUsed = false;
+      this.curLethal = false;               // läuft gerade ein Todesangriff (neue Warnungen tragen das Todeszeichen)
+      this.lethalAt = -1e9;
+      this.lethalStats = { started: 0, blocked: 0, hits: 0, floorHits: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
       // Zerfall (T4 A4): Etagen-Modus, auch ohne Boss. Befehle je Stück fest angelegt (keine Allokation im Takt)
       const fell = (e, c) => this._crumbleFell(c.crumble);
       this.cr = { on: false, sys: null, sc: null, step: null, apart: 0, n: 0, t: 0, next: 0, every: 0, left: 0, // t/next/every/left = Zeitplan (N11)
@@ -133,6 +140,56 @@
 
     // ---------- Anlegen / Entfernen ----------
 
+    // Turm-Ebene und Stufe des laufenden Laufs (main.js onFloorStart); 0 = kein Turm (Mindestanteil und Todesangriff aus)
+    setTower(floor, tier) {
+      this.tFloor = floor || 0;
+      this.tTier = tier || 1;
+    }
+
+    // Mindestanteil (× Höchstleben) für einen Treffer des Manövers id; lethal = Treffer des Todesangriffs → kill.share. 0 = normaler Schaden.
+    _floorFor(id, lethal) {
+      const b = this.boss, H = G.bossData.towerHits;
+      if (!b || this.tFloor <= 0 || !H.kills[b.def.boss]) return 0; // nur die zehn Bereichs-Bosse, nur im Turm
+      if (lethal) return H.kill.share;
+      if (!id || H.skip[id]) return 0;
+      if (this.clock - this.flAt < H.gap) return 0;
+      if (id === this.flId && this.clock - this.flAt < H.repeat) return 0;
+      const F = H.floor, T = F.tiers[this.tTier] || F.tiers[1];
+      const k = clamp((this.tFloor - F.from) / (F.to - F.from), 0, 1);
+      return T[0] + (T[1] - T[0]) * k;
+    }
+
+    // Treffer eines Boss-Manövers am Spieler: Mindestanteil/Todesangriff + Todesursache (player.nextHit). Gibt den erlittenen Schaden zurück.
+    hitPlayer(p, amount, id, lethal) {
+      if (lethal && this.lethalUsed) lethal = false; // Todestreffer nur einmal je Angriff (weitere Kreise/Formen: normaler Treffer)
+      if (lethal && !p.dead) this.lethalUsed = true;
+      const fl = this._floorFor(id, lethal);
+      const nh = p.nextHit;
+      if (nh) { nh.move = id || null; nh.kind = 0; nh.kill = fl >= 1; }
+      const d = p.takeDamage(amount, null, this.boss, fl);
+      if (d > 0 && fl > 0) {
+        if (fl >= 1) this.lethalStats.hits++;
+        else { this.flId = id; this.flAt = this.clock; this.lethalStats.floorHits++; }
+      }
+      return d;
+    }
+
+    // Darf der Todesangriff jetzt starten? Nie zusammen mit einer anderen Warnung, einem Muster, einer Gelände-Warnung, einer Bodenzonen-
+    // Warnung des Bosses, einer Fessel oder zu hohem Debuff-Pegel (sichere Stelle immer erreichbar, boss-designer 0.6.1)
+    _lethalOk(e, sys, p, K) {
+      const H = G.bossData.towerHits.kill;
+      if (this.tFloor <= 0 || this.clock - this.lethalAt < H.gap) return false;
+      if (this.nWarn > 0 || this._cmdWarning() || (sys.hazards && sys.hazards.patternBusy())) return false;
+      if (this.cr.on) for (let i = 0; i < this.cr.n; i++) if (this.cr.state[i] === CR_WARN) return false;
+      if (this.gauge.on && this.gauge.v > (K.gaugeMax !== undefined ? K.gaugeMax : H.gaugeMax)) return false;
+      if (p.rootTime > 0) return false;
+      if (sys.zones) {
+        const l = sys.zones.active;
+        for (let i = 0; i < l.length; i++) if (l[i].owner === e.serial && l[i].time < l[i].warn) return false;
+      }
+      return true;
+    }
+
     attach(e, sys) {
       const def = G.bossData.defs[e.def.boss];
       if (!def) return;
@@ -147,8 +204,11 @@
         for (const id of Object.keys(G.bossData.maneuvers)) map[id] = merged(G.bossData.maneuvers[id], p);
         mans.push(map);
       }
+      // Todesangriff (0.6.1): dasselbe Manöver mit längerer Warnzeit, je Phase einmal zusammengesetzt (Ereignis, keine Allokation im Takt)
+      const K = G.bossData.towerHits.kills[e.def.boss] || null;
+      const kmans = K ? mans.map((map) => Object.assign({}, map[K.move], K.set)) : null;
       e.bk = {
-        def, mans, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: def.phases[0],
+        def, mans, kill: K, kmans, lethal: false, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: def.phases[0],
         man: null, chain: null, step: 0, last: null, pause: 1.2,
         air: false, burrow: false, z: 0, stunT: 0, stunMax: 0, stunTaken: 1, markFlash: 0, introT: 0, camOn: false,
         patT: Infinity, glow: 0, strafe: 1, strafeT: 2,
@@ -180,6 +240,7 @@
       if (S && S.end) S.end(e, this);
       if (e.bk.camOn) this._camera(e, false);
       this._gaugeOff();
+      this.curLethal = false;
       this.boss = null;
       this._clearWarns();
       this._clearRings();
@@ -210,6 +271,7 @@
       if (bk.markFlash > 0) bk.markFlash -= dt;
       const I = bk.def.intro || R.intro; // Mini-Bosse (T4 A3): kürzerer Phasenauftritt (defs[…].intro)
       if (bk.camOn && bk.mode === 'intro' && bk.t >= I.camera) this._camera(e, false);
+      this.clock += dt;
       const S = G.bossScripts[bk.def.script];
       if (S && S.update) S.update(e, dt, this, sys);
       this._updateWarns(dt);
@@ -444,20 +506,28 @@
         r -= m[1];
         if (r <= 0 || i === lastOk) {
           bk.last = m[0];
-          this._start(e, m[0], sys, p);
+          this._start(e, m[0], sys, p, true); // Einzelzug: darf der Todesangriff sein
           return;
         }
       }
     }
 
-    _start(e, id, sys, p) {
+    _start(e, id, sys, p, single) {
       const bk = e.bk;
-      const m = bk.mans[Math.min(bk.mans.length - 1, bk.phase)][id];
+      const pi = Math.min(bk.mans.length - 1, bk.phase);
+      // Todesangriff (0.6.1): nur als Einzelzug, nur wenn keine Sperre greift – sonst dasselbe Manöver als normaler Treffer (ohne Todeszeichen)
+      let lethal = false;
+      if (single && bk.kill && bk.kill.move === id) { lethal = this._lethalOk(e, sys, p, bk.kill); if (!lethal && this.tFloor > 0) this.lethalStats.blocked++; }
+      const m = lethal ? bk.kmans[pi] : bk.mans[pi][id];
+      this.curLethal = lethal;
+      bk.lethal = lethal;
+      if (lethal) this.lethalUsed = false;
       const S = G.bossScripts[bk.def.script];
       const H = m && (HANDLERS[m.kind] || (S && S.handlers && S.handlers[m.kind]));
       const st = bk.st;
       st.t = 0; st.stage = 0; st.n = 0; st.kept = 0; st.hit = false; st.tag = null; st.w0 = st.w1 = -1; st.dmgDone = false; st.abort = false; st.recover = m ? m.recover || 0 : 0;
       if (!H || !H.start(e, st, m, this, sys, p)) { // geht gerade nicht (z. B. kein Platz) → kurz laufen
+        this.curLethal = bk.lethal = false;
         bk.mode = 'walk';
         bk.pause = 0.4;
         bk.chain = null;
@@ -466,6 +536,11 @@
       bk.man = m;
       bk.mode = 'man';
       bk.t = 0;
+      if (lethal) {
+        this.lethalAt = this.clock;
+        this.lethalStats.started++;
+        if (sys.audio) sys.audio.play(G.bossData.towerHits.kill.sound, 1);
+      }
     }
 
     // Manöver fertig: in der Kette gapAfter, sonst Erholung (Fenster) und Pause
@@ -476,6 +551,8 @@
       this._land(e);
       e.state = 'boss';
       bk.man = null;
+      bk.lethal = false;
+      this.curLethal = false;
       if (bk.mode === 'stun') return; // B5 hat übernommen
       if (bk.chain && bk.step + 1 < bk.chain.steps.length && !st.abort) {
         bk.mode = 'gap';
@@ -541,7 +618,7 @@
         const w = this.warns[i];
         if (w.on) continue;
         w.on = true; w.shape = shape; w.style = style || S_NORMAL; w.x = x; w.y = y;
-        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.lw = 0; w.t = 0; w.dur = dur; w.tag = 0; w.after = null; w.sight = false; w.run = 0; w.inward = false;
+        w.r = 0; w.ang = 0; w.len = 0; w.hw = 0; w.half = 0; w.lw = 0; w.t = 0; w.dur = dur; w.tag = 0; w.after = null; w.sight = false; w.run = 0; w.inward = false; w.death = this.curLethal;
         this.nWarn++;
         return w;
       }
@@ -596,7 +673,7 @@
         const p = sys.player;
         if (!g.hitP && !p.dead && BossKit.inWarn(w, p.x, p.y, p.radius * edge)) {
           g.hitP = true;
-          const d = p.takeDamage(g.dmg, null, this.boss);
+          const d = this.hitPlayer(p, g.dmg, g.man, w.death);
           if (this.byManeuver) this.byManeuver[g.man] = (this.byManeuver[g.man] || 0) + (d || g.dmg);
         }
         if (sys.allies) {
@@ -721,7 +798,7 @@
       const edge = G.groundZoneData.zones.hitEdge;
       let any = false;
       if (!p.dead && BossKit.inWarn(w, p.x, p.y, p.radius * edge)) {
-        const d = p.takeDamage(amount, null, this.boss);
+        const d = this.hitPlayer(p, amount, id, w.death);
         if (this.byManeuver && id) this.byManeuver[id] = (this.byManeuver[id] || 0) + (d || amount);
         any = true;
         const M = id && G.bossData.maneuvers[id];
@@ -731,6 +808,7 @@
         const l = sys.allies.active;
         for (let i = l.length - 1; i >= 0; i--) if (BossKit.inWarn(w, l[i].x, l[i].y, l[i].radius * edge)) sys.allies.damageAlly(l[i], amount, null);
       }
+      if (w.death) this.curLethal = false; // Todesangriff ausgelöst: spätere Warnungen (z. B. Nachschnappen) sind normale Treffer
       return any;
     }
 
@@ -1179,6 +1257,100 @@
       this._renderGauge(ctx); // N9: Pegel an der Figur
     }
   }
+  // ---------- 0.6.1: Warnungen ganz oben + Zeichen des Todesangriffs ----------
+  // Pfad der Warnform w, um grow px nach außen (grow < 0 = nach innen); scale (0–1) verkleinert die Form zum Ursprung hin (Fortschritt)
+  BossKit.prototype._warnPath = function (ctx, w, grow, scale) {
+    ctx.beginPath();
+    switch (w.shape) {
+      case W_CIRCLE: ctx.arc(w.x, w.y, Math.max(1, w.r * scale + grow), 0, TAU); return true;
+      case W_RING: {
+        const ro = w.r + w.hw * scale + grow, ri = Math.max(1, w.r - w.hw * scale - grow);
+        ctx.arc(w.x, w.y, ro, 0, TAU); ctx.moveTo(w.x + ri, w.y); ctx.arc(w.x, w.y, ri, 0, TAU, true); return true;
+      }
+      case W_SECTOR: {
+        const r = Math.max(1, w.r * scale + grow);
+        ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r, w.ang - w.half, w.ang + w.half); ctx.closePath(); return true;
+      }
+      case W_RECT: case W_BAND: {
+        const c = Math.cos(w.ang), sn = Math.sin(w.ang);
+        let u0 = -grow, u1 = w.len * scale + grow, hv = (w.shape === W_BAND ? w.lw : w.hw) + grow;
+        if (w.shape === W_BAND) { u0 = w.len - w.hw - grow; u1 = w.len + w.hw + grow; }
+        ctx.moveTo(w.x + c * u0 + sn * hv, w.y + sn * u0 - c * hv);
+        ctx.lineTo(w.x + c * u1 + sn * hv, w.y + sn * u1 - c * hv);
+        ctx.lineTo(w.x + c * u1 - sn * hv, w.y + sn * u1 + c * hv);
+        ctx.lineTo(w.x + c * u0 - sn * hv, w.y + sn * u0 + c * hv);
+        ctx.closePath(); return true;
+      }
+    }
+    return false;
+  };
+  // Mittelpunkt für den Schädel (in this._out)
+  BossKit.prototype._warnMid = function (w) {
+    const o = this._out;
+    o.x = w.x; o.y = w.y;
+    if (w.shape === W_RECT) { o.x += Math.cos(w.ang) * w.len * 0.5; o.y += Math.sin(w.ang) * w.len * 0.5; }
+    else if (w.shape === W_SECTOR) { o.x += Math.cos(w.ang) * w.r * 0.5; o.y += Math.sin(w.ang) * w.r * 0.5; }
+    else if (w.shape === W_RING) { o.y -= w.r; }
+    return o;
+  };
+  // Schädel (Form statt Farbe): heller Kopf mit dunkler Kontur, zwei dunkle Augen, Zähne
+  BossKit.prototype._skull = function (ctx, x, y, s, D) {
+    ctx.fillStyle = D.light; ctx.strokeStyle = D.dark; ctx.lineWidth = Math.max(2, s * 0.18);
+    ctx.beginPath(); ctx.arc(x, y - s * 0.15, s, Math.PI * 0.8, Math.PI * 2.2); ctx.lineTo(x + s * 0.55, y + s * 0.95); ctx.lineTo(x - s * 0.55, y + s * 0.95); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = D.dark;
+    ctx.beginPath(); ctx.arc(x - s * 0.4, y - s * 0.15, s * 0.28, 0, TAU); ctx.arc(x + s * 0.4, y - s * 0.15, s * 0.28, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, y + s * 0.2); ctx.lineTo(x - s * 0.14, y + s * 0.45); ctx.lineTo(x + s * 0.14, y + s * 0.45); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = Math.max(1.5, s * 0.1);
+    ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(x + i * s * 0.22, y + s * 0.62); ctx.lineTo(x + i * s * 0.22, y + s * 0.95); } ctx.stroke();
+  };
+  // Todesangriff: Schleier, Fortschritt (helle Fläche von innen), schwarz-weißer Warnstreifen als Rand, Schädel
+  BossKit.prototype._renderDeath = function (ctx, w, k, time) {
+    const D = G.artStyle.warn.death;
+    if (!this._warnPath(ctx, w, 0, 1)) return;
+    ctx.fillStyle = D.veil; ctx.fill(w.shape === W_RING ? 'evenodd' : 'nonzero');
+    if (this._warnPath(ctx, w, 0, Math.max(0.02, k))) { ctx.globalAlpha = D.fillAlpha; ctx.fillStyle = D.fill; ctx.fill(w.shape === W_RING ? 'evenodd' : 'nonzero'); ctx.globalAlpha = 1; }
+    this._warnPath(ctx, w, 0, 1);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = D.width; ctx.strokeStyle = D.dark; ctx.stroke();
+    ctx.setLineDash(D.dash); ctx.lineDashOffset = -time * D.speed; ctx.lineWidth = D.width - 2; ctx.strokeStyle = D.light; ctx.stroke();
+    ctx.setLineDash(NODASH); ctx.lineDashOffset = 0;
+    const m = this._warnMid(w);
+    const pulse = 1 + 0.12 * Math.sin(time * TAU * D.skullHz);
+    this._skull(ctx, m.x, m.y, D.skull * pulse, D);
+  };
+  // Ganz oben (main.js nach Partikeln/Schadenszahlen): Kontur jeder Boss-Warnung und der Bodenzonen-Warnungen des Bosses, Todesangriff voll
+  BossKit.prototype.renderTop = function (ctx, time) {
+    if (!this.boss) return;
+    const T = G.artStyle.warn.top;
+    for (let i = 0; i < MAXW; i++) {
+      const w = this.warns[i];
+      if (!w.on || w.shape === W_CHEV || w.style === S_GAZE || w.style === S_FOLLOW && !w.death) continue;
+      if (w.death) { this._renderDeath(ctx, w, Math.min(1, w.t / w.dur), time); continue; }
+      if (!this._warnPath(ctx, w, 0, 1)) continue;
+      ctx.globalAlpha = T.alpha; ctx.lineWidth = T.width; ctx.strokeStyle = T.color; ctx.stroke();
+      if (this._warnPath(ctx, w, -T.width * 1.5, 1)) { ctx.globalAlpha = T.innerAlpha; ctx.lineWidth = 1; ctx.strokeStyle = T.inner; ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+    const Z = this.sys && this.sys.zones;
+    if (!Z) return;
+    const l = Z.active, serial = this.boss.serial;
+    ctx.globalAlpha = T.alpha; ctx.lineWidth = T.width; ctx.strokeStyle = T.color;
+    for (let i = 0; i < l.length; i++) {
+      const z = l[i];
+      if (z.owner !== serial || z.time >= z.warn || z.motion) continue;
+      ctx.beginPath();
+      if (z.shape === 0) ctx.arc(z.x, z.y, z.r, 0, TAU);
+      else { // Linie mit runden Enden (Kapsel)
+        const a = Math.atan2(z.y2 - z.y, z.x2 - z.x);
+        ctx.arc(z.x, z.y, z.r, a + Math.PI / 2, a - Math.PI / 2);
+        ctx.arc(z.x2, z.y2, z.r, a - Math.PI / 2, a + Math.PI / 2);
+        ctx.closePath();
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  };
   // Ringband (W_RING): Bandstücke zwischen den Korridoren in der Warnform, Korridore „sicher“ (#5ee08a, art-director T4 A2)
   BossKit.prototype._ringPath = function (ctx, w, grow) {
     const ro = w.r + w.hw - grow, ri = Math.max(1, w.r - w.hw + grow);
@@ -1534,7 +1706,7 @@
           const pr = p.radius + e.radius;
           if (!p.dead && (p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) <= pr * pr) {
             st.hit = true;
-            const d = p.takeDamage(kit.damage(e, m.damage), null, e);
+            const d = kit.hitPlayer(p, kit.damage(e, m.damage), m.id, e.bk.lethal && kit.curLethal);
             if (kit.byManeuver) kit.byManeuver[m.id] = (kit.byManeuver[m.id] || 0) + (d || 0);
           }
         }
@@ -2034,7 +2206,7 @@
         const done = slot ? st.dmgDone : st.hit;
         if (!done && !p.dead && BossKit.inWarn(w, p.x, p.y, p.radius * edge)) {
           if (slot) st.dmgDone = true; else st.hit = true;
-          const d = p.takeDamage(kit.damage(e, m.damage), null, e);
+          const d = kit.hitPlayer(p, kit.damage(e, m.damage), m.id, false);
           if (kit.byManeuver) kit.byManeuver[m.id] = (kit.byManeuver[m.id] || 0) + (d || 0);
           if (p.pushX !== undefined) { p.pushX += Math.cos(w.ang) * m.push * 4; p.pushY += Math.sin(w.ang) * m.push * 4; }
         }

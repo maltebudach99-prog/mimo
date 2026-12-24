@@ -90,7 +90,7 @@
         kit.gauge.src = src;
         if (bk.bliz >= 1 && bk.man && kit.gauge.v >= 0.999 && !p.dead) { // voller Pegel im Blizzard: leichter Treffer, nie Sofort-Tod
           bk.tickT -= dt;
-          if (bk.tickT <= 0) { bk.tickT = bk.man.tickEvery; const d = p.takeDamage(kit.damage(e, bk.man.tick), null, e); if (kit.byManeuver) kit.byManeuver['isv.blizzard'] = (kit.byManeuver['isv.blizzard'] || 0) + (d || 0); }
+          if (bk.tickT <= 0) { bk.tickT = bk.man.tickEvery; const d = kit.hitPlayer(p, kit.damage(e, bk.man.tick), 'isv.blizzard', false); if (kit.byManeuver) kit.byManeuver['isv.blizzard'] = (kit.byManeuver['isv.blizzard'] || 0) + (d || 0); }
         }
       }
       for (let i = 0; i < bk.warm.length; i++) { const w = bk.warm[i]; if (w.frozen > 0) w.frozen -= dt; if (w.freeze > 0) w.freeze -= dt; }

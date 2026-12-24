@@ -78,6 +78,7 @@
       this.root.classList.remove('hidden');
       this.input.clear();
       this.loop.setPaused(true, 'tower');
+      if (this.onToggle) this.onToggle(true); // Rast-Knopf im HUD (0.6.1)
       if (!this._timer) this._timer = setInterval(() => this._tick(), 1000);
     }
 
@@ -88,6 +89,7 @@
       this.loop.setPaused(false, 'tower');
       clearInterval(this._timer);
       this._timer = null;
+      if (this.onToggle) this.onToggle(false);
     }
 
     // Esc/B: Ergebnis = zurück ins Hauptspiel (eine Entscheidung gibt es dort nicht), sonst schließen
@@ -680,6 +682,7 @@
           // Start-Ebene (T5): gefallen/aufgegeben auf der Ebene NACH der zuletzt geschafften; geschafft im Lauf = floor − start + 1 (Sofort-Tod ab 31: 0)
           `<p class="tower-big">${esc(r.reason === 'done' ? G.t('tower.resultFloor', { floor: r.floor }) : G.t('tower.resultFell', { floor: r.floor + 1 }))}</p>` +
           (r.reason !== 'done' ? `<p>${esc(G.t('tower.resultCleared', { n: Math.max(0, r.floor - (r.start || 1) + 1), start: r.start || 1 }))}</p>` : '') +
+          (r.reason === 'death' && r.cause ? `<p class="tower-cause">${esc(G.t('tower.resultCause', { cause: r.cause }))}</p>` : '') + // 0.6.1: welcher Angriff getötet hat
           `<p>${esc((r.tier || 1) > 1 ? G.t('tower.resultBestTier', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', tier: this.tower.difficulty(r.tier).name, floor: r.best }) : G.t('tower.resultBest', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', floor: r.best }))}${newBest ? ` <strong class="tower-new">${esc(G.t('tower.newBest'))}</strong>` : ''}</p>` +
           (r.seals > 0 ? `<p>◈ ${esc(G.t('tower.resultSeals', { count: r.seals.toLocaleString('de-DE'), total: this.tower.seals.toLocaleString('de-DE') }))}</p>` : '') +
           `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +

@@ -159,7 +159,7 @@
             const rr = m.width / 2 + p.radius * edge;
             if (!(H.hit[i] & bit) && !p.dead && (p.x - H.x[i]) ** 2 + (p.y - H.y[i]) ** 2 <= rr * rr) {
               H.hit[i] |= bit;
-              const d = p.takeDamage(kit.damage(e, m.damage), null, e);
+              const d = kit.hitPlayer(p, kit.damage(e, m.damage), m.id, false);
               if (kit.byManeuver) kit.byManeuver[m.id] = (kit.byManeuver[m.id] || 0) + (d || 0);
             }
           }
@@ -244,7 +244,7 @@
             const hx = e.x + Math.cos(a) * S.r, hy = e.y + Math.sin(a) * S.r;
             if (!p.dead && st.t - S.last[i] > 1.0 && (p.x - hx) ** 2 + (p.y - hy) ** 2 <= rr * rr) {
               S.last[i] = st.t;
-              const d = p.takeDamage(kit.damage(e, m.damage), null, e);
+              const d = kit.hitPlayer(p, kit.damage(e, m.damage), m.id, false);
               if (kit.byManeuver) kit.byManeuver[m.id] = (kit.byManeuver[m.id] || 0) + (d || 0);
             }
           }

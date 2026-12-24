@@ -6,6 +6,19 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ## 0.6.1 (in Arbeit) – Fehlerbehebungen
 
+### Balance
+- Turm-Bosse sind gefährlicher: Jeder der zehn Turm-Bosse hat jetzt einen Todesangriff, der dich in jeder Stufe sofort besiegt (Pyrkarun Ansturm, Merduun Strandsprung, Torgrund Stampfer, Voltharr Überladung, Umbrakhal Schattenkegel, Isvaldra Frostnova, Morbarg Plumpser, Solvarael Himmelssturz, Ferrumgor Armwurf, Vorgrath Fragmentwurf). Er hat ein eigenes Warnzeichen (schwarz-weißer Warnstreifen mit Schädel, drei tiefe Glockentöne) und eine längere Warnzeit; eine sichere Stelle ist immer erreichbar, und er kommt nie zusammen mit einer anderen Warnung. Ausweichen, Blocken, Schilde, Unverwundbarkeit und „Letzter Widerstand“ retten dich weiterhin.
+- Die übrigen angekündigten Treffer der Turm-Bosse kosten jetzt mindestens einen Teil deines Höchstlebens, egal wie viel Rüstung du hast: in Stufe I 25 % auf Ebene 10 bis 45 % auf Ebene 100, in Stufe II 35 % bis 60 %, in Stufe III 50 % bis 80 %. Mehrfachtreffer desselben Angriffs, Bodenflächen und Geschosse zählen nicht dazu.
+- Mehr Gegner im Turm: Auf normalen Ebenen kommt zusätzliches Fußvolk aus den Nahkämpfern des Bereichs mit weniger Leben, insgesamt etwa 38 Gegner auf Ebene 1 bis etwa 95 in den letzten Bereichen; schon der erste Schub ist voller. Boss-Ebenen bleiben übersichtlich, auf Mini-Boss-Ebenen kommt nur wenig dazu. Erfahrung, Glüglü, Siegel, Materialien und Beute je Ebene bleiben gleich; das Fußvolk gibt keine Belohnung, zählt nicht für Quests und löst keine Effekte beim Besiegen und keinen Lebensraub aus.
+
+### Verbesserungen
+- Die Warnungen der Turm-Bosse liegen jetzt sichtbar über deinen Zaubern, Schadenszahlen und Partikeln.
+- Im Ergebnisfenster des Turms steht nach einer Niederlage, welcher Angriff dich besiegt hat.
+
+### Fehlerbehebungen
+- In der Rast konntest du nach „In der Rast bleiben“ oder Esc nicht mehr weiter, weil die Weltkarte gesperrt ist. Jetzt gibt es in der Rast einen gut sichtbaren Knopf „Weiter zu Ebene …“, und die Taste M öffnet dort das Rast-Fenster.
+- Goldene Turm-Unikate zeigen im Inventar jetzt den richtigen Effektnamen (z. B. „Donnerschlag“ beim Donnerhammer statt „Sternenregen“), und der Effektkasten legendärer Teile ist golden statt rosa.
+
 ## 0.6 (23.12.2026) – Der Turm der 100 Prüfungen
 
 ### Neu

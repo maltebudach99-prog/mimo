@@ -199,12 +199,12 @@
           this.hitStop.request(G.artStyle.feel.hitStop.heavy);
         }
       }
-      const killed = wasAlive && !target.isAlive();
+      const killed = wasAlive && !target.isAlive() && !target.fodder; // Fußvolk im Turm (0.6.1): keine Kill-Effekte
       if (pl && !opts.noProc) {
         if (pl.buffs && pl.buffs.markOnHit && target.applyMark && target.isAlive()) target.applyMark(pl.buffs.markOnHit); // z. B. Mondmal
         // Lebensraub nur aus eigenen Treffern (Patch 0.2: nicht mehr aus Schaden von Verbündeten/Folgeeffekten)
         const ls = pl.getLifesteal();
-        if (ls > 0) pl.heal(amount * ls);
+        if (ls > 0 && !target.fodder) pl.heal(amount * ls); // Fußvolk (0.6.1): kein Lebensraub, mehr Gegner heilen nicht mehr
         if (pl.equipment) this._itemProcs(target, amount, crit, killed);
         if (this.tails) this.tails.onHit(target, killed, opts.source); // Geistfüchsin: Geistenergie aus eigenen Treffern/Kills
       }

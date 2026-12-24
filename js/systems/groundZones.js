@@ -299,6 +299,7 @@
       if (p && !p.dead && this.contains(z, p.x, p.y, p.radius * edge)) {
         any = true;
         if (amount > 0) {
+          if (p.nextHit) p.nextHit.kind = 1; // Todesursache: Bodenfläche (0.6.1)
           const d = p.takeDamage(amount, z.effect, null);
           if (z.tpl && z.tpl.push && d > 0 && p.pushFrom) p.pushFrom(z.x, z.y, z.tpl.push); // Schub (Polstoß, T4 A3), nur wenn der Treffer ankam
         } else if (p.applyEffect && z.effect) p.applyEffect(z.effect);
