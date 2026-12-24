@@ -5,8 +5,10 @@
   über neue innere Funktion `drawTopView`), `classVisuals.drawWarrior` → warriorLook. Script-Tag in index.html + 12 Testseiten. Test `polish` „Krieger 0.7 F3“.
 - Bilder `Ausgaben/0.7-figuren/krieger/` (Entwurf `krieger-*.png`, Spiel `krieger-spiel-blatt.png`, `krieger-szene-80.png`, `krieger-titel.png`,
   `krieger-inventar.png`; Skript `Ausgaben/0.7-werkzeug/szene-krieger.ps1`). Leistung: Median 1,10 → 1,20 ms, 95 % 1,6 gleich.
-- **Offen in F3:** Fähigkeiten-Effekte (Doppelschlag/Schwerthieb/Schwertschlag klar verschieden, Schildwall als Ring, Banner, Horn – Entwurf in
-  `entwurf/0.7-krieger/krieger.js` `shieldRing/banner/horn`), Titel-Vorderansicht, Berserkerwut weiß und dünner.
+- **Fähigkeiten (zweiter Commit):** Schwerthieb `heavySlash`, Doppelschlag `crossSlash` (X), Schildwall Plattenring, Berserkerwut dünn weiß
+  (`params.fx`/`params.ring`, `abilities._renderWarriorSlash/_renderShieldRing`, Bild `krieger-faehig-blatt.png`).
+- Kriegsbanner Stahl/Weiß statt Gold, Stoff Umhang-Blau statt Rot (Farbe `#c9d6e6`).
+- **Offen in F3:** Titel-Vorderansicht (wie `mageLook.drawFront`).
 
 ## Hotfix 0.6.1 gebaut – 24.12.2026 nachts (patch/0.6.1 Commit 6ff3469, übernommen nach patch/0.7)
 - **Hotfix-Ordner** `C:\Users\malte\Desktop\MIMO-Hotfix-0.6.1` (weiterarbeiten dort oder neu holen mit `publish.ps1 -FetchMain <Ordner> -Branch patch/0.6.1`).

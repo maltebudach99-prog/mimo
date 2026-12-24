@@ -59,6 +59,7 @@
       this.buffs = [];       // { id, stats, remaining, color }
       this.beam = null;      // { stats, ticksLeft, tickTimer, color }
       this.fields = [];      // { id, stats, x, y, remaining, extended, age, tick, color, slow }
+      this._crossSide = 1;   // Doppelschlag: Bögen wechseln die Seite (0.7 F3, nur Zeichnung)
       this._brushSide = 1;   // Richtung des nächsten Pinselstrichs (Geistfüchsin, wechselt je Schlag)
       this.motion = null;    // { type, t, duration, fromX, fromY, toX, toY, stats }
 
@@ -695,10 +696,15 @@
       const p = this.player;
       const kills = this.combat.hitArc(p.x, p.y, p.aimAngle, stats.range, (stats.arc * DEG) / 2, this._damage(stats), this._fillOpts(stats));
       // Pinselstrich (0.5 C Teil 3, Geistfüchsin): brush 'sweep' ersetzt den Hieb, 'roar' kommt zur Schockwelle dazu
-      const fx = stats.brush === 'sweep' ? null : this._spawnFx(stats.fx === 'wave' ? 'wave' : 'slash', p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : 0.22, color);
+      const kind = stats.fx === 'wave' ? 'wave' : stats.fx === 'heavy' ? 'heavySlash' : stats.fx === 'cross' ? 'crossSlash' : 'slash';
+      const fx = stats.brush === 'sweep' ? null : this._spawnFx(kind, p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : stats.fx === 'heavy' ? 0.3 : stats.fx === 'cross' ? 0.45 : 0.22, color); // Doppelschlag länger: beide Schläge zugleich sichtbar (X)
       if (fx) {
         fx.angle = p.aimAngle;
         fx.arc = stats.arc * DEG;
+        if (kind === 'crossSlash') {
+          this._crossSide = -this._crossSide;
+          fx.arc *= this._crossSide; // Vorzeichen = Seite des Bogens
+        }
       }
       if (stats.brush) {
         const b = this._spawnFx(stats.brush === 'roar' ? 'brushRoar' : 'brush', p.x, p.y, stats.range, G.artStyle.feel.brush.life, color);
@@ -1497,8 +1503,12 @@
       ctx.arc(f.x, f.y, r, 0, TAU);
       ctx.fillStyle = 'rgba(154, 164, 178, 0.1)';
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = `rgba(224, 176, 74, ${0.9 * last})`;
+      const BN = G.artStyle.warrior.fx; // 0.7 F3: Stahl/Weiß mit dunklem Saum statt Gold (Gold = Legendär)
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = G.drawKit.rgba(BN.edge, 0.6 * last);
+      ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = G.drawKit.rgba(BN.core, 0.9 * last);
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(f.x, f.y, r * 0.9, 0, TAU);
@@ -1506,7 +1516,7 @@
       ctx.strokeStyle = 'rgba(190, 200, 214, 0.5)';
       ctx.stroke();
       // kreisende Runen zwischen den beiden Ringen
-      ctx.strokeStyle = 'rgba(240, 200, 110, 0.75)';
+      ctx.strokeStyle = BN.steel;
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let i = 0; i < 12; i++) {
@@ -1547,15 +1557,15 @@
       for (let i = 6; i >= 1; i--) ctx.lineTo(f.x + 2 + i * 10, top + 58 + Math.sin(t * 5 + i * 0.8) * i * 0.9);
       ctx.lineTo(f.x + 2, top + 58);
       ctx.closePath();
-      ctx.fillStyle = '#9c2f2a';
+      ctx.fillStyle = BN.bannerCloth;
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#c4ccd4';
       ctx.stroke();
-      // goldenes Schwert-Zeichen auf dem Stoff
+      // helles Schwert-Zeichen auf dem Stoff
       const ex = f.x + 24;
       const ey = top + 32 + Math.sin(t * 5 + 1.8) * 2;
-      ctx.strokeStyle = '#f0c86e';
+      ctx.strokeStyle = BN.core;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(ex, ey - 15);
@@ -1564,7 +1574,7 @@
       ctx.lineTo(ex + 8, ey + 6);
       ctx.stroke();
       // Spitze
-      ctx.fillStyle = '#f0c86e';
+      ctx.fillStyle = BN.plate;
       ctx.beginPath();
       ctx.moveTo(f.x, top - 16);
       ctx.lineTo(f.x + 6, top);
@@ -1612,6 +1622,119 @@
       }
     }
 
+    // Krieger-Hiebe (0.7 F3): Schwerthieb = breiter, schwerer Bogen; Doppelschlag = schmale Bögen, die sich kreuzen (Seite = Vorzeichen von f.arc)
+    _renderWarriorSlash(ctx, f, k) {
+      const W = G.artStyle.warrior.fx;
+      const heavy = f.kind === 'heavySlash';
+      const side = f.arc < 0 ? -1 : 1;
+      const half = Math.abs(f.arc) / 2;
+      const sweep = Math.min(1, k * 2.2); // Bogen läuft in der ersten Hälfte mit
+      const fade = heavy ? 1 - k * k : 1 - k * k * k;
+      const rr = f.radius;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (heavy) { // schwere Fläche (höchstens 55 % Deckkraft) und zweiter, innerer Bogen
+        const a0 = f.angle - half;
+        const a1 = a0 + 2 * half * sweep;
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, rr, a0, a1);
+        ctx.closePath();
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = W.fill;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, rr, a0, a1);
+        this._slashStroke(ctx, W, W.heavyWidth, fade);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, rr * 0.72, a0, a1);
+        ctx.globalAlpha = 0.55 * fade;
+        ctx.lineWidth = W.heavyWidth * 0.45;
+        ctx.strokeStyle = W.steel;
+        ctx.stroke();
+      } else { // Doppelschlag: von innen (eine Seite) nach außen (andere Seite) – gespiegelt kreuzen sich die beiden Schläge zum X
+        const n = 14;
+        const m = Math.max(1, Math.round(n * sweep));
+        ctx.beginPath();
+        for (let j = 0; j <= m; j++) {
+          const u = j / n;
+          const a = f.angle + side * half * (2 * u - 1);
+          const d = rr * (W.crossIn + (1 - W.crossIn) * u) * (1 + W.crossBulge * Math.sin(u * Math.PI));
+          const x = f.x + Math.cos(a) * d;
+          const y = f.y + Math.sin(a) * d;
+          if (j === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        this._slashStroke(ctx, W, W.crossWidth, fade);
+      }
+      ctx.restore();
+    }
+    _slashStroke(ctx, W, w, fade) { // dunkler Saum (Eis), Stahl, heller Kern
+      ctx.globalAlpha = 0.6 * fade;
+      ctx.lineWidth = w + 5;
+      ctx.strokeStyle = W.edge;
+      ctx.stroke();
+      ctx.globalAlpha = 0.9 * fade;
+      ctx.lineWidth = w;
+      ctx.strokeStyle = W.steel;
+      ctx.stroke();
+      ctx.globalAlpha = fade;
+      ctx.lineWidth = Math.max(1.2, w * 0.35);
+      ctx.strokeStyle = W.core;
+      ctx.stroke();
+    }
+
+    // Schildwall (0.7 F3): Ring aus kreisenden Schildplatten statt einfachem Kreis
+    _renderShieldRing(ctx, x, y, r, t, b) {
+      const W = G.artStyle.warrior.fx;
+      const R = r + W.shieldGap;
+      const k = Math.min(1, (b.stats.duration - b.remaining) / 0.25, b.remaining / 0.4); // ein- und ausblenden
+      ctx.save();
+      ctx.globalAlpha = 0.55 * k;
+      ctx.beginPath();
+      ctx.arc(x, y, R, 0, TAU);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = W.edge;
+      ctx.stroke();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = W.core;
+      ctx.stroke();
+      ctx.globalAlpha = k;
+      ctx.lineJoin = 'round';
+      const n = W.shieldPlates;
+      for (let i = 0; i < n; i++) {
+        const a = t * W.shieldHz * TAU + (i / n) * TAU;
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const px = x + c * R;
+        const py = y + s * R;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(a);
+        ctx.beginPath();
+        ctx.moveTo(-3, -6);
+        ctx.lineTo(3, -6);
+        ctx.quadraticCurveTo(6, 0, 3, 6);
+        ctx.lineTo(-3, 6);
+        ctx.quadraticCurveTo(-1, 0, -3, -6);
+        ctx.closePath();
+        ctx.fillStyle = W.plate;
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = W.edge;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(1, -4);
+        ctx.lineTo(1, 4);
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = W.plateLo;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     renderTop(ctx) {
       const p = this.player;
       const ha = G.enemyVisuals.hexAlpha;
@@ -1620,6 +1743,19 @@
       // Stärkungen als Aura
       for (let i = 0; i < this.buffs.length; i++) {
         const b = this.buffs[i];
+        if (b.stats.ring === 'shield') { this._renderShieldRing(ctx, p.x, p.y - p.renderLift, p.radius, t, b); continue; }
+        if (b.stats.ring === 'thin') { // Berserkerwut (0.7 F3): dünn und weiß statt Rot (Rot gehört den Gegnern)
+          const W = G.artStyle.warrior.fx;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - p.renderLift, p.radius + 10 + i * 5 + Math.sin(t * 6) * 2, 0, TAU);
+          ctx.lineWidth = W.thinWidth + 2;
+          ctx.strokeStyle = W.edge;
+          ctx.stroke();
+          ctx.lineWidth = W.thinWidth;
+          ctx.strokeStyle = W.thin;
+          ctx.stroke();
+          continue;
+        }
         ctx.beginPath();
         ctx.arc(p.x, p.y - p.renderLift, p.radius + 10 + i * 5 + Math.sin(t * 6) * 2, 0, TAU);
         ctx.lineWidth = 3;
@@ -1704,6 +1840,8 @@
           ctx.lineWidth = 3;
           ctx.strokeStyle = f.color;
           ctx.stroke();
+        } else if (f.kind === 'heavySlash' || f.kind === 'crossSlash') {
+          this._renderWarriorSlash(ctx, f, k);
         } else if (f.kind === 'slash') {
           ctx.beginPath();
           ctx.moveTo(f.x, f.y);

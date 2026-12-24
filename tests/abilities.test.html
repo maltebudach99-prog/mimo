@@ -151,6 +151,33 @@
 
     // =================== Daten ===================
 
+    test('Krieger 0.7 F3 Fähigkeiten: drei Hiebe verschieden, Schildwall-Ring, Berserkerwut ohne Rot, Zeichenzustand bleibt', () => {
+      const D = G.abilityData.byId;
+      assert(D.heavySlash.params.fx === 'heavy' && D.doubleStrike.params.fx === 'cross', 'Hieb-Optik fehlt');
+      assert(D.shieldWall.params.ring === 'shield' && D.berserk.params.ring === 'thin' && !D.shieldWall.params.aura && !D.berserk.params.aura, 'Aura-Optik fehlt');
+      const hue = (hex) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx - mn < 40 ? -1 : r === mx ? ((60 * (g - b)) / (mx - mn) + 360) % 360 : 999; };
+      const h = hue(D.berserk.color);
+      assert(h === -1 || h > 35, 'Berserkerwut noch rot/orange: ' + D.berserk.color);
+      const proto = G.AbilitySystem.prototype;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 300;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const shot = (kind, arc) => {
+        c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, 300, 300);
+        c2.translate(3, 5); c2.globalAlpha = 0.8;
+        proto._renderWarriorSlash.call({ _slashStroke: proto._slashStroke }, c2, { kind, x: 150, y: 150, radius: 120, angle: 0, arc }, 0.5);
+        const m = c2.getTransform();
+        assert(c2.globalAlpha === 0.8 && m.e === 3 && m.f === 5, kind + ': Zeichenzustand verändert');
+        return c2.getImageData(0, 0, 300, 300).data.join();
+      };
+      const a = shot('heavySlash', 2), b = shot('crossSlash', 2), b2 = shot('crossSlash', -2);
+      assert(a !== b && b !== b2, 'Hiebe nicht unterscheidbar');
+      c2.setTransform(1, 0, 0, 1, 7, 9); c2.globalAlpha = 0.6;
+      proto._renderShieldRing.call({}, c2, 100, 100, 16, 1, { stats: { duration: 5 }, remaining: 3 });
+      const m = c2.getTransform();
+      assert(c2.globalAlpha === 0.6 && m.e === 7 && m.f === 9, 'Schildwall: Zeichenzustand verändert');
+      c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalAlpha = 1;
+    });
+
     test('Je Klasse genau die 8 gewünschten Fähigkeiten (Ultimative getrennt)', () => {
       const expected = {
         mage: ['Feuerball', 'Kettenblitz', 'Eisnova', 'Meteor', 'Arkaner Strahl', 'Schattenkugel', 'Feuerregen'],

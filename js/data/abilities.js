@@ -123,7 +123,7 @@
       id: 'heavySlash', name: 'Schwerthieb', icon: '🗡️', color: '#dfe5ea', unlockLevel: 2,
       description: 'Ein mächtiger Hieb mit großer Reichweite in Zielrichtung.',
       type: 'melee', cooldown: 4,
-      params: { damage: 70, range: 135, arc: 110, hits: 1, strikeInterval: 0.15 },
+      params: { damage: 70, range: 135, arc: 110, hits: 1, strikeInterval: 0.15, fx: 'heavy' },
       perRank: { damage: 0.15, range: 6 },
       milestones: {
         3: { text: 'Breiterer Bogen (+40°)', changes: { arc: 40 } },
@@ -134,7 +134,7 @@
       id: 'doubleStrike', name: 'Doppelschlag', icon: '⚔️', color: '#c9d1d9', unlockLevel: 3,
       description: 'Zwei schnelle Schläge hintereinander.',
       type: 'melee', cooldown: 5,
-      params: { damage: 45, range: 110, arc: 150, hits: 2, strikeInterval: 0.18 },
+      params: { damage: 45, range: 110, arc: 150, hits: 2, strikeInterval: 0.18, fx: 'cross' },
       perRank: { damage: 0.12 },
       milestones: {
         3: { text: 'Dritter Schlag', changes: { hits: 1 } },
@@ -167,7 +167,7 @@
       id: 'shieldWall', name: 'Schildwall', icon: '🛡️', color: '#6fa8ff', unlockLevel: 9,
       description: 'Du erleidest deutlich weniger Schaden, bewegst dich aber etwas langsamer.',
       type: 'buff', cooldown: 16,
-      params: { duration: 5, damageTakenMult: 0.5, moveSpeedMult: 0.85 },
+      params: { duration: 5, damageTakenMult: 0.5, moveSpeedMult: 0.85, ring: 'shield' },
       perRank: { duration: 0.5 },
       milestones: {
         3: { text: '−65 % Schaden statt −50 %', changes: { damageTakenMult: -0.15 } },
@@ -175,10 +175,10 @@
       },
     },
     {
-      id: 'berserk', name: 'Berserkerwut', icon: '😡', color: '#ff4a3a', unlockLevel: 12,
+      id: 'berserk', name: 'Berserkerwut', icon: '😡', color: '#e8edf2', unlockLevel: 12, // 0.7 F3: weiß statt Rot (Rot = Gegner)
       description: 'Mehr Schaden und Angriffsgeschwindigkeit, aber du erleidest etwas mehr Schaden.',
       type: 'buff', cooldown: 20,
-      params: { duration: 6, damageMult: 1.3, attackSpeedMult: 1.4, damageTakenMult: 1.1 },
+      params: { duration: 6, damageMult: 1.3, attackSpeedMult: 1.4, damageTakenMult: 1.1, ring: 'thin' },
       perRank: { duration: 0.5, damageMult: 0.05 },
       milestones: {
         3: { text: '8 % Lebensraub', changes: { lifesteal: 0.08 } },
@@ -745,7 +745,7 @@
   // talentEffects (optional): Auslöser wie bei Talenten (talents.js: effects), gelten, solange die Ultimative gewählt ist.
   const ultimates = {
     warrior: {
-      id: 'warBanner', icon: '🚩', color: '#e0b04a', unlockLevel: 18,
+      id: 'warBanner', icon: '🚩', color: '#c9d6e6', unlockLevel: 18, // 0.7 F3: Stahl statt Gold
       get name() { return G.t('ability.warBanner.name'); },
       get description() { return G.t('ability.warBanner.text'); },
       type: 'field', cooldown: 70,

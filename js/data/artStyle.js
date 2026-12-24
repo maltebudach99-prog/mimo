@@ -137,6 +137,9 @@
       behind: 0.4,                // Ausholen beginnt so weit hinter dem Schlagbogen (rad)
       trailWidth: 3.2,            // Spur des Grundangriffs (px); dunkler Saum + heller Kern
       mimoHz: 0.8,                // Funkenpunkt am Helm (≤ 1 Hz)
+      // Fähigkeiten (0.7 F3): Schwerthieb breit + schwer, Doppelschlag zwei gekreuzte Bögen, Schildwall Plattenring, Berserkerwut dünn weiß
+      fx: { edge: '#1d2c52', steel: '#c9d6e6', core: '#f4f8ff', fill: 'rgba(201, 214, 230, 0.22)', plate: '#dfe7f1', plateLo: '#7d8aa0',
+        heavyWidth: 9, crossWidth: 4.5, crossIn: 0.45, crossBulge: 0.08, shieldPlates: 8, shieldGap: 13, shieldHz: 0.13, bannerCloth: '#2c3e6e', thin: '#f2f5f8', thinWidth: 1.6 },
     },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring

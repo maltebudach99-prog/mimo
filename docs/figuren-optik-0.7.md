@@ -74,6 +74,8 @@ Bild: `Ausgaben/0.7-figuren/konzept-krieger-final-chatgpt.webp`
   Helmbusch. Waffenformen Schwert/Zweihänder/Axt (Doppelkopf)/Streitkolben, Spitze ≤ 2,2 r. Stufen als Kantenfarbe je Teil (Episch Violett,
   Legendär Gold, MIMO Türkis-Weiß). Hieb: Klinge läuft den Bogen `attack.arcDegrees` mit, Spur in Reichweite `attack.range` mit dunklem Rand
   (auf Eis lesbar). Titel/Inventar vorerst dieselbe Draufsicht (Vorderansicht folgt). Bilder `Ausgaben/0.7-figuren/krieger/`.
+  Fähigkeiten: Grundangriff = Spur an der Klinge, Schwerthieb = breiter Bogen mit Fläche + innerem Bogen, Doppelschlag = zwei Kurven innen→außen,
+  die sich kreuzen (X), Schildwall = Ring aus 8 kreisenden Schildplatten, Berserkerwut dünn weiß. Kriegsbanner Stahl/Weiß, Stoff Umhang-Blau. Offen: Titel-Vorderansicht.
 
 ## Hauptvorlage Waldläufer (22.12.2026, Empfehlung Berater)
 Bild: `Ausgaben/0.7-figuren/konzept-waldlaeufer-final-chatgpt.webp`
