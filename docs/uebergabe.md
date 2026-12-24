@@ -8,7 +8,7 @@
   Eisreich: Skelettschütze, Frosthexe, Eisgolem.
   Schattenreich: Nekromant, Vampir, Schattenassassine, Leerenpriester.
   **Minotaurus unverändert** (Entscheidung des Nutzers). Schattendiener und Gezähmte behalten die alte Gestalt (spätere Etappe). Sturmgipfel-Gegner haben schon eigene Formen.
-- Bilder `Ausgaben/0.7-gegner-neu/wald/` und `welten/`. Test `polish` „Normale Gegner 0.7 G1“. Offen: Minotaurus (Entscheidung), Schattendiener in neuer Gestalt, danach G2.
+- Bilder `Ausgaben/0.7-gegner-neu/wald/` und `welten/`. Test `polish` „Normale Gegner 0.7 G1“. Der Todesritter im Turm (`deathKnightTower`) nutzt dieselbe Form; bei Gegner-Etappen auch `tower` testen (Werte-Schnappschuss samt `visual`). Offen: Minotaurus (Entscheidung), Schattendiener in neuer Gestalt, danach G2.
 
 ## 0.7 F8 Begleiter – neu gezeichnet (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/companionLook.js` (neu, `G.companionLook.draw(ctx, id, r, t)`), Farben `G.artStyle.companions`; `visual.look` in `js/data/companions.js`. Eine Zeichnung für Spiel

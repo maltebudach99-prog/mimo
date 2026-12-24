@@ -820,7 +820,7 @@
       ],
       spawn: { minWave: 1, threat: 12, weight: 2 },
       rewards: { xp: 70, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
-      visual: { shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' },
+      visual: { form: 'deathKnight', shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' },
     },
     // ----- B4 Blitz -----
     sparkChain: {

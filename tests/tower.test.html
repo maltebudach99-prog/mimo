@@ -2157,7 +2157,8 @@
       const want = JSON.stringify({ hp: 420, damage: 26, speed: 162, radius: 20, behavior: 'chase', attack: { type: 'melee', range: 27, windup: 0.5, cooldown: 1.3, aoe: 50 },
         abilities: [{ type: 'charge', windup: 0.7, cooldown: 4.5, speed: 600, duration: 0.5, minRange: 140, maxRange: 420 }, { type: 'nova', windup: 1.0, cooldown: 8, count: 12, projectile: G.enemies.darkMage ? d.abilities[1].projectile : null, damageMult: 0.6, range: 400 }],
         spawn: { minWave: 13, threat: 14, weight: 2 }, rewards: { xp: 70, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
-        visual: { shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' }, category: 'elite', name: 'Todesritter' });
+        visual: { form: 'deathKnight', shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' }, category: 'elite', name: 'Todesritter' }); // form: neues Aussehen seit 0.7 G1, Werte unverändert
+      assert(G.enemies.deathKnightTower.visual.form === d.visual.form, 'Turm-Fassung sieht anders aus');
       assert(snap === want, 'Todesritter der Hauptwelten verändert');
       assert(d.abilities[1].projectile.color === '#9b59ff', 'Geschoss verändert');
       const t = G.enemies.deathKnightTower;
