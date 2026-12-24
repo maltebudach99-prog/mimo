@@ -49,6 +49,7 @@
   <script src="../js/entities/itemVisuals.js"></script>
   <script src="../js/entities/equipmentLook.js"></script>
   <script src="../js/entities/mageLook.js"></script>
+  <script src="../js/entities/warriorLook.js"></script>
   <script src="../js/systems/settings.js"></script>
   <script src="../js/systems/audio.js"></script>
   <script src="../js/systems/particles.js"></script>
@@ -393,6 +394,48 @@
         for (const b of ['wand', 'orb', 'tome']) add(b + tag, { weapon: item(b, 'epic', 'none') }, detail);
         for (const w of ['forest', 'volcano']) add(w + tag, { armor: item('robe', 'normal', w) }, detail);
       }
+    });
+
+    await test('Krieger 0.7 F3: neue Draufsicht, Stufen und Waffen unterscheidbar, Waffe ≤ 2,3 r, Deckkraft bleibt', () => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 160;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const W = G.classes.warrior;
+      const draw = (pieces, progress, detail) => {
+        c2.setTransform(1, 0, 0, 1, 0, 0);
+        c2.clearRect(0, 0, 160, 160);
+        const look = G.equipmentLook.build('warrior', (s) => pieces[s] || null);
+        if (look) G.equipmentLook.draw(c2, look, W, 80, 80, 16, 0, 0, progress, { time: 0, walk: 0, res: 1, detail });
+        else G.classVisuals.draw(c2, W, 80, 80, 16, 0, 0, progress);
+        return c2.getImageData(0, 0, 160, 160).data;
+      };
+      const reach = (px) => { // weitester deckender Pixel vom Mittelpunkt
+        let m = 0;
+        for (let y = 0; y < 160; y++) for (let x = 0; x < 160; x++) if (px[(y * 160 + x) * 4 + 3] > 128) m = Math.max(m, Math.hypot(x - 80, y - 80));
+        return m;
+      };
+      assert(G.warriorLook && typeof G.warriorLook.drawTop === 'function', 'G.warriorLook fehlt');
+      const sig = {};
+      for (const rar of ['normal', 'epic', 'legendary', 'mimo']) {
+        const px = draw({ helmet: item('helm', rar, 'none'), armor: item('plate', rar, 'none'), weapon: item('sword', rar, 'none') }, -1, false);
+        sig[rar] = px.join();
+        c2.setTransform(1, 0, 0, 1, 80, 80); // nur die Figur, ohne MIMO-Bodenring/Auren
+        c2.clearRect(-80, -80, 160, 160);
+        G.warriorLook.drawTop(c2, G.equipmentLook.build('warrior', (s) => (s === 'weapon' ? item('greatsword', rar, 'none') : null)), W, 16, -1, { time: 0, walk: 0, swingOffset: 0 });
+        const m = reach(c2.getImageData(0, 0, 160, 160).data);
+        assert(m <= 2.3 * 16 + 2, rar + ': Figur reicht zu weit (' + m.toFixed(1) + ' px)');
+      }
+      assert(new Set(Object.values(sig)).size === 4, 'Seltenheiten nicht unterscheidbar');
+      const weap = new Set(['sword', 'axe', 'greatsword', 'mace'].map((b) => draw({ weapon: item(b, 'normal', 'none') }, -1, false).join()));
+      assert(weap.size === 4, 'Waffenformen nicht unterscheidbar');
+      // Schwung: Spur sichtbar (mehr Pixel als in Ruhe), ohne Ausrüstung zeichnet classVisuals dieselbe Figur
+      const count = (px) => { let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 40) n++; return n; };
+      assert(count(draw({}, 0.3, false)) > count(draw({}, -1, false)), 'Hieb ohne Spur');
+      // Deckkraft des Aufrufers bleibt exakt erhalten (Einblenden/Tod)
+      c2.globalAlpha = 0.37;
+      G.warriorLook.drawTop(c2, null, W, 16, 0.4, { time: 0, walk: 0, swingOffset: 0 });
+      assert(c2.globalAlpha === 0.37, 'globalAlpha verändert: ' + c2.globalAlpha);
+      c2.globalAlpha = 1;
     });
 
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {

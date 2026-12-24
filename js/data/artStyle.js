@@ -121,6 +121,23 @@
     },
 
     // Spielgefühl (Abschnitt 16, eingebaut 0.5 C Teil 3). Budget je Effektqualität: Schlüssel wie effectData.quality (low/medium/high).
+    // Krieger (0.7 F3, Entwurf entwurf/0.7-krieger): Großschwert beidhändig, kein Schild, Rot nur am Helmbusch, Stufe über Kantenfarbe
+    // (Episch Violett, Legendär Gold, MIMO Türkis-Weiß). Waffe nie weiter als bladeMax × Radius vom Mittelpunkt.
+    warrior: {
+      colors: {
+        outline: '#15181f', steel: '#8d97a6', steelHi: '#c3cbd6', steelLo: '#5d6675', plain: '#7a8391', plainHi: '#a9b1bd',
+        cape: '#24365e', capeLo: '#18254a', plume: '#c8332b', plumeHi: '#ef6a5a', skin: '#d9a47c', grip: '#3a2a22',
+        blade: '#dfe6ee', bladeEpic: '#c2b4e8', bladeLo: '#9aa6b4', trail: '#d6e6ff', trailCore: '#ffffff', trailEdge: '#1d2c52',
+        epic: '#9b6bff', gold: '#e7b43a', mimo: '#5ff2e0', mimoHi: '#e8fffb',
+      },
+      hand: [0.62, 0.42],         // Griff (× Radius, vorn rechts)
+      bladeMax: 2.2,              // Spitze 2,2 × Radius (Grenze 2,3 inkl. Linienbreite/Knauf)
+      sword: 0.86,                // einhändiges Schwert: Anteil der Zweihänder-Länge
+      rest: -0.25,                // Ruhewinkel des Schwerts (rad, relativ zur Blickrichtung)
+      behind: 0.4,                // Ausholen beginnt so weit hinter dem Schlagbogen (rad)
+      trailWidth: 3.2,            // Spur des Grundangriffs (px); dunkler Saum + heller Kern
+      mimoHz: 0.8,                // Funkenpunkt am Helm (≤ 1 Hz)
+    },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
       flashRings: { low: 0, medium: 4, high: 6 }, // Ringe beim Aufblitzen je Bild (Fläche immer; Leistung bei 80 Gegnern)

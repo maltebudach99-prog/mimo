@@ -1909,6 +1909,7 @@
     ctx.restore();
   }
 
+  const warOpts = { time: 0, walk: 0, swingOffset: 0 }; // Krieger (0.7 F3), einmal angelegt
   // opts: { walk (Laufphase), time, res (Auflösung für den Cache), detail (große Ansicht), preview (Inventarvorschau) }
   function draw(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
     if (def.id === 'mage') return drawMage(ctx, look, def, x, y, r, aimAngle, progress, opts);
@@ -1922,7 +1923,7 @@
       }
       return;
     }
-    if (opts.detail) {
+    if (opts.detail && !(def.id === 'warrior' && G.warriorLook)) { // Krieger: Detailansicht = neue Draufsicht (0.7 F3, Vorderansicht folgt)
       detail = true;
       try {
         drawAuras(ctx, look, x, y, r, opts.time);
@@ -1942,6 +1943,20 @@
       }
       return;
     }
+    if (opts.detail) { // nur Krieger (oben abgezweigt): große Ansicht mit gedämpften Auren und Kontur wie die anderen Klassen
+      detail = true;
+      try {
+        drawTopView(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts);
+      } finally {
+        detail = false;
+      }
+      return;
+    }
+    drawTopView(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts);
+  }
+
+  // Spielansicht (alle Klassen außer Magier/Füchsin); der Krieger zweigt nach den Füßen zu G.warriorLook ab (0.7 F3)
+  function drawTopView(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
     const time = opts.time;
     const walk = opts.walk || 0;
     drawAuras(ctx, look, x, y, r, time);
@@ -1952,6 +1967,15 @@
     const P = look.pieces;
     if (P.armor && P.armor.rank === 3) drawWings(ctx, look, r, time);
     drawFeet(ctx, look, def, r, walk);
+    if (def.id === 'warrior' && G.warriorLook) { // seit 0.7 F3: Figur aus js/entities/warriorLook.js (Ausrüstung = Kantenfarbe)
+      warOpts.time = time;
+      warOpts.walk = walk;
+      warOpts.swingOffset = swing;
+      G.warriorLook.drawTop(ctx, look, def, r, progress, warOpts);
+      drawShimmer(ctx, look, def, r, time);
+      ctx.restore();
+      return;
+    }
 
     // Waffe hinter dem Körper
     const wp = P.weapon;

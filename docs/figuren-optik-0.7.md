@@ -69,6 +69,11 @@ Bild: `Ausgaben/0.7-figuren/konzept-krieger-final-chatgpt.webp`
   schmal als Bogen/Kante vor der linken Hand. Ohne Ausrüstung kleinere, schlichtere Schulterplatten.
 - Schildform und Umhang so wählen, dass der Paladin (0.8) klar anders aussehen kann (z. B. großer Turmschild, langer Umhang).
 - Für alle Klassen gleich: Waffe in der rechten Hand (beim Magier-Bild liegt der Stab links → beim Zeichnen angleichen).
+- **Umgesetzt F3 (24.12.2026 nachts, Entwurf `entwurf/0.7-krieger/`, im Spiel `js/entities/warriorLook.js`):** laut Nachtauftrag Zweihänder
+  **ohne Schild** (Paladin 0.8 bekommt den großen Schild und langen Umhang), kurzer Umhang, breite Schulterplatte rechts, runder Helm, Rot nur am
+  Helmbusch. Waffenformen Schwert/Zweihänder/Axt (Doppelkopf)/Streitkolben, Spitze ≤ 2,2 r. Stufen als Kantenfarbe je Teil (Episch Violett,
+  Legendär Gold, MIMO Türkis-Weiß). Hieb: Klinge läuft den Bogen `attack.arcDegrees` mit, Spur in Reichweite `attack.range` mit dunklem Rand
+  (auf Eis lesbar). Titel/Inventar vorerst dieselbe Draufsicht (Vorderansicht folgt). Bilder `Ausgaben/0.7-figuren/krieger/`.
 
 ## Hauptvorlage Waldläufer (22.12.2026, Empfehlung Berater)
 Bild: `Ausgaben/0.7-figuren/konzept-waldlaeufer-final-chatgpt.webp`

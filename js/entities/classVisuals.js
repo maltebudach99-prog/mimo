@@ -20,85 +20,11 @@
     G.mageLook.drawTop(ctx, null, def, r, progress, null);
   }
 
-  // ---------- Krieger: Rüstung, Helm mit Federbusch, Schild, Schwert ----------
+  // ---------- Krieger: seit 0.7 F3 eine Figur für alle Ansichten (js/entities/warriorLook.js, ohne Ausrüstung) ----------
+  const warOpts = { time: 0, walk: 0, swingOffset: 0 };
   function drawWarrior(ctx, def, r, progress, swingOffset) {
-    const c = def.colors;
-    const attack = def.attack;
-    const swinging = progress >= 0;
-    const halfArc = (attack.arcDegrees * Math.PI) / 360;
-
-    // Schlagbogen (Wirkungsbereich) – relativ zur Angriffsrichtung
-    let swordAngle = 0.9; // Ruhestellung: Schwert schräg nach vorne rechts
-    if (swinging) {
-      const t = easeOut(Math.min(1, progress * 1.4));
-      const start = swingOffset - halfArc;
-      swordAngle = start + 2 * halfArc * t;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, attack.range, start, swordAngle);
-      ctx.closePath();
-      ctx.fillStyle = `rgba(255, 245, 220, ${0.32 * (1 - progress)})`;
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = `rgba(255, 255, 255, ${0.8 * (1 - progress)})`;
-      ctx.beginPath();
-      ctx.arc(0, 0, attack.range, start, swordAngle);
-      ctx.stroke();
-    }
-
-    // Schwert
-    ctx.save();
-    ctx.rotate(swordAngle);
-    ctx.lineCap = 'butt';
-    ctx.fillStyle = '#e8edf2';
-    ctx.strokeStyle = '#59636d';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.6, -3);
-    ctx.lineTo(r + 30, -2);
-    ctx.lineTo(r + 36, 0);
-    ctx.lineTo(r + 30, 2);
-    ctx.lineTo(r * 0.6, 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#c9a227'; // Parierstange
-    ctx.fillRect(r * 0.6 - 2, -7, 4, 14);
-    ctx.restore();
-
-    // Körper (Plattenrüstung)
-    circle(ctx, 0, 0, r, c.body, c.outline, 3);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = c.trim;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.5, -r * 0.8);
-    ctx.lineTo(-r * 0.5, r * 0.8);
-    ctx.stroke();
-
-    // Schild in der linken Hand
-    ctx.save();
-    ctx.translate(r * 0.45, -r * 0.85);
-    ctx.rotate(-0.35);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 6, 12, 0, 0, TAU);
-    ctx.fillStyle = c.accent;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = c.trim;
-    ctx.stroke();
-    ctx.restore();
-
-    // Helm mit Federbusch
-    circle(ctx, 0, 0, r * 0.55, c.trim, c.outline, 2);
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = c.accent;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.75, 0);
-    ctx.lineTo(r * 0.15, 0);
-    ctx.stroke();
-    ctx.fillStyle = c.outline; // Visierschlitz
-    ctx.fillRect(r * 0.3, -4, 3, 8);
+    warOpts.swingOffset = swingOffset || 0;
+    G.warriorLook.drawTop(ctx, null, def, r, progress, warOpts);
   }
 
   // ---------- Waldläufer: Kapuze, Köcher, Bogen ----------

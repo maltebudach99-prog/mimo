@@ -1,4 +1,12 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 gebaut und auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit, als Nächstes F3 Krieger; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 gebaut und auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit, F3 Krieger-Figur im Spiel, als Nächstes F3 Effekte/Titel bzw. F4; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 F3 Krieger – Figur im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
+- `js/entities/warriorLook.js` (neu, `G.warriorLook.drawTop`), Farben `G.artStyle.warrior`, Abzweig in `equipmentLook.draw` (auch Detail = Titel/Inventar,
+  über neue innere Funktion `drawTopView`), `classVisuals.drawWarrior` → warriorLook. Script-Tag in index.html + 12 Testseiten. Test `polish` „Krieger 0.7 F3“.
+- Bilder `Ausgaben/0.7-figuren/krieger/` (Entwurf `krieger-*.png`, Spiel `krieger-spiel-blatt.png`, `krieger-szene-80.png`, `krieger-titel.png`,
+  `krieger-inventar.png`; Skript `Ausgaben/0.7-werkzeug/szene-krieger.ps1`). Leistung: Median 1,10 → 1,20 ms, 95 % 1,6 gleich.
+- **Offen in F3:** Fähigkeiten-Effekte (Doppelschlag/Schwerthieb/Schwertschlag klar verschieden, Schildwall als Ring, Banner, Horn – Entwurf in
+  `entwurf/0.7-krieger/krieger.js` `shieldRing/banner/horn`), Titel-Vorderansicht, Berserkerwut weiß und dünner.
 
 ## Hotfix 0.6.1 gebaut – 24.12.2026 nachts (patch/0.6.1 Commit 6ff3469, übernommen nach patch/0.7)
 - **Hotfix-Ordner** `C:\Users\malte\Desktop\MIMO-Hotfix-0.6.1` (weiterarbeiten dort oder neu holen mit `publish.ps1 -FetchMain <Ordner> -Branch patch/0.6.1`).

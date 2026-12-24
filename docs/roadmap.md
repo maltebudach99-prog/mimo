@@ -150,7 +150,7 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   Einschlag als Funkenstern – wartet auf Abnahme
 - **Desktop-Hotfix 0.6.1 gebaut** (24.12.2026, patch/0.6.1 Commit 6ff3469, auch in patch/0.7): Todesangriff je Turm-Boss mit eigenem Warnzeichen,
   Mindestanteil angekündigter Boss-Treffer, Fußvolk im Turm, Rast-Knopf „Weiter“, Effektname goldener Turm-Unikate – wartet auf Spieltest und „Patch hochladen“
-- **Als Nächstes: F3 Krieger**
+- **F3 Krieger:** neue Figur im Spiel (24.12.2026 nachts, wartet auf Abnahme); Fähigkeiten-Effekte und Titel-Vorderansicht folgen, danach F4 Waldläufer
 - **Figuren** (Visual-Overhaul Teil 1, aus 0.6 verschoben 10.12.2026): eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers
   (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
 - **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)
