@@ -5,7 +5,7 @@
 
   // Spielversion (siehe CHANGELOG.md). Wird bei jedem veröffentlichten Patch erhöht:
   // kleine Fixes 0.0 → 0.0.1, neue Inhalte → 0.1, große Updates → 1.0.
-  G.VERSION = '0.6';
+  G.VERSION = '0.6.1';
   // Desktop-Version (Hauptprozess, desktop/package.json), die diese Spieldateien mindestens braucht (seit 0.6 Etappe A Teil 2b).
   // publish.ps1 schreibt den Wert als minDesktop in das Update-Paket MIMO-spieldaten.zip: ältere Desktop-Versionen bekommen dann
   // nur den Hinweis mit Download-Seite statt des Pakets. Nur erhöhen, wenn sich main.js/preload.js/updater.js ändern muss.

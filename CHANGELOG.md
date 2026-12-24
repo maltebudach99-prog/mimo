@@ -4,7 +4,7 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.6.1 (in Arbeit) – Fehlerbehebungen
+## 0.6.1 (24.12.2026) – Fehlerbehebungen
 
 ### Balance
 - Turm-Bosse sind gefährlicher: Jeder der zehn Turm-Bosse hat jetzt einen Todesangriff, der dich in jeder Stufe sofort besiegt (Pyrkarun Ansturm, Merduun Strandsprung, Torgrund Stampfer, Voltharr Überladung, Umbrakhal Schattenkegel, Isvaldra Frostnova, Morbarg Plumpser, Solvarael Himmelssturz, Ferrumgor Armwurf, Vorgrath Fragmentwurf). Er hat ein eigenes Warnzeichen (schwarz-weißer Warnstreifen mit Schädel, drei tiefe Glockentöne) und eine längere Warnzeit; eine sichere Stelle ist immer erreichbar, und er kommt nie zusammen mit einer anderen Warnung. Ausweichen, Blocken, Schilde, Unverwundbarkeit und „Letzter Widerstand“ retten dich weiterhin.
