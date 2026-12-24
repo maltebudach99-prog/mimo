@@ -37,6 +37,13 @@
 //                     Zustand nur zur Laufzeit (nie gespeichert). Zeichnen: sc.crumbleDraw (Maler, vorgebacken, „Weniger Effekte“).
 // 0.7 WB0 (Welt-Bosse): läuft auch in der Hauptwelt. defs[…].arena = Gelände nur im Bosskampf (js/systems/bossArena.js, um den Spieler beim
 //                     Auftritt; attach/detach/clear legen es an bzw. räumen es ab). Regel 2. Begegnung: phasesFor (e.encounter aus waves) → bk.phases.
+// 0.7 WB1 (Aeryx):    Phase mit cycle = feste Reihenfolge (wie die klassischen Boss-Muster: Index je Phase ab 0, nicht ausführbare Schritte
+//                     werden übersprungen); moves/chains sind dann Zusatzzüge mit Abklingzeit (Manöver/Kette every s, first s ab Kampfbeginn,
+//                     cd = gemeinsamer Abklingschlüssel), fällige gehen dem nächsten Schritt vor. opener = erster Zug nach dem Phasenauftritt
+//                     (einmal je Phase), speed = Lauftempo-Faktor der Phase. Manöver classic = Aktion der Gegner-KI (G.enemyAI.act/step, die
+//                     alten Muster verhalten sich genau wie vorher), hold = danach ohne Angriff weiterlaufen, bis das kartenweite Muster endet;
+//                     topple = Blitz fällt das Arena-Stück nächst dem Spieler (Warnkreis, Treffer, Gelände-Befehl remove, Schutt bleibt).
+//                     Handler können can(e, m, kit, sys, p) haben: Zug geht gerade nicht → Auswahl nimmt einen anderen.
 // T4 B1 (Merduun, Isvaldra), je einmal und datengetrieben:
 // N8 Sichtlinie       Warnungen mit w.sight: Kegel (W_SECTOR) mit Quelle w.x/w.y bzw. Welle (W_BAND, Richtung w.ang, Schatten w.r px)
 //                     treffen nicht, wo ein festes Hindernis (Maske SHOT) davorsteht – inWarn prüft das (Treffer, dangerAt, Tests); die
@@ -232,6 +239,8 @@
         patT: Infinity, glow: 0, strafe: 1, strafeT: 2,
         winT: 0, winMax: 0, winMult: 1,      // Fenster (Panzer aus / Schaden × winMult), T4 A2
         speedMul: 1, still: false, takenMul: 1, // Lauftempo-Faktor / steht fest / Schaden-Faktor (Skript, T4 B1)
+        cyc: 0, opened: false, t0: this.clock, cdAt: Object.create(null), breaks: 0, // feste Reihenfolge, Eröffnung, Abklingzeiten, Säulenbrüche (0.7 WB1)
+        topCmd: { cmd: 'remove', target: null, warn: 0, x: 0, y: 0, r: 0, look: null, onApply: (b, c) => { if (G.bossArena) G.bossArena.rubble(c.x, c.y, c.r, c.look); } },
         beatT: 0, beatN: 0, tick: false,     // Takt (def.beat), T4 A2
         // Manöver-Zustand (wiederverwendet, keine Allokation je Manöver)
         st: { t: 0, id: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false, kept: 0, far: 0, stall: 0 },
@@ -402,6 +411,20 @@
       e.state = 'boss';
     }
 
+    // Index des stehenden Hindernisses mit Kennungs-Anfang tag, das dem Ziel p am nächsten ist (Abstand der Mitten in near [min, max]) oder −1
+    pieceNear(tag, p, near) {
+      const O = G.obstacles;
+      let best = -1, bd = Infinity;
+      const lo = near ? near[0] * near[0] : 0, hi = near ? near[1] * near[1] : Infinity;
+      for (let k = 0; k < O.count; k++) {
+        const t = O.tag[k];
+        if (!O.alive[k] || !t || t.indexOf(tag) !== 0) continue;
+        const d = (O.cx[k] - p.x) * (O.cx[k] - p.x) + (O.cy[k] - p.y) * (O.cy[k] - p.y);
+        if (d >= lo && d <= hi && d < bd) { bd = d; best = k; }
+      }
+      return best;
+    }
+
     // Fenster (T4 A2): dur s Panzer aus (def.armor) bzw. Schaden × mult; ein neues Fenster verlängert nur, kürzt nie
     openWindow(e, dur, mult) {
       const bk = e.bk;
@@ -454,6 +477,8 @@
       e.phase = n; // Lebensbalken (waveHud: Phasenmarken)
       bk.man = null;
       bk.chain = null;
+      bk.cyc = 0; // feste Reihenfolge beginnt je Phase vorn (wie die klassischen Boss-Phasen)
+      bk.opened = false;
       bk.mode = 'intro';
       bk.t = 0;
       bk.introT = 0;
@@ -500,6 +525,7 @@
         this._start(e, want, sys, p);
         return;
       }
+      if (ph.cycle) { this._nextCycle(e, sys, p); return; } // 0.7 WB1: feste Reihenfolge + Zusatzzüge mit Abklingzeit
       // gewichtete Wahl (Manöver + Ketten), nie dasselbe zweimal hintereinander
       // S.allow(e, id, kit) (T4 B1): Skript sperrt Manöver/Ketten, die gerade nicht gehen (z. B. Tauchen nur bei Flut)
       const ok = (id) => id !== bk.last && (!S || !S.allow || S.allow(e, id, this));
@@ -532,6 +558,72 @@
           return;
         }
       }
+    }
+
+    // 0.7 WB1: Eröffnung (einmal je Phase) → fälliger Zusatzzug (gewichtet unter den fälligen, ausführbaren) → nächster Schritt der Reihe
+    _nextCycle(e, sys, p) {
+      const bk = e.bk, ph = bk.ph;
+      if (ph.opener && !bk.opened) {
+        bk.opened = true;
+        if (this._can(e, ph.opener, sys, p)) { this._go(e, ph.opener, sys, p); return; }
+      }
+      let total = 0;
+      for (let i = 0; i < ph.moves.length; i++) if (this._due(e, ph.moves[i][0], sys, p)) total += ph.moves[i][1];
+      for (let i = 0; i < ph.chains.length; i++) if (this._due(e, ph.chains[i][0], sys, p)) total += ph.chains[i][1];
+      if (total > 0) {
+        let r = Math.random() * total;
+        for (let pass = 0; pass < 2; pass++) {
+          const list = pass ? ph.chains : ph.moves;
+          for (let i = 0; i < list.length; i++) {
+            const id = list[i][0];
+            if (!this._due(e, id, sys, p)) continue;
+            r -= list[i][1];
+            if (r > 0) continue;
+            const x = G.bossData.chains[id] || bk.mans[Math.min(bk.mans.length - 1, bk.phase)][id];
+            bk.cdAt[x.cd || id] = this.clock + (x.every || 0);
+            this._go(e, id, sys, p);
+            return;
+          }
+        }
+      }
+      const n = ph.cycle.length;
+      for (let k = 0; k < n; k++) {
+        const id = ph.cycle[bk.cyc % n];
+        bk.cyc++;
+        if (this._can(e, id, sys, p)) { this._go(e, id, sys, p); return; }
+      }
+      bk.pause = 0.3; // nichts ausführbar: kurz weiterlaufen
+    }
+
+    // Manöver oder Kette (Id) jetzt ausführbar? (Handler-can des Manövers bzw. des ersten Kettenschritts)
+    _can(e, id, sys, p) {
+      const bk = e.bk;
+      const c = G.bossData.chains[id];
+      const m = bk.mans[Math.min(bk.mans.length - 1, bk.phase)][c ? c.steps[0].m : id];
+      const S = G.bossScripts[bk.def.script];
+      const H = m && (HANDLERS[m.kind] || (S && S.handlers && S.handlers[m.kind]));
+      return !!H && (!H.can || H.can(e, m, this, sys, p));
+    }
+
+    // Zusatzzug fällig (Abklingzeit every, erster Einsatz first s nach Kampfbeginn) und ausführbar?
+    _due(e, id, sys, p) {
+      const bk = e.bk;
+      const x = G.bossData.chains[id] || bk.mans[Math.min(bk.mans.length - 1, bk.phase)][id];
+      if (!x) return false;
+      const at = bk.cdAt[x.cd || id];
+      const ready = at !== undefined ? this.clock >= at : this.clock - bk.t0 >= (x.first !== undefined ? x.first : x.every || 0);
+      return ready && this._can(e, id, sys, p);
+    }
+
+    _go(e, id, sys, p) {
+      const bk = e.bk;
+      const c = G.bossData.chains[id];
+      bk.last = id;
+      if (c) {
+        bk.chain = c;
+        bk.step = 0;
+        this._start(e, c.steps[0].m, sys, p);
+      } else this._start(e, id, sys, p, true);
     }
 
     _start(e, id, sys, p, single) {
@@ -619,7 +711,7 @@
       if (dist > rg[1]) { mx = nx; my = ny; } else if (dist < rg[0]) { mx = -nx; my = -ny; } else { mx = -ny * bk.strafe * 0.7; my = nx * bk.strafe * 0.7; }
       e.facing = Math.atan2(dy, dx);
       const O = G.obstacles;
-      const spd = e.speed * (e.slowFactor || 1) * bk.speedMul; // speedMul: Skript (T4 B1: schwimmt bei Flut, gestrandet bei Ebbe)
+      const spd = e.speed * (e.slowFactor || 1) * bk.speedMul * (bk.ph.speed || 1); // speedMul: Skript (T4 B1: schwimmt bei Flut, gestrandet bei Ebbe); ph.speed: Phase (0.7 WB1)
       if (O.active) {
         O.steer(e, mx, my, e.radius + 70, this._out, p.x, p.y);
         mx = this._out.x;
@@ -2082,6 +2174,68 @@
         if (m.second) kit.ring(e, e.x, e.y, m.second.delay, m, st.ang + m.second.rotate * DEG, m.second.reach);
         if (sys.camera) sys.camera.shake(0.6);
         if (sys.particles) sys.particles.burst('dust', e.x, e.y, 20);
+        return true;
+      },
+    },
+
+    // 0.7 WB1 klassisches Muster (Aeryx): act = Aktion der Gegner-KI (js/data/enemies.js, aeryx.classic) – Ausholen, Ansturm, Salve, Linien
+    // und kartenweite Muster um das Ziel laufen in enemyAI wie vor 0.7 (der Boss greift während eines Musters weiter an). Erholung = recover
+    // oder enemyAI.RECOVER der Art. hold: nach der Aktion ohne Angriff weiterlaufen, bis das kartenweite Muster vorbei ist (danach window).
+    classic: {
+      can(e, m, kit, sys) { return m.act.type !== 'mapPattern' || (!!sys.hazards && !sys.hazards.patternBusy()); }, // ein Muster gleichzeitig
+      start(e, st, m, kit, sys) {
+        if (!this.can(e, m, kit, sys)) return false;
+        G.enemyAI.act(e, m.act, sys);
+        st.recover = m.recover !== undefined ? m.recover : G.enemyAI.RECOVER[m.act.type] || 0.2;
+        return true;
+      },
+      update(e, st, m, dt, kit, sys, p) {
+        if (st.stage === 0) {
+          if (G.enemyAI.step(e, dt, sys)) return false;
+          st.stage = 1;
+          e.state = 'boss';
+          if (!m.hold) return true;
+        }
+        st.t += dt;
+        kit._walk(e, dt, p, sys);
+        return !sys.hazards || !sys.hazards.patternBusy() || st.t > 30; // Sicherung: nie länger als 30 s
+      },
+      cancel(e) { e.state = 'boss'; e.action = null; },
+    },
+
+    // 0.7 WB1 Säulenbruch (Aeryx): Blitz fällt das Arena-Stück (Kennung tag…) nächst dem Spieler, Abstand near [min, max] px; Warnkreis r um
+    // das Stück (Splitter), nach windup Treffer (damage) und Gelände-Befehl remove – Schutt bleibt als Zeichnung (bossArena.rubble).
+    // Höchstens def.breakMax je Kampf; ohne passendes Stück geht der Zug nicht (can → Auswahl nimmt einen anderen).
+    topple: {
+      can(e, m, kit, sys, p) { return e.bk.breaks < (e.bk.def.breakMax || 99) && kit.pieceNear(m.tag, p, m.near) >= 0; },
+      start(e, st, m, kit, sys, p) {
+        const O = G.obstacles;
+        const k = this.can(e, m, kit, sys, p) ? kit.pieceNear(m.tag, p, m.near) : -1;
+        if (k < 0) return false;
+        const w = kit.warn(W_CIRCLE, O.cx[k], O.cy[k], m.windup);
+        if (!w) return false;
+        w.r = m.r;
+        st.w0 = kit.warns.indexOf(w);
+        const c = e.bk.topCmd;
+        c.target = O.tag[k]; c.x = O.cx[k]; c.y = O.cy[k]; c.r = O.def[k].r || 30; c.look = O.def[k].look || null;
+        e.bk.breaks++;
+        e.facing = Math.atan2(c.y - e.y, c.x - e.x);
+        return true;
+      },
+      update(e, st, m, dt, kit, sys) {
+        st.t += dt;
+        e.bk.glow = Math.min(1, st.t / m.windup);
+        if (st.t < m.windup) return false;
+        const w = kit.warns[st.w0];
+        const c = e.bk.topCmd;
+        if (w.on) {
+          kit.hitWarn(w, kit.damage(e, m.damage), m.id);
+          kit.drop(w);
+        }
+        if (G.obstacles.indexOf(c.target) >= 0) kit.terrain(e, c);
+        if (sys.hazards && sys.hazards.bolt) sys.hazards.bolt(c.x, c.y, m.r);
+        if (sys.particles) sys.particles.burst('dust', c.x, c.y, 16);
+        if (sys.camera) sys.camera.shake(0.4);
         return true;
       },
     },

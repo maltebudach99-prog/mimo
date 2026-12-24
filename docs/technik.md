@@ -319,6 +319,17 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     (Gewicht `def.earlyWeight`, Standard 1). Alle Phasenzugriffe im Kit über `bk.phases`, nie `def.phases`.
   - **Beiname vorn** (Beschluss 1): `def.epithet` (Getter mit `G.t`) → Lebensbalken `G.t('wave.bossEpithet')` = „Beiname · Name“
     (`WaveHud.bossLabel`); der alte Name bleibt in den Daten. Test: `obstacles` „Welt-Boss-Bausteine (0.7 WB0)“.
+- **Welt-Boss-Bausteine aus WB1 (Aeryx, 0.7):**
+  - `ph.cycle` = feste Zugreihenfolge (Manöver oder Ketten, Index `bk.cyc` je Phase neu), `ph.opener` = erster Zug der Phase (einmal), `ph.speed` = Lauftempo.
+    Zusatzzüge in `ph.moves`/`ph.chains` mit `every` (s Abklingzeit), `first` (frühester Zeitpunkt), `cd` (gemeinsamer Schlüssel) gehen fällig vor den nächsten
+    Zyklus-Schritt; `can` des Handlers (bzw. des ersten Kettenschritts) entscheidet, ob ein Zug gerade geht.
+  - Manöver-Art `classic`: `act` = Aktion der Gegner-KI (`enemies.<id>.classic`), läuft über `G.enemyAI.act/step` wie vor 0.7 (Vorwarnung zeichnet
+    `enemyVisuals.drawTelegraph`, auch bei `scripted`); `hold` = nach der Aktion weiterlaufen, bis das kartenweite Muster vorbei ist, dann `window`.
+  - Manöver-Art `topple`: fällt das Arena-Stück `tag…` nächst dem Spieler (`near [min,max]`, `kit.pieceNear`), Warnkreis r, danach Treffer,
+    `remove`-Befehl und Schutt (`bossArena.rubble`, höchstens 8 gezeichnet); `def.breakMax` je Kampf. `def.airTaken` = Schadensfaktor in der Luft.
+  - Fairness der Welt-Bosse: `rules.fairWorld { speed: 190, react: 0.25 }` (Test `tower` „Boss-Bausteine (Daten)“ für `def.world`).
+  - Fenster eines Welt-Bosses: kühlweißer Bogen in `enemyVisuals.draw` (Turm-Bosse in `bossVisuals`).
+  - Wetter `under: true` (Gewitterwolken-Schatten) zeichnet `weather.renderUnder` unter Figuren und Warnungen (main.js vor `bossArena.render`).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

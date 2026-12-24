@@ -832,12 +832,15 @@
         if (i % 10) continue;
         t0 = performance.now();
         ctx.setTransform(1, 0, 0, 1, 640 - p.x, 400 - p.y);
+        G.bossArena.render(ctx, p.x - 640, p.y - 400, 1280, 800); // Runensäulen (0.7 WB1)
         env.hz.renderGround(ctx); env.sys.render(ctx, 1, p.x - 640, p.y - 400, 1280, 800); env.hz.renderTop(ctx, p.x - 640, p.y - 400, 1280, 800);
         const flushed = i % 60 === 0;
         if (flushed) ctx.getImageData(0, 0, 1, 1);
         clock.add(performance.now() - t0, flushed);
       }
-      assert(boss.phase === 2 && patternTicks > 60 && kinds.has('wall'), `Phase ${boss.phase}, Muster ${patternTicks} Takte (${[...kinds].join('/')})`);
+      const arena = G.bossArena.active;
+      G.bossKit.clear(); // Boss-Kit und Arena (0.7 WB1) für die folgenden Tests räumen
+      assert(boss.phase >= 2 && patternTicks > 60 && kinds.has('wall') && arena, `Phase ${boss.phase}, Muster ${patternTicks} Takte (${[...kinds].join('/')}), Arena ${arena}`);
       assert(env.hz.patterns.active.length + env.hz.patterns.free.length <= env.hz.patterns.maxSize, 'Muster-Pool gewachsen');
       assert(logic / ticks < 4, `Logik ${(logic / ticks).toFixed(2)} ms`);
       assert(clock.count >= 15 && clock.median() < 12, `Zeichnen ${clock.median().toFixed(2)} ms (Median aus ${clock.count} s)`);
@@ -895,6 +898,7 @@
           const t0 = performance.now();
           ctx.setTransform(1, 0, 0, 1, -vx, -vy);
           env.world.render(ctx, vx, vy, 1280, 720, i * DT);
+          G.bossArena.render(ctx, vx, vy, 1280, 720); // Runensäulen (0.7 WB1)
           if (fx) { marks.render(ctx, vx, vy, 1280, 720); light.render(ctx, vx, vy, 1280, 720, 1); }
           env.hz.renderGround(ctx); env.sys.render(ctx, 1, vx, vy, 1280, 720); env.hz.renderTop(ctx, vx, vy, 1280, 720);
           if (fx) particles.render(ctx, vx, vy, 1280, 720);
@@ -910,6 +914,7 @@
       env.sys.flashRings = feel.flashRings.high; delete env.sys.dying.acquire;
       const withFx = pass(true, 16);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      G.bossKit.clear(); // Boss-Kit und Arena (0.7 WB1) für die folgenden Tests räumen
       assert(maxDying > 0 && marks.pool.active.length > 0, `Auflösen ${maxDying}, Spuren ${marks.pool.active.length}`);
       assert(withFx.count >= 10 && withFx.median() < 12, `Zeichnen mit Effekten ${withFx.median().toFixed(2)} ms, ohne ${without.median().toFixed(2)} ms (Median aus ${withFx.count} s)`);
       return `Zeichnen ${withFx.median().toFixed(2)} ms mit / ${without.median().toFixed(2)} ms ohne neue Effekte (Median), bis zu ${maxDying} im Auflösen, ${maxParticles} Partikel`;

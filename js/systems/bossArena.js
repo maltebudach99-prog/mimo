@@ -8,12 +8,16 @@
 //                             Jedes Stück kommt über G.obstacles.add → main.js schiebt Spieler, Gegner, Verbündete und Beute heraus.
 //                             Im Turm (G.obstacles.room = eigener Raum) tut start nichts. Bilder je Aussehen und Größe einmal gebacken.
 // stop()                      Gelände weg, Hauptwelt wieder ohne Hindernisse und ohne Abfragen (Sieg, Tod, Weltwechsel, enemySystem.clear).
-// render(ctx, camX, camY, vw, vh)  nur drawImage der sichtbaren, noch stehenden Stücke (gebrochene fehlen = Gelände-Befehl remove).
-// Aussehen: G.worldLooks.arena[look] = { pad, draw(ctx, x, y, r, C, rnd) } mit C = arena.colors. Zustand nur zur Laufzeit (nie gespeichert).
+// render(ctx, camX, camY, vw, vh)  nur drawImage der sichtbaren, noch stehenden Stücke (gebrochene fehlen = Gelände-Befehl remove)
+//                             und des Schutts gebrochener Stücke (darunter).
+// rubble(x, y, r, look)       Schutt eines gebrochenen Stücks (0.7 WB1 Säulenbruch): nur Zeichnung, keine Kollision, höchstens MAX_RUBBLE.
+// Aussehen: G.worldLooks.arena[look] = { pad, draw(ctx, x, y, r, C, rnd), rubble?(ctx, x, y, r, C, rnd) } mit C = arena.colors.
+// Zustand nur zur Laufzeit (nie gespeichert).
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
   const EDGE = 160; // Mindestabstand der Stücke zur Weltkante (px)
+  const MAX_RUBBLE = 8; // Schutt gebrochener Stücke je Kampf (feste Liste, keine Allokation beim Bruch)
 
   function rng(seed) {
     let s = seed >>> 0 || 1;
@@ -29,6 +33,9 @@
       this.roomId = 0; // G.obstacles.roomId des eigenen Raums
       this.sprites = new Map(); // Schlüssel look|r → Canvas mit .half
       this.stats = { starts: 0, bakes: 0 };
+      this.rubbles = [];
+      for (let i = 0; i < MAX_RUBBLE; i++) this.rubbles.push({ x: 0, y: 0, img: null });
+      this.nRubble = 0;
     }
 
     start(arena, cx, cy, W, H) {
@@ -46,6 +53,8 @@
       for (const p of arena.pieces) {
         O.add({ shape: 'circle', x: this.cx + p.dx, y: this.cy + p.dy, r: p.r, block: p.block || 'solid', id: p.id, look: p.look });
       }
+      for (const p of arena.pieces) { const L = G.worldLooks.arena[p.look]; if (L.rubble) this._sprite(p.look, p.r, true); } // Schutt vorbacken
+      this.nRubble = 0;
       this.active = true;
       this.stats.starts++;
       return true;
@@ -58,17 +67,28 @@
       if (O.roomId === this.roomId) O.setRoom(null, O.width, O.height); // nur den eigenen Raum (ein inzwischen gesetzter Turm-Raum bleibt)
       this.sprites.clear();
       this.colors = null;
+      this.nRubble = 0;
+      for (let i = 0; i < MAX_RUBBLE; i++) this.rubbles[i].img = null;
     }
 
-    _sprite(look, r) {
-      const key = look + '|' + r;
+    rubble(x, y, r, look) {
+      if (!this.active || !look || this.nRubble >= MAX_RUBBLE) return false;
+      const img = this.sprites.get(look + '|' + r + '|s');
+      if (!img) return false;
+      const q = this.rubbles[this.nRubble++];
+      q.x = x; q.y = y; q.img = img;
+      return true;
+    }
+
+    _sprite(look, r, rubble) {
+      const key = look + '|' + r + (rubble ? '|s' : '');
       if (this.sprites.has(key)) return this.sprites.get(key);
       const L = G.worldLooks && G.worldLooks.arena[look];
       if (!L) throw new Error('Unbekanntes Arena-Aussehen: ' + look);
       const half = Math.ceil(r + (L.pad || 12));
       const cv = document.createElement('canvas');
       cv.width = cv.height = half * 2;
-      L.draw(cv.getContext('2d'), half, half, r, this.colors, rng(r * 7919 + look.length * 131));
+      (rubble ? L.rubble : L.draw).call(L, cv.getContext('2d'), half, half, r, this.colors, rng(r * 7919 + look.length * 131 + (rubble ? 17 : 0)));
       cv.half = half;
       this.sprites.set(key, cv);
       this.stats.bakes++;
@@ -77,6 +97,11 @@
 
     render(ctx, camX, camY, vw, vh) {
       if (!this.active) return;
+      for (let i = 0; i < this.nRubble; i++) {
+        const q = this.rubbles[i], h = q.img.half;
+        if (q.x + h < camX || q.x - h > camX + vw || q.y + h < camY || q.y - h > camY + vh) continue;
+        ctx.drawImage(q.img, Math.round(q.x) - h, Math.round(q.y) - h);
+      }
       const O = G.obstacles;
       for (let k = 0; k < O.count; k++) {
         if (!O.alive[k]) continue;

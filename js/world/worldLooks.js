@@ -936,6 +936,71 @@
         ctx.stroke();
       },
     },
+    // Runensäule des Sturmgipfels (0.7 WB1, Aeryx): von oben ein achteckiger Steinschaft (Kollisionskreis r), Deckfläche zum Licht versetzt,
+    // Blitzrune als dünne Goldlinie wie die Deko-Säulen (Gold nur als Linie, nie als Fläche). Farben stone, stoneTop, edge, shadow, rune, runeGlow.
+    runePillar: {
+      pad: 16,
+      draw(ctx, x, y, r, C, rnd) {
+        const pts = [];
+        const rot = rnd() * 0.4;
+        for (let k = 0; k < 8; k++) { const a = rot + (k * TAU) / 8, q = r * (0.96 + rnd() * 0.06); pts.push(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+        ctx.fillStyle = rgba(C.shadow, 0.5);
+        polyPath(ctx, shrink(pts, x, y, 1.02, 6, 8));
+        ctx.fill();
+        polyPath(ctx, pts);
+        ctx.fillStyle = C.stone;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = C.edge;
+        ctx.stroke();
+        const top = shrink(pts, x, y, 0.74, -r * 0.1, -r * 0.13);
+        polyPath(ctx, top);
+        ctx.fillStyle = C.stoneTop;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = rgba(C.edge, 0.55);
+        ctx.stroke();
+        const cx = x - r * 0.1, cy = y - r * 0.13, s = r * 0.62; // Blitzrune auf der Deckfläche
+        for (let k = 0; k < 2; k++) {
+          ctx.strokeStyle = k === 0 ? rgba(C.runeGlow, 0.35) : C.rune;
+          ctx.lineWidth = k === 0 ? 4.5 : 1.6;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx + s * 0.18, cy - s * 0.62);
+          ctx.lineTo(cx - s * 0.2, cy - s * 0.04);
+          ctx.lineTo(cx + s * 0.16, cy - s * 0.02);
+          ctx.lineTo(cx - s * 0.14, cy + s * 0.6);
+          ctx.stroke();
+        }
+      },
+      // Schutt nach dem Säulenbruch: dunkler Brandfleck, Steinbrocken und ein erloschener Runensplitter (matt, keine Kollision)
+      rubble(ctx, x, y, r, C, rnd) {
+        const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 1.15);
+        g.addColorStop(0, rgba(C.shadow, 0.55));
+        g.addColorStop(1, rgba(C.shadow, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 1.15, 0, TAU);
+        ctx.fill();
+        for (let k = 0; k < 7; k++) {
+          const a = rnd() * TAU, d = r * (0.15 + rnd() * 0.85), q = r * (0.16 + rnd() * 0.14);
+          const pts = blob(rnd, x + Math.cos(a) * d, y + Math.sin(a) * d, q, 6, 0.2, 1);
+          polyPath(ctx, pts);
+          ctx.fillStyle = k % 3 === 0 ? C.stoneTop : C.stone;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = C.edge;
+          ctx.stroke();
+        }
+        ctx.strokeStyle = rgba(C.runeGlow, 0.3);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x + r * 0.05, y - r * 0.2);
+        ctx.lineTo(x - r * 0.12, y + r * 0.08);
+        ctx.lineTo(x + r * 0.08, y + r * 0.1);
+        ctx.stroke();
+      },
+    },
   };
 
   G.worldLooks = Object.freeze({

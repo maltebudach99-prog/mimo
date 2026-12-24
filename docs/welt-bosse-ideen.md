@@ -112,6 +112,10 @@ Fluchtregel: s ≤ 190·(windup − 0,25) px → 1,2 s 180 · 1,5 s 237 · 2,0 s
   „Säulenbruch“ (Blitz fällt Runensäule, Splitterring r 90, 1,5 s; Säulen sonst Deckung gegen Federhagel) · Kombo-Ketten als Daten (z. B. Wolkensturz → stormRings) ·
   Phase 4 „Windstille“ bei 10 % (nach stormHeart 4 s Schadensfenster ×1,3, danach alles verkürzt).
 - Abgrenzung zu Voltharr (B4): Voltharr Hammer, Spulen, Bodentakt. Aeryx Vogel, Flug, kartenweite Muster.
+- **Gebaut 0.7 WB1 (25.12.2026)** nach den Beschlüssen des Nutzers vom 24.12.2026: Wolkensturz ab P1 (≥ 14 s, Schatten folgt 0,5 s, steht 1,1 s, ×1,2, Aeryx in der Luft 50 % Schaden) ·
+  6 Runensäulen r 34 auf Ring 320 (nur im Bosskampf, Deckung) · Säulenbruch ab P2 (≥ 18 s, nächste Säule 60–400 px, r 90, 1,5 s, ×1,0, höchstens 3, Schutt bleibt) ·
+  Ketten K1 Wolkensturz → stormRings (P2+), K2 Säulenbruch → Federhagel (P3+), K3 Sturzflug → Federsalve · P4 Windstille: stormHeart, dann 4 s ×1,3 (kühlweißer Bogen),
+  danach Pause ×0,7 / Tempo ×1,2 (P3 ×0,85 / ×1,1) · alle zehn alten Muster in alter Reihenfolge, Vorwarnung 1,0 s. Daten `js/data/bosses.js` (aer.*), Bilder `Ausgaben/0.7-bosse/aeryx/`.
 
 ## W7 MIMO-Wächter „Hüter der Letzten Pforte“ (`mimoGuardian`, 4 Phasen: 100/70/40/15)
 - Torring aus 8 Segmenten um schwebenden Prismakern, zwei Armringe, r ≈ 52. Obsidian `#1b1f33`, Silber `#c9ced9`, Gold `#d8c27a` nur dünne Linie,

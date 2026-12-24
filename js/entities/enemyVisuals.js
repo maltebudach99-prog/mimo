@@ -2605,6 +2605,15 @@
     }
     if (tired) drawTired(ctx, x, y, r);
     if (variant) kit.variantMarksTop(ctx, e, x, y, r, e.animTime); // „heilt“: aufsteigende Pluszeichen
+    const bk = e.bk;
+    if (bk && bk.def.world && bk.winT > 0) { // Welt-Boss (0.7 WB1, Windstille): offenes Fenster wie bei den Turm-Bossen (bossVisuals) –
+      // kühlweißer Bogen schrumpft mit der Restzeit (nicht violett = nie „Episch“)
+      const a0 = ctx.globalAlpha;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.55, -Math.PI / 2, -Math.PI / 2 + TAU * (bk.winT / Math.max(0.1, bk.winMax)));
+      ctx.strokeStyle = '#0a0c18'; ctx.lineWidth = 5.5; ctx.globalAlpha = a0 * 0.7; ctx.stroke();
+      ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 3; ctx.globalAlpha = a0 * 0.95; ctx.stroke();
+      ctx.globalAlpha = a0;
+    }
     drawStatuses(ctx, e, x, y, r);
   }
 
@@ -2772,7 +2781,9 @@
 
   // Warnung während der Vorbereitungszeit – zeigt, WO der Angriff gleich trifft
   function drawTelegraph(ctx, e, x, y, dense) {
-    if (e.def.behavior === 'scripted') return; // eigene Turm-Bosse zeichnen ihre Warnungen selbst (bossKit.renderWarn)
+    // Eigene Turm-Bosse zeichnen ihre Warnungen selbst (bossKit.renderWarn); ein klassisches Muster eines Welt-Bosses (0.7 WB1, Manöver
+    // kind 'classic': Sturzflug, Blitzlinie …) läuft über die Gegner-KI und behält seine Vorwarnung von hier
+    if (e.def.behavior === 'scripted' && !(e.bk && e.bk.man && e.bk.man.kind === 'classic' && e.action)) return;
     const a = e.action;
     if (e.state === 'leap') { // in der Luft: Landeschatten bleibt bis zur Landung (0.6 T3)
       ctx.save();

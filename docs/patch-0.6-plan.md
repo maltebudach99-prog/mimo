@@ -2774,3 +2774,7 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Stufe I und II waren in 0.6 damit auch für diese starke Figur schaffbar. Ein zweiter Hinweis, dass der Turm für starke Figuren zu leicht war; mit 0.6.1 neu beurteilen.
 - Wunsch: „Bitte lasse alle Gegner im Turm zur selben Zeit spawnen.“ Heute: drei Schübe (45/35/20 %), der nächste erst bei höchstens 6 lebenden Gegnern (`nextPushAt`), höchstens 40 gleichzeitig.
 - Vorschlag: Stufe II und III ohne Schübe, alles sofort (bis 40 gleichzeitig, der Rest rückt sofort nach). Stufe I behält Schübe, der nächste kommt aber früher. Bereich 1 in Stufe I nicht anfassen (Fußvolk erst im letzten Schub, 0.6.1). Vorher messen, starke und schwache Figuren, dazu die Leistung.
+- **Entscheidung des Nutzers (24.12.2026): so einplanen, nach 0.7.** Stufe II und III ohne Schübe (alles sofort, höchstens 40 gleichzeitig, Rest rückt nach); Stufe I behält Schübe, ab Ebene 11 kommt der nächste früher, Ebene 1 bis 9 bleibt. Zusammen mit der Beute nach dem letzten Turm-Boss bauen. Muss noch in `docs/roadmap.md` (macht VS Code).
+
+### Nachtschicht auf den 25.12.2026 (geplant)
+- Auftrag `Ausgaben/nachtauftrag-2026-12-25.md`: WB1 bis WB7 der Reihe nach. Schicht 1 VS Code bis zum Limit, Schicht 2 geplante Aufgabe `mimo-nachtarbeit-0345` um 3:45 Uhr. Bericht `Ausgaben/nachtbericht-2026-12-25.md`.

@@ -1398,6 +1398,52 @@
       return 'früher in Phase 1/2: ' + added[0][0] + ', ' + added[1][0] + ' · Begegnung Welle 10/20: ' + seen.join('/');
     });
 
+    await test('Welt-Boss Aeryx (0.7 WB1): Runensäulen-Arena, Säulenbruch (nächste Säule, Treffer, Schutt, höchstens 3), Wolkensturz (Luft × 0,5), 2. Begegnung, Laden mitten im Kampf', () => {
+      const K = a.G.bossKit, A = a.G.bossArena, p = g.player, es = g.enemySystem, D = a.G.bossData;
+      es.clear();
+      p.setPosition(2048, 2048);
+      p.hp = p.maxHp;
+      const e = es.spawnEnemy('aeryx', 2048 + 300, 2048, g.waves.scalingFor(10));
+      assert(K.boss === e && A.active && GO.room && GO.active, 'keine Arena im Bosskampf der Hauptwelt');
+      const ks = [1, 2, 3, 4, 5, 6].map((n) => GO.indexOf('saeule-' + n));
+      assert(ks.every((k) => k >= 0 && Math.abs(Math.hypot(GO.cx[k] - A.cx, GO.cy[k] - A.cy) - 320) < 1 && GO.def[k].r === 34), 'Säulen nicht im Ring 320 px');
+      const k1 = ks[0], x1 = GO.cx[k1], y1 = GO.cy[k1];
+      assert(GO.shot(x1 - 100, y1, x1 + 100, y1) < 1, 'Säule ist keine Deckung gegen Federn');
+      // Säulenbruch: Spieler 70 px neben Säule 1 (im Splitterkreis r 90) → genau sie fällt, der Splitterkreis trifft, Schutt bleibt liegen
+      p.setPosition(x1 + 70, y1);
+      p.hp = p.maxHp;
+      const hp0 = p.hp, bk = e.bk;
+      bk.mode = 'walk'; bk.pause = 99; bk.chain = null; // nur der Test wählt
+      assert(K._can(e, 'aer.saeulenbruch', es, p) && K.pieceNear('saeule-', p, D.maneuvers['aer.saeulenbruch'].near) === k1, 'falsche Säule');
+      K._go(e, 'aer.saeulenbruch', es, p);
+      assert(bk.mode === 'man' && K.nWarn === 1, 'keine Warnung');
+      tick(100);
+      assert(GO.indexOf('saeule-1') < 0 && GO.indexOf('saeule-2') >= 0 && A.nRubble === 1 && bk.breaks === 1, 'Säule nicht gefallen / kein Schutt');
+      assert(p.hp < hp0, 'Splitterkreis trifft nicht');
+      bk.breaks = D.defs.aeryx.breakMax;
+      assert(!K._can(e, 'aer.saeulenbruch', es, p) && !K._can(e, 'aer.k2', es, p), 'mehr als 3 Säulenbrüche');
+      bk.breaks = 1;
+      // Wolkensturz: in der Luft nur halber Schaden (airTaken 0,5), Landung frei
+      p.setPosition(A.cx, A.cy);
+      bk.mode = 'walk'; bk.pause = 99;
+      K._go(e, 'aer.wolkensturz', es, p);
+      tick(20);
+      assert(bk.air && e.takenMult === 0.5, 'Wolkensturz: Luft-Faktor ' + e.takenMult);
+      tick(90);
+      assert(!bk.air && !GO.overlaps(e.x, e.y, e.radius), 'Wolkensturz: Landung');
+      // 2. Begegnung (Welle 20): Phase 1 bekommt den Säulenbruch, Phase 2 das Gewitterherz
+      const P2 = a.G.BossKit.phasesFor(D.defs.aeryx, 2), has = (ph, id) => ph.moves.some((m) => m[0] === id);
+      assert(has(P2[0], 'aer.saeulenbruch') && has(P2[1], 'aer.gewitterherz') && P2[2] === D.defs.aeryx.phases[2] && P2[3] === D.defs.aeryx.phases[3], '2. Begegnung');
+      // Laden mitten im Kampf: Kampf und Arena sind weg, im Spielstand steht nichts davon
+      const txt = g.saveManager.exportString();
+      g.saveManager.importInspected(g.saveManager.inspectImport(txt));
+      assert(!A.active && !GO.room && !GO.active && !K.live && A.nRubble === 0, 'Arena nach dem Laden');
+      const raw = a.W.atob(txt.slice(txt.indexOf(':') + 1));
+      assert(raw.indexOf('saeule-') < 0 && raw.indexOf('bossArena') < 0, 'Arena im Spielstand');
+      es.clear();
+      return 'Säule 1 gefallen, Schutt ' + 1 + ', Treffer ' + Math.round(hp0 - p.hp) + ' · Luft × 0,5 · Laden räumt ab';
+    });
+
     a.quit(false);
     base.quit(false);
     SaveKeys.restore();

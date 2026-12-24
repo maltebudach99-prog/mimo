@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut; als Nächstes WB1 Aeryx, Plan `docs/patch-0.7-plan.md`)
+Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut, WB1 Aeryx gebaut am 25.12.2026; als Nächstes WB2 Hainhüter, Plan `docs/patch-0.7-plan.md`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -186,6 +186,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   - **WB0 Bausteine der Welt-Bosse** (24.12.2026, patch/0.7): Boss-Gelände der Hauptwelt nur im Bosskampf (`js/systems/bossArena.js`, über das
     Hindernis-System: Kollision und Deckung gegen Geschosse, abgeräumt bei Sieg, Tod, Weltwechsel und Laden), `bossKit` in der Hauptwelt, Beiname vorn
     im Lebensbalken, ab der 2. Begegnung je Phase eine Fähigkeit der nächsten Phase früher; noch kein Boss nutzt sie (ab WB1 Aeryx), kein Speicherbezug
+  - **WB1 Sturmfürst Aeryx** (25.12.2026, patch/0.7): vier Phasen (60/25/10 %), Wolkensturz, Runensäulen-Arena mit Säulenbruch, Kombo-Ketten,
+    Phase 4 „Windstille“ (Schadensfenster), alte Muster in alter Reihenfolge mit Vorwarnung ≥ 1,0 s; Sturmgipfel-Feinschliff (Runen gold, Wolkenschatten unter Figuren)
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
@@ -227,6 +229,11 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   IONOS nur eine Weiterleitung ans GMX-Postfach; GMX lehnt weitergeleitete Mails wegen DMARC ab (Mail und Kontaktformular eines Mitspielers
   kamen nicht an). Lösung: info@ als echtes IONOS-Postfach (in GMX/App abrufen), Formdall-Empfänger und Zustellprotokoll prüfen, Test von
   fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
+
+### Turm-Paket direkt nach 0.7 (Beschluss Nutzer 24.12.2026, nicht in 0.7 bauen)
+- Turm Stufe II und III ohne Schübe: alle Gegner sofort (höchstens 40 gleichzeitig, der Rest rückt nach); Stufe I behält Schübe, der nächste kommt früher.
+- Beute nach dem letzten Turm-Boss (Ebene 100): im Raum bleiben und in Ruhe aufsammeln, Knopf „Turm verlassen“; Sieg und Bestwert sofort speichern.
+- Einzelheiten am Ende von `docs/patch-0.6-plan.md` (Spielbericht Mitspieler, Notiz Beute nach dem letzten Turm-Boss).
 
 ### 0.8 – Waffen-Update (Beschluss Nutzer 23.12.2026: direkt nach 0.7, vor dem Paladin; nichts davon in 0.7)
 Unterlagen: `Ausgaben/waffen-idee/` (Originaltext `idee-nutzer-original.md` – dort heißen die Hämmer noch „Wandelsteine“, es gelten die

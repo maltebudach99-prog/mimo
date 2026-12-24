@@ -1339,29 +1339,26 @@
     bossReward: { trophy: true, coinShower: 16 },
     visual: { shape: 'golem', body: '#cfe6ff', accent: '#6fa8ff', eyes: '#2a6fff', aura: '#9fe0ff' },
   };
-  // Sturmfürst Aeryx (0.4): Endboss des Sturmgipfels, drei Phasen mit kartenweiten Mustern (js/data/mapPatterns.js).
-  // Stärker als der Kristallwächter, schwächer als der MIMO-Wächter (prüft tests/balance.test.html).
+  // Sturmfürst Aeryx (0.4): Endboss des Sturmgipfels. Seit 0.7 WB1 Welt-Boss im bossKit (behavior 'scripted', js/data/bosses.js defs.aeryx:
+  // vier Phasen 100/60/25/10 %, Runensäulen-Arena, Wolkensturz, Säulenbruch, Kombo-Ketten, Phase 4 „Windstille“). Die zehn klassischen Muster
+  // (bis 0.6 behavior 'boss') stehen weiter hier (classic) und laufen über die Gegner-KI wie vorher (bossKit-Manöver kind 'classic'), in
+  // derselben Reihenfolge; alle Vorwarnungen ≥ 1,0 s (Beschluss 7 der Welt-Bosse, bis 0.6: 0,5–0,9 s).
+  // Stärker als der Kristallwächter, schwächer als der MIMO-Wächter (prüft tests/balance.test.html). phases hier nur für die Phasenmarken.
   enemies.aeryx = (() => {
-    const DIVE = { type: 'charge', windup: 0.9, speed: 700, duration: 0.7, damageMult: 1.3 }; // Sturzflug mit Vorwarnlinie
-    const FEATHERS = { type: 'nova', windup: 0.8, count: 20, projectile: P.stormFeather, damageMult: 0.6 }; // Federhagel im Kreis
-    const VOLLEY = { type: 'barrage', windup: 0.5, shots: 6, interval: 0.22, spread: 10, projectile: P.stormFeather };
-    const LINE = { type: 'strikeLine', range: 9999, windup: 0.7, strike: { radius: 36, windup: 0.9, count: 9 } };
-    const CROSS = { type: 'strikeLine', range: 9999, windup: 0.8, lines: 2, strike: { radius: 36, windup: 1, count: 9 } };
-    const pattern = (id) => ({ type: 'mapPattern', windup: 0.8, pattern: id });
+    const DIVE = { type: 'charge', windup: 1.0, speed: 700, duration: 0.7, damageMult: 1.3 }; // Sturzflug mit Vorwarnlinie (bis 0.6: 0,9 s)
+    const FEATHERS = { type: 'nova', windup: 1.0, count: 20, projectile: P.stormFeather, damageMult: 0.6 }; // Federhagel im Kreis (0,8 s)
+    const VOLLEY = { type: 'barrage', windup: 1.0, shots: 6, interval: 0.22, spread: 10, projectile: P.stormFeather }; // Federsalve (0,5 s)
+    const LINE = { type: 'strikeLine', range: 9999, windup: 1.0, strike: { radius: 36, windup: 1.0, count: 9 } }; // Blitzlinie (0,7 s, Einschlag 0,9 s)
+    const CROSS = { type: 'strikeLine', range: 9999, windup: 1.0, lines: 2, strike: { radius: 36, windup: 1, count: 9 } }; // Blitzkreuz (0,8 s)
+    const pattern = (id) => ({ type: 'mapPattern', windup: 1.0, pattern: id }); // kartenweite Muster (0,8 s)
     return {
       get name() { return G.t('enemy.aeryx'); }, category: 'boss',
-      hp: 3000, damage: 29, speed: 105, radius: 46, behavior: 'boss',
-      movement: { preferredRange: 240, minRange: 160, maxRange: 360 },
-      patternPause: 1.0,
-      // Phase 1 „Himmelsjagd“: Sturzflüge, Federhagel, Großer Sturmruf
-      patterns: [DIVE, FEATHERS, pattern('greatGale'), LINE, VOLLEY],
-      phases: [
-        // Phase 2 „Gewitter“ (ab 60 %): Blitzmuster auf dem Boden
-        { threshold: 0.6, patterns: [pattern('thunderNet'), FEATHERS, pattern('stormRings'), CROSS, pattern('skyRift'), VOLLEY] },
-        // Phase 3 „Auge des Sturms“ (ab 25 %): Sturmwand zieht sich zusammen, die Mitte bleibt ruhig
-        { threshold: 0.25, speedMultiplier: 1.1, cooldownMultiplier: 0.85,
-          patterns: [pattern('stormHeart'), FEATHERS, pattern('skyRift'), DIVE, pattern('thunderNet'), CROSS] },
-      ],
+      hp: 3000, damage: 29, speed: 105, radius: 46, behavior: 'scripted', boss: 'aeryx',
+      phases: [{ threshold: 0.6 }, { threshold: 0.25 }, { threshold: 0.1 }],
+      classic: {
+        dive: DIVE, feathers: FEATHERS, volley: VOLLEY, line: LINE, cross: CROSS,
+        gale: pattern('greatGale'), net: pattern('thunderNet'), rings: pattern('stormRings'), rift: pattern('skyRift'), heart: pattern('stormHeart'),
+      },
       spawn: null,
       rewards: { xp: 1000, glueglue: [700, 900], glueglueChance: 1, healChance: 1, manaChance: 1 },
       bossReward: { trophy: true, coinShower: 22 },

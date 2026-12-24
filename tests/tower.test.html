@@ -1036,9 +1036,11 @@
       const I = B.rules.intro;
       assert(I.still === 1.5 && I.rest === 1.0, 'Phasenauftritt nicht 1,5 s + 1,0 s');
       const rows = [];
+      let curF = F; // Welt-Bosse der Hauptwelt (0.7, defs[…].world): Fluchtregel des Plans rules.fairWorld (190 px/s)
+      assert(B.rules.fairWorld.speed === 190 && B.rules.fairWorld.react === 0.25, 'Welt-Regel geändert');
       const check = (id, need, time) => {
         assert(time >= 1, id + ': Warnung ' + time + ' s < 1 s');
-        const can = F.speed * (time - F.react);
+        const can = curF.speed * (time - curF.react);
         assert(need <= can, id + ': Fluchtweg ' + need.toFixed(0) + ' px > ' + can.toFixed(0) + ' px');
         rows.push(id.replace('pyr.', '') + ' ' + need.toFixed(0) + '/' + can.toFixed(0));
       };
@@ -1050,6 +1052,7 @@
           for (const [mid] of ph.moves) owner[mid] = bid;
           for (const [cid] of ph.chains) for (const s of B.chains[cid].steps) owner[s.m] = bid;
           if (ph.pattern) owner[ph.pattern.id] = bid;
+          for (const x of (ph.cycle || []).concat(ph.opener || [], ph.early || [])) { if (B.chains[x]) for (const s of B.chains[x].steps) owner[s.m] = bid; else owner[x] = bid; } // 0.7 WB1
         }
       }
       // T4 A2: Takt – alle Warnzeiten eines Takt-Bosses sind Vielfache der Periode
@@ -1058,6 +1061,7 @@
         for (let ph = 1; ph <= 3; ph++) {
           const m = Object.assign({}, B.maneuvers[id], (B.maneuvers[id].byPhase || {})[ph] || {});
           const bossR = owner[id] ? G.enemies[B.defs[owner[id]].enemy].radius : 70;
+          curF = owner[id] && B.defs[owner[id]].world ? B.rules.fairWorld : F;
           for (const k of ['windup', 'freeze', 'stagger']) onBeat(id, m[k]);
           if (m.zone) onBeat(id, m.zone.warn);
           if (m.kind === 'pattern') { onBeat(id, G.mapPatterns[m.pattern].windup); onBeat(id, G.mapPatterns[m.pattern].second); }
@@ -1134,6 +1138,18 @@
             case 'clones': case 'bubble': assert(m.windup >= 1, id + ': Ankündigung < 1 s'); break;
             case 'split': case 'echoswap': case 'douse': assert(m.windup >= 1, id + ': Ankündigung < 1 s'); break; // kein Schaden
             case 'sporewave': check(id, m.zone.radius + body, m.windup + m.zone.warn); assert(m.zone.drift.speed < F.speed * 0.8, id + ': Wolke zu schnell'); break;
+            // 0.7 WB1 (Aeryx): klassische Muster der Gegner-KI – Vorwarnung ≥ 1 s; Sturzflug seitlich aus der Bahn (Körper + 4 px + Spieler),
+            // Blitzlinie/-kreuz: Einschlagkreis ab seiner Warnung; kartenweite Muster: eigene Warnung ≥ 1 s (Raster im Spiel). Säulenbruch: Splitterkreis
+            case 'classic': {
+              const a = m.act;
+              assert(a.windup >= 1, id + ': Vorwarnung ' + a.windup + ' s < 1 s');
+              if (a.type === 'charge') check(id, bossR + 4 + body, a.windup);
+              else if (a.type === 'strikeLine') check(id, a.strike.radius + body, a.strike.windup);
+              else if (a.type === 'mapPattern') assert(G.mapPatterns[a.pattern] && G.mapPatterns[a.pattern].windup >= 1, id + ': Muster-Warnung < 1 s');
+              else rows.push(id.replace(/^\w+\./, '') + ' ' + a.windup + ' s');
+              break;
+            }
+            case 'topple': check(id, m.r + body, m.windup); break;
             default: throw new Error(id + ': unbekannte Art ' + m.kind);
           }
         }

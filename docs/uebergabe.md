@@ -1,4 +1,16 @@
-# Übergabe – Stand 24.12.2026 spätabends (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil WO1/WO2 freigegeben + Nachbesserung; WB0 Boss-Bausteine gebaut; als Nächstes WB1 Aeryx (offene Werte beim Nutzer); Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+
+## 0.7 WB1 Sturmfürst Aeryx + Feinschliff Sturmgipfel (25.12.2026 nachts, patch/0.7)
+- Aeryx ist bossKit-Welt-Boss (`behavior: scripted`, `defs.aeryx` in js/data/bosses.js, Manöver `aer.*`, Ketten aer.k1–k3). Die zehn alten Muster laufen als
+  Manöver-Art `classic` über `G.enemyAI.act/step` (Daten `enemies.aeryx.classic`, alle Vorwarnungen 1,0 s) in alter Reihenfolge (`ph.cycle`). Neu: Wolkensturz (leap),
+  6 Runensäulen (Arena-Look `runePillar`), Säulenbruch (Art `topple`, Schutt `bossArena.rubble`), P4 Windstille (opener, hold + window 4 s ×1,3, Fensterbogen in enemyVisuals.draw).
+  Beschlüsse des Nutzers 24.12. siehe Plan-Zeile WB1. Selbst entschieden: Säulenbruch-Abstand near 60–400 px (bei 300 fiel aus der Mitte keine Säule).
+- Behoben beim Bau: klassische Vorwarnungen wurden für `scripted` nicht gezeichnet (drawTelegraph) – Test in enemies „Sturmfürst Aeryx (0.7 WB1)“.
+- Sturmgipfel: Runensäulen-Deko gold, Wolkenschatten (`weather` under:true → renderUnder) unter Figuren/Warnungen.
+- Bot-Messung alt/neu: Ausgaben/messung/bot-0.6/wb1alt-auswertung.txt / wb1neu-auswertung.txt (Profil D Fuchs 0/16 → 9/7 Siege, Magier 2/14 → 7/9, Nekro 0/16 → 10/6; C alle 16/0).
+- Bilder: Ausgaben/0.7-bosse/aeryx/neu-*.png (14), Ausgaben/0.7-welten/sturmgipfel-wb1/ (alt/neu leer, g80, boss). Werkzeug Ausgaben/0.7-werkzeug/bosse/aeryx-bilder.js.
+- Vorschläge (nicht gebaut): art-director – Folge-Schatten gestrichelt (bossKit-Stil der Turm-Bosse) und blau-weiße Federn (seit 0.4) widersprechen Stilblatt 11.1/11.2;
+  boss-designer – P3 etwas dünn (z. B. zwei Wolkensturz-Schatten). Nächster Schritt: WB2 Hainhüter (Nachtauftrag).
 
 ## 0.7 WB0 Bausteine der Welt-Bosse (24.12.2026 spätabends, patch/0.7)
 - `js/systems/bossArena.js` (G.bossArena): Gelände nur im Bosskampf der Hauptwelt aus `defs.<boss>.arena` (um den Spieler beim Auftritt), über

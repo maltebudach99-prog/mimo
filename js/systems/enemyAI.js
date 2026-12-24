@@ -1292,5 +1292,35 @@
     clampToWorld(e, sys.world);
   }
 
-  G.enemyAI = Object.freeze({ update, canUse, phases, RECOVER, MAX_INVULN });
+  // ---------- Brücke für den bossKit (0.7 WB1, Aeryx) ----------
+  // Ein Welt-Boss mit behavior 'scripted' nutzt seine klassischen Muster weiter (Manöver kind 'classic' in js/data/bosses.js):
+  // act() startet die Aktion wie updateBossPatterns, step() führt Ausrichtung und Zustände windup/charge/channel/leap genau wie update()
+  // aus und gibt true zurück, solange die Aktion läuft (danach übernimmt der bossKit Erholung, Pause und die nächste Wahl).
+  // Betäubt: im Ausholen angehalten, Ansturm/Salve brechen ab (wie update).
+  function act(e, a, sys) {
+    startAction(e, a, -1, sys);
+  }
+
+  function step(e, dt, sys) {
+    if (e.stunTime > 0) {
+      if (e.state === 'charge' || e.state === 'channel') { enterRecover(e, e.action); return false; }
+      if (e.state === 'leap') { land(e, sys, e.action); return false; }
+      return e.state === 'windup';
+    }
+    const p = target(e, sys);
+    if (e.state !== 'charge' && !(e.state === 'windup' && e.action.type === 'charge')) e.facing = Math.atan2(p.y - e.y, p.x - e.x);
+    switch (e.state) {
+      case 'windup':
+        e.stateTime -= dt;
+        if (e.action.lock && e.stateTime > e.action.lock) { e.aimX = p.x; e.aimY = p.y; }
+        if (e.stateTime <= 0) executeAction(e, sys);
+        break;
+      case 'charge': updateCharge(e, dt, sys); break;
+      case 'channel': updateChannel(e, dt, sys); break;
+      case 'leap': updateLeap(e, dt, sys); break;
+    }
+    return e.state === 'windup' || e.state === 'charge' || e.state === 'channel' || e.state === 'leap';
+  }
+
+  G.enemyAI = Object.freeze({ update, canUse, phases, act, step, RECOVER, MAX_INVULN });
 })();

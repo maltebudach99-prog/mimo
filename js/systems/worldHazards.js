@@ -22,6 +22,7 @@
 //   mapPattern(daten, x, y, damageMult, owner) kartenweites Muster um (x, y), Daten in js/data/mapPatterns.js; immer nur
 //                                              eines gleichzeitig (patternBusy()). Ruhepunkte/Lücken sind ab der Vorwarnung
 //                                              sichtbar, Treffer über enemySystem.hitArea() an Spieler und Verbündeten
+//   bolt(x, y, radius)                         Blitz ohne Schaden (nur Bild, Funken, Donner) – Skript-Effekte (0.7 WB1)
 //
 // daten: { fromWave, fullWave, heavy, gust, strikes }
 //   interval [a, b]   Pause in Sekunden bei fromWave (a) bis fullWave (b), ±20 % Zufall
@@ -741,6 +742,13 @@
       if (s.silent) return;
       if (this.audio) this.audio.play('thunder');
       if (this.camera) this.camera.shake(0.12);
+    }
+
+    // Blitz ohne Schaden von oben auf (x, y) mit Funken und Donner (Skript-Effekte, z. B. Aeryx' Säulenbruch 0.7 WB1)
+    bolt(x, y, radius) {
+      this._bolt(x, y, radius, x, y - Math.min(BOLT_HEIGHT, radius * 4.8));
+      if (this.particles) this.particles.burst('stormSpark', x, y, 14);
+      if (this.audio) this.audio.play('thunder');
     }
 
     // Blitz von (fromX, fromY) nach (x, y); gleicher Punkt = nur Aufleuchten

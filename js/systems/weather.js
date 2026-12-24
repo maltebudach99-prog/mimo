@@ -1,6 +1,8 @@
 // Wetter- und Partikeleffekte der Arenen (Blätter, Glühwürmchen, Glut, Asche, Schnee, Nebel,
 // Schimmer, Funkeln, Kosmos). Partikel liegen in Bildschirmkoordinaten, verschieben sich mit der
 // Kamera (Parallaxe) und werden am Rand umgebrochen. Gepoolt, keine Allokation pro Frame.
+// Arten mit under: true (Wolkenschatten des Sturmgipfels, 0.7 WB1) zeichnet renderUnder() unter Figuren und Warnungen
+// (Steckbrief: Wolken nie über Gegnern oder Warnungen), alle anderen render() über der Szene.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -17,7 +19,7 @@
     fog: { vx: [8, 22], vy: [-3, 3], size: [120, 220], parallax: 0.4, colors: ['rgba(60, 20, 90, 0.12)', 'rgba(20, 10, 40, 0.14)'] },
     mote: { vx: [-8, 8], vy: [-20, -6], size: [1.5, 3], parallax: 0.7, colors: ['#b98bff', '#7a4dff'] },
     sparkle: { vx: [-4, 4], vy: [-6, 2], size: [2, 4.5], parallax: 0.75, colors: ['#ffffff', '#9fe0ff', '#c79bff'] },
-    stormCloud: { vx: [30, 60], vy: [-4, 4], size: [130, 230], parallax: 0.4, colors: ['rgba(60, 72, 110, 0.1)', 'rgba(20, 26, 46, 0.13)'] },
+    stormCloud: { vx: [30, 60], vy: [-4, 4], size: [130, 230], parallax: 0.4, under: true, colors: ['rgba(60, 72, 110, 0.1)', 'rgba(20, 26, 46, 0.13)'] },
     wind: { vx: [380, 620], vy: [-14, 14], size: [26, 60], parallax: 0.8, colors: ['#dfe9f7', '#b9cde6'] },
     // Sternenstaub der MIMO-Dimension (0.7 WO2): klein, matt, langsam, ohne Funkeln – nicht wie Geschosse oder Beute-Funken
     cosmic: { vx: [-6, 6], vy: [-6, 6], size: [1, 1.5], parallax: 0.6, colors: ['#6a78a8', '#4f7f95', '#7a6c9a'] },
@@ -142,10 +144,24 @@
     }
 
     // In Bildschirmkoordinaten nach der Welt zeichnen
+    // Wolkenschatten (under) auf dem Boden: im Welt-Koordinatensystem gezeichnet (camX/camY = Kamera), gleiche Bildschirmlage wie bisher
+    renderUnder(ctx, camX, camY) {
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        if (!KINDS[p.kind] || !KINDS[p.kind].under) continue;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x + camX, p.y + camY, p.size, 0, TAU);
+        ctx.fill();
+      }
+    }
+
     render(ctx) {
       const list = this.pool.active;
       for (let i = 0; i < list.length; i++) {
         const p = list[i];
+        if (KINDS[p.kind] && KINDS[p.kind].under) continue; // renderUnder
         switch (p.kind) {
           case 'leaf':
             ctx.save();

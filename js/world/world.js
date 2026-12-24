@@ -160,9 +160,9 @@
       ctx.lineTo(x + s * 0.1, y + s * 0.5);
       ctx.closePath();
       ctx.fill();
-      // Blitzrune: violetter Schein, gelbweißer Kern
+      // Blitzrune: goldener Schein, gelbweißer Kern (0.7 WB1 Feinschliff: Runen Gold wie im Steckbrief, nicht Violett = Nekromant/Episch)
       for (let k = 0; k < 2; k++) {
-        ctx.strokeStyle = k === 0 ? `rgba(176, 140, 255, ${0.5 * glow})` : `rgba(255, 244, 190, ${glow})`;
+        ctx.strokeStyle = k === 0 ? `rgba(226, 184, 90, ${0.42 * glow})` : `rgba(255, 244, 190, ${glow})`;
         ctx.lineWidth = k === 0 ? 5 : 1.8;
         ctx.beginPath();
         ctx.moveTo(x + s * 0.06, y - s * 0.75);

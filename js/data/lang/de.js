@@ -231,6 +231,10 @@
     'boss.voltharr.call2': 'Voltharr ruft den zweiten Hammer!',
     'boss.voltharr.call3': 'Die Ketten sind gelöst!',
     'boss.voltharr.wheel': 'Das Gewitterrad dreht sich!',
+    // 0.7 WB1: Welt-Boss Aeryx (Phasenauftritt bei 60 %, 25 % und 10 %)
+    'boss.aeryx.call2': 'Blitze über dem Gipfel!',
+    'boss.aeryx.call3': 'Das Auge des Sturms öffnet sich!',
+    'boss.aeryx.call4': 'Windstille … und dann der Sturz!',
     // Turm 0.6 T4 B1: Merduun (Ebene 20) und Isvaldra (Ebene 60)
     'enemy.merduun': 'Merduun, die Gezeitengorgone',
     'boss.merduun.call2': 'Merduun ruft die Gezeiten!',

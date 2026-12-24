@@ -55,6 +55,7 @@
   <script src="../js/data/groundZones.js"></script>
   <script src="../js/data/bosses.js"></script>
   <script src="../js/systems/groundZones.js"></script>
+  <script src="../js/world/worldLooks.js"></script>
   <script src="../js/systems/bossArena.js"></script>
   <script src="../js/systems/bossKit.js"></script>
   <script src="../js/systems/bossPyrkarun.js"></script>
@@ -223,9 +224,11 @@
         const def = G.bossData && G.bossData.defs[b.boss];
         assert(def && def.phases && def.phases.length >= 2, `${b.id}: kein Eintrag/keine Phasen in G.bossData`);
         const kinds = new Set();
-        for (const ph of def.phases) for (const [mid] of ph.moves) kinds.add(G.bossData.maneuvers[mid].kind);
+        const kindOf = (id) => { const m = G.bossData.maneuvers[id]; if (m) kinds.add(m.kind === 'classic' ? m.act.type : m.kind); else for (const st of G.bossData.chains[id].steps) kindOf(st.m); };
+        for (const ph of def.phases) for (const id of ph.moves.map((m) => m[0]).concat(ph.cycle || [], ph.opener || [])) kindOf(id); // 0.7 WB1: feste Reihenfolge
         assert(kinds.size >= 3, `${b.id}: nur ${kinds.size} Manöverarten`);
-        assert(b.bossReward && b.bossReward.trophy === false, `${b.id}: eigener Turm-Boss darf keine Trophäe geben`);
+        if (def.world) assert(b.bossReward && b.bossReward.trophy, `${b.id}: Welt-Boss ohne Trophäe`); // Welt-Bosse der Hauptwelt (0.7) behalten ihre Trophäe
+        else assert(b.bossReward && b.bossReward.trophy === false, `${b.id}: eigener Turm-Boss darf keine Trophäe geben`);
       }
       for (const b of bosses.filter((x) => x.behavior !== 'scripted')) {
         const types = new Set(b.patterns.map((p) => p.type));
@@ -913,29 +916,60 @@
       for (const d of ENEMIES) for (const a of allActions(d)) if (a.type === 'mapPattern') assert(G.mapPatterns[a.pattern], `${d.id}: Muster ${a.pattern} fehlt`);
     });
 
-    test('Sturmfürst Aeryx: 3000 Leben, Einblendung, Phasen bei 60/25 %, je Phase kartenweite Muster, räumt beim Tod auf', () => {
-      const d = G.enemies.aeryx;
-      assert(d.category === 'boss' && d.hp === 3000 && d.damage === 29 && d.bossReward.trophy, 'Werte');
-      assert(d.phases.map((p) => p.threshold).join() === '0.6,0.25' && G.enemyAI.phases(d).every((p) => p.invulnerable <= 1), 'Schwellen');
-      for (const list of [d.patterns, ...d.phases.map((p) => p.patterns)]) assert(list.length <= G.Enemy.MAX_ACTIONS && list.some((a) => a.type === 'mapPattern'), 'Phase ohne Muster');
-      assert(d.phases[1].patterns.some((a) => a.pattern === 'stormHeart') && !d.patterns.concat(d.phases[0].patterns).some((a) => a.pattern === 'stormHeart'), 'Gewitterherz nur in Phase 3');
-      assert(!allActions(d).some((a) => a.type === 'tornado' || a.type === 'vortex'), 'Sog zusammen mit Mustern');
+    test('Sturmfürst Aeryx (0.7 WB1): 3000 Leben, Einblendung, Phasen 60/25/10 %, alte Muster in alter Reihenfolge (Warnung ≥ 1 s), Arena, räumt beim Tod auf', () => {
+      const d = G.enemies.aeryx, B = G.bossData.defs.aeryx, M = G.bossData.maneuvers, C = G.bossData.chains;
+      assert(d.category === 'boss' && d.hp === 3000 && d.damage === 29 && d.bossReward.trophy && d.behavior === 'scripted' && d.boss === 'aeryx' && B.world, 'Werte');
+      assert(d.phases.map((p) => p.threshold).join() === '0.6,0.25,0.1' && B.phases.map((p) => p.at).join() === '1,0.6,0.25,0.1', 'Schwellen');
+      // Bestand: die zehn klassischen Muster je Phase in der Reihenfolge bis 0.6 (Ketten zählen mit ihrem ersten Schritt, K3 hängt die Salve an)
+      const key = (a) => (a.type === 'mapPattern' ? a.pattern : a.type + (a.lines || ''));
+      const seq = (ph) => ph.cycle.map((x) => key(M[C[x] ? C[x].steps[0].m : x].act)).join();
+      assert(seq(B.phases[0]) === 'charge,nova,greatGale,strikeLine,barrage', 'Phase 1: ' + seq(B.phases[0]));
+      assert(seq(B.phases[1]) === 'thunderNet,nova,stormRings,strikeLine2,skyRift,barrage', 'Phase 2: ' + seq(B.phases[1]));
+      assert(seq(B.phases[2]) === 'stormHeart,nova,skyRift,charge,thunderNet,strikeLine2', 'Phase 3: ' + seq(B.phases[2]));
+      assert(key(M[B.phases[3].opener].act) === 'stormHeart' && seq(B.phases[3]) === 'nova,skyRift,charge,thunderNet,strikeLine2', 'Phase 4: ' + seq(B.phases[3]));
+      const A = d.classic;
+      assert(A.dive.speed === 700 && A.dive.duration === 0.7 && A.dive.damageMult === 1.3 && A.feathers.count === 20 && A.feathers.damageMult === 0.6 &&
+        A.volley.shots === 6 && A.volley.interval === 0.22 && A.line.strike.radius === 36 && A.line.strike.count === 9 && A.cross.lines === 2, 'Werte der alten Muster geändert');
+      for (const k of Object.keys(A)) assert(A[k].windup >= 1 && (!A[k].strike || A[k].strike.windup >= 1), k + ': Vorwarnung < 1 s');
+      assert(M['aer.wolkensturz'].damage <= A.dive.damageMult && M['aer.wolkensturz'].r === 110 && M['aer.wolkensturz'].follow + M['aer.wolkensturz'].freeze === 1.6, 'Wolkensturz');
+      assert(M['aer.windstille'].window.dur === 4 && M['aer.windstille'].window.mult === 1.3 && B.phases[3].pause === 0.7 && B.phases[3].speed === 1.2 && B.phases[2].pause === 0.85 && B.phases[2].speed === 1.1, 'Windstille');
+      assert(B.arena.pieces.length === 6 && B.arena.pieces.every((p) => p.r === 34 && Math.abs(Math.hypot(p.dx, p.dy) - 320) < 1) && B.breakMax === 3, 'Säulen');
       const env = withHazards(makeWorld('warrior', true));
       const e = env.sys.spawnEnemy('aeryx', env.player.x + 280, env.player.y, S1);
-      assert(env.events.spawn.includes('aeryx') && env.sys.featured === e, 'keine Einblendung / kein Balken');
-      const seen = [new Set(), new Set(), new Set()];
-      const step = () => { if (env.hz.patternBusy()) seen[e.phase].add(env.hz.patterns.active[0].data.id); };
+      assert(env.events.spawn.includes('aeryx') && env.sys.featured === e && G.bossKit.boss === e, 'keine Einblendung / kein Balken / kein Kit');
+      assert(G.bossArena.active && G.obstacles.room && G.obstacles.indexOf('saeule-1') >= 0, 'keine Arena');
+      const seen = [new Set(), new Set(), new Set(), new Set()];
+      let win = 0;
+      // Vorwarnung der klassischen Muster bleibt sichtbar (Warnlinie des Sturzflugs, Vorschau der Blitzlinie): Zeichenaufrufe zählen
+      const cv = document.createElement('canvas'), tc = cv.getContext('2d');
+      let strokes = 0;
+      const f0 = tc.fill.bind(tc), s0 = tc.stroke.bind(tc);
+      tc.fill = (...x) => { strokes++; return f0(...x); };
+      tc.stroke = (...x) => { strokes++; return s0(...x); };
+      const tele = { charge: -1, strikeLine: -1 };
+      const step = () => {
+        if (env.hz.patternBusy()) seen[e.bk.phase].add(env.hz.patterns.active[0].data.id);
+        if (e.bk.winT > 0) win = Math.max(win, e.bk.winMult);
+        if (e.state === 'windup' && e.action && tele[e.action.type] !== undefined && tele[e.action.type] <= 0) {
+          strokes = 0; G.enemyVisuals.drawTelegraph(tc, e, e.x, e.y, false); tele[e.action.type] = strokes;
+        }
+      };
       runH(env, 30, step);
-      e.takeDamage(e.hp - e.maxHp * 0.55);
+      e.hp = e.maxHp * 0.55; // Leben direkt setzen: in der Luft (Wolkensturz) nimmt Aeryx nur halben Schaden
       runH(env, 40, step);
-      e.takeDamage(e.hp - e.maxHp * 0.2);
+      e.hp = e.maxHp * 0.2;
       runH(env, 40, step);
-      assert(e.alive && e.phase === 2 && env.events.phase.join() === '1,2', `Phasen ${env.events.phase.join()}`);
-      assert(seen[0].has('greatGale') && seen[1].size >= 2 && seen[2].has('stormHeart'), seen.map((s) => [...s].join('/')).join(' | '));
+      e.hp = e.maxHp * 0.08;
+      runH(env, 25, step);
+      assert(e.alive && e.bk.phase === 3 && e.phase === 3, 'Phase ' + e.bk.phase);
+      assert(seen[0].has('greatGale') && seen[1].size >= 2 && seen[2].has('stormHeart') && seen[3].has('stormHeart'), seen.map((x) => [...x].join('/')).join(' | '));
+      assert(win === 1.3, 'kein Schadensfenster nach der Windstille');
+      assert(tele.charge > 0 && tele.strikeLine > 0, 'Vorwarnung fehlt: Sturzflug ' + tele.charge + ', Blitzlinie ' + tele.strikeLine);
       e.takeDamage(1e9);
       runH(env, 0.1);
       assert(env.hz.patterns.active.length === 0 && env.events.bossDefeated.includes('aeryx'), 'Muster bleibt nach dem Tod');
-      return seen.map((s, i) => `Phase ${i + 1}: ${[...s].join('/')}`).join(' | ');
+      assert(!G.bossArena.active && !G.obstacles.room && !G.bossKit.live, 'Arena bleibt nach dem Tod');
+      return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
     });
 
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {

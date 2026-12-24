@@ -9,7 +9,8 @@
 //           Körperradius der Erreichbarkeit beim Auswurf (Flood-Fill), warnGrow = Warnform mindestens so viel größer als die Wirkform
 //   air     B4 Flug/Sprung: taken = Faktor auf erlittenen Schaden in der Luft (nie unverwundbar)
 //   ally    Verbündete im Bosskampf: hitMult = Faktor auf Schaden an Verbündeten, avoid = so weit (px) meiden sie Warnflächen
-//   fair    Fluchtweg-Prüfung (tests): speed = langsamste Klasse mit Slow-Deckel (px/s), react = Reaktionszeit (s)
+//   fair    Fluchtweg-Prüfung (tests): speed = langsamste Klasse mit Slow-Deckel (px/s), react = Reaktionszeit (s); fairWorld = dasselbe
+//           für die Welt-Bosse der Hauptwelt (0.7, defs[…].world)
 //   caps    Obergrenzen gleichzeitig (Leistung, Lesbarkeit): warns (eigene Warnungen des Bosses), zones = Bodenzonen gesamt
 //
 // maneuvers  Manöver als Daten (id = Schlüssel). Gemeinsam: kind, windup (Vorwarnung s, ≥ 1), damage (× Bossschaden), recover (s
@@ -79,6 +80,13 @@
 //   blizzard Muster (Skript): windup s Warnung, dur s Blizzard – außerhalb nutzbarer Wärmekreise steigt die Kälte × factor; bei vollem
 //            Pegel leichter Treffer tick (× Bossschaden) je tickEvery s; nie Sofort-Tod, keine Sichtänderung
 //   gauge    (Manöverfeld) Sofortzuschlag auf den Debuff-Pegel bei Treffer (Frostnova +0,2)
+//   Aeryx (0.7 WB1, Welt-Boss, Präfix 'aer.'):
+//   classic  klassisches Boss-Muster der Gegner-KI: act = Aktion aus js/data/enemies.js (aeryx.classic); hold: true = danach ohne Angriff
+//            weiterlaufen, bis das kartenweite Muster endet (dann recover/window)
+//   topple   Säulenbruch: Blitz fällt das Arena-Stück (Kennung tag…) nächst dem Spieler (Abstand near [min, max] px), Warnkreis r um das
+//            Stück, nach windup Treffer (damage) und Gelände-Befehl remove; höchstens defs[…].breakMax je Kampf
+//   every/first/cd  (Manöver und Ketten) Abklingzeit als Zusatzzug in einer Phase mit cycle: every s zwischen zwei Einsätzen, first s ab
+//            Kampfbeginn bis zum ersten, cd = gemeinsamer Abklingschlüssel (z. B. Kette mit Wolkensturz = Wolkensturz)
 // chains     B2 Kombo-Ketten: steps [{ m, gapAfter }] (gapAfter ≥ rules.combo.minGap), phase = ab welcher Phase
 // defs       je Boss: enemy (Gegner-Id), script, spawn [x, y] relativ zur Arena-Mitte, phases [{ at (Lebensanteil), call (Ruftext als Getter mit G.t, damit der i18n-Test die Schlüssel prüfen kann),
 //            moves [[id, Gewicht]], chains [[id, Gewicht]], pause (s zwischen Manövern), taken (Faktor auf erlittenen Schaden),
@@ -86,6 +94,9 @@
 //            intro (optional, Mini-Bosse T4 A3): eigener, kürzerer Phasenauftritt statt rules.intro; crumbleMax (Skorvash): so viele Säulen
 //            zerfallen höchstens je Kampf; links/linkGap (Vrenn, Merduun): Glieder hinter dem Kopf (nur Zeichnung, Treffer am Kopf)
 //            gauge (T4 B1, N9 Debuff-Pegel): { max (Tempo-Abzug bei vollem Pegel), rise/fall (s⁻¹), from (Phase), look, label (Getter) }
+//            Welt-Bosse (0.7): world: true (Hauptwelt, Trophäe, Fluchtweg rules.fairWorld), arena (WB0, js/systems/bossArena.js),
+//            phases[].cycle (feste Reihenfolge, moves/chains werden Zusatzzüge mit Abklingzeit), opener (erster Zug der Phase, einmal),
+//            speed (Lauftempo-Faktor), early (Fähigkeit der nächsten Phase ab der 2. Begegnung), breakMax (Säulenbrüche je Kampf)
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -97,6 +108,7 @@
     air: { taken: 0.2 },
     ally: { hitMult: 0.5, avoid: 40 },
     fair: { speed: 95, react: 0.25 },
+    fairWorld: { speed: 190, react: 0.25 }, // Welt-Bosse der Hauptwelt (0.7, Plan: Fluchtweg s ≤ 190·(windup − 0,25) px)
     caps: { warns: 36, zones: 24 },
   };
 
@@ -525,9 +537,62 @@
     'vor.kernstoss': { phase: 4, steps: [{ m: 'vor.mitte', gapAfter: 0.4 }, { m: 'vor.stoss', gapAfter: 0 }] },
   });
 
+  // ---- Aeryx, Sturmfürst (0.7 WB1, Welt-Boss des Sturmgipfels W6), Präfix 'aer.' ----
+  // classic = eines der zehn klassischen Muster (js/data/enemies.js aeryx.classic, ausgeführt von der Gegner-KI wie bis 0.6; Vorwarnung
+  // ≥ 1,0 s); hold/recover/window an der Windstille = Gewitterherz, danach 4 s Ruhe mit Schadensfenster × 1,3 (Beschluss 4 der Welt-Bosse).
+  // Wolkensturz-Schaden ≤ Sturzflug (1,2 ≤ 1,3, Plan WB1). every/first = Abklingzeit als Zusatzzug (s), cd = gemeinsamer Abklingschlüssel.
+  const AC = G.enemies.aeryx.classic;
+  Object.assign(maneuvers, {
+    'aer.sturzflug': { kind: 'classic', act: AC.dive },
+    'aer.federhagel': { kind: 'classic', act: AC.feathers },
+    'aer.federsalve': { kind: 'classic', act: AC.volley },
+    'aer.blitzlinie': { kind: 'classic', act: AC.line },
+    'aer.blitzkreuz': { kind: 'classic', act: AC.cross },
+    'aer.sturmruf': { kind: 'classic', act: AC.gale },
+    'aer.donnernetz': { kind: 'classic', act: AC.net },
+    'aer.sturmringe': { kind: 'classic', act: AC.rings },
+    'aer.himmelsriss': { kind: 'classic', act: AC.rift },
+    'aer.gewitterherz': { kind: 'classic', act: AC.heart, every: 30 }, // every nur als Zusatzzug (2. Begegnung, Phase 2)
+    'aer.windstille': { kind: 'classic', act: AC.heart, hold: true, recover: 4.0, window: { dur: 4.0, mult: 1.3 } },
+    'aer.wolkensturz': { kind: 'leap', follow: 0.5, freeze: 1.1, r: 110, damage: 1.2, push: 60, recover: 0.6, every: 14, first: 8 },
+    'aer.saeulenbruch': { kind: 'topple', windup: 1.5, r: 90, damage: 1.0, tag: 'saeule-', near: [60, 400], recover: 0.5, every: 18, first: 6 },
+  });
+  Object.assign(chains, {
+    'aer.k1': { phase: 2, every: 14, cd: 'aer.wolkensturz', steps: [{ m: 'aer.wolkensturz', gapAfter: 0.8 }, { m: 'aer.sturmringe', gapAfter: 0 }] }, // Aeryx K1
+    'aer.k2': { phase: 3, every: 18, cd: 'aer.saeulenbruch', steps: [{ m: 'aer.saeulenbruch', gapAfter: 0.8 }, { m: 'aer.federhagel', gapAfter: 0 }] }, // K2
+    'aer.k3': { phase: 3, steps: [{ m: 'aer.sturzflug', gapAfter: 0.6 }, { m: 'aer.federsalve', gapAfter: 0 }] },                                      // K3
+  });
+  // Runensäulen-Arena: 6 Säulen (r 34) im Ring 320 px um den Kampfort (60° + 15° versetzt), Deckung gegen Federhagel/-salve und Sturzflug
+  const AERYX_PILLARS = [];
+  for (let k = 0; k < 6; k++) {
+    const a = ((15 + 60 * k) * Math.PI) / 180;
+    AERYX_PILLARS.push({ id: 'saeule-' + (k + 1), dx: Math.round(Math.cos(a) * 320), dy: Math.round(Math.sin(a) * 320), r: 34, look: 'runePillar' });
+  }
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Aeryx (0.7 WB1, Welt-Boss): world = Hauptwelt (Fluchtweg rules.fairWorld, Trophäe bleibt), cycle = feste Reihenfolge der klassischen
+    // Muster je Phase (wie bis 0.6), moves/chains = Zusatzzüge mit Abklingzeit, early = Fähigkeit der nächsten Phase ab der 2. Begegnung,
+    // breakMax = höchstens so viele Säulenbrüche je Kampf. Phase 4 „Windstille“: Eröffnung Gewitterherz (einmal), danach Pausen × 0,7, Tempo × 1,2.
+    aeryx: {
+      enemy: 'aeryx', world: true, range: [160, 360], airTaken: 0.5, breakMax: 3,
+      arena: { pieces: AERYX_PILLARS, colors: { stone: '#4b566e', stoneTop: '#5f6b86', edge: '#141927', shadow: '#05070d', rune: '#f3dc8e', runeGlow: '#e2b85a' } },
+      phases: [
+        { at: 1, call: null, pause: 1.0, taken: 1, early: 'aer.saeulenbruch',
+          cycle: ['aer.sturzflug', 'aer.federhagel', 'aer.sturmruf', 'aer.blitzlinie', 'aer.federsalve'],
+          moves: [['aer.wolkensturz', 1]], chains: [] },
+        { at: 0.6, get call() { return G.t('boss.aeryx.call2'); }, pause: 1.0, taken: 1, early: 'aer.gewitterherz',
+          cycle: ['aer.donnernetz', 'aer.federhagel', 'aer.sturmringe', 'aer.blitzkreuz', 'aer.himmelsriss', 'aer.federsalve'],
+          moves: [['aer.saeulenbruch', 1]], chains: [['aer.k1', 1]] },
+        { at: 0.25, get call() { return G.t('boss.aeryx.call3'); }, pause: 0.85, speed: 1.1, taken: 1,
+          cycle: ['aer.gewitterherz', 'aer.federhagel', 'aer.himmelsriss', 'aer.k3', 'aer.donnernetz', 'aer.blitzkreuz'],
+          moves: [], chains: [['aer.k1', 1], ['aer.k2', 1]] },
+        { at: 0.1, get call() { return G.t('boss.aeryx.call4'); }, pause: 0.7, speed: 1.2, taken: 1, opener: 'aer.windstille',
+          cycle: ['aer.federhagel', 'aer.himmelsriss', 'aer.k3', 'aer.donnernetz', 'aer.blitzkreuz'],
+          moves: [], chains: [['aer.k1', 1], ['aer.k2', 1]] },
+      ],
+    },
     // Vorgrath (T4 E1): sides = geliehene Manöver je Seite, side = Wechsel (s), clone = Klone (P2), bubble.factor = Tempo der Geschosse im Zeitriss, rift.warn = Ankündigung des Bruchs
     vorgrath: {
       enemy: 'vorgrath', script: 'vorgrath', spawn: [0, 0], range: [230, 380],
