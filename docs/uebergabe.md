@@ -1,4 +1,10 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 Krieger, F4 Waldläufer, F5 Nekromant und F6 Bestienzähmer im Spiel, warten auf Abnahme, als Nächstes F7 Geistfüchsin; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F7 (Krieger, Waldläufer, Nekromant, Bestienzähmer, Geistfüchsin) im Spiel, warten auf Abnahme, als Nächstes F8 Begleiter; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 F7 Geistfüchsin – angeglichen (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
+- Draufsicht weiter in `classVisuals.js` (Schweife unverändert): spitzer Karminkragen, runder Haarkopf mit langem Haar. MIMO türkis-weiß statt Rosa/Regenbogen
+  (`G.artStyle.foxspirit`: glow, mimo, Farben der Titelfigur; `G.artStyle.fox` bleibt für die Draufsicht).
+- **Titelfigur von vorn** `js/entities/foxLook.js` (neu), Schweiffächer über `classVisuals.foxTailFan` (gleiche Zeichnung wie im Spiel). Damit stehen alle sechs Klassen von vorn.
+- **Eisring** verlangsamter Gegner (`enemyVisuals.drawSlowRing`) durchgehend mit sechs Zacken; gestrichelt ist nur noch `drawKit.allyRing`. Bilder `Ausgaben/0.7-figuren/geistfuechsin/`.
 
 ## 0.7 F6 Bestienzähmer – komplett im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/beastmasterLook.js` (neu, `drawTop`/`drawFront`), Farben/Maße `G.artStyle.beastmaster`. Peitsche und Speer reichen nur im Hieb bis zur echten Reichweite.

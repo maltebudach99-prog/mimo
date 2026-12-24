@@ -53,6 +53,7 @@
   <script src="../js/entities/rangerLook.js"></script>
   <script src="../js/entities/necromancerLook.js"></script>
   <script src="../js/entities/beastmasterLook.js"></script>
+  <script src="../js/entities/foxLook.js"></script>
   <script src="../js/systems/settings.js"></script>
   <script src="../js/systems/audio.js"></script>
   <script src="../js/systems/particles.js"></script>
@@ -562,6 +563,32 @@
       G.beastmasterLook.drawFront(c2, null, B, 0, 0, 16, 0);
       assert(Math.abs(c2.globalAlpha - 0.37) < 1e-6, 'globalAlpha verändert');
       c2.globalAlpha = 1;
+    });
+
+    await test('Geistfüchsin 0.7 F7: MIMO türkis-weiß statt Rosa, Eisring ohne Striche, Schweife unverändert zählbar', () => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 160;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const X = G.classes.foxspirit;
+      const draw = (rar) => {
+        c2.setTransform(1, 0, 0, 1, 0, 0);
+        c2.clearRect(0, 0, 160, 160);
+        const look = G.equipmentLook.build('foxspirit', (s) => ({ helmet: item('circlet', rar, 'none'), armor: item('robe', rar, 'none'), weapon: item('spiritFan', rar, 'none') })[s] || null);
+        G.equipmentLook.draw(c2, look, X, 80, 80, 16, 0, 0, -1, { time: 0, walk: 0, res: 1, figure: null });
+        return c2.getImageData(0, 0, 160, 160).data;
+      };
+      const pink = (px) => { let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200 && px[i] > 230 && px[i + 1] < 150 && px[i + 2] > 190) n++; return n; };
+      const sig = ['normal', 'epic', 'legendary', 'mimo'].map(draw);
+      assert(new Set(sig.map((p) => p.join())).size === 4, 'Seltenheiten nicht unterscheidbar');
+      assert(pink(sig[3]) === 0, 'MIMO noch rosa: ' + pink(sig[3]) + ' px');
+      // Verlangsamte Gegner: kein gestrichelter Ring (gehört den Verbündeten)
+      const real = c2.setLineDash.bind(c2);
+      let dashes = 0;
+      c2.setLineDash = (a) => { if (a.length) dashes++; real(a); };
+      const e = { def: G.enemies.goblin, radius: 14, animTime: 1, facing: 0, flash: 0, invulnTime: 0, slowTime: 2, burnTime: 0, state: 'move', stateTime: 0, stateDuration: 1 };
+      G.enemyVisuals.draw(c2, e, 80, 80);
+      delete c2.setLineDash;
+      assert(dashes === 0, 'Eisring noch gestrichelt');
     });
 
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {

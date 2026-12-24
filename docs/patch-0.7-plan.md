@@ -121,7 +121,7 @@ vorgezogen werden, wenn der Nutzer will.
 | **F4 Waldläufer** | Figur, Titelfigur, Effekte | wie F1 + Vergleich Goblinschütze | mittel (Bogen in Spielgröße, Grüntöne) – Figur, Titelfigur, Effekte im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
 | **F5 Nekromant** | Figur, Titelfigur, Effekte, **Markierung Schattendiener** | wie F1 auf dunklem Boden | hoch (dunkel auf dunkel, Violett dreifach belegt) – Figur, Titelfigur, Effekte, Dienerring im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
 | **F6 Bestienzähmer** | Figur, Titelfigur, Effekte, Bestienform; **großer heller Fellkragen, Klauen statt Axt** (Beschluss 23.12.2026) | wie F1 + **Vergleich mit dem Minotaurus – erst danach entscheidet der Nutzer**, ob der Minotaurus geändert wird | hoch (Haut/Fell nahe Orange) – Figur, Titelfigur, Effekte, Bestienform im Spiel (24.12.2026 nachts, wartet auf Abnahme; Minotaurus-Vergleich liegt bereit) |
-| **F7 Geistfüchsin** | nur angleichen (Kopf, Kragen, Konturen; Schweife unverändert, AD 12.1), **Eisring ↔ Verbündeten-Ring** | wie F1 | niedrig |
+| **F7 Geistfüchsin** | nur angleichen (Kopf, Kragen, Konturen; Schweife unverändert, AD 12.1), **Eisring ↔ Verbündeten-Ring** | wie F1 | niedrig – angeglichen, Titelfigur von vorn, Eisring mit Zacken im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
 | **F8 Begleiter** | 5 Begleiter in Draufsicht, eine Zeichnung für Spiel und Menü | Gruppenbild 1:1 | niedrig bis mittel |
 
 Abnahme-Kriterien F1–F8: AD 3, 8, 11.2, 11.3, 12 (Radius 16 px, Waffe/Schweif ≤ 2,3 × Radius, Kontur 2–2,4 px, Zeichenreihenfolge), 13

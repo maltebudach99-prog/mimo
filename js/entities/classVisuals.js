@@ -290,6 +290,15 @@
     }
   }
 
+  // Schweiffächer für die Titelfigur (js/entities/foxLook.js), gleiche Zeichnung wie im Spiel; look null = ruhig mit 5 Schweifen.
+  // time bewegt die Schweife in der ruhigen Haltung (ein wiederverwendetes Objekt, keine Allokation je Bild)
+  const fanLook = { tails: 5, grow: 1, swing: 0, swingV: 0, moving: 0, time: 0, awaken: 0, spend: 0, charge: 0 };
+  function foxTailFan(ctx, look, time) {
+    fanLook.time = time;
+    fanLook.tails = look ? look.tails : 5;
+    foxTails(ctx, G.artStyle.fox, Math.max(1, Math.min(9, fanLook.tails | 0)), fanLook, false);
+  }
+
   // gear (optional, aus equipmentLook): { robe, robeEdge, circlet, gem } – sichtbare Rüstung färbt das Gewand, ein Helm wird
   // zum Stirnreif (die großen Ohren bleiben frei)
   function foxBody(ctx, f, look, cast, gear) {
@@ -310,13 +319,16 @@
     }
     // Kragen A: Schulterstücke karmesin mit Goldborte (freigegeben, fest verdrahtet)
     for (let side = -1; side <= 1; side += 2) {
-      ctx.beginPath();
-      ctx.ellipse(side * 11, -2, 7, 6, side * 0.3, 0, TAU);
+      ctx.beginPath(); // seit 0.7 F7 spitz nach außen (Hauptvorlage), Farben unverändert
+      ctx.moveTo(side * 6.5, -9);
+      ctx.quadraticCurveTo(side * 14, -9.5, side * 19, -1);
+      ctx.quadraticCurveTo(side * 14, 4.5, side * 8.5, 4);
+      ctx.closePath();
       ctx.fillStyle = col.collar;
       ctx.fill();
       K.outline(ctx, ln.body, col.outline);
       ctx.lineWidth = ln.gold;
-      ctx.strokeStyle = col.collarRim;
+      ctx.strokeStyle = gear && gear.collarRim ? gear.collarRim : col.collarRim;
       ctx.stroke();
     }
     // Fuchsfeuer in den Händen (beim Wirken größer)
@@ -347,30 +359,38 @@
       ctx.fill();
     }
     // Kopf: weißes Haar, Mittelscheitel, goldene Stirnmarke
+    for (let side = -1; side <= 1; side += 2) { // zwei getrennte lange Strähnen nach hinten außen (0.7 F7), Enden schwingen mit
+      const ex = side * 9.5 - sw * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(side * 2.6, -1);
+      ctx.quadraticCurveTo(side * 3.4, 6, ex - side * 2.6, 12);
+      ctx.quadraticCurveTo(ex, 14.5, ex + side * 1.4, 11);
+      ctx.quadraticCurveTo(side * 9, 3, side * 7.4, -4);
+      ctx.closePath();
+      ctx.fillStyle = col.head;
+      ctx.fill();
+      K.outline(ctx, ln.detail * 0.8, col.outline);
+    }
     ctx.beginPath();
     ctx.arc(0, -6, 9, 0, TAU);
     ctx.fillStyle = col.head;
     ctx.fill();
     K.outline(ctx, ln.body, col.outline);
-    ctx.beginPath();
+    ctx.beginPath(); // Schattenseite rechts
+    ctx.arc(0, -6, 7.6, -Math.PI * 0.32, Math.PI * 0.42);
+    ctx.quadraticCurveTo(5, -4, 0 + Math.cos(-Math.PI * 0.32) * 7.6, -6 + Math.sin(-Math.PI * 0.32) * 7.6);
+    ctx.fillStyle = col.hairShade;
+    ctx.fill();
+    ctx.beginPath(); // Scheitel und zwei geschwungene Strähnen
     ctx.moveTo(0, -14);
     ctx.lineTo(0, 2);
+    for (let side = -1; side <= 1; side += 2) {
+      ctx.moveTo(side * 2.2, -13);
+      ctx.quadraticCurveTo(side * 6.4, -7, side * 4.2, 0.5);
+    }
     ctx.lineWidth = ln.hair;
     ctx.strokeStyle = col.hairLine;
     ctx.stroke();
-    if (gear && gear.face) {
-      // Große Ansicht (Titelbildschirm, Blick zum Spieler): mandelförmige türkise Augen am vorderen Kopfrand
-      for (let side = -1; side <= 1; side += 2) {
-        ctx.beginPath();
-        ctx.ellipse(side * 3.6, -10.5, 2.4, 1.5, side * -0.25, 0, TAU);
-        ctx.fillStyle = col.outline;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(side * 3.6, -10.7, 1.6, 1.0, side * -0.25, 0, TAU);
-        ctx.fillStyle = col.eye;
-        ctx.fill();
-      }
-    }
     if (gear && gear.circlet) {
       // Stirnreif statt Helm
       ctx.beginPath();
@@ -549,5 +569,5 @@
     return a;
   }
 
-  G.classVisuals = Object.freeze({ draw, drawGround, hasGround, createLook, updateLook, normalizeAngle, parts: Object.freeze({ necroHood, necroBlade, beastHead, furCloak, whipSwing, whipLash }) });
+  G.classVisuals = Object.freeze({ draw, foxTailFan, drawGround, hasGround, createLook, updateLook, normalizeAngle, parts: Object.freeze({ necroHood, necroBlade, beastHead, furCloak, whipSwing, whipLash }) });
 })();

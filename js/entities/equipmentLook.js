@@ -1426,8 +1426,8 @@
   // ---------- Geistfüchsin: Geisterfächer, Glöckchenstab, Fuchsmaske (0.5) ----------
   // Lokale Koordinaten wie alle Waffen (+x Blickrichtung, +y rechte Hand). Ohne Waffe hält sie nur ihre Fuchsfeuer.
   // Farben: Papier/Lack hell, Gold, Glanz in Welt-/Seltenheitsfarbe; Karmesin nur als kleiner Akzent (Stilblatt 11.3).
-  function foxWeaponGlow(p, time) {
-    if (p.rank === 3) return rainbow(time, 0);
+  function foxWeaponGlow(p) {
+    if (p.rank === 3) return G.artStyle.foxspirit.mimo; // MIMO türkis-weiß (0.7 F7)
     if (p.rank === 2) return '#ffd23f';
     if (p.rank === 1) return '#b072ff';
     return p.world === 'none' || !p.glow ? '#5fe3f0' : p.glow;
@@ -1437,8 +1437,8 @@
     const casting = progress >= 0;
     const k = casting ? 1 - easeOut(progress) : 0;
     const tier = p.tier || 0;
-    const trim = trimColor(p, def.colors.trim);
-    const glow = foxWeaponGlow(p, time);
+    const trim = p.rank === 3 ? G.artStyle.foxspirit.mimoHi : trimColor(p, def.colors.trim);
+    const glow = foxWeaponGlow(p);
     const glowHex = typeof glow === 'string' && glow.charAt(0) === '#';
     const up = p.upgrade / 10;
     if (p.baseId === 'bellStaff') {
@@ -1448,7 +1448,7 @@
       const tipX = r + 11 + tier * 1.2 + thrust;
       ctx.lineCap = 'round';
       ctx.lineWidth = 3.5;
-      ctx.strokeStyle = p.rank === 3 ? cosmic(def).plate : '#3a2a3e';
+      ctx.strokeStyle = p.rank === 3 ? '#2b6a74' : '#3a2a3e';
       ctx.beginPath();
       ctx.moveTo(-5 + thrust, hy);
       ctx.lineTo(tipX - 3, hy);
@@ -1483,7 +1483,7 @@
       ctx.quadraticCurveTo(mx + s * 0.2, my + s * 1.0, mx + s * 1.25, my);
       ctx.closePath();
       contour(ctx, 2.6);
-      ctx.fillStyle = p.rank === 3 ? '#f2eaff' : '#f6f3ee';
+      ctx.fillStyle = p.rank === 3 ? '#e8fffb' : '#f6f3ee';
       ctx.fill();
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = '#b3142c';
@@ -1509,7 +1509,7 @@
     ctx.arc(hx, hy, R, a0, a0 + open);
     ctx.closePath();
     contour(ctx, 2.6);
-    ctx.fillStyle = p.rank === 3 ? '#f2eaff' : '#f6f3ee';
+    ctx.fillStyle = p.rank === 3 ? '#e8fffb' : '#f6f3ee';
     ctx.fill();
     ctx.lineWidth = 0.9;
     ctx.strokeStyle = 'rgba(11, 12, 16, 0.45)';
@@ -1539,11 +1539,12 @@
       g = {};
       if (a) {
         g.robe = a.rank === 3 ? cosmic(def).light : mixHex('#f5f2ee', materialFor(a, def), a.baseId === 'robe' ? 0.25 : 0.4);
-        g.robeEdge = trimColor(a, def.colors.trim);
+        g.robeEdge = a.rank === 3 ? G.artStyle.foxspirit.mimo : trimColor(a, def.colors.trim);
+        if (a.rank === 3) g.collarRim = G.artStyle.foxspirit.mimo; // Goldborte nur ohne MIMO-Rüstung
       }
       if (h) {
-        g.circlet = h.rank === 3 ? '#ff7ad9' : trimColor(h, def.colors.trim);
-        g.gem = h.rank >= 2 ? (h.rank === 3 ? '#ff7ad9' : '#ffd23f') : null;
+        g.circlet = h.rank === 3 ? G.artStyle.foxspirit.mimo : trimColor(h, def.colors.trim);
+        g.gem = h.rank >= 2 ? (h.rank === 3 ? G.artStyle.foxspirit.mimoHi : '#ffd23f') : null;
       }
     }
     look.foxGear = g;
@@ -1556,7 +1557,18 @@
     const time = opts.time;
     const P = look.pieces;
     drawAuras(ctx, look, x, y, r, time);
-    if (opts.detail) G.classVisuals.drawGround(ctx, def, x, y, r, opts.figure);
+    if (opts.detail && G.foxLook) { // Titelfigur von vorn (0.7 F7), MIMO-Flügel wie bei den anderen Klassen
+      if (P.armor && P.armor.rank === 3) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(aimAngle);
+        ctx.globalAlpha *= 0.6;
+        drawWings(ctx, look, r, time);
+        ctx.restore();
+      }
+      G.foxLook.drawFront(ctx, look, def, x, y, r, time, opts.figure || null);
+      return;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(aimAngle);
@@ -1565,7 +1577,7 @@
     const human = 1 - (opts.figure && opts.figure.awaken > 0 ? Math.min(1, opts.figure.awaken) : 0);
     if (P.armor && P.armor.rank === 3 && human > 0) {
       ctx.save();
-      ctx.globalAlpha = a0 * human * (opts.detail ? 0.6 : 1);
+      ctx.globalAlpha = a0 * human;
       drawWings(ctx, look, r, time);
       ctx.restore();
     }
@@ -1574,16 +1586,7 @@
     ctx.globalAlpha = a0;
     ctx.restore();
     const gear = foxGear(look, def);
-    if (opts.detail) {
-      const g = FOX_FACE;
-      g.robe = gear ? gear.robe : undefined;
-      g.robeEdge = gear ? gear.robeEdge : undefined;
-      g.circlet = gear ? gear.circlet : undefined;
-      g.gem = gear ? gear.gem : undefined;
-      G.classVisuals.draw(ctx, def, x, y, r, aimAngle, attackAngle, progress, opts.figure, g);
-    } else {
-      G.classVisuals.draw(ctx, def, x, y, r, aimAngle, attackAngle, progress, opts.figure, gear);
-    }
+    G.classVisuals.draw(ctx, def, x, y, r, aimAngle, attackAngle, progress, opts.figure, gear);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(aimAngle);
@@ -1593,7 +1596,6 @@
     drawShimmer(ctx, look, def, r, time);
     ctx.restore();
   }
-  const FOX_FACE = { face: true, robe: undefined, robeEdge: undefined, circlet: undefined, gem: undefined };
 
   // ---------- Live-Ebenen ----------
 

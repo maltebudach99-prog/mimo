@@ -2586,27 +2586,33 @@
     if (k < 0.5) kit.hitFlash(ctx, d.x, d.y, d.r * s, 1 - k * 2, flashRings-- <= 0);
   }
 
-  const SLOW_DASH = [4, 3], NO_DASH = [];
+  const ICE_STEP = Math.PI / 3;
   function drawSlowRing(ctx, x, y, r) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(150, 205, 255, 0.10)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(30, 70, 120, 0.45)';
-    ctx.lineWidth = 2.5;
+    ctx.beginPath(); // Ring mit sechs Eiszacken nach außen (0.7 F7) – gestrichelt sind nur Verbündete
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    for (let k = 0; k < 6; k++) {
+      const c = Math.cos(k * ICE_STEP + 0.3), s = Math.sin(k * ICE_STEP + 0.3);
+      ctx.moveTo(x + c * r - s * 2.4, y + s * r + c * 2.4);
+      ctx.lineTo(x + c * (r + 5), y + s * (r + 5));
+      ctx.lineTo(x + c * r + s * 2.4, y + s * r - c * 2.4);
+    }
+    ctx.strokeStyle = 'rgba(30, 70, 120, 0.5)'; // dunkle Unterlage: Zacken auch auf Eis sichtbar
+    ctx.lineWidth = 2.8;
     ctx.stroke();
-    ctx.setLineDash(SLOW_DASH);
     ctx.strokeStyle = 'rgba(205, 236, 255, 0.85)';
     ctx.lineWidth = 1.25;
     ctx.stroke();
-    ctx.setLineDash(NO_DASH);
   }
 
   // Zustandsanzeige: Flammen (Brennen), Blasen (Gift), Tropfen (Blutung), Eisring, Sterne (Betäubung)
   function drawStatuses(ctx, e, x, y, r) {
     const t = e.animTime;
     // 0.5 C Teil 4c: dünner und weißlicher (vorher Füllung 0.22, Rand 2 px), damit viele verlangsamte Gegner nicht überladen wirken.
-    // Dunkle Unterkontur (lesbar auf Eis/Schnee) + helle gestrichelte Linie (unterscheidbar von „eingefroren“, auch bei Farbschwäche)
+    // Dunkle Unterkontur (lesbar auf Eis/Schnee) + heller Ring mit Eiszacken (unterscheidbar von „eingefroren“ und vom Verbündeten-Ring)
     if (e.slowTime > 0) drawSlowRing(ctx, x, y, r + 3);
     // Eingefroren (Talente): Eisschicht über dem Gegner
     if (e.frozenTime > 0 && e.stunTime > 0) circle(ctx, x, y, r + 1, 'rgba(190, 235, 255, 0.55)', '#e6f7ff', 2);

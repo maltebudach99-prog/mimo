@@ -66,12 +66,23 @@
     // Markierung aller Verbündeten (11.2): gestrichelter Ring; fill = Anteil je Strich, turn = Drehung (rad/s)
     allyRing: { color: '#7ad7ff', edge: '#06121c', width: 2.4, fill: 0.6, turn: 0.5 },
 
+    // Geistfüchsin: Leuchten der MIMO-Teile (equipmentLook.mimoTint, Schlüssel = Klassen-ID); mimo = Kante der MIMO-Gegenstände (türkis-weiß)
+    // colors: Titelfigur von vorn (js/entities/foxLook.js); Karmin nur am Kragen, Gewand weiß (11.3)
+    foxspirit: {
+      glow: '#c9f6fb', mimo: '#5ff2e0', mimoHi: '#e8fffb',
+      colors: {
+        outline: '#0b0c10', hair: '#f4f6fb', hairShade: '#d3dae6', hairLine: '#b4bccd', earInner: '#ee8fa6', skin: '#eec3a4', eye: '#16121c',
+        robe: '#f5f2ee', robeMimo: '#e3f7f6', hem: '#9fc4d6', sash: '#3b4a66', shoe: '#3b4a66', lacquer: '#3a2a3e', collar: '#b3142c',
+        fire: '#5fe3f0', fireHi: '#dffbff', epic: '#9b6bff', epicHi: '#d9c8ff', gold: '#e2b84a', goldHi: '#ffe9a0', mimo: '#5ff2e0', mimoHi: '#e8fffb',
+      },
+    },
+
     // Geistfüchsin (Abschnitt 12.1, Figur freigegeben Runde 3 mit Kragen A, docs/klassen/neunschweif.md).
     // Formen in Skizzen-Einheiten (Blick nach oben = −y); unit = Skizzen-Einheiten je Figurradius → 16 px.
     fox: {
       unit: 18,
       colors: {
-        robe: '#f5f2ee', head: '#eef0f6', ear: '#f7f7fb', earInner: '#ee8fa6', hairLine: '#c9cfdc', gold: '#e2b84a',
+        robe: '#f5f2ee', head: '#eef0f6', ear: '#f7f7fb', earInner: '#ee8fa6', hairLine: '#b4bccd', hairShade: '#d9deea', gold: '#e2b84a',
         tail: '#f2f4f8', tailDim: '#d3dae6', tip: '#9fe9f5', tipFlame: '#5fe6ff', fire: '#5fe3f0', fireCore: '#dffbff',
         eye: '#4fe3ff', awakenFur: '#f4f6fb',
         collar: '#b3142c', collarRim: '#e2b84a', // Kragen A karmesin mit Goldrand (kleiner Akzent erlaubt, Stilblatt 11.3)
