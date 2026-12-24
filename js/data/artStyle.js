@@ -63,6 +63,9 @@
     },
     shadow: { color: 'rgba(0, 0, 0, 0.25)', offset: 0.6, w: 1.05, h: 0.45 }, // = Gegnerschatten
 
+    // Markierung aller Verbündeten (11.2): gestrichelter Ring; fill = Anteil je Strich, turn = Drehung (rad/s)
+    allyRing: { color: '#7ad7ff', edge: '#06121c', width: 2.4, fill: 0.6, turn: 0.5 },
+
     // Geistfüchsin (Abschnitt 12.1, Figur freigegeben Runde 3 mit Kragen A, docs/klassen/neunschweif.md).
     // Formen in Skizzen-Einheiten (Blick nach oben = −y); unit = Skizzen-Einheiten je Figurradius → 16 px.
     fox: {
@@ -156,6 +159,23 @@
       span: { bow: 1.15, longbow: 1.65, crossbow: 1.15 },   // halbe Bogenhöhe (× Radius)
       arrowTip: 2.2,                                      // Pfeilspitze (× Radius, Grenze 2,3)
       nockFrom: 0.5,                                      // ab diesem Anteil der Schussbewegung liegt der nächste Pfeil auf
+    },
+    // Nekromant (0.7 F5): Knochenkrone, spitzer Kragen, Rauchmantel, Sichel rechts, Seelenflamme links. Zeichnung
+    // js/entities/necromancerLook.js. rim = violetter Außenrand um die ganze Figur (sonst dunkel auf dunklem Boden).
+    necromancer: {
+      colors: {
+        outline: '#07040d', rim: '#a88bff', rimHi: '#f0e8ff', hood: '#33234f', robe: '#231738', robeLo: '#170f28', robeHi: '#4b3577', fold: '#5b3fa0',
+        hair: '#2a1d42', hairHi: '#6a4fae', bone: '#ece2cb', boneLo: '#bfae8e', skin: '#d9cede', eye: '#16121c',
+        flame: '#a06bff', flameHi: '#efe2ff', steel: '#8d8aa6', steelHi: '#e2deee', grip: '#3b3347', soul: '#6fd3ff', collarEdge: '#6a4fae',
+        boot: '#2c2338', epic: '#c79bff', epicHi: '#f0e2ff', gold: '#e7b43a', goldHi: '#ffe9a0', mimo: '#5ff2e0', mimoHi: '#e8fffb',
+      },
+      glow: '#b79cff',              // MIMO-Leuchten der Figur in Klassenfarbe
+      hands: [0.72, 0.8, 0.98, -0.72], // Sichelhand, Flammenhand (× Radius)
+      weaponLen: 1.2,               // Waffe ab der Hand (× Radius); in jeder Schwungstellung ≤ 2,3 × Radius vom Mittelpunkt
+      rest: -0.12,                  // Ruhewinkel der Waffe (rad)
+      swing: [0.5, -0.7],         // Angriff: Winkel von … bis
+      scytheWidth: 38,              // Schattensense: Breite des Schwungs (px)
+      flicker: 1.6,                 // Seelenflamme und Mantelspitzen (Hz)
     },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring

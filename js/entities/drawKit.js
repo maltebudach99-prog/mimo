@@ -704,6 +704,31 @@
     }
   }
 
+  // Verbündeten-Markierung (art-direction.md 11.2, 0.7 F5): runder GESTRICHELTER Ring am Boden, dreht sich langsam. Gegner nie.
+  // r = Ringradius, alpha = Deckkraft; dunkle Unterlage trägt ihn auf Eis
+  const ALLY_DASHES = 8;
+  function allyRing(ctx, x, y, r, time, alpha) {
+    const A = G.artStyle.allyRing;
+    const seg = TAU / ALLY_DASHES;
+    const a0 = ctx.globalAlpha;
+    ctx.beginPath();
+    for (let k = 0; k < ALLY_DASHES; k++) {
+      const a = time * A.turn + k * seg;
+      ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      ctx.arc(x, y, r, a, a + seg * A.fill);
+    }
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = a0 * alpha * 0.55;
+    ctx.lineWidth = A.width + 2.2;
+    ctx.strokeStyle = A.edge;
+    ctx.stroke();
+    ctx.globalAlpha = a0 * alpha;
+    ctx.lineWidth = A.width;
+    ctx.strokeStyle = A.color;
+    ctx.stroke();
+    ctx.globalAlpha = a0;
+  }
+
   // ---------- Klassenfiguren (0.7 F3–F6): gemeinsame Helfer der js/entities/<klasse>Look.js ----------
   // C = Farben der Klasse aus G.artStyle (outline, epic, gold, mimo, skin, eye). Keine Allokation je Bild.
   const fig = Object.freeze({
@@ -793,7 +818,7 @@
   });
 
   G.drawKit = Object.freeze({
-    fig,
+    fig, allyRing,
     wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook, impact,
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,

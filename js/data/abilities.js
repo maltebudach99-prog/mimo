@@ -328,7 +328,7 @@
       id: 'shadowScythe', name: 'Schattensense', icon: '🌙', color: '#8f6bff', unlockLevel: 5, branch: 'warrior',
       description: 'Ein weiter Schwung mit einer Sense aus Schatten, der alle Gegner vor dir trifft.',
       type: 'melee', cooldown: 5, manaCost: 20,
-      params: { damage: 60, range: 120, arc: 160, hits: 1, strikeInterval: 0.15 },
+      params: { damage: 60, range: 120, arc: 160, hits: 1, strikeInterval: 0.15, fx: 'scythe' }, // fx: nur Aussehen
       perRank: { damage: 0.15, range: 6 },
       milestones: {
         3: { text: 'Blutung (10/s)', changes: { effects: { bleed: { dps: 10, duration: 3 } } } },
@@ -339,7 +339,7 @@
       id: 'rulersHand', name: 'Herrscherhand', icon: '✋', color: '#b98bff', unlockLevel: 7, branch: 'ruler',
       description: 'Ein unsichtbarer Kraftstoß, der alle Gegner um dich herum wegschleudert.',
       type: 'nova', cooldown: 9, manaCost: 30,
-      params: { damage: 40, radius: 170, knockback: 650 },
+      params: { fx: 'forceWave', damage: 40, radius: 170, knockback: 650 },
       perRank: { damage: 0.12, radius: 8 },
       milestones: {
         3: { text: 'Betäubt 0,6 s', changes: { effects: { stun: { duration: 0.6 } } } },

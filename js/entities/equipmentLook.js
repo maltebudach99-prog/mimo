@@ -1924,6 +1924,7 @@
   function classLook(def) {
     if (def.id === 'warrior') return G.warriorLook || null;
     if (def.id === 'ranger') return G.rangerLook || null;
+    if (def.id === 'necromancer') return G.necromancerLook || null;
     return null;
   }
   function hasOwnLook(classId) {

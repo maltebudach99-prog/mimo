@@ -49,7 +49,7 @@
     // Aussehen: Gestalt des Gegners, aber schwarz-violett mit blau/violett leuchtenden Augen
     palette: { body: '#1a1030', skin: '#2a1a48', accent: '#3a2066', eyes: '#6fd3ff', glow: '#8f6bff' },
     // Bodenring unter jedem Schattendiener: in dichten Gruppen sichtbar, obwohl Gegner darüber liegen (Größe relativ zum Radius)
-    ring: { fill: '#6a3cc8', stroke: '#7fe8ff', fillAlpha: 0.35, strokeAlpha: 0.95, scale: 2, flat: 0.5, drop: 0.75, width: 2.5 },
+    ring: { fill: '#6a3cc8', fillAlpha: 0.3, strokeAlpha: 0.95, scale: 1.7 }, // Strich: G.artStyle.allyRing (gestrichelt, für alle Verbündeten gleich)
     rim: '#cdb4ff', // heller Rand aller Schattenwesen im Kampf: als Verbündete erkennbar, obwohl sie unter den Gegnern liegen
     // Gezähmte Gegner (Bestienzähmer, „Ruf der Wildnis“): eigene Farben bleiben, warmes Leuchten wie die Bestie
     wildPalette: { eyes: '#ffd23f', glow: '#ffb36b' },

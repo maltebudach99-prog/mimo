@@ -70,18 +70,9 @@
     }
   }
 
+  // Figur ohne Ausrüstung seit 0.7 F5 aus js/entities/necromancerLook.js
   function drawNecromancer(ctx, def, r, progress) {
-    const c = def.colors;
-    // Schattenschleier hinter der Robe
-    for (let k = 0; k < 3; k++) circle(ctx, -r * (0.9 + k * 0.18), (k - 1) * r * 0.45, r * (0.32 - k * 0.05), 'rgba(40, 20, 70, 0.55)', null);
-    circle(ctx, 0, 0, r, c.body, c.outline, 3);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = c.trim;
-    ctx.beginPath();
-    ctx.arc(0, 0, r - 4, -1.1, 1.1);
-    ctx.stroke();
-    necroHood(ctx, def, r);
-    necroBlade(ctx, def, r, progress);
+    G.necromancerLook.drawTop(ctx, null, def, r, progress, null);
   }
 
   // ---------- Bestienzähmer: Fellumhang, Wolfspelz-Kapuze, Peitsche ----------

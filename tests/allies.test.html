@@ -34,6 +34,7 @@
   <script src="../js/entities/mageLook.js"></script>
   <script src="../js/entities/warriorLook.js"></script>
   <script src="../js/entities/rangerLook.js"></script>
+  <script src="../js/entities/necromancerLook.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
@@ -360,17 +361,19 @@
       // Gezeichnet genau in Größe der Trefferfläche, unter den Gegnern; heller Rand, schwacher Lichthof nur beim Hauptmann
       const drawn = [];
       const ai = G.allyAI;
+      const kit = G.drawKit;
       G.allyAI = Object.assign({}, ai, { render: (ctx, e, v, alpha, o) => drawn.push({ e, r: e.radius * o.scale, rim: o.rim, soft: o.softGlow }) });
       try {
         // Bodenring unter jedem Diener (vor dem Diener, Deckkraft danach zurück auf 1)
         const rings = [];
-        const stub = { globalAlpha: 1, beginPath() {}, fill() {}, stroke() {}, ellipse: (x, y, rx) => rings.push({ rx, before: drawn.length }) };
+        const stub = { globalAlpha: 1, beginPath() {}, fill() {}, stroke() {}, arc() {}, moveTo() {} };
+        G.drawKit = Object.assign({}, kit, { allyRing: (ctx, x, y, r, time, alpha) => { rings.push({ rx: r, before: drawn.length }); kit.allyRing(ctx, x, y, r, time, alpha); } }); // gestrichelt (0.7 F5)
         env.summons.renderGround(stub, 1);
-        assert(rings.length === 2 && rings.every((r) => r.before === 0 && r.rx > 0) && stub.globalAlpha === 1 && stub.strokeStyle === SD.servants.ring.stroke, 'Bodenring ' + rings.length);
+        assert(rings.length === 2 && rings.every((r) => r.before === 0 && r.rx > 0) && stub.globalAlpha === 1 && stub.strokeStyle === G.artStyle.allyRing.color, 'Bodenring ' + rings.length);
         const n = drawn.length;
         env.summons.render(document.createElement('canvas').getContext('2d'), 1);
         assert(n === 2 && drawn.length === 2, 'Ebene: ' + n + '/' + drawn.length);
-      } finally { G.allyAI = ai; }
+      } finally { G.allyAI = ai; G.drawKit = kit; }
       for (const d of drawn) assert(d.r === d.e.radius && d.rim === SD.servants.rim && d.soft === (d.e === c), 'Zeichnung ' + d.r + ' statt ' + d.e.radius);
     });
 

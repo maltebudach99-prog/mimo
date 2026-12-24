@@ -64,6 +64,7 @@
   const classElementLooks = {
     mage: { fire: 'mageFire' },
     ranger: { fire: 'goldFire' }, // 0.7 F4: Explosionspfeil und Feuerbögen
+    necromancer: { fire: 'goldFire' }, // 0.7 F5
   };
   // Farben der Magier-Zauber, die nicht über ein Element laufen (Geschosse, Explosionen, Vorschau)
   const mageFx = {

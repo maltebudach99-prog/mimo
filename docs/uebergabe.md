@@ -1,4 +1,11 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 Krieger und F4 Waldläufer im Spiel, warten auf Abnahme, als Nächstes F5 Nekromant; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 Krieger, F4 Waldläufer und F5 Nekromant im Spiel, warten auf Abnahme, als Nächstes F6 Bestienzähmer; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 F5 Nekromant – komplett im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
+- `js/entities/necromancerLook.js` (neu), Farben/Maße `G.artStyle.necromancer`: Knochenkrone auf Kapuze, Kragenflügel, Rauchmantel, violetter Außenrand mit hellem
+  Saum (zwei Durchgänge, `rimmed`), Sichel/Knochenstab/Schädel, Seelenflamme. Schädel als Schmuck nur auf der Titelfigur (oben wie Diener).
+- Effekte: `projectile.renderShadowForm` (Schattenklinge = Sichel, Seelenspeer = Spitze), `fx: 'scythe'` (Schattensense), `fx: 'forceWave'` (Herrscherhand), Fluchfeld mit Rauten.
+- **Verbündeten-Ring** `G.drawKit.allyRing` (gestrichelt, `G.artStyle.allyRing`), jetzt unter allen Schattendienern, Rittern, Koloss, Klon (`summons.renderGround`).
+- Bilder `Ausgaben/0.7-figuren/nekromant/`. Test `polish` „Nekromant 0.7 F5“. Offen (Kann): Schattenritter deutlicher als Ritter zeichnen (mit den Gegnerformen in G1).
 
 ## 0.7 F4 Waldläufer – komplett im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/rangerLook.js` (neu, `drawTop`/`drawFront`), Farben/Maße `G.artStyle.ranger`. Gemeinsame Helfer der Klassenfiguren: `G.drawKit.fig`

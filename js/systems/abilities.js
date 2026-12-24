@@ -697,8 +697,8 @@
       const p = this.player;
       const kills = this.combat.hitArc(p.x, p.y, p.aimAngle, stats.range, (stats.arc * DEG) / 2, this._damage(stats), this._fillOpts(stats));
       // Pinselstrich (0.5 C Teil 3, Geistfüchsin): brush 'sweep' ersetzt den Hieb, 'roar' kommt zur Schockwelle dazu
-      const kind = stats.fx === 'wave' ? 'wave' : stats.fx === 'heavy' ? 'heavySlash' : stats.fx === 'cross' ? 'crossSlash' : 'slash';
-      const fx = stats.brush === 'sweep' ? null : this._spawnFx(kind, p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : stats.fx === 'heavy' ? 0.3 : stats.fx === 'cross' ? 0.45 : 0.22, color); // Doppelschlag länger: beide Schläge zugleich sichtbar (X)
+      const kind = stats.fx === 'wave' ? 'wave' : stats.fx === 'heavy' ? 'heavySlash' : stats.fx === 'cross' ? 'crossSlash' : stats.fx === 'scythe' ? 'scythe' : 'slash';
+      const fx = stats.brush === 'sweep' ? null : this._spawnFx(kind, p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : stats.fx === 'heavy' ? 0.3 : stats.fx === 'cross' || stats.fx === 'scythe' ? 0.45 : 0.22, color); // Doppelschlag länger: beide Schläge zugleich sichtbar (X)
       if (fx) {
         fx.angle = p.aimAngle;
         fx.arc = stats.arc * DEG;
@@ -1320,6 +1320,9 @@
             ctx.arc(z.x, z.y, r, 0, TAU);
             ctx.fillStyle = `rgba(20, 10, 40, ${0.14 + 0.03 * Math.sin(t * 5)})`;
             ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = 'rgba(7, 4, 13, 0.4)';
+            ctx.stroke();
             ctx.lineWidth = 2.5;
             ctx.strokeStyle = ha('#a98bff', 0.95);
             ctx.stroke();
@@ -1328,8 +1331,13 @@
               const a = t * 0.8 + (TAU * k) / 6;
               const rx = z.x + Math.cos(a) * r * 0.75;
               const ry = z.y + Math.sin(a) * r * 0.75;
-              ctx.fillRect(rx - 2, ry - 5, 4, 10);
-              ctx.fillRect(rx - 5, ry - 1, 10, 2);
+              ctx.beginPath(); // Rauten statt Pluszeichen (0.7 F5): Plus gehört der Heilung
+              ctx.moveTo(rx, ry - 7);
+              ctx.lineTo(rx + 4, ry);
+              ctx.lineTo(rx, ry + 7);
+              ctx.lineTo(rx - 4, ry);
+              ctx.closePath();
+              ctx.fill();
             }
             break;
           }
@@ -1855,8 +1863,51 @@
           ctx.lineWidth = 3;
           ctx.strokeStyle = f.color;
           ctx.stroke();
+        } else if (f.kind === 'forceWave' || f.kind === 'soundWave') { // 0.7 F5/F6: Kraftstoß (Keilstriche) bzw. Schallwellen (drei Ringe)
+          const rr = f.radius * (0.3 + 0.7 * Math.min(1, k * 1.35));
+          const rings = f.kind === 'soundWave' ? 3 : 1;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, rr, 0, TAU);
+          ctx.fillStyle = ha(f.color, 0.08 * (1 - k));
+          ctx.fill();
+          for (let pass = 0; pass < 2; pass++) {
+            ctx.beginPath();
+            for (let j = 0; j < rings; j++) {
+              const r2 = rr * (1 - j * 0.2);
+              ctx.moveTo(f.x + r2, f.y);
+              ctx.arc(f.x, f.y, r2, 0, TAU);
+            }
+            if (rings === 1) {
+              for (let j = 0; j < 10; j++) {
+                const a = (TAU * j) / 10 + 0.2;
+                ctx.moveTo(f.x + Math.cos(a) * rr * 0.6, f.y + Math.sin(a) * rr * 0.6);
+                ctx.lineTo(f.x + Math.cos(a) * rr * 0.93, f.y + Math.sin(a) * rr * 0.93);
+              }
+            }
+            ctx.lineWidth = pass ? 3 : 6.5;
+            ctx.strokeStyle = pass ? ha(f.color, 1 - k * k) : 'rgba(7, 4, 13, 0.35)';
+            ctx.stroke();
+          }
         } else if (f.kind === 'heavySlash' || f.kind === 'crossSlash') {
           this._renderWarriorSlash(ctx, f, k);
+        } else if (f.kind === 'scythe') { // Schattensense (0.7 F5): dunkle Sichelfläche mit hellem Schwung bis zur vollen Reichweite
+          const a0 = f.angle - f.arc / 2;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.radius, a0, a0 + f.arc * Math.min(1, k * 2.2));
+          ctx.arc(f.x, f.y, f.radius * 0.55, a0 + f.arc * Math.min(1, k * 2.2), a0, true);
+          ctx.closePath();
+          ctx.fillStyle = ha('#1a0f33', 0.45 * (1 - k));
+          ctx.fill();
+          for (let pass = 0; pass < 2; pass++) { // dunkle Außenkontur, heller Kern
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.radius - 3, a0, a0 + f.arc * Math.min(1, k * 2.2));
+            ctx.lineWidth = pass ? 2.2 : 9;
+            ctx.strokeStyle = pass ? ha('#efe2ff', 1 - k * k) : 'rgba(7, 4, 13, 0.55)';
+            ctx.globalAlpha = pass ? 1 : 1 - k;
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          G.drawKit.brushStroke(ctx, f.x, f.y, f.angle, f.radius, f.arc, G.artStyle.necromancer.scytheWidth, k, f.color);
         } else if (f.kind === 'slash') {
           ctx.beginPath();
           ctx.moveTo(f.x, f.y);

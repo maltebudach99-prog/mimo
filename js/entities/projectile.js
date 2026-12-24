@@ -148,8 +148,8 @@
     // ground: liegt unter Gegnern und Vorwarnungen, fast durchsichtig mit klarem Rand (rim) und Ring
     shadowOrb: { ground: true, glow: 'rgba(42, 157, 154, 0.14)', core: 'rgba(5, 58, 64, 0.28)', center: 'rgba(255, 207, 106, 0.3)', trail: 'rgba(18, 116, 119, 0.16)', rim: '#4fd6cf', ring: '#ffcf6a' },
     shadowBolt: { glow: 'rgba(143, 107, 255, 0.3)', core: '#2a1450', center: '#6fd3ff', trail: 'rgba(91, 42, 158, 0.4)' },
-    shadowBlade: { glow: 'rgba(143, 107, 255, 0.35)', core: '#5b2a9e', center: '#d8ccff', trail: 'rgba(20, 16, 31, 0.55)' },
-    soulSpear: { glow: 'rgba(111, 211, 255, 0.35)', core: '#3a1f80', center: '#6fd3ff', trail: 'rgba(143, 107, 255, 0.45)' },
+    shadowBlade: { glow: 'rgba(143, 107, 255, 0.35)', core: '#5b2a9e', center: '#d8ccff', trail: 'rgba(20, 16, 31, 0.55)', form: 'crescent' }, // 0.7 F5: fliegende Sichel
+    soulSpear: { glow: 'rgba(111, 211, 255, 0.35)', core: '#3a1f80', center: '#6fd3ff', trail: 'rgba(143, 107, 255, 0.45)', form: 'spear' }, // 0.7 F5: Speerspitze, Kern Eisblau
     // Geistfüchsin (0.5): Geistfunke und zielsuchendes Fuchsfeuer – türkis-weiß, nie rot/orange
     foxfire: { glow: 'rgba(95, 227, 240, 0.32)', core: '#5fe3f0', center: '#f4ffff', trail: 'rgba(223, 251, 255, 0.42)' },
     foxfireSmall: { glow: 'rgba(95, 227, 240, 0.28)', core: '#9fe9f5', center: '#ffffff', trail: 'rgba(95, 227, 240, 0.35)' },
@@ -170,7 +170,53 @@
     bladeWave: { shaft: '#dfe5ea', head: '#ffffff', glow: 'rgba(223, 229, 234, 0.6)', width: 7 }, // Talent „Klingenwelle“
   };
 
+  // Nekromant (0.7 F5): dunkler Körper mit hellem Rand, damit das Violett nicht mit Episch oder Menüfarben verwechselt wird
+  const SHADOW_EDGE = '#cdb4ff';
+  function renderShadowForm(ctx, p, x, y, c) {
+    const s = p.radius;
+    const rot = Math.atan2(p.dirY, p.dirX);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = s * 1.1;
+    ctx.strokeStyle = c.trail;
+    ctx.beginPath();
+    ctx.moveTo(x - p.dirX * s * 4, y - p.dirY * s * 4);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.fillStyle = c.glow;
+    ctx.beginPath();
+    ctx.arc(x, y, s * 1.7, 0, TAU);
+    ctx.fill();
+    if (c.form === 'crescent') G.drawKit.crescentPath(ctx, x, y, s * 1.45, rot + Math.PI); // Bauch der Sichel zeigt in Flugrichtung
+    else { // Speer: Raute, vorn lang
+      const nx = -p.dirY, ny = p.dirX;
+      ctx.beginPath();
+      ctx.moveTo(x + p.dirX * s * 3.2, y + p.dirY * s * 3.2);
+      ctx.lineTo(x - p.dirX * s * 0.3 + nx * s * 0.95, y - p.dirY * s * 0.3 + ny * s * 0.95);
+      ctx.lineTo(x - p.dirX * s * 1.3, y - p.dirY * s * 1.3);
+      ctx.lineTo(x - p.dirX * s * 0.3 - nx * s * 0.95, y - p.dirY * s * 0.3 - ny * s * 0.95);
+      ctx.closePath();
+    }
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(7, 4, 13, 0.75)';
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = SHADOW_EDGE;
+    ctx.stroke();
+    ctx.fillStyle = c.core;
+    ctx.fill();
+    if (c.form === 'spear') {
+      ctx.lineWidth = Math.max(2, s * 0.4);
+      ctx.strokeStyle = c.center;
+      ctx.beginPath();
+      ctx.moveTo(x - p.dirX * s * 0.6, y - p.dirY * s * 0.6);
+      ctx.lineTo(x + p.dirX * s * 2.1, y + p.dirY * s * 2.1);
+      ctx.stroke();
+    }
+  }
+
   function renderOrb(ctx, p, x, y, c) {
+    if (c.form) return renderShadowForm(ctx, p, x, y, c);
     ctx.lineCap = 'round';
     ctx.lineWidth = p.radius * 1.3;
     ctx.strokeStyle = c.trail;
