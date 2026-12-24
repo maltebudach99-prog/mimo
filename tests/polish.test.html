@@ -21,6 +21,7 @@
   <script src="../js/data/classes.js"></script>
   <script src="../js/data/companions.js"></script>
   <script src="../js/data/enemies.js"></script>
+  <script src="../js/data/affixes.js"></script>
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/items.js"></script>
   <script src="../js/data/icons.js"></script>
@@ -709,6 +710,56 @@
       assert(G.enemyVisuals.stats.builds === b0, 'Mini-Boss im Kampf neu gebacken: ' + (G.enemyVisuals.stats.builds - b0));
       // Turm-Mini-Bosse und Bosse unverändert: eigene Zeichnung (visual.boss) bzw. ohne neue Form
       for (const id in E) if (E[id].category === 'boss' || (E[id].category === 'miniboss' && E[id].tower)) assert(!E[id].visual.form, id + ': hat eine neue Form bekommen');
+    });
+
+    await test('Entfesselte 0.7 G2: je Eigenschaft ein eigener Zusatz (vorgebacken), Schildplatten je Viertel, eingebaute ohne Zusatz, Werte gleich', () => {
+      const V = G.enemyVisuals, K = G.drawKit, S = 200, M = G.artStyle.variant.marks;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = S;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const mk = (id, ids, extra) => {
+        const d = G.enemies[id];
+        const e = Object.assign({ def: d, radius: d.radius, animTime: 0.4, facing: 0, flash: 0, invulnTime: 0, state: 'move', stateTime: 0, stateDuration: 1, cycleIdx: 0,
+          affixIds: [null, null], affixSymbols: [null, null], affixCount: 0, affixInnate: 0, shield: 0, shieldMax: 0, frenzied: false }, extra || {});
+        for (const a of ids) { e.affixIds[e.affixCount] = a; e.affixSymbols[e.affixCount] = a; e.affixCount++; }
+        return e;
+      };
+      const shot = (e) => { c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, S, S); V.draw(c2, e, S / 2, S / 2); return c2.getImageData(0, 0, S, S).data; };
+      const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 60) n++; return n; };
+      const IDS = ['fast', 'shield', 'frenzy', 'explode', 'split', 'heal'];
+      const full = { shield: 100, shieldMax: 100 };
+      for (const foe of ['giantRat', 'goblin', 'hellhound', 'iceGolem']) {
+        const base = shot(mk(foe, ['corrupt'])); // Doppelring, aber keine der sechs Eigenschaften → kein Zusatz
+        const pics = IDS.map((id) => shot(mk(foe, [id], id === 'shield' ? full : null)));
+        IDS.forEach((id, k) => assert(diff(pics[k], base) > 25, `${foe}: Zusatz „${id}“ kaum sichtbar (${diff(pics[k], base)} px)`));
+        for (let a = 0; a < IDS.length; a++) for (let b = a + 1; b < IDS.length; b++) assert(diff(pics[a], pics[b]) > 20, `${foe}: „${IDS[a]}“ und „${IDS[b]}“ sehen gleich aus`);
+        // Schild: eine Platte je Viertel, weg mit dem Schild (auch die alte Hülle)
+        const q = [100, 75, 50, 25].map((s) => diff(shot(mk(foe, ['shield'], { shield: s, shieldMax: 100 })), base));
+        assert(q[0] > q[1] && q[1] > q[2] && q[2] > q[3] && q[3] > 0, `${foe}: Schildplatten nicht je Viertel (${q.join('/')})`);
+        assert(diff(shot(mk(foe, ['shield'], { shield: 0, shieldMax: 100 })), base) === 0, foe + ': Schild gebrochen, Zusatz bleibt');
+        // rasend: heißer, sobald er rast
+        assert(diff(shot(mk(foe, ['frenzy'], { frenzied: true })), pics[2]) > 10, foe + ': „rasend“ ändert sich nicht beim Rasen');
+        // eingebaute Eigenschaft (Verderbter): kein Ring, kein Zusatz – wie ein normaler Gegner
+        assert(diff(shot(mk(foe, ['frenzy'], { affixInnate: 1 })), shot(mk(foe, []))) === 0, foe + ': eingebaute Eigenschaft bekommt einen Zusatz');
+      }
+      // Ruhig: kein 3-Hz-Takt (gehört der Warnung)
+      assert(M.explode.hz <= 1 && M.fast.jitterHz < 2 && M.heal.period >= 1, 'Zusätze pulsieren zu schnell');
+      // Vorgebacken: nach dem Start (prewarm) entsteht beim Zeichnen kein neues Bild
+      V.prewarm(G.enemies);
+      K.prewarm(G.enemies);
+      const make = document.createElement.bind(document);
+      let made = 0;
+      document.createElement = (tag) => { if (String(tag).toLowerCase() === 'canvas') made++; return make(tag); };
+      try {
+        for (const id in G.enemies) {
+          const d = G.enemies[id];
+          if (d.prop || d.category === 'boss' || d.category === 'miniboss' || d.category === 'elite' || d.visual.boss) continue;
+          for (const a of IDS) for (const s of [100, 60, 30, 5]) shot(mk(id, [a], a === 'shield' ? { shield: s, shieldMax: 100 } : { frenzied: s < 50, animTime: s / 37 }));
+        }
+      } finally { delete document.createElement; }
+      assert(made === 0, 'Zusätze im Kampf neu gezeichnet: ' + made + ' Bilder');
+      // Werte der Eigenschaften unverändert (nur das Aussehen ist neu)
+      assert(JSON.stringify(G.affixData.list) === '{"fast":{"symbol":"fast","weight":1,"speedMult":1.35},"shield":{"symbol":"shield","weight":1,"shieldFrac":0.6},"frenzy":{"symbol":"frenzy","weight":1,"threshold":0.3,"speedMult":1.3,"damageMult":1.4},"explode":{"symbol":"explode","weight":1,"blast":{"radius":70,"delay":1,"damage":1},"skipAttack":["explode"]},"split":{"symbol":"split","weight":1,"parts":{"count":2,"hpFrac":0.35,"radiusFrac":0.7,"damageFrac":0.6},"skipOnDeath":true},"heal":{"symbol":"heal","weight":1,"heal":{"radius":150,"every":2.5,"frac":0.08,"maxTargets":6}}}', 'Werte der Entfesselten geändert');
     });
 
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {

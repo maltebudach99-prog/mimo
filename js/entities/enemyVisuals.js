@@ -2472,7 +2472,8 @@
       ctx.lineDashOffset = 0;
     }
     // Entfesselt (0.5): durchgehender rot-goldener Doppelring – anders als Elite (gold, gestrichelt) und Mini-Boss (orange)
-    if (e.affixCount > e.affixInnate) kit.variantRing(ctx, x, y, r, e.animTime);
+    const variant = e.affixCount > e.affixInnate;
+    if (variant) kit.variantRing(ctx, x, y, r, e.animTime);
     // Tempo-Aura (Wolkenreiter, 0.6 T3): gestrichelter heller Ring, dreht sich – anders als der Verbündetenring (durchgehend)
     if (def.aura) {
       ctx.setLineDash(DASH_LINE);
@@ -2506,18 +2507,26 @@
     ctx.rotate(e.facing);
     if (tired) ctx.scale(0.94, 0.94); // eingesunken
     const hidden = e.stealthK < 1; // Tarnung N3: Füllung fast weg, Kontur und Augen bleiben (nie unsichtbar)
+    // Zusätze der Entfesselten (0.7 G2, drawKit.variantMarks…): je Eigenschaft einer, vorgebacken; „teilt sich“ = zwei versetzte Hälften
+    const split = variant && kit.variantHas(e, 'split');
     if (hidden) {
       const S = G.groundZoneData.stealth;
       ctx.globalAlpha = S.body + (1 - S.body) * e.stealthK;
-      drawShape(ctx, def, r, e.animTime, v);
+      if (variant) kit.variantMarksUnder(ctx, e, r, e.animTime);
+      if (split) drawSplit(ctx, def, r, e.animTime, v);
+      else drawShape(ctx, def, r, e.animTime, v);
+      if (variant) kit.variantMarksOver(ctx, e, r, e.animTime);
       ctx.globalAlpha = 1;
       circle(ctx, 0, 0, r + 1.5, null, kit.rgba(v.rim || '#c9d1ff', S.rim + (1 - S.rim) * e.stealthK), 2);
       eyes(ctx, r * 0.55, r * 0.22, Math.max(1.5, r * 0.11), v.eyes);
       if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
     } else {
-      drawShape(ctx, def, r, e.animTime, v);
+      if (variant) kit.variantMarksUnder(ctx, e, r, e.animTime);
+      if (split) drawSplit(ctx, def, r, e.animTime, v);
+      else drawShape(ctx, def, r, e.animTime, v);
       if (v.halo) drawHalo(ctx, r, v, 1);
       if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
+      if (variant) kit.variantMarksOver(ctx, e, r, e.animTime);
       if (tired) circle(ctx, 0, 0, r * 0.95, hexAlpha('#7a7f8a', 0.4)); // entsättigt (grauer Schleier statt Filter – billig)
     }
     if (def.burst && def.lifetime) { // Kristall: hellt in den letzten 0,6 s weiß auf, bevor er platzt
@@ -2560,7 +2569,8 @@
       const k = e.shield / e.shieldMax;
       circle(ctx, x, y, r + 4, hexAlpha('#a8e8ff', 0.06 + 0.08 * k), hexAlpha('#a8e8ff', 0.3 + 0.25 * k), 1.5);
       circle(ctx, x - r * 0.45, y - r * 0.6, Math.max(2, r * 0.16), hexAlpha('#ffffff', 0.7));
-    } else if (e.shield > 0) { // Schild (Entfesselt): helle Hülle, verblasst mit dem Rest-Schild
+    } else if (e.shield > 0 && !(variant && kit.variantHas(e, 'shield'))) { // anderer Schild ohne eigenes Bild: helle Hülle, verblasst mit dem Rest
+      // (Entfesselt „Schild“ zeigt seit 0.7 G2 die Schildplatten aus variantMarksOver)
       const k = e.shield / e.shieldMax;
       circle(ctx, x, y, r + 2.5, hexAlpha('#fff1e0', 0.08 + 0.12 * k), hexAlpha('#fff1e0', 0.35 + 0.5 * k), 2.5);
     }
@@ -2569,7 +2579,24 @@
       circle(ctx, x, y, r * 0.5, null, hexAlpha(v.accent, 0.8), 2);
     }
     if (tired) drawTired(ctx, x, y, r);
+    if (variant) kit.variantMarksTop(ctx, e, x, y, r, e.animTime); // „heilt“: aufsteigende Pluszeichen
     drawStatuses(ctx, e, x, y, r);
+  }
+
+  // „Teilt sich“ (Entfesselt, 0.7 G2): Form in zwei Hälften längs der Blickrichtung, leicht auseinander und gegeneinander versetzt,
+  // dazu ein gerader heller Spalt (kein Blitz – der gehört „rasend“). Lokal (gedreht); zwei Rechteck-Ausschnitte, sonst nichts Neues.
+  function drawSplit(ctx, def, r, t, v) {
+    const o = G.artStyle.variant.marks.split.offset, R = r * 3;
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-R, s < 0 ? -R : 0, R * 2, R);
+      ctx.clip();
+      ctx.translate(-s * o[0], s * o[1]);
+      drawShape(ctx, def, r, t, v);
+      ctx.restore();
+    }
+    kit.variantSeam(ctx, r);
   }
 
   // Gegner-Tod (0.5 C Teil 3): Aufblitzen → Form schrumpft und wird durchsichtig; k = 0 (gerade gestorben) … 1.

@@ -347,13 +347,155 @@
     return c;
   }
 
+  // ---------- Zusätze der Entfesselten (0.7 G2, Vorlagen 7–9): je Eigenschaft EIN Zusatz, auf allen Gegnern gleich ----------
+  // Je Eigenschaft und gerundetem Radius einmal vorgezeichnet, im Kampf nur drawImage (Farben artStyle.variant.marks).
+  // Gegner-Koordinaten (+x = Blickrichtung): schnell hinter dem Körper, rasend/explodiert auf dem Körper, Schild rundum (eine Platte
+  // je Viertel Schild), heilt steigt über dem Gegner auf (Weltkoordinaten). „Teilt sich“ zeichnet enemyVisuals (Hälften) + variantSeam.
+  const MARK_IDS = ['fast', 'shield', 'frenzy', 'explode', 'split'];
+  const markSprites = { fast: [], shield: [], frenzy: [], explode: [], split: [] }; // Index = Radius × 8 + Stufe
+  let plusSprite = null;
+  const MARK_PAINT = {
+    fast(g, m, r, C) { // drei Windstreifen hinter dem Körper, klar über den Ring hinaus, nach hinten dünner und blasser; dunkle Unterlage für helle Böden
+      const w = Math.max(2.2, r * 0.13), dy = Math.max(5, r * 0.5);
+      g.lineCap = 'round';
+      for (const [y, x0, x1] of [[-dy, -r * 0.55, -(r * 1.3 + 9)], [0, -r * 0.75, -(r * 1.45 + 14)], [dy, -r * 0.55, -(r * 1.3 + 9)]]) {
+        for (let k = 0; k < 3; k++) {
+          const a = m + x0 + ((x1 - x0) * k) / 3, b = m + x0 + ((x1 - x0) * (k + 1)) / 3, yy = m + y, f = 1 - k * 0.3;
+          g.beginPath(); g.moveTo(a, yy); g.lineTo(b, yy);
+          g.lineWidth = w * f + 3; g.strokeStyle = rgba(C.under, C.underAlpha * f); g.stroke();
+          g.lineWidth = w * f; g.strokeStyle = rgba(C.streak, C.alpha * (1 - k * 0.32)); g.stroke();
+        }
+      }
+    },
+    shield(g, m, r, C, n) { // n von vier Platten auf den Diagonalen, knapp außerhalb des Körpers (klein: schmaler, ohne Licht – kein Zackenring)
+      const r0 = r + C.gap, r1 = r0 + C.depth, small = r < C.small, span = small ? C.span * 0.85 : C.span;
+      for (let k = 0; k < n; k++) {
+        const a = Math.PI / 4 + (k * Math.PI) / 2;
+        g.beginPath();
+        g.arc(m, m, r1, a - span, a + span);
+        g.arc(m, m, r0, a + span * 0.9, a - span * 0.9, true);
+        g.closePath();
+        g.lineJoin = 'round';
+        g.lineWidth = 3; g.strokeStyle = rgba(C.edge, 0.85); g.stroke();
+        g.fillStyle = C.plate; g.fill();
+        if (small) continue;
+        g.beginPath(); g.arc(m, m, r1 - 1, a - span * 0.8, a + span * 0.8);
+        g.lineWidth = 1.3; g.strokeStyle = C.hi; g.stroke();
+        circlePath(g, m + Math.cos(a) * (r0 + r1) / 2, m + Math.sin(a) * (r0 + r1) / 2, 1.1);
+        g.fillStyle = C.lo; g.fill();
+      }
+    },
+    frenzy(g, m, r, C, hot) { // gezackte Risse über den Körper; rasend: heller, mit warmem Schein
+      const w = Math.max(1.4, r * 0.085);
+      const lines = [[[0.05, 0.04], [0.3, -0.12], [0.44, 0.05], [0.68, -0.14]], [[-0.04, 0], [-0.3, 0.18], [-0.46, 0.04], [-0.72, 0.24]], [[0, 0.06], [0.1, 0.32], [-0.06, 0.5], [0.08, 0.72]], [[0.02, -0.04], [-0.14, -0.3], [0.02, -0.48], [-0.12, -0.7]]];
+      g.lineCap = g.lineJoin = 'round';
+      for (let pass = hot ? 0 : 1; pass < 3; pass++) {
+        g.beginPath();
+        for (const L of lines) { g.moveTo(m + L[0][0] * r, m + L[0][1] * r); for (let i = 1; i < L.length; i++) g.lineTo(m + L[i][0] * r, m + L[i][1] * r); }
+        if (pass === 0) { g.lineWidth = w * 3.2; g.strokeStyle = rgba(C.glow, C.glowAlpha); } // Schein bleibt im Körperumriss (Risse ≤ 0,72 r)
+        else if (pass === 1) { g.lineWidth = w + 2; g.strokeStyle = rgba(C.edge, 0.8); }
+        else { g.lineWidth = w; g.strokeStyle = hot ? C.hot : C.crack; }
+        g.stroke();
+      }
+    },
+    explode(g, m, r, C) { // glühender Kern: weicher Schein, heller Mittelpunkt mit dunkler Kante
+      const R = Math.max(7, r * 0.62), core = Math.max(3, r * 0.2);
+      const grad = g.createRadialGradient(m, m, core * 0.5, m, m, R);
+      grad.addColorStop(0, rgba(C.glow, C.glowAlpha));
+      grad.addColorStop(0.45, rgba(C.glow, C.glowAlpha * 0.45));
+      grad.addColorStop(1, rgba(C.glow, 0));
+      circlePath(g, m, m, R); g.fillStyle = grad; g.fill();
+      circlePath(g, m, m, core + 0.4); g.lineWidth = 1.6; g.strokeStyle = rgba(C.edge, 0.9); g.stroke(); // dunkler Außenring: hebt sich von Glut ab
+      g.fillStyle = C.core; g.fill();
+    },
+    split(g, m, r, C) { // gerader Spalt längs durch den Körper
+      g.lineCap = 'round';
+      g.beginPath(); g.moveTo(m - r * 1.05, m); g.lineTo(m + r * 1.05, m);
+      g.lineWidth = C.width + 2.4; g.strokeStyle = rgba(C.edge, 0.85); g.stroke();
+      g.lineWidth = C.width; g.strokeStyle = C.seam; g.stroke();
+    },
+  };
+  const MARK_EXT = { frenzy: 0.9, explode: 0.7, split: 1.1 }; // Reichweite in r (Schild: r + Platten, schnell: 1,45 r + 14 px)
+  function markSprite(id, radius, n) {
+    const r = Math.round(radius), row = markSprites[id], i = r * 8 + (n || 0);
+    let c = row[i];
+    if (!c) {
+      const C = G.artStyle.variant.marks[id];
+      const half = id === 'shield' ? r + C.gap + C.depth + 4 : id === 'fast' ? Math.ceil(r * 1.45 + 18) : Math.ceil(r * MARK_EXT[id] + 6);
+      c = makeSprite(half * 2, (g, m) => MARK_PAINT[id](g, m, r, C, n || 0));
+      c.half = half;
+      row[i] = c;
+    }
+    return c;
+  }
+  function healPlus() {
+    if (!plusSprite) {
+      const C = G.artStyle.variant.marks.heal, s = C.size;
+      plusSprite = makeSprite((s + 4) * 2, (g, m) => {
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(m - s, m); g.lineTo(m + s, m); g.moveTo(m, m - s); g.lineTo(m, m + s);
+        g.lineWidth = C.width + 3; g.strokeStyle = rgba(C.edge, 0.9); g.stroke(); // dunkle Kante 1,5 px (Wald, Eis)
+        g.lineWidth = C.width; g.strokeStyle = C.plus; g.stroke();
+      });
+      plusSprite.half = s + 4;
+    }
+    return plusSprite;
+  }
+  function markAt(ctx, c, x, y) {
+    ctx.drawImage(c, x - c.half, y - c.half, c.half * 2, c.half * 2);
+  }
+  // Hat der Gegner die Eigenschaft als Entfesselter? (eingebaute Eigenschaften, Index < affixInnate, bekommen keinen Zusatz)
+  function variantHas(e, id) {
+    for (let i = e.affixInnate; i < e.affixCount; i++) if (e.affixIds[i] === id) return true;
+    return false;
+  }
+  // Vor der Gegnerform (lokal, gedreht): Windstreifen „schnell“, flirren leicht nach hinten
+  function variantMarksUnder(ctx, e, r, t) {
+    if (variantHas(e, 'fast')) markAt(ctx, markSprite('fast', r, 0), -Math.abs(Math.sin(t * TAU * G.artStyle.variant.marks.fast.jitterHz)) * 2, 0);
+  }
+  // Nach der Gegnerform (lokal, gedreht): Risse, Kern, Schildplatten (eine je Viertel Schild, weg mit dem Schild)
+  function variantMarksOver(ctx, e, r, t) {
+    for (let i = e.affixInnate; i < e.affixCount; i++) {
+      const id = e.affixIds[i];
+      if (id === 'frenzy') markAt(ctx, markSprite('frenzy', r, e.frenzied ? 1 : 0), 0, 0);
+      else if (id === 'explode') {
+        const a0 = ctx.globalAlpha;
+        ctx.globalAlpha = a0 * (0.8 + 0.2 * Math.sin(t * TAU * G.artStyle.variant.marks.explode.hz));
+        markAt(ctx, markSprite('explode', r, 0), 0, 0);
+        ctx.globalAlpha = a0;
+      } else if (id === 'shield' && e.shield > 0 && e.shieldMax > 0) {
+        markAt(ctx, markSprite('shield', r, Math.max(1, Math.min(4, Math.ceil((4 * e.shield) / e.shieldMax)))), 0, 0);
+      }
+    }
+  }
+  // Über dem Gegner (Welt): „heilt“ – kleine Pluszeichen steigen rundum auf und verblassen
+  function variantMarksTop(ctx, e, x, y, r, t) {
+    if (!variantHas(e, 'heal')) return;
+    const C = G.artStyle.variant.marks.heal, c = healPlus(), a0 = ctx.globalAlpha;
+    for (let k = 0; k < C.count; k++) {
+      const u = (t / C.period + k / C.count) % 1, a = 0.9 + (k * TAU) / C.count;
+      ctx.globalAlpha = a0 * Math.sin(u * Math.PI);
+      markAt(ctx, c, x + Math.cos(a) * (r + 5), y + Math.sin(a) * r * 0.55 + (0.4 - u) * r * 1.1);
+    }
+    ctx.globalAlpha = a0;
+  }
+  function variantSeam(ctx, r) {
+    markAt(ctx, markSprite('split', r, 0), 0, 0);
+  }
+
   // Alle Bilder vorab erzeugen (beim Start, nicht im ersten Kampfbild): Radien aller Gegner, die entfesselt
-  // werden können, und alle Symbole
+  // werden können, und alle Symbole; seit 0.7 G2 auch die Zusätze je Eigenschaft
   function prewarm(enemies) {
     for (const id in SYMBOLS) plaqueSprite(id);
+    healPlus();
     for (const id in enemies) {
       const d = enemies[id];
-      if (d.category !== 'boss' && d.category !== 'miniboss' && !d.prop) ringSprite(d.radius);
+      if (d.category === 'boss' || d.category === 'miniboss' || d.prop) continue;
+      ringSprite(d.radius);
+      if (d.category === 'elite') continue; // Eliten werden nie entfesselt
+      for (const m of MARK_IDS) if (m !== 'shield') markSprite(m, d.radius, 0);
+      markSprite('frenzy', d.radius, 1);
+      for (let n = 1; n <= 4; n++) markSprite('shield', d.radius, n); // eine bis vier Platten
     }
   }
 
@@ -821,7 +963,7 @@
     fig, allyRing,
     wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook, impact,
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
-    variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
+    variantRing, variantSymbols, variantHas, variantMarksUnder, variantMarksOver, variantMarksTop, variantSeam, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
     SPRITE_SCALE, // Auflösung aller vorgezeichneten Bilder (auch Gegnerformen, enemyVisuals)
   });
 })();

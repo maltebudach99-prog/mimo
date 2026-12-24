@@ -52,6 +52,16 @@
       glowHz: 0.6,      // langsames Atmen des roten Scheins
       maxSymbols: 2,
       symbolSize: 7,    // Plakette = symbolSize + 1,5 Radius → mind. 17 px Durchmesser
+      // Zusätze je Eigenschaft (0.7 G2, Vorlagen 7–9): auf allen Gegnern gleich, je Radius einmal vorgezeichnet (drawKit.variantMarks…).
+      // Außerhalb des Körpers nur dünn und halb durchsichtig (Warnkreise liegen darunter); kein 3-Hz-Takt (gehört der Warnung).
+      marks: {
+        fast: { streak: '#fff1e0', under: '#10121e', underAlpha: 0.6, alpha: 0.9, jitterHz: 1.4 },        // Windstreifen hinter dem Körper
+        shield: { plate: '#d9d2bf', hi: '#fff8ea', lo: '#8f8774', edge: '#0c0a10', gap: 2.5, depth: 4.5, span: 0.38, small: 12 }, // vier Platten, je Viertel Schild eine; unter small px Radius ohne Lichtkante
+        frenzy: { crack: '#ffd65a', hot: '#fff1a8', glow: '#ff7a2a', glowAlpha: 0.3, edge: '#0c0a10' },                    // Risse; heller mit Schein, sobald er rast
+        explode: { core: '#fff8dc', glow: '#ffae3c', glowAlpha: 0.55, edge: '#2a1208', hz: 0.6 },                           // ruhig atmender Kern
+        split: { seam: '#fff1e0', edge: '#10121e', width: 2, offset: [2, 2] },                                   // gerader Spalt, Hälften leicht versetzt (px)
+        heal: { plus: '#c8f04a', edge: '#0e1a10', count: 3, period: 1.8, size: 5.5, width: 2.6 },                     // aufsteigende Pluszeichen (Limette wie der Heilpuls)
+      },
       // Symbol-IDs stehen nur in G.drawKit.SYMBOLS (fast, shield, frenzy, explode, split, heal)
     },
 

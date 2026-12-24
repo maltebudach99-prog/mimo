@@ -226,6 +226,8 @@ Bilder `Ausgaben/0.7-effekte/vorlage-8-korrekturen-chatgpt.webp` und `vorlage-9-
 ### Vorlagen Entfesselte (23.12.2026) – gut, übernehmen
 Bilder `Ausgaben/0.7-gegner/vorlage-7-entfesselte-goblin`, `-8-entfesselte-vergleich`, `-9-entfesselte-uebersicht` (je `-chatgpt.webp`). Gegner sind unsere, Zusätze auf allen gleich.
 - Übernehmen: Windstreifen, vier Schildplatten, Risse mit hellen Augen, glühender Kern, grüne Pluszeichen, Plaketten.
+  **Gebaut (G2 Teil 2, 24.12.2026):** statt heller Augen werden die Risse heiß (hell mit warmem Schein), sobald er rast – die Augen sitzen je Gegner woanders,
+  ein Zusatz soll auf alle passen. Schildplatten: eine je Viertel Schild. Zeichnung `drawKit.variantMarks…`, Farben `artStyle.variant.marks`.
 - **Teilt sich** sieht aus wie ein Blitz und damit wie „Rasend“ → glatter, gerader Spalt, die beiden Hälften leicht versetzt. Symbol: zwei getrennte Kreise, kein Unendlich-Zeichen.
 - **Ring:** um den Gegner herum, Gegner wird NICHT kleiner (im Bild teils in den Ring gequetscht, der Pestratte fehlt der Schwanz). Kein dunkler Teller dahinter, Boden bleibt sichtbar.
 - Glühender Kern ruhig leuchten lassen, kein 3-Hz-Takt (gehört der Warnung). Schildplatten verschwinden, wenn der Schild gebrochen ist.

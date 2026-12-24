@@ -1,4 +1,15 @@
-# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8, G1 und G2 Teil 1 Mini-Bosse fertig (nicht weiterbauen); jetzt G2 Teil 2 Entfesselte, danach Teil 3 eingefrorene Gegner; Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8, G1, G2 Teil 1 Mini-Bosse und Teil 2 Entfesselte fertig (nicht weiterbauen); jetzt G2 Teil 3 eingefrorene Gegner; Desktop live 0.6.1, Browser live 0.5.1)
+
+## 0.7 G2 Teil 2 Entfesselte (24.12.2026 abends, patch/0.7, wartet auf Abnahme des Nutzers)
+- Je Eigenschaft ein vorgebackener Zusatz, auf allen Gegnern gleich (`js/entities/drawKit.js` Abschnitt „Zusätze der Entfesselten“: `markSprite`/`MARK_PAINT`,
+  `variantHas` (nur Index ≥ `affixInnate`), `variantMarksUnder/Over/Top`, `variantSeam`; Farben/Maße `G.artStyle.variant.marks`). Einbau `enemyVisuals.draw` + `drawSplit`
+  (zwei Rechteck-Ausschnitte, Hälften je 2 px versetzt). Schnell = Windstreifen hinten (bis 1,45 r + 14 px), Schild = Platte je Viertel Schild (ersetzt die alte Hülle,
+  andere Schilde behalten sie), rasend = Risse, heiß sobald `e.frenzied`, explodiert = Kern 0,6 Hz, teilt sich = Spalt, heilt = drei Pluszeichen. Eingebaute (Wirrseher) ohne Zusatz.
+- art-director: Muss (Streifen auf Eis, Plus auf Wald) und Sollte (Spalt, Kern auf Glut, Rasend-Schein 30 %, Schildplatten r < 12 ohne Licht) umgesetzt; „helle Augen“ bewusst
+  durch heiße Risse ersetzt (in `figuren-optik-0.7.md` vermerkt). code-pruefer: kein Muss/Sollte. Tests: polish 46 (neu: Entfesselte), enemies 99, tower 84, release 35, title 27,
+  patchnotes 11, worlds 42 – grün. Leistung (`leistung-g2.ps1 -Welt forest -Affix 0.35`, V/N im Wechsel): 95 % vorher 1,4/1,6/1,7 ms, nachher 1,6/1,7/1,9 ms.
+- Bilder `Ausgaben/0.7-gegner-neu/entfesselte/` (`entfesselte-blatt.png`, `entfesselte-gedraenge.png`, `affix-<welt>.png`, `alt-affix-<welt>.png`, `_lupe-*.png`).
+  Werkzeug: `G.drawKit` ist eingefroren → „alt“ kommt aus der Vorher-Kopie (`blatt-affix.js` zwei Läufe, `-Game vorher-g2`), `lupe.js` schneidet Ausschnitte.
 
 ## 0.7 G2 Teil 1 Mini-Bosse (24.12.2026 abends, patch/0.7, wartet auf Abnahme des Nutzers)
 - Riesentroll, Spinnenkönigin, Ork-Kriegsherr neu gezeichnet (`js/entities/enemyForms.js` Abschnitt „Mini-Bosse der Hauptwelten“, Helfer `rock`/`lumps`, Farben
