@@ -625,7 +625,7 @@
     });
 
     await test('Normale Gegner 0.7 G1: neue Formen, klar verschiedene Umrisse, einmal gebacken, Trefferfläche gleich', () => {
-      const FORMS = { slime: 14, smallSlime: 9, goblin: 13, goblinArcher: 13, giantRat: 10, poisonSpider: 14, shadowWolf: 14, bloodBat: 11, harpy: 14, orcBrute: 19, zombie: 15, deathKnight: 20, fireImp: 11, fireDemon: 18, hellhound: 16, darkMage: 14, skeletonWarrior: 14, skeletonArcher: 14, frostWitch: 14, iceGolem: 24, necromancer: 15, vampire: 15, shadowAssassin: 15, voidPriest: 17 };
+      const FORMS = { slime: 14, smallSlime: 9, goblin: 13, goblinArcher: 13, giantRat: 10, poisonSpider: 14, shadowWolf: 14, bloodBat: 11, harpy: 14, orcBrute: 19, minotaur: 20, zombie: 15, deathKnight: 20, fireImp: 11, fireDemon: 18, hellhound: 16, darkMage: 14, skeletonWarrior: 14, skeletonArcher: 14, frostWitch: 14, iceGolem: 24, necromancer: 15, vampire: 15, shadowAssassin: 15, voidPriest: 17 };
       const cv = document.createElement('canvas');
       cv.width = cv.height = 160;
       const c2 = cv.getContext('2d', { willReadFrequently: true });
@@ -645,7 +645,7 @@
         for (let i = 3; i < px.length; i += 4) s += px[i] > 128 ? 1 : 0;
         sil.add(s);
       }
-      assert(sil.size === 24, 'Umrisse gleich');
+      assert(sil.size === 25, 'Umrisse gleich');
       G.enemyVisuals.clearSprites();
       const s0 = G.enemyVisuals.stats.builds;
       G.enemyVisuals.prewarm(G.enemies); // wie beim Start: auch alle Bewegungsstufen
@@ -653,7 +653,10 @@
       assert(b0 - s0 < 300, 'zu viele Formen-Bilder für den Zwischenspeicher (320): ' + (b0 - s0));
       for (let k = 0; k < 20; k++) for (const id in FORMS) shot(id, k * 0.1);
       assert(G.enemyVisuals.stats.builds === b0, 'im Kampf neu gebacken: ' + (G.enemyVisuals.stats.builds - b0));
-      assert(!G.enemies.minotaur.visual.form, 'Minotaurus geändert (Entscheidung des Nutzers offen)');
+      // Minotaurus (Entscheidung des Nutzers 24.12.2026: neuer Look): nur Aussehen, Werte wie vorher
+      const mi = G.enemies.minotaur;
+      assert(mi.hp === 180 && mi.damage === 22 && mi.speed === 149 && mi.radius === 20 && mi.behavior === 'chase', 'Minotaurus: Werte geändert');
+      assert(JSON.stringify(mi.attack) === '{"type":"melee","range":21,"windup":0.5,"cooldown":1.4}' && mi.abilities.length === 1 && mi.abilities[0].type === 'charge' && mi.abilities[0].damageMult === 1.3, 'Minotaurus: Angriffe geändert');
     });
 
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {

@@ -251,7 +251,7 @@
       abilities: [{ type: 'charge', windup: 0.8, cooldown: 5, speed: 620, duration: 0.6, minRange: 140, maxRange: 420, damageMult: 1.3 }],
       spawn: { minWave: 16, threat: 6, weight: 3 },
       rewards: { xp: 28, glueglue: [4, 8], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
-      visual: { shape: 'humanoid', body: '#5c3a22', skin: '#7a4a2a', eyes: '#ff2a2a', weapon: 'axe', headgear: 'horns' },
+      visual: { form: 'minotaur', shape: 'humanoid', body: '#5c3a22', skin: '#7a4a2a', eyes: '#ff2a2a', weapon: 'axe', headgear: 'horns' },
     },
 
     // ================= FERNKAMPF =================

@@ -228,6 +228,9 @@
       bloodBat: { body: '#3a1326', lo: '#260c1a', wing: '#8c1f3a', bone: '#4a1228', ear: '#8c1f3a', eye: '#ffd35a', fang: '#f0e4d0' },
       harpy: { body: '#5a3626', lo: '#3c2318', wing: '#7a4a32', bone: '#4a2c1e', face: '#d8c4a0', claw: '#c9a24a', eye: '#ffd35a' },
       orcBrute: { skin: '#5f7d33', skinLo: '#435a24', mane: '#3a2820', pad: '#5a5c66', trim: '#b9ae98', cloth: '#3e2f26', steel: '#a9adb8', wood: '#5f3f28', tusk: '#efe4c8', eye: '#ff8a4a' },
+      // Minotaurus: dunkles Fell ohne hellen Kragen (der gehört dem Bestienzähmer), helle Hörner und Stahl der Doppelaxt tragen den Umriss
+      minotaur: { fur: '#3b261a', furLo: '#281910', mane: '#2c1c13', arm: '#7d5638', armLo: '#5a3b26', band: '#4b4d57',
+        horn: '#ddd0b4', hornLo: '#a6957a', muzzle: '#5e4030', nostril: '#1a100a', ring: '#9ea3ae', steel: '#b5b2ae', steelHi: '#e6e3de', steelLo: '#76726c', wood: '#5f3f28', eye: '#ffb347', rim: '#a08e7a' }, // Stahl warm (Todesritter kühlgrau)
       zombie: { skin: '#8d9b78', skinLo: '#67734f', cloth: '#4a3148', clothLo: '#332133', wound: '#7a3a35', eye: '#d9ea7a' },
       deathKnight: { steel: '#62657a', steelLo: '#3b3d4d', trim: '#a4a8ba', cape: '#2a2036', capeLo: '#1b1424', horn: '#a4a8ba', blade: '#8a8ea2', rune: '#7fd8ff', eye: '#9fe6ff', rim: '#7b8096' },
       fireImp: { body: '#4a2620', lo: '#2f1712', claw: '#e8862e', flame: '#e8762a', flameHi: '#ffc04a', horn: '#b08a74', eye: '#ffd84a' },

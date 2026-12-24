@@ -516,6 +516,41 @@
     },
   };
 
+  // Minotaurus (Vorlage 3 Bestien): massiger Rücken, ausladende Hörner, große Doppelaxt vorn in beiden Fäusten.
+  // Gegen den Bestienzähmer: deutlich größer, dunkles Fell ohne hellen Kragen, keine Klauen. Trefferfläche bleibt der Radius.
+  const minotaur = {
+    motion(ctx, r, t) { // schwerer, langsamer Gang
+      ctx.rotate(Math.sin(t * 5) * 0.05);
+    },
+    body(ctx, r) {
+      const C = A().minotaur;
+      furRing(ctx, r, -0.26, 0.9, 1.14, 12, 1.13, C.fur, 0.85, TAU - 0.85); // breiter Rücken mit zottigem Rand
+      for (const s of [-1, 1]) stroke(ctx, r, [[-0.24, s * 0.24], [-0.66, s * 0.52, -0.92, s * 0.36]], C.furLo, 2.6); // Fellsträhnen
+      stroke(ctx, r, [[-0.34, 0], [-0.96, 0]], C.furLo, 2.6);
+      for (const s of [-1, 1]) disc(ctx, r * 0.02, s * r * 0.84, r * 0.36, r * 0.33, C.arm, 2.2); // mächtige Schultern
+      for (const s of [-1, 1]) {
+        limb(ctx, r, [[0.06, s * 0.9], [0.62, s * 1.04], [1.16, s * 0.26]], C.arm, r * 0.36); // Arme nach vorn zur Axt
+        stroke(ctx, r, [[0.3, s * 0.94], [0.6, s * 0.96]], C.armLo, 2.2); // Muskelfurche
+        stroke(ctx, r, [[0.7, s * 0.9], [0.8, s * 0.72]], C.band, 2.4); // eisernes Armband
+      }
+      limb(ctx, r, [[0.86, 0], [2.14, 0]], C.wood, 4.2); // Stiel
+      mirror(ctx, r, [[1.68, 0.1], [1.54, 0.4, 1.42, 0.8], [1.84, 0.66, 2.26, 0.8], [2.1, 0.42, 2.02, 0.1]], C.steel); // Doppelblatt ragt über den Körperumriss
+      for (const s of [-1, 1]) stroke(ctx, r, [[1.48, s * 0.74], [1.86, s * 0.62, 2.18, s * 0.76]], C.steelHi, 1.8); // Schneiden
+      shape(ctx, r, [[1.62, 0.15], [2.06, 0.15], [2.06, -0.15], [1.62, -0.15]], C.steelLo); // Mittelstück
+      shape(ctx, r, [[2.06, 0.08], [2.34, 0], [2.06, -0.08]], C.steel, 1.6); // Dorn vorn
+      for (const s of [-1, 1]) disc(ctx, r * 1.2, s * r * 0.17, r * 0.2, r * 0.18, C.arm, 2); // Fäuste am Stiel
+      furRing(ctx, r, 0.16, 0.42, 0.5, 8, 1.18, C.mane, 1.1, TAU - 1.1); // dunkle Mähne hinter dem Kopf
+      mirror(ctx, r, [[0.42, 0.24], [-0.02, 0.56, -0.1, 1.08], [-0.1, 1.54, 0.46, 1.58], [0.2, 1.34, 0.2, 1.02], [0.24, 0.7, 0.36, 0.44]], C.horn); // ausladende Hörner über den Schultern
+      for (const s of [-1, 1]) stroke(ctx, r, [[0.3, s * 0.42], [0.08, s * 0.68, 0.06, s * 0.98]], C.hornLo, 2.6);
+      shape(ctx, r, [[0.82, 0], [0.86, 0.3, 0.64, 0.38], [0.3, 0.46, 0.1, 0.3], [0.02, 0, 0.1, -0.3], [0.3, -0.46, 0.64, -0.38], [0.86, -0.3, 0.82, 0]], C.fur); // Stierkopf
+      shape(ctx, r, [[0.12, 0.22], [0.46, 0.17], [0.36, 0.06], [0.56, 0], [0.36, -0.06], [0.46, -0.17], [0.12, -0.22]], C.furLo, 0); // Stirnlocke
+      disc(ctx, r * 0.76, 0, r * 0.15, r * 0.25, C.muzzle, 1.8); // Maul
+      for (const s of [-1, 1]) disc(ctx, r * 0.83, s * r * 0.1, r * 0.04, r * 0.05, C.nostril, 0);
+      limb(ctx, r, [[0.86, 0.12], [1.02, 0, 0.86, -0.12]], C.ring, 1.6); // Nasenring
+      eyes(ctx, r, 0.52, 0.22, 0.2, C.eye);
+    },
+  };
+
   // ---------- Vulkan ----------
   const fireImp = moving(7, {
     under(ctx, r, t) { // Flammenschweif, ruhig lodernd (kein schneller Takt: der gehört der Warnung)
@@ -859,8 +894,8 @@
     },
   };
 
-  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight, frostWitch, necromancer, shadowAssassin, voidPriest };
-  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior, skeletonArcher, frostWitch, iceGolem, necromancer, vampire, shadowAssassin, voidPriest };
+  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight, minotaur, frostWitch, necromancer, shadowAssassin, voidPriest };
+  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, minotaur, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior, skeletonArcher, frostWitch, iceGolem, necromancer, vampire, shadowAssassin, voidPriest };
   for (const id in RIMMED) forms[id] = rimmed(id, RIMMED[id]);
   G.enemyForms = Object.freeze(forms);
 })();

@@ -2710,3 +2710,11 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 ### 0.7 F2b Nachbesserung (abc5d85) und Nachtauftrag 24.12.2026 – Befund Berater
 - Kampfszene und Beuteblatt angesehen: Schadenszahlen verdecken die Mitte nicht mehr, Beutenamen überlappen nicht, MIMO-Beute im Schattenreich etwas kräftiger, der Name dort noch gedämpft. `main` 1a6318f und v0.6 unverändert. Tests laut Bericht.
 - Der Nutzer hat für die Nacht ab 3:20 Uhr selbstständige Arbeit samt Entscheidungen freigegeben: 0.6.1 fertig bauen, danach F3–F8. Auftrag: `Ausgaben/nachtauftrag-2026-12-24.md`. Kein Release.
+
+### Nachtarbeit 24.12.2026 (0.6.1 und 0.7 F3–F8, G1) – Befund Berater
+- Per GitHub geprüft: `patch/0.6.1` 168dbb4, `patch/0.7` 3b12dce, `main` 1a6318f und v0.6 unverändert, kein neues Release, kein Tag. Tests und Messungen laut Bericht (`Ausgaben/nachtbericht-2026-12-24.md`), nicht selbst wiederholt. Nach dem letzten Commit lief nur die Turm-Seite, kein Gesamtlauf.
+- Angesehen: Vorderansichten aller fünf Klassen, Begleiterblatt, Blatt Vulkan/Eis/Schatten, Szenen Wald, Eis, Schatten, Waldläufer, Nekromant, 0.6.1 Pyrkarun und Ebene 1. Klassen klar unterscheidbar, Seltenheitsfarben stimmen, Todeszeichen (schwarz-weißer Rand, Schädel) unverwechselbar. Empfehlung: Look abnehmen.
+- Offen beim Look: Im Schattenreich sind dunkle Gegner trotz Rand schwer zu sehen (bei Welten/Hintergrund mitlösen). Minotaurus als einziger normaler Gegner im alten Look, Empfehlung: neu zeichnen.
+- **Vor der Freigabe von 0.6.1 klären:** Schwache Figuren kommen mit Fußvolk im Bot-Lauf oft früher zu Fall (Magier Ebene 28/18/3/28 → 6/1/5/18, Füchsin 28/19/8/27 → 7/17/5/33; nur vier Läufe je Klasse, stark schwankend). Der starke Spielstand des Nutzers zeigt das nicht.
+  Weniger Fußvolk-Schaden hilft kaum (nur 3–5 % des Schadens). Vorschlag: im ersten Bereich Fußvolk erst ab dem zweiten Schub, danach mit mehr Läufen neu messen.
+- **Entscheidung des Nutzers (24.12.2026): Minotaurus wird neu gezeichnet** (Doppelaxt, ohne hellen Kragen, passend zu den übrigen G1-Gegnern). Nur Aussehen, Werte bleiben.

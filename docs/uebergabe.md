@@ -1,4 +1,12 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F8 (alle Klassen und die Begleiter) im Spiel, warten auf Abnahme; G1 normale Gegner: alle Welten fertig, als Nächstes G2 Mini-Bosse; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 vormittags (Hotfix 0.6.1 auf patch/0.6.1, Nutzer testet gerade – Hotfix-Ordner nicht anfassen; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 G1-Nachtrag Minotaurus (24.12.2026 vormittags, patch/0.7, wartet auf Abnahme des Nutzers)
+- Entscheidung des Nutzers: Minotaurus bekommt den neuen Look (Vorlage 3 Bestien). Form `minotaur` in `js/entities/enemyForms.js` (in `RIMMED` = matter Rand),
+  Farben `G.artStyle.enemyForms.minotaur`, `visual.form: 'minotaur'` in `enemies.js`. Werte, Angriffe (Ansturm), Radius 20 unverändert (Test polish prüft es).
+- Aussehen: zottiger dunkler Rücken, helle Hörner über den Schultern, hellere Muskelarme, Doppelaxt vorn bis 2,34 r (passt in die Backfläche 2,6 r), warmer Stahl
+  (gegen das Kühlgrau des Todesritters), Rand `#a08e7a` für das Schattenreich. Kein heller Kragen, keine Klauen (gehören Bestienzähmer/Bestienform).
+- Bilder `Ausgaben/0.7-gegner-neu/minotaurus/` (`minotaurus-vergleich.png`, `-eis.png`, `-schatten.png`). art-director: kein Muss, Sollte 1–3 umgesetzt;
+  code-pruefer: kein Muss/Sollte. Damit sind alle 25 normalen Gegner der vier Hauptwelten neu.
 
 ## 0.7 G1 Normale Gegner – Verzauberter Wald, Vulkan, Eisreich, Schattenreich (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/enemyForms.js` (neu): je Gegner Ebenen `body` (vorgebacken), `under`/`over`/`motion` (live, ohne Allokation); Auswahl über `visual.form` in `enemies.js`
@@ -7,7 +15,7 @@
   Vulkan: Feuerwichtel, Feuerdämon, Höllenhund, Dunkler Magier, Skelettkrieger.
   Eisreich: Skelettschütze, Frosthexe, Eisgolem.
   Schattenreich: Nekromant, Vampir, Schattenassassine, Leerenpriester.
-  **Minotaurus unverändert** (Entscheidung des Nutzers). Schattendiener und Gezähmte behalten die alte Gestalt (spätere Etappe). Sturmgipfel-Gegner haben schon eigene Formen.
+  Minotaurus: inzwischen nachgezogen (Abschnitt „G1-Nachtrag Minotaurus“ oben). Schattendiener und Gezähmte behalten die alte Gestalt (spätere Etappe). Sturmgipfel-Gegner haben schon eigene Formen.
 - Bilder `Ausgaben/0.7-gegner-neu/wald/` und `welten/`. Test `polish` „Normale Gegner 0.7 G1“. Der Todesritter im Turm (`deathKnightTower`) nutzt dieselbe Form; bei Gegner-Etappen auch `tower` testen (Werte-Schnappschuss samt `visual`). Offen: Minotaurus (Entscheidung), Schattendiener in neuer Gestalt, danach G2.
 
 ## 0.7 F8 Begleiter – neu gezeichnet (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
