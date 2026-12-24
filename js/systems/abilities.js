@@ -697,8 +697,8 @@
       const p = this.player;
       const kills = this.combat.hitArc(p.x, p.y, p.aimAngle, stats.range, (stats.arc * DEG) / 2, this._damage(stats), this._fillOpts(stats));
       // Pinselstrich (0.5 C Teil 3, Geistfüchsin): brush 'sweep' ersetzt den Hieb, 'roar' kommt zur Schockwelle dazu
-      const kind = stats.fx === 'wave' ? 'wave' : stats.fx === 'heavy' ? 'heavySlash' : stats.fx === 'cross' ? 'crossSlash' : stats.fx === 'scythe' ? 'scythe' : 'slash';
-      const fx = stats.brush === 'sweep' ? null : this._spawnFx(kind, p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : stats.fx === 'heavy' ? 0.3 : stats.fx === 'cross' || stats.fx === 'scythe' ? 0.45 : 0.22, color); // Doppelschlag länger: beide Schläge zugleich sichtbar (X)
+      const kind = stats.fx === 'wave' ? 'wave' : stats.fx === 'heavy' ? 'heavySlash' : stats.fx === 'cross' ? 'crossSlash' : stats.fx === 'scythe' ? 'scythe' : stats.fx === 'thorn' ? 'thorn' : 'slash';
+      const fx = stats.brush === 'sweep' ? null : this._spawnFx(kind, p.x, p.y, stats.range, stats.fx === 'wave' ? 0.35 : stats.fx === 'heavy' ? 0.3 : stats.fx === 'cross' || stats.fx === 'scythe' ? 0.45 : stats.fx === 'thorn' ? 0.35 : 0.22, color); // Doppelschlag länger: beide Schläge zugleich sichtbar (X)
       if (fx) {
         fx.angle = p.aimAngle;
         fx.arc = stats.arc * DEG;
@@ -1693,6 +1693,38 @@
       }
       ctx.restore();
     }
+    _renderThorn(ctx, f, k) {
+      const C = G.artStyle.beastmaster.colors;
+      const a0 = f.angle - f.arc / 2;
+      const a1 = a0 + f.arc * Math.min(1, k * 1.8); // Ranke wandert durch den Bogen
+      const ha = G.enemyVisuals.hexAlpha;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
+      ctx.arc(f.x, f.y, f.radius, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = ha(f.color, 0.16 * (1 - k));
+      ctx.fill();
+      ctx.save();
+      ctx.globalAlpha *= 1 - k * k;
+      ctx.translate(f.x, f.y);
+      ctx.rotate(a1);
+      ctx.lineCap = 'round';
+      const len = f.radius - 3, wave = 9 * (1 - k);
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.bezierCurveTo(len * 0.4, -wave, len * 0.7, wave, len, 0);
+        for (let i = 1; i <= 7; i++) { // Dornen abwechselnd oben und unten
+          const x = 16 + ((len - 16) * i) / 7.6, s = i % 2 ? 1 : -1;
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + 5, s * 8);
+        }
+        ctx.lineWidth = pass ? 3 : 6.5;
+        ctx.strokeStyle = pass ? f.color : C.outline;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     _slashStroke(ctx, W, w, fade) { // dunkler Saum (Eis), Stahl, heller Kern
       ctx.globalAlpha = 0.6 * fade;
       ctx.lineWidth = w + 5;
@@ -1890,6 +1922,8 @@
           }
         } else if (f.kind === 'heavySlash' || f.kind === 'crossSlash') {
           this._renderWarriorSlash(ctx, f, k);
+        } else if (f.kind === 'thorn') { // Dornenpeitsche (0.7 F6): Ranke mit Dornen fegt durch den Bogen
+          this._renderThorn(ctx, f, k);
         } else if (f.kind === 'scythe') { // Schattensense (0.7 F5): dunkle Sichelfläche mit hellem Schwung bis zur vollen Reichweite
           const a0 = f.angle - f.arc / 2;
           ctx.beginPath();

@@ -177,6 +177,21 @@
       scytheWidth: 38,              // Schattensense: Breite des Schwungs (px)
       flicker: 1.6,                 // Seelenflamme und Mantelspitzen (Hz)
     },
+    // Bestienzähmer (0.7 F6): heller Fellumhang, dunkle Mähne, große Hörner, bemalte Arme, Klauenhandschuh links, Peitsche rechts.
+    // Zeichnung js/entities/beastmasterLook.js. Blattgrün am Verschluss; Haut und Fell nie orange (Gefahrenfarbe).
+    beastmaster: {
+      colors: {
+        outline: '#1c120b', fur: '#dccba6', furLo: '#b39d76', furHi: '#f3e8cd', mane: '#4a3022', maneHi: '#7a5238',
+        skin: '#c69a7c', paint: '#f3ead6', leather: '#5a3d2a', leatherHi: '#8a6347', horn: '#efe4cb', hornLo: '#bba888',
+        claw: '#f4ecda', leaf: '#6fae52', leafHi: '#a9d67f', eye: '#16121c', boot: '#4a3022', lash: '#7d553a', steel: '#c3cbd6',
+        beast: '#5b3c2b', beastLo: '#3e281c', trail: '#ead9b4', trailCore: '#fffaf0', trailEdge: '#2a1a0e',
+        epic: '#9b6bff', epicHi: '#d9c8ff', gold: '#e7b43a', goldHi: '#ffe9a0', mimo: '#5ff2e0', mimoHi: '#e8fffb',
+      },
+      glow: '#ffe9c4',              // MIMO-Leuchten der Figur in Klassenfarbe (Sand)
+      hands: [1.0, 0.98, 1.08, -0.98], // Peitschenhand, Klauenhand (× Radius)
+      beastForm: 'wildBeast',       // buffs.transformForm der Bestienform: eigene Gestalt statt vergrößerter Figur
+      beastClaws: 3,                // Krallenspuren je Hieb
+    },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
       flashRings: { low: 0, medium: 4, high: 6 }, // Ringe beim Aufblitzen je Bild (Fläche immer; Leistung bei 80 Gegnern)

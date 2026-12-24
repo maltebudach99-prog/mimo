@@ -1,4 +1,11 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 Krieger, F4 Waldläufer und F5 Nekromant im Spiel, warten auf Abnahme, als Nächstes F6 Bestienzähmer; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 Krieger, F4 Waldläufer, F5 Nekromant und F6 Bestienzähmer im Spiel, warten auf Abnahme, als Nächstes F7 Geistfüchsin; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 F6 Bestienzähmer – komplett im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
+- `js/entities/beastmasterLook.js` (neu, `drawTop`/`drawFront`), Farben/Maße `G.artStyle.beastmaster`. Peitsche und Speer reichen nur im Hieb bis zur echten Reichweite.
+- **Bestienform** hat eine eigene Gestalt: `beastForm.params.transformForm = 'wildBeast'` → `opts.form` → `drawBeast` (nur Aussehen, Werte und `transformScale` gleich).
+- Effekte: `fx: 'thorn'` (Dornenpeitsche), `fx: 'soundWave'` (Kriegshorn); Fass!, Wildheit, Bund der Wildnis blattgrün. Bestie und Rudel auf `drawKit.allyRing`.
+- **Minotaurus nicht geändert** – Vergleichsbild `Ausgaben/0.7-figuren/bestienzaehmer/beastmaster-minotaurus.png`, der Nutzer entscheidet.
+- Der alte Körper-Cache in `equipmentLook.js` (`cached`, `drawStatic`, alte Körper-/Kopf-/Waffenzeichnungen) wird von keiner Klasse mehr benutzt; Aufräumen als eigener Schritt offen.
 
 ## 0.7 F5 Nekromant – komplett im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/necromancerLook.js` (neu), Farben/Maße `G.artStyle.necromancer`: Knochenkrone auf Kapuze, Kragenflügel, Rauchmantel, violetter Außenrand mit hellem

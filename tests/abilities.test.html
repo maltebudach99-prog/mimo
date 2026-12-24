@@ -34,6 +34,7 @@
   <script src="../js/entities/warriorLook.js"></script>
   <script src="../js/entities/rangerLook.js"></script>
   <script src="../js/entities/necromancerLook.js"></script>
+  <script src="../js/entities/beastmasterLook.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
@@ -560,7 +561,7 @@
     test('Bestienform unverändert (gemeinsamer Baustein Verwandlung)', () => {
       const def = AD.byId.beastForm;
       assert(JSON.stringify(def.params) === JSON.stringify({
-        duration: 8, moveSpeedMult: 1.3, lifesteal: 0.08, damageMult: 1.1, transformScale: 1.3, aura: '#ffb36b',
+        duration: 8, moveSpeedMult: 1.3, lifesteal: 0.08, damageMult: 1.1, transformScale: 1.3, aura: '#e6d3ab', transformForm: 'wildBeast', // aura/transformForm: nur Aussehen (0.7 F6)
         basicOverride: { type: 'melee', damage: 34, cooldown: 0.45, range: 75, arcDegrees: 130, damageType: 'physical', effects: { bleed: { dps: 6, duration: 2 } } },
       }), 'Daten der Bestienform verändert');
       const env = makeEnv('beastmaster', 60);
@@ -571,7 +572,7 @@
       assert(env.abilities.tryCast(slot, { x: 0, y: 0 }) === 'ok', 'Bestienform');
       const b = env.player.buffs;
       assert(b.basicOverride === env.skillTree.getAbilityStats('beastForm').basicOverride, 'Normalangriff nicht wie bisher ersetzt');
-      assert(b.transformScale === 1.3 && b.transformForm === null && b.cooldownRate === 0 && b.abilitySet === null, 'Verwandlung anders');
+      assert(b.transformScale === 1.3 && b.transformForm === G.artStyle.beastmaster.beastForm && b.cooldownRate === 0 && b.abilitySet === null, 'Verwandlung anders');
       const atk = env.player.getBasicAttack();
       assert(atk.type === 'melee' && atk.damage === 34, 'Klauenhieb');
     });

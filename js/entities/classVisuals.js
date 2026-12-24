@@ -158,19 +158,11 @@
     }
   }
 
+  // Figur ohne Ausrüstung seit 0.7 F6 aus js/entities/beastmasterLook.js
+  const beastOpts = { time: 0, walk: 0, swingOffset: 0, elCol: null, form: null };
   function drawBeastmaster(ctx, def, r, progress, swingOffset) {
-    const c = def.colors;
-    const angle = whipSwing(ctx, def, progress, swingOffset);
-    furCloak(ctx, def, r);
-    circle(ctx, 0, 0, r, c.body, c.outline, 3);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = c.trim;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.6, -r * 0.7);
-    ctx.lineTo(r * 0.6, r * 0.7); // Gurt
-    ctx.stroke();
-    beastHead(ctx, def, r);
-    whipLash(ctx, def, r, angle, progress);
+    beastOpts.swingOffset = swingOffset || 0;
+    G.beastmasterLook.drawTop(ctx, null, def, r, progress, beastOpts);
   }
 
   // ---------- Geistfüchsin „Mondschweif“ (0.5 Etappe C, Figur freigegeben Runde 3, Stilblatt 12.1) ----------

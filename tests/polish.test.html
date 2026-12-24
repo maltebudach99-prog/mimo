@@ -52,6 +52,7 @@
   <script src="../js/entities/warriorLook.js"></script>
   <script src="../js/entities/rangerLook.js"></script>
   <script src="../js/entities/necromancerLook.js"></script>
+  <script src="../js/entities/beastmasterLook.js"></script>
   <script src="../js/systems/settings.js"></script>
   <script src="../js/systems/audio.js"></script>
   <script src="../js/systems/particles.js"></script>
@@ -305,28 +306,25 @@
       assert(a === 0 && b > a && c > b && c === 1, `${a} / ${b} / ${c}`);
     });
 
-    await test('Offscreen-Cache: Körper wird nur beim Ausrüstungswechsel neu gezeichnet', () => {
+    await test('Klassen mit eigener Zeichnung (0.7 F3–F6) brauchen den alten Körper-Cache nicht mehr', () => {
       G.equipmentLook.clearCache();
-      const inv = makeInv('beastmaster'); // seit 0.7 F5 nutzt nur noch der Bestienzähmer den Körper-Cache
-      const p = makePlayer('beastmaster', inv);
-      const hood = item('hood', 'legendary', 'forest');
-      inv.add(hood);
-      inv.equip(hood.id);
-      p.refreshLook();
       const ctx = document.createElement('canvas').getContext('2d');
       const before = G.equipmentLook.stats.renders;
-      for (let i = 0; i < 30; i++) {
-        p.lookTime += 0.016;
-        p.attackAnim = i % 2 ? 0.1 : 0;
-        p.render(ctx, 1);
+      for (const id of ['warrior', 'ranger', 'necromancer', 'beastmaster']) {
+        assert(G.equipmentLook.hasOwnLook(id), id + ' ohne eigene Zeichnung');
+        const inv = makeInv(id);
+        const p = makePlayer(id, inv);
+        const hood = item('hood', 'legendary', 'forest');
+        inv.add(hood);
+        inv.equip(hood.id);
+        p.refreshLook();
+        for (let i = 0; i < 6; i++) {
+          p.lookTime += 0.016;
+          p.attackAnim = i % 2 ? 0.1 : 0;
+          p.render(ctx, 1);
+        }
       }
-      assert(G.equipmentLook.stats.renders === before + 1, `Cache neu gezeichnet: ${G.equipmentLook.stats.renders - before}×`);
-      const leather = item('leather', 'mimo', 'mimo', { uniqueId: 'galaxyPlate' });
-      inv.add(leather);
-      inv.equip(leather.id);
-      p.refreshLook();
-      p.render(ctx, 1);
-      assert(G.equipmentLook.stats.renders === before + 2, 'Wechsel nicht neu gezeichnet');
+      assert(G.equipmentLook.stats.renders === before, 'alter Cache noch benutzt');
     });
 
     await test('Magier 0.7 F1: vorgebacken nur beim Wechsel, Teile und Mischungen unterscheidbar, Trefferfläche gleich', () => {
@@ -518,6 +516,50 @@
       c2.globalAlpha = 0.37;
       G.necromancerLook.drawTop(c2, null, N, 16, 0.4, null);
       G.necromancerLook.drawFront(c2, null, N, 0, 0, 16, 0);
+      assert(Math.abs(c2.globalAlpha - 0.37) < 1e-6, 'globalAlpha verändert');
+      c2.globalAlpha = 1;
+    });
+
+    await test('Bestienzähmer 0.7 F6: Stufen und Waffen unterscheidbar, Ruhe ≤ 2,3 r, Hieb bis zur Reichweite, Bestienform eigene Gestalt', () => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 320;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const B = G.classes.beastmaster;
+      const lookOf = (rar, base) => G.equipmentLook.build('beastmaster', (s) => ({ helmet: item('helm', rar, 'none'), armor: item('leather', rar, 'none'), weapon: item(base, rar, 'none') })[s] || null);
+      const draw = (look, p, form) => {
+        c2.setTransform(1, 0, 0, 1, 160, 160);
+        c2.clearRect(-160, -160, 320, 320);
+        G.beastmasterLook.drawTop(c2, look, B, 16, p, { time: 0, walk: 0, swingOffset: 0, elCol: null, form: form || null });
+        return c2.getImageData(0, 0, 320, 320).data;
+      };
+      const reach = (px) => {
+        let m = 0;
+        for (let y = 0; y < 320; y++) for (let x = 0; x < 320; x++) if (px[(y * 320 + x) * 4 + 3] > 128) m = Math.max(m, Math.hypot(x - 160, y - 160));
+        return m;
+      };
+      const forms = new Set();
+      for (const base of ['whip', 'spear', 'horn']) {
+        const sig = new Set();
+        for (const rar of ['normal', 'epic', 'legendary', 'mimo']) {
+          const px = draw(lookOf(rar, base), -1);
+          sig.add(px.join());
+          const m = reach(px);
+          assert(m <= 2.3 * 16 + 2, base + '/' + rar + ' reicht in Ruhe zu weit (' + m.toFixed(1) + ' px)');
+          if (rar === 'normal') forms.add(px.join());
+        }
+        assert(sig.size === 4, base + ': Seltenheiten nicht unterscheidbar');
+        let far = 0;
+        for (const p of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7]) far = Math.max(far, reach(draw(lookOf('normal', base), p)));
+        assert(far >= B.attack.range - 8 && far <= B.attack.range + 5, base + ': Hieb zeigt ' + far.toFixed(0) + ' statt ' + B.attack.range + ' px');
+      }
+      assert(forms.size === 3, 'Waffenformen nicht unterscheidbar');
+      const F = G.artStyle.beastmaster.beastForm;
+      assert(G.abilityData.byId.beastForm.params.transformForm === F, 'Bestienform ohne eigene Gestalt');
+      const beast = draw(null, -1, F);
+      assert(beast.join() !== draw(null, -1).join() && reach(beast) <= 2.3 * 16 + 2, 'Bestienform');
+      c2.globalAlpha = 0.37;
+      for (const f of [null, F]) G.beastmasterLook.drawTop(c2, null, B, 16, 0.4, { time: 0, walk: 0, swingOffset: 0, elCol: null, form: f });
+      G.beastmasterLook.drawFront(c2, null, B, 0, 0, 16, 0);
       assert(Math.abs(c2.globalAlpha - 0.37) < 1e-6, 'globalAlpha verändert');
       c2.globalAlpha = 1;
     });

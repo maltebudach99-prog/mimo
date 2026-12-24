@@ -166,7 +166,7 @@
     preciseArrow: { shaft: '#ffe58a', head: '#ffd23f', glow: 'rgba(255, 210, 63, 0.55)', width: 3, edge: ARROW_EDGE },
     frostArrow: { shaft: '#bfe9ff', head: '#9fe0ff', glow: 'rgba(159, 224, 255, 0.55)', width: 2.5, edge: ARROW_EDGE },
     moonArrow: { shaft: '#dfe9ff', head: '#ffffff', glow: 'rgba(201, 220, 255, 0.35)', width: 2.5, trail: 'rgba(201, 220, 255, 0.35)', edge: ARROW_EDGE }, // Jagdmond
-    spear: { shaft: '#8b5a2b', head: '#d8dee6', glow: null, width: 3.5 },
+    spear: { shaft: '#8b6a48', head: '#f3e8cd', glow: null, width: 3.5, trail: 'rgba(234, 217, 180, 0.35)', edge: ARROW_EDGE },
     bladeWave: { shaft: '#dfe5ea', head: '#ffffff', glow: 'rgba(223, 229, 234, 0.6)', width: 7 }, // Talent „Klingenwelle“
   };
 

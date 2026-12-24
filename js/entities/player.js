@@ -770,11 +770,12 @@
       this.refreshLook();
       if (this.look && G.equipmentLook) {
         // Ebenen: Auren → Füße → Waffe → Körper (Cache) → Schild/Bogen → Schimmer
-        const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0 }); // wiederverwendet, keine Allokation je Bild
+        const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0, form: null }); // wiederverwendet, keine Allokation je Bild
         o.time = this.lookTime;
         o.walk = this.walkPhase;
         o.res = this.renderScale;
         o.figure = this.foxLook; // lebende Figur (Geistfüchsin)
+        o.form = this.buffs.transformForm;
         o.interval = this.attackInterval || 0; // Sekunden zwischen Angriffen (0.7 F2: Aufleuchten bei hohem Tempo schwächer)
         G.equipmentLook.draw(ctx, this.look, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress(), o);
       } else {

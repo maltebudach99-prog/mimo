@@ -385,7 +385,7 @@
   // Bestienzähmer: befehligt und stärkt seinen Wolf (Klassenbestie), ruft das Rudel
   const beastmaster = [
     {
-      id: 'sicEm', name: 'Fass!', icon: '🐺', color: '#ffb36b', unlockLevel: 2,
+      id: 'sicEm', name: 'Fass!', icon: '🐺', color: '#a9d67f', unlockLevel: 2,
       description: 'Dein Wolf springt auf den Gegner nahe dem Zielpunkt und reißt alles in der Nähe um.',
       type: 'command', cooldown: 6,
       params: { damage: 50, radius: 60, range: 500 },
@@ -399,7 +399,7 @@
       id: 'thornWhip', name: 'Dornenpeitsche', icon: '🌿', color: '#7bd36a', unlockLevel: 3,
       description: 'Ein weiter Peitschenhieb mit Dornen, der Gegner bluten lässt.',
       type: 'melee', cooldown: 4,
-      params: { damage: 55, range: 170, arc: 50, hits: 1, strikeInterval: 0.15, effects: { bleed: { dps: 6, duration: 3 } } },
+      params: { fx: 'thorn', damage: 55, range: 170, arc: 50, hits: 1, strikeInterval: 0.15, effects: { bleed: { dps: 6, duration: 3 } } },
       perRank: { damage: 0.15, range: 8 },
       milestones: {
         3: { text: 'Stärkere Blutung (12/s)', changes: { effects: { bleed: { dps: 12, duration: 3 } } } },
@@ -418,7 +418,7 @@
       },
     },
     {
-      id: 'ferocity', name: 'Wildheit', icon: '😤', color: '#ff8a3a', unlockLevel: 7,
+      id: 'ferocity', name: 'Wildheit', icon: '😤', color: '#a9d67f', unlockLevel: 7,
       description: 'Du und dein Wolf werdet wild: mehr Schaden, schnellere Angriffe.',
       type: 'buff', cooldown: 16,
       params: { duration: 6, damageMult: 1.1, attackSpeedMult: 1.2, beastDamageMult: 1.4, beastSpeedMult: 1.25 },
@@ -443,7 +443,7 @@
       id: 'warHorn', name: 'Kriegshorn', icon: '📯', color: '#d9b38c', unlockLevel: 12,
       description: 'Ein gewaltiger Hornstoß, der Gegner um dich herum zurückwirft und betäubt.',
       type: 'nova', cooldown: 12,
-      params: { damage: 45, radius: 190, knockback: 450, effects: { stun: { duration: 0.5 } } },
+      params: { fx: 'soundWave', damage: 45, radius: 190, knockback: 450, effects: { stun: { duration: 0.5 } } },
       perRank: { damage: 0.12, radius: 8 },
       milestones: {
         3: { text: 'Betäubt 1 s', changes: { effects: { stun: { duration: 1 } } } },
@@ -724,11 +724,11 @@
     ],
     beastmaster: [
       {
-        id: 'beastForm', name: 'Bestienform', icon: '🐺', color: '#ffb36b', unlockLevel: 1,
+        id: 'beastForm', name: 'Bestienform', icon: '🐺', color: '#e6d3ab', unlockLevel: 1,
         description: 'Du verwandelst dich 8 s selbst in eine wilde Bestie: Klauenhiebe statt Peitsche, schneller, mit Lebensraub. Dein Wolf kämpft weiter.',
         type: 'buff', cooldown: 25,
         params: {
-          duration: 8, moveSpeedMult: 1.3, lifesteal: 0.08, damageMult: 1.1, transformScale: 1.3, aura: '#ffb36b',
+          duration: 8, moveSpeedMult: 1.3, lifesteal: 0.08, damageMult: 1.1, transformScale: 1.3, aura: '#e6d3ab', transformForm: 'wildBeast',
           basicOverride: { type: 'melee', damage: 34, cooldown: 0.45, range: 75, arcDegrees: 130, damageType: 'physical', effects: { bleed: { dps: 6, duration: 2 } } },
         },
         perRank: { duration: 0.5 },
@@ -800,10 +800,10 @@
       talentEffects: [{ on: 'kill', if: { source: 'basic', buff: 'shadowMonarch' }, do: { type: 'raiseFrom', duration: 8 } }],
     },
     beastmaster: {
-      id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#ffb36b', unlockLevel: 18,
+      id: 'wildBond', name: 'Bund der Wildnis', icon: '🌕', color: '#a9d67f', unlockLevel: 18,
       description: 'Ultimative Fähigkeit: Du und dein Wolf werdet eins mit der Wildnis – er wächst, ihr werdet stärker und heilt euch durch Treffer.',
       type: 'buff', cooldown: 70,
-      params: { duration: 10, damageMult: 1.25, lifesteal: 0.06, beastDamageMult: 2.2, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#ffb36b' },
+      params: { duration: 10, damageMult: 1.25, lifesteal: 0.06, beastDamageMult: 2.2, beastSpeedMult: 1.3, beastScale: 1.5, aura: '#a9d67f' },
       perRank: { duration: 0.5, beastDamageMult: 0.05 },
       milestones: {
         3: { text: '−20 % erlittener Schaden', changes: { damageTakenMult: 0.8 } },

@@ -382,7 +382,7 @@
       opts.source = 'ally';
       opts.allyKind = 'beast';
       this.combat.hitArea(target.x, target.y, radius, damage, opts);
-      this.combat.spawnEffect('explosion', target.x, target.y, radius, 0.3, '#ffb36b');
+      this.combat.spawnEffect('explosion', target.x, target.y, radius, 0.3, '#a9d67f'); // Fass!: Blattgrün statt Orange (0.7 F6)
       return true;
     }
 
@@ -555,6 +555,10 @@
       }
       ctx.globalAlpha = 1;
       const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i]; // erst alle Ringe, dann die Figuren
+        if (!this._isShadow(s) && !s.visual.mirror) G.drawKit.allyRing(ctx, s.prevX + (s.x - s.prevX) * alpha, s.prevY + (s.y - s.prevY) * alpha, s.radius * this._drawScale(s) * 1.6, s.anim, 0.8 * this._fade(s)); // Bestie, Rudel, Gezähmte (0.7 F6)
+      }
       for (let i = 0; i < list.length; i++) if (!this._isShadow(list[i])) this._renderAlly(ctx, list[i], alpha);
       for (let i = 0; i < list.length; i++) if (list[i].hpFrac < 1) this._renderHpBar(ctx, list[i], alpha, this._drawScale(list[i]));
     }
