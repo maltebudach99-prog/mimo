@@ -65,10 +65,14 @@
   // (nur Nahangriff). Erscheint nie näher als minDist px am Spieler; je Spawn-Takt höchstens group (erster Schub: firstGroup).
   // zones: Bereich → { id (vorhandener Nahkämpfer), hp (Leben-Faktor) }; hpScale/damage gelten für alle Bereiche (Messung 24.12.2026:
   // mit vollem Schaden verloren schwache Figuren schon in Bereich 1 – Fußvolk soll fallen wie Gras, nicht töten)
+  // fromPush (je Bereich, Standard 0): Fußvolk erst ab diesem Schub (0 = erster); die Menge verteilt sich auf die übrigen Schübe, die
+  // Gesamtzahl der Ebene bleibt gleich (höchstens bis zum letzten Schub). Bereich 1: erst im letzten Schub (Nutzer 24.12.2026; Bot: schwache
+  // Figuren fielen sonst früh, weil Fußvolk die Geschosse vor den Fernkämpfern abfängt – „ab dem zweiten Schub“ reichte nicht).
+  // firstGroup gilt nur für Fußvolk im ersten Schub, greift also in Bereichen mit fromPush ≥ 1 nicht (dort kommt es mit group je Takt).
   const fodder = {
     base: 38, perFloor: 0.6, miniFactor: 0.6, minDist: 420, group: 3, firstGroup: 8, plain: true, hpScale: 0.6, damage: 0.5,
     zones: {
-      glut: { id: 'spiderling', hp: 1.0 }, flut: { id: 'surfSpirit', hp: 0.8 }, wurzel: { id: 'burrowWorm', hp: 0.7 },
+      glut: { id: 'spiderling', hp: 1.0, fromPush: 2 }, flut: { id: 'surfSpirit', hp: 0.8 }, wurzel: { id: 'burrowWorm', hp: 0.7 },
       donner: { id: 'sparkChain', hp: 1.0 }, nacht: { id: 'mistStalker', hp: 0.3 }, frost: { id: 'frostWolf', hp: 0.8 },
       sporen: { id: 'swampViper', hp: 0.7 }, sonne: { id: 'seraphOrb', hp: 0.7 }, zahnrad: { id: 'mineDrone', hp: 0.9 },
       risse: { id: 'shardling', hp: 1.0 }, // Splitterling: teilt sich nicht (Dimensionssplitter als Fußvolk hätte Bereich 10 verdoppelt)

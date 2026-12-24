@@ -806,7 +806,7 @@
         pushes.push(enemies.slice(at, end));
         at = end;
       }
-      // Fußvolk (0.6.1): Differenz zum Ziel, gleichmäßig auf die Schübe verteilt; Boss-Ebenen nie
+      // Fußvolk (0.6.1): Differenz zum Ziel, gleichmäßig auf die Schübe ab fz.fromPush verteilt (davor keins); Boss-Ebenen nie
       const F = this.data.fodder;
       const fz = F && F.zones[zone.id];
       let fodderN = 0;
@@ -816,10 +816,11 @@
         fodderN = Math.max(0, Math.round(target - enemies.length));
       }
       const fodderPushes = [];
+      const from = Math.min((fz && fz.fromPush) || 0, pushes.length - 1);
       let left = fodderN;
       for (let k = 0; k < pushes.length; k++) {
-        const c = k === pushes.length - 1 ? left : Math.round(fodderN / pushes.length);
-        fodderPushes.push(Math.min(left, c));
+        const share = k < from ? 0 : k === pushes.length - 1 ? left : Math.round(fodderN / (pushes.length - from));
+        fodderPushes.push(Math.min(left, share));
         left -= fodderPushes[k];
       }
       return {
