@@ -625,7 +625,7 @@
     });
 
     await test('Normale Gegner 0.7 G1: neue Formen, klar verschiedene Umrisse, einmal gebacken, Trefferfläche gleich', () => {
-      const FORMS = { slime: 14, smallSlime: 9, goblin: 13, goblinArcher: 13, giantRat: 10, poisonSpider: 14, shadowWolf: 14, bloodBat: 11, harpy: 14, orcBrute: 19, zombie: 15, deathKnight: 20, fireImp: 11, fireDemon: 18, hellhound: 16, darkMage: 14, skeletonWarrior: 14, skeletonArcher: 14, frostWitch: 14, iceGolem: 24 };
+      const FORMS = { slime: 14, smallSlime: 9, goblin: 13, goblinArcher: 13, giantRat: 10, poisonSpider: 14, shadowWolf: 14, bloodBat: 11, harpy: 14, orcBrute: 19, zombie: 15, deathKnight: 20, fireImp: 11, fireDemon: 18, hellhound: 16, darkMage: 14, skeletonWarrior: 14, skeletonArcher: 14, frostWitch: 14, iceGolem: 24, necromancer: 15, vampire: 15, shadowAssassin: 15, voidPriest: 17 };
       const cv = document.createElement('canvas');
       cv.width = cv.height = 160;
       const c2 = cv.getContext('2d', { willReadFrequently: true });
@@ -645,7 +645,7 @@
         for (let i = 3; i < px.length; i += 4) s += px[i] > 128 ? 1 : 0;
         sil.add(s);
       }
-      assert(sil.size === 20, 'Umrisse gleich');
+      assert(sil.size === 24, 'Umrisse gleich');
       G.enemyVisuals.clearSprites();
       const s0 = G.enemyVisuals.stats.builds;
       G.enemyVisuals.prewarm(G.enemies); // wie beim Start: auch alle Bewegungsstufen

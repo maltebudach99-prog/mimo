@@ -156,7 +156,7 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
 - **F6 Bestienzähmer:** Figur, Titelfigur, Effekte und Bestienform im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
 - **F7 Geistfüchsin:** an den neuen Look angeglichen, Titelfigur von vorn, Eisring vom Verbündeten-Ring getrennt (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
 - **F8 Begleiter:** alle fünf neu in der Draufsicht, eine Zeichnung für Spiel und Menü (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
-- **G1 Normale Gegner:** Verzauberter Wald, Vulkan, Eisreich neu gezeichnet (20 Gegner, Minotaurus offen; 24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
+- **G1 Normale Gegner:** Verzauberter Wald, Vulkan, Eisreich, Schattenreich neu gezeichnet (24 Gegner, Minotaurus offen; 24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
 - **Figuren** (Visual-Overhaul Teil 1, aus 0.6 verschoben 10.12.2026): eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers
   (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
 - **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)

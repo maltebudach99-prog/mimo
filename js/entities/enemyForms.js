@@ -728,8 +728,139 @@
     },
   };
 
-  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight, frostWitch };
-  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior, skeletonArcher, frostWitch, iceGolem };
+  // ---------- Schattenreich ----------
+  const necromancer = moving(4, {
+    motion: sway,
+    under(ctx, r, t) { // matte grüne Seelenflamme am Schädelstab
+      const C = A().necromancer, w = Math.sin(t * 4) * r * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(r * 1.1, r * 0.44);
+      ctx.lineTo(r * 1.5, r * 0.12 + w); // drei zackige Zungen
+      ctx.lineTo(r * 1.62, r * 0.38);
+      ctx.lineTo(r * 2.02, r * 0.3 + w);
+      ctx.lineTo(r * 1.86, r * 0.6);
+      ctx.lineTo(r * 2.34, r * 0.74 - w);
+      ctx.lineTo(r * 1.84, r * 0.86);
+      ctx.lineTo(r * 1.96, r * 1.16 - w);
+      ctx.lineTo(r * 1.56, r * 1.04);
+      ctx.lineTo(r * 1.4, r * 1.3 - w);
+      ctx.lineTo(r * 1.12, r * 0.98);
+      ctx.closePath();
+      ctx.lineWidth = 3.6;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = A().outline;
+      ctx.stroke();
+      ctx.fillStyle = C.orb;
+      ctx.fill();
+    },
+    body(ctx, r) {
+      const C = A().necromancer;
+      robe(ctx, r, C, 7);
+      limb(ctx, r, [[0, 0.7], [0.68, 0.74]], C.robe, r * 0.26);
+      limb(ctx, r, [[0, -0.7], [0.6, -0.62]], C.robe, r * 0.26);
+      limb(ctx, r, [[-0.3, 0.84], [1.2, 0.7]], C.wood, 3.2);
+      shape(ctx, r, [[1.74, 0.56], [1.76, 0.82], [1.6, 0.86], [1.46, 1.0, 1.26, 0.92], [1.08, 0.72, 1.24, 0.5], [1.44, 0.4, 1.58, 0.52]], C.bone, 1.8); // Schädel am Stab
+      disc(ctx, r * 1.5, r * 0.6, r * 0.06, r * 0.07, A().outline, 0);
+      disc(ctx, r * 1.52, r * 0.79, r * 0.06, r * 0.07, A().outline, 0);
+      disc(ctx, r * 0.66, r * 0.75, r * 0.14, r * 0.14, C.bone, 1.6);
+      disc(ctx, r * 0.64, -r * 0.62, r * 0.14, r * 0.14, C.bone, 1.6);
+      hood(ctx, r, C);
+    },
+  });
+  const vampire = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().vampire;
+      shape(ctx, r, [[0.1, 0.86], [-0.5, 1.4, -1.24, 1.24], [-1.0, 0.8], [-1.6, 0.5], [-1.16, 0.2], [-1.6, 0], [-1.16, -0.2], [-1.6, -0.5], [-1.0, -0.8], [-1.24, -1.24], [-0.5, -1.4, 0.1, -0.86]], C.lining); // Fledermausumhang
+      shape(ctx, r, [[0.06, 0.7], [-0.5, 1.08, -0.98, 0.98], [-0.8, 0.6], [-1.22, 0.36], [-0.9, 0.14], [-1.22, 0], [-0.9, -0.14], [-1.22, -0.36], [-0.8, -0.6], [-0.98, -0.98], [-0.5, -1.08, 0.06, -0.7]], C.cape, 0);
+      stroke(ctx, r, [[-0.3, 0.4], [-0.86, 0.62]], C.capeLo, 2.2);
+      stroke(ctx, r, [[-0.3, -0.4], [-0.86, -0.62]], C.capeLo, 2.2);
+      for (const s of [-1, 1]) { // Klauenhände
+        limb(ctx, r, [[0.1, s * 0.6], [0.66, s * 0.72]], C.cape, r * 0.22);
+        for (const k of [-1, 0, 1]) limb(ctx, r, [[0.72, s * 0.72], [1.08, s * (0.68 + k * 0.17)]], C.skin, 1.7);
+      }
+      mirror(ctx, r, [[0.5, 0.14], [0.62, 0.62], [0.16, 1.08], [-0.24, 0.62, -0.3, 0.2]], C.lining); // hoher Kragen
+      shape(ctx, r, [[0.96, 0], [0.84, 0.36, 0.46, 0.4], [-0.04, 0.36, -0.06, 0], [-0.04, -0.36, 0.46, -0.4], [0.84, -0.36, 0.96, 0]], C.skin, 2);
+      shape(ctx, r, [[0.52, 0], [0.28, 0.12], [0.3, 0.36], [-0.12, 0.42], [-0.56, 0.16], [-0.76, 0], [-0.56, -0.16], [-0.12, -0.42], [0.3, -0.36], [0.28, -0.12]], C.hair, 1.8); // Haar mit spitzem Ansatz
+      eyes(ctx, r, 0.62, 0.2, 0.22, C.eye);
+    },
+  };
+  const shadowAssassin = moving(6, {
+    motion: sway,
+    under(ctx, r, t) { // langer Schal weht nach hinten
+      const C = A().shadowAssassin, w = Math.sin(t * 6) * r * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.2, -r * 0.34); // breit und ausgefranst
+      ctx.quadraticCurveTo(-r * 0.9, -r * 0.7 + w, -r * 1.5, -r * 0.3 + w);
+      ctx.lineTo(-r * 2.2, -r * 0.42 + w);
+      ctx.lineTo(-r * 1.86, -r * 0.02 + w);
+      ctx.lineTo(-r * 2.36, r * 0.2 + w);
+      ctx.lineTo(-r * 1.7, r * 0.26 + w);
+      ctx.quadraticCurveTo(-r * 0.9, -r * 0.02 + w, -r * 0.2, r * 0.3);
+      ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4.4;
+      ctx.strokeStyle = A().outline;
+      ctx.stroke();
+      ctx.fillStyle = C.scarf;
+      ctx.fill();
+    },
+    body(ctx, r) {
+      const C = A().shadowAssassin;
+      shape(ctx, r, [[0.4, 0.6], [-0.3, 0.86], [-1.0, 0.44], [-0.8, 0], [-1.0, -0.44], [-0.3, -0.86], [0.4, -0.6]], C.body);
+      for (const s of [-1, 1]) {
+        limb(ctx, r, [[0, s * 0.76], [0.66, s * 0.86]], C.hi, r * 0.2);
+        shape(ctx, r, [[0.76, s * 0.74], [1.72, s * 0.62], [0.8, s * 0.98]], C.blade, 2); // zwei Dolche
+        limb(ctx, r, [[0.74, s * 0.68], [0.76, s * 1.02]], C.steel, 2.2);
+        disc(ctx, r * 0.64, s * r * 0.86, r * 0.14, r * 0.14, C.hi, 1.6);
+        shape(ctx, r, [[0.3, s * 0.52], [0.1, s * 1.06], [-0.4, s * 0.94], [-0.34, s * 0.5]], C.steel, 2);
+      }
+      disc(ctx, 0, 0, r * 0.56, r * 0.5, C.scarf);
+      stroke(ctx, r, [[-0.36, 0.2], [0, 0.4, 0.34, 0.24]], C.scarfLo, 2);
+      shape(ctx, r, [[0.72, 0], [0.62, 0.36, 0.2, 0.4], [-0.1, 0.42], [-0.44, 0.3], [-0.34, 0.12], [-0.72, 0], [-0.34, -0.12], [-0.44, -0.3], [-0.1, -0.42], [0.2, -0.4], [0.62, -0.36, 0.72, 0]], C.lo);
+      shape(ctx, r, [[0.5, 0], [0.1, 0.12], [-0.5, 0], [0.1, -0.12]], C.hi, 0);
+      eyes(ctx, r, 0.46, 0.2, 0.24, C.eye);
+    },
+  });
+  const voidPriest = {
+    motion: sway,
+    under(ctx, r, t) { // fünf Steinbrocken kreisen um ihn
+      const C = A().voidPriest;
+      ctx.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = t * 0.8 + k * 1.2566, x = Math.cos(a) * r * 1.5, y = Math.sin(a) * r * 1.5, s = r * (k % 2 ? 0.13 : 0.2), f = k % 2 ? 1 : -1;
+        ctx.moveTo(x + s * 1.3, y + s * 0.2 * f);
+        ctx.lineTo(x + s * 0.1, y + s * 0.7 * f);
+        ctx.lineTo(x - s * 0.9, y + s * 0.5 * f);
+        ctx.lineTo(x - s * 0.6, y - s * 0.7 * f);
+        ctx.lineTo(x + s * 0.4, y - s * 0.5 * f);
+        ctx.closePath();
+      }
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = A().outline;
+      ctx.stroke();
+      ctx.fillStyle = C.bone;
+      ctx.fill();
+    },
+    body(ctx, r) {
+      const C = A().voidPriest;
+      robe(ctx, r, C, 6);
+      for (const s of [-1, 1]) { // weite Glockenärmel mit hellem Saum
+        shape(ctx, r, [[0, s * 0.56], [0.6, s * 0.52], [1.02, s * 0.56], [0.92, s * 1.06], [0.4, s * 0.98], [-0.1, s * 0.9]], C.robe);
+        stroke(ctx, r, [[1.0, s * 0.6], [0.92, s * 1.02]], C.trim, 2.4);
+      }
+      shape(ctx, r, [[0.62, 0.3], [0.1, 0.76], [-0.4, 0.6], [-0.4, -0.6], [0.1, -0.76], [0.62, -0.3]], C.trim); // Schulterkragen
+      shape(ctx, r, [[0.5, 0.24], [0.06, 0.6], [-0.3, 0.5], [-0.3, -0.5], [0.06, -0.6], [0.5, -0.24]], C.robeLo, 0);
+      hood(ctx, r, C);
+      disc(ctx, r * 0.3, 0, r * 0.34, r * 0.34, A().outline, 0); // große leere Kapuze
+      eyes(ctx, r, 0.4, 0.18, 0.22, C.eye);
+      disc(ctx, r * 0.4, 0, r * 0.07, r * 0.07, C.eye, 0); // drittes Auge
+    },
+  };
+
+  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight, frostWitch, necromancer, shadowAssassin, voidPriest };
+  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior, skeletonArcher, frostWitch, iceGolem, necromancer, vampire, shadowAssassin, voidPriest };
   for (const id in RIMMED) forms[id] = rimmed(id, RIMMED[id]);
   G.enemyForms = Object.freeze(forms);
 })();

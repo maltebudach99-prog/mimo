@@ -321,7 +321,7 @@
       abilities: [{ type: 'summon', windup: 1.0, cooldown: 7, minion: 'skeletonWarrior', count: 2, maxMinions: 4 }],
       spawn: { minWave: 11, threat: 6, weight: 3 },
       rewards: { xp: 24, glueglue: [3, 7], glueglueChance: 0.85, healChance: 0.06, manaChance: 0.08 },
-      visual: { shape: 'humanoid', body: '#1d2a24', skin: '#cfd8cf', eyes: '#6dff9a', weapon: 'staff', headgear: 'hood', accent: '#6dff9a' },
+      visual: { form: 'necromancer', shape: 'humanoid', body: '#1d2a24', skin: '#cfd8cf', eyes: '#6dff9a', weapon: 'staff', headgear: 'hood', accent: '#6dff9a' },
     },
     frostWitch: {
       name: 'Frosthexe', category: 'magic',
@@ -339,7 +339,7 @@
       abilities: [{ type: 'blink', mode: 'toward', windup: 0.5, cooldown: 5, minDist: 220, distance: 70 }],
       spawn: { minWave: 12, threat: 5, weight: 3 },
       rewards: { xp: 20, glueglue: [3, 6], glueglueChance: 0.85, healChance: 0.06, manaChance: 0.06 },
-      visual: { shape: 'humanoid', body: '#1a0a10', skin: '#e8dcdc', eyes: '#ff1a3a', weapon: 'claws', headgear: 'cape', accent: '#c0162b' },
+      visual: { form: 'vampire', shape: 'humanoid', body: '#1a0a10', skin: '#e8dcdc', eyes: '#ff1a3a', weapon: 'claws', headgear: 'cape', accent: '#c0162b' },
     },
 
     // ================= ELITE =================
@@ -362,7 +362,7 @@
       abilities: [{ type: 'blink', mode: 'behind', windup: 0.45, cooldown: 4, minDist: 180, distance: 60 }],
       spawn: { minWave: 15, threat: 12, weight: 2 },
       rewards: { xp: 60, glueglue: [10, 18], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
-      visual: { shape: 'humanoid', body: '#141018', skin: '#2a2030', eyes: '#ff3b6b', weapon: 'dagger', headgear: 'hood', aura: '#ff3b6b' },
+      visual: { form: 'shadowAssassin', shape: 'humanoid', body: '#141018', skin: '#2a2030', eyes: '#ff3b6b', weapon: 'dagger', headgear: 'hood', aura: '#ff3b6b' },
     },
     voidPriest: {
       name: 'Leerenpriester', category: 'elite',
@@ -375,7 +375,7 @@
       ],
       spawn: { minWave: 18, threat: 13, weight: 2 },
       rewards: { xp: 65, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.4 },
-      visual: { shape: 'humanoid', body: '#1a1030', skin: '#bfaee0', eyes: '#c06bff', weapon: 'staff', headgear: 'hood', accent: '#c06bff', aura: '#c06bff' },
+      visual: { form: 'voidPriest', shape: 'humanoid', body: '#1a1030', skin: '#bfaee0', eyes: '#c06bff', weapon: 'staff', headgear: 'hood', accent: '#c06bff', aura: '#c06bff' },
     },
 
     // ================= STURMGIPFEL (0.4) – Warnungen orange (visual.warn), Blitze gelbweiß, Wind hellblau =================

@@ -238,6 +238,10 @@
       skeletonArcher: { bone: '#cfc2a0', boneLo: '#8f8468', hood: '#3d3c46', hoodLo: '#2a2931', wood: '#8a6a44', string: '#e8e0cc', fletch: '#8a9a62', blade: '#b9bec8', eye: '#d9ea7a' },
       frostWitch: { robe: '#2c3860', robeLo: '#1d2542', hat: '#2f3b69', hatLo: '#1d2546', trim: '#6f96d0', ice: '#8fd0f5', iceHi: '#e2f6ff', hair: '#b9bccb', wood: '#4a4152', eye: '#bfeaff', rim: '#7f98b8' },
       iceGolem: { body: '#4a5684', lo: '#333c60', ice: '#5297c8', iceHi: '#a3d2ee', iceLo: '#34719f', eye: '#e2f6ff' },
+      necromancer: { robe: '#343b2e', robeLo: '#23281f', hood: '#434b3a', trim: '#5d6650', bone: '#cfc2a0', wood: '#6a4a30', orb: '#66874a', eye: '#c6de8a', rim: '#7a836c' },
+      vampire: { cape: '#241c30', capeLo: '#18121f', lining: '#a82c46', skin: '#c9c2cc', hair: '#1c1724', eye: '#e8d35a' },
+      shadowAssassin: { body: '#1c1a24', lo: '#121018', hi: '#322e40', scarf: '#8c2a48', scarfLo: '#5f1a30', steel: '#8d90a0', blade: '#d5d8e2', eye: '#ff5a80', rim: '#9a6b78' },
+      voidPriest: { robe: '#1f1a2c', robeLo: '#14101e', hood: '#2a2340', trim: '#8f83a8', bone: '#a59b88', eye: '#d6c6ea', rim: '#857a98' },
     },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
