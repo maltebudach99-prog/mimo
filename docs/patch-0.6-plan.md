@@ -2718,3 +2718,13 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - **Vor der Freigabe von 0.6.1 klären:** Schwache Figuren kommen mit Fußvolk im Bot-Lauf oft früher zu Fall (Magier Ebene 28/18/3/28 → 6/1/5/18, Füchsin 28/19/8/27 → 7/17/5/33; nur vier Läufe je Klasse, stark schwankend). Der starke Spielstand des Nutzers zeigt das nicht.
   Weniger Fußvolk-Schaden hilft kaum (nur 3–5 % des Schadens). Vorschlag: im ersten Bereich Fußvolk erst ab dem zweiten Schub, danach mit mehr Läufen neu messen.
 - **Entscheidung des Nutzers (24.12.2026): Minotaurus wird neu gezeichnet** (Doppelaxt, ohne hellen Kragen, passend zu den übrigen G1-Gegnern). Nur Aussehen, Werte bleiben.
+
+### 0.7 G1-Nachtrag Minotaurus (58dc108, 24.12.2026) – Befund Berater
+- Alle drei Bilder angesehen, Commit geprüft: in `enemies.js` nur `form: 'minotaur'` ergänzt, Werte gleich. `main`, v0.6 und `patch/0.6.1` (168dbb4) unverändert. Tests und Messung laut Bericht. Empfehlung: abnehmen, Kann-Punkte (Augen, Hörner) nicht nötig.
+- Im Spieltest beachten: Das Bild ist mit Hörnern etwa 68 px hoch, die Trefferfläche nur 40 px. Falls Schüsse sichtbar durch Hörner oder Fell gehen, das Bild etwas verkleinern, nicht die Trefferfläche ändern.
+- Nächster Schritt: 0.6.1 (Fußvolk im ersten Bereich erst ab dem zweiten Schub, Messung), Nachricht geliefert, noch nicht bearbeitet.
+
+### 0.6.1 Fußvolk ab Schub 2 (24.12.2026, nur lokal) – Befund Berater
+- Laut Bericht (12 Seeds je Klasse) reicht es nicht: Geistfüchsin 20,5 ohne Fußvolk / 8,8 vorher / 10,6 nachher, Magier 17,3 / 11,6 / 9,7, Nekromant 12,0 / 8,4 / 11,5. Fußvolk fängt eigene Geschosse ab und deckt so die Fernkämpfer. Messdaten nicht selbst nachgerechnet.
+- Empfehlung: Variante A (Fußvolk im ersten Bereich erst im letzten Schub), gemessen mit einem Bot, der Fußvolk zuletzt angreift, 24 Seeds. Reicht das nicht, dort zusätzlich halb so viel Fußvolk, dann Schluss mit Messen und Spieltest durch den Nutzer.
+- Variante B (Geschosse fliegen durch Fußvolk) nicht im Hotfix: ändert das Kampfgefühl aller Klassen in allen Bereichen.

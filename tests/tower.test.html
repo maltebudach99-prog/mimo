@@ -790,6 +790,27 @@
       assert(t.planFloor(40, base.g.waves).boss === 'voltharr' && t.planFloor(30, base.g.waves).boss === 'torgrund', 'eigene Bosse Ebene 30/40 (T4 A2)');
     });
 
+    await test('Fußvolk (0.6.1): Bereich 1 erst im letzten Schub, Gesamtzahl gleich; übrige Bereiche ab dem ersten Schub', () => {
+      const { t } = make();
+      const F = G.towerData.fodder, out = [];
+      assert(F.zones.glut.fromPush === 2 && Object.keys(F.zones).every((id) => id === 'glut' || !F.zones[id].fromPush), 'fromPush nur in Bereich 1');
+      for (let n = 1; n <= 29; n++) {
+        if (n % 10 === 0) continue;
+        const p = t.planFloor(n, base.g.waves);
+        const drawn = p.pushes.reduce((s, q) => s + q.length, 0);
+        const fd = p.fodder, sum = fd ? fd.pushes.reduce((s, c) => s + c, 0) : 0;
+        const target = Math.round((F.base + F.perFloor * (n - 1)) * (p.miniboss ? F.miniFactor : 1));
+        assert(!fd || (fd.pushes.length === p.pushes.length && drawn + sum === Math.max(drawn, target)), n + ': Gesamtzahl ' + (drawn + sum) + ' statt ' + target);
+        if (n <= 9) {
+          const last = fd ? fd.pushes.length - 1 : 0;
+          assert(fd && sum > 0 && fd.pushes[last] === sum, n + ': Fußvolk vor dem letzten Schub ' + (fd && fd.pushes.join('/')));
+          if (!p.miniboss) assert(drawn + sum >= 35 && drawn + sum <= 50, n + ': Gegner gesamt ' + (drawn + sum) + ' (Ziel 35–50)');
+        } else if (fd && n % 10 !== 5) assert(fd.pushes[0] > 0, n + ': übrige Bereiche ohne Fußvolk im ersten Schub');
+        if (n === 1 || n === 9 || n === 11) out.push(n + ': ' + drawn + '+' + (fd ? fd.pushes.join('/') : 0));
+      }
+      return out.join(', ');
+    });
+
     // ----- Ablauf im Spiel -----
     // Ebene sofort schaffen (ohne zu kämpfen): starten, alle Gegner entfernen, abschließen
     function clearFloor(g) {

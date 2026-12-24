@@ -1,6 +1,15 @@
-# Übergabe – Stand 24.12.2026 vormittags (Hotfix 0.6.1 auf patch/0.6.1, Nutzer testet gerade – Hotfix-Ordner nicht anfassen; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachmittags (Hotfix 0.6.1 auf patch/0.6.1 inkl. Nacharbeit Fußvolk, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6, Browser live 0.5.1)
 
-## 0.7 G1-Nachtrag Minotaurus (24.12.2026 vormittags, patch/0.7, wartet auf Abnahme des Nutzers)
+## Hotfix 0.6.1 Nacharbeit Fußvolk Bereich 1 (24.12.2026 nachmittags, patch/0.6.1 Commit 0fff9bc und patch/0.7, wartet auf Spieltest)
+- Im ersten Turm-Bereich (Ebenen 1–9) kommt Fußvolk erst im letzten Schub: `js/data/tower.js` `fodder.zones.glut.fromPush: 2`, `js/systems/tower.js` planFloor
+  verteilt ab `fromPush` (Gesamtzahl gleich, Ø 41 Gegner auf Ebenen 1–9). Test tower „Fußvolk (0.6.1): Bereich 1 erst im letzten Schub“. Patchnote Balance angepasst.
+  Keine Formatänderung, Bosse/Todesangriffe und übrige Bereiche unverändert. Variante B (Geschosse durch Fußvolk) nur als Idee in der Roadmap.
+- Messung 1 (Bot tb15, Seeds 11–22, `out-061b`): „ab dem zweiten Schub“ reichte nicht (Mittel der Klassen ohne / vorher / nachher 16,6 / 9,6 / 10,6).
+- Messung 2 (Bot **tb16** = Fußvolk zuletzt angreifen, Seeds 11–34, `out-061c`, `runt9.ps1 -Bot tb16.js -Out out-061c`, `node sum-061b.js out-061c`):
+  ohne / A – Füchsin 20,3 / 18,0, Magier 16,5 / 15,6, Nekromant 13,6 / 11,9, Mittel 16,81 / 15,18 (−1,6 ≤ 3 → Regel des Nutzers: A behalten, kein halbes Fußvolk).
+  Tod je Ebene in Bereich 1: 2,8 % / 4,4 %. balance-analyst: 95-%-Intervall der Differenz ≈ −4,3 … +1,0; ein Teil der Besserung kommt vom neuen Bot. Spieltest: Ebenen 7–9.
+
+## 0.7 G1-Nachtrag Minotaurus (24.12.2026 vormittags, patch/0.7 Commit 58dc108, wartet auf Abnahme des Nutzers)
 - Entscheidung des Nutzers: Minotaurus bekommt den neuen Look (Vorlage 3 Bestien). Form `minotaur` in `js/entities/enemyForms.js` (in `RIMMED` = matter Rand),
   Farben `G.artStyle.enemyForms.minotaur`, `visual.form: 'minotaur'` in `enemies.js`. Werte, Angriffe (Ansturm), Radius 20 unverändert (Test polish prüft es).
 - Aussehen: zottiger dunkler Rücken, helle Hörner über den Schultern, hellere Muskelarme, Doppelaxt vorn bis 2,34 r (passt in die Backfläche 2,6 r), warmer Stahl

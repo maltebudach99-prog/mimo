@@ -149,7 +149,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   Säulen auf Eis kräftiger, Namen dicht liegender Beute nicht übereinander, Magier-Feuer mit Flammenzungen statt Ringen, Zaubergeschoss-
   Einschlag als Funkenstern – wartet auf Abnahme
 - **Desktop-Hotfix 0.6.1 gebaut** (24.12.2026, patch/0.6.1 Commit 6ff3469, auch in patch/0.7): Todesangriff je Turm-Boss mit eigenem Warnzeichen,
-  Mindestanteil angekündigter Boss-Treffer, Fußvolk im Turm, Rast-Knopf „Weiter“, Effektname goldener Turm-Unikate – wartet auf Spieltest und „Patch hochladen“
+  Mindestanteil angekündigter Boss-Treffer, Fußvolk im Turm, Rast-Knopf „Weiter“, Effektname goldener Turm-Unikate – wartet auf Spieltest und „Patch hochladen“.
+  Nacharbeit Fußvolk (24.12.2026, patch/0.6.1 und patch/0.7): im ersten Bereich kommt Fußvolk erst im letzten Schub (Bot: Mittel 1,6 Ebenen unter „ohne Fußvolk“)
 - **F3 Krieger:** Figur, Fähigkeiten-Effekte und Titelfigur im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
 - **F4 Waldläufer:** Figur, Titelfigur und Effekte im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
 - **F5 Nekromant:** Figur, Titelfigur, Effekte und Markierung der Schattendiener im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
@@ -188,6 +189,9 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   **P3** tieferer Perk-Pool (heute nach ≈ 3 Prestiges ausgeschöpft) · **V2 mit P6** Turm gibt Prestige-Punkte (+1 je 20 beste Ebenen, max. +5, +1 für Boss 10)
   und eigene Turm-Knoten (+1 Versuch, Aufladung −10 %, +5 % Siegel, je 3–5 Ränge). Speicher: neue Prestige-Felder → Migration. In 0.6 gebaut: V1 (Aufwerten mit
   Glüglü + Siegeln), P1 (halbe Trophäen bleiben), P4 (Prestige-Fenster vorher → nachher), Stufen II/III.
+- **Idee: eigene Geschosse fliegen durch Fußvolk** (Variante B aus der 0.6.1-Nacharbeit, 24.12.2026, nur Idee, nicht gebaut): Fußvolk fängt heute Spielergeschosse
+  ab und schirmt Fernkämpfer (Irrlichter, Sirenen) ab (`combat.js` `_findProjectileHit`). Würde alle Klassen und Bereiche im Turm betreffen (Aufprall-Talente,
+  Mehrfachtreffer prüfen, neu messen). Nur angehen, wenn der Spieltest zeigt, dass Fußvolk in späteren Bereichen stört.
 
 ### Steam – frühestens 2027 (Beschluss Nutzer 23.12.2026: komplett aus 0.7 genommen; der Nutzer sagt, wann es losgeht)
 - **Steam-Integration**: Steam-Erfolge (an das bestehende Erfolgssystem angebunden), Steam Cloud für Speicherstände, Turm-Rangliste online
