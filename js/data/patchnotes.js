@@ -11,7 +11,7 @@
       version: '0.6.1',
       date: '24.12.2026',
       title: 'Fehlerbehebungen',
-      short: ['Jeder Turm-Boss hat einen Todesangriff', 'Mehr Gegner im Turm durch Fußvolk', 'Fehler in der Rast behoben'],
+      short: ['Jeder Turm-Boss hat einen Todesangriff', 'Mehr Gegner im Turm durch Fußvolk', 'Updates werden jetzt zuverlässig gefunden'],
       sections: {
         Balance: [
           'Turm-Bosse sind gefährlicher: Jeder der zehn Turm-Bosse hat jetzt einen Todesangriff, der dich in jeder Stufe sofort besiegt (Pyrkarun Ansturm, Merduun Strandsprung, Torgrund Stampfer, Voltharr Überladung, Umbrakhal Schattenkegel, Isvaldra Frostnova, Morbarg Plumpser, Solvarael Himmelssturz, Ferrumgor Armwurf, Vorgrath Fragmentwurf). Er hat ein eigenes Warnzeichen (schwarz-weißer Warnstreifen mit Schädel, drei tiefe Glockentöne) und eine längere Warnzeit; eine sichere Stelle ist immer erreichbar, und er kommt nie zusammen mit einer anderen Warnung. Ausweichen, Blocken, Schilde, Unverwundbarkeit und „Letzter Widerstand“ retten dich weiterhin.',
@@ -23,6 +23,7 @@
           'Im Ergebnisfenster des Turms steht nach einer Niederlage, welcher Angriff dich besiegt hat.',
         ],
         Fehlerbehebungen: [
+          'Updates wurden oft nicht gefunden: Die Desktop-Version 0.6 hat neue Versionen häufig übersehen, sowohl mit „Nur Hinweis“ als auch mit „Updates laden“. Das lässt sich nur mit einer neuen Programmdatei beheben: Wer 0.6 hat, lädt 0.6.1 einmal von der Download-Seite und entpackt es wie gewohnt. Deine Spielstände bleiben erhalten. Klappt die Suche nach Updates nicht (z. B. ohne Internet), steht das jetzt in den Einstellungen unter „Updates“ mit dem Knopf „Erneut prüfen“, ohne Fenster und ohne Störung im Spiel.',
           'In der Rast konntest du nach „In der Rast bleiben“ oder Esc nicht mehr weiter, weil die Weltkarte gesperrt ist. Jetzt gibt es in der Rast einen gut sichtbaren Knopf „Weiter zu Ebene …“, und die Taste M öffnet dort das Rast-Fenster.',
           'Goldene Turm-Unikate zeigen im Inventar jetzt den richtigen Effektnamen (z. B. „Donnerschlag“ beim Donnerhammer statt „Sternenregen“), und der Effektkasten legendärer Teile ist golden statt rosa.',
         ],

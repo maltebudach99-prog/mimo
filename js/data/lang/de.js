@@ -484,6 +484,7 @@
     'settings.updateHint.notice': 'MIMO sagt dir Bescheid, wenn es eine neue Version gibt. Du lädst sie selbst herunter.',
     'settings.updateHint.download': 'MIMO lädt kleine Updates selbst, prüft sie und nutzt sie nach deinem nächsten Neustart.',
     'settings.previousVersion': 'Vorige Version starten',
+    'settings.updateRecheck': 'Erneut prüfen', // seit 0.6.1, nur nach fehlgeschlagener Suche nach Updates
     'settings.shortcuts': 'Verknüpfungen auf Desktop und im Startmenü anlegen', // nur Desktop-Version
     'bindings.title': 'Steuerung belegen',
     'bindings.keys': 'Tastatur',
@@ -853,6 +854,9 @@
     'desktop.pkgFailDownload': 'Das Update konnte nicht geladen werden. Prüfe deine Internetverbindung. MIMO läuft unverändert weiter, du kannst es später erneut versuchen.',
     'desktop.pkgFailCheck': 'Die heruntergeladene Datei ist beschädigt und wurde verworfen. MIMO läuft unverändert weiter, du kannst es später erneut versuchen.',
     'desktop.pkgFailShort': 'Das letzte Update ist fehlgeschlagen.',
+    'desktop.checkFailShort': 'Die Suche nach Updates hat nicht geklappt (z. B. ohne Internet).', // seit 0.6.1
+    'desktop.checkFailAgain': 'Auch der neue Versuch hat nicht geklappt. Prüfe die Internetverbindung oder versuche es später noch einmal.',
+    'desktop.checkSearching': 'MIMO sucht nach Updates …',
     'desktop.pkgFailOk': 'OK',
     'desktop.pkgFailRetry': 'Erneut versuchen',
     'desktop.pkgRollbackTitle': 'Update zurückgenommen',

@@ -753,6 +753,8 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
 .setting-row [data-update-level] { flex-wrap: wrap; border-radius: 14px; justify-self: end; } /* rechte Kante bündig zur Häkchen-Spalte (0.6 T3) */
 .setting-hint { margin: -2px 4px 0; font-size: 12px; line-height: 1.35; }
 #update-status { color: #c9d1d9; } /* Statuszeile kontrastreicher (art-director, 0.6 T3) */
+#update-recheck { align-self: flex-start; margin: -2px 4px 0; } /* „Erneut prüfen“ unter der Statuszeile (seit 0.6.1) */
+#update-recheck .chip { color: #c9d1d9; }
 .setting-check { grid-template-columns: 1fr auto; cursor: pointer; }
 .setting-row input[type="range"] { width: 100%; accent-color: #b48cff; }
 .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #b48cff; }

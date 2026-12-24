@@ -79,6 +79,9 @@
           bridge.updates.formats(lastFormats);
         },
         retryUpdate() { if (bridge.updates && bridge.updates.retry) bridge.updates.retry(); },
+        // „Erneut prüfen“ (seit 0.6.1); ältere Hauptprozesse kennen es nicht → Knopf bleibt aus
+        canRecheckUpdates() { return !!(bridge.updates && bridge.updates.recheck); },
+        recheckUpdates() { if (bridge.updates && bridge.updates.recheck) bridge.updates.recheck(); },
         restartForUpdate() { if (bridge.updates && bridge.updates.restart) bridge.updates.restart(); },
         startPrevious() {
           try { return !!(bridge.updates && bridge.updates.startPrevious && bridge.updates.startPrevious()); } catch (err) { return false; }

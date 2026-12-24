@@ -36,7 +36,7 @@ const LIMITS = Object.freeze({
   zipBytes: 20 * 1024 * 1024, entries: 500, fileBytes: 8 * 1024 * 1024, totalBytes: 40 * 1024 * 1024,
   shaBytes: 4096, apiBytes: 1024 * 1024, manifestBytes: 512 * 1024, stateBytes: 64 * 1024, nameLength: 180,
 });
-const NET = Object.freeze({ apiTimeoutMs: 10000, totalMs: 120000, idleMs: 20000, maxHops: 5, maxAttempts: 3 });
+const NET = Object.freeze({ apiTimeoutMs: 10000, totalMs: 120000, idleMs: 20000, maxHops: 5, maxAttempts: 3, recheckMs: 3000 });
 const READY_MS = 60000;           // Entscheidung 6: 60 s nach Laden der Seite
 const KEEP_LIST = 20;             // ok/defekt: nur die letzten Einträge
 const MODES = ['off', 'notice', 'download'];
@@ -320,6 +320,11 @@ function tagVersion(tag) {
   const m = TAG_RE.exec(String(tag || ''));
   return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
 }
+// Antwort ohne Kompression? (kein Content-Encoding oder „identity“; Electron liefert Kopfzeilen als Text oder Liste)
+function plainEncoding(value) {
+  const v = (Array.isArray(value) ? value.join(',') : String(value == null ? '' : value)).trim().toLowerCase();
+  return v === '' || v === 'identity';
+}
 
 // ---------- Dateisystem-Hilfen ----------
 function sleepSync(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
@@ -443,6 +448,9 @@ class Updater {
     this.busy = false;
     this.attempts = 0;
     this.switched = false;  // „Vorige Version starten“ gewählt → Neustart erlaubt
+    this.search = null;     // seit 0.6.1, solange keine neue Version bekannt ist: null | 'searching' | 'checkfail' (nur Zeile in den Einstellungen)
+    this.searching = false; // Abfrage läuft (nie zwei gleichzeitig)
+    this.lastCheckAt = 0;
     this.send = () => {};
   }
 
@@ -680,6 +688,8 @@ class Updater {
       bump();
       req.setHeader('User-Agent', 'MIMO-Desktop');
       req.setHeader('Accept', api ? 'application/vnd.github+json' : 'application/octet-stream');
+      // 0.6.1: ohne Kompression. Sonst schickt GitHub gzip, content-length ist die gepackte Größe, Electron liefert aber entpackt.
+      req.setHeader('Accept-Encoding', 'identity');
       req.on('redirect', (status, method, next) => {
         hops++;
         if (!redirects || hops > NET.maxHops || !this.allowedUrl(next, false)) { finish(new NetError('Weiterleitung')); return; }
@@ -689,7 +699,9 @@ class Updater {
       req.on('response', (res) => {
         if (res.statusCode !== 200) { finish(new NetError(`HTTP ${res.statusCode}`)); return; }
         const len = Number(res.headers['content-length']);
-        if (Number.isFinite(len)) { expected = len; if (len > maxBytes) { finish(new NetError('zu groß')); return; } }
+        // Größenvergleich nur ohne Content-Encoding (bzw. identity): mit Kompression ist content-length die gepackte Größe.
+        // Die Obergrenze gilt immer (vorab für content-length, beim Laden für jedes gelieferte Byte).
+        if (Number.isFinite(len)) { if (plainEncoding(res.headers['content-encoding'])) expected = len; if (len > maxBytes) { finish(new NetError('zu groß')); return; } }
         res.on('data', (chunk) => {
           if (done) return;
           total += chunk.length;
@@ -726,11 +738,20 @@ class Updater {
     this.sendState(); // z. B. nach Neuladen der Seite (Platzwechsel)
   }
   async check() {
+    if (this.searching) return;
+    this.searching = true;
+    this.lastCheckAt = Date.now();
     let data;
     try {
       const buf = await this.fetchBuffer(this.apiUrl(), { maxBytes: LIMITS.apiBytes, redirects: false, api: true, totalMs: NET.apiTimeoutMs, idleMs: NET.apiTimeoutMs });
       data = JSON.parse(buf.toString('utf8'));
-    } catch (err) { return; } // ohne Netz, 404, Rate-Limit: still weiterspielen
+    } catch (err) { // ohne Netz, 404, Rate-Limit: weiterspielen; seit 0.6.1 steht es in den Einstellungen („Erneut prüfen“), kein Fenster
+      this.searching = false;
+      this._setSearch('checkfail');
+      return;
+    }
+    this.searching = false;
+    this._setSearch(null);
     if (!data || typeof data !== 'object' || data.draft) return;
     const vorab = this.vorabTag;
     if (vorab ? data.tag_name !== vorab : data.prerelease) return; // Vorabversion nur mit vorabtest.json und genau diesem Tag
@@ -811,6 +832,20 @@ class Updater {
   // Nur Testmodus (ungepackt): „Strom weg“ – harter Abbruch sofort (process.exit liefe in Electron bis zum nächsten Ereignis weiter)
   _crash(at) { if (this.crashAt === at && this.testBase) process.kill(process.pid, 'SIGKILL'); }
   retry() { if (this.phase === 'failed' && this.mode === 'download') this.download(); }
+  // Knopf „Erneut prüfen“ (Einstellungen, seit 0.6.1): nur nach fehlgeschlagener Abfrage, nie parallel, höchstens alle 3 s
+  recheck() {
+    if (!this.queryOn || this.mode === 'off' || this.search !== 'checkfail' || this.searching || this.offerInfo) return;
+    if (Date.now() - this.lastCheckAt < NET.recheckMs) return;
+    this._setSearch('searching');
+    this.check();
+  }
+  // Suche ohne bekannte neue Version: nur melden, wenn sich etwas ändert ('idle' löscht die Zeile im Spiel). Auch bei Stufe „Aus“
+  // (Wechsel während einer Abfrage), sonst bliebe „sucht …“ im Spiel stehen; die Zeile zeigt das Spiel bei „Aus“ ohnehin nicht.
+  _setSearch(search) {
+    if (this.search === search) return;
+    this.search = search;
+    if (!this.offerInfo) this.send(this.publicState() || { phase: 'idle', version: '', percent: 0, error: null });
+  }
 
   // „Vorige Version starten“ (Entscheidung 5): nur mit passendem Format; danach Neustart durch den Spieler
   previousInfo() {
@@ -846,9 +881,9 @@ class Updater {
     };
   }
   publicState() {
-    return this.phase && this.offerInfo
-      ? { phase: this.phase, version: this.offerInfo.version, percent: this.percent, error: this.error }
-      : null;
+    if (this.phase && this.offerInfo) return { phase: this.phase, version: this.offerInfo.version, percent: this.percent, error: this.error };
+    if (this.search) return { phase: this.search, version: '', percent: 0, error: null }; // seit 0.6.1: 'searching' | 'checkfail'
+    return null;
   }
   _setPhase(phase) { this.phase = phase; this.sendState(); }
   sendState() { if (this.mode !== 'off' && this.publicState()) this.send(this.publicState()); }
@@ -873,6 +908,7 @@ class Updater {
     on('mimo:formats', (e, formats) => this.onFormats(formats));
     on('mimo:pkg-info', (e) => { e.returnValue = this.info(); });
     on('mimo:pkg-retry', () => { if (this.packagesOn) this.retry(); });
+    on('mimo:update-recheck', () => this.recheck()); // seit 0.6.1: „Erneut prüfen“ in den Einstellungen
     on('mimo:pkg-previous', (e) => { e.returnValue = this.startPrevious() === true; });
     on('mimo:pkg-restart', () => { if (this.packagesOn && this.canRestart()) deps.relaunch(); });
   }
@@ -951,6 +987,6 @@ if (require.main === module) {
 
 module.exports = {
   Updater, checkSignedSha, checkPackageZip, readVorab, publicKeysInMain, verifyRelease, TEST_PUBLIC_KEYS, readZip, checkName, checkManifest, parseSignedSha, signedText, verifySignature, publicKeysFrom, sanitizeState,
-  parseVersion, compareVersions, readBundledFormats, removeTree, listFiles, crc32, sha256, CheckError, NetError,
+  parseVersion, compareVersions, readBundledFormats, removeTree, listFiles, crc32, sha256, CheckError, NetError, plainEncoding, NET,
   ZIP_NAME, SHA_NAME, MANIFEST, SIGNATURE, LIMITS, DOWNLOAD_PAGE,
 };
