@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
+  // Textkontur aller HUD-Texte (0.7: einheitlich kräftig, damit Texte auch über dem gemalten Weltrand – Lava, All – lesbar bleiben)
+  const OUTLINE = 'rgba(0, 0, 0, 0.9)';
 
   function bar(ctx, x, y, w, h, ratio, color, label) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
@@ -35,7 +37,7 @@
     ctx.textBaseline = 'alphabetic';
     ctx.font = 'bold 14px system-ui, sans-serif';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeStyle = OUTLINE;
     const levelText = prestigeLevel > 0
       ? G.t('hud.levelPrestige', { prestige: prestigeLevel, level: progression.level })
       : G.t('hud.level', { level: progression.level });
@@ -55,7 +57,7 @@
     ctx.stroke();
     const gText = goldText(progression.glueglue);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeStyle = OUTLINE;
     ctx.strokeText(gText, coinX + 12, coinY + 12);
     ctx.fillStyle = '#ffd23f';
     ctx.fillText(gText, coinX + 12, coinY + 12);
@@ -95,7 +97,7 @@
     ctx.textBaseline = 'alphabetic';
     ctx.font = 'bold 14px system-ui, sans-serif';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeStyle = OUTLINE;
     ctx.strokeText(def.name, x, y);
     ctx.fillStyle = def.colors.trim;
     ctx.fillText(def.name, x, y);
@@ -203,7 +205,7 @@
           ctx.restore();
           ctx.font = 'bold 16px system-ui, sans-serif';
           ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+          ctx.strokeStyle = OUTLINE;
           const txt = cd >= 1 ? String(Math.ceil(cd)) : cd.toFixed(1).replace('.', ',');
           ctx.strokeText(txt, x + size / 2, y0 + size / 2);
           ctx.fillStyle = '#ffffff';
@@ -232,7 +234,7 @@
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
           ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+          ctx.strokeStyle = OUTLINE;
           const lbl = locked ? TAIL_LABELS[Math.min(9, have)] : SPEND_LABELS[Math.min(9, abilities.tailSpendFor(stats))];
           ctx.strokeText(lbl, x + 4, y0 + 3);
           ctx.fillStyle = locked ? '#8fb8c0' : '#5fe3f0';
@@ -264,7 +266,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.strokeStyle = OUTLINE;
       const keys = G.controlText.slotLabel(i); // zwischengespeichert, am Handy leer
       ctx.strokeText(keys, x + size / 2, y0 + size + 3);
       ctx.fillStyle = '#c9d1d9';
@@ -287,7 +289,7 @@
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.strokeStyle = OUTLINE;
       const label = TAIL_LABELS[tails.count] || '';
       ctx.strokeText(label, x0 + total, by + 2);
       ctx.fillStyle = full ? '#e2b84a' : '#dffbff';
@@ -302,16 +304,16 @@
       ctx.font = onPad() ? 'bold 18px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.globalAlpha = pulse;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = OUTLINE;
       const txt = G.t('hud.talentPoints', { count: points, key: G.controlText.hint('menuSkills') });
       // Über der Fähigkeitenleiste; ohne Mana liegt die Ausrüstungsleiste tiefer → Text rechts daneben halten
       const half = ctx.measureText(txt).width / 2 + 2;
       let tx = x0 + total / 2;
       if (player.maxMana <= 0) tx = Math.max(tx, (onPad() ? EQUIP_RIGHT_PAD : EQUIP_RIGHT) + half);
       tx = Math.min(tx, viewW - 6 - half);
-      ctx.strokeText(txt, tx, y0 - 8 - lift);
+      ctx.strokeText(txt, tx, y0 - 8 - lift); // Kontur ohne Pulsieren (sonst über heller Lava kaum lesbar, art-director 0.7 WO1)
+      ctx.globalAlpha = pulse;
       ctx.fillStyle = '#ffd23f';
       ctx.fillText(txt, tx, y0 - 8 - lift);
       ctx.globalAlpha = 1;
@@ -348,7 +350,7 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.strokeStyle = OUTLINE;
     const txt = full
       ? G.t('hud.inventoryFull', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') })
       : G.t('hud.inventory', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') });
@@ -375,7 +377,7 @@
     ctx.globalAlpha = 1;
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.strokeStyle = OUTLINE;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     const n = COUNT_LABELS[Math.min(99, count)];
@@ -417,7 +419,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.strokeStyle = OUTLINE;
       const t = SECONDS[Math.min(120, Math.ceil(info.potionCd))];
       ctx.strokeText(t, x + size / 2, y + size / 2 - 4);
       ctx.fillStyle = '#ffffff';
@@ -474,7 +476,7 @@
       ctx.fillRect(x + w / 2, top - 9, 3, 5);
     }
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.strokeStyle = OUTLINE;
     ctx.strokeText(name, x, top);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(name, x, top);

@@ -237,6 +237,45 @@
       }
     }
     ctx.putImageData(img, 0, 0);
+    basaltCracks(ctx, size, rnd, C, hot);
+  }
+
+  // Glimmende Risse (0.7 WO1-Nachbesserung, Hitze auch ohne Rand): gewundene, schmale Linien, je Glutpunkt einer bis zwei, dazu freie.
+  // Matt: Kern höchstens C.crack (≈ 35 % hell), zum Ende dunkelrot ausblendend – klar dunkler als jede Warnung. 9-fach gezeichnet = nahtlos
+  function basaltCracks(ctx, size, rnd, C, hot) {
+    const starts = [];
+    for (let k = 0; k < hot.length; k += 3) for (let j = rnd() < 0.5 ? 1 : 2; j > 0; j--) starts.push(hot[k], hot[k + 1]);
+    for (let k = 0; k < C.cracks; k++) starts.push(rnd() * size, rnd() * size);
+    const HC = rgb(C.crack), EC = rgb(C.crackEnd), HA = rgb(C.glowHalo);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let k = 0; k < starts.length; k += 2) {
+      const pts = [starts[k], starts[k + 1]], n = 6 + Math.floor(rnd() * 7);
+      let a = rnd() * TAU;
+      for (let i = 0; i < n; i++) {
+        a += (rnd() - 0.5) * 1.1;
+        const len = 7 + rnd() * 9, px = pts[pts.length - 2], py = pts[pts.length - 1];
+        pts.push(px + Math.cos(a) * len, py + Math.sin(a) * len);
+      }
+      for (const ox of [-size, 0, size]) {
+        for (const oy of [-size, 0, size]) {
+          for (let i = 2; i < pts.length; i += 2) {
+            const t = i / (pts.length - 2), w = 1 - t * 0.6; // vorn heißer und breiter, hinten dunkel und dünn
+            ctx.beginPath();
+            ctx.moveTo(pts[i - 2] + ox, pts[i - 1] + oy);
+            ctx.lineTo(pts[i] + ox, pts[i + 1] + oy);
+            ctx.lineWidth = 4.2 * w;
+            ctx.strokeStyle = 'rgba(' + HA[0] + ', ' + HA[1] + ', ' + HA[2] + ', ' + (0.42 * w).toFixed(3) + ')';
+            ctx.stroke();
+            ctx.lineWidth = 1.3 * w;
+            ctx.strokeStyle = 'rgba(' + Math.round(HC[0] + (EC[0] - HC[0]) * t) + ', ' + Math.round(HC[1] + (EC[1] - HC[1]) * t) + ', ' + Math.round(HC[2] + (EC[2] - HC[2]) * t) + ', 0.9)';
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    ctx.restore();
   }
 
   // Rand: Kante mit heller Lippe → Felsabbruch → Lavafluss (dunkelrot bis gelblich, matt, mit Krustenschollen) → schwarzer Fels, Krater, Rauch.
@@ -560,11 +599,12 @@
         let r, g, b;
         if (glass[i]) { // Glasplatte: dunkles Blauviolett mit Nebel und winzigen, matten Sternen (nichts wie Aufhebbares)
           r = GL[0]; g = GL[1]; b = GL[2];
-          const ka = smooth(0.45, 0.85, nA(gx * 10, gy * 10)) * 0.7, kb = smooth(0.5, 0.9, nB(gx * 22, gy * 22)) * 0.6;
+          const ka = smooth(0.45, 0.85, nA(gx * 10, gy * 10)) * 0.85, kb = smooth(0.5, 0.9, nB(gx * 22, gy * 22)) * 0.7;
           r += (NA[0] - r) * ka; g += (NA[1] - g) * ka; b += (NA[2] - b) * ka;
           r += (NB[0] - r) * kb; g += (NB[1] - g) * kb; b += (NB[2] - b) * kb;
           const h = hash01(x, y);
-          if (h < 0.004) { const k = 0.3 + hash01(y, x) * 0.35; r += (ST[0] - r) * k; g += (ST[1] - g) * k; b += (ST[2] - b) * k; }
+          if (h < 0.006) { const k = 0.35 + hash01(y, x) * 0.4; r += (ST[0] - r) * k; g += (ST[1] - g) * k; b += (ST[2] - b) * k; }
+          if (e < 6) { const k = (1 - e / 6) * (1 - e / 6) * (-(V.dx + V.dy) * 0.7071 / V.d1); if (k > 0) { r += (ST[0] - r) * k * 0.22; g += (ST[1] - g) * k * 0.22; b += (ST[2] - b) * k * 0.22; } } // Lichtkante oben links
         } else {
           r = B[0] * lum[i]; g = B[1] * lum[i]; b = B[2] * lum[i];
           let f = 1 + (nTex(gx * 48, gy * 48) - 0.5) * 0.12 + (nFine(gx * 160, gy * 160) - 0.5) * 0.08;
@@ -572,7 +612,7 @@
           r *= f; g *= f; b *= f;
         }
         // Fuge: dunkel; Glasplatten ringsum, sonst nur nahe einem Goldpunkt mit feiner kühler Goldlinie
-        const go = glass[i] || glass[V.i2] ? 0.6 : gold(x, y) * 0.7;
+        const go = glass[i] || glass[V.i2] ? C.glassFrame : gold(x, y) * 0.7;
         const s = smooth(0.35, 1.4, e);
         const sr = S[0] + (GO[0] - S[0]) * go, sg = S[1] + (GO[1] - S[1]) * go, sb = S[2] + (GO[2] - S[2]) * go;
         r = sr + (r - sr) * s; g = sg + (g - sg) * s; b = sb + (b - sb) * s;
@@ -581,8 +621,8 @@
     }
     ctx.putImageData(img, 0, 0);
     // blasse Runenkreise (nur Linien, kleiner Kontrast), über die Kachelkante hinweg nahtlos
-    ctx.strokeStyle = ctx.fillStyle = rgba(C.rune, 0.4);
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = ctx.fillStyle = rgba(C.rune, C.runeAlpha);
+    ctx.lineWidth = 1.5;
     ctx.lineCap = 'round';
     for (let k = 0; k < C.runes; k++) {
       const x = rnd() * size, y = rnd() * size, R = 120 + rnd() * 30, rot = rnd() * TAU;

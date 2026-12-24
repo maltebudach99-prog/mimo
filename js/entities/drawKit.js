@@ -124,7 +124,7 @@
   // ---------- Vorwarnungen (Stilblatt 13): Füllung + dunkle Kontur + Rand + heller, pulsierender Innenrand ----------
   function fillAlpha(progress, dense) {
     const w = G.artStyle.warn;
-    return w.fillMin + (w.fillMax - w.fillMin) * progress + (dense > 1 ? 0.06 : 0); // Stufe 2: etwas kräftiger statt orangem Rand
+    return w.fillMin + (w.fillMax - w.fillMin) * progress + (dense > 1 ? w.dense2Fill : 0); // Stufe 2: kräftiger statt orangem Rand
   }
   // dense 2: nur die dunkle Kontur (der orange Rand entfällt, die Füllung trägt die Farbe)
   function warnStroke(ctx, progress, dense) {
@@ -137,10 +137,10 @@
     ctx.strokeStyle = rgba(d.warn, 0.75 + 0.25 * progress);
     ctx.stroke();
   }
-  function innerStroke(ctx, t) {
+  function innerStroke(ctx, t, dense) { // Stufe 2: warmer Innenrand (artStyle.warn.dense2Inner) – hell, aber nicht fast weiß
     const d = G.artStyle.danger, w = G.artStyle.warn;
     ctx.lineWidth = w.innerWidth;
-    ctx.strokeStyle = rgba(d.inner, w.innerMin + (w.innerMax - w.innerMin) * (0.5 + 0.5 * Math.sin(t * TAU * w.pulseHz)));
+    ctx.strokeStyle = rgba(dense > 1 ? w.dense2Inner : d.inner, w.innerMin + (w.innerMax - w.innerMin) * (0.5 + 0.5 * Math.sin(t * TAU * w.pulseHz)));
     ctx.stroke();
   }
 
@@ -159,7 +159,7 @@
     warnStroke(ctx, progress, dense);
     const ri = Math.max(1, r - w.innerInset);
     circlePath(ctx, x, y, ri);
-    innerStroke(ctx, t);
+    innerStroke(ctx, t, dense);
     if (progress < 1 && !dense) { // Fortschritt: heller Ring wächst zum Rand
       circlePath(ctx, x, y, Math.max(1, ri * progress));
       ctx.lineWidth = 1.5;
@@ -211,7 +211,7 @@
     warnStroke(ctx, progress, dense);
     ctx.beginPath();
     ctx.rect(w.innerInset, -hw + w.innerInset, Math.max(1, len - w.innerInset * 2), Math.max(1, hw * 2 - w.innerInset * 2));
-    innerStroke(ctx, t);
+    innerStroke(ctx, t, dense);
     if (progress < 1 && !dense) {
       ctx.fillStyle = rgba(d.inner, 0.2);
       ctx.fillRect(0, -hw, len * progress, hw * 2);
@@ -234,7 +234,7 @@
     const hi = Math.max(0.05, half - w.innerInset / ri);
     ctx.beginPath();
     ctx.arc(x, y, ri, angle - hi, angle + hi);
-    innerStroke(ctx, t);
+    innerStroke(ctx, t, dense);
     if (progress < 1 && !dense) {
       ctx.beginPath();
       ctx.arc(x, y, Math.max(1, ri * progress), angle - hi, angle + hi);
@@ -254,8 +254,8 @@
   function warnEdge(ctx, progress, dense) {
     warnStroke(ctx, progress, dense);
   }
-  function warnInner(ctx, t) {
-    innerStroke(ctx, t);
+  function warnInner(ctx, t, dense) { // dense optional (fehlt = Stufe 0/1)
+    innerStroke(ctx, t, dense);
   }
 
   // ---------- Entfesselte Gegner (Stilblatt 14): rot-goldener Doppelring + bis zu 2 Symbole über dem Kopf ----------

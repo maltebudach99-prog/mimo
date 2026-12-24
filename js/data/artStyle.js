@@ -35,6 +35,8 @@
       innerInset: 3.5, innerWidth: 2, innerMin: 0.45, innerMax: 0.95,
       pulseHz: 3,                   // Pulsieren des Innenrands
       denseFrom: [24, 32],          // ab so vielen Warnungen gleichzeitig: Stufe 1 ohne Fortschrittsring, Stufe 2 zusätzlich ohne orangen Rand (Leistung)
+      // Stufe 2 trägt die Farbe über Füllung und Innenrand (0.7: sonst wirkt der Kreis fast weiß): Füllung + dense2Fill, Innenrand warm statt danger.inner
+      dense2Fill: 0.12, dense2Inner: '#ffb070',
       // Warnkreis über Lava/Graben (Turm, T2 Teil 2; 4b verstärkt – Orange auf Orange in B1): dunkle Unterlage + breite dunkle Kontur
       // mit heller Mittellinie (halo, Farbe danger.inner) → hell-dunkel-orange trennt die Warnung auch auf heller Glut
       overTrench: { under: '#1a0504', underAlpha: 0.55, contour: 8, contourAlpha: 0.9, halo: 1.5, haloAlpha: 0.5 },

@@ -964,7 +964,7 @@
           kit.warnFill(ctx, u, dense, evenodd);
           kit.warnEdge(ctx, u, dense);
           this._patternPath(ctx, pt, d, -inset);
-          kit.warnInner(ctx, this.time);
+          kit.warnInner(ctx, this.time, dense);
         } else if (pt.time >= d.windup) {
           const R = this.wallRadius(pt);
           ctx.beginPath();
@@ -988,7 +988,7 @@
           kit.warnEdge(ctx, 1, dense);
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, R + inset, 0, TAU);
-          kit.warnInner(ctx, this.time);
+          kit.warnInner(ctx, this.time, dense);
         }
         ctx.restore();
         if (!struck && (d.kind === 'grid' || d.kind === 'rings')) { // Rand der Arena (außerhalb sicher): nur dünn
@@ -1065,7 +1065,7 @@
           kit.warnFill(ctx, u, dense, false);
           kit.warnEdge(ctx, u, dense);
           this._altPath(ctx, pt, d, g, inset);
-          kit.warnInner(ctx, this.time);
+          kit.warnInner(ctx, this.time, dense);
         } else { // zweite Welle schon sichtbar, aber nur schraffiert mit dünnem Rand
           this._altPath(ctx, pt, d, g, 0);
           ctx.fillStyle = this._altHatch;
@@ -1129,7 +1129,7 @@
         kit.warnFill(ctx, u, dense, true);
         kit.warnEdge(ctx, u, dense);
         this._islandsPath(ctx, pt, d, inset);
-        kit.warnInner(ctx, this.time);
+        kit.warnInner(ctx, this.time, dense);
         return;
       }
       if (d.flash) { this._renderJudge(ctx, pt, d, dense); return; }
@@ -1177,7 +1177,7 @@
       if (k > 0) { this._islandsPath(ctx, pt, d, 0); ctx.globalAlpha = 0.5 * k; ctx.fillStyle = '#ffeca0'; ctx.fill('evenodd'); ctx.globalAlpha = 1; }
       if (!d.reverse || pt.time < t1) return;
       const u = (pt.time - t1) / d.reverse.after;
-      if (u < 1) { this._safeCircles(ctx, pt, 0); kit.warnFill(ctx, u, dense, false); kit.warnEdge(ctx, u, dense); this._safeCircles(ctx, pt, G.artStyle.warn.innerInset); kit.warnInner(ctx, this.time); }
+      if (u < 1) { this._safeCircles(ctx, pt, 0); kit.warnFill(ctx, u, dense, false); kit.warnEdge(ctx, u, dense); this._safeCircles(ctx, pt, G.artStyle.warn.innerInset); kit.warnInner(ctx, this.time, dense); }
       else { this._safeCircles(ctx, pt, 0); ctx.globalAlpha = 0.5 * Math.max(0, 1 - (pt.time - t1 - d.reverse.after) / PATTERN_LINGER); ctx.fillStyle = '#ffeca0'; ctx.fill(); ctx.globalAlpha = 1; }
     }
     _safeCircles(ctx, pt, inset) {
@@ -1269,7 +1269,7 @@
             G.drawKit.warnEdge(ctx, u, dense);
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, Rw + G.artStyle.warn.innerInset, 0, TAU);
-            G.drawKit.warnInner(ctx, this.time);
+            G.drawKit.warnInner(ctx, this.time, dense);
           }
         }
       }

@@ -2755,3 +2755,22 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Drei Übersichtsblätter, Gedränge-Blatt und Eisreich-Szene angesehen. In `enemies.js` nur `form` bei drei Mini-Bossen ergänzt, Werte gleich. `main` 1a6318f und v0.6.1 unverändert. Tests und Messung laut Bericht. Empfehlung: abnehmen.
 - Einziger Punkt: Windstreifen bei „schnell“ sind in Originalgröße kaum zu sehen, vor allem bei großen und dunklen Gegnern (Höllenhund). Etwas länger und kräftiger, sonst bleibt nur das Symbol.
 - Nächster Schritt laut Plan: WO1 Vulkanische Hölle und WO2 MIMO-Dimension, nur Optik, als Stilprobe. Danach Freigabe des Nutzers, bevor Bosse und weitere Welten folgen. Dunkle Gegner im Schattenreich gehören zu WB5.
+
+### 0.7 WO1 Vulkan, WO2 MIMO-Dimension, Windstreifen (4e05285, f0dfc4e, 53aa523, 24.12.2026) – Befund Berater
+- Zehn Bilder angesehen (Ecke, 80 Gegner, Boss, Beute, leer, Windstreifen). `main` 1a6318f und v0.6.1 unverändert. Tests und Messung laut Bericht.
+- Sehr gut: Gegner, Beute und Warnkreise heben sich klar vom Boden ab, Ränder mit Lava und All sehen stark aus, Windstreifen jetzt gut sichtbar.
+- Verbessern: Die Vulkanmitte wirkt ohne Rand eher wie eine graue Höhle, es fehlt die Hitze. Etwas wärmerer Basalt und einige Glutfugen mehr, weiter matt und unter den Warnfarben. MIMO-Mitte sehr dunkel, Glasplatten und Runen etwas deutlicher.
+- Empfehlung: Stil freigeben, diese Punkte nachbessern. Freigabe des Nutzers steht noch aus. Danach WB0 (Bausteine) und WB1 Aeryx.
+
+### Notiz für NACH 0.7 (Nutzer, Spieltest 24.12.2026): Beute nach dem letzten Turm-Boss – jetzt nicht bauen
+- Beobachtung: Nach Vorgrath (Ebene 100), dem Boss mit der höchsten MIMO-Chance, fliegt man sofort raus und hat keine Zeit zum Looten.
+- Code (`js/main.js`, `onFloorComplete`, `r === 'done'`): `pickups.clear(true, true)` und direkt `showTowerResult`. Legendäre und MIMO-Teile sollen dabei ins Inventar kommen, der Spieler sieht sie aber nicht fallen und erfährt nicht, was er bekommen hat. Im Spiel nicht nachgestellt.
+- Vorschlag: Nach dem Sieg im Raum bleiben, Beute fällt sichtbar und lässt sich in Ruhe aufsammeln, Knopf „Turm verlassen“ statt sofortigem Ergebnis. Ergebnisfenster zeigt die Beute des Bosses. Vergessenes wird wie bisher mitgenommen.
+- Beim Bau prüfen: Sieg und Bestwert sofort speichern, Schließen des Spiels in dieser Zeit darf weder Sieg noch Beute kosten.
+- Laut `pickups.clear` werden nur Legendär/MIMO (immer), Episch (solange Platz ist) und seltene Materialien mitgenommen. Glüglü, normale Teile und einfache Materialien am Boden verfallen, auf Ebene 100 also wirklich ein Verlust.
+
+### Spielbericht Mitspieler (Waldläufer 115, 24.12.2026) – Vorschlag für NACH 0.7, noch nicht entschieden
+- Stand: `Ausgaben/spieltest-freund-0.6-waldlaeufer115.mbsave`, gespielt mit **0.6** (ohne Fußvolk und Todesangriffe aus 0.6.1). Turm Stufe I und II je von Ebene 1 bis 100 geschafft, Stufe III bis Ebene 11. Vier Läufe, ein Tod im Turm. Prestige 0, 16 MIMO-Teile gefunden.
+- Stufe I und II waren in 0.6 damit auch für diese starke Figur schaffbar. Ein zweiter Hinweis, dass der Turm für starke Figuren zu leicht war; mit 0.6.1 neu beurteilen.
+- Wunsch: „Bitte lasse alle Gegner im Turm zur selben Zeit spawnen.“ Heute: drei Schübe (45/35/20 %), der nächste erst bei höchstens 6 lebenden Gegnern (`nextPushAt`), höchstens 40 gleichzeitig.
+- Vorschlag: Stufe II und III ohne Schübe, alles sofort (bis 40 gleichzeitig, der Rest rückt sofort nach). Stufe I behält Schübe, der nächste kommt aber früher. Bereich 1 in Stufe I nicht anfassen (Fußvolk erst im letzten Schub, 0.6.1). Vorher messen, starke und schwache Figuren, dazu die Leistung.

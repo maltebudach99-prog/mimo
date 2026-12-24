@@ -12,7 +12,7 @@
 
   function outlinedText(ctx, text, x, y, fill, strokeWidth) {
     ctx.lineWidth = strokeWidth;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)'; // 0.7: kräftiger, wie die Textkontur im HUD (über dem gemalten Weltrand lesbar)
     ctx.strokeText(text, x, y);
     ctx.fillStyle = fill;
     ctx.fillText(text, x, y);

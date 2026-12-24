@@ -347,6 +347,9 @@
           const r = p.value >= 20 ? 9 : 6;
           ctx.beginPath();
           ctx.arc(p.x, p.y + bob, r, 0, TAU);
+          ctx.lineWidth = 4.5; // dunkle Kontur außen (0.7: Münzen heben sich von jedem Boden ab, Farbe wie die Figurenkontur)
+          ctx.strokeStyle = G.artStyle.figure.outline;
+          ctx.stroke();
           ctx.fillStyle = '#ffd23f';
           ctx.fill();
           ctx.lineWidth = 2;

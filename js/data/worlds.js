@@ -45,8 +45,8 @@
       // Lava nur am Rand außerhalb des Spielfelds (rim, Helligkeit ≤ 47 %), Deko klein und matt. Zeichnung: js/world/worldLooks.js
       theme: {
         background: '#0c0908',
-        ground: { paint: 'basalt', base: '#29241f', variant: '#302a25', border: '#4a413a', seam: '#1a1714', ash: '#39342f', crust: '#1f1918', crustLine: '#3e1a14',
-          glow: '#685832', glowHalo: '#4a1e12', hotSpots: 5, hotRadius: 85 }, // hotSpots = Glutpunkte je 1024-px-Kachel, um die die Fugen glimmen
+        ground: { paint: 'basalt', base: '#2e251e', variant: '#302a25', border: '#4a413a', seam: '#1c1613', ash: '#3b332c', crust: '#221917', crustLine: '#3e1a14',
+          glow: '#685832', glowHalo: '#4a1e12', hotSpots: 5, hotRadius: 85, cracks: 11, crack: '#8a4a22', crackEnd: '#4a1e12' }, // hotSpots = Glutpunkte je 1024-px-Kachel, um die die Fugen glimmen; cracks = freie glimmende Risse (dazu 1–2 je Glutpunkt)
         // margin = so weit zeigt die Kamera über die Spielfeldkante; depth = gemalte Breite; cliffW/lava1/lava2 in px ab der Kante, crater = halbe Höhe der Mulde
         rim: { kind: 'lavaRim', margin: 176, depth: 192, cliffW: 18, lava1: 46, lava2: 104, crater: 26, craterPit: '#14110f', craterGlow: '#5a2016',
           lip: '#4a413a', cliff: '#1b1714', cliffDark: '#0b0908', floor: '#1a1615', rock: '#1e1a18', rockTop: '#2d2724', rockEdge: '#090707',
@@ -151,8 +151,8 @@
       theme: {
         background: '#030208',
         // glassShare = Anteil Glasplatten, goldSpots/goldRadius = Fugen-Gruppen mit Goldlinie, runes = Runenkreise je 1024-px-Kachel
-        ground: { paint: 'voidTiles', base: '#12102a', variant: '#1b1430', border: '#77705a', seam: '#0a0716', glass: '#161230', nebulaA: '#24124a', nebulaB: '#0f2a40',
-          star: '#b8b4e0', gold: '#77705a', rune: '#3c3460', glassShare: 0.08, goldSpots: 3, goldRadius: 130, runes: 2 },
+        ground: { paint: 'voidTiles', base: '#12102a', variant: '#1b1430', border: '#77705a', seam: '#0a0716', glass: '#1c1840', glassFrame: 0.8, nebulaA: '#24124a', nebulaB: '#0f2a40',
+          star: '#b8b4e0', gold: '#77705a', rune: '#4a4380', runeAlpha: 0.55, glassShare: 0.08, goldSpots: 3, goldRadius: 130, runes: 2 },
         // margin = so weit zeigt die Kamera über die Spielfeldkante; depth = gemalte Breite; cliffW/stream1/stream2/portalAt in px ab der Kante
         rim: { kind: 'voidRim', margin: 176, depth: 192, cliffW: 14, stream1: 58, stream2: 120, portalAt: 140, portalR: 32,
           lip: '#77705a', cliff: '#221a3a', cliffDark: '#08060f', space: '#04030b', nebulaA: '#2a0f40', nebulaB: '#0c2a3c', star: '#d8d4ff',

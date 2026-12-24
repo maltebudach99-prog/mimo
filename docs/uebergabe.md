@@ -1,4 +1,16 @@
-# Übergabe – Stand 24.12.2026 nachts (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; G2-Nachbesserung Windstreifen, WO1 Vulkan und WO2 MIMO-Dimension gebaut – ANHALTEN: Nutzer gibt den Weltenstil frei, erst danach weitere Welten oder Bosse; Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 spätabends (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil WO1/WO2 freigegeben + Nachbesserung; als Nächstes WB0 Boss-Bausteine und WB1 Aeryx; Desktop live 0.6.1, Browser live 0.5.1)
+
+## 0.7 Nachbesserung Weltenstil (24.12.2026 spätabends, patch/0.7) – Weltenstil WO1/WO2 vom Nutzer freigegeben
+- Vulkan: Basalt wärmer (base #2e251e), glimmende Risse `worldLooks.basaltCracks` (1–2 je Glutpunkt + 11 freie je Kachel, Kern #8a4a22 → #4a1e12, beim Backen).
+  MIMO: Glasplatten heller (#1c1840) mit Lichtkante, Goldfassung 0,8, Runen #4a4380 Alpha 0,55. HUD-Textkontur einheitlich 0,9 (`hud.js` OUTLINE, waveHud),
+  Talenthinweis: Kontur pulsiert nicht mehr. Münzen mit dunkler Kontur. Warnkreise Dichte-Stufe 2 (ab 32 Warnungen, jede Qualität): Füllung +0,12, Innenrand
+  #ffb070 (`artStyle.warn.dense2Fill/dense2Inner`, `drawKit.innerStroke/warnInner(ctx, t, dense)`). Befund: Die „blassen Warnkreise auf Niedrig“ kamen von der
+  Dichte-Stufe, nicht von Niedrig; Sternenstaub auf Niedrig war schon 16 (40 × 0,4) → nicht geändert.
+- art-director: abnahmefähig, Sollte „Risse dichter“ umgesetzt (8 → 11). code-pruefer: kein Muss (save/restore in basaltCracks umgesetzt). Tests worlds,
+  polish, enemies, tower, game, title 315/315, patchnotes 11. worlds-Leistung Aeryx+79 später 13,1–13,5 ms rot – alter Stand f0dfc4e ebenso (13,2) → Rechnerlast.
+  Leistung alt/neu 95 %: Vulkan 1,4–1,6 / 1,5–1,6 ms, MIMO 2,0–2,6 / 2,2–2,6 ms (auch Niedrig). Bilder `Ausgaben/0.7-welten/nachbesserung/`.
+- boss-designer hat WB1 Aeryx vor dem Bau geprüft (Empfehlungen: Wolkensturz P1 als leap 0,5+1,1 s ×1,2, Säulenbruch P2, 6 Säulen r 34 Ring 320, Ketten K1–K3,
+  P4 Pause ×0,7 Tempo 1,2, Rufe) – offene Werte dem Nutzer vorlegen, bevor WB1 gebaut wird.
 
 ## 0.7 WO2 MIMO-Dimension – nur Optik (24.12.2026 nachts, patch/0.7, wartet mit WO1 auf Freigabe des Weltenstils)
 - `js/world/worldLooks.js`: `ground.voidTiles` (Voronoi-Platten #12102a ≈ 8 %, 8 % Glasplatten mit Nebel + 1-px-Sternen und Goldfassung 0,6, Goldfugen an 3 Punkten,

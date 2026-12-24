@@ -1383,7 +1383,7 @@
     kit.warnFill(ctx, k, dense, !w.len);
     kit.warnEdge(ctx, k, dense);
     this._ringPath(ctx, w, inset);
-    kit.warnInner(ctx, time);
+    kit.warnInner(ctx, time, dense);
     if (!w.len) return;
     // Korridore: grün, heller Rand, Pfeil nach außen
     const ro = w.r + w.hw, ri = Math.max(1, w.r - w.hw);
