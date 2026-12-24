@@ -1,4 +1,13 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 gebaut und auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit, F3 Krieger komplett (Figur, Fähigkeiten, Titel), als Nächstes F4 Waldläufer; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 Krieger und F4 Waldläufer im Spiel, warten auf Abnahme, als Nächstes F5 Nekromant; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 F4 Waldläufer – komplett im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
+- `js/entities/rangerLook.js` (neu, `drawTop`/`drawFront`), Farben/Maße `G.artStyle.ranger`. Gemeinsame Helfer der Klassenfiguren: `G.drawKit.fig`
+  (Rang, Kantenfarbe, Kontur, Arm, Stein, Gesicht) – für F5/F6 benutzen, nicht neu schreiben. Der Krieger hat noch eigene Kopien davon.
+- `equipmentLook`: `classLook(def)` wählt die Zeichnung je Klasse, `topOpts` (time, walk, swingOffset, interval, elCol), `hasOwnLook`. MIMO-Leuchten in
+  Klassenfarbe über `G.artStyle.<klasse>.glow`, Ring-Auren an den Händen über `.hands`. `player.refreshLook`: Klassen mit eigener Zeichnung haben auch ohne
+  Ausrüstung einen Look (Umhang schwingt).
+- Effekte: Pfeile mit dunkler Kontur (`ARROW_KINDS` edge/trail), Gift dunkler gelbgrün, Explosion und Feuerbögen gold-weiß (`goldFire`), Pfeilhagel ohne Zufall je Bild.
+- Bilder `Ausgaben/0.7-figuren/waldlaeufer/ranger-*.png`. Leistung Median 1,2–1,3 → 1,2 ms, 95 % 1,7 gleich. Test `polish` „Waldläufer 0.7 F4“.
 
 ## 0.7 F3 Krieger – Figur im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/warriorLook.js` (neu, `G.warriorLook.drawTop`), Farben `G.artStyle.warrior`, Abzweig in `equipmentLook.draw` (auch Detail = Titel/Inventar,
@@ -9,8 +18,7 @@
   (`params.fx`/`params.ring`, `abilities._renderWarriorSlash/_renderShieldRing`, Bild `krieger-faehig-blatt.png`).
 - Kriegsbanner Stahl/Weiß statt Gold, Stoff Umhang-Blau statt Rot (Farbe `#c9d6e6`).
 - Titel-Vorderansicht `G.warriorLook.drawFront` (Entwurf `entwurf/0.7-krieger/front.js`, Bild `krieger-front.png`, im Spiel `krieger-titel.png`).
-- **F3 ist komplett**, wartet auf Abnahme. **F4 Waldläufer** begonnen: erster Entwurf `entwurf/0.7-waldlaeufer/` (Bilder `Ausgaben/0.7-figuren/waldlaeufer/`),
-  nächste Schritte stehen in `Ausgaben/nachtbericht-2026-12-24.md` (letzte Zeile „in Arbeit“).
+- **F3 ist komplett**, wartet auf Abnahme.
 
 ## Hotfix 0.6.1 gebaut – 24.12.2026 nachts (patch/0.6.1 Commit 6ff3469, übernommen nach patch/0.7)
 - **Hotfix-Ordner** `C:\Users\malte\Desktop\MIMO-Hotfix-0.6.1` (weiterarbeiten dort oder neu holen mit `publish.ps1 -FetchMain <Ordner> -Branch patch/0.6.1`).

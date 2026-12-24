@@ -141,6 +141,22 @@
       fx: { edge: '#1d2c52', steel: '#c9d6e6', core: '#f4f8ff', fill: 'rgba(201, 214, 230, 0.22)', plate: '#dfe7f1', plateLo: '#7d8aa0',
         heavyWidth: 9, crossWidth: 4.5, crossIn: 0.45, crossBulge: 0.08, shieldPlates: 8, shieldGap: 13, shieldHz: 0.13, bannerCloth: '#2c3e6e', thin: '#f2f5f8', thinWidth: 1.6 },
     },
+    // Waldläufer (0.7 F4): Kapuze, Blattumhang, Köcher, Bogen quer vorn. Zeichnung js/entities/rangerLook.js.
+    ranger: {
+      colors: {
+        outline: '#0e1a10', hood: '#3f9147', hoodHi: '#86cf78', hoodLo: '#2b6a35', hem: '#a7d98c',
+        leaf: '#2f7a39', leafLo: '#235c2c', vein: '#7dbb6c', tunic: '#2f5a33', sleeve: '#4a7a45', inner: '#142416',
+        skin: '#e2b08a', hair: '#5a3a26', eye: '#16121c', boot: '#5a4030',
+        wood: '#8b5a2b', woodHi: '#b98552', metal: '#8d97a6', string: '#efe8d4',
+        quiver: '#6a4426', feather: '#f2efe6', arrow: '#d8c39a', arrowHead: '#d5dee8',
+        epic: '#9b6bff', epicHi: '#d9c8ff', gold: '#e7b43a', goldHi: '#ffe9a0', mimo: '#5ff2e0', mimoHi: '#e8fffb',
+      },
+      glow: '#a7f08c',                                    // MIMO-Leuchten der Figur in Klassenfarbe
+      hands: [1.42, -0.05, 0.8, 0.1],                     // Bogenhand, Zughand (× Radius): dort leuchten die Ringe
+      span: { bow: 1.15, longbow: 1.65, crossbow: 1.15 },   // halbe Bogenhöhe (× Radius)
+      arrowTip: 2.2,                                      // Pfeilspitze (× Radius, Grenze 2,3)
+      nockFrom: 0.5,                                      // ab diesem Anteil der Schussbewegung liegt der nächste Pfeil auf
+    },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
       flashRings: { low: 0, medium: 4, high: 6 }, // Ringe beim Aufblitzen je Bild (Fläche immer; Leistung bei 80 Gegnern)

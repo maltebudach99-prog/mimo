@@ -50,6 +50,7 @@
   <script src="../js/entities/equipmentLook.js"></script>
   <script src="../js/entities/mageLook.js"></script>
   <script src="../js/entities/warriorLook.js"></script>
+  <script src="../js/entities/rangerLook.js"></script>
   <script src="../js/systems/settings.js"></script>
   <script src="../js/systems/audio.js"></script>
   <script src="../js/systems/particles.js"></script>
@@ -212,14 +213,15 @@
     });
 
     // ---------- Sichtbare Ausrüstung ----------
-    await test('Ohne Ausrüstung bleibt das bisherige Aussehen (kein Look); Magier seit 0.7 F1: Figur ohne Teile', () => {
-      const inv = makeInv('warrior');
-      const p = makePlayer('warrior', inv);
+    await test('Ohne Ausrüstung kein Look; Klassen mit eigener Zeichnung (0.7 F1 ff.): Figur ohne Teile, ohne Partikel und Element', () => {
+      const p = makePlayer('foxspirit', makeInv('foxspirit'));
       p.refreshLook();
-      assert(p.look === null && p.getWeaponElement() === null, 'Krieger');
-      const m = makePlayer('mage', makeInv('mage'));
-      m.refreshLook();
-      assert(m.look && !m.look.any && m.look.fx.length === 0 && m.getWeaponElement() === null, 'Magier');
+      assert(p.look === null && p.getWeaponElement() === null, 'Geistfüchsin');
+      for (const id of G.classOrder.filter((c) => c === 'mage' || G.equipmentLook.hasOwnLook(c))) {
+        const m = makePlayer(id, makeInv(id));
+        m.refreshLook();
+        assert(m.look && !m.look.any && m.look.fx.length === 0 && m.getWeaponElement() === null, id);
+      }
     });
 
     await test('Ausrüstung wird sichtbar und ändert sich sofort beim An-/Ablegen', () => {
@@ -304,8 +306,8 @@
 
     await test('Offscreen-Cache: Körper wird nur beim Ausrüstungswechsel neu gezeichnet', () => {
       G.equipmentLook.clearCache();
-      const inv = makeInv('ranger');
-      const p = makePlayer('ranger', inv);
+      const inv = makeInv('necromancer'); // seit 0.7 F4 nutzt der Waldläufer den Körper-Cache nicht mehr (rangerLook.js)
+      const p = makePlayer('necromancer', inv);
       const hood = item('hood', 'legendary', 'forest');
       inv.add(hood);
       inv.equip(hood.id);
@@ -436,6 +438,53 @@
       G.warriorLook.drawTop(c2, null, W, 16, 0.4, { time: 0, walk: 0, swingOffset: 0 });
       assert(c2.globalAlpha === 0.37, 'globalAlpha verändert: ' + c2.globalAlpha);
       c2.globalAlpha = 1;
+    });
+
+    await test('Waldläufer 0.7 F4: neue Draufsicht, Stufen und Waffen unterscheidbar, Bogen ≤ 2,3 r, Deckkraft bleibt, Titelfigur', () => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 160;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const R = G.classes.ranger;
+      const lookOf = (pieces) => G.equipmentLook.build('ranger', (s) => pieces[s] || null);
+      const draw = (fn) => {
+        c2.setTransform(1, 0, 0, 1, 80, 80);
+        c2.clearRect(-80, -80, 160, 160);
+        fn();
+        return c2.getImageData(0, 0, 160, 160).data;
+      };
+      const reach = (px) => {
+        let m = 0;
+        for (let y = 0; y < 160; y++) for (let x = 0; x < 160; x++) if (px[(y * 160 + x) * 4 + 3] > 128) m = Math.max(m, Math.hypot(x - 80, y - 80));
+        return m;
+      };
+      const o = { time: 0, walk: 0, interval: 0, elCol: null };
+      for (const base of ['bow', 'longbow', 'crossbow']) {
+        const sig = new Set();
+        for (const rar of ['normal', 'epic', 'legendary', 'mimo']) {
+          const look = lookOf({ helmet: item('helm', rar, 'none'), armor: item('leather', rar, 'none'), weapon: item(base, rar, 'none') });
+          const px = draw(() => G.rangerLook.drawTop(c2, look, R, 16, -1, o));
+          sig.add(px.join());
+          const m = reach(px);
+          assert(m <= 2.3 * 16 + 2, base + '/' + rar + ' reicht zu weit (' + m.toFixed(1) + ' px)');
+        }
+        assert(sig.size === 4, base + ': Seltenheiten nicht unterscheidbar');
+      }
+      const forms = ['bow', 'longbow', 'crossbow'].map((b) => draw(() => G.rangerLook.drawTop(c2, lookOf({ weapon: item(b, 'normal', 'none') }), R, 16, -1, o)).join());
+      assert(new Set(forms).size === 3, 'Bogenformen nicht unterscheidbar');
+      // Schuss: direkt nach dem Auslösen liegt kein Pfeil auf (weniger Reichweite als in Ruhe)
+      const rest = reach(draw(() => G.rangerLook.drawTop(c2, null, R, 16, -1, o)));
+      const shot = reach(draw(() => G.rangerLook.drawTop(c2, null, R, 16, 0.1, o)));
+      assert(shot < rest, 'Pfeil liegt nach dem Schuss noch auf');
+      c2.globalAlpha = 0.37;
+      G.rangerLook.drawTop(c2, null, R, 16, 0.4, o);
+      G.rangerLook.drawFront(c2, null, R, 0, 0, 16, 0);
+      assert(Math.abs(c2.globalAlpha - 0.37) < 1e-6, 'globalAlpha verändert: ' + c2.globalAlpha);
+      c2.globalAlpha = 1;
+      // Titelfigur ist eine eigene Ansicht, Explosionspfeil nicht mehr orange (Rot/Orange gehört den Gegnern)
+      G.drawKit.setLookClass('ranger');
+      const fire = G.drawKit.elementLookId('fire');
+      G.drawKit.setLookClass(null);
+      assert(fire === 'goldFire' && G.effectData.elements.goldFire, 'Waldläufer-Feuer nicht gold-weiß');
     });
 
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {

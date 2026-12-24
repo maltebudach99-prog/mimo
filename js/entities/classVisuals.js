@@ -27,70 +27,9 @@
     G.warriorLook.drawTop(ctx, null, def, r, progress, warOpts);
   }
 
-  // ---------- Waldläufer: Kapuze, Köcher, Bogen ----------
+  // ---------- Waldläufer: seit 0.7 F4 eine Figur für alle Ansichten (js/entities/rangerLook.js, ohne Ausrüstung) ----------
   function drawRanger(ctx, def, r, progress) {
-    const c = def.colors;
-
-    // Köcher auf dem Rücken
-    ctx.save();
-    ctx.translate(-r * 0.7, -r * 0.45);
-    ctx.rotate(-0.5);
-    ctx.fillStyle = c.accent;
-    ctx.fillRect(-4, -9, 8, 18);
-    ctx.fillStyle = '#e9e2cf';
-    ctx.fillRect(-3, -12, 2, 4);
-    ctx.fillRect(1, -12, 2, 4);
-    ctx.restore();
-
-    // Körper
-    circle(ctx, 0, 0, r, c.body, c.outline, 3);
-
-    // Kapuze (nach hinten versetzt)
-    circle(ctx, -r * 0.18, 0, r * 0.62, c.outline, c.trim, 1.5);
-    circle(ctx, r * 0.12, 0, r * 0.3, '#e0b48a', null); // Gesicht
-
-    // Bogen: nach dem Schuss Rückstoß, Sehne wird danach wieder gespannt
-    const shooting = progress >= 0;
-    const recoil = shooting ? 4 * (1 - easeOut(progress)) : 0;
-    const draw = shooting ? progress : 1; // 0 = Sehne entspannt, 1 = voll gespannt
-    const bowCx = r - 4 - recoil;
-    const bowR = 15;
-    const tipAngle = 1.15;
-    const tipX = bowCx + bowR * Math.cos(tipAngle);
-    const tipY = bowR * Math.sin(tipAngle);
-    const pullX = tipX - 9 * draw;
-
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = '#f2efe6';
-    ctx.beginPath();
-    ctx.moveTo(tipX, -tipY);
-    ctx.lineTo(pullX, 0);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
-
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = c.accent;
-    ctx.beginPath();
-    ctx.arc(bowCx, 0, bowR, -tipAngle, tipAngle);
-    ctx.stroke();
-
-    // Eingelegter Pfeil, sobald die Sehne wieder gespannt wird
-    if (draw > 0.45) {
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#d8c39a';
-      ctx.beginPath();
-      ctx.moveTo(pullX, 0);
-      ctx.lineTo(bowCx + bowR + 6, 0);
-      ctx.stroke();
-      ctx.fillStyle = '#b8c0c8';
-      ctx.beginPath();
-      ctx.moveTo(bowCx + bowR + 10, 0);
-      ctx.lineTo(bowCx + bowR + 4, -3);
-      ctx.lineTo(bowCx + bowR + 4, 3);
-      ctx.closePath();
-      ctx.fill();
-    }
+    G.rangerLook.drawTop(ctx, null, def, r, progress, null);
   }
 
   // ---------- Nekromant: dunkle Kapuzenrobe, leuchtende Augen, Schattenklinge ----------

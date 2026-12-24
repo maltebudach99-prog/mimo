@@ -21,8 +21,8 @@
     magicBolt: '#3fd8c8',
     fireball: '#ff9a3a',
     shadowOrb: '#e0b04a',
-    explosiveArrow: '#ff7a3a',
-    poisonArrow: '#7ddc3a',
+    explosiveArrow: '#ffd968', // 0.7 F4: gold-weiß statt orange
+    poisonArrow: '#a8c22a',
     frostArrow: '#9fe0ff',
     shadowBolt: '#8f6bff',
     shadowBlade: '#8f6bff',

@@ -136,7 +136,7 @@
       const ha = G.enemyVisuals.hexAlpha;
       s = _styleCache[id] = {
         orb: { glow: ha(el.color, 0.35), core: el.color, center: el.glow, trail: ha(el.color, 0.4), edge: id === 'mageFire' && G.effectData.mageFx ? G.effectData.mageFx.edge : null },
-        arrow: { shaft: '#d8c39a', head: el.color, glow: ha(el.color, 0.5), width: 2.5 },
+        arrow: { shaft: '#d8c39a', head: el.color, glow: ha(el.color, 0.5), width: 2.5, edge: ARROW_EDGE },
       };
     }
     return s;
@@ -156,14 +156,16 @@
     // Geistkugel: große helle Kugel mit weißem Kern und türkisem Rand (Abgrenzung: keine dunkle Kugel)
     spiritOrb: { glow: 'rgba(95, 227, 240, 0.3)', core: '#bff4fa', center: '#ffffff', trail: 'rgba(223, 251, 255, 0.4)', rim: '#5fe3f0' },
   };
+  const ARROW_EDGE = 'rgba(14, 26, 16, 0.75)';
   const ARROW_KINDS = {
-    arrow: { shaft: '#d8c39a', head: '#c4ccd4', glow: null, width: 2 },
-    explosiveArrow: { shaft: '#d8c39a', head: '#ff5a2a', glow: 'rgba(255, 120, 40, 0.5)', width: 2.5 },
-    poisonArrow: { shaft: '#8fbf6a', head: '#7ddc3a', glow: 'rgba(125, 220, 58, 0.45)', width: 2.5 },
-    piercingArrow: { shaft: '#ffffff', head: '#ffffff', glow: 'rgba(255, 255, 255, 0.5)', width: 4 },
-    preciseArrow: { shaft: '#ffe58a', head: '#ffd23f', glow: 'rgba(255, 210, 63, 0.55)', width: 3 },
-    frostArrow: { shaft: '#bfe9ff', head: '#9fe0ff', glow: 'rgba(159, 224, 255, 0.55)', width: 2.5 },
-    moonArrow: { shaft: '#dfe9ff', head: '#ffffff', glow: 'rgba(201, 220, 255, 0.35)', width: 2.5, trail: 'rgba(201, 220, 255, 0.35)' }, // Jagdmond
+    // edge = dunkle Kontur (0.7 F4): auf Eis und im hellen Wald lesbar. Gift dunkler gelbgrün als der normale Pfeil, Explosion gold-weiß
+    arrow: { shaft: '#d8c39a', head: '#dff2c8', glow: null, width: 2, trail: 'rgba(167, 217, 140, 0.3)', edge: ARROW_EDGE },
+    explosiveArrow: { shaft: '#d8c39a', head: '#fff3b0', glow: 'rgba(255, 217, 104, 0.5)', width: 2.5, edge: ARROW_EDGE },
+    poisonArrow: { shaft: '#7d8f35', head: '#a8c22a', glow: 'rgba(168, 194, 42, 0.4)', width: 2.5, edge: ARROW_EDGE },
+    piercingArrow: { shaft: '#ffffff', head: '#ffffff', glow: 'rgba(255, 255, 255, 0.5)', width: 4, edge: ARROW_EDGE },
+    preciseArrow: { shaft: '#ffe58a', head: '#ffd23f', glow: 'rgba(255, 210, 63, 0.55)', width: 3, edge: ARROW_EDGE },
+    frostArrow: { shaft: '#bfe9ff', head: '#9fe0ff', glow: 'rgba(159, 224, 255, 0.55)', width: 2.5, edge: ARROW_EDGE },
+    moonArrow: { shaft: '#dfe9ff', head: '#ffffff', glow: 'rgba(201, 220, 255, 0.35)', width: 2.5, trail: 'rgba(201, 220, 255, 0.35)', edge: ARROW_EDGE }, // Jagdmond
     spear: { shaft: '#8b5a2b', head: '#d8dee6', glow: null, width: 3.5 },
     bladeWave: { shaft: '#dfe5ea', head: '#ffffff', glow: 'rgba(223, 229, 234, 0.6)', width: 7 }, // Talent „Klingenwelle“
   };
@@ -259,6 +261,15 @@
       ctx.beginPath();
       ctx.arc(x, y, 7 + p.radius * 0.5, 0, TAU);
       ctx.fill();
+    }
+    if (style.edge) { // dunkle Kontur um Schaft und Spitze
+      ctx.lineCap = 'round';
+      ctx.lineWidth = style.width + 2.4;
+      ctx.strokeStyle = style.edge;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(x + p.dirX * 4, y + p.dirY * 4);
+      ctx.stroke();
     }
     ctx.lineCap = 'butt';
     ctx.lineWidth = style.width;

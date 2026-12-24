@@ -20,6 +20,7 @@
   // Diese Bausteine werden nicht wiederholt/verstärkt kopiert (Bewegung, Stärkung, Beschwörung, Umschalten)
   const REPEAT_EXCLUDED = { summon: true, buff: true, dash: true, leap: true, command: true, toggle: true, sacrifice: true, field: true };
   const FIELD_TICK = 0.25; // so oft frischt ein Feld die Verlangsamung auf
+  const RAIN_ARROWS = 14; // Pfeilhagel: gleichzeitig sichtbare Pfeile (0.7 F4)
   const BRUSH_RING_LIFE = 0.55; // Pinselstrich-Ring (Irrlichterkreis, Sturmschweife, Irrlichtsturm): Dauer in s
   const INT_FIELDS = { hits: true, count: true, ticks: true, jumps: true }; // perTail.add rundet diese ab
   // Zonen ohne Ring/Partikel/Klang je Treffer (Dauerflächen)
@@ -1288,16 +1289,30 @@
             ctx.fill();
             ctx.strokeStyle = ha(z.color, 0.9);
             ctx.lineWidth = 2;
-            for (let k = 0; k < 10; k++) {
-              const a = Math.random() * TAU;
-              const d = r * Math.sqrt(Math.random());
-              const ax = z.x + Math.cos(a) * d;
-              const ay = z.y + Math.sin(a) * d;
+            ctx.stroke(); // Wirkradius als klarer Rand (0.7 F4)
+            // Pfeile: feste Plätze je Zeitfenster statt Zufall je Bild (kein Flimmern); fallen kurz und stecken dann im Boden
+            for (let pass = 0; pass < 2; pass++) {
               ctx.beginPath();
-              ctx.moveTo(ax - 4, ay - 14);
-              ctx.lineTo(ax, ay);
+              for (let k = 0; k < RAIN_ARROWS; k++) {
+                const u = t * 2.6 + k * 0.618;
+                const n = Math.floor(u), f = u - n;
+                const a = n * 2.399 + k * 1.7;
+                const d = r * 0.94 * Math.sqrt((n * 0.7549 + k * 0.5698) % 1);
+                const fall = f < 0.35 ? (1 - f / 0.35) * 60 : 0;
+                const ax = z.x + Math.cos(a) * d - fall * 0.3;
+                const ay = z.y + Math.sin(a) * d - fall;
+                ctx.moveTo(ax - 5, ay - 16);
+                ctx.lineTo(ax, ay);
+                ctx.moveTo(ax - 8, ay - 14); // Federn
+                ctx.lineTo(ax - 4, ay - 12.5);
+                ctx.lineTo(ax - 2.5, ay - 17);
+              }
+              ctx.lineCap = 'round';
+              ctx.lineWidth = pass ? 1.8 : 4;
+              ctx.strokeStyle = pass ? '#e6f4d2' : 'rgba(14, 26, 16, 0.6)';
               ctx.stroke();
             }
+            ctx.lineCap = 'butt';
             break;
           case 'curse': {
             // Fluchfeld: fast durchsichtiger Kreis mit klarem Rand und kreisenden Runen

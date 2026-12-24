@@ -225,8 +225,8 @@
       if (inv.version === this._lookVersion && this._lookClass === this.classId) return;
       this._lookVersion = inv.version;
       this._lookClass = this.classId;
-      // Magier (0.7 F1): auch ohne Ausrüstung über equipmentLook, damit der Umhang beim Laufen schwingt
-      this.look = G.equipmentLook.build(this.classId, (slot) => (inv.appearanceItem ? inv.appearanceItem(slot) : inv.equippedItem(slot)), { bare: this.classId === 'mage' });
+      // Magier (0.7 F1) und Klassen mit eigener Zeichnung (F3 ff.): auch ohne Ausrüstung über equipmentLook, damit der Umhang beim Laufen schwingt
+      this.look = G.equipmentLook.build(this.classId, (slot) => (inv.appearanceItem ? inv.appearanceItem(slot) : inv.equippedItem(slot)), { bare: this.classId === 'mage' || G.equipmentLook.hasOwnLook(this.classId) });
     }
 
     // Partikel der Ausrüstung (Glut, Frost, Runen, Sterne …) – nur im Update, nicht beim Zeichnen

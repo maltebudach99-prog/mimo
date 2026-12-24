@@ -31,6 +31,7 @@
     dissolve: { shape: 'line', life: [0.25, 0.55], speed: [60, 170], size: [3, 7], gravity: -40, drag: 3.5, colors: null, glow: true }, // Gegner-Tod: Funken in Körper-/Akzentfarbe (artStyle.feel.deathSparks)
     // Magier-Feuer (0.7 F2, art-direction.md 18): gold-weiße Glut mit Türkis-Funken, nie Orange
     mageEmber: { shape: 'square', life: [0.4, 0.9], speed: [20, 70], size: [1.5, 3.2], gravity: -60, drag: 1.5, colors: ['#ffe58a', '#fffbe8', '#f2c14e', '#7ff5e4'], glow: true },
+    goldEmber: { shape: 'square', life: [0.4, 0.9], speed: [20, 70], size: [1.5, 3.2], gravity: -60, drag: 1.5, colors: ['#ffe58a', '#fffbe8', '#f2c14e', '#b9b4a8'], glow: true }, // wie mageEmber, mit grauen Steinchen statt Türkis (0.7 F4)
     mimoStar: { shape: 'star', life: [0.6, 1.2], speed: [15, 60], size: [2.5, 4], gravity: 10, drag: 1.2, colors: ['#7ff5e4', '#ffffff', '#bffbf2'], glow: true }, // liegende MIMO-Beute (0.7 F2, türkis-weiß)
     mimoSplinter: { shape: 'shard', life: [0.6, 1.1], speed: [40, 120], size: [3, 5], gravity: 0, drag: 1.6, colors: ['#7ff5e4', '#bffbf2', '#ffffff', '#5fe3d6'], glow: true }, // MIMO-Drop: türkis-weiß (0.7 F2)
     iceShard: { shape: 'shard', life: [0.35, 0.65], speed: [140, 260], size: [3, 6], gravity: 0, drag: 3, colors: ['#e8f6ff', '#bfe9ff', '#ffffff'] }, // Eisnova: Splitter nach außen
@@ -55,12 +56,14 @@
     rainbow: { color: 'rainbow', glow: '#ff7ad9', trail: 'rainbow', impact: 'rainbow' },
     // nur Aussehen (classElementLooks): Spielwerte, Talente (@element:fire, fireDamage) rechnen weiter mit 'fire'
     mageFire: { color: '#f2c14e', glow: '#fffbe8', trail: 'mageEmber', impact: 'mageEmber', smoke: 'smoke' },
+    goldFire: { color: '#ffd968', glow: '#fffbe8', trail: 'goldEmber', impact: 'goldEmber', smoke: 'smoke' }, // übrige Klassen (0.7 F4): gold-weiß ohne Türkis
   };
 
   // Aussehen eines Elements je Klasse der Spielfigur (0.7 F2). Ändert nur Farbe und Partikel, nie das Element selbst.
   // Magier: Feuer gold-weiß mit Türkis-Funken (art-direction.md 18). Andere Klassen folgen in ihrer Etappe.
   const classElementLooks = {
     mage: { fire: 'mageFire' },
+    ranger: { fire: 'goldFire' }, // 0.7 F4: Explosionspfeil und Feuerbögen
   };
   // Farben der Magier-Zauber, die nicht über ein Element laufen (Geschosse, Explosionen, Vorschau)
   const mageFx = {

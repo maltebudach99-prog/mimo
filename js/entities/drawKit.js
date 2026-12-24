@@ -704,7 +704,96 @@
     }
   }
 
+  // ---------- Klassenfiguren (0.7 F3–F6): gemeinsame Helfer der js/entities/<klasse>Look.js ----------
+  // C = Farben der Klasse aus G.artStyle (outline, epic, gold, mimo, skin, eye). Keine Allokation je Bild.
+  const fig = Object.freeze({
+    // Rang eines Ausrüstungsteils: −1 kein Teil · 0 Normal · 1 Episch · 2 Legendär · 3 MIMO
+    rankOf(look, slot) {
+      const p = look && look.pieces ? look.pieces[slot] : null;
+      return p ? p.rank : -1;
+    },
+    // Kantenfarbe der Seltenheit (Gegenstände: Violett nur Episch, Gold nur Legendär, Türkis-Weiß nur MIMO)
+    trim(rank, C) {
+      return rank === 3 ? C.mimo : rank === 2 ? C.gold : rank === 1 ? C.epic : null;
+    },
+    out(ctx, w, C) { // dunkle Kontur um den aktuellen Pfad
+      ctx.lineWidth = w;
+      ctx.strokeStyle = C.outline;
+      ctx.stroke();
+    },
+    edge(ctx, w, color) { // Seltenheitskante auf dem aktuellen Pfad (ohne Farbe: nichts)
+      if (!color) return;
+      ctx.lineWidth = w;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    },
+    rrect(ctx, x, y, w, h, rad) { // abgerundetes Rechteck als Pfad
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    },
+    limb(ctx, x0, y0, x1, y1, w, color, C) { // Arm/Bein als dicke Linie mit Kontur
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = w + 2.4;
+      ctx.strokeStyle = C.outline;
+      ctx.stroke();
+      ctx.lineWidth = w;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    },
+    dot(ctx, x, y, r, color, C, w) { // Kreis mit Kontur (Hand, Knauf)
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = w;
+      ctx.strokeStyle = C.outline;
+      ctx.stroke();
+    },
+    gem(ctx, x, y, s, color, C) { // Raute (Stein)
+      ctx.beginPath();
+      ctx.moveTo(x, y - s * 1.3);
+      ctx.lineTo(x + s, y);
+      ctx.lineTo(x, y + s * 1.3);
+      ctx.lineTo(x - s, y);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = C.outline;
+      ctx.stroke();
+    },
+    face(ctx, x, y, u, C) { // Gesicht der Titelfiguren: Haut und zwei dunkle Augen mit Glanzpunkt (wie die Vorlage)
+      ctx.beginPath();
+      ctx.ellipse(x, y, 1.5 * u, 1.45 * u, 0, 0, TAU);
+      ctx.fillStyle = C.skin;
+      ctx.fill();
+      for (let s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.ellipse(x + s * 0.68 * u, y + 0.1 * u, 0.24 * u, 0.42 * u, 0, 0, TAU);
+        ctx.fillStyle = C.eye;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + s * 0.68 * u - 0.07 * u, y - 0.06 * u, 0.09 * u, 0, TAU);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+    },
+  });
+
   G.drawKit = Object.freeze({
+    fig,
     wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook, impact,
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
     variantRing, variantSymbols, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,

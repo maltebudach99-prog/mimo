@@ -31,7 +31,9 @@
   }
   // MIMO in Klassenfarbe statt Regenbogen (seit 0.7 F1 der Magier: Türkis, art-direction.md 11.4); sonst null
   function mimoTint(classId) {
-    return classId === 'mage' ? G.artStyle.mage.colors.glow : null;
+    if (classId === 'mage') return G.artStyle.mage.colors.glow;
+    const A = G.artStyle[classId]; // übrige Klassen ab 0.7 F4: G.artStyle.<klasse>.glow
+    return (A && typeof A.glow === 'string' && A.glow) || null;
   }
 
   function ha(hex, a) {
@@ -1760,11 +1762,20 @@
     }
     // Ringe: farbige Aura an den Händen
     const mageHands = def.id === 'mage'; // Magier 0.7: Hände bei (0,73 r; ±0,63 r)
+    const ownHands = !detail && G.artStyle[def.id] ? G.artStyle[def.id].hands : null; // ab 0.7 F4: [x1, y1, x2, y2] × Radius je Klasse
+    if (detail && classLook(def)) return; // Titelfigur von vorn: Hände liegen anders
     const handX = r * (detail ? HAND_X + 0.06 : mageHands ? 0.73 : 0.55);
     const hands = detail ? [r * handY(look, 1), r * handY(look, -1)] : mageHands ? [r * 0.64, -r * 0.62] : [r * 0.75, -r * 0.75];
     for (let k = 0; k < 2; k++) {
       const ring = P[k === 0 ? 'ring1' : 'ring2'];
       if (!ring) continue;
+      if (ownHands) {
+        const col = ring.rank === 3 ? mc : ring.rank === 2 ? '#ffb020' : ring.rank === 1 ? '#b072ff' : ring.world === 'none' ? '#c9d1d9' : ring.glow;
+        const hx = r * ownHands[k * 2], hy = r * ownHands[k * 2 + 1];
+        circle(ctx, hx, hy, 2.6 + 0.4 * ring.rank + 0.4 * Math.sin(time * 4 + k), ha(col, 0.2 + 0.06 * ring.rank)); // dezent wie beim Magier
+        circle(ctx, hx, hy, 1.3, col);
+        continue;
+      }
       const color = ring.rank === 3 ? mc : ring.rank === 2 ? '#ffb020' : ring.rank === 1 ? '#b072ff' : ring.world === 'none' ? '#c9d1d9' : ring.glow;
       if (mageHands) circle(ctx, handX, hands[k], (1.8 + 0.4 * ring.rank + 0.4 * Math.sin(time * 4 + k)) * (detail ? 0.75 : 1), ha(color, 0.2 + 0.06 * ring.rank)); // Magier: dezent
       else circle(ctx, handX, hands[k], (2.5 + ring.rank + 0.8 * Math.sin(time * 4 + k)) * (detail ? 0.75 : 1), color ? ha(color, 0.35 + 0.1 * ring.rank) : rainbowSoft(time, k * 18));
@@ -1909,7 +1920,16 @@
     ctx.restore();
   }
 
-  const warOpts = { time: 0, walk: 0, swingOffset: 0 }; // Krieger (0.7 F3), einmal angelegt
+  // Eigene Zeichnung je Klasse seit 0.7 F3 (js/entities/<klasse>Look.js: drawTop = Spiel, drawFront = Titelfigur); sonst null
+  function classLook(def) {
+    if (def.id === 'warrior') return G.warriorLook || null;
+    if (def.id === 'ranger') return G.rangerLook || null;
+    return null;
+  }
+  function hasOwnLook(classId) {
+    return !!G.classes[classId] && !!classLook(G.classes[classId]);
+  }
+  const topOpts = { time: 0, walk: 0, swingOffset: 0, interval: 0, elCol: null }; // einmal angelegt, keine Allokation je Bild
   // opts: { walk (Laufphase), time, res (Auflösung für den Cache), detail (große Ansicht), preview (Inventarvorschau) }
   function draw(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
     if (def.id === 'mage') return drawMage(ctx, look, def, x, y, r, aimAngle, progress, opts);
@@ -1923,7 +1943,8 @@
       }
       return;
     }
-    if (opts.detail && !(def.id === 'warrior' && G.warriorLook)) { // Krieger: eigene Vorderansicht (0.7 F3, unten)
+    const own = classLook(def);
+    if (opts.detail && !own) {
       detail = true;
       try {
         drawAuras(ctx, look, x, y, r, opts.time);
@@ -1943,7 +1964,7 @@
       }
       return;
     }
-    if (opts.detail) { // nur Krieger (oben abgezweigt): Titelfigur von vorn wie beim Magier (0.7 F3)
+    if (opts.detail) { // Klassen mit eigener Zeichnung: Titelfigur von vorn wie beim Magier (0.7 F3)
       detail = true;
       try {
         drawAuras(ctx, look, x, y, r, opts.time);
@@ -1955,7 +1976,7 @@
           drawWings(ctx, look, r, opts.time);
           ctx.restore();
         }
-        G.warriorLook.drawFront(ctx, look, def, x, y, r, opts.time);
+        own.drawFront(ctx, look, def, x, y, r, opts.time);
       } finally {
         detail = false;
       }
@@ -1964,7 +1985,7 @@
     drawTopView(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts);
   }
 
-  // Spielansicht (alle Klassen außer Magier/Füchsin); der Krieger zweigt nach den Füßen zu G.warriorLook ab (0.7 F3)
+  // Spielansicht (alle Klassen außer Magier/Füchsin); Klassen mit eigener Zeichnung zweigen nach den Füßen ab (0.7 F3)
   function drawTopView(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
     const time = opts.time;
     const walk = opts.walk || 0;
@@ -1976,11 +1997,15 @@
     const P = look.pieces;
     if (P.armor && P.armor.rank === 3) drawWings(ctx, look, r, time);
     drawFeet(ctx, look, def, r, walk);
-    if (def.id === 'warrior' && G.warriorLook) { // seit 0.7 F3: Figur aus js/entities/warriorLook.js (Ausrüstung = Kantenfarbe)
-      warOpts.time = time;
-      warOpts.walk = walk;
-      warOpts.swingOffset = swing;
-      G.warriorLook.drawTop(ctx, look, def, r, progress, warOpts);
+    const own = classLook(def);
+    if (own) { // Ausrüstung = Kantenfarbe und Material, die Klassenform bleibt
+      topOpts.time = time;
+      topOpts.walk = walk;
+      topOpts.swingOffset = swing;
+      topOpts.interval = opts.interval || 0;
+      const looks = G.effectData.classElementLooks[def.id]; // Optik der Klasse (z. B. Waldläufer-Feuer gold-weiß), auch in Vorschauen richtig
+      topOpts.elCol = look.element && look.element !== 'physical' ? elementColor((looks && looks[look.element]) || look.element, time) : null;
+      own.drawTop(ctx, look, def, r, progress, topOpts);
       drawShimmer(ctx, look, def, r, time);
       ctx.restore();
       return;
@@ -2023,5 +2048,5 @@
     ctx.restore();
   }
 
-  G.equipmentLook = Object.freeze({ build, draw, drawPlainFeet, withDetail, pieceStyle, setInfo, stats, clearCache: () => { cache.clear(); if (G.mageLook) G.mageLook.clearCache(); } });
+  G.equipmentLook = Object.freeze({ build, draw, drawPlainFeet, withDetail, hasOwnLook, pieceStyle, setInfo, stats, clearCache: () => { cache.clear(); if (G.mageLook) G.mageLook.clearCache(); } });
 })();
