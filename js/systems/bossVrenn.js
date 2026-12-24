@@ -92,7 +92,7 @@
             const hr = m.width / 2 + p.radius * G.groundZoneData.zones.hitEdge;
             if ((p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) <= hr * hr) {
               st.hit = true;
-              const d = p.takeDamage(kit.damage(e, m.damage), null, e);
+              const d = kit.hitPlayer(p, kit.damage(e, m.damage), m.id, false);
               if (kit.byManeuver) kit.byManeuver[m.id] = (kit.byManeuver[m.id] || 0) + (d || 0);
             }
           }

@@ -1,4 +1,18 @@
-# Übergabe – Stand 23.12.2026 spätnachts (0.7 in Arbeit, F1 + F2 abgenommen, F2b Nachbesserung eingebaut; als Nächstes Hotfix 0.6.1; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 gebaut und auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit, als Nächstes F3 Krieger; Desktop live 0.6, Browser live 0.5.1)
+
+## Hotfix 0.6.1 gebaut – 24.12.2026 nachts (patch/0.6.1 Commit 6ff3469, übernommen nach patch/0.7)
+- **Hotfix-Ordner** `C:\Users\malte\Desktop\MIMO-Hotfix-0.6.1` (weiterarbeiten dort oder neu holen mit `publish.ps1 -FetchMain <Ordner> -Branch patch/0.6.1`).
+  „(in Arbeit)“, G.VERSION/desktop/package.json noch 0.6 – erst bei „Patch hochladen“ (Ablauf CLAUDE.md „Desktop-Hotfix“ Schritt 4–5).
+- **Inhalt:** Todesangriff je Turm-Boss (`G.bossData.towerHits.kills`, nur als Einzelzug, Sperren `bossKit._lethalOk`, einmal je Angriff `lethalUsed`,
+  Zeichen `bossKit.renderTop/_renderDeath`, Farben `G.artStyle.warn.death`, Klang `deathKnell`); Mindestanteil `towerHits.floor` über
+  `player.takeDamage(…, floor)` (nicht für Bodenflächen, Geschosse, Skip-Liste, Wiederholungen); Ergebnisfenster nennt den Angriff (`deathCause`,
+  `G.bossData.moveNames`); Fußvolk `G.towerData.fodder` → `planFloor` → `waves._spawnFodder` (keine Belohnung, kein Kill-Effekt, kein Lebensraub);
+  Rast-Knopf `#tower-rest-next` (`syncRestButton`), M in der Rast → Rast-Fenster; Effektname/goldener Kasten goldener Turm-Unikate.
+- **Prüfung:** Hotfix 986/986 (alle Seiten), nach Nacharbeit 280/280; Bot-Messung `Ausgaben/messung/bot-0.6/out-061` (runt8.ps1, tb15.js); Bericht
+  `Ausgaben/nachtbericht-2026-12-24.md`; Spieltest-Anleitung `Ausgaben/spieltest-0.6.1-anleitung.md`.
+- **Offen:** Bilder der Todeszeichen im Kampf (`Ausgaben/0.7-werkzeug/szene-061.ps1`), art-director dazu; Entscheidung Fußvolk-Stärke (Bericht „Wartet auf dich“).
+- **Nächster Schritt:** F3 Krieger (Nachtauftrag §2). Testhilfen, die eine Ebene leeren, müssen auch `waves.fodderQ`/`fodderPushes` leeren.
+
 
 ## 0.7 F2b Nachbesserung eingebaut – 23.12.2026 spätnachts (Commit auf patch/0.7)
 - **F2 abgenommen** (Nutzer 23.12.2026). Nachbesserung: Schadenszahlen zusammengefasst (`damageNumbers.spawnHit`, 0,35 s, Krit getrennt), höchstens 14

@@ -42,6 +42,10 @@
       this.coldTime = 0;
       this.gaugeSlow = 1; // Debuff-Pegel eines Turm-Bosses (N9, 0.6 T4 B1): Tempofaktor, setzt bossKit je Takt; zurück auf 1 bei Tod/Kampfende
       this.mercy = 1; // Schadensfaktor im Gnadenkegel (Solvarael, T4 C2; setzt bossSolvarael je Takt, sonst 1)
+      // Todesursache (0.6.1, nur Laufzeit): nextHit setzt der Aufrufer direkt vor takeDamage (Manöver-Id, Art), lastHit = letzter Treffer,
+      // der Schaden machte (Ergebnisfenster im Turm). kind: 0 Gegner/sonst, 1 Bodenfläche, 2 Geschoss, 3 Gift. Feste Objekte, keine Allokation.
+      this.nextHit = { move: null, kind: 0, kill: false };
+      this.lastHit = { att: null, move: null, kind: 0, kill: false };
       this.rootTime = 0;  // Fessel N2 (0.6 T3): kann nicht laufen (Fähigkeiten/Sprung/Rolle gehen), höchstens groundZoneData.root.maxDuration
       this.rootMax = 0;   // Dauer der laufenden Fessel (Anzeige)
       this.rootGuard = 0; // Schutzzeit danach – nie nahtlos gefesselt
@@ -295,7 +299,11 @@
 
     // Schaden nach Rüstung und Stärkungen. Gibt den tatsächlich erlittenen Schaden zurück.
     // attacker: angreifender Gegner bei Nahkampf/Ansturm (für Talente wie „Dornenpanzer“), sonst leer
-    takeDamage(amount, effect, attacker) {
+    // floor (0.6.1, Turm-Bosse): Mindestanteil des Höchstlebens an Rüstung und Schadensfaktoren vorbei (größerer Wert gilt); ≥ 1 = Todesangriff.
+    // Ausweichen, Block (Parade, Kosmischer Schild), Unverwundbarkeit, Mana-/Schildpunkte und „Letzter Widerstand“ wirken weiter.
+    takeDamage(amount, effect, attacker, floor) {
+      const nh = this.nextHit, move = nh.move, kind = nh.kind, kill = nh.kill;
+      nh.move = null; nh.kind = 0; nh.kill = false;
       if (this.dead || !this.classDef || this.buffs.invulnerable || this.passiveInvuln > 0) return 0;
       // Passive Effekte der Ausrüstung (MIMO, Turm-Unikate)
       if (this.hasPassive('phase') && Math.random() < this.passiveDef('phase').dodge) {
@@ -310,6 +318,7 @@
       if (this.talentFx && this.talentFx.beforeDamaged(amount)) return 0; // z. B. Talent „Parade“
       const armor = this.getArmor();
       let dealt = amount * (1 - armor / (armor + this.cfg.armorConstant)) * this.buffs.damageTakenMult * Math.max(0.1, 1 + this._talent('damageTaken')) * this.mercy;
+      if (floor > 0) { const f = floor >= 1 ? floor : floor * this.mercy; if (dealt < f * this.maxHp) dealt = f * this.maxHp; } // Gnadenkegel halbiert den Mindestanteil, nie den Todesangriff
       // Talente: Teil des Schadens vom Mana abziehen, dann Schild
       const ms = this._talent('manaShield');
       if (ms > 0 && this.mana > 0) {
@@ -323,7 +332,8 @@
         dealt -= absorbed;
       }
       // Talente „Treuer Gefährte“/„Seelenbund“: die Bestie fängt einen Teil ab (Patch 0.3)
-      if (this.allies && dealt > 0) dealt -= this.allies.absorbForPlayer(dealt, attacker || null);
+      if (this.allies && dealt > 0 && !(floor >= 1)) dealt -= this.allies.absorbForPlayer(dealt, attacker || null); // Todesangriff: die Bestie fängt nichts ab
+      if (dealt > 0) { const lh = this.lastHit; lh.att = attacker || null; lh.move = move; lh.kind = kind; lh.kill = kill; }
       this.hp -= dealt;
       if (this.undyingTime > 0 && this.hp < 1) this.hp = 1;
       this.hurtFlash = 0.15;
@@ -459,6 +469,7 @@
       this.slowFactor = 1;
       this.coldStacks = this.coldTime = 0;
       this.gaugeSlow = 1;
+      this.lastHit.att = null; this.lastHit.move = null; this.lastHit.kind = 0; this.lastHit.kill = false;
       this.attackCooldown = 0;
       this.attackAnim = 0;
       this.movementLocked = false;
@@ -552,6 +563,7 @@
         this.poisonTime -= dt;
         this.hp -= this.poisonDps * dt;
         if (this.hp <= 0) {
+          const lh = this.lastHit; lh.att = null; lh.move = null; lh.kind = 3; lh.kill = false; // Todesursache: Gift
           this._lethal();
           if (this.dead) return;
         }

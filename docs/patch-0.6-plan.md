@@ -2706,3 +2706,7 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Noch in F2: gestapelte Schadenszahlen verdecken in der Kampfszene die Mitte samt Warnungen; MIMO-Beute wirkt im dunklen Schattenreich blass und grau; Säulen von Episch/Legendär auf Eis schwach; Beutenamen überlappen; Feuer besteht vor allem aus vielen dünnen Goldringen → weniger Ringe, mehr Flammenform.
 - „Gold nur Legendär“ gilt für Gegenstände, nicht für Zauber (Empfehlung): Magier-Feuer bleibt gold-weiß. Deckkraft-Regler: Empfehlung nicht bauen.
 - **Für 0.6.1 wichtig:** Die neue Reihenfolge „eigene Zauber unter Gegnerwarnungen“ gibt es in 0.6 nicht. Das Zeichen des Todesangriffs muss dort trotzdem über Zaubern, Schadenszahlen und Partikeln liegen.
+
+### 0.7 F2b Nachbesserung (abc5d85) und Nachtauftrag 24.12.2026 – Befund Berater
+- Kampfszene und Beuteblatt angesehen: Schadenszahlen verdecken die Mitte nicht mehr, Beutenamen überlappen nicht, MIMO-Beute im Schattenreich etwas kräftiger, der Name dort noch gedämpft. `main` 1a6318f und v0.6 unverändert. Tests laut Bericht.
+- Der Nutzer hat für die Nacht ab 3:20 Uhr selbstständige Arbeit samt Entscheidungen freigegeben: 0.6.1 fertig bauen, danach F3–F8. Auftrag: `Ausgaben/nachtauftrag-2026-12-24.md`. Kein Release.

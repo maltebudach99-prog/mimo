@@ -12,6 +12,11 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Die MIMO-Effekte beim Magier sind ruhiger, damit Hut, Umhang und Stab auch im dichten Kampf gut zu sehen sind: kleinere, blassere Flügel, nur noch ein dünner Ring am Boden und wenige türkise Funken statt bunter Sterne.
 - Neue Angriffsbewegung beim Magier: Er stößt den Stab gerade nach vorn, der Kristall leuchtet auf, danach holt er kurz aus. Der Angriff kommt genauso schnell wie vorher.
 
+### Balance
+- Turm-Bosse sind gefährlicher: Jeder der zehn Turm-Bosse hat jetzt einen Todesangriff, der dich in jeder Stufe sofort besiegt (Pyrkarun Ansturm, Merduun Strandsprung, Torgrund Stampfer, Voltharr Überladung, Umbrakhal Schattenkegel, Isvaldra Frostnova, Morbarg Plumpser, Solvarael Himmelssturz, Ferrumgor Armwurf, Vorgrath Fragmentwurf). Er hat ein eigenes Warnzeichen (schwarz-weißer Warnstreifen mit Schädel, drei tiefe Glockentöne) und eine längere Warnzeit; eine sichere Stelle ist immer erreichbar, und er kommt nie zusammen mit einer anderen Warnung. Ausweichen, Blocken, Schilde, Unverwundbarkeit und „Letzter Widerstand“ retten dich weiterhin.
+- Die übrigen angekündigten Treffer der Turm-Bosse kosten jetzt mindestens einen Teil deines Höchstlebens, egal wie viel Rüstung du hast: in Stufe I 25 % auf Ebene 10 bis 45 % auf Ebene 100, in Stufe II 35 % bis 60 %, in Stufe III 50 % bis 80 %. Mehrfachtreffer desselben Angriffs, Bodenflächen und Geschosse zählen nicht dazu.
+- Mehr Gegner im Turm: Auf normalen Ebenen kommt zusätzliches Fußvolk aus den Nahkämpfern des Bereichs mit weniger Leben, insgesamt etwa 38 Gegner auf Ebene 1 bis etwa 95 in den letzten Bereichen; schon der erste Schub ist voller. Boss-Ebenen bleiben übersichtlich, auf Mini-Boss-Ebenen kommt nur wenig dazu. Erfahrung, Glüglü, Siegel, Materialien und Beute je Ebene bleiben gleich; das Fußvolk gibt keine Belohnung, zählt nicht für Quests und löst keine Effekte beim Besiegen und keinen Lebensraub aus.
+
 ### Verbesserungen
 - Die Zauber des Magiers sind neu gezeichnet: Sein Feuer leuchtet jetzt gold-weiß mit türkisen Funken statt orange (Feuerball, Meteor, Feuerregen, Brennen auf Gegnern und die Feuer-Talente). Die Eisnova ist ein runder Kranz aus Eissplittern. Kettenblitz, Arkaner Strahl und Zaubergeschoss haben eine dunkle Kontur und sind auch auf hellem Boden gut zu sehen. Das Magier-Feuer hat weniger und dünnere Ringe, dafür Flammenzungen beim Einschlag. Das Zaubergeschoss schlägt als kleiner Funkenstern ein, den du leichter vom MIMO-Ring unterscheidest. Werte bleiben gleich.
 - Die Einschlag-Vorschau deiner eigenen Zauber (Meteor, Feuerregen) ist jetzt ein dünner Ring, der sich zusammenzieht. Sie sieht nicht mehr wie eine Gegnerwarnung aus.
@@ -20,6 +25,12 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Beute am Boden ist besser zu unterscheiden: Normale Gegenstände haben keine Lichtsäule mehr, die Lichtsäulen sind ein weicher Verlauf. Legendäre Beute hat einen Strahlenkranz, MIMO-Beute einen Doppelring mit kreisenden Kristallsplittern – so erkennst du beide auch ohne die Farbe sofort. MIMO-Beute am Boden leuchtet jetzt türkis-weiß statt rosa. Inventar, Kisten und Menüs folgen mit dem neuen Menü-Look.
 - In dunklen Welten leuchtet MIMO-Beute kräftiger: mit hellem Kern, türkisem Leuchten und gut lesbarem Namen. Die Lichtsäulen epischer und legendärer Beute sind auf hellem Boden (Eis) kräftiger. Die Namen dicht beieinanderliegender Beute liegen nicht mehr übereinander.
 - Schadenszahlen im Gedränge: Treffer auf denselben Gegner werden kurz zu einer Zahl zusammengefasst, und es werden nur begrenzt viele Zahlen gleichzeitig angezeigt. Nahe deiner Figur sind sie durchsichtiger, damit Warnungen sichtbar bleiben. Kritische Treffer bleiben eigene Zahlen mit Ausrufezeichen. Der Schaden selbst ändert sich nicht.
+- Die Warnungen der Turm-Bosse liegen jetzt sichtbar über deinen Zaubern, Schadenszahlen und Partikeln.
+- Im Ergebnisfenster des Turms steht nach einer Niederlage, welcher Angriff dich besiegt hat.
+
+### Fehlerbehebungen
+- In der Rast konntest du nach „In der Rast bleiben“ oder Esc nicht mehr weiter, weil die Weltkarte gesperrt ist. Jetzt gibt es in der Rast einen gut sichtbaren Knopf „Weiter zu Ebene …“, und die Taste M öffnet dort das Rast-Fenster.
+- Goldene Turm-Unikate zeigen im Inventar jetzt den richtigen Effektnamen (z. B. „Donnerschlag“ beim Donnerhammer statt „Sternenregen“), und der Effektkasten legendärer Teile ist golden statt rosa.
 
 ## 0.6 (23.12.2026) – Der Turm der 100 Prüfungen
 

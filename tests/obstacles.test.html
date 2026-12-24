@@ -245,7 +245,7 @@
     g.tower.attempts = { left: 3, nextAt: 0 };
     const started = await g.startTowerRun();
     g.waves.queue.length = 0;
-    if (g.waves.pushes) g.waves.pushes.length = 0;
+    if (g.waves.pushes) g.waves.pushes.length = 0; g.waves.fodderQ = 0; g.waves.fodderPushes.length = 0;
     g.waves.countdown = 999;
     const sc = g.towerRoom();
     const cx = sc ? sc.w / 2 : 0, cy = sc ? sc.h / 2 : 0;

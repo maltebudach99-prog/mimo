@@ -219,8 +219,10 @@
         // affixed: Entfesselte zählen für Elite-Quests/-Statistik, Loot und Talente laufen weiter über def.category
         // Turm (0.6): geliehene Bosse/Mini-Bosse zählen als normaler Kill (category 'tower'), nicht als Boss
         if (!e.noReward) events.emit('enemyKilled', { id: e.def.id, category: e.borrowed ? 'tower' : e.def.category, summoned: e.summoned, affixed: e.affixCount > e.affixInnate, tower: towerPlace !== 'main' });
-        summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
-        talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
+        if (!e.fodder) { // Fußvolk im Turm (0.6.1): keine Seelen, keine Kill-Talente
+          summons.onEnemyKilled(e); // Schattenseele (nur Nekromant)
+          talentFx.onEnemyDeath(e); // Talente: z. B. brennende Gegner explodieren
+        }
         if (towerPlace === 'floor' && !e.noReward && !e.summoned && !e.def.prop) tower.killSeals(e.def.category); // Turmsiegel (T5)
       },
       onBossEnrage(e) {
@@ -603,6 +605,7 @@
     particles.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     combat.renderNumbers(ctx);
     hazards.renderTop(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
+    if (G.bossKit.live) G.bossKit.renderTop(ctx, enemySystem._renderTime); // 0.6.1: Boss-Warnungen und Todesangriff über Zaubern, Schadenszahlen und Partikeln
     levelUpFx.renderWorld(ctx, player.x, player.y);
     ctx.restore();
     weather.render(ctx); // Wetter, Farbschleier und Vignette der Arena (Bildschirmkoordinaten)
@@ -821,6 +824,7 @@
       else waveHud.showBanner(title, zoneName, '#b48cff');
       talentFx.onWaveStart(); // „1× pro Welle“-Talente gelten je Ebene
       tails.reset();
+      G.bossKit.setTower(floor, tower.run ? tower.run.tier : 1); // Mindestanteil und Todesangriff der Turm-Bosse (0.6.1)
       if (plan.crumble) G.bossKit.crumbleStart(enemySystem, plan.crumble, plan.crumbleApart); // bröckelnde Kanten (T4 A4, Ebenen 91–99)
       else G.bossKit.crumbleReset(); // alte Raum-Szene nicht festhalten
     },
@@ -905,6 +909,11 @@
     const now = performance.now();
     if (now - lockToastAt > 1200) { lockToastAt = now; G.toast(why, 'info', 3000); } // open() fragt ein zweites Mal
     return false;
+  };
+  // Rast (0.6.1): Weltkarte (M, Knopf, Controller) öffnet dort das Rast-Fenster statt der Sperrmeldung – sonst Sackgasse nach „In der Rast bleiben“
+  const canOpenWorld = () => {
+    if (towerPlace === 'rest' && tower.run && tower.run.resting && canOpenMenu()) { towerMenu.open('rest'); return false; }
+    return canOpenAs('world')();
   };
 
   const upgradeChoice = new G.UpgradeChoice({
@@ -1124,7 +1133,7 @@
     return true;
   }
 
-  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, itemGen, canOpen: canOpenAs('world'), onSwitch: switchWorld });
+  const worldMenu = new G.WorldMenu({ worlds, waves, loop, input, itemGen, canOpen: canOpenWorld, onSwitch: switchWorld });
   const companionMenu = new G.CompanionMenu({
     companions,
     progression,
@@ -1286,6 +1295,7 @@
       player.revive();
       waves.nextFloor(run.floor + 1, G.waveConfig.firstCountdown);
     } else enterFloors(run.floor + 1);
+    syncRestButton();
     return true;
   }
 
@@ -1302,12 +1312,30 @@
     towerMenu.show('rest');
   }
 
+  // Tödlicher Treffer als Text für das Ergebnisfenster (0.6.1): Todesangriff/Angriff eines Turm-Bosses, Gegnername, Bodenfläche, Geschoss, Gift
+  function deathCause() {
+    const h = player.lastHit;
+    const att = h.att && h.att.def ? h.att.def : null;
+    const boss = att && att.name ? att.name : '';
+    const N = G.bossData.moveNames;
+    if (h.move && Object.prototype.hasOwnProperty.call(N, h.move)) {
+      const move = N[h.move];
+      return h.kill ? G.t('tower.causeKill', { move, boss }) : G.t('tower.causeMove', { move, boss });
+    }
+    if (boss) return boss;
+    if (h.kind === 1) return G.t('tower.causeZone');
+    if (h.kind === 2) return G.t('tower.causeShot');
+    if (h.kind === 3) return G.t('tower.causePoison');
+    return '';
+  }
+
   // Tod, Aufgeben, Turm geschafft: Ergebnis zeigen (Bestwert, Versuche), der Lauf ist zu Ende
   function towerEnd(reason) {
     const run = tower.run;
     if (!run) return;
     towerEdgeT = 0; // kein Restfenster in den nächsten Lauf
-    const info = { floor: run.floor, start: run.start || 1, reason, classId: run.classId, tier: run.tier, oldBest: bestFloorOf(run.classId, run.tier) };
+    const info = { floor: run.floor, start: run.start || 1, reason, classId: run.classId, tier: run.tier, oldBest: bestFloorOf(run.classId, run.tier), cause: reason === 'death' ? deathCause() : '' };
+    G.bossKit.setTower(0, 1);
     towerItems.clear(); // laufende Buffs enden mit dem Lauf
     tower.die();
     quests.checkChallenges(); // Bestwert jetzt fest (Turm-Herausforderungen, T7)
@@ -1325,7 +1353,8 @@
     towerPlace = 'result';
     input.clear();
     const best = bestFloorOf(info.classId, info.tier || 1);
-    towerMenu.show('result', { floor: info.floor, start: info.start || 1, tier: info.tier || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run });
+    syncRestButton();
+    towerMenu.show('result', { floor: info.floor, start: info.start || 1, tier: info.tier || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run, cause: info.cause || '' });
   }
 
   // Zurück ins Hauptspiel (aus Rast oder Ergebnis): Welle des Hauptspiels startet mit Countdown neu
@@ -1338,6 +1367,8 @@
     G.roomPainter.release();
     centerPlayer();
     waves.leaveFloors();
+    syncRestButton();
+    G.bossKit.setTower(0, 1);
     const w = worlds.current();
     waveHud.showBanner(`${w.icon} ${w.name}`, G.t('banner.worldSwitchSub', { wave: waves.wave, boss: G.enemies[w.boss].name }), '#ffffff');
     input.clear();
@@ -1409,6 +1440,16 @@
     },
   });
   document.getElementById('tower-button').addEventListener('click', () => towerMenu.open());
+  // Rast-Knopf (0.6.1): sichtbar in der Rast, solange das Rast-Fenster zu ist; DOM nur bei Ereignissen (Fenster auf/zu, Ortswechsel)
+  const restNextBtn = document.getElementById('tower-rest-next');
+  function syncRestButton() {
+    const run = tower.run;
+    const show = towerPlace === 'rest' && !!run && run.resting && !towerMenu.isOpen;
+    restNextBtn.classList.toggle('hidden', !show);
+    if (show) restNextBtn.textContent = '▶ ' + G.t('tower.next', { floor: run.floor + 1 });
+  }
+  towerMenu.onToggle = syncRestButton;
+  restNextBtn.addEventListener('click', () => { restNextBtn.blur(); towerMenu.open('rest'); });
   document.getElementById('worlds-tower').addEventListener('click', () => {
     worldMenu.close();
     towerMenu.open();
@@ -1620,6 +1661,7 @@
     towerMenu.close();
     if (towerPlace !== 'main') { // Import/Zurücksetzen gibt es im Turm nicht; Sicherheitsnetz
       towerPlace = 'main';
+      syncRestButton();
       towerItems.clear();
       towerRestIn = 0;
       towerArena = null;

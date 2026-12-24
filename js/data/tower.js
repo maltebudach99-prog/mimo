@@ -58,6 +58,23 @@
     itemLevel: { base: 30, perFloor: 1 },
   };
 
+  // Fußvolk (0.6.1, Nutzer 23.12.2026; Zahlen balance-analyst): zusätzliche Nahkämpfer neben dem Budget, damit Ebenen voller wirken.
+  // Ziel je Ebene n = base + perFloor·(n − 1) Gegner insgesamt; Fußvolk füllt nur die Differenz zu den gezogenen Gegnern auf.
+  // Boss-Ebenen nie, Mini-Boss-Ebenen × miniFactor. Fußvolk: keine Belohnung (EP, Glüglü, Siegel, Beute, Materialien, Quests),
+  // keine Kill-Effekte (Talente, Unikate, Seelen, Geistenergie) und kein Lebensraub aus Treffern; nie entfesselt. plain = ohne Fähigkeiten
+  // (nur Nahangriff). Erscheint nie näher als minDist px am Spieler; je Spawn-Takt höchstens group (erster Schub: firstGroup).
+  // zones: Bereich → { id (vorhandener Nahkämpfer), hp (Leben-Faktor) }; hpScale/damage gelten für alle Bereiche (Messung 24.12.2026:
+  // mit vollem Schaden verloren schwache Figuren schon in Bereich 1 – Fußvolk soll fallen wie Gras, nicht töten)
+  const fodder = {
+    base: 38, perFloor: 0.6, miniFactor: 0.6, minDist: 420, group: 3, firstGroup: 8, plain: true, hpScale: 0.6, damage: 0.5,
+    zones: {
+      glut: { id: 'spiderling', hp: 1.0 }, flut: { id: 'surfSpirit', hp: 0.8 }, wurzel: { id: 'burrowWorm', hp: 0.7 },
+      donner: { id: 'sparkChain', hp: 1.0 }, nacht: { id: 'mistStalker', hp: 0.3 }, frost: { id: 'frostWolf', hp: 0.8 },
+      sporen: { id: 'swampViper', hp: 0.7 }, sonne: { id: 'seraphOrb', hp: 0.7 }, zahnrad: { id: 'mineDrone', hp: 0.9 },
+      risse: { id: 'shardling', hp: 1.0 }, // Splitterling: teilt sich nicht (Dimensionssplitter als Fußvolk hätte Bereich 10 verdoppelt)
+    },
+  };
+
   // Schwierigkeitsstufen (turm.md 6b): fester Aufschlag auf H(n)/D(n) und Boss-Leben; Stufe II nach Ebene 100 in I, III nach Ebene 100 in II.
   const difficulties = [
     { id: 1, get name() { return G.t('tower.tierName1'); }, short: 'I', hp: 1, damage: 1, seals: 1, ilvl: 0 },
@@ -270,5 +287,5 @@
     ],
   };
 
-  G.towerData = deepFreeze({ rules, curve, difficulties, zones, loot, gear, shop });
+  G.towerData = deepFreeze({ rules, curve, fodder, difficulties, zones, loot, gear, shop });
 })();

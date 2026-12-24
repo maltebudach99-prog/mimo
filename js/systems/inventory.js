@@ -264,7 +264,7 @@
     // Summe aller Werte der Ausrüstung + passive Effekte (zwischengespeichert)
     totals() {
       if (this._totals) return this._totals;
-      const t = { passives: new Set(), passiveDefs: {} }; // passives = Effekte; passiveDefs: Effekt → Werte (Turm-Unikate: eigene Werte, T5 Teil 2)
+      const t = { passives: new Set(), passiveDefs: {}, passiveRarity: {} }; // passives = Effekte; passiveDefs: Effekt → Werte (Turm-Unikate: eigene Werte, T5 Teil 2); passiveRarity: Effekt → Seltenheit des geltenden Teils (Anzeige, 0.6.1)
       for (const k of this.data.statOrder) t[k] = 0;
       const classId = this.classIdProvider();
       for (const slot of this.data.slotOrder) {
@@ -276,7 +276,7 @@
           const eff = (def && def.effect) || item.passive;
           const had = t.passiveDefs[eff];
           // gleicher Effekt zweimal: das Teil der höheren Seltenheit gilt (gleich: das erste)
-          if (!had || this.data.rarities[item.rarity].rank > had.rank) t.passiveDefs[eff] = { def, rank: this.data.rarities[item.rarity].rank };
+          if (!had || this.data.rarities[item.rarity].rank > had.rank) { t.passiveDefs[eff] = { def, rank: this.data.rarities[item.rarity].rank }; t.passiveRarity[eff] = item.rarity; }
           t.passives.add(eff);
         }
       }

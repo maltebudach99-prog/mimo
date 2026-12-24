@@ -31,6 +31,14 @@
       this.pushes = [];
       this.scaling = this.scalingFor(1);
       this._spawnPos = { x: 0, y: 0 };
+      // Fußvolk im Turm (0.6.1, js/data/tower.js fodder): eigener Zähler neben der Warteschlange; Optionen einmal angelegt (keine Allokation je Spawn)
+      this.fodder = null;
+      this.fodderQ = 0;
+      this.fodderPushes = [];
+      this.fodderFirst = false;
+      this.fodderMiss = 0;
+      this._fodderPos = { x: 0, y: 0 };
+      this._fodderOpts = { fodder: true, noReward: true, summoned: true, hpFactor: 1, dmgFactor: 1, plain: true };
       this.encircleTimer = 0;     // > 0: Sekunden bis zur Umzingelung dieser Welle
       this.encircleWarned = false;
       this.lastEncircleWave = -10;
@@ -48,6 +56,7 @@
       this.state = 'countdown';
       this.countdown = seconds;
       this.queue.length = 0;
+      this.fodderQ = 0;
       this.encircleTimer = 0;
     }
 
@@ -249,12 +258,14 @@
       // active
       const floor = this.mode === 'floor';
       const sw = floor ? this.floorPlan.spawnWave : this.wave; // Spawntempo im Turm nach der Ankerwelle
-      if (floor && this.queue.length === 0 && this.pushes.length > 0 && this.enemySystem.aliveCount() <= this.floorPlan.nextPushAt) {
+      if (floor && this.queue.length === 0 && this.fodderQ === 0 && this.pushes.length > 0 && this.enemySystem.aliveCount() <= this.floorPlan.nextPushAt) {
         this.queue = this.pushes.shift(); // nächster Schub
+        if (this.fodderPushes.length) this.fodderQ += this.fodderPushes.shift(); // Fußvolk dieses Schubs
+        this.fodderFirst = false;
         this.spawnTimer = Math.min(this.spawnTimer, 0.4);
       }
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.queue.length > 0) {
+      if (this.spawnTimer <= 0 && (this.queue.length > 0 || (floor && this.fodderQ > 0))) {
         const s = this.cfg.spawn;
         const group = Math.min(s.groupMax, 1 + Math.floor((sw - 1) / s.groupPerWaves));
         const cap = floor ? this.floorPlan.eliteCap : null; // Turm-Eliten E4 (T4 A3): ohne Platz zurückgestellt (an den Anfang der Liste = kommt zuletzt dran)
@@ -267,6 +278,7 @@
           const pos = this._findSpawnPosition(G.enemies[id].radius);
           this.enemySystem.spawnEnemy(id, pos.x, pos.y, this.scaling);
         }
+        if (floor && this.fodderQ > 0 && this.fodder) this._spawnFodder();
         this.spawnTimer = Math.max(s.intervalMin, s.intervalStart - s.intervalPerWave * (sw - 1));
       }
       if (this.encircleTimer > 0) this._updateEncircle(dt);
@@ -275,9 +287,29 @@
       if (this.allSpawned() && this.enemySystem.aliveCount() === 0) this._complete();
     }
 
-    // Alle Gegner der Welle/Ebene sind erschienen (im Turm: auch alle Schübe)
+    // Alle Gegner der Welle/Ebene sind erschienen (im Turm: auch alle Schübe und das Fußvolk)
     allSpawned() {
-      return this.queue.length === 0 && (this.mode !== 'floor' || this.pushes.length === 0);
+      return this.queue.length === 0 && (this.mode !== 'floor' || (this.pushes.length === 0 && this.fodderQ === 0 && this.fodderPushes.length === 0));
+    }
+
+    // Fußvolk (0.6.1): höchstens group je Takt (erster Schub firstGroup), nie näher als minDist am Spieler (sonst im nächsten Takt)
+    _spawnFodder() {
+      const fd = this.fodder, o = this._fodderOpts, p = this.player;
+      const r = G.enemies[fd.id].radius;
+      o.hpFactor = fd.hp; o.dmgFactor = fd.dmg || 1; o.plain = fd.plain;
+      const n = this.fodderFirst ? fd.firstGroup : fd.group;
+      for (let k = 0; k < n && this.fodderQ > 0 && this.enemySystem.canSpawnMore(); k++) {
+        const pos = this._findSpawnPosition(r);
+        if (G.obstacles.active) { const q = this.enemySystem._spawnSpot(G.enemies[fd.id], pos.x, pos.y, this._fodderPos); pos.x = q.x; pos.y = q.y; } // Turm-Raum: Abstand erst nach der Platzkorrektur prüfen
+        const dx = pos.x - p.x, dy = pos.y - p.y;
+        if (dx * dx + dy * dy < fd.minDist * fd.minDist) { // kein Platz weit genug weg: nach 20 Takten verfällt der Rest (Ebene endet sicher)
+          if (++this.fodderMiss > 20) this.fodderQ = 0;
+          break;
+        }
+        if (!this.enemySystem.spawnEnemy(fd.id, pos.x, pos.y, this.scaling, o)) break;
+        this.fodderQ--;
+        this.fodderMiss = 0;
+      }
     }
 
     // Ab so vielen Restgegnern Randpfeile (waveHud): Hauptspiel 5, Turm markAt (3)
@@ -320,6 +352,8 @@
       this.idleLost = lost;
       this.queue.length = 0;
       if (this.pushes) this.pushes.length = 0;
+      this.fodderQ = 0;
+      this.fodderPushes.length = 0;
       this.encircleTimer = 0;
     }
 
@@ -341,6 +375,13 @@
       this.scaling = plan.scaling;
       this.pushes = plan.pushes.slice(1);
       this.queue = plan.pushes[0].slice();
+      const fd = plan.fodder || null;
+      this.fodder = fd;
+      this.fodderPushes.length = 0;
+      if (fd) for (let k = 1; k < fd.pushes.length; k++) this.fodderPushes.push(fd.pushes[k]);
+      this.fodderQ = fd ? fd.pushes[0] : 0;
+      this.fodderFirst = true;
+      this.fodderMiss = 0;
       this.spawnTimer = 0.5;
       this.enemySystem.maxAlive = plan.maxAlive;
       this.state = 'active';
@@ -438,6 +479,8 @@
     _defeat() {
       this.state = 'defeat';
       this.queue.length = 0;
+      this.fodderQ = 0;
+      this.fodderPushes.length = 0;
       this.enemySystem.clear();
       if (this.mode === 'floor') {
         if (this.pushes) this.pushes.length = 0;
@@ -453,7 +496,11 @@
 
     remainingEnemies() {
       let n = this.queue.length + this.enemySystem.aliveCount();
-      if (this.mode === 'floor') for (let k = 0; k < this.pushes.length; k++) n += this.pushes[k].length;
+      if (this.mode === 'floor') {
+        for (let k = 0; k < this.pushes.length; k++) n += this.pushes[k].length;
+        n += this.fodderQ; // Fußvolk (0.6.1)
+        for (let k = 0; k < this.fodderPushes.length; k++) n += this.fodderPushes[k];
+      }
       return n;
     }
 
