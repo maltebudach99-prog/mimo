@@ -1309,7 +1309,10 @@
     const D = G.artStyle.warn.death;
     if (!this._warnPath(ctx, w, 0, 1)) return;
     ctx.fillStyle = D.veil; ctx.fill(w.shape === W_RING ? 'evenodd' : 'nonzero');
-    if (this._warnPath(ctx, w, 0, Math.max(0.02, k))) { ctx.globalAlpha = D.fillAlpha; ctx.fillStyle = D.fill; ctx.fill(w.shape === W_RING ? 'evenodd' : 'nonzero'); ctx.globalAlpha = 1; }
+    if (this._warnPath(ctx, w, 0, Math.max(0.02, k))) { // Fortschritt: helle Fläche + helle Kante mit dunklem Saum (art-director 0.6.1)
+      ctx.globalAlpha = D.fillAlpha; ctx.fillStyle = D.fill; ctx.fill(w.shape === W_RING ? 'evenodd' : 'nonzero'); ctx.globalAlpha = 1;
+      ctx.lineWidth = D.progWidth + 2; ctx.strokeStyle = D.dark; ctx.stroke(); ctx.lineWidth = D.progWidth; ctx.strokeStyle = D.light; ctx.stroke();
+    }
     this._warnPath(ctx, w, 0, 1);
     ctx.lineJoin = 'round';
     ctx.lineWidth = D.width; ctx.strokeStyle = D.dark; ctx.stroke();
@@ -1317,7 +1320,11 @@
     ctx.setLineDash(NODASH); ctx.lineDashOffset = 0;
     const m = this._warnMid(w);
     const pulse = 1 + 0.12 * Math.sin(time * TAU * D.skullHz);
-    this._skull(ctx, m.x, m.y, D.skull * pulse, D);
+    const size = Math.min(D.skullMax, Math.max(D.skull, (w.r || w.len || 0) * D.skullScale)); // wächst mit der Fläche
+    const p = this.sys && this.sys.player, dx = p ? p.x - m.x : 1e9, dy = p ? p.y - m.y : 0;
+    if (dx * dx + dy * dy < size * size * 4) ctx.globalAlpha = D.skullUnder; // Figur darunter bleibt sichtbar
+    this._skull(ctx, m.x, m.y, size * pulse, D);
+    ctx.globalAlpha = 1;
   };
   // Ganz oben (main.js nach Partikeln/Schadenszahlen): Kontur jeder Boss-Warnung und der Bodenzonen-Warnungen des Bosses, Todesangriff voll
   BossKit.prototype.renderTop = function (ctx, time) {

@@ -42,8 +42,8 @@
       // auch unter eigenen Effekten sichtbar bleiben (top). Todesangriff (death): Warn-Streifen schwarz-weiß (auch ohne Farbe erkennbar),
       // Fortschritt als helle Fläche von innen, Schädel in der Mitte, drei fallende Glockentöne (effects.js deathKnell)
       top: { color: '#ff5a28', width: 2, alpha: 0.85, inner: '#fff1e0', innerAlpha: 0.55 },
-      death: { dark: '#0b0a0d', light: '#ffffff', width: 7, dash: [16, 12], speed: 40, veil: 'rgba(10, 6, 12, 0.32)', fill: '#ffffff', fillAlpha: 0.22,
-        skull: 15, skullHz: 1.5, ringStep: 120 },
+      death: { dark: '#0b0a0d', light: '#ffffff', width: 7, dash: [16, 12], speed: 40, veil: 'rgba(10, 6, 12, 0.22)', fill: '#ffffff', fillAlpha: 0.35, progWidth: 2, // art-director 0.6.1: Fortschritt sichtbarer, Schleier heller
+        skull: 15, skullMax: 26, skullScale: 0.06, skullUnder: 0.45, skullHz: 1.5, ringStep: 120 },
     },
 
     // Entfesselte Gegner (Abschnitt 14)
