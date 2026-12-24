@@ -2740,3 +2740,8 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Betrifft auch `releases/latest`, also alle Spieler mit 0.6, Hinweis und Laden. `updater.js` gehört zum Programm und kommt nicht mit dem Spieldaten-Paket: Wer 0.6 hat, braucht einmal das volle ZIP.
 - Paket v0.6.1 selbst ist in Ordnung (Signatur, Inhalt, Einbau geprüft).
 - Empfehlung: in 0.6.1 beheben, `minDesktop` auf 0.6.1, Vorabversion v0.6.1 ersetzen (Zustimmung des Nutzers nötig), nicht freigeben.
+
+### 0.6.1 Updater-Reparatur (23eeae6, in 0.7: 2cd3d33, 24.12.2026) – Befund Berater
+- Änderung an `desktop/updater.js` gelesen: Abfrage ohne Kompression, Größenvergleich nur bei unkomprimierter Antwort, Obergrenzen gelten weiter, Signaturprüfung nicht verändert. `MIN_DESKTOP` 0.6.1, im signierten Anhang ebenso.
+- Vorabversion v0.6.1 neu angelegt (Tag 23eeae6, vier Anhänge), freigegeben ist weiter v0.6, `main` 1a6318f. Testordner `Desktop\MIMO-Test-0.6.1` und Verknüpfungen geprüft (eigene Profile). Netztest, Testbau und Testseiten (1008/1008) laut Bericht.
+- Es fehlt nur der Test des Nutzers (A und B) und sein OK. Nach der Freigabe Mitspieler informieren: einmal von Hand laden.

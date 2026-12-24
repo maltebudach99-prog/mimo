@@ -1,6 +1,11 @@
-# Übergabe – Stand 24.12.2026 nachmittags (Release 0.6.1 läuft: Updater-Fix gebaut, Vorabversion v0.6.1 wird ersetzt, wartet auf Test des Nutzers und sein OK zur Freigabe; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6.1, Browser live 0.5.1)
 
-## Release 0.6.1 – Updater-Fix (24.12.2026 nachmittags, patch/0.6.1 und patch/0.7, NICHT freigegeben)
+## Release 0.6.1 – veröffentlicht 24.12.2026 (GitHub Release `v0.6.1`, Commit 23eeae6 auf patch/0.6.1; in 0.7: 2cd3d33)
+- Freigabe nach Test des Nutzers (A: neues ZIP mit Import Ebene 40; B: Umstieg 0.6 → 0.6.1 im selben Testprofil, Spielstand blieb). `-Promote` ok:
+  neuestes Release v0.6.1, `releases/latest/download/MIMO-windows.zip` (Download-Seite) → v0.6.1, Prüfsumme fcb77747…, 144.348.631 Byte. main unverändert
+  (1a6318f). Erste Vorabversion (46ff014) samt Tag mit Zustimmung gelöscht und auf 23eeae6 neu angelegt. Aufgeräumt: `%TEMP%\mimo-publish`, Testordner
+  `MIMO-Test-0.6.1`; `MIMO-Updatetest-0.6.1` noch da (altes Testfenster des Nutzers lief noch) – löschen, sobald es geschlossen ist (Zustimmung liegt vor).
+- Nächster Hotfix (nur bei Bedarf): `-FetchMain <Ordner> -Tag v0.6.1`. Nach Freigabe von 0.7 keine 0.6.Z mehr.
 - Ablauf „Patch hochladen“: alle Testseiten im Hotfix (986/987, shop-Chancentest zufällig rot, Nutzer: blockiert nicht), Version 0.6.1 + Datum,
   Kurztexte (Titelkarte), patch/0.6.1 Commit 46ff014, erste Vorabversion v0.6.1 (46ff014) – Updatetest des Nutzers: 0.6 lädt 0.6.1 nicht.
 - Ursache (Befund Berater, `docs/patch-0.6-plan.md` Ende): GitHub schickt die API-Antwort gzip, `content-length` = gepackte Größe, Electron liefert
