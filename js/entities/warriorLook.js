@@ -278,5 +278,142 @@
     helmet(ctx, r, helm, time, C);
   }
 
-  G.warriorLook = Object.freeze({ drawTop, swing });
+  function trimOf(rank, C) { return trim(rank, C); }
+  function out(ctx, w, C) { ctx.lineWidth = w; ctx.strokeStyle = C.outline; ctx.stroke(); }
+  function edge(ctx, w, col) { if (!col) return; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(); }
+  function rrect(ctx, x, y, w, h, rad) {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y); ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad); ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad); ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function weaponFront(ctx, u, base, rank, C) {
+    const tr = trimOf(rank, C);
+    const blade = rank === 1 ? C.bladeEpic : C.blade;
+    if (base === 'axe' || base === 'mace') {
+      // Schaft senkrecht vor dem Körper, Kopf unten auf dem Boden
+      ctx.beginPath(); ctx.moveTo(0, -6.9 * u); ctx.lineTo(0, -1.2 * u);
+      ctx.lineCap = 'round'; ctx.lineWidth = 0.75 * u + 2.4; ctx.strokeStyle = C.outline; ctx.stroke();
+      ctx.lineWidth = 0.75 * u; ctx.strokeStyle = C.grip; ctx.stroke();
+      if (base === 'axe') {
+        ctx.beginPath();
+        ctx.moveTo(0, -2.4 * u); ctx.quadraticCurveTo(-2.2 * u, -3.0 * u, -2.4 * u, -1.2 * u); ctx.quadraticCurveTo(-1.2 * u, -1.0 * u, 0, -0.6 * u);
+        ctx.quadraticCurveTo(1.2 * u, -1.0 * u, 2.4 * u, -1.2 * u); ctx.quadraticCurveTo(2.2 * u, -3.0 * u, 0, -2.4 * u);
+        ctx.closePath();
+      } else {
+        rrect(ctx, -1.25 * u, -2.6 * u, 2.5 * u, 2.2 * u, 0.4 * u);
+      }
+      ctx.fillStyle = blade; ctx.fill(); out(ctx, 2.2, C); edge(ctx, 1.4, tr);
+      return;
+    }
+    const long = base !== 'sword';
+    const half = (long ? 0.62 : 0.5) * u;
+    const tip = long ? -0.25 * u : -1.6 * u;
+    // Klinge von der Parierstange bis zur Spitze am Boden
+    ctx.beginPath();
+    ctx.moveTo(-half, -5.0 * u); ctx.lineTo(half, -5.0 * u); ctx.lineTo(half * 0.9, tip - 0.9 * u); ctx.lineTo(0, tip); ctx.lineTo(-half * 0.9, tip - 0.9 * u);
+    ctx.closePath();
+    ctx.fillStyle = blade; ctx.fill(); out(ctx, 2.2, C);
+    ctx.beginPath(); ctx.moveTo(0, -4.8 * u); ctx.lineTo(0, tip - 1.1 * u); ctx.lineWidth = 1.2; ctx.strokeStyle = C.bladeLo; ctx.stroke(); // Hohlkehle
+    ctx.beginPath(); ctx.moveTo(-half * 0.55, -4.8 * u); ctx.lineTo(-half * 0.5, tip - 1.2 * u); ctx.lineWidth = 1; ctx.strokeStyle = C.steelHi; ctx.stroke();
+    // Parierstange, Griff, Knauf
+    rrect(ctx, -(long ? 2.0 : 1.6) * u, -5.45 * u, (long ? 4.0 : 3.2) * u, 0.6 * u, 0.25 * u);
+    ctx.fillStyle = tr || C.steel; ctx.fill(); out(ctx, 2, C);
+    rrect(ctx, -0.32 * u, -6.9 * u, 0.64 * u, 1.5 * u, 0.2 * u);
+    ctx.fillStyle = C.grip; ctx.fill(); out(ctx, 1.8, C);
+    ctx.beginPath(); ctx.arc(0, -7.15 * u, 0.42 * u, 0, TAU);
+    ctx.fillStyle = tr || C.steel; ctx.fill(); out(ctx, 1.8, C);
+  }
+
+  // Titelfigur von vorn (Titel, Klassenwahl-Detail): Zweihänder vor dem Körper aufgestützt, Einheit u = r × artStyle.mage.frontUnit
+  function drawFront(ctx, look, def, x, y, r, time) {
+    const A = G.artStyle;
+    const C = A.warrior.colors;
+    const u = r * A.mage.frontUnit;
+    const t = time || 0;
+    const rHelm = rankOf(look, 'helmet'), rArm = rankOf(look, 'armor'), rWp = rankOf(look, 'weapon');
+    const tHelm = trimOf(rHelm, C), tArm = trimOf(rArm, C);
+    const wp = look && look.pieces ? look.pieces.weapon : null;
+    const base = wp ? wp.baseId : 'greatsword';
+    const big = rArm >= 0;
+    const a0 = ctx.globalAlpha;
+    ctx.save();
+    ctx.translate(x, y + 1.4 * r);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // Schatten
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 4.0 * u, 0.75 * u, 0, 0, TAU); ctx.fill();
+    // Umhang hinter dem Körper, Saum pendelt leicht
+    const sway = 0.25 * Math.sin(t * 1.1) * u;
+    ctx.beginPath();
+    ctx.moveTo(-3.0 * u, -8.3 * u); ctx.lineTo(3.0 * u, -8.3 * u);
+    ctx.lineTo(3.6 * u + sway, -2.0 * u); ctx.lineTo(1.2 * u + sway, -1.6 * u); ctx.lineTo(-1.2 * u + sway, -2.0 * u); ctx.lineTo(-3.6 * u + sway, -1.7 * u);
+    ctx.closePath();
+    ctx.fillStyle = C.cape; ctx.fill(); out(ctx, 2.4, C);
+    // Beine (Beinschienen) und Stiefel
+    for (let s = -1; s <= 1; s += 2) {
+      rrect(ctx, s * 0.35 * u - (s < 0 ? 1.25 * u : 0), -3.7 * u, 1.25 * u, 3.0 * u, 0.35 * u);
+      ctx.fillStyle = C.steelLo; ctx.fill(); out(ctx, 2, C);
+      rrect(ctx, s * 0.3 * u - (s < 0 ? 1.45 * u : 0), -0.95 * u, 1.45 * u, 0.95 * u, 0.3 * u);
+      ctx.fillStyle = C.grip; ctx.fill(); out(ctx, 2, C);
+    }
+    // Rumpf: Brustpanzer mit Mittelgrat, Gürtel, Schurzplatten
+    rrect(ctx, -2.2 * u, -8.3 * u, 4.4 * u, 4.8 * u, 1.0 * u);
+    ctx.fillStyle = big ? C.steel : C.plain; ctx.fill(); out(ctx, 2.4, C); edge(ctx, 1.4, tArm);
+    ctx.beginPath(); ctx.moveTo(0, -8.0 * u); ctx.lineTo(0, -4.2 * u); ctx.lineWidth = 1.3; ctx.strokeStyle = C.steelLo; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-1.5 * u, -7.6 * u); ctx.quadraticCurveTo(-1.8 * u, -6.0 * u, -1.2 * u, -4.6 * u); ctx.lineWidth = 1.2; ctx.strokeStyle = big ? C.steelHi : C.plainHi; ctx.stroke();
+    rrect(ctx, -2.3 * u, -4.05 * u, 4.6 * u, 0.6 * u, 0.2 * u);
+    ctx.fillStyle = C.grip; ctx.fill(); out(ctx, 1.8, C);
+    for (let s = -1; s <= 1; s += 2) {
+      rrect(ctx, s > 0 ? 0.15 * u : -2.15 * u, -3.5 * u, 2.0 * u, 1.1 * u, 0.3 * u);
+      ctx.fillStyle = big ? C.steel : C.plain; ctx.fill(); out(ctx, 1.8, C); edge(ctx, 1.1, tArm);
+    }
+    // Arme von den Schultern zu den Händen am Griff
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(s * 2.5 * u, -7.4 * u); ctx.quadraticCurveTo(s * 2.4 * u, -5.4 * u, s * 0.5 * u, -6.2 * u);
+      ctx.lineWidth = 1.05 * u + 2.4; ctx.strokeStyle = C.outline; ctx.stroke();
+      ctx.lineWidth = 1.05 * u; ctx.strokeStyle = C.steelLo; ctx.stroke();
+    }
+    weaponFront(ctx, u, base, rWp, C);
+    for (let s = -1; s <= 1; s += 2) { // Fäuste am Griff
+      ctx.beginPath(); ctx.arc(s * 0.42 * u, -6.15 * u, 0.55 * u, 0, TAU);
+      ctx.fillStyle = C.steelLo; ctx.fill(); out(ctx, 1.8, C);
+    }
+    // Schulterplatten: rechte (Bildseite links) breiter
+    for (let s = -1; s <= 1; s += 2) {
+      const pr = (s < 0 ? (big ? 1.75 : 1.4) : (big ? 1.45 : 1.2)) * u;
+      ctx.beginPath(); ctx.ellipse(s * 2.55 * u, -7.75 * u, pr, pr * 0.82, 0, 0, TAU);
+      ctx.fillStyle = big ? C.steel : C.plain; ctx.fill(); out(ctx, 2.2, C); edge(ctx, 1.3, tArm);
+      ctx.beginPath(); ctx.ellipse(s * 2.55 * u - 0.3 * u, -8.05 * u, pr * 0.55, pr * 0.32, 0, 0, TAU);
+      ctx.fillStyle = big ? C.steelHi : C.plainHi; ctx.globalAlpha = a0 * 0.6; ctx.fill(); ctx.globalAlpha = a0;
+    }
+    // Helm mit Sehschlitz und rotem Busch
+    const hy = -10.0 * u, hr = 1.9 * u;
+    ctx.beginPath(); ctx.arc(0, hy, hr, 0, TAU);
+    ctx.fillStyle = rHelm >= 0 ? C.steel : C.plain; ctx.fill(); out(ctx, 2.4, C); edge(ctx, 1.4, tHelm);
+    ctx.beginPath(); ctx.arc(-0.5 * u, hy - 0.6 * u, 0.7 * u, 0, TAU); ctx.fillStyle = C.steelHi; ctx.globalAlpha = a0 * 0.5; ctx.fill(); ctx.globalAlpha = a0;
+    // Kamm von vorn: breiter roter Bogen auf dem Helm (einziges Rot der Figur)
+    ctx.beginPath();
+    ctx.moveTo(-0.5 * u, hy - hr * 0.55);
+    ctx.quadraticCurveTo(-0.75 * u, hy - hr - 1.5 * u, 0, hy - hr - 1.7 * u);
+    ctx.quadraticCurveTo(0.75 * u, hy - hr - 1.5 * u, 0.5 * u, hy - hr * 0.55);
+    ctx.closePath();
+    ctx.fillStyle = C.plume; ctx.fill(); out(ctx, 2.2, C);
+    ctx.beginPath(); ctx.moveTo(-0.15 * u, hy - hr * 0.7); ctx.quadraticCurveTo(-0.3 * u, hy - hr - 1.1 * u, 0.05 * u, hy - hr - 1.35 * u);
+    ctx.lineWidth = 1.4; ctx.strokeStyle = C.plumeHi; ctx.stroke();
+    rrect(ctx, -1.35 * u, hy - 0.05 * u, 2.7 * u, 0.42 * u, 0.2 * u); ctx.fillStyle = C.outline; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, hy + 0.5 * u); ctx.lineTo(0, hy + 1.45 * u); ctx.lineWidth = 0.32 * u; ctx.strokeStyle = C.outline; ctx.stroke();
+    if (rHelm === 3) { // MIMO: kleiner Funke am Helm (≤ 1 Hz)
+      const k = 0.5 + 0.5 * Math.sin(t * TAU * A.warrior.mimoHz);
+      ctx.beginPath(); ctx.arc(0.95 * u, hy - 1.1 * u, (0.22 + 0.1 * k) * u, 0, TAU); ctx.fillStyle = C.mimoHi; ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  G.warriorLook = Object.freeze({ drawTop, drawFront, swing });
 })();

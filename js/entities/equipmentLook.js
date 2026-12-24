@@ -1923,7 +1923,7 @@
       }
       return;
     }
-    if (opts.detail && !(def.id === 'warrior' && G.warriorLook)) { // Krieger: Detailansicht = neue Draufsicht (0.7 F3, Vorderansicht folgt)
+    if (opts.detail && !(def.id === 'warrior' && G.warriorLook)) { // Krieger: eigene Vorderansicht (0.7 F3, unten)
       detail = true;
       try {
         drawAuras(ctx, look, x, y, r, opts.time);
@@ -1943,10 +1943,19 @@
       }
       return;
     }
-    if (opts.detail) { // nur Krieger (oben abgezweigt): große Ansicht mit gedämpften Auren und Kontur wie die anderen Klassen
+    if (opts.detail) { // nur Krieger (oben abgezweigt): Titelfigur von vorn wie beim Magier (0.7 F3)
       detail = true;
       try {
-        drawTopView(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts);
+        drawAuras(ctx, look, x, y, r, opts.time);
+        if (look.pieces.armor && look.pieces.armor.rank === 3) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(aimAngle);
+          ctx.globalAlpha *= 0.6;
+          drawWings(ctx, look, r, opts.time);
+          ctx.restore();
+        }
+        G.warriorLook.drawFront(ctx, look, def, x, y, r, opts.time);
       } finally {
         detail = false;
       }

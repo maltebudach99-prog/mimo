@@ -73,9 +73,9 @@ Bild: `Ausgaben/0.7-figuren/konzept-krieger-final-chatgpt.webp`
   **ohne Schild** (Paladin 0.8 bekommt den großen Schild und langen Umhang), kurzer Umhang, breite Schulterplatte rechts, runder Helm, Rot nur am
   Helmbusch. Waffenformen Schwert/Zweihänder/Axt (Doppelkopf)/Streitkolben, Spitze ≤ 2,2 r. Stufen als Kantenfarbe je Teil (Episch Violett,
   Legendär Gold, MIMO Türkis-Weiß). Hieb: Klinge läuft den Bogen `attack.arcDegrees` mit, Spur in Reichweite `attack.range` mit dunklem Rand
-  (auf Eis lesbar). Titel/Inventar vorerst dieselbe Draufsicht (Vorderansicht folgt). Bilder `Ausgaben/0.7-figuren/krieger/`.
+  (auf Eis lesbar). Titel: Vorderansicht `warriorLook.drawFront` (Waffe aufgestützt, Kamm als roter Bogen), Inventar Draufsicht. Bilder `Ausgaben/0.7-figuren/krieger/`.
   Fähigkeiten: Grundangriff = Spur an der Klinge, Schwerthieb = breiter Bogen mit Fläche + innerem Bogen, Doppelschlag = zwei Kurven innen→außen,
-  die sich kreuzen (X), Schildwall = Ring aus 8 kreisenden Schildplatten, Berserkerwut dünn weiß. Kriegsbanner Stahl/Weiß, Stoff Umhang-Blau. Offen: Titel-Vorderansicht.
+  die sich kreuzen (X), Schildwall = Ring aus 8 kreisenden Schildplatten, Berserkerwut dünn weiß. Kriegsbanner Stahl/Weiß, Stoff Umhang-Blau. F3 damit vollständig (Abnahme durch den Nutzer offen).
 
 ## Hauptvorlage Waldläufer (22.12.2026, Empfehlung Berater)
 Bild: `Ausgaben/0.7-figuren/konzept-waldlaeufer-final-chatgpt.webp`

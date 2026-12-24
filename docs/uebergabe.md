@@ -1,4 +1,4 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 gebaut und auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit, F3 Krieger-Figur im Spiel, als Nächstes F3 Effekte/Titel bzw. F4; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 gebaut und auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit, F3 Krieger komplett (Figur, Fähigkeiten, Titel), als Nächstes F4 Waldläufer; Desktop live 0.6, Browser live 0.5.1)
 
 ## 0.7 F3 Krieger – Figur im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/warriorLook.js` (neu, `G.warriorLook.drawTop`), Farben `G.artStyle.warrior`, Abzweig in `equipmentLook.draw` (auch Detail = Titel/Inventar,
@@ -8,7 +8,8 @@
 - **Fähigkeiten (zweiter Commit):** Schwerthieb `heavySlash`, Doppelschlag `crossSlash` (X), Schildwall Plattenring, Berserkerwut dünn weiß
   (`params.fx`/`params.ring`, `abilities._renderWarriorSlash/_renderShieldRing`, Bild `krieger-faehig-blatt.png`).
 - Kriegsbanner Stahl/Weiß statt Gold, Stoff Umhang-Blau statt Rot (Farbe `#c9d6e6`).
-- **Offen in F3:** Titel-Vorderansicht (wie `mageLook.drawFront`).
+- Titel-Vorderansicht `G.warriorLook.drawFront` (Entwurf `entwurf/0.7-krieger/front.js`, Bild `krieger-front.png`, im Spiel `krieger-titel.png`).
+- **F3 ist komplett**, wartet auf Abnahme. Als Nächstes **F4 Waldläufer** (gleicher Ablauf: Entwurf `entwurf/0.7-waldlaeufer/`, Vorlage krieger.js/blatt.js).
 
 ## Hotfix 0.6.1 gebaut – 24.12.2026 nachts (patch/0.6.1 Commit 6ff3469, übernommen nach patch/0.7)
 - **Hotfix-Ordner** `C:\Users\malte\Desktop\MIMO-Hotfix-0.6.1` (weiterarbeiten dort oder neu holen mit `publish.ps1 -FetchMain <Ordner> -Branch patch/0.6.1`).

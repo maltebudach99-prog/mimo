@@ -117,7 +117,7 @@ vorgezogen werden, wenn der Nutzer will.
 |---|---|---|---|
 | **F1 Magier** | Spielfigur + Titelfigur, ohne / mit legendärer / mit MIMO-Ausrüstung, Mischungen (MIMO-Hut + normaler Umhang). Probe für „Klassenform bleibt, Ausrüstung ändert das Material“ | Matrix 3 Stufen × 8 Richtungen 1:1, Laufen/Angriff, heller/dunkler Boden | hoch (Krempe verdeckt viel, MIMO-Leuchten ohne geschlossenen Ring) |
 | **F2 Magier-Effekte, Drops** | Feuer gold-weiß mit Türkis-Funken (AD 18), Schattenkugel, Eisnova als Splitterkranz; Drops und Lichtsäulen (Normal ohne Säule); **MIMO-Beute türkis-weiß** (nur Boden, Rest in M2) | Kontaktbogen volles Feld | mittel – ✔ abgenommen, Nachbesserung F2b wartet auf OK |
-| **F3 Krieger** | Figur, Titelfigur, drei klar verschiedene Schläge, Schildwall als Ring, Banner/Horn | wie F1 | mittel (Rot nur am Helmbusch) – Figur im Spiel (24.12.2026 nachts, wartet auf Abnahme), Fähigkeiten-Effekte und Titel-Vorderansicht offen |
+| **F3 Krieger** | Figur, Titelfigur, drei klar verschiedene Schläge, Schildwall als Ring, Banner/Horn | wie F1 | mittel (Rot nur am Helmbusch) – Figur, Fähigkeiten, Titelfigur im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
 | **F4 Waldläufer** | Figur, Titelfigur, Effekte | wie F1 + Vergleich Goblinschütze | mittel (Bogen in Spielgröße, Grüntöne) |
 | **F5 Nekromant** | Figur, Titelfigur, Effekte, **Markierung Schattendiener** | wie F1 auf dunklem Boden | hoch (dunkel auf dunkel, Violett dreifach belegt) |
 | **F6 Bestienzähmer** | Figur, Titelfigur, Effekte, Bestienform; **großer heller Fellkragen, Klauen statt Axt** (Beschluss 23.12.2026) | wie F1 + **Vergleich mit dem Minotaurus – erst danach entscheidet der Nutzer**, ob der Minotaurus geändert wird | hoch (Haut/Fell nahe Orange) |
