@@ -139,6 +139,40 @@
     };
   }
   const SIDE_SEED = { top: 11, right: 23, bottom: 37, left: 53, tl: 71, tr: 83, bl: 97, br: 109 };
+  const RIM_U = 1024; // Länge eines Randstreifens (RIM_LEN in world.js): Maßstab der Rauschkoordinaten auch in den Ecken
+
+  // Randstreifen pro Pixel: px(t, w, g, u) schreibt die Farbe eines Punkts nach t (w = Abstand zum Spielfeld, u = Lage entlang der Seite, g = u / len).
+  // Rauschen in g mit ganzzahligen Perioden ist über u = 0 … len nahtlos, damit die Ecken ohne Naht anschließen.
+  function paintStrip(ctx, M, len, px) {
+    const img = ctx.createImageData(M.W, M.H), d = img.data, t = new Uint8ClampedArray(4);
+    for (let cy = 0; cy < M.H; cy++) {
+      for (let cx = 0; cx < M.W; cx++) {
+        const [u, w] = M.uw(cx + 0.5, cy + 0.5);
+        px(t, w, u / len, u);
+        put(d, (cy * M.W + cx) * 4, t[0], t[1], t[2]);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  // Eckstück pro Pixel: führt beide Randstreifen über die Bogenlänge ab ihrer Kante weiter (gleiche Rauschkoordinaten, auch in der Richtung stetig:
+  // Streifenanfang u = 0 → rückwärts, Streifenende u = len → vorwärts), um die Diagonale weich gemischt – ohne Naht und ohne Spiegelung.
+  // px wie bei paintStrip (u = 0: Werte wie an den Streifenenden)
+  function paintCorner(ctx, D, ox, oy, px) {
+    const img = ctx.createImageData(D, D), d = img.data, t1 = new Uint8ClampedArray(4), t2 = new Uint8ClampedArray(4);
+    const sh = ox === 0 ? 1 : -1, sv = oy === 0 ? 1 : -1, Q = Math.PI / 2;
+    for (let cy = 0; cy < D; cy++) {
+      for (let cx = 0; cx < D; cx++) {
+        const px0 = Math.abs(cx + 0.5 - ox), py0 = Math.abs(cy + 0.5 - oy), w = Math.hypot(px0, py0), k = (cy * D + cx) * 4;
+        const a = Math.atan2(px0, py0), b = smooth(0.35, 0.65, a / Q); // a = 0 an der Kante zum Streifen oben/unten, π/2 an der zum Streifen links/rechts
+        if (b < 1) px(t1, w, (sh * a * w) / RIM_U, 0);
+        if (b > 0) px(t2, w, (sv * (Q - a) * w) / RIM_U, 0);
+        if (b <= 0) put(d, k, t1[0], t1[1], t1[2]);
+        else if (b >= 1) put(d, k, t2[0], t2[1], t2[2]);
+        else put(d, k, t1[0] + (t2[0] - t1[0]) * b, t1[1] + (t2[1] - t1[1]) * b, t1[2] + (t2[2] - t1[2]) * b);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
 
   // ======================= Vulkanische Hölle (WO1) =======================
   // Boden: große dunkle Basaltplatten (graubraun, kühl), dunkle Fugen, wenige gelblich glimmende Fugen-Gruppen; ruhige Abwechslung durch
@@ -237,6 +271,11 @@
     }
     put(d, k, r, g, b);
   }
+  // Pixel-Zeichner für paintStrip/paintCorner; cw/a/b = Felswand und Lavaufer je u (Ecken: feste Werte = Streifenenden)
+  function lavaPx(Cl, cw, a, b) {
+    const nT = noise2(64, rng(301)), nV = noise2(40, rng(302)), nS = noise2(28, rng(303)); // gleiche Muster an allen Seiten und Ecken
+    return (t, w, g, u) => lavaPixel(t, 0, Cl, w, cw(u), a(u), b(u), nT(g * 64, w / 16), nV(g * 40 + w / 90, w / 9), nS(g * 28, w / 24));
+  }
   // Felsen, Spitzen, Rauch (Vektor) – nur dort, wo kein Lavafluss ist, nie über der Spielfeldkante
   function lavaRocks(ctx, rnd, C, list) {
     for (const [x, y, r, spire] of list) {
@@ -289,16 +328,8 @@
   const lavaRim = {
     strip(ctx, len, D, side, C) {
       const rnd = rng(SIDE_SEED[side] * 977), M = stripMap(side, len, D), Cl = lavaLayers(C, side);
-      const nT = noise2(64, rng(301)), nV = noise2(40, rng(302)), nS = noise2(28, rng(303)); // gleiche Muster an allen Seiten (Ecken)
       const cliffW = wave(rnd, len, C.cliffW, 5), l1 = wave(rnd, len, C.lava1, 16), l2 = wave(rnd, len, C.lava2, 30);
-      const img = ctx.createImageData(M.W, M.H), d = img.data;
-      for (let cy = 0; cy < M.H; cy++) {
-        for (let cx = 0; cx < M.W; cx++) {
-          const [u, w] = M.uw(cx + 0.5, cy + 0.5), gu = u / len; // Rauschen nahtlos über u = 0 … len (Perioden 64/40/28): Ecken schließen ohne Naht an
-          lavaPixel(d, (cy * M.W + cx) * 4, Cl, w, cliffW(u), l1(u), l2(u), nT(gu * 64, w / 16), nV(gu * 40 + w / 90, w / 9), nS(gu * 28, w / 24));
-        }
-      }
-      ctx.putImageData(img, 0, 0);
+      paintStrip(ctx, M, len, lavaPx(Cl, cliffW, l1, l2));
       // Schwarzer Felsgürtel jenseits der Lava (große, sich überlappende Brocken, dazu Spitzen), einzelne Brocken unten vor der Lava.
       // Nicht nahe den Enden (dort schließt das Eckstück an), nie über der Spielfeldkante.
       const rocks = [], spires = [], puffs = [];
@@ -320,25 +351,8 @@
     },
     corner(ctx, D, corner, C) {
       const rnd = rng(SIDE_SEED[corner] * 991), [ox, oy] = cornerPoint(corner, D), Cl = lavaLayers(C, corner);
-      const nT = noise2(64, rng(301)), nV = noise2(40, rng(302)), nS = noise2(28, rng(303)); // dieselben Muster wie in den Randstreifen
-      const img = ctx.createImageData(D, D), d = img.data, t1 = new Uint8ClampedArray(4), t2 = new Uint8ClampedArray(4);
-      // Die Ecke führt beide Randstreifen über die Bogenlänge ab ihrer Kante weiter (gleiche Rauschkoordinaten, auch in der Richtung stetig:
-      // Streifenanfang u = 0 → rückwärts, Streifenende u = len → vorwärts), um die Diagonale weich gemischt. Dieselben Adern und Krustenschollen
-      // wie im Streifen, ohne Naht und ohne Spiegelung – eine glatte Kurve läse sich wie ein Warnring (art-director 24.12.2026).
-      const sh = ox === 0 ? 1 : -1, sv = oy === 0 ? 1 : -1, Q = Math.PI / 2;
-      const along = (t, g, w) => lavaPixel(t, 0, Cl, w, C.cliffW, C.lava1, C.lava2, nT(g * 64, w / 16), nV(g * 40 + w / 90, w / 9), nS(g * 28, w / 24));
-      for (let cy = 0; cy < D; cy++) {
-        for (let cx = 0; cx < D; cx++) {
-          const px = Math.abs(cx + 0.5 - ox), py = Math.abs(cy + 0.5 - oy), w = Math.hypot(px, py), k = (cy * D + cx) * 4;
-          const a = Math.atan2(px, py), b = smooth(0.35, 0.65, a / Q); // a = 0 an der Kante zum Streifen oben/unten, π/2 an der zum Streifen links/rechts
-          if (b < 1) along(t1, (sh * a * w) / 1024, w);
-          if (b > 0) along(t2, (sv * (Q - a) * w) / 1024, w);
-          if (b <= 0) put(d, k, t1[0], t1[1], t1[2]);
-          else if (b >= 1) put(d, k, t2[0], t2[1], t2[2]);
-          else put(d, k, t1[0] + (t2[0] - t1[0]) * b, t1[1] + (t2[1] - t1[1]) * b, t1[2] + (t2[2] - t1[2]) * b);
-        }
-      }
-      ctx.putImageData(img, 0, 0);
+      // Dieselben Adern und Krustenschollen wie im Streifen – eine glatte Kurve läse sich wie ein Warnring (art-director 24.12.2026)
+      paintCorner(ctx, D, ox, oy, lavaPx(Cl, () => C.cliffW, () => C.lava1, () => C.lava2));
       // Krater auf der Diagonale jenseits der Lava: unregelmäßige schwarzbraune Mulde mit Wall aus Basaltbrocken, innen nur ein dunkelroter
       // Glutriss. Kein Kreis, kein heller Ring, keine rote Mitte – sonst wie eine Warnung oder ein Geschoss (art-director 24.12.2026).
       const dx = ox === 0 ? 1 : -1, dy = oy === 0 ? 1 : -1, cw = C.lava2 + 52, kx = ox + dx * cw * 0.7071, ky = oy + dy * cw * 0.7071, KR = C.crater;
@@ -478,9 +492,383 @@
     },
   };
 
+  // ======================= MIMO-Dimension (WO2) =======================
+  // Boden: fast schwarzviolette Platten (≈ 7 %), einzelne Glasplatten mit Blick ins All (Nebel, winzige matte Sterne), ringsum feine kühle Goldlinie;
+  // Goldlinien sonst nur in einzelnen Fugen-Gruppen, blasse gebrochene Runenkreise ohne Füllung und ohne Puls. Farbenpracht nur am Rand.
+  // Regenbogen nur 50–320° (Stilblatt 13), Gold kühler und blasser als Legendär.
+  function star4(ctx, x, y, R, r, rot) { // Vierstern (Spitzen R, Taille r)
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = rot + (Math.PI * k) / 4 - Math.PI / 2, rr = k % 2 ? r : R;
+      ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+  }
+  // gebrochener Doppelkreis mit Strichen, in der Mitte nur ein Punkt – nur Linien. Groß (R ≥ 120) und ohne Vierstern, damit er nicht wie ein
+  // Zauber- oder der Zeichenkreis der Geistfüchsin wirkt (art-director 24.12.2026); nie Gold
+  function runeCircle(ctx, x, y, R, rot) {
+    for (let q = 0; q < 4; q++) {
+      const a = rot + (q * TAU) / 4;
+      ctx.beginPath();
+      ctx.arc(x, y, R, a + 0.2, a + TAU / 4 - 0.2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, R * 0.74, 0, TAU);
+    for (let q = 0; q < 12; q++) {
+      const a = rot + (q * TAU) / 12, c = Math.cos(a), s = Math.sin(a);
+      ctx.moveTo(x + c * R * 0.79, y + s * R * 0.79);
+      ctx.lineTo(x + c * R * (q % 3 ? 0.88 : 0.95), y + s * R * (q % 3 ? 0.88 : 0.95));
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 2, 0, TAU);
+    ctx.fill();
+  }
+  function hash01(x, y) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function voidTiles(ctx, size, C) {
+    const rnd = rng(9137), P = makePlates(size, 8, rnd, 0.55, 0.3);
+    const lum = new Float32Array(P.n), glass = new Uint8Array(P.n);
+    for (let i = 0; i < P.n; i++) {
+      lum[i] = 0.9 + rnd() * 0.2;
+      glass[i] = rnd() < C.glassShare ? 1 : 0;
+    }
+    const spots = []; // Goldpunkte: nur Fugen in ihrer Nähe tragen eine Goldlinie (wie Leiterbahnen), nach außen ausblendend
+    for (let k = 0; k < C.goldSpots; k++) spots.push(rnd() * size, rnd() * size, C.goldRadius * (0.7 + rnd() * 0.6));
+    const gold = (x, y) => {
+      let best = 0;
+      for (let k = 0; k < spots.length; k += 3) {
+        let dx = Math.abs(x - spots[k]), dy = Math.abs(y - spots[k + 1]);
+        if (dx > size / 2) dx = size - dx;
+        if (dy > size / 2) dy = size - dy;
+        const q = 1 - Math.sqrt(dx * dx + dy * dy) / spots[k + 2];
+        if (q > best) best = q;
+      }
+      return smooth(0, 0.5, best);
+    };
+    const nA = noise2(10, rnd), nB = noise2(22, rnd), nTex = noise2(48, rnd), nFine = noise2(160, rnd);
+    const B = rgb(C.base), S = rgb(C.seam), GL = rgb(C.glass), NA = rgb(C.nebulaA), NB = rgb(C.nebulaB), ST = rgb(C.star), GO = rgb(C.gold);
+    const img = ctx.createImageData(size, size), d = img.data, V = {};
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        nearest2(P, x + 0.5, y + 0.5, V);
+        const i = V.i1, e = V.e, gx = x / size, gy = y / size;
+        let r, g, b;
+        if (glass[i]) { // Glasplatte: dunkles Blauviolett mit Nebel und winzigen, matten Sternen (nichts wie Aufhebbares)
+          r = GL[0]; g = GL[1]; b = GL[2];
+          const ka = smooth(0.45, 0.85, nA(gx * 10, gy * 10)) * 0.7, kb = smooth(0.5, 0.9, nB(gx * 22, gy * 22)) * 0.6;
+          r += (NA[0] - r) * ka; g += (NA[1] - g) * ka; b += (NA[2] - b) * ka;
+          r += (NB[0] - r) * kb; g += (NB[1] - g) * kb; b += (NB[2] - b) * kb;
+          const h = hash01(x, y);
+          if (h < 0.004) { const k = 0.3 + hash01(y, x) * 0.35; r += (ST[0] - r) * k; g += (ST[1] - g) * k; b += (ST[2] - b) * k; }
+        } else {
+          r = B[0] * lum[i]; g = B[1] * lum[i]; b = B[2] * lum[i];
+          let f = 1 + (nTex(gx * 48, gy * 48) - 0.5) * 0.12 + (nFine(gx * 160, gy * 160) - 0.5) * 0.08;
+          if (e < 7) { const k = (1 - e / 7) * (1 - e / 7); f += k * (-(V.dx + V.dy) * 0.7071 / V.d1) * 0.18; }
+          r *= f; g *= f; b *= f;
+        }
+        // Fuge: dunkel; Glasplatten ringsum, sonst nur nahe einem Goldpunkt mit feiner kühler Goldlinie
+        const go = glass[i] || glass[V.i2] ? 0.6 : gold(x, y) * 0.7;
+        const s = smooth(0.35, 1.4, e);
+        const sr = S[0] + (GO[0] - S[0]) * go, sg = S[1] + (GO[1] - S[1]) * go, sb = S[2] + (GO[2] - S[2]) * go;
+        r = sr + (r - sr) * s; g = sg + (g - sg) * s; b = sb + (b - sb) * s;
+        put(d, (y * size + x) * 4, r, g, b);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // blasse Runenkreise (nur Linien, kleiner Kontrast), über die Kachelkante hinweg nahtlos
+    ctx.strokeStyle = ctx.fillStyle = rgba(C.rune, 0.4);
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < C.runes; k++) {
+      const x = rnd() * size, y = rnd() * size, R = 120 + rnd() * 30, rot = rnd() * TAU;
+      for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) runeCircle(ctx, x + ox, y + oy, R, rot);
+    }
+  }
+
+  function shade(hex, k) { // k > 0 heller (zu Weiß), k < 0 dunkler (zu Schwarz)
+    const c = rgb(hex), t = k > 0 ? 255 : 0, a = Math.abs(k);
+    return `rgb(${Math.round(c[0] + (t - c[0]) * a)}, ${Math.round(c[1] + (t - c[1]) * a)}, ${Math.round(c[2] + (t - c[2]) * a)})`;
+  }
+  // Kristalle nur Cyan, Blau, Violett, Magenta (Regenbogen 50–320°: kein Rot/Orange, kein Legendär-Bernstein)
+  const VOID_HUES = [185, 200, 265, 285, 300];
+  const hsl = (h, s, l, a) => (a === undefined ? `hsl(${h}, ${s}%, ${l}%)` : `hsla(${h}, ${s}%, ${l}%, ${a})`);
+  // Kristallsplitter von oben: Raute von der Basis (x, y) in Richtung a, Verlauf im Farbton zur Spitze (höchstens 310°: Pink nahe 330° wirkt rot; Kanten über Gold bleiben unter 320°),
+  // Lichtfacette oben links. vivid: am Rand kräftig (1), im Feld matt (0, nicht wie ein Edelstein-Drop)
+  function shard(ctx, x, y, a, len, wd, h, edge, vivid) {
+    const c = Math.cos(a), s = Math.sin(a), tx = x + c * len, ty = y + s * len, nx = -s * wd, ny = c * wd, mx = x + c * len * 0.35, my = y + s * len * 0.35;
+    const h1 = Math.min(310, h), h2 = Math.min(310, h + 24), grad = ctx.createLinearGradient(x, y, tx, ty);
+    grad.addColorStop(0, hsl(h1, vivid ? 50 : 36, vivid ? 30 : 24));
+    grad.addColorStop(1, hsl(h2, vivid ? 58 : 43, vivid ? 54 : 44));
+    ctx.beginPath();
+    ctx.moveTo(x - c * wd * 0.5, y - s * wd * 0.5);
+    ctx.lineTo(mx + nx, my + ny);
+    ctx.lineTo(tx, ty);
+    ctx.lineTo(mx - nx, my - ny);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = edge;
+    ctx.stroke();
+    const lit = nx + ny < 0 ? 1 : -1; // die Hälfte, deren Seite nach oben links zeigt
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(mx + nx * lit, my + ny * lit);
+    ctx.lineTo(tx, ty);
+    ctx.closePath();
+    ctx.fillStyle = hsl(h2, vivid ? 62 : 48, 62, vivid ? 0.45 : 0.28);
+    ctx.fill();
+  }
+
+  // Rand: Plattformkante mit kühler Goldlippe → Seitenwand → Abbruch ins All (Nebel, Sterne), zwei Energieströme (Cyan, Magenta), schwebende
+  // Steininseln mit Kristallen und einzelnen Goldringen, Trümmer; an den Ecken ein Portal. Alles außerhalb des Spielfelds, nichts pulsiert.
+  function voidLayers(C, side) {
+    const L = rgb(C.lip), K = rgb(C.cliffDark), k = 0.3 + 0.55 * LIP_LIT[side];
+    return { lip: [K[0] + (L[0] - K[0]) * k, K[1] + (L[1] - K[1]) * k, K[2] + (L[2] - K[2]) * k], cliff: rgb(C.cliff), cliffDark: K, space: rgb(C.space),
+      nA: rgb(C.nebulaA), nB: rgb(C.nebulaB), sA: rgb(C.streamA), sB: rgb(C.streamB) };
+  }
+  // Pixel-Zeichner für paintStrip/paintCorner; cw = Seitenwand, s1/s2 = Mittellinie der Ströme je u (Ecken: feste Werte)
+  function voidPx(Cl, cw, s1, s2) {
+    const nT = noise2(64, rng(401)), nA = noise2(20, rng(402)), nB = noise2(36, rng(403)), nI = noise2(12, rng(404)), nF = noise2(60, rng(405)), nW = noise2(10, rng(406));
+    return (t, w, g, u) => {
+      const c = cw(u);
+      let r, gg, b;
+      if (w < 2.5) { r = Cl.lip[0]; gg = Cl.lip[1]; b = Cl.lip[2]; } // Goldlippe der Plattform (Höhenkante: oben/links heller)
+      else if (w < c) { // Seitenwand der Plattform
+        const q = (w - 2.5) / (c - 2.5), f = 0.85 + nT(g * 64, w / 16) * 0.3;
+        r = (Cl.cliff[0] + (Cl.cliffDark[0] - Cl.cliff[0]) * q) * f; gg = (Cl.cliff[1] + (Cl.cliffDark[1] - Cl.cliff[1]) * q) * f; b = (Cl.cliff[2] + (Cl.cliffDark[2] - Cl.cliff[2]) * q) * f;
+      } else { // All: fast schwarz, Nebel erst ein Stück unter der Kante
+        r = Cl.space[0]; gg = Cl.space[1]; b = Cl.space[2];
+        const fade = smooth(c, c + 26, w);
+        // zwei Oktaven gegen blockige Flecken; weiche Schwellen, damit der Nebel wie Wolken und nicht wie Tarnmuster wirkt
+        const fa = nA(g * 20 + w / 140, w / 22) * 0.68 + nF(g * 60, w / 9) * 0.32, fb = nB(g * 36 - w / 160, w / 30) * 0.68 + nF(g * 60 + 30, w / 11 + 20) * 0.32;
+        const ka = smooth(0.42, 0.9, fa) * 0.6 * fade, kb = smooth(0.48, 0.92, fb) * 0.5 * fade;
+        r += (Cl.nA[0] - r) * ka; gg += (Cl.nA[1] - gg) * ka; b += (Cl.nA[2] - b) * ka;
+        r += (Cl.nB[0] - r) * kb; gg += (Cl.nB[1] - gg) * kb; b += (Cl.nB[2] - b) * kb;
+        // Energieströme: breites weiches Band mit hellerem Kern, sanft geschwungen, entlang der Seite ein- und ausblendend
+        for (let s = 0; s < 2; s++) {
+          const mid = (s ? s2(u) : s1(u)) + (nW(g * 10, s ? 6.5 : 2.5) - 0.5) * 16, dist = Math.abs(w - mid);
+          const on = smooth(0.34, 0.58, nI(g * 12, s ? 8.5 : 3.5));
+          if (on <= 0 || dist > 27) continue;
+          const k = Math.min(1, (1 - smooth(0, 6.2, dist)) * 0.6 + (1 - smooth(2.5, 27, dist)) * 0.5) * on, S = s ? Cl.sB : Cl.sA;
+          r += (S[0] - r) * k; gg += (S[1] - gg) * k; b += (S[2] - b) * k;
+        }
+      }
+      t[0] = r; t[1] = gg; t[2] = b;
+    };
+  }
+  function voidStars(ctx, rnd, C, W, H, wAt, minW) { // winzige Sterne im All (1–2 px, matt)
+    const n = Math.round((W * H) / 240);
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * W, y = rnd() * H, big = rnd() < 0.08, a = 0.3 + rnd() * (big ? 0.45 : 0.35);
+      if (wAt(x, y) < minW) continue;
+      ctx.fillStyle = rgba(C.star, a);
+      ctx.fillRect(Math.floor(x), Math.floor(y), big ? 2 : 1, big ? 2 : 1);
+    }
+  }
+  function floatShadow(ctx, pts, ox, oy, a) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    polyPath(ctx, pts);
+    ctx.fillStyle = `rgba(0, 0, 0, ${a})`;
+    ctx.fill();
+    ctx.restore();
+  }
+  function island(ctx, rnd, x, y, r, C, ring) { // schwebende Steininsel (Schatten weit unten rechts) mit Kristallen, manchmal ein Goldring
+    const pts = blob(rnd, x, y, r, 7 + Math.floor(rnd() * 3), 0.24, 1.15);
+    floatShadow(ctx, pts, 7, 12, 0.5);
+    polyPath(ctx, pts);
+    ctx.fillStyle = C.stone;
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = C.stoneEdge;
+    ctx.stroke();
+    polyPath(ctx, shrink(pts, x, y, 0.72, -r * 0.1, -r * 0.12));
+    ctx.fillStyle = C.stoneTop;
+    ctx.fill();
+    // Goldring vor den Kristallen: deren dunkle Kontur trennt Gold und Magenta (gemischt ergäbe das ein rötliches Pink)
+    if (ring) {
+      const rot = (rnd() - 0.5) * 0.8, ba = rnd() * TAU;
+      ctx.strokeStyle = rgba(C.gold, 0.7);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.75, r * 0.5, rot, 0, TAU);
+      ctx.stroke();
+      const ex = Math.cos(ba) * r * 1.75, ey = Math.sin(ba) * r * 0.5;
+      ctx.fillStyle = rgba(C.gold, 0.8);
+      ctx.beginPath();
+      ctx.arc(x + ex * Math.cos(rot) - ey * Math.sin(rot), y + ex * Math.sin(rot) + ey * Math.cos(rot), 2.6, 0, TAU);
+      ctx.fill();
+    }
+    const n = 2 + Math.floor(rnd() * 3), h = VOID_HUES[Math.floor(rnd() * VOID_HUES.length)];
+    for (let k = 0; k < n; k++) {
+      const a = -Math.PI / 2 + (rnd() - 0.5) * 2.2, len = r * (0.55 + rnd() * 0.45);
+      shard(ctx, x - r * 0.1 + (rnd() - 0.5) * r * 0.6, y - r * 0.12 + (rnd() - 0.5) * r * 0.4, a, len, r * (0.16 + rnd() * 0.08), h, C.stoneEdge, 1);
+    }
+  }
+  function debris(ctx, rnd, x, y, r, C) {
+    const pts = blob(rnd, x, y, r, 5, 0.3);
+    floatShadow(ctx, pts, 3, 6, 0.45);
+    polyPath(ctx, pts);
+    ctx.fillStyle = C.stone;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = C.stoneEdge;
+    ctx.stroke();
+  }
+  function portal(ctx, x, y, R, C) { // von oben: Steinring mit kühlem Goldrand und vier Schlusssteinen, innen ein Wirbel (Violett, Blau), dunkle Mitte
+    ctx.beginPath();
+    ctx.arc(x + 5, y + 9, R, 0, TAU);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, R * 0.74, 0, TAU);
+    ctx.fillStyle = C.portal;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3;
+    for (let k = 0; k < 3; k++) {
+      ctx.strokeStyle = rgba(k % 2 ? C.portalB : C.portalA, 0.9);
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const q = i / 24, a = (k * TAU) / 3 + q * 4.2, rr = R * 0.72 * (1 - q * 0.85);
+        ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, y, R, 0, TAU);
+    ctx.arc(x, y, R * 0.74, 0, TAU, true);
+    ctx.fillStyle = C.stone;
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = C.stoneEdge;
+    for (const rr of [R, R * 0.74]) { ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.stroke(); }
+    ctx.strokeStyle = rgba(C.gold, 0.6);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y, R * 0.87, 0, TAU);
+    ctx.stroke();
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + (k * Math.PI) / 2;
+      ctx.save();
+      ctx.translate(x + Math.cos(a) * R * 0.87, y + Math.sin(a) * R * 0.87);
+      ctx.rotate(a);
+      ctx.fillStyle = C.stoneTop;
+      ctx.fillRect(-4, -5, 8, 10);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = C.stoneEdge;
+      ctx.strokeRect(-4, -5, 8, 10);
+      ctx.restore();
+    }
+  }
+  const voidRim = {
+    strip(ctx, len, D, side, C) {
+      const rnd = rng(SIDE_SEED[side] * 613), M = stripMap(side, len, D), Cl = voidLayers(C, side);
+      const s1 = wave(rnd, len, C.stream1, 12), s2 = wave(rnd, len, C.stream2, 20);
+      paintStrip(ctx, M, len, voidPx(Cl, () => C.cliffW, s1, s2));
+      voidStars(ctx, rnd, C, M.W, M.H, (x, y) => M.uw(x, y)[1], C.cliffW + 4);
+      // Trümmer und schwebende Inseln jenseits des ersten Stroms; nicht nahe den Enden (dort schließt das Eckstück an)
+      for (let i = 0; i < 10; i++) {
+        const [x, y] = M.at(40 + rnd() * (len - 80), C.cliffW + 18 + rnd() * (D - C.cliffW - 30));
+        debris(ctx, rnd, x, y, 3 + rnd() * 4, C);
+      }
+      for (let u = 76 + rnd() * 70; u < len - 76; u += 140 + rnd() * 150) { // Ring bis 1,75 r: bleibt ≥ 10 px vor dem Streifenende
+        const r = 17 + rnd() * 17, [x, y] = M.at(u, C.stream1 + 18 + r + rnd() * Math.max(0, D - C.stream1 - 28 - 2 * r));
+        island(ctx, rnd, x, y, r, C, rnd() < 0.3);
+      }
+    },
+    corner(ctx, D, corner, C) {
+      const rnd = rng(SIDE_SEED[corner] * 619), [ox, oy] = cornerPoint(corner, D), Cl = voidLayers(C, corner);
+      paintCorner(ctx, D, ox, oy, voidPx(Cl, () => C.cliffW, () => C.stream1, () => C.stream2));
+      voidStars(ctx, rnd, C, D, D, (x, y) => Math.hypot(x - ox, y - oy), C.cliffW + 4);
+      const dx = ox === 0 ? 1 : -1, dy = oy === 0 ? 1 : -1, pw = C.portalAt * 0.7071;
+      portal(ctx, ox + dx * pw, oy + dy * pw, C.portalR, C);
+    },
+  };
+
+  // Deko im Spielfeld: flach, matt, dunkel; nichts wie Beute (kein Goldrand, kein Funkeln), Kristalle nur 50–320° (Steckbrief MIMO)
+  const voidDecor = {
+    star: { // blasser Vierstern als Einlage im Boden
+      half: 22,
+      draw(ctx, s, v, C) {
+        const R = s * (0.6 + v * 0.25), rot = (v - 0.5) * 0.5;
+        star4(ctx, 0, 0, R, R * 0.3, rot);
+        ctx.fillStyle = C.glass;
+        ctx.fill();
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = rgba(C.gold, 0.42);
+        ctx.stroke();
+        star4(ctx, 0, 0, R * 0.5, R * 0.15, rot);
+        ctx.fillStyle = C.glassTop;
+        ctx.fill();
+      },
+    },
+    rainbowCrystal: { // halb versunkene Kristallgruppe: dunkle Fassung im Boden, drei Splitter mit Farbverlauf Cyan → Blau (190–245°; Violett
+      // bleibt dem Rand, damit die Mitte nicht wie das Schattenreich wirkt – art-director 24.12.2026)
+      half: 26,
+      draw(ctx, s, v, C) {
+        const rnd = rng(3000 + Math.floor(v * 97)), h0 = 190 + v * 25;
+        ctx.beginPath();
+        ctx.ellipse(0, 3, s * 0.62, s * 0.42, 0, 0, TAU);
+        ctx.fillStyle = C.socket;
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = C.socketEdge;
+        ctx.stroke();
+        for (let k = 0; k < 3; k++) {
+          const a = -Math.PI / 2 + (k - 1) * 0.75 + (rnd() - 0.5) * 0.3, len = s * (0.55 + rnd() * 0.25) * (k === 1 ? 1.15 : 0.85);
+          shard(ctx, (k - 1) * s * 0.2, 4, a, len, s * 0.17, Math.round(h0 + k * 12), C.socketEdge, 0);
+        }
+      },
+    },
+    planet: { // kleiner matter Planet mit dünnem, blassem Ring und Schatten
+      half: 20,
+      draw(ctx, s, v, C) {
+        const r = s * (0.28 + v * 0.08), col = [C.planetA, C.planetB, C.planetC][Math.floor(v * 3) % 3], rot = -0.35;
+        ctx.beginPath();
+        ctx.ellipse(3, 6, r * 1.1, r * 0.5, 0, 0, TAU);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = rgba(C.gold, 0.45);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.75, r * 0.48, rot, Math.PI, TAU); // hinterer Ringbogen
+        ctx.stroke();
+        const grad = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, shade(col, 0.22));
+        grad.addColorStop(0.7, col);
+        grad.addColorStop(1, shade(col, -0.45));
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, TAU);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = C.socketEdge;
+        ctx.stroke();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = rgba(C.gold, 0.45);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.75, r * 0.48, rot, 0, Math.PI); // vorderer Ringbogen
+        ctx.stroke();
+      },
+    },
+  };
+
   G.worldLooks = Object.freeze({
-    ground: { basalt },
-    rims: { lavaRim },
-    decor: { basalt: basaltDecor },
+    ground: { basalt, voidTiles },
+    rims: { lavaRim, voidRim },
+    decor: { basalt: basaltDecor, void: voidDecor },
   });
 })();

@@ -144,7 +144,8 @@ hier → **immer den Bossnamen dazuschreiben.** Je Welt eine eigene Etappe, jede
 **Reihenfolge (Beschluss Nutzer 23.12.2026):**
 1. **WO1 Vulkanische Hölle – nur Optik** (Stilprobe; Boss Dämonendrache bleibt vorerst wie heute) – gebaut 24.12.2026 (`js/world/worldLooks.js`,
    Bilder `Ausgaben/0.7-welten/vulkan/`), wartet auf Freigabe des Weltenstils
-2. **WO2 MIMO-Dimension – nur Optik** (Stilprobe; Boss MIMO-Wächter bleibt vorerst wie heute)
+2. **WO2 MIMO-Dimension – nur Optik** (Stilprobe; Boss MIMO-Wächter bleibt vorerst wie heute) – gebaut 24.12.2026 (`js/world/worldLooks.js`,
+   Bilder `Ausgaben/0.7-welten/mimo/`), wartet auf Freigabe des Weltenstils
 3. **Freigabe des Nutzers** für den Weltenstil, dann die Bosse in dieser Reihenfolge, jeweils mit der Optik ihrer Welt, falls die noch fehlt:
 
 | Etappe | Boss (Steckbrief) | Welt-Optik in derselben Etappe | Kern laut Steckbrief | Aufwand |

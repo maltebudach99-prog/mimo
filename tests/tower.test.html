@@ -913,7 +913,7 @@
         }
         g.towerEnd('giveUp');
         g.leaveTower();
-        assert(g.towerRoom() === null && !O.active && O.count === 0 && g.world.width === 4096 && g.camera.boundsMargin === 0, 'Hauptspiel nicht zurückgesetzt');
+        assert(g.towerRoom() === null && !O.active && O.count === 0 && g.world.width === 4096 && g.camera.boundsMargin === ((g.worlds.current().theme.rim || {}).margin || 0), 'Hauptspiel nicht zurückgesetzt'); // Welten mit gemaltem Rand (0.7 WO): Kamera bis rim.margin
         return ids.join(' · ');
       } finally { a.quit(true); }
     });

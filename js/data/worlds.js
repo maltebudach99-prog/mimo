@@ -146,12 +146,22 @@
       // wavePrize = einmalige Wellen-Prämie ab Bosswelle 20 alle 10 Wellen (Welle × gluegluePerWave Glüglü + Gegenstand der Seltenheit item)
       rewards: { multiplier: 4, itemLevelBonus: 18, itemLevelPerWave: 4, rarityBoost: 1, firstBoss: { glueglue: 15000, item: 'mimo' },
         wavePrize: { from: 20, every: 10, gluegluePerWave: 1500, item: 'mimo' } },
+      // 0.7 WO2 (docs/welten-optik-0.7.md Steckbrief 7): ruhige, fast schwarzviolette Kampffläche (≈ 7 %) mit Glasplatten, kühlen Goldlinien und
+      // blassen Runenkreisen; Farbenpracht (Cyan, Magenta, Kristalle 50–320°) nur am Rand außerhalb des Spielfelds. Zeichnung: js/world/worldLooks.js
       theme: {
-        background: '#05020d',
-        ground: { base: '#140b2a', variant: '#1b1036', border: 'rainbow' },
-        decorations: { kinds: ['star', 'rainbowCrystal', 'planet'], density: 0.07 },
-        weather: [{ kind: 'cosmic', count: 65 }],
-        tint: 'rgba(255, 100, 220, 0.06)', vignette: 0.55,
+        background: '#030208',
+        // glassShare = Anteil Glasplatten, goldSpots/goldRadius = Fugen-Gruppen mit Goldlinie, runes = Runenkreise je 1024-px-Kachel
+        ground: { paint: 'voidTiles', base: '#12102a', variant: '#1b1430', border: '#77705a', seam: '#0a0716', glass: '#161230', nebulaA: '#24124a', nebulaB: '#0f2a40',
+          star: '#b8b4e0', gold: '#77705a', rune: '#3c3460', glassShare: 0.08, goldSpots: 3, goldRadius: 130, runes: 2 },
+        // margin = so weit zeigt die Kamera über die Spielfeldkante; depth = gemalte Breite; cliffW/stream1/stream2/portalAt in px ab der Kante
+        rim: { kind: 'voidRim', margin: 176, depth: 192, cliffW: 14, stream1: 58, stream2: 120, portalAt: 140, portalR: 32,
+          lip: '#77705a', cliff: '#221a3a', cliffDark: '#08060f', space: '#04030b', nebulaA: '#2a0f40', nebulaB: '#0c2a3c', star: '#d8d4ff',
+          streamA: '#2a8eac', streamB: '#a03a98', stone: '#3a3354', stoneTop: '#4a4268', stoneEdge: '#07050d', gold: '#77705a',
+          portal: '#0c0718', portalA: '#7a44b0', portalB: '#4462b8' },
+        decorations: { kinds: ['star', 'rainbowCrystal', 'planet'], density: 0.07, look: 'void',
+          colors: { glass: '#120e2a', glassTop: '#1c1640', gold: '#77705a', socket: '#1a1530', socketEdge: '#07050d', planetA: '#2c3a6a', planetB: '#4a2a5e', planetC: '#1f4a50' } },
+        weather: [{ kind: 'cosmic', count: 40 }], // Sternenstaub (Farben in weather.js)
+        tint: 'rgba(40, 70, 170, 0.05)', vignette: 0.55,
       },
     },
   ];

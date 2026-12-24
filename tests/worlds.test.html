@@ -285,17 +285,6 @@
       assert(env.worlds.isUnlocked('mimo'), 'MIMO nach Sturmgipfel Welle 30 nicht offen');
     });
 
-    test('Regenbogenkristall der MIMO-Welt wird nie rot oder orange (Stilblatt 13: Farbton nie 0–35°)', () => {
-      const seen = new Set();
-      for (let t = 0; t < 12; t += 0.013) for (const v of [0, 0.37, 0.81]) seen.add(G.World.crystalHue(t, v * 360));
-      for (const c of seen) {
-        const h = Number(/hsl\((\d+)/.exec(c)[1]);
-        assert(h >= 50 && h <= 330, 'Farbton ' + h); // 0–35° Rot/Orange, 40° Legendär-Bernstein
-      }
-      assert(seen.size >= 20, 'zu wenig Farben: ' + seen.size);
-      return seen.size + ' Farbtöne';
-    });
-
     test('Migration 16 → 17: Bestandsschutz für MIMO (alle Wege), Prestige beendet ihn', () => {
       const cases = {
         'Kristall-Bestwelle 10': [{ current: 'forest', progress: { crystal: { wave: 11, bestWave: 10 } }, knownUnlocked: ['forest'] }, { wave: 3, bestWave: 2 }],
@@ -362,19 +351,25 @@
       assert(world.colors === cfg.world.colors, 'Standardfarben nicht wiederhergestellt');
     });
 
-    // Helligkeit Y (0–100 %) und Farbton eines Pixels; Gefahr = Farbton 0–30° mit Sättigung (Stilblatt 13/15)
+    // Helligkeit Y (0–100 %) und Farbton eines Pixels (Stilblatt 13/15): hotRed = Rot/Orange (0–30°) heller als 47 % (wie eine Warnung),
+    // offRainbow = kräftige Farbe (Buntheit > 40) außerhalb 50–320° (MIMO: kein Legendär-Bernstein, kein Pink nahe Rot; blasses Gold zählt nicht),
+    // redOrange = kräftiges Rot/Orange/Bernstein 0–40° in jeder Helligkeit
     function pixelStats(cv) {
       const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-      let sum = 0, n = 0, max = 0, hotRed = 0;
+      let sum = 0, n = 0, max = 0, hotRed = 0, offRainbow = 0, redOrange = 0;
       for (let i = 0; i < d.length; i += 4) {
         if (d[i + 3] < 26) continue;
         const r = d[i], g = d[i + 1], b = d[i + 2];
         const y = (0.299 * r + 0.587 * g + 0.114 * b) / 2.55;
         sum += y; n++; if (y > max) max = y;
-        const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
-        if (hi === r && hi - lo > 40 && (g - b) / (hi - lo) * 60 <= 30 && g >= b && y > 47) hotRed++;
+        const hi = Math.max(r, g, b), c = hi - Math.min(r, g, b);
+        if (c <= 40) continue;
+        const h = 60 * (hi === r ? ((g - b) / c + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4);
+        if (h <= 30 && y > 47) hotRed++;
+        if (h <= 40) redOrange++;
+        if (h < 50 || h > 320) offRainbow++;
       }
-      return { mean: n ? sum / n : 0, max, hotRed, n };
+      return { mean: n ? sum / n : 0, max, hotRed, offRainbow, redOrange, n };
     }
 
     test('Vulkan (0.7 WO1): ruhiger Basaltboden, Rot/Orange bleibt Gefahr, Rand außerhalb des Felds, nichts Neues beim Zeichnen', () => {
@@ -425,6 +420,34 @@
       finally { document.createElement = make; }
       assert(made === 0, made + ' neue Elemente beim Zeichnen');
       return 'Boden ' + gs.mean.toFixed(1) + ' % (max ' + gs.max.toFixed(1) + ' %), Rand ' + m + ' px';
+    });
+
+    test('MIMO-Dimension (0.7 WO2): ruhige dunkle Mitte, Farben nur 50–320° (kein Rot/Orange), Rand außerhalb des Felds', () => {
+      const th = WD.byId.mimo.theme;
+      const world = new G.World(cfg.world);
+      world.setTheme(th);
+      assert(world.width === cfg.world.width && world.height === cfg.world.height, 'Weltgröße verändert');
+      const gs = pixelStats(world.paint);
+      assert(gs.mean >= 5 && gs.mean <= 9.5, 'Boden im Mittel ' + gs.mean.toFixed(1) + ' % (Ziel ≈ 7)');
+      assert(gs.max <= 85, 'Boden zu hell: ' + gs.max.toFixed(1) + ' %');
+      assert(gs.offRainbow === 0 && gs.redOrange === 0, gs.offRainbow + ' Bodenpixel außerhalb 50–320°');
+      const R = world.rim;
+      assert(R && th.rim.margin > 0 && R.depth >= th.rim.margin, 'Rand muss den Kamera-Rand ganz füllen');
+      // Rand: Rot/Orange nie; außerhalb 50–320° höchstens 1 von 10 000 Pixeln – nur Kantenglättung, wo die blasse Goldlinie eines Rings über einen
+      // Magenta-Strom läuft (Mischung zweier erlaubter Farben), nie eine sichtbare Fläche
+      for (const k of ['top', 'bottom', 'left', 'right', 'tl', 'tr', 'bl', 'br']) {
+        assert(R[k], 'Randstück ' + k);
+        const s = pixelStats(R[k]);
+        assert(s.redOrange === 0 && s.offRainbow <= s.n / 10000, k + ': ' + s.redOrange + ' Pixel Rot/Orange, ' + s.offRainbow + ' außerhalb 50–320°');
+      }
+      for (const k of th.decorations.kinds) {
+        const v = world.decoSprites[k];
+        assert(v && v.length === 3, 'Deko ' + k + ' nicht vorgezeichnet');
+        for (const c of v) { const s = pixelStats(c); assert(s.offRainbow === 0 && s.redOrange === 0, k + ': ' + s.offRainbow + ' Pixel außerhalb 50–320°'); assert(s.max <= 62, k + ': Deko heller als eine Warnung (' + s.max.toFixed(1) + ' %)'); }
+      }
+      const cos = G.weatherKinds.cosmic; // Sternenstaub: eigene matte Farben (früher Regenbogen mit Rot/Orange), klein, ohne Funkeln
+      assert(th.weather.some((e) => e.kind === 'cosmic') && cos.colors && cos.colors.length && cos.size[1] <= 1.5, 'Sternenstaub');
+      return 'Boden ' + gs.mean.toFixed(1) + ' % (max ' + gs.max.toFixed(1) + ' %)';
     });
 
     // =================== Gefahren (Windböen, Blitze) ===================

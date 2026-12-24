@@ -19,7 +19,8 @@
     sparkle: { vx: [-4, 4], vy: [-6, 2], size: [2, 4.5], parallax: 0.75, colors: ['#ffffff', '#9fe0ff', '#c79bff'] },
     stormCloud: { vx: [30, 60], vy: [-4, 4], size: [130, 230], parallax: 0.4, colors: ['rgba(60, 72, 110, 0.1)', 'rgba(20, 26, 46, 0.13)'] },
     wind: { vx: [380, 620], vy: [-14, 14], size: [26, 60], parallax: 0.8, colors: ['#dfe9f7', '#b9cde6'] },
-    cosmic: { vx: [-18, 18], vy: [-18, 18], size: [1.5, 4], parallax: 0.6, colors: null },
+    // Sternenstaub der MIMO-Dimension (0.7 WO2): klein, matt, langsam, ohne Funkeln – nicht wie Geschosse oder Beute-Funken
+    cosmic: { vx: [-6, 6], vy: [-6, 6], size: [1, 1.5], parallax: 0.6, colors: ['#6a78a8', '#4f7f95', '#7a6c9a'] },
     feather: { vx: [-6, 6], vy: [10, 20], size: [4, 7], parallax: 0.75, colors: ['#dce8ff'] }, // Turm B8 (T2 Teil 4a): sinkt langsam, pendelt
   };
 
@@ -29,7 +30,7 @@
 
   class WeatherSystem {
     constructor() {
-      this.pool = new G.Pool(() => ({ kind: '', x: 0, y: 0, vx: 0, vy: 0, size: 0, phase: 0, color: '', hue: 0, av: 0 }), 64, 256);
+      this.pool = new G.Pool(() => ({ kind: '', x: 0, y: 0, vx: 0, vy: 0, size: 0, phase: 0, color: '', av: 0 }), 64, 256);
       this.avoidX = -1e6; // Spieler in Bildschirmkoordinaten (setAvoid je Bild): Teilchen mit av > 0 weichen aus
       this.avoidY = -1e6;
       this.effects = [];
@@ -81,7 +82,6 @@
       p.phase = Math.random() * TAU;
       const cs = colors || k.colors;
       p.color = cs ? cs[Math.floor(Math.random() * cs.length)] : '';
-      p.hue = Math.floor(Math.random() * 36);
       p.av = avoid || 0;
       p.x = Math.random() * this.viewW;
       p.y = anywhere ? Math.random() * this.viewH : (p.vy >= 0 ? -10 : this.viewH + 10);
@@ -144,7 +144,6 @@
     // In Bildschirmkoordinaten nach der Welt zeichnen
     render(ctx) {
       const list = this.pool.active;
-      const hues = G.itemVisuals ? G.itemVisuals.HUES : null;
       for (let i = 0; i < list.length; i++) {
         const p = list[i];
         switch (p.kind) {
@@ -220,8 +219,8 @@
             ctx.restore();
             break;
           case 'cosmic':
-            ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(p.phase * 1.5));
-            ctx.fillStyle = hues ? hues[(p.hue + Math.floor(this.time * 6)) % 36] : '#ffffff';
+            ctx.globalAlpha = 0.4;
+            ctx.fillStyle = p.color;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, TAU);
             ctx.fill();

@@ -4,16 +4,6 @@
   'use strict';
   const G = (window.G = window.G || {});
   const TAU = Math.PI * 2;
-  // Regenbogenkristall der MIMO-Welt: Farbtöne 50°–320°, nie Rot/Orange (Stilblatt 13: Kristalle sparen 0–35° aus,
-  // 40° wäre Legendär-Bernstein, Rot-Pink nah an 360° ebenfalls). Läuft hin und zurück, damit es keinen Sprung über Rot gibt.
-  const CRYSTAL_HUES = [];
-  for (let h = 50; h <= 320; h += 10) CRYSTAL_HUES.push(`hsl(${h}, 100%, 65%)`);
-  function crystalHue(t, offset) {
-    const n = CRYSTAL_HUES.length - 1;
-    const p = ((t * 120 + offset) % (2 * n * 10) + 2 * n * 10) % (2 * n * 10) / 10; // 0 … 2n
-    return CRYSTAL_HUES[Math.floor(p <= n ? p : 2 * n - p)];
-  }
-
   // Zeichenfunktionen für Dekorationen (Mittelpunkt x/y, Größe s, Zeit t, Variante v 0…1)
   const DECOR = {
     tree(ctx, x, y, s, t, v) {
@@ -145,44 +135,6 @@
       ctx.lineTo(x - 5, y);
       ctx.closePath();
       ctx.fill();
-    },
-    star(ctx, x, y, s, t, v) {
-      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + v * 30));
-      ctx.fillStyle = G.itemVisuals ? G.itemVisuals.HUES[Math.floor(v * 36)] : '#ffffff';
-      ctx.globalAlpha = tw;
-      ctx.beginPath();
-      for (let k = 0; k < 8; k++) {
-        const r = k % 2 === 0 ? 7 : 2.5;
-        const a = (Math.PI * k) / 4 - Math.PI / 2;
-        if (k === 0) ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-        else ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    },
-    rainbowCrystal(ctx, x, y, s, t, v) {
-      ctx.fillStyle = crystalHue(t, v * 360);
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath();
-      ctx.moveTo(x, y - s * 0.8);
-      ctx.lineTo(x + s * 0.32, y);
-      ctx.lineTo(x, y + s * 0.4);
-      ctx.lineTo(x - s * 0.32, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    },
-    planet(ctx, x, y, s, t, v) {
-      ctx.fillStyle = v > 0.5 ? '#3a2a7a' : '#6a2a5a';
-      ctx.beginPath();
-      ctx.arc(x, y, s * 0.4, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 210, 120, 0.7)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(x, y, s * 0.75, s * 0.2, -0.4, 0, TAU);
-      ctx.stroke();
     },
     // ----- Sturmgipfel -----
     runePillar(ctx, x, y, s, t, v) {
@@ -433,7 +385,12 @@
 
     // Gemalten Boden, Rand und Deko-Bilder eines Themas einmal vorzeichnen (beim Weltwechsel, nie im Kampf); die zwei letzten bleiben
     _build(theme) {
-      for (const b of this._built) if (b.theme === theme) return b;
+      const hit = this._built.findIndex((b) => b.theme === theme);
+      if (hit >= 0) { // zuletzt benutztes Thema nach vorn, damit beim Hin- und Zurückwechseln nichts neu gemalt wird
+        const b = this._built[hit];
+        if (hit) { this._built.splice(hit, 1); this._built.unshift(b); }
+        return b;
+      }
       const b = { theme, paint: null, rim: null, deco: null };
       const g = theme.ground;
       if (g.paint) {
@@ -544,13 +501,11 @@
         return; // die Kante zeichnet der Rand selbst
       }
       ctx.lineWidth = 8;
-      const border = this.colors.border;
-      ctx.strokeStyle = border === 'rainbow' && G.itemVisuals ? G.itemVisuals.HUES[G.itemVisuals.hue(t, 0)] : border;
+      ctx.strokeStyle = this.colors.border;
       ctx.strokeRect(0, 0, this.width, this.height);
     }
   }
 
-  World.crystalHue = crystalHue; // für tests/worlds.test.html (nie Rot/Orange) und den Regenbogenkristall in worldLooks.js
   // Zeichnung einer Deko-Art in einem Thema: Bild-Vorlage { half, draw } bei decorations.look, sonst Funktion aus DECOR – für tests/worlds.test.html
   World.decorPainter = (theme, kind) => {
     const look = theme.decorations.look;

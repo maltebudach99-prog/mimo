@@ -1337,7 +1337,7 @@
       g.enemySystem.clear();
       g.towerEnd('giveUp');
       g.leaveTower();
-      assert(!GO.active && GO.count === 0 && g.world.width === 4096 && g.player.worldWidth === 4096 && g.camera.boundsMargin === 0, 'nicht zurückgesetzt');
+      assert(!GO.active && GO.count === 0 && g.world.width === 4096 && g.player.worldWidth === 4096 && g.camera.boundsMargin === ((g.worlds.current().theme.rim || {}).margin || 0), 'nicht zurückgesetzt'); // Welten mit gemaltem Rand (0.7 WO): Kamera bis rim.margin
       const q0 = GO.queries;
       tick(120);
       assert(GO.queries === q0, 'Abfragen nach der Rückkehr');

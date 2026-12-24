@@ -402,8 +402,9 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   (`enemySystem.dense`, einmal je Tick in `update`): ohne orangen Rand und Fortschrittsring, Füllung +0,06 – nötig für die 12-ms-Grenze
   (jeder Strich kostet beim Software-Rastern gleich viel; große Sprites und gebündelte Pfade waren langsamer). Kartenweite Muster
   (`worldHazards._patternPath` + `drawKit.warnFill`/`warnEdge`/`warnInner` auf beliebigen Pfaden), Sturmwand-Rand und
-  Stromwand-Vorwarnung (`warnRect`) nutzen seit 0.5 B Teil 2 dieselbe Warnform. Regenbogenkristall der MIMO-Welt: nur Farbtöne
-  50–320° (`World.crystalHue`, Test in `worlds.test`).
+  Stromwand-Vorwarnung (`warnRect`) nutzen seit 0.5 B Teil 2 dieselbe Warnform. Gemalte Welten (0.7 WO): Boden, Rand
+  und Deko-Bilder in `js/world/worldLooks.js` (Farben in `worlds.js`, beim Weltwechsel vorgezeichnet); MIMO-Farben nur 50–320°, Rot/Orange nie
+  (Test „MIMO-Dimension (0.7 WO2)“ in `worlds.test`, Vulkan: Rot/Orange ≤ 47 % im Test „Vulkan (0.7 WO1)“).
 - **Entfesselt:** Ring und Plaketten sind einmal gerenderte kleine Sprites (doppelte Auflösung, je Radius bzw. Symbol) – Striche je Bild
   kosteten bei 80 Entfesselten ≈ 5 ms.
 - **Regeln für die Helfer:** keine Allokation je Bild (Farben über den Cache, Verläufe/Ringe nur in Sprites), Zustand des Canvas

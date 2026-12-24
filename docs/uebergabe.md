@@ -1,4 +1,20 @@
-# Übergabe – Stand 24.12.2026 nachts (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; G2-Nachbesserung Windstreifen und WO1 Vulkan gebaut, WO2 MIMO-Dimension in Arbeit – danach anhalten, Nutzer gibt den Weltenstil frei; Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; G2-Nachbesserung Windstreifen, WO1 Vulkan und WO2 MIMO-Dimension gebaut – ANHALTEN: Nutzer gibt den Weltenstil frei, erst danach weitere Welten oder Bosse; Desktop live 0.6.1, Browser live 0.5.1)
+
+## 0.7 WO2 MIMO-Dimension – nur Optik (24.12.2026 nachts, patch/0.7, wartet mit WO1 auf Freigabe des Weltenstils)
+- `js/world/worldLooks.js`: `ground.voidTiles` (Voronoi-Platten #12102a ≈ 8 %, 8 % Glasplatten mit Nebel + 1-px-Sternen und Goldfassung 0,6, Goldfugen an 3 Punkten,
+  2 Runenkreise R 120–150 Alpha 0,4 ohne Vierstern, 9-fach gezeichnet = nahtlos), `rims.voidRim` (Goldlippe als Höhenkante, Seitenwand, All mit Nebel in 2 Oktaven,
+  Ströme Cyan/Magenta, Inseln mit Kristallen `VOID_HUES` ≤ 310°, Goldring unter den Kristallen, Trümmer, Portal je Ecke), `decor.void` (Stern-Einlage,
+  rainbowCrystal 190–245° matt, Planet). Gemeinsame Pixel-Helfer `paintStrip`/`paintCorner` (Vulkan bitgenau gleich, Prüfsumme). Daten in `worlds.js` (mimo).
+- `weather.js`: `cosmic` = Sternenstaub (1–1,5 px, Alpha 0,4, ≤ 6 px/s, eigene Farben), Regenbogen-Zweig + `p.hue` entfernt; MIMO 40 statt 65 Teilchen.
+  `world.js`: DECOR star/rainbowCrystal/planet, `crystalHue`, `'rainbow'`-Kante entfernt; `_build`-Cache „zuletzt benutzt“ (Treffer nach vorn).
+- art-director Entwurf: kein Muss; Sollte Sternenstaub, Glasplatten, Runenkreise, Ränder kräftiger umgesetzt; Spielbild: abnahmefähig, Sollte Mitte bläulicher +
+  Feldkristalle Cyan-Blau umgesetzt (Kann offen: Sternenstaub auf Niedrig 20). code-pruefer: kein Muss; Sollte (technik.md-Hinweis) umgesetzt.
+  Test worlds „MIMO-Dimension (0.7 WO2)“: Boden 5–9,5 %, Rot/Orange (0–40°) nie, außerhalb 50–320° höchstens 1 je 10 000 Randpixel (Kantenglättung Goldring über
+  Magenta-Strom). Leistung (`leistung-welt.ps1 -Welt mimo`, alt/neu im Wechsel): 95 % alt 1,4–1,8 / neu 1,5–1,8 ms.
+  Tests: worlds 43, polish 47, patchnotes 11, release 35, title 27, game 15, obstacles 50, tower 84 – grün. obstacles/tower erwarteten nach dem Turm
+  Kamera-Spielraum 0; das Hauptspiel der Testseiten steht in MIMO (jetzt mit Rand 176) → Erwartung = `rim.margin` der aktuellen Welt. Merduun-Auswurf
+  102 > 100 px einmal rot (Echtzeit-Wackler, mit gleichem Zufall 703740762 wiederholt grün).
+- Bilder `Ausgaben/0.7-welten/mimo/` (`mimo-teile.png`, `mimo-spielbild.png`, `alt-|neu-<…>.png`).
 
 ## 0.7 WO1 Vulkanische Hölle – nur Optik (24.12.2026 nachts, patch/0.7, wartet mit WO2 auf Freigabe des Weltenstils)
 - Neue Datei `js/world/worldLooks.js` (`G.worldLooks`: `ground.basalt`, `rims.lavaRim`, `decor.basalt`), Farben/Maße in `worlds.js` (volcano: `ground.paint 'basalt'`, `rim`,
