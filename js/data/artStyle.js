@@ -75,6 +75,12 @@
 
     // Markierung aller Verbündeten (11.2): gestrichelter Ring; fill = Anteil je Strich, turn = Drehung (rad/s)
     allyRing: { color: '#7ad7ff', edge: '#06121c', width: 2.4, fill: 0.6, turn: 0.5 },
+    // Eingefrorene Gegner (0.7 G2, Befund 0.5 Nr. 5.2): eckiger Eisblock mit Facetten über dem Gegner (drawKit.frozenShell, je Radius vorgezeichnet).
+    // Dunkle Unterkontur → auch auf Schnee und Eis lesbar; gefüllt und eckig = anders als der Eisring (verlangsamt, dünn mit Zacken)
+    // und der gestrichelte Verbündeten-Ring. pad/spike in px über dem Radius (unter small px Radius größer, sonst wirkt der Block rund),
+    // sides = Ecken (unter fewUpTo px Radius sidesSmall: kleine Blöcke sonst rund, große mit wenigen Ecken zu weit ausladend).
+    frozen: { shine: '#eef9ff', shineAlpha: 0.6, fill: '#9fd2f5', fillAlpha: 0.45, under: '#1e4678', underAlpha: 0.85, underWidth: 4, edge: '#eef9ff', edgeWidth: 1.7,
+      facet: '#ffffff', facetAlpha: 1, facetUnder: 0.4, pad: 2.5, spike: 2.5, small: 12, padSmall: 3.5, spikeSmall: 3.5, sides: 8, sidesSmall: 6, fewUpTo: 16 },
 
     // Geistfüchsin: Leuchten der MIMO-Teile (equipmentLook.mimoTint, Schlüssel = Klassen-ID); mimo = Kante der MIMO-Gegenstände (türkis-weiß)
     // colors: Titelfigur von vorn (js/entities/foxLook.js); Karmin nur am Kragen, Gewand weiß (11.3)

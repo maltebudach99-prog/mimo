@@ -2644,8 +2644,8 @@
     // 0.5 C Teil 4c: dünner und weißlicher (vorher Füllung 0.22, Rand 2 px), damit viele verlangsamte Gegner nicht überladen wirken.
     // Dunkle Unterkontur (lesbar auf Eis/Schnee) + heller Ring mit Eiszacken (unterscheidbar von „eingefroren“ und vom Verbündeten-Ring)
     if (e.slowTime > 0) drawSlowRing(ctx, x, y, r + 3);
-    // Eingefroren (Talente): Eisschicht über dem Gegner
-    if (e.frozenTime > 0 && e.stunTime > 0) circle(ctx, x, y, r + 1, 'rgba(190, 235, 255, 0.55)', '#e6f7ff', 2);
+    // Eingefroren (Talente): eckiger Eisblock über dem Gegner (0.7 G2, drawKit.frozenShell – dunkle Unterkontur, lesbar auch auf Eis)
+    if (e.frozenTime > 0 && e.stunTime > 0) kit.frozenShell(ctx, x, y, r);
     // Markierungen/Flüche: Raute in der Farbe der Markierung über dem Kopf
     if (e.markCount > 0 && e.marks) {
       let k = 0;

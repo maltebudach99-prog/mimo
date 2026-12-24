@@ -1,4 +1,15 @@
-# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8, G1, G2 Teil 1 Mini-Bosse und Teil 2 Entfesselte fertig (nicht weiterbauen); jetzt G2 Teil 3 eingefrorene Gegner; Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8, G1 und G2 komplett (Mini-Bosse, Entfesselte, eingefrorene Gegner) gebaut, warten auf Abnahme – nicht weiterbauen; nächste Etappe laut patch-0.7-plan.md erst nach Abnahme; Desktop live 0.6.1, Browser live 0.5.1)
+
+## 0.7 G2 Teil 3 Eingefrorene Gegner (24.12.2026 abends, patch/0.7, wartet auf Abnahme des Nutzers) – G2 damit komplett
+- Eisblock statt hellem Kreis (`js/entities/drawKit.js` `frozenSprite`/`frozenShell`, Farben `G.artStyle.frozen`, Aufruf `enemyVisuals.drawStatuses`, Bedingung unverändert
+  `frozenTime > 0 && stunTime > 0`). 6 Ecken unter r 16, sonst 8; Ecken so weit außen, dass auch die Kantenmitten bei r + pad liegen (pad/spike unter r 12 größer).
+  Verlauf hell oben links, dunkle Unterkontur `#1e4678` 85 % 4 px unter heller Kante, drei Facetten mit dunkler Gegenlinie, Glanzbogen. Sterne bleiben. Vorgewärmt für alle
+  Radien inkl. Teile von „teilt sich“ (deren Form backt enemyVisuals wie bisher erst beim ersten Auftreten – Idee, nicht umgesetzt).
+- art-director: Muss (kleine zu rund → 6 Ecken/größeres pad; Unterkontur 85 %) und Sollte (Facetten kräftiger mit Gegenlinie, Lichtseite 60 %, Glanz als Bogen) umgesetzt.
+  code-pruefer: kein Muss; Sollte (Teil-Radien vorwärmen, Test auch Bosse) umgesetzt. Test polish „Eingefroren 0.7 G2“ (Kante in allen 36 Richtungen auf Schnee/Eis/Schatten,
+  anders als verlangsamt, kein Block ohne Betäubung, vorgebacken). Leistung (`leistung-g2.ps1 -Welt ice -Eis 0.5`, V/N im Wechsel): 95 % vorher 1,4/1,4/1,5 ms, nachher 1,4/1,5/1,5 ms.
+- Bilder `Ausgaben/0.7-gegner-neu/eingefroren/` (`eingefroren-blatt.png`, `_lupe-oben-x2.png`, `_lupe-unten-1zu1.png`, `eis-<welt>.png`, `alt-eis-<welt>.png`); Vorher-Kopie
+  für Teil 3: Scratchpad `vorher-g2t3` (flüchtig). Achtung: PowerShell `Set-Content -Encoding UTF8` schreibt eine BOM – Spieldateien nur mit Edit/Node ändern.
 
 ## 0.7 G2 Teil 2 Entfesselte (24.12.2026 abends, patch/0.7, wartet auf Abnahme des Nutzers)
 - Je Eigenschaft ein vorgebackener Zusatz, auf allen Gegnern gleich (`js/entities/drawKit.js` Abschnitt „Zusätze der Entfesselten“: `markSprite`/`MARK_PAINT`,

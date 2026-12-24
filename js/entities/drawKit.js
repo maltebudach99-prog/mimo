@@ -483,13 +483,76 @@
     markAt(ctx, markSprite('split', r, 0), 0, 0);
   }
 
+  // ---------- Eingefrorene Gegner (0.7 G2, Befund 0.5 Nr. 5.2): eckiger Eisblock über dem Gegner ----------
+  // Je gerundetem Radius einmal vorgezeichnet (Farben artStyle.frozen), im Kampf nur drawImage in Weltkoordinaten (dreht nicht mit).
+  // Helle Kante zwischen dunkler Unterkontur → lesbar auf Schnee, Eis und dunklen Böden; drei helle Facetten + Glanz = „Eis“, nicht „Schild“.
+  const frozenSprites = [];
+  function frozenSprite(radius) {
+    const r = Math.round(radius);
+    let c = frozenSprites[r];
+    if (!c) {
+      const C = G.artStyle.frozen, small = r < C.small, pad = small ? C.padSmall : C.pad, spike = small ? C.spikeSmall : C.spike;
+      const n = r < C.fewUpTo ? C.sidesSmall : C.sides, out = 1 / Math.cos(Math.PI / n + 0.06); // Ecken so weit außen, dass auch die Kantenmitten bei r + pad liegen (inkl. Versatz)
+      const half = Math.ceil((r + pad + spike) * out + C.underWidth / 2 + 3);
+      c = makeSprite(half * 2, (g, m) => {
+        const R = r + pad, px = [], py = [];
+        for (let k = 0; k < n; k++) { // Ecken leicht unregelmäßig (±0,06 rad, nie nach innen), jede dritte als Kristallspitze
+          const a = -Math.PI / 2 + (k * TAU) / n + (k % 2 ? 0.06 : -0.06);
+          const rr = (R + (k % 3 === 0 ? spike : k % 2 ? 0.7 : 0)) * out;
+          px.push(m + Math.cos(a) * rr);
+          py.push(m + Math.sin(a) * rr);
+        }
+        g.beginPath();
+        for (let k = 0; k < n; k++) if (k) g.lineTo(px[k], py[k]); else g.moveTo(px[k], py[k]);
+        g.closePath();
+        g.lineJoin = 'round';
+        const lit = g.createLinearGradient(m - R, m - R, m + R, m + R); // oben links heller (Licht), unten rechts kälter
+        lit.addColorStop(0, rgba(C.shine, C.shineAlpha));
+        lit.addColorStop(1, rgba(C.fill, C.fillAlpha));
+        g.fillStyle = lit;
+        g.fill();
+        g.lineWidth = C.underWidth;
+        g.strokeStyle = rgba(C.under, C.underAlpha);
+        g.stroke();
+        g.lineWidth = C.edgeWidth;
+        g.strokeStyle = C.edge;
+        g.stroke();
+        const fx = m - r * 0.25, fy = m - r * 0.3; // Lichtpunkt oben links
+        g.lineCap = 'round';
+        for (const [o, col, al, w] of [[0.8, C.under, C.facetUnder, 1], [0, C.facet, C.facetAlpha, Math.max(1.3, r * 0.08)]]) { // dunkle Gegenlinie, dann hell
+          g.beginPath();
+          for (const k of [1, 3, 5]) { g.moveTo(fx + o, fy + o); g.lineTo(fx + o + (px[k] - fx) * 0.8, fy + o + (py[k] - fy) * 0.8); }
+          g.lineWidth = w;
+          g.strokeStyle = rgba(col, al);
+          g.stroke();
+        }
+        g.beginPath(); // Glanz: heller Bogen oben links am Rand
+        g.arc(m, m, R - 1.6, -2.75, -1.95);
+        g.lineWidth = 2;
+        g.strokeStyle = rgba(C.facet, 0.7);
+        g.stroke();
+      });
+      c.half = half;
+      frozenSprites[r] = c;
+    }
+    return c;
+  }
+  function frozenShell(ctx, x, y, r) {
+    const c = frozenSprite(r);
+    ctx.drawImage(c, x - c.half, y - c.half, c.half * 2, c.half * 2);
+  }
+
   // Alle Bilder vorab erzeugen (beim Start, nicht im ersten Kampfbild): Radien aller Gegner, die entfesselt
-  // werden können, und alle Symbole; seit 0.7 G2 auch die Zusätze je Eigenschaft
+  // werden können, und alle Symbole; seit 0.7 G2 auch die Zusätze je Eigenschaft und der Eisblock (eingefroren, alle Gegner)
   function prewarm(enemies) {
     for (const id in SYMBOLS) plaqueSprite(id);
     healPlus();
+    const parts = G.affixData && G.affixData.list.split ? G.affixData.list.split.parts : null; // Teile von „teilt sich“ haben eigene Radien
     for (const id in enemies) {
       const d = enemies[id];
+      if (!d.prop) frozenSprite(d.radius);
+      // Radius der Teile wie in AffixSystem.onDeath (js/systems/affixes.js): nur Gegner, die entfesselt werden können
+      if (parts && !d.prop && d.category !== 'boss' && d.category !== 'miniboss' && d.category !== 'elite') frozenSprite(Math.max(6, Math.round(d.radius * parts.radiusFrac)));
       if (d.category === 'boss' || d.category === 'miniboss' || d.prop) continue;
       ringSprite(d.radius);
       if (d.category === 'elite') continue; // Eliten werden nie entfesselt
@@ -963,7 +1026,7 @@
     fig, allyRing,
     wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook, impact,
     rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
-    variantRing, variantSymbols, variantHas, variantMarksUnder, variantMarksOver, variantMarksTop, variantSeam, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
+    variantRing, variantSymbols, variantHas, variantMarksUnder, variantMarksOver, variantMarksTop, variantSeam, frozenShell, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
     SPRITE_SCALE, // Auflösung aller vorgezeichneten Bilder (auch Gegnerformen, enemyVisuals)
   });
 })();

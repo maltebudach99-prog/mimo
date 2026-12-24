@@ -55,6 +55,7 @@
           'Schadenszahlen im Gedränge: Treffer auf denselben Gegner werden kurz zu einer Zahl zusammengefasst, und es werden nur begrenzt viele Zahlen gleichzeitig angezeigt. Nahe deiner Figur sind sie durchsichtiger, damit Warnungen sichtbar bleiben. Kritische Treffer bleiben eigene Zahlen mit Ausrufezeichen. Der Schaden selbst ändert sich nicht.',
           'Die Warnungen der Turm-Bosse liegen jetzt sichtbar über deinen Zaubern, Schadenszahlen und Partikeln.',
           'Im Ergebnisfenster des Turms steht nach einer Niederlage, welcher Angriff dich besiegt hat.',
+          'Eingefrorene Gegner stecken jetzt sichtbar in einem eckigen Eisblock mit dunklem Rand und hellen Kristallkanten – so erkennt man sie auch auf dem hellen Boden des Eisreichs sofort und nicht nur an den Sternen. Verlangsamte Gegner behalten ihren dünnen Eisring. Dauer und Wirkung des Einfrierens bleiben gleich.',
         ],
         Fehlerbehebungen: [
           'Updates wurden oft nicht gefunden: Die Desktop-Version 0.6 hat neue Versionen häufig übersehen, sowohl mit „Nur Hinweis“ als auch mit „Updates laden“. Das lässt sich nur mit einer neuen Programmdatei beheben: Wer noch 0.6 hat, lädt die neue Version einmal von der Download-Seite und entpackt sie wie gewohnt. Deine Spielstände bleiben erhalten. Klappt die Suche nach Updates nicht (z. B. ohne Internet), steht das jetzt in den Einstellungen unter „Updates“ mit dem Knopf „Erneut prüfen“, ohne Fenster und ohne Störung im Spiel.',

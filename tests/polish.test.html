@@ -762,6 +762,63 @@
       assert(JSON.stringify(G.affixData.list) === '{"fast":{"symbol":"fast","weight":1,"speedMult":1.35},"shield":{"symbol":"shield","weight":1,"shieldFrac":0.6},"frenzy":{"symbol":"frenzy","weight":1,"threshold":0.3,"speedMult":1.3,"damageMult":1.4},"explode":{"symbol":"explode","weight":1,"blast":{"radius":70,"delay":1,"damage":1},"skipAttack":["explode"]},"split":{"symbol":"split","weight":1,"parts":{"count":2,"hpFrac":0.35,"radiusFrac":0.7,"damageFrac":0.6},"skipOnDeath":true},"heal":{"symbol":"heal","weight":1,"heal":{"radius":150,"every":2.5,"frac":0.08,"maxTargets":6}}}', 'Werte der Entfesselten geändert');
     });
 
+    await test('Eingefroren 0.7 G2: Eisblock mit dunkler Unterkontur (auf Schnee lesbar) und heller Kante (auf dunklem Boden), anders als der Eisring, vorgebacken', () => {
+      const V = G.enemyVisuals, K = G.drawKit, S = 160;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = S;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const mk = (id, st) => Object.assign({ def: G.enemies[id], radius: G.enemies[id].radius, animTime: 0.4, facing: 0.3, flash: 0, invulnTime: 0, state: 'move', stateTime: 0, stateDuration: 1, cycleIdx: 0,
+        affixIds: [null, null], affixSymbols: [null, null], affixCount: 0, affixInnate: 0, shield: 0, shieldMax: 0, stunTime: 2 }, st);
+      const shot = (e, floor) => { c2.setTransform(1, 0, 0, 1, 0, 0); c2.fillStyle = floor; c2.fillRect(0, 0, S, S); V.draw(c2, e, S / 2, S / 2); return c2.getImageData(0, 0, S, S).data; };
+      const lum = (p, i) => 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
+      // Eisblock allein, 36 Strahlen von r+2,5 bis r+10 px: in jeder Richtung muss die Kante zu sehen sein –
+      // deutlich dunkler auf Schnee/Eis, deutlich heller auf dunklem Boden (Gegner, Schatten und Sterne liegen im Spiel teils darüber)
+      const rays = (a, b, r, floorLum, dark) => {
+        let free = 0, hit = 0;
+        for (let k = 0; k < 36; k++) {
+          const ca = Math.cos((k * Math.PI) / 18), sa = Math.sin((k * Math.PI) / 18);
+          let open = true, seen = false;
+          for (let d = r + 2.5; d <= r + 10; d += 0.5) {
+            const i = (Math.round(S / 2 + sa * d) * S + Math.round(S / 2 + ca * d)) * 4;
+            if (Math.abs(lum(b, i) - floorLum) > 6) { open = false; break; } // auch nicht unter den Sternen
+            if (dark ? lum(b, i) - lum(a, i) > 60 : lum(a, i) - lum(b, i) > 60) seen = true;
+          }
+          if (open) { free++; if (seen) hit++; }
+        }
+        return { free, hit };
+      };
+      const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; };
+      for (const id of ['skeletonWarrior', 'zombie', 'shadowWolf', 'harpy', 'frostWitch', 'iceGolem', 'minotaur']) {
+        const r = G.enemies[id].radius;
+        for (const [floor, fl, dark] of [['#dfeaf5', 232, true], ['#bcd2e8', 205, true], ['#1c1626', 25, false]]) {
+          const bare = (on) => { c2.setTransform(1, 0, 0, 1, 0, 0); c2.fillStyle = floor; c2.fillRect(0, 0, S, S); if (on) K.frozenShell(c2, S / 2, S / 2, r); return c2.getImageData(0, 0, S, S).data; };
+          const q = rays(bare(true), bare(false), r, fl, dark);
+          assert(q.free === 36 && q.hit === 36, `${id} (r ${r}) auf ${floor}: Eisblock hebt sich nicht in jeder Richtung ab (${q.hit} von 36)`);
+          assert(diff(shot(mk(id, { frozenTime: 2 }), floor), shot(mk(id, {}), floor)) > Math.PI * r * r * 0.6, id + ' auf ' + floor + ': Eisblock im Spiel kaum sichtbar');
+        }
+        const frozen = shot(mk(id, { frozenTime: 2 }), '#bcd2e8'), slow = shot(mk(id, { slowTime: 2 }), '#bcd2e8');
+        assert(diff(frozen, slow) > Math.PI * r * r * 0.5, id + ': eingefroren sieht aus wie verlangsamt');
+        assert(diff(shot(mk(id, { frozenTime: 2, stunTime: 0 }), '#bcd2e8'), shot(mk(id, { stunTime: 0 }), '#bcd2e8')) === 0, id + ': Eisblock ohne Betäubung');
+      }
+      // Vorgebacken: nach dem Start kein neues Bild, auch nicht für Bosse, Mini-Bosse, Eliten und die Teile von „teilt sich“
+      V.prewarm(G.enemies);
+      K.prewarm(G.enemies);
+      const make = document.createElement.bind(document);
+      let made = 0;
+      document.createElement = (tag) => { if (String(tag).toLowerCase() === 'canvas') made++; return make(tag); };
+      try {
+        for (const id in G.enemies) {
+          const d = G.enemies[id];
+          if (d.prop || d.visual.boss) continue; // eigene Turm-Bosse zeichnet bossVisuals (hier nicht geladen)
+          shot(mk(id, { frozenTime: 2 }), '#bcd2e8');
+          // Teile von „teilt sich“: nur der Eisblock (ihre Form backt enemyVisuals wie bisher beim ersten Auftreten)
+          if (d.category !== 'boss' && d.category !== 'miniboss' && d.category !== 'elite') K.frozenShell(c2, S / 2, S / 2, Math.max(6, Math.round(d.radius * G.affixData.list.split.parts.radiusFrac)));
+        }
+      } finally { delete document.createElement; }
+      assert(made === 0, 'Eisblock im Kampf neu gezeichnet: ' + made + ' Bilder');
+      assert(G.artStyle.frozen.sidesSmall >= 6 && G.artStyle.frozen.sides <= 8 && G.artStyle.frozen.underAlpha >= 0.5, 'Eisblock ohne Ecken oder dunkle Unterkontur');
+    });
+
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {
       G.equipmentLook.clearCache();
       const cv = document.createElement('canvas');
