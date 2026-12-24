@@ -19,6 +19,7 @@
   <script src="../js/data/lang/de.js"></script>
   <script src="../js/core/i18n.js"></script>
   <script src="../js/data/classes.js"></script>
+  <script src="../js/data/companions.js"></script>
   <script src="../js/data/enemies.js"></script>
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/items.js"></script>
@@ -53,6 +54,7 @@
   <script src="../js/entities/rangerLook.js"></script>
   <script src="../js/entities/necromancerLook.js"></script>
   <script src="../js/entities/beastmasterLook.js"></script>
+  <script src="../js/entities/companionLook.js"></script>
   <script src="../js/entities/foxLook.js"></script>
   <script src="../js/systems/settings.js"></script>
   <script src="../js/systems/audio.js"></script>
@@ -591,6 +593,36 @@
       assert(dashes === 0, 'Eisring noch gestrichelt');
     });
 
+    await test('Begleiter 0.7 F8: fünf klar verschiedene Umrisse, eine Zeichnung für Spiel und Menü, kein Rot/Orange', () => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 80;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const shapes = new Set();
+      for (const def of G.companionData.companions) {
+        assert(def.visual.look && G.companionLook.has(def.visual.look), def.id + ' ohne Zeichnung');
+        c2.setTransform(1, 0, 0, 1, 40, 40);
+        c2.clearRect(-40, -40, 80, 80);
+        c2.globalAlpha = 0.5;
+        G.companionLook.draw(c2, def.visual.look, G.companionData.radius, 0);
+        assert(c2.globalAlpha === 0.5, def.id + ': globalAlpha verändert');
+        c2.globalAlpha = 1;
+        c2.clearRect(-40, -40, 80, 80);
+        G.companionLook.draw(c2, def.visual.look, G.companionData.radius, 0);
+        const px = c2.getImageData(0, 0, 80, 80).data;
+        let sil = '', hot = 0, n = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          sil += px[i + 3] > 128 ? 1 : 0;
+          if (px[i + 3] < 200) continue;
+          n++;
+          const [r, g, b] = [px[i], px[i + 1], px[i + 2]], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx === r && mx - mn > 110 && mx > 150 && (60 * (g - b)) / (mx - mn) < 32) hot++;
+        }
+        shapes.add(sil);
+        assert(hot / n < 0.03, def.id + ': zu viel Rot/Orange (' + hot + ' von ' + n + ')');
+      }
+      assert(shapes.size === 5, 'Umrisse nicht verschieden');
+    });
+
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {
       G.equipmentLook.clearCache();
       const cv = document.createElement('canvas');
@@ -629,12 +661,14 @@
         if (px[k + 3] > 200 && (px[k] + px[k + 1] + px[k + 2]) / 3 > 190) bright++;
       }
       assert(bright >= 55, 'MIMO-Kugel nicht hell: ' + bright + ' helle Pixel');
-      // MIMO-Funken beim Magier: türkis und am Rand der Figur, andere Klassen unverändert
+      // MIMO-Funken beim Magier: türkis und am Rand der Figur
       const all = (s) => set('mimo', 'mimo')[s] || null;
       const fx = G.equipmentLook.build('mage', all, { bare: true }).fx.filter((f) => f.kind === 'rainbow');
       assert(fx.length > 0 && fx.every((f) => f.color === G.artStyle.mage.colors.glow && f.slot === 'aura'), 'MIMO-Funken des Magiers nicht türkis am Rand');
-      const wfx = G.equipmentLook.build('warrior', (s) => (s === 'weapon' ? null : all(s))).fx.filter((f) => f.kind === 'rainbow');
-      assert(wfx.length > 0 && wfx.every((f) => !f.color), 'Krieger-Funken verändert');
+      for (const id of ['warrior', 'ranger', 'necromancer', 'beastmaster', 'foxspirit']) { // seit F3–F7 alle Klassen: Klassenfarbe, am Rand
+        const wfx = G.equipmentLook.build(id, (s) => (s === 'weapon' ? null : all(s))).fx.filter((f) => f.kind === 'rainbow');
+        assert(wfx.length > 0 && wfx.every((f) => f.color === G.artStyle[id].glow && f.slot === 'aura'), id + ': MIMO-Funken nicht in Klassenfarbe');
+      }
       // Stab-Stoß beim Angriff: gerade nach vorn, Figur samt Stab bleibt ≤ 2,3 × Radius (+ Kontur)
       for (const prog of [0, 0.3, 0.7, 0.95]) {
         const p2 = draw({ weapon: item('staff', 'normal', 'none') }, false, prog);

@@ -5,6 +5,7 @@
 //   collector  Sammelt selbst Aufsammelbares ein: { types, radius, magnet }
 //   itemFind   { chance, rarity } – mehr und bessere Item-Drops
 //   passive    Dauerhafte Boni, solange der Begleiter aktiv ist
+//   visual     look = Zeichnung in js/entities/companionLook.js (0.7 F8, Farben G.artStyle.companions); glow = Lichthof und Menükarte
 //   unlock     { type: 'shop', price } | { type: 'boss', bossId } | { type: 'challenge', id } | { type: 'secret', id }
 (function () {
   'use strict';
@@ -19,7 +20,7 @@
       collector: { types: ['coin'], radius: 34, magnet: 170 },
       passive: { glueglueMult: 0.15, moveSpeedMult: 0.05 },
       unlock: { type: 'shop', price: 1500 },
-      visual: { shape: 'quadruped', body: '#ff8a3a', accent: '#fff3e0', eyes: '#2a1a00', tail: true, ears: true, glow: '#ffb36b' },
+      visual: { look: 'fox', shape: 'quadruped', body: '#e9b93f', accent: '#fff6df', eyes: '#1c120b', tail: true, ears: true, glow: '#ffe08a' },
     },
     {
       id: 'dragon', name: 'Kleiner Drache', icon: '🐉', role: 'Angreifer',
@@ -28,7 +29,7 @@
       attack: { kind: 'projectile', damage: 22, cooldown: 1.2, range: 380, projectile: { kind: 'fireball', speed: 420, radius: 8, range: 420, splashRadius: 45 }, effects: { burn: { dps: 5, duration: 2 } } },
       passive: { damageMult: 0.08 },
       unlock: { type: 'boss', bossId: 'demonDragon' },
-      visual: { shape: 'dragon', body: '#c0392b', accent: '#ffb020', eyes: '#fff3a0', glow: '#ff7a1a' },
+      visual: { look: 'dragon', shape: 'dragon', body: '#3f8a45', accent: '#d9c27a', eyes: '#fff6c8', glow: '#9fd67a' },
     },
     {
       id: 'wolf', name: 'Geisterwolf', icon: '🐺', role: 'Jäger',
@@ -37,7 +38,7 @@
       attack: { kind: 'melee', damage: 16, cooldown: 0.8, range: 55, arc: 120, effects: { slow: { factor: 0.6, duration: 1.2 } } },
       passive: { critChanceAdd: 0.05, moveSpeedMult: 0.05 },
       unlock: { type: 'challenge', id: 'c_kill1000' },
-      visual: { shape: 'quadruped', body: '#8fd3ff', accent: '#e8f8ff', eyes: '#ffffff', tail: true, ears: true, ghost: true, glow: '#8fd3ff' },
+      visual: { look: 'wolf', shape: 'quadruped', body: '#8fd3ff', accent: '#e8f8ff', eyes: '#ffffff', tail: true, ears: true, ghost: true, glow: '#8fd3ff' },
     },
     {
       id: 'crystal', name: 'Kristallwesen', icon: '💎', role: 'Schatzfinder',
@@ -47,7 +48,7 @@
       itemFind: { chance: 0.25, rarity: 0.2 },
       passive: { armorAdd: 6 },
       unlock: { type: 'boss', bossId: 'crystalWarden' },
-      visual: { shape: 'crystal', body: '#5ec8ff', accent: '#d8f6ff', eyes: '#ffffff', glow: '#7fe3ff' },
+      visual: { look: 'crystal', shape: 'crystal', body: '#5ec8ff', accent: '#d8f6ff', eyes: '#ffffff', glow: '#7fe3ff' },
     },
     {
       id: 'cat', name: 'Schattenkatze', icon: '🐈‍⬛', role: 'Glücksbringer',
@@ -57,7 +58,7 @@
       collector: { types: ['item', 'heal', 'mana'], radius: 34, magnet: 150 },
       passive: { critChanceAdd: 0.06, hpRegen: 0.004 },
       unlock: { type: 'shop', price: 6000 },
-      visual: { shape: 'quadruped', body: '#1a1424', accent: '#3a2a50', eyes: '#c58bff', tail: true, ears: true, glow: '#9b59ff' },
+      visual: { look: 'cat', shape: 'quadruped', body: '#1a1424', accent: '#3a2a50', eyes: '#c58bff', tail: true, ears: true, glow: '#9b59ff' },
     },
   ];
 

@@ -97,8 +97,9 @@
       const x = this.prevX + (this.x - this.prevX) * alpha;
       const y = this.prevY + (this.y - this.prevY) * alpha;
       let orb = ORB_KINDS[this.kind];
-      // Magier (0.7 F2): Feuerball gold-weiß mit dunklem Rand und Türkis-Funken; Verbündete (Drache) bleiben orange
+      // Magier (0.7 F2): Feuerball gold-weiß mit dunklem Rand und Türkis-Funken
       const mageLook = !this.allyKind && G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire';
+      if (this.allyKind && this.kind === 'fireball') orb = ORB_KINDS.allyFireball; // Fuchs, Drache (0.7 F8)
       if (mageLook && this.kind === 'fireball' && G.effectData.mageFx) orb = G.effectData.mageFx.fireball;
       if (this.style && !orb && this.kind !== 'magicBolt') return renderArrow(ctx, this, x, y, ARROW_KINDS[this.style]);
       const tint = this.element && this.element !== 'physical' && (this.kind === 'magicBolt' || this.kind === 'arrow') ? elementStyle(this.allyKind || !G.drawKit ? this.element : G.drawKit.elementLookId(this.element)) : null;
@@ -145,6 +146,7 @@
   // Farben der Fähigkeits-Geschosse
   const ORB_KINDS = {
     fireball: { glow: 'rgba(255, 120, 30, 0.35)', core: '#ff7a1a', center: '#fff3a0', trail: 'rgba(255, 90, 20, 0.4)' },
+    allyFireball: { glow: 'rgba(255, 229, 138, 0.32)', core: '#ffe58a', center: '#fffbe8', trail: 'rgba(242, 193, 78, 0.38)', edge: 'rgba(58, 38, 6, 0.75)' },
     // ground: liegt unter Gegnern und Vorwarnungen, fast durchsichtig mit klarem Rand (rim) und Ring
     shadowOrb: { ground: true, glow: 'rgba(42, 157, 154, 0.14)', core: 'rgba(5, 58, 64, 0.28)', center: 'rgba(255, 207, 106, 0.3)', trail: 'rgba(18, 116, 119, 0.16)', rim: '#4fd6cf', ring: '#ffcf6a' },
     shadowBolt: { glow: 'rgba(143, 107, 255, 0.3)', core: '#2a1450', center: '#6fd3ff', trail: 'rgba(91, 42, 158, 0.4)' },

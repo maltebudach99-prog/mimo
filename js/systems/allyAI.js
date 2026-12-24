@@ -146,10 +146,11 @@
     if (opts && opts.rim && !hurt) strokeRim(ctx, e, v, x, y, r, opts.rim, 2.5);
     ctx.save();
     ctx.translate(x, y);
-    if (v.ghost) ctx.globalAlpha *= 0.65;
+    if (v.ghost) ctx.globalAlpha *= v.look ? 0.82 : 0.65; // gezeichnete Begleiter: Teile überlappen sich, sonst Flecken
     if (e.lunge > 0) ctx.scale(1.12, 1.12);
     ctx.rotate(e.facing);
     if (opts && opts.detail) G.enemyVisuals.drawDetail(ctx, v.shape, r, e.anim, v); // große Ansicht (Titelbildschirm)
+    else if (v.look && G.companionLook) G.companionLook.draw(ctx, v.look, r, e.anim); // Begleiter (0.7 F8)
     else G.enemyVisuals.SHAPES[v.shape](ctx, r, e.anim, v);
     // Rüstungsteile (Talent „Kriegsbestie“): Stahlplatte auf dem Rücken mit Nieten
     if (opts && opts.armor) {

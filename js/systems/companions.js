@@ -169,7 +169,9 @@
     render(ctx, alpha) {
       const def = this.active();
       if (!def || !this.player.classDef) return;
-      G.allyAI.render(ctx, this.entity, def.visual, alpha);
+      const e = this.entity; // Markierung wie alle Verbündeten (0.7 F8)
+      G.drawKit.allyRing(ctx, e.prevX + (e.x - e.prevX) * alpha, e.prevY + (e.y - e.prevY) * alpha, e.radius * 1.9, e.anim, 1);
+      G.allyAI.render(ctx, e, def.visual, alpha);
     }
 
     // ---------- Speichern ----------

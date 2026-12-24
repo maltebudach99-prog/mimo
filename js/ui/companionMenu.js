@@ -156,10 +156,10 @@
         ctx.arc(50, 36, 30, 0, Math.PI * 2);
         ctx.fill();
         ctx.save();
-        ctx.translate(50, 36);
-        if (def.visual.ghost) ctx.globalAlpha = 0.7;
+        ctx.translate(54, 36);
+        if (def.visual.ghost) ctx.globalAlpha = 0.82;
         ctx.rotate(-0.3);
-        G.enemyVisuals.SHAPES[def.visual.shape](ctx, 18, 0.8, def.visual);
+        G.companionLook.draw(ctx, def.visual.look, 17, 0.8); // dieselbe Zeichnung wie im Spiel (0.7 F8)
         ctx.restore();
       }
     }

@@ -33,9 +33,14 @@
     if (p.allyKind || !G.drawKit || !G.effectData || !G.effectData.mageFx || G.drawKit.elementLookId('fire') !== 'mageFire') return '';
     return p.kind === 'fireball' ? 'flame' : p.kind === 'magicBolt' ? 'spark' : '';
   }
+  // Feuer der Verbündeten: gold-weiß statt orange (0.7 F8), übrige Elemente unverändert
+  function allyElement(id) {
+    return G.effectData.elements[id === 'fire' ? 'goldFire' : id];
+  }
   // Explosionsfarbe eines Geschosses; Magier-Feuerball (0.7 F2) gold statt orange, Verbündete unverändert
   function explosionColor(p) {
     if (p.kind === 'fireball' && !p.allyKind && G.drawKit && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId(p.element || 'fire') === 'mageFire') return G.effectData.mageFx.explosion;
+    if (p.kind === 'fireball' && p.allyKind) return '#ffd968'; // Begleiter (0.7 F8): gold-weiß
     return EXPLOSION_COLORS[p.kind] || '#fff3c4';
   }
 
@@ -527,7 +532,7 @@
           p.trailTimer -= dt;
           if (p.trailTimer <= 0) {
             p.trailTimer = 0.035;
-            const el = p.allyKind ? G.effectData.elements[p.element] : G.drawKit.elementLook(p.element);
+            const el = p.allyKind ? allyElement(p.element) : G.drawKit.elementLook(p.element);
             if (el && el.trail) P.emit(el.trail, p.x - p.dirX * 6, p.y - p.dirY * 6, null, Math.atan2(-p.dirY, -p.dirX), 1.4);
           }
         }
@@ -548,7 +553,7 @@
             if (this.groundMarks && !p.allyKind) this.groundMarks.addElement(p.element, p.x, p.y, p.splashRadius);
           } else {
             this.dealDamage(target, p.damage, p);
-            const sparkEl = p.element && p.element !== 'rainbow' && G.effectData ? (p.allyKind ? G.effectData.elements[p.element] : G.drawKit.elementLook(p.element)) : null;
+            const sparkEl = p.element && p.element !== 'rainbow' && G.effectData ? (p.allyKind ? allyElement(p.element) : G.drawKit.elementLook(p.element)) : null;
             this.spawnEffect('spark', p.x, p.y, 10, 0.15, sparkEl ? sparkEl.color : undefined);
           }
           p.hitList.push(target);

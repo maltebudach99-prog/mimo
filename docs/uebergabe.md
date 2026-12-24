@@ -1,4 +1,9 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F7 (Krieger, Waldläufer, Nekromant, Bestienzähmer, Geistfüchsin) im Spiel, warten auf Abnahme, als Nächstes F8 Begleiter; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F8 (alle Klassen und die Begleiter) im Spiel, warten auf Abnahme, als Nächstes G1 normale Gegner; Desktop live 0.6, Browser live 0.5.1)
+
+## 0.7 F8 Begleiter – neu gezeichnet (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
+- `js/entities/companionLook.js` (neu, `G.companionLook.draw(ctx, id, r, t)`), Farben `G.artStyle.companions`; `visual.look` in `js/data/companions.js`. Eine Zeichnung für Spiel
+  (`allyAI.render`) und Begleiter-Menü. Fuchs goldgelb, Drache grün, Katze mit violetter Kontur. Werte, IDs, Trefferfläche (Radius 11) unverändert.
+- Begleiter stehen auf `drawKit.allyRing`; ihre Feuerbälle sind gold-weiß (`allyFireball`, `combat.allyElement`). Bilder `Ausgaben/0.7-figuren/begleiter/`. Test `polish` „Begleiter 0.7 F8“.
 
 ## 0.7 F7 Geistfüchsin – angeglichen (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - Draufsicht weiter in `classVisuals.js` (Schweife unverändert): spitzer Karminkragen, runder Haarkopf mit langem Haar. MIMO türkis-weiß statt Rosa/Regenbogen

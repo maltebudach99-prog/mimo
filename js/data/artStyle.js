@@ -144,6 +144,8 @@
         blade: '#dfe6ee', bladeEpic: '#c2b4e8', bladeLo: '#9aa6b4', trail: '#d6e6ff', trailCore: '#ffffff', trailEdge: '#1d2c52',
         epic: '#9b6bff', gold: '#e7b43a', mimo: '#5ff2e0', mimoHi: '#e8fffb',
       },
+      glow: '#d6e4f5',            // MIMO-Leuchten der Figur in Klassenfarbe (Stahl/Weiß) statt Regenbogen (Nachtrag 0.7 F3)
+      hands: [0.85, 0.4, 0.5, 0.45], // beide Hände am Griff (× Radius): dort leuchten die Ringe
       hand: [0.62, 0.42],         // Griff (× Radius, vorn rechts)
       bladeMax: 2.2,              // Spitze 2,2 × Radius (Grenze 2,3 inkl. Linienbreite/Knauf)
       sword: 0.86,                // einhändiges Schwert: Anteil der Zweihänder-Länge
@@ -202,6 +204,15 @@
       hands: [1.0, 0.98, 1.08, -0.98], // Peitschenhand, Klauenhand (× Radius)
       beastForm: 'wildBeast',       // buffs.transformForm der Bestienform: eigene Gestalt statt vergrößerter Figur
       beastClaws: 3,                // Krallenspuren je Hieb
+    },
+    // Begleiter in der Draufsicht (0.7 F8), Zeichnung js/entities/companionLook.js. Rot und Orange gehören den Gegnern:
+    // Fuchs goldgelb, Drache grün. Schattenkatze: Kontur violett, damit sie auf dunklem Boden sichtbar bleibt.
+    companions: {
+      fox: { outline: '#2a1a0a', body: '#e9b93f', bodyHi: '#f8dc86', head: '#f0c552', cheek: '#fff6df', earCol: '#8a5f22', tailCol: '#f4d06a', tailHi: '#fff6df', eye: '#1c120b', nose: '#1c120b', ear: 1, snout: 0.3, tail: 1.85, tailW: 0.78, tailStyle: 'flame', paw: '#8a5f22' },
+      wolf: { outline: '#10284a', body: '#5a92dc', bodyHi: '#cfe8ff', head: '#7ab4f2', cheek: '#e8f6ff', earCol: '#4f7fd0', tailCol: '#8fd3ff', tailHi: '#e8f8ff', eye: '#ffffff', nose: '#17335c', ear: 0.8, snout: 0.36, tail: 1.6, tailW: 0.5, tailStyle: 'shaggy', ruff: true, paw: '#cfe8ff' },
+      cat: { outline: '#a56bff', body: '#1d1430', bodyHi: '#4a3378', head: '#241a3a', cheek: null, earCol: '#4a3378', tailCol: '#7d46d6', tailHi: '#c79bff', eye: '#f3e6ff', nose: null, ear: 0.75, snout: 0, round: true, tail: 2.0, tailW: 0.26, tailStyle: 'thin', paw: '#4a3378', rim: '#9b59ff' },
+      dragon: { outline: '#122414', body: '#3f8a45', head: '#5dab52', plate: '#f0dc9a', wing: '#d9c27a', eye: '#fff6c8' },
+      crystal: { outline: '#0f3350', body: '#7cd6ff', bodyLo: '#3f9fd8', bodyHi: '#bfeaff', eye: '#f2fcff' },
     },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
