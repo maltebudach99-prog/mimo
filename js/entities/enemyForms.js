@@ -1,0 +1,490 @@
+// Normale Gegner im neuen Look (seit 0.7 G1), strenge Draufsicht nach den Vorlagen Ausgaben/0.7-gegner/ (docs/figuren-optik-0.7.md).
+// Je Gegner Ebenen wie in js/entities/enemyVisuals.js: body = fester Teil (wird dort je Radius einmal vorgebacken, darf aufwendig
+// sein), under/over = bewegte Teile (live, wenige Pfade, KEINE Allokationen), motion = Bewegung der ganzen Form. Beine, Flügel und
+// Schwänze werden über moving() in PHASES Bewegungsstufen mit vorgebacken (Messung 24.12.2026: live 95 % 1,4 → 1,7 ms bei 80 Gegnern).
+// visual.form (js/data/enemies.js) wählt die Form; visual.shape bleibt für Diener, Bosse und die Detailstufe. +x = Blickrichtung.
+// Nur Aussehen: Radius (Trefferfläche), Werte und Vorwarnungen unverändert. Farben in G.artStyle.enemyForms.
+(function () {
+  'use strict';
+  const G = (window.G = window.G || {});
+  const TAU = Math.PI * 2;
+  const A = () => G.artStyle.enemyForms;
+
+  // ---------- Helfer für den festen Teil (nur beim Backen) ----------
+  function shape(ctx, r, pts, fill, w) { // geschlossener Zug: [x, y] = Ecke, [cx, cy, x, y] = Kurve (Anteile von r)
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0] * r, pts[0][1] * r);
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i];
+      if (p.length === 4) ctx.quadraticCurveTo(p[0] * r, p[1] * r, p[2] * r, p[3] * r);
+      else ctx.lineTo(p[0] * r, p[1] * r);
+    }
+    ctx.closePath();
+    paint(ctx, fill, w);
+  }
+  function mirror(ctx, r, pts, fill, w) { // dieselbe Form links und rechts
+    for (const s of [-1, 1]) shape(ctx, r, pts.map((p) => (p.length === 4 ? [p[0], p[1] * s, p[2], p[3] * s] : [p[0], p[1] * s])), fill, w);
+  }
+  function paint(ctx, fill, w) {
+    const lw = w === undefined ? A().line : w;
+    ctx.lineJoin = 'round';
+    if (lw > 0) {
+      ctx.lineWidth = lw * 2;
+      ctx.strokeStyle = A().outline;
+      ctx.stroke();
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  function disc(ctx, x, y, rx, ry, fill, w, rot) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot || 0, 0, TAU);
+    paint(ctx, fill, w);
+  }
+  function stroke(ctx, r, pts, color, w) { // offener Zug mit runden Enden
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0] * r, pts[0][1] * r);
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i];
+      if (p.length === 4) ctx.quadraticCurveTo(p[0] * r, p[1] * r, p[2] * r, p[3] * r);
+      else ctx.lineTo(p[0] * r, p[1] * r);
+    }
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.lineWidth = w;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  function limb(ctx, r, pts, color, w) { // Glied mit Kontur
+    stroke(ctx, r, pts, A().outline, w + A().line * 2);
+    stroke(ctx, r, pts, color, w);
+  }
+  function eyes(ctx, r, x, y, len, color) { // schräge Schlitzaugen, vorn am Kopf
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo((x - len * 0.4) * r, s * y * 0.45 * r); // innen hinten, außen vorn = böser Blick
+      ctx.lineTo((x + len * 0.55) * r, s * (y + len * 0.6) * r);
+      ctx.lineTo((x - len * 0.35) * r, s * (y + len * 0.45) * r);
+      ctx.closePath();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = A().outline;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  }
+  function furRing(ctx, r, cx, rx, ry, n, tip, fill, a0, a1) { // zackiger Fellrand
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + ((a1 - a0) * i) / n;
+      if (!i) ctx.moveTo((cx + Math.cos(a) * rx) * r, Math.sin(a) * ry * r);
+      else {
+        const m = a - ((a1 - a0) / n) * 0.35;
+        ctx.lineTo((cx + Math.cos(m) * rx * tip) * r, Math.sin(m) * ry * tip * r);
+        ctx.lineTo((cx + Math.cos(a) * rx) * r, Math.sin(a) * ry * r);
+      }
+    }
+    ctx.closePath();
+    paint(ctx, fill);
+  }
+
+  // ---------- Helfer für bewegte Teile (live, ohne Allokation) ----------
+  function liveStroke(ctx, color, w) { // aktueller Pfad: Kontur + Farbe
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = w + 3.2;
+    ctx.strokeStyle = A().outline;
+    ctx.stroke();
+    ctx.lineWidth = w;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  function paws(ctx, r, t, x1, x2, y, len, wd, color) { // vier Pfoten in einem Pfad, laufen über Kreuz
+    const step = Math.sin(t * 14) * r * 0.2;
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const s = k % 2 ? 1 : -1, x = (k < 2 ? x1 : x2) * r + (k === 0 || k === 3 ? step : -step);
+      ctx.moveTo(x - len * r, s * y * r);
+      ctx.lineTo(x + len * r, s * y * r);
+    }
+    liveStroke(ctx, color, wd * r);
+  }
+
+  function legs(ctx, r, t, x1, x2, color) { // vier angewinkelte Läufe in einem Pfad, laufen über Kreuz
+    const step = Math.sin(t * 14) * r * 0.18;
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const s = k % 2 ? 1 : -1, x = (k < 2 ? x1 : x2) * r, d = k === 0 || k === 3 ? step : -step;
+      ctx.moveTo(x, s * r * 0.4);
+      ctx.lineTo(x + r * 0.06 + d * 0.5, s * r * 0.86);
+      ctx.lineTo(x + r * 0.4 + d, s * r * 0.92);
+    }
+    liveStroke(ctx, color, r * 0.2);
+    ctx.beginPath(); // Krallen
+    for (let k = 0; k < 4; k++) {
+      const s = k % 2 ? 1 : -1, x = (k < 2 ? x1 : x2) * r + r * 0.46 + (k === 0 || k === 3 ? step : -step);
+      ctx.moveTo(x, s * r * 0.82);
+      ctx.lineTo(x + r * 0.2, s * r * 0.8);
+      ctx.moveTo(x, s * r * 0.98);
+      ctx.lineTo(x + r * 0.2, s * r * 1.02);
+    }
+    ctx.lineWidth = Math.max(1.4, r * 0.09);
+    ctx.strokeStyle = A().claw;
+    ctx.stroke();
+  }
+  function brush(ctx, r, t, color) { // buschige Rute mit spitzem Ende
+    const w = Math.sin(t * 7) * r * 0.32;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.7, -r * 0.14);
+    ctx.quadraticCurveTo(-r * 1.3, -r * 0.5 + w * 0.6, -r * 2.15, w);
+    ctx.quadraticCurveTo(-r * 1.4, r * 0.42 + w * 0.6, -r * 0.7, r * 0.14);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4.4;
+    ctx.strokeStyle = A().outline;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function wobble(ctx, r, t) {
+    const s = Math.sin(t * 6) * 0.08;
+    ctx.scale(1 + s, 1 - s);
+  }
+  function sway(ctx, r, t) {
+    ctx.rotate(Math.sin(t * 8) * 0.06);
+  }
+
+  // Bewegte Teile mitbacken: hz = Kreisfrequenz (rad/s) der Bewegung, alle Schwingungen in under müssen Vielfache davon sein
+  const PHASES = 8;
+  function moving(hz, form) {
+    const under = form.under, body = form.body;
+    return { motion: form.motion, over: form.over, phases: { period: TAU / hz, count: PHASES }, body(ctx, r, v, t) { under(ctx, r, t); body(ctx, r, v); } };
+  }
+
+  // ---------- Schleime ----------
+  function slimeBody(ctx, r, C) {
+    // Tropfen: vorn rund, hinten ausgezogen, zähe Nasen am Rand
+    shape(ctx, r, [[0.95, 0], [1.05, 0.5, 0.62, 0.78], [0.5, 1.02, 0.18, 0.96], [-0.1, 0.84, -0.42, 0.98], [-0.74, 0.96, -0.8, 0.6], [-0.95, 0.34, -1.3, 0.2],
+      [-1.38, 0.0, -1.16, -0.1], [-0.92, -0.3, -0.86, -0.62], [-0.66, -0.98, -0.28, -0.88], [0.02, -0.84, 0.3, -0.98], [0.62, -0.94, 0.72, -0.66], [1.05, -0.4, 0.95, 0]], C.rim);
+    shape(ctx, r, [[0.76, 0], [0.82, 0.42, 0.46, 0.62], [0, 0.86, -0.46, 0.7], [-0.76, 0.4, -1.0, 0.08], [-0.76, -0.4, -0.46, -0.66], [0, -0.8, 0.46, -0.66], [0.82, -0.42, 0.76, 0]], C.body, 0);
+    ctx.globalAlpha = 0.6;
+    disc(ctx, -r * 0.2, r * 0.25, r * 0.44, r * 0.3, C.inner, 0, 0.4);
+    ctx.globalAlpha = 1;
+  }
+  const slime = {
+    motion: wobble,
+    body(ctx, r) {
+      const C = A().slime;
+      slimeBody(ctx, r, C);
+      ctx.globalAlpha = 0.75; // verschluckter Schädel, blass
+      disc(ctx, -r * 0.34, -r * 0.2, r * 0.24, r * 0.21, C.bone, 0);
+      disc(ctx, -r * 0.14, -r * 0.2, r * 0.12, r * 0.12, C.bone, 0);
+      disc(ctx, -r * 0.27, -r * 0.29, r * 0.06, r * 0.06, C.body, 0);
+      disc(ctx, -r * 0.27, -r * 0.11, r * 0.06, r * 0.06, C.body, 0);
+      ctx.globalAlpha = 1;
+      disc(ctx, r * 0.25, -r * 0.62, r * 0.17, r * 0.08, C.hi, 0, -0.35);
+      disc(ctx, -r * 0.62, r * 0.42, r * 0.09, r * 0.09, C.rim, 0);
+      disc(ctx, r * 0.05, r * 0.58, r * 0.07, r * 0.07, C.rim, 0);
+      eyes(ctx, r, 0.52, 0.3, 0.3, C.eye);
+    },
+  };
+  const smallSlime = {
+    motion: wobble,
+    body(ctx, r) {
+      const C = A().smallSlime;
+      shape(ctx, r, [[1.0, 0], [1.04, 0.62, 0.44, 0.88], [0.1, 1.08, -0.3, 0.84], [-0.82, 0.86, -0.84, 0.36], [-0.98, 0.12, -1.42, 0.06], [-1.0, -0.16, -0.86, -0.4], [-0.8, -0.92, -0.24, -0.82], [0.2, -1.06, 0.5, -0.84], [1.04, -0.6, 1.0, 0]], C.rim);
+      disc(ctx, r * 0.02, 0, r * 0.74, r * 0.64, C.body, 0);
+      disc(ctx, r * 0.1, -r * 0.48, r * 0.24, r * 0.13, C.hi, 0, -0.35);
+      eyes(ctx, r, 0.46, 0.32, 0.34, C.eye);
+    },
+  };
+
+  // ---------- Goblins ----------
+  function goblinBase(ctx, r, C) {
+    disc(ctx, -r * 0.18, 0, r * 0.62, r * 0.84, C.cloth); // Rumpf
+    if (C.pad) for (const s of [-1, 1]) { disc(ctx, r * 0.02, s * r * 0.92, r * 0.36, r * 0.32, C.pad); stroke(ctx, r, [[-0.18, s * 0.92], [0.02, s * 1.12, 0.22, s * 0.96]], A().outline, 1.2); }
+  }
+  function goblinHead(ctx, r, C) {
+    mirror(ctx, r, [[0.5, 0.34], [0.36, 0.98, -0.42, 1.62], [-0.2, 0.8, 0.0, 0.3]], C.ear); // große Ohren schräg nach hinten
+    mirror(ctx, r, [[0.38, 0.44], [0.2, 0.88, -0.2, 1.28], [-0.04, 0.72, 0.1, 0.42]], C.skin, 0);
+    shape(ctx, r, [[1.06, 0], [0.8, 0.14, 0.72, 0.36], [0.5, 0.56, 0.2, 0.5], [0.2, -0.5], [0.5, -0.56, 0.72, -0.36], [0.8, -0.14, 1.06, 0]], C.skin); // Gesicht mit spitzer Nase
+    shape(ctx, r, [[0.38, 0], [0.4, 0.54, -0.06, 0.54], [-0.5, 0.5, -0.8, 0.14], [-1.1, 0.12, -1.42, 0.42], [-1.36, -0.06, -0.84, -0.22], [-0.5, -0.54, -0.06, -0.54], [0.4, -0.54, 0.38, 0]], C.hood); // Kapuze mit geknicktem Zipfel
+    shape(ctx, r, [[0.24, 0.1], [0.2, 0.44, -0.08, 0.44], [-0.5, 0.4, -0.86, 0.1], [-0.4, 0.2, 0.24, 0.1]], C.hoodLo, 0); // Schattenseite
+    eyes(ctx, r, 0.62, 0.25, 0.26, C.eye);
+  }
+  const goblin = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().goblin;
+      goblinBase(ctx, r, C);
+      limb(ctx, r, [[0, 0.8], [0.62, 0.78]], C.skin, r * 0.24);
+      limb(ctx, r, [[0, -0.8], [0.55, -0.78]], C.skin, r * 0.24);
+      shape(ctx, r, [[0.72, 0.66], [1.2, 0.56, 1.72, 0.84], [1.24, 0.98, 0.72, 0.92]], C.blade, 2); // krummer Dolch
+      limb(ctx, r, [[0.66, 0.64], [0.66, 0.96]], C.wood, 2.4);
+      disc(ctx, r * 0.58, r * 0.79, r * 0.17, r * 0.17, C.skin, 1.6);
+      disc(ctx, r * 0.6, -r * 0.78, r * 0.17, r * 0.17, C.skin, 1.6);
+      goblinHead(ctx, r, C);
+    },
+  };
+  const goblinArcher = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().goblinArcher;
+      shape(ctx, r, [[-0.3, -0.34], [-0.96, -0.86], [-1.12, -0.62], [-0.5, -0.1]], C.wood); // Köcher
+      for (const k of [0, 1, 2]) stroke(ctx, r, [[-0.92 - k * 0.05, -0.84 + k * 0.1], [-1.22 - k * 0.04, -1.04 + k * 0.12]], C.fletch, 2);
+      goblinBase(ctx, r, C);
+      stroke(ctx, r, [[0.8, -0.98], [0.72, 0], [0.8, 0.98]], C.string, 1.2); // Sehne
+      stroke(ctx, r, [[0.8, -1.0], [1.5, -0.55, 1.36, 0], [1.5, 0.55, 0.8, 1.0]], A().outline, 7);
+      stroke(ctx, r, [[0.8, -1.0], [1.5, -0.55, 1.36, 0], [1.5, 0.55, 0.8, 1.0]], C.wood, 3.2);
+      stroke(ctx, r, [[0.72, 0], [1.66, 0]], C.blade, 1.8);
+      shape(ctx, r, [[1.9, 0], [1.6, 0.13], [1.6, -0.13]], C.blade, 1.4);
+      limb(ctx, r, [[0, -0.7], [0.75, -0.6], [1.3, -0.1]], C.skin, r * 0.2);
+      limb(ctx, r, [[0, 0.7], [0.5, 0.62], [0.78, 0.1]], C.skin, r * 0.2);
+      goblinHead(ctx, r, C);
+    },
+  };
+
+  // ---------- Tiere ----------
+  const giantRat = moving(7, {
+    under(ctx, r, t) {
+      const C = A().giantRat, w = Math.sin(t * 7) * r * 0.5;
+      ctx.beginPath(); // nackter Schwanz
+      ctx.moveTo(-r * 0.9, 0);
+      ctx.bezierCurveTo(-r * 1.5, -r * 0.7 - w * 0.4, -r * 1.9, r * 0.8 + w, -r * 2.6, w * 0.7);
+      liveStroke(ctx, C.tail, Math.max(1.6, r * 0.12));
+      paws(ctx, r, t, 0.55, -0.62, 0.86, 0.14, 0.2, C.ear);
+    },
+    body(ctx, r) {
+      const C = A().giantRat;
+      furRing(ctx, r, -0.3, 0.95, 0.68, 11, 1.2, C.body, 0.5, TAU - 0.5); // struppiger Rücken
+      stroke(ctx, r, [[-1.0, 0], [-0.2, 0]], C.hi, r * 0.2);
+      stroke(ctx, r, [[-0.8, 0.32], [-0.4, 0.36]], C.lo, 1.6);
+      stroke(ctx, r, [[-0.8, -0.32], [-0.4, -0.36]], C.lo, 1.6);
+      disc(ctx, -r * 0.62, r * 0.26, r * 0.13, r * 0.13, C.boil, 1.2); // Pestbeulen
+      disc(ctx, -r * 0.36, r * 0.38, r * 0.09, r * 0.09, C.boil, 1);
+      for (const s of [-1, 1]) { disc(ctx, r * 0.42, s * r * 0.62, r * 0.3, r * 0.3, C.body); disc(ctx, r * 0.45, s * r * 0.64, r * 0.18, r * 0.18, C.ear, 0); }
+      shape(ctx, r, [[1.72, 0], [1.24, 0.16, 0.86, 0.42], [0.5, 0.5, 0.26, 0.24], [0.26, -0.24], [0.5, -0.5, 0.86, -0.42], [1.24, -0.16, 1.72, 0]], C.body);
+      stroke(ctx, r, [[0.5, 0], [1.15, 0]], C.hi, r * 0.14);
+      shape(ctx, r, [[1.82, 0.07], [1.5, 0.14], [1.5, -0.14], [1.82, -0.07]], C.tooth, 1);
+      disc(ctx, r * 1.56, 0, r * 0.11, r * 0.11, C.ear, 1);
+      eyes(ctx, r, 1.02, 0.28, 0.24, C.eye);
+    },
+  });
+  const shadowWolf = moving(7, {
+    under(ctx, r, t) {
+      const C = A().shadowWolf;
+      brush(ctx, r, t, C.body);
+      legs(ctx, r, t, 0.5, -0.8, C.hi);
+    },
+    body(ctx, r) {
+      const C = A().shadowWolf;
+      furRing(ctx, r, -0.4, 0.86, 0.62, 9, 1.24, C.lo, 0.5, TAU - 0.5);
+      furRing(ctx, r, 0.0, 0.72, 0.74, 9, 1.28, C.body, 0.75, TAU - 0.75); // Mähne
+      shape(ctx, r, [[0.1, 0], [-0.3, 0.2], [-0.95, 0], [-0.3, -0.2]], C.hi, 0);
+      mirror(ctx, r, [[0.92, 0.4], [0.3, 0.98], [0.42, 0.24]], C.body);
+      mirror(ctx, r, [[0.76, 0.46], [0.42, 0.78], [0.52, 0.34]], C.lo, 0);
+      shape(ctx, r, [[1.82, 0], [1.62, 0.15, 1.2, 0.2], [1.02, 0.54, 0.62, 0.5], [0.3, 0.3, 0.3, 0], [0.3, -0.3, 0.62, -0.5], [1.02, -0.54, 1.2, -0.2], [1.62, -0.15, 1.82, 0]], C.body);
+      shape(ctx, r, [[1.3, 0], [0.8, 0.14], [0.36, 0], [0.8, -0.14]], C.hi, 0);
+      disc(ctx, r * 1.68, 0, r * 0.1, r * 0.1, A().outline, 0);
+      eyes(ctx, r, 1.0, 0.28, 0.24, C.eye);
+    },
+  });
+  const poisonSpider = moving(14, {
+    under(ctx, r, t) {
+      const C = A().poisonSpider;
+      for (let part = 0; part < 2; part++) { // acht geknickte Beine, danach die grünen Spitzen
+        ctx.beginPath();
+        for (let side = -1; side <= 1; side += 2) {
+          for (let k = 0; k < 4; k++) {
+            const w = Math.sin(t * 14 + k * 1.3 + (side > 0 ? 1.5 : 0)) * 0.14;
+            const a = side * (0.62 + k * 0.52 + w);
+            const kx = r * 0.2 + Math.cos(a) * r * 1.05, ky = Math.sin(a) * r * 1.12;
+            const ex = kx + Math.cos(a * 0.78) * r * 0.72, ey = ky + Math.sin(a) * r * 0.5;
+            if (!part) { ctx.moveTo(r * 0.25, side * r * 0.2); ctx.lineTo(kx, ky); ctx.lineTo(ex, ey); }
+            else { ctx.moveTo(kx + (ex - kx) * 0.55, ky + (ey - ky) * 0.55); ctx.lineTo(ex, ey); }
+          }
+        }
+        if (!part) liveStroke(ctx, C.leg, Math.max(2.4, r * 0.19));
+        else { ctx.lineWidth = Math.max(1.8, r * 0.14); ctx.strokeStyle = C.tip; ctx.stroke(); }
+      }
+    },
+    body(ctx, r) {
+      const C = A().poisonSpider;
+      disc(ctx, -r * 0.72, 0, r * 0.84, r * 0.76, C.body);
+      disc(ctx, -r * 0.6, -r * 0.24, r * 0.4, r * 0.22, C.leg, 0, -0.2);
+      shape(ctx, r, [[-0.14, 0], [-0.44, 0.12], [-0.5, 0.4], [-0.74, 0.18], [-0.98, 0.42], [-0.98, 0.12], [-1.4, 0], [-0.98, -0.12], [-0.98, -0.42], [-0.74, -0.18], [-0.5, -0.4], [-0.44, -0.12]], C.mark, 0); // Giftzeichnung
+      mirror(ctx, r, [[0.78, 0.1], [1.1, 0.34, 1.26, 0.1], [1.02, 0.12, 0.84, 0.3]], C.fang, 1.4);
+      disc(ctx, r * 0.45, 0, r * 0.5, r * 0.46, C.body);
+      stroke(ctx, r, [[0.1, 0], [0.5, 0]], C.leg, 2.4);
+      eyes(ctx, r, 0.7, 0.24, 0.26, C.eye);
+      for (const s of [-1, 1]) disc(ctx, r * 0.84, s * r * 0.06, r * 0.05, r * 0.05, C.eye, 0);
+    },
+  });
+
+  // ---------- Flieger: schlagende Flügel live ----------
+  function wings(ctx, r, flap, C, reach) {
+    for (let s = -1; s <= 1; s += 2) {
+      const f = s * reach * r;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.25, s * r * 0.25);
+      ctx.quadraticCurveTo(r * 0.5, f * 0.55 * flap, r * 0.2, f * flap);
+      ctx.quadraticCurveTo(-r * 0.1, f * 0.78 * flap, -r * 0.46, f * 0.86 * flap);
+      ctx.quadraticCurveTo(-r * 0.4, f * 0.6 * flap, -r * 0.86, f * 0.52 * flap);
+      ctx.quadraticCurveTo(-r * 0.6, f * 0.34 * flap, -r * 0.5, s * r * 0.2);
+      ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4.4;
+      ctx.strokeStyle = A().outline;
+      ctx.stroke();
+      ctx.fillStyle = C.wing;
+      ctx.fill();
+      ctx.beginPath(); // Flügelknochen
+      ctx.moveTo(r * 0.2, s * r * 0.3);
+      ctx.lineTo(r * 0.18, f * 0.94 * flap);
+      ctx.moveTo(r * 0.2, f * 0.4 * flap);
+      ctx.lineTo(-r * 0.44, f * 0.8 * flap);
+      ctx.moveTo(r * 0.15, f * 0.28 * flap);
+      ctx.lineTo(-r * 0.78, f * 0.5 * flap);
+      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = C.bone;
+      ctx.stroke();
+    }
+  }
+  const bloodBat = moving(16, {
+    under(ctx, r, t) {
+      wings(ctx, r, 0.72 + 0.28 * Math.sin(t * 16), A().bloodBat, 2.35);
+    },
+    body(ctx, r) {
+      const C = A().bloodBat;
+      furRing(ctx, r, -0.2, 0.62, 0.46, 9, 1.25, C.lo, 0.4, TAU - 0.4);
+      mirror(ctx, r, [[0.62, 0.36], [0.02, 0.8], [0.12, 0.16]], C.ear);
+      shape(ctx, r, [[0.98, 0], [0.92, 0.42, 0.46, 0.46], [0.02, 0.42, -0.02, 0], [0.02, -0.42, 0.46, -0.46], [0.92, -0.42, 0.98, 0]], C.body);
+      mirror(ctx, r, [[0.86, 0.1], [1.22, 0.16], [0.9, 0.26]], C.fang, 1);
+      eyes(ctx, r, 0.62, 0.24, 0.26, C.eye);
+    },
+  });
+  // Federflügel: Sichel mit fünf Federfingern, Spitzen nach vorn gezogen (live, ein Pfad je Seite)
+  function featherWings(ctx, r, flap, C) {
+    for (let s = -1; s <= 1; s += 2) {
+      const y = s * r * flap;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.1, s * r * 0.2);
+      ctx.quadraticCurveTo(r * 0.1, y * 1.2, r * 0.7, y * 1.62);
+      ctx.lineTo(r * 1.3, y * 1.5); // vorderste Feder
+      ctx.lineTo(r * 0.92, y * 1.86);
+      ctx.lineTo(r * 0.94, y * 2.1);
+      ctx.lineTo(r * 0.42, y * 2.02);
+      ctx.lineTo(r * 0.28, y * 2.28);
+      ctx.lineTo(-r * 0.08, y * 1.9);
+      ctx.lineTo(-r * 0.4, y * 2.02);
+      ctx.lineTo(-r * 0.44, y * 1.5);
+      ctx.lineTo(-r * 0.86, y * 1.46);
+      ctx.lineTo(-r * 0.6, y * 0.9);
+      ctx.lineTo(-r * 0.7, s * r * 0.2);
+      ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4.4;
+      ctx.strokeStyle = A().outline;
+      ctx.stroke();
+      ctx.fillStyle = C.wing;
+      ctx.fill();
+      ctx.beginPath(); // Federkiele
+      ctx.moveTo(-r * 0.3, y * 0.5);
+      ctx.quadraticCurveTo(r * 0.0, y * 1.36, r * 0.74, y * 1.78);
+      ctx.moveTo(-r * 0.2, y * 0.9);
+      ctx.lineTo(r * 0.2, y * 1.98);
+      ctx.moveTo(-r * 0.36, y * 0.8);
+      ctx.lineTo(-r * 0.32, y * 1.76);
+      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = C.bone;
+      ctx.stroke();
+    }
+  }
+  const harpy = moving(10, {
+    under(ctx, r, t) {
+      featherWings(ctx, r, 0.88 + 0.12 * Math.sin(t * 10), A().harpy);
+    },
+    body(ctx, r) {
+      const C = A().harpy;
+      shape(ctx, r, [[-0.4, 0.3], [-1.4, 0.42], [-1.1, 0.12], [-1.62, 0], [-1.1, -0.12], [-1.4, -0.42], [-0.4, -0.3]], C.lo); // Schwanzfedern
+      disc(ctx, -r * 0.2, 0, r * 0.6, r * 0.5, C.body);
+      for (const s of [-1, 1]) for (const k of [-1, 0, 1]) limb(ctx, r, [[0.5, s * 0.44], [0.86, s * 0.46], [1.24, s * (0.46 + k * 0.19)]], C.claw, 2); // Krallen vorn
+      furRing(ctx, r, 0.18, 0.52, 0.5, 9, 1.32, C.body, 0.7, TAU - 0.7); // Federhaube
+      shape(ctx, r, [[0.96, 0], [0.8, 0.3, 0.5, 0.38], [0.22, 0.3, 0.2, 0], [0.22, -0.3, 0.5, -0.38], [0.8, -0.3, 0.96, 0]], C.face, 1.8); // helles Gesicht
+      shape(ctx, r, [[0.62, 0], [0.3, 0.2], [-0.3, 0], [0.3, -0.2]], C.wing, 0);
+      eyes(ctx, r, 0.66, 0.2, 0.22, C.eye);
+    },
+  });
+
+  // ---------- Große Humanoide ----------
+  const orcBrute = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().orcBrute;
+      disc(ctx, -r * 0.2, 0, r * 0.7, r * 0.86, C.cloth);
+      limb(ctx, r, [[0.05, 0.86], [0.7, 0.78]], C.skin, r * 0.34);
+      limb(ctx, r, [[0.05, -0.86], [0.66, -0.74]], C.skin, r * 0.34);
+      limb(ctx, r, [[0.4, 0.78], [1.56, 0.6]], C.wood, 3.6); // Axt
+      shape(ctx, r, [[1.2, 0.56], [1.1, 0.1, 1.42, -0.12], [1.84, 0.12, 1.9, 0.58], [1.62, 0.44, 1.52, 0.66]], C.steel);
+      stroke(ctx, r, [[1.42, -0.04], [1.78, 0.18, 1.84, 0.5]], C.trim, 1.8);
+      disc(ctx, r * 0.72, r * 0.76, r * 0.21, r * 0.21, C.skin, 2);
+      disc(ctx, r * 0.72, -r * 0.72, r * 0.21, r * 0.21, C.skin, 2);
+      mirror(ctx, r, [[0.34, 0.52], [0.42, 1.04, -0.08, 1.16], [-0.56, 1.1, -0.5, 0.56]], C.pad); // Schulterplatten mit Dornen
+      mirror(ctx, r, [[0.1, 1.06], [0.02, 1.5], [-0.18, 1.08]], C.trim, 1.8);
+      mirror(ctx, r, [[-0.26, 1.02], [-0.52, 1.36], [-0.46, 0.92]], C.trim, 1.8);
+      furRing(ctx, r, -0.32, 0.46, 0.4, 7, 1.4, C.mane, 0.9, TAU - 0.9);
+      mirror(ctx, r, [[0.36, 0.38], [0.1, 0.72], [0.06, 0.34]], C.skin, 2);
+      shape(ctx, r, [[0.72, 0], [0.74, 0.42, 0.32, 0.46], [-0.12, 0.44, -0.16, 0], [-0.12, -0.44, 0.32, -0.46], [0.74, -0.42, 0.72, 0]], C.skin);
+      stroke(ctx, r, [[0.14, 0.24], [0.3, 0, 0.14, -0.24]], C.skinLo, 1.8);
+      mirror(ctx, r, [[0.62, 0.12], [1.0, 0.2], [0.62, 0.32]], C.tusk, 1.4); // Hauer
+      eyes(ctx, r, 0.46, 0.22, 0.2, C.eye);
+    },
+  };
+  const zombie = {
+    motion(ctx, r, t) { // schlurft
+      ctx.rotate(Math.sin(t * 4) * 0.1);
+    },
+    body(ctx, r) {
+      const C = A().zombie;
+      limb(ctx, r, [[0, 0.7], [0.7, 0.84], [1.24, 0.6]], C.skin, r * 0.24); // ungleich ausgestreckte Arme
+      limb(ctx, r, [[0, -0.7], [0.6, -0.8], [0.92, -0.56]], C.skin, r * 0.24);
+      for (const [x, y] of [[1.24, 0.6], [0.92, -0.56]]) {
+        for (const k of [-1, 0, 1]) limb(ctx, r, [[x, y], [x + 0.32, y + k * 0.17]], C.skin, 2);
+        disc(ctx, x * r, y * r, r * 0.17, r * 0.17, C.skin, 1.6);
+      }
+      furRing(ctx, r, -0.24, 0.84, 0.9, 10, 1.22, C.cloth, 0.62, TAU - 0.62); // zerfetzter Umhang
+      stroke(ctx, r, [[-0.9, 0.3], [-0.4, 0.42]], C.clothLo, 2.4);
+      stroke(ctx, r, [[-0.96, -0.2], [-0.42, -0.3]], C.clothLo, 2.4);
+      shape(ctx, r, [[0.7, 0], [0.72, 0.4, 0.3, 0.44], [-0.2, 0.42, -0.22, 0], [-0.2, -0.42, 0.3, -0.44], [0.72, -0.4, 0.7, 0]], C.skin);
+      disc(ctx, r * 0.02, r * 0.18, r * 0.12, r * 0.08, C.wound, 0, 0.5); // offene Wunde
+      stroke(ctx, r, [[-0.1, -0.24], [0.12, -0.16]], C.skinLo, 1.6);
+      eyes(ctx, r, 0.44, 0.22, 0.22, C.eye);
+    },
+  };
+  const deathKnight = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().deathKnight;
+      shape(ctx, r, [[0, 0.8], [-0.9, 1.0], [-1.5, 0.78], [-1.3, 0.42], [-1.72, 0.2], [-1.36, 0], [-1.7, -0.26], [-1.3, -0.46], [-1.48, -0.8], [-0.9, -1.0], [0, -0.8]], C.cape); // zerfetzter Umhang
+      stroke(ctx, r, [[-0.5, 0.4], [-1.2, 0.5]], C.capeLo, 2.4);
+      stroke(ctx, r, [[-0.5, -0.4], [-1.2, -0.52]], C.capeLo, 2.4);
+      disc(ctx, 0, 0, r * 0.62, r * 0.84, C.steelLo);
+      limb(ctx, r, [[0.1, 0.8], [0.72, 0.44]], C.steelLo, r * 0.28);
+      limb(ctx, r, [[0.1, -0.8], [0.62, 0.1]], C.steelLo, r * 0.28);
+      shape(ctx, r, [[0.7, 0.1], [1.72, 0.08], [2.04, 0.26], [1.72, 0.44], [0.7, 0.42]], C.blade); // Großschwert mit Rune
+      stroke(ctx, r, [[0.94, 0.26], [1.66, 0.26]], C.rune, 2.2);
+      limb(ctx, r, [[0.74, -0.12], [0.74, 0.64]], C.trim, 3);
+      disc(ctx, r * 0.6, r * 0.27, r * 0.17, r * 0.17, C.steel, 1.8);
+      mirror(ctx, r, [[0.36, 0.5], [0.44, 1.02, -0.06, 1.12], [-0.54, 1.06, -0.46, 0.5]], C.steel); // Schulterplatten
+      mirror(ctx, r, [[0.08, 1.04], [0.06, 1.46], [-0.2, 1.06]], C.trim, 1.8);
+      stroke(ctx, r, [[0.32, 0.56], [0.36, 0.98, -0.04, 1.04]], C.trim, 1.6);
+      stroke(ctx, r, [[0.32, -0.56], [0.36, -0.98, -0.04, -1.04]], C.trim, 1.6);
+      mirror(ctx, r, [[-0.04, 0.34], [0.1, 1.12, 1.3, 0.92], [0.62, 0.86, 0.42, 0.24]], C.horn, 2.2); // Hörner seitlich nach vorn
+      shape(ctx, r, [[0.72, 0], [0.62, 0.4, 0.16, 0.46], [-0.36, 0.4, -0.38, 0], [-0.36, -0.4, 0.16, -0.46], [0.62, -0.4, 0.72, 0]], C.steel);
+      shape(ctx, r, [[0.78, 0], [0.2, 0.1], [-0.38, 0], [0.2, -0.1]], C.trim, 0); // Kamm
+      eyes(ctx, r, 0.5, 0.2, 0.22, C.eye);
+    },
+  };
+
+  G.enemyForms = Object.freeze({ slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight });
+})();

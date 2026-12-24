@@ -45,6 +45,7 @@
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
+  <script src="../js/entities/enemyForms.js"></script>
   <script src="../js/entities/enemyVisuals.js"></script>
   <script src="../js/entities/bossVisuals.js"></script>
   <script src="../js/entities/itemVisuals.js"></script>
@@ -621,6 +622,35 @@
         assert(hot / n < 0.03, def.id + ': zu viel Rot/Orange (' + hot + ' von ' + n + ')');
       }
       assert(shapes.size === 5, 'Umrisse nicht verschieden');
+    });
+
+    await test('Waldgegner 0.7 G1: neue Formen, klar verschiedene Umrisse, einmal gebacken, Trefferfläche gleich', () => {
+      const FOREST = { slime: 14, smallSlime: 9, goblin: 13, goblinArcher: 13, giantRat: 10, poisonSpider: 14, shadowWolf: 14, bloodBat: 11, harpy: 14, orcBrute: 19, zombie: 15, deathKnight: 20 };
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 160;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const sil = new Set();
+      G.enemyVisuals.clearSprites();
+      const shot = (id, t) => {
+        c2.setTransform(1, 0, 0, 1, 80, 80);
+        c2.clearRect(-80, -80, 160, 160);
+        G.enemyVisuals.drawShape(c2, G.enemies[id], G.enemies[id].radius, t);
+        return c2.getImageData(0, 0, 160, 160).data;
+      };
+      for (const id in FOREST) {
+        const d = G.enemies[id];
+        assert(d.visual.form === id && d.radius === FOREST[id], id + ': Form oder Radius ' + d.radius);
+        const px = shot(id, 0.1);
+        let s = '';
+        for (let i = 3; i < px.length; i += 4) s += px[i] > 128 ? 1 : 0;
+        sil.add(s);
+      }
+      assert(sil.size === 12, 'Umrisse gleich');
+      G.enemyVisuals.prewarm(G.enemies); // wie beim Start: auch alle Bewegungsstufen
+      const b0 = G.enemyVisuals.stats.builds;
+      for (let k = 0; k < 20; k++) for (const id in FOREST) shot(id, k * 0.1);
+      assert(G.enemyVisuals.stats.builds === b0, 'im Kampf neu gebacken: ' + (G.enemyVisuals.stats.builds - b0));
+      assert(!G.enemies.minotaur.visual.form, 'Minotaurus geändert (Entscheidung des Nutzers offen)');
     });
 
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {

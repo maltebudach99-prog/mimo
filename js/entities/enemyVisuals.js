@@ -2118,7 +2118,7 @@
     sargSchlepper: L_COFFIN, glockenTraeger: L_BELL, // 0.6 T4 C3
     kesselHeizer: L_KETTLE, schollenWaechter: L_SLAB, // 0.6 T4 D2
   };
-  const SPRITE_MAX = 160;
+  const SPRITE_MAX = 320; // 0.7 G1: neue Formen backen Beine und Flügel in 8 Stufen mit (vorher 160)
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
   const spriteRows = new Map();      // def.visual → Map(Schlüssel → Canvas)
   let spriteCount = 0;
@@ -2218,6 +2218,8 @@
   // Form eines Gegners im Spiel (Ursprung = Gegnermitte, +x = Blickrichtung)
   function drawShape(ctx, def, r, t, vv) {
     const v = vv || def.visual; // vv: Aussehen je Element (Wechselbalg, visual.cycle)
+    const form = v.form && !pen ? G.enemyForms[v.form] : null; // neuer Look (0.7 G1, js/entities/enemyForms.js)
+    if (form) return layered(ctx, form, r, t, v, true);
     const L = LAYERS[v.shape];
     if (!L || pen || def.category === 'boss' || def.category === 'miniboss' || def.prop) SHAPES[v.shape](ctx, r, t, v);
     else layered(ctx, L, r, t, v, true);
@@ -2227,7 +2229,7 @@
   function prewarm(enemies) {
     for (const id in enemies) {
       const d = enemies[id];
-      let L = LAYERS[d.visual.shape];
+      let L = G.enemyForms[d.visual.form] || LAYERS[d.visual.shape];
       if (!L || d.category === 'boss' || d.category === 'miniboss' || d.prop) continue;
       if (L.base) L = LAYERS[L.base]; // Schamane: fester Teil = Gestalt (humanoid) mit seinem Aussehen
       const n = L.phases ? L.phases.count : 1;

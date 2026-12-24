@@ -42,6 +42,7 @@
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
+  <script src="../js/entities/enemyForms.js"></script>
   <script src="../js/entities/enemyVisuals.js"></script>
   <script src="../js/entities/bossVisuals.js"></script>
   <script src="../js/systems/damageNumbers.js"></script>
@@ -195,6 +196,7 @@
         }
         if (d.onDeath && d.onDeath.split) assert(G.enemies[d.onDeath.split.minion], `${id}: Teilung`);
         assert(G.enemyVisuals.SHAPES[d.visual.shape], `${id}: Form ${d.visual.shape}`);
+        assert(!d.visual.form || (G.enemyForms[d.visual.form] && G.artStyle.enemyForms[d.visual.form]), `${id}: neue Form ${d.visual.form}`);
         const r = d.rewards;
         assert(r.xp > 0 && r.glueglue[0] <= r.glueglue[1] && r.glueglueChance >= 0 && r.glueglueChance <= 1, `${id}: Belohnung`);
         assert(r.healChance >= 0 && r.healChance <= 1 && r.manaChance >= 0 && r.manaChance <= 1, `${id}: Dropchancen`);

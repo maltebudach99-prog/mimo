@@ -148,7 +148,7 @@
       onDeath: { split: { minion: 'smallSlime', count: 2 } },
       spawn: { minWave: 1, threat: 1, weight: 10 },
       rewards: { xp: 4, glueglue: [1, 2], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
-      visual: { shape: 'blob', body: '#5fcf5f', accent: '#2f8f3a', eyes: '#123012' },
+      visual: { form: 'slime', shape: 'blob', body: '#5fcf5f', accent: '#2f8f3a', eyes: '#123012' },
     },
     smallSlime: {
       name: 'Kleiner Schleim', category: 'normal',
@@ -156,7 +156,7 @@
       attack: { type: 'melee', range: 4, windup: 0.3, cooldown: 1.0 },
       spawn: null,
       rewards: { xp: 1, glueglue: [1, 1], glueglueChance: 0.3, healChance: 0, manaChance: 0 },
-      visual: { shape: 'blob', body: '#9be89b', accent: '#4fae4f', eyes: '#123012' },
+      visual: { form: 'smallSlime', shape: 'blob', body: '#9be89b', accent: '#4fae4f', eyes: '#123012' },
     },
     goblin: {
       name: 'Goblin', category: 'normal',
@@ -164,7 +164,7 @@
       attack: { type: 'melee', range: 15, windup: 0.3, cooldown: 1.0 },
       spawn: { minWave: 1, threat: 1.5, weight: 9 },
       rewards: { xp: 6, glueglue: [1, 3], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
-      visual: { shape: 'humanoid', body: '#6b4f2a', skin: '#7bb661', eyes: '#ffdd33', weapon: 'dagger', headgear: 'ears' },
+      visual: { form: 'goblin', shape: 'humanoid', body: '#6b4f2a', skin: '#7bb661', eyes: '#ffdd33', weapon: 'dagger', headgear: 'ears' },
     },
     skeletonWarrior: {
       name: 'Skelettkrieger', category: 'normal',
@@ -180,7 +180,7 @@
       attack: { type: 'melee', range: 15, windup: 0.5, cooldown: 1.4, effect: POISON_LIGHT },
       spawn: { minWave: 3, threat: 2, weight: 6 },
       rewards: { xp: 9, glueglue: [1, 4], glueglueChance: 0.7, healChance: 0.05, manaChance: 0.04 },
-      visual: { shape: 'humanoid', body: '#4f5d43', skin: '#7f9b6c', eyes: '#e8ff7a', weapon: 'claws', headgear: 'none' },
+      visual: { form: 'zombie', shape: 'humanoid', body: '#4f5d43', skin: '#7f9b6c', eyes: '#e8ff7a', weapon: 'claws', headgear: 'none' },
     },
 
     // ================= SCHNELL =================
@@ -190,7 +190,7 @@
       attack: { type: 'melee', range: 6, windup: 0.2, cooldown: 0.8, effect: POISON_LIGHT },
       spawn: { minWave: 2, threat: 1, weight: 7 },
       rewards: { xp: 4, glueglue: [1, 2], glueglueChance: 0.5, healChance: 0.02, manaChance: 0.02 },
-      visual: { shape: 'quadruped', body: '#7a6a5a', accent: '#c9a3a3', eyes: '#ff3030', tail: true },
+      visual: { form: 'giantRat', shape: 'quadruped', body: '#7a6a5a', accent: '#c9a3a3', eyes: '#ff3030', tail: true },
     },
     shadowWolf: {
       name: 'Schattenwolf', category: 'fast',
@@ -199,7 +199,7 @@
       abilities: [{ type: 'charge', windup: 0.6, cooldown: 4, speed: 520, duration: 0.45, minRange: 120, maxRange: 360 }],
       spawn: { minWave: 3, threat: 2.5, weight: 6 },
       rewards: { xp: 9, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
-      visual: { shape: 'quadruped', body: '#3b3550', accent: '#6a5f8f', eyes: '#c58bff', tail: true, ears: true },
+      visual: { form: 'shadowWolf', shape: 'quadruped', body: '#3b3550', accent: '#6a5f8f', eyes: '#c58bff', tail: true, ears: true },
     },
     bloodBat: {
       name: 'Blutfledermaus', category: 'fast',
@@ -207,7 +207,7 @@
       attack: { type: 'melee', range: 6, windup: 0.2, cooldown: 0.9, lifesteal: 1 },
       spawn: { minWave: 4, threat: 1.2, weight: 6 },
       rewards: { xp: 5, glueglue: [1, 2], glueglueChance: 0.5, healChance: 0.03, manaChance: 0.03 },
-      visual: { shape: 'winged', body: '#5a1520', accent: '#a3283a', eyes: '#ffcc00' },
+      visual: { form: 'bloodBat', shape: 'winged', body: '#5a1520', accent: '#a3283a', eyes: '#ffcc00' },
     },
     fireImp: {
       name: 'Feuerwichtel', category: 'fast',
@@ -234,7 +234,7 @@
       attack: { type: 'melee', range: 24, windup: 0.6, cooldown: 1.6, aoe: 45 },
       spawn: { minWave: 7, threat: 4, weight: 5 },
       rewards: { xp: 18, glueglue: [3, 6], glueglueChance: 0.8, healChance: 0.08, manaChance: 0.06 },
-      visual: { shape: 'humanoid', body: '#5a3d22', skin: '#5d8a3a', eyes: '#ff4a2a', weapon: 'axe', headgear: 'tusks' },
+      visual: { form: 'orcBrute', shape: 'humanoid', body: '#5a3d22', skin: '#5d8a3a', eyes: '#ff4a2a', weapon: 'axe', headgear: 'tusks' },
     },
     iceGolem: {
       name: 'Eisgolem', category: 'strong',
@@ -262,7 +262,7 @@
       attack: { type: 'shoot', range: 420, windup: 0.35, cooldown: 1.6, projectile: P.arrow },
       spawn: { minWave: 2, threat: 2, weight: 6 },
       rewards: { xp: 7, glueglue: [1, 3], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
-      visual: { shape: 'humanoid', body: '#3f5a2a', skin: '#7bb661', eyes: '#ffdd33', weapon: 'bow', headgear: 'ears' },
+      visual: { form: 'goblinArcher', shape: 'humanoid', body: '#3f5a2a', skin: '#7bb661', eyes: '#ffdd33', weapon: 'bow', headgear: 'ears' },
     },
     skeletonArcher: {
       name: 'Skelettschütze', category: 'ranged',
@@ -280,7 +280,7 @@
       attack: { type: 'shoot', range: 360, windup: 0.4, cooldown: 2.0, projectile: P.poison, effect: POISON },
       spawn: { minWave: 4, threat: 2.5, weight: 5 },
       rewards: { xp: 9, glueglue: [1, 3], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
-      visual: { shape: 'spider', body: '#2e2a2a', accent: '#7ddc3a', eyes: '#ff3030' },
+      visual: { form: 'poisonSpider', shape: 'spider', body: '#2e2a2a', accent: '#7ddc3a', eyes: '#ff3030' },
     },
     harpy: {
       name: 'Harpyie', category: 'ranged',
@@ -289,7 +289,7 @@
       attack: { type: 'shoot', range: 440, windup: 0.4, cooldown: 2.2, count: 3, spread: 24, projectile: P.feather },
       spawn: { minWave: 9, threat: 3, weight: 4 },
       rewards: { xp: 11, glueglue: [2, 4], glueglueChance: 0.7, healChance: 0.05, manaChance: 0.05 },
-      visual: { shape: 'winged', body: '#8a6440', accent: '#e0c08a', eyes: '#ffe14a', skin: '#e6c29a' },
+      visual: { form: 'harpy', shape: 'winged', body: '#8a6440', accent: '#e0c08a', eyes: '#ffe14a', skin: '#e6c29a' },
     },
 
     // ================= MAGISCH =================
@@ -353,7 +353,7 @@
       ],
       spawn: { minWave: 13, threat: 14, weight: 2 },
       rewards: { xp: 70, glueglue: [12, 20], glueglueChance: 1, healChance: 0.3, manaChance: 0.3 },
-      visual: { shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' },
+      visual: { form: 'deathKnight', shape: 'humanoid', body: '#2f3540', skin: '#4a5260', eyes: '#5fd0ff', weapon: 'sword', headgear: 'helmet', aura: '#5fd0ff' },
     },
     shadowAssassin: {
       name: 'Schattenassassine', category: 'elite',

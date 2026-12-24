@@ -214,6 +214,23 @@
       dragon: { outline: '#122414', body: '#3f8a45', head: '#5dab52', plate: '#f0dc9a', wing: '#d9c27a', eye: '#fff6c8' },
       crystal: { outline: '#0f3350', body: '#7cd6ff', bodyLo: '#3f9fd8', bodyHi: '#bfeaff', eye: '#f2fcff' },
     },
+    // Normale Gegner im neuen Look (0.7 G1), Zeichnung js/entities/enemyForms.js (visual.form in js/data/enemies.js). Dunkle Körper,
+    // leuchtende Augen (AD 11.1); Grün matter als die Limette der Heil-Entfesselten (#c8f04a).
+    enemyForms: {
+      outline: '#0c0a10', line: 2.4, claw: '#d8d4e0',
+      slime: { body: '#1f4f2c', rim: '#63c455', inner: '#2f7a3a', bone: '#86b878', eye: '#d9e88a', hi: '#a8e69a' },
+      smallSlime: { body: '#2c7a38', rim: '#7fd670', eye: '#e2f0a0', hi: '#d2f7c4' },
+      goblin: { skin: '#8a9a45', ear: '#b7a256', hood: '#6e3730', hoodLo: '#4e2622', pad: '#8b8f99', cloth: '#3e2f26', eye: '#e8f07a', blade: '#cfd6dc', wood: '#6b4a30' },
+      goblinArcher: { skin: '#8a9a45', ear: '#b7a256', hood: '#6f6250', hoodLo: '#574c3e', pad: null, string: '#e8e0cc', fletch: '#9a9080', cloth: '#3e372d', eye: '#e8f07a', blade: '#cfd6dc', wood: '#7a5230' },
+      giantRat: { body: '#5c4c42', lo: '#3f332d', hi: '#7d6a5a', ear: '#b0706c', tail: '#b0706c', boil: '#a3b848', eye: '#e0ea6a', tooth: '#e8dcc0' },
+      poisonSpider: { body: '#2f2740', lo: '#1e1829', leg: '#3d3354', tip: '#6d9a3c', mark: '#6d9a3c', eye: '#d6ee6a', fang: '#e8dcc0' },
+      shadowWolf: { body: '#34344a', lo: '#23232f', hi: '#54546e', paw: '#7d7d92', eye: '#f0f0ff' },
+      bloodBat: { body: '#3a1326', lo: '#260c1a', wing: '#8c1f3a', bone: '#4a1228', ear: '#8c1f3a', eye: '#ffd35a', fang: '#f0e4d0' },
+      harpy: { body: '#5a3626', lo: '#3c2318', wing: '#7a4a32', bone: '#4a2c1e', face: '#d8c4a0', claw: '#c9a24a', eye: '#ffd35a' },
+      orcBrute: { skin: '#5f7d33', skinLo: '#435a24', mane: '#3a2820', pad: '#5a5c66', trim: '#b9ae98', cloth: '#3e2f26', steel: '#a9adb8', wood: '#5f3f28', tusk: '#efe4c8', eye: '#ff8a4a' },
+      zombie: { skin: '#8d9b78', skinLo: '#67734f', cloth: '#4a3148', clothLo: '#332133', wound: '#7a3a35', eye: '#d9ea7a' },
+      deathKnight: { steel: '#62657a', steelLo: '#3b3d4d', trim: '#a4a8ba', cape: '#2a2036', capeLo: '#1b1424', horn: '#a4a8ba', blade: '#8a8ea2', rune: '#7fd8ff', eye: '#9fe6ff' },
+    },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring
       flashRings: { low: 0, medium: 4, high: 6 }, // Ringe beim Aufblitzen je Bild (Fläche immer; Leistung bei 80 Gegnern)
