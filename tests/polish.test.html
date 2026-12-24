@@ -659,6 +659,58 @@
       assert(JSON.stringify(mi.attack) === '{"type":"melee","range":21,"windup":0.5,"cooldown":1.4}' && mi.abilities.length === 1 && mi.abilities[0].type === 'charge' && mi.abilities[0].damageMult === 1.3, 'Minotaurus: Angriffe geändert');
     });
 
+    await test('Mini-Bosse 0.7 G2: neue Formen, klar größer als ihr normaler Gegner, nicht viel größer als die Trefferfläche, vorgebacken, Werte gleich', () => {
+      const E = G.enemies;
+      const MINI = { giantTroll: ['orcBrute', 900, 30, 95, 32], spiderQueen: ['poisonSpider', 800, 14, 130, 30], orcWarlord: ['orcBrute', 1100, 28, 115, 28] };
+      const S = 260, cv = document.createElement('canvas');
+      cv.width = cv.height = S;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const shot = (id, t) => {
+        c2.setTransform(1, 0, 0, 1, S / 2, S / 2);
+        c2.clearRect(-S / 2, -S / 2, S, S);
+        G.enemyVisuals.drawShape(c2, E[id], E[id].radius, t);
+        return c2.getImageData(0, 0, S, S).data;
+      };
+      const measure = (px) => { // deckende Pixel und weitester Abstand von der Mitte
+        let n = 0, far = 0;
+        for (let i = 3; i < px.length; i += 4) {
+          if (px[i] < 128) continue;
+          n++;
+          const k = (i - 3) / 4, dx = (k % S) - S / 2, dy = Math.floor(k / S) - S / 2;
+          far = Math.max(far, Math.hypot(dx, dy));
+        }
+        return { n, far };
+      };
+      const sil = new Set();
+      for (const id in MINI) {
+        const d = E[id], [ref, hp, dmg, speed, radius] = MINI[id];
+        assert(d.category === 'miniboss' && d.visual.form === id && G.enemyForms[id], id + ': keine neue Form');
+        assert(d.hp === hp && d.damage === dmg && d.speed === speed && d.radius === radius, id + ': Werte geändert');
+        for (const t of [0.05, 0.3, 0.55]) {
+          const m = measure(shot(id, t)), mr = measure(shot(ref, t));
+          assert(m.n > 2.2 * mr.n, `${id}: nicht klar größer als ${ref} (${m.n} gegen ${mr.n})`);
+          assert(m.far <= 1.75 * d.radius + 3, `${id}: ragt zu weit über die Trefferfläche (${m.far.toFixed(1)} px bei Radius ${d.radius})`);
+          assert(m.n > Math.PI * d.radius * d.radius * 1.1, `${id}: füllt die Trefferfläche nicht (${m.n})`);
+        }
+        const px = shot(id, 0.1);
+        let s = '';
+        for (let i = 3; i < px.length; i += 4) s += px[i] > 128 ? 1 : 0;
+        sil.add(s);
+      }
+      assert(sil.size === 3, 'Umrisse der Mini-Bosse gleich');
+      assert(JSON.stringify(E.giantTroll.attack) === '{"type":"melee","range":22,"windup":0.7,"cooldown":1.6,"aoe":70}' && E.giantTroll.regen === 6 && E.giantTroll.abilities[0].type === 'slam', 'Riesentroll: Angriffe geändert');
+      assert(E.spiderQueen.attack.type === 'shoot' && E.spiderQueen.attack.count === 5 && E.spiderQueen.behavior === 'kite' && E.spiderQueen.abilities.map((a) => a.type).join() === 'summon,nova', 'Spinnenkönigin: Angriffe geändert');
+      assert(JSON.stringify(E.orcWarlord.attack) === '{"type":"melee","range":20,"windup":0.6,"cooldown":1.5,"aoe":60}' && E.orcWarlord.abilities.map((a) => a.type).join() === 'charge,summon' && E.orcWarlord.visual.aura === '#ff7a1a', 'Ork-Kriegsherr: Angriffe oder Aura geändert');
+      // Vorgebacken wie die normalen Gegner: beim Start alle Bewegungsstufen, im Kampf kein neues Bild
+      G.enemyVisuals.clearSprites();
+      G.enemyVisuals.prewarm(G.enemies);
+      const b0 = G.enemyVisuals.stats.builds;
+      for (let k = 0; k < 24; k++) for (const id in MINI) shot(id, k * 0.07);
+      assert(G.enemyVisuals.stats.builds === b0, 'Mini-Boss im Kampf neu gebacken: ' + (G.enemyVisuals.stats.builds - b0));
+      // Turm-Mini-Bosse und Bosse unverändert: eigene Zeichnung (visual.boss) bzw. ohne neue Form
+      for (const id in E) if (E[id].category === 'boss' || (E[id].category === 'miniboss' && E[id].tower)) assert(!E[id].visual.form, id + ': hat eine neue Form bekommen');
+    });
+
     await test('Magier 0.7 F1 Runde 2: Gold nur Legendär, MIMO-Kugel hell, MIMO-Funken türkis am Rand, Stab-Stoß ≤ 2,3 r', () => {
       G.equipmentLook.clearCache();
       const cv = document.createElement('canvas');

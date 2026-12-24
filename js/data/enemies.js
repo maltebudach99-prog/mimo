@@ -1158,7 +1158,7 @@
       abilities: [{ type: 'slam', windup: 0.4, cooldown: 5, count: 1, radius: 90, delay: 0.9, spread: 0, range: 420, damageMult: 1.2 }],
       spawn: { minWave: 5 },
       rewards: { xp: 150, glueglue: [40, 60], glueglueChance: 1, healChance: 1, manaChance: 1 },
-      visual: { shape: 'humanoid', body: '#4f6b4f', skin: '#6b8f71', eyes: '#ffb020', weapon: 'club', headgear: 'tusks' },
+      visual: { form: 'giantTroll', shape: 'humanoid', body: '#4f6b4f', skin: '#6b8f71', eyes: '#ffb020', weapon: 'club', headgear: 'tusks' }, // form: Aussehen seit 0.7 G2
     },
     spiderQueen: {
       name: 'Spinnenkönigin', category: 'miniboss',
@@ -1171,7 +1171,7 @@
       ],
       spawn: { minWave: 15 },
       rewards: { xp: 180, glueglue: [45, 70], glueglueChance: 1, healChance: 1, manaChance: 1 },
-      visual: { shape: 'spider', body: '#3a1f3a', accent: '#b6ff3a', eyes: '#ff3030', crown: true },
+      visual: { form: 'spiderQueen', shape: 'spider', body: '#3a1f3a', accent: '#b6ff3a', eyes: '#ff3030', crown: true }, // form: Aussehen seit 0.7 G2
     },
     orcWarlord: {
       name: 'Ork-Kriegsherr', category: 'miniboss',
@@ -1183,7 +1183,7 @@
       ],
       spawn: { minWave: 25 },
       rewards: { xp: 220, glueglue: [55, 80], glueglueChance: 1, healChance: 1, manaChance: 1 },
-      visual: { shape: 'humanoid', body: '#3a2a1a', skin: '#4d7a2a', eyes: '#ff2a2a', weapon: 'axe', headgear: 'horns', aura: '#ff7a1a' },
+      visual: { form: 'orcWarlord', shape: 'humanoid', body: '#3a2a1a', skin: '#4d7a2a', eyes: '#ff2a2a', weapon: 'axe', headgear: 'horns', aura: '#ff7a1a' }, // form: Aussehen seit 0.7 G2
     },
 
     // ----- Mini-Bosse des Sturmgipfels (0.4): drei Phasen, große Einblendung, Aktionen tornado/vortex/rods -----

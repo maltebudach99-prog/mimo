@@ -245,6 +245,14 @@
       vampire: { cape: '#241c30', capeLo: '#18121f', lining: '#a82c46', skin: '#c9c2cc', hair: '#1c1724', eye: '#e8d35a' },
       shadowAssassin: { body: '#1c1a24', lo: '#121018', hi: '#322e40', scarf: '#8c2a48', scarfLo: '#5f1a30', steel: '#8d90a0', blade: '#d5d8e2', eye: '#ff5a80', rim: '#9a6b78' },
       voidPriest: { robe: '#1f1a2c', robeLo: '#14101e', hood: '#2a2340', trim: '#8f83a8', bone: '#a59b88', eye: '#d6c6ea', rim: '#857a98' },
+      // Mini-Bosse der Hauptwelten (0.7 G2, Vorlage 6): heller matter Rand (rim) für dunkle Böden; Grün matter als #c8f04a, Banner dunkles Weinrot (kein Warnrot)
+      giantTroll: { stone: '#7c7e86', stoneLo: '#585a62', stoneHi: '#bfc1c8', moss: '#6f8a2c', mossLo: '#4a5f1f', mossHi: '#98ad45', skin: '#6c8c45', skinLo: '#4f6a32',
+        tusk: '#efe4c8', wood: '#7a5230', woodLo: '#563821', band: '#b89868', eye: '#e4ea6a', rim: '#a3a39a' },
+      spiderQueen: { body: '#35254a', hi: '#4d3a66', leg: '#38284a', spike: '#d9ccb0', tip: '#86b23e', mark: '#86b23e', egg: '#e4d9c0', eggLo: '#b3a68a', crown: '#d9ccb0',
+        fang: '#e8dcc0', eye: '#dcee6a', rim: '#a898b8' },
+      orcWarlord: { skin: '#5f7d33', skinLo: '#435a24', hair: '#2a1c14', armor: '#3b2b20', strap: '#7a5a3c', pad: '#6a6d76', padLo: '#4b4e57', spike: '#d6cdb6', skull: '#e4dac0', socket: '#1a1410',
+        cloth: '#6a2833', banner: '#8a2c3c', bannerLo: '#5e1c28', emblem: '#d6cdb6', wood: '#5f3f28', trim: '#b9ae98', steel: '#b0b4bd', steelHi: '#e4e7ec', tusk: '#efe4c8',
+        eye: '#ffd84a', rim: '#c9bba6' },
     },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring

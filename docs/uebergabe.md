@@ -1,4 +1,17 @@
-# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8 und G1 fertig (nicht weiterbauen), Minotaurus nachgezogen; als Nächstes G2 Mini-Bosse; Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8, G1 und G2 Teil 1 Mini-Bosse fertig (nicht weiterbauen); jetzt G2 Teil 2 Entfesselte, danach Teil 3 eingefrorene Gegner; Desktop live 0.6.1, Browser live 0.5.1)
+
+## 0.7 G2 Teil 1 Mini-Bosse (24.12.2026 abends, patch/0.7, wartet auf Abnahme des Nutzers)
+- Riesentroll, Spinnenkönigin, Ork-Kriegsherr neu gezeichnet (`js/entities/enemyForms.js` Abschnitt „Mini-Bosse der Hauptwelten“, Helfer `rock`/`lumps`, Farben
+  `G.artStyle.enemyForms.giantTroll/spiderQueen/orcWarlord`, `visual.form` in `enemies.js`; alle drei in `RIMMED`). `enemyVisuals.prewarm` backt Mini-Bosse mit Form vor
+  (Turm-Mini-Bosse/Bosse weiter live). Werte/Radius/Angriffe/Aura unverändert. Im Turm geliehene Hauptwelten-Mini-Bosse (`tower.js` borrowed.miniboss) sehen ebenfalls neu aus.
+- Maße: Masse im Radius, Keule/Äxte ≤ 1,7 r, Banner 1,5 r, Spinnenbeine ≤ 1,45 r. Test polish „Mini-Bosse 0.7 G2“ (≤ 1,75 r + 3 px, > 2,2 × normaler Gegner, vorgebacken).
+- art-director: kein Muss, Sollte 1–3 umgesetzt (Troll-Moos olivgelb, Steinkanten heller; Banner `#8a2c3c`, Rand `#c9bba6`; Spinne `#35254a`, Rand `#a898b8`). code-pruefer: kein Muss/Sollte
+  (Kommentar enemyVisuals.js korrigiert). Tests: polish 45, enemies 99, release 35, title 27, tower 84, worlds 42, patchnotes 11 – alle grün.
+- Leistung (`Ausgaben/0.7-werkzeug/g2/leistung-g2.ps1 -Welt forest -Zusatz giantTroll,spiderQueen,orcWarlord -Anteil 0.15`, V/N im Wechsel): 95 % vorher 1,8/1,7/1,5 ms, nachher 1,5/1,4/1,6 ms.
+- Bilder `Ausgaben/0.7-gegner-neu/mini-bosse/` (`mini-bosse-blatt.png`, `-richtungen.png`, `mini-<welt>.png`, `alt-mini-<welt>.png`). Skripte `Ausgaben/0.7-werkzeug/g2/`
+  (`blatt-mini.js`, `szene.js <stand> mini|affix|frozen <präfix>` – setzt nach dem Spawnen `spawnAge`, weil die Schleife nach einem Bildschirmfoto kaum weiterläuft; `leistung-g2.ps1 -Zusatz … -Affix … -Eis …`).
+  Vorher-Kopie für Messungen: Scratchpad `vorher-g2` (flüchtig).
+
 
 ## Release 0.6.1 – veröffentlicht 24.12.2026 (GitHub Release `v0.6.1`, Commit 23eeae6 auf patch/0.6.1; in 0.7: 2cd3d33)
 - Freigabe nach Test des Nutzers (A: neues ZIP mit Import Ebene 40; B: Umstieg 0.6 → 0.6.1 im selben Testprofil, Spielstand blieb). `-Promote` ok:

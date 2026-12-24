@@ -894,8 +894,189 @@
     },
   };
 
-  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight, minotaur, frostWitch, necromancer, shadowAssassin, voidPriest };
-  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, minotaur, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior, skeletonArcher, frostWitch, iceGolem, necromancer, vampire, shadowAssassin, voidPriest };
+  // ---------- Mini-Bosse der Hauptwelten (0.7 G2, Vorlage 6) ----------
+  // Klar größer und reicher als normale Gegner, Masse innerhalb des Radius, nur Waffen und Beine ragen bis ≈ 1,6 r hinaus.
+  // Alle drei mit feinem hellem Rand (RIMMED), damit sie auch im Schattenreich vom Boden abstehen. Turm-Mini-Bosse: js/entities/bossVisuals.js.
+  function rock(ctx, r, pts, C) { // kantiger Felsbrocken: helle Oberseite, dunklere Flanke (Fächer über die zweite Hälfte der Ecken)
+    shape(ctx, r, pts, C.stoneHi);
+    let cx = 0, cy = 0;
+    for (const p of pts) { cx += p[0] / pts.length; cy += p[1] / pts.length; }
+    const h = Math.ceil(pts.length / 2);
+    shape(ctx, r, [[cx, cy]].concat(pts.slice(h), [pts[0]]), C.stone, 0);
+  }
+  function lumps(ctx, r, cx, rx, ry, n, bulge, fill, a0, a1) { // weicher, knubbeliger Rand (Moos)
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + ((a1 - a0) * i) / n, x = (cx + Math.cos(a) * rx) * r, y = Math.sin(a) * ry * r;
+      if (!i) ctx.moveTo(x, y);
+      else {
+        const m = a - ((a1 - a0) / n) * 0.5;
+        ctx.quadraticCurveTo((cx + Math.cos(m) * rx * bulge) * r, Math.sin(m) * ry * bulge * r, x, y);
+      }
+    }
+    ctx.closePath();
+    paint(ctx, fill);
+  }
+  // Riesentroll: Steinhaut, knubbeliger Moosmantel mit Felsbrocken über Rücken und Schultern, grünes Gesicht unter steinerner Stirn,
+  // Hauer, schwere Holzkeule vorn rechts (verdeckt das Gesicht nicht)
+  const giantTroll = {
+    motion(ctx, r, t) { // schwerer, stampfender Gang
+      ctx.rotate(Math.sin(t * 4) * 0.05);
+    },
+    body(ctx, r) {
+      const C = A().giantTroll;
+      disc(ctx, -r * 0.2, 0, r * 0.8, r * 0.9, C.stone); // breiter Steinrücken
+      limb(ctx, r, [[0.05, -0.84], [0.6, -0.96], [1.0, -0.62]], C.stone, r * 0.36); // linker Arm hängt schwer nach vorn
+      limb(ctx, r, [[0.05, 0.84], [0.56, 0.96], [0.8, 0.76]], C.stone, r * 0.36); // rechter Arm hält die Keule
+      for (const s of [-1, 1]) stroke(ctx, r, [[0.3, s * 0.97], [0.58, s * 0.95]], C.stoneLo, 2.4); // Steinfurche
+      shape(ctx, r, [[0.84, 0.85], [1.44, 0.72], [1.64, 0.6, 1.55, 0.4], [1.45, 0.19, 1.24, 0.28], [0.76, 0.67]], C.wood); // Keule, Spitze ≤ 1,7 r
+      stroke(ctx, r, [[0.88, 0.75], [1.46, 0.49]], C.woodLo, 2.2); // Maserung
+      disc(ctx, r * 1.4, r * 0.6, r * 0.07, r * 0.06, C.woodLo, 0); // Astloch
+      stroke(ctx, r, [[1.31, 0.78], [1.1, 0.35]], A().outline, 6.4); // Strick um das dicke Ende
+      stroke(ctx, r, [[1.31, 0.78], [1.1, 0.35]], C.band, 3.2);
+      disc(ctx, r * 0.8, r * 0.76, r * 0.25, r * 0.24, C.stone, 2.2); // Fäuste
+      disc(ctx, r * 1.02, -r * 0.62, r * 0.27, r * 0.25, C.stone, 2.2);
+      stroke(ctx, r, [[1.16, -0.74], [1.22, -0.52]], C.stoneLo, 1.8); // Knöchel
+      stroke(ctx, r, [[0.94, 0.9], [1.0, 0.68]], C.stoneLo, 1.8);
+      lumps(ctx, r, -0.26, 0.76, 0.98, 9, 1.22, C.moss, 0.85, TAU - 0.85); // Moosmantel über Rücken und Schultern
+      for (const s of [-1, 1]) stroke(ctx, r, [[-0.16, s * 0.3], [-0.56, s * 0.58, -0.86, s * 0.44]], C.mossLo, 2.8);
+      stroke(ctx, r, [[-0.36, 0], [-1.0, 0]], C.mossLo, 2.8);
+      ctx.globalAlpha = 0.6; // hellere Moosflecken, weich
+      disc(ctx, -r * 0.5, -r * 0.5, r * 0.2, r * 0.12, C.mossHi, 0, 0.6);
+      disc(ctx, -r * 0.34, r * 0.5, r * 0.18, r * 0.11, C.mossHi, 0, -0.5);
+      disc(ctx, -r * 0.24, -r * 0.14, r * 0.14, r * 0.09, C.mossHi, 0, 0.2);
+      ctx.globalAlpha = 1;
+      rock(ctx, r, [[0.18, -0.66], [0.1, -0.98], [-0.2, -1.06], [-0.38, -0.82], [-0.2, -0.6]], C); // Brocken auf den Schultern
+      rock(ctx, r, [[0.14, 0.66], [0.06, 0.98], [-0.24, 1.04], [-0.4, 0.8], [-0.18, 0.6]], C);
+      rock(ctx, r, [[-0.46, -0.18], [-0.62, -0.42], [-0.9, -0.36], [-0.94, -0.06], [-0.66, 0.04]], C); // Brocken im Rückenmoos
+      rock(ctx, r, [[-0.58, 0.24], [-0.8, 0.16], [-0.92, 0.4], [-0.7, 0.52]], C);
+      mirror(ctx, r, [[0.5, 0.34], [0.34, 0.62, 0.1, 0.8], [0.22, 0.5, 0.3, 0.28]], C.skin); // spitze Ohren seitlich nach hinten
+      shape(ctx, r, [[1.0, 0], [1.0, 0.32, 0.76, 0.42], [0.46, 0.48, 0.3, 0.3], [0.22, 0], [0.3, -0.3], [0.46, -0.48, 0.76, -0.42], [1.0, -0.32, 1.0, 0]], C.skin); // tief vorgeschobener Kopf
+      shape(ctx, r, [[0.6, 0.36], [0.66, 0.2], [0.56, 0.11], [0.66, 0], [0.56, -0.11], [0.66, -0.2], [0.6, -0.36], [0.34, -0.38], [0.18, 0, 0.34, 0.38]], C.stone, 1.8); // Steinstirn mit Zacken
+      lumps(ctx, r, 0.3, 0.12, 0.16, 5, 1.35, C.moss, 0, TAU); // Moosbüschel auf dem Kopf
+      stroke(ctx, r, [[0.74, 0.32], [0.9, 0.08]], C.skinLo, 1.6);
+      stroke(ctx, r, [[0.74, -0.32], [0.9, -0.08]], C.skinLo, 1.6);
+      mirror(ctx, r, [[0.88, 0.12], [1.16, 0.26], [0.9, 0.31]], C.tusk, 1.4); // Hauer nach vorn
+      eyes(ctx, r, 0.74, 0.2, 0.2, C.eye);
+    },
+  };
+
+  // Spinnenkönigin: viel größer als die Giftspinne, Gelege aus hellen Eiern vorn auf dem Hinterleib, Dornenkranz am Rand,
+  // grünes Kronenzeichen statt Stern, kleine Knochenkrone auf dem Vorderleib, dicke Beine mit Kniedornen
+  const spiderQueen = moving(10, {
+    under(ctx, r, t) {
+      const C = A().spiderQueen;
+      const legW = Math.max(2.6, r * 0.15);
+      for (let part = 0; part < 3; part++) { // Beine, grüne Spitzen, Kniedornen
+        ctx.beginPath();
+        for (let side = -1; side <= 1; side += 2) {
+          for (let k = 0; k < 4; k++) {
+            const w = Math.sin(t * 10 + k * 1.3 + (side > 0 ? 1.5 : 0)) * 0.12;
+            const a = side * (0.55 + k * 0.55 + w);
+            const ca = Math.cos(a), sa = Math.sin(a);
+            const kx = r * 0.2 + ca * r * 0.84, ky = sa * r * 0.84; // Fußspitzen ≤ 1,45 r (art-director)
+            const ex = kx + Math.cos(a * 0.8) * r * 0.42, ey = ky + sa * r * 0.34;
+            if (part === 0) { ctx.moveTo(r * 0.25, side * r * 0.2); ctx.lineTo(kx, ky); ctx.lineTo(ex, ey); }
+            else if (part === 1) { ctx.moveTo(kx + (ex - kx) * 0.5, ky + (ey - ky) * 0.5); ctx.lineTo(ex, ey); }
+            else { ctx.moveTo(kx - sa * r * 0.08, ky + ca * r * 0.08); ctx.lineTo(kx + ca * r * 0.26, ky + sa * r * 0.26); ctx.lineTo(kx + sa * r * 0.08, ky - ca * r * 0.08); ctx.closePath(); }
+          }
+        }
+        if (part === 0) liveStroke(ctx, C.leg, legW);
+        else if (part === 1) { ctx.lineCap = 'round'; ctx.lineWidth = legW * 0.72; ctx.strokeStyle = C.tip; ctx.stroke(); }
+        else paint(ctx, C.spike, 0.7);
+      }
+    },
+    body(ctx, r) {
+      const C = A().spiderQueen;
+      for (let k = 0; k < 7; k++) { // Dornenkranz am hinteren Rand
+        const a = Math.PI - 1.25 + (k * 2.5) / 6, ca = Math.cos(a), sa = Math.sin(a);
+        const x = -0.55 + ca * 0.72, y = sa * 0.68;
+        shape(ctx, r, [[x - sa * 0.11, y + ca * 0.11], [x + ca * 0.28, y + sa * 0.28], [x + sa * 0.11, y - ca * 0.11]], C.spike, 1.6);
+      }
+      disc(ctx, -r * 0.55, 0, r * 0.8, r * 0.76, C.body); // großer Hinterleib
+      disc(ctx, -r * 0.72, -r * 0.3, r * 0.36, r * 0.2, C.hi, 0, -0.25); // matter Glanz
+      shape(ctx, r, [[-0.3, 0.36], [-0.8, 0.42], [-0.58, 0.17], [-1.06, 0], [-0.58, -0.17], [-0.8, -0.42], [-0.3, -0.36], [-0.42, 0]], C.mark, 0); // Kronenzeichen
+      shape(ctx, r, [[-0.44, 0.12], [-0.68, 0], [-0.44, -0.12], [-0.52, 0]], C.body, 0);
+      const egg = (a, d) => { // Gelege: Bogen aus Eiern vorn auf dem Hinterleib
+        const x = -0.55 + Math.cos(a) * d, y = Math.sin(a) * d;
+        disc(ctx, x * r, y * r, r * 0.15, r * 0.14, C.egg, 1.6);
+        disc(ctx, (x + 0.04) * r, (y + 0.05) * r, r * 0.07, r * 0.05, C.eggLo, 0);
+      };
+      for (const a of [-0.62, 0, 0.62]) egg(a, 0.34);
+      for (const a of [-0.92, -0.46, 0, 0.46, 0.92]) egg(a, 0.52);
+      mirror(ctx, r, [[0.84, 0.1], [1.14, 0.32, 1.2, 0.08], [1.0, 0.12, 0.88, 0.26]], C.fang, 1.4); // Giftklauen
+      disc(ctx, r * 0.42, 0, r * 0.44, r * 0.42, C.body); // Vorderleib
+      shape(ctx, r, [[0.56, 0.2], [0.24, 0.26], [0.36, 0.12], [0.12, 0], [0.36, -0.12], [0.24, -0.26], [0.56, -0.2], [0.5, 0]], C.crown, 1.4); // Knochenkrone, Zacken nach hinten
+      disc(ctx, r * 0.8, 0, r * 0.22, r * 0.26, C.leg); // Kopf
+      eyes(ctx, r, 0.8, 0.2, 0.22, C.eye);
+      for (const s of [-1, 1]) { disc(ctx, r * 0.93, s * r * 0.06, r * 0.045, r * 0.045, C.eye, 0); disc(ctx, r * 0.66, s * r * 0.08, r * 0.04, r * 0.04, C.eye, 0); }
+    },
+  });
+
+  // Ork-Kriegsherr: größer als der Ork-Schläger, zwei Äxte nach außen, Schulterplatten mit Dornen und Schädeln,
+  // dunkler Haarkamm, Kriegsbanner von oben als flaches Tuch hinter ihm (weht leicht, mitgebacken)
+  const orcWarlord = moving(6, {
+    under(ctx, r, t) {
+      const C = A().orcWarlord, w = Math.sin(t * 6) * 0.08, w2 = Math.sin(t * 6 + 1.6) * 0.1;
+      ctx.beginPath(); // Tuch mit Schwalbenschwanz, bis 1,5 r nach hinten (art-director)
+      ctx.moveTo(-r * 0.5, -r * 0.56);
+      ctx.quadraticCurveTo(-r * 0.95, -r * (0.58 - w), -r * 1.5, -r * (0.5 - w2));
+      ctx.lineTo(-r * 1.26, r * w2 * 0.6);
+      ctx.lineTo(-r * 1.5, r * (0.5 + w2));
+      ctx.quadraticCurveTo(-r * 0.95, r * (0.58 + w), -r * 0.5, r * 0.56);
+      ctx.closePath();
+      paint(ctx, C.banner);
+      ctx.beginPath(); // dunkler Saum innen
+      ctx.moveTo(-r * 0.62, -r * 0.4);
+      ctx.quadraticCurveTo(-r * 0.95, -r * (0.4 - w), -r * 1.32, -r * (0.4 - w2));
+      ctx.moveTo(-r * 0.62, r * 0.4);
+      ctx.quadraticCurveTo(-r * 0.95, r * (0.4 + w), -r * 1.32, r * (0.4 + w2));
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = C.bannerLo;
+      ctx.stroke();
+      const ex = -r * 0.98, ey = r * (w + w2) * 0.35; // Schädelzeichen
+      disc(ctx, ex, ey, r * 0.17, r * 0.19, C.emblem, 0);
+      disc(ctx, ex + r * 0.15, ey, r * 0.08, r * 0.12, C.emblem, 0);
+      for (const s of [-1, 1]) disc(ctx, ex + r * 0.02, ey + s * r * 0.08, r * 0.05, r * 0.05, C.banner, 0);
+      limb(ctx, r, [[-0.48, -0.64], [-0.48, 0.64]], C.wood, 3.4); // Querstange
+      for (const s of [-1, 1]) disc(ctx, -r * 0.48, s * r * 0.68, r * 0.09, r * 0.09, C.trim, 1.6);
+    },
+    body(ctx, r) {
+      const C = A().orcWarlord;
+      disc(ctx, -r * 0.16, 0, r * 0.66, r * 0.84, C.armor); // Rumpf in dunklem Leder
+      for (const s of [-1, 1]) stroke(ctx, r, [[0.1, s * 0.62], [-0.72, -s * 0.5]], A().outline, 7.4); // Riemenkreuz auf dem Rücken
+      for (const s of [-1, 1]) stroke(ctx, r, [[0.1, s * 0.62], [-0.72, -s * 0.5]], C.strap, 4);
+      disc(ctx, -r * 0.33, 0, r * 0.17, r * 0.17, C.steel, 1.8); // Beschlag in der Mitte
+      disc(ctx, -r * 0.33, 0, r * 0.07, r * 0.07, C.padLo, 0);
+      for (const s of [-1, 1]) {
+        limb(ctx, r, [[0.05, s * 0.84], [0.5, s * 0.94], [0.8, s * 0.72]], C.skin, r * 0.32); // Arme nach vorn
+        stroke(ctx, r, [[0.42, s * 0.82], [0.48, s * 1.06]], C.armor, 3); // Armschiene
+        limb(ctx, r, [[0.64, s * 0.76], [1.34, s * 0.6]], C.wood, 3.4); // Axtstiel
+        shape(ctx, r, [[1.1, s * 0.66], [1.0, s * 0.94, 1.16, s * 1.1], [1.4, s * 0.98, 1.48, s * 0.78], [1.36, s * 0.62]], C.steel); // Blatt nach außen, ≤ 1,7 r
+        stroke(ctx, r, [[1.18, s * 1.02], [1.37, s * 0.94, 1.43, s * 0.79]], C.steelHi, 1.8); // Schneide
+        disc(ctx, r * 0.8, s * r * 0.72, r * 0.2, r * 0.2, C.skin, 2); // Faust
+      }
+      mirror(ctx, r, [[-0.1, 0.7], [-0.3, 1.18], [-0.44, 1.0], [-0.6, 1.16], [-0.62, 0.66]], C.cloth); // zerfetztes Tuch unter den Platten
+      mirror(ctx, r, [[0.4, 0.5], [0.46, 1.06, -0.04, 1.2], [-0.56, 1.14, -0.48, 0.52]], C.pad); // Schulterplatten
+      for (const s of [-1, 1]) stroke(ctx, r, [[0.3, s * 0.6], [0.32, s * 1.0, -0.06, s * 1.08]], C.padLo, 2.2);
+      mirror(ctx, r, [[0.26, 1.08], [0.3, 1.46], [0.06, 1.14]], C.spike, 1.6); // Dornen
+      mirror(ctx, r, [[-0.2, 1.16], [-0.36, 1.5], [-0.42, 1.08]], C.spike, 1.6);
+      for (const s of [-1, 1]) { // Schädel auf den Platten
+        disc(ctx, -r * 0.06, s * r * 0.86, r * 0.2, r * 0.18, C.skull, 1.6);
+        shape(ctx, r, [[0.08, s * 0.78], [0.2, s * 0.78], [0.2, s * 0.94], [0.08, s * 0.94]], C.skull, 1.2); // Kiefer
+        for (const k of [-1, 1]) disc(ctx, -r * 0.02, s * r * 0.86 + k * r * 0.075, r * 0.05, r * 0.055, C.socket, 0);
+      }
+      mirror(ctx, r, [[0.32, 0.38], [0.02, 0.66], [0.12, 0.32]], C.skin, 2); // Ohren
+      shape(ctx, r, [[0.78, 0], [0.8, 0.4, 0.36, 0.44], [-0.08, 0.42, -0.1, 0], [-0.08, -0.42, 0.36, -0.44], [0.8, -0.4, 0.78, 0]], C.skin);
+      stroke(ctx, r, [[0.5, 0.28], [0.62, 0, 0.5, -0.28]], C.skinLo, 1.8); // Stirnfalte
+      shape(ctx, r, [[0.58, 0], [0.42, 0.07], [0.3, 0.04], [0.16, 0.1], [0.0, 0.05], [-0.14, 0.1], [-0.42, 0], [-0.14, -0.1], [0.0, -0.05], [0.16, -0.1], [0.3, -0.04], [0.42, -0.07]], C.hair, 1.4); // schmaler Haarkamm bis in den Nacken
+      mirror(ctx, r, [[0.66, 0.12], [1.02, 0.22], [0.66, 0.3]], C.tusk, 1.4); // Hauer
+      eyes(ctx, r, 0.52, 0.22, 0.2, C.eye);
+    },
+  });
+
+  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight, minotaur, frostWitch, necromancer, shadowAssassin, voidPriest, giantTroll, spiderQueen, orcWarlord };
+  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, minotaur, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior, skeletonArcher, frostWitch, iceGolem, necromancer, vampire, shadowAssassin, voidPriest, giantTroll, spiderQueen, orcWarlord };
   for (const id in RIMMED) forms[id] = rimmed(id, RIMMED[id]);
   G.enemyForms = Object.freeze(forms);
 })();

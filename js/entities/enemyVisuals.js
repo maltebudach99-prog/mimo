@@ -2104,8 +2104,8 @@
   // Formen mit Ebenen (L_*): der feste Teil (body) wird je Aussehen (def.visual), Radius und ggf. Phase einmal in doppelter
   // Auflösung vorgezeichnet, auf den sichtbaren Rand zugeschnitten und danach nur noch mit drawImage gesetzt (gedreht wie
   // vorher). Messung C Teil 3b: ein Umriss kostet beim Software-Rastern ≈ 5,5 µs, ein gedrehtes Bild ≈ 3 µs + 7 ns je Pixel –
-  // deshalb eng zuschneiden, und Formen ohne viele Umrisse (Windgeist) bleiben live. Bosse, Mini-Bosse und Hindernisse werden
-  // immer live gezeichnet. Obergrenze SPRITE_MAX Bilder; danach wird der Cache geleert (neu aufgebaut bei Bedarf).
+  // deshalb eng zuschneiden, und Formen ohne viele Umrisse (Windgeist) bleiben live. Bosse, Turm-Mini-Bosse und Hindernisse werden
+  // immer live gezeichnet (die Mini-Bosse der Hauptwelten haben seit 0.7 G2 eine vorgebackene Form, js/entities/enemyForms.js). Obergrenze SPRITE_MAX Bilder; danach wird der Cache geleert (neu aufgebaut bei Bedarf).
   const LAYERS = {
     blob: L_BLOB, humanoid: L_HUMANOID, quadruped: L_QUADRUPED, spider: L_SPIDER, winged: L_WINGED, golem: L_GOLEM,
     demon: L_DEMON, sparkImp: L_SPARK_IMP, stormHarpy: L_STORM_HARPY, shaman: L_SHAMAN, stormGolem: L_STORM_GOLEM,
@@ -2229,8 +2229,9 @@
   function prewarm(enemies) {
     for (const id in enemies) {
       const d = enemies[id];
-      let L = G.enemyForms[d.visual.form] || LAYERS[d.visual.shape];
-      if (!L || d.category === 'boss' || d.category === 'miniboss' || d.prop) continue;
+      const form = G.enemyForms[d.visual.form]; // neuer Look (0.7 G1/G2) – auch Mini-Bosse der Hauptwelten
+      let L = form || LAYERS[d.visual.shape];
+      if (!L || d.category === 'boss' || (d.category === 'miniboss' && !form) || d.prop) continue;
       if (L.base) L = LAYERS[L.base]; // Schamane: fester Teil = Gestalt (humanoid) mit seinem Aussehen
       const n = L.phases ? L.phases.count : 1;
       for (let k = 0; k < n; k++) spriteFor(L, d.radius, d.visual, n > 1 ? ((k + 0.5) * L.phases.period) / n : 0);
