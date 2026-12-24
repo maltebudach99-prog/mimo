@@ -2118,7 +2118,7 @@
     sargSchlepper: L_COFFIN, glockenTraeger: L_BELL, // 0.6 T4 C3
     kesselHeizer: L_KETTLE, schollenWaechter: L_SLAB, // 0.6 T4 D2
   };
-  const SPRITE_MAX = 320; // 0.7 G1: neue Formen backen Beine und Flügel in 8 Stufen mit (vorher 160)
+  const SPRITE_MAX = 320; // 0.7 G1: neue Formen backen Beine und Flügel in 12 Stufen mit (vorher 160)
   const SPRITE_PAD = 44;             // Zeichenfläche um die Form: Radius × 2,6 + 44 px (Keule reicht bis r + 33 px)
   const spriteRows = new Map();      // def.visual → Map(Schlüssel → Canvas)
   let spriteCount = 0;

@@ -115,17 +115,17 @@
     for (let k = 0; k < 4; k++) {
       const s = k % 2 ? 1 : -1, x = (k < 2 ? x1 : x2) * r, d = k === 0 || k === 3 ? step : -step;
       ctx.moveTo(x, s * r * 0.4);
-      ctx.lineTo(x + r * 0.06 + d * 0.5, s * r * 0.86);
-      ctx.lineTo(x + r * 0.4 + d, s * r * 0.92);
+      ctx.lineTo(x + r * 0.02 + d * 0.5, s * r * 1.0);
+      ctx.lineTo(x + r * 0.36 + d, s * r * 1.08);
     }
-    liveStroke(ctx, color, r * 0.2);
+    liveStroke(ctx, color, r * 0.24);
     ctx.beginPath(); // Krallen
     for (let k = 0; k < 4; k++) {
       const s = k % 2 ? 1 : -1, x = (k < 2 ? x1 : x2) * r + r * 0.46 + (k === 0 || k === 3 ? step : -step);
-      ctx.moveTo(x, s * r * 0.82);
-      ctx.lineTo(x + r * 0.2, s * r * 0.8);
-      ctx.moveTo(x, s * r * 0.98);
-      ctx.lineTo(x + r * 0.2, s * r * 1.02);
+      ctx.moveTo(x, s * r * 0.99);
+      ctx.lineTo(x + r * 0.2, s * r * 0.96);
+      ctx.moveTo(x, s * r * 1.15);
+      ctx.lineTo(x + r * 0.2, s * r * 1.19);
     }
     ctx.lineWidth = Math.max(1.4, r * 0.09);
     ctx.strokeStyle = A().claw;
@@ -154,8 +154,38 @@
     ctx.rotate(Math.sin(t * 8) * 0.06);
   }
 
+  // Feiner matter Rand außen um die dunkle Kontur (Farbe artStyle.enemyForms.<id>.rim): dunkle Gegner bleiben auf dunklem Boden
+  // lesbar. Nur beim Backen: Umriss der fertigen Form eingefärbt und rundum versetzt darunter gelegt, im Kampf kostenlos
+  const RIM_PX = 1.4;
+  let rimCanvas = null;
+  function rimmed(id, form) {
+    const body = form.body;
+    return Object.assign({}, form, {
+      body(ctx, r, v, t) {
+        body(ctx, r, v, t);
+        const src = ctx.canvas, m = ctx.getTransform(); // Ursprung der Form = Mitte der Arbeitsfläche (enemyVisuals.buildSprite)
+        const h = Math.ceil(r * 2.6 * m.a), x0 = Math.max(0, Math.floor(m.e - h)), y0 = Math.max(0, Math.floor(m.f - h)), n = h * 2;
+        const c = rimCanvas || (rimCanvas = document.createElement('canvas'));
+        const g = c.getContext('2d', { willReadFrequently: true });
+        if (c.width < n) c.width = c.height = n;
+        g.globalCompositeOperation = 'source-over';
+        g.clearRect(0, 0, n, n);
+        g.drawImage(src, x0, y0, n, n, 0, 0, n, n);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = A()[id].rim;
+        g.fillRect(0, 0, n, n);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'destination-over';
+        const o = RIM_PX * G.drawKit.SPRITE_SCALE;
+        for (let k = 0; k < 8; k++) ctx.drawImage(c, 0, 0, n, n, x0 + Math.cos((k * TAU) / 8) * o, y0 + Math.sin((k * TAU) / 8) * o, n, n);
+        ctx.restore();
+      },
+    });
+  }
+
   // Bewegte Teile mitbacken: hz = Kreisfrequenz (rad/s) der Bewegung, alle Schwingungen in under müssen Vielfache davon sein
-  const PHASES = 8;
+  const PHASES = 12;
   function moving(hz, form) {
     const under = form.under, body = form.body;
     return { motion: form.motion, over: form.over, phases: { period: TAU / hz, count: PHASES }, body(ctx, r, v, t) { under(ctx, r, t); body(ctx, r, v); } };
@@ -486,5 +516,148 @@
     },
   };
 
-  G.enemyForms = Object.freeze({ slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight });
+  // ---------- Vulkan ----------
+  const fireImp = moving(7, {
+    under(ctx, r, t) { // Flammenschweif, ruhig lodernd (kein schneller Takt: der gehört der Warnung)
+      const C = A().fireImp, w = Math.sin(t * 7) * r * 0.16;
+      for (let k = 0; k < 2; k++) {
+        const s = k ? 0.6 : 1;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.3, -r * 0.55 * s);
+        ctx.quadraticCurveTo(-r * 0.9 * s, -r * 0.8 * s, -r * 1.35 * s, -r * 0.42 * s + w);
+        ctx.quadraticCurveTo(-r * 1.1 * s, -r * 0.2 * s, -r * 2.35 * s, w * 1.6);
+        ctx.quadraticCurveTo(-r * 1.15 * s, r * 0.25 * s, -r * 1.4 * s, r * 0.5 * s + w);
+        ctx.quadraticCurveTo(-r * 0.9 * s, r * 0.75 * s, -r * 0.3, r * 0.55 * s);
+        ctx.closePath();
+        if (!k) { ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = A().outline; ctx.stroke(); }
+        ctx.fillStyle = k ? C.flameHi : C.flame;
+        ctx.fill();
+      }
+      paws(ctx, r, t, 0.34, -0.5, 0.84, 0.16, 0.24, C.claw);
+    },
+    body(ctx, r) {
+      const C = A().fireImp;
+      disc(ctx, -r * 0.18, 0, r * 0.72, r * 0.7, C.lo);
+      disc(ctx, r * 0.18, 0, r * 0.68, r * 0.64, C.body);
+      mirror(ctx, r, [[0.1, 0.44], [0.06, 1.12, 1.16, 0.98], [0.62, 0.84, 0.46, 0.34]], C.horn, 2);
+      shape(ctx, r, [[0.66, 0], [0.3, 0.14], [-0.3, 0], [0.3, -0.14]], C.lo, 0);
+      eyes(ctx, r, 0.48, 0.26, 0.28, C.eye);
+    },
+  });
+  const fireDemon = moving(5, {
+    under(ctx, r, t) {
+      wings(ctx, r, 0.86 + 0.14 * Math.sin(t * 5), A().fireDemon, 1.95);
+    },
+    body(ctx, r) {
+      const C = A().fireDemon;
+      disc(ctx, -r * 0.2, 0, r * 0.74, r * 0.78, C.lo);
+      for (const s of [-1, 1]) { // schwere Klauenarme mit Glutrissen
+        limb(ctx, r, [[0, s * 0.78], [0.62, s * 0.92], [1.0, s * 0.62]], C.body, r * 0.36);
+        stroke(ctx, r, [[0.3, s * 0.84], [0.52, s * 0.96], [0.72, s * 0.8]], C.glow, 2);
+        for (const k of [-1, 0, 1]) shape(ctx, r, [[1.0, s * (0.62 + k * 0.16) - 0.07], [1.42, s * (0.52 + k * 0.2)], [1.0, s * (0.62 + k * 0.16) + 0.07]], C.hi, 1.4);
+      }
+      furRing(ctx, r, -0.1, 0.7, 0.84, 8, 1.2, C.body, 0.7, TAU - 0.7);
+      stroke(ctx, r, [[-0.66, 0.3], [-0.36, 0.44], [-0.2, 0.26]], C.glow, 2);
+      stroke(ctx, r, [[-0.66, -0.3], [-0.36, -0.44], [-0.2, -0.26]], C.glow, 2);
+      mirror(ctx, r, [[0.06, 0.3], [-0.16, 0.98, 0.94, 0.86], [0.46, 0.7, 0.34, 0.24]], C.horn, 2.2);
+      shape(ctx, r, [[0.94, 0], [0.72, 0.34, 0.36, 0.4], [-0.1, 0.34, -0.12, 0], [-0.1, -0.34, 0.36, -0.4], [0.72, -0.34, 0.94, 0]], C.body);
+      shape(ctx, r, [[0.7, 0], [0.3, 0.1], [-0.1, 0], [0.3, -0.1]], C.hi, 0);
+      eyes(ctx, r, 0.58, 0.2, 0.22, C.eye);
+    },
+  });
+  const hellhound = moving(7, {
+    under(ctx, r, t) {
+      const C = A().hellhound;
+      brush(ctx, r, t, C.lo);
+      legs(ctx, r, t, 0.5, -0.8, C.hi);
+    },
+    body(ctx, r) {
+      const C = A().hellhound;
+      furRing(ctx, r, -0.5, 0.86, 0.68, 7, 1.26, C.lo, 0.5, TAU - 0.5);
+      furRing(ctx, r, -0.18, 0.62, 0.74, 7, 1.28, C.body, 0.9, TAU - 0.9);
+      for (const p of [[[-1.12, 0.1], [-0.92, 0.3], [-0.98, 0.46]], [[-0.8, -0.12], [-0.62, -0.34], [-0.74, -0.52], [-0.5, -0.6]], [[-0.62, 0.16], [-0.4, 0.3], [-0.44, 0.52], [-0.2, 0.6]], [[-0.3, -0.1], [-0.08, -0.26], [-0.14, -0.48]], [[-0.62, 0.02], [-0.3, 0.06], [-0.1, 0.2]]]) stroke(ctx, r, p, C.glow, 2.2); // unregelmäßige Glutrisse
+      limb(ctx, r, [[0, 0], [0.7, 0]], C.body, r * 0.5); // Hals
+      mirror(ctx, r, [[1.12, 0.36], [0.44, 1.0], [0.62, 0.2]], C.body); // Ohren
+      mirror(ctx, r, [[0.98, 0.42], [0.62, 0.76], [0.74, 0.32]], C.glow, 0);
+      shape(ctx, r, [[2.02, 0.12], [1.72, 0.22, 1.4, 0.24], [1.24, 0.54, 0.86, 0.48], [0.56, 0.3, 0.56, 0], [0.56, -0.3, 0.86, -0.48], [1.24, -0.54, 1.4, -0.24], [1.72, -0.22, 2.02, -0.12]], C.hi);
+      stroke(ctx, r, [[1.92, 0.12], [1.7, 0], [1.92, -0.12]], C.glow, 2.2); // glühendes Maul
+      stroke(ctx, r, [[1.34, 0], [0.8, 0]], C.lo, 2);
+      eyes(ctx, r, 1.18, 0.26, 0.26, C.eye);
+    },
+  });
+  function robe(ctx, r, C, spikes) { // Umhang mit zerfranstem Saum nach hinten
+    furRing(ctx, r, -0.28, 0.96, 0.9, spikes, 1.2, C.robe, 0.7, TAU - 0.7);
+    stroke(ctx, r, [[-0.3, 0.36], [-1.0, 0.44]], C.robeLo, 2.4);
+    stroke(ctx, r, [[-0.4, 0], [-1.12, 0]], C.robeLo, 2.4);
+    stroke(ctx, r, [[-0.3, -0.36], [-1.0, -0.44]], C.robeLo, 2.4);
+  }
+  function hood(ctx, r, C) { // Spitzkapuze mit dunkler Öffnung nach vorn
+    shape(ctx, r, [[0.66, 0], [0.62, 0.46, 0.16, 0.5], [-0.34, 0.44, -0.92, 0], [-0.34, -0.44, 0.16, -0.5], [0.62, -0.46, 0.66, 0]], C.hood);
+    shape(ctx, r, [[0.62, 0], [0.56, 0.3, 0.24, 0.3], [0.02, 0.16, 0.02, 0], [0.02, -0.16, 0.24, -0.3], [0.56, -0.3, 0.62, 0]], A().outline, 0);
+    stroke(ctx, r, [[0.22, 0.4], [0.62, 0.36, 0.64, 0], [0.62, -0.36, 0.22, -0.4]], C.trim, 1.8);
+    eyes(ctx, r, 0.38, 0.17, 0.22, C.eye);
+  }
+  function orbLive(ctx, x, y, s, t, hi) { // ruhiges Leuchten der Stabkugel
+    ctx.beginPath();
+    ctx.arc(x, y, s * (0.5 + 0.08 * Math.sin(t * 3)), 0, TAU);
+    ctx.fillStyle = hi;
+    ctx.fill();
+  }
+  const darkMage = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().darkMage;
+      robe(ctx, r, C, 8);
+      limb(ctx, r, [[0, 0.7], [0.66, 0.72]], C.robe, r * 0.26);
+      limb(ctx, r, [[0, -0.7], [0.6, -0.56]], C.robe, r * 0.26);
+      limb(ctx, r, [[-0.2, 0.86], [1.3, 0.64]], C.wood, 3);
+      stroke(ctx, r, [[1.3, 0.64], [1.6, 0.36, 1.72, 0.7], [1.66, 1.0, 1.36, 0.92]], A().outline, 7);
+      stroke(ctx, r, [[1.3, 0.64], [1.6, 0.36, 1.72, 0.7], [1.66, 1.0, 1.36, 0.92]], C.wood, 3);
+      disc(ctx, r * 1.48, r * 0.74, r * 0.18, r * 0.18, C.orb, 1.4);
+      shape(ctx, r, [[0.62, -1.0], [1.24, -0.98], [1.24, -0.16], [0.62, -0.18]], C.trim, 2); // aufgeschlagenes Buch
+      shape(ctx, r, [[0.7, -0.92], [1.16, -0.9], [1.16, -0.62], [0.7, -0.62]], C.page, 0);
+      shape(ctx, r, [[0.7, -0.54], [1.16, -0.54], [1.16, -0.24], [0.7, -0.26]], C.page, 0);
+      stroke(ctx, r, [[0.66, -0.58], [1.2, -0.58]], A().outline, 1.6);
+      disc(ctx, r * 0.62, r * 0.73, r * 0.14, r * 0.14, C.trim, 1.6);
+      hood(ctx, r, C);
+    },
+    over(ctx, r, t) {
+      const C = A().darkMage;
+      orbLive(ctx, r * 1.48, r * 0.74, r * 0.18, t, C.orbHi);
+    },
+  };
+  // ---------- Skelette ----------
+  function ribs(ctx, r, C) {
+    disc(ctx, -r * 0.16, 0, r * 0.5, r * 0.62, C.boneLo);
+    for (const x of [-0.42, -0.2, 0.02]) stroke(ctx, r, [[x, -0.46], [x + 0.1, 0, x, 0.46]], C.bone, r * 0.12);
+    stroke(ctx, r, [[-0.6, 0], [0.2, 0]], C.bone, r * 0.12);
+  }
+  function skull(ctx, r, C, x) {
+    shape(ctx, r, [[x + 0.5, 0.16], [x + 0.34, 0.24], [x + 0.2, 0.42, x - 0.08, 0.42], [x - 0.42, 0.36, x - 0.42, 0], [x - 0.42, -0.36, x - 0.08, -0.42], [x + 0.2, -0.42, x + 0.34, -0.24], [x + 0.5, -0.16]], C.bone);
+  }
+  const skeletonWarrior = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().skeletonWarrior;
+      for (const x of [-1.02, -0.8, -0.58, -0.36]) limb(ctx, r, [[x + 0.1, -0.5], [x - 0.12, 0, x + 0.1, 0.5]], C.bone, r * 0.11); // Rippen und Wirbelsäule
+      limb(ctx, r, [[-1.24, 0], [0, 0]], C.bone, r * 0.13);
+      limb(ctx, r, [[0, 0.78], [0.66, 0.78]], C.bone, r * 0.15);
+      limb(ctx, r, [[0, -0.78], [0.62, -0.74]], C.bone, r * 0.15);
+      shape(ctx, r, [[0.86, 0.66], [1.76, 0.62], [2.08, 0.78], [1.76, 0.94], [0.86, 0.9]], C.blade, 2.2); // breites Schwert
+      stroke(ctx, r, [[0.98, 0.78], [1.72, 0.78]], C.steel, 1.6);
+      limb(ctx, r, [[0.84, 0.52], [0.84, 1.04]], C.trim, 2.8);
+      disc(ctx, r * 0.68, r * 0.78, r * 0.16, r * 0.16, C.bone, 1.6);
+      disc(ctx, r * 0.66, -r * 0.74, r * 0.16, r * 0.16, C.bone, 1.6);
+      for (const s of [-1, 1]) { disc(ctx, 0, s * r * 0.78, r * 0.36, r * 0.32, C.steel); stroke(ctx, r, [[-0.2, s * 0.9], [0.04, s * 1.02, 0.22, s * 0.86]], C.trim, 1.6); }
+      skull(ctx, r, C, 0.44);
+      shape(ctx, r, [[0.38, 0], [0.36, 0.48, 0, 0.5], [-0.44, 0.42, -0.44, 0], [-0.44, -0.42, 0, -0.5], [0.36, -0.48, 0.38, 0]], C.steel); // Helm mit Kamm
+      shape(ctx, r, [[0.56, 0], [0.1, 0.12], [-0.6, 0], [0.1, -0.12]], C.trim, 1.6);
+      eyes(ctx, r, 0.6, 0.24, 0.22, C.eye);
+    },
+  };
+
+  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight };
+  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior };
+  for (const id in RIMMED) forms[id] = rimmed(id, RIMMED[id]);
+  G.enemyForms = Object.freeze(forms);
 })();

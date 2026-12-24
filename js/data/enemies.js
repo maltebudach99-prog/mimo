@@ -172,7 +172,7 @@
       attack: { type: 'melee', range: 21, windup: 0.4, cooldown: 1.2 },
       spawn: { minWave: 2, threat: 2, weight: 8 },
       rewards: { xp: 8, glueglue: [1, 3], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
-      visual: { shape: 'humanoid', body: '#cfc8b0', skin: '#efe8d2', eyes: '#ff4040', weapon: 'sword', headgear: 'helmet' },
+      visual: { form: 'skeletonWarrior', shape: 'humanoid', body: '#cfc8b0', skin: '#efe8d2', eyes: '#ff4040', weapon: 'sword', headgear: 'helmet' },
     },
     zombie: {
       name: 'Zombie', category: 'normal',
@@ -215,7 +215,7 @@
       attack: { type: 'explode', triggerRange: 45, windup: 0.75, radius: 70 },
       spawn: { minWave: 6, threat: 2, weight: 5 },
       rewards: { xp: 7, glueglue: [1, 3], glueglueChance: 0.6, healChance: 0.03, manaChance: 0.03 },
-      visual: { shape: 'demon', body: '#ff6a2b', accent: '#ffd23f', eyes: '#fff3a0', small: true },
+      visual: { form: 'fireImp', shape: 'demon', body: '#ff6a2b', accent: '#ffd23f', eyes: '#fff3a0', small: true },
     },
     hellhound: {
       name: 'Höllenhund', category: 'fast',
@@ -224,7 +224,7 @@
       abilities: [{ type: 'charge', windup: 0.5, cooldown: 3.5, speed: 560, duration: 0.5, minRange: 120, maxRange: 380 }],
       spawn: { minWave: 14, threat: 4, weight: 4 },
       rewards: { xp: 16, glueglue: [3, 6], glueglueChance: 0.8, healChance: 0.06, manaChance: 0.05 },
-      visual: { shape: 'quadruped', body: '#3a140e', accent: '#ff7a1a', eyes: '#ffe14a', tail: true, ears: true, flames: true },
+      visual: { form: 'hellhound', shape: 'quadruped', body: '#3a140e', accent: '#ff7a1a', eyes: '#ffe14a', tail: true, ears: true, flames: true },
     },
 
     // ================= STARK =================
@@ -301,7 +301,7 @@
       abilities: [{ type: 'nova', windup: 0.9, cooldown: 7, count: 10, projectile: P.fireSmall, damageMult: 0.6, range: 420 }],
       spawn: { minWave: 8, threat: 5, weight: 3 },
       rewards: { xp: 20, glueglue: [3, 6], glueglueChance: 0.85, healChance: 0.06, manaChance: 0.08 },
-      visual: { shape: 'demon', body: '#c22f1c', accent: '#ff9a3a', eyes: '#ffe14a' },
+      visual: { form: 'fireDemon', shape: 'demon', body: '#c22f1c', accent: '#ff9a3a', eyes: '#ffe14a' },
     },
     darkMage: {
       name: 'Dunkler Magier', category: 'magic',
@@ -311,7 +311,7 @@
       abilities: [{ type: 'blink', mode: 'away', windup: 0.35, cooldown: 6, maxDist: 160, distance: 240 }],
       spawn: { minWave: 7, threat: 4, weight: 4 },
       rewards: { xp: 15, glueglue: [2, 5], glueglueChance: 0.8, healChance: 0.05, manaChance: 0.08 },
-      visual: { shape: 'humanoid', body: '#2b1f3d', skin: '#d8c8e8', eyes: '#c58bff', weapon: 'staff', headgear: 'hood', accent: '#9b59ff' },
+      visual: { form: 'darkMage', shape: 'humanoid', body: '#2b1f3d', skin: '#d8c8e8', eyes: '#c58bff', weapon: 'staff', headgear: 'hood', accent: '#9b59ff' },
     },
     necromancer: {
       name: 'Nekromant', category: 'magic',

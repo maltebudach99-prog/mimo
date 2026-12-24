@@ -128,7 +128,7 @@ Abnahme-Kriterien F1–F8: AD 3, 8, 11.2, 11.3, 12 (Radius 16 px, Waffe/Schweif 
 (eigene Effekte ≤ 55 %), F2 zusätzlich AD 11.4, 16, 18, 19.
 
 ### Gegner (G1–G2)
-- **G1 normale Gegner** (Wald im Spiel, 24.12.2026 nachts, wartet auf Abnahme) nach den Vorlagen 1–5 (`figuren-optik-0.7.md` „Vorlagen normale Gegner“), vorgebacken, Verwechslungstest mit den
+- **G1 normale Gegner** (Wald, Vulkan im Spiel, 24.12.2026 nachts, wartet auf Abnahme) nach den Vorlagen 1–5 (`figuren-optik-0.7.md` „Vorlagen normale Gegner“), vorgebacken, Verwechslungstest mit den
   Spielfiguren (klein, nebeneinander, ohne Farbe). Bilder: Gruppenbögen, Silhouettenblatt. Risiko hoch (die meisten Zeichnungen) →
   bei Bedarf in G1a/G1b je Welt teilen.
 - **G2 Mini-Bosse und Entfesselte** (ein Zusatz je Eigenschaft, Ring und Symbol bleiben) und **eingefrorene Gegner im Eisreich**.
