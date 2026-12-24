@@ -46,6 +46,7 @@
   <script src="../js/systems/obstacles.js"></script>
   <script src="../js/core/camera.js"></script>
   <script src="../js/world/world.js"></script>
+  <script src="../js/world/worldLooks.js"></script>
   <script src="../js/data/artStyle.js"></script>
   <script src="../js/entities/drawKit.js"></script>
   <script src="../js/entities/classVisuals.js"></script>
@@ -164,7 +165,7 @@
         for (const id of w.minibosses) assert(G.enemies[id].category === 'miniboss', `${w.id}: ${id}`);
         for (const id of w.enemies) assert(G.enemies[id] && G.enemies[id].spawn && G.enemies[id].spawn.threat, `${w.id}: ${id}`);
         for (const e of w.theme.weather) assert(G.weatherKinds[e.kind], `${w.id}: Wetter ${e.kind}`);
-        for (const k of w.theme.decorations.kinds) assert(G.worldDecorations[k], `${w.id}: Deko ${k}`);
+        for (const k of w.theme.decorations.kinds) { const d = G.World.decorPainter(w.theme, k); assert(typeof d === 'function' || (d && typeof d.draw === 'function'), `${w.id}: Deko ${k}`); }
         if (w.unlock) assert(WD.byId[w.unlock.world], `${w.id}: Freischaltung`);
       }
       assert(bosses.size === WD.worlds.length, 'Bosse nicht verschieden');
@@ -359,6 +360,71 @@
       }
       world.setTheme(null);
       assert(world.colors === cfg.world.colors, 'Standardfarben nicht wiederhergestellt');
+    });
+
+    // Helligkeit Y (0–100 %) und Farbton eines Pixels; Gefahr = Farbton 0–30° mit Sättigung (Stilblatt 13/15)
+    function pixelStats(cv) {
+      const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      let sum = 0, n = 0, max = 0, hotRed = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 26) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const y = (0.299 * r + 0.587 * g + 0.114 * b) / 2.55;
+        sum += y; n++; if (y > max) max = y;
+        const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+        if (hi === r && hi - lo > 40 && (g - b) / (hi - lo) * 60 <= 30 && g >= b && y > 47) hotRed++;
+      }
+      return { mean: n ? sum / n : 0, max, hotRed, n };
+    }
+
+    test('Vulkan (0.7 WO1): ruhiger Basaltboden, Rot/Orange bleibt Gefahr, Rand außerhalb des Felds, nichts Neues beim Zeichnen', () => {
+      const volcano = WD.byId.volcano, th = volcano.theme;
+      const world = new G.World(cfg.world);
+      world.setTheme(th);
+      assert(world.width === cfg.world.width && world.height === cfg.world.height, 'Weltgröße verändert');
+      assert(world.paint && world.paint.width === 1024, 'kein gemalter Boden');
+      const gs = pixelStats(world.paint);
+      assert(gs.mean >= 11 && gs.mean <= 18, 'Boden im Mittel ' + gs.mean.toFixed(1) + ' % (Ziel ≈ 14)');
+      assert(gs.max <= 85, 'Boden zu hell: ' + gs.max.toFixed(1) + ' %');
+      assert(gs.hotRed === 0, gs.hotRed + ' Bodenpixel heller als 47 % in Rot/Orange');
+      const R = world.rim;
+      assert(R && th.rim.margin > 0 && R.depth >= th.rim.margin, 'Rand muss den Kamera-Rand ganz füllen');
+      let rimHot = 0;
+      for (const k of ['top', 'bottom', 'left', 'right', 'tl', 'tr', 'bl', 'br']) { assert(R[k], 'Randstück ' + k); rimHot += pixelStats(R[k]).hotRed; }
+      assert(rimHot === 0, rimHot + ' Randpixel heller als 47 % in Rot/Orange (Lava wäre wie eine Warnung)');
+      let decoHot = 0;
+      for (const k of th.decorations.kinds) {
+        const v = world.decoSprites[k];
+        assert(v && v.length === 3, 'Deko ' + k + ' nicht vorgezeichnet');
+        for (const c of v) { const s = pixelStats(c); decoHot += s.hotRed; assert(s.max <= 62, k + ': Deko heller als eine Warnung (' + s.max.toFixed(1) + ' %)'); }
+      }
+      assert(decoHot === 0, decoHot + ' Deko-Pixel heller als 47 % in Rot/Orange');
+      for (const w of WD.worlds) { // Deko-Bilder aller Welten mit Bild-Vorlage: nichts am Bildrand abgeschnitten
+        if (!w.theme.decorations.look) continue;
+        world.setTheme(w.theme);
+        for (const k of w.theme.decorations.kinds) for (const c of world.decoSprites[k]) {
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = c.width;
+          let edge = 0;
+          for (let i = 0; i < n; i++) edge += d[i * 4 + 3] + d[((n - 1) * n + i) * 4 + 3] + d[(i * n) * 4 + 3] + d[(i * n + n - 1) * 4 + 3];
+          assert(edge === 0, w.id + ': Deko ' + k + ' am Bildrand abgeschnitten');
+        }
+      }
+      world.setTheme(th);
+      // Weltwechsel hin und zurück malt nicht neu
+      const paint = world.paint;
+      world.setTheme(WD.byId.forest.theme); world.setTheme(th);
+      assert(world.paint === paint, 'Boden beim Zurückwechseln neu gemalt');
+      // Zeichnen (Mitte, Kanten, Ecken bis zum Kamera-Rand) legt keine neuen Canvas an
+      const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+      const ctx = cv.getContext('2d'), m = th.rim.margin;
+      const spots = [[1000, 1000], [-m, -m], [W - 1280 + m, -m], [-m, H - 720 + m], [W - 1280 + m, H - 720 + m], [W / 2, -m], [-m, H / 2]];
+      const make = document.createElement;
+      let made = 0;
+      document.createElement = function (tag) { made++; return make.call(document, tag); };
+      try { for (let i = 0; i < 70; i++) { const s = spots[i % spots.length]; world.render(ctx, s[0], s[1], 1280, 720, i * 0.1); } }
+      finally { document.createElement = make; }
+      assert(made === 0, made + ' neue Elemente beim Zeichnen');
+      return 'Boden ' + gs.mean.toFixed(1) + ' % (max ' + gs.max.toFixed(1) + ' %), Rand ' + m + ' px';
     });
 
     // =================== Gefahren (Windböen, Blitze) ===================

@@ -41,12 +41,20 @@
       enemies: ['goblin', 'fireImp', 'skeletonWarrior', 'bloodBat', 'fireDemon', 'hellhound', 'orcBrute', 'minotaur', 'darkMage', 'deathKnight'],
       boss: 'demonDragon', minibosses: ['giantTroll', 'orcWarlord'],
       rewards: { multiplier: 1.3, itemLevelBonus: 3, rarityBoost: 0.15, firstBoss: { glueglue: 1500, item: 'legendary' } },
+      // 0.7 WO1 (docs/welten-optik-0.7.md Steckbrief 2): kühler Basalt statt Rot-Orange, Glut nur gedämpft in einzelnen Fugen,
+      // Lava nur am Rand außerhalb des Spielfelds (rim, Helligkeit ≤ 47 %), Deko klein und matt. Zeichnung: js/world/worldLooks.js
       theme: {
-        background: '#160503',
-        ground: { base: '#3a1d14', variant: '#46231a', border: '#ff5a1a' },
-        decorations: { kinds: ['lava', 'rock', 'skull'], density: 0.08 },
-        weather: [{ kind: 'ember', count: 42 }, { kind: 'ash', count: 26 }],
-        tint: 'rgba(255, 70, 0, 0.09)', vignette: 0.5,
+        background: '#0c0908',
+        ground: { paint: 'basalt', base: '#29241f', variant: '#302a25', border: '#4a413a', seam: '#1a1714', ash: '#39342f', crust: '#1f1918', crustLine: '#3e1a14',
+          glow: '#685832', glowHalo: '#4a1e12', hotSpots: 5, hotRadius: 85 }, // hotSpots = Glutpunkte je 1024-px-Kachel, um die die Fugen glimmen
+        // margin = so weit zeigt die Kamera über die Spielfeldkante; depth = gemalte Breite; cliffW/lava1/lava2 in px ab der Kante, crater = halbe Höhe der Mulde
+        rim: { kind: 'lavaRim', margin: 176, depth: 192, cliffW: 18, lava1: 46, lava2: 104, crater: 26, craterPit: '#14110f', craterGlow: '#5a2016',
+          lip: '#4a413a', cliff: '#1b1714', cliffDark: '#0b0908', floor: '#1a1615', rock: '#1e1a18', rockTop: '#2d2724', rockEdge: '#090707',
+          lava: '#3a120e', lavaMid: '#5a2016', lavaHot: '#765628', crust: '#241916', smoke: '#4e4642' },
+        decorations: { kinds: ['lava', 'rock', 'skull'], density: 0.08, look: 'basalt',
+          colors: { crust: '#231a17', crustTop: '#2e2420', lava: '#341210', lavaMid: '#4a1c14', lavaHot: '#6a4a26', rock: '#25201d', rockTop: '#332c28', rockEdge: '#0a0807', bone: '#7d7466', boneDark: '#5e574c', ash: '#39342f' } },
+        weather: [{ kind: 'ember', count: 14, colors: ['#a08440', '#8a3a1e'] }, { kind: 'ash', count: 34 }],
+        tint: 'rgba(40, 28, 22, 0.08)', vignette: 0.5,
       },
     },
     {

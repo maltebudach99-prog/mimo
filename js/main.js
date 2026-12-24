@@ -89,21 +89,22 @@
   function applyWorldTheme() {
     const scene = towerRoom; // Turm-Raum (T2) hat Vorrang, sonst geliehene Arena des Bereichs, sonst Welt des Hauptspiels
     const theme = scene ? scene.theme : (towerArena || worlds.current()).theme;
-    applyBounds(scene);
+    applyBounds(scene, theme);
     world.setTheme(theme);
     weather.setTheme(theme, viewWidth, viewHeight);
     if (groundLight) groundLight.setWorld(scene ? scene.lightWorld : towerArena || worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
   }
 
-  // Spielfeldgrenze an einer Stelle (keine zweite Grenze): Raum = Raummaße + Hindernisse, sonst cfg.world ohne Hindernisse
-  function applyBounds(scene) {
+  // Spielfeldgrenze an einer Stelle (keine zweite Grenze): Raum = Raummaße + Hindernisse, sonst cfg.world ohne Hindernisse.
+  // Kamera: im Raum bis zur Wandkante, in Welten mit gemaltem Rand (theme.rim, 0.7 WO) bis rim.margin über die Spielfeldkante – nur Sicht
+  function applyBounds(scene, theme) {
     const w = scene ? scene.w : cfg.world.width;
     const h = scene ? scene.h : cfg.world.height;
     world.setSize(w, h);
     world.setRoom(scene);
     G.obstacles.setRoom(scene ? scene.obstacles : null, w, h, scene ? scene.startX : undefined, scene ? scene.startY : undefined);
     player.setBounds(w, h);
-    camera.setBounds(w, h, scene ? scene.margin : 0);
+    camera.setBounds(w, h, scene ? scene.margin : theme && theme.rim ? theme.rim.margin : 0);
   }
 
   // Raum-Szenen einmal je Raum bauen (Bodenkacheln, Bilder der Hindernisse) und wiederverwenden – nur die des aktuellen

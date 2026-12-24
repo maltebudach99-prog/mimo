@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; als Nächstes WO1 Vulkan und WO2 MIMO-Dimension als Stilprobe der Welten, Plan `docs/patch-0.7-plan.md`)
+Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; WO1 Vulkan gebaut, als Nächstes WO2 MIMO-Dimension, dann Freigabe des Weltenstils durch den Nutzer, Plan `docs/patch-0.7-plan.md`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -177,6 +177,9 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   Boss-Regeln in `docs/turm.md` 6e, mit den Bausteinen aus T4 (Signatur-Mechanik, ≥ 6 Fähigkeiten, neue Dinge je Phase, Raum spielt mit,
   Kombos, Bewegung), je Welt zusammen mit ihrer Optik. Aeryx ist Vorbild und wird nur behutsam ergänzt. Kein Speicherbezug (Trophäen,
   Erstsiege, Talentpunkte bleiben).
+  - **WO1 Vulkanische Hölle – nur Optik** (24.12.2026 abends, patch/0.7): Basaltboden (Mittel 14 %) mit wenigen glimmenden Fugen, Lavastrom,
+    schwarzes Gestein und Krater am Rand außerhalb des Spielfelds (Kamera zeigt 176 px darüber hinaus, Weltgröße gleich), Deko flach und matt,
+    alles beim Weltwechsel vorgezeichnet; Wellen, Gegner und Dämonendrache unverändert – wartet auf Freigabe des Weltenstils
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring

@@ -1,4 +1,17 @@
-# Übergabe – Stand 24.12.2026 abends (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F3 bis F8, G1 und G2 komplett (Mini-Bosse, Entfesselte, eingefrorene Gegner) gebaut, warten auf Abnahme – nicht weiterbauen; nächste Etappe laut patch-0.7-plan.md erst nach Abnahme; Desktop live 0.6.1, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Desktop 0.6.1 veröffentlicht, GitHub Release v0.6.1; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; G2-Nachbesserung Windstreifen und WO1 Vulkan gebaut, WO2 MIMO-Dimension in Arbeit – danach anhalten, Nutzer gibt den Weltenstil frei; Desktop live 0.6.1, Browser live 0.5.1)
+
+## 0.7 WO1 Vulkanische Hölle – nur Optik (24.12.2026 nachts, patch/0.7, wartet mit WO2 auf Freigabe des Weltenstils)
+- Neue Datei `js/world/worldLooks.js` (`G.worldLooks`: `ground.basalt`, `rims.lavaRim`, `decor.basalt`), Farben/Maße in `worlds.js` (volcano: `ground.paint 'basalt'`, `rim`,
+  `decorations.look`). `world.js`: `_build` backt Boden, Rand (4 Streifen 1024 × 192 + 4 Ecken) und Deko (3 Varianten je Art) beim Weltwechsel, Cache 2 Themen;
+  `_renderRim` nur sichtbare Stücke; mit Rand keine 8-px-Kontur. Rand liegt außerhalb des Felds: `main.js applyBounds` → Kamera-Rand `theme.rim.margin` (176), Weltgröße gleich.
+  Ecken führen die Streifen-Rauschkoordinaten über die Bogenlänge weiter (nahtlos), um die Diagonale gemischt. Entfernt: `DECOR.lava/rock`, `G.worldDecorations`.
+- art-director Entwurf: Muss Krater (jetzt Mulde mit Steinwall, Glutriss) + Eck-Lava (Schollen) umgesetzt, Sollte (Pfütze, Hitze-Gold #685832, Höhenkante, Fugen, 5 Hitzepunkte).
+  Spielbild: abnahmefähig, Sollte Lava-Adern (#765628) + Pfütze dunkler umgesetzt; außerhalb WO (Vorschläge im Bericht): HUD-Text über Lava, Warnringe auf Niedrig fast weiß,
+  Normal/Episch-Beute klein. code-pruefer: kein Muss; Deko-Bildgröße (abgeschnitten) + toter Code behoben. Tests: worlds 43 (neu: Vulkan-Test, Deko nie abgeschnitten),
+  polish 47, patchnotes 11, obstacles 50, tower 84, game 15, title 27 grün. Leistung (`klassen/leistung-welt.ps1 -Welt volcano -Ort mitte|ecke -Qualitaet high|low`,
+  alt/neu im Wechsel): 95 % alt 1,5–1,6 / neu 1,3–1,6 ms. Boden Mittel 14,2 %, max 34,3 %.
+- Bilder `Ausgaben/0.7-welten/vulkan/` (`vulkan-teile.png`, `vulkan-spielbild.png`, `alt-|neu-<leer|ecke|rand|g80|boss|beute|niedrig>.png`). Werkzeuge `Ausgaben/0.7-werkzeug/welten/`
+  (`teile.js`, `szene.js`, `kontakt.js`); Vorher-Kopie Scratchpad `vorher-wo` (flüchtig).
 
 ## 0.7 G2 Teil 3 Eingefrorene Gegner (24.12.2026 abends, patch/0.7, wartet auf Abnahme des Nutzers) – G2 damit komplett
 - Eisblock statt hellem Kreis (`js/entities/drawKit.js` `frozenSprite`/`frozenShell`, Farben `G.artStyle.frozen`, Aufruf `enemyVisuals.drawStatuses`, Bedingung unverändert
