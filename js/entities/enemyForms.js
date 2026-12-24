@@ -656,8 +656,80 @@
     },
   };
 
-  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight };
-  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior };
+  // ---------- Eisreich ----------
+  const skeletonArcher = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().skeletonArcher;
+      shape(ctx, r, [[-0.3, -0.36], [-0.94, -0.9], [-1.14, -0.64], [-0.5, -0.12]], C.wood);
+      for (const k of [0, 1, 2]) stroke(ctx, r, [[-0.94 - k * 0.05, -0.88 + k * 0.11], [-1.3 - k * 0.04, -1.12 + k * 0.13]], C.fletch, 2.6);
+      ribs(ctx, r, C);
+      stroke(ctx, r, [[1.12, -1.12], [0.92, 0], [1.12, 1.12]], A().outline, 3);
+      stroke(ctx, r, [[1.12, -1.12], [0.92, 0], [1.12, 1.12]], C.string, 1.4); // Sehne
+      stroke(ctx, r, [[1.12, -1.14], [1.72, -0.66, 1.6, 0], [1.72, 0.66, 1.12, 1.14]], A().outline, 7.4);
+      stroke(ctx, r, [[1.12, -1.14], [1.72, -0.66, 1.6, 0], [1.72, 0.66, 1.12, 1.14]], C.bone, 3.4); // Knochenbogen
+      limb(ctx, r, [[0.92, 0], [1.96, 0]], C.wood, 1.8);
+      shape(ctx, r, [[2.26, 0], [1.88, 0.16], [1.88, -0.16]], C.blade, 1.4);
+      limb(ctx, r, [[0, -0.7], [0.86, -0.62], [1.54, -0.1]], C.bone, r * 0.14);
+      limb(ctx, r, [[0, 0.7], [0.6, 0.7], [0.94, 0.08]], C.bone, r * 0.14);
+      skull(ctx, r, C, 0.34);
+      shape(ctx, r, [[0.42, 0], [0.42, 0.56, -0.04, 0.58], [-0.5, 0.5, -0.96, 0], [-0.5, -0.5, -0.04, -0.58], [0.42, -0.56, 0.42, 0]], C.hood);
+      stroke(ctx, r, [[0.24, 0], [-0.7, 0]], C.hoodLo, 2);
+      eyes(ctx, r, 0.6, 0.2, 0.2, C.eye);
+    },
+  };
+  const frostWitch = {
+    motion: sway,
+    body(ctx, r) {
+      const C = A().frostWitch;
+      robe(ctx, r, C, 7);
+      limb(ctx, r, [[0, 0.72], [0.84, 0.86]], C.robe, r * 0.24);
+      limb(ctx, r, [[0, -0.72], [0.8, -0.74]], C.robe, r * 0.24);
+      disc(ctx, r * 0.88, -r * 0.74, r * 0.14, r * 0.14, C.hair, 1.6);
+      limb(ctx, r, [[-0.1, 1.0], [1.3, 0.84]], C.wood, 3);
+      shape(ctx, r, [[2.14, 0.74], [1.64, 1.12], [1.2, 0.86], [1.56, 0.44]], C.ice, 2); // großer Stabkristall
+      shape(ctx, r, [[2.02, 0.74], [1.58, 0.82], [1.56, 0.54]], C.iceHi, 0);
+      disc(ctx, r * 0.88, r * 0.89, r * 0.16, r * 0.16, C.hair, 1.6); // Hand am Stab
+      for (const s of [-1, 1]) shape(ctx, r, [[0.6, s * 0.16], [1.3, s * 0.3], [1.06, s * 0.44], [1.22, s * 0.56], [0.5, s * 0.6]], C.hair, 1.8); // helle Haarsträhnen
+      for (const k of [-2.3, -1.45, 1.45, 2.3]) shape(ctx, r, [[Math.cos(k - 0.13) * 0.8, Math.sin(k - 0.13) * 0.8], [Math.cos(k) * 1.2, Math.sin(k) * 1.2], [Math.cos(k + 0.13) * 0.8, Math.sin(k + 0.13) * 0.8]], C.ice, 1.4); // Eiszapfen
+      // runde Krempe mit drei Rissen
+      shape(ctx, r, [[0.86, 0], [0.88, 0.5, 0.5, 0.76], [0.36, 0.58], [0.22, 0.88], [-0.3, 1.0, -0.66, 0.6], [-0.48, 0.5], [-0.84, 0.3], [-0.98, -0.2, -0.7, -0.56], [-0.46, -0.52], [-0.46, -0.78], [0, -1.04, 0.42, -0.8], [0.88, -0.5, 0.86, 0]], C.hat);
+      disc(ctx, r * 0.02, 0, r * 0.5, r * 0.5, C.trim, 1.6); // Hutband rundum
+      shape(ctx, r, [[0.36, 0], [0.32, 0.34, 0.02, 0.36], [-0.24, 0.32, -0.42, 0.44], [-0.6, 0.62, -0.5, 1.04], [-0.98, 0.7, -0.76, 0.22], [-0.6, -0.12, -0.34, -0.24], [-0.16, -0.36, 0.02, -0.36], [0.32, -0.34, 0.36, 0]], C.hatLo, 2); // Kegel, seitlich abgeknickt
+      stroke(ctx, r, [[0.12, -0.14], [-0.3, -0.08, -0.56, 0.3]], C.hat, 2.4);
+      eyes(ctx, r, 0.74, 0.17, 0.22, C.eye);
+    },
+  };
+  const iceGolem = {
+    motion(ctx, r, t) {
+      ctx.rotate(Math.sin(t * 3) * 0.05);
+    },
+    body(ctx, r) {
+      const C = A().iceGolem;
+      disc(ctx, -r * 0.2, 0, r * 0.7, r * 0.78, C.lo);
+      for (const s of [-1, 1]) { // Fäuste aus Eis
+        limb(ctx, r, [[0, s * 0.76], [0.62, s * 0.84]], C.body, r * 0.34);
+        shape(ctx, r, [[0.56, s * 0.58], [0.96, s * 0.46], [1.24, s * 0.66], [1.2, s * 1.0], [0.84, s * 1.16], [0.54, s * 0.98]], C.ice);
+        shape(ctx, r, [[0.66, s * 0.64], [0.96, s * 0.56], [0.9, s * 0.86]], C.iceHi, 0);
+        shape(ctx, r, [[0.9, s * 0.9], [1.16, s * 0.94], [0.84, s * 1.08]], C.iceLo, 0);
+      }
+      const spike = (x, y, a, l, w) => { // Eiszacke mit heller und dunkler Seite
+        const c = Math.cos(a), q = Math.sin(a), px = -q * w, py = c * w;
+        shape(ctx, r, [[x + px, y + py], [x + c * l, y + q * l], [x - px, y - py], [x - c * l * 0.35, y - q * l * 0.35]], C.ice, 2);
+        shape(ctx, r, [[x + c * l * 0.9, y + q * l * 0.9], [x - px * 0.8, y - py * 0.8], [x - c * l * 0.25, y - q * l * 0.25]], C.iceHi, 0);
+      };
+      spike(-0.34, 0.74, 2.2, 0.72, 0.3); spike(-0.34, -0.74, -2.2, 0.72, 0.3);
+      spike(-0.02, 0.86, 1.75, 0.5, 0.22); spike(-0.02, -0.86, -1.75, 0.5, 0.22);
+      shape(ctx, r, [[0.36, 0.5], [-0.2, 0.76], [-0.66, 0.4], [-0.66, -0.4], [-0.2, -0.76], [0.36, -0.5]], C.body);
+      spike(-0.56, 0, Math.PI, 0.78, 0.34); spike(-0.36, 0.36, 2.7, 0.52, 0.2); spike(-0.36, -0.36, -2.7, 0.52, 0.2);
+      shape(ctx, r, [[0.78, 0], [0.7, 0.3], [0.34, 0.4], [0.02, 0.24], [0.02, -0.24], [0.34, -0.4], [0.7, -0.3]], C.body);
+      shape(ctx, r, [[0.6, 0], [0.34, 0.12], [0.06, 0], [0.34, -0.12]], C.ice, 0);
+      eyes(ctx, r, 0.54, 0.2, 0.2, C.eye);
+    },
+  };
+
+  const RIMMED = { hellhound, fireDemon, darkMage, shadowWolf, deathKnight, frostWitch };
+  const forms = { slime, smallSlime, goblin, goblinArcher, giantRat, poisonSpider, shadowWolf, bloodBat, harpy, orcBrute, zombie, deathKnight, fireImp, fireDemon, hellhound, darkMage, skeletonWarrior, skeletonArcher, frostWitch, iceGolem };
   for (const id in RIMMED) forms[id] = rimmed(id, RIMMED[id]);
   G.enemyForms = Object.freeze(forms);
 })();

@@ -1,12 +1,13 @@
-# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F8 (alle Klassen und die Begleiter) im Spiel, warten auf Abnahme; G1 normale Gegner: Wald und Vulkan fertig, als Nächstes Eis; Desktop live 0.6, Browser live 0.5.1)
+# Übergabe – Stand 24.12.2026 nachts (Hotfix 0.6.1 auf patch/0.6.1, wartet auf Spieltest/„Patch hochladen“; 0.7 in Arbeit: F3 bis F8 (alle Klassen und die Begleiter) im Spiel, warten auf Abnahme; G1 normale Gegner: Wald, Vulkan und Eisreich fertig, als Nächstes Schatten; Desktop live 0.6, Browser live 0.5.1)
 
-## 0.7 G1 Normale Gegner – Verzauberter Wald, Vulkan (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
+## 0.7 G1 Normale Gegner – Verzauberter Wald, Vulkan, Eisreich (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/enemyForms.js` (neu): je Gegner Ebenen `body` (vorgebacken), `under`/`over`/`motion` (live, ohne Allokation); Auswahl über `visual.form` in `enemies.js`
   (`enemyVisuals.drawShape`, `prewarm`). Beine, Flügel, Schwänze: `moving(hz, form)` backt 12 Stufen mit; `rimmed` = feiner matter Rand für dunkle Gegner, ebenfalls gebacken (live war messbar langsamer). Farben `G.artStyle.enemyForms`. `visual.shape` bleibt für Diener, Bosse und Detailstufe.
 - Neu: Schleim, Kleiner Schleim, Goblin, Goblinbogenschütze, Pestratte, Giftspinne, Schattenwolf, Blutfledermaus, Harpyie, Ork-Schläger, Zombie, Todesritter.
   Vulkan: Feuerwichtel, Feuerdämon, Höllenhund, Dunkler Magier, Skelettkrieger.
+  Eisreich: Skelettschütze, Frosthexe, Eisgolem.
   **Minotaurus unverändert** (Entscheidung des Nutzers). Schattendiener und Gezähmte behalten die alte Gestalt (spätere Etappe). Sturmgipfel-Gegner haben schon eigene Formen.
-- Bilder `Ausgaben/0.7-gegner-neu/wald/`. Test `polish` „Waldgegner 0.7 G1“. Offen: Eis, Schatten, danach G2.
+- Bilder `Ausgaben/0.7-gegner-neu/wald/`. Test `polish` „Waldgegner 0.7 G1“. Offen: Schatten, danach G2.
 
 ## 0.7 F8 Begleiter – neu gezeichnet (24.12.2026 nachts, patch/0.7, wartet auf Abnahme des Nutzers)
 - `js/entities/companionLook.js` (neu, `G.companionLook.draw(ctx, id, r, t)`), Farben `G.artStyle.companions`; `visual.look` in `js/data/companions.js`. Eine Zeichnung für Spiel

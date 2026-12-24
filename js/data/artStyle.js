@@ -235,6 +235,9 @@
       hellhound: { body: '#26222a', lo: '#17141a', hi: '#3a343f', glow: '#e07a28', eye: '#ffc04a', rim: '#8a8584' },
       darkMage: { robe: '#211b30', robeLo: '#15111f', hood: '#2d2540', trim: '#7d6a4a', wood: '#5a4636', orb: '#8a63b8', orbHi: '#cdb2e6', eye: '#cdb2e6', page: '#a797bd', rim: '#877c98' },
       skeletonWarrior: { bone: '#cfc2a0', boneLo: '#8f8468', steel: '#6d707c', steelLo: '#474a55', trim: '#9a9eac', blade: '#aeb3bf', wood: '#5f3f28', eye: '#d9ea7a' },
+      skeletonArcher: { bone: '#cfc2a0', boneLo: '#8f8468', hood: '#3d3c46', hoodLo: '#2a2931', wood: '#8a6a44', string: '#e8e0cc', fletch: '#8a9a62', blade: '#b9bec8', eye: '#d9ea7a' },
+      frostWitch: { robe: '#2c3860', robeLo: '#1d2542', hat: '#2f3b69', hatLo: '#1d2546', trim: '#6f96d0', ice: '#8fd0f5', iceHi: '#e2f6ff', hair: '#b9bccb', wood: '#4a4152', eye: '#bfeaff', rim: '#7f98b8' },
+      iceGolem: { body: '#4a5684', lo: '#333c60', ice: '#5297c8', iceHi: '#a3d2ee', iceLo: '#34719f', eye: '#e2f6ff' },
     },
     feel: {
       hitFlash: 0.1,         // s weißes Aufblitzen (= e.flash aus enemy.takeDamage), Figur +8 %, kurzer Ring

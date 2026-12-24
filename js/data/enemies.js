@@ -242,7 +242,7 @@
       attack: { type: 'melee', range: 27, windup: 0.8, cooldown: 2.0, aoe: 70, effect: SLOW },
       spawn: { minWave: 10, threat: 6, weight: 3 },
       rewards: { xp: 30, glueglue: [4, 8], glueglueChance: 0.9, healChance: 0.1, manaChance: 0.08 },
-      visual: { shape: 'golem', body: '#9fd8ff', accent: '#e8f8ff', eyes: '#2a6fff' },
+      visual: { form: 'iceGolem', shape: 'golem', body: '#9fd8ff', accent: '#e8f8ff', eyes: '#2a6fff' },
     },
     minotaur: {
       name: 'Minotaurus', category: 'strong',
@@ -271,7 +271,7 @@
       attack: { type: 'shoot', range: 450, windup: 0.45, cooldown: 1.8, projectile: P.bone },
       spawn: { minWave: 5, threat: 2.5, weight: 5 },
       rewards: { xp: 9, glueglue: [1, 3], glueglueChance: 0.7, healChance: 0.04, manaChance: 0.04 },
-      visual: { shape: 'humanoid', body: '#b8b09a', skin: '#efe8d2', eyes: '#40c0ff', weapon: 'bow', headgear: 'helmet' },
+      visual: { form: 'skeletonArcher', shape: 'humanoid', body: '#b8b09a', skin: '#efe8d2', eyes: '#40c0ff', weapon: 'bow', headgear: 'helmet' },
     },
     poisonSpider: {
       name: 'Giftspinne', category: 'ranged',
@@ -330,7 +330,7 @@
       attack: { type: 'shoot', range: 460, windup: 0.45, cooldown: 1.8, projectile: P.ice, effect: SLOW },
       spawn: { minWave: 9, threat: 4, weight: 4 },
       rewards: { xp: 14, glueglue: [2, 5], glueglueChance: 0.8, healChance: 0.05, manaChance: 0.08 },
-      visual: { shape: 'humanoid', body: '#3a5a8a', skin: '#dfefff', eyes: '#6fc3ff', weapon: 'staff', headgear: 'witch', accent: '#9fe0ff' },
+      visual: { form: 'frostWitch', shape: 'humanoid', body: '#3a5a8a', skin: '#dfefff', eyes: '#6fc3ff', weapon: 'staff', headgear: 'witch', accent: '#9fe0ff' },
     },
     vampire: {
       name: 'Vampir', category: 'magic',
