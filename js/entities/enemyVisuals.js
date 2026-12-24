@@ -1111,6 +1111,75 @@
     ctx.stroke();
   }
 
+  // Waldgeist „der Hainhüter“ (0.7 WB2, Steckbrief W1): knorriger Stammkern mit Jahresringen und Moos, Kranz aus 6 kreisenden Ästen
+  // (Laub an den Spitzen, in Phase 2 rosa Blüten = visual.bloom), Wurzelfüße; Augen gelblich (nicht Limette). Lokal, Blick nach +x.
+  function drawGrove(ctx, r, t, v) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // Wurzelfüße (unter allem): 5 knorrige Wurzeln, leicht wiegend
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI * 0.62 + k * Math.PI * 0.19 + Math.sin(t * 1.3 + k) * 0.04;
+      const ca = Math.cos(a), sa = Math.sin(a), l = r * (1.05 + (k % 2) * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(ca * r * 0.4, sa * r * 0.4);
+      ctx.quadraticCurveTo(ca * l * 0.7 - sa * r * 0.18, sa * l * 0.7 + ca * r * 0.18, ca * l, sa * l);
+      ctx.strokeStyle = v.outline; ctx.lineWidth = r * 0.26; ctx.stroke();
+      ctx.strokeStyle = v.root; ctx.lineWidth = r * 0.16; ctx.stroke();
+    }
+    // Kranz aus 6 Ästen, dreht sich langsam
+    const spin = t * 0.5;
+    for (let k = 0; k < 6; k++) {
+      const a = spin + (k * Math.PI) / 3;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.5, 0);
+      ctx.quadraticCurveTo(r * 0.95, -r * 0.22, r * 1.28, -r * 0.1);
+      ctx.moveTo(r * 0.92, -r * 0.14);
+      ctx.lineTo(r * 1.08, r * 0.16); // Zweig
+      ctx.strokeStyle = v.outline; ctx.lineWidth = r * 0.2; ctx.stroke();
+      ctx.strokeStyle = v.bark; ctx.lineWidth = r * 0.11; ctx.stroke();
+      // Laub an der Spitze und am Zweig
+      circle(ctx, r * 1.28, -r * 0.1, r * 0.17, v.moss, v.outline, 2);
+      circle(ctx, r * 1.08, r * 0.16, r * 0.12, v.mossHi, v.outline, 1.5);
+      if (v.blossom) {
+        circle(ctx, r * 1.34, -r * 0.2, r * 0.1, v.blossom, v.outline, 1.5);
+        circle(ctx, r * 1.16, r * 0.24, r * 0.08, v.blossom, v.outline, 1.2);
+        circle(ctx, r * 1.34, -r * 0.2, r * 0.035, v.eyes);
+      }
+      ctx.restore();
+    }
+    // Stammkern: knorriges Zwölfeck mit Kerben, dunkler Rand und heller Lichtrand (lesbar auf dunklem Waldboden)
+    ctx.beginPath();
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6, rr = r * (k % 2 ? 0.66 : 0.76) * (1 + 0.04 * Math.sin(k * 2.3));
+      if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fillStyle = v.bark; ctx.fill();
+    ctx.strokeStyle = v.outline; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.strokeStyle = v.rim; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+    // Jahresringe (Draufsicht auf den Stamm)
+    ctx.strokeStyle = v.ring; ctx.lineWidth = 1.6;
+    for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(-r * 0.06, 0, r * 0.15 * k, 0.4 * k, Math.PI * 2 - 0.5); ctx.stroke(); }
+    // Moosflecken
+    circle(ctx, -r * 0.36, -r * 0.34, r * 0.17, v.moss);
+    circle(ctx, -r * 0.42, r * 0.3, r * 0.13, v.moss);
+    circle(ctx, -r * 0.2, r * 0.48, r * 0.09, v.mossHi);
+    if (v.blossom) circle(ctx, -r * 0.1, 0, r * 0.14, v.blossom, v.outline, 1.5); // Blüte im Herz des Stamms (Phase 2)
+    // Augen: zwei gelbliche Schlitze nach vorn
+    const glow = 0.75 + 0.25 * Math.sin(t * 2.4);
+    ctx.fillStyle = v.eyes;
+    ctx.globalAlpha = glow;
+    for (let s2 = -1; s2 <= 1; s2 += 2) {
+      ctx.beginPath();
+      ctx.ellipse(r * 0.44, s2 * r * 0.2, r * 0.1, r * 0.055, s2 * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineCap = 'butt';
+  }
+
   // Sturmfürst Aeryx: riesiger Donnervogel (Draufsicht, Blick in +x) – schiefergraue Schwingen mit gelbweißen Blitzadern,
   // Fächerschwanz, Federkamm, Hakenschnabel, leuchtende Augen; zwischen den Flügelspitzen springen Funken
   function drawAeryx(ctx, r, t, v) {
@@ -2072,6 +2141,7 @@
     cycloneWarden: drawCycloneWarden,
     stormSmith: drawStormSmith,
     aeryx: drawAeryx,
+    grove: drawGrove,
     wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
     magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
     dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)
@@ -2474,7 +2544,8 @@
       return;
     }
     const def = e.def;
-    const v = def.visual.cycle ? def.visual.cycle[e.cycleIdx % def.visual.cycle.length] : def.visual; // Wechselbalg: Farbe = nächstes Element
+    const v0 = def.visual.cycle ? def.visual.cycle[e.cycleIdx % def.visual.cycle.length] : def.visual; // Wechselbalg: Farbe = nächstes Element
+    const v = v0.bloom && e.bk && e.bk.phase >= 1 ? v0.bloom : v0; // Welt-Boss ab Phase 2 (0.7 WB2 Hainhüter: Blütezeit)
     const r = e.radius;
 
     kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)

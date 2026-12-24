@@ -25,10 +25,19 @@
       enemies: ['slime', 'goblin', 'goblinArcher', 'giantRat', 'bloodBat', 'poisonSpider', 'shadowWolf', 'zombie', 'harpy', 'orcBrute', 'minotaur', 'deathKnight'],
       boss: 'forestSpirit', minibosses: ['giantTroll', 'spiderQueen'],
       rewards: { multiplier: 1, itemLevelBonus: 0, rarityBoost: 0, firstBoss: { glueglue: 500, item: 'epic' } },
+      // 0.7 WB2 (docs/welten-optik-0.7.md Steckbrief 1): gemalter ruhiger Waldboden statt Schachbrett (Moos, Pfade, matte Lichtflecken,
+      // Trittsteine), am Rand Böschung, Bach, Dickicht mit Baumkronen von oben, Wurzeln, Leuchtpilzen, Teichen in den Ecken und seltenen Augen.
+      // Deko im Feld klein und flach. Zeichnung: js/world/worldLooks.js (meadow, groveRim, grove)
       theme: {
         background: '#07140a',
-        ground: { base: '#2f5a2a', variant: '#376b31', border: '#16301a' },
-        decorations: { kinds: ['tree', 'flower', 'bush'], density: 0.09 },
+        ground: { paint: 'meadow', base: '#2b5427', variant: '#336030', border: '#16301a', moss: '#3d6a2b', light: '#5a7438', path: '#4a5233',
+          stone: '#5e6a52', stoneDark: '#18201a', stones: 6 },
+        rim: { kind: 'groveRim', margin: 176, depth: 192, bankW: 16, stream1: 42, stream2: 88, pond: 30, lip: '#6a8a48', bank: '#2a3a1e', bankDark: '#0f180b',
+          floor: '#1a2a16', water: '#15353a', waterLight: '#2c6660', mossR: 46, mossG: 84, mossB: 40, leaf: '#2c5528', leafDark: '#1a361a', leafLight: '#46743a',
+          leafEdge: '#0a130a', root: '#4a3a28', mushroom: '#348c86', glow: '#58c4b6', eyes: '#d8d08a', stone: '#4e5848' },
+        decorations: { kinds: ['flower', 'bush', 'mushroom', 'mossRock'], density: 0.09, look: 'grove',
+          colors: { flowerA: '#e4e0ec', flowerB: '#8682d0', flowerC: '#98c4e0', flowerCore: '#d8cc80', leaf: '#2e5a2a', leafDark: '#1d3b1c', leafLight: '#46743a',
+            leafEdge: '#0a130a', mushroom: '#348c86', glow: '#58c4b6', stone: '#52604a', moss: '#4a7a36' } },
         weather: [{ kind: 'leaf', count: 22 }, { kind: 'firefly', count: 20 }],
         tint: 'rgba(30, 80, 30, 0.10)', vignette: 0.35,
       },

@@ -569,9 +569,50 @@
     AERYX_PILLARS.push({ id: 'saeule-' + (k + 1), dx: Math.round(Math.cos(a) * 320), dy: Math.round(Math.sin(a) * 320), r: 34, look: 'runePillar' });
   }
 
+  // ---- Waldgeist „der Hainhüter“ (0.7 WB2, Welt-Boss des Verzauberten Waldes W1, Lehr-Boss), Präfix 'wg.' ----
+  // Werte boss-designer (Nacht 25.12.2026). Lern-Regel: Warnfläche verlassen – nur Kreise und Linien, Kombo erst in Phase 2.
+  // Saat = Knospe (artStyle.bud) wächst 2,0 s, platzt als Dornenring r 90; Hecke = Reihe quer bei 55 % der Strecke, danach Wurzelwand
+  // (Deckungsblock rootWall, verdorrt nach 10 s, nie einsperrend); Kombo k1: Wurzelstoß durch die Knospe (aim 'salvo').
+  const WC = G.enemies.forestSpirit.classic;
+  Object.assign(maneuvers, {
+    'wg.saat': { kind: 'salvo', windup: 2.0, count: 1, r: 90, minGap: 220, spread: 320, damage: 1.0, look: 'bud', recover: 0.5, byPhase: { 2: { count: 2 } } },
+    'wg.pollen': { kind: 'classic', act: WC.pollen },
+    'wg.federn': { kind: 'classic', act: WC.feathers },
+    'wg.wurzel': { kind: 'lash', windup: 1.4, count: 1, length: 520, width: 60, damage: 1.1, recover: 0.5 },
+    'wg.wurzelKnospe': { kind: 'lash', windup: 1.4, count: 1, length: 520, width: 60, damage: 1.1, recover: 0.5, aim: 'salvo' },
+    'wg.stampfer': { kind: 'classic', act: WC.stomp },
+    'wg.spinnen': { kind: 'classic', act: WC.spiders },
+    'wg.astfaecher': { kind: 'classic', act: WC.branches, phase: 2 },
+    'wg.hecke': { kind: 'salvo', at: 'front', mid: 0.55, windup: 1.6, count: 3, r: 34, minGap: 60, damage: 0.8, recover: 0.6, phase: 2,
+      cover: { block: 'rootWall', life: 10, reach: true, keep: 3 } },
+    'wg.fruehling': { kind: 'classic', act: WC.spring },
+  });
+  Object.assign(chains, {
+    'wg.k1': { phase: 2, steps: [{ m: 'wg.saat', gapAfter: 0.6 }, { m: 'wg.wurzelKnospe', gapAfter: 0 }] }, // Saatwurf → Wurzelstoß durch die Knospe
+  });
+  // Findlinge: 4 (r 38) im Ring 240 px um den Kampfort bei 45/135/225/315°, Deckung gegen Pollen und Federn
+  const GROVE_STONES = [];
+  for (let k = 0; k < 4; k++) {
+    const a = ((45 + 90 * k) * Math.PI) / 180;
+    GROVE_STONES.push({ id: 'findling-' + (k + 1), dx: Math.round(Math.cos(a) * 240), dy: Math.round(Math.sin(a) * 240), r: 38, look: 'boulder' });
+  }
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Hainhüter (0.7 WB2): zwei Phasen, Pausen 1,4 / 1,0 s, Muster Frühlingssturm nur in Phase 2 (first 18 s, every 40 s), 2. Begegnung: Astfächer früher.
+    forestSpirit: {
+      enemy: 'forestSpirit', world: true, range: [180, 340],
+      arena: { pieces: GROVE_STONES, colors: { stone: '#5a5a4a', stoneTop: '#6e6c58', edge: '#15140e', shadow: '#060805' } },
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1, early: 'wg.astfaecher',
+          moves: [['wg.saat', 3], ['wg.pollen', 2], ['wg.federn', 2], ['wg.wurzel', 2], ['wg.stampfer', 2], ['wg.spinnen', 1]], chains: [] },
+        { at: 0.5, get call() { return G.t('boss.forestSpirit.call2'); }, pause: 1.0, taken: 1, introFx: 'petal',
+          pattern: { id: 'wg.fruehling', first: 18, every: 40, notAfter: 'wg.k1', gap: 3 },
+          moves: [['wg.saat', 3], ['wg.pollen', 1], ['wg.federn', 1], ['wg.wurzel', 2], ['wg.stampfer', 2], ['wg.spinnen', 1], ['wg.astfaecher', 2], ['wg.hecke', 2]],
+          chains: [['wg.k1', 2]] },
+      ],
+    },
     // Aeryx (0.7 WB1, Welt-Boss): world = Hauptwelt (Fluchtweg rules.fairWorld, Trophäe bleibt), cycle = feste Reihenfolge der klassischen
     // Muster je Phase (wie bis 0.6), moves/chains = Zusatzzüge mit Abklingzeit, early = Fähigkeit der nächsten Phase ab der 2. Begegnung,
     // breakMax = höchstens so viele Säulenbrüche je Kampf. Phase 4 „Windstille“: Eröffnung Gewitterherz (einmal), danach Pausen × 0,7, Tempo × 1,2.

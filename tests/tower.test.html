@@ -1144,6 +1144,7 @@
               const a = m.act;
               assert(a.windup >= 1, id + ': Vorwarnung ' + a.windup + ' s < 1 s');
               if (a.type === 'charge') check(id, bossR + 4 + body, a.windup);
+              else if (a.type === 'slam') check(id, a.radius + body, a.delay);
               else if (a.type === 'strikeLine') check(id, a.strike.radius + body, a.strike.windup);
               else if (a.type === 'mapPattern') assert(G.mapPatterns[a.pattern] && G.mapPatterns[a.pattern].windup >= 1, id + ': Muster-Warnung < 1 s');
               else rows.push(id.replace(/^\w+\./, '') + ' ' + a.windup + ' s');

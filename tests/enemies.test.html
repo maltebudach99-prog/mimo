@@ -972,6 +972,35 @@
       return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
     });
 
+    test('Waldgeist „der Hainhüter“ (0.7 WB2): 1300 Leben, r 44, zwei Phasen, Saat/Hecke/Kombo/Frühlingssturm, Findlinge, Warnung ≥ 1 s, räumt beim Tod auf', () => {
+      const d = G.enemies.forestSpirit, B = G.bossData.defs.forestSpirit, M = G.bossData.maneuvers;
+      assert(d.hp === 1300 && d.damage === 18 && d.radius === 44 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Hainhüter', 'Werte');
+      assert(B.phases.map((p) => p.at).join() === '1,0.5' && d.phases.map((p) => p.threshold).join() === '0.5', 'Phasen');
+      for (const id of Object.keys(M)) if (id.indexOf('wg.') === 0) {
+        const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.windup;
+        assert(w >= 1 && (!m.act || !m.act.delay || m.act.delay >= 1), id + ': Vorwarnung < 1 s');
+      }
+      assert(M['wg.saat'].r === 90 && M['wg.saat'].windup === 2 && G.mapPatterns.springStorm.safe.count === 3 && G.mapPatterns.springStorm.safe.radius === 140, 'Saat/Muster');
+      assert(B.arena.pieces.length === 4 && B.arena.pieces.every((p) => p.r === 38 && Math.abs(Math.hypot(p.dx, p.dy) - 240) < 1), 'Findlinge');
+      const env = withHazards(makeWorld('warrior', true));
+      const e = env.sys.spawnEnemy('forestSpirit', env.player.x + 260, env.player.y, S1);
+      assert(G.bossKit.boss === e && G.bossArena.active && G.obstacles.indexOf('findling-1') >= 0, 'kein Kit / keine Findlinge');
+      const seen = [new Set(), new Set()];
+      let pat = false;
+      const step = () => { if (e.bk.man) seen[e.bk.phase].add(e.bk.man.id); if (env.hz.patternBusy() && env.hz.patterns.active[0].data === G.mapPatterns.springStorm) pat = true; };
+      runH(env, 40, step);
+      assert(e.bk.phase === 0 && !pat, 'Phase 1: ' + e.bk.phase);
+      e.hp = e.maxHp * 0.45;
+      runH(env, 60, step);
+      assert(e.alive && e.bk.phase === 1 && e.phase === 1, 'Phase 2 fehlt');
+      assert(seen[0].has('wg.saat') && !seen[0].has('wg.hecke') && !seen[0].has('wg.wurzelKnospe'), 'Phase 1: ' + [...seen[0]].join('/'));
+      assert(seen[1].has('wg.saat') && (seen[1].has('wg.hecke') || seen[1].has('wg.wurzelKnospe')) && pat, 'Phase 2: ' + [...seen[1]].join('/') + ' Muster ' + pat);
+      e.takeDamage(1e9);
+      runH(env, 0.1);
+      assert(!G.bossArena.active && !G.obstacles.room && !G.bossKit.live && env.events.bossDefeated.includes('forestSpirit'), 'Arena bleibt nach dem Tod');
+      return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
+    });
+
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {
       const want = { cycloneWarden: ['tornado', 'vortex', 'charge'], stormSmith: ['rods', 'strikeLine', 'groundStrike'] };
       const out = [];

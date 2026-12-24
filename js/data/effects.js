@@ -21,6 +21,8 @@
     star: { shape: 'star', life: [0.6, 1.3], speed: [10, 50], size: [2.5, 4.5], gravity: 30, drag: 1, colors: ['#ffffff', '#fff3a0'], glow: true },
     rainbow: { shape: 'star', life: [0.6, 1.2], speed: [15, 60], size: [2.5, 4], gravity: 10, drag: 1.2, colors: 'rainbow', glow: true },
     rune: { shape: 'circle', life: [0.6, 1.1], speed: [6, 18], size: [1.5, 2.5], gravity: -30, drag: 1, colors: ['#ffd23f', '#ffe58a'], glow: true },
+    thorn: { shape: 'shard', life: [0.3, 0.55], speed: [90, 190], size: [3, 5], gravity: 0, drag: 3, colors: ['#3a2c1e', '#6a5438', '#c8b080'] }, // Dornen (WB2 Frühlingssturm)
+    petal: { shape: 'square', life: [1.0, 1.8], speed: [20, 70], size: [2.5, 4], gravity: 18, drag: 1.2, colors: ['#e8c8d0', '#f4dfe4', '#d8a8b8'], glow: false }, // Blütenregen (WB2 Phase 2)
     leaf: { shape: 'square', life: [0.5, 0.9], speed: [20, 60], size: [2, 3.5], gravity: 40, drag: 1.5, colors: ['#7bd36a', '#a6f36b'], glow: false },
     aura: { shape: 'circle', life: [0.6, 1], speed: [6, 16], size: [1.5, 3], gravity: -40, drag: 1, colors: null, glow: true },
     spawn: { shape: 'circle', life: [0.3, 0.6], speed: [40, 110], size: [2, 3.5], gravity: 0, drag: 3, colors: ['#9b59ff', '#c58bff', '#3a1f60'], glow: true },

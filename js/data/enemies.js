@@ -1299,25 +1299,30 @@
   };
 
   // ================= WELT-BOSSE (siehe js/data/worlds.js) =================
+  // Waldgeist „der Hainhüter“ (0.7 WB2, Steckbrief W1): Lehr-Boss des Verzauberten Waldes, seit 0.7 im bossKit (behavior 'scripted',
+  // js/data/bosses.js defs.forestSpirit: zwei Phasen 100/50 %, Saat, Wurzelstoß, Dornenhecke, Findlinge, Muster „Frühlingssturm“).
+  // classic = klassische Aktionen der Gegner-KI (wie bis 0.6, Vorwarnung ≥ 1,0 s). Leben, Schaden, Belohnung, Trophäe wie bis 0.6; Radius 38 → 44.
   enemies.forestSpirit = {
     name: 'Uralter Waldgeist', category: 'boss',
-    hp: 1300, damage: 18, speed: 90, radius: 38, behavior: 'boss',
-    movement: { preferredRange: 260, minRange: 180, maxRange: 380 },
-    patternPause: 1.2,
-    patterns: [
-      { type: 'summon', windup: 1.0, minion: 'poisonSpider', count: 2, maxMinions: 4 },
-      { type: 'nova', windup: 0.9, count: 14, projectile: P.poison, effect: POISON_LIGHT, damageMult: 0.6 },
-      { type: 'shoot', windup: 0.6, count: 5, spread: 50, projectile: { kind: 'feather', speed: 360, radius: 5, color: '#7bd36a' }, range: 9999 },
-      { type: 'slam', windup: 0.3, count: 3, radius: 80, delay: 1.0, spread: 150, damageMult: 1.1, effect: SLOW },
-    ],
-    enrage: {
-      threshold: 0.5, cooldownMultiplier: 0.7, speedMultiplier: 1.15,
-      extraPatterns: [{ type: 'spiral', windup: 0.6, duration: 3, interval: 0.1, arms: 3, turnSpeed: 2, projectile: { kind: 'orb', speed: 250, radius: 7, color: '#a6f36b' }, damageMult: 0.5 }],
+    get epithet() { return G.t('boss.forestSpirit.epithet'); },
+    hp: 1300, damage: 18, speed: 90, radius: 44, behavior: 'scripted', boss: 'forestSpirit',
+    phases: [{ threshold: 0.5 }],
+    classic: {
+      spiders: { type: 'summon', windup: 1.0, minion: 'poisonSpider', count: 2, maxMinions: 4 },
+      pollen: { type: 'nova', windup: 1.2, count: 14, projectile: P.poison, effect: POISON_LIGHT, damageMult: 0.6 },
+      feathers: { type: 'shoot', windup: 1.2, count: 5, spread: 50, projectile: { kind: 'feather', speed: 360, radius: 5, color: '#7bd36a' }, range: 9999 },
+      stomp: { type: 'slam', windup: 1.2, count: 3, radius: 80, delay: 1.0, spread: 150, damageMult: 1.1, effect: SLOW },
+      branches: { type: 'spiral', windup: 1.0, duration: 3, interval: 0.1, arms: 3, turnSpeed: 2, projectile: { kind: 'orb', speed: 250, radius: 7, color: '#a6f36b' }, damageMult: 0.5 },
+      spring: { type: 'mapPattern', windup: 1.0, pattern: 'springStorm' },
     },
     spawn: null,
     rewards: { xp: 380, glueglue: [200, 260], glueglueChance: 1, healChance: 1, manaChance: 1 },
     bossReward: { trophy: true, coinShower: 12 },
-    visual: { shape: 'humanoid', body: '#2f5a2a', skin: '#8fbf6a', eyes: '#d4ff6a', weapon: 'staff', headgear: 'horns', accent: '#a6f36b', aura: '#7bd36a', orbiters: 4 },
+    visual: (() => {
+      const v = { shape: 'grove', bark: '#4a3a28', root: '#3a2c1e', ring: '#6a5438', rim: '#d8cfa0', outline: '#140f09', moss: '#5f8f3a', mossHi: '#7fae4f', eyes: '#e8dc8a', accent: '#5f8f3a', blossom: null };
+      v.bloom = Object.assign({}, v, { blossom: '#e8c8d0' }); // Phase 2 „Blütezeit“ (enemyVisuals.draw wählt bloom ab bk.phase 1)
+      return v;
+    })(),
   };
   enemies.frostGiant = {
     name: 'Frostriese Ymrak', category: 'boss',

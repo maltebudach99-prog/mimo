@@ -1,4 +1,14 @@
-# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+
+## 0.7 WB2 Waldgeist „der Hainhüter“ + Look Verzauberter Wald (25.12.2026 Nachtschicht, patch/0.7)
+- `forestSpirit` ist bossKit-Welt-Boss (`defs.forestSpirit`, Manöver `wg.*`, Kette wg.k1), 2 Phasen (50 %), Form `grove` (enemyVisuals.drawGrove, `visual.bloom` ab P2).
+  Neu im bossKit: Warnstil S_BUD (Knospe), salvo `mid`/`look`, lash `aim: salvo`, `ph.introFx`. Hecke = Deckungsblöcke rootWall, gezeichnet von `bossArena._root`
+  (vorher in der Hauptwelt unsichtbar). Frühlingssturm = `mapPatterns.springStorm` (field, thorns). Waldlook: worldLooks meadow/groveRim/grove, worlds.js forest.
+- Werte: Empfehlung boss-designer (siehe welt-bosse-ideen W1 „Gebaut“). Tests enemies „Waldgeist „der Hainhüter“ (0.7 WB2)“, tower slam-Fall.
+- Bilder: Ausgaben/0.7-bosse/hainhueter/neu-*.png (12), Ausgaben/0.7-welten/wald/ (alt/neu leer, rand, g80, boss, niedrig). Werkzeug 0.7-werkzeug/bosse/hain-bilder.js.
+- Messung: Profile C/D besiegen den Waldgeist alt wie neu in 4–10 s ohne Tode; neues Anfängerprofil W (mb5.js) – Ergebnis im Nachtbericht.
+- Nicht gebaut (Vorschläge): art-director Kann – Boss-Rinde heller, mehr Wald in der Mitte (Kronenschatten, Farn), Kronen am Rand heller; boss-designer – Äste ungleich lang,
+  Rinde platzt in P2. Frühlingssturm-Fläche bleibt in der gemeinsamen Feld-Warnform (art-director wollte sie schwächer; Warnfläche = Wirkfläche).
 
 ## 0.7 WB1 Sturmfürst Aeryx + Feinschliff Sturmgipfel (25.12.2026 nachts, patch/0.7)
 - Aeryx ist bossKit-Welt-Boss (`behavior: scripted`, `defs.aeryx` in js/data/bosses.js, Manöver `aer.*`, Ketten aer.k1–k3). Die zehn alten Muster laufen als

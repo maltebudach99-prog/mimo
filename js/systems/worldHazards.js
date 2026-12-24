@@ -298,11 +298,12 @@
         const x = p.x + Math.cos(a) * dist;
         const y = p.y + Math.sin(a) * dist * 0.7;
         if (!this.inDanger(pt, x, y, 0)) continue;
+        if (d.thorns) { if (this.particles) this.particles.burst('thorn', x, y, 7); n++; continue; } // Dornen (WB2 Frühlingssturm): kein Blitz
         this._bolt(x, y, 52, x, y - 260);
         if (this.particles && n % 3 === 0) this.particles.burst('stormSpark', x, y, 6);
         n++;
       }
-      if (this.audio) this.audio.play('thunder');
+      if (this.audio) this.audio.play(d.thorns ? 'hit' : 'thunder');
       if (this.camera) this.camera.shake(0.35);
     }
 

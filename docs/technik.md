@@ -330,6 +330,13 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   - Fairness der Welt-Bosse: `rules.fairWorld { speed: 190, react: 0.25 }` (Test `tower` „Boss-Bausteine (Daten)“ für `def.world`).
   - Fenster eines Welt-Bosses: kühlweißer Bogen in `enemyVisuals.draw` (Turm-Bosse in `bossVisuals`).
   - Wetter `under: true` (Gewitterwolken-Schatten) zeichnet `weather.renderUnder` unter Figuren und Warnungen (main.js vor `bossArena.render`).
+- **Welt-Boss-Bausteine aus WB2 (Hainhüter, 0.7):**
+  - `salvo`: `mid` = Reihe bei diesem Anteil der Strecke Boss → Ziel (Dornenhecke quer, `at: 'front'`), `look: 'bud'` = Warnstil S_BUD (Knospe aus `artStyle.bud`, wächst mit, Dornen ab 70 %).
+  - `lash` `aim: 'salvo'` = Stoß durch den ersten Punkt der letzten Salve (Kombo Saat → Wurzel); liegt der Punkt weiter als 2 × `length` weg, zielt er auf den Spieler.
+  - `ph.introFx` = Partikel-Ausbruch beim Phasenwechsel (`_intro`). `visual.bloom` = zweites Aussehen ab Phase 2 (`enemyVisuals.draw`).
+  - Deckungsblöcke `kind: 'root'` ohne gebackenes Aussehen zeichnet `bossArena._root` als Vektor (`artStyle.rootWall`, Punkte `pts2`) – sonst wären sie in der Hauptwelt unsichtbar.
+  - Kartenmuster `field` mit `thorns: true`: Dornen-Partikel statt Blitz (`worldHazards._patternBolts`).
+  - Waldlook: Boden `meadow`, Rand `groveRim`, Deko `grove` (`js/world/worldLooks.js`, Farben in `worlds.js` forest).
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

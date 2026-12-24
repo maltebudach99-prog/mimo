@@ -51,6 +51,7 @@ Fluchtregel: s ≤ 190·(windup − 0,25) px → 1,2 s 180 · 1,5 s 237 · 2,0 s
 - Kombo: Saatwurf → Wurzelstoß durch die Knospen (gapAfter 0,6 s).
 - Muster „Frühlingssturm“ (P2): 3 Lichtungen r 140 sicher, Rest Dornen nach 2,5 s; jeder Punkt ≤ 400 px zu einer Lichtung.
 - Abgrenzung: kein Turm-Pendant; Morbarg (Pilze/Gift) am nächsten, Waldgeist ohne Dauerzonen und ohne Gift als Hauptmechanik.
+- **Gebaut 0.7 WB2 (25.12.2026, Nachtschicht)**: 2 Phasen (50 %), r 44, Form `grove` (Stamm, 6 Äste, Wurzelfüße; P2 rosa Blüte) · Saat 2,0 s (P1 1 Knospe, P2 2) · Wurzelstoß 1,4 s (520 × 60) · alte Fähigkeiten als `classic` (Pollen, Federn, Stampfer, Spinnen, P2 Astfächer, Frühling) · Dornenhecke P2: 3 Wurzelwände quer bei 55 % der Strecke, 1,6 s, 10 s, nie einsperrend · Kombo Saat → Wurzel durch die Knospe · Frühlingssturm ab 18 s alle 40 s (3 Lichtungen r 140, 2,5 s) · 4 Findlinge r 38 auf Ring 240 · Pausen 1,4/1,0 s, P1 früh Astfächer. Werte nach Empfehlung boss-designer.
 
 ## W2 Dämonendrache „der Schlackenfürst“ (`demonDragon`, 3 Phasen: 100/60/25)
 - Bodengebundener Lindwurm, Hörnerkopf, Schulterstachel, angelegte Flügel, Keulenschwanz, r ≈ 52. Körper `#4a2a26`, Knochen `#d8cdb0`, Glutadern `#c9a23a` (nur dünne Linien).

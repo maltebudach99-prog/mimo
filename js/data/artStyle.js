@@ -27,6 +27,10 @@
       variantHeal: '#c8f04a', // Entfesselt „heilt“: Heilpuls und Plus – Limette, klar getrennt vom Grün „Sicherer Bereich“ #5ee08a
     },
 
+    // Saat-Knospe des Hainhüters (0.7 WB2): matt grün (keine helle Limette = Heilung), dunkler Rand, helle Adern; r = Endgröße
+    bud: { r: 18, fill: '#4f7a3a', dark: '#16200f', vein: '#c8d8a0' },
+    rootWall: { fill: '#5a4326', edge: '#120c07', top: '#e2d3a0' }, // Wurzelwand der Dornenhecke (WB2, bossArena._root)
+
     // Vorwarnungen (Abschnitt 13)
     warn: {
       fillMin: 0.18, fillMax: 0.42, // Deckkraft der Füllung über den Fortschritt

@@ -87,6 +87,7 @@
     return inside || best < r * r;
   }
   const S_NORMAL = 0, S_FOLLOW = 1, S_FROZEN = 2;                 // Stil (Landeschatten folgt / gefroren)
+  const S_BUD = 4;   // Stil: Saat-Knospe in der Mitte wächst mit der Warnung (0.7 WB2 Hainhüter, salvo look 'bud'; Farben artStyle.bud)
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -486,6 +487,7 @@
       e.invulnTime = I.still;
       e.state = 'boss';
       if (bk.ph.pattern) bk.patT = bk.ph.pattern.first;
+      if (bk.ph.introFx && sys.particles) sys.particles.burst(bk.ph.introFx, e.x, e.y, 48); // Phasenauftritt mit Partikeln (WB2 Blütenregen)
       this.stats.intros++;
       const S = G.bossScripts[bk.def.script];
       if (S && S.onPhase) S.onPhase(e, n, this, sys);
@@ -1310,6 +1312,15 @@
               ctx.setLineDash(NODASH);
             } else {
               kit.warnCircle(ctx, w.x, w.y, w.r, k, time, dense);
+              if (w.style === S_BUD) { // Saat-Knospe (WB2): wächst mit der Warnung, kurz vor dem Platzen öffnen sich Dornen
+                const B = G.artStyle.bud, br = B.r * (0.55 + 0.45 * k);
+                ctx.fillStyle = B.dark; ctx.beginPath(); ctx.arc(w.x, w.y, br + 2.5, 0, TAU); ctx.fill();
+                ctx.fillStyle = B.fill; ctx.beginPath(); ctx.arc(w.x, w.y, br, 0, TAU); ctx.fill();
+                ctx.strokeStyle = B.vein; ctx.lineWidth = 1.5; ctx.beginPath();
+                for (let q = 0; q < 3; q++) { const a = q * 2.094 + 0.5; ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(a) * br * 0.8, w.y + Math.sin(a) * br * 0.8); }
+                if (k > 0.7) for (let q = 0; q < 8; q++) { const a = q * 0.785, o = br + (k - 0.7) * 30; ctx.moveTo(w.x + Math.cos(a) * br, w.y + Math.sin(a) * br); ctx.lineTo(w.x + Math.cos(a) * o, w.y + Math.sin(a) * o); }
+                ctx.stroke();
+              }
               if (w.style === S_FROZEN) { // gefroren: dicker Innenrand + Ring von außen nach innen
                 ctx.strokeStyle = '#fff1e0';
                 ctx.lineWidth = 4;
@@ -2075,7 +2086,8 @@
         else if (m.at === 'row' || m.at === 'front') { // front (T4 B1 Zapfenfront): Reihe quer zur Linie Boss → Ziel // Reihe (T4 A3, Funkenregen): count Kreise im Abstand minGap auf der Linie Boss → Ziel, mittig am Ziel
           const dx = p.x - e.x, dy = p.y - e.y, l = Math.sqrt(dx * dx + dy * dy) || 1, W = sys.world;
           for (let k = 0; k < m.count && n < 16; k++) {
-            const o = (k - (m.count - 1) / 2) * m.minGap, ux = m.at === 'front' ? -dy / l : dx / l, uy = m.at === 'front' ? dx / l : dy / l, x = p.x + ux * o, y = p.y + uy * o;
+            const bx = m.mid ? e.x + dx * m.mid : p.x, by = m.mid ? e.y + dy * m.mid : p.y; // mid (0.7 WB2 Dornenhecke): Reihe bei diesem Anteil der Strecke Boss → Ziel
+            const o = (k - (m.count - 1) / 2) * m.minGap, ux = m.at === 'front' ? -dy / l : dx / l, uy = m.at === 'front' ? dx / l : dy / l, x = bx + ux * o, y = by + uy * o;
             if (x < 40 || y < 40 || x > W.width - 40 || y > W.height - 40) continue;
             P[2 * n] = x; P[2 * n + 1] = y; n++;
           }
@@ -2102,7 +2114,7 @@
         const stg = m.stagger || 0;
         while (st.stage < st.n && st.t >= st.stage * stg) { // Warnung anlegen (nacheinander im Takt)
           const w = kit.warn(W_CIRCLE, SALVO[2 * st.stage], SALVO[2 * st.stage + 1], m.windup);
-          if (w) { w.r = m.r; w.tag = 5; }
+          if (w) { w.r = m.r; w.tag = 5; if (m.look === 'bud') w.style = S_BUD; }
           SALVO_W[st.stage] = w ? kit.warns.indexOf(w) : -1;
           st.stage++;
         }
@@ -2315,7 +2327,8 @@
     // T4 A3: Peitsche – count Streifen (length × width) vom Boss über spread Grad zum Ziel, Treffer nach windup (kein Geschoss)
     lash: {
       start(e, st, m, kit, sys, p) {
-        st.ang = Math.atan2(p.y - e.y, p.x - e.x);
+        const sx = SALVO[0] - e.x, sy = SALVO[1] - e.y, viaBud = m.aim === 'salvo' && sx * sx + sy * sy < 4 * m.length * m.length; // alter Punkt weit weg → Ziel
+        st.ang = viaBud ? Math.atan2(sy, sx) : Math.atan2(p.y - e.y, p.x - e.x); // aim 'salvo' (0.7 WB2 Kombo): durch den ersten Punkt der letzten Salve (Knospe)
         e.facing = st.ang;
         st.n = 0;
         const n = m.count || 1;

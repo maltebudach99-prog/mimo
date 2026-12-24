@@ -40,6 +40,9 @@
     },
     // Lavaflut (Pyrkarun, Phase 3): Lava steigt überall außer auf den 8 Basaltinseln und der Mitte. 5,0 s Warnung (T4 A1: längster Weg im Raster 386 px an der Ostwand, gegen
     // 95 px/s ≤ 451 px, Reserve ≈ 0,7 s für Hänger/Verlangsamung, boss-designer; vorher 3,4 s), 3 s Flut, je Treffer 0,9 × Bossschaden alle 0,5 s (Tod nach ca. 1,5–3 s Aufenthalt, nie sofort)
+    // Frühlingssturm (0.7 WB2 Hainhüter, Phase 2): Dornen überall außer 3 Lichtungen r 140 (grün markiert), 2,5 s Warnung; nächste Lichtung
+    // höchstens near 260 px vom Spieler (Steckbrief ≤ 400; 190 px/s · 2,25 s = 427 px). thorns = Dornen-Partikel statt Blitze, kein Donner.
+    springStorm: { kind: 'field', windup: 2.5, arena: 900, damage: 1.0, bolts: 14, thorns: true, safe: { count: 3, radius: 140, near: 260, spread: 520 } },
     lavaFlood: { kind: 'islands', windup: 5.0, arena: 940, damage: 0.9, duration: 3, hitEvery: 0.5 },
     // Torgrund: 9 senkrechte Bänder, Gruppe A = ungerade Bänder (innen), B = gerade (Ränder) 1,8 s später; 3,0 s statt 2,5 s (Steckbrief): am Riss
     // zum Außenplateau bis 256 px Weg im Raster (tower-Test) gegen 95 px/s

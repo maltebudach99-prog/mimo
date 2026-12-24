@@ -1003,10 +1003,157 @@
     },
   };
 
+
+  // ======================= Verzauberter Wald (0.7 WB2) =======================
+  // Boden: ruhiges, sattes Dunkelgrün (Helligkeit ≈ 28 %), weiche Moosflecken, matte warme Lichtflecken (nicht gelb wie Glüglü), feine
+  // Körnung, wenige flache Trittsteine. Kein Schachbrett. Farben aus worlds.js (forest.theme.ground).
+  function meadow(ctx, size, C) {
+    const rnd = rng(9137);
+    const nBig = noise2(5, rnd), nMoss = noise2(12, rnd), nLight = noise2(7, rnd), nTex = noise2(64, rnd), nFine = noise2(180, rnd), nPath = noise2(4, rnd);
+    const B = rgb(C.base), V2 = rgb(C.variant), M = rgb(C.moss), L = rgb(C.light), P = rgb(C.path);
+    const img = ctx.createImageData(size, size), d = img.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const gx = x / size, gy = y / size;
+        const v = smooth(0.3, 0.7, nBig(gx * 5, gy * 5));
+        let r = B[0] + (V2[0] - B[0]) * v, g = B[1] + (V2[1] - B[1]) * v, b = B[2] + (V2[2] - B[2]) * v;
+        const moss = smooth(0.62, 0.74, nMoss(gx * 12, gy * 12)) * 0.55; // Moosflecken
+        r += (M[0] - r) * moss; g += (M[1] - g) * moss; b += (M[2] - b) * moss;
+        const path = (1 - smooth(0, 0.035, Math.abs(nPath(gx * 4, gy * 4) - 0.5))) * 0.32; // ausgetretene Pfade, matt
+        r += (P[0] - r) * path; g += (P[1] - g) * path; b += (P[2] - b) * path;
+        const lit = smooth(0.7, 0.86, nLight(gx * 7, gy * 7)) * 0.22; // Lichtflecken durch das Blätterdach
+        r += (L[0] - r) * lit; g += (L[1] - g) * lit; b += (L[2] - b) * lit;
+        const f = 1 + (nTex(gx * 64, gy * 64) - 0.5) * 0.12 + (nFine(gx * 180, gy * 180) - 0.5) * 0.12;
+        put(d, (y * size + x) * 4, r * f, g * f, b * f);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // Trittsteine: wenige flache, moosige Steine (9-fach = nahtlos über die Kachelkante)
+    const S = [];
+    for (let k = 0; k < C.stones; k++) S.push(rnd() * size, rnd() * size, 7 + rnd() * 7, rnd());
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      for (let k = 0; k < S.length; k += 4) {
+        const x = S[k] + ox * size, y = S[k + 1] + oy * size, r = S[k + 2];
+        if (x < -20 || y < -20 || x > size + 20 || y > size + 20) continue;
+        const pts = blob(rng(500 + k), x, y, r, 7, 0.18, 1.3);
+        polyPath(ctx, pts); ctx.fillStyle = rgba(C.stoneDark, 0.55); ctx.fill();
+        polyPath(ctx, shrink(pts, x, y, 0.8, -1, -1.5)); ctx.fillStyle = rgba(C.stone, 0.7); ctx.fill();
+        if (S[k + 3] < 0.5) { ctx.fillStyle = rgba(C.moss, 0.7); ctx.beginPath(); ctx.arc(x + r * 0.2, y + r * 0.15, r * 0.35, 0, TAU); ctx.fill(); }
+      }
+    }
+  }
+
+  // Rand: moosige Kante → Böschung → Waldboden mit Bach (dunkles Türkis, matt) → Dickicht mit Baumkronen von oben, Wurzeln, Moosfelsen,
+  // türkisen Leuchtpilzen (matt, dunkler als jede Warnung) und seltenen Augen im Dickicht (gelblich, nur außerhalb des Felds).
+  const GROVE_LIT = { top: 1, left: 1, tl: 1, tr: 0.5, bl: 0.5, right: 0, bottom: 0, br: 0 };
+  function grovePx(C, side, bank, s1, s2) {
+    const lip = rgb(C.lip), dark = rgb(C.bankDark), bk = rgb(C.bank), fl = rgb(C.floor), wa = rgb(C.water), wl = rgb(C.waterLight), k0 = 0.3 + 0.5 * GROVE_LIT[side];
+    const nT = noise2(64, rng(311)), nW = noise2(30, rng(312)), nM = noise2(20, rng(313));
+    return (t, w, g, u) => {
+      let r, gg, b;
+      const bw = bank(u), a = s1(u), z = s2(u);
+      if (w < 2.5) { r = dark[0] + (lip[0] - dark[0]) * k0; gg = dark[1] + (lip[1] - dark[1]) * k0; b = dark[2] + (lip[2] - dark[2]) * k0; }
+      else if (w < bw) { const q = (w - 2.5) / (bw - 2.5); r = bk[0] + (dark[0] - bk[0]) * q; gg = bk[1] + (dark[1] - bk[1]) * q; b = bk[2] + (dark[2] - bk[2]) * q; }
+      else if (w > a && w < z) { // Bach: dunkles Türkis, zur Mitte etwas heller, feine Strömungslinien
+        const m = Math.min(w - a, z - w), ac = smooth(0, (z - a) * 0.5, m);
+        r = wa[0] + (wl[0] - wa[0]) * ac * 0.6; gg = wa[1] + (wl[1] - wa[1]) * ac * 0.6; b = wa[2] + (wl[2] - wa[2]) * ac * 0.6;
+        const line = (1 - smooth(0, 0.03, Math.abs(nW(g * 30 + w / 60, w / 8) - 0.5))) * ac * 0.5;
+        r += (wl[0] - r) * line; gg += (wl[1] - gg) * line; b += (wl[2] - b) * line;
+        if (m < 3) { const q = 1 - m / 3; r *= 1 - q * 0.4; gg *= 1 - q * 0.4; b *= 1 - q * 0.4; }
+      } else {
+        const f = 0.8 + nT(g * 64, w / 16) * 0.35, moss = smooth(0.55, 0.7, nM(g * 20, w / 22)) * 0.4;
+        r = fl[0] * f; gg = fl[1] * f; b = fl[2] * f;
+        r += (C.mossR - r) * moss; gg += (C.mossG - gg) * moss; b += (C.mossB - b) * moss;
+      }
+      put(t, 0, r, gg, b);
+    };
+  }
+  function groveCanopy(ctx, rnd, C, x, y, r) { // Baumkrone von oben: Schatten, drei Laubschichten, dunkler Rand, Lichtseite oben links
+    ctx.save(); ctx.translate(r * 0.18, r * 0.24);
+    ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, TAU); ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; ctx.fill();
+    ctx.restore();
+    const pts = blob(rnd, x, y, r, 11, 0.12);
+    polyPath(ctx, pts); ctx.fillStyle = C.leafDark; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.leafEdge; ctx.stroke();
+    for (let k = 0; k < 5; k++) { const a = rnd() * TAU, d = r * 0.45 * rnd(); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.32 + rnd() * 0.2), 0, TAU); ctx.fillStyle = C.leaf; ctx.fill(); }
+    for (let k = 0; k < 3; k++) { const a = rnd() * TAU, d = r * 0.3 * rnd(); ctx.beginPath(); ctx.arc(x - r * 0.18 + Math.cos(a) * d, y - r * 0.2 + Math.sin(a) * d, r * (0.16 + rnd() * 0.1), 0, TAU); ctx.fillStyle = C.leafLight; ctx.fill(); }
+  }
+  function groveMushroom(ctx, C, x, y, r) { // türkiser Leuchtpilz, matt
+    ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, TAU); ctx.fillStyle = rgba(C.glow, 0.12); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = C.mushroom; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.leafEdge; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, TAU); ctx.fillStyle = rgba(C.glow, 0.6); ctx.fill();
+  }
+  function groveRoots(ctx, rnd, C, M, u, bw) { // Wurzeln, die über die Böschung kriechen (nie ins Feld)
+    const [x0, y0] = M.at(u, bw + 18), [x1, y1] = M.at(u + (rnd() - 0.5) * 40, 4), [cx, cy] = M.at(u + (rnd() - 0.5) * 30, bw * 0.6);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = C.leafEdge; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = C.root; ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  const groveRim = {
+    strip(ctx, len, D, side, C) {
+      const rnd = rng(SIDE_SEED[side] * 613), M = stripMap(side, len, D);
+      const bank = wave(rnd, len, C.bankW, 5), s1 = wave(rnd, len, C.stream1, 14), s2 = wave(rnd, len, C.stream2, 20);
+      paintStrip(ctx, M, len, grovePx(C, side, bank, s1, s2));
+      for (let u = 60 + rnd() * 60; u < len - 60; u += 90 + rnd() * 140) groveRoots(ctx, rnd, C, M, u, bank(u));
+      for (let u = 40 + rnd() * 30; u < len - 40; u += 34 + rnd() * 30) { // Moosfelsen und Pilze am Ufer
+        if (rnd() < 0.5) { const [x, y] = M.at(u, s2(u) + 10 + rnd() * 14); groveMushroom(ctx, C, x, y, 3 + rnd() * 2.5); }
+      }
+      for (let u = 50 + rnd() * 40; u < len - 50; u += 52 + rnd() * 40) { // Dickicht: Baumkronen jenseits des Bachs
+        const r = 30 + rnd() * 26, [x, y] = M.at(u, s2(u) + r * 0.7 + 12 + rnd() * Math.max(0, D - s2(u) - r * 1.4));
+        groveCanopy(ctx, rnd, C, x, y, r);
+        if (rnd() < 0.07) { // Augen im Dickicht: blasses Gelb, klein, nur jenseits der Bäume
+          const [ex, ey] = M.at(u + r * 0.9, Math.min(D - 8, s2(u) + r * 1.6 + 10));
+          ctx.fillStyle = rgba(C.eyes, 0.7);
+          ctx.beginPath(); ctx.arc(ex - 3.5, ey, 1.6, 0, TAU); ctx.arc(ex + 3.5, ey, 1.6, 0, TAU); ctx.fill();
+        }
+      }
+    },
+    corner(ctx, D, corner, C) {
+      const rnd = rng(SIDE_SEED[corner] * 617), [ox, oy] = cornerPoint(corner, D);
+      paintCorner(ctx, D, ox, oy, grovePx(C, corner, () => C.bankW, () => C.stream1, () => C.stream2));
+      // Teich mit Seerosen auf der Diagonale
+      const dx = ox === 0 ? 1 : -1, dy = oy === 0 ? 1 : -1, cw = C.stream2 + 56, px = ox + dx * cw * 0.7071, py = oy + dy * cw * 0.7071;
+      const pond = blob(rnd, px, py, C.pond, 12, 0.12, 1.3);
+      polyPath(ctx, pond); ctx.fillStyle = C.water; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = C.bankDark; ctx.stroke();
+      for (let k = 0; k < 4; k++) { const a = rnd() * TAU, d = C.pond * 0.55 * rnd(); ctx.beginPath(); ctx.arc(px + Math.cos(a) * d, py + Math.sin(a) * d, 5 + rnd() * 3, 0.4, TAU); ctx.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d); ctx.fillStyle = C.leaf; ctx.fill(); }
+      groveCanopy(ctx, rnd, C, ox + dx * (cw + C.pond + 40) * 0.7071 + dx * 30, oy + dy * (cw + C.pond + 40) * 0.7071 - dy * 20, 46);
+    },
+  };
+
+  // Deko im Feld (klein und flach): Blumen (weiß, violett-blau, hellblau), Busch von oben, Leuchtpilz-Gruppe (matt türkis), Moosfels
+  const groveDecor = {
+    flower: {
+      half: 14,
+      draw(ctx, s, v, C) {
+        const col = v < 0.33 ? C.flowerA : v < 0.66 ? C.flowerB : C.flowerC, rnd = rng(3100 + Math.floor(v * 97)), n = 2 + Math.floor(v * 3);
+        for (let k = 0; k < n; k++) {
+          const x = (rnd() - 0.5) * s * 0.7, y = (rnd() - 0.5) * s * 0.5;
+          for (let q = 0; q < 5; q++) { const a = (q * TAU) / 5; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6, 2, 0, TAU); ctx.fillStyle = col; ctx.fill(); }
+          ctx.beginPath(); ctx.arc(x, y, 1.4, 0, TAU); ctx.fillStyle = C.flowerCore; ctx.fill();
+        }
+      },
+    },
+    bush: {
+      half: 26,
+      draw(ctx, s, v, C) { groveCanopy(ctx, rng(3300 + Math.floor(v * 91)), C, 0, 0, s * (0.42 + v * 0.18)); },
+    },
+    mushroom: {
+      half: 18,
+      draw(ctx, s, v, C) { const rnd = rng(3500 + Math.floor(v * 83)); for (let k = 0; k < 3; k++) groveMushroom(ctx, C, (rnd() - 0.5) * s * 0.5, (rnd() - 0.5) * s * 0.4, 2.5 + rnd() * 2); },
+    },
+    mossRock: {
+      half: 24,
+      draw(ctx, s, v, C) {
+        const rnd = rng(3700 + Math.floor(v * 79)), r = s * (0.35 + v * 0.2), pts = blob(rnd, 0, 0, r, 8, 0.2);
+        ctx.save(); ctx.translate(3, 4); polyPath(ctx, pts); ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fill(); ctx.restore();
+        polyPath(ctx, pts); ctx.fillStyle = C.stone; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = C.leafEdge; ctx.stroke();
+        polyPath(ctx, shrink(pts, 0, 0, 0.6, -r * 0.15, -r * 0.18)); ctx.fillStyle = C.moss; ctx.fill();
+      },
+    },
+  };
+
   G.worldLooks = Object.freeze({
-    ground: { basalt, voidTiles },
-    rims: { lavaRim, voidRim },
-    decor: { basalt: basaltDecor, void: voidDecor },
+    ground: { basalt, voidTiles, meadow },
+    rims: { lavaRim, voidRim, groveRim },
+    decor: { basalt: basaltDecor, void: voidDecor, grove: groveDecor },
     arena,
   });
 })();
