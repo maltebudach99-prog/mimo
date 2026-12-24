@@ -9,7 +9,8 @@
   (`params.fx`/`params.ring`, `abilities._renderWarriorSlash/_renderShieldRing`, Bild `krieger-faehig-blatt.png`).
 - Kriegsbanner Stahl/Weiß statt Gold, Stoff Umhang-Blau statt Rot (Farbe `#c9d6e6`).
 - Titel-Vorderansicht `G.warriorLook.drawFront` (Entwurf `entwurf/0.7-krieger/front.js`, Bild `krieger-front.png`, im Spiel `krieger-titel.png`).
-- **F3 ist komplett**, wartet auf Abnahme. Als Nächstes **F4 Waldläufer** (gleicher Ablauf: Entwurf `entwurf/0.7-waldlaeufer/`, Vorlage krieger.js/blatt.js).
+- **F3 ist komplett**, wartet auf Abnahme. **F4 Waldläufer** begonnen: erster Entwurf `entwurf/0.7-waldlaeufer/` (Bilder `Ausgaben/0.7-figuren/waldlaeufer/`),
+  nächste Schritte stehen in `Ausgaben/nachtbericht-2026-12-24.md` (letzte Zeile „in Arbeit“).
 
 ## Hotfix 0.6.1 gebaut – 24.12.2026 nachts (patch/0.6.1 Commit 6ff3469, übernommen nach patch/0.7)
 - **Hotfix-Ordner** `C:\Users\malte\Desktop\MIMO-Hotfix-0.6.1` (weiterarbeiten dort oder neu holen mit `publish.ps1 -FetchMain <Ordner> -Branch patch/0.6.1`).
