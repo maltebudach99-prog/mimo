@@ -2225,6 +2225,30 @@
     else layered(ctx, L, r, t, v, true);
   }
 
+  // Wie weit reicht die gezeichnete Form hinter die Mitte (px, Blick nach +x)? Größte hintere Kante aller Bewegungsstufen des vorgebackenen
+  // Bildes (Schwanz, Umhang, Beine; live gezeichnete Teile under/over/extra zählen nicht), sonst der Radius. Für die Windstreifen „schnell“
+  // (drawKit.variantMarksUnder): sie beginnen dahinter. Einmal je Aussehen und Radius ermittelt und gemerkt – bei einem neuen Radius
+  // (z. B. Teile von „teilt sich“) backt das einmal alle Stufen, die drawShape für diesen Radius ohnehin braucht.
+  const backRows = new Map(); // def.visual → Map(Radius-Schlüssel → px)
+  function backOf(def, r, v) {
+    const form = v.form && !pen ? G.enemyForms[v.form] : null;
+    let L = form || LAYERS[v.shape];
+    if (!L || pen || def.category === 'boss' || (def.category === 'miniboss' && !form) || def.prop) return r;
+    if (L.base) L = LAYERS[L.base];
+    const key = Math.round(r * 2);
+    let row = backRows.get(v), b = row ? row.get(key) : undefined;
+    if (b !== undefined) return b;
+    const n = L.phases ? L.phases.count : 1;
+    b = r;
+    for (let k = 0; k < n; k++) {
+      const c = spriteFor(L, r, v, n > 1 ? ((k + 0.5) * L.phases.period) / n : 0);
+      if (c.w > 0) b = Math.max(b, -c.ox);
+    }
+    if (!row) backRows.set(v, (row = new Map()));
+    row.set(key, b);
+    return b;
+  }
+
   // Bilder vorab erzeugen (Start/Weltwechsel statt im ersten Kampfbild): alle normalen Gegner mit Ebenen-Form
   function prewarm(enemies) {
     for (const id in enemies) {
@@ -2509,10 +2533,11 @@
     const hidden = e.stealthK < 1; // Tarnung N3: Füllung fast weg, Kontur und Augen bleiben (nie unsichtbar)
     // Zusätze der Entfesselten (0.7 G2, drawKit.variantMarks…): je Eigenschaft einer, vorgebacken; „teilt sich“ = zwei versetzte Hälften
     const split = variant && kit.variantHas(e, 'split');
+    const fast = variant && kit.variantHas(e, 'fast');
     if (hidden) {
       const S = G.groundZoneData.stealth;
       ctx.globalAlpha = S.body + (1 - S.body) * e.stealthK;
-      if (variant) kit.variantMarksUnder(ctx, e, r, e.animTime);
+      if (fast) kit.variantMarksUnder(ctx, e, r, e.animTime, backOf(def, r, v));
       if (split) drawSplit(ctx, def, r, e.animTime, v);
       else drawShape(ctx, def, r, e.animTime, v);
       if (variant) kit.variantMarksOver(ctx, e, r, e.animTime);
@@ -2521,7 +2546,7 @@
       eyes(ctx, r * 0.55, r * 0.22, Math.max(1.5, r * 0.11), v.eyes);
       if (v.extra) drawExtra(ctx, e, r, e.animTime, v);
     } else {
-      if (variant) kit.variantMarksUnder(ctx, e, r, e.animTime);
+      if (fast) kit.variantMarksUnder(ctx, e, r, e.animTime, backOf(def, r, v));
       if (split) drawSplit(ctx, def, r, e.animTime, v);
       else drawShape(ctx, def, r, e.animTime, v);
       if (v.halo) drawHalo(ctx, r, v, 1);

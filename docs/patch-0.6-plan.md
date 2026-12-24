@@ -2745,3 +2745,13 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Änderung an `desktop/updater.js` gelesen: Abfrage ohne Kompression, Größenvergleich nur bei unkomprimierter Antwort, Obergrenzen gelten weiter, Signaturprüfung nicht verändert. `MIN_DESKTOP` 0.6.1, im signierten Anhang ebenso.
 - Vorabversion v0.6.1 neu angelegt (Tag 23eeae6, vier Anhänge), freigegeben ist weiter v0.6, `main` 1a6318f. Testordner `Desktop\MIMO-Test-0.6.1` und Verknüpfungen geprüft (eigene Profile). Netztest, Testbau und Testseiten (1008/1008) laut Bericht.
 - Es fehlt nur der Test des Nutzers (A und B) und sein OK. Nach der Freigabe Mitspieler informieren: einmal von Hand laden.
+
+### 0.6.1 freigegeben (24.12.2026) – Befund Berater
+- Geprüft: neuestes Release v0.6.1 mit vier Anhängen, Download-Seite führt auf v0.6.1 (144.348.631 Byte), `main` 1a6318f unverändert.
+- Updates kommen ab 0.6.1 nur mit der Einstellung „Updates laden“ von selbst, sonst als Hinweis. Mitspieler-Text entsprechend berichtigt.
+- Nächster Schritt 0.7: G2, zuerst nur die Mini-Bosse, danach Entfesselte und eingefrorene Gegner (Wochenlimit 88 %, Reset 29.12.).
+
+### 0.7 G2 Mini-Bosse, Entfesselte, Eingefrorene (07ddbf3, 3e50359, 94b1bce, 24.12.2026) – Befund Berater
+- Drei Übersichtsblätter, Gedränge-Blatt und Eisreich-Szene angesehen. In `enemies.js` nur `form` bei drei Mini-Bossen ergänzt, Werte gleich. `main` 1a6318f und v0.6.1 unverändert. Tests und Messung laut Bericht. Empfehlung: abnehmen.
+- Einziger Punkt: Windstreifen bei „schnell“ sind in Originalgröße kaum zu sehen, vor allem bei großen und dunklen Gegnern (Höllenhund). Etwas länger und kräftiger, sonst bleibt nur das Symbol.
+- Nächster Schritt laut Plan: WO1 Vulkanische Hölle und WO2 MIMO-Dimension, nur Optik, als Stilprobe. Danach Freigabe des Nutzers, bevor Bosse und weitere Welten folgen. Dunkle Gegner im Schattenreich gehören zu WB5.

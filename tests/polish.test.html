@@ -742,6 +742,14 @@
         // eingebaute Eigenschaft (Verderbter): kein Ring, kein Zusatz – wie ein normaler Gegner
         assert(diff(shot(mk(foe, ['frenzy'], { affixInnate: 1 })), shot(mk(foe, []))) === 0, foe + ': eingebaute Eigenschaft bekommt einen Zusatz');
       }
+      // Windstreifen (Nachbesserung G2): beginnen hinter Schwanz/Körper und Doppelring, deutlich sichtbar auch hinter dem Höllenhund und großen Gegnern
+      for (const foe of ['hellhound', 'shadowWolf', 'iceGolem', 'minotaur']) {
+        const r = G.enemies[foe].radius, a = shot(mk(foe, ['corrupt'])), b = shot(mk(foe, ['fast']));
+        const back = Math.max(r * 2.2, r + 10); // hinter dem Schwanz des Höllenhunds (2,15 r) bzw. hinter dem Doppelring
+        let n = 0;
+        for (let y = 0; y < S; y++) for (let x = 0; x < S / 2 - back; x++) { const i = (y * S + x) * 4; if (Math.abs(a[i + 3] - b[i + 3]) + Math.abs(a[i] - b[i]) > 60) n++; }
+        assert(n > 60, `${foe}: Windstreifen hinter dem Körper kaum sichtbar (${n} px)`);
+      }
       // Ruhig: kein 3-Hz-Takt (gehört der Warnung)
       assert(M.explode.hz <= 1 && M.fast.jitterHz < 2 && M.heal.period >= 1, 'Zusätze pulsieren zu schnell');
       // Vorgebacken: nach dem Start (prewarm) entsteht beim Zeichnen kein neues Bild

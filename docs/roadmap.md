@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8 und G1 gebaut, F3–F8 und G1 warten auf Abnahme, Plan `docs/patch-0.7-plan.md`), G2 (Mini-Bosse, Entfesselte, eingefrorene Gegner) gebaut und wartet auf Abnahme
+Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; als Nächstes WO1 Vulkan und WO2 MIMO-Dimension als Stilprobe der Welten, Plan `docs/patch-0.7-plan.md`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -157,16 +157,16 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   Download-Seite). Echt geprüft: Electron gegen GitHub neu 10/10, alt 0/4; gepackter Testbau als 0.6.0 → Update von GitHub, Neustart, Spielstand gleich.
   Vorabversion v0.6.1 ersetzt (Zustimmung des Nutzers), Test A (neues ZIP) und B (Umstieg von 0.6, Spielstand bleibt) vom Nutzer bestanden,
   freigegeben 24.12.2026 ✔ – Download auf mimofantasy.de liefert v0.6.1. Weitere 0.6.Z nur bei Bedarf (Basis dann `v0.6.1`).
-- **F3 Krieger:** Figur, Fähigkeiten-Effekte und Titelfigur im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
-- **F4 Waldläufer:** Figur, Titelfigur und Effekte im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
-- **F5 Nekromant:** Figur, Titelfigur, Effekte und Markierung der Schattendiener im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
-- **F6 Bestienzähmer:** Figur, Titelfigur, Effekte und Bestienform im Spiel (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
-- **F7 Geistfüchsin:** an den neuen Look angeglichen, Titelfigur von vorn, Eisring vom Verbündeten-Ring getrennt (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
-- **F8 Begleiter:** alle fünf neu in der Draufsicht, eine Zeichnung für Spiel und Menü (24.12.2026 nachts, patch/0.7, wartet auf Abnahme)
-- **G1 Normale Gegner:** Verzauberter Wald, Vulkan, Eisreich, Schattenreich neu gezeichnet (24 Gegner; 24.12.2026 nachts, patch/0.7, wartet auf Abnahme). Minotaurus nachgezogen (Entscheidung des Nutzers 24.12.2026: neuer Look nach Vorlage 3, Doppelaxt, dunkles Fell; 25 Gegner, wartet auf Abnahme)
-- **G2 Teil 1 Mini-Bosse:** Riesentroll, Spinnenkönigin und Ork-Kriegsherr neu gezeichnet (Vorlage 6; 24.12.2026 abends, patch/0.7, wartet auf Abnahme). Turm-Mini-Bosse und Bosse unverändert; im Turm geliehene Hauptwelten-Mini-Bosse haben den neuen Look
-- **G2 Teil 2 Entfesselte:** je Eigenschaft ein Zusatz auf allen Gegnern gleich (Windstreifen, vier Schildplatten je Viertel Schild, Risse – heiß beim Rasen, glühender Kern, gerader Spalt mit versetzten Hälften, aufsteigende Pluszeichen; Vorlagen 7–9), Doppelring und Symbol bleiben, vorgebacken (24.12.2026 abends, patch/0.7, wartet auf Abnahme)
-- **G2 Teil 3 Eingefrorene Gegner:** eckiger Eisblock (6 Ecken bei kleinen, 8 bei großen Gegnern) mit dunkler Unterkontur, heller Kante und drei Facetten statt hellem Kreis – auf Schnee und Eis lesbar, anders als der Eisring (verlangsamt) und der Verbündeten-Ring; Befund 0.5 Nr. 5.2 erledigt (24.12.2026 abends, patch/0.7, wartet auf Abnahme)
+- **F3 Krieger:** Figur, Fähigkeiten-Effekte und Titelfigur im Spiel (24.12.2026 nachts, patch/0.7) – ✔ abgenommen (24.12.2026)
+- **F4 Waldläufer:** Figur, Titelfigur und Effekte im Spiel (24.12.2026 nachts, patch/0.7) – ✔ abgenommen (24.12.2026)
+- **F5 Nekromant:** Figur, Titelfigur, Effekte und Markierung der Schattendiener im Spiel (24.12.2026 nachts, patch/0.7) – ✔ abgenommen (24.12.2026)
+- **F6 Bestienzähmer:** Figur, Titelfigur, Effekte und Bestienform im Spiel (24.12.2026 nachts, patch/0.7) – ✔ abgenommen (24.12.2026)
+- **F7 Geistfüchsin:** an den neuen Look angeglichen, Titelfigur von vorn, Eisring vom Verbündeten-Ring getrennt (24.12.2026 nachts, patch/0.7) – ✔ abgenommen (24.12.2026)
+- **F8 Begleiter:** alle fünf neu in der Draufsicht, eine Zeichnung für Spiel und Menü (24.12.2026 nachts, patch/0.7) – ✔ abgenommen (24.12.2026)
+- **G1 Normale Gegner:** Verzauberter Wald, Vulkan, Eisreich, Schattenreich neu gezeichnet (24 Gegner; 24.12.2026 nachts, patch/0.7). Minotaurus nachgezogen (Entscheidung des Nutzers 24.12.2026: neuer Look nach Vorlage 3, Doppelaxt, dunkles Fell; 25 Gegner) – ✔ abgenommen samt Minotaurus (24.12.2026)
+- **G2 Teil 1 Mini-Bosse:** Riesentroll, Spinnenkönigin und Ork-Kriegsherr neu gezeichnet (Vorlage 6; 24.12.2026 abends, patch/0.7) – ✔ abgenommen (24.12.2026). Turm-Mini-Bosse und Bosse unverändert; im Turm geliehene Hauptwelten-Mini-Bosse haben den neuen Look
+- **G2 Teil 2 Entfesselte:** je Eigenschaft ein Zusatz auf allen Gegnern gleich (Windstreifen, vier Schildplatten je Viertel Schild, Risse – heiß beim Rasen, glühender Kern, gerader Spalt mit versetzten Hälften, aufsteigende Pluszeichen; Vorlagen 7–9), Doppelring und Symbol bleiben, vorgebacken (24.12.2026 abends, patch/0.7) – ✔ abgenommen (24.12.2026); Nachbesserung: Windstreifen bei „schnell“ länger und kräftiger
+- **G2 Teil 3 Eingefrorene Gegner:** eckiger Eisblock (6 Ecken bei kleinen, 8 bei großen Gegnern) mit dunkler Unterkontur, heller Kante und drei Facetten statt hellem Kreis – auf Schnee und Eis lesbar, anders als der Eisring (verlangsamt) und der Verbündeten-Ring; Befund 0.5 Nr. 5.2 erledigt (24.12.2026 abends, patch/0.7) – ✔ abgenommen (24.12.2026)
 - **Figuren** (Visual-Overhaul Teil 1, aus 0.6 verschoben 10.12.2026): eigene Silhouetten der 6 Klassen nach Vorlage des Nutzers
   (22.12.2026), Magier zuerst, Titelfiguren, Begleiter: `docs/figuren-optik-0.7.md`
 - **Gegner und Effekte**: normale Gegner, Mini-Bosse, Entfesselte, Kampfeffekte, Item-Drops (Vorlagen in `docs/figuren-optik-0.7.md`)

@@ -355,17 +355,22 @@
   const markSprites = { fast: [], shield: [], frenzy: [], explode: [], split: [] }; // Index = Radius × 8 + Stufe
   let plusSprite = null;
   const MARK_PAINT = {
-    fast(g, m, r, C) { // drei Windstreifen hinter dem Körper, klar über den Ring hinaus, nach hinten dünner und blasser; dunkle Unterlage für helle Böden
-      const w = Math.max(2.2, r * 0.13), dy = Math.max(5, r * 0.5);
-      g.lineCap = 'round';
-      for (const [y, x0, x1] of [[-dy, -r * 0.55, -(r * 1.3 + 9)], [0, -r * 0.75, -(r * 1.45 + 14)], [dy, -r * 0.55, -(r * 1.3 + 9)]]) {
-        for (let k = 0; k < 3; k++) {
-          const a = m + x0 + ((x1 - x0) * k) / 3, b = m + x0 + ((x1 - x0) * (k + 1)) / 3, yy = m + y, f = 1 - k * 0.3;
-          g.beginPath(); g.moveTo(a, yy); g.lineTo(b, yy);
-          g.lineWidth = w * f + 3; g.strokeStyle = rgba(C.under, C.underAlpha * f); g.stroke();
-          g.lineWidth = w * f; g.strokeStyle = rgba(C.streak, C.alpha * (1 - k * 0.32)); g.stroke();
-        }
-      }
+    fast(g, m, r, C) { // drei Windstreifen, beginnen in der Bildmitte (dort setzt variantMarksUnder sie hinter die Form) und laufen nach hinten aus:
+      // nach hinten dünner und blasser, dunkle Unterlage für helle Böden, Lücken zwischen den Streifen (Warnkreise darunter bleiben sichtbar)
+      const w = fastWidth(r, C), dy = Math.max(C.gapMin, r * C.gapR), L = fastLen(r, C);
+      const SET = [[-dy, L * C.side], [0, L], [dy, L * C.side]];
+      const streak = (y, len, pad, col, a0, a1) => { // spitz zulaufend, vorn rund, Verlauf nach hinten – ohne Fugen
+        const h0 = w / 2 + pad, h1 = w * 0.18 + pad, yy = m + y, grad = g.createLinearGradient(m, 0, m - len, 0);
+        grad.addColorStop(0, rgba(col, a0)); grad.addColorStop(1, rgba(col, a1));
+        g.beginPath();
+        g.arc(m, yy, h0, -Math.PI / 2, Math.PI / 2);
+        g.lineTo(m - len, yy + h1);
+        g.arc(m - len, yy, h1, Math.PI / 2, Math.PI * 1.5);
+        g.closePath();
+        g.fillStyle = grad; g.fill();
+      };
+      for (const [y, len] of SET) streak(y, len, 1.75, C.under, C.underAlpha, C.underAlpha * 0.35);
+      for (const [y, len] of SET) streak(y, len, 0, C.streak, C.alpha, C.alpha * 0.25);
     },
     shield(g, m, r, C, n) { // n von vier Platten auf den Diagonalen, knapp außerhalb des Körpers (klein: schmaler, ohne Licht – kein Zackenring)
       const r0 = r + C.gap, r1 = r0 + C.depth, small = r < C.small, span = small ? C.span * 0.85 : C.span;
@@ -415,13 +420,15 @@
       g.lineWidth = C.width; g.strokeStyle = C.seam; g.stroke();
     },
   };
-  const MARK_EXT = { frenzy: 0.9, explode: 0.7, split: 1.1 }; // Reichweite in r (Schild: r + Platten, schnell: 1,45 r + 14 px)
+  const MARK_EXT = { frenzy: 0.9, explode: 0.7, split: 1.1 }; // Reichweite in r (Schild: r + Platten, schnell: Streifenlänge ab der Bildmitte)
+  function fastLen(r, C) { return C.len + r * C.lenR; }
+  function fastWidth(r, C) { return Math.max(C.width, r * C.widthR); }
   function markSprite(id, radius, n) {
     const r = Math.round(radius), row = markSprites[id], i = r * 8 + (n || 0);
     let c = row[i];
     if (!c) {
       const C = G.artStyle.variant.marks[id];
-      const half = id === 'shield' ? r + C.gap + C.depth + 4 : id === 'fast' ? Math.ceil(r * 1.45 + 18) : Math.ceil(r * MARK_EXT[id] + 6);
+      const half = id === 'shield' ? r + C.gap + C.depth + 4 : id === 'fast' ? Math.ceil(Math.max(fastLen(r, C), Math.max(C.gapMin, r * C.gapR)) + fastWidth(r, C) + 6) : Math.ceil(r * MARK_EXT[id] + 6);
       c = makeSprite(half * 2, (g, m) => MARK_PAINT[id](g, m, r, C, n || 0));
       c.half = half;
       row[i] = c;
@@ -449,9 +456,12 @@
     for (let i = e.affixInnate; i < e.affixCount; i++) if (e.affixIds[i] === id) return true;
     return false;
   }
-  // Vor der Gegnerform (lokal, gedreht): Windstreifen „schnell“, flirren leicht nach hinten
-  function variantMarksUnder(ctx, e, r, t) {
-    if (variantHas(e, 'fast')) markAt(ctx, markSprite('fast', r, 0), -Math.abs(Math.sin(t * TAU * G.artStyle.variant.marks.fast.jitterHz)) * 2, 0);
+  // Vor der Gegnerform (lokal, gedreht): Windstreifen „schnell“, flirren leicht nach hinten. back = wie weit die gezeichnete Form hinter der Mitte
+  // endet (Schwanz, Umhang; enemyVisuals.backOf) – die Streifen beginnen dahinter und hinter dem Doppelring, sonst verdeckt sie der Körper
+  function variantMarksUnder(ctx, e, r, t, back) {
+    if (!variantHas(e, 'fast')) return;
+    const C = G.artStyle.variant.marks.fast;
+    markAt(ctx, markSprite('fast', r, 0), -Math.max(r + C.ring, (back || r) + C.behind) - Math.abs(Math.sin(t * TAU * C.jitterHz)) * 2, 0);
   }
   // Nach der Gegnerform (lokal, gedreht): Risse, Kern, Schildplatten (eine je Viertel Schild, weg mit dem Schild)
   function variantMarksOver(ctx, e, r, t) {

@@ -117,22 +117,22 @@ vorgezogen werden, wenn der Nutzer will.
 |---|---|---|---|
 | **F1 Magier** | Spielfigur + Titelfigur, ohne / mit legendärer / mit MIMO-Ausrüstung, Mischungen (MIMO-Hut + normaler Umhang). Probe für „Klassenform bleibt, Ausrüstung ändert das Material“ | Matrix 3 Stufen × 8 Richtungen 1:1, Laufen/Angriff, heller/dunkler Boden | hoch (Krempe verdeckt viel, MIMO-Leuchten ohne geschlossenen Ring) |
 | **F2 Magier-Effekte, Drops** | Feuer gold-weiß mit Türkis-Funken (AD 18), Schattenkugel, Eisnova als Splitterkranz; Drops und Lichtsäulen (Normal ohne Säule); **MIMO-Beute türkis-weiß** (nur Boden, Rest in M2) | Kontaktbogen volles Feld | mittel – ✔ abgenommen, Nachbesserung F2b wartet auf OK |
-| **F3 Krieger** | Figur, Titelfigur, drei klar verschiedene Schläge, Schildwall als Ring, Banner/Horn | wie F1 | mittel (Rot nur am Helmbusch) – Figur, Fähigkeiten, Titelfigur im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
-| **F4 Waldläufer** | Figur, Titelfigur, Effekte | wie F1 + Vergleich Goblinschütze | mittel (Bogen in Spielgröße, Grüntöne) – Figur, Titelfigur, Effekte im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
-| **F5 Nekromant** | Figur, Titelfigur, Effekte, **Markierung Schattendiener** | wie F1 auf dunklem Boden | hoch (dunkel auf dunkel, Violett dreifach belegt) – Figur, Titelfigur, Effekte, Dienerring im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
-| **F6 Bestienzähmer** | Figur, Titelfigur, Effekte, Bestienform; **großer heller Fellkragen, Klauen statt Axt** (Beschluss 23.12.2026) | wie F1 + **Vergleich mit dem Minotaurus – erst danach entscheidet der Nutzer**, ob der Minotaurus geändert wird | hoch (Haut/Fell nahe Orange) – Figur, Titelfigur, Effekte, Bestienform im Spiel (24.12.2026 nachts, wartet auf Abnahme; Minotaurus-Vergleich liegt bereit) |
-| **F7 Geistfüchsin** | nur angleichen (Kopf, Kragen, Konturen; Schweife unverändert, AD 12.1), **Eisring ↔ Verbündeten-Ring** | wie F1 | niedrig – angeglichen, Titelfigur von vorn, Eisring mit Zacken im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
-| **F8 Begleiter** | 5 Begleiter in Draufsicht, eine Zeichnung für Spiel und Menü | Gruppenbild 1:1 | niedrig bis mittel – im Spiel (24.12.2026 nachts, wartet auf Abnahme) |
+| **F3 Krieger** | Figur, Titelfigur, drei klar verschiedene Schläge, Schildwall als Ring, Banner/Horn | wie F1 | mittel (Rot nur am Helmbusch) – Figur, Fähigkeiten, Titelfigur im Spiel – ✔ abgenommen (24.12.2026) |
+| **F4 Waldläufer** | Figur, Titelfigur, Effekte | wie F1 + Vergleich Goblinschütze | mittel (Bogen in Spielgröße, Grüntöne) – Figur, Titelfigur, Effekte im Spiel – ✔ abgenommen (24.12.2026) |
+| **F5 Nekromant** | Figur, Titelfigur, Effekte, **Markierung Schattendiener** | wie F1 auf dunklem Boden | hoch (dunkel auf dunkel, Violett dreifach belegt) – Figur, Titelfigur, Effekte, Dienerring im Spiel – ✔ abgenommen (24.12.2026) |
+| **F6 Bestienzähmer** | Figur, Titelfigur, Effekte, Bestienform; **großer heller Fellkragen, Klauen statt Axt** (Beschluss 23.12.2026) | wie F1 + **Vergleich mit dem Minotaurus – erst danach entscheidet der Nutzer**, ob der Minotaurus geändert wird | hoch (Haut/Fell nahe Orange) – Figur, Titelfigur, Effekte, Bestienform im Spiel – ✔ abgenommen (24.12.2026); Minotaurus nach Vergleich neu (G1-Nachtrag) |
+| **F7 Geistfüchsin** | nur angleichen (Kopf, Kragen, Konturen; Schweife unverändert, AD 12.1), **Eisring ↔ Verbündeten-Ring** | wie F1 | niedrig – angeglichen, Titelfigur von vorn, Eisring mit Zacken im Spiel – ✔ abgenommen (24.12.2026) |
+| **F8 Begleiter** | 5 Begleiter in Draufsicht, eine Zeichnung für Spiel und Menü | Gruppenbild 1:1 | niedrig bis mittel – im Spiel – ✔ abgenommen (24.12.2026) |
 
 Abnahme-Kriterien F1–F8: AD 3, 8, 11.2, 11.3, 12 (Radius 16 px, Waffe/Schweif ≤ 2,3 × Radius, Kontur 2–2,4 px, Zeichenreihenfolge), 13
 (eigene Effekte ≤ 55 %), F2 zusätzlich AD 11.4, 16, 18, 19.
 
 ### Gegner (G1–G2)
-- **G1 normale Gegner** (Wald, Vulkan, Eisreich, Schattenreich im Spiel, 24.12.2026 nachts, wartet auf Abnahme) nach den Vorlagen 1–5 (`figuren-optik-0.7.md` „Vorlagen normale Gegner“), vorgebacken, Verwechslungstest mit den
+- **G1 normale Gegner** (Wald, Vulkan, Eisreich, Schattenreich im Spiel, 24.12.2026 nachts; Minotaurus nachgezogen – ✔ abgenommen samt Minotaurus 24.12.2026) nach den Vorlagen 1–5 (`figuren-optik-0.7.md` „Vorlagen normale Gegner“), vorgebacken, Verwechslungstest mit den
   Spielfiguren (klein, nebeneinander, ohne Farbe). Bilder: Gruppenbögen, Silhouettenblatt. Risiko hoch (die meisten Zeichnungen) →
   bei Bedarf in G1a/G1b je Welt teilen.
 - **G2 Mini-Bosse und Entfesselte** (ein Zusatz je Eigenschaft, Ring und Symbol bleiben) und **eingefrorene Gegner im Eisreich**
-  (alle drei Teile im Spiel, 24.12.2026 abends, je ein Commit auf patch/0.7, wartet auf Abnahme: Mini-Bosse nach Vorlage 6, Entfesselte nach Vorlagen 7–9,
+  (alle drei Teile im Spiel, 24.12.2026 abends, je ein Commit auf patch/0.7 – ✔ abgenommen 24.12.2026, Nachbesserung Windstreifen „schnell“ länger/kräftiger: Mini-Bosse nach Vorlage 6, Entfesselte nach Vorlagen 7–9,
   eingefroren = eckiger Eisblock mit dunkler Unterkontur und Facetten statt hellem Kreis; Bilder `Ausgaben/0.7-gegner-neu/mini-bosse|entfesselte|eingefroren/`).
 - Abnahme: AD 4, 11.1, 12 („Lesbarkeit bei 80 Gegnern“), 13, 14.
 
