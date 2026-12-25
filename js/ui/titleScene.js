@@ -7,7 +7,8 @@
   const TAU = Math.PI * 2;
   // Maße in Vielfachen von this.size
   const PODIUM = { rx: 1.5, ry: 0.4, height: 0.24 };
-  const BANNER = { x: 1.68, inner: 1.3, half: 0.49, top: 2.22, cloth: 0.72, pole: 0.05 }; // Lage/Umriss in Figurgrößen (Kreise halten Abstand)
+  const BANNER = { x: 1.68, inner: 1.3, half: 0.36, rise: 2.02, len: 1.2, pole: 0.05 }; // Lage und Umriss in Figurgrößen (Tuch halbe Breite, Höhe der Stange, Tuchlänge)
+  const SPIN = { speed: 0.12, ease: 0.35 }; // Drehung des Orbits (rad/s), weiches Anhalten/Anlaufen in Sekunden
   const STONE = { fire: ['#a8694a', '#6d4a42', '#42323a', '#241a22'], cool: ['#6a6488', '#4a4566', '#33304a', '#1c1a2c'] }; // Podest mit / ohne Feuerlicht
   const LAYER = { w: 5.4, alone: 4.2, up: 2.6, down: 1.9 }; // Zwischenbild für Figur und Gefährten (nimmt den Feuerschein an)
 
@@ -27,6 +28,7 @@
       this.running = false;
       this.time = 0;
       this.orbit = 0;       // Drehung des Orbits
+      this.spin = 1;        // 0 = steht (Maus/Fokus auf einem Platz), 1 = volle Drehung; dazwischen weich
       this.highlight = null; // Ausrüstungsplatz unter Maus/Fokus (Orbit hält dann an)
       this.model = null;
       this.spots = G.itemData.slotOrder.map((slot) => ({ slot, x: 0, y: 0, r: 0, depth: 0 }));
@@ -58,7 +60,7 @@
           this.company.push({ x: 0, y: 0, prevX: 0, prevY: 0, side: i % 2 || ids.length === 1 ? 1 : -1, radius: def.radius, anim: i * 1.7, facing: Math.PI / 2, lunge: 0, visual: def.visual });
         });
       }
-      if (this.size) this._placeOrbit(); // Kreise weichen dem Banner aus (nur mit Spielstand)
+      if (this.size) this._placeOrbit();
       this.dirty = true;
       this.draw();
     }
@@ -166,35 +168,25 @@
         p.x = this.cx + Math.cos(a) * this.rx;
         p.y = this.cy + Math.sin(a) * this.ry;
         p.r = this.size * (0.29 + 0.12 * p.depth);
-        if (this.model) this._clearBanner(p, Math.cos(a), Math.sin(a));
       }
       this.order.sort((a, b) => a.depth - b.depth);
     }
 
-    // Banner rechts hinter dem Podest; auf schmalen Bühnen (kleiner Orbit) weiter innen, damit der äußere Kreis Abstand hält
+    // Banner rechts hinter dem Podest; auf schmalen Bühnen (kleiner Orbit) weiter innen. Der Orbit bleibt immer ≥ 0,98 Figurgrößen
+    // außen am Banner vorbei: Dort, wo ein Kreis von hinten (vor dem Banner gezeichnet) nach vorn wechselt, überdeckt ihn nichts.
     _bannerX() {
       return this.cx + Math.max(this.size * BANNER.inner, Math.min(this.size * BANNER.x, this.rx - this.size * 0.98));
     }
 
-    // Kreise weichen dem Banner aus: so weit nach außen schieben, bis Tuch und Stange frei bleiben (stetig, kein Springen)
-    _clearBanner(p, ux, uy) {
+    // Liegt die Stelle auf Tuch oder Stange des Banners? (verdeckte hintere Kreise reagieren dort nicht)
+    _onBanner(x, y) {
       const s = this.size;
-      const gap = s * 0.08;
       const bx = this._bannerX();
-      const top = this.footY + s * 0.1 - s * BANNER.top;
-      const boxes = [
-        [bx - s * BANNER.half, top, bx + s * BANNER.half, this.footY + s * 0.1 - s * BANNER.cloth], // Querstange, Tuch
-        [bx - s * BANNER.pole, top, bx + s * BANNER.pole, this.footY + s * 0.1], // Stange bis zum Boden
-      ];
-      const hit = (x, y) => boxes.some(([x0, y0, x1, y1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) < p.r + gap);
-      if (!hit(p.x, p.y)) return;
-      const step = s * 0.04;
-      const edge = this.stageLeft + this.stageWidth - p.r - 4; // nie über den Rand der Bühne hinaus
-      for (let k = 1; k <= 40; k++) {
-        const x = Math.min(edge, p.x + ux * step * k);
-        const y = p.y + uy * step * k;
-        if (!hit(x, y)) { p.x = x; p.y = y; return; }
-      }
+      const foot = this.footY + s * 0.1;
+      const top = foot - s * BANNER.rise;
+      const w = s * (BANNER.half + 0.09); // Tuch weht um bis zu 0,09 Figurgrößen zur Seite
+      if (x >= bx - w && x <= bx + w && y >= top && y <= top + s * (0.06 + BANNER.len)) return true;
+      return x >= bx - s * BANNER.pole && x <= bx + s * BANNER.pole && y >= top - s * 0.08 && y <= foot;
     }
 
     // Ausrüstungsplatz an einer Bildschirmstelle (vorderster zuerst) oder null
@@ -205,6 +197,7 @@
       const y = clientY - c.top;
       for (let i = this.order.length - 1; i >= 0; i--) {
         const p = this.order[i];
+        if (p.depth < 0.5 && this._onBanner(x, y)) continue; // hinten: vom Banner verdeckt
         if (Math.hypot(x - p.x, y - p.y) <= p.r + 6) return p.slot;
       }
       return null;
@@ -222,15 +215,19 @@
 
     _frame(now) {
       if (!this.running) return;
-      const dt = Math.min(0.05, (now - this._last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - this._last) / 1000)); // rAF-Zeit kann knapp vor _last liegen: nie rückwärts
       const ms = now - this._last;
       this._last = now;
       if (this.animated()) {
         this._watchSpeed(ms);
         this.backdrop.update(dt);
         this.time += dt;
-        if (!this.highlight) {
-          this.orbit = (this.orbit + dt * 0.12) % TAU;
+        // Maus/Fokus auf einem Platz: weich anhalten, danach weich wieder anlaufen (Geschwindigkeit glatt, nie ein Sprung)
+        const goal = this.highlight ? 0 : 1;
+        if (this.spin !== goal) this.spin = goal ? Math.min(1, this.spin + dt / SPIN.ease) : Math.max(0, this.spin - dt / SPIN.ease);
+        if (this.spin > 0) {
+          const k = this.spin * this.spin * (3 - 2 * this.spin);
+          this.orbit = (this.orbit + dt * SPIN.speed * k) % TAU;
           this._placeOrbit();
         }
         this._updateEmbers(dt);
@@ -255,11 +252,12 @@
       this.lit = !!scene.fire; // ohne Lagerfeuer kein warmes Feuerlicht auf Figur, Podest und Banner
       this.flick = this.animated() ? 0.5 + 0.28 * Math.sin(this.time * 9) + 0.22 * Math.sin(this.time * 15.7) : 0.5;
       if (this.lit) this._drawFire(ctx);
+      // Tiefe über die Reihenfolge: hintere Kreise unter Banner, Podest und Figur, vordere darüber (Wechsel am Orbitrand, dort ist frei)
+      if (this.model) for (const p of this.order) if (p.depth < 0.5) this._drawSpot(ctx, p);
       if (this.model) this._drawBanner(ctx);
       this._drawPodium(ctx, color);
       if (scene.candles) this._drawCandles(ctx, scene.candles);
       if (this.model) {
-        for (const p of this.order) if (p.depth < 0.5) this._drawSpot(ctx, p);
         this._drawFigures(ctx, color);
         this._drawTrophies(ctx);
         for (const p of this.order) if (p.depth >= 0.5) this._drawSpot(ctx, p);
@@ -291,9 +289,9 @@
       const [cloth, trim, accent] = this.data.bannerColors[classDef.id] || [classDef.colors.body, classDef.colors.trim];
       const x = this._bannerX();
       const foot = this.footY + s * 0.1;
-      const top = foot - s * 2.02;
-      const w = s * 0.36; // halbe Breite
-      const len = s * 1.2;
+      const top = foot - s * BANNER.rise;
+      const w = s * BANNER.half; // halbe Breite
+      const len = s * BANNER.len;
       const wind = this.animated() ? Math.sin(this.time * 1.3) : 0.3;
       const sway = s * 0.05 * wind;
       ctx.save();
@@ -747,5 +745,6 @@
     }
   }
 
+  TitleScene.SPIN = SPIN; // für die Tests (Drehgeschwindigkeit)
   G.TitleScene = TitleScene;
 })();

@@ -105,9 +105,10 @@
       g.title.orbitKeys[0].focus();
       const tip = $('title-tooltip');
       assert(!tip.classList.contains('hidden') && tip.textContent.includes('Mystischer Schädel der Festung +10') && tip.querySelector('.tt-stats li'), tip.textContent);
+      await wait(450); // hält weich an (SPIN.ease 0,35 s)
       const a = g.title.scene.orbit;
       await wait(200);
-      assert(g.title.scene.orbit === a, 'Orbit läuft beim Lesen weiter');
+      assert(g.title.scene.orbit === a && g.title.scene.spin === 0, 'Orbit läuft beim Lesen weiter');
       $('title-play').focus();
       assert(tip.classList.contains('hidden'), 'Tooltip bleibt stehen');
       const p = g.title.scene.spot('amulet');
@@ -400,6 +401,83 @@
         delete sc.backdrop.build;
         g.title.refresh();
         await wait(150);
+      }
+    });
+
+    await test('Orbit: Kreise laufen glatt auf der Ellipse, Wechsel hinten/vorne ohne Überdeckung, weiches Anhalten (0.7)', async () => {
+      const sc = g.title.scene;
+      const oldW = frame.style.width, oldH = frame.style.height, orbit = sc.orbit;
+      const notes = [];
+      const da = G.TitleScene.SPIN.speed / 60; // ein Bild bei 60 Bildern/s
+      const reduced = sc.reduced, slow = Object.assign({}, sc._slow);
+      sc.reduced = { matches: false }; // Prüfung des Anhaltens braucht die laufende Drehung (auch mit reduzierter Bewegung im System)
+      g.settings.set('quality', 'high');
+      try {
+        for (const [w, h, name] of [[1920, 1080, '1920×1080'], [1280, 720, '1280×720'], [390, 844, 'Handy hoch'], [844, 390, 'Handy quer']]) {
+          frame.style.width = w + 'px';
+          frame.style.height = h + 'px';
+          await wait(200);
+
+          const limit = da * Math.max(sc.rx, sc.ry) + 0.01; // längster Schritt der glatten Bahn
+          sc.orbit = 0;
+          sc._placeOrbit();
+          let last = sc.spots.map((p) => [p.x, p.y, p.r, p.depth]);
+          let worst = 0;
+          for (let f = 1; f <= Math.ceil((Math.PI * 2) / da); f++) {
+            sc.orbit = (f * da) % (Math.PI * 2);
+            sc._placeOrbit();
+            sc.spots.forEach((p, i) => {
+              const [x, y, r, d] = last[i];
+              worst = Math.max(worst, Math.hypot(p.x - x, p.y - y));
+              assert(Math.abs(p.r - r) <= sc.size * 0.13 * da + 1e-6, name + ': Größe springt ' + p.slot);
+              assert(Math.abs(p.depth - d) <= 0.5 * da + 1e-9, name + ': Helligkeit springt ' + p.slot); // Deckkraft und Größe folgen der Tiefe
+              if ((d < 0.5) !== (p.depth < 0.5)) { // Wechsel hinten/vorne: Kreis samt Schein frei von Banner und Figur
+                const R = p.r * 1.22;
+                for (let k = 0; k < 24; k++) assert(!sc._onBanner(p.x + Math.cos(k * 0.2618) * R, p.y + Math.sin(k * 0.2618) * R), name + ': Wechsel über dem Banner ' + p.slot);
+                assert(Math.abs(p.x - sc.cx) - R >= sc.size * 0.6, name + ': Wechsel über der Figur ' + p.slot);
+              }
+              last[i] = [p.x, p.y, p.r, p.depth];
+            });
+          }
+          assert(worst <= limit, `${name}: Sprung ${worst.toFixed(2)} px je Bild (glatt höchstens ${limit.toFixed(2)})`);
+          notes.push(`${name} ${worst.toFixed(2)}/${limit.toFixed(2)} px`);
+        }
+        // weiches Anhalten und Anlaufen: Geschwindigkeit ändert sich je Bild nur wenig
+        sc.spin = 1;
+        sc.highlight = 'weapon';
+        const t0 = W.performance.now(); // Zeitbasis des Spielfensters
+        let prev = null, maxJump = 0;
+        sc._last = t0;
+        for (let f = 1; f <= 60; f++) {
+          const before = sc.orbit;
+          sc.running = true;
+          const raf = W.requestAnimationFrame;
+          W.requestAnimationFrame = () => 0;
+          try { sc._frame(t0 + f * 16.667); } finally { W.requestAnimationFrame = raf; }
+          const v = (sc.orbit - before + Math.PI * 2) % (Math.PI * 2);
+          if (prev !== null) maxJump = Math.max(maxJump, Math.abs(v - prev));
+          prev = v;
+          if (f === 30) { assert(sc.spin === 0, 'hält nicht an: ' + sc.spin); sc.highlight = null; }
+        }
+        assert(maxJump <= da * 0.2, 'Drehung ruckt beim Anhalten/Anlaufen: ' + maxJump);
+        // verdeckter hinterer Kreis reagiert auf dem Banner nicht
+        const r = $('title-canvas').getBoundingClientRect();
+        const s = sc.size, bx = sc._bannerX(), by = sc.footY + s * 0.1 - s * 2.02 + s * 0.5;
+        const back = sc.spots.find((p) => p.depth < 0.5);
+        back.x = bx; back.y = by; // künstlich hinter das Tuch gelegt
+        assert(sc.slotAt(bx + r.left, by + r.top) !== back.slot, 'verdeckter Kreis reagiert');
+        return notes.join(', ');
+      } finally {
+        sc.highlight = null;
+        sc.spin = 1;
+        sc.orbit = orbit;
+        sc._last = W.performance.now(); // die echte Bildschleife rechnet sonst mit einer Zeit aus der Zukunft
+        sc.reduced = reduced;
+        sc._slow = slow; // künstliche Bildzeiten nicht in die Auflösungs-Wache
+        frame.style.width = oldW;
+        frame.style.height = oldH;
+        await wait(150);
+        sc._placeOrbit();
       }
     });
 
