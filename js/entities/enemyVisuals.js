@@ -22,6 +22,12 @@
   function beginFrame(rings) {
     flashRings = rings;
   }
+  // Schein unter Gegnern (theme.enemyLight { color, alpha, size }, 0.7 Nachbesserung Schattenreich): weicher, vorgebackener Lichtfleck
+  // statt Bodenschatten, damit dunkle Gegner sich vom dunklen Boden abheben. Kein Ring, kein Rot – nie wie eine Warnung.
+  let groundLight = null;
+  function setGroundLight(cfg) {
+    groundLight = cfg || null;
+  }
   // "#rrggbb" → "rgba(r, g, b, a)": seit 0.5 in drawKit.rgba (Cache ohne Schlüssel-String), alter Name bleibt Alias
   const hexAlpha = kit.rgba;
 
@@ -2259,7 +2265,8 @@
     }
     ctx.quadraticCurveTo(r * 0.45, r * 0.78, r * 0.55, 0);
     ctx.closePath();
-    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = O; ctx.stroke();
+    if (v.rim) { ctx.lineWidth = 1.3; ctx.strokeStyle = kit.rgba(v.rim, 0.6); ctx.stroke(); } // fahle Randlinie: hebt den Umhang vom dunklen Gruftboden ab (0.7 Nachbesserung)
     ctx.beginPath(); ctx.moveTo(r * 0.1, -r * 0.5); ctx.quadraticCurveTo(-r * 0.4, 0, r * 0.1, r * 0.5); ctx.strokeStyle = v.dark; ctx.lineWidth = r * 0.1; ctx.stroke(); // Falte
     // Knochenschultern und Rippenbögen
     for (let s = -1; s <= 1; s += 2) {
@@ -2887,6 +2894,7 @@
     while (v.bloom && e.bk && e.bk.phase >= (v.bloomAt || 1)) v = v.bloom;
     const r = e.radius;
 
+    if (groundLight) kit.groundGlow(ctx, x, y + r * 0.25, r * groundLight.size, groundLight.color, groundLight.alpha);
     kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)
 
     const tired = e.tiredTime > 0; // Turm-Elite erschöpft (E2)
@@ -3432,7 +3440,7 @@
   }
 
   G.enemyVisuals = Object.freeze({
-    SHAPES, stats, drawDetail, drawShape, prewarm, clearSprites, draw, drawDying, beginFrame, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    SHAPES, stats, drawDetail, drawShape, prewarm, clearSprites, draw, drawDying, beginFrame, setGroundLight, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
     zap, strokeZap, // Blitzpfade (auch für Stromwände in worldHazards)
   });
 })();

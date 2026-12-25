@@ -295,3 +295,8 @@ Genau die vorhandenen: Meisterschaft `bronze`, `silver`, `gold`, `crystal`, `cos
 
 ## Beschluss MIMO-Farbe (Nutzer, 23.12.2026)
 Seltenheit MIMO in allen Menüs türkis-weiß statt rosa: Rahmen, Namen, Filter, Kisten, Effektkästen der MIMO-Teile. Legendäre Effektkästen gold.
+
+## Freigabe M1 Menü-Rahmen (Nutzer, 25.12.2026)
+- Entwürfe `Ausgaben/0.7-menue-entwurf/m1-1` bis `m1-4` freigegeben („Ja, gefällt mir“). Dazu wie empfohlen: Säulen in der Pause schlicht, kurze Erklärungen unter den Einstellungen, Eckrauten je Seltenheit (1 Episch, 2 Legendär, 3 MIMO).
+- `m1-4` zeigt nur die Aufteilung. Das Inventar selbst bekommt in M2 einen eigenen Entwurf mit eigener Freigabe.
+- Noch offen: UI-Größe einstellbar und Abstand zum Bildschirmrand (Plan, Punkt 10).

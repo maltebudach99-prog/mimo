@@ -188,6 +188,9 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
 - **M1 Fundament:** Rahmen, Knöpfe, Symbole (`G.icons`), Knopffarben-Regel, Menüleiste links (breit in der Pause, sonst schmal), Pause,
   Einstellungen in Gruppen, die 4 Knöpfe oben rechts (kommen mit der Menüleiste, sonst sind Menüs per Maus/Touch nicht erreichbar).
   Controller, Touch und Tasten prüfen (`tests/controls`). Risiko hoch.
+  **Entwürfe freigegeben** (Nutzer 25.12.2026: `Ausgaben/0.7-menue-entwurf/m1-1` bis `m1-4`, Abschnitt „Freigabe M1“ in `menue-optik-0.7.md`):
+  Säulen in der Pause schlicht, kurze Erklärungen unter den Einstellungen, Eckrauten je Seltenheit (1 Episch, 2 Legendär, 3 MIMO).
+  UI-Größe und Randabstand werden in M1 nicht gebaut (Punkt 10 bleibt offen), kein Speicherformat.
 - **M2 Talente, Inventar, Fähigkeiten, Crafting, Shop mit Pilz-Händler Glimmhut**, dazu die **Material-Symbole** (20 Materialien + Rezeptkarten).
   Raster bis 300 Items flüssig.
 - **M3 übrige Menüs:** Weltkarte (mit Hinweis „MIMO je Welle steiler“), Quests, Meisterschaft, Prestige, Klassenwahl, Begleiter,

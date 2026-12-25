@@ -2778,3 +2778,11 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 
 ### Nachtschicht auf den 25.12.2026 (geplant)
 - Auftrag `Ausgaben/nachtauftrag-2026-12-25.md`: WB1 bis WB7 der Reihe nach. Schicht 1 VS Code bis zum Limit, Schicht 2 geplante Aufgabe `mimo-nachtarbeit-0345` um 3:45 Uhr. Bericht `Ausgaben/nachtbericht-2026-12-25.md`.
+
+### 0.7 WB1 bis WB7, Nacht auf den 25.12.2026 (314e26b … 59a3403) – Befund Berater
+- Alle sieben Welt-Bosse und die fehlenden Welten hochgeladen, M1 nur als Entwurfsbilder. `main` 1a6318f und v0.6.1 unverändert. Tests und Messwerte laut Bericht (26 Seiten grün). Selbst angesehen: je Boss ein Bild (MIMO-Wächter zwei), Wald, Eis, Schatten und Kristall mit 80 Gegnern, vier Menü-Entwürfe.
+- Gut: klare eigene Formen, Warnungen gut lesbar, Eisreich und Kristallhöhlen stark. Menü-Rahmen trifft die Vorlage, Empfehlung: freigeben, mit kurzen Erklärungen und Eckrauten, Säulen schlicht.
+- **Zu leicht:** Mit starken Figuren liegen die ersten sechs Bosse im Bot-Median nach 5 bis 14 s, tiefstes Leben 96 bis 100 %. Mit MIMO-Ausrüstung liegt der MIMO-Wächter nach 7 bis 9 s. Phasen und neue Angriffe sieht man so kaum. Für typische Figuren ist er dagegen von 9 auf 73 von 96 Siegen leichter geworden. Vorschlag nach dem Spieltest: mehr Boss-Leben und stärkere neue Angriffe, getrennt messen, Anfänger in den ersten Welten schonen.
+- **Schattenreich:** Gegner und Morvath noch zu dunkel (Bilder neu-g80, wb5-p3-glocke). Kontur und Umhang heller, das war Ziel der Etappe.
+- Klein: Beiname im Lebensbalken beginnt klein („der Hainhüter · …“), besser „Der Hainhüter“. Wald-Mitte wirkt wie Wiese, weiche Kronenschatten ergänzen.
+- Offen: Turm mit Prismenhüter, Morvath und Ymrak nicht angespielt laut Bericht; laut Plan haben alle Turm-Bereiche eigene Bosse. Prismenfokus in Phase 3 wirkt dicht, selbst spielen.

@@ -42,6 +42,7 @@
       this.viewW = 1;
       this.viewH = 1;
       this.tint = null;
+      this.tintGround = false; // theme.tintGround: Farbschleier nur über dem Boden (unter Figuren und Warnungen, 0.7 Nachbesserung Schattenreich)
       this.vignette = 0;
       this._vignetteGrad = null;
       this._vignetteKey = '';
@@ -63,6 +64,7 @@
       this.viewH = viewH || this.viewH;
       this.effects = theme ? theme.weather : [];
       this.tint = theme ? theme.tint : null;
+      this.tintGround = !!(theme && theme.tintGround);
       this.vignette = theme ? theme.vignette || 0 : 0;
       this._vignetteKey = '';
       for (const e of this.effects) {
@@ -155,6 +157,13 @@
         ctx.arc(p.x + camX, p.y + camY, p.size, 0, TAU);
         ctx.fill();
       }
+    }
+
+    // Farbschleier nur über dem Boden (theme.tintGround): nach Boden und Boss-Arena, vor Licht, Beute, Warnungen und Figuren (Weltkoordinaten)
+    renderGroundTint(ctx, camX, camY) {
+      if (!this.tint || !this.tintGround) return;
+      ctx.fillStyle = this.tint;
+      ctx.fillRect(camX - 40, camY - 40, this.viewW + 80, this.viewH + 80); // Rand für das Bildschirmwackeln
     }
 
     render(ctx) {
@@ -251,7 +260,7 @@
       }
 
       // Farbschleier und Vignette der Arena
-      if (this.tint) {
+      if (this.tint && !this.tintGround) {
         ctx.fillStyle = this.tint;
         ctx.fillRect(0, 0, this.viewW, this.viewH);
       }

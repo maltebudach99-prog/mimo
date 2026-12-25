@@ -989,7 +989,7 @@
 
     test('Waldgeist „der Hainhüter“ (0.7 WB2): 1300 Leben, r 44, zwei Phasen, Saat/Hecke/Kombo/Frühlingssturm, Findlinge, Warnung ≥ 1 s, räumt beim Tod auf', () => {
       const d = G.enemies.forestSpirit, B = G.bossData.defs.forestSpirit, M = G.bossData.maneuvers;
-      assert(d.hp === 1300 && d.damage === 18 && d.radius === 44 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Hainhüter', 'Werte');
+      assert(d.hp === 1300 && d.damage === 18 && d.radius === 44 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'Der Hainhüter', 'Werte');
       assert(B.phases.map((p) => p.at).join() === '1,0.5' && d.phases.map((p) => p.threshold).join() === '0.5', 'Phasen');
       for (const id of Object.keys(M)) if (id.indexOf('wg.') === 0) {
         const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.windup;
@@ -1020,7 +1020,7 @@
 
     test('Frostriese Ymrak „der Eisbrecher“ (0.7 WB3): 2300 Leben, r 56, drei Phasen, Splitter/Lauf → Fenster am Eisblock, Gletscherbruch, Warnung ≥ 1 s, räumt beim Tod auf', () => {
       const d = G.enemies.frostGiant, B = G.bossData.defs.frostGiant, M = G.bossData.maneuvers;
-      assert(d.hp === 2300 && d.damage === 26 && d.radius === 56 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Eisbrecher', 'Werte');
+      assert(d.hp === 2300 && d.damage === 26 && d.radius === 56 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'Der Eisbrecher', 'Werte');
       assert(B.phases.map((p) => p.at).join() === '1,0.6,0.25' && d.phases.map((p) => p.threshold).join() === '0.6,0.25', 'Phasen');
       for (const id of Object.keys(M)) if (id.indexOf('ym.') === 0) {
         const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.windup;
@@ -1067,7 +1067,7 @@
 
     test('Dämonendrache „der Schlackenfürst“ (0.7 WB4): 2600 Leben, r 52, drei Phasen, Glutplatten im Raster (höchstens 9), Säulen, Schachbrettglut, Warnung ≥ 1 s, räumt beim Tod auf', () => {
       const d = G.enemies.demonDragon, B = G.bossData.defs.demonDragon, M = G.bossData.maneuvers;
-      assert(d.hp === 2600 && d.damage === 28 && d.radius === 52 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Schlackenfürst', 'Werte');
+      assert(d.hp === 2600 && d.damage === 28 && d.radius === 52 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'Der Schlackenfürst', 'Werte');
       assert(B.phases.map((p) => p.at).join() === '1,0.6,0.25' && d.phases.map((p) => p.threshold).join() === '0.6,0.25', 'Phasen');
       for (const id of Object.keys(M)) if (id.indexOf('dd.') === 0) {
         const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.kind === 'ground' ? m.zone.warn : m.windup;
@@ -1109,7 +1109,7 @@
 
     test('Knochenkönig Morvath „der Gruftherr“ (0.7 WB5): 1500 Leben, r 40, drei Phasen, Seelenernte (Funken, höchstens 8, P1 höchstens 4, Lanze ab P2), Portalschritt, Totenglocke, Warnung ≥ 1 s, räumt beim Tod auf', () => {
       const d = G.enemies.boneKing, B = G.bossData.defs.boneKing, M = G.bossData.maneuvers;
-      assert(d.hp === 1500 && d.damage === 20 && d.radius === 40 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Gruftherr', 'Werte');
+      assert(d.hp === 1500 && d.damage === 20 && d.radius === 40 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'Der Gruftherr', 'Werte');
       assert(B.phases.map((p) => p.at).join() === '1,0.6,0.25' && d.phases.map((p) => p.threshold).join() === '0.6,0.25', 'Phasen');
       for (const id of Object.keys(M)) if (id.indexOf('mo.') === 0) {
         const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.windup;
@@ -1169,7 +1169,7 @@
 
     test('Kristallwächter „der Prismenhüter“ (0.7 WB6): 2000 Leben, r 50, drei Phasen, Spiegelstrahl über Pfeiler (ganze Bahn gewarnt, ein Treffer), Wuchsplätze, Resonanz, Prismenraster, Warnung ≥ 1 s, räumt beim Tod auf', () => {
       const d = G.enemies.crystalWarden, B = G.bossData.defs.crystalWarden, M = G.bossData.maneuvers, K = G.BossKit;
-      assert(d.hp === 2000 && d.damage === 24 && d.radius === 50 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Prismenhüter', 'Werte');
+      assert(d.hp === 2000 && d.damage === 24 && d.radius === 50 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'Der Prismenhüter', 'Werte');
       assert(B.phases.map((p) => p.at).join() === '1,0.6,0.25' && d.phases.map((p) => p.threshold).join() === '0.6,0.25', 'Phasen');
       for (const id of Object.keys(M)) if (id.indexOf('kr.') === 0) {
         const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.windup;

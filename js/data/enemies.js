@@ -1263,8 +1263,8 @@
       bossReward: { trophy: true, coinShower: 12 },
       // Draufsicht (Steckbrief W4 + Korrekturen): dunkler Umhang, Knochen hell, Krone als dünne Goldlinie, 3 fahle Seelenglut-Orbs
       // (Seelenstand), Phase 1 Rippenfächer-Thronlehne hinter ihm, Phase 3 zerfetzter Umhangsaum + schwebende Kronenhälfte.
-      visual: { shape: 'boneKing', body: '#2c3346', dark: '#1a1f2c', bone: '#d8d2bc', boneDark: '#8a8470', crown: '#d8c27a', throneBone: '#8f8a78',
-        soul: '#8fb69a', soulHalf: '#6f9480', soulEmpty: '#2a3a33', soulCore: '#cfe8d8', eyes: '#a8d0b4', outline: '#0b0c14', particle: '#8fb69a',
+      visual: { shape: 'boneKing', body: '#4a5272', dark: '#2f3650', bone: '#d8d2bc', boneDark: '#8a8470', crown: '#d8c27a', throneBone: '#8f8a78',
+        soul: '#8fb69a', soulHalf: '#6f9480', soulEmpty: '#2a3a33', soulCore: '#cfe8d8', eyes: '#a8d0b4', outline: '#161a28', rim: '#a8a4d4', particle: '#8fb69a',
         throne: true, torn: false, bloomAt: 1 },
     },
     // Kristallwächter „der Prismenhüter“: Endboss der Kristallhöhlen. Seit 0.7 WB6 Welt-Boss im bossKit (behavior 'scripted',

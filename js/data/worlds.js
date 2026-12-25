@@ -31,7 +31,8 @@
       theme: {
         background: '#07140a',
         ground: { paint: 'meadow', base: '#2b5427', variant: '#336030', border: '#16301a', moss: '#3d6a2b', light: '#5a7438', path: '#4a5233',
-          stone: '#5e6a52', stoneDark: '#18201a', stones: 6 },
+          stone: '#5e6a52', stoneDark: '#18201a', stones: 6,
+          canopy: '#14281a', canopyShade: 0.6 }, // 0.7 Nachbesserung: weiche Kronenschatten (worldLooks meadow), damit die Mitte nach Wald aussieht
         rim: { kind: 'groveRim', margin: 176, depth: 192, bankW: 16, stream1: 42, stream2: 88, pond: 30, lip: '#6a8a48', bank: '#2a3a1e', bankDark: '#0f180b',
           floor: '#1a2a16', water: '#15353a', waterLight: '#2c6660', mossR: 46, mossG: 84, mossB: 40, leaf: '#2c5528', leafDark: '#1a361a', leafLight: '#46743a',
           leafEdge: '#0a130a', root: '#4a3a28', mushroom: '#348c86', glow: '#58c4b6', eyes: '#d8d08a', stone: '#4e5848' },
@@ -104,6 +105,8 @@
           colors: { grave: '#2f2a42', skull: '#8f8a78', tree: '#0f0b18', treeEdge: '#241c36', wisp: '#7d7fc4', edge: '#05040a' } },
         weather: [{ kind: 'fog', count: 9 }, { kind: 'mote', count: 18 }], // 0.7 WB5: weniger Lichtpunkte (wirkten wie Irrlichter)
         tint: 'rgba(25, 0, 45, 0.30)', vignette: 0.65, // 0.7 WB5: Ränder etwas heller (art-director)
+        tintGround: true, // 0.7 Nachbesserung: Schleier nur über dem Boden – Gegner, Morvath und Warnkreise werden nicht mehr abgedunkelt
+        enemyLight: { color: '#9a94d8', alpha: 0.3, size: 1.6 }, // fahler Schein unter Gegnern (enemyVisuals.setGroundLight), schwächer als Warnkreise
       },
     },
     {

@@ -1042,12 +1042,19 @@
     const rnd = rng(9137);
     const nBig = noise2(5, rnd), nMoss = noise2(12, rnd), nLight = noise2(7, rnd), nTex = noise2(64, rnd), nFine = noise2(180, rnd), nPath = noise2(4, rnd);
     const B = rgb(C.base), V2 = rgb(C.variant), M = rgb(C.moss), L = rgb(C.light), P = rgb(C.path);
+    // Kronenschatten (0.7 Nachbesserung, nur mit C.canopy): große, weiche Schattenflächen des Blätterdachs aus zwei Rauschgrößen,
+    // eigener Zufall (Steine, Moos und Pfade bleiben, wo sie waren). Ohne Kanten, Ringe oder Rot – nie wie Hindernis oder Warnung.
+    const CN = C.canopy ? rgb(C.canopy) : null, nCan = CN ? noise2(2, rng(9151)) : null, nCan2 = CN ? noise2(5, rng(9152)) : null;
     const img = ctx.createImageData(size, size), d = img.data;
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const gx = x / size, gy = y / size;
         const v = smooth(0.3, 0.7, nBig(gx * 5, gy * 5));
         let r = B[0] + (V2[0] - B[0]) * v, g = B[1] + (V2[1] - B[1]) * v, b = B[2] + (V2[2] - B[2]) * v;
+        if (CN) {
+          const sh = smooth(0.45, 0.7, nCan(gx * 2, gy * 2) * 0.7 + nCan2(gx * 5, gy * 5) * 0.3) * C.canopyShade;
+          r += (CN[0] - r) * sh; g += (CN[1] - g) * sh; b += (CN[2] - b) * sh;
+        }
         const moss = smooth(0.62, 0.74, nMoss(gx * 12, gy * 12)) * 0.55; // Moosflecken
         r += (M[0] - r) * moss; g += (M[1] - g) * moss; b += (M[2] - b) * moss;
         const path = (1 - smooth(0, 0.035, Math.abs(nPath(gx * 4, gy * 4) - 0.5))) * 0.32; // ausgetretene Pfade, matt

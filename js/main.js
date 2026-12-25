@@ -92,6 +92,7 @@
     applyBounds(scene, theme);
     world.setTheme(theme);
     weather.setTheme(theme, viewWidth, viewHeight);
+    G.enemyVisuals.setGroundLight(theme && theme.enemyLight); // heller Schein unter Gegnern auf sehr dunklem Boden (Schattenreich, 0.7 Nachbesserung)
     if (groundLight) groundLight.setWorld(scene ? scene.lightWorld : towerArena || worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
   }
 
@@ -580,6 +581,7 @@
     world.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time);
     weather.renderUnder(ctx, camera.renderX, camera.renderY); // Wolkenschatten (Sturmgipfel) unter Figuren und Warnungen (0.7 WB1)
     G.bossArena.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight); // Boss-Arena der Hauptwelt (0.7 WB0): Gelände nur im Bosskampf
+    weather.renderGroundTint(ctx, camera.renderX, camera.renderY); // Farbschleier nur über dem Boden (theme.tintGround, Schattenreich)
     groundLight.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, alpha); // Abdunklung + Licht, nur der Boden
     world.renderLit(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time); // Turm-Raum: Licht/Konturen nach der Abdunklung
     groundMarks.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight); // Spuren aus Fuchsfeuer leuchten: nach der Abdunklung

@@ -201,6 +201,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   - **WB7 MIMO-Wächter „Hüter der Letzten Pforte“** (25.12.2026, patch/0.7): vier Phasen, Portalpaare (Geschosse, Keile, Lauf und Strahlen kommen am Partner
     heraus, für den Spieler ohne Wirkung), Portalfächer, Sternenlauf, Portalverschiebung, Sternenregen, Prismastrahl, Pfortenstrom – damit sind alle sieben Welt-Bosse gebaut
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
+  - **M1-Entwürfe freigegeben** (Nutzer 25.12.2026, `Ausgaben/0.7-menue-entwurf/m1-1` bis `m1-4`): Säulen in der Pause schlicht, kurze Erklärungen
+    unter den Einstellungen, Eckrauten je Seltenheit (1 Episch, 2 Legendär, 3 MIMO). UI-Größe und Randabstand noch offen (nicht in M1).
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
