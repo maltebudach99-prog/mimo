@@ -16,30 +16,33 @@
   //   mist       Nebelschwaden: count, color, alpha, speed
   //   flash      ferne Blitze: color, every (Sekunden von/bis), x (von/bis, Anteil der Breite), top (Anteil bis zum Horizont)
   //   candles    Kerzen am Podest: color, core, spots [[x, y, Höhe]] in Figurgrößen ab Podestmitte
-  //   embers/emberCount  Funken des Lagerfeuers (dazu kommen Funken in Klassenfarbe)
+  //   front      Bausteine vor dem Boden (FRONT in titleBackdrop.js): lake (See mit Mondspiegelung), shards (Kristalle in den unteren Ecken)
+  //   fire       true = Lagerfeuer links vom Podest mit warmem Feuerschein auf Figur, Podest und Banner (nur Vulkan und Eisreich)
+  //   embers/emberCount  Funken (mit Feuer aus dem Feuer, sonst vom Podest; dazu kommen Funken in Klassenfarbe)
   const FIRE = ['#ffb15a', '#ff7f3a', '#ffd98a'];
+  // Nachtlandschaft (0.7): Mond, Turm am See, Kristalle in den Ecken – freier Platz und Startwald
+  const NIGHT = {
+    sky: [[0, '#07081f'], [0.4, '#141443'], [0.78, '#2c2a6a'], [1, '#463c8a']],
+    glow: '#8f7cff', horizon: 0.42,
+    layers: [
+      { kind: 'stars', count: 150, color: '#eceaff', size: 1.1 },
+      { kind: 'moon', x: 0.66, y: 0.2, r: 0.17, color: '#efeaff', shade: 'rgba(150, 140, 215, 0.38)' },
+      { kind: 'peaks', color: '#25235c', height: [0.28, 0.62], width: 0.8, seed: 3 },
+      { kind: 'towers', color: '#15123a', window: '#c98bff', items: [[0.765, 1.25, 0.15, 1], [0.735, 0.62, 0.1, 0], [0.795, 0.7, 0.09, 0]] },
+      { kind: 'peaks', color: '#1a1846', height: [0.1, 0.3], width: 0.5, seed: 8 },
+    ],
+    ground: ['#120f33', '#07061a'],
+    front: [
+      { kind: 'lake', x: 0.56, w: 0.78, depth: 0.2, color: '#22296a', deep: '#100d30', moonX: 0.66, towerX: 0.765, towerW: 0.15 },
+      { kind: 'shards', glow: ['rgba(168, 116, 255, 0.4)', 'rgba(111, 227, 240, 0.35)'], colors: [['#eadcff', '#5a2fc0'], ['#d8fbff', '#2a7f9c']],
+        items: [[0.255, 0.97, 1.5, -0.25, 0], [0.272, 0.985, 1.0, 0.18, 1], [0.24, 0.99, 0.8, -0.5, 1], [0.73, 0.975, 1.4, 0.22, 0], [0.75, 0.99, 0.9, -0.15, 1], [0.712, 0.995, 0.7, 0.45, 0]] },
+    ],
+    drift: [{ count: 34, colors: ['#b98bff', '#7fe9ff', '#e4d4ff'], size: [1, 2], vx: [-6, 6], vy: [-8, -2], area: [0.35, 0.98], alpha: 0.9, twinkle: 1.8, halo: 4, sway: 8 }],
+    embers: ['#c9a8ff', '#7fe9ff', '#ffffff'], emberCount: 26,
+  };
   const scenes = {
-    default: { // schlichte Dämmerung
-      sky: [[0, '#171020'], [0.37, '#3a1c33'], [0.7, '#7a3436'], [0.97, '#c8683a'], [1, '#c8683a']],
-      glow: '#ffaa5a', horizon: 0.3,
-      layers: [{ kind: 'stars', count: 60 }, { kind: 'hills', colors: ['#5a2a35', '#35202a'] }],
-      ground: ['#21161a', '#0f0b0e'],
-      embers: FIRE, emberCount: 46,
-    },
-    forest: { // Dämmerung, Baumkronen, Glühwürmchen
-      sky: [[0, '#1a1620'], [0.3, '#47303a'], [0.6, '#a05e3a'], [1, '#e89a4a']],
-      glow: '#ffb765', horizon: 0.3,
-      layers: [
-        { kind: 'stars', count: 40 },
-        { kind: 'hills', colors: ['#5c4a36'] },
-        { kind: 'trees', color: '#6a5136', height: [0.34, 0.56], seed: 1 },
-        { kind: 'trees', color: '#3d4128', height: [0.24, 0.5], seed: 2, drop: 0.05 },
-        { kind: 'trees', color: '#222a19', height: [0.12, 0.34], seed: 3, drop: 0.12 },
-      ],
-      ground: ['#1d1f15', '#0e0f0b'],
-      drift: [{ count: 30, colors: ['#e9ff8a', '#ffe27a'], size: [1.2, 2.2], vx: [-9, 9], vy: [-6, 5], area: [0.2, 0.88], alpha: 0.95, twinkle: 2.2, halo: 4.5, sway: 10 }],
-      embers: FIRE, emberCount: 40,
-    },
+    default: NIGHT,
+    forest: NIGHT, // Startwald: Nachtlandschaft (Beschluss 25.12.2026)
     volcano: { // Glut, Lavaleuchten am Horizont, Ascheflocken
       sky: [[0, '#150b10'], [0.4, '#3f151b'], [0.75, '#8c2c1d'], [1, '#e3662b']],
       glow: '#ff7a2c', horizon: 0.3,
@@ -56,7 +59,7 @@
       ground: ['#26120f', '#100809'],
       drift: [{ count: 34, colors: ['#b9a69c', '#7d6a66', '#d98a5a'], size: [1, 2.6], vx: [-14, -3], vy: [12, 30], area: [0, 1], alpha: 0.55, sway: 12 }],
       flash: { color: '#ffb47a', every: [9, 17], x: [0.22, 0.46], top: 0.05 }, // Blitze in der Aschewolke
-      embers: ['#ff7f3a', '#ff5a24', '#ffc46a'], emberCount: 66,
+      fire: true, embers: ['#ff7f3a', '#ff5a24', '#ffc46a'], emberCount: 66,
     },
     ice: { // Polarlicht, verschneite Felsen, warmes Lagerfeuer als Kontrast
       sky: [[0, '#101728'], [0.42, '#2c3554'], [0.78, '#80607a'], [1, '#dc9a7c']],
@@ -70,7 +73,7 @@
       ],
       ground: ['#3a394f', '#14131c'],
       drift: [{ count: 46, colors: ['#ffffff', '#dfe9ff'], size: [0.9, 2.2], vx: [-12, 4], vy: [14, 34], area: [0, 1], alpha: 0.75, sway: 14 }],
-      embers: FIRE, emberCount: 52,
+      fire: true, embers: FIRE, emberCount: 52,
     },
     shadow: { // Mond, Turm-Silhouetten, Nebel, violette Kerzenflammen
       sky: [[0, '#100b1a'], [0.45, '#2c1a40'], [0.82, '#653552'], [1, '#ad5c58']],
@@ -85,7 +88,7 @@
       ground: ['#1e1324', '#0d090f'],
       mist: { count: 7, color: '#b29ac8', alpha: 0.34, speed: 9 },
       candles: { color: '#a65cff', core: '#f0d8ff', spots: [[2.35, 0.95, 0.4], [2.58, 1.06, 0.26], [-2.0, 0.02, 0.34], [-1.8, -0.1, 0.22]] },
-      embers: ['#ffb15a', '#ff7f3a', '#c98bff'], emberCount: 44,
+      embers: ['#c98bff', '#e9dcff', '#a65cff'], emberCount: 36,
     },
     crystal: { // leuchtende Kristalle in Türkis/Violett
       sky: [[0, '#120f1c'], [0.45, '#262244'], [0.82, '#5a3a66'], [1, '#a9645f']],
@@ -100,7 +103,7 @@
       ],
       ground: ['#1f1728', '#0e0b12'],
       drift: [{ count: 30, colors: ['#8ff5ea', '#cfa8ff', '#ffe0b0'], size: [0.9, 1.9], vx: [-4, 4], vy: [-10, -3], area: [0.05, 0.9], alpha: 0.9, twinkle: 1.8, halo: 3.5 }],
-      embers: FIRE, emberCount: 46,
+      embers: ['#8ff5ea', '#cfa8ff', '#ffffff'], emberCount: 36,
     },
     storm: { // Felsgipfel über dem Wolkenmeer, Sturmwolken, ferne Blitze, Windstreifen
       sky: [[0, '#0f1422'], [0.4, '#252f49'], [0.76, '#5a5470'], [1, '#c98a63']],
@@ -117,7 +120,7 @@
       ground: ['#232839', '#0d0f16'],
       drift: [{ count: 16, colors: ['#dfe9f7', '#b9cde6'], size: [0.8, 1.5], vx: [230, 380], vy: [-12, 12], area: [0.08, 0.95], alpha: 0.4, twinkle: 1.4, stretch: 70 }],
       flash: { color: '#fff3c0', every: [6, 12], x: [0.24, 0.78], top: 0.04 },
-      embers: FIRE, emberCount: 50,
+      embers: ['#dfe9f7', '#cbb6ff', '#fff0a8'], emberCount: 36,
     },
     mimo: { // kosmisch, Sterne, Gold
       sky: [[0, '#0d0820'], [0.42, '#2a1648'], [0.78, '#6d3564'], [1, '#e0a04c']],
@@ -140,11 +143,12 @@
   };
 
   // Runenfarbe des Podests, wo die Akzentfarbe der Klasse auf dem Stein zu dunkel wäre
-  const runeColors = { ranger: '#a7d98c', beastmaster: '#ffb36b', warrior: '#ff7a6a' };
+  // freier Platz: violetter Runenschein. Krieger: Stahl (Klassenfarbe), Rot nur im Banner als kleiner Akzent
+  const runeColors = { ranger: '#a7d98c', beastmaster: '#ffb36b', warrior: '#d2dce8', free: '#b98bff' };
 
-  // Banner [Tuch, Besatz und Buchstabe], sonst body/trim der Klasse
-  // Geistfüchsin: Tuch karmesin wie ihr Kragen (Schreinstil), Buchstabe eisweiß
-  const bannerColors = { warrior: ['#a82c25', '#f3dfc2'], necromancer: ['#4d2790', '#d3c0ff'], ranger: ['#2f7540', '#dff2c8'], foxspirit: ['#8e1024', '#e8fbff'] };
+  // Banner [Tuch, Besatz und Buchstabe, kleiner Akzent (optional)], sonst body/trim der Klasse
+  // Krieger: Stahlblau mit rotem Akzent; Geistfüchsin: Türkis wie ihr Leuchten, Buchstabe eisweiß, karmesin nur als Akzent (Kragen)
+  const bannerColors = { warrior: ['#4b5a6c', '#e6ebf0', '#c0392b'], necromancer: ['#4d2790', '#d3c0ff'], ranger: ['#2f7540', '#dff2c8'], foxspirit: ['#1f7c8a', '#e8fbff', '#b0183a'] };
 
   // Keine echten Namen. Lizenzen mitgelieferter Software: Datei mit dem vollständigen Text.
   // platform: nur dort anzeigen (Electron/Chromium stecken nur in der Desktop-Version; ihre Lizenzdateien LICENSE.electron.txt und

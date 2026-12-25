@@ -158,6 +158,10 @@ Auftrag und Entscheidungen des Nutzers vom 22.12.2026. Gesammelt vom Beratungs-C
   - Rauten an die echten Phasengrenzen (Merduun 65 % und 30 %); im Bild passt „Phase 2“ nicht zu 77 %.
   - Bossblock flacher (Name + Balken + Phase in höchstens etwa 90 px), damit Warnflächen oben sichtbar bleiben. Leben in Prozent reicht.
   - Mini-Bosse: gleiche Leiste, kleiner. Phasen-Schild nur bei Bossen mit Phasen, „wütend“ bleibt.
+- **Freigabe der M4-Entwürfe (Nutzer 25.12.2026):** Aufteilung wie `Ausgaben/0.7-menue-m4/*-kampf-*`. Beim Bau: nichts überdeckt sich bei keiner
+  Kombination aus Größe, Rand und Bildschirm (sonst automatisch kleiner), Leben/Mana 14–16 px hoch, Bossbalken nie über dem Feld oben links,
+  die 4 Knöpfe folgen Größe und Rand (Touch nie kleiner als heute), Tastenbuchstaben ≥ 12 px, Schadenszahlen mit dunkler Kontur,
+  Name/Abzeichen und Begleiter bleiben beide erkennbar. Einstellungen „Größe der Anzeige“ 80–130 % und „Abstand zum Bildschirmrand“ 0–64 px.
 - **Übernehmen:** jede Welt als schwebende Insel mit eigener Silhouette, leuchtender Weg, Schilder mit Haken/Schloss, Marke „Hier bist du“, weißer
   Umriss um die gewählte Welt, Turm abseits des Weges, Einzelheiten rechts mit grünem „Betreten“, darunter der Hinweis zur nächsten Welt.
 - **Anpassen:**
@@ -236,6 +240,10 @@ Auftrag und Entscheidungen des Nutzers vom 22.12.2026. Gesammelt vom Beratungs-C
 - **Entscheidung Nutzer (22.12.2026): Titelfigur „auf jeden Fall in dem neuen Charakterdesign“** der sechs Klassen → Regeln in
   `docs/figuren-optik-0.7.md`, Abschnitt „Titelfiguren“. Ersetzt die am 02.12.2026 freigegebene Titelfigur (art-direction.md anpassen).
 - Kreise zeigen genau die 7 Plätze (im Bild fehlen die Schuhe, Hut und Krone sind doppelt).
+- **Freigabe der M4-Entwürfe (Nutzer 25.12.2026):** Nachtlandschaft (Mond, See, Turm, Eckkristalle) für freien Platz und Startwald; übrige Welten
+  mit eigener Szene. Lagerfeuer nur Vulkan und Eisreich, ohne Feuer kein warmes Licht auf Figur und Podest. Banner/Runen in Klassenfarbe (Rot nur
+  kleiner Akzent). Kreise: Rand nur in Seltenheitsfarbe, leer grau ohne Leuchten, Abstand zum Banner. Freier Platz mit schwachem Runenschein.
+  1280×720 ohne Scrollen. Zahlen in Überschriften gleich hoch (keine Mediävalziffern „o.6“).
 
 ## Symbole Fähigkeiten und Materialien (Nutzer/ChatGPT, 23.12.2026) – nur Vorlage
 Ordner `Ausgaben/0.7-symbole/`: `vorlage-magier`, `-krieger`, `-waldlaeufer`, `-nekromant`, `-bestienzaehmer`, `-geistfuechsin`, `-materialien`

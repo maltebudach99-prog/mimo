@@ -7,9 +7,12 @@
   const TAU = Math.PI * 2;
   // Maße in Vielfachen von this.size
   const PODIUM = { rx: 1.5, ry: 0.4, height: 0.24 };
+  const BANNER = { x: 1.68, inner: 1.3, half: 0.49, top: 2.22, cloth: 0.72, pole: 0.05 }; // Lage/Umriss in Figurgrößen (Kreise halten Abstand)
+  const STONE = { fire: ['#a8694a', '#6d4a42', '#42323a', '#241a22'], cool: ['#6a6488', '#4a4566', '#33304a', '#1c1a2c'] }; // Podest mit / ohne Feuerlicht
   const LAYER = { w: 5.4, alone: 4.2, up: 2.6, down: 1.9 }; // Zwischenbild für Figur und Gefährten (nimmt den Feuerschein an)
 
   const ha = (hex, a) => G.enemyVisuals.hexAlpha(hex, a);
+  const EMPTY_SPOT = '#77738a'; // Rand leerer Ausrüstungsplätze
 
   class TitleScene {
     // stage: Element, in dessen Fläche die Figur steht; quality(): Voreinstellung aus effects.js; mode(): 'low'|'medium'|'high'
@@ -55,6 +58,7 @@
           this.company.push({ x: 0, y: 0, prevX: 0, prevY: 0, side: i % 2 || ids.length === 1 ? 1 : -1, radius: def.radius, anim: i * 1.7, facing: Math.PI / 2, lunge: 0, visual: def.visual });
         });
       }
+      if (this.size) this._placeOrbit(); // Kreise weichen dem Banner aus (nur mit Spielstand)
       this.dirty = true;
       this.draw();
     }
@@ -134,6 +138,8 @@
       this.cx = s.left - c.left + w / 2;
       this.cy = cy;
       this.stageTop = s.top - c.top;
+      this.stageLeft = s.left - c.left;
+      this.stageWidth = w;
       this.size = size;
       this.rx = Math.min(w * 0.42, this.size * 2.7);
       this.ry = Math.min(h * 0.4, this.size * 1.72);
@@ -160,8 +166,35 @@
         p.x = this.cx + Math.cos(a) * this.rx;
         p.y = this.cy + Math.sin(a) * this.ry;
         p.r = this.size * (0.29 + 0.12 * p.depth);
+        if (this.model) this._clearBanner(p, Math.cos(a), Math.sin(a));
       }
       this.order.sort((a, b) => a.depth - b.depth);
+    }
+
+    // Banner rechts hinter dem Podest; auf schmalen Bühnen (kleiner Orbit) weiter innen, damit der äußere Kreis Abstand hält
+    _bannerX() {
+      return this.cx + Math.max(this.size * BANNER.inner, Math.min(this.size * BANNER.x, this.rx - this.size * 0.98));
+    }
+
+    // Kreise weichen dem Banner aus: so weit nach außen schieben, bis Tuch und Stange frei bleiben (stetig, kein Springen)
+    _clearBanner(p, ux, uy) {
+      const s = this.size;
+      const gap = s * 0.08;
+      const bx = this._bannerX();
+      const top = this.footY + s * 0.1 - s * BANNER.top;
+      const boxes = [
+        [bx - s * BANNER.half, top, bx + s * BANNER.half, this.footY + s * 0.1 - s * BANNER.cloth], // Querstange, Tuch
+        [bx - s * BANNER.pole, top, bx + s * BANNER.pole, this.footY + s * 0.1], // Stange bis zum Boden
+      ];
+      const hit = (x, y) => boxes.some(([x0, y0, x1, y1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) < p.r + gap);
+      if (!hit(p.x, p.y)) return;
+      const step = s * 0.04;
+      const edge = this.stageLeft + this.stageWidth - p.r - 4; // nie über den Rand der Bühne hinaus
+      for (let k = 1; k <= 40; k++) {
+        const x = Math.min(edge, p.x + ux * step * k);
+        const y = p.y + uy * step * k;
+        if (!hit(x, y)) { p.x = x; p.y = y; return; }
+      }
     }
 
     // Ausrüstungsplatz an einer Bildschirmstelle (vorderster zuerst) oder null
@@ -218,9 +251,10 @@
       }
       this.backdrop.draw(ctx, this.time, this.dpr, this.animated());
       const def = this.model ? this.model.classDef : null;
-      const color = def ? this.data.runeColors[def.id] || def.colors.accent : '#c9a27a';
+      const color = def ? this.data.runeColors[def.id] || def.colors.accent : this.data.runeColors.free;
+      this.lit = !!scene.fire; // ohne Lagerfeuer kein warmes Feuerlicht auf Figur, Podest und Banner
       this.flick = this.animated() ? 0.5 + 0.28 * Math.sin(this.time * 9) + 0.22 * Math.sin(this.time * 15.7) : 0.5;
-      this._drawFire(ctx);
+      if (this.lit) this._drawFire(ctx);
       if (this.model) this._drawBanner(ctx);
       this._drawPodium(ctx, color);
       if (scene.candles) this._drawCandles(ctx, scene.candles);
@@ -254,8 +288,8 @@
     _drawBanner(ctx) {
       const s = this.size;
       const { classDef, initial } = this.model;
-      const [cloth, trim] = this.data.bannerColors[classDef.id] || [classDef.colors.body, classDef.colors.trim];
-      const x = this.cx + s * 1.68;
+      const [cloth, trim, accent] = this.data.bannerColors[classDef.id] || [classDef.colors.body, classDef.colors.trim];
+      const x = this._bannerX();
       const foot = this.footY + s * 0.1;
       const top = foot - s * 2.02;
       const w = s * 0.36; // halbe Breite
@@ -296,9 +330,9 @@
       ctx.fill();
       ctx.save();
       ctx.clip();
-      const light = ctx.createLinearGradient(x - w, 0, x + w, 0); // Feuerschein von links, Falte in der Mitte
-      light.addColorStop(0, `rgba(255, 190, 110, ${0.3 + 0.08 * this.flick})`);
-      light.addColorStop(0.45, 'rgba(255, 170, 90, 0.05)');
+      const light = ctx.createLinearGradient(x - w, 0, x + w, 0); // Feuerschein von links (sonst kühles Mondlicht), Falte in der Mitte
+      light.addColorStop(0, this.lit ? `rgba(255, 190, 110, ${0.3 + 0.08 * this.flick})` : 'rgba(214, 206, 255, 0.16)');
+      light.addColorStop(0.45, this.lit ? 'rgba(255, 170, 90, 0.05)' : 'rgba(214, 206, 255, 0.02)');
       light.addColorStop(0.7, 'rgba(14, 4, 18, 0.12)');
       light.addColorStop(1, 'rgba(14, 4, 18, 0.42)');
       ctx.fillStyle = light;
@@ -321,6 +355,22 @@
       ctx.strokeText(initial, x + sway * 0.3, y + len * 0.39);
       ctx.fillStyle = trim;
       ctx.fillText(initial, x + sway * 0.3, y + len * 0.39);
+      if (accent) { // kleiner Akzent (Krieger, Geistfüchsin): Raute unter dem Buchstaben
+        const ax = x + sway * 0.9;
+        const ay = y + len * 0.66;
+        const r = s * 0.075;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay - r);
+        ctx.lineTo(ax + r, ay);
+        ctx.lineTo(ax, ay + r);
+        ctx.lineTo(ax - r, ay);
+        ctx.closePath();
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, s * 0.02);
+        ctx.strokeStyle = '#150d14';
+        ctx.stroke();
+      }
       pole(x - w * 1.16, top + s * 0.04, x + w * 1.16, top + s * 0.04);
       for (const [px, py, r] of [[x, top - s * 0.12, 0.085], [x - w * 1.2, top + s * 0.04, 0.06], [x + w * 1.2, top + s * 0.04, 0.06]]) {
         ctx.beginPath();
@@ -346,8 +396,13 @@
         const y = this.footY + s * (1.57 - 0.06 * k);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
         ctx.beginPath();
-        ctx.ellipse(x + s * 0.05, y + s * 0.24, s * 0.22, s * 0.055, 0, 0, TAU);
+        ctx.ellipse(x + s * 0.05, y + s * 0.26, s * 0.22, s * 0.055, 0, 0, TAU);
         ctx.fill();
+        // kleiner Sockel: dunkler Stein, goldene Kante
+        ctx.fillStyle = '#2a2050';
+        ctx.fillRect(x - s * 0.17, y + s * 0.17, s * 0.34, s * 0.08);
+        ctx.fillStyle = '#e8c46a';
+        ctx.fillRect(x - s * 0.17, y + s * 0.16, s * 0.34, s * 0.022);
         G.icons.draw(ctx, list[i], x, y, s * 0.54, null, this.dpr);
       }
     }
@@ -437,11 +492,8 @@
         ctx.ellipse(x, y + bottom * s, rx * k * s, ry * k * s, 0, 0, Math.PI);
         ctx.closePath();
       };
-      const stone = ctx.createLinearGradient(x - rx * s * 1.1, 0, x + rx * s * 1.1, 0); // zum Feuer hin warm und hell
-      stone.addColorStop(0, '#a8694a');
-      stone.addColorStop(0.3, '#6d4a42');
-      stone.addColorStop(0.65, '#42323a');
-      stone.addColorStop(1, '#241a22');
+      const stone = ctx.createLinearGradient(x - rx * s * 1.1, 0, x + rx * s * 1.1, 0); // zum Feuer hin warm und hell, sonst kühler Stein
+      (this.lit ? STONE.fire : STONE.cool).forEach((c, i) => stone.addColorStop([0, 0.3, 0.65, 1][i], c));
       ctx.save();
       // Schatten fällt vom Feuer weg
       const shadow = ctx.createRadialGradient(0, 0, 0.6, 0, 0, 1);
@@ -475,22 +527,30 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
         oval(top, k);
-        ctx.fillStyle = k > 1 ? '#4d3a3c' : '#3a2b30';
+        ctx.fillStyle = this.lit ? (k > 1 ? '#4d3a3c' : '#3a2b30') : (k > 1 ? '#3c3858' : '#2c2944');
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 205, 150, 0.4)'; // Lichtkante
+        ctx.strokeStyle = this.lit ? 'rgba(255, 205, 150, 0.4)' : 'rgba(200, 190, 255, 0.34)'; // Lichtkante
         ctx.stroke();
         ctx.strokeStyle = '#150d14';
       }
-      // Deckfläche: Feuerschein von links, Klassenfarbe aus den Runen
-      oval(0, 1);
-      ctx.save();
-      ctx.clip();
-      const warm = ctx.createRadialGradient(x - rx * s, y + ry * s, 0, x - rx * s, y + ry * s, s * 2.5);
-      warm.addColorStop(0, `rgba(255, 160, 80, ${0.5 + 0.14 * this.flick})`);
-      warm.addColorStop(1, 'rgba(255, 130, 60, 0)');
-      ctx.fillStyle = warm;
-      ctx.fill();
-      ctx.restore();
+      // Deckfläche: Feuerschein von links (nur mit Lagerfeuer), Klassenfarbe aus den Runen
+      if (this.lit) {
+        oval(0, 1);
+        ctx.save();
+        ctx.clip();
+        const warm = ctx.createRadialGradient(x - rx * s, y + ry * s, 0, x - rx * s, y + ry * s, s * 2.5);
+        warm.addColorStop(0, `rgba(255, 160, 80, ${0.5 + 0.14 * this.flick})`);
+        warm.addColorStop(1, 'rgba(255, 130, 60, 0)');
+        ctx.fillStyle = warm;
+        ctx.fill();
+        ctx.restore();
+      } else if (!this.model) { // freier Platz: Runenschein steigt aus dem leeren Podest
+        const up = ctx.createRadialGradient(x, y, s * 0.2, x, y - s * 0.4, s * 1.7);
+        up.addColorStop(0, ha(color, 0.46 + 0.14 * pulse));
+        up.addColorStop(1, ha(color, 0));
+        ctx.fillStyle = up;
+        ctx.fillRect(x - s * 1.7, y - s * 2.1, s * 3.4, s * 2.6);
+      }
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(1, ry / rx);
@@ -529,7 +589,7 @@
       ctx.restore();
     }
 
-    // Figur und Gefährten entstehen auf einem Zwischenbild, damit der Feuerschein nur sie trifft (nicht den Hintergrund)
+    // Figur und Gefährten entstehen auf einem Zwischenbild, damit der Feuerschein nur sie trifft (nicht den Hintergrund); ohne Feuer nur die kühle Schattenseite
     _drawFigures(ctx, color) {
       const s = this.size;
       // Gegenlicht in Klassenfarbe: hebt auch dunkle Figuren vom Hintergrund ab
@@ -557,22 +617,24 @@
       this._drawCompany(c);
       this._drawHero(c);
       c.globalCompositeOperation = 'source-atop';
-      const warm = c.createRadialGradient(this.fireX, this.fireY, s * 0.4, this.fireX, this.fireY, s * 3.7);
-      warm.addColorStop(0, `rgba(255, 150, 60, ${0.5 + 0.12 * this.flick})`);
-      warm.addColorStop(0.55, `rgba(255, 130, 50, ${0.2 + 0.08 * this.flick})`);
-      warm.addColorStop(1, 'rgba(255, 120, 50, 0)');
-      c.fillStyle = warm;
-      c.fillRect(left, top, w, h);
+      if (this.lit) {
+        const warm = c.createRadialGradient(this.fireX, this.fireY, s * 0.4, this.fireX, this.fireY, s * 3.7);
+        warm.addColorStop(0, `rgba(255, 150, 60, ${0.5 + 0.12 * this.flick})`);
+        warm.addColorStop(0.55, `rgba(255, 130, 50, ${0.2 + 0.08 * this.flick})`);
+        warm.addColorStop(1, 'rgba(255, 120, 50, 0)');
+        c.fillStyle = warm;
+        c.fillRect(left, top, w, h);
+      }
       const cool = c.createLinearGradient(this.cx, 0, this.cx + s * 1.5, 0); // abgewandte Seite dunkler
       cool.addColorStop(0, 'rgba(18, 8, 30, 0)');
       cool.addColorStop(1, 'rgba(18, 8, 30, 0.24)');
       c.fillStyle = cool;
       c.fillRect(left, top, w, h);
       c.globalCompositeOperation = 'source-over';
-      // Schatten der Figur auf dem Podest, vom Feuer weg
+      // Schatten der Figur auf dem Podest, vom Feuer weg (ohne Feuer unter der Figur)
       ctx.fillStyle = 'rgba(8, 3, 10, 0.5)';
       ctx.beginPath();
-      ctx.ellipse(this.cx + s * 0.22, this.footY + s * 0.03, s * 0.78, s * 0.19, -0.05, 0, TAU);
+      ctx.ellipse(this.cx + s * (this.lit ? 0.22 : 0.06), this.footY + s * 0.03, s * 0.78, s * 0.19, -0.05, 0, TAU);
       ctx.fill();
       ctx.drawImage(this.layer, left, top, pw / this.dpr, ph / this.dpr);
     }
@@ -606,25 +668,29 @@
     _drawSpot(ctx, p) {
       const item = this.model.inventory.equippedItem(p.slot);
       const active = this.highlight === p.slot;
-      const color = item ? G.itemData.rarities[item.rarity].color : '#cbb8a8';
+      // Rand nur in der Seltenheitsfarbe (Gold nur bei Legendär); leerer Platz grau, ohne Leuchten, mit dem Umriss des Platzes
+      const color = item ? G.itemData.rarities[item.rarity].color : EMPTY_SPOT;
       ctx.save();
-      ctx.globalAlpha = active ? 1 : (item ? 0.62 : 0.3) + 0.36 * p.depth;
+      ctx.globalAlpha = active ? 1 : (item ? 0.66 : 0.5) + 0.34 * p.depth;
       const r = active ? p.r * 1.14 : p.r;
       if (item) {
-        ctx.fillStyle = ha(color, 0.22);
+        ctx.fillStyle = ha(color, 0.2);
         ctx.beginPath();
         ctx.arc(p.x, p.y, r * 1.22, 0, TAU);
         ctx.fill();
-        ctx.fillStyle = '#17121a';
-      } else ctx.fillStyle = 'rgba(23, 18, 26, 0.4)';
+      }
+      ctx.fillStyle = item ? '#120e30' : 'rgba(18, 14, 48, 0.72)';
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, TAU);
       ctx.fill();
-      ctx.lineWidth = item ? Math.max(2.5, r * 0.1) : 1.5;
+      ctx.lineWidth = item ? Math.max(2.5, r * 0.11) : Math.max(1.5, r * 0.06);
       ctx.strokeStyle = color;
       ctx.stroke();
       if (item) {
         G.icons.draw(ctx, item.baseId, p.x, p.y, r * 1.28, item.rarity === 'normal' ? null : color, this.dpr);
+      } else {
+        ctx.globalAlpha *= 0.6;
+        G.icons.draw(ctx, G.itemData.slots[p.slot].symbol, p.x, p.y, r * 1.2, null, this.dpr, 'slot');
       }
       if (active) {
         ctx.strokeStyle = '#ffffff';
@@ -648,8 +714,9 @@
         if (e.life < 0) continue;
         if (e.life >= e.max || !e.color) {
           const fire = Math.random() < 0.6;
-          e.x = fire ? this.fireX + (Math.random() - 0.5) * 24 : this.cx + (Math.random() - 0.5) * this.size * 5;
-          e.y = fire ? this.fireY - this.size * 0.3 : this.cy + this.size * (0.6 + Math.random());
+          const lit = fire && scene.fire; // ohne Lagerfeuer steigen die Funken in Szenenfarbe vom Podest auf
+          e.x = lit ? this.fireX + (Math.random() - 0.5) * 24 : this.cx + (Math.random() - 0.5) * this.size * (fire ? 3.4 : 5);
+          e.y = lit ? this.fireY - this.size * 0.3 : this.cy + this.size * (0.6 + Math.random());
           e.vx = (Math.random() - 0.4) * 16;
           e.vy = -22 - Math.random() * 38;
           e.max = 2.5 + Math.random() * 3;

@@ -131,8 +131,13 @@
         const label = G.slotLabel(s);
         const on = s.slot === this.selected;
         return `<button type="button" class="title-slot${on ? ' selected' : ''}${s.vacant ? ' vacant' : ''}" data-slot="${s.slot}" aria-pressed="${on}">` +
-          `<span class="title-slot-no">${s.slot}</span><span><strong>${esc(label.name)}</strong><small>${esc(label.sub)}</small></span></button>`;
+          `<span class="title-slot-no">${s.slot}</span><span><strong>${esc(label.name)}</strong><small>${esc(label.sub)}</small></span>` +
+          `<span class="title-slot-cls${s.summary && s.summary.classId ? '' : ' plus'}" aria-hidden="true">${s.summary && s.summary.classId ? '' : '+'}</span></button>`;
       }).join('');
+      for (const b of this.slotList.querySelectorAll('.title-slot-cls:not(.plus)')) { // Klassensymbol rechts am Platz
+        const cls = list[Number(b.parentElement.dataset.slot) - 1].summary.classId;
+        b.appendChild(G.icons.element('basic-' + cls, 40, G.classes[cls].colors.accent, 'cls-' + cls));
+      }
       if (hadFocus) this.slotList.querySelector('.selected').focus();
       const label = G.slotLabel(p);
       this.playButton.disabled = !this.canPlay(p);
@@ -151,7 +156,7 @@
         this.scene.setModel(null);
         const label = G.slotLabel(p);
         const sub = this.canPlay(p) ? G.t('title.freeHint') : label.sub;
-        this.caption.innerHTML = `<h2>${esc(label.name)}</h2><p>${esc(sub)}</p>`;
+        this.caption.innerHTML = `<div><h2>${esc(label.name)}</h2><p>${esc(sub)}</p></div>`; // div: Text zwischen den Rauten
       } else {
         const inv = new G.Inventory({ data: G.itemData });
         inv.classIdProvider = () => s.classId;
@@ -163,8 +168,8 @@
           world: s.world ? G.worldData.byId[s.world].name : '–', wave: s.wave,
           time: G.t('title.playTime', { hours: Math.floor(minutes / 60), minutes: minutes % 60 }),
         });
-        this.caption.innerHTML = `<h2>${esc(s.name || G.questData.defaultName)}</h2>` +
-          `<p><strong>${parts(G.t('title.slotSub', { class: classDef.name, level: s.level }) + (s.prestige > 0 ? ' · ' + G.t('save.previewPrestige', { level: s.prestige }) : ''))}</strong></p><p>${parts(line2)}</p>`;
+        this.caption.innerHTML = `<div><h2>${esc(s.name || G.questData.defaultName)}</h2>` +
+          `<p><strong>${parts(G.t('title.slotSub', { class: classDef.name, level: s.level }) + (s.prestige > 0 ? ' · ' + G.t('save.previewPrestige', { level: s.prestige }) : ''))}</strong></p><p>${parts(line2)}</p></div>`;
       }
       this._breakCaption();
       this.scene.layout();

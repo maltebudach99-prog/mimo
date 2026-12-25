@@ -261,9 +261,18 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 8. **Musik abgenommen** (Nutzer 25.12.2026: „Ich finde die Musik mega, kann von mir aus so bleiben, wenn alles passt.“): Stücke und
    Lautstärken bleiben. Dazu in M4 nur ein sanfter Begrenzer am Ausgang gegen Verzerren bei 100 % (Commit 2089169).
 14. **Welt-Bosse abgenommen** (Nutzer 25.12.2026: „Bosse passen so“): die Werte aus Commit 7a24fc3 sind endgültig.
+15. **M4-Entwürfe freigegeben** (Nutzer 25.12.2026, `Ausgaben/0.7-menue-m4/`):
+   - Nachtlandschaft auch im Startwald, die übrigen sechs Welten behalten ihre Szene.
+   - Banner und Runen bei Krieger und Geistfüchsin in Klassenfarbe, Rot nur als kleiner Akzent (Figuren unverändert).
+   - Lagerfeuer nur in Vulkan und Eisreich, nie in der Nacht.
+   - Tastenbuchstaben ≥ 12 px, dunkle Kontur um Schadenszahlen, Runenschein beim freien Platz, Kreise mit Abstand zum Banner.
+   - Beim Bau beheben: nichts darf sich überdecken (sonst automatisch kleiner), Leben/Mana 14–16 px hoch, Bossbalken nie über dem Feld oben links,
+     kein Feuerlicht ohne Feuer, Kreise nur in Seltenheitsfarbe (leer grau), Titel 1280×720 ohne Scrollen, die 4 Knöpfe folgen Größe/Rand
+     (Touch nie kleiner als heute), Name/Abzeichen und Begleiter beide erkennbar, Zahlen in Überschriften in gleich hoher Form.
+16. **Größe der Anzeige und Randabstand in 0.7** (Nutzer 25.12.2026): 80/90/100/115/130 %, 0/12/24/40/64 px, Standard 100 % / 12 px, ohne Formatänderung.
 
 **Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
-10. **UI-Größe einstellbar + Abstand zum Bildschirmrand**: bleibt das in 0.7? Ebenso Controller-Tastenbilder im HUD. Vorschlag M4 (Bild
+10. ~~UI-Größe einstellbar + Abstand zum Bildschirmrand~~ → entschieden (16.): kommt in 0.7. Offen bleibt nur: Controller-Tastenbilder im HUD. Vorschlag M4 (Bild
     `Ausgaben/0.7-menue-m4/hd-einst-vorschlag.png`): Größe 80/90/100/115/130 %, Standard 100 %; Rand 0/12/24/40/64 px, Standard 12 px; pro Gerät.
     **Keine Migration** (speicher-waechter 25.12.2026): fehlende Felder bekommen schon heute den Standard, `CURRENT_VERSION` bleibt 22 (eine
     Erhöhung würde 0.6.1 die Stände sperren). Beim Bau: Stufen als Strings wie `crosshairSize` (settings.js kappt Zahlen auf 0..1), unbekannte

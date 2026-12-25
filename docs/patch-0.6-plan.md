@@ -2865,3 +2865,17 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Alle 13 Nahtproben nachgemessen: keine Lücke (leisestes 10-ms-Stück um die Naht −27 bis −36 dB). Kein Knackser außerhalb dessen, was im Stück selbst vorkommt; am auffälligsten Wald, MIMO, Kristall (dort zuerst hinhören).
 - **Verzerrung bestätigt:** Boss-Stufe 3 hat Spitze −1,3 dB und bekommt +2,5 dB, also +1,2 dB bei beiden Reglern auf 100 %. Effekte kommen noch dazu, einen Begrenzer am Ausgang gibt es nicht. Vor 0.7 beheben.
 - **Hörurteil Nutzer (25.12.2026): „Ich finde die Musik mega, kann von mir aus so bleiben, wenn alles passt.“** Stücke und Lautstärken bleiben. Einzige Änderung: Verzerrung bei voller Lautstärke verhindern (mit M4).
+
+### 0.7 M4 Teil 1–3, 25.12.2026 (2089169, 995ce2f, 015231d) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert, keine Vorlagen im Branch. Selbst wiederholt: music 13, patchnotes 11, quests 21, talents 25 = GESAMT 70/70. Messwerte des Begrenzers nur gelesen, nicht nachgemessen.
+- Entwürfe angesehen (Titel, Kampf, Boss, Turm, Eis, Handy hoch/quer, Einstellungen): Stil gut, Empfehlung freigeben. Vor bzw. beim Bau beheben:
+  1. Handy hoch bei 130 % + Rand 40: Fähigkeiten liegen über dem Lebensbalken.
+  2. Lebens- und Manabalken nur etwa 6 px hoch (heute etwa 16 px), im Kampf zu dünn.
+  3. Handy quer im Bosskampf: Bossbalken überlappt das Feld oben links.
+  4. Nachtszene: Magier und Podest orange-braun eingefärbt, obwohl kein Lagerfeuer da ist (im Wald richtig türkis).
+  5. Titel: alle Ausrüstungskreise haben einen Goldrand, auch leere. Gold gehört zu Legendär.
+  6. Titel 1280×720: Namensfeld unten abgeschnitten, Impressum/Datenschutz/Kontakt nicht sichtbar.
+  7. Knöpfe oben rechts folgen Größe und Randabstand nicht.
+  8. Name, Titel und Klassen-Abzeichen liegen über dem Begleiter.
+  9. Überschriften: Ziffer 0 sieht aus wie ein kleines o („Version o.6“).
+- Empfehlung Fragen: Nacht im Startwald ja; Einstellungen ja; Banner in Klassenfarbe; Lagerfeuer nur Wald, Eis, Vulkan und nie bei Nacht; Kleinkram ja.

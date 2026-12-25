@@ -66,7 +66,10 @@
   <div id="title" class="hidden">
     <canvas id="title-canvas" aria-hidden="true"></canvas>
     <nav id="title-nav" class="title-side">
-      <h1 class="title-logo" translate="no">MIMO</h1>
+      <div class="title-brand">
+        <svg class="title-crystals" viewBox="0 0 190 64" aria-hidden="true"><defs><linearGradient id="tc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e8ff"/><stop offset=".45" stop-color="#b98bff"/><stop offset="1" stop-color="#5a2fc0"/></linearGradient><linearGradient id="tc2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4fbff"/><stop offset=".5" stop-color="#6fe3f0"/><stop offset="1" stop-color="#2a6f9c"/></linearGradient></defs><g stroke="#1a0f3a" stroke-width="2" stroke-linejoin="round"><path d="M56 60L48 34L58 18L66 36Z" fill="url(#tc2)"/><path d="M134 60L142 34L132 18L124 36Z" fill="url(#tc2)"/><path d="M74 60L66 26L80 6L90 28Z" fill="url(#tc1)"/><path d="M116 60L124 26L110 6L100 28Z" fill="url(#tc1)"/><path d="M95 62L82 22L95 0L108 22Z" fill="url(#tc1)"/></g><g fill="#fff" opacity=".85"><path d="M93 6L95 18L91 24Z"/><path d="M78 12L80 24L76 28Z"/><path d="M57 22L58 30L55 33Z"/></g></svg>
+        <h1 class="title-logo" translate="no">MIMO</h1>
+      </div>
       <p class="title-tagline" data-i18n="title.tagline">FANTASY-SURVIVAL</p>
       <button type="button" id="title-play" class="title-play"></button>
       <button type="button" id="title-manage" class="title-menu" data-icon="menuSaves"><span data-i18n="title.saves">Spielstände</span></button>
@@ -86,7 +89,7 @@
       <div id="title-caption"></div>
     </main>
     <aside class="title-side title-right">
-      <h2 data-i18n="title.saves">Spielstände</h2>
+      <h2 class="title-saves-head" data-icon="menuSaves"><span data-i18n="title.saves">Spielstände</span></h2>
       <div id="title-slots"></div>
     </aside>
     <footer class="title-foot">

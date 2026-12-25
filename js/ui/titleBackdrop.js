@@ -288,6 +288,88 @@
       ctx.restore();
     },
   };
+  // Bausteine vor dem Boden (scene.front), undurchsichtig
+  const FRONT = {
+    // See unter dem Horizont mit Mondspiegelung (waagerechte Lichtstriche) und gestauchter Turmspiegelung
+    lake(ctx, l, g) {
+      const cx = l.x * g.w;
+      const rw = (l.w * g.w) / 2;
+      const top = g.hy + 2;
+      const rh = g.s * l.depth + (g.h - g.hy) * 0.06;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, top, rw, rh, 0, 0, Math.PI);
+      ctx.closePath();
+      const f = ctx.createLinearGradient(0, top, 0, top + rh);
+      f.addColorStop(0, l.color);
+      f.addColorStop(1, l.deep);
+      ctx.fillStyle = f;
+      ctx.fill();
+      ctx.clip();
+      const mx = l.moonX * g.w;
+      for (let i = 0; i < 14; i++) {
+        const y = top + 4 + i * (rh / 14);
+        const w = g.s * (0.32 - i * 0.017) * (0.7 + 0.3 * Math.sin(i * 2.3));
+        ctx.fillStyle = `rgba(214, 206, 255, ${0.55 - i * 0.03})`;
+        ctx.fillRect(mx - w / 2 + Math.sin(i * 1.7) * 6, y, w, 2);
+      }
+      if (l.towerX) {
+        const b = l.towerW * g.s;
+        ctx.fillStyle = 'rgba(10, 8, 30, 0.55)';
+        ctx.fillRect(l.towerX * g.w - b * 0.5, top, b, g.s * 0.5);
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(191, 184, 255, 0.35)'; // Uferlinie
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - rw, top);
+      ctx.lineTo(cx + rw, top);
+      ctx.stroke();
+    },
+    // Kristallgruppen in den unteren Ecken der Bühne (nicht auf schmalen Bildschirmen): [x, y, Größe, Neigung, Farbe]
+    shards(ctx, l, g) {
+      if (g.narrow) return;
+      const u = Math.min(g.w, g.h) / 28;
+      for (const [x, y, k, lean, c] of l.items) {
+        const px = x * g.w;
+        const py = y * g.h;
+        const gl = ctx.createRadialGradient(px, py, 0, px, py, u * 2.4 * k);
+        gl.addColorStop(0, l.glow[c]);
+        gl.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = gl;
+        ctx.fillRect(px - u * 3, py - u * 3, u * 6, u * 6);
+        const h = u * 1.6 * k;
+        const w = h * 0.32;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(lean);
+        const f = ctx.createLinearGradient(0, -h, 0, 0);
+        f.addColorStop(0, l.colors[c][0]);
+        f.addColorStop(1, l.colors[c][1]);
+        ctx.fillStyle = f;
+        ctx.beginPath();
+        ctx.moveTo(0, -h);
+        ctx.lineTo(w, -h * 0.72);
+        ctx.lineTo(w * 0.8, 0);
+        ctx.lineTo(-w * 0.8, 0);
+        ctx.lineTo(-w, -h * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#140c34';
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.1, -h * 0.92);
+        ctx.lineTo(w * 0.25, -h * 0.7);
+        ctx.lineTo(-w * 0.2, -h * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+  };
+
   // Undurchsichtige Silhouetten verdecken das Leuchtbild dahinter
   const SOLID = new Set(['hills', 'trees', 'peaks', 'volcano', 'towers', 'crystals', 'stalactites', 'clouds']);
 
@@ -334,6 +416,7 @@
         c.fillRect(0, g.hy, g.w, g.h - g.hy);
       };
       ground(ctx);
+      for (const l of scene.front || []) FRONT[l.kind](ctx, l, g);
       this._shade(ctx, g);
       this.image = cv;
 
@@ -346,6 +429,8 @@
           p.ctx.globalCompositeOperation = solid ? 'destination-out' : 'source-over';
           LAYERS[l.kind](p.ctx, l, g);
         });
+        p.ctx.globalCompositeOperation = 'destination-out';
+        for (const l of scene.front || []) FRONT[l.kind](p.ctx, l, g);
         // Texte bleiben auch über dem Leuchten lesbar
         p.ctx.globalCompositeOperation = 'source-atop';
         this._shade(p.ctx, g);
@@ -506,5 +591,6 @@
   }
 
   TitleBackdrop.kinds = Object.keys(LAYERS);
+  TitleBackdrop.frontKinds = Object.keys(FRONT);
   G.TitleBackdrop = TitleBackdrop;
 })();
