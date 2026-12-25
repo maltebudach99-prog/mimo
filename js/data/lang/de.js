@@ -23,6 +23,7 @@
     'hud.inventory': '{count} / {capacity}',
     'hud.inventoryFull': '{count} / {capacity} – voll!',
     'hud.quests': 'QUESTS{key}',
+    'hud.questsSmall': 'Quests · {count}',
     'hud.questMinutes': '{progress}/{target} Min.',
 
     // ----- Wellenanzeige -----
@@ -585,6 +586,10 @@
     'settings.crosshairSize': 'Zielkreuz: Größe',
     'settings.hudScale': 'Größe der Kampfanzeige',
     'settings.hudMargin': 'Randabstand der Kampfanzeige',
+    'settings.questHud': 'Quests im Kampf',
+    'settings.questHudOn': 'An',
+    'settings.questHudSmall': 'Klein',
+    'settings.questHudOff': 'Aus',
     'settings.crosshairNormal': 'Normal',
     'settings.crosshairLarge': 'Groß',
     'settings.note': 'Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.',
@@ -612,6 +617,7 @@
     'settings.hint.crosshairSize': 'Ein großes Zielkreuz siehst du im Gedränge leichter.',
     'settings.hint.hudScale': 'Leben, Mana, Fähigkeiten und Bossleiste. Bei wenig Platz wird die Anzeige von selbst kleiner.',
     'settings.hint.hudMargin': 'Abstand zum Bildschirmrand in Bildpunkten, auch für die Knöpfe oben rechts.',
+    'settings.hint.questHud': 'Klein zeigt nur ein Schild mit der Zahl offener Quests. Fortschritt und Tagebuch laufen immer weiter.',
     'settings.hint.bindings': 'Tasten und Controller-Knöpfe frei belegen.',
     'settings.hint.shortcuts': 'Damit du MIMO schneller startest.',
     'settings.hint.aimAssist': 'Hilft beim Zielen mit dem Controller.',

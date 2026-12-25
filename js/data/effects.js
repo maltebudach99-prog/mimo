@@ -194,6 +194,7 @@
     crosshairSize: 'normal', // ab 0.6: Zielkreuz-Größe (Schlüssel aus crosshair.sizes)
     hudScale: '100',        // ab 0.7: Größe der Kampfanzeige in Prozent (Werte aus hudLook.scales; fehlt/unbekannt → Standard, ohne Migration)
     hudMargin: '12',        // ab 0.7: Randabstand der Kampfanzeige in Bildpunkten (Werte aus hudLook.margins)
+    questHud: 'on',         // ab 0.7: Quests im Kampf 'on' | 'small' (nur Schild) | 'off' (Werte aus hudLook.quests; fehlt/unbekannt → 'on')
     bindings: Object.freeze({}), // eigene Tasten-/Controller-Belegung, geprüft von js/core/controls.js
     aimAssist: true,        // Controller: leichte Zielhilfe
     deadzone: 0.2,          // Controller: Totzone der Sticks
@@ -218,7 +219,7 @@
 
   // Kampfanzeige (seit 0.7, js/ui/hud.js + G.hudFit): erlaubte Stufen, Reihenfolge = Anzeige in den Einstellungen.
   // Reicht der Platz nicht, verkleinert G.hudFit die Anzeige selbst (nie Überdeckung); Touch-Knöpfe oben rechts nie kleiner als 100 %.
-  const hudLook = { scales: ['80', '90', '100', '115', '130'], margins: ['0', '12', '24', '40', '64'] };
+  const hudLook = { scales: ['80', '90', '100', '115', '130'], margins: ['0', '12', '24', '40', '64'], quests: ['on', 'small', 'off'] };
 
   // Erlaubte Werte für updateMode (Reihenfolge = Anzeige der Stufen nach „Aus“)
   const updateModes = Object.freeze(['notice', 'download']);

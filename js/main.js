@@ -30,6 +30,13 @@
 
   // ----- Systeme -----
   const input = new G.Input(canvas);
+  // Klick/Tippen auf Pfeil bzw. Schild der Quests (Kampfanzeige): klappt um, löst keinen Angriff aus (Einstellung questHud)
+  input.uiHit = (x, y) => {
+    if (loop.paused || !hudOpts.quests || !G.hudQuestToggleAt(x, y)) return false;
+    settings.set('questHud', hudOpts.questSmall ? 'on' : 'small');
+    saveManager.save('settings');
+    return true;
+  };
   const world = new G.World(cfg.world);
   const player = new G.Player(cfg.player, world.width, world.height);
   const camera = new G.Camera(cfg.camera);
@@ -378,7 +385,7 @@
   }
   const labelCache = { a: undefined, b: undefined, name: undefined, text: '' };
   // Kampfanzeige: Einstellungen (Größe, Randabstand; 0.7 M4) und Inhalt für G.hudFit, ein Objekt für alle Bilder
-  const hudOpts = { scale: 1, margin: 12, mana: true, slots: 4, ult: false, tower: false, quests: 0, boss: 0, guard: false, btnLeft: Infinity, btnBottom: 0, chipW: 0 };
+  const hudOpts = { scale: 1, margin: 12, mana: true, slots: 4, ult: false, tower: false, quests: 0, questMode: 'on', questSmall: false, boss: 0, guard: false, btnLeft: Infinity, btnBottom: 0, chipW: 0 };
   function playerLabel(badge, towerBadge) {
     const icon = badge ? badge.icon : null, L = labelCache;
     if (L.a !== icon || L.b !== towerBadge || L.name !== stats.playerName) {
@@ -461,6 +468,8 @@
     const hm = Number(settings.get('hudMargin'));
     hudOpts.scale = hs;
     hudOpts.margin = Number.isFinite(hm) ? hm : 12;
+    hudOpts.questMode = settings.get('questHud'); // Quests im Kampf: 'on' | 'small' | 'off'
+    hudOpts.questSmall = hudOpts.questMode === 'small';
     document.body.style.setProperty('--hud-btn-scale', String(hs));
     document.body.style.setProperty('--hud-btn-scale-touch', String(Math.max(1, hs))); // Touch: nie kleiner als bisher
     document.body.style.setProperty('--hud-dm', hudOpts.margin - 12 + 'px'); // Abweichung vom Standard 12
@@ -643,7 +652,7 @@
     hudOpts.slots = skillTree.slots.length;
     hudOpts.ult = !!skillTree.ultimate();
     hudOpts.tower = towerPlace === 'floor';
-    hudOpts.quests = player.classDef && viewWidth >= 700 && viewHeight >= 520 ? G.hudQuestCount(quests) : 0; // sonst über J / Knopf erreichbar
+    hudOpts.quests = hudOpts.questMode !== 'off' && player.classDef && viewWidth >= 700 && viewHeight >= 520 ? G.hudQuestCount(quests) : 0; // sonst über J / Knopf erreichbar
     hudOpts.boss = boss ? (boss.def.category === 'boss' ? 2 : 1) : 0;
     hudOpts.guard = !!(boss && boss.bk && boss.bk.guarded && boss.hpGuard > 0);
     hudOpts.btnLeft = waveHud.buttons.left;

@@ -27,6 +27,7 @@
       this.mouse = { x: 0, y: 0, hasPosition: false, leftDown: false };
       // Virtueller Joystick (Touch): analoge Richtung, Länge 0..1 (js/ui/touchControls.js)
       this.virtualAxis = { x: 0, y: 0, active: false };
+      this.uiHit = null; // fn(x, y) → true: Klick gehört einer Schaltfläche auf dem Canvas (main.js), kein Angriff
 
       window.addEventListener('keydown', (e) => {
         if (isTypingTarget(e.target)) return;
@@ -49,6 +50,10 @@
       canvas.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
         const rect = canvas.getBoundingClientRect();
+        if (this.uiHit && this.uiHit(e.clientX - rect.left, e.clientY - rect.top)) { // Schaltfläche der Kampfanzeige (main.js): kein Angriff
+          e.preventDefault();
+          return;
+        }
         this.mouse.x = e.clientX - rect.left;
         this.mouse.y = e.clientY - rect.top;
         this.mouse.hasPosition = true;

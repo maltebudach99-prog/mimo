@@ -70,6 +70,7 @@
       const w = this.canvas.clientWidth;
       for (const t of e.changedTouches) {
         const p = this._pos(t);
+        if (this.input.uiHit && this.input.uiHit(p.x, p.y)) continue; // Schaltfläche der Kampfanzeige: weder Stick noch Zielen
         if (p.x < w * 0.45 && this.stick.id === null) {
           this.stick.id = t.identifier;
           this.stick.ox = this.stick.x = p.x;

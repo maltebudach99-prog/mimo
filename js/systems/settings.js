@@ -31,6 +31,7 @@
       else if (key === 'crosshairSize' && !(this.data.crosshair && this.data.crosshair.sizes[value])) return false;
       else if (key === 'hudScale' && !(this.data.hudLook && this.data.hudLook.scales.includes(value))) return false;
       else if (key === 'hudMargin' && !(this.data.hudLook && this.data.hudLook.margins.includes(value))) return false;
+      else if (key === 'questHud' && !(this.data.hudLook && this.data.hudLook.quests.includes(value))) return false;
       this.values[key] = v;
       for (const fn of this.listeners) fn(key, v);
       return true;

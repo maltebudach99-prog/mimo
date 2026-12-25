@@ -848,6 +848,86 @@
       return n + ' Lagen geprüft';
     });
 
+    await test('Quests im Kampf (0.7): An / Klein / Aus, Pfeil und Schild klappen um ohne Angriff, Lage springt nicht, fehlt/unbekannt → An', async () => {
+      const S = g.settings, H = G.effectData.hudLook, L = G.hudLayout;
+      assert(S.get('questHud') === 'on' && H.quests.join() === 'on,small,off', 'Standard An');
+      assert(S.set('questHud', 'gross') === false && S.set('questHud', 1) === false, 'unbekannte Werte abgelehnt');
+      const fresh = new G.SettingsSystem({ data: G.effectData });
+      fresh.deserialize({ masterVolume: 0.5, questHud: 'zu' });
+      assert(fresh.get('questHud') === 'on', 'unbekannt → An');
+      fresh.deserialize({ masterVolume: 0.5 });
+      assert(fresh.get('questHud') === 'on', 'fehlt → An');
+      // Lage: „Klein“ sitzt an derselben Stelle wie das volle Fenster und erscheint genau dann, wenn das volle Fenster Platz hätte
+      const views = [[1920, 1080], [1280, 720], [412, 915], [915, 412], [360, 640], [640, 360], [1024, 768]];
+      const o = { scale: 1, margin: 12, mana: true, slots: 4, ult: true, tower: false, quests: 4, questSmall: false, boss: 0, guard: false, btnLeft: Infinity, btnBottom: 0, chipW: 90 };
+      let n = 0;
+      const bad = [];
+      for (const [w, h] of views) for (const sc of H.scales) for (const mg of H.margins) for (const boss of [0, 1, 2]) for (const tower of [false, true]) {
+        const cm = Math.min(Number(mg), 0.08 * Math.min(w, h)), bs = Math.max(1, Number(sc) / 100);
+        Object.assign(o, { scale: Number(sc) / 100, margin: Number(mg), boss, guard: boss === 2, tower, btnLeft: w - cm - 4 * 52 * bs, btnBottom: cm + 12 + 44 * bs, questSmall: false });
+        G.hudFit(w, h, o);
+        const full = [L.ok, L.s, L.quest.on, L.quest.y, L.quest.x + L.quest.w, L.wave.cx, L.bar.x0, L.left.py].join();
+        o.questSmall = true;
+        G.hudFit(w, h, o);
+        const small = [L.ok, L.s, L.quest.on, L.quest.y, L.quest.x + L.quest.w, L.wave.cx, L.bar.x0, L.left.py].join();
+        n++;
+        if (full !== small) bad.push(w + '×' + h + ' ' + sc + '/' + mg + ' Boss ' + boss + (tower ? ' Turm' : '') + ': ' + full + ' ≠ ' + small);
+        else if (L.quest.on && !(L.quest.tw > 0 && L.quest.tx >= L.quest.x && L.quest.tx + L.quest.tw <= L.quest.x + L.quest.w + 0.01)) bad.push(w + '×' + h + ' Klickfläche');
+      }
+      assert(bad.length === 0, 'springt: ' + bad.slice(0, 3).join(' | '));
+      // echtes Spiel bei 1280×720: Klick auf den Pfeil → Klein, Klick auf das Schild → An, daneben wird weiter geschossen
+      const ow = frame.style.width, oh = frame.style.height;
+      frame.style.width = '1280px';
+      frame.style.height = '720px';
+      const cv = doc.getElementById('game');
+      const frames = async () => { await wait(120); await new Promise((r) => W.requestAnimationFrame(() => W.requestAnimationFrame(r))); };
+      const down = (x, y) => {
+        const r = cv.getBoundingClientRect();
+        cv.dispatchEvent(new W.MouseEvent('mousedown', { button: 0, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true }));
+      };
+      try {
+        await frames();
+        assert(!g.loop.paused && L.quest.on && G.hudQuestCount(g.quests) > 0, 'Quests nicht sichtbar: ' + [...g.loop.pauseReasons] + ' ' + L.quest.on);
+        const at = () => [(L.quest.tx + L.quest.tw / 2) * L.s, (L.quest.ty + L.quest.th / 2) * L.s];
+        const y0 = L.quest.y;
+        g.input.clear();
+        down(...at());
+        assert(S.get('questHud') === 'small' && !g.input.mouse.leftDown, 'Pfeil: ' + S.get('questHud') + ' / Angriff ' + g.input.mouse.leftDown);
+        await frames();
+        assert(L.quest.on && L.quest.small && L.quest.y === y0, 'Schild nicht an derselben Stelle');
+        down(...at());
+        assert(S.get('questHud') === 'on' && !g.input.mouse.leftDown, 'Schild: ' + S.get('questHud'));
+        await frames();
+        g.loop.setPaused(true, 'test');
+        down(...at());
+        g.loop.setPaused(false, 'test');
+        assert(S.get('questHud') === 'on', 'in der Pause umgeschaltet');
+        g.input.clear();
+        // Touch auf den Pfeil: klappt um, kein Stick, kein Zielen
+        const r = cv.getBoundingClientRect(), [tx, ty] = at();
+        const tcl = g.touchControls, en = tcl._enable, ids = [tcl.stick.id];
+        tcl._enable = () => {}; // Touch-Modus der Testseite nicht dauerhaft einschalten
+        try { tcl._onStart({ preventDefault() {}, changedTouches: [{ identifier: 41, clientX: r.left + tx, clientY: r.top + ty }] }); } finally { tcl._enable = en; }
+        const stick = g.input.virtualAxis.active || tcl.stick.id !== ids[0];
+        assert(S.get('questHud') === 'small' && !stick && !g.input.mouse.leftDown, 'Touch: ' + S.get('questHud') + ' Stick ' + stick);
+        S.set('questHud', 'on');
+        await frames();
+        down(L.W * L.s / 2 + 200, L.H * L.s / 2); // freies Feld: Angriff wie immer
+        assert(g.input.mouse.leftDown, 'daneben kein Angriff');
+        g.input.clear();
+        S.set('questHud', 'off');
+        await frames();
+        assert(!L.quest.on, 'Aus zeigt noch etwas');
+        return n * 2 + ' Lagen geprüft';
+      } finally {
+        S.set('questHud', 'on');
+        g.input.clear();
+        frame.style.width = ow;
+        frame.style.height = oh;
+        await wait(100);
+      }
+    });
+
     await test('Belegen: alle Aktionen benannt, neue Taste wirkt sofort, Tausch-Frage, Festes gesperrt, Entf leert', async () => {
       const S = g.saveMenu;
       S.open();

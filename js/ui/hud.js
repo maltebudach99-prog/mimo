@@ -77,6 +77,34 @@
       ctx.fill();
     }
   }
+  // Textbreite je Schrift und Text einmal messen (measureText legt bei jedem Aufruf ein Objekt an); Texte kommen aus memo/G.t
+  const widths = new Map();
+  function textW(ctx, font, s) {
+    let m = widths.get(font);
+    if (!m) widths.set(font, (m = new Map()));
+    let w = m.get(s);
+    if (w === undefined) {
+      if (m.size > 400) m.clear(); // Zahlen ändern sich laufend: alte Einträge verwerfen
+      ctx.font = font;
+      w = ctx.measureText(s).width;
+      m.set(s, w);
+    }
+    ctx.font = font;
+    return w;
+  }
+  // Pulsierende Farben: Abstufungen einmal als Text, je Bild nur nachschlagen
+  const PULSE_STEPS = 40; // Stufen je Puls (0,02 Deckkraft je Stufe beim Talentpunkt-Schild – nicht sichtbar gestuft)
+  function alphaSteps(r, g, b, a0, a1) {
+    const out = [];
+    for (let i = 0; i <= PULSE_STEPS; i++) out.push(`rgba(${r}, ${g}, ${b}, ${(a0 + ((a1 - a0) * i) / PULSE_STEPS).toFixed(3)})`);
+    return out;
+  }
+  const step = (list, t) => list[Math.max(0, Math.min(PULSE_STEPS, Math.round(t * PULSE_STEPS)))];
+  const clsIds = {};
+  const classIds = (id) => clsIds[id] || (clsIds[id] = { basic: 'basic-' + id, frame: 'cls-' + id });
+  const LOW_EDGE = alphaSteps(255, 90, 90, 0.55, 0.95);
+  const LOW_GLOW = alphaSteps(255, 59, 59, 0.18, 0.4);
+  const TALENT_EDGE = alphaSteps(255, 210, 63, 0.2, 1);
   const icon = (ctx, id, x, y, size, color, frame) => G.icons && G.icons.has(id) && G.icons.draw(ctx, id, x, y, size, color, 1, frame);
   function sep(ctx, x, y, h) {
     ctx.fillStyle = 'rgba(168, 116, 255, 0.35)';
@@ -104,8 +132,9 @@
   const T = {
     level: cache(), prestige: cache(), xp: cache(), gold: cache(), hp: cache(), mana: cache(), inv: cache(), poison: cache(), slow: cache(),
     talent: cache(), cd: [cache(), cache(), cache(), cache(), cache(), cache()], cost: [cache(), cache(), cache(), cache(), cache(), cache()],
-    quest: [cache(), cache(), cache(), cache()],
+    quest: [cache(), cache(), cache(), cache()], questSmall: cache(),
   };
+  const mkQuestSmall = (count) => G.t('hud.questsSmall', { count });
   const mkLevel = (lvl) => G.t('hud.level', { level: lvl });
   const mkPrestige = (p) => G.t('hud.prestige', { level: p });
   const mkPrestigeLevel = (p, lvl) => G.t('hud.prestigeLevel', { prestige: p, level: lvl });
@@ -133,6 +162,7 @@
   const barH = (s) => Math.min(22, Math.max(BAR_H, Math.ceil(BAR_FILL_PX / s) + 4));
   const UP = 20 + 70;                            // über der Leiste: Tastenreiter, Geistenergie, Talentpunkte, Talent-Stapel
   const SUPPLY = 44;                             // Turm-Vorräte
+  const QUEST_SMALL = { w: 140, h: 28 };         // Quests „Klein“: Schild mit Zahl (Einstellung questHud)
   const L = {
     s: 1, m: 12, W: 0, H: 0, stack: false, ok: true, // ok: false nur, wenn selbst der kleinste Versuch nicht ohne Überdeckung passt
     tl: { x: 0, y: 0, w: 0, h: 0, tier: 0 },      // tier 2: eine Zeile, 1: zwei Zeilen, 0: schmal
@@ -140,7 +170,7 @@
     bar: { x0: 0, y0: 0, total: 0, right: 0, top: 0, plaque: 0, stackTop: 0 },
     sup: { x: 0, y: 0 },
     wave: { cx: 0, y: 0, w: 0, h: 0, below: false },
-    quest: { on: false, x: 0, y: 0 },
+    quest: { on: false, x: 0, y: 0, w: 280, small: false, tx: 0, ty: 0, tw: 0, th: 0 }, // t*: Klickfläche Pfeil bzw. Schild (HUD-Einheiten)
   };
   const SIG = new Float64Array(16).fill(NaN);
   let changed = false;
@@ -208,8 +238,14 @@
       r = bb > y ? Math.min(W - m, bl - 12) : W - m;
     }
     if (r - l < 220) return false;
-    const ww = Math.min(boss === 2 ? 640 : boss === 1 ? 440 : need, r - l);
-    const cx = Math.min(Math.max(W / 2, l + ww / 2), r - ww / 2);
+    let ww = Math.min(boss === 2 ? 640 : boss === 1 ? 440 : need, r - l);
+    let cx = Math.min(Math.max(W / 2, l + ww / 2), r - ww / 2);
+    // Bildmitte vor voller Breite: lieber etwas schmaler als zur Seite gerückt (1920×1080 mit Boss: sonst 24 Einheiten zu weit rechts)
+    const half = Math.min(W / 2 - l, r - W / 2);
+    if (cx !== W / 2 && 2 * half >= need) {
+      ww = Math.min(ww, 2 * half);
+      cx = W / 2;
+    }
     setR(R[1], cx - ww / 2, y, cx + ww / 2, y + wh);
     // nichts überdeckt sich, alles im Bild, zwischen oben und unten mindestens 24 Einheiten Spielfeld
     if (!inside(R[0], W, H) || !inside(R[1], W, H) || !inside(R[3], W, H) || !inside(R[4], W, H)) return false;
@@ -219,7 +255,8 @@
     if (hit(R[6], R[0]) || hit(R[6], R[1]) || hit(R[6], R[3]) || hit(R[6], R[4])) return false;
     const top = Math.max(R[0][3], R[1][3]) + 24;
     if (top > R[3][1] || top > R[4][1]) return false;
-    // Quests (nur große Bildschirme): unter den Knöpfen bzw. unter dem Bossblock; passt es nicht, entfallen sie
+    // Quests (nur große Bildschirme): unter den Knöpfen bzw. unter dem Bossblock; passt es nicht, entfallen sie.
+    // Lage und „passt“ immer nach dem vollen Fenster – „Klein“ sitzt rechtsbündig an derselben Stelle (Umschalten verschiebt nichts)
     let qon = false;
     let qx = 0;
     let qy = 0;
@@ -241,7 +278,9 @@
     L.bar.x0 = x0; L.bar.total = bt; L.bar.right = x0 + bt; L.bar.y0 = H - m - 18 - SLOT; L.bar.top = L.bar.y0 - 20;
     L.sup.x = x0 + bt + 18; L.sup.y = L.bar.y0 + SLOT - SUPPLY;
     L.wave.cx = cx; L.wave.y = y; L.wave.w = ww; L.wave.h = wh; L.wave.below = below;
-    L.quest.on = qon; L.quest.x = qx; L.quest.y = qy;
+    const small = !!o.questSmall;
+    L.quest.on = qon; L.quest.small = small; L.quest.w = small ? QUEST_SMALL.w : 280; L.quest.x = small ? W - m - QUEST_SMALL.w : qx; L.quest.y = qy;
+    L.quest.tx = small ? L.quest.x : W - m - 44; L.quest.ty = qy; L.quest.tw = small ? QUEST_SMALL.w : 44; L.quest.th = small ? QUEST_SMALL.h : 28; // Pfeil: Fläche größer als gezeichnet (Touch, 80 %)
     return true;
   }
 
@@ -249,7 +288,7 @@
   function hudFit(vw, vh, o) {
     changed = false;
     put(0, vw); put(1, vh); put(2, o.scale); put(3, o.margin); put(4, o.mana ? 1 : 0); put(5, o.slots); put(6, o.ult ? 1 : 0);
-    put(7, o.tower ? 1 : 0); put(8, o.quests); put(9, o.boss); put(10, o.guard ? 1 : 0); put(11, o.btnLeft); put(12, o.btnBottom); put(13, o.chipW);
+    put(7, o.tower ? 1 : 0); put(8, o.quests); put(9, o.boss); put(10, o.guard ? 1 : 0); put(11, o.btnLeft); put(12, o.btnBottom); put(13, o.chipW); put(14, o.questSmall ? 1 : 0);
     if (!changed) return L.s;
     const base = vw < 640 ? Math.max(0.62, vw / 640) : 1; // Handy hochkant wie bisher verkleinert
     let s = base * o.scale;
@@ -282,8 +321,7 @@
     const need = prog.xpToNext();
     if (tier === 0) { // schmal: Prestige · Stufe, Glüglü, XP als dünner Balken ohne Zahl
       const l1 = prestige > 0 ? memo(T.prestige, prestige, prog.level, mkPrestigeLevel) : level;
-      ctx.font = F.b14;
-      const w = Math.max(ctx.measureText(l1).width, ctx.measureText(gText).width) + 44;
+      const w = Math.max(textW(ctx, F.b14, l1), textW(ctx, F.b14, gText)) + 44;
       panel(ctx, x, y, w, 58, 10);
       icon(ctx, 'bd-elite', x + 16, y + 15, 18, '#e8b23e');
       txt(ctx, l1, x + 30, y + 15, F.b14, '#ffd25a');
@@ -294,11 +332,10 @@
     }
     const xpText = memo(T.xp, prog.xp, need, mkXp);
     const pre = prestige > 0 ? memo(T.prestige, prestige, -1, mkPrestige) : '';
-    ctx.font = F.b15;
-    const wPre = pre ? ctx.measureText(pre).width + 34 : 0;
-    const wLvl = ctx.measureText(level).width + 22;
+    const wPre = pre ? textW(ctx, F.b15, pre) + 34 : 0;
+    const wLvl = textW(ctx, F.b15, level) + 22;
     const wXp = 170;
-    const wG = ctx.measureText(gText).width + 40;
+    const wG = textW(ctx, F.b15, gText) + 40;
     const h = 36;
     const w1 = wPre + wLvl + wXp + 16;
     const two = tier === 1;
@@ -335,14 +372,15 @@
     const pw = PANEL_W;
     const low = player.hp / player.maxHp <= 0.3;
     const pulse = low ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 0;
-    panel(ctx, px, py, pw, ph, 12, low ? `rgba(255, 90, 90, ${0.55 + 0.4 * pulse})` : null);
+    panel(ctx, px, py, pw, ph, 12, low ? step(LOW_EDGE, pulse) : null);
     if (low) { // wenig Leben: rotes Leuchten um das Feld (Strich statt Schatten – billig)
       rr(ctx, px - 3, py - 3, pw + 6, ph + 6, 14);
       ctx.lineWidth = 4;
-      ctx.strokeStyle = `rgba(255, 59, 59, ${0.18 + 0.22 * pulse})`;
+      ctx.strokeStyle = step(LOW_GLOW, pulse);
       ctx.stroke();
     }
-    icon(ctx, 'basic-' + def.id, px + 36, py + ph / 2 - 9, 40, def.colors.accent, 'cls-' + def.id);
+    const cid = classIds(def.id);
+    icon(ctx, cid.basic, px + 36, py + ph / 2 - 9, 40, def.colors.accent, cid.frame);
     txt(ctx, def.name, px + 36, py + ph - 12, F.b12, def.colors.trim, 'center');
     sep(ctx, px + 72, py + 10, ph - 20);
     const bx = px + 84;
@@ -371,8 +409,7 @@
     if (player.slowTime > 0) chip(ctx, sx, sy, 'bd-frost', '#8fd0ff', memo(T.slow, Math.ceil(player.slowTime), 0, mkSlow), 'rgba(111, 195, 255, 0.7)');
   }
   function chip(ctx, x, y, id, color, label, edge) {
-    ctx.font = F.b13;
-    const w = ctx.measureText(label).width + 36;
+    const w = textW(ctx, F.b13, label) + 36;
     panel(ctx, x, y, w, 26, 13, edge);
     icon(ctx, id, x + 14, y + 13, 18, color);
     txt(ctx, label, x + 26, y + 13, F.b13, color);
@@ -470,8 +507,7 @@
       const keys = G.controlText.slotLabel(i);
       if (keys) {
         const font = keyFont();
-        ctx.font = font;
-        const kw = Math.max(40, ctx.measureText(keys).width + 14);
+        const kw = Math.max(40, textW(ctx, font, keys) + 14);
         panel(ctx, x + s / 2 - kw / 2, y - 18, kw, 20, 6, isU ? 'rgba(255, 210, 63, 0.75)' : null);
         txt(ctx, keys, x + s / 2, y - 8, font, isU ? '#ffe680' : '#f3efff', 'center');
       }
@@ -546,8 +582,7 @@
       // Manakosten unter dem Feld
       if (st.manaCost > 0) {
         const c = memo(T.cost[i], Math.round(cost), 0, mkCost);
-        ctx.font = F.b13;
-        const cw = ctx.measureText(c).width;
+        const cw = textW(ctx, F.b13, c);
         const cx = x + s / 2 + 7;
         icon(ctx, 'bd-mana', cx - cw / 2 - 9, y + s + 11, 14, '#3f8cff');
         txt(ctx, c, cx, y + s + 11, F.b13, noMana ? '#ff6b6b' : '#8fc8ff', 'center');
@@ -589,11 +624,10 @@
     if (points > 0) {
       const t = memo(T.talent, points, pad ? 1 : 0, mkTalent);
       const font = pad ? F.b18 : F.b14;
-      ctx.font = font;
-      const w = ctx.measureText(t).width + 28;
+      const w = textW(ctx, font, t) + 28;
       const h = pad ? 28 : 24;
       const tx = Math.min(x0 + total / 2, L.W - L.m - w / 2);
-      panel(ctx, tx - w / 2, top - h - 6, w, h, h / 2, `rgba(255, 210, 63, ${0.6 + 0.4 * Math.sin(pulseTime * 5)})`);
+      panel(ctx, tx - w / 2, top - h - 6, w, h, h / 2, step(TALENT_EDGE, 0.5 + 0.5 * Math.sin(pulseTime * 5)));
       txt(ctx, t, tx, top - 6 - h / 2, font, '#ffe680', 'center');
       L.bar.plaque = h + 6;
     }
@@ -627,8 +661,7 @@
     txt(ctx, COUNT_LABELS[Math.min(99, count)], x + size - 3, y + size - 2, F.b13, count > 0 ? '#f3efff' : '#ff7b72', 'right', 'bottom');
     if (keyLabel) { // Taste als Reiter oben wie bei der Fähigkeitsleiste
       const font = keyFont();
-      ctx.font = font;
-      const kw = Math.max(34, ctx.measureText(keyLabel).width + 12);
+      const kw = Math.max(34, textW(ctx, font, keyLabel) + 12);
       panel(ctx, x + size / 2 - kw / 2, y - 18, kw, 20, 6);
       txt(ctx, keyLabel, x + size / 2, y - 8, font, '#f3efff', 'center');
     }
@@ -690,8 +723,7 @@
   }
   function renderPlayerName(ctx, x, y, radius, name, title, frame, classDef, allies, companion) {
     const top = y - radius - (title ? 22 : 10);
-    ctx.font = F.b12;
-    const w = ctx.measureText(name).width;
+    const w = textW(ctx, F.b12, name);
     const half = w / 2 + (classDef ? 26 : 8);
     const dim = covered(x - half, top - 18, x + half, top + (title ? 16 : 2), allies, companion);
     if (dim) ctx.globalAlpha = 0.72; // 0.5 war über grünem Boden zu schwach (art-director M4); Begleiter scheint durch
@@ -706,7 +738,7 @@
       ctx.fillRect(x - fw / 2 - 3, top - 9, 3, 5); // kleine Zierecken links/rechts
       ctx.fillRect(x + fw / 2, top - 9, 3, 5);
     }
-    if (classDef) icon(ctx, 'basic-' + classDef.id, x - w / 2 - 15, top - 7, 20, classDef.colors.accent, 'cls-' + classDef.id);
+    if (classDef) icon(ctx, classIds(classDef.id).basic, x - w / 2 - 15, top - 7, 20, classDef.colors.accent, classIds(classDef.id).frame);
     txt(ctx, name, x, top, F.b12, '#ffffff', 'center', 'bottom');
     if (title) txt(ctx, title, x, top + (frame ? 19 : 13), F.i11, '#ffd23f', 'center', 'bottom');
     if (dim) ctx.globalAlpha = 1;
@@ -720,22 +752,73 @@
     for (const q of quests.weekly.quests) if (!q.done) activeQuests.push(q);
     return activeQuests.length;
   }
+  // Kopfzeile „QUESTS [J]“: nur neu, wenn sich die Taste ändert (controlText.tag liefert gemerkte Texte)
+  const qHead = { tag: null, s: '' };
+  function questHead() {
+    const tag = G.controlText.tag('menuJournal');
+    if (tag !== qHead.tag) {
+      qHead.tag = tag;
+      qHead.s = G.t('hud.quests', { key: tag });
+    }
+    return qHead.s;
+  }
+  // Symbol-Ids einmal zusammensetzen (keine Strings je Bild)
+  const qIcons = {};
+  const questIcon = (metric) => qIcons[metric] || (qIcons[metric] = 'q-' + metric);
+  // kleiner Pfeil: nach oben = einklappen, nach unten = aufklappen
+  function chevron(ctx, x, y, down, color) {
+    const d = down ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y - 2.5 * d);
+    ctx.lineTo(x, y + 2.5 * d);
+    ctx.lineTo(x + 5, y - 2.5 * d);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  // Klick auf Pfeil oder Schild (Maus/Touch, CSS-Pixel des Spielfelds): true = getroffen, kein Angriff (main.js schaltet questHud um)
+  function questToggleAt(x, y) {
+    const Q = L.quest;
+    if (!Q.on || !Q.tw) return false;
+    const hx = x / L.s;
+    const hy = y / L.s;
+    return hx >= Q.tx && hx <= Q.tx + Q.tw && hy >= Q.ty && hy <= Q.ty + Q.th;
+  }
   function renderQuestTracker(ctx, viewW, quests) {
     if (!L.quest.on || !questCount(quests)) return;
-    const w = 280;
-    const n = Math.min(4, activeQuests.length);
+    const w = L.quest.w;
     const x = L.quest.x;
     let y = L.quest.y;
-    const rowH = 36;
     const pad = onPad();
+    if (L.quest.small) { // nur Schild „Quests · n“ mit Pfeil nach unten; ein Klick klappt auf
+      const h = QUEST_SMALL.h;
+      panel(ctx, x, y, w, h, h / 2);
+      diamond(ctx, x + 16, y + h / 2, 5, '#a874ff');
+      txt(ctx, memo(T.questSmall, activeQuests.length, 0, mkQuestSmall), x + 28, y + h / 2, pad ? F.b15 : F.b13, '#f3efff');
+      chevron(ctx, x + w - 17, y + h / 2, true, '#d9c2ff');
+      return;
+    }
+    const n = Math.min(4, activeQuests.length);
+    const rowH = 36;
     panel(ctx, x, y, w, 24 + n * rowH, 12);
-    txt(ctx, G.t('hud.quests', { key: G.controlText.tag('menuJournal') }), x + 12, y + 13, pad ? F.b15 : F.b12, pad ? '#f3efff' : '#a9a2cc');
+    txt(ctx, questHead(), x + 12, y + 13, pad ? F.b15 : F.b12, pad ? '#f3efff' : '#a9a2cc');
+    rr(ctx, x + w - 34, y + 4, 24, 17, 6); // kleines Feld: als Schaltfläche erkennbar (art-director)
+    ctx.fillStyle = '#1f1a40';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(217, 194, 255, 0.55)';
+    ctx.stroke();
+    chevron(ctx, x + w - 22, y + 12.5, false, '#d9c2ff');
     y += 24;
     for (let i = 0; i < n; i++) {
       const q = activeQuests[i];
       const info = quests.periodProgress(q);
       const weekly = quests.weekly.quests.includes(q);
-      if (!icon(ctx, 'q-' + info.def.metric, x + 18, y + 12, 22, weekly ? '#b072ff' : '#5ee08a')) diamond(ctx, x + 18, y + 12, 6, '#a874ff');
+      if (!icon(ctx, questIcon(info.def.metric), x + 18, y + 12, 22, weekly ? '#b072ff' : '#5ee08a')) diamond(ctx, x + 18, y + 12, 6, '#a874ff');
       txt(ctx, info.def.name, x + 34, y + 11, F.r13, '#f3efff');
       const label = info.def.metric === 'playTime'
         ? memo(T.quest[i], Math.floor(info.progress / 60), -Math.floor(info.target / 60), mkQuest)
@@ -747,6 +830,17 @@
   }
 
   // ---------- Talent-Stapel und Ladeanzeigen über der Fähigkeitenleiste (nur aktive; reines Zeichnen) ----------
+  // Beschriftung „Talent ×n“ je Stapel nur neu, wenn sich Talent oder Anzahl ändern
+  const stackCache = [];
+  function stackLabel(i, s) {
+    const c = stackCache[i] || (stackCache[i] = { id: null, n: -1, s: '' });
+    if (c.id !== s.talentId || c.n !== s.count) {
+      c.id = s.talentId;
+      c.n = s.count;
+      c.s = `${s.def.label || talentName(s.talentId)} ×${s.count}`;
+    }
+    return c.s;
+  }
   function renderTalentHud(ctx, viewW, viewH, player) {
     const fx = player.talentFx;
     if (!fx || !player.classDef) return;
@@ -756,9 +850,8 @@
     for (let i = 0; i < items.stacks.length; i++) {
       const s = items.stacks[i];
       if (s.count <= 0 || s.def.hidden) continue;
-      const label = `${s.def.label || talentName(s.talentId)} ×${s.count}`;
-      ctx.font = F.b12;
-      const w = ctx.measureText(label).width + 14;
+      const label = stackLabel(i, s);
+      const w = textW(ctx, F.b12, label) + 14;
       panel(ctx, x, y - 10, w, 20, 8, s.def.color || '#ffd23f');
       txt(ctx, label, x + 7, y, F.b12, '#ffffff');
       x += w + 6;
@@ -791,4 +884,5 @@
   G.renderEquipmentBar = renderEquipmentBar;
   G.renderPlayerName = renderPlayerName;
   G.renderQuestTracker = renderQuestTracker;
+  G.hudQuestToggleAt = questToggleAt;
 })();
