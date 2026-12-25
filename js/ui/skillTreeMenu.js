@@ -98,6 +98,16 @@
 
   const TAB_ICONS = { abilities: 'star', talents: 'tree', mastery: 'laurel' }; // Symbole der Reiter (js/data/menuIcons.js, wie in der Menüleiste)
 
+  // Abzeichen der Meisterschaft als Zeichnung (js/data/menuArt.js), Name daneben als Text
+  function badgeEl(badge) {
+    const span = el('span', 'mastery-badge');
+    const art = badge && G.menuArt && G.menuArt.badges[badge.id];
+    if (art) span.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${art}</svg>`;
+    else span.textContent = badge ? badge.icon : '·';
+    return span;
+  }
+  const markSvg = (size) => (G.menuArt ? `<svg class="mastery-mark" viewBox="0 0 20 20" width="${size}" height="${size}" aria-hidden="true">${G.menuArt.mark}</svg>` : '');
+
   function el(tag, className, text) {
     const n = document.createElement(tag);
     if (className) n.className = className;
@@ -280,10 +290,18 @@
 
       // Laufender Lauf mit Vorschau der Note
       const run = el('div', 'mastery-run');
-      run.appendChild(el('h3', null, G.t('mastery.runTitle')));
+      // 0.7 M3: großes Notenfeld vorn (Note der Vorschau oder „noch keine Note“)
+      const gradeBox = el('div', 'mastery-grade', G.t('mastery.noGrade'));
+      run.append(gradeBox, el('h3', null, G.t('mastery.runTitle')));
       if (M.run) {
         const r = M.run;
         const sc = M.score(r);
+        if (r.waves >= D.minWaves) {
+          const gr = M.gradeFor(sc.total);
+          gradeBox.textContent = gr.id;
+          gradeBox.classList.add('has');
+          gradeBox.style.setProperty('--grade', gr.color);
+        }
         run.appendChild(el('p', null, G.t('mastery.runInfo', { class: G.classes[r.classId].name, waves: r.waves, bosses: r.bosses, kills: r.kills })));
         run.appendChild(el('p', 'muted small', r.waves >= D.minWaves
           ? G.t('mastery.runPreview', { grade: M.gradeFor(sc.total).id, points: Math.round(sc.total) })
@@ -298,10 +316,11 @@
       for (const id of Object.keys(G.classes)) {
         const cs = M.classes[id] || null;
         const level = cs ? cs.level : 0;
-        const card = el('div', `mastery-card${id === this.tree.classId ? ' current' : ''}`);
+        const card = el('div', `mastery-card${id === this.tree.classId ? ' current' : ''}${cs ? '' : ' unplayed'}`);
+        if (G.menuArt) card.style.setProperty('--cls', G.menuArt.classColors[id] || 'var(--m-edge)');
         const badge = M.badge(id);
         const head = el('div', 'mastery-head');
-        head.append(el('span', 'mastery-badge', badge ? badge.icon : '·'), el('strong', null, G.classes[id].name), el('span', 'muted small', G.t('mastery.level', { level })));
+        head.append(badgeEl(badge), el('strong', null, G.classes[id].name), el('span', 'muted small', G.t('mastery.level', { level })));
         card.appendChild(head);
         if (badge) card.appendChild(el('p', 'muted small', G.t('mastery.badge', { name: BADGE_TEXT[badge.id]() })));
         const need = M.xpForLevel(level + 1);
@@ -330,14 +349,18 @@
       // Marken-Laden der gespielten Klasse
       const cur = M.classes[this.tree.classId] || { marks: 0, bonuses: {} };
       const shop = el('div', 'mastery-shop');
-      shop.appendChild(el('h3', null, G.t('mastery.shop', { marks: cur.marks })));
+      const shopHead = el('h3', null, G.t('mastery.shop', { marks: cur.marks }));
+      shopHead.insertAdjacentHTML('afterbegin', markSvg(24));
+      shop.appendChild(shopHead);
       shop.appendChild(el('p', 'muted small', G.t('mastery.bonusInfo', {
         damage: cur.bonuses.damage || 0, hp: cur.bonuses.hp || 0, cap: D.bonusCap,
       })));
       const row = el('div', 'mastery-shop-row');
       for (const item of D.shop) {
         const err = M.buyError(item.id);
-        const b = el('button', 'small-button', `${item.icon} ${SHOP_TEXT[item.id](item)} · ${G.t('mastery.cost', { count: item.cost })}`);
+        const b = el('button', `small-button ${err ? 'm-btn-dark' : 'm-btn-go'}`, `${SHOP_TEXT[item.id](item)} · `); // Preis mit Marke im Knopf (0.7 M3)
+        b.insertAdjacentHTML('beforeend', markSvg(18));
+        b.append(G.t('mastery.cost', { count: item.cost }));
         b.type = 'button';
         b.disabled = !!err;
         if (err) b.title = err;

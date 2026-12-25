@@ -47,6 +47,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'upgrade-card';
+        if (G.menuArt) btn.style.setProperty('--upc', G.menuArt.upgradeColors[id] || 'var(--m-light)'); // eigene Farbe je Verbesserung (0.7 M3)
         const icon = document.createElement('span');
         icon.className = 'upgrade-icon';
         icon.textContent = u.icon;
@@ -59,7 +60,12 @@
         stack.textContent = G.t('upgrade.stacks', { count: this.upgrades.stackCount(id), max: u.maxStacks });
         const key = document.createElement('span');
         key.className = 'keys-only';
-        key.textContent = G.t('upgrade.key', { key: i + 1 });
+        // Taste als Kappe: Text vor der Zahl aus demselben Text „ · Taste {key}“ (Platzhalter am Ende)
+        const keyText = G.t('upgrade.key', { key: '\u0000' }).split('\u0000');
+        const cap = document.createElement('kbd');
+        cap.className = 'm-key';
+        cap.textContent = String(i + 1);
+        key.append(keyText[0], cap, keyText[1] || '');
         stack.appendChild(key);
         btn.append(icon, name, text, stack);
         btn.addEventListener('click', () => this.choose(id));

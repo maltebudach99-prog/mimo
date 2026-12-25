@@ -1,5 +1,6 @@
 // Weltauswahl (Taste M): Arenen mit Vorschau, Schwierigkeit, Belohnungen, Boss, Monstern,
 // Fortschritt und Freischaltbedingung.
+// Braucht js/data/menuArt.js (Inseln der Weltkarte) und js/ui/menuIcons.js – Testseiten müssen beide laden.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -34,9 +35,18 @@
 
       document.getElementById('worlds-button').addEventListener('click', () => this.toggle());
       document.getElementById('worlds-close').addEventListener('click', () => this.close());
+      this.sel = null; // gewählte Insel (nur Anzeige, 0.7 M3)
       this.grid.addEventListener('click', (e) => {
         const b = e.target.closest('[data-enter]');
         if (b && !b.disabled) this._enter(b.dataset.enter);
+        const pick = e.target.closest('[data-pick]');
+        if (pick) this._select(pick.dataset.pick);
+        if (e.target.closest('[data-tower-map]')) document.getElementById('worlds-tower').click(); // gleicher Weg wie der Knopf im Kopf
+      });
+      // Steuerkreuz/Tab: die fokussierte Insel zeigt gleich ihre Einzelheiten
+      this.grid.addEventListener('focusin', (e) => {
+        const pick = e.target.closest('[data-pick]');
+        if (pick) this._select(pick.dataset.pick);
       });
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
@@ -101,10 +111,10 @@
         const bossDone = !!ws.firstBossKills[w.id];
         const monsters = w.enemies.map((id) => G.enemies[id].name);
         const t = w.theme;
-        const preview = `background: radial-gradient(circle at 30% 30%, ${t.ground.variant}, ${t.ground.base} 55%, ${t.background});`;
+        const preview = `background: radial-gradient(circle at 50% 70%, ${t.ground.variant}, ${t.background} 70%);`;
         parts.push(
           `<div class="world-card ${unlocked ? '' : 'locked'} ${current ? 'current' : ''} world-${w.id}">` +
-            `<div class="world-preview" style="${preview}"><span class="world-icon">${w.icon}</span>${unlocked ? '' : '<span class="world-lock">🔒</span>'}</div>` +
+            `<div class="world-preview" style="${preview}">${isleSvg(w)}${unlocked ? '' : `<span class="world-lock">${icon('lock')}</span>`}</div>` +
             `<div class="world-body">` +
               `<h2>${esc(w.name)}${current ? ` <span class="world-here">${G.t('worlds.here')}</span>` : ''}</h2>` +
               `<p class="muted">${esc(w.description)}</p>` +
@@ -116,18 +126,85 @@
                 this._bonusRow(w, bossDone) +
                 this._prizeRow(w, ws) +
                 `<div><span>${G.t('worlds.monsters')}</span><strong class="world-monsters">${esc(monsters.slice(0, 7).join(', '))}${monsters.length > 7 ? G.t('worlds.moreMonsters', { count: monsters.length - 7 }) : ''}</strong></div>` +
+                this._growthRow(w) +
                 (w.hazards ? `<div><span>${G.t('worlds.hazards')}</span><strong>${G.t('worlds.hazardsStorm', { wave: w.hazards.fromWave })}</strong></div>` : '') +
               `</div>` +
               (unlocked
                 ? `<div class="world-progress">${G.t('worlds.progress', { best: `<strong>${best}</strong>`, wave: `<strong>${wave}</strong>` })}</div>`
-                : `<div class="world-unlock">🔒 ${esc(ws.unlockText(w))}</div>`) +
-              `<button type="button" data-enter="${w.id}" ${!unlocked || current ? 'disabled' : ''}>${current ? G.t('worlds.current') : unlocked ? G.t('worlds.enter') : G.t('worlds.locked')}</button>` +
+                : `<div class="world-unlock">${icon('lock')} ${esc(ws.unlockText(w))}</div>`) +
+              `<button type="button" class="${!unlocked || current ? 'm-btn-dark' : 'm-btn-go'}" data-enter="${w.id}" ${!unlocked || current ? 'disabled' : ''}>${current ? G.t('worlds.current') : unlocked ? G.t('worlds.enter') : G.t('worlds.locked')}</button>` +
             `</div>` +
           `</div>`
         );
       }
-      this.grid.innerHTML = parts.join('');
+      // 0.7 M3: Karte mit Inseln (breit) bzw. Liste (schmal) + Einzelheiten der gewählten Welt (alle Karten bleiben im Dokument, sichtbar nur die gewählte)
+      const notice = ws.notice ? parts.shift() : '';
+      if (!this.sel || !ws.data.byId[this.sel]) this.sel = ws.currentId;
+      this.grid.innerHTML = notice + this._mapHtml() +
+        `<div class="wm-side"><div class="wm-list">${this._listHtml()}</div><div class="wm-cards">${parts.join('')}</div><p class="wm-next"></p></div>`;
+      this._select(this.sel);
     }
+
+    // Insel als gewählt zeigen (Karte, Liste, Einzelheiten, Hinweis) – nur bei Ereignissen
+    _select(id) {
+      const list = G.worldData.worlds;
+      const i = list.findIndex((w) => w.id === id);
+      if (i < 0) return;
+      this.sel = id;
+      for (const el of this.grid.querySelectorAll('[data-pick]')) el.classList.toggle('sel', el.dataset.pick === id);
+      this.grid.querySelectorAll('.world-card').forEach((c, k) => c.classList.toggle('sel', k === i));
+      const next = list[i + 1];
+      const hint = this.grid.querySelector('.wm-next');
+      if (hint) hint.textContent = !next ? G.t('worlds.lastWorld')
+        : this.worlds.isUnlocked(next.id) ? G.t('worlds.nextOpen', { name: next.name })
+        : G.t('worlds.nextLocked', { name: next.name, unlock: this.worlds.unlockText(next) });
+    }
+
+    _state(w) {
+      if (!this.worlds.isUnlocked(w.id)) return 'locked';
+      return this.worlds.firstBossKills[w.id] ? 'done' : 'open';
+    }
+
+    _mapHtml() {
+      const A = G.menuArt.isle;
+      const list = G.worldData.worlds;
+      let path = '';
+      for (let i = 1; i < list.length && i < A.spots.length; i++) {
+        const a = A.spots[i - 1], b = A.spots[i], open = this.worlds.isUnlocked(list[i].id);
+        path += `<path class="wm-way${open ? ' open' : ''}" d="M${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2 + 6} ${(a[1] + b[1]) / 2 - 8} ${b[0]} ${b[1]}"/>`;
+      }
+      let isles = '';
+      list.forEach((w, i) => {
+        const st = this._state(w), spot = A.spots[i] || [50, 50];
+        isles += `<button type="button" class="wm-isle ${st}" data-pick="${w.id}" style="left:${spot[0]}%;top:${spot[1]}%" aria-label="${esc(w.name + ' – ' + G.t('worlds.state' + st[0].toUpperCase() + st.slice(1)))}">` +
+          (w.id === this.worlds.currentId ? `<span class="wm-here">${G.t('worlds.here')}</span>` : '') + isleSvg(w) +
+          `<span class="wm-sign">${icon(st === 'locked' ? 'lock' : st === 'done' ? 'check' : 'flag')}${esc(w.name)}</span></button>`;
+      });
+      const t = A.towerSpot;
+      isles += `<button type="button" class="wm-isle wm-tower" data-tower-map style="left:${t[0]}%;top:${t[1]}%"><svg class="wm-art" viewBox="0 0 90 120" aria-hidden="true">${A.tower}</svg>` +
+        `<span class="wm-sign">${icon('tower')}${esc(G.t('worlds.tower'))}</span></button>`;
+      return `<div class="wm-map" role="group" aria-label="${esc(G.t('worlds.mapLabel'))}"><svg class="wm-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>` +
+        `${isles}<p class="wm-keys">${esc(G.t('worlds.mapHint'))}</p></div>`;
+    }
+
+    // Schmal: Liste mit denselben Zuständen statt Karte
+    _listHtml() {
+      return G.worldData.worlds.map((w) => {
+        const st = this._state(w);
+        const label = w.id === this.worlds.currentId ? G.t('worlds.here') : G.t('worlds.state' + st[0].toUpperCase() + st.slice(1));
+        return `<button type="button" class="wm-row ${st}" data-pick="${w.id}">${isleSvg(w)}<span>${esc(w.name)}</span>` +
+          `<span class="wm-st">${icon(st === 'locked' ? 'lock' : st === 'done' ? 'check' : 'flag')}${esc(label)}</span></button>`;
+      }).join('');
+    }
+  }
+
+  const icon = (name) => (G.menuIcons ? G.menuIcons.html(name) : '');
+  // Schwebeinsel einer Welt (Farben und Zeichen aus js/data/menuArt.js)
+  function isleSvg(w) {
+    const A = G.menuArt.isle;
+    const c = A.worlds[w.id] || A.fallback;
+    return `<svg class="wm-art" viewBox="0 0 132 96" aria-hidden="true"><path d="${A.side}" fill="${c.side}"${c.glow ? ` stroke="${c.glow}" stroke-opacity="0.35" stroke-width="1.5"` : ''}/>` +
+      `<path d="${A.top}" fill="${c.top}" stroke="${c.rim}" stroke-width="1.5"/>${c.sign}</svg>`;
   }
 
   // Zeile „MIMO-Waffe“: Chance aus itemGen.bossBonusChance(), vor dem Erstsieg mit dem Erstsieg-Wert
@@ -140,6 +217,14 @@
       ? G.t('worlds.mimoBonusValue', { percent: pct(always) })
       : G.t('worlds.mimoBonusFirst', { first: pct(first), percent: pct(always) });
     return `<div class="world-mimo-bonus"><span>${G.t('worlds.mimoBonus')}</span><strong>${value}</strong></div>`;
+  };
+
+  // Zeile „Zuwachs je Welle“ (difficulty.growth, MIMO-Dimension): Leben und Schaden wachsen je Welle zusammengesetzt (js/systems/waves.js)
+  WorldMenu.prototype._growthRow = function (w) {
+    const g = w.difficulty.growth;
+    if (!g) return '';
+    const pc = (v) => String(Math.round(v * 1000) / 10).replace('.', ',');
+    return `<div class="world-growth"><span>${G.t('worlds.waveGrowth')}</span><strong>${G.t('worlds.waveGrowthValue', { hp: pc(g.hp || 0), damage: pc(g.damage || 0) })}</strong></div>`;
   };
 
   // Zeile „Wellen-Prämie“ (rewards.wavePrize, 0.6 Etappe S): einmalig je Spielstand, abgeholt bis zur höchsten Prämien-Welle

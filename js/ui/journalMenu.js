@@ -38,6 +38,8 @@
     return parts;
   }
 
+  const icon = (name) => (G.menuIcons ? G.menuIcons.html(name) : ''); // gezeichnete Symbole statt Emojis (0.7 M3)
+
   function rewardChips(r) {
     return rewardParts(r).map((p) => `<span class="q-chip">${esc(p)}</span>`).join('');
   }
@@ -155,7 +157,7 @@
     _questCard(info, extraClass) {
       const d = info.def;
       return `<div class="q-card ${info.done ? 'done' : ''} ${extraClass || ''}">` +
-        `<div class="q-head"><strong>${esc(d.name)}</strong>${info.done ? `<span class="q-done">${G.t('journal.done')}</span>` : ''}</div>` +
+        `<div class="q-head"><strong>${esc(d.name)}</strong>${info.done ? `<span class="q-done">${icon('check')}${G.t('journal.done')}</span>` : ''}</div>` +
         `<div class="q-text">${esc(d.text)}</div>` +
         progressBar(info.progress, info.target, info.done, d.metric) +
         `<div class="q-rewards">${rewardChips(d.reward)}</div></div>`;
@@ -178,7 +180,7 @@
       const done = list.filter((x) => x.done).length;
       list.sort((a, b) => a.done - b.done || b.progress / b.target - a.progress / a.target);
       const locked = lockedPrestige.map((d) =>
-        `<div class="q-card challenge locked-prestige"><div class="q-head"><strong>🔱 ${esc(d.name)}</strong></div>` +
+        `<div class="q-card challenge locked-prestige"><div class="q-head"><strong>${icon('crystal')}${esc(d.name)}</strong></div>` +
         `<div class="q-text">${esc(d.text)}</div><div class="q-locked">${G.t('journal.requiresPrestige', { level: d.requiresPrestige })}</div>` +
         `<div class="q-rewards">${rewardChips(d.reward)}</div></div>`).join('');
       return `<section class="j-section"><h2>${G.t('journal.challenges')} <span class="j-reset">${G.t('journal.challengesDone', { done, total: list.length })}</span></h2>` +
@@ -192,12 +194,12 @@
       const lockedCount = all.length - unlocked.length;
       let html = `<section class="j-section"><h2>${G.t('journal.secrets')} <span class="j-reset">${G.t('journal.secretsFound', { found: unlocked.length, total: all.length })}</span></h2><div class="q-grid">`;
       for (const s of unlocked) {
-        html += `<div class="q-card secret done"><div class="q-head"><strong>🏆 ${esc(s.name)}</strong><span class="q-done">${esc(new Date(q.secretsDone[s.id]).toLocaleDateString('de-DE'))}</span></div>` +
+        html += `<div class="q-card secret done"><div class="q-head"><strong>${icon('cup')}${esc(s.name)}</strong><span class="q-done">${esc(new Date(q.secretsDone[s.id]).toLocaleDateString('de-DE'))}</span></div>` +
           `<div class="q-text">${esc(s.text)}</div><div class="q-rewards">${rewardChips(s.reward)}</div></div>`;
       }
       // Gesperrte Erfolge verraten weder Namen noch Bedingung
       for (let i = 0; i < lockedCount; i++) {
-        html += `<div class="q-card secret locked"><div class="q-head"><strong>❓ ???</strong></div><div class="q-text">${G.t('journal.secretHidden')}</div></div>`;
+        html += `<div class="q-card secret locked"><div class="q-head"><strong>${icon('lock')}???</strong></div><div class="q-text">${G.t('journal.secretHidden')}</div></div>`;
       }
       return `${html}</div></section>`;
     }

@@ -127,20 +127,20 @@
         const owned = cs.isOwned(def.id);
         const active = cs.activeId === def.id;
         let button;
-        if (active) button = `<button type="button" data-action="dismiss" data-id="${def.id}">${G.t('companions.dismiss')}</button>`;
-        else if (owned) button = `<button type="button" class="comp-activate" data-action="activate" data-id="${def.id}">${G.t('companions.activate')}</button>`;
+        if (active) button = `<button type="button" class="m-btn-dark" data-action="dismiss" data-id="${def.id}">${G.t('companions.dismiss')}</button>`;
+        else if (owned) button = `<button type="button" class="comp-activate m-btn-go" data-action="activate" data-id="${def.id}">${G.t('companions.activate')}</button>`;
         else if (def.unlock.type === 'shop') {
           const err = cs.buyError(def.id);
           button = `<button type="button" class="shop-buy ${err ? 'poor' : ''}" data-action="buy" data-id="${def.id}" ${err ? `disabled title="${esc(err)}"` : ''}><span class="coin-sm"></span> ${G.t('common.glueglue', { amount: def.unlock.price.toLocaleString('de-DE') })}</button>`;
-        } else button = `<button type="button" disabled>${G.t('companions.locked')}</button>`;
+        } else button = `<button type="button" class="m-btn-dark" disabled>${icon('lock')}${G.t('companions.locked')}</button>`;
         parts.push(
           `<div class="comp-card ${owned ? '' : 'locked'} ${active ? 'active' : ''}" style="--comp-color:${def.visual.glow}">` +
             `<canvas class="comp-preview" width="200" height="140" data-preview="${def.id}"></canvas>` +
-            `<h2>${def.icon} ${esc(def.name)}${active ? ` <span class="world-here">${G.t('companions.active')}</span>` : ''}</h2>` +
+            `<h2>${esc(def.name)}</h2>${active ? `<span class="comp-active">${icon('check')}${G.t('companions.active')}</span>` : ''}` +
             `<div class="comp-role">${esc(def.role)}</div>` +
             `<p class="muted">${esc(def.description)}</p>` +
             `<ul class="comp-abilities">${abilityLines(def).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` +
-            `<div class="comp-unlock ${owned ? 'done' : ''}">${owned ? G.t('companions.unlocked') : `🔒 ${esc(cs.unlockText(def))}`}</div>` +
+            `<div class="comp-unlock ${owned ? 'done' : ''}">${owned ? G.t('companions.unlocked') : `${icon('lock')}${esc(cs.unlockText(def))}`}</div>` +
             button +
           `</div>`
         );
@@ -164,6 +164,8 @@
       }
     }
   }
+
+  const icon = (name) => (G.menuIcons ? G.menuIcons.html(name) : ''); // gezeichnete Symbole (0.7 M3)
 
   G.CompanionMenu = CompanionMenu;
   G.companionText = Object.freeze({ abilityLines });

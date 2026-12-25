@@ -11,6 +11,7 @@
     return `${v.toFixed(digits).replace('.', ',')} %`;
   }
 
+  const escAttr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); // Texte in HTML und title="…"
   function gold(n) {
     return n.toLocaleString('de-DE');
   }
@@ -266,14 +267,15 @@
       const again = this.shop.buyError(res.chest.id) === null;
       this.stageResult.innerHTML =
         `<div class="result-title">${G.t('shop.youGet')}</div>` +
-        `<div class="result-card r-box-${item.rarity}">${G.icons.itemHtml(item, 48, true, 'result-icon')}${G.itemText.itemInfoHtml(item, this.inv, this.player.classId)}</div>` +
+        `<div class="result-card r-box-${item.rarity}">${G.icons.itemHtml(item, 96, true, 'result-icon')}${G.itemText.itemInfoHtml(item, this.inv, this.player.classId)}</div>` +
         (luckText ? `<div class="result-luck">${luckText}</div>` : '') +
         `<div class="result-actions">` +
-          `<button type="button" data-action="equip" ${err ? `disabled title="${err}"` : ''}>${G.t('shop.equip')}</button>` +
+          `<button type="button" data-action="equip" class="${err ? '' : 'go'}" ${err ? `disabled title="${escAttr(err)}"` : ''}>${G.t('shop.equip')}</button>` +
           `<button type="button" data-action="keep" data-focus>${G.t('shop.keep')}</button>` +
           `<button type="button" data-action="sell">${G.t('shop.sell', { amount: gold(sell) })}</button>` +
           `<button type="button" data-action="again" class="again" ${again ? '' : 'disabled'}>${G.t('shop.again', { price: gold(res.chest.price) })}</button>` +
-        `</div>`;
+        `</div>` +
+        (err ? `<p class="result-why">${escAttr(err)}</p>` : '');
       this.stageResult.classList.remove('hidden');
     }
 

@@ -543,7 +543,7 @@
       ],
     },
     {
-      id: 'wild', name: 'Wildnis', icon: '🌿', color: '#a7d98c',
+      id: 'wild', name: 'Wildnis', icon: '🌿', color: '#3fb59b',
       description: 'Beweglichkeit, Elemente und die Kraft der Natur.',
       tiers: [
         [

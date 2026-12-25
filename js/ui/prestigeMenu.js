@@ -131,7 +131,7 @@
       const pts = p.pointsFor(level, this.highestWave());
       const frac = Math.min(1, level / d.requiredLevel);
 
-      let html = `<div class="prestige-hero"><div class="prestige-star">🔱<span>${p.level}</span></div>` +
+      let html = `<div class="prestige-hero"><div class="prestige-star">${G.menuArt ? `<svg viewBox="0 0 150 150" aria-hidden="true">${G.menuArt.prestigeCrystal}</svg>` : '🔱'}<span>${p.level}</span></div>` +
         `<div class="prestige-hero-text"><h2>${G.t('prestige.level', { level: p.level })}</h2><div class="prestige-points">${G.t('prestige.pointsAvailable', { count: p.points })}</div></div></div>`;
 
       html += `<section class="j-section"><h2>${G.t('prestige.newPrestige')}</h2>` +
@@ -141,28 +141,30 @@
         this._previewHtml() +
         `<div class="prestige-lists"><div><h4>${G.t('prestige.resets')}</h4><ul class="pl-reset">${d.resets.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` +
         `<div><h4>${G.t('prestige.keeps')}</h4><ul class="pl-keep">${d.keeps.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></div>` +
-        `<button type="button" class="prestige-btn danger" data-action="prestige" ${can ? '' : 'disabled'}>${G.t('prestige.doIt')}</button></section>`;
+        `<button type="button" class="prestige-btn danger m-btn-warn" data-action="prestige" ${can ? '' : 'disabled'}>${icon('warn')}${G.t('prestige.doIt')}</button></section>`;
 
       html += `<section class="j-section"><h2>${G.t('prestige.perks')} <span class="j-reset">${G.t('prestige.perksNote')}</span></h2><div class="perk-grid">`;
       for (const perk of d.perks) {
         const rank = p.rank(perk.id);
         const err = p.buyError(perk.id);
-        html += `<div class="perk-card"><div class="perk-head"><span class="perk-icon">${perk.icon}</span><strong>${esc(perk.name)}</strong></div>` +
+        html += `<div class="perk-card${rank >= perk.maxRank ? ' maxed' : ''}"><div class="perk-head"><span class="perk-icon">${perk.icon}</span><strong>${esc(perk.name)}</strong></div>` +
           `<div class="muted">${G.t('prestige.perRank', { text: esc(perk.text) })}</div>` +
           `<div class="skill-pips">${Array.from({ length: perk.maxRank }, (_, i) => `<span class="pip ${i < rank ? 'on' : ''}"></span>`).join('')}</div>` +
-          `<button type="button" data-action="buy" data-id="${perk.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${rank >= perk.maxRank ? G.t('prestige.maxed') : G.t('prestige.buy', { cost: G.t('prestige.points', { count: perk.cost }) })}</button></div>`;
+          `<button type="button" class="${err ? 'm-btn-dark' : 'm-btn-go'}" data-action="buy" data-id="${perk.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${rank >= perk.maxRank ? G.t('prestige.maxed') : G.t('prestige.buy', { cost: G.t('prestige.points', { count: perk.cost }) })}</button></div>`;
       }
       html += `</div><button type="button" class="small-button" data-action="respec" ${Object.keys(p.ranks).length ? '' : 'disabled'}>${G.t('prestige.respec')}</button></section>`;
 
       html += `<section class="j-section"><h2>${G.t('prestige.titles')}</h2><div class="title-list">`;
       for (const t of d.titles) {
         const have = p.level >= t.level;
-        html += `<span class="title-btn ${have ? 'active' : ''}">${have ? '' : '🔒 '}${esc(G.titleName(t.title))} <small>${G.t('prestige.titleLevel', { level: t.level })}</small></span>`;
+        html += `<span class="title-btn ${have ? 'active' : ''}">${have ? icon('check') : icon('lock')}${esc(G.titleName(t.title))} <small>${G.t('prestige.titleLevel', { level: t.level })}</small></span>`;
       }
       html += `</div><p class="muted small">${G.t('prestige.titlesHint')}</p></section>`;
       this.content.innerHTML = html;
     }
   }
+
+  const icon = (name) => (G.menuIcons ? G.menuIcons.html(name) : ''); // gezeichnete Symbole (0.7 M3)
 
   G.PrestigeMenu = PrestigeMenu;
 })();

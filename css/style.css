@@ -1835,12 +1835,12 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
   .shop-title-box { display: contents; }
   .shop-title-box > p { margin: 10px 14px 4px; }
   #crafting-tabs { width: auto; } /* mit Seitenrand nicht über das Fenster hinaus */
-  :is(#skill-tree, #inventory, #crafting, #shop) :is(#shop-title, #crafting-title, #inv-title, .skill-scroll > #skill-content > .skill-head > h1) {
+  :is(#skill-tree, #inventory, #crafting, #shop, #worlds, #journal, #prestige, #companions) :is(#shop-title, #crafting-title, #inv-title, #worlds-title, #journal-title, #prestige-title, #companions-title, .skill-scroll > #skill-content > .skill-head > h1) {
     position: sticky; top: 0; z-index: 3; order: -1; flex: none; margin: 0 0 12px; min-height: 66px; box-sizing: border-box;
     display: flex; align-items: center; gap: 10px; padding: 12px 66px 12px 16px; font-size: 24px; line-height: 1.15;
     background: #0d0b1e; border-bottom: 2px solid var(--m-line); box-shadow: 0 8px 14px rgba(6, 5, 16, 0.7);
   }
-  :is(#shop-close, #crafting-close, #inv-close) { position: sticky; order: -2; top: 12px; z-index: 4; flex: none; align-self: flex-end; margin: 12px 12px -54px 0; }
+  :is(#shop-close, #crafting-close, #inv-close, #worlds-close, #journal-close, #prestige-close, #companions-close) { position: sticky; order: -2; top: 12px; z-index: 4; flex: none; align-self: flex-end; margin: 12px 12px -54px 0; }
   .inv-panel > .inv-right { padding-top: 0; }
   .inv-left > :not(.inv-head) { margin-left: 14px; margin-right: 14px; }
   #inv-equip { border-bottom: 0; }
@@ -1849,4 +1849,336 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
   #skill-tree .skill-panel .skill-scroll > #skill-content > .skill-head > h1 { margin: 0 -14px 12px; } /* eine Klasse mehr: schlägt die gemeinsame Kopfzeilen-Regel unabhängig von der Reihenfolge */
   #skill-close { z-index: 5; }
   .skill-scroll > #skill-content > .skill-head > :not(h1) { margin-bottom: 10px; }
+}
+
+/* ===================== Menüs M3 0.7: Weltkarte, Quests, Meisterschaft, Prestige, Klassenwahl, Begleiter, Verbesserung, Niederlage, Truhe =====================
+   Freigegebene Entwürfe Ausgaben/0.7-menue-m3/ (25.12.2026), Regeln docs/menue-optik-0.7.md „Freigabe M3“. Nur Aussehen und Bedienung.
+   Zeichnungen und Farben: js/data/menuArt.js. Grün nur für die Hauptaktion, Warnungen gold-weiß (kein Rot), MIMO türkis-weiß. */
+/* gemeinsame Köpfe wie M2: Zierschrift, gezeichnetes Symbol, X oben rechts */
+:is(#worlds, #journal, #prestige, #companions) :is(#worlds-title, #journal-title, #prestige-title, #companions-title) {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0; font: var(--m2-serif); color: var(--m-text); white-space: nowrap;
+}
+:is(#worlds-title, #journal-title, #prestige-title, #companions-title) .micon { width: 26px; height: 26px; color: var(--m-light); flex: none; }
+:is(#worlds, #journal, #prestige, #companions) .journal-panel { position: relative; }
+:is(#worlds, #journal, #prestige, #companions) .journal-head { padding-right: 76px; border-bottom: 2px solid var(--m-line); }
+:is(#worlds-close, #journal-close, #prestige-close, #companions-close) {
+  position: absolute; z-index: 3; top: 18px; right: 18px; width: 42px; height: 42px; min-height: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 18px; border: 2px solid var(--m-edge); border-radius: 9px; corner-shape: bevel;
+}
+.m-btn-go, .m-btn-dark, .m-btn-warn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 34px; font-size: 15px; font-weight: 800;
+  border: 2px solid; border-radius: 22px / 50%; corner-shape: bevel;
+}
+.m-btn-go { color: #fff; background: #1f6b43; border-color: var(--m-ok); }
+.m-btn-go:hover:not(:disabled) { background: #26804f; border-color: #a5f5c3; }
+.m-btn-dark { color: var(--m-text); background: var(--m-ink); border-color: var(--m-edge); font-weight: 700; }
+.m-btn-dark:hover:not(:disabled) { border-color: var(--m-light); }
+.m-btn-dark:disabled { color: var(--m-off); }
+.m-btn-warn { color: var(--m-warm); background: #15112a; border-color: #e8c46a; padding: 8px 40px; min-height: 48px; }
+.m-btn-warn .micon { width: 20px; height: 20px; }
+.worlds-tower { display: inline-flex; align-items: center; gap: 8px; color: var(--m-text); background: var(--m-ink); border: 2px solid var(--m-edge); border-radius: 18px / 50%; corner-shape: bevel; min-height: 42px; padding: 6px 22px; font-weight: 700; }
+.worlds-tower .micon { width: 20px; height: 20px; color: var(--m-light); }
+
+/* ---------- Weltkarte (js/ui/worldMenu.js): Inseln + Weg links, Einzelheiten der gewählten Welt rechts ---------- */
+#worlds .journal-panel { width: min(1240px, calc(100% - 16px)); }
+#worlds-grid.worlds-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr); gap: 18px; padding: 18px 22px 22px; overflow: hidden; }
+#worlds-grid .world-notice { grid-column: 1 / -1; background: rgba(240, 217, 160, 0.08); border-color: rgba(240, 217, 160, 0.55); color: var(--m-text); }
+.wm-map { position: relative; grid-row: 2; min-height: 540px; border: 2px solid var(--m-line); border-radius: 18px; corner-shape: bevel; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #1b1640 0%, #0c0a20 60%, #07061a 100%); }
+.wm-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wm-way { fill: none; stroke: #3b3466; stroke-width: 3px; stroke-dasharray: 9 8; vector-effect: non-scaling-stroke; }
+.wm-way.open { stroke: #a874ff; stroke-width: 4px; stroke-dasharray: none; filter: drop-shadow(0 0 4px #a874ff); }
+.wm-isle { position: absolute; transform: translate(-50%, -50%); width: 160px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 0; background: none; border: 0; color: var(--m-text); cursor: pointer; }
+.wm-isle .wm-art { width: 132px; height: 96px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55)); border-radius: 40px; }
+.wm-isle.wm-tower .wm-art { width: 72px; height: 96px; }
+.wm-sign { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 9px; corner-shape: bevel; font-size: 13px; font-weight: 700;
+  background: rgba(11, 10, 28, 0.9); border: 1px solid var(--m-edge); white-space: nowrap; }
+.wm-sign .micon { width: 14px; height: 14px; flex: none; }
+.wm-isle.done .wm-sign .micon, .wm-row.done .wm-st .micon { color: var(--m-ok); }
+.wm-isle.locked .wm-art, .wm-row.locked .wm-art { filter: grayscale(0.85) brightness(0.45); }
+.wm-isle.locked .wm-sign { color: var(--m-off); border-style: dashed; }
+.wm-isle.sel .wm-art { outline: 3px solid #fff; outline-offset: 4px; }
+.wm-isle:hover:not(.sel) .wm-sign, .wm-isle:focus-visible .wm-sign { border-color: var(--m-light); }
+.wm-here { position: absolute; top: -24px; padding: 2px 10px; border-radius: 9px; corner-shape: bevel; font-size: 12px; font-weight: 800; color: var(--m-ink); background: var(--m-warm); white-space: nowrap; }
+.wm-keys { position: absolute; left: 14px; bottom: 6px; margin: 0; font-size: 12px; color: var(--m-sub); }
+.wm-side { grid-row: 2; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.wm-list { display: none; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.wm-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; min-height: 52px; text-align: left;
+  border: 2px solid var(--m-line); border-radius: 12px; corner-shape: bevel; background: var(--m-field); color: var(--m-text); font-weight: 700; }
+.wm-row .wm-art { width: 54px; height: 40px; }
+.wm-row.sel { border-color: #fff; background: var(--m-sel); }
+.wm-row.locked { border-style: dashed; color: var(--m-off); }
+.wm-st { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; color: var(--m-sub); white-space: nowrap; }
+.wm-st .micon { width: 14px; height: 14px; }
+.wm-cards .world-card { display: none; border: 2px solid var(--m-edge); border-radius: 16px; corner-shape: bevel; background: var(--m-field); }
+.wm-cards .world-card.sel { display: flex; }
+.wm-cards .world-card.current { box-shadow: none; border-color: var(--m-ok); }
+.wm-cards .world-preview { height: 110px; }
+.wm-cards .world-preview .wm-art { width: 150px; height: 109px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.6)); }
+.world-mimo .world-preview { animation: none; } /* MIMO-Puls ≤ 1 Hz: kein Farbkreisel mehr hinter der Insel */
+.wm-cards .world-lock { color: var(--m-text); } .wm-cards .world-lock .micon { width: 24px; height: 24px; }
+.wm-cards .world-body h2 { font: 700 24px Georgia, "Palatino Linotype", serif; flex-wrap: wrap; }
+.wm-cards .world-here { color: var(--m-ink); background: var(--m-ok); font-size: 12px; }
+.wm-cards .world-facts { font-size: 13px; } .wm-cards .world-facts span { color: var(--m-sub); } .wm-cards .world-facts strong { color: var(--m-text); }
+.wm-cards .world-facts strong.done { color: var(--m-ok); }
+.wm-cards .world-unlock { color: var(--m-warm); display: flex; gap: 6px; align-items: center; } .wm-cards .world-unlock .micon { width: 16px; height: 16px; flex: none; }
+.wm-cards .world-growth strong { color: var(--m-warm); }
+.wm-cards .world-body > button { margin-top: 10px; width: 100%; }
+.wm-next { margin: 10px 2px 0; font-size: 13px; color: var(--m-sub); }
+@media (max-width: 899px) {
+  #worlds-grid.worlds-grid { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .wm-map { display: none; }
+  .wm-list { display: flex; }
+  .wm-side { grid-row: auto; overflow: visible; }
+}
+@media (max-width: 699px) {
+  /* M3-Menüs mit .journal-panel: dieselbe feste Kopfzeile wie M2 (Fenster scrollt, Kopf-Hülle löst sich auf) */
+  :is(#worlds, #journal, #prestige, #companions) .journal-panel { display: flex; flex-direction: column; height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain; }
+  :is(#worlds, #journal, #prestige, #companions) .journal-content { overflow: visible; flex: none; }
+  :is(#worlds, #journal, #prestige, #companions) .journal-head { display: contents; }
+  :is(#worlds, #journal, #prestige, #companions) .journal-head > :not(h1, .inv-close) { margin: 0 14px 10px; }
+  :is(#worlds, #journal, #prestige, #companions) .journal-head > p.muted { display: none; } /* Untertitel auf dem Handy weglassen (Entwurf) */
+  :is(#worlds, #journal, #prestige, #companions) :is(#worlds-close, #journal-close, #prestige-close, #companions-close) {
+    position: sticky; order: -2; top: 12px; z-index: 4; flex: none; align-self: flex-end; margin: 12px 12px -54px 0; } /* schlägt die breite Regel (absolut) */
+  #worlds-grid.worlds-grid { padding: 4px 12px 14px; }
+  .worlds-tower { align-self: flex-start; }
+}
+
+/* ---------- Quests & Erfolge (js/ui/journalMenu.js): Reiter mit Symbolen, Belohnung rechts, Abgeschlossen grün mit Haken ---------- */
+#journal .journal-head { flex-wrap: nowrap; }
+#journal-tabs { gap: 6px; flex-wrap: wrap; }
+#journal-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 5px 12px; border: 2px solid var(--m-edge); white-space: nowrap;
+  border-radius: 18px / 50%; corner-shape: bevel; background: var(--m-field); color: var(--m-text); font-weight: 700; font-size: 13px; }
+#journal-tabs button .micon { width: 18px; height: 18px; color: var(--m-light); }
+#journal-tabs button.active { background: #4d21a8; border-color: var(--m-light); color: #fff; box-shadow: inset 0 -3px 0 #fff; }
+#journal-tabs button.active .micon { color: #fff; }
+:is(#journal, #prestige, #companions) .j-section h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; font: 700 20px Georgia, "Palatino Linotype", serif; color: var(--m-text); }
+:is(#journal, #prestige, #companions) .j-reset { font: 600 13px system-ui, sans-serif; color: var(--m-sub); }
+#journal .q-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; row-gap: 6px; align-content: start; padding: 14px 16px;
+  border: 2px solid var(--m-line); border-left: 4px solid var(--m-edge); border-radius: 14px; corner-shape: bevel; background: var(--m-field); }
+#journal .q-card > :not(.q-rewards) { grid-column: 1; }
+#journal .q-card > .q-rewards { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; align-items: flex-end; justify-content: center; }
+#journal .q-card.weekly { border-left-color: var(--r-epic); }
+#journal .q-card.challenge, #journal .q-card.secret { border-left-color: var(--m-warm); }
+#journal .q-card.done { border-color: rgba(94, 224, 138, 0.55); border-left-color: var(--m-ok); background: linear-gradient(160deg, rgba(94, 224, 138, 0.1), var(--m-field) 60%); }
+#journal .q-card.secret.locked { border-style: dashed; border-left-color: var(--m-line); opacity: 1; color: var(--m-off); }
+#journal .q-card.locked-prestige { opacity: 1; border-style: dashed; border-left-color: var(--m-warm); }
+#journal .q-head strong { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; }
+#journal .q-head strong .micon { width: 18px; height: 18px; flex: none; color: var(--m-warm); }
+#journal .q-card.secret.locked .q-head strong .micon { color: var(--m-off); }
+#journal .q-done { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--m-ok); }
+#journal .q-done .micon { width: 16px; height: 16px; }
+#journal .q-text { color: var(--m-sub); font-size: 14px; }
+#journal .q-bar { height: 10px; border-radius: 6px; background: var(--m-ink); border: 1px solid var(--m-line); }
+#journal .q-fill:not(.done) { background: linear-gradient(90deg, #7b4be0, #a874ff); }
+#journal .q-card.challenge .q-fill:not(.done) { background: linear-gradient(90deg, #b89a5a, var(--m-warm)); }
+#journal .q-count { font-size: 13px; }
+#journal .q-chip { font-size: 13px; padding: 2px 10px; color: var(--m-warm); background: rgba(240, 217, 160, 0.08); border: 1px solid rgba(240, 217, 160, 0.4); border-radius: 9px; corner-shape: bevel; }
+#journal .q-locked { color: var(--m-warm); font-size: 13px; }
+#journal .title-btn { min-height: 38px; padding: 6px 14px; border: 2px solid var(--m-edge); border-radius: 18px / 50%; corner-shape: bevel; background: var(--m-field); color: var(--m-text); }
+#journal .title-btn.active { border-color: var(--m-light); color: #fff; background: #4d21a8; box-shadow: inset 0 -3px 0 #fff; }
+#journal .title-btn.active::before { content: '✓ '; font-weight: 900; }
+#journal :is(.stat-tile, .profile-preview) { border: 2px solid var(--m-line); border-radius: 14px; corner-shape: bevel; background: var(--m-field); }
+#journal .st-sub { font-size: 12px; }
+#journal .lb-table tr.current td { background: var(--m-sel); }
+@media (max-width: 699px) {
+  #journal-tabs { width: auto; } #journal-tabs button { padding: 4px 10px; font-size: 12px; min-height: 34px; }
+  #journal .q-card { grid-template-columns: minmax(0, 1fr); }
+  #journal .q-card > .q-rewards { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; }
+}
+
+/* ---------- Meisterschaft (Reiter im Fähigkeiten-Menü): Notenfeld, Klassenkarten mit Klassenfarbe, Abzeichen gezeichnet, Marken-Laden ---------- */
+.mastery-run { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 18px; align-items: center; border: 2px solid var(--m-edge);
+  border-radius: 16px; corner-shape: bevel; background: var(--m-field); }
+.mastery-run > :not(.mastery-grade) { grid-column: 2; }
+.mastery-grade { grid-column: 1; grid-row: 1 / span 3; width: 88px; height: 88px; display: grid; place-items: center; border: 2px solid var(--m-line);
+  border-radius: 22px; corner-shape: bevel; background: var(--m-ink); font-weight: 700; font-size: 14px; color: var(--m-sub); text-align: center; line-height: 1.1; padding: 4px; }
+.mastery-grade.has { font: 700 46px Georgia, "Palatino Linotype", serif; color: var(--grade, var(--m-text)); border-color: var(--grade, var(--m-edge)); }
+#skill-tree .mastery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#skill-tree .mastery-card { border: 2px solid var(--m-line); border-top: 4px solid var(--cls, var(--m-edge)); border-radius: 14px; corner-shape: bevel; background: var(--m-field); }
+#skill-tree .mastery-card.current { border-color: var(--m-light); border-top-color: var(--cls); outline: 2px solid #fff; outline-offset: 1px; }
+#skill-tree .mastery-card.unplayed { opacity: 0.6; }
+.mastery-head { gap: 10px; }
+#skill-tree .mastery-badge { width: 46px; height: 46px; flex: none; display: grid; place-items: center; font-size: 26px; }
+.mastery-badge svg { width: 46px; height: 46px; }
+#skill-tree .mastery-bar { height: 10px; border-radius: 6px; background: var(--m-ink); border: 1px solid var(--m-line); }
+#skill-tree .mastery-shop { border: 2px solid var(--m-edge); border-radius: 16px; corner-shape: bevel; background: var(--m-field); padding: 14px 18px; }
+.mastery-shop h3 { display: flex; align-items: center; gap: 10px; font: 700 20px Georgia, "Palatino Linotype", serif; }
+.mastery-shop-row { gap: 10px; }
+.mastery-shop-row .small-button { font-size: 14px; padding: 6px 22px; }
+.mastery-mark { flex: none; vertical-align: -4px; }
+@media (max-width: 699px) {
+  #skill-tree .mastery-grid { grid-template-columns: minmax(0, 1fr); }
+  .mastery-run { grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; } .mastery-grade { width: 68px; height: 68px; } .mastery-grade.has { font-size: 36px; }
+}
+
+/* ---------- Prestige (js/ui/prestigeMenu.js): Kristall mit Stufe, Verluste warm, Listen nebeneinander, Warnknopf dunkel mit Goldrand ---------- */
+#prestige .journal-panel { width: min(1180px, calc(100% - 16px)); }
+#prestige .prestige-hero { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 20px; border: 2px solid var(--m-edge);
+  border-radius: 18px; corner-shape: bevel; background: radial-gradient(circle at 12% 50%, rgba(168, 116, 255, 0.22), var(--m-field) 45%); padding: 12px 22px; }
+#prestige .prestige-star { width: 140px; height: 140px; display: grid; place-items: center; font-size: 46px; }
+.prestige-star svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Zahl mittig im Kristall (bleibt auch schmal darin) */
+#prestige .prestige-star > span { position: absolute; left: 0; right: 0; top: 34%; bottom: auto; text-align: center; font: 700 26px Georgia, "Palatino Linotype", serif; color: #fff; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
+#prestige .prestige-hero-text h2 { font: 700 30px Georgia, "Palatino Linotype", serif; color: var(--m-text); }
+#prestige .prestige-points { color: var(--m-warm); font-size: 16px; }
+#prestige .q-bar { height: 10px; border-radius: 6px; background: var(--m-ink); border: 1px solid var(--m-line); }
+#prestige .q-fill { background: linear-gradient(90deg, #7b4be0, #d9c2ff); }
+#prestige p.up { color: var(--m-ok); }
+#prestige .prestige-preview td { border-bottom: 1px solid var(--m-line); } #prestige .prestige-preview td:first-child { color: var(--m-sub); }
+#prestige .prestige-preview tr.loss td:last-child { color: var(--m-warm); }
+#prestige .prestige-lists > div { border: 2px solid var(--m-line); border-radius: 14px; corner-shape: bevel; padding: 12px 16px; background: var(--m-field); }
+#prestige .prestige-lists > div:first-child { border-color: rgba(240, 217, 160, 0.5); }
+#prestige .prestige-lists > div:last-child { border-color: rgba(94, 224, 138, 0.5); }
+#prestige .prestige-lists ul { padding-left: 0; margin: 0; }
+#prestige .prestige-lists li { color: var(--m-text); list-style: none; padding-left: 2px; font-size: 14px; }
+#prestige .pl-reset li::before { content: '↺ '; color: var(--m-warm); font-weight: 900; }
+#prestige .pl-keep li::before { content: '✓ '; color: var(--m-ok); font-weight: 900; }
+#prestige .prestige-btn.m-btn-warn { display: flex; width: auto; margin: 14px auto 4px; }
+#prestige .prestige-btn.m-btn-warn:disabled { color: var(--m-off); border-color: var(--m-line); }
+#prestige .perk-card { border: 2px solid var(--m-line); border-radius: 14px; corner-shape: bevel; background: var(--m-field); }
+#prestige .perk-card.maxed { border-color: rgba(94, 224, 138, 0.55); }
+#prestige .perk-head strong { font-weight: 800; }
+#prestige .perk-card button { padding: 6px 18px; min-height: 40px; font-size: 14px; }
+#prestige .title-btn { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--m-line); border-radius: 18px / 50%; corner-shape: bevel; background: var(--m-field); color: var(--m-off); }
+#prestige .title-btn.active { color: var(--m-text); border-color: rgba(94, 224, 138, 0.55); }
+#prestige .title-btn .micon { width: 15px; height: 15px; } #prestige .title-btn.active .micon { color: var(--m-ok); }
+@media (max-width: 699px) {
+  #prestige .prestige-hero { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 10px 12px; }
+  #prestige .prestige-star { width: 96px; height: 96px; }
+  #prestige .prestige-star > span { font-size: 20px; top: 33%; }
+  #prestige .prestige-hero-text h2 { font: 800 22px system-ui, sans-serif; }
+  #prestige .prestige-lists { grid-template-columns: minmax(0, 1fr); }
+  #prestige .prestige-preview { min-width: 0; width: 100%; } #prestige .prestige-preview td { white-space: normal; }
+}
+
+/* ---------- Klassenwahl (js/ui/classSelect.js): Liste links, gewählte Klasse groß rechts, ohne X (kein Weg zurück) ---------- */
+#class-select { background: rgba(6, 5, 16, 0.92); }
+#class-select .class-select-inner { width: min(1240px, calc(100% - 32px)); padding: 24px 28px; text-align: left; border: 2px solid var(--m-violet); border-radius: 22px; corner-shape: bevel;
+  background: var(--m-gems), var(--m-panel); box-shadow: 0 0 0 5px rgba(168, 116, 255, 0.13), 0 20px 60px rgba(0, 0, 0, 0.6); }
+#class-select-title { font: 700 34px Georgia, "Palatino Linotype", serif; color: var(--m-text); margin: 0 0 16px; }
+.cls-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.cls-list { display: flex; flex-direction: column; gap: 8px; }
+.cls-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; padding: 6px 14px 6px 6px; min-height: 64px; text-align: left;
+  border: 2px solid var(--m-line); border-left: 6px solid var(--cls); border-radius: 12px; corner-shape: bevel; background: var(--m-field); color: var(--m-text); }
+.cls-row canvas { width: 64px; height: 48px; }
+.cls-row strong { display: block; font-size: 16px; font-weight: 800; }
+.cls-row small { display: block; color: var(--m-sub); font-size: 12px; }
+.cls-row.sel { border-color: #fff; border-left-color: var(--cls); background: var(--m-sel); }
+.cls-row:hover:not(.sel) { border-color: var(--m-light); border-left-color: var(--cls); }
+#class-select #class-cards { display: block; margin: 0; }
+#class-select #class-cards > .class-card { display: none; }
+#class-select #class-cards > .class-card.sel { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; column-gap: 24px; row-gap: 8px;
+  border: 2px solid var(--m-edge); border-top: 4px solid var(--cls); border-radius: 18px; corner-shape: bevel; background: var(--m-field); padding: 20px 24px; min-height: 480px; }
+#class-cards > .class-card.sel .class-preview { grid-column: 1; grid-row: 1 / span 5; width: 300px; height: 225px; align-self: center;
+  background: radial-gradient(circle at 50% 60%, #241d4a, #0b0a1c 70%); border: 2px solid var(--m-line); border-radius: 20px; corner-shape: bevel; }
+#class-cards > .class-card.sel > :not(canvas) { grid-column: 2; }
+#class-cards > .class-card.sel h2 { font: 700 34px Georgia, "Palatino Linotype", serif; color: var(--cls); margin: 0; }
+#class-cards > .class-card.sel > p.muted { font-size: 15px; color: var(--m-text); }
+#class-cards > .class-card.sel .class-traits { columns: 2; color: var(--m-sub); font-size: 14px; }
+#class-cards > .class-card.sel .class-stats { row-gap: 8px; font-size: 14px; }
+#class-cards > .class-card.sel .stat-track { height: 10px; border-radius: 6px; background: var(--m-ink); border: 1px solid var(--m-line); }
+#class-cards > .class-card.sel .stat-fill { background: var(--cls); }
+#class-cards > .class-card.sel > button { justify-self: start; margin-top: 10px; }
+#class-select :is(.legal-links, [data-control-text]) { text-align: center; }
+@media (max-width: 699px) {
+  /* Abstand oben: der Menüknopf (Spielstand laden) bleibt sichtbar und überdeckt den Rahmen nicht */
+  #class-select .class-select-inner { width: calc(100% - 16px); margin-top: 64px; padding: 14px; }
+  #class-select-title { font-size: 26px; }
+  .cls-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cls-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .cls-row { grid-template-columns: minmax(0, 1fr); flex: 1 1 0; min-width: 0; padding: 4px; min-height: 0; border-left-width: 2px; border-bottom: 5px solid var(--cls); } /* alle sechs nebeneinander, keine halb abgeschnittene Zeile */
+  .cls-row canvas { width: 100%; height: auto; aspect-ratio: 4 / 3; } .cls-row > span { display: none; }
+  #class-select #class-cards > .class-card.sel { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 14px; }
+  #class-cards > .class-card.sel > * { grid-column: 1 !important; grid-row: auto !important; }
+  #class-cards > .class-card.sel .class-preview { width: 200px; height: 150px; justify-self: center; }
+  #class-cards > .class-card.sel h2 { font-size: 28px; }
+  #class-cards > .class-card.sel .class-traits { columns: 1; }
+  #class-cards > .class-card.sel > button { justify-self: stretch; }
+}
+
+/* ---------- Begleiter (js/ui/companionMenu.js): gleich breite Karten, Bild oben, Schild „Aktiv“, grünes „Aktivieren“, „Wegschicken“ dunkel ---------- */
+#companions .journal-panel { width: min(1240px, calc(100% - 16px)); }
+#companions .companions-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+#companions .comp-card { position: relative; gap: 8px; padding: 0 16px 16px; overflow: hidden; border: 2px solid var(--m-line); border-radius: 16px; corner-shape: bevel; background: var(--m-field); }
+#companions .comp-preview { width: calc(100% + 32px); height: 150px; margin: 0 -16px 4px; object-fit: contain; align-self: stretch;
+  background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--comp-color) 30%, #0b0a1c), #0b0a1c 75%); border-bottom: 2px solid var(--m-line); }
+#companions .comp-card h2 { font-weight: 800; font-size: 18px; }
+#companions .comp-card.active { border-color: var(--m-ok); box-shadow: 0 0 0 2px rgba(94, 224, 138, 0.35); }
+#companions .comp-card.locked .comp-preview { filter: grayscale(0.8) brightness(0.5); }
+.comp-active { position: absolute; top: 10px; right: 12px; display: inline-flex; gap: 5px; align-items: center; padding: 3px 12px; border-radius: 10px; corner-shape: bevel;
+  font-size: 13px; font-weight: 800; color: var(--m-ink); background: var(--m-ok); }
+.comp-active .micon { width: 14px; height: 14px; }
+#companions .comp-role { color: var(--m-sub); font-size: 12px; letter-spacing: 0.08em; }
+#companions .comp-card p { font-size: 14px; color: var(--m-sub); }
+#companions .comp-abilities { font-size: 13px; color: var(--m-text); }
+#companions .comp-unlock { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--m-warm); }
+#companions .comp-unlock .micon { width: 15px; height: 15px; flex: none; }
+#companions .comp-unlock.done { color: var(--m-ok); }
+#companions .comp-card button { width: 100%; margin-top: auto; }
+#companions .comp-card button .micon { width: 16px; height: 16px; }
+#companions .comp-card .shop-buy { min-height: 44px; }
+@media (max-width: 699px) { #companions .companions-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Wähle eine Verbesserung (js/ui/upgradeChoice.js): ohne Rahmen und X, Kampf bleibt sichtbar, Farbe je Verbesserung, Taste als Kappe ---------- */
+#upgrade-choice { background: rgba(6, 5, 16, 0.55); }
+.upgrade-inner h1#upgrade-title { font: 700 34px Georgia, "Palatino Linotype", serif; color: var(--m-text); text-shadow: 0 2px 10px #000; }
+#upgrade-cards { display: flex; justify-content: center; flex-wrap: wrap; gap: 22px; }
+#upgrade-cards .upgrade-card { width: 270px; min-height: 250px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px 16px;
+  border: 2px solid var(--m-edge); border-top: 4px solid var(--upc, var(--m-light)); border-radius: 18px; corner-shape: bevel; background: rgba(19, 17, 43, 0.94); color: var(--m-text); }
+#upgrade-cards .upgrade-card:hover, #upgrade-cards .upgrade-card:focus-visible { border-color: #fff; border-top-color: var(--upc); background: var(--m-sel); transform: translateY(-4px); }
+#upgrade-cards .upgrade-icon { width: 84px; height: 84px; display: grid; place-items: center; font-size: 44px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--upc) 35%, transparent), transparent 70%); border: 2px solid color-mix(in srgb, var(--upc) 60%, transparent); }
+#upgrade-cards .upgrade-card strong { font-weight: 800; font-size: 20px; color: var(--m-text); }
+#upgrade-cards .upgrade-card > span:not(.upgrade-icon) { font-size: 15px; color: var(--upc); }
+#upgrade-cards .upgrade-card small { margin-top: auto; font-size: 13px; color: var(--m-sub); }
+.m-key { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; margin-left: 4px; border: 1px solid var(--m-edge); border-radius: 6px;
+  background: var(--m-ink); color: var(--m-text); font: 800 13px system-ui, sans-serif; }
+@media (max-width: 699px) {
+  #upgrade-cards { flex-direction: column; align-items: center; gap: 10px; }
+  #upgrade-cards .upgrade-card { width: min(340px, 92vw); min-height: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; text-align: left; padding: 12px; }
+  #upgrade-cards .upgrade-card > :not(.upgrade-icon) { grid-column: 2; }
+  #upgrade-cards .upgrade-icon { grid-row: 1 / span 3; width: 56px; height: 56px; font-size: 30px; }
+  #upgrade-cards .upgrade-card small { margin-top: 0; }
+  .upgrade-inner h1#upgrade-title { font-size: 26px; }
+}
+
+/* ---------- Du bist gefallen! (index.html #defeat): zerbrochener Kristall, Kampf dahinter grau, grüner Knopf; Text wie bisher ---------- */
+#defeat { background: rgba(6, 5, 16, 0.55); backdrop-filter: grayscale(1) brightness(0.6); }
+.defeat-panel.panel { width: min(520px, calc(100% - 24px)); padding: 26px 30px; }
+.defeat-crystal { width: 120px; height: 120px; display: block; margin: -4px auto 4px; }
+.defeat-panel h1#defeat-title { font: 700 34px Georgia, "Palatino Linotype", serif; color: var(--m-text); }
+.defeat-panel #defeat-retry { width: 100%; margin-top: 10px; }
+
+/* ---------- Truhe öffnen und Gegenstand erhalten (js/ui/shopMenu.js): Licht nacheinander Grau → Violett → Gold → Türkis-Weiß (Zeiten unverändert),
+   Karte mit Seltenheitsrahmen, großes Symbol links, „Ausrüsten“ und „Noch eine“ grün, Behalten/Verkaufen dunkel ---------- */
+.shop-stage { background: radial-gradient(circle at 50% var(--stage-y), #171338 0%, #07061a 70%); }
+.glow-normal { --glow: rgba(200, 200, 214, 0.55); }
+.glow-epic { --glow: rgba(168, 116, 255, 0.75); }
+.glow-legendary { --glow: rgba(255, 200, 90, 0.8); }
+.glow-mimo { --glow: rgba(239, 255, 252, 0.9); }
+.stage-result { width: min(620px, calc(100% - 24px)); }
+.result-title { font: 700 22px Georgia, "Palatino Linotype", serif; color: var(--m-text); letter-spacing: 0; text-transform: none; }
+.result-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; border-width: 3px; border-color: var(--m-edge); border-radius: 16px; corner-shape: bevel;
+  background: rgba(13, 11, 30, 0.96); padding: 16px 18px; }
+.result-card > :not(.result-icon) { grid-column: 2; }
+.result-card .result-icon { position: static; grid-column: 1; grid-row: 1 / span 6; width: 96px; height: 96px; align-self: start; }
+.result-card.r-box-legendary { border-color: var(--r-legendary); } .result-card.r-box-epic { border-color: var(--r-epic); } .result-card.r-box-mimo { border-color: var(--r-mimo); }
+.result-card .tt-name { font: 700 22px Georgia, "Palatino Linotype", serif; }
+.result-card .down { color: var(--m-warm) !important; }
+.result-card li.missing { color: var(--m-sub); } /* fehlende Werte lesbar, nicht fast schwarz */
+.result-luck { color: var(--m-warm); }
+.result-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.result-actions button { min-height: 46px; border: 2px solid var(--m-edge); border-radius: 23px / 50%; corner-shape: bevel; background: var(--m-ink); color: var(--m-text); font-weight: 700; }
+.result-actions button.go, .result-actions button.again:not(:disabled) { color: #fff; background: #1f6b43; border-color: var(--m-ok); }
+.result-actions button:disabled { color: var(--m-off); background: #17162a; border-color: #34314f; }
+.result-why { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--m-warm); }
+@media (max-width: 699px) {
+  /* Truhe höher und kleiner, damit Karte und alle Knöpfe darunter Platz haben; der Ergebnisbereich scrollt notfalls selbst */
+  .shop-stage { --stage-y: 15%; }
+  .stage-chest-wrap { zoom: 0.55; }
+  .stage-result { top: calc(var(--stage-y) + 80px); max-height: calc(100% - var(--stage-y) - 90px); }
+  .result-card { grid-template-columns: 64px minmax(0, 1fr); padding: 12px; } .result-card .result-icon { width: 64px; height: 64px; }
+  .result-actions { grid-template-columns: minmax(0, 1fr); }
 }

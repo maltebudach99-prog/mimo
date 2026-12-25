@@ -90,6 +90,12 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Verbessern zeigt die Stufen als Rautenkette.
 - MIMO ist in diesen Menüs jetzt türkis-weiß statt rosa, auch bei der MIMO-Truhe.
 - Einheitlicher Name „Quests & Erfolge“ im ganzen Spiel.
+- Weltkarte neu: Die Welten liegen als gezeichnete Inseln auf einer Karte, rechts stehen alle Angaben zur gewählten Welt. Neu ist die Zeile „Zuwachs je Welle“ mit Leben und Schaden je Welle – in der MIMO-Dimension wird es schnell steiler. Auf schmalen Bildschirmen ist die Karte eine Liste. Die Werte der Welten bleiben gleich.
+- Quests & Erfolge, Meisterschaft, Prestige und Begleiter haben den neuen Look mit gezeichneten Symbolen statt Emojis. Die Meisterschaft zeigt deine Note groß und die Abzeichen von Bronze bis Kosmos gezeichnet, das Prestige einen Kristall mit deiner Stufe. Belohnungen bleiben gleich.
+- Klassenwahl neu: links die Liste aller Klassen mit ihrer Figur, rechts die gewählte Klasse groß. Jede Klasse hat eine eigene Menüfarbe passend zur Figur. Mit dem Steuerkreuz nach rechts springst du direkt zum Knopf „… wählen“.
+- Die Verbesserungswahl hat eine eigene Farbe je Verbesserung und ein Tastenschild, das Niederlage-Fenster einen zerbrochenen Kristall. Werte und Auswahl bleiben gleich.
+- Truhe öffnen: „Gegenstand erhalten“ zeigt ein großes Symbol in einem Rahmen in der Farbe der Seltenheit, „Ausrüsten“ und „Noch eine“ sind grün. Geht Ausrüsten nicht, steht der Grund darunter. Auf schmalen Bildschirmen sind alle Knöpfe erreichbar. Chancen und Beute bleiben gleich.
+- Der Talentbaum Wildnis des Waldläufers hat eine eigene Farbe, die sich deutlich vom Fallensteller unterscheidet.
 
 ### Fehlerbehebungen
 - Updates wurden oft nicht gefunden: Die Desktop-Version 0.6 hat neue Versionen häufig übersehen, sowohl mit „Nur Hinweis“ als auch mit „Updates laden“. Das lässt sich nur mit einer neuen Programmdatei beheben: Wer noch 0.6 hat, lädt die neue Version einmal von der Download-Seite und entpackt sie wie gewohnt. Deine Spielstände bleiben erhalten. Klappt die Suche nach Updates nicht (z. B. ohne Internet), steht das jetzt in den Einstellungen unter „Updates“ mit dem Knopf „Erneut prüfen“, ohne Fenster und ohne Störung im Spiel.

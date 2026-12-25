@@ -369,14 +369,14 @@
   <div id="journal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="journal-title">
     <div class="journal-panel">
       <header class="journal-head">
-        <h1 id="journal-title" data-i18n="journal.title">Quests &amp; Erfolge</h1>
+        <h1 id="journal-title" data-micon="cup"><span data-i18n="journal.title">Quests &amp; Erfolge</span></h1>
         <nav id="journal-tabs" class="journal-tabs" data-tabs>
-          <button type="button" data-tab="quests" data-i18n="journal.tabQuests">📜 Quests</button>
-          <button type="button" data-tab="challenges" data-i18n="journal.tabChallenges">🎯 Herausforderungen</button>
-          <button type="button" data-tab="secrets" data-i18n="journal.tabSecrets">🏆 Erfolge</button>
-          <button type="button" data-tab="profile" data-i18n="journal.tabProfile">🎖️ Profil &amp; Titel</button>
-          <button type="button" data-tab="stats" data-i18n="journal.tabStats">📊 Statistik</button>
-          <button type="button" data-tab="leaderboard" data-i18n="journal.tabLeaderboard">🥇 Rangliste</button>
+          <button type="button" data-tab="quests" data-micon="news"><span data-i18n="journal.tabQuests">Quests</span></button>
+          <button type="button" data-tab="challenges" data-micon="flag"><span data-i18n="journal.tabChallenges">Herausforderungen</span></button>
+          <button type="button" data-tab="secrets" data-micon="cup"><span data-i18n="journal.tabSecrets">Erfolge</span></button>
+          <button type="button" data-tab="profile" data-micon="star"><span data-i18n="journal.tabProfile">Profil &amp; Titel</span></button>
+          <button type="button" data-tab="stats" data-micon="up"><span data-i18n="journal.tabStats">Statistik</span></button>
+          <button type="button" data-tab="leaderboard" data-micon="laurel"><span data-i18n="journal.tabLeaderboard">Rangliste</span></button>
         </nav>
         <button type="button" id="journal-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuJournal">✕</button>
       </header>
@@ -387,9 +387,9 @@
   <div id="worlds" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="worlds-title">
     <div class="journal-panel">
       <header class="journal-head">
-        <h1 id="worlds-title" data-i18n="worlds.title">🗺️ Weltkarte</h1>
+        <h1 id="worlds-title" data-micon="map"><span data-i18n="worlds.title">Weltkarte</span></h1>
         <p class="muted" style="flex:1;margin:0" data-i18n="worlds.subtitle">Jede Welt hat eigene Monster, einen eigenen Boss und eigenen Fortschritt. Besiege den Boss einer Welt, um die nächste freizuschalten.</p>
-        <button type="button" id="worlds-tower" class="worlds-tower" data-i18n="worlds.tower">🗼 Turm der 100 Prüfungen</button>
+        <button type="button" id="worlds-tower" class="worlds-tower" data-micon="tower"><span data-i18n="worlds.tower">Turm der 100 Prüfungen</span></button>
         <button type="button" id="worlds-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuWorlds">✕</button>
       </header>
       <div id="worlds-grid" class="worlds-grid journal-content"></div>
@@ -399,7 +399,7 @@
   <div id="companions" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="companions-title">
     <div class="journal-panel">
       <header class="journal-head">
-        <h1 id="companions-title" data-i18n="companions.title">🐾 Begleiter</h1>
+        <h1 id="companions-title" data-micon="paw"><span data-i18n="companions.title">Begleiter</span></h1>
         <p class="muted" style="flex:1;margin:0" data-i18n="companions.subtitle">Ein Begleiter ist aktiv und folgt dir. Freischaltung über den Shop, Bosse oder Erfolge.</p>
         <div class="shop-wallet small-wallet"><span class="coin"></span><span id="companions-gold"></span></div>
         <button type="button" id="companions-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuCompanions">✕</button>
@@ -427,7 +427,7 @@
   <div id="prestige" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="prestige-title">
     <div class="journal-panel">
       <header class="journal-head">
-        <h1 id="prestige-title" data-i18n="prestige.title">🔱 Prestige</h1>
+        <h1 id="prestige-title" data-micon="crystal"><span data-i18n="prestige.title">Prestige</span></h1>
         <p class="muted" style="flex:1;margin:0" data-i18n="prestige.subtitle">Ab Stufe 100: neu beginnen, stärker werden. Prestige-Punkte bringen dauerhafte Boni.</p>
         <button type="button" id="prestige-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuPrestige">✕</button>
       </header>
@@ -451,7 +451,7 @@
       <h1 id="defeat-title" data-i18n="defeat.title">Du bist gefallen!</h1>
       <p id="defeat-wave"></p>
       <p class="muted" data-i18n="defeat.hint">XP, Stufe und Glüglü bleiben erhalten. Die Welle beginnt von vorn.</p>
-      <button type="button" id="defeat-retry" data-i18n="defeat.retry">Welle neu starten</button>
+      <button type="button" id="defeat-retry" class="m-btn-go" data-i18n="defeat.retry">Welle neu starten</button>
     </div>
   </div>
 
@@ -506,6 +506,7 @@
   <script src="js/data/effects.js"></script>
   <script src="js/data/patchnotes.js"></script>
   <script src="js/data/menuIcons.js"></script>
+  <script src="js/data/menuArt.js"></script>
   <script src="js/data/mastery.js"></script>
   <script src="js/utils/base64.js"></script>
   <script src="js/save/migrations.js"></script>

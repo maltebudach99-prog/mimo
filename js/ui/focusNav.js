@@ -139,6 +139,14 @@
         return;
       }
       const a = from.getBoundingClientRect();
+      // fester Weg (0.7 M3): data-nav-right="id" usw. springt direkt dorthin, wenn das Ziel anwählbar ist und ganz in dieser Richtung liegt
+      // (z. B. Klassenzeile → „… wählen“; schmal liegt der Knopf darunter, dann gilt die normale Suche)
+      const jump = from.dataset && from.dataset['nav' + dir[0].toUpperCase() + dir.slice(1)];
+      const fixed = jump && document.getElementById(jump);
+      if (fixed && items.includes(fixed)) {
+        const f = fixed.getBoundingClientRect();
+        if ((vx > 0 && f.left >= a.right) || (vx < 0 && f.right <= a.left) || (vy > 0 && f.top >= a.bottom) || (vy < 0 && f.bottom <= a.top)) { fixed.focus(); return; }
+      }
       let best = null;
       let bestScore = Infinity;
       for (const el of items) {

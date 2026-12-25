@@ -1,5 +1,6 @@
 // Menü-Symbole als SVG (0.7 M1, Daten: js/data/menuIcons.js). Einfarbig in currentColor, Größe über CSS oder size.
 //   G.menuIcons.svg(name, size?)  → neues <svg>-Element (Kopie einer einmal gebauten Vorlage)
+//   G.menuIcons.html(name)        → dasselbe als Text für Vorlagen (0.7 M3)
 //   G.menuIcons.decorate(root)    → setzt in [data-micon="name"] ein Symbol vorn ein (einmal je Element, nur bei Aufbau/Ereignissen)
 // Nie im Game Loop aufrufen: Symbole entstehen nur, wenn ein Menü gebaut wird.
 (function () {
@@ -43,5 +44,8 @@
     }
   }
 
-  G.menuIcons = Object.freeze({ svg, decorate, has: (name) => Object.prototype.hasOwnProperty.call(G.menuIconData.icons, name) });
+  // Symbol als Text für HTML-Vorlagen (innerHTML), aus der einmal gebauten Vorlage
+  const html = (name) => template(name).outerHTML;
+
+  G.menuIcons = Object.freeze({ svg, html, decorate, has: (name) => Object.prototype.hasOwnProperty.call(G.menuIconData.icons, name) });
 })();

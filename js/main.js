@@ -1889,8 +1889,11 @@
     b.dataset.glyph = text.textContent.trim();
     text.replaceWith(G.menuIcons.svg(name));
   }
-  // M2: feste Symbole in Inventar und Crafting (Titel, Reiter, Aufräumen), einmal beim Start
-  for (const id of ['inventory', 'crafting', 'shop']) G.menuIcons.decorate(document.getElementById(id));
+  // M2/M3: feste Symbole in den Menüköpfen (Titel, Reiter, Aufräumen, Turm), einmal beim Start
+  for (const id of ['inventory', 'crafting', 'shop', 'worlds', 'journal', 'prestige', 'companions']) G.menuIcons.decorate(document.getElementById(id));
+  // M3: zerbrochener Kristall über „Du bist gefallen!“ (Zeichnung js/data/menuArt.js), einmal beim Start
+  const defeatPanel = document.querySelector('.defeat-panel');
+  if (defeatPanel && G.menuArt) defeatPanel.insertAdjacentHTML('afterbegin', `<svg class="defeat-crystal" viewBox="0 0 120 120" aria-hidden="true">${G.menuArt.brokenCrystal}</svg>`);
   // Menüleiste links: zeigt das offene Menü (Pause breit, sonst schmal) und wechselt direkt in ein anderes. Gleiche Regeln wie Knöpfe und
   // Tasten: Turm-Sperren über towerLock (Weltkarte öffnet in der Rast das Rast-Fenster), sonst die canOpen-Prüfung des Menüs.
   const railMenus = { inventory: inventoryMenu, skills: skillMenu, companions: companionMenu, crafting: craftingMenu, shop: shopMenu,
