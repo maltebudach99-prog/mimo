@@ -718,6 +718,30 @@
     'kr.k0': { phase: 1, steps: [{ m: 'kr.spiegel', gapAfter: 0.8 }, { m: 'kr.resonanz', gapAfter: 0 }] }, // Spiegelstrahl → Resonanz (ab P2)
     'kr.k1': { phase: 3, steps: [{ m: 'kr.sprung', gapAfter: 0.4 }, { m: 'kr.sprung', gapAfter: 0 }] },     // Doppelsprung
   });
+
+  // ----- MIMO-Wächter „Hüter der Letzten Pforte“ (0.7 WB7, Welt-Boss der MIMO-Dimension W7; Werte boss-designer) -----
+  // Signatur Torring-Portale (Skript js/systems/bossPforte.js): Was er in ein Portal schickt, kommt am Partner heraus; Warnungen zeigen beide Seiten.
+  //   gatefan  Keil Wächter → Eingang (halfIn °) + Austrittskeil am Partner zum Ziel (r px, half °); gemeinsam ein Treffer
+  //   gaterun  Streifen width Wächter → Eingang, zweiter Streifen Ausgang → durch das Ziel (length px), speed px/s; ein Treffer
+  //            beide: Eingang from–reach px vom Wächter, Ausgang mindestens near px vom Ziel – sonst fällt der Zug aus
+  //   gatemove ein Portalpaar zieht um, Zielkreise r · gatebeam zwei Sektoren (r, half °) aus einem Paar zur Mitte, Balken width in sweep s hindurch
+  //   gatestream Bänder width durch jedes Paar, reach px ab Mitte; second { turn °, turnTime s, windup } = zweite Welle nach der Drehung
+  const mvp = (act) => G.enemies.mimoGuardian.classic[act];
+  Object.assign(maneuvers, {
+    'pf.faecher': { kind: 'gatefan', windup: 1.5, halfIn: 12, half: 20, r: 420, from: 150, reach: 640, near: 130, damage: 1.2, recover: 0.8 },
+    'pf.spirale': { kind: 'classic', act: mvp('spiral'), recover: 0.8 },
+    'pf.nova': { kind: 'classic', act: mvp('nova'), recover: 0.6 },
+    'pf.salve': { kind: 'classic', act: mvp('volley'), recover: 0.6 },
+    'pf.stampf': { kind: 'salvo', windup: 1.3, count: 5, r: 70, minGap: 150, spread: 220, stagger: 0.15, damage: 1.1, recover: 0.8 },
+    'pf.lauf': { kind: 'gaterun', phase: 2, windup: 1.6, width: 110, length: 700, speed: 680, from: 60, reach: 700, near: 150, damage: 1.4, recover: 1.0 },
+    'pf.umzug': { kind: 'gatemove', phase: 2, windup: 1.5, r: 80, damage: 0.9, recover: 0.6 },
+    'pf.regen': { kind: 'salvo', phase: 3, at: 'script', windup: 1.4, r: 64, minGap: 150, off: 90, stagger: 0.12, damage: 1.0, recover: 0.8 },
+    'pf.strahl': { kind: 'gatebeam', phase: 3, windup: 1.6, sweep: 1.2, r: 360, half: 35, width: 40, damage: 1.2, recover: 1.0 },
+    'pf.strom': { kind: 'gatestream', phase: 4, windup: 2.5, width: 160, reach: 900, damage: 1.3, recover: 1.5, second: { turn: 45, turnTime: 0.6, windup: 2.0 } },
+  });
+  Object.assign(chains, {
+    'pf.k0': { phase: 2, steps: [{ m: 'pf.faecher', gapAfter: 0.8 }, { m: 'pf.lauf', gapAfter: 0 }] }, // Portalfächer → Sternenlauf
+  });
   const RUIN_PILLARS = [];
   for (let k = 0; k < 4; k++) {
     const a = ((45 + 90 * k) * Math.PI) / 180;
@@ -768,6 +792,27 @@
           pattern: { id: 'mo.glocke', first: 18, every: 35, notAfter: 'mo.k0', gap: 3 },
           moves: [['mo.gruftruf', 2], ['mo.nova', 1], ['mo.faecher', 2], ['mo.griff', 2], ['mo.portal', 2], ['mo.spirale', 1], ['mo.grab', 3], ['mo.sturz', 2]],
           chains: [['mo.k0', 2]] },
+      ],
+    },
+    // MIMO-Wächter (0.7 WB7): vier Phasen 100/70/40/15 %, Pausen 1,3 / 1,0 / 0,85 / 0,7 s; keine Arena-Hindernisse (ruhige Mitte), nur Portale:
+    // gate { ring (px Grundstellung), r (px), reach/moveMin (px, Umzug ab Mitte), apart (px zum anderen Paar), clear (px: kein Geschoss-Austritt so
+    // nah am Spieler), spin (rad/s, Phase 4), leash (px: Kampf weitergezogen → Portale öffnen neu) }. Pfortenstrom nur in Phase 4.
+    mimoGuardian: {
+      enemy: 'mimoGuardian', script: 'pforte', world: true, range: [200, 360],
+      gate: { ring: 300, r: 46, reach: 380, moveMin: 200, apart: 150, clear: 130, spin: 0.15, leash: 520,
+        colors: { ringA: '#c9ced9', ringB: '#9fb4e8', hole: '#05040c', hot: '#f4f7ff', exit: '#ff823c', exitCore: '#fff1e0' } },
+      phases: [
+        { at: 1, call: null, pause: 1.3, taken: 1, speed: 0.7, early: 'pf.lauf',
+          moves: [['pf.faecher', 3], ['pf.stampf', 3], ['pf.spirale', 2], ['pf.nova', 2], ['pf.salve', 2]], chains: [] },
+        { at: 0.7, get call() { return G.t('boss.mimoGuardian.call2'); }, pause: 1.0, taken: 1, speed: 0.9, early: 'pf.regen',
+          moves: [['pf.faecher', 3], ['pf.stampf', 2], ['pf.spirale', 1], ['pf.nova', 1], ['pf.salve', 1], ['pf.lauf', 3], ['pf.umzug', 2]], chains: [['pf.k0', 2]] },
+        { at: 0.4, get call() { return G.t('boss.mimoGuardian.call3'); }, pause: 0.85, taken: 1,
+          moves: [['pf.faecher', 2], ['pf.stampf', 1], ['pf.spirale', 1], ['pf.nova', 1], ['pf.salve', 1], ['pf.lauf', 2], ['pf.umzug', 1], ['pf.regen', 3], ['pf.strahl', 3]],
+          chains: [['pf.k0', 2]] },
+        { at: 0.15, get call() { return G.t('boss.mimoGuardian.call4'); }, pause: 0.7, taken: 1, speed: 1.1,
+          pattern: { id: 'pf.strom', first: 8, every: 28, notAfter: 'pf.k0', gap: 3 },
+          moves: [['pf.faecher', 2], ['pf.stampf', 1], ['pf.spirale', 2], ['pf.nova', 1], ['pf.salve', 1], ['pf.lauf', 3], ['pf.regen', 2], ['pf.strahl', 2]],
+          chains: [['pf.k0', 2]] },
       ],
     },
     // Prismenhüter (0.7 WB6): drei Phasen 100/60/25 %, Pausen 1,4 / 1,0 / 0,8 s, Prismenraster nur in Phase 3 (first 18 s, every 35 s).

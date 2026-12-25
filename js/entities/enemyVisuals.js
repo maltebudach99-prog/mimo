@@ -2370,8 +2370,89 @@
     circle(ctx, r * 0.18, 0, r * 0.16, v.core, v.outline, 1.5); // kleiner Kern, leicht in Blickrichtung
   }
 
+  // MIMO-Wächter „Hüter der Letzten Pforte“ (0.7 WB7, Steckbrief W7 + art-director): hohler Torring aus 8 Ringsegmenten um einen schwebenden
+  // Prismakern. Das Frontsegment (Kerbe, zwei Silberzacken) zeigt fest nach +x, die übrigen wandern langsam um den Ring. cracked (P2): Risse, Segmente
+  // auseinander; broken (P3): zwei Segmente treiben lose außen; last (P4): ohne Armringe, Kern fest silberweiß.
+  function gateSeg(ctx, r, a, half, ro, ri, fill, v) {
+    ctx.beginPath(); ctx.arc(0, 0, ro, a - half, a + half); ctx.arc(0, 0, ri, a + half, a - half, true); ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 7; ctx.strokeStyle = v.outline; ctx.stroke();
+    ctx.fillStyle = v.dark; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, ro - 1, a - half, a + half); ctx.arc(0, 0, ri + (ro - ri) * 0.36, a + half, a - half, true); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, ro - 1, a - half, a + half); ctx.lineWidth = 3; ctx.strokeStyle = v.rim; ctx.stroke(); // Silberrand außen
+    ctx.beginPath(); ctx.arc(0, 0, ri + (ro - ri) * 0.36, a - half * 0.8, a + half * 0.8); ctx.lineWidth = 1.5; ctx.strokeStyle = v.gold; ctx.stroke();
+  }
+  // Kernfarben je Aussehen einmal vorberechnet (8 Stufen je Übergang durch coreHues, dazu der Schein) – beim Zeichnen nur noch nachschlagen
+  const GATE_CORES = new Map();
+  const GATE_STEPS = 8;
+  function gateCores(v) {
+    let c = GATE_CORES.get(v);
+    if (c) return c;
+    const L = v.coreHues, n = L.length;
+    c = { col: [], glow: [], thread: hexAlpha(v.crack, 0.6), shine: hexAlpha('#ffffff', 0.55) };
+    for (let i = 0; i < (n > 1 ? n * GATE_STEPS : 1); i++) {
+      const col = mixHex(L[Math.floor(i / GATE_STEPS)], L[(Math.floor(i / GATE_STEPS) + 1) % n], (i % GATE_STEPS) / GATE_STEPS);
+      c.col.push(col);
+      c.glow.push(hexAlpha(col, v.broken ? 0.3 : 0.22));
+    }
+    GATE_CORES.set(v, c);
+    return c;
+  }
+  function mixHex(a, b, k) {
+    const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16);
+    const m = (s) => Math.round(((p >> s) & 255) + (((q >> s) & 255) - ((p >> s) & 255)) * k);
+    return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1);
+  }
+  function drawGateRing(ctx, r, t, v) {
+    const ro = r * (v.cracked ? 1.04 : 1), ri = r * (v.cracked ? 0.64 : 0.6);
+    if (!v.last) for (let s = -1; s <= 1; s += 2) { // Armringe: gekippt (Ellipse), schweben seitlich
+      const y = s * r * 1.28, x = r * 0.12 + Math.sin(t * 1.4 + s) * r * 0.05;
+      ctx.beginPath(); ctx.ellipse(x, y, r * 0.3, r * 0.17, s * 0.35, 0, TAU);
+      ctx.lineWidth = r * 0.2; ctx.strokeStyle = v.outline; ctx.stroke();
+      ctx.lineWidth = r * 0.12; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.lineWidth = r * 0.05; ctx.strokeStyle = v.body; ctx.stroke();
+    }
+    const half = (v.cracked ? 0.29 : 0.34), rot = (t * 0.12) % 1; // 7 wandernde Segmente zwischen +0,1 und −0,1 Umlauf (Front bleibt frei)
+    const n = v.broken ? 5 : 7;
+    const from = 0.45, span = TAU - 0.9;
+    for (let i = 0; i < n; i++) {
+      const w = span / n, a = from + w * (i + 0.5) + Math.sin(rot * TAU + i * 0.9) * (v.cracked ? 0.09 : 0.04);
+      gateSeg(ctx, r, a, Math.min(half, w * 0.43), ro, ri, i % 2 ? v.body : v.segment, v);
+    }
+    if (v.broken) for (let s = -1; s <= 1; s += 2) { // zwei lose Segmente treiben außen
+      ctx.save();
+      const a = Math.PI + s * (0.75 + Math.sin(t * 0.8 + s) * 0.12), d = r * 0.42;
+      ctx.translate(Math.cos(a) * d, Math.sin(a) * d); ctx.rotate(Math.sin(t * 0.6 + s) * 0.3);
+      gateSeg(ctx, r, a, 0.24, ro * 0.92, ri * 1.05, v.body, v);
+      ctx.restore();
+    }
+    // Silberzacken + Frontsegment (Blickrichtung +x)
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(r * 0.86, s * r * 0.36); ctx.lineTo(r * 1.36, s * r * 0.2); ctx.lineTo(r * 0.98, s * r * 0.1); ctx.closePath();
+      ctx.lineWidth = 5; ctx.strokeStyle = v.outline; ctx.stroke(); ctx.fillStyle = v.rim; ctx.fill();
+    }
+    gateSeg(ctx, r, 0, 0.42, ro * 1.03, ri * 0.92, v.segment, v);
+    ctx.beginPath(); ctx.moveTo(r * 1.06, -r * 0.09); ctx.lineTo(r * 0.8, 0); ctx.lineTo(r * 1.06, r * 0.09); ctx.closePath(); ctx.fillStyle = v.outline; ctx.fill(); // Kerbe
+    if (v.cracked) {
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = 1.1 + i * 1.37, c = Math.cos(a), s = Math.sin(a); ctx.moveTo(c * ro * 0.98, s * ro * 0.98); ctx.lineTo(c * ro * 0.86 - s * 5, s * ro * 0.86 + c * 5); ctx.lineTo(c * ro * 0.76 + s * 3, s * ro * 0.76 - c * 3); }
+      ctx.lineWidth = 2; ctx.strokeStyle = v.crack; ctx.stroke();
+    }
+    // Prismakern: gestrecktes Achteck, schwebt frei in der dunklen Mitte
+    const K = gateCores(v), ci = Math.floor(((t / v.coreTime) % 1) * K.col.length), q = r * (v.broken ? 0.36 : 0.32);
+    circle(ctx, 0, 0, q * 1.45, K.glow[ci]);
+    if (v.broken) { ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = 0.5 + i * TAU / 5 + t * 0.2; ctx.moveTo(Math.cos(a) * q, Math.sin(a) * q); ctx.lineTo(Math.cos(a) * ri, Math.sin(a) * ri); } ctx.lineWidth = 1.5; ctx.strokeStyle = K.thread; ctx.stroke(); }
+    ctx.beginPath();
+    ctx.moveTo(q * 1.25, 0); ctx.lineTo(q * 0.55, q * 0.72); ctx.lineTo(-q * 0.55, q * 0.72); ctx.lineTo(-q * 1.05, 0); ctx.lineTo(-q * 0.55, -q * 0.72); ctx.lineTo(q * 0.55, -q * 0.72); ctx.closePath();
+    ctx.lineWidth = 5; ctx.strokeStyle = v.outline; ctx.stroke();
+    ctx.fillStyle = K.col[ci]; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(q * 1.25, 0); ctx.lineTo(q * 0.55, -q * 0.72); ctx.lineTo(-q * 0.55, -q * 0.72); ctx.lineTo(-q * 0.1, 0); ctx.closePath(); ctx.fillStyle = K.shine; ctx.fill();
+  }
+
   const SHAPES = {
     prism: drawPrism,
+    gateRing: drawGateRing,
     pyrkarun: (ctx, r, t, v) => G.bossVisuals.shapes.pyrkarun(ctx, r, t, v), // eigener Turm-Boss (bossVisuals.js) – Sterbebild, Vorschau
     torgrund: (ctx, r, t, v) => G.bossVisuals.shapes.torgrund(ctx, r, t, v),
     voltharr: (ctx, r, t, v) => G.bossVisuals.shapes.voltharr(ctx, r, t, v),

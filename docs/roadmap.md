@@ -198,6 +198,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
     Portalschritt, Grabaufbruch, Säulensturz, Totenglocke; Schattenreich neu (Gruftplatten, Schattenwald-Rand, Nebelsenke, Portal in den Ecken)
   - **WB6 Kristallwächter „der Prismenhüter“** (25.12.2026, patch/0.7): Spiegelstrahl mit Reflexion an Kristallpfeilern (ein Strahl = ein Treffer),
     Kristallwuchs, Resonanz, Zerschlag, Prismensprung, Prismenfokus, Prismenraster; Kristallhöhlen neu (Höhlenfels, Adern, Pfützen, Kristallfächer am Rand)
+  - **WB7 MIMO-Wächter „Hüter der Letzten Pforte“** (25.12.2026, patch/0.7): vier Phasen, Portalpaare (Geschosse, Keile, Lauf und Strahlen kommen am Partner
+    heraus, für den Spieler ohne Wirkung), Portalfächer, Sternenlauf, Portalverschiebung, Sternenregen, Prismastrahl, Pfortenstrom – damit sind alle sieben Welt-Bosse gebaut
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring

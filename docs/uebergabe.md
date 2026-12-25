@@ -1,11 +1,17 @@
-# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak + WB4 Schlackenfürst + WB5 Morvath + WB6 Prismenhüter gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak + WB4 Schlackenfürst + WB5 Morvath + WB6 Prismenhüter + WB7 MIMO-Wächter gebaut, alle sieben Welt-Bosse fertig; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+
+## 0.7 WB7 MIMO-Wächter „Hüter der Letzten Pforte“ (25.12.2026 Nachtschicht 2, patch/0.7)
+- `mimoGuardian` ist bossKit-Welt-Boss mit Skript `js/systems/bossPforte.js` (Portalpaare, Arten gatefan/gaterun/gatemove/gatebeam/gatestream, Haken `renderOver`).
+  Manöver `pf.*`, Kette pf.k0, vier Phasen 70/40/15, keine Arena-Hindernisse. Form `gateRing` mit dreistufigem bloom. Weltoptik MIMO ist WO2 (unverändert).
+- Test-Ursache gefunden: „kein Kit / keine Säulen“ in enemies war ein zufällig roter Hainhüter-Test, dessen Boss stehen blieb → `G.bossKit.clear()` in makeWorld, alle Boss-Tests warten mit `runUntil`, bis der erwartete Zufallszug kam (8 Läufe grün).
+- Bilder Ausgaben/0.7-bosse/mimo-waechter/wb7-*.png (15), Ausgaben/0.7-welten/mimo-wb7/. Werkzeug bosse/pforte-bilder.js. Messung Laufsatz M8 (wb7alt = alt, wb7neu = neu).
+- Als Nächstes: Spieltest der sieben Bosse durch den Nutzer (Liste im Nachtbericht), dann Menüs M1.
 
 ## 0.7 WB6 Kristallwächter „der Prismenhüter“ + Look Kristallhöhlen (25.12.2026 Nachtschicht, patch/0.7)
 - `crystalWarden` ist bossKit-Welt-Boss mit Skript `js/systems/bossPrisma.js` (Arten mirror/prismgrid/regrow, onRam-Splitterring, Resonanz über salvoSpots, Prismensprung leapTarget).
   Manöver `kr.*`, Ketten kr.k0/k1, 6 Pfeilerplätze (`arena.crystalPillar`, kristall-5/6 starten leer). Form `prism` mit zweistufigem bloom. Rage-Tests nutzen jetzt mimoGuardian.
 - Kristallhöhlen-Look: worldLooks `cave` / `caveRim` / Deko `cave` (crystalCluster matt, stone, puddle), worlds.js crystal (Funkeln 18).
 - Bilder Ausgaben/0.7-bosse/kristallwaechter/wb6-*.png, Ausgaben/0.7-welten/kristall/ alt/neu. Werkzeug bosse/prisma-bilder.js. Messung Laufsatz C8 (wb5neu = alt, wb6neu = neu).
-- Als Nächstes WB7 MIMO-Wächter.
 
 ## 0.7 WB5 Knochenkönig Morvath „der Gruftherr“ + Look Schattenreich (25.12.2026 Nachtschicht, patch/0.7)
 - `boneKing` ist bossKit-Welt-Boss mit Skript `js/systems/bossMorvath.js` (Seelenernte: Gegner `soulSpark`, `bossKit.minionDied`; Portalschritt leapTarget; Lanze über wants).

@@ -73,6 +73,7 @@
   <script src="../js/systems/bossVorgrath.js"></script>
   <script src="../js/systems/bossMorvath.js"></script>
   <script src="../js/systems/bossPrisma.js"></script>
+  <script src="../js/systems/bossPforte.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -114,8 +115,14 @@
       for (let i = 0; i < ticks; i++) { env.sys.update(DT); env.hz.update(DT); if (each) each(i); }
     }
 
+    // Boss-Züge sind gewichtete Zufallswahl: weiterlaufen, bis done() erfüllt ist (höchstens max s) – die Prüfung danach bleibt gleich streng
+    function runUntil(env, done, each, max = 120) {
+      for (let t = 0; t < max && !done(); t += 5) runH(env, 5, each);
+    }
+
     // Testwelt: Spieler in der Mitte, Gegnersystem, Fortschritt, Beute
     function makeWorld(classId = 'warrior', immortal = false) {
+      G.bossKit.clear(); // ein fehlgeschlagener Boss-Test lässt seinen Boss samt Arena stehen – sonst scheitern alle folgenden mit
       const world = { width: W, height: H };
       const progression = new G.Progression(G.progressionData);
       const player = new G.Player(cfg.player, W, H);
@@ -502,16 +509,6 @@
       });
     }
 
-    test('Boss: Wut-Phase unter 50 % (schneller, zusätzliches Muster)', () => {
-      const env = makeWorld('warrior', true);
-      const b = env.sys.spawnEnemy('mimoGuardian', env.player.x + 250, env.player.y, S1); // 0.7 WB6: Kristallwächter ist bossKit-Boss
-      const before = b.patternList.length;
-      b.takeDamage(b.maxHp * 0.55);
-      env.sys.update(DT);
-      assert(b.enraged && env.events.enrage[0] === 'mimoGuardian');
-      assert(b.patternList.length > before && b.speed > G.enemies.mimoGuardian.speed);
-    });
-
     // ----- Phasen (0.4) -----
     const MELEE = { type: 'melee', range: 20, windup: 0.5, cooldown: 1 };
     const NOVA = { type: 'nova', windup: 0.6, cooldown: 2, count: 8, projectile: { kind: 'orb', speed: 200, radius: 6, color: '#ffffff' }, range: 600 };
@@ -521,12 +518,28 @@
         behavior: 'chase', attack: MELEE, abilities: [NOVA], rewards: { xp: 1, glueglue: [1, 1], glueglueChance: 0, healChance: 0, manaChance: 0 },
         visual: { shape: 'golem', body: '#888888', accent: '#ffffff', eyes: '#ffffff' } }, extra);
     }
+    // Boss mit alter Wut-Phase (enrage, bis 0.6 bei allen Endbossen)
+    function rageDef() {
+      return phaseDef({ category: 'boss', behavior: 'boss', movement: { preferredRange: 240, minRange: 160, maxRange: 360 }, patternPause: 0.9, patterns: [NOVA, SLAM],
+        enrage: { threshold: 0.5, cooldownMultiplier: 0.65, speedMultiplier: 1.2, extraPatterns: [{ type: 'charge', windup: 0.8, speed: 680, duration: 0.7, damageMult: 1.4 }] } });
+    }
     function spawnDef(env, def) {
       const e = env.sys.pool.acquire();
       e.spawn(def, env.player.x + 250, env.player.y, S1);
       env.sys.featured = e;
       return e;
     }
+
+    test('Boss: Wut-Phase unter 50 % (schneller, zusätzliches Muster)', () => {
+      const env = makeWorld('warrior', true);
+      const def = rageDef(); // 0.7 WB7: alle Endbosse laufen im bossKit, die Wut-Phase prüft ein Testgegner
+      const b = spawnDef(env, def);
+      const before = b.patternList.length;
+      b.takeDamage(b.maxHp * 0.55);
+      env.sys.update(DT);
+      assert(b.enraged && env.events.enrage[0] === def.id);
+      assert(b.patternList.length > before && b.speed > def.speed);
+    });
 
     test('Phasen: Schwellen der Reihe nach, kurze Pause, höchstens 1 s unverwundbar, neue Fähigkeiten', () => {
       const env = makeWorld('warrior', true);
@@ -571,13 +584,13 @@
     });
 
     test('Wut bleibt Sonderfall der Phasen: alte Bosse unverändert (keine Pause, keine Unverwundbarkeit)', () => {
-      for (const d of ENEMIES.filter((x) => x.enrage)) {
+      for (const d of [rageDef(), ...ENEMIES.filter((x) => x.enrage)]) {
         const ph = G.enemyAI.phases(d);
         assert(ph.length === 1 && ph[0].enrage && ph[0].pause === 0 && ph[0].invulnerable === 0, d.id);
         assert(ph[0].patterns.length === d.patterns.length + d.enrage.extraPatterns.length, `${d.id}: Muster`);
       }
       const env = makeWorld('warrior', true);
-      const b = env.sys.spawnEnemy('mimoGuardian', env.player.x + 250, env.player.y, S1); // 0.7 WB5/WB6: Knochenkönig und Kristallwächter sind bossKit-Bosse
+      const b = spawnDef(env, rageDef());
       b.takeDamage(b.maxHp * 0.6);
       env.sys.update(DT);
       assert(b.enraged && b.state !== 'phase' && !(b.invulnTime > 0) && env.events.phase.length === 0);
@@ -991,9 +1004,11 @@
       let pat = false;
       const step = () => { if (e.bk.man) seen[e.bk.phase].add(e.bk.man.id); if (env.hz.patternBusy() && env.hz.patterns.active[0].data === G.mapPatterns.springStorm) pat = true; };
       runH(env, 40, step);
+      runUntil(env, () => seen[0].has('wg.saat'), step);
       assert(e.bk.phase === 0 && !pat, 'Phase 1: ' + e.bk.phase);
       e.hp = e.maxHp * 0.45;
       runH(env, 60, step);
+      runUntil(env, () => seen[1].has('wg.saat') && (seen[1].has('wg.hecke') || seen[1].has('wg.wurzelKnospe')) && pat, step);
       assert(e.alive && e.bk.phase === 1 && e.phase === 1, 'Phase 2 fehlt');
       assert(seen[0].has('wg.saat') && !seen[0].has('wg.hecke') && !seen[0].has('wg.wurzelKnospe'), 'Phase 1: ' + [...seen[0]].join('/'));
       assert(seen[1].has('wg.saat') && (seen[1].has('wg.hecke') || seen[1].has('wg.wurzelKnospe')) && pat, 'Phase 2: ' + [...seen[1]].join('/') + ' Muster ' + pat);
@@ -1025,6 +1040,7 @@
         for (let k = 0; k < G.obstacles.count; k++) if (G.obstacles.alive[k] && G.obstacles.tag[k] && G.obstacles.tag[k].indexOf('eisbrocken-') === 0) tagged = true;
       };
       runH(env, 40, step);
+      runUntil(env, () => seen[0].has('ym.splitter') && seen[0].has('ym.lauf') && tagged, step);
       assert(e.bk.phase === 0 && !pat, 'Phase 1: ' + e.bk.phase);
       assert(seen[0].has('ym.splitter') && seen[0].has('ym.lauf') && !seen[0].has('ym.brocken') && tagged, 'Phase 1: ' + [...seen[0]].join('/') + ' Blöcke ' + tagged);
       // Gletscherlauf gegen einen Eisblock: Boss vor dem Block, Spieler dahinter → Prall = Fenster (betäubt, Schaden × 1,5)
@@ -1040,6 +1056,7 @@
       assert(e.alive && e.bk.phase === 1, 'Phase 2 fehlt');
       e.hp = e.maxHp * 0.2;
       runH(env, 60, step);
+      runUntil(env, () => seen[2].size >= 3 && pat, step);
       assert(e.alive && e.bk.phase === 2 && e.phase === 2, 'Phase 3 fehlt');
       assert(seen[2].size >= 3 && pat, 'Phase 3: ' + [...seen[2]].join('/') + ' Muster ' + pat);
       e.takeDamage(1e9);
@@ -1072,6 +1089,7 @@
         maxPlates = Math.max(maxPlates, n);
       };
       runH(env, 40, step);
+      runUntil(env, () => seen[0].has('dd.platten'), step);
       assert(e.bk.phase === 0 && !pat, 'Phase 1: ' + e.bk.phase);
       assert(seen[0].has('dd.platten') && !seen[0].has('dd.stroeme'), 'Phase 1: ' + [...seen[0]].join('/'));
       e.hp = e.maxHp * 0.5;
@@ -1079,6 +1097,7 @@
       assert(e.alive && e.bk.phase === 1, 'Phase 2 fehlt');
       e.hp = e.maxHp * 0.2;
       runH(env, 60, step);
+      runUntil(env, () => seen[2].size >= 3 && pat, step);
       assert(e.alive && e.bk.phase === 2 && e.phase === 2, 'Phase 3 fehlt');
       assert(seen[2].size >= 3 && pat, 'Phase 3: ' + [...seen[2]].join('/') + ' Muster ' + pat);
       assert(maxPlates >= 3 && maxPlates <= 9 && onPlayer === 0, `Platten gleichzeitig ${maxPlates}, unter dem Spieler vor Phase 3: ${onPlayer}`);
@@ -1138,6 +1157,7 @@
       assert(onSpot || seen[1].has('mo.portal'), 'nicht am Randort ' + Math.round(e.x - A.cx) + '/' + Math.round(e.y - A.cy));
       e.hp = e.maxHp * 0.2;
       runH(env, 60, step);
+      runUntil(env, () => seen[2].has('mo.glocke') && seen[2].size >= 4, step);
       assert(e.alive && e.bk.phase === 2 && seen[2].has('mo.glocke') && seen[2].size >= 4, 'Phase 3: ' + [...seen[2]].join('/'));
       minion(250, 0).takeDamage(1e9);
       env.sys.update(DT);
@@ -1193,14 +1213,109 @@
       assert(!seen[0].has('kr.resonanz') && !seen[0].has('kr.fokus'), 'Phase 1: ' + [...seen[0]].join('/'));
       e.hp = e.maxHp * 0.5;
       runH(env, 40, step);
+      runUntil(env, () => seen[1].size >= 5, step);
       assert(e.alive && e.bk.phase === 1 && seen[1].size >= 5, 'Phase 2: ' + [...seen[1]].join('/'));
       e.hp = e.maxHp * 0.2;
       runH(env, 60, step);
+      runUntil(env, () => seen[2].has('kr.raster') && seen[2].has('kr.fokus'), step);
       assert(e.alive && e.bk.phase === 2 && seen[2].has('kr.raster') && seen[2].has('kr.fokus'), 'Phase 3: ' + [...seen[2]].join('/'));
       e.takeDamage(1e9);
       runH(env, 0.1);
       assert(!A.active && !G.obstacles.room && !G.bossKit.live && env.events.bossDefeated.includes('crystalWarden'), 'Arena bleibt nach dem Tod');
       return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
+    });
+
+    test('MIMO-Wächter „Hüter der Letzten Pforte“ (0.7 WB7): 4800 Leben, r 52, vier Phasen, Geschosse und Züge durch Portalpaare (beide Seiten gewarnt, ein Treffer), Portale ohne Wirkung für den Spieler, Pfortenstrom, räumt auf', () => {
+      const d = G.enemies.mimoGuardian, B = G.bossData.defs.mimoGuardian, M = G.bossData.maneuvers, K = G.BossKit;
+      assert(d.hp === 4800 && d.damage === 30 && d.radius === 52 && d.bossReward.trophy && d.behavior === 'scripted' && !d.enrage && B.world && d.epithet === 'Hüter der Letzten Pforte', 'Werte');
+      assert(B.phases.map((p) => p.at).join() === '1,0.7,0.4,0.15' && d.phases.map((p) => p.threshold).join() === '0.7,0.4,0.15', 'Phasen');
+      for (const id of Object.keys(M)) if (id.indexOf('pf.') === 0) assert((M[id].kind === 'classic' ? M[id].act.windup : M[id].windup) >= 1, id + ': Vorwarnung < 1 s');
+      assert(K.phasesFor(B, 2)[0].moves.some((m) => m[0] === 'pf.lauf') && K.phasesFor(B, 2)[1].moves.some((m) => m[0] === 'pf.regen'), '2. Begegnung');
+      const env = withHazards(makeWorld('warrior', true)), p = env.player;
+      const e = env.sys.spawnEnemy('mimoGuardian', p.x + 280, p.y + 60, S1);
+      e.damage = 1;
+      const kit = G.bossKit, bk = e.bk, g = bk.gates, W = (tag) => kit.warns.filter((w) => w.on && w.tag === tag);
+      assert(kit.boss === e && !G.bossArena.active && !G.obstacles.room && g.length === 4, 'Kit/Portale/keine Hindernisse');
+      bk.mode = 'walk'; bk.pause = 99;
+      runH(env, 1);
+      assert(g[0].open === 1 && g[1].open === 1 && g[2].open === 0 && Math.hypot(g[0].x - g[1].x, g[0].y - g[1].y) > 590, 'Paar A offen, Paar B zu');
+      const reset = () => { p.hp = p.maxHp; e.x = e.prevX = bk.gx + 60; e.y = e.prevY = bk.gy + 60; e.knockX = e.knockY = 0; bk.mode = 'walk'; bk.pause = 99; bk.man = null; bk.chain = null; bk.gateBusy = false; };
+      // Spieler steht im Portal: keine Wirkung
+      const x0 = g[0].x, y0 = g[0].y;
+      p.x = p.prevX = x0; p.y = p.prevY = y0; p.hp = p.maxHp;
+      env.sys.pool.active.forEach((q) => { if (q !== e) q.alive = false; });
+      const hp0 = p.hp;
+      runH(env, 0.3);
+      assert(Math.hypot(p.x - x0, p.y - y0) < 1 && p.hp >= hp0, 'Portal wirkt auf den Spieler');
+      // Geschoss: tritt einmal am Partner in gleicher Richtung aus; nie nah am Spieler
+      const shot = (dx) => { env.sys.spawnHostile(g[0].x - 80, g[0].y, 0, { kind: 'orb', speed: 300, radius: 7, color: '#fff' }, 1, null); return env.sys.hostile.active[env.sys.hostile.active.length - 1]; };
+      p.x = p.prevX = bk.gx; p.y = p.prevY = bk.gy + 350;
+      let h = shot();
+      runH(env, 0.3);
+      assert(h.gated && Math.hypot(h.x - g[1].x, h.y - g[1].y) < 60 && h.vx > 0 && bk.pass === 1, 'Geschoss nicht am Partner');
+      runH(env, 1);
+      assert(bk.pass === 1, 'Geschoss mehrfach versetzt');
+      env.sys.hostile.releaseAll();
+      p.x = p.prevX = g[1].x; p.y = p.prevY = g[1].y + 100;
+      h = shot();
+      runH(env, 0.3);
+      assert(!h.gated && Math.hypot(h.x - g[0].x, h.y - g[0].y) < 60, 'Austritt direkt neben dem Spieler');
+      env.sys.hostile.releaseAll();
+      // Portalfächer: zwei Keile, Austritt am Partner, ein Treffer
+      reset(); p.x = p.prevX = g[0].x - 250; p.y = p.prevY = g[0].y;
+      e.x = e.prevX = bk.gx + 60; e.y = e.prevY = bk.gy;
+      kit._go(e, 'pf.faecher', env.sys, p);
+      assert(bk.man && bk.man.id === 'pf.faecher' && W(51).length === 2, 'Portalfächer startet nicht');
+      assert(W(51)[0].x === e.x && W(51)[1].x === g[0].x && K.inWarn(W(51)[1], p.x, p.y, 1), 'Austrittskeil nicht am Partner');
+      runH(env, 1.6);
+      assert(W(51).length === 0 && p.hp < p.maxHp && p.hp >= p.maxHp - e.damage * 1.21, 'Fächer: kein oder doppelter Treffer');
+      // Phase 2: Paar B, Sternenlauf durch das Portal
+      reset(); e.hp = e.maxHp * 0.65;
+      runH(env, 7);
+      assert(bk.phase === 1 && g[2].open === 1, 'Paar B nicht offen');
+      reset(); p.x = p.prevX = g[0].x - 200; p.y = p.prevY = g[0].y;
+      e.x = e.prevX = bk.gx - 100; e.y = e.prevY = bk.gy;
+      kit._go(e, 'pf.lauf', env.sys, p);
+      assert(bk.man && bk.man.id === 'pf.lauf' && W(52).length === 2, 'Sternenlauf startet nicht');
+      const L = W(52)[1];
+      let off = 0;
+      runH(env, 4, () => { if (e.state === 'charge' && !W(52).some((w) => K.inWarn(w, e.x, e.y, 2))) off++; });
+      assert(off === 0 && W(52).length === 0 && p.hp < p.maxHp && p.hp >= p.maxHp - e.damage * 1.41, 'Lauf verlässt die Warnung oder trifft falsch: ' + off);
+      assert(!bk.gateBusy, 'Portale bleiben gesperrt');
+      // Portalverschiebung: ein Portal zum Spieler, Abstand zum anderen Paar
+      reset(); p.x = p.prevX = bk.gx + 200; p.y = p.prevY = bk.gy + 200;
+      kit._go(e, 'pf.umzug', env.sys, p);
+      assert(W(53).length === 2, 'Umzug startet nicht');
+      runH(env, 1.6);
+      for (let i = 0; i < 2; i++) for (let j = 2; j < 4; j++) assert(Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y) >= 149, 'Portale zu dicht');
+      // Phase 3 und 4: Züge, Pfortenstrom, Kreisen
+      const seen = [new Set(), new Set(), new Set(), new Set()];
+      const step = () => { if (bk.man) seen[bk.phase].add(bk.man.id); p.hp = p.maxHp; p.x = p.prevX = bk.gx + 90; p.y = p.prevY = bk.gy + 120; };
+      reset(); bk.pause = 0; e.hp = e.maxHp * 0.35;
+      runH(env, 60, step);
+      runUntil(env, () => seen[2].has('pf.regen') && seen[2].has('pf.strahl') && seen[2].size >= 6, step);
+      assert(e.alive && bk.phase === 2 && seen[2].has('pf.regen') && seen[2].has('pf.strahl') && seen[2].size >= 6, 'Phase 3: ' + [...seen[2]].join('/'));
+      let twoBands = 0;
+      e.hp = e.maxHp * 0.1;
+      runH(env, 60, () => { step(); if (W(55).length === 2) twoBands++; assert(W(55).length === 0 || W(55).length === 2, 'halber Pfortenstrom'); });
+      assert(bk.phase === 3 && seen[3].has('pf.strom') && twoBands > 100 && !seen[3].has('pf.umzug'), 'Phase 4: ' + [...seen[3]].join('/'));
+      // Pfortenstrom, während die Portale gerade umziehen wollen: Bänder bleiben an den Portalen
+      reset(); G.bossScripts.pforte._place(bk, bk.gx, bk.gy, env.world, B.gate);
+      bk.gateMove = true;
+      kit._go(e, 'pf.strom', env.sys, p);
+      assert(W(55).length === 2, 'Strom startet nicht');
+      const gx0 = bk.gx;
+      runH(env, 2, () => { p.hp = p.maxHp; assert(bk.gx === gx0 && g.every((q) => W(55).length === 0 || W(55).some((w) => K.inWarn(w, q.x, q.y, 0))), 'Bänder nicht an den Portalen'); });
+      runH(env, 4, () => { p.hp = p.maxHp; });
+      assert(!bk.gateMove && !bk.gateBusy, 'Umzug bleibt hängen');
+      // Kampf zieht weiter: Portale öffnen um den Wächter neu
+      reset(); bk.gx += 900; for (const q of g) q.x += 900;
+      runH(env, 1.6);
+      assert(Math.hypot(bk.gx - e.x, bk.gy - e.y) < 200 && g[0].open === 1, 'Portale ziehen nicht nach');
+      e.takeDamage(1e9);
+      runH(env, 0.1);
+      assert(!kit.live && kit.nWarn === 0 && env.events.bossDefeated.includes('mimoGuardian'), 'räumt nicht auf');
+      return `Phase 3: ${[...seen[2]].join('/')} | Phase 4: ${[...seen[3]].join('/')}`;
     });
 
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {

@@ -46,7 +46,7 @@
       this.props = 0; // aktive Hindernisse (def.prop, z. B. Blitzstäbe)
       this.trenchSaves = 0; // Zähler (Test/Mess-Bot): so oft wurde ein Gegner vor dem Überqueren eines Grabens zurückgesetzt
       this.hostile = new G.Pool(
-        () => ({ kind: '', color: '', rim: '', core: '', x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, angle: 0, radius: 0, damage: 0, effect: null, life: 0 }),
+        () => ({ kind: '', color: '', rim: '', core: '', x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, angle: 0, radius: 0, damage: 0, effect: null, life: 0, gated: false }),
         64,
         400
       );
@@ -644,6 +644,7 @@
       h.damage = damage;
       h.effect = effect;
       h.life = PROJECTILE_DISTANCE / spec.speed;
+      h.gated = false; // schon durch ein Torring-Portal geflogen (0.7 WB7, bossPforte.js)
     }
 
     // blast: Explosion eines Entfesselten beim Tod (zählt in this.blasts)

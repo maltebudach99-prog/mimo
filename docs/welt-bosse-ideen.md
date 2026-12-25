@@ -136,6 +136,7 @@ Fluchtregel: s ≤ 190·(windup − 0,25) px → 1,2 s 180 · 1,5 s 237 · 2,0 s
 - Muster „Pfortenstrom“: zwei Bänder (160 breit) von Portal A zu B, Warnung 2,5 s.
 - Abgrenzung zu Zerrovax (B10, Remix der Turm-Bosse, Platztausch, Klone, Arenabruch, Kobalt/Magenta-Rose): Wächter nur Portal-Regel, obsidian/silber.
 - Balance: HP 4800 bei 4 Phasen; Phase 4 ≤ ≈ 90 s.
+- **Gebaut 0.7 WB7 (25.12.2026, Nachtschicht)**: 4 Phasen (70/40/15), r 52, Form `gateRing` (hohler Ring aus 8 Segmenten #3b4568/#4a557c, Frontsegment mit Kerbe und zwei Silberzacken fest nach vorn, Prismakern wandert hellblau–grün–sand über Weiß; P2 Risse, P3 lose Segmente, P4 Kern silberweiß ohne Armringe). Keine Arena-Hindernisse, nur Portale r 46 auf Ring 300 (Paar A ein Keil, Paar B zwei). Geschosse gehen einmal durch ein Portal, nie Austritt < 130 px am Spieler. Portalfächer 1,5 s (Keil 12° + Austrittskeil 20°, r 420), Pfortenstampf 5 × r 70 (1,3 s), Spirale/Nova/Salve als classic (1,0–1,2 s, Salve ×0,7 statt 1,0) · P2 Sternenlauf (1,6 s, Breite 110, 680 px/s), Portalverschiebung (1,5 s, 2 × r 80) · P3 Sternenregen (1 + Spiegelpaare r 64, 1,4 s), Prismastrahl aus einem Portalpaar zur Mitte (1,6 s, r 360, ±35°, Schwenk 1,2 s) · P4 Pfortenstrom (2 Bänder 160 breit, 900 px ab Mitte, 2,5 s; 45° gedreht noch einmal 2,0 s; ab 8 s alle 28 s), Portale kreisen 0,15 rad/s. Kombo Portalfächer → Sternenlauf 0,8 s. Zieht der Kampf > 520 px weiter, öffnen die Portale schadlos neu.
 
 ---
 

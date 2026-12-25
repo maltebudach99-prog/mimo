@@ -1610,29 +1610,35 @@
     visual: { shape: 'gresmol', boss: true, body: '#b4bf4a', belly: '#d9d38a', dark: '#1e220c', rim: '#e4e8b0', wart: '#6a7428', eyes: '#8a5fb0',
       eyeCore: '#f0e8ff', bubble: '#c8d8b8', particle: '#c8d8b8' },
   };
+  // MIMO-Wächter „Hüter der Letzten Pforte“: Endboss der MIMO-Dimension. Seit 0.7 WB7 Welt-Boss im bossKit (behavior 'scripted',
+  // js/data/bosses.js defs.mimoGuardian + js/systems/bossPforte.js: Torring-Portale, vier Phasen 100/70/40/15 %). classic = alte Aktionen der
+  // Gegner-KI, Vorwarnung ≥ 1,0 s (bis 0.6: 0,3–0,8 s). Die Feuerwichtel-Beschwörung der alten Wut-Phase entfällt (Steckbrief W7: keine Diener).
   enemies.mimoGuardian = {
-    name: 'MIMO-Wächter', category: 'boss',
-    hp: 4800, damage: 30, speed: 110, radius: 44, behavior: 'boss', // 0.4 Etappe E: 3200 → 4800 (klar härter als Aeryx)
-    movement: { preferredRange: 240, minRange: 160, maxRange: 360 },
-    patternPause: 0.9,
-    patterns: [
-      { type: 'spiral', windup: 0.6, duration: 3.2, interval: 0.08, arms: 5, turnSpeed: 1.9, projectile: { kind: 'orb', speed: 260, radius: 7, color: '#ff7ad9' }, damageMult: 0.5 },
-      { type: 'nova', windup: 0.8, count: 24, projectile: { kind: 'shard', speed: 300, radius: 6, color: '#7fe3ff' }, damageMult: 0.6 },
-      { type: 'barrage', windup: 0.5, shots: 7, interval: 0.2, spread: 10, projectile: { kind: 'orb', speed: 340, radius: 8, color: '#ffd23f' } },
-      { type: 'slam', windup: 0.3, count: 5, radius: 85, delay: 1.0, spread: 220, damageMult: 1.2 },
-    ],
-    enrage: {
-      threshold: 0.5, cooldownMultiplier: 0.65, speedMultiplier: 1.2,
-      extraPatterns: [
-        { type: 'charge', windup: 0.8, speed: 680, duration: 0.7, damageMult: 1.4 },
-        { type: 'summon', windup: 0.9, minion: 'fireImp', count: 3, maxMinions: 6 },
-      ],
+    name: 'MIMO-Wächter', get epithet() { return G.t('boss.mimoGuardian.epithet'); }, category: 'boss',
+    hp: 4800, damage: 30, speed: 110, radius: 52, behavior: 'scripted', boss: 'mimoGuardian', // 0.4 Etappe E: 3200 → 4800 (klar härter als Aeryx)
+    phases: [{ threshold: 0.7 }, { threshold: 0.4 }, { threshold: 0.15 }],
+    classic: {
+      spiral: { type: 'spiral', windup: 1.0, duration: 3.2, interval: 0.08, arms: 5, turnSpeed: 1.9, damageMult: 0.5,     // Torring-Spirale (0,6 s)
+        projectile: { kind: 'orb', speed: 260, radius: 7, color: '#ff3c28', rim: '#2a0806', core: '#fff1e0' } },
+      nova: { type: 'nova', windup: 1.2, count: 24, damageMult: 0.6,                                                       // Splitternova (0,8 s)
+        projectile: { kind: 'shard', speed: 300, radius: 6, color: '#ff823c', rim: '#2a0806', core: '#fff1e0' } },
+      volley: { type: 'barrage', windup: 1.0, shots: 7, interval: 0.2, spread: 10, damageMult: 0.7,                        // Salve (0,5 s, ×1,0)
+        projectile: { kind: 'orb', speed: 340, radius: 8, color: '#ff5a28', rim: '#2a0806', core: '#fff1e0' } },
     },
     spawn: null,
     rewards: { xp: 1100, glueglue: [900, 1200], glueglueChance: 1, healChance: 1, manaChance: 1 },
     bossReward: { trophy: true, coinShower: 24 },
-    visual: { shape: 'crystal', body: '#2a1050', accent: '#ff7ad9', eyes: '#ffe14a', aura: '#ff7ad9' },
+    // Draufsicht (Steckbrief W7 + art-director 0.7 WB7): hohler Torring aus 8 Segmenten um einen schwebenden Prismakern, zwei Armringe; Obsidian als
+    // Schattenseite, Silberrand, Gold nur dünne Linie, kein Violett. Phase 2 Risse und auseinandergerückt (cracked), Phase 3 nur 6 Segmente, zwei treiben
+    // lose (broken), Phase 4 Kern fest silberweiß, ohne Armringe (last). coreHues = Wanderfarben des Kerns (nie Cyan 170–200°, nie Violett).
+    visual: { shape: 'gateRing', body: '#3b4568', dark: '#1b1f33', segment: '#4a557c', rim: '#c9ced9', gold: '#d8c27a', outline: '#05040c', crack: '#e8ecf6',
+      eyes: '#ffffff', coreHues: ['#b4c4f0', '#f4f7ff', '#b0e0c0', '#e8dca8', '#b0e0c0', '#f4f7ff'], coreTime: 12, aura: '#8fa4d8', particle: '#c9ced9',
+      cracked: false, broken: false, last: false, bloomAt: 1 },
   };
+  const GV = enemies.mimoGuardian.visual;
+  GV.bloom = Object.assign({}, GV, { cracked: true, bloomAt: 2 });
+  GV.bloom.bloom = Object.assign({}, GV.bloom, { broken: true, bloomAt: 3 });
+  GV.bloom.bloom.bloom = Object.assign({}, GV.bloom.bloom, { last: true, coreHues: ['#f4f7ff'], aura: '#dfe6f5' });
 
   function deepFreeze(obj) {
     Object.freeze(obj);

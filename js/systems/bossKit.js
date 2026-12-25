@@ -1386,6 +1386,8 @@
           }
         }
       }
+      const S = G.bossScripts[this.boss.bk.def.script];
+      if (S && S.renderOver) S.renderOver(ctx, this.boss, this, time); // Wirkung über ihrer Warnfläche (0.7 WB7 Prismastrahl)
       this._renderGauge(ctx); // N9: Pegel an der Figur
     }
   }
