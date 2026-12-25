@@ -8,6 +8,8 @@
   Pause/Einstellungen neu in `index.html` (#menu), Gruppen in `saveMenu._showGroup`, CSS-Abschnitt „Menü-Fundament 0.7 M1“ am Ende von style.css.
   Kein Speicherformat. Titelbildschirm bleibt warm. Bilder `Ausgaben/0.7-menue-m1/` (neu-*, alt-*, schmal-*), Werkzeug `Ausgaben/0.7-werkzeug/menue/m1-bilder.js`.
 - Teil 3 M2: nur Entwürfe (`entwurf/0.7-m2/`, Bilder `Ausgaben/0.7-menue-m2/`), **wartet auf Freigabe des Nutzers**, nichts eingebaut.
+  Nach Art-Director nachgebessert (Liste und Offenes in `docs/menue-optik-0.7.md` „M2-Entwürfe“, Commit bff5495). Bilder neu: `m2-inventar-vergleich`,
+  `m2-crafting-fehlt`. Bau erst nach Freigabe; offene Entscheidungen dort am Ende.
 - Für M2 vorgemerkt: siehe `docs/patch-0.7-plan.md` unter M1 „Gebaut“.
 
 ## 0.7 WB7 MIMO-Wächter „Hüter der Letzten Pforte“ (25.12.2026 Nachtschicht 2, patch/0.7)
