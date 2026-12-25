@@ -2086,7 +2086,8 @@
         else if (m.at === 'row' || m.at === 'front') { // front (T4 B1 Zapfenfront): Reihe quer zur Linie Boss → Ziel // Reihe (T4 A3, Funkenregen): count Kreise im Abstand minGap auf der Linie Boss → Ziel, mittig am Ziel
           const dx = p.x - e.x, dy = p.y - e.y, l = Math.sqrt(dx * dx + dy * dy) || 1, W = sys.world;
           for (let k = 0; k < m.count && n < 16; k++) {
-            const bx = m.mid ? e.x + dx * m.mid : p.x, by = m.mid ? e.y + dy * m.mid : p.y; // mid (0.7 WB2 Dornenhecke): Reihe bei diesem Anteil der Strecke Boss → Ziel
+            const ah = m.ahead ? (m.ahead + ((m.count - 1) / 2) * m.minGap) / l : 0; // ahead (0.7 WB3 Splitterreihe): Reihe beginnt ahead px vor dem Boss, feste Länge
+            const bx = ah ? e.x + dx * ah : m.mid ? e.x + dx * m.mid : p.x, by = ah ? e.y + dy * ah : m.mid ? e.y + dy * m.mid : p.y; // mid (0.7 WB2 Dornenhecke): Reihe bei diesem Anteil der Strecke Boss → Ziel
             const o = (k - (m.count - 1) / 2) * m.minGap, ux = m.at === 'front' ? -dy / l : dx / l, uy = m.at === 'front' ? dx / l : dy / l, x = bx + ux * o, y = by + uy * o;
             if (x < 40 || y < 40 || x > W.width - 40 || y > W.height - 40) continue;
             P[2 * n] = x; P[2 * n + 1] = y; n++;

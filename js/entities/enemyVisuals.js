@@ -1111,6 +1111,57 @@
     ctx.stroke();
   }
 
+  // Frostriese Ymrak „der Eisbrecher“ (0.7 WB3, Steckbrief W3): schwerer Klotz von oben, Blick nach +x – Pelzumhang hinten, breite
+  // Schultern mit Eisharnisch (ab Phase 3 = visual.berserk weg, Umriss schmaler, Risse), Kopf mit hellem Bart, ungleiche Fäuste:
+  // links Stein, rechts in einem Eisklumpen (Farben wie die Eisblöcke, kleiner als ein Block). Augen kühl türkis, nie Orange.
+  function drawGiant(ctx, r, t, v) {
+    ctx.lineJoin = 'round';
+    const sw = Math.sin(t * 2.2) * 0.06, O = v.outline;
+    // Pelzumhang (hinten, gezackter Saum)
+    ctx.beginPath();
+    ctx.moveTo(r * 0.1, -r * 0.78);
+    for (let k = 0; k <= 8; k++) { const a = -Math.PI / 2 - (k / 8) * Math.PI, q = k % 2 ? r * 0.86 : r * 1.0; ctx.lineTo(-r * 0.12 + Math.cos(a) * q, Math.sin(a) * q * 0.92); }
+    ctx.lineTo(r * 0.1, r * 0.78);
+    ctx.closePath();
+    ctx.fillStyle = v.fur; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+    ctx.strokeStyle = v.furDark; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let k = 0; k < 5; k++) { const y = (-0.55 + k * 0.27) * r; ctx.moveTo(-r * 0.55, y); ctx.lineTo(-r * 0.9, y * 1.1); }
+    ctx.stroke();
+    // Fäuste (unter dem Rumpf hervor): links Stein, rechts im Eisklumpen
+    const fl = r * (0.98 + sw), fr = r * (0.98 - sw);
+    circle(ctx, r * 0.55, -fl * 0.82, r * 0.3, v.body, O, 2.5);
+    circle(ctx, r * 0.62, -fl * 0.82, r * 0.12, v.dark, null, 0);
+    ctx.beginPath(); // Eisklumpen: kantig, Füllung/Oberseite/Kante wie die Eisblöcke
+    for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3 + 0.3, q = r * (k % 2 ? 0.36 : 0.42); const x = r * 0.58 + Math.cos(a) * q, y = fr * 0.84 + Math.sin(a) * q; if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.closePath();
+    ctx.fillStyle = v.clump; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = v.clumpEdge; ctx.stroke();
+    circle(ctx, r * 0.52, fr * 0.78, r * 0.2, v.clumpTop, null, 0);
+    // Rumpf
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.66, r * 0.8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-r * 0.12, 0, r * 0.4, r * 0.52, 0, 0, Math.PI * 2); ctx.fillStyle = v.dark; ctx.fill();
+    // Eisharnisch auf den Schultern (Phase 3: abgebrochen, nur Risse auf dem Rumpf)
+    if (!v.berserk) {
+      for (let s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(r * 0.28, s * r * 0.42); ctx.lineTo(r * 0.05, s * r * 0.98); ctx.lineTo(-r * 0.38, s * r * 0.86); ctx.lineTo(-r * 0.3, s * r * 0.4);
+        ctx.closePath();
+        ctx.fillStyle = v.armor; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r * 0.22, s * r * 0.48); ctx.lineTo(r * 0.04, s * r * 0.9); ctx.lineWidth = 1; ctx.strokeStyle = v.armorHi; ctx.stroke();
+      }
+    } else {
+      ctx.strokeStyle = v.armor; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-r * 0.1, -r * 0.6); ctx.lineTo(r * 0.05, -r * 0.3); ctx.lineTo(-r * 0.05, -r * 0.1); ctx.moveTo(-r * 0.2, r * 0.55); ctx.lineTo(0, r * 0.3); ctx.stroke();
+    }
+    // Kopf mit Bart (vorn)
+    circle(ctx, r * 0.42, 0, r * 0.3, v.body, O, 2.5);
+    ctx.beginPath(); ctx.moveTo(r * 0.5, -r * 0.22); ctx.lineTo(r * 0.86, -r * 0.08); ctx.lineTo(r * 0.92, 0); ctx.lineTo(r * 0.86, r * 0.08); ctx.lineTo(r * 0.5, r * 0.22); ctx.closePath();
+    ctx.fillStyle = v.beard; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = O; ctx.stroke();
+    circle(ctx, r * 0.5, -r * 0.12, r * 0.06, v.eyes, null, 0);
+    circle(ctx, r * 0.5, r * 0.12, r * 0.06, v.eyes, null, 0);
+  }
+
   // Waldgeist „der Hainhüter“ (0.7 WB2, Steckbrief W1): knorriger Stammkern mit Jahresringen und Moos, Kranz aus 6 kreisenden Ästen
   // (Laub an den Spitzen, in Phase 2 rosa Blüten = visual.bloom), Wurzelfüße; Augen gelblich (nicht Limette). Lokal, Blick nach +x.
   function drawGrove(ctx, r, t, v) {
@@ -2142,6 +2193,7 @@
     stormSmith: drawStormSmith,
     aeryx: drawAeryx,
     grove: drawGrove,
+    giant: drawGiant,
     wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
     magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
     dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)
@@ -2545,7 +2597,7 @@
     }
     const def = e.def;
     const v0 = def.visual.cycle ? def.visual.cycle[e.cycleIdx % def.visual.cycle.length] : def.visual; // Wechselbalg: Farbe = nächstes Element
-    const v = v0.bloom && e.bk && e.bk.phase >= 1 ? v0.bloom : v0; // Welt-Boss ab Phase 2 (0.7 WB2 Hainhüter: Blütezeit)
+    const v = v0.bloom && e.bk && e.bk.phase >= (v0.bloomAt || 1) ? v0.bloom : v0; // Welt-Boss ab Phase 2 (0.7 WB2 Hainhüter: Blütezeit; bloomAt 2 = ab Phase 3, WB3 Ymrak)
     const r = e.radius;
 
     kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)
@@ -2677,10 +2729,11 @@
     if (tired) drawTired(ctx, x, y, r);
     if (variant) kit.variantMarksTop(ctx, e, x, y, r, e.animTime); // „heilt“: aufsteigende Pluszeichen
     const bk = e.bk;
-    if (bk && bk.def.world && bk.winT > 0) { // Welt-Boss (0.7 WB1, Windstille): offenes Fenster wie bei den Turm-Bossen (bossVisuals) –
+    const stun = bk && bk.mode === 'stun' && bk.stunT > 0; // Welt-Boss betäubt (0.7 WB3 Ymrak: Prall am Eisblock) = auch ein Fenster
+    if (bk && bk.def.world && (bk.winT > 0 || stun)) { // Welt-Boss (0.7 WB1, Windstille): offenes Fenster wie bei den Turm-Bossen (bossVisuals) –
       // kühlweißer Bogen schrumpft mit der Restzeit (nicht violett = nie „Episch“)
-      const a0 = ctx.globalAlpha;
-      ctx.beginPath(); ctx.arc(x, y, r * 1.55, -Math.PI / 2, -Math.PI / 2 + TAU * (bk.winT / Math.max(0.1, bk.winMax)));
+      const a0 = ctx.globalAlpha, q = bk.winT > 0 ? bk.winT / Math.max(0.1, bk.winMax) : bk.stunT / Math.max(0.1, bk.stunMax);
+      ctx.beginPath(); ctx.arc(x, y, r * 1.55, -Math.PI / 2, -Math.PI / 2 + TAU * q);
       ctx.strokeStyle = '#0a0c18'; ctx.lineWidth = 5.5; ctx.globalAlpha = a0 * 0.7; ctx.stroke();
       ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 3; ctx.globalAlpha = a0 * 0.95; ctx.stroke();
       ctx.globalAlpha = a0;

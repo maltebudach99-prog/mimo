@@ -104,6 +104,7 @@
         iceWall: { kind: 'ice', shape: 'poly', smooth: 0, points: [[-70, -12], [70, -12], [70, 12], [-70, 12]] }, // Eiswand (Gletscherklotz, gedreht gesetzt)
         icicle: { kind: 'ice', shape: 'poly', smooth: 0, points: [[0, -26], [12, -8], [24, 4], [8, 10], [0, 24], [-8, 10], [-24, 4], [-12, -8]] }, // Eiszapfen (Isvaldra Zapfenfront, T4 B1: 8 s Mini-Deckung)
         snowWall: { kind: 'ice', shape: 'poly', smooth: 1, points: [[-46, -12], [-20, -18], [20, -18], [46, -10], [42, 12], [0, 16], [-42, 12]] }, // Schneewall (Splitterjäger, T4 B2)
+        iceBlock: { kind: 'ice', shape: 'poly', smooth: 0, tag: 'eisbrocken-', points: [[-30, -24], [6, -32], [32, -14], [28, 22], [-4, 32], [-32, 14]] }, // Eisblock (Ymrak 0.7 WB3: Splitterreihe/Brocken, Rammziel → Fenster)
         millstone: { kind: 'rock', shape: 'poly', smooth: 1, points: [[26, 0], [18, 18], [0, 26], [-18, 18], [-26, 0], [-18, -18], [0, -26], [18, -18]] }, // Mühlstein (Mahlsteinträger nach der Steinrolle, T4 B2)
       },
     },

@@ -1,4 +1,12 @@
-# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+
+## 0.7 WB3 Frostriese Ymrak „der Eisbrecher“ + Look Eisreich (25.12.2026 Nachtschicht, patch/0.7)
+- `frostGiant` ist bossKit-Welt-Boss (`defs.frostGiant`, Manöver `ym.*`, Ketten ym.k0–k2), 3 Phasen (60/25), r 56, Form `giant` (`visual.bloom` + `bloomAt: 2` = Berserker).
+  Fenster: Gletscherlauf (charge ram tag 'eis') prallt an Eisblock → betäubt, Fensterbogen auch bei Betäubung. Neue Bausteine: Deckungsblock mit `tag` (placeCover),
+  salvo `ahead`, Eisblock-Zeichnung (bossArena._root / arena.iceBlock). Gletscherbruch = `mapPatterns.glacierBreak` (classic + hold). Eislook: snowfield/iceRim/frost.
+- Ymrak ist auch Turm-Boss (Ebene ~60, tower.js): dort ohne Arena; Fenster nur über die erzeugten Blöcke – im Turm nicht angespielt (code-pruefer Kann).
+- Bilder Ausgaben/0.7-bosse/ymrak/neu-*.png (14), Ausgaben/0.7-welten/eis/ (alt/neu leer, rand, g80, boss, niedrig, neu-eingefroren-*). Werkzeug 0.7-werkzeug/bosse/ymrak-bilder.js.
+- Messung wb3alt/wb3neu-I8-auswertung.txt (C, D): alt und neu keine Tode, neu tiefstes Leben höher, Kämpfe länger.
 
 ## 0.7 WB2 Waldgeist „der Hainhüter“ + Look Verzauberter Wald (25.12.2026 Nachtschicht, patch/0.7)
 - `forestSpirit` ist bossKit-Welt-Boss (`defs.forestSpirit`, Manöver `wg.*`, Kette wg.k1), 2 Phasen (50 %), Form `grove` (enemyVisuals.drawGrove, `visual.bloom` ab P2).

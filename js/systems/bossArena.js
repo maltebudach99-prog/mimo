@@ -106,7 +106,7 @@
       for (let k = 0; k < O.count; k++) {
         if (!O.alive[k]) continue;
         const d = O.def[k];
-        if (d && !d.look && d.kind === 'root' && d.pts2) { this._root(ctx, d, camX, camY, vw, vh); continue; } // Wurzelwand (WB2 Dornenhecke, Deckungsblock)
+        if (d && !d.look && d.pts2 && (d.kind === 'root' || (d.kind === 'ice' && d.id))) { this._root(ctx, d, camX, camY, vw, vh); continue; } // Deckungsblock: Wurzelwand (WB2 Dornenhecke), Eisblock (WB3 Ymrak, nur mit Kennung – Eiswände werden gedreht gesetzt)
         const s = d && d.look ? this.sprites.get(d.look + '|' + d.r) : null;
         if (!s) continue;
         const x = O.cx[k], y = O.cy[k];
@@ -115,16 +115,26 @@
       }
     }
 
-    // Wurzelwand im Bosskampf der Hauptwelt (0.7 WB2): Deckungsblock rootWall (enemySystem.placeCover) hat kein gebackenes Aussehen –
-    // höchstens 3 gleichzeitig, als Vektor gezeichnet: dunkler Rand, Rinde, hellere Oberkante, Dornen. Farben artStyle.rootWall.
+    // Deckungsblöcke im Bosskampf der Hauptwelt (0.7 WB2 Wurzelwand rootWall, WB3 Eisblock iceBlock): Deckungsblock (enemySystem.placeCover) hat kein gebackenes Aussehen –
+    // höchstens 3 gleichzeitig, als Vektor gezeichnet: dunkler Rand, Füllung, hellere Oberkante, Dornen bzw. Riss. Farben artStyle.rootWall/iceBlock.
     _root(ctx, d, camX, camY, vw, vh) {
       if (d.x + 60 < camX || d.x - 60 > camX + vw || d.y + 60 < camY || d.y - 60 > camY + vh) return;
-      const C = G.artStyle.rootWall, P = d.pts2; // geglättete Punkte aus GroundZones.coverDef
+      const ice = d.kind === 'ice', C = ice ? G.artStyle.iceBlock : G.artStyle.rootWall, P = d.pts2; // geglättete Punkte aus GroundZones.coverDef
       ctx.beginPath();
       for (let i = 0; i < P.length; i++) { const x = d.x + P[i][0], y = d.y + P[i][1]; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
       ctx.closePath();
       ctx.fillStyle = C.fill; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = C.edge; ctx.stroke();
+      if (ice) { // Eisblock: hellere Oberseite zum Licht (oben links) versetzt, ein dunkler Riss
+        ctx.beginPath();
+        for (let i = 0; i < P.length; i++) { const x = d.x + P[i][0] * 0.66 - 4, y = d.y + P[i][1] * 0.66 - 5; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        ctx.closePath();
+        ctx.fillStyle = C.top; ctx.fill();
+        ctx.lineWidth = 1.6; ctx.strokeStyle = C.crack;
+        ctx.beginPath(); ctx.moveTo(d.x + P[0][0] * 0.5, d.y + P[0][1] * 0.5); ctx.lineTo(d.x + 3, d.y - 2); ctx.lineTo(d.x + P[3][0] * 0.55, d.y + P[3][1] * 0.55);
+        ctx.stroke();
+        return;
+      }
       ctx.lineWidth = 2; ctx.strokeStyle = C.top;
       ctx.beginPath();
       for (let i = 0; i < P.length; i++) { // Dornen nach außen an jeder Ecke

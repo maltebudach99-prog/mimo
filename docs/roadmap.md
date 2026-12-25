@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut, WB1 Aeryx und WB2 Hainhüter gebaut am 25.12.2026; als Nächstes WB3 Ymrak, Plan `docs/patch-0.7-plan.md`)
+Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut, WB1 Aeryx, WB2 Hainhüter und WB3 Ymrak gebaut am 25.12.2026; als Nächstes WB4 Schlackenfürst, Plan `docs/patch-0.7-plan.md`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -190,6 +190,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
     Phase 4 „Windstille“ (Schadensfenster), alte Muster in alter Reihenfolge mit Vorwarnung ≥ 1,0 s; Sturmgipfel-Feinschliff (Runen gold, Wolkenschatten unter Figuren)
   - **WB2 Waldgeist „der Hainhüter“** (25.12.2026, patch/0.7): Lehr-Boss in zwei Phasen, Saat (Dornenknospen), Wurzelstoß, Dornenhecke, Kombo,
     Frühlingssturm mit Lichtungen, 4 Findlinge; Verzauberter Wald neu (Moosboden, Bach-Rand, Teich in den Ecken)
+  - **WB3 Frostriese Ymrak „der Eisbrecher“** (25.12.2026, patch/0.7): drei Phasen, Eisblöcke als Rammziel (Fenster), Splitterreihe, Doppelstampf,
+    Brocken, Eisrisse, Berserker-Phase mit Brüllwelle und Gletscherbruch; Eisreich neu (Schneeboden, Eisklippe mit Tannen und Burgresten, zugefrorene Seen)
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring

@@ -438,11 +438,11 @@
       if (!this.canPlaceCover()) return false;
       const defs = this.coverDefs()[kind];
       if (!defs) return false;
-      let d = null;
+      let d = null, di = -1;
       for (let i = 0; i < defs.length && !d; i++) {
         let used = false;
         for (let j = 0; j < this.covers.length; j++) if (this.covers[j].def === defs[i]) used = true;
-        if (!used) d = defs[i];
+        if (!used) { d = defs[i]; di = i; }
       }
       if (!d) return false;
       const C = G.groundZoneData.cover;
@@ -459,6 +459,8 @@
         const g = d.reach + e.radius + C.enemyGap;
         if ((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) < g * g) return false;
       }
+      const bt = C.blocks[kind].tag; // 0.7 WB3: Kennung (z. B. Ymraks Eisblöcke als Rammziel, bossKit charge ram.tag)
+      d.id = bt ? bt + di : null;
       d.x = x;
       d.y = y;
       const k = O.add(d);

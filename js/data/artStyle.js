@@ -29,6 +29,7 @@
 
     // Saat-Knospe des Hainhüters (0.7 WB2): matt grün (keine helle Limette = Heilung), dunkler Rand, helle Adern; r = Endgröße
     bud: { r: 18, fill: '#4f7a3a', dark: '#16200f', vein: '#c8d8a0' },
+    iceBlock: { fill: '#8fb4d8', edge: '#1e3048', top: '#dcebf8', crack: '#4d6f93' }, // Eisblock des Frostriesen (WB3, bossArena._root; Arena-Look iceBlock)
     rootWall: { fill: '#5a4326', edge: '#120c07', top: '#e2d3a0' }, // Wurzelwand der Dornenhecke (WB2, bossArena._root)
 
     // Vorwarnungen (Abschnitt 13)

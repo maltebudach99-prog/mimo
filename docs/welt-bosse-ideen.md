@@ -78,6 +78,7 @@ Fluchtregel: s ≤ 190·(windup − 0,25) px → 1,2 s 180 · 1,5 s 237 · 2,0 s
 - Kombo: Splitterreihe → Doppelstampf (gapAfter 0,6 s).
 - Muster „Gletscherbruch“ (P3): 3 Frostwellen (Band 120) quer, Lücken 300 px, Warnung 2,5 s.
 - Abgrenzung zu Isvaldra (B6): Isvaldra elegant, Fernkampf, Kälte als Ressource, hell. Ymrak Nahkampf mit Fenstern, Eis als Hindernis, dunkel.
+- **Gebaut 0.7 WB3 (25.12.2026, Nachtschicht)**: 3 Phasen (60/25), r 56 (Turm), Form `giant` (P3 ohne Schulterpanzer) · Splitterreihe 1,3 s (4 × r 44 ab 110 px vor dem Boss, Blöcke 12 s, nie auf dem Spieler) · Gletscherlauf 1,6 s (Breite 116) → Prall an Eisblock = 3 s betäubt × 1,5 (P3 2 s) · Doppelstampf r 130 → r 200 · Frostatem = alte Eisnova (kein Kegel-Baustein) · Eissalve · P2 Brocken (r 80, Block 14 s), Eisrisse (3 Linien, 240°) · P3 Brüllwelle (3 Korridore wie tor.beben), Golemruf, Gletscherbruch (7 Bänder à 180, 2,5 s + 1,8 s, ab 18 s alle 35 s, Boss wartet) · Kombos Splitter → Doppelstampf, Splitter → Lauf · 3 Eisblöcke r 40 auf Ring 260. Werte boss-designer.
 
 ## W4 Knochenkönig Morvath „der Gruftherr“ (`boneKing`, 3 Phasen: 100/60/25)
 - Thronender König, Rippenbögen, Zackenkrone, 3 schwebende Seelenglut-Orbs (zeigen Funkenstand), r ≈ 40. Körper `#2c3346`, Knochen `#d8d2bc`,

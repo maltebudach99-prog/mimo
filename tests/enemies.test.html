@@ -1001,6 +1001,51 @@
       return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
     });
 
+    test('Frostriese Ymrak „der Eisbrecher“ (0.7 WB3): 2300 Leben, r 56, drei Phasen, Splitter/Lauf → Fenster am Eisblock, Gletscherbruch, Warnung ≥ 1 s, räumt beim Tod auf', () => {
+      const d = G.enemies.frostGiant, B = G.bossData.defs.frostGiant, M = G.bossData.maneuvers;
+      assert(d.hp === 2300 && d.damage === 26 && d.radius === 56 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Eisbrecher', 'Werte');
+      assert(B.phases.map((p) => p.at).join() === '1,0.6,0.25' && d.phases.map((p) => p.threshold).join() === '0.6,0.25', 'Phasen');
+      for (const id of Object.keys(M)) if (id.indexOf('ym.') === 0) {
+        const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.windup;
+        assert(w >= 1, id + ': Vorwarnung < 1 s');
+      }
+      assert(G.mapPatterns.glacierBreak.windup >= 2.5 && G.groundZoneData.cover.blocks.iceBlock.tag.indexOf(M['ym.lauf'].ram.tag) === 0, 'Muster/Rammkennung');
+      assert(B.arena.pieces.length === 3 && B.arena.pieces.every((p) => p.id.indexOf('eis') === 0 && Math.abs(Math.hypot(p.dx, p.dy) - 260) < 1), 'Eisblöcke');
+      const env = withHazards(makeWorld('warrior', true));
+      const e = env.sys.spawnEnemy('frostGiant', env.player.x + 260, env.player.y, S1);
+      assert(G.bossKit.boss === e && G.bossArena.active && G.obstacles.indexOf('eisblock-1') >= 0, 'kein Kit / keine Eisblöcke');
+      const seen = [new Set(), new Set(), new Set()];
+      let pat = false, stun = false, tagged = false;
+      const step = () => {
+        if (e.bk.man) seen[e.bk.phase].add(e.bk.man.id);
+        if (e.bk.mode === 'stun') stun = true;
+        if (env.hz.patternBusy() && env.hz.patterns.active[0].data === G.mapPatterns.glacierBreak) pat = true;
+        for (let k = 0; k < G.obstacles.count; k++) if (G.obstacles.alive[k] && G.obstacles.tag[k] && G.obstacles.tag[k].indexOf('eisbrocken-') === 0) tagged = true;
+      };
+      runH(env, 40, step);
+      assert(e.bk.phase === 0 && !pat, 'Phase 1: ' + e.bk.phase);
+      assert(seen[0].has('ym.splitter') && seen[0].has('ym.lauf') && !seen[0].has('ym.brocken') && tagged, 'Phase 1: ' + [...seen[0]].join('/') + ' Blöcke ' + tagged);
+      // Gletscherlauf gegen einen Eisblock: Boss vor dem Block, Spieler dahinter → Prall = Fenster (betäubt, Schaden × 1,5)
+      const O = G.obstacles, k1 = O.indexOf('eisblock-1');
+      runH(env, 4);
+      e.x = O.cx[k1] - 200; e.y = O.cy[k1]; env.player.x = O.cx[k1] + 160; env.player.y = O.cy[k1];
+      e.bk.mode = 'walk'; e.bk.pause = 0; G.bossKit._go(e, 'ym.lauf', env.sys, env.player);
+      stun = false;
+      runH(env, 3.5, step);
+      assert(stun, 'kein Fenster nach dem Prall am Eisblock');
+      e.hp = e.maxHp * 0.5;
+      runH(env, 30, step);
+      assert(e.alive && e.bk.phase === 1, 'Phase 2 fehlt');
+      e.hp = e.maxHp * 0.2;
+      runH(env, 60, step);
+      assert(e.alive && e.bk.phase === 2 && e.phase === 2, 'Phase 3 fehlt');
+      assert(seen[2].size >= 3 && pat, 'Phase 3: ' + [...seen[2]].join('/') + ' Muster ' + pat);
+      e.takeDamage(1e9);
+      runH(env, 0.1);
+      assert(!G.bossArena.active && !G.obstacles.room && !G.bossKit.live && env.events.bossDefeated.includes('frostGiant'), 'Arena bleibt nach dem Tod');
+      return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
+    });
+
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {
       const want = { cycloneWarden: ['tornado', 'vortex', 'charge'], stormSmith: ['rods', 'strikeLine', 'groundStrike'] };
       const out = [];

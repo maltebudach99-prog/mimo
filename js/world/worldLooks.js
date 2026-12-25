@@ -1001,6 +1001,37 @@
         ctx.stroke();
       },
     },
+    // Eisblock des Frostriesen (0.7 WB3, Ymrak): kantiger Block von oben (6 Ecken), Schatten unten rechts, hellere Deckfläche zum Licht,
+    // zwei dunkle Risse. Rammziel (Kennung eisblock-…). Farben stone (Eis), stoneTop, edge, shadow, crack.
+    iceBlock: {
+      pad: 14,
+      draw(ctx, x, y, r, C, rnd) {
+        const pts = [];
+        const rot = rnd() * TAU;
+        for (let k = 0; k < 6; k++) { const a = rot + (k * TAU) / 6 + (rnd() - 0.5) * 0.3, q = r * (0.9 + rnd() * 0.14); pts.push(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+        ctx.fillStyle = rgba(C.shadow, 0.35);
+        polyPath(ctx, shrink(pts, x, y, 1.02, 6, 8));
+        ctx.fill();
+        polyPath(ctx, pts);
+        ctx.fillStyle = C.stone;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = C.edge;
+        ctx.stroke();
+        polyPath(ctx, shrink(pts, x, y, 0.68, -r * 0.1, -r * 0.13));
+        ctx.fillStyle = C.stoneTop;
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = C.crack;
+        ctx.beginPath();
+        ctx.moveTo(pts[0] * 0.55 + x * 0.45, pts[1] * 0.55 + y * 0.45);
+        ctx.lineTo(x + r * 0.05, y - r * 0.05);
+        ctx.lineTo(pts[6] * 0.6 + x * 0.4, pts[7] * 0.6 + y * 0.4);
+        ctx.moveTo(x + r * 0.05, y - r * 0.05);
+        ctx.lineTo(pts[8] * 0.45 + x * 0.55, pts[9] * 0.45 + y * 0.55);
+        ctx.stroke();
+      },
+    },
   };
 
 
@@ -1150,10 +1181,162 @@
     },
   };
 
+  // ======================= Eisreich (0.7 WB3) =======================
+  // Boden: helles Blaugrau (≈ 76 %, kein Reinweiß, keine Rottöne), seltene weiche Schneewehen (≤ #c4d3e2, < 15 % der Fläche), flache
+  // zugefrorene Platten ohne Kante (höchstens 4 Helligkeitspunkte dunkler) mit feinen Rissen, feine Körnung. Alles Flache ist Boden,
+  // alles mit Kante ist ein Gegenstand (art-director WB3). Farben aus worlds.js (ice.theme.ground).
+  function snowfield(ctx, size, C) {
+    const rnd = rng(7411);
+    const nBig = noise2(5, rnd), nDrift = noise2(9, rnd), nPlate = noise2(6, rnd), nTex = noise2(64, rnd), nFine = noise2(200, rnd);
+    const B = rgb(C.base), V2 = rgb(C.variant), Dr = rgb(C.drift), Pl = rgb(C.plate);
+    const img = ctx.createImageData(size, size), d = img.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const gx = x / size, gy = y / size;
+        const v = smooth(0.3, 0.7, nBig(gx * 5, gy * 5));
+        let r = B[0] + (V2[0] - B[0]) * v, g = B[1] + (V2[1] - B[1]) * v, b = B[2] + (V2[2] - B[2]) * v;
+        const drift = smooth(0.7, 0.82, nDrift(gx * 9, gy * 9)) * 0.7; // Schneewehen, selten
+        r += (Dr[0] - r) * drift; g += (Dr[1] - g) * drift; b += (Dr[2] - b) * drift;
+        const plate = smooth(0.74, 0.76, nPlate(gx * 6, gy * 6)) * 0.85; // zugefrorene Platten, flach
+        r += (Pl[0] - r) * plate; g += (Pl[1] - g) * plate; b += (Pl[2] - b) * plate;
+        const f = 1 + (nTex(gx * 64, gy * 64) - 0.5) * 0.05 + (nFine(gx * 200, gy * 200) - 0.5) * 0.06;
+        put(d, (y * size + x) * 4, r * f, g * f, b * f);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // feine Risse (1 px) nur auf den Platten: kurze Zickzacklinien
+    ctx.strokeStyle = rgba(C.crack, 0.55);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 0; k < 400 && k < C.cracks * 40; k++) {
+      const x = rnd() * size, y = rnd() * size;
+      if (nPlate((x / size) * 6, (y / size) * 6) < 0.78) continue;
+      let px = x, py = y, a = rnd() * TAU;
+      ctx.moveTo(px, py);
+      for (let s = 0; s < 3; s++) { a += (rnd() - 0.5) * 1.4; px += Math.cos(a) * (6 + rnd() * 8); py += Math.sin(a) * (6 + rnd() * 8); ctx.lineTo(px, py); }
+    }
+    ctx.stroke();
+  }
+
+  // Rand: dunkle Kante → Schneeböschung → Eisklippe (dunkles Eisblau, Abbruch) → verschneiter Grund mit Tannen von oben, Eiskristallen
+  // (mattes Türkis nur hier, wo der Grund dunkel ist), Burgresten; ganz außen ein sehr schwacher Polarlicht-Schimmer (150–190°, ≤ 25 %).
+  const ICE_LIT = { top: 1, left: 1, tl: 1, tr: 0.5, bl: 0.5, right: 0, bottom: 0, br: 0 };
+  function icePx(C, side, bank, c1, c2) {
+    const lip = rgb(C.lip), sb = rgb(C.bank), cl = rgb(C.cliff), ch = rgb(C.cliffLight), fl = rgb(C.floor), au = rgb(C.aurora), k0 = 0.3 + 0.5 * ICE_LIT[side];
+    const nT = noise2(64, rng(411)), nA = noise2(6, rng(412)), nC = noise2(24, rng(413));
+    return (t, w, g, u) => {
+      let r, gg, b;
+      const bw = bank(u), a = c1(u), z = c2(u);
+      if (w < 2.5) { r = lip[0]; gg = lip[1]; b = lip[2]; }
+      else if (w < bw) { const q = (w - 2.5) / (bw - 2.5) * 0.4; r = sb[0] * (1 - q * 0.3); gg = sb[1] * (1 - q * 0.3); b = sb[2] * (1 - q * 0.3); }
+      else if (w < a) { const f = 0.92 + nT(g * 64, w / 16) * 0.12; r = sb[0] * 0.86 * f; gg = sb[1] * 0.86 * f; b = sb[2] * 0.88 * f; }
+      else if (w < z) { // Eisklippe: zur Lichtseite heller, feine senkrechte Brüche
+        const q = (w - a) / (z - a), lit = (1 - q) * k0, br = (1 - smooth(0, 0.04, Math.abs(nC(g * 24, w / 10) - 0.5))) * 0.35;
+        r = cl[0] + (ch[0] - cl[0]) * lit; gg = cl[1] + (ch[1] - cl[1]) * lit; b = cl[2] + (ch[2] - cl[2]) * lit;
+        r *= 1 - br; gg *= 1 - br; b *= 1 - br;
+      } else {
+        const f = 0.85 + nT(g * 64, w / 16) * 0.25;
+        r = fl[0] * f; gg = fl[1] * f; b = fl[2] * f;
+        const aur = smooth(0.55, 0.8, nA(g * 6, w / 90)) * smooth(z + 40, z + 140, w) * 0.22; // Polarlicht-Schimmer, nur außen
+        r += (au[0] - r) * aur; gg += (au[1] - gg) * aur; b += (au[2] - b) * aur;
+      }
+      put(t, 0, r, gg, b);
+    };
+  }
+  function iceFir(ctx, rnd, C, x, y, r) { // Tanne von oben: Schatten, gezackter Stern in zwei Lagen, Schneekappen, dunkle Mitte
+    ctx.save(); ctx.translate(r * 0.2, r * 0.26);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = 'rgba(8, 16, 28, 0.4)'; ctx.fill();
+    ctx.restore();
+    for (let L = 0; L < 2; L++) {
+      const R = r * (L ? 0.62 : 1), n = 9, rot = rnd() * TAU;
+      ctx.beginPath();
+      for (let k = 0; k < n * 2; k++) { const a = rot + (k * Math.PI) / n, q = k % 2 ? R * 0.62 : R; const px = x + Math.cos(a) * q, py = y + Math.sin(a) * q; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.closePath();
+      ctx.fillStyle = L ? C.fir : C.firDark; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = C.edge; ctx.stroke();
+    }
+    for (let k = 0; k < 5; k++) { const a = rnd() * TAU, d = r * (0.25 + rnd() * 0.5); ctx.beginPath(); ctx.arc(x - r * 0.1 + Math.cos(a) * d, y - r * 0.12 + Math.sin(a) * d, r * (0.1 + rnd() * 0.08), 0, TAU); ctx.fillStyle = C.snow; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(x, y, r * 0.12, 0, TAU); ctx.fillStyle = C.edge; ctx.fill();
+  }
+  function iceCrystals(ctx, rnd, x, y, s, body, dark, tip) { // Gruppe aus 3 Kristallspitzen von oben (Raute mit Kante)
+    for (let k = 0; k < 3; k++) {
+      const a = rnd() * TAU, d = s * 0.35 * rnd(), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, L = s * (0.45 + rnd() * 0.35), W = L * 0.32, b = rnd() * TAU;
+      const c = Math.cos(b), n = Math.sin(b);
+      ctx.beginPath();
+      ctx.moveTo(cx + c * L, cy + n * L); ctx.lineTo(cx - n * W, cy + c * W); ctx.lineTo(cx - c * L * 0.35, cy - n * L * 0.35); ctx.lineTo(cx + n * W, cy - c * W);
+      ctx.closePath();
+      ctx.fillStyle = body; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = dark; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + c * L, cy + n * L); ctx.lineTo(cx + c * L * 0.5 - n * W * 0.3, cy + n * L * 0.5 + c * W * 0.3); ctx.lineWidth = 1.6; ctx.strokeStyle = tip; ctx.stroke();
+    }
+  }
+  function iceRuin(ctx, rnd, C, x, y, s) { // Burgrest: zwei, drei graue Quader mit Schneedecke
+    const n = 2 + Math.floor(rnd() * 2), rot = rnd() * TAU;
+    for (let k = 0; k < n; k++) {
+      ctx.save(); ctx.translate(x + (k - n / 2) * s * 0.8 * Math.cos(rot), y + (k - n / 2) * s * 0.8 * Math.sin(rot)); ctx.rotate(rot + (rnd() - 0.5) * 0.3);
+      const w = s * (0.7 + rnd() * 0.3), h = s * (0.5 + rnd() * 0.25);
+      ctx.fillStyle = 'rgba(8, 16, 28, 0.35)'; ctx.fillRect(-w / 2 + 4, -h / 2 + 5, w, h);
+      ctx.fillStyle = C.ruin; ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.lineWidth = 2; ctx.strokeStyle = C.ruinDark; ctx.strokeRect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = C.snow; ctx.fillRect(-w / 2 + 2, -h / 2 + 2, w * (0.5 + rnd() * 0.4), h * 0.35);
+      ctx.restore();
+    }
+  }
+  const iceRim = {
+    strip(ctx, len, D, side, C) {
+      const rnd = rng(SIDE_SEED[side] * 719), M = stripMap(side, len, D);
+      const bank = wave(rnd, len, C.bankW, 4), c1 = wave(rnd, len, C.cliff1, 12), c2 = wave(rnd, len, C.cliff2, 16);
+      paintStrip(ctx, M, len, icePx(C, side, bank, c1, c2));
+      for (let u = 60 + rnd() * 80; u < len - 80; u += 200 + rnd() * 260) { const [x, y] = M.at(u, c2(u) + 26 + rnd() * 20); iceRuin(ctx, rnd, C, x, y, 26 + rnd() * 10); }
+      for (let u = 40 + rnd() * 30; u < len - 40; u += 60 + rnd() * 60) { const [x, y] = M.at(u, (bank(u) + c1(u)) / 2 + 4); if (rnd() < 0.6) iceCrystals(ctx, rnd, x, y, 14 + rnd() * 6, C.crystal, C.crystalDark, C.snow); }
+      for (let u = 50 + rnd() * 40; u < len - 50; u += 48 + rnd() * 44) {
+        const r = 22 + rnd() * 18, [x, y] = M.at(u, c2(u) + r + 16 + rnd() * Math.max(0, D - c2(u) - r * 2 - 16));
+        iceFir(ctx, rnd, C, x, y, r);
+      }
+    },
+    corner(ctx, D, corner, C) {
+      const rnd = rng(SIDE_SEED[corner] * 727), [ox, oy] = cornerPoint(corner, D);
+      paintCorner(ctx, D, ox, oy, icePx(C, corner, () => C.bankW, () => C.cliff1, () => C.cliff2));
+      // zugefrorener See mit Rissen auf der Diagonale (nur Boden, bremst nicht)
+      const dx = ox === 0 ? 1 : -1, dy = oy === 0 ? 1 : -1, cw = C.cliff2 + 60, px = ox + dx * cw * 0.7071, py = oy + dy * cw * 0.7071;
+      const lake = blob(rnd, px, py, C.lake, 12, 0.12, 1.3);
+      polyPath(ctx, lake); ctx.fillStyle = C.lakeIce; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = C.lip; ctx.stroke();
+      polyPath(ctx, shrink(lake, px, py, 0.6, -6, -6)); ctx.fillStyle = rgba(C.lakeLight, 0.5); ctx.fill();
+      ctx.strokeStyle = rgba(C.lip, 0.6); ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const a = rnd() * TAU; ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a) * C.lake * 0.8, py + Math.sin(a) * C.lake * 0.7); }
+      ctx.stroke();
+      iceFir(ctx, rnd, C, ox + dx * (cw + C.lake + 40) * 0.7071 + dx * 30, oy + dy * (cw + C.lake + 40) * 0.7071 - dy * 20, 34);
+    },
+  };
+
+  // Deko im Feld (flach, dunkle Unterkante, ≤ 70 % hell = kein Hindernis): Eiskristall (Körper #4fb0c8), Schneehaufen, Frostfels
+  const frostDecor = {
+    iceCrystal: {
+      half: 18,
+      draw(ctx, s, v, C) { iceCrystals(ctx, rng(4100 + Math.floor(v * 97)), 0, 0, s * (0.5 + v * 0.25), C.crystal, C.crystalDark, C.crystalTip); },
+    },
+    snowPile: {
+      half: 22,
+      draw(ctx, s, v, C) {
+        const rnd = rng(4300 + Math.floor(v * 89)), r = s * (0.32 + v * 0.16), pts = blob(rnd, 0, 0, r, 9, 0.15, 1.4);
+        polyPath(ctx, pts); ctx.fillStyle = C.snow; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.under; ctx.stroke();
+        polyPath(ctx, shrink(pts, 0, 0, 0.55, -r * 0.12, -r * 0.16)); ctx.fillStyle = C.snowLight; ctx.fill();
+      },
+    },
+    frozenRock: {
+      half: 22,
+      draw(ctx, s, v, C) {
+        const rnd = rng(4500 + Math.floor(v * 83)), r = s * (0.3 + v * 0.18), pts = blob(rnd, 0, 0, r, 7, 0.2);
+        ctx.save(); ctx.translate(2, 3); polyPath(ctx, pts); ctx.fillStyle = 'rgba(30, 48, 72, 0.3)'; ctx.fill(); ctx.restore();
+        polyPath(ctx, pts); ctx.fillStyle = C.rock; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.under; ctx.stroke();
+        polyPath(ctx, shrink(pts, 0, 0, 0.55, -r * 0.15, -r * 0.2)); ctx.fillStyle = C.snowLight; ctx.fill();
+      },
+    },
+  };
+
   G.worldLooks = Object.freeze({
-    ground: { basalt, voidTiles, meadow },
-    rims: { lavaRim, voidRim, groveRim },
-    decor: { basalt: basaltDecor, void: voidDecor, grove: groveDecor },
+    ground: { basalt, voidTiles, meadow, snowfield },
+    rims: { lavaRim, voidRim, groveRim, iceRim },
+    decor: { basalt: basaltDecor, void: voidDecor, grove: groveDecor, frost: frostDecor },
     arena,
   });
 })();

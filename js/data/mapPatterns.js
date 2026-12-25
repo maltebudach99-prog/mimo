@@ -42,6 +42,9 @@
     // 95 px/s ≤ 451 px, Reserve ≈ 0,7 s für Hänger/Verlangsamung, boss-designer; vorher 3,4 s), 3 s Flut, je Treffer 0,9 × Bossschaden alle 0,5 s (Tod nach ca. 1,5–3 s Aufenthalt, nie sofort)
     // Frühlingssturm (0.7 WB2 Hainhüter, Phase 2): Dornen überall außer 3 Lichtungen r 140 (grün markiert), 2,5 s Warnung; nächste Lichtung
     // höchstens near 260 px vom Spieler (Steckbrief ≤ 400; 190 px/s · 2,25 s = 427 px). thorns = Dornen-Partikel statt Blitze, kein Donner.
+    // Ymrak (0.7 WB3) Gletscherbruch: 7 Frostbänder à 180 px um den Spieler, erst die geraden, 1,8 s später die ungeraden (wie doubleQuake);
+    // aus einem Band sind es höchstens 90 px + Körper (Fluchtweg 2,5 s bzw. 1,8 s gegen 190 px/s)
+    glacierBreak: { kind: 'alternate', layout: 'bands', count: 7, width: 180, first: 'even', windup: 2.5, second: 1.8, damage: 1.2, arena: 1300 },
     springStorm: { kind: 'field', windup: 2.5, arena: 900, damage: 1.0, bolts: 14, thorns: true, safe: { count: 3, radius: 140, near: 260, spread: 520 } },
     lavaFlood: { kind: 'islands', windup: 5.0, arena: 940, damage: 0.9, duration: 3, hitEvery: 0.5 },
     // Torgrund: 9 senkrechte Bänder, Gruppe A = ungerade Bänder (innen), B = gerade (Ränder) 1,8 s später; 3,0 s statt 2,5 s (Steckbrief): am Riss

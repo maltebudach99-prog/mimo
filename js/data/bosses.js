@@ -597,9 +597,58 @@
     GROVE_STONES.push({ id: 'findling-' + (k + 1), dx: Math.round(Math.cos(a) * 240), dy: Math.round(Math.sin(a) * 240), r: 38, look: 'boulder' });
   }
 
+  // ---- Frostriese Ymrak „der Eisbrecher“ (0.7 WB3, Welt-Boss des Eisreichs W3), Präfix 'ym.' ----
+  // Werte boss-designer (Nacht 25.12.2026). Lern-Regel: Verwundbarkeitsfenster mit dem Gelände herbeiführen – der Gletscherlauf prallt an
+  // einem Eisblock (Kennung 'eis…': Arena eisblock-1…3, Deckungsblock iceBlock eisbrocken-…) → 3 s betäubt, Schaden × 1,5 (Phase 3: 2 s).
+  // Splitterreihe und Brocken lassen Eisblöcke stehen (Deckungsblock iceBlock, nie einsperrend). Frostatem = alte Eisnova (kein Kegel).
+  const YC = G.enemies.frostGiant.classic;
+  Object.assign(maneuvers, {
+    'ym.splitter': { kind: 'salvo', at: 'row', ahead: 110, windup: 1.3, count: 4, r: 44, minGap: 100, damage: 0.9, recover: 0.8,
+      cover: { block: 'iceBlock', life: 12, reach: true, keep: 4 } },
+    'ym.lauf': { kind: 'charge', windup: 1.6, width: 116, speed: 640, damage: 1.7, recover: 0.8, wall: 1.0, ram: { tag: 'eis', stun: 3.0, taken: 1.5 },
+      byPhase: { 3: { ram: { tag: 'eis', stun: 2.0, taken: 1.5 } } } },
+    'ym.stampf1': { kind: 'stomp', windup: 1.5, r: 130, damage: 1.0, recover: 0.5 },
+    'ym.stampf2': { kind: 'stomp', windup: 1.5, r: 200, damage: 1.2, recover: 1.0 },
+    'ym.frostatem': { kind: 'classic', act: YC.breath },
+    'ym.salve': { kind: 'classic', act: YC.volley },
+    'ym.brocken': { kind: 'salvo', phase: 2, windup: 1.5, count: 1, r: 80, minGap: 220, spread: 200, damage: 1.3, recover: 0.8,
+      cover: { block: 'iceBlock', life: 14, reach: true, keep: 2 } },
+    'ym.eisrisse': { kind: 'lash', phase: 2, windup: 1.6, count: 3, spread: 240, length: 520, width: 60, damage: 1.0, recover: 1.0 },
+    'ym.bruell': { kind: 'quake', phase: 3, windup: 1.6, band: 70, speed: 160, lanes: { count: 3, width: 200, half: 22.5 }, damage: 1.1, recover: 1.2 },
+    'ym.golem': { kind: 'classic', act: YC.golem, phase: 3 },
+    'ym.gletscher': { kind: 'classic', act: YC.glacier, phase: 3, hold: true },
+  });
+  Object.assign(chains, {
+    'ym.k0': { phase: 1, steps: [{ m: 'ym.stampf1', gapAfter: 0.5 }, { m: 'ym.stampf2', gapAfter: 0 }] }, // Doppelstampf (r 130, dann r 200)
+    'ym.k1': { phase: 2, steps: [{ m: 'ym.splitter', gapAfter: 0.6 }, { m: 'ym.stampf1', gapAfter: 0.5 }, { m: 'ym.stampf2', gapAfter: 0 }] }, // Splitterreihe → Doppelstampf
+    'ym.k2': { phase: 2, steps: [{ m: 'ym.splitter', gapAfter: 0.6 }, { m: 'ym.lauf', gapAfter: 0 }] }, // Splitterreihe → Gletscherlauf in die neuen Blöcke
+  });
+  // Eisblöcke: 3 (r 40) im Ring 260 px um den Kampfort bei 30/150/270°, Rammziel und Deckung
+  const ICE_BLOCKS = [];
+  for (let k = 0; k < 3; k++) {
+    const a = ((30 + 120 * k) * Math.PI) / 180;
+    ICE_BLOCKS.push({ id: 'eisblock-' + (k + 1), dx: Math.round(Math.cos(a) * 260), dy: Math.round(Math.sin(a) * 260), r: 40, look: 'iceBlock' });
+  }
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Ymrak (0.7 WB3): drei Phasen 100/60/25 %, Pausen 1,4 / 1,0 / 0,8 s, Gletscherbruch nur in Phase 3 (first 18 s, every 35 s), 2. Begegnung: Brocken früher.
+    frostGiant: {
+      enemy: 'frostGiant', world: true, range: [160, 320],
+      arena: { pieces: ICE_BLOCKS, colors: { stone: '#8fb4d8', stoneTop: '#dcebf8', edge: '#1e3048', shadow: '#1e3048', crack: '#4d6f93' } },
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1, early: 'ym.brocken',
+          moves: [['ym.splitter', 3], ['ym.lauf', 3], ['ym.frostatem', 2], ['ym.salve', 1]], chains: [['ym.k0', 2]] },
+        { at: 0.6, get call() { return G.t('boss.frostGiant.call2'); }, pause: 1.0, taken: 1, introFx: 'frost',
+          moves: [['ym.splitter', 2], ['ym.lauf', 3], ['ym.frostatem', 1], ['ym.salve', 1], ['ym.brocken', 3], ['ym.eisrisse', 2]],
+          chains: [['ym.k0', 2], ['ym.k1', 2], ['ym.k2', 2]] },
+        { at: 0.25, get call() { return G.t('boss.frostGiant.call3'); }, pause: 0.8, taken: 1, speed: 1.1, introFx: 'frost',
+          pattern: { id: 'ym.gletscher', first: 18, every: 35, notAfter: 'ym.k2', gap: 3 },
+          moves: [['ym.splitter', 2], ['ym.lauf', 3], ['ym.frostatem', 1], ['ym.salve', 1], ['ym.brocken', 2], ['ym.eisrisse', 2], ['ym.bruell', 2], ['ym.golem', 1]],
+          chains: [['ym.k0', 2], ['ym.k1', 2], ['ym.k2', 2]] },
+      ],
+    },
     // Hainhüter (0.7 WB2): zwei Phasen, Pausen 1,4 / 1,0 s, Muster Frühlingssturm nur in Phase 2 (first 18 s, every 40 s), 2. Begegnung: Astfächer früher.
     forestSpirit: {
       enemy: 'forestSpirit', world: true, range: [180, 340],

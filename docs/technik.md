@@ -337,6 +337,11 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   - Deckungsblöcke `kind: 'root'` ohne gebackenes Aussehen zeichnet `bossArena._root` als Vektor (`artStyle.rootWall`, Punkte `pts2`) – sonst wären sie in der Hauptwelt unsichtbar.
   - Kartenmuster `field` mit `thorns: true`: Dornen-Partikel statt Blitz (`worldHazards._patternBolts`).
   - Waldlook: Boden `meadow`, Rand `groveRim`, Deko `grove` (`js/world/worldLooks.js`, Farben in `worlds.js` forest).
+- **Welt-Boss-Bausteine aus WB3 (Ymrak, 0.7):**
+  - Deckungsblock mit `tag` (`groundZones cover.blocks.iceBlock.tag`): `placeCover` vergibt die Kennung `tag + Platz` – so sind vom Boss erzeugte Blöcke Rammziele (`charge ram.tag` als Präfix, z. B. 'eis' für Arena `eisblock-…` und Deckung `eisbrocken-…`).
+  - `salvo` `ahead` = Reihe (at 'row') beginnt ahead px vor dem Boss, feste Länge (Splitterreihe). `visual.bloomAt` = ab welcher Phase (0-basiert) `visual.bloom` gilt.
+  - Fensterbogen der Welt-Bosse auch während der Betäubung (`bk.mode === 'stun'`). Eisblöcke mit Kennung zeichnet `bossArena._root` (`artStyle.iceBlock`), Arena-Look `worldLooks.arena.iceBlock`.
+  - Eislook: Boden `snowfield`, Rand `iceRim`, Deko `frost` (Farben in `worlds.js` ice). Ymrak ist auch Turm-Boss: Arena nur in der Hauptwelt.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

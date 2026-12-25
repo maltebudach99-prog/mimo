@@ -232,6 +232,9 @@
     'boss.voltharr.call3': 'Die Ketten sind gelöst!',
     'boss.voltharr.wheel': 'Das Gewitterrad dreht sich!',
     // 0.7 WB1: Welt-Boss Aeryx (Phasenauftritt bei 60 %, 25 % und 10 %)
+    'boss.frostGiant.epithet': 'der Eisbrecher',
+    'boss.frostGiant.call2': 'Das Eis gehört mir!',
+    'boss.frostGiant.call3': 'Genug! Jetzt zerschlage ich alles!',
     'boss.forestSpirit.epithet': 'der Hainhüter',
     'boss.forestSpirit.call2': 'Der Hain erwacht!',
     'boss.aeryx.call2': 'Blitze über dem Gipfel!',

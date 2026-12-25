@@ -1324,26 +1324,29 @@
       return v;
     })(),
   };
+  // Frostriese Ymrak „der Eisbrecher“: Endboss des Eisreichs. Seit 0.7 WB3 Welt-Boss im bossKit (behavior 'scripted', js/data/bosses.js
+  // defs.frostGiant: drei Phasen 100/60/25 %, Eisblock-Arena, Gletscherlauf gegen Eisblöcke = Fenster). Die klassischen Muster (bis 0.6
+  // behavior 'boss') stehen hier (classic) und laufen über die Gegner-KI; alle Vorwarnungen ≥ 1,0 s (bis 0.6: 0,3–0,9 s).
+  // Auch Turm-Boss (tower.js); Arena und Muster gelten dort nicht (bossArena nur in der Hauptwelt).
   enemies.frostGiant = {
-    name: 'Frostriese Ymrak', category: 'boss',
-    hp: 2300, damage: 26, speed: 85, radius: 46, behavior: 'boss',
-    movement: { preferredRange: 190, minRange: 110, maxRange: 300 },
-    patternPause: 1.1,
-    patterns: [
-      { type: 'slam', windup: 0.3, count: 4, radius: 90, delay: 1.0, spread: 170, damageMult: 1.2, effect: SLOW },
-      { type: 'charge', windup: 0.9, speed: 600, duration: 0.7, damageMult: 1.3 },
-      { type: 'nova', windup: 0.8, count: 18, projectile: P.ice, effect: SLOW, damageMult: 0.6 },
-      { type: 'barrage', windup: 0.5, shots: 6, interval: 0.22, spread: 12, projectile: P.ice },
-    ],
-    enrage: {
-      threshold: 0.5, cooldownMultiplier: 0.7, speedMultiplier: 1.15,
-      extraPatterns: [{ type: 'summon', windup: 1.0, minion: 'iceGolem', count: 1, maxMinions: 2 }],
+    name: 'Frostriese Ymrak', get epithet() { return G.t('boss.frostGiant.epithet'); }, category: 'boss',
+    hp: 2300, damage: 26, speed: 85, radius: 56, behavior: 'scripted', boss: 'frostGiant',
+    phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+    classic: {
+      breath: { type: 'nova', windup: 1.0, count: 18, projectile: P.ice, effect: SLOW, damageMult: 0.6 }, // Frostatem = alte Eisnova (0,8 s)
+      volley: { type: 'barrage', windup: 1.0, shots: 6, interval: 0.22, spread: 12, projectile: P.ice }, // Eissalve (0,5 s)
+      golem: { type: 'summon', windup: 1.0, minion: 'iceGolem', count: 1, maxMinions: 2 },
+      glacier: { type: 'mapPattern', windup: 1.0, pattern: 'glacierBreak' }, // Gletscherbruch um den Spieler (Phase 3)
     },
     spawn: null,
     rewards: { xp: 700, glueglue: [380, 480], glueglueChance: 1, healChance: 1, manaChance: 1 },
     bossReward: { trophy: true, coinShower: 16 },
-    visual: { shape: 'golem', body: '#cfe6ff', accent: '#6fa8ff', eyes: '#2a6fff', aura: '#9fe0ff' },
+    // Draufsicht (WB3, art-director): Schiefergrau, Pelzumhang, Eisharnisch dunkler als der Schnee, ungleiche Fäuste (rechte im Eisklumpen),
+    // Kopf mit Bart; ab Phase 3 (berserk) ohne Schulterstücke. Kontur #0b1a2c.
+    visual: { shape: 'giant', body: '#5a6b80', dark: '#3e4c5e', fur: '#5b4636', furDark: '#3e2f24', armor: '#4f86d6', armorHi: '#cfe6ff',
+      clump: '#8fb4d8', clumpTop: '#dcebf8', clumpEdge: '#1e3048', beard: '#c8d4e0', eyes: '#7fe8ff', outline: '#0b1a2c', aura: '#9fe0ff', berserk: false, bloomAt: 2 },
   };
+  enemies.frostGiant.visual.bloom = Object.assign({}, enemies.frostGiant.visual, { berserk: true }); // Phase 3 „Berserker“: Schulterstücke weg
   // Sturmfürst Aeryx (0.4): Endboss des Sturmgipfels. Seit 0.7 WB1 Welt-Boss im bossKit (behavior 'scripted', js/data/bosses.js defs.aeryx:
   // vier Phasen 100/60/25/10 %, Runensäulen-Arena, Wolkensturz, Säulenbruch, Kombo-Ketten, Phase 4 „Windstille“). Die zehn klassischen Muster
   // (bis 0.6 behavior 'boss') stehen weiter hier (classic) und laufen über die Gegner-KI wie vorher (bossKit-Manöver kind 'classic'), in
