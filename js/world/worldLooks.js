@@ -1333,6 +1333,8 @@
     },
   };
 
+  arena.basaltColumn = arena.iceBlock; // Basaltsäule des Schlackenfürsten (0.7 WB4): dieselbe sechseckige Säule von oben, Farben aus defs.demonDragon.arena
+
   G.worldLooks = Object.freeze({
     ground: { basalt, voidTiles, meadow, snowfield },
     rims: { lavaRim, voidRim, groveRim, iceRim },

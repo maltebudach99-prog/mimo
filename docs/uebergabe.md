@@ -1,4 +1,11 @@
-# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak + WB4 Schlackenfürst gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+
+## 0.7 WB4 Dämonendrache „der Schlackenfürst“ (25.12.2026 Nachtschicht, patch/0.7)
+- `demonDragon` ist bossKit-Welt-Boss (`defs.demonDragon`, Manöver `dd.*`, Ketten dd.k0–k2, dd.atem, dd.kraterlandung), 3 Phasen (60/25), r 52, Form `slag`.
+  Signatur Glutplatten: ground Layout `grid` (Zelle 150, r 63, höchstens 9 über maxActive). Fenster: Sturmlauf (ram tag 'saeule') prallt an Basaltsäule → 1 s betäubt + 3 Splitterkreise.
+  Schachbrettglut = `mapPatterns.slagChecker` (classic + hold). Vulkan-Look ist WO1 (unverändert). Neu: lash `aimOff`.
+- Bilder Ausgaben/0.7-bosse/schlackenfuerst/wb4-*.png (15). Werkzeug 0.7-werkzeug/bosse/schlacken-bilder.js. Messung: Bot-Laufsatz V8 (Vulkan), Kopien g-wb3neu (alt) / g-wb4neu.
+- Als Nächstes WB5 Morvath + Schattenreich.
 
 ## 0.7 WB3 Frostriese Ymrak „der Eisbrecher“ + Look Eisreich (25.12.2026 Nachtschicht, patch/0.7)
 - `frostGiant` ist bossKit-Welt-Boss (`defs.frostGiant`, Manöver `ym.*`, Ketten ym.k0–k2), 3 Phasen (60/25), r 56, Form `giant` (`visual.bloom` + `bloomAt: 2` = Berserker).

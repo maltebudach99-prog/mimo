@@ -342,6 +342,9 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
   - `salvo` `ahead` = Reihe (at 'row') beginnt ahead px vor dem Boss, feste Länge (Splitterreihe). `visual.bloomAt` = ab welcher Phase (0-basiert) `visual.bloom` gilt.
   - Fensterbogen der Welt-Bosse auch während der Betäubung (`bk.mode === 'stun'`). Eisblöcke mit Kennung zeichnet `bossArena._root` (`artStyle.iceBlock`), Arena-Look `worldLooks.arena.iceBlock`.
   - Eislook: Boden `snowfield`, Rand `iceRim`, Deko `frost` (Farben in `worlds.js` ice). Ymrak ist auch Turm-Boss: Arena nur in der Hauptwelt.
+- **Welt-Boss-Bausteine aus WB4 (Schlackenfürst, 0.7):**
+  - `ground` Layout `grid`: Platten auf einem Raster (`cell`) um die Arena-Mitte, Zellen bis `reach` um den Spieler, nie unter dem Boss, `center: true` = auch die Spielerzelle; Höchstzahl gleichzeitig = `zone.maxActive` (Schlacke 9).
+  - `lash` `aimOff` (Grad) = Peitsche versetzt zum Ziel (zweiter Flammenatem). Bodenlook `slag` (groundZones). Arena-Look `basaltColumn` (= Sechseckblock). Form `slag` (enemyVisuals.drawSlag), `bloom.molten` = P3-Risse.
 
 ## 4. Fähigkeiten & Talente
 - Fähigkeiten-Ränge (ab 0.2) steigen automatisch mit der Stufe (`RANK_EVERY_LEVELS`, `BASIC_UNLOCK_LEVEL` in abilities.js; `skillTree.rank()`); es gibt keine Fähigkeitspunkte mehr. Alte verteilte Ränge gelten als Bestandsschutz (`legacyRanks`) bis zum Prestige. Neu freigeschaltete Fähigkeiten legt `skillTree.sync()` einmalig auf freie Plätze.

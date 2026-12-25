@@ -45,6 +45,9 @@
     // Ymrak (0.7 WB3) Gletscherbruch: 7 Frostbänder à 180 px um den Spieler, erst die geraden, 1,8 s später die ungeraden (wie doubleQuake);
     // aus einem Band sind es höchstens 90 px + Körper (Fluchtweg 2,5 s bzw. 1,8 s gegen 190 px/s)
     glacierBreak: { kind: 'alternate', layout: 'bands', count: 7, width: 180, first: 'even', windup: 2.5, second: 1.8, damage: 1.2, arena: 1300 },
+    // Schlackenfürst (0.7 WB4) Schachbrettglut: Felder 200 × 200 (8 × 6) um den Spieler, eine Hälfte schlägt zu (single); vom Feld zum
+    // nächsten sicheren höchstens 100 px + Körper (2,5 s gegen 190 px/s)
+    slagChecker: { kind: 'alternate', layout: 'checker', cols: 8, rows: 6, cell: 200, single: true, first: 'odd', windup: 2.5, second: 0, damage: 1.2, arena: 1000 },
     springStorm: { kind: 'field', windup: 2.5, arena: 900, damage: 1.0, bolts: 14, thorns: true, safe: { count: 3, radius: 140, near: 260, spread: 520 } },
     lavaFlood: { kind: 'islands', windup: 5.0, arena: 940, damage: 0.9, duration: 3, hitEvery: 0.5 },
     // Torgrund: 9 senkrechte Bänder, Gruppe A = ungerade Bänder (innen), B = gerade (Ränder) 1,8 s später; 3,0 s statt 2,5 s (Steckbrief): am Riss

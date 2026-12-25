@@ -1162,6 +1162,63 @@
     circle(ctx, r * 0.5, r * 0.12, r * 0.06, v.eyes, null, 0);
   }
 
+  // Dämonendrache „der Schlackenfürst“ (0.7 WB4, Steckbrief W2): bodengebundener Lindwurm von oben, breit und flach wie ein Krokodil,
+  // Blick nach +x – Hörnerkopf, Schulterstacheln, eng angelegte Flügel, Schwanz im S mit Knochenkeule; Kohlebraun statt Rot, Knochen hell,
+  // Glutadern nur als dünne mattgelbe Linien, Kern glüht durch einen Rückenspalt (ab Phase 3 = visual.core heller, Risse).
+  function drawSlag(ctx, r, t, v) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const O = v.outline, wv = Math.sin(t * 2.4);
+    // Schwanz im S (hinten), Knochenkeule am Ende
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.5, 0);
+    ctx.bezierCurveTo(-r * 0.95, r * 0.35 * wv, -r * 1.25, -r * 0.4 * wv, -r * 1.6, r * 0.12 * wv);
+    ctx.strokeStyle = O; ctx.lineWidth = r * 0.36; ctx.stroke();
+    ctx.strokeStyle = v.body; ctx.lineWidth = r * 0.26; ctx.stroke();
+    const kx = -r * 1.62, ky = r * 0.12 * wv;
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3, q = r * (k % 2 ? 0.17 : 0.24); const x = kx + Math.cos(a) * q, y = ky + Math.sin(a) * q; if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.closePath(); ctx.fillStyle = v.bone; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+    // Beine (kurz, seitlich, Krallen hell)
+    for (let k = 0; k < 4; k++) {
+      const fx = k < 2 ? r * 0.38 : -r * 0.32, s = k % 2 ? 1 : -1, st = Math.sin(t * 4 + k * 1.7) * r * 0.06;
+      ctx.beginPath(); ctx.moveTo(fx, s * r * 0.4); ctx.lineTo(fx + st + r * 0.12, s * r * 0.82);
+      ctx.strokeStyle = O; ctx.lineWidth = r * 0.24; ctx.stroke(); ctx.strokeStyle = v.dark; ctx.lineWidth = r * 0.15; ctx.stroke();
+      circle(ctx, fx + st + r * 0.14, s * r * 0.86, r * 0.06, v.bone, null, 0);
+    }
+    // Rumpf: breites, flaches Oval
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.82, r * 0.52, 0, 0, Math.PI * 2);
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+    // angelegte Flügel: schmale Dreiecke längs des Rückens
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(r * 0.35, s * r * 0.2); ctx.lineTo(-r * 0.75, s * r * 0.5); ctx.lineTo(-r * 0.55, s * r * 0.18); ctx.closePath();
+      ctx.fillStyle = v.wing; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = O; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r * 0.2, s * r * 0.24); ctx.lineTo(-r * 0.6, s * r * 0.42); ctx.lineWidth = 1; ctx.strokeStyle = v.vein; ctx.stroke(); // dünne Glutader
+    }
+    // Rückenspalt mit Kern
+    ctx.beginPath(); ctx.ellipse(-r * 0.08, 0, r * 0.32, r * (v.molten ? 0.12 : 0.08), 0, 0, Math.PI * 2);
+    ctx.fillStyle = v.core; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = O; ctx.stroke();
+    if (v.molten) { // Phase 3 „Schmelzkern“: Risse vom Kern aus
+      ctx.strokeStyle = v.vein; ctx.lineWidth = 1.4; ctx.beginPath();
+      ctx.moveTo(r * 0.24, 0); ctx.lineTo(r * 0.5, -r * 0.2); ctx.moveTo(-r * 0.4, 0); ctx.lineTo(-r * 0.62, r * 0.22); ctx.moveTo(-r * 0.1, r * 0.1); ctx.lineTo(-r * 0.05, r * 0.38);
+      ctx.stroke();
+    }
+    // Schulterstacheln (Knochen)
+    for (let s = -1; s <= 1; s += 2) for (let k = 0; k < 2; k++) {
+      const bx = r * (0.42 - k * 0.22), by = s * r * (0.42 + k * 0.04);
+      ctx.beginPath(); ctx.moveTo(bx + r * 0.08, by); ctx.lineTo(bx - r * 0.12, by + s * r * 0.2); ctx.lineTo(bx - r * 0.1, by); ctx.closePath();
+      ctx.fillStyle = v.bone; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = O; ctx.stroke();
+    }
+    // Kopf: flache Schnauze, zwei Hörner nach hinten
+    ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.26); ctx.lineTo(r * 1.22, -r * 0.14); ctx.lineTo(r * 1.3, 0); ctx.lineTo(r * 1.22, r * 0.14); ctx.lineTo(r * 0.7, r * 0.26); ctx.closePath();
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(r * 0.82, s * r * 0.2); ctx.quadraticCurveTo(r * 0.6, s * r * 0.48, r * 0.38, s * r * 0.5); ctx.lineTo(r * 0.7, s * r * 0.14); ctx.closePath();
+      ctx.fillStyle = v.bone; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = O; ctx.stroke();
+      circle(ctx, r * 1.0, s * r * 0.11, r * 0.05, v.eyes, null, 0);
+    }
+  }
+
   // Waldgeist „der Hainhüter“ (0.7 WB2, Steckbrief W1): knorriger Stammkern mit Jahresringen und Moos, Kranz aus 6 kreisenden Ästen
   // (Laub an den Spitzen, in Phase 2 rosa Blüten = visual.bloom), Wurzelfüße; Augen gelblich (nicht Limette). Lokal, Blick nach +x.
   function drawGrove(ctx, r, t, v) {
@@ -2194,6 +2251,7 @@
     aeryx: drawAeryx,
     grove: drawGrove,
     giant: drawGiant,
+    slag: drawSlag,
     wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
     magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
     dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)

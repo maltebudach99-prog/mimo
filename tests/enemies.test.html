@@ -494,7 +494,7 @@
         const env = makeWorld('warrior', true);
         const b = env.sys.spawnEnemy(bossId, env.player.x + 250, env.player.y, S1);
         const used = new Set();
-        run(env, 30, () => { if (b.state === 'windup') used.add(b.action.type); });
+        run(env, 30, () => { if (b.state === 'windup') used.add(b.action.type); if (b.bk && b.bk.man) used.add(b.bk.man.id); }); // bossKit-Bosse (0.7 WB4): Manöver zählen
         assert(used.size >= 3, `nur: ${[...used].join(', ')}`);
         return [...used].join(', ');
       });
@@ -1044,6 +1044,46 @@
       runH(env, 0.1);
       assert(!G.bossArena.active && !G.obstacles.room && !G.bossKit.live && env.events.bossDefeated.includes('frostGiant'), 'Arena bleibt nach dem Tod');
       return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
+    });
+
+    test('Dämonendrache „der Schlackenfürst“ (0.7 WB4): 2600 Leben, r 52, drei Phasen, Glutplatten im Raster (höchstens 9), Säulen, Schachbrettglut, Warnung ≥ 1 s, räumt beim Tod auf', () => {
+      const d = G.enemies.demonDragon, B = G.bossData.defs.demonDragon, M = G.bossData.maneuvers;
+      assert(d.hp === 2600 && d.damage === 28 && d.radius === 52 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Schlackenfürst', 'Werte');
+      assert(B.phases.map((p) => p.at).join() === '1,0.6,0.25' && d.phases.map((p) => p.threshold).join() === '0.6,0.25', 'Phasen');
+      for (const id of Object.keys(M)) if (id.indexOf('dd.') === 0) {
+        const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.kind === 'ground' ? m.zone.warn : m.windup;
+        assert(w >= 1, id + ': Vorwarnung < 1 s');
+      }
+      const Zs = M['dd.platten'].zone;
+      assert(Zs.maxActive === 9 && M['dd.platten'].cell === 150 && Zs.radius === 63 && G.mapPatterns.slagChecker.windup >= 2.5, 'Platten/Muster');
+      assert(B.arena.pieces.length === 4 && B.arena.pieces.every((p) => p.id.indexOf(M['dd.lauf'].ram.tag) === 0), 'Säulen');
+      const env = withHazards(makeWorld('warrior', true));
+      const e = env.sys.spawnEnemy('demonDragon', env.player.x + 280, env.player.y, S1);
+      assert(G.bossKit.boss === e && G.bossArena.active && G.obstacles.indexOf('saeule-1') >= 0, 'kein Kit / keine Säulen');
+      const seen = [new Set(), new Set(), new Set()];
+      let pat = false, maxPlates = 0, onPlayer = 0;
+      const step = () => {
+        if (e.bk.man) seen[e.bk.phase].add(e.bk.man.id);
+        if (env.hz.patternBusy() && env.hz.patterns.active[0].data === G.mapPatterns.slagChecker) pat = true;
+        let n = 0;
+        for (const z of env.sys.zones.active) if (z.tpl === Zs) { n++; if (e.bk.phase < 2 && z.time < 0.05 && Math.hypot(z.x - env.player.x, z.y - env.player.y) < 20) onPlayer++; }
+        maxPlates = Math.max(maxPlates, n);
+      };
+      runH(env, 40, step);
+      assert(e.bk.phase === 0 && !pat, 'Phase 1: ' + e.bk.phase);
+      assert(seen[0].has('dd.platten') && !seen[0].has('dd.stroeme'), 'Phase 1: ' + [...seen[0]].join('/'));
+      e.hp = e.maxHp * 0.5;
+      runH(env, 30, step);
+      assert(e.alive && e.bk.phase === 1, 'Phase 2 fehlt');
+      e.hp = e.maxHp * 0.2;
+      runH(env, 60, step);
+      assert(e.alive && e.bk.phase === 2 && e.phase === 2, 'Phase 3 fehlt');
+      assert(seen[2].size >= 3 && pat, 'Phase 3: ' + [...seen[2]].join('/') + ' Muster ' + pat);
+      assert(maxPlates >= 3 && maxPlates <= 9 && onPlayer === 0, `Platten gleichzeitig ${maxPlates}, unter dem Spieler vor Phase 3: ${onPlayer}`);
+      e.takeDamage(1e9);
+      runH(env, 0.1);
+      assert(!G.bossArena.active && !G.obstacles.room && !G.bossKit.live && env.events.bossDefeated.includes('demonDragon'), 'Arena bleibt nach dem Tod');
+      return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ') + ` | Platten max ${maxPlates}`;
     });
 
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {

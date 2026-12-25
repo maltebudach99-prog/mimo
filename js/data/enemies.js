@@ -1273,30 +1273,30 @@
       bossReward: { trophy: true, coinShower: 16 },
       visual: { shape: 'crystal', body: '#7c4dff', accent: '#c79bff', eyes: '#ffffff', aura: '#c79bff' },
     },
+    // Dämonendrache „der Schlackenfürst“: Endboss der Vulkanischen Hölle. Seit 0.7 WB4 Welt-Boss im bossKit (behavior 'scripted',
+    // js/data/bosses.js defs.demonDragon: drei Phasen 100/60/25 %, bleibt am Boden, Glutplatten im Raster, Basaltsäulen-Arena, Schachbrettglut).
+    // classic = alte Aktionen der Gegner-KI, Vorwarnung ≥ 1,0 s (bis 0.6: 0,3–0,9 s). Auch Turm-Boss (tower.js); Arena nur in der Hauptwelt.
     demonDragon: {
-      name: 'Dämonendrache', category: 'boss',
-      hp: 2600, damage: 28, speed: 110, radius: 44, behavior: 'boss',
-      movement: { preferredRange: 280, minRange: 200, maxRange: 400 },
-      patternPause: 1.0,
-      patterns: [
-        { type: 'shoot', windup: 0.8, count: 9, spread: 70, projectile: P.fireball, damageMult: 0.7, range: 9999 },
-        { type: 'barrage', windup: 0.5, shots: 5, interval: 0.3, spread: 6, projectile: P.fireball },
-        { type: 'charge', windup: 0.9, speed: 680, duration: 0.7, damageMult: 1.4 },
-        { type: 'summon', windup: 0.9, minion: 'fireImp', count: 3, maxMinions: 6 },
-      ],
-      enrage: {
-        threshold: 0.5, cooldownMultiplier: 0.7, speedMultiplier: 1.2,
-        extraPatterns: [
-          { type: 'nova', windup: 0.8, count: 24, projectile: P.fireSmall, damageMult: 0.6 },
-          { type: 'slam', windup: 0.3, count: 5, radius: 80, delay: 1.1, spread: 220, damageMult: 1.2 },
-        ],
+      name: 'Dämonendrache', get epithet() { return G.t('boss.demonDragon.epithet'); }, category: 'boss',
+      hp: 2600, damage: 28, speed: 110, radius: 52, behavior: 'scripted', boss: 'demonDragon',
+      phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+      classic: {
+        fan: { type: 'shoot', windup: 1.0, count: 9, spread: 70, projectile: P.fireball, damageMult: 0.7, range: 9999 }, // Feuerfächer (0,8 s)
+        volley: { type: 'barrage', windup: 1.0, shots: 5, interval: 0.3, spread: 6, projectile: P.fireball },            // Feuersalve (0,5 s)
+        imps: { type: 'summon', windup: 1.0, minion: 'fireImp', count: 3, maxMinions: 6 },
+        nova: { type: 'nova', windup: 1.2, count: 24, projectile: P.fireSmall, damageMult: 0.6 },
+        checker: { type: 'mapPattern', windup: 1.0, pattern: 'slagChecker' }, // Schachbrettglut um den Spieler (Phase 3)
       },
       spawn: null,
       rewards: { xp: 900, glueglue: [500, 650], glueglueChance: 1, healChance: 1, manaChance: 1 },
       bossReward: { trophy: true, coinShower: 20 },
-      visual: { shape: 'dragon', body: '#5a0f1a', accent: '#ff7a1a', eyes: '#ffe14a', aura: '#ff4a1a' },
+      // Draufsicht (Steckbrief + Korrektur W2): Kohlebraun statt Rot, Knochen hell, Glutadern nur dünn mattgelb, Kern im Rückenspalt
+      visual: { shape: 'slag', body: '#6e5442', dark: '#46342a', wing: '#5a4638', bone: '#d8cdb0', vein: '#c9a23a', core: '#b89a3a',
+        eyes: '#e8d27a', outline: '#0e0806', aura: '#c9a23a', molten: false, bloomAt: 2 },
     },
   };
+
+  enemies.demonDragon.visual.bloom = Object.assign({}, enemies.demonDragon.visual, { molten: true, core: '#e8c860' }); // Phase 3 „Schmelzkern“
 
   // ================= WELT-BOSSE (siehe js/data/worlds.js) =================
   // Waldgeist „der Hainhüter“ (0.7 WB2, Steckbrief W1): Lehr-Boss des Verzauberten Waldes, seit 0.7 im bossKit (behavior 'scripted',

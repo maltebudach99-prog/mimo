@@ -2298,6 +2298,23 @@
           }
         } else if (m.layout === 'self') {
           for (let k = 0; k < m.count; k++) if (Z.add(tpl, e.x, e.y, e.x, e.y, dmg, e.serial)) n++;
+        } else if (m.layout === 'grid') { // 0.7 WB4 Glutplatten: Kreiszonen auf den Mitten eines Rasters (Zelle m.cell) um den Kampfort; erst die
+          // Nachbarzellen des Spielers bis m.reach Zellen weit (m.center: auch seine eigene), nie alle acht Nachbarn (Fluchtweg); Höchstzahl = zone.maxActive
+          const A = G.bossArena, c = m.cell, ox = A && A.active ? A.cx : 0, oy = A && A.active ? A.cy : 0, W = sys.world, P = ERUPT_PTS;
+          const i0 = Math.round((p.x - ox) / c), j0 = Math.round((p.y - oy) / c);
+          for (let tries = 0, first = !!m.center; tries < 40 && n < m.count; tries++) { // center: Platte unter dem Spieler zuerst (sonst nie)
+            const di = first ? 0 : Math.round((Math.random() * 2 - 1) * m.reach), dj = first ? 0 : Math.round((Math.random() * 2 - 1) * m.reach);
+            first = false;
+            if (!m.center && di === 0 && dj === 0) continue;
+            const x = ox + (i0 + di) * c, y = oy + (j0 + dj) * c;
+            if ((x - e.x) * (x - e.x) + (y - e.y) * (y - e.y) < c * c * 0.5) continue; // nie unter dem Boss
+            if (x < 60 || y < 60 || x > W.width - 60 || y > W.height - 60) continue;
+            let ok = true, near = 0;
+            for (let q = 0; q < n && ok; q++) { const ex = P[2 * q], ey = P[2 * q + 1]; ok = Math.abs(ex - x) > 1 || Math.abs(ey - y) > 1; if (Math.abs(ex - ox - i0 * c) <= c + 1 && Math.abs(ey - oy - j0 * c) <= c + 1) near++; } // Float32-Vorrat: mit Toleranz vergleichen
+            if (!ok || (Math.abs(di) <= 1 && Math.abs(dj) <= 1 && near >= 6)) continue; // höchstens 5 der 8 Nachbarn
+            if (!Z.add(tpl, x, y, x, y, dmg, e.serial)) break;
+            P[2 * n] = x; P[2 * n + 1] = y; n++;
+          }
         } else if (m.layout === 'marks') { // T4 B2b (Morbarg, Giftlache): an den Raum-Markierungen mit Kennungs-Anfang m.marks
           const sc = sys.roomScene ? sys.roomScene() : null;
           if (sc) for (const mk of sc.marks) if (n < m.count && mk.id.indexOf(m.marks) === 0 && Z.add(tpl, mk.x, mk.y, mk.x, mk.y, dmg, e.serial)) n++;
@@ -2330,6 +2347,7 @@
       start(e, st, m, kit, sys, p) {
         const sx = SALVO[0] - e.x, sy = SALVO[1] - e.y, viaBud = m.aim === 'salvo' && sx * sx + sy * sy < 4 * m.length * m.length; // alter Punkt weit weg → Ziel
         st.ang = viaBud ? Math.atan2(sy, sx) : Math.atan2(p.y - e.y, p.x - e.x); // aim 'salvo' (0.7 WB2 Kombo): durch den ersten Punkt der letzten Salve (Knospe)
+        if (m.aimOff) st.ang += m.aimOff * DEG; // 0.7 WB4 Flammenatem: zweiter Atem um aimOff Grad versetzt
         e.facing = st.ang;
         st.n = 0;
         const n = m.count || 1;

@@ -41,6 +41,7 @@
   const data = {
     zones: { max: 24, perOwner: 4, minWarn: 1, rootWarn: 0.6, hitEdge: 0.5 },
     looks: {
+      slag:  { fill: '#5e2412', rim: '#9a4420', core: '#c8703a', alpha: 0.62 }, // Glutplatte des Schlackenfürsten (0.7 WB4): dunkle Glut, dunkler als die Warnung, kein Gelb (Beute/Legendär)
       lava:  { fill: '#b4661e', rim: '#8a2a5e', core: '#e0a0c8', alpha: 0.5 },  // Lavaspur der Magmaschnecke (B1)
       web:   { fill: '#5a1f48', rim: '#d070b0', core: '#f4c8e4', alpha: 0.75 }, // Glutnetz der Feuerspinne (B1, Linien)
       ember: { fill: '#8a2a5e', rim: '#d070b0', core: '#e0a0c8', alpha: 0.6 },  // Funkenreihe des Flammengeists (B1)

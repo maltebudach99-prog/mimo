@@ -65,6 +65,7 @@ Fluchtregel: s ≤ 190·(windup − 0,25) px → 1,2 s 180 · 1,5 s 237 · 2,0 s
 - Kombo: Plattenglut → Sturmlauf über die heißen Platten (gapAfter 0,8 s).
 - Muster „Schachbrettglut“: Gruppen A/B, A blinkt 2,5 s → 3 s heiß, dann B; sichere Platte ≤ 260 px.
 - Abgrenzung zu Pyrkarun (B1): Pyrkarun fliegt, Ambosse → dauerhafte Lavabecken, Basalt/Magenta. Schlackenfürst am Boden, kurz heiße Platten, Imps, rotbraun/knochenweiß.
+- **Gebaut 0.7 WB4 (25.12.2026, Nachtschicht)**: 3 Phasen (60/25), r 52, Form `slag` (flacher Lindwurm, Keulenschwanz, Flügel angelegt; P3 Kern hell + Risse) · Plattenglut = Bodenraster (Zelle 150, Platte r 63, 1,5 s Warnung, 3 s heiß, **höchstens 9 heiße Platten**; P1 3, P2 5, P3 7 + Spielerplatte) · Feuerfächer, Salve, Imps, Nova als `classic` (alte Drachen-Angriffe) · Schwanzfegen r 200 Halbkreis 1,3 s · Sturmlauf 1,2 s (Breite 90) → Prall an Basaltsäule = 1 s betäubt + 3 Splitterkreise r 60 (Säule bleibt stehen) · P2 Schlackewelle (3 Bahnen, Tempo 150), Lavaströme (3 Linien 520 × 70, 1,6 s, 5 s), Flammenatem (3 Strahlen 1,5 s, dann 40° versetzt 1,2 s) · P3 Kraterlandung (r 120 → 4 Platten), Schachbrettglut (8 × 6 Felder à 200, 2,5 s, ein Schlag, ab 18 s alle 35 s, Boss wartet) · Kombos Platten → Lauf, Welle → Platten, Atem → Platten · 4 Basaltsäulen r 36 auf Ring 240. Werte boss-designer, Abweichungen im Nachtbericht.
 
 ## W3 Frostriese Ymrak „der Eisbrecher“ (`frostGiant`, 3 Phasen: 100/60/25)
 - Schwerer Klotz, Eisschultern, Pelzumhang, zwei große Fäuste, r ≈ 58. Körper `#5a6b80`, Pelz `#5b4636`, Eisharnisch `#6fa8ff`.

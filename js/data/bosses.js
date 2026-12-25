@@ -630,9 +630,68 @@
     ICE_BLOCKS.push({ id: 'eisblock-' + (k + 1), dx: Math.round(Math.cos(a) * 260), dy: Math.round(Math.sin(a) * 260), r: 40, look: 'iceBlock' });
   }
 
+  // ---- Dämonendrache „der Schlackenfürst“ (0.7 WB4, Welt-Boss der Vulkanischen Hölle W2), Präfix 'dd.' ----
+  // Werte boss-designer (Nacht 25.12.2026). Bleibt am Boden (kein Überflug). Lern-Regel: Der Boden kann zur Gefahr werden.
+  // Glutplatten: Raster 150 px (Kreiszone r 63 auf jeder Zellmitte um den Kampfort), 1,5 s Warnung, 3 s heiß; HÖCHSTENS 9 Platten
+  // gleichzeitig (Warnung + heiß, Z_SLAG.maxActive) – ist die Grenze erreicht, fallen weitere aus. Bodenzonen ≤ 24 (Pool).
+  // Die Platte unter dem Spieler kommt erst in Phase 3 dazu (center). Sturmlauf mit Glutspur; Prall an einer Basaltsäule = kurz benommen
+  // (kein Schadensbonus – das Fenster ist Ymraks Signatur), Splitter fallen am Säulenfuß.
+  const Z_SLAG = { shape: 'circle', radius: 63, warn: 1.5, active: 3.0, fade: 0.4, dps: 0.5, hitEvery: 0.5, look: 'slag', maxActive: 9, perOwner: 14 };
+  const Z_SLAGTRAIL = { shape: 'line', radius: 30, warn: 1.2, active: 2.5, fade: 0.6, dps: 0.5, hitEvery: 0.5, look: 'slag', perOwner: 14, maxActive: 3 };
+  const Z_STREAM = { shape: 'line', radius: 35, length: 520, warn: 1.6, active: 5.0, fade: 0.8, dps: 0.5, hitEvery: 0.5, look: 'lava', perOwner: 14 };
+  const Z_SPLINTER = { shape: 'circle', radius: 60, warn: 1.2, active: 0.2, fade: 0.4, hit: 1.0, look: 'rock', perOwner: 14 };
+  const DC = G.enemies.demonDragon.classic;
+  Object.assign(maneuvers, {
+    'dd.platten': { kind: 'ground', windup: 1.5, layout: 'grid', cell: 150, reach: 2, count: 3, zone: Z_SLAG, recover: 0.8,
+      byPhase: { 2: { count: 5 }, 3: { count: 7, center: true } } },
+    'dd.faecher': { kind: 'classic', act: DC.fan },
+    'dd.salve': { kind: 'classic', act: DC.volley },
+    'dd.schwanz': { kind: 'sweep', windup: 1.3, half: 90, r: 200, damage: 1.1, recover: 1.0 },
+    'dd.lauf': { kind: 'charge', windup: 1.2, width: 90, speed: 680, damage: 1.5, recover: 0.8, wall: 1.0, trail: Z_SLAGTRAIL,
+      ram: { tag: 'saeule', stun: 1.0, taken: 1.0, zones: { zone: Z_SPLINTER, count: 3, edge: 70 } } },
+    'dd.imps': { kind: 'classic', act: DC.imps },
+    'dd.welle': { kind: 'quake', phase: 2, windup: 1.6, band: 70, speed: 150, lanes: { count: 3, width: 200, half: 22.5 }, damage: 1.0, recover: 1.0 },
+    'dd.stroeme': { kind: 'ground', phase: 2, windup: 1.6, layout: 'web', count: 3, zone: Z_STREAM, recover: 1.0 },
+    'dd.atem1': { kind: 'lash', phase: 2, windup: 1.5, count: 3, spread: 56, length: 520, width: 44, damage: 1.0, recover: 0.3 },
+    'dd.atem2': { kind: 'lash', phase: 2, windup: 1.2, count: 3, spread: 56, length: 520, width: 44, damage: 1.0, recover: 0.8, aimOff: 40 },
+    'dd.nova': { kind: 'classic', act: DC.nova, phase: 2 },
+    'dd.krater': { kind: 'stomp', phase: 3, windup: 1.5, r: 120, damage: 1.3, recover: 0.2 },
+    'dd.kraterPlatten': { kind: 'ground', phase: 3, windup: 1.5, layout: 'grid', cell: 150, reach: 2, count: 4, zone: Z_SLAG, recover: 0.8 },
+    'dd.schach': { kind: 'classic', act: DC.checker, phase: 3, hold: true },
+  });
+  Object.assign(chains, {
+    'dd.k0': { phase: 1, steps: [{ m: 'dd.platten', gapAfter: 0.8 }, { m: 'dd.lauf', gapAfter: 0 }] },            // Platten → Sturmlauf
+    'dd.k1': { phase: 2, steps: [{ m: 'dd.welle', gapAfter: 0.7 }, { m: 'dd.platten', gapAfter: 0 }] },           // Schlackenwelle → Platten
+    'dd.atem': { phase: 2, steps: [{ m: 'dd.atem1', gapAfter: 0.4 }, { m: 'dd.atem2', gapAfter: 0 }] },           // Flammenatem: zweimal, versetzt
+    'dd.k2': { phase: 3, steps: [{ m: 'dd.atem1', gapAfter: 0.6 }, { m: 'dd.platten', gapAfter: 0 }] },           // Atem → Platten
+    'dd.kraterlandung': { phase: 3, steps: [{ m: 'dd.krater', gapAfter: 0.4 }, { m: 'dd.kraterPlatten', gapAfter: 0 }] }, // Stampf r 120, dann 4 Platten
+  });
+  // Basaltsäulen: 4 (r 36) im Ring 240 px bei 45/135/225/315°, Deckung gegen Feuerfächer und Ziel des Sturmlaufs
+  const SLAG_PILLARS = [];
+  for (let k = 0; k < 4; k++) {
+    const a = ((45 + 90 * k) * Math.PI) / 180;
+    SLAG_PILLARS.push({ id: 'saeule-' + (k + 1), dx: Math.round(Math.cos(a) * 240), dy: Math.round(Math.sin(a) * 240), r: 36, look: 'basaltColumn' });
+  }
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
+    // Schlackenfürst (0.7 WB4): drei Phasen 100/60/25 %, Pausen 1,4 / 1,0 / 0,8 s, Schachbrettglut nur in Phase 3 (first 18 s, every 35 s), 2. Begegnung: Schwanzfegen früher.
+    demonDragon: {
+      enemy: 'demonDragon', world: true, range: [200, 380],
+      arena: { pieces: SLAG_PILLARS, colors: { stone: '#3a3236', stoneTop: '#5a4e52', edge: '#14100f', shadow: '#0e0b0b', crack: '#6b5a44' } },
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1, early: 'dd.welle',
+          moves: [['dd.platten', 3], ['dd.faecher', 3], ['dd.schwanz', 2], ['dd.lauf', 2], ['dd.imps', 1], ['dd.salve', 1]], chains: [['dd.k0', 2]] },
+        { at: 0.6, get call() { return G.t('boss.demonDragon.call2'); }, pause: 1.0, taken: 1, introFx: 'ember',
+          moves: [['dd.platten', 2], ['dd.faecher', 2], ['dd.schwanz', 2], ['dd.lauf', 3], ['dd.imps', 1], ['dd.welle', 2], ['dd.stroeme', 2], ['dd.nova', 1]],
+          chains: [['dd.k0', 2], ['dd.k1', 2], ['dd.atem', 2]] },
+        { at: 0.25, get call() { return G.t('boss.demonDragon.call3'); }, pause: 0.8, taken: 1, speed: 1.1, introFx: 'ember',
+          pattern: { id: 'dd.schach', first: 18, every: 35, notAfter: 'dd.k2', gap: 3 },
+          moves: [['dd.platten', 2], ['dd.faecher', 2], ['dd.schwanz', 1], ['dd.lauf', 3], ['dd.imps', 1], ['dd.welle', 2], ['dd.stroeme', 2]],
+          chains: [['dd.k0', 2], ['dd.k1', 2], ['dd.atem', 2], ['dd.k2', 2], ['dd.kraterlandung', 3]] },
+      ],
+    },
     // Ymrak (0.7 WB3): drei Phasen 100/60/25 %, Pausen 1,4 / 1,0 / 0,8 s, Gletscherbruch nur in Phase 3 (first 18 s, every 35 s), 2. Begegnung: Brocken früher.
     frostGiant: {
       enemy: 'frostGiant', world: true, range: [160, 320],
