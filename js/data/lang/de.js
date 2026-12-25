@@ -251,6 +251,7 @@
     'boss.frostGiant.call3': 'Genug! Jetzt zerschlage ich alles!',
     'boss.forestSpirit.epithet': 'Der Hainhüter',
     'boss.forestSpirit.call2': 'Der Hain erwacht!',
+    'boss.guarded': 'Geschützt – weiche dem großen Angriff aus!',
     'boss.aeryx.call2': 'Blitze über dem Gipfel!',
     'boss.aeryx.call3': 'Das Auge des Sturms öffnet sich!',
     'boss.aeryx.call4': 'Windstille … und dann der Sturz!',

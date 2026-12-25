@@ -155,9 +155,28 @@
             }
           }
         }
+        // Phasenschutz hält (0.7 WB8, art-director): Streifen am Ende der Füllung, Siegel (Raute mit Loch) auf der gedeckelten Marke
+        // (letzte Phase: linkes Ende), darunter „Geschützt“ – stahlgrau, klar anders als Auftritt-Schimmer (weiß) und Fenster (kühlweiß)
+        let numX = viewW / 2;
+        if (f.bk && f.bk.guarded && f.hpGuard > 0) {
+          const gx = Math.round(x + (w * Math.min(f.hp, f.hpGuard)) / f.maxHp), s = Math.round(h * 0.4) + 1, sy = y + h / 2;
+          ctx.fillStyle = 'rgba(200, 210, 222, 0.45)';
+          for (let sx = gx - 18; sx < gx - 2; sx += 6) if (sx >= x) ctx.fillRect(sx, y, 3, h);
+          ctx.beginPath();
+          ctx.moveTo(gx, sy - s); ctx.lineTo(gx + s, sy); ctx.lineTo(gx, sy + s); ctx.lineTo(gx - s, sy); ctx.closePath();
+          ctx.fillStyle = '#5b6878'; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = '#0a0c18'; ctx.stroke();
+          ctx.lineWidth = 1; ctx.strokeStyle = '#e8f0ff'; ctx.stroke(); // heller Rand: lesbar auch auf rotem Füllton
+          ctx.fillStyle = '#0a0c18'; ctx.fillRect(gx - 2, sy - 2, 4, 4);
+          ctx.font = 'bold 13px system-ui, sans-serif';
+          outlinedText(ctx, G.t('boss.guarded'), viewW / 2, y + h + 17, '#b8c4d2', 4);
+          ctx.font = '12px system-ui, sans-serif';
+          const half = ctx.measureText(`${Math.ceil(f.hp)} / ${f.maxHp}`).width / 2 + s + 6; // Lebenszahl weicht der Raute aus
+          if (Math.abs(gx - numX) < half) numX = gx > numX ? gx - half : gx + half;
+        }
         ctx.font = '12px system-ui, sans-serif';
         ctx.textBaseline = 'middle';
-        outlinedText(ctx, `${Math.ceil(f.hp)} / ${f.maxHp}`, viewW / 2, y + h / 2 + 1, '#ffffff', 3);
+        outlinedText(ctx, `${Math.ceil(f.hp)} / ${f.maxHp}`, numX, y + h / 2 + 1, '#ffffff', 3);
         ctx.textBaseline = 'alphabetic';
         // Debuff-Pegel des Bosses (T4 B1, N9: Versteinerung/Kälte) – schmaler Balken unter dem Lebensbalken, nur solange aktiv
         const g = G.bossKit && G.bossKit.boss === f ? G.bossKit.gauge : null;

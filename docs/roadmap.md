@@ -209,6 +209,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   - ✔ **M2 gebaut** (25.12.2026, patch/0.7): Talente, Fähigkeiten, Inventar, Crafting (Liste + festes Detailfeld), Shop mit Glimmhut; 20 gezeichnete
     Material-Symbole; MIMO türkis-weiß; Schließen-X überall gleich; schmale Fenster nie hinter der Leiste. Bilder `Ausgaben/0.7-menue-m2-gebaut/`.
   - **M3-Entwürfe fertig** (25.12.2026, Bilder `Ausgaben/0.7-menue-m3/`, nichts eingebaut) → **wartet auf Freigabe des Nutzers**.
+  - ✔ **WB8 Welt-Bosse schärfer** (25.12.2026, patch/0.7, nach dem Spieltest): Phasenschutz bis zum Hauptangriff (sichtbar: Siegel + „Geschützt“),
+    mehr Leben für die ersten sechs (×1,1 Wald … ×1,6), Mindestanteil großer Angriffe 15–45 %; Turm unverändert. Messung `Ausgaben/messung/bot-0.6/wb8-auswertung.md`.
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen

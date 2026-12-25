@@ -393,7 +393,7 @@
       assert(env.sys.featured && env.sys.featured.def.id === 'boneKing');
       assert(cb.start[0].info.boss.id === 'boneKing');
       const hpW10 = env.sys.featured.maxHp;
-      assert(hpW10 === Math.round(1500 * waves.scalingFor(10).bossHpMult), `Boss-Leben ${hpW10}`);
+      assert(hpW10 === Math.round(Math.round(1500 * waves.scalingFor(10).bossHpMult) * G.bossData.towerHits.world.boneKing.hp), `Boss-Leben ${hpW10}`); // 0.7 WB8: Leben-Faktor der Hauptwelt
     });
 
     // =================== Fairness & Kampf ===================
@@ -980,6 +980,7 @@
       assert(seen[0].has('greatGale') && seen[1].size >= 2 && seen[2].has('stormHeart') && seen[3].has('stormHeart'), seen.map((x) => [...x].join('/')).join(' | '));
       assert(win === 1.3, 'kein Schadensfenster nach der Windstille');
       assert(tele.charge > 0 && tele.strikeLine > 0, 'Vorwarnung fehlt: Sturzflug ' + tele.charge + ', Blitzlinie ' + tele.strikeLine);
+      e.bk.gShown = true; runH(env, 0.02); // Phasenschutz (0.7 WB8) aus: Hauptangriff gilt als gezeigt
       e.takeDamage(1e9);
       runH(env, 0.1);
       assert(env.hz.patterns.active.length === 0 && env.events.bossDefeated.includes('aeryx'), 'Muster bleibt nach dem Tod');
@@ -1197,7 +1198,7 @@
       runH(env, 1.7);
       assert(beams().length === 0 && p.hp < hp0, 'kein Treffer im Strahl');
       const dmg1 = hp0 - p.hp;
-      assert(dmg1 <= e.damage * M['kr.spiegel'].damage * 1.01 + 0.01 || p.dead, 'mehr als ein Treffer: ' + dmg1);
+      assert(dmg1 <= Math.max(e.damage * M['kr.spiegel'].damage, p.maxHp * G.bossData.towerHits.world.crystalWarden.share) * 1.01 + 0.01 || p.dead, 'mehr als ein Treffer: ' + dmg1); // 0.7 WB8: Mindestanteil
       p.hp = p.maxHp;
       // Kristallwuchs: Wuchsplätze wachsen mit Gelände-Warnung
       e.bk.mode = 'walk';
@@ -1223,6 +1224,77 @@
       runH(env, 0.1);
       assert(!A.active && !G.obstacles.room && !G.bossKit.live && env.events.bossDefeated.includes('crystalWarden'), 'Arena bleibt nach dem Tod');
       return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
+    });
+
+    test('Welt-Bosse schärfer (0.7 WB8): Leben-Faktor nur in der Hauptwelt, Phasenschutz bis zum Hauptangriff (auch Dauerschaden und letzte Phase), Zwang zum Hauptangriff, Höchstdauer, Mindestanteil ohne Stapeln, Turm unverändert', () => {
+      const WH = G.bossData.towerHits.world, D = G.bossData.defs, M = G.bossData.maneuvers, C = G.bossData.chains;
+      for (const id of Object.keys(WH)) {
+        const w = WH[id], d = D[id];
+        assert(d && d.world, id + ': kein Welt-Boss');
+        assert(w.main.length === d.phases.length, id + ': Hauptangriff je Phase');
+        w.main.forEach((g, i) => g.forEach((m) => assert(M[m] || C[m], id + ' Phase ' + (i + 1) + ': unbekannt ' + m)));
+        w.moves.forEach((m) => assert(M[m], id + ': Mindestanteil-Id ' + m));
+        assert(w.share >= 0.15 && w.share <= 0.45 && w.hold > 0 && w.gap >= 1 && w.repeat >= w.gap && w.hp >= 1, id + ': Werte');
+      }
+      assert(Object.keys(WH).length === 7 && WH.forestSpirit.share === 0.15 && WH.mimoGuardian.share === 0.45, 'sieben Bosse, Wald 15 %, MIMO-Wächter 45 %');
+      const env = makeWorld('warrior', true), p = env.player, kit = G.bossKit, w = WH.forestSpirit;
+      // Turm: kein Faktor, kein Schutz, kein Mindestanteil
+      kit.setTower(10, 1);
+      const t = env.sys.spawnEnemy('forestSpirit', p.x + 260, p.y, S1);
+      const hpTower = t.maxHp;
+      assert(!t.bk.wh && t.hpGuard === 0, 'Turm: Welt-Regeln aktiv');
+      kit.detach(t); t.alive = false;
+      kit.setTower(0, 1);
+      const e = env.sys.spawnEnemy('forestSpirit', p.x + 260, p.y, S1), bk = e.bk;
+      assert(bk.wh === w && e.maxHp === Math.round(hpTower * w.hp) && e.hp === e.maxHp, 'Leben-Faktor ' + e.maxHp + ' / ' + hpTower);
+      bk.mode = 'walk'; bk.pause = 99;
+      runH(withHazards(env), 0.05);
+      const lim = e.maxHp * D.forestSpirit.phases[1].at + 1;
+      assert(e.hpGuard === lim && !bk.guarded, 'Schutzwert');
+      e.takeDamage(e.maxHp * 2);
+      runH(env, 0.05);
+      assert(e.alive && e.hp === lim && bk.phase === 0 && bk.guarded, 'Schutz hält nicht ' + e.hp);
+      e.hp -= e.absorb(e.maxHp); // Dauerschaden (enemyAI zieht über absorb ab)
+      assert(e.hp === lim, 'Dauerschaden geht durch');
+      // Zwang: hält der Schutz seit force s, ist der nächste Zug der Hauptangriff (oder Ersatz), danach fällt der Schutz
+      assert(w.force > 0 && w.force < w.hold, 'force/hold');
+      bk.gHold = w.force;
+      bk.pause = 0;
+      runH(env, 0.1);
+      assert(w.main[0].indexOf(bk.manId) >= 0 && bk.mode === 'man', 'kein Hauptangriff erzwungen: ' + bk.manId);
+      runUntil(env, () => bk.gShown || bk.phase > 0, null, 20);
+      assert(bk.gShown && e.hpGuard === 0 && kit.stats.forced >= 1, 'Schutz bleibt nach dem Hauptangriff');
+      e.takeDamage(e.maxHp * 0.01);
+      runH(env, 0.05);
+      assert(bk.phase === 1 && bk.mode === 'intro' && !bk.gShown && bk.gHold === 0, 'Phase 2 beginnt nicht neu');
+      // letzte Phase: stirbt nicht vor dem Hauptangriff; Höchstdauer löst den Schutz
+      runH(env, 2.6); bk.mode = 'walk'; bk.pause = 99; bk.man = null; bk.chain = null;
+      runH(env, 0.05);
+      e.takeDamage(e.maxHp * 2);
+      runH(env, 0.05);
+      assert(e.alive && e.hp === 1 && bk.guarded, 'letzte Phase ohne Schutz');
+      bk.gHold = w.hold;
+      runH(env, 0.05);
+      assert(!bk.guarded && e.hpGuard === 0, 'Höchstdauer');
+      e.takeDamage(10);
+      assert(!e.alive, 'stirbt nach der Höchstdauer nicht');
+      runH(env, 0.05);
+      assert(!kit.live, 'Kit räumt beim Tod nicht auf');
+      // Mindestanteil: Liste, Abstand, gleicher Angriff stapelt nicht, Turm unverändert
+      const e2 = env.sys.spawnEnemy('forestSpirit', p.x + 260, p.y, S1);
+      kit.flAt = -1e9; kit.flId = null;
+      p.hp = p.maxHp;
+      kit.hitPlayer(p, 1, 'wg.saat', false);
+      const d1 = p.maxHp - p.hp;
+      assert(Math.abs(d1 - p.maxHp * w.share * p.mercy) < p.maxHp * 0.001, 'Mindestanteil ' + d1);
+      assert(kit._floorFor('wg.saat', false) === 0 && kit._floorFor('wg.wurzel', false) === 0, 'Treffer stapeln (gap)');
+      kit.clock += w.gap + 0.1;
+      assert(kit._floorFor('wg.saat', false) === 0 && kit._floorFor('wg.wurzel', false) === w.share, 'gleicher Angriff vor repeat');
+      assert(kit._floorFor('wg.pollen', false) === 0 && kit._floorFor('wg.saat', true) === 0, 'kleiner Zug / Todesangriff');
+      kit.setTower(10, 1);
+      assert(kit._floorFor('wg.wurzel', false) === 0, 'Turm: Welt-Mindestanteil');
+      kit.setTower(0, 1);
+      kit.detach(e2);
     });
 
     test('MIMO-Wächter „Hüter der Letzten Pforte“ (0.7 WB7): 4800 Leben, r 52, vier Phasen, Geschosse und Züge durch Portalpaare (beide Seiten gewarnt, ein Treffer), Portale ohne Wirkung für den Spieler, Pfortenstrom, räumt auf', () => {
@@ -1268,7 +1340,7 @@
       assert(bk.man && bk.man.id === 'pf.faecher' && W(51).length === 2, 'Portalfächer startet nicht');
       assert(W(51)[0].x === e.x && W(51)[1].x === g[0].x && K.inWarn(W(51)[1], p.x, p.y, 1), 'Austrittskeil nicht am Partner');
       runH(env, 1.6);
-      assert(W(51).length === 0 && p.hp < p.maxHp && p.hp >= p.maxHp - e.damage * 1.21, 'Fächer: kein oder doppelter Treffer');
+      assert(W(51).length === 0 && p.hp < p.maxHp && p.hp >= p.maxHp - Math.max(e.damage * 1.21, p.maxHp * G.bossData.towerHits.world.mimoGuardian.share * 1.01), 'Fächer: kein oder doppelter Treffer'); // 0.7 WB8: Mindestanteil
       // Phase 2: Paar B, Sternenlauf durch das Portal
       reset(); e.hp = e.maxHp * 0.65;
       runH(env, 7);
@@ -1280,7 +1352,7 @@
       const L = W(52)[1];
       let off = 0;
       runH(env, 4, () => { if (e.state === 'charge' && !W(52).some((w) => K.inWarn(w, e.x, e.y, 2))) off++; });
-      assert(off === 0 && W(52).length === 0 && p.hp < p.maxHp && p.hp >= p.maxHp - e.damage * 1.41, 'Lauf verlässt die Warnung oder trifft falsch: ' + off);
+      assert(off === 0 && W(52).length === 0 && p.hp < p.maxHp && p.hp >= p.maxHp - Math.max(e.damage * 1.41, p.maxHp * G.bossData.towerHits.world.mimoGuardian.share * 1.01), 'Lauf verlässt die Warnung oder trifft falsch: ' + off);
       assert(!bk.gateBusy, 'Portale bleiben gesperrt');
       // Portalverschiebung: ein Portal zum Spieler, Abstand zum anderen Paar
       reset(); p.x = p.prevX = bk.gx + 200; p.y = p.prevY = bk.gy + 200;

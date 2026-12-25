@@ -192,7 +192,8 @@
       target.lastHitSplash = !!opts.splash;
       target.takeDamage(amount, opts.shieldBreak || 1); // shieldBreak: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       if (opts.effects && target.applyStatus && target.isAlive()) this.applyStatusFromPlayer(target, opts.effects, opts);
-      this.damageNumbers.spawnHit(target, target.x, target.y - target.radius - 6, amount, crit || executing); // gleicher Gegner: kurz zusammengefasst (0.7)
+      // Phasenschutz der Welt-Bosse (0.7 WB8) hält: keine Schadenszahl (es geht kein Leben ab; Siegel und „Geschützt“ zeigen es)
+      if (!(target.hpGuard > 0 && target.hp <= target.hpGuard)) this.damageNumbers.spawnHit(target, target.x, target.y - target.radius - 6, amount, crit || executing); // gleicher Gegner: kurz zusammengefasst (0.7)
       const pl = this.player;
       // Treffer-Feedback: Aufblitzen (takeDamage), leichter Rückschlag, Partikel, Klang
       // Rückschlag: Fähigkeiten können ihn verstärken (opts.knockback, z. B. Herrscherhand)

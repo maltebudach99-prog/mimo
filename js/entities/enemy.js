@@ -18,6 +18,7 @@
       this.alive = false;
       this.markTaken = 1;
       this.markDealt = 1;
+      this.hpGuard = 0;
       this.takenMult = 1; // eigene Turm-Bosse (0.6 T4): Faktor auf erlittenen Schaden (Flug, Betäubungsfenster, Phase) – setzt bossKit
       this.bk = null;     // Zustand des Boss-Kits (nur behavior scripted)
       // Entfesselt (seit 0.5): feste Arrays, damit beim Würfeln nichts angelegt wird (js/systems/affixes.js)
@@ -163,6 +164,7 @@
       this.markTaken = 1;        // Faktor auf erlittenen Schaden (Markierungen)
       this.markDealt = 1;        // Faktor auf verursachten Schaden (Flüche)
       this.takenMult = 1;
+      this.hpGuard = 0; // Phasenschutz der Welt-Bosse (0.7 WB8, setzt bossKit): Leben fällt nie unter diesen Wert (0 = aus)
       this.bk = null;
       this.lastHitSplash = false; // letzter Treffer war eine Explosion (Talent „Kettenreaktion“)
       this.talentCounters = null; // Zähler einzelner Talente pro Ziel (z. B. „3× verlangsamt in 4 s“)
@@ -202,7 +204,7 @@
     takeDamage(amount, shieldMult) {
       if (!this.alive || this.invulnTime > 0) return;
       this.hp -= this.absorb(amount, shieldMult);
-      this.flash = 0.1;
+      if (!(this.hpGuard > 0 && this.hp <= this.hpGuard)) this.flash = 0.1; // Phasenschutz hält: kein Trefferblitz (art-director WB8)
       if (this.hp <= 0) {
         this.hp = 0;
         this.alive = false;
@@ -224,11 +226,18 @@
     absorb(amount, shieldMult) {
       if (this.shellTime > 0 && amount > 0) amount *= this.def.shellFactor || 1; // Schale (Magmaschnecke, 0.6 T3): jeder Schaden, auch DoT
       if (this.takenMult !== 1 && amount > 0) amount *= this.takenMult; // eigene Turm-Bosse (bossKit): Flug ×0,2, Fenster ×1,3, Phase 3 ×1,15
-      if (this.shield <= 0 || amount <= 0) return amount;
+      if (this.shield <= 0 || amount <= 0) return this._guarded(amount);
       const m = shieldMult > 1 ? shieldMult : 1;
       const a = Math.min(this.shield, amount * m);
       this.shield -= a;
-      return amount - a / m;
+      return this._guarded(amount - a / m);
+    }
+
+    // Phasenschutz (0.7 WB8): der Rest, der aufs Leben geht, endet beim Schutzwert – für jede Quelle (Treffer, Dauerschaden, Begleiter,
+    // Verbündete), weil alles über absorb läuft
+    _guarded(amount) {
+      if (!(this.hpGuard > 0) || amount <= 0) return amount;
+      return Math.min(amount, Math.max(0, this.hp - this.hpGuard));
     }
 
     // Leichter Rückschlag weg von (fromX, fromY). Bosse kaum, Ansturm gar nicht.

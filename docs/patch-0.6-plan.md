@@ -2800,9 +2800,25 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 
 ### Spieltest Welt-Bosse durch den Nutzer (25.12.2026)
 - Nutzer wörtlich: „hab die bosse sterben zu schnell und sind zu ungefährlich“. Deckt sich mit den Messungen WB1 bis WB7 (starke Figuren: 5 bis 14 s, tiefstes Leben 96 bis 100 %; neue Angriffe nur wenige Prozent des Schadens).
-- **Vorschlag Berater (vom Nutzer noch nicht bestätigt), nach dem M2-Einbau:**
+- **Vorschlag Berater, vom Nutzer freigegeben („Ja, passt so“, 25.12.2026), nach dem M2-Einbau:**
   1. Phasenschutz: Der Boss fällt erst unter die nächste Phasengrenze, wenn er seinen Hauptangriff der laufenden Phase einmal gezeigt hat, mit fester Höchstdauer. So sterben Bosse auch bei MIMO-Ausrüstung nicht in 7 s, ohne dass schwächere Figuren länger kämpfen müssen.
   2. Mehr Leben für die ersten sechs Bosse, Verzauberter Wald am wenigsten. MIMO-Wächter kaum, dort dauern Kämpfe typischer Figuren schon 34 bis 89 s.
   3. Große angekündigte Angriffe nehmen mindestens einen festen Anteil des Höchstlebens (Baustein `_floorFor`/`towerHits` gibt es für den Turm). Startwerte 15 % im Wald bis 45 % beim MIMO-Wächter. Kein Todesangriff in den Welten.
   4. Normale Geschosse der Bosse nicht stärker, sie töten schwache Figuren schon jetzt am häufigsten.
   - Zielzeiten: passende Figur 30 bis 60 s, starke Figur mindestens etwa 20 s. Einzeln und zusammen messen.
+  - **Auftrag an die VS-Code-Sitzung erteilt 25.12.2026** (nach M2/M3): Punkte 1–4 wie oben, Phasenschutz auch in der letzten Phase und klar sichtbar,
+    Mindestanteil nur für Hauptangriff und große Phasenangriffe (Mehrfachtreffer stapeln nicht), Turm-Bosse/Turm-Werte und Belohnungen unverändert.
+    Umsetzung als Etappe **WB8** in `docs/patch-0.7-plan.md`.
+
+### 0.7 M2 gebaut, M3-Entwürfe, 25.12.2026 (3fede03, 0f95d02) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert. Tests (1037 grün) und Messung laut Bericht, nicht wiederholt. Selbst angesehen: M2 breit fast alle, fünf schmale Bilder, alle breiten M3-Menüs, fünf schmale M3-Bilder.
+- M2 gut: X überall gleich, − und + schmal frei, ein Rezept, eigene Material-Symbole, MIMO türkis-weiß, „Verbessern“ rechnet richtig.
+- M2 nachbessern: Im Shop (1600×900) sind die grünen Knöpfe der unteren Kistenreihe unten abgeschnitten (`g2-shop`), im Entwurf passten sie. Schmal verdeckt das X beim Scrollen Inhalt, besser feste Kopfzeile.
+- M3-Empfehlung: freigeben, beim Bau nachbessern:
+  - Insel der MIMO-Dimension graubraun, Sturmgipfel blassgelb. Beide an den gebauten Weltenstil anpassen.
+  - Kosmos-Abzeichen orange-magenta, soll türkis-weiß werden.
+  - Klassenwahl: Magier-Figur petrol, Menüfarbe gold, fast wie die Geistfüchsin. Farben zur Figur passend, keine zwei Klassen gleich (art-direction.md).
+  - Klassenwahl: die zwei Plätze „Weitere Klasse kommt später“ weglassen, bis es die Klassen gibt (Regel: keine Platzhalter).
+  - Schmal: Zahl im Prestige-Kristall rutscht unten heraus, Pause-Knopf überdeckt den Rahmen der Klassenwahl, bei „Gegenstand erhalten“ müssen alle Knöpfe sichtbar sein.
+- Empfehlungen zu den offenen Fragen: Legendär-Gold etwas gelber und heller (Abstand zu Gefahr-Orange). Baumfarben Feuer und Arkan behalten. Waldläufer-Baum Wildnis deutlich anders als Fallensteller. Weltkarte schmal als Liste. Ähnliche Materialien über die Form trennen.
+- Fehlende Symbole: 159 Einträge bei Talenten, 64 bei Fähigkeiten, 10 bei Verbesserungen. Eigene Etappe nach M3, Fähigkeiten zuerst (im Kampf sichtbar), Vorlagen in `Ausgaben/0.7-symbole/`.

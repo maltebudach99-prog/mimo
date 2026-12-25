@@ -135,7 +135,7 @@
       this._out = { x: 0, y: 0 };
       this._flag = [];
       this._old = null; // Umwandeln: altes Hindernis für den Rückfall
-      this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, pockets: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
+      this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, pockets: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0, forced: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
       this.byManeuver = null; // optional (Bot): Treffer je Manöver zählen { id: Schaden }
       // 0.6.1 Turm-Bosse gefährlicher (G.bossData.towerHits): Ebene/Stufe des Laufs (setTower), Uhr, letzter Mindestanteil-Treffer, Todesangriff
       this.tFloor = 0; this.tTier = 1; this.clock = 0;
@@ -174,7 +174,15 @@
     // Mindestanteil (× Höchstleben) für einen Treffer des Manövers id; lethal = Treffer des Todesangriffs → kill.share. 0 = normaler Schaden.
     _floorFor(id, lethal) {
       const b = this.boss, H = G.bossData.towerHits;
-      if (!b || this.tFloor <= 0 || !H.kills[b.def.boss]) return 0; // nur die zehn Bereichs-Bosse, nur im Turm
+      if (!b) return 0;
+      if (this.tFloor <= 0) { // 0.7 WB8: Welt-Bosse der Hauptwelt (towerHits.world) – nur ihre großen Angriffe, nie ein Todesangriff
+        const w = b.bk && b.bk.wh;
+        if (!w || lethal || !id || w.moves.indexOf(id) < 0) return 0;
+        if (this.clock - this.flAt < w.gap) return 0;
+        if (id === this.flId && this.clock - this.flAt < w.repeat) return 0;
+        return w.share;
+      }
+      if (!H.kills[b.def.boss]) return 0; // nur die zehn Bereichs-Bosse, nur im Turm
       if (lethal) return H.kill.share;
       if (!id || H.skip[id]) return 0;
       if (this.clock - this.flAt < H.gap) return 0;
@@ -185,18 +193,57 @@
     }
 
     // Treffer eines Boss-Manövers am Spieler: Mindestanteil/Todesangriff + Todesursache (player.nextHit). Gibt den erlittenen Schaden zurück.
-    hitPlayer(p, amount, id, lethal) {
+    // effect (optional): Wirkung des Treffers (klassische Aktionen über classicHit)
+    hitPlayer(p, amount, id, lethal, effect) {
       if (lethal && this.lethalUsed) lethal = false; // Todestreffer nur einmal je Angriff (weitere Kreise/Formen: normaler Treffer)
       if (lethal && !p.dead) this.lethalUsed = true;
       const fl = this._floorFor(id, lethal);
       const nh = p.nextHit;
       if (nh) { nh.move = id || null; nh.kind = 0; nh.kill = fl >= 1; }
-      const d = p.takeDamage(amount, null, this.boss, fl);
+      const d = p.takeDamage(amount, effect || null, this.boss, fl);
       if (d > 0 && fl > 0) {
         if (fl >= 1) this.lethalStats.hits++;
         else { this.flId = id; this.flAt = this.clock; this.lethalStats.floorHits++; }
       }
       return d;
+    }
+
+    // 0.7 WB8: Treffer einer klassischen Gegner-KI-Aktion (Aeryx: Sturzflug = charge) am Spieler – über enemySystem.damageTarget.
+    // Nur für Welt-Bosse der Hauptwelt, sonst null (normaler Weg); so gilt der Mindestanteil auch für diese Angriffe.
+    classicHit(e, p, amount, effect) {
+      if (this.boss !== e || !e.bk || !e.bk.wh) return null;
+      return this.hitPlayer(p, amount, e.bk.manId, false, effect);
+    }
+
+    // ---------- 0.7 WB8 Phasenschutz (Welt-Bosse der Hauptwelt, towerHits.world[…].main/hold) ----------
+    // Je Takt: Solange der Hauptangriff der Phase (oder sein Ersatz) nicht ganz gezeigt wurde, setzt der Boss e.hpGuard = 1 Lebenspunkt
+    // über der nächsten Phasengrenze (letzte Phase: 1) – Enemy.absorb hält jeden Schaden dort an. bk.guarded = der Schutz hält gerade
+    // (Anzeige, Zwang zum Hauptangriff); bk.gHold zählt nur diese Zeit, ab hold s fällt der Schutz weg (nie ein hängender Kampf).
+    _guardTick(e, bk, dt) {
+      const w = bk.wh, g = w.main && w.main[bk.phase];
+      if (!g || bk.gShown || bk.gHold >= w.hold) { e.hpGuard = 0; bk.guarded = false; return; }
+      const next = bk.phases[bk.phase + 1];
+      const lim = next ? e.maxHp * next.at + 1 : 1;
+      e.hpGuard = lim;
+      bk.guarded = e.hp <= lim + 0.01;
+      if (bk.guarded && bk.mode !== 'intro') bk.gHold += dt;
+    }
+
+    // Hauptangriff (oder Ersatz) als nächster Zug, solange der Schutz hält – true = gestartet
+    _forceMain(e, sys, p) {
+      const bk = e.bk, g = bk.wh.main[bk.phase];
+      for (let k = 0; k < g.length; k++) {
+        const id = g[k];
+        if (!this._can(e, id, sys, p)) continue;
+        const pa = bk.ph.pattern;
+        if (pa && pa.id === id) { // kartenweites Muster: nie während eines anderen Musters oder einer Gelände-Warnung
+          if (!sys.hazards || sys.hazards.patternBusy() || this._cmdWarning()) continue;
+          bk.patT = pa.every;
+          this._start(e, id, sys, p);
+        } else this._go(e, id, sys, p);
+        if (bk.mode === 'man') { this.stats.forced++; return true; }
+      }
+      return false;
     }
 
     // Darf der Todesangriff jetzt starten? Nie zusammen mit einer anderen Warnung, einem Muster, einer Gelände-Warnung, einer Bodenzonen-
@@ -233,6 +280,10 @@
       const K = G.bossData.towerHits.kills[e.def.boss] || null;
       const kmans = K ? mans.map((map) => Object.assign({}, map[K.move], K.set)) : null;
       const phases = phasesFor(def, e.encounter || 1);
+      const WH = G.bossData.towerHits.world; // 0.7 WB8: Welt-Boss der Hauptwelt (nie im Turm)
+      const wh = def.world && this.tFloor <= 0 && WH ? WH[e.def.boss] || null : null;
+      if (wh && wh.hp !== 1) { e.maxHp = Math.round(e.maxHp * wh.hp); e.hp = e.maxHp; }
+      e.hpGuard = 0;
       e.bk = {
         def, phases, mans, kill: K, kmans, lethal: false, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: phases[0],
         man: null, chain: null, step: 0, last: null, pause: 1.2,
@@ -243,6 +294,7 @@
         cyc: 0, opened: false, t0: this.clock, cdAt: Object.create(null), breaks: 0, // feste Reihenfolge, Eröffnung, Abklingzeiten, Säulenbrüche (0.7 WB1)
         topCmd: { cmd: 'remove', target: null, warn: 0, x: 0, y: 0, r: 0, look: null, onApply: (b, c) => { if (G.bossArena) G.bossArena.rubble(c.x, c.y, c.r, c.look); } },
         beatT: 0, beatN: 0, tick: false,     // Takt (def.beat), T4 A2
+        wh, manId: null, gShown: false, gHold: 0, guarded: false, // Phasenschutz (0.7 WB8): Werte, laufendes Manöver, Hauptangriff gezeigt, Haltezeit, hält gerade
         // Manöver-Zustand (wiederverwendet, keine Allokation je Manöver)
         st: { t: 0, id: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false, kept: 0, far: 0, stall: 0 },
       };
@@ -278,6 +330,7 @@
       if (e.bk.camOn) this._camera(e, false);
       this._gaugeOff();
       this.curLethal = false;
+      e.hpGuard = 0;
       this.boss = null;
       this._clearWarns();
       this._clearRings();
@@ -301,6 +354,7 @@
       const R = G.bossData.rules;
       const p = sys.targetFor ? sys.targetFor(e, dt) : sys.player;
       const phases = bk.phases;
+      if (bk.wh) this._guardTick(e, bk, dt); // 0.7 WB8: vor der Schwelle (der Schutz hält 1 Lebenspunkt darüber)
       // B1: Phasenschwelle (großer Treffer: gleich in die tiefste Phase)
       if (bk.mode !== 'intro' && bk.phase + 1 < phases.length && e.hp <= e.maxHp * phases[bk.phase + 1].at) {
         let n = bk.phase + 1;
@@ -485,6 +539,7 @@
       e.phase = n; // Lebensbalken (waveHud: Phasenmarken)
       bk.man = null;
       bk.chain = null;
+      bk.gShown = false; bk.gHold = 0; bk.guarded = false; // Phasenschutz beginnt je Phase neu (0.7 WB8)
       bk.cyc = 0; // feste Reihenfolge beginnt je Phase vorn (wie die klassischen Boss-Phasen)
       bk.opened = false;
       bk.mode = 'intro';
@@ -522,6 +577,7 @@
         const pa = bk.ph.pattern; // Muster nicht direkt nach dieser Kette (pattern.notAfter = Ketten-Id, Abstand gap s)
         if (pa && pa.notAfter === bk.last) bk.patT = Math.max(bk.patT, pa.gap || 3);
       }
+      if (bk.guarded && bk.gHold >= (bk.wh.force || 0) && this._forceMain(e, sys, p)) return; // 0.7 WB8: Schutz hält seit force s → Hauptangriff jetzt
       const ph = bk.ph;
       if (ph.pattern && bk.patT <= 0 && sys.hazards && !sys.hazards.patternBusy() && !this._cmdWarning()) { // nie während einer Gelände-Warnung (keine neue Lava auf den sicheren Flächen)
         bk.patT = ph.pattern.every;
@@ -657,6 +713,7 @@
         return;
       }
       bk.man = m;
+      bk.manId = id;
       bk.mode = 'man';
       bk.t = 0;
       if (lethal) {
@@ -671,6 +728,7 @@
       const bk = e.bk;
       const st = bk.st;
       if (bk.man && bk.man.window) this.openWindow(e, bk.man.window.dur, bk.man.window.mult);
+      if (bk.wh && !bk.gShown) this._shown(bk, st);
       this._land(e);
       e.state = 'boss';
       bk.man = null;
@@ -687,6 +745,15 @@
       st.abort = false;
       this._rest(e, st.recover);
       bk.pause = bk.ph.pause;
+    }
+
+    // 0.7 WB8: Manöver zu Ende (auch Betäubung am Block) – war es der Hauptangriff der Phase bzw. sein Ersatz, oder die letzte Stufe
+    // einer solchen Kette? Dann fällt der Phasenschutz weg.
+    _shown(bk, st) {
+      const g = bk.wh.main && bk.wh.main[bk.phase];
+      if (!g || st.abort) return; // abgebrochen = nicht ganz gezeigt (code-pruefer); die Höchstdauer löst den Schutz trotzdem
+      const chainDone = bk.chain && bk.step + 1 >= bk.chain.steps.length;
+      for (let k = 0; k < g.length; k++) if (g[k] === bk.manId || (chainDone && g[k] === bk.last)) { bk.gShown = true; return; }
     }
 
     _land(e) {

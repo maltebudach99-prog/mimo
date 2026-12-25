@@ -1,4 +1,17 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig, Menüs M1 und M2 gebaut; M3-Entwürfe warten auf Freigabe)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig und nach Spieltest schärfer (WB8), Menüs M1 und M2 gebaut; M3-Entwürfe warten auf Freigabe)
+
+## 0.7 WB8 Welt-Bosse schärfer (25.12.2026, patch/0.7)
+- Werte je Boss in `js/data/bosses.js` `towerHits.world` (hp, share, gap/repeat, force, hold, moves = Mindestanteil-Ids, main = [Hauptangriff, Ersatz] je Phase).
+  Nur Hauptwelt (`def.world` und `bossKit.tFloor <= 0`); Turm unverändert. Kein Speicherformat.
+- Logik `js/systems/bossKit.js`: `_guardTick` (e.hpGuard = 1 LP über der nächsten Grenze, letzte Phase 1; bk.guarded/gHold), `_forceMain` (nach force s
+  Schutz), `_shown` (in `_finish`, nicht bei abort), `_floorFor`-Zweig Welt, `classicHit` (Aeryx-Sturzflug über `enemySystem.damageTarget`).
+  Schutz greift in `Enemy.absorb` → alle Quellen. Anzeige: waveHud (Raute, Streifen, `boss.guarded`, Zahl weicht aus), enemyVisuals (Siegelring),
+  combat.js keine Schadenszahl bei Schutz. Test enemies „Welt-Bosse schärfer (0.7 WB8)“; drei alte Boss-Tests rechnen den Mindestanteil ein.
+- Messung: Bot `Ausgaben/messung/bot-0.6/mb6.js` + `runk6.ps1` + `agg6.js`, Ergebnis `wb8-auswertung.md` (Spielkopien g-pw0 alt, g-pw1 neu).
+  Hintergrundmessung NICHT mit Start-Process starten (Pfad mit Leerzeichen wird nicht gequotet) – `run_in_background` + Logdatei.
+- Offen: Wald zu kurz (passend 24 s, sehr stark 16 s), Blitzkreuz (Aeryx) ohne Mindestanteil (Welteinschläge), Flächenaktionen über hitArea ohne
+  Mindestanteil, Wald/Vulkan Welle 20/30 mit mehr Toden (kleine Stichprobe). Bilder `Ausgaben/0.7-bosse/schutz/` (art-director: bestanden nach Änderungen).
+- Nächster Schritt: Spieltest des Nutzers; M3 nach Freigabe.
 
 ## 0.7 M2 gebaut (25.12.2026, patch/0.7)
 - Talente, Fähigkeiten, Inventar, Crafting, Shop im M2-Look: CSS-Abschnitt „Menüs M2 0.7“ am Ende von style.css; Crafting mit Liste + festem Detailfeld

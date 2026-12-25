@@ -3034,6 +3034,15 @@
       ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 3; ctx.globalAlpha = a0 * 0.95; ctx.stroke();
       ctx.globalAlpha = a0;
     }
+    if (bk && bk.guarded) { // Phasenschutz hält (0.7 WB8, art-director): Siegelring aus 6 Gliedern, stahlgrau, dreht langsam („Weniger Effekte“: steht)
+      const a0 = ctx.globalAlpha, rot = G.roomPainter && G.roomPainter.calm ? 0 : e.animTime * 0.9, gr = r + 9;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) { const a = rot + k * (TAU / 6); ctx.moveTo(x + Math.cos(a) * gr, y + Math.sin(a) * gr); ctx.arc(x, y, gr, a, a + 38 * (Math.PI / 180)); }
+      ctx.strokeStyle = '#0a0c18'; ctx.lineWidth = 8; ctx.globalAlpha = a0 * 0.8; ctx.stroke(); // dicker dunkler Grund: lesbar auf Eis (art-director)
+      ctx.strokeStyle = '#9aa8b8'; ctx.lineWidth = 3.5; ctx.globalAlpha = a0 * 0.95; ctx.stroke();
+      ctx.strokeStyle = '#e8f0ff'; ctx.lineWidth = 1.2; ctx.globalAlpha = a0 * 0.8; ctx.stroke(); // heller Innenstrich
+      ctx.globalAlpha = a0;
+    }
     drawStatuses(ctx, e, x, y, r);
   }
 

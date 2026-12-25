@@ -734,7 +734,10 @@
 
     // Schaden an ein Ziel (Spieler oder Verbündeter). Gibt den erlittenen Schaden zurück.
     damageTarget(t, amount, effect, attacker) {
-      if (t === this.player) return this.player.takeDamage(amount, effect, attacker);
+      if (t === this.player) {
+        if (attacker && attacker.bk) { const d = G.bossKit.classicHit(attacker, t, amount, effect); if (d !== null) return d; } // Welt-Boss (0.7 WB8): Mindestanteil
+        return this.player.takeDamage(amount, effect, attacker);
+      }
       return this.allies ? this.allies.damageAlly(t, amount, attacker || null) : 0;
     }
 
