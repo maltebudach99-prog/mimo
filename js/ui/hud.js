@@ -21,6 +21,12 @@
   };
   if (document.fonts && document.fonts.load) document.fonts.load('bold 20px "MIMO Ziffern"', '0123456789').catch(() => {});
   const onPad = () => G.controls.device === 'pad';
+  // Tastenbuchstaben auf den Reitern: mindestens 12 Bildpunkte auch bei kleiner Anzeige (Reiter 20 Einheiten hoch → höchstens 16)
+  const keyFonts = [];
+  function keyFont() {
+    const size = Math.min(16, Math.max(onPad() ? 14 : 13, Math.ceil(12 / L.s)));
+    return keyFonts[size] || (keyFonts[size] = 'bold ' + size + 'px ' + SANS);
+  }
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -122,13 +128,15 @@
   const SLOT = 56, GAP = 12, ULT = 66;          // Fähigkeitenplätze
   const EQ = 30, EQ_GAP = 5;                     // Ausrüstung unten links
   const PANEL_W = 318;                           // Feld Klasse/Leben/Mana
-  const BAR_H = 15;                              // Lebens-/Manabalken (aus dem Augenwinkel erkennbar)
+  const BAR_H = 18;                              // Lebens-/Manabalken (aus dem Augenwinkel erkennbar): Füllung = Höhe − 4
+  const BAR_FILL_PX = 14;                        // Füllung auch bei kleiner Anzeige mindestens so viele Bildpunkte (bis 22 Einheiten)
+  const barH = (s) => Math.min(22, Math.max(BAR_H, Math.ceil(BAR_FILL_PX / s) + 4));
   const UP = 20 + 70;                            // über der Leiste: Tastenreiter, Geistenergie, Talentpunkte, Talent-Stapel
   const SUPPLY = 44;                             // Turm-Vorräte
   const L = {
     s: 1, m: 12, W: 0, H: 0, stack: false, ok: true, // ok: false nur, wenn selbst der kleinste Versuch nicht ohne Überdeckung passt
     tl: { x: 0, y: 0, w: 0, h: 0, tier: 0 },      // tier 2: eine Zeile, 1: zwei Zeilen, 0: schmal
-    left: { x: 0, w: 0, py: 0, ph: 0, ey: 0, sy: 0 },
+    left: { x: 0, w: 0, py: 0, ph: 0, ey: 0, sy: 0, bh: BAR_H },
     bar: { x0: 0, y0: 0, total: 0, right: 0, top: 0, plaque: 0, stackTop: 0 },
     sup: { x: 0, y: 0 },
     wave: { cx: 0, y: 0, w: 0, h: 0, below: false },
@@ -167,7 +175,8 @@
     setR(R[0], m, m, m + tlw, m + tlh);
     setR(R[2], bl, 0, W, bb);
     // unten links und Fähigkeiten
-    const ph = o.mana ? 92 : 58;
+    const lbh = barH(s);
+    const ph = o.mana ? 64 + 2 * lbh : 44 + lbh; // Zeile: Text, darunter Balken; Abstand der Zeilen lbh + 24
     const lw = Math.max(PANEL_W, 7 * (EQ + EQ_GAP) - EQ_GAP + 4 + o.chipW);
     const lh = ph + 10 + EQ + 8 + 26;
     const bt = o.slots * SLOT + (o.slots - 1) * GAP + (o.ult ? GAP + 6 + ULT : 0);
@@ -228,7 +237,7 @@
     // übernehmen
     L.s = s; L.m = m; L.W = W; L.H = H; L.stack = stack;
     L.tl.x = m; L.tl.y = m; L.tl.w = tlw; L.tl.h = tlh; L.tl.tier = tier;
-    L.left.x = m; L.left.w = lw; L.left.ph = ph; L.left.py = leftBottom - ph; L.left.ey = L.left.py - 10 - EQ; L.left.sy = L.left.ey - 8 - 26;
+    L.left.x = m; L.left.w = lw; L.left.ph = ph; L.left.bh = lbh; L.left.py = leftBottom - ph; L.left.ey = L.left.py - 10 - EQ; L.left.sy = L.left.ey - 8 - 26;
     L.bar.x0 = x0; L.bar.total = bt; L.bar.right = x0 + bt; L.bar.y0 = H - m - 18 - SLOT; L.bar.top = L.bar.y0 - 20;
     L.sup.x = x0 + bt + 18; L.sup.y = L.bar.y0 + SLOT - SUPPLY;
     L.wave.cx = cx; L.wave.y = y; L.wave.w = ww; L.wave.h = wh; L.wave.below = below;
@@ -342,13 +351,14 @@
     icon(ctx, 'bd-hp', bx + 8, y + 8, 18, '#ff5a5a');
     txt(ctx, G.t('hud.life'), bx + 22, y + 8, F.b13, '#f3efff');
     txt(ctx, memo(T.hp, Math.ceil(player.hp), player.maxHp, mkValue), bx + bw, y + 8, F.b13, low ? '#ff8a7a' : '#f3efff', 'right');
-    bar(ctx, bx, y + 18, bw, BAR_H, player.hp / player.maxHp, low ? '#ff2e2e' : '#e0443e');
-    y += 38;
+    const bh = L.left.bh;
+    bar(ctx, bx, y + 18, bw, bh, player.hp / player.maxHp, low ? '#ff2e2e' : '#e0443e');
+    y += bh + 24;
     if (player.maxMana > 0) {
       icon(ctx, 'bd-mana', bx + 8, y + 8, 18, '#3f8cff');
       txt(ctx, G.t('hud.manaName'), bx + 22, y + 8, F.b13, '#f3efff');
       txt(ctx, memo(T.mana, Math.floor(player.mana), player.maxMana, mkValue), bx + bw, y + 8, F.b13, '#f3efff', 'right');
-      bar(ctx, bx, y + 18, bw, BAR_H, player.mana / player.maxMana, '#3d7be0');
+      bar(ctx, bx, y + 18, bw, bh, player.mana / player.maxMana, '#3d7be0');
     }
     // Angriffsbereitschaft: dünne Linie am unteren Rand des Feldes
     const ready = 1 - Math.max(0, player.attackCooldown) / def.attack.cooldown;
@@ -459,7 +469,7 @@
       // Taste als Reiter oben (Touch: leer, dort liegen eigene Knöpfe)
       const keys = G.controlText.slotLabel(i);
       if (keys) {
-        const font = pad ? F.b14 : F.b13;
+        const font = keyFont();
         ctx.font = font;
         const kw = Math.max(40, ctx.measureText(keys).width + 14);
         panel(ctx, x + s / 2 - kw / 2, y - 18, kw, 20, 6, isU ? 'rgba(255, 210, 63, 0.75)' : null);
@@ -616,7 +626,7 @@
     ctx.globalAlpha = 1;
     txt(ctx, COUNT_LABELS[Math.min(99, count)], x + size - 3, y + size - 2, F.b13, count > 0 ? '#f3efff' : '#ff7b72', 'right', 'bottom');
     if (keyLabel) { // Taste als Reiter oben wie bei der Fähigkeitsleiste
-      const font = onPad() ? F.b14 : F.b13;
+      const font = keyFont();
       ctx.font = font;
       const kw = Math.max(34, ctx.measureText(keyLabel).width + 12);
       panel(ctx, x + size / 2 - kw / 2, y - 18, kw, 20, 6);
@@ -684,7 +694,7 @@
     const w = ctx.measureText(name).width;
     const half = w / 2 + (classDef ? 26 : 8);
     const dim = covered(x - half, top - 18, x + half, top + (title ? 16 : 2), allies, companion);
-    if (dim) ctx.globalAlpha = 0.5;
+    if (dim) ctx.globalAlpha = 0.72; // 0.5 war über grünem Boden zu schwach (art-director M4); Begleiter scheint durch
     if (frame) {
       const fw = w + 14;
       ctx.fillStyle = 'rgba(13, 17, 23, 0.6)';

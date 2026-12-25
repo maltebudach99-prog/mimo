@@ -144,7 +144,7 @@
 
   // Runenfarbe des Podests, wo die Akzentfarbe der Klasse auf dem Stein zu dunkel wäre
   // freier Platz: violetter Runenschein. Krieger: Stahl (Klassenfarbe), Rot nur im Banner als kleiner Akzent
-  const runeColors = { ranger: '#a7d98c', beastmaster: '#ffb36b', warrior: '#d2dce8', free: '#b98bff' };
+  const runeColors = { ranger: '#a7d98c', beastmaster: '#ffb36b', warrior: '#d2dce8', free: '#5fe3d6' };
 
   // Banner [Tuch, Besatz und Buchstabe, kleiner Akzent (optional)], sonst body/trim der Klasse
   // Krieger: Stahlblau mit rotem Akzent; Geistfüchsin: Türkis wie ihr Leuchten, Buchstabe eisweiß, karmesin nur als Akzent (Kragen)

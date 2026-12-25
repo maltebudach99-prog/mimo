@@ -47,17 +47,58 @@
   const pctCache = { a: NaN, b: NaN, s: '' };
   const mkHp = (hp, max) => `${hp.toLocaleString('de-DE')} / ${max.toLocaleString('de-DE')}`;
   const mkPct = (permille) => '(' + (permille / 10).toFixed(1).replace('.', ',') + ' %)';
+  // Schriften einmal zusammensetzen (G.hudKit steht erst nach hud.js bereit), Breiten nur bei anderem Text/Schrift messen
+  let F = null;
+  const nameFonts = [];
+  function fonts() {
+    if (F) return F;
+    const K = G.hudKit;
+    F = { world: 'bold 22px ' + K.HEAD, head: 'bold 20px ' + K.HEAD, info: 'bold 14px ' + K.SANS, num: 'bold 12px ' + K.SANS,
+      tag: 'bold 14px ' + K.HEAD, guard: 'bold 13px ' + K.SANS, gauge: 'bold 11px ' + K.SANS };
+    return F;
+  }
+  function nameFont(size) {
+    return nameFonts[size] || (nameFonts[size] = 'bold ' + size + 'px ' + G.hudKit.HEAD);
+  }
+  const wWorld = { t: '', f: '', w: 0 }, wHead = { t: '', f: '', w: 0 }, wInfo = { t: '', f: '', w: 0 };
+  const wName = { t: '', f: '', w: 0 }, wTag = { t: '', f: '', w: 0 }, wNum = { t: '', f: '', w: 0 };
+  function widthOf(c, ctx, text, font) {
+    if (c.t !== text || c.f !== font) {
+      ctx.font = font;
+      c.t = text;
+      c.f = font;
+      c.w = ctx.measureText(text).width;
+    }
+    return c.w;
+  }
+  const lblCache = { hp: '', pct: '', s: '' };
+  function hpLabel(hpText, pct) {
+    if (lblCache.hp !== hpText || lblCache.pct !== pct) {
+      lblCache.hp = hpText;
+      lblCache.pct = pct;
+      lblCache.s = hpText + '  ' + pct;
+    }
+    return lblCache.s;
+  }
 
   // Zierlinien mit Rauten links und rechts eines Textes
+  const ornGrad = new Map(); // Länge → Verlauf von 0 (kräftig) nach Länge (durchsichtig), gezeichnet per Verschieben/Spiegeln
   function ornament(ctx, cx, y, half, gapHalf) {
-    for (let k = -1; k <= 1; k += 2) {
-      const a = cx + k * gapHalf;
-      const b = cx + k * (gapHalf + half);
-      const g = ctx.createLinearGradient(a, 0, b, 0);
+    const len = Math.round(half);
+    let g = ornGrad.get(len);
+    if (!g) {
+      g = ctx.createLinearGradient(0, 0, len, 0);
       g.addColorStop(0, 'rgba(168, 116, 255, 0.9)');
       g.addColorStop(1, 'rgba(168, 116, 255, 0)');
+      ornGrad.set(len, g);
+    }
+    for (let k = -1; k <= 1; k += 2) {
+      ctx.save();
+      ctx.translate(cx + k * gapHalf, y);
+      ctx.scale(k, 1);
       ctx.fillStyle = g;
-      ctx.fillRect(Math.min(a, b), y - 1, half, 2);
+      ctx.fillRect(0, -1, len, 2);
+      ctx.restore();
       G.hudKit.diamond(ctx, cx + k * (gapHalf + 8), y, 5, '#a874ff', '#e4d4ff');
     }
   }
@@ -200,26 +241,24 @@
       const cx = W.cx;
       const y = W.y;
       const narrow = viewW < 900;
+      const F = fonts();
       if (worldName) {
-        ctx.font = 'bold 22px ' + K.HEAD;
-        const ww = ctx.measureText(worldName).width;
-        K.txt(ctx, worldName, cx, y + 14, ctx.font, '#f3efff', 'center', 'middle', 4);
+        const ww = widthOf(wWorld, ctx, worldName, F.world);
+        K.txt(ctx, worldName, cx, y + 14, F.world, '#f3efff', 'center', 'middle', 4);
         ornament(ctx, cx, y + 14, narrow ? 24 : 60, ww / 2 + 12);
       }
       const head = heading(waves, floor);
-      ctx.font = 'bold 20px ' + K.HEAD;
-      const hw = ctx.measureText(head).width + 44;
+      const hw = widthOf(wHead, ctx, head, F.head) + 44;
       K.panel(ctx, cx - hw / 2, y + 32, hw, 32, 10, waves.isBossNow() ? 'rgba(255, 122, 90, 0.85)' : 'rgba(168, 116, 255, 0.75)');
-      K.txt(ctx, head, cx, y + 49, ctx.font, waves.isBossNow() ? '#ffb09a' : floor ? '#d8c8ff' : '#ffffff', 'center', 'middle', 4);
+      K.txt(ctx, head, cx, y + 49, F.head, waves.isBossNow() ? '#ffb09a' : floor ? '#d8c8ff' : '#ffffff', 'center', 'middle', 4);
       let info = '';
       if (waves.state === 'countdown') info = infoText('countdown', Math.ceil(waves.countdown));
       else if (waves.state === 'active') info = infoText('active', waves.remainingEnemies());
       else if (floor && waves.state === 'idle' && !waves.idleLost) info = infoText('idle', 0);
       if (info) {
-        ctx.font = 'bold 14px ' + K.SANS;
-        const iw = ctx.measureText(info).width + 24;
+        const iw = widthOf(wInfo, ctx, info, F.info) + 24;
         K.panel(ctx, cx - iw / 2, y + 69, iw, 22, 8);
-        K.txt(ctx, info, cx, y + 80, ctx.font, '#e4d4ff', 'center', 'middle', 3);
+        K.txt(ctx, info, cx, y + 80, F.info, '#e4d4ff', 'center', 'middle', 3);
       }
     }
 
@@ -237,17 +276,16 @@
       const bh = isBoss ? 20 : 14;
       const bx = cx - bw / 2;
       // Langer Name: Schrift verkleinern; Zierrauten nur, wenn sie neben dem Namen Platz haben
+      const F = fonts();
       let size = isBoss ? 20 : 16;
-      let nameFont = 'bold ' + size + 'px ' + K.HEAD;
-      ctx.font = nameFont;
-      let nw = ctx.measureText(name).width;
+      let nf = nameFont(size);
+      let nw = widthOf(wName, ctx, name, nf);
       if (nw > bw - 8) {
         size = Math.max(12, Math.floor((size * (bw - 8)) / nw));
-        nameFont = 'bold ' + size + 'px ' + K.HEAD;
-        ctx.font = nameFont;
-        nw = ctx.measureText(name).width;
+        nf = nameFont(size);
+        nw = widthOf(wName, ctx, name, nf);
       }
-      K.txt(ctx, name, cx, top + 10, nameFont, isBoss ? '#ffd0b0' : '#ffe08a', 'center', 'middle', 4);
+      K.txt(ctx, name, cx, top + 10, nf, isBoss ? '#ffd0b0' : '#ffe08a', 'center', 'middle', 4);
       const oHalf = Math.min(viewW < 900 ? 20 : 48, bw / 2 + 18 - (nw / 2 + 16)); // nie weiter als bisher über die Leiste hinaus
       if (oHalf >= 16) ornament(ctx, cx, top + 10, oHalf, nw / 2 + 16);
       const by = top + 26;
@@ -290,8 +328,7 @@
       // darunter „Geschützt“ – stahlgrau, klar anders als Auftritt-Schimmer (weiß) und Fenster (kühlweiß)
       const hpText = G.hudKit.memo(hpCache, Math.ceil(f.hp), f.maxHp, mkHp);
       const pct = G.hudKit.memo(pctCache, Math.round(ratio * 1000), 0, mkPct);
-      ctx.font = 'bold 12px ' + K.SANS;
-      const label = bw < 380 ? pct : hpText + '  ' + pct;
+      const label = bw < 380 ? pct : hpLabel(hpText, pct);
       let numX = cx;
       let below = by + bh + 8;
       if (f.bk && f.bk.guarded && f.hpGuard > 0) {
@@ -304,20 +341,18 @@
         ctx.lineWidth = 3; ctx.strokeStyle = '#0a0c18'; ctx.stroke();
         ctx.lineWidth = 1; ctx.strokeStyle = '#e8f0ff'; ctx.stroke(); // heller Rand: lesbar auch auf rotem Füllton
         ctx.fillStyle = '#0a0c18'; ctx.fillRect(gx - 2, sy - 2, 4, 4);
-        ctx.font = 'bold 12px ' + K.SANS;
-        const half = ctx.measureText(label).width / 2 + s + 6; // Lebenszahl weicht der Raute aus
+        const half = widthOf(wNum, ctx, label, F.num) / 2 + s + 6; // Lebenszahl weicht der Raute aus
         if (Math.abs(gx - numX) < half) numX = gx > numX ? gx - half : gx + half;
       }
-      K.txt(ctx, label, numX, by + bh / 2 + 1, 'bold 12px ' + K.SANS, '#ffffff', 'center', 'middle', 3);
+      K.txt(ctx, label, numX, by + bh / 2 + 1, F.num, '#ffffff', 'center', 'middle', 3);
       // Schild unter dem Balken: Phase und Welle/Ebene (statt eigener Zeile – Block ≤ 92)
       const tag = bossTag(f, phases, heading(waves, floor));
-      ctx.font = 'bold 14px ' + K.HEAD;
-      const tw = ctx.measureText(tag).width + 30;
+      const tw = widthOf(wTag, ctx, tag, F.tag) + 30;
       K.panel(ctx, cx - tw / 2, below, tw, 22, 8, f.enraged ? 'rgba(255, 90, 90, 0.85)' : 'rgba(168, 116, 255, 0.8)');
-      K.txt(ctx, tag, cx, below + 11, ctx.font, f.enraged ? '#ff9a8a' : '#f3efff', 'center', 'middle', 3);
+      K.txt(ctx, tag, cx, below + 11, F.tag, f.enraged ? '#ff9a8a' : '#f3efff', 'center', 'middle', 3);
       below += 28;
       if (f.bk && f.bk.guarded && f.hpGuard > 0) {
-        K.txt(ctx, viewW < 700 ? G.t('boss.guardedShort') : G.t('boss.guarded'), cx, below + 8, 'bold 13px ' + K.SANS, '#b8c4d2', 'center', 'middle', 4); // schmal kurz (0.7 WB9)
+        K.txt(ctx, viewW < 700 ? G.t('boss.guardedShort') : G.t('boss.guarded'), cx, below + 8, F.guard, '#b8c4d2', 'center', 'middle', 4); // schmal kurz (0.7 WB9)
         below += 20;
       }
       // Debuff-Pegel des Bosses (T4 B1, N9: Versteinerung/Kälte) – schmaler Balken unter dem Block, nur solange aktiv
@@ -326,7 +361,7 @@
         const gw = Math.min(220, bw * 0.4), gx = cx - gw / 2 + 30, gy = below;
         const c = g.def.look === 'stone' ? '#9aa8b8' : '#cfe6f5';
         K.bar(ctx, gx, gy, gw, 8, g.v, c);
-        K.txt(ctx, g.def.label, gx - 8, gy + 4, 'bold 11px ' + K.SANS, c, 'right', 'middle', 3);
+        K.txt(ctx, g.def.label, gx - 8, gy + 4, F.gauge, c, 'right', 'middle', 3);
       }
     }
 

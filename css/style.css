@@ -1207,6 +1207,7 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
   #title .title-play { min-height: 50px; padding: 6px 14px; }
   #title .title-menu, .title-slot { min-height: 42px; padding: 6px 14px; font-size: 16px; }
   .title-slot-no { width: 30px; height: 30px; }
+  .title-slot { padding-right: 60px; } /* Platz für das Klassen-Abzeichen (sonst läuft „Stufe …“ darunter) */
   .title-right h2 { margin-bottom: 6px; padding-bottom: 8px; font-size: 22px; }
   .title-news { padding: 8px 12px; }
   .title-news h2 { font-size: 15px; margin-bottom: 4px; }
@@ -1448,6 +1449,7 @@ button:disabled { color: var(--m-off); background: #17162a; border-color: #34314
 .hud-button:hover { color: #fff; background: #1f1a40; border-color: var(--m-light); }
 .hud-button .micon { display: block; width: 20px; height: 20px; margin: 0 auto 4px; }
 .hud-key { right: 4px; bottom: 1px; font-size: 12px; color: var(--m-sub); } /* Tastenbuchstaben mindestens 12 px (0.7 M4) */
+.hud-buttons .hud-key { font-size: max(12px, calc(12px / var(--hud-btn-scale, 1))); } /* skaliert mit: auch bei 80 % sichtbar ≥ 12 px */
 .overview-icon .micon { width: 24px; height: 24px; color: var(--m-light); }
 
 /* Menüleiste links: in der Pause breit, sonst schmal */
