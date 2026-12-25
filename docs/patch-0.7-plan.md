@@ -205,6 +205,7 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
   (Daten aus 0.2, Entscheidung Nutzer); Verwechslungsgefahr Arkanstaub/Sternenstaub und Blitzherz/Gewitterstein in klein (Art-Director).
 - **M3 übrige Menüs:** Weltkarte (mit Hinweis „MIMO je Welle steiler“), Quests, Meisterschaft, Prestige, Klassenwahl, Begleiter,
   Verbesserungswahl, Niederlage, Truhe, „Gegenstand erhalten“.
+  **Entwürfe fertig 25.12.2026** (`Ausgaben/0.7-menue-m3/`, `entwurf/0.7-m3/m3.js`, Abschnitt „M3-Entwürfe“ in `menue-optik-0.7.md`), warten auf Freigabe.
 - **M4 Titelbildschirm und Kampfanzeige:** Logo, Knöpfe, Titelfiguren aus F1–F7, HUD, Bossleiste mit Rauten an den Phasengrenzen.
 - Abnahme: AD 11.4, 11.5, 17 (Schrift ab 12 px), 19 (Symbole lesbar von 24 bis 64 px).
 

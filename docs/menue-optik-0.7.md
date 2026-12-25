@@ -324,3 +324,28 @@ Seltenheit MIMO in allen Menüs türkis-weiß statt rosa: Rahmen, Namen, Filter,
   Stufe +4 (`m2-crafting-verbessern`); Glimmhut größer, Hut heller als die Nische, MIMO-Chance immer sichtbar.
 - Noch offen für den Bau: eigene Symbole für Materialien und Fähigkeiten (bis dahin ein Kristall bzw. die alten Symbole), MIMO-Unikat-Rezepte ohne
   Item-Typ zeigen den Kristall, Schließen-X im schmalen Shop neben dem Glücksbonus, Fähigkeiten-Zierschrift auf Kartennamen (Entscheidung Nutzer).
+
+## M3-Entwürfe (25.12.2026, warten auf Freigabe)
+- Optik-Schicht über den echten Menüs mit echten Inhalten: `entwurf/0.7-m3/m3.js`, Werkzeug `Ausgaben/0.7-werkzeug/menue/m3-bilder.js`,
+  Bilder `Ausgaben/0.7-menue-m3/` (`heute-*` = Stand nach M2, `m3-*` = Entwurf 1600×900, `m3schmal-*` = 412×860, `-unten` gescrollt). Nichts eingebaut.
+- **Weltkarte:** 7 Inseln in Wegreihenfolge (Silhouette + 2–3 Zeichen, Farben aus `world.theme`), Weg leuchtend bzw. gestrichelt zu gesperrten Welten,
+  Schilder mit Haken/Flagge/Schloss, „Hier bist du“, weißer Rahmen um die gewählte Welt, Turm abseits; rechts die echte Weltkarte-Karte mit grünem
+  „Betreten“ und Hinweis zur nächsten Welt. Schmal: Liste mit denselben Zuständen statt Karte.
+- **Quests & Erfolge:** Reiter mit gezeichneten Symbolen (Vorschlag aus `menuIcons`: news, flag, cup, star, up, laurel), Belohnung rechts, Abgeschlossen grün mit Haken,
+  unentdeckte Erfolge mit Schloss statt rotem ❓.
+- **Meisterschaft:** großes Notenfeld beim aktuellen Lauf („noch keine Note“, wenn keine), 3 × 2 Klassenkarten, **Abzeichen als Zeichnung** in den 5 Formen
+  (Rundschild Bronze, Flügelschild Silber, Stern mit Lorbeer Gold, Kristall in Fassung, Ringplanet Kosmos), Marken-Laden mit Preis im Knopf und eigener Marke.
+- **Prestige:** Kristall mit Stufe, Verluste warm statt rot, „Wird zurückgesetzt“ (↺) und „Bleibt erhalten“ (✓) nebeneinander, Warnknopf dunkel mit Goldrand und ⚠.
+- **Klassenwahl:** Liste links (6 Klassen + 2 freie Plätze für Ziel 8), gewählte Klasse groß rechts mit Figur, Merkmalen, 7 Werten, grüner Knopf; ohne X.
+- **Begleiter:** gleich breite Karten, Bild oben, Schild „Aktiv“ mit Haken, grünes „Aktivieren“, „Wegschicken“ dunkel.
+- **Verbesserungswahl:** ohne Rahmen und X, Kampf sichtbar, drei Karten mit Farbe je Verbesserung (kein Rot/Orange), Taste als Kappe.
+- **Niederlage:** zerbrochener Kristall, Kampf grau, grüner Knopf. **Truhe:** Licht nacheinander Grau → Violett → Gold → Türkis-Weiß (`m3-truhe-1…4`).
+  **Gegenstand erhalten:** Karte mit Seltenheitsrahmen, großes Symbol links, grün „Ausrüsten“ und „Noch eine“, Behalten/Verkaufen dunkel.
+- **Fehlt (nicht erfunden):** gezeichnete Symbole für Quest-Arten, Verbesserungen, Begleiter-Fähigkeiten und Welt-Symbole (heute Emojis);
+  Abzeichen am Namen (M4). Schmal „Gegenstand erhalten“: Truhe kleiner bzw. Bühne scrollbar, damit alle Knöpfe sichtbar sind (beim Bau lösen).
+- **Abzeichen-Bogen** `m3-abzeichen.png`: die 5 Formen groß, dazu klein auf dunklem und hellem Boden (Form muss ohne Farbe lesbar sein).
+  Offen: Ring des Kosmos-Planeten wirkt magenta – beim Bau Richtung Türkis-Weiß (MIMO) ziehen.
+- **Truhe:** Die Stufenleiste in `m3-truhe-1…4` ist nur Bildhilfe für den Entwurf und wird **nicht** gebaut; im Spiel läuft das Licht wie heute nacheinander.
+- **Kartennamen** schlicht fett (Begleiter, Verbesserung, Prestige-Boni), Zierschrift nur für Überschriften – wie in M2 beschlossen.
+- **Offene Fragen an den Nutzer:** Legendär-Gold #ffb020 wirkt orange (behalten oder heller?); Baumfarben Feuer/Arkan (Arkan türkis wie MIMO);
+  Weltkarte schmal als Liste statt Karte in Ordnung?

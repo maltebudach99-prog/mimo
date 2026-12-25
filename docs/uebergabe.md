@@ -1,10 +1,14 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig, Menüs M1 und M2 gebaut; M3-Entwürfe folgen)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig, Menüs M1 und M2 gebaut; M3-Entwürfe warten auf Freigabe)
 
 ## 0.7 M2 gebaut (25.12.2026, patch/0.7)
 - Talente, Fähigkeiten, Inventar, Crafting, Shop im M2-Look: CSS-Abschnitt „Menüs M2 0.7“ am Ende von style.css; Crafting mit Liste + festem Detailfeld
   (`recipeId` nur Anzeige), Glimmhut `js/ui/glimmhut.js` (Gesicht erst nach `_burst`, ruhig bei `roomPainter.calm`), 20 Symbole `mat-<id>` in icons.js,
   MIMO türkis-weiß (`--r-mimo`, Rahmen `mimo`, items.js-Farbe), Talentfenster mit innerem Scrollbereich `.skill-scroll` (X rückt nicht ein).
 - Kein Speicherformat (CURRENT_VERSION 22, speicher-waechter). Alle Tests grün. Bilder `Ausgaben/0.7-menue-m2-gebaut/` (Werkzeug `m2-gebaut-bilder.js`).
+- Commit Teil 1: 3fede03. Leistung 300 Gegenstände: Öffnen alt 25–27 ms / neu 23–24 ms, Neu zeichnen 18–19 / 17–18 ms.
+- M3: nur Entwürfe (`entwurf/0.7-m3/m3.js`, Werkzeug `Ausgaben/0.7-werkzeug/menue/m3-bilder.js <stand> <präfix> [breit|schmal] [heute|entwurf]`,
+  Bilder `Ausgaben/0.7-menue-m3/`, Art-Director nachgebessert), **wartet auf Freigabe**; Liste + offene Fragen in `menue-optik-0.7.md` „M3-Entwürfe“.
+- Nächster Schritt: Nutzer gibt M3 frei (oder Änderungen) → M3 bauen; Boss-Leben/-Schaden erst nach dem Spieltest.
 - Offen: Symbole für Talente/Bäume/Fähigkeiten (Emojis), Materialien am Boden/Turm-Menü, Baumfarben (Feuer orange, Arkan türkis) → Nutzer fragen.
 
 
