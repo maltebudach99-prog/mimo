@@ -1379,8 +1379,10 @@
       // Beiname vorn im Lebensbalken, alter Name bleibt
       const L = a.G.WaveHud.bossLabel;
       const f = { def: { name: 'Waldgeist', epithet: 'Der Hainhüter' }, phase: 1, enraged: false };
-      assert(L(f, false) === 'Der Hainhüter · Waldgeist' && L(f, true) === 'Der Hainhüter · Waldgeist – Phase 2', 'Beiname: ' + L(f, true));
-      assert(L({ def: { name: 'Sturmfürst Aeryx' }, phase: 0, enraged: false }, false) === 'Sturmfürst Aeryx', 'ohne Beiname geändert');
+      assert(L(f) === 'Der Hainhüter · Waldgeist', 'Beiname: ' + L(f)); // Phase steht seit 0.7 M4 im Schild unter dem Balken (WaveHud.bossTag)
+      assert(L({ def: { name: 'Sturmfürst Aeryx' }, phase: 0, enraged: false }) === 'Sturmfürst Aeryx', 'ohne Beiname geändert');
+      const Tg = a.G.WaveHud.bossTag, ph = [{ threshold: 0.6 }, { threshold: 0.3 }];
+      assert(Tg(f, ph, 'Welle 10') === 'Phase 2 · Welle 10' && Tg({ def: f.def, phase: 0, enraged: true }, null, 'Welle 10') === 'Wütend · Welle 10' && Tg({ def: f.def, phase: 0 }, null, 'Welle 10') === 'Welle 10', 'Schild: ' + Tg(f, ph, 'Welle 10'));
       // 2. Begegnung: je Phase eine Fähigkeit der nächsten Phase früher (an einem Turm-Boss als Datenbeispiel)
       const def = a.G.bossData.defs.torgrund, P = a.G.BossKit.phasesFor;
       assert(P(def, 1) === def.phases, 'erste Begegnung verändert');

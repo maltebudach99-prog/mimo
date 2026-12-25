@@ -1441,10 +1441,11 @@ button:disabled { color: var(--m-off); background: #17162a; border-color: #34314
 #menu .btn-big .micon { width: 26px; height: 26px; }
 
 /* Knöpfe oben rechts: vier Stück mit Symbolen aus demselben Satz */
-.hud-button { color: var(--m-light); background: rgba(13, 11, 30, 0.88); border: 2px solid var(--m-edge); border-radius: 10px; corner-shape: bevel; }
+/* 0.7 M4: halbdurchsichtig wie die Felder der Kampfanzeige */
+.hud-button { color: var(--m-light); background: rgba(14, 10, 36, 0.62); border: 2px solid rgba(168, 116, 255, 0.5); border-radius: 12px; corner-shape: bevel; }
 .hud-button:hover { color: #fff; background: #1f1a40; border-color: var(--m-light); }
 .hud-button .micon { display: block; width: 20px; height: 20px; margin: 0 auto 4px; }
-.hud-key { right: 4px; bottom: 1px; font-size: 11px; color: var(--m-sub); }
+.hud-key { right: 4px; bottom: 1px; font-size: 12px; color: var(--m-sub); } /* Tastenbuchstaben mindestens 12 px (0.7 M4) */
 .overview-icon .micon { width: 24px; height: 24px; color: var(--m-light); }
 
 /* Menüleiste links: in der Pause breit, sonst schmal */

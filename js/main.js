@@ -377,6 +377,8 @@
     return L;
   }
   const labelCache = { a: undefined, b: undefined, name: undefined, text: '' };
+  // Kampfanzeige: Einstellungen (Größe, Randabstand; 0.7 M4) und Inhalt für G.hudFit, ein Objekt für alle Bilder
+  const hudOpts = { scale: 1, margin: 12, mana: true, slots: 4, ult: false, tower: false, quests: 0, boss: 0, guard: false, btnLeft: Infinity, btnBottom: 0, chipW: 0 };
   function playerLabel(badge, towerBadge) {
     const icon = badge ? badge.icon : null, L = labelCache;
     if (L.a !== icon || L.b !== towerBadge || L.name !== stats.playerName) {
@@ -607,7 +609,7 @@
       const title = G.titleName(stats.selectedTitle);
       const badge = mastery.badge(player.classId); // Abzeichen der Klassen-Meisterschaft vor dem Namen
       const look = towerLook(); // Turm-Abzeichen und Namensrahmen aus Quillons Kammer (T6 Teil 2)
-      G.renderPlayerName(ctx, player.prevX + (player.x - player.prevX) * alpha, player.prevY + (player.y - player.prevY) * alpha - player.renderLift, player.radius, playerLabel(badge, look.badge), title, look.frame);
+      G.renderPlayerName(ctx, player.prevX + (player.x - player.prevX) * alpha, player.prevY + (player.y - player.prevY) * alpha - player.renderLift, player.radius, playerLabel(badge, look.badge), title, look.frame, player.classDef, summons.pool.active, companions.active() ? companions.entity : null);
     }
     particles.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);
     combat.renderNumbers(ctx);
@@ -625,8 +627,20 @@
       ctx.strokeRect(0, 0, viewWidth, viewHeight);
     }
 
-    // Schmale Bildschirme (Handy hochkant): HUD verkleinert zeichnen, damit sich nichts überlappt
-    const hudScale = viewWidth < 640 ? Math.max(0.62, viewWidth / 640) : 1;
+    // Lage und Größe der Kampfanzeige (0.7 M4, js/ui/hud.js): nichts überdeckt sich, sonst kleiner; neu berechnet nur bei Änderungen
+    const feat = enemySystem.featured;
+    const boss = feat && feat.alive ? feat : null;
+    hudOpts.mana = player.maxMana > 0;
+    hudOpts.slots = skillTree.slots.length;
+    hudOpts.ult = !!skillTree.ultimate();
+    hudOpts.tower = towerPlace === 'floor';
+    hudOpts.quests = player.classDef && viewWidth >= 700 && viewHeight >= 520 ? G.hudQuestCount(quests) : 0; // sonst über J / Knopf erreichbar
+    hudOpts.boss = boss ? (boss.def.category === 'boss' ? 2 : 1) : 0;
+    hudOpts.guard = !!(boss && boss.bk && boss.bk.guarded && boss.hpGuard > 0);
+    hudOpts.btnLeft = waveHud.buttons.left;
+    hudOpts.btnBottom = waveHud.buttons.bottom;
+    hudOpts.chipW = G.hudChipWidth(inventory);
+    const hudScale = G.hudFit(viewWidth, viewHeight, hudOpts);
     const hudW = viewWidth / hudScale;
     const hudH = viewHeight / hudScale;
     if (hudScale !== 1) ctx.setTransform(pixelRatio * hudScale, 0, 0, pixelRatio * hudScale, 0, 0);
@@ -635,9 +649,7 @@
     if (towerPlace === 'floor') G.renderTowerSupplies(ctx, hudW, hudH, towerItems.hudInfo());
     G.renderTalentHud(ctx, hudW, hudH, player);
     G.renderEquipmentBar(ctx, hudW, hudH, player, inventory, playStats.playTime);
-    // Questliste nur, wenn Platz ist (sonst über J / 📜 erreichbar)
-    if (player.classDef && viewWidth >= 700 && viewHeight >= 520) G.renderQuestTracker(ctx, hudW, quests);
-    waveHud.place(hudW, hudScale);
+    if (hudOpts.quests) G.renderQuestTracker(ctx, hudW, quests);
     waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, waves.mode === 'floor' ? towerZoneName(waves.floor) : worlds.current().name, hudScale);
     if (hudScale !== 1) ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (touchControls) touchControls.render(ctx);

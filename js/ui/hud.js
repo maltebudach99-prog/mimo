@@ -1,592 +1,759 @@
-// HUD auf dem Canvas (kein DOM im Game Loop): Klasse, Leben, Mana, Angriffsbereitschaft.
+// HUD auf dem Canvas (kein DOM im Game Loop). Look 0.7 M4 (Entwürfe Ausgaben/0.7-menue-m4/, freigegeben 25.12.2026):
+// oben links Prestige · Stufe · XP · Glüglü; unten links Klasse, Leben, Mana, darüber Ausrüstung, Inventar und Zustände;
+// unten Mitte Fähigkeiten (Taste als Reiter, Mana darunter); rechts unter den Knöpfen Quests.
+// Lage: G.hudFit (nur neu bei anderem Bildschirm, Einstellung oder Inhalt) – nichts überdeckt sich; reicht der Platz nicht,
+// rückt die Leiste unter das Feld links und die Anzeige wird kleiner. Texte nur bei Änderung neu (memo).
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
-  // Textkontur aller HUD-Texte (0.7: einheitlich kräftig, damit Texte auch über dem gemalten Weltrand – Lava, All – lesbar bleiben)
-  const OUTLINE = 'rgba(0, 0, 0, 0.9)';
+  const TAU = Math.PI * 2;
 
-  function bar(ctx, x, y, w, h, ratio, color, label) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = color;
-    ctx.fillRect(x + 2, y + 2, Math.max(0, (w - 4) * ratio), h - 4);
-    if (label) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(label, x + w / 2, y + h / 2 + 1);
-    }
-  }
+  // ---------- Stil (gemeinsam mit waveHud.js über G.hudKit) ----------
+  const OUTLINE = 'rgba(0, 0, 0, 0.9)'; // Textkontur: über dem gemalten Weltrand (Lava, All) lesbar
+  const PANEL = 'rgba(12, 10, 32, 0.8)';
+  const EDGE = 'rgba(168, 116, 255, 0.42)';
+  const SANS = 'system-ui, "Segoe UI", sans-serif';
+  const HEAD = '"MIMO Ziffern", Georgia, serif'; // Überschriften mit gleich hohen Ziffern (css/style.css @font-face)
+  const F = {
+    b12: 'bold 12px ' + SANS, b13: 'bold 13px ' + SANS, b14: 'bold 14px ' + SANS, b15: 'bold 15px ' + SANS,
+    b16: 'bold 16px ' + SANS, b18: 'bold 18px ' + SANS, r13: '13px ' + SANS, i11: 'italic 11px ' + SANS,
+    emoji: '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif',
+  };
+  if (document.fonts && document.fonts.load) document.fonts.load('bold 20px "MIMO Ziffern"', '0123456789').catch(() => {});
+  const onPad = () => G.controls.device === 'pad';
 
-  // Glüglü mit Tausenderpunkten, ab 1 Billion gekürzt. Text nur neu bauen, wenn sich der Betrag ändert.
-  const gold = { amount: -1, text: '' };
-  function goldText(amount) {
-    if (gold.amount !== amount) {
-      gold.amount = amount;
-      const value = amount < 1e12
-        ? amount.toLocaleString('de-DE')
-        : amount.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 2 });
-      gold.text = G.t('hud.glueglue', { amount: value });
-    }
-    return gold.text;
-  }
-
-  function renderProgress(ctx, progression, prestigeLevel) {
-    const x = 16;
-    const y = 16;
-    const w = 220;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = 'bold 14px system-ui, sans-serif';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = OUTLINE;
-    const levelText = prestigeLevel > 0
-      ? G.t('hud.levelPrestige', { prestige: prestigeLevel, level: progression.level })
-      : G.t('hud.level', { level: progression.level });
-    ctx.strokeText(levelText, x, y + 12);
-    ctx.fillStyle = '#e6edf3';
-    ctx.fillText(levelText, x, y + 12);
-
-    // Glüglü mit Münzsymbol: eigene Zeile unter der XP-Leiste, damit auch große Beträge nie in die Wellenanzeige laufen
-    const coinX = x + 7;
-    const coinY = y + 40;
+  function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
-    ctx.arc(coinX, coinY + 7, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffd23f';
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  }
+  function panel(ctx, x, y, w, h, r, edge) {
+    rr(ctx, x, y, w, h, r);
+    ctx.fillStyle = PANEL;
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#a57a00';
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = edge || EDGE;
     ctx.stroke();
-    const gText = goldText(progression.glueglue);
-    ctx.lineWidth = 3;
+  }
+  // Text mit Kontur; Schrift und Ausrichtung je Aufruf
+  function txt(ctx, s, x, y, font, color, align, base, ow) {
+    ctx.font = font;
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = base || 'middle';
+    ctx.lineWidth = ow || 3;
     ctx.strokeStyle = OUTLINE;
-    ctx.strokeText(gText, coinX + 12, coinY + 12);
-    ctx.fillStyle = '#ffd23f';
-    ctx.fillText(gText, coinX + 12, coinY + 12);
-
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const need = progression.xpToNext();
-    bar(ctx, x, y + 20, w, 14, progression.xp / need, '#9b59ff', G.t('hud.xp', { xp: progression.xp, need }));
+    ctx.strokeText(s, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(s, x, y);
+  }
+  function diamond(ctx, x, y, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+  // Balken mit runden Enden; Füllung mindestens so breit wie hoch, sobald etwas übrig ist
+  function bar(ctx, x, y, w, h, ratio, color, back) {
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fillStyle = back || 'rgba(0, 0, 0, 0.55)';
+    ctx.fill();
+    if (ratio > 0) {
+      rr(ctx, x + 2, y + 2, Math.max(h - 4, (w - 4) * Math.min(1, ratio)), h - 4, (h - 4) / 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  }
+  const icon = (ctx, id, x, y, size, color, frame) => G.icons && G.icons.has(id) && G.icons.draw(ctx, id, x, y, size, color, 1, frame);
+  function sep(ctx, x, y, h) {
+    ctx.fillStyle = 'rgba(168, 116, 255, 0.35)';
+    ctx.fillRect(x, y, 1.5, h);
+  }
+  function drawBag(ctx, x, y) {
+    ctx.fillStyle = '#d9c2ff';
+    rr(ctx, x - 7, y - 5, 14, 12, 3);
+    ctx.fill();
+    ctx.fillRect(x - 3, y - 8, 6, 3);
   }
 
-  function renderHud(ctx, player, viewWidth, viewHeight, progression, prestigeLevel) {
+  // ---------- Texte: nur neu bauen, wenn sich die Werte ändern (keine Strings je Bild) ----------
+  const cache = () => ({ a: NaN, b: NaN, s: '', w: 0 });
+  function memo(c, a, b, make) {
+    if (c.a !== a || c.b !== b) {
+      c.a = a;
+      c.b = b;
+      c.s = make(a, b);
+      c.w = 0;
+    }
+    return c.s;
+  }
+  const de = (n) => n.toLocaleString('de-DE');
+  const T = {
+    level: cache(), prestige: cache(), xp: cache(), gold: cache(), hp: cache(), mana: cache(), inv: cache(), poison: cache(), slow: cache(),
+    talent: cache(), cd: [cache(), cache(), cache(), cache(), cache(), cache()], cost: [cache(), cache(), cache(), cache(), cache(), cache()],
+    quest: [cache(), cache(), cache(), cache()],
+  };
+  const mkLevel = (lvl) => G.t('hud.level', { level: lvl });
+  const mkPrestige = (p) => G.t('hud.prestige', { level: p });
+  const mkPrestigeLevel = (p, lvl) => G.t('hud.prestigeLevel', { prestige: p, level: lvl });
+  const mkXp = (xp, need) => G.t('hud.xp', { xp: de(xp), need: de(need) });
+  const mkGold = (amount) => G.t('hud.glueglue', {
+    amount: amount < 1e12 ? de(amount) : amount.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 2 }),
+  });
+  const mkValue = (v, max) => G.t('hud.value', { value: de(v), max: de(max) });
+  const mkInv = (count, full) =>
+    full ? G.t('hud.inventoryFull', { count, capacity: G.itemData.capacity }) : G.t('hud.inventory', { count, capacity: G.itemData.capacity });
+  const mkPoison = (s) => G.t('hud.poisoned', { seconds: s });
+  const mkSlow = (s) => G.t('hud.slowed', { seconds: s });
+  const mkTalent = (count) => G.t('hud.talentPoints', { count, key: G.controlText.hint('menuSkills') });
+  const mkSeconds = (tenths) => G.t('hud.seconds', { seconds: tenths >= 100 ? String(Math.ceil(tenths / 10)) : (tenths / 10).toFixed(1).replace('.', ',') });
+  const mkCost = (n) => String(n);
+  const mkQuest = (p, t) => (t < 0 ? G.t('hud.questMinutes', { progress: p, target: -t }) : `${de(p)} / ${de(t)}`);
+
+  // ---------- Lage aller Felder ----------
+  // In HUD-Einheiten (Bildschirm geteilt durch L.s). m = Abstand zum Rand (Einstellung in CSS-Pixeln, hier umgerechnet).
+  const SLOT = 56, GAP = 12, ULT = 66;          // Fähigkeitenplätze
+  const EQ = 30, EQ_GAP = 5;                     // Ausrüstung unten links
+  const PANEL_W = 318;                           // Feld Klasse/Leben/Mana
+  const BAR_H = 15;                              // Lebens-/Manabalken (aus dem Augenwinkel erkennbar)
+  const UP = 20 + 70;                            // über der Leiste: Tastenreiter, Geistenergie, Talentpunkte, Talent-Stapel
+  const SUPPLY = 44;                             // Turm-Vorräte
+  const L = {
+    s: 1, m: 12, W: 0, H: 0, stack: false,
+    tl: { x: 0, y: 0, w: 0, h: 0, tier: 0 },      // tier 2: eine Zeile, 1: zwei Zeilen, 0: schmal
+    left: { x: 0, w: 0, py: 0, ph: 0, ey: 0, sy: 0 },
+    bar: { x0: 0, y0: 0, total: 0, right: 0, top: 0, plaque: 0, stackTop: 0 },
+    sup: { x: 0, y: 0 },
+    wave: { cx: 0, y: 0, w: 0, h: 0, below: false },
+    quest: { on: false, x: 0, y: 0 },
+  };
+  const SIG = new Float64Array(16).fill(NaN);
+  let changed = false;
+  function put(i, v) {
+    if (SIG[i] !== v) {
+      SIG[i] = v;
+      changed = true;
+    }
+  }
+  const R = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; // TL, WAVE, BTN, LEFT, BAR, QUEST
+  function setR(r, x0, y0, x1, y1) {
+    r[0] = x0;
+    r[1] = y0;
+    r[2] = x1;
+    r[3] = y1;
+  }
+  const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const inside = (r, W, H) => r[0] >= -0.5 && r[1] >= -0.5 && r[2] <= W + 0.5 && r[3] <= H + 0.5;
+
+  // Ein Versuch mit Maßstab s; stack = Fähigkeiten unter dem Feld links (schmale Bildschirme). false = etwas überdeckt sich
+  function place(s, stack, vw, vh, o) {
+    const W = vw / s;
+    const H = vh / s;
+    const m = o.margin / s;
+    const btn = Number.isFinite(o.btnLeft) && o.btnBottom > 0;
+    const bl = btn ? o.btnLeft / s : W;
+    const bb = btn ? o.btnBottom / s : 0;
+    // oben links (Breite: Platz für die längsten Texte)
+    const tier = W >= 1500 ? 2 : W >= 1000 ? 1 : 0;
+    const tlw = tier === 2 ? 640 : tier === 1 ? 400 : 232;
+    const tlh = tier === 2 ? 36 : tier === 1 ? 68 : 58;
+    setR(R[0], m, m, m + tlw, m + tlh);
+    setR(R[2], bl, 0, W, bb);
+    // unten links und Fähigkeiten
+    const ph = o.mana ? 92 : 58;
+    const lw = Math.max(PANEL_W, 7 * (EQ + EQ_GAP) - EQ_GAP + 4 + o.chipW);
+    const lh = ph + 10 + EQ + 8 + 26;
+    const bt = o.slots * SLOT + (o.slots - 1) * GAP + (o.ult ? GAP + 6 + ULT : 0);
+    const sw = o.tower ? 18 + SUPPLY * 2 + 6 : 0;
+    const bh = UP + SLOT + 18;
+    let x0;
+    let leftBottom;
+    if (!stack) {
+      x0 = Math.max((W - bt) / 2, m + lw + 14);
+      leftBottom = H - m;
+    } else {
+      x0 = Math.max(m, (W - bt - sw) / 2);
+      leftBottom = H - m - bh - 8;
+    }
+    setR(R[3], m, leftBottom - lh, m + lw, leftBottom);
+    setR(R[4], x0, H - m - bh, x0 + bt + sw, H - m);
+    // oben Mitte: Welt/Welle bzw. Boss zwischen dem Feld oben links und den Knöpfen, sonst darunter
+    const boss = o.boss;
+    const wh = boss ? (o.guard ? 118 : 92) : 104;
+    const need = boss ? 300 : 340;
+    let y = m;
+    let l = R[0][2] + 12;
+    let r = Math.min(W - m, bl - 12);
+    let below = false;
+    if (r - l < need) {
+      below = true;
+      y = R[0][3] + 8;
+      l = m;
+      r = bb > y ? Math.min(W - m, bl - 12) : W - m;
+    }
+    if (r - l < 220) return false;
+    const ww = Math.min(boss === 2 ? 640 : boss === 1 ? 440 : need, r - l);
+    const cx = Math.min(Math.max(W / 2, l + ww / 2), r - ww / 2);
+    setR(R[1], cx - ww / 2, y, cx + ww / 2, y + wh);
+    // nichts überdeckt sich, alles im Bild, zwischen oben und unten mindestens 24 Einheiten Spielfeld
+    if (!inside(R[0], W, H) || !inside(R[1], W, H) || !inside(R[3], W, H) || !inside(R[4], W, H)) return false;
+    if (hit(R[0], R[2]) || hit(R[1], R[2]) || hit(R[0], R[1]) || hit(R[3], R[4]) || hit(R[3], R[2]) || hit(R[4], R[2])) return false;
+    const top = Math.max(R[0][3], R[1][3]) + 24;
+    if (top > R[3][1] || top > R[4][1]) return false;
+    // Quests (nur große Bildschirme): unter den Knöpfen bzw. unter dem Bossblock; passt es nicht, entfallen sie
+    let qon = false;
+    let qx = 0;
+    let qy = 0;
+    if (o.quests > 0) {
+      const qh = 24 + Math.min(4, o.quests) * 36;
+      qx = W - m - 280;
+      qy = Math.max(bb, m) + 8;
+      setR(R[5], qx, qy, W - m, qy + qh);
+      if (hit(R[5], R[1])) {
+        qy = R[1][3] + 8;
+        setR(R[5], qx, qy, W - m, qy + qh);
+      }
+      qon = inside(R[5], W, H) && !hit(R[5], R[0]) && !hit(R[5], R[1]) && !hit(R[5], R[3]) && !hit(R[5], R[4]) && !hit(R[5], R[2]);
+    }
+    // übernehmen
+    L.s = s; L.m = m; L.W = W; L.H = H; L.stack = stack;
+    L.tl.x = m; L.tl.y = m; L.tl.w = tlw; L.tl.h = tlh; L.tl.tier = tier;
+    L.left.x = m; L.left.w = lw; L.left.ph = ph; L.left.py = leftBottom - ph; L.left.ey = L.left.py - 10 - EQ; L.left.sy = L.left.ey - 8 - 26;
+    L.bar.x0 = x0; L.bar.total = bt; L.bar.right = x0 + bt; L.bar.y0 = H - m - 18 - SLOT; L.bar.top = L.bar.y0 - 20;
+    L.sup.x = x0 + bt + 18; L.sup.y = L.bar.y0 + SLOT - SUPPLY;
+    L.wave.cx = cx; L.wave.y = y; L.wave.w = ww; L.wave.h = wh; L.wave.below = below;
+    L.quest.on = qon; L.quest.x = qx; L.quest.y = qy;
+    return true;
+  }
+
+  // Maßstab der Anzeige für dieses Bild (main.js setzt damit die Transformation). o: Einstellungen und Inhalt (main.js, wiederverwendet)
+  function hudFit(vw, vh, o) {
+    changed = false;
+    put(0, vw); put(1, vh); put(2, o.scale); put(3, o.margin); put(4, o.mana ? 1 : 0); put(5, o.slots); put(6, o.ult ? 1 : 0);
+    put(7, o.tower ? 1 : 0); put(8, o.quests); put(9, o.boss); put(10, o.guard ? 1 : 0); put(11, o.btnLeft); put(12, o.btnBottom); put(13, o.chipW);
+    if (!changed) return L.s;
+    const base = vw < 640 ? Math.max(0.62, vw / 640) : 1; // Handy hochkant wie bisher verkleinert
+    let s = base * o.scale;
+    for (let i = 0; i < 40; i++, s *= 0.96) {
+      if (place(s, false, vw, vh, o) || place(s, true, vw, vh, o)) return L.s;
+    }
+    place(s, true, vw, vh, o); // winzige Fenster: kleinster Versuch
+    return L.s;
+  }
+
+  // Breite des Inventar-Schilds (für die Lage), nur bei anderem Text neu gemessen
+  const measureCtx = document.createElement('canvas').getContext('2d');
+  function chipWidth(inventory) {
+    const s = memo(T.inv, inventory.count, inventory.isFull() ? 1 : 0, mkInv);
+    if (!T.inv.w) {
+      measureCtx.font = onPad() ? F.b15 : F.b13;
+      T.inv.w = Math.ceil(measureCtx.measureText(s).width) + 38;
+    }
+    return T.inv.w;
+  }
+
+  // ---------- oben links: Prestige · Stufe · XP · Glüglü ----------
+  function renderProgress(ctx, prog, prestige) {
+    const { x, y, tier } = L.tl;
+    const level = memo(T.level, prog.level, 0, mkLevel);
+    const gText = memo(T.gold, prog.glueglue, 0, mkGold);
+    const need = prog.xpToNext();
+    if (tier === 0) { // schmal: Prestige · Stufe, Glüglü, XP als dünner Balken ohne Zahl
+      const l1 = prestige > 0 ? memo(T.prestige, prestige, prog.level, mkPrestigeLevel) : level;
+      ctx.font = F.b14;
+      const w = Math.max(ctx.measureText(l1).width, ctx.measureText(gText).width) + 44;
+      panel(ctx, x, y, w, 58, 10);
+      icon(ctx, 'bd-elite', x + 16, y + 15, 18, '#e8b23e');
+      txt(ctx, l1, x + 30, y + 15, F.b14, '#ffd25a');
+      icon(ctx, 'bd-glueglue', x + 16, y + 35, 18, '#ffd25a');
+      txt(ctx, gText, x + 30, y + 35, F.b14, '#ffd25a');
+      bar(ctx, x + 8, y + 47, w - 16, 7, prog.xp / need, '#9b6bff');
+      return;
+    }
+    const xpText = memo(T.xp, prog.xp, need, mkXp);
+    const pre = prestige > 0 ? memo(T.prestige, prestige, -1, mkPrestige) : '';
+    ctx.font = F.b15;
+    const wPre = pre ? ctx.measureText(pre).width + 34 : 0;
+    const wLvl = ctx.measureText(level).width + 22;
+    const wXp = 170;
+    const wG = ctx.measureText(gText).width + 40;
+    const h = 36;
+    const w1 = wPre + wLvl + wXp + 16;
+    const two = tier === 1;
+    const w = two ? Math.max(w1, wG + 16) : w1 + wG;
+    panel(ctx, x, y, w, two ? h * 2 - 4 : h, 10);
+    let cx = x + 10;
+    if (pre) {
+      icon(ctx, 'bd-elite', cx + 9, y + h / 2, 22, '#e8b23e');
+      txt(ctx, pre, cx + 22, y + h / 2, F.b15, '#ffd25a');
+      cx += wPre;
+      sep(ctx, cx - 8, y + 8, h - 16);
+    }
+    txt(ctx, level, cx, y + h / 2, F.b15, '#f3efff');
+    cx += wLvl;
+    sep(ctx, cx - 10, y + 8, h - 16);
+    txt(ctx, xpText, cx + wXp / 2 - 6, y + 12, F.b12, '#e4d4ff', 'center');
+    bar(ctx, cx - 4, y + 21, wXp - 4, 9, prog.xp / need, '#9b6bff');
+    cx += wXp;
+    const gy = two ? y + h + h / 2 - 6 : y + h / 2;
+    if (two) cx = x + 10;
+    else sep(ctx, cx - 6, y + 8, h - 16);
+    icon(ctx, 'bd-glueglue', cx + 10, gy, 22, '#ffd25a');
+    txt(ctx, gText, cx + 24, gy, F.b15, '#ffd25a');
+  }
+
+  // ---------- unten links: Klasse, Leben, Mana, Angriffsbereitschaft, Zustände ----------
+  function renderHud(ctx, player, viewW, viewH, progression, prestigeLevel) {
     const def = player.classDef;
     if (!def) return;
     if (progression) renderProgress(ctx, progression, prestigeLevel || 0);
-
-    const w = 220;
-    const x = 16;
-    let y = viewHeight - 16 - (player.maxMana > 0 ? 70 : 48);
-    if (player.poisonTime > 0 || player.slowTime > 0) {
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.font = 'bold 12px system-ui, sans-serif';
-      let sx = x + 90;
-      if (player.poisonTime > 0) {
-        ctx.fillStyle = '#7ddc3a';
-        ctx.fillText(G.t('hud.poisoned', { seconds: Math.ceil(player.poisonTime) }), sx, y);
-        sx += 110;
-      }
-      if (player.slowTime > 0) {
-        ctx.fillStyle = '#6fc3ff';
-        ctx.fillText(G.t('hud.slowed', { seconds: Math.ceil(player.slowTime) }), sx, y);
-      }
-    }
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = 'bold 14px system-ui, sans-serif';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = OUTLINE;
-    ctx.strokeText(def.name, x, y);
-    ctx.fillStyle = def.colors.trim;
-    ctx.fillText(def.name, x, y);
-    y += 6;
-
-    ctx.font = '12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    bar(ctx, x, y, w, 18, player.hp / player.maxHp, '#d64545', G.t('hud.hp', { hp: Math.ceil(player.hp), max: player.maxHp }));
-    y += 22;
-    if (player.maxMana > 0) {
-      bar(ctx, x, y, w, 18, player.mana / player.maxMana, '#3d7be0', G.t('hud.mana', { mana: Math.floor(player.mana), max: player.maxMana }));
-      y += 22;
-    }
-    // Angriffsbereitschaft (füllt sich während der Abklingzeit)
-    const ready = 1 - Math.max(0, player.attackCooldown) / def.attack.cooldown;
-    bar(ctx, x, y, w, 6, ready, ready >= 1 ? '#e6edf3' : '#8b949e', null);
-  }
-
-  // ---------- Fähigkeitenleiste (unten Mitte) ----------
-
-
-  const EQUIP_RIGHT = 358; // so weit reicht die Ausrüstungsleiste samt Inventar-Füllstand
-  const EQUIP_RIGHT_PAD = 430; // am Controller ist die Schrift dort größer
-  // Texte mit Tastenhinweis: am Controller größer, damit man die Richtung des Steuerkreuzes erkennt
-  const onPad = () => G.controls.device === 'pad';
-  const ICON_FONT = '24px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-
-  // „5/9“ für die Schweif-Leiste, einmal erzeugt (keine Strings je Bild)
-  const TAIL_LABELS = [];
-  for (let i = 0; i <= 9; i++) TAIL_LABELS.push(i + '/9');
-  // „−4“: so viele Schweife verbraucht die Fähigkeit beim nächsten Wirken (Geistkugel, Erwachen)
-  const SPEND_LABELS = [];
-  for (let i = 0; i <= 9; i++) SPEND_LABELS.push('−' + i);
-
-  let abilityBarRight = 0;
-  // „×3“ / „2/3“ für die Turm-Vorräte, einmal erzeugt
-  const COUNT_LABELS = [];
-  for (let i = 0; i <= 99; i++) COUNT_LABELS.push('×' + i);
-  const SECONDS = [];
-  for (let i = 0; i <= 120; i++) SECONDS.push(i + ' s');
-
-  function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
-    if (!player.classDef || !skillTree.classId) return;
-    const size = 52;
-    const gap = 8;
-    const normal = skillTree.slots.length;
-    const ultimate = skillTree.ultimate(); // eigener Platz rechts, nur wenn gewählt
-    const count = ultimate ? normal + 1 : normal;
-    const total = count * size + (count - 1) * gap + (ultimate ? gap : 0);
-    // Schmaler Bildschirm: nicht über den Lebensbalken (links bis x = 236) legen
-    const x0 = Math.max((viewW - total) / 2, Math.min(252, viewW - total - 8));
-    const y0 = viewH - size - 22;
-    const data = G.abilityData.byId;
-    abilityBarRight = x0 + total; // für die Turm-Vorräte rechts daneben
-
-    for (let i = 0; i < count; i++) {
-      const isUltimate = i === normal;
-      const id = isUltimate ? ultimate : skillTree.slots[i];
-      const x = x0 + i * (size + gap) + (isUltimate ? gap : 0);
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
-      ctx.fillRect(x, y0, size, size);
-      if (isUltimate) {
-        // goldener Rahmen außen; leuchtet heller, sobald sie bereit ist
-        ctx.lineWidth = 3;
-        // Pflicht-Schweife fehlen (Erwachen): wie Abklingzeit gedämpft
-        const st = skillTree.getAbilityStats(id);
-        const waiting = abilities.cooldownFor(id) > 0 || (st.tailMin > 0 && (!abilities.tails || abilities.tails.count < st.tailMin));
-        ctx.strokeStyle = waiting ? 'rgba(255, 210, 63, 0.35)' : '#ffd23f';
-        ctx.strokeRect(x - 2, y0 - 2, size + 4, size + 4);
-      }
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = id ? data[id].color : '#30363d';
-      ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);
-
-      if (id) {
-        const def = data[id];
-        const stats = skillTree.getAbilityStats(id);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        // Gezeichnetes Symbol (einmal je Größe zwischengespeichert, js/ui/icons.js); Emoji nur, falls keins da ist
-        const art = G.icons && G.icons.ability(id);
-        if (!art || !G.icons.draw(ctx, art, x + size / 2, y0 + size / 2, size - 8, def.color)) {
-          ctx.font = ICON_FONT;
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(def.icon, x + size / 2, y0 + size / 2);
-        }
-
-        const manaCost = stats.manaCost * player.getManaCostMultiplier();
-        const noMana = manaCost > player.mana;
-        const cd = abilities.cooldownFor(id);
-        if (cd > 0) {
-          // Abklingzeit als dunkler Kreissektor + Sekunden
-          const frac = Math.min(1, cd / abilities.maxCooldownFor(id));
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-          ctx.beginPath();
-          ctx.moveTo(x + size / 2, y0 + size / 2);
-          ctx.arc(x + size / 2, y0 + size / 2, size * 0.72, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
-          ctx.closePath();
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x + 2, y0 + 2, size - 4, size - 4);
-          ctx.clip();
-          ctx.beginPath();
-          ctx.moveTo(x + size / 2, y0 + size / 2);
-          ctx.arc(x + size / 2, y0 + size / 2, size * 0.72, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-          ctx.font = 'bold 16px system-ui, sans-serif';
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = OUTLINE;
-          const txt = cd >= 1 ? String(Math.ceil(cd)) : cd.toFixed(1).replace('.', ',');
-          ctx.strokeText(txt, x + size / 2, y0 + size / 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(txt, x + size / 2, y0 + size / 2);
-        } else if (noMana) {
-          ctx.fillStyle = 'rgba(30, 60, 140, 0.55)';
-          ctx.fillRect(x + 2, y0 + 2, size - 4, size - 4);
-        }
-        if (stats.manaCost > 0) {
-          ctx.font = 'bold 10px system-ui, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.textBaseline = 'bottom';
-          ctx.fillStyle = noMana ? '#ff7b72' : '#8fc8ff';
-          ctx.fillText(String(Math.round(manaCost)), x + size - 4, y0 + size - 2);
-        }
-        // Schweife verbrauchen (Geistfüchsin): „−n“ links oben in Fuchsfeuer; fehlen Pflicht-Schweife (Erwachen nur bei 9),
-        // ist der Platz türkis abgedunkelt und zeigt „n/9“
-        if (stats.tailMax > 0 && abilities.tails && abilities.tails.data()) {
-          const have = abilities.tails.count;
-          const locked = stats.tailMin > have;
-          if (locked && cd <= 0) {
-            ctx.fillStyle = 'rgba(8, 40, 48, 0.6)';
-            ctx.fillRect(x + 2, y0 + 2, size - 4, size - 4);
-          }
-          ctx.font = 'bold 12px system-ui, sans-serif';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'top';
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = OUTLINE;
-          const lbl = locked ? TAIL_LABELS[Math.min(9, have)] : SPEND_LABELS[Math.min(9, abilities.tailSpendFor(stats))];
-          ctx.strokeText(lbl, x + 4, y0 + 3);
-          ctx.fillStyle = locked ? '#8fb8c0' : '#5fe3f0';
-          ctx.fillText(lbl, x + 4, y0 + 3);
-        }
-        // Aufladungen (Talente): Anzahl links oben
-        if (stats.charges > 1) {
-          ctx.font = 'bold 12px system-ui, sans-serif';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = '#ffd23f';
-          ctx.fillText(String(abilities.chargesFor(id)), x + 4, y0 + 3);
-        }
-        // Umschalt-Fähigkeit eingeschaltet: leuchtender Rahmen
-        if (abilities.isToggled && abilities.isToggled(id)) {
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = '#ffffff';
-          ctx.strokeRect(x - 1, y0 - 1, size + 2, size + 2);
-        }
-      } else {
-        ctx.font = '18px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#484f58';
-        ctx.fillText('–', x + size / 2, y0 + size / 2);
-      }
-
-      ctx.font = onPad() ? 'bold 14px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = OUTLINE;
-      const keys = G.controlText.slotLabel(i); // zwischengespeichert, am Handy leer
-      ctx.strokeText(keys, x + size / 2, y0 + size + 3);
-      ctx.fillStyle = '#c9d1d9';
-      ctx.fillText(keys, x + size / 2, y0 + size + 3);
-    }
-
-    // Geistfüchsin: Geistenergie bis zum nächsten Schweif als schmale Leiste über den Plätzen (Anzahl sieht man an der Figur)
-    const tails = abilities.tails && abilities.tails.count > 0 ? abilities.tails : null;
-    let lift = 0;
-    if (tails) {
-      const d = tails.data();
-      const full = tails.count >= d.max;
-      const by = y0 - 7;
-      const bw = total - 34;
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
-      ctx.fillRect(x0 - 1, by - 1, bw + 2, 6);
-      ctx.fillStyle = full ? '#e2b84a' : '#5fe3f0';
-      ctx.fillRect(x0, by, bw * tails.fraction(), 4);
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = OUTLINE;
-      const label = TAIL_LABELS[tails.count] || '';
-      ctx.strokeText(label, x0 + total, by + 2);
-      ctx.fillStyle = full ? '#e2b84a' : '#dffbff';
-      ctx.fillText(label, x0 + total, by + 2);
-      lift = 10;
-    }
-
-    // Hinweis auf freie Talentpunkte (nur wenn die Klasse Talentbäume hat)
-    const points = player.talents && player.talents.trees().length ? player.talents.availablePoints() : 0;
-    if (points > 0) {
-      const pulse = 0.6 + 0.4 * Math.sin(pulseTime * 5);
-      ctx.font = onPad() ? 'bold 18px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
+    const px = L.left.x;
+    const py = L.left.py;
+    const ph = L.left.ph;
+    const pw = PANEL_W;
+    const low = player.hp / player.maxHp <= 0.3;
+    const pulse = low ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 0;
+    panel(ctx, px, py, pw, ph, 12, low ? `rgba(255, 90, 90, ${0.55 + 0.4 * pulse})` : null);
+    if (low) { // wenig Leben: rotes Leuchten um das Feld (Strich statt Schatten – billig)
+      rr(ctx, px - 3, py - 3, pw + 6, ph + 6, 14);
       ctx.lineWidth = 4;
-      ctx.strokeStyle = OUTLINE;
-      const txt = G.t('hud.talentPoints', { count: points, key: G.controlText.hint('menuSkills') });
-      // Über der Fähigkeitenleiste; ohne Mana liegt die Ausrüstungsleiste tiefer → Text rechts daneben halten
-      const half = ctx.measureText(txt).width / 2 + 2;
-      let tx = x0 + total / 2;
-      if (player.maxMana <= 0) tx = Math.max(tx, (onPad() ? EQUIP_RIGHT_PAD : EQUIP_RIGHT) + half);
-      tx = Math.min(tx, viewW - 6 - half);
-      // 0.7 M4: auf dunklem, halbdurchsichtigem Schild, Schrift immer voll deckend (vorher pulste die Schrift bis 20 % → dunkelgelb auf dunkel);
-      // nur der Rand pulst (0,8 Hz)
-      const ty = y0 - 8 - lift, fs = onPad() ? 18 : 14, ph = fs + 10, pw = half * 2 + 16;
-      ctx.fillStyle = 'rgba(14, 10, 30, 0.72)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(tx - pw / 2, ty - ph + 3, pw, ph, ph / 2); else ctx.rect(tx - pw / 2, ty - ph + 3, pw, ph);
-      ctx.fill();
-      ctx.globalAlpha = pulse;
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#ffd23f';
+      ctx.strokeStyle = `rgba(255, 59, 59, ${0.18 + 0.22 * pulse})`;
       ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = OUTLINE;
-      ctx.strokeText(txt, tx, ty);
-      ctx.fillStyle = '#ffe680';
-      ctx.fillText(txt, tx, ty);
     }
+    icon(ctx, 'basic-' + def.id, px + 36, py + ph / 2 - 9, 40, def.colors.accent, 'cls-' + def.id);
+    txt(ctx, def.name, px + 36, py + ph - 12, F.b12, def.colors.trim, 'center');
+    sep(ctx, px + 72, py + 10, ph - 20);
+    const bx = px + 84;
+    const bw = pw - 96;
+    let y = py + 10;
+    icon(ctx, 'bd-hp', bx + 8, y + 8, 18, '#ff5a5a');
+    txt(ctx, G.t('hud.life'), bx + 22, y + 8, F.b13, '#f3efff');
+    txt(ctx, memo(T.hp, Math.ceil(player.hp), player.maxHp, mkValue), bx + bw, y + 8, F.b13, low ? '#ff8a7a' : '#f3efff', 'right');
+    bar(ctx, bx, y + 18, bw, BAR_H, player.hp / player.maxHp, low ? '#ff2e2e' : '#e0443e');
+    y += 38;
+    if (player.maxMana > 0) {
+      icon(ctx, 'bd-mana', bx + 8, y + 8, 18, '#3f8cff');
+      txt(ctx, G.t('hud.manaName'), bx + 22, y + 8, F.b13, '#f3efff');
+      txt(ctx, memo(T.mana, Math.floor(player.mana), player.maxMana, mkValue), bx + bw, y + 8, F.b13, '#f3efff', 'right');
+      bar(ctx, bx, y + 18, bw, BAR_H, player.mana / player.maxMana, '#3d7be0');
+    }
+    // Angriffsbereitschaft: dünne Linie am unteren Rand des Feldes
+    const ready = 1 - Math.max(0, player.attackCooldown) / def.attack.cooldown;
+    ctx.fillStyle = ready >= 1 ? 'rgba(243, 239, 255, 0.85)' : 'rgba(143, 138, 176, 0.85)';
+    ctx.fillRect(px + 14, py + ph - 4, (pw - 28) * Math.min(1, ready), 2);
+    // Zustände über der Ausrüstung
+    let sx = px;
+    const sy = L.left.sy;
+    if (player.poisonTime > 0) sx = chip(ctx, sx, sy, 'bd-poison', '#8fe04a', memo(T.poison, Math.ceil(player.poisonTime), 0, mkPoison), 'rgba(125, 220, 58, 0.7)');
+    if (player.slowTime > 0) chip(ctx, sx, sy, 'bd-frost', '#8fd0ff', memo(T.slow, Math.ceil(player.slowTime), 0, mkSlow), 'rgba(111, 195, 255, 0.7)');
+  }
+  function chip(ctx, x, y, id, color, label, edge) {
+    ctx.font = F.b13;
+    const w = ctx.measureText(label).width + 36;
+    panel(ctx, x, y, w, 26, 13, edge);
+    icon(ctx, id, x + 14, y + 13, 18, color);
+    txt(ctx, label, x + 26, y + 13, F.b13, color);
+    return x + w + 6;
   }
 
-  // ---------- Ausrüstung (unten links, über den Lebensbalken) ----------
-
-  function renderEquipmentBar(ctx, viewW, viewH, player, inventory, time) {
+  // ---------- Ausrüstung (7 Plätze) und Inventar über dem Feld unten links ----------
+  function renderEquipmentBar(ctx, viewW, viewH, player, inventory) {
     if (!player.classDef) return;
     const d = G.itemData;
-    const size = 28;
-    const gap = 4;
-    const x0 = 16;
-    const y0 = viewH - 16 - (player.maxMana > 0 ? 70 : 48) - 24 - size;
+    const ey = L.left.ey;
+    const px = L.left.x;
     for (let i = 0; i < d.slotOrder.length; i++) {
       const slot = d.slotOrder[i];
       const item = inventory.equippedItem(slot);
-      const x = x0 + i * (size + gap);
-      // Gezeichnetes Symbol mit Seltenheitsrahmen (gecacht); leerer Platz: dunkle Fläche + Silhouette
-      if (item) G.icons.drawItem(ctx, item, x + size / 2, y0 + size / 2, size, true);
-      else {
-        ctx.fillStyle = 'rgba(13, 17, 23, 0.75)';
-        ctx.fillRect(x, y0, size, size);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#30363d';
-        ctx.strokeRect(x + 1, y0 + 1, size - 2, size - 2);
-        G.icons.draw(ctx, d.slots[slot].symbol, x + size / 2, y0 + size / 2, size, null, null, 'slot');
+      const x = px + i * (EQ + EQ_GAP);
+      if (item) G.icons.drawItem(ctx, item, x + EQ / 2, ey + EQ / 2, EQ, true);
+      else { // leerer Platz: dunkle Fläche + Silhouette
+        rr(ctx, x, ey, EQ, EQ, 6);
+        ctx.fillStyle = PANEL;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(87, 80, 138, 0.8)';
+        ctx.stroke();
+        G.icons.draw(ctx, d.slots[slot].symbol, x + EQ / 2, ey + EQ / 2, EQ, null, null, 'slot');
       }
     }
-    // Inventar-Füllstand
     const full = inventory.isFull();
-    ctx.font = onPad() ? 'bold 15px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = OUTLINE;
-    const txt = full
-      ? G.t('hud.inventoryFull', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') })
-      : G.t('hud.inventory', { count: inventory.count, capacity: d.capacity, key: G.controlText.tag('menuInventory') });
-    const tx = x0 + d.slotOrder.length * (size + gap) + 4;
-    ctx.strokeText(txt, tx, y0 + size / 2);
-    ctx.fillStyle = full ? '#ff7b72' : '#c9d1d9';
-    ctx.fillText(txt, tx, y0 + size / 2);
+    const label = memo(T.inv, inventory.count, full ? 1 : 0, mkInv);
+    const iw = chipWidth(inventory);
+    const ix = px + d.slotOrder.length * (EQ + EQ_GAP) + 4;
+    panel(ctx, ix, ey + 2, iw, EQ - 4, 8, full ? 'rgba(255, 123, 114, 0.8)' : null);
+    drawBag(ctx, ix + 14, ey + EQ / 2);
+    txt(ctx, label, ix + 26, ey + EQ / 2, onPad() ? F.b15 : F.b13, full ? '#ff7b72' : '#f3efff');
+  }
+
+  // ---------- Fähigkeitenleiste ----------
+  // „5/9“ und „−4“ für die Schweife der Geistfüchsin, Vorrats- und Sekundenzahlen: einmal erzeugt
+  const TAIL_LABELS = [];
+  for (let i = 0; i <= 9; i++) TAIL_LABELS.push(i + '/9');
+  const SPEND_LABELS = [];
+  for (let i = 0; i <= 9; i++) SPEND_LABELS.push('−' + i);
+  const COUNT_LABELS = [];
+  for (let i = 0; i <= 99; i++) COUNT_LABELS.push('×' + i);
+  const DIGITS = [];
+  for (let i = 0; i <= 99; i++) DIGITS.push(String(i));
+  const SECONDS = [];
+  for (let i = 0; i <= 120; i++) SECONDS.push(i + ' s');
+
+  // zu wenig Mana: durchgestrichener Tropfen
+  function noManaMark(ctx, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.bezierCurveTo(s * 0.5, -s * 0.4, s * 0.75, 0, s * 0.75, s * 0.3);
+    ctx.bezierCurveTo(s * 0.75, s * 0.8, s * 0.4, s, 0, s);
+    ctx.bezierCurveTo(-s * 0.4, s, -s * 0.75, s * 0.8, -s * 0.75, s * 0.3);
+    ctx.bezierCurveTo(-s * 0.75, 0, -s * 0.5, -s * 0.4, 0, -s);
+    ctx.closePath();
+    ctx.fillStyle = '#2f6fe0';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#08102a';
+    ctx.stroke();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-s, s);
+    ctx.lineTo(s, -s);
+    ctx.stroke();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#ff4d4d';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function renderAbilityBar(ctx, viewW, viewH, player, skillTree, abilities, pulseTime) {
+    if (!player.classDef || !skillTree.classId) return;
+    const normal = skillTree.slots.length;
+    const ultimate = skillTree.ultimate(); // eigener Platz rechts, nur wenn gewählt
+    const count = ultimate ? normal + 1 : normal;
+    const x0 = L.bar.x0;
+    const y0 = L.bar.y0;
+    const data = G.abilityData.byId;
+    const pad = onPad();
+    for (let i = 0; i < count; i++) {
+      const isU = i === normal;
+      const id = isU ? ultimate : skillTree.slots[i];
+      const s = isU ? ULT : SLOT;
+      const x = x0 + i * (SLOT + GAP) + (isU ? 6 : 0);
+      const y = isU ? y0 - (ULT - SLOT) / 2 - 4 : y0;
+      const def = id && data[id];
+      // Taste als Reiter oben (Touch: leer, dort liegen eigene Knöpfe)
+      const keys = G.controlText.slotLabel(i);
+      if (keys) {
+        const font = pad ? F.b14 : F.b13;
+        ctx.font = font;
+        const kw = Math.max(40, ctx.measureText(keys).width + 14);
+        panel(ctx, x + s / 2 - kw / 2, y - 18, kw, 20, 6, isU ? 'rgba(255, 210, 63, 0.75)' : null);
+        txt(ctx, keys, x + s / 2, y - 8, font, isU ? '#ffe680' : '#f3efff', 'center');
+      }
+      rr(ctx, x, y, s, s, 10);
+      ctx.fillStyle = 'rgba(12, 10, 32, 0.78)';
+      ctx.fill();
+      if (!def) {
+        rr(ctx, x + 1, y + 1, s - 2, s - 2, 9);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#3b3466';
+        ctx.stroke();
+        txt(ctx, '–', x + s / 2, y + s / 2, F.b18, '#57508a', 'center');
+        continue;
+      }
+      const st = skillTree.getAbilityStats(id);
+      const cd = abilities.cooldownFor(id);
+      const cost = st.manaCost * player.getManaCostMultiplier();
+      const noMana = cost > player.mana;
+      const tailLock = st.tailMin > 0 && (!abilities.tails || abilities.tails.count < st.tailMin);
+      if (isU) { // goldener Rahmen; bereit: hell mit Lichtsaum
+        const ready = cd <= 0 && !tailLock && !noMana;
+        if (ready) {
+          rr(ctx, x - 5, y - 5, s + 10, s + 10, 14);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(255, 210, 63, 0.3)';
+          ctx.stroke();
+        }
+        rr(ctx, x - 2, y - 2, s + 4, s + 4, 12);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = ready ? '#ffd23f' : 'rgba(255, 210, 63, 0.45)';
+        ctx.stroke();
+      }
+      rr(ctx, x + 1, y + 1, s - 2, s - 2, 9);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = def.color;
+      ctx.stroke();
+      // Gezeichnetes Symbol (gecacht, js/ui/icons.js); Emoji nur, falls keins da ist
+      const art = G.icons && G.icons.ability(id);
+      if (cd > 0 || noMana || tailLock) ctx.globalAlpha = 0.42;
+      if (!art || !G.icons.draw(ctx, art, x + s / 2, y + s / 2, s - 10, def.color)) {
+        ctx.font = F.emoji;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(def.icon, x + s / 2, y + s / 2);
+      }
+      ctx.globalAlpha = 1;
+      if (cd > 0) { // Abklingzeit: dunkler Sektor, Ring, Sekunden
+        const frac = Math.min(1, cd / abilities.maxCooldownFor(id));
+        ctx.save();
+        rr(ctx, x + 2, y + 2, s - 4, s - 4, 8);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(x + s / 2, y + s / 2);
+        ctx.arc(x + s / 2, y + s / 2, s, -Math.PI / 2, -Math.PI / 2 + frac * TAU);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(143, 200, 255, 0.9)';
+        ctx.beginPath();
+        ctx.arc(x + s / 2, y + s / 2, s * 0.36, -Math.PI / 2 + frac * TAU, Math.PI * 1.5);
+        ctx.stroke();
+        txt(ctx, memo(T.cd[i], Math.ceil(cd * 10), 0, mkSeconds), x + s / 2, y + s / 2 + 1, F.b16, '#ffffff', 'center', 'middle', 4);
+      } else if (noMana) noManaMark(ctx, x + s / 2, y + s / 2, s * 0.24);
+      else if (tailLock) { // Pflicht-Schweife fehlen (Erwachen): türkis abgedunkelt
+        rr(ctx, x + 2, y + 2, s - 4, s - 4, 8);
+        ctx.fillStyle = 'rgba(8, 40, 48, 0.6)';
+        ctx.fill();
+      }
+      // Manakosten unter dem Feld
+      if (st.manaCost > 0) {
+        const c = memo(T.cost[i], Math.round(cost), 0, mkCost);
+        ctx.font = F.b13;
+        const cw = ctx.measureText(c).width;
+        const cx = x + s / 2 + 7;
+        icon(ctx, 'bd-mana', cx - cw / 2 - 9, y + s + 11, 14, '#3f8cff');
+        txt(ctx, c, cx, y + s + 11, F.b13, noMana ? '#ff6b6b' : '#8fc8ff', 'center');
+      }
+      // Schweife (Geistfüchsin): „−n“ bzw. fehlende „n/9“ links oben
+      if (st.tailMax > 0 && abilities.tails && abilities.tails.data()) {
+        const have = abilities.tails.count;
+        const locked = st.tailMin > have;
+        txt(ctx, locked ? TAIL_LABELS[Math.min(9, have)] : SPEND_LABELS[Math.min(9, abilities.tailSpendFor(st))], x + 5, y + 5, F.b12, locked ? '#8fb8c0' : '#5fe3f0', 'left', 'top');
+      }
+      // Aufladungen (Talente): Anzahl links oben
+      if (st.charges > 1) txt(ctx, DIGITS[Math.min(99, abilities.chargesFor(id))], x + 5, y + 5, F.b13, '#ffd23f', 'left', 'top');
+      // Umschalt-Fähigkeit eingeschaltet: weißer Rahmen mit Lichtsaum
+      if (abilities.isToggled && abilities.isToggled(id)) {
+        rr(ctx, x - 4, y - 4, s + 8, s + 8, 13);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.stroke();
+        rr(ctx, x - 2, y - 2, s + 4, s + 4, 12);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
+    }
+    // Geistfüchsin: Geistenergie bis zum nächsten Schweif über den Reitern
+    const tails = abilities.tails && abilities.tails.count > 0 ? abilities.tails : null;
+    const total = L.bar.total;
+    let top = L.bar.top - 4;
+    if (tails) {
+      const d = tails.data();
+      const full = tails.count >= d.max;
+      bar(ctx, x0, top - 10, total - 40, 7, tails.fraction(), full ? '#e2b84a' : '#5fe3f0');
+      txt(ctx, TAIL_LABELS[tails.count] || '', x0 + total, top - 6, F.b12, full ? '#e2b84a' : '#dffbff', 'right');
+      top -= 14;
+    }
+    // freie Talentpunkte (nur wenn die Klasse Talentbäume hat): Schild, nur der Rand pulst (0,8 Hz)
+    const points = player.talents && player.talents.trees().length ? player.talents.availablePoints() : 0;
+    L.bar.plaque = 0;
+    if (points > 0) {
+      const t = memo(T.talent, points, pad ? 1 : 0, mkTalent);
+      const font = pad ? F.b18 : F.b14;
+      ctx.font = font;
+      const w = ctx.measureText(t).width + 28;
+      const h = pad ? 28 : 24;
+      const tx = Math.min(x0 + total / 2, L.W - L.m - w / 2);
+      panel(ctx, tx - w / 2, top - h - 6, w, h, h / 2, `rgba(255, 210, 63, ${0.6 + 0.4 * Math.sin(pulseTime * 5)})`);
+      txt(ctx, t, tx, top - 6 - h / 2, font, '#ffe680', 'center');
+      L.bar.plaque = h + 6;
+    }
+    L.bar.stackTop = top - L.bar.plaque; // darüber liegen die Talent-Stapel
   }
 
   // ---------- Turm-Vorräte (T6 Teil 2): Heiltrank und Kampf-Buffs rechts neben der Fähigkeitsleiste, nur in einer Turm-Ebene ----------
   // info: TowerConsumables.hudInfo() (wiederverwendetes Objekt)
   // Symbol eines Vorrats: gezeichnet (G.icons, gebacken), ohne Symbol-Daten das alte Emoji (0.7 M4)
-  function supplyIcon(ctx, art, icon, cx, cy, size, color) {
+  function supplyIcon(ctx, art, glyph, cx, cy, size, color) {
     if (art && G.icons && G.icons.has(art) && G.icons.draw(ctx, art, cx, cy, size, color)) return;
     ctx.font = Math.round(size * 0.8) + 'px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(icon, cx, cy);
+    ctx.fillText(glyph, cx, cy);
   }
   const BUFF_ART = 'sup-buff';
   const badgeColor = (art) => (G.symbolData && art && art.startsWith('bd-') && G.symbolData.badgeColors[art.slice(3)]) || '#ffffff'; // nur Talent-Abzeichen bd-<Wirkung>
 
-  function supplySlot(ctx, x, y, size, icon, color, count, dim, keyLabel, art) {
-    ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
-    ctx.fillRect(x, y, size, size);
+  function supplySlot(ctx, x, y, size, glyph, color, count, dim, keyLabel, art) {
+    rr(ctx, x, y, size, size, 9);
+    ctx.fillStyle = 'rgba(12, 10, 32, 0.78)';
+    ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = dim ? '#30363d' : color;
-    ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+    ctx.strokeStyle = dim ? '#3b3466' : color;
+    ctx.stroke();
     ctx.globalAlpha = dim ? 0.4 : 1;
-    supplyIcon(ctx, art, icon, x + size / 2, y + size / 2, Math.round(size * 0.68), color);
+    supplyIcon(ctx, art, glyph, x + size / 2, y + size / 2, Math.round(size * 0.68), color);
     ctx.globalAlpha = 1;
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = OUTLINE;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'bottom';
-    const n = COUNT_LABELS[Math.min(99, count)];
-    ctx.strokeText(n, x + size - 3, y + size - 2);
-    ctx.fillStyle = count > 0 ? '#e6edf3' : '#ff7b72';
-    ctx.fillText(n, x + size - 3, y + size - 2);
-    if (keyLabel) { // Taste unter dem Platz wie bei der Fähigkeitsleiste („1 / Q“)
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.font = 'bold 15px system-ui, sans-serif';
-      ctx.strokeText(keyLabel, x + size / 2, y + size + 4);
-      ctx.fillStyle = '#c9d1d9';
-      ctx.fillText(keyLabel, x + size / 2, y + size + 4);
+    txt(ctx, COUNT_LABELS[Math.min(99, count)], x + size - 3, y + size - 2, F.b13, count > 0 ? '#f3efff' : '#ff7b72', 'right', 'bottom');
+    if (keyLabel) { // Taste als Reiter oben wie bei der Fähigkeitsleiste
+      const font = onPad() ? F.b14 : F.b13;
+      ctx.font = font;
+      const kw = Math.max(34, ctx.measureText(keyLabel).width + 12);
+      panel(ctx, x + size / 2 - kw / 2, y - 18, kw, 20, 6);
+      txt(ctx, keyLabel, x + size / 2, y - 8, font, '#f3efff', 'center');
     }
   }
 
   function renderTowerSupplies(ctx, viewW, viewH, info) {
-    const size = 44, gap = 6;
-    let x = abilityBarRight + 18;
-    let y = viewH - size - 22;
-    if (x + size * 2 + gap > viewW - 8) { x = viewW - 8 - size * 2 - gap; y -= 60; } // schmal: über die Leiste
-    // Heiltrank: Vorrat, Abklingzeit als Kreissektor, darunter „genutzt/je Lauf“
+    const size = SUPPLY;
+    const gap = 6;
+    const x = L.sup.x;
+    const y = L.sup.y;
     const left = info.potionMax - info.potionUsed;
     supplySlot(ctx, x, y, size, '🧪', '#ff6b8a', info.potionStock, info.potionStock <= 0 || left <= 0, G.controlText.label('towerPotion'), G.towerData && G.towerData.shop.potion.art);
-    if (info.potionCd > 0) {
+    if (info.potionCd > 0) { // Abklingzeit als Kreissektor
       const frac = Math.min(1, info.potionCd / info.potionCdMax);
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(x + 2, y + 2, size - 4, size - 4);
+      rr(ctx, x + 2, y + 2, size - 4, size - 4, 7);
       ctx.clip();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
       ctx.beginPath();
       ctx.moveTo(x + size / 2, y + size / 2);
-      ctx.arc(x + size / 2, y + size / 2, size * 0.72, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+      ctx.arc(x + size / 2, y + size / 2, size * 0.72, -Math.PI / 2, -Math.PI / 2 + frac * TAU);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      ctx.font = 'bold 18px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = OUTLINE;
-      const t = SECONDS[Math.min(120, Math.ceil(info.potionCd))];
-      ctx.strokeText(t, x + size / 2, y + size / 2 - 4);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(t, x + size / 2, y + size / 2 - 4);
-      ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      const n = COUNT_LABELS[Math.min(99, info.potionStock)];
-      ctx.strokeText(n, x + size - 3, y + size - 2);
-      ctx.fillStyle = '#e6edf3';
-      ctx.fillText(n, x + size - 3, y + size - 2);
+      txt(ctx, SECONDS[Math.min(120, Math.ceil(info.potionCd))], x + size / 2, y + size / 2 - 4, F.b16, '#ffffff', 'center');
+      txt(ctx, COUNT_LABELS[Math.min(99, info.potionStock)], x + size - 3, y + size - 2, F.b13, '#f3efff', 'right', 'bottom');
     }
     // Lauf-Grenze als kleine Punkte unter dem Trank
     for (let i = 0; i < info.potionMax; i++) {
-      ctx.fillStyle = i < left ? '#ff6b8a' : '#30363d';
-      ctx.fillRect(x + 6 + i * 12, y - 7, 8, 4);
+      ctx.fillStyle = i < left ? '#ff6b8a' : '#3b3466';
+      ctx.fillRect(x + 6 + i * 12, y + size + 4, 8, 4);
     }
     // Kampf-Buffs: ein Knopf wirkt alle vorrätigen; laufende Buffs als Symbole mit Restbalken darüber
-    const bx = x + size + gap;
-    supplySlot(ctx, bx, y, size, '✨', '#a874ff', info.buffStock, info.buffStock <= 0, G.controlText.label('towerBuff'), BUFF_ART);
+    supplySlot(ctx, x + size + gap, y, size, '✨', '#a874ff', info.buffStock, info.buffStock <= 0, G.controlText.label('towerBuff'), BUFF_ART);
     const act = info.active;
     for (let i = 0; i < act.length; i++) {
       const b = act[i];
-      const ax = Math.min(x, viewW - 8 - act.length * 30) + i * 30, ay = y - 42; // 0.7 M4: 28 px statt 24 (Symbol 24 px, art-director), nie über den Rand
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
-      ctx.fillRect(ax, ay, 28, 28);
+      const ax = Math.min(x, L.W - L.m - act.length * 30) + i * 30;
+      const ay = y - 22 - 32;
+      rr(ctx, ax, ay, 28, 28, 6);
+      ctx.fillStyle = 'rgba(12, 10, 32, 0.8)';
+      ctx.fill();
       supplyIcon(ctx, b.art, b.icon, ax + 14, ay + 13, 24, badgeColor(b.art));
       ctx.fillStyle = '#a874ff';
       ctx.fillRect(ax, ay + 26, 28 * Math.max(0, b.remaining / b.duration), 2);
     }
   }
 
-  // ---------- Name und Titel über der Spielfigur (Weltkoordinaten) ----------
-
-  // frame: Farbe des Namensrahmens aus Quillons Kammer (T6 Teil 2) oder null
-  function renderPlayerName(ctx, x, y, radius, name, title, frame) {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
+  // ---------- Name, Titel und Klassen-Abzeichen über der Spielfigur (Weltkoordinaten) ----------
+  // frame: Farbe des Namensrahmens aus Quillons Kammer (T6 Teil 2) oder null. classDef: Abzeichen links vom Namen.
+  // allies/companion: steht ein Verbündeter unter dem Schild, wird es halb durchsichtig – beide bleiben erkennbar.
+  function under(a, x0, y0, x1, y1) {
+    return a.x + a.radius > x0 && a.x - a.radius < x1 && a.y + a.radius > y0 && a.y - a.radius < y1;
+  }
+  function covered(x0, y0, x1, y1, allies, companion) {
+    if (companion && under(companion, x0, y0, x1, y1)) return true;
+    if (allies) for (let i = 0; i < allies.length; i++) if (under(allies[i], x0, y0, x1, y1)) return true;
+    return false;
+  }
+  function renderPlayerName(ctx, x, y, radius, name, title, frame, classDef, allies, companion) {
     const top = y - radius - (title ? 22 : 10);
-    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.font = F.b12;
+    const w = ctx.measureText(name).width;
+    const half = w / 2 + (classDef ? 26 : 8);
+    const dim = covered(x - half, top - 18, x + half, top + (title ? 16 : 2), allies, companion);
+    if (dim) ctx.globalAlpha = 0.5;
     if (frame) {
-      const w = ctx.measureText(name).width + 14;
+      const fw = w + 14;
       ctx.fillStyle = 'rgba(13, 17, 23, 0.6)';
-      ctx.fillRect(x - w / 2, top - 15, w, 17);
+      ctx.fillRect(x - fw / 2, top - 15, fw, 17);
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = frame;
-      ctx.strokeRect(x - w / 2, top - 15, w, 17);
+      ctx.strokeRect(x - fw / 2, top - 15, fw, 17);
       ctx.fillStyle = frame;
-      ctx.fillRect(x - w / 2 - 3, top - 9, 3, 5); // kleine Zierecken links/rechts
-      ctx.fillRect(x + w / 2, top - 9, 3, 5);
+      ctx.fillRect(x - fw / 2 - 3, top - 9, 3, 5); // kleine Zierecken links/rechts
+      ctx.fillRect(x + fw / 2, top - 9, 3, 5);
     }
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = OUTLINE;
-    ctx.strokeText(name, x, top);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(name, x, top);
-    if (title) {
-      ctx.font = 'italic 11px system-ui, sans-serif';
-      ctx.strokeText(title, x, top + (frame ? 19 : 13));
-      ctx.fillStyle = '#ffd23f';
-      ctx.fillText(title, x, top + (frame ? 19 : 13));
-    }
+    if (classDef) icon(ctx, 'basic-' + classDef.id, x - w / 2 - 15, top - 7, 20, classDef.colors.accent, 'cls-' + classDef.id);
+    txt(ctx, name, x, top, F.b12, '#ffffff', 'center', 'bottom');
+    if (title) txt(ctx, title, x, top + (frame ? 19 : 13), F.i11, '#ffd23f', 'center', 'bottom');
+    if (dim) ctx.globalAlpha = 1;
   }
 
-  // ---------- Quest-Übersicht (rechts oben) ----------
-
+  // ---------- Quests rechts unter den Knöpfen ----------
+  const activeQuests = [];
+  function questCount(quests) {
+    activeQuests.length = 0;
+    for (const q of quests.daily.quests) if (!q.done) activeQuests.push(q);
+    for (const q of quests.weekly.quests) if (!q.done) activeQuests.push(q);
+    return activeQuests.length;
+  }
   function renderQuestTracker(ctx, viewW, quests) {
-    const active = [];
-    for (const q of quests.daily.quests) if (!q.done) active.push(q);
-    for (const q of quests.weekly.quests) if (!q.done) active.push(q);
-    if (active.length === 0) return;
-    const w = 210;
-    const x = viewW - w - 16;
-    let y = 64;
-    ctx.fillStyle = 'rgba(13, 17, 23, 0.6)';
-    ctx.fillRect(x - 8, y - 4, w + 16, 18 + Math.min(4, active.length) * 30);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = onPad() ? 'bold 15px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
-    ctx.fillStyle = onPad() ? '#e6edf3' : '#8b949e';
-    ctx.fillText(G.t('hud.quests', { key: G.controlText.tag('menuJournal') }), x, onPad() ? y - 4 : y);
-    y += 16;
-    for (let i = 0; i < active.length && i < 4; i++) {
-      const info = quests.periodProgress(active[i]);
-      ctx.font = '12px system-ui, sans-serif';
-      ctx.fillStyle = '#e6edf3';
-      ctx.fillText(info.def.name, x, y);
+    if (!L.quest.on || !questCount(quests)) return;
+    const w = 280;
+    const n = Math.min(4, activeQuests.length);
+    const x = L.quest.x;
+    let y = L.quest.y;
+    const rowH = 36;
+    const pad = onPad();
+    panel(ctx, x, y, w, 24 + n * rowH, 12);
+    txt(ctx, G.t('hud.quests', { key: G.controlText.tag('menuJournal') }), x + 12, y + 13, pad ? F.b15 : F.b12, pad ? '#f3efff' : '#a9a2cc');
+    y += 24;
+    for (let i = 0; i < n; i++) {
+      const q = activeQuests[i];
+      const info = quests.periodProgress(q);
+      const weekly = quests.weekly.quests.includes(q);
+      if (!icon(ctx, 'q-' + info.def.metric, x + 18, y + 12, 22, weekly ? '#b072ff' : '#5ee08a')) diamond(ctx, x + 18, y + 12, 6, '#a874ff');
+      txt(ctx, info.def.name, x + 34, y + 11, F.r13, '#f3efff');
       const label = info.def.metric === 'playTime'
-        ? G.t('hud.questMinutes', { progress: Math.floor(info.progress / 60), target: Math.floor(info.target / 60) })
-        : `${Math.floor(info.progress)}/${info.target}`;
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#8b949e';
-      ctx.fillText(label, x + w, y);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#21262d';
-      ctx.fillRect(x, y + 15, w, 5);
-      ctx.fillStyle = quests.weekly.quests.includes(active[i]) ? '#b072ff' : '#3fb950';
-      ctx.fillRect(x, y + 15, w * Math.min(1, info.progress / info.target), 5);
-      y += 30;
+        ? memo(T.quest[i], Math.floor(info.progress / 60), -Math.floor(info.target / 60), mkQuest)
+        : memo(T.quest[i], Math.floor(info.progress), info.target, mkQuest);
+      txt(ctx, label, x + w - 12, y + 11, F.b13, '#d9c2ff', 'right');
+      bar(ctx, x + 34, y + 23, w - 46, 6, Math.min(1, info.progress / info.target), weekly ? '#b072ff' : '#5ee08a');
+      y += rowH;
     }
   }
 
-  G.renderHud = renderHud;
-  G.renderAbilityBar = renderAbilityBar;
-  G.renderTowerSupplies = renderTowerSupplies;
-
-  // Talent-Stapel und Ladeanzeigen über der Fähigkeitenleiste (nur aktive; reines Zeichnen, keine Allokation)
+  // ---------- Talent-Stapel und Ladeanzeigen über der Fähigkeitenleiste (nur aktive; reines Zeichnen) ----------
   function renderTalentHud(ctx, viewW, viewH, player) {
     const fx = player.talentFx;
     if (!fx || !player.classDef) return;
     const items = fx.hudItems();
-    const size = 52;
-    const total = 4 * size + 3 * 8;
-    let x = Math.max((viewW - total) / 2, Math.min(252, viewW - total - 8));
-    const y = viewH - size - 22 - 50;
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
+    let x = L.bar.x0;
+    const y = (L.bar.stackTop || L.bar.top) - 14;
     for (let i = 0; i < items.stacks.length; i++) {
       const s = items.stacks[i];
       if (s.count <= 0 || s.def.hidden) continue;
       const label = `${s.def.label || talentName(s.talentId)} ×${s.count}`;
-      const w = ctx.measureText(label).width + 12;
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
-      ctx.fillRect(x, y - 9, w, 18);
-      ctx.strokeStyle = s.def.color || '#ffd23f';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x + 0.5, y - 8.5, w - 1, 17);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(label, x + 6, y);
+      ctx.font = F.b12;
+      const w = ctx.measureText(label).width + 14;
+      panel(ctx, x, y - 10, w, 20, 8, s.def.color || '#ffd23f');
+      txt(ctx, label, x + 7, y, F.b12, '#ffffff');
       x += w + 6;
     }
     for (let i = 0; i < items.meters.length; i++) {
       const m = items.meters[i];
       if (m.def.hidden) continue;
-      const w = 90;
-      const k = Math.min(1, m.value / m.def.max);
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
-      ctx.fillRect(x, y - 9, w, 18);
-      ctx.fillStyle = m.def.color || '#7fe3ff';
-      ctx.fillRect(x + 1, y - 8, (w - 2) * k, 16);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(m.def.label || talentName(m.talentId), x + 5, y);
+      const w = 96;
+      panel(ctx, x, y - 10, w, 20, 8);
+      bar(ctx, x + 2, y - 8, w - 4, 16, Math.min(1, m.value / m.def.max), m.def.color || '#7fe3ff', 'rgba(0, 0, 0, 0)');
+      txt(ctx, m.def.label || talentName(m.talentId), x + 8, y, F.b12, '#ffffff');
       x += w + 6;
     }
   }
@@ -596,6 +763,14 @@
     return e ? e.talent.name : '';
   }
 
+  G.hudKit = Object.freeze({ OUTLINE, PANEL, EDGE, SANS, HEAD, rr, panel, txt, diamond, bar, memo, cache, de });
+  G.hudLayout = L;
+  G.hudFit = hudFit;
+  G.hudChipWidth = chipWidth;
+  G.hudQuestCount = questCount;
+  G.renderHud = renderHud;
+  G.renderAbilityBar = renderAbilityBar;
+  G.renderTowerSupplies = renderTowerSupplies;
   G.renderTalentHud = renderTalentHud;
   G.renderEquipmentBar = renderEquipmentBar;
   G.renderPlayerName = renderPlayerName;

@@ -111,8 +111,10 @@
       const near = this.nearFade > 0 && px !== undefined ? this.nearFade * this.nearFade : 0;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+      // dunkle Kontur (0.7 M4): Zahlen bleiben auf hellen Böden und über Effekten lesbar
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(10, 6, 24, 0.92)';
       for (let i = 0; i < active.length; i++) {
         const n = active[i];
         ctx.globalAlpha = Math.min(1, n.life / (n.style.life * 0.4));
@@ -138,6 +140,7 @@
         ctx.fillText(n.text, n.x, n.y);
       }
       ctx.globalAlpha = 1;
+      ctx.lineJoin = 'miter';
     }
 
     clear() {

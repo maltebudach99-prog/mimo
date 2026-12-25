@@ -1,4 +1,4 @@
-// Wellen-HUD auf dem Canvas: aktuelle Welle (groß), Einblendungen, Boss-Lebensbalken,
+// Wellen-HUD auf dem Canvas: Welt und Welle bzw. Bossblock oben (Look 0.7 M4, Lage aus G.hudLayout.wave), Einblendungen,
 // Richtungspfeile zu den letzten Gegnern. Kein DOM im Game Loop.
 (function () {
   'use strict';
@@ -6,21 +6,60 @@
 
   const BANNER_DURATION = 2.8;
   const BOSS_INTRO_DURATION = 3;
-  const LEFT_EDGE = 244; // bis hier reichen Stufe, XP und Glüglü (HUD-Einheiten)
   const BANNER_MARGIN = 10; // Abstand der großen Einblendung zum Rand und zu den Menüknöpfen
-  const HALF = 92;       // halbe Breite der Wellenanzeige
 
-  // Text über dem Boss-Lebensbalken: Beiname vorn (0.7 WB0, Beschluss 1 der Welt-Bosse; def.epithet als Getter mit G.t, der alte Name bleibt
-  // in den Daten), dazu „Phase n“ bzw. „wütend!“. Nur beim Zeichnen des Balkens (G.t setzt die Platzhalter ein).
-  const lbl = { def: null, key: -1, text: '' }; // zuletzt gebauter Text (neu nur bei anderem Boss, Phase oder Wut)
-  function bossLabel(f, stepped) {
-    const key = f.enraged ? -2 : stepped ? f.phase : -1;
-    if (lbl.def === f.def && lbl.key === key) return lbl.text;
-    const name = f.def.epithet ? G.t('wave.bossEpithet', { epithet: f.def.epithet, name: f.def.name }) : f.def.name;
+  // Name über dem Boss-Lebensbalken: Beiname vorn (0.7 WB0, Beschluss 1 der Welt-Bosse; def.epithet als Getter mit G.t, der alte Name bleibt
+  // in den Daten). Schild unter dem Balken: „Phase n · Welle n“ bzw. „Wütend · Welle n“. Texte nur neu bei anderem Boss, Phase, Wut oder Welle.
+  const lbl = { def: null, text: '' };
+  function bossLabel(f) {
+    if (lbl.def === f.def) return lbl.text;
     lbl.def = f.def;
-    lbl.key = key;
-    lbl.text = f.enraged ? G.t('wave.bossEnraged', { name }) : stepped ? G.t('wave.bossPhase', { name, phase: f.phase + 1 }) : name;
+    lbl.text = f.def.epithet ? G.t('wave.bossEpithet', { epithet: f.def.epithet, name: f.def.name }) : f.def.name;
     return lbl.text;
+  }
+  const tagCache = { key: '', head: '', text: '' };
+  function bossTag(f, phases, head) {
+    const key = f.enraged ? -2 : phases && phases.length ? f.phase : -1;
+    if (tagCache.key === key && tagCache.head === head) return tagCache.text;
+    tagCache.key = key;
+    tagCache.head = head;
+    tagCache.text = key === -2 ? G.t('wave.enragedTag', { head }) : key >= 0 ? G.t('wave.phaseTag', { phase: key + 1, head }) : head;
+    return tagCache.text;
+  }
+  const headCache = { floor: -1, wave: -1, text: '' };
+  function heading(waves, floor) {
+    const n = floor ? waves.floor : waves.wave;
+    if (headCache.floor === (floor ? 1 : 0) && headCache.wave === n) return headCache.text;
+    headCache.floor = floor ? 1 : 0;
+    headCache.wave = n;
+    headCache.text = floor ? G.t('tower.floorTitle', { floor: n }) : G.t('wave.title', { wave: n });
+    return headCache.text;
+  }
+  const infoCache = { kind: '', n: -1, text: '' };
+  function infoText(kind, n) {
+    if (infoCache.kind === kind && infoCache.n === n) return infoCache.text;
+    infoCache.kind = kind;
+    infoCache.n = n;
+    infoCache.text = kind === 'countdown' ? G.t('wave.countdown', { seconds: n }) : kind === 'active' ? G.t('wave.remaining', { count: n }) : kind === 'idle' ? G.t('tower.hudIdle') : '';
+    return infoCache.text;
+  }
+  const hpCache = { a: NaN, b: NaN, s: '' };
+  const pctCache = { a: NaN, b: NaN, s: '' };
+  const mkHp = (hp, max) => `${hp.toLocaleString('de-DE')} / ${max.toLocaleString('de-DE')}`;
+  const mkPct = (permille) => '(' + (permille / 10).toFixed(1).replace('.', ',') + ' %)';
+
+  // Zierlinien mit Rauten links und rechts eines Textes
+  function ornament(ctx, cx, y, half, gapHalf) {
+    for (let k = -1; k <= 1; k += 2) {
+      const a = cx + k * gapHalf;
+      const b = cx + k * (gapHalf + half);
+      const g = ctx.createLinearGradient(a, 0, b, 0);
+      g.addColorStop(0, 'rgba(168, 116, 255, 0.9)');
+      g.addColorStop(1, 'rgba(168, 116, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(Math.min(a, b), y - 1, half, 2);
+      G.hudKit.diamond(ctx, cx + k * (gapHalf + 8), y, 5, '#a874ff', '#e4d4ff');
+    }
   }
 
   function outlinedText(ctx, text, x, y, fill, strokeWidth) {
@@ -36,33 +75,18 @@
       this.queue = [];
       this.banner = null;
       this.bossIntro = null; // { name, title, time } – große Namenseinblendung beim Boss-Auftritt
-      this.centerX = 0;
-      this.top = 0;          // > 0: kein Platz neben den Menüknöpfen → einzeilig darunter
       // Lage der Menüknöpfe nur bei Änderungen messen, nie im Game Loop
       this.buttons = { left: Infinity, bottom: 0 };
       const el = document.querySelector('.hud-buttons');
       if (el) {
-        const measure = () => {
+        const measure = (this.measure = () => {
           const r = el.getBoundingClientRect();
           this.buttons.left = r.width > 0 ? r.left : Infinity;
           this.buttons.bottom = r.bottom;
-        };
+        });
         window.addEventListener('resize', measure);
         if (window.ResizeObserver) new ResizeObserver(measure).observe(el);
         measure();
-      }
-    }
-
-    // Freien Platz zwischen Stufenanzeige und Menüknöpfen suchen: Bildmitte, sonst Mitte der Lücke, sonst darunter
-    place(viewW, scale) {
-      const right = Math.min(viewW, this.buttons.left / scale - 8);
-      this.top = 0;
-      this.centerX = viewW / 2;
-      if (this.centerX - HALF >= LEFT_EDGE && this.centerX + HALF <= right) return;
-      if (right - LEFT_EDGE >= HALF * 2) this.centerX = (LEFT_EDGE + right) / 2;
-      else {
-        this.top = this.buttons.bottom / scale + 4;
-        this.centerX = (LEFT_EDGE + viewW) / 2;
       }
     }
 
@@ -95,106 +119,12 @@
 
     render(ctx, viewW, viewH, waves, enemySystem, camera, worldName, scale) {
       this._scale = scale || 1;
+      const floor = waves.mode === 'floor';
+      const f = enemySystem.featured;
+      if (f && f.alive) this._renderBoss(ctx, viewW, waves, f, floor);
+      else this._renderTop(ctx, viewW, waves, worldName, floor);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      const cx = this.centerX || viewW / 2;
-      const compact = this.top > 0;
-      if (worldName && !compact) {
-        ctx.font = 'bold 12px system-ui, sans-serif';
-        outlinedText(ctx, worldName.toUpperCase(), cx, 13, '#c9d1d9', 3);
-      }
-
-      // Aktuelle Welle (oben Mitte, groß; ohne Platz kleiner unter den Menüknöpfen); im Turm die Ebene (worldName = Bereich)
-      const floor = waves.mode === 'floor';
-      const boss = waves.isBossNow();
-      ctx.font = compact ? 'bold 22px system-ui, sans-serif' : 'bold 34px system-ui, sans-serif';
-      const heading = floor ? G.t('tower.floorTitle', { floor: waves.floor }) : G.t('wave.title', { wave: waves.wave });
-      outlinedText(ctx, heading, cx, compact ? this.top + 18 : 46, boss ? '#ff7a5a' : floor ? '#d8c8ff' : '#ffffff', compact ? 4 : 5);
-      ctx.font = '14px system-ui, sans-serif';
-      let info = '';
-      if (waves.state === 'countdown') info = G.t('wave.countdown', { seconds: Math.ceil(waves.countdown) });
-      else if (waves.state === 'active') info = G.t('wave.remaining', { count: waves.remainingEnemies() });
-      else if (floor && waves.state === 'idle' && !waves.idleLost) info = G.t('tower.hudIdle');
-      if (info) outlinedText(ctx, info, cx, compact ? this.top + 35 : 66, '#c9d1d9', 3);
-
-      // Großer Lebensbalken für Boss / Mini-Boss
-      const f = enemySystem.featured;
-      if (f && f.alive) {
-        const isBoss = f.def.category === 'boss';
-        const w = Math.min(isBoss ? 620 : 420, viewW - (viewW < 700 ? 160 : 40)); // schmal: Platz für die Buttons rechts
-        const h = isBoss ? 20 : 14;
-        const x = (viewW - w) / 2;
-        const y = compact ? this.top + 60 : 92;
-        ctx.font = `bold ${isBoss ? 18 : 15}px system-ui, sans-serif`;
-        const phases = G.enemyAI.phases(f.def);
-        const stepped = f.phase > 0 && !f.enraged; // Phasen (seit 0.4); Wut zeigt weiter „wütend“
-        const label = bossLabel(f, stepped);
-        outlinedText(ctx, label, viewW / 2, y - 6, isBoss ? '#ffb07a' : '#ffd23f', 4);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-        ctx.fillStyle = '#3a1010';
-        ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = f.enraged || (stepped && f.phase >= 2) ? '#ff3b3b' : stepped ? '#ff6a2a' : isBoss ? '#d6452f' : '#e0a030';
-        ctx.fillRect(x, y, (w * f.hp) / f.maxHp, h);
-        if (f.invulnTime > 0) { // Phasenwechsel: Balken schimmert, solange er unverwundbar ist
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-          ctx.fillRect(x, y, (w * f.hp) / f.maxHp, h);
-        }
-        // Alle Schwellen (Wut oder Phasen): kommende hell und mit Spitze, erreichte schwach
-        if (phases) {
-          for (let k = 0; k < phases.length; k++) {
-            const mx = Math.round(x + w * phases[k].threshold);
-            const reached = k < f.phase;
-            ctx.fillStyle = reached ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.85)';
-            ctx.fillRect(mx - 1, y - (reached ? 0 : 3), 2, h + (reached ? 0 : 6));
-            if (f.bk && f.bk.markFlash > 0 && k === f.phase - 1) { // eigene Turm-Bosse (Phasenauftritt): erreichte Marke blitzt
-              ctx.globalAlpha = Math.min(1, f.bk.markFlash) * (0.6 + 0.4 * Math.sin(f.bk.markFlash * 18));
-              ctx.fillStyle = '#f4d0e4';
-              ctx.fillRect(mx - 3, y - 6, 6, h + 12);
-              ctx.globalAlpha = 1;
-            }
-          }
-        }
-        // Phasenschutz hält (0.7 WB8, art-director): Streifen am Ende der Füllung, Siegel (Raute mit Loch) auf der gedeckelten Marke
-        // (letzte Phase: linkes Ende), darunter „Geschützt“ – stahlgrau, klar anders als Auftritt-Schimmer (weiß) und Fenster (kühlweiß)
-        let numX = viewW / 2;
-        if (f.bk && f.bk.guarded && f.hpGuard > 0) {
-          const gx = Math.round(x + (w * Math.min(f.hp, f.hpGuard)) / f.maxHp), s = Math.round(h * 0.4) + 1, sy = y + h / 2;
-          ctx.fillStyle = 'rgba(200, 210, 222, 0.45)';
-          for (let sx = gx - 18; sx < gx - 2; sx += 6) if (sx >= x) ctx.fillRect(sx, y, 3, h);
-          ctx.beginPath();
-          ctx.moveTo(gx, sy - s); ctx.lineTo(gx + s, sy); ctx.lineTo(gx, sy + s); ctx.lineTo(gx - s, sy); ctx.closePath();
-          ctx.fillStyle = '#5b6878'; ctx.fill();
-          ctx.lineWidth = 3; ctx.strokeStyle = '#0a0c18'; ctx.stroke();
-          ctx.lineWidth = 1; ctx.strokeStyle = '#e8f0ff'; ctx.stroke(); // heller Rand: lesbar auch auf rotem Füllton
-          ctx.fillStyle = '#0a0c18'; ctx.fillRect(gx - 2, sy - 2, 4, 4);
-          ctx.font = 'bold 13px system-ui, sans-serif';
-          outlinedText(ctx, viewW < 700 ? G.t('boss.guardedShort') : G.t('boss.guarded'), viewW / 2, y + h + 17, '#b8c4d2', 4); // schmal kurz (0.7 WB9)
-          ctx.font = '12px system-ui, sans-serif';
-          const half = ctx.measureText(`${Math.ceil(f.hp)} / ${f.maxHp}`).width / 2 + s + 6; // Lebenszahl weicht der Raute aus
-          if (Math.abs(gx - numX) < half) numX = gx > numX ? gx - half : gx + half;
-        }
-        ctx.font = '12px system-ui, sans-serif';
-        ctx.textBaseline = 'middle';
-        outlinedText(ctx, `${Math.ceil(f.hp)} / ${f.maxHp}`, numX, y + h / 2 + 1, '#ffffff', 3);
-        ctx.textBaseline = 'alphabetic';
-        // Debuff-Pegel des Bosses (T4 B1, N9: Versteinerung/Kälte) – schmaler Balken unter dem Lebensbalken, nur solange aktiv
-        const g = G.bossKit && G.bossKit.boss === f ? G.bossKit.gauge : null;
-        if (g && g.on && g.def) {
-          const gw = Math.min(220, w * 0.4), gx = (viewW - gw) / 2, gy = y + h + 8;
-          const col = g.def.look === 'stone' ? '#9aa8b8' : '#cfe6f5';
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-          ctx.fillRect(gx - 2, gy - 2, gw + 4, 10);
-          ctx.fillStyle = '#1a2230';
-          ctx.fillRect(gx, gy, gw, 6);
-          ctx.fillStyle = col;
-          ctx.fillRect(gx, gy, gw * g.v, 6);
-          ctx.font = 'bold 11px system-ui, sans-serif';
-          ctx.textBaseline = 'middle';
-          outlinedText(ctx, g.def.label, gx - 8 - ctx.measureText(g.def.label).width / 2, gy + 3, col, 3);
-          ctx.textBaseline = 'alphabetic';
-        }
-      }
 
       // Pfeile zu den letzten Gegnern außerhalb des Bildschirms
       if (waves.state === 'active' && waves.allSpawned() && enemySystem.aliveCount() <= waves.markAt()) {
@@ -261,6 +191,143 @@
       }
     }
 
+    // Oben Mitte ohne Boss: Welt mit Zierlinien, Welle (bzw. Turm-Ebene) als Schild, darunter Gegner übrig / Countdown
+    _renderTop(ctx, viewW, waves, worldName, floor) {
+      const K = G.hudKit;
+      const W = G.hudLayout.wave;
+      const cx = W.cx;
+      const y = W.y;
+      const narrow = viewW < 900;
+      if (worldName) {
+        ctx.font = 'bold 22px ' + K.HEAD;
+        const ww = ctx.measureText(worldName).width;
+        K.txt(ctx, worldName, cx, y + 14, ctx.font, '#f3efff', 'center', 'middle', 4);
+        ornament(ctx, cx, y + 14, narrow ? 24 : 60, ww / 2 + 12);
+      }
+      const head = heading(waves, floor);
+      ctx.font = 'bold 20px ' + K.HEAD;
+      const hw = ctx.measureText(head).width + 44;
+      K.panel(ctx, cx - hw / 2, y + 32, hw, 32, 10, waves.isBossNow() ? 'rgba(255, 122, 90, 0.85)' : 'rgba(168, 116, 255, 0.75)');
+      K.txt(ctx, head, cx, y + 49, ctx.font, waves.isBossNow() ? '#ffb09a' : floor ? '#d8c8ff' : '#ffffff', 'center', 'middle', 4);
+      let info = '';
+      if (waves.state === 'countdown') info = infoText('countdown', Math.ceil(waves.countdown));
+      else if (waves.state === 'active') info = infoText('active', waves.remainingEnemies());
+      else if (floor && waves.state === 'idle' && !waves.idleLost) info = infoText('idle', 0);
+      if (info) {
+        ctx.font = 'bold 14px ' + K.SANS;
+        const iw = ctx.measureText(info).width + 24;
+        K.panel(ctx, cx - iw / 2, y + 69, iw, 22, 8);
+        K.txt(ctx, info, cx, y + 80, ctx.font, '#e4d4ff', 'center', 'middle', 3);
+      }
+    }
+
+    // Bossblock (≤ 92 Einheiten, mit Schutz-Hinweis 118): Name mit Zierlinien, Balken mit Rauten an den echten Phasengrenzen,
+    // Schild „Phase n · Welle n“. Mini-Bosse: schmaler und flacher. Breite aus G.hudLayout (nie über das Feld links oder die Knöpfe).
+    _renderBoss(ctx, viewW, waves, f, floor) {
+      const K = G.hudKit;
+      const Wv = G.hudLayout.wave;
+      const cx = Wv.cx;
+      const top = Wv.y;
+      const isBoss = f.def.category === 'boss';
+      const phases = G.enemyAI.phases(f.def);
+      const name = bossLabel(f);
+      const bw = Math.max(160, Math.min(isBoss ? 640 : 440, Wv.w));
+      const bh = isBoss ? 20 : 14;
+      const bx = cx - bw / 2;
+      // Langer Name: Schrift verkleinern; Zierrauten nur, wenn sie neben dem Namen Platz haben
+      let size = isBoss ? 20 : 16;
+      let nameFont = 'bold ' + size + 'px ' + K.HEAD;
+      ctx.font = nameFont;
+      let nw = ctx.measureText(name).width;
+      if (nw > bw - 8) {
+        size = Math.max(12, Math.floor((size * (bw - 8)) / nw));
+        nameFont = 'bold ' + size + 'px ' + K.HEAD;
+        ctx.font = nameFont;
+        nw = ctx.measureText(name).width;
+      }
+      K.txt(ctx, name, cx, top + 10, nameFont, isBoss ? '#ffd0b0' : '#ffe08a', 'center', 'middle', 4);
+      const oHalf = Math.min(viewW < 900 ? 20 : 48, bw / 2 + 18 - (nw / 2 + 16)); // nie weiter als bisher über die Leiste hinaus
+      if (oHalf >= 16) ornament(ctx, cx, top + 10, oHalf, nw / 2 + 16);
+      const by = top + 26;
+      K.rr(ctx, bx - 3, by - 3, bw + 6, bh + 6, (bh + 6) / 2);
+      ctx.fillStyle = 'rgba(10, 8, 26, 0.78)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(217, 194, 255, 0.55)';
+      ctx.stroke();
+      const ratio = Math.max(0, f.hp / f.maxHp);
+      const stepped = f.phase > 0 && !f.enraged;
+      const col = f.enraged || (stepped && f.phase >= 2) ? '#ff3b3b' : stepped ? '#ff5a3a' : isBoss ? '#e0443e' : '#e0a030';
+      if (ratio > 0) {
+        K.rr(ctx, bx, by, Math.max(bh, bw * ratio), bh, bh / 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'; // Glanz oben
+        ctx.fillRect(bx + bh / 2, by + 2, Math.max(0, bw * ratio - bh), Math.round(bh * 0.3));
+        if (f.invulnTime > 0) { // Phasenwechsel: Balken schimmert, solange er unverwundbar ist
+          K.rr(ctx, bx, by, Math.max(bh, bw * ratio), bh, bh / 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.fill();
+        }
+      }
+      // Rauten an den echten Schwellen (Wut oder Phasen): kommende hell, erreichte gedämpft
+      if (phases) {
+        for (let k = 0; k < phases.length; k++) {
+          const mx = Math.round(bx + bw * phases[k].threshold);
+          const reached = k < f.phase;
+          K.diamond(ctx, mx, by + bh, isBoss ? 6 : 5, reached ? 'rgba(90, 80, 140, 0.9)' : '#e4d4ff', '#2a1f55');
+          if (f.bk && f.bk.markFlash > 0 && k === f.phase - 1) { // eigene Turm-Bosse (Phasenauftritt): erreichte Marke blitzt
+            ctx.globalAlpha = Math.min(1, f.bk.markFlash) * (0.6 + 0.4 * Math.sin(f.bk.markFlash * 18));
+            ctx.fillStyle = '#f4d0e4';
+            ctx.fillRect(mx - 3, by - 6, 6, bh + 12);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+      // Phasenschutz hält (0.7 WB8, art-director): Streifen am Ende der Füllung, Siegel (Raute mit Loch) auf der gedeckelten Marke,
+      // darunter „Geschützt“ – stahlgrau, klar anders als Auftritt-Schimmer (weiß) und Fenster (kühlweiß)
+      const hpText = G.hudKit.memo(hpCache, Math.ceil(f.hp), f.maxHp, mkHp);
+      const pct = G.hudKit.memo(pctCache, Math.round(ratio * 1000), 0, mkPct);
+      ctx.font = 'bold 12px ' + K.SANS;
+      const label = bw < 380 ? pct : hpText + '  ' + pct;
+      let numX = cx;
+      let below = by + bh + 8;
+      if (f.bk && f.bk.guarded && f.hpGuard > 0) {
+        const gx = Math.round(bx + (bw * Math.min(f.hp, f.hpGuard)) / f.maxHp), s = Math.round(bh * 0.4) + 1, sy = by + bh / 2;
+        ctx.fillStyle = 'rgba(200, 210, 222, 0.45)';
+        for (let sx = gx - 18; sx < gx - 2; sx += 6) if (sx >= bx) ctx.fillRect(sx, by, 3, bh);
+        ctx.beginPath();
+        ctx.moveTo(gx, sy - s); ctx.lineTo(gx + s, sy); ctx.lineTo(gx, sy + s); ctx.lineTo(gx - s, sy); ctx.closePath();
+        ctx.fillStyle = '#5b6878'; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = '#0a0c18'; ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = '#e8f0ff'; ctx.stroke(); // heller Rand: lesbar auch auf rotem Füllton
+        ctx.fillStyle = '#0a0c18'; ctx.fillRect(gx - 2, sy - 2, 4, 4);
+        ctx.font = 'bold 12px ' + K.SANS;
+        const half = ctx.measureText(label).width / 2 + s + 6; // Lebenszahl weicht der Raute aus
+        if (Math.abs(gx - numX) < half) numX = gx > numX ? gx - half : gx + half;
+      }
+      K.txt(ctx, label, numX, by + bh / 2 + 1, 'bold 12px ' + K.SANS, '#ffffff', 'center', 'middle', 3);
+      // Schild unter dem Balken: Phase und Welle/Ebene (statt eigener Zeile – Block ≤ 92)
+      const tag = bossTag(f, phases, heading(waves, floor));
+      ctx.font = 'bold 14px ' + K.HEAD;
+      const tw = ctx.measureText(tag).width + 30;
+      K.panel(ctx, cx - tw / 2, below, tw, 22, 8, f.enraged ? 'rgba(255, 90, 90, 0.85)' : 'rgba(168, 116, 255, 0.8)');
+      K.txt(ctx, tag, cx, below + 11, ctx.font, f.enraged ? '#ff9a8a' : '#f3efff', 'center', 'middle', 3);
+      below += 28;
+      if (f.bk && f.bk.guarded && f.hpGuard > 0) {
+        K.txt(ctx, viewW < 700 ? G.t('boss.guardedShort') : G.t('boss.guarded'), cx, below + 8, 'bold 13px ' + K.SANS, '#b8c4d2', 'center', 'middle', 4); // schmal kurz (0.7 WB9)
+        below += 20;
+      }
+      // Debuff-Pegel des Bosses (T4 B1, N9: Versteinerung/Kälte) – schmaler Balken unter dem Block, nur solange aktiv
+      const g = G.bossKit && G.bossKit.boss === f ? G.bossKit.gauge : null;
+      if (g && g.on && g.def) {
+        const gw = Math.min(220, bw * 0.4), gx = cx - gw / 2 + 30, gy = below;
+        const c = g.def.look === 'stone' ? '#9aa8b8' : '#cfe6f5';
+        K.bar(ctx, gx, gy, gw, 8, g.v, c);
+        K.txt(ctx, g.def.label, gx - 8, gy + 4, 'bold 11px ' + K.SANS, c, 'right', 'middle', 3);
+      }
+    }
+
     _renderIndicators(ctx, viewW, viewH, enemySystem, camera, ring) {
       const list = enemySystem.enemies;
       const cx = viewW / 2;
@@ -307,5 +374,6 @@
   }
 
   WaveHud.bossLabel = bossLabel; // für Tests (Beiname vorn)
+  WaveHud.bossTag = bossTag;
   G.WaveHud = WaveHud;
 })();

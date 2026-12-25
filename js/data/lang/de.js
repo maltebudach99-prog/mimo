@@ -9,16 +9,19 @@
   G.langData.de = {
     // ----- HUD -----
     'hud.level': 'Stufe {level}',
-    'hud.levelPrestige': '🔱{prestige} · Stufe {level}',
+    'hud.prestige': 'Prestige {level}',
+    'hud.prestigeLevel': 'Prestige {prestige} · Stufe {level}',
     'hud.glueglue': '{amount} Glüglü',
     'hud.xp': 'XP {xp} / {need}',
-    'hud.poisoned': 'Vergiftet ({seconds} s)',
-    'hud.slowed': 'Verlangsamt ({seconds} s)',
-    'hud.hp': 'Leben {hp} / {max}',
-    'hud.mana': 'Mana {mana} / {max}',
+    'hud.poisoned': 'Vergiftet {seconds} s',
+    'hud.slowed': 'Verlangsamt {seconds} s',
+    'hud.life': 'Leben',
+    'hud.manaName': 'Mana',
+    'hud.value': '{value} / {max}',
+    'hud.seconds': '{seconds} s',
     'hud.talentPoints': { one: '{count} Talentpunkt frei – {key} Talente', other: '{count} Talentpunkte frei – {key} Talente' },
-    'hud.inventory': '🎒 {count}/{capacity}{key}',
-    'hud.inventoryFull': '🎒 {count}/{capacity}{key} – voll!',
+    'hud.inventory': '{count} / {capacity}',
+    'hud.inventoryFull': '{count} / {capacity} – voll!',
     'hud.quests': 'QUESTS{key}',
     'hud.questMinutes': '{progress}/{target} Min.',
 
@@ -26,7 +29,7 @@
     'wave.title': 'Welle {wave}',
     'wave.countdown': 'Start in {seconds} …',
     'wave.remaining': 'Gegner übrig: {count}',
-    'wave.bossEnraged': '{name} – wütend!',
+    'wave.enragedTag': 'Wütend · {head}', // Schild unter dem Boss-Lebensbalken (0.7 M4)
 
     // ----- Einblendungen (Banner) -----
     'banner.mimoFound': '✦ MIMO-Fund! ✦',
@@ -40,7 +43,7 @@
     'banner.minibossIntro': 'Mini-Boss · {world}',
     'banner.bossPhase': '{name}: Phase {phase}!',
     'banner.bossPhaseSub': 'Stärkere Angriffe – bleib in Bewegung!',
-    'wave.bossPhase': '{name} – Phase {phase}',
+    'wave.phaseTag': 'Phase {phase} · {head}',
     'wave.bossEpithet': '{epithet} · {name}', // Beiname vorn im Lebensbalken (0.7 WB0)
     'banner.bossDefeated': '{name} besiegt!',
     'banner.bossDefeatedSub': 'Trophäe: +{hp} % Leben, +{damage} % Schaden (dauerhaft)',

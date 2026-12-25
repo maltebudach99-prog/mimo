@@ -45,10 +45,10 @@
 
     await test('G.t: Text, Platzhalter, Mehrzahl, fehlender Platzhalter bleibt sichtbar', () => {
       assert(G.t('msg.noMana') === 'Kein Mana!', 'einfacher Text');
-      assert(G.t('hud.hp', { hp: 42, max: 100 }) === 'Leben 42 / 100', 'Platzhalter: ' + G.t('hud.hp', { hp: 42, max: 100 }));
+      assert(G.t('hud.value', { value: 42, max: 100 }) === '42 / 100', 'Platzhalter: ' + G.t('hud.value', { value: 42, max: 100 }));
       assert(G.t('hud.talentPoints', { count: 1, key: '[K]' }) === '1 Talentpunkt frei – [K] Talente', 'Einzahl');
       assert(G.t('hud.talentPoints', { count: 3, key: '[K]' }) === '3 Talentpunkte frei – [K] Talente', 'Mehrzahl');
-      assert(G.t('hud.hp', { hp: 5 }) === 'Leben 5 / {max}', 'fehlender Platzhalter');
+      assert(G.t('hud.value', { value: 5 }) === '5 / {max}', 'fehlender Platzhalter');
       assert(G.t('wave.title', { wave: 0 }) === 'Welle 0', 'Wert 0');
     });
 
