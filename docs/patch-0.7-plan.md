@@ -236,6 +236,40 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
 ### A – Abschluss
 Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle Testseiten, ehrliche Liste (Plan ↔ gebaut), Patchnotes.
 
+**Liste Plan ↔ gebaut (Stand 26.12.2026, Nachtschicht; geprüft an Code, Commits und Bildern):**
+
+| Punkt | Status | Anmerkung |
+|---|---|---|
+| E0 Grundlage (Skill, Messvorlage, Bildvorlage) | fertig | |
+| F1 Magier, F2 Effekte/Drops (+F2b) | fertig | abgenommen 23.12. |
+| F3 Krieger, F4 Waldläufer, F5 Nekromant, F6 Bestienzähmer, F7 Geistfüchsin, F8 Begleiter | fertig | abgenommen 24.12.; Kontaktbogen 0.7-Abschluss: weiße Fuchs-Silhouette (Fähigkeit) wirkt flach und verdeckt die Figur, „Erst ab 9 Schweifen“ über dem Namen (art-director: Muss) |
+| G1 normale Gegner, G2 Mini-Bosse/Entfesselte/eingefroren | fertig | abgenommen 24.12. |
+| WO1 Vulkan, WO2 MIMO-Dimension | fertig | Weltenstil freigegeben 24.12. |
+| WB0–WB7 (Arena, Bausteine, 7 Welt-Bosse samt Welt-Optik) | fertig | |
+| WB8/WB9 Welt-Bosse schärfer, Phasenschutz | fertig | Werte 7a24fc3 endgültig (Beschluss 14) |
+| Schwierigkeit vorher/nachher je Boss gemessen | teilweise | Bot-Messung WB8/WB9 vorhanden (`Ausgaben/messung/bot-0.6/wb9-auswertung.md`); keine Messung je Klasse für jeden Boss |
+| M1 Fundament, M2 Talente/Inventar/Shop/Crafting, M3 übrige Menüs | fertig | |
+| Symbole S1–S3 | fertig | Turm-Vorräte-Buffs zum Teil noch Emoji-Rückfall |
+| M4 Titel + Kampfanzeige | fertig | Nachträge 26.12.: Titelkreise glatt (17feb0d), Quests im Kampf An/Klein/Aus (45d857f), Bossleiste mittig |
+| U1 Musik und Klänge | fertig | abgenommen (Beschluss 8), Begrenzer |
+| Kleinkram: MIMO-Ring ohne Orange | fertig | MIMO in Klassenfarbe statt Regenbogen (`equipmentLook.js`) |
+| Kleinkram: Material-Symbole | fertig | M2 |
+| Kleinkram: Markierung Schattendiener, Eisring ↔ Verbündeten-Ring | fertig | F5, F7 |
+| Kleinkram: eingefrorene Gegner | fertig | G2 Teil 3 |
+| Kleinkram: Weltkarten-Hinweis „MIMO je Welle steiler“ | fertig | Zeile „Zuwachs je Welle“ (`worldMenu._growthRow`) |
+| Beschluss 1 UI-Rahmen violett, Fokus nicht nur Farbe | fertig | |
+| Beschluss 2 Zierschrift nur Überschriften (Lizenz) | teilweise | keine eigene Zierschrift eingebunden; Überschriften nutzen Systemschriften (Georgia/Palatino), Ziffern „MIMO Ziffern“ aus lokalen Schriften – keine Lizenzfrage |
+| Beschluss 3 MIMO türkis-weiß, Gold nur Legendär | fertig | |
+| Beschluss 4 neue Titelfiguren, 5 Stab rechts, 6 Bestienzähmer | fertig | |
+| Beschluss 9 Glimmhut | fertig | Shop |
+| Beschluss 11 Abzeichen mit Menüs; Glimmhut auch Maskottchen für Tipps, Patchnotes, leere Menüs | teilweise | Abzeichen fertig; Glimmhut erscheint nur im Shop (nicht bei Patchnotes/Tipps/leeren Menüs) |
+| Beschluss 12/15 Titel-Hintergrund je Welt, Nacht im Wald, Feuer nur Vulkan/Eis | fertig | |
+| Beschluss 13 kein Deckkraft-Regler | fertig (bewusst nicht gebaut) | |
+| Beschluss 16 Größe/Randabstand der Anzeige | fertig | |
+| Offen 10: Controller-Tastenbilder im HUD | fehlt | HUD zeigt Tastennamen als Text (Controller: Tastennamen), keine Bilder |
+| Leistung ≤ 12 ms (`worlds`) | teilweise | Spiel selbst Median ≈ 1,2–1,6 ms; Testseite `worlds` schwankt über 12 ms (auch mit v0.6, Messung unten) |
+| Patchnotes | fertig | 109 → 44 Einträge (26.12.) |
+
 ## Entscheidungen
 **Beschlossen (Nutzer 23.12.2026):**
 1. **UI-Rahmen violett** wie in der Menü-Vorlage. Auswahl (Fokus) und Episch zusätzlich durch Form oder weißen Rahmen unterscheiden –

@@ -229,6 +229,10 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   (995ce2f: Quest-Symbole größer, „Talentpunkte frei“ auf Schild, gezeichnete Schlösser/Turm-Buffs/Turm-Menü, feste Kopfzeile im Talentmenü, Rudelruf als Wolf) ·
   ✔ Teil 3 Entwürfe abgenommen · ✔ **gebaut** (25.12.2026): A Titelbildschirm (391104a), B Kampfanzeige mit Bossleiste (05642fd), C Einstellungen Größe/Rand
   (253a8e6), Korrekturen nach art-director (819b10c). Bilder `Ausgaben/0.7-menue-m4-gebaut/`. Bildzeit unverändert (Median 1,6 ms, 95 % 2,2 ms). Als Nächstes: Abschluss von 0.7.
+- **Abschluss A** (26.12.2026, Nachtschicht, in Arbeit): ✔ Titelkreise glatt ohne Ausweichen am Banner (17feb0d) · ✔ Quests im Kampf An/Klein/Aus
+  (Wunsch Spieltest, 45d857f) · ✔ Bossleiste mittig, hud.js ohne Allokationen pro Bild · ✔ Patchnotes 109 → 44 · ✔ Liste Plan ↔ gebaut (`docs/patch-0.7-plan.md`, Abschnitt A) ·
+  ✔ Kontaktbögen 7 Welten × 6 Klassen + Turm · offen: Bildzeit alt/neu, Spielstände, Updater, alle Tests, Bot-Läufe, Dauerlauf. Pläne als Text: `docs/patch-0.8-waffen-plan.md`,
+  `docs/patch-0.7.1-turm-plan.md` (nichts entschieden).
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
   wie beim Regenbogenkristall der MIMO-Welt)
