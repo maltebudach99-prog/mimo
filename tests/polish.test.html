@@ -30,6 +30,7 @@
   <script src="../js/data/abilities.js"></script>
   <script src="../js/data/crafting.js"></script>
   <script src="../js/data/effects.js"></script>
+  <script src="../js/data/music.js"></script>
   <script src="../js/data/towerRooms.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
@@ -1092,7 +1093,8 @@
       for (const id of Object.keys(E.sounds)) {
         const d = E.sounds[id];
         assert(d.group === 'sfx' || d.group === 'ui', id + ': Gruppe');
-        assert(d.notes || (d.f && d.f.length === 2), id + ': Frequenz');
+        if (d.type === 'none') assert(G.musicData && G.musicData.samples[id], id + ': nur Aufnahme, aber keine in musicData.samples'); // 0.7 U1
+        else assert(d.notes || (d.f && d.f.length === 2), id + ': Frequenz');
       }
       return `${Object.keys(E.sounds).length} Klänge`;
     });

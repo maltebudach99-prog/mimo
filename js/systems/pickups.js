@@ -63,7 +63,7 @@
       p.value = 0;
       p.life = this._isProtected(item) ? Infinity : this.itemData.drops.groundLifetime;
       p.age = 0;
-      if (this.audio && item.rarity !== 'normal') this.audio.play('drop_' + item.rarity);
+      if (this.audio) this.audio.play('drop_' + item.rarity); // seit 0.7 U1 auch Normal (leise Aufnahme, sonst still)
       if (this.particles) {
         if (item.rarity === 'mimo') this.particles.burst('mimoSplinter', x, y, 30); // 0.7 F2: Splitter ohne Rot/Orange
         else if (item.rarity === 'legendary') this.particles.burst('rune', x, y, 20);

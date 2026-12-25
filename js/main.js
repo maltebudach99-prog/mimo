@@ -257,6 +257,7 @@
         waveHud.showBossIntro(e.def.name, e.def.category === 'boss' ? G.t('banner.bossIntro', world) : G.t('banner.minibossIntro', world));
       },
       onBossDefeated(e) {
+        audio.play('victory'); // Boss besiegt (0.7 U1): Musik kurz abgesenkt, danach wieder das Stück der Welt/des Turms
         // Turm (0.6): geliehener Boss – keine Trophäe, kein Erstsieg, kein MIMO-Zusatzwurf, kein Talentpunkt, keine Freischaltungen
         if (e.borrowed) {
           player.heal(player.maxHp);
@@ -566,6 +567,7 @@
     weather.setAvoid(player.x - camera.renderX, player.y - camera.renderY); // Asche/Funken weichen dem Spieler aus (Turm B1)
     weather.update(dt, camera.renderX, camera.renderY);
     audio.updateAmbience(dt); // Raumklang: Knistern, ferne Hammerschläge (nur im Turm-Raum mit ambience)
+    musicTick();
   }
 
   function render(frameAlpha) {
@@ -649,6 +651,33 @@
     maxFrameTime: cfg.loop.maxFrameTime,
   });
   loop.onPauseChange = (paused) => audio.holdAmbience(paused); // Raumklang in der Pause leise, kein Knistern/Hämmern
+  // Musik (0.7 U1, Daten G.musicData): Stück, Boss-Stufe und Lautstärke aus dem Zustand; im Spiel-Update und bei jedem Pausengrund.
+  // Titel/Klassenwahl → Titel, Shop → Shop (danach weiter an der Stelle), lebender Boss (category boss) → Boss-Musik mit Stufe je Phase,
+  // Turm → Turm, sonst das Stück der Welt. Boss-Musik wird eine Welle/Ebene vorher geladen.
+  function musicBossStage(b) {
+    const idx = b.bk ? b.bk.phase : b.phase || 0;
+    const total = b.bk ? b.bk.phases.length : (b.def.phases ? b.def.phases.length : 0) + 1;
+    const M = G.musicData.boss.map;
+    const row = M[Math.min(Math.max(1, total), 4)];
+    return row[Math.min(idx, row.length - 1)];
+  }
+  function musicTick() {
+    const R = loop.pauseReasons;
+    const b = enemySystem.featured;
+    const boss = b && b.alive && b.def.category === 'boss' && !b.summoned ? b : null;
+    let key;
+    if (R.has('title') || R.has('classSelect')) key = 'title';
+    else if (R.has('shop')) key = 'shop';
+    else if (boss) key = 'boss';
+    else if (towerPlace !== 'main') key = 'tower';
+    else key = G.musicData.worlds[worlds.currentId] || null;
+    audio.setMusic(key, boss ? musicBossStage(boss) : 0);
+    audio.setMusicLevel(R.has('defeat') ? 0 : !R.size || key === 'title' || key === 'shop' ? 1 : G.musicData.level.pause);
+    const near = key !== 'title' && (waves.mode === 'floor'
+      ? waves.isBossNow() || !!(waves.floorIsBoss && waves.floorIsBoss(waves.floor + 1))
+      : waves.isBossWave(waves.wave) || waves.isBossWave(waves.wave + 1));
+    audio.preloadMusic(near || boss ? 'boss' : null);
+  }
 
   // ----- Controller -----
   const gamepad = new G.Gamepad({
@@ -798,6 +827,7 @@
       },
       onDefeat(wave) {
         events.emit('defeat', { wave });
+        audio.play('defeat'); // Niederlage (0.7 U1), Musik blendet aus (musicTick)
         hazards.stop();
         updateRun();
         pickups.clear();
@@ -1339,6 +1369,7 @@
     const run = tower.run;
     if (!run) return;
     towerEdgeT = 0; // kein Restfenster in den nächsten Lauf
+    if (reason === 'death') audio.play('defeat'); // Niederlage im Turm (0.7 U1)
     const info = { floor: run.floor, start: run.start || 1, reason, classId: run.classId, tier: run.tier, oldBest: bestFloorOf(run.classId, run.tier), cause: reason === 'death' ? deathCause() : '' };
     G.bossKit.setTower(0, 1);
     towerItems.clear(); // laufende Buffs enden mit dem Lauf
@@ -1965,6 +1996,15 @@
       loop.start();
     },
   });
+  // erst hier: musicTick braucht waves (weiter unten angelegt als die Schleife). Mehrere Wechsel in einem Schritt (Titel → Klassenwahl)
+  // zählen als einer, sonst würde kurz das Weltstück geladen.
+  let musicPending = false;
+  loop.onReasonsChange = () => {
+    if (musicPending) return;
+    musicPending = true;
+    Promise.resolve().then(() => { musicPending = false; musicTick(); });
+  };
+  if (G.platform === 'desktop') audio.unlock(); // Desktop: Titelmusik sofort, auch für Controller (Browser warten auf eine Nutzeraktion)
   loop.setPaused(true, 'title');
   title.open();
   if (transferPayload) title.receiveTransfer(transferPayload);

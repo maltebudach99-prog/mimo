@@ -1,4 +1,22 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3 gebaut; gezeichnete Symbole eingebaut (S1–S3), als Nächstes Musik, dann M4)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3, Symbole S1–S3, Musik U1 eingebaut (Hörprobe offen), als Nächstes M4)
+
+## 0.7 U1 Musik und Klänge (25.12.2026, patch/0.7)
+- Format: Ogg Opus (72 kbit/s Musik, 64 kbit/s Klänge) als base64 in `js/music/<id>.js` (13 Stücke + `sfx.js` mit 13 Klängen), geladen per <script>
+  (file://, Updater 0.6.1 nimmt nur .js unter js/). Werkzeug `werkzeuge/musik/packen.js` (Electron aus desktop/node_modules, WebCodecs, kein ffmpeg/Python).
+  Nahtproben (wie im Spiel, Naht bei Sekunde 10): `Ausgaben/0.7-musik/opus-proben/Naht <id> (Opus).wav`. WAV-Originale bleiben lokal.
+- Paket (tests/musik.node.js): 12,82 MB gepackt (Grenze 20, Ziel 16), 19,13 MB entpackt, 200 Dateien, größte mimo.js 1,34 MB.
+- Speicher/Ladezeit (Electron 45, decodeRate 32 kHz): Laden + Dekodieren 180–260 ms je Stück, 17–28 MB je Stück dekodiert; im Spiel meist 1 Stück
+  (Titel 17,7 MB, Welt ≤ 28 MB), Boss-Welle zusätzlich 3 × 20 MB (eine Welle/Ebene vorher geladen, nacheinander), Shop + vorheriges Stück.
+- Logik im AudioSystem (setMusic/setMusicLevel/preloadMusic/musicInfo, Aufnahmen vor erzeugtem Klang, duck, Turm-Dröhnen weicht), Daten js/data/music.js,
+  Steuerung musicTick in main.js. Regler musicVolume (Standard 0,6, ohne Migration – speicher-waechter OK, CURRENT_VERSION 22). Hinweis OpenAI Sound unter
+  Einstellungen → Ton und bei „Mitwirkende“. Desktop: Ton startet sofort; Browser auch per keyup. Einzelheiten docs/technik.md Abschnitt 9 „Musik …“.
+- Team: code-pruefer ohne Muss (Sollte umgesetzt: Wiederholung nach Ladefehler, abgesicherte Zweige, nacheinander laden, Regler 0 = nichts laden),
+  daten-designer: moonRise in duck, defeat/levelUp +1 dB; redakteur: Patchnotes. Test tests/music.test.html (12), tests/musik.node.js (7).
+- Offen: Hörprobe aller Stücke und Klänge durch den Nutzer (Lautstärken sind nur gemessen); boss3 auf Stufe 3 hat rechnerisch +1,2 dBFS vor den Reglern
+  (bei Musik 100 % und Gesamt 100 % Verzerrung möglich – beim Hören prüfen, sonst stageDb [0, 1, 2] oder tracks.boss3.db −1); Epische Beute (erzeugt)
+  evtl. zu leise neben den Aufnahmen; Turm-Vorräte/Shop ohne eigene Klänge; atob läuft beim Laden synchron (wenige ms).
+- Nächste Schritte: Nutzer hört (Liste im Bericht), danach M4 (Titel + Kampfanzeige).
+
 
 ## 0.7 Symbole S1–S3 (25.12.2026, patch/0.7)
 - S1 (Commit d161d97): Spieldatei `js/data/symbolIcons.js` (Format von icons.js; hängt sich in G.iconData ein, Rahmen cls-/ult-/tree-/kap-<id>,

@@ -54,6 +54,7 @@
         this.accumulator = 0;
         if (this.onPauseChange) this.onPauseChange(nowPaused); // z. B. Raumklang anhalten (Ereignis)
       }
+      if (this.onReasonsChange) this.onReasonsChange(this.pauseReasons); // z. B. Musik: Titel, Shop, Menü (0.7 U1)
     }
 
     _frame(now) {

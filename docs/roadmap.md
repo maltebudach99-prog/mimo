@@ -220,7 +220,10 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
     mehr Leben für die ersten sechs (×1,1 Wald … ×1,6), Mindestanteil großer Angriffe 15–45 %; Turm unverändert. Messung `Ausgaben/messung/bot-0.6/wb8-auswertung.md`.
   - ✔ **WB9 Phasenschutz kürzer** (25.12.2026, patch/0.7): Hauptangriff sofort, Höchstdauer 5 s, Dauer über mehr Leben (Schatten ×5, Kristall ×10, Sturmgipfel ×6),
     Blitzkreuz mit Mindestanteil. Schutzanteil passende Figur 10–51 %, sehr starke 63–69 % (Zielkonflikt, siehe `docs/uebergabe.md`). Spieltest offen.
-- **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
+- ✔ **Musik U1** (25.12.2026, patch/0.7, Hörprobe durch den Nutzer offen): Musik im bestehenden AudioSystem – Titel/Klassenwahl, sieben Welten, Turm (ersetzt das
+  Dröhnen), Shop (danach weiter an der Stelle), Boss-Musik in drei Stufen je Phase (nur überblendet), Regler „Musik“; aufgenommene Klänge (sechs Angriffe,
+  Beute Normal/Legendär/MIMO, Truhe, Boss besiegt, Niederlage, Stufenaufstieg). Ogg Opus als .js unter js/music (passt zum Updater 0.6.1, Paket 12,8 MB).
+  Herkunft: Musik und Soundeffekte wurden mithilfe von OpenAI Sound für MIMO erstellt und nachbearbeitet. Als Nächstes: M4.
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
   wie beim Regenbogenkristall der MIMO-Welt)
@@ -316,7 +319,7 @@ vor der Freigabe `publish.ps1` und die Versionsanzeige mit zweistelliger Nebennu
 - [ ] Preis und ob die Browserversion vollständig oder eingeschränkt bleibt
 - [ ] Steamworks-Konto (100 $ pro Spiel), Steuer- und Bankdaten – Nutzer legt es in der Woche ab 14.12.2026 an
 - [ ] Gewerbeanmeldung, Steuern, Impressum/Datenschutz für die Website (fachlich beraten lassen)
-- [ ] Musik und Klänge: aktuell per Web Audio erzeugt – reicht das, oder eigene/lizenzierte Musik?
+- [x] Musik und Klänge: seit 0.7 mit OpenAI Sound erstellt (Hinweis im Spiel). Vor dem Verkauf auf Steam die Rechte beim OpenAI-Support bestätigen lassen und KI-Inhalte im Fragebogen angeben (Klang-Plan, Abschnitt Herkunft).
 - [ ] Alle Inhalte auf übernommene Namen/Figuren aus anderen Spielen prüfen
 
 ## App-Kosten (später)

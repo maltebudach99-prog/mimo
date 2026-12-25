@@ -131,12 +131,16 @@
     mimo: { trim: 'rainbow', shimmer: 1, particles: 'rainbow' },
   };
 
-  // Klänge (per Web Audio erzeugt). type: Oszillator; f: Frequenz Start → Ende; d: Dauer; noise: Rauschanteil
+  // Klänge (per Web Audio erzeugt). type: Oszillator; f: Frequenz Start → Ende; d: Dauer; noise: Rauschanteil.
+  // Seit 0.7 U1 ersetzt eine Aufnahme (G.musicData.samples, Datei js/music/sfx.js) den erzeugten Klang; fehlt sie, spielt der erzeugte.
+  // type 'none' = nur als Aufnahme vorhanden (fehlt sie, bleibt es still).
   const sounds = {
     attack_mage: { group: 'sfx', type: 'sine', f: [880, 330], d: 0.16, v: 0.25, noise: 0.15, minGap: 0.05 },
     attack_warrior: { group: 'sfx', type: 'noise', f: [1800, 400], d: 0.14, v: 0.3, minGap: 0.05 },
     attack_ranger: { group: 'sfx', type: 'triangle', f: [520, 360], d: 0.1, v: 0.25, minGap: 0.05 },
     attack_foxspirit: { group: 'sfx', type: 'sine', f: [1180, 760], d: 0.12, v: 0.18, noise: 0.08, minGap: 0.05 }, // Geistfunke: helles Glöckchen
+    attack_necromancer: { group: 'sfx', type: 'none', v: 0, minGap: 0.05 },  // nur Aufnahme (0.7 U1)
+    attack_beastmaster: { group: 'sfx', type: 'none', v: 0, minGap: 0.05 },  // nur Aufnahme (0.7 U1)
     tailGrow: { group: 'sfx', type: 'triangle', f: [700, 1400], d: 0.22, v: 0.2, minGap: 0.1 },                    // neuer Schweif
     hit: { group: 'sfx', type: 'noise', f: [2500, 900], d: 0.05, v: 0.18, minGap: 0.035 },
     crit: { group: 'sfx', type: 'square', f: [660, 220], d: 0.09, v: 0.18, noise: 0.3, minGap: 0.05 },
@@ -145,6 +149,7 @@
     explosion: { group: 'sfx', type: 'noise', f: [600, 60], d: 0.35, v: 0.35, minGap: 0.08 },
     coin: { group: 'sfx', notes: [1320, 1760], d: 0.06, type: 'square', v: 0.12, minGap: 0.05 },
     pickup: { group: 'sfx', notes: [880, 1175], d: 0.06, type: 'sine', v: 0.15, minGap: 0.05 },
+    drop_normal: { group: 'sfx', type: 'none', v: 0, minGap: 0.12 },         // nur Aufnahme (0.7 U1): leiser heller Ping
     drop_epic: { group: 'sfx', notes: [660, 990], d: 0.09, type: 'triangle', v: 0.2, minGap: 0.1 },
     drop_legendary: { group: 'sfx', notes: [523, 659, 784, 1047], d: 0.1, type: 'triangle', v: 0.25, minGap: 0.2 },
     drop_mimo: { group: 'sfx', notes: [784, 988, 1175, 1568, 1976, 2349], d: 0.09, type: 'sine', v: 0.28, minGap: 0.3 },
@@ -152,6 +157,8 @@
     quest: { group: 'ui', notes: [784, 988, 1319], d: 0.12, type: 'triangle', v: 0.25, minGap: 0.3 },
     chestShake: { group: 'ui', type: 'noise', f: [900, 500], d: 0.05, v: 0.15, minGap: 0.08 },
     chestOpen: { group: 'ui', notes: [392, 523, 784], d: 0.11, type: 'sawtooth', v: 0.2, noise: 0.2, minGap: 0.3 },
+    victory: { group: 'sfx', type: 'none', v: 0, minGap: 3 },                 // Boss besiegt, nur Aufnahme (0.7 U1)
+    defeat: { group: 'sfx', type: 'none', v: 0, minGap: 3 },                  // Niederlage, nur Aufnahme (0.7 U1)
     bossAppear: { group: 'sfx', type: 'sawtooth', f: [90, 40], d: 0.9, v: 0.35, noise: 0.3, minGap: 1 },
     deathKnell: { group: 'sfx', type: 'triangle', notes: [392, 277, 196], d: 0.26, v: 0.55, noise: 0.15, minGap: 2 }, // Todesangriff eines Turm-Bosses (0.6.1): drei fallende Glockentöne, anders als jede andere Warnung
     warHorn: { group: 'sfx', notes: [147, 196, 196], d: 0.28, type: 'sawtooth', v: 0.22, minGap: 1 },      // Kriegsbanner
@@ -176,6 +183,7 @@
     sfxVolume: 0.8,
     uiVolume: 0.6,
     ambientVolume: 0.3,     // ab 0.6: Raumklang im Turm (Grollen, Knistern …), Standard leise (fehlt in älteren Ständen → Standard)
+    musicVolume: 0.6,       // ab 0.7: Musik (Titel, Welten, Turm, Shop, Bosse); fehlt in älteren Ständen → Standard
     quality: 'high',
     damageNumbers: true,
     screenShake: true,

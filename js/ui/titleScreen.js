@@ -245,7 +245,7 @@
     _openCredits() {
       const c = G.titleData.credits;
       document.getElementById('title-credits-list').innerHTML =
-        `<dt>${G.t('title.creditsIdea')}</dt><dd>${esc(c.idea)}</dd><dt>${G.t('title.creditsSoftware')}</dt>` +
+        `<dt>${G.t('title.creditsIdea')}</dt><dd>${esc(c.idea)}</dd><dt>${G.t('title.creditsSound')}</dt><dd>${esc(G.t('settings.musicCredit'))}</dd><dt>${G.t('title.creditsSoftware')}</dt>` +
         c.licenses.filter((l) => !l.platform || l.platform === G.platform).map((l) => `<dd>${esc(l.name)} – <a href="${esc(l.url)}" target="_blank" rel="noopener">${G.t('title.creditsLicense', { license: esc(l.license) })}</a></dd>`).join('');
       this.credits.classList.remove('hidden');
       document.getElementById('title-credits-close').focus();

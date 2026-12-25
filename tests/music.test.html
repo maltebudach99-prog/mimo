@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests – Musik und Klänge (0.7 U1)</title>
+  <style>
+    body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { position: absolute; left: 0; top: 2000px; width: 1280px; height: 800px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Tests: Musik und aufgenommene Klänge (0.7 U1)</h1>
+  <p class="note">Deine eigenen Spielstände werden vorher gesichert und danach wiederhergestellt. Läuft mit Ton (leise).</p>
+  <div id="summary">läuft …</div>
+  <ul id="results"></ul>
+
+  <script src="save-keys.js"></script>
+  <script src="../js/data/effects.js"></script>
+  <script src="../js/data/music.js"></script>
+  <script src="../js/systems/settings.js"></script>
+  <script src="../js/systems/audio.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (fn, ms = 8000) => { const t = performance.now(); while (!fn()) { if (performance.now() - t > ms) return false; await wait(50); } return true; };
+    const E = G.effectData, MD = G.musicData;
+    const md = (over) => Object.assign({}, MD, { dir: '../js/music/' }, over || {});
+    const make = (over) => {
+      const s = new G.SettingsSystem({ data: E });
+      s.set('masterVolume', 0.05); // leise, falls jemand zuhört
+      const a = new G.AudioSystem({ data: E, settings: s, music: md(over) });
+      a._init();
+      return { a, s };
+    };
+    const MB = (b) => (b / 1048576).toFixed(1) + ' MB';
+
+    await test('Daten: jedes Stück, jede Welt, Boss-Stufen und Aufnahmen passen zusammen', () => {
+      for (const id of Object.keys(MD.tracks)) assert(/^[a-z0-9]+$/.test(MD.tracks[id].file), id + ': Dateiname nur ASCII-Kleinbuchstaben/Ziffern');
+      for (const w of ['forest', 'volcano', 'ice', 'shadow', 'crystal', 'storm', 'mimo']) assert(MD.tracks[MD.worlds[w]], 'Welt ohne Stück: ' + w);
+      assert(MD.boss.stems.length === 3 && MD.boss.stageDb.length === 3, 'drei Stufen');
+      assert(MD.boss.stageDb[1] - MD.boss.stageDb[0] >= 1 && MD.boss.stageDb[1] - MD.boss.stageDb[0] <= 1.5 && MD.boss.stageDb[2] - MD.boss.stageDb[1] >= 1 && MD.boss.stageDb[2] - MD.boss.stageDb[1] <= 1.5, 'je Stufe 1–1,5 dB lauter');
+      assert(JSON.stringify(MD.boss.map[4]) === '[0,1,1,2]', 'vier Phasen: 1 / 2+3 / 4');
+      for (const id of Object.keys(MD.samples)) assert(E.sounds[id], 'Aufnahme ohne Klang-Id: ' + id);
+      for (const id of Object.keys(MD.duck)) assert(E.sounds[id], 'Absenkung ohne Klang: ' + id);
+      assert(E.settingsDefaults.musicVolume > 0 && E.settingsDefaults.musicVolume <= 1, 'Regler-Standard');
+      assert(MD.level.fade >= 1 && MD.level.fade <= 2, 'Überblendung 1–2 s');
+      // Reihenfolge der Wirkung: Normal < Episch (erzeugt) < Legendär < MIMO
+      const S = MD.samples;
+      assert(S.drop_normal.db < S.drop_legendary.db && S.drop_legendary.db < S.drop_mimo.db, 'Normal < Legendär < MIMO');
+      assert(MD.duck.drop_mimo[0] < MD.duck.drop_legendary[0], 'MIMO senkt die Musik stärker ab');
+    });
+
+    await test('Regler „Musik“: Standard, gespeichert, alter Spielstand ohne Wert → Standard', () => {
+      const s = new G.SettingsSystem({ data: E });
+      assert(s.get('musicVolume') === E.settingsDefaults.musicVolume, 'Standard');
+      s.set('musicVolume', 0.25);
+      assert(s.serialize().musicVolume === 0.25, 'nicht gespeichert');
+      const old = new G.SettingsSystem({ data: E });
+      old.deserialize({ masterVolume: 0.5, ambientVolume: 0.2 }); // Stand aus 0.6 (ohne musicVolume)
+      assert(old.get('musicVolume') === E.settingsDefaults.musicVolume && old.get('masterVolume') === 0.5, 'alter Stand');
+      old.deserialize({ musicVolume: 'laut' });
+      assert(old.get('musicVolume') === E.settingsDefaults.musicVolume, 'falscher Typ übernommen');
+      s.set('musicVolume', 7);
+      assert(s.get('musicVolume') === 1, 'begrenzt');
+    });
+
+    // Ladezeit und Speicher je Stück (dekodiert mit level.decodeRate)
+    const loadNotes = [];
+    await test('Alle Stücke laden per Script-Datei, dekodieren und haben eine saubere Schleife', async () => {
+      const { a } = make();
+      assert(a.ctx && a.ctx.state === 'running', 'kein Ton möglich: ' + (a.ctx && a.ctx.state));
+      let sum = 0, maxMs = 0, maxBytes = 0, boss = null;
+      for (const id of Object.keys(MD.tracks)) {
+        a.mus.preload = id; // sonst gibt _musicGc den Klang sofort wieder frei
+        const t0 = performance.now();
+        const b = await a._musicLoad(id);
+        const ms = performance.now() - t0;
+        const bytes = b.buf.length * b.buf.numberOfChannels * 4;
+        assert(b.buf.sampleRate === MD.level.decodeRate && b.buf.numberOfChannels === 2, id + ': Rate/Kanäle ' + b.buf.sampleRate);
+        assert(b.loopEnd <= b.buf.duration + 1e-6 && b.loopStart > 0.1 && b.loopEnd - b.loopStart > 60, id + ': Schleife ' + b.loopStart + '–' + b.loopEnd);
+        assert(!(G.musicPacks && G.musicPacks[MD.tracks[id].file]), id + ': Text nicht freigegeben');
+        // Naht nach _seamBlend: letzte Probe vor loopEnd = letzte Probe vor loopStart → nahtlos
+        const y = b.buf.getChannelData(0), r = b.buf.sampleRate, i0 = Math.round(b.loopStart * r), i1 = Math.round(b.loopEnd * r);
+        assert(Math.abs(y[i1 - 1] - y[i0 - 1]) < 1e-6, id + ': Naht nicht übergeblendet');
+        if (/^boss/.test(id)) { if (boss === null) boss = b.loopEnd - b.loopStart; else assert(Math.abs(boss - (b.loopEnd - b.loopStart)) < 1e-4, id + ': Stufen verschieden lang'); }
+        sum += bytes; maxMs = Math.max(maxMs, ms); maxBytes = Math.max(maxBytes, bytes);
+        loadNotes.push(`${id} ${Math.round(ms)} ms/${MB(bytes)}`);
+        delete a.mus.buffers[id];
+      }
+      a.ctx.close();
+      return `13 Stücke, je höchstens ${Math.round(maxMs)} ms und ${MB(maxBytes)} (zusammen ${MB(sum)}, nie alle gleichzeitig): ${loadNotes.join(', ')}`;
+    });
+
+    await test('Wechsel mit Überblendung, Shop merkt die Stelle, Altes wird freigegeben', async () => {
+      const { a } = make({ level: Object.assign({}, MD.level, { fade: 0.3, fadeIn: 0.2 }) });
+      a.setMusic('forest');
+      assert(await until(() => a.musicInfo().playing === 'forest'), 'Wald spielt nicht');
+      await wait(1500);
+      const pos = a.musicInfo().position;
+      assert(pos > 1, 'Stelle ' + pos);
+      a.setMusic('shop');
+      assert(await until(() => a.musicInfo().playing === 'shop'), 'Shop spielt nicht');
+      assert(a.musicInfo().loaded.includes('forest'), 'Wald für die Rückkehr freigegeben');
+      await wait(700);
+      a.setMusic('forest');
+      const back = a.musicInfo().position;
+      assert(Math.abs(back - pos) < 0.5, `Rückkehr an der Stelle: vorher ${pos.toFixed(2)}, jetzt ${back.toFixed(2)}`);
+      a.setMusic('ice');
+      assert(await until(() => a.musicInfo().playing === 'ice'), 'Eis spielt nicht');
+      assert(await until(() => !a.musicInfo().loaded.includes('forest') && !a.musicInfo().loaded.includes('shop')), 'alte Stücke nicht freigegeben: ' + a.musicInfo().loaded);
+      const info = a.musicInfo();
+      a.setMusic(null);
+      assert(await until(() => a.musicInfo().loaded.length === 0), 'nach „aus“ nicht frei: ' + a.musicInfo().loaded);
+      a.ctx.close();
+      return `danach im Speicher: ${info.loaded.join(', ')} (${MB(info.bytes)})`;
+    });
+
+    await test('Boss: drei Stufen starten gleichzeitig, Phasenwechsel blendet nur über (kein Neustart)', async () => {
+      const { a } = make({ boss: Object.assign({}, MD.boss, { stageFade: 0.2 }) });
+      a.preloadMusic('boss');
+      assert(await until(() => a.musicInfo().loaded.length === 3, 10000), 'Vorab-Laden: ' + a.musicInfo().loaded);
+      a.setMusic('boss', 0);
+      assert(a.musicInfo().playing === 'boss', 'vorab geladen, trotzdem nicht sofort');
+      const cur = a.mus.cur, srcs = cur.nodes.map((n) => n.src), t0 = cur.t0;
+      assert(cur.nodes.length === 3, 'Stufen ' + cur.nodes.length);
+      await wait(1200); // Einblenden aus der Stille (level.fadeIn)
+      const g = () => cur.nodes.map((n) => n.g.gain.value);
+      let v = g();
+      assert(v[0] > 0.5 && v[1] === 0 && v[2] === 0, 'Stufe 1 allein: ' + v);
+      a.setMusic('boss', 2);
+      await wait(400);
+      v = g();
+      assert(a.mus.cur === cur && cur.nodes.every((n, i) => n.src === srcs[i]) && cur.t0 === t0, 'neu gestartet');
+      assert(v[0] < 0.01 && v[2] > 0.5, 'nicht übergeblendet: ' + v);
+      const r = Math.pow(10, (MD.boss.stageDb[2] - MD.boss.stageDb[0]) / 20);
+      const g0 = a._trackGain('boss1', cur.bufs[0]) * Math.pow(10, MD.boss.stageDb[0] / 20), g2 = a._trackGain('boss3', cur.bufs[2]) * Math.pow(10, MD.boss.stageDb[2] / 20);
+      assert(Math.abs(g2 / a._trackGain('boss3', cur.bufs[2]) / (g0 / a._trackGain('boss1', cur.bufs[0])) - r) < 1e-6, 'Stufe 3 nicht lauter');
+      a.setMusic('forest');
+      a.preloadMusic(null);
+      assert(await until(() => a.musicInfo().playing === 'forest'), 'zurück zur Welt');
+      assert(await until(() => !a.musicInfo().loaded.some((id) => /^boss/.test(id))), 'Boss-Musik nicht freigegeben');
+      a.ctx.close();
+    });
+
+    await test('Fehlt eine Datei: kein Fehler, still; fehlen die Klänge: erzeugte Klänge als Ersatz', async () => {
+      const tracks = Object.assign({}, MD.tracks, { forest: { file: 'gibtesnicht', db: 0 } });
+      const { a } = make({ tracks, sfxFile: 'gibtesauchnicht' });
+      a.setMusic('forest');
+      assert(await until(() => a.musicInfo().failed.includes('forest')), 'nicht als fehlend erkannt');
+      a.setMusic('ice');
+      a.setMusic('forest');
+      assert(a.musicInfo().playing !== 'forest', 'spielt trotzdem');
+      assert(await until(() => a.samplesState === 'failed'), 'Klänge: ' + a.samplesState);
+      assert(a.play('attack_mage') === true, 'erzeugter Ersatz spielt nicht');
+      assert(a.play('attack_necromancer') === false, 'nur Aufnahme: still');
+      a.ctx.close();
+      const none = new G.AudioSystem({ data: E, settings: new G.SettingsSystem({ data: E }), music: null });
+      none.setMusic('forest'); none.preloadMusic('boss'); none.setMusicLevel(0.3);
+      assert(none.musicInfo().playing === null, 'ohne Musikdaten');
+    });
+
+    await test('Musikregler auf 0: nichts geladen, nichts gespielt; aufdrehen startet das Stück', async () => {
+      const { a, s } = make();
+      s.set('musicVolume', 0);
+      a.setMusic('forest');
+      a.preloadMusic('boss');
+      await wait(800);
+      assert(a.musicInfo().loaded.length === 0 && !a.musicInfo().playing, 'geladen trotz 0: ' + a.musicInfo().loaded);
+      s.set('musicVolume', 0.5);
+      assert(await until(() => a.musicInfo().playing === 'forest', 10000), 'startet nicht');
+      s.set('musicVolume', 0);
+      assert(await until(() => a.musicInfo().loaded.length === 0), 'nicht freigegeben: ' + a.musicInfo().loaded);
+      a.ctx.close();
+    });
+
+    await test('Aufnahmen: geladen, Anlauf übersprungen, Tonhöhe leicht zufällig, Mindestabstand, schnelle Folge leiser', async () => {
+      const { a } = make();
+      assert(await until(() => a.samplesState === 'ready'), 'Klänge: ' + a.samplesState);
+      assert(Object.keys(a.samples).length === Object.keys(MD.samples).length, 'Anzahl ' + Object.keys(a.samples).length);
+      for (const id of Object.keys(a.samples)) if (/^attack_/.test(id)) assert(a.samples[id].dur < 0.35, id + ': zu lang ' + a.samples[id].dur);
+      const made = [];
+      const orig = a.ctx.createBufferSource.bind(a.ctx);
+      a.ctx.createBufferSource = () => { const s = orig(); made.push(s); return s; };
+      assert(a.play('attack_ranger') === true, 'spielt nicht');
+      assert(a.play('attack_ranger') === false, 'Mindestabstand');
+      await wait(80);
+      assert(a.play('attack_ranger') === true, 'nach dem Abstand');
+      const rates = made.filter((s) => s.buffer === a.samples.attack_ranger.buf).map((s) => s.playbackRate.value);
+      assert(rates.length === 2 && rates.every((r) => Math.abs(r - 1) <= MD.samples.attack_ranger.pitch + 1e-6), 'Tonhöhe ' + rates);
+      // schnelle Folge: Bestienzähmer bekommt einen Tiefpass gegen Zischen
+      let lp = 0;
+      const origF = a.ctx.createBiquadFilter.bind(a.ctx);
+      a.ctx.createBiquadFilter = () => { lp++; return origF(); };
+      a.play('attack_beastmaster');
+      await wait(70);
+      a.play('attack_beastmaster');
+      assert(lp === 1, 'kein Tiefpass bei schneller Folge: ' + lp);
+      assert(a.play('drop_normal') === true && a.play('drop_epic') === true && a.play('chestOpen') === true, 'Beute/Truhe');
+      a.ctx.close();
+    });
+
+    await test('Warnklänge senken die Musik ab; Pause leiser; Turm-Dröhnen weicht der Musik', async () => {
+      const { a, s } = make();
+      a.setAmbience({ drone: { v: 0.2, f: [55, 82], lowpass: 170, lfo: 0.1, depth: 0.3 }, drip: { every: [2, 3], hits: [1, 1], gap: 0.2, f: 900, v: 0.1 } });
+      await wait(1400);
+      assert(a.ambNodes.gain.gain.value > 0.15, 'Dröhnen ohne Musik: ' + a.ambNodes.gain.gain.value);
+      a.setMusic('tower');
+      assert(await until(() => a.musicInfo().playing === 'tower'), 'Turm spielt nicht');
+      await wait(1400);
+      assert(a.ambNodes.gain.gain.value < 0.01 && a.ambCalls < 1, 'Dröhnen läuft weiter: ' + a.ambNodes.gain.gain.value);
+      s.set('musicVolume', 0);
+      await wait(1400);
+      assert(a.ambNodes.gain.gain.value > 0.15 && a.ambCalls === 1, 'Musik aus → Dröhnen zurück');
+      s.set('musicVolume', 0.6);
+      assert(await until(() => a.musicInfo().playing === 'tower'), 'Musik wieder an: startet nicht');
+      await wait(300);
+      const played = a.play('bossAppear');
+      await wait(150);
+      assert(a.musDuck.gain.value < 0.6, 'nicht abgesenkt: ' + a.musDuck.gain.value + (played ? '' : ' (nicht gespielt)'));
+      // Warnklang auch bei vollem Stimmenlimit
+      a.voiceEnds = new Array(a.maxVoices).fill(a.ctx.currentTime + 10);
+      a.lastPlayed.deathKnell = -1e9;
+      assert(a.play('deathKnell') === true && a.play('hit') === false, 'Warnklang am Stimmenlimit');
+      a.voiceEnds = [];
+      a.setMusicLevel(MD.level.pause);
+      await wait(700);
+      assert(Math.abs(a.musLevel.gain.value - MD.level.pause) < 0.02, 'Pause: ' + a.musLevel.gain.value);
+      a.ctx.close();
+    });
+
+    // ---------- Im Spiel ----------
+    SaveKeys.isolate();
+    const errors = [];
+    const frame = document.createElement('iframe');
+    frame.src = '../index.html';
+    document.body.appendChild(frame);
+    let W = null;
+    for (let i = 0; i < 150 && !(W && W.G && W.G.game); i++) { await wait(100); W = frame.contentWindow; }
+    const g = W.G.game, doc = W.document;
+    W.addEventListener('error', (e) => errors.push(e.message));
+    g.settings.set('masterVolume', 0.05);
+
+    await test('Im Spiel: Titel → Ruf der Magie, Klassenwahl bleibt dabei, Welt → Stück der Welt, Pause leiser', async () => {
+      for (const type of ['keydown', 'keyup']) doc.body.dispatchEvent(new W.KeyboardEvent(type, { code: 'ShiftLeft', key: 'Shift', bubbles: true })); // Ton freischalten per Tastatur (Menü fängt keydown ab)
+      const A = g.audio;
+      assert(await until(() => A.musicInfo().playing === 'title', 10000), 'Titel: ' + JSON.stringify(A.musicInfo()));
+      assert(A.musicInfo().level === 1, 'Titel leiser');
+      doc.getElementById('title-play').click();
+      await wait(100);
+      assert(A.musicInfo().want === 'title', 'Klassenwahl: ' + A.musicInfo().want);
+      assert(A.musicInfo().loads === 1, 'Zwischenschritt geladen: ' + A.musicInfo().loads);
+      doc.querySelector('#class-cards button').click();
+      await wait(100);
+      const world = W.G.musicData.worlds[g.worlds.currentId];
+      assert(await until(() => A.musicInfo().playing === world, 10000), 'Welt: ' + JSON.stringify(A.musicInfo()));
+      assert(await until(() => !A.musicInfo().loaded.includes('title')), 'Titel nicht freigegeben');
+      g.saveMenu.open();
+      await wait(50);
+      assert(A.musicInfo().level === W.G.musicData.level.pause, 'Pause: ' + A.musicInfo().level);
+      g.saveMenu.close ? g.saveMenu.close() : g.saveMenu.back();
+      await wait(50);
+      assert(A.musicInfo().level === 1, 'nach der Pause: ' + A.musicInfo().level);
+      assert(A.samplesState === 'ready', 'Klänge: ' + A.samplesState);
+      return `Speicher jetzt ${MB(A.musicInfo().bytes)}, ${A.musicInfo().loads} Ladevorgänge, längster ${A.musicInfo().maxMs} ms`;
+    });
+
+    await test('Im Spiel: Boss-Welle lädt vorher, Boss → Boss-Musik mit Stufe je Phase, danach wieder die Welt', async () => {
+      const A = g.audio;
+      const every = g.waves.cfg.bossEvery;
+      g.waves.wave = every - 1; // Welle vor dem Boss
+      await wait(200);
+      assert(await until(() => ['boss1', 'boss2', 'boss3'].every((id) => A.musicInfo().loaded.includes(id)), 10000), 'nicht vorab geladen: ' + A.musicInfo().loaded);
+      const bossId = g.worlds.bossId();
+      const e = g.enemySystem.spawnEnemy(bossId, g.player.x + 300, g.player.y, g.waves.scaling);
+      await wait(200);
+      assert(A.musicInfo().playing === 'boss' && A.musicInfo().stage === 0, 'Boss: ' + JSON.stringify(A.musicInfo()));
+      const cur = A.mus.cur;
+      if (e.bk) e.bk.phase = e.bk.phases.length - 1; else e.phase = (e.def.phases || []).length;
+      await wait(200);
+      assert(A.mus.cur === cur && A.musicInfo().stage === 2, 'letzte Phase: ' + A.musicInfo().stage);
+      e.alive = false;
+      g.enemySystem.featured = null;
+      const world = W.G.musicData.worlds[g.worlds.currentId];
+      assert(await until(() => A.musicInfo().playing === world, 6000), 'zurück: ' + A.musicInfo().playing);
+      g.waves.wave = 1;
+      assert(await until(() => !A.musicInfo().loaded.some((id) => /^boss/.test(id)), 6000), 'Boss-Musik nicht freigegeben');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+    });
+
+    g.saveManager.stopAutosave();
+    frame.remove();
+    SaveKeys.restore();
+    await test('Eigene Spielstände wiederhergestellt', () => {
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML =
+      `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

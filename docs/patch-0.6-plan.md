@@ -2842,3 +2842,19 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Schutz je Phase jetzt meist nur wenige Sekunden (hold 5). Sehr starke Figur weiter 63 bis 69 %, weil sie jede Phasengrenze sofort erreicht. Mehr Leben hilft dort nicht.
 - **Empfehlung: nicht weiter kürzen.** Sonst käme der große Angriff nicht mehr sicher, und genau das war der Wunsch des Nutzers („sterben zu schnell und sind zu ungefährlich“). Entscheidung nach dem Spieltest.
 - Im Spieltest beachten: Schutz auf Sturmgipfel und beim MIMO-Wächter (47 % und 51 %), Kristall mit zehnfachem Leben, Gefahr der großen Angriffe.
+
+### 0.7 M2 nachgebessert, M3 gebaut, Symbol-Entwürfe, 25.12.2026 (87f1084, 7a2c9b9, 28f48ba) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert. Tests laut Bericht (1039 von 1040, der Fehler danach behoben, kein zweiter Gesamtlauf), nicht wiederholt. Bilder selbst angesehen: Weltkarte, Klassenwahl, Shop, Meisterschaft, „Gegenstand erhalten“, alle acht Symbolbögen, Übersicht der übrigen Menüs.
+- **M3 gut:** Shop zeigt alle acht Kisten samt Knopf, Klassenwahl schmal mit allen sechs Klassen, Kopfzeile fest, Klassenfarben getrennt.
+- Klein: Schild „Turm der 100 Prüfungen“ stößt rechts an den Kartenrand. „Noch eine (2.500)“ ohne „Glüglü“. Kleine graue Schrift auf Weltkarte, Meisterschaft, Prestige. Emojis in Rangliste, Statistik, Verbesserungswahl, Begleitern.
+- **Symbole:** Stil gut und einheitlich. Vor dem Einbau die offene Liste aus `pruefung-art-director.md` abarbeiten, zusätzlich: Phasensprung wirkt wie eine Figur auf einem Einrad, Kriegsbanner liest sich als „b“, Hinrichtung wie ein Koch mit Mütze, Kettenblitz wie ein Teilen-Symbol, Schattenlegion wie eine Burg, Pfeilhagel wie ein Vorhang, Durchschlagender Pfeil und Speerwurf wie verknotet, Schattenrolle wie ein Auge, Geistkugel wie ein Spielzeug.
+- Empfehlung Talente: Weg A plus die 18 obersten Talente je Baum, noch in 0.7.
+- **Musik-Einbau, wichtiger Fund:** Der veröffentlichte Updater (0.6.1) erlaubt im Spieldaten-Paket nur .html, .webmanifest, .js, .css, .png, .jpg und höchstens 20 MB gepackt, 8 MB je Datei, 40 MB entpackt (`desktop/updater.js` LIMITS und checkName). Audiodateien mit eigener Endung würde er ablehnen, dann bekäme niemand 0.7 automatisch. Musik deshalb als .js-Daten und klein genug.
+
+### 0.7 Symbole eingebaut, 25.12.2026 (d161d97, e01d139, f3064ea) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert. Bilder angesehen (Kampfanzeige, Talente, Fähigkeiten, Touch, Quests, Weltkarte, Bögen Krieger und Bestienzähmer v2): Symbole deutlich besser lesbar, Weg A sieht einheitlich aus, Weltkarte sauber.
+- **Tests: tatsächlich 1041 von 1041 grün** (Originalausgabe gelesen, Turm 84 und Updater 180 selbst wiederholt). Der Bericht nannte nur 777, weil der tester beim Abschreiben Turm und Updater ausgelassen hat. Künftig die Zeile „GESAMT“ wörtlich übernehmen.
+- Klein: Quest-Symbole mit etwa 16 px zu klein. „Talentpunkte frei“ über der Leiste dunkelgelb auf dunkel, kaum lesbar. Vorhängeschloss im Talentbaum noch Emoji. Talentmenü breit: Beim Scrollen liegt das X über dem Inhalt (Kopfzeile nur schmal fest). Rudelruf wirkt eher wie eine Katze als ein heulender Wolf. Turm-Buffs und Turm-Menü noch mit Emojis. Diese Punkte zu M4.
+
+### Spieltest Welt-Bosse nach WB9, 25.12.2026 – Entscheidung Nutzer
+- Nutzer hat getestet: „Bosse passen so“. Die Werte aus 7a24fc3 gelten für 0.7, Phasenschutz wird nicht weiter gekürzt. Offene Fragen aus WB8 und WB9 dazu sind erledigt.

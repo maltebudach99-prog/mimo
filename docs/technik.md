@@ -505,6 +505,39 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   ohne neue Effekte 11,84 → 9,28–9,32 ms, mit 12,58 → 10,14–10,43 ms. Aufschlüsselung vorher: Formen normaler Gegner 6,8 ms (davon Details
   5,2), Weltgefahren/Aeryx-Muster 1,85, Warnungen 1,47, Boss-Form 0,74, Schatten 0,67, Lebensbalken/Ring/Aufblitzen je ≤ 0,23.
 
+### Musik und aufgenommene Klänge (0.7 U1)
+- **Herkunft:** Musik und Soundeffekte wurden mithilfe von OpenAI Sound für MIMO erstellt und nachbearbeitet. Im Spiel steht der Hinweis
+  unter Einstellungen → Ton (`settings.musicCredit`) und bei „Mitwirkende“ (`title.creditsSound`). Das unhörbare Wasserzeichen (SynthID)
+  bleibt in den Dateien, nicht gezielt entfernen. Musik nie als von Menschen gemacht ausgeben; Steam: KI-Inhalte im Fragebogen angeben.
+  Hochgeladen werden nur die komprimierten Fassungen in `js/music/`; die WAV-Originale bleiben lokal in `Ausgaben/0.7-musik/` (Klang-Plan dort).
+- **Dateien:** `js/music/<file>.js` = Ogg Opus als base64 (`G.musicPacks[file] = { kind: 'loop', loopStart, loopDur, rms, peak, data }`,
+  kurze Klänge zusammen in `js/music/sfx.js` mit `items`). Grund: der Updater 0.6.1 nimmt nur .js unter js/ (keine Tondateien), und file://
+  verbietet fetch – <script> geht. Erzeugt mit `werkzeuge/musik/packen.js` (Electron aus desktop/node_modules, WebCodecs AudioEncoder,
+  72 kbit/s Musik, 64 kbit/s Klänge, kein ffmpeg nötig):
+  `& desktop\node_modules\electron\dist\electron.exe werkzeuge\musik\packen.js [id,…] [--proben]`. Quellen und Anlauf-Schnitt in
+  `werkzeuge/musik/liste.js`; --proben schreibt Nahtproben nach Ausgaben/0.7-musik/opus-proben. Naht: der Packer legt 0,25 s Ende vor und
+  0,25 s Anfang hinter das Stück, misst den Decoder-Versatz und schreibt loopStart/loopDur; beim Laden blendet `_seamBlend` die letzten
+  20 ms vor loopEnd in den Vorlauf über (gleiche Rechnung im Packer) → nahtlos. Angriffe: Anlauf bis 25 ms vor der lautesten Stelle
+  abgeschnitten, 4 ms eingeblendet. Grenzen von 0.6.1 prüft `tests/musik.node.js` (Endungen, ASCII, ≤ 8 MB je Datei, ≤ 40 MB entpackt,
+  ≤ 20 MB gepackt, Ziel ≤ 16 MB; Stand 12,8 MB gepackt).
+- **Daten** `js/data/music.js` (`G.musicData`): tracks (Datei + Feinabgleich db), worlds (Welt-Id → Stück), boss (stems, stageDb, map je
+  Phasenzahl, stageFade), level (target −18 dB, fade, fadeIn, pause, seam, decodeRate 32000), ambience (Turm-Kulisse bei Musik), duck
+  (Warnklang → [Tiefe, Dauer]), samples (Klang-Id → db, pitch, vary, rapid [s, Faktor, Tiefpass]).
+- **Logik** im bestehenden `AudioSystem` (kein zweites System): Bus music (Regler `musicVolume`) → musLevel (Pause/Niederlage) → musDuck →
+  master. `setMusic(key, stage)` lädt erst und blendet dann über (das laufende Stück spielt solange weiter); Boss = drei Quellen mit gleicher
+  Startzeit, Phase → nur Gain-Überblendung. Shop merkt die Stelle des vorigen Stücks (`mus.resume`). `preloadMusic('boss')` eine Welle/Ebene
+  vorher. `_musicGc` gibt alles frei, was nicht spielt, ausblendet, gewünscht, vorgemerkt oder für die Shop-Rückkehr nötig ist; der Text
+  der Datei wird nach dem Dekodieren freigegeben. `play(id)`: Aufnahme vor erzeugtem Klang; `type: 'none'` in effectData.sounds = nur Aufnahme;
+  Klänge aus `duck` umgehen das Stimmenlimit und senken die Musik ab. Läuft Musik, ersetzt sie im Turm das Dröhnen (`ambience`).
+  Fehlt eine Datei/kein Ton: still bzw. erzeugter Klang, keine Ausnahme. Desktop: `audio.unlock()` gleich beim Start (Electron erlaubt Ton
+  ohne Nutzeraktion); Browser zusätzlich keyup (focusNav fängt keydown ab).
+- **Steuerung** `musicTick()` in js/main.js (Spiel-Update + `loop.onReasonsChange`, per Microtask zusammengefasst): Titel/Klassenwahl →
+  title, Pausengrund shop → shop, lebender Boss (`enemySystem.featured`, category boss) → boss mit `musicBossStage` (bk.phase/bk.phases bzw.
+  e.phase/def.phases+1), Turm → tower, sonst `musicData.worlds[worlds.currentId]`.
+- **Messung (25.12.2026, Electron 45):** Laden + Dekodieren je Stück 180–260 ms (asynchron, kein Ruckeln), dekodiert bei 32 kHz 17–28 MB je
+  Stück; im Spiel liegen meist 1 Stück (≤ 28 MB), vor/bei Bossen zusätzlich die drei Stufen (60 MB), im Shop Shop + vorheriges Stück.
+  Test: `tests/music.test.html`.
+
 ## 10. Veröffentlichen & Hosting
 - Veröffentlichen: GitHub Pages, Repo `maltebudach99-prog/mimo`, Adresse https://mimofantasy.de/ (Custom Domain, Datei `CNAME`; DNS bei IONOS: A/AAAA `@` auf GitHub Pages, CNAME `www` → `maltebudach99-prog.github.io`, TXT `_github-pages-challenge-maltebudach99-prog` zur Verifizierung). Altes Repo `magierballerung` = nur Umzugsseite (`publish.ps1 -MovePage`, nie Custom Domain). Hochladen mit `publish.ps1` (nur gh CLI, kein Git nötig; lädt nur geänderte Dateien als ein Commit hoch) – siehe Release-Regeln. Seit 0.5 E Teil 1: Online löschen nur ausdrücklich mit `-Delete "a,b"`
   (nur Patch-Branches, die Datei muss in der Quelle fehlen – Projektordner bzw. `-Source` –, geschützt: CNAME/index.html/manifest; auf `main` gelangt die Löschung nur über den nächsten Browser-Release, nicht über Desktop-Releases). Browser-Hotfix und Desktop-Release:
