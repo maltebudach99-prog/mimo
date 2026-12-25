@@ -39,6 +39,11 @@
   }
 
   const icon = (name) => (G.menuIcons ? G.menuIcons.html(name) : ''); // gezeichnete Symbole statt Emojis (0.7 M3)
+  // Farbige Symbole (js/data/symbolIcons.js über js/ui/icons.js): Quest-Arten q-<Messgröße>, Statistik, Rangliste
+  const QUEST_ACCENT = '#f0d9a0';
+  const art = (id, size, accent, cls) => (G.icons && G.icons.has(id) ? G.icons.html(id, size, accent || QUEST_ACCENT, null, cls) : '');
+  // Plätze 1–3: Zahl in Gold, Silber, Bronze statt Medaillen-Emojis
+  const rankCell = (i) => `<td class="lb-rank${i < 3 ? ' lb-top lb-top-' + (i + 1) : ''}">${i + 1}</td>`;
 
   function rewardChips(r) {
     return rewardParts(r).map((p) => `<span class="q-chip">${esc(p)}</span>`).join('');
@@ -157,7 +162,7 @@
     _questCard(info, extraClass) {
       const d = info.def;
       return `<div class="q-card ${info.done ? 'done' : ''} ${extraClass || ''}">` +
-        `<div class="q-head"><strong>${esc(d.name)}</strong>${info.done ? `<span class="q-done">${icon('check')}${G.t('journal.done')}</span>` : ''}</div>` +
+        `<div class="q-head"><strong>${art('q-' + d.metric, 24, null, 'q-art')}${esc(d.name)}</strong>${info.done ? `<span class="q-done">${icon('check')}${G.t('journal.done')}</span>` : ''}</div>` +
         `<div class="q-text">${esc(d.text)}</div>` +
         progressBar(info.progress, info.target, info.done, d.metric) +
         `<div class="q-rewards">${rewardChips(d.reward)}</div></div>`;
@@ -225,23 +230,23 @@
       const s = this.stats;
       const r = s.itemsByRarity;
       const tiles = [
-        [G.t('stats.highestLevel'), num(Math.max(s.highestLevel, this.progression.level)), '⭐'],
-        [G.t('stats.highestWave'), num(s.highestWave), '🌊'],
-        [G.t('stats.monsters'), num(s.monstersKilled), '⚔️', G.t('stats.monstersSub', { elites: num(s.elitesKilled) })],
-        [G.t('stats.unleashed'), num(s.unleashedKilled), '⛓️', G.t('stats.unleashedSub')],
-        [G.t('stats.bosses'), num(s.bossesKilled + s.minibossesKilled), '👑', G.t('stats.bossesSub', { bosses: num(s.bossesKilled), minibosses: num(s.minibossesKilled) })],
-        [G.t('stats.items'), num(s.itemsFound), '🎒', G.t('stats.itemsSub', { normal: num(r.normal), epic: num(r.epic), legendary: num(r.legendary) })],
-        [G.t('stats.chests'), num(s.chestsOpened), '🧰'],
-        [G.t('stats.glueglue'), num(s.glueglueEarned), '🪙'],
-        [G.t('stats.mimo'), num(r.mimo), '✦'],
-        [G.t('stats.playTime'), playTime(this.playStats.playTime), '⏱️'],
-        [G.t('stats.prestige'), num(s.prestige), '🔱', G.t('stats.prestigeLocked')],
-        [G.t('stats.waves'), num(s.wavesCompleted), '✅'],
-        [G.t('stats.abilities'), num(s.abilitiesUsed), '✨'],
-        [G.t('stats.deaths'), num(s.deaths), '💀'],
+        [G.t('stats.highestLevel'), num(Math.max(s.highestLevel, this.progression.level)), 'q-levelReached'],
+        [G.t('stats.highestWave'), num(s.highestWave), 'q-waveReached'],
+        [G.t('stats.monsters'), num(s.monstersKilled), 'q-kills', G.t('stats.monstersSub', { elites: num(s.elitesKilled) })],
+        [G.t('stats.unleashed'), num(s.unleashedKilled), 'bd-elite', G.t('stats.unleashedSub')],
+        [G.t('stats.bosses'), num(s.bossesKilled + s.minibossesKilled), 'q-bossKills', G.t('stats.bossesSub', { bosses: num(s.bossesKilled), minibosses: num(s.minibossesKilled) })],
+        [G.t('stats.items'), num(s.itemsFound), 'q-itemsFound', G.t('stats.itemsSub', { normal: num(r.normal), epic: num(r.epic), legendary: num(r.legendary) })],
+        [G.t('stats.chests'), num(s.chestsOpened), 'q-chestsOpened'],
+        [G.t('stats.glueglue'), num(s.glueglueEarned), 'q-glueglueEarned'],
+        [G.t('stats.mimo'), num(r.mimo), 'q-maxUpgrade'],
+        [G.t('stats.playTime'), playTime(this.playStats.playTime), 'q-playTime'],
+        [G.t('stats.prestige'), num(s.prestige), 'q-prestige', G.t('stats.prestigeLocked')],
+        [G.t('stats.waves'), num(s.wavesCompleted), 'q-wavesCompleted'],
+        [G.t('stats.abilities'), num(s.abilitiesUsed), 'q-abilitiesUsed'],
+        [G.t('stats.deaths'), num(s.deaths), 'bd-lowHp'],
       ];
       return `<section class="j-section"><h2>Statistik</h2><div class="stat-grid">${tiles
-        .map(([label, value, icon, sub]) => `<div class="stat-tile"><span class="st-icon">${icon}</span><span class="st-value">${value}</span><span class="st-label">${label}</span>${sub ? `<span class="st-sub">${esc(sub)}</span>` : ''}</div>`)
+        .map(([label, value, icon, sub]) => `<div class="stat-tile"><span class="st-icon">${art(icon, 40)}</span><span class="st-value">${value}</span><span class="st-label">${esc(label)}</span>${sub ? `<span class="st-sub">${esc(sub)}</span>` : ''}</div>`)
         .join('')}</div></section>`;
     }
 
@@ -253,8 +258,8 @@
       top.forEach((run, i) => {
         const cls = G.classes[run.classId];
         const title = G.titleName(run.title);
-        rows += `<tr class="${cur && run.id === cur.id ? 'current' : ''}"><td class="lb-rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>` +
-          `<td>${run.prestige ? `<span class="lb-prestige" title="${G.t('leaderboard.prestige', { level: run.prestige })}">🔱${run.prestige}</span> ` : ''}${esc(cls.name)}${title ? `<span class="lb-title">${esc(title)}</span>` : ''}</td><td class="num">${run.wave}</td>` +
+        rows += `<tr class="${cur && run.id === cur.id ? 'current' : ''}">${rankCell(i)}` +
+          `<td>${run.prestige ? `<span class="lb-prestige" title="${G.t('leaderboard.prestige', { level: run.prestige })}">${art('q-prestige', 16, '#ffd23f', 'lb-art')}${run.prestige}</span> ` : ''}${esc(cls.name)}${title ? `<span class="lb-title">${esc(title)}</span>` : ''}</td><td class="num">${run.wave}</td>` +
           `<td>${run.world && G.worldData ? esc(G.worldData.byId[run.world].name) : '–'}</td><td class="num">${run.level}</td>` +
           `<td>${esc(new Date(run.date).toLocaleDateString('de-DE'))}</td></tr>`;
       });
@@ -278,7 +283,7 @@
       rows.forEach((r, i) => {
         const cls = G.classes[r.classId];
         const floor = r.tier > 1 ? G.t('leaderboard.towerTier', { tier: ['I', 'II', 'III'][r.tier - 1], floor: r.e.floor }) : String(r.e.floor);
-        body += `<tr><td class="lb-rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${esc(cls ? cls.name : r.classId)}</td><td class="num">${esc(floor)}</td>` +
+        body += `<tr>${rankCell(i)}<td>${esc(cls ? cls.name : r.classId)}</td><td class="num">${esc(floor)}</td>` +
           `<td>${r.e.start > 1 ? esc(G.t('leaderboard.towerFrom', { floor: r.e.start })) : esc(G.t('leaderboard.towerFull'))}</td><td>${r.e.at ? esc(new Date(r.e.at).toLocaleDateString('de-DE')) : '–'}</td></tr>`;
       });
       return `<section class="j-section"><h2>${G.t('leaderboard.towerTitle')} <span class="j-reset">${G.t('leaderboard.towerSubtitle')}</span></h2>` +

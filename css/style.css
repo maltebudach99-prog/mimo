@@ -791,6 +791,7 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
   position: relative; width: 58px; height: 58px; border-radius: 50%; padding: 0; font-size: 24px; opacity: 0.85;
   font-family: "Segoe UI Emoji", "Apple Color Emoji", system-ui, sans-serif; background: rgba(45, 51, 59, 0.85);
 }
+.touch-ability .touch-art { display: block; margin: auto; width: 36px; height: 36px; pointer-events: none; }
 .touch-ability.empty { opacity: 0.35; }
 .touch-ability.cooling { filter: grayscale(0.8) brightness(0.7); }
 .touch-ability.pressed { transform: scale(0.9); background: #373e47; }
@@ -924,6 +925,23 @@ body[data-device="pad"]:not(.title-open) :is(.inv-panel, .journal-panel) { heigh
 .talent-lock { grid-column: 2; }
 .talent { display: flex; align-items: center; gap: 6px; flex: 1 1 120px; min-height: 44px; padding: 6px 8px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #c9d1d9; text-align: left; font-size: 13px; }
 .talent .talent-icon { font-size: 18px; font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
+.comp-abilities li { display: flex; align-items: center; gap: 6px; }
+.comp-abilities .comp-li-icon { flex: none; width: 22px; height: 22px; }
+/* Tagebuch: Symbole der Quest-Arten, Statistik, Rangliste (0.7) */
+#journal .q-head strong .q-art { width: 24px; height: 24px; flex: none; }
+.st-icon .icon { width: 40px; height: 40px; display: block; margin: 0 auto; }
+.lb-prestige { display: inline-flex; align-items: center; gap: 2px; }
+.lb-prestige .lb-art { width: 16px; height: 16px; }
+.lb-rank.lb-top { font-weight: 800; font-size: 20px; }
+.lb-top-1 { color: #ffd23f; }
+.lb-top-2 { color: #d6dde6; }
+.lb-top-3 { color: #e0975a; }
+/* Gezeichnete Symbole (0.7, js/ui/icons.js) statt Emojis: Fähigkeiten, Talente (mind. 40 px), Bäume */
+.has-art { display: inline-flex; flex: none; line-height: 0; vertical-align: middle; }
+.has-art > canvas { display: block; }
+.talent .talent-icon.has-art { margin: -2px 0; }
+.skill-tab .tab-art { margin-right: 2px; }
+.talent-tree-head .tree-art, .skill-branch .branch-icon { margin-right: 4px; vertical-align: -6px; }
 .talent .talent-name { flex: 1; }
 .talent .talent-pts { font-size: 12px; color: #8b949e; font-weight: 700; }
 .talent.can { border-color: #5ee08a; }
@@ -2140,6 +2158,7 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
   #upgrade-cards .upgrade-card { width: min(340px, 92vw); min-height: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; text-align: left; padding: 12px; }
   #upgrade-cards .upgrade-card > :not(.upgrade-icon) { grid-column: 2; }
   #upgrade-cards .upgrade-icon { grid-row: 1 / span 3; width: 56px; height: 56px; font-size: 30px; }
+  #upgrade-cards .upgrade-icon > canvas { width: 36px !important; height: 36px !important; }
   #upgrade-cards .upgrade-card small { margin-top: 0; }
   .upgrade-inner h1#upgrade-title { font-size: 26px; }
 }
@@ -2182,3 +2201,9 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
   .result-card { grid-template-columns: 64px minmax(0, 1fr); padding: 12px; } .result-card .result-icon { width: 64px; height: 64px; }
   .result-actions { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 0.7: Kleine graue Schrift auf Weltkarte, Prestige und Meisterschaft – mindestens 13 px und heller (Abnahme M3) */
+:is(#worlds, #prestige) :is(.muted, .small, .wm-keys, .wm-st, .wm-next, .j-reset, .world-facts span) { font-size: max(13px, 1em); color: #cbc4ec; }
+:is(.mastery-run, .mastery-grid, .mastery-shop) :is(p, .muted, .small) { font-size: 14px; }
+:is(.mastery-run, .mastery-grid, .mastery-shop) :is(.muted, .small) { color: #cbc4ec; }
+#prestige .prestige-preview td:first-child { color: #cbc4ec; }

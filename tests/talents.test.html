@@ -24,6 +24,11 @@
   <script src="../js/data/talents.js"></script>
   <script src="../js/data/summons.js"></script>
   <script src="../js/data/upgrades.js"></script>
+  <script src="../js/data/icons.js"></script>
+  <script src="../js/data/menuArt.js"></script>
+  <script src="../js/data/symbolIcons.js"></script>
+  <script src="../js/data/talentIcons.js"></script>
+  <script src="../js/ui/icons.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
   <script src="../js/save/saveManager.js"></script>
@@ -640,6 +645,31 @@
       assert(env.talents.aggregate() === agg, 'Werte werden ständig neu berechnet');
       env.combat.damageNumbers.clear && env.combat.damageNumbers.clear();
       return `${ms.toFixed(0)} ms für 10.000 Treffer`;
+    });
+
+    test('Symbole (0.7): jedes Talent hat Grundbild + Abzeichen, Kapstein je Baum, jede Fähigkeit ein Symbol', () => {
+      const ti = G.talentIcons;
+      const ic = G.iconData.icons;
+      const ids = [];
+      for (const c of Object.keys(G.talentData.byClass)) for (const tree of G.talentData.byClass[c]) {
+        for (const tier of tree.tiers) for (const t of tier) ids.push(t.id);
+        assert(ic['kap-' + tree.id] && ic['tree-' + tree.id] && G.iconData.frames['kap-' + tree.id], 'Baum ' + tree.id);
+        const last = tree.tiers[tree.tiers.length - 1];
+        assert(last.some((t) => ti[t.id] && ti[t.id][0] === 'kap-' + tree.id), 'Kapstein fehlt: ' + tree.id);
+      }
+      assert(Object.keys(ti).length === ids.length, 'Einträge ' + Object.keys(ti).length + ' / ' + ids.length);
+      for (const id of ids) {
+        const e = ti[id];
+        assert(e && ic[e[0]], 'Grundbild fehlt: ' + id);
+        assert(e[1] === null || G.symbolData.badgeColors[e[1]], 'Abzeichen fehlt: ' + id);
+        const art = G.icons.talent(id);
+        assert(art && G.icons.has(art), 'Symbol nicht zeichenbar: ' + id);
+      }
+      for (const id of Object.keys(G.abilityData.byId)) assert(G.icons.ability(id), 'Fähigkeit ohne Symbol: ' + id);
+      const cv = G.icons.canvas(G.icons.talent(ids[0]), 40, '#ff8a3d', 'tree-' + G.talentData.byClass.mage[0].id);
+      assert(cv && cv.width >= 40, 'Zeichnen');
+      assert(G.icons.canvas(G.icons.talent(ids[0]), 40, '#ff8a3d', 'tree-' + G.talentData.byClass.mage[0].id) === cv, 'Zwischenspeicher');
+      return ids.length + ' Talente';
     });
 
     const passed = results.filter((r) => r.ok).length;

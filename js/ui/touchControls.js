@@ -145,6 +145,12 @@
       this.input.mouse.leftDown = false;
     }
 
+    // Gezeichnetes Symbol der Fähigkeit (Emoji nur, falls keins da ist); nur beim Neuaufbau der Knöpfe
+    _art(id, def) {
+      const art = G.icons && G.icons.ability(id);
+      return (art && G.icons.html(art, 36, def.color, null, 'touch-art')) || def.icon;
+    }
+
     refreshButtons() {
       if (!this.buttonsRoot || !this.enabled) return;
       const ultimate = this.skillTree.ultimate(); // eigener Knopf, nur wenn gewählt
@@ -155,7 +161,7 @@
         let html = '';
         for (let i = 0; i < slots.length; i++) {
           const def = slots[i] ? this.abilityData.byId[slots[i]] : null;
-          html += `<button type="button" class="touch-ability${def ? '' : ' empty'}${def && def.ultimate ? ' ultimate' : ''}" data-slot="${i}" aria-label="${def ? def.name : G.t('touch.emptySlot')}">${def ? def.icon : ''}<span class="hud-key">${i + 1}</span></button>`;
+          html += `<button type="button" class="touch-ability${def ? '' : ' empty'}${def && def.ultimate ? ' ultimate' : ''}" data-slot="${i}" aria-label="${def ? def.name : G.t('touch.emptySlot')}">${def ? this._art(slots[i], def) : ''}<span class="hud-key">${i + 1}</span></button>`;
         }
         this.buttonsRoot.innerHTML = html;
         this.buttonsRoot.classList.toggle('with-ultimate', !!ultimate);

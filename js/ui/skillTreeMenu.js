@@ -108,6 +108,24 @@
   }
   const markSvg = (size) => (G.menuArt ? `<svg class="mastery-mark" viewBox="0 0 20 20" width="${size}" height="${size}" aria-hidden="true">${G.menuArt.mark}</svg>` : '');
 
+  // Gezeichnetes Symbol (js/ui/icons.js, einmal gezeichnet und zwischengespeichert); Emoji nur, falls es keins gibt
+  function art(className, id, size, accent, frame, fallback) {
+    const span = el('span', className);
+    const cv = id && G.icons ? G.icons.element(id, size, accent, frame) : null;
+    if (cv) {
+      span.classList.add('has-art');
+      span.appendChild(cv);
+    } else span.textContent = fallback;
+    return span;
+  }
+  const abilityArt = (className, def, size, classId) => art(className, G.icons && G.icons.ability(def.id), size, def.color, (def.ultimate ? 'ult-' : 'cls-') + classId, def.icon);
+  // Talent: Grundbild + Abzeichen (Weg A); Kapstein (Ultimative des Baums) eigens gezeichnet, Rahmen in Baumfarbe
+  const talentArt = (className, t, tree, size) => {
+    const id = G.icons && G.icons.talent(t.id);
+    return art(className, id, size, tree.color, (id && id.startsWith('kap-') ? 'kap-' : 'tree-') + tree.id, t.icon || '•');
+  };
+  const treeArt = (className, tree, size) => art(className, G.icons && G.icons.has('tree-' + tree.id) ? 'tree-' + tree.id : null, size, tree.color, null, tree.icon);
+
   function el(tag, className, text) {
     const n = document.createElement(tag);
     if (className) n.className = className;
@@ -385,7 +403,7 @@
       const slots = el('div', 'skill-slots');
       t.slots.forEach((id, i) => {
         const s = el('div', 'skill-slot');
-        s.append(G.controlText.element('span', 'slot-key', 'slotKey', i), el('span', 'slot-icon', id ? G.abilityData.byId[id].icon : '–'), el('span', 'slot-name', id ? G.abilityData.byId[id].name : G.t('skills.empty')));
+        s.append(G.controlText.element('span', 'slot-key', 'slotKey', i), id ? abilityArt('slot-icon', G.abilityData.byId[id], 32, t.classId) : el('span', 'slot-icon', '–'), el('span', 'slot-name', id ? G.abilityData.byId[id].name : G.t('skills.empty')));
         if (id) {
           const rm = el('button', 'slot-remove', '×');
           rm.type = 'button';
@@ -403,7 +421,7 @@
         // fester Platz der Ultimativen: nur Anzeige, gewechselt wird im Talentbaum
         slots.classList.add('with-ultimate');
         const s = el('div', 'skill-slot ultimate');
-        s.append(G.controlText.element('span', 'slot-key', 'slotKey', G.abilityData.ULTIMATE_SLOT), el('span', 'slot-icon', ultDef.icon), el('span', 'slot-name', ultDef.name));
+        s.append(G.controlText.element('span', 'slot-key', 'slotKey', G.abilityData.ULTIMATE_SLOT), abilityArt('slot-icon', ultDef, 32, t.classId), el('span', 'slot-name', ultDef.name));
         slots.appendChild(s);
       }
       c.appendChild(slots);
@@ -412,7 +430,7 @@
       const basic = G.abilityData.basicUpgrades[t.classId];
       const bCard = el('div', 'skill-card basic');
       bCard.style.setProperty('--skill-color', basic.color);
-      bCard.append(this._cardHeader(basic.icon, G.t('skills.basicAttack', { name: basic.name }), t.basicRank, G.abilityData.BASIC_MAX_RANK));
+      bCard.append(this._cardHeader(art('skill-icon', G.icons && G.icons.basic(t.classId), 44, basic.color, 'cls-' + t.classId, basic.icon), G.t('skills.basicAttack', { name: basic.name }), t.basicRank, G.abilityData.BASIC_MAX_RANK));
       bCard.appendChild(el('p', 'skill-desc', G.t('skills.perRank', { text: perRankText(basic.perRank) })));
       const bNext = t.basicNextRankLevel();
       bCard.appendChild(el('p', bNext ? 'skill-next' : 'skill-stats', bNext ? G.t('skills.basicNext', { rank: t.basicRank + 1, level: bNext }) : G.t('skills.maxRank')));
@@ -426,7 +444,10 @@
           const list = t.abilities().filter((d) => d.branch === b.id);
           if (!list.length) continue;
           const head2 = el('div', 'skill-branch');
-          head2.append(el('h2', null, `${b.icon} ${b.name}`), el('p', 'muted', b.description));
+          const h2 = el('h2');
+          const bt = (G.talentData.byClass[t.classId] || []).find((x) => x.id === b.id || x.name === b.name); // Richtung = gleichnamiger Talentbaum
+          h2.append(bt ? treeArt('branch-icon', bt, 28) : el('span', 'branch-icon', b.icon), document.createTextNode(' ' + b.name));
+          head2.append(h2, el('p', 'muted', b.description));
           c.appendChild(head2);
           const grid = el('div', 'skill-grid');
           for (const def of list) grid.appendChild(this._abilityCard(def));
@@ -481,7 +502,11 @@
       const tools = el('div', 'talent-tools');
       T.pages().forEach((p, i) => {
         const unlocked = T.isPageUnlocked(i);
-        const b = el('button', `slot-btn talent-page${i === T.activePageIndex() ? ' active' : ''}`, unlocked ? p.name : `🔒 ${p.name}`);
+        const b = el('button', `slot-btn talent-page${i === T.activePageIndex() ? ' active' : ''}`, unlocked || !G.menuIcons ? p.name : undefined);
+        if (!unlocked && G.menuIcons) {
+          b.innerHTML = G.menuIcons.html('lock'); // Schloss gezeichnet (0.7)
+          b.appendChild(document.createTextNode(p.name));
+        } else if (!unlocked) b.textContent = '🔒 ' + p.name;
         b.type = 'button';
         b.disabled = (!canRespec && i !== T.activePageIndex()) || !unlocked;
         if (!unlocked) b.title = G.t('talents.pageLocked');
@@ -513,7 +538,8 @@
         if (this.treeTab >= trees.length) this.treeTab = 0;
         const tabs = el('div', 'talent-tree-tabs');
         trees.forEach((tree, i) => {
-          const b = el('button', `skill-tab${i === this.treeTab ? ' active' : ''}`, `${tree.icon} ${tree.name} (${T.treePoints(tree)})`);
+          const b = el('button', `skill-tab${i === this.treeTab ? ' active' : ''}`);
+          b.append(treeArt('tab-art', tree, 20), document.createTextNode(` ${tree.name} (${T.treePoints(tree)})`));
           b.type = 'button';
           b.addEventListener('click', () => {
             this.treeTab = i;
@@ -540,7 +566,9 @@
       col.style.setProperty('--skill-color', tree.color || '#ffd23f');
       const h = el('div', 'talent-tree-head');
       const maxPoints = G.talentData.tiers.reduce((n, tier) => n + (tier.kind === 'split' ? tier.points : 1), 0);
-      h.append(el('strong', null, `${tree.icon} ${tree.name}`), el('span', 'talent-count', `${T.treePoints(tree)} / ${maxPoints}`));
+      const hs = el('strong');
+      hs.append(treeArt('tree-art', tree, 32), document.createTextNode(' ' + tree.name));
+      h.append(hs, el('span', 'talent-count', `${T.treePoints(tree)} / ${maxPoints}`));
       col.appendChild(h);
       col.appendChild(el('p', 'muted small', tree.description));
       tree.tiers.forEach((list, ti) => {
@@ -566,7 +594,7 @@
           if (this.selected === t.id) cls.push('selected');
           const b = el('button', cls.join(' '));
           b.type = 'button';
-          b.append(el('span', 'talent-icon', t.icon || '•'), el('span', 'talent-name', t.name));
+          b.append(talentArt('talent-icon', t, tree, 40), el('span', 'talent-name', t.name));
           if (tier.kind === 'split') b.appendChild(el('span', 'talent-pts', `${pts}/${tier.points}`));
           if (t.ultimate) b.appendChild(el('span', 'talent-tag', G.t('talents.kindUltimate')));
           if (pts > 0 && single) b.appendChild(el('span', 'talent-check', `✓ ${G.t('talents.picked')}`));
@@ -621,7 +649,7 @@
       const pts = T.points(t.id);
       box.style.setProperty('--skill-color', info.tree.color || '#ffd23f');
       const head = el('div', 'skill-card-head');
-      head.append(el('span', 'skill-icon', t.icon || '•'), el('strong', null, t.name));
+      head.append(talentArt('skill-icon', t, info.tree, 56), el('strong', null, t.name));
       const kind = t.ultimate ? G.t('talents.kindUltimate') : tier.kind === 'split' ? G.t('talents.kindSplit', { points: pts, max: tier.points }) : tier.kind === 'keystone' ? G.t('talents.kindKeystone') : G.t('talents.kindChoice');
       head.appendChild(el('span', 'muted small', G.t('talents.detailHead', { tree: info.tree.name, tier: info.tierIndex + 1, kind })));
       box.appendChild(head);
@@ -672,9 +700,10 @@
       return box;
     }
 
+    // icon: fertiges Element (art/abilityArt) oder Text
     _cardHeader(icon, name, rank, max) {
       const h = el('div', 'skill-card-head');
-      h.append(el('span', 'skill-icon', icon), el('strong', null, name));
+      h.append(typeof icon === 'string' ? el('span', 'skill-icon', icon) : icon, el('strong', null, name));
       const pips = el('span', 'skill-pips');
       for (let i = 1; i <= max; i++) pips.appendChild(el('span', i <= rank ? 'pip on' : 'pip'));
       h.appendChild(pips);
@@ -695,7 +724,7 @@
       const unlocked = t.isUnlocked(def.id);
       const card = el('div', `skill-card${unlocked ? '' : ' locked'}`);
       card.style.setProperty('--skill-color', def.color);
-      card.appendChild(this._cardHeader(def.icon, def.name, rank, def.maxRank));
+      card.appendChild(this._cardHeader(abilityArt('skill-icon', def, 44, t.classId), def.name, rank, def.maxRank));
       card.appendChild(el('p', 'skill-desc', def.description));
       if (!unlocked) {
         card.appendChild(el('p', 'skill-lock', def.ultimate && def.talentOnly ? G.t('skills.ultimateLocked') : G.t('skills.unlockAt', { level: def.unlockLevel })));

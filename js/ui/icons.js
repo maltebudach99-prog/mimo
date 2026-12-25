@@ -1,20 +1,34 @@
 // Gezeichnete Symbole mit Cache (Daten: js/data/icons.js): Titelbildschirm, Inventar, Shop, Crafting, HUD, Beute am Boden.
 //   Canvas:  G.icons.draw(ctx, id, x, y, größe, farbe, ratio, rahmen)  – x/y = Mitte; G.icons.drawItem(ctx, item, x, y, größe, framed)
 //   DOM:     element.appendChild(G.icons.element(id, größe, farbe, rahmen)); in HTML-Vorlagen G.icons.itemHtml(item, größe, framed)
-//   rahmen:  Seltenheit ('normal' … 'mimo') oder 'slot' (Silhouette eines leeren Platzes)
+//   rahmen:  Seltenheit ('normal' … 'mimo') oder 'slot' (Silhouette eines leeren Platzes), Klasse 'cls-…'/'ult-…', Baum 'tree-…'/'kap-…'
+//   Talente: id '<grundbild>+<abzeichen>' (Weg A, js/data/talentIcons.js) = Grundbild mit Abzeichen unten rechts in der Farbe der Wirkung
+//   Fähigkeiten/Talente: G.icons.ability(id), G.icons.talent(talentId) liefern die fertige Id (einmal gebaut, keine Strings im Game Loop)
 // Jedes Symbol wird je Farbe und Auflösungsstufe nur einmal gezeichnet.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
   const STEPS = [32, 48, 64, 96, 128, 192, 256]; // Auflösungsstufen: Größenänderungen erzeugen nicht ständig neue Bilder
-  const LIMIT = 240; // Bilder im Cache (Symbol × Farbe × Rahmen × Stufe); klein (32–64 px)
+  const LIMIT = 600; // Bilder im Cache (Symbol × Farbe × Rahmen × Stufe); klein (32–96 px). 0.7: Talente, Abzeichen und Fähigkeiten teilen sich den Cache mit den Items
   const cache = new Map(); // id → Farbe → Rahmen → Größenstufe → Canvas
   let count = 0;
   let tick = 0;
   const paths = new Map();
   const stats = { renders: 0 };
 
-  const has = (id) => Object.prototype.hasOwnProperty.call(G.iconData.icons, id);
+  const own = (id) => Object.prototype.hasOwnProperty.call(G.iconData.icons, id);
+  // Zusammengesetzt: '<grundbild>+<abzeichen>' (Abzeichen ohne 'bd-')
+  // Ergebnis gemerkt: auch zusammengesetzte Ids erzeugen bei Cache-Treffern keine neuen Strings
+  const known = new Map();
+  const has = (id) => {
+    let v = known.get(id);
+    if (v === undefined) {
+      const k = id.indexOf('+');
+      v = k < 0 ? own(id) : own(id.slice(0, k)) && own('bd-' + id.slice(k + 1)) && !!(G.symbolData && G.symbolData.badgeColors[id.slice(k + 1)]);
+      known.set(id, v);
+    }
+    return v;
+  };
 
   function path(d) {
     let p = paths.get(d);
@@ -210,17 +224,63 @@
     cv = document.createElement('canvas');
     cv.width = cv.height = size;
     const ctx = cv.getContext('2d');
-    if (f) renderFramed(ctx, id, color, f, size, small);
+    const plus = id.indexOf('+');
+    const base = plus < 0 ? id : id.slice(0, plus);
+    if (f) renderFramed(ctx, base, color, f, size, small);
     else {
+      ctx.save();
       ctx.scale(size / 70, size / 70);
       ctx.translate(3, 3); // Rand für den Umriss
-      render(ctx, id, color);
+      render(ctx, base, color);
+      ctx.restore();
     }
+    if (plus >= 0) badge(ctx, id.slice(plus + 1), size);
     cv.used = ++tick;
     bySize.set(sizeKey, cv);
     if (++count > LIMIT) evictOldest();
     stats.renders++;
     return cv;
+  }
+
+  // Abzeichen unten rechts: dunkle Scheibe mit Rand in der Farbe der Wirkung, darin das Wirkungssymbol (halbe Kantenlänge)
+  function badge(ctx, name, size) {
+    const col = G.symbolData.badgeColors[name];
+    const b = Math.round(size * 0.5);
+    const x = size - b / 2 - 1;
+    const y = size - b / 2 - 1;
+    ctx.beginPath();
+    ctx.arc(x, y, b / 2 - 0.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#0d0b1e';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, size / 32);
+    ctx.strokeStyle = col;
+    ctx.stroke();
+    const inner = Math.round(b * 0.86);
+    const src = canvas('bd-' + name, inner, col, null);
+    if (src) ctx.drawImage(src, x - inner / 2, y - inner / 2, inner, inner);
+  }
+
+  // Fertige Ids für Fähigkeiten und Talente (einmal gebaut, danach nur nachgeschlagen)
+  const abilityIds = new Map();
+  function ability(id) {
+    let s = abilityIds.get(id);
+    if (s === undefined) {
+      s = own('ab-' + id) ? 'ab-' + id : null;
+      abilityIds.set(id, s);
+    }
+    return s;
+  }
+  const basic = (classId) => (own('basic-' + classId) ? 'basic-' + classId : null);
+  const talentIds = new Map();
+  function talent(talentId) {
+    let s = talentIds.get(talentId);
+    if (s === undefined) {
+      const e = G.talentIcons && G.talentIcons[talentId];
+      s = e ? (e[1] ? e[0] + '+' + e[1] : e[0]) : null;
+      if (s && !has(s)) s = null;
+      talentIds.set(talentId, s);
+    }
+    return s;
   }
 
   function branch(map, key) {
@@ -308,9 +368,10 @@
   const slotHtml = (slot, size, cls) => html(G.itemData.slots[slot].symbol, size, null, 'slot', cls);
 
   G.icons = Object.freeze({
-    has, canvas, draw, element, url, html, accentFor, drawItem, itemHtml, slotHtml, stats,
+    has, canvas, draw, element, url, html, accentFor, drawItem, itemHtml, slotHtml, ability, basic, talent, stats,
     clearCache: () => {
       cache.clear();
+      known.clear();
       count = 0;
       for (const e of urls.values()) revoke(e);
       urls.clear();

@@ -50,7 +50,10 @@
         if (G.menuArt) btn.style.setProperty('--upc', G.menuArt.upgradeColors[id] || 'var(--m-light)'); // eigene Farbe je Verbesserung (0.7 M3)
         const icon = document.createElement('span');
         icon.className = 'upgrade-icon';
-        icon.textContent = u.icon;
+        // Gezeichnetes Symbol in der Farbe der Verbesserung (js/data/symbolIcons.js up-…); Emoji nur, falls keins da ist
+        const art = G.icons && G.icons.element('up-' + id, 44, G.menuArt ? G.menuArt.upgradeColors[id] : null);
+        if (art) icon.appendChild(art);
+        else icon.textContent = u.icon;
         const name = document.createElement('strong');
         name.textContent = u.name;
         const text = document.createElement('span');

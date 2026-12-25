@@ -11,6 +11,7 @@
     return String(Math.round(v * 10) / 10).replace('.', ',');
   }
 
+  const COLLECT_ICONS = { coin: 'comp-collectCoin', item: 'comp-collectItem', heal: 'comp-collectHeal', mana: 'comp-collectMana' };
   const TYPE_NAMES = {
     coin: () => G.t('companions.typeCoin'),
     item: () => G.t('companions.typeItem'),
@@ -19,28 +20,31 @@
   };
 
   // Fähigkeiten als lesbare Liste
+  // Zeilen [Symbol-Id, Text]; Symbole aus js/data/symbolIcons.js (comp-…), gezeichnet von js/ui/icons.js
   function abilityLines(def) {
     const a = def.attack;
     const lines = [];
-    lines.push(G.t('companions.attack', {
+    const add = (id, text) => lines.push([id, text]);
+    const splash = a.projectile && a.projectile.splashRadius;
+    add(splash ? 'comp-explosion' : a.kind === 'melee' ? 'comp-melee' : 'comp-ranged', G.t('companions.attack', {
       damage: num(a.damage),
       cooldown: num(a.cooldown),
       kind: a.kind === 'melee' ? G.t('companions.melee') : G.t('companions.ranged'),
       range: a.range,
-    }) + (a.projectile && a.projectile.splashRadius ? G.t('companions.withExplosion') : ''));
+    }) + (splash ? G.t('companions.withExplosion') : ''));
     const e = a.effects || {};
-    if (e.burn) lines.push(G.t('companions.burn', { dps: num(e.burn.dps) }));
-    if (e.slow) lines.push(G.t('companions.slow', { percent: Math.round((1 - e.slow.factor) * 100) }));
-    if (e.bleed) lines.push(G.t('companions.bleed', { dps: num(e.bleed.dps) }));
-    if (def.collector) lines.push(G.t('companions.collects', { types: def.collector.types.map((t) => TYPE_NAMES[t]()).join(', ') }));
-    if (def.itemFind) lines.push(G.t('companions.itemFind', { chance: Math.round(def.itemFind.chance * 100), rarity: Math.round(def.itemFind.rarity * 100) }));
+    if (e.burn) add('comp-burn', G.t('companions.burn', { dps: num(e.burn.dps) }));
+    if (e.slow) add('comp-slow', G.t('companions.slow', { percent: Math.round((1 - e.slow.factor) * 100) }));
+    if (e.bleed) add('comp-bleed', G.t('companions.bleed', { dps: num(e.bleed.dps) }));
+    if (def.collector) add(COLLECT_ICONS[def.collector.types[0]] || 'comp-collectItem', G.t('companions.collects', { types: def.collector.types.map((t) => TYPE_NAMES[t]()).join(', ') }));
+    if (def.itemFind) add('comp-itemFind', G.t('companions.itemFind', { chance: Math.round(def.itemFind.chance * 100), rarity: Math.round(def.itemFind.rarity * 100) }));
     const p = def.passive || {};
-    if (p.damageMult) lines.push(G.t('companions.passiveDamage', { percent: Math.round(p.damageMult * 100) }));
-    if (p.moveSpeedMult) lines.push(G.t('companions.passiveSpeed', { percent: Math.round(p.moveSpeedMult * 100) }));
-    if (p.critChanceAdd) lines.push(G.t('companions.passiveCrit', { percent: Math.round(p.critChanceAdd * 100) }));
-    if (p.armorAdd) lines.push(G.t('companions.passiveArmor', { armor: p.armorAdd }));
-    if (p.glueglueMult) lines.push(G.t('companions.passiveGlueglue', { percent: Math.round(p.glueglueMult * 100) }));
-    if (p.hpRegen) lines.push(G.t('companions.passiveRegen', { percent: num(p.hpRegen * 100) }));
+    if (p.damageMult) add('comp-passiveDamage', G.t('companions.passiveDamage', { percent: Math.round(p.damageMult * 100) }));
+    if (p.moveSpeedMult) add('comp-passiveSpeed', G.t('companions.passiveSpeed', { percent: Math.round(p.moveSpeedMult * 100) }));
+    if (p.critChanceAdd) add('comp-passiveCrit', G.t('companions.passiveCrit', { percent: Math.round(p.critChanceAdd * 100) }));
+    if (p.armorAdd) add('comp-passiveArmor', G.t('companions.passiveArmor', { armor: p.armorAdd }));
+    if (p.glueglueMult) add('comp-passiveGlueglue', G.t('companions.passiveGlueglue', { percent: Math.round(p.glueglueMult * 100) }));
+    if (p.hpRegen) add('comp-passiveRegen', G.t('companions.passiveRegen', { percent: num(p.hpRegen * 100) }));
     return lines;
   }
 
@@ -139,7 +143,7 @@
             `<h2>${esc(def.name)}</h2>${active ? `<span class="comp-active">${icon('check')}${G.t('companions.active')}</span>` : ''}` +
             `<div class="comp-role">${esc(def.role)}</div>` +
             `<p class="muted">${esc(def.description)}</p>` +
-            `<ul class="comp-abilities">${abilityLines(def).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` +
+            `<ul class="comp-abilities">${abilityLines(def).map(([id, l]) => `<li>${G.icons ? G.icons.html(id, 22, def.visual.glow, null, 'comp-li-icon') : ''}<span>${esc(l)}</span></li>`).join('')}</ul>` +
             `<div class="comp-unlock ${owned ? 'done' : ''}">${owned ? G.t('companions.unlocked') : `${icon('lock')}${esc(cs.unlockText(def))}`}</div>` +
             button +
           `</div>`

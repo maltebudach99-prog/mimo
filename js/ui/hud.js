@@ -176,11 +176,15 @@
       if (id) {
         const def = data[id];
         const stats = skillTree.getAbilityStats(id);
-        ctx.font = ICON_FONT;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(def.icon, x + size / 2, y0 + size / 2);
+        // Gezeichnetes Symbol (einmal je Größe zwischengespeichert, js/ui/icons.js); Emoji nur, falls keins da ist
+        const art = G.icons && G.icons.ability(id);
+        if (!art || !G.icons.draw(ctx, art, x + size / 2, y0 + size / 2, size - 8, def.color)) {
+          ctx.font = ICON_FONT;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(def.icon, x + size / 2, y0 + size / 2);
+        }
 
         const manaCost = stats.manaCost * player.getManaCostMultiplier();
         const noMana = manaCost > player.mana;
