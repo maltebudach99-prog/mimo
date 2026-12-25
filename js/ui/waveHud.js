@@ -86,6 +86,8 @@
         });
         window.addEventListener('resize', measure);
         if (window.ResizeObserver) new ResizeObserver(measure).observe(el);
+        // Touch schaltet die Knopfgröße um (CSS-Skalierung, kein Resize-Ereignis): bei Klassenwechsel am body neu messen
+        if (window.MutationObserver) new MutationObserver(measure).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         measure();
       }
     }

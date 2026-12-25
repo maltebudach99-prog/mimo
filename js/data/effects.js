@@ -192,6 +192,8 @@
     flashes: true,          // ab 0.6: kurzes Aufblitzen im Raum (Turm B4: Spulen, Leitbahnen ≤ 0,15 s); aus = ruhiges Leuchten (fehlt → Standard)
     crosshairColor: 'white', // ab 0.6: Zielkreuz-Farbe (Schlüssel aus crosshair.colors; fehlt/unbekannt → Standard)
     crosshairSize: 'normal', // ab 0.6: Zielkreuz-Größe (Schlüssel aus crosshair.sizes)
+    hudScale: '100',        // ab 0.7: Größe der Kampfanzeige in Prozent (Werte aus hudLook.scales; fehlt/unbekannt → Standard, ohne Migration)
+    hudMargin: '12',        // ab 0.7: Randabstand der Kampfanzeige in Bildpunkten (Werte aus hudLook.margins)
     bindings: Object.freeze({}), // eigene Tasten-/Controller-Belegung, geprüft von js/core/controls.js
     aimAssist: true,        // Controller: leichte Zielhilfe
     deadzone: 0.2,          // Controller: Totzone der Sticks
@@ -214,6 +216,10 @@
     defaultSize: 'normal',
   };
 
+  // Kampfanzeige (seit 0.7, js/ui/hud.js + G.hudFit): erlaubte Stufen, Reihenfolge = Anzeige in den Einstellungen.
+  // Reicht der Platz nicht, verkleinert G.hudFit die Anzeige selbst (nie Überdeckung); Touch-Knöpfe oben rechts nie kleiner als 100 %.
+  const hudLook = { scales: ['80', '90', '100', '115', '130'], margins: ['0', '12', '24', '40', '64'] };
+
   // Erlaubte Werte für updateMode (Reihenfolge = Anzeige der Stufen nach „Aus“)
   const updateModes = Object.freeze(['notice', 'download']);
 
@@ -226,5 +232,5 @@
     return obj;
   }
 
-  G.effectData = deepFreeze({ particles, elements, classElementLooks, mageFx, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults, updateModes, crosshair });
+  G.effectData = deepFreeze({ particles, elements, classElementLooks, mageFx, abilityElements, worldLooks, rarityLooks, sounds, quality, settingsDefaults, updateModes, crosshair, hudLook });
 })();

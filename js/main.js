@@ -456,6 +456,15 @@
     }
     G.controls.setBindings(settings.get('bindings'));
     audio.applyVolume();
+    // Kampfanzeige (0.7): Größe + Randabstand für das Canvas-HUD (G.hudFit) und die Knöpfe oben rechts (CSS-Variablen, nur bei Ereignissen)
+    const hs = Number(settings.get('hudScale')) / 100 || 1;
+    const hm = Number(settings.get('hudMargin'));
+    hudOpts.scale = hs;
+    hudOpts.margin = Number.isFinite(hm) ? hm : 12;
+    document.body.style.setProperty('--hud-btn-scale', String(hs));
+    document.body.style.setProperty('--hud-btn-scale-touch', String(Math.max(1, hs))); // Touch: nie kleiner als bisher
+    document.body.style.setProperty('--hud-dm', hudOpts.margin - 12 + 'px'); // Abweichung vom Standard 12
+    if (waveHud.measure) waveHud.measure();
   }
   settings.onChange(applySettings);
 

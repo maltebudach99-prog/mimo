@@ -808,6 +808,46 @@
       await tick();
     });
 
+    await test('Kampfanzeige (0.7): Größe und Randabstand einstellbar, Knöpfe gehen mit (Touch nie kleiner), nie Überdeckung, fehlt → Standard', async () => {
+      const S = g.settings, H = G.effectData.hudLook, body = doc.body;
+      assert(S.get('hudScale') === '100' && S.get('hudMargin') === '12', 'Standard 100 % / 12');
+      assert(H.scales.join() === '80,90,100,115,130' && H.margins.join() === '0,12,24,40,64', 'Stufen');
+      g.saveMenu.toggleSettings();
+      await tick();
+      doc.querySelector('[data-setting="hudScale"] [data-value="130"]').click();
+      doc.querySelector('[data-setting="hudMargin"] [data-value="64"]').click();
+      assert(S.get('hudScale') === '130' && S.get('hudMargin') === '64', 'Chips wirken');
+      assert(doc.querySelector('[data-setting="hudScale"] [data-value="130"]').classList.contains('active'), 'Chip markiert');
+      assert(body.style.getPropertyValue('--hud-btn-scale') === '1.3' && body.style.getPropertyValue('--hud-dm') === '52px', 'Knöpfe: Größe + Rand');
+      S.set('hudScale', '80');
+      assert(body.style.getPropertyValue('--hud-btn-scale') === '0.8' && body.style.getPropertyValue('--hud-btn-scale-touch') === '1', 'Touch nie kleiner als 100 %');
+      assert(S.set('hudScale', '75') === false && S.set('hudMargin', '13') === false && S.set('hudScale', 100) === false, 'unbekannte Werte abgelehnt');
+      // Löser: jede Kombination aus Größe, Rand, Bildschirm und Inhalt ohne Überdeckung (sonst kleiner)
+      const views = [[1920, 1080], [1280, 720], [412, 915], [915, 412], [360, 640], [640, 360], [1024, 768]];
+      const o = { scale: 1, margin: 12, mana: true, slots: 4, ult: true, tower: false, quests: 4, boss: 0, guard: false, btnLeft: Infinity, btnBottom: 0, chipW: 90 };
+      let n = 0;
+      const bad = [];
+      for (const [w, h] of views) for (const sc of H.scales) for (const mg of H.margins) for (const boss of [0, 1, 2]) for (const tower of [false, true]) {
+        const bs = Math.max(1, Number(sc) / 100), col = w < 700 && h > 480; // Knöpfe wie im CSS: Handy hochkant als Spalte, sonst als Reihe (Touch-Größe)
+        const cm = Math.min(Number(mg), 0.08 * Math.min(w, h)); // Rand höchstens 8vmin (CSS und G.hudFit)
+        const btnLeft = col ? w - cm - 6 - 40 * bs : w - cm - 4 * 52 * bs, btnBottom = col ? cm + 8 + 4 * 40 * bs : cm + 12 + 44 * bs;
+        Object.assign(o, { scale: Number(sc) / 100, margin: Number(mg), boss, guard: boss === 2, tower, btnLeft, btnBottom });
+        G.hudFit(w, h, o);
+        n++;
+        if (!G.hudLayout.ok) bad.push(w + '×' + h + ' ' + sc + '/' + mg + ' Boss ' + boss + (tower ? ' Turm' : ''));
+      }
+      assert(bad.length === 0, 'überdeckt: ' + bad.slice(0, 5).join(' | '));
+      S.set('hudScale', '100');
+      S.set('hudMargin', '12');
+      assert(body.style.getPropertyValue('--hud-dm') === '0px', 'zurück auf Standard');
+      const fresh = new G.SettingsSystem({ data: G.effectData });
+      fresh.deserialize({ masterVolume: 0.5, hudScale: '77', hudMargin: 12 }); // älterer Stand ohne bzw. mit ungültigen Werten
+      assert(fresh.get('hudScale') === '100' && fresh.get('hudMargin') === '12', 'fehlend/unbekannt → Standard');
+      g.saveMenu.toggleSettings();
+      await tick();
+      return n + ' Lagen geprüft';
+    });
+
     await test('Belegen: alle Aktionen benannt, neue Taste wirkt sofort, Tausch-Frage, Festes gesperrt, Entf leert', async () => {
       const S = g.saveMenu;
       S.open();

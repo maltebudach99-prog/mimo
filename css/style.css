@@ -31,9 +31,11 @@ button.danger:hover { background: #8a2626; }
 
 /* Button-Leiste oben rechts (bricht bei schmalen Fenstern um) */
 .hud-buttons {
-  position: fixed; top: 12px; right: 12px; z-index: 9;
+  position: fixed; top: max(0px, min(calc(12px + var(--hud-dm, 0px)), 8vmin)); right: max(0px, min(calc(12px + var(--hud-dm, 0px)), 8vmin)); z-index: 9;
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: calc(100vw - 280px);
+  transform: scale(var(--hud-btn-scale, 1)); transform-origin: top right; /* Einstellung „Größe der Kampfanzeige“ (0.7) */
 }
+body.touch .hud-buttons { transform: scale(var(--hud-btn-scale-touch, 1)); }
 .hud-button {
   position: relative; opacity: 0.85; width: 46px; height: 40px; padding: 0; font-size: 19px;
   font-family: "Segoe UI Emoji", "Apple Color Emoji", system-ui, sans-serif;
@@ -814,7 +816,7 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
 body.touch .hud-buttons { max-width: calc(100vw - 230px); }
 /* Handy quer: Menüknöpfe in einer Reihe, Meldungen links unter der Stufenanzeige (nicht über Touch-Knöpfen) */
 @media (max-height: 480px) and (min-width: 560px) {
-  .hud-buttons { top: 8px; right: 8px; gap: 4px; }
+  .hud-buttons { top: max(0px, min(calc(8px + var(--hud-dm, 0px)), 8vmin)); right: max(0px, min(calc(8px + var(--hud-dm, 0px)), 8vmin)); gap: 4px; }
   .hud-button { width: 40px; height: 40px; font-size: 18px; }
   #toast-container { left: 16px; right: auto; bottom: auto; top: 84px; align-items: flex-start; }
   .toast { font-size: 12px; padding: 6px 10px; max-width: 300px; }
@@ -827,7 +829,7 @@ body.touch .hud-buttons { max-width: calc(100vw - 230px); }
 
 /* Handy hochkant: HUD-Buttons als kompakte Spalte rechts, Benachrichtigungen kleiner */
 @media (max-width: 699px) {
-  .hud-buttons { flex-direction: column; flex-wrap: nowrap; top: 8px; right: 6px; gap: 4px; max-width: none; }
+  .hud-buttons { flex-direction: column; flex-wrap: nowrap; top: max(0px, min(calc(8px + var(--hud-dm, 0px)), 8vmin)); right: max(0px, min(calc(6px + var(--hud-dm, 0px)), 8vmin)); gap: 4px; max-width: none; }
   .hud-button { width: 40px; height: 36px; font-size: 17px; }
   #toast-container { left: 8px; right: 64px; bottom: auto; top: 76px; align-items: flex-start; }
   .toast { font-size: 12px; padding: 6px 10px; max-width: 100%; }

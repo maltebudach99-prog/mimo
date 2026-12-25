@@ -126,7 +126,7 @@
   const UP = 20 + 70;                            // über der Leiste: Tastenreiter, Geistenergie, Talentpunkte, Talent-Stapel
   const SUPPLY = 44;                             // Turm-Vorräte
   const L = {
-    s: 1, m: 12, W: 0, H: 0, stack: false,
+    s: 1, m: 12, W: 0, H: 0, stack: false, ok: true, // ok: false nur, wenn selbst der kleinste Versuch nicht ohne Überdeckung passt
     tl: { x: 0, y: 0, w: 0, h: 0, tier: 0 },      // tier 2: eine Zeile, 1: zwei Zeilen, 0: schmal
     left: { x: 0, w: 0, py: 0, ph: 0, ey: 0, sy: 0 },
     bar: { x0: 0, y0: 0, total: 0, right: 0, top: 0, plaque: 0, stackTop: 0 },
@@ -142,7 +142,7 @@
       changed = true;
     }
   }
-  const R = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; // TL, WAVE, BTN, LEFT, BAR, QUEST
+  const R = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; // TL, WAVE, BTN, LEFT, BAR, QUEST, MITTE
   function setR(r, x0, y0, x1, y1) {
     r[0] = x0;
     r[1] = y0;
@@ -156,7 +156,7 @@
   function place(s, stack, vw, vh, o) {
     const W = vw / s;
     const H = vh / s;
-    const m = o.margin / s;
+    const m = Math.min(o.margin, 0.08 * Math.min(vw, vh)) / s; // Rand höchstens 8 % der kürzeren Seite (wie die Knöpfe im CSS: 8vmin)
     const btn = Number.isFinite(o.btnLeft) && o.btnBottom > 0;
     const bl = btn ? o.btnLeft / s : W;
     const bb = btn ? o.btnBottom / s : 0;
@@ -205,6 +205,9 @@
     // nichts überdeckt sich, alles im Bild, zwischen oben und unten mindestens 24 Einheiten Spielfeld
     if (!inside(R[0], W, H) || !inside(R[1], W, H) || !inside(R[3], W, H) || !inside(R[4], W, H)) return false;
     if (hit(R[0], R[2]) || hit(R[1], R[2]) || hit(R[0], R[1]) || hit(R[3], R[4]) || hit(R[3], R[2]) || hit(R[4], R[2])) return false;
+    // Bildmitte = eigene Figur mit Namen (Kamera folgt ihr): bleibt frei, in CSS-Pixeln wie gezeichnet
+    setR(R[6], W / 2 - 60 / s, H / 2 - 75 / s, W / 2 + 60 / s, H / 2 + 55 / s);
+    if (hit(R[6], R[0]) || hit(R[6], R[1]) || hit(R[6], R[3]) || hit(R[6], R[4])) return false;
     const top = Math.max(R[0][3], R[1][3]) + 24;
     if (top > R[3][1] || top > R[4][1]) return false;
     // Quests (nur große Bildschirme): unter den Knöpfen bzw. unter dem Bossblock; passt es nicht, entfallen sie
@@ -220,7 +223,7 @@
         qy = R[1][3] + 8;
         setR(R[5], qx, qy, W - m, qy + qh);
       }
-      qon = inside(R[5], W, H) && !hit(R[5], R[0]) && !hit(R[5], R[1]) && !hit(R[5], R[3]) && !hit(R[5], R[4]) && !hit(R[5], R[2]);
+      qon = inside(R[5], W, H) && !hit(R[5], R[0]) && !hit(R[5], R[1]) && !hit(R[5], R[3]) && !hit(R[5], R[4]) && !hit(R[5], R[2]) && !hit(R[5], R[6]);
     }
     // übernehmen
     L.s = s; L.m = m; L.W = W; L.H = H; L.stack = stack;
@@ -242,9 +245,12 @@
     const base = vw < 640 ? Math.max(0.62, vw / 640) : 1; // Handy hochkant wie bisher verkleinert
     let s = base * o.scale;
     for (let i = 0; i < 40; i++, s *= 0.96) {
-      if (place(s, false, vw, vh, o) || place(s, true, vw, vh, o)) return L.s;
+      if (place(s, false, vw, vh, o) || place(s, true, vw, vh, o)) {
+        L.ok = true;
+        return L.s;
+      }
     }
-    place(s, true, vw, vh, o); // winzige Fenster: kleinster Versuch
+    L.ok = place(s, true, vw, vh, o); // winzige Fenster: kleinster Versuch
     return L.s;
   }
 
