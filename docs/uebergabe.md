@@ -1,4 +1,23 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3, Symbole S1–S3, Musik U1 und Welt-Bosse abgenommen, M4 Teil 1–2 gebaut, Teil 3 Entwürfe warten auf Abnahme)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle Etappen gebaut – Welt-Bosse, Menüs M1–M4, Symbole S1–S3, Musik U1; als Nächstes nur noch der Abschluss von 0.7)
+
+## 0.7 M4 gebaut – Titelbildschirm, Kampfanzeige, Einstellungen (25.12.2026, patch/0.7)
+- Commits: A Titel 391104a · B Kampfanzeige 05642fd · C Einstellungen 253a8e6 · Korrekturen nach Prüfung + Patchnotes 819b10c (+ Patchnotes-Wortlaut/Doku danach).
+- Titel: Szene `NIGHT` (titleData, forest = default), Feuer nur volcano/ice (`scene.fire` → `titleScene.lit`), Front-Ebenen lake/shards (titleBackdrop),
+  Banner in Klassenfarbe (bannerColors, 3. Wert = Akzent), Kreise `_clearBanner` (rückt vom Banner weg, am Bühnenrand begrenzt), Runenschein frei türkis
+  (runeColors.free), Klassen-Abzeichen auf den Spielstand-Knöpfen, CSS-Regel `(min-width:900px) and (max-height:800px)` für 1280×720, Schrift „MIMO Ziffern“
+  (@font-face nur für Ziffern, gleich hohe Zahlen in Überschriften).
+- Kampfanzeige: `js/ui/hud.js` neu (Löser `G.hudFit` → `G.hudLayout`, `.ok`; Bildmitte frei; gestapelt auf schmalen Schirmen; Balken 18 Einheiten, Füllung ≥ 14 px;
+  Tastenreiter ≥ 12 px), `waveHud.js` Boss-/Wellenblock aus `G.hudLayout.wave` (keine Allokationen pro Bild mehr), Kontur um Schadenszahlen.
+  Alte Schlüssel hud.hp/hud.mana/hud.levelPrestige/wave.bossPhase/wave.bossEnraged und waveHud.place entfernt. Alte Dateien als Sicherung nur im Scratchpad.
+- Einstellungen `hudScale` ('80'…'130') / `hudMargin` ('0'…'64'), Stufen `effectData.hudLook`, ohne Migration (speicher-waechter OK, CURRENT_VERSION 22).
+  Knöpfe oben rechts: CSS-Variablen `--hud-dm`, `--hud-btn-scale`, `--hud-btn-scale-touch` (≥ 1); Rand ≤ 8vmin in CSS und hudFit.
+- Bilder: `Ausgaben/0.7-menue-m4-gebaut/` (64 Stück), Generator `Ausgaben/0.7-werkzeug/menue/m4-gebaut.js <fhd|hd|hoch|quer> <titel|kampf> [kampf-normal,…]`
+  im Bildordner, dann `shot.ps1` mit vollen Pfaden.
+- Bildzeit (leistung.txt): vorher Median 1,6/1,3 ms, 95 % 2,2/1,7 ms; nachher 1,6/1,6 ms, 95 % 2,2/2,2 ms – Grenze 12 ms eingehalten.
+- Offen/Hinweise: Handy quer bei 100 % wird die Anzeige wegen freier Bildmitte etwas kleiner; Kreise beim Krieger knapp am Banner (≈ 12 px) und teils über
+  Mond/Podest; Platztext „Geistfüchsin · Stufe 2“ bricht bei 1280×720 um; Layer-Art `trees` in titleBackdrop zurzeit ungenutzt; hudKit exportiert einige
+  ungenutzte Felder; weitere kleine Allokationen in hud.js (Puls-Farben, Talent-Stapel-Label, measureText je Bild) – nur Hinweise des code-pruefers.
+- Nächster Schritt: Abschluss von 0.7 (erst auf Anweisung des Nutzers).
 
 ## 0.7 M4 Titel + Kampfanzeige – Teil 1–3 (25.12.2026, patch/0.7)
 - Nutzer: Musik abgenommen („mega“, bleibt so), Welt-Bosse abgenommen („Bosse passen so“, Werte 7a24fc3 endgültig) – im Plan (Entscheidungen 8, 14) und in der Roadmap.

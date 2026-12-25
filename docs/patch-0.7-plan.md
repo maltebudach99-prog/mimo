@@ -270,6 +270,8 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
      kein Feuerlicht ohne Feuer, Kreise nur in Seltenheitsfarbe (leer grau), Titel 1280×720 ohne Scrollen, die 4 Knöpfe folgen Größe/Rand
      (Touch nie kleiner als heute), Name/Abzeichen und Begleiter beide erkennbar, Zahlen in Überschriften in gleich hoher Form.
 16. **Größe der Anzeige und Randabstand in 0.7** (Nutzer 25.12.2026): 80/90/100/115/130 %, 0/12/24/40/64 px, Standard 100 % / 12 px, ohne Formatänderung.
+    **Gebaut** (25.12.2026, Commits 391104a, 05642fd, 253a8e6, 819b10c): Einstellungen unter Grafik & Effekte; Rand höchstens 8 % der kürzeren Bildschirmseite
+    (sonst würde die Anzeige auf dem Handy quer unlesbar klein); Bildmitte (eigene Figur) bleibt frei; Löser-Test über 1.470 Lagen in `controls`.
 
 **Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
 10. ~~UI-Größe einstellbar + Abstand zum Bildschirmrand~~ → entschieden (16.): kommt in 0.7. Offen bleibt nur: Controller-Tastenbilder im HUD. Vorschlag M4 (Bild

@@ -227,7 +227,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   die Musik mega“) – Stücke und Lautstärken bleiben. Welt-Bosse ebenfalls abgenommen („Bosse passen so“, Werte aus 7a24fc3 endgültig).
 - **M4 Titelbildschirm und Kampfanzeige** (25.12.2026, patch/0.7): ✔ Teil 1 Begrenzer am Audio-Ausgang gegen Verzerren bei 100 % (2089169) · ✔ Teil 2 Restliste
   (995ce2f: Quest-Symbole größer, „Talentpunkte frei“ auf Schild, gezeichnete Schlösser/Turm-Buffs/Turm-Menü, feste Kopfzeile im Talentmenü, Rudelruf als Wolf) ·
-  Teil 3 Entwürfe als Bilder (`Ausgaben/0.7-menue-m4/`, nichts eingebaut) – wartet auf Abnahme. Danach: Bau von M4, dann Abschluss von 0.7.
+  ✔ Teil 3 Entwürfe abgenommen · ✔ **gebaut** (25.12.2026): A Titelbildschirm (391104a), B Kampfanzeige mit Bossleiste (05642fd), C Einstellungen Größe/Rand
+  (253a8e6), Korrekturen nach art-director (819b10c). Bilder `Ausgaben/0.7-menue-m4-gebaut/`. Bildzeit unverändert (Median 1,6 ms, 95 % 2,2 ms). Als Nächstes: Abschluss von 0.7.
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
   wie beim Regenbogenkristall der MIMO-Welt)
