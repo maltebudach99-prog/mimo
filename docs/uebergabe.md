@@ -1,4 +1,27 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3, Symbole S1–S3, Musik U1 eingebaut (Hörprobe offen), als Nächstes M4)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3, Symbole S1–S3, Musik U1 und Welt-Bosse abgenommen, M4 Teil 1–2 gebaut, Teil 3 Entwürfe warten auf Abnahme)
+
+## 0.7 M4 Titel + Kampfanzeige – Teil 1–3 (25.12.2026, patch/0.7)
+- Nutzer: Musik abgenommen („mega“, bleibt so), Welt-Bosse abgenommen („Bosse passen so“, Werte 7a24fc3 endgültig) – im Plan (Entscheidungen 8, 14) und in der Roadmap.
+- Teil 1 (Commit 2089169): Begrenzer am Ausgang `AudioSystem._limiter()` (master → DynamicsCompressor → Gain trim −1,09 dB → Ausgang), Werte
+  `G.musicData.limiter` (threshold −2,5, knee 2, ratio 20, attack 1 ms, release 250 ms). Messung `Ausgaben/0.7-werkzeug/audio/messung-begrenzer-2026-12-25.txt`:
+  normale Pegel ±0,00 dB; Boss 3 + viele Effekte bei 100/100 vorher +5,34 dBFS (1,2 % über 0) → −0,82 dBFS (0 %). Test music „Begrenzer“.
+- Teil 2 (Commit 995ce2f): Restliste (Quest-Symbole 36 px, „Talentpunkte frei“ auf Schild, gezeichnete Schlösser/Turm-Buffs `sup-potion`/`sup-buff`/`bd-*`,
+  Turm-Menü-Symbole, feste Kopfzeile im breiten Talentmenü, Rudelruf `M.wolfHowl`). Offene Hinweise art-director: harte Kante unter der Kopfzeile,
+  Fußzeile im Talentfenster, schmal „Wähle ein Talent …“, „7 s“ über dem Trank-Symbol, Material-Symbole im Händler klein.
+- Teil 3 (nur Bilder, nichts eingebaut): Entwurf `entwurf/0.7-m4/m4.js` (M4.title(), M4.nightFor(welt), M4.hud(true/false), M4.opts {scale, margin},
+  M4.settings(scale, margin)), Generator `Ausgaben/0.7-werkzeug/menue/m4-bilder.js <fhd|hd|hoch|quer> <titel|kampf|einst> [nur]` im Ordner
+  `Ausgaben/0.7-menue-m4/` ausführen, dann `shot.ps1 -Script <format>-<teil>.shot.js -Out .` (59 Bilder).
+  - Titel: violette Seitenfelder, Kristall-Logo, grüner Knopf, Klassensymbol je Spielstand, Kreise Goldring + Seltenheit innen, leere Plätze mit Umriss,
+    Trophäen auf Sockeln. Nachtszene `NIGHT` (Sterne, Mond, Berge, Turm, See mit Mondspiegelung über `_shade`-Hülle, Eckkristalle, kein Lagerfeuer).
+  - Kampf: Leiste oben links (unter 1500 px zweizeilig, unter 1000 px schmal), Welt + Welle-Schild, Bossblock ≈ 80 px (Name, Balken mit Rauten an `G.enemyAI.phases`,
+    Schild „Phase n · Welle n“), Zustände als Schilder über der Ausrüstung, Klassenabzeichen im Feld und am Namen, Leben/Mana mit Zahlen, Fähigkeiten mit Tasten-Reiter,
+    Abklingzahl + Ring, zu wenig Mana = durchgestrichener Tropfen + rote Kosten, Quests unter den 4 Knöpfen. Turm-Vorräte/Talent-HUD = Original verschoben.
+  - 3c: Größe 80–130 % (Standard 100), Rand 0–64 px (Standard 12). speicher-waechter: **keine Migration** (Strings wie crosshairSize, CURRENT_VERSION 22).
+  - art-director: Muss umgesetzt (Bossblock ≤ 90 px, Handy-Balken vor den Knöpfen, Felder 80 % deckend, Schrift ≥ 12 px, kein Entwicklertext).
+    Offen für den Bau: Tastenbuchstaben unter den 4 Knöpfen (M1, < 12 px), Schadenszahlen auf Eis (gelb auf weiß), Banner/Runen rot bei Krieger und
+    Geistfüchsin (Klassenfarben aus F3/F7 – Nutzer fragen), freier Platz: Podest ohne Licht, Kreis kann das Banner überdecken, Dämmerung hinter dem Handy-Menü hell.
+- Nächste Schritte: Nutzer nimmt die Bilder ab (offene Fragen im Bericht), danach Bau M4 in titleScreen/titleScene/titleData/hud.js/waveHud.js
+  (Texte über G.t, Zeichnung gebacken, kein DOM im Game Loop), dann Abschluss 0.7.
 
 ## 0.7 U1 Musik und Klänge (25.12.2026, patch/0.7)
 - Format: Ogg Opus (72 kbit/s Musik, 64 kbit/s Klänge) als base64 in `js/music/<id>.js` (13 Stücke + `sfx.js` mit 13 Klängen), geladen per <script>

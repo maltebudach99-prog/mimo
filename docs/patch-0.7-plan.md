@@ -223,6 +223,9 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
   (Leiste, Fähigkeiten/Talente, Quests, Verbesserungswahl, Begleiter, Rangliste, Statistik) → S3 Reste (Turm-Schild, Pfad, Schrift ≥ 13 px, „Glüglü“). M4 erst nach der Musik.
   ✔ **Gebaut** (25.12.2026): S1 Commit d161d97 (art-director Zustimmung Runde 2), S2 Commit e01d139, S3 danach. Bilder `Ausgaben/0.7-symbole-gebaut/`.
 - **M4 Titelbildschirm und Kampfanzeige:** Logo, Knöpfe, Titelfiguren aus F1–F7, HUD, Bossleiste mit Rauten an den Phasengrenzen.
+  Stand 25.12.2026: Teil 1 Begrenzer ✔ (2089169), Teil 2 Restliste ✔ (995ce2f: Quest-Symbole 36 px, „Talentpunkte frei“ auf Schild,
+  gezeichnete Schlösser/Turm-Buffs/Turm-Menü, feste Kopfzeile im breiten Talentmenü, Rudelruf als heulender Wolf), Teil 3 Entwürfe als
+  Bilder (`entwurf/0.7-m4/m4.js`, Bilder `Ausgaben/0.7-menue-m4/`) – **wartet auf Abnahme**, danach Bau.
 - Abnahme: AD 11.4, 11.5, 17 (Schrift ab 12 px), 19 (Symbole lesbar von 24 bis 64 px).
 
 ### Musik (U1)
@@ -255,10 +258,16 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 13. **Regler „Deckkraft eigener Effekte“ wird nicht gebaut** (Nutzer 23.12.2026, nach den F2-Bildern).
 11. **Abzeichen kommen mit den Menüs** (M3/M4); Vorlagen und Regeln in `docs/menue-optik-0.7.md`. **Glimmhut ist zugleich das Maskottchen**
     für Spieltipps, Patchnotes und leere Menüs – nie im Kampf (Nutzer 23.12.2026).
+8. **Musik abgenommen** (Nutzer 25.12.2026: „Ich finde die Musik mega, kann von mir aus so bleiben, wenn alles passt.“): Stücke und
+   Lautstärken bleiben. Dazu in M4 nur ein sanfter Begrenzer am Ausgang gegen Verzerren bei 100 % (Commit 2089169).
+14. **Welt-Bosse abgenommen** (Nutzer 25.12.2026: „Bosse passen so“): die Werte aus Commit 7a24fc3 sind endgültig.
 
 **Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
-8. **Musik** (U1): Stilwunsch oder Vorlage? Per Code erzeugt (wie bisher alle Klänge) oder Dateien (Lizenz)?
-10. **UI-Größe einstellbar + Abstand zum Bildschirmrand** (M1, Migration nötig): bleibt das in 0.7? Ebenso Controller-Tastenbilder im HUD.
+10. **UI-Größe einstellbar + Abstand zum Bildschirmrand**: bleibt das in 0.7? Ebenso Controller-Tastenbilder im HUD. Vorschlag M4 (Bild
+    `Ausgaben/0.7-menue-m4/hd-einst-vorschlag.png`): Größe 80/90/100/115/130 %, Standard 100 %; Rand 0/12/24/40/64 px, Standard 12 px; pro Gerät.
+    **Keine Migration** (speicher-waechter 25.12.2026): fehlende Felder bekommen schon heute den Standard, `CURRENT_VERSION` bleibt 22 (eine
+    Erhöhung würde 0.6.1 die Stände sperren). Beim Bau: Stufen als Strings wie `crosshairSize` (settings.js kappt Zahlen auf 0..1), unbekannte
+    Werte ablehnen, nur bei Ereignissen anwenden; Tests controls, save, release, slots, music, patchnotes.
 
 ## Branchenblick (art-director, Web-Recherche 23.12.2026, Quellen vor dem Zitieren prüfen)
 - Lesbarkeit kommt aus Helligkeitsunterschieden, nicht aus Menge – passt zu „Gegner dunkel, Spieler hell, Warnungen am hellsten“.
