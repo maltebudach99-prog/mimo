@@ -212,7 +212,10 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   - ✔ **M3 gebaut** (25.12.2026, Commit 7a2c9b9): Weltkarte mit Inseln (schmal Liste, Zeile „Zuwachs je Welle“), Quests & Erfolge, Meisterschaft, Prestige,
     Klassenwahl (Liste + große Klasse, Klassen-Menüfarben), Begleiter, Verbesserungswahl, Niederlage, „Gegenstand erhalten“. Bilder `Ausgaben/0.7-menue-m3-gebaut/`.
   - **Symbol-Entwürfe** (25.12.2026, nichts eingebaut): Fähigkeiten aller sechs Klassen, Talentbäume, Verbesserungen, Quest-Arten, Begleiter-Werte
-    (`entwurf/0.7-symbole/`, Bögen `Ausgaben/0.7-symbole-entwurf/`, Vorschlag Einzel-Talente `vorschlag-talente.md`) → **wartet auf Freigabe**.
+    (`entwurf/0.7-symbole/`, Bögen `Ausgaben/0.7-symbole-entwurf/`, Vorschlag Einzel-Talente `vorschlag-talente.md`) – freigegeben 25.12.2026.
+  - ✔ **Symbole eingebaut** (25.12.2026, S1 d161d97, S2 e01d139, S3): Fähigkeitenleiste, Touch, Fähigkeiten-/Talentmenü (Weg A: Grundbild + Abzeichen,
+    18 Kapsteine), Verbesserungen, Begleiter, Quests, Statistik, Rangliste; Weltkarte (Turm-Schild, Wege am Inselrand), Schrift ≥ 13 px, Truhe „Glüglü“.
+    Bilder `Ausgaben/0.7-symbole-gebaut/`. Als Nächstes: Musik, danach M4.
   - ✔ **WB8 Welt-Bosse schärfer** (25.12.2026, patch/0.7, nach dem Spieltest): Phasenschutz bis zum Hauptangriff (sichtbar: Siegel + „Geschützt“),
     mehr Leben für die ersten sechs (×1,1 Wald … ×1,6), Mindestanteil großer Angriffe 15–45 %; Turm unverändert. Messung `Ausgaben/messung/bot-0.6/wb8-auswertung.md`.
   - ✔ **WB9 Phasenschutz kürzer** (25.12.2026, patch/0.7): Hauptangriff sofort, Höchstdauer 5 s, Dauer über mehr Leben (Schatten ×5, Kristall ×10, Sturmgipfel ×6),

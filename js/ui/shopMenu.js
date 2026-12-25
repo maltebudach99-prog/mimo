@@ -273,7 +273,7 @@
           `<button type="button" data-action="equip" class="${err ? '' : 'go'}" ${err ? `disabled title="${escAttr(err)}"` : ''}>${G.t('shop.equip')}</button>` +
           `<button type="button" data-action="keep" data-focus>${G.t('shop.keep')}</button>` +
           `<button type="button" data-action="sell">${G.t('shop.sell', { amount: gold(sell) })}</button>` +
-          `<button type="button" data-action="again" class="again" ${again ? '' : 'disabled'}>${G.t('shop.again', { price: gold(res.chest.price) })}</button>` +
+          `<button type="button" data-action="again" class="again" ${again ? '' : 'disabled'}>${G.t('shop.again', { price: G.t('common.glueglue', { amount: gold(res.chest.price) }) })}</button>` +
         `</div>` +
         (err ? `<p class="result-why">${escAttr(err)}</p>` : '');
       this.stageResult.classList.remove('hidden');

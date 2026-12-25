@@ -1,4 +1,20 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3 gebaut; Symbol-Entwürfe warten auf Freigabe)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3 gebaut; gezeichnete Symbole eingebaut (S1–S3), als Nächstes Musik, dann M4)
+
+## 0.7 Symbole S1–S3 (25.12.2026, patch/0.7)
+- S1 (Commit d161d97): Spieldatei `js/data/symbolIcons.js` (Format von icons.js; hängt sich in G.iconData ein, Rahmen cls-/ult-/tree-/kap-<id>,
+  `G.symbolData.badgeColors`): ab-<Fähigkeit>, basic-<Klasse>, tree-<Baum>, kap-<Baum> (18 Kapsteine = Ultimativ-Talent je Baum), bd-<Wirkung> (31),
+  up-, q-<Metrik>, comp-. `js/data/talentIcons.js` (daten-designer): 288 Talente → [Grundbild, Abzeichen|null]. art-director: Runde 2 Zustimmung
+  (`Ausgaben/0.7-symbole-entwurf/pruefung-art-director.md`, Bögen *-v2.png; Entwurfsseite lädt jetzt die Spieldatei).
+- S2 (Commit e01d139): `G.icons` kann Ids '<grundbild>+<abzeichen>' (Abzeichen unten rechts, einmal gezeichnet, Cache LIMIT 600, has() gemerkt),
+  Helfer `G.icons.ability(id)`, `.basic(klasse)`, `.talent(talentId)`. Eingebaut: HUD-Leiste (draw, Emoji nur als Rückfall), Touch-Knöpfe,
+  Fähigkeiten-/Talentmenü (Talente 40 px, Detail 56, Reiter/Baumkopf/Richtungen mit tree-Symbol, Seiten-Schloss menuIcons), Verbesserungswahl (up-),
+  Begleiter (`abilityLines` liefert [id, text], Emojis aus de.js companions.* entfernt), Journal (Quest-Karten q-<metric>, Statistik-Kacheln,
+  Rangliste Platz 1–3 farbige Zahl statt Medaille). Test talents „Symbole (0.7)“. Bilder `Ausgaben/0.7-symbole-gebaut/breit|schmal`.
+- S3: Weltkarte Turm-Schild `menuArt.isle.towerSpot` 88 → 83; Wege enden am Inselrand (`worldMenu._fitWays`, Pixel-viewBox, nach dem Einblenden
+  und bei resize); kleine graue Schrift Weltkarte/Prestige ≥ 13 px, Meisterschaft 14 px, Farbe #cbc4ec; Truhe „Noch eine (2.500 Glüglü)“. Bilder `…/reste`.
+- Kein Speicherformat, keine Werte/Ids geändert (speicher-waechter OK). code-pruefer: Cache-Punkte umgesetzt.
+- Offen/Ideen: Turm-Vorräte im HUD (✨-Buff-Symbole) und Turm-Menü haben noch Emojis; Abzeichen minionFox/glueglue derzeit ungenutzt.
+- Nächste Schritte: Musik (0.7), danach M4 (Titel + Kampfanzeige). Nutzer nimmt Symbole im Spiel ab.
 
 ## 0.7 M2 nachgebessert + M3 gebaut + Symbol-Entwürfe (25.12.2026, patch/0.7)
 - WB9: Beschluss Nutzer – Phasenschutz NICHT weiter kürzen, Werte aus 7a24fc3 bleiben bis zum Spieltest (patch-0.7-plan.md).

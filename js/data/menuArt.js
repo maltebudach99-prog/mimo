@@ -32,7 +32,7 @@
       '<path d="M40 46h10v10H40zM40 70h10v10H40z" fill="#d9c2ff" opacity="0.8"/><path d="M14 112h62" stroke="#57508a" stroke-width="4"/>',
     // Kartenplätze in Wegreihenfolge (Prozent der Kartenfläche), Turm abseits
     spots: [[12, 78], [30, 58], [16, 32], [40, 20], [62, 36], [78, 58], [66, 84]],
-    towerSpot: [88, 22],
+    towerSpot: [83, 22],
   };
 
   // ---------- Quests & Erfolge: Symbol je Reiter (G.menuIcons) ----------

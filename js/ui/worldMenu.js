@@ -3,6 +3,9 @@
 // Braucht js/data/menuArt.js (Inseln der Weltkarte) und js/ui/menuIcons.js – Testseiten müssen beide laden.
 (function () {
   'use strict';
+  const ISLE_RX = 64; // halbe Breite des Inselbilds (px), Wege enden dort
+  const ISLE_RY = 42;
+  const ISLE_UP = 14; // Inselbild liegt um so viel über dem Platzpunkt (Schild darunter)
   const G = (window.G = window.G || {});
 
   function esc(s) {
@@ -35,6 +38,7 @@
 
       document.getElementById('worlds-button').addEventListener('click', () => this.toggle());
       document.getElementById('worlds-close').addEventListener('click', () => this.close());
+      window.addEventListener('resize', () => { if (this.isOpen) this._fitWays(); }); // Wege an die neue Kartengröße anpassen
       this.sel = null; // gewählte Insel (nur Anzeige, 0.7 M3)
       this.grid.addEventListener('click', (e) => {
         const b = e.target.closest('[data-enter]');
@@ -71,6 +75,7 @@
       this.isOpen = true;
       this.render();
       this.root.classList.remove('hidden');
+      this._fitWays(); // erst jetzt hat die Karte ihre Größe
       this.input.clear();
       this.loop.setPaused(true, 'worlds');
     }
@@ -143,6 +148,37 @@
       this.grid.innerHTML = notice + this._mapHtml() +
         `<div class="wm-side"><div class="wm-list">${this._listHtml()}</div><div class="wm-cards">${parts.join('')}</div><p class="wm-next"></p></div>`;
       this._select(this.sel);
+      this._fitWays();
+    }
+
+    // Wege enden am Inselrand statt in der Inselmitte: Kurve in Bildpunkten nachrechnen und an beiden Enden kürzen.
+    // Nur beim Öffnen und bei Größenänderung (Ereignisse), nie im Game Loop.
+    _fitWays() {
+      const map = this.grid && this.grid.querySelector('.wm-map');
+      if (!map) return;
+      const W = map.clientWidth, H = map.clientHeight;
+      if (!W || !H) return;
+      const svg = map.querySelector('.wm-path');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const spots = G.menuArt.isle.spots;
+      const px = (p) => [(p[0] / 100) * W, (p[1] / 100) * H];
+      // Inselbild (132 × 96) sitzt über dem Schild: Mitte etwas über dem Platzpunkt
+      const inside = (p, c) => ((p[0] - c[0]) / ISLE_RX) ** 2 + ((p[1] - c[1] + ISLE_UP) / ISLE_RY) ** 2 < 1;
+      for (const el of svg.querySelectorAll('[data-way]')) {
+        const i = Number(el.dataset.way);
+        const a = px(spots[i - 1]), b = px(spots[i]);
+        const c = [(a[0] + b[0]) / 2 + 0.06 * W, (a[1] + b[1]) / 2 - 0.08 * H];
+        const at = (t) => [0, 1].map((k) => (1 - t) * (1 - t) * a[k] + 2 * (1 - t) * t * c[k] + t * t * b[k]);
+        let t0 = 0, t1 = 1;
+        while (t0 < 0.5 && inside(at(t0), a)) t0 += 0.01;
+        while (t1 > 0.5 && inside(at(t1), b)) t1 -= 0.01;
+        // Teilkurve t0…t1 (de Casteljau)
+        const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        const p0 = at(t0), p1 = at(t1);
+        const q = lerp(lerp(a, c, t0), lerp(c, b, t0), (t1 - t0) / (1 - t0 || 1));
+        const n = (v) => v.toFixed(1);
+        el.setAttribute('d', `M${n(p0[0])} ${n(p0[1])} Q ${n(q[0])} ${n(q[1])} ${n(p1[0])} ${n(p1[1])}`);
+      }
     }
 
     // Insel als gewählt zeigen (Karte, Liste, Einzelheiten, Hinweis) – nur bei Ereignissen
@@ -171,7 +207,7 @@
       let path = '';
       for (let i = 1; i < list.length && i < A.spots.length; i++) {
         const a = A.spots[i - 1], b = A.spots[i], open = this.worlds.isUnlocked(list[i].id);
-        path += `<path class="wm-way${open ? ' open' : ''}" d="M${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2 + 6} ${(a[1] + b[1]) / 2 - 8} ${b[0]} ${b[1]}"/>`;
+        path += `<path class="wm-way${open ? ' open' : ''}" data-way="${i}" d="M${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2 + 6} ${(a[1] + b[1]) / 2 - 8} ${b[0]} ${b[1]}"/>`;
       }
       let isles = '';
       list.forEach((w, i) => {

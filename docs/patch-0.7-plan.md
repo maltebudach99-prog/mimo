@@ -221,6 +221,7 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
   **Symbole freigegeben** (Nutzer 25.12.2026, mit Nachbesserungen; Abschnitt „Freigabe Symbole“ in `menue-optik-0.7.md`): Talente Weg A + 18 Kapsteine in 0.7,
   Abzeichen in Wirkungsfarbe, Rahmen in Baumfarbe, Talentbaum-Symbole ≥ 40 px. Ablauf: S1 nachbessern (Bögen „-v2“, art-director stimmt zu) → S2 einbauen
   (Leiste, Fähigkeiten/Talente, Quests, Verbesserungswahl, Begleiter, Rangliste, Statistik) → S3 Reste (Turm-Schild, Pfad, Schrift ≥ 13 px, „Glüglü“). M4 erst nach der Musik.
+  ✔ **Gebaut** (25.12.2026): S1 Commit d161d97 (art-director Zustimmung Runde 2), S2 Commit e01d139, S3 danach. Bilder `Ausgaben/0.7-symbole-gebaut/`.
 - **M4 Titelbildschirm und Kampfanzeige:** Logo, Knöpfe, Titelfiguren aus F1–F7, HUD, Bossleiste mit Rauten an den Phasengrenzen.
 - Abnahme: AD 11.4, 11.5, 17 (Schrift ab 12 px), 19 (Symbole lesbar von 24 bis 64 px).
 

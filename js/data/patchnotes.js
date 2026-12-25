@@ -103,6 +103,9 @@
           'Die Verbesserungswahl hat eine eigene Farbe je Verbesserung und ein Tastenschild, das Niederlage-Fenster einen zerbrochenen Kristall. Werte und Auswahl bleiben gleich.',
           'Truhe öffnen: „Gegenstand erhalten“ zeigt ein großes Symbol in einem Rahmen in der Farbe der Seltenheit, „Ausrüsten“ und „Noch eine“ sind grün. Geht Ausrüsten nicht, steht der Grund darunter. Auf schmalen Bildschirmen sind alle Knöpfe erreichbar. Chancen und Beute bleiben gleich.',
           'Der Talentbaum Wildnis des Waldläufers hat eine eigene Farbe, die sich deutlich vom Fallensteller unterscheidet.',
+          'Weltkarte: Das Schild „Turm der 100 Prüfungen“ stößt nicht mehr an den rechten Rand, und die Wege zwischen den Inseln enden am Inselrand statt mitten in der Insel.',
+          'Kleine graue Schrift auf der Weltkarte, im Prestige-Menü und in der Meisterschaft ist größer (mindestens 13 px) und heller.',
+          'Der Knopf nach dem Öffnen einer Truhe zeigt den Preis jetzt mit Währung, z. B. „Noch eine (2.500 Glüglü)“.',
         ],
         Fehlerbehebungen: [
           'Updates wurden oft nicht gefunden: Die Desktop-Version 0.6 hat neue Versionen häufig übersehen, sowohl mit „Nur Hinweis“ als auch mit „Updates laden“. Das lässt sich nur mit einer neuen Programmdatei beheben: Wer noch 0.6 hat, lädt die neue Version einmal von der Download-Seite und entpackt sie wie gewohnt. Deine Spielstände bleiben erhalten. Klappt die Suche nach Updates nicht (z. B. ohne Internet), steht das jetzt in den Einstellungen unter „Updates“ mit dem Knopf „Erneut prüfen“, ohne Fenster und ohne Störung im Spiel.',
