@@ -831,6 +831,7 @@
       if (e === this.featured) this.featured = null;
       if (this.hazards && (def.category === 'boss' || def.category === 'miniboss')) this.hazards.clearOwner(e.serial); // Wirbel, Wände
       if (!e.noReward) this._grantRewards(e);
+      if (e.ownerSerial && !e.noReward && G.bossKit && G.bossKit.boss && G.bossKit.boss.serial === e.ownerSerial) G.bossKit.minionDied(e, this); // 0.7 WB5 Seelenernte
       if (e.affixCount > 0 && this.affixes) this.affixes.onDeath(e, this); // Entfesselt: explodiert / teilt sich
 
       if (def.onDeath && def.onDeath.split) {

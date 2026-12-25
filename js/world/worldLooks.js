@@ -1334,11 +1334,211 @@
   };
 
   arena.basaltColumn = arena.iceBlock; // Basaltsäule des Schlackenfürsten (0.7 WB4): dieselbe sechseckige Säule von oben, Farben aus defs.demonDragon.arena
+  // Ruinensäule des Schattenreichs (0.7 WB5, Morvath; art-director): runder Schaft von oben, deutlicher Bodenschatten (nur sie hat einen),
+  // Seite dunkel, Deckfläche heller mit zwei Fugenringen und Kapitell-Kreis, feine Lichtkante oben links, Risse. Schutt nach dem
+  // Säulensturz: flache Brocken und ein offenes Grab (nie Leuchten, nie Rot). Farben stone (Seite), stoneTop, edge, shadow, crack, rune (Lichtkante).
+  arena.ruinPillar = {
+    pad: 16,
+    draw(ctx, x, y, r, C, rnd) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(x + 6, y + 8, r * 1.02, r * 0.92, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+      ctx.fillStyle = C.stone; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = C.edge; ctx.stroke();
+      const tx = x - r * 0.08, ty = y - r * 0.1;
+      ctx.beginPath(); ctx.arc(tx, ty, r * 0.8, 0, TAU);
+      ctx.fillStyle = C.stoneTop; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(C.edge, 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx, ty, r * 0.8, Math.PI * 1.05, Math.PI * 1.6);
+      ctx.lineWidth = 1; ctx.strokeStyle = C.rune; ctx.stroke(); // Lichtkante oben links
+      ctx.beginPath(); ctx.arc(tx, ty, r * 0.56, 0, TAU); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(C.edge, 0.6); ctx.stroke(); // Fugenring
+      ctx.beginPath(); ctx.arc(tx, ty, r * 0.28, 0, TAU); ctx.fillStyle = rgba(C.edge, 0.25); ctx.fill(); ctx.stroke(); // Kapitell
+      ctx.strokeStyle = C.crack; ctx.lineWidth = 1.5;
+      for (let k = 0; k < 2; k++) {
+        const a = rnd() * TAU;
+        ctx.beginPath();
+        ctx.moveTo(tx + Math.cos(a) * r * 0.3, ty + Math.sin(a) * r * 0.3);
+        ctx.lineTo(tx + Math.cos(a + 0.25) * r * 0.55, ty + Math.sin(a + 0.25) * r * 0.55);
+        ctx.lineTo(tx + Math.cos(a + 0.1) * r * 0.8, ty + Math.sin(a + 0.1) * r * 0.8);
+        ctx.stroke();
+      }
+    },
+    rubble(ctx, x, y, r, C, rnd) {
+      ctx.beginPath(); ctx.ellipse(x, y, r * 0.62, r * 0.42, 0.3, 0, TAU); // offenes Grab
+      ctx.fillStyle = '#07050c'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.stoneTop; ctx.stroke();
+      for (let k = 0; k < 7; k++) {
+        const a = rnd() * TAU, d = r * (0.55 + rnd() * 0.6), q = r * (0.14 + rnd() * 0.14);
+        const pts = blob(rnd, x + Math.cos(a) * d, y + Math.sin(a) * d, q, 6, 0.2, 1);
+        polyPath(ctx, pts);
+        ctx.fillStyle = k % 3 === 0 ? C.stoneTop : '#2a2538';
+        ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = C.edge; ctx.stroke();
+      }
+    },
+  };
+
+  // ---------- Schattenreich (0.7 WB5, art-director) ----------
+  // Boden „Gruftplatten“: fast schwarz-violette, unregelmäßige Rechtecke in Reihen (4–5 Größen, nie Schachbrett), matte Fugen, einzelne
+  // gebrochene Ecken, sehr wenige zerbrochene Runenkreise (≤ 40 %, kein Puls). Nahtlos: Reihenhöhen und Plattenbreiten je Reihe ergeben size.
+  function cryptSplit(rnd, total, sizes) {
+    const out = [];
+    let left = total;
+    while (left > 0) {
+      let s = sizes[Math.floor(rnd() * sizes.length)];
+      if (left - s < sizes[0]) s = left; // Rest in die letzte Platte
+      out.push(s);
+      left -= s;
+    }
+    return out;
+  }
+  function crypt(ctx, size, C) {
+    const rnd = rng(6607);
+    const rows = cryptSplit(rnd, size, [64, 80, 96, 112, 128]);
+    const rowOf = new Int16Array(size), rowY = new Int32Array(rows.length + 1);
+    for (let i = 0, y = 0; i < rows.length; i++) { rowY[i] = y; for (let k = 0; k < rows[i]; k++) rowOf[y + k] = i; y += rows[i]; }
+    rowY[rows.length] = size;
+    const cuts = [], lum = [], vari = [], corner = [];
+    for (let i = 0; i < rows.length; i++) {
+      const ws = cryptSplit(rnd, size, [72, 96, 120, 150, 184]), off = Math.floor(rnd() * size), xs = [];
+      let x = off;
+      for (const w of ws) { xs.push(x % size); x += w; }
+      xs.sort((a, b) => a - b);
+      cuts.push(xs);
+      lum.push(xs.map(() => 0.88 + rnd() * 0.24));
+      vari.push(xs.map(() => (rnd() < 0.35 ? 1 : 0)));
+      corner.push(xs.map(() => (rnd() < 0.3 ? 5 + Math.floor(rnd() * 8) : 0) * (rnd() < 0.5 ? 1 : -1))); // gebrochene Ecke (+ oben links, − unten rechts)
+    }
+    const nTex = noise2(48, rnd), nFine = noise2(180, rnd), nBig = noise2(6, rnd);
+    const B = rgb(C.base), V2 = rgb(C.variant), J = rgb(C.joint);
+    const img = ctx.createImageData(size, size), d = img.data;
+    for (let y = 0; y < size; y++) {
+      const ri = rowOf[y], xs = cuts[ri], ey = Math.min(y - rowY[ri], rowY[ri + 1] - 1 - y), top = y - rowY[ri];
+      for (let x = 0; x < size; x++) {
+        let j = xs.length - 1; // Platte: größter Schnitt ≤ x (sonst die letzte, die über den Rand läuft)
+        for (let k = 0; k < xs.length; k++) { if (xs[k] <= x) j = k; else break; }
+        const x0 = xs[j], x1 = j + 1 < xs.length ? xs[j + 1] : xs[0] + size;
+        const xx = x < x0 ? x + size : x;
+        const ex = Math.min(xx - x0, x1 - 1 - xx), e = Math.min(ex, ey);
+        const gx = x / size, gy = y / size, L = lum[ri][j], c = corner[ri][j];
+        let r = vari[ri][j] ? V2[0] : B[0], g = vari[ri][j] ? V2[1] : B[1], b = vari[ri][j] ? V2[2] : B[2];
+        const f = L * (1 + (nTex(gx * 48, gy * 48) - 0.5) * 0.1 + (nFine(gx * 180, gy * 180) - 0.5) * 0.08 + (nBig(gx * 6, gy * 6) - 0.5) * 0.08);
+        r *= f; g *= f; b *= f;
+        let joint = e < 1.5;
+        if (c > 0 && (xx - x0) + top < c) joint = true; // Ecke oben links abgebrochen
+        if (c < 0 && (x1 - 1 - xx) + (rowY[ri + 1] - 1 - y) < -c) joint = true; // Ecke unten rechts abgebrochen
+        if (joint) { r = J[0]; g = J[1]; b = J[2]; }
+        else if (e < 4 && (xx - x0 < 4 || top < 4)) { r *= 1.08; g *= 1.08; b *= 1.1; } // feine Lichtkante oben links
+        put(d, (y * size + x) * 4, r, g, b);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // zerbrochene Runenkreise: wenige, blass, mit Lücken (nie wie ein Angriff)
+    ctx.strokeStyle = rgba(C.rune, C.runeAlpha);
+    ctx.lineWidth = 1.5;
+    for (let k = 0; k < C.runes; k++) {
+      const R = 40 + rnd() * 30, cx = 110 + rnd() * (size - 220), cy = 110 + rnd() * (size - 220);
+      for (let s = 0; s < 4; s++) {
+        const a = rnd() * TAU, len = 0.5 + rnd() * 0.9;
+        ctx.beginPath(); ctx.arc(cx, cy, R, a, a + len); ctx.stroke();
+        if (s % 2 === 0) { ctx.beginPath(); ctx.arc(cx, cy, R * 0.72, a + 0.3, a + 0.3 + len * 0.7); ctx.stroke(); }
+      }
+    }
+  }
+
+  // Rand: dunkle Kante (gedämpftes Violett) → Böschung → Gruftboden mit Nebelsenke; dahinter Schattenwald (tote Bäume als flacher
+  // Astkranz von oben), schlichte Grabsteine; in den Ecken ein violettes Portal (nur am Rand, gebrochener Doppelring, kein Leuchtkern).
+  function cryptPx(C, bank) {
+    const lip = rgb(C.lip), sl = rgb(C.slope), fl = rgb(C.floor), fog = rgb(C.fog);
+    const nT = noise2(64, rng(611)), nF = noise2(8, rng(612));
+    return (t, w, g) => {
+      let r, gg, b;
+      const bw = bank(g * RIM_U);
+      if (w < 2.5) { r = lip[0]; gg = lip[1]; b = lip[2]; }
+      else if (w < bw) { const q = (w - 2.5) / (bw - 2.5); r = sl[0] + (fl[0] - sl[0]) * q; gg = sl[1] + (fl[1] - sl[1]) * q; b = sl[2] + (fl[2] - sl[2]) * q; }
+      else {
+        const f = 0.85 + nT(g * 64, w / 16) * 0.25;
+        r = fl[0] * f; gg = fl[1] * f; b = fl[2] * f;
+        const k = smooth(0.4, 0.75, nF(g * 8, w / 70)) * smooth(bw, bw + 50, w) * (1 - smooth(110, 190, w)) * C.fogAlpha; // Nebelsenke
+        r += (fog[0] - r) * k; gg += (fog[1] - gg) * k; b += (fog[2] - b) * k;
+      }
+      put(t, 0, r, gg, b);
+    };
+  }
+  function deadTree(ctx, rnd, C, x, y, r) { // toter Baum von oben: Stern aus 7–9 gebogenen, spitzen, blattlosen Ästen um einen Stammpunkt
+    const n = 7 + Math.floor(rnd() * 3), rot = rnd() * TAU;
+    ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      for (let k = 0; k < n; k++) {
+        const a = rot + (k * TAU) / n + (rnd() - 0.5) * 0.3, L = r * (0.65 + rnd() * 0.35), bend = (rnd() - 0.5) * 0.9;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + Math.cos(a + bend) * L * 0.55, y + Math.sin(a + bend) * L * 0.55, x + Math.cos(a) * L, y + Math.sin(a) * L);
+        ctx.strokeStyle = pass ? C.tree : C.treeEdge; ctx.lineWidth = pass ? 2.2 : 4.5; ctx.stroke();
+      }
+    }
+    ctx.beginPath(); ctx.arc(x, y, r * 0.14, 0, TAU); ctx.fillStyle = C.tree; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.treeEdge; ctx.stroke();
+  }
+  function graveStone(ctx, rnd, C, x, y, s) { // schlichter Grabstein von oben: Rundbogen, flach, schwarze Kontur, kleiner Schatten
+    const rot = (rnd() - 0.5) * 0.6, w = s * 0.7, h = s;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(-w / 2 + 3, -h / 2 + 4, w, h);
+    ctx.beginPath(); ctx.moveTo(-w / 2, h / 2); ctx.lineTo(-w / 2, -h / 2 + w / 2); ctx.arc(0, -h / 2 + w / 2, w / 2, Math.PI, 0); ctx.lineTo(w / 2, h / 2); ctx.closePath();
+    ctx.fillStyle = C.grave; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.edge; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-w * 0.2, -h * 0.05); ctx.lineTo(w * 0.2, -h * 0.05); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(C.edge, 0.7); ctx.stroke();
+    ctx.restore();
+  }
+  const cryptRim = {
+    strip(ctx, len, D, side, C) {
+      const rnd = rng(SIDE_SEED[side] * 811), M = stripMap(side, len, D);
+      const bank = wave(rnd, len, C.bankW, 5);
+      paintStrip(ctx, M, len, cryptPx(C, (u) => bank(u)));
+      for (let u = 50 + rnd() * 60; u < len - 50; u += 90 + rnd() * 120) { const [x, y] = M.at(u, bank(u) + 18 + rnd() * 26); graveStone(ctx, rnd, C, x, y, 18 + rnd() * 8); }
+      for (let u = 40 + rnd() * 40; u < len - 40; u += 46 + rnd() * 50) {
+        const r = 22 + rnd() * 20, [x, y] = M.at(u, 96 + r + rnd() * Math.max(0, D - 96 - r * 2));
+        deadTree(ctx, rnd, C, x, y, r);
+      }
+    },
+    corner(ctx, D, corner, C) {
+      const rnd = rng(SIDE_SEED[corner] * 823), [ox, oy] = cornerPoint(corner, D);
+      paintCorner(ctx, D, ox, oy, cryptPx(C, () => C.bankW));
+      const dx = ox === 0 ? 1 : -1, dy = oy === 0 ? 1 : -1, cw = 120, px = ox + dx * cw * 0.7071, py = oy + dy * cw * 0.7071;
+      ctx.beginPath(); ctx.arc(px, py, C.portal, 0, TAU); ctx.fillStyle = C.portalCore; ctx.fill(); // Portal: dunkler Kern, gebrochener Doppelring
+      ctx.lineWidth = 3; ctx.strokeStyle = C.portalRing;
+      for (let L = 0; L < 2; L++) for (let s = 0; s < 3; s++) {
+        const a = rnd() * TAU + s * 2.1, R = C.portal * (L ? 0.72 : 1);
+        ctx.beginPath(); ctx.arc(px, py, R, a, a + 1.4); ctx.globalAlpha = L ? 0.55 : 0.85; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      deadTree(ctx, rnd, C, ox + dx * (cw + C.portal + 50) * 0.7071 + dx * 30, oy + dy * (cw + C.portal + 50) * 0.7071 - dy * 20, 34);
+    },
+  };
+
+  // Deko im Feld (flach, dunkel, nie heller als eine Warnung): Grabstein, Schädel, Astkranz, fahles Irrlicht (klein, ohne hellen Kern)
+  const cryptDecor = {
+    grave: { half: 20, draw(ctx, s, v, C) { graveStone(ctx, rng(5100 + Math.floor(v * 97)), C, 0, 0, s * (0.55 + v * 0.2)); } },
+    skull: {
+      half: 12,
+      draw(ctx, s, v, C) {
+        const r = s * (0.16 + v * 0.06);
+        ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.9, 0, 0, TAU); ctx.fillStyle = C.skull; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.edge; ctx.stroke();
+        ctx.fillStyle = C.edge;
+        ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.1, r * 0.22, 0, TAU); ctx.arc(r * 0.35, -r * 0.1, r * 0.22, 0, TAU); ctx.fill();
+      },
+    },
+    deadTree: { half: 30, draw(ctx, s, v, C) { deadTree(ctx, rng(5300 + Math.floor(v * 89)), C, 0, 0, s * (0.5 + v * 0.3)); } },
+    wisp: {
+      half: 10,
+      draw(ctx, s, v, C) {
+        const r = s * (0.1 + v * 0.05);
+        ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, TAU); ctx.fillStyle = rgba(C.wisp, 0.12); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = rgba(C.wisp, 0.45); ctx.fill();
+      },
+    },
+  };
 
   G.worldLooks = Object.freeze({
-    ground: { basalt, voidTiles, meadow, snowfield },
-    rims: { lavaRim, voidRim, groveRim, iceRim },
-    decor: { basalt: basaltDecor, void: voidDecor, grove: groveDecor, frost: frostDecor },
+    ground: { basalt, voidTiles, meadow, snowfield, crypt },
+    rims: { lavaRim, voidRim, groveRim, iceRim, cryptRim },
+    decor: { basalt: basaltDecor, void: voidDecor, grove: groveDecor, frost: frostDecor, crypt: cryptDecor },
     arena,
   });
 })();

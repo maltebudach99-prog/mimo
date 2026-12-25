@@ -673,6 +673,35 @@
     SLAG_PILLARS.push({ id: 'saeule-' + (k + 1), dx: Math.round(Math.cos(a) * 240), dy: Math.round(Math.sin(a) * 240), r: 36, look: 'basaltColumn' });
   }
 
+  // ----- Knochenkönig Morvath „der Gruftherr“ (0.7 WB5, Welt-Boss Schattenreich; Werte boss-designer) -----
+  // Signatur Seelenernte (Skript js/systems/bossMorvath.js): stirbt ein Diener des Königs, fällt ein Seelenfunke (Gegner soulSpark, 1 Leben),
+  // der zum König schwebt; 6 eingesogene Funken → nächster Zug Seelenlanze (ab Phase 2, in Phase 1 höchstens 4). Portalschritt an einen von
+  // 3 festen Randorten (Skript leapTarget). Säulensturz = topple ohne Blitz (bolt: false), Totenglocke = Ringwelle vom König (Muster der Phase 3).
+  const mvc = (act) => G.enemies.boneKing.classic[act];
+  Object.assign(maneuvers, {
+    'mo.gruftruf': { kind: 'classic', act: mvc('crypt'), recover: 0.8 },
+    'mo.nova': { kind: 'classic', act: mvc('nova'), recover: 0.6 },
+    'mo.faecher': { kind: 'classic', act: mvc('fan'), recover: 0.5 },
+    'mo.stampfer': { kind: 'classic', act: mvc('slam'), recover: 0.6 },
+    'mo.spirale': { kind: 'classic', phase: 2, act: mvc('spiral'), recover: 0.8 },
+    'mo.griff': { kind: 'salvo', windup: 1.5, count: 4, r: 60, minGap: 130, spread: 170, stagger: 0.3, damage: 1.0, recover: 0.8 },
+    'mo.portal': { kind: 'leap', phase: 2, windup: 1.2, follow: 0, freeze: 1.2, r: 90, damage: 1.2, push: 60, target: 'portal', recover: 1.0 },
+    'mo.lanze': { kind: 'lash', phase: 2, windup: 1.6, count: 3, spread: 50, length: 560, width: 44, damage: 1.3, recover: 1.0 },
+    'mo.grab': { kind: 'salvo', phase: 3, at: 'row', windup: 1.5, count: 3, r: 70, minGap: 150, damage: 1.0, recover: 1.0, minion: { id: 'skeletonWarrior', max: 6 } },
+    'mo.sturz': { kind: 'topple', phase: 3, windup: 1.5, r: 90, damage: 1.0, tag: 'saeule-', near: [60, 400], bolt: false, recover: 0.5 },
+    'mo.glocke': { kind: 'quake', phase: 3, windup: 2.5, band: 90, speed: 150, lanes: { count: 3, width: 200, half: 22.5 },
+      second: { delay: 1.4, rotate: 25, reach: 420 }, damage: 1.1, recover: 1.0 },
+  });
+  Object.assign(chains, {
+    'mo.k0': { phase: 1, steps: [{ m: 'mo.griff', gapAfter: 0.7 }, { m: 'mo.nova', gapAfter: 0 }] }, // Gruftgriff → Knochennova
+  });
+  const RUIN_PILLARS = [];
+  for (let k = 0; k < 4; k++) {
+    const a = ((45 + 90 * k) * Math.PI) / 180;
+    RUIN_PILLARS.push({ id: 'saeule-' + (k + 1), dx: Math.round(Math.cos(a) * 250), dy: Math.round(Math.sin(a) * 250), r: 34, look: 'ruinPillar' });
+  }
+  const PORTAL_SPOTS = [90, 210, 330].map((g) => [Math.round(Math.cos((g * Math.PI) / 180) * 380), Math.round(Math.sin((g * Math.PI) / 180) * 380)]);
+
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
   const defs = {
@@ -693,6 +722,24 @@
       ],
     },
     // Ymrak (0.7 WB3): drei Phasen 100/60/25 %, Pausen 1,4 / 1,0 / 0,8 s, Gletscherbruch nur in Phase 3 (first 18 s, every 35 s), 2. Begegnung: Brocken früher.
+    // Morvath (0.7 WB5): Thron (Tempo 0,5) → Wanderung (Portalschritt, Seelenlanze) → Schattenkönig (Grabaufbruch, Säulensturz, Totenglocke).
+    boneKing: {
+      enemy: 'boneKing', script: 'morvath', world: true, range: [200, 380], airTaken: 1, breakMax: 2, sparkMax: 8, soulLance: 6, soulCapP1: 4,
+      portals: PORTAL_SPOTS, sparkSpeed: 120,
+      arena: { pieces: RUIN_PILLARS, colors: { stone: '#1f1a2e', stoneTop: '#3a3550', edge: '#0b0912', shadow: '#000000', crack: '#0b0912',
+        rune: '#5a5380', runeGlow: '#2a2538' } },
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1, speed: 0.5, early: 'mo.portal',
+          moves: [['mo.gruftruf', 3], ['mo.nova', 2], ['mo.faecher', 2], ['mo.stampfer', 2], ['mo.griff', 2]], chains: [['mo.k0', 2]] },
+        { at: 0.6, get call() { return G.t('boss.boneKing.call2'); }, pause: 1.0, taken: 1, speed: 0.8,
+          moves: [['mo.gruftruf', 3], ['mo.nova', 2], ['mo.faecher', 2], ['mo.stampfer', 1], ['mo.griff', 2], ['mo.portal', 3], ['mo.spirale', 1]],
+          chains: [['mo.k0', 2]] },
+        { at: 0.25, get call() { return G.t('boss.boneKing.call3'); }, pause: 0.8, taken: 1, speed: 1.1,
+          pattern: { id: 'mo.glocke', first: 18, every: 35, notAfter: 'mo.k0', gap: 3 },
+          moves: [['mo.gruftruf', 2], ['mo.nova', 1], ['mo.faecher', 2], ['mo.griff', 2], ['mo.portal', 2], ['mo.spirale', 1], ['mo.grab', 3], ['mo.sturz', 2]],
+          chains: [['mo.k0', 2]] },
+      ],
+    },
     frostGiant: {
       enemy: 'frostGiant', world: true, range: [160, 320],
       arena: { pieces: ICE_BLOCKS, colors: { stone: '#8fb4d8', stoneTop: '#dcebf8', edge: '#1e3048', shadow: '#1e3048', crack: '#4d6f93' } },

@@ -94,6 +94,7 @@ Fluchtregel: s ≤ 190·(windup − 0,25) px → 1,2 s 180 · 1,5 s 237 · 2,0 s
 - Kombo: Gruftgriff → Knochennova (gapAfter 0,7 s).
 - Muster „Totenglocke“: 3 Ringwellen von der Mitte, Ring 90 dick, Lücke 280, Warnung 2,5 s.
 - Abgrenzung zu Umbrakhal (B5): Umbrakhal dreiköpfiger Hetzer mit Dunkelheit/Laternen/Scheinbildern. Morvath ruhiger Thronherr mit Dienern/Funken, ohne Dunkelheit; Teleport nur 3 feste Orte mit Vorwarnkreis.
+- **Gebaut 0.7 WB5 (25.12.2026, Nachtschicht)**: 3 Phasen (60/25), r 40, Form `boneKing` (P1 Rippenfächer-Thronlehne, P3 zerfetzter Saum + schwebende Kronenhälfte, 3 Seelenorbs) · Tempo P1 0,5 / P2 0,8 / P3 1,1 · alte Angriffe als classic mit 1,0–1,2 s (Gruftruf, Nova, Fächer, Stampfer, P2 Spirale) · Gruftgriff 4 × r 60 (1,5 s, gestaffelt 0,3 s), Kombo → Nova (0,7 s) · Seelenernte: Diener stirbt → Funke (Gegner `soulSpark`, 1 Leben, 120 px/s, höchstens 8), 6 Seelen → Seelenlanze (3 Linien, 1,6 s, ab P2; P1 höchstens 4) · P2 Portalschritt an 3 feste Randorte (Ring 380, 1,2 s, r 90) · P3 Grabaufbruch (3 × r 70 mit Skelett), Säulensturz (höchstens 2), Totenglocke (Ringwelle 2,5 s, 3 Lücken, Tempo 150, zweiter Ring 25° versetzt, ab 18 s alle 35 s) · 4 Ruinensäulen r 34 auf Ring 250. Werte boss-designer.
 
 ## W5 Kristallwächter „der Prismenhüter“ (`crystalWarden`, 3 Phasen: 100/60/25)
 - Achteckiger Kristalltorso mit Facetten, 6 kreisende Splitterschilde, r ≈ 52. Körper `#3a4658`, Facetten `#d98aa8`, Kern `#e9eef5`.

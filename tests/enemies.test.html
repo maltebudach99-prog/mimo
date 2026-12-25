@@ -71,6 +71,7 @@
   <script src="../js/systems/bossSolvarael.js"></script>
   <script src="../js/systems/bossFerrumgor.js"></script>
   <script src="../js/systems/bossVorgrath.js"></script>
+  <script src="../js/systems/bossMorvath.js"></script>
   <script src="../js/systems/enemySystem.js"></script>
   <script src="../js/systems/groundLight.js"></script>
   <script src="../js/systems/worldHazards.js"></script>
@@ -575,7 +576,7 @@
         assert(ph[0].patterns.length === d.patterns.length + d.enrage.extraPatterns.length, `${d.id}: Muster`);
       }
       const env = makeWorld('warrior', true);
-      const b = env.sys.spawnEnemy('boneKing', env.player.x + 250, env.player.y, S1);
+      const b = env.sys.spawnEnemy('crystalWarden', env.player.x + 250, env.player.y, S1); // 0.7 WB5: Knochenkönig ist bossKit-Boss
       b.takeDamage(b.maxHp * 0.6);
       env.sys.update(DT);
       assert(b.enraged && b.state !== 'phase' && !(b.invulnTime > 0) && env.events.phase.length === 0);
@@ -1084,6 +1085,65 @@
       runH(env, 0.1);
       assert(!G.bossArena.active && !G.obstacles.room && !G.bossKit.live && env.events.bossDefeated.includes('demonDragon'), 'Arena bleibt nach dem Tod');
       return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ') + ` | Platten max ${maxPlates}`;
+    });
+
+    test('Knochenkönig Morvath „der Gruftherr“ (0.7 WB5): 1500 Leben, r 40, drei Phasen, Seelenernte (Funken, höchstens 8, P1 höchstens 4, Lanze ab P2), Portalschritt, Totenglocke, Warnung ≥ 1 s, räumt beim Tod auf', () => {
+      const d = G.enemies.boneKing, B = G.bossData.defs.boneKing, M = G.bossData.maneuvers;
+      assert(d.hp === 1500 && d.damage === 20 && d.radius === 40 && d.bossReward.trophy && d.behavior === 'scripted' && B.world && d.epithet === 'der Gruftherr', 'Werte');
+      assert(B.phases.map((p) => p.at).join() === '1,0.6,0.25' && d.phases.map((p) => p.threshold).join() === '0.6,0.25', 'Phasen');
+      for (const id of Object.keys(M)) if (id.indexOf('mo.') === 0) {
+        const m = M[id], w = m.kind === 'classic' ? m.act.windup : m.windup;
+        assert(w >= 1, id + ': Vorwarnung < 1 s');
+      }
+      assert(B.arena.pieces.length === 4 && B.portals.length === 3 && B.sparkMax === 8 && B.soulCapP1 === 4 && B.soulLance === 6, 'Daten');
+      const env = withHazards(makeWorld('warrior', true));
+      const e = env.sys.spawnEnemy('boneKing', env.player.x + 280, env.player.y, S1);
+      assert(G.bossKit.boss === e && G.bossArena.active && G.obstacles.indexOf('saeule-1') >= 0, 'kein Kit / keine Säulen');
+      const sparks = () => env.sys.pool.active.filter((o) => o.alive && o.def === G.enemies.soulSpark);
+      const minion = (dx, dy) => env.sys.spawnEnemy('skeletonWarrior', e.x + dx, e.y + dy, S1, { summoned: true, ownerSerial: e.serial });
+      // Diener stirbt → Funke schwebt zum König → Seelenstand +1
+      e.bk.pause = 99;
+      minion(200, 0).takeDamage(1e9);
+      env.sys.update(DT);
+      assert(sparks().length === 1 && sparks()[0].sparkOf === e.serial, 'kein Funke');
+      runH(env, 3);
+      assert(sparks().length === 0 && e.bk.souls === 1, 'Funke nicht eingesogen: ' + e.bk.souls);
+      // Funke zerstört (1 Treffer) → kein Seelenstand
+      minion(300, 0).takeDamage(1e9);
+      env.sys.update(DT);
+      sparks()[0].takeDamage(1);
+      runH(env, 3);
+      assert(e.bk.souls === 1, 'zerstörter Funke zählt');
+      // höchstens 8 Funken, in Phase 1 höchstens 4 Seelen
+      for (let k = 0; k < 12; k++) minion(400 + k * 4, (k - 6) * 30).takeDamage(1e9);
+      env.sys.update(DT);
+      assert(sparks().length <= 8 && sparks().length >= 6, 'Funken ' + sparks().length);
+      runH(env, 5);
+      assert(e.bk.souls === 4 && e.bk.phase === 0, 'Seelen in Phase 1: ' + e.bk.souls);
+      // Phase 2: voller Stand → Seelenlanze
+      e.bk.pause = 0;
+      const seen = [new Set(), new Set(), new Set()];
+      let lanceAt = -1;
+      const step = () => { if (e.bk.man) { seen[e.bk.phase].add(e.bk.man.id); if (e.bk.man.id === 'mo.lanze' && lanceAt < 0) lanceAt = e.bk.souls; } };
+      runH(env, 20, step);
+      assert(!seen[0].has('mo.lanze') && !seen[0].has('mo.portal'), 'Phase 1: ' + [...seen[0]].join('/'));
+      e.hp = e.maxHp * 0.5;
+      runH(env, 8, step);
+      e.bk.souls = 6;
+      runH(env, 30, step);
+      assert(e.alive && e.bk.phase === 1 && seen[1].has('mo.lanze') && lanceAt === 0, 'Phase 2: ' + [...seen[1]].join('/'));
+      if (!seen[1].has('mo.portal')) { runH(env, 4); e.bk.mode = 'walk'; G.bossKit._go(e, 'mo.portal', env.sys, env.player); assert(e.bk.man && e.bk.man.id === 'mo.portal', 'Portalschritt startet nicht'); runH(env, 1.25); }
+      const A = G.bossArena, onSpot = B.portals.some(([dx, dy]) => Math.hypot(e.x - A.cx - dx, e.y - A.cy - dy) < 2);
+      assert(onSpot || seen[1].has('mo.portal'), 'nicht am Randort ' + Math.round(e.x - A.cx) + '/' + Math.round(e.y - A.cy));
+      e.hp = e.maxHp * 0.2;
+      runH(env, 60, step);
+      assert(e.alive && e.bk.phase === 2 && seen[2].has('mo.glocke') && seen[2].size >= 4, 'Phase 3: ' + [...seen[2]].join('/'));
+      minion(250, 0).takeDamage(1e9);
+      env.sys.update(DT);
+      e.takeDamage(1e9);
+      runH(env, 0.1);
+      assert(!G.bossArena.active && !G.obstacles.room && !G.bossKit.live && sparks().length === 0 && env.events.bossDefeated.includes('boneKing'), 'Arena/Funken bleiben nach dem Tod');
+      return seen.map((x, i) => `Phase ${i + 1}: ${[...x].join('/')}`).join(' | ');
     });
 
     test('Sturmgipfel-Mini-Bosse: 1100–1200 Leben, Einblendung, drei Phasen, nutzen Wirbel/Sog bzw. Stäbe/Blitze', () => {

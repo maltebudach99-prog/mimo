@@ -264,6 +264,13 @@
       e.action = null;
     }
 
+    // 0.7 WB5: ein Diener des Bosses ist gestorben (enemySystem._handleDeath, mit Belohnung, kein Hindernis) → Skript-Haken onMinionDeath
+    minionDied(m, sys) {
+      const b = this.boss;
+      const S = b && G.bossScripts && G.bossScripts[b.bk.def.script];
+      if (S && S.onMinionDeath) S.onMinionDeath(b, m, this, sys);
+    }
+
     detach(e) {
       if (this.boss !== e) return;
       const S = G.bossScripts && G.bossScripts[e.bk.def.script];
@@ -2246,7 +2253,7 @@
           kit.drop(w);
         }
         if (G.obstacles.indexOf(c.target) >= 0) kit.terrain(e, c);
-        if (sys.hazards && sys.hazards.bolt) sys.hazards.bolt(c.x, c.y, m.r);
+        if (m.bolt !== false && sys.hazards && sys.hazards.bolt) sys.hazards.bolt(c.x, c.y, m.r); // bolt: false = Säule stürzt ohne Blitz (Morvath, 0.7 WB5)
         if (sys.particles) sys.particles.burst('dust', c.x, c.y, 16);
         if (sys.camera) sys.camera.shake(0.4);
         return true;

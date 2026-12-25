@@ -2226,6 +2226,98 @@
     ctx.stroke();
   }
 
+  // Knochenkönig Morvath „der Gruftherr“ (0.7 WB5, Steckbrief W4 + art-director): von oben, Blick nach +x – dunkler Umhang mit harter
+  // Kontur, Schädel mit Kronenlinie (nur Linie), Knochenschultern, Knochenstab; Phase 1 flacher Rippenfächer (Thronlehne) hinter ihm
+  // (visual.throne), Phase 3 zerfetzter Saum + schwebende Kronenhälfte (visual.torn). 3 Seelenglut-Orbs zeigen den Seelenstand
+  // (SOUL, je Orb 2 Funken: leer / halb / voll), atmen ≤ 1,2 Hz.
+  let SOUL = 0;
+  function drawBoneKing(ctx, r, t, v) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const O = v.outline;
+    if (v.throne) { // Rippenfächer hinter dem König (kein Glühen)
+      for (let k = 0; k < 8; k++) {
+        const a = Math.PI + ((k - 3.5) / 3.5) * 1.15, x0 = -r * 0.55, y0 = 0;
+        const x1 = x0 + Math.cos(a) * r * 0.95, y1 = y0 + Math.sin(a) * r * 0.95;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + Math.cos(a - 0.25) * r * 0.6, y0 + Math.sin(a - 0.25) * r * 0.6, x1, y1);
+        ctx.strokeStyle = O; ctx.lineWidth = r * 0.16; ctx.stroke();
+        ctx.strokeStyle = v.throneBone; ctx.lineWidth = r * 0.09; ctx.stroke();
+      }
+    }
+    // Umhang: Tropfen nach hinten, Saum glatt bzw. zerfetzt (Phase 3)
+    ctx.beginPath();
+    ctx.moveTo(r * 0.55, 0);
+    ctx.quadraticCurveTo(r * 0.45, -r * 0.78, -r * 0.2, -r * 0.8);
+    if (v.torn) {
+      const n = 7;
+      for (let k = 0; k <= n; k++) {
+        const a = -Math.PI / 2 - (k / n) * Math.PI, q = r * (k % 2 ? 0.62 : 0.92) * (1 + 0.04 * Math.sin(t * 3 + k));
+        ctx.lineTo(-r * 0.2 + Math.cos(a) * q * 0.95, Math.sin(a) * q * 0.85);
+      }
+    } else {
+      ctx.bezierCurveTo(-r * 0.85, -r * 0.75, -r * 1.0, r * 0.75, -r * 0.2, r * 0.8);
+    }
+    ctx.quadraticCurveTo(r * 0.45, r * 0.78, r * 0.55, 0);
+    ctx.closePath();
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = O; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r * 0.1, -r * 0.5); ctx.quadraticCurveTo(-r * 0.4, 0, r * 0.1, r * 0.5); ctx.strokeStyle = v.dark; ctx.lineWidth = r * 0.1; ctx.stroke(); // Falte
+    // Knochenschultern und Rippenbögen
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.ellipse(r * 0.08, s * r * 0.5, r * 0.26, r * 0.17, s * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = v.bone; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = O; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r * 0.02, s * r * 0.42); ctx.lineTo(r * 0.16, s * r * 0.58); ctx.strokeStyle = v.boneDark; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath(); ctx.arc(r * 0.05 - k * r * 0.13, 0, r * (0.3 - k * 0.03), -0.9, 0.9);
+      ctx.strokeStyle = O; ctx.lineWidth = r * 0.09; ctx.stroke(); ctx.strokeStyle = v.bone; ctx.lineWidth = r * 0.045; ctx.stroke();
+    }
+    // Knochenstab (rechte Hand), Schädelknauf
+    ctx.beginPath(); ctx.moveTo(-r * 0.1, r * 0.62); ctx.lineTo(r * 1.0, r * 0.62);
+    ctx.strokeStyle = O; ctx.lineWidth = r * 0.14; ctx.stroke(); ctx.strokeStyle = v.boneDark; ctx.lineWidth = r * 0.07; ctx.stroke();
+    circle(ctx, r * 1.02, r * 0.62, r * 0.12, v.bone, O, 2);
+    // Schädel mit Kronenlinie
+    circle(ctx, r * 0.42, 0, r * 0.3, v.bone, O, 2.5);
+    ctx.beginPath(); ctx.ellipse(r * 0.56, 0, r * 0.08, r * 0.16, 0, 0, Math.PI * 2); ctx.fillStyle = v.boneDark; ctx.fill(); // Nasen-/Kieferschatten
+    circle(ctx, r * 0.5, -r * 0.12, r * 0.07, '#0a0c12', null, 0);
+    circle(ctx, r * 0.5, r * 0.12, r * 0.07, '#0a0c12', null, 0);
+    circle(ctx, r * 0.51, -r * 0.12, r * 0.035, v.eyes, null, 0);
+    circle(ctx, r * 0.51, r * 0.12, r * 0.035, v.eyes, null, 0);
+    ctx.strokeStyle = v.crown; ctx.lineWidth = 1.5;
+    const half = v.torn ? Math.PI : Math.PI * 2;
+    ctx.beginPath(); ctx.arc(r * 0.38, 0, r * 0.22, -Math.PI / 2, -Math.PI / 2 + half); ctx.stroke();
+    for (let k = 0; k < (v.torn ? 3 : 5); k++) {
+      const a = -Math.PI / 2 + (k + 0.5) * (half / (v.torn ? 3 : 5)), x = r * 0.38 + Math.cos(a) * r * 0.22, y = Math.sin(a) * r * 0.22;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(r * 0.38 + Math.cos(a) * r * 0.31, Math.sin(a) * r * 0.31); ctx.stroke();
+    }
+    if (v.torn) { // schwebende Kronenhälfte, dreht sich langsam
+      const a0 = t * 0.6;
+      ctx.beginPath(); ctx.arc(r * 0.38, 0, r * 0.42, a0, a0 + Math.PI * 0.6); ctx.stroke();
+    }
+    // Seelenglut-Orbs (Seelenstand), mit Bodenschatten
+    const br = 1 + 0.08 * Math.sin(t * Math.PI * 2.2);
+    for (let k = 0; k < 3; k++) {
+      const a = t * 0.7 + (k * Math.PI * 2) / 3, x = Math.cos(a) * r * 1.2, y = Math.sin(a) * r * 1.2, q = r * 0.17 * br;
+      const full = SOUL >= 2 * (k + 1), halfOn = SOUL >= 2 * k + 1;
+      ctx.beginPath(); ctx.ellipse(x + 3, y + 5, q, q * 0.6, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+      circle(ctx, x, y, q, full ? v.soul : halfOn ? v.soulHalf : v.soulEmpty, O, 1.5);
+      if (full) circle(ctx, x, y, q * 0.42, v.soulCore, null, 0);
+    }
+  }
+
+  // Seelenfunke (0.7 WB5): Tropfen mit kurzem Schweif entgegen der Flugrichtung (Blick +x = zum König), fahl, kleiner Schein
+  function drawSoulSpark(ctx, r, t, v) {
+    circle(ctx, 0, 0, r * 1.55, hexAlpha(v.accent, 0.25));
+    ctx.beginPath();
+    ctx.moveTo(r * 0.75, 0);
+    ctx.quadraticCurveTo(r * 0.7, -r * 0.72, 0, -r * 0.7);
+    ctx.quadraticCurveTo(-r * 1.0, -r * 0.45 + Math.sin(t * 9) * r * 0.1, -r * 1.75, 0);
+    ctx.quadraticCurveTo(-r * 1.0, r * 0.45 - Math.sin(t * 9) * r * 0.1, 0, r * 0.7);
+    ctx.quadraticCurveTo(r * 0.7, r * 0.72, r * 0.75, 0);
+    ctx.closePath();
+    ctx.fillStyle = v.body; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = v.outline; ctx.stroke();
+    circle(ctx, r * 0.15, 0, r * 0.32, v.core, null, 0);
+  }
+
   const SHAPES = {
     pyrkarun: (ctx, r, t, v) => G.bossVisuals.shapes.pyrkarun(ctx, r, t, v), // eigener Turm-Boss (bossVisuals.js) – Sterbebild, Vorschau
     torgrund: (ctx, r, t, v) => G.bossVisuals.shapes.torgrund(ctx, r, t, v),
@@ -2252,6 +2344,8 @@
     grove: drawGrove,
     giant: drawGiant,
     slag: drawSlag,
+    boneKing: drawBoneKing,
+    soulSpark: drawSoulSpark,
     wisp: drawWisp, snail: drawSnail, wave: drawWave, roller: drawRoller, jelly: drawJelly, rootling: drawRootling, worm: drawWorm, // 0.6 T3
     magmaGolem: drawMagmaGolem, warden: drawWarden, // 0.6 T3 Nachbesserung
     dangler: drawDangler, // 0.6 T3 Teil 2 (Netzkriecher)
@@ -2655,7 +2749,8 @@
     }
     const def = e.def;
     const v0 = def.visual.cycle ? def.visual.cycle[e.cycleIdx % def.visual.cycle.length] : def.visual; // Wechselbalg: Farbe = nächstes Element
-    const v = v0.bloom && e.bk && e.bk.phase >= (v0.bloomAt || 1) ? v0.bloom : v0; // Welt-Boss ab Phase 2 (0.7 WB2 Hainhüter: Blütezeit; bloomAt 2 = ab Phase 3, WB3 Ymrak)
+    let v = v0; // Welt-Boss ab Phase 2 (0.7 WB2 Hainhüter: Blütezeit; bloomAt 2 = ab Phase 3, WB3 Ymrak; WB5 Morvath: bloom.bloom = zweite Stufe)
+    while (v.bloom && e.bk && e.bk.phase >= (v.bloomAt || 1)) v = v.bloom;
     const r = e.radius;
 
     kit.shadow(ctx, x, y, r); // gemeinsamer Figurenschatten (artStyle.shadow, gleiche Maße wie bisher)
@@ -2711,6 +2806,7 @@
     }
     ctx.rotate(e.facing);
     if (tired) ctx.scale(0.94, 0.94); // eingesunken
+    SOUL = e.bk && e.bk.souls ? e.bk.souls : 0; // Seelenstand für drawBoneKing (0.7 WB5)
     const hidden = e.stealthK < 1; // Tarnung N3: Füllung fast weg, Kontur und Augen bleiben (nie unsichtbar)
     // Zusätze der Entfesselten (0.7 G2, drawKit.variantMarks…): je Eigenschaft einer, vorgebacken; „teilt sich“ = zwei versetzte Hälften
     const split = variant && kit.variantHas(e, 'split');

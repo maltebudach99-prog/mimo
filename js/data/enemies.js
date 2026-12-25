@@ -961,6 +961,16 @@
       rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
       visual: { shape: 'icicle', body: '#2a4a70', accent: '#bff2ff', eyes: '#bff6ff', rim: '#eaf6ff', core: '#ffffff' }, // klein, Eiszapfen + Zündschnur-Uhr (≠ Mutter)
     },
+    // Seelenfunke (0.7 WB5, Morvath „Seelenernte“): fällt, wenn ein Diener des Knochenkönigs stirbt, schwebt zum König (bossMorvath.js
+    // bewegt ihn), 1 Leben – ein Treffer zerstört ihn. Erreicht er den König, steigt dessen Seelenstand. Hindernis (prop): keine Belohnung.
+    soulSpark: {
+      get name() { return G.t('enemy.soulSpark'); }, category: 'normal', prop: true,
+      hp: 1, damage: 1, speed: 1, radius: 14, behavior: 'static', lifetime: 12, // greift nie an (attack null); Sicherheitsfrist 12 s
+      attack: null,
+      spawn: null,
+      rewards: { xp: 1, glueglue: [0, 0], glueglueChance: 0, healChance: 0, manaChance: 0 },
+      visual: { shape: 'soulSpark', body: '#8fb69a', accent: '#8fb69a', eyes: '#e4f2e9', rim: '#c8dccd', core: '#e4f2e9', outline: '#0b1410' },
+    },
     // ----- B7 Gift (Flächen über Zeit; Gift-Grün dunkel, helle Limette bleibt Heil-Signal) -----
     swampViper: {
       get name() { return G.t('enemy.swampViper'); }, category: 'fast', tower: 'B7', role: 'swarm',
@@ -1233,25 +1243,29 @@
     })(),
 
     // ================= ENDBOSSE (alle 10 Wellen, Reihenfolge in js/data/waves.js) =================
+    // Knochenkönig Morvath „der Gruftherr“: Endboss des Schattenreichs. Seit 0.7 WB5 Welt-Boss im bossKit (behavior 'scripted',
+    // js/data/bosses.js defs.boneKing, Skript js/systems/bossMorvath.js: Seelenernte, Portalschritt). Phasen 100/60/25 % (Thron, Wanderung,
+    // Schattenkönig). Die klassischen Muster (bis 0.6 behavior 'boss') stehen hier (classic), alle Vorwarnungen ≥ 1,0 s (bis 0.6: 0,3–0,9 s).
+    // Auch Turm-Boss (tower.js); Arena gilt dort nicht (bossArena nur in der Hauptwelt).
     boneKing: {
-      name: 'Knochenkönig Morvath', category: 'boss',
-      hp: 1500, damage: 20, speed: 85, radius: 36, behavior: 'boss',
-      movement: { preferredRange: 260, minRange: 180, maxRange: 380 },
-      patternPause: 1.2,
-      patterns: [
-        { type: 'summon', windup: 1.0, minion: 'skeletonWarrior', count: 3, maxMinions: 6 },
-        { type: 'nova', windup: 0.9, count: 16, projectile: P.bone, damageMult: 0.7 },
-        { type: 'shoot', windup: 0.6, count: 5, spread: 50, projectile: P.bone, range: 9999 },
-        { type: 'slam', windup: 0.3, count: 3, radius: 80, delay: 1.0, spread: 140, damageMult: 1.2 },
-      ],
-      enrage: {
-        threshold: 0.5, cooldownMultiplier: 0.7, speedMultiplier: 1.2,
-        extraPatterns: [{ type: 'spiral', windup: 0.6, duration: 3, interval: 0.1, arms: 3, turnSpeed: 2.2, projectile: P.bone, damageMult: 0.5 }],
+      name: 'Knochenkönig Morvath', get epithet() { return G.t('boss.boneKing.epithet'); }, category: 'boss',
+      hp: 1500, damage: 20, speed: 85, radius: 40, behavior: 'scripted', boss: 'boneKing',
+      phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+      classic: {
+        crypt: { type: 'summon', windup: 1.0, minion: 'skeletonWarrior', count: 3, maxMinions: 6 },                  // Gruftruf (1,0 s)
+        nova: { type: 'nova', windup: 1.2, count: 16, projectile: P.bone, damageMult: 0.7 },                         // Knochennova (0,9 s)
+        fan: { type: 'shoot', windup: 1.2, count: 5, spread: 50, projectile: P.bone, range: 9999 },                  // Knochenfächer (0,6 s)
+        slam: { type: 'slam', windup: 1.0, count: 3, radius: 80, delay: 1.2, spread: 140, damageMult: 1.2 },         // Knochenstampfer (0,3 + 1,0 s)
+        spiral: { type: 'spiral', windup: 1.0, duration: 3, interval: 0.1, arms: 3, turnSpeed: 2.2, projectile: P.bone, damageMult: 0.5 }, // alte Raserei-Spirale
       },
       spawn: null,
       rewards: { xp: 400, glueglue: [220, 280], glueglueChance: 1, healChance: 1, manaChance: 1 },
       bossReward: { trophy: true, coinShower: 12 },
-      visual: { shape: 'humanoid', body: '#3a3550', skin: '#efe8d2', eyes: '#40c0ff', weapon: 'staff', headgear: 'crown', accent: '#40c0ff', aura: '#40c0ff', orbiters: 3 },
+      // Draufsicht (Steckbrief W4 + Korrekturen): dunkler Umhang, Knochen hell, Krone als dünne Goldlinie, 3 fahle Seelenglut-Orbs
+      // (Seelenstand), Phase 1 Rippenfächer-Thronlehne hinter ihm, Phase 3 zerfetzter Umhangsaum + schwebende Kronenhälfte.
+      visual: { shape: 'boneKing', body: '#2c3346', dark: '#1a1f2c', bone: '#d8d2bc', boneDark: '#8a8470', crown: '#d8c27a', throneBone: '#8f8a78',
+        soul: '#8fb69a', soulHalf: '#6f9480', soulEmpty: '#2a3a33', soulCore: '#cfe8d8', eyes: '#a8d0b4', outline: '#0b0c14', particle: '#8fb69a',
+        throne: true, torn: false, bloomAt: 1 },
     },
     crystalWarden: {
       name: 'Kristallwächter', category: 'boss',
@@ -1292,10 +1306,13 @@
       bossReward: { trophy: true, coinShower: 20 },
       // Draufsicht (Steckbrief + Korrektur W2): Kohlebraun statt Rot, Knochen hell, Glutadern nur dünn mattgelb, Kern im Rückenspalt
       visual: { shape: 'slag', body: '#6e5442', dark: '#46342a', wing: '#5a4638', bone: '#d8cdb0', vein: '#c9a23a', core: '#b89a3a',
-        eyes: '#e8d27a', outline: '#0e0806', aura: '#c9a23a', molten: false, bloomAt: 2 },
+        eyes: '#e8d27a', outline: '#0e0806', aura: '#7a5a44', molten: false, bloomAt: 2 },
     },
   };
 
+  // Morvath (0.7 WB5): ab Phase 2 ohne Thronlehne (bloom), ab Phase 3 zerfetzt mit schwebender Kronenhälfte (bloom.bloom, bloomAt 2)
+  enemies.boneKing.visual.bloom = Object.assign({}, enemies.boneKing.visual, { throne: false, bloomAt: 2 });
+  enemies.boneKing.visual.bloom.bloom = Object.assign({}, enemies.boneKing.visual.bloom, { torn: true });
   enemies.demonDragon.visual.bloom = Object.assign({}, enemies.demonDragon.visual, { molten: true, core: '#e8c860' }); // Phase 3 „Schmelzkern“
 
   // ================= WELT-BOSSE (siehe js/data/worlds.js) =================

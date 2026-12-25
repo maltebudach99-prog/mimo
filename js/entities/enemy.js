@@ -59,6 +59,7 @@
       this.noReward = false;
       this.summoned = !!(options && options.summoned);
       this.ownerSerial = options && options.ownerSerial ? options.ownerSerial : 0;
+      this.sparkOf = 0; // Seelenfunke: Kennung seines Knochenkönigs (0.7 WB5, bossMorvath.js) – bei jedem Spawn neu (Pool)
       // Turm (0.6): geliehener Boss/Mini-Boss (keine Trophäe, kein Boss-Erstsieg) und Überzeit-Stufen – bei jedem Spawn neu (Pool)
       this.borrowed = !!(options && options.borrowed);
       this.encounter = 1; // Begegnung mit diesem Boss im Lauf (enemySystem.spawnEnemy setzt sie, 0.7 WB0)

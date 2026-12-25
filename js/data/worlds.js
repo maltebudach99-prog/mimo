@@ -96,10 +96,14 @@
       rewards: { multiplier: 2, itemLevelBonus: 9, rarityBoost: 0.45, firstBoss: { glueglue: 5000, item: 'legendary' } },
       theme: {
         background: '#030207',
-        ground: { base: '#1c1626', variant: '#231b31', border: '#6a32a8' },
-        decorations: { kinds: ['skull', 'deadTree', 'wisp'], density: 0.07 },
-        weather: [{ kind: 'fog', count: 9 }, { kind: 'mote', count: 30 }],
-        tint: 'rgba(25, 0, 45, 0.30)', vignette: 0.75,
+        // 0.7 WB5 (art-director): Gruftplatten fast schwarz-violett, Rand mit Schattenwald, Nebelsenke, Grabsteinen, Portal nur in den Ecken
+        ground: { paint: 'crypt', base: '#17121f', variant: '#1d1728', joint: '#0c0912', border: '#3a2a5c', rune: '#3d3560', runeAlpha: 0.4, runes: 3 },
+        rim: { kind: 'cryptRim', margin: 176, depth: 192, bankW: 16, lip: '#3a2a5c', slope: '#120d1c', floor: '#0d0a14', fog: '#3a2f5c', fogAlpha: 0.35,
+          tree: '#0f0b18', treeEdge: '#241c36', grave: '#2f2a42', edge: '#05040a', portal: 38, portalCore: '#1a0f33', portalRing: '#7a4cd0' },
+        decorations: { kinds: ['grave', 'skull', 'deadTree', 'wisp'], density: 0.07, look: 'crypt',
+          colors: { grave: '#2f2a42', skull: '#8f8a78', tree: '#0f0b18', treeEdge: '#241c36', wisp: '#7d7fc4', edge: '#05040a' } },
+        weather: [{ kind: 'fog', count: 9 }, { kind: 'mote', count: 18 }], // 0.7 WB5: weniger Lichtpunkte (wirkten wie Irrlichter)
+        tint: 'rgba(25, 0, 45, 0.30)', vignette: 0.65, // 0.7 WB5: Ränder etwas heller (art-director)
       },
     },
     {
