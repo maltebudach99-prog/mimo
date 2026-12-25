@@ -162,7 +162,7 @@
     _questCard(info, extraClass) {
       const d = info.def;
       return `<div class="q-card ${info.done ? 'done' : ''} ${extraClass || ''}">` +
-        `<div class="q-head"><strong>${art('q-' + d.metric, 24, null, 'q-art')}${esc(d.name)}</strong>${info.done ? `<span class="q-done">${icon('check')}${G.t('journal.done')}</span>` : ''}</div>` +
+        `<div class="q-head"><strong>${art('q-' + d.metric, 36, null, 'q-art')}${esc(d.name)}</strong>${info.done ? `<span class="q-done">${icon('check')}${G.t('journal.done')}</span>` : ''}</div>` +
         `<div class="q-text">${esc(d.text)}</div>` +
         progressBar(info.progress, info.target, info.done, d.metric) +
         `<div class="q-rewards">${rewardChips(d.reward)}</div></div>`;

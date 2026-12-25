@@ -262,13 +262,14 @@
     ],
     // T6 Teil 2 (turm.md 6g), zusätzlich zu den 25.000 Siegeln: Vorräte nur im Turm (in einer Ebene, nicht in der Rast).
     // Vorrat liegt in purchases.counts["stock_<id>"] (höchstens stock), verbraucht wird im Lauf (run.consumables, höchstens perRun).
-    potion: { id: 'potion', get name() { return G.t('tower.potionName'); }, price: 25, heal: 0.15, cooldown: 20, stock: 3, perRun: 3 },
+    potion: { id: 'potion', get name() { return G.t('tower.potionName'); }, art: 'sup-potion', price: 25, heal: 0.15, cooldown: 20, stock: 3, perRun: 3 },
+    // art: gezeichnetes Symbol (js/data/symbolIcons.js, 0.7 M4; Farbe = Abzeichenfarbe), icon nur noch Rückfall ohne Symbole.
     // Kampf-Buffs: Taste „Turm-Buff“ wirft alle vorrätigen auf einmal (je Art 1 je Lauf), Werte wie Fähigkeits-Stärkungen (player.buffs)
     buffs: [
-      { id: 'wrath', get name() { return G.t('tower.buffWrath'); }, icon: '🔥', price: 90, duration: 60, stats: { damageMult: 1.2 } },
-      { id: 'stoneskin', get name() { return G.t('tower.buffStoneskin'); }, icon: '🛡️', price: 90, duration: 60, stats: { damageTakenMult: 0.85 } },
-      { id: 'haste', get name() { return G.t('tower.buffHaste'); }, icon: '💨', price: 60, duration: 90, stats: { moveSpeedMult: 1.15 } },
-      { id: 'focus', get name() { return G.t('tower.buffFocus'); }, icon: '✴️', price: 120, duration: 60, stats: { cooldownRate: 0.2 } },
+      { id: 'wrath', get name() { return G.t('tower.buffWrath'); }, icon: '🔥', art: 'bd-damage', price: 90, duration: 60, stats: { damageMult: 1.2 } },
+      { id: 'stoneskin', get name() { return G.t('tower.buffStoneskin'); }, icon: '🛡️', art: 'bd-armor', price: 90, duration: 60, stats: { damageTakenMult: 0.85 } },
+      { id: 'haste', get name() { return G.t('tower.buffHaste'); }, icon: '💨', art: 'bd-move', price: 60, duration: 90, stats: { moveSpeedMult: 1.15 } },
+      { id: 'focus', get name() { return G.t('tower.buffFocus'); }, icon: '✴️', art: 'bd-cooldown', price: 120, duration: 60, stats: { cooldownRate: 0.2 } },
     ],
     buffStock: 1,
     // Seltene Materialien: je Bereich mit Erstsieg einmal am Tag (purchases.day + counts["mat_<Bereich>"]), vorhandene Handwerks-Materialien

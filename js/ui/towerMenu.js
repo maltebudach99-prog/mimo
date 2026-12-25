@@ -8,6 +8,9 @@
   'use strict';
   const G = (window.G = window.G || {});
 
+  // Gezeichnetes Menü-Symbol vor einem Text (0.7 M4, statt Emoji); ohne Symbole das alte Zeichen
+  // menuIcons.html() liefert class="micon" (menuIcons.js template) – die Ersetzung hängt daran
+  const mi = (name, fallback) => (G.menuIcons ? G.menuIcons.html(name).replace('class="micon"', name === 'lock' ? 'class="micon lock-ic"' : 'class="micon mi-ic"') : fallback);
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -442,10 +445,13 @@
       if (o.kind === 'frame') {
         return `<span class="tm-framepv" style="left:${cx - 130}px;top:${cy - 24}px;border-color:${o.color};color:#fff">${esc(G.t('tower.framePvName'))}</span>`;
       }
-      // Materialien mit dem gezeichneten Symbol (0.7 M2, wie im Crafting), sonst Emoji
+      // Materialien (0.7 M2, wie im Crafting), Heiltrank und Kampf-Buffs (0.7 M4) mit dem gezeichneten Symbol, sonst Emoji
+      const sym = o.kind === 'potion' ? this.tower.data.shop.potion.art : o.kind === 'buff' ? o.def.art : null;
       const art = o.kind === 'material' && G.icons && G.icons.has('mat-' + o.material)
         ? G.icons.html('mat-' + o.material, Math.round(size * 0.72), G.icons.accentFor(G.craftingData.materials[o.material].tier))
-        : esc(icon);
+        : sym && G.icons && G.icons.has(sym)
+          ? G.icons.html(sym, Math.round(size * 0.72), o.kind === 'potion' ? '#ff6b8a' : (sym.startsWith('bd-') && G.symbolData && G.symbolData.badgeColors[sym.slice(3)]) || null)
+          : esc(icon);
       return `<span class="tm-supart" style="left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px">${art}</span>`;
     }
 
@@ -553,9 +559,9 @@
       const t = this.tower;
       const classId = this.player.classId;
       if (!t.unlocked) {
-        return `<header class="journal-head"><h1 id="tower-title">${esc(G.t('tower.title'))}</h1>` +
+        return `<header class="journal-head"><h1 id="tower-title">${mi('tower', '')}${esc(G.t('tower.title'))}</h1>` +
           `<button type="button" class="inv-close" data-tower="close" title="${esc(G.t('common.close'))}">✕</button></header>` +
-          `<div class="journal-content"><p class="tower-locked">🔒 ${esc(G.t('tower.lockedHint'))}</p>` +
+          `<div class="journal-content"><p class="tower-locked">${mi('lock', '🔒 ')}${esc(G.t('tower.lockedHint'))}</p>` +
           `<div class="tower-actions"><button type="button" data-tower="close" data-focus>${esc(G.t('tower.back'))}</button></div></div>`;
       }
       const run = t.run, zones = t.data.zones, per = t.rules.floorsPerZone;
@@ -660,8 +666,8 @@
       return `<header class="journal-head"><h1 id="tower-title">${esc(G.t('tower.restTitle', { floor: run.floor }))}</h1></header>` +
         `<div class="journal-content tower-body tower-rest">` +
           (saved
-            ? `<p class="tower-saved">✔ ${esc(G.t('tower.restSaved'))}</p>`
-            : `<p class="tower-unsaved">⚠ ${esc(G.t('tower.restUnsaved'))}</p>`) +
+            ? `<p class="tower-saved">${mi('check', '✔ ')}${esc(G.t('tower.restSaved'))}</p>`
+            : `<p class="tower-unsaved">${mi('warn', '⚠ ')}${esc(G.t('tower.restUnsaved'))}</p>`) +
           `<p class="tower-device">${esc(G.t('tower.restDevice'))}</p>` +
           `<p class="muted">${esc(G.t('tower.restAllowed'))}</p>` +
           `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +

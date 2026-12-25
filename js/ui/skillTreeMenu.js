@@ -132,6 +132,12 @@
     if (text !== undefined) n.textContent = text;
     return n;
   }
+  // Gesperrt-Hinweis mit gezeichnetem Schloss vorn (0.7 M4, statt Emoji im Text)
+  function lockNote(tag, className, text) {
+    const n = el(tag, className, text);
+    if (G.menuIcons) { const s = G.menuIcons.svg('lock'); s.classList.add('lock-ic'); n.prepend(s); }
+    return n;
+  }
 
   // Talenttext mit aktuellem Wert ({v} = Wert pro Punkt × Punkte, mindestens 1 Punkt für die Vorschau)
   function talentText(t, points) {
@@ -506,7 +512,7 @@
         if (!unlocked && G.menuIcons) {
           b.innerHTML = G.menuIcons.html('lock'); // Schloss gezeichnet (0.7)
           b.appendChild(document.createTextNode(p.name));
-        } else if (!unlocked) b.textContent = '🔒 ' + p.name;
+        }
         b.type = 'button';
         b.disabled = (!canRespec && i !== T.activePageIndex()) || !unlocked;
         if (!unlocked) b.title = G.t('talents.pageLocked');
@@ -621,7 +627,7 @@
           items.appendChild(b);
         }
         row.appendChild(items);
-        if (!unlocked) row.appendChild(el('div', 'talent-lock muted small', G.t('talents.tierLocked', { points: tier.requires, tree: tree.name })));
+        if (!unlocked) row.appendChild(lockNote('div', 'talent-lock muted small', G.t('talents.tierLocked', { points: tier.requires, tree: tree.name })));
         col.appendChild(row);
       });
       return col;
@@ -661,7 +667,7 @@
         box.appendChild(el('p', 'skill-stats', G.t('talents.ultimateInfo', { how: G.controlText.ultimateHow(), stats: summarize(def, this.tree.previewStats(def.id, Math.max(1, this.tree.autoRank(def.id)))) })));
       }
       if (tier.kind === 'split' && t.valuePerPoint) box.appendChild(el('p', 'skill-stats', G.t('talents.perPoint', { text: t.text.replace('{v}', fmt(t.valuePerPoint)) })));
-      if (!T.tierUnlocked(info.tree, info.tierIndex)) box.appendChild(el('p', 'skill-lock', G.t('talents.needsPoints', { points: tier.requires })));
+      if (!T.tierUnlocked(info.tree, info.tierIndex)) box.appendChild(lockNote('p', 'skill-lock', G.t('talents.needsPoints', { points: tier.requires })));
 
       const actions = el('div', 'skill-actions');
       const btn = (label, enabled, fn) => {
@@ -680,15 +686,15 @@
       if (tier.kind === 'split') {
         btn('−', T.canRemove(t.id), () => T.remove(t.id));
         btn('+', T.canAdd(t.id), () => T.add(t.id));
-        if (inWave && pts > 0) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
+        if (inWave && pts > 0) note = lockNote('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else if (pts > 0) {
         btn(G.t('talents.remove'), T.canRemove(t.id), () => T.remove(t.id));
-        if (inWave) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
+        if (inWave) note = lockNote('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else if (T.canSwitchTo(t.id)) {
         btn(G.t('talents.switch'), true, () => T.switchTo(t.id));
       } else if (unlocked && T.tierPoints(info.tree, info.tierIndex) > 0) {
         btn(G.t('talents.switch'), false, () => false); // Ebene belegt, Tausch nur zwischen den Wellen
-        if (inWave) note = el('p', 'skill-lock', G.t('talents.lockedInWave'));
+        if (inWave) note = lockNote('p', 'skill-lock', G.t('talents.lockedInWave'));
       } else {
         btn(G.t('talents.choose'), T.canAdd(t.id), () => T.add(t.id));
         if (inWave && T.canAdd(t.id)) note = el('p', 'skill-lock', G.t('talents.chooseInWave'));
@@ -727,7 +733,7 @@
       card.appendChild(this._cardHeader(abilityArt('skill-icon', def, 44, t.classId), def.name, rank, def.maxRank));
       card.appendChild(el('p', 'skill-desc', def.description));
       if (!unlocked) {
-        card.appendChild(el('p', 'skill-lock', def.ultimate && def.talentOnly ? G.t('skills.ultimateLocked') : G.t('skills.unlockAt', { level: def.unlockLevel })));
+        card.appendChild(lockNote('p', 'skill-lock', def.ultimate && def.talentOnly ? G.t('skills.ultimateLocked') : G.t('skills.unlockAt', { level: def.unlockLevel })));
       }
       const stats = rank > 0 ? t.getAbilityStats(def.id) : t.previewStats(def.id, 1);
       card.appendChild(el('p', 'skill-stats', (rank > 0 ? G.t('skills.currentStats', { stats: summarize(def, stats) }) : G.t('skills.rank1Stats', { stats: summarize(def, stats) }))));

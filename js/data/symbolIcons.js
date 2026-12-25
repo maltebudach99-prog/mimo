@@ -93,7 +93,13 @@
     // Wolf im Sprung (Seitenansicht, nach rechts oben)
     wolfLeap: (t, c = 'wolf') => [[P('M-24 10C-18 2 -8 -4 4 -6L10 -14L14 -12L16 -6L24 -4L22 2L14 4C10 8 2 12 -6 12L-12 20L-17 18L-12 10C-16 12 -20 14 -24 10Z', t), c], [P('M-24 10C-28 6 -28 2 -30 -2', t), c, 3.4], [disc(...t(14, -6), 1.6 * tsc(t)), 'dark!']],
     // heulender Wolfskopf im Profil, Schnauze nach oben
-    wolfHowl: (t, c = 'wolf') => [[P('M-12 20L-14 2C-14 -6 -10 -12 -2 -14L2 -24L6 -16L10 -22L12 -12C14 -10 15 -6 12 -4L4 -2C2 6 4 14 6 20Z', t), c], [disc(...t(2, -10), 1.8 * tsc(t)), 'dark!']],
+    // Heulender Wolf im Profil (0.7 M4, vorher Kopf von vorn – wirkte wie eine Katze): sitzend, Kopf nach oben rechts, lange Schnauze offen,
+    // Ohr nach hinten, Schwanz am Boden
+    wolfHowl: (t, c = 'wolf') => [
+      [P('M-28 20C-26 10 -20 8 -16 10C-18 0 -14 -8 -8 -12L-6 -18L-9 -29L0 -21L5 -25L15 -33L19 -30L18 -26L11 -22L16 -19L6 -14L9 -11L6 -9L9 -5L6 -3C9 4 9 12 6 18L8 24L1 24L0 19L-4 20L-6 24L-17 24C-21 24 -26 24 -28 20Z', t), c],
+      [P('M-7 -25L-3 -21', t), 'line!', 1.6],
+      [disc(...t(3, -19), 1.6 * tsc(t)), 'dark!'],
+    ],
     fox: (t, c = 'snow') => [[P('M-15 -18L-6 -7L6 -7L15 -18L15 0C15 8 7 16 0 19C-7 16 -15 8 -15 0Z', t), c], [P('M-12 -14L-7 -8L-11 -5Z', t), 'accent'], [P('M12 -14L7 -8L11 -5Z', t), 'accent'], [P('M-3 15L3 15L0 19Z', t), 'dark!'], [P('M-9 1L-4 3M9 1L4 3', t), 'dark!', 2.2]],
     // Fuchskopf im Profil mit offenem Maul (nach rechts)
     foxRoar: (t, c = 'snow') => [[P('M-18 -22L-10 -10L-4 -20L0 -8L20 -8L14 -2L22 6L4 8C0 14 -6 18 -12 18C-18 14 -20 2 -18 -22Z', t), c], [P('M-15 -17L-11 -11L-14 -9Z', t), 'accent'], [P('M14 -2L22 6L6 6Z', t), 'dark!'], [P('M16 -2L17 1M19 2L19 5', t), 'pearl!', 1.4], [disc(...t(2, -4), 1.8 * tsc(t)), 'dark!']], // zwei Ohren, Maul mit Zähnen
@@ -194,7 +200,7 @@
     'ab-thornWhip': [[P('M10 52C22 30 18 18 40 12C52 10 56 22 48 30'), 'accent', 4.6], [P('M17 36L10 32M24 20L19 14M37 13L37 6M51 18L58 15'), 'thorn', 3.2], [disc(48, 46, 3.6), 'crimson']],
     'ab-spearThrow': cat(M.speed(T(14, 44, 0.8, -45), 'light!'), M.spear(T(C, C, 1.3, 45), 'steel')),
     'ab-ferocity': cat(M.wolf(T(26, 36, 1), 'wolf', 'gold!'), M.up(T(50, 20, 0.5))),
-    'ab-packCall': cat(M.wolfHowl(T(26, 38, 1)), M.sound(T(36, 18, 1, -60))),
+    'ab-packCall': cat(M.wolfHowl(T(11, 41, 0.42), 'slate'), M.wolfHowl(T(19, 33, 0.52), 'slate'), M.wolfHowl(T(38, 40, 0.9), 'steel'), M.sound(T(55, 12, 0.7, -45), 'ice')), // Rudel: zwei kleinere Wölfe hinten (Köpfe sichtbar); Wellen hellblau (Kupfer zu nah am Gefahr-Orange)
     'ab-warHorn': cat(M.horn(T(28, 36, 0.9)), M.sound(T(50, 18, 0.8, -40))),
     'ab-snareNet': M.net(T(C, C, 1.3), 'accent'),
     'ab-wildBond': cat([[disc(C, C, 23), 'accent', 2.6]], M.paw(T(C, 34, 0.95), 'fur'), M.leaf(T(50, 14, 0.4), 'accent')),
@@ -346,7 +352,17 @@
   const badgeColors = {};
   for (const [id, [layers, color]] of Object.entries(badges)) { icons['bd-' + id] = layers; badgeColors[id] = color; }
 
-  const palette = { flame: '#f2b33b', void: '#241a46', wolf: '#9aa3ad', fur: '#b8946a', thorn: '#4f8a3c', net: '#b8a070', horn: '#d9b38c', moon: 'rgba(201, 212, 255, 0.45)', ok: '#4fd18a' };
+  // ---------- Turm-Vorräte (0.7 M4, statt 🧪/✨): Heiltrank und Knopf „Kampf-Buffs“; die einzelnen Buffs nutzen bd-<Wirkung> (Daten tower.js art) ----------
+  icons['sup-potion'] = [
+    [P('M27 8L37 8L37 22C45 25 50 32 50 40C50 50 42 57 32 57C22 57 14 50 14 40C14 32 19 25 27 22Z'), 'glass'],
+    [P('M16 40C22 36 28 44 34 40C40 36 46 40 48 40C48 50 41 55 32 55C23 55 16 50 16 40Z'), 'accent'],
+    [P('M25 4L39 4L39 10L25 10Z'), 'wood'],
+    [P('M21 34C22 30 24 28 27 27'), 'light!', 2.4],
+    [disc(38, 46, 2.4), 'pearl!'],
+  ];
+  icons['sup-buff'] = [[star(C, C, 26, 0.3, 4), 'accent'], [star(48, 14, 8, 0.35, 4), 'accent'], [star(15, 50, 6, 0.35, 4), 'accent'], [disc(C, C, 5), 'pearl!']];
+
+  const palette = { glass: 'rgba(214, 232, 255, 0.42)', flame: '#f2b33b', void: '#241a46', wolf: '#9aa3ad', fur: '#b8946a', thorn: '#4f8a3c', net: '#b8a070', horn: '#d9b38c', moon: 'rgba(201, 212, 255, 0.45)', ok: '#4fd18a' };
 
   // Rahmen: je Klasse (Menüfarbe), Ultimative mit Doppellinie und Eckrauten; je Baum (Baumfarbe), Kapstein wie Ultimative
   const tile = 'rgba(13, 11, 30, 0.9)';

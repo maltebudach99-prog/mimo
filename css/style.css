@@ -928,7 +928,8 @@ body[data-device="pad"]:not(.title-open) :is(.inv-panel, .journal-panel) { heigh
 .comp-abilities li { display: flex; align-items: center; gap: 6px; }
 .comp-abilities .comp-li-icon { flex: none; width: 22px; height: 22px; }
 /* Tagebuch: Symbole der Quest-Arten, Statistik, Rangliste (0.7) */
-#journal .q-head strong .q-art { width: 24px; height: 24px; flex: none; }
+#journal .q-head strong .q-art { width: 36px; height: 36px; flex: none; } /* 0.7 M4: vorher 24 px (Bild ≈ 16 px) */
+#journal .q-head { flex-wrap: wrap; row-gap: 2px; } /* 0.7 M4: „Abgeschlossen“ bricht um statt in die Belohnungen zu laufen */
 .st-icon .icon { width: 40px; height: 40px; display: block; margin: 0 auto; }
 .lb-prestige { display: inline-flex; align-items: center; gap: 2px; }
 .lb-prestige .lb-art { width: 16px; height: 16px; }
@@ -2207,3 +2208,19 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
 :is(.mastery-run, .mastery-grid, .mastery-shop) :is(p, .muted, .small) { font-size: 14px; }
 :is(.mastery-run, .mastery-grid, .mastery-shop) :is(.muted, .small) { color: #cbc4ec; }
 #prestige .prestige-preview td:first-child { color: #cbc4ec; }
+
+/* ---------- Restliste 0.7 M4 ---------- */
+/* Gezeichnetes Schloss vor Gesperrt-Hinweisen (Talente, Fähigkeiten, Turm) statt Emoji */
+:is(.lock-ic, .mi-ic) { width: max(16px, 1.05em); height: max(16px, 1.05em); margin-right: 0.35em; vertical-align: -0.15em; flex: none; }
+.lock-ic { color: var(--m-warm); }
+/* Talente/Fähigkeiten breit: Kopfzeile (Titel + Reiter) bleibt beim Scrollen oben stehen, das X sitzt darauf statt über dem Inhalt.
+   Die Eckrauten des Fensters liegen darüber noch einmal (die Kopfzeile würde sie sonst verdecken). Schmal: eigene Regeln weiter oben. */
+@media (min-width: 700px) {
+  #skill-tree .skill-panel .skill-scroll { padding-top: 0; }
+  #skill-tree .skill-panel .skill-scroll > #skill-content > .skill-head {
+    position: sticky; top: 0; z-index: 3; margin: 0 -30px 14px; padding: 26px 100px 14px 30px;
+    background: #0d0b1e; box-shadow: 0 10px 12px -10px rgba(0, 0, 0, 0.7);
+  }
+  #skill-tree .skill-panel::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: var(--m-gems); border-radius: inherit; }
+  #skill-close { z-index: 5; }
+}

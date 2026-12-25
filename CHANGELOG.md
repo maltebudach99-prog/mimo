@@ -108,6 +108,11 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Weltkarte: Das Schild „Turm der 100 Prüfungen“ stößt nicht mehr an den rechten Rand, und die Wege zwischen den Inseln enden am Inselrand statt mitten in der Insel.
 - Kleine graue Schrift auf der Weltkarte, im Prestige-Menü und in der Meisterschaft ist größer (mindestens 13 px) und heller.
 - Der Knopf nach dem Öffnen einer Truhe zeigt den Preis jetzt mit Währung, z. B. „Noch eine (2.500 Glüglü)“.
+- Quest-Symbole im Tagebuch sind größer. „Abgeschlossen“ hat kein doppeltes Häkchen mehr und überlappt die Belohnung nicht.
+- Der Hinweis „Talentpunkte frei“ über der Fähigkeitenleiste steht auf einem dunklen Schild und ist auch auf hellem Boden gut lesbar.
+- Schlösser im Talentbaum und bei Fähigkeiten, Heiltrank und Kampf-Buffs im Turm (Kampfanzeige und Quillons Kammer) sowie das Turm-Fenster zeigen gezeichnete Symbole statt Emojis.
+- Talentmenü auf breiten Bildschirmen: Die Kopfzeile mit Titel und Reitern bleibt beim Scrollen stehen, das Schließen-X liegt nicht mehr über dem Inhalt.
+- Der Rudelruf des Bestienzähmers zeigt jetzt ein Rudel heulender Wölfe.
 
 ### Fehlerbehebungen
 - Updates wurden oft nicht gefunden: Die Desktop-Version 0.6 hat neue Versionen häufig übersehen, sowohl mit „Nur Hinweis“ als auch mit „Updates laden“. Das lässt sich nur mit einer neuen Programmdatei beheben: Wer noch 0.6 hat, lädt die neue Version einmal von der Download-Seite und entpackt sie wie gewohnt. Deine Spielstände bleiben erhalten. Klappt die Suche nach Updates nicht (z. B. ohne Internet), steht das jetzt in den Einstellungen unter „Updates“ mit dem Knopf „Erneut prüfen“, ohne Fenster und ohne Störung im Spiel.

@@ -316,11 +316,23 @@
       let tx = x0 + total / 2;
       if (player.maxMana <= 0) tx = Math.max(tx, (onPad() ? EQUIP_RIGHT_PAD : EQUIP_RIGHT) + half);
       tx = Math.min(tx, viewW - 6 - half);
-      ctx.strokeText(txt, tx, y0 - 8 - lift); // Kontur ohne Pulsieren (sonst über heller Lava kaum lesbar, art-director 0.7 WO1)
+      // 0.7 M4: auf dunklem, halbdurchsichtigem Schild, Schrift immer voll deckend (vorher pulste die Schrift bis 20 % → dunkelgelb auf dunkel);
+      // nur der Rand pulst (0,8 Hz)
+      const ty = y0 - 8 - lift, fs = onPad() ? 18 : 14, ph = fs + 10, pw = half * 2 + 16;
+      ctx.fillStyle = 'rgba(14, 10, 30, 0.72)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(tx - pw / 2, ty - ph + 3, pw, ph, ph / 2); else ctx.rect(tx - pw / 2, ty - ph + 3, pw, ph);
+      ctx.fill();
       ctx.globalAlpha = pulse;
-      ctx.fillStyle = '#ffd23f';
-      ctx.fillText(txt, tx, y0 - 8 - lift);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#ffd23f';
+      ctx.stroke();
       ctx.globalAlpha = 1;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = OUTLINE;
+      ctx.strokeText(txt, tx, ty);
+      ctx.fillStyle = '#ffe680';
+      ctx.fillText(txt, tx, ty);
     }
   }
 
@@ -366,18 +378,26 @@
 
   // ---------- Turm-Vorräte (T6 Teil 2): Heiltrank und Kampf-Buffs rechts neben der Fähigkeitsleiste, nur in einer Turm-Ebene ----------
   // info: TowerConsumables.hudInfo() (wiederverwendetes Objekt)
-  function supplySlot(ctx, x, y, size, icon, color, count, dim, keyLabel) {
+  // Symbol eines Vorrats: gezeichnet (G.icons, gebacken), ohne Symbol-Daten das alte Emoji (0.7 M4)
+  function supplyIcon(ctx, art, icon, cx, cy, size, color) {
+    if (art && G.icons && G.icons.has(art) && G.icons.draw(ctx, art, cx, cy, size, color)) return;
+    ctx.font = Math.round(size * 0.8) + 'px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(icon, cx, cy);
+  }
+  const BUFF_ART = 'sup-buff';
+  const badgeColor = (art) => (G.symbolData && art && art.startsWith('bd-') && G.symbolData.badgeColors[art.slice(3)]) || '#ffffff'; // nur Talent-Abzeichen bd-<Wirkung>
+
+  function supplySlot(ctx, x, y, size, icon, color, count, dim, keyLabel, art) {
     ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
     ctx.fillRect(x, y, size, size);
     ctx.lineWidth = 2;
     ctx.strokeStyle = dim ? '#30363d' : color;
     ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
     ctx.globalAlpha = dim ? 0.4 : 1;
-    ctx.font = '22px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(icon, x + size / 2, y + size / 2);
+    supplyIcon(ctx, art, icon, x + size / 2, y + size / 2, Math.round(size * 0.68), color);
     ctx.globalAlpha = 1;
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.lineWidth = 3;
@@ -405,7 +425,7 @@
     if (x + size * 2 + gap > viewW - 8) { x = viewW - 8 - size * 2 - gap; y -= 60; } // schmal: über die Leiste
     // Heiltrank: Vorrat, Abklingzeit als Kreissektor, darunter „genutzt/je Lauf“
     const left = info.potionMax - info.potionUsed;
-    supplySlot(ctx, x, y, size, '🧪', '#ff6b8a', info.potionStock, info.potionStock <= 0 || left <= 0, G.controlText.label('towerPotion'));
+    supplySlot(ctx, x, y, size, '🧪', '#ff6b8a', info.potionStock, info.potionStock <= 0 || left <= 0, G.controlText.label('towerPotion'), G.towerData && G.towerData.shop.potion.art);
     if (info.potionCd > 0) {
       const frac = Math.min(1, info.potionCd / info.potionCdMax);
       ctx.save();
@@ -443,20 +463,16 @@
     }
     // Kampf-Buffs: ein Knopf wirkt alle vorrätigen; laufende Buffs als Symbole mit Restbalken darüber
     const bx = x + size + gap;
-    supplySlot(ctx, bx, y, size, '✨', '#a874ff', info.buffStock, info.buffStock <= 0, G.controlText.label('towerBuff'));
+    supplySlot(ctx, bx, y, size, '✨', '#a874ff', info.buffStock, info.buffStock <= 0, G.controlText.label('towerBuff'), BUFF_ART);
     const act = info.active;
     for (let i = 0; i < act.length; i++) {
       const b = act[i];
-      const ax = x + i * 26, ay = y - 38;
+      const ax = Math.min(x, viewW - 8 - act.length * 30) + i * 30, ay = y - 42; // 0.7 M4: 28 px statt 24 (Symbol 24 px, art-director), nie über den Rand
       ctx.fillStyle = 'rgba(13, 17, 23, 0.8)';
-      ctx.fillRect(ax, ay, 24, 24);
-      ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(b.icon, ax + 12, ay + 12);
+      ctx.fillRect(ax, ay, 28, 28);
+      supplyIcon(ctx, b.art, b.icon, ax + 14, ay + 13, 24, badgeColor(b.art));
       ctx.fillStyle = '#a874ff';
-      ctx.fillRect(ax, ay + 22, 24 * Math.max(0, b.remaining / b.duration), 2);
+      ctx.fillRect(ax, ay + 26, 28 * Math.max(0, b.remaining / b.duration), 2);
     }
   }
 

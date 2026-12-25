@@ -505,6 +505,13 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   ohne neue Effekte 11,84 → 9,28–9,32 ms, mit 12,58 → 10,14–10,43 ms. Aufschlüsselung vorher: Formen normaler Gegner 6,8 ms (davon Details
   5,2), Weltgefahren/Aeryx-Muster 1,85, Warnungen 1,47, Boss-Form 0,74, Schatten 0,67, Lebensbalken/Ring/Aufblitzen je ≤ 0,23.
 
+### Symbole statt Emojis (0.7 S1–S3, Restliste M4)
+- Canvas (HUD): `G.icons.draw` (gebacken, Cache) mit Rückfall auf das alte Emoji. Turm-Vorräte: Daten `art` in `tower.js` (`sup-potion`, Buffs
+  `bd-<Wirkung>`, Knopf `sup-buff` in `hud.js`), Farbe der Abzeichen aus `G.symbolData.badgeColors` nur für `bd-`-Ids.
+- DOM-Menüs: `G.menuIcons` (SVG, `lock`, `check`, `warn`, `tower` …). Gesperrt-Hinweise im Talentbaum über `lockNote()` (skillTreeMenu), im
+  Turm-Menü `mi()`; die Texte in `de.js` enthalten kein Emoji mehr (das Symbol kommt aus dem Code). Klassen `.lock-ic`/`.mi-ic` (≥ 16 px).
+- Talente/Fähigkeiten breit (≥ 700 px): `.skill-head` ist sticky im Scrollbereich `.skill-scroll`, Eckrauten liegen per `#skill-tree .skill-panel::after` darüber.
+
 ### Musik und aufgenommene Klänge (0.7 U1)
 - **Begrenzer am Ausgang (0.7 M4):** `master → DynamicsCompressor → trim → destination` (`AudioSystem._limiter`, Daten `musicData.limiter`,
   Schwelle −2,5 dBFS, Knie 2, 20:1, 1 ms / 250 ms). Chromium hebt alles unter der Schwelle um ≈ 1,09 dB an (Ausgleichsverstärkung des

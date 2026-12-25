@@ -13,7 +13,7 @@
       this.player = player;
       this.data = data;
       this.onUse = onUse || null;
-      this.active = []; // laufende Buffs { id, icon, stats, remaining, duration } – höchstens so viele wie Buff-Arten
+      this.active = []; // laufende Buffs { id, icon, art, stats, remaining, duration } – höchstens so viele wie Buff-Arten
       this.hud = { potionStock: 0, potionUsed: 0, potionMax: 0, potionCd: 0, potionCdMax: 0, buffStock: 0, active: this.active };
       this.clear();
     }
@@ -66,7 +66,7 @@
       if (this.player.dead) return this._say('buff', 'none');
       const list = this.tower.useBuffs();
       if (!list.length) return this._say('buff', 'none');
-      for (const b of list) this.active.push({ id: b.id, icon: b.icon, stats: b.stats, remaining: b.duration, duration: b.duration });
+      for (const b of list) this.active.push({ id: b.id, icon: b.icon, art: b.art, stats: b.stats, remaining: b.duration, duration: b.duration });
       return this._say('buff', 'ok', list);
     }
 
