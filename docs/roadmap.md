@@ -208,7 +208,11 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
     Art-Director abgenommen nach Korrekturen; Bilder `Ausgaben/0.7-menue-m1/`. MIMO-Farbe türkis-weiß folgt mit M2.
   - ✔ **M2 gebaut** (25.12.2026, patch/0.7): Talente, Fähigkeiten, Inventar, Crafting (Liste + festes Detailfeld), Shop mit Glimmhut; 20 gezeichnete
     Material-Symbole; MIMO türkis-weiß; Schließen-X überall gleich; schmale Fenster nie hinter der Leiste. Bilder `Ausgaben/0.7-menue-m2-gebaut/`.
-  - **M3-Entwürfe fertig** (25.12.2026, Bilder `Ausgaben/0.7-menue-m3/`, nichts eingebaut) → **wartet auf Freigabe des Nutzers**.
+  - ✔ **M2 nachgebessert** (25.12.2026, Commit 87f1084): Shop 1600×900 ohne Scrollen, feste Kopfzeile schmal, Material-Formen, Material-Symbole am Boden und bei Quillon.
+  - ✔ **M3 gebaut** (25.12.2026, Commit 7a2c9b9): Weltkarte mit Inseln (schmal Liste, Zeile „Zuwachs je Welle“), Quests & Erfolge, Meisterschaft, Prestige,
+    Klassenwahl (Liste + große Klasse, Klassen-Menüfarben), Begleiter, Verbesserungswahl, Niederlage, „Gegenstand erhalten“. Bilder `Ausgaben/0.7-menue-m3-gebaut/`.
+  - **Symbol-Entwürfe** (25.12.2026, nichts eingebaut): Fähigkeiten aller sechs Klassen, Talentbäume, Verbesserungen, Quest-Arten, Begleiter-Werte
+    (`entwurf/0.7-symbole/`, Bögen `Ausgaben/0.7-symbole-entwurf/`, Vorschlag Einzel-Talente `vorschlag-talente.md`) → **wartet auf Freigabe**.
   - ✔ **WB8 Welt-Bosse schärfer** (25.12.2026, patch/0.7, nach dem Spieltest): Phasenschutz bis zum Hauptangriff (sichtbar: Siegel + „Geschützt“),
     mehr Leben für die ersten sechs (×1,1 Wald … ×1,6), Mindestanteil großer Angriffe 15–45 %; Turm unverändert. Messung `Ausgaben/messung/bot-0.6/wb8-auswertung.md`.
   - ✔ **WB9 Phasenschutz kürzer** (25.12.2026, patch/0.7): Hauptangriff sofort, Höchstdauer 5 s, Dauer über mehr Leben (Schatten ×5, Kristall ×10, Sturmgipfel ×6),
@@ -219,10 +223,11 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   wie beim Regenbogenkristall der MIMO-Welt)
 - **Material-Symbole** (Beschluss 04.12.2026, aus Etappe A2 von 0.5): die 20 Crafting-Materialien (`js/data/crafting.js`) und die Rezeptkarten
   bekommen gezeichnete Symbole im selben System wie die Items (`js/data/icons.js` / `G.icons`, Rahmen über `tier`) statt Emojis – Fundstellen:
-  Boden (`pickups.js` `_renderMaterial`), Crafting-Lager/Kosten/Rezepte (`craftingMenu.js`), Banner „Neues Rezept“ (`main.js`)
+  Boden (`pickups.js` `_renderMaterial`), Crafting-Lager/Kosten/Rezepte (`craftingMenu.js`), Banner „Neues Rezept“ (`main.js`) – ✔ erledigt in M2 (25.12.2026),
+  Boden und Turm-Vorräte mit der M2-Nachbesserung
 - Kleinkram aus 0.5 (Beschluss 08.12.2026; Details `docs/balance-befund-0.5.md` Punkt 5; aus 0.6 verschoben 10.12.2026): Markierung für
-  Schattendiener, ~~eingefrorene Gegner im Eisreich abheben~~ (✔ G2 Teil 3, Eisblock), Eisring vs. Verbündeten-Ring (Stilblatt 11.2 angleichen), Weltkarten-Hinweis
-  „MIMO je Welle steiler“
+  Schattendiener, ~~eingefrorene Gegner im Eisreich abheben~~ (✔ G2 Teil 3, Eisblock), Eisring vs. Verbündeten-Ring (Stilblatt 11.2 angleichen), ~~Weltkarten-Hinweis
+  „MIMO je Welle steiler“~~ (✔ M3: Zeile „Zuwachs je Welle“)
 - **UI-Größe einstellbar + Abstand zum Bildschirmrand** (Vorschlag aus 0.5 Etappe D, eingeordnet 08.12.2026, aus 0.6 verschoben 10.12.2026):
   Skalierung ab 1080p, sicherer Rand für Fernseher/Ultrawide/Steam Deck; als Einstellung speichern (Speichersystem mit Migration) –
   ob es in 0.7 bleibt, entscheidet der Nutzer (Plan, offene Entscheidung 10)

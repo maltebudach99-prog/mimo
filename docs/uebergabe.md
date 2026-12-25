@@ -1,4 +1,26 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig und nach Spieltest schärfer (WB8, Schutz gekürzt WB9), Menüs M1 und M2 gebaut; M3-Entwürfe warten auf Freigabe)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig (WB8/WB9, Schutz bleibt bis zum Spieltest), Menüs M1–M3 gebaut; Symbol-Entwürfe warten auf Freigabe)
+
+## 0.7 M2 nachgebessert + M3 gebaut + Symbol-Entwürfe (25.12.2026, patch/0.7)
+- WB9: Beschluss Nutzer – Phasenschutz NICHT weiter kürzen, Werte aus 7a24fc3 bleiben bis zum Spieltest (patch-0.7-plan.md).
+- Teil 1 (Commit 87f1084): Shop 1600×900 alle 8 Kisten ohne Scrollen (`@media (max-height:860px) and (min-width:900px)`), schmal feste Kopfzeile
+  (Fenster = einziger Scrollbereich, Kopf-Hüllen display: contents, Titel/X sticky – Spezifität beachten, Kommentar in style.css), Material-Formen
+  (Gewitterstein kantig, Blitzherz Funkenkranz, Sternenstaub Bogen), Materialien am Boden (`pickups.js` matIcon) und bei Quillon (`towerMenu._supplyArt`).
+  Test controls „Schmal gescrollt (0.7 M2 nachgebessert)“.
+- Teil 2 (Commit 7a2c9b9): neue Datendatei `js/data/menuArt.js` (Inseln, Abzeichen, Marke, Prestige-Kristall, zerbrochener Kristall, upgradeColors,
+  classColors); Weltkarte `worldMenu` (_select/_mapHtml/_listHtml, alle 7 .world-card bleiben im DOM, sichtbar .sel; Zeile „Zuwachs je Welle“ aus
+  difficulty.growth); Journal/Meisterschaft/Prestige/Begleiter/Verbesserungswahl/Niederlage/„Gegenstand erhalten“ ohne Emojis (G.menuIcons.html);
+  Klassenwahl: Liste .cls-list AUSSERHALB von #class-cards (Tests klicken den ersten Knopf dort), Knöpfe `class-choose-<id>`, Zeilen mit
+  `data-nav-right` → neu in focusNav: fester Weg `data-nav-<richtung>`, nur wenn das Ziel ganz in der Richtung liegt (schmal gilt die normale Suche).
+  Wildnis-Baum #3fb59b (nur Menüfarbe). `prestige.doIt` ohne 🔱 (Symbol kommt aus menuIcons). Testseiten worlds/crafting/shop laden menuIcons + menuArt.
+  Kein Speicherformat (speicher-waechter OK, CURRENT_VERSION 22). code-pruefer ohne Muss, Sollte umgesetzt. art-director: abgenommen.
+- Teil 3 (nur Entwurf, nicht hochgeladen): `entwurf/0.7-symbole/` (symbole.js im Format von icons.js, gezeichnet mit G.icons; blatt.js ?bogen=…),
+  Bögen `Ausgaben/0.7-symbole-entwurf/symbole-<klasse|baeume|quests>.png`, Vorschlag Einzel-Talente `vorschlag-talente.md` (288 Talente; empfohlen
+  Weg A Baukasten: Baum-/Fähigkeitssymbol + ~25 Eckabzeichen, 1–1,5 Sitzungen). Werkzeug: `shot.ps1` mit `open entwurf/0.7-symbole/index.html?bogen=mage`.
+- Offen/unsicher: Rangliste und Statistik im Journal haben noch Emojis; Titel „Du erhältst:“ unverändert; Weltkarten-Pfad läuft sichtbar
+  bis in die gewählte Insel; Kann-Punkte art-director (kleine Schrift 11–12 px in Weltkarte/Prestige/Meisterschaft, Legendär-Chip in Quests).
+- Nächste Schritte: Nutzer spielt Bosse (WB9) und nimmt Symbol-Entwürfe ab; danach Symbole einbauen (Fähigkeitenleiste, Talentbaum, Quests,
+  Verbesserungen, Begleiter) und M4 (Titel + Kampfanzeige).
+
 
 ## 0.7 WB9 Phasenschutz kürzer (25.12.2026, patch/0.7)
 - Anlass: Befund Berater zu WB8 (Boss 60–84 % der Kampfzeit geschützt). Ziel Nutzer: Schutz ≤ 1/3 (passend) bzw. ≤ 1/2 (sehr stark), kurze Schutzzeit geht vor.

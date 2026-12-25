@@ -215,6 +215,9 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
   (keine zwei gleich, Zauberfarben unverändert), schmal: Zahl im Prestige-Kristall, Pause-Knopf nicht über der Klassenwahl, „Gegenstand erhalten“
   alle Knöpfe erreichbar. Stufenleiste der Truhenbilder wird nicht gebaut. Dazu M2-Nachbesserung (Shop-Kaufknöpfe, feste Kopfzeile schmal,
   Material-Formen, Material-Symbole am Boden und im Turm-Menü).
+  ✔ **Gebaut** (25.12.2026): M2-Nachbesserung Commit 87f1084, M3 Commit 7a2c9b9; Bilder `Ausgaben/0.7-menue-m3-gebaut/` (art-director: abgenommen).
+  **Symbol-Entwürfe** (nur Entwurf): `entwurf/0.7-symbole/` → `Ausgaben/0.7-symbole-entwurf/` (6 Klassenbögen, Bäume + Verbesserungen,
+  Quest-Arten + Begleiter-Werte; Vorschlag Einzel-Talente mit Aufwand `vorschlag-talente.md`, empfohlen Weg A Baukasten) – wartet auf Freigabe.
 - **M4 Titelbildschirm und Kampfanzeige:** Logo, Knöpfe, Titelfiguren aus F1–F7, HUD, Bossleiste mit Rauten an den Phasengrenzen.
 - Abnahme: AD 11.4, 11.5, 17 (Schrift ab 12 px), 19 (Symbole lesbar von 24 bis 64 px).
 

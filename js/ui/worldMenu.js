@@ -176,7 +176,7 @@
       let isles = '';
       list.forEach((w, i) => {
         const st = this._state(w), spot = A.spots[i] || [50, 50];
-        isles += `<button type="button" class="wm-isle ${st}" data-pick="${w.id}" style="left:${spot[0]}%;top:${spot[1]}%" aria-label="${esc(w.name + ' – ' + G.t('worlds.state' + st[0].toUpperCase() + st.slice(1)))}">` +
+        isles += `<button type="button" class="wm-isle ${st}" data-pick="${w.id}" style="left:${spot[0]}%;top:${spot[1]}%" aria-label="${esc(w.name + ' – ' + stateText(st))}">` +
           (w.id === this.worlds.currentId ? `<span class="wm-here">${G.t('worlds.here')}</span>` : '') + isleSvg(w) +
           `<span class="wm-sign">${icon(st === 'locked' ? 'lock' : st === 'done' ? 'check' : 'flag')}${esc(w.name)}</span></button>`;
       });
@@ -191,7 +191,7 @@
     _listHtml() {
       return G.worldData.worlds.map((w) => {
         const st = this._state(w);
-        const label = w.id === this.worlds.currentId ? G.t('worlds.here') : G.t('worlds.state' + st[0].toUpperCase() + st.slice(1));
+        const label = w.id === this.worlds.currentId ? G.t('worlds.here') : stateText(st);
         return `<button type="button" class="wm-row ${st}" data-pick="${w.id}">${isleSvg(w)}<span>${esc(w.name)}</span>` +
           `<span class="wm-st">${icon(st === 'locked' ? 'lock' : st === 'done' ? 'check' : 'flag')}${esc(label)}</span></button>`;
       }).join('');
@@ -199,6 +199,7 @@
   }
 
   const icon = (name) => (G.menuIcons ? G.menuIcons.html(name) : '');
+  const stateText = (st) => (st === 'locked' ? G.t('worlds.stateLocked') : st === 'done' ? G.t('worlds.stateDone') : G.t('worlds.stateOpen')); // feste Schlüssel (tests/i18n prüft sie)
   // Schwebeinsel einer Welt (Farben und Zeichen aus js/data/menuArt.js)
   function isleSvg(w) {
     const A = G.menuArt.isle;
