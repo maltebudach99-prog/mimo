@@ -45,7 +45,7 @@
     <button id="tower-button" class="hud-button overview-only" type="button" aria-label="Turm der 100 Prüfungen" data-i18n-aria="hudButton.tower">🗼</button>
     <button id="worlds-button" class="hud-button overview-only" type="button" data-menu-action="menuWorlds" aria-label="Weltkarte" data-i18n-aria="hudButton.worlds">🗺️<span class="hud-key" translate="no">M</span></button>
     <button id="companions-button" class="hud-button overview-only" type="button" data-menu-action="menuCompanions" aria-label="Begleiter" data-i18n-aria="hudButton.companions">🐾<span class="hud-key" translate="no">C</span></button>
-    <button id="journal-button" class="hud-button overview-only" type="button" data-menu-action="menuJournal" aria-label="Quests und Erfolge" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
+    <button id="journal-button" class="hud-button overview-only" type="button" data-menu-action="menuJournal" aria-label="Quests &amp; Erfolge" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
     <button id="shop-button" class="hud-button overview-only" type="button" data-menu-action="menuShop" aria-label="Glüglü-Shop" data-i18n-aria="hudButton.shop">🛒<span class="hud-key" translate="no">B</span></button>
     <button id="inventory-button" class="hud-button" type="button" data-menu-action="menuInventory" aria-label="Inventar" data-i18n-aria="hudButton.inventory">🎒<span class="hud-key" translate="no">I</span></button>
     <button id="skills-button" class="hud-button" type="button" data-menu-action="menuSkills" aria-label="Fähigkeiten" data-i18n-aria="hudButton.skills">✦<span class="hud-key" translate="no">K</span></button>
@@ -276,8 +276,11 @@
 
   <div id="skill-tree" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel skill-panel">
-      <div id="skill-content"></div>
-      <p class="muted small" data-control-text="skillsFooter"></p>
+      <button type="button" id="skill-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuSkills">✕</button>
+      <div class="skill-scroll">
+        <div id="skill-content"></div>
+        <p class="muted small" data-control-text="skillsFooter"></p>
+      </div>
     </div>
   </div>
 
@@ -319,7 +322,7 @@
           </select>
           <label class="inv-check"><input type="checkbox" id="inv-dup-only"> <span data-i18n="inv.duplicatesOnly">Nur Doppelte</span></label>
           <span id="inv-count" class="inv-count"></span>
-          <button type="button" id="inv-cleanup" class="inv-cleanup-btn" data-i18n="inv.cleanup">🧹 Aufräumen</button>
+          <button type="button" id="inv-cleanup" class="inv-cleanup-btn" data-micon="brush"><span data-i18n="inv.cleanup">Aufräumen</span></button>
           <button type="button" id="inv-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuInventory">✕</button>
         </div>
         <div id="inv-cleanup-bar" class="inv-cleanup-bar hidden">
@@ -343,7 +346,7 @@
         </div>
         <div class="shop-wallet"><span class="coin"></span><span id="shop-gold"></span></div>
         <div class="shop-luck">
-          <div class="luck-label"><span data-i18n="shop.luck">🍀 Glücksbonus</span> <strong id="shop-luck-value"></strong></div>
+          <div class="luck-label" data-micon="star"><span data-i18n="shop.luck">Glücksbonus</span> <strong id="shop-luck-value"></strong></div>
           <div class="luck-bar"><div id="shop-luck-fill" class="luck-fill"></div></div>
           <div class="luck-help" data-i18n="shop.luckHelp">+5 % nach jeder Kiste ohne Episch oder besser (max. +100 %). Erhöht Episch, Legendär (×1,5) und MIMO (×2). Wird nach einem epischen oder besseren Fund zurückgesetzt.</div>
         </div>
@@ -407,11 +410,11 @@
   <div id="crafting" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="crafting-title">
     <div class="journal-panel">
       <header class="journal-head">
-        <h1 id="crafting-title" data-i18n="crafting.title">⚒️ Crafting</h1>
+        <h1 id="crafting-title" data-micon="anvil"><span data-i18n="crafting.title">Crafting</span></h1>
         <nav id="crafting-tabs" class="journal-tabs" data-tabs>
-          <button type="button" data-tab="recipes" data-i18n="crafting.tabRecipes">📜 Rezepte</button>
-          <button type="button" data-tab="upgrade" data-i18n="crafting.tabUpgrade">⬆️ Verbessern</button>
-          <button type="button" data-tab="materials" data-i18n="crafting.tabMaterials">🧺 Materialien</button>
+          <button type="button" data-tab="recipes" data-micon="news"><span data-i18n="crafting.tabRecipes">Rezepte</span></button>
+          <button type="button" data-tab="upgrade" data-micon="up"><span data-i18n="crafting.tabUpgrade">Verbessern</span></button>
+          <button type="button" data-tab="materials" data-micon="bag"><span data-i18n="crafting.tabMaterials">Materialien</span></button>
         </nav>
         <div class="shop-wallet small-wallet"><span class="coin"></span><span id="crafting-gold"></span></div>
         <button type="button" id="crafting-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuCrafting">✕</button>
@@ -607,6 +610,7 @@
   <script src="js/ui/upgradeChoice.js"></script>
   <script src="js/ui/skillTreeMenu.js"></script>
   <script src="js/ui/inventoryMenu.js"></script>
+  <script src="js/ui/glimmhut.js"></script>
   <script src="js/ui/shopMenu.js"></script>
   <script src="js/ui/journalMenu.js"></script>
   <script src="js/ui/worldMenu.js"></script>

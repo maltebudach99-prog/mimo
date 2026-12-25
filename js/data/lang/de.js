@@ -470,7 +470,7 @@
 
     'hudButton.companions': 'Begleiter',
 
-    'hudButton.journal': 'Quests und Erfolge',
+    'hudButton.journal': 'Quests & Erfolge',
 
     'hudButton.shop': 'Glüglü-Shop',
 
@@ -671,13 +671,14 @@
     'inv.sortType': 'Typ',
     'inv.sortNew': 'Neueste',
     'inv.duplicatesOnly': 'Nur Doppelte',
-    'inv.cleanup': '🧹 Aufräumen',
+    'inv.cleanup': 'Aufräumen',
 
     'inv.cleanupSell': 'Markierte verkaufen',
     'common.cancel': 'Abbrechen',
     'shop.title': 'Glüglü-Shop',
     'shop.subtitle': 'Kisten öffnen – alle Chancen offen in Prozent.',
-    'shop.luck': '🍀 Glücksbonus',
+    'shop.luck': 'Glücksbonus',
+    'shop.merchant': 'Glimmhut', // Pilz-Händler im Shop (0.7 M2)
     'shop.luckHelp': '+5 % nach jeder Kiste ohne Episch oder besser (max. +100 %). Erhöht Episch, Legendär (×1,5) und MIMO (×2). Wird nach einem epischen oder besseren Fund zurückgesetzt.',
 
     'shop.skipHint': 'Klicken zum Überspringen',
@@ -696,10 +697,10 @@
     'companions.title': '🐾 Begleiter',
     'companions.subtitle': 'Ein Begleiter ist aktiv und folgt dir. Freischaltung über den Shop, Bosse oder Erfolge.',
 
-    'crafting.title': '⚒️ Crafting',
-    'crafting.tabRecipes': '📜 Rezepte',
-    'crafting.tabUpgrade': '⬆️ Verbessern',
-    'crafting.tabMaterials': '🧺 Materialien',
+    'crafting.title': 'Crafting',
+    'crafting.tabRecipes': 'Rezepte',
+    'crafting.tabUpgrade': 'Verbessern',
+    'crafting.tabMaterials': 'Materialien',
 
     'prestige.title': '🔱 Prestige',
     'prestige.subtitle': 'Ab Stufe 100: neu beginnen, stärker werden. Prestige-Punkte bringen dauerhafte Boni.',
@@ -765,6 +766,7 @@
     'crafting.resultUnique': 'MIMO-Unikat „{name}“',
     'crafting.resultRandomMimo': 'Zufälliges MIMO-Unikat für deine Klasse',
     'crafting.crafted': 'Hergestellt: {name}',
+    'crafting.upgraded': '{name} verbessert!',
     'crafting.craftedMaterial': 'Hergestellt: {count}× {name}',
     'crafting.materials': 'Materialien',
     'crafting.materialsNote': 'Legendäre und MIMO-Materialien gehen nie verloren',
@@ -1097,8 +1099,8 @@
     'perRank.minionDamageMult': '+{value} Schaden der Diener',
     'perRank.beastDamageMult': '+{value} Schaden der Bestie',
     'perRank.knockback': '+{value} Rückstoß',
-    'skills.tabAbilities': '✦ Fähigkeiten',
-    'skills.tabTalents': '🌟 Talente',
+    'skills.tabAbilities': 'Fähigkeiten',
+    'skills.tabTalents': 'Talente',
     'skills.tabTalentsFree': ' ({count} frei)',
     'skills.rankInfo': 'Stufe {level} · Ränge steigen automatisch (alle {every} Stufen ein Rang mehr)',
     'skills.clearSlot': 'Platz leeren',
@@ -1203,7 +1205,7 @@
     'save.endRunTitle': 'Lauf beenden?',
     'save.endRunText': 'Dein Lauf wird jetzt für die Klassen-Meisterschaft gewertet (ab {min} geschafften Wellen). Danach beginnt mit der nächsten Welle ein neuer Lauf.',
     'save.resetMastery': 'Auch Meisterschaft löschen',
-    'mastery.tab': '🏅 Meisterschaft',
+    'mastery.tab': 'Meisterschaft',
     'mastery.season': 'Saison {season} · noch {days} Tage',
     'mastery.runTitle': 'Aktueller Lauf',
     'mastery.runInfo': '{class}: {waves} Wellen geschafft · {bosses} Bosse · {kills} Kills',

@@ -301,7 +301,13 @@ Seltenheit MIMO in allen Menüs türkis-weiß statt rosa: Rahmen, Namen, Filter,
 - `m1-4` zeigt nur die Aufteilung. Das Inventar selbst bekommt in M2 einen eigenen Entwurf mit eigener Freigabe.
 - Noch offen: UI-Größe einstellbar und Abstand zum Bildschirmrand (Plan, Punkt 10).
 
-## M2-Entwürfe (25.12.2026, wartet auf Freigabe des Nutzers)
+## Freigabe M2 (Nutzer, 25.12.2026)
+- M2 ist freigegeben: Entwürfe in `Ausgaben/0.7-menue-m2/`. Kartennamen der Fähigkeiten schlicht fett, Zierschrift nur für Überschriften.
+- Beim Bau nachbessern (Befund Berater, Ende `docs/patch-0.6-plan.md`): Schließen-X in allen fünf Menüs gleich oben rechts, auch schmal;
+  Talente schmal mit −/+ nie hinter der Leiste, Reiter platzsparend; Crafting nur eine Auswahl und ein festes Detailfeld; MIMO-Truhe türkis-weiß;
+  eigene Material-Symbole; MIMO-Rezepte zeigen den Gegenstand; „Verbessern“ mit echt verbessertem Teil aufnehmen.
+
+## M2-Entwürfe (25.12.2026, freigegeben)
 - Optik-Schicht über den echten Menüs mit echten Inhalten: `entwurf/0.7-m2/m2.js`, Bilder `Ausgaben/0.7-menue-m2/` (`heute-*` = Stand nach M1,
   `m2-*` = Entwurf, `m2schmal-*` = 412×860), Werkzeug `Ausgaben/0.7-werkzeug/menue/m2-bilder.js`. Nichts davon ist eingebaut.
 - Talente: drei Spalten mit Rahmen in Baumfarbe, gewählte Talente mit „✓ Gewählt“, Auswahl weißer Rahmen, Ultimative gestrichelt in Warm, Hinweis „Welle läuft“ gold statt rot.

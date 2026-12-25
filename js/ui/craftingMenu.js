@@ -42,11 +42,31 @@
     legendary: (type) => G.t('crafting.resultLegendary', { type }),
   };
 
+  // Gezeichnete Symbole (0.7 M2): Materialien „mat-<id>“ aus js/data/icons.js, Rezepte zeigen ihr Ergebnis
+  // (Material bzw. Gegenstand; MIMO-Unikat = sein Grundgegenstand, zufälliges MIMO = Waffe der eigenen Klasse)
+  const TYPE_BASE = { helmet: 'helm', armor: 'plate', boots: 'boots', amulet: 'amulet', ring: 'ring' };
+  function matIcon(id, size, cls) {
+    const tier = G.craftingData.materials[id].tier;
+    return G.icons.html('mat-' + id, size, G.icons.accentFor(tier), size >= 40 && tier !== 'normal' ? tier : null, cls);
+  }
+  function recipeBase(r, classId) {
+    const res = r.result;
+    if (res.uniqueId) return G.itemData.uniques[res.uniqueId].base;
+    if (res.itemType && res.itemType !== 'weapon') return TYPE_BASE[res.itemType];
+    const B = G.itemData.bases;
+    return Object.keys(B).find((k) => B[k].type === 'weapon' && B[k].classId === classId) || 'sword';
+  }
+  function recipeIcon(r, size, classId, cls) {
+    if (r.type === 'material') return matIcon(r.result.material, size, cls);
+    return G.icons.html(recipeBase(r, classId), size, G.icons.accentFor(r.result.rarity), size >= 40 ? r.result.rarity : null, cls);
+  }
+  const svgHtml = (name, cls) => { if (!G.menuIcons) return ''; const s = G.menuIcons.svg(name); if (cls) s.classList.add(cls); return s.outerHTML; };
+
   function resultText(r) {
     const res = r.result;
     if (r.type === 'material') {
       const m = G.craftingData.materials[res.material];
-      return `${res.count}× ${m.icon} ${m.name}`;
+      return `${res.count}× ${m.name}`;
     }
     if (res.uniqueId) return G.t('crafting.resultUnique', { name: G.itemData.uniques[res.uniqueId].name });
     if (res.rarity === 'mimo') return G.t('crafting.resultRandomMimo');
@@ -66,6 +86,7 @@
       this.isOpen = false;
       this.tab = 'recipes';
       this.selectedId = null;
+      this.recipeId = null; // gewähltes Rezept (nur Anzeige, nicht gespeichert)
 
       const $ = (id) => document.getElementById(id);
       this.root = $('crafting');
@@ -85,6 +106,14 @@
         const sel = e.target.closest('[data-select]');
         if (sel) {
           this.selectedId = sel.dataset.select;
+          this._focusAfter = `[data-select="${this.selectedId}"]`;
+          this.render();
+          return;
+        }
+        const rcp = e.target.closest('[data-recipe]');
+        if (rcp) {
+          this.recipeId = rcp.dataset.recipe; // genau ein Rezept ausgewählt (Items und Materialien teilen das Detailfeld)
+          this._focusAfter = `[data-recipe="${this.recipeId}"]`;
           this.render();
           return;
         }
@@ -132,7 +161,7 @@
         const item = this.inv.get(id);
         if (item && c.upgrade(item)) {
           this.player.refreshBonuses(false);
-          G.toast(`${this.inv.displayName(item)} verbessert!`, 'success');
+          G.toast(G.t('crafting.upgraded', { name: this.inv.displayName(item) }), 'success');
         }
       } else if (action === 'craft') {
         const res = c.craft(id);
@@ -140,6 +169,9 @@
         else if (res) G.toast(G.t('crafting.craftedMaterial', { count: res.count, name: G.craftingData.materials[res.material].name }), 'success');
       }
       if (this.onChanged && this.onChanged() === false) G.toast(G.t('crafting.unsaved'), 'error', 8000); // Speichern misslungen: warnen
+      // Fokus bleibt nach dem Herstellen/Verbessern auf dem Knopf (Controller/Tastatur), ist er jetzt gesperrt, auf der gewählten Zeile
+      this._focusAfter = `[data-action="${action}"]:not(:disabled)`;
+      this._focusFallback = action === 'upgrade' ? `[data-select="${this.selectedId}"]` : `[data-recipe="${this.recipeId}"]`;
       this.render();
     }
 
@@ -148,24 +180,34 @@
       this.goldEl.textContent = G.t('common.glueglue', { amount: gold(this.progression.glueglue) });
       const r = { materials: () => this._materials(), upgrade: () => this._upgrade(), recipes: () => this._recipes() };
       this.content.innerHTML = (r[this.tab] || r.recipes)();
+      // Nach einer Auswahl bleibt der Fokus auf der gewählten Zeile (Tastatur und Controller)
+      if (this._focusAfter) {
+        const f = this.content.querySelector(this._focusAfter) || (this._focusFallback && this.content.querySelector(this._focusFallback));
+        this._focusAfter = this._focusFallback = null;
+        if (f) f.focus({ preventScroll: true });
+      }
     }
 
+    // Kostenzeilen: Symbol, Name, Bestand / Bedarf. Fehlt etwas, ist die Zeile schraffiert, mit Warnzeichen (nie nur Farbe, nie Rot)
     _costHtml(cost) {
       const c = this.crafting;
+      const warn = svgHtml('warn', 'cost-warn');
       let html = '<ul class="cost-list">';
       if (cost.glueglue) {
         const ok = this.progression.glueglue >= cost.glueglue;
-        html += `<li class="${ok ? 'ok' : 'lack'}"><span class="coin-sm"></span> ${G.t('common.glueglue', { amount: gold(cost.glueglue) })}</li>`;
+        html += `<li class="${ok ? 'ok' : 'lack'}">${ok ? '' : warn}<span class="coin-sm"></span> <span class="cost-name">${G.t('common.glueglue', { amount: gold(cost.glueglue) })}</span></li>`;
       }
       if (cost.seals) {
         const have = c.seals ? c.seals.have() : 0;
-        html += `<li class="${have >= cost.seals ? 'ok' : 'lack'}">◈ ${esc(G.t('crafting.sealsCost', { have: gold(have), need: gold(cost.seals) }))}</li>`;
+        const ok = have >= cost.seals;
+        html += `<li class="${ok ? 'ok' : 'lack'}">${ok ? '' : warn}<span class="cost-name">◈ ${esc(G.t('crafting.sealsCost', { have: gold(have), need: gold(cost.seals) }))}</span></li>`;
       }
       for (const id of Object.keys(cost.materials || {})) {
         const m = G.craftingData.materials[id];
         const need = cost.materials[id];
         const have = c.count(id);
-        html += `<li class="${have >= need ? 'ok' : 'lack'}">${m.icon} ${esc(m.name)} <strong>${have} / ${need}</strong></li>`;
+        const ok = have >= need;
+        html += `<li class="${ok ? 'ok' : 'lack'}">${ok ? '' : warn}${matIcon(id, 22, 'cost-icon')}<span class="cost-name">${esc(m.name)}</span> <strong>${have} / ${need}</strong></li>`;
       }
       return `${html}</ul>`;
     }
@@ -175,7 +217,7 @@
       const cards = G.craftingData.materialOrder.map((id) => {
         const m = G.craftingData.materials[id];
         const n = c.count(id);
-        return `<div class="mat-card tier-${m.tier} ${n ? '' : 'empty'}"><span class="mat-icon">${m.icon}</span>` +
+        return `<div class="mat-card tier-${m.tier} ${n ? '' : 'empty'}">${matIcon(id, 48, 'mat-icon')}` +
           `<div class="mat-info"><strong class="r-text-${m.tier}">${esc(m.name)}</strong><span class="mat-count">× ${n}</span>` +
           `<span class="muted">${esc(m.text)}</span><span class="mat-src">${esc(materialSources(id))}</span></div></div>`;
       }).join('');
@@ -189,12 +231,14 @@
       if (!this.selectedId || !inv.get(this.selectedId)) this.selectedId = items[0].id;
       const list = items.map((it) =>
         `<div class="upg-row ${it.id === this.selectedId ? 'selected' : ''}" tabindex="-1" data-select="${it.id}">${G.icons.itemHtml(it, 26, true, 'upg-icon')}` +
-        `<span class="r-text-${it.rarity}">${esc(inv.displayName(it))}</span>${inv.isEquipped(it.id) ? '<span class="b-eq-inline">E</span>' : ''}</div>`).join('');
+        `<span class="r-text-${it.rarity}">${esc(inv.displayName(it))}</span>${inv.isEquipped(it.id) ? '<span class="b-eq-inline">E</span>' : ''}${it.id === this.selectedId ? svgHtml('check', 'row-check') : ''}</div>`).join('');
       const item = inv.get(this.selectedId);
       const c = this.crafting;
       const cost = c.upgradeCost(item);
-      let detail = `<h3 class="r-text-${item.rarity}">${esc(inv.displayName(item))}</h3><div class="upg-level">${G.t('crafting.upgradeLevel', { level: `<strong>+${item.upgrade}</strong>`, max: G.craftingData.upgrade.maxLevel })}</div>`;
-      detail += '<div class="upg-bar">' + Array.from({ length: G.craftingData.upgrade.maxLevel }, (_, i) => `<span class="${i < item.upgrade ? 'on' : ''}"></span>`).join('') + '</div>';
+      const max = G.craftingData.upgrade.maxLevel;
+      let detail = `<div class="upg-title">${G.icons.itemHtml(item, 56, true, 'upg-big')}<div><h3 class="r-text-${item.rarity}">${esc(inv.displayName(item))}</h3><div class="upg-level">${G.t('crafting.upgradeLevel', { level: `<strong>+${item.upgrade}</strong>`, max })}</div></div></div>`;
+      // Rautenkette: erreichte Stufen hell, Stufe 10 türkis-weiß
+      detail += `<div class="upg-bar${item.upgrade >= max ? ' full' : ''}">` + Array.from({ length: max }, (_, i) => `<span class="${i < item.upgrade ? 'on' : ''}"></span>`).join('') + '</div>';
       if (cost) {
         const next = G.itemMath.upgradedStats(item.baseStats, cost.level, G.itemData);
         detail += `<table class="upg-stats"><tr><th>${G.t('crafting.colStat')}</th><th>${G.t('crafting.colNow')}</th><th>+${cost.level}</th></tr>`;
@@ -212,28 +256,41 @@
       return `<div class="upg-layout"><div class="upg-list">${list}</div><div class="upg-detail">${detail}<p class="muted small">${G.t('crafting.upgradeNote', { percent: Math.round(G.craftingData.upgrade.statBonusPerLevel * 100) })}</p></div></div>`;
     }
 
-    _recipeCard(r) {
+    // Detailfeld rechts: großes Symbol, Ergebnis, Kosten, Knopf (gesperrt mit Grund)
+    _recipeDetail(r) {
       const err = this.crafting.craftError(r);
-      return `<div class="recipe-card ${r.result.rarity ? `res-${r.result.rarity}` : 'res-material'}"><div class="recipe-head"><span class="recipe-icon">${r.icon}</span><strong>${esc(r.name)}</strong></div>` +
-        `<div class="recipe-result">→ ${esc(resultText(r))}</div>${r.text ? `<div class="muted">${esc(r.text)}</div>` : ''}` +
-        this._costHtml(r.cost) +
-        `<button type="button" class="craft-btn" data-action="craft" data-id="${r.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${r.type === 'item' ? G.t('crafting.craft') : G.t('crafting.combine')}</button></div>`;
+      const res = r.result.rarity ? `res-${r.result.rarity}` : 'res-material';
+      return `<div class="recipe-card rcp-detail ${res}"><div class="recipe-head">${recipeIcon(r, 64, this.player.classId, 'recipe-icon')}<div><h3>${esc(r.name)}</h3>` +
+        `<div class="recipe-result">→ ${esc(resultText(r))}</div></div></div>${r.text ? `<p class="muted">${esc(r.text)}</p>` : ''}` +
+        `<h4>${G.t('crafting.cost')}</h4>` + this._costHtml(r.cost) +
+        `<button type="button" class="craft-btn" data-action="craft" data-id="${r.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${r.type === 'item' ? G.t('crafting.craft') : G.t('crafting.combine')}</button>` +
+        (err ? `<div class="craft-err">${esc(err)}</div>` : '') + '</div>';
     }
 
+    // Rezepte: Liste links (Items, dann Materialien; Haken = herstellbar), genau ein Rezept gewählt, ein festes Detailfeld rechts
     _recipes() {
       const c = this.crafting;
       const all = G.craftingData.recipes;
       const known = all.filter((r) => c.isDiscovered(r.id));
+      if (!this.recipeId || !known.some((r) => r.id === this.recipeId)) this.recipeId = known.length ? known[0].id : null;
       const section = (type, title) => {
         const list = all.filter((r) => r.type === type);
-        const cards = list.filter((r) => c.isDiscovered(r.id)).map((r) => this._recipeCard(r));
-        const hidden = list.length - cards.length;
+        const rows = list.filter((r) => c.isDiscovered(r.id)).map((r) => {
+          const ok = !c.craftError(r);
+          const sel = r.id === this.recipeId;
+          return `<button type="button" class="rcp-row ${r.result.rarity ? `res-${r.result.rarity}` : 'res-material'} ${ok ? 'ok' : 'no'}${sel ? ' sel' : ''}" data-recipe="${r.id}" aria-pressed="${sel}">` +
+            `${recipeIcon(r, 28, this.player.classId, 'rcp-icon')}<span class="rcp-name">${esc(r.name)}</span>${svgHtml(ok ? 'check' : 'x', 'rcp-state')}</button>`;
+        });
+        const hidden = list.length - rows.length;
         for (let i = 0; i < hidden; i++) {
-          cards.push(`<div class="recipe-card hidden-recipe"><div class="recipe-head"><span class="recipe-icon">❓</span><strong>${G.t('crafting.unknownRecipe')}</strong></div><div class="muted">${G.t('crafting.unknownRecipeHint')}</div></div>`);
+          rows.push(`<div class="rcp-row unknown" title="${esc(G.t('crafting.unknownRecipeHint'))}">${svgHtml('lock', 'rcp-icon')}<span class="rcp-name">${G.t('crafting.unknownRecipe')}</span></div>`);
         }
-        return `<section class="j-section"><h2>${title}</h2><div class="recipe-grid">${cards.join('')}</div></section>`;
+        return `<h2>${title}</h2><div class="rcp-list">${rows.join('')}</div>`;
       };
-      return `<p class="muted">${G.t('crafting.discovered', { known: known.length, total: all.length })}</p>` + section('item', G.t('crafting.sectionItems')) + section('material', G.t('crafting.sectionMaterials'));
+      const cur = this.recipeId ? G.craftingData.byRecipe[this.recipeId] : null;
+      return `<p class="muted">${G.t('crafting.discovered', { known: known.length, total: all.length })}</p>` +
+        `<div class="rcp-layout"><div class="rcp-side">${section('item', G.t('crafting.sectionItems'))}${section('material', G.t('crafting.sectionMaterials'))}</div>` +
+        `<div class="rcp-main">${cur ? this._recipeDetail(cur) : `<p class="muted">${G.t('crafting.unknownRecipeHint')}</p>`}</div></div>`;
     }
   }
 

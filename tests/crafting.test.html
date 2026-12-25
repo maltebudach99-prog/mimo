@@ -461,6 +461,31 @@
       menu.close();
     });
 
+    await test('Crafting-Menü (0.7 M2): immer genau ein Rezept gewählt, Klick wechselt, Herstellen im festen Detailfeld', () => {
+      const env = makeEnv();
+      const menu = new G.CraftingMenu({ crafting: env.crafting, inventory: env.inventory, player: env.player, progression: env.progression, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onChanged() {} });
+      menu.open('recipes');
+      const root = document.getElementById('crafting-content');
+      const sel = () => root.querySelectorAll('.rcp-row.sel');
+      assert(sel().length === 1 && root.querySelectorAll('.rcp-detail').length === 1, 'gewählt: ' + sel().length);
+      const rows = root.querySelectorAll('button.rcp-row[data-recipe]');
+      const other = [...rows].find((b) => !b.classList.contains('sel'));
+      other.click();
+      assert(sel().length === 1 && sel()[0].dataset.recipe === other.dataset.recipe && sel()[0].getAttribute('aria-pressed') === 'true', 'Wechsel');
+      assert(root.querySelector('.rcp-detail [data-action="craft"]').dataset.id === other.dataset.recipe, 'Detail zeigt anderes Rezept');
+      const helm = CD.recipes.find((r) => r.name === 'Schmiedehelm');
+      root.querySelector('[data-recipe="' + helm.id + '"]').click();
+      const btn = root.querySelector('.rcp-detail [data-action="craft"]');
+      assert(btn.disabled, 'ohne Material herstellbar');
+      const before = env.inventory.count;
+      give(env, helm.cost.materials || {}, (helm.cost.glueglue || 0) + 10);
+      menu.render();
+      root.querySelector('.rcp-detail [data-action="craft"]').click();
+      assert(env.inventory.count === before + 1, 'nicht hergestellt');
+      assert(sel().length === 1 && sel()[0].dataset.recipe === helm.id, 'Wahl geht beim Herstellen verloren');
+      menu.close();
+    });
+
     await test('Prestige-Menü: gesperrt unter Stufe 100, zweistufige Sicherheitsabfrage', async () => {
       const env = makeEnv();
       let done = 0;

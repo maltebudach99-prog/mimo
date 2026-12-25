@@ -2786,3 +2786,23 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - **Schattenreich:** Gegner und Morvath noch zu dunkel (Bilder neu-g80, wb5-p3-glocke). Kontur und Umhang heller, das war Ziel der Etappe.
 - Klein: Beiname im Lebensbalken beginnt klein („der Hainhüter · …“), besser „Der Hainhüter“. Wald-Mitte wirkt wie Wiese, weiche Kronenschatten ergänzen.
 - Offen: Turm mit Prismenhüter, Morvath und Ymrak nicht angespielt laut Bericht; laut Plan haben alle Turm-Bereiche eigene Bosse. Prismenfokus in Phase 3 wirkt dicht, selbst spielen.
+
+### 0.7 Nachbesserung Welten, M1 gebaut, M2-Entwürfe, 25.12.2026 (cf171cf, 8c134ef, bff5495, 3b68c6b) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert. Tests (1033 grün) und Leistung laut Bericht, nicht wiederholt. Selbst angesehen: M1 Pause, Einstellungen, Kampfbild, Inventar (breit und schmal), alle breiten M2-Bilder, vier schmale M2-Bilder, Vergleiche Schattenreich und Wald.
+- Gut: M1 trifft den freigegebenen Entwurf. Gegner und Morvath im Schattenreich besser erkennbar, Beiname richtig groß. Wald-Mitte nur wenig verändert, reicht vorerst.
+- M2-Empfehlung: freigeben, beim Bau nachbessern:
+  - Talente und Fähigkeiten haben kein Schließen-X (auch heute nicht), Inventar, Crafting und Shop schon. Überall gleich, oben rechts.
+  - Talente schmal: Die Knöpfe − und + liegen hinter der Menüleiste, Punkte wären dort nicht verteilbar. Reiter brauchen drei Zeilen. Fähigkeiten, Inventar und Shop schmal: X oben rechts.
+  - Crafting: zwei Rezepte gleichzeitig ausgewählt (Items und Materialien), zwei Detailfelder. Besser eine Auswahl, ein festes Detailfeld. Text in den kleinen grünen Knöpfen sitzt zu eng.
+  - MIMO-Truhe leuchtet noch rosa, laut Beschluss vom 23.12. türkis-weiß.
+  - „Verbessern“ zeigt bei +4 noch die Grundwerte (75 % statt 105 %). Ursache ist das Bilder-Werkzeug (setzt nur `it.upgrade = 4`), kein nachgewiesener Spielfehler. Beim Bau mit echt verbessertem Teil aufnehmen.
+- Empfehlung Kartennamen der Fähigkeiten: schlicht fett. Zierschrift nur für Überschriften.
+
+### Spieltest Welt-Bosse durch den Nutzer (25.12.2026)
+- Nutzer wörtlich: „hab die bosse sterben zu schnell und sind zu ungefährlich“. Deckt sich mit den Messungen WB1 bis WB7 (starke Figuren: 5 bis 14 s, tiefstes Leben 96 bis 100 %; neue Angriffe nur wenige Prozent des Schadens).
+- **Vorschlag Berater (vom Nutzer noch nicht bestätigt), nach dem M2-Einbau:**
+  1. Phasenschutz: Der Boss fällt erst unter die nächste Phasengrenze, wenn er seinen Hauptangriff der laufenden Phase einmal gezeigt hat, mit fester Höchstdauer. So sterben Bosse auch bei MIMO-Ausrüstung nicht in 7 s, ohne dass schwächere Figuren länger kämpfen müssen.
+  2. Mehr Leben für die ersten sechs Bosse, Verzauberter Wald am wenigsten. MIMO-Wächter kaum, dort dauern Kämpfe typischer Figuren schon 34 bis 89 s.
+  3. Große angekündigte Angriffe nehmen mindestens einen festen Anteil des Höchstlebens (Baustein `_floorFor`/`towerHits` gibt es für den Turm). Startwerte 15 % im Wald bis 45 % beim MIMO-Wächter. Kein Todesangriff in den Welten.
+  4. Normale Geschosse der Bosse nicht stärker, sie töten schwache Figuren schon jetzt am häufigsten.
+  - Zielzeiten: passende Figur 30 bis 60 s, starke Figur mindestens etwa 20 s. Einzeln und zusammen messen.

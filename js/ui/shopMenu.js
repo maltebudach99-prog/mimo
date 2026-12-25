@@ -54,6 +54,13 @@
       this.stageChest = $('stage-chest-wrap');
       this.stageParticles = $('stage-particles');
       this.stageResult = $('stage-result');
+      // Glimmhut links neben den Truhen (0.7 M2): nur bei Ereignissen neu gezeichnet, auf schmalen Bildschirmen per CSS ausgeblendet
+      this.glimm = null;
+      if (G.glimmhut && this.chestsEl.parentNode) {
+        this.glimm = document.createElement('aside');
+        this.glimm.className = 'shop-glimm';
+        this.chestsEl.parentNode.insertBefore(this.glimm, this.chestsEl);
+      }
 
       $('shop-button').addEventListener('click', () => this.toggle());
       $('shop-close').addEventListener('click', () => this.close());
@@ -104,6 +111,7 @@
     open() {
       if (this.isOpen || !this.canOpen()) return;
       this.isOpen = true;
+      this._face('calm');
       this.render();
       this.root.classList.remove('hidden');
       this.input.clear();
@@ -209,7 +217,17 @@
       this.timers.push(setTimeout(fn, ms));
     }
 
+    // Glimmhut-Gesicht: ruhig, bis eine Kiste offen ist; bei „Effekte reduzieren“ (roomPainter.calm) bleibt er ruhig
+    _face(face) {
+      if (!this.glimm) return;
+      const f = G.roomPainter && G.roomPainter.calm ? 'calm' : face;
+      if (this.glimm.dataset.face === f) return;
+      this.glimm.dataset.face = f;
+      this.glimm.innerHTML = `<div class="shop-glimm-name">${G.t('shop.merchant')}</div>${G.glimmhut.svg(f, 300)}`;
+    }
+
     _burst(rarity) {
+      this._face(G.glimmhut ? G.glimmhut.faceFor(rarity) : 'calm'); // erst jetzt: die Kiste ist offen
       this.stage.classList.remove('phase-shake', 'phase-hard');
       this.stage.classList.add('is-open', `burst-${rarity}`);
       const n = PARTICLES[rarity];

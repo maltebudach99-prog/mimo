@@ -96,6 +96,8 @@
     return Object.keys(perRank).map((k) => (PER_RANK_LABELS[k] ? PER_RANK_LABELS[k](perRank[k]) : k)).join(', ');
   }
 
+  const TAB_ICONS = { abilities: 'star', talents: 'tree', mastery: 'laurel' }; // Symbole der Reiter (js/data/menuIcons.js, wie in der Menüleiste)
+
   function el(tag, className, text) {
     const n = document.createElement(tag);
     if (className) n.className = className;
@@ -149,6 +151,8 @@
       document.getElementById('skills-button').addEventListener('click', () => this.toggleTab('abilities'));
       const talentsButton = document.getElementById('talents-button'); // fehlt in älteren Einbettungen (Testseiten)
       if (talentsButton) talentsButton.addEventListener('click', () => this.toggleTab('talents'));
+      const closeButton = document.getElementById('skill-close'); // Schließen-X oben rechts wie in den anderen Menüs (0.7 M2)
+      if (closeButton) closeButton.addEventListener('click', () => this.close());
       // Erfassungsphase: K, T und Esc hier behandeln, bevor das Pausenmenü reagiert
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -181,6 +185,13 @@
       this.tab = tab;
       this.selected = null;
       this.render();
+      this._scrollTop();
+    }
+
+    // M2: schmal scrollt das ganze Fenster – neuer Reiter oder neues Öffnen beginnt oben
+    _scrollTop() {
+      const p = this.root.querySelector('.skill-scroll');
+      if (p) p.scrollTop = 0;
     }
 
     toggle() {
@@ -203,6 +214,7 @@
       else if (this.talents && this.talents.trees().length && this.talents.availablePoints() > 0) this.tab = 'talents';
       this.render();
       this.root.classList.remove('hidden');
+      this._scrollTop();
       this.input.clear();
       this.loop.setPaused(true, 'skills');
     }
@@ -242,6 +254,7 @@
         for (const id of this._tabIds()) {
           const label = labels[id]();
           const b = el('button', `skill-tab${this.tab === id ? ' active' : ''}`, label);
+          if (G.menuIcons) b.prepend(G.menuIcons.svg(TAB_ICONS[id])); // gezeichnete Symbole statt Emojis (0.7 M2)
           b.type = 'button';
           b.setAttribute('role', 'tab');
           b.setAttribute('aria-selected', String(this.tab === id));

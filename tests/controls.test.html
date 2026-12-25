@@ -457,6 +457,29 @@
       C.setDevice('pad');
     });
 
+    await test('Schließen-X (0.7 M2): in allen fünf Menüs oben rechts im Fenster, breit und schmal, schließt per Klick', async () => {
+      const list = [[g.skillMenu, 'skill-close', '.skill-panel'], [g.inventoryMenu, 'inv-close', '.inv-panel'], [g.craftingMenu, 'crafting-close', '.journal-panel'], [g.shopMenu, 'shop-close', '.shop-panel']];
+      const oldW = frame.style.width, oldH = frame.style.height;
+      try {
+        for (const [w, h] of [['1280px', '800px'], ['412px', '860px']]) {
+          frame.style.width = w; frame.style.height = h;
+          await wait(120);
+          for (const [menu, id, panelSel] of list) {
+            menu.open();
+            await wait(120);
+            const btn = doc.getElementById(id);
+            const panel = btn.closest(panelSel);
+            assert(menu.isOpen && panel, id + ': Menü/Fenster');
+            const b = btn.getBoundingClientRect(), p = panel.getBoundingClientRect();
+            assert(b.width >= 36 && b.top - p.top < 30 && p.right - b.right < 30, id + ' nicht oben rechts (' + w + '): ' + Math.round(b.top - p.top) + '/' + Math.round(p.right - b.right));
+            btn.click();
+            await wait(20);
+            assert(!menu.isOpen, id + ' schließt nicht');
+          }
+        }
+      } finally { frame.style.width = oldW; frame.style.height = oldH; await wait(120); }
+    });
+
     // ---------- Menüs per Controller ----------
     const focusOk = () => {
       const el = doc.activeElement;

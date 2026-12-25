@@ -1,4 +1,12 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig, Nachbesserung Welten/Bosse und Menüs M1 gebaut; M2-Entwürfe warten auf Freigabe)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig, Menüs M1 und M2 gebaut; M3-Entwürfe folgen)
+
+## 0.7 M2 gebaut (25.12.2026, patch/0.7)
+- Talente, Fähigkeiten, Inventar, Crafting, Shop im M2-Look: CSS-Abschnitt „Menüs M2 0.7“ am Ende von style.css; Crafting mit Liste + festem Detailfeld
+  (`recipeId` nur Anzeige), Glimmhut `js/ui/glimmhut.js` (Gesicht erst nach `_burst`, ruhig bei `roomPainter.calm`), 20 Symbole `mat-<id>` in icons.js,
+  MIMO türkis-weiß (`--r-mimo`, Rahmen `mimo`, items.js-Farbe), Talentfenster mit innerem Scrollbereich `.skill-scroll` (X rückt nicht ein).
+- Kein Speicherformat (CURRENT_VERSION 22, speicher-waechter). Alle Tests grün. Bilder `Ausgaben/0.7-menue-m2-gebaut/` (Werkzeug `m2-gebaut-bilder.js`).
+- Offen: Symbole für Talente/Bäume/Fähigkeiten (Emojis), Materialien am Boden/Turm-Menü, Baumfarben (Feuer orange, Arkan türkis) → Nutzer fragen.
+
 
 ## 0.7 Nachbesserung Welten/Bosse + M1 Menü-Fundament (25.12.2026, patch/0.7)
 - Teil 1 (Commit cf171cf): Schattenreich heller (Bodenschleier `tintGround`, Gegnerschein `enemyLight`, Morvath heller mit Randlinie), Wald mit weichen

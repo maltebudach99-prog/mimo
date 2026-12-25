@@ -9,7 +9,7 @@
     normal: { id: 'normal', name: 'Normal', rank: 0, color: '#c9d1d9', statMult: 1.0, extraStats: [0, 1], sellBase: 4 },
     epic: { id: 'epic', name: 'Episch', rank: 1, color: '#b072ff', statMult: 1.4, extraStats: [2, 2], sellBase: 15 },
     legendary: { id: 'legendary', name: 'Legendär', rank: 2, color: '#ffb020', statMult: 1.9, extraStats: [3, 3], sellBase: 60, protected: true },
-    mimo: { id: 'mimo', name: 'MIMO', rank: 3, color: '#ff7ad9', statMult: 2.8, extraStats: [0, 0], sellBase: 300, protected: true },
+    mimo: { id: 'mimo', name: 'MIMO', rank: 3, color: '#7ff5e4', statMult: 2.8, extraStats: [0, 0], sellBase: 300, protected: true },
   };
   const rarityOrder = ['normal', 'epic', 'legendary', 'mimo'];
 

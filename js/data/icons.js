@@ -12,6 +12,7 @@
     petrol: '#127477', sand: '#b3a892', leaf: '#5d9a4c', ember: '#d24a30', ice: '#9fdcf5', amethyst: '#8f63dc', cosmos: '#43257a', stone: '#7d6d70', bone: '#efe4c8', paper: '#f4e6c6', shadow: '#5b35a8', iron: '#6f7d8c',
     cloth: '#9a9cc4', slate: '#5f6f82', // Robe kühl (≠ Lederwams), Schleichschuhe schiefergrau (≠ Stiefel)
     snow: '#f5f2ee', crimson: '#b3142c', rose: '#ee8fa6', // Geistfüchsin (Stilblatt 11.3: Karmesin nur als kleiner Akzent)
+    mint: '#7fe9e0', pearl: '#effffc', teal: '#1fb5b0', // MIMO türkis-weiß (0.7 M2, Beschluss 23.12.2026)
     dark: '#2a1c26', light: 'rgba(255, 250, 235, 0.75)', shade: 'rgba(24, 10, 30, 0.35)', line: 'rgba(60, 35, 30, 0.75)',
   };
 
@@ -110,6 +111,27 @@
     'trophy-crystalWarden': [...plinth, ['M20 45L12 26L18 15L26 24L28 45Z', 'petrol'], ['M44 45L52 28L47 18L38 26L36 45Z', 'ice'], ['M24 45L22 18L32 2L42 18L40 45Z', 'amethyst'], ['M32 6L32 43M22.5 18L32 23L41.5 18', 'light!', 1.6]],
     'trophy-aeryx': [...plinth, ['M21 19L11 5L25 13ZM28 13L27 1L35 12ZM36 13L45 3L42 16Z', 'ice'], ['M18 24C18 14 26 9 34 10C44 11 48 18 48 26L44 34L40 46L24 46L20 34Z', 'steel'], ['M45 21L59 27L46 34Z', 'gold'], [disc(37, 22, 3.6), 'paper'], [disc(37.6, 22, 1.7), 'ink!'], ['M28 25L23 34L30 34L25 44', 'gold', 2.6]],
     'trophy-mimoGuardian': [...plinth, [disc(32, 24, 17), 'cosmos'], [star(32, 24, 15, 0.4, 5), 'gold'], [disc(32, 25, 3.4), 'paper'], ['M9 33C16 43 48 35 56 16', 'gold', 3]],
+    // Crafting-Materialien (0.7 M2): Rohstoff = einfache Form, seltenes Gegenstück = veredelte Form; Seltenheit nur als kleines accent-Detail
+    'mat-iron': [['M9 44L15 26L30 15L47 20L56 36L50 50L28 55Z', 'iron'], ['M15 26L30 15L34 30L22 39Z', 'steel'], ['M36 32L47 20L56 36L44 43Z', 'slate'], ['M21 23L28 19', 'light!', 2.5], [disc(46, 48, 3.5), 'accent']],
+    'mat-bone': [['M17 47L47 17', 'bone', 8], [disc(13, 43, 5.5), 'bone'], [disc(21, 52, 5.5), 'bone'], [disc(43, 12, 5.5), 'bone'], [disc(52, 21, 5.5), 'bone'], ['M22 42L40 24', 'light!', 2], [disc(47, 49, 3.5), 'accent']],
+    'mat-arcane': [[disc(22, 40, 12), 'amethyst'], [disc(38, 38, 14), 'amethyst'], [disc(31, 28, 10), 'amethyst'], ['M12 50L52 50L50 54L14 54Z', 'shadow'], ['M24 24C27 21 31 21 33 22', 'light!', 2.5], [star(48, 14, 8, 0.38, 4), 'accent'], [star(14, 20, 5, 0.38, 4), 'paper']],
+    'mat-bossSoul': [['M34 4C46 18 52 30 50 42C48 54 40 59 32 59C23 59 15 53 15 42C15 34 20 28 24 22C26 28 30 30 31 29C30 20 31 12 34 4Z', 'ice'], ['M33 24C40 32 43 38 41 45C39 51 35 53 32 53C27 53 24 49 24 44C24 39 28 36 33 24Z', 'paper'], ['M23 38C23 33 26 30 28 28', 'light!', 2.5], [disc(46, 48, 3.5), 'accent']],
+    'mat-wood': [['M6 22L42 22L42 46L6 46Z', 'wood'], [disc(44, 34, 13), 'tan'], [disc(44, 34, 7), 'leather'], [disc(44, 34, 2.4), 'wood'], ['M11 28L36 28M11 35L36 35M11 41L36 41', 'line!', 1.8], ['M11 25L36 25', 'light!', 2], [disc(14, 40, 3.2), 'accent']],
+    'mat-firefly': [['M25 20L25 12L39 12L39 20Z', 'wood'], ['M24 20L40 20L50 44C53 53 48 59 41 59L23 59C16 59 11 53 14 44Z', 'ice'], [disc(26, 42, 3.6), 'gold'], [disc(38, 36, 3), 'gold'], [disc(34, 49, 3.6), 'gold'], [disc(24, 52, 2.4), 'paper'], ['M22 28L19 42', 'light!', 2.5], [star(48, 16, 6, 0.4, 4), 'accent']],
+    'mat-obsidian': [['M32 4L51 24L44 57L22 59L12 29Z', 'dark'], ['M32 4L51 24L32 35Z', 'shadow'], ['M12 29L32 35L22 59Z', 'ink'], ['M20 26L31 10', 'light!', 2.5], [disc(46, 50, 3.5), 'accent']],
+    'mat-demonHorn': [['M20 58C10 42 16 20 46 6C39 21 40 34 48 46C40 41 34 45 36 58Z', 'ember'], ['M16 50L38 50L36 58L20 58Z', 'dark'], ['M44 8C40 18 40 24 41 30', 'dark', 3], ['M21 44C19 34 23 26 30 20', 'light!', 2.5], [disc(46, 52, 3.5), 'accent']],
+    'mat-frost': [['M32 3L43 30L32 61L21 30Z', 'ice'], ['M12 20L22 34L19 54L9 40Z', 'ice'], ['M52 20L55 40L45 54L42 34Z', 'ice'], ['M32 3L32 61M21 30L43 30', 'line!', 1.4], ['M28 14L25 26', 'light!', 2.5], [disc(50, 56, 3.5), 'accent']],
+    'mat-eternalIce': [['M8 24L24 11L56 11L40 24Z', 'snow'], ['M8 24L40 24L40 57L8 57Z', 'ice'], ['M40 24L56 11L56 43L40 57Z', 'steel'], ['M15 32L15 49', 'light!', 3], [star(25, 41, 7, 0.38, 4), 'paper'], [star(47, 33, 5.5, 0.38, 4), 'accent']],
+    'mat-shadowEssence': [['M32 4C40 18 50 28 50 40C50 51 42 59 32 59C22 59 14 51 14 40C14 28 24 18 32 4Z', 'shadow'], ['M32 22C40 24 42 34 36 38C31 41 26 37 29 33C31 30 35 32 33 35', 'amethyst', 3], ['M22 38C22 32 25 28 28 25', 'light!', 2.5], [disc(46, 52, 3.5), 'accent']],
+    'mat-soulShard': [['M38 3L53 30L37 60L22 36L28 20Z', 'cloth'], ['M38 3L53 30L40 34L33 18Z', 'paper'], ['M30 30L34 40L30 50', 'ink!', 2], ['M30 18L26 30', 'light!', 2.5], [disc(46, 52, 3.5), 'accent']],
+    'mat-crystalShard': [['M20 58L14 34L22 16L31 34L29 58Z', 'petrol'], ['M30 58L28 28L40 4L50 30L45 58Z', 'petrol'], ['M44 58L47 40L56 34L56 58Z', 'petrol'], ['M40 4L36 22M22 16L21 28', 'light!', 2.5], ['M28 28L40 4L50 30Z', 'ice'], [disc(52, 52, 3.5), 'accent']],
+    'mat-prismHeart': [['M32 59C10 43 6 29 8 21C10 10 23 8 32 19C41 8 54 10 56 21C58 29 54 43 32 59Z', 'amethyst'], ['M32 19L22 34L32 59M32 19L42 34L32 59M8 21L22 34M56 21L42 34', 'line!', 1.4], ['M13 20C14 15 19 14 23 16', 'light!', 3], [star(48, 12, 7, 0.38, 4), 'accent'], [star(14, 48, 4.5, 0.38, 4), 'paper']],
+    'mat-thunderStone': [['M10 44C6 30 14 14 32 11C50 8 60 24 54 42C50 54 18 58 10 44Z', 'stone'], ['M37 14L22 35L32 35L26 53L43 28L33 28Z', 'gold'], ['M16 26C18 20 22 16 27 15', 'light!', 2.5], [disc(51, 50, 3.5), 'accent']],
+    'mat-lightningHeart': [[disc(32, 32, 24), 'petrol'], [disc(32, 32, 16), 'ice'], ['M36 14L22 35L31 35L27 51L42 28L33 28Z', 'gold'], ['M17 22C20 16 25 13 30 12', 'light!', 3], [star(51, 12, 7, 0.38, 4), 'accent']],
+    'mat-stardust': [['M6 54C12 38 22 31 32 31C42 31 52 38 58 54Z', 'cosmos'], [star(32, 17, 12, 0.36, 4), 'paper'], [star(14, 28, 5.5, 0.38, 4), 'paper'], [star(51, 25, 6.5, 0.38, 4), 'paper'], [disc(24, 46, 2.4), 'amethyst'], [disc(40, 44, 2.4), 'paper'], [disc(32, 50, 2), 'paper'], [disc(53, 54, 3), 'accent']],
+    'mat-cosmosFragment': [['M32 3L53 22L45 59L19 59L10 24Z', 'cosmos'], ['M32 3L53 22L32 33Z', 'amethyst'], ['M10 24L32 33L19 59Z', 'shadow'], [star(36, 40, 7, 0.38, 4), 'paper'], [star(22, 24, 4.5, 0.38, 4), 'paper'], ['M26 14L16 24', 'light!', 2.5], [disc(48, 52, 3.5), 'accent']],
+    'mat-mimoCore': [[gear(32, 32, 28, 6), 'mint'], [disc(32, 32, 17), 'pearl'], [star(32, 32, 12, 0.4, 4), 'teal'], [disc(32, 32, 3.4), 'pearl'], ['M16 18C19 14 23 11 28 10', 'light!', 3], [disc(52, 52, 3.5), 'accent']],
+    'mat-rainbowFeather': [['M13 58C9 32 28 9 55 5C56 31 42 53 17 59Z', 'pearl'], ['M23 46C28 32 38 20 50 12', 'gold', 3], ['M19 52C26 38 38 25 52 18', 'leaf', 3], ['M31 49C37 40 44 32 53 26', 'mint', 3], ['M12 59L50 9', 'teal', 2.4], ['M20 40C23 31 29 23 36 17', 'light!', 2.5], [disc(10, 55, 3.2), 'accent']],
     // Menü (Titelbildschirm)
     menuSaves: [['M7 29C7 14 14 9 21 9L43 9C50 9 57 14 57 29Z', 'wood'], ['M7 28L57 28L57 55L7 55Z', 'wood'], ['M17 10L17 54M47 10L47 54M7 29L57 29', 'gold', 4], ['M25 23L39 23L39 38L32 42L25 38Z', 'gold'], [disc(32, 31, 3), 'ink!']],
     menuNotes: [['M15 8L50 8L50 48L15 48Z', 'paper'], ['M10 5L54 5L54 13L10 13Z', 'tan'], ['M10 47L54 47L54 57L10 57Z', 'tan'], ['M22 21L43 21M22 29L43 29M22 37L36 37', 'line!', 3], [disc(44, 46, 6.5), 'accent']],
@@ -123,15 +145,16 @@
 
   // Seltenheitsrahmen (Stilblatt Abschnitt 19; Farben = js/data/items.js rarities). Raster 64 × 64.
   // width: Rahmenstärke, inner: Größe des Symbols im Rahmen, glow: Deckkraft des Scheins, corners: Eckrauten (Radius),
-  // sparks: [x, y, Radius] vierzackige Funken (erst ab 32 Gerätepixeln), rainbow: Farbverlauf des Rahmens (wie CSS --rainbow).
+  // sparks: [x, y, Radius] vierzackige Funken (erst ab 32 Gerätepixeln), rainbow: Farbverlauf des Rahmens.
   // Legendär ist vom Warnorange über die Form getrennt: Doppellinie, Eckrauten, Glanzpunkte, Schein goldgelb statt orange.
   const tile = 'rgba(13, 17, 24, 0.72)';
   const frames = {
     normal: { color: '#c9d1d9', alpha: 0.55, width: 1.5, radius: 9, inner: 50, tile },
     epic: { color: '#b072ff', accent: '#b072ff', width: 1.9, radius: 9, inner: 50, tile, glow: 0.34 },
     legendary: { color: '#ffb020', accent: '#ffe066', glowColor: '#ffe27a', width: 2.8, radius: 9, inner: 50, tile: 'rgba(26, 20, 8, 0.88)', glow: 0.3, innerLine: 0.5, corners: 3.4, cornerColor: '#ffe08a', sparks: [[50, 12, 4.6], [13, 50, 3.4]], sparkColor: '#fff6d8' },
-    mimo: { color: '#ff7ad9', accent: '#ff7ad9', glowColor: '#ff7ad9', width: 2.6, radius: 9, inner: 50, tile, glow: 0.4, rainbow: ['#ff7ad9', '#b072ff', '#7ad7ff', '#7cf0a8', '#ffe27a', '#ff9fd0', '#ff7ad9'], corners: 3, cornerColor: '#ffffff', sparks: [[52, 10, 5], [10, 30, 3.4], [33, 55, 3], [55, 44, 3.6]], sparkColor: '#ffffff' },
-    // MIMO-Beute am Boden (0.7 F2): türkis-weiß statt rosa; Inventar und Kisten behalten bis M2 den Rahmen „mimo“
+    // MIMO türkis-weiß statt rosa (Beschluss 23.12.2026, seit 0.7 M2 auch in Inventar, Kisten und Menüs)
+    mimo: { color: '#7ff5e4', accent: '#9ff0ff', glowColor: '#bffbf2', width: 2.6, radius: 9, inner: 50, tile: 'rgba(4, 22, 26, 0.85)', glow: 0.4, rainbow: ['#7ff5e4', '#ffffff', '#5fe3d6', '#dffffb', '#7ff5e4'], corners: 3, cornerColor: '#ffffff', sparks: [[52, 10, 5], [10, 30, 3.4], [33, 55, 3], [55, 44, 3.6]], sparkColor: '#ffffff' },
+    // MIMO-Beute am Boden (0.7 F2): dieselben Farben wie „mimo“ (eigener Eintrag, damit der Boden unabhängig bleibt)
     mimoDrop: { color: '#7ff5e4', accent: '#9ff0ff', glowColor: '#bffbf2', width: 2.6, radius: 9, inner: 50, tile: 'rgba(4, 22, 26, 0.85)', glow: 0.4, rainbow: ['#7ff5e4', '#ffffff', '#5fe3d6', '#dffffb', '#7ff5e4'], corners: 3, cornerColor: '#ffffff', sparks: [[52, 10, 5], [10, 30, 3.4], [33, 55, 3], [55, 44, 3.6]], sparkColor: '#ffffff' },
     slot: { flat: 'rgba(139, 148, 158, 0.38)', inner: 48 }, // leerer Ausrüstungsplatz: nur Silhouette
   };

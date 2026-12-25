@@ -402,10 +402,10 @@
       if (slot) {
         actions += `<button type="button" data-action="unequip">${G.t('inv.unequip')}</button>`;
       } else if (item.type === 'ring') {
-        actions += `<button type="button" data-action="equip-ring1" ${error ? 'disabled' : ''}>${G.t('inv.asRing', { n: 1 })}</button>`;
-        actions += `<button type="button" data-action="equip-ring2" ${error ? 'disabled' : ''}>${G.t('inv.asRing', { n: 2 })}</button>`;
+        actions += `<button type="button" class="btn-main" data-action="equip-ring1" ${error ? 'disabled' : ''}>${G.t('inv.asRing', { n: 1 })}</button>`;
+        actions += `<button type="button" class="btn-main" data-action="equip-ring2" ${error ? 'disabled' : ''}>${G.t('inv.asRing', { n: 2 })}</button>`;
       } else {
-        actions += `<button type="button" data-action="equip" ${error ? 'disabled' : ''}>${G.t('shop.equip')}</button>`;
+        actions += `<button type="button" class="btn-main" data-action="equip" ${error ? 'disabled' : ''}>${G.t('shop.equip')}</button>`;
       }
       actions += `<button type="button" data-action="sell" ${slot || item.locked ? 'disabled' : ''}>${G.t('shop.sell', { amount: inv.sellValue(item) })}</button>`;
       actions += `<button type="button" data-action="lock">${item.locked ? G.t('inv.unlock') : G.t('inv.lock')}</button>`;

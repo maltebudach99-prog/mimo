@@ -59,6 +59,7 @@
   <script src="../js/ui/toast.js"></script>
   <script src="../js/ui/confirmDialog.js"></script>
   <script src="../js/ui/inventoryMenu.js"></script>
+  <script src="../js/ui/glimmhut.js"></script>
   <script src="../js/ui/shopMenu.js"></script>
   <script>
   window.addEventListener('DOMContentLoaded', async () => {
@@ -314,6 +315,29 @@
       document.querySelector('#stage-result [data-action="keep"]').click();
       assert(document.getElementById('shop-stage').classList.contains('hidden') && env.inventory.count === 2, 'Behalten');
       menu.close();
+    });
+
+    await test('Glimmhut (0.7 M2): ruhig beim Öffnen und während der Animation, reagiert erst bei offener Kiste, bei „Weniger Effekte“ immer ruhig', async () => {
+      const env = makeEnv('mage', 100000);
+      const { menu } = makeMenu(env);
+      const face = () => menu.glimm && menu.glimm.dataset.face;
+      menu.open();
+      assert(menu.glimm && face() === 'calm', 'beim Öffnen nicht ruhig: ' + face());
+      withRandom(0, () => menu.startOpening('wood'));
+      assert(menu.animating && face() === 'calm', 'reagiert schon vor dem Öffnen: ' + face());
+      menu._finishNow();
+      assert(face() !== 'calm' && G.glimmhut.faces.includes(face()), 'Gesicht nach der Kiste: ' + face());
+      menu.close();
+      menu.open();
+      assert(face() === 'calm', 'nach erneutem Öffnen nicht ruhig');
+      const oldPainter = G.roomPainter;
+      G.roomPainter = Object.assign({}, oldPainter, { calm: true });
+      withRandom(0, () => menu.startOpening('wood'));
+      menu._finishNow();
+      assert(face() === 'calm', 'bei Weniger Effekte nicht ruhig: ' + face());
+      G.roomPainter = oldPainter;
+      menu.close();
+      for (const f of G.glimmhut.faces) assert(G.glimmhut.svg(f, 100).startsWith('<svg'), 'Gesicht ' + f);
     });
 
     const passed = results.filter((r) => r.ok).length;

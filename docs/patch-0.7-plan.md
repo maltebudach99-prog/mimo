@@ -196,6 +196,13 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
   Quest-Reitern und Fähigkeits-Plätzen, altes Gold `#ffd23f` an `--m-warm` angleichen, schmales Inventar (rechte Spalte abgeschnitten, schon vor M1).
 - **M2 Talente, Inventar, Fähigkeiten, Crafting, Shop mit Pilz-Händler Glimmhut**, dazu die **Material-Symbole** (20 Materialien + Rezeptkarten).
   Raster bis 300 Items flüssig.
+  **Entwürfe freigegeben** (Nutzer 25.12.2026, `Ausgaben/0.7-menue-m2/`, Abschnitt „Freigabe M2“ in `menue-optik-0.7.md`): Kartennamen der
+  Fähigkeiten schlicht fett, Zierschrift nur für Überschriften. Nur Aussehen und Bedienung, keine Werte, Preise, Chancen, kein Speicherformat.
+  **✔ Gebaut 25.12.2026** (Bilder `Ausgaben/0.7-menue-m2-gebaut/`, Werkzeug `Ausgaben/0.7-werkzeug/menue/m2-gebaut-bilder.js`; Tests: Schließen-X in
+  `controls`, Rezeptwahl in `crafting`, Glimmhut in `shop`). Inventar mit 300 Items alt/neu gleich schnell (Öffnen ≈ 24 ms, Neu zeichnen ≈ 17 ms).
+  Offen danach: gezeichnete Symbole für Talente, Bäume und Fähigkeiten (heute Emojis, eigene Etappe mit Vorlagen `Ausgaben/0.7-symbole/`);
+  Materialien am Boden und im Turm-Menü noch Emojis; Baumfarben Feuer (Orange) und Arkan (Türkis wie MIMO), Waldläufer zwei ähnliche Grüntöne
+  (Daten aus 0.2, Entscheidung Nutzer); Verwechslungsgefahr Arkanstaub/Sternenstaub und Blitzherz/Gewitterstein in klein (Art-Director).
 - **M3 übrige Menüs:** Weltkarte (mit Hinweis „MIMO je Welle steiler“), Quests, Meisterschaft, Prestige, Klassenwahl, Begleiter,
   Verbesserungswahl, Niederlage, Truhe, „Gegenstand erhalten“.
 - **M4 Titelbildschirm und Kampfanzeige:** Logo, Knöpfe, Titelfiguren aus F1–F7, HUD, Bossleiste mit Rauten an den Phasengrenzen.
