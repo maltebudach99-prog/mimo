@@ -109,6 +109,7 @@ Fluchtregel: s ≤ 190·(windup − 0,25) px → 1,2 s 180 · 1,5 s 237 · 2,0 s
 - Muster „Prismenraster“: Kristalle paarweise verbunden (2,5 s), Dreiecke dazwischen sicher.
 - Abgrenzung zu Torgrund (B3, Erde/Smaragd) und Solvarael (B8, drehende Lichtbalken um den Boss): Prismenhüter reflektiert an Kristallen, silber-rosé.
 - Balance: ein Strahl = ein Treffer, auch bei Reflexion.
+- **Gebaut 0.7 WB6 (25.12.2026, Nachtschicht)**: 3 Phasen (60/25), r 50, Form `prism` (Achteck #424e66, Rosé-Facetten, 6 Spiegelschilde #c2b0b8; P2 Risse + 4 Schilde, P3 zwei Hälften + matte Schildreste). Arena 4 Kristallpfeiler (Ring 270) + 2 Wuchsplätze (Ring 330, leer). Spiegelstrahl 1,6 s Breite 40 (Pfeiler mit kleinstem Winkel zur Linie Boss→Spieler, nie der Deckungspfeiler ≤ 110 px), Resonanz r 150 (1,8 s), Splitterschauer 5×r 60 (1,4 s), Zerschlag Kreis r 100 statt Kegel (1,5 s), Facettenlauf → Splitterring r 110 (1,0 s), Prismensprung zu einem Pfeiler (P2, neu nach boss-designer: Bewegung; P3 Doppelsprung), Prismenfokus 3 Strahlen × 2 Reflexionen (2,0 s), Prismenraster P3 (2,5 s, Breite 36, first 18/every 35). Kombo Spiegelstrahl → Resonanz 0,8 s.
 
 ## W6 Aeryx (`aeryx`, behutsam, 3 → 4 Phasen)
 - Bestand (10 Muster, 3 Phasen, 5 kartenweite Muster greatGale/thunderNet/stormRings/skyRift/stormHeart) bleibt unverändert.

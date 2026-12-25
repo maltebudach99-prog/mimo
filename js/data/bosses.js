@@ -695,12 +695,42 @@
   Object.assign(chains, {
     'mo.k0': { phase: 1, steps: [{ m: 'mo.griff', gapAfter: 0.7 }, { m: 'mo.nova', gapAfter: 0 }] }, // Gruftgriff → Knochennova
   });
+
+  // ----- Kristallwächter „der Prismenhüter“ (0.7 WB6, Welt-Boss Kristallhöhlen; Werte boss-designer) -----
+  // Signatur Spiegelstrahl (Skript js/systems/bossPrisma.js, Art mirror): Strahl vom Boss über Kristallpfeiler zur Stelle des Spielers, ganze Bahn
+  // ab Sekunde 0 gewarnt, ein Strahl = ein Treffer. Pfeiler sind Spiegel und Deckung; er lässt sie wachsen (regrow), zerschlägt sie (topple),
+  // lässt sie schwingen (Resonanz, salvo at 'script') und springt zu ihnen (Prismensprung, leap target 'pillar'). Muster Prismenraster (P3).
+  const mvk = (act) => G.enemies.crystalWarden.classic[act];
+  Object.assign(maneuvers, {
+    'kr.spiegel': { kind: 'mirror', windup: 1.6, count: 1, bounces: 1, length: 700, width: 40, damage: 1.3, recover: 0.8 },
+    'kr.spirale': { kind: 'classic', act: mvk('spiral'), recover: 0.8 },
+    'kr.nova': { kind: 'classic', act: mvk('nova'), recover: 0.6 },
+    'kr.lauf': { kind: 'charge', windup: 1.4, width: 90, speed: 600, damage: 1.3, recover: 0.6, wall: 0.8, ram: { tag: 'kristall-', stun: 0 } },
+    'kr.wuchs': { kind: 'regrow', windup: 1.6, max: 3, recover: 0.6 },
+    'kr.resonanz': { kind: 'salvo', phase: 2, at: 'script', windup: 1.8, r: 150, stagger: 0, damage: 1.0, recover: 0.8 },
+    'kr.schauer': { kind: 'salvo', phase: 2, windup: 1.4, count: 5, r: 60, minGap: 120, spread: 200, stagger: 0.2, damage: 1.0, recover: 0.8 },
+    'kr.zerschlag': { kind: 'topple', phase: 2, windup: 1.5, r: 100, damage: 1.0, tag: 'kristall-', near: [60, 420], bolt: false, recover: 0.5 },
+    'kr.sprung': { kind: 'leap', phase: 2, windup: 1.0, follow: 0, freeze: 1.0, r: 90, damage: 1.1, push: 60, target: 'pillar', recover: 0.8 },
+    'kr.fokus': { kind: 'mirror', phase: 3, windup: 2.0, count: 3, bounces: 2, length: 700, width: 40, damage: 1.3, recover: 1.0 },
+    'kr.raster': { kind: 'prismgrid', phase: 3, windup: 2.5, width: 36, damage: 1.2, recover: 1.0 },
+  });
+  Object.assign(chains, {
+    'kr.k0': { phase: 1, steps: [{ m: 'kr.spiegel', gapAfter: 0.8 }, { m: 'kr.resonanz', gapAfter: 0 }] }, // Spiegelstrahl → Resonanz (ab P2)
+    'kr.k1': { phase: 3, steps: [{ m: 'kr.sprung', gapAfter: 0.4 }, { m: 'kr.sprung', gapAfter: 0 }] },     // Doppelsprung
+  });
   const RUIN_PILLARS = [];
   for (let k = 0; k < 4; k++) {
     const a = ((45 + 90 * k) * Math.PI) / 180;
     RUIN_PILLARS.push({ id: 'saeule-' + (k + 1), dx: Math.round(Math.cos(a) * 250), dy: Math.round(Math.sin(a) * 250), r: 34, look: 'ruinPillar' });
   }
   const PORTAL_SPOTS = [90, 210, 330].map((g) => [Math.round(Math.cos((g * Math.PI) / 180) * 380), Math.round(Math.sin((g * Math.PI) / 180) * 380)]);
+
+  const CRYSTAL_PILLARS = []; // 4 stehende Pfeiler (Ring 270) + 2 Wuchsplätze (Ring 330, starten leer)
+  for (let k = 0; k < 4; k++) {
+    const a = ((45 + 90 * k) * Math.PI) / 180;
+    CRYSTAL_PILLARS.push({ id: 'kristall-' + (k + 1), dx: Math.round(Math.cos(a) * 270), dy: Math.round(Math.sin(a) * 270), r: 30, look: 'crystalPillar' });
+  }
+  CRYSTAL_PILLARS.push({ id: 'kristall-5', dx: 330, dy: 0, r: 30, look: 'crystalPillar' }, { id: 'kristall-6', dx: -330, dy: 0, r: 30, look: 'crystalPillar' });
 
   const MINI_INTRO = { still: 0.8, camera: 0.4, shake: 0.2, call: 1.2, rest: 0.8, flash: 0.8 }; // Phasenauftritt Mini-Boss (≈ 3,4 s statt 5,9 s)
 
@@ -738,6 +768,24 @@
           pattern: { id: 'mo.glocke', first: 18, every: 35, notAfter: 'mo.k0', gap: 3 },
           moves: [['mo.gruftruf', 2], ['mo.nova', 1], ['mo.faecher', 2], ['mo.griff', 2], ['mo.portal', 2], ['mo.spirale', 1], ['mo.grab', 3], ['mo.sturz', 2]],
           chains: [['mo.k0', 2]] },
+      ],
+    },
+    // Prismenhüter (0.7 WB6): drei Phasen 100/60/25 %, Pausen 1,4 / 1,0 / 0,8 s, Prismenraster nur in Phase 3 (first 18 s, every 35 s).
+    crystalWarden: {
+      enemy: 'crystalWarden', script: 'prisma', world: true, range: [200, 360], breakMax: 3,
+      growSpots: ['kristall-5', 'kristall-6'], mirror: { hide: 110 }, ramRing: { r: 110, warn: 1.0, damage: 1.0 },
+      needPillars: { 'kr.wuchs': 0, 'kr.resonanz': 2, 'kr.sprung': 2, 'kr.raster': 3, 'kr.k0': 2, 'kr.k1': 3 },
+      arena: { pieces: CRYSTAL_PILLARS, colors: { body: '#7c6a74', facet: '#b79aaa', edge: '#1a1620', shine: '#f1e6ec', shadow: '#05080c' } },
+      phases: [
+        { at: 1, call: null, pause: 1.4, taken: 1, speed: 0.6, early: 'kr.spiegel',
+          moves: [['kr.spiegel', 3], ['kr.spirale', 2], ['kr.nova', 2], ['kr.lauf', 2], ['kr.wuchs', 1]], chains: [] },
+        { at: 0.6, get call() { return G.t('boss.crystalWarden.call2'); }, pause: 1.0, taken: 1, speed: 0.85,
+          moves: [['kr.spiegel', 3], ['kr.spirale', 1], ['kr.nova', 1], ['kr.lauf', 2], ['kr.wuchs', 2], ['kr.resonanz', 2], ['kr.schauer', 2], ['kr.zerschlag', 2], ['kr.sprung', 2]],
+          chains: [['kr.k0', 2]] },
+        { at: 0.25, get call() { return G.t('boss.crystalWarden.call3'); }, pause: 0.8, taken: 1, speed: 1.1,
+          pattern: { id: 'kr.raster', first: 18, every: 35, notAfter: 'kr.k0', gap: 3 },
+          moves: [['kr.spiegel', 2], ['kr.fokus', 3], ['kr.lauf', 2], ['kr.wuchs', 2], ['kr.resonanz', 2], ['kr.schauer', 2], ['kr.zerschlag', 1], ['kr.sprung', 1]],
+          chains: [['kr.k0', 2], ['kr.k1', 1]] },
       ],
     },
     frostGiant: {

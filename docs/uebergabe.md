@@ -1,4 +1,11 @@
-# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak + WB4 Schlackenfürst + WB5 Morvath gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak + WB4 Schlackenfürst + WB5 Morvath + WB6 Prismenhüter gebaut; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+
+## 0.7 WB6 Kristallwächter „der Prismenhüter“ + Look Kristallhöhlen (25.12.2026 Nachtschicht, patch/0.7)
+- `crystalWarden` ist bossKit-Welt-Boss mit Skript `js/systems/bossPrisma.js` (Arten mirror/prismgrid/regrow, onRam-Splitterring, Resonanz über salvoSpots, Prismensprung leapTarget).
+  Manöver `kr.*`, Ketten kr.k0/k1, 6 Pfeilerplätze (`arena.crystalPillar`, kristall-5/6 starten leer). Form `prism` mit zweistufigem bloom. Rage-Tests nutzen jetzt mimoGuardian.
+- Kristallhöhlen-Look: worldLooks `cave` / `caveRim` / Deko `cave` (crystalCluster matt, stone, puddle), worlds.js crystal (Funkeln 18).
+- Bilder Ausgaben/0.7-bosse/kristallwaechter/wb6-*.png, Ausgaben/0.7-welten/kristall/ alt/neu. Werkzeug bosse/prisma-bilder.js. Messung Laufsatz C8 (wb5neu = alt, wb6neu = neu).
+- Als Nächstes WB7 MIMO-Wächter.
 
 ## 0.7 WB5 Knochenkönig Morvath „der Gruftherr“ + Look Schattenreich (25.12.2026 Nachtschicht, patch/0.7)
 - `boneKing` ist bossKit-Welt-Boss mit Skript `js/systems/bossMorvath.js` (Seelenernte: Gegner `soulSpark`, `bossKit.minionDied`; Portalschritt leapTarget; Lanze über wants).

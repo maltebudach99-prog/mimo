@@ -1377,6 +1377,43 @@
     },
   };
 
+  // Kristallpfeiler des Prismenhüters (0.7 WB6, art-director): eckiger Kristall von oben (Sechseck aus drei Facettenpaaren), matt rosé-grau,
+  // ein einziger Glanzpunkt, dunkle Kontur. Steht still (Schilde des Bosses sind rund und kreisen). Schutt: flache Splitter am Boden, kein Leuchten.
+  // Farben aus defs.crystalWarden.arena.colors: body, facet, edge, shine, shadow.
+  arena.crystalPillar = {
+    pad: 16,
+    draw(ctx, x, y, r, C, rnd) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(x + 6, y + 8, r * 1.02, r * 0.9, 0, 0, TAU); ctx.fill();
+      const a0 = rnd() * TAU;
+      const P = [];
+      for (let k = 0; k < 6; k++) { const a = a0 + (k / 6) * TAU, q = r * (k % 2 ? 0.92 : 1.04); P.push(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+      polyPath(ctx, P);
+      ctx.fillStyle = C.body; ctx.fill();
+      for (let k = 0; k < 6; k += 2) { // drei helle Facetten zur Spitze
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(P[2 * k], P[2 * k + 1]); ctx.lineTo(P[(2 * k + 2) % 12], P[(2 * k + 3) % 12]); ctx.closePath();
+        ctx.fillStyle = k === 4 ? C.facet : rgba(C.facet, 0.45); ctx.fill();
+      }
+      ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(C.edge, 0.8);
+      ctx.beginPath(); for (let k = 0; k < 6; k++) { ctx.moveTo(x, y); ctx.lineTo(P[2 * k], P[2 * k + 1]); } ctx.stroke();
+      polyPath(ctx, P); ctx.lineWidth = 3; ctx.strokeStyle = C.edge; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.32, 2, 0, TAU); ctx.fillStyle = C.shine; ctx.fill(); // ein Glanzpunkt
+    },
+    rubble(ctx, x, y, r, C, rnd) {
+      for (let k = 0; k < 8; k++) {
+        const a = rnd() * TAU, d = r * (0.2 + rnd() * 0.8), q = r * (0.12 + rnd() * 0.14), b = rnd() * TAU;
+        const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(b) * q * 1.6, cy + Math.sin(b) * q * 1.6);
+        ctx.lineTo(cx + Math.cos(b + 2.2) * q, cy + Math.sin(b + 2.2) * q);
+        ctx.lineTo(cx + Math.cos(b + 4.1) * q, cy + Math.sin(b + 4.1) * q);
+        ctx.closePath();
+        ctx.fillStyle = k % 3 === 0 ? C.facet : C.body; ctx.fill();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = C.edge; ctx.stroke();
+      }
+    },
+  };
+
   // ---------- Schattenreich (0.7 WB5, art-director) ----------
   // Boden „Gruftplatten“: fast schwarz-violette, unregelmäßige Rechtecke in Reihen (4–5 Größen, nie Schachbrett), matte Fugen, einzelne
   // gebrochene Ecken, sehr wenige zerbrochene Runenkreise (≤ 40 %, kein Puls). Nahtlos: Reihenhöhen und Plattenbreiten je Reihe ergeben size.
@@ -1535,10 +1572,139 @@
     },
   };
 
+  // ---------- Kristallhöhlen (0.7 WB6, art-director) ----------
+  // Boden „Höhlenfels“: matter blaugrauer Fels (Flecken base/variant, feine Risse joint), gedämpfte türkise Mineraladern (Linie + breiter
+  // Schein, nie heller als vein), wenige flache Pfützen mit Rand und Glanzstrich – keine Kristalle im Feld (sähen wie Beute aus).
+  // Nahtlos: Rauschen periodisch, Adern und Pfützen halten Abstand zum Kachelrand.
+  function cave(ctx, size, C) {
+    const rnd = rng(7717);
+    const nBig = noise2(5, rnd), nMid = noise2(22, rnd), nTex = noise2(90, rnd), nCr = noise2(14, rnd), nCr2 = noise2(30, rnd);
+    const B = rgb(C.base), V2 = rgb(C.variant), J = rgb(C.joint);
+    const img = ctx.createImageData(size, size), d = img.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const gx = x / size, gy = y / size;
+        const q = smooth(0.42, 0.62, nBig(gx * 5, gy * 5));
+        const f = 1 + (nMid(gx * 22, gy * 22) - 0.5) * 0.14 + (nTex(gx * 90, gy * 90) - 0.5) * 0.1;
+        let r = (B[0] + (V2[0] - B[0]) * q) * f, g = (B[1] + (V2[1] - B[1]) * q) * f, b = (B[2] + (V2[2] - B[2]) * q) * f;
+        const c1 = Math.abs(nCr(gx * 14, gy * 14) - 0.5), c2 = Math.abs(nCr2(gx * 30, gy * 30) - 0.5);
+        if (c1 < 0.012 || c2 < 0.008) { r = J[0]; g = J[1]; b = J[2]; } // Risse
+        else if (c1 < 0.03) { r *= 0.9; g *= 0.9; b *= 0.92; }
+        put(d, (y * size + x) * 4, r, g, b);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let k = 0; k < C.veins; k++) { // Mineraladern: geknickte Linie mit breitem, schwachem Schein
+      let x = 90 + rnd() * (size - 180), y = 90 + rnd() * (size - 180), a = rnd() * TAU;
+      const pts = [x, y];
+      for (let s = 0; s < 6; s++) {
+        a += (rnd() - 0.5) * 1.1;
+        x = Math.max(60, Math.min(size - 60, x + Math.cos(a) * (26 + rnd() * 30)));
+        y = Math.max(60, Math.min(size - 60, y + Math.sin(a) * (26 + rnd() * 30)));
+        pts.push(x, y);
+      }
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+        for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+        ctx.strokeStyle = pass ? rgba(C.vein, 0.45) : rgba(C.veinGlow, 0.25); ctx.lineWidth = pass ? 1.5 : 4; ctx.stroke();
+      }
+    }
+    for (let k = 0; k < C.puddles; k++) { // Pfützen: flach, dunkelblau, Rand, ein Glanzstrich
+      const rx = 30 + rnd() * 34, ry = rx * (0.5 + rnd() * 0.25), x = 90 + rnd() * (size - 180), y = 90 + rnd() * (size - 180), rot = rnd() * Math.PI;
+      const pts = blob(rnd, 0, 0, 1, 9, 0.16, 1);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(rx, ry);
+      polyPath(ctx, pts);
+      ctx.restore();
+      ctx.fillStyle = rgba(C.puddle, 0.85); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(C.puddleRim, 0.6); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x - rx * 0.2, y - ry * 0.25, rx * 0.42, ry * 0.16, rot, 0, TAU);
+      ctx.fillStyle = rgba(C.shine, 0.35); ctx.fill();
+    }
+  }
+
+  // Kristallformation von oben: 3–5 längliche Prismen als Fächer (±50°) aus einem Fuß, schwacher Schein, Spitzenfacette heller, dunkle Kanten.
+  // matte (Deko im Feld): ohne Schein, gedämpfte Farben.
+  function crystalShard(ctx, rnd, C, x, y, r, mag, matte) {
+    const body = matte ? (mag ? C.magMatte : C.cyanMatte) : mag ? C.mag : C.cyan;
+    const tip = matte ? (mag ? C.magMatteTip : C.cyanMatteTip) : mag ? C.magTip : C.cyanTip;
+    const dark = matte ? C.edge : mag ? C.magDark : C.cyanDark;
+    if (!matte) {
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, r * 1.6);
+      gr.addColorStop(0, mag ? C.magGlow : C.cyanGlow); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r * 1.6, 0, TAU); ctx.fill();
+    }
+    const n = 3 + Math.floor(rnd() * 3), rot = rnd() * TAU;
+    for (let k = 0; k < n; k++) {
+      const mid = Math.abs(k - (n - 1) / 2) < 0.6, a = rot + (k / (n - 1) - 0.5) * 1.7 + (rnd() - 0.5) * 0.25, L = r * (mid ? 1.05 : 0.55 + rnd() * 0.35), w = r * (mid ? 0.26 : 0.16 + rnd() * 0.08); // Fächer: Prismen in eine Hauptrichtung, das mittlere am größten
+      const c = Math.cos(a), s = Math.sin(a), bx = x + c * r * 0.1, by = y + s * r * 0.1;
+      ctx.beginPath();
+      ctx.moveTo(bx - s * w, by + c * w);
+      ctx.lineTo(bx + c * L * 0.75 - s * w, by + s * L * 0.75 + c * w);
+      ctx.lineTo(bx + c * L, by + s * L);
+      ctx.lineTo(bx + c * L * 0.75 + s * w, by + s * L * 0.75 - c * w);
+      ctx.lineTo(bx + s * w, by - c * w);
+      ctx.closePath();
+      ctx.fillStyle = body; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = dark; ctx.stroke();
+      ctx.beginPath(); // Spitzenfacette
+      ctx.moveTo(bx + c * L * 0.75 - s * w, by + s * L * 0.75 + c * w); ctx.lineTo(bx + c * L, by + s * L); ctx.lineTo(bx + c * L * 0.62, by + s * L * 0.62); ctx.closePath();
+      ctx.fillStyle = tip; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x, y, r * 0.2, 0, TAU); ctx.fillStyle = dark; ctx.fill();
+  }
+  function stalagmite(ctx, rnd, C, x, y, r) { // Tropfstein von oben: dunkler Schatten mit hellerer Spitze, nur am Rand
+    ctx.beginPath(); ctx.arc(x + 3, y + 4, r, 0, TAU); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = C.drip; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.edge; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - r * 0.15, y - r * 0.15, r * 0.4, 0, TAU); ctx.fillStyle = C.dripTip; ctx.fill();
+  }
+  const caveRim = {
+    strip(ctx, len, D, side, C) {
+      const rnd = rng(SIDE_SEED[side] * 829), M = stripMap(side, len, D);
+      const bank = wave(rnd, len, C.bankW, 5);
+      paintStrip(ctx, M, len, cryptPx(C, (u) => bank(u)));
+      for (let u = 40 + rnd() * 50; u < len - 40; u += 60 + rnd() * 80) { const [x, y] = M.at(u, bank(u) + 14 + rnd() * 20); stalagmite(ctx, rnd, C, x, y, 6 + rnd() * 6); }
+      for (let u = 60 + rnd() * 60; u < len - 60; u += 70 + rnd() * 90) {
+        const r = 22 + rnd() * 22, [x, y] = M.at(u, 90 + r + rnd() * Math.max(0, D - 90 - r * 2));
+        crystalShard(ctx, rnd, C, x, y, r, rnd() < 0.34, false);
+      }
+    },
+    corner(ctx, D, corner, C) {
+      const rnd = rng(SIDE_SEED[corner] * 839), [ox, oy] = cornerPoint(corner, D);
+      paintCorner(ctx, D, ox, oy, cryptPx(C, () => C.bankW));
+      const dx = ox === 0 ? 1 : -1, dy = oy === 0 ? 1 : -1;
+      crystalShard(ctx, rnd, C, ox + dx * 100, oy + dy * 100, 48, corner % 2 === 1, false);
+      stalagmite(ctx, rnd, C, ox + dx * 160, oy + dy * 60, 9);
+      stalagmite(ctx, rnd, C, ox + dx * 60, oy + dy * 160, 8);
+    },
+  };
+
+  // Deko im Feld (matt, nie über 45 % Helligkeit, kein weißer Punkt, keine Lichtsäule): Kristallgruppe, Stein, kleine Pfütze
+  const caveDecor = {
+    crystalCluster: { half: 26, draw(ctx, s, v, C) { const rnd = rng(5500 + Math.floor(v * 97)); crystalShard(ctx, rnd, C, 0, 0, s * (0.35 + v * 0.15), v > 0.62, true); } },
+    stone: {
+      half: 16,
+      draw(ctx, s, v, C) {
+        const rnd = rng(5600 + Math.floor(v * 89)), pts = blob(rnd, 0, 0, s * (0.2 + v * 0.1), 7, 0.25, 1);
+        polyPath(ctx, pts); ctx.fillStyle = C.stone; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.edge; ctx.stroke();
+        ctx.beginPath(); ctx.arc(-s * 0.06, -s * 0.07, s * 0.09, 0, TAU); ctx.fillStyle = C.stoneTop; ctx.fill();
+      },
+    },
+    puddle: {
+      half: 24,
+      draw(ctx, s, v, C) {
+        const rx = s * (0.35 + v * 0.15), ry = rx * 0.55;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, v * 3, 0, TAU); ctx.fillStyle = rgba(C.puddle, 0.85); ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(C.puddleRim, 0.6); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-rx * 0.2, -ry * 0.25, rx * 0.4, ry * 0.15, v * 3, 0, TAU); ctx.fillStyle = rgba(C.shine, 0.35); ctx.fill();
+      },
+    },
+  };
+
   G.worldLooks = Object.freeze({
-    ground: { basalt, voidTiles, meadow, snowfield, crypt },
-    rims: { lavaRim, voidRim, groveRim, iceRim, cryptRim },
-    decor: { basalt: basaltDecor, void: voidDecor, grove: groveDecor, frost: frostDecor, crypt: cryptDecor },
+    ground: { basalt, voidTiles, meadow, snowfield, crypt, cave },
+    rims: { lavaRim, voidRim, groveRim, iceRim, cryptRim, caveRim },
+    decor: { basalt: basaltDecor, void: voidDecor, grove: groveDecor, frost: frostDecor, crypt: cryptDecor, cave: caveDecor },
     arena,
   });
 })();

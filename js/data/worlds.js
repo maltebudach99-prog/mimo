@@ -116,10 +116,18 @@
       rewards: { multiplier: 2.6, itemLevelBonus: 12, rarityBoost: 0.6, firstBoss: { glueglue: 8000, item: 'legendary' } },
       theme: {
         background: '#040b14',
-        ground: { base: '#1d2a3d', variant: '#22344d', border: '#7fe3ff' },
-        decorations: { kinds: ['crystal', 'crystalCluster', 'gem'], density: 0.09 },
-        weather: [{ kind: 'sparkle', count: 50 }],
-        tint: 'rgba(80, 200, 255, 0.07)', vignette: 0.55,
+        // 0.7 WB6 (art-director): matter blaugrauer Höhlenfels mit gedämpften türkisen Adern und Pfützen, Kristalle (Cyan, Violett-Magenta)
+        // nur am Rand als Lichtquellen, Tropfsteine von oben; Deko im Feld matt (keine Edelsteine – sähen wie Beute aus)
+        ground: { paint: 'cave', base: '#1a2432', variant: '#1f2b3b', joint: '#0f1620', border: '#2f4a5e', vein: '#2a7a80', veinGlow: '#1f5a66', veins: 5,
+          puddle: '#223a52', puddleRim: '#3f6a86', shine: '#8fb6cc', puddles: 3 },
+        rim: { kind: 'caveRim', margin: 176, depth: 192, bankW: 16, lip: '#2c4458', slope: '#0f1722', floor: '#0a1119', fog: '#121c2a', fogAlpha: 0.4,
+          edge: '#04070c', drip: '#0e1520', dripTip: '#2a3a50', cyan: '#2a9fbe', cyanTip: '#8fe6f5', cyanDark: '#12404f', cyanGlow: 'rgba(70, 200, 230, 0.28)',
+          mag: '#a03cc0', magTip: '#e08ce0', magDark: '#3e1450', magGlow: 'rgba(190, 70, 200, 0.25)' },
+        decorations: { kinds: ['crystalCluster', 'stone', 'puddle'], density: 0.07, look: 'cave',
+          colors: { cyanMatte: '#3f6f82', cyanMatteTip: '#6aa0b2', magMatte: '#7a4a8a', magMatteTip: '#a47cb4', edge: '#0a1118', stone: '#2c3a4c',
+            stoneTop: '#43566c', puddle: '#223a52', puddleRim: '#3f6a86', shine: '#8fb6cc' } },
+        weather: [{ kind: 'sparkle', count: 18 }], // 0.7 WB6: weniger Funkeln (art-director)
+        tint: 'rgba(60, 130, 180, 0.09)', vignette: 0.55,
       },
     },
     {

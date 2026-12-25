@@ -1267,25 +1267,25 @@
         soul: '#8fb69a', soulHalf: '#6f9480', soulEmpty: '#2a3a33', soulCore: '#cfe8d8', eyes: '#a8d0b4', outline: '#0b0c14', particle: '#8fb69a',
         throne: true, torn: false, bloomAt: 1 },
     },
+    // Kristallwächter „der Prismenhüter“: Endboss der Kristallhöhlen. Seit 0.7 WB6 Welt-Boss im bossKit (behavior 'scripted',
+    // js/data/bosses.js defs.crystalWarden + js/systems/bossPrisma.js: Spiegelstrahl an Kristallpfeilern, drei Phasen 100/60/25 %).
+    // classic = alte Aktionen der Gegner-KI, Vorwarnung ≥ 1,0 s (bis 0.6: 0,3–0,9 s). Auch Turm-Boss (tower.js); Pfeiler nur in der Hauptwelt.
     crystalWarden: {
-      name: 'Kristallwächter', category: 'boss',
-      hp: 2000, damage: 24, speed: 100, radius: 38, behavior: 'boss',
-      movement: { preferredRange: 200, minRange: 120, maxRange: 320 },
-      patternPause: 1.1,
-      patterns: [
-        { type: 'spiral', windup: 0.7, duration: 3, interval: 0.09, arms: 4, turnSpeed: 1.8, projectile: P.crystal, damageMult: 0.5 },
-        { type: 'charge', windup: 0.9, speed: 640, duration: 0.7, damageMult: 1.3 },
-        { type: 'nova', windup: 0.8, count: 20, projectile: P.ice, effect: SLOW, damageMult: 0.6 },
-        { type: 'slam', windup: 0.3, count: 4, radius: 85, delay: 1.0, spread: 180, damageMult: 1.2 },
-      ],
-      enrage: {
-        threshold: 0.5, cooldownMultiplier: 0.7, speedMultiplier: 1.15,
-        extraPatterns: [{ type: 'barrage', windup: 0.5, shots: 6, interval: 0.22, spread: 10, projectile: P.crystal }],
+      name: 'Kristallwächter', get epithet() { return G.t('boss.crystalWarden.epithet'); }, category: 'boss',
+      hp: 2000, damage: 24, speed: 100, radius: 50, behavior: 'scripted', boss: 'crystalWarden',
+      phases: [{ threshold: 0.6 }, { threshold: 0.25 }],
+      classic: {
+        spiral: { type: 'spiral', windup: 1.0, duration: 3, interval: 0.09, arms: 4, turnSpeed: 1.8, projectile: P.crystal, damageMult: 0.5 }, // Splitterspirale (0,7 s)
+        nova: { type: 'nova', windup: 1.2, count: 20, projectile: P.ice, effect: SLOW, damageMult: 0.6 },                                   // Eisnova (0,8 s)
       },
       spawn: null,
       rewards: { xp: 650, glueglue: [350, 450], glueglueChance: 1, healChance: 1, manaChance: 1 },
       bossReward: { trophy: true, coinShower: 16 },
-      visual: { shape: 'crystal', body: '#7c4dff', accent: '#c79bff', eyes: '#ffffff', aura: '#c79bff' },
+      // Draufsicht (Steckbrief W5 + art-director 0.7 WB6): dunkles Achteck, Rosé-Facetten, kleiner heller Kern, 6 flache Spiegelschilde (rosé-grau,
+      // dunkler Rahmen), kein Cyan/Violett. Phase 2 Risse und nur 4 Schilde (bloomAt 2 → cracked), Phase 3 Achteck in zwei Hälften (split).
+      visual: { shape: 'prism', body: '#424e66', dark: '#2e3748', facet: '#d98aa8', core: '#e9eef5', rim: '#aab8cc', outline: '#10141c',
+        shield: '#c2b0b8', shieldShine: '#efe4ea', shieldFrame: '#1e2430', shieldDead: '#8a7a84', eyes: '#e9eef5', particle: '#d98aa8',
+        aura: '#d98aa8', shields: 6, cracked: false, split: false, bloomAt: 1 },
     },
     // Dämonendrache „der Schlackenfürst“: Endboss der Vulkanischen Hölle. Seit 0.7 WB4 Welt-Boss im bossKit (behavior 'scripted',
     // js/data/bosses.js defs.demonDragon: drei Phasen 100/60/25 %, bleibt am Boden, Glutplatten im Raster, Basaltsäulen-Arena, Schachbrettglut).
@@ -1313,6 +1313,8 @@
   // Morvath (0.7 WB5): ab Phase 2 ohne Thronlehne (bloom), ab Phase 3 zerfetzt mit schwebender Kronenhälfte (bloom.bloom, bloomAt 2)
   enemies.boneKing.visual.bloom = Object.assign({}, enemies.boneKing.visual, { throne: false, bloomAt: 2 });
   enemies.boneKing.visual.bloom.bloom = Object.assign({}, enemies.boneKing.visual.bloom, { torn: true });
+  enemies.crystalWarden.visual.bloom = Object.assign({}, enemies.crystalWarden.visual, { cracked: true, shields: 4, bloomAt: 2 });
+  enemies.crystalWarden.visual.bloom.bloom = Object.assign({}, enemies.crystalWarden.visual.bloom, { split: true });
   enemies.demonDragon.visual.bloom = Object.assign({}, enemies.demonDragon.visual, { molten: true, core: '#e8c860' }); // Phase 3 „Schmelzkern“
 
   // ================= WELT-BOSSE (siehe js/data/worlds.js) =================

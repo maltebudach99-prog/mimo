@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 24.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut, WB1 Aeryx, WB2 Hainhüter, WB3 Ymrak und WB4 Schlackenfürst und WB5 Morvath (+ Schattenreich) gebaut am 25.12.2026; als Nächstes WB6 Kristallwächter, Plan `docs/patch-0.7-plan.md`)
+Stand: 25.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut, WB1 Aeryx, WB2 Hainhüter, WB3 Ymrak und WB4 Schlackenfürst, WB5 Morvath (+ Schattenreich) und WB6 Prismenhüter (+ Kristallhöhlen) gebaut am 25.12.2026; als Nächstes WB6 Kristallwächter, Plan `docs/patch-0.7-plan.md`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -196,6 +196,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
     Schwanzfegen, Schlackewelle, Lavaströme, doppelter Flammenatem, Kraterlandung, Schachbrettglut
   - **WB5 Knochenkönig Morvath „der Gruftherr“** (25.12.2026, patch/0.7): Thron/Wanderung/Schattenkönig, Seelenernte (Funken der Diener → Seelenlanze),
     Portalschritt, Grabaufbruch, Säulensturz, Totenglocke; Schattenreich neu (Gruftplatten, Schattenwald-Rand, Nebelsenke, Portal in den Ecken)
+  - **WB6 Kristallwächter „der Prismenhüter“** (25.12.2026, patch/0.7): Spiegelstrahl mit Reflexion an Kristallpfeilern (ein Strahl = ein Treffer),
+    Kristallwuchs, Resonanz, Zerschlag, Prismensprung, Prismenfokus, Prismenraster; Kristallhöhlen neu (Höhlenfels, Adern, Pfützen, Kristallfächer am Rand)
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring

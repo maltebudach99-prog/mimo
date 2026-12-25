@@ -1126,6 +1126,8 @@
             case 'beam': check(id, m.zone.radius + body, m.zone.warn); assert(m.zone.motion.speed * Math.PI / 180 * 450 <= F.speed, id + ': dreht zu schnell'); assert(m.windup === m.zone.warn, id + ': windup ≠ zone.warn'); break;
             case 'gracering': check(id, (m.to - m.from) / 2 + body, m.windup); break;
             case 'stelebeam': check(id, (m.width / 2 + body) * Math.SQRT2, m.windup); break;
+            case 'mirror': case 'prismgrid': check(id, (m.width / 2 + body) * Math.SQRT2, m.windup); break; // 0.7 WB6 Prismenhüter: Knick am Pfeiler bzw. Speichen in der Mitte
+            case 'regrow': assert(m.windup >= B.rules.terrain.minWarn, id + ': Gelände-Warnung < ' + B.rules.terrain.minWarn); break; // Kristallwuchs (Auswurf)
             // T4 D1 (Ferrumgor): Warnstreifen der Kolben (hw 60), Geschützlinien durch einen Punkt (größte Lücke ≥ 180°/Anzahl), Rasterbahnen, Armwurf
             case 'piston': check(id, 60 + body, m.windup); break;
             case 'rebuild': check(id, 60 + body, m.windup); if (m.volleys) { check(id + '.bahn', m.width / 2 + body, m.salvo); assert(m.gap - m.width >= 2 * body + 60, id + ': Bahnen zu dicht'); } break;

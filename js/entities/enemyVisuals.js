@@ -2318,7 +2318,60 @@
     circle(ctx, r * 0.15, 0, r * 0.32, v.core, null, 0);
   }
 
+  // Kristallwächter „der Prismenhüter“ (0.7 WB6): dunkles Achteck mit Rosé-Facetten und kleinem hellem Kern, flache Spiegelschilde kreisen
+  // (v.shields). cracked (Phase 2): helle Risse, 4 Schilde. split (Phase 3): Achteck klafft in zwei Hälften, Schildreste matt.
+  function octa(ctx, R, ox, oy, from, to) {
+    ctx.beginPath();
+    for (let k = from; k <= to; k++) { const a = ((k + 0.5) / 8) * TAU; const x = ox + Math.cos(a) * R, y = oy + Math.sin(a) * R; if (k === from) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.closePath();
+  }
+  function drawPrism(ctx, r, t, v) {
+    const n = v.shields, rot = t * 0.6, orb = r * 1.38;
+    for (let i = 0; i < n; i++) { // Spiegelschilde
+      const a = rot + (i / n) * TAU, x = Math.cos(a) * orb, y = Math.sin(a) * orb, s = v.split ? r * 0.22 : r * 0.3;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.55, s, 0, 0, TAU);
+      ctx.fillStyle = v.split ? v.shieldDead : v.shield; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = v.shieldFrame; ctx.stroke();
+      if (!v.split) { ctx.beginPath(); ctx.ellipse(-s * 0.12, 0, s * 0.2, s * 0.62, 0, -1.2, 1.2); ctx.lineWidth = 1.5; ctx.strokeStyle = v.shieldShine; ctx.stroke(); }
+      ctx.restore();
+    }
+    const R = r * 0.92, gap = v.split ? r * 0.16 : 0;
+    const halves = v.split ? 2 : 1;
+    if (v.split) circle(ctx, 0, 0, r * 0.3, hexAlpha(v.core, 0.55)); // Innenlicht im Spalt
+    for (let h = 0; h < halves; h++) {
+      const oy = v.split ? (h ? gap : -gap) : 0;
+      ctx.save();
+      if (v.split) { ctx.beginPath(); ctx.rect(-r * 1.2, h ? 0 : -r * 1.2, r * 2.4, r * 1.2); ctx.translate(0, oy); ctx.clip(); }
+      octa(ctx, R, 0, 0, 0, 7);
+      ctx.fillStyle = v.body; ctx.fill();
+      for (let k = 0; k < 8; k++) { // Facetten: abwechselnd Rosé und dunkel, Spitze zum kleinen Innenachteck
+        const a0 = ((k + 0.5) / 8) * TAU, a1 = ((k + 1.5) / 8) * TAU;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a0) * R, Math.sin(a0) * R); ctx.lineTo(Math.cos(a1) * R, Math.sin(a1) * R);
+        ctx.lineTo(Math.cos(a1) * R * 0.42, Math.sin(a1) * R * 0.42); ctx.lineTo(Math.cos(a0) * R * 0.42, Math.sin(a0) * R * 0.42); ctx.closePath();
+        ctx.fillStyle = k % 2 ? hexAlpha(v.facet, 0.62) : v.dark; ctx.fill();
+      }
+      octa(ctx, R * 0.42, 0, 0, 0, 7); ctx.fillStyle = v.dark; ctx.fill();
+      octa(ctx, R, 0, 0, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = v.outline; ctx.stroke();
+      ctx.beginPath(); // helle Kantenlinie nur oben
+      for (let k = 4; k <= 7; k++) { const a = ((k + 0.5) / 8) * TAU; const x = Math.cos(a) * (R - 2.5), y = Math.sin(a) * (R - 2.5); if (k === 4) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.lineWidth = 1.5; ctx.strokeStyle = v.rim; ctx.stroke();
+      ctx.restore();
+    }
+    if (v.split) { ctx.beginPath(); ctx.moveTo(-r * 1.0, 0); ctx.lineTo(r * 1.0, 0); ctx.lineWidth = 2; ctx.strokeStyle = v.outline; ctx.stroke(); }
+    if (v.cracked) { // Risse
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.75, -R * 0.2); ctx.lineTo(-R * 0.45, -R * 0.05); ctx.lineTo(-R * 0.5, R * 0.3);
+      ctx.moveTo(R * 0.6, -R * 0.55); ctx.lineTo(R * 0.35, -R * 0.3); ctx.lineTo(R * 0.5, -R * 0.1);
+      ctx.moveTo(R * 0.2, R * 0.85); ctx.lineTo(R * 0.1, R * 0.55);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = hexAlpha(v.core, 0.8); ctx.stroke();
+    }
+    circle(ctx, r * 0.18, 0, r * 0.16, v.core, v.outline, 1.5); // kleiner Kern, leicht in Blickrichtung
+  }
+
   const SHAPES = {
+    prism: drawPrism,
     pyrkarun: (ctx, r, t, v) => G.bossVisuals.shapes.pyrkarun(ctx, r, t, v), // eigener Turm-Boss (bossVisuals.js) – Sterbebild, Vorschau
     torgrund: (ctx, r, t, v) => G.bossVisuals.shapes.torgrund(ctx, r, t, v),
     voltharr: (ctx, r, t, v) => G.bossVisuals.shapes.voltharr(ctx, r, t, v),
