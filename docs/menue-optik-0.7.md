@@ -300,3 +300,21 @@ Seltenheit MIMO in allen Menüs türkis-weiß statt rosa: Rahmen, Namen, Filter,
 - Entwürfe `Ausgaben/0.7-menue-entwurf/m1-1` bis `m1-4` freigegeben („Ja, gefällt mir“). Dazu wie empfohlen: Säulen in der Pause schlicht, kurze Erklärungen unter den Einstellungen, Eckrauten je Seltenheit (1 Episch, 2 Legendär, 3 MIMO).
 - `m1-4` zeigt nur die Aufteilung. Das Inventar selbst bekommt in M2 einen eigenen Entwurf mit eigener Freigabe.
 - Noch offen: UI-Größe einstellbar und Abstand zum Bildschirmrand (Plan, Punkt 10).
+
+## M2-Entwürfe (25.12.2026, wartet auf Freigabe des Nutzers)
+- Optik-Schicht über den echten Menüs mit echten Inhalten: `entwurf/0.7-m2/m2.js`, Bilder `Ausgaben/0.7-menue-m2/` (`heute-*` = Stand nach M1,
+  `m2-*` = Entwurf, `m2schmal-*` = 412×860), Werkzeug `Ausgaben/0.7-werkzeug/menue/m2-bilder.js`. Nichts davon ist eingebaut.
+- Talente: drei Spalten mit Rahmen in Baumfarbe, gewählte Talente mit „✓ Gewählt“, Auswahl weißer Rahmen, Ultimative gestrichelt in Warm, Hinweis „Welle läuft“ gold statt rot.
+- Fähigkeiten: Plätze als Felder mit Tastenkappe, Karten mit abgeschrägten Ecken, Ränge als Rauten, erreichte Rang-Stufen mit Haken, Platz-Knöpfe mit Spitzen.
+- Inventar: drei Spalten (Ausrüstung um die Figur · Raster · Einzelheiten mit großen Knöpfen), auf schmalen Bildschirmen einspaltig. MIMO türkis-weiß.
+- Crafting: Reiter mit Symbolen, Rezeptkarten mit Seltenheitsrauten, Herstellen grün mit Spitzen, Fehlertexte gold statt rot.
+- Shop: Glimmhut links (fünf Gesichter, per Code in Teilen gezeichnet, bei MIMO türkis-weißer Schimmer), auf schmalen Bildschirmen ausgeblendet; „Nicht genug Glüglü“ mit ✕.
+- Nachbesserung nach Art-Director (25.12.2026, Urteil „mit Änderungen“): Fenster bleiben ganz im Bild (24 px Rand, Inhalt scrollt), Talent-Detail als feste
+  Fußzeile mit −/+ rechts; MIMO-Effekte türkis-weiß statt rosa, legendäre gold; aktive Reiter/Plätze zusätzlich mit weißem Unterstrich bzw. Haken;
+  Rang-Talente mit Haken, gesperrte lesbar (gestrichelt, #8f8ab0); Fähigkeiten-Ränder gedämpft, Normalangriff neutral, Kartennamen schlicht;
+  Inventar-Raster 72 px, Schrift ≥ 12 px, „Ablegen“ dunkel (grün nur „Ausrüsten“), Bild mit Vergleich (`m2-inventar-vergleich`);
+  Crafting-Rezepte als Liste links + Detail rechts (wie „Verbessern“), gezeichnete Item-Symbole statt Emojis, Zustand „fehlt“ schraffiert mit Warnzeichen
+  und heller Zahl #ffd0d0 (kein Rot), grauer Knopf mit Grund, unbekannte Rezepte mit Schloss (`m2-crafting-fehlt`); Verbessern mit Rautenkette und
+  Stufe +4 (`m2-crafting-verbessern`); Glimmhut größer, Hut heller als die Nische, MIMO-Chance immer sichtbar.
+- Noch offen für den Bau: eigene Symbole für Materialien und Fähigkeiten (bis dahin ein Kristall bzw. die alten Symbole), MIMO-Unikat-Rezepte ohne
+  Item-Typ zeigen den Kristall, Schließen-X im schmalen Shop neben dem Glücksbonus, Fähigkeiten-Zierschrift auf Kartennamen (Entscheidung Nutzer).
