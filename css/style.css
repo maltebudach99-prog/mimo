@@ -160,7 +160,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .inv-right { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 0; padding: 14px 16px 16px; gap: 10px; }
 .inv-toolbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 42px; }
-.inv-toolbar .inv-close { position: absolute; top: 0; right: 0; } /* immer oben rechts, rutscht nie in eine eigene Zeile */
 .inv-toolbar .chip { padding-left: 9px; padding-right: 9px; }
 .chips { display: flex; gap: 4px; background: #0b0f15; padding: 3px; border-radius: 999px; border: 1px solid #232a37; }
 .chip { border: none; background: transparent; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #8b949e; }
@@ -1567,7 +1566,6 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
 }
 .skill-head, #shop .shop-head, #crafting .journal-head { padding-right: 70px; }
 .inv-toolbar { padding-right: 50px; gap: 6px; }
-.inv-toolbar .inv-close { top: 18px; right: 18px; }
 #inventory .inv-toolbar { position: static; }
 /* Reiter als Knöpfe mit Symbol; aktiv = gefüllt + weißer Unterstrich */
 :is(.skill-tab, #crafting-tabs button) {
@@ -1751,8 +1749,22 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
 .shop-glimm-name { margin: 0 0 4px; font: 700 22px Georgia, "Palatino Linotype", serif; color: var(--m-text); }
 .shop-glimm svg { width: 100%; max-width: 300px; height: auto; display: block; }
 .shop-chests { grid-column: 2; grid-row: 2; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-.shop-card { background: rgba(19, 17, 43, 0.8); border: 1.5px solid var(--m-line); border-radius: 16px; corner-shape: bevel; padding: 12px; }
-.shop-card-chest { height: 100px; }
+.shop-card { gap: 6px; background: rgba(19, 17, 43, 0.8); border: 1.5px solid var(--m-line); border-radius: 16px; corner-shape: bevel; padding: 12px; }
+/* Truhe etwas kleiner (zoom statt transform: das Wackeln beim Überfahren nutzt transform): bei 1600×900 passen alle acht Karten samt Knopf */
+.shop-card-chest { height: 80px; } .shop-card-chest .chest { zoom: 0.8; }
+.chance-list { gap: 2px; }
+/* Niedrige Fenster (z. B. 1366×768): flache Karte, Truhe neben dem Namen; der Bereich rastet an Kartenreihen ein, unten zeigt ein Schatten „mehr“ */
+@media (max-height: 860px) and (min-width: 900px) {
+  .shop-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 10px; }
+  .shop-card > .shop-buy { align-self: end; } /* Kaufknöpfe einer Reihe auf gleicher Höhe */
+  .shop-card > * { grid-column: 1 / -1; }
+  .shop-card > .shop-card-chest { grid-column: 1; height: 54px; } .shop-card-chest .chest { zoom: 0.52; }
+  .shop-card > h2 { grid-column: 2; grid-row: 1; align-self: center; }
+  .shop-card::before { height: 70px; }
+  .shop-panel { grid-template-columns: 220px minmax(0, 1fr); }
+  .shop-chests { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); padding: 12px 16px; gap: 10px; scroll-snap-type: y proximity; scroll-padding-top: 12px; }
+  .shop-card { scroll-snap-align: start; }
+}
 .shop-card p { min-height: 0; font-size: 13px; }
 .shop-card h2 { font: 700 18px Georgia, "Palatino Linotype", serif; }
 .chance-list { font-size: 13px; }
@@ -1810,4 +1822,31 @@ body.title-open #confirm .confirm-check input[type="checkbox"]:checked { backgro
   #skill-tree .talent-tree-tabs > button { white-space: normal; } /* „Treffsicherheit (18)“ bricht zwischen Wörtern statt überzulaufen */
   .talent-detail .skill-actions > button { min-width: 46px; }
   .skill-card { padding: 12px; }
+}
+
+/* ---------- Schmal (0.7 M2 nachgebessert): feste Kopfzeile mit Titel und X, der Inhalt scrollt darunter ----------
+   Das Fenster ist der einzige Scrollbereich; Kopf-Hüllen lösen sich auf (display: contents), damit Titel und X über die ganze Höhe kleben.
+   Das X liegt im Fluss vor dem Titel (order −2) und nimmt mit negativem Rand keinen Platz ein. */
+@media (max-width: 699px) {
+  :is(.inv-panel, .shop-panel, #crafting .journal-panel) { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  :is(.shop-chests, #crafting-content) { overflow: visible; flex: none; }
+  :is(#shop .shop-head, #crafting .journal-head, .inv-left, .inv-head, #skill-content, .skill-head) { display: contents; }
+  :is(.shop-head, #crafting .journal-head) > :not(.shop-title-box, h1, .inv-close) { margin: 0 14px 10px; }
+  .shop-title-box { display: contents; }
+  .shop-title-box > p { margin: 10px 14px 4px; }
+  #crafting-tabs { width: auto; } /* mit Seitenrand nicht über das Fenster hinaus */
+  :is(#skill-tree, #inventory, #crafting, #shop) :is(#shop-title, #crafting-title, #inv-title, .skill-scroll > #skill-content > .skill-head > h1) {
+    position: sticky; top: 0; z-index: 3; order: -1; flex: none; margin: 0 0 12px; min-height: 66px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 10px; padding: 12px 66px 12px 16px; font-size: 24px; line-height: 1.15;
+    background: #0d0b1e; border-bottom: 2px solid var(--m-line); box-shadow: 0 8px 14px rgba(6, 5, 16, 0.7);
+  }
+  :is(#shop-close, #crafting-close, #inv-close) { position: sticky; order: -2; top: 12px; z-index: 4; flex: none; align-self: flex-end; margin: 12px 12px -54px 0; }
+  .inv-panel > .inv-right { padding-top: 0; }
+  .inv-left > :not(.inv-head) { margin-left: 14px; margin-right: 14px; }
+  #inv-equip { border-bottom: 0; }
+  /* Talente/Fähigkeiten: Scrollbereich ist .skill-scroll, das X sitzt schon fest im Fenster */
+  .skill-scroll { padding-top: 0; }
+  #skill-tree .skill-panel .skill-scroll > #skill-content > .skill-head > h1 { margin: 0 -14px 12px; } /* eine Klasse mehr: schlägt die gemeinsame Kopfzeilen-Regel unabhängig von der Reihenfolge */
+  #skill-close { z-index: 5; }
+  .skill-scroll > #skill-content > .skill-head > :not(h1) { margin-bottom: 10px; }
 }

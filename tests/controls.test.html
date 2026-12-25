@@ -480,6 +480,39 @@
       } finally { frame.style.width = oldW; frame.style.height = oldH; await wait(120); }
     });
 
+    await test('Schmal gescrollt (0.7 M2 nachgebessert): Titel und X bleiben als feste Kopfzeile oben, X verdeckt keinen Inhalt', async () => {
+      const list = [[g.skillMenu, 'skill-close', '.skill-scroll', '.skill-head h1'], [g.inventoryMenu, 'inv-close', '.inv-panel', '#inv-title'],
+        [g.craftingMenu, 'crafting-close', '#crafting .journal-panel', '#crafting-title'], [g.shopMenu, 'shop-close', '.shop-panel', '#shop-title']];
+      const oldW = frame.style.width, oldH = frame.style.height;
+      try {
+        frame.style.width = '412px'; frame.style.height = '860px';
+        await wait(150);
+        for (const [menu, id, scrollSel, titleSel] of list) {
+          menu.open();
+          await wait(150);
+          try {
+          const sc = doc.querySelector(scrollSel);
+          assert(W.getComputedStyle(sc).overflowY === 'auto', id + ': Fenster ist nicht der Scrollbereich');
+          sc.scrollTop = sc.scrollHeight; // im Testspiel ist nicht jedes Menü lang – dann bleibt es oben
+          await wait(60);
+          const b = doc.getElementById(id).getBoundingClientRect(), t = doc.querySelector(titleSel).getBoundingClientRect(), s = sc.getBoundingClientRect();
+          assert(b.top - s.top < 30 && t.top - s.top < 8 && t.bottom > b.bottom - 4, id + ': Kopfzeile nicht oben (' + Math.round(b.top - s.top) + '/' + Math.round(t.top - s.top) + ')');
+          // Was unter der Kopfzeile liegt, ist verdeckt – der Mittelpunkt des X trifft das X selbst, nicht den Inhalt
+          const hit = doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          assert(hit && (hit.id === id || hit.closest('#' + id)), id + ': X verdeckt (' + (hit && (hit.id || hit.className)) + ')');
+          } finally { menu.close(); }
+        }
+        frame.style.width = '1600px'; frame.style.height = '900px';
+        await wait(150);
+        g.shopMenu.open();
+        await wait(200);
+        const box = g.shopMenu.chestsEl.getBoundingClientRect();
+        const buys = [...g.shopMenu.chestsEl.querySelectorAll('.shop-buy')];
+        assert(buys.length === 8 && buys.every((x) => x.getBoundingClientRect().bottom <= box.bottom + 0.5), '1600×900: Kaufknopf unter dem Rand');
+        g.shopMenu.close();
+      } finally { frame.style.width = oldW; frame.style.height = oldH; await wait(120); }
+    });
+
     // ---------- Menüs per Controller ----------
     const focusOk = () => {
       const el = doc.activeElement;

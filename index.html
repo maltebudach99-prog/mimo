@@ -286,6 +286,8 @@
 
   <div id="inventory" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inv-title">
     <div class="inv-panel">
+      <!-- Schließen-X direkt im Fenster (0.7 M2), zuerst in der Tab-Reihenfolge wie bei den Talenten: breit oben rechts, schmal in der festen Kopfzeile -->
+      <button type="button" id="inv-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuInventory">✕</button>
       <aside class="inv-left">
         <div class="inv-head">
           <h1 id="inv-title" data-i18n="inv.title">Inventar</h1>
@@ -323,7 +325,6 @@
           <label class="inv-check"><input type="checkbox" id="inv-dup-only"> <span data-i18n="inv.duplicatesOnly">Nur Doppelte</span></label>
           <span id="inv-count" class="inv-count"></span>
           <button type="button" id="inv-cleanup" class="inv-cleanup-btn" data-micon="brush"><span data-i18n="inv.cleanup">Aufräumen</span></button>
-          <button type="button" id="inv-close" class="inv-close" title="Schließen" data-i18n-title="common.close" data-close-action="menuInventory">✕</button>
         </div>
         <div id="inv-cleanup-bar" class="inv-cleanup-bar hidden">
           <span id="inv-cleanup-info"></span>

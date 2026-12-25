@@ -82,6 +82,10 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Talente, Fähigkeiten, Inventar, Crafting und Shop haben den neuen Look: dunkle Fenster mit abgeschrägten Ecken, gezeichnete Symbole in den Reitern und schlicht fett gesetzte Kartennamen. Werte bleiben gleich.
 - Das Schließen-X sitzt in allen fünf Menüs an derselben Stelle oben rechts, auch auf dem Handy. Talente und Fähigkeiten haben jetzt eins.
 - Handy und schmale Fenster: Die Knöpfe − und + bei den Talenten und der Erklärtext liegen nie mehr hinter der Menüleiste, die Reiter stehen in einer Zeile, und kein Menü wird unten von der Leiste verdeckt. Das Inventar-Raster überlappt die Gegenstandsdetails nicht mehr.
+- Glüglü-Shop: Bei 1600×900 und auch bei 1366×768 siehst du alle acht Truhen samt Kaufknopf ohne Scrollen. Auf niedrigen Bildschirmen steht die Truhe klein neben dem Namen, und die Kaufknöpfe einer Reihe liegen auf gleicher Höhe.
+- Auf schmalen Bildschirmen (Handy) haben Talente, Fähigkeiten, Inventar, Crafting und Shop eine feste Kopfzeile mit Titel und Schließen-X. Der Inhalt scrollt darunter, das X verdeckt nichts mehr. Guthaben und Glücksbonus scrollen mit.
+- Gewitterstein ist jetzt ein kantiger Brocken, Blitzherz hat einen Funkenkranz und Sternenstaub ist ein Sternenband. So unterscheidest du sie auch klein von Blitzherz beziehungsweise Arkanstaub.
+- Materialien am Boden und bei Quillon im Turm (Reiter „Vorräte“) zeigen jetzt die gezeichneten Symbole aus dem Crafting statt Emojis.
 - Crafting: links die Rezeptliste, rechts ein festes Detailfeld mit den Kosten. Fehlende Materialien sind markiert, und MIMO-Rezepte zeigen den Gegenstand, den du bekommst.
 - Verbessern zeigt die Stufen als Rautenkette.
 - MIMO ist in diesen Menüs jetzt türkis-weiß statt rosa, auch bei der MIMO-Truhe.

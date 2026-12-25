@@ -2836,3 +2836,9 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
   Ergebnis: Schutzanteil passende Figur 10–51 % (≤ 1/3 bei Wald, Vulkan, Schatten, Kristall; Eis 44 %, Sturmgipfel 47 %, MIMO 51 %), sehr starke Figur 63–69 % statt 80–84 %.
   Unter 50 % für sehr starke Figuren geht mit 5 s Höchstdauer nicht: Sie stehen an jeder Phasengrenze sofort, der Schutz ist dann Rest-Zug + Hauptangriff (≈ 3 s je Phase).
   Messung `Ausgaben/messung/bot-0.6/wb9-auswertung.md`. Spieltest nötig.
+
+### 0.7 WB9 Phasenschutz kürzer, 25.12.2026 (7a24fc3) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert. Dauer und Schutzzeit aus den Rohdaten (r11, r12a) nachgerechnet, stimmen mit dem Bericht überein. Tests nicht wiederholt.
+- Schutz je Phase jetzt meist nur wenige Sekunden (hold 5). Sehr starke Figur weiter 63 bis 69 %, weil sie jede Phasengrenze sofort erreicht. Mehr Leben hilft dort nicht.
+- **Empfehlung: nicht weiter kürzen.** Sonst käme der große Angriff nicht mehr sicher, und genau das war der Wunsch des Nutzers („sterben zu schnell und sind zu ungefährlich“). Entscheidung nach dem Spieltest.
+- Im Spieltest beachten: Schutz auf Sturmgipfel und beim MIMO-Wächter (47 % und 51 %), Kristall mit zehnfachem Leben, Gefahr der großen Angriffe.

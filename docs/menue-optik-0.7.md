@@ -325,7 +325,18 @@ Seltenheit MIMO in allen Menüs türkis-weiß statt rosa: Rahmen, Namen, Filter,
 - Noch offen für den Bau: eigene Symbole für Materialien und Fähigkeiten (bis dahin ein Kristall bzw. die alten Symbole), MIMO-Unikat-Rezepte ohne
   Item-Typ zeigen den Kristall, Schließen-X im schmalen Shop neben dem Glücksbonus, Fähigkeiten-Zierschrift auf Kartennamen (Entscheidung Nutzer).
 
-## M3-Entwürfe (25.12.2026, warten auf Freigabe)
+## Freigabe M3 (Nutzer, 25.12.2026)
+- M3 ist freigegeben: Entwürfe in `Ausgaben/0.7-menue-m3/`. Nur Aussehen und Bedienung; Werte, Belohnungen, Chancen, Speicherformat, Tasten
+  und Sicherheitsabfragen bleiben.
+- Entscheidungen zu den offenen Fragen: **Legendär-Gold #ffb020 bleibt** (auch wenn der Befund heller empfahl) – Trennung vom Gefahr-Orange über die
+  Form (AD 11.4). **Baumfarben Feuer und Arkan bleiben.** Waldläufer: Baum **Wildnis** bekommt eine Farbe, die sich deutlich von Fallensteller
+  unterscheidet. **Weltkarte schmal als Liste.** Plätze „Weitere Klasse kommt später“ **weglassen**, bis es die Klassen gibt.
+- Beim Bau nachbessern (Befund Berater, `docs/patch-0.6-plan.md` „0.7 M2 gebaut, M3-Entwürfe“): Inseln MIMO-Dimension und Sturmgipfel an den
+  gebauten Weltenstil; Kosmos-Abzeichen türkis-weiß; Klassenfarben der Menüs passend zur Figur, keine zwei Klassen mit derselben Hauptfarbe
+  (Magier petrol statt Gold), Zauberfarben unverändert; schmal: Zahl bleibt im Prestige-Kristall, Pause-Knopf überdeckt die Klassenwahl nicht,
+  „Gegenstand erhalten“ mit allen Knöpfen erreichbar. Stufenleiste der Truhenbilder wird nicht gebaut.
+
+## M3-Entwürfe (25.12.2026, freigegeben)
 - Optik-Schicht über den echten Menüs mit echten Inhalten: `entwurf/0.7-m3/m3.js`, Werkzeug `Ausgaben/0.7-werkzeug/menue/m3-bilder.js`,
   Bilder `Ausgaben/0.7-menue-m3/` (`heute-*` = Stand nach M2, `m3-*` = Entwurf 1600×900, `m3schmal-*` = 412×860, `-unten` gescrollt). Nichts eingebaut.
 - **Weltkarte:** 7 Inseln in Wegreihenfolge (Silhouette + 2–3 Zeichen, Farben aus `world.theme`), Weg leuchtend bzw. gestrichelt zu gesperrten Welten,

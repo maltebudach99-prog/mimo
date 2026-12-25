@@ -442,7 +442,11 @@
       if (o.kind === 'frame') {
         return `<span class="tm-framepv" style="left:${cx - 130}px;top:${cy - 24}px;border-color:${o.color};color:#fff">${esc(G.t('tower.framePvName'))}</span>`;
       }
-      return `<span class="tm-supart" style="left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px">${esc(icon)}</span>`;
+      // Materialien mit dem gezeichneten Symbol (0.7 M2, wie im Crafting), sonst Emoji
+      const art = o.kind === 'material' && G.icons && G.icons.has('mat-' + o.material)
+        ? G.icons.html('mat-' + o.material, Math.round(size * 0.72), G.icons.accentFor(G.craftingData.materials[o.material].tier))
+        : esc(icon);
+      return `<span class="tm-supart" style="left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px">${art}</span>`;
     }
 
     _renderShop() {

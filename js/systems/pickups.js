@@ -24,7 +24,7 @@
       this.goldMultProvider = null; // () => Faktor auf eingesammelte Glüglü-Münzen
       this.onMaterial = null;       // (materialId, anzahl) => void – Material eingesammelt
       this.pool = new G.Pool(
-        () => ({ type: '', x: 0, y: 0, vx: 0, vy: 0, value: 0, life: 0, age: 0, item: null, nameW: 0 }),
+        () => ({ type: '', x: 0, y: 0, vx: 0, vy: 0, value: 0, life: 0, age: 0, item: null, nameW: 0, material: '', matIcon: '' }),
         32,
         data.maxCount
       );
@@ -93,6 +93,7 @@
       const pop = scatter ? scatter * (1.5 + Math.random()) : 50 + Math.random() * 40;
       p.type = 'material';
       p.material = materialId;
+      p.matIcon = 'mat-' + materialId; // Symbol-Id einmal je Abwurf, nicht je Bild
       p.item = null;
       p.x = x;
       p.y = y;
@@ -297,11 +298,15 @@
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = color;
       ctx.stroke();
-      ctx.font = '13px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(m.icon, p.x, p.y + bob + 1);
+      // Gezeichnetes Material-Symbol (0.7 M2, wie im Crafting); Emoji nur, falls es kein Symbol gibt. Cache in G.icons.
+      const size = m.tier === 'normal' ? 18 : 22;
+      if (!(G.icons && G.icons.draw(ctx, p.matIcon || 'mat-' + p.material, p.x, p.y + bob, size, G.icons.accentFor(m.tier)))) {
+        ctx.font = '13px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(m.icon, p.x, p.y + bob + 1);
+      }
     }
 
     // Höhe des Namens: rückt nach oben, solange er einen schon gezeichneten Namen überdeckt
