@@ -2822,3 +2822,17 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
   - Schmal: Zahl im Prestige-Kristall rutscht unten heraus, Pause-Knopf überdeckt den Rahmen der Klassenwahl, bei „Gegenstand erhalten“ müssen alle Knöpfe sichtbar sein.
 - Empfehlungen zu den offenen Fragen: Legendär-Gold etwas gelber und heller (Abstand zu Gefahr-Orange). Baumfarben Feuer und Arkan behalten. Waldläufer-Baum Wildnis deutlich anders als Fallensteller. Weltkarte schmal als Liste. Ähnliche Materialien über die Form trennen.
 - Fehlende Symbole: 159 Einträge bei Talenten, 64 bei Fähigkeiten, 10 bei Verbesserungen. Eigene Etappe nach M3, Fähigkeiten zuerst (im Kampf sichtbar), Vorlagen in `Ausgaben/0.7-symbole/`.
+
+### 0.7 WB8 Welt-Bosse schärfer, 25.12.2026 (afc8f40) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert. Tests (1038 grün) laut Bericht, nicht wiederholt. Messdaten selbst nachgerechnet, zwei Bilder der Schutz-Anzeige angesehen (gut erkennbar).
+- **Hauptbefund: Die längeren Kämpfe bestehen überwiegend aus Unverwundbarkeit.** Aus den Rohdaten `out6/r7-pw1-neu-*` (Feld gT, Median, gewonnene Kämpfe Welle 10) ist der Boss so lange geschützt:
+  - Passende Figur: Wald 15 %, Vulkan 22 %, Eis 60 %, Schatten 71 %, Kristall 75 %, Sturmgipfel 81 %, MIMO-Wächter 65 % der Kampfzeit.
+  - Sehr starke Figur: 80 bis 84 % in allen Welten.
+  - Der Bericht nennt das nicht. Ursache ist auch der Vorschlag des Beraters (Schutz bis zum Hauptangriff) zusammen mit `force` 3 bis 9 s.
+- Gefahr: fühlt sich an, als mache der eigene Schaden nichts. Vorschlag: Schutz kurz (Hauptangriff sofort), Dauer über mehr Leben, Ziel höchstens ein Drittel Schutzzeit bei passender und die Hälfte bei sehr starker Figur. Dafür dürfen Kämpfe kürzer sein (20 bis 40 s, stark mindestens etwa 12 s).
+- Gut: Anfänger sterben nicht öfter, Turm und Belohnungen unverändert, Sturmgipfel jetzt gefährlich. Sonst sinkt das Leben passender Figuren weiter kaum (82 bis 98 %), der Bot weicht aber fast immer aus. Spieltest nötig.
+- Klein: Blitzkreuz von Aeryx (Hauptangriff Phase 2 und 4) hat keinen Mindestanteil. Hinweistext schmal kürzen („Geschützt – ausweichen!“).
+- **Auftrag WB9 an die VS-Code-Sitzung (25.12.2026), umgesetzt:** Hauptangriff sofort (force 0–1 s), hold 5 s, Dauer über mehr Leben, Blitzkreuz mit Mindestanteil, schmal „Geschützt – ausweichen!“.
+  Ergebnis: Schutzanteil passende Figur 10–51 % (≤ 1/3 bei Wald, Vulkan, Schatten, Kristall; Eis 44 %, Sturmgipfel 47 %, MIMO 51 %), sehr starke Figur 63–69 % statt 80–84 %.
+  Unter 50 % für sehr starke Figuren geht mit 5 s Höchstdauer nicht: Sie stehen an jeder Phasengrenze sofort, der Schutz ist dann Rest-Zug + Hauptangriff (≈ 3 s je Phase).
+  Messung `Ausgaben/messung/bot-0.6/wb9-auswertung.md`. Spieltest nötig.

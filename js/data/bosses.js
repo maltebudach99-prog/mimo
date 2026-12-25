@@ -144,27 +144,29 @@
     },
     // 0.7 WB8 Welt-Bosse schärfer (Spieltest des Nutzers 25.12.2026, freigegeben): gilt nur für die sieben Welt-Bosse in der Hauptwelt
     // (defs[…].world, nicht im Turm). Hauptangriffe boss-designer, Startwerte balance-analyst, nach Bot-Messung eingestellt.
+    // 0.7 WB9: Schutz kurz (force/hold/gPause), Dauer über das Leben (Eis 1,6 und Sturmgipfel 6 / 32 % wegen schwacher Figuren gesenkt).
     // hp      Faktor auf das Höchstleben (beim Auftritt; Turm unverändert)
     // share   Mindestanteil des Höchstlebens je Treffer der Ids in moves (an Rüstung vorbei, größerer Wert gilt; kein Todesangriff)
     // gap / repeat  wie oben: höchstens ein Mindestanteil-Treffer je gap s, dieselbe Id höchstens einmal je repeat s (Mehrfachtreffer stapeln nicht)
     // main    Phasenschutz je Phase: [Hauptangriff, Ersatz] (Manöver-, Ketten- oder Muster-Id). Bis er einmal ganz gezeigt wurde, fällt das
     //         Leben nicht unter die nächste Phasengrenze (letzte Phase: stirbt nicht); hält der Schutz, kommt er als nächster Zug.
-    // force   (optional, Standard 0) so viele s hält der Schutz, bevor der Hauptangriff erzwungen wird (davor normale Züge, er kann auch so kommen)
+    // force   so viele s hält der Schutz, bevor der Hauptangriff erzwungen wird (0.7 WB9: 0–1 s, boss-designer: Flächen/Strahlen 0,5–1 s Luft)
     // hold    Höchstdauer je Phase (s, gezählt nur, solange der Schutz Schaden abhält), danach fällt der Schutz weg
+    // gPause  hält der Schutz, wartet der Boss nach dem laufenden Zug höchstens so viele s bis zum Hauptangriff (Erholung recover bleibt)
     world: {
-      forestSpirit: { hp: 1.1, share: 0.15, gap: 1.5, repeat: 5, force: 8, hold: 14, moves: ['wg.saat', 'wg.wurzel', 'wg.wurzelKnospe'],
+      forestSpirit: { hp: 1.1, share: 0.15, gap: 1.5, repeat: 5, force: 0, hold: 5, gPause: 0.5, moves: ['wg.saat', 'wg.wurzel', 'wg.wurzelKnospe'],
         main: [['wg.saat', 'wg.wurzel'], ['wg.k1', 'wg.saat']] },
-      demonDragon: { hp: 1.15, share: 0.18, gap: 1.5, repeat: 5, force: 6, hold: 14, moves: ['dd.lauf', 'dd.schwanz', 'dd.welle', 'dd.krater'],
+      demonDragon: { hp: 1.15, share: 0.18, gap: 1.5, repeat: 5, force: 0, hold: 5, gPause: 0.5, moves: ['dd.lauf', 'dd.schwanz', 'dd.welle', 'dd.krater'],
         main: [['dd.lauf', 'dd.schwanz'], ['dd.welle', 'dd.lauf'], ['dd.kraterlandung', 'dd.lauf']] },
-      frostGiant: { hp: 1.6, share: 0.25, gap: 1.5, repeat: 5, force: 7, hold: 15, moves: ['ym.lauf', 'ym.stampf2', 'ym.brocken', 'ym.bruell'],
+      frostGiant: { hp: 1.6, share: 0.25, gap: 1.5, repeat: 5, force: 0, hold: 5, gPause: 0.5, moves: ['ym.lauf', 'ym.stampf2', 'ym.brocken', 'ym.bruell'],
         main: [['ym.lauf', 'ym.k0'], ['ym.brocken', 'ym.lauf'], ['ym.bruell', 'ym.lauf']] },
-      boneKing: { hp: 1.6, share: 0.3, gap: 1.5, repeat: 4, force: 9, hold: 17, moves: ['mo.griff', 'mo.portal', 'mo.grab', 'mo.sturz'],
+      boneKing: { hp: 5, share: 0.3, gap: 1.5, repeat: 4, force: 0.5, hold: 5, gPause: 0.5, moves: ['mo.griff', 'mo.portal', 'mo.grab', 'mo.sturz'],
         main: [['mo.griff', 'mo.k0'], ['mo.portal', 'mo.griff'], ['mo.grab', 'mo.griff']] },
-      crystalWarden: { hp: 1.6, share: 0.35, gap: 1.5, repeat: 4, force: 9, hold: 17, moves: ['kr.spiegel', 'kr.schauer', 'kr.fokus', 'kr.resonanz', 'kr.sprung'],
+      crystalWarden: { hp: 10, share: 0.35, gap: 1.5, repeat: 4, force: 0.5, hold: 5, gPause: 0.5, moves: ['kr.spiegel', 'kr.schauer', 'kr.fokus', 'kr.resonanz', 'kr.sprung'],
         main: [['kr.spiegel', 'kr.lauf'], ['kr.schauer', 'kr.spiegel'], ['kr.fokus', 'kr.spiegel']] },
-      aeryx: { hp: 1.3, share: 0.4, gap: 1.5, repeat: 4, force: 4, hold: 14, moves: ['aer.sturzflug', 'aer.wolkensturz', 'aer.saeulenbruch'],
+      aeryx: { hp: 6, share: 0.32, gap: 1.5, repeat: 4, force: 1, hold: 5, gPause: 0.5, moves: ['aer.sturzflug', 'aer.blitzkreuz', 'aer.wolkensturz', 'aer.saeulenbruch'],
         main: [['aer.sturzflug', 'aer.federhagel'], ['aer.blitzkreuz', 'aer.federhagel'], ['aer.k3', 'aer.blitzkreuz'], ['aer.blitzkreuz', 'aer.federhagel']] },
-      mimoGuardian: { hp: 1, share: 0.45, gap: 1.5, repeat: 4, force: 3, hold: 14, moves: ['pf.faecher', 'pf.lauf', 'pf.strahl', 'pf.strom'],
+      mimoGuardian: { hp: 1.3, share: 0.45, gap: 1.5, repeat: 4, force: 1, hold: 5, gPause: 0.5, moves: ['pf.faecher', 'pf.lauf', 'pf.strahl', 'pf.strom'],
         main: [['pf.faecher', 'pf.stampf'], ['pf.k0', 'pf.lauf'], ['pf.strahl', 'pf.lauf'], ['pf.strom', 'pf.strahl']] },
     },
   };

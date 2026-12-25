@@ -210,9 +210,10 @@
 
     // 0.7 WB8: Treffer einer klassischen Gegner-KI-Aktion (Aeryx: Sturzflug = charge) am Spieler – über enemySystem.damageTarget.
     // Nur für Welt-Bosse der Hauptwelt, sonst null (normaler Weg); so gilt der Mindestanteil auch für diese Angriffe.
-    classicHit(e, p, amount, effect) {
+    // move (optional, 0.7 WB9): Manöver, das den Treffer ausgelöst hat (verzögerte Einschläge des Blitzkreuzes), sonst das laufende
+    classicHit(e, p, amount, effect, move) {
       if (this.boss !== e || !e.bk || !e.bk.wh) return null;
-      return this.hitPlayer(p, amount, e.bk.manId, false, effect);
+      return this.hitPlayer(p, amount, move || e.bk.manId, false, effect);
     }
 
     // ---------- 0.7 WB8 Phasenschutz (Welt-Bosse der Hauptwelt, towerHits.world[…].main/hold) ----------
@@ -241,7 +242,15 @@
           bk.patT = pa.every;
           this._start(e, id, sys, p);
         } else this._go(e, id, sys, p);
-        if (bk.mode === 'man') { this.stats.forced++; return true; }
+        if (bk.mode === 'man') {
+          // 0.7 WB9: erzwungen zählt wie gewählt – Abklingzeit des Zusatzzugs setzen, in der festen Reihe nicht gleich noch einmal
+          const x = G.bossData.chains[id] || bk.mans[Math.min(bk.mans.length - 1, bk.phase)][id];
+          if (x && x.every) bk.cdAt[x.cd || id] = this.clock + x.every;
+          const cy = bk.ph.cycle;
+          if (cy && cy[bk.cyc % cy.length] === id) bk.cyc++;
+          this.stats.forced++;
+          return true;
+        }
       }
       return false;
     }
@@ -402,6 +411,7 @@
           if (e.stunTime <= 0 && !bk.still) this._walk(e, dt, p, sys);
           else if (bk.still) e.facing = Math.atan2(p.y - e.y, p.x - e.x);
           bk.pause -= dt;
+          if (bk.guarded && bk.gHold >= (bk.wh.force || 0) && bk.pause > bk.wh.gPause) bk.pause = bk.wh.gPause; // 0.7 WB9: Schutz hält → kurze Pause vor dem Hauptangriff
           if (bk.pause <= 0 && e.stunTime <= 0 && onBeat) this._next(e, sys, p);
           break;
         case 'man': {

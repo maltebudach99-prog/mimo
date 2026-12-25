@@ -621,7 +621,8 @@
       case 'strikeLine': // Linie durch den zu Beginn festgelegten Punkt, lines: 2 = Kreuz
         if (sys.hazards) {
           const line = Math.atan2(e.chargeDirY, e.chargeDirX);
-          for (let k = 0; k < (a.lines || 1); k++) sys.hazards.strikeLine(e.aimX, e.aimY, line + (k * Math.PI) / 2, a.strike, actionDamage(e, a), null, k > 0);
+          const own = e.bk && e.bk.wh ? e : null; // 0.7 WB9: Welt-Boss (Aeryx' Blitzkreuz) – Einschläge tragen Boss und Manöver (Mindestanteil)
+          for (let k = 0; k < (a.lines || 1); k++) sys.hazards.strikeLine(e.aimX, e.aimY, line + (k * Math.PI) / 2, a.strike, actionDamage(e, a), null, k > 0, own);
         }
         break;
       case 'tornado': // wandernde Wirbel an den angekündigten Orten (count > 1: gefächert)

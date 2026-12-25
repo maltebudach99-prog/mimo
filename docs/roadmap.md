@@ -211,6 +211,8 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   - **M3-Entwürfe fertig** (25.12.2026, Bilder `Ausgaben/0.7-menue-m3/`, nichts eingebaut) → **wartet auf Freigabe des Nutzers**.
   - ✔ **WB8 Welt-Bosse schärfer** (25.12.2026, patch/0.7, nach dem Spieltest): Phasenschutz bis zum Hauptangriff (sichtbar: Siegel + „Geschützt“),
     mehr Leben für die ersten sechs (×1,1 Wald … ×1,6), Mindestanteil großer Angriffe 15–45 %; Turm unverändert. Messung `Ausgaben/messung/bot-0.6/wb8-auswertung.md`.
+  - ✔ **WB9 Phasenschutz kürzer** (25.12.2026, patch/0.7): Hauptangriff sofort, Höchstdauer 5 s, Dauer über mehr Leben (Schatten ×5, Kristall ×10, Sturmgipfel ×6),
+    Blitzkreuz mit Mindestanteil. Schutzanteil passende Figur 10–51 %, sehr starke 63–69 % (Zielkonflikt, siehe `docs/uebergabe.md`). Spieltest offen.
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen

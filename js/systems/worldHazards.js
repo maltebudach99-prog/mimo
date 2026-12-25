@@ -538,6 +538,7 @@
       s.share = data.enemyShare || 0;
       s.heavy = heavy || null;
       s.linked = s.arc = s.silent = false;
+      s.owner = null; s.move = null; // 0.7 WB9: Welt-Boss und Manöver (nur Blitzlinien eines Welt-Bosses, sonst leer)
       return s;
     }
 
@@ -589,7 +590,7 @@
       return 2 * (data.radius + this.player.radius * HIT_EDGE);
     }
 
-    strikeLine(x, y, angle, data, damageMult, heavy, skipCenter) {
+    strikeLine(x, y, angle, data, damageMult, heavy, skipCenter, owner) {
       const step = this.lineStep(data);
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);
@@ -606,6 +607,7 @@
         const s = this.strike(px, py, data, damageMult, heavy);
         if (!s) return;
         s.silent = k !== mid; // ein Donner je Linie
+        if (owner) { s.owner = owner; s.move = owner.bk.manId; }
         if (prev) this._link(s, prev.x, prev.y);
         prev = s;
       }
@@ -726,7 +728,8 @@
 
     _impact(s) {
       const sys = this.enemySystem;
-      sys.hitArea(s.x, s.y, s.radius, s.damage, null, null, HIT_EDGE); // Spieler und Verbündete
+      const own = s.owner && s.owner.alive && s.owner.bk ? s.owner : null; // 0.7 WB9: Blitzlinie eines Welt-Bosses
+      sys.hitArea(s.x, s.y, s.radius, s.damage, null, own, HIT_EDGE, s.move); // Spieler und Verbündete
       if (s.share > 0) {
         for (let i = 0; i < sys.enemies.length; i++) {
           const e = sys.enemies[i];

@@ -252,6 +252,7 @@
     'boss.forestSpirit.epithet': 'Der Hainhüter',
     'boss.forestSpirit.call2': 'Der Hain erwacht!',
     'boss.guarded': 'Geschützt – weiche dem großen Angriff aus!',
+    'boss.guardedShort': 'Geschützt – ausweichen!',
     'boss.aeryx.call2': 'Blitze über dem Gipfel!',
     'boss.aeryx.call3': 'Das Auge des Sturms öffnet sich!',
     'boss.aeryx.call4': 'Windstille … und dann der Sturz!',

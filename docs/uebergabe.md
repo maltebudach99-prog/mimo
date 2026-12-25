@@ -1,4 +1,14 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig und nach Spieltest schärfer (WB8), Menüs M1 und M2 gebaut; M3-Entwürfe warten auf Freigabe)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig und nach Spieltest schärfer (WB8, Schutz gekürzt WB9), Menüs M1 und M2 gebaut; M3-Entwürfe warten auf Freigabe)
+
+## 0.7 WB9 Phasenschutz kürzer (25.12.2026, patch/0.7)
+- Anlass: Befund Berater zu WB8 (Boss 60–84 % der Kampfzeit geschützt). Ziel Nutzer: Schutz ≤ 1/3 (passend) bzw. ≤ 1/2 (sehr stark), kurze Schutzzeit geht vor.
+- Werte `towerHits.world`: force 0 (Wald/Vulkan/Eis), 0,5 (Schatten/Kristall), 1 (Aeryx/MIMO, boss-designer); hold 5; neu gPause 0,5 (Pause vor dem erzwungenen
+  Hauptangriff, in `bossKit.update` Fall walk); Leben 1,1 / 1,15 / 1,6 / 5 / 10 / 6 / 1,3; Aeryx share 0,32 (statt 0,4, sonst starben schwache Figuren 3× so oft) und
+  `aer.blitzkreuz` in moves (Einschläge tragen owner/move: `worldHazards.strikeLine` → `_impact` → `enemySystem.hitArea(…, move)` → `classicHit(…, move)`).
+  `_forceMain` setzt cdAt bzw. rückt cyc weiter. Schmal `boss.guardedShort`. Test enemies „Welt-Bosse Schutz kurz (0.7 WB9)“.
+- Ergebnis: Schutzanteil passende Figur 10–51 % (Eis 44, Sturm 47, MIMO 51 über dem Ziel), sehr starke 63–69 % (Ziel nicht erreichbar mit hold 5:
+  sie steht an jeder Grenze sofort; Leben müsste ×15–60). Schwache Figuren sterben gleich oft wie mit WB8. `Ausgaben/messung/bot-0.6/wb9-auswertung.md`.
+- Offen: Spieltest; ob für sehr starke Figuren ein kürzerer Schutz (hold 2–3 s oder kein Schutz in der letzten Phase) gewünscht ist – Nutzer fragen.
 
 ## 0.7 WB8 Welt-Bosse schärfer (25.12.2026, patch/0.7)
 - Werte je Boss in `js/data/bosses.js` `towerHits.world` (hp, share, gap/repeat, force, hold, moves = Mindestanteil-Ids, main = [Hauptangriff, Ersatz] je Phase).

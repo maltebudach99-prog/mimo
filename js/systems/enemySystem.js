@@ -742,13 +742,16 @@
     }
 
     // Flächenschaden: Spieler und alle Verbündeten im Kreis (Rand des Ziels zählt, Faktor für den Spielerradius)
-    hitArea(x, y, radius, amount, effect, attacker, playerRadiusFactor) {
+    // move (optional, 0.7 WB9): Manöver-Id eines Welt-Bosses (Blitzkreuz) → Mindestanteil über bossKit.classicHit
+    hitArea(x, y, radius, amount, effect, attacker, playerRadiusFactor, move) {
       const p = this.player;
       let dealt = 0;
       const pr = p.radius * (playerRadiusFactor === undefined ? 1 : playerRadiusFactor);
       if (!p.dead && (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) <= (radius + pr) * (radius + pr)) {
-        dealt += p.takeDamage(amount, effect, attacker);
+        const d = move && attacker && attacker.bk ? G.bossKit.classicHit(attacker, p, amount, effect, move) : null;
+        dealt += d !== null ? d : p.takeDamage(amount, effect, move ? null : attacker);
       }
+      if (move) attacker = null; // Blitzlinie eines Welt-Bosses: für Verbündete wie bisher ohne Angreifer (code-pruefer WB9)
       if (this.allies) {
         const list = this.allies.active;
         for (let i = list.length - 1; i >= 0; i--) {

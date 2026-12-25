@@ -1257,7 +1257,7 @@
       e.hp -= e.absorb(e.maxHp); // Dauerschaden (enemyAI zieht über absorb ab)
       assert(e.hp === lim, 'Dauerschaden geht durch');
       // Zwang: hält der Schutz seit force s, ist der nächste Zug der Hauptangriff (oder Ersatz), danach fällt der Schutz
-      assert(w.force > 0 && w.force < w.hold, 'force/hold');
+      assert(w.force >= 0 && w.force < w.hold, 'force/hold');
       bk.gHold = w.force;
       bk.pause = 0;
       runH(env, 0.1);
@@ -1295,6 +1295,40 @@
       assert(kit._floorFor('wg.wurzel', false) === 0, 'Turm: Welt-Mindestanteil');
       kit.setTower(0, 1);
       kit.detach(e2);
+    });
+
+    test('Welt-Bosse Schutz kurz (0.7 WB9): Hauptangriff sofort, Höchstdauer höchstens 6 s, Blitzkreuz mit Mindestanteil, erzwungener Zug setzt Abklingzeit bzw. rückt die Reihe weiter, kurzer Hinweistext', () => {
+      const WH = G.bossData.towerHits.world;
+      for (const id of Object.keys(WH)) assert(WH[id].force <= 1 && WH[id].hold <= 6, id + ': force/hold ' + WH[id].force + '/' + WH[id].hold);
+      assert(WH.aeryx.moves.indexOf('aer.blitzkreuz') >= 0, 'Blitzkreuz ohne Mindestanteil');
+      assert(G.t('boss.guardedShort') === 'Geschützt – ausweichen!', 'kurzer Hinweistext');
+      const env = withHazards(makeWorld('warrior', true)), p = env.player, kit = G.bossKit;
+      kit.setTower(0, 1);
+      const e = env.sys.spawnEnemy('aeryx', p.x + 300, p.y, S1), bk = e.bk;
+      bk.mode = 'walk'; bk.pause = 99;
+      // Blitzlinie des Welt-Bosses: Einschläge tragen Boss und Manöver (auch wenn er schon etwas anderes tut) → Mindestanteil
+      bk.manId = 'aer.blitzkreuz'; kit.flAt = -1e9; kit.flId = null; p.hp = p.maxHp;
+      env.hz.strikeLine(p.x, p.y, 0, { radius: 36, windup: 0.05, count: 3 }, 1, null, false, e);
+      bk.manId = 'aer.federhagel';
+      runH(env, 0.2);
+      const d = p.maxHp - p.hp;
+      assert(d >= p.maxHp * WH.aeryx.share * p.mercy * 0.99 && d <= p.maxHp * WH.aeryx.share * 1.01 + 3, 'Blitzkreuz-Mindestanteil ' + d);
+      // ohne Boss (gewöhnliche Blitzlinie): normaler Schaden
+      p.hp = p.maxHp; kit.flAt = -1e9;
+      env.hz.strikeLine(p.x, p.y, 0, { radius: 36, windup: 0.05, count: 3 }, 1, null, false);
+      runH(env, 0.2);
+      assert(p.maxHp - p.hp < p.maxHp * 0.1, 'Blitzlinie ohne Boss mit Mindestanteil');
+      // erzwungener Hauptangriff: Reihe rückt weiter, Abklingzeit wird gesetzt
+      const mans0 = bk.mans; // Manöver-Daten sind eingefroren: Kopie mit Abklingzeit 7 s für den Sturzflug
+      try {
+        bk.mans = mans0.map((o, i) => (i ? o : Object.assign({}, o, { 'aer.sturzflug': Object.assign({}, o['aer.sturzflug'], { every: 7 }) })));
+        bk.cyc = 0; bk.guarded = true; bk.mode = 'walk'; bk.chain = null;
+        const ok = kit._forceMain(e, env.sys, p);
+        assert(ok && bk.mode === 'man', 'kein Hauptangriff erzwungen');
+        if (bk.manId === 'aer.sturzflug') assert(bk.cyc === 1 && bk.cdAt['aer.sturzflug'] >= kit.clock + 6.9, 'Reihe/Abklingzeit ' + bk.cyc + ' ' + bk.cdAt['aer.sturzflug']);
+        else assert(bk.manId === 'aer.federhagel', 'falscher Zug ' + bk.manId);
+      } finally { bk.mans = mans0; }
+      kit.detach(e);
     });
 
     test('MIMO-Wächter „Hüter der Letzten Pforte“ (0.7 WB7): 4800 Leben, r 52, vier Phasen, Geschosse und Züge durch Portalpaare (beide Seiten gewarnt, ein Treffer), Portale ohne Wirkung für den Spieler, Pfortenstrom, räumt auf', () => {

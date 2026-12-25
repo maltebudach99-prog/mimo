@@ -169,7 +169,7 @@
           ctx.lineWidth = 1; ctx.strokeStyle = '#e8f0ff'; ctx.stroke(); // heller Rand: lesbar auch auf rotem Füllton
           ctx.fillStyle = '#0a0c18'; ctx.fillRect(gx - 2, sy - 2, 4, 4);
           ctx.font = 'bold 13px system-ui, sans-serif';
-          outlinedText(ctx, G.t('boss.guarded'), viewW / 2, y + h + 17, '#b8c4d2', 4);
+          outlinedText(ctx, viewW < 700 ? G.t('boss.guardedShort') : G.t('boss.guarded'), viewW / 2, y + h + 17, '#b8c4d2', 4); // schmal kurz (0.7 WB9)
           ctx.font = '12px system-ui, sans-serif';
           const half = ctx.measureText(`${Math.ceil(f.hp)} / ${f.maxHp}`).width / 2 + s + 6; // Lebenszahl weicht der Raute aus
           if (Math.abs(gx - numX) < half) numX = gx > numX ? gx - half : gx + half;
