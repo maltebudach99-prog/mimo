@@ -1,4 +1,14 @@
-# Übergabe – Stand 25.12.2026 nachts (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: F1–F8, G1, G2 abgenommen; Weltenstil freigegeben; WB0 + WB1 Aeryx + WB2 Hainhüter + WB3 Ymrak + WB4 Schlackenfürst + WB5 Morvath + WB6 Prismenhüter + WB7 MIMO-Wächter gebaut, alle sieben Welt-Bosse fertig; Nachtschicht WB2–WB7, Bericht Ausgaben/nachtbericht-2026-12-25.md)
+# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle sieben Welt-Bosse fertig, Nachbesserung Welten/Bosse und Menüs M1 gebaut; M2-Entwürfe warten auf Freigabe)
+
+## 0.7 Nachbesserung Welten/Bosse + M1 Menü-Fundament (25.12.2026, patch/0.7)
+- Teil 1 (Commit cf171cf): Schattenreich heller (Bodenschleier `tintGround`, Gegnerschein `enemyLight`, Morvath heller mit Randlinie), Wald mit weichen
+  Kronenschatten (`canopy`), Beinamen im Lebensbalken groß. Bilder `Ausgaben/0.7-welten/nachbesserung2/`.
+- Teil 2 M1: `js/data/menuIcons.js` (Symbole, Leiste, Knopf→Symbol), `js/ui/menuIcons.js`, `js/ui/menuRail.js` (Leiste, sync nur per MutationObserver),
+  Verdrahtung in `js/main.js` Block „Menü-Fundament (0.7 M1)“ (railState/railOpen/railLocked), `focusNav.extra` (Leiste per Steuerkreuz, nie Ersatzziel),
+  Pause/Einstellungen neu in `index.html` (#menu), Gruppen in `saveMenu._showGroup`, CSS-Abschnitt „Menü-Fundament 0.7 M1“ am Ende von style.css.
+  Kein Speicherformat. Titelbildschirm bleibt warm. Bilder `Ausgaben/0.7-menue-m1/` (neu-*, alt-*, schmal-*), Werkzeug `Ausgaben/0.7-werkzeug/menue/m1-bilder.js`.
+- Teil 3 M2: nur Entwürfe (`entwurf/0.7-m2/`, Bilder `Ausgaben/0.7-menue-m2/`), **wartet auf Freigabe des Nutzers**, nichts eingebaut.
+- Für M2 vorgemerkt: siehe `docs/patch-0.7-plan.md` unter M1 „Gebaut“.
 
 ## 0.7 WB7 MIMO-Wächter „Hüter der Letzten Pforte“ (25.12.2026 Nachtschicht 2, patch/0.7)
 - `mimoGuardian` ist bossKit-Welt-Boss mit Skript `js/systems/bossPforte.js` (Portalpaare, Arten gatefan/gaterun/gatemove/gatebeam/gatestream, Haken `renderOver`).

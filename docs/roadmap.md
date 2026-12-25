@@ -203,6 +203,9 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
 - **Menüs** (Visual-Overhaul Teil 2): Menüs, HUD, Titelbildschirm nach `docs/menue-optik-0.7.md`, Turm-Menü aus 0.6 als Vorbild
   - **M1-Entwürfe freigegeben** (Nutzer 25.12.2026, `Ausgaben/0.7-menue-entwurf/m1-1` bis `m1-4`): Säulen in der Pause schlicht, kurze Erklärungen
     unter den Einstellungen, Eckrauten je Seltenheit (1 Episch, 2 Legendär, 3 MIMO). UI-Größe und Randabstand noch offen (nicht in M1).
+  - ✔ **M1 gebaut** (25.12.2026, patch/0.7): violetter Rahmen mit Eckrauten, Knöpfe mit Spitzen, Symbolsatz `js/data/menuIcons.js`, Menüleiste links
+    (`js/ui/menuRail.js`), vier Knöpfe oben rechts (neu: Talente), Pause mit Säulen, Einstellungen in Gruppen mit Erklärungen, Rauten 1/2/3.
+    Art-Director abgenommen nach Korrekturen; Bilder `Ausgaben/0.7-menue-m1/`. MIMO-Farbe türkis-weiß folgt mit M2. **Nächstes: M2-Entwürfe → Freigabe.**
 - **Musik**: Musiksystem (heute keines), Melodie, Boss-Musik je Phase, Dröhnen der Turm-Kulisse
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen

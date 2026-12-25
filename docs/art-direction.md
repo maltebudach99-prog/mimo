@@ -185,15 +185,20 @@ Nicht jedes Rosa ist MIMO: Farben der MIMO-Dimension, Gegner und Kampftexte einz
 **Abgrenzung** der türkis-weißen Beute zu Eis, Schilden und türkisen Magier-Zaubern über Form und Leuchten: senkrechte Lichtsäule,
 Doppelring mit dunkler Unterlage, vier kreisende Kristallsplitter mit dunkler Kontur, Name darüber, liegt still am Boden.
 
-### 11.5 UI (aus `css/style.css`)
+### 11.5 UI (aus `css/style.css`, Abschnitt „Menü-Fundament 0.7 M1“, Variablen `--m-*`)
+Seit 0.7 M1 (25.12.2026) gilt in allen Menüs der violette Stil. Der warme Titelbildschirm-Stil (`body.title-open`, `.title-overlay`) bleibt.
 | Rolle | Wert |
 |---|---|
-| Fläche | `#0d1118`, im Spiel halbtransparent `rgba(13, 17, 24, 0.82)` |
-| Feld / Knopf | `#2d333b`, Rand `#444c56` |
-| Text | `#e6edf3`, gedämpft `#8b949e` |
-| Gold (Titel, Rahmen) | `#ffd23f`, Haarlinie `rgba(255, 210, 63, 0.45)` – **bis 0.6**; ab 0.7 Menüs violett (Zeilen darunter) |
-| Fokus (Controller/Tastatur) | `#b48cff` |
-| **Menü ab 0.7** (Werte des Turm-Menüs, `css/style.css` „Turm-Übersicht im neuen Menü-Stil“) | Rahmen Violett `#a874ff` (Schein `rgba(168,116,255,0.18)`), Hell `#d9c2ff`, Tinte `#0b0a1c`, Feld `#13112b`, Linie `#3b3466`, Text `#f3efff`, Neben `#a9a2cc`, Gut `#5ee08a` |
+| Fenster | `rgba(13, 11, 30, 0.97)`, Rand Violett `#a874ff` 2 px, Schein `rgba(168,116,255,0.13)`, abgeschrägte Ecken (`corner-shape: bevel`), vier Eckrauten |
+| Hintergrund hinter Menüs | `rgba(6, 5, 16, 0.74)` |
+| Feld / Knopf | `#13112b`, Rand `#57508a`; darüber Hover `#1f1a40` mit hellem Rand `#d9c2ff` |
+| Tinte (Felder in Feldern) | `#0b0a1c`, Linie `#3b3466` |
+| Text | `#f3efff`, Nebentext `#a9a2cc`, gesperrt `#8f8ab0` |
+| Gewählt (Zeile, Reiter) | `#2a1f55` mit hellem Rand `#d9c2ff`; Chips `#4d21a8` mit Haken |
+| Hauptaktion | Grün `#1f6b43`, Rand `#5ee08a` |
+| Unwiderruflich (`.danger`) | Gold `#f0d9a0` auf `#1d1826` mit Warnzeichen – nie Rot, nie Grün |
+| Fokus (Controller/Tastatur) | weißer Rahmen 3 px (vorher `#b48cff` 2 px) |
+| Bis 0.6 (nur noch Titel/Turm-Altlasten) | Fläche `#0d1118`, Knopf `#2d333b`/`#444c56`, Gold `#ffd23f` |
 
 ## 12. Figuren in Draufsicht
 - **Größe:** Spielerfigur Radius **16 px** (`config.js` player.radius). Waffe/Schweife reichen höchstens **2,3 × Radius vom
@@ -336,11 +341,18 @@ kostet Füllfläche: auf 1280 × 720 hochgerechnet ca. +2 ms → in Etappe C im 
 `worlds.test`), bei Bedarf Abdunklung nur auf Hoch.
 
 ## 17. UI-Stil
-- **Flächen:** dunkel und halbtransparent (`rgba(13,17,24,0.82)`), keine vollen Kästen über dem Spielfeld.
-- **Rahmen (ab 0.7, Beschluss 23.12.2026):** violett wie in der Menü-Vorlage und im Turm-Menü (`#a874ff`, abgeschrägte Ecken, Werte 11.5).
-  Weil Violett auch Episch und der Fokus ist, ist es **nie das einzige Zeichen**: Auswahl/Fokus zusätzlich über die Form oder einen
-  **weißen bzw. hellen Rahmen** (`#d9c2ff`/weiß, dicker), Episch über den Seltenheitsrahmen mit eigener Form; gesperrt/gewählt/nicht
-  bezahlbar über Schloss, Haken und Text. (Bis 0.6: goldene Haarlinien `#ffd23f` mit 45 %.)
+- **Flächen:** Menüfenster fast deckend nachtblau (Werte 11.5), das Spielfeld dahinter abgedunkelt; im HUD keine vollen Kästen über dem Spielfeld.
+- **Rahmen (seit 0.7 M1):** violett mit abgeschrägten Ecken und vier Eckrauten, Verzierung nur in den Ecken, vorgebacken (SVG im CSS, keine
+  Animation). Weil Violett auch Episch und der Fokus ist, ist es **nie das einzige Zeichen**: Fokus = weißer Rahmen, gewählt = heller Rand
+  `#d9c2ff` (Chips zusätzlich Haken), gesperrt = Schloss und gedämpfter Text, Neues = heller Punkt, nicht bezahlbar = Text.
+- **Knöpfe:** in Pause, Einstellungen und Rückfragen mit Spitzen links und rechts. Grün nur für die Hauptaktion und „An“ an Schaltern, Gold mit Warnzeichen für
+  Unwiderrufliches, Rot und Orange nie in Menüs (gehören den Gegnern).
+- **Menüleiste links:** in der Pause breit (Symbol, Name, Taste, Punkt), sonst schmal nur mit Symbolen, Name als Schild beim Darüberfahren;
+  auf schmalen Bildschirmen unten. Oben rechts nur vier Knöpfe (Inventar, Fähigkeiten, Talente, Menü).
+- **Symbole:** ein Satz gezeichneter Linien-Symbole (24er-Raster, eine Farbe, `js/data/menuIcons.js`) für Leiste, Übersicht, Knöpfe oben
+  rechts und Menüknöpfe – keine Emojis in neuen Menüs.
+- **Seltenheit an Feldern:** Rauten oben am Rand – 1 Episch, 2 Legendär, 3 MIMO; der Rahmen behält die Seltenheitsfarbe (MIMO wird in M2
+  überall zugleich türkis-weiß, 11.4).
 - **Schrift (Beschluss 23.12.2026):** eine Zierschrift **nur für Überschriften** – Lizenz vor dem Einbau prüfen (frei für kommerzielle
   Nutzung und Einbettung); Fließtext, Zahlen und HUD bleiben schlicht (Systemschrift).
 - **Schriftgrößen** (Fließtext Systemschrift): 12 px Hinweise (Minimum, auch Steam Deck), 13 px Standard/HUD, 18 px

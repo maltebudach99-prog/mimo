@@ -60,6 +60,8 @@
       const fileLabel = this.importFile.closest('label');
       if (fileLabel) fileLabel.addEventListener('keydown', (e) => { if (G.controls.matches(e, 'confirm')) fileLabel.click(); });
       window.addEventListener('keydown', (e) => this._onKeyDown(e));
+      if (G.menuIcons) G.menuIcons.decorate(this.root); // Symbole der Knöpfe (0.7 M1, data-micon), einmal beim Start
+      this.settingsGroup = 'sound'; // gewählte Gruppe der Einstellungen (0.7 M1, nur Anzeige, nicht gespeichert)
       if (this.settings) this._bindSettings();
     }
 
@@ -79,7 +81,17 @@
         else if (e.target.type === 'checkbox') this.settings.set(key, e.target.checked);
         this._settingsChanged();
       });
+      // Schalter zeigen „An“/„Aus“ als Text (CSS liest data-on/data-off), damit der Zustand nicht nur an der Farbe hängt
+      for (const box of view.querySelectorAll('input[type="checkbox"][data-setting]')) {
+        box.dataset.on = G.t('settings.on');
+        box.dataset.off = G.t('settings.off');
+      }
       view.addEventListener('click', (e) => {
+        const groupTab = e.target.closest('[data-group-tab]');
+        if (groupTab) {
+          this._showGroup(groupTab.dataset.groupTab);
+          return;
+        }
         const chip = e.target.closest('[data-value]');
         // Updates (Desktop, seit 0.6): drei Stufen aus zwei Schlüsseln (autoUpdate + updateMode)
         if (chip && chip.closest('[data-update-level]')) {
@@ -92,6 +104,22 @@
         this.settings.set(group.dataset.setting, chip.dataset.value);
         this._settingsChanged();
       });
+    }
+
+    // Gruppe der Einstellungen zeigen (Ton, Grafik & Effekte, Spiel & Zielkreuz, Controller, Updates); ausgeblendete Gruppen (Updates im
+    // Browser) fallen auf die erste zurück
+    _showGroup(name) {
+      const v = this.settingsView;
+      if (!v) return;
+      const tab = v.querySelector(`[data-group-tab="${name}"]`);
+      if (!tab || tab.classList.contains('hidden')) name = 'sound';
+      this.settingsGroup = name;
+      for (const t of v.querySelectorAll('[data-group-tab]')) {
+        const on = t.dataset.groupTab === name;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      for (const g of v.querySelectorAll('.settings-list[data-group]')) g.classList.toggle('hidden', g.dataset.group !== name);
     }
 
     _settingsChanged() {
@@ -184,10 +212,14 @@
       this.currentView = name;
       if (name === 'main') this._refreshInfo();
       if (name === 'export') this.exportText.value = this.save.exportString();
-      if (name === 'settings') this._refreshSettings();
+      if (name === 'settings') {
+        this._showGroup(this.settingsGroup);
+        this._refreshSettings();
+      }
       if (this.bindings) this.bindings.stop();
       if (name === 'bindings') this.bindings.open();
       this.root.classList.toggle('wide', name === 'bindings');
+      for (const v of ['main', 'settings', 'export', 'import', 'bindings']) this.root.classList.toggle('view-' + v, name === v); // Layout je Ansicht (0.7 M1)
       if (name === 'import') {
         this.importText.value = '';
         this.importError.textContent = '';

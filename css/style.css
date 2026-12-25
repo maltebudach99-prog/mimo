@@ -1311,3 +1311,248 @@ body.title-open #confirm input { accent-color: #f5b24c; width: 18px; height: 18p
 .tm-tier:disabled:hover .tm-tab-shape .s { stroke: #2a2547; } .tm-tier.on:disabled .tm-tab-shape .s { stroke: #a874ff; }
 .tm-lookpv { position: absolute; left: 84px; top: 56px; padding: 3px 12px; border: 2px solid; background: rgba(13, 17, 23, 0.6); font: 700 17px system-ui, sans-serif; color: #fff; pointer-events: none; white-space: nowrap; }
 .tm-note { font-size: 17px; color: #f0d9a0; transform: none; white-space: normal; width: 800px; }
+
+/* ===================== Menü-Fundament 0.7 M1 (Entwürfe Ausgaben/0.7-menue-entwurf/m1-1 … m1-4, freigegeben 25.12.2026) =====================
+   Nachtblaue Flächen, violetter Rahmen mit abgeschrägten Ecken (corner-shape: bevel) und Eckrauten, Knöpfe mit Spitzen, gezeichnete Symbole
+   (js/ui/menuIcons.js), Menüleiste links (js/ui/menuRail.js). Alles vorgebacken (SVG-Hintergründe, keine Animation im Spiel).
+   Farben in Variablen; der warme Titelstil (body.title-open …, .title-overlay) bleibt darüber unverändert. Regeln: docs/art-direction.md 11.5 und 17. */
+:root {
+  --m-violet: #a874ff; --m-light: #d9c2ff; --m-ink: #0b0a1c; --m-field: #13112b; --m-line: #3b3466; --m-edge: #57508a;
+  --m-text: #f3efff; --m-sub: #a9a2cc; --m-ok: #5ee08a; --m-warm: #f0d9a0; --m-sel: #2a1f55; --m-off: #8f8ab0;
+  --m-panel: rgba(13, 11, 30, 0.97);
+  --m-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 27'%3E%3Cpolygon points='10,1 19,13.5 10,26 1,13.5' fill='%23a874ff' stroke='%23d9c2ff' stroke-width='2'/%3E%3C/svg%3E");
+  --m-gems: var(--m-gem) left 7px top 5px / 13px 18px no-repeat, var(--m-gem) right 7px top 5px / 13px 18px no-repeat,
+    var(--m-gem) left 7px bottom 5px / 13px 18px no-repeat, var(--m-gem) right 7px bottom 5px / 13px 18px no-repeat;
+}
+
+/* Rahmen: alle Menüfenster */
+.overlay { background: rgba(6, 5, 16, 0.74); }
+:is(.panel, .inv-panel, .shop-panel, .journal-panel) {
+  color: var(--m-text);
+  background: var(--m-gems), var(--m-panel);
+  border: 2px solid var(--m-violet); border-radius: 22px; corner-shape: bevel;
+  box-shadow: 0 0 0 5px rgba(168, 116, 255, 0.13), 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.panel { padding: 26px 30px; }
+:is(.panel, .inv-panel, .shop-panel, .journal-panel) :is(h1, h2, h3) { color: var(--m-text); }
+:is(.inv-left, .journal-head, .shop-head) { border-color: var(--m-line); }
+.muted { color: var(--m-sub); }
+.m-title {
+  display: flex; align-items: center; justify-content: center; gap: 16px; margin: 0 0 14px;
+  font: 700 34px/1.15 Georgia, "Palatino Linotype", serif; color: var(--m-text); text-align: center;
+}
+.m-title::before, .m-title::after { content: ''; flex: 0 1 160px; height: 2px; background: var(--m-line); }
+.m-title .micon { width: 32px; height: 32px; color: var(--m-light); }
+.m-divider { height: 16px; margin: 6px 12px; background: var(--m-gem) center / 10px 14px no-repeat, linear-gradient(var(--m-line), var(--m-line)) center / 100% 2px no-repeat; }
+
+/* Symbole */
+.micon { width: 1.2em; height: 1.2em; flex: none; vertical-align: -0.2em; }
+
+/* Knöpfe: Grundfarben überall, Form je Bereich */
+button, .button { color: var(--m-text); background: var(--m-field); border-color: var(--m-edge); }
+button:hover, .button:hover { background: #1f1a40; border-color: var(--m-light); }
+button:focus-visible, .button:focus-within, :is(.overlay, .menu-rail) :is(input, a, summary, select):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button.danger { color: var(--m-warm); background: #1d1826; border-color: var(--m-warm); } /* unwiderruflich: Gold mit Warnzeichen, nie Rot */
+button.danger:hover { background: #2a2230; border-color: #fff1c9; }
+button.btn-go { color: #fff; background: #1f6b43; border-color: var(--m-ok); font-weight: 700; }
+button.btn-go:hover { background: #26804f; border-color: #a5f5c3; }
+button:disabled { color: var(--m-off); background: #17162a; border-color: #34314f; opacity: 1; }
+.chips { background: var(--m-ink); border-color: var(--m-edge); }
+.chip { color: var(--m-sub); }
+.chip:hover:not(.active) { color: var(--m-text); }
+.chip.active { color: #fff; background: #4d21a8; box-shadow: inset 0 0 0 2px var(--m-light); }
+#menu .chip.active::before { content: '✓'; margin-right: 6px; font-weight: 900; } /* gewählt auch ohne Farbe erkennbar */
+/* Knöpfe mit Spitzen links und rechts (Pause, Einstellungen, Rückfragen) */
+:is(#menu .menu-view, #confirm .row) button:not(.chip, .bind, .settings-group-tab) {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 46px; padding: 8px 30px; border-width: 2px; border-radius: 20px / 50%; corner-shape: bevel; font-weight: 700;
+}
+#menu .btn-big { min-height: 60px; font-size: 21px; }
+#menu .btn-big .micon { width: 26px; height: 26px; }
+
+/* Knöpfe oben rechts: vier Stück mit Symbolen aus demselben Satz */
+.hud-button { color: var(--m-light); background: rgba(13, 11, 30, 0.88); border: 2px solid var(--m-edge); border-radius: 10px; corner-shape: bevel; }
+.hud-button:hover { color: #fff; background: #1f1a40; border-color: var(--m-light); }
+.hud-button .micon { display: block; width: 20px; height: 20px; margin: 0 auto 4px; }
+.hud-key { right: 4px; bottom: 1px; font-size: 11px; color: var(--m-sub); }
+.overview-icon .micon { width: 24px; height: 24px; color: var(--m-light); }
+
+/* Menüleiste links: in der Pause breit, sonst schmal */
+.menu-rail {
+  position: fixed; z-index: 11; left: 12px; top: 12px; bottom: 12px; width: 70px;
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 9px;
+  background: var(--m-panel); border: 2px solid var(--m-violet); border-radius: 18px; corner-shape: bevel;
+  box-shadow: 0 0 0 5px rgba(168, 116, 255, 0.13), 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.menu-rail.wide { width: 256px; padding: 12px; }
+.rail-logo { display: none; }
+.menu-rail.wide .rail-logo { display: block; padding: 2px 0 8px; text-align: center; font: 700 34px/1 Georgia, "Palatino Linotype", serif; letter-spacing: 3px; color: var(--m-text); }
+.rail-list { display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 0; }
+.rail-item {
+  position: relative; flex: 1 1 0; min-height: 26px; max-height: 54px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 0 8px; color: var(--m-text); background: var(--m-field); border: 1px solid var(--m-line); border-radius: 10px; corner-shape: bevel; font-weight: 600;
+}
+.menu-rail.wide .rail-item { justify-content: flex-start; padding: 0 10px 0 14px; }
+.rail-item .micon { width: 24px; height: 24px; color: var(--m-light); }
+.rail-item:hover { background: #1f1a40; border-color: var(--m-edge); }
+.rail-item.active { color: #fff; background: var(--m-sel); border: 2px solid var(--m-light); font-weight: 700; }
+.rail-item.active .micon { color: #fff; }
+.rail-item.active::before { content: ''; position: absolute; left: -9px; top: 50%; width: 6px; height: 20px; margin-top: -10px; background: var(--m-light); border-radius: 2px; }
+.rail-item.locked { color: var(--m-off); background: #0e0d1f; border-color: #2a2548; }
+.rail-item.locked > .micon:first-child { color: var(--m-off); }
+.rail-name, .rail-key { display: none; }
+.menu-rail.wide .rail-name { display: block; flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-rail.wide .rail-key:not(:empty) { display: block; min-width: 26px; padding: 2px 6px; border: 1px solid var(--m-edge); border-radius: 5px; font-size: 12px; font-weight: 700; text-align: center; }
+.rail-item .rail-lock { display: none; }
+.rail-item.locked .rail-lock { display: block; width: 16px; height: 16px; color: var(--m-off); }
+.menu-rail:not(.wide) .rail-item.locked .rail-lock { position: absolute; right: 3px; bottom: 3px; width: 12px; height: 12px; }
+.menu-rail.wide .rail-item.locked .rail-key { display: none; }
+.rail-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--m-light); flex: none; }
+.menu-rail:not(.wide) .rail-dot { position: absolute; top: 4px; right: 4px; }
+/* Schild beim Darüberfahren oder Fokus (schmal) */
+.menu-rail:not(.wide) .rail-item:is(:hover, :focus-visible) .rail-name {
+  display: block; position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%); z-index: 1; pointer-events: none; white-space: nowrap;
+  padding: 7px 14px; color: var(--m-text); background: var(--m-ink); border: 2px solid var(--m-light); border-radius: 9px; corner-shape: bevel; font-weight: 700;
+}
+body.rail-on .overlay:not(#confirm, #pad-keyboard) { padding-left: 94px; }
+body.rail-wide .overlay:not(#confirm, #pad-keyboard) { padding-left: 280px; }
+body.rail-on .overlay:not(#confirm, #pad-keyboard) > :first-child { max-width: calc(100vw - 94px - 16px); }
+body.rail-wide .overlay:not(#confirm, #pad-keyboard) > :first-child { max-width: calc(100vw - 280px - 16px); }
+body[data-device="pad"]:not(.title-open) .menu-rail { bottom: 48px; }
+
+/* Pause: Mitte zwischen zwei schlichten Säulen, rechts der Spielstand */
+#menu.view-main .panel { width: min(1060px, calc(100vw - 32px)); }
+#menu.view-settings .panel { width: min(1180px, calc(100vw - 32px)); }
+#menu.view-settings #menu-title { display: none; } /* eigene Überschrift mit Symbol */
+#menu #menu-title { font-size: 40px; }
+.pause-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 310px); gap: 22px; align-items: start; }
+.pause-center { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 16px; }
+@media (max-width: 1279px) { #menu .pause-side button { white-space: normal; } }
+.pause-buttons { display: flex; flex-direction: column; gap: 12px; }
+.pause-pillar {
+  min-height: 340px; background: center / contain no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 780'%3E%3Cg stroke='%230b0a1c' stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M75 6c30 38 44 62 34 96-6 20-20 30-34 30s-30-10-35-30c-6-26 8-42 17-58 2 14 6 20 12 24 4-22 0-40 6-62z' fill='%237a4fd0'/%3E%3Cpath d='M75 62c14 18 20 30 15 46-3 10-9 15-15 15s-13-5-16-15c-3-12 5-22 16-46z' fill='%23d9c2ff'/%3E%3Cpath d='M18 134h114l-14 30H32zM30 164h90v24H30z' fill='%233a3264'/%3E%3Cpath d='M42 188h66l8 500H34z' fill='%23231d44'/%3E%3Cpath d='M42 188h20l-4 500H34z' fill='%2330285a'/%3E%3Cpath d='M22 688h106v30H22zM8 718h134v56H8z' fill='%233a3264'/%3E%3C/g%3E%3Cg fill='none' stroke='%23a874ff' stroke-width='3'%3E%3Cpath d='M75 300l14 26-14 26-14-26zM75 380l14 26-14 26-14-26z'/%3E%3C/g%3E%3C/svg%3E");
+}
+.pause-side { display: flex; flex-direction: column; gap: 10px; padding: 16px 14px; background: rgba(19, 17, 43, 0.6); border: 1px solid var(--m-line); border-radius: 16px; corner-shape: bevel; }
+.pause-side-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 4px; font: 700 22px Georgia, "Palatino Linotype", serif; }
+.pause-side-head .micon { color: var(--m-light); }
+#menu .pause-side button { min-height: 44px; padding: 6px 22px; font-size: 15px; white-space: nowrap; }
+#menu-info { margin: 4px 2px 0; font-size: 13px; line-height: 1.45; text-align: center; }
+@media (max-width: 899px) {
+  .pause-view { grid-template-columns: minmax(0, 1fr); }
+  .pause-center { grid-template-columns: minmax(0, 1fr); }
+  .pause-pillar { display: none; }
+}
+
+/* Einstellungen in Gruppen */
+.settings-view .m-title { margin-bottom: 18px; }
+.settings-body { display: grid; grid-template-columns: minmax(190px, 250px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.settings-side { display: flex; flex-direction: column; gap: 10px; }
+.settings-groups { display: flex; flex-direction: column; gap: 8px; }
+.settings-group-tab {
+  display: flex; align-items: center; gap: 12px; justify-content: flex-start; text-align: left; padding: 12px 16px;
+  border-width: 2px; border-color: var(--m-line); border-radius: 14px; corner-shape: bevel; font-weight: 700; font-size: 16px;
+}
+.settings-group-tab .micon { width: 24px; height: 24px; color: var(--m-light); }
+.settings-group-tab.active { color: #fff; background: var(--m-sel); border-color: var(--m-light); }
+.settings-group-tab.active .micon { color: #fff; }
+#menu .settings-back { margin-top: auto; }
+.settings-pane { display: flex; flex-direction: column; min-width: 0; padding: 14px 22px 16px; background: rgba(19, 17, 43, 0.6); border: 1px solid var(--m-line); border-radius: 18px; corner-shape: bevel; }
+.settings-pane h3 { margin: 4px 0 6px; font: 700 24px Georgia, "Palatino Linotype", serif; }
+.settings-list { gap: 0; margin: 0 0 8px; }
+.setting-row { grid-template-columns: minmax(0, 1fr) minmax(150px, 0.8fr) 52px; gap: 14px; padding: 12px 8px; background: transparent; border: 0; border-bottom: 1px solid var(--m-line); border-radius: 0; }
+.setting-row:focus-within { background: rgba(217, 194, 255, 0.06); }
+.setting-check, .setting-action { grid-template-columns: minmax(0, 1fr) auto; }
+.setting-text { display: flex; flex-direction: column; gap: 3px; font-size: 16px; font-weight: 600; }
+.setting-text small { font-size: 13px; font-weight: 400; color: var(--m-sub); }
+.setting-row output { color: var(--m-sub); }
+.setting-row input[type="range"] { accent-color: var(--m-violet); }
+.setting-row .chips { grid-column: 2 / 4; justify-self: end; flex-wrap: wrap; }
+#menu .setting-action button { min-height: 40px; padding: 6px 26px; font-size: 14px; }
+.settings-note { margin-top: auto; padding-top: 6px; }
+/* Schalter An/Aus: Kästchen links (Aus) oder rechts mit Haken (An), Wort daneben – ohne Farbe erkennbar */
+.setting-row input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; position: relative; width: 96px; height: 40px; margin: 0; cursor: pointer;
+  background: var(--m-ink); border: 2px solid var(--m-edge); border-radius: 11px; corner-shape: bevel;
+}
+.setting-row input[type="checkbox"]::before {
+  content: ''; position: absolute; top: 4px; left: 5px; width: 28px; height: 28px; border-radius: 6px; background: var(--m-edge);
+}
+.setting-row input[type="checkbox"]::after {
+  content: attr(data-off); position: absolute; top: 50%; right: 12px; transform: translateY(-50%); font: 700 15px system-ui, "Segoe UI", sans-serif; color: var(--m-text);
+}
+.setting-row input[type="checkbox"]:checked { background: #1d3b30; border-color: var(--m-ok); }
+.setting-row input[type="checkbox"]:checked::before {
+  left: auto; right: 5px; background: var(--m-ok) center / 20px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b0a1c' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E");
+}
+.setting-row input[type="checkbox"]:checked::after { content: attr(data-on); right: auto; left: 14px; }
+@media (max-width: 899px) {
+  .settings-body { grid-template-columns: minmax(0, 1fr); }
+  .settings-groups { flex-direction: row; flex-wrap: wrap; }
+  .settings-group-tab { flex: 1 1 140px; padding: 9px 12px; font-size: 14px; }
+  #menu .settings-back { order: 2; margin-top: 0; }
+  .setting-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .setting-row > input[type="range"] { grid-column: 1 / 2; }
+  .setting-row .chips { grid-column: 1 / -1; justify-self: start; }
+}
+
+/* Seltenheiten: Anzahl der Rauten oben (1 Episch, 2 Legendär, 3 MIMO; ersetzen die MIMO-Sterne). MIMO wird erst in M2 überall zugleich
+   türkis-weiß (art-direction 11.4, nie halb rosa, halb türkis) – bis dahin bleiben Regenbogenrahmen und rosa Rauten. */
+.inv-grid { padding-top: 8px; }
+:is(.inv-item, .eq-slot):is(.r-epic, .r-legendary, .r-mimo)::after {
+  content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); height: 13px; pointer-events: none; animation: none;
+  background: center / contain no-repeat;
+}
+:is(.inv-item, .eq-slot).r-epic::after { width: 11px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 26'%3E%3Cpolygon points='10,2 18,13 10,24 2,13' fill='%23b072ff' stroke='%230b0a1c' stroke-width='2.5'/%3E%3C/svg%3E"); }
+:is(.inv-item, .eq-slot).r-legendary::after { width: 22px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26'%3E%3Cg fill='%23ffb020' stroke='%230b0a1c' stroke-width='2.5'%3E%3Cpolygon points='10,2 18,13 10,24 2,13'/%3E%3Cpolygon points='30,2 38,13 30,24 22,13'/%3E%3C/g%3E%3C/svg%3E"); }
+:is(.inv-item, .eq-slot).r-mimo::after { content: ''; width: 33px; font-size: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 26'%3E%3Cg fill='%23ff7ad9' stroke='%230b0a1c' stroke-width='2.5'%3E%3Cpolygon points='10,2 18,13 10,24 2,13'/%3E%3Cpolygon points='30,2 38,13 30,24 22,13'/%3E%3Cpolygon points='50,2 58,13 50,24 42,13'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* Schmaler Bildschirm: Leiste unten als Symbolreihe */
+@media (max-width: 699px) {
+  .menu-rail, .menu-rail.wide { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 54px; flex-direction: row; padding: 5px 6px; border-width: 2px 0 0; border-radius: 0; }
+  body[data-device="pad"]:not(.title-open) .menu-rail { bottom: 36px; }
+  .menu-rail.wide .rail-logo, .menu-rail .rail-name, .menu-rail.wide .rail-key:not(:empty) { display: none !important; }
+  .rail-list { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .rail-item, .menu-rail.wide .rail-item { flex: 0 0 46px; max-height: none; padding: 0; justify-content: center; }
+  .rail-item.active::before { left: 50%; top: auto; bottom: -5px; width: 20px; height: 4px; margin: 0 0 0 -10px; }
+  .menu-rail.wide .rail-item.locked .rail-lock { position: absolute; right: 3px; bottom: 3px; width: 12px; height: 12px; }
+  .menu-rail.wide .rail-dot { position: absolute; top: 4px; right: 4px; }
+  body.rail-on .overlay:not(#confirm, #pad-keyboard), body.rail-wide .overlay:not(#confirm, #pad-keyboard) { padding-left: 0; padding-bottom: 58px; }
+  body.rail-on .overlay:not(#confirm, #pad-keyboard) > :first-child { max-width: none; }
+  .m-title { font-size: 26px; } .m-title::before, .m-title::after { flex-basis: 40px; }
+  .panel { padding: 18px 16px; }
+}
+/* Titelbildschirm bleibt warm (Einstellungen, Rückfragen, Verwaltung): gewählte Gruppe, Schalter und rote Löschknöpfe wie bisher */
+body.title-open #menu .settings-group-tab.active { color: #2a1605; background: #f5b24c; border-color: #ffe9b0; }
+body.title-open #menu .settings-group-tab.active .micon { color: #2a1605; }
+body.title-open #menu :is(.settings-pane, .pause-side) { background: #2a1e20; border-color: #4a393c; }
+body.title-open #menu .setting-row { border-color: #4a393c; }
+body.title-open #menu .setting-row input[type="checkbox"] { background: #0f0b0e; border-color: #8a6f66; }
+body.title-open #menu .setting-row input[type="checkbox"]::before { background: #6d5552; }
+body.title-open #menu .setting-row input[type="checkbox"]:checked { background: #3a2a14; border-color: #f5b24c; }
+body.title-open #menu .setting-row input[type="checkbox"]:checked::before { background-color: #f5b24c; }
+body.title-open #menu .chip.active { box-shadow: none; }
+body.title-open :is(#menu, #confirm) .m-title::before, body.title-open :is(#menu, #confirm) .m-title::after { background: #6d5552; }
+:is(.title-overlay, body.title-open #menu, body.title-open #confirm) button.danger { color: #e6edf3; background: #6e1f1f; border-color: #a33; }
+:is(.title-overlay, body.title-open #menu, body.title-open #confirm) button.danger:hover { background: #8a2626; }
+/* Abnahme Art-Director (25.12.2026): Warnzeichen an unwiderruflichen Knöpfen der Rückfrage, Kästchen, Chips als Knöpfe, Fußzeile */
+#confirm button.danger::before {
+  content: ''; flex: none; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3L22 20H2zM12 9v5M12 16.5v1.5'/%3E%3C/svg%3E");
+  mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3L22 20H2zM12 9v5M12 16.5v1.5'/%3E%3C/svg%3E");
+}
+.confirm-check input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; margin: 0 8px 0 0; vertical-align: -5px; cursor: pointer;
+  background: var(--m-ink); border: 2px solid var(--m-edge); border-radius: 5px;
+}
+.confirm-check input[type="checkbox"]:checked {
+  border-color: var(--m-light); background: var(--m-sel) center / 16px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E");
+}
+#menu .chips { gap: 6px; }
+#menu .chip { min-height: 36px; padding: 6px 14px; border: 1px solid var(--m-line); }
+#menu .chip.active { border-color: var(--m-light); }
+#menu .panel > .small { font-size: 12px; color: var(--m-sub); }
+body.title-open #confirm .confirm-check input[type="checkbox"] { background-color: #0f0b0e; border-color: #8a6f66; }
+body.title-open #confirm .confirm-check input[type="checkbox"]:checked { background-color: #a6662a; border-color: #f5b24c; }

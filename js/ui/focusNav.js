@@ -22,9 +22,11 @@
 
   class FocusNav {
     // isActive(): Tastatur-Navigation gilt gerade; root(): oberstes offenes Menü; onBack(): Zurück; onText(feld): Textfeld per Controller bearbeiten
-    constructor({ isActive, root, onBack, onText }) {
+    // extra (0.7 M1, optional): { items() → weitere Elemente neben dem Menü (Menüleiste), contains(el) } – zählen zum offenen Menü
+    constructor({ isActive, root, onBack, onText, extra }) {
       this.isActive = isActive;
       this.root = root;
+      this.extra = extra || null;
       this.onBack = onBack;
       this.onText = onText || (() => {});
       this.last = new WeakMap(); // Menü → zuletzt gewähltes Element { key, rect }
@@ -66,25 +68,34 @@
       }
     }
 
+    // Elemente des offenen Menüs; mit Menüleiste (extra) dahinter deren Einträge – Menüelemente zuerst (Fokus beim Öffnen bleibt im Menü)
     items() {
       const root = this.root();
-      return root ? [...root.querySelectorAll(SELECTOR)].filter(visible) : [];
+      if (!root) return [];
+      const own = [...root.querySelectorAll(SELECTOR)].filter(visible);
+      return this.extra ? own.concat(this.extra.items().filter(visible)) : own;
+    }
+
+    // gehört el zum offenen Menü (oder zur Menüleiste daneben)?
+    _inside(root, el) {
+      return !!el && el !== root && (root.contains(el) || (!!this.extra && this.extra.contains(el)));
     }
 
     _remember() {
       const root = this.root();
       const el = document.activeElement;
-      if (root && el && el !== root && root.contains(el)) this.last.set(root, { key: signature(el), rect: el.getBoundingClientRect() });
+      if (root && el && el !== root && root.contains(el)) this.last.set(root, { key: signature(el), rect: el.getBoundingClientRect() }); // Leiste nicht merken
     }
 
     // Controller: Ist nichts (mehr) ausgewählt, dasselbe Element nach einem Neuaufbau, sonst das nächstgelegene, sonst das erste wählen
     ensure() {
-      if (G.controls.device !== 'pad') return;
       const root = this.root();
-      if (!root) return;
+      const fresh = root !== this._root; // anderes Menü offen: Fokus von der Menüleiste ins neue Menü holen
+      this._root = root;
+      if (G.controls.device !== 'pad' || !root) return;
       const now = document.activeElement;
-      if (now && now !== root && root.contains(now) && !now.disabled && now.matches(SELECTOR) && visible(now)) return;
-      const items = this.items();
+      if (this._inside(root, now) && !(fresh && !root.contains(now)) && !now.disabled && now.matches(SELECTOR) && visible(now)) return;
+      const items = this.items().filter((el) => root.contains(el)); // neu wählen nur im Menü selbst, nie auf der Leiste (z. B. Kiste öffnet sich)
       if (!items.length) {
         if (now && now !== document.body) now.blur(); // z. B. Kiste öffnet sich: nichts dahinter auslösen
         return;

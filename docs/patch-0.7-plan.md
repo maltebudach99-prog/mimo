@@ -191,6 +191,9 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
   **Entwürfe freigegeben** (Nutzer 25.12.2026: `Ausgaben/0.7-menue-entwurf/m1-1` bis `m1-4`, Abschnitt „Freigabe M1“ in `menue-optik-0.7.md`):
   Säulen in der Pause schlicht, kurze Erklärungen unter den Einstellungen, Eckrauten je Seltenheit (1 Episch, 2 Legendär, 3 MIMO).
   UI-Größe und Randabstand werden in M1 nicht gebaut (Punkt 10 bleibt offen), kein Speicherformat.
+  **✔ Gebaut 25.12.2026** (Bilder `Ausgaben/0.7-menue-m1/`, Test „Menüleiste“ in `tests/controls`). Für M2 vorgemerkt (Art-Director): alte Schriften
+  unter 12 px (`.eq-label`, `.q-chip`, `.st-sub`, `.mat-src` …), Rot/Orange in alten Menüs (`.b-down`, `.shop-error`, `.craft-err`, `.mat-src`), Emojis in
+  Quest-Reitern und Fähigkeits-Plätzen, altes Gold `#ffd23f` an `--m-warm` angleichen, schmales Inventar (rechte Spalte abgeschnitten, schon vor M1).
 - **M2 Talente, Inventar, Fähigkeiten, Crafting, Shop mit Pilz-Händler Glimmhut**, dazu die **Material-Symbole** (20 Materialien + Rezeptkarten).
   Raster bis 300 Items flüssig.
 - **M3 übrige Menüs:** Weltkarte (mit Hinweis „MIMO je Welle steiler“), Quests, Meisterschaft, Prestige, Klassenwahl, Begleiter,

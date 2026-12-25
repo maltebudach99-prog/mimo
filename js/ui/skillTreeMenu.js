@@ -145,7 +145,10 @@
       this.selected = null;   // gewähltes Talent (Detailfeld)
       this._narrow = false;
 
-      document.getElementById('skills-button').addEventListener('click', () => this.toggle());
+      // Knöpfe oben rechts (0.7 M1): „Fähigkeiten“ und „Talente“ öffnen ihren Reiter; die Taste K bleibt toggle() (mit freien Punkten Talente)
+      document.getElementById('skills-button').addEventListener('click', () => this.toggleTab('abilities'));
+      const talentsButton = document.getElementById('talents-button'); // fehlt in älteren Einbettungen (Testseiten)
+      if (talentsButton) talentsButton.addEventListener('click', () => this.toggleTab('talents'));
       // Erfassungsphase: K, T und Esc hier behandeln, bevor das Pausenmenü reagiert
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -183,6 +186,13 @@
     toggle() {
       if (this.isOpen) this.close();
       else this.open();
+    }
+
+    // Reiter öffnen; ist das Menü schon auf diesem Reiter, schließt der Knopf es wieder (auch aus der Menüleiste genutzt)
+    toggleTab(tab) {
+      if (this.isOpen && this.tab === tab) this.close();
+      else if (this.isOpen) this.setTab(tab);
+      else this.open(tab);
     }
 
     open(tab) {

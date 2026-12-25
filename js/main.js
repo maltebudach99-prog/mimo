@@ -1879,6 +1879,60 @@
   });
   for (const el of document.querySelectorAll('.overlay')) overlayObserver.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 
+  // ----- Menü-Fundament (0.7 M1) -----
+  // Knöpfe oben rechts: gezeichnete Symbole aus dem gemeinsamen Satz (js/data/menuIcons.js); das Schriftzeichen bleibt in data-glyph
+  // für Texte (G.controlText.hint auf Touch). Einmal beim Start, kein Game Loop.
+  for (const b of document.querySelectorAll('.hud-buttons .hud-button')) {
+    const name = G.menuIconData.buttons[b.id];
+    const text = b.firstChild;
+    if (!name || !text || text.nodeType !== 3) continue;
+    b.dataset.glyph = text.textContent.trim();
+    text.replaceWith(G.menuIcons.svg(name));
+  }
+  // Menüleiste links: zeigt das offene Menü (Pause breit, sonst schmal) und wechselt direkt in ein anderes. Gleiche Regeln wie Knöpfe und
+  // Tasten: Turm-Sperren über towerLock (Weltkarte öffnet in der Rast das Rast-Fenster), sonst die canOpen-Prüfung des Menüs.
+  const railMenus = { inventory: inventoryMenu, skills: skillMenu, companions: companionMenu, crafting: craftingMenu, shop: shopMenu,
+    worlds: worldMenu, tower: towerMenu, journal: journalMenu, prestige: prestigeMenu, patchnotes: patchNotesMenu };
+  function railState() {
+    if ((title && title.isOpen) || saveMenu.settingsOnly || isBlocked()) return null;
+    if (towerMenu.isOpen || menuOverview.isOpen || upgradeChoice.isOpen || (shopMenu.isOpen && shopMenu.stageOpen())) return null;
+    if (saveMenu.isOpen) return { id: 'pause', wide: saveMenu.currentView === 'main' };
+    if (skillMenu.isOpen) return { id: skillMenu.tab, wide: false }; // Reiter = Eintrag (Fähigkeiten, Talente, Meisterschaft)
+    for (const id in railMenus) if (railMenus[id].isOpen) return { id, wide: false };
+    return null;
+  }
+  const railLocked = (e) => !!e.lock && !(e.lock === 'world' && towerPlace === 'rest' && tower.run && tower.run.resting) && !!towerLock(e.lock);
+  function railOpen(e) {
+    const st = railState();
+    if (!st || st.id === e.id) return;
+    if (railLocked(e)) return G.toast(towerLock(e.lock), 'info', 3000);
+    if (e.menu === 'skills' && skillMenu.isOpen) return skillMenu.setTab(e.tab);
+    const open = menus.find((m) => m.isOpen);
+    if (open) open.close();
+    if (saveMenu.isOpen) saveMenu.close();
+    if (e.menu === 'pause') saveMenu.open();
+    else if (e.menu === 'skills') skillMenu.open(e.tab);
+    else railMenus[e.menu].open();
+    if (menus.some((m) => m.isOpen) || saveMenu.isOpen) return;
+    if (open) open.open(); // Ziel ging nicht auf: zurück ins vorige Menü, sonst in die Pause (nie ins laufende Spiel)
+    if (!menus.some((m) => m.isOpen)) saveMenu.open();
+  }
+  const menuRail = new G.MenuRail({
+    entries: G.menuIconData.rail,
+    state: railState,
+    open: railOpen,
+    locked: railLocked,
+    isNew: (name) => (name === 'patchnotes' ? patchNotes.shouldShow() : name === 'talentPoints' ? talents.trees().length > 0 && talents.availablePoints() > 0 : false),
+  });
+  menuRail.watch([
+    ...[...document.querySelectorAll('.overlay')].map((el) => ({ el, opts: { attributes: true, attributeFilter: ['class'] } })),
+    { el: document.getElementById('title'), opts: { attributes: true, attributeFilter: ['class'] } },
+    { el: saveMenu.root, opts: { attributes: true, attributeFilter: ['class'], subtree: true } }, // Ansichten der Pause
+    { el: skillMenu.root, opts: { childList: true, subtree: true } }, // Reiterwechsel baut den Inhalt neu
+    { el: shopMenu.stage, opts: { attributes: true, attributeFilter: ['class'] } }, // Kisten-Bühne: Leiste aus
+  ]);
+  focusNav.extra = { items: () => menuRail.elementsIfShown(), contains: (el) => menuRail.contains(el) }; // Steuerkreuz erreicht die Leiste
+
   // ----- Titelbildschirm -----
   // Einstellungen und gesehene Patchnotes des Geräts nur lesen; geladen und geschrieben wird erst mit „Spielen“
   const device = slots.globalData();
@@ -1929,5 +1983,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

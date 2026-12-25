@@ -35,18 +35,21 @@
 <body>
   <canvas id="game"></canvas>
 
+  <!-- Oben rechts nur vier Knöpfe (0.7 M1, Beschluss 22.12.2026): Inventar, Fähigkeiten, Talente, Menü. Die übrigen (overview-only) bleiben für
+       Menü-Übersicht, Tastentexte und Menüleiste im Dokument; Symbole: js/data/menuIcons.js (buttons), eingesetzt von js/main.js -->
   <div class="hud-buttons">
-    <button id="patchnotes-button" class="hud-button" type="button" data-menu-action="menuPatchnotes" aria-label="Patchnotes" data-i18n-aria="hudButton.patchnotes">📰<span class="hud-key" translate="no">N</span></button>
-    <button id="prestige-button" class="hud-button" type="button" data-menu-action="menuPrestige" aria-label="Prestige" data-i18n-aria="hudButton.prestige">🔱<span class="hud-key" translate="no">P</span></button>
-    <button id="crafting-button" class="hud-button" type="button" data-menu-action="menuCrafting" aria-label="Crafting" data-i18n-aria="hudButton.crafting">⚒️<span class="hud-key" translate="no">H</span></button>
+    <button id="patchnotes-button" class="hud-button overview-only" type="button" data-menu-action="menuPatchnotes" aria-label="Patchnotes" data-i18n-aria="hudButton.patchnotes">📰<span class="hud-key" translate="no">N</span></button>
+    <button id="prestige-button" class="hud-button overview-only" type="button" data-menu-action="menuPrestige" aria-label="Prestige" data-i18n-aria="hudButton.prestige">🔱<span class="hud-key" translate="no">P</span></button>
+    <button id="crafting-button" class="hud-button overview-only" type="button" data-menu-action="menuCrafting" aria-label="Crafting" data-i18n-aria="hudButton.crafting">⚒️<span class="hud-key" translate="no">H</span></button>
     <!-- Turm (0.6): nur in der Menü-Übersicht und über die Weltkarte, kein eigener Knopf im HUD -->
     <button id="tower-button" class="hud-button overview-only" type="button" aria-label="Turm der 100 Prüfungen" data-i18n-aria="hudButton.tower">🗼</button>
-    <button id="worlds-button" class="hud-button" type="button" data-menu-action="menuWorlds" aria-label="Weltkarte" data-i18n-aria="hudButton.worlds">🗺️<span class="hud-key" translate="no">M</span></button>
-    <button id="companions-button" class="hud-button" type="button" data-menu-action="menuCompanions" aria-label="Begleiter" data-i18n-aria="hudButton.companions">🐾<span class="hud-key" translate="no">C</span></button>
-    <button id="journal-button" class="hud-button" type="button" data-menu-action="menuJournal" aria-label="Quests und Erfolge" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
-    <button id="shop-button" class="hud-button" type="button" data-menu-action="menuShop" aria-label="Glüglü-Shop" data-i18n-aria="hudButton.shop">🛒<span class="hud-key" translate="no">B</span></button>
+    <button id="worlds-button" class="hud-button overview-only" type="button" data-menu-action="menuWorlds" aria-label="Weltkarte" data-i18n-aria="hudButton.worlds">🗺️<span class="hud-key" translate="no">M</span></button>
+    <button id="companions-button" class="hud-button overview-only" type="button" data-menu-action="menuCompanions" aria-label="Begleiter" data-i18n-aria="hudButton.companions">🐾<span class="hud-key" translate="no">C</span></button>
+    <button id="journal-button" class="hud-button overview-only" type="button" data-menu-action="menuJournal" aria-label="Quests und Erfolge" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
+    <button id="shop-button" class="hud-button overview-only" type="button" data-menu-action="menuShop" aria-label="Glüglü-Shop" data-i18n-aria="hudButton.shop">🛒<span class="hud-key" translate="no">B</span></button>
     <button id="inventory-button" class="hud-button" type="button" data-menu-action="menuInventory" aria-label="Inventar" data-i18n-aria="hudButton.inventory">🎒<span class="hud-key" translate="no">I</span></button>
-    <button id="skills-button" class="hud-button" type="button" data-menu-action="menuSkills" aria-label="Fähigkeiten und Talente" data-i18n-aria="hudButton.skills">✦<span class="hud-key" translate="no">K</span></button>
+    <button id="skills-button" class="hud-button" type="button" data-menu-action="menuSkills" aria-label="Fähigkeiten" data-i18n-aria="hudButton.skills">✦<span class="hud-key" translate="no">K</span></button>
+    <button id="talents-button" class="hud-button" type="button" aria-label="Talente" data-i18n-aria="hudButton.talents">🌟<span class="hud-key" translate="no"></span></button>
     <button id="menu-button" class="hud-button" type="button" data-menu-action="pause" aria-label="Menü" data-i18n-aria="hudButton.menu">☰<span class="hud-key" translate="no">Esc</span></button>
   </div>
   <div id="toast-container" aria-live="polite"></div>
@@ -105,75 +108,118 @@
 
   <div id="menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="panel">
-      <h1 id="menu-title" data-i18n="pause.title">Pause</h1>
-      <p id="menu-info" class="muted"></p>
+      <h1 id="menu-title" class="m-title" data-i18n="pause.title">Pause</h1>
 
-      <div class="menu-view" data-view="main">
-        <button type="button" data-action="resume" data-i18n="pause.resume">Weiterspielen</button>
-        <button type="button" data-action="save" data-i18n="pause.save">Jetzt speichern</button>
-        <button type="button" data-action="end-run" id="btn-end-run" class="hidden" data-i18n="pause.endRun">Lauf beenden</button>
-        <button type="button" data-action="tower-give-up" id="btn-tower-give-up" class="hidden danger" data-i18n="tower.giveUp">Turm-Lauf aufgeben</button>
-        <button type="button" data-action="show-settings" data-i18n="pause.settings">Einstellungen</button>
-        <button type="button" data-action="show-export" data-i18n="pause.export">Spielstand exportieren</button>
-        <button type="button" data-action="show-import" data-i18n="pause.import">Spielstand importieren</button>
-        <button type="button" data-action="restore-backup" id="btn-restore" class="hidden" data-i18n="pause.restore">Sicherung wiederherstellen</button>
-        <button type="button" data-action="to-title" data-i18n="pause.toTitle">Zum Titelbildschirm</button>
-        <div class="row hidden" data-platform="desktop"><button type="button" data-action="fullscreen" data-i18n="desktop.fullscreen">Vollbild an/aus</button><button type="button" data-action="quit" data-i18n="desktop.quit">Spiel beenden</button></div>
-        <button type="button" data-action="reset" class="danger" data-i18n="pause.reset">Spielstand zurücksetzen</button>
+      <!-- Pause (0.7 M1, Entwurf m1-1): Mitte zwischen zwei Säulen die Spielknöpfe, rechts der Spielstand mit abgesetztem „Zurücksetzen“.
+           Symbole über data-micon (js/ui/menuIcons.js), Texte in <span data-i18n>, damit das Symbol beim Übersetzen bleibt. -->
+      <div class="menu-view pause-view" data-view="main">
+        <div class="pause-center">
+          <div class="pause-pillar" aria-hidden="true"></div>
+          <div class="pause-buttons">
+            <button type="button" data-action="resume" class="btn-go btn-big" data-micon="play" data-focus><span data-i18n="pause.resume">Weiterspielen</span></button>
+            <button type="button" data-action="save" data-micon="save"><span data-i18n="pause.save">Jetzt speichern</span></button>
+            <button type="button" data-action="show-settings" data-micon="gear"><span data-i18n="pause.settings">Einstellungen</span></button>
+            <button type="button" data-action="end-run" id="btn-end-run" class="hidden" data-micon="flag"><span data-i18n="pause.endRun">Lauf beenden</span></button>
+            <button type="button" data-action="tower-give-up" id="btn-tower-give-up" class="hidden danger" data-micon="flag"><span data-i18n="tower.giveUp">Turm-Lauf aufgeben</span></button>
+            <button type="button" data-action="fullscreen" class="hidden" data-platform="desktop" data-micon="full"><span data-i18n="desktop.fullscreen">Vollbild an/aus</span></button>
+            <button type="button" data-action="to-title" data-micon="home"><span data-i18n="pause.toTitle">Zum Titelbildschirm</span></button>
+            <button type="button" data-action="quit" class="hidden" data-platform="desktop" data-micon="power"><span data-i18n="desktop.quit">Spiel beenden</span></button>
+          </div>
+          <div class="pause-pillar" aria-hidden="true"></div>
+        </div>
+        <aside class="pause-side">
+          <h2 class="pause-side-head" data-micon="save"><span data-i18n="pause.saveGroup">Spielstand</span></h2>
+          <button type="button" data-action="show-export" data-micon="up"><span data-i18n="pause.exportShort">Exportieren</span></button>
+          <button type="button" data-action="show-import" data-micon="down"><span data-i18n="pause.importShort">Importieren</span></button>
+          <button type="button" data-action="restore-backup" id="btn-restore" class="hidden" data-micon="back"><span data-i18n="pause.restore">Sicherung wiederherstellen</span></button>
+          <div class="m-divider" aria-hidden="true"></div>
+          <button type="button" data-action="reset" class="danger" data-micon="warn" aria-label="Spielstand zurücksetzen" data-i18n-aria="pause.reset"><span data-i18n="pause.resetShort">Zurücksetzen</span></button>
+          <p id="menu-info" class="muted"></p>
+        </aside>
       </div>
 
-      <div class="menu-view hidden" data-view="settings">
-        <h2 data-i18n="pause.settings">Einstellungen</h2>
-        <div class="settings-list">
-          <label class="setting-row"><span data-i18n="settings.masterVolume">Gesamtlautstärke</span><input type="range" min="0" max="100" step="5" data-setting="masterVolume"><output data-for="masterVolume"></output></label>
-          <label class="setting-row"><span data-i18n="settings.sfxVolume">Effekte &amp; Kampf</span><input type="range" min="0" max="100" step="5" data-setting="sfxVolume"><output data-for="sfxVolume"></output></label>
-          <label class="setting-row"><span data-i18n="settings.uiVolume">Menüs</span><input type="range" min="0" max="100" step="5" data-setting="uiVolume"><output data-for="uiVolume"></output></label>
-          <label class="setting-row"><span data-i18n="settings.ambientVolume">Umgebung</span><input type="range" min="0" max="100" step="5" data-setting="ambientVolume"><output data-for="ambientVolume"></output></label>
-          <div class="setting-row"><span data-i18n="settings.quality">Effektqualität</span>
-            <div class="chips" data-setting="quality">
-              <button type="button" class="chip" data-value="low" data-i18n="settings.qualityLow">Niedrig</button>
-              <button type="button" class="chip" data-value="medium" data-i18n="settings.qualityMedium">Mittel</button>
-              <button type="button" class="chip" data-value="high" data-i18n="settings.qualityHigh">Hoch</button>
-            </div>
+      <!-- Einstellungen in Gruppen (0.7 M1, Entwurf m1-2): links die Gruppen (Reiter, LB/RB am Controller), rechts deren Zeilen mit kurzer
+           Erklärung. Alle Eingaben behalten data-setting; saveMenu.js zeigt die gewählte Gruppe (data-group). -->
+      <div class="menu-view hidden settings-view" data-view="settings">
+        <h2 class="m-title" data-micon="gear"><span data-i18n="pause.settings">Einstellungen</span></h2>
+        <div class="settings-body">
+          <div class="settings-side">
+          <nav class="settings-groups" data-tabs>
+            <button type="button" class="settings-group-tab active" data-group-tab="sound" data-micon="sound"><span data-i18n="settings.groupSound">Ton</span></button>
+            <button type="button" class="settings-group-tab" data-group-tab="graphics" data-micon="brush"><span data-i18n="settings.groupGraphics">Grafik &amp; Effekte</span></button>
+            <button type="button" class="settings-group-tab" data-group-tab="game" data-micon="cross"><span data-i18n="settings.groupGame">Spiel &amp; Zielkreuz</span></button>
+            <button type="button" class="settings-group-tab" data-group-tab="controller" data-micon="pad"><span data-i18n="settings.groupController">Controller</span></button>
+            <button type="button" class="settings-group-tab hidden" data-platform="desktop" data-group-tab="updates" data-micon="down"><span data-i18n="settings.autoUpdate">Updates</span></button>
+          </nav>
+          <button type="button" class="settings-back" data-action="back" data-micon="back"><span data-i18n="common.back">Zurück</span></button>
           </div>
-          <div class="setting-row"><span data-i18n="settings.crosshairColor">Zielkreuz: Farbe</span>
-            <div class="chips" data-setting="crosshairColor">
-              <button type="button" class="chip" data-value="white" data-i18n="settings.crosshairWhite">Weiß</button>
-              <button type="button" class="chip" data-value="yellow" data-i18n="settings.crosshairYellow">Gelb</button>
-              <button type="button" class="chip" data-value="cyan" data-i18n="settings.crosshairCyan">Cyan</button>
-              <button type="button" class="chip" data-value="green" data-i18n="settings.crosshairGreen">Grün</button>
-              <button type="button" class="chip" data-value="magenta" data-i18n="settings.crosshairMagenta">Magenta</button>
+          <div class="settings-pane">
+            <div class="settings-list" data-group="sound">
+              <h3 data-i18n="settings.groupSound">Ton</h3>
+              <label class="setting-row"><span class="setting-text"><span data-i18n="settings.masterVolume">Gesamtlautstärke</span><small data-i18n="settings.hint.masterVolume">Lautstärke aller Klänge zusammen.</small></span><input type="range" min="0" max="100" step="5" data-setting="masterVolume"><output data-for="masterVolume"></output></label>
+              <label class="setting-row"><span class="setting-text"><span data-i18n="settings.sfxVolume">Effekte &amp; Kampf</span><small data-i18n="settings.hint.sfxVolume">Treffer, Zauber und Gegner.</small></span><input type="range" min="0" max="100" step="5" data-setting="sfxVolume"><output data-for="sfxVolume"></output></label>
+              <label class="setting-row"><span class="setting-text"><span data-i18n="settings.uiVolume">Menüs</span><small data-i18n="settings.hint.uiVolume">Klicks und Töne in den Menüs.</small></span><input type="range" min="0" max="100" step="5" data-setting="uiVolume"><output data-for="uiVolume"></output></label>
+              <label class="setting-row"><span class="setting-text"><span data-i18n="settings.ambientVolume">Umgebung</span><small data-i18n="settings.hint.ambientVolume">Hintergrundklänge wie Knistern und ferne Hammerschläge.</small></span><input type="range" min="0" max="100" step="5" data-setting="ambientVolume"><output data-for="ambientVolume"></output></label>
             </div>
-          </div>
-          <div class="setting-row"><span data-i18n="settings.crosshairSize">Zielkreuz: Größe</span>
-            <div class="chips" data-setting="crosshairSize">
-              <button type="button" class="chip" data-value="normal" data-i18n="settings.crosshairNormal">Normal</button>
-              <button type="button" class="chip" data-value="large" data-i18n="settings.crosshairLarge">Groß</button>
+            <div class="settings-list hidden" data-group="graphics">
+              <h3 data-i18n="settings.groupGraphics">Grafik &amp; Effekte</h3>
+              <div class="setting-row"><span class="setting-text"><span data-i18n="settings.quality">Effektqualität</span><small data-i18n="settings.hint.quality">Niedrig spart Leistung, Hoch zeigt alle Partikel und Lichter.</small></span>
+                <div class="chips" data-setting="quality">
+                  <button type="button" class="chip" data-value="low" data-i18n="settings.qualityLow">Niedrig</button>
+                  <button type="button" class="chip" data-value="medium" data-i18n="settings.qualityMedium">Mittel</button>
+                  <button type="button" class="chip" data-value="high" data-i18n="settings.qualityHigh">Hoch</button>
+                </div>
+              </div>
+              <label class="setting-row setting-check"><span class="setting-text"><span data-i18n="settings.screenShake">Bildschirmwackeln</span><small data-i18n="settings.hint.screenShake">Bei schweren Treffern und Boss-Angriffen.</small></span><input type="checkbox" data-setting="screenShake"></label>
+              <label class="setting-row setting-check"><span class="setting-text"><span data-i18n="settings.hitStop">Treffer-Stopp bei schweren Treffern</span><small data-i18n="settings.hint.hitStop">Das Spiel hält bei schweren Treffern kurz an.</small></span><input type="checkbox" data-setting="hitStop"></label>
+              <label class="setting-row setting-check"><span class="setting-text"><span data-i18n="settings.flashes">Blitze und Aufblitzen im Raum</span><small data-i18n="settings.hint.flashes">Ausschalten, wenn dich Blitze stören.</small></span><input type="checkbox" data-setting="flashes"></label>
+              <label class="setting-row setting-check"><span class="setting-text"><span data-i18n="settings.ultimatePortrait">Porträt bei ultimativen Fähigkeiten</span><small data-i18n="settings.hint.ultimatePortrait">Bild deiner Klasse beim Auslösen.</small></span><input type="checkbox" data-setting="ultimatePortrait"></label>
+              <label class="setting-row setting-check"><span class="setting-text"><span data-i18n="settings.damageNumbers">Schadenszahlen anzeigen</span><small data-i18n="settings.hint.damageNumbers">Zahlen über getroffenen Gegnern.</small></span><input type="checkbox" data-setting="damageNumbers"></label>
             </div>
-          </div>
-          <label class="setting-row setting-check"><span data-i18n="settings.damageNumbers">Schadenszahlen anzeigen</span><input type="checkbox" data-setting="damageNumbers"></label>
-          <label class="setting-row setting-check"><span data-i18n="settings.screenShake">Bildschirmwackeln</span><input type="checkbox" data-setting="screenShake"></label>
-          <label class="setting-row setting-check"><span data-i18n="settings.hitStop">Treffer-Stopp bei schweren Treffern</span><input type="checkbox" data-setting="hitStop"></label>
-          <label class="setting-row setting-check"><span data-i18n="settings.flashes">Blitze und Aufblitzen im Raum</span><input type="checkbox" data-setting="flashes"></label>
-          <label class="setting-row setting-check"><span data-i18n="settings.ultimatePortrait">Porträt bei ultimativen Fähigkeiten</span><input type="checkbox" data-setting="ultimatePortrait"></label>
-          <label class="setting-row setting-check"><span data-i18n="settings.aimAssist">Controller: Zielhilfe</span><input type="checkbox" data-setting="aimAssist"></label>
-          <label class="setting-row setting-check"><span data-i18n="settings.vibration">Controller: Vibration</span><input type="checkbox" data-setting="vibration"></label>
-          <label class="setting-row"><span data-i18n="settings.deadzone">Controller: Totzone der Sticks</span><input type="range" min="5" max="50" step="5" data-setting="deadzone"><output data-for="deadzone"></output></label>
-          <div class="setting-row hidden" data-platform="desktop"><span data-i18n="settings.autoUpdate">Updates</span>
-            <div class="chips" data-update-level>
-              <button type="button" class="chip" data-value="off" data-i18n="settings.updateOff">Aus</button>
-              <button type="button" class="chip" data-value="notice" data-i18n="settings.updateNotice">Nur Hinweis</button>
-              <button type="button" class="chip" data-value="download" data-i18n="settings.updateDownload">Updates laden</button>
+            <div class="settings-list hidden" data-group="game">
+              <h3 data-i18n="settings.groupGame">Spiel &amp; Zielkreuz</h3>
+              <div class="setting-row"><span class="setting-text"><span data-i18n="settings.crosshairColor">Zielkreuz: Farbe</span><small data-i18n="settings.hint.crosshairColor">Farbe des Zielkreuzes im Kampf.</small></span>
+                <div class="chips" data-setting="crosshairColor">
+                  <button type="button" class="chip" data-value="white" data-i18n="settings.crosshairWhite">Weiß</button>
+                  <button type="button" class="chip" data-value="yellow" data-i18n="settings.crosshairYellow">Gelb</button>
+                  <button type="button" class="chip" data-value="cyan" data-i18n="settings.crosshairCyan">Cyan</button>
+                  <button type="button" class="chip" data-value="green" data-i18n="settings.crosshairGreen">Grün</button>
+                  <button type="button" class="chip" data-value="magenta" data-i18n="settings.crosshairMagenta">Magenta</button>
+                </div>
+              </div>
+              <div class="setting-row"><span class="setting-text"><span data-i18n="settings.crosshairSize">Zielkreuz: Größe</span><small data-i18n="settings.hint.crosshairSize">Ein großes Zielkreuz siehst du im Gedränge leichter.</small></span>
+                <div class="chips" data-setting="crosshairSize">
+                  <button type="button" class="chip" data-value="normal" data-i18n="settings.crosshairNormal">Normal</button>
+                  <button type="button" class="chip" data-value="large" data-i18n="settings.crosshairLarge">Groß</button>
+                </div>
+              </div>
+              <div class="setting-row setting-action"><span class="setting-text"><span data-i18n="bindings.title">Steuerung belegen</span><small data-i18n="settings.hint.bindings">Tasten und Controller-Knöpfe frei belegen.</small></span>
+                <button type="button" data-action="show-bindings" data-micon="keys"><span data-i18n="settings.open">Öffnen</span></button></div>
+              <div class="setting-row setting-action hidden" data-platform="desktop"><span class="setting-text"><span data-i18n="settings.shortcuts">Verknüpfungen auf Desktop und im Startmenü anlegen</span><small data-i18n="settings.hint.shortcuts">Damit du MIMO schneller startest.</small></span>
+                <button type="button" data-action="create-shortcuts" data-micon="up"><span data-i18n="settings.create">Anlegen</span></button></div>
             </div>
+            <div class="settings-list hidden" data-group="controller">
+              <h3 data-i18n="settings.groupController">Controller</h3>
+              <label class="setting-row setting-check"><span class="setting-text"><span data-i18n="settings.aimAssist">Controller: Zielhilfe</span><small data-i18n="settings.hint.aimAssist">Hilft beim Zielen mit dem Controller.</small></span><input type="checkbox" data-setting="aimAssist"></label>
+              <label class="setting-row setting-check"><span class="setting-text"><span data-i18n="settings.vibration">Controller: Vibration</span><small data-i18n="settings.hint.vibration">Der Controller vibriert bei starken Treffern.</small></span><input type="checkbox" data-setting="vibration"></label>
+              <label class="setting-row"><span class="setting-text"><span data-i18n="settings.deadzone">Controller: Totzone der Sticks</span><small data-i18n="settings.hint.deadzone">So weit musst du einen Stick bewegen, bis er reagiert.</small></span><input type="range" min="5" max="50" step="5" data-setting="deadzone"><output data-for="deadzone"></output></label>
+            </div>
+            <div class="settings-list hidden" data-group="updates">
+              <h3 data-i18n="settings.autoUpdate">Updates</h3>
+              <div class="setting-row hidden" data-platform="desktop"><span class="setting-text"><span data-i18n="settings.autoUpdate">Updates</span><small data-i18n="settings.hint.updates">Wie MIMO mit neuen Versionen umgeht.</small></span>
+                <div class="chips" data-update-level>
+                  <button type="button" class="chip" data-value="off" data-i18n="settings.updateOff">Aus</button>
+                  <button type="button" class="chip" data-value="notice" data-i18n="settings.updateNotice">Nur Hinweis</button>
+                  <button type="button" class="chip" data-value="download" data-i18n="settings.updateDownload">Updates laden</button>
+                </div>
+              </div>
+              <p class="muted small setting-hint hidden" data-platform="desktop" id="update-status" aria-live="polite"></p>
+              <div class="chips hidden" data-platform="desktop" id="update-recheck"><button type="button" class="chip" data-action="recheck-updates" data-i18n="settings.updateRecheck">Erneut prüfen</button></div>
+              <button type="button" class="hidden setting-wide" data-platform="desktop" data-action="previous-version" id="update-previous" data-micon="back"><span data-i18n="settings.previousVersion">Vorige Version starten</span></button>
+            </div>
+            <p class="muted small settings-note" data-i18n="settings.note">Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.</p>
           </div>
-          <p class="muted small setting-hint hidden" data-platform="desktop" id="update-status" aria-live="polite"></p>
-          <div class="chips hidden" data-platform="desktop" id="update-recheck"><button type="button" class="chip" data-action="recheck-updates" data-i18n="settings.updateRecheck">Erneut prüfen</button></div>
         </div>
-        <button type="button" data-action="show-bindings" data-i18n="bindings.title">Steuerung belegen</button>
-        <button type="button" class="hidden" data-platform="desktop" data-action="previous-version" id="update-previous" data-i18n="settings.previousVersion">Vorige Version starten</button>
-        <button type="button" class="hidden" data-platform="desktop" data-action="create-shortcuts" data-i18n="settings.shortcuts">Verknüpfungen auf Desktop und im Startmenü anlegen</button>
-        <p class="muted small" data-i18n="settings.note">Einstellungen werden sofort gespeichert und bleiben auch beim Zurücksetzen des Spielstands erhalten.</p>
-        <button type="button" data-action="back" data-i18n="common.back">Zurück</button>
       </div>
 
       <div class="menu-view hidden" data-view="bindings">
@@ -455,6 +501,7 @@
   <script src="js/data/towerRooms.js"></script>
   <script src="js/data/effects.js"></script>
   <script src="js/data/patchnotes.js"></script>
+  <script src="js/data/menuIcons.js"></script>
   <script src="js/data/mastery.js"></script>
   <script src="js/utils/base64.js"></script>
   <script src="js/save/migrations.js"></script>
@@ -574,6 +621,8 @@
   <script src="js/ui/saveMenu.js"></script>
   <script src="js/ui/focusNav.js"></script>
   <script src="js/ui/padKeyboard.js"></script>
+  <script src="js/ui/menuIcons.js"></script>
+  <script src="js/ui/menuRail.js"></script>
   <script src="js/ui/menuOverview.js"></script>
   <script src="js/ui/titleBackdrop.js"></script>
   <script src="js/ui/titleScene.js"></script>

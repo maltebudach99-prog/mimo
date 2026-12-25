@@ -665,12 +665,14 @@
     await test('Einstellungen: Regler per Links/Rechts, Häkchen mit A; B geht eine Ebene zurück', async () => {
       g.saveMenu.toggleSettings();
       await tick();
+      doc.querySelector('[data-group-tab="controller"]').click(); // Einstellungen in Gruppen (0.7 M1): erst die Gruppe wählen
       const range = doc.querySelector('[data-setting="deadzone"]');
       range.focus();
       const v = g.settings.get('deadzone');
       tap(pad, 'Right');
       near(g.settings.get('deadzone'), v + 0.05, 1e-9, 'Regler');
       tap(pad, 'Left');
+      doc.querySelector('[data-group-tab="graphics"]').click();
       const check = doc.querySelector('[data-setting="screenShake"]');
       check.focus();
       const c = g.settings.get('screenShake');
@@ -681,6 +683,37 @@
       assert(g.saveMenu.isOpen && g.saveMenu.currentView === 'main', 'eine Ebene');
       tap(pad, 'B');
       assert(!g.loop.paused, 'zu');
+    });
+
+    await test('Menüleiste (0.7 M1): in der Pause breit, sonst schmal, wechselt direkt, Reiter, aus im Spiel', async () => {
+      const R = g.menuRail, rail = doc.getElementById('menu-rail');
+      const item = (id) => rail.querySelector(`[data-rail="${id}"]`);
+      assert(rail.classList.contains('hidden'), 'im Spiel sichtbar');
+      g.saveMenu.open();
+      await tick();
+      assert(!rail.classList.contains('hidden') && rail.classList.contains('wide') && item('pause').classList.contains('active'), 'Pause: breit, Pause gewählt');
+      item('inventory').click();
+      await tick();
+      assert(g.inventoryMenu.isOpen && !g.saveMenu.isOpen && !rail.classList.contains('wide') && R.current === 'inventory', 'Inventar über die Leiste');
+      item('talents').click();
+      await tick();
+      assert(g.skillMenu.isOpen && g.skillMenu.tab === 'talents' && !g.inventoryMenu.isOpen && R.current === 'talents', 'Talente');
+      item('abilities').click();
+      await tick();
+      assert(g.skillMenu.isOpen && g.skillMenu.tab === 'abilities' && R.current === 'abilities', 'Reiter Fähigkeiten');
+      item('shop').click();
+      await tick();
+      assert(g.shopMenu.isOpen && !g.skillMenu.isOpen && R.current === 'shop', 'Shop');
+      item('pause').click();
+      await tick();
+      assert(g.saveMenu.isOpen && !g.shopMenu.isOpen && g.loop.paused, 'zurück in die Pause');
+      g.saveMenu.showView('settings');
+      await tick();
+      assert(!rail.classList.contains('wide') && !rail.classList.contains('hidden'), 'Einstellungen: schmal');
+      g.saveMenu.close();
+      await tick();
+      assert(rail.classList.contains('hidden') && !doc.body.classList.contains('rail-on') && !g.loop.paused, 'aus nach dem Schließen');
+      return R.entries.length + ' Einträge';
     });
 
     await test('Zielkreuz (0.6): eigener zweifarbiger CSS-Cursor auf dem Spielfeld, Farbe/Größe einstellbar, keine Warnfarbe, fehlt → Standard', async () => {

@@ -156,7 +156,7 @@ for (const e of [P.versions[0], P.versions.find((x) => x.version === G.VERSION)]
     await test('Spiel: HUD-Button 📰 mit Taste N vorhanden', () => {
       assert(g, 'Spiel nicht geladen');
       const b = doc.getElementById('patchnotes-button');
-      assert(b && b.textContent.includes('📰') && b.textContent.includes('N'), 'Button fehlt');
+      assert(b && (b.dataset.glyph || b.textContent).includes('📰') && b.textContent.includes('N'), 'Button fehlt'); // Symbol als SVG, Schriftzeichen in data-glyph (0.7 M1)
       assert(g.patchNotesMenu && g.patchNotes, 'Menü nicht verdrahtet');
     });
 

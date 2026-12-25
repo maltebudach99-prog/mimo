@@ -57,7 +57,9 @@
         entry.dataset.button = b.id;
         const icon = document.createElement('span');
         icon.className = 'overview-icon';
-        icon.textContent = b.firstChild.textContent;
+        const name = G.menuIconData && G.menuIconData.buttons[b.id]; // gemeinsamer Symbolsatz (0.7 M1), sonst das Schriftzeichen
+        if (name && G.menuIcons) icon.appendChild(G.menuIcons.svg(name));
+        else icon.textContent = b.dataset.glyph || b.firstChild.textContent;
         entry.append(icon, b.getAttribute('aria-label'));
         grid.appendChild(entry);
       }

@@ -52,10 +52,11 @@
     return cached(`l:${dev}:${action}`, () => names(dev, action)[0] || (dev === 'keys' && action === 'pause' ? names(dev, 'back')[0] : '') || '');
   }
 
-  // Symbol des Menüknopfs oben rechts (Touch, oder wenn keine Taste belegt ist)
+  // Symbol des Menüknopfs oben rechts (Touch, oder wenn keine Taste belegt ist). Seit 0.7 M1 zeigt der Knopf ein gezeichnetes Symbol;
+  // für Texte bleibt das Schriftzeichen in data-glyph (gesetzt von js/main.js beim Einsetzen der Symbole).
   function icon(action) {
     const b = document.querySelector(`[data-menu-action="${action}"]`);
-    return b ? b.firstChild.textContent : '';
+    return b ? b.dataset.glyph || b.firstChild.textContent : '';
   }
 
   function hint(action) {
