@@ -237,6 +237,36 @@
     });
 
     // ---------- Im Spiel ----------
+    await test('Begrenzer am Ausgang (0.7 M4): normale Lautstärke unverändert, Spitzen über 0 dBFS werden abgefangen', async () => {
+      const L = MD.limiter;
+      assert(L && L.threshold < 0 && L.threshold > -6 && L.ratio >= 10, 'Daten: Schwelle knapp unter 0 dBFS, hartes Verhältnis');
+      const { a } = make();
+      assert(a.limiter && a.out && a.out !== a.master, 'Begrenzer nicht eingebaut');
+      a.ctx.close();
+      // gleiche Kette wie im Spiel, offline gerechnet (Sinus 440 Hz, erste halbe Sekunde = Einschwingen)
+      const run = async (amp) => {
+        const sr = 48000, oc = new OfflineAudioContext(1, sr, sr);
+        const sys = Object.create(G.AudioSystem.prototype); // ohne Konstruktor: keine Listener an window
+        sys.music = md(); sys.ctx = oc; sys.master = oc.createGain(); sys._limiter();
+        const o = oc.createOscillator(); o.frequency.value = 440;
+        const g = oc.createGain(); g.gain.value = amp;
+        o.connect(g); g.connect(sys.master); o.start();
+        const y = (await oc.startRendering()).getChannelData(0);
+        let pk = 0; for (let i = sr / 2; i < sr; i++) pk = Math.max(pk, Math.abs(y[i]));
+        return pk;
+      };
+      const notes = [];
+      for (const amp of [0.01, 0.1, 0.4]) {
+        const d = 20 * Math.log10((await run(amp)) / amp);
+        notes.push(`${(20 * Math.log10(amp)).toFixed(0)} dBFS → ${d >= 0 ? '+' : ''}${d.toFixed(2)} dB`);
+        assert(Math.abs(d) < 0.15, `leises Signal ${amp} verändert um ${d.toFixed(2)} dB (trimDb nachmessen: Ausgaben/0.7-werkzeug/audio/begrenzer.html)`);
+      }
+      const hot = await run(2); // +6 dBFS
+      assert(hot < 1, '+6 dBFS kommt mit ' + (20 * Math.log10(hot)).toFixed(2) + ' dBFS heraus');
+      notes.push(`+6 dBFS → ${(20 * Math.log10(hot)).toFixed(2)} dBFS`);
+      return notes.join(', ');
+    });
+
     SaveKeys.isolate();
     const errors = [];
     const frame = document.createElement('iframe');

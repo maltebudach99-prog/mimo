@@ -2858,3 +2858,10 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 
 ### Spieltest Welt-Bosse nach WB9, 25.12.2026 – Entscheidung Nutzer
 - Nutzer hat getestet: „Bosse passen so“. Die Werte aus 7a24fc3 gelten für 0.7, Phasenschutz wird nicht weiter gekürzt. Offene Fragen aus WB8 und WB9 dazu sind erledigt.
+
+### 0.7 U1 Musik und Klänge eingebaut, 25.12.2026 (f50a10b) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert, kein neues Release. Keine WAV/MP3/OGG und kein `Ausgaben/` im Branch. Hinweis „OpenAI Sound“ steht unter Einstellungen → Ton, in Patchnotes, CHANGELOG und technik.md.
+- Selbst wiederholt: music 12/12, patchnotes 11/11, save 29/29, musik.node.js 7/7 (Paketgrenzen von 0.6.1). Kein Gesamtlauf, der kommt im Abschluss.
+- Alle 13 Nahtproben nachgemessen: keine Lücke (leisestes 10-ms-Stück um die Naht −27 bis −36 dB). Kein Knackser außerhalb dessen, was im Stück selbst vorkommt; am auffälligsten Wald, MIMO, Kristall (dort zuerst hinhören).
+- **Verzerrung bestätigt:** Boss-Stufe 3 hat Spitze −1,3 dB und bekommt +2,5 dB, also +1,2 dB bei beiden Reglern auf 100 %. Effekte kommen noch dazu, einen Begrenzer am Ausgang gibt es nicht. Vor 0.7 beheben.
+- **Hörurteil Nutzer (25.12.2026): „Ich finde die Musik mega, kann von mir aus so bleiben, wenn alles passt.“** Stücke und Lautstärken bleiben. Einzige Änderung: Verzerrung bei voller Lautstärke verhindern (mit M4).

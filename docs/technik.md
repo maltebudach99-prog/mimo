@@ -506,6 +506,11 @@ Regeln dazu: `docs/art-direction.md` Abschnitte 11–19. Entwurf (nie hochladen)
   5,2), Weltgefahren/Aeryx-Muster 1,85, Warnungen 1,47, Boss-Form 0,74, Schatten 0,67, Lebensbalken/Ring/Aufblitzen je ≤ 0,23.
 
 ### Musik und aufgenommene Klänge (0.7 U1)
+- **Begrenzer am Ausgang (0.7 M4):** `master → DynamicsCompressor → trim → destination` (`AudioSystem._limiter`, Daten `musicData.limiter`,
+  Schwelle −2,5 dBFS, Knie 2, 20:1, 1 ms / 250 ms). Chromium hebt alles unter der Schwelle um ≈ 1,09 dB an (Ausgleichsverstärkung des
+  Kompressors) → `trimDb −1,09` nimmt das zurück. Bei geänderten Werten nachmessen: `Ausgaben/0.7-werkzeug/audio/begrenzer-messung.js`
+  (über `shot.ps1`, misst vor/nach dem Begrenzer); Test music prüft ±0,15 dB bei leisen Signalen und < 0 dBFS bei +6 dBFS.
+  Neue Ton-Knoten immer an `master` oder eine Gruppe hängen, nie direkt an `destination`.
 - **Herkunft:** Musik und Soundeffekte wurden mithilfe von OpenAI Sound für MIMO erstellt und nachbearbeitet. Im Spiel steht der Hinweis
   unter Einstellungen → Ton (`settings.musicCredit`) und bei „Mitwirkende“ (`title.creditsSound`). Das unhörbare Wasserzeichen (SynthID)
   bleibt in den Dateien, nicht gezielt entfernen. Musik nie als von Menschen gemacht ausgeben; Steam: KI-Inhalte im Fragebogen angeben.

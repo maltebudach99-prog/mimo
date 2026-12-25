@@ -1,6 +1,6 @@
 // Klänge per Web Audio (läuft auch per file://). Erzeugte Klänge aus effectData.sounds; seit 0.7 U1 zusätzlich aufgenommene Klänge
 // (js/music/sfx.js, ersetzen den erzeugten Klang, sonst Rückfall) und Musik (Stücke js/music/<file>.js, Daten G.musicData): Bus music →
-// musLevel (Pause/Niederlage) → musDuck (Warnklänge senken die Musik kurz ab) → master. Stücke nahtlos per loopStart/loopEnd, Boss-Stufen
+// musLevel (Pause/Niederlage) → musDuck (Warnklänge senken die Musik kurz ab) → master → Begrenzer (0.7 M4, _limiter) → Ausgang. Stücke nahtlos per loopStart/loopEnd, Boss-Stufen
 // laufen gleichzeitig und werden nur übergeblendet. Geladen wird nur, was gebraucht wird; Altes wird freigegeben (_musicGc).
 // Lautstärke: Gesamt × Gruppe (sfx/ui/ambient). Gleiche Klänge werden gedrosselt (minGap).
 // Klangkulisse (0.6 T2 Teil 3b): setAmbience(def) je Turm-Bereich (Daten zone.ambience): Grollen aus zwei Oszillatoren + Tiefpass +
@@ -22,6 +22,8 @@
       this.settings = settings;
       this.ctx = null;
       this.master = null;
+      this.limiter = null; // Begrenzer am Ausgang (0.7 M4), this.out = letzter Knoten vor dem Ausgang
+      this.out = null;
       this.groups = {};
       this.noiseBuffer = null;
       this.lastPlayed = Object.create(null);
@@ -65,7 +67,7 @@
         return;
       }
       this.master = this.ctx.createGain();
-      this.master.connect(this.ctx.destination);
+      this._limiter(); // master → Begrenzer → Ausgang
       for (const g of ['sfx', 'ui', 'ambient']) {
         this.groups[g] = this.ctx.createGain();
         this.groups[g].connect(this.master);
@@ -87,6 +89,30 @@
       this._ambApply(); // Klangkulisse, die vor dem ersten Ton gesetzt wurde
       this._loadSamples();
       this._musicApply(); // Musik, die vor dem ersten Ton gewünscht wurde
+    }
+
+    // Sanfter Begrenzer am Ausgang (0.7 M4): nur Spitzen kurz unter 0 dBFS werden abgefangen, statt hart zu verzerren.
+    // Daten musicData.limiter; trimDb gleicht die eingebaute Ausgleichsverstärkung des Kompressors aus (darunter bleibt alles gleich laut).
+    // Ohne Daten oder ohne DynamicsCompressor geht master direkt zum Ausgang (wie vor 0.7 M4). this.out = letzter Knoten vor dem Ausgang.
+    _limiter() {
+      const c = this.ctx;
+      const L = (this.music && this.music.limiter) || (G.musicData && G.musicData.limiter);
+      this.limiter = null;
+      this.out = this.master;
+      if (!L || typeof c.createDynamicsCompressor !== 'function') { this.master.connect(c.destination); return; }
+      const lim = c.createDynamicsCompressor();
+      lim.threshold.value = L.threshold;
+      lim.knee.value = L.knee;
+      lim.ratio.value = L.ratio;
+      lim.attack.value = L.attack;
+      lim.release.value = L.release;
+      const trim = c.createGain();
+      trim.gain.value = Math.pow(10, (L.trimDb || 0) / 20);
+      this.master.connect(lim);
+      lim.connect(trim);
+      trim.connect(c.destination);
+      this.limiter = lim;
+      this.out = trim;
     }
 
     applyVolume() {

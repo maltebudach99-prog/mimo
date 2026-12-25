@@ -54,6 +54,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ### Verbesserungen
 - Warnklänge und Boss-Ankündigungen senken die Musik kurz ab, damit du sie immer hörst, auch wenn gerade sehr viele Klänge laufen. Im Turm ersetzt die Musik das Dröhnen der Kulisse; Tropfen, Hammer und Glocke bleiben leise hörbar.
+- Bei sehr lauter Einstellung verzerrt der Ton nicht mehr: Wenn Boss-Musik und viele Effekte zusammenkommen, fängt ein sanfter Begrenzer die Spitzen ab. Bei normaler Lautstärke klingt alles wie bisher.
 - Desktop-Version: Der Ton startet gleich beim Start, auch mit Controller. Im Browser startet er jetzt auch nach einem Tastendruck im Menü.
 - Fähigkeiten, Talente, Verbesserungen, Begleiter, Quests, Statistik und Rangliste zeigen jetzt gezeichnete Symbole statt Emojis – in der Fähigkeitenleiste, auf den Touch-Knöpfen und in allen Menüs. Jedes Talent zeigt das Bild seiner Fähigkeit oder seines Baums mit einem kleinen Abzeichen in der Farbe seiner Wirkung; das oberste Talent jedes Baums (die Ultimative) hat ein eigenes Bild.
 - Eisreich – neuer Look: helles Blaugrau mit Schneewehen und zugefrorenen Platten statt Karomuster, am Rand eine Eisklippe mit verschneiten Tannen, Burgresten, Eiskristallen und einem schwachen Polarlicht, in den Ecken ein zugefrorener See. Gegner und eingefrorene Gegner heben sich klar vom Schnee ab.

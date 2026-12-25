@@ -45,6 +45,10 @@
     seam: 0.02,       // s: so lang wird vor der Naht in den Vorlauf übergeblendet (wie werkzeuge/musik/packen-renderer.js)
     decodeRate: 32000, // Hz beim Dekodieren (spart Speicher: 115 s Stereo ≈ 29 MB statt 44 MB bei 48 kHz)
   };
+  // Begrenzer am Ausgang (0.7 M4 Teil 1): greift erst kurz unter 0 dBFS ein (Boss-Stufe 3 + viele Effekte bei Reglern 100 %).
+  // threshold/knee in dBFS, attack/release in s. Der Kompressor des Browsers hebt alles unter der Schwelle von sich aus an
+  // (Ausgleichsverstärkung, Chromium) – trimDb nimmt das zurück, damit normale Lautstärken unverändert bleiben (gemessen, Test music).
+  const limiter = { threshold: -2.5, knee: 2, ratio: 20, attack: 0.001, release: 0.25, trimDb: -1.09 };
   // Turm-Kulisse, solange Musik läuft: das Dröhnen (drone) weicht der Musik, Rauschbett und Einzelklänge (Tropfen, Hammer, Glocke) leiser
   const ambience = { drone: 0, wash: 0.5, calls: 0.6 };
 
@@ -88,5 +92,5 @@
   }
 
   // sfxFile: alle kurzen Klänge in einer Datei (js/music/sfx.js), beim ersten Ton geladen
-  G.musicData = deepFreeze({ tracks, worlds, boss, level, ambience, duck, samples, dir: 'js/music/', sfxFile: 'sfx' });
+  G.musicData = deepFreeze({ tracks, worlds, boss, level, limiter, ambience, duck, samples, dir: 'js/music/', sfxFile: 'sfx' });
 })();
