@@ -217,7 +217,10 @@ Kampfanzeige. Je Menü zuerst ein Entwurf als Bild und das OK des Nutzers. Vorbi
   Material-Formen, Material-Symbole am Boden und im Turm-Menü).
   ✔ **Gebaut** (25.12.2026): M2-Nachbesserung Commit 87f1084, M3 Commit 7a2c9b9; Bilder `Ausgaben/0.7-menue-m3-gebaut/` (art-director: abgenommen).
   **Symbol-Entwürfe** (nur Entwurf): `entwurf/0.7-symbole/` → `Ausgaben/0.7-symbole-entwurf/` (6 Klassenbögen, Bäume + Verbesserungen,
-  Quest-Arten + Begleiter-Werte; Vorschlag Einzel-Talente mit Aufwand `vorschlag-talente.md`, empfohlen Weg A Baukasten) – wartet auf Freigabe.
+  Quest-Arten + Begleiter-Werte; Vorschlag Einzel-Talente mit Aufwand `vorschlag-talente.md`, empfohlen Weg A Baukasten).
+  **Symbole freigegeben** (Nutzer 25.12.2026, mit Nachbesserungen; Abschnitt „Freigabe Symbole“ in `menue-optik-0.7.md`): Talente Weg A + 18 Kapsteine in 0.7,
+  Abzeichen in Wirkungsfarbe, Rahmen in Baumfarbe, Talentbaum-Symbole ≥ 40 px. Ablauf: S1 nachbessern (Bögen „-v2“, art-director stimmt zu) → S2 einbauen
+  (Leiste, Fähigkeiten/Talente, Quests, Verbesserungswahl, Begleiter, Rangliste, Statistik) → S3 Reste (Turm-Schild, Pfad, Schrift ≥ 13 px, „Glüglü“). M4 erst nach der Musik.
 - **M4 Titelbildschirm und Kampfanzeige:** Logo, Knöpfe, Titelfiguren aus F1–F7, HUD, Bossleiste mit Rauten an den Phasengrenzen.
 - Abnahme: AD 11.4, 11.5, 17 (Schrift ab 12 px), 19 (Symbole lesbar von 24 bis 64 px).
 

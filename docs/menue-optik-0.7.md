@@ -325,6 +325,19 @@ Seltenheit MIMO in allen Menüs türkis-weiß statt rosa: Rahmen, Namen, Filter,
 - Noch offen für den Bau: eigene Symbole für Materialien und Fähigkeiten (bis dahin ein Kristall bzw. die alten Symbole), MIMO-Unikat-Rezepte ohne
   Item-Typ zeigen den Kristall, Schließen-X im schmalen Shop neben dem Glücksbonus, Fähigkeiten-Zierschrift auf Kartennamen (Entscheidung Nutzer).
 
+## Freigabe Symbole (Nutzer, 25.12.2026)
+- M3 abgenommen. Symbol-Entwürfe (`Ausgaben/0.7-symbole-entwurf/`) freigegeben mit Nachbesserungen, eingebaut wird erst nach Zustimmung des art-directors zu den „-v2“-Bögen.
+- Talente: Weg A (Grundbild = Symbol des Baums oder der veränderten Fähigkeit + Eckabzeichen der Wirkung), dazu die 18 Kapsteine (oberstes Talent je Baum) einzeln gezeichnet – beides in 0.7.
+- Abzeichen in der Farbe der Wirkung, Rahmen in der Farbe des Baums; Symbole im Talentbaum mindestens 40 px.
+- Nachbessern: alle offenen Punkte aus `pruefung-art-director.md`, dazu Phasensprung (Einrad), Kriegsbanner („b“), Hinrichtung (Koch mit Mütze),
+  Kettenblitz (Teilen-Symbol → gezackter Blitz), Schattenlegion (Burg statt Ritter), Pfeilhagel (Vorhang), Durchschlagender Pfeil und Speerwurf (verknotet),
+  Schattenrolle (Auge), Geistkugel (Spielzeug).
+- Regel: bei 32 px ohne Text erkennbar, höchstens drei Hauptformen, innerhalb einer Klasse keine gleiche Silhouette.
+- Einbau: Fähigkeitenleiste, Fähigkeiten- und Talentmenü, Quests, Verbesserungswahl, Begleiter, Rangliste und Statistik ohne Emojis; ein Zeichensystem (icons.js),
+  einmal zeichnen und zwischenspeichern, nichts Neues im Game Loop; Abklingzeit und Tasten gut lesbar.
+- Reste: Turm-Schild der Weltkarte nicht am Rand, Pfad endet am Inselrand, kleine graue Schrift (Weltkarte, Prestige, Meisterschaft) ≥ 13 px und heller,
+  „Noch eine (2.500 Glüglü)“. Keine Werte, Talent-Ids oder Speicherformat. M4 erst nach der Musik.
+
 ## Freigabe M3 (Nutzer, 25.12.2026)
 - M3 ist freigegeben: Entwürfe in `Ausgaben/0.7-menue-m3/`. Nur Aussehen und Bedienung; Werte, Belohnungen, Chancen, Speicherformat, Tasten
   und Sicherheitsabfragen bleiben.
