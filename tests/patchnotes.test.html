@@ -69,6 +69,23 @@
 for (const e of [P.versions[0], P.versions.find((x) => x.version === G.VERSION)]) assert(e.short || !e.date, `Kurztexte fehlen bei ${e.version}`);
     });
 
+    await test('Neu seit deiner letzten Version: 0.6 → 0.7 zeigt 0.7 und 0.6.1, 0.6.1 → 0.7 nur 0.7, 0.7 nichts', () => {
+      assert(P.versions.some((v) => v.version === '0.6.1' && v.date), '0.6.1 fehlt in den Patchnotes');
+      const order = P.versions.map((v) => v.version);
+      assert(order.indexOf('0.7') < order.indexOf('0.6.1') && order.indexOf('0.6.1') < order.indexOf('0.6'), 'Reihenfolge 0.7 → 0.6.1 → 0.6: ' + order.slice(0, 4).join());
+      const seen = (last) => { const s = new G.PatchNotesSystem({ data: P, currentVersion: '0.7' }); s.deserialize({ lastSeen: last }); return s; };
+      const a = seen('0.6');
+      assert(a.shouldShow() && a.unseenVersions().map((v) => v.version).join() === '0.7,0.6.1', 'von 0.6: ' + a.unseenVersions().map((v) => v.version).join());
+      const b = seen('0.6.1');
+      assert(b.shouldShow() && b.unseenVersions().map((v) => v.version).join() === '0.7', 'von 0.6.1: ' + b.unseenVersions().map((v) => v.version).join());
+      const c = seen('0.7');
+      assert(!c.shouldShow() && c.unseenVersions().length === 0, 'mit 0.7 nichts Neues');
+      // Einträge von 0.6.1 stehen nicht noch einmal unter 0.7
+      const v07 = P.versions.find((v) => v.version === '0.7'), v061 = P.versions.find((v) => v.version === '0.6.1');
+      const in07 = new Set([].concat(...Object.values(v07.sections)));
+      for (const it of [].concat(...Object.values(v061.sections))) assert(!in07.has(it), 'doppelt in 0.7: ' + it.slice(0, 40));
+    });
+
     await test('Popup-Logik: neuer Spieler nie, alter Stand einmal, danach nicht mehr', () => {
       const s = new G.PatchNotesSystem({ data: P, currentVersion: '0.1' });
       s.markNewPlayer();

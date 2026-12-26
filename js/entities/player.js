@@ -647,7 +647,7 @@
         } else {
           this.attackCooldown = 0;
           if (this.noManaTimer <= 0) {
-            combat.showText(this.x, this.y - this.radius - 14, G.t('msg.noMana'), 'info');
+            combat.showText(this.x, this.textY(14), G.t('msg.noMana'), 'info');
             this.noManaTimer = this.cfg.noManaHintInterval;
           }
         }

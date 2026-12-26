@@ -2879,3 +2879,33 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
   8. Name, Titel und Klassen-Abzeichen liegen über dem Begleiter.
   9. Überschriften: Ziffer 0 sieht aus wie ein kleines o („Version o.6“).
 - Empfehlung Fragen: Nacht im Startwald ja; Einstellungen ja; Banner in Klassenfarbe; Lagerfeuer nur Wald, Eis, Vulkan und nie bei Nacht; Kleinkram ja.
+
+### 0.7 M4 gebaut, 25.12.2026 (391104a, 05642fd, 253a8e6, 819b10c, efaa019) – Befund Berater
+- `main` 1a6318f und v0.6.1 unverändert. Selbst wiederholt: controls 38, polish 47, release 35, save 29, title 27 = GESAMT 176/176. Elf gebaute Bilder angesehen: alle neun Punkte behoben. Bildzeit nur gelesen, nicht nachgemessen.
+- Grenze des Randabstands (höchstens 8 % der kürzeren Seite) ist sinnvoll, Handy quer bleibt lesbar.
+- Klein, nicht zwingend: Bossleiste bei 1920×1080 etwa 24 px rechts der Mitte; Halskette liegt beim Magier vor dem Mond; Handy hoch mit 130 % und Rand 64 rückt das Lebensfeld weit nach oben (nur Extremwert).
+- Nächster Schritt: Spieltest Nutzer (Titel, Kampfanzeige), dann Abschluss A mit allen Tests.
+
+### Spieltest Titelbildschirm, 25.12.2026 – Fund Nutzer
+- „Die Items im Titelbildschirm fliegen nicht sauber um einen rum, dabei ruckeln die.“ Ursache: `_clearBanner` in `js/ui/titleScene.js` schiebt die Kreise in festen Stufen (0,04 × Figurgröße) vom Banner weg, dadurch Sprünge. Empfehlung: feste glatte Bahn ohne Ausweichen, Kreise hinten hinter dem Banner, Banner deckt sie kurz ab.
+
+### Spieltest Kampfanzeige, 25.12.2026 – Wunsch Nutzer
+- „Das Quest-Fenster oben rechts muss man wegmachen können.“ Heute gibt es dafür keine Einstellung. Vorschlag für 0.7: Einstellung „Quests im Kampf“ An / Klein / Aus (Standard An), dazu ein kleiner Knopf direkt am Fenster zum Ein- und Ausklappen.
+
+### Nachtschicht 26.12.2026 (17feb0d, 45d857f, 010908b, 6eeafe0, a2b9b68) – Befund Berater
+- `main` 1a6318f, Releases und Tags unverändert. Selbst wiederholt: controls 39, patchnotes 11, polish 47, release 35, save 29, title 28 = GESAMT 189/189. Gesamtlauf 1064/1064, Dauerlauf und Bildzeit nur gelesen.
+- Bilder angesehen: Titelkreise laufen hinter dem Banner durch, Quest-Fenster An/Klein/Aus sauber.
+- **Fund A1 ist falsch gedeutet:** Die weiße Fuchsform ist keine Fähigkeit über der Figur, sondern die Spielerfigur selbst im Neunschwanz-Erwachen (`foxAwakened` in `js/entities/classVisuals.js`, `awakenScale` 1,6 = Entscheid des Nutzers). Empfehlung: Größe und Deckkraft so lassen, nicht durchsichtig machen.
+- A2 (Figur im Gewühl), A3 (Hinweis „Erst ab 9 Schweifen“ über dem Namen), A4 (Warnkreise im Eisreich blass) bestätigt, Empfehlung: klein beheben.
+- Controller-Tastenbilder: Empfehlung nach 0.7 verschieben, die Tastennamen stehen als Text da.
+- Waffenplan: Empfehlungen meist gut. Abweichung bei Frage 7: Der Nutzer sprach nur von Waffen, Rüstung gelingt heute immer → Empfehlung nur Waffen. Widerspruch im Plan: Frage 6 (Hämmer auf Unikate erlaubt) passt nicht zu Abschnitt 8 Muss 1 (Boni von Unikaten kommen beim Laden aus den Daten), sonst wären gewandelte Boni nach dem Neuladen weg.
+
+### 0.7 Abschluss Funde A1–A4, 26.12.2026 (f773d49) – Befund Berater
+- `main` 1a6318f, Releases und Tags unverändert. Selbst wiederholt: controls 39, patchnotes 11, polish 48 = GESAMT 98/98. Codeänderung gelesen, vier Vergleichsbilder angesehen: Fundring, Hinweise über dem Namen und Eis-Konturen passen, Erwachen unverändert.
+- Arena auf Eisboden: kräftige Kontur dort behalten (gleicher heller Boden, gleiches Problem).
+- Im Spieltest beachten: Der erlittene Schaden steht jetzt ebenfalls über Name und Titel, also weiter weg von der Figur.
+- Nächster Schritt: Spieltest Nutzer, dann „Patch hochladen“.
+
+### 0.7 vor dem Release, 26.12.2026 – Befund Berater
+- Spieltest Nutzer bestanden („find alles gut“). Selbst geprüft: G.VERSION 0.7, desktop 0.7.0, MIN_DESKTOP 0.6.1, Datum gesetzt, release 35, patchnotes 11, title 28, save 29, updater 180 = 283/283. `main` 1a6318f, 0.7 noch bei f773d49, kein Release v0.7.
+- Fund: In CHANGELOG/patchnotes fehlt der Abschnitt 0.6.1. Dessen Einträge (3 Balance, 3 Fehlerbehebungen) stehen als neu unter 0.7. Empfehlung: eigenen Abschnitt 0.6.1 (24.12.2026) einfügen, Doppelte aus 0.7 nehmen, dann veröffentlichen.
