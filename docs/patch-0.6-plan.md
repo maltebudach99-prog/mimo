@@ -2944,3 +2944,7 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - `main` 1a6318f und v0.7 unverändert, kein Code unter `js/save/` geändert. Selbst wiederholt: tower 88, title 29, patchnotes 12, release 35, save 29 = 193/193, zwei Läufe gleichzeitig, beide Ergebnisse vollständig.
 - Bilder angesehen: Ergebnis Sieg (breit, quer), Niederlage, Rückfrage – gut. Schmales Ergebnisfenster verdeckt oben die Anzeige: so lassen, der Lauf ist vorbei und der Knopf sichtbar.
 - Rote Löschknöpfe in der Spielstand-Verwaltung: so lassen (Rot = Gefahr passt zur Farbregel). Offen: Spieltest des Nutzers.
+
+### Vorabversion v0.7.1, 26.12.2026 (eb0f999) – Befund Berater
+- Neue Installation: vom Nutzer als passend gemeldet. `main` 1a6318f, für alle weiter v0.7.
+- Update-Test 0.7 → 0.7.1 mit dem veröffentlichten 0.7-ZIP (a8fcabdf…) und eigenem Profil bestanden: Angebot erkannt, geladen in rund 5 s, nach Neustart 0.7.1 aus dem Paket, zweiter Start ebenso. Spielstand (Waldläufer 95, 148 Gegenstände, 54 Legendär/MIMO) ohne Abweichung, Musik in Titel und Wald, 0 Fehler. Echtes Profil unverändert.

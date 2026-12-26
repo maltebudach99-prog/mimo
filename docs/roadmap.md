@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 26.12.2026 (0.7 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.7 (GitHub Release `v0.7`, 26.12.2026, Commit 6774608, Repository `mimo`) · als Nächstes: 0.7.1 (vorgemerkt, noch nicht begonnen)
+Stand: 26.12.2026 (0.7 und 0.7.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.7.1 „Turm-Feinschliff“ (GitHub Release `v0.7.1`, 26.12.2026, Commit eb0f999, Repository `mimo`; davor `v0.7`, Commit 6774608) · als Nächstes: 0.8 Waffen-Update (noch nicht begonnen, Entscheidungen des Nutzers kommen erst)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -275,12 +275,13 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   kamen nicht an). Lösung: info@ als echtes IONOS-Postfach (in GMX/App abrufen), Formdall-Empfänger und Zustellprotokoll prüfen, Test von
   fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
 
-### 0.7.1 – in Arbeit (seit 26.12.2026, Arbeitsbranch patch/0.7.1, ohne Formatänderung)
-- **Turm-Paket** nach `docs/patch-0.7.1-turm-plan.md` (Kurzfassung im Abschnitt „Turm-Paket“ unten).
-- **Titel-Menüs im neuen Look:** Einstellungen, Patchnotes und Rückfragen, die vom Titelbildschirm aus aufgehen, haben noch den alten braunen Stil
+### 0.7.1 – Turm-Feinschliff – ✔ veröffentlicht 26.12.2026 (Desktop: GitHub Release `v0.7.1`, Commit eb0f999; ohne Formatänderung; Browser unverändert 0.5.1)
+Inhalt: Ebene 100 mit Beute und „Turm verlassen“, Stufe II/III ohne Schübe, Stufe I ab Ebene 11 schneller, höchstens 40 Gegner im Turm, nachtblaue Titel-Fenster, neues Turm-Ergebnisfenster, goldener Gefahr-Knopf.
+- ✔ **Turm-Paket** nach `docs/patch-0.7.1-turm-plan.md` (Kurzfassung im Abschnitt „Turm-Paket“ unten).
+- ✔ **Titel-Menüs im neuen Look:** Einstellungen, Patchnotes und Rückfragen, die vom Titelbildschirm aus aufgehen, haben noch den alten braunen Stil
   (`body.title-open` in `css/style.css`) – an den nachtblauen Menü-Look von 0.7 angleichen.
 
-### Turm-Paket direkt nach 0.7 → in 0.7.1 (Beschluss Nutzer 24.12.2026, nicht in 0.7 bauen)
+### Turm-Paket direkt nach 0.7 → in 0.7.1 – ✔ erledigt in 0.7.1 (Beschluss Nutzer 24.12.2026, nicht in 0.7 bauen)
 - Turm Stufe II und III ohne Schübe: alle Gegner sofort (höchstens 40 gleichzeitig, der Rest rückt nach); Stufe I behält Schübe, der nächste kommt früher.
 - Beute nach dem letzten Turm-Boss (Ebene 100): im Raum bleiben und in Ruhe aufsammeln, Knopf „Turm verlassen“; Sieg und Bestwert sofort speichern.
 - Einzelheiten am Ende von `docs/patch-0.6-plan.md` (Spielbericht Mitspieler, Notiz Beute nach dem letzten Turm-Boss).
@@ -302,6 +303,8 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **Turm Stufe III neu bewerten (Beschluss Nutzer 26.12.2026, in 0.7.1 unverändert):** nach dem Waffen-Update alle Klassen auf Stufe III neu messen
   (Bot-Grenze 1200 s je Ebene), dann über Werte, schwache Klassen (Nekromant, Geistfüchsin, Magier) und die Dauer der Bosskämpfe entscheiden.
   Befund 0.7.1: nur mit MIMO-Ausrüstung schaffbar (MIMO-Effekte 18–40 % des Schadens), Bosskämpfe bis 582 s.
+- **Rückfragen-Farben (Beschluss Nutzer 26.12.2026, nicht in 0.7.1):** In normalen Rückfragen (z. B. „Verknüpfungen anlegen?“) den goldgelben Knopf grün machen, damit Gold nur für Unwiderrufliches steht.
+- **Turm-Tests stabil machen (Auftrag Nutzer 26.12.2026):** „Ferrumgor“ (Ebene 90) und „Zerfall“ (Ebene 99) schlagen ab und zu zufällig fehl – beim Start von 0.8 Ursache suchen und stabil machen, ohne die Tests abzuschwächen.
 
 ### 0.9 – Paladin & erster Dungeon (vorher 0.8; verschoben durch das Waffen-Update, Versionsnummer Vorschlag)
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`)

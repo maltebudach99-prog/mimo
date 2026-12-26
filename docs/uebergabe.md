@@ -1,4 +1,4 @@
-# Übergabe – Stand 26.12.2026 (**Desktop 0.7 veröffentlicht**, GitHub Release `v0.7`; Browser unverändert 0.5.1)
+# Übergabe – Stand 26.12.2026 (**Desktop 0.7.1 veröffentlicht**, GitHub Release `v0.7.1`; Browser unverändert 0.5.1)
 
 ## Release 0.7 – erledigt 26.12.2026
 - Patchnotes: 0.6.1-Abschnitt eingefügt, 0.6.1-Einträge aus 0.7 entfernt, Hinweis für 0.6-Nutzer oben bei 0.7 (Test „Neu seit deiner letzten Version“ 0.6/0.6.1/0.7).
@@ -28,15 +28,20 @@
 - Tests ohne Bots: alle 1071/1071; enemies-Leistungstest 0.7 und 0.7.1 je 3/3 bestanden. Bilder `Ausgaben/0.7.1-titelfenster/ebene100/` und `nachher2/`.
 - Offen (Art Director, Kann/Sollte, nicht umgesetzt): Ergebnisfenster schmal reicht bis an die Oberkante (verdeckt HUD); Spielstand-Verwaltung hat noch rote Löschknöpfe (bewusst warm gelassen, Nutzer fragen).
 
-## Release 0.7.1 – läuft (26.12.2026)
+## Release 0.7.1 – erledigt 26.12.2026
+- Vorabversion angelegt; Nutzer hat neue Installation und Update 0.7 → 0.7.1 (eigenes Testprofil) bestanden (Spielstand ohne Abweichung, Musik läuft, 0 Fehler); `-Promote` erledigt.
+- Prüfsumme MIMO-windows.zip 876e5d5a588745ac383126504f2506b5974829b560c8018936f3ad2ef36efa21, Tag v0.7.1 → eb0f999, main unverändert 1a6318f. Probebau-Ordner upload-v0.7.1 gelöscht.
 - Spieltest bestanden, Nutzer sagte „Patch hochladen“ + „Ja“. Tests 1071/1071 (ohne Bots), speicher-waechter: Format gleich wie 0.7.
 - G.VERSION 0.7.1, desktop/package.json 0.7.1, Datum 26.12.2026, Titel-Kasten mit drei Kurzzeilen (`short`). G.MIN_DESKTOP bleibt 0.6.1.
 - Bekannt (wie 0.7, nicht geändert): liegende **epische** Teile auf Ebene 100 gehen beim harten Fensterschließen verloren; Legendär/MIMO werden mitgespeichert.
 
 ## Nächste Schritte
-- Vorabversion v0.7.1 → Test des Nutzers (ZIP + Update von 0.7 mit eigenem Testprofil) → erst auf sein OK `-Promote`, dann Roadmap, CLAUDE.md, Übergabe.
-- **Beim Start von 0.8 (Auftrag Nutzer 26.12.2026):** Die Turm-Tests „Ferrumgor“ (Ebene 90, Spiel: Kolben/Schiene) und „Zerfall“ (Ebene 99: 2 statt 6 gebrochen nach 22 s) schlagen ab und zu zufällig fehl (je einmal im Gesamtlauf, allein grün). Ursache suchen und stabil machen, **ohne sie abzuschwächen**.
-- Waffen-Update 0.8 erst nach den Entscheidungen des Nutzers.
+- 0.8 noch NICHT anfangen – Entscheidungen des Nutzers zum Waffen-Update abwarten.
+- Beim Start von 0.8 zuerst `## 0.8 (in Arbeit)` in CHANGELOG.md und patchnotes.js, dann in publish.ps1 `$devBranch = 'patch/0.8'`, `$devBase = 'patch/0.7.1'`.
+- Dann die zwei vorgemerkten Punkte:
+  - Turm-Tests „Ferrumgor“ (Ebene 90, Spiel: Kolben/Schiene) und „Zerfall“ (Ebene 99: 2 statt 6 gebrochen nach 22 s) schlagen ab und zu zufällig fehl (je einmal im Gesamtlauf, allein grün; Auftrag Nutzer 26.12.2026): Ursache suchen und stabil machen, **ohne sie abzuschwächen**.
+  - Rückfragen: normaler Knopf grün statt gold (Gold nur für Unwiderrufliches).
+- Turm Stufe III nach dem Waffen-Update neu messen (siehe Roadmap 0.8).
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)
 - Commits:
