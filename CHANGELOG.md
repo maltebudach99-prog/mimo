@@ -4,7 +4,7 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.7.1 (in Arbeit) – Turm-Feinschliff
+## 0.7.1 (26.12.2026) – Turm-Feinschliff
 
 ### Neu
 - Ebene 100: Nach dem Sieg über den letzten Turm-Boss ist dein Sieg sofort gespeichert. Die Beute bleibt liegen und verschwindet nicht, du sammelst in Ruhe und verlässt den Turm mit dem Knopf „Turm verlassen“ (Maus, Touch, Controller oder Taste M). Erst danach kommt das Ergebnis. Auch wer vorher zum Titel geht, bekommt die liegende Beute. Das Ergebnisfenster listet danach deine Beute ab Episch auf.

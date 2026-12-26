@@ -28,8 +28,15 @@
 - Tests ohne Bots: alle 1071/1071; enemies-Leistungstest 0.7 und 0.7.1 je 3/3 bestanden. Bilder `Ausgaben/0.7.1-titelfenster/ebene100/` und `nachher2/`.
 - Offen (Art Director, Kann/Sollte, nicht umgesetzt): Ergebnisfenster schmal reicht bis an die Oberkante (verdeckt HUD); Spielstand-Verwaltung hat noch rote Löschknöpfe (bewusst warm gelassen, Nutzer fragen).
 
-## Nächste Schritte – 0.7.1
-- Spieltest des Nutzers abwarten. Kein Release, kein Tag, nichts auf main. Waffen-Update nicht anfangen.
+## Release 0.7.1 – läuft (26.12.2026)
+- Spieltest bestanden, Nutzer sagte „Patch hochladen“ + „Ja“. Tests 1071/1071 (ohne Bots), speicher-waechter: Format gleich wie 0.7.
+- G.VERSION 0.7.1, desktop/package.json 0.7.1, Datum 26.12.2026, Titel-Kasten mit drei Kurzzeilen (`short`). G.MIN_DESKTOP bleibt 0.6.1.
+- Bekannt (wie 0.7, nicht geändert): liegende **epische** Teile auf Ebene 100 gehen beim harten Fensterschließen verloren; Legendär/MIMO werden mitgespeichert.
+
+## Nächste Schritte
+- Vorabversion v0.7.1 → Test des Nutzers (ZIP + Update von 0.7 mit eigenem Testprofil) → erst auf sein OK `-Promote`, dann Roadmap, CLAUDE.md, Übergabe.
+- **Beim Start von 0.8 (Auftrag Nutzer 26.12.2026):** Die Turm-Tests „Ferrumgor“ (Ebene 90, Spiel: Kolben/Schiene) und „Zerfall“ (Ebene 99: 2 statt 6 gebrochen nach 22 s) schlagen ab und zu zufällig fehl (je einmal im Gesamtlauf, allein grün). Ursache suchen und stabil machen, **ohne sie abzuschwächen**.
+- Waffen-Update 0.8 erst nach den Entscheidungen des Nutzers.
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)
 - Commits:

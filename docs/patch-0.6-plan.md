@@ -2939,3 +2939,8 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Stufe III: Werte in 0.7.1 nicht ändern. Das Waffen-Update bringt bis 2,38-fachen Schaden, danach neu messen und erst dann über Werte und schwache Klassen (Nekromant, Geistfüchsin, Magier) entscheiden.
 - Ergebnisfenster „Turm bezwungen!“ wirkt alt: jetzt angleichen und die Beute ab Episch auflisten (stand im Plan 3b, fehlt auf dem Bild).
 - Testskript: Zwei Läufe gleichzeitig benutzen denselben Ordner `%TEMP%\magierballerung-tests` und liefern falsche Ergebnisse. Nie parallel starten.
+
+### 0.7.1 T-P3 Abschluss, 26.12.2026 (6141327) – Befund Berater
+- `main` 1a6318f und v0.7 unverändert, kein Code unter `js/save/` geändert. Selbst wiederholt: tower 88, title 29, patchnotes 12, release 35, save 29 = 193/193, zwei Läufe gleichzeitig, beide Ergebnisse vollständig.
+- Bilder angesehen: Ergebnis Sieg (breit, quer), Niederlage, Rückfrage – gut. Schmales Ergebnisfenster verdeckt oben die Anzeige: so lassen, der Lauf ist vorbei und der Knopf sichtbar.
+- Rote Löschknöpfe in der Spielstand-Verwaltung: so lassen (Rot = Gefahr passt zur Farbregel). Offen: Spieltest des Nutzers.

@@ -9,8 +9,9 @@
   const versions = [
     {
       version: '0.7.1',
-      date: null,
+      date: '26.12.2026',
       title: 'Turm-Feinschliff',
+      short: ['Ebene 100: Beute in Ruhe sammeln', 'Turm: höchstens 40 Gegner, II/III sofort', 'Nachtblaue Fenster und Rückfragen'],
       sections: {
         Neu: [
           'Ebene 100: Nach dem Sieg über den letzten Turm-Boss ist dein Sieg sofort gespeichert. Die Beute bleibt liegen und verschwindet nicht, du sammelst in Ruhe und verlässt den Turm mit dem Knopf „Turm verlassen“ (Maus, Touch, Controller oder Taste M). Erst danach kommt das Ergebnis. Auch wer vorher zum Titel geht, bekommt die liegende Beute. Das Ergebnisfenster listet danach deine Beute ab Episch auf.',
