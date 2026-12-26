@@ -6,6 +6,23 @@
 
   let pendingResolve = null;
 
+  // 0.7.1: Der Satz „… nicht rückgängig …“ erscheint in Gold (Gefahrsignal im Text, nie Rot). Erkennungswort je Sprache: confirm.finalMark.
+  // Nur Textknoten (kein innerHTML). Getrennt wird nur hinter . ! ? vor Leerraum und hinter Zeilenumbrüchen (split mit Lookaround
+  // entfernt kein Zeichen, „1.000“ bleibt ganz) – zusammen ergeben die Teile immer genau den Originaltext.
+  function setText(el, text) {
+    const mark = G.t('confirm.finalMark');
+    el.textContent = '';
+    const parts = String(text).split(/(?<=[.!?])(?=\s)|(?<=\n)/);
+    for (const s of parts) {
+      if (mark && s.indexOf(mark) >= 0) {
+        const span = document.createElement('span');
+        span.className = 'confirm-final';
+        span.textContent = s;
+        el.appendChild(span);
+      } else el.appendChild(document.createTextNode(s));
+    }
+  }
+
   function close(result) {
     document.getElementById('confirm').classList.add('hidden');
     const resolve = pendingResolve;
@@ -17,7 +34,7 @@
   G.confirmDialog = function confirmDialog({ title, text, confirmLabel, cancelLabel = null, danger = true, checkbox = null, primary = false }) {
     if (pendingResolve) close(null);
     document.getElementById('confirm-title').textContent = title;
-    document.getElementById('confirm-text').textContent = text;
+    setText(document.getElementById('confirm-text'), text);
     const row = document.getElementById('confirm-check-row'); // fehlt in älteren Einbettungen (Testseiten)
     if (row) {
       row.classList.toggle('hidden', !checkbox);

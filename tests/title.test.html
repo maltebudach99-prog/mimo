@@ -210,6 +210,20 @@
       ids.forEach((id, i) => assert(onTitle[i] !== warm, `${id} noch warm: ${warm}`));
     });
 
+    await test('Rückfrage (0.7.1): Satz „nicht rückgängig“ in Gold, umkehrbarer Satz nicht, Gefahr-Knopf ohne Rot', async () => {
+      const p = G.confirmDialog({ title: 'T', text: 'Erster Satz. Das lässt sich nicht rückgängig machen. Du kannst es wieder rückgängig machen.', confirmLabel: 'Löschen' });
+      await wait(20);
+      const spans = [...doc.querySelectorAll('#confirm-text .confirm-final')];
+      const text = doc.getElementById('confirm-text').textContent;
+      assert(spans.length === 1 && spans[0].textContent.trim() === 'Das lässt sich nicht rückgängig machen.', 'Gold-Satz: ' + spans.map((s) => s.textContent).join('|'));
+      assert(text === 'Erster Satz. Das lässt sich nicht rückgängig machen. Du kannst es wieder rückgängig machen.', 'Text verändert: ' + text);
+      const gold = W.getComputedStyle(spans[0]).color, ok = W.getComputedStyle(doc.getElementById('confirm-ok'));
+      const [r, gg, b] = ok.backgroundColor.match(/\d+/g).map(Number);
+      assert(gold === 'rgb(240, 217, 160)', 'Satz nicht gold: ' + gold);
+      assert(!(r > 90 && gg < 50 && b < 50), 'Gefahr-Knopf rot: ' + ok.backgroundColor);
+      G.confirmDialog.cancel(); await p;
+    });
+
     await test('Weltszenen: jede Welt eigene Daten, nur bekannte Bausteine, jede sieht anders aus; freier Platz und Startwald Nacht', () => {
       const S = G.titleData.scenes;
       const kinds = new Set(G.TitleBackdrop.kinds);

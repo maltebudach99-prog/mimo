@@ -1230,6 +1230,37 @@ body #confirm button.primary.primary:hover { background: #ffc766; border-color: 
 .tower-panel { background: linear-gradient(160deg, rgba(23, 28, 40, 0.97), rgba(13, 17, 24, 0.97)); }
 .tower-big { font-size: 28px; font-weight: bold; }
 .tower-new { color: #ffd23f; }
+/* Ergebnis (Sieg und Niederlage) im Menü-Look 0.7 (0.7.1): Versuche-Kasten (auch in der Rast) auf Tinte, Titel in Zierschrift, Knöpfe mit Spitzen, Beute ab Episch (Turm-Plan 3b) */
+.tower-panel .tower-stat { background: var(--m-ink); border-color: var(--m-line); }
+.tower-panel .tower-stat span, .tower-panel .tower-dot { color: var(--m-sub); }
+.tower-panel .tower-dot.on { color: var(--m-text); }
+.tower-panel .tower-deco { font: 700 28px/1.15 "MIMO Ziffern", Georgia, "Palatino Linotype", serif; padding-left: 14px; } /* Abstand zur Eck-Raute */
+.tower-panel .tower-result .tower-actions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 46px; padding: 8px 30px; border-width: 2px; border-radius: 20px / 50%; corner-shape: bevel; font-weight: 700;
+}
+.tower-loot { margin: 10px 0; padding: 8px 12px; border-radius: 10px; corner-shape: bevel; background: var(--m-ink); border: 1px solid var(--m-line); }
+.tower-loot h2 { margin: 0 0 6px; font-size: 16px; color: var(--m-light); }
+.tower-loot ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 3px 14px; }
+.tower-loot li { font-weight: 700; display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.tower-loot li span { overflow: hidden; text-overflow: ellipsis; min-width: 0; } /* lange Namen kürzen (voller Name im Tooltip), Seltenheit bleibt sichtbar */
+.tower-loot li small { flex: none; }
+.tower-loot li small { font-weight: 400; color: var(--m-sub); }
+.tower-loot li.r-epic { color: var(--r-epic); }
+.tower-loot li.r-legendary { color: var(--r-legendary); }
+.tower-loot li.r-mimo { color: var(--r-mimo); }
+/* Schmal (Handy quer): kompakt, damit „Zurück ins Hauptspiel“ ohne Scrollen sichtbar bleibt (Rest scrollt im Inhalt) */
+@media (max-height: 480px) {
+  .tower-panel .tower-deco { font-size: 20px; }
+  .tower-result .tower-big { font-size: 20px; }
+  .tower-result p { margin: 3px 0; font-size: 13px; }
+  .tower-loot { margin: 6px 0; padding: 6px 10px; }
+  .tower-loot h2 { font-size: 13px; margin-bottom: 3px; }
+  .tower-loot ul { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1px 10px; }
+  .tower-loot li { font-size: 12px; }
+  .tower-panel .tower-result .tower-actions { margin-top: 8px; }
+  .tower-panel .tower-result .tower-actions button { min-height: 38px; padding: 6px 24px; }
+}
 /* Turm-Übersicht im neuen Menü-Stil (0.6, vom Nutzer abgenommener Entwurf entwurf/0.6-turm-menue/entwurf-turm-menue.js).
    Koordinaten in Entwurfs-Pixeln (1920 × 1080), das Ganze per --k (towerMenu._fit) auf das Fenster skaliert. Farben des Entwurfs:
    Violett #a874ff, Hell #d9c2ff, Tinte #0b0a1c, Feld #13112b, Linie #3b3466, Text #f3efff, Neben #a9a2cc, Gut #5ee08a, Warm #f0d9a0. */
@@ -1588,6 +1619,11 @@ body[data-device="pad"]:not(.title-open) .menu-rail { bottom: 48px; }
 /* Spielstand-Verwaltung (.title-overlay) bleibt warm: rote Löschknöpfe wie bisher (Einstellungen und Rückfragen seit 0.7.1 wie im Spiel) */
 .title-overlay button.danger { color: #e6edf3; background: #6e1f1f; border-color: #a33; }
 .title-overlay button.danger:hover { background: #8a2626; }
+/* Rückfrage (0.7.1, Art Director): Gefahr-Knopf kräftiger (wärmere, hellere Fläche, fette helle Gold-Schrift, Goldschein), nie Rot;
+   der Satz „… nicht rückgängig …“ in Gold (confirmDialog.js, span.confirm-final) */
+#confirm button.danger { color: #ffe7a8; background: #3a2c14; border-color: #f0c860; font-weight: 800; box-shadow: 0 0 0 1px rgba(240, 200, 96, 0.35), 0 0 14px rgba(240, 200, 96, 0.28); }
+#confirm button.danger:hover { background: #4a3818; border-color: #fff1c9; color: #fff6d8; }
+#confirm .confirm-final { color: var(--m-warm); font-weight: 700; }
 /* Abnahme Art-Director (25.12.2026): Warnzeichen an unwiderruflichen Knöpfen der Rückfrage, Kästchen, Chips als Knöpfe, Fußzeile */
 #confirm button.danger::before {
   content: ''; flex: none; width: 18px; height: 18px; background: currentColor;

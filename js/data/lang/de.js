@@ -1503,6 +1503,10 @@
     'tower.doneTitle': 'Turm geschafft!',
     'tower.doneSub': 'Sieg gespeichert. Sammle in Ruhe deine Beute ein – „Turm verlassen“ mit {key}',
     'tower.leave': 'Turm verlassen',
+    'confirm.finalMark': 'nicht rückgängig', // Rückfrage: Satz mit diesem Wortlaut erscheint in Gold (confirmDialog.js)
+    'tower.lootTitle': 'Deine Beute nach dem letzten Boss',
+    'tower.lootNone': 'Diesmal kein Teil ab Episch aufgehoben.',
+    'tower.lootMore': '… und {n} weitere',
     'tower.overtime': 'Die letzten Gegner werden schneller und stärker!',
     'tower.bossDefeatedSub': 'Turm-Bosse geben Beute und Turmsiegel, aber keine Trophäe und keinen Talentpunkt.',
     'tower.sealsGain': '+{count} Turmsiegel',

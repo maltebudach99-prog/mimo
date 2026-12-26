@@ -687,7 +687,7 @@
       const r = this.result || { floor: 0, best: 0, reason: 'death' };
       const title = r.reason === 'done' ? G.t('tower.resultDone') : r.reason === 'giveUp' ? G.t('tower.resultGiveUp') : G.t('tower.resultDeath');
       const newBest = r.floor > 0 && r.floor >= r.best && r.newBest;
-      return `<header class="journal-head"><h1 id="tower-title">${esc(title)}</h1></header>` +
+      return `<header class="journal-head"><h1 id="tower-title" class="tower-deco">${esc(title)}</h1></header>` + // 0.7.1: Zierschrift wie die Menü-Titel
         `<div class="journal-content tower-body tower-result">` +
           // Start-Ebene (T5): gefallen/aufgegeben auf der Ebene NACH der zuletzt geschafften; geschafft im Lauf = floor − start + 1 (Sofort-Tod ab 31: 0)
           `<p class="tower-big">${esc(r.reason === 'done' ? G.t('tower.resultFloor', { floor: r.floor }) : G.t('tower.resultFell', { floor: r.floor + 1 }))}</p>` +
@@ -695,9 +695,21 @@
           (r.reason === 'death' && r.cause ? `<p class="tower-cause">${esc(G.t('tower.resultCause', { cause: r.cause }))}</p>` : '') + // 0.6.1: welcher Angriff getötet hat
           `<p>${esc((r.tier || 1) > 1 ? G.t('tower.resultBestTier', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', tier: this.tower.difficulty(r.tier).name, floor: r.best }) : G.t('tower.resultBest', { name: G.classes[r.classId] ? G.classes[r.classId].name : '', floor: r.best }))}${newBest ? ` <strong class="tower-new">${esc(G.t('tower.newBest'))}</strong>` : ''}</p>` +
           (r.seals > 0 ? `<p>◈ ${esc(G.t('tower.resultSeals', { count: r.seals.toLocaleString('de-DE'), total: this.tower.seals.toLocaleString('de-DE') }))}</p>` : '') +
+          (r.loot ? this._lootHtml(r.loot) : '') +
           `<div class="tower-stat" data-attempts>${this._attemptsHtml()}</div>` +
           `<p class="muted">${esc(G.t('tower.resultKeep'))}</p>` +
-          `<div class="tower-actions"><button type="button" data-tower="to-main" data-focus>${esc(G.t('tower.toMain'))}</button></div>` +
+          `<div class="tower-actions"><button type="button" class="btn-go" data-tower="to-main" data-focus>${esc(G.t('tower.toMain'))}</button></div>` +
+        `</div>`;
+    }
+
+    // Ebene 100 (0.7.1, Turm-Plan 3b): aufgehobene Beute ab Episch, beste zuerst; Seltenheit als Wort (nicht nur Farbe)
+    _lootHtml(loot) {
+      const R = G.itemData.rarities, MAX = 10;
+      const list = loot.slice().sort((a, b) => R[b.rarity].rank - R[a.rarity].rank);
+      const rows = list.slice(0, MAX).map((l) => `<li class="r-${esc(l.rarity)}"><span title="${esc(l.name)}">${esc(l.name)}</span> <small>${esc(R[l.rarity].name)}</small></li>`).join('');
+      return `<div class="tower-loot"><h2>${esc(G.t('tower.lootTitle'))}</h2>` +
+        (list.length ? `<ul>${rows}</ul>` : `<p class="muted">${esc(G.t('tower.lootNone'))}</p>`) +
+        (list.length > MAX ? `<p class="muted">${esc(G.t('tower.lootMore', { n: list.length - MAX }))}</p>` : '') +
         `</div>`;
     }
   }

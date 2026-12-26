@@ -1277,7 +1277,12 @@
         assert(leave.classList.contains('hidden'), 'Knopf bleibt sichtbar');
         assert(g.inventory.items.some((it) => it.id === epic.id), 'epische Beute nicht eingesammelt');
         assert(doc.querySelector('#tower .tower-result').textContent.length > 0, 'Ergebnistext leer');
-        return 'Knopf: ' + leave.textContent;
+        // 0.7.1 (Turm-Plan 3b): Beute ab Episch im Ergebnis, grüner Hauptknopf, Titel in Zierschrift
+        const loot = doc.querySelector('#tower .tower-loot');
+        assert(loot && [...loot.querySelectorAll('li.r-epic')].some((li) => li.textContent.includes(epic.name)), 'Beute-Liste ohne das epische Teil');
+        assert(doc.querySelector('#tower .tower-result [data-tower="to-main"]').classList.contains('btn-go'), 'Zurück-Knopf nicht grün');
+        assert(doc.getElementById('tower-title').classList.contains('tower-deco'), 'Titel ohne Zierschrift');
+        return 'Knopf: ' + leave.textContent + ', Beute: ' + loot.querySelectorAll('li').length;
       } finally { a.quit(); }
     });
 

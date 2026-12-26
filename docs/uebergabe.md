@@ -17,11 +17,19 @@
 - T-P2 Ebene 100: `towerPlace 'done'`, `towerDone`, `leaveTowerDone`/`secureTowerDone` (main.js), `pickups.keepAll`, Knopf `#tower-leave` (schmal rechts unten). T-P3: warme `body.title-open`-Regeln entfernt, `.title-overlay button.danger` (nur Spielstand-Verwaltung/Mitwirkende bleiben warm).
 - Messung: `tab71c.md` (Stufe II mit/ohne Grenze, Stufe III Profile E/H/H+V/M). Bilder `Ausgaben/0.7.1-titelfenster/` (vorher, nachher, ebene100).
 - Tests: alle betroffenen Seiten grün, außer enemies-Leistungstest 12,7–13,5 ms (gleich mit unverändertem 0.7 → Rechnerzustand). obstacles Aeryx und tower Zerfall je einmal wackelig, beim Wiederholen grün.
-- Offene Funde (gemeldet, nicht behoben): Stufe-III-Bosse hängen bei 1–20 % Leben (Pyrkarun, Torgrund, Merduun, auch in 0.7); 6 Zeitabbrüche Stufe I/II mit stehenden Randgegnern (wohl Bot); `canSpawnMore` zählt Hindernisse mit.
+- Offene Funde (gemeldet, nicht behoben): ~~Stufe-III-Bosse hängen~~ **berichtigt (Nutzer 26.12.2026):** kein Fehler – alle 25 Abbrüche liegen genau an der 600-s-Grenze des Bots, geschaffte Bosskämpfe dauern auf Stufe III bis 582 s; Bot-Grenze für Stufe III jetzt 1200 s (tb18/18b/18c.js); 6 Zeitabbrüche Stufe I/II mit stehenden Randgegnern (wohl Bot); `canSpawnMore` zählt Hindernisse mit.
 - Vorschläge Art Director (offen): Ergebnisfenster Turm im 0.7-Look (grüner Hauptknopf, Tinte-Kasten, Zierschrift), Gefahr-Knopf der Rückfrage kräftiger.
 
+## 0.7.1 – Etappe 3 / Abschluss T-P3 (26.12.2026)
+- Entscheide Nutzer: Stufe III unverändert, Neumessung nach dem Waffen-Update in 0.8 vorgemerkt (roadmap.md). Hängende Bosse = Bot-Grenze 600 s (kein Fehler), Bot-Grenze Stufe III jetzt 1200 s.
+- Ergebnisfenster Turm (Sieg + Niederlage, gleiche `_renderResult`): Titel `.tower-deco` (Zierschrift), `btn-go` mit Spitzen, Versuche-Kasten auf Tinte, Beute ab Episch (`towerDone.loot` über Ereignis `itemFound`, `_lootHtml`, höchstens 10 + „… und N weitere“), schmal kompakt.
+- Rückfrage: `#confirm button.danger` kräftiges Gold mit Schein; Satz mit `confirm.finalMark` („nicht rückgängig“) als `span.confirm-final` in Gold (confirmDialog.js `setText`, nur Textknoten).
+- `tests/run-tests.ps1`: eigener Ordner je Lauf (`lauf-<PID>-<Ticks>`, Aufräumen in finally), freie DevTools-Ports; zwei gleichzeitige Läufe geprüft.
+- Tests ohne Bots: alle 1071/1071; enemies-Leistungstest 0.7 und 0.7.1 je 3/3 bestanden. Bilder `Ausgaben/0.7.1-titelfenster/ebene100/` und `nachher2/`.
+- Offen (Art Director, Kann/Sollte, nicht umgesetzt): Ergebnisfenster schmal reicht bis an die Oberkante (verdeckt HUD); Spielstand-Verwaltung hat noch rote Löschknöpfe (bewusst warm gelassen, Nutzer fragen).
+
 ## Nächste Schritte – 0.7.1
-- Auf Entscheid des Nutzers warten (Bericht Etappe 2). Kein Release, kein Tag, nichts auf main. Waffen-Update nicht anfangen.
+- Spieltest des Nutzers abwarten. Kein Release, kein Tag, nichts auf main. Waffen-Update nicht anfangen.
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)
 - Commits:

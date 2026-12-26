@@ -15,8 +15,15 @@ $root = Split-Path -Parent $PSScriptRoot
 $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 if (-not (Test-Path $edge)) { $edge = 'C:\Program Files\Microsoft\Edge\Application\msedge.exe' }
 if (-not (Test-Path $edge)) { throw 'Microsoft Edge nicht gefunden.' }
-$work = Join-Path $env:TEMP 'magierballerung-tests'
+# Eigener Ordner je Lauf (0.7.1): zwei gleichzeitige Läufe teilen sich sonst .dom.html-Dateien und das Aufräumen
+$work = Join-Path (Join-Path $env:TEMP 'magierballerung-tests') ('lauf-' + $PID + '-' + [DateTime]::Now.Ticks)
 New-Item -ItemType Directory -Force $work | Out-Null
+# Freien DevTools-Port vom System holen (statt fest ab 9400), damit gleichzeitige Läufe sich nicht verbinden
+function Get-FreePort {
+  $l = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback, 0)
+  $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop()
+  return $p
+}
 $baseFlags = @('--headless=new', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required')
 
 function Stop-Profile([string]$profile) {
@@ -100,6 +107,7 @@ function Invoke-Realtime([string]$url, [string]$name, [int]$port) {
 }
 
 # ---------- Ablauf ----------
+try { # finally: eigenen Lauf-Ordner auch bei Abbruch (throw, exit) wegräumen
 $pages = Get-ChildItem (Join-Path $root 'tests') -Filter '*.test.html' | Sort-Object Name
 # Node-Tests (tests/*.node.js, z. B. updater = Hauptprozess der Desktop-Version): ohne Browser, Ausgabe „x / y Tests bestanden“
 $nodeTests = @(Get-ChildItem (Join-Path $root 'tests') -Filter '*.node.js' | Sort-Object Name)
@@ -109,12 +117,12 @@ if ($Only.Count) {
   $nodeTests = @($nodeTests | Where-Object { $want -contains ($_.BaseName -replace '\.node$', '') })
   if (-not $pages -and -not $nodeTests) { throw "Keine passende Testseite für: $($Only -join ', ')" }
 }
-$sumPassed = 0; $sumCount = 0; $failedPages = 0; $port = 9400
+$sumPassed = 0; $sumCount = 0; $failedPages = 0
 foreach ($t in $pages) {
   $name = $t.BaseName -replace '\.test$', ''
   $url = 'file:///' + ($t.FullName -replace '\\', '/')
   $realtime = (Get-Content -Raw -Encoding UTF8 $t.FullName) -match '<iframe|createElement\(.iframe.\)'
-  $res = if ($realtime) { Invoke-Realtime $url $name ($port++) } else { Invoke-DumpDom $url $name }
+  $res = if ($realtime) { Invoke-Realtime $url $name (Get-FreePort) } else { Invoke-DumpDom $url $name }
   $sumPassed += $res.passed; $sumCount += $res.count
   if ($res.ok) {
     Write-Output ('{0}: {1}/{2} bestanden' -f $name, $res.passed, $res.count)
@@ -144,5 +152,7 @@ foreach ($t in $nodeTests) {
   }
 }
 Write-Output ('GESAMT: {0}/{1} bestanden{2}' -f $sumPassed, $sumCount, $(if ($failedPages) { " – $failedPages Seite(n) mit Fehlern" } else { '' }))
-Remove-Item (Join-Path $work '*.dom.html') -Force -ErrorAction SilentlyContinue
 if ($failedPages) { exit 1 }
+} finally {
+  Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+}

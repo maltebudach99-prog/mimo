@@ -928,7 +928,7 @@
       } else if (r === 'done') {
         // Ebene 100 (0.7.1 T-P2): Sieg, Bestwert, Stufe und Siegel hat clearFloor schon gespeichert (tower.run ist jetzt null).
         // Die Beute bleibt ohne Zeitgrenze liegen; erst „Turm verlassen“ sammelt den Rest ein und zeigt das Ergebnis.
-        towerDone = { floor, reason: 'done', classId: player.classId, oldBest, tier: tower.tier };
+        towerDone = { floor, reason: 'done', classId: player.classId, oldBest, tier: tower.tier, loot: [] };
         towerPlace = 'done';
         pickups.keepAll();
         waveHud.showBanner(G.t('tower.doneTitle'), G.t('tower.doneSub', { key: G.controlText.hint('menuWorlds') }), '#ffd23f');
@@ -1138,6 +1138,10 @@
     for (const id of Object.keys(tower.firstClears)) if (G.titleName('tower_' + id)) quests.titles['tower_' + id] = true;
     for (const id of Object.keys(tower.cosmetics.titles)) if (G.titleName(id)) quests.titles[id] = true; // Kauf-Titel aus Quillons Kammer
   }
+  // Ebene 100 (0.7.1, Turm-Plan 3b): aufgehobene Beute ab Episch fürs Ergebnisfenster merken (auch, was „Turm verlassen“ einsammelt)
+  events.on('itemFound', ({ item }) => {
+    if (towerPlace === 'done' && towerDone && item.rarity !== 'normal') towerDone.loot.push({ name: item.name, rarity: item.rarity });
+  });
   events.on('masteryChanged', () => {
     syncMasteryTitles();
     if (player.classDef) player.refreshBonuses(false); // Boni aus dem Marken-Laden wirken sofort
@@ -1430,15 +1434,15 @@
     input.clear();
     const best = bestFloorOf(info.classId, info.tier || 1);
     syncRestButton();
-    towerMenu.show('result', { floor: info.floor, start: info.start || 1, tier: info.tier || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run, cause: info.cause || '' });
+    towerMenu.show('result', { floor: info.floor, start: info.start || 1, tier: info.tier || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run, cause: info.cause || '', loot: info.loot || null });
   }
 
   // „Turm verlassen“ nach Ebene 100 (0.7.1 T-P2): restliche Beute einsammeln (Legendär/MIMO immer, Episch solange Platz), dann Ergebnis
   function leaveTowerDone() {
     if (towerPlace !== 'done') return;
     const info = towerDone;
+    pickups.clear(true, true); // vor dem Leeren von towerDone: was hier ins Inventar wandert, steht noch in der Beute-Liste
     towerDone = null;
-    pickups.clear(true, true);
     showTowerResult(info);
   }
   // Schließen oder Titel während 'done': Beute vorher einsammeln, damit auch Episches nicht verloren geht

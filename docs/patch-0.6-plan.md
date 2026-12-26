@@ -2932,3 +2932,10 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Stufe I: Wert 12 behalten. Bei 18 kommen schwächere Figuren im Bot eher etwas weniger weit als in 0.7 (Bestienzähmer 65 → 55, Magier 17 → 9, Waldläufer 47 → 42), nur 4 Läufe, also Hinweis, kein Beweis.
 - Grenze 40: Teilungen und Beschwörungen mitzählen, passt zum Beschluss „höchstens 40 gleichzeitig“. Danach Stufe II/III neu messen (Stufe II: 17 → 10 von 48 geschafft).
 - **Stufe III ist mit der falschen Ausrüstung gemessen:** Bot-Figur E trägt MIMO +10 der Gegenstandsstufe 60 (`tb17.js` Zeile 39). Wer Stufe III freischaltet, hat Stufe II geschafft, dort fällt Beute bis Gegenstandsstufe 160 (30 + Ebene + 30). Vor jeder Werteänderung mit realistischer Ausrüstung (etwa 130–160) neu messen, dazu Diener-Schaden und Bot-Ausweichen prüfen.
+
+### 0.7.1 Grenze 40, Ebene 100, Titel-Fenster, 26.12.2026 (79e61c3) – Befund Berater
+- `main` 1a6318f und v0.7 unverändert. Selbst wiederholt: patchnotes 12, release 35, save 29, title 28 = 104/104. Bilder angesehen: Ebene 100 mit Knopf (breit und quer) und Titel-Fenster gut.
+- **Bosse auf Stufe III hängen nicht.** Alle 25 Abbrüche liegen genau an der 600-s-Grenze des Bots. Geschaffte Kämpfe dauern dort bis 582 s (264 geschaffte Kämpfe auf Ebene 10/20/30), die Bosse waren nur noch nicht tot. Kein Fix nötig, aber Bosskämpfe von oft 4–9 Minuten sind lang.
+- Stufe III: Werte in 0.7.1 nicht ändern. Das Waffen-Update bringt bis 2,38-fachen Schaden, danach neu messen und erst dann über Werte und schwache Klassen (Nekromant, Geistfüchsin, Magier) entscheiden.
+- Ergebnisfenster „Turm bezwungen!“ wirkt alt: jetzt angleichen und die Beute ab Episch auflisten (stand im Plan 3b, fehlt auf dem Bild).
+- Testskript: Zwei Läufe gleichzeitig benutzen denselben Ordner `%TEMP%\magierballerung-tests` und liefern falsche Ergebnisse. Nie parallel starten.
