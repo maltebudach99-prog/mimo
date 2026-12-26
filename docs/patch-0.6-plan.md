@@ -2909,3 +2909,20 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 ### 0.7 vor dem Release, 26.12.2026 – Befund Berater
 - Spieltest Nutzer bestanden („find alles gut“). Selbst geprüft: G.VERSION 0.7, desktop 0.7.0, MIN_DESKTOP 0.6.1, Datum gesetzt, release 35, patchnotes 11, title 28, save 29, updater 180 = 283/283. `main` 1a6318f, 0.7 noch bei f773d49, kein Release v0.7.
 - Fund: In CHANGELOG/patchnotes fehlt der Abschnitt 0.6.1. Dessen Einträge (3 Balance, 3 Fehlerbehebungen) stehen als neu unter 0.7. Empfehlung: eigenen Abschnitt 0.6.1 (24.12.2026) einfügen, Doppelte aus 0.7 nehmen, dann veröffentlichen.
+
+### Vorabversion v0.7, 26.12.2026 (6774608) – Befund Berater
+- Release v0.7 ist Vorabversion mit vier Anhängen, Tag auf 6774608. „Neueste“ Version bleibt v0.6.1, `main` 1a6318f. Prüfsumme des Online-ZIP gleich dem lokal gebauten ZIP (A8FCABDF…).
+- Abschnitt 0.6.1 steht jetzt in den Patchnotes. Selbst wiederholt: patchnotes 12, release 35 = 47/47.
+- Offen: Test Nutzer (neues ZIP und Update von 0.6.1, je eigenes Testprofil), dann `-Promote`. Danach den Probebau-Ordner löschen und den Nutzer an das Turm-Paket erinnern.
+
+### Vorabtest v0.7, 26.12.2026 – Befund Berater
+- Test 1 (Nutzer, ZIP aus dem Browser): startet, 0.7, Look gut. „Keine Musik“ war nur die ausgeschaltete Gesamtlautstärke.
+- Test 2 (Berater im Auftrag des Nutzers, 0.6.1 von der Release-Seite, eigenes Testprofil, stumm): Vorabtest v0.7 gefunden, Paket geladen (0.7.0), nach Neustart läuft 0.7 aus dem Paket, zweiter Start ebenso. Test-Spielstand (Waldläufer, Stufe 95, 148 Gegenstände, 54 legendäre/MIMO) ohne Abweichung, Musik läuft in Titel und Wald, 0 Fehler.
+- Ein beim Start abgebrochener Download schadete nicht, der nächste Start lud vollständig nach. Einstellung „Updates laden“ per Spielfunktion gesetzt, nicht per Mausklick im Menü.
+- Empfehlung: freigeben.
+- Schönheitsfehler, kein Hindernis: Einstellungen, Patchnotes und Rückfragen, die vom Titelbildschirm aus aufgehen, haben noch den alten braunen Stil (`body.title-open …` in `css/style.css`, ab Zeile 1117 und 1602), im Spiel sind sie nachtblau-violett. Passt seit M4 nicht mehr zum kühlen Titel. Vorschlag für 0.7.1: an den neuen Menü-Look angleichen.
+
+### Desktop 0.7 freigegeben, 26.12.2026 (f521de7) – Befund Berater
+- Selbst geprüft: v0.7 ist die neueste Version, Prüfsumme gleich der getesteten Vorabversion, der Download-Knopf führt zu v0.7, mimofantasy.de erreichbar, `main` 1a6318f unverändert.
+- Nächster Schritt 0.7.1: Turm-Paket und nachtblaue Fenster im Titel. Empfehlungen zu den vier Fragen im Turm-Plan: 0.7.1, keine Zeitgrenze, sofort nachrücken (am Rand), Stufe I nach Messung.
+- Achtung Stufe III: Im Bot sterben Totenbeschwörer auf Ebene 1, Magier und Geistfüchsin auf Ebene 2. „Alle sofort“ macht es dort noch schwerer, deshalb vorher/nachher messen und dem Nutzer vor dem Release zeigen.

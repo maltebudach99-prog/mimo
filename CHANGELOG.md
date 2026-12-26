@@ -4,6 +4,8 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
+## 0.7.1 (in Arbeit) – Turm-Feinschliff
+
 ## 0.7 (26.12.2026) – Neuer Look
 
 ### Neu
