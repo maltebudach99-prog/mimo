@@ -106,6 +106,10 @@
       // Grundwerte merken: item.stats sind die (ggf. verbesserten) wirksamen Werte
       if (!item.baseStats) item.baseStats = Object.assign({}, item.stats);
       if (!Number.isInteger(item.upgrade)) item.upgrade = 0;
+      if (item.type === 'weapon' && !item.bonuses && G.weaponBonus) { // Waffe ohne Boni (z. B. von Hand gebaut): feste Vergabe aus der ID
+        item.bonuses = G.weaponBonus.deterministic(item);
+        item.score = undefined;
+      }
       if (item.score === undefined) item.score = G.itemMath.computeScore(item, this.data);
       this.items.push(item);
       this.byId.set(item.id, item);
@@ -266,11 +270,13 @@
       if (this._totals) return this._totals;
       const t = { passives: new Set(), passiveDefs: {}, passiveRarity: {} }; // passives = Effekte; passiveDefs: Effekt → Werte (Turm-Unikate: eigene Werte, T5 Teil 2); passiveRarity: Effekt → Seltenheit des geltenden Teils (Anzeige, 0.6.1)
       for (const k of this.data.statOrder) t[k] = 0;
+      if (G.weaponBonus) G.weaponBonus.emptyTotals(t); // Waffenboni (0.8 W2): weaponPower, bossDamage, lifesteal, groupDamage
       const classId = this.classIdProvider();
       for (const slot of this.data.slotOrder) {
         const item = this.equippedItem(slot);
         if (!item || (item.classId && item.classId !== classId)) continue;
         for (const k of Object.keys(item.stats)) t[k] += item.stats[k];
+        if (item.bonuses && G.weaponBonus) G.weaponBonus.addTotals(t, item.bonuses);
         if (item.passive) {
           const def = this.data.passives[item.passive];
           const eff = (def && def.effect) || item.passive;
@@ -324,12 +330,15 @@
     }
 
     // Kandidaten für das Aufräumen: schwach (schlechter als Ausrüstung) oder doppelt (nicht das beste).
-    // Nie: Legendär, MIMO, ausgerüstet, gesperrt.
+    // Nie: Legendär, MIMO, ausgerüstet, gesperrt, Waffen mit hoher Waffenkraft (0.8 W2: jede Seltenheit kann bis 70 % haben).
+    // Die Stärke (score) enthält die Waffenboni, der Vergleich mit der Ausrüstung berücksichtigt sie also.
     cleanupCandidates() {
       const dups = this._dupGroups();
+      const keepWp = G.weaponBonusData ? G.weaponBonusData.cleanupKeepWeaponPower : Infinity;
       const out = [];
       for (const item of this.items) {
         if (this.isProtected(item) || item.locked || this.isEquipped(item.id)) continue;
+        if (G.weaponBonus && G.weaponBonus.weaponPower(item) >= keepWp) continue;
         const d = dups.get(item.id);
         const duplicateNotBest = d && d.count > 1 && !d.best;
         const wrongClass = item.classId && item.classId !== this.classIdProvider();
@@ -376,6 +385,7 @@
         uniqueId: i.uniqueId, locked: !!i.locked,
         world: i.world || null,
         tower: i.tower || null, // Bereich der Turm-Ausrüstung (T5 Teil 2); fehlt in älteren Spielständen
+        bonuses: i.bonuses ? i.bonuses.map((b) => ({ type: b.type, value: b.value })) : null, // Waffenboni (0.8 W2, Format 23)
       };
     }
 
@@ -434,6 +444,8 @@
           tower,
         };
         if (tower && !unique) item.name = G.itemMath.towerName(Object.assign({}, item, { baseStats: stats }), d); // Name aus den Daten (Sprache)
+        // Waffenboni (0.8 W2): gültige Boni aus dem Stand (auch bei MIMO-Waffen), sonst dieselbe feste Vergabe wie die Migration
+        if (item.type === 'weapon' && G.weaponBonus) item.bonuses = G.weaponBonus.sanitize(raw.bonuses) || G.weaponBonus.deterministic(item);
         const maxUp = G.craftingData ? G.craftingData.upgrade.maxLevel : 10;
         item.baseStats = stats;
         item.upgrade = Number.isInteger(raw.upgrade) ? Math.max(0, Math.min(maxUp, raw.upgrade)) : 0;

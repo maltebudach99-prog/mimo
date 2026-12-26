@@ -187,7 +187,11 @@
       if (target.guardFactor && this.player && target.def && target.def.frontShield) mult *= target.guardFactor(this.player.x, this.player.y); // Frontschild (N4, 0.6 T3 Teil 2): von vorn geschützt
       const executing = opts.executeThreshold > 0 && target.maxHp > 0 && target.hp / target.maxHp <= opts.executeThreshold;
       if (executing) mult *= opts.executeMultiplier;
-      const amount = Math.round(baseDamage * mult);
+      // Waffenboni je Ziel (0.8 W2): Gruppe + Boss addiert, einmal an dieser Stelle (Einzeltreffer, Fläche, Verbündete, Auslöser)
+      const tb = this.targetBonus(target);
+      const amount = Math.round(baseDamage * mult * tb);
+      // Folgeschaden (MIMO-Effekte, Talente „Anteil am Treffer“, Schweife) rechnet ohne den Zielbonus – das neue Ziel bekommt seinen eigenen
+      const chain = tb !== 1 ? amount / tb : amount;
       const wasAlive = target.isAlive();
       target.lastHitSplash = !!opts.splash;
       target.takeDamage(amount, opts.shieldBreak || 1); // shieldBreak: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
@@ -222,12 +226,24 @@
         // Lebensraub nur aus eigenen Treffern (Patch 0.2: nicht mehr aus Schaden von Verbündeten/Folgeeffekten)
         const ls = pl.getLifesteal();
         if (ls > 0 && !target.fodder) pl.heal(amount * ls); // Fußvolk (0.6.1): kein Lebensraub, mehr Gegner heilen nicht mehr
-        if (pl.equipment) this._itemProcs(target, amount, crit, killed);
+        if (pl.equipment) this._itemProcs(target, chain, crit, killed);
         if (this.tails) this.tails.onHit(target, killed, opts.source); // Geistfüchsin: Geistenergie aus eigenen Treffern/Kills
       }
-      if (talentHit) this.talentFx.onHit(target, amount, crit, killed, opts);
-      else if (this.talentFx && opts.source === 'ally') this.talentFx.onAllyHit(target, amount, crit, killed, opts);
+      if (talentHit) this.talentFx.onHit(target, chain, crit, killed, opts);
+      else if (this.talentFx && opts.source === 'ally') this.talentFx.onAllyHit(target, chain, crit, killed, opts);
       return amount;
+    }
+
+    // Faktor der Waffenboni gegen dieses Ziel: 1 + (Gruppenbonus der Zielgruppe + Bossbonus bei Bossen) / 100. Objekte (prop) haben
+    // keine Gruppe und zählen nicht als Boss. Ohne Spieler/Ausrüstung 1.
+    targetBonus(target) {
+      const pl = this.player;
+      const g = pl && pl.equipment ? pl.equipment.totals() : null;
+      if (!g || !g.groupDamage || !target) return 1;
+      let add = target.group ? g.groupDamage[target.group] || 0 : 0;
+      const def = target.def;
+      if (g.bossDamage > 0 && def && !def.prop && G.weaponBonusData && G.weaponBonusData.bossCategories.indexOf(def.category) >= 0) add += g.bossDamage;
+      return add > 0 ? 1 + add / 100 : 1;
     }
 
     // Zustände aus Angriffen des Spielers und seiner Verbündeten: Schaden über Zeit wächst mit dem
@@ -246,6 +262,7 @@
       const out = this._statusOut || (this._statusOut = {});
       for (const k in out) out[k] = undefined;
       const dmg = pl.getDamageMultiplier();
+      const dotDmg = dmg * this.targetBonus(target); // Schaden über Zeit: Waffenboni je Ziel einmal hier (Ticks laufen ohne dealDamage)
       const dot = pl._talent('dotDamage');
       for (let i = 0; i < DOT_KINDS.length; i++) {
         const k = DOT_KINDS[i];
@@ -253,7 +270,7 @@
         if (!e) continue;
         const keys = DOT_KEYS[k];
         const o = s[k];
-        o.dps = e.dps * dmg * (1 + dot + pl._talent(keys.damage));
+        o.dps = e.dps * dotDmg * (1 + dot + pl._talent(keys.damage));
         o.duration = e.duration * (1 + pl._talent(keys.duration));
         o.stacks = Math.max(e.stacks || 0, pl._talent(keys.stacks));
         out[k] = o;

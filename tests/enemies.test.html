@@ -217,7 +217,13 @@
       env.sys._handleDeath(slime);
       const parts = env.sys.pool.active.filter((e) => !before.has(e) && e.def.id === 'smallSlime');
       assert(parts.length === 2 && parts.every((p) => p.group === 'cosmic'), 'Teile ' + parts.map((p) => p.group));
-      return 'Fledermaus vom Leerenpriester: ' + bat.group + ', frei: ' + wild.group + ', Teile: ' + parts.map((p) => p.group).join('/') + ', Blitzstab: keine';
+      // Einzige Ausnahme (Antwort 8 vom 26.12.2026): Der Schattenling bleibt „Schatten und Dämonen“, auch vom Portalmagier gerufen
+      const portal = env.sys.spawnEnemy('portalMage', 500, 300, S);
+      const imp = env.sys.spawnEnemy('voidling', 520, 300, S, { summoned: true, ownerSerial: portal.serial });
+      assert(portal.group === 'humanoid' && imp.group === 'shadow', 'Portalmagier ' + portal.group + ', Schattenling ' + imp.group);
+      const own = Object.keys(G.enemies).filter((id) => G.enemies[id].ownGroup);
+      assert(own.length === 1 && own[0] === 'voidling', 'Ausnahmen ' + own);
+      return 'Fledermaus vom Leerenpriester: ' + bat.group + ', frei: ' + wild.group + ', Teile: ' + parts.map((p) => p.group).join('/') + ', Blitzstab: keine, Schattenling vom Portalmagier: ' + imp.group;
     });
 
     test('Alle 8 Kategorien vorhanden', () => {

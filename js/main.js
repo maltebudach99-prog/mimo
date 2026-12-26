@@ -176,8 +176,11 @@
     inventory,
     itemData: G.itemData,
     onItemSpawn(item) {
-      if (item.rarity === 'mimo') waveHud.showBanner(G.t('banner.mimoFound'), item.name, '#ff7ad9');
-      else if (item.rarity === 'legendary') waveHud.showBanner(G.t('banner.legendaryFound'), item.name, '#ffb020');
+      // Waffen (0.8 W2): Waffenkraft gleich im Fundbanner (die sechs Boni zeigt der Tooltip im Inventar)
+      const wp = G.weaponBonus ? G.weaponBonus.weaponPower(item) : 0;
+      const label = wp > 0 ? `${item.name} · ${G.weaponBonus.text({ type: 'weaponPower', value: wp })}` : item.name;
+      if (item.rarity === 'mimo') waveHud.showBanner(G.t('banner.mimoFound'), label, '#ff7ad9');
+      else if (item.rarity === 'legendary') waveHud.showBanner(G.t('banner.legendaryFound'), label, '#ffb020');
       // Wertvolle Funde sofort sichern
       if (G.itemData.rarities[item.rarity].protected) saveManager.save('loot');
     },
@@ -1831,9 +1834,12 @@
     saveManager.openSlot(slot, storageKey, backupKey);
     const pre04 = slots.ensurePreBackup();
     const pre06 = slots.ensurePre06Backup(slot); // Schutz zwei Linien: Stand von 0.5.1 (Format ≤ 19) vor dem ersten Schreiben sichern
+    // 0.8 (Format 23, Waffenboni): Stand von 0.6 bis 0.7.1 (Format 20 … 22) vor der ersten Migration unverändert sichern
+    const pre08 = pre06 === 'failed' ? 'none' : slots.ensurePre08Backup(slot);
     // Speicher voll: nichts schreiben, bis der Spieler geantwortet hat. Angeboten wird der Rohtext des betroffenen Platzes
     // (Platz 1 mit beiden Sicherungen: derselbe Text, eine Rückfrage)
-    const pre = pre04 === 'failed' || pre06 === 'failed' ? 'failed' : 'ok';
+    const slotFailed = pre06 === 'failed' || pre08 === 'failed';
+    const pre = pre04 === 'failed' || slotFailed ? 'failed' : 'ok';
     if (pre === 'failed') saveManager.hold = true;
     else {
       slots.select(slot);
@@ -1846,7 +1852,7 @@
       G.toast(G.t('toast.newGame'), 'info');
       saveManager.save('new');
     }
-    if (pre === 'failed') offerPreBackup(slots.rawText(pre06 === 'failed' ? slot : 1)).then((ok) => { if (ok !== false) slots.select(slot); });
+    if (pre === 'failed') offerPreBackup(slots.rawText(slotFailed ? slot : 1)).then((ok) => { if (ok !== false) slots.select(slot); });
     saveManager.startAutosave();
     return result;
   }

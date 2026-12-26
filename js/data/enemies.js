@@ -1652,16 +1652,18 @@
 
   // Monstergruppen (0.8 W1, Beschluss 26.12.2026): genau eine Gruppe je Gegnertyp, Objekte (prop) ohne.
   // Ids und Namen: js/data/enemyGroups.js. Beschworene/Teilungen stehen hier bei der Gruppe ihres Beschwörers bzw. Ursprungs.
+  // Einzige Ausnahme (Antwort 8 vom 26.12.2026): der Schattenling (voidling, vom Portalmagier gerufen) gehört zu „Schatten und Dämonen“
+  // und erbt die Gruppe seines Beschwörers nicht (OWN_GROUP → def.ownGroup).
   const GROUP_MEMBERS = {
     undead: ['zombie', 'skeletonWarrior', 'skeletonArcher', 'necromancer', 'vampire', 'deathKnight', 'deathKnightTower', 'sargSchlepper', 'boneKing'],
     shadow: ['shadowWolf', 'fireImp', 'fireDemon', 'hellhound', 'shadowAssassin', 'mistStalker', 'veilWarden', 'nightWhisper',
-      'nyxara', 'umbrakhal', 'skorvash', 'demonDragon', 'pyrkarun'],
+      'nyxara', 'umbrakhal', 'skorvash', 'demonDragon', 'pyrkarun', 'voidling'],
     beast: ['slime', 'smallSlime', 'giantRat', 'bloodBat', 'poisonSpider', 'harpy', 'stormHarpy', 'fireSpider', 'spiderling',
       'deepStrangler', 'jellyShield', 'deepJelly', 'rootGrabber', 'burrowWorm', 'thornSprout', 'muschelBrecher', 'frostWolf',
       'swampViper', 'webSpinner', 'sporeShroom', 'plagueBlob', 'spiderQueen', 'vrenn', 'kelvorn', 'merduun', 'ylvara', 'kaldrum',
       'gresmol', 'morbarg', 'aurivar'],
     humanoid: ['goblin', 'goblinArcher', 'orcBrute', 'minotaur', 'mahlsteinTraeger', 'giantTroll', 'orcWarlord',
-      'frostWitch', 'iceWitch', 'darkMage', 'thunderShaman', 'chainMage', 'portalMage', 'voidling'],
+      'frostWitch', 'iceWitch', 'darkMage', 'thunderShaman', 'chainMage', 'portalMage'],
     elemental: ['iceGolem', 'sparkImp', 'windSpirit', 'stormGolem', 'thunderCloud', 'flameWisp', 'magmaSnail', 'lavaGolem',
       'surfSpirit', 'siren', 'stoneSlinger', 'earthWarden', 'brandHueter', 'steinHirte', 'polWaechter', 'sparkChain', 'thunderBull', 'cloudRider',
       'frostGolem', 'crystalMother', 'splitterJaeger', 'kesselHeizer', 'schollenWaechter', 'battleBot', 'gunTurret', 'sawWarden',
@@ -1670,9 +1672,11 @@
     cosmic: ['voidPriest', 'lightWarden', 'skyLancer', 'fallenAngel', 'seraphOrb', 'glockenTraeger', 'changeling', 'riftWalker',
       'corrupted', 'ysgrul', 'vorgrath', 'solvarael', 'mimoGuardian'],
   };
+  const OWN_GROUP = ['voidling'];
   for (const gid of Object.keys(GROUP_MEMBERS)) {
     for (const id of GROUP_MEMBERS[gid]) if (enemies[id]) enemies[id].group = gid;
   }
+  for (const id of OWN_GROUP) if (enemies[id]) enemies[id].ownGroup = true;
 
   for (const id of Object.keys(enemies)) {
     const def = enemies[id];

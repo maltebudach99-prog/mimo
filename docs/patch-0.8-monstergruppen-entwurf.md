@@ -1,5 +1,8 @@
 # Waffen-Update 0.8: Monstergruppen – Entwurf (nur Vorschlag, nichts entschieden)
 
+> **Überholt (26.12.2026).** Dieser Entwurf nutzt noch alte Namen (z. B. „Wildvolk“) und alte Zählungen. Gültig sind die Beschlüsse,
+> Gruppen und Zählungen in `docs/patch-0.8-waffen-plan.md` (Abschnitte 0 und 2) und die Daten in `js/data/enemies.js` (GROUP_MEMBERS).
+
 Stand 26.12.2026. Grundlage: `Ausgaben/waffen-idee/idee-nutzer-original.md` (Bonus „Schaden gegen <Gruppe>“), `befund-berater.md` (Punkt 5: 7 von 14 Boni sind Gruppenboni), Daten aus `js/data/enemies.js`, `worlds.js`, `tower.js`, Namen aus `js/data/lang/de.js`. Es wurde kein Spielcode geändert.
 
 ## 1. Gruppen

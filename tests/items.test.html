@@ -43,9 +43,13 @@
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/progression.js"></script>
   <script src="../js/data/items.js"></script>
+  <script src="../js/data/enemyGroups.js"></script>
+  <script src="../js/data/weaponBonuses.js"></script>
   <script src="../js/data/tower.js"></script>
   <script src="../js/data/icons.js"></script>
+  <script src="../js/data/symbolIcons.js"></script>
   <script src="../js/ui/icons.js"></script>
+  <script src="../js/ui/groupInfo.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
   <script src="../js/save/saveManager.js"></script>
@@ -72,6 +76,7 @@
   <script src="../js/systems/combat.js"></script>
   <script src="../js/systems/progression.js"></script>
   <script src="../js/systems/itemGenerator.js"></script>
+  <script src="../js/systems/weaponBonus.js"></script>
   <script src="../js/systems/inventory.js"></script>
   <script src="../js/systems/pickups.js"></script>
   <script src="../js/systems/enemyAI.js"></script>
@@ -192,8 +197,10 @@
       for (let k = 0; k < 300; k++) {
         l += item({ rarity: 'legendary', ilvl: 20 }).score;
         m += item({ rarity: 'mimo', ilvl: 20 }).score;
-        low += item({ rarity: 'epic', ilvl: 1 }).score;
-        high += item({ rarity: 'epic', ilvl: 30 }).score;
+        // Stufenskalierung der Werte: Waffenboni (0.8 W2) hängen nicht von der Stufe ab und zählen hier nicht
+        const statScore = (it) => it.score - Math.round(G.weaponBonus.score(it.bonuses));
+        low += statScore(item({ rarity: 'epic', ilvl: 1 }));
+        high += statScore(item({ rarity: 'epic', ilvl: 30 }));
       }
       assert(m > l * 1.4, `MIMO ${m / 300} vs. Legendär ${l / 300}`);
       assert(high > low * 1.8, 'Stufenskalierung');
@@ -707,6 +714,210 @@
       const h1 = G.itemText.itemInfoHtml(w, env.inventory, 'warrior'), h2 = G.itemText.itemInfoHtml(u, env.inventory, 'warrior');
       assert(h1.includes('Turm-Ausrüstung: Halle der Glut'), h1);
       assert(h2.includes('Nachtbiss') && h2.includes('Ein Zahn des Nachthetzers') && h2.includes('Nachtgewölbe'), h2);
+    });
+
+    // =================== Waffenboni (0.8 W2) ===================
+    const WB = G.weaponBonusData;
+    const WBX = G.weaponBonus;
+    const S1 = { hpMult: 1, damageMult: 1, rewardMult: 1, itemLevel: 10 };
+    // Waffe der Klasse mit festen Boni (Rest beliebig, aber gültig und verschieden)
+    function bonusWeapon(env, list, rarity = 'epic') {
+      const w = item({ type: 'weapon', rarity, classId: env.player.classId });
+      w.bonuses = list.map(([type, value]) => ({ type, value }));
+      w.score = G.itemMath.computeScore(w, D);
+      env.inventory.add(w);
+      return w;
+    }
+    const FILL = [['critDamage', 1], ['attackSpeed', 0.1], ['lifesteal', 0.1]];
+
+    test('Waffenboni: jede neue Waffe hat sechs verschiedene gültige Boni, Waffenkraft höchstens 70 % in jeder Seltenheit, andere Teile keine', () => {
+      let wpSeen = 0, maxWp = 0, n = 0;
+      for (const rarity of ['normal', 'epic', 'legendary']) {
+        for (let k = 0; k < 400; k++) {
+          const w = item({ rarity, type: 'weapon' });
+          assert(w.bonuses && w.bonuses.length === 6 && new Set(w.bonuses.map((b) => b.type)).size === 6, rarity + ': ' + JSON.stringify(w.bonuses));
+          for (const b of w.bonuses) {
+            const t = WB.types[b.type];
+            assert(t && b.value >= t.step && b.value <= t.max, b.type + ' ' + b.value);
+          }
+          assert(WBX.sanitize(w.bonuses) !== null, 'eigene Boni ungültig');
+          const wp = WBX.weaponPower(w);
+          if (wp > 0) { wpSeen++; maxWp = Math.max(maxWp, wp); }
+          n++;
+        }
+        const armor = item({ rarity, type: 'armor' });
+        assert(!armor.bonuses, rarity + ' Rüstung mit Boni');
+      }
+      assert(maxWp <= 70, 'WK ' + maxWp);
+      assert(!Object.keys(WB.types).some((id) => /armor|pen/i.test(id)), 'Rüstungsdurchdringung vorhanden');
+      return `${n} Waffen, davon ${Math.round((100 * wpSeen) / n)} % mit Waffenkraft, höchste ${maxWp} %`;
+    });
+
+    test('Waffenboni: MIMO-Waffen bekommen feste Startboni (Daten), der MIMO-Bonus bleibt; jede MIMO-Waffe hat einen Eintrag', () => {
+      const mimoWeapons = Object.values(D.uniques).filter((u) => D.bases[u.base].type === 'weapon');
+      for (const u of mimoWeapons) {
+        assert(WB.uniqueStart[u.id], u.id + ' ohne Startboni');
+        const w = gen.generate({ uniqueId: u.id, ilvl: 20 });
+        assert(JSON.stringify(w.bonuses) === JSON.stringify(WB.uniqueStart[u.id].map(([type, value]) => ({ type, value }))), u.id + ' ' + JSON.stringify(w.bonuses));
+        assert(WBX.sanitize(w.bonuses) !== null && w.passive === u.passive, u.id + ' ungültig oder MIMO-Bonus fehlt');
+      }
+      for (const id of Object.keys(WB.uniqueStart)) assert(D.uniques[id] && D.bases[D.uniques[id].base].type === 'weapon', id + ' ist keine MIMO-Waffe');
+      return mimoWeapons.length + ' MIMO-Waffen';
+    });
+
+    test('Waffenboni: feste Vergabe aus id + baseId (gleiches Ergebnis, Reihenfolge egal), Prüfung beim Laden, Verbessern ändert die Boni nicht', () => {
+      const a = { id: 'i17', baseId: 'axe', type: 'weapon', rarity: 'epic' };
+      const r1 = JSON.stringify(WBX.deterministic(a)), r2 = JSON.stringify(WBX.deterministic(Object.assign({}, a)));
+      assert(r1 === r2, 'nicht fest');
+      assert(r1 !== JSON.stringify(WBX.deterministic({ id: 'i18', baseId: 'axe', type: 'weapon', rarity: 'epic' })), 'andere Waffe gleich');
+      for (let k = 1; k <= 300; k++) {
+        const l = WBX.deterministic({ id: 'i' + k, baseId: 'bow', type: 'weapon', rarity: 'legendary' });
+        assert(WBX.weaponPower({ bonuses: l }) >= WB.migration.legendaryMinWeaponPower, 'Legendär WK ' + JSON.stringify(l));
+      }
+      // Prüfung: falsche Länge, Doppelte, unbekannte Art, Wert ≤ 0 → null; zu hoch → auf das Maximum
+      const ok = WBX.deterministic(a);
+      assert(WBX.sanitize(ok.slice(0, 5)) === null && WBX.sanitize([ok[0]].concat(ok.slice(0, 5))) === null, 'Länge/Doppelt');
+      assert(WBX.sanitize(ok.map((b, i) => (i ? b : { type: 'armorPen', value: 5 }))) === null, 'unbekannte Art');
+      assert(WBX.sanitize(ok.map((b, i) => (i ? b : { type: b.type, value: 0 }))) === null, 'Wert 0');
+      const high = WBX.sanitize(ok.map((b, i) => (i ? b : { type: b.type, value: 999 })));
+      assert(high && high[0].value === WB.types[ok[0].type].max, 'nicht gekappt');
+      // Verbessern: +10 lässt die Boni unverändert, die normalen Werte steigen
+      const env = makeEnv('warrior');
+      const w = bonusWeapon(env, [['weaponPower', 70], ['vsHumanoid', 25], ['bossDamage', 15]].concat(FILL));
+      const before = JSON.stringify(w.bonuses), dmgBefore = w.stats.damage || 0;
+      env.inventory.setUpgrade(w, 10);
+      assert(JSON.stringify(w.bonuses) === before && WBX.weaponPower(w) === 70, 'Boni verändert: ' + JSON.stringify(w.bonuses));
+      assert(!w.stats.weaponPower && (dmgBefore === 0 || w.stats.damage > dmgBefore), 'Werte');
+      return 'WK bei +10: ' + WBX.weaponPower(w) + ' %';
+    });
+
+    test('Waffenboni: feste Vergabe mit Festwerten (Wächter gegen spätere Datenänderungen – rot heißt: neuer Migrationsschritt nötig)', () => {
+      const gold = [
+        [{ id: 'i1', baseId: 'staff', type: 'weapon', rarity: 'legendary' }, [['vsCosmic', 4], ['vsBeast', 18], ['attackSpeed', 2.6], ['vsHumanoid', 14], ['vsElemental', 17], ['weaponPower', 26]]],
+        [{ id: 'i42', baseId: 'axe', type: 'weapon', rarity: 'normal' }, [['bossDamage', 2], ['vsCosmic', 14], ['attackSpeed', 3.4], ['lifesteal', 1.9], ['vsShadow', 3], ['vsElemental', 7]]],
+        [{ id: 'i7', baseId: 'bow', type: 'weapon', rarity: 'epic' }, [['vsHumanoid', 1], ['vsElemental', 6], ['weaponPower', 15], ['attackSpeed', 2.9], ['vsCosmic', 12], ['critDamage', 5]]],
+        [{ id: 'i3', baseId: 'staff', type: 'weapon', rarity: 'mimo', uniqueId: 'cosmicStaff' }, WB.uniqueStart.cosmicStaff],
+      ];
+      for (const [it, want] of gold) {
+        const got = WBX.deterministic(it).map((b) => [b.type, b.value]);
+        assert(JSON.stringify(got) === JSON.stringify(want), it.id + ': ' + JSON.stringify(got));
+      }
+      return gold.length + ' Festwerte';
+    });
+
+    test('Waffenboni speichern/laden: Boni bleiben (auch gewandelte MIMO-Boni), fehlend/kaputt → feste Vergabe, Rüstung ohne Boni', () => {
+      const env = makeEnv('warrior');
+      const inv = env.inventory;
+      const w = bonusWeapon(env, [['weaponPower', 33], ['vsUndead', 12], ['critChance', 4.5]].concat(FILL));
+      const m = gen.generate({ uniqueId: 'bigBangHammer', ilvl: 20 }); inv.add(m);
+      m.bonuses = m.bonuses.map((b, i) => (i === 1 ? { type: 'vsBeast', value: 7 } : b)); // wie nach einem Hammer (W3)
+      const arm = item({ type: 'armor' }); inv.add(arm);
+      inv.equip(w.id);
+      const raw = JSON.parse(JSON.stringify(inv.serialize()));
+      const again = new G.Inventory({ data: D }); again.deserialize(raw);
+      const w2 = again.get(w.id), m2 = again.get(m.id), a2 = again.get(arm.id);
+      assert(JSON.stringify(w2.bonuses) === JSON.stringify(w.bonuses) && w2.score === w.score, 'Waffe ' + JSON.stringify(w2.bonuses));
+      assert(JSON.stringify(m2.bonuses) === JSON.stringify(m.bonuses) && m2.passive === 'bigBang', 'MIMO-Boni aus dem Stand: ' + JSON.stringify(m2.bonuses));
+      assert(!a2.bonuses, 'Rüstung mit Boni');
+      // fehlend und kaputt: dieselbe feste Vergabe wie die Migration; zweimal laden = gleich
+      const bad = JSON.parse(JSON.stringify(raw));
+      bad.items.find((i) => i.id === w.id).bonuses = [{ type: 'weaponPower', value: 'viel' }];
+      delete bad.items.find((i) => i.id === m.id).bonuses;
+      const b1 = new G.Inventory({ data: D }); b1.deserialize(bad);
+      const b2 = new G.Inventory({ data: D }); b2.deserialize(JSON.parse(JSON.stringify(bad)));
+      assert(JSON.stringify(b1.get(w.id).bonuses) === JSON.stringify(WBX.deterministic(b1.get(w.id))), 'kaputt nicht ersetzt');
+      assert(JSON.stringify(b1.get(w.id).bonuses) === JSON.stringify(b2.get(w.id).bonuses), 'zweimal laden ungleich');
+      assert(JSON.stringify(b1.get(m.id).bonuses) === JSON.stringify(WB.uniqueStart.bigBangHammer.map(([type, value]) => ({ type, value }))), 'MIMO ohne Boni → nicht Startboni');
+      return 'gespeichert: ' + w2.bonuses.map((b) => WBX.text(b)).join(', ');
+    });
+
+    test('Waffenkraft wirkt als eigener Faktor genau einmal; Krit, Krit-Schaden, Tempo und Lebensraub laufen über die vorhandenen Werte', () => {
+      const env = makeEnv('warrior');
+      const plain = bonusWeapon(env, [['critDamage', 1], ['attackSpeed', 0.1], ['lifesteal', 0.1], ['vsUndead', 1], ['vsBeast', 1], ['vsCosmic', 1]]);
+      env.inventory.equip(plain.id);
+      const d0 = env.inventory.totals().damage;
+      const m0 = env.player.getDamageMultiplier(), c0 = env.player.getCritChance(), cm0 = env.player.getCritMultiplier(), as0 = env.player.getAttackSpeedMultiplier(), ls0 = env.player.getLifesteal();
+      const strong = bonusWeapon(env, [['weaponPower', 50], ['critChance', 5], ['critDamage', 21], ['attackSpeed', 6.1], ['lifesteal', 3.1], ['vsBeast', 1]]);
+      strong.stats = Object.assign({}, plain.stats); strong.baseStats = Object.assign({}, plain.baseStats); // gleiche normale Werte
+      env.inventory.equip(strong.id);
+      const t = env.inventory.totals();
+      near(env.player.getDamageMultiplier() / m0, 1.5, 1e-9, 'WK-Faktor');
+      assert(t.weaponPower === 50 && t.damage === d0, 'WK im Topf Schaden: ' + t.damage + ' statt ' + d0);
+      near(env.player.getCritChance() - c0, 0.05, 1e-9, 'Krit');
+      near(env.player.getCritMultiplier() - cm0, 0.2, 1e-9, 'Krit-Schaden');
+      near(env.player.getLifesteal() - ls0, 0.03, 1e-9, 'Lebensraub');
+      assert(env.player.getAttackSpeedMultiplier() > as0, 'Tempo');
+      return 'Schaden ×' + (env.player.getDamageMultiplier() / m0).toFixed(2);
+    });
+
+    test('Gruppen- und Bossbonus je Ziel addiert, einmal: Einzeltreffer, Fläche, Verbündete, Schaden über Zeit; Folgeschaden ohne Zielbonus; Objekte nie', () => {
+      const env = makeEnv('warrior');
+      const w = bonusWeapon(env, [['vsHumanoid', 20], ['vsElemental', 20], ['bossDamage', 10]].concat(FILL));
+      env.inventory.equip(w.id);
+      const c = env.combat;
+      const hit = { critChance: 0, critMultiplier: 1, noProc: true };
+      const px = env.player.x + 600, py = env.player.y;
+      const gob = env.sys.spawnEnemy('goblin', px, py, S1);
+      const rat = env.sys.spawnEnemy('giantRat', px, py + 200, S1);
+      const boss = env.sys.spawnEnemy('aeryx', px, py - 300, S1);
+      const rod = env.sys.spawnEnemy('lightningRod', px + 200, py, S1);
+      gob.maxHp = gob.hp = rat.maxHp = rat.hp = boss.maxHp = boss.hp = rod.maxHp = rod.hp = 1e9;
+      assert(gob.group === 'humanoid' && rat.group === 'beast' && boss.group === 'elemental' && boss.def.category === 'boss', 'Gruppen');
+      assert(c.dealDamage(gob, 1000, hit) === 1200, 'Goblin');
+      assert(c.dealDamage(rat, 1000, hit) === 1000, 'Ratte');
+      assert(c.dealDamage(boss, 1000, hit) === 1300, 'Boss addiert (nicht 1320): ' + c.dealDamage(boss, 1000, hit));
+      assert(c.dealDamage(rod, 1000, hit) === 1000, 'Objekt');
+      assert(c.dealDamage(gob, 1000, Object.assign({ source: 'ally' }, hit)) === 1200, 'Verbündete');
+      // Fläche: jedes Ziel mit eigenem Faktor
+      const hp0 = gob.hp, hpR = rat.hp;
+      c.hitArea(px, py + 100, 400, 1000, hit);
+      assert(hp0 - gob.hp === 1200 && hpR - rat.hp === 1000, 'Fläche ' + (hp0 - gob.hp) + '/' + (hpR - rat.hp));
+      // Folgeschaden (MIMO-Effekte, „Anteil am Treffer“): Betrag ohne Zielbonus
+      let chain = null;
+      const orig = c._itemProcs; c._itemProcs = (t, amount) => { chain = amount; };
+      c.dealDamage(gob, 1000, { critChance: 0, critMultiplier: 1 });
+      c._itemProcs = orig;
+      near(chain, 1000, 1e-6, 'Folgeschaden mit Zielbonus');
+      // Schaden über Zeit: einmal im Grundwert
+      const dmg = env.player.getDamageMultiplier();
+      c.applyStatusFromPlayer(gob, { burn: { dps: 10, duration: 2 } }, null);
+      c.applyStatusFromPlayer(rat, { burn: { dps: 10, duration: 2 } }, null);
+      near(gob.burnDps, 10 * dmg * 1.2, 1e-6, 'Brand Goblin');
+      near(rat.burnDps, 10 * dmg, 1e-6, 'Brand Ratte');
+      return 'Goblin ×1,2 · Ratte ×1 · Aeryx ×1,3 · Blitzstab ×1';
+    });
+
+    test('Aufräumen: Waffen ab 40 % Waffenkraft nie markiert (jede Seltenheit), der Vergleich mit der Ausrüstung zählt die Boni', () => {
+      const env = makeEnv('warrior');
+      const inv = env.inventory;
+      const eq = bonusWeapon(env, [['weaponPower', 10]].concat(FILL, [['vsUndead', 1], ['vsBeast', 1]]), 'epic');
+      eq.stats = { damage: 500 }; eq.baseStats = { damage: 500 }; eq.score = G.itemMath.computeScore(eq, D); // viel stärkere Werte
+      inv.equip(eq.id);
+      const keep = bonusWeapon(env, [['weaponPower', 40]].concat(FILL, [['vsUndead', 1], ['vsBeast', 1]]), 'normal');
+      const weak = bonusWeapon(env, [['weaponPower', 39]].concat(FILL, [['vsUndead', 1], ['vsBeast', 1]]), 'normal');
+      const marked = inv.cleanupCandidates();
+      assert(!marked.includes(keep.id), 'WK 40 markiert');
+      assert(marked.includes(weak.id), 'WK 39 nicht markiert (schwächer)');
+      // gleiche normale Werte, bessere Boni → besser als die Ausrüstung
+      const a = bonusWeapon(env, [['weaponPower', 5]].concat(FILL, [['vsUndead', 1], ['vsBeast', 1]]), 'epic');
+      const b = bonusWeapon(env, [['weaponPower', 30]].concat(FILL, [['vsUndead', 1], ['vsBeast', 1]]), 'epic');
+      b.stats = Object.assign({}, a.stats); b.baseStats = Object.assign({}, a.baseStats);
+      a.score = G.itemMath.computeScore(a, D); b.score = G.itemMath.computeScore(b, D);
+      inv.equip(a.id);
+      assert(inv.compareToEquipped(b) === 1, 'Boni im Vergleich ignoriert');
+      return 'markiert: ' + marked.length;
+    });
+
+    test('Tooltip: sechs Boni mit Gruppensymbol und Text („Stark gegen Humanoide +18 %“), Vergleich mit der getragenen Waffe', () => {
+      const env = makeEnv('warrior');
+      const eq = bonusWeapon(env, [['weaponPower', 20], ['vsHumanoid', 10], ['bossDamage', 5]].concat(FILL));
+      env.inventory.equip(eq.id);
+      const w = bonusWeapon(env, [['weaponPower', 30], ['vsHumanoid', 18], ['vsCosmic', 9], ['critChance', 2.5], ['critDamage', 1], ['attackSpeed', 0.1]]);
+      const h = G.itemText.itemInfoHtml(w, env.inventory, 'warrior');
+      assert(h.includes('Stark gegen Humanoide +18\u00a0%') && h.includes('Waffenkraft +30\u00a0%') && h.includes('Krit-Chance +2,5\u00a0%'), h);
+      assert((h.match(/class="icon tt-bonus-icon"/g) || []).length >= 7, 'Symbole fehlen');
+      assert(h.includes('(+10\u00a0%)') && h.includes('(+8\u00a0%)') && h.includes('(neu)') && h.includes('fällt weg'), 'Vergleich: ' + h);
+      return 'ok';
     });
 
     test('Tooltip zeigt Vergleich grün/rot', () => {

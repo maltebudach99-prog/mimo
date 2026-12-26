@@ -136,6 +136,8 @@
         // Magieschaden zählt für Klassen, deren Angriffe magisch sind (Magier)
         const magic = this.classDef && this.classDef.attack.damageType === 'magic' ? g.magicDamage : 0;
         m *= 1 + (g.damage + magic) / 100;
+        // Waffenkraft (0.8 W2): eigener Faktor nur aus der getragenen Waffe, nicht im Topf „Schaden“ (zählt nie doppelt)
+        if (g.weaponPower) m *= 1 + g.weaponPower / 100;
       }
       if (this.companion) m *= this.companion.damageMult();
       if (this.prestige) m *= this.prestige.damageMult();
@@ -203,7 +205,8 @@
     }
 
     getLifesteal() {
-      return (this.upgrades ? this.upgrades.lifesteal() : 0) + this.buffs.lifesteal + this._talent('lifesteal');
+      const g = this._gear(); // Waffenbonus Lebensraub (0.8 W2), in Prozent
+      return (this.upgrades ? this.upgrades.lifesteal() : 0) + this.buffs.lifesteal + this._talent('lifesteal') + (g && g.lifesteal ? g.lifesteal / 100 : 0);
     }
 
     // Normalangriff inkl. Verbesserungen aus dem Fähigkeitenbaum (Verwandlung ersetzt ihn für die Dauer)

@@ -19,6 +19,36 @@
     return `${sign}${num(Math.abs(value))}${def.percent ? ' %' : ''}`;
   }
 
+  // Waffenboni (0.8 W2): sechs Zeilen mit Symbol links und Text („Stark gegen Humanoide +18 %“), ohne Farbton der Zeile.
+  // Vergleich mit der getragenen Waffe je Bonusart; Boni, die beim Wechsel wegfallen, stehen blass darunter.
+  function bonusHtml(item, cmp) {
+    const W = G.weaponBonus;
+    const other = cmp && cmp.bonuses ? cmp.bonuses : null;
+    const icon = (type) => {
+      const id = W.icon(type);
+      const t = G.weaponBonusData.types[type];
+      const accent = t && t.group ? G.enemyGroupData.groups[t.group].color : (t && t.accent) || null;
+      return G.icons && id ? G.icons.html(id, 18, accent, null, 'tt-bonus-icon') : '';
+    };
+    let h = `<div class="tt-bonus-title">${G.t('bonus.title')}</div><ul class="tt-bonuses">`;
+    for (const b of item.bonuses) {
+      let diff = '';
+      if (other) {
+        const o = other.find((x) => x.type === b.type);
+        const delta = b.value - (o ? o.value : 0);
+        if (!o) diff = ` <span class="up">(${G.t('bonus.compareNone')})</span>`;
+        else if (Math.abs(delta) >= 0.05) diff = ` <span class="${delta > 0 ? 'up' : 'down'}">(${delta > 0 ? '+' : '−'}${W.num(Math.abs(delta))}\u00a0%)</span>`;
+      }
+      h += `<li>${icon(b.type)}<span>${esc(W.text(b))}${diff}</span></li>`;
+    }
+    if (other) {
+      for (const o of other) {
+        if (!item.bonuses.some((b) => b.type === o.type)) h += `<li class="gone">${icon(o.type)}<span>${esc(W.text(o))} <span class="down">(${G.t('bonus.compareGone')})</span></span></li>`;
+      }
+    }
+    return h + '</ul>';
+  }
+
   // Tooltip-/Detail-Inhalt eines Items inkl. Vergleich mit dem ausgerüsteten
   function itemInfoHtml(item, inv, playerClassId) {
     const d = G.itemData;
@@ -51,6 +81,7 @@
       html += v > 0 ? `<li${inactive}>${fmtStat(k, v)} ${def.name}${diff}</li>` : `<li class="missing">${def.name}${diff}</li>`;
     }
     html += '</ul>';
+    if (item.bonuses && G.weaponBonus) html += bonusHtml(item, cmp);
     if (item.passive) {
       const p = d.passives[item.passive];
       html += `<div class="tt-passive r-pass-${item.rarity}"><strong>✦ ${esc(p.name)}</strong><br>${esc(p.text)}</div>`;

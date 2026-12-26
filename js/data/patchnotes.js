@@ -13,9 +13,15 @@
       title: 'Waffen-Update',
       sections: {
         Neu: [
-          'Monstergruppen: Jeder Gegner gehört zu genau einer von sechs Gruppen (Untote, Schatten und Dämonen, Bestien, Humanoide, Elementar, Kosmische Wesen), jede mit eigenem Symbol. Die Weltkarte zeigt je Welt die häufigen Gruppen (mit der Anzahl der Arten) und die Gruppe des Bosses, die Turm-Übersicht zeigt je Bereich „Häufig:“. Kosmische Wesen sind als Turm-Gruppe gekennzeichnet („vor allem im Turm“). Beschworene Gegner gehören zur Gruppe ihres Beschwörers. Damit bereitet das Update die Waffenboni „Stark gegen …“ vor, die im Lauf des Waffen-Updates folgen.',
+          'Monstergruppen: Jeder Gegner gehört zu genau einer von sechs Gruppen (Untote, Schatten und Dämonen, Bestien, Humanoide, Elementar, Kosmische Wesen), jede mit eigenem Symbol. Die Weltkarte zeigt je Welt die häufigen Gruppen (mit der Anzahl der Arten) und die Gruppe des Bosses, die Turm-Übersicht zeigt je Bereich „Häufig:“. Kosmische Wesen sind als Turm-Gruppe gekennzeichnet („vor allem im Turm“). Beschworene Gegner gehören zur Gruppe ihres Beschwörers. Einzige Ausnahme ist der Schattenling: Er gehört zu „Schatten und Dämonen“, auch wenn ihn der Portalmagier ruft. Auf diesen Gruppen bauen die Waffenboni „Stark gegen …“ auf.',
+          'Sechs Waffenboni: Jede Waffe hat beim Fund sechs verschiedene Boni. Waffenkraft (bis 70 %, in jeder Seltenheit möglich, hohe Werte sind sehr selten) wirkt als eigener Schadensfaktor. Stark gegen eine der sechs Monstergruppen (bis 25 %) und Schaden gegen Bosse (bis 15 %, gilt für Welt- und Turm-Bosse, nicht für Mini-Bosse) werden addiert und gelten je Ziel, auch bei Flächenschaden, Schaden über Zeit, Verbündeten und Begleitern. Dazu kommen Krit-Chance (bis 10 %), Krit-Schaden (bis 25 %), Angriffstempo (bis 10 %) und Lebensraub (bis 5 %). Verbessern (+1 bis +10) verstärkt die Boni nicht.',
+          'Inventar und Truhen zeigen die sechs Boni mit Symbol und Text (zum Beispiel „Stark gegen Humanoide +18 %“) und vergleichen sie mit deiner getragenen Waffe („neu“, „fällt weg“). Legendäre und MIMO-Funde nennen die Waffenkraft gleich im Fundbanner.',
+          'MIMO-Waffen haben feste, passende Startboni. Der MIMO-Bonus bleibt unverändert.',
+          'Vorhandene Waffen bekommen ihre Boni beim ersten Start von 0.8 einmalig und fest: Die gleiche Waffe hat immer dieselben Boni. Alte legendäre Waffen bekommen mindestens 15 % Waffenkraft. Alle bisherigen Werte, Verbesserungsstufen, Sperren und MIMO-Boni bleiben.',
         ],
         Verbesserungen: [
+          'Vor dem ersten Start von 0.8 wird jeder Spielstand-Platz einmalig gesichert („Sicherung von vor 0.8“ in der Platzverwaltung, als Datei exportierbar und in 0.7.1 importierbar). Ein Spielstand aus 0.8 lässt sich in 0.7.1 nicht öffnen; er wird dort sicher abgelehnt, nichts geht kaputt.',
+          '„Aufräumen“ markiert Waffen ab 40 % Waffenkraft nie automatisch. „Schwächer als die Ausrüstung“ berücksichtigt jetzt auch die Waffenboni.',
           'Normale Rückfragen haben jetzt einen grünen Hauptknopf. Das kräftige Gold mit Warnzeichen bleibt Rückfragen vorbehalten, die sich nicht rückgängig machen lassen.',
         ],
       },

@@ -387,7 +387,7 @@
       for (const [key, unlocked] of cases) {
         assert(typeof window[key] === 'string', 'Prüfdatei fehlt: ' + key);
         const migrated = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), M.CURRENT_VERSION, M.steps).save;
-        assert(M.CURRENT_VERSION === 22 && migrated.version === 22, `${key}: Format ${migrated.version}`);
+        assert(M.CURRENT_VERSION >= 22 && migrated.version === M.CURRENT_VERSION, `${key}: Format ${migrated.version}`);
         assert(migrated.data.tower && migrated.data.tower.v === 1 && migrated.data.tower.unlocked === unlocked, `${key}: tower ${JSON.stringify(migrated.data.tower)}`);
         if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
         g.saveManager.importInspected(g.saveManager.inspectImport(window[key]));
@@ -645,6 +645,52 @@
       assert(g.player.classId === 'necromancer' && g.progression.level === 1 && g.inventory.count === 0 && g.waves.wave === 1, 'Stand');
       assert(g.prestige.level === 0 && !g.mastery.classes.necromancer && !g.mastery.thirdPage, 'Reste des vorherigen Stands');
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+    });
+
+    await test('Alle Fixtures 0.0–0.5.1 → Format 23 (0.8): jede Waffe sechs gültige Boni, Legendär WK ≥ 15, MIMO feste Startboni, alles andere unverändert, zweimal gleich', () => {
+      const M = G.saveMigrations, WB = G.weaponBonusData, WBX = G.weaponBonus;
+      assert(M.CURRENT_VERSION === 23, 'Format ' + M.CURRENT_VERSION);
+      const keys = ['SAVE_V0_0', 'SAVE_V0_1', 'SAVE_V0_2', 'SAVE_V0_3_EMPTY', 'SAVE_V0_3', 'SAVE_V0_3_FULL', 'SAVE_V0_4', 'SAVE_V0_5_1'];
+      let weapons = 0, legendary = 0, mimo = 0;
+      for (const key of keys) {
+        const src = G.SaveFormat.parseSaveText(window[key]);
+        const at22 = G.SaveFormat.migrateSave(src, 22, M.steps).save;
+        const a = G.SaveFormat.migrateSave(src, 23, M.steps).save;
+        const b = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window[key]), 23, M.steps).save;
+        assert(JSON.stringify(a) === JSON.stringify(b), key + ': zweimal migriert ungleich');
+        // nur inventory.items[].bonuses ist neu – alle anderen Daten Zeichen für Zeichen wie im Format 22
+        const strip = (s) => { const c = JSON.parse(JSON.stringify(s.data)); if (c.inventory && c.inventory.items) for (const i of c.inventory.items) delete i.bonuses; return JSON.stringify(c); };
+        assert(strip(a) === strip(at22), key + ': andere Daten verändert');
+        for (const it of (a.data.inventory && a.data.inventory.items) || []) {
+          const base = G.itemData.bases[it.baseId];
+          if (!base || base.type !== 'weapon') { assert(it.bonuses === undefined, key + ': ' + it.baseId + ' mit Boni'); continue; }
+          weapons++;
+          assert(WBX.sanitize(it.bonuses) && JSON.stringify(WBX.sanitize(it.bonuses)) === JSON.stringify(it.bonuses), key + ': ' + it.id + ' ' + JSON.stringify(it.bonuses));
+          if (it.rarity === 'legendary') { legendary++; assert(WBX.weaponPower(it) >= WB.migration.legendaryMinWeaponPower, key + ': Legendär WK ' + WBX.weaponPower(it)); }
+          if (it.rarity === 'mimo' && WB.uniqueStart[it.uniqueId]) {
+            mimo++;
+            assert(JSON.stringify(it.bonuses) === JSON.stringify(WB.uniqueStart[it.uniqueId].map(([type, value]) => ({ type, value }))), key + ': MIMO ' + it.uniqueId);
+          }
+        }
+      }
+      // Laden im Spiel: Boni, Stufe und MIMO-Bonus wie in der Migration; Export/Import ändert sie nicht
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      const mig = G.SaveFormat.migrateSave(G.SaveFormat.parseSaveText(window.SAVE_V0_3_FULL), 23, M.steps).save;
+      g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_3_FULL));
+      const byId = new Map(mig.data.inventory.items.map((i) => [i.id, i]));
+      let checked = 0;
+      for (const it of g.inventory.items) {
+        const raw = byId.get(it.id);
+        if (!raw || it.type !== 'weapon') continue;
+        assert(JSON.stringify(it.bonuses) === JSON.stringify(raw.bonuses) && it.upgrade === (raw.upgrade || 0), 'geladen ≠ migriert: ' + it.id);
+        if (it.uniqueId) assert(it.passive === G.itemData.uniques[it.uniqueId].passive, 'MIMO-Bonus fehlt: ' + it.id);
+        checked++;
+      }
+      const before = JSON.stringify(g.inventory.items.map((i) => [i.id, i.bonuses || null]));
+      g.saveManager.importString(g.saveManager.exportString());
+      assert(JSON.stringify(g.inventory.items.map((i) => [i.id, i.bonuses || null])) === before, 'Export/Import ändert Boni');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return `${weapons} Waffen migriert (${legendary} Legendär, ${mimo} MIMO), ${checked} im Spiel geprüft`;
     });
 
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern

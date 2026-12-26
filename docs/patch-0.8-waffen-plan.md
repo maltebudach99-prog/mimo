@@ -1,6 +1,6 @@
 # Plan 0.8 – Waffen-Update (nur Text, noch kein Code)
 
-Stand: 26.12.2026. **Alle zehn Fragen aus Abschnitt 10 sind entschieden** (Beschlüsse 8–17 in Abschnitt 0). Etappe W1 ist gebaut (26.12.2026, nicht veröffentlicht); W2 erst nach Freigabe. Entschieden ist, was in Abschnitt 0 steht; die Vorschläge mit Zahlen in den übrigen Abschnitten gelten, soweit sie den Beschlüssen nicht widersprechen. Zahlen, die noch vom balance-analyst neu gerechnet werden, sind als solche vermerkt.
+Stand: 26.12.2026. **Alle zehn Fragen aus Abschnitt 10 sind entschieden** (Beschlüsse 8–17 in Abschnitt 0, Antworten 18–26 nach W1). Etappe W1 ist abgenommen, W2 gebaut (26.12.2026, nicht veröffentlicht); W3 erst nach Freigabe. Entschieden ist, was in Abschnitt 0 steht; die Vorschläge mit Zahlen in den übrigen Abschnitten gelten, soweit sie den Beschlüssen nicht widersprechen. Zahlen, die noch vom balance-analyst neu gerechnet werden, sind als solche vermerkt.
 Grundlagen:
 - `Ausgaben/waffen-idee/idee-nutzer-original.md` (Originaltext; die „Wandelsteine“ dort heißen jetzt Hämmer)
 - `Ausgaben/waffen-idee/befund-berater.md` (Abgleich, Hammer-Namen, Menü-Vorlage `waffenmenue-final-chatgpt.webp`)
@@ -29,6 +29,18 @@ Beschlüsse vom 26.12.2026 (Antworten zu Abschnitt 10, ausführlich am Ende von 
 16. **Keine Mitleidsregel bei den Hämmern**, reines Glück.
 17. **Zählung und Schmiedestein-Bedarf** sind neu gerechnet (Gruppen: W1, Abschnitt 2; Bedarf ohne Pechschutz: balance-analyst, Abschnitt 6).
 
+Antworten des Nutzers auf die offenen Punkte nach W1 (26.12.2026, mit der Freigabe von W2):
+
+18. **MIMO-Waffen** bekommen feste, passende Startboni (neuer Fund und Migration, Daten `weaponBonuses.js` uniqueStart). Danach gelten die Boni aus dem Spielstand.
+19. **Turm-Waffen und Fehlschlag-Chance:** noch offen. In W4 die Kosten messen und dem Nutzer vorlegen, vorher nichts festlegen.
+20. **Migration:** Alte legendäre Waffen bekommen mindestens 15 % Waffenkraft, nur einmalig für vorhandene Waffen, nicht für neue Funde.
+21. **Ebene 100** gibt weiter 1 sicheren Wandelhammer. Das ist eine Belohnung und widerspricht Beschluss 16 nicht.
+22. Veraltete Zahlen in Abschnitt 3 und 4 werden mit den heutigen Regeln neu gerechnet (balance-analyst, W2).
+23. Beide Ergänzungen des Redakteurs gelten: Verbrauch und Ergebnis werden gemeinsam gespeichert; keine garantierten Funde nach einer Pechsträhne.
+24. Der alte Entwurf `docs/patch-0.8-monstergruppen-entwurf.md` ist oben als überholt gekennzeichnet.
+25. **Schattenling** gehört zu „Schatten und Dämonen“, einzige Ausnahme von der Erben-Regel (auch im Test und in den Patchnotes). Alle anderen Zuordnungen bleiben.
+26. Turm-Übersicht bei 390 px (breiter als der Bildschirm): für W5 vorgemerkt.
+
 ## 1. Heute im Spiel (geprüft)
 - Klassenwaffen: 3 je Klasse, Krieger und Magier je 4 (`js/data/items.js`, `bases`). Sie unterscheiden sich in Hauptwert und Aussehen.
 - **Waffen haben keinen Grundschaden.** Schaden entsteht in `js/entities/player.js` `getDamageMultiplier` (Zeilen 125–141) als Produkt aus Boni, Upgrades, Gear (`1 + (damage + magicDamage)/100`), Begleiter, Prestige, Meisterschaft, Talente, `G.balance.playerDamage`, Schweife und Buffs. Alle Fähigkeiten, Verbündeten und Treffer rufen diesen Getter.
@@ -51,14 +63,15 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - Variante A (sieben Wunschgruppen mit eigener Gruppe für Dämonen und Kristallwesen) ist verworfen.
 - Bekannte Schwäche (aus den alten Zahlen, nach der Neuzählung prüfen): Untote und Humanoide waren im Turm kaum vertreten, und kosmische Wesen sind in den Welten höchstens 4 % der Gegner, der Bonus lohnt sich dort fast nur im Turm. Die Humanoiden werden durch die sechs Magier- und Hexenarten mehr. Gemessene Anteile und Auswege: Entwurf, Abschnitt 2.
 - **Zählung je Welt und Turmbereich (W1, aus den Daten gezählt, Arten: Untote / Schatten und Dämonen / Bestien / Humanoide / Elementar / Kosmisch):**
+  - Stand W2 (Schattenling zu Schatten und Dämonen, Antwort 25); die Welt- und Turmzahlen ändern sich dadurch nicht, weil der Schattenling nur beschworen auftritt.
   - Wald 2/1/6/5/1/0 · Vulkan 2/4/1/6/0/0 · Eis 4/1/1/4/2/0 · Schatten 6/2/2/2/0/1 · Kristall 1/0/5/4/2/1 · Sturm 0/0/1/1/7/0 · MIMO 3/4/3/6/5/2
   - Turm: B1 0/2/1/0/4/0 · B2 0/0/5/0/2/0 · B3 0/0/3/0/4/0 · B4 0/0/1/1/5/0 · B5 1/5/0/1/0/0 · B6 0/0/2/1/4/0 · B7 0/0/6/1/0/0 · B8 0/0/1/0/0/6 · B9 0/0/0/0/7/0 · B10 0/0/0/0/2/5 · Summe 1/7/19/4/28/11
-  - Gesamt: 119 Gegnertypen mit Gruppe (Untote 9, Schatten und Dämonen 13, Bestien 30, Humanoide 14, Elementar 40, Kosmisch 13), 9 Objekte ohne Gruppe.
+  - Gesamt: 119 Gegnertypen mit Gruppe (Untote 9, Schatten und Dämonen 14, Bestien 30, Humanoide 13, Elementar 40, Kosmisch 13), 9 Objekte ohne Gruppe.
   - Bewertung: Kosmisch ist in keiner Welt mit mindestens 2 Arten vertreten (gewollt, Turm-Gruppe). Untote machen im Turm nur 1 % aus. Elementar dominiert den Turm (45 %) und den Sturmgipfel (71 %).
 
 - Regeln (Vorschlag):
   - Jeder Gegner hat genau eine Gruppe.
-  - Beschworene erben die Gruppe des Beschwörers.
+  - Beschworene erben die Gruppe des Beschwörers. Einzige Ausnahme: der Schattenling (immer Schatten und Dämonen, Antwort 25).
   - Objekte (Blitzstab, Wurzelsamen, Ableger, Scheinbild, Lichtstele, Maschinenarm, Chaosklon, Eiskristall, Seelenfunke) haben keine Gruppe. Köder zählen nie.
 - Gruppe als Datenfeld je Gegner in `js/data/enemies.js` (`group: 'undead'` …). Gruppennamen und Symbole stehen in einem eigenen Datenobjekt, die Namen in `lang/de.js`.
 - Wie der Spieler die Gruppe erkennt (art-director prüft): ein kleines Gruppensymbol im Tooltip des Gegners und im Bestiarium/Weltkarten-Steckbrief. Die Weltkarte zeigt „häufige Gruppen“ als zwei bis drei Symbole.
@@ -84,11 +97,34 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - **Gruppen- und Bossbonus** hängen vom Ziel ab und gehören an die Trefferstelle (`combat.js`, Einzeltreffer und Fläche), einmal als `(1 + Gruppe + Boss)`, also addiert wie im Originaltext.
 - **Krit, Krit-Schaden, Angriffstempo, Lebensraub** laufen über die vorhandenen Werte (keine zweite Rechnung).
 - **Muss:** Das Verbessern (`itemMath.upgradedStats`, +10 % je Stufe) darf die Waffenboni nicht mitskalieren, sonst würde WK 70 % bei +10 zu 140 % (10 × 10 %). Die Boni bleiben fest, die Stufe stärkt nur die alten Werte.
-- **Rechnung 2,38×** (balance-analyst, Grundlage Bot-Messung WB9, starker Spieler):
-  - Bei Welt-Bossen steckt 63–69 % der Kampfzeit im Phasenschutz (höchstens `hold` 5 s je Phase), der vom Schaden unabhängig ist. Nur die übrige Zeit schrumpft.
-  - Beispiele: MIMO 25,6 s → 21,1 s (−18 %), Wald 9,5 s → 7,6 s (−20 %). Realistisch starke Waffe (WK 45, Gruppe 20, Boss 10 = 1,89×): −14 bis −16 %. Kein Kampf fällt unter 7 s.
-  - Schwächere Spieler (WK 20, kein passender Bonus) merken fast nichts. Die Gefahr besteht also nur nach oben.
-  - Turm-Bosse: Ihre Treffer sind Mindestanteile am Spielerleben (`towerHits.floor` 0,25–0,8), der Todesangriff kommt alle 10 s. Mehr Schaden verkürzt nur die Zeit unter Todesangriffen. Es gibt keine Messung mit WK → Lücke.
+- **Rechnung 2,38×** (Höchstfall): (1 + 0,70) × (1 + 0,25 + 0,15) = 1,70 × 1,40 = 2,38. Realistisch starke Waffe (WK 45, Gruppe 20, Boss 10): 1,45 × 1,30 = 1,885×. Beide Zahlen gelten nur bei passender Gruppe und Boss; ohne passenden Bonus zählt allein die Waffenkraft.
+- **Messung (Bot, 6 Klassen, 72 Kämpfe je Boss und Fall; Turm 24 Läufe je Ebene und Fall)** statt der alten Schätzung:
+  - **Welt-Bosse haben einen Boden durch den Phasenschutz** (höchstens `hold` 5 s je Phase, vom Schaden unabhängig). Starke Spieler (MIMO +10, Stufe 150) liegen schon in 0.7.1 darauf. Schutzanteil 66–73 % der Kampfzeit. Kein Kampf wird kürzer als etwa 9 s (Wald), 14 s (Vulkan, Eis, Schatten, Kristall), 22 s (Sturmgipfel), 24 s (MIMO).
+  - **Beispiele, realistisch starke Waffe (WK 45, Gruppe 20, Boss 10, Kampfzeit im Median):**
+
+| Figur | Wald | MIMO |
+|---|---|---|
+| stark (MIMO +10, Stufe 150) | 9,3 s → 9,3 s (0 %) | 25,3 s → 24,5 s (−3 %) |
+| typisch nach Aeryx (legendär +5, Stufe 90) | 9,6 s → 9,4 s (−2 %) | 64,6 s → 41,8 s (−35 %) |
+| passend je Welt | 19,0 s → 14,6 s (−23 %) | 27,8 s → 26,8 s (−4 %) |
+| schwächer je Welt | 23,1 s → 15,9 s (−31 %) | 37,9 s → 31,4 s (−17 %) |
+
+  - Höchstfall 2,38×: stark Wald 9,3 s, MIMO 24,4 s (−4 %); typisch MIMO 37,2 s (−42 %); schwächer Wald −33 %, MIMO −21 %. Der Schutzanteil steigt dabei auf bis zu 73 % (stark) bzw. 30–55 % (typisch/schwächer).
+  - **Über alle sieben Welt-Bosse** (WK 45, Gruppe 20, Boss 10): stark 0 bis −4 %, typisch −2 bis −35 %, passend −4 bis −28 %, schwächer −17 bis −31 %. Schon WK 20 ohne passenden Bonus verkürzt typische/passende/schwächere Figuren um 0 bis −17 %.
+  - **Schwächere Figuren profitieren am meisten:** Niederlagen gegen Welt-Bosse (schwächere Figur, 504 Kämpfe je Fall) 48 in 0.7.1, 25 mit WK 20, 18 mit WK 45 + Gruppe + Boss, 16 im Höchstfall. Stark und passend: praktisch keine Niederlagen in allen Fällen.
+  - **Turm-Bosse (Stufe I, typische Figur)** haben keinen Phasenschutz-Boden. Ihre Treffer sind Mindestanteile am Spielerleben (`towerHits.floor` 0,25–0,8), der Todesangriff kommt alle 10 s. Mehr Schaden verkürzt die Zeit unter Todesangriffen deutlich:
+
+| Ebene | 0.7.1 | WK 20 ohne Treffer | WK 45 + Gruppe 20 + Boss 10 | Höchstfall 2,38× |
+|---|---|---|---|---|
+| 50: Kampfzeit | 75 s | 56 s (−25 %) | 36 s (−52 %) | 28 s (−63 %) |
+| 50: tiefstes Leben (Median) | 62 % | 90 % | 96 % | 94 % |
+| 100: Kampfzeit | 101 s | 84 s (−17 %) | 59 s (−42 %) | 45 s (−55 %) |
+| 100: tiefstes Leben (Median) | 55 % | 80 % | 82 % | 84 % |
+
+    Die Siegquote ändert sich nicht (Ebene 50: 21 von 24 → 19 bis 23 von 24; Ebene 100: 23 von 24 → 20 bis 23 von 24). Todesangriffe und Mechanik entscheiden, nicht der Schaden. Der Krieger gewinnt Ebene 50 in allen Fällen nur in 0 bis 3 von 4 Läufen (Nahkampf).
+  - Lücke: Turm nur Stufe I und typische Figur (Stufe 90) gemessen; Stufe II/III, starke Figur und die Ebenen dazwischen fehlen.
+- **Bewertung:** Welt-Bosse bleiben fordernd (Boden), für schwächere Figuren spürbar leichter. Die Turm-Bosse werden mit einer starken Waffe dagegen etwa doppelt so schnell besiegt. Beschluss 12: Nutzer fragen (Optionen siehe `messung.md`). Weicher Deckel oder Gruppe + Boss ≤ +35 % träfen nur den Höchstfall (2,38× → etwa 2,09×, Turm Ebene 50: −63 % → etwa −58 %), nicht den Normalfall (1,885×).
+  *(Neu gerechnet in W2, 26.12.2026, mit dem echten Code und der Bot-Messung; Einzelheiten `Ausgaben/0.8-w2/messung.md`, nur lokal.)*
 - **Zwei Sichtweisen im Team. Entschieden (Beschluss 12): erst messen, nichts vorher ändern; werden die Bosse zu leicht, fragt das Team den Nutzer.** Die Vorschläge unten gelten nur als Optionen für diesen Fall:
   - balance-analyst: Boss-Leben und Phasenschutz unverändert lassen. −15 bis −20 % ist die gewollte Belohnung. Erst nachmessen, im Notfall Bossbonus 12 % oder Gruppe+Boss ≤ +35 %.
   - boss-designer: Dass der Schutzanteil auf 75 % steigt, fühlt sich an, als mache der Schaden nichts. Vorschlag: Schutz an ein Siegel-Leben je Phase (3–4 % des Höchstlebens) koppeln, Hauptangriff nie überspringen. Dazu ein weicher Deckel für den Gesamtfaktor (über 1,8 zählt halb, 2,38 → 2,09). Im Turm den Todesangriff zusätzlich beim ersten Unterschreiten von 60 % Leben garantiert ankündigen.
@@ -97,18 +133,30 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 ## 4. Würfelwerte und Bonusarten
 - **Bonuspool** (Original, angepasst an die Beschlüsse): Waffenkraft ≤ 70 % (bei allen Waffen, Beschluss 10), Gruppenbonus ≤ 25 % (sechs Gruppen), Schaden gegen Bosse ≤ 15 %, Krit-Chance ≤ 10 %, Krit-Schaden ≤ 25 %, Angriffstempo ≤ 10 %, Lebensraub ≤ 5 %.
   **Rüstungsdurchdringung entfällt** (Beschluss 9). Normale Gegner haben keine Rüstung, und bei Bossen würde der Bonus die Panzer-Fenster aushebeln.
-- **Ziehchancen:** Gruppenboni bekommen Gewicht 0,5, alle anderen Gewicht 1. Gezogen werden sechs Boni ohne Doppelte. Damit trägt etwa jede zweite Waffe (58,9 %) Waffenkraft.
+- **Ziehchancen:** Gruppenboni bekommen Gewicht 0,5, alle anderen Gewicht 1. Gezogen werden sechs Boni ohne Doppelte. Damit trägt etwa jede zweite Waffe Waffenkraft (genau: 62,2 %). Bossbonus 62,1 %, mindestens ein Gruppenbonus 98,8 %.
 - **Werte-Bänder WK** (gleichverteilt im Band):
 
 | Band | 1–10 | 11–20 | 21–30 | 31–40 | 41–50 | 51–60 | 61–65 | 66–70 |
 |---|---|---|---|---|---|---|---|---|
 | Anteil | 34 % | 25 % | 18 % | 12 % | 7 % | 3,3 % | 0,6 % | 0,1 % |
 
-  Mittel 20 %, Median 19 %. Über 50 %: 4,0 % der Würfe, über 60 %: 0,7 %, über 65 %: 0,1 %. Die anderen Boni bekommen dieselbe Bandform auf ihr eigenes Maximum.
-- Auf einer ganzen Waffe: WK ≥ 41 bei 6,5 %, ≥ 51 bei 2,4 %, ≥ 61 bei 0,42 %, ≥ 66 bei 0,06 %. WK ≥ 41 und Bossbonus ≥ 10 zusammen: 0,26 %.
-- **Spielzeit** (Annahme 25 Kills/min, Drop ≈ 0,1): etwa 33 Waffen der eigenen Klasse je Stunde, davon etwa 1,2 legendäre.
-  Eine legendäre Waffe mit WK ≥ 41 fällt nach etwa 13 h, ≥ 51 nach etwa 35 h, ≥ 61 nach etwa 200 h. Die Spitze ist also nur mit Hämmern erreichbar, und das ist gewollt.
-- Das WK-Maximum ist für alle Seltenheiten gleich (70 %, Beschluss 10). Die Bänder und Spielzeit-Rechnungen oben gelten deshalb für jede Seltenheit. Die Spielzeit je Seltenheit (Legendär-Anteil) wird vom balance-analyst neu geprüft.
+  Mittel 20 %, Median 17 %. Über 40 %: 11,0 % der Würfe, über 50 %: 4,0 %, über 60 %: 0,7 %, über 65 %: 0,1 %. Die anderen Boni bekommen dieselbe Bandform auf ihr eigenes Maximum.
+- **Auf einer ganzen Waffe** (jede Seltenheit): WK ≥ 41 bei 6,85 % (1 von 15), ≥ 51 bei 2,49 % (1 von 40), ≥ 61 bei 0,435 % (1 von 230), ≥ 66 bei 0,063 % (1 von 1.585). Bossbonus ≥ 10 allein bei 5,1 %. WK ≥ 41 und Bossbonus ≥ 10 zusammen: 0,33 % (1 von 302).
+- **Spielzeit.** Annahmen (offen): 25 Kills/min = 1.500 Kills/h; 0,1 Funde je Kill = 150 Funde/h; davon eigene Waffe 20 % (Krieger und Magier 25 %, die anderen 20 %, Mittel 21,7 %) = etwa 32,5 Waffen der eigenen Klasse je Stunde. Jede Seltenheit würfelt sechs Boni (Beschluss 10); MIMO-Waffen mit festen Startboni (WK 45) zählen nicht mit.
+  Erwartete Spielzeit bis zur ersten Waffe der eigenen Klasse mit:
+
+| Bedingung | Mittel | Median | 90 % nach | Chance nach 10 h |
+|---|---|---|---|---|
+| WK ≥ 41 | 27 Minuten | 19 Minuten | 1 h | über 99 % |
+| WK ≥ 51 | 1,2 h | 0,9 h | 2,8 h | über 99 % |
+| WK ≥ 61 | 7,1 h | 4,9 h | 16 h | 76 % |
+| WK ≥ 66 | 49 h | 34 h | 113 h | 19 % |
+| WK ≥ 41 und Boss ≥ 10 | 9,3 h | 6,4 h | 21 h | 66 % |
+
+  Das sind Kopien jeder Seltenheit, also oft Normal oder Episch mit kleinen Grundwerten. Nur Legendäre gerechnet (alter Anteil 1,2 von 33 Waffen je Stunde, 3,6 %; nicht neu gemessen, in den Drop-Tabellen liegt der Anteil je Kill zwischen 0,7 % und 18 %): WK ≥ 41 nach etwa 12 h, ≥ 51 nach 33 h, ≥ 61 nach 190 h, ≥ 66 nach über 1.000 h.
+- **Folgerung:** Wer WK 61 % oder mehr haben will, braucht nicht zwingend Hämmer. Mit Normal und Episch fällt so eine Waffe nach etwa 7 Stunden, mit WK ≥ 51 schon nach gut einer Stunde. Die Hämmer bleiben für die Kombination (hohe WK **und** passende Gruppe **und** Boss), die eine zufällige Waffe fast nie liefert (WK ≥ 41 und Boss ≥ 10 nach 9 h, mit zusätzlich passender Gruppe noch länger). Das ist eine Entscheidung für den Nutzer, nicht für uns: Soll die Spitzen-WK so früh fallen? Falls nicht, wäre der einzige Hebel ein niedrigeres WK-Maximum für Normal/Episch (widerspricht Beschluss 10).
+- Das WK-Maximum ist für alle Seltenheiten gleich (70 %, Beschluss 10). Die Bänder gelten deshalb für jede Seltenheit.
+  *(Neu gerechnet in W2, 26.12.2026, mit dem echten Code und der Bot-Messung; Einzelheiten `Ausgaben/0.8-w2/messung.md`, nur lokal.)*
 
 ## 5. Die drei Hämmer
 - **Wirkung:**
@@ -179,8 +227,8 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - `CURRENT_VERSION` 22 → 23 mit neuem Migrationsschritt, alte Schritte bleiben.
   Alte Waffen bekommen ihre sechs Boni einmalig und deterministisch aus der Gegenstands-ID, damit Laden und Neustart immer dasselbe Ergebnis liefern.
   - Episch: normale Verteilung.
-  - Legendär: WK mindestens 15 (Mindestwert für die Migration; offen, ob er bei gleichem Maximum für alle Seltenheiten bleibt, siehe Widerspruchsliste im Bericht).
-  - MIMO-Waffen: feste, passende Boni (der MIMO-Bonus bleibt unberührt).
+  - Legendär: WK mindestens 15, nur einmalig für vorhandene Waffen (Antwort 20).
+  - MIMO-Waffen: feste, passende Startboni (Antwort 18; der MIMO-Bonus bleibt unberührt).
   - Alle alten Werte (Schaden, Krit, Hauptwert, Extras, Stufe) bleiben, niemand verliert etwas.
 - Folge: Ein Spielstand aus 0.8 lässt sich mit 0.7 nicht mehr öffnen (Desktop-Updater: kein Zurück auf eine ältere Nummer). Hotfixes 0.7.Z dürfen das Format nicht ändern.
 - **Muss (speicher-waechter):**
@@ -195,14 +243,14 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
   5. Sofort speichern über `saveManager`, nicht erst beim nächsten Autosave. Das gilt für Hämmer und für Schmiedesteine.
   6. ~~Pechzähler (Ganzzahl 0..3)~~ **Entfällt (Beschluss 13, kein Pechschutz).** Bleibt als Muss: `upgrade` sinkt nie (auch nicht bei Fehlschlag), `locked` bleibt.
 - Sollte:
-  - Beim ersten Start von 0.8 vor der Migration eine Sicherung des 22er-Stands unter einem **neuen** Schlüssel anlegen (z. B. `magierballerung.save.v22`). `.save` und `.backup` bleiben unverändert.
-  - Prüfen, dass 0.7 einen Export aus 0.8 sauber ablehnt.
+  - Beim ersten Start von 0.8 vor der Migration eine Sicherung des 22er-Stands unter einem **neuen** Schlüssel anlegen. **Gebaut (W2):** `magierballerung.save[.2|.3].pre08` je Platz (Format 20–22), wie die Sicherung von vor 0.6, mit Export in der Platzverwaltung. `.save` und `.backup` bleiben unverändert.
+  - Prüfen, dass 0.7 einen Export aus 0.8 sauber ablehnt. **Geprüft (W2) mit dem echten Code von v0.7.1:** Platz wird nicht gestartet, Speichersystem meldet „neuere Version“, nichts geschrieben, Import abgelehnt.
   - Material-Obergrenze beim Laden (z. B. 9999). `release` prüft: sechs gültige Boni je Waffe, Legendär WK ≥ 15 (siehe oben), Stufe unverändert.
 - Verbrauch, Wurf und Boni werden **zusammen** gespeichert, bevor die Animation läuft. Das gilt auch für den Verbesserungsversuch (Verbrauch und Ergebnis zusammen, damit niemand durch Neuladen einen Fehlschlag zurücknimmt). Wer das Spiel schließt, bekommt keinen Wurf zurück. Wer die Spielstanddatei kopiert, kann zurück, das ist für ein Einzelspielerspiel vertretbar.
 
 ## 9. Etappen (je ein spielbares Ergebnis)
 1. **W1 Monstergruppen (gebaut 26.12.2026, in Arbeit, nicht veröffentlicht):** Gruppe je Gegner (Daten), sechs Symbole, Tooltip bzw. Steckbrief und „häufige Gruppen“ auf der Weltkarte, Neuzählung je Welt und Turmbereich. Noch ohne Boni, keine Formatänderung. Test: Jeder Gegner hat genau eine Gruppe, Beschworene erben sie, Objekte haben keine.
-2. **W2 Waffenboni + Waffenkraft + Migration:** sechs Plätze, Würfel, Schaden an der richtigen Stelle, Migration 23, Anzeige im Inventar. Bot-Messung WK 20/45/70.
+2. **W2 Waffenboni + Waffenkraft + Migration (gebaut 26.12.2026, nicht veröffentlicht):** sechs Plätze, Würfel, Schaden an der richtigen Stelle, Migration 23, Anzeige im Inventar. Bot-Messung WK 20/45/70.
 3. **W3 Hämmer:** Fundorte, Ziehen, Hinweis, sofortiges Speichern, Menü nach Vorlage, Controller.
 4. **W4 Verbessern mit Chance:** Schmiedestein, Chancen B (ohne Pechschutz), Animation und Klang. Preise (Glüglü, Material, bei Turm-Waffen Turmsiegel) mit der Messung prüfen, auch bei Turm-Waffen.
 5. **W5 Boss-Ausgleich** (nur falls die Messung aus W2 es verlangt, nach Entscheidung des Nutzers) und Abschluss (Bilder, Tests, Patchnotes).

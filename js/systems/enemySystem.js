@@ -584,7 +584,8 @@
       const s = isBossLike && scaling.bossHpMult ? { hpMult: scaling.bossHpMult, damageMult: scaling.bossDamageMult || scaling.damageMult, rewardMult: scaling.rewardMult, itemLevel: scaling.itemLevel, rarityBoost: scaling.rarityBoost } : scaling;
       e.spawn(def, x, y, s, options);
       // Monstergruppe (0.8 W1): Beschworene erben die Gruppe des Beschwörers, Objekte (prop) haben keine
-      e.group = def.prop ? null : this._ownerGroup(options) || def.group || null;
+      // Gruppe (0.8 W1): Beschworene erben die ihres Beschwörers, außer def.ownGroup (nur der Schattenling)
+      e.group = def.prop ? null : (def.ownGroup ? def.group : this._ownerGroup(options) || def.group) || null;
       if (this.affixes) {
         if (def.innate) this.affixes.innate(e, def.innate); // eingebaute Eigenschaft (Verderbter, T3 Teil 3), nie zusätzlich zufällig
         else this.affixes.roll(e, s, options);

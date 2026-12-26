@@ -20,6 +20,7 @@
       if (def) s += def.weight * item.stats[key];
     }
     if (item.passive) s += 60 * (1 + data.levelScaling * (item.ilvl - 1));
+    if (item.bonuses && G.weaponBonus) s += G.weaponBonus.score(item.bonuses); // Waffenboni (0.8 W2), unabhängig von der Verbesserung
     return Math.round(s);
   }
 
@@ -182,6 +183,8 @@
       item.tower = null; // Bereich der Turm-Ausrüstung (T5 Teil 2), sonst null
       // Herkunftswelt bestimmt das Aussehen am Charakter (Vulkan glüht, Eis glitzert …)
       if (this.worldProvider) item.world = this.worldProvider();
+      // Waffenboni (0.8 W2): sechs Boni je Waffe, MIMO-Waffen mit festen Startboni
+      item.bonuses = G.weaponBonus ? G.weaponBonus.forNewItem(item) : null;
       item.score = computeScore(item, this.data);
       return item;
     }

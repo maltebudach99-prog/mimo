@@ -246,6 +246,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .tt-stats li { padding: 1px 0; }
 .tt-stats li.missing { color: #6e7681; }
 .tt-stats li.inactive { color: #6e7681; text-decoration: line-through; }
+/* Waffenboni (0.8 W2): Symbol links, Text in Textfarbe, kein Farbton der Zeile; auf schmalen Bildschirmen bricht nur der Text um */
+.tt-bonus-title { margin: 6px 0 2px; font-size: 0.85em; color: #8b949e; text-transform: uppercase; letter-spacing: 0.04em; }
+.tt-bonuses { list-style: none; padding: 0; margin: 0 0 6px; }
+.tt-bonuses li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+.tt-bonuses li > span { min-width: 0; overflow-wrap: anywhere; }
+.tt-bonuses li.gone { color: #6e7681; }
+.tt-bonuses li.gone .tt-bonus-icon { opacity: 0.45; }
+.tt-bonuses li .down, .tt-bonuses li .up { white-space: nowrap; }
+.tt-bonuses .tt-bonus-icon { flex: 0 0 auto; }
 .up { color: #5ee08a; font-weight: 600; }
 .down { color: #ff7b72; font-weight: 600; }
 .tt-passive { margin: 6px 0; padding: 6px 8px; border-radius: 8px; background: rgba(79, 227, 216, 0.1); border: 1px solid rgba(79, 227, 216, 0.5); color: #bff6ee; }
@@ -558,7 +567,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .world-facts strong.done { color: #5ee08a; }
 /* Monstergruppen (0.8 W1): Symbol + Name als Text in Textfarbe, Anzahl und Zusatz leiser; nie nur über Farbe */
 .world-facts strong span { color: inherit; }
-.world-facts .grp-sep, .world-facts .grp small { color: var(--m-sub); font-weight: 400; }
+.world-facts .grp small { color: var(--m-sub); font-weight: 400; }
+.world-facts strong > .grp { margin-left: 6px; } /* Gruppe hinter dem Bossnamen: Abstand statt Trennpunkt (blieb beim Umbruch allein stehen) */
 .world-groups strong { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; max-width: 100%; vertical-align: middle; }
 .grp .grp-main { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

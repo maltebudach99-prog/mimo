@@ -1,4 +1,13 @@
-# Übergabe – Stand 26.12.2026 (**0.8 in Arbeit, Etappe W1 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+# Übergabe – Stand 26.12.2026 (**0.8 in Arbeit, Etappe W2 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+
+## 0.8 Etappe W2 Waffenboni + Waffenkraft + Migration (26.12.2026, patch/0.8)
+- Daten `js/data/weaponBonuses.js` (Typen, Maxima, Bänder, MIMO-Startboni, Migration WK ≥ 15 legendär, Aufräumen-Schutz WK 40), Logik `js/systems/weaponBonus.js` (Würfel, deterministisch per hash32(id|baseId) → mulberry32; Vertrag nie ändern, Festwerte-Test in items).
+- Schaden: Waffenkraft eigener Faktor in `player.getDamageMultiplier`; Gruppe + Boss addiert je Ziel in `combat.targetBonus` (dealDamage; Folgeschaden ohne Zielbonus; DoT einmal beim Setzen). Mini-Bosse zählen nicht als Boss (nur Kategorie `boss`).
+- Speichern: `bonuses` am Item, Migration 22 → 23 (CURRENT_VERSION 23), Sicherung `…save[.2|.3].pre08` (Format 20–22) wie pre06, Export in der Platzverwaltung. 0.7.1 lehnt einen 0.8-Stand ab (geprüft im v0.7.1-Ordner, 7/7).
+- Anzeige: Waffenboni im Inventar-Tooltip mit Vergleich, Fundbanner mit Waffenkraft, Schmiede-Hinweis. Weltkarte: Punkt hinter dem Bossnamen entfernt. Schattenling → Schatten und Dämonen (`ownGroup`).
+- Messung E + Neurechnung: `Ausgaben/0.8-w2/messung.md`, `neurechnung.md`. Bilder: `Ausgaben/0.8-w2/breit|schmal`.
+- Offen/vorgemerkt: Turm-Waffen-Chance (W4 messen), Turm-Übersicht 390 px (W5), Vorschläge art-director (eigenes Boss-Symbol, Farben Waffenkraft/Humanoide/Schatten, Aufräumen schmal), Status-Ausbreiten-Talent trägt Zielbonus des Ausgangsziels mit (code-pruefer, Entscheidung offen).
+- **Nächster Schritt: W3 (Hämmer und Menü) erst nach Freigabe des Nutzers.**
 
 ## 0.8 Start + Etappe W1 Monstergruppen (26.12.2026, patch/0.8)
 - Start: Commit 8b80a91 (Überschrift 0.8 in CHANGELOG/patchnotes, `$devBranch` patch/0.8 von patch/0.7.1, CLAUDE.md).
@@ -8,7 +17,7 @@
 - Plan/Roadmap: Beschlüsse 8–17, Zählung (Abschnitt 2) und Schmiedestein-Bedarf (Abschnitt 6) eingetragen. Widerspruchsliste dem Nutzer gemeldet (offen: Startboni der MIMO-Unikate, Legendär-Migration WK ≥ 15, Wandelhammer Ebene 100, Zahlen Abschnitt 4 veraltet, Bossszenarien Abschnitt 3, `entwurf/` mit alten Namen).
 - Tests: enemies, worlds, tower, i18n, title, patchnotes, polish, controls, save, release, slots 466/466. Bilder `Ausgaben/0.8-w1/breit` und `schmal`.
 - Bekannt, nicht geändert: Turm-Übersicht auf 390 px breiter als der Bildschirm (`_fit` min 0,3, schon vor 0.8).
-- **Nächster Schritt: W2 erst nach Freigabe des Nutzers.**
+- W1 abgenommen (26.12.2026).
 
 ## Release 0.7 – erledigt 26.12.2026
 - Patchnotes: 0.6.1-Abschnitt eingefügt, 0.6.1-Einträge aus 0.7 entfernt, Hinweis für 0.6-Nutzer oben bei 0.7 (Test „Neu seit deiner letzten Version“ 0.6/0.6.1/0.7).
@@ -46,7 +55,7 @@
 - Bekannt (wie 0.7, nicht geändert): liegende **epische** Teile auf Ebene 100 gehen beim harten Fensterschließen verloren; Legendär/MIMO werden mitgespeichert.
 
 ## Nächste Schritte
-- 0.8: W2 erst nach Freigabe (siehe oben). Die vorgemerkten Punkte aus 0.7.1 (Turm-Wackler, grüner Knopf) sind in W1 erledigt.
+- 0.8: W3 erst nach Freigabe (siehe oben). Die vorgemerkten Punkte aus 0.7.1 (Turm-Wackler, grüner Knopf) sind in W1 erledigt.
 - Turm Stufe III nach dem Waffen-Update neu messen (siehe Roadmap 0.8).
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)

@@ -253,7 +253,7 @@
       } else {
         detail += `<p class="up">${G.t('crafting.maxed')}</p>`;
       }
-      return `<div class="upg-layout"><div class="upg-list">${list}</div><div class="upg-detail">${detail}<p class="muted small">${G.t('crafting.upgradeNote', { percent: Math.round(G.craftingData.upgrade.statBonusPerLevel * 100) })}</p></div></div>`;
+      return `<div class="upg-layout"><div class="upg-list">${list}</div><div class="upg-detail">${detail}<p class="muted small">${G.t('crafting.upgradeNote', { percent: Math.round(G.craftingData.upgrade.statBonusPerLevel * 100) })}${item.bonuses ? ' ' + G.t('bonus.noUpgrade') : ''}</p></div></div>`;
     }
 
     // Detailfeld rechts: großes Symbol, Ergebnis, Kosten, Knopf (gesperrt mit Grund)

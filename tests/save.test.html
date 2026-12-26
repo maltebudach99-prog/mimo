@@ -349,7 +349,7 @@
 
     test('Migration 21 → 22: angelegtes Abzeichen/Namensrahmen des Turm-Händlers (null), gekaufte Kosmetik bleibt, Stand ohne Turm unverändert', () => {
       const M = G.saveMigrations;
-      assert(M.CURRENT_VERSION === 22, 'Format ' + M.CURRENT_VERSION);
+      assert(M.CURRENT_VERSION >= 22, 'Format ' + M.CURRENT_VERSION);
       const run = (data) => migrateSave({ game: 'magierballerung', version: 21, data }, 22, M.steps).save;
       const a = run({ tower: { v: 1, unlocked: true, cosmetics: { titles: { towershop_guest: true }, badges: { seal: true }, frames: {} } } });
       assert(a.version === 22 && a.data.tower.cosmetics.badge === null && a.data.tower.cosmetics.frame === null && a.data.tower.cosmetics.badges.seal === true && a.data.tower.cosmetics.titles.towershop_guest === true, JSON.stringify(a.data.tower));

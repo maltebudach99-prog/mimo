@@ -2951,3 +2951,9 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 
 ### Freigabe v0.7.1, 26.12.2026 – Befund Berater
 - Selbst geprüft: v0.7.1 ist die neueste freigegebene Version, Download-Link führt auf v0.7.1, Prüfsumme 876e5d5a…, Tag auf eb0f999, `main` 1a6318f unverändert, Branch 9f73c69. 0.7.1 ist abgeschlossen.
+
+### 0.8 Start und W1 Monstergruppen, 26.12.2026 (9ee4a07) – Befund Berater
+- `main` 1a6318f, neuestes Release v0.7.1, Format weiter 22. Selbst wiederholt: tower 88, enemies 109, worlds 43, title 29, patchnotes 12, release 35, save 29 = 345/345.
+- Bilder angesehen: sechs Symbole auch klein gut zu unterscheiden, Weltkarte und Turm-Übersicht gut, grüner Knopf passt. Kleinigkeit: hinter dem Bossnamen bleibt am Zeilenende ein einzelner Punkt „·“ stehen (Weltkarte, breit und schmal).
+- Empfehlungen: MIMO-Waffen feste Startboni; alte legendäre Waffen einmalig WK mindestens 15; Ebene 100 behält einen sicheren Wandelhammer (Belohnung, kein Pechschutz); Schattenling zu Schatten und Dämonen; übrige Zuordnungen so lassen; Turm-Waffen in W4 mit Messung entscheiden.
+- Neu aufgefallen: Weil jede Seltenheit bis 70 % kommt, kann auch eine normale Waffe wertvoll sein. Sammelverkauf braucht in W2 einen Schutz für starke Waffen.

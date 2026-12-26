@@ -79,10 +79,11 @@
       backupKey: 'magierballerung.save.backup',
       // Ab 0.4: Platz 1 = die beiden Schlüssel oben (unverändert). Alle Schlüssel stehen in datenschutz.html, Abschnitt 5.
       // pre06Key (ab 0.6): einmalige Sicherung des Platzes im Format 19 oder älter (0.5.1), bevor 0.6 ihn zum ersten Mal schreibt
+      // pre08Key (ab 0.8): einmalige Sicherung des Platzes im Format 20 bis 22 (0.6 bis 0.7.1), bevor 0.8 ihn zum ersten Mal schreibt
       slotKeys: Object.freeze([
-        Object.freeze({ storageKey: 'magierballerung.save', backupKey: 'magierballerung.save.backup', pre06Key: 'magierballerung.save.pre06' }),
-        Object.freeze({ storageKey: 'magierballerung.save.2', backupKey: 'magierballerung.save.2.backup', pre06Key: 'magierballerung.save.2.pre06' }),
-        Object.freeze({ storageKey: 'magierballerung.save.3', backupKey: 'magierballerung.save.3.backup', pre06Key: 'magierballerung.save.3.pre06' }),
+        Object.freeze({ storageKey: 'magierballerung.save', backupKey: 'magierballerung.save.backup', pre06Key: 'magierballerung.save.pre06', pre08Key: 'magierballerung.save.pre08' }),
+        Object.freeze({ storageKey: 'magierballerung.save.2', backupKey: 'magierballerung.save.2.backup', pre06Key: 'magierballerung.save.2.pre06', pre08Key: 'magierballerung.save.2.pre08' }),
+        Object.freeze({ storageKey: 'magierballerung.save.3', backupKey: 'magierballerung.save.3.backup', pre06Key: 'magierballerung.save.3.pre06', pre08Key: 'magierballerung.save.3.pre08' }),
       ]),
       preBackupKey: 'magierballerung.save.pre04', // einmalige Sicherung von Platz 1 vor dem ersten Schreiben durch 0.4
       slotsKey: 'magierballerung.slots',          // gewählter Platz, Merker für die einmalige Sicherung

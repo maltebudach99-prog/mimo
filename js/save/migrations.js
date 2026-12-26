@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 22,
+    CURRENT_VERSION: 23,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -281,6 +281,22 @@
         if (obj(d.tower) && obj(d.tower.cosmetics)) {
           if (typeof d.tower.cosmetics.badge !== 'string') d.tower.cosmetics.badge = null;
           if (typeof d.tower.cosmetics.frame !== 'string') d.tower.cosmetics.frame = null;
+        }
+        return save;
+      },
+      // 22 → 23 (Spielversion 0.8, W2): Waffenboni. Jede Waffe im Inventar (auch Legendär/MIMO vom Boden, die dort mitgespeichert sind)
+      // bekommt einmalig sechs Boni, fest aus id + baseId (G.weaponBonus.deterministic: gleicher Stand → immer dieselben Boni).
+      // Alte legendäre Waffen bekommen mindestens 15 % Waffenkraft, MIMO-Waffen ihre festen Startboni (der MIMO-Bonus bleibt unberührt).
+      // Alle alten Werte (stats, upgrade, uniqueId, locked, world, tower, Ausrüstung) bleiben unverändert. Schon gültige Boni bleiben.
+      // Vorher legt slots.ensurePre08Backup() den unveränderten Stand je Platz unter pre08Key ab (main.js playSlot).
+      22: function (save) {
+        const inv = save.data.inventory;
+        if (!inv || typeof inv !== 'object' || !Array.isArray(inv.items) || !G.weaponBonus || !G.itemData) return save;
+        for (const it of inv.items) {
+          if (!it || typeof it !== 'object' || typeof it.id !== 'string') continue;
+          const base = Object.prototype.hasOwnProperty.call(G.itemData.bases, it.baseId) ? G.itemData.bases[it.baseId] : null;
+          if (!base || base.type !== 'weapon' || G.weaponBonus.sanitize(it.bonuses)) continue;
+          it.bonuses = G.weaponBonus.deterministic({ id: it.id, baseId: base.id, type: 'weapon', rarity: it.rarity, uniqueId: it.uniqueId });
         }
         return save;
       },

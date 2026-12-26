@@ -129,7 +129,7 @@
               `<div class="world-facts">` +
                 `<div><span>${G.t('worlds.difficulty')}</span><strong>${G.t('worlds.difficultyValue', { hp: n(w.difficulty.hp), damage: n(w.difficulty.damage) })}</strong></div>` +
                 `<div><span>${G.t('worlds.rewards')}</span><strong>${r.itemLevelPerWave ? G.t('worlds.rewardsValuePerWave', { mult: n(r.multiplier), ilvl: r.itemLevelBonus, per: r.itemLevelPerWave }) : G.t('worlds.rewardsValue', { mult: n(r.multiplier), ilvl: r.itemLevelBonus })}${r.rarityBoost ? G.t('worlds.rewardsRarity', { percent: Math.round(r.rarityBoost * 100) }) : ''}</strong></div>` +
-                `<div><span>${G.t('worlds.boss')}</span><strong>${esc(G.enemies[w.boss].name)}${bossDone ? ' ✔' : ''}${bossGroup ? ` <span class="grp-sep">·</span> ${GI.badge(bossGroup, { hint: true })}` : ''}</strong></div>` +
+                `<div><span>${G.t('worlds.boss')}</span><strong>${esc(G.enemies[w.boss].name)}${bossDone ? ' ✔' : ''}${bossGroup ? ` ${GI.badge(bossGroup, { hint: true })}` : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.firstWin')}</span><strong class="${bossDone ? 'done' : ''}">${G.t('worlds.firstWinValue', { glueglue: first.glueglue.toLocaleString('de-DE'), item: RARITY_NAMES[first.item]() })}${bossDone ? G.t('worlds.received') : ''}</strong></div>` +
                 this._bonusRow(w, bossDone) +
                 this._prizeRow(w, ws) +
