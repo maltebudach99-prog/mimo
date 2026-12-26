@@ -12,10 +12,16 @@
 - worlds-Leistungstest Aeryx+79 reißt zurzeit 12 ms (13 ms) – auch mit unverändertem 0.7-Stand, also Rechnerzustand, nicht T-P1.
 - T-P2 Hinweise speicher-waechter: Zustand „geschafft“ nur in main.js (tower.run ist dann null), towerPlace-Abfragen (main.js 705, 967, 1002, 1326, 1731, 1845, 1880, 1927), Epische am Boden absichern, Knopf ruft showTowerResult/leaveTower direkt.
 
-## Nächste Schritte – 0.7.1 (T-P2/T-P3 erst nach Entscheid zu T-P1)
-1. Turm-Paket nach `docs/patch-0.7.1-turm-plan.md`.
-2. Einstellungen, Patchnotes und Rückfragen vom Titelbildschirm (`body.title-open` in `css/style.css`) an den nachtblauen Menü-Look angleichen.
-- Vor dem ersten Code: Arbeitsbranch festlegen (`$devBranch`), `## 0.7.1 (in Arbeit)` in CHANGELOG.md und patchnotes.js.
+## 0.7.1 – Etappe 2 (Commit 79e61c3, 26.12.2026)
+- Entscheid Nutzer: Stufe I bleibt 12. Grenze 40 gilt im Turm für alle lebenden Gegner (auch Teilungen/Beschwörungen; Bosse, Minibosse, `prop` ausgenommen): `enemySystem.capFree` (nur im Turm gesetzt, waves `_startFloor`/`leaveFloors`). Stufe III: keine Werte ändern.
+- T-P2 Ebene 100: `towerPlace 'done'`, `towerDone`, `leaveTowerDone`/`secureTowerDone` (main.js), `pickups.keepAll`, Knopf `#tower-leave` (schmal rechts unten). T-P3: warme `body.title-open`-Regeln entfernt, `.title-overlay button.danger` (nur Spielstand-Verwaltung/Mitwirkende bleiben warm).
+- Messung: `tab71c.md` (Stufe II mit/ohne Grenze, Stufe III Profile E/H/H+V/M). Bilder `Ausgaben/0.7.1-titelfenster/` (vorher, nachher, ebene100).
+- Tests: alle betroffenen Seiten grün, außer enemies-Leistungstest 12,7–13,5 ms (gleich mit unverändertem 0.7 → Rechnerzustand). obstacles Aeryx und tower Zerfall je einmal wackelig, beim Wiederholen grün.
+- Offene Funde (gemeldet, nicht behoben): Stufe-III-Bosse hängen bei 1–20 % Leben (Pyrkarun, Torgrund, Merduun, auch in 0.7); 6 Zeitabbrüche Stufe I/II mit stehenden Randgegnern (wohl Bot); `canSpawnMore` zählt Hindernisse mit.
+- Vorschläge Art Director (offen): Ergebnisfenster Turm im 0.7-Look (grüner Hauptknopf, Tinte-Kasten, Zierschrift), Gefahr-Knopf der Rückfrage kräftiger.
+
+## Nächste Schritte – 0.7.1
+- Auf Entscheid des Nutzers warten (Bericht Etappe 2). Kein Release, kein Tag, nichts auf main. Waffen-Update nicht anfangen.
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)
 - Commits:
