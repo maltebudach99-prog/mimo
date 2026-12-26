@@ -242,7 +242,7 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 |---|---|---|
 | E0 Grundlage (Skill, Messvorlage, Bildvorlage) | fertig | |
 | F1 Magier, F2 Effekte/Drops (+F2b) | fertig | abgenommen 23.12. |
-| F3 Krieger, F4 Waldläufer, F5 Nekromant, F6 Bestienzähmer, F7 Geistfüchsin, F8 Begleiter | fertig | abgenommen 24.12.; Kontaktbogen 0.7-Abschluss: weiße Fuchs-Silhouette (Fähigkeit) wirkt flach und verdeckt die Figur, „Erst ab 9 Schweifen“ über dem Namen (art-director: Muss) |
+| F3 Krieger, F4 Waldläufer, F5 Nekromant, F6 Bestienzähmer, F7 Geistfüchsin, F8 Begleiter | fertig | abgenommen 24.12.; Kontaktbogen 0.7-Abschluss (Beschluss 26.12.): weiße Fuchsform = Spielerfigur im Erwachen, bleibt unverändert; Fundring der Grundform im Gewühl, Hinweise an der Figur über Name/Titel, Warnkreise im Eisreich mit kräftigerer Kontur |
 | G1 normale Gegner, G2 Mini-Bosse/Entfesselte/eingefroren | fertig | abgenommen 24.12. |
 | WO1 Vulkan, WO2 MIMO-Dimension | fertig | Weltenstil freigegeben 24.12. |
 | WB0–WB7 (Arena, Bausteine, 7 Welt-Bosse samt Welt-Optik) | fertig | |
@@ -266,7 +266,7 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
 | Beschluss 12/15 Titel-Hintergrund je Welt, Nacht im Wald, Feuer nur Vulkan/Eis | fertig | |
 | Beschluss 13 kein Deckkraft-Regler | fertig (bewusst nicht gebaut) | |
 | Beschluss 16 Größe/Randabstand der Anzeige | fertig | |
-| Offen 10: Controller-Tastenbilder im HUD | fehlt | HUD zeigt Tastennamen als Text (Controller: Tastennamen), keine Bilder |
+| Offen 10: Controller-Tastenbilder im HUD | verschoben | **nach 0.7 verschoben** (Beschluss des Nutzers 26.12.2026); bis dahin zeigt das HUD die Tastennamen als Text |
 | Leistung ≤ 12 ms (`worlds`) | teilweise | Spiel selbst Median ≈ 1,2–1,6 ms; Testseite `worlds` schwankt über 12 ms (auch mit v0.6, Messung unten) |
 | Patchnotes | fertig | 109 → 44 Einträge (26.12.) |
 
@@ -308,7 +308,7 @@ Gesamtmessung, alle Welten × alle Klassen × volles Feld als Kontaktbogen, alle
     (sonst würde die Anzeige auf dem Handy quer unlesbar klein); Bildmitte (eigene Figur) bleibt frei; Löser-Test über 1.470 Lagen in `controls`.
 
 **Offen – der Nutzer wird in der jeweiligen Etappe gefragt:**
-10. ~~UI-Größe einstellbar + Abstand zum Bildschirmrand~~ → entschieden (16.): kommt in 0.7. Offen bleibt nur: Controller-Tastenbilder im HUD. Vorschlag M4 (Bild
+10. ~~UI-Größe einstellbar + Abstand zum Bildschirmrand~~ → entschieden (16.): kommt in 0.7. Controller-Tastenbilder im HUD: **nach 0.7 verschoben** (Beschluss 26.12.2026). Vorschlag M4 (Bild
     `Ausgaben/0.7-menue-m4/hd-einst-vorschlag.png`): Größe 80/90/100/115/130 %, Standard 100 %; Rand 0/12/24/40/64 px, Standard 12 px; pro Gerät.
     **Keine Migration** (speicher-waechter 25.12.2026): fehlende Felder bekommen schon heute den Standard, `CURRENT_VERSION` bleibt 22 (eine
     Erhöhung würde 0.6.1 die Stände sperren). Beim Bau: Stufen als Strings wie `crosshairSize` (settings.js kappt Zahlen auf 0..1), unbekannte

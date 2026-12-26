@@ -99,6 +99,7 @@
     applyBounds(scene, theme);
     world.setTheme(theme);
     weather.setTheme(theme, viewWidth, viewHeight);
+    G.drawKit.setWarnEdge(theme && theme.warnEdge); // kräftigere Kontur der Warnkreise auf hellem Eis (0.7 Abschluss A4)
     G.enemyVisuals.setGroundLight(theme && theme.enemyLight); // heller Schein unter Gegnern auf sehr dunklem Boden (Schattenreich, 0.7 Nachbesserung)
     if (groundLight) groundLight.setWorld(scene ? scene.lightWorld : towerArena || worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
   }
@@ -150,11 +151,11 @@
   inventory.worldProvider = () => worlds.currentId;
   player.equipment = inventory;
   player.onPassive = (text, id) => {
-    combat.showText(player.x, player.y - player.radius - 18, text, 'item-mimo');
+    combat.showText(player.x, player.textY(18), text, 'item-mimo');
     events.emit('passiveTriggered', { id });
   };
   player.onDamaged = (amount) => {
-    if (amount >= 0.5) combat.showText(player.x, player.y - player.radius - 8, String(Math.round(amount)), 'player');
+    if (amount >= 0.5) combat.showText(player.x, player.textY(8), String(Math.round(amount)), 'player');
     if (amount >= 0.5) {
       audio.play('playerHurt');
     gamepad.rumble(0.3 + Math.min(0.7, (amount / Math.max(1, player.maxHp)) * 3), 140);
@@ -346,7 +347,7 @@
   enemySystem.hazards = hazards; // Blitze der Gegner nutzen dieselben Einschläge
   enemySystem.remaining = () => (waves.mode === 'floor' ? waves.remainingEnemies() : Infinity); // Wege-Sicherung: Ende der Turm-Ebene (T3 Teil 3)
   enemySystem.roomScene = () => towerRoom; // eigene Turm-Bosse (0.6 T4): Markierungen/markDef für Gelände-Befehle, Arenarand
-  hazards.onGust = () => combat.showText(player.x, player.y - player.radius - 24, G.t('msg.gust'), 'info');
+  hazards.onGust = () => combat.showText(player.x, player.textY(24), G.t('msg.gust'), 'info');
 
   const companionUnlockContext = () => ({
     bossKills: progression.bossKills,
@@ -398,7 +399,7 @@
   }
   abilities.externalBuffs = () => (towerPlace === 'floor' ? towerItems.activeStats() : null);
   enemySystem.abilities = abilities; // bröckelnde Kanten (T4 A4): Rolle/Sprung mit Ziel auf einem brechenden Stück landet daneben
-  abilities.onMessage = (text) => combat.showText(player.x, player.y - player.radius - 14, text, 'info');
+  abilities.onMessage = (text) => combat.showText(player.x, player.textY(14), text, 'info');
   const ultimatePortrait = new G.UltimatePortrait({ settings, camera, enemySystem });
   abilities.onCast = (id) => {
     events.emit('abilityUsed', { id });
@@ -417,7 +418,7 @@
 
   // Kampfwirkung der Talente (Auslöser, Stapel, bedingter Schaden)
   const talentFx = new G.TalentEffectSystem({ talents, player, combat, abilities, enemySystem, summons });
-  talentFx.onText = (text) => combat.showText(player.x, player.y - player.radius - 18, text, 'info');
+  talentFx.onText = (text) => combat.showText(player.x, player.textY(18), text, 'info');
   combat.talentFx = talentFx;
   combat.onTrail = (trail, x, y) => talentFx.spawnZone(trail.zone, x, y);
   combat.onImpact = (imp) => talentFx.onImpact(imp);
@@ -563,6 +564,8 @@
       return;
     }
     player.update(dt, input, aim, combat);
+    // Platz für Name/Titel (hud.js renderPlayerName: Oberkante 27 px ohne, 39 px mit Titel über der Figur) + 2 px Luft
+    player.labelLift = player.classDef ? (G.titleName(stats.selectedTitle) ? 41 : 29) : 0;
     companions.update(dt);
     summons.update(dt);
     abilities.update(dt, aim);
@@ -838,7 +841,7 @@
         updateRun();
       },
       onEncircleWarning() {
-        combat.showText(player.x, player.y - player.radius - 24, G.t('msg.encircle'), 'crit');
+        combat.showText(player.x, player.textY(24), G.t('msg.encircle'), 'crit');
         audio.play('bossAppear', 0.4);
       },
       onWaveComplete(wave) {
@@ -894,7 +897,7 @@
       else G.bossKit.crumbleReset(); // alte Raum-Szene nicht festhalten
     },
     onFloorOvertime() {
-      combat.showText(player.x, player.y - player.radius - 24, G.t('tower.overtime'), 'crit');
+      combat.showText(player.x, player.textY(24), G.t('tower.overtime'), 'crit');
     },
     onFloorComplete(floor) {
       G.bossKit.crumbleStop(); // Ebene geschafft: Zerfall endet sofort
@@ -913,7 +916,7 @@
       const r = tower.clearFloor(floor);
       quests.checkChallenges(); // Turm-Herausforderungen (Bestwert steht spätestens beim Lauf-Ende fest, Boss-Zähler sofort)
       const gained = tower.seals - sealsBefore; // Ebene, Gegner, Erstsieg (Ebene 100 auch Bestleistung)
-      if (gained > 0) combat.showText(player.x, player.y - player.radius - 42, zoneFirst ? G.t('tower.sealsFirst', { count: gained.toLocaleString('de-DE') }) : G.t('tower.sealsGain', { count: gained.toLocaleString('de-DE') }), 'crit');
+      if (gained > 0) combat.showText(player.x, player.textY(28), zoneFirst ? G.t('tower.sealsFirst', { count: gained.toLocaleString('de-DE') }) : G.t('tower.sealsGain', { count: gained.toLocaleString('de-DE') }), 'crit');
       if (r === 'next') {
         waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('banner.waveDoneSub', { percent: Math.round(G.waveConfig.waveClearHeal * 100) }), '#5ee08a');
         if (applyTowerArena(floor + 1)) fitIntoRoom(); // eigener Raum je Ebene (T2) bzw. neuer Bereich

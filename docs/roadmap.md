@@ -232,7 +232,7 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
 - **Abschluss A** (26.12.2026, Nachtschicht, in Arbeit): ✔ Titelkreise glatt ohne Ausweichen am Banner (17feb0d) · ✔ Quests im Kampf An/Klein/Aus
   (Wunsch Spieltest, 45d857f) · ✔ Bossleiste mittig, hud.js ohne Allokationen pro Bild · ✔ Patchnotes 109 → 44 · ✔ Liste Plan ↔ gebaut (`docs/patch-0.7-plan.md`, Abschnitt A) ·
   ✔ Kontaktbögen 7 Welten × 6 Klassen + Turm · ✔ Bildzeit alt/neu gleich · ✔ Spielstände 0.0/0.1/0.2/0.6.1 · ✔ Paket gegen Updater 0.6.1 · ✔ alle Tests 1064/1064 ·
-  ✔ Bot-Läufe (6 Klassen × 7 Welten, Neuling, Turm I–III: 0 Fehler) · ✔ Dauerlauf 67 min mit Musik (kein Leck) · offen: Funde Geistfüchsin/Eis, Controller-Tastenbilder,
+  ✔ Bot-Läufe (6 Klassen × 7 Welten, Neuling, Turm I–III: 0 Fehler) · ✔ Dauerlauf 67 min mit Musik (kein Leck) · ✔ Funde (Beschluss 26.12.): Erwachen bleibt, Fundring Geistfüchsin, Hinweise über Name/Titel, Eis-Warnkreise kräftiger · Controller-Tastenbilder → nach 0.7 verschoben · offen:
   Probebau mit Schlüssel und Update-Test durch den Nutzer. Pläne als Text: `docs/patch-0.8-waffen-plan.md`,
   `docs/patch-0.7.1-turm-plan.md` (nichts entschieden).
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
@@ -290,7 +290,8 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   „Donnerhammer“ verwechselbar
 - **Beschlüsse Nutzer 25.12.2026:** Waffenkraft bis 70 % (hohe Werte sehr selten). Hammer auf die Waffe ziehen klappt immer, die neuen Boni gelten sofort
   (kein Vergleich alt/neu, kein Rückgängig – ersetzt „Vergleich“ in den Zeilen darunter). Verbessern bis +10 kann fehlschlagen: nur der Gegenstand ist weg, die Stufe bleibt.
-- Plan (nur Text, zehn Fragen offen): `docs/patch-0.8-waffen-plan.md`, Gruppentabelle `docs/patch-0.8-monstergruppen-entwurf.md`
+- **Beschluss Nutzer 26.12.2026 (Frage 7):** Nur Waffen können beim Verbessern bis +10 fehlschlagen. Rüstung und Schmuck gelingen weiter immer, Kosten wie heute, ohne Schmiedestein.
+- Plan (nur Text, neun Fragen offen): `docs/patch-0.8-waffen-plan.md`, Gruppentabelle `docs/patch-0.8-monstergruppen-entwurf.md`
 - Vor dem Bau klären (Befund Punkte 1–7): Verhältnis zu heutigen Waffenwerten (mit Migration, alte Waffen und MIMO-Unikate verlieren nichts),
   Rüstungsdurchdringung (Vorschlag: weglassen), Balance messen, Monstergruppen, Speichern von Wurf und Vergleich
 - Reihenfolge (Vorschlag): A Monstergruppen + sechs Boni + Schaden, B Hämmer + Vergleich + Menü, C eigenes Verhalten je Waffentyp

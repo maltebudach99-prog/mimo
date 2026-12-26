@@ -279,7 +279,7 @@
         const same = this.charging.id === id;
         this._stopCharge();
         if (same) {
-          this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.chargeCancel'), 'info');
+          this.combat.showText(p.x, p.textY(14), G.t('msg.chargeCancel'), 'info');
           return 'cancel';
         }
       }
@@ -296,7 +296,7 @@
       const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
       const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
       if (manaCost > p.mana) {
-        this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.noMana'), 'info');
+        this.combat.showText(p.x, p.textY(14), G.t('msg.noMana'), 'info');
         return 'mana';
       }
       if (stats.chargeTime > 0) {
@@ -401,7 +401,7 @@
       const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
       const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
       if (manaCost > p.mana) {
-        this.combat.showText(p.x, p.y - p.radius - 14, G.t('msg.noMana'), 'info');
+        this.combat.showText(p.x, p.textY(14), G.t('msg.noMana'), 'info');
         return;
       }
       this._commit(def, id, stats, aim, emp, manaCost);

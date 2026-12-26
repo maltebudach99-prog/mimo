@@ -81,6 +81,7 @@
       this.invisibleTime = 0;      // Talent: Gegner verlieren dich
       this.undyingTime = 0;        // Talent: kann in dieser Zeit nicht unter 1 Leben fallen
       this.renderLift = 0;         // Höhe beim Sprung (nur Darstellung)
+      this.labelLift = 0;          // Platz für Name/Titel über der Figur (setzt main.js); Hinweise an der Figur beginnen darüber (0.7)
       this.onDamaged = null;    // (betrag) => void, z. B. Schadenszahl anzeigen
 
       // Darstellung: Laufanimation und sichtbare Ausrüstung (js/entities/equipmentLook.js)
@@ -109,6 +110,11 @@
     // Werte der Ausrüstung (oder null)
     _gear() {
       return this.equipment ? this.equipment.totals() : null;
+    }
+
+    // Höhe für kurze Hinweise an der Figur (Mana, Funde, Schaden …): über Name und Titel, gap = Abstand darüber
+    textY(gap) {
+      return this.y - this.radius - this.labelLift - gap;
     }
 
     hasPassive(id) {
@@ -768,6 +774,7 @@
       }
       // Ausrüstung auch bei pausiertem Spiel sofort zeigen (nur Versionsvergleich, baut nur bei Änderung neu)
       this.refreshLook();
+      G.classVisuals.drawMarker(ctx, this.classDef, x, y, this.radius, this.foxLook); // Verwandlung skaliert über ctx mit; Fundring Geistfüchsin (A2), unter der Figur
       if (this.look && G.equipmentLook) {
         // Ebenen: Auren → Füße → Waffe → Körper (Cache) → Schild/Bogen → Schimmer
         const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0, form: null }); // wiederverwendet, keine Allokation je Bild

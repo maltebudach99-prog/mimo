@@ -538,8 +538,27 @@
     K.shadow(ctx, x, y, r * scale, 1 + 0.03 * n);
   }
 
+  // Fundring der Grundform (0.7 Abschluss A2): über den Gegnern, direkt unter der Figur, damit sie im Gewühl auffindbar bleibt.
+  // Türkis auf dunkler Unterlage, beim Laufen etwas blasser; beim Erwachen und ab 9 Schweifen (Zeichenkreis am Boden) aus
+  function drawFoxMarker(ctx, x, y, r, look) {
+    const L = look || STILL_LOOK;
+    const f = G.artStyle.fox, K = G.drawKit, fr = f.findRing;
+    if ((L.tails | 0) >= 9) return;
+    const fa = (1 - clamp01(L.awaken)) * (1 - fr.moving * L.moving);
+    if (fa <= 0) return;
+    K.ring(ctx, x, y, r * fr.r, f.colors.outline, fr.underAlpha * fa, fr.under);
+    K.ring(ctx, x, y, r * fr.r, f.colors.fire, fr.alpha * fa, fr.width);
+  }
+
   const DRAWERS = { mage: drawMage, warrior: drawWarrior, ranger: drawRanger, necromancer: drawNecromancer, beastmaster: drawBeastmaster, foxspirit: drawFoxSpirit };
   const GROUND_DRAWERS = { foxspirit: drawFoxGround };
+  const MARKER_DRAWERS = { foxspirit: drawFoxMarker };
+
+  // Fundmarke einer Klasse (falls vorhanden) über den Gegnern, vor der Figur, in Weltkoordinaten
+  function drawMarker(ctx, def, x, y, r, look) {
+    const m = MARKER_DRAWERS[def.id];
+    if (m) m(ctx, x, y, r, look);
+  }
 
   // Zeichnet eine Klasse an (x, y). attackAngle wird für Animationen gebraucht, die in
   // Angriffsrichtung bleiben sollen, auch wenn der Spieler die Maus weiterbewegt.
@@ -569,5 +588,5 @@
     return a;
   }
 
-  G.classVisuals = Object.freeze({ draw, foxTailFan, drawGround, hasGround, createLook, updateLook, normalizeAngle, parts: Object.freeze({ necroHood, necroBlade, beastHead, furCloak, whipSwing, whipLash }) });
+  G.classVisuals = Object.freeze({ draw, foxTailFan, drawGround, hasGround, drawMarker, createLook, updateLook, normalizeAngle, parts: Object.freeze({ necroHood, necroBlade, beastHead, furCloak, whipSwing, whipLash }) });
 })();

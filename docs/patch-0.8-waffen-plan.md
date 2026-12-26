@@ -1,6 +1,6 @@
 # Plan 0.8 – Waffen-Update (nur Text, noch kein Code)
 
-Stand: 26.12.2026, Nachtschicht N5. **Nichts davon ist entschieden.** Der Plan sammelt die Beschlüsse des Nutzers und legt Vorschläge mit Zahlen vor. Am Ende stehen höchstens zehn Fragen.
+Stand: 26.12.2026, Nachtschicht N5. **Entschieden ist nur, was in Abschnitt 0 steht** (zuletzt Beschluss 7 am 26.12.2026). Der Plan sammelt die Beschlüsse des Nutzers und legt Vorschläge mit Zahlen vor. Am Ende stehen höchstens zehn Fragen.
 Grundlagen:
 - `Ausgaben/waffen-idee/idee-nutzer-original.md` (Originaltext; die „Wandelsteine“ dort heißen jetzt Hämmer)
 - `Ausgaben/waffen-idee/befund-berater.md` (Abgleich, Hammer-Namen, Menü-Vorlage `waffenmenue-final-chatgpt.webp`)
@@ -12,8 +12,9 @@ Grundlagen:
 2. Hämmer statt Steine: **Wandelhammer** (violett, alle sechs Boni neu), **Feinhammer** (türkis, ein gewählter Bonus neu), **Goldener Hammer** (gold, Schloss, schützt einen Bonus beim nächsten Wandeln).
 3. **Waffenkraft (WK) bis 70 %** (25.12.2026), hohe Werte sehr selten.
 4. **Boni ändern: Den Hammer auf die Waffe ziehen klappt immer.** Die neuen Boni gelten sofort, auch wenn sie schlechter sind. Es gibt keine Auswahl alt/neu und kein Rückgängig (ersetzt Abschnitt 5 des Originaltexts und die zwei Knöpfe der Menü-Vorlage).
-5. **Verbessern bis +10 kann fehlschlagen.** Dann ist nur der benutzte Gegenstand weg. Waffe, Stufe und Boni bleiben (bestätigt: „Ja, Stufe bleibt“).
+5. **Verbessern bis +10 kann fehlschlagen** (nur bei Waffen, siehe 7). Dann ist nur der benutzte Gegenstand weg. Waffe, Stufe und Boni bleiben (bestätigt: „Ja, Stufe bleibt“).
 6. Alle Monster werden einer Gruppe zugeordnet. Gewünscht sind Schattenmonster, Untote, Bestien, Elementarwesen, Kristallwesen, kosmische Wesen und Dämonen.
+7. **Nur Waffen können beim Verbessern bis +10 fehlschlagen** (Frage 7, Beschluss 26.12.2026). Rüstung und Schmuck gelingen weiter immer, mit den Kosten wie heute und ohne Schmiedestein.
 
 ## 1. Heute im Spiel (geprüft)
 - Klassenwaffen: 3 je Klasse, Krieger und Magier je 4 (`js/data/items.js`, `bases`). Sie unterscheiden sich in Hauptwert und Aussehen.
@@ -142,7 +143,8 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 
 ## 6. Verbessern bis +10 (bestehende Schmiede erweitern)
 - **Heute:** Glüglü und Material, Erfolg immer (siehe 1).
-- **Neu:** Den Verbesserungs-Gegenstand auf die Waffe ziehen. Die Chance steht vorher sichtbar da.
+- **Gilt nur für Waffen** (Beschluss 7). Rüstung und Schmuck verbessern wie heute: Erfolg immer, Glüglü und Material wie bisher, kein Schmiedestein, kein Pechzähler.
+- **Neu (Waffen):** Den Verbesserungs-Gegenstand auf die Waffe ziehen. Die Chance steht vorher sichtbar da.
   - Erfolg: Stufe +1, Kosten werden abgezogen.
   - Fehlschlag: Nur der gezogene Gegenstand ist weg. Glüglü und Material bleiben, Stufe und Boni bleiben (Beschluss 5). Die Stufe sinkt nie.
 - **Welcher Gegenstand (Vorschlag):** ein neuer „Schmiedestein“ (Material). Die heutigen Glüglü- und Materialkosten bleiben als Preis bei Erfolg, die Schritte ab +4, +7 und +10 bleiben unverändert. Fundorte: Bosse, Eliten, Turm, eine Schmiede-Quest. Raten noch offen (Annahme ≈ 3 je Stunde).
@@ -151,8 +153,8 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
   - B (Empfehlung): +4 95, +5 90, +6 80, +7 70, +8 60, +9 50, +10 40 %.
   - Pechschutz: Nach 3 Fehlschlägen in Folge auf einer Stufe gelingt der nächste Versuch sicher. Der Zähler steht am Gegenstand.
   - Bedarf bis +10, im Mittel / 90 %: A ohne Schutz 16,3 / 22 · A mit Schutz 15,0 / 18 · B mit Schutz 13,5 / 16 Schmiedesteine, also etwa 4,5–5 h.
-- **Nur Waffen oder alle Ausrüstung?** Empfehlung: alle Ausrüstung, damit es nur ein Verbessern gibt (sonst zwei Regeln in einer Schmiede). Frage 7.
-- **Turm-Ausrüstung:** Siegelpreis und Glüglü bleiben. Die Chance gilt gleich, oder Turmteile bleiben sicher (Frage 8).
+- **Nur Waffen oder alle Ausrüstung?** ~~Empfehlung: alle Ausrüstung~~ → **entschieden: nur Waffen** (Beschluss 7). In der Schmiede eine Regel mit Weiche nach Gegenstandsart: Waffe → Chance + Schmiedestein, sonst wie heute. Die Chance wird nur bei Waffen angezeigt.
+- **Turm-Waffen:** Siegelpreis und Glüglü bleiben. Die Chance gilt gleich, oder Turmwaffen bleiben sicher (Frage 8). Turm-Rüstung und -Schmuck gelingen immer (Beschluss 7).
 - Vorhandene Stufen bleiben bei der Migration unverändert.
 
 ## 7. Bedienung, Menü, Animation
@@ -173,7 +175,7 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - Die Hämmer sind per Code gezeichnet (Vorlage `haemmer-chatgpt.webp`, nie ins Spiel oder Repository). Kurzer Schmiedehammer, nicht mit dem Ring „Donnerhammer“ verwechselbar.
 
 ## 8. Speichern und Migration (speicher-waechter prüft)
-- Neue Felder je Waffe: `bonuses: [{ type, value }]` × 6 (WK ist einer davon), Pechzähler je Gegenstand.
+- Neue Felder je Waffe: `bonuses: [{ type, value }]` × 6 (WK ist einer davon), Pechzähler je Waffe (Rüstung und Schmuck brauchen keinen, Beschluss 7).
 - Hämmer und Schmiedesteine als Materialien im vorhandenen Materialspeicher.
 - `CURRENT_VERSION` 22 → 23 mit neuem Migrationsschritt, alte Schritte bleiben.
   Alte Waffen bekommen ihre sechs Boni einmalig und deterministisch aus der Gegenstands-ID, damit Laden und Neustart immer dasselbe Ergebnis liefern.
@@ -185,7 +187,11 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - **Muss (speicher-waechter):**
   1. `bonuses` und den Pechzähler in `inventory.js` `_serializeItem` (371–380) und `deserialize` (420–440) ergänzen. Beim Laden Art, Wert, Länge und Obergrenze gegen die Datentabelle prüfen.
      Die Boni nie als `stats` führen, sonst kappt sie `def.max` (417). Fehlt `bonuses` oder ist es kaputt, greift dieselbe deterministische Vergabe wie in der Migration.
-     Bei Unikaten kommen die Boni aus den Daten, nicht aus dem Stand.
+     **Unikate (geklärt 26.12.2026, Widerspruch zu Frage 6):** Die Daten liefern nur die *Startboni* eines Unikats (Migration, neuer Fund, fehlendes
+     oder kaputtes `bonuses`). Sobald ein Unikat im Stand gültige `bonuses` hat, kommen sie beim Laden **aus dem Stand** und werden nur gegen die
+     Datentabelle geprüft (Art, Wert, Obergrenze) – genau wie bei jeder anderen Waffe. Sonst wären mit Hämmern gewandelte Boni nach dem Neuladen weg.
+     Werden Unikate von den Hämmern ausgenommen (Frage 6 „ausgenommen“), dürfen ihre Boni zusätzlich bei jedem Laden aus den Daten kommen; das
+     Speichern im Stand schadet auch dann nicht. Test: Unikat mit gewandeltem Bonus speichern → neu laden → Bonus gleich.
   2. Der Würfel nutzt einen eigenen Hash aus `id + baseId`, nie `Math.random`, unabhängig von der Reihenfolge der Gegenstände. Ein Test lädt denselben Stand zweimal und vergleicht.
   3. **Hämmer und Schmiedesteine dürfen bei Prestige nicht verloren gehen.** Heute löscht `crafting.js` 180–194 alle Materialien der Stufe Normal und Episch. Die Hämmer brauchen deshalb die Stufe Legendär/MIMO oder eine Ausnahme in `_lostOnPrestige`.
   4. Neue Material-IDs müssen vor dem ersten Speichern in `G.craftingData.materials` stehen, denn unbekannte IDs verwirft `crafting.js:212` still.
@@ -212,8 +218,8 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 3. **WK-Maximum je Seltenheit** (Normal 25, Episch 50, Legendär und MIMO 70) oder für alle 70? Empfehlung: **je Seltenheit**.
 4. **Gruppen- und Bossbonus addieren** (×1,40) statt multiplizieren (×1,44)? Empfehlung: **addieren**.
 5. **Bosse gegen 2,38×:** erst messen und nur bei Bedarf eingreifen (balance-analyst) oder gleich ein Siegel-Leben je Phase einbauen (boss-designer)? Empfehlung: **erst messen** (W2), danach entscheiden.
-6. **MIMO- und Turm-Unikate:** Hämmer erlaubt (mit Warnung) oder ausgenommen? Empfehlung: **erlaubt, mit eigener Warnung**.
-7. **Verbessern mit Chance** nur für Waffen oder für alle Ausrüstung? Empfehlung: **alle Ausrüstung** (eine Regel in der Schmiede).
+6. **MIMO- und Turm-Unikate:** Hämmer erlaubt (mit Warnung) oder ausgenommen? Empfehlung: **erlaubt, mit eigener Warnung**. Dann gilt Abschnitt 8, Muss 1 in der geklärten Fassung: Die Boni der Unikate liegen im Stand, die Daten liefern nur die Startwerte.
+7. ~~**Verbessern mit Chance** nur für Waffen oder für alle Ausrüstung?~~ **Entschieden 26.12.2026: nur Waffen.** Rüstung und Schmuck gelingen immer, Kosten wie heute, ohne Schmiedestein (Abschnitt 0, Beschluss 7).
 8. **Chancen beim Verbessern:** Tabelle A (strenger) oder B (milder), jeweils mit Pechschutz nach 3 Fehlschlägen? Empfehlung: **B mit Pechschutz**.
 9. **Verbesserungs-Gegenstand:** neuer „Schmiedestein“ (Kosten bei Erfolg wie heute) oder vorhandene Materialien (dann wären bei Fehlschlag die Materialien weg)? Empfehlung: **Schmiedestein**.
 10. **Mitleidsregel für Hämmer** (Gold spätestens nach 40 Welt-Boss-Siegen, Fein nach 15)? Empfehlung: **ja**.

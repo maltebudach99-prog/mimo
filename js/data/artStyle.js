@@ -129,7 +129,9 @@
       awaken: { shift: 1, tailRoot: 14, tailScale: 1.1 }, // Fuchsgestalt: Versatz nach hinten, Schweifansatz an der Hüfte, Schweiflänge
       flame: { hz: 7, amp: 0.14, spread: 205 }, // lodernde Schweife im Erwachen: Länge flackert ± amp; Fächer 205° fest
       spendTip: '#ffffff',   // Schweife, die eine aufladende Fähigkeit gleich verbraucht: Spitze weiß mit Schein
-      glow: { base: 3, perTail: 0.12, alpha: 0.18, awakenAlpha: 0.27 }, // Erwachen +15 % (art-director C2: Figur im Gewühl) // Bodenschein: Radius × (base + perTail · n)
+      glow: { base: 3, perTail: 0.12, alpha: 0.26, awakenAlpha: 0.19 }, // Bodenschein: Radius × (base + perTail · n); Grundform 0,26 (0.7 Abschluss A2, vorher 0,18), Erwachen bleibt 0,45
+      // Fundring der Grundform im Gewühl (0.7 Abschluss A2): türkis mit dunkler Unterlage, Radius × r; blendet beim Erwachen aus, ab 9 Schweifen trägt der Zeichenkreis
+      findRing: { r: 1.8, width: 3, alpha: 1, under: 6, underAlpha: 0.62, moving: 0.15 }, // art-director A2: kräftiger, damit er auch auf Eis trägt
     },
 
     // Magier (0.7 F1, Entwurf 2 abgenommen 23.12.2026; docs/figuren-optik-0.7.md). Zeichnung: js/entities/mageLook.js.

@@ -403,6 +403,55 @@
       }
     });
 
+    await test('0.7 Abschluss A2–A4: Hinweise über Name/Titel, Fundring Geistfüchsin, Eis-Warnkontur nur im Eisreich', () => {
+      // A3: Hinweise an der Figur beginnen über dem Platz für Name/Titel
+      const pl = new G.Player(G.config.player, 4096, 4096);
+      pl.x = 500; pl.y = 400;
+      assert(pl.labelLift === 0 && pl.textY(14) === 400 - pl.radius - 14, 'ohne Namen: alte Höhe');
+      pl.labelLift = 41;
+      assert(pl.textY(14) === 400 - pl.radius - 55, 'mit Titel: über Name und Titel');
+      // A2: Fundring türkis in der Grundform, aus im Erwachen und ab 9 Schweifen
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 120;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const F = G.classes.foxspirit, fr = G.artStyle.fox.findRing;
+      const ringPx = (look) => {
+        c2.clearRect(0, 0, 120, 120);
+        G.classVisuals.drawMarker(c2, F, 60, 60, 16, look);
+        const px = c2.getImageData(0, 0, 120, 120).data;
+        let n = 0;
+        for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 128 && px[i + 2] > 180 && px[i + 1] > 180 && px[i] < 140) n++; // Türkis
+        return n;
+      };
+      assert(ringPx({ tails: 3, awaken: 0, moving: 0, time: 0 }) > 100, 'Grundform: türkiser Ring sichtbar');
+      assert(ringPx({ tails: 3, awaken: 1, moving: 0, time: 0 }) === 0, 'Erwachen: kein Ring (A1 bleibt unverändert)');
+      assert(ringPx({ tails: 9, awaken: 0, moving: 0, time: 0 }) === 0, 'ab 9 Schweifen: Zeichenkreis statt Ring');
+      c2.clearRect(0, 0, 120, 120);
+      G.classVisuals.drawMarker(c2, G.classes.mage, 60, 60, 16, null);
+      assert(c2.getImageData(0, 0, 120, 120).data.every((v, i) => i % 4 !== 3 || v === 0), 'andere Klassen: kein Ring');
+      assert(fr.r >= 1.6 && fr.alpha > 0.8, 'Ring kräftig genug');
+      const glow = G.artStyle.fox.glow;
+      assert(Math.abs(glow.alpha + glow.awakenAlpha - 0.45) < 1e-9, 'Bodenschein im Erwachen unverändert 0,45');
+      // A4: kräftigere Kontur nur über theme.warnEdge des Eisreichs
+      const withEdge = G.worldData.worlds.filter((w) => w.theme && w.theme.warnEdge).map((w) => w.id);
+      assert(withEdge.length === 1 && withEdge[0] === 'ice', 'nur das Eisreich hat warnEdge: ' + withEdge.join(','));
+      const dark = () => {
+        c2.clearRect(0, 0, 120, 120);
+        G.drawKit.warnCircle(c2, 60, 60, 40, 0.5, 0, 0);
+        const px = c2.getImageData(0, 0, 120, 120).data;
+        let n = 0;
+        for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200 && px[i] < 90 && px[i + 1] < 40) n++;
+        return n;
+      };
+      G.drawKit.setWarnEdge(null);
+      const base = dark();
+      G.drawKit.setWarnEdge(G.worldData.worlds.find((w) => w.id === 'ice').theme.warnEdge);
+      const ice = dark();
+      G.drawKit.setWarnEdge(undefined);
+      assert(ice > base + 50, `Eis: dunkle Kontur deutlich kräftiger (${base} → ${ice} dunkle Pixel)`);
+      assert(dark() === base, 'zurückgesetzt: wieder wie vorher');
+    });
+
     await test('Krieger 0.7 F3: neue Draufsicht, Stufen und Waffen unterscheidbar, Waffe ≤ 2,3 r, Deckkraft bleibt', () => {
       const cv = document.createElement('canvas');
       cv.width = cv.height = 160;

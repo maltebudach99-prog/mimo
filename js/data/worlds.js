@@ -85,6 +85,8 @@
           colors: { crystal: '#4fb0c8', crystalDark: '#2a5a72', crystalTip: '#cdeef6', snow: '#b8c9da', snowLight: '#c4d3e2', under: '#6f88a3', rock: '#8a9cb0' } },
         weather: [{ kind: 'snow', count: 80 }],
         tint: 'rgba(140, 190, 255, 0.10)', vignette: 0.4,
+        // Warnkreise auf hellem Eis (0.7 Abschluss A4): dunkle Kontur deckender und breiter, Rand dunkleres Orange (drawKit.setWarnEdge); andere Welten unverändert
+        warnEdge: { dark: '#2a0806', darkAlpha: 0.95, darkExtra: 2, rim: '#e8541e' },
       },
     },
     {

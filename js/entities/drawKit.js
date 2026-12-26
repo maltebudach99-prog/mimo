@@ -126,15 +126,20 @@
     const w = G.artStyle.warn;
     return w.fillMin + (w.fillMax - w.fillMin) * progress + (dense > 1 ? w.dense2Fill : 0); // Stufe 2: kräftiger statt orangem Rand
   }
+  // Kontur je Welt (theme.warnEdge { dark, darkAlpha, darkExtra, rim }, 0.7 Abschluss A4: Eisreich); null = Standard aus artStyle
+  let warnEdgeLook = null;
+  function setWarnEdge(look) {
+    warnEdgeLook = look || null;
+  }
   // dense 2: nur die dunkle Kontur (der orange Rand entfällt, die Füllung trägt die Farbe)
   function warnStroke(ctx, progress, dense) {
-    const d = G.artStyle.danger, w = G.artStyle.warn;
-    ctx.lineWidth = w.edgeWidth + 2;
-    ctx.strokeStyle = rgba(d.edgeDark, w.edgeDarkAlpha);
+    const d = G.artStyle.danger, w = G.artStyle.warn, e = warnEdgeLook;
+    ctx.lineWidth = w.edgeWidth + 2 + (e ? e.darkExtra : 0);
+    ctx.strokeStyle = e ? rgba(e.dark, e.darkAlpha) : rgba(d.edgeDark, w.edgeDarkAlpha);
     ctx.stroke();
     if (dense > 1) return;
     ctx.lineWidth = w.edgeWidth;
-    ctx.strokeStyle = rgba(d.warn, 0.75 + 0.25 * progress);
+    ctx.strokeStyle = rgba(e ? e.rim : d.warn, 0.75 + 0.25 * progress);
     ctx.stroke();
   }
   function innerStroke(ctx, t, dense) { // Stufe 2: warmer Innenrand (artStyle.warn.dense2Inner) – hell, aber nicht fast weiß
@@ -1035,7 +1040,7 @@
   G.drawKit = Object.freeze({
     fig, allyRing,
     wall, wallShadow, lightShaft, setLookClass, elementLookId, elementLook, impact,
-    rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner,
+    rgba, circlePath, circle, ring, outline, shadow, groundGlow, sigil, crescentPath, warnCircle, warnRect, warnCone, warnFill, warnEdge, warnInner, setWarnEdge,
     variantRing, variantSymbols, variantHas, variantMarksUnder, variantMarksOver, variantMarksTop, variantSeam, frozenShell, prewarm, SYMBOLS, hitFlash, brushStroke, light, darkness, groundMark,
     SPRITE_SCALE, // Auflösung aller vorgezeichneten Bilder (auch Gegnerformen, enemyVisuals)
   });

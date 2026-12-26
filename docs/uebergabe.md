@@ -21,9 +21,16 @@
     Turm Stufe I: alle Klassen bis Ebene 99. Stufe III: Totenbeschwörer stirbt auf Ebene 1, Magier und Geistfüchsin auf Ebene 2 (Balance, nur gemeldet).
 - Schicht 2 (03:20 Uhr): alles nachgeprüft, Tests erneut „GESAMT: 1064/1064 bestanden“, kein Spielcode geändert. Turm-Bogen neu mit echten Turm-Gegnern
   (`gen-turm2.js`, `bogen-turm2.png`). Pläne 0.8 ergänzt: gemessene Gruppenanteile, kosmische Wesen in den Welten höchstens 4 % (Zusatz zu Frage 1).
-- Vor „Patch hochladen“ fehlt: Entscheidung zu den Funden Geistfüchsin/Eis, Controller-Tastenbilder (bauen oder verschieben), Probebau `-LocalBuild` (Schlüssel),
-  Update-Test aus 0.6.1 durch den Nutzer, Version und Datum beim Release.
-- Offen: Funde aus den Kontaktbögen (Geistfüchsin-Silhouette u. a.), Fragen zum Waffen-Update und zum Turm-Paket (Bericht „Wartet auf dich“).
+- **Funde A1–A4 (Beschluss Nutzer 26.12.2026, gebaut):**
+  - A1: Die weiße Fuchsform ist die Spielerfigur im Erwachen und bleibt unverändert.
+  - A2: Fundring der Geistfüchsin in der Grundform. Werte in `artStyle.fox.findRing`, gezeichnet von `classVisuals.drawMarker` über den Gegnern und vor der Figur. Bodenschein 0,26.
+  - A3: Hinweise an der Figur über `player.textY(gap)`; `player.labelLift` setzt main.js in update (41 mit, 29 ohne Titel).
+  - A4: `theme.warnEdge` nur im Eisreich, über `drawKit.setWarnEdge` aus `applyWorldTheme`.
+  - Test: polish „0.7 Abschluss A2–A4“. Bilder: `Ausgaben/0.7-abschluss/a-funde/vergleich-*.png`.
+  - Controller-Tastenbilder: nach 0.7 verschoben.
+  - Waffenplan: Unikat-Boni liegen im Stand (Widerspruch geklärt), Beschluss 7: nur Waffen können beim Verbessern fehlschlagen.
+- Vor „Patch hochladen“ fehlt: Probebau `-LocalBuild` (Schlüssel), Update-Test aus 0.6.1 durch den Nutzer, alle Tests, Version und Datum beim Release.
+- Offen: Fragen zum Waffen-Update und zum Turm-Paket (Bericht „Wartet auf dich“).
 
 ## 0.7 M4 gebaut – Titelbildschirm, Kampfanzeige, Einstellungen (25.12.2026, patch/0.7)
 - Commits: A Titel 391104a · B Kampfanzeige 05642fd · C Einstellungen 253a8e6 · Korrekturen nach Prüfung + Patchnotes 819b10c (+ Patchnotes-Wortlaut/Doku danach).
