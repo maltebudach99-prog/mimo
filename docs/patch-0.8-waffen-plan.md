@@ -1,6 +1,6 @@
 # Plan 0.8 – Waffen-Update (nur Text, noch kein Code)
 
-Stand: 26.12.2026, Nachtschicht N5. **Entschieden ist nur, was in Abschnitt 0 steht** (zuletzt Beschluss 7 am 26.12.2026). Der Plan sammelt die Beschlüsse des Nutzers und legt Vorschläge mit Zahlen vor. Am Ende stehen höchstens zehn Fragen.
+Stand: 26.12.2026. **Alle zehn Fragen aus Abschnitt 10 sind entschieden** (Beschlüsse 8–17 in Abschnitt 0). Etappe W1 ist gebaut (26.12.2026, nicht veröffentlicht); W2 erst nach Freigabe. Entschieden ist, was in Abschnitt 0 steht; die Vorschläge mit Zahlen in den übrigen Abschnitten gelten, soweit sie den Beschlüssen nicht widersprechen. Zahlen, die noch vom balance-analyst neu gerechnet werden, sind als solche vermerkt.
 Grundlagen:
 - `Ausgaben/waffen-idee/idee-nutzer-original.md` (Originaltext; die „Wandelsteine“ dort heißen jetzt Hämmer)
 - `Ausgaben/waffen-idee/befund-berater.md` (Abgleich, Hammer-Namen, Menü-Vorlage `waffenmenue-final-chatgpt.webp`)
@@ -12,9 +12,22 @@ Grundlagen:
 2. Hämmer statt Steine: **Wandelhammer** (violett, alle sechs Boni neu), **Feinhammer** (türkis, ein gewählter Bonus neu), **Goldener Hammer** (gold, Schloss, schützt einen Bonus beim nächsten Wandeln).
 3. **Waffenkraft (WK) bis 70 %** (25.12.2026), hohe Werte sehr selten.
 4. **Boni ändern: Den Hammer auf die Waffe ziehen klappt immer.** Die neuen Boni gelten sofort, auch wenn sie schlechter sind. Es gibt keine Auswahl alt/neu und kein Rückgängig (ersetzt Abschnitt 5 des Originaltexts und die zwei Knöpfe der Menü-Vorlage).
-5. **Verbessern bis +10 kann fehlschlagen** (nur bei Waffen, siehe 7). Dann ist nur der benutzte Gegenstand weg. Waffe, Stufe und Boni bleiben (bestätigt: „Ja, Stufe bleibt“).
-6. Alle Monster werden einer Gruppe zugeordnet. Gewünscht sind Schattenmonster, Untote, Bestien, Elementarwesen, Kristallwesen, kosmische Wesen und Dämonen.
+5. ~~Verbessern bis +10 kann fehlschlagen. Dann ist nur der benutzte Gegenstand weg.~~ **Ersetzt durch Beschluss 13 (26.12.2026):** Verbessern bis +10 kann fehlschlagen (nur bei Waffen, siehe 7), ein Fehlschlag kostet aber alles wie ein Erfolg. Unverändert gilt: Waffe, Stufe und Boni bleiben (bestätigt: „Ja, Stufe bleibt“).
+6. Alle Monster werden einer Gruppe zugeordnet (Gruppen und Namen: Beschluss 8, ersetzt die ursprünglich gewünschten sieben Gruppen).
 7. **Nur Waffen können beim Verbessern bis +10 fehlschlagen** (Frage 7, Beschluss 26.12.2026). Rüstung und Schmuck gelingen weiter immer, mit den Kosten wie heute und ohne Schmiedestein.
+
+Beschlüsse vom 26.12.2026 (Antworten zu Abschnitt 10, ausführlich am Ende von `Ausgaben/waffen-idee/befund-berater.md`):
+
+8. **Sechs Gruppen:** Untote, Schatten und Dämonen, Bestien, Humanoide (bisher „Wildvolk“), Elementar (Kristallwesen zählen dazu, nur der Name ist kürzer), Kosmische Wesen (im Spiel klar als Turm-Gruppe zeigen). Wortlaut des Bonus: „Stark gegen Humanoide“, bei den anderen genauso. Zu den Humanoiden kommen Frosthexe, Schneehexe, Dunkler Magier, Donnerschamane, Kettenmagier und Portalmagier. Untote bleiben Untote. Die Zählung je Welt und Turmbereich ist in W1 aus den Daten neu gerechnet (Abschnitt 2).
+9. **Rüstungsdurchdringung fällt weg.**
+10. **Waffenkraft höchstens 70 % bei allen Waffen**, gleich für jede Seltenheit (ersetzt das WK-Maximum je Seltenheit).
+11. **Gruppen- und Bossbonus werden addiert.**
+12. **Bosse erst messen**, vorher nichts ändern. Werden sie zu leicht, fragt das Team den Nutzer.
+13. **Verbessern, Fehlschlag:** Chancen B (+1 bis +3 100 %, +4 95, +5 90, +6 80, +7 70, +8 60, +9 50, +10 40 %). **Kein Pechschutz**, der Pechzähler im Spielstand entfällt. Ein Fehlschlag kostet genauso viel wie ein Erfolg: Schmiedestein, Glüglü und Material sind weg. Stufe und Boni der Waffe bleiben. Die Preise werden in W4 mit der Messung geprüft, auch bei Turm-Waffen (Turmsiegel).
+14. **MIMO-Waffen:** Hämmer wirken auch darauf, mit Rückfrage und dem Satz „Der MIMO-Bonus bleibt erhalten.“ Geändert werden nur die sechs neuen Boni, nie der MIMO-Bonus und nie die normalen Werte. Alle Turm-Unikate sind Rüstung oder Schmuck, die Hämmer betreffen sie nicht.
+15. **Neuer Gegenstand „Schmiedestein“** für das Verbessern von Waffen.
+16. **Keine Mitleidsregel bei den Hämmern**, reines Glück.
+17. **Zählung und Schmiedestein-Bedarf** sind neu gerechnet (Gruppen: W1, Abschnitt 2; Bedarf ohne Pechschutz: balance-analyst, Abschnitt 6).
 
 ## 1. Heute im Spiel (geprüft)
 - Klassenwaffen: 3 je Klasse, Krieger und Magier je 4 (`js/data/items.js`, `bases`). Sie unterscheiden sich in Hauptwert und Aussehen.
@@ -28,35 +41,20 @@ Grundlagen:
 
 ## 2. Monstergruppen (Kernstück)
 Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründung steht in `docs/patch-0.8-monstergruppen-entwurf.md`: 66 normale Gegner, 15 Eliten, 15 Mini-Bosse, 17 Bosse, 6 Beschworene, 9 Objekte.
-- **Variante A (die sieben Wunschgruppen):** Lücken eingesteckt (Goblins, Orks, Trolle, Schleime und Pflanzen zu den Bestien, Maschinen zu Elementar, Lichtwesen zu kosmisch, Magier und Hexen nach Element).
-  Schwächen:
-  - Dämonen gibt es fast nur im Vulkan.
-  - In den Kristallhöhlen ist nur der Boss ein Kristallwesen.
-  - Untote sind im Turm kaum vertreten (1 von 70).
-  - Elementar ist mit 26 von 70 Turmeinträgen und 8 von 9 im Sturmgipfel übermächtig.
-- **Variante B (Empfehlung daten-designer, 6 Gruppen):**
+- **Beschlossen (Beschluss 8): sechs Gruppen** (frühere „Variante B“, mit den neuen Namen):
   - Untote
   - Schatten und Dämonen (Finsterwesen)
   - Bestien
-  - Wildvolk (Goblin, Ork, Troll, Minotaurus, Mahlsteinträger)
-  - Elementar- und Kristallwesen
-  - kosmische Wesen (Licht, Chaos, Leere, Tore)
-
-  Schwach bleiben Untote und Wildvolk im Turm (je 1 von 70 Arten) und **kosmische Wesen in den Welten**: Nach echten Gegnerzahlen sind sie dort höchstens 4 % der Gegner,
-  der Bonus lohnt sich fast nur im Turm (B8, B10). Das Ziel „in mindestens zwei Welten nützlich“ erfüllen in B nur die anderen fünf Gruppen. Gemessene Anteile und Auswege: Entwurf, Abschnitt 2.
-  Bei den Bossen ist Elementar+Kristall am häufigsten (8 von 17), Wildvolk hat keinen Boss. Variante B senkt die Zahl der Gruppenboni von 7 auf 6.
-- Zählung Variante B je Welt (Untote / Finster / Bestien / Wildvolk / Elementar+Kristall / kosmisch):
-
-| Welt | UN | SD | BE | WV | EL | KO |
-|---|---|---|---|---|---|---|
-| Wald | 2 | 1 | 6 | 5 | 1 | 0 |
-| Vulkan | 2 | 5 | 1 | 5 | 0 | 0 |
-| Eis | 4 | 1 | 1 | 3 | 3 | 0 |
-| Schatten | 6 | 3 | 2 | 1 | 0 | 1 |
-| Kristall | 1 | 1 | 5 | 2 | 3 | 1 |
-| Sturm | 0 | 0 | 1 | 0 | 8 | 0 |
-| MIMO | 3 | 4 | 3 | 4 | 7 | 2 |
-| Turm (70) | 1 | 8 | 19 | 1 | 30 | 11 |
+  - Humanoide (Goblin, Ork, Troll, Minotaurus, Mahlsteinträger sowie Frosthexe, Schneehexe, Dunkler Magier, Donnerschamane, Kettenmagier, Portalmagier)
+  - Elementar (Kristallwesen und Maschinen gehören dazu)
+  - Kosmische Wesen (Licht, Chaos, Leere, Tore), im Spiel klar als Turm-Gruppe gezeigt
+- Variante A (sieben Wunschgruppen mit eigener Gruppe für Dämonen und Kristallwesen) ist verworfen.
+- Bekannte Schwäche (aus den alten Zahlen, nach der Neuzählung prüfen): Untote und Humanoide waren im Turm kaum vertreten, und kosmische Wesen sind in den Welten höchstens 4 % der Gegner, der Bonus lohnt sich dort fast nur im Turm. Die Humanoiden werden durch die sechs Magier- und Hexenarten mehr. Gemessene Anteile und Auswege: Entwurf, Abschnitt 2.
+- **Zählung je Welt und Turmbereich (W1, aus den Daten gezählt, Arten: Untote / Schatten und Dämonen / Bestien / Humanoide / Elementar / Kosmisch):**
+  - Wald 2/1/6/5/1/0 · Vulkan 2/4/1/6/0/0 · Eis 4/1/1/4/2/0 · Schatten 6/2/2/2/0/1 · Kristall 1/0/5/4/2/1 · Sturm 0/0/1/1/7/0 · MIMO 3/4/3/6/5/2
+  - Turm: B1 0/2/1/0/4/0 · B2 0/0/5/0/2/0 · B3 0/0/3/0/4/0 · B4 0/0/1/1/5/0 · B5 1/5/0/1/0/0 · B6 0/0/2/1/4/0 · B7 0/0/6/1/0/0 · B8 0/0/1/0/0/6 · B9 0/0/0/0/7/0 · B10 0/0/0/0/2/5 · Summe 1/7/19/4/28/11
+  - Gesamt: 119 Gegnertypen mit Gruppe (Untote 9, Schatten und Dämonen 13, Bestien 30, Humanoide 14, Elementar 40, Kosmisch 13), 9 Objekte ohne Gruppe.
+  - Bewertung: Kosmisch ist in keiner Welt mit mindestens 2 Arten vertreten (gewollt, Turm-Gruppe). Untote machen im Turm nur 1 % aus. Elementar dominiert den Turm (45 %) und den Sturmgipfel (71 %).
 
 - Regeln (Vorschlag):
   - Jeder Gegner hat genau eine Gruppe.
@@ -67,16 +65,16 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
   Der Waffenbonus zeigt dasselbe Symbol. Farbregeln 0.7: Gold nur Legendär, MIMO türkis-weiß, die Gruppe nie nur über Farbe, immer mit Form.
 - **Symbole (art-director, je mit dunkler Kontur `#0b0a1c`, die Form trägt die Bedeutung):**
   - Untote: Schädel, knochenbeige `#d8d4bd`.
-  - Schatten+Dämonen: Kopf mit zwei Hörnern, blaugrau `#8c8fc8` (kein Violett, kein Rot).
+  - Schatten und Dämonen: Kopf mit zwei Hörnern, blaugrau `#8c8fc8` (kein Violett, kein Rot).
   - Bestien: Pfote, sand `#d9b38c`.
-  - Wildvolk: Hauerpaar, moosgrün `#a7d98c`.
-  - Elementar+Kristall: Sechseck mit Innenlinie, eisblau `#6fb0ff` (keine Raute, die gleicht dem MIMO-Splitter).
+  - Humanoide: bisher Hauerpaar (für „Wildvolk“), moosgrün `#a7d98c`. Form offen, da die Gruppe jetzt auch Magier und Hexen umfasst. Form prüft art-director in W1.
+  - Elementar: Sechseck mit Innenlinie, eisblau `#6fb0ff` (keine Raute, die gleicht dem MIMO-Splitter).
   - Kosmisch: Ring mit Mittelpunkt, perlrosa `#f0b4d8` (kein Stern, nicht weiß oder türkis).
 
   Regeln:
   - Rot und Orange (0–30°) bleiben den Gegnern vorbehalten.
   - Der Name steht immer als Text in Textfarbe daneben.
-  - Die Weltkarte zeigt die 2–3 häufigsten Gruppen mit Zahl. Im Turm erscheinen Untote und Wildvolk nicht als „häufig“. Bei Gleichstand gilt eine feste Reihenfolge.
+  - Die Weltkarte zeigt die 2–3 häufigsten Gruppen mit Zahl. Im Turm erscheinen Untote und Humanoide nicht als „häufig“ (nach der Neuzählung in W1 prüfen, ob das weiter gilt). Bei Gleichstand gilt eine feste Reihenfolge.
   - Die Bonus-Zeile hat das Symbol links und keinen Farbton.
   - Im Kampf erscheinen keine Symbole über Gegnern.
 - Zweifelsfälle (z. B. Blutfledermaus, Schattenwolf, Eiswolf, Merduun, Ymrak, Leerenpriester, Maschinen B9, Lichtwesen B8) stehen im Entwurf, Abschnitt 3.
@@ -91,14 +89,14 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
   - Beispiele: MIMO 25,6 s → 21,1 s (−18 %), Wald 9,5 s → 7,6 s (−20 %). Realistisch starke Waffe (WK 45, Gruppe 20, Boss 10 = 1,89×): −14 bis −16 %. Kein Kampf fällt unter 7 s.
   - Schwächere Spieler (WK 20, kein passender Bonus) merken fast nichts. Die Gefahr besteht also nur nach oben.
   - Turm-Bosse: Ihre Treffer sind Mindestanteile am Spielerleben (`towerHits.floor` 0,25–0,8), der Todesangriff kommt alle 10 s. Mehr Schaden verkürzt nur die Zeit unter Todesangriffen. Es gibt keine Messung mit WK → Lücke.
-- **Zwei Sichtweisen im Team (der Nutzer entscheidet):**
+- **Zwei Sichtweisen im Team. Entschieden (Beschluss 12): erst messen, nichts vorher ändern; werden die Bosse zu leicht, fragt das Team den Nutzer.** Die Vorschläge unten gelten nur als Optionen für diesen Fall:
   - balance-analyst: Boss-Leben und Phasenschutz unverändert lassen. −15 bis −20 % ist die gewollte Belohnung. Erst nachmessen, im Notfall Bossbonus 12 % oder Gruppe+Boss ≤ +35 %.
   - boss-designer: Dass der Schutzanteil auf 75 % steigt, fühlt sich an, als mache der Schaden nichts. Vorschlag: Schutz an ein Siegel-Leben je Phase (3–4 % des Höchstlebens) koppeln, Hauptangriff nie überspringen. Dazu ein weicher Deckel für den Gesamtfaktor (über 1,8 zählt halb, 2,38 → 2,09). Im Turm den Todesangriff zusätzlich beim ersten Unterschreiten von 60 % Leben garantiert ankündigen.
   - Gemeinsam: keine reinen Lebenszuschläge (sie bestrafen Schwache), Mindestanteil-Treffer unverändert, zuerst im Bot messen (WK 20/45/70, Welt-Bosse und Turm Ebene 50/100).
 
 ## 4. Würfelwerte und Bonusarten
-- **Bonuspool** (Original, angepasst an die Beschlüsse): Waffenkraft ≤ 70 %, Gruppenbonus ≤ 25 % (6 oder 7 Gruppen), Schaden gegen Bosse ≤ 15 %, Krit-Chance ≤ 10 %, Krit-Schaden ≤ 25 %, Angriffstempo ≤ 10 %, Lebensraub ≤ 5 %.
-  **Rüstungsdurchdringung: weglassen** (Empfehlung balance-analyst und Berater). Normale Gegner haben keine Rüstung, und bei Bossen würde der Bonus die Panzer-Fenster aushebeln. Der Platz geht besser an Bossschaden oder Lebensraub.
+- **Bonuspool** (Original, angepasst an die Beschlüsse): Waffenkraft ≤ 70 % (bei allen Waffen, Beschluss 10), Gruppenbonus ≤ 25 % (sechs Gruppen), Schaden gegen Bosse ≤ 15 %, Krit-Chance ≤ 10 %, Krit-Schaden ≤ 25 %, Angriffstempo ≤ 10 %, Lebensraub ≤ 5 %.
+  **Rüstungsdurchdringung entfällt** (Beschluss 9). Normale Gegner haben keine Rüstung, und bei Bossen würde der Bonus die Panzer-Fenster aushebeln.
 - **Ziehchancen:** Gruppenboni bekommen Gewicht 0,5, alle anderen Gewicht 1. Gezogen werden sechs Boni ohne Doppelte. Damit trägt etwa jede zweite Waffe (58,9 %) Waffenkraft.
 - **Werte-Bänder WK** (gleichverteilt im Band):
 
@@ -110,7 +108,7 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - Auf einer ganzen Waffe: WK ≥ 41 bei 6,5 %, ≥ 51 bei 2,4 %, ≥ 61 bei 0,42 %, ≥ 66 bei 0,06 %. WK ≥ 41 und Bossbonus ≥ 10 zusammen: 0,26 %.
 - **Spielzeit** (Annahme 25 Kills/min, Drop ≈ 0,1): etwa 33 Waffen der eigenen Klasse je Stunde, davon etwa 1,2 legendäre.
   Eine legendäre Waffe mit WK ≥ 41 fällt nach etwa 13 h, ≥ 51 nach etwa 35 h, ≥ 61 nach etwa 200 h. Die Spitze ist also nur mit Hämmern erreichbar, und das ist gewollt.
-- Vorschlag: Die Seltenheit setzt das WK-Maximum (Normal 25, Episch 50, Legendär und MIMO 70), damit Legendär begehrt bleibt.
+- Das WK-Maximum ist für alle Seltenheiten gleich (70 %, Beschluss 10). Die Bänder und Spielzeit-Rechnungen oben gelten deshalb für jede Seltenheit. Die Spielzeit je Seltenheit (Legendär-Anteil) wird vom balance-analyst neu geprüft.
 
 ## 5. Die drei Hämmer
 - **Wirkung:**
@@ -136,25 +134,26 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 | Truhen | hohe Kisten 3 % | MIMO-Kiste 1 % | nie |
 
   Ergänzungen:
-  - Mitleidsregel: der Goldene Hammer spätestens nach 40 Welt-Boss-Siegen ohne Fund, der Feinhammer nach 15.
+  - Keine Mitleidsregel (Beschluss 16): Alle Hämmer sind reines Glück, es gibt keine garantierten Funde nach einer Pechsträhne. Die Ebene-100-Zeile der Tabelle („1 sicher“) bleibt.
   - Bei Tod oder Abbruch gibt es keinen Hammer.
   - Hämmer sind Materialien im Inventar (kein eigener Speicher), sie werden nie automatisch verkauft.
-- MIMO- und Turm-Unikate: Hämmer wirken darauf, aber mit eigener Warnung, oder Unikate bleiben ausgenommen (Frage 6).
+- **MIMO-Waffen (Beschluss 14):** Hämmer wirken auch darauf. Vor dem Wandeln kommt eine Rückfrage mit dem Satz „Der MIMO-Bonus bleibt erhalten.“ Geändert werden nur die sechs neuen Boni, nie der MIMO-Bonus (passiver Effekt) und nie die normalen Werte. Turm-Unikate sind Rüstung oder Schmuck, die Hämmer betreffen sie nicht.
 
 ## 6. Verbessern bis +10 (bestehende Schmiede erweitern)
 - **Heute:** Glüglü und Material, Erfolg immer (siehe 1).
-- **Gilt nur für Waffen** (Beschluss 7). Rüstung und Schmuck verbessern wie heute: Erfolg immer, Glüglü und Material wie bisher, kein Schmiedestein, kein Pechzähler.
+- **Gilt nur für Waffen** (Beschluss 7). Rüstung und Schmuck verbessern wie heute: Erfolg immer, Glüglü und Material wie bisher, kein Schmiedestein.
 - **Neu (Waffen):** Den Verbesserungs-Gegenstand auf die Waffe ziehen. Die Chance steht vorher sichtbar da.
   - Erfolg: Stufe +1, Kosten werden abgezogen.
-  - Fehlschlag: Nur der gezogene Gegenstand ist weg. Glüglü und Material bleiben, Stufe und Boni bleiben (Beschluss 5). Die Stufe sinkt nie.
-- **Welcher Gegenstand (Vorschlag):** ein neuer „Schmiedestein“ (Material). Die heutigen Glüglü- und Materialkosten bleiben als Preis bei Erfolg, die Schritte ab +4, +7 und +10 bleiben unverändert. Fundorte: Bosse, Eliten, Turm, eine Schmiede-Quest. Raten noch offen (Annahme ≈ 3 je Stunde).
-- **Chancen (balance-analyst):**
-  - A: +1–3 100 %, +4 90, +5 80, +6 70, +7 60, +8 50, +9 40, +10 30 %.
-  - B (Empfehlung): +4 95, +5 90, +6 80, +7 70, +8 60, +9 50, +10 40 %.
-  - Pechschutz: Nach 3 Fehlschlägen in Folge auf einer Stufe gelingt der nächste Versuch sicher. Der Zähler steht am Gegenstand.
-  - Bedarf bis +10, im Mittel / 90 %: A ohne Schutz 16,3 / 22 · A mit Schutz 15,0 / 18 · B mit Schutz 13,5 / 16 Schmiedesteine, also etwa 4,5–5 h.
-- **Nur Waffen oder alle Ausrüstung?** ~~Empfehlung: alle Ausrüstung~~ → **entschieden: nur Waffen** (Beschluss 7). In der Schmiede eine Regel mit Weiche nach Gegenstandsart: Waffe → Chance + Schmiedestein, sonst wie heute. Die Chance wird nur bei Waffen angezeigt.
-- **Turm-Waffen:** Siegelpreis und Glüglü bleiben. Die Chance gilt gleich, oder Turmwaffen bleiben sicher (Frage 8). Turm-Rüstung und -Schmuck gelingen immer (Beschluss 7).
+  - Fehlschlag (Beschluss 13): kostet genauso viel wie ein Erfolg. Schmiedestein, Glüglü und Material sind weg. Stufe und Boni der Waffe bleiben, die Stufe sinkt nie.
+- **Gegenstand (Beschluss 15):** der neue „Schmiedestein“ (Material). Die heutigen Glüglü- und Materialkosten bleiben als Preis je Versuch, die Schritte ab +4, +7 und +10 bleiben unverändert (Preise in W4 mit der Messung prüfen). Fundorte: Bosse, Eliten, Turm, eine Schmiede-Quest. Raten noch offen (Annahme ≈ 3 je Stunde).
+- **Chancen (Beschluss 13, Tabelle B):** +1 bis +3 100 %, +4 95, +5 90, +6 80, +7 70, +8 60, +9 50, +10 40 %. **Kein Pechschutz:** Jeder Versuch hat nur die angezeigte Chance.
+  - Folge laut Berater: +9 kostet im Schnitt etwa doppelt, +10 etwa 2,5-mal so viel wie heute.
+  - **Bedarf an Schmiedesteinen (balance-analyst, Chancen B, kein Pechschutz):** bis +10 Mittel 14,0 / Median 14 / 90 % 18 / 99 % 23 (heute 10). Erwartete Versuche: +4 1,05 · +5 1,11 · +6 1,25 · +7 1,43 · +8 1,67 · +9 2,00 · +10 2,50.
+  - **Kosten bis +10 (heute → erwartet, 90 %):** Glüglü Normal 5.732 → 11.540 (18.160), Episch 17.193 → 34.615 (54.472), Legendär 42.986 → 86.544 (136.186), MIMO 114.628 → 230.783 (363.161), Turm-Waffe 698.136 → 1.277.932 (1.895.608), Turmsiegel 3.490 → 6.389 (9.477). Material: Eisen 203 → 354 (509), Knochen 63 → 100 (145), Arkan 11 → 23 (37), Bossseele 1 → 2,5 (5).
+  - **Spielzeit** bei 3 Steinen je Stunde: 4,7 h Mittel, 6,0 h (90 %), 7,7 h (99 %); heute 3,3 h.
+  - **Hinweise:** Die Bossseele ist der Engpass (×5 bei 90 %). Ein Fehlschlag auf +10 kostet bei MIMO etwa 47.000 Glüglü, bei Turm-Waffen etwa 258.000 Glüglü und 1.290 Siegel. Preisprüfung in W4.
+- **Nur Waffen** (Beschluss 7): In der Schmiede eine Regel mit Weiche nach Gegenstandsart: Waffe → Chance + Schmiedestein, sonst wie heute. Die Chance wird nur bei Waffen angezeigt.
+- **Turm-Waffen:** Siegelpreis und Glüglü gelten wie bei jeder Waffe je Versuch, auch bei Fehlschlag (Beschluss 13). Preise werden in W4 mit der Messung geprüft, auch bei Turm-Waffen (Turmsiegel). Turm-Rüstung und -Schmuck gelingen immer (Beschluss 7).
 - Vorhandene Stufen bleiben bei der Migration unverändert.
 
 ## 7. Bedienung, Menü, Animation
@@ -175,51 +174,48 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - Die Hämmer sind per Code gezeichnet (Vorlage `haemmer-chatgpt.webp`, nie ins Spiel oder Repository). Kurzer Schmiedehammer, nicht mit dem Ring „Donnerhammer“ verwechselbar.
 
 ## 8. Speichern und Migration (speicher-waechter prüft)
-- Neue Felder je Waffe: `bonuses: [{ type, value }]` × 6 (WK ist einer davon), Pechzähler je Waffe (Rüstung und Schmuck brauchen keinen, Beschluss 7).
+- Neues Feld je Waffe: `bonuses: [{ type, value }]` × 6 (WK ist einer davon). Es gibt keinen Pechzähler (Beschluss 13).
 - Hämmer und Schmiedesteine als Materialien im vorhandenen Materialspeicher.
 - `CURRENT_VERSION` 22 → 23 mit neuem Migrationsschritt, alte Schritte bleiben.
   Alte Waffen bekommen ihre sechs Boni einmalig und deterministisch aus der Gegenstands-ID, damit Laden und Neustart immer dasselbe Ergebnis liefern.
   - Episch: normale Verteilung.
-  - Legendär: WK mindestens 15.
-  - MIMO- und Turm-Unikate: feste, passende Boni.
+  - Legendär: WK mindestens 15 (Mindestwert für die Migration; offen, ob er bei gleichem Maximum für alle Seltenheiten bleibt, siehe Widerspruchsliste im Bericht).
+  - MIMO-Waffen: feste, passende Boni (der MIMO-Bonus bleibt unberührt).
   - Alle alten Werte (Schaden, Krit, Hauptwert, Extras, Stufe) bleiben, niemand verliert etwas.
 - Folge: Ein Spielstand aus 0.8 lässt sich mit 0.7 nicht mehr öffnen (Desktop-Updater: kein Zurück auf eine ältere Nummer). Hotfixes 0.7.Z dürfen das Format nicht ändern.
 - **Muss (speicher-waechter):**
-  1. `bonuses` und den Pechzähler in `inventory.js` `_serializeItem` (371–380) und `deserialize` (420–440) ergänzen. Beim Laden Art, Wert, Länge und Obergrenze gegen die Datentabelle prüfen.
+  1. `bonuses` in `inventory.js` `_serializeItem` (371–380) und `deserialize` (420–440) ergänzen. Beim Laden Art, Wert, Länge und Obergrenze gegen die Datentabelle prüfen.
      Die Boni nie als `stats` führen, sonst kappt sie `def.max` (417). Fehlt `bonuses` oder ist es kaputt, greift dieselbe deterministische Vergabe wie in der Migration.
-     **Unikate (geklärt 26.12.2026, Widerspruch zu Frage 6):** Die Daten liefern nur die *Startboni* eines Unikats (Migration, neuer Fund, fehlendes
-     oder kaputtes `bonuses`). Sobald ein Unikat im Stand gültige `bonuses` hat, kommen sie beim Laden **aus dem Stand** und werden nur gegen die
-     Datentabelle geprüft (Art, Wert, Obergrenze) – genau wie bei jeder anderen Waffe. Sonst wären mit Hämmern gewandelte Boni nach dem Neuladen weg.
-     Werden Unikate von den Hämmern ausgenommen (Frage 6 „ausgenommen“), dürfen ihre Boni zusätzlich bei jedem Laden aus den Daten kommen; das
-     Speichern im Stand schadet auch dann nicht. Test: Unikat mit gewandeltem Bonus speichern → neu laden → Bonus gleich.
+     **MIMO-Waffen (Beschluss 14):** Die Daten liefern nur die *Startboni* (Migration, neuer Fund, fehlendes oder kaputtes `bonuses`). Sobald eine MIMO-Waffe im Stand gültige `bonuses` hat, kommen sie beim Laden **aus dem Stand** und werden nur gegen die Datentabelle geprüft (Art, Wert, Obergrenze) – genau wie bei jeder anderen Waffe. Sonst wären mit Hämmern gewandelte Boni nach dem Neuladen weg.
+     Der MIMO-Bonus (passiver Effekt) wird nie vom Stand überschrieben. Turm-Unikate sind Rüstung oder Schmuck und tragen keine Waffenboni.
+     Test: MIMO-Waffe mit gewandeltem Bonus speichern → neu laden → Bonus gleich, MIMO-Bonus unverändert.
   2. Der Würfel nutzt einen eigenen Hash aus `id + baseId`, nie `Math.random`, unabhängig von der Reihenfolge der Gegenstände. Ein Test lädt denselben Stand zweimal und vergleicht.
   3. **Hämmer und Schmiedesteine dürfen bei Prestige nicht verloren gehen.** Heute löscht `crafting.js` 180–194 alle Materialien der Stufe Normal und Episch. Die Hämmer brauchen deshalb die Stufe Legendär/MIMO oder eine Ausnahme in `_lostOnPrestige`.
   4. Neue Material-IDs müssen vor dem ersten Speichern in `G.craftingData.materials` stehen, denn unbekannte IDs verwirft `crafting.js:212` still.
   5. Sofort speichern über `saveManager`, nicht erst beim nächsten Autosave. Das gilt für Hämmer und für Schmiedesteine.
-  6. Der Pechzähler ist eine Ganzzahl 0..3, wird beim Laden begrenzt und beim Stufenaufstieg auf 0 gesetzt. `upgrade` sinkt nie, `locked` bleibt.
+  6. ~~Pechzähler (Ganzzahl 0..3)~~ **Entfällt (Beschluss 13, kein Pechschutz).** Bleibt als Muss: `upgrade` sinkt nie (auch nicht bei Fehlschlag), `locked` bleibt.
 - Sollte:
   - Beim ersten Start von 0.8 vor der Migration eine Sicherung des 22er-Stands unter einem **neuen** Schlüssel anlegen (z. B. `magierballerung.save.v22`). `.save` und `.backup` bleiben unverändert.
   - Prüfen, dass 0.7 einen Export aus 0.8 sauber ablehnt.
-  - Material-Obergrenze beim Laden (z. B. 9999). `release` prüft: sechs gültige Boni je Waffe, Legendär WK ≥ 15, Stufe unverändert.
-- Verbrauch, Wurf und Boni werden **zusammen** gespeichert, bevor die Animation läuft. Wer das Spiel schließt, bekommt keinen Wurf zurück. Wer die Spielstanddatei kopiert, kann zurück, das ist für ein Einzelspielerspiel vertretbar.
+  - Material-Obergrenze beim Laden (z. B. 9999). `release` prüft: sechs gültige Boni je Waffe, Legendär WK ≥ 15 (siehe oben), Stufe unverändert.
+- Verbrauch, Wurf und Boni werden **zusammen** gespeichert, bevor die Animation läuft. Das gilt auch für den Verbesserungsversuch (Verbrauch und Ergebnis zusammen, damit niemand durch Neuladen einen Fehlschlag zurücknimmt). Wer das Spiel schließt, bekommt keinen Wurf zurück. Wer die Spielstanddatei kopiert, kann zurück, das ist für ein Einzelspielerspiel vertretbar.
 
 ## 9. Etappen (je ein spielbares Ergebnis)
-1. **W1 Monstergruppen:** Gruppe je Gegner (Daten), Symbole, Tooltip und Weltkarte. Noch ohne Boni. Test: Jeder Gegner hat genau eine Gruppe.
+1. **W1 Monstergruppen (gebaut 26.12.2026, in Arbeit, nicht veröffentlicht):** Gruppe je Gegner (Daten), sechs Symbole, Tooltip bzw. Steckbrief und „häufige Gruppen“ auf der Weltkarte, Neuzählung je Welt und Turmbereich. Noch ohne Boni, keine Formatänderung. Test: Jeder Gegner hat genau eine Gruppe, Beschworene erben sie, Objekte haben keine.
 2. **W2 Waffenboni + Waffenkraft + Migration:** sechs Plätze, Würfel, Schaden an der richtigen Stelle, Migration 23, Anzeige im Inventar. Bot-Messung WK 20/45/70.
 3. **W3 Hämmer:** Fundorte, Ziehen, Hinweis, sofortiges Speichern, Menü nach Vorlage, Controller.
-4. **W4 Verbessern mit Chance:** Schmiedestein, Chancen, Pechschutz, Animation und Klang.
+4. **W4 Verbessern mit Chance:** Schmiedestein, Chancen B (ohne Pechschutz), Animation und Klang. Preise (Glüglü, Material, bei Turm-Waffen Turmsiegel) mit der Messung prüfen, auch bei Turm-Waffen.
 5. **W5 Boss-Ausgleich** (nur falls die Messung aus W2 es verlangt, nach Entscheidung des Nutzers) und Abschluss (Bilder, Tests, Patchnotes).
    Eigenes Angriffsverhalten je Waffentyp (Originaltext 1, 18 Waffen) ist nicht Teil dieses Plans. Vorschlag: eigene Etappe oder ein späterer Patch.
 
-## 10. Fragen an den Nutzer (jeweils mit Empfehlung)
-1. **Gruppen:** Variante A (sieben Wunschgruppen) oder B (sechs, Schatten+Dämonen und Elementar+Kristall zusammen, dazu Wildvolk)? Empfehlung: **B**.
-   Dazu gehört: „kosmisch“ trifft in den Welten fast nichts (höchstens 4 %). Als Turm-Gruppe behalten oder auflösen (dann fünf Gruppen)? Empfehlung: **behalten, aber im Spiel klar als Turm-Gruppe zeigen**.
-2. **Rüstungsdurchdringung** weglassen? Empfehlung: **ja, weglassen**.
-3. **WK-Maximum je Seltenheit** (Normal 25, Episch 50, Legendär und MIMO 70) oder für alle 70? Empfehlung: **je Seltenheit**.
-4. **Gruppen- und Bossbonus addieren** (×1,40) statt multiplizieren (×1,44)? Empfehlung: **addieren**.
-5. **Bosse gegen 2,38×:** erst messen und nur bei Bedarf eingreifen (balance-analyst) oder gleich ein Siegel-Leben je Phase einbauen (boss-designer)? Empfehlung: **erst messen** (W2), danach entscheiden.
-6. **MIMO- und Turm-Unikate:** Hämmer erlaubt (mit Warnung) oder ausgenommen? Empfehlung: **erlaubt, mit eigener Warnung**. Dann gilt Abschnitt 8, Muss 1 in der geklärten Fassung: Die Boni der Unikate liegen im Stand, die Daten liefern nur die Startwerte.
-7. ~~**Verbessern mit Chance** nur für Waffen oder für alle Ausrüstung?~~ **Entschieden 26.12.2026: nur Waffen.** Rüstung und Schmuck gelingen immer, Kosten wie heute, ohne Schmiedestein (Abschnitt 0, Beschluss 7).
-8. **Chancen beim Verbessern:** Tabelle A (strenger) oder B (milder), jeweils mit Pechschutz nach 3 Fehlschlägen? Empfehlung: **B mit Pechschutz**.
-9. **Verbesserungs-Gegenstand:** neuer „Schmiedestein“ (Kosten bei Erfolg wie heute) oder vorhandene Materialien (dann wären bei Fehlschlag die Materialien weg)? Empfehlung: **Schmiedestein**.
-10. **Mitleidsregel für Hämmer** (Gold spätestens nach 40 Welt-Boss-Siegen, Fein nach 15)? Empfehlung: **ja**.
+## 10. Fragen an den Nutzer – alle entschieden am 26.12.2026
+1. ~~**Gruppen:** Variante A oder B?~~ **Entschieden 26.12.2026:** sechs Gruppen (Untote, Schatten und Dämonen, Bestien, Humanoide, Elementar, Kosmische Wesen), Kosmische Wesen bleiben als Turm-Gruppe und werden im Spiel klar so gezeigt; sechs Magier und Hexen zu den Humanoiden (Beschluss 8).
+2. ~~**Rüstungsdurchdringung** weglassen?~~ **Entschieden 26.12.2026:** fällt weg (Beschluss 9).
+3. ~~**WK-Maximum je Seltenheit** oder für alle 70?~~ **Entschieden 26.12.2026:** höchstens 70 % bei allen Waffen, gleich für jede Seltenheit (Beschluss 10).
+4. ~~**Gruppen- und Bossbonus addieren** oder multiplizieren?~~ **Entschieden 26.12.2026:** addieren (Beschluss 11).
+5. ~~**Bosse gegen 2,38×:** erst messen oder gleich eingreifen?~~ **Entschieden 26.12.2026:** erst messen, nichts vorher ändern; werden die Bosse zu leicht, wird der Nutzer gefragt (Beschluss 12).
+6. ~~**MIMO- und Turm-Unikate:** Hämmer erlaubt oder ausgenommen?~~ **Entschieden 26.12.2026:** Hämmer wirken auch auf MIMO-Waffen, mit Rückfrage und dem Satz „Der MIMO-Bonus bleibt erhalten.“; nur die sechs neuen Boni ändern sich. Turm-Unikate sind Rüstung oder Schmuck und nicht betroffen (Beschluss 14).
+7. ~~**Verbessern mit Chance** nur für Waffen oder für alle Ausrüstung?~~ **Entschieden 26.12.2026: nur Waffen.** Rüstung und Schmuck gelingen immer, Kosten wie heute, ohne Schmiedestein (Beschluss 7).
+8. ~~**Chancen beim Verbessern:** Tabelle A oder B, mit Pechschutz?~~ **Entschieden 26.12.2026:** Tabelle B, **kein Pechschutz**; ein Fehlschlag kostet alles wie ein Erfolg, Stufe und Boni bleiben; Preise in W4 mit der Messung prüfen (Beschluss 13).
+9. ~~**Verbesserungs-Gegenstand:** Schmiedestein oder vorhandene Materialien?~~ **Entschieden 26.12.2026:** neuer Gegenstand „Schmiedestein“ (Beschluss 15).
+10. ~~**Mitleidsregel für Hämmer**?~~ **Entschieden 26.12.2026:** keine, reines Glück (Beschluss 16).

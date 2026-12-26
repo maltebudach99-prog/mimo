@@ -19,6 +19,7 @@
   <script src="../js/data/classes.js"></script>
   <script src="../js/data/tower.js"></script>
   <script src="../js/data/enemies.js"></script>
+<script src="../js/data/enemyGroups.js"></script>
   <script src="../js/data/mapPatterns.js"></script>
   <script src="../js/data/waves.js"></script>
   <script src="../js/data/progression.js"></script>
@@ -173,6 +174,50 @@
     test('Mindestens 25 Gegnertypen', () => {
       assert(ENEMIES.length >= 25, `nur ${ENEMIES.length}`);
       return `${ENEMIES.length} Typen`;
+    });
+
+    test('Monstergruppen (0.8 W1): jeder Gegner hat genau eine gültige Gruppe, Objekte keine; sechs Gruppen in fester Reihenfolge mit Namen, Farbe und Symbol', () => {
+      const GD = G.enemyGroupData;
+      assert(JSON.stringify(GD.order) === JSON.stringify(['undead', 'shadow', 'beast', 'humanoid', 'elemental', 'cosmic']), 'Reihenfolge ' + GD.order);
+      for (const gid of GD.order) {
+        const g = GD.groups[gid];
+        assert(g && G.t(g.nameKey) !== g.nameKey && /^#[0-9a-f]{6}$/i.test(g.color) && g.icon === 'grp-' + gid, gid + ': Name/Farbe/Symbol');
+      }
+      assert(Object.keys(GD.groups).length === 6, 'mehr als sechs Gruppen');
+      assert(GD.groups.cosmic.towerOnly && G.t(GD.groups.cosmic.hintKey) === 'vor allem im Turm', 'Kosmische Wesen nicht als Turm-Gruppe');
+      const per = {}, props = [];
+      for (const id of Object.keys(G.enemies)) {
+        const d = G.enemies[id];
+        if (d.prop) { assert(d.group === undefined, id + ': Objekt mit Gruppe ' + d.group); props.push(id); continue; }
+        assert(typeof d.group === 'string' && GD.groups[d.group], id + ': ohne gültige Gruppe (' + d.group + ')');
+        per[d.group] = (per[d.group] || 0) + 1;
+      }
+      for (const gid of GD.order) assert(per[gid] > 0, gid + ' ohne Gegner');
+      // Beschlüsse des Nutzers: Magier und Hexen sind Humanoide, Untote bleiben Untote
+      for (const id of ['frostWitch', 'iceWitch', 'darkMage', 'thunderShaman', 'chainMage', 'portalMage']) assert(G.enemies[id].group === 'humanoid', id + ' nicht humanoid');
+      assert(G.enemies.necromancer.group === 'undead', 'Nekromant nicht untot');
+      return GD.order.map((g) => g + ' ' + per[g]).join(', ') + ' · ohne Gruppe (Objekte): ' + props.length;
+    });
+
+    test('Monstergruppen (0.8 W1): Beschworene erben die Gruppe des Beschwörers, Teilungen die des Ursprungs, Objekte haben keine', () => {
+      const env = makeWorld('mage', true);
+      const S = { hpMult: 1, damageMult: 1, rewardMult: 1, itemLevel: 1 };
+      const priest = env.sys.spawnEnemy('voidPriest', 300, 300, S);
+      assert(priest.group === 'cosmic', 'Leerenpriester ' + priest.group);
+      const bat = env.sys.spawnEnemy('bloodBat', 320, 300, S, { summoned: true, ownerSerial: priest.serial });
+      const wild = env.sys.spawnEnemy('bloodBat', 340, 300, S);
+      assert(bat.group === 'cosmic' && wild.group === 'beast', 'Fledermaus beschworen ' + bat.group + ', frei ' + wild.group);
+      const rod = env.sys.spawnEnemy('lightningRod', 360, 300, S, { summoned: true, ownerSerial: priest.serial });
+      assert(rod.group === null, 'Objekt mit Gruppe ' + rod.group);
+      // Teilung (Schleim → kleine Schleime): Ursprung mit geerbter Gruppe gibt sie weiter
+      const slime = env.sys.spawnEnemy('slime', 400, 300, S, { summoned: true, ownerSerial: priest.serial });
+      assert(slime.group === 'cosmic', 'Schleim beschworen ' + slime.group);
+      const before = new Set(env.sys.pool.active);
+      slime.hp = 0;
+      env.sys._handleDeath(slime);
+      const parts = env.sys.pool.active.filter((e) => !before.has(e) && e.def.id === 'smallSlime');
+      assert(parts.length === 2 && parts.every((p) => p.group === 'cosmic'), 'Teile ' + parts.map((p) => p.group));
+      return 'Fledermaus vom Leerenpriester: ' + bat.group + ', frei: ' + wild.group + ', Teile: ' + parts.map((p) => p.group).join('/') + ', Blitzstab: keine';
     });
 
     test('Alle 8 Kategorien vorhanden', () => {

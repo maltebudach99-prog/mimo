@@ -1,4 +1,14 @@
-# Übergabe – Stand 26.12.2026 (**Desktop 0.7.1 veröffentlicht**, GitHub Release `v0.7.1`; Browser unverändert 0.5.1)
+# Übergabe – Stand 26.12.2026 (**0.8 in Arbeit, Etappe W1 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+
+## 0.8 Start + Etappe W1 Monstergruppen (26.12.2026, patch/0.8)
+- Start: Commit 8b80a91 (Überschrift 0.8 in CHANGELOG/patchnotes, `$devBranch` patch/0.8 von patch/0.7.1, CLAUDE.md).
+- W1: `group` je Gegner (enemies.js `GROUP_MEMBERS`, 119 Typen, 9 Objekte ohne), `js/data/enemyGroups.js`, `js/ui/groupInfo.js` (badge/common), Symbole `grp-*` (symbolIcons.js), Weltkarte „Häufige Gruppen“ + Boss-Gruppe, Turm-Übersicht „Häufig:“, `e.group` beim Spawn (Beschworene erben über `_ownerGroup`, Teilungen + Affix-Teilung), `Enemy.group = null` im Konstruktor. Keine Symbole im Kampf, keine Boni, keine Formatänderung (speicher-waechter bestätigt, CURRENT_VERSION 22).
+- Rückfragen: normaler Hauptknopf grün (`#confirm button.primary`), Gold nur `danger`.
+- Turm-Wackler (C): Ursache 1 = Zufall der Testseite nicht wiederholbar (offene Spiel-Fenster ziehen beim Warten Zufallszahlen je nach Rechnertempo) → `reseed()` je Test, je Start und nach `startTowerRun`, Titel-Fenster mit eigenem Zufall. Ursache 2 (Zerfall) = Spieler starb auf Ebene 99 durch einen Treffer über dem Höchstleben (Seed 31415926, Turm im Zustand „result“) → `crumbleSim` setzt `passiveInvuln` (Bruch-Verlust wirkt weiter). Ferrumgor in 10 Seeds nicht mehr aufgetreten; ein künftiger Fehler ist jetzt mit dem Seed wiederholbar (`run-tests.ps1 -Only tower -Query 'seed=…'`).
+- Plan/Roadmap: Beschlüsse 8–17, Zählung (Abschnitt 2) und Schmiedestein-Bedarf (Abschnitt 6) eingetragen. Widerspruchsliste dem Nutzer gemeldet (offen: Startboni der MIMO-Unikate, Legendär-Migration WK ≥ 15, Wandelhammer Ebene 100, Zahlen Abschnitt 4 veraltet, Bossszenarien Abschnitt 3, `entwurf/` mit alten Namen).
+- Tests: enemies, worlds, tower, i18n, title, patchnotes, polish, controls, save, release, slots 466/466. Bilder `Ausgaben/0.8-w1/breit` und `schmal`.
+- Bekannt, nicht geändert: Turm-Übersicht auf 390 px breiter als der Bildschirm (`_fit` min 0,3, schon vor 0.8).
+- **Nächster Schritt: W2 erst nach Freigabe des Nutzers.**
 
 ## Release 0.7 – erledigt 26.12.2026
 - Patchnotes: 0.6.1-Abschnitt eingefügt, 0.6.1-Einträge aus 0.7 entfernt, Hinweis für 0.6-Nutzer oben bei 0.7 (Test „Neu seit deiner letzten Version“ 0.6/0.6.1/0.7).
@@ -36,11 +46,7 @@
 - Bekannt (wie 0.7, nicht geändert): liegende **epische** Teile auf Ebene 100 gehen beim harten Fensterschließen verloren; Legendär/MIMO werden mitgespeichert.
 
 ## Nächste Schritte
-- 0.8 noch NICHT anfangen – Entscheidungen des Nutzers zum Waffen-Update abwarten.
-- Beim Start von 0.8 zuerst `## 0.8 (in Arbeit)` in CHANGELOG.md und patchnotes.js, dann in publish.ps1 `$devBranch = 'patch/0.8'`, `$devBase = 'patch/0.7.1'`.
-- Dann die zwei vorgemerkten Punkte:
-  - Turm-Tests „Ferrumgor“ (Ebene 90, Spiel: Kolben/Schiene) und „Zerfall“ (Ebene 99: 2 statt 6 gebrochen nach 22 s) schlagen ab und zu zufällig fehl (je einmal im Gesamtlauf, allein grün; Auftrag Nutzer 26.12.2026): Ursache suchen und stabil machen, **ohne sie abzuschwächen**.
-  - Rückfragen: normaler Knopf grün statt gold (Gold nur für Unwiderrufliches).
+- 0.8: W2 erst nach Freigabe (siehe oben). Die vorgemerkten Punkte aus 0.7.1 (Turm-Wackler, grüner Knopf) sind in W1 erledigt.
 - Turm Stufe III nach dem Waffen-Update neu messen (siehe Roadmap 0.8).
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)

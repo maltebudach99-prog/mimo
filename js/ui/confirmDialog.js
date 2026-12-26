@@ -30,7 +30,7 @@
     if (resolve) resolve(result);
   }
 
-  // primary: Bestätigen als goldener Hauptknopf (seit 0.5.1, Hinweise der Desktop-Version); der Fokus bleibt auf Abbrechen
+  // primary: Bestätigen als grüner Hauptknopf (seit 0.5.1 Hinweise der Desktop-Version; seit 0.8 grün statt gold – Gold nur für danger); der Fokus bleibt auf Abbrechen
   G.confirmDialog = function confirmDialog({ title, text, confirmLabel, cancelLabel = null, danger = true, checkbox = null, primary = false }) {
     if (pendingResolve) close(null);
     document.getElementById('confirm-title').textContent = title;

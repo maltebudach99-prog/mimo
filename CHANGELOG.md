@@ -6,6 +6,12 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ## 0.8 (in Arbeit) – Waffen-Update
 
+### Neu
+- Monstergruppen: Jeder Gegner gehört zu genau einer von sechs Gruppen (Untote, Schatten und Dämonen, Bestien, Humanoide, Elementar, Kosmische Wesen), jede mit eigenem Symbol. Die Weltkarte zeigt je Welt die häufigen Gruppen (mit der Anzahl der Arten) und die Gruppe des Bosses, die Turm-Übersicht zeigt je Bereich „Häufig:“. Kosmische Wesen sind als Turm-Gruppe gekennzeichnet („vor allem im Turm“). Beschworene Gegner gehören zur Gruppe ihres Beschwörers. Damit bereitet das Update die Waffenboni „Stark gegen …“ vor, die im Lauf des Waffen-Updates folgen.
+
+### Verbesserungen
+- Normale Rückfragen haben jetzt einen grünen Hauptknopf. Das kräftige Gold mit Warnzeichen bleibt Rückfragen vorbehalten, die sich nicht rückgängig machen lassen.
+
 ## 0.7.1 (26.12.2026) – Turm-Feinschliff
 
 ### Neu

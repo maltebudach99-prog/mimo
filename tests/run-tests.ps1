@@ -8,7 +8,8 @@
 # per --dump-dom mit virtueller Zeit. Keine kompletten DOM-Ausgaben. Exit-Code 1, wenn etwas fehlschlägt.
 param(
   [string[]]$Only = @(),
-  [int]$Timeout = 300   # Sekunden je Echtzeit-Seite
+  [int]$Timeout = 300,  # Sekunden je Echtzeit-Seite
+  [string]$Query = ''    # optional: an die Adresse jeder Testseite anhängen, z. B. -Query seed=860494397 (Wackler mit festem Zufall wiederholen)
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -120,7 +121,7 @@ if ($Only.Count) {
 $sumPassed = 0; $sumCount = 0; $failedPages = 0
 foreach ($t in $pages) {
   $name = $t.BaseName -replace '\.test$', ''
-  $url = 'file:///' + ($t.FullName -replace '\\', '/')
+  $url = 'file:///' + ($t.FullName -replace '\\', '/') + $(if ($Query) { '?' + $Query } else { '' })
   $realtime = (Get-Content -Raw -Encoding UTF8 $t.FullName) -match '<iframe|createElement\(.iframe.\)'
   $res = if ($realtime) { Invoke-Realtime $url $name (Get-FreePort) } else { Invoke-DumpDom $url $name }
   $sumPassed += $res.passed; $sumCount += $res.count

@@ -609,6 +609,11 @@
         this._tmLoot(sel, hid) + '</div>';
       h += this._shape('tm-banner', RX + 90, 486, RW - 180, 62, 26, 'point') + this._txt('tm-bname', RX + RW / 2, 518, bossName, 'center');
       h += this._txt('tm-sub19', RX + 30, 586, G.t('tower.tmZoneFloors'));
+      if (!hid && G.groupInfo) { // 0.8 W1: häufige Monstergruppen des Bereichs (Symbol + Name, rechts neben der Überschrift)
+        const GI = G.groupInfo;
+        h += `<div class="tm-groups" style="left:${RX + 300}px;top:562px;width:${RW - 300}px"><span class="tm-groups-label">${esc(G.t('tower.tmGroups'))}</span>` +
+          GI.common(GI.zoneIds(z)).map((x) => GI.badge(x.id, { n: x.n, size: 24 })).join('') + '</div>';
+      }
       for (let k = 0; k < per; k++) {
         const n = sel * per + k + 1, boss = k === per - 1, mini = k === 4, ok = n <= best;
         const deco = (boss ? '<polygon class="crown" points="20,20 18,6 26,13 32,4 38,13 46,6 44,20"/>' : '') +

@@ -417,6 +417,7 @@
     'worlds.mimoBonusFirst': '{first} % beim Erstsieg, danach {percent} %',
     'worlds.received': ' (erhalten)',
     'worlds.monsters': 'Monster',
+    'worlds.commonGroups': 'Häufige Gruppen', // 0.8 W1: Monstergruppen der Welt (Arten je Gruppe)
     'worlds.moreMonsters': ' und {count} weitere',
     'worlds.progress': 'Beste Welle: {best} · Nächste Welle: {wave}',
     // ----- Prestige -----
@@ -744,6 +745,14 @@
     'worlds.lastWorld': 'Letzte Welt erreicht. Der Turm der 100 Prüfungen wartet.',
     'worlds.waveGrowth': 'Zuwachs je Welle',
     'worlds.waveGrowthValue': 'Leben +{hp} %, Schaden +{damage} % je Welle – wird schnell steiler',
+    // Monstergruppen (0.8 W1, Daten: js/data/enemyGroups.js)
+    'group.undead': 'Untote',
+    'group.shadow': 'Schatten und Dämonen',
+    'group.beast': 'Bestien',
+    'group.humanoid': 'Humanoide',
+    'group.elemental': 'Elementar',
+    'group.cosmic': 'Kosmische Wesen',
+    'group.cosmicHint': 'vor allem im Turm',
     // ----- Pausenmenü / Spielstand -----
     'save.never': 'noch nie',
     'save.info': 'Spielzeit: {time} · Zuletzt gespeichert: {saved}',
@@ -1533,6 +1542,7 @@
     'tower.tmFloors': 'Ebene {from}–{to}',
     'tower.tmUnknown': 'Unbekannter Boss',
     'tower.tmZoneFloors': 'Ebenen dieses Bereichs',
+    'tower.tmGroups': 'Häufig:', // 0.8 W1: häufige Monstergruppen des Bereichs
     'tower.tmLegendMini': 'Mini-Boss',
     'tower.tmLegendBoss': 'Krone = Boss',
     'tower.tmLegendDone': 'Haken = geschafft',

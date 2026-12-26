@@ -294,12 +294,16 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   **Goldener Hammer** (gold, Schloss-Zeichen, schützt einen Bonus beim nächsten Wandeln); kurzer Schmiedehammer, nicht mit dem Ring
   „Donnerhammer“ verwechselbar
 - **Beschlüsse Nutzer 25.12.2026:** Waffenkraft bis 70 % (hohe Werte sehr selten). Hammer auf die Waffe ziehen klappt immer, die neuen Boni gelten sofort
-  (kein Vergleich alt/neu, kein Rückgängig – ersetzt „Vergleich“ in den Zeilen darunter). Verbessern bis +10 kann fehlschlagen: nur der Gegenstand ist weg, die Stufe bleibt.
-- **Beschluss Nutzer 26.12.2026 (Frage 7):** Nur Waffen können beim Verbessern bis +10 fehlschlagen. Rüstung und Schmuck gelingen weiter immer, Kosten wie heute, ohne Schmiedestein.
-- Plan (nur Text, neun Fragen offen): `docs/patch-0.8-waffen-plan.md`, Gruppentabelle `docs/patch-0.8-monstergruppen-entwurf.md`
-- Vor dem Bau klären (Befund Punkte 1–7): Verhältnis zu heutigen Waffenwerten (mit Migration, alte Waffen und MIMO-Unikate verlieren nichts),
-  Rüstungsdurchdringung (Vorschlag: weglassen), Balance messen, Monstergruppen, Speichern von Wurf und Vergleich
-- Reihenfolge (Vorschlag): A Monstergruppen + sechs Boni + Schaden, B Hämmer + Vergleich + Menü, C eigenes Verhalten je Waffentyp
+  (kein Vergleich alt/neu, kein Rückgängig). Verbessern bis +10 kann fehlschlagen (Kosten bei Fehlschlag: siehe Beschlüsse 26.12.2026).
+- **Beschlüsse Nutzer 26.12.2026 (alle zehn Fragen des Plans entschieden):**
+  - Sechs Gruppen: Untote, Schatten und Dämonen, Bestien, Humanoide, Elementar, Kosmische Wesen (Turm-Gruppe, klar gezeigt); Frosthexe, Schneehexe, Dunkler Magier, Donnerschamane, Kettenmagier und Portalmagier gehören zu den Humanoiden.
+  - Rüstungsdurchdringung fällt weg. Waffenkraft höchstens 70 % bei allen Waffen, gleich für jede Seltenheit. Gruppen- und Bossbonus werden addiert.
+  - Bosse erst messen, nichts vorher ändern; werden sie zu leicht, wird der Nutzer gefragt.
+  - Hämmer wirken auch auf MIMO-Waffen (mit Rückfrage „Der MIMO-Bonus bleibt erhalten.“), nie auf den MIMO-Bonus und die normalen Werte. Keine Mitleidsregel, reines Glück.
+  - Nur Waffen können beim Verbessern fehlschlagen. Neuer Gegenstand „Schmiedestein“. Chancen: +1 bis +3 100 %, +4 95, +5 90, +6 80, +7 70, +8 60, +9 50, +10 40 %, kein Pechschutz. Ein Fehlschlag kostet alles wie ein Erfolg (Schmiedestein, Glüglü, Material); Stufe und Boni bleiben. Preise in W4 mit der Messung prüfen, auch bei Turm-Waffen.
+  - Rüstung und Schmuck gelingen weiter immer, Kosten wie heute, ohne Schmiedestein.
+- **Stand:** Plan ist entschieden (`docs/patch-0.8-waffen-plan.md`, Gruppentabelle `docs/patch-0.8-monstergruppen-entwurf.md`). Etappe W1 (Monstergruppen) ist gebaut (26.12.2026, in Arbeit, nicht veröffentlicht); Zählung und Schmiedestein-Bedarf stehen im Plan. Nächste Etappe: W2.
+- Etappen: W1 Monstergruppen · W2 Waffenboni, Waffenkraft, Migration, Messung der Bosse · W3 Hämmer und Menü · W4 Verbessern mit Chance · W5 Boss-Ausgleich (nur falls nötig, nach Entscheidung des Nutzers) und Abschluss; C: eigenes Verhalten je Waffentyp (später)
 - **Turm Stufe III neu bewerten (Beschluss Nutzer 26.12.2026, in 0.7.1 unverändert):** nach dem Waffen-Update alle Klassen auf Stufe III neu messen
   (Bot-Grenze 1200 s je Ebene), dann über Werte, schwache Klassen (Nekromant, Geistfüchsin, Magier) und die Dauer der Bosskämpfe entscheiden.
   Befund 0.7.1: nur mit MIMO-Ausrüstung schaffbar (MIMO-Effekte 18–40 % des Schadens), Bosskämpfe bis 582 s.

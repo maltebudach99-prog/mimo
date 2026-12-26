@@ -115,6 +115,9 @@
         const first = r.firstBoss;
         const bossDone = !!ws.firstBossKills[w.id];
         const monsters = w.enemies.map((id) => G.enemies[id].name);
+        const GI = G.groupInfo; // 0.8 W1: Monstergruppen (Symbol + Name als Text; Gruppe auch als Tooltip am Monsternamen)
+        const mons = w.enemies.slice(0, 7).map((id) => { const g = GI.of(id); return `<span${g ? ` title="${esc(GI.name(g))}"` : ''}>${esc(G.enemies[id].name)}</span>`; }).join(', ');
+        const bossGroup = GI.of(w.boss);
         const t = w.theme;
         const preview = `background: radial-gradient(circle at 50% 70%, ${t.ground.variant}, ${t.background} 70%);`;
         parts.push(
@@ -126,11 +129,12 @@
               `<div class="world-facts">` +
                 `<div><span>${G.t('worlds.difficulty')}</span><strong>${G.t('worlds.difficultyValue', { hp: n(w.difficulty.hp), damage: n(w.difficulty.damage) })}</strong></div>` +
                 `<div><span>${G.t('worlds.rewards')}</span><strong>${r.itemLevelPerWave ? G.t('worlds.rewardsValuePerWave', { mult: n(r.multiplier), ilvl: r.itemLevelBonus, per: r.itemLevelPerWave }) : G.t('worlds.rewardsValue', { mult: n(r.multiplier), ilvl: r.itemLevelBonus })}${r.rarityBoost ? G.t('worlds.rewardsRarity', { percent: Math.round(r.rarityBoost * 100) }) : ''}</strong></div>` +
-                `<div><span>${G.t('worlds.boss')}</span><strong>${esc(G.enemies[w.boss].name)}${bossDone ? ' ✔' : ''}</strong></div>` +
+                `<div><span>${G.t('worlds.boss')}</span><strong>${esc(G.enemies[w.boss].name)}${bossDone ? ' ✔' : ''}${bossGroup ? ` <span class="grp-sep">·</span> ${GI.badge(bossGroup, { hint: true })}` : ''}</strong></div>` +
                 `<div><span>${G.t('worlds.firstWin')}</span><strong class="${bossDone ? 'done' : ''}">${G.t('worlds.firstWinValue', { glueglue: first.glueglue.toLocaleString('de-DE'), item: RARITY_NAMES[first.item]() })}${bossDone ? G.t('worlds.received') : ''}</strong></div>` +
                 this._bonusRow(w, bossDone) +
                 this._prizeRow(w, ws) +
-                `<div><span>${G.t('worlds.monsters')}</span><strong class="world-monsters">${esc(monsters.slice(0, 7).join(', '))}${monsters.length > 7 ? G.t('worlds.moreMonsters', { count: monsters.length - 7 }) : ''}</strong></div>` +
+                `<div><span>${G.t('worlds.monsters')}</span><strong class="world-monsters">${mons}${monsters.length > 7 ? G.t('worlds.moreMonsters', { count: monsters.length - 7 }) : ''}</strong></div>` +
+                `<div class="world-groups"><span>${G.t('worlds.commonGroups')}</span><strong>${GI.common(GI.worldIds(w)).map((x) => GI.badge(x.id, { n: x.n, hint: true })).join('')}</strong></div>` +
                 this._growthRow(w) +
                 (w.hazards ? `<div><span>${G.t('worlds.hazards')}</span><strong>${G.t('worlds.hazardsStorm', { wave: w.hazards.fromWave })}</strong></div>` : '') +
               `</div>` +

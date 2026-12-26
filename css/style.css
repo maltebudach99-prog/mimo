@@ -556,6 +556,17 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .world-facts span { color: #8b949e; }
 .world-facts strong { font-weight: 600; color: #e6edf3; }
 .world-facts strong.done { color: #5ee08a; }
+/* Monstergruppen (0.8 W1): Symbol + Name als Text in Textfarbe, Anzahl und Zusatz leiser; nie nur über Farbe */
+.world-facts strong span { color: inherit; }
+.world-facts .grp-sep, .world-facts .grp small { color: var(--m-sub); font-weight: 400; }
+.world-groups strong { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; max-width: 100%; vertical-align: middle; }
+.grp .grp-main { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.grp small { white-space: nowrap; } /* schmal: nur der Zusatz „(vor allem im Turm)“ rutscht in die nächste Zeile statt abgeschnitten zu werden */
+.grp .grp-icon { flex: none; }
+.tm-groups { position: absolute; height: 32px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; font-size: 18px; color: var(--m-text); white-space: nowrap; }
+.tm-groups-label { color: var(--m-sub); }
+.tm-groups .grp small { color: var(--m-sub); }
 .world-monsters { font-weight: 400 !important; color: #c9d1d9 !important; }
 .world-progress { font-size: 13px; color: #c9d1d9; }
 .world-unlock { font-size: 13px; color: #ffb07a; }
@@ -1115,9 +1126,10 @@ body.title-open #menu, body.title-open #patchnotes, .title-overlay { z-index: 12
 
 /* Einstellungen, Patchnotes und Rückfragen sehen auf dem Titelbildschirm aus wie im Spiel (nachtblauer Menü-Look 0.7, Nutzer 26.12.2026, 0.7.1 T-P3).
    Nur die Spielstand-Verwaltung und die Mitwirkenden (.title-overlay) bleiben warm. */
-/* Hauptaktion in Rückfragen (confirmDialog primary, z. B. Hinweise der Desktop-Version): gold wie „Neues Spiel“, auch im Spiel */
-body #confirm button.primary.primary { color: #2a1605; font-weight: 700; background: #f5b24c; border-color: #ffe9b0; }
-body #confirm button.primary.primary:hover { background: #ffc766; border-color: #fff1c9; }
+/* Hauptaktion in Rückfragen (confirmDialog primary, z. B. Hinweise der Desktop-Version): grün wie der Hauptknopf (.btn-go/.m-btn-go),
+   auch im Spiel – Gold steht nur noch für Unwiderrufliches (#confirm button.danger, 0.8 Beschluss Nutzer 26.12.2026) */
+body #confirm button.primary.primary { color: #fff; font-weight: 700; background: #1f6b43; border-color: var(--m-ok); }
+body #confirm button.primary.primary:hover { background: #26804f; border-color: #a5f5c3; }
 
 /* Schmal: alles untereinander (titleScene.js rechnet mit derselben Grenze von 900 px) */
 @media (max-width: 899px) {

@@ -583,6 +583,8 @@
       // Bosse/Mini-Bosse: eigenes Leben-Wachstum und Schaden ohne den Grundschaden-Faktor der Standardgegner
       const s = isBossLike && scaling.bossHpMult ? { hpMult: scaling.bossHpMult, damageMult: scaling.bossDamageMult || scaling.damageMult, rewardMult: scaling.rewardMult, itemLevel: scaling.itemLevel, rarityBoost: scaling.rarityBoost } : scaling;
       e.spawn(def, x, y, s, options);
+      // Monstergruppe (0.8 W1): Beschworene erben die Gruppe des Beschwörers, Objekte (prop) haben keine
+      e.group = def.prop ? null : this._ownerGroup(options) || def.group || null;
       if (this.affixes) {
         if (def.innate) this.affixes.innate(e, def.innate); // eingebaute Eigenschaft (Verderbter, T3 Teil 3), nie zusätzlich zufällig
         else this.affixes.roll(e, s, options);
@@ -598,6 +600,15 @@
         if (this.callbacks.onBossSpawn) this.callbacks.onBossSpawn(e);
       }
       return e;
+    }
+
+    // Gruppe des Beschwörers (options.ownerSerial), nur beim Erzeugen – nie im Takt
+    _ownerGroup(options) {
+      const serial = options && options.ownerSerial;
+      if (!serial) return null;
+      const list = this.pool.active;
+      for (let i = 0; i < list.length; i++) if (list[i].serial === serial) return list[i].group || null;
+      return null;
     }
 
     // Lebende Gegner einer Familie (def.family, Teilung mit Deckel)
@@ -851,7 +862,8 @@
         const room = s.cap ? Math.max(0, s.cap - this.countFamily(def.family)) : s.count;
         for (let k = 0; k < Math.min(s.count, room); k++) {
           const ang = (TAU * k) / s.count + Math.random();
-          this.spawnEnemy(s.minion, e.x + Math.cos(ang) * 12, e.y + Math.sin(ang) * 12, e.scaling, e.fodder ? FODDER_SPLIT : { summoned: e.summoned }); // Fußvolk-Splitter bleiben Fußvolk (0.6.1)
+          const part = this.spawnEnemy(s.minion, e.x + Math.cos(ang) * 12, e.y + Math.sin(ang) * 12, e.scaling, e.fodder ? FODDER_SPLIT : { summoned: e.summoned }); // Fußvolk-Splitter bleiben Fußvolk (0.6.1)
+          if (part && e.group) part.group = e.group; // Teile erben die Gruppe (0.8 W1)
         }
       }
 

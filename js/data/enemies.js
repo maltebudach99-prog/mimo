@@ -11,6 +11,7 @@
 //   patterns   nur Bosse: Angriffsmuster, werden der Reihe nach ausgeführt
 //   spawn      { minWave, threat, weight }; null = erscheint nur durch Beschwörung/Teilung
 //   rewards    { xp, glueglue: [min, max], glueglueChance, healChance, manaChance }
+//   group      Monstergruppe (0.8 W1): undead | shadow | beast | humanoid | elemental | cosmic; Objekte (prop) ohne. Daten: js/data/enemyGroups.js
 //
 // Aktionen (type): melee, shoot, explode, charge, blink, summon, nova, slam, spiral, barrage, groundStrike, strikeLine,
 //                  tornado, vortex, rods, mapPattern (seit 0.4, brauchen js/systems/worldHazards.js)
@@ -1647,6 +1648,30 @@
       if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v);
     }
     return obj;
+  }
+
+  // Monstergruppen (0.8 W1, Beschluss 26.12.2026): genau eine Gruppe je Gegnertyp, Objekte (prop) ohne.
+  // Ids und Namen: js/data/enemyGroups.js. Beschworene/Teilungen stehen hier bei der Gruppe ihres Beschwörers bzw. Ursprungs.
+  const GROUP_MEMBERS = {
+    undead: ['zombie', 'skeletonWarrior', 'skeletonArcher', 'necromancer', 'vampire', 'deathKnight', 'deathKnightTower', 'sargSchlepper', 'boneKing'],
+    shadow: ['shadowWolf', 'fireImp', 'fireDemon', 'hellhound', 'shadowAssassin', 'mistStalker', 'veilWarden', 'nightWhisper',
+      'nyxara', 'umbrakhal', 'skorvash', 'demonDragon', 'pyrkarun'],
+    beast: ['slime', 'smallSlime', 'giantRat', 'bloodBat', 'poisonSpider', 'harpy', 'stormHarpy', 'fireSpider', 'spiderling',
+      'deepStrangler', 'jellyShield', 'deepJelly', 'rootGrabber', 'burrowWorm', 'thornSprout', 'muschelBrecher', 'frostWolf',
+      'swampViper', 'webSpinner', 'sporeShroom', 'plagueBlob', 'spiderQueen', 'vrenn', 'kelvorn', 'merduun', 'ylvara', 'kaldrum',
+      'gresmol', 'morbarg', 'aurivar'],
+    humanoid: ['goblin', 'goblinArcher', 'orcBrute', 'minotaur', 'mahlsteinTraeger', 'giantTroll', 'orcWarlord',
+      'frostWitch', 'iceWitch', 'darkMage', 'thunderShaman', 'chainMage', 'portalMage', 'voidling'],
+    elemental: ['iceGolem', 'sparkImp', 'windSpirit', 'stormGolem', 'thunderCloud', 'flameWisp', 'magmaSnail', 'lavaGolem',
+      'surfSpirit', 'siren', 'stoneSlinger', 'earthWarden', 'brandHueter', 'steinHirte', 'polWaechter', 'sparkChain', 'thunderBull', 'cloudRider',
+      'frostGolem', 'crystalMother', 'splitterJaeger', 'kesselHeizer', 'schollenWaechter', 'battleBot', 'gunTurret', 'sawWarden',
+      'mineDrone', 'dimShard', 'shardling', 'cycloneWarden', 'stormSmith', 'forestSpirit', 'frostGiant', 'crystalWarden', 'aeryx',
+      'torgrund', 'voltharr', 'isvaldra', 'tickwerk', 'ferrumgor'],
+    cosmic: ['voidPriest', 'lightWarden', 'skyLancer', 'fallenAngel', 'seraphOrb', 'glockenTraeger', 'changeling', 'riftWalker',
+      'corrupted', 'ysgrul', 'vorgrath', 'solvarael', 'mimoGuardian'],
+  };
+  for (const gid of Object.keys(GROUP_MEMBERS)) {
+    for (const id of GROUP_MEMBERS[gid]) if (enemies[id]) enemies[id].group = gid;
   }
 
   for (const id of Object.keys(enemies)) {

@@ -190,6 +190,7 @@
           // summoned gesetzt → nie entfesselt; noReward → keine Beute, keine Quest-Zählung
           const part = sys.spawnEnemy(e.def.id, e.x + Math.cos(ang) * d, e.y + Math.sin(ang) * d, e.scaling, { summoned: e.summoned, noReward: true });
           if (!part) break;
+          part.group = e.group; // Teile erben die Gruppe (0.8 W1)
           part.radius = Math.max(6, Math.round(e.def.radius * p.radiusFrac));
           part.maxHp = part.hp = Math.max(1, Math.round(e.maxHp * p.hpFrac));
           part.damage *= p.damageFrac; // vom Grundschaden der Welle (nicht vom rasenden Original)

@@ -25,6 +25,7 @@
       this.affixIds = [null, null];
       this.affixSymbols = [null, null];
       this.affixCount = 0;
+      this.group = null; // Monstergruppe (0.8 W1, setzt enemySystem.spawnEnemy; Beschworene erben sie)
       // Hindernisse (0.6 T2, js/systems/obstacles.js): Umleitungsseite, Zeit ohne Fortschritt, Durchlass-Zeit nach dem Hängenbleiben
       this.obsSide = 0;
       this.obsLast = -1;  // Hindernis, zu dem obsSide gehört

@@ -290,6 +290,29 @@
     'comp-passiveArmor': M.shield(T(C, C, 1.3)),
     'comp-passiveGlueglue': cat(M.coin(T(C, 34, 1.2)), M.up(T(50, 14, 0.42))),
     'comp-passiveRegen': cat(M.heart(T(C, 34, 1.25)), M.plus(T(46, 18, 0.45), 'pearl')),
+    // Monstergruppen (0.8 W1, Vorgabe art-director): Farbe vom Aufrufer (accent = Gruppenfarbe aus js/data/enemyGroups.js),
+    // Innenlinien ≥ 3,6 breit (bei 18 px noch sichtbar), Name steht immer als Text daneben
+    'grp-undead': M.skull(T(C, 31, 1.3), 'accent'),
+    'grp-shadow': ((t) => [ // Kopf mit zwei Hörnern (≠ Schädel)
+      [P('M-11 -4C-11 -12 -6 -16 0 -16C6 -16 11 -12 11 -4C11 4 8 10 4 14L0 18L-4 14C-8 10 -11 4 -11 -4Z', t), 'accent'],
+      [P('M-8 -11C-15 -12 -19 -18 -18 -25C-13 -20 -9 -18 -4 -16Z', t), 'accent'],
+      [P('M8 -11C15 -12 19 -18 18 -25C13 -20 9 -18 4 -16Z', t), 'accent'],
+      [P('M-8 -4L-2 0M8 -4L2 0', t), 'dark!', 3.6],
+    ])(T(C, 35, 1.3)),
+    'grp-beast': ((t) => [ // Pfote mit großen Zehen
+      [P('M0 0C10 0 15 8 12 14C10 18 5 16 0 16C-5 16 -10 18 -12 14C-15 8 -10 0 0 0Z', t), 'accent'],
+      [disc(...t(-13, -7), 5.2 * tsc(t)), 'accent'], [disc(...t(-5, -16), 5.2 * tsc(t)), 'accent'],
+      [disc(...t(5, -16), 5.2 * tsc(t)), 'accent'], [disc(...t(13, -7), 5.2 * tsc(t)), 'accent'],
+    ])(T(C, 34, 1.3)),
+    'grp-humanoid': ((t) => [ // Kopf und Schultern (Goblins, Orks, Trolle, Menschen, Magier)
+      [disc(...t(0, -9), 8 * tsc(t)), 'accent'],
+      [P('M-17 20C-17 8 -9 4 0 4C9 4 17 8 17 20Z', t), 'accent'],
+    ])(T(C, 30, 1.3)),
+    'grp-elemental': ((t) => [ // Sechseck mit Würfel-Kante (keine Raute: die gleicht dem MIMO-Splitter)
+      [P('M0 -19L16.5 -9.5L16.5 9.5L0 19L-16.5 9.5L-16.5 -9.5Z', t), 'accent'],
+      [P('M-16.5 -9.5L0 0L16.5 -9.5M0 0L0 19', t), 'dark!', 3.6],
+    ])(T(C, C, 1.3)),
+    'grp-cosmic': [[disc(C, C, 15 * 1.3), 'accent', 6], [disc(C, C, 5 * 1.3), 'accent']], // Ring mit Mittelpunkt (kein Stern)
   };
 
   // ---------- Kapsteine: oberstes Talent je Baum (die Ultimative des Baums), je Baum eigens ----------
