@@ -1,4 +1,27 @@
-# Übergabe – Stand 25.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alle Etappen gebaut – Welt-Bosse, Menüs M1–M4, Symbole S1–S3, Musik U1; als Nächstes nur noch der Abschluss von 0.7)
+# Übergabe – Stand 26.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alles gebaut, Abschluss A geprüft – Nachtschicht nach `Ausgaben/nachtauftrag-2026-12-26.md` beendet)
+
+## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)
+- Commits:
+  - 17feb0d: Titelkreise glatt, `_clearBanner` weg, `TitleScene.SPIN` weiches Anhalten.
+  - 45d857f: Quests im Kampf An/Klein/Aus (`settings.questHud`, `input.uiHit`, `G.hudQuestToggleAt`), Bossleiste mittig, hud.js ohne Allokationen pro Bild, Patchnotes 109 → 44.
+  - 010908b: Liste Plan ↔ gebaut (`docs/patch-0.7-plan.md`, Abschnitt A) und die Pläne `docs/patch-0.8-waffen-plan.md`, `docs/patch-0.8-monstergruppen-entwurf.md`, `docs/patch-0.7.1-turm-plan.md` (nur Text, nichts entschieden).
+- Geprüft:
+  - Tests: „GESAMT 1064/1064 bestanden“.
+  - Bildzeit alt 0.6.1 gegen neu 0.7: gleich, Median etwa 1,6–2,0 ms.
+  - Spielstände 0.0/0.1/0.2/0.6.1: laden, spielen, speichern, neu laden, gleich.
+  - Paket 0.7 gegen `checkPackageZip` aus 0.6.1: ok, ZIP 13,5 von 20 MB.
+- Werkzeuge (lokal):
+  - `Ausgaben/0.7-abschluss/spielstaende/gen.js`
+  - Scratchpad `paketpruefung.js` (Logik im Bericht)
+  - `Ausgaben/0.7-abschluss/messung/gen2.js` + `prozess.ps1` (Dauerlauf mit Musik, Blöcke mit Neuladen = Titel)
+  - Bots `Ausgaben/messung/bot-0.6/mb7.js`/`tb17.js` (aus `mk-pruef.js`, mit Fehlerprüfungen C|…), `runk7.ps1` (Laufsätze N7, NEU), `runt10.ps1` (Turm-Stufe I–III)
+  - N4 Dauerlauf 67 min mit Musik (Edge headless, Welten/Boss/Shop/Turm/Titel): kein Leck (Heap gleich, Prozess privat 670–815 MB ohne Trend), 0 Fehler, Musik läuft.
+    Einzelbild etwa 110 ms beim Turmstart (Spielstand lesen und schreiben, Musikwechsel), nur gemeldet.
+  - N4 Bots (`out7/n4-*`, `out7t/07n-s*`): 84 Weltenläufe, 60 Neuling-Wellen, 18 Turmläufe (Stufe I–III) – 0 Fehler, 0 außerhalb, keine Hänger, jeder Boss getroffen.
+    Turm Stufe I: alle Klassen bis Ebene 99. Stufe III: Magier, Geistfüchsin und Totenbeschwörer sterben auf Ebene 1 (Balance, nur gemeldet).
+- Vor „Patch hochladen“ fehlt: Entscheidung zu den Funden Geistfüchsin/Eis, Controller-Tastenbilder (bauen oder verschieben), Probebau `-LocalBuild` (Schlüssel),
+  Update-Test aus 0.6.1 durch den Nutzer, Version und Datum beim Release.
+- Offen: Funde aus den Kontaktbögen (Geistfüchsin-Silhouette u. a.), Fragen zum Waffen-Update und zum Turm-Paket (Bericht „Wartet auf dich“).
 
 ## 0.7 M4 gebaut – Titelbildschirm, Kampfanzeige, Einstellungen (25.12.2026, patch/0.7)
 - Commits: A Titel 391104a · B Kampfanzeige 05642fd · C Einstellungen 253a8e6 · Korrekturen nach Prüfung + Patchnotes 819b10c (+ Patchnotes-Wortlaut/Doku danach).
