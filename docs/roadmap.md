@@ -288,6 +288,9 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **Neuwürfeln** mit drei Hämmern: **Wandelhammer** (violett, alle sechs Boni neu), **Feinhammer** (türkis, einen gewählten Bonus neu),
   **Goldener Hammer** (gold, Schloss-Zeichen, schützt einen Bonus beim nächsten Wandeln); kurzer Schmiedehammer, nicht mit dem Ring
   „Donnerhammer“ verwechselbar
+- **Beschlüsse Nutzer 25.12.2026:** Waffenkraft bis 70 % (hohe Werte sehr selten). Hammer auf die Waffe ziehen klappt immer, die neuen Boni gelten sofort
+  (kein Vergleich alt/neu, kein Rückgängig – ersetzt „Vergleich“ in den Zeilen darunter). Verbessern bis +10 kann fehlschlagen: nur der Gegenstand ist weg, die Stufe bleibt.
+- Plan (nur Text, zehn Fragen offen): `docs/patch-0.8-waffen-plan.md`, Gruppentabelle `docs/patch-0.8-monstergruppen-entwurf.md`
 - Vor dem Bau klären (Befund Punkte 1–7): Verhältnis zu heutigen Waffenwerten (mit Migration, alte Waffen und MIMO-Unikate verlieren nichts),
   Rüstungsdurchdringung (Vorschlag: weglassen), Balance messen, Monstergruppen, Speichern von Wurf und Vergleich
 - Reihenfolge (Vorschlag): A Monstergruppen + sechs Boni + Schaden, B Hämmer + Vergleich + Menü, C eigenes Verhalten je Waffentyp

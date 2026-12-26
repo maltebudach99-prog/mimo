@@ -15,10 +15,12 @@
   - Scratchpad `paketpruefung.js` (Logik im Bericht)
   - `Ausgaben/0.7-abschluss/messung/gen2.js` + `prozess.ps1` (Dauerlauf mit Musik, Blöcke mit Neuladen = Titel)
   - Bots `Ausgaben/messung/bot-0.6/mb7.js`/`tb17.js` (aus `mk-pruef.js`, mit Fehlerprüfungen C|…), `runk7.ps1` (Laufsätze N7, NEU), `runt10.ps1` (Turm-Stufe I–III)
-  - N4 Dauerlauf 67 min mit Musik (Edge headless, Welten/Boss/Shop/Turm/Titel): kein Leck (Heap gleich, Prozess privat 670–815 MB ohne Trend), 0 Fehler, Musik läuft.
+  - N4 Dauerlauf 67 min mit Musik (Edge headless, Welten/Boss/Shop/Turm/Titel): kein Leck (Heap gleich, Prozess privat 562–879 MB ohne Trend), 0 Fehler, Musik läuft.
     Einzelbild etwa 110 ms beim Turmstart (Spielstand lesen und schreiben, Musikwechsel), nur gemeldet.
   - N4 Bots (`out7/n4-*`, `out7t/07n-s*`): 84 Weltenläufe, 60 Neuling-Wellen, 18 Turmläufe (Stufe I–III) – 0 Fehler, 0 außerhalb, keine Hänger, jeder Boss getroffen.
-    Turm Stufe I: alle Klassen bis Ebene 99. Stufe III: Magier, Geistfüchsin und Totenbeschwörer sterben auf Ebene 1 (Balance, nur gemeldet).
+    Turm Stufe I: alle Klassen bis Ebene 99. Stufe III: Totenbeschwörer stirbt auf Ebene 1, Magier und Geistfüchsin auf Ebene 2 (Balance, nur gemeldet).
+- Schicht 2 (03:20 Uhr): alles nachgeprüft, Tests erneut „GESAMT: 1064/1064 bestanden“, kein Spielcode geändert. Turm-Bogen neu mit echten Turm-Gegnern
+  (`gen-turm2.js`, `bogen-turm2.png`). Pläne 0.8 ergänzt: gemessene Gruppenanteile, kosmische Wesen in den Welten höchstens 4 % (Zusatz zu Frage 1).
 - Vor „Patch hochladen“ fehlt: Entscheidung zu den Funden Geistfüchsin/Eis, Controller-Tastenbilder (bauen oder verschieben), Probebau `-LocalBuild` (Schlüssel),
   Update-Test aus 0.6.1 durch den Nutzer, Version und Datum beim Release.
 - Offen: Funde aus den Kontaktbögen (Geistfüchsin-Silhouette u. a.), Fragen zum Waffen-Update und zum Turm-Paket (Bericht „Wartet auf dich“).

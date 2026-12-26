@@ -41,7 +41,9 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
   - Elementar- und Kristallwesen
   - kosmische Wesen (Licht, Chaos, Leere, Tore)
 
-  Jede Gruppe kommt in mindestens zwei Welten deutlich vor. Schwach bleiben Untote und Wildvolk im Turm (je 1 von 70). Variante B senkt die Zahl der Gruppenboni von 7 auf 6.
+  Schwach bleiben Untote und Wildvolk im Turm (je 1 von 70 Arten) und **kosmische Wesen in den Welten**: Nach echten Gegnerzahlen sind sie dort höchstens 4 % der Gegner,
+  der Bonus lohnt sich fast nur im Turm (B8, B10). Das Ziel „in mindestens zwei Welten nützlich“ erfüllen in B nur die anderen fünf Gruppen. Gemessene Anteile und Auswege: Entwurf, Abschnitt 2.
+  Bei den Bossen ist Elementar+Kristall am häufigsten (8 von 17), Wildvolk hat keinen Boss. Variante B senkt die Zahl der Gruppenboni von 7 auf 6.
 - Zählung Variante B je Welt (Untote / Finster / Bestien / Wildvolk / Elementar+Kristall / kosmisch):
 
 | Welt | UN | SD | BE | WV | EL | KO |
@@ -205,6 +207,7 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 
 ## 10. Fragen an den Nutzer (jeweils mit Empfehlung)
 1. **Gruppen:** Variante A (sieben Wunschgruppen) oder B (sechs, Schatten+Dämonen und Elementar+Kristall zusammen, dazu Wildvolk)? Empfehlung: **B**.
+   Dazu gehört: „kosmisch“ trifft in den Welten fast nichts (höchstens 4 %). Als Turm-Gruppe behalten oder auflösen (dann fünf Gruppen)? Empfehlung: **behalten, aber im Spiel klar als Turm-Gruppe zeigen**.
 2. **Rüstungsdurchdringung** weglassen? Empfehlung: **ja, weglassen**.
 3. **WK-Maximum je Seltenheit** (Normal 25, Episch 50, Legendär und MIMO 70) oder für alle 70? Empfehlung: **je Seltenheit**.
 4. **Gruppen- und Bossbonus addieren** (×1,40) statt multiplizieren (×1,44)? Empfehlung: **addieren**.

@@ -57,9 +57,44 @@ Gezählt wird je Welt: die Gegnerliste der Welt, ihre Mini-Bosse und der Welt-Bo
 | B10 Saal der Risse | 0 | 0 | 0 | 0 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 5 |
 | Summe Turm (70) | 6 | 1 | 20 | 26 | 4 | 11 | 2 | 1 | 8 | 19 | 1 | 30 | 11 |
 
+### Wie viele Gegner trifft eine Gruppe wirklich? (Nachtrag 26.12.2026, Schicht 2)
+Die Tabellen oben zählen Gegner**arten**. Hier stehen die Anteile der wirklich erscheinenden Gegner in Prozent: je 300 Durchgänge mit der
+echten Zusammenstellung (`WaveSystem.compose`/`composeFrom`, Gewichte und Kosten aus den Daten), Welten Welle 1–30, Turm alle 100 Ebenen.
+Nicht enthalten: Beschworene, Abspaltungen und das Fußvolk im Turm (0.6.1). Durch Rundung ergibt die Summe nicht immer genau 100.
+
+| Welt | A: SCH | UNT | BES | ELE | KRI | KOS | DÄM | B: UN | SD | BE | WV | EL | KO |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Verzauberter Wald | 8 | 11 | 81 | 0 | 0 | 0 | 0 | 11 | 8 | 48 | 33 | 0 | 0 |
+| Vulkanische Hölle | 8 | 20 | 50 | 0 | 0 | 0 | 22 | 20 | 30 | 14 | 35 | 0 | 0 |
+| Eisreich | 13 | 45 | 28 | 14 | 0 | 0 | 0 | 45 | 13 | 8 | 19 | 14 | 0 |
+| Schattenreich | 24 | 56 | 17 | 0 | 0 | 3 | 0 | 56 | 24 | 16 | 0 | 0 | 3 |
+| Kristallhöhlen | 8 | 3 | 71 | 14 | 1 | 3 | 0 | 3 | 8 | 65 | 6 | 15 | 3 |
+| Sturmgipfel | 0 | 0 | 16 | 84 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 84 | 0 |
+| MIMO-Dimension | 2 | 10 | 31 | 37 | 0 | 3 | 17 | 10 | 19 | 11 | 20 | 37 | 3 |
+| B1 | 0 | 0 | 34 | 64 | 0 | 0 | 2 | 0 | 2 | 34 | 0 | 64 | 0 |
+| B2 | 0 | 0 | 20 | 80 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 80 | 0 |
+| B3 | 0 | 0 | 75 | 25 | 0 | 0 | 0 | 0 | 0 | 75 | 0 | 25 | 0 |
+| B4 | 0 | 0 | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 100 | 0 |
+| B5 | 90 | 10 | 0 | 0 | 0 | 0 | 0 | 10 | 90 | 0 | 0 | 0 | 0 |
+| B6 | 0 | 0 | 61 | 23 | 16 | 0 | 0 | 0 | 0 | 61 | 0 | 39 | 0 |
+| B7 | 0 | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 88 | 12 | 0 | 0 |
+| B8 | 0 | 0 | 0 | 0 | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 100 |
+| B9 | 0 | 0 | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 100 | 0 |
+| B10 | 0 | 0 | 0 | 0 | 69 | 31 | 0 | 0 | 0 | 0 | 0 | 69 | 31 |
+| **Turm gesamt** | 6 | 1 | 28 | 39 | 11 | 15 | 0 | 1 | 6 | 27 | 1 | 49 | 15 |
+
+Was das bedeutet:
+- **Kosmische Wesen** machen in keiner Welt mehr als 4 % der Gegner aus. Der Bonus lohnt sich fast nur im Turm (B8 und B10). Das Ziel „in mindestens zwei Welten nützlich“ ist damit **auch in Variante B nicht erfüllt**.
+- **Kristallwesen** (Variante A) sind selbst in den Kristallhöhlen nur rund 1 % oder weniger. Zusammenlegen mit Elementar (B) ist richtig.
+- **Wildvolk** ist in Wald und Vulkan stark, im Turm aber fast nur in B7 zu finden. **Untote** sind im Turm nur in B5 vertreten.
+- **Bosse** (Variante B): Welt-Bosse sind 4 × Elementar+Kristall (Wald, Eis, Kristall, Sturm), je 1 × Finster (Vulkan), Untote (Schatten), kosmisch (MIMO). Turm-Bosse sind 4 × Elementar+Kristall, je 2 × Finster, Bestien und kosmisch.
+  Kein Welt-Boss ist Bestie oder Wildvolk, und Wildvolk hat auch keinen Turm-Boss. Gegen Bosse ist Elementar+Kristall klar der stärkste Gruppenbonus.
+- Mögliche Auswege (nur Vorschlag): (a) „kosmisch“ als seltene Turm-Gruppe so lassen und im Spiel klar so nennen, (b) mehr Gegner der MIMO-Dimension als kosmisch zählen (sie kommen aber auch in anderen Welten vor),
+  (c) kosmisch auflösen: Chaos und Leere zu Finster, Lichtwesen zu Elementar. Dann bleiben fünf Gruppen, jede in mindestens zwei Welten nützlich. Elementar würde dadurch noch größer.
+
 ### Bewertung
 - Variante A: Dämonen treffen nur Vulkan, MIMO (dieselben Gegner) und 2 Einträge in B1 – praktisch eine Welt. Kristallwesen: in den Kristallhöhlen nur der Boss, sonst B6 und B10 (je 2). Untote sind im Turm fast nicht vorhanden (1 Eintrag, B5). Elementarwesen sind mit 26 von 70 Turm-Einträgen und im Sturmgipfel (8 von 9) übermächtig. B7 ist komplett Bestien.
-- Variante B: Jede Gruppe liegt in mindestens zwei Welten oder Bereichen deutlich vor (SD: 5 Welten + B1 + B5; EL: 6 Welten + 6 Bereiche; KO: Schatten, Kristall, MIMO, B8, B10; BE: alle Welten + 8 Bereiche; UN: alle Welten außer Sturmgipfel). Schwach bleiben WV (6 Welten, Turm nur 1) und UN (Turm nur 1). Ein Spieler mit Bonus „Untote“ ist im Turm also kaum im Vorteil – gewollt oder nicht, bitte entscheiden.
+- Variante B: Jede Gruppe kommt mit mehreren Arten in mindestens zwei Welten oder Bereichen vor; nach echten Gegnerzahlen ist „kosmisch“ in den Welten aber zu selten (siehe oben) (SD: 5 Welten + B1 + B5; EL: 6 Welten + 6 Bereiche; KO: Schatten, Kristall, MIMO, B8, B10; BE: alle Welten + 8 Bereiche; UN: alle Welten außer Sturmgipfel). Schwach bleiben WV (6 Welten, Turm nur 1) und UN (Turm nur 1). Ein Spieler mit Bonus „Untote“ ist im Turm also kaum im Vorteil – gewollt oder nicht, bitte entscheiden.
 - Empfehlung: Variante B. Das senkt die Gruppenboni im Bonuspool von 7 auf 6 und hilft gegen das Problem aus befund-berater.md Punkt 5 (zu viele Gruppenboni, Waffen ohne passende Kombination).
 
 ## 3. Zweifelsfälle (offen für den Nutzer)
@@ -70,7 +105,7 @@ Gezählt wird je Welt: die Gegnerliste der Welt, ihre Mini-Bosse und der Welt-Bo
 5. Grenzfälle Tier oder Geist: Blutfledermaus (Bestie, auch Untote denkbar), Schattenwolf (Schatten, auch Bestie), Eiswolf (Bestie, auch Elementar), Sirene und Merduun (Meer: Elementar oder Bestie), Aurivar (Bestie, B8), Nyxara (Schatten, auch Bestie oder Untote), Reifwitwe Isvaldra (Elementar, auch Bestie), Uralter Waldgeist (Elementar, auch Bestie), Donnerbulle (Elementar, auch Bestie), Frostriese Ymrak (Elementar, auch Wildvolk), Leerenpriester (kosmisch, auch Schatten).
 6. Dämonen: Skorvash und Pyrkarun (B1) sind nur nach Stimmung Dämonen. Ohne sie hat B1 keinen Dämon.
 7. Beschworene: Vorschlag „erben die Gruppe des Beschwörers“, sonst wären Ableger/Schwärme gegen Gruppenbonus immun. Objekte (Blitzstab, Hindernisse, Scheinbilder, Stelen, Arme) ohne Gruppe, sie bringen nichts und zählen nicht als Gegner der Welle. Der Chaosklon und das Scheinbild sind Köder, nie als Gruppe zählen.
-8. Der Todesritter im Turm (`deathKnightTower`) und weitere Reste unter `borrowed` in `tower.js` zeigen noch alte Welt-Gegner (Todesritter, Schattenassassine, Leerenpriester, Blitzschmied …). Falls sie dort noch gespawnt werden, gelten sie nach ihrer Welt-Gruppe.
+8. Der Todesritter im Turm (`deathKnightTower`) und weitere Reste unter `borrowed` in `tower.js` zeigen noch alte Welt-Gegner (Todesritter, Schattenassassine, Leerenpriester, Blitzschmied …). **Geprüft (Schicht 2):** Alle zehn Bereiche haben eigene Gegner, Eliten, Mini-Bosse und Bosse, `planFloor` nimmt die geliehenen nur als Ersatz. Sie erscheinen also nicht mehr und gelten sonst nach ihrer Welt-Gruppe.
 9. Damit alle Gruppen in Welten nutzbar sind: Sturmgipfel bietet in Variante B fast nur Elementar (8 von 9). Wer dort einen anderen Gruppenbonus wählt, hat keinen Vorteil. Gewollt?
 10. Untote kommen im Turm fast nicht vor (nur Sargschlepper). Falls Untote dort wichtig sein sollen, müssten Gegner gezählt werden, das ist Spielcode-/Balance-Sache und hier nicht vorgeschlagen.
 
