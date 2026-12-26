@@ -6,7 +6,13 @@
 - Geprüft: `releases/latest` = v0.7 (keine Vorabversion, 4 Anhänge), Download-Seite lädt `MIMO-windows.zip` von v0.7 (SHA a8fcabdf…), main unverändert 1a6318f.
 - Probebau-Ordner `%TEMP%\mimo-publish\upload-v0.7` gelöscht.
 
-## Nächste Schritte – 0.7.1 (vorgemerkt, NICHTS begonnen; erst auf Anweisung)
+## 0.7.1 – Stand 26.12.2026 (Arbeitsbranch patch/0.7.1, Commits b5641e7 Start, d1fec84 T-P1)
+- T-P1 gebaut: `difficulties[].push` (js/data/tower.js), `planFloor` (tower.js: ALL_IN_ONE, nextPushAt ab 11, `refill`), waves.js `_refillSpot`/`refillMiss`. Tests tower 86/86. Formatprüfung speicher-waechter: keine Formatänderung.
+- Messung: Bot tb18/tb18b, runt71(b).ps1, agg71(b).js, Tabelle `Ausgaben/messung/bot-0.6/tab71.md` (Spiele 71vor, 71n9/12/18). **Angehalten für Entscheid Nutzer:** Stufe-I-Wert (12 gebaut, Empfehlung 18), Teilungen unter 40, Stufe III.
+- worlds-Leistungstest Aeryx+79 reißt zurzeit 12 ms (13 ms) – auch mit unverändertem 0.7-Stand, also Rechnerzustand, nicht T-P1.
+- T-P2 Hinweise speicher-waechter: Zustand „geschafft“ nur in main.js (tower.run ist dann null), towerPlace-Abfragen (main.js 705, 967, 1002, 1326, 1731, 1845, 1880, 1927), Epische am Boden absichern, Knopf ruft showTowerResult/leaveTower direkt.
+
+## Nächste Schritte – 0.7.1 (T-P2/T-P3 erst nach Entscheid zu T-P1)
 1. Turm-Paket nach `docs/patch-0.7.1-turm-plan.md`.
 2. Einstellungen, Patchnotes und Rückfragen vom Titelbildschirm (`body.title-open` in `css/style.css`) an den nachtblauen Menü-Look angleichen.
 - Vor dem ersten Code: Arbeitsbranch festlegen (`$devBranch`), `## 0.7.1 (in Arbeit)` in CHANGELOG.md und patchnotes.js.
