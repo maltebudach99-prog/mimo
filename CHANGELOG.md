@@ -6,6 +6,10 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ## 0.7.1 (in Arbeit) – Turm-Feinschliff
 
+### Balance
+- Turm, Stufe II und III: Alle Gegner einer Ebene kommen sofort, ohne Schübe. Bis zu 40 kämpfen gleichzeitig gegen dich, wer fällt, wird sofort ersetzt. Neue Gegner erscheinen am Rand, nie direkt neben dir.
+- Turm, Stufe I: Ab Ebene 11 kommt der nächste Schub früher. Ebene 1 bis 10 bleiben unverändert.
+
 ## 0.7 (26.12.2026) – Neuer Look
 
 ### Neu

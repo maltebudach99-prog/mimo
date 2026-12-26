@@ -811,6 +811,50 @@
       return out.join(', ');
     });
 
+    await test('Schübe je Stufe (0.7.1): Stufe I Ebene 1–10 unverändert, ab 11 früher; Stufe II/III ein Schub mit allem und sofortigem Nachrücken', () => {
+      const { t } = make();
+      const f = G.towerData.rules.floor, D = G.towerData.difficulties, F = G.towerData.fodder, out = [];
+      const plan = (n, tier) => { t.run = { tier }; try { return t.planFloor(n, base.g.waves); } finally { t.run = null; } };
+      const late = D[0].push;
+      assert(late.lateFrom === 11 && late.nextPushAt > f.nextPushAt && !late.all, 'Stufe I: ab Ebene 11 höher als ' + f.nextPushAt);
+      for (let n = 1; n <= 100; n++) {
+        const p = plan(n, 1);
+        const want = (p.boss || p.miniboss ? f.pushesBoss : f.pushes).length;
+        assert(p.pushes.length === want && !p.refill && p.nextPushAt === (n <= 10 ? f.nextPushAt : late.nextPushAt), 'Stufe I Ebene ' + n);
+      }
+      for (const tier of [2, 3]) {
+        const tp = D[tier - 1].push;
+        assert(tp.all && tp.refill.minDist >= 300 && tp.refill.group > 0 && tp.refill.every > 0 && tp.refill.every <= 0.2, 'Stufe ' + tier + ': Daten');
+        for (const n of [1, 5, 9, 10, 11, 15, 55, 99, 100]) {
+          const p = plan(n, tier);
+          const fd = p.fodder, sum = fd ? fd.pushes.reduce((s, c) => s + c, 0) : 0;
+          assert(p.pushes.length === 1 && p.pushes[0].length > 0 && p.refill === tp.refill && p.maxAlive === 40, `Stufe ${tier} Ebene ${n}: ein Schub`);
+          assert(!fd || (fd.pushes.length === 1 && fd.pushes[0] === sum), `Stufe ${tier} Ebene ${n}: Fußvolk komplett im ersten Schub`);
+          if (!p.boss) {
+            const target = Math.round((F.base + F.perFloor * (n - 1)) * (p.miniboss ? F.miniFactor : 1));
+            assert(p.pushes[0].length + sum === Math.max(p.pushes[0].length, target), `Stufe ${tier} Ebene ${n}: Gesamtzahl`);
+          }
+          if (n === 1 || n === 55) out.push(`${tier}/${n}: ${p.pushes[0].length}+${sum}`);
+        }
+      }
+      return out.join(', ');
+    });
+
+    await test('Nachrücken Stufe II/III (0.7.1): bis 40 gleichzeitig ohne Warten auf Schübe, nie näher als minDist an der Figur', () => {
+      const W = new G.WaveSystem({ config: G.waveConfig, enemySystem: null, player: null, camera: null, world: null });
+      assert(W.refillMiss === 0, 'Laufzeitfeld angelegt');
+      assert(!('refillMiss' in W.serialize()), 'refillMiss wird nicht gespeichert');
+      const rf = G.towerData.difficulties[2].push.refill;
+      W.player = { x: 1000, y: 1000 };
+      W.enemySystem = { _spawnSpot: (d, x, y, o) => { o.x = x; o.y = y; return o; } };
+      const near = { x: 1000 + rf.minDist - 1, y: 1000 }, far = { x: 1000 + rf.minDist, y: 1000 };
+      assert(W._refillSpot({}, far, rf) && W.refillMiss === 0, 'weit genug: sofort');
+      let k = 0;
+      while (!W._refillSpot({}, { x: near.x, y: near.y }, rf)) k++;
+      assert(k === rf.maxMiss, `zu nah: ${k} Takte gewartet statt ${rf.maxMiss}`);
+      return `minDist ${rf.minDist}, Takt ${rf.every} s, ${rf.group} je Takt, Notfall nach ${rf.maxMiss} Takten`;
+    });
+
     // ----- Ablauf im Spiel -----
     // Ebene sofort schaffen (ohne zu kämpfen): starten, alle Gegner entfernen, abschließen
     function clearFloor(g) {

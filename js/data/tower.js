@@ -80,10 +80,16 @@
   };
 
   // Schwierigkeitsstufen (turm.md 6b): fester Aufschlag auf H(n)/D(n) und Boss-Leben; Stufe II nach Ebene 100 in I, III nach Ebene 100 in II.
+  // push (0.7.1 T-P1, Beschluss Nutzer 26.12.2026) – Schübe je Stufe:
+  //   lateFrom/nextPushAt  Stufe I: ab dieser Ebene kommt der nächste Schub schon bei so vielen Lebenden (davor rules.floor.nextPushAt)
+  //   all                  Stufe II/III: ein einziger Schub mit allen Gegnern (und allem Fußvolk), höchstens rules.floor.maxAlive gleichzeitig
+  //   refill               Nachrücken bei all: every s Takt, group Gegner je Takt, nie näher als minDist an der Figur
+  //                        (nach maxMiss Takten ohne Platz doch an der weitesten Stelle – die Ebene endet immer)
+  const fullRefill = { every: 0.1, group: 4, minDist: 420, maxMiss: 30 };
   const difficulties = [
-    { id: 1, get name() { return G.t('tower.tierName1'); }, short: 'I', hp: 1, damage: 1, seals: 1, ilvl: 0 },
-    { id: 2, get name() { return G.t('tower.tierName2'); }, short: 'II', hp: 13, damage: 3.3, seals: 1.5, ilvl: 30 },
-    { id: 3, get name() { return G.t('tower.tierName3'); }, short: 'III', hp: 169, damage: 10.9, seals: 3, ilvl: 90 },
+    { id: 1, get name() { return G.t('tower.tierName1'); }, short: 'I', hp: 1, damage: 1, seals: 1, ilvl: 0, push: { lateFrom: 11, nextPushAt: 12 } },
+    { id: 2, get name() { return G.t('tower.tierName2'); }, short: 'II', hp: 13, damage: 3.3, seals: 1.5, ilvl: 30, push: { all: true, refill: fullRefill } },
+    { id: 3, get name() { return G.t('tower.tierName3'); }, short: 'III', hp: 169, damage: 10.9, seals: 3, ilvl: 90, push: { all: true, refill: fullRefill } },
   ];
 
   // Bereiche (Namen: Schlüssel tower.zone.<id>.name). borrowed = geliehene Arena/Gegner, bis eigene Räume und Gegner

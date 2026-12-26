@@ -37,6 +37,7 @@
       this.fodderPushes = [];
       this.fodderFirst = false;
       this.fodderMiss = 0;
+      this.refillMiss = 0; // Turm Stufe II/III (0.7.1): Takte ohne Platz weit genug von der Figur (nur Laufzeit, nicht gespeichert)
       this._fodderPos = { x: 0, y: 0 };
       this._fodderOpts = { fodder: true, noReward: true, summoned: true, hpFactor: 1, dmgFactor: 1, plain: true };
       this.encircleTimer = 0;     // > 0: Sekunden bis zur Umzingelung dieser Welle
@@ -269,7 +270,8 @@
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && (this.queue.length > 0 || (floor && this.fodderQ > 0))) {
         const s = this.cfg.spawn;
-        const group = Math.min(s.groupMax, 1 + Math.floor((sw - 1) / s.groupPerWaves));
+        const rf = floor ? this.floorPlan.refill : null; // Turm Stufe II/III (0.7.1): sofort nachrücken, nie direkt neben der Figur
+        const group = rf ? rf.group : Math.min(s.groupMax, 1 + Math.floor((sw - 1) / s.groupPerWaves));
         const cap = floor ? this.floorPlan.eliteCap : null; // Turm-Eliten E4 (T4 A3): ohne Platz zurückgestellt (an den Anfang der Liste = kommt zuletzt dran)
         for (let k = 0; k < group && this.queue.length > 0 && this.enemySystem.canSpawnMore(); k++) {
           const id = this.queue.pop();
@@ -278,10 +280,14 @@
             continue;
           }
           const pos = this._findSpawnPosition(G.enemies[id].radius);
+          if (rf && !this._refillSpot(G.enemies[id], pos, rf)) {
+            this.queue.push(id); // kein Platz weit genug weg: im nächsten Takt wieder versuchen
+            break;
+          }
           this.enemySystem.spawnEnemy(id, pos.x, pos.y, this.scaling);
         }
         if (floor && this.fodderQ > 0 && this.fodder) this._spawnFodder();
-        this.spawnTimer = Math.max(s.intervalMin, s.intervalStart - s.intervalPerWave * (sw - 1));
+        this.spawnTimer = rf ? rf.every : Math.max(s.intervalMin, s.intervalStart - s.intervalPerWave * (sw - 1));
       }
       if (this.encircleTimer > 0) this._updateEncircle(dt);
       if (floor) this._updateOvertime(dt);
@@ -312,6 +318,19 @@
         this.fodderQ--;
         this.fodderMiss = 0;
       }
+    }
+
+    // Nachrücken Stufe II/III (0.7.1): Platz am Rand nach der Raum-Korrektur mindestens rf.minDist von der Figur entfernt?
+    // Nach rf.maxMiss Takten ohne solchen Platz gilt der weiteste gefundene (die Ebene endet immer). pos wird angepasst.
+    // refillMiss zählt über alle Gegner und fällt erst bei Erfolg auf 0: der nächste Gegner kommt spätestens nach maxMiss · every Sekunden.
+    _refillSpot(def, pos, rf) {
+      if (G.obstacles.active) { const q = this.enemySystem._spawnSpot(def, pos.x, pos.y, this._fodderPos); pos.x = q.x; pos.y = q.y; }
+      const p = this.player, dx = pos.x - p.x, dy = pos.y - p.y;
+      if (dx * dx + dy * dy >= rf.minDist * rf.minDist || ++this.refillMiss > rf.maxMiss) {
+        this.refillMiss = 0;
+        return true;
+      }
+      return false;
     }
 
     // Ab so vielen Restgegnern Randpfeile (waveHud): Hauptspiel 5, Turm markAt (3)
@@ -384,6 +403,7 @@
       this.fodderQ = fd ? fd.pushes[0] : 0;
       this.fodderFirst = true;
       this.fodderMiss = 0;
+      this.refillMiss = 0;
       this.spawnTimer = 0.5;
       this.enemySystem.maxAlive = plan.maxAlive;
       this.state = 'active';

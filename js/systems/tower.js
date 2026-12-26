@@ -21,6 +21,7 @@
 
   const ID = /^[a-z0-9_]{1,40}$/;      // Bereiche, Angebote, Kosmetik, Verbrauchsgüter
   const RUN_ID = /^[a-z0-9-]{3,40}$/;
+  const ALL_IN_ONE = Object.freeze([1]); // Stufe II/III (0.7.1): ein Schub mit allen Gegnern
 
   const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const count = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);       // Bestände: negativ/NaN → 0
@@ -797,8 +798,9 @@
       else if (miniboss) budget *= c.budget.miniBossFactor;
       const pick = (ids) => ids.map((id) => G.enemies[id]).filter((d) => d && d.spawn && d.spawn.threat);
       const enemies = waves.composeFrom(budget, zone.roster ? this.rosterAt(zone, n) : pick(b.enemies), this.eliteAt(n), pick(zone.elites || b.elites)); // eigene Eliten seit T4 A3
-      // Schübe: Anteile aus den Daten, der letzte Schub bekommt den Rest
-      const shares = boss || miniboss ? f.pushesBoss : f.pushes;
+      // Schübe: Anteile aus den Daten, der letzte Schub bekommt den Rest; Stufe II/III (tier.push.all, 0.7.1): ein Schub mit allem
+      const tp = tier.push || null;
+      const shares = tp && tp.all ? ALL_IN_ONE : boss || miniboss ? f.pushesBoss : f.pushes;
       const pushes = [];
       let at = 0;
       for (let k = 0; k < shares.length; k++) {
@@ -833,7 +835,8 @@
         fodder: fodderN > 0 ? { id: fz.id, hp: fz.hp * (F.hpScale || 1), dmg: F.damage || 1, plain: F.plain, minDist: F.minDist, group: F.group, firstGroup: F.firstGroup, pushes: fodderPushes } : null,
         spawnWave,
         maxAlive: f.maxAlive,
-        nextPushAt: f.nextPushAt,
+        nextPushAt: tp && tp.lateFrom && n >= tp.lateFrom ? tp.nextPushAt : f.nextPushAt, // Stufe I ab Ebene 11 früher (0.7.1)
+        refill: tp && tp.all ? tp.refill : null, // Stufe II/III: sofort nachrücken (waves.js)
         markAt: f.markAt,
         targetSec: boss ? f.bossTargetSec : f.targetSec,
         // Startpunkt eigener Bosse (G.bossData.defs[…].spawn, relativ zur Raummitte), sonst frei gewählt
