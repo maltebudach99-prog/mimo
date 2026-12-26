@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 25.12.2026 (0.6.1 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.6.1 (GitHub Release `v0.6.1`, 24.12.2026, Repository `mimo`) · in Arbeit: 0.7 (F1–F8, G1 mit Minotaurus und G2 abgenommen am 24.12.2026; Weltenstil von WO1 Vulkan und WO2 MIMO-Dimension freigegeben am 24.12.2026 mit Nachbesserung; WB0 Boss-Bausteine gebaut, WB1 Aeryx, WB2 Hainhüter, WB3 Ymrak und WB4 Schlackenfürst, WB5 Morvath (+ Schattenreich) und WB6 Prismenhüter (+ Kristallhöhlen) gebaut am 25.12.2026; als Nächstes WB6 Kristallwächter, Plan `docs/patch-0.7-plan.md`)
+Stand: 26.12.2026 (0.7 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.7 (GitHub Release `v0.7`, 26.12.2026, Commit 6774608, Repository `mimo`) · als Nächstes: 0.7.1 (vorgemerkt, noch nicht begonnen)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -134,7 +134,7 @@ Neufassung 10.12.2026 (Plan `docs/patch-0.6-plan.md`, Umsetzungsplan `docs/turm.
 - Wartung: `npm audit` / Installationsskripte in `desktop/` (Etappe 0)
 - **Bei dir (kein Code):** Steamworks-Konto anlegen (Woche ab 14.12.2026); Kontakt-Mail vor der Shopseite (0.7)
 
-### 0.7 – Neuer Look (Visual-Overhaul, nur Desktop-Version) – in Arbeit seit 23.12.2026
+### 0.7 – Neuer Look (Visual-Overhaul, nur Desktop-Version) – ✔ veröffentlicht 26.12.2026 (Desktop: GitHub Release `v0.7`, Commit 6774608; Browser unverändert 0.5.1)
 Plan: `docs/patch-0.7-plan.md` (kleine Etappen, je einzeln spielbar und mit Bildern zum Abnehmen; Trefferflächen und Balance bleiben gleich,
 Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z laufen daneben (`CLAUDE.md`, `docs/technik.md` Abschnitt 10).
 - **Etappe 0** (23.12.2026): 0.7 angelegt, Weg für Desktop-Hotfixes (`publish.ps1`, Formatregel), Plan geschrieben
@@ -229,11 +229,10 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   (995ce2f: Quest-Symbole größer, „Talentpunkte frei“ auf Schild, gezeichnete Schlösser/Turm-Buffs/Turm-Menü, feste Kopfzeile im Talentmenü, Rudelruf als Wolf) ·
   ✔ Teil 3 Entwürfe abgenommen · ✔ **gebaut** (25.12.2026): A Titelbildschirm (391104a), B Kampfanzeige mit Bossleiste (05642fd), C Einstellungen Größe/Rand
   (253a8e6), Korrekturen nach art-director (819b10c). Bilder `Ausgaben/0.7-menue-m4-gebaut/`. Bildzeit unverändert (Median 1,6 ms, 95 % 2,2 ms). Als Nächstes: Abschluss von 0.7.
-- **Abschluss A** (26.12.2026, Nachtschicht, in Arbeit): ✔ Titelkreise glatt ohne Ausweichen am Banner (17feb0d) · ✔ Quests im Kampf An/Klein/Aus
+- **Abschluss A** (26.12.2026, Nachtschicht, ✔ erledigt): ✔ Titelkreise glatt ohne Ausweichen am Banner (17feb0d) · ✔ Quests im Kampf An/Klein/Aus
   (Wunsch Spieltest, 45d857f) · ✔ Bossleiste mittig, hud.js ohne Allokationen pro Bild · ✔ Patchnotes 109 → 44 · ✔ Liste Plan ↔ gebaut (`docs/patch-0.7-plan.md`, Abschnitt A) ·
   ✔ Kontaktbögen 7 Welten × 6 Klassen + Turm · ✔ Bildzeit alt/neu gleich · ✔ Spielstände 0.0/0.1/0.2/0.6.1 · ✔ Paket gegen Updater 0.6.1 · ✔ alle Tests 1064/1064 ·
-  ✔ Bot-Läufe (6 Klassen × 7 Welten, Neuling, Turm I–III: 0 Fehler) · ✔ Dauerlauf 67 min mit Musik (kein Leck) · ✔ Funde (Beschluss 26.12.): Erwachen bleibt, Fundring Geistfüchsin, Hinweise über Name/Titel, Eis-Warnkreise kräftiger · Controller-Tastenbilder → nach 0.7 verschoben · offen:
-  Probebau mit Schlüssel und Update-Test durch den Nutzer. Pläne als Text: `docs/patch-0.8-waffen-plan.md`,
+  ✔ Bot-Läufe (6 Klassen × 7 Welten, Neuling, Turm I–III: 0 Fehler) · ✔ Dauerlauf 67 min mit Musik (kein Leck) · ✔ Funde (Beschluss 26.12.): Erwachen bleibt, Fundring Geistfüchsin, Hinweise über Name/Titel, Eis-Warnkreise kräftiger · Controller-Tastenbilder → nach 0.7 verschoben · ✔ Probebau mit Schlüssel, Vorabversion und Update-Test 0.6.1 → 0.7 durch den Nutzer (bestanden 26.12.2026). Pläne als Text: `docs/patch-0.8-waffen-plan.md`,
   `docs/patch-0.7.1-turm-plan.md` (nichts entschieden).
 - **MIMO-Seltenheitsring an Spielerfiguren ohne Orange** (Beschluss 04.12.2026, Fund aus 0.5 Etappe C Teil 1): der Regenbogen-Ring
   der MIMO-Ausrüstung zeigt Orange-Segmente – nach Stilblatt 11.3 sind Ringe der Spielerseite nie rot/orange (Farbton 0–35° aussparen
@@ -276,7 +275,12 @@ Leistung vorher/nachher). Arbeitsbranch `patch/0.7`; Desktop-Hotfixes 0.6.Z lauf
   kamen nicht an). Lösung: info@ als echtes IONOS-Postfach (in GMX/App abrufen), Formdall-Empfänger und Zustellprotokoll prüfen, Test von
   fremder Adresse (z. B. Gmail), danach Mitspieler um erneutes Senden bitten. Spätestens vor der Steam-Shopseite erledigen (Support-Adresse).
 
-### Turm-Paket direkt nach 0.7 (Beschluss Nutzer 24.12.2026, nicht in 0.7 bauen)
+### 0.7.1 – vorgemerkt (26.12.2026, noch nicht begonnen)
+- **Turm-Paket** nach `docs/patch-0.7.1-turm-plan.md` (Kurzfassung im Abschnitt „Turm-Paket“ unten).
+- **Titel-Menüs im neuen Look:** Einstellungen, Patchnotes und Rückfragen, die vom Titelbildschirm aus aufgehen, haben noch den alten braunen Stil
+  (`body.title-open` in `css/style.css`) – an den nachtblauen Menü-Look von 0.7 angleichen.
+
+### Turm-Paket direkt nach 0.7 → in 0.7.1 (Beschluss Nutzer 24.12.2026, nicht in 0.7 bauen)
 - Turm Stufe II und III ohne Schübe: alle Gegner sofort (höchstens 40 gleichzeitig, der Rest rückt nach); Stufe I behält Schübe, der nächste kommt früher.
 - Beute nach dem letzten Turm-Boss (Ebene 100): im Raum bleiben und in Ruhe aufsammeln, Knopf „Turm verlassen“; Sieg und Bestwert sofort speichern.
 - Einzelheiten am Ende von `docs/patch-0.6-plan.md` (Spielbericht Mitspieler, Notiz Beute nach dem letzten Turm-Boss).

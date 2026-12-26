@@ -1,4 +1,15 @@
-# Übergabe – Stand 26.12.2026 (Desktop 0.6.1 veröffentlicht; 0.7 in Arbeit: alles gebaut, Abschluss A geprüft – Nachtschicht nach `Ausgaben/nachtauftrag-2026-12-26.md` beendet)
+# Übergabe – Stand 26.12.2026 (**Desktop 0.7 veröffentlicht**, GitHub Release `v0.7`; Browser unverändert 0.5.1)
+
+## Release 0.7 – erledigt 26.12.2026
+- Patchnotes: 0.6.1-Abschnitt eingefügt, 0.6.1-Einträge aus 0.7 entfernt, Hinweis für 0.6-Nutzer oben bei 0.7 (Test „Neu seit deiner letzten Version“ 0.6/0.6.1/0.7).
+- Commit 6774608 auf patch/0.7 → Vorabversion → Test des Nutzers (ZIP + Update 0.6.1 → 0.7, Spielstand erhalten, Musik läuft) → `-Promote`.
+- Geprüft: `releases/latest` = v0.7 (keine Vorabversion, 4 Anhänge), Download-Seite lädt `MIMO-windows.zip` von v0.7 (SHA a8fcabdf…), main unverändert 1a6318f.
+- Probebau-Ordner `%TEMP%\mimo-publish\upload-v0.7` gelöscht.
+
+## Nächste Schritte – 0.7.1 (vorgemerkt, NICHTS begonnen; erst auf Anweisung)
+1. Turm-Paket nach `docs/patch-0.7.1-turm-plan.md`.
+2. Einstellungen, Patchnotes und Rückfragen vom Titelbildschirm (`body.title-open` in `css/style.css`) an den nachtblauen Menü-Look angleichen.
+- Vor dem ersten Code: Arbeitsbranch festlegen (`$devBranch`), `## 0.7.1 (in Arbeit)` in CHANGELOG.md und patchnotes.js.
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)
 - Commits:
