@@ -42,6 +42,10 @@
       nextPushAt: 6, markAt: 3,
       overtime: { afterFactor: 2, everySec: 15, step: 0.1 },
       transitionSec: 5, maxAlive: 40,
+      // capFree (0.7.1): maxAlive gilt im Turm für alle lebenden Gegner, auch Teilungen und Beschwörungen (voll = keine).
+      // Ausgenommen: Bosse, Mini-Bosse, Hindernisse (def.prop) und diese Boss-Mechanik-Teile (Arme Ferrumgor, Lichtstelen Solvarael).
+      // Beide sind heute schon prop (boss-designer 26.12.2026) – die Liste sichert künftige Mechanik-Teile ohne prop ab.
+      capFree: ['ferrumArm', 'lightStele'],
     },
     run: { maxConsumableStack: 99 },
   };

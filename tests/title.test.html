@@ -198,14 +198,16 @@
       assert(G.effectData.elements[E.rulersHand].color === '#7fe3ff' && G.abilityData.byId.curseField.color === '#6a3fc4', 'Nekromant verändert');
     });
 
-    await test('Dialoge auf dem Titelbildschirm im warmen Stil, im Spiel unverändert', () => {
+    // 0.7.1 T-P3: Einstellungen, Patchnotes und Rückfragen sehen vom Titel aus wie im Spiel aus (nachtblau); nur Spielstand-Verwaltung bleibt warm
+    await test('Dialoge auf dem Titelbildschirm im nachtblauen Menü-Look wie im Spiel, Spielstand-Verwaltung warm (0.7.1)', () => {
       const bg = (id) => W.getComputedStyle($(id).querySelector('.panel, .journal-panel')).backgroundColor;
-      const warm = bg('slot-manager');
-      for (const id of ['menu', 'patchnotes', 'confirm']) assert(bg(id) === warm, `${id}: ${bg(id)} statt ${warm}`);
+      const ids = ['menu', 'patchnotes', 'confirm'];
+      const onTitle = ids.map(bg), warm = bg('slot-manager');
       doc.body.classList.remove('title-open');
-      const cold = ['menu', 'patchnotes', 'confirm'].every((id) => bg(id) !== warm);
+      const inGame = ids.map(bg);
       doc.body.classList.add('title-open');
-      assert(cold, 'im Spiel verändert');
+      ids.forEach((id, i) => assert(onTitle[i] === inGame[i], `${id}: Titel ${onTitle[i]} statt ${inGame[i]}`));
+      ids.forEach((id, i) => assert(onTitle[i] !== warm, `${id} noch warm: ${warm}`));
     });
 
     await test('Weltszenen: jede Welt eigene Daten, nur bekannte Bausteine, jede sieht anders aus; freier Platz und Startwald Nacht', () => {

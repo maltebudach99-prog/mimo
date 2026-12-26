@@ -7,8 +7,13 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 ## 0.7.1 (in Arbeit) – Turm-Feinschliff
 
 ### Balance
-- Turm, Stufe II und III: Alle Gegner einer Ebene kommen sofort, ohne Schübe. Bis zu 40 kämpfen gleichzeitig gegen dich, wer fällt, wird sofort ersetzt. Neue Gegner erscheinen am Rand, nie direkt neben dir.
+- Turm, Stufe II und III: Alle Gegner einer Ebene kommen sofort, ohne Schübe. Wer fällt, wird sofort ersetzt. Neue Gegner erscheinen am Rand, nie direkt neben dir.
 - Turm, Stufe I: Ab Ebene 11 kommt der nächste Schub früher. Ebene 1 bis 10 bleiben unverändert.
+- Turm, alle Stufen: Höchstens 40 Gegner kämpfen gleichzeitig gegen dich, Teilungen und Beschwörungen mitgezählt. Ist die Grenze erreicht, teilt sich kein Gegner mehr und es wird nichts beschworen. Bosse sind ausgenommen. Die Hauptwelten bleiben unverändert.
+
+### Verbesserungen
+- Ebene 100: Nach dem Sieg über den letzten Turm-Boss ist dein Sieg sofort gespeichert. Die Beute bleibt liegen und verschwindet nicht, du sammelst in Ruhe und verlässt den Turm mit dem Knopf „Turm verlassen“ (Maus, Touch, Controller oder Taste M). Erst danach kommt das Ergebnis. Auch wer vorher zum Titel geht, bekommt die liegende Beute.
+- Einstellungen, Patchnotes und Rückfragen, die du vom Titelbildschirm aus öffnest, haben jetzt denselben nachtblauen Look wie im Spiel.
 
 ## 0.7 (26.12.2026) – Neuer Look
 

@@ -32,6 +32,7 @@
       this.dropBonusProvider = null; // () => { chance, rarity } – z. B. vom Begleiter
       this.materialDropper = null;   // (gegnerDef) => [{ id, count }] – Crafting-Materialien
       this.maxAlive = 18;
+      this.capFree = null; // Turm (0.7.1): Grenze maxAlive gilt auch für Teilungen/Beschwörungen; Liste der ausgenommenen Ids (null = Hauptwelt, ohne Grenze)
       this.featured = null; // Boss oder Mini-Boss mit großem Lebensbalken
       this.particles = null; // optional: G.ParticleSystem (nur Anzeige)
       this.audio = null;     // optional: G.AudioSystem
@@ -568,6 +569,9 @@
     spawnEnemy(id, x, y, scaling, options) {
       const def = G.enemies[id];
       if (!def) throw new Error(`Unbekannter Gegnertyp: ${id}`);
+      // Turm (0.7.1, Beschluss Nutzer): ist die Grenze voll, keine Teilung und keine Beschwörung. Bosse, Mini-Bosse, Hindernisse
+      // (def.prop) und Boss-Mechanik (capFree, js/data/tower.js) sind ausgenommen; Wellen/Schübe prüfen canSpawnMore() selbst.
+      if (this.capFree && options && this.aliveCount() >= this.maxAlive && !def.prop && def.category !== 'boss' && def.category !== 'miniboss' && this.capFree.indexOf(id) < 0) return null;
       const e = this.pool.acquire();
       if (!e) return null;
       if (G.obstacles.active) { // Turm-Raum: nie in einem Hindernis erscheinen (Welle, Schub, Beschwörung, Teilung, Boss)

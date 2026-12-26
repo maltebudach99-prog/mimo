@@ -855,6 +855,33 @@
       return `minDist ${rf.minDist}, Takt ${rf.every} s, ${rf.group} je Takt, Notfall nach ${rf.maxMiss} Takten`;
     });
 
+    await test('Grenze 40 im Turm (0.7.1): auch Teilungen/Beschwörungen; Bosse, Hindernisse und Boss-Mechanik ausgenommen; Hauptwelt ohne Grenze', () => {
+      const es = base.g.enemySystem, keep = { max: es.maxAlive, free: es.capFree };
+      const f = G.towerData.rules.floor, opt = { summoned: true };
+      const sc = base.g.waves.scalingFor(10);
+      try {
+        es.clear();
+        assert(Array.isArray(f.capFree) && f.capFree.includes('ferrumArm') && f.capFree.includes('lightStele'), 'Ausnahmen in den Daten');
+        assert(make().t.planFloor(3, base.g.waves).capFree === f.capFree, 'Ebenenplan gibt die Ausnahmen weiter');
+        es.maxAlive = 5; es.capFree = f.capFree;
+        for (let k = 0; k < 5; k++) assert(es.spawnEnemy('fireSpider', 100 + k * 40, 100, sc), 'Welle ' + k);
+        assert(es.aliveCount() === 5, 'voll');
+        assert(es.spawnEnemy('spiderling', 300, 300, sc, opt) === null, 'Beschwörung/Teilung bei voller Grenze');
+        assert(es.spawnEnemy('lightStele', 320, 300, sc, opt), 'Boss-Mechanik ausgenommen');
+        const prop = Object.keys(G.enemies).find((id) => G.enemies[id].prop);
+        if (prop) assert(es.spawnEnemy(prop, 340, 300, sc, opt), 'Hindernis ausgenommen');
+        const boss = Object.keys(G.enemies).find((id) => G.enemies[id].category === 'miniboss');
+        assert(es.spawnEnemy(boss, 360, 300, sc, opt), 'Mini-Boss ausgenommen');
+        es.capFree = null;
+        assert(es.spawnEnemy('spiderling', 380, 300, sc, opt), 'Hauptwelt: Beschwörung ohne Grenze');
+        base.g.waves.leaveFloors(0);
+        assert(es.capFree === null, 'leaveFloors schaltet die Grenze ab');
+        return 'Ausnahmen: ' + f.capFree.join(', ') + (prop ? ', Hindernis ' + prop : '');
+      } finally {
+        es.clear(); es.maxAlive = keep.max; es.capFree = keep.free;
+      }
+    });
+
     // ----- Ablauf im Spiel -----
     // Ebene sofort schaffen (ohne zu kämpfen): starten, alle Gegner entfernen, abschließen
     function clearFloor(g) {
@@ -1218,6 +1245,42 @@
     });
 
     // T5 Teil 2: Erstsieg gibt das Bereichs-Unikat (Ebene 10 Legendär „Basaltschwinge“, Ebene 100 MIMO „Chaoskrone“) – einmal je Bereich
+    await test('Ebene 100 (0.7.1 T-P2): Sieg sofort gespeichert, Beute bleibt liegen, Knopf „Turm verlassen“, Ergebnis erst danach', async () => {
+      const a = await boot(1);
+      try {
+        const g = a.g, doc = a.W.document;
+        g.loop.setPaused(true, 'test');
+        refill(g);
+        assert(await g.startTowerRun(), 'kein Start');
+        let guard = 0;
+        while (g.tower.run && g.waves.floor < 100 && guard++ < 200) {
+          clearFloor(g);
+          if (g.towerState().restIn > 0) { g.enterRest(); g.resumeTowerRun(); }
+        }
+        assert(g.waves.floor === 100, 'nicht auf Ebene 100: ' + g.waves.floor);
+        const epic = g.itemGen.generate({ rarity: 'epic', ilvl: 130, classId: g.player.classId });
+        g.pickups.spawnItem(epic, g.player.x + 300, g.player.y, 0);
+        const leave = doc.getElementById('tower-leave');
+        assert(leave.classList.contains('hidden'), 'Knopf vor dem Sieg sichtbar');
+        clearFloor(g);
+        assert(g.towerState().place === 'done' && g.tower.run === null, 'Zustand: ' + g.towerState().place);
+        const best = g.tower.best[g.player.classId];
+        assert(best && best[1] && best[1].floor === 100 && g.tower.serialize().run === null, 'Bestwert/Sieg nicht sofort gespeichert');
+        assert(!g.towerMenu.isOpen, 'Ergebnis schon offen');
+        assert(!leave.classList.contains('hidden') && leave.textContent.startsWith('Turm verlassen'), 'Knopf: ' + leave.textContent);
+        const onGround = g.pickups.pool.active.find((p) => p.item === epic);
+        assert(onGround && onGround.life === Infinity, 'Beute verfällt oder fehlt');
+        for (let i = 0; i < 120; i++) g.loop.update(1 / 60); // 2 s: nichts passiert von selbst
+        assert(g.towerState().place === 'done' && !g.towerMenu.isOpen && g.waves.state === 'idle', 'endet von selbst');
+        leave.click(); await wait(30);
+        assert(g.towerState().place === 'result' && g.towerMenu.isOpen && g.towerMenu.view === 'result', 'kein Ergebnis nach dem Knopf');
+        assert(leave.classList.contains('hidden'), 'Knopf bleibt sichtbar');
+        assert(g.inventory.items.some((it) => it.id === epic.id), 'epische Beute nicht eingesammelt');
+        assert(doc.querySelector('#tower .tower-result').textContent.length > 0, 'Ergebnistext leer');
+        return 'Knopf: ' + leave.textContent;
+      } finally { a.quit(); }
+    });
+
     await test('Erstsieg im Spiel: Bereichs-Unikat je Bereich (Basaltschwinge … Chaoskrone), einmal, landet im Spielstand', async () => {
       const a = await boot(1);
       try {

@@ -75,7 +75,8 @@
   // Klassen-Meisterschaft (Patch 0.3): Läufe werten, Saisons, Marken – nur über den EventBus angebunden
   const mastery = new G.MasterySystem({ data: G.masteryData, classProvider: () => player.classId });
   // Turm der 100 Prüfungen (0.6): Lauf-Regeln und Speicher; Start, Rast und Tod speichern sofort (saveManager steht weiter unten)
-  let towerPlace = 'main'; // 'main' | 'floor' (in einer Ebene) | 'rest' (Rast) | 'result' (Ergebnis nach Tod/Aufgeben)
+  let towerPlace = 'main'; // 'main' | 'floor' (in einer Ebene) | 'rest' (Rast) | 'done' (Ebene 100 geschafft, Beute aufsammeln) | 'result' (Ergebnis)
+  let towerDone = null; // 'done' (0.7.1 T-P2): Angaben fürs Ergebnis nach „Turm verlassen“ (nur Laufzeit, nie gespeichert)
   let towerEdgeT = 0;      // > 0: Spieler war in der letzten Sekunde unter 5 % Leben (geheimer Erfolg „Auf Messers Schneide“, T7)
   let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
@@ -925,8 +926,13 @@
         waveHud.showBanner(G.t('tower.floorDone', { floor }), G.t('tower.restSoon'), '#ffd23f');
         towerRestIn = G.towerData.rules.floor.transitionSec;
       } else if (r === 'done') {
-        pickups.clear(true, true); // Ebene 100 hat keinen Übergang zum Aufsammeln: Boss-Beute direkt mitnehmen
-        showTowerResult({ floor, reason: 'done', classId: player.classId, oldBest, tier: tower.tier });
+        // Ebene 100 (0.7.1 T-P2): Sieg, Bestwert, Stufe und Siegel hat clearFloor schon gespeichert (tower.run ist jetzt null).
+        // Die Beute bleibt ohne Zeitgrenze liegen; erst „Turm verlassen“ sammelt den Rest ein und zeigt das Ergebnis.
+        towerDone = { floor, reason: 'done', classId: player.classId, oldBest, tier: tower.tier };
+        towerPlace = 'done';
+        pickups.keepAll();
+        waveHud.showBanner(G.t('tower.doneTitle'), G.t('tower.doneSub', { key: G.controlText.hint('menuWorlds') }), '#ffd23f');
+        syncRestButton();
         if (tower.newTier) { // erster Sieg über Ebene 100 in dieser Stufe: nächste Stufe frei (turm.md 6b)
           G.toast(G.t('tower.tierUnlocked', { tier: tower.difficulty(tower.newTier).name }), 'success', 8000);
           tower.newTier = 0;
@@ -965,7 +971,7 @@
   const TOWER_REST_OK = { inventory: true, skills: true, companions: true, crafting: true, shop: true };
   function towerLock(kind) {
     if (towerPlace === 'floor') return G.t('tower.lockedFloor');
-    if ((towerPlace === 'rest' || towerPlace === 'result') && !TOWER_REST_OK[kind]) return G.t('tower.lockedRest');
+    if ((towerPlace === 'rest' || towerPlace === 'done' || towerPlace === 'result') && !TOWER_REST_OK[kind]) return G.t('tower.lockedRest');
     if (kind === 'prestige' && tower.run) return G.t('tower.lockedPrestige');
     return null;
   }
@@ -981,6 +987,7 @@
   // Rast (0.6.1): Weltkarte (M, Knopf, Controller) öffnet dort das Rast-Fenster statt der Sperrmeldung – sonst Sackgasse nach „In der Rast bleiben“
   const canOpenWorld = () => {
     if (towerPlace === 'rest' && tower.run && tower.run.resting && canOpenMenu()) { towerMenu.open('rest'); return false; }
+    if (towerPlace === 'done' && canOpenMenu()) { leaveTowerDone(); return false; } // Ebene 100 (0.7.1): M / Controller = „Turm verlassen“
     return canOpenAs('world')();
   };
 
@@ -1426,6 +1433,17 @@
     towerMenu.show('result', { floor: info.floor, start: info.start || 1, tier: info.tier || 1, best, newBest: info.floor > info.oldBest, reason: info.reason, classId: info.classId, seals: tower.earned.run, cause: info.cause || '' });
   }
 
+  // „Turm verlassen“ nach Ebene 100 (0.7.1 T-P2): restliche Beute einsammeln (Legendär/MIMO immer, Episch solange Platz), dann Ergebnis
+  function leaveTowerDone() {
+    if (towerPlace !== 'done') return;
+    const info = towerDone;
+    towerDone = null;
+    pickups.clear(true, true);
+    showTowerResult(info);
+  }
+  // Schließen oder Titel während 'done': Beute vorher einsammeln, damit auch Episches nicht verloren geht
+  function secureTowerDone() { if (towerPlace === 'done') pickups.clear(true, true); }
+
   // Zurück ins Hauptspiel (aus Rast oder Ergebnis): Welle des Hauptspiels startet mit Countdown neu
   function leaveTower() {
     if (towerPlace === 'main') return;
@@ -1511,14 +1529,19 @@
   document.getElementById('tower-button').addEventListener('click', () => towerMenu.open());
   // Rast-Knopf (0.6.1): sichtbar in der Rast, solange das Rast-Fenster zu ist; DOM nur bei Ereignissen (Fenster auf/zu, Ortswechsel)
   const restNextBtn = document.getElementById('tower-rest-next');
+  const leaveBtn = document.getElementById('tower-leave'); // Ebene 100 (0.7.1 T-P2): „Turm verlassen“ (Maus, Finger; Taste/Controller über die Weltkarte)
   function syncRestButton() {
     const run = tower.run;
     const show = towerPlace === 'rest' && !!run && run.resting && !towerMenu.isOpen;
     restNextBtn.classList.toggle('hidden', !show);
     if (show) restNextBtn.textContent = '▶ ' + G.t('tower.next', { floor: run.floor + 1 });
+    const done = towerPlace === 'done' && !towerMenu.isOpen;
+    leaveBtn.classList.toggle('hidden', !done);
+    if (done) leaveBtn.textContent = G.t('tower.leave') + ' ' + G.controlText.hint('menuWorlds');
   }
   towerMenu.onToggle = syncRestButton;
   restNextBtn.addEventListener('click', () => { restNextBtn.blur(); towerMenu.open('rest'); });
+  leaveBtn.addEventListener('click', () => { leaveBtn.blur(); leaveTowerDone(); });
   document.getElementById('worlds-tower').addEventListener('click', () => {
     worldMenu.close();
     towerMenu.open();
@@ -1730,6 +1753,7 @@
     towerMenu.close();
     if (towerPlace !== 'main') { // Import/Zurücksetzen gibt es im Turm nicht; Sicherheitsnetz
       towerPlace = 'main';
+      towerDone = null;
       syncRestButton();
       towerItems.clear();
       towerRestIn = 0;
@@ -1846,6 +1870,7 @@
       const ok = await G.confirmDialog({ title: G.t('title.leaveTitle'), text: G.t('tower.leaveFloorText'), confirmLabel: G.t('title.leaveOk') });
       if (!ok) return;
     }
+    secureTowerDone();
     const saved = saveManager.save('title');
     if (!saved && player.classId) {
       const ok = await G.confirmDialog({ title: G.t('title.leaveTitle'), text: G.t('title.leaveText'), confirmLabel: G.t('title.leaveOk') });
@@ -1923,7 +1948,7 @@
     settings,
     persist: persistSettings,
     patchNotesMenu,
-    beforeRestart: () => { if (!(title !== null && title.isOpen)) saveManager.save('close'); },
+    beforeRestart: () => { if (!(title !== null && title.isOpen)) { secureTowerDone(); saveManager.save('close'); } },
     restartNote: () => (towerPlace === 'floor' && !(title !== null && title.isOpen) ? G.t('tower.quitNote') : ''),
   });
   saveMenu.updates = updateNotice; // Einstellungen: Stufe, Zustand, „Vorige Version starten“
@@ -2061,5 +2086,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

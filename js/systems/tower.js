@@ -837,6 +837,7 @@
         maxAlive: f.maxAlive,
         nextPushAt: tp && tp.lateFrom && n >= tp.lateFrom ? tp.nextPushAt : f.nextPushAt, // Stufe I ab Ebene 11 früher (0.7.1)
         refill: tp && tp.all ? tp.refill : null, // Stufe II/III: sofort nachrücken (waves.js)
+        capFree: f.capFree, // Grenze maxAlive auch für Teilungen/Beschwörungen, ausgenommen diese Ids (0.7.1, enemySystem.spawnEnemy)
         markAt: f.markAt,
         targetSec: boss ? f.bossTargetSec : f.targetSec,
         // Startpunkt eigener Bosse (G.bossData.defs[…].spawn, relativ zur Raummitte), sonst frei gewählt

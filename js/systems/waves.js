@@ -381,6 +381,7 @@
     // Zurück ins Hauptspiel: die angefangene Welle startet mit Countdown neu (wie nach dem Laden)
     leaveFloors(countdown) {
       this.mode = 'main';
+      if (this.enemySystem) this.enemySystem.capFree = null; // Hauptwelten unverändert: Teilungen/Beschwörungen ohne Grenze
       this.floorSource = null;
       this.floorIsBoss = null;
       this.floor = 0;
@@ -404,6 +405,7 @@
       this.fodderFirst = true;
       this.fodderMiss = 0;
       this.refillMiss = 0;
+      this.enemySystem.capFree = plan.capFree || null; // Grenze auch für Teilungen/Beschwörungen (0.7.1)
       this.spawnTimer = 0.5;
       this.enemySystem.maxAlive = plan.maxAlive;
       this.state = 'active';

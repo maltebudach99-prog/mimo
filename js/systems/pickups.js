@@ -154,6 +154,11 @@
       }
     }
 
+    // Turm geschafft (0.7.1 T-P2): alles am Boden bleibt liegen, bis „Turm verlassen“ (keine Zeitgrenze)
+    keepAll() {
+      for (const p of this.pool.active) p.life = Infinity;
+    }
+
     // keepProtected (Standard): Legendär/MIMO vom Boden ins Inventar retten.
     // false nur beim Laden eines Spielstands – dann ist der geladene Stand maßgeblich
     // (am Boden liegende Legendär/MIMO wurden mitgespeichert).

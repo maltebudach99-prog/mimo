@@ -2926,3 +2926,9 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Selbst geprüft: v0.7 ist die neueste Version, Prüfsumme gleich der getesteten Vorabversion, der Download-Knopf führt zu v0.7, mimofantasy.de erreichbar, `main` 1a6318f unverändert.
 - Nächster Schritt 0.7.1: Turm-Paket und nachtblaue Fenster im Titel. Empfehlungen zu den vier Fragen im Turm-Plan: 0.7.1, keine Zeitgrenze, sofort nachrücken (am Rand), Stufe I nach Messung.
 - Achtung Stufe III: Im Bot sterben Totenbeschwörer auf Ebene 1, Magier und Geistfüchsin auf Ebene 2. „Alle sofort“ macht es dort noch schwerer, deshalb vorher/nachher messen und dem Nutzer vor dem Release zeigen.
+
+### 0.7.1 T-P1 Turm-Schübe, 26.12.2026 (d1fec84) – Befund Berater
+- `main` 1a6318f und v0.7 unverändert, Messtabelle `Ausgaben/messung/bot-0.6/tab71.md` gelesen, patchnotes 12/12 selbst wiederholt.
+- Stufe I: Wert 12 behalten. Bei 18 kommen schwächere Figuren im Bot eher etwas weniger weit als in 0.7 (Bestienzähmer 65 → 55, Magier 17 → 9, Waldläufer 47 → 42), nur 4 Läufe, also Hinweis, kein Beweis.
+- Grenze 40: Teilungen und Beschwörungen mitzählen, passt zum Beschluss „höchstens 40 gleichzeitig“. Danach Stufe II/III neu messen (Stufe II: 17 → 10 von 48 geschafft).
+- **Stufe III ist mit der falschen Ausrüstung gemessen:** Bot-Figur E trägt MIMO +10 der Gegenstandsstufe 60 (`tb17.js` Zeile 39). Wer Stufe III freischaltet, hat Stufe II geschafft, dort fällt Beute bis Gegenstandsstufe 160 (30 + Ebene + 30). Vor jeder Werteänderung mit realistischer Ausrüstung (etwa 130–160) neu messen, dazu Diener-Schaden und Bot-Ausweichen prüfen.
