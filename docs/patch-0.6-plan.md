@@ -3000,3 +3000,12 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - **Testdatei W5 ist nicht vergleichbar:** Magier 100, Prestige 10, alles MIMO +10, aber keine Talente verteilt (31 Punkte frei). Das Urteil „zu leicht“ kam mit der W3-Datei (Magier 90, übrige Ausrüstung legendär Stufe 30 +5, Talente verteilt). Für den Vergleich deshalb wieder `teststand-0.8-w3-magier-mimo-haemmer.mbsave` nehmen.
 - **Patchnotes unvollständig:** Das höhere Leben der Turm-Bosse auf Stufe I (10 bis 45 %) fehlt unter Balance. Vor dem Release ergänzen.
 - **Spieltest Nutzer nach W5 (28.12.2026): „Passt so“** (Frage nach Ebene 50 und 100). Turm-Bosse und Vorgraths Leben bleiben, wie sie sind. Nächster Schritt: Patchnotes ergänzen, dann Release-Ablauf 0.8 (Vorabversion, Update-Test 0.7.1 → 0.8 durch den Berater, Freigabe).
+
+### 0.8 Vorabversion und Update-Test, 28.12.2026 (v0.8, Commit 5497504) – Befund Berater
+- GitHub: v0.8 ist Vorabversion mit vier Anhängen, `releases/latest` bleibt v0.7.1, `main` 1a6318f. ZIP selbst geladen, Prüfsumme 1aca4f72… stimmt. `MIMO.exe` in 0.7.1 und 0.8 gleich.
+- **Update 0.7.1 → 0.8 im eigenen Testprofil bestanden:** Paket in rund 3 s geladen, Neustart läuft als 0.8.0 aus dem Paket, zweiter Start ebenso, keine Skriptfehler.
+- Spielstand (Waldläufer 95, 148 Gegenstände, 54 legendär/MIMO): Gegenstände, Ausrüstung, Fortschritt, Talente, Prestige, Turm, Begleiter und Handwerk unverändert. Format 22 → 23, 19 Waffen mit je sechs verschiedenen Boni, legendäre mindestens 15 % Waffenkraft. Nach dem Neustart dieselben Boni. Bei der Meisterschaft weichen nur Uhrzeit und laufender Durchgang ab (Test wechselte in den Wald).
+- Sicherung vor 0.8 im Speicher und als `platz-1.vor-format-23.mbsave` vorhanden.
+- 0.8 direkt aus dem ZIP mit einem 0.7.1-Profil: Stand ebenfalls vollständig, gleiche Boni wie beim Update-Weg.
+- 0.7.1 mit einem 0.8-Stand: Platz gesperrt („Neuere Spielversion nötig“), Stand unverändert.
+- Offen: kurzer Spieltest des Nutzers mit dem ZIP, danach sein OK zur Freigabe.

@@ -1,8 +1,10 @@
-# Übergabe – Stand 28.12.2026 (**0.8 Release vorbereitet, Vorabversion v0.8**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+# Übergabe – Stand 28.12.2026 (**0.8 veröffentlicht** (GitHub Release `v0.8`), Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
 
 ## Release 0.8 „Waffen-Update“ (28.12.2026, patch/0.8)
 - G.VERSION 0.8, desktop/package.json 0.8.0, Datum 28.12.2026, G.MIN_DESKTOP bleibt 0.6.1 (Desktop-Hülle seit 24.12. unverändert). Kurzzeilen Titel: „Sechs Boni auf jeder Waffe“, „Drei Hämmer, Verbessern mit Chance“, „Turm-Bosse länger und gefährlicher“.
-- Tests 1108/1108 (29 Seiten). Nach Nutzer-„Ja“: Upload, DryRun, Probebau, Vorabversion v0.8 (kein -Promote). Freigabe (-Promote) erst nach Update-Test des Beraters (0.7.1 → 0.8) und OK des Nutzers; Roadmap erst dann auf „veröffentlicht“.
+- Tests 1108/1108 (29 Seiten). Commit 5497504 auf `patch/0.8`, Vorabversion → Update-Test 0.7.1 → 0.8 (Berater) und Spieltest ZIP (Nutzer) ok → **freigegeben 28.12.2026** (`-Promote`). SHA-256 `MIMO-windows.zip`: 1aca4f720422f22918f69bd36722a9f1c2c3357b4a9b73fe909127eae2477b94. Neuestes Release v0.8, Direkt-Download der Download-Seite liefert 0.8, `main` unverändert (1a6318f).
+- Desktop-Hotfixes ab jetzt über `patch/0.8.Z` (Basis-Tag `v0.8`, CLAUDE.md). `$devBranch` bleibt bis zum Start von 0.9 `patch/0.8`.
+- **Nächster Schritt: 0.9 (Paladin + Dungeon) erst auf Prompt des Beraters – vorher nichts anfangen.**
 - **Für später vorgemerkt:** Quillons Kammer (Turm-Laden) bei 390 px links und rechts abgeschnitten (seit 0.6; Schmalmodus in `towerMenu._fit` greift nur bei `.tm-colR`). Desktop nicht betroffen (Fenster mindestens 960 px, desktop/main.js). Vorschlag art-director: Schmalmodus wie Turm-Übersicht – einspaltig, oben Titel/Siegel/Reiter/Zurück, Angebote zweispaltig, Titel-Karten darunter.
 
 ## 0.8 Etappe W5 Turm-Bosse + Abschluss (28.12.2026, patch/0.8)
