@@ -9,8 +9,9 @@
   const versions = [
     {
       version: '0.8',
-      date: null,
+      date: '28.12.2026',
       title: 'Waffen-Update',
+      short: ['Sechs Boni auf jeder Waffe', 'Drei Hämmer, Verbessern mit Chance', 'Turm-Bosse länger und gefährlicher'],
       sections: {
         Neu: [
           'Monstergruppen: Jeder Gegner gehört zu einer von sechs Gruppen (Untote, Schatten und Dämonen, Bestien, Humanoide, Elementar, Kosmische Wesen). Weltkarte und Turm-Übersicht zeigen, welche dich erwarten.',
@@ -22,7 +23,7 @@
           'Neues Material Schmiedestein: Du findest ihn am Ende einer Welle oder Turm-Ebene bei Bossen, Mini-Bossen und selten Eliten, sicher nach Welle 2, 4 und 7 im Verzauberten Wald und auf Turm Ebene 100. Außerdem gibt es ihn für die Quest „Schmiedearbeit“ und die neue Wochenquest „Meisterhände“.',
         ],
         Balance: [
-          'Die zehn Bereichs-Bosse im Turm sind gefährlicher, aber fair: Jede Phase endet erst, wenn der Boss seinen Hauptangriff gezeigt hat („Geschützt – ausweichen!“). Ab Phase 2 sind die Pausen kürzer, in der letzten Phase kombinieren sie zwei Angriffe mit einer Lücke zum Ausweichen. Die Warnzeiten bleiben, Todesangriffe kommen weiterhin einzeln. Die Welt-Bosse bleiben unverändert.',
+          'Die zehn Bereichs-Bosse im Turm sind gefährlicher, aber fair: Jede Phase endet erst, wenn der Boss seinen Hauptangriff gezeigt hat („Geschützt – ausweichen!“). Ab Phase 2 sind die Pausen kürzer, in der letzten Phase kombinieren sie zwei Angriffe mit einer Lücke zum Ausweichen. Die Warnzeiten bleiben, Todesangriffe kommen weiterhin einzeln. Auf Stufe I haben sie je nach Boss 10 bis 45 % mehr Leben, auf Stufe II und III nicht. Die Welt-Bosse bleiben unverändert.',
         ],
         Verbesserungen: [
           'Funde von Hämmern und Steinen erscheinen als kleine Meldung mit Symbol oben unter der Wellenanzeige. Mehrere Funde werden zusammengefasst.',

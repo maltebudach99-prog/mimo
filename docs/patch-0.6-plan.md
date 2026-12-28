@@ -2991,3 +2991,12 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Patchnotes: Hämmer und Schmiedesteine sind für Spieler ganz neu. Sätze wie „gibt es jetzt erst“ oder „nicht mehr per Weltwechsel“ beschreiben etwas, das nie veröffentlicht war → streichen, aus Sicht von 0.7.1 schreiben.
 - Empfehlungen: Preise der Turmwaffen und Fundchancen so lassen; Ebene 100 wie gebaut; Quest-Steine in der Statistik so lassen.
 - W5 Boss-Ausgleich: Der Phasenschutz (`bossKit._guardTick`) ist vorhanden, gilt aber nur für Welt-Bosse. Bei diesen lag sein Anteil bei starken Figuren trotz Kürzung noch bei etwa 65 %. Im Turm deshalb Anteil begrenzen (höchstens etwa 35 %) und mit etwas Leben und dichteren Angriffen mischen.
+
+### 0.8 W5 Turm-Bosse und Abschluss, 28.12.2026 (a3007c5) – Befund Berater
+- `main` 1a6318f, neuestes Release v0.7.1, Format 23. Die 16 Seiten selbst wiederholt, 657/657 bestanden
+- Code gelesen: ein gemeinsamer Phasenschutz (`bk.gd`), Höchstdauer 5 s je Phase, Leben nur auf Stufe I erhöht, Kombinationen mit 0,9–1,2 s Lücke. Rucksack wird je Item neu geprüft. Messwerte aus dem Bericht übernommen, nicht nachgemessen.
+- Bilder angesehen (Auswahl breit und schmal): gut. Verbessern schmal mit fester Leiste, Turm-Übersicht passt, Fundmeldung klein.
+- Zielabweichung vertretbar: Der Magier, den der Nutzer testet, liegt mit starker Waffe bei 79 s (Ebene 50) und 103 s (Ebene 100). Auf Ebene 50 bleibt es im Bot aber fast verlustfrei (tiefstes Leben 90 %). Darauf im Spieltest achten.
+- **Testdatei W5 ist nicht vergleichbar:** Magier 100, Prestige 10, alles MIMO +10, aber keine Talente verteilt (31 Punkte frei). Das Urteil „zu leicht“ kam mit der W3-Datei (Magier 90, übrige Ausrüstung legendär Stufe 30 +5, Talente verteilt). Für den Vergleich deshalb wieder `teststand-0.8-w3-magier-mimo-haemmer.mbsave` nehmen.
+- **Patchnotes unvollständig:** Das höhere Leben der Turm-Bosse auf Stufe I (10 bis 45 %) fehlt unter Balance. Vor dem Release ergänzen.
+- **Spieltest Nutzer nach W5 (28.12.2026): „Passt so“** (Frage nach Ebene 50 und 100). Turm-Bosse und Vorgraths Leben bleiben, wie sie sind. Nächster Schritt: Patchnotes ergänzen, dann Release-Ablauf 0.8 (Vorabversion, Update-Test 0.7.1 → 0.8 durch den Berater, Freigabe).

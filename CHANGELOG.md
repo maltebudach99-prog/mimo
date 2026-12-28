@@ -4,7 +4,7 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.8 (in Arbeit) – Waffen-Update
+## 0.8 (28.12.2026) – Waffen-Update
 
 ### Neu
 - Monstergruppen: Jeder Gegner gehört zu einer von sechs Gruppen (Untote, Schatten und Dämonen, Bestien, Humanoide, Elementar, Kosmische Wesen). Weltkarte und Turm-Übersicht zeigen, welche dich erwarten.
@@ -16,7 +16,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Neues Material Schmiedestein: Du findest ihn am Ende einer Welle oder Turm-Ebene bei Bossen, Mini-Bossen und selten Eliten, sicher nach Welle 2, 4 und 7 im Verzauberten Wald und auf Turm Ebene 100. Außerdem gibt es ihn für die Quest „Schmiedearbeit“ und die neue Wochenquest „Meisterhände“.
 
 ### Balance
-- Die zehn Bereichs-Bosse im Turm sind gefährlicher, aber fair: Jede Phase endet erst, wenn der Boss seinen Hauptangriff gezeigt hat („Geschützt – ausweichen!“). Ab Phase 2 sind die Pausen kürzer, in der letzten Phase kombinieren sie zwei Angriffe mit einer Lücke zum Ausweichen. Die Warnzeiten bleiben, Todesangriffe kommen weiterhin einzeln. Die Welt-Bosse bleiben unverändert.
+- Die zehn Bereichs-Bosse im Turm sind gefährlicher, aber fair: Jede Phase endet erst, wenn der Boss seinen Hauptangriff gezeigt hat („Geschützt – ausweichen!“). Ab Phase 2 sind die Pausen kürzer, in der letzten Phase kombinieren sie zwei Angriffe mit einer Lücke zum Ausweichen. Die Warnzeiten bleiben, Todesangriffe kommen weiterhin einzeln. Auf Stufe I haben sie je nach Boss 10 bis 45 % mehr Leben, auf Stufe II und III nicht. Die Welt-Bosse bleiben unverändert.
 
 ### Verbesserungen
 - Funde von Hämmern und Steinen erscheinen als kleine Meldung mit Symbol oben unter der Wellenanzeige. Mehrere Funde werden zusammengefasst.
