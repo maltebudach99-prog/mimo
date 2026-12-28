@@ -8,6 +8,12 @@
 
   const versions = [
     {
+      version: '0.9',
+      date: null,
+      title: 'Paladin',
+      sections: {},
+    },
+    {
       version: '0.8',
       date: '28.12.2026',
       title: 'Waffen-Update',

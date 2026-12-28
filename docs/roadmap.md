@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 28.12.2026 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.7.1 „Turm-Feinschliff“ (GitHub Release `v0.7.1`, 26.12.2026, Commit eb0f999, Repository `mimo`; davor `v0.7`, Commit 6774608) · in Arbeit: 0.8 Waffen-Update (W1–W2 abgenommen, W3 gebaut 28.12.2026)
+Stand: 28.12.2026 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (Etappe P1, Arbeitsbranch `patch/0.9`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -33,8 +33,8 @@ Stand: 28.12.2026 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 
 | 4 | Nekromant | Zauber/Beschwörer | 0.1 | fertig |
 | 5 | Bestienzähmer | Nahkampf + Bestie | 0.1 | fertig |
 | 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | **fertig, wartet auf Release** (Etappe C vom Nutzer abgenommen 08.12.2026: Fähigkeiten, 3 Talentbäume, Meisterschaft) · freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
-| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“ | 0.9 | Entwurf (`docs/klassen/paladin.md`) |
-| 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.10 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
+| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“, dunkler Weg „Sonnenfinsternis“ | 0.9 | in Arbeit seit 28.12.2026 (Etappe P1 Bauplan + Figur, `docs/klassen/paladin.md`, `docs/patch-0.9-paladin-plan.md`) |
+| 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.11 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
 
 Verteilung: 4 Fernkampf/Zauber, 4 Nahkampf. Gestrichen: Blutmagier, Alchemist, Chronomant (zu viele Zauberer). Alle 3 neuen Klassen entstehen **nach bzw. mit der Art-Direction** – direkt im neuen Stil, nie doppelt zeichnen.
 
@@ -310,18 +310,22 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **Rückfragen-Farben (Beschluss Nutzer 26.12.2026, nicht in 0.7.1):** In normalen Rückfragen (z. B. „Verknüpfungen anlegen?“) den goldgelben Knopf grün machen, damit Gold nur für Unwiderrufliches steht.
 - **Turm-Tests stabil machen (Auftrag Nutzer 26.12.2026):** „Ferrumgor“ (Ebene 90) und „Zerfall“ (Ebene 99) schlagen ab und zu zufällig fehl – beim Start von 0.8 Ursache suchen und stabil machen, ohne die Tests abzuschwächen.
 
-### 0.9 – Paladin & erster Dungeon (vorher 0.8; verschoben durch das Waffen-Update, Versionsnummer Vorschlag)
-- **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`)
-- **Dungeon-System + erster Dungeon** (10 Räume, großer Boss in Raum 10, erst nach dem Visual-Overhaul) – Beschluss:
-  `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`
+### 0.9 – Paladin (Beschluss Nutzer 28.12.2026: nur der Paladin, der Dungeon wandert nach 0.10) – in Arbeit seit 28.12.2026 (Arbeitsbranch `patch/0.9`)
+- **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`, Bauplan `docs/patch-0.9-paladin-plan.md`): Glaube, Heiliger Zorn, drei Waffen, Talentbäume Schutz, Gnade, Sonnenfinsternis (dunkler Weg)
+- Etappen: P1 Bauplan + Figur-Entwurf · P2 spielbar (Glaube, Fähigkeiten, Waffen) · P3 Talente + dunkler Weg · P4 Titelfigur, Porträts, Balance, Abschluss
 
-### 0.10 – Klingentänzerin & Demo (vorher 0.9; Versionsnummer Vorschlag – der Desktop-Updater vergleicht zahlenweise, 0.10 > 0.9;
-vor der Freigabe `publish.ps1` und die Versionsanzeige mit zweistelliger Nebennummer prüfen)
+### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
+- **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen (Einzelheiten folgen vom Berater; 10 Räume, großer Boss in Raum 10) – Beschluss:
+  `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`
+- **Zweistellige Nebennummer:** erste Version mit 0.10 – der Desktop-Updater vergleicht zahlenweise (0.10 > 0.9). Vor der Freigabe `publish.ps1`
+  (Tags, Branch `patch/0.10`, CHANGELOG-Prüfung), die Versionsanzeige und den Update-Vergleich mit zweistelliger Nebennummer prüfen.
+
+### 0.11 – Klingentänzerin & Demo (Beschluss Nutzer 28.12.2026; vorher 0.10)
 - **Klingentänzerin „Wellenklinge“** (Klasse 8, neuer Stil, `docs/klassen/klingentaenzerin.md`) – damit alle 8 Klassen spielbar
 - Demo-Version für das **Steam Next Fest**
 - **Zweiter Dungeon**: hier oder im Feinschliff vor 1.0 (dann entscheiden, `docs/beschluss-turm-dungeons.md`)
 
-### Feinschliff & Beta (nach 0.10, Versionsnummer offen)
+### Feinschliff & Beta (nach 0.11, Versionsnummer offen)
 - Englisch vollständig
 - Großer Balance-Durchgang über alle 8 Klassen, inkl. Turm und Dungeons
 - Beta-Test mit echten Spielern, Fehlerbehebung, Leistung auf schwächeren Geräten / Steam Deck

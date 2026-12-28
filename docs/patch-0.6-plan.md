@@ -3009,3 +3009,5 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - 0.8 direkt aus dem ZIP mit einem 0.7.1-Profil: Stand ebenfalls vollständig, gleiche Boni wie beim Update-Weg.
 - 0.7.1 mit einem 0.8-Stand: Platz gesperrt („Neuere Spielversion nötig“), Stand unverändert.
 - Offen: kurzer Spieltest des Nutzers mit dem ZIP, danach sein OK zur Freigabe.
+- **0.8 freigegeben (28.12.2026, OK des Nutzers):** `releases/latest` = v0.8, Direkt-Download liefert das 0.8-ZIP, `main` 1a6318f unverändert, Doku-Commit 477a6ac. Nächster Schritt: Dungeon-Plan für 0.9 mit dem Nutzer.
+- **Aufteilung entschieden (Nutzer 28.12.2026: „Ja, so aufteilen“):** 0.9 = Paladin, 0.10 = Dungeon „Versunkene Sonnenzitadelle“ mit Runensteinen, 0.11 = Klingentänzerin + Demo. Dungeon-Ideen in `Ausgaben/0.9-dungeon/notizen.md`, Einzelheiten noch offen. Paladin in vier Etappen: P1 Plan + Figur-Entwurf, P2 spielbar, P3 Talente + dunkler Weg, P4 Titel, Porträt, Balance, Abschluss.
