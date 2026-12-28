@@ -184,6 +184,15 @@
       [[[27.5, 38], [32.5, 35.5], [32.5, 38.5], [27.5, 41]], 'teal'], [[[27.5, 45], [32.5, 42.5], [32.5, 45.5], [27.5, 48]], 'teal'],
       [R(26, 56, 34, 61), 'steel'],
     ]),
+    // Schmiedestein (0.8 W4): kantiger Wetzstein-Quader schräg liegend (Oberseite Sandstein, Seiten stumpfer Stein ≠ graues
+    // Eisenerz-Brocken, ≠ Hämmer), eisblaue Schmiederune auf der Oberseite, heller Schliff an der hinteren Kante
+    'mat-forgeStone': [
+      ['M6 38L20 46L20 57L6 49Z', 'iron'],
+      ['M20 46L58 23L58 34L20 57Z', 'stone'],
+      ['M6 38L44 15L58 23L20 46Z', 'sand'],
+      ['M25 33L32 27L39 31L32 37Z', 'ice!', 2.6],
+      ['M9 37L43 17', 'light!', 2.4],
+    ],
     'mat-hammerGold': hammerIcon([
       [[[6, 6], [12, 2], [52, 2], [58, 6], [58, 28], [52, 32], [12, 32], [6, 28]], 'gold'],
       [R(6, 6, 14, 28), 'goldDeep'], [R(50, 6, 58, 28), 'goldDeep'],

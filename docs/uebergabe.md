@@ -1,4 +1,12 @@
-# Übergabe – Stand 28.12.2026 (**0.8 in Arbeit, Etappe W3 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+# Übergabe – Stand 28.12.2026 (**0.8 in Arbeit, Etappe W4 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+
+## 0.8 Etappe W4 Verbessern mit Chance (28.12.2026, patch/0.8)
+- Daten: Material `forgeStone` (keep: true, Stufe Episch), `upgrade.weapon` (Stein, Chancen +1…+10), Tabelle `forgeStones` in `js/data/crafting.js`; Quests `d_upgrade3` (nur Erfolge, +2 Steine) und `w_upgrade10` „Meisterhände“.
+- Logik: `crafting.upgrade(item, rnd)` → `{ success, undo }`, `notifyUpgraded` (nur Erfolge), `notePending/clearPending/grantPending` (Hämmer + Steine erst bei Wellen-/Ebenenende, `grantWaveFinds` in main.js), `tower.refundSeals`, Ereignis `saveManager 'replacing'`, Bodenstücke `type='taken'` vor dem Gutschreiben.
+- Menü: Chance groß, Hinweis unter 100 %, Stein-Knopf mit Anzahl (Ziehen legt nur ein), Ergebniszeile mit Symbol (Platz reserviert), Animation `_strike` ok/fail (Klang `forgeFail`), schmal Scroll zum Detail (`_narrowScroll`), Doppelklick/Tastenwiederholung gesperrt. Waffenboni: „Vorher“ nach Art sortiert, schmal neue Boni zuerst. Reiter breit in einer Zeile.
+- Rechnung `Ausgaben/0.8-w4/schmiedestein-rechnung.md`; Bilder `Ausgaben/0.8-w4/breit|schmal`; Teststand Platz 1 `Ausgaben/teststand-0.8-w4-schmiedesteine-waffen.mbsave`.
+- Offen (Fragen an den Nutzer): vorbestehender Fehler `pickups.js` (voller Rucksack wird nur einmal je Tick geprüft – zwei Funde im selben Tick bei einem freien Platz können ein Legendär/MIMO-Item verlieren); Quest-Steine zählen als `materialsFound`; „Es fehlt:“ fest im Code (`crafting.js`); Reserve Boss 12 %/Mini 6 %.
+- **Nächster Schritt: W5 (Boss-Ausgleich, Turm-Übersicht 390 px, Abschluss) erst nach Freigabe des Nutzers.**
 
 ## 0.8 Etappe W3 Die drei Hämmer (28.12.2026, patch/0.8)
 - Daten: Materialien `hammerReroll/hammerFine/hammerGold` (keep: true) und Tabelle `hammers` (Welt/Turm/Ebene 100/Truhen) in `js/data/crafting.js`. Logik: `G.weaponBonus.rerollAll/rerollOne/worseWeaponPowerChance` (gleicher Würfel wie Funde), `crafting.useHammer` (gibt `undo` zurück), `rollHammerDrops/grantFloor100/grantChest`, `inventory.setBonuses`.
@@ -64,7 +72,7 @@
 - Bekannt (wie 0.7, nicht geändert): liegende **epische** Teile auf Ebene 100 gehen beim harten Fensterschließen verloren; Legendär/MIMO werden mitgespeichert.
 
 ## Nächste Schritte
-- 0.8: W4 erst nach Freigabe (siehe oben). Die vorgemerkten Punkte aus 0.7.1 (Turm-Wackler, grüner Knopf) sind in W1 erledigt.
+- 0.8: W5 erst nach Freigabe (siehe oben). Die vorgemerkten Punkte aus 0.7.1 (Turm-Wackler, grüner Knopf) sind in W1 erledigt.
 - Turm Stufe III nach dem Waffen-Update neu messen (siehe Roadmap 0.8).
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)

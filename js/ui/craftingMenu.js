@@ -75,7 +75,8 @@
 
   class CraftingMenu {
     // onHammer(): nach einem Hammer sofort speichern, false = misslungen (dann wird alles zurückgesetzt); calm(): Bewegung reduzieren
-    constructor({ crafting, inventory, player, progression, loop, input, canOpen, onChanged, onHammer, audio, calm }) {
+    // onForge(): nach einem Verbessern-Versuch sofort speichern (W4), false = misslungen → Versuch wird zurückgenommen
+    constructor({ crafting, inventory, player, progression, loop, input, canOpen, onChanged, onHammer, onForge, audio, calm }) {
       this.crafting = crafting;
       this.inv = inventory;
       this.player = player;
@@ -90,6 +91,9 @@
       this.recipeId = null; // gewähltes Rezept (nur Anzeige, nicht gespeichert)
       // Waffenboni (W3) – nur Menüzustand, nie gespeichert: gewählte Waffe, gewählter Hammer, gewählter Bonus, geschützter Bonus
       this.onHammer = onHammer || null;
+      this.onForge = onForge || null;
+      this.stoneIn = null;     // W4: Waffe, auf die der Schmiedestein gezogen wurde (nur Anzeige – ausgelöst wird erst mit dem Knopf)
+      this.forgeResult = null; // W4: { itemId, success, level } – Ergebniszeile nach dem letzten Versuch
       this.audio = audio || null;
       this.calm = calm || (() => false);
       this.hbWeaponId = null;
@@ -115,13 +119,16 @@
         this.render();
       });
       this.content.addEventListener('click', (e) => {
+        if (!this.isOpen) return; // nur das offene Menü wertet Klicks aus
         if (this._dragEnded) { this._dragEnded = false; return; } // Klick nach dem Ziehen nicht noch einmal auswerten
         if (this.tab === 'bonuses' && this._hbClick(e)) return;
         const sel = e.target.closest('[data-select]');
         if (sel) {
+          if (sel.dataset.select !== this.selectedId) { this.stoneIn = null; this.forgeResult = null; }
           this.selectedId = sel.dataset.select;
           this._focusAfter = `[data-select="${this.selectedId}"]`;
           this.render();
+          if (this.tab === 'upgrade') this._narrowScroll('.upg-detail'); // schmal: Chance, Kosten und Knopf ins Bild
           return;
         }
         const rcp = e.target.closest('[data-recipe]');
@@ -134,6 +141,8 @@
         const b = e.target.closest('[data-action]');
         if (b && !b.disabled) this._action(b.dataset.action, b.dataset.id);
       });
+      // Gehaltene Eingabe-/Leertaste wiederholt keinen Klick (W4: nie zwei Versuche bzw. Hämmer durch eine gedrückte Taste)
+      this.content.addEventListener('keydown', (e) => { if (e.repeat && G.controls.matches(e, 'confirm')) e.preventDefault(); });
       // Hämmer ziehen (W3): Zeiger-Ereignisse, das Ziehbild ist ein einziges wiederverwendetes Element
       this.content.addEventListener('pointerdown', (e) => this._dragStart(e));
       window.addEventListener('pointermove', (e) => this._dragMove(e), { passive: false });
@@ -176,19 +185,16 @@
       this._dragCancel();
       this.armed = null;
       this.protectIndex = -1; // Abbrechen kostet nichts
+      this.stoneIn = null;     // W4: Anzeige beim nächsten Öffnen frisch
+      this.forgeResult = null;
       this.root.classList.add('hidden');
       this.loop.setPaused(false, 'crafting');
     }
 
     _action(action, id) {
       const c = this.crafting;
-      if (action === 'upgrade') {
-        const item = this.inv.get(id);
-        if (item && c.upgrade(item)) {
-          this.player.refreshBonuses(false);
-          G.toast(G.t('crafting.upgraded', { name: this.inv.displayName(item) }), 'success');
-        }
-      } else if (action === 'craft') {
+      if (action === 'upgrade') { this._forgeApply(id); return; }
+      if (action === 'craft') {
         const res = c.craft(id);
         if (res && res.item) G.toast(G.t('crafting.crafted', { name: res.item.name }), 'success');
         else if (res) G.toast(G.t('crafting.craftedMaterial', { count: res.count, name: G.craftingData.materials[res.material].name }), 'success');
@@ -262,7 +268,17 @@
       const c = this.crafting;
       const cost = c.upgradeCost(item);
       const max = G.craftingData.upgrade.maxLevel;
-      let detail = `<div class="upg-title">${G.icons.itemHtml(item, 56, true, 'upg-big')}<div><h3 class="r-text-${item.rarity}">${esc(inv.displayName(item))}</h3><div class="upg-level">${G.t('crafting.upgradeLevel', { level: `<strong>+${item.upgrade}</strong>`, max })}</div></div></div>`;
+      const weapon = !!(cost && item.type === 'weapon' && G.craftingData.upgrade.weapon);
+      const stoneId = G.craftingData.upgrade.weapon ? G.craftingData.upgrade.weapon.stone : null;
+      const loaded = weapon && this.stoneIn === item.id;
+      // Waffe = Ablagefläche für den Schmiedestein (W4); eingelegt löst noch nichts aus
+      let detail = `<div class="upg-title${weapon ? ' fg-drop' : ''}${loaded ? ' loaded' : ''}"${weapon ? ' data-forge-drop' : ''}>${G.icons.itemHtml(item, 56, true, 'upg-big')}<div><h3 class="r-text-${item.rarity}">${esc(inv.displayName(item))}</h3><div class="upg-level">${G.t('crafting.upgradeLevel', { level: `<strong>+${item.upgrade}</strong>`, max })}</div>` +
+        (loaded ? `<div class="fg-loaded">${matIcon(stoneId, 20, 'fg-loaded-icon')}${esc(G.t('forge.stoneIn'))}</div>` : '') + '</div></div>';
+      const fr = this.forgeResult && this.forgeResult.itemId === item.id ? this.forgeResult : null;
+      if (fr) detail += fr.success
+        ? `<div class="fg-result ok" role="status">${svgHtml('check', 'fg-result-icon')}${esc(G.t('forge.success'))} – +${fr.level}</div>`
+        : `<div class="fg-result fail" role="status">${svgHtml('warn', 'fg-result-icon')}${esc(G.t('forge.failed'))}</div>`;
+      else detail += '<div class="fg-result" role="status"></div>'; // Platz fest reserviert: das Ergebnis verschiebt den Knopf nicht
       // Rautenkette: erreichte Stufen hell, Stufe 10 türkis-weiß
       detail += `<div class="upg-bar${item.upgrade >= max ? ' full' : ''}">` + Array.from({ length: max }, (_, i) => `<span class="${i < item.upgrade ? 'on' : ''}"></span>`).join('') + '</div>';
       if (cost) {
@@ -272,7 +288,19 @@
           if (item.stats[k] === undefined) continue;
           detail += `<tr><td>${G.itemData.stats[k].name}</td><td>${G.itemText.fmtStat(k, item.stats[k])}</td><td class="up">${G.itemText.fmtStat(k, next[k])}</td></tr>`;
         }
-        detail += `</table><h4>${G.t('crafting.cost')}</h4>` + this._costHtml(cost) + (item.tower ? `<p class="muted small">${esc(G.t('crafting.towerNote'))}</p>` : '');
+        detail += '</table>';
+        if (weapon) {
+          // Chance groß als Zahl; Hinweis zum Fehlschlag nur unter 100 %
+          const pct = Math.round(cost.chance * 100);
+          detail += `<div class="fg-chance" aria-label="${esc(G.t('forge.chanceAria', { percent: pct + '\u00a0%' }))}"><span class="fg-pct">${pct}\u00a0%</span><span class="fg-chance-label">${esc(G.t('forge.chance'))}</span></div>`;
+          if (cost.chance < 1) detail += `<p class="fg-fail-note">${esc(G.t('forge.failNote'))}</p>`;
+        }
+        detail += `<h4>${G.t('crafting.cost')}</h4>` + this._costHtml(cost) + (item.tower ? `<p class="muted small">${esc(G.t('crafting.towerNote'))}</p>` : '');
+        if (weapon) {
+          const n = c.count(stoneId);
+          detail += `<div class="fg-stone-row"><button type="button" class="fg-stone" data-forge-stone ${n > 0 ? '' : 'disabled'} aria-label="${esc(G.t('forge.stoneAria', { count: n }))}">${matIcon(stoneId, 32, 'fg-stone-icon')}<span>× ${n}</span></button>` +
+            `<span class="muted small">${esc(n > 0 ? G.t('forge.dropHint') : G.t('forge.noStone'))}</span></div>`;
+        } else if (G.craftingData.upgrade.weapon) detail += `<p class="muted small">${esc(G.t('forge.armorNote'))}</p>`;
         const err = c.upgradeError(item);
         detail += `<button type="button" class="craft-btn" data-action="upgrade" data-id="${item.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${G.t('crafting.upgradeTo', { level: cost.level })}</button>`;
         if (err) detail += `<div class="craft-err">${esc(err)}</div>`;
@@ -342,7 +370,16 @@
       };
       let bonusCols = '';
       if (res) {
-        bonusCols += `<div class="hb-col hb-old"><h4>${G.t('hammer.colBefore')}</h4>` + res.before.map((b) =>
+        // Nur Anzeige (0.8 W4): gleiche Bonusart steht auf der Höhe des neuen Bonus, die übrigen alten füllen die freien Zeilen.
+        // Gespeichert bleibt die Reihenfolge unverändert.
+        const slots = new Array(Math.max(item.bonuses.length, res.before.length)).fill(null);
+        const used = new Set();
+        item.bonuses.forEach((b, i) => {
+          const k = res.before.findIndex((o, j) => !used.has(j) && o.type === b.type);
+          if (k >= 0) { slots[i] = res.before[k]; used.add(k); }
+        });
+        res.before.forEach((o, j) => { if (!used.has(j)) { const free = slots.indexOf(null); if (free >= 0) slots[free] = o; } });
+        bonusCols += `<div class="hb-col hb-old"><h4>${G.t('hammer.colBefore')}</h4>` + slots.filter(Boolean).map((b) =>
           `<div class="hb-bonus gone">${W.iconHtml(b.type, 24, 'hb-bonus-icon')}<span class="hb-bonus-text">${esc(W.name(b.type))}</span><span class="hb-val">+${W.num(b.value)}\u00a0%</span></div>`).join('') + '</div>';
       }
       bonusCols += `<div class="hb-col hb-cur"><h4>${res ? G.t('hammer.colAfter') : G.t('hammer.colNow')}</h4>${item.bonuses.map(row).join('')}</div>`;
@@ -462,6 +499,7 @@
         this.hbNote = G.t('hammer.done', { name: this.inv.displayName(item) });
         this._focusAfter = '[data-hb-apply]';
         this.render();
+        this._narrowScroll('.hb-top'); // schmal (W4): neue Boni sofort sichtbar – Waffe und Boni oben ins Bild, ohne langes Scrollen
         this._strike();
       } finally {
         // nach einem Einsatz kurze Sperre: ein Doppelklick oder eine gedrückte Taste startet keinen zweiten Hammer (Abbrechen: sofort frei)
@@ -470,21 +508,74 @@
       }
     }
 
+    // Verbessern (0.8 W4): ein Versuch über den Knopf (Klick, Tastatur, Controller; Ziehen legt den Stein nur ein). Kosten und Wurf werden
+    // sofort gespeichert, erst danach Anzeige und Animation; misslingt das Speichern, wird alles zurückgenommen. Quests/Statistik zählen
+    // nur Erfolge und erst nach dem Speichern (danach noch einmal gesichert). _busy: ein Doppelklick startet keinen zweiten Versuch.
+    _forgeApply(id) {
+      if (this._busy) return;
+      const item = this.inv.get(id);
+      if (!item) return;
+      const c = this.crafting;
+      this._busy = true;
+      let release = 0; // ms bis zur Freigabe (nach einem Versuch kurze Sperre gegen Doppelklick)
+      try {
+        const res = c.upgrade(item);
+        if (!res) { this.render(); return; }
+        const save = this.onForge || this.onChanged;
+        if (save && save() === false) {
+          res.undo();
+          this.player.refreshBonuses(false);
+          this.forgeResult = null;
+          G.toast(G.t('forge.saveFailed'), 'error', 8000);
+          this.render();
+          return;
+        }
+        this.player.refreshBonuses(false);
+        c.notifyUpgraded(res);
+        if (res.success && this.onChanged && this.onChanged() === false) G.toast(G.t('crafting.unsaved'), 'error', 8000); // Quest/Statistik sichern
+        this.stoneIn = null;
+        this.forgeResult = { itemId: item.id, success: res.success, level: item.upgrade };
+        if (res.success) G.toast(G.t('crafting.upgraded', { name: this.inv.displayName(item) }), 'success');
+        else G.toast(G.t('forge.failedToast', { name: this.inv.displayName(item), level: item.upgrade }), 'info', 4000);
+        this._focusAfter = '[data-action="upgrade"]:not(:disabled)';
+        this._focusFallback = `[data-select="${this.selectedId}"]`;
+        this.render();
+        this._narrowScroll('.upg-detail');
+        this._strike('.upg-title .upg-big', res.success ? 'ok' : 'fail'); // Funken/Bröckchen gehen vom Waffensymbol aus
+        release = 350;
+      } finally {
+        if (release) setTimeout(() => { this._busy = false; }, release);
+        else this._busy = false;
+      }
+    }
+
+    // schmal (< 700 px): Liste und Detail stehen untereinander – den Teil, um den es gerade geht, oben ins Bild holen
+    _narrowScroll(sel) {
+      if (!window.matchMedia || !window.matchMedia('(max-width: 699px)').matches) return;
+      const el = this.content.querySelector(sel);
+      if (el) el.scrollIntoView({ block: 'start' });
+    }
+
     // Hammerschlag (< 1 s, überspringbar): Schlag auf die Waffe, höchstens 8 weiße Funken aus einem festen Pool, heller Klang.
     // Bewegung reduzieren / Effekte niedrig: nur kurzes Aufblitzen ohne Wackeln.
-    _strike() {
-      const target = this.content.querySelector('[data-hb-apply]');
+    // W4: auch beim Verbessern – mode 'ok' (helle Funken, heller Klang) | 'fail' (dumpfer Schlag, Stein zerbröselt grau; „Fehlgeschlagen“ steht als Ergebniszeile im Menü)
+    _strike(sel, mode) {
+      const target = this.content.querySelector(sel || '[data-hb-apply]');
       if (!target) return;
-      if (this.audio) this.audio.play('hammerStrike');
+      const fail = mode === 'fail';
+      if (this.audio) this.audio.play(fail ? 'forgeFail' : 'hammerStrike');
       if (!this.fx) {
         this.fx = document.createElement('div');
         this.fx.className = 'hb-fx hidden';
         this.fx.setAttribute('aria-hidden', 'true');
-        this.fx.innerHTML = `<span class="hb-fx-hammer">${matIcon('hammerReroll', 72, '')}</span>` + '<i></i>'.repeat(8);
+        this.fx.innerHTML = '<span class="hb-fx-hammer"></span>' + '<i></i>'.repeat(8);
         this.root.appendChild(this.fx);
         this.fx.addEventListener('animationend', (e) => { if (e.target === this.fx) this._stopStrike(); });
         this._skip = () => this._stopStrike();
       }
+      const icon = sel ? (G.craftingData.upgrade.weapon ? G.craftingData.upgrade.weapon.stone : 'hammerFine') : 'hammerReroll';
+      if (this.fx.dataset.icon !== icon) { this.fx.firstChild.innerHTML = matIcon(icon, 72, ''); this.fx.dataset.icon = icon; }
+      this.fx.classList.toggle('fail', fail);
       const r = target.getBoundingClientRect();
       const box = this.root.getBoundingClientRect();
       this.fx.style.left = `${r.left - box.left}px`;
@@ -508,7 +599,13 @@
 
     // Ziehen (Maus, Finger, Stift): Hammer auf die Waffe (oder Feinhammer/Goldener Hammer auf einen Bonus) – daneben loslassen bricht ab
     _dragStart(e) {
-      if (this.tab !== 'bonuses' || this._busy || e.button > 0) return;
+      if (!this.isOpen || this._busy || e.button > 0) return;
+      if (this.tab === 'upgrade') { // W4: Schmiedestein auf die Waffe ziehen (legt ihn nur ein)
+        const s = e.target.closest('[data-forge-stone]');
+        if (s && !s.disabled) this._drag = { kind: 'stone', x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, icon: s.querySelector('.fg-stone-icon') };
+        return;
+      }
+      if (this.tab !== 'bonuses') return;
       const h = e.target.closest('[data-hb-hammer]');
       if (!h || h.disabled) return;
       this._drag = { kind: h.dataset.hbHammer, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, icon: h.querySelector('.hb-hammer-icon') };
@@ -543,6 +640,10 @@
       this._dragEnded = true;
       setTimeout(() => { this._dragEnded = false; }, 0);
       const el = document.elementFromPoint(e.clientX, e.clientY);
+      if (d.kind === 'stone') {
+        if (el && el.closest('[data-forge-drop]')) { this.stoneIn = this.selectedId; this._focusAfter = '[data-action="upgrade"]:not(:disabled)'; this.render(); }
+        return;
+      }
       const row = el && el.closest('[data-hb-pick]');
       const onWeapon = el && el.closest('[data-hb-apply]');
       if (d.kind === 'gold') {

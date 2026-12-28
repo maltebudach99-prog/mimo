@@ -2937,19 +2937,20 @@
         assert(tp, 'gekauftes Teil fehlt');
         id = tp.id;
         g.tower.seals = 1000; g.progression.glueglue = 100000;
+        g.crafting.materials.forgeStone = 1;
         g.craftingMenu.open('upgrade'); g.craftingMenu.selectedId = id; g.craftingMenu.render();
         const btn = a.W.document.querySelector('#crafting-content [data-action="upgrade"]');
         assert(btn && !btn.disabled, 'Knopf gesperrt');
         btn.click();
         const c = G.craftingData.upgrade.tower;
-        assert(tp.upgrade === 1 && g.tower.seals === 1000 - c.sealsBase && g.progression.glueglue === 100000 - c.glueglueBase, 'Abbuchung: ' + g.tower.seals + ' / ' + g.progression.glueglue);
+        assert(tp.upgrade === 1 && g.tower.seals === 1000 - c.sealsBase && g.progression.glueglue === 100000 - c.glueglueBase && g.crafting.count('forgeStone') === 0, 'Abbuchung: ' + g.tower.seals + ' / ' + g.progression.glueglue);
         g.craftingMenu.close();
         seals = g.tower.seals;
       } finally { a.quit(); }
       a = await boot(1);
       try {
         const it = a.g.inventory.get(id);
-        assert(it && it.upgrade === 1 && it.tower && a.g.tower.seals === seals, 'nach dem Laden: ' + (it && it.upgrade) + ' / ' + a.g.tower.seals);
+        assert(it && it.upgrade === 1 && it.tower && a.g.tower.seals === seals && a.g.crafting.count('forgeStone') === 0, 'nach dem Laden: ' + (it && it.upgrade) + ' / ' + a.g.tower.seals);
       } finally { a.quit(); }
     });
 

@@ -33,11 +33,14 @@
     cosmosFragment: { name: 'Kosmosfragment', icon: '🌌', tier: 'legendary', text: 'Ein Stück des Universums. Sehr selten.' },
     mimoCore: { name: 'MIMO-Kern', icon: '💠', tier: 'mimo', text: 'Extrem selten. Vom MIMO-Wächter – mit viel Glück auch von anderen Bossen.' },
     rainbowFeather: { name: 'Regenbogenfeder', icon: '🪶', tier: 'mimo', text: 'Extrem selten. Nur in der MIMO-Dimension.' },
-    // Waffen-Hämmer (0.8). keep: übersteht Prestige, geht am Boden nie verloren, wird nie verkauft.
+    // Waffen-Hämmer (0.8). keep: übersteht Prestige, wird nie verkauft. Liegt nie am Boden, sondern wird beim Abschluss der
+    // Welle/Ebene gutgeschrieben.
     // source: Fundort-Text der Materialkarte (Hämmer stehen nicht in den Drop-Tabellen, sondern in hammers).
     hammerReroll: { get name() { return G.t('material.hammerReroll.name'); }, icon: '🔨', tier: 'epic', get text() { return G.t('material.hammerReroll.text'); }, keep: true, get source() { return G.t('material.hammerReroll.source'); } },
     hammerFine: { get name() { return G.t('material.hammerFine.name'); }, icon: '🔨', tier: 'epic', get text() { return G.t('material.hammerFine.text'); }, keep: true, get source() { return G.t('material.hammerFine.source'); } },
     hammerGold: { get name() { return G.t('material.hammerGold.name'); }, icon: '🔨', tier: 'epic', get text() { return G.t('material.hammerGold.text'); }, keep: true, get source() { return G.t('material.hammerGold.source'); } },
+    // Schmiedestein (0.8 W4). keep: übersteht Prestige, wird nie verkauft. Fundorte stehen in forgeStones.
+    forgeStone: { get name() { return G.t('material.forgeStone.name'); }, icon: '🪨', tier: 'epic', get text() { return G.t('material.forgeStone.text'); }, keep: true, get source() { return G.t('material.forgeStone.source'); } },
   };
 
   const NON_BOSS = ['normal', 'fast', 'strong', 'ranged', 'magic'];
@@ -107,6 +110,9 @@
     // Turm-Ausrüstung (item.tower, Endspiel V1, docs/turm.md 6l): Glüglü UND Turmsiegel statt Material; Zielstufe n kostet
     // glueglueBase·growth^(n−1) Glüglü (+1 … +10 zusammen ≈ 0,7 Mio.) und sealsBase·growth^(n−1) Siegel (zusammen ≈ 3.500 je Teil)
     tower: { glueglueBase: 10000, sealsBase: 50, growth: 1.4 },
+    // Verbessern mit Chance (0.8 W4, Beschluss 13/15): nur Waffen, auch Turm-Waffen; Rüstung und Schmuck gelingen immer und
+    // ohne Stein. chances: Index = Zielstufe − 1. Jeder Versuch verbraucht stoneCost Steine plus die normalen Kosten; kein Pechschutz.
+    weapon: { stone: 'forgeStone', stoneCost: 1, chances: [1, 1, 1, 0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4] },
   };
 
   // Waffen-Hämmer (0.8): Fundchancen je Sieg.
@@ -123,6 +129,20 @@
     tower: { boss: { hammerReroll: 0.25, hammerFine: 0.06, hammerGold: 0.01 }, miniboss: { hammerReroll: 0.12, hammerFine: 0.02, hammerGold: 0.003 }, tierMult: [1, 1.25, 1.5] },
     floor100: { sure: { hammerReroll: 1 }, chance: { hammerFine: 0.2, hammerGold: 0.05 } },
     chests: { mystic: { hammerReroll: 0.02 }, mimo: { hammerReroll: 0.02, hammerFine: 0.005 } },
+  };
+
+  // Schmiedesteine (0.8 W4): Fundorte. Rechnung balance-analyst, Ausgaben/0.8-w4/schmiedestein-rechnung.md
+  // (normal ≈ 2,9 Steine/h, 0 → +10 ≈ 4,8 h). Alle Funde von Bossen, Mini-Bossen und Eliten werden erst beim Abschluss der
+  // Welle/Ebene gewürfelt (0.8 W4 Punkt A), Beschworene zählen nie.
+  const forgeStones = {
+    id: 'forgeStone',
+    world: { boss: { chance: 0.10 }, miniboss: { chance: 0.05 }, elite: { chance: 0.003 } },
+    tower: { boss: { chance: 0.10 }, miniboss: { chance: 0.05 }, elite: { chance: 0.003 }, tierMult: [1, 1.25, 1.5] },
+    eliteCap: 1,                       // höchstens 1 Stein je Welle/Ebene aus Eliten
+    perWave: { chance: 0.005 },        // jede geschaffte Welle (Hauptwelten)
+    perFloor: { chance: 0.005 },       // jede geschaffte Turm-Ebene
+    sureWaves: { forest: [2, 4, 7] },  // sichere Steine beim Abschluss dieser Wellen (erste Schritte, Wald hat in Welle 1–10 keine Eliten)
+    floor100: 1,                       // Turm Ebene 100: 1 sicherer Stein (zusätzlich zum Boss-Wurf)
   };
 
   const recipes = [
@@ -188,5 +208,5 @@
     return obj;
   }
 
-  G.craftingData = deepFreeze({ materials, drops, upgrade, hammers, recipes, byRecipe, materialOrder: Object.keys(materials) });
+  G.craftingData = deepFreeze({ materials, drops, upgrade, hammers, forgeStones, recipes, byRecipe, materialOrder: Object.keys(materials) });
 })();

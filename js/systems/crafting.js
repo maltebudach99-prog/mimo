@@ -92,14 +92,29 @@
       if (next > u.maxLevel) return null;
       if (item.tower && u.tower) { // Turm-Ausrüstung: Glüglü + Turmsiegel, kein Material (6l V1)
         const f = Math.pow(u.tower.growth, next - 1);
-        return { level: next, glueglue: Math.round(u.tower.glueglueBase * f), seals: Math.round(u.tower.sealsBase * f), materials: {} };
+        return this._weaponCost(item, { level: next, glueglue: Math.round(u.tower.glueglueBase * f), seals: Math.round(u.tower.sealsBase * f), materials: {} });
       }
       const tier = u.materialTiers.find((t) => next <= t.upTo);
       const materials = {};
       const raw = tier.materials(next);
       for (const id of Object.keys(raw)) if (raw[id] > 0) materials[id] = raw[id];
       const glueglue = Math.round(u.glueglueBase[item.rarity] * Math.pow(u.glueglueGrowth, next - 1));
-      return { level: next, glueglue, materials };
+      return this._weaponCost(item, { level: next, glueglue, materials });
+    }
+
+    // Waffen (0.8 W4): je Versuch zusätzlich Schmiedesteine und eine Chance (Daten upgrade.weapon). Rüstung/Schmuck: chance 1, kein Stein.
+    _weaponCost(item, cost) {
+      const w = this.data.upgrade.weapon;
+      if (!w || item.type !== 'weapon') { cost.chance = 1; return cost; }
+      cost.materials[w.stone] = w.stoneCost;
+      cost.chance = w.chances[cost.level - 1];
+      return cost;
+    }
+
+    // Chance des nächsten Versuchs (0–1) oder null bei +10
+    upgradeChance(item) {
+      const c = this.upgradeCost(item);
+      return c ? c.chance : null;
     }
 
     upgradeError(item) {
@@ -109,13 +124,94 @@
       return lacks.length ? `Es fehlt: ${lacks.join(', ')}` : null;
     }
 
-    upgrade(item) {
+    // Ein Versuch (0.8 W4): Kosten werden immer bezahlt, bei Erfolg Stufe +1, bei Fehlschlag bleibt alles andere (Stufe sinkt nie).
+    // → false (nicht möglich) | { item, success, level, chance, cost, undo }. Keine Ereignisse: notifyUpgraded erst nach dem Speichern.
+    // undo() stellt Glüglü, Siegel, Material und Stufe wieder her (Speichern misslungen).
+    upgrade(item, rnd) {
       if (this.upgradeError(item)) return false;
       const cost = this.upgradeCost(item);
+      const before = item.upgrade || 0;
+      const gold = this.progression.glueglue;
+      const mats = {};
+      for (const id of Object.keys(cost.materials || {})) mats[id] = this.count(id);
       this._pay(cost);
-      this.inventory.setUpgrade(item, cost.level);
-      if (this.onUpgraded) this.onUpgraded(item);
-      return true;
+      const success = cost.chance >= 1 || (rnd || Math.random)() < cost.chance;
+      if (success) this.inventory.setUpgrade(item, cost.level);
+      const undo = () => {
+        this.progression.glueglue = gold;
+        if (cost.seals && this.seals && this.seals.refund) this.seals.refund(cost.seals);
+        for (const id of Object.keys(mats)) this.materials[id] = mats[id];
+        if (success) this.inventory.setUpgrade(item, before);
+      };
+      return { item, success, level: cost.level, chance: cost.chance, cost, undo };
+    }
+
+    // Nach erfolgreichem Speichern: Quests, Statistik und Titel zählen nur gelungene Verbesserungen
+    notifyUpgraded(res) {
+      if (res && res.success && this.onUpgraded) this.onUpgraded(res.item);
+    }
+
+    // ---------- Funde zum Wellen-/Ebenenende (0.8 W4) ----------
+    // Hämmer und Schmiedesteine von Bossen, Mini-Bossen und Eliten zählen erst, wenn die Welle bzw. Ebene geschafft ist (kein Bodenstück,
+    // kein Wiederholen per Weltwechsel). main.js merkt besiegte Gegner vor (notePending) und ruft beim Abschluss grantPending.
+    // ctx: { tower, tier }. Ergebnis [{ id, count }], direkt gutgeschrieben.
+    notePending(enemyDef, ctx) {
+      if (!enemyDef || enemyDef.prop) return;
+      const cat = enemyDef.category;
+      if (cat !== 'boss' && cat !== 'miniboss' && cat !== 'elite') return;
+      if (!this.pending) this.pending = [];
+      this.pending.push({ def: enemyDef, ctx: ctx || {} });
+    }
+
+    clearPending() {
+      this.pending = null;
+    }
+
+    // wave: { tower, world, wave } – dazu Steine je geschaffter Welle/Ebene (perWave/perFloor) und sichere Wellen (sureWaves).
+    // Liste zuerst entnehmen und leeren, dann gutschreiben (addMaterial kann über Quest/Rezept sofort speichern).
+    grantPending(wave) {
+      const list = this.pending || [];
+      this.pending = null;
+      const F = this.data.forgeStones;
+      const sum = {};
+      const add = (arr) => { for (const d of arr) sum[d.id] = (sum[d.id] || 0) + d.count; };
+      let elite = 0;
+      for (const p of list) {
+        add(this.rollHammerDrops(p.def, p.ctx));
+        const st = this.rollForgeStones(p.def, p.ctx);
+        if (p.def.category === 'elite') { for (const d of st) elite += d.count; } else add(st);
+      }
+      if (F && elite > 0) add([{ id: F.id, count: Math.min(elite, F.eliteCap || 1) }]);
+      add(this._rollPerWave(wave || {}));
+      const out = [];
+      const order = (this.data.hammers ? this.data.hammers.order : []).concat(this.data.forgeStones ? [this.data.forgeStones.id] : []);
+      for (const id of order) if (sum[id] > 0) { this.addMaterial(id, sum[id]); out.push({ id, count: sum[id] }); }
+      return out;
+    }
+
+    // Schmiedesteine eines Gegners (Boss, Mini-Boss, Elite) → [{ id, count }]
+    rollForgeStones(enemyDef, ctx) {
+      const F = this.data.forgeStones;
+      if (!F || !enemyDef) return [];
+      const place = ctx && ctx.tower ? F.tower : F.world;
+      const e = place && place[enemyDef.category];
+      if (!e) return [];
+      let mult = 1;
+      if (ctx && ctx.tower && F.tower.tierMult) mult = F.tower.tierMult[Math.max(0, Math.min(F.tower.tierMult.length - 1, (ctx.tier || 1) - 1))];
+      let n = 0;
+      for (let k = 0; k < (e.rolls || 1); k++) if (Math.random() < Math.min(1, e.chance * mult)) n += e.count ? randInt(e.count[0], e.count[1]) : 1;
+      return n > 0 ? [{ id: F.id, count: n }] : [];
+    }
+
+    _rollPerWave(wave) {
+      const F = this.data.forgeStones;
+      if (!F) return [];
+      let n = 0;
+      const sure = !wave.tower && F.sureWaves && F.sureWaves[wave.world];
+      if (sure && sure.includes(wave.wave)) n += 1;
+      const e = wave.tower ? F.perFloor : F.perWave;
+      if (e && Math.random() < e.chance) n += 1;
+      return n > 0 ? [{ id: F.id, count: n }] : [];
     }
 
     // ---------- Hämmer (0.8 W3): Waffenboni neu würfeln, Daten in G.craftingData.hammers, Würfel in G.weaponBonus ----------
@@ -139,6 +235,8 @@
       const H = this.data.hammers;
       if (!H) return [];
       const out = [];
+      const F = this.data.forgeStones;
+      if (F && F.floor100 > 0) { this.addMaterial(F.id, F.floor100); out.push({ id: F.id, count: F.floor100 }); }
       for (const id of H.order) {
         let n = H.floor100.sure[id] || 0;
         if (H.floor100.chance[id] && Math.random() < H.floor100.chance[id]) n += 1;

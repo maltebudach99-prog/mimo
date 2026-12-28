@@ -14,9 +14,18 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Vorhandene Waffen bekommen ihre Boni beim ersten Start von 0.8 einmalig und fest: Die gleiche Waffe hat immer dieselben Boni. Alte legendäre Waffen bekommen mindestens 15 % Waffenkraft. Alle bisherigen Werte, Verbesserungsstufen, Sperren und MIMO-Boni bleiben.
 - Drei Hämmer für Waffenboni im neuen Schmiede-Reiter „Waffenboni“ (auch direkt aus dem Inventar über den Knopf „Waffenboni“): Der Wandelhammer würfelt alle sechs Boni neu (Art und Wert). Der Feinhammer würfelt einen vorher gewählten Bonus neu, die anderen fünf bleiben. Der Goldene Hammer schützt einen gewählten Bonus beim nächsten Wandelhammer (beide werden zusammen verbraucht). Es klappt immer, und neue Boni gelten sofort, auch wenn sie schlechter sind. Normale Werte, Verbesserungsstufe, Sperre und MIMO-Bonus bleiben. Gesperrte Waffen musst du erst entsperren. Rüstung und Schmuck haben keine Waffenboni.
 - Bedienung der Hämmer: Ziehe einen Hammer auf die Waffe oder wähle erst den Hammer, dann die Waffe, und bestätige (auch mit Tastatur und Controller). Vorher kommt immer eine Rückfrage, beim Wandelhammer mit der Chance, dass die Waffenkraft schlechter wird. Danach siehst du die alten Boni blass und die neuen mit „NEU“.
-- Fundorte der Hämmer: Welt-Bosse, Mini-Bosse, Turm-Bosse (in höheren Turm-Stufen öfter), Turm Ebene 100 (ein sicherer Wandelhammer), Mystische Truhe und MIMO-Truhe. Die Fundorte stehen auch unter Materialien. Hämmer überstehen Prestige, werden nie automatisch verkauft und gehen am Boden nie verloren.
+- Fundorte der Hämmer: Welt-Bosse, Mini-Bosse, Turm-Bosse (in höheren Turm-Stufen öfter), Turm Ebene 100 (ein sicherer Wandelhammer), Mystische Truhe und MIMO-Truhe. Hämmer aus Kämpfen bekommst du beim Abschluss der Welle bzw. Ebene. Die Fundorte stehen auch unter Materialien. Hämmer überstehen Prestige und werden nie automatisch verkauft.
+- Verbessern mit Chance für Waffen, auch für Turm-Waffen: +1 bis +3 gelingen immer, danach gilt: +4 95 %, +5 90 %, +6 80 %, +7 70 %, +8 60 %, +9 50 %, +10 40 %. Jeder Versuch kostet einen Schmiedestein und die bisherigen Kosten (Glüglü, Material, bei Turm-Waffen Turmsiegel). Bei einem Fehlschlag sind die Kosten weg, Stufe, Boni und Werte bleiben, die Stufe sinkt nie. Vorhandene Stufen bleiben. Rüstung und Schmuck verbesserst du wie bisher: Es gelingt immer und braucht keinen Schmiedestein.
+- Der Reiter „Verbessern“ zeigt die Chance groß als Zahl und den Schmiedestein bei den Kosten. Ziehst du den Schmiedestein auf die Waffe, ist er eingelegt. Verbessert wird mit dem Knopf „Verbessern auf +X“ (auch mit Tastatur und Controller). Ein Erfolg klingt nach hellem Hammerschlag, ein Fehlschlag nach dumpfem Schlag, mit grauen Bröckchen und „Fehlgeschlagen“.
+- Neues Material Schmiedestein: Du findest ihn bei Welt- und Turm-Bossen, Mini-Bossen und selten bei Eliten, sicher nach Welle 2, 4 und 7 im Verzauberten Wald und auf Turm Ebene 100. Außerdem gibt es ihn für die Quest „Schmiedearbeit“ (2 Steine) und die neue Wochenquest „Meisterhände“ (10-mal erfolgreich verbessern, 4 Steine). Schmiedesteine überstehen Prestige und werden nie verkauft.
+- Quests und Statistik zählen nur erfolgreiche Verbesserungen.
+
+### Balance
+- Hämmer und Schmiedesteine von Bossen, Mini-Bossen und Eliten gibt es jetzt erst, wenn die Welle bzw. Turm-Ebene geschafft ist. Wer vorher die Welt wechselt, stirbt, neu lädt oder abbricht, bekommt dafür nichts. Damit lassen sich diese Funde nicht mehr per Weltwechsel endlos wiederholen. Andere Boss-Beute (Gegenstände, Glüglü, Materialien) bleibt unverändert.
 
 ### Verbesserungen
+- Reiter „Waffenboni“: Nach dem Wandeln steht die gleiche Bonusart vorher und nachher auf gleicher Höhe. Auf schmalen Bildschirmen stehen die neuen Boni zuerst und die Waffenkarte ist kleiner.
+- Die vier Schmiede-Reiter stehen auf breiten Bildschirmen in einer Zeile.
 - Vor dem ersten Start von 0.8 wird jeder Spielstand-Platz einmalig gesichert („Sicherung von vor 0.8“ in der Platzverwaltung, als Datei exportierbar und in 0.7.1 importierbar). Ein Spielstand aus 0.8 lässt sich in 0.7.1 nicht öffnen; er wird dort sicher abgelehnt, nichts geht kaputt.
 - „Aufräumen“ markiert Waffen ab 40 % Waffenkraft nie automatisch. „Schwächer als die Ausrüstung“ berücksichtigt jetzt auch die Waffenboni.
 - Normale Rückfragen haben jetzt einen grünen Hauptknopf. Das kräftige Gold mit Warnzeichen bleibt Rückfragen vorbehalten, die sich nicht rückgängig machen lassen.
@@ -27,6 +36,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ### Fehlerbehebungen
 - Das Talent, das Gift auf andere Gegner überträgt, berechnet Gruppen- und Bossbonus jetzt für das neue Ziel, statt ihn vom ersten Gegner zu übernehmen.
+- Nach „Zurücksetzen“, Import oder Wiederherstellen konnte Beute vom Boden (zum Beispiel ein MIMO-Kern) kurz doppelt im Spielstand stehen. Behoben.
 
 ## 0.7.1 (26.12.2026) – Turm-Feinschliff
 

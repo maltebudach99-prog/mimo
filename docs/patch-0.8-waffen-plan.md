@@ -1,6 +1,6 @@
 # Plan 0.8 – Waffen-Update (nur Text, noch kein Code)
 
-Stand: 26.12.2026. **Alle zehn Fragen aus Abschnitt 10 sind entschieden** (Beschlüsse 8–17 in Abschnitt 0, Antworten 18–26 nach W1). Etappen W1 und W2 sind abgenommen, W3 gebaut (28.12.2026, nicht veröffentlicht); W4 erst nach Freigabe. Entschieden ist, was in Abschnitt 0 steht; die Vorschläge mit Zahlen in den übrigen Abschnitten gelten, soweit sie den Beschlüssen nicht widersprechen. Zahlen, die noch vom balance-analyst neu gerechnet werden, sind als solche vermerkt.
+Stand: 26.12.2026. **Alle zehn Fragen aus Abschnitt 10 sind entschieden** (Beschlüsse 8–17 in Abschnitt 0, Antworten 18–26 nach W1). Etappen W1, W2 und W3 sind abgenommen, W4 gebaut (28.12.2026, nicht veröffentlicht); W5 erst nach Freigabe. Entschieden ist, was in Abschnitt 0 steht; die Vorschläge mit Zahlen in den übrigen Abschnitten gelten, soweit sie den Beschlüssen nicht widersprechen. Zahlen, die noch vom balance-analyst neu gerechnet werden, sind als solche vermerkt.
 Grundlagen:
 - `Ausgaben/waffen-idee/idee-nutzer-original.md` (Originaltext; die „Wandelsteine“ dort heißen jetzt Hämmer)
 - `Ausgaben/waffen-idee/befund-berater.md` (Abgleich, Hammer-Namen, Menü-Vorlage `waffenmenue-final-chatgpt.webp`)
@@ -215,6 +215,11 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - **Nur Waffen** (Beschluss 7): In der Schmiede eine Regel mit Weiche nach Gegenstandsart: Waffe → Chance + Schmiedestein, sonst wie heute. Die Chance wird nur bei Waffen angezeigt.
 - **Turm-Waffen:** Siegelpreis und Glüglü gelten wie bei jeder Waffe je Versuch, auch bei Fehlschlag (Beschluss 13). Preise werden in W4 mit der Messung geprüft, auch bei Turm-Waffen (Turmsiegel). Turm-Rüstung und -Schmuck gelingen immer (Beschluss 7).
 - Vorhandene Stufen bleiben bei der Migration unverändert.
+- **Gebaut (W4, 28.12.2026):** `crafting.upgrade` erweitert (kein zweites System): Waffen kosten je Versuch 1 Schmiedestein zusätzlich, Chancen aus `G.craftingData.upgrade.weapon.chances`; Rückgabe `{ success, undo }`. Rüstung und Schmuck wie bisher. Quests, Statistik und Titel zählen nur Erfolge (`notifyUpgraded`).
+  - Schmiedestein-Fundorte (`G.craftingData.forgeStones`): Welt-Boss 10 %, Mini-Boss 5 %, Elite 0,3 % (höchstens 1 je Welle), je geschaffte Welle/Ebene 0,5 %, sichere Steine im Wald in Welle 2, 4 und 7, Turm ×1 / ×1,25 / ×1,5 je Stufe, Ebene 100 1 sicherer Stein. Quests: „Verbessere 3-mal erfolgreich ein Item“ +2 Steine, Woche „Meisterhände“ (10 Erfolge) +4 Steine.
+  - **Hämmer und Steine erst bei Wellenende (Entscheidung vor W4):** Bosse, Mini-Bosse und Eliten werden nur vorgemerkt; gewürfelt, gutgeschrieben, gezeigt und gespeichert wird beim Abschluss der Welle bzw. Ebene. Weltwechsel, Tod, Neuladen, Import, Zurücksetzen oder Abbruch löschen die Vormerkung; Beschworene zählen nie. Ebene 100 gibt den sicheren Wandelhammer und Stein genau einmal. Damit ist die Boss-Wiederholung per Weltwechsel (W3: ≈ 42 Wandel/h) geschlossen.
+  - Rechnung balance-analyst (`Ausgaben/0.8-w4/schmiedestein-rechnung.md`): Steine je Stunde gemütlich 1,8 · normal 2,9 · stark 6,3 · Turm I/II/III 3,7/4,0/4,2, erste Stunde ≈ 4,7. Bis +10 bei normalem Spiel 4,8 h im Mittel (90 %: 6,9 h). Turm-Waffen-Preise unverändert (Empfehlung: nichts senken; Fehlschlag +10 = 206.610 Glüglü + 1.033 Siegel ≈ 0,3 Läufe Stufe I). Bossseele kein Engpass mehr (Mittel 2,5 bei ≈ 20 Funden/h). Reserve, falls gemütlich zu langsam: Boss 12 %, Mini-Boss 6 %.
+  - Speichern: Verbrauch und Ergebnis in einem Speichern vor der Animation; schlägt es fehl, nimmt `undo` alles zurück (Stein, Glüglü, Material, Siegel, Stufe) mit Meldung. Format bleibt 23.
 
 ## 7. Bedienung, Menü, Animation
 - Maus und Finger ziehen den Hammer oder Schmiedestein auf die Waffe. Controller und Tastatur wählen erst den Gegenstand, dann die Waffe, und bestätigen mit einer eigenen Taste.
@@ -264,7 +269,7 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 1. **W1 Monstergruppen (gebaut 26.12.2026, in Arbeit, nicht veröffentlicht):** Gruppe je Gegner (Daten), sechs Symbole, Tooltip bzw. Steckbrief und „häufige Gruppen“ auf der Weltkarte, Neuzählung je Welt und Turmbereich. Noch ohne Boni, keine Formatänderung. Test: Jeder Gegner hat genau eine Gruppe, Beschworene erben sie, Objekte haben keine.
 2. **W2 Waffenboni + Waffenkraft + Migration (gebaut 26.12.2026, nicht veröffentlicht):** sechs Plätze, Würfel, Schaden an der richtigen Stelle, Migration 23, Anzeige im Inventar. Bot-Messung WK 20/45/70.
 3. **W3 Hämmer (gebaut 28.12.2026, nicht veröffentlicht):** Fundorte, Ziehen, Hinweis, sofortiges Speichern, Menü nach Vorlage, Controller. Format bleibt 23 (fehlende Hämmer = 0). Dazu die kleinen Punkte aus W2 (Gift-Talent, Symbole, Aufräumen, Fundbanner).
-4. **W4 Verbessern mit Chance:** Schmiedestein, Chancen B (ohne Pechschutz), Animation und Klang. Preise (Glüglü, Material, bei Turm-Waffen Turmsiegel) mit der Messung prüfen, auch bei Turm-Waffen.
+4. **W4 Verbessern mit Chance (gebaut 28.12.2026, nicht veröffentlicht):** Schmiedestein, Chancen B (ohne Pechschutz), Animation und Klang. Preise (Glüglü, Material, bei Turm-Waffen Turmsiegel) mit der Messung prüfen, auch bei Turm-Waffen.
 5. **W5 Boss-Ausgleich** (nur falls die Messung aus W2 es verlangt, nach Entscheidung des Nutzers) und Abschluss (Bilder, Tests, Patchnotes).
    Eigenes Angriffsverhalten je Waffentyp (Originaltext 1, 18 Waffen) ist nicht Teil dieses Plans. Vorschlag: eigene Etappe oder ein späterer Patch.
 

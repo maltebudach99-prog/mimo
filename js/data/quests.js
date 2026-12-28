@@ -4,7 +4,7 @@
 //   kills (optional categories), bossKills (Endbosse + Mini-Bosse), wavesCompleted,
 //   waveReached (höchste Welle), levelUps, levelReached (höchste Stufe), chestsOpened,
 //   itemsFound (optional rarities), glueglueEarned, abilitiesUsed, playTime (Sekunden)
-// reward: { glueglue, xp, item: { rarity }, title }
+// reward: { glueglue, xp, item: { rarity }, title, materials: { id: anzahl } }
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -20,7 +20,7 @@
     { id: 'd_items10', name: 'Schatzsucher', text: 'Finde 10 Items.', metric: 'itemsFound', target: 10, reward: { glueglue: 250 } },
     { id: 'd_boss1', name: 'Bossbezwinger', text: 'Besiege einen Boss oder Mini-Boss.', metric: 'bossKills', target: 1, reward: { glueglue: 500, item: { rarity: 'epic' } } },
     { id: 'd_play15', name: 'Ausdauer', text: 'Spiele 15 Minuten.', metric: 'playTime', target: 900, reward: { glueglue: 200, xp: 80 } },
-    { id: 'd_upgrade3', name: 'Schmiedearbeit', text: 'Verbessere 3-mal ein Item.', metric: 'itemsUpgraded', target: 3, reward: { glueglue: 300, xp: 100 } },
+    { id: 'd_upgrade3', name: 'Schmiedearbeit', text: 'Verbessere 3-mal erfolgreich ein Item.', metric: 'itemsUpgraded', target: 3, reward: { glueglue: 300, xp: 100, materials: { forgeStone: 2 } } },
     { id: 'd_materials20', name: 'Materialsammler', text: 'Sammle 20 Materialien.', metric: 'materialsFound', target: 20, reward: { glueglue: 250 } },
   ];
 
@@ -33,6 +33,7 @@
     { id: 'w_level3', name: 'Aufstieg', text: 'Steige 3 Stufen auf.', metric: 'levelUps', target: 3, reward: { glueglue: 1200 } },
     { id: 'w_legendary3', name: 'Legendensuche', text: 'Finde 3 legendäre Items.', metric: 'itemsFound', rarities: ['legendary'], target: 3, reward: { glueglue: 3000 } },
     { id: 'w_craft5', name: 'Handwerkswoche', text: 'Stelle 5 Items her.', metric: 'itemsCrafted', target: 5, reward: { glueglue: 2000, item: { rarity: 'epic' } } },
+    { id: 'w_upgrade10', name: 'Meisterhände', text: 'Verbessere 10-mal erfolgreich ein Item.', metric: 'itemsUpgraded', target: 10, reward: { glueglue: 1500, materials: { forgeStone: 4 } } },
   ];
 
   // Langfristige Herausforderungen: zählen den gesamten bisherigen Fortschritt (Statistik)

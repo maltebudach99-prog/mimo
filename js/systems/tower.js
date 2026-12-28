@@ -412,6 +412,11 @@
       return { ok: true, offer: o, got };
     }
 
+    // Turmsiegel zurückgeben (0.8 W4: Verbessern rückgängig, weil das Speichern misslang) – zählt nicht als verdient (earned)
+    refundSeals(n) {
+      this.seals += Math.max(0, Math.round(n));
+    }
+
     // Turmsiegel ausgeben (Aufwerten der Turm-Ausrüstung im Crafting, 6l V1); false = zu wenig, nichts abgezogen
     spendSeals(n) {
       const k = Math.max(0, Math.round(n));

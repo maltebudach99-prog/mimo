@@ -165,10 +165,13 @@
     // takeEpic (Turm, nach dem Boss): auch epische Teile mitnehmen, solange der Beutel Platz hat – sonst wäre die Boss-Beute nach dem Übergang weg.
     clear(keepProtected = true, takeEpic = false) {
       if (keepProtected) {
+        // Stück vor dem Gutschreiben als genommen markieren (0.8 W4, speicher-waechter): speichert eine Quest dabei sofort, zählt es nicht doppelt
         for (const p of this.pool.active) {
-          if (takeEpic && p.type === 'item' && this.inventory && p.item.rarity === 'epic') this.inventory.add(p.item);
-          if (p.type === 'item' && this.inventory && this._isProtected(p.item)) this.inventory.add(p.item, true);
-          if (p.type === 'material' && this.onMaterial && this._isRareMaterial(p.material)) this.onMaterial(p.material, p.value);
+          const type = p.type;
+          p.type = 'taken';
+          if (takeEpic && type === 'item' && this.inventory && p.item.rarity === 'epic') this.inventory.add(p.item);
+          if (type === 'item' && this.inventory && this._isProtected(p.item)) this.inventory.add(p.item, true);
+          if (type === 'material' && this.onMaterial && this._isRareMaterial(p.material)) this.onMaterial(p.material, p.value);
         }
       }
       for (const p of this.pool.active) p.item = null;
@@ -282,11 +285,13 @@
         pl.restoreMana(this.data.manaAmount);
         this.showText(pl.x, pl.textY(10), G.t('pickup.mana', { amount: this.data.manaAmount }), 'info');
       } else if (p.type === 'item') {
+        p.type = 'taken'; // vor dem Gutschreiben: ein Sofortspeichern (Quest) zählt das Bodenstück nicht mit
         if (this.inventory.add(p.item)) {
           this.showText(pl.x, pl.textY(14), p.item.name, `item-${p.item.rarity}`);
           if (this.audio) this.audio.play('pickup');
         }
       } else if (p.type === 'material') {
+        p.type = 'taken'; // wie oben: Bodenstück gilt ab jetzt als aufgehoben
         if (this.onMaterial) this.onMaterial(p.material, p.value, true); // true = vom Spieler aufgehoben (nicht beim Aufräumen)
         const m = G.craftingData ? G.craftingData.materials[p.material] : null;
         if (m) this.showText(pl.x, pl.textY(12), G.t('pickup.material', { count: p.value, name: m.name }), `item-${m.tier}`);

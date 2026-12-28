@@ -2411,3 +2411,43 @@ body[data-device="pad"]:not(.title-open) .menu-rail { bottom: 48px; }
   #crafting-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #crafting-tabs button { width: 100%; }
 }
+
+/* 0.8 W4 Verbessern mit Chance: Chance groß als Zahl, Schmiedestein zum Ziehen (legt nur ein), Ergebniszeile; Fehlschlag grau, nie Rot */
+.fg-chance { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 2px; }
+.fg-pct { font-size: 40px; font-weight: 800; line-height: 1; color: #ffffff; }
+.fg-chance-label { color: var(--m-sub); font-weight: 700; }
+.fg-fail-note { margin: 2px 0 8px; color: var(--m-text); }
+.fg-stone-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+.fg-stone { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; border: 2px solid var(--m-line); border-radius: 10px;
+  background: var(--m-field); color: var(--m-text); font: inherit; font-weight: 800; touch-action: none; user-select: none; cursor: grab; }
+.fg-stone:disabled { opacity: 0.45; cursor: default; }
+.upg-title.fg-drop { border-radius: 12px; }
+.hb-dragging .upg-title.fg-drop, .upg-title.loaded { outline: 3px dashed var(--m-light); outline-offset: 4px; }
+.fg-loaded { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--m-text); }
+.fg-result { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; min-height: 24px; font-weight: 800; font-size: 17px; }
+.fg-result.ok { color: var(--m-ok); }
+.fg-result.fail { color: #c9c7d6; }
+.fg-result-icon { width: 20px; height: 20px; }
+/* Fehlschlag: dumpfer Schlag, Stein-Bröckchen grau nach unten („Fehlgeschlagen“ mit Symbol steht als Ergebniszeile .fg-result) */
+  font-weight: 800; color: #e6e4f0; text-shadow: 0 0 4px #000; opacity: 0; }
+.hb-fx.fail i { background: #8d8a98; box-shadow: none; border-radius: 2px; }
+.hb-fx.fail.run .hb-fx-hammer { animation: hbSwing 0.5s ease-in; }
+.hb-fx.fail.run i { animation: hbCrumble 0.55s ease-in 0.36s; }
+.hb-fx.fail.calm { animation: hbFlashGrey 0.8s linear; }
+@keyframes hbCrumble { 0% { opacity: 1; transform: translate(0, 0) rotate(0deg); } 100% { opacity: 0; transform: translate(calc(var(--dx) * 0.35), calc(26px + var(--dy) * 0.25)) rotate(50deg); } }
+@keyframes hbFlashGrey { 0% { background: rgba(140, 138, 152, 0); } 30% { background: rgba(140, 138, 152, 0.3); } 100% { background: rgba(140, 138, 152, 0); } }
+@media (prefers-reduced-motion: reduce) { .hb-fx.fail.run i, .hb-fx.fail.run .hb-fx-hammer { animation: none; } }
+/* Breit: vier Schmiede-Reiter in einer Zeile */
+@media (min-width: 700px) {
+  #crafting-tabs { flex-wrap: nowrap; }
+  #crafting-tabs button { padding: 6px 14px; white-space: nowrap; }
+}
+/* Schmal: nach dem Wandeln neue Boni zuerst, Waffenkarte als flache Zeile */
+@media (max-width: 699px) {
+  .hb-bonuses.two .hb-cur { order: -1; }
+  .upg-detail, .hb-top { scroll-margin-top: 84px; } /* beim Hinscrollen nicht unter der Kopfzeile verschwinden */
+  .hb-weapon { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left; padding: 8px 10px; column-gap: 10px; }
+  .hb-weapon .hb-weapon-icon { width: 56px; height: 56px; }
+  .hb-weapon strong { font-size: 15px; flex: 1 1 0; min-width: 0; }
+  .hb-weapon > .muted, .hb-weapon .hb-wp { flex-basis: 100%; margin-top: 0; }
+}

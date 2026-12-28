@@ -2965,3 +2965,20 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - **Turm-Bosse:** MIMO-Waffen starten mit 45 % Waffenkraft und 10 % Bossbonus. Wer eine trägt, liegt ab dem ersten Start von 0.8 nahe am gemessenen Fall (Ebene 50: 75 → 36 s, Ebene 100: 101 → 59 s, dort noch mit passender Gruppe). Das ist also kein Ausnahmefall. Empfehlung: in W3 nichts ändern, nach W3 Spieltest des Nutzers, Entscheidung in W5.
 - Spitzenwerte nach etwa 7 Stunden: so lassen (Beschluss 10). Gilt für Waffen jeder Seltenheit; nur Legendäre gerechnet etwa 190 Stunden.
 - „Elementar“ bleibt (Wortwahl des Nutzers). Mini-Bosse zählen weiter nicht als Bosse. Übertragener Schaden über Zeit soll den Bonus des neuen Ziels nutzen (W3).
+
+### 0.8 W3 Die drei Hämmer, 28.12.2026 (0234234) – Befund Berater
+- `main` 1a6318f, neuestes Release v0.7.1, Format 23. Selbst wiederholt: crafting 32, i18n 8, items 46, patchnotes 12, release 36, save 29, shop 17, slots 29, controls 39, enemies 109, quests 21, talentblocks 49, title 29, tower 88 = 544/544. polish und worlds nicht wiederholt.
+- Code gelesen: Verbrauch und Wurf zusammen gespeichert, bei misslungenem Speichern kommen Hammer und alte Boni zurück, Sperre gegen doppelten Einsatz, keine doppelten Bonusarten.
+- Testdatei gelesen: Magier Stufe 90, Stab des Kosmos (WK 45, Boss 10, unverbessert) angelegt, Hämmer 10/5/3, Turm Stufe I bis Ebene 100, 3 Versuche. Der Import selbst ist nicht nachgestellt.
+- Bilder angesehen (breit und schmal, Auswahl): Hämmer gut unterscheidbar, Rückfrage klar. Offen: Reiter „Materialien“ steht breit allein in der zweiten Zeile; schmal muss man nach dem Wandeln weit scrollen, bis die neuen Boni kommen; gleiche Bonusarten stehen vorher/nachher nicht nebeneinander.
+- **Boss-Wiederholung** (etwa 42 statt 5,5 Wandelhämmer je Stunde): in W4 schließen, Hämmer und Schmiedesteine von Welt- und Mini-Bossen erst beim Abschluss der Welle.
+- **Schmiedestein am Anfang:** Heute kann man ab der ersten Stunde mit Eisen und Glüglü verbessern. Kommen Steine nur von Bossen, wäre das für Anfänger gesperrt. W4 braucht eine frühe Quelle.
+- Berichtigung zu W2: Die Desktop-Testversion legt beim Formatwechsel zusätzlich Dateien `platz-N.vor-format-23.mbsave` an (im Testprofil für Platz 2 und 3 gesehen).
+
+### Spieltest Nutzer Turm-Bosse mit Waffenboni, 28.12.2026
+- Urteil auf die Frage nach Ebene 50 und 100 (Testdatei W3, MIMO-Waffe WK 45): **„Zu leicht“**. Passt zur Messung aus W2 (Kampfzeit etwa halbiert, Ebene 50 fast ohne Lebensverlust). Vor den Boni (0.6.1/0.7) hieß es „Bosse passen so“.
+- Folge: Boss-Ausgleich in W5 ist nötig, nur für den Turm. W4 bleibt unverändert, dort keine Boss-Werte ändern.
+- Empfehlung für W5: Mindestdauer je Phase wie bei den Welt-Bossen, damit starke Waffen die Phasen nicht überspringen, Figuren mit schwacher Waffe aber nichts merken. Reicht das nicht, etwas mehr Leben dazu. Vorher/nachher messen, auch Stufe II und III, mit schwacher und starker Waffe. Ziel: mit starker Waffe wieder nahe an die Kampfzeit von 0.7.1 (Ebene 50 etwa 75 s, Ebene 100 etwa 100 s).
+- Nachfrage beim Nutzer (28.12.2026): Bosse sind **„zu schnell tot und zu unbedrohlich“**. W5 braucht also beides: längere Kämpfe und mehr Gefahr.
+- Empfehlung Gefahr: nicht einfach mehr Schaden (Treffer nehmen schon 25–80 % des Lebens), sondern dafür sorgen, dass Angriffe öfter kommen und schwerer zu umgehen sind: jede Phase zeigt ihre wichtigsten Angriffe sicher, kürzere Pausen, in der letzten Phase Angriffe kombiniert. Immer mit klarer Warnung. Vorher messen, wie viele Angriffe je Kampf überhaupt kommen, wie viele treffen und wie viel Lebensraub/Heilung ausgleicht.
+- Grenze: Der Krieger gewann Ebene 50 im Bot schon in 0.7.1 nur 1 von 4 Kämpfen (wenige Läufe). Nahkämpfer dürfen nicht unfair getroffen werden, je Klasse prüfen.

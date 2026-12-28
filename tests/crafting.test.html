@@ -106,6 +106,8 @@
   <script src="../js/systems/quests.js"></script>
   <script src="../js/systems/crafting.js"></script>
   <script src="../js/systems/prestige.js"></script>
+  <script src="../js/data/controls.js"></script>
+  <script src="../js/core/controls.js"></script>
   <script src="../js/ui/toast.js"></script>
   <script src="../js/ui/confirmDialog.js"></script>
   <script src="../js/ui/inventoryMenu.js"></script>
@@ -774,9 +776,201 @@
       assert(withRandom(0.3, () => ids(env.crafting.rollHammerDrops(boss, { tower: true, tier: 3 }))) === 'hammerReroll', 'Turm III ×1,5');
       assert(withRandom(0.13, () => ids(env.crafting.rollHammerDrops(mini, { tower: true, tier: 3 }))) === '', 'Stufen-Faktor auf Mini-Boss');
       const got = withRandom(0.99, () => env.crafting.grantFloor100());
-      assert(ids(got) === 'hammerReroll' && env.crafting.count('hammerReroll') === 1, 'Ebene 100 sicher');
+      assert(ids(got) === 'forgeStone,hammerReroll' && env.crafting.count('hammerReroll') === 1 && env.crafting.count('forgeStone') === 1, 'Ebene 100 sicher: 1 Wandelhammer + 1 Schmiedestein (W4) ' + ids(got));
       assert(withRandom(0.001, () => ids(env.crafting.grantChest('mimo'))) === 'hammerReroll,hammerFine', 'MIMO-Truhe');
       assert(withRandom(0.001, () => env.crafting.grantChest('wood').length) === 0, 'Holztruhe');
+    });
+
+
+    // =================== Verbessern mit Chance + Funde zum Wellenende (0.8 W4) ===================
+
+    const FS = CD.forgeStones;
+    function forgeMenu(env, onForge, onChanged) {
+      return new G.CraftingMenu({ crafting: env.crafting, inventory: env.inventory, player: env.player, progression: env.progression, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onChanged: onChanged || (() => true), onForge, calm: () => true });
+    }
+
+    await test('Schmiedestein: Material mit keep, Chancen je Stufe (100 % bis +3), nur Waffen, Rüstung und Schmuck wie heute', () => {
+      const m = CD.materials.forgeStone;
+      assert(m && m.keep && m.name === 'Schmiedestein' && m.source && G.icons.html('mat-forgeStone', 32), 'Material');
+      const u = CD.upgrade.weapon;
+      assert(u.stone === 'forgeStone' && u.stoneCost === 1 && u.chances.join() === '1,1,1,0.95,0.9,0.8,0.7,0.6,0.5,0.4', 'Chancen ' + u.chances);
+      const env = makeEnv();
+      const w = weapon(env, 'epic');
+      for (let lvl = 0; lvl < 10; lvl++) {
+        w.upgrade = lvl;
+        const c = env.crafting.upgradeCost(w);
+        assert(c.chance === u.chances[lvl] && c.materials.forgeStone === 1, 'Stufe ' + (lvl + 1) + ' ' + JSON.stringify(c));
+      }
+      w.upgrade = 0;
+      for (const type of ['helmet', 'ring', 'amulet', 'armor']) {
+        const it = env.gen.generate({ rarity: 'epic', ilvl: 10, classId: 'warrior', type });
+        for (let lvl = 0; lvl < 10; lvl++) { it.upgrade = lvl; const c = env.crafting.upgradeCost(it); assert(c.chance === 1 && !c.materials.forgeStone, type + ' ' + lvl); }
+      }
+      // +1 bis +3 gelingen sicher, auch bei schlechtestem Wurf
+      give(env, { forgeStone: 3, iron: 99 }, 1e6);
+      for (let i = 0; i < 3; i++) assert(env.crafting.upgrade(w, () => 0.9999).success, '+' + (i + 1));
+      assert(w.upgrade === 3 && env.crafting.count('forgeStone') === 0, 'Stufe/Steine');
+      assert(env.crafting.upgradeError(w).includes('Schmiedestein'), 'ohne Stein: ' + env.crafting.upgradeError(w));
+      const ring = env.gen.generate({ rarity: 'normal', ilvl: 1, classId: 'warrior', type: 'ring' }); env.inventory.add(ring);
+      give(env, { iron: 2 }, 20);
+      assert(env.crafting.upgrade(ring).success && ring.upgrade >= 1, 'Ring ohne Stein');
+    });
+
+    await test('Fehlschlag kostet alles (Stein, Glüglü, Material), Stufe, Boni, Werte und Sperre bleiben; undo stellt alles exakt wieder her', () => {
+      const env = makeEnv();
+      const w = weapon(env, 'legendary');
+      w.upgrade = 7; env.inventory.setUpgrade(w, 7); w.locked = true;
+      give(env, { forgeStone: 2, iron: 999, bone: 999, arcane: 99 }, 1e7);
+      const cost = env.crafting.upgradeCost(w);
+      const bonuses = w.bonuses, stats = JSON.stringify(w.stats), g0 = env.progression.glueglue, iron0 = env.crafting.count('iron');
+      const res = env.crafting.upgrade(w, () => 0.99);
+      assert(res && !res.success && res.chance === 0.6, 'kein Fehlschlag');
+      assert(w.upgrade === 7 && w.bonuses === bonuses && JSON.stringify(w.stats) === stats && w.locked, 'Waffe verändert');
+      assert(env.crafting.count('forgeStone') === 1 && g0 - env.progression.glueglue === cost.glueglue && iron0 - env.crafting.count('iron') === cost.materials.iron, 'Kosten nicht bezahlt');
+      res.undo();
+      assert(env.crafting.count('forgeStone') === 2 && env.progression.glueglue === g0 && env.crafting.count('iron') === iron0, 'undo Fehlschlag');
+      const ok = env.crafting.upgrade(w, () => 0.1);
+      assert(ok.success && w.upgrade === 8, 'Erfolg');
+      ok.undo();
+      assert(w.upgrade === 7 && env.crafting.count('forgeStone') === 2 && env.progression.glueglue === g0 && JSON.stringify(w.stats) === stats, 'undo Erfolg');
+      // Neuladen nach Fehlschlag nimmt nichts zurück: der gespeicherte Stand hat die Kosten schon
+      env.crafting.upgrade(w, () => 0.99);
+      const env2 = makeEnv();
+      env2.crafting.deserialize(JSON.parse(JSON.stringify(env.crafting.serialize())));
+      assert(env2.crafting.count('forgeStone') === 1, 'Neuladen gibt den Stein zurück');
+    });
+
+    await test('Turm-Waffe: Stein + Glüglü + Turmsiegel je Versuch, Fehlschlag kostet Siegel, undo gibt sie zurück', () => {
+      const env = makeEnv();
+      const w = weapon(env, 'legendary'); w.tower = 'glut';
+      let seals = 5000;
+      env.crafting.seals = { have: () => seals, pay: (n) => { seals -= n; }, refund: (n) => { seals += n; } };
+      give(env, { forgeStone: 1 }, 1e7);
+      w.upgrade = 8; env.inventory.setUpgrade(w, 8);
+      const c = env.crafting.upgradeCost(w);
+      assert(c.seals > 0 && c.materials.forgeStone === 1 && c.chance === 0.5 && Object.keys(c.materials).length === 1, JSON.stringify(c));
+      const res = env.crafting.upgrade(w, () => 0.9);
+      assert(!res.success && seals === 5000 - c.seals && w.upgrade === 8, 'Siegel/Stufe');
+      res.undo();
+      assert(seals === 5000 && env.crafting.count('forgeStone') === 1, 'undo Siegel');
+      const ring = env.gen.generate({ rarity: 'legendary', ilvl: 40, classId: 'warrior', type: 'ring' }); ring.tower = 'glut';
+      const rc = env.crafting.upgradeCost(ring);
+      assert(rc.chance === 1 && !rc.materials.forgeStone, 'Turm-Ring braucht keinen Stein');
+      return `Fehlschlag +9: ${c.glueglue.toLocaleString('de-DE')} Glüglü + ${c.seals} Siegel`;
+    });
+
+    await test('Menü Verbessern: Chance groß, Hinweis nur unter 100 %, Doppelklick = ein Versuch, Quest nur bei Erfolg und nach dem Speichern', async () => {
+      const env = makeEnv();
+      const w = weapon(env, 'epic');
+      give(env, { forgeStone: 5, iron: 999, bone: 999, arcane: 99 }, 1e7);
+      const events = [];
+      env.crafting.onUpgraded = (it) => events.push(it.upgrade);
+      let saves = 0;
+      const menu = forgeMenu(env, () => { saves++; return true; });
+      menu.open('upgrade'); menu.selectedId = w.id; menu.render();
+      assert(q('.fg-pct').textContent.startsWith('100') && !q('.fg-fail-note'), '100 %: kein Fehlschlag-Hinweis');
+      assert(q('[data-forge-stone]') && document.getElementById('crafting-content').textContent.includes('Schmiedestein'), 'Stein in den Kosten');
+      // Doppelklick: zweiter Klick trifft den neu gezeichneten Knopf (gleiche Stelle)
+      q('[data-action="upgrade"]').click(); q('[data-action="upgrade"]').click();
+      assert(w.upgrade === 1 && env.crafting.count('forgeStone') === 4 && saves === 1 && events.join() === '1', 'Doppelklick: ' + w.upgrade + ' / ' + saves);
+      // gehaltene Taste: Wiederholung wird verhindert
+      const ev = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', repeat: true, bubbles: true, cancelable: true });
+      const ub = q('[data-action="upgrade"]');
+      assert(ub, 'kein Knopf: ' + document.getElementById('crafting-content').textContent.slice(0, 400));
+      ub.dispatchEvent(ev);
+      assert(ev.defaultPrevented, 'Tastenwiederholung nicht gesperrt');
+      await wait(400);
+      env.inventory.setUpgrade(w, 6); menu.render();
+      assert(q('.fg-pct').textContent.startsWith('70') && q('.fg-fail-note').textContent === G.t('forge.failNote'), '+7: 70 % mit Hinweis');
+      const r = Math.random; Math.random = () => 0.99;
+      try { q('[data-action="upgrade"]').click(); } finally { Math.random = r; }
+      assert(w.upgrade === 6 && events.join() === '1' && q('.fg-result.fail'), 'Fehlschlag zählt / keine Anzeige');
+      menu.close();
+      await wait(400);
+    });
+
+    await test('Menü Verbessern: Speichern misslingt → Stein, Glüglü, Material und Stufe zurück, Meldung, keine Quest', async () => {
+      const env = makeEnv();
+      const w = weapon(env, 'epic');
+      give(env, { forgeStone: 1, iron: 10 }, 1e6);
+      const events = [];
+      env.crafting.onUpgraded = () => events.push(1);
+      const g0 = env.progression.glueglue;
+      const menu = forgeMenu(env, () => false);
+      menu.open('upgrade'); menu.selectedId = w.id; menu.render();
+      q('[data-action="upgrade"]').click();
+      assert(w.upgrade === 0 && env.crafting.count('forgeStone') === 1 && env.crafting.count('iron') === 10 && env.progression.glueglue === g0 && !events.length, 'nicht zurückgesetzt');
+      assert(document.getElementById('toast-container') ? document.getElementById('toast-container').textContent.includes(G.t('forge.saveFailed')) : true, 'keine Meldung');
+      menu.close();
+      await wait(400);
+    });
+
+    await test('Ziehen: Schmiedestein auf die Waffe legt ihn nur ein (kein Versuch)', () => {
+      const env = makeEnv();
+      const w = weapon(env, 'epic');
+      give(env, { forgeStone: 1, iron: 10 }, 1e6);
+      const menu = forgeMenu(env, () => true);
+      menu.open('upgrade'); menu.selectedId = w.id; menu.render();
+      const stone = q('[data-forge-stone]'), drop = q('[data-forge-drop]');
+      drop.scrollIntoView({ block: 'center' });
+      const r1 = stone.getBoundingClientRect(), r2 = drop.getBoundingClientRect();
+      const pe = (type, x, y) => new PointerEvent(type, { clientX: x, clientY: y, pointerId: 7, bubbles: true, button: 0 });
+      stone.dispatchEvent(pe('pointerdown', r1.left + 5, r1.top + 5));
+      window.dispatchEvent(pe('pointermove', r2.left + 20, r2.top + 20));
+      const efp = document.elementFromPoint; document.elementFromPoint = () => drop; // Testseite ohne Spiel-Layout: Ziel fest vorgeben
+      try { window.dispatchEvent(pe('pointerup', r2.left + 20, r2.top + 20)); } finally { document.elementFromPoint = efp; }
+      assert(menu.stoneIn === w.id && w.upgrade === 0 && env.crafting.count('forgeStone') === 1, 'Ziehen hat etwas ausgelöst oder nichts eingelegt');
+      assert(q('.upg-title.loaded'), 'eingelegt nicht sichtbar');
+      menu.close();
+    });
+
+    await test('Schmiedesteine überstehen Prestige, Stand ohne Steine = 0, Quest-Belohnung mit Steinen', () => {
+      const env = makeEnv();
+      give(env, { forgeStone: 4, iron: 5 });
+      env.crafting.resetForPrestige();
+      assert(env.crafting.count('forgeStone') === 4 && env.crafting.count('iron') === 0, 'Prestige');
+      const env2 = makeEnv();
+      env2.crafting.deserialize({ materials: { iron: 3 }, discovered: [] });
+      assert(env2.crafting.count('forgeStone') === 0, 'ohne Steine nicht 0');
+      const d = G.questData.daily.find((x) => x.id === 'd_upgrade3'), wk = G.questData.weekly.find((x) => x.id === 'w_upgrade10');
+      assert(d.reward.materials.forgeStone === 2 && wk && wk.metric === 'itemsUpgraded' && wk.reward.materials.forgeStone === 4, 'Quests');
+    });
+
+    await test('Punkt A: Funde erst beim Wellenende – Weltwechsel/Tod davor gibt nichts, genau ein Wurf je Boss, Ebene 100 nicht doppelt', () => {
+      const env = makeEnv();
+      const boss = G.enemies.forestGuardian || Object.values(G.enemies).find((e) => e.category === 'boss');
+      const elite = Object.values(G.enemies).find((e) => e.category === 'elite');
+      const normal = Object.values(G.enemies).find((e) => e.category === 'normal');
+      const ids = (l) => l.map((x) => x.id + ':' + x.count).join();
+      // Boss besiegt, dann Weltwechsel (main.js: clearPending) → nichts
+      env.crafting.notePending(boss, { tower: false });
+      env.crafting.clearPending();
+      assert(ids(withRandom(0, () => env.crafting.grantPending({ tower: false, world: 'ice', wave: 5 }))) === 'forgeStone:1', 'Weltwechsel gibt mehr als den Stein je Welle');
+      // Welle geschafft: genau ein Wurf (Zufall 0 = alles trifft)
+      env.crafting.notePending(boss, { tower: false });
+      env.crafting.notePending(normal, { tower: false });
+      const got = withRandom(0, () => env.crafting.grantPending({ tower: false, world: 'ice', wave: 5 }));
+      assert(ids(got) === 'hammerReroll:1,hammerFine:1,hammerGold:1,forgeStone:2', ids(got)); // Boss-Stein + Stein je Welle
+      assert(withRandom(0, () => env.crafting.grantPending({ tower: false, world: 'ice', wave: 5 })).length === 1, 'zweiter Abschluss würfelt den Boss noch einmal');
+      // Objekte nie; Eliten höchstens 1 Stein je Welle
+      env.crafting.notePending(Object.assign({}, boss, { prop: true }), {});
+      for (let i = 0; i < 5; i++) env.crafting.notePending(elite, { tower: false });
+      assert(ids(withRandom(0.5, () => env.crafting.grantPending({ tower: false, world: 'ice', wave: 9 }))) === '', 'Zufall 0,5: nichts');
+      for (let i = 0; i < 5; i++) env.crafting.notePending(elite, { tower: false });
+      assert(ids(withRandom(0.001, () => env.crafting.grantPending({ tower: false, world: 'ice', wave: 9 }))) === 'forgeStone:2', 'Eliten-Deckel (1) + Welle');
+      // sichere Wald-Wellen 2, 4, 7
+      assert(ids(withRandom(0.99, () => env.crafting.grantPending({ tower: false, world: 'forest', wave: 4 }))) === 'forgeStone:1', 'Wald Welle 4');
+      assert(withRandom(0.99, () => env.crafting.grantPending({ tower: false, world: 'forest', wave: 5 })).length === 0, 'Wald Welle 5');
+      // Ebene 100: Boss-Wurf (verfehlt) + sicherer Wandelhammer und Stein genau einmal
+      const e3 = makeEnv();
+      e3.crafting.notePending(boss, { tower: true, tier: 1 });
+      const a = withRandom(0.99, () => e3.crafting.grantPending({ tower: true, tier: 1, floor: 100 }));
+      const b = withRandom(0.99, () => e3.crafting.grantFloor100());
+      assert(!a.length && e3.crafting.count('hammerReroll') === 1 && e3.crafting.count('forgeStone') === 1 && ids(b) === 'forgeStone:1,hammerReroll:1', ids(a) + ' / ' + ids(b));
+      // Funde fallen nie mehr zu Boden
+      const e4 = makeEnv();
+      e4.sys.materialDropper = (def) => e4.crafting.rollMaterialDrops(def, 'forest');
+      assert(!withRandom(0, () => e4.crafting.rollMaterialDrops(boss, 'forest')).some((d) => d.id === 'forgeStone' || HM.includes(d.id)), 'Stein/Hammer am Boden');
     });
 
     const passed = results.filter((r) => r.ok).length;

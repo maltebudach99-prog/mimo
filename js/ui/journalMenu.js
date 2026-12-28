@@ -35,6 +35,10 @@
     if (r.xp) parts.push(G.t('reward.xp', { amount: num(r.xp) }));
     if (r.item) parts.push(r.item.rarity === 'legendary' ? G.t('reward.itemLegendary') : r.item.rarity === 'mimo' ? G.t('reward.itemMimo') : G.t('reward.itemEpic'));
     if (r.title) parts.push(G.t('reward.title', { title: G.titleName(r.title) }));
+    if (r.materials && G.craftingData) for (const id of Object.keys(r.materials)) { // 0.8 W4: z. B. Schmiedesteine
+      const m = G.craftingData.materials[id];
+      if (m) parts.push(G.t('reward.material', { count: num(r.materials[id]), name: m.name }));
+    }
     return parts;
   }
 

@@ -481,6 +481,7 @@
       const prepared = this._prepare(parseSaveText(raw));
       const device = this._collectGlobal();
       this._backupCurrentState(true);
+      this._emit('replacing', { reason: 'restore' }); // Bodenbeute u. Ä. vor dem Speichern des neuen Stands verwerfen (0.8 W4)
       this.locked = null;
       this._applyData(prepared.save.data);
       this._applyGlobal(device);
@@ -550,6 +551,7 @@
       const device = this._collectGlobal();
       const adopt = !this.keepDevice();
       this._backupCurrentState();
+      this._emit('replacing', { reason: 'import' });
       this.locked = null;
       this._applyData(prepared.save.data);
       this._applyGlobal(device, adopt);
@@ -561,6 +563,7 @@
 
     resetAll() {
       this._backupCurrentState();
+      this._emit('replacing', { reason: 'reset' });
       this.locked = null;
       if (this.storage) this.storage.removeItem(this.storageKey);
       // „Zurücksetzen“: einmalige Wellen-Prämien bleiben abgeholt (worlds), der Turm behält seinen Gerätestand (Versuche, Bestwerte)

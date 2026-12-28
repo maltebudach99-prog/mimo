@@ -224,7 +224,7 @@
     if (res.item && res.item.rarity === 'mimo') waveHud.showBanner(G.t('banner.mimoCrafted'), res.item.name, '#ff7ad9');
   };
   crafting.onUpgraded = (item) => events.emit('itemUpgraded', { level: item.upgrade });
-  crafting.seals = { have: () => tower.seals, pay: (n) => tower.spendSeals(n) }; // Turm-Ausrüstung aufwerten kostet Turmsiegel (6l V1)
+  crafting.seals = { have: () => tower.seals, pay: (n) => tower.spendSeals(n), refund: (n) => tower.refundSeals(n) }; // Turm-Ausrüstung aufwerten kostet Turmsiegel (6l V1); refund: Verbessern zurückgenommen (0.8 W4)
 
   const enemySystem = new G.EnemySystem({
     world,
@@ -330,18 +330,25 @@
   enemySystem.particles = particles;
   enemySystem.audio = audio;
   enemySystem.camera = camera;
-  // Hämmer (0.8 W3): Bosse und Mini-Bosse, Turm-Bosse mit Stufen-Faktor; liegen geschützt am Boden (keep)
+  // Hämmer und Schmiedesteine (0.8 W4 Punkt A): Bosse, Mini-Bosse und Eliten werden beim Sieg nur vorgemerkt und erst beim Abschluss der
+  // Welle bzw. Ebene gewürfelt (grantWaveFinds) – Weltwechsel, Tod, Neuladen oder Abbruch vorher geben nichts. Beschworene und Objekte nie.
   enemySystem.materialDropper = (def, e) => {
-    const mats = crafting.rollMaterialDrops(def, worlds.currentId);
-    const hammers = e && (e.summoned || e.def.prop) ? [] : crafting.rollHammerDrops(def, { tower: towerPlace !== 'main', tier: tower.run ? tower.run.tier : tower.tier });
-    return hammers.length ? mats.concat(hammers) : mats;
+    if (!(e && (e.summoned || e.def.prop))) crafting.notePending(def, { tower: towerPlace !== 'main', tier: tower.run ? tower.run.tier : tower.tier });
+    return crafting.rollMaterialDrops(def, worlds.currentId);
   };
-  // Fund eines Hammers deutlich zeigen (Einblendung) und sofort sichern
+  // Fund eines Hammers oder Schmiedesteins deutlich zeigen (Einblendung); gespeichert wird beim Aufrufer
   function announceHammers(list) {
+    const stone = G.craftingData.forgeStones ? G.craftingData.forgeStones.id : null;
     for (const h of list) {
       const m = G.craftingData.materials[h.id];
-      waveHud.showBanner(G.t('hammer.found'), h.count > 1 ? `${h.count}× ${m.name}` : m.name, '#c9a8ff');
+      waveHud.showBanner(h.id === stone ? G.t('forge.found') : G.t('hammer.found'), h.count > 1 ? `${h.count}× ${m.name}` : m.name, h.id === stone ? '#9fd8e8' : '#c9a8ff');
     }
+  }
+  // Abschluss einer Welle (Hauptwelt) bzw. Ebene (Turm): vorgemerkte Funde würfeln, direkt gutschreiben, zeigen → [{ id, count }]
+  function grantWaveFinds(wave) {
+    const got = crafting.grantPending(wave);
+    if (got.length) announceHammers(got);
+    return got;
   }
 
   // Begleiter
@@ -854,6 +861,7 @@
     world,
     callbacks: {
       onWaveStart(wave, info) {
+        crafting.clearPending(); // nur Bosse/Eliten dieser Welle zählen (0.8 W4)
         const title = G.t('wave.title', { wave });
         if (info.boss) waveHud.showBanner(title, G.t('banner.waveBoss', { name: info.boss.name }), '#ff5a3a');
         else if (info.miniboss) waveHud.showBanner(title, G.t('banner.waveMiniboss', { name: info.miniboss.name }), '#ffb07a');
@@ -876,6 +884,7 @@
         );
         events.emit('waveCompleted', { wave });
         grantWavePrizes(wave);
+        grantWaveFinds({ tower: false, world: worlds.currentId, wave }); // Hämmer/Steine dieser Welle, gesichert mit save('wave') unten
         talentFx.onWaveEnd();
         hazards.stop();
         summons.healAll(G.summonData.allies.waveClearHeal); // Verbündete erholen sich zwischen den Wellen
@@ -883,6 +892,7 @@
         saveManager.save('wave');
       },
       onDefeat(wave) {
+        crafting.clearPending(); // Tod vor Wellenende: keine Hämmer/Steine dieser Welle
         events.emit('defeat', { wave });
         audio.play('defeat'); // Niederlage (0.7 U1), Musik blendet aus (musicTick)
         hazards.stop();
@@ -909,6 +919,7 @@
   enemySystem.towerGearProvider = (category) => (category === 'boss' && towerPlace === 'floor' && waves.floor ? tower.zoneOf(waves.floor).id : null); // Bereichs-Ausrüstung (T5 Teil 2)
   Object.assign(waves.callbacks, {
     onFloorStart(floor, plan) {
+      crafting.clearPending(); // nur Bosse/Eliten dieser Ebene zählen (0.8 W4)
       const zoneName = plan.zone.name;
       const title = G.t('tower.floorTitle', { floor });
       if (plan.boss) waveHud.showBanner(title, G.t('banner.waveBoss', { name: G.enemies[plan.boss].name }), '#ff5a3a');
@@ -937,7 +948,9 @@
         const item = itemGen.generate({ rarity: zoneFirst, uniqueId: gz ? gz.unique : undefined, ilvl: waves.scaling ? waves.scaling.itemLevel || 1 : 1, classId: player.classId });
         pickups.spawnItem(item, player.x, player.y - 60, 0);
       }
+      const finds = grantWaveFinds({ tower: true, tier: tower.run ? tower.run.tier : 1, floor }); // vor clearFloor: Ebene 100 speichert dort schon
       const r = tower.clearFloor(floor);
+      if (finds.length && r !== 'done') saveManager.save('loot'); // 'next'/'rest' speichern sonst nicht sofort
       quests.checkChallenges(); // Turm-Herausforderungen (Bestwert steht spätestens beim Lauf-Ende fest, Boss-Zähler sofort)
       const gained = tower.seals - sealsBefore; // Ebene, Gegner, Erstsieg (Ebene 100 auch Bestleistung)
       if (gained > 0) combat.showText(player.x, player.textY(28), zoneFirst ? G.t('tower.sealsFirst', { count: gained.toLocaleString('de-DE') }) : G.t('tower.sealsGain', { count: gained.toLocaleString('de-DE') }), 'crit');
@@ -1103,6 +1116,8 @@
       const item = itemGen.generate({ rarity: reward.item.rarity, ilvl: Math.max(progression.level, waves.wave), classId: player.classId });
       inventory.add(item, true); // Belohnungen gehen nie verloren, auch bei vollem Inventar
     }
+    // Materialien (0.8 W4, z. B. Schmiedesteine) zuletzt: eine Rezept-Entdeckung speichert dann alles mit
+    if (reward.materials) for (const id of Object.keys(reward.materials)) crafting.addMaterial(id, reward.materials[id]);
     return G.questText.rewardParts(reward).join(' · ');
   }
 
@@ -1219,6 +1234,7 @@
   // Weltwechsel: Arena aufräumen, Fortschritt der Zielwelt laden, Welle neu starten
   function switchWorld(id) {
     if (towerLock('world') || !worlds.switchTo(id)) return false;
+    crafting.clearPending(); // Weltwechsel vor Wellenende: nichts (0.8 W4)
     events.emit('worldSwitched', { world: id }); // Meisterschaft: Weltwechsel beendet den Lauf
     hazards.stop();
     enemySystem.clear();
@@ -1252,6 +1268,7 @@
   // ----- Turm: Ablauf (Betreten, Ebenen, Rast, Tod, Rückkehr) -----
   // Arena aufräumen wie beim Weltwechsel; pickups.clear() bringt Legendär/MIMO vom Boden ins Inventar (geht nie verloren)
   function clearTowerArena() {
+    crafting.clearPending();
     hazards.stop();
     enemySystem.clear();
     pickups.clear();
@@ -1590,6 +1607,7 @@
     canOpen: canOpenAs('crafting'),
     onChanged: () => saveManager.save('crafting'), // false = nicht gesichert (das Menü warnt)
     onHammer: () => saveManager.save('hammer'), // W3: Verbrauch + Wurf sofort; false = misslungen → Menü setzt alles zurück
+    onForge: () => saveManager.save('forge'), // W4: Verbessern (Kosten + Wurf) sofort; false = misslungen → Menü nimmt den Versuch zurück
     audio,
     calm: () => settings.get('quality') === 'low' || !!(reducedMotion && reducedMotion.matches),
   });
@@ -1602,6 +1620,7 @@
   // Prestige: Stufe zurück auf 1, ausgewählte Dinge bleiben (siehe js/data/prestige.js keeps/resets)
   function performPrestige() {
     if (!prestige.canPrestige(progression.level) || towerLock('prestige')) return false;
+    crafting.clearPending();
     const points = prestige.pointsFor(progression.level, stats.highestWave);
     const newTitles = prestige.advance(points);
     // Arena aufräumen (Legendär/MIMO vom Boden kommen ins Inventar, seltene Materialien in den Beutel)
@@ -1768,7 +1787,11 @@
   });
 
   // Nach jedem Laden/Import/Zurücksetzen: Welt aufräumen, Welle neu starten, Kamera springen
+  // Zurücksetzen/Import/Wiederherstellen (0.8 W4, speicher-waechter): Bodenbeute vor dem Speichern des neuen Stands verwerfen,
+  // sonst stünde sie dort ein zweites Mal (die Sicherung davor enthält sie weiterhin)
+  saveManager.on('replacing', () => { crafting.clearPending(); pickups.clear(false); });
   saveManager.on('loaded', () => {
+    crafting.clearPending();
     hazards.stop();
     enemySystem.clear();
     pickups.clear(false); // geladener Stand ist maßgeblich (Legendär/MIMO vom Boden wurden mitgespeichert)
