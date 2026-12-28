@@ -1,4 +1,11 @@
-# Übergabe – Stand 28.12.2026 (**0.8 in Arbeit, Etappe W4 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+# Übergabe – Stand 28.12.2026 (**0.8 in Arbeit, Etappe W5 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+
+## 0.8 Etappe W5 Turm-Bosse + Abschluss (28.12.2026, patch/0.8)
+- Turm-Bosse: `towerHits.tower` in `js/data/bosses.js` (base force 0 / hold 5 / gPause 0,5, je Boss `main` pro Phase und `hp { 1: … }` nur Stufe I), bossKit nutzt `bk.gd` (= Welt- oder Turmdaten), `_forceMain` prüft im Turm `script.allow`. Neue Kombis (je Boss eine, Gewicht 2 in der letzten Phase), Pausen P2/P3 kürzer, `isv.nova`/`isv.kreisnova` Warnzeit länger. Doku: technik.md „Phasenschutz“.
+- Messung: A1 `Ausgaben/0.8-w5/a1-messung.md` (Stand W4), Endstand `Ausgaben/0.8-w5/bot/a5-auswertung.md` (Spiel-Kopie `bot/g-a5`), Zwischenrunden `out-a4r1`, `out-a4r2`. Krieger E50: Bot-Schwäche (Todeskegel ausweichbar), Gegenprobe `bot/diag/run-d5.ps1`.
+- Weiter: Rucksack-Fehler (`pickups._collect` → true/false, Test in items), Fundmeldung `waveHud.showFind` (statt Banner für Hämmer/Steine), Verbessern schmal (`.fg-dock`), Turm-Übersicht schmal (`.tm-narrow`, `towerMenu._fit`), `crafting.lacks`, Patchnotes neu (redakteur).
+- Bilder `Ausgaben/0.8-w5/breit|schmal`; Teststand Platz 1 `Ausgaben/teststand-0.8-w5-magier-turm-waffen.mbsave`.
+- **Nächster Schritt: Spieltest des Nutzers; Release 0.8 erst auf „Patch hochladen“ + „Ja“.**
 
 ## 0.8 Etappe W4 Verbessern mit Chance (28.12.2026, patch/0.8)
 - Daten: Material `forgeStone` (keep: true, Stufe Episch), `upgrade.weapon` (Stein, Chancen +1…+10), Tabelle `forgeStones` in `js/data/crafting.js`; Quests `d_upgrade3` (nur Erfolge, +2 Steine) und `w_upgrade10` „Meisterhände“.
@@ -6,7 +13,7 @@
 - Menü: Chance groß, Hinweis unter 100 %, Stein-Knopf mit Anzahl (Ziehen legt nur ein), Ergebniszeile mit Symbol (Platz reserviert), Animation `_strike` ok/fail (Klang `forgeFail`), schmal Scroll zum Detail (`_narrowScroll`), Doppelklick/Tastenwiederholung gesperrt. Waffenboni: „Vorher“ nach Art sortiert, schmal neue Boni zuerst. Reiter breit in einer Zeile.
 - Rechnung `Ausgaben/0.8-w4/schmiedestein-rechnung.md`; Bilder `Ausgaben/0.8-w4/breit|schmal`; Teststand Platz 1 `Ausgaben/teststand-0.8-w4-schmiedesteine-waffen.mbsave`.
 - Offen (Fragen an den Nutzer): vorbestehender Fehler `pickups.js` (voller Rucksack wird nur einmal je Tick geprüft – zwei Funde im selben Tick bei einem freien Platz können ein Legendär/MIMO-Item verlieren); Quest-Steine zählen als `materialsFound`; „Es fehlt:“ fest im Code (`crafting.js`); Reserve Boss 12 %/Mini 6 %.
-- **Nächster Schritt: W5 (Boss-Ausgleich, Turm-Übersicht 390 px, Abschluss) erst nach Freigabe des Nutzers.**
+- W4 abgenommen (643/643).
 
 ## 0.8 Etappe W3 Die drei Hämmer (28.12.2026, patch/0.8)
 - Daten: Materialien `hammerReroll/hammerFine/hammerGold` (keep: true) und Tabelle `hammers` (Welt/Turm/Ebene 100/Truhen) in `js/data/crafting.js`. Logik: `G.weaponBonus.rerollAll/rerollOne/worseWeaponPowerChance` (gleicher Würfel wie Funde), `crafting.useHammer` (gibt `undo` zurück), `rollHammerDrops/grantFloor100/grantChest`, `inventory.setBonuses`.

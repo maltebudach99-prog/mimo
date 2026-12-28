@@ -193,7 +193,7 @@
         if (bursts[i].time >= bursts[i].duration) this.bursts.releaseAt(i);
       }
       if (this.fullHintTimer > 0) this.fullHintTimer -= dt;
-      const inventoryFull = this.inventory ? this.inventory.isFull() : false;
+      const inv = this.inventory; // 0.8 W5: „voll“ je Item neu prüfen – zwei Funde im selben Takt bei einem freien Platz verlieren nichts
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i];
         p.age += dt;
@@ -224,7 +224,7 @@
         if (pl.dead || p.age < (p.type === 'item' ? 0.6 : 0.35)) continue; // kurz liegen lassen, damit man das Auftauchen sieht
 
         // Begleiter sammeln, was zu ihren Typen passt
-        if (this.collectors.length > 0 && !(p.type === 'item' && inventoryFull)) {
+        if (this.collectors.length > 0 && !(p.type === 'item' && inv && inv.isFull())) {
           let taken = false;
           for (let c = 0; c < this.collectors.length && !taken; c++) {
             const col = this.collectors[c];
@@ -233,7 +233,7 @@
             const cy = col.y - p.y;
             const cd = Math.sqrt(cx * cx + cy * cy);
             if (cd <= col.radius) {
-              this._collect(p);
+              if (!this._collect(p)) break; // Inventar nimmt es nicht an → bleibt liegen
               p.item = null;
               this.pool.releaseAt(i);
               taken = true;
@@ -250,7 +250,7 @@
         const dy = pl.y - p.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
         // Volles Inventar: Items bleiben liegen (nur Hinweis)
-        if (p.type === 'item' && inventoryFull) {
+        if (p.type === 'item' && inv && inv.isFull()) {
           if (dist <= pl.radius + d.collectRadius + 10 && this.fullHintTimer <= 0) {
             this.showText(pl.x, pl.textY(14), G.t('msg.inventoryFull'), 'info');
             this.fullHintTimer = 2;
@@ -258,7 +258,7 @@
           continue;
         }
         if (dist <= pl.radius + d.collectRadius) {
-          this._collect(p);
+          if (!this._collect(p)) continue; // Inventar nimmt es nicht an → bleibt liegen
           p.item = null;
           this.pool.releaseAt(i);
         } else if (dist < d.magnetRadius * (1 + (pl._talent ? pl._talent('pickupRadius') : 0))) { // Talent: größerer Sammelradius
@@ -269,6 +269,7 @@
       }
     }
 
+    // true = aufgehoben (Bodenstück darf weg); false = Inventar hat das Item abgelehnt, es bleibt als 'item' liegen (0.8 W5)
     _collect(p) {
       const pl = this.player;
       if (p.type === 'coin') {
@@ -286,16 +287,16 @@
         this.showText(pl.x, pl.textY(10), G.t('pickup.mana', { amount: this.data.manaAmount }), 'info');
       } else if (p.type === 'item') {
         p.type = 'taken'; // vor dem Gutschreiben: ein Sofortspeichern (Quest) zählt das Bodenstück nicht mit
-        if (this.inventory.add(p.item)) {
-          this.showText(pl.x, pl.textY(14), p.item.name, `item-${p.item.rarity}`);
-          if (this.audio) this.audio.play('pickup');
-        }
+        if (!this.inventory.add(p.item)) { p.type = 'item'; return false; }
+        this.showText(pl.x, pl.textY(14), p.item.name, `item-${p.item.rarity}`);
+        if (this.audio) this.audio.play('pickup');
       } else if (p.type === 'material') {
         p.type = 'taken'; // wie oben: Bodenstück gilt ab jetzt als aufgehoben
         if (this.onMaterial) this.onMaterial(p.material, p.value, true); // true = vom Spieler aufgehoben (nicht beim Aufräumen)
         const m = G.craftingData ? G.craftingData.materials[p.material] : null;
         if (m) this.showText(pl.x, pl.textY(12), G.t('pickup.material', { count: p.value, name: m.name }), `item-${m.tier}`);
       }
+      return true;
     }
 
     _renderMaterial(ctx, p, bob) {

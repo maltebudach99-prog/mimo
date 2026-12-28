@@ -266,6 +266,54 @@
       assert(env.texts.includes('Inventar voll!'));
     });
 
+    // 0.8 W5 B1: „voll“ wird je Item neu geprüft – ein freier Platz, zwei Funde im selben Takt: nichts geht verloren (Spieler, Begleiter, Speichern)
+    test('Ein freier Platz, Legendär + MIMO im selben Takt: eins im Inventar, eins bleibt liegen (Spieler, Begleiter, Speichern)', () => {
+      const prep = (env) => { for (let k = env.inventory.count; k < D.capacity - 1; k++) env.inventory.add(item()); };
+      const settle = (env) => { for (const p of env.pickups.pool.active) { p.age = 1; p.vx = p.vy = 0; } };
+      const ground = (env) => env.pickups.pool.active.filter((p) => p.type === 'item');
+      // Spieler
+      const a = makeEnv(); prep(a);
+      a.pickups.spawnItem(item({ rarity: 'legendary' }), a.player.x + 3, a.player.y, 0);
+      a.pickups.spawnItem(item({ rarity: 'mimo' }), a.player.x - 3, a.player.y, 0);
+      settle(a); a.pickups.update(DT);
+      assert(a.inventory.count === D.capacity && ground(a).length === 1 && a.pickups.pool.active.length === 1, 'Spieler: ' + a.inventory.count + ' / ' + ground(a).length);
+      // Begleiter (Spieler weit weg)
+      const b = makeEnv(); prep(b);
+      b.pickups.collectors = [{ x: b.player.x + 2000, y: b.player.y, radius: 60, magnet: 120, types: ['item'] }];
+      b.pickups.spawnItem(item({ rarity: 'legendary' }), b.player.x + 2000, b.player.y + 4, 0);
+      b.pickups.spawnItem(item({ rarity: 'mimo' }), b.player.x + 2000, b.player.y - 4, 0);
+      settle(b); b.pickups.update(DT);
+      assert(b.inventory.count === D.capacity && ground(b).length === 1, 'Begleiter: ' + b.inventory.count + ' / ' + ground(b).length);
+      // Begleiter und Spieler im selben Takt
+      const c = makeEnv(); prep(c);
+      c.pickups.collectors = [{ x: c.player.x + 2000, y: c.player.y, radius: 60, magnet: 120, types: ['item'] }];
+      c.pickups.spawnItem(item({ rarity: 'legendary' }), c.player.x + 2000, c.player.y, 0);
+      c.pickups.spawnItem(item({ rarity: 'mimo' }), c.player.x + 3, c.player.y, 0);
+      settle(c); c.pickups.update(DT);
+      assert(c.inventory.count === D.capacity && ground(c).length === 1, 'Begleiter + Spieler: ' + c.inventory.count + ' / ' + ground(c).length);
+      // Speichern: beide genau einmal, Laden ohne doppelte IDs
+      a.inventory.extraItemsProvider = () => a.pickups.protectedGroundItems();
+      const data = JSON.parse(JSON.stringify(a.inventory.serialize()));
+      const rare = data.items.filter((x) => x.rarity === 'legendary' || x.rarity === 'mimo');
+      assert(rare.length === 2 && new Set(data.items.map((x) => x.id)).size === data.items.length, 'gespeichert: ' + rare.length);
+      const d = makeEnv(); d.inventory.deserialize(data);
+      assert(d.inventory.count === D.capacity + 1 && new Set(d.inventory.items.map((x) => x.id)).size === d.inventory.count, 'geladen: ' + d.inventory.count);
+      return 'Spieler, Begleiter, beide zusammen und Speichern: nichts verloren';
+    });
+
+    test('Lehnt das Inventar ein Item ab, bleibt es als Item liegen (nicht als aufgehoben markiert)', () => {
+      const env = makeEnv();
+      env.inventory.add = () => false;
+      env.pickups.spawnItem(item({ rarity: 'mimo' }), env.player.x + 3, env.player.y, 0);
+      for (const p of env.pickups.pool.active) { p.age = 1; p.vx = p.vy = 0; }
+      env.pickups.update(DT);
+      const p = env.pickups.pool.active[0];
+      assert(p && p.type === 'item' && p.item && env.pickups.protectedGroundItems().length === 1, 'Stück: ' + (p && p.type));
+      delete env.inventory.add; // Platz schaffen → wird eingesammelt
+      env.pickups.update(DT);
+      assert(env.inventory.count === 1 && env.pickups.pool.active.length === 0, 'nach Platz nicht eingesammelt');
+    });
+
     test('Legendär/MIMO verschwinden nie vom Boden, Normal nach Zeitlimit', () => {
       const env = makeEnv();
       env.player.setPosition(100, 100); // weit weg, nichts einsammeln

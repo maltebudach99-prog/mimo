@@ -337,12 +337,9 @@
     return crafting.rollMaterialDrops(def, worlds.currentId);
   };
   // Fund eines Hammers oder Schmiedesteins deutlich zeigen (Einblendung); gespeichert wird beim Aufrufer
+  // 0.8 W5 B2: kleine Meldung oben unter der Wellenanzeige (mehrere Funde zusammen), statt großem Banner in der Bildmitte
   function announceHammers(list) {
-    const stone = G.craftingData.forgeStones ? G.craftingData.forgeStones.id : null;
-    for (const h of list) {
-      const m = G.craftingData.materials[h.id];
-      waveHud.showBanner(h.id === stone ? G.t('forge.found') : G.t('hammer.found'), h.count > 1 ? `${h.count}× ${m.name}` : m.name, h.id === stone ? '#9fd8e8' : '#c9a8ff');
-    }
+    if (list && list.length) waveHud.showFind(list);
   }
   // Abschluss einer Welle (Hauptwelt) bzw. Ebene (Turm): vorgemerkte Funde würfeln, direkt gutschreiben, zeigen → [{ id, count }]
   function grantWaveFinds(wave) {

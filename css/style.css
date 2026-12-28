@@ -2451,3 +2451,26 @@ body[data-device="pad"]:not(.title-open) .menu-rail { bottom: 48px; }
   .hb-weapon strong { font-size: 15px; flex: 1 1 0; min-width: 0; }
   .hb-weapon > .muted, .hb-weapon .hb-wp { flex-basis: 100%; margin-top: 0; }
 }
+/* 0.8 W5 B3: Verbessern – Knopfleiste; schmal unten im Fenster festgeklebt mit Chance, Werte ohne Umbruch zwischen Zahl und % */
+.fg-dock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.fg-dock .craft-btn { margin-top: 6px; }
+.fg-dock .craft-err { flex-basis: 100%; }
+.fg-dock-pct { display: none; }
+.upg-stats td:not(:first-child) { white-space: nowrap; } .upg-stats td:first-child { overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 699px) {
+  .fg-dock { position: sticky; bottom: -1px; z-index: 5; isolation: isolate; margin: 10px -20px 0; padding: 8px 20px 10px; background: #13112b; border-top: 1.5px solid var(--m-line); }
+  .fg-dock-pct { display: inline; font: 800 24px "MIMO Ziffern", system-ui, sans-serif; color: #f3efff; white-space: nowrap; }
+  .fg-dock .craft-btn { margin-top: 0; flex: 1; }
+}
+/* 0.8 W5: Turm-Übersicht auf schmalen Bildschirmen (unter 700 px, towerMenu._fit): einspaltig, rechte Spalte unter der Liste,
+   per zoom auf die Fensterbreite (zoom statt transform, damit die Scrollhöhe stimmt), nichts ragt seitlich heraus */
+.tm-stage.tm-narrow-stage { overflow-x: hidden; overflow-y: auto; }
+.tm-win.tm-narrow { position: relative; left: 0; top: 0; width: 1080px; height: 1960px; transform: none; zoom: var(--k, 1);
+  margin-left: -80px; background: rgba(13, 11, 30, 0.96); }
+.tm-narrow .tm-colR { position: absolute; left: 0; top: 0; transform: translate(-880px, 880px); }
+.tm-narrow > .tm-window, .tm-narrow > .tm-gem, .tm-narrow > .tm-line { display: none; }
+.tm-narrow #tower-title { left: 540px !important; top: 46px !important; }
+.tm-narrow .tm-tier { top: 96px !important; }
+.tm-narrow .tm-shopbtn { left: 780px !important; top: 96px !important; }
+.tm-narrow :is(.tm-zfloors, .tm-sub18) { font-size: 21px; }
+.tm-narrow .tm-loot { background: rgba(11, 10, 28, 0.82); }

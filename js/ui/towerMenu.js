@@ -275,8 +275,12 @@
     _fit() {
       const w = this.root.querySelector('.tm-win');
       if (!w) return;
-      const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-      w.style.setProperty('--k', String(Math.max(0.3, k)));
+      // 0.8 W5: schmale Bildschirme (unter 700 px) – Übersicht einspaltig (rechte Spalte unter der Liste), auf Fensterbreite gezoomt, nur senkrecht scrollbar
+      const narrow = window.innerWidth < 700 && !!w.querySelector('.tm-colR');
+      w.classList.toggle('tm-narrow', narrow);
+      w.parentNode.classList.toggle('tm-narrow-stage', narrow);
+      const k = narrow ? window.innerWidth / 920 : Math.max(0.3, Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
+      w.style.setProperty('--k', String(k));
     }
 
     _zoneState(i, beaten) {
@@ -597,7 +601,8 @@
           this._txt('tm-numt', 48, 38, String(i + 1), 'center') + this._txt('tm-zname', 92, 26, z.name) +
           this._txt('tm-zfloors', 92, 54, G.t('tower.tmFloors', { from: i * per + 1, to: i * per + per })) + label + '</button>';
       });
-      // rechts: Bereich sel – Boss mit Beute (T5), Ebenen, beste Ebene, Versuche, Knöpfe
+      // rechts: Bereich sel – Boss mit Beute (T5), Ebenen, beste Ebene, Versuche, Knöpfe (0.8 W5: eigene Gruppe, schmal unter die Liste geschoben)
+      h += '<div class="tm-colR">';
       const z = zones[sel], hid = this._zoneState(sel, beaten) === 'locked', bigImg = this._bossImg(z.boss.id, hid);
       const bossName = hid ? G.t('tower.tmUnknown') : G.enemies[z.boss.id] ? G.enemies[z.boss.id].name : '';
       const R = 118 / 96 * 320;
@@ -656,6 +661,7 @@
       h += `<button type="button" class="tm-back" data-tower="close" style="left:${RX + 540}px;top:892px">` +
         this._shape('tm-back-shape', 0, 0, 260, 92, 34, 'point') + this._txt('tm-btxt', 130, 47, G.t('tower.back'), 'center') + '</button>';
       if (note) h += `<p class="tm-t tm-note" style="left:${RX}px;top:1006px">${esc(note)}</p>`;
+      h += '</div>';
       // Verläufe der Zeilen (Bossbild zum Text hin ausblenden), je Zustand einmal
       const fade = (id, col) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${W0 - 260}" y1="0" x2="${W0 - 150}" y2="0"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;
       const defs = `<svg class="tm-defs" width="0" height="0" aria-hidden="true"><defs>${fade('tm-fade-done', '#13112b')}${fade('tm-fade-open', '#13112b')}${fade('tm-fade-locked', '#0e0d1f')}` +

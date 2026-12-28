@@ -2982,3 +2982,12 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Nachfrage beim Nutzer (28.12.2026): Bosse sind **„zu schnell tot und zu unbedrohlich“**. W5 braucht also beides: längere Kämpfe und mehr Gefahr.
 - Empfehlung Gefahr: nicht einfach mehr Schaden (Treffer nehmen schon 25–80 % des Lebens), sondern dafür sorgen, dass Angriffe öfter kommen und schwerer zu umgehen sind: jede Phase zeigt ihre wichtigsten Angriffe sicher, kürzere Pausen, in der letzten Phase Angriffe kombiniert. Immer mit klarer Warnung. Vorher messen, wie viele Angriffe je Kampf überhaupt kommen, wie viele treffen und wie viel Lebensraub/Heilung ausgleicht.
 - Grenze: Der Krieger gewann Ebene 50 im Bot schon in 0.7.1 nur 1 von 4 Kämpfen (wenige Läufe). Nahkämpfer dürfen nicht unfair getroffen werden, je Klasse prüfen.
+
+### 0.8 W4 Verbessern mit Chance, 28.12.2026 (969b51f) – Befund Berater
+- `main` 1a6318f, neuestes Release v0.7.1, Format 23. Alle 16 Seiten selbst wiederholt: 643/643.
+- Code gelesen: Chancen wie beschlossen, Kosten auch bei Fehlschlag, Stufe sinkt nie, Rücknahme bei misslungenem Speichern, Sperre gegen Doppelklick. Funde erst bei Wellenende, bei Tod und Weltwechsel gelöscht. Die sicheren Steine im Wald (Welle 2, 4, 7) sind laut Rechnung nicht wiederholbar, weil jede Welle nur einmal abgeschlossen wird. Steine und Hämmer je Stunde sind gerechnet, nicht gemessen.
+- Bilder angesehen (Auswahl breit und schmal): gut. Offen: Das große Fundbanner steht mitten im Bild, während die nächste Welle schon läuft, und verdeckt Warnflächen. Schmal rutscht „%“ in eine zweite Zeile, und der Knopf „Verbessern“ ist erst nach Scrollen zu sehen.
+- **Rucksack-Fehler bestätigt** (`js/systems/pickups.js` Zeile 196 und `_collect`): Voll wird nur einmal je Takt geprüft, ein zweites Item im selben Takt geht verloren. In W5 beheben, auch für Begleiter.
+- Patchnotes: Hämmer und Schmiedesteine sind für Spieler ganz neu. Sätze wie „gibt es jetzt erst“ oder „nicht mehr per Weltwechsel“ beschreiben etwas, das nie veröffentlicht war → streichen, aus Sicht von 0.7.1 schreiben.
+- Empfehlungen: Preise der Turmwaffen und Fundchancen so lassen; Ebene 100 wie gebaut; Quest-Steine in der Statistik so lassen.
+- W5 Boss-Ausgleich: Der Phasenschutz (`bossKit._guardTick`) ist vorhanden, gilt aber nur für Welt-Bosse. Bei diesen lag sein Anteil bei starken Figuren trotz Kürzung noch bei etwa 65 %. Im Turm deshalb Anteil begrenzen (höchstens etwa 35 %) und mit etwas Leben und dichteren Angriffen mischen.

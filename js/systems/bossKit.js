@@ -220,8 +220,9 @@
     // Je Takt: Solange der Hauptangriff der Phase (oder sein Ersatz) nicht ganz gezeigt wurde, setzt der Boss e.hpGuard = 1 Lebenspunkt
     // über der nächsten Phasengrenze (letzte Phase: 1) – Enemy.absorb hält jeden Schaden dort an. bk.guarded = der Schutz hält gerade
     // (Anzeige, Zwang zum Hauptangriff); bk.gHold zählt nur diese Zeit, ab hold s fällt der Schutz weg (nie ein hängender Kampf).
+    // 0.8 W5: derselbe Schutz für die zehn Turm-Bosse (towerHits.tower) – bk.gd = Schutzdaten (Welt: bk.wh, Turm: eigener Satz)
     _guardTick(e, bk, dt) {
-      const w = bk.wh, g = w.main && w.main[bk.phase];
+      const w = bk.gd, g = w.main && w.main[bk.phase];
       if (!g || bk.gShown || bk.gHold >= w.hold) { e.hpGuard = 0; bk.guarded = false; return; }
       const next = bk.phases[bk.phase + 1];
       const lim = next ? e.maxHp * next.at + 1 : 1;
@@ -232,10 +233,12 @@
 
     // Hauptangriff (oder Ersatz) als nächster Zug, solange der Schutz hält – true = gestartet
     _forceMain(e, sys, p) {
-      const bk = e.bk, g = bk.wh.main[bk.phase];
+      const bk = e.bk, g = bk.gd.main[bk.phase];
+      const S = !bk.wh && G.bossScripts ? G.bossScripts[bk.def.script] : null; // Turm: Skript-Sperren gelten auch beim Erzwingen (boss-designer W5)
       for (let k = 0; k < g.length; k++) {
         const id = g[k];
         if (!this._can(e, id, sys, p)) continue;
+        if (S && S.allow && !S.allow(e, id, this)) continue;
         const pa = bk.ph.pattern;
         if (pa && pa.id === id) { // kartenweites Muster: nie während eines anderen Musters oder einer Gelände-Warnung
           if (!sys.hazards || sys.hazards.patternBusy() || this._cmdWarning()) continue;
@@ -292,6 +295,11 @@
       const WH = G.bossData.towerHits.world; // 0.7 WB8: Welt-Boss der Hauptwelt (nie im Turm)
       const wh = def.world && this.tFloor <= 0 && WH ? WH[e.def.boss] || null : null;
       if (wh && wh.hp !== 1) { e.maxHp = Math.round(e.maxHp * wh.hp); e.hp = e.maxHp; }
+      // 0.8 W5: Turm-Bosse – Phasenschutz und Lebensfaktor je Stufe (towerHits.tower), einmal beim Auftritt zusammengesetzt
+      const TW = G.bossData.towerHits.tower;
+      const tw = !wh && this.tFloor > 0 && TW && TW[e.def.boss] ? Object.assign({}, TW.base, TW[e.def.boss]) : null;
+      const thp = tw && tw.hp ? tw.hp[this.tTier] || 1 : 1;
+      if (thp !== 1) { e.maxHp = Math.round(e.maxHp * thp); e.hp = e.maxHp; }
       e.hpGuard = 0;
       e.bk = {
         def, phases, mans, kill: K, kmans, lethal: false, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: phases[0],
@@ -303,7 +311,7 @@
         cyc: 0, opened: false, t0: this.clock, cdAt: Object.create(null), breaks: 0, // feste Reihenfolge, Eröffnung, Abklingzeiten, Säulenbrüche (0.7 WB1)
         topCmd: { cmd: 'remove', target: null, warn: 0, x: 0, y: 0, r: 0, look: null, onApply: (b, c) => { if (G.bossArena) G.bossArena.rubble(c.x, c.y, c.r, c.look); } },
         beatT: 0, beatN: 0, tick: false,     // Takt (def.beat), T4 A2
-        wh, manId: null, gShown: false, gHold: 0, guarded: false, // Phasenschutz (0.7 WB8): Werte, laufendes Manöver, Hauptangriff gezeigt, Haltezeit, hält gerade
+        wh, gd: wh || tw, manId: null, gShown: false, gHold: 0, guarded: false, // Phasenschutz (0.7 WB8): Werte, laufendes Manöver, Hauptangriff gezeigt, Haltezeit, hält gerade
         // Manöver-Zustand (wiederverwendet, keine Allokation je Manöver)
         st: { t: 0, id: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false, kept: 0, far: 0, stall: 0 },
       };
@@ -363,7 +371,7 @@
       const R = G.bossData.rules;
       const p = sys.targetFor ? sys.targetFor(e, dt) : sys.player;
       const phases = bk.phases;
-      if (bk.wh) this._guardTick(e, bk, dt); // 0.7 WB8: vor der Schwelle (der Schutz hält 1 Lebenspunkt darüber)
+      if (bk.gd) this._guardTick(e, bk, dt); // 0.7 WB8: vor der Schwelle (der Schutz hält 1 Lebenspunkt darüber)
       // B1: Phasenschwelle (großer Treffer: gleich in die tiefste Phase)
       if (bk.mode !== 'intro' && bk.phase + 1 < phases.length && e.hp <= e.maxHp * phases[bk.phase + 1].at) {
         let n = bk.phase + 1;
@@ -411,7 +419,7 @@
           if (e.stunTime <= 0 && !bk.still) this._walk(e, dt, p, sys);
           else if (bk.still) e.facing = Math.atan2(p.y - e.y, p.x - e.x);
           bk.pause -= dt;
-          if (bk.guarded && bk.gHold >= (bk.wh.force || 0) && bk.pause > bk.wh.gPause) bk.pause = bk.wh.gPause; // 0.7 WB9: Schutz hält → kurze Pause vor dem Hauptangriff
+          if (bk.guarded && bk.gHold >= (bk.gd.force || 0) && bk.pause > bk.gd.gPause) bk.pause = bk.gd.gPause; // 0.7 WB9: Schutz hält → kurze Pause vor dem Hauptangriff
           if (bk.pause <= 0 && e.stunTime <= 0 && onBeat) this._next(e, sys, p);
           break;
         case 'man': {
@@ -587,7 +595,7 @@
         const pa = bk.ph.pattern; // Muster nicht direkt nach dieser Kette (pattern.notAfter = Ketten-Id, Abstand gap s)
         if (pa && pa.notAfter === bk.last) bk.patT = Math.max(bk.patT, pa.gap || 3);
       }
-      if (bk.guarded && bk.gHold >= (bk.wh.force || 0) && this._forceMain(e, sys, p)) return; // 0.7 WB8: Schutz hält seit force s → Hauptangriff jetzt
+      if (bk.guarded && bk.gHold >= (bk.gd.force || 0) && this._forceMain(e, sys, p)) return; // 0.7 WB8: Schutz hält seit force s → Hauptangriff jetzt
       const ph = bk.ph;
       if (ph.pattern && bk.patT <= 0 && sys.hazards && !sys.hazards.patternBusy() && !this._cmdWarning()) { // nie während einer Gelände-Warnung (keine neue Lava auf den sicheren Flächen)
         bk.patT = ph.pattern.every;
@@ -738,7 +746,7 @@
       const bk = e.bk;
       const st = bk.st;
       if (bk.man && bk.man.window) this.openWindow(e, bk.man.window.dur, bk.man.window.mult);
-      if (bk.wh && !bk.gShown) this._shown(bk, st);
+      if (bk.gd && !bk.gShown) this._shown(bk, st);
       this._land(e);
       e.state = 'boss';
       bk.man = null;
@@ -760,7 +768,7 @@
     // 0.7 WB8: Manöver zu Ende (auch Betäubung am Block) – war es der Hauptangriff der Phase bzw. sein Ersatz, oder die letzte Stufe
     // einer solchen Kette? Dann fällt der Phasenschutz weg.
     _shown(bk, st) {
-      const g = bk.wh.main && bk.wh.main[bk.phase];
+      const g = bk.gd.main && bk.gd.main[bk.phase];
       if (!g || st.abort) return; // abgebrochen = nicht ganz gezeigt (code-pruefer); die Höchstdauer löst den Schutz trotzdem
       const chainDone = bk.chain && bk.step + 1 >= bk.chain.steps.length;
       for (let k = 0; k < g.length; k++) if (g[k] === bk.manId || (chainDone && g[k] === bk.last)) { bk.gShown = true; return; }

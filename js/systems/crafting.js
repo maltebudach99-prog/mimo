@@ -121,7 +121,7 @@
       const cost = this.upgradeCost(item);
       if (!cost) return G.t('error.upgradeMaxed');
       const lacks = this.missing(cost);
-      return lacks.length ? `Es fehlt: ${lacks.join(', ')}` : null;
+      return lacks.length ? G.t('crafting.lacks', { list: lacks.join(', ') }) : null;
     }
 
     // Ein Versuch (0.8 W4): Kosten werden immer bezahlt, bei Erfolg Stufe +1, bei Fehlschlag bleibt alles andere (Stufe sinkt nie).
@@ -327,7 +327,7 @@
       if (!this.isDiscovered(recipe.id)) return G.t('error.recipeUnknown');
       if (recipe.type === 'item' && !this.player.classId) return G.t('error.chooseClass');
       const lacks = this.missing(recipe.cost);
-      return lacks.length ? `Es fehlt: ${lacks.join(', ')}` : null;
+      return lacks.length ? G.t('crafting.lacks', { list: lacks.join(', ') }) : null;
     }
 
     // Gibt { item } oder { material, count } zurück, sonst null

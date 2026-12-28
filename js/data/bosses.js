@@ -169,6 +169,25 @@
       mimoGuardian: { hp: 1.3, share: 0.45, gap: 1.5, repeat: 4, force: 1, hold: 5, gPause: 0.5, moves: ['pf.faecher', 'pf.lauf', 'pf.strahl', 'pf.strom'],
         main: [['pf.faecher', 'pf.stampf'], ['pf.k0', 'pf.lauf'], ['pf.strahl', 'pf.lauf'], ['pf.strom', 'pf.strahl']] },
     },
+    // 0.8 W5 Turm-Bosse länger und gefährlicher (Spieltest des Nutzers 28.12.2026: „zu schnell tot und zu unbedrohlich“). Gilt nur für die zehn
+    // Bereichs-Bosse im Turm. Derselbe Phasenschutz wie bei den Welt-Bossen (main/force/hold/gPause, siehe oben), Hauptangriffe boss-designer,
+    // Werte nach Bot-Messung (balance-analyst, Ausgaben/0.8-w5). Ziel: Schutz im Mittel ≤ ≈ 35 % der Kampfzeit, auch mit starker Waffe.
+    // base    Standardwerte je Boss (überschreibbar)
+    // hp      Lebensfaktor je Stufe { 1: …, 2: …, 3: … } (fehlt = 1; Stufe II/III nicht verlängern, Kämpfe dort schon lang)
+    // Mindestanteile und Todesangriffe (floor/kills oben) bleiben unverändert; ein Todesangriff ist nie Hauptangriff.
+    tower: {
+      base: { force: 0, hold: 5, gPause: 0.5 },
+      pyrkarun: { hp: { 1: 1.25 }, main: [['pyr.schmelzdruck', 'pyr.fegen'], ['pyr.ueberflug', 'pyr.fegen'], ['pyr.lavaflut', 'pyr.ueberflug']] },
+      merduun: { hp: { 1: 1.25 }, main: [['mer.blick', 'mer.walze'], ['mer.springflut', 'mer.strudel'], ['mer.zwillingsblick', 'mer.haarstich']] },
+      torgrund: { hp: { 1: 1.1 }, main: [['tor.beben', 'tor.salve'], ['tor.felsrolle', 'tor.saeulenwurf'], ['tor.erdspalt', 'tor.felsrolle']] },
+      voltharr: { hp: { 1: 1.25 }, main: [['vol.stromwand', 'vol.spulensprung'], ['vol.warnreihe', 'vol.stromwand'], ['vol.kettenschwung', 'vol.warnreihe']] },
+      umbrakhal: { hp: { 1: 1.45 }, main: [['umb.kreuz', 'umb.schwanz'], ['umb.spaltung', 'umb.kreuz'], ['umb.loeschen', 'umb.neumond']] },
+      isvaldra: { hp: { 1: 1.25 }, main: [['isv.lanze', 'isv.zapfen'], ['isv.frostnova', 'isv.schleppe'], ['isv.doppellanze', 'isv.eiswuchs']] },
+      morbarg: { hp: { 1: 1.15 }, main: [['mor.aussaat', 'mor.sporenwurf'], ['mor.erntezeit', 'mor.giftlache'], ['mor.aura', 'mor.sporenwelle']] },
+      solvarael: { hp: { 1: 1.1 }, main: [['sol.balken', 'sol.federsturm'], ['sol.urteil', 'sol.strahl'], ['sol.urteilkehr', 'sol.lichtschritt']] },
+      ferrumgor: { hp: { 1: 1.2 }, main: [['fer.kolben', 'fer.geschuetz'], ['fer.irrgarten', 'fer.foerderung'], ['fer.dampf', 'fer.stampfer']] },
+      vorgrath: { hp: { 1: 1.25 }, main: [['vor.frostspur', 'vor.zerreissen'], ['vor.spiegel', 'vor.zeitfalle'], ['vor.splitter', 'vor.salve'], ['vor.kernstoss', 'vor.rissregen']] },
+    },
   };
 
   // Bodenzonen-Vorlagen (Format js/data/groundZones.js); perOwner hoch, weil der Boss in Phase 3 bis zu 12 Zonen legt
@@ -195,18 +214,18 @@
 
   const maneuvers = {
     // Phase 1
-    'pyr.faecher': { kind: 'fan', phase: 1, windup: 1.2, glow: 0.6, lines: 5, spread: 56, width: 30, length: 900, damage: 0.8, recover: 1.6,
+    'pyr.faecher': { kind: 'fan', phase: 1, windup: 1.2, glow: 0.6, lines: 5, spread: 56, width: 30, length: 900, damage: 0.8, recover: 1.6, byPhase: { 2: { recover: 1.2 } }, // 0.8 W5 kürzere Erholung ab P2
       projectile: { kind: 'orb', speed: 380, radius: 12, color: '#ff823c', rim: '#2a0806', core: '#fff1e0' } },
     'pyr.ansturm': { kind: 'charge', phase: 1, windup: 1.4, width: 150, speed: 900, damage: 2.0, recover: 0.6, wall: 1.5,
       trail: Z_TRAIL, ram: { tag: 'basalt-', stun: 3.5, taken: 1.3 }, lean: { arc: 30, keep: 0.6, beyond: 260 } },
     'pyr.schmelze': { kind: 'melt', phase: 1, windup: 2.0, r: 140, recover: 0.8 },
-    'pyr.fegen': { kind: 'sweep', phase: 1, windup: 1.7, half: 100, r: 200, damage: 1.4, recover: 1.5 },
+    'pyr.fegen': { kind: 'sweep', phase: 1, windup: 1.7, half: 100, r: 200, damage: 1.4, recover: 1.5, byPhase: { 2: { recover: 1.1 } } }, // 0.8 W5 kürzere Erholung ab P2
     'pyr.ausbruch': { kind: 'erupt', phase: 1, windup: 1.6, count: 3, zone: Z_ERUPT, minGap: 240, spread: 420, awayFromMelt: 260, recover: 1.0,
       byPhase: { 3: { count: 6 } } },
     // Phase 2
     'pyr.ueberflug': { kind: 'overfly', phase: 2, windup: 2.0, takeoff: 0.9, flight: 1.2, width: 220, segments: 4, stagger: 0.3, zone: Z_CARPET,
-      recover: 2.0, byPhase: { 3: { double: { gap: 300 } } } },
-    'pyr.landesprung': { kind: 'leap', phase: 2, windup: 2.6, follow: 0.6, freeze: 2.0, r: 140, damage: 2.0, push: 120, breaks: 'basalt-', recover: 2.5 },
+      recover: 2.0, byPhase: { 2: { recover: 1.4 }, 3: { recover: 1.4, double: { gap: 300 } } } }, // 0.8 W5 kürzere Erholung ab P2
+    'pyr.landesprung': { kind: 'leap', phase: 2, windup: 2.6, follow: 0.6, freeze: 2.0, r: 140, damage: 2.0, push: 120, breaks: 'basalt-', recover: 2.5, byPhase: { 2: { recover: 1.8 } } }, // 0.8 W5 kürzere Erholung ab P2
     // Phase 3: Lavaflut (Muster)
     'pyr.lavaflut': { kind: 'pattern', phase: 3, pattern: 'lavaFlood', safeMarks: 'basaltinsel-', center: 300, calm: 1.0, recover: 0.5, get call() { return G.t('boss.pyrkarun.flood'); } },
 
@@ -215,7 +234,7 @@
     'tor.beben': { kind: 'quake', phase: 1, windup: 1.6, band: 70, speed: 150, lanes: { count: 3, width: 200, half: 22.5 },
       second: { delay: 1.8, rotate: 60, reach: 420 }, damage: 1.0, recover: 0.4, window: { dur: 4.0 }, byPhase: { 3: { window: { dur: 5.0 } } } },
     'tor.stampfer': { kind: 'stomp', phase: 1, windup: 1.5, r: 190, damage: 1.0, recover: 1.0 },
-    'tor.saeulenwurf': { kind: 'throw', phase: 2, windup: 1.6, r: 110, damage: 1.6, recover: 1.5, pillars: ['saeule-1', 'saeule-2', 'saeule-3', 'saeule-4'] },
+    'tor.saeulenwurf': { kind: 'throw', phase: 2, windup: 1.6, r: 110, damage: 1.6, recover: 1.5, pillars: ['saeule-1', 'saeule-2', 'saeule-3', 'saeule-4'], byPhase: { 2: { recover: 1.1 } } }, // 0.8 W5 kürzere Erholung ab P2
     'tor.felsrolle': { kind: 'charge', phase: 2, windup: 1.8, width: 200, speed: 520, damage: 1.6, recover: 0.3, wall: 0.3, roll: true,
       window: { dur: 4.5 }, byPhase: { 3: { window: { dur: 5.0 } } } },
     'tor.steinregen': { kind: 'salvo', phase: 2, windup: 1.6, count: 6, r: 100, minGap: 240, spread: 600, damage: 0.6, recover: 1.0 },
@@ -286,8 +305,8 @@
       shatter: ['eisblock-', 'eiswachstum-'], splinters: 6, splinterLen: 420, splinterWarn: 1.2, splinterFrom: 115, splinterDamage: 0.7 },
     'isv.doppellanze': { kind: 'lance', phase: 3, windup: 1.4, width: 40, count: 2, spread: 40, damage: 1.2, recover: 1.2, window: { dur: 2.0, mult: 1.3 },
       shatter: ['eisblock-', 'eiswachstum-'], splinters: 6, splinterLen: 420, splinterWarn: 1.2, splinterFrom: 115, splinterDamage: 0.7 },
-    'isv.nova': { kind: 'stomp', phase: 1, windup: 2.0, r: 200, damage: 1.0, gauge: 0.2, recover: 1.2 },
-    'isv.kreisnova': { kind: 'salvo', phase: 2, at: 'script', windup: 2.5, count: 1, r: 200, damage: 1.0, gauge: 0.2, recover: 1.2 }, // Nova auf den gefrorenen Kreis
+    'isv.nova': { kind: 'stomp', phase: 1, windup: 2.0, r: 200, damage: 1.0, gauge: 0.2, recover: 1.2, byPhase: { 2: { windup: 2.5 } } }, // 0.8 W5 Fairness Nahkampf: ab P2 längere Warnung
+    'isv.kreisnova': { kind: 'salvo', phase: 2, at: 'script', windup: 3.0, count: 1, r: 200, damage: 1.0, gauge: 0.2, recover: 1.2 }, // Nova auf den gefrorenen Kreis
     'isv.schleppe': { kind: 'sweep', phase: 1, windup: 1.8, half: 80, r: 260, damage: 1.2, recover: 1.2, trail: Z_ICETRAIL },
     'isv.teleport': { kind: 'leap', phase: 1, windup: 1.6, follow: 0, freeze: 1.6, r: 110, damage: 1.0, push: 80, target: 'throne', recover: 1.0 },
     'isv.frost': { kind: 'frost', phase: 2, windup: 1.4, dur: 8, recover: 0.8 },
@@ -562,6 +581,20 @@
     'vor.bruch': { phase: 3, steps: [{ m: 'vor.brocken', gapAfter: 0.6 }, { m: 'vor.splitter', gapAfter: 0 }] },
     'vor.verschmelzung': { phase: 4, steps: [{ m: 'vor.lanze', gapAfter: 0.5 }, { m: 'vor.salve', gapAfter: 0.6 }, { m: 'vor.mitte', gapAfter: 0.4 }, { m: 'vor.stoss', gapAfter: 0 }] },
     'vor.kernstoss': { phase: 4, steps: [{ m: 'vor.mitte', gapAfter: 0.4 }, { m: 'vor.stoss', gapAfter: 0 }] },
+  });
+
+  // ---- 0.8 W5 Kombinationen der letzten Phase (Turm-Bosse): zwei passende Angriffe mit sichtbarer Lücke zum Ausweichen, nie ein Todesangriff ----
+  Object.assign(chains, {
+    'pyr.kehraus': { phase: 3, steps: [{ m: 'pyr.fegen', gapAfter: 0.9 }, { m: 'pyr.faecher', gapAfter: 0 }] },
+    'mer.brandung': { phase: 3, steps: [{ m: 'mer.walze', gapAfter: 1.0 }, { m: 'mer.haarstich', gapAfter: 0 }] },
+    'tor.geroell': { phase: 3, steps: [{ m: 'tor.steinregen', gapAfter: 1.0 }, { m: 'tor.felsrolle', gapAfter: 0 }] },
+    'vol.rueckschlag': { phase: 3, steps: [{ m: 'vol.bumerang', gapAfter: 1.2 }, { m: 'vol.donnerklatsch', gapAfter: 0 }] },
+    'umb.nachtschnitt': { phase: 3, steps: [{ m: 'umb.kreuz', gapAfter: 1.0 }, { m: 'umb.schwanz', gapAfter: 0 }] },
+    'isv.splitterstoss': { phase: 3, steps: [{ m: 'isv.zapfen', gapAfter: 1.0 }, { m: 'isv.doppellanze', gapAfter: 0 }] },
+    'mor.atemzug': { phase: 3, steps: [{ m: 'mor.sporenwurf', gapAfter: 1.2 }, { m: 'mor.aura', gapAfter: 0 }] },
+    'sol.federgericht': { phase: 3, steps: [{ m: 'sol.strahl', gapAfter: 1.0 }, { m: 'sol.federn', gapAfter: 0 }] },
+    'fer.ventil': { phase: 3, steps: [{ m: 'fer.geschuetz', gapAfter: 1.2 }, { m: 'fer.dampf', gapAfter: 0 }] },
+    'vor.nahtsturm': { phase: 4, steps: [{ m: 'vor.stromwand', gapAfter: 1.0 }, { m: 'vor.splitter', gapAfter: 0 }] },
   });
 
   // ---- Aeryx, Sturmfürst (0.7 WB1, Welt-Boss des Sturmgipfels W6), Präfix 'aer.' ----
@@ -920,15 +953,15 @@
         { at: 1, call: null, pause: 1.0, taken: 1,
           moves: [['vor.lanze', 3], ['vor.walze', 2], ['vor.faecher', 3], ['vor.salve', 2]],
           chains: [['vor.zerreissen', 2], ['vor.frostspur', 2]] },
-        { at: 0.75, get call() { return G.t('boss.vorgrath.call2'); }, pause: 0.9, taken: 1,
+        { at: 0.75, get call() { return G.t('boss.vorgrath.call2'); }, pause: 0.7, taken: 1,
           moves: [['vor.lanze', 2], ['vor.walze', 1], ['vor.stromwand', 2], ['vor.faecher', 2], ['vor.salve', 1], ['vor.ausbruch', 2], ['vor.tausch', 2]],
           chains: [['vor.spiegel', 4], ['vor.zeitfalle', 2]] },
-        { at: 0.5, get call() { return G.t('boss.vorgrath.call3'); }, pause: 0.9, taken: 1,
+        { at: 0.5, get call() { return G.t('boss.vorgrath.call3'); }, pause: 0.7, taken: 1,
           moves: [['vor.lanze', 2], ['vor.stromwand', 2], ['vor.salve', 2], ['vor.ausbruch', 1], ['vor.splitter', 2], ['vor.brocken', 2]],
           chains: [['vor.bruch', 2]] },
-        { at: 0.25, get call() { return G.t('boss.vorgrath.call4'); }, pause: 0.9, taken: 1, pattern: { id: 'vor.rissregen', first: 12, every: 50 },
+        { at: 0.25, get call() { return G.t('boss.vorgrath.call4'); }, pause: 0.6, taken: 1, pattern: { id: 'vor.rissregen', first: 12, every: 50 },
           moves: [['vor.stromwand', 2], ['vor.ausbruch', 1], ['vor.splitter', 2], ['vor.walze', 1]],
-          chains: [['vor.verschmelzung', 3], ['vor.kernstoss', 3], ['vor.bruch', 1]] },
+          chains: [['vor.verschmelzung', 3], ['vor.kernstoss', 3], ['vor.bruch', 1], ['vor.nahtsturm', 2]] },
       ],
     },
     // Ferrumgor (T4 D1): rail = Schiene (y, half zur Mitte, speed), rows = y der Kolbenreihen, lanes = Gangmitten (Seitensalve des Rasters), arm = Teilziel (share Anteil Leben je Arm), belt.speed px/s (< halbe Laufgeschwindigkeit)
@@ -940,12 +973,12 @@
         { at: 1, call: null, pause: 1.0, taken: 1,
           moves: [['fer.armsalve', 3], ['fer.kolben', 2], ['fer.geschuetz', 2], ['fer.band', 1]],
           chains: [['fer.presse', 2]] },
-        { at: 0.6, get call() { return G.t('boss.ferrumgor.call2'); }, pause: 0.9, taken: 1, pattern: { id: 'fer.raster', first: 14, every: 55 },
+        { at: 0.6, get call() { return G.t('boss.ferrumgor.call2'); }, pause: 0.75, taken: 1, pattern: { id: 'fer.raster', first: 14, every: 55 },
           moves: [['fer.armwurf', 4], ['fer.kolben', 1], ['fer.geschuetz', 2]],
           chains: [['fer.presse', 1], ['fer.irrgarten', 2], ['fer.foerderung', 2]] },
-        { at: 0.25, get call() { return G.t('boss.ferrumgor.call3'); }, pause: 0.9, taken: 1, pattern: { id: 'fer.raster', first: 16, every: 50 },
+        { at: 0.25, get call() { return G.t('boss.ferrumgor.call3'); }, pause: 0.6, taken: 1, pattern: { id: 'fer.raster', first: 16, every: 50 },
           moves: [['fer.stampfer', 3], ['fer.dampf', 2], ['fer.kolben', 1], ['fer.geschuetz', 1]],
-          chains: [['fer.ueberdruck', 2], ['fer.foerderung', 1], ['fer.irrgarten', 1]] },
+          chains: [['fer.ueberdruck', 2], ['fer.foerderung', 1], ['fer.irrgarten', 1], ['fer.ventil', 2]] },
       ],
     },
     // Solvarael (T4 C2): cone = Gnadenkegel (r je Phase, speed px/s auf der Bahn orbit, mercy Schadensfaktor), cocoon = Kokon mit Stelen (P2), judge = Kreise des Urteils
@@ -958,12 +991,12 @@
         { at: 1, call: null, pause: 1.1, taken: 1,
           moves: [['sol.balken', 2], ['sol.hagel', 2], ['sol.sturz', 2], ['sol.kranz', 1]],
           chains: [['sol.federsturm', 2], ['sol.gericht', 1]] },
-        { at: 0.65, get call() { return G.t('boss.solvarael.call2'); }, pause: 1.0, taken: 1, pattern: { id: 'sol.urteil', first: 14, every: 55 },
+        { at: 0.65, get call() { return G.t('boss.solvarael.call2'); }, pause: 0.75, taken: 1, pattern: { id: 'sol.urteil', first: 14, every: 55 },
           moves: [['sol.balken', 1], ['sol.hagel', 1], ['sol.sturz', 2], ['sol.kranz', 1], ['sol.strahl', 3], ['sol.stelenstrahl', 4]],
           chains: [['sol.federsturm', 2], ['sol.gericht', 1], ['sol.schwerttanz', 3]] },
-        { at: 0.3, get call() { return G.t('boss.solvarael.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'sol.urteilkehr', first: 12, every: 50 },
+        { at: 0.3, get call() { return G.t('boss.solvarael.call3'); }, pause: 0.6, taken: 1, pattern: { id: 'sol.urteilkehr', first: 12, every: 50 },
           moves: [['sol.balken', 3], ['sol.hagel', 1], ['sol.sturz', 2], ['sol.strahl', 2]],
-          chains: [['sol.lichtschritt', 3], ['sol.federsturm', 1], ['sol.gericht', 1], ['sol.schwerttanz', 1]] },
+          chains: [['sol.lichtschritt', 3], ['sol.federsturm', 1], ['sol.gericht', 1], ['sol.schwerttanz', 1], ['sol.federgericht', 2]] },
       ],
     },
     // Umbrakhal (T4 C1): echo = Scheinbilder (P2), light = was entlarvt, dark = Laternen in P3 (step je gelöschter Laterne, höchstens maxOut)
@@ -976,12 +1009,12 @@
         { at: 1, call: null, pause: 1.1, taken: 1, pattern: { id: 'umb.neumond', first: 25, every: 50 },
           moves: [['umb.kegel', 3], ['umb.kreuz', 2], ['umb.schwanz', 1]],
           chains: [['umb.fang', 2], ['umb.hetze', 2]] },
-        { at: 0.65, get call() { return G.t('boss.umbrakhal.call2'); }, pause: 1.0, taken: 1, pattern: { id: 'umb.neumond', first: 22, every: 50 },
+        { at: 0.65, get call() { return G.t('boss.umbrakhal.call2'); }, pause: 0.75, taken: 1, pattern: { id: 'umb.neumond', first: 22, every: 50 },
           moves: [['umb.kegel', 3], ['umb.kreuz', 2], ['umb.schwanz', 1], ['umb.spaltung', 2], ['umb.tausch', 2]],
           chains: [['umb.fang', 1], ['umb.hetze', 2], ['umb.spiegelspiel', 3]] },
-        { at: 0.3, get call() { return G.t('boss.umbrakhal.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'umb.neumond', first: 18, every: 50 },
+        { at: 0.3, get call() { return G.t('boss.umbrakhal.call3'); }, pause: 0.6, taken: 1, pattern: { id: 'umb.neumond', first: 18, every: 50 },
           moves: [['umb.kegel', 2], ['umb.kreuz', 2], ['umb.schwanz', 1], ['umb.loeschen', 3], ['umb.orbs', 2]],
-          chains: [['umb.fang', 1], ['umb.hetze', 2], ['umb.finsternis', 2]] },
+          chains: [['umb.fang', 1], ['umb.hetze', 2], ['umb.finsternis', 2], ['umb.nachtschnitt', 2]] },
       ],
     },
     // Morbarg (T4 B2b): Signatur Pilzgarten (garden), Muster Sporenwelle in P3; Fenster nach Plumps (2 s ×1,3) und Aura-Atem (3 s ×1,5, Lamellen)
@@ -992,12 +1025,12 @@
         { at: 1, call: null, pause: 1.2, taken: 1,
           moves: [['mor.sporenwurf', 3], ['mor.aussaat', 2], ['mor.sporenstern', 2], ['mor.plumps', 2]],
           chains: [['mor.sprungsaat', 2]] },
-        { at: 0.6, get call() { return G.t('boss.morbarg.call2'); }, pause: 1.1, taken: 1,
+        { at: 0.6, get call() { return G.t('boss.morbarg.call2'); }, pause: 0.75, taken: 1,
           moves: [['mor.sporenwurf', 2], ['mor.aussaat', 2], ['mor.sporenstern', 2], ['mor.plumps', 1], ['mor.erntezeit', 2], ['mor.giftlache', 2]],
           chains: [['mor.sprungsaat', 1], ['mor.ernte', 2]] },
-        { at: 0.25, get call() { return G.t('boss.morbarg.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'mor.sporenwelle', first: 10, every: 55 },
+        { at: 0.25, get call() { return G.t('boss.morbarg.call3'); }, pause: 0.6, taken: 1, pattern: { id: 'mor.sporenwelle', first: 10, every: 55 },
           moves: [['mor.sporenwurf', 2], ['mor.aussaat', 1], ['mor.sporenstern', 2], ['mor.erntezeit', 1], ['mor.giftlache', 1], ['mor.aura', 2]],
-          chains: [['mor.ernte', 1], ['mor.aurastern', 2], ['mor.sprungsaat', 1]] },
+          chains: [['mor.ernte', 1], ['mor.aurastern', 2], ['mor.sprungsaat', 1], ['mor.atemzug', 2]] },
       ],
     },
     pyrkarun: {
@@ -1006,12 +1039,12 @@
         { at: 1, call: null, pause: 1.1, taken: 1,
           moves: [['pyr.faecher', 3], ['pyr.ansturm', 3], ['pyr.fegen', 2], ['pyr.ausbruch', 2]],
           chains: [['pyr.glutstoss', 2], ['pyr.schmelzdruck', 1]] },
-        { at: 0.6, get call() { return G.t('boss.pyrkarun.call2'); }, pause: 1.0, taken: 1,
+        { at: 0.6, get call() { return G.t('boss.pyrkarun.call2'); }, pause: 0.75, taken: 1,
           moves: [['pyr.faecher', 2], ['pyr.ansturm', 2], ['pyr.fegen', 1], ['pyr.ausbruch', 2], ['pyr.ueberflug', 2], ['pyr.landesprung', 2]],
           chains: [['pyr.glutstoss', 1], ['pyr.schmelzdruck', 1], ['pyr.himmelsritt', 2]] },
-        { at: 0.25, get call() { return G.t('boss.pyrkarun.call3'); }, pause: 0.9, taken: 1.15, pattern: { id: 'pyr.lavaflut', first: 10, every: 55 },
+        { at: 0.25, get call() { return G.t('boss.pyrkarun.call3'); }, pause: 0.6, taken: 1.15, pattern: { id: 'pyr.lavaflut', first: 10, every: 55 },
           moves: [['pyr.faecher', 2], ['pyr.ansturm', 2], ['pyr.fegen', 1], ['pyr.ausbruch', 2], ['pyr.ueberflug', 1], ['pyr.landesprung', 2]],
-          chains: [['pyr.himmelsritt', 2], ['pyr.aschesturm', 2], ['pyr.schmelzdruck', 1]] },
+          chains: [['pyr.himmelsritt', 2], ['pyr.aschesturm', 2], ['pyr.schmelzdruck', 1], ['pyr.kehraus', 2]] },
       ],
       // Signatur Schmelzzyklus: Amboss → Lava → Basaltblock → Schutt → Amboss. sites = Kennungen der Stellen (anvil = Hindernis im Raum,
       // lava/rock = Markierungen mit becomes). every/max je Phase (s, gleichzeitige Pfützen), lava = s bis zum Erstarren (cool s davor
@@ -1037,12 +1070,12 @@
         { at: 1, call: null, pause: 1.2, taken: 1,
           moves: [['tor.salve', 3], ['tor.beben', 3], ['tor.stampfer', 2]],
           chains: [['tor.steinhagel', 2]] },
-        { at: 0.6, get call() { return G.t('boss.torgrund.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'tor.doppelbeben', first: 8, every: 30, notAfter: 'tor.bergsturz', gap: 3.0 },
+        { at: 0.6, get call() { return G.t('boss.torgrund.call2'); }, pause: 0.75, taken: 1, pattern: { id: 'tor.doppelbeben', first: 8, every: 30, notAfter: 'tor.bergsturz', gap: 3.0 },
           moves: [['tor.salve', 1], ['tor.beben', 2], ['tor.stampfer', 1], ['tor.saeulenwurf', 2], ['tor.felsrolle', 2], ['tor.steinregen', 2]],
           chains: [['tor.steinhagel', 1], ['tor.bergsturz', 2]] },
-        { at: 0.3, get call() { return G.t('boss.torgrund.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'tor.doppelbeben', first: 6, every: 26, notAfter: 'tor.bergsturz', gap: 3.0 },
+        { at: 0.3, get call() { return G.t('boss.torgrund.call3'); }, pause: 0.6, taken: 1, pattern: { id: 'tor.doppelbeben', first: 6, every: 26, notAfter: 'tor.bergsturz', gap: 3.0 },
           moves: [['tor.beben', 2], ['tor.stampfer', 1], ['tor.saeulenwurf', 1], ['tor.felsrolle', 2], ['tor.steinregen', 2], ['tor.erdspalt', 3]],
-          chains: [['tor.bergsturz', 1], ['tor.erdbruch', 2]] },
+          chains: [['tor.bergsturz', 1], ['tor.erdbruch', 2], ['tor.geroell', 2]] },
       ],
     },
     voltharr: {
@@ -1051,12 +1084,12 @@
         { at: 1, call: null, pause: 1.2, taken: 1,
           moves: [['vol.bumerang', 3], ['vol.spulensprung', 2], ['vol.stromwand', 2], ['vol.donnerklatsch', 2]],
           chains: [['vol.donnerwurf', 3]] },
-        { at: 0.6, get call() { return G.t('boss.voltharr.call2'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 8, every: 30 },
+        { at: 0.6, get call() { return G.t('boss.voltharr.call2'); }, pause: 0.6, taken: 1, pattern: { id: 'vol.gewitterrad', first: 8, every: 30 },
           moves: [['vol.bumerang', 2], ['vol.spulensprung', 2], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 2]],
           chains: [['vol.donnerwurf', 1], ['vol.blitzfolge', 3]] },
-        { at: 0.25, get call() { return G.t('boss.voltharr.call3'); }, pause: 1.2, taken: 1, pattern: { id: 'vol.gewitterrad', first: 6, every: 26 },
+        { at: 0.25, get call() { return G.t('boss.voltharr.call3'); }, pause: 0.6, taken: 1, pattern: { id: 'vol.gewitterrad', first: 6, every: 26 },
           moves: [['vol.bumerang', 2], ['vol.spulensprung', 1], ['vol.stromwand', 2], ['vol.donnerklatsch', 1], ['vol.warnreihe', 2], ['vol.ueberladung', 3], ['vol.kettenschwung', 2]],
-          chains: [['vol.blitzfolge', 1], ['vol.kettensturm', 3]] },
+          chains: [['vol.blitzfolge', 1], ['vol.kettensturm', 3], ['vol.rueckschlag', 2]] },
       ],
     },
     // Merduun (T4 B1): Signatur Gezeiten ab Phase 2 (tide), Blick-Fels; Debuff-Pegel Versteinerung (max −60 %, nie Betäubung)
@@ -1076,12 +1109,12 @@
         { at: 1, call: null, pause: 1.2, taken: 1,
           moves: [['mer.haarstich', 3], ['mer.walze', 3], ['mer.blick', 2], ['mer.strudel', 2]],
           chains: [['mer.sogfalle', 1], ['mer.steinblick', 2]] },
-        { at: 0.65, get call() { return G.t('boss.merduun.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'mer.springflut', first: 10, every: 50 },
+        { at: 0.65, get call() { return G.t('boss.merduun.call2'); }, pause: 0.8, taken: 1, pattern: { id: 'mer.springflut', first: 10, every: 50 },
           moves: [['mer.haarstich', 2], ['mer.walze', 2], ['mer.blick', 2], ['mer.strudel', 1], ['mer.tauchen', 2], ['mer.strandsprung', 2]],
           chains: [['mer.sogfalle', 1], ['mer.steinblick', 1], ['mer.tiefenjagd', 2], ['mer.strandritt', 2]] },
-        { at: 0.3, get call() { return G.t('boss.merduun.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'mer.springflut', first: 8, every: 45 },
+        { at: 0.3, get call() { return G.t('boss.merduun.call3'); }, pause: 0.8, taken: 1, pattern: { id: 'mer.springflut', first: 8, every: 45 },
           moves: [['mer.haarstich', 2], ['mer.walze', 1], ['mer.blick', 1], ['mer.strudel', 1], ['mer.tauchen', 2], ['mer.strandsprung', 2], ['mer.zwillingsblick', 2]],
-          chains: [['mer.tiefenjagd', 1], ['mer.strandritt', 1], ['mer.zwillingsflut', 3], ['mer.steinblick', 1]] },
+          chains: [['mer.tiefenjagd', 1], ['mer.strandritt', 1], ['mer.zwillingsflut', 3], ['mer.steinblick', 1], ['mer.brandung', 2]] },
       ],
     },
     // Isvaldra (T4 B1): Signatur Kälte ab Phase 2 (gauge, max −30 %) mit Wärmekreisen (warm), Eiswuchs in P3; P3 fest am Thron (Ausnahme Regel 5)
@@ -1098,12 +1131,12 @@
         { at: 1, call: null, pause: 1.2, taken: 1,
           moves: [['isv.zapfen', 3], ['isv.lanze', 3], ['isv.nova', 2], ['isv.schleppe', 2], ['isv.teleport', 1]],
           chains: [['isv.zapfenlanze', 2]] },
-        { at: 0.6, get call() { return G.t('boss.isvaldra.call2'); }, pause: 1.1, taken: 1, pattern: { id: 'isv.blizzard', first: 12, every: 55 },
+        { at: 0.6, get call() { return G.t('boss.isvaldra.call2'); }, pause: 0.8, taken: 1, pattern: { id: 'isv.blizzard', first: 12, every: 55 },
           moves: [['isv.zapfen', 2], ['isv.lanze', 2], ['isv.nova', 2], ['isv.schleppe', 2], ['isv.teleport', 1], ['isv.frost', 2]],
           chains: [['isv.zapfenlanze', 2], ['isv.frostnova', 2]] },
-        { at: 0.25, get call() { return G.t('boss.isvaldra.call3'); }, pause: 1.0, taken: 1, pattern: { id: 'isv.blizzard', first: 10, every: 40 },
+        { at: 0.25, get call() { return G.t('boss.isvaldra.call3'); }, pause: 0.8, taken: 1, pattern: { id: 'isv.blizzard', first: 10, every: 40 },
           moves: [['isv.zapfen', 2], ['isv.lanze', 2], ['isv.nova', 1], ['isv.frost', 2], ['isv.eiswuchs', 2], ['isv.doppellanze', 2]],
-          chains: [['isv.eisfalle', 2], ['isv.frostnova', 1], ['isv.winterzorn', 2], ['isv.zapfenlanze', 1]] },
+          chains: [['isv.eisfalle', 2], ['isv.frostnova', 1], ['isv.winterzorn', 2], ['isv.zapfenlanze', 1], ['isv.splitterstoss', 2]] },
       ],
     },
     skorvash: {

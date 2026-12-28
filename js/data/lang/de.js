@@ -729,6 +729,8 @@
     'companions.title': 'Begleiter',
     'companions.subtitle': 'Ein Begleiter ist aktiv und folgt dir. Freischaltung über den Shop, Bosse oder Erfolge.',
 
+    'crafting.lacks': 'Es fehlt: {list}',
+    'hud.find': '{count}× {name}',
     'crafting.title': 'Crafting',
     'crafting.tabRecipes': 'Rezepte',
     'crafting.tabUpgrade': 'Verbessern',
@@ -813,10 +815,8 @@
     'hammer.confirmFine': 'Neu würfeln',
     'hammer.saveFailed': 'Speichern fehlgeschlagen (Speicher voll?). Es wurde nichts verbraucht, die Waffe behält ihre Boni.',
     'hammer.done': '{name}: neue Boni',
-    'hammer.found': 'Hammer gefunden!',
     'hammer.foundChest': 'In der Truhe lag ein {name}!',
     // ----- Verbessern mit Chance (0.8 W4) -----
-    'forge.found': 'Schmiedestein gefunden!',
     'forge.chance': 'Chance',
     'forge.failNote': 'Bei einem Fehlschlag sind die Kosten weg. Stufe und Boni bleiben.',
     'forge.failed': 'Fehlgeschlagen',

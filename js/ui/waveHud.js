@@ -7,6 +7,10 @@
   const BANNER_DURATION = 2.8;
   const BOSS_INTRO_DURATION = 3;
   const BANNER_MARGIN = 10; // Abstand der großen Einblendung zum Rand und zu den Menüknöpfen
+  // 0.8 W5 B2: kleine Fundmeldung (Hämmer, Schmiedesteine) oben unter der Wellenanzeige – verdeckt keine Warnflächen in der Bildmitte
+  const FIND_DURATION = 4;
+  const FIND_MAX = 6;       // verschiedene Funde je Meldung (gleiche werden zusammengezählt)
+  const FIND_ICON = 22, FIND_GAP = 14, FIND_PAD = 10, FIND_ROW = 28;
 
   // Name über dem Boss-Lebensbalken: Beiname vorn (0.7 WB0, Beschluss 1 der Welt-Bosse; def.epithet als Getter mit G.t, der alte Name bleibt
   // in den Daten). Schild unter dem Balken: „Phase n · Welle n“ bzw. „Wütend · Welle n“. Texte nur neu bei anderem Boss, Phase, Wut oder Welle.
@@ -115,6 +119,10 @@
     constructor() {
       this.queue = [];
       this.banner = null;
+      this.reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      // Fundmeldung (B2): feste Plätze, Breiten nur bei neuem Fund gemessen (dirty)
+      this.find = { on: false, time: 0, n: 0, ids: new Array(FIND_MAX).fill(null), counts: new Int32Array(FIND_MAX), texts: new Array(FIND_MAX).fill(''), icons: new Array(FIND_MAX).fill(''),
+        widths: new Float32Array(FIND_MAX), dirty: false };
       this.bossIntro = null; // { name, title, time } – große Namenseinblendung beim Boss-Auftritt
       // Lage der Menüknöpfe nur bei Änderungen messen, nie im Game Loop
       this.buttons = { left: Infinity, bottom: 0 };
@@ -145,13 +153,34 @@
       else this.banner = b;
     }
 
+    // Funde [{ id, count }] melden: läuft schon eine Meldung, werden sie dazugezählt (gleiche Id zusammen) und die Zeit beginnt neu
+    showFind(list) {
+      const f = this.find;
+      if (!f.on) { f.n = 0; f.on = true; }
+      for (const h of list) {
+        if (!h || !(h.count > 0)) continue;
+        let k = 0;
+        while (k < f.n && f.ids[k] !== h.id) k++;
+        if (k === f.n) { if (f.n >= FIND_MAX) continue; f.ids[k] = h.id; f.counts[k] = 0; f.n++; }
+        f.counts[k] += h.count;
+      }
+      f.time = 0;
+      f.dirty = true;
+      if (!f.n) f.on = false;
+    }
+
     clearBanners() {
       this.queue.length = 0;
       this.banner = null;
+      this.find.on = false;
       this.bossIntro = null;
     }
 
     update(dt) {
+      if (this.find.on) {
+        this.find.time += dt;
+        if (this.find.time >= FIND_DURATION) this.find.on = false;
+      }
       if (this.bossIntro) {
         this.bossIntro.time += dt;
         if (this.bossIntro.time >= BOSS_INTRO_DURATION) this.bossIntro = null;
@@ -167,6 +196,7 @@
       const f = enemySystem.featured;
       if (f && f.alive) this._renderBoss(ctx, viewW, waves, f, floor);
       else this._renderTop(ctx, viewW, waves, worldName, floor);
+      if (this.find.on) this._renderFind(ctx, viewW, !!(f && f.alive));
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
 
@@ -239,6 +269,45 @@
         }
         ctx.restore();
       }
+    }
+
+    // Fundmeldung (B2): Symbol, Anzahl und Name je Fund in einem kleinen Feld unter der Wellen- bzw. Bossanzeige; passt es nicht in eine
+    // Zeile (schmal), stehen die Funde untereinander. Ein- und Ausblenden kurz (Bewegung reduzieren: ohne Gleiten).
+    _renderFind(ctx, viewW, boss) {
+      const f = this.find, K = G.hudKit, Wv = G.hudLayout.wave, F = fonts();
+      if (f.dirty) {
+        ctx.font = F.info;
+        for (let k = 0; k < f.n; k++) {
+          const m = G.craftingData.materials[f.ids[k]];
+          f.icons[k] = 'mat-' + f.ids[k];
+          f.texts[k] = G.t('hud.find', { count: f.counts[k], name: m ? m.name : f.ids[k] });
+          f.widths[k] = FIND_ICON + 6 + ctx.measureText(f.texts[k]).width;
+        }
+        f.dirty = false;
+      }
+      const maxW = Math.max(160, Math.min(viewW - 20, viewW >= 1100 ? 520 : (Wv.w || viewW))); // breit: eine Zeile bis 520 px
+      let one = FIND_PAD * 2 - FIND_GAP, wide = 0;
+      for (let k = 0; k < f.n; k++) { one += f.widths[k] + FIND_GAP; if (f.widths[k] > wide) wide = f.widths[k]; }
+      const rows = one <= maxW ? 1 : f.n;
+      const w = rows === 1 ? one : Math.min(maxW, wide + FIND_PAD * 2);
+      const h = rows * FIND_ROW + 6;
+      const t = f.time;
+      const a = Math.max(0, Math.min(1, t / 0.25, (FIND_DURATION - t) / 0.5));
+      const calm = this.reduced && this.reduced.matches; // Bewegung reduzieren (System): ohne Gleiten
+      const y = Wv.y + (boss ? 128 : 104) - (calm ? 0 : (1 - Math.min(1, t / 0.25)) * 8);
+      const x = Wv.cx - w / 2;
+      ctx.save();
+      ctx.globalAlpha = a;
+      K.panel(ctx, x, y, w, h, 10, 'rgba(168, 116, 255, 0.7)');
+      let cx = x + FIND_PAD;
+      for (let k = 0; k < f.n; k++) {
+        const ry = rows === 1 ? y + 3 : y + 3 + k * FIND_ROW;
+        if (rows > 1) cx = x + FIND_PAD;
+        G.icons.draw(ctx, f.icons[k], cx + FIND_ICON / 2, ry + FIND_ROW / 2, FIND_ICON); // draw erwartet die Mitte
+        K.txt(ctx, f.texts[k], cx + FIND_ICON + 6, ry + FIND_ROW / 2, F.info, '#f3efff', 'left', 'middle', 3);
+        cx += f.widths[k] + FIND_GAP;
+      }
+      ctx.restore();
     }
 
     // Oben Mitte ohne Boss: Welt mit Zierlinien, Welle (bzw. Turm-Ebene) als Schild, darunter Gegner übrig / Countdown

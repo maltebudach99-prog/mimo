@@ -307,6 +307,14 @@ Die drei Kernregeln (Vanilla JS/IIFE, Speichern, update/render) stehen zusätzli
     - **Fairness-Ausnahmen (begründet, Tests in `tower`):** Springflut per Raster mit Frist (Windschatten, 95 px/s, in Flut und Ebbe);
       Blizzard-Raster mit 133 px/s ab halbem Pegel (Steckbrief: Kälte-Wege mit 133 px/s, der Blizzard trifft nicht, nur leichter Tick bei vollem Pegel).
 
+- **Phasenschutz (Welt-Bosse 0.7.1, Turm-Bereichsbosse 0.8 W5):** ein System für beide (`bossKit._guardTick/_forceMain/_shown`), Daten in `bk.gd`:
+  Welt-Bosse `G.bossData.towerHits.world`, die zehn Turm-Bereichsbosse `towerHits.tower` (`base` + je Boss, nur im Turm, `tFloor > 0`; Mini-Bosse,
+  Fußvolk und normale Gegner nie). Felder: `main` [Phase] = Liste von Hauptangriffen (der erste erlaubte zählt, weitere sind Ersatz), `force` s bis der
+  Hauptangriff erzwungen wird (Turm prüft dabei `script.allow`), `hold` s Höchstdauer des Schutzes je Phase, `gPause` Pausendeckel solange geschützt,
+  `hp` { Stufe: Faktor } (Lebensfaktor je Stufe, Standard 1, beim Anhängen auf `maxHp`). Ablauf: Bis der Hauptangriff einmal gezeigt wurde, hält
+  `e.hpGuard` das Leben 1 HP über der nächsten Phasengrenze (`Enemy._guarded` kappt Schaden), HUD „Geschützt – ausweichen!“; nach `hold` endet der Schutz
+  immer (keine Endlosschleife). Kombis der letzten Phase sind normale `chain`-Einträge in `defs.<boss>.moves` (Gewicht im Phasenpool), nie mit Todesangriffen
+  (`towerHits.kills`); Pausen und `recover` je Phase über `byPhase`. Messung: Bot `Ausgaben/0.8-w5/bot` (Schutzanteil = Zeit mit `hpGuard` / Kampfzeit, Ziel ≤ 35 %).
 - **Welt-Bosse (0.7 WB0):** `bossKit` läuft auch in der Hauptwelt (ein Weltboss mit `behavior: 'scripted'` + `G.bossData.defs`).
   - **Boss-Arena der Hauptwelt** (`js/systems/bossArena.js`, `G.bossArena`): `defs.<boss>.arena = { pieces: [{ id, dx, dy, r, block?, look }], colors }` –
     Gelände nur im Bosskampf, um den Spieler beim Auftritt (nach innen geschoben, ≥ 160 px zur Weltkante). `attach` → `start` (nur ohne eigenen

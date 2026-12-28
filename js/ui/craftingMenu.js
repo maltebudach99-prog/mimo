@@ -302,8 +302,11 @@
             `<span class="muted small">${esc(n > 0 ? G.t('forge.dropHint') : G.t('forge.noStone'))}</span></div>`;
         } else if (G.craftingData.upgrade.weapon) detail += `<p class="muted small">${esc(G.t('forge.armorNote'))}</p>`;
         const err = c.upgradeError(item);
-        detail += `<button type="button" class="craft-btn" data-action="upgrade" data-id="${item.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${G.t('crafting.upgradeTo', { level: cost.level })}</button>`;
+        // 0.8 W5 B3: Knopf in einer Leiste – schmal klebt sie unten im Fenster und zeigt die Chance noch einmal (ohne Scrollen sichtbar)
+        detail += '<div class="fg-dock">' + (weapon ? `<span class="fg-dock-pct" aria-hidden="true">${Math.round(cost.chance * 100)}\u00a0%</span>` : '') +
+          `<button type="button" class="craft-btn" data-action="upgrade" data-id="${item.id}" ${err ? `disabled title="${esc(err)}"` : ''}>${G.t('crafting.upgradeTo', { level: cost.level })}</button>`;
         if (err) detail += `<div class="craft-err">${esc(err)}</div>`;
+        detail += '</div>';
       } else {
         detail += `<p class="up">${G.t('crafting.maxed')}</p>`;
       }
