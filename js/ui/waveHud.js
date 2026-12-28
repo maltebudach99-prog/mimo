@@ -138,8 +138,9 @@
       this.bossIntro = { name, title: title || '', time: 0 };
     }
 
-    showBanner(title, subtitle, color) {
-      const b = { title, subtitle: subtitle || '', color: color || '#ffffff', time: 0 };
+    // extra (0.8 W3): zweiter Teil der Unterzeile (z. B. Waffenkraft) – passt beides nicht in eine Zeile (schmal), steht er darunter
+    showBanner(title, subtitle, color, extra) {
+      const b = { title, subtitle: subtitle || '', extra: extra || '', color: color || '#ffffff', time: 0 };
       if (this.banner) this.queue.push(b);
       else this.banner = b;
     }
@@ -224,11 +225,17 @@
         ctx.restore();
         if (b.subtitle) {
           ctx.font = 'bold 24px system-ui, sans-serif';
-          if (b.subtitleW === undefined) b.subtitleW = ctx.measureText(b.subtitle).width + 5;
-          const ss = Math.min(scale, room / b.subtitleW);
+          if (b.subtitleW === undefined) {
+            b.joined = b.extra ? `${b.subtitle} · ${b.extra}` : b.subtitle;
+            b.subtitleW = ctx.measureText(b.joined).width + 5;
+            b.lineW = b.extra ? Math.max(ctx.measureText(b.subtitle).width, ctx.measureText(b.extra).width) + 5 : b.subtitleW;
+          }
+          const two = b.extra && b.subtitleW > room; // schmal: Name und Zusatz in zwei Zeilen statt stark verkleinert
+          const ss = Math.min(scale, room / (two ? b.lineW : b.subtitleW));
           ctx.translate(0, 40 * scale);
           ctx.scale(ss, ss);
-          outlinedText(ctx, b.subtitle, 0, 0, '#ffffff', 5);
+          outlinedText(ctx, two ? b.subtitle : b.joined, 0, 0, '#ffffff', 5);
+          if (two) outlinedText(ctx, b.extra, 0, 30, '#ffffff', 5);
         }
         ctx.restore();
       }

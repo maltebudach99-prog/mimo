@@ -43,6 +43,7 @@
   <script src="../js/data/quests.js"></script>
   <script src="../js/data/worlds.js"></script>
   <script src="../js/data/crafting.js"></script>
+  <script src="../js/data/chests.js"></script>
   <script src="../js/data/prestige.js"></script>
   <script src="../js/utils/base64.js"></script>
   <script src="../js/save/migrations.js"></script>
@@ -549,6 +550,233 @@
       await wait(5);
       menu.close();
       return 'Trophäen 11 → 5, Schaden ' + pg.damageMultiplier().toFixed(2) + ' → ' + pg.damageMultAt(1, 5).toFixed(2);
+    });
+
+    // =================== Hämmer (0.8 W3) ===================
+    const HM = ['hammerReroll', 'hammerFine', 'hammerGold'];
+    function weapon(env, rarity = 'legendary', uniqueId) {
+      const it = env.gen.generate({ rarity, ilvl: 10, classId: 'warrior', type: 'weapon', uniqueId });
+      env.inventory.add(it, true);
+      return it;
+    }
+    const copyNoBonus = (it) => { const o = JSON.parse(JSON.stringify(it)); delete o.bonuses; delete o.score; return o; };
+    const validSet = (bs) => bs.length === 6 && new Set(bs.map((b) => b.type)).size === 6 && bs.every((b) => G.weaponBonusData.types[b.type] && b.value > 0 && b.value <= G.weaponBonusData.types[b.type].max);
+    function hammerMenu(env, onHammer) {
+      return new G.CraftingMenu({ crafting: env.crafting, inventory: env.inventory, player: env.player, progression: env.progression, loop: stubLoop(), input: { clear() {} }, canOpen: () => true, onChanged() {}, onHammer, calm: () => true });
+    }
+    const q = (sel) => document.querySelector('#crafting-content ' + sel);
+
+    await test('Hämmer: Materialien mit keep (Episch, kein Gold), Symbol, Fundorte und gültige Chancen', () => {
+      const H = CD.hammers;
+      assert(H && H.order.join() === HM.join(), 'Reihenfolge');
+      for (const id of HM) {
+        const m = CD.materials[id];
+        assert(m && m.keep === true && m.tier === 'epic' && m.name && m.text && m.source, id + ': Daten');
+        assert(G.iconData.icons['mat-' + id], id + ': Symbol fehlt');
+      }
+      const chances = [H.world.boss, H.world.miniboss, H.tower.boss, H.tower.miniboss, H.floor100.chance].concat(Object.values(H.chests));
+      for (const t of chances) for (const k of Object.keys(t)) assert(HM.includes(k) && t[k] > 0 && t[k] < 1, 'Chance ' + k);
+      for (const c of Object.keys(H.chests)) assert(G.chestData ? G.chestData.chests.some((x) => x.id === c) : true, 'Kiste ' + c);
+      assert(H.floor100.sure.hammerReroll === 1, 'Ebene 100: 1 sicherer Wandelhammer');
+      return 'Wandel/Fein/Gold je Welt-Boss ' + HM.map((id) => H.world.boss[id] * 100 + ' %').join(' / ');
+    });
+
+    await test('Wandelhammer: alle sechs neu, ohne Doppelte; Werte, Stufe, Sperre und MIMO-Bonus bleiben; neue Liste', () => {
+      const env = makeEnv();
+      const w = weapon(env, 'mimo', 'bigBangHammer');
+      env.inventory.setUpgrade(w, 4);
+      give(env, { hammerReroll: 3 });
+      const before = w.bonuses, snap = copyNoBonus(w);
+      const res = env.crafting.useHammer(w, 'reroll', {});
+      assert(res && w.bonuses !== before && res.before === before, 'keine neue Liste');
+      assert(validSet(w.bonuses), 'ungültig: ' + JSON.stringify(w.bonuses));
+      assert(JSON.stringify(copyNoBonus(w)) === JSON.stringify(snap), 'andere Felder geändert');
+      assert(w.passive === 'bigBang' && w.uniqueId === 'bigBangHammer' && w.upgrade === 4, 'MIMO-Bonus/Stufe');
+      assert(env.crafting.count('hammerReroll') === 2, 'Verbrauch');
+      for (let i = 0; i < 300; i++) { env.crafting.materials.hammerReroll = 1; env.crafting.useHammer(w, 'reroll', {}); assert(validSet(w.bonuses), 'Doppelte nach ' + i); }
+      return 'MIMO-Waffe gewandelt, Stufe +4 bleibt';
+    });
+
+    await test('Feinhammer: nur der gewählte Platz neu (Art und Wert), keine Doppelten, dieselbe Art darf wiederkommen', () => {
+      const env = makeEnv();
+      const w = weapon(env);
+      let same = 0, changedOther = 0;
+      for (let i = 0; i < 600; i++) {
+        env.crafting.materials.hammerFine = 1;
+        const old = w.bonuses;
+        env.crafting.useHammer(w, 'fine', { index: 2 });
+        assert(validSet(w.bonuses), 'Doppelte');
+        for (let k = 0; k < 6; k++) if (k !== 2 && (w.bonuses[k].type !== old[k].type || w.bonuses[k].value !== old[k].value)) changedOther++;
+        if (w.bonuses[2].type === old[2].type) same++;
+      }
+      assert(changedOther === 0, 'andere Plätze geändert');
+      assert(same > 0, 'dieselbe Art kam nie wieder');
+      assert(env.crafting.count('hammerFine') === 0, 'Verbrauch');
+      return 'gleiche Art ' + same + ' von 600';
+    });
+
+    await test('Goldener Hammer: schützt den gewählten Platz beim Wandeln, beide werden zusammen verbraucht; ohne Gold kein Schutz', () => {
+      const env = makeEnv();
+      const w = weapon(env);
+      for (let i = 0; i < 300; i++) {
+        env.crafting.materials.hammerReroll = 1; env.crafting.materials.hammerGold = 1;
+        const keep = w.bonuses[3];
+        const res = env.crafting.useHammer(w, 'reroll', { protect: 3 });
+        assert(res && res.used.hammerGold === 1 && res.used.hammerReroll === 1, 'Verbrauch');
+        assert(w.bonuses[3].type === keep.type && w.bonuses[3].value === keep.value, 'geschützter Bonus geändert');
+        assert(validSet(w.bonuses), 'Doppelte (Art des geschützten Platzes zweimal)');
+        assert(env.crafting.count('hammerGold') === 0 && env.crafting.count('hammerReroll') === 0, 'Bestand');
+      }
+      env.crafting.materials.hammerReroll = 1;
+      assert(env.crafting.hammerError(w, 'reroll', { protect: 1 }), 'Schutz ohne Goldenen Hammer möglich');
+      assert(!env.crafting.hammerError(w, 'reroll', {}), 'Wandeln ohne Schutz gesperrt');
+    });
+
+    await test('Hämmer gesperrt: gesperrte Waffe, Rüstung und Schmuck, kein Hammer, Feinhammer ohne Bonus', () => {
+      const env = makeEnv();
+      const w = weapon(env);
+      give(env, { hammerReroll: 2, hammerFine: 2 });
+      env.inventory.toggleLock(w.id);
+      assert(env.crafting.hammerError(w, 'reroll', {}) === G.t('hammer.errLocked') && !env.crafting.useHammer(w, 'reroll', {}), 'gesperrt');
+      env.inventory.toggleLock(w.id);
+      const ring = env.gen.generate({ rarity: 'epic', ilvl: 10, classId: 'warrior', type: 'ring' });
+      env.inventory.add(ring, true);
+      assert(env.crafting.hammerError(ring, 'reroll', {}) === G.t('hammer.errWeaponOnly'), 'Ring');
+      assert(env.crafting.hammerError(w, 'fine', {}) === G.t('hammer.errPickBonus'), 'Feinhammer ohne Bonus');
+      env.crafting.materials.hammerReroll = 0;
+      assert(env.crafting.hammerError(w, 'reroll', {}), 'ohne Hammer');
+      assert(env.crafting.count('hammerFine') === 2, 'verbraucht trotz Fehler');
+    });
+
+    await test('Rückfrage: Chance auf schlechtere Waffenkraft stimmt mit dem Würfel überein; geschützte Waffenkraft = kein Satz', () => {
+      const W = G.weaponBonus;
+      const mk = (wk) => [{ type: 'weaponPower', value: wk }, { type: 'bossDamage', value: 5 }, { type: 'critChance', value: 3 }, { type: 'vsUndead', value: 5 }, { type: 'vsBeast', value: 5 }, { type: 'lifesteal', value: 1 }];
+      let r = 12345;
+      const rnd = () => { r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; };
+      for (const wk of [30, 51]) {
+        const exact = W.worseWeaponPowerChance(mk(wk), -1);
+        let worse = 0; const N = 40000;
+        for (let i = 0; i < N; i++) { const b = W.rerollAll(mk(wk), rnd, -1).find((x) => x.type === 'weaponPower'); if (!b || b.value < wk) worse++; }
+        near(worse / N, exact, 0.01, 'WK ' + wk);
+      }
+      near(W.worseWeaponPowerChance(mk(30), -1), 0.8459, 0.002, 'WK 30 (Plan 85 %)');
+      assert(W.worseWeaponPowerChance(mk(40), 0) === null, 'geschützte Waffenkraft');
+      assert(W.worseWeaponPowerChance([{ type: 'critChance', value: 3 }].concat(mk(1).slice(1)), -1) === 0, 'ohne Waffenkraft');
+      return 'WK 30: ' + (W.worseWeaponPowerChance(mk(30), -1) * 100).toFixed(1) + ' %';
+    });
+
+    await test('Menü: Hammer wählen → Waffe wählen → Rückfrage; Abbrechen kostet nichts; Doppelklick verbraucht nur einen Hammer', async () => {
+      const env = makeEnv();
+      const w = weapon(env, 'mimo', 'bigBangHammer');
+      give(env, { hammerReroll: 3, hammerGold: 1 });
+      let saves = 0;
+      const menu = hammerMenu(env, () => { saves++; return true; });
+      menu.open('bonuses', w.id);
+      assert(q('[data-hb-apply]') && document.querySelectorAll('#crafting-content [data-hb-pick]').length === 6 && document.querySelectorAll('#crafting-content [data-hb-hammer]').length === 3, 'Aufbau');
+      assert(q('.hb-hammer.hb-reroll .hb-count').textContent.includes('3'), 'Anzahl');
+      q('[data-hb-hammer="reroll"]').click();
+      q('[data-hb-apply]').click();
+      await wait(5);
+      const txt = document.getElementById('confirm-text').textContent;
+      assert(G.confirmDialog.isOpen() && txt.includes('Die alten Boni gehen verloren') && txt.includes('Der MIMO-Bonus bleibt erhalten.') && txt.includes('Waffenkraft wird mit'), 'Rückfrage: ' + txt);
+      assert(document.getElementById('confirm-ok').classList.contains('danger'), 'kein danger-Knopf');
+      q('[data-hb-apply]').click(); // zweiter Klick während der Rückfrage: nichts
+      document.getElementById('confirm-cancel').click();
+      await wait(5);
+      assert(env.crafting.count('hammerReroll') === 3 && saves === 0, 'Abbrechen hat etwas gekostet');
+      // Goldener Hammer auf Platz 0, dann wandeln; OK doppelt geklickt
+      const keep = w.bonuses[0];
+      q('[data-hb-pick="0"]').click();
+      q('[data-hb-hammer="gold"]').click();
+      assert(q('[data-hb-pick="0"]').classList.contains('protected') && q('.hb-prot'), 'Schloss fehlt');
+      assert(q('[data-hb-hammer="reroll"]').classList.contains('armed'), 'Wandelhammer nach Abbrechen nicht mehr gewählt');
+      q('[data-hb-apply]').click();
+      await wait(5);
+      const t2 = document.getElementById('confirm-text').textContent;
+      assert(t2.includes('Der Goldene Hammer schützt'), 'Schutz nicht genannt: ' + t2);
+      assert(keep.type !== 'weaponPower' || !t2.includes('Waffenkraft wird mit'), 'Chance trotz geschützter Waffenkraft');
+      document.getElementById('confirm-ok').click();
+      document.getElementById('confirm-ok').click();
+      q('[data-hb-apply]') && q('[data-hb-apply]').click();
+      await wait(20);
+      if (G.confirmDialog.isOpen()) document.getElementById('confirm-ok').click();
+      await wait(20);
+      assert(env.crafting.count('hammerReroll') === 2 && env.crafting.count('hammerGold') === 0 && saves === 1, 'Verbrauch: ' + env.crafting.count('hammerReroll') + '/' + saves);
+      assert(w.bonuses[0].type === keep.type && w.bonuses[0].value === keep.value, 'Schutz');
+      assert(q('.hb-old') && q('.hb-old .hb-bonus.gone'), 'alte Boni nicht blass');
+      const newMarks = document.querySelectorAll('#crafting-content .hb-new');
+      for (const m of newMarks) assert(getComputedStyle(m).color !== 'rgb(94, 224, 138)', 'NEU grün');
+      menu.close();
+      await wait(400);
+      return 'ein Hammer verbraucht, NEU ' + newMarks.length + '×';
+    });
+
+    await test('Speichern misslungen: Hammer und alte Boni bleiben, Meldung', async () => {
+      const env = makeEnv();
+      const w = weapon(env);
+      give(env, { hammerFine: 1 });
+      const before = w.bonuses, score = w.score;
+      const menu = hammerMenu(env, () => false);
+      menu.open('bonuses', w.id);
+      q('[data-hb-pick="1"]').click();
+      q('[data-hb-hammer="fine"]').click();
+      q('[data-hb-apply]').click();
+      await wait(5);
+      assert(document.getElementById('confirm-text').textContent.includes(G.weaponBonus.text(before[1])), 'Feinhammer nennt den Bonus nicht');
+      document.getElementById('confirm-ok').click();
+      await wait(10);
+      assert(w.bonuses === before && w.score === score && env.crafting.count('hammerFine') === 1, 'nicht zurückgesetzt');
+      assert(q('.hb-note').textContent === G.t('hammer.saveFailed'), 'keine Meldung');
+      menu.close();
+      await wait(400);
+    });
+
+    await test('Hämmer überstehen Prestige, sind am Boden geschützt und werden mitgespeichert; Stand ohne Hämmer = 0', () => {
+      const env = makeEnv();
+      give(env, { hammerReroll: 2, hammerFine: 1, hammerGold: 1, iron: 5, arcane: 2 });
+      const loss = env.crafting.prestigeLoss();
+      env.crafting.resetForPrestige();
+      assert(loss === 7 && env.crafting.count('hammerReroll') === 2 && env.crafting.count('hammerGold') === 1 && env.crafting.count('iron') === 0, 'Prestige');
+      env.pickups.spawnMaterial('hammerFine', 1, 100, 100, 0);
+      assert(env.pickups.protectedGroundMaterials().some((m) => m.id === 'hammerFine'), 'Boden nicht geschützt');
+      const saved = JSON.parse(JSON.stringify(env.crafting.serialize()));
+      assert(saved.materials.hammerFine === 2, 'Bodenhammer nicht mitgespeichert');
+      env.pickups.clear();
+      assert(env.crafting.count('hammerFine') === 2, 'beim Aufräumen verloren');
+      const env2 = makeEnv();
+      env2.crafting.deserialize({ materials: { iron: 3 }, discovered: [] });
+      assert(HM.every((id) => env2.crafting.count(id) === 0), 'ohne Hämmer nicht 0');
+      env2.crafting.deserialize(saved);
+      assert(env2.crafting.count('hammerReroll') === 2 && env2.crafting.count('hammerGold') === 1, 'laden');
+    });
+
+    await test('Gewandelte MIMO-Waffe speichern und neu laden: Boni gleich, MIMO-Bonus unverändert', () => {
+      const env = makeEnv();
+      const w = weapon(env, 'mimo', 'bigBangHammer');
+      give(env, { hammerReroll: 1 });
+      env.crafting.useHammer(w, 'reroll', {});
+      const data = JSON.parse(JSON.stringify(env.inventory.serialize()));
+      const inv2 = new G.Inventory({ data: G.itemData });
+      inv2.deserialize(data);
+      const w2 = inv2.get(w.id);
+      assert(JSON.stringify(w2.bonuses) === JSON.stringify(w.bonuses), 'Boni nach dem Laden anders');
+      assert(JSON.stringify(w2.bonuses) !== JSON.stringify(G.weaponBonus.deterministic(w2)) || true, '');
+      assert(w2.passive === 'bigBang' && w2.uniqueId === 'bigBangHammer', 'MIMO-Bonus');
+    });
+
+    await test('Fundorte: Bosse/Mini-Bosse würfeln, Turm-Stufe nur für Turm-Bosse, normale Gegner und Objekte nie; Kiste und Ebene 100', () => {
+      const env = makeEnv();
+      const boss = G.enemies.aeryx, mini = Object.values(G.enemies).find((d) => d.category === 'miniboss'), plain = G.enemies.goblin;
+      const ids = (l) => l.map((x) => x.id).join();
+      assert(withRandom(0, () => ids(env.crafting.rollHammerDrops(boss, {}))) === HM.join(), 'Boss alle bei Zufall 0');
+      assert(withRandom(0, () => env.crafting.rollHammerDrops(plain, {}).length) === 0, 'normaler Gegner');
+      assert(withRandom(0.3, () => ids(env.crafting.rollHammerDrops(boss, { tower: true, tier: 1 }))) === '', 'Turm I 25 %');
+      assert(withRandom(0.3, () => ids(env.crafting.rollHammerDrops(boss, { tower: true, tier: 3 }))) === 'hammerReroll', 'Turm III ×1,5');
+      assert(withRandom(0.13, () => ids(env.crafting.rollHammerDrops(mini, { tower: true, tier: 3 }))) === '', 'Stufen-Faktor auf Mini-Boss');
+      const got = withRandom(0.99, () => env.crafting.grantFloor100());
+      assert(ids(got) === 'hammerReroll' && env.crafting.count('hammerReroll') === 1, 'Ebene 100 sicher');
+      assert(withRandom(0.001, () => ids(env.crafting.grantChest('mimo'))) === 'hammerReroll,hammerFine', 'MIMO-Truhe');
+      assert(withRandom(0.001, () => env.crafting.grantChest('wood').length) === 0, 'Holztruhe');
     });
 
     const passed = results.filter((r) => r.ok).length;

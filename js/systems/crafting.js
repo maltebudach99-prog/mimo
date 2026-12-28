@@ -118,6 +118,90 @@
       return true;
     }
 
+    // ---------- Hämmer (0.8 W3): Waffenboni neu würfeln, Daten in G.craftingData.hammers, Würfel in G.weaponBonus ----------
+
+    // Hammer-Funde eines besiegten Gegners → [{ id, count }]. ctx: { tower, tier (1–3) } – Stufen-Faktor nur für Turm-Bosse
+    rollHammerDrops(enemyDef, ctx) {
+      const H = this.data.hammers;
+      if (!H || !enemyDef || enemyDef.prop) return [];
+      const place = ctx && ctx.tower ? H.tower : H.world;
+      const table = place[enemyDef.category];
+      if (!table) return [];
+      let mult = 1;
+      if (ctx && ctx.tower && enemyDef.category === 'boss') mult = H.tower.tierMult[Math.max(0, Math.min(H.tower.tierMult.length - 1, (ctx.tier || 1) - 1))];
+      const out = [];
+      for (const id of H.order) if (table[id] && Math.random() < Math.min(1, table[id] * mult)) out.push({ id, count: 1 });
+      return out;
+    }
+
+    // Turm Ebene 100 geschafft: sichere Hämmer + Chancen, direkt gutgeschrieben → [{ id, count }]
+    grantFloor100() {
+      const H = this.data.hammers;
+      if (!H) return [];
+      const out = [];
+      for (const id of H.order) {
+        let n = H.floor100.sure[id] || 0;
+        if (H.floor100.chance[id] && Math.random() < H.floor100.chance[id]) n += 1;
+        if (n > 0) { this.addMaterial(id, n); out.push({ id, count: n }); }
+      }
+      return out;
+    }
+
+    // Hämmer aus einer Kiste (Shop), direkt gutgeschrieben → [{ id, count }]
+    grantChest(chestId) {
+      const H = this.data.hammers;
+      const table = H && H.chests[chestId];
+      if (!table) return [];
+      const out = [];
+      for (const id of H.order) if (table[id] && Math.random() < table[id]) { this.addMaterial(id, 1); out.push({ id, count: 1 }); }
+      return out;
+    }
+
+    // Warum ein Hammer jetzt nicht geht (Text) oder null. kind: 'reroll' | 'fine'; opts: { index (Feinhammer), protect (Goldener Hammer) }
+    hammerError(item, kind, opts) {
+      const o = opts || {};
+      if (!item || item.type !== 'weapon' || !Array.isArray(item.bonuses)) return G.t('hammer.errWeaponOnly');
+      if (item.locked) return G.t('hammer.errLocked');
+      if (kind === 'fine') {
+        if (this.count('hammerFine') < 1) return G.t('hammer.errNone', { name: this.data.materials.hammerFine.name });
+        if (!(o.index >= 0 && o.index < item.bonuses.length)) return G.t('hammer.errPickBonus');
+        return null;
+      }
+      if (kind !== 'reroll') return G.t('hammer.errWeaponOnly');
+      if (this.count('hammerReroll') < 1) return G.t('hammer.errNone', { name: this.data.materials.hammerReroll.name });
+      if (o.protect >= 0 && (this.count('hammerGold') < 1 || o.protect >= item.bonuses.length)) return G.t('hammer.errNone', { name: this.data.materials.hammerGold.name });
+      return null;
+    }
+
+    // Hammer einsetzen: Verbrauch und Wurf sofort (klappt immer, neue Boni gelten auch wenn schlechter). Stufe, Werte, Sperre und
+    // MIMO-Bonus bleiben. Gibt { kind, before, after, used, undo } zurück oder null. undo() stellt Boni und Bestand wieder her
+    // (wenn das Speichern misslingt). rnd: nur für Tests.
+    useHammer(item, kind, opts, rnd) {
+      if (this.hammerError(item, kind, opts)) return null;
+      const o = opts || {};
+      const W = G.weaponBonus;
+      const r = rnd || Math.random;
+      const before = item.bonuses;
+      const used = {};
+      let after;
+      if (kind === 'fine') {
+        after = W.rerollOne(before, o.index, r);
+        used.hammerFine = 1;
+      } else {
+        const protect = o.protect >= 0 ? o.protect : -1;
+        after = W.rerollAll(before, r, protect);
+        used.hammerReroll = 1;
+        if (protect >= 0) used.hammerGold = 1;
+      }
+      for (const id of Object.keys(used)) this.materials[id] -= used[id];
+      this.inventory.setBonuses(item, after);
+      const undo = () => {
+        for (const id of Object.keys(used)) this.materials[id] = this.count(id) + used[id];
+        this.inventory.setBonuses(item, before);
+      };
+      return { kind, before, after, used, index: o.index, protect: o.protect, undo };
+    }
+
     // ---------- Rezepte ----------
 
     isDiscovered(id) {
@@ -178,6 +262,7 @@
 
     // Normale und epische Materialien entfernen, legendäre und MIMO-Materialien behalten
     _lostOnPrestige(id) {
+      if (this.data.materials[id].keep) return false; // Hämmer (0.8 W3) überstehen Prestige
       const tier = this.data.materials[id].tier;
       return tier === 'normal' || tier === 'epic';
     }

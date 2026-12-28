@@ -178,9 +178,9 @@
     onItemSpawn(item) {
       // Waffen (0.8 W2): Waffenkraft gleich im Fundbanner (die sechs Boni zeigt der Tooltip im Inventar)
       const wp = G.weaponBonus ? G.weaponBonus.weaponPower(item) : 0;
-      const label = wp > 0 ? `${item.name} · ${G.weaponBonus.text({ type: 'weaponPower', value: wp })}` : item.name;
-      if (item.rarity === 'mimo') waveHud.showBanner(G.t('banner.mimoFound'), label, '#ff7ad9');
-      else if (item.rarity === 'legendary') waveHud.showBanner(G.t('banner.legendaryFound'), label, '#ffb020');
+      const extra = wp > 0 ? G.weaponBonus.text({ type: 'weaponPower', value: wp }) : ''; // schmal: zweite Zeile (W3)
+      if (item.rarity === 'mimo') waveHud.showBanner(G.t('banner.mimoFound'), item.name, '#ff7ad9', extra);
+      else if (item.rarity === 'legendary') waveHud.showBanner(G.t('banner.legendaryFound'), item.name, '#ffb020', extra);
       // Wertvolle Funde sofort sichern
       if (G.itemData.rarities[item.rarity].protected) saveManager.save('loot');
     },
@@ -205,7 +205,15 @@
   });
   crafting.materialMultProvider = () => prestige.materialMult();
   crafting.extraMaterialsProvider = () => pickups.protectedGroundMaterials();
-  pickups.onMaterial = (id, n) => crafting.addMaterial(id, n);
+  pickups.onMaterial = (id, n, picked) => {
+    crafting.addMaterial(id, n);
+    // Hammer aufgehoben (0.8 W3): deutlich zeigen, sofort sichern. Beim Aufräumen nicht: dort zählt ein Bodenstück noch mit (protectedGroundMaterials)
+    if (picked && G.craftingData.materials[id] && G.craftingData.materials[id].keep) {
+      announceHammers([{ id, count: n }]);
+      // erst nach dem Freigeben des Bodenstücks speichern (sonst zählte es im Stand doppelt: Beutel + Boden)
+      queueMicrotask(() => saveManager.save('loot'));
+    }
+  };
   crafting.onMaterial = (id, n) => events.emit('materialFound', { id, count: n });
   crafting.onDiscover = (r) => {
     waveHud.showBanner(G.t('banner.recipe'), G.t('banner.recipeSub', { icon: r.icon, name: r.name, key: G.controlText.hint('menuCrafting') }), '#ffb36b');
@@ -322,7 +330,19 @@
   enemySystem.particles = particles;
   enemySystem.audio = audio;
   enemySystem.camera = camera;
-  enemySystem.materialDropper = (def) => crafting.rollMaterialDrops(def, worlds.currentId);
+  // Hämmer (0.8 W3): Bosse und Mini-Bosse, Turm-Bosse mit Stufen-Faktor; liegen geschützt am Boden (keep)
+  enemySystem.materialDropper = (def, e) => {
+    const mats = crafting.rollMaterialDrops(def, worlds.currentId);
+    const hammers = e && (e.summoned || e.def.prop) ? [] : crafting.rollHammerDrops(def, { tower: towerPlace !== 'main', tier: tower.run ? tower.run.tier : tower.tier });
+    return hammers.length ? mats.concat(hammers) : mats;
+  };
+  // Fund eines Hammers deutlich zeigen (Einblendung) und sofort sichern
+  function announceHammers(list) {
+    for (const h of list) {
+      const m = G.craftingData.materials[h.id];
+      waveHud.showBanner(G.t('hammer.found'), h.count > 1 ? `${h.count}× ${m.name}` : m.name, '#c9a8ff');
+    }
+  }
 
   // Begleiter
   const companions = new G.CompanionSystem({ data: G.companionData, player, combat, enemySystem, pickups, progression, world });
@@ -935,6 +955,7 @@
         towerPlace = 'done';
         pickups.keepAll();
         waveHud.showBanner(G.t('tower.doneTitle'), G.t('tower.doneSub', { key: G.controlText.hint('menuWorlds') }), '#ffd23f');
+        announceHammers(crafting.grantFloor100()); // 1 sicherer Wandelhammer + Chancen (0.8 W3), gespeichert mit save('tower') unten
         syncRestButton();
         if (tower.newTier) { // erster Sieg über Ebene 100 in dieser Stufe: nächste Stufe frei (turm.md 6b)
           G.toast(G.t('tower.tierUnlocked', { tier: tower.difficulty(tower.newTier).name }), 'success', 8000);
@@ -1067,7 +1088,11 @@
     canOpen: canOpenAs('shop'),
     onChanged: () => saveManager.save('shop'),
   });
-  shop.onOpened = (r) => events.emit('chestOpened', { chestId: r.chest.id, rarity: r.item.rarity, luckAfter: r.luckAfter });
+  shop.onOpened = (r) => {
+    const hammers = crafting.grantChest(r.chest.id); // hohe Truhen (0.8 W3), gespeichert mit dem Kauf
+    for (const h of hammers) G.toast(G.t('hammer.foundChest', { name: G.craftingData.materials[h.id].name }), 'success', 6000);
+    events.emit('chestOpened', { chestId: r.chest.id, rarity: r.item.rarity, luckAfter: r.luckAfter });
+  };
 
   // ----- Quests & Erfolge -----
   // Belohnung gutschreiben, Text für die Benachrichtigung zurückgeben
@@ -1564,7 +1589,15 @@
     input,
     canOpen: canOpenAs('crafting'),
     onChanged: () => saveManager.save('crafting'), // false = nicht gesichert (das Menü warnt)
+    onHammer: () => saveManager.save('hammer'), // W3: Verbrauch + Wurf sofort; false = misslungen → Menü setzt alles zurück
+    audio,
+    calm: () => settings.get('quality') === 'low' || !!(reducedMotion && reducedMotion.matches),
   });
+  // Aus dem Inventar direkt zu den Waffenboni (W3)
+  inventoryMenu.onOpenBonuses = (id) => {
+    inventoryMenu.close();
+    craftingMenu.open('bonuses', id);
+  };
 
   // Prestige: Stufe zurück auf 1, ausgewählte Dinge bleiben (siehe js/data/prestige.js keeps/resets)
   function performPrestige() {

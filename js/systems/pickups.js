@@ -22,7 +22,7 @@
       // Zusätzliche Sammler (z. B. Begleiter): [{ x, y, radius, magnet, types: ['coin', …] }]
       this.collectors = [];
       this.goldMultProvider = null; // () => Faktor auf eingesammelte Glüglü-Münzen
-      this.onMaterial = null;       // (materialId, anzahl) => void – Material eingesammelt
+      this.onMaterial = null;       // (materialId, anzahl, aufgehoben?) => void – Material eingesammelt (aufgehoben = true nur beim Einsammeln)
       this.pool = new G.Pool(
         () => ({ type: '', x: 0, y: 0, vx: 0, vy: 0, value: 0, life: 0, age: 0, item: null, nameW: 0, material: '', matIcon: '' }),
         32,
@@ -86,7 +86,7 @@
     spawnMaterial(materialId, count, x, y, scatter) {
       const p = this.pool.acquire();
       if (!p) {
-        if (this.onMaterial) this.onMaterial(materialId, count); // kein Platz am Boden: direkt gutschreiben
+        if (this.onMaterial) this.onMaterial(materialId, count, true); // kein Platz am Boden: direkt gutschreiben (wie aufgehoben: Hämmer werden gemeldet und gespeichert)
         return;
       }
       const ang = Math.random() * TAU;
@@ -107,7 +107,7 @@
     // Legendäre und MIMO-Materialien gehen nie verloren (wie geschützte Items)
     _isRareMaterial(id) {
       const m = G.craftingData ? G.craftingData.materials[id] : null;
-      return !!m && (m.tier === 'legendary' || m.tier === 'mimo');
+      return !!m && (m.keep || m.tier === 'legendary' || m.tier === 'mimo'); // keep: Hämmer (0.8 W3)
     }
 
     protectedGroundMaterials() {
@@ -287,7 +287,7 @@
           if (this.audio) this.audio.play('pickup');
         }
       } else if (p.type === 'material') {
-        if (this.onMaterial) this.onMaterial(p.material, p.value);
+        if (this.onMaterial) this.onMaterial(p.material, p.value, true); // true = vom Spieler aufgehoben (nicht beim Aufräumen)
         const m = G.craftingData ? G.craftingData.materials[p.material] : null;
         if (m) this.showText(pl.x, pl.textY(12), G.t('pickup.material', { count: p.value, name: m.name }), `item-${m.tier}`);
       }

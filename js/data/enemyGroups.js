@@ -11,9 +11,9 @@
 
   const groups = {
     undead: { nameKey: 'group.undead', icon: 'grp-undead', color: '#d8d4bd', towerOnly: false },
-    shadow: { nameKey: 'group.shadow', icon: 'grp-shadow', color: '#8c8fc8', towerOnly: false },
+    shadow: { nameKey: 'group.shadow', icon: 'grp-shadow', color: '#b4b6ee', towerOnly: false },
     beast: { nameKey: 'group.beast', icon: 'grp-beast', color: '#d9b38c', towerOnly: false },
-    humanoid: { nameKey: 'group.humanoid', icon: 'grp-humanoid', color: '#a7d98c', towerOnly: false },
+    humanoid: { nameKey: 'group.humanoid', icon: 'grp-humanoid', color: '#b9c4d6', towerOnly: false },
     elemental: { nameKey: 'group.elemental', icon: 'grp-elemental', color: '#6fb0ff', towerOnly: false },
     cosmic: { nameKey: 'group.cosmic', icon: 'grp-cosmic', color: '#f0b4d8', towerOnly: true, hintKey: 'group.cosmicHint' },
   };

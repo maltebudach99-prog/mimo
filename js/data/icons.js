@@ -13,6 +13,7 @@
     cloth: '#9a9cc4', slate: '#5f6f82', // Robe kühl (≠ Lederwams), Schleichschuhe schiefergrau (≠ Stiefel)
     snow: '#f5f2ee', crimson: '#b3142c', rose: '#ee8fa6', // Geistfüchsin (Stilblatt 11.3: Karmesin nur als kleiner Akzent)
     mint: '#7fe9e0', pearl: '#effffc', teal: '#1fb5b0', // MIMO türkis-weiß (0.7 M2, Beschluss 23.12.2026)
+    lilac: '#dcb6ff', goldDeep: '#b9832a', grip: '#5a3a26', // Hämmer (0.8 W3): Wechselpfeile, Goldener Hammer (Schräge), dunkler Griff
     dark: '#2a1c26', light: 'rgba(255, 250, 235, 0.75)', shade: 'rgba(24, 10, 30, 0.35)', line: 'rgba(60, 35, 30, 0.75)',
   };
 
@@ -50,6 +51,37 @@
     let d = '';
     for (let i = 0; i < n; i += 2) d += fanLeaf(px, py, r, inner, a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1)) / n);
     return d;
+  }
+
+  // Hämmer (0.8 W3): aufrecht gezeichnet (Kopf oben), dann um 38° nach rechts gedreht und so eingepasst, dass die Form das Raster
+  // 4 … 60 füllt (Kopf oben rechts wie in der Vorlage). Ebenen: [Punkte, Farbe, Strich?, offen?]; Bögen als Punktfolgen.
+  function hammerIcon(layers) {
+    const A = (38 * Math.PI) / 180, c = Math.cos(A), si = Math.sin(A);
+    const rot = (q) => [q[0] * c - q[1] * si, q[0] * si + q[1] * c];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const l of layers) for (const q of l[0]) { const r = rot(q); x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]); }
+    const k = 56 / Math.max(x1 - x0, y1 - y0), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    return layers.map((l) => {
+      let d = '';
+      l[0].forEach((q, i) => { const r = rot(q); d += `${i ? 'L' : 'M'}${(32 + (r[0] - mx) * k).toFixed(1)} ${(32 + (r[1] - my) * k).toFixed(1)}`; });
+      if (!l[3]) d += 'Z';
+      const out = [d, l[1]];
+      if (l[2]) out.push(l[2] * k);
+      return out;
+    });
+  }
+  const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const D = (cx, cy, w, h) => [[cx, cy - h], [cx + w, cy], [cx, cy + h], [cx - w, cy]];
+  function arcPts(cx, cy, r, a0, a1, n) {
+    const out = [];
+    for (let i = 0; i <= n; i++) { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    return out;
+  }
+  // Wechselpfeile: zwei Bögen und zwei Spitzen (Dreiecke) – auch klein lesbar
+  function swapLayers(cx, cy, r, w) {
+    const a = arcPts(cx, cy, r, 200, 320, 6), b = arcPts(cx, cy, r, 20, 140, 6);
+    const tip = (p, q) => { const dx = p[0] - q[0], dy = p[1] - q[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L; return [[p[0] + ux * w * 1.4, p[1] + uy * w * 1.4], [p[0] - uy * w * 1.3, p[1] + ux * w * 1.3], [p[0] + uy * w * 1.3, p[1] - ux * w * 1.3]]; };
+    return [[a, 'lilac!', w, true], [b, 'lilac!', w, true], [tip(a[a.length - 1], a[a.length - 2]), 'lilac!'], [tip(b[b.length - 1], b[b.length - 2]), 'lilac!']];
   }
 
   // Sockel der Boss-Trophäen
@@ -132,6 +164,34 @@
     'mat-cosmosFragment': [['M32 3L53 22L45 59L19 59L10 24Z', 'cosmos'], ['M32 3L53 22L32 33Z', 'amethyst'], ['M10 24L32 33L19 59Z', 'shadow'], [star(36, 40, 7, 0.38, 4), 'paper'], [star(22, 24, 4.5, 0.38, 4), 'paper'], ['M26 14L16 24', 'light!', 2.5], [disc(48, 52, 3.5), 'accent']],
     'mat-mimoCore': [[gear(32, 32, 28, 6), 'mint'], [disc(32, 32, 17), 'pearl'], [star(32, 32, 12, 0.4, 4), 'teal'], [disc(32, 32, 3.4), 'pearl'], ['M16 18C19 14 23 11 28 10', 'light!', 3], [disc(52, 52, 3.5), 'accent']],
     'mat-rainbowFeather': [['M13 58C9 32 28 9 55 5C56 31 42 53 17 59Z', 'pearl'], ['M23 46C28 32 38 20 50 12', 'gold', 3], ['M19 52C26 38 38 25 52 18', 'leaf', 3], ['M31 49C37 40 44 32 53 26', 'mint', 3], ['M12 59L50 9', 'teal', 2.4], ['M20 40C23 31 29 23 36 17', 'light!', 2.5], [disc(10, 55, 3.2), 'accent']],
+    // Hämmer (0.8 W3, Vorlage haemmer-chatgpt.webp – nur Vorlage, nie im Spiel): Wandelhammer dunkler Steinkopf mit Violett-Kristall
+    // und Wechselpfeilen; Feinhammer schmal mit Spitze, Türkis-Kristall, Griff dunkel petrol, ohne Leuchten; Goldener Hammer kräftig
+    // golden (nicht cremeweiß) mit Schloss, ohne Goldrand/Legendär-Leuchten (tier epic). Zeichen groß genug für kleine Größen.
+    'mat-hammerReroll': hammerIcon([
+      [[[6, 9], [12, 3], [52, 3], [58, 9], [58, 26], [52, 32], [12, 32], [6, 26]], 'slate'],
+      [[[12, 3], [52, 3], [58, 9], [6, 9]], 'iron'],
+      [D(20, 17.5, 8, 11), 'amethyst'], [[[20, 6.5], [28, 17.5], [20, 17.5]], 'lilac'],
+    ].concat(swapLayers(42, 17.5, 8, 3.6), [
+      [R(25, 32, 39, 37), 'steel'], [R(28, 37, 36, 54), 'shadow'],
+      [[[28, 41], [36, 38], [36, 41.5], [28, 44.5]], 'amethyst'], [[[28, 48], [36, 45], [36, 48.5], [28, 51.5]], 'amethyst'],
+      [R(25, 54, 39, 60), 'steel'],
+    ])),
+    'mat-hammerFine': hammerIcon([
+      [R(3, 9, 13, 27), 'steel'], [R(13, 13, 22, 23), 'steel'],
+      [R(22, 7, 38, 29), 'steel'], [[[38, 10], [63, 18], [38, 26]], 'steel'], [[[38, 10], [63, 18], [38, 18]], 'pearl'],
+      [D(30, 18, 6, 9), 'teal'], [[[30, 9], [36, 18], [30, 18]], 'mint'],
+      [R(26.5, 29, 33.5, 33), 'steel'], [R(27.5, 33, 32.5, 56), 'petrol'],
+      [[[27.5, 38], [32.5, 35.5], [32.5, 38.5], [27.5, 41]], 'teal'], [[[27.5, 45], [32.5, 42.5], [32.5, 45.5], [27.5, 48]], 'teal'],
+      [R(26, 56, 34, 61), 'steel'],
+    ]),
+    'mat-hammerGold': hammerIcon([
+      [[[6, 6], [12, 2], [52, 2], [58, 6], [58, 28], [52, 32], [12, 32], [6, 28]], 'gold'],
+      [R(6, 6, 14, 28), 'goldDeep'], [R(50, 6, 58, 28), 'goldDeep'],
+      [arcPts(32, 15, 7.5, 180, 360, 8), 'grip!', 4.5, true], [R(22, 15, 42, 28), 'grip'], [[[31, 18.5], [33, 18.5], [33.8, 24.5], [30.2, 24.5]], 'gold'],
+      [R(25, 31, 39, 36), 'gold'], [R(28, 36, 36, 54), 'grip'],
+      [[[28, 40], [36, 37], [36, 40.5], [28, 43.5]], 'wood'], [[[28, 47], [36, 44], [36, 47.5], [28, 50.5]], 'wood'],
+      [R(25, 54, 39, 60), 'gold'],
+    ]),
     // Menü (Titelbildschirm)
     menuSaves: [['M7 29C7 14 14 9 21 9L43 9C50 9 57 14 57 29Z', 'wood'], ['M7 28L57 28L57 55L7 55Z', 'wood'], ['M17 10L17 54M47 10L47 54M7 29L57 29', 'gold', 4], ['M25 23L39 23L39 38L32 42L25 38Z', 'gold'], [disc(32, 31, 3), 'ink!']],
     menuNotes: [['M15 8L50 8L50 48L15 48Z', 'paper'], ['M10 5L54 5L54 13L10 13Z', 'tan'], ['M10 47L54 47L54 57L10 57Z', 'tan'], ['M22 21L43 21M22 29L43 29M22 37L36 37', 'line!', 3], [disc(44, 46, 6.5), 'accent']],

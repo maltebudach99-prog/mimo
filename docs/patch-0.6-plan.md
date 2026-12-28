@@ -2957,3 +2957,11 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Bilder angesehen: sechs Symbole auch klein gut zu unterscheiden, Weltkarte und Turm-Übersicht gut, grüner Knopf passt. Kleinigkeit: hinter dem Bossnamen bleibt am Zeilenende ein einzelner Punkt „·“ stehen (Weltkarte, breit und schmal).
 - Empfehlungen: MIMO-Waffen feste Startboni; alte legendäre Waffen einmalig WK mindestens 15; Ebene 100 behält einen sicheren Wandelhammer (Belohnung, kein Pechschutz); Schattenling zu Schatten und Dämonen; übrige Zuordnungen so lassen; Turm-Waffen in W4 mit Messung entscheiden.
 - Neu aufgefallen: Weil jede Seltenheit bis 70 % kommt, kann auch eine normale Waffe wertvoll sein. Sammelverkauf braucht in W2 einen Schutz für starke Waffen.
+
+### 0.8 W2 Waffenboni und Migration, 28.12.2026 (6efc06e) – Befund Berater
+- `main` 1a6318f, neuestes Release v0.7.1. Selbst wiederholt: items 46, save 29, release 36, slots 29, crafting 21, patchnotes 12, tower 88, enemies 109, i18n 8, title 29 = 407/407.
+- Code gelesen: Migration 22 → 23 ergänzt nur `bonuses`, Sicherung vor 0.8 wird nie überschrieben, Aufräumen lässt Waffen ab 40 % Waffenkraft aus. Die Ablehnung durch 0.7.1 (7/7) ist aus dem Bericht übernommen, nicht selbst wiederholt.
+- Bilder angesehen (Inventar, Aufräumen, Fundbanner breit und schmal, Schmiede breit): Boni gut lesbar. Schwach: Aufräum-Leiste schmal gequetscht, Kachel rot, Krone als Boss-Symbol.
+- **Turm-Bosse:** MIMO-Waffen starten mit 45 % Waffenkraft und 10 % Bossbonus. Wer eine trägt, liegt ab dem ersten Start von 0.8 nahe am gemessenen Fall (Ebene 50: 75 → 36 s, Ebene 100: 101 → 59 s, dort noch mit passender Gruppe). Das ist also kein Ausnahmefall. Empfehlung: in W3 nichts ändern, nach W3 Spieltest des Nutzers, Entscheidung in W5.
+- Spitzenwerte nach etwa 7 Stunden: so lassen (Beschluss 10). Gilt für Waffen jeder Seltenheit; nur Legendäre gerechnet etwa 190 Stunden.
+- „Elementar“ bleibt (Wortwahl des Nutzers). Mini-Bosse zählen weiter nicht als Bosse. Übertragener Schaden über Zeit soll den Bonus des neuen Ziels nutzen (W3).

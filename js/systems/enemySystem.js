@@ -953,7 +953,7 @@
         for (let k = 0; k < items.length; k++) this.pickups.spawnItem(items[k], e.x, e.y, items.length > 1 ? 50 : 0);
       }
       if (this.materialDropper) {
-        const mats = this.materialDropper(e.def);
+        const mats = this.materialDropper(e.def, e);
         for (let k = 0; k < mats.length; k++) this.pickups.spawnMaterial(mats[k].id, mats[k].count, e.x, e.y, mats.length > 1 ? 40 : 0);
       }
 

@@ -293,6 +293,10 @@
     // Monstergruppen (0.8 W1, Vorgabe art-director): Farbe vom Aufrufer (accent = Gruppenfarbe aus js/data/enemyGroups.js),
     // Innenlinien ≥ 3,6 breit (bei 18 px noch sichtbar), Name steht immer als Text daneben
     'grp-undead': M.skull(T(C, 31, 1.3), 'accent'),
+    // Waffenboni (0.8 W3, art-director W2): Waffenkraft = Schwert ohne goldenen Griff (Gold nur Legendär); Schaden gegen Bosse = eigenes
+    // Boss-Zeichen Totenkopf mit Krone wie bei „Bosse besiegen“ (q-bossKills), Krone in der Akzentfarbe (neutral), nicht die Helm-/Prestige-Krone allein
+    'bonus-weaponPower': M.sword(T(C, C, 1.3), 'steel', 'slate'),
+    'bonus-boss': cat(M.skull(T(C, 41, 0.9)), M.crown(T(C, 15, 0.85), 'accent')),
     'grp-shadow': ((t) => [ // Kopf mit zwei Hörnern (≠ Schädel)
       [P('M-11 -4C-11 -12 -6 -16 0 -16C6 -16 11 -12 11 -4C11 4 8 10 4 14L0 18L-4 14C-8 10 -11 4 -11 -4Z', t), 'accent'],
       [P('M-8 -11C-15 -12 -19 -18 -18 -25C-13 -20 -9 -18 -4 -16Z', t), 'accent'],

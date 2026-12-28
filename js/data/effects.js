@@ -169,6 +169,7 @@
     menuOpen: { group: 'ui', type: 'sine', f: [520, 780], d: 0.08, v: 0.15, minGap: 0.08 },
     menuClick: { group: 'ui', type: 'triangle', f: [700, 600], d: 0.04, v: 0.12, minGap: 0.03 },
     error: { group: 'ui', type: 'square', f: [220, 160], d: 0.12, v: 0.15, minGap: 0.15 },
+    hammerStrike: { group: 'ui', notes: [1568, 2093, 2637], d: 0.07, type: 'triangle', v: 0.22, noise: 0.25, minGap: 0.2 }, // Hammer (0.8 W3): heller Schmiedeklang
   };
 
   // Effektqualität: Partikel-Limit und -Dichte, Wetter-Anteil

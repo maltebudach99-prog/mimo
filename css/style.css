@@ -2320,3 +2320,94 @@ body[data-device="pad"]:not(.title-open) .menu-rail { bottom: 48px; }
   #skill-tree .skill-panel::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: var(--m-gems); border-radius: inherit; }
   #skill-close { z-index: 5; }
 }
+
+/* ---------- Waffenboni mit Hämmern (0.8 W3, Schmiede): Waffe links, Boni rechts, Hämmer unten ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tt-new { color: var(--m-text, #e6edf3); font-weight: 600; } /* „(neu)“ im Inventar: neutral, neu heißt nicht besser */
+.hb-only { margin: 0 0 8px; }
+.hb-layout { display: grid; grid-template-columns: 260px 1fr; gap: 14px; min-height: 0; }
+.hb-list .hb-row { width: 100%; text-align: left; color: inherit; font: inherit; font-size: 13px; }
+.hb-row-lock { width: 14px; height: 14px; margin-left: auto; opacity: 0.8; }
+.hb-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hb-top { display: grid; grid-template-columns: 230px 1fr; gap: 12px; align-items: start; }
+.hb-weapon { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 10px; border-radius: 12px; border: 2px solid var(--m-edge);
+  background: var(--m-field); color: var(--m-text); font: inherit; text-align: center; min-height: 220px; position: relative; }
+.hb-weapon strong { font-size: 17px; }
+.hb-weapon .hb-wp { margin-top: 6px; }
+.hb-weapon.armed, .hb-dragging .hb-weapon { outline: 3px dashed var(--m-light); outline-offset: 3px; }
+.hb-weapon.locked { opacity: 0.85; }
+.hb-locked { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; font-size: 13px; color: var(--m-text); text-align: left; }
+.hb-lock-ico { width: 16px; height: 16px; flex: 0 0 auto; }
+.hb-bonuses { display: grid; grid-template-columns: 1fr; gap: 10px; min-width: 0; }
+.hb-bonuses.two { grid-template-columns: 1fr 1fr; }
+.hb-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hb-col h4 { margin: 0 0 2px; font-size: 14px; color: var(--m-sub); }
+.hb-bonus { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--m-line);
+  background: #0d0c1f; color: var(--m-text); font: inherit; font-size: 14px; text-align: left; }
+.hb-bonus.gone { opacity: 0.45; }
+.hb-bonus.picked { border: 2px solid #ffffff; padding: 4px 9px; }
+.hb-bonus.protected { border-color: var(--m-light); background: #1a1636; }
+.hb-bonus-icon { flex: 0 0 auto; }
+.hb-bonus-text { min-width: 0; overflow-wrap: anywhere; }
+.hb-val { margin-left: auto; font-weight: 700; white-space: nowrap; }
+.hb-prot { width: 16px; height: 16px; flex: 0 0 auto; }
+.hb-new { border: 1px solid var(--m-sub); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; color: var(--m-text); }
+.hb-arrow { width: 14px; text-align: center; font-size: 12px; }
+.hb-arrow.up { color: var(--m-ok); }
+.hb-arrow.down { color: var(--m-warm); }
+.hb-arrow.same { color: var(--m-sub); }
+.hb-picked { font-size: 12px; font-weight: 700; color: #ffffff; white-space: nowrap; }
+.hb-note { margin: 0; min-height: 1.4em; color: var(--m-sub); }
+.hb-hammers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hb-hammer { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--m-line);
+  background: var(--m-field); color: var(--m-text); font: inherit; text-align: left; touch-action: none; user-select: none; cursor: grab; }
+.hb-hammer.armed { border-color: #ffffff; background: var(--m-sel); }
+.hb-hammer:disabled { opacity: 0.45; cursor: default; }
+.hb-hammer-icon { flex: 0 0 auto; }
+.hb-hammer-text { display: flex; flex-direction: column; min-width: 0; }
+.hb-hammer-text strong { font-size: 15px; }
+.hb-hammer-text span { font-size: 13px; color: var(--m-sub); }
+.hb-count { margin-left: auto; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.hb-ghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)); }
+.hb-ghost.hidden { display: none; }
+/* Hammerschlag: < 1 s, nur ein Container mit festem Funken-Pool (8), weiß, keine Lichtsäule */
+.hb-fx { position: absolute; pointer-events: none; z-index: 20; }
+.hb-fx.hidden { display: none; }
+.hb-fx-hammer { position: absolute; right: -6px; top: -18px; transform-origin: 80% 80%; opacity: 0; }
+.hb-fx i { position: absolute; left: 50%; top: 42%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ffffff; opacity: 0;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8); }
+.hb-fx.run { animation: hbHold 0.8s linear; }
+.hb-fx.run .hb-fx-hammer { animation: hbSwing 0.42s ease-in; }
+.hb-fx.run i { animation: hbSpark 0.5s ease-out 0.32s; }
+.hb-fx i:nth-child(2) { --dx: -46px; --dy: -34px; } .hb-fx i:nth-child(3) { --dx: 44px; --dy: -38px; }
+.hb-fx i:nth-child(4) { --dx: -58px; --dy: 4px; } .hb-fx i:nth-child(5) { --dx: 60px; --dy: 0px; }
+.hb-fx i:nth-child(6) { --dx: -30px; --dy: 40px; } .hb-fx i:nth-child(7) { --dx: 32px; --dy: 42px; }
+.hb-fx i:nth-child(8) { --dx: -8px; --dy: -56px; } .hb-fx i:nth-child(9) { --dx: 10px; --dy: 54px; }
+.hb-fx.calm { animation: hbFlash 0.35s linear; border-radius: 12px; }
+@keyframes hbHold { from { opacity: 1; } to { opacity: 1; } }
+@keyframes hbSwing { 0% { opacity: 1; transform: rotate(-55deg); } 70% { opacity: 1; transform: rotate(12deg); } 100% { opacity: 0; transform: rotate(0deg); } }
+@keyframes hbSpark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); } }
+@keyframes hbFlash { 0% { background: rgba(255, 255, 255, 0); } 30% { background: rgba(255, 255, 255, 0.28); } 100% { background: rgba(255, 255, 255, 0); } }
+@media (prefers-reduced-motion: reduce) { .hb-fx.run .hb-fx-hammer, .hb-fx.run i { animation: none; } }
+@media (max-width: 720px) {
+  .hb-layout { grid-template-columns: 1fr; }
+  .hb-list { max-height: 150px; }
+  .hb-top { grid-template-columns: 1fr; }
+  .hb-weapon { min-height: 0; }
+  .hb-bonuses.two { grid-template-columns: 1fr; }
+  .hb-hammers { grid-template-columns: 1fr; }
+}
+
+/* Aufräumen (0.8 W3, art-director W2): markierte Kachel ohne Rot – heller Rand und Haken; schmal steht der Text über den Knöpfen */
+.inv-item.marked { outline: 3px solid #ffffff; outline-offset: -1px; }
+.inv-item.marked::before { background: rgba(11, 10, 28, 0.55); color: #ffffff; text-shadow: 0 0 4px #000; }
+@media (max-width: 720px) {
+  .inv-cleanup-bar { flex-wrap: wrap; }
+  .inv-cleanup-bar span { flex: 1 0 100%; }
+}
+
+/* 0.8 W3 (art-director): schmal vier Schmiede-Reiter als 2×2, damit „Waffenboni“ und „Materialien“ nicht über die Form laufen */
+@media (max-width: 699px) {
+  #crafting-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #crafting-tabs button { width: 100%; }
+}

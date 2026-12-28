@@ -311,6 +311,22 @@
       assert(n1.poisonTime > 0 && n2.poisonTime > 0 && !(far.poisonTime > 0), 'Gift nicht übertragen');
     });
 
+    test('Gift übertragen (0.8 W3): Gruppen-/Bossbonus des neuen Ziels, nicht vom ersten mitgenommen', () => {
+      const env = makeEnv('warrior', { id: 't_spread2', effects: [{ on: 'enemyDeath', if: { targetStatus: 'poison' }, do: { type: 'spreadStatus', status: 'poison', count: 2, radius: 200 } }] }, 1);
+      // Waffe „Stark gegen Humanoide +20 %“ nachgestellt: Zielbonus 1,2 für Humanoide, sonst 1
+      env.combat.targetBonus = (t) => (t.group === 'humanoid' ? 1.2 : 1);
+      const src = enemy(env, 600, 0, 'goblin', 5);
+      const gob = enemy(env, 650, 0, 'goblin'), rat = enemy(env, 600, 60, 'giantRat');
+      assert(src.group === 'humanoid' && gob.group === 'humanoid' && rat.group === 'beast', 'Gruppen');
+      src.applyStatus({ poison: { dps: 12, duration: 5 } }); // 10 × 1,2 (Bonus des ersten Ziels)
+      env.combat.dealDamage(src, 100, O());
+      tick(env, 0.1);
+      assert(gob.poisonTime > 0 && rat.poisonTime > 0, 'Gift nicht übertragen');
+      assert(Math.abs(gob.poisonBase - 12) < 1e-6, 'Goblin: ' + gob.poisonBase);
+      assert(Math.abs(rat.poisonBase - 10) < 1e-6, 'Ratte trägt den Bonus des ersten Ziels: ' + rat.poisonBase);
+      return 'Goblin 12 · Ratte 10';
+    });
+
     test('Zähler pro Ziel: 3× verlangsamt in 4 s → eingefroren', () => {
       const env = makeEnv('warrior', { id: 't_nullpt', effects: [{ on: 'statusApplied', perTarget: { status: 'slow', count: 3, window: 4 }, do: { type: 'status', effects: { stun: { duration: 1.5, freeze: true } } } }] }, 1);
       const e = enemy(env, 600, 0);

@@ -33,6 +33,11 @@
     cosmosFragment: { name: 'Kosmosfragment', icon: '🌌', tier: 'legendary', text: 'Ein Stück des Universums. Sehr selten.' },
     mimoCore: { name: 'MIMO-Kern', icon: '💠', tier: 'mimo', text: 'Extrem selten. Vom MIMO-Wächter – mit viel Glück auch von anderen Bossen.' },
     rainbowFeather: { name: 'Regenbogenfeder', icon: '🪶', tier: 'mimo', text: 'Extrem selten. Nur in der MIMO-Dimension.' },
+    // Waffen-Hämmer (0.8). keep: übersteht Prestige, geht am Boden nie verloren, wird nie verkauft.
+    // source: Fundort-Text der Materialkarte (Hämmer stehen nicht in den Drop-Tabellen, sondern in hammers).
+    hammerReroll: { get name() { return G.t('material.hammerReroll.name'); }, icon: '🔨', tier: 'epic', get text() { return G.t('material.hammerReroll.text'); }, keep: true, get source() { return G.t('material.hammerReroll.source'); } },
+    hammerFine: { get name() { return G.t('material.hammerFine.name'); }, icon: '🔨', tier: 'epic', get text() { return G.t('material.hammerFine.text'); }, keep: true, get source() { return G.t('material.hammerFine.source'); } },
+    hammerGold: { get name() { return G.t('material.hammerGold.name'); }, icon: '🔨', tier: 'epic', get text() { return G.t('material.hammerGold.text'); }, keep: true, get source() { return G.t('material.hammerGold.source'); } },
   };
 
   const NON_BOSS = ['normal', 'fast', 'strong', 'ranged', 'magic'];
@@ -104,6 +109,22 @@
     tower: { glueglueBase: 10000, sealsBase: 50, growth: 1.4 },
   };
 
+  // Waffen-Hämmer (0.8): Fundchancen je Sieg.
+  //   order        Reihenfolge der Hämmer (Material-IDs)
+  //   world/tower  Boss und Mini-Boss in Hauptwelten bzw. im Turm; tierMult je Turm-Stufe I, II, III (nur Turm-Bosse)
+  //   floor100     beim Schaffen von Turm-Ebene 100: sure = sichere Anzahl, chance = zusätzliche Chancen
+  //   chests       Chance je Kisten-ID (js/data/chests.js)
+  // W3-Rechnung (balance-analyst, Ausgaben/0.8-w3/haemmer-rechnung.md): Kisten nur Mystisch/MIMO 2 % (vorher ab Legendär 3 %, bis
+  // 19 Wandelhämmer/h nur durch Kaufen), MIMO-Feinhammer 0,5 % (vorher 1 %); „Entfesselt ×2“ gestrichen (Bosse und Mini-Bosse
+  // werden nie entfesselt, js/data/affixes.js).
+  const hammers = {
+    order: ['hammerReroll', 'hammerFine', 'hammerGold'],
+    world: { boss: { hammerReroll: 0.35, hammerFine: 0.08, hammerGold: 0.015 }, miniboss: { hammerReroll: 0.12, hammerFine: 0.02, hammerGold: 0.003 } },
+    tower: { boss: { hammerReroll: 0.25, hammerFine: 0.06, hammerGold: 0.01 }, miniboss: { hammerReroll: 0.12, hammerFine: 0.02, hammerGold: 0.003 }, tierMult: [1, 1.25, 1.5] },
+    floor100: { sure: { hammerReroll: 1 }, chance: { hammerFine: 0.2, hammerGold: 0.05 } },
+    chests: { mystic: { hammerReroll: 0.02 }, mimo: { hammerReroll: 0.02, hammerFine: 0.005 } },
+  };
+
   const recipes = [
     // ---------- Materialien kombinieren ----------
     { id: 'm_arcane', type: 'material', name: 'Arkanstaub verdichten', icon: '🔮', discover: null,
@@ -167,5 +188,5 @@
     return obj;
   }
 
-  G.craftingData = deepFreeze({ materials, drops, upgrade, recipes, byRecipe, materialOrder: Object.keys(materials) });
+  G.craftingData = deepFreeze({ materials, drops, upgrade, hammers, recipes, byRecipe, materialOrder: Object.keys(materials) });
 })();

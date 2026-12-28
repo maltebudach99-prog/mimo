@@ -952,13 +952,17 @@
           if (!dps) return;
           const effects = this._spreadScratch || (this._spreadScratch = {});
           for (const k in effects) effects[k] = undefined;
-          effects[st] = { dps, duration: a.duration || 3 };
+          // Waffenboni (0.8 W3): dps enthält Gruppen-/Bossbonus des Ausgangsziels – herausrechnen, für jedes neue Ziel dessen eigenen Bonus
+          const tb = this.combat && this.combat.targetBonus ? (t) => this.combat.targetBonus(t) : () => 1;
+          const raw = dps / tb(src);
+          effects[st] = { dps: raw, duration: a.duration || 3 };
           const es = this.enemySystem ? this.enemySystem.enemies : [];
           let left = a.count || 2;
           for (let i = 0; i < es.length && left > 0; i++) {
             const e = es[i];
             if (!e.alive || e === src) continue;
             if (Math.hypot(e.x - src.x, e.y - src.y) > (a.radius || 200)) continue;
+            effects[st].dps = raw * tb(e);
             e.applyStatus(effects);
             left--;
           }

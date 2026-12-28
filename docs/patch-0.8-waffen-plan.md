@@ -1,6 +1,6 @@
 # Plan 0.8 – Waffen-Update (nur Text, noch kein Code)
 
-Stand: 26.12.2026. **Alle zehn Fragen aus Abschnitt 10 sind entschieden** (Beschlüsse 8–17 in Abschnitt 0, Antworten 18–26 nach W1). Etappe W1 ist abgenommen, W2 gebaut (26.12.2026, nicht veröffentlicht); W3 erst nach Freigabe. Entschieden ist, was in Abschnitt 0 steht; die Vorschläge mit Zahlen in den übrigen Abschnitten gelten, soweit sie den Beschlüssen nicht widersprechen. Zahlen, die noch vom balance-analyst neu gerechnet werden, sind als solche vermerkt.
+Stand: 26.12.2026. **Alle zehn Fragen aus Abschnitt 10 sind entschieden** (Beschlüsse 8–17 in Abschnitt 0, Antworten 18–26 nach W1). Etappen W1 und W2 sind abgenommen, W3 gebaut (28.12.2026, nicht veröffentlicht); W4 erst nach Freigabe. Entschieden ist, was in Abschnitt 0 steht; die Vorschläge mit Zahlen in den übrigen Abschnitten gelten, soweit sie den Beschlüssen nicht widersprechen. Zahlen, die noch vom balance-analyst neu gerechnet werden, sind als solche vermerkt.
 Grundlagen:
 - `Ausgaben/waffen-idee/idee-nutzer-original.md` (Originaltext; die „Wandelsteine“ dort heißen jetzt Hämmer)
 - `Ausgaben/waffen-idee/befund-berater.md` (Abgleich, Hammer-Namen, Menü-Vorlage `waffenmenue-final-chatgpt.webp`)
@@ -40,6 +40,12 @@ Antworten des Nutzers auf die offenen Punkte nach W1 (26.12.2026, mit der Freiga
 24. Der alte Entwurf `docs/patch-0.8-monstergruppen-entwurf.md` ist oben als überholt gekennzeichnet.
 25. **Schattenling** gehört zu „Schatten und Dämonen“, einzige Ausnahme von der Erben-Regel (auch im Test und in den Patchnotes). Alle anderen Zuordnungen bleiben.
 26. Turm-Übersicht bei 390 px (breiter als der Bildschirm): für W5 vorgemerkt.
+
+Antworten vor W3 (27.12.2026):
+27. **Turm-Bosse:** In W3 wird nichts geändert. Der Nutzer testet Ebene 50/100 nach W3, die Entscheidung fällt in W5. MIMO-Waffen starten mit WK 45 und Bossbonus 10, der gemessene Fall ist also kein Ausnahmefall.
+28. **Spitzenwerte nach etwa 7 h** bleiben so, Beschluss 10 gilt. „Elementar“ bleibt, Mini-Bosse zählen nicht als Bosse, Stab des Kosmos bleibt.
+29. **Sicherung von vor 0.8:** Ablage im Spielstand mit Export reicht.
+30. **Hämmer (W3):** immer erfolgreich, neue Boni gelten sofort, keine Wahl alt/neu, kein Rückgängig, kein Pechschutz. Gleicher Würfel wie neue Funde, die 15-%-Untergrenze gilt beim Neuwürfeln nicht. Gesperrte Waffen erst entsperren; Rüstung und Schmuck: kein Hammer. Bei Tod oder Abbruch kein Hammer für den unbesiegten Boss.
 
 ## 1. Heute im Spiel (geprüft)
 - Klassenwaffen: 3 je Klasse, Krieger und Magier je 4 (`js/data/items.js`, `bases`). Sie unterscheiden sich in Hauptwert und Aussehen.
@@ -178,8 +184,14 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 | Mini-Boss | 12 % | 2 % | 0,3 % |
 | Turm-Boss (Stufe III ×1,5) | 25 % | 6 % | 1 % |
 | Turm Ebene 100 | 1 sicher | 20 % | 5 % |
-| Entfesselte Bosse | ×2 | ×2 | ×2 |
-| Truhen | hohe Kisten 3 % | MIMO-Kiste 1 % | nie |
+| ~~Entfesselte Bosse~~ | entfällt | entfällt | entfällt |
+| Truhen | Mystische und MIMO-Truhe 2 % | MIMO-Truhe 0,5 % | nie |
+
+  **Gebaut in W3 (28.12.2026), geändert gegenüber dem Vorschlag (balance-analyst, `Ausgaben/0.8-w3/haemmer-rechnung.md`, nur lokal):**
+  - Truhen: alt „ab Legendär 3 % Wandel, MIMO 1 % Fein“ → neu „Mystisch/MIMO 2 % Wandel, MIMO 0,5 % Fein“. Grund: Mit Glüglü ließen sich sonst bis zu 19 Wandelhämmer je Stunde kaufen.
+  - „Entfesselt ×2“ gestrichen: Bosse werden nie entfesselt (affixes.js schließt sie aus), die Zeile hätte nie gewirkt.
+  - Übrige Werte unverändert. Normales Spiel: etwa ein Wandelhammer alle 11 min, ein Feinhammer alle 52 min, ein Goldener alle 5 h.
+  - **Offen (Frage an den Nutzer):** Welt-Bosse lassen sich per Weltwechsel beliebig wiederholen (etwa 42 Wandel/h). Vorschlag des Analysten: Welt-/Mini-Boss-Hämmer erst beim Abschluss der Welle würfeln. In W3 nicht geändert.
 
   Ergänzungen:
   - Keine Mitleidsregel (Beschluss 16): Alle Hämmer sind reines Glück, es gibt keine garantierten Funde nach einer Pechsträhne. Die Ebene-100-Zeile der Tabelle („1 sicher“) bleibt.
@@ -212,7 +224,7 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 - Animation: Erfolg = kurzer Hammerschlag mit Funken und hellem Klang. Fehlschlag = dumpfer Schlag, der Schmiedestein zerbröselt grau. Je unter 1 s, überspringbar, keine Wiederholung.
 - **Muss (art-director):**
   - Die Plätze haben keinen Seltenheitsrahmen. Die Seltenheit steht nur am Waffenrahmen und als Text, damit Violett nicht nach „Episch“ aussieht.
-  - Der Goldene Hammer ist hell messingfarben (`#f0d9a0`) mit Schloss, ohne Goldrand und ohne Legendär-Leuchten. Der Name steht immer dabei.
+  - Der Goldene Hammer hat einen klar goldenen Kopf (nicht cremeweiß, ersetzt `#f0d9a0`, Antwort vor W3) mit Schloss, ohne Goldrand und ohne Legendär-Leuchten. Der Name steht immer dabei.
   - Der Warnhinweis nutzt den Stil `.danger` (nie Rot) und nennt die Zahl als Text. Beim Feinhammer wird der gewählte Platz mit Rahmen und Pfeil markiert.
   - Erfolgsfunken sind weiß, höchstens etwa 8 aus dem Pool, ohne Lichtsäule und ohne kreisende Splitter, damit sie nicht wie MIMO aussehen.
   - Ein Fehlschlag zeigt immer den Text „Fehlgeschlagen“ und ein Symbol, nie nur Farbe oder Ton.
@@ -251,7 +263,7 @@ Die vollständige Tabelle mit Name, Welt bzw. Turmbereich, Gruppe und Begründun
 ## 9. Etappen (je ein spielbares Ergebnis)
 1. **W1 Monstergruppen (gebaut 26.12.2026, in Arbeit, nicht veröffentlicht):** Gruppe je Gegner (Daten), sechs Symbole, Tooltip bzw. Steckbrief und „häufige Gruppen“ auf der Weltkarte, Neuzählung je Welt und Turmbereich. Noch ohne Boni, keine Formatänderung. Test: Jeder Gegner hat genau eine Gruppe, Beschworene erben sie, Objekte haben keine.
 2. **W2 Waffenboni + Waffenkraft + Migration (gebaut 26.12.2026, nicht veröffentlicht):** sechs Plätze, Würfel, Schaden an der richtigen Stelle, Migration 23, Anzeige im Inventar. Bot-Messung WK 20/45/70.
-3. **W3 Hämmer:** Fundorte, Ziehen, Hinweis, sofortiges Speichern, Menü nach Vorlage, Controller.
+3. **W3 Hämmer (gebaut 28.12.2026, nicht veröffentlicht):** Fundorte, Ziehen, Hinweis, sofortiges Speichern, Menü nach Vorlage, Controller. Format bleibt 23 (fehlende Hämmer = 0). Dazu die kleinen Punkte aus W2 (Gift-Talent, Symbole, Aufräumen, Fundbanner).
 4. **W4 Verbessern mit Chance:** Schmiedestein, Chancen B (ohne Pechschutz), Animation und Klang. Preise (Glüglü, Material, bei Turm-Waffen Turmsiegel) mit der Messung prüfen, auch bei Turm-Waffen.
 5. **W5 Boss-Ausgleich** (nur falls die Messung aus W2 es verlangt, nach Entscheidung des Nutzers) und Abschluss (Bilder, Tests, Patchnotes).
    Eigenes Angriffsverhalten je Waffentyp (Originaltext 1, 18 Waffen) ist nicht Teil dieses Plans. Vorschlag: eigene Etappe oder ein späterer Patch.

@@ -24,19 +24,14 @@
   function bonusHtml(item, cmp) {
     const W = G.weaponBonus;
     const other = cmp && cmp.bonuses ? cmp.bonuses : null;
-    const icon = (type) => {
-      const id = W.icon(type);
-      const t = G.weaponBonusData.types[type];
-      const accent = t && t.group ? G.enemyGroupData.groups[t.group].color : (t && t.accent) || null;
-      return G.icons && id ? G.icons.html(id, 18, accent, null, 'tt-bonus-icon') : '';
-    };
+    const icon = (type) => W.iconHtml(type, 18, 'tt-bonus-icon');
     let h = `<div class="tt-bonus-title">${G.t('bonus.title')}</div><ul class="tt-bonuses">`;
     for (const b of item.bonuses) {
       let diff = '';
       if (other) {
         const o = other.find((x) => x.type === b.type);
         const delta = b.value - (o ? o.value : 0);
-        if (!o) diff = ` <span class="up">(${G.t('bonus.compareNone')})</span>`;
+        if (!o) diff = ` <span class="tt-new">(${G.t('bonus.compareNone')})</span>`; // neu heißt nicht besser: neutral (W3)
         else if (Math.abs(delta) >= 0.05) diff = ` <span class="${delta > 0 ? 'up' : 'down'}">(${delta > 0 ? '+' : '−'}${W.num(Math.abs(delta))}\u00a0%)</span>`;
       }
       h += `<li>${icon(b.type)}<span>${esc(W.text(b))}${diff}</span></li>`;
@@ -105,6 +100,7 @@
       this.input = input;
       this.canOpen = canOpen;
       this.onChanged = onChanged;
+      this.onOpenBonuses = null; // (itemId) => void – Schmiede, Bereich Waffenboni (0.8 W3), main.js
       this.isOpen = false;
       this.filter = { rarity: 'all', type: 'all', duplicatesOnly: false };
       this.sort = 'score';
@@ -440,6 +436,7 @@
       }
       actions += `<button type="button" data-action="sell" ${slot || item.locked ? 'disabled' : ''}>${G.t('shop.sell', { amount: inv.sellValue(item) })}</button>`;
       actions += `<button type="button" data-action="lock">${item.locked ? G.t('inv.unlock') : G.t('inv.lock')}</button>`;
+      if (item.type === 'weapon' && item.bonuses && this.onOpenBonuses) actions += `<button type="button" data-action="bonuses">${G.t('inv.bonusButton')}</button>`;
       // Transmog: Aussehen dieses Items auf dem passenden Platz zeigen (Werte bleiben vom angelegten Item)
       if (inv.setTransmog) {
         const tSlot = item.type === 'ring' ? (slot || 'ring1') : item.type;
@@ -498,6 +495,9 @@
         case 'lock':
           inv.toggleLock(item.id);
           break;
+        case 'bonuses':
+          if (this.onOpenBonuses) this.onOpenBonuses(item.id);
+          return;
         case 'transmog': {
           const tSlot = item.type === 'ring' ? 'ring1' : item.type;
           if (inv.transmog[tSlot] === item.id) inv.setTransmog(tSlot, null);

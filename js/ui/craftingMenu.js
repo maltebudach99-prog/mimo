@@ -1,4 +1,4 @@
-// Crafting-Menü (Taste H): Materialien, Items verbessern, Rezepte (Herstellen & Kombinieren).
+// Crafting-Menü (Taste H): Materialien, Items verbessern, Rezepte (Herstellen & Kombinieren), Waffenboni mit Hämmern (0.8 W3).
 // Unentdeckte Rezepte zeigen weder Namen noch Zutaten.
 (function () {
   'use strict';
@@ -74,7 +74,8 @@
   }
 
   class CraftingMenu {
-    constructor({ crafting, inventory, player, progression, loop, input, canOpen, onChanged }) {
+    // onHammer(): nach einem Hammer sofort speichern, false = misslungen (dann wird alles zurückgesetzt); calm(): Bewegung reduzieren
+    constructor({ crafting, inventory, player, progression, loop, input, canOpen, onChanged, onHammer, audio, calm }) {
       this.crafting = crafting;
       this.inv = inventory;
       this.player = player;
@@ -87,6 +88,17 @@
       this.tab = 'recipes';
       this.selectedId = null;
       this.recipeId = null; // gewähltes Rezept (nur Anzeige, nicht gespeichert)
+      // Waffenboni (W3) – nur Menüzustand, nie gespeichert: gewählte Waffe, gewählter Hammer, gewählter Bonus, geschützter Bonus
+      this.onHammer = onHammer || null;
+      this.audio = audio || null;
+      this.calm = calm || (() => false);
+      this.hbWeaponId = null;
+      this.armed = null;     // 'reroll' | 'fine' | null
+      this.pickIndex = -1;   // Bonus für den Feinhammer bzw. den Goldenen Hammer
+      this.protectIndex = -1; // Goldener Hammer: geschützter Platz beim nächsten Wandelhammer (nichts verbraucht, bis gewandelt wird)
+      this.lastResult = null; // { itemId, before } – Anzeige alt blass / neu nach dem letzten Hammer
+      this.hbNote = '';
+      this._busy = false;    // Rückfrage offen oder Hammer läuft: kein zweiter Hammer (Doppelklick, gedrückte Taste)
 
       const $ = (id) => document.getElementById(id);
       this.root = $('crafting');
@@ -103,6 +115,8 @@
         this.render();
       });
       this.content.addEventListener('click', (e) => {
+        if (this._dragEnded) { this._dragEnded = false; return; } // Klick nach dem Ziehen nicht noch einmal auswerten
+        if (this.tab === 'bonuses' && this._hbClick(e)) return;
         const sel = e.target.closest('[data-select]');
         if (sel) {
           this.selectedId = sel.dataset.select;
@@ -120,9 +134,15 @@
         const b = e.target.closest('[data-action]');
         if (b && !b.disabled) this._action(b.dataset.action, b.dataset.id);
       });
+      // Hämmer ziehen (W3): Zeiger-Ereignisse, das Ziehbild ist ein einziges wiederverwendetes Element
+      this.content.addEventListener('pointerdown', (e) => this._dragStart(e));
+      window.addEventListener('pointermove', (e) => this._dragMove(e), { passive: false });
+      window.addEventListener('pointerup', (e) => this._dragEnd(e));
+      window.addEventListener('pointercancel', () => this._dragCancel());
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
         if (G.controls.matches(e, 'menuCrafting')) {
+          if (this.isOpen && G.confirmDialog.isOpen()) { e.preventDefault(); return; } // offene Hammer-Rückfrage: Schmiede bleibt offen
           if (this.isOpen || (!this.loop.paused && this.canOpen())) this.toggle();
           e.preventDefault();
         } else if (G.controls.matches(e, 'back') && this.isOpen && !G.confirmDialog.isOpen()) {
@@ -138,9 +158,10 @@
       else this.open();
     }
 
-    open(tab) {
+    open(tab, itemId) {
       if (this.isOpen || !this.canOpen()) return;
       if (tab) this.tab = tab;
+      if (itemId) this._hbSelect(itemId); // aus dem Inventar: Waffe gleich gewählt
       this.isOpen = true;
       this.render();
       this.root.classList.remove('hidden');
@@ -151,6 +172,10 @@
     close() {
       if (!this.isOpen) return;
       this.isOpen = false;
+      this._stopStrike();
+      this._dragCancel();
+      this.armed = null;
+      this.protectIndex = -1; // Abbrechen kostet nichts
       this.root.classList.add('hidden');
       this.loop.setPaused(false, 'crafting');
     }
@@ -178,7 +203,7 @@
     render() {
       for (const b of this.tabsEl.querySelectorAll('[data-tab]')) b.classList.toggle('active', b.dataset.tab === this.tab);
       this.goldEl.textContent = G.t('common.glueglue', { amount: gold(this.progression.glueglue) });
-      const r = { materials: () => this._materials(), upgrade: () => this._upgrade(), recipes: () => this._recipes() };
+      const r = { materials: () => this._materials(), upgrade: () => this._upgrade(), recipes: () => this._recipes(), bonuses: () => this._bonuses() };
       this.content.innerHTML = (r[this.tab] || r.recipes)();
       // Nach einer Auswahl bleibt der Fokus auf der gewählten Zeile (Tastatur und Controller)
       if (this._focusAfter) {
@@ -219,9 +244,10 @@
         const n = c.count(id);
         return `<div class="mat-card tier-${m.tier} ${n ? '' : 'empty'}">${matIcon(id, 48, 'mat-icon')}` +
           `<div class="mat-info"><strong class="r-text-${m.tier}">${esc(m.name)}</strong><span class="mat-count">× ${n}</span>` +
-          `<span class="muted">${esc(m.text)}</span><span class="mat-src">${esc(materialSources(id))}</span></div></div>`;
+          `<span class="muted">${esc(m.text)}</span><span class="mat-src">${esc(m.source || materialSources(id))}</span></div></div>`;
       }).join('');
-      return `<section class="j-section"><h2>${G.t('crafting.materials')} <span class="j-reset">${G.t('crafting.materialsNote')}</span></h2><div class="mat-grid">${cards}</div></section>`;
+      return `<section class="j-section"><h2>${G.t('crafting.materials')} <span class="j-reset">${G.t('crafting.materialsNote')}</span></h2><div class="mat-grid">${cards}</div>` +
+        (G.craftingData.hammers ? `<p class="muted small">${esc(G.t('crafting.hammerSourceNote'))}</p>` : '') + '</section>';
     }
 
     _upgrade() {
@@ -254,6 +280,284 @@
         detail += `<p class="up">${G.t('crafting.maxed')}</p>`;
       }
       return `<div class="upg-layout"><div class="upg-list">${list}</div><div class="upg-detail">${detail}<p class="muted small">${G.t('crafting.upgradeNote', { percent: Math.round(G.craftingData.upgrade.statBonusPerLevel * 100) })}${item.bonuses ? ' ' + G.t('bonus.noUpgrade') : ''}</p></div></div>`;
+    }
+
+    // ---------- Waffenboni (0.8 W3) ----------
+    // Aufbau nach waffenmenue-final (nur Vorlage): Waffenliste, Waffe links (Ablagefläche), Boni rechts, drei Hämmer mit Anzahl unten.
+    // Hammer auf die Waffe ziehen (Maus/Finger) oder: Hammer wählen → Waffe wählen → Rückfrage bestätigen (Klick, Tastatur, Controller).
+
+    _hbWeapons() {
+      const inv = this.inv;
+      return inv.items.filter((it) => it.type === 'weapon' && Array.isArray(it.bonuses))
+        .sort((a, b) => (inv.isEquipped(b.id) - inv.isEquipped(a.id)) || (b.score - a.score));
+    }
+
+    _hbSelect(id) {
+      if (id === this.hbWeaponId) return;
+      this.hbWeaponId = id;
+      this.pickIndex = -1;
+      this.protectIndex = -1;
+      this.armed = null;
+      this.hbNote = '';
+      if (!this.lastResult || this.lastResult.itemId !== id) this.lastResult = null;
+    }
+
+    _bonuses() {
+      const inv = this.inv;
+      const W = G.weaponBonus;
+      const weapons = this._hbWeapons();
+      const head = `<p class="muted small hb-only">${esc(G.t('hammer.weaponsOnly'))}</p>`;
+      if (!weapons.length) return head + `<p class="muted">${G.t('hammer.noWeapons')}</p>`;
+      if (!this.hbWeaponId || !weapons.some((w) => w.id === this.hbWeaponId)) this._hbSelect(weapons[0].id);
+      const item = inv.get(this.hbWeaponId);
+      const list = weapons.map((it) =>
+        `<button type="button" class="upg-row hb-row ${it.id === item.id ? 'selected' : ''}" data-hb-weapon="${it.id}" aria-pressed="${it.id === item.id}">${G.icons.itemHtml(it, 26, true, 'upg-icon')}` +
+        `<span class="r-text-${it.rarity}">${esc(inv.displayName(it))}</span>${inv.isEquipped(it.id) ? '<span class="b-eq-inline">E</span>' : ''}${it.locked ? svgHtml('lock', 'hb-row-lock') : ''}</button>`).join('');
+
+      // Waffe (Ablagefläche): großes Symbol, Name, Seltenheit · Art, Waffenkraft; gesperrt = Hinweis
+      const rarity = G.itemData.rarities[item.rarity];
+      const base = G.itemData.bases[item.baseId];
+      const wp = W.weaponPower(item);
+      const weaponBtn = `<button type="button" class="hb-weapon r-box-${item.rarity}${this.armed ? ' armed' : ''}${item.locked ? ' locked' : ''}" data-hb-apply aria-label="${esc(G.t('hammer.weaponAria', { name: inv.displayName(item) }))}">` +
+        `${G.icons.itemHtml(item, 96, true, 'hb-weapon-icon')}<strong class="r-text-${item.rarity}">${esc(inv.displayName(item))}</strong>` +
+        `<span class="muted">${esc(rarity ? rarity.name : item.rarity)}${base && base.name ? ' · ' + esc(base.name) : ''}</span>` +
+        `<span class="hb-wp">${esc(G.t('bonus.weaponPower'))}: <strong>${wp > 0 ? '+' + W.num(wp) + '\u00a0%' : '–'}</strong></span>` +
+        (item.locked ? `<span class="hb-locked">${svgHtml('lock', 'hb-lock-ico')}${esc(G.t('hammer.errLocked'))}</span>` : '') + '</button>';
+
+      // Boni: rechts die aktuellen (wählbar), nach einem Hammer links die alten blass, rechts „NEU“ bzw. Pfeil bei gleicher Art
+      const res = this.lastResult && this.lastResult.itemId === item.id ? this.lastResult : null;
+      const row = (b, i) => {
+        let mark = '';
+        if (res) {
+          const old = res.before.find((o) => o.type === b.type);
+          if (!old) mark = `<span class="hb-new">${G.t('hammer.new')}</span>`;
+          else if (Math.abs(b.value - old.value) >= 0.05) mark = `<span class="hb-arrow ${b.value > old.value ? 'up' : 'down'}" aria-hidden="true">${b.value > old.value ? '▲' : '▼'}</span>`;
+          else mark = '<span class="hb-arrow same" aria-hidden="true">–</span>';
+        }
+        const picked = i === this.pickIndex, prot = i === this.protectIndex || (!!res && res.kept === i && this.protectIndex < 0);
+        return `<button type="button" class="hb-bonus${picked ? ' picked' : ''}${prot ? ' protected' : ''}" data-hb-pick="${i}" aria-pressed="${picked}">` +
+          `${W.iconHtml(b.type, 24, 'hb-bonus-icon')}<span class="hb-bonus-text">${esc(W.name(b.type))}</span>` +
+          `${prot ? svgHtml('lock', 'hb-prot') : ''}<span class="hb-val">+${W.num(b.value)}\u00a0%</span>${mark}` +
+          `${picked ? `<span class="hb-picked">◀ ${G.t('hammer.picked')}</span>` : ''}${prot ? `<span class="sr-only">${G.t('hammer.protected')}</span>` : ''}</button>`;
+      };
+      let bonusCols = '';
+      if (res) {
+        bonusCols += `<div class="hb-col hb-old"><h4>${G.t('hammer.colBefore')}</h4>` + res.before.map((b) =>
+          `<div class="hb-bonus gone">${W.iconHtml(b.type, 24, 'hb-bonus-icon')}<span class="hb-bonus-text">${esc(W.name(b.type))}</span><span class="hb-val">+${W.num(b.value)}\u00a0%</span></div>`).join('') + '</div>';
+      }
+      bonusCols += `<div class="hb-col hb-cur"><h4>${res ? G.t('hammer.colAfter') : G.t('hammer.colNow')}</h4>${item.bonuses.map(row).join('')}</div>`;
+
+      // Hämmer unten mit Anzahl (gewählt = Rahmen; keiner vorhanden = gesperrt)
+      const M = G.craftingData.materials;
+      const card = (kind, id, desc) => {
+        const n = this.crafting.count(id);
+        const on = kind === 'gold' ? this.protectIndex >= 0 : this.armed === kind;
+        return `<button type="button" class="hb-hammer hb-${kind}${on ? ' armed' : ''}" data-hb-hammer="${kind}" aria-pressed="${on}" ${n > 0 ? '' : 'disabled'}>` +
+          `${matIcon(id, 56, 'hb-hammer-icon')}<span class="hb-hammer-text"><strong>${esc(M[id].name)}</strong><span>${esc(desc)}</span></span><span class="hb-count">× ${n}</span></button>`;
+      };
+      const hammers = card('reroll', 'hammerReroll', G.t('hammer.descReroll')) + card('fine', 'hammerFine', G.t('hammer.descFine')) + card('gold', 'hammerGold', G.t('hammer.descGold'));
+      const note = this.hbNote || (this.protectIndex >= 0 ? G.t('hammer.goldOn', { bonus: W.name(item.bonuses[this.protectIndex].type) }) : G.t('hammer.howTo'));
+      return head + `<div class="hb-layout"><div class="upg-list hb-list">${list}</div><div class="hb-main">` +
+        `<div class="hb-top">${weaponBtn}<div class="hb-bonuses${res ? ' two' : ''}">${bonusCols}</div></div>` +
+        `<p class="hb-note" role="status">${esc(note)}</p><div class="hb-hammers">${hammers}</div></div></div>`;
+    }
+
+    // Klicks im Bereich Waffenboni; true = behandelt
+    _hbClick(e) {
+      const w = e.target.closest('[data-hb-weapon]');
+      if (w) { this._hbSelect(w.dataset.hbWeapon); this._focusAfter = `[data-hb-weapon="${w.dataset.hbWeapon}"]`; this.render(); return true; }
+      const pick = e.target.closest('[data-hb-pick]');
+      if (pick) { this._hbPick(Number(pick.dataset.hbPick)); return true; }
+      const h = e.target.closest('[data-hb-hammer]');
+      if (h) { if (!h.disabled) this._hbHammer(h.dataset.hbHammer); return true; }
+      if (e.target.closest('[data-hb-apply]')) { this._hbApply(this.armed); return true; }
+      return false;
+    }
+
+    _hbPick(i) {
+      this.pickIndex = this.pickIndex === i ? -1 : i;
+      this.hbNote = '';
+      this._focusAfter = `[data-hb-pick="${i}"]`;
+      this.render();
+    }
+
+    // Hammer wählen. Goldener Hammer: schützt den gewählten Bonus (noch nichts verbraucht) bzw. hebt den Schutz wieder auf.
+    _hbHammer(kind) {
+      const item = this.inv.get(this.hbWeaponId);
+      const M = G.craftingData.materials;
+      const W = G.weaponBonus;
+      this.hbNote = '';
+      if (kind === 'gold') {
+        if (this.protectIndex >= 0) this.protectIndex = -1;
+        else if (this.pickIndex >= 0) this.protectIndex = this.pickIndex;
+        else this.hbNote = G.t('hammer.pickFirst', { name: M.hammerGold.name });
+      } else {
+        this.armed = this.armed === kind ? null : kind;
+        if (this.armed === 'fine' && this.pickIndex < 0) this.hbNote = G.t('hammer.pickFirst', { name: M.hammerFine.name });
+        else if (this.armed) {
+          this.hbNote = G.t('hammer.armed', { name: kind === 'fine' ? M.hammerFine.name : M.hammerReroll.name });
+          // Wandelhammer mit Schutz: beide Hinweise zeigen, sonst wirkt der Goldene Hammer wie vergessen.
+          if (kind === 'reroll' && item && this.protectIndex >= 0 && item.bonuses[this.protectIndex])
+            this.hbNote += ' ' + G.t('hammer.goldOn', { bonus: W.name(item.bonuses[this.protectIndex].type) });
+        }
+      }
+      if (item && item.locked && kind !== 'gold') this.hbNote = G.t('hammer.errLocked');
+      this._focusAfter = `[data-hb-hammer="${kind}"]`;
+      this.render();
+    }
+
+    // Hammer auf die Waffe: Prüfen → Rückfrage → einsetzen und sofort speichern → Animation. Misslingt das Speichern: alles zurück.
+    async _hbApply(kind) {
+      if (this._busy) return;
+      const item = this.inv.get(this.hbWeaponId);
+      if (!item) return;
+      if (!kind) { this.hbNote = G.t('hammer.howTo'); this.render(); return; }
+      const opts = kind === 'fine' ? { index: this.pickIndex } : { protect: this.protectIndex };
+      const err = this.crafting.hammerError(item, kind, opts);
+      if (err) {
+        this.hbNote = err;
+        if (this.audio) this.audio.play('error');
+        this._focusAfter = '[data-hb-apply]';
+        this.render();
+        return;
+      }
+      this._busy = true;
+      const W = G.weaponBonus;
+      let text;
+      if (kind === 'fine') {
+        text = G.t('hammer.confirmFineText', { bonus: W.text(item.bonuses[opts.index]) });
+      } else {
+        text = G.t('hammer.confirmRerollText');
+        if (opts.protect >= 0) text += ' ' + G.t('hammer.confirmRerollProtect', { bonus: W.text(item.bonuses[opts.protect]) });
+        const chance = W.worseWeaponPowerChance(item.bonuses, opts.protect);
+        if (chance !== null && chance > 0) text += ' ' + G.t('hammer.confirmChance', { chance: `${W.num(Math.round(chance * 1000) / 10)}\u00a0%` });
+      }
+      text += ' ' + G.t('hammer.confirmKeep');
+      if (item.rarity === 'mimo') text += ' ' + G.t('hammer.confirmMimo');
+      let ok = false, used = false;
+      try {
+        ok = await G.confirmDialog({
+          title: kind === 'fine' ? G.t('hammer.confirmFineTitle') : G.t('hammer.confirmRerollTitle'),
+          text,
+          confirmLabel: kind === 'fine' ? G.t('hammer.confirmFine') : G.t('hammer.confirmReroll'),
+        });
+        if (!ok || !this.isOpen || this.inv.get(item.id) !== item) return;
+        const res = this.crafting.useHammer(item, kind, opts);
+        if (!res) return;
+        used = true;
+        const saved = this.onHammer ? this.onHammer() : true; // Verbrauch, Wurf und neue Boni in einem Speichervorgang, vor der Animation
+        if (saved === false) {
+          res.undo();
+          this.player.refreshBonuses(false);
+          this.hbNote = G.t('hammer.saveFailed');
+          G.toast(G.t('hammer.saveFailed'), 'error', 8000);
+          this.render();
+          return;
+        }
+        this.player.refreshBonuses(false);
+        this.lastResult = { itemId: item.id, before: res.before, kept: res.protect != null ? res.protect : -1 };
+        this.armed = null;
+        this.protectIndex = -1;
+        if (kind !== 'fine') this.pickIndex = -1;
+        this.hbNote = G.t('hammer.done', { name: this.inv.displayName(item) });
+        this._focusAfter = '[data-hb-apply]';
+        this.render();
+        this._strike();
+      } finally {
+        // nach einem Einsatz kurze Sperre: ein Doppelklick oder eine gedrückte Taste startet keinen zweiten Hammer (Abbrechen: sofort frei)
+        if (used) setTimeout(() => { this._busy = false; }, 350);
+        else this._busy = false;
+      }
+    }
+
+    // Hammerschlag (< 1 s, überspringbar): Schlag auf die Waffe, höchstens 8 weiße Funken aus einem festen Pool, heller Klang.
+    // Bewegung reduzieren / Effekte niedrig: nur kurzes Aufblitzen ohne Wackeln.
+    _strike() {
+      const target = this.content.querySelector('[data-hb-apply]');
+      if (!target) return;
+      if (this.audio) this.audio.play('hammerStrike');
+      if (!this.fx) {
+        this.fx = document.createElement('div');
+        this.fx.className = 'hb-fx hidden';
+        this.fx.setAttribute('aria-hidden', 'true');
+        this.fx.innerHTML = `<span class="hb-fx-hammer">${matIcon('hammerReroll', 72, '')}</span>` + '<i></i>'.repeat(8);
+        this.root.appendChild(this.fx);
+        this.fx.addEventListener('animationend', (e) => { if (e.target === this.fx) this._stopStrike(); });
+        this._skip = () => this._stopStrike();
+      }
+      const r = target.getBoundingClientRect();
+      const box = this.root.getBoundingClientRect();
+      this.fx.style.left = `${r.left - box.left}px`;
+      this.fx.style.top = `${r.top - box.top}px`;
+      this.fx.style.width = `${r.width}px`;
+      this.fx.style.height = `${r.height}px`;
+      this.fx.classList.remove('hidden', 'run', 'calm');
+      void this.fx.offsetWidth; // Animation neu starten
+      this.fx.classList.add(this.calm() ? 'calm' : 'run');
+      window.addEventListener('pointerdown', this._skip, true);
+      window.addEventListener('keydown', this._skip, true);
+    }
+
+    _stopStrike() {
+      if (!this.fx) return;
+      this.fx.classList.remove('run', 'calm');
+      this.fx.classList.add('hidden');
+      window.removeEventListener('pointerdown', this._skip, true);
+      window.removeEventListener('keydown', this._skip, true);
+    }
+
+    // Ziehen (Maus, Finger, Stift): Hammer auf die Waffe (oder Feinhammer/Goldener Hammer auf einen Bonus) – daneben loslassen bricht ab
+    _dragStart(e) {
+      if (this.tab !== 'bonuses' || this._busy || e.button > 0) return;
+      const h = e.target.closest('[data-hb-hammer]');
+      if (!h || h.disabled) return;
+      this._drag = { kind: h.dataset.hbHammer, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, icon: h.querySelector('.hb-hammer-icon') };
+    }
+
+    _dragMove(e) {
+      const d = this._drag;
+      if (!d || e.pointerId !== d.id) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      if (!d.moved) {
+        d.moved = true;
+        if (!this.ghost) {
+          this.ghost = document.createElement('div');
+          this.ghost.className = 'hb-ghost';
+          this.ghost.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(this.ghost);
+        }
+        this.ghost.innerHTML = d.icon ? d.icon.outerHTML : '';
+        this.ghost.classList.remove('hidden');
+        this.root.classList.add('hb-dragging');
+      }
+      this.ghost.style.transform = `translate(${e.clientX - 32}px, ${e.clientY - 32}px)`;
+      e.preventDefault();
+    }
+
+    _dragEnd(e) {
+      const d = this._drag;
+      if (!d || e.pointerId !== d.id) return;
+      const moved = d.moved;
+      this._dragCancel();
+      if (!moved) return; // nur geklickt: das click-Ereignis wählt den Hammer
+      this._dragEnded = true;
+      setTimeout(() => { this._dragEnded = false; }, 0);
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const row = el && el.closest('[data-hb-pick]');
+      const onWeapon = el && el.closest('[data-hb-apply]');
+      if (d.kind === 'gold') {
+        if (row) { this.pickIndex = Number(row.dataset.hbPick); this.protectIndex = this.pickIndex; this.hbNote = ''; this.render(); }
+        else if (onWeapon && this.protectIndex < 0) this._hbHammer('gold'); // Ziehen setzt den Schutz nur, hebt ihn nie auf
+        return;
+      }
+      if (row && d.kind === 'fine') { this.pickIndex = Number(row.dataset.hbPick); this.armed = 'fine'; this._hbApply('fine'); return; }
+      if (onWeapon) { this.armed = d.kind; this._hbApply(d.kind); }
+    }
+
+    _dragCancel() {
+      this._drag = null;
+      if (this.ghost) this.ghost.classList.add('hidden');
+      this.root.classList.remove('hb-dragging');
     }
 
     // Detailfeld rechts: großes Symbol, Ergebnis, Kosten, Knopf (gesperrt mit Grund)

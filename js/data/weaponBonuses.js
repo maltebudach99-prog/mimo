@@ -12,8 +12,8 @@
   // mit icon (vorhandenes Symbol aus js/data/symbolIcons.js, accent: eigene Farbe statt der Standardfarbe des Symbols).
   // Rüstungsdurchdringung gibt es nicht (Beschluss 9).
   const types = {
-    weaponPower: { max: 70, weight: 1, step: 1, score: 3, nameKey: 'bonus.weaponPower', icon: 'up-damage' },
-    bossDamage: { max: 15, weight: 1, step: 1, score: 1.2, nameKey: 'bonus.bossDamage', icon: 'bd-elite', accent: '#d6d2ea' }, // Krone, neutral statt Gold (Gold nur Legendär)
+    weaponPower: { max: 70, weight: 1, step: 1, score: 3, nameKey: 'bonus.weaponPower', icon: 'bonus-weaponPower' },
+    bossDamage: { max: 15, weight: 1, step: 1, score: 1.2, nameKey: 'bonus.bossDamage', icon: 'bonus-boss', accent: '#d6d2ea' }, // Totenkopf mit Krone (eigenes Boss-Zeichen, W3), neutral statt Gold
     critChance: { max: 10, weight: 1, step: 0.1, score: 4, nameKey: 'bonus.critChance', icon: 'up-crit' },
     critDamage: { max: 25, weight: 1, step: 1, score: 1, nameKey: 'bonus.critDamage', icon: 'up-critDamage' },
     attackSpeed: { max: 10, weight: 1, step: 0.1, score: 3.5, nameKey: 'bonus.attackSpeed', icon: 'up-attackSpeed' },

@@ -189,6 +189,13 @@
       this._invalidate();
     }
 
+    // Waffenboni ersetzen (Hämmer, 0.8 W3): immer eine neue Liste zuweisen (nie in place), damit Zurücksetzen die alte Referenz nutzen kann
+    setBonuses(item, bonuses) {
+      item.bonuses = bonuses;
+      item.score = G.itemMath.computeScore(item, this.data);
+      this._invalidate();
+    }
+
     // Anzeigename mit Verbesserungsstufe, z. B. "Wuchtige Axt +3"
     displayName(item) {
       return item.upgrade > 0 ? `${item.name} +${item.upgrade}` : item.name;

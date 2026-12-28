@@ -83,6 +83,98 @@
     return out;
   }
 
+  // ---------- Hämmer (0.8 W3) – derselbe Würfel wie bei neuen Funden, roll() und deterministic() bleiben unverändert ----------
+
+  // Eine Bonusart ziehen (Gewicht je Art), ohne die Arten in exclude; danach Band und Punkt wie in roll()
+  function drawOne(rnd, exclude) {
+    const d = D();
+    const pool = d.order.filter((id) => exclude.indexOf(id) < 0);
+    let total = 0;
+    for (let i = 0; i < pool.length; i++) total += d.types[pool[i]].weight;
+    let r = rnd() * total;
+    let at = pool.length - 1;
+    for (let i = 0; i < pool.length; i++) {
+      r -= d.types[pool[i]].weight;
+      if (r < 0) { at = i; break; }
+    }
+    const type = d.types[pool[at]];
+    return { type: type.id, value: valueAt(type, rollPoint(rnd)) };
+  }
+
+  // Wandelhammer: alle Plätze neu (Art und Wert). keepIndex (Goldener Hammer): dieser Platz bleibt genau, die anderen ohne seine Art.
+  // Gibt eine neue Liste zurück (die alte bleibt unverändert, für Zurücksetzen und Anzeige).
+  function rerollAll(bonuses, rnd, keepIndex) {
+    const d = D();
+    const keep = keepIndex >= 0 && bonuses && bonuses[keepIndex] ? bonuses[keepIndex] : null;
+    const used = keep ? [keep.type] : [];
+    const out = [];
+    for (let i = 0; i < d.count; i++) {
+      if (keep && i === keepIndex) { out.push({ type: keep.type, value: keep.value }); continue; }
+      const b = drawOne(rnd, used);
+      used.push(b.type);
+      out.push(b);
+    }
+    return out;
+  }
+
+  // Feinhammer: ein Platz neu (Art und Wert), die anderen fünf bleiben. Gezogen wird ohne deren Arten (keine Doppelten);
+  // die bisherige Art des Platzes darf wiederkommen.
+  function rerollOne(bonuses, index, rnd) {
+    const others = [];
+    for (let i = 0; i < bonuses.length; i++) if (i !== index) others.push(bonuses[i].type);
+    const out = bonuses.map((b) => ({ type: b.type, value: b.value }));
+    out[index] = drawOne(rnd, others);
+    return out;
+  }
+
+  // Wahrscheinlichkeit, dass eine Art unter k gewichteten Zügen ohne Zurücklegen aus pool fehlt (genau, mit Merker je Restmenge)
+  function missProb(pool, target, k) {
+    const types = D().types;
+    const memo = new Map();
+    function rec(left, mask) {
+      if (left === 0) return 1;
+      const key = mask * 8 + left;
+      if (memo.has(key)) return memo.get(key);
+      let total = 0;
+      for (let i = 0; i < pool.length; i++) if (!(mask & (1 << i))) total += types[pool[i]].weight;
+      let p = 0;
+      for (let i = 0; i < pool.length; i++) {
+        if (mask & (1 << i) || pool[i] === target) continue;
+        p += (types[pool[i]].weight / total) * rec(left - 1, mask | (1 << i));
+      }
+      memo.set(key, p);
+      return p;
+    }
+    return rec(k, 0);
+  }
+
+  // Verteilung der Werte einer Art (Bänder gleichverteilt) → Wahrscheinlichkeit, dass ein neuer Wert unter cur liegt
+  function belowProb(typeId, cur) {
+    const d = D();
+    const type = d.types[typeId];
+    let total = 0;
+    for (const band of d.bands) total += band.share;
+    let p = 0;
+    for (const band of d.bands) {
+      const n = band.hi - band.lo + 1;
+      for (let pt = band.lo; pt <= band.hi; pt++) if (valueAt(type, pt) < cur) p += band.share / total / n;
+    }
+    return p;
+  }
+
+  // Rückfrage beim Wandelhammer: Chance, dass die Waffenkraft danach kleiner ist als jetzt (auch: sie fällt ganz weg).
+  // keepIndex = geschützter Platz (Goldener Hammer); ist es die Waffenkraft selbst, gibt es kein Risiko (null = Satz entfällt).
+  function worseWeaponPowerChance(bonuses, keepIndex) {
+    const d = D();
+    const keep = keepIndex >= 0 && bonuses[keepIndex] ? bonuses[keepIndex] : null;
+    if (keep && keep.type === 'weaponPower') return null;
+    const cur = weaponPower({ bonuses });
+    if (!(cur > 0)) return 0;
+    const pool = d.order.filter((id) => !keep || id !== keep.type);
+    const miss = missProb(pool, 'weaponPower', keep ? d.count - 1 : d.count);
+    return miss + (1 - miss) * belowProb('weaponPower', cur);
+  }
+
   // Feste Startboni einer MIMO-Waffe (Kopie) oder null
   function uniqueStart(uniqueId) {
     const list = uniqueId && Object.prototype.hasOwnProperty.call(D().uniqueStart, uniqueId) ? D().uniqueStart[uniqueId] : null;
@@ -193,5 +285,13 @@
     return !type ? null : type.group ? G.enemyGroupData.groups[type.group].icon : type.icon;
   }
 
-  G.weaponBonus = Object.freeze({ hash32, seeded, roll, forNewItem, deterministic, sanitize, emptyTotals, addTotals, score, weaponPower, name, text, icon, num });
+  // Gezeichnetes Symbol als HTML (Inventar und Schmiede): Gruppenfarbe bzw. neutraler Akzent der Bonusart
+  function iconHtml(typeId, size, cls) {
+    const id = icon(typeId);
+    const t = D().types[typeId];
+    const accent = t && t.group ? G.enemyGroupData.groups[t.group].color : (t && t.accent) || null;
+    return G.icons && id ? G.icons.html(id, size, accent, null, cls) : '';
+  }
+
+  G.weaponBonus = Object.freeze({ hash32, seeded, roll, rerollAll, rerollOne, worseWeaponPowerChance, forNewItem, deterministic, sanitize, emptyTotals, addTotals, score, weaponPower, name, text, icon, iconHtml, num });
 })();

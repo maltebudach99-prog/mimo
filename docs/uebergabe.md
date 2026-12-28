@@ -1,4 +1,13 @@
-# Übergabe – Stand 26.12.2026 (**0.8 in Arbeit, Etappe W2 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+# Übergabe – Stand 28.12.2026 (**0.8 in Arbeit, Etappe W3 gebaut**, Arbeitsbranch `patch/0.8`; Desktop live 0.7.1, Browser unverändert 0.5.1)
+
+## 0.8 Etappe W3 Die drei Hämmer (28.12.2026, patch/0.8)
+- Daten: Materialien `hammerReroll/hammerFine/hammerGold` (keep: true) und Tabelle `hammers` (Welt/Turm/Ebene 100/Truhen) in `js/data/crafting.js`. Logik: `G.weaponBonus.rerollAll/rerollOne/worseWeaponPowerChance` (gleicher Würfel wie Funde), `crafting.useHammer` (gibt `undo` zurück), `rollHammerDrops/grantFloor100/grantChest`, `inventory.setBonuses`.
+- Menü: Schmiede-Reiter „Waffenboni“ (`craftingMenu` Tab `bonuses`, auch über Inventar-Knopf), Ziehen/Klick/Tastatur/Controller, Rückfrage mit WK-Chance, NEU/Pfeile, Animation `.hb-fx` (überspringbar, ruhig bei „Bewegung reduzieren“). Speichern: `save('hammer')`, bei false `undo()`.
+- Format bleibt 23 (fehlende Hämmer = 0, speicher-waechter geprüft). Hämmer überstehen Prestige, verfallen am Boden nicht.
+- Kleine Punkte aus W2 erledigt: Gift-Ausbreiten rechnet Zielbonus je Ziel, Boss-Symbol, Farben (Humanoide jetzt Stahlgrau `#b9c4d6`, Schatten heller), Aufräumen ohne Rot, Fundbanner zweizeilig.
+- Rechnung: `Ausgaben/0.8-w3/haemmer-rechnung.md`; Bilder `Ausgaben/0.8-w3/breit|schmal`.
+- Offen: Welt-Bosse per Weltwechsel wiederholbar (≈ 42 Wandel/h) – Frage an den Nutzer; Vergleich „gleiche Bonusart auf gleicher Höhe“ (art-director, Vorschlag); Kann-Punkte speicher-waechter (Speichern vor `pickups.clear` bei Zurücksetzen/Import; Quest-Sofortspeichern mit Bodenstück).
+- **Nächster Schritt: W4 (Verbessern mit Chance) erst nach Freigabe des Nutzers.**
 
 ## 0.8 Etappe W2 Waffenboni + Waffenkraft + Migration (26.12.2026, patch/0.8)
 - Daten `js/data/weaponBonuses.js` (Typen, Maxima, Bänder, MIMO-Startboni, Migration WK ≥ 15 legendär, Aufräumen-Schutz WK 40), Logik `js/systems/weaponBonus.js` (Würfel, deterministisch per hash32(id|baseId) → mulberry32; Vertrag nie ändern, Festwerte-Test in items).
@@ -55,7 +64,7 @@
 - Bekannt (wie 0.7, nicht geändert): liegende **epische** Teile auf Ebene 100 gehen beim harten Fensterschließen verloren; Legendär/MIMO werden mitgespeichert.
 
 ## Nächste Schritte
-- 0.8: W3 erst nach Freigabe (siehe oben). Die vorgemerkten Punkte aus 0.7.1 (Turm-Wackler, grüner Knopf) sind in W1 erledigt.
+- 0.8: W4 erst nach Freigabe (siehe oben). Die vorgemerkten Punkte aus 0.7.1 (Turm-Wackler, grüner Knopf) sind in W1 erledigt.
 - Turm Stufe III nach dem Waffen-Update neu messen (siehe Roadmap 0.8).
 
 ## 0.7 Abschluss A – Nachtschicht 26.12.2026 (patch/0.7, Bericht `Ausgaben/nachtbericht-2026-12-26.md`)
