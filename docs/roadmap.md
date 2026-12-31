@@ -323,6 +323,9 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **P4b** gebaut 01.01.2027 (Paladin weiter gesperrt): Porträts neu im Stil der Titelfigur (art-director: „gleiche Figur“), Fähigkeiten im Heiligen Zorn
   ohne Glaubenskosten (Beschreibung + Test), Test Letzte Zuflucht gegen echten Turm-Todesangriff, Rahmenfarbe der Einblendung aus den Klassendaten
   (Paladin hellblau, Finsternis silberweiß, sonst Gold). Danach: Spieltest-Auswertung → Freischaltung → Update-Test 0.8 → 0.9 → Release 0.9.
+- **Release-Vorbereitung** 01.01.2027 (ohne Release): Plan ↔ gebaut, Freischaltung in einer Kopie geprüft (Tests gelten jetzt in beiden Zuständen),
+  Umstieg 0.8 → 0.9 im Browser-Test ok, Spieldaten-Paket ok gegen den 0.8-Updater, Leistung gleich v0.8, Patchnotes aufgeräumt.
+  Offen: Abnahme/Spieltest des Nutzers, Schalter umlegen, echter Vorabtest des Updates (Electron), „Patch hochladen“.
 
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen (Einzelheiten folgen vom Berater; 10 Räume, großer Boss in Raum 10) – Beschluss:

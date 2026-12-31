@@ -70,14 +70,14 @@ Dunkler Weg: Richtspruch, Sonnenkreis, Strahl kosten statt Glaube 3 % (Zwielicht
 ### 3.1 Glaube
 | Quelle | Wert |
 |---|---|
-| Lichthieb, der trifft (einmal je Hieb, nicht je Ziel) | +3 |
-| Fähigkeit, die trifft (einmal je Wirken; Flächen/Strahl höchstens 1× je Sekunde) | +2 |
+| Lichthieb, der trifft (einmal je Hieb, nicht je Ziel) | +5 (Startwert P1: +3) |
+| Fähigkeit, die trifft (einmal je Wirken; Flächen/Strahl höchstens 1× je Sekunde) | +3 (Startwert P1: +2) |
 | eingesteckter Treffer (höchstens alle 0,5 s, nur wenn Schaden ankam) | +4 |
-| Obergrenze aller Quellen (auch Talente, Heilkugeln) | 8 je Sekunde |
-| Start / Wellenbeginn | 20 / höchstens 50 mitnehmen |
+| Obergrenze aller Quellen (auch Talente, Heilkugeln) | 12 je Sekunde (Startwert P1: 8) |
+| Start / Wellenbeginn | 20 / höchstens 80 mitnehmen (Startwert P1: 50) |
 | zählt **nicht** | vom Schild ganz geschluckte Treffer (`onHurt` läuft sonst bei 0 Schaden mit), Lebenspreis, geteilter Schaden, Gift-Ticks, Folgeschaden (`noProc`), Treffer an Objekten/Fußvolk/Verbündeten |
 
-Erwartung (Schätzung): ≈ 5,8 Glaube/s im normalen Kampf → Zorn alle 35–45 s, beim Sparen ≈ 25 s. Glaube wird **nicht** gespeichert (nach Laden und Turm-Rast Startwert).
+Werte seit der P2-Messung (Zorn kam mit den Startwerten kaum vor), Quelle: classes.js paladin.faith. Erwartung (Schätzung mit den Startwerten): ≈ 5,8 Glaube/s im normalen Kampf → Zorn alle 35–45 s, beim Sparen ≈ 25 s. Glaube wird **nicht** gespeichert (nach Laden und Turm-Rast Startwert).
 
 ### 3.2 Heiliger Zorn (per Taste, ab 100 Glaube)
 8 s: Schaden ×1,3, Angriffstempo ×1,2, erlittener Schaden ×0,85, Lichtwelle bei **jedem 2.** Hieb. Während des Zorns kein Glaubezufluss, die Anzeige läuft auf 0.
@@ -256,3 +256,22 @@ Alle sechs Fragen nach Empfehlung entschieden: 1. Zorn per Taste – Leertaste /
 4. „Sechs Wege hinauf“: bleibt bei 6 Klassen (erledigte Fortschritte bleiben sicher) – Empfehlung: bleibt, später eigene Herausforderung „Sieben Wege“.
 5. Talentnamen-Umbenennungen des Redakteurs (Rastlos → Blinde Hast, Doppelstoß → Nachstoß, Rüstungsbrecher → Panzerbruch, Schildwacht → Schildhaltung, Letztes Gelöbnis → Letzte Zuflucht; optional Opferbereit → Hingabe, Verschlungenes Licht → Verschlungenes Leben) – Empfehlung: die fünf ersten übernehmen.
 6. Zahlen der balance-analyse übernehmen (Ewiger Glaube 35, Erstattung 1× je Wirken, kein Lebensraub aus bezahlten Fähigkeiten) – Empfehlung: ja, als Startwerte.
+
+## 12. Plan ↔ gebaut (Release-Vorbereitung, 01.01.2027)
+Ehrliche Prüfung je Planpunkt im Code (Beleg Datei:Zeile im Nachtbericht). **Fertig:** Klassendefinition und Werte; sechs Fähigkeiten + Ränge, Lichthieb,
+Himmelsurteil; dunkler Weg mit Lebenspreis; Ausnahmen beim Glauben; Mana-Fallen abgeschaltet; Heiliger Zorn (Werte, Welle, Fähigkeiten ohne Glauben);
+drei Waffen inkl. Lanzen-Trefferfläche, Unikat Morgenwacht, Turm-Waffen in allen 10 Gebieten, Meistertitel; Farben, Effekte, Klänge; Figur, Titelfigur,
+Porträts hell/dunkel mit Rahmen; Steuerung classPower (Tastatur, Controller, Belegungsansicht, Touch-Knopf); HUD (Glaube, Lebenspreis, Glaubenszeichen);
+sechs Bausteine mit Tests; drei Bäume à 15 Talente + Symbole (kein Violett); Tests aller Kombinationen aus Abschnitt 8; Format 24 mit Schritt 23 → 24,
+Sicherung vor 0.9, Speichertests; Quest „Sechs Wege hinauf“ bleibt 6; Texte; Patchnotes. Vorschau anders gelöst (G.preview + classSelectOrder statt
+G.config.paladinPreview), Lichtwelle über faith.js statt classDef.effects.
+**Teilweise:**
+- Abschnitt 3.1 nennt noch die Startwerte (Mitnehmen 50, Hieb +3, Fähigkeit +2, 8/s); im Code seit der P2-Messung 80 / +5 / +3 / 12/s
+  (classes.js). Die Testnamen in tests/abilities.test.html sagen noch „50“ und „8 je Sekunde“, prüfen aber gegen die Daten.
+- Abschnitt 8 „Abklingzeit-Stapel“ und „Schutz-Stapel (≈ −70 % Schaden)“: gemessen (Ausgaben/0.9-p4/messung.md), keine Obergrenze, kein eigener Test.
+- Abschnitt 7: kein eigener Test „Paladin-Stand (Format 24) bleibt in 0.8 gesperrt und byte-gleich“ – nur der allgemeine Test für neuere Formate.
+- Kein Turm-Test speziell für die Paladin-Turmwaffen (Daten vorhanden).
+**Ohne Beleg:** 8.1b „Talentmenü mit Controller und Touch ausprobieren“; Leistung ≤ 12 ms für den Paladin (nur allgemeine Messungen).
+**Fehlt (vermutlich unnötig):** js/ui/padKeyboard.js ohne classPower (B schließt dort nur die Bildschirmtastatur).
+**Bewusst offen bis zum Release:** G.classRelease.paladin = true + classOrder, G.VERSION 0.9, desktop/package.json 0.9.0, Datum der Patchnotes,
+Anpassung tests/items.test.html (Sperr-Test) und tests/vorschau.node.js (Liste: Ausgaben/0.9-release/freischaltung.md, lokal).

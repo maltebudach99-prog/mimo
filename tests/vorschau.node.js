@@ -56,31 +56,43 @@ function game(bridge, extra) {
 }
 const desktop = (answerFn) => ({ platform: 'desktop', quit() {}, toggleFullscreen() {}, writeBackup() { return true; }, previewClasses: answerFn });
 
-check('Browser (ohne Brücke): Paladin nicht wählbar', () => {
-  const G = game(undefined);
-  return G.preview.all === false && !G.classSelectOrder().includes('paladin');
-});
-check('Desktop ohne previewClasses (alte Brücke 0.8): nicht wählbar', () => {
-  const b = desktop(undefined); delete b.previewClasses;
-  return !game(b).classSelectOrder().includes('paladin');
-});
-check('Desktop, Hauptprozess sagt nein: nicht wählbar', () => !game(desktop(() => false)).classSelectOrder().includes('paladin'));
-check('Desktop, Brücke wirft einen Fehler: nicht wählbar', () => !game(desktop(() => { throw new Error('x'); })).classSelectOrder().includes('paladin'));
-check('Desktop, Antwort kein echtes true: nicht wählbar', () => !game(desktop(() => 'true')).classSelectOrder().includes('paladin'));
-check('ungepackte Desktop-Version: Paladin am Ende der Klassenwahl', () => {
-  const order = game(desktop(() => true)).classSelectOrder();
-  return order[order.length - 1] === 'paladin' && order.length === 7;
-});
-check('G.classOrder bleibt bei 6 Klassen ohne Paladin', () => {
-  const G = game(desktop(() => true));
-  return G.classOrder.length === 6 && !G.classOrder.includes('paladin');
-});
+// Vor der Freigabe (G.classRelease.paladin === false) gelten die Sperr-Prüfungen, danach die Freigabe-Prüfungen – beim Release nur den Schalter umlegen.
+const REL = game(undefined).classRelease.paladin === true;
+if (!REL) {
+  check('Browser (ohne Brücke): Paladin nicht wählbar', () => {
+    const G = game(undefined);
+    return G.preview.all === false && !G.classSelectOrder().includes('paladin');
+  });
+  check('Desktop ohne previewClasses (alte Brücke 0.8): nicht wählbar', () => {
+    const b = desktop(undefined); delete b.previewClasses;
+    return !game(b).classSelectOrder().includes('paladin');
+  });
+  check('Desktop, Hauptprozess sagt nein: nicht wählbar', () => !game(desktop(() => false)).classSelectOrder().includes('paladin'));
+  check('Desktop, Brücke wirft einen Fehler: nicht wählbar', () => !game(desktop(() => { throw new Error('x'); })).classSelectOrder().includes('paladin'));
+  check('Desktop, Antwort kein echtes true: nicht wählbar', () => !game(desktop(() => 'true')).classSelectOrder().includes('paladin'));
+  check('ungepackte Desktop-Version: Paladin am Ende der Klassenwahl', () => {
+    const order = game(desktop(() => true)).classSelectOrder();
+    return order[order.length - 1] === 'paladin' && order.length === 7;
+  });
+  check('G.classOrder bleibt bei 6 Klassen ohne Paladin', () => {
+    const G = game(desktop(() => true));
+    return G.classOrder.length === 6 && !G.classOrder.includes('paladin');
+  });
+  check('Paladin ist noch gesperrt (G.classRelease.paladin === false)', () => game(undefined).classRelease.paladin === false);
+} else {
+  check('Freigabe: Browser (ohne Brücke) zeigt den Paladin am Ende', () => { const o = game(undefined).classSelectOrder(); return o.length === 7 && o[6] === 'paladin'; });
+  check('Freigabe: Desktop ohne previewClasses (alte Brücke 0.8): wählbar', () => { const b = desktop(undefined); delete b.previewClasses; return game(b).classSelectOrder().includes('paladin'); });
+  check('Freigabe: Desktop, Hauptprozess sagt nein: trotzdem wählbar', () => game(desktop(() => false)).classSelectOrder().includes('paladin'));
+  check('Freigabe: G.classOrder hat 7 Klassen, Paladin zuletzt', () => { const G = game(undefined); return G.classOrder.length === 7 && G.classOrder[6] === 'paladin'; });
+  check('Freigabe: keine Klasse mehr gesperrt', () => !Object.values(game(undefined).classRelease).includes(false));
+  check('Freigabe: Vorschau doppelt nichts (Paladin genau einmal)', () => game(desktop(() => true)).classSelectOrder().filter((c) => c === 'paladin').length === 1);
+  check('Freigabe: Tests-Vorschau doppelt nichts', () => { const G = game(undefined); G.preview.classes.push('paladin'); return G.classSelectOrder().filter((c) => c === 'paladin').length === 1; });
+}
 check('Tests können einzelne Klassen freischalten (G.preview.classes)', () => {
   const G = game(undefined);
   G.preview.classes.push('paladin');
   return G.classSelectOrder().includes('paladin');
 });
-check('Paladin ist noch gesperrt (G.classRelease.paladin === false)', () => game(undefined).classRelease.paladin === false);
 
 // ---------- publish.ps1: kein Desktop-Release mit gesperrter Klasse ----------
 const pub = read('publish.ps1');

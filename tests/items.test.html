@@ -636,8 +636,10 @@
       return `Öffnen mit 300 Items: ${ms.toFixed(1)} ms`;
     });
 
-    test('Gesperrte Klasse (0.9 Paladin bis P4): ihre Waffen und Morgenwacht fallen nie zufällig, nur für die Klasse selbst', () => {
-      assert(G.classRelease.paladin === false, 'Paladin schon freigegeben – Test anpassen');
+    test('Gesperrte Klasse (Sperre nachgestellt, gilt auch nach der Freigabe für künftige Klassen): ihre Waffen und Morgenwacht fallen nie zufällig, nur für die Klasse selbst', () => {
+      const rel = G.classRelease;
+      G.classRelease = Object.freeze(Object.assign({}, rel, { paladin: false })); // Paladin als gesperrte Klasse (itemGenerator liest G.classRelease je Aufruf)
+      try {
       const PAL = ['sunhammer', 'lightflail', 'winglance'];
       assert(PAL.every((b) => D.bases[b] && D.bases[b].classId === 'paladin') && D.uniques.dawnWatch, 'Paladin-Daten fehlen');
       for (let i = 0; i < 600; i++) {
@@ -653,6 +655,20 @@
       assert(own === 60, 'Paladin bekommt seine Waffen nicht: ' + own);
       const u = gen.generate({ rarity: 'mimo', ilvl: 40, classId: 'paladin', type: 'weapon' });
       assert(u && u.baseId === 'sunhammer', 'Morgenwacht fällt nicht für den Paladin');
+      } finally { G.classRelease = rel; }
+    });
+
+    test('Freigabe (0.9): ist der Paladin freigegeben, fallen seine Waffen zufällig wie die der Geistfüchsin; gesperrt nie', () => {
+      const PAL = ['sunhammer', 'lightflail', 'winglance'], FOX = Object.keys(D.bases).filter((b) => D.bases[b].classId === 'foxspirit' && D.bases[b].type === 'weapon');
+      let pal = 0, fox = 0;
+      for (let i = 0; i < 1500; i++) {
+        const it = gen.generate({ rarity: ['normal', 'epic', 'legendary'][i % 3], ilvl: 20 + (i % 60), type: 'weapon' });
+        if (it && PAL.includes(it.baseId)) pal++;
+        if (it && FOX.includes(it.baseId)) fox++;
+      }
+      if (G.classRelease.paladin === false) assert(pal === 0, 'gesperrt, fällt trotzdem: ' + pal);
+      else assert((pal > 0) === (fox > 0), 'freigegeben: Paladin ' + pal + ', Geistfüchsin ' + fox);
+      return (G.classRelease.paladin === false ? 'gesperrt' : 'frei') + ': Paladin ' + pal + ', Geistfüchsin ' + fox + ' von 1500';
     });
 
     test('Paladin-Grundangriff (0.9 P2b): Trefferfläche je Waffe aus den Daten, gezeichnete Reichweite = echte Reichweite', () => {

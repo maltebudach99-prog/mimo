@@ -484,7 +484,7 @@
       assert(getComputedStyle(root).backgroundColor === rgb(fr.light), 'hell: ' + getComputedStyle(root).backgroundColor);
       await U.load('paladin', 'eclipse');
       assert(getComputedStyle(root).backgroundColor === rgb(fr.dark), 'Finsternis: ' + getComputedStyle(root).backgroundColor);
-      for (const c of G.classOrder) {
+      for (const c of G.classOrder.filter((id) => id !== 'paladin')) { // nach der Freigabe steht der Paladin in classOrder
         assert(!G.classes[c].portraitFrame, c + ': eigener Rahmen');
         await U.load(c, null);
         assert(getComputedStyle(root).backgroundColor === gold, c + ': ' + getComputedStyle(root).backgroundColor);

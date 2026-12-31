@@ -413,7 +413,7 @@
     const noInput = { readMoveAxis: () => ({ x: 0, y: 0 }), attackHeld: () => false, mouse: { leftDown: false } };
     const PF = () => G.classes.paladin.faith;
 
-    test('Paladin: Glaube startet mit 20, Wellenbeginn nimmt höchstens 50 mit, mindestens 20', () => {
+    test('Paladin: Glaube startet mit 20, Wellenbeginn nimmt höchstens carry (80) mit, mindestens 20', () => {
       const env = makeEnv('paladin', 30);
       const f = withFaith(env);
       const p = env.player;
@@ -523,7 +523,7 @@
       assert(env.combat.projectiles.active.some((q) => q.kind === 'lightWave') || env.combat.projectiles.active.length > before, 'kein Wellengeschoss');
     });
 
-    test('Glaube: höchstens 8 je Sekunde, Treffer einstecken +4 (nicht vom Schild geschluckt), Fähigkeit +2 mit Abstand', () => {
+    test('Glaube: höchstens capPerSec (12) je Sekunde, Treffer einstecken +4 (nicht vom Schild geschluckt), Fähigkeit +gainAbility (3) mit Abstand', () => {
       const env = makeEnv('paladin', 30);
       const f = withFaith(env);
       const p = env.player;

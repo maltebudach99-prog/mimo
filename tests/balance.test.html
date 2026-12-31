@@ -261,7 +261,7 @@
       g.saveManager.resetAll();
       g.skillTree.setClass('warrior'); g.player.setClass('warrior'); g.player.refreshBonuses(true);
       const inv = g.inventory;
-      const d0 = g.player.getDamageMultiplier();
+      const lv0 = g.progression.level;
       const mk = (type, dmg) => { const it = g.itemGen.generate({ rarity: 'legendary', ilvl: 99, classId: 'warrior', type }); it.baseStats = { damage: dmg, attackSpeed: 30 }; it.stats = Object.assign({}, it.baseStats); it.bonuses = null; it.passive = null; it.uniqueId = null; inv.add(it); return it; };
       const parts = ['weapon', 'helmet', 'armor', 'boots', 'amulet'].map((t) => mk(t, 60));
       for (const it of parts) inv.equip(it.id);
@@ -269,7 +269,17 @@
       assert(t.raw.damage === 300 && near(t.damage, G.itemMath.diminish('damage', 300)) && t.damage < 300, 'Summe/Abflachung ' + t.raw.damage + ' / ' + t.damage);
       assert(t.raw.attackSpeed >= 150 && t.attackSpeed < t.raw.attackSpeed && near(t.attackSpeed, G.itemMath.diminish('attackSpeed', t.raw.attackSpeed)), 'Tempo ' + t.raw.attackSpeed + ' / ' + t.attackSpeed);
       const expect = (1 + t.damage / 100) * (1 + (t.weaponPower || 0) / 100); // Waffenkraft: eigener Faktor (Waffenboni werden beim Hinzufügen gewürfelt)
-      assert(near(g.player.getDamageMultiplier() / d0, expect), 'Getter nutzt den Rohwert: ' + (g.player.getDamageMultiplier() / d0) + ' statt ' + expect);
+      // Vergleichswert ohne Ausrüstung auf derselben Stufe: neue Items können je nach Datum Tages-/Wochenquests abschließen (XP → Stufe, +3 % Schaden je Stufe)
+      const dWith = g.player.getDamageMultiplier();
+      const slotsOf = parts.map((it) => inv.slotOf(it.id));
+      for (const s of slotsOf) inv.unequip(s);
+      g.player.refreshBonuses(true);
+      const d0 = g.player.getDamageMultiplier();
+      parts.forEach((it, i) => inv.equip(it.id, slotsOf[i]));
+      g.player.refreshBonuses(true);
+      assert(near(g.player.getDamageMultiplier(), dWith), 'wieder angelegt: ' + g.player.getDamageMultiplier() + ' statt ' + dWith);
+      assert(near(dWith / d0, expect), 'Getter nutzt den Rohwert: ' + (dWith / d0) + ' statt ' + expect);
+      const lvNote = g.progression.level !== lv0 ? ' (Stufe ' + lv0 + ' → ' + g.progression.level + ' durch Quests)' : '';
       g.inventoryMenu._renderTotals();
       const el = g.inventoryMenu.totalsEl.innerHTML;
       const shown = String(Math.round(t.damage * 10) / 10).replace('.', ',');
@@ -299,7 +309,7 @@
       const tm = g.inventory.totals();
       assert(near(tm.damage + tm.magicDamage, G.itemMath.diminish('damage', 400)) && near(tm.damage, tm.magicDamage), 'Magier-Topf ' + tm.damage + ' + ' + tm.magicDamage);
       g.saveManager.resetAll();
-      return `5 × 60 % Schaden: wirksam ${t.damage.toFixed(1)} %; Vergleich −40 roh → ${eff.toFixed(1)} wirksam`;
+      return `5 × 60 % Schaden: wirksam ${t.damage.toFixed(1)} %; Vergleich −40 roh → ${eff.toFixed(1)} wirksam${lvNote}`;
     });
 
     await test('Spätes Wachstum nur in echten Wellen: Turm-Kurve unverändert (Leben/Schaden aus der Ebenen-Kurve)', () => {

@@ -7,6 +7,13 @@
 - Rahmenfarbe: classes.js portraitFrame (Paladin #8fc8ff / Finsternis #e3e8f0), ultimatePortrait.load. Freigabe-Kopie scratchpad/frei auf P4b-Stand gebracht.
 - Nächste Schritte: Nachtauftrag N2 (Release-Vorbereitung ohne Release) … laut Nachtbericht.
 
+## 0.9 Release-Vorbereitung N2 (01.01.2027, patch/0.9) – kein Release, Paladin gesperrt
+- Tests items, vorschau.node.js, classes gelten jetzt gesperrt UND frei: beim Release nur noch zwei Zeilen in classes.js (Ausgaben/0.9-release/freischaltung.md).
+- Freigabe-Kopie scratchpad/frei09: alle Seiten grün außer den (jetzt umgebauten) Sperr-Prüfungen. Umstieg 0.8 → 0.9 aller sechs Klassen ok, Paket ok gegen
+  den 0.8-Updater, Aeryx gleich schnell wie v0.8 (Ausgaben/0.9-release/*.md). Plan Abschnitt 12 = Plan ↔ gebaut.
+- Testfehler gefunden: balance „Getter lesen den abgeflachten Wert“ war datumsabhängig (neue Items schließen je nach Tag Quests ab → XP → Stufe);
+  Vergleich jetzt auf gleicher Stufe. Patchnotes aufgeräumt (redakteur), Eisreich-Zahl nachgerechnet (27 %).
+
 ## 0.9 Etappe P4 Abschluss (31.12.2026, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
 - Testfehler Zufall 1307049277 (tower, Skorvash): Testfehler, kein Spielfehler – mehrere Flächentreffer auf den betäubten Boss in einem Bild unter die 5-%-Grenze des Tests,
   Ebene endet, gepooltes Objekt neu vergeben. Schon in v0.8. Fix im Test: Grenze in e.absorb (auch innerhalb eines Bilds) + Prüfung „Boss noch im Kampf“ je Bild.
