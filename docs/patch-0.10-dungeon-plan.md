@@ -69,7 +69,7 @@ Das Erzeugen kostet also nichts, was man beim Betreten spürt.
    - `bossKit.inWarn` (im Dungeon immer mit `w.sight`)
 5. **Teleporte und Sprünge** landen über `reachNearest` mit Sichtprüfung statt über `freeSpot`.
 6. **Beute:** Sie entsteht auf einem erreichbaren Feld. Der Magnet zieht nur bei freier Sicht.
-7. **Boden in Bild-Kacheln:** 512 px, nur sichtbare zeichnen, höchstens 48 im Speicher, die zuletzt benutzten bleiben.
+7. **Boden in Bild-Kacheln:** 256 px (im Versuch mit 512 px gab es Ausreißer bis 148 ms), nur sichtbare zeichnen, eine fehlende Kachel je Bild im Voraus bauen und sofort rastern, höchstens 192 im Speicher, die zuletzt benutzten bleiben (Abschnitt 8).
    Nicht betretene Räume werden schwarz übermalt.
 8. **Kleine Karte:** ein Bild mit 1 Pixel je Kachel. Es ändert sich nur beim Feldwechsel des Spielers (ein `drawImage` je Bild).
 9. **Dateien** (wie im Bauplan):

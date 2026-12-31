@@ -101,6 +101,6 @@ Der balance-analyst prüft gefährliche Kombinationen, zum Beispiel Kombo-Rückg
 1. **Kennung** `bladedancer`, Namen der Waffen-Grundtypen wie in Abschnitt 5? *Empfehlung: ja.*
 2. **Kombo-Startwerte** (1 Punkt je Hieb, Verfall 2 s, Finisher × (1 + 0,25 · Punkte))? *Empfehlung: so starten, in K4 messen.*
 3. **Fähigkeiten kosten Mana**, Kombo ist eine Zusatzanzeige (keine zweite Ressource neben Mana)? *Empfehlung: ja, einfacher und klar anders als der Glaube.*
-4. **Kombo-Anzeige:** Tropfen hinter der Figur oder am Ressourcenbalken? *Empfehlung: beides, die Figur zeigt sie im Kampf, der Balken für Controller/Touch.*
+4. **Kombo-Anzeige:** Tropfen an der Figur oder am Ressourcenbalken? Im Figur-Entwurf K1 verschwanden Tropfen hinter der Figur unter dem Zopf; art-director empfiehlt eine feste, nicht mitdrehende Reihe 30 px unter der Figur (Bogen b). *Empfehlung: beides, die Figur zeigt sie im Kampf, der Balken für Controller/Touch.*
 5. **Demo:** Was gehört hinein (Klassen, Welten, Stufengrenze)? *Empfehlung: eigener kurzer Plan nach K2, der Nutzer entscheidet.*
 6. **Quest „Sechs Wege hinauf“:** Ziel erhöhen oder lassen? *Empfehlung: lassen, ein neuer Titel für alle acht Klassen. Bestehende Fortschritte bleiben so unberührt.*

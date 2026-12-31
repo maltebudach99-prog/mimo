@@ -12,7 +12,7 @@
   Dauerlauf 60 min Spielzeit mit Musik + Paladin: Heap gleich 73 MB, keine Fehler. Kein Spielfehler → keine Fix-Commits.
 - Turm-Ruckler (turm/turm.md): erstes Bild ~117 ms = erstes drawImage des gebackenen Bodens (roomPainter.js), Speichern < 1 ms. Nicht behoben (nur verschoben), Vorschläge in turm.md.
 - N4 Dungeon: Versuch entwurf/0.10-dungeon/versuch/ (gen.js, versuch.js, pruefung.node.js, messung.shot.js), Plan docs/patch-0.10-dungeon-plan.md, Bosse docs/patch-0.10-bosse.md.
-- N5 Look-Entwurf entwurf/0.10-dungeon/look/, Bögen Ausgaben/0.10-dungeon/look/ (art-director Runde 1: nacharbeiten). N6/N7 Pläne docs/patch-0.11-…, docs/patch-0.12-….
+- N5 Look-Entwurf entwurf/0.10-dungeon/look/, Bögen Ausgaben/0.10-dungeon/look/ (Runde 3 eingebaut, ungeprüft). N6 Figur entwurf/0.11-klingentaenzerin/ (Runde 3, Mantel offen; Urteile Ausgaben/0.11-klingentaenzerin/entwurf/art-director.md). N7 Plan docs/patch-0.12-….
 - Nächste Schritte: Fragen in den Plänen beantworten lassen; 0.9 Abnahme → Freischaltung → Vorabtest → Release.
 
 ## 0.9 Release-Vorbereitung N2 (01.01.2027, patch/0.9) – kein Release, Paladin gesperrt
