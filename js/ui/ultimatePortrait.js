@@ -1,7 +1,8 @@
 // Porträt-Einblendung beim Auslösen der Ultimativen (ca. 0,5 s, das Spiel läuft weiter).
 // Schräger Streifen am linken oder rechten Rand. Er verdeckt nie Bildmitte, HUD oder Vorwarnungen: Liegt am linken Rand eine
 // Vorwarnung, kommt er rechts, sonst gar nicht; taucht währenddessen eine auf, verschwindet er sofort.
-// Bild: classes.js portrait, nur das der gespielten Klasse, vorher dekodiert. Fehlt es, passiert nichts.
+// Bild: classes.js portraitUltimate (hell/dunkel nach dem dunklen Weg) bzw. portrait, nur das der gespielten Klasse, vorher dekodiert.
+// Fehlt es, passiert nichts.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -18,24 +19,27 @@
       this.reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
       this.src = '';
       this.ready = false;
+      this.pending = null;   // Dekodieren des aktuellen Bilds (Promise), solange es läuft
       this.side = null;      // 'left' | 'right', solange sichtbar
       this.animation = null;
       this.rects = { left: null, right: null }; // Bildschirmflächen des Streifens, nur bei Größenänderung neu
       window.addEventListener('resize', () => { this.rects.left = this.rects.right = null; });
     }
 
-    // Bild der gespielten Klasse vorbereiten (Klassenwahl, Laden)
-    load(classId) {
+    // Bild der gespielten Klasse vorbereiten (Klassenwahl, Laden, Wechsel des dunklen Wegs). path: player.darkPath()
+    load(classId, path) {
       const def = classId && G.classes[classId];
-      const src = (def && def.portrait) || '';
-      if (src === this.src || !this.img) return Promise.resolve(this.ready);
+      const ult = def && def.portraitUltimate;
+      const src = (ult && (path === 'eclipse' ? ult.dark : ult.light)) || (def && def.portrait) || '';
+      if (src === this.src || !this.img) return this.pending || Promise.resolve(this.ready); // gleiches Bild: laufendes Dekodieren abwarten
       this.src = src;
       this.ready = false;
+      this.pending = null;
       if (!src) return Promise.resolve(false);
       const img = this.img;
       img.src = src;
       const decoded = img.decode ? img.decode() : new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; });
-      return decoded.then(() => { if (this.src === src) this.ready = true; return this.ready; }, () => false);
+      return (this.pending = decoded.then(() => { if (this.src === src) this.ready = true; return this.src === src && this.ready; }, () => false));
     }
 
     show() {

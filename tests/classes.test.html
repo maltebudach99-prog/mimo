@@ -426,6 +426,54 @@
       await U.load(g.player.classId);
     });
 
+    await test('Paladin (0.9 P4): Speichern und Laden – Klasse, legendäre Waffe, dunkler Weg bleiben, Glaube startet bei 20, Porträt passt', async () => {
+      const p = g.player, T = g.talents;
+      g.skillTree.setClass('paladin'); p.setClass('paladin');
+      g.progression.level = 72; for (const id of G.talentData.points.bossIds) g.progression.bossKills[id] = 1;
+      g.inventory.reset();
+      const it = g.itemGen.generate({ rarity: 'legendary', ilvl: 72, classId: 'paladin', type: 'weapon' }); it.baseId = 'sunhammer';
+      g.inventory.add(it, true); g.inventory.equip(it.id);
+      const respec0 = T.canRespec;
+      T.canRespec = () => true; T.resetPage();
+      const tree = T.trees().find((t) => t.id === G.classes.paladin.darkPath.tree);
+      assert(tree, 'Baum des dunklen Wegs');
+      for (const tier of tree.tiers) for (const t of tier) { while (T.add(t.id)); }
+      g.skillTree.sync(); p.refreshBonuses(true);
+      const path = p.darkPath();
+      assert(path === 'eclipse', 'Stufe vor dem Speichern: ' + path);
+      p.mana = 100;
+      g.saveManager.save('test');
+      g.saveManager.load();
+      assert(g.player.classId === 'paladin' && g.progression.level === 72, 'Klasse/Stufe');
+      const eq = g.inventory.get(g.inventory.equipped.weapon);
+      assert(eq && eq.baseId === 'sunhammer' && eq.rarity === 'legendary', 'Waffe verloren');
+      assert(g.player.darkPath() === path, 'dunkler Weg nach dem Laden: ' + g.player.darkPath());
+      assert(g.player.mana === G.classes.paladin.faith.start, 'Glaube nach dem Laden ' + g.player.mana);
+      await wait(50);
+      assert(g.ultimatePortrait.src === G.classes.paladin.portraitUltimate.dark, 'Porträt nach dem Laden: ' + g.ultimatePortrait.src);
+      T.resetPage(); g.skillTree.sync();
+      T.canRespec = respec0;
+      assert(g.player.darkPath() === 'light' && g.ultimatePortrait.src === G.classes.paladin.portraitUltimate.light, 'nach dem Zurücksetzen hell');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+    });
+
+    await test('Paladin (0.9 P4): Grundbild und Ultimativ-Porträt hell/dunkel vorhanden, Finsternis wählt das dunkle', async () => {
+      const U = g.ultimatePortrait, d = G.classes.paladin, pu = d.portraitUltimate;
+      assert(d.portrait === 'assets/portraets/paladin.jpg' && pu && pu.light && pu.dark && pu.light !== pu.dark, 'Daten');
+      for (const p of ['light', 'twilight']) { assert(await U.load('paladin', p), 'hell fehlt: ' + p); assert(U.src === pu.light, p + ' → ' + U.src); }
+      assert(await U.load('paladin', 'eclipse'), 'dunkel fehlt');
+      assert(U.src === pu.dark, 'Finsternis → ' + U.src);
+      const img = U.img;
+      assert(img.naturalWidth === 640 && img.naturalHeight === 800, 'Größe ' + img.naturalWidth + '×' + img.naturalHeight);
+      U.src = '';
+      const old = G.classes;
+      G.classes = { x: { portrait: d.portrait } };
+      let okBase;
+      try { okBase = await U.load('x', 'eclipse'); } finally { G.classes = old; }
+      assert(okBase, 'Grundbild fehlt'); // ohne portraitUltimate: Grundbild
+      await U.load(g.player.classId, g.player.darkPath());
+    });
+
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
     SaveKeys.restore();

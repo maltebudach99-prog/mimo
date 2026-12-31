@@ -152,6 +152,12 @@
     attack_paladin_lance: { group: 'sfx', type: 'noise', f: [2200, 700], d: 0.1, v: 0.24, minGap: 0.05 }, // Flügellanze (Aufnahme wie Krieger, heller, kurz)
     wrath: { group: 'sfx', type: 'triangle', f: [520, 1040], d: 0.4, v: 0.22, minGap: 0.5 },            // Heiliger Zorn (vorläufig, Aufnahme wie Stufenaufstieg)
     faithReady: { group: 'sfx', notes: [988, 1319], d: 0.08, type: 'sine', v: 0.14, minGap: 1 },          // Glaube voll
+    // Paladin (0.9 P4): eigene Klänge statt des Zorn-Klangs für alles; Lautstärke wie Kriegsbanner/Jagdmond (v 0,22) bzw. leiser
+    wrathEnd: { group: 'sfx', type: 'triangle', f: [900, 380], d: 0.35, v: 0.16, minGap: 0.5 },               // Heiliger Zorn endet (Aufnahme wie Beginn, tiefer)
+    vowCast: { group: 'sfx', notes: [523, 784, 1047], d: 0.1, type: 'triangle', v: 0.18, minGap: 1 },          // Gelübde: Schutzkuppel
+    graceBeam: { group: 'sfx', type: 'sine', f: [660, 1320], d: 0.3, v: 0.16, noise: 0.05, minGap: 0.5 },     // Gnadenstrahl
+    skyVerdict: { group: 'sfx', notes: [392, 587, 784, 1175], d: 0.18, type: 'sine', v: 0.22, minGap: 1 },    // Himmelsurteil (Ultimative)
+    darkPath: { group: 'sfx', notes: [294, 220, 147], d: 0.2, type: 'triangle', v: 0.18, minGap: 1 },         // Weg ins Dunkle: Stufe steigt
     tailGrow: { group: 'sfx', type: 'triangle', f: [700, 1400], d: 0.22, v: 0.2, minGap: 0.1 },                    // neuer Schweif
     hit: { group: 'sfx', type: 'noise', f: [2500, 900], d: 0.05, v: 0.18, minGap: 0.035 },
     crit: { group: 'sfx', type: 'square', f: [660, 220], d: 0.09, v: 0.18, noise: 0.3, minGap: 0.05 },

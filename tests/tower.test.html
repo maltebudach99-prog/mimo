@@ -1548,6 +1548,10 @@
         }
         checks++;
       };
+      // Boss bleibt den ganzen Lauf am Leben: Untergrenze 5 % auch INNERHALB eines Bilds (mehrere Flächentreffer auf den betäubten
+      // Boss in einem Bild konnten sonst mehr als 5 % abziehen → Boss fällt, Ebene endet, das Objekt wird neu vergeben; Befund P4, Zufall 1307049277)
+      const absorb0 = e.absorb;
+      e.absorb = function (amount, m) { const r = absorb0.call(this, amount, m); return Math.min(r, Math.max(0, this.hp - this.maxHp * 0.05)); };
       for (let i = 0; i < 150 * 60; i++) {
         const t = i / 60;
         if (i === 50 * 60) e.hp = e.maxHp * 0.55;
@@ -1556,11 +1560,12 @@
         g.player.x += dx / d * Math.min(d, sp); g.player.y += dy / d * Math.min(d, sp); O.resolve(g.player);
         g.player.maxHp = 1e9; g.player.hp = 1e9; e.hp = Math.max(e.hp, e.maxHp * 0.05);
         g.loop.update(1 / 60);
+        assert(e.alive && e.def.id === id && e.bk, id + ' nicht mehr im Kampf (Bild ' + i + ')');
         if (perFrame) perFrame(e, i, K, g, ctx);
         maxW = Math.max(maxW, K.nWarn); maxZ = Math.max(maxZ, Z.active.length);
         if (O.version !== ver) { ver = O.version; reachCheck(); }
       }
-      K.warn = warn0; Z.add = add0; K._start = start0;
+      K.warn = warn0; Z.add = add0; K._start = start0; delete e.absorb;
       assert(cut === 0, cut + ' freie Felder abgeschnitten, zuerst ' + cutAt);
       assert(maxW <= R.caps.warns && maxZ <= R.caps.zones, 'Obergrenzen: Warnungen ' + maxW + ', Zonen ' + maxZ);
       assert(minWarn >= 1 && minZone >= 1, 'Warnung zu kurz: Boss ' + minWarn + ' s, Zone ' + minZone + ' s');

@@ -500,6 +500,7 @@
           break;
         case 'beam':
           this.beam = { stats, ticksLeft: stats.ticks, tickTimer: 0, color, healed: 0 };
+          if (stats.castSound) this._sound(stats.castSound);
           break;
         case 'melee': {
           this._strike(def.id, stats, color);

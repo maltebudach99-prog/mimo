@@ -366,7 +366,7 @@
     'pe_lightSacrifice': ['tree-eclipse', 'hp'],
     'pe_blindHaste': ['tree-eclipse', 'speed'],
     'pe_doubleVerdict': ['ab-judgment', 'damage'],
-    'pe_devouredLight': ['tree-eclipse', 'lifesteal'],
+    'pe_devouredLight': ['tree-eclipse', 'lifeBack'], // Lebenspreis zurück; nicht 'lifesteal' (Violett gehört Nekromant/Episch, P4)
     'pe_blackWrath': ['tree-eclipse', 'explosion'],
     'eclipse_ultimate': ['kap-eclipse', null],
   });

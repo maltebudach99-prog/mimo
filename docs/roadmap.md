@@ -318,6 +318,8 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   +10 ist keine Verdoppelung mehr; Gegner der normalen Welten werden zäher; MIMO-Dimension und Turm werden so angepasst, dass niemand festhängt.
   Gebaut 31.12.2026 (gemessen, wartet auf den Spieltest): Schwellen Schaden 120 %, Tempo 60 %, Krit-Schaden 150 %; +10 = +60 %; spätes Wachstum ab dem Eisreich;
   MIMO je Welle +10,5 % Leben / +4,5 % Schaden; Turm II/III leichter. Ohne Formatänderung. Die Spielstände in `Ausgaben/spielstaende-0.8/` bleiben lokal und werden nie hochgeladen.
+- **P4 Abschluss** gebaut 31.12.2026 (wartet auf den Spieltest, Paladin weiter gesperrt): Titelfigur, Porträt + Ultimativ-Porträt hell/dunkel, eigene Klänge,
+  Feinschliff, Messung (kein Wert geändert), Patchnotes „Neu“. Danach: Abnahme → Freigabe-Schalter → Update-Test 0.8 → 0.9 → Release.
 
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen (Einzelheiten folgen vom Berater; 10 Räume, großer Boss in Raum 10) – Beschluss:

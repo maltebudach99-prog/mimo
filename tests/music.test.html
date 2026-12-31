@@ -278,6 +278,18 @@
     W.addEventListener('error', (e) => errors.push(e.message));
     g.settings.set('masterVolume', 0.05);
 
+    await test('Paladin-Klänge (0.9 P4): jede Fähigkeit mit castSound hat einen Klang, Zorn-Ende eigener Klang, nicht alles „wrath“', () => {
+      const S = W.G.effectData.sounds, M = W.G.musicData.samples, A = W.G.abilityData;
+      const pal = A.byClass.paladin.concat([W.G.abilityData.byId.skyVerdict]);
+      const cast = pal.map((d) => d.params.castSound).filter(Boolean);
+      for (const id of cast) assert(S[id], 'Klang fehlt: ' + id);
+      for (const id of ['wrath', 'wrathEnd', 'vowCast', 'graceBeam', 'skyVerdict', 'darkPath', 'faithReady']) assert(S[id] && S[id].group === 'sfx', 'Klang ' + id);
+      assert(!cast.includes('wrath'), 'Fähigkeiten teilen den Zorn-Klang: ' + cast.join());
+      assert(M.wrathEnd && M[M.wrathEnd.like] && M.wrathEnd.db < 0, 'Zorn-Ende als Aufnahme (leiser)');
+      for (const id of Object.keys(M)) if (M[id].like) assert(M[M[id].like] && !M[M[id].like].like, 'like ohne Aufnahme: ' + id);
+      return cast.join(', ');
+    });
+
     await test('Im Spiel: Titel → Ruf der Magie, Klassenwahl bleibt dabei, Welt → Stück der Welt, Pause leiser', async () => {
       for (const type of ['keydown', 'keyup']) doc.body.dispatchEvent(new W.KeyboardEvent(type, { code: 'ShiftLeft', key: 'Shift', bubbles: true })); // Ton freischalten per Tastatur (Menü fängt keydown ab)
       const A = g.audio;

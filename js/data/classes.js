@@ -199,7 +199,9 @@
     // Ressource Glaube = umbenanntes Mana (maxMana 100, keine Regeneration). Sperre bis zur Abnahme: G.classRelease (unten).
     paladin: Object.freeze({
       id: 'paladin',
-      portrait: 'assets/portraets/paladin.jpg', // Porträt kommt in P4 (bis dahin nur in der Vorschau wählbar)
+      portrait: 'assets/portraets/paladin.jpg', // Grundbild (Ersatz, falls die Bilder der Ultimativen fehlen)
+      // Ultimative (0.9 P4): hell, in der Stufe Finsternis des dunklen Wegs (darkPath 'eclipse') dunkel
+      portraitUltimate: Object.freeze({ light: 'assets/portraets/paladin-ultimativ.jpg', dark: 'assets/portraets/paladin-ultimativ-dunkel.jpg' }),
       get name() { return G.t('class.paladin.name'); },
       get description() { return G.t('class.paladin.text'); },
       get traits() { return [G.t('class.paladin.trait1'), G.t('class.paladin.trait2'), G.t('class.paladin.trait3')]; },
@@ -247,7 +249,8 @@
     }),
   });
 
-  // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional) · Reihenfolge in der Klassenauswahl
+  // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional); portraitUltimate { light, dark } geht vor
+  // (dark in der Stufe Finsternis des dunklen Wegs) · Reihenfolge in der Klassenauswahl
   G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster', 'foxspirit']);
 
   // Neue Klassen, die noch nicht freigegeben sind (0.9: Paladin bis zur Abnahme von P4). false = für Spieler gesperrt:

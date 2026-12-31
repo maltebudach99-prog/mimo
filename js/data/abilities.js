@@ -21,7 +21,7 @@
 //                 buff:    auch critChance; Schüsse: shotCount/shotSpread/shotPierce/shotStyle (jedes eigene Geschoss teilt
 //                          sich), shotDamage = Schadensfaktor je geteiltem Geschoss; markOnHit { id, duration, max, color, shape } = Stapel je Treffer, dazu strikeDamage =
 //                          Schlag auf alle Markierten am Ende (je Stapel)
-//                 castSound (buff/field): Klang beim Wirken (effects.js sounds)
+//                 castSound (buff/field/verdict/beam): Klang beim Wirken (effects.js sounds)
 //                 sky (buff): 'moon' = Mond und nachtblauer Ton, unter Gegnern und Vorwarnungen
 //   knockback     (nova/zone/…) Stärke des Rückstoßes, sonst Standard
 //   branch        Richtung im Fähigkeitenbaum (nur Klassen mit branches, siehe unten)
@@ -622,7 +622,7 @@
       get name() { return G.t('ability.vow.name'); },
       get description() { return G.t('ability.vow.text'); },
       type: 'buff', cooldown: 16, manaCost: 25,
-      params: { duration: 5, shieldPct: 0.2, ring: 'vow', castSound: 'wrath' }, // ring 'vow': eigene Schutzkuppel (paladinLook.drawVow, 0.9 P3)
+      params: { duration: 5, shieldPct: 0.2, ring: 'vow', castSound: 'vowCast' }, // ring 'vow': eigene Schutzkuppel (paladinLook.drawVow, 0.9 P3)
       perRank: { duration: 0.25, cooldown: -0.03 },
       milestones: {
         3: { get text() { return G.t('ability.vow.rank3'); }, changes: { shieldPct: 0.08 } },
@@ -646,7 +646,7 @@
       get name() { return G.t('ability.graceBeam.name'); },
       get description() { return G.t('ability.graceBeam.text'); },
       type: 'beam', cooldown: 12, manaCost: 15,
-      params: { length: 450, width: 24, ticks: 15, interval: 0.07, damage: 8, healPct: 0.008, healTicks: 8, element: 'holy' },
+      params: { length: 450, width: 24, ticks: 15, interval: 0.07, damage: 8, healPct: 0.008, healTicks: 8, element: 'holy', castSound: 'graceBeam' },
       perRank: { damage: 0.15 },
       milestones: {
         3: { get text() { return G.t('ability.graceBeam.rank3'); }, changes: { width: 12 } },
@@ -929,7 +929,7 @@
     get name() { return G.t('ability.skyVerdict.name'); },
       get description() { return G.t('ability.skyVerdict.text'); },
     type: 'verdict', cooldown: 70,
-    params: { waves: 6, interval: 8 / 6, damage: 40, radius: 45, element: 'holy', castSound: 'wrath' },
+    params: { waves: 6, interval: 8 / 6, damage: 40, radius: 45, element: 'holy', castSound: 'skyVerdict' },
     perRank: { damage: 0.12 },
     milestones: {
         3: { get text() { return G.t('ability.skyVerdict.rank3'); }, changes: { waves: 2 } },

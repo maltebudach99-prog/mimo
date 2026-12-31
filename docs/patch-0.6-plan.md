@@ -3071,3 +3071,10 @@ Wunsch des Nutzers: nach +10 wird die Waffe zu einer neuen, größeren, wilderen
 
 ## Klingentänzerin 0.11: Bildvorlagen vollständig (31.12.2026)
 14 Bilder und Bewertung in `Ausgaben/0.11-klingentaenzerin/notizen.md`. Drei Waffen (Wellenklinge, Zwillingsklingen, Flutgleve), Mantel indigoblau mit weißen Wellen. Talentbäume noch offen.
+
+## Prüfung 0.9 P3b Balance (31.12.2026, Berater, Commit b08073b): in Ordnung, Spieltest offen
+- `main` 1a6318f und neuestes Release v0.8 unverändert. Keine Spielstände und nichts aus `Ausgaben/` hochgeladen. Eine Rechenstelle (`inventory._effective`) bestätigt, Format bleibt 24.
+- 10 Testseiten selbst wiederholt: 361 von 362 bestanden. **Ausnahme:** tower „Skorvash (Ebene 5, Spiel)“ mit Zufall 1307049277, `Cannot read properties of null (reading 'mode')`. Zweimal mit diesem Zufallswert gescheitert, zwei Läufe mit anderem Zufall grün. Vermutlich ist `e.bk` leer, nachdem Skorvash gefallen ist; ob Test oder Spiel schuld ist, ist nicht geklärt → P4, Aufgabe 1.
+- Sehr starker Waldläufer auf rund ein Sechstel des Ausrüstungsfaktors, trotzdem weiter alles schaffbar. Neue und mittlere Spieler kaum betroffen.
+- Im Auge behalten: MIMO Welle 45 beim Krieger-Spielstand nur noch 15 % Leben (vorher 64 %), ein Lauf. Turm III Ebene 100 beim Krieger jetzt Niederlage statt Zeitablauf (vorher auch nicht geschafft).
+- P4 darf parallel zum Spieltest laufen, Balance-Werte bleiben dabei unverändert.

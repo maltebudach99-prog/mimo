@@ -649,6 +649,19 @@
       return `${ms.toFixed(0)} ms für 10.000 Treffer`;
     });
 
+    test('Paladin-Symbole (0.9 P4): kein violettes Abzeichen (Violett gehört Nekromant/Episch)', () => {
+      const hue = (hex) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, gg = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+        const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (d < 0.3) return -1; // blasse Töne (Krit #d9c2ff, alle Klassen) zählen nicht
+        const h = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return (h * 60 + 360) % 360; };
+      const bad = [];
+      for (const tree of G.talentData.byClass.paladin) for (const tier of tree.tiers) for (const t of tier) {
+        const e = G.talentIcons[t.id], c = e && e[1] && G.symbolData.badgeColors[e[1]];
+        if (c) { const h = hue(c); if (h >= 255 && h <= 300) bad.push(t.id + ' ' + e[1]); }
+      }
+      assert(!bad.length, bad.join(', '));
+      assert(G.talentIcons.pe_devouredLight[1] === 'lifeBack' && G.talentIcons.pe_lightSacrifice.join() !== G.talentIcons.pe_devouredLight.join(), 'Verschlungenes Licht eigenes Symbol');
+    });
+
     test('Symbole (0.7): jedes Talent hat Grundbild + Abzeichen, Kapstein je Baum, jede Fähigkeit ein Symbol', () => {
       const ti = G.talentIcons;
       const ic = G.iconData.icons;

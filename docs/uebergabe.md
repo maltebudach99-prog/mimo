@@ -1,4 +1,16 @@
-# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P3b Balance fertig – wartet auf Spieltest, P4 noch nicht begonnen**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P4 Abschluss fertig – wartet auf Spieltest des Nutzers**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P4 Abschluss (31.12.2026, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
+- Testfehler Zufall 1307049277 (tower, Skorvash): Testfehler, kein Spielfehler – mehrere Flächentreffer auf den betäubten Boss in einem Bild unter die 5-%-Grenze des Tests,
+  Ebene endet, gepooltes Objekt neu vergeben. Schon in v0.8. Fix im Test: Grenze in e.absorb (auch innerhalb eines Bilds) + Prüfung „Boss noch im Kampf“ je Bild.
+- Titelfigur (paladinLook.drawFront), Klassenwahl-Vorschau kleiner, Porträts (3 JPG, Entwurf entwurf/0.9-p4/), portraitUltimate hell/dunkel, ultimatePortrait.pending.
+- Klänge wrathEnd/vowCast/graceBeam/skyVerdict/darkPath (effects.js, music.js), noFaithMark, Abzeichen lifeBack, Schlagspur-Kante 0,5. Plan Abschnitt 10 abgearbeitet (Stand im Plan).
+- Messung `Ausgaben/0.9-p4/messung.md` (Bot `Ausgaben/0.9-p4/messung/`; runs/ enthält den Krieger-Stand eingebettet – lokal, löschen). Keine Werte geändert.
+- Teststand `Ausgaben/teststand-0.9-p4-paladin72.mbsave` (Paladin St. 72, 11 Paladin-Waffen, legendäre Ausrüstung, Schutz-Baum; aus Testdaten).
+- Bilder `Ausgaben/0.9-p4/bogen-*.png` (+ Einzelbilder, pfad/). Freigabe-Kopie im Scratchpad (frei/) – alle Seiten grün außer dem gewollten Sperr-Test items.
+- Neue Tests: classes (Porträt hell/dunkel, Paladin-Rundlauf), music (Paladin-Klänge), talents (kein violettes Abzeichen).
+- Offen für den Nutzer: Spieltest; Fragen Zorn = Fähigkeiten gratis?, Letzte Zuflucht gegen Todesangriffe?, Rahmen der Porträt-Einblendung Gold für alle Klassen.
+- Nächste Schritte: Abnahme P4 → Freigabe-Schalter + Tests anpassen → Update-Test 0.8 → 0.9 → Release `-DesktopRelease -Tag v0.9` (nur auf „Patch hochladen“ + „Ja“).
 
 ## 0.9 Etappe P3b Balance (31.12.2026, patch/0.9) – ohne Formatänderung (Format 24)
 - Abflachung: `G.balance.itemCurve` (js/data/balance.js, soft/scale: Schaden 120/60, Tempo 60/40, Krit-Schaden 150/75), Formel nur in

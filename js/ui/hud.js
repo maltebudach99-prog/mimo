@@ -483,8 +483,14 @@
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#08102a';
     ctx.stroke();
+    strikeMark(ctx, s);
+    ctx.restore();
+  }
+  // roter Strich über einem Zeichen (Mittelpunkt im Ursprung)
+  function strikeMark(ctx, s) {
     ctx.lineCap = 'round';
     ctx.lineWidth = 6;
+    ctx.strokeStyle = '#08102a';
     ctx.beginPath();
     ctx.moveTo(-s, s);
     ctx.lineTo(s, -s);
@@ -492,6 +498,13 @@
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#ff4d4d';
     ctx.stroke();
+  }
+  // zu wenig Glaube (Paladin, 0.9 P4): durchgestrichenes Glaubenszeichen statt des Tropfens
+  function noFaithMark(ctx, x, y, s, color) {
+    icon(ctx, 'bd-faith', x, y, s * 2.1, color);
+    ctx.save();
+    ctx.translate(x, y);
+    strikeMark(ctx, s);
     ctx.restore();
   }
 
@@ -581,7 +594,10 @@
         ctx.arc(x + s / 2, y + s / 2, s * 0.36, -Math.PI / 2 + frac * TAU, Math.PI * 1.5);
         ctx.stroke();
         txt(ctx, memo(T.cd[i], Math.ceil(cd * 10), 0, mkSeconds), x + s / 2, y + s / 2 + 1, F.b16, '#ffffff', 'center', 'middle', 4);
-      } else if (noMana) noManaMark(ctx, x + s / 2, y + s / 2, s * 0.24);
+      } else if (noMana) {
+        if (player.classDef.faith) noFaithMark(ctx, x + s / 2, y + s / 2, s * 0.24, player.classDef.faith.color);
+        else noManaMark(ctx, x + s / 2, y + s / 2, s * 0.24);
+      }
       else if (tailLock) { // Pflicht-Schweife fehlen (Erwachen): türkis abgedunkelt
         rr(ctx, x + 2, y + 2, s - 4, s - 4, 8);
         ctx.fillStyle = 'rgba(8, 40, 48, 0.6)';

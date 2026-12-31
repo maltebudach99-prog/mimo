@@ -365,6 +365,7 @@
     crit: [M.crosshair(T(C, C, 1.4)), '#d9c2ff'],
     critDamage: [M.burst(T(C, C, 1.6), 'accent', 8), '#ff9ad8'],
     hp: [M.heart(T(C, 34, 1.5)), '#9ff0c0'],
+    lifeBack: [cat(M.heart(T(C, 38, 1.2)), [[P('M14 22C18 10 34 6 44 14'), 'pearl', 3.5], [P('M50 8L48 21L37 15Z'), 'pearl']]), '#9ff0c0'], // Leben zurück (0.9 P4: Verschlungenes Licht)
     armor: [M.shield(T(C, C, 1.4), 'accent', 'steel'), '#aab4c4'],
     cooldown: [M.hourglass(T(C, C, 1.4)), '#8a9bff'],
     mana: [M.drop(T(C, 34, 1.45)), '#3f8cff'],

@@ -474,7 +474,7 @@
   player.faith = faith;
   combat.faith = faith;
   faith.onWrath = (on) => {
-    if (!on) return;
+    if (!on) { audio.play('wrathEnd', 0.6); return; } // Zorn endet: leiser, tieferer Klang (0.9 P4)
     particles.burst('holyLight', player.x, player.y, 26);
     particles.burst('holySpark', player.x, player.y, 12);
     audio.play('wrath', 0.7);
@@ -1096,10 +1096,11 @@
     if (dp && state && state === darkSeen.state && stage !== darkSeen.stage) {
       const id = dp.stages[stage].id;
       G.toast(id === 'eclipse' ? G.t('paladin.stage.eclipse') : id === 'twilight' ? G.t('paladin.stage.twilight') : G.t('paladin.stage.guardian'), 'info', 4000);
-      audio.play(stage > darkSeen.stage ? 'wrath' : 'faithReady', 0.45);
+      audio.play(stage > darkSeen.stage ? 'darkPath' : 'faithReady', 0.45);
     }
     darkSeen.state = state;
     darkSeen.stage = stage;
+    if (dp) ultimatePortrait.load(player.classId, player.darkPath()); // Porträt hell/dunkel (nur bei Wechsel neu geladen)
     saveManager.save('talents'); // speichert den ganzen Stand (inkl. Plätze)
   };
 
@@ -1827,7 +1828,7 @@
     onSelect(classId) {
       skillTree.setClass(classId);
       player.setClass(classId);
-      ultimatePortrait.load(classId);
+      ultimatePortrait.load(classId, player.darkPath());
       inventory.refresh();
       player.refreshBonuses(true);
       leaderboard.startRun(classId);
@@ -1893,7 +1894,7 @@
     if (player.classId && skillTree.classId !== player.classId) skillTree.setClass(player.classId);
     if (!player.classId) skillTree.reset();
     ultimatePortrait.hide();
-    ultimatePortrait.load(player.classId);
+    ultimatePortrait.load(player.classId, player.darkPath());
     skillTree.sync();    // Fähigkeiten, die mit der Stufe freigeschaltet sind, auf freie Plätze
     talents.validate();  // Verteilung passt nicht (mehr) zu den Punkten → Seite leeren
     if (player.classDef) {

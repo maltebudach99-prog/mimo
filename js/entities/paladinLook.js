@@ -403,7 +403,7 @@
       if (b1 - b0 > 0.02) {
         const rad = sw.d;
         ctx.beginPath(); ctx.arc(0, 0, rad, b0, b1); ctx.lineCap = 'round';
-        ctx.globalAlpha = 0.3 * k; line(ctx, sw.base === 'lightflail' ? r * 0.7 : r * 1.1, under);
+        ctx.globalAlpha = 0.5 * k; line(ctx, sw.base === 'lightflail' ? r * 0.7 : r * 1.1, under); // blaue Kante ≥ 0,5 (auf Eis sichtbar, P1-Punkt)
         ctx.globalAlpha = 0.55 * k; line(ctx, sw.base === 'lightflail' ? r * 0.28 : r * 0.45, core);
       }
     }
@@ -605,56 +605,136 @@
   }
 
   // ---------- Titelfigur von vorn (Inventar, Titel; ausgearbeitete Fassung in P4) ----------
+  // Titelfigur von vorn (0.9 P4, Vorlage Ausgaben/0.9-paladin/bilder/02-titelfigur.webp): großer Helm mit hohem blauem Kamm und offenem
+  // Gesicht (ovale Augen wie die anderen Titelfiguren), Flügel hinter den Schultern, Rüstung mit blauem Schal und blauer Bahn, Umhang mit
+  // blauer Borte, Sonnenschild rechts im Bild, Waffe mit sichtbarem Stiel in der Hand links im Bild. Rand der Ausrüstung nach Seltenheit
+  // (trimOf: Gold nur Legendär). Konturen wie beim Krieger (out × 0,7 ≈ 2,4 px). Nur Titelbildschirm (vorgebacken über titleScene).
   function drawFront(ctx, look, def, x, y, r, time) {
     const C = pal(null);
     const u = r * G.artStyle.mage.frontUnit;
-    const rArm = rankOf(look, 'armor'), rHelm = rankOf(look, 'helmet'), rWp = rankOf(look, 'weapon');
-    const tArm = trimOf(rArm, C), tHelm = trimOf(rHelm, C);
+    const t = time || 0;
+    const rArm = rankOf(look, 'armor'), rHelm = rankOf(look, 'helmet'), rWp = rankOf(look, 'weapon'), rBoot = rankOf(look, 'boots');
+    const tArm = trimOf(rArm, C), tHelm = trimOf(rHelm, C), tBoot = trimOf(rBoot, C);
     const wp = look && look.pieces ? look.pieces.weapon : null;
     const base = styleOf(wp);
+    const W = 3.4, Wi = 2.2; // Außen- und Innenkontur
+    const a0 = ctx.globalAlpha;
+    const rr = (x0, y0, w, h, k) => { ctx.beginPath(); ctx.moveTo(x0 + k, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, k); ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, k); ctx.arcTo(x0, y0 + h, x0, y0, k); ctx.arcTo(x0, y0, x0 + w, y0, k); ctx.closePath(); };
+    const trim = (col, w) => { if (col) line(ctx, w, col); };
     ctx.save();
     ctx.translate(x, y + 1.4 * r);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0, 4.2 * u, 0.75 * u, 0, 0, TAU); ctx.fill();
-    for (let s = -1; s <= 1; s += 2) { // Flügel hinter den Schultern
-      for (let i = 0; i < 3; i++) {
-        ctx.save(); ctx.translate(s * 1.6 * u, -8.2 * u); ctx.rotate(s * (-0.9 + i * 0.35));
-        ctx.beginPath(); ctx.moveTo(0, -0.5 * u); ctx.quadraticCurveTo(s * 2.4 * u, -1.2 * u, s * 4.2 * u - s * i * 0.5 * u, -0.2 * u); ctx.quadraticCurveTo(s * 2.2 * u, 0.9 * u, 0, 0.5 * u); ctx.closePath();
-        ctx.fillStyle = i === 1 ? C.feather : C.featherLo; ctx.fill(); out(ctx, 1.4, C);
-        if (tArm && i === 0) line(ctx, 1, tArm);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0, 4.4 * u, 0.8 * u, 0, 0, TAU); ctx.fill();
+    // Flügel hinter den Schultern: je drei Federlagen, die oberste am längsten, sanftes Wiegen
+    const lift = 0.12 * Math.sin(t * 1.3);
+    for (let sd = -1; sd <= 1; sd += 2) {
+      ctx.save(); ctx.translate(sd * 1.9 * u, -9.8 * u); ctx.rotate(sd * lift * 0.3);
+      for (let i = 2; i >= 0; i--) {
+        const L = (4.4 - i * 0.65) * u, up = (3.3 - i * 0.75) * u, ang = -0.12 + i * 0.3;
+        ctx.save(); ctx.rotate(sd * ang);
+        ctx.beginPath(); ctx.moveTo(0, 0.5 * u);
+        ctx.quadraticCurveTo(sd * L * 0.45, -up * 0.9, sd * L, -up);
+        ctx.quadraticCurveTo(sd * L * 0.78, -up * 0.25, sd * L * 0.55, 0.15 * u);
+        ctx.quadraticCurveTo(sd * L * 0.3, 0.55 * u, 0, 0.9 * u); ctx.closePath();
+        ctx.fillStyle = i === 0 ? C.feather : i === 1 ? C.featherLo : C.vein; ctx.fill(); out(ctx, W, C);
+        if (i === 0) trim(tArm, 1.6);
+        ctx.beginPath(); ctx.moveTo(sd * L * 0.2, 0.2 * u); ctx.quadraticCurveTo(sd * L * 0.55, -up * 0.45, sd * L * 0.85, -up * 0.8); line(ctx, 1.1, C.featherLo);
         ctx.restore();
       }
+      ctx.restore();
     }
-    ctx.beginPath(); // Umhang
-    ctx.moveTo(-2.8 * u, -8.4 * u); ctx.lineTo(2.8 * u, -8.4 * u); ctx.quadraticCurveTo(4.2 * u, -4 * u, 3.9 * u, -1.4 * u);
-    ctx.quadraticCurveTo(0, -2.1 * u, -3.9 * u, -1.4 * u); ctx.quadraticCurveTo(-4.2 * u, -4 * u, -2.8 * u, -8.4 * u); ctx.closePath();
-    ctx.fillStyle = C.cape; ctx.fill(); ctx.save(); ctx.clip(); line(ctx, 1.2 * u, C.blue); ctx.restore(); out(ctx, 1.6, C);
-    for (let s = -1; s <= 1; s += 2) { // Beine
-      ctx.beginPath(); ctx.ellipse(s * 0.95 * u, -2.2 * u, 0.75 * u, 1.6 * u, 0, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, 1.4, C);
-      ctx.beginPath(); ctx.ellipse(s * 1.0 * u, -0.5 * u, 0.95 * u, 0.55 * u, 0, 0, TAU); ctx.fillStyle = C.armorLo; ctx.fill(); out(ctx, 1.3, C);
+    // Umhang hinter dem Körper mit blauer Borte, Saum schwingt leicht
+    const sway = 0.2 * Math.sin(t * 1.1) * u;
+    ctx.beginPath();
+    ctx.moveTo(-2.6 * u, -8.4 * u); ctx.lineTo(2.6 * u, -8.4 * u);
+    ctx.quadraticCurveTo(3.9 * u, -5 * u, 4.1 * u + sway, -1.2 * u);
+    ctx.quadraticCurveTo(2 * u + sway, -0.75 * u, 0 + sway, -1.1 * u);
+    ctx.quadraticCurveTo(-2 * u + sway, -0.75 * u, -4.1 * u + sway, -1.2 * u);
+    ctx.quadraticCurveTo(-3.9 * u, -5 * u, -2.6 * u, -8.4 * u); ctx.closePath();
+    ctx.fillStyle = C.cape; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(-4.4 * u + sway, -1.95 * u); ctx.quadraticCurveTo(-2 * u + sway, -1.5 * u, 0 + sway, -1.85 * u); ctx.quadraticCurveTo(2 * u + sway, -1.5 * u, 4.4 * u + sway, -1.95 * u);
+    ctx.lineTo(4.4 * u, 0); ctx.lineTo(-4.4 * u, 0); ctx.closePath(); ctx.fillStyle = C.blue; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-3.0 * u, -7.6 * u); ctx.quadraticCurveTo(-3.6 * u, -4.5 * u, -3.4 * u, -2.0 * u); line(ctx, 1.2, C.capeLo);
+    ctx.beginPath(); ctx.moveTo(3.0 * u, -7.6 * u); ctx.quadraticCurveTo(3.6 * u, -4.5 * u, 3.4 * u, -2.0 * u); line(ctx, 1.2, C.capeLo);
+    ctx.restore(); out(ctx, W, C);
+    // Beine: Beinschienen mit Kniekachel, breite Stiefel
+    for (let sd = -1; sd <= 1; sd += 2) {
+      rr(sd > 0 ? 0.2 * u : -1.5 * u, -3.6 * u, 1.3 * u, 2.9 * u, 0.45 * u); ctx.fillStyle = C.armorLo; ctx.fill(); out(ctx, Wi, C);
+      ctx.beginPath(); ctx.ellipse(sd * 0.85 * u, -2.75 * u, 0.62 * u, 0.5 * u, 0, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, Wi, C);
+      ctx.beginPath(); ctx.moveTo(sd * 0.15 * u, -0.85 * u); ctx.quadraticCurveTo(sd * 0.1 * u, 0.05 * u, sd * 1.0 * u, 0.05 * u); ctx.quadraticCurveTo(sd * 2.0 * u, 0.05 * u, sd * 1.85 * u, -0.6 * u); ctx.quadraticCurveTo(sd * 1.6 * u, -1.05 * u, sd * 0.15 * u, -0.85 * u); ctx.closePath();
+      ctx.fillStyle = C.armor; ctx.fill(); out(ctx, Wi, C); trim(tBoot, 1.2);
     }
-    ctx.beginPath(); ctx.ellipse(0, -6.0 * u, 2.3 * u, 2.6 * u, 0, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, 1.6, C); // Brustpanzer
-    if (tArm) line(ctx, 1.1, tArm);
-    ctx.beginPath(); ctx.moveTo(0, -7.8 * u); ctx.lineTo(0, -3.9 * u); line(ctx, 0.9 * u, C.blue); // blaue Mittelbahn
-    ctx.beginPath(); ctx.ellipse(0, -3.7 * u, 2.2 * u, 0.45 * u, 0, 0, TAU); ctx.fillStyle = C.steel; ctx.fill(); out(ctx, 1.2, C); // Gürtel
-    for (let s = -1; s <= 1; s += 2) { ctx.beginPath(); ctx.arc(s * 2.3 * u, -7.6 * u, 1.0 * u, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, 1.4, C); }
-    // Kopf mit Helm und Kamm
-    ctx.beginPath(); ctx.arc(0, -10.3 * u, 2.2 * u, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, 1.6, C);
-    if (tHelm) line(ctx, 1.1, tHelm);
-    ctx.beginPath(); ctx.ellipse(0, -9.9 * u, 1.35 * u, 1.0 * u, 0, 0, TAU); ctx.fillStyle = '#f0c9a6'; ctx.fill(); out(ctx, 1.1, C);
-    ctx.fillStyle = '#16121c'; ctx.beginPath(); ctx.ellipse(-0.5 * u, -9.9 * u, 0.2 * u, 0.3 * u, 0, 0, TAU); ctx.ellipse(0.5 * u, -9.9 * u, 0.2 * u, 0.3 * u, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0, -12.6 * u); ctx.quadraticCurveTo(0.5 * u, -11.6 * u, 0, -11.1 * u); ctx.quadraticCurveTo(-0.5 * u, -11.6 * u, 0, -12.6 * u); ctx.fillStyle = C.blue; ctx.fill(); out(ctx, 1.1, C);
-    // Waffe links (rechte Hand der Figur)
-    ctx.save(); ctx.translate(-3.0 * u, -5.0 * u); ctx.rotate(-Math.PI / 2 - 0.25);
-    if (base === 'lightflail') lightflail(ctx, u * 3, rWp, C, u * 4.2, 0.6);
-    else if (base === 'winglance') winglance(ctx, u * 3, rWp, C, u * 7);
-    else sunhammer(ctx, u * 3, rWp, C, u * 3.6);
-    dot(ctx, 0, 0, 0.6 * u, C.armorLo, C, 1.2);
+    // Rumpf: Brustpanzer mit runder Mitte, Gürtel mit Schnalle, Schurzplatten, blaue Bahn mit Spitze
+    rr(-2.25 * u, -8.3 * u, 4.5 * u, 4.6 * u, 1.3 * u); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, W, C); trim(tArm, 1.6);
+    ctx.beginPath(); ctx.moveTo(-1.5 * u, -7.7 * u); ctx.quadraticCurveTo(-1.85 * u, -6.1 * u, -1.25 * u, -4.6 * u); line(ctx, 1.3, C.armorHi);
+    for (let sd = -1; sd <= 1; sd += 2) { rr(sd > 0 ? 0.25 * u : -2.15 * u, -3.75 * u, 1.9 * u, 1.25 * u, 0.4 * u); ctx.fillStyle = C.armorLo; ctx.fill(); out(ctx, Wi, C); trim(tArm, 1.1); }
+    ctx.beginPath(); ctx.moveTo(-0.7 * u, -4.0 * u); ctx.lineTo(0.7 * u, -4.0 * u); ctx.lineTo(0.7 * u, -2.5 * u); ctx.lineTo(0, -1.7 * u); ctx.lineTo(-0.7 * u, -2.5 * u); ctx.closePath();
+    ctx.fillStyle = C.blue; ctx.fill(); out(ctx, Wi, C);
+    ctx.beginPath(); ctx.moveTo(0, -3.8 * u); ctx.lineTo(0, -2.3 * u); line(ctx, 1.2, C.blueHi);
+    rr(-2.35 * u, -4.35 * u, 4.7 * u, 0.62 * u, 0.25 * u); ctx.fillStyle = C.steel; ctx.fill(); out(ctx, Wi, C);
+    ctx.beginPath(); ctx.ellipse(0, -4.04 * u, 0.7 * u, 0.46 * u, 0, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, Wi, C); trim(tArm, 1);
+    // Brustmitte: runde Platte (Legendär: kleine Raute in Gold wie in der Vorlage)
+    ctx.beginPath(); ctx.arc(0, -6.35 * u, 0.75 * u, 0, TAU); ctx.fillStyle = rArm === 2 ? C.gold : rArm === 3 ? C.mimo : C.armorHi; ctx.fill(); out(ctx, Wi, C);
+    // Schal (blau) am Hals
+    ctx.beginPath(); ctx.moveTo(-1.6 * u, -8.4 * u); ctx.quadraticCurveTo(0, -7.3 * u, 1.6 * u, -8.4 * u); ctx.quadraticCurveTo(0.9 * u, -7.0 * u, 0, -6.9 * u); ctx.quadraticCurveTo(-0.9 * u, -7.0 * u, -1.6 * u, -8.4 * u); ctx.closePath();
+    ctx.fillStyle = C.blue; ctx.fill(); out(ctx, Wi, C);
+    // Waffenarm (links im Bild) zur Hand am Stiel, Waffe senkrecht neben dem Körper
+    const hx = -3.4 * u, hy = -5.0 * u;
+    ctx.beginPath(); ctx.moveTo(-2.4 * u, -7.5 * u); ctx.quadraticCurveTo(-3.3 * u, -6.6 * u, hx, hy);
+    ctx.lineWidth = 1.15 * u + 3; ctx.strokeStyle = C.outline; ctx.stroke(); ctx.lineWidth = 1.15 * u; ctx.strokeStyle = C.armorLo; ctx.stroke();
+    ctx.save(); ctx.translate(hx, hy + 2.2 * u); ctx.rotate(-Math.PI / 2 - 0.06);
+    if (base === 'lightflail') lightflail(ctx, u * 3, rWp, C, u * 4.6, 0.25);
+    else if (base === 'winglance') winglance(ctx, u * 3, rWp, C, u * 8.2);
+    else sunhammer(ctx, u * 4.0, rWp, C, u * 6.6);
     ctx.restore();
-    // Turmschild rechts
-    ctx.beginPath(); ctx.moveTo(1.3 * u, -8.2 * u); ctx.lineTo(4.3 * u, -8.2 * u); ctx.quadraticCurveTo(4.5 * u, -3.4 * u, 2.8 * u, -1.6 * u); ctx.quadraticCurveTo(1.1 * u, -3.4 * u, 1.3 * u, -8.2 * u); ctx.closePath();
-    ctx.fillStyle = C.blue; ctx.fill(); ctx.save(); ctx.clip(); line(ctx, 0.9 * u, tArm || C.steel); ctx.restore(); out(ctx, 1.6, C);
-    sun(ctx, 2.85 * u, -5.4 * u, 1.0 * u, C, rArm);
+    ctx.beginPath(); ctx.arc(hx, hy, 0.68 * u, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, Wi, C); // Faust am Stiel
+    ctx.beginPath(); ctx.moveTo(hx - 0.55 * u, hy - 0.15 * u); ctx.lineTo(hx + 0.55 * u, hy - 0.15 * u); line(ctx, 1, C.armorLo);
+    // Schulterstücke: rund, zweilagig
+    for (let sd = -1; sd <= 1; sd += 2) {
+      ctx.beginPath(); ctx.ellipse(sd * 2.45 * u, -7.85 * u, 1.55 * u, 1.25 * u, sd * 0.2, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, W, C); trim(tArm, 1.4);
+      ctx.beginPath(); ctx.ellipse(sd * 2.6 * u, -7.45 * u, 0.85 * u, 0.7 * u, 0, 0, TAU); ctx.fillStyle = C.armorLo; ctx.globalAlpha = a0 * 0.55; ctx.fill(); ctx.globalAlpha = a0;
+      ctx.beginPath(); ctx.ellipse(sd * 2.2 * u, -8.25 * u, 0.7 * u, 0.35 * u, 0, 0, TAU); ctx.fillStyle = C.armorHi; ctx.globalAlpha = a0 * 0.8; ctx.fill(); ctx.globalAlpha = a0;
+    }
+    // Großer Sonnenschild rechts im Bild (Schildarm dahinter)
+    ctx.beginPath(); ctx.moveTo(1.55 * u, -8.5 * u); ctx.quadraticCurveTo(3.4 * u, -9.0 * u, 4.75 * u, -8.3 * u);
+    ctx.quadraticCurveTo(5.0 * u, -4.0 * u, 3.15 * u, -1.05 * u); ctx.quadraticCurveTo(1.45 * u, -3.2 * u, 1.55 * u, -8.5 * u); ctx.closePath();
+    ctx.fillStyle = C.blue; ctx.fill();
+    ctx.save(); ctx.clip(); line(ctx, 1.1 * u, tArm || C.steel); ctx.beginPath(); ctx.moveTo(2.2 * u, -8.2 * u); ctx.quadraticCurveTo(2.0 * u, -4.5 * u, 3.0 * u, -2.0 * u); line(ctx, 1.4, C.blueHi); ctx.restore();
+    out(ctx, W, C);
+    sun(ctx, 3.25 * u, -5.4 * u, 1.25 * u, C, rArm);
+    // Kopf: Helm mit Wangenschutz, Gesichtsöffnung mit Spitze zur Stirn, ovale Augen
+    const hyH = -10.4 * u, hr = 2.45 * u;
+    ctx.beginPath(); ctx.arc(0, hyH, hr, 0, TAU); ctx.fillStyle = C.armor; ctx.fill(); out(ctx, W, C); trim(tHelm, 1.6);
+    ctx.beginPath(); ctx.arc(-0.8 * u, hyH - 1.0 * u, 0.8 * u, 0, TAU); ctx.fillStyle = C.armorHi; ctx.globalAlpha = a0 * 0.7; ctx.fill(); ctx.globalAlpha = a0;
+    ctx.beginPath(); // Gesicht: oben in der Mitte zur Spitze (Herzform der Vorlage), unten rund
+    ctx.moveTo(0, hyH - 0.55 * u);
+    ctx.quadraticCurveTo(0.9 * u, hyH - 1.05 * u, 1.55 * u, hyH - 0.55 * u);
+    ctx.quadraticCurveTo(1.75 * u, hyH + 0.9 * u, 0.9 * u, hyH + 1.55 * u);
+    ctx.quadraticCurveTo(0, hyH + 1.95 * u, -0.9 * u, hyH + 1.55 * u);
+    ctx.quadraticCurveTo(-1.75 * u, hyH + 0.9 * u, -1.55 * u, hyH - 0.55 * u);
+    ctx.quadraticCurveTo(-0.9 * u, hyH - 1.05 * u, 0, hyH - 0.55 * u); ctx.closePath();
+    ctx.fillStyle = '#f2cfae'; ctx.fill(); out(ctx, Wi, C);
+    ctx.beginPath(); ctx.ellipse(-0.25 * u, hyH + 1.25 * u, 1.0 * u, 0.3 * u, 0, 0, TAU); ctx.fillStyle = '#e2b796'; ctx.globalAlpha = a0 * 0.5; ctx.fill(); ctx.globalAlpha = a0;
+    ctx.fillStyle = '#16121c';
+    for (let sd = -1; sd <= 1; sd += 2) { ctx.beginPath(); ctx.ellipse(sd * 0.62 * u, hyH + 0.45 * u, 0.24 * u, 0.4 * u, 0, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#ffffff';
+    for (let sd = -1; sd <= 1; sd += 2) { ctx.beginPath(); ctx.arc(sd * 0.62 * u - 0.07 * u, hyH + 0.3 * u, 0.08 * u, 0, TAU); ctx.fill(); }
+    for (let sd = -1; sd <= 1; sd += 2) { ctx.beginPath(); ctx.moveTo(sd * 0.95 * u, hyH - 0.15 * u); ctx.lineTo(sd * 0.3 * u, hyH + 0.05 * u); line(ctx, 0.2 * u, '#16121c'); } // entschlossene Brauen (Vorlage)
+    ctx.beginPath(); ctx.arc(0, hyH + 0.85 * u, 0.35 * u, 0.25 * Math.PI, 0.75 * Math.PI); line(ctx, 1.4, '#16121c'); // Lächeln
+    // Hoher Kamm: blaue Finne vom Stirnteil über den Helm
+    ctx.beginPath();
+    ctx.moveTo(-0.55 * u, hyH - 0.75 * u);
+    ctx.quadraticCurveTo(-0.75 * u, hyH - hr - 1.4 * u, -0.45 * u, hyH - hr - 2.1 * u);
+    ctx.quadraticCurveTo(0, hyH - hr - 2.35 * u, 0.45 * u, hyH - hr - 2.1 * u);
+    ctx.quadraticCurveTo(0.75 * u, hyH - hr - 1.4 * u, 0.55 * u, hyH - 0.75 * u);
+    ctx.quadraticCurveTo(0, hyH - 0.5 * u, -0.55 * u, hyH - 0.75 * u); ctx.closePath();
+    ctx.fillStyle = C.blue; ctx.fill(); out(ctx, W, C);
+    ctx.beginPath(); ctx.moveTo(-0.15 * u, hyH - 1.0 * u); ctx.quadraticCurveTo(-0.3 * u, hyH - hr - 1.2 * u, -0.05 * u, hyH - hr - 1.8 * u); line(ctx, 1.6, C.blueHi);
+    if (rHelm === 3) { // MIMO: kleiner Funke am Kamm (≤ 1 Hz)
+      const k = 0.5 + 0.5 * Math.sin(t * TAU * 0.8);
+      ctx.beginPath(); ctx.arc(0.9 * u, hyH - hr - 0.9 * u, (0.22 + 0.1 * k) * u, 0, TAU); ctx.fillStyle = C.mimoHi; ctx.fill();
+    }
     ctx.restore();
   }
 

@@ -219,6 +219,22 @@ Noch offen für den Einbau in P2: Federkerben ≥ 3 px und Flügelspitzen bis (�
 MIMO-Figurenrand in Klassenfarbe `#7dbcff` (≤ 1 Hz); Flegelkette als 3 Ringe, Zacken als stumpfe Trapeze, Kugel im Schwung über dem Schild;
 linker Arm zum Schild; Sonnenfinsternis mit äußerer silberweißer Kontur 1,2 px; blasse Schlagspuren auf Eis kräftiger (blaue Kante ≥ 0,5 Deckkraft).
 
+**Stand P4 (31.12.2026) zu den offenen Punkten oben:** erledigt (P2/P3, im Code geprüft): Federkerben/Flügelspitzen, Umhangsaum in zwei Wellen, Innenlinien 1,3–1,6 px,
+Flegelkette als Ringe, Zacken als stumpfe Trapeze, linker Arm zum Schild (Hand hinter dem Schild), Rand der Sonnenfinsternis (C.rim). In P4 umgesetzt: blaue Kante der
+Schlagspur 0,3 → 0,5 Deckkraft (auf Eis sichtbar). Bewusst nicht umgesetzt: MIMO-Figurenrand in Klassenfarbe #7dbcff – MIMO bleibt bei allen Klassen in der einheitlichen
+MIMO-Farbe (Türkis), damit die Seltenheit erkennbar bleibt; Kugel „im Schwung über dem Schild“ – der Flegel schwingt in P2b über den ganzen Bogen, die Lage wechselt.
+
+### P4 Abschluss (31.12.2026)
+- Titelfigur neu (paladinLook.drawFront, Vorlage 02): Helm mit hohem Kamm, offenes Gesicht mit Brauen und Lächeln, Flügel, Schal, blaue Bahn, Umhang mit Borte, Sonnenschild,
+  Waffe mit Stiel; Ränder nach Seltenheit (Gold nur Legendär). Klassenwahl-Vorschau kleiner (classSelect, wie Geistfüchsin).
+- Porträts per Code (entwurf/0.9-p4/portraet-paladin.js): assets/portraets/paladin.jpg (Grundbild/Ersatz), paladin-ultimativ.jpg, paladin-ultimativ-dunkel.jpg;
+  classes.js portraitUltimate {light, dark}, ultimatePortrait.load(classId, path) – dunkel in der Stufe Finsternis. Wichtiges in x 115–525 (Streifen 1:2).
+- Klänge (vorhandenes System): wrathEnd (Aufnahme wie Zornbeginn, tiefer/leiser), vowCast, graceBeam (Strahl hatte keinen Klang), skyVerdict (+ Musik absenken), darkPath.
+- Glaubenszeichen durchgestrichen bei zu wenig Glaube (hud noFaithMark); Verschlungenes Licht: Abzeichen lifeBack statt violettem Lebensraub.
+- Messung 8.2: Ausgaben/0.9-p4/messung.md – kein klarer Ausreißer, keine Werte geändert; Vorschläge und offene Fragen dort (Zorn macht Fähigkeiten praktisch kostenlos?).
+- Freigabe geprüft in einer Kopie mit Schalter an (Klassenwahl, Neues Spiel, Klassenwechsel, Prestige, Speichern/Laden, Turm, Titel – ohne Fehler). Fehlt bis zum Release:
+  Abnahme durch den Nutzer, G.classRelease.paladin = true + classOrder, tests/items.test.html:640 und tests/vorschau.node.js an die Freigabe anpassen, Update-Test 0.8 → 0.9.
+
 ## 11. Entscheidungen des Nutzers (28.12.2026, P2-Auftrag)
 Alle sechs Fragen nach Empfehlung entschieden: 1. Zorn per Taste – Leertaste / Controller B / eigener Touch-Knopf, frei belegbar. 2. Format 24 mit Migration und Sicherung `pre09`.
 3. Waffen nur eigene Optik + Hauptwert. 4. „Sechs Wege hinauf“ bleibt bei 6 Klassen, „Sieben Wege“ später. 5. Umbenennungen Blinde Hast, Nachstoß, Panzerbruch, Schildhaltung, Letzte Zuflucht (Wirkung gleich).

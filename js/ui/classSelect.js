@@ -62,6 +62,7 @@
         pctx.scale(6, 6);
         // Geistfüchsin: Schweife fächern sich nach hinten (unten links) auf → etwas kleiner und weiter rechts oben
         if (def.tails) G.classVisuals.draw(pctx, def, 46, 25, 12, -0.5, -0.5, -1);
+        else if (def.faith) G.classVisuals.draw(pctx, def, 41, 30, 11, -0.5, -0.5, -1); // Paladin: Flügel, Schild und Waffe reichen bis 2,3 × Radius (0.9 P4)
         else G.classVisuals.draw(pctx, def, 30, 32, 16, -0.5, -0.5, -1);
 
         const title = document.createElement('h2');

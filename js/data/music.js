@@ -59,6 +59,7 @@
     warHorn: [0.6, 1.0],
     windGust: [0.7, 1.1],
     moonRise: [0.7, 1.0],
+    skyVerdict: [0.7, 1.0],
     victory: [0.2, 4.5],
     defeat: [0.0, 5.5],
     levelUp: [0.75, 1.4],
@@ -81,6 +82,7 @@
     attack_paladin_flail: { db: -6, pitch: 0.06, vary: 0.05, rapid: [0.25, 0.65, 5500], like: 'attack_beastmaster', rate: 0.9 }, // Lichtflegel: Zischen wie die Peitsche
     attack_paladin_lance: { db: -6, pitch: 0.05, vary: 0.05, rapid: [0.2, 0.7, 0], like: 'attack_warrior', rate: 1.25 }, // Flügellanze: hell, kurz
     wrath: { db: 0, pitch: 0, vary: 0, like: 'levelUp' },        // vorläufig: Heiliger Zorn beginnt
+    wrathEnd: { db: -6, pitch: 0, vary: 0, like: 'levelUp', rate: 0.7 }, // Heiliger Zorn endet: derselbe Klang tiefer und leiser (0.9 P4)
     drop_normal: { db: -9, pitch: 0.06, vary: 0.05 },
     drop_legendary: { db: 3, pitch: 0, vary: 0 },
     drop_mimo: { db: 5, pitch: 0, vary: 0 },
