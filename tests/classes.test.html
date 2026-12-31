@@ -474,6 +474,24 @@
       await U.load(g.player.classId, g.player.darkPath());
     });
 
+    await test('Rahmen der Einblendung (0.9 P4b): Paladin hellblau, Finsternis silberweiß, alle anderen Klassen Gold aus dem CSS', async () => {
+      const U = g.ultimatePortrait, fr = G.classes.paladin.portraitFrame, root = U.root;
+      const rgb = (hex) => 'rgb(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') + ')';
+      assert(fr && fr.light && fr.dark && fr.light !== fr.dark, 'Daten');
+      const gold = (() => { root.style.backgroundColor = ''; return getComputedStyle(root).backgroundColor; })();
+      assert(gold === rgb('#ffd23f'), 'Gold im CSS: ' + gold);
+      await U.load('paladin', 'light');
+      assert(getComputedStyle(root).backgroundColor === rgb(fr.light), 'hell: ' + getComputedStyle(root).backgroundColor);
+      await U.load('paladin', 'eclipse');
+      assert(getComputedStyle(root).backgroundColor === rgb(fr.dark), 'Finsternis: ' + getComputedStyle(root).backgroundColor);
+      for (const c of G.classOrder) {
+        assert(!G.classes[c].portraitFrame, c + ': eigener Rahmen');
+        await U.load(c, null);
+        assert(getComputedStyle(root).backgroundColor === gold, c + ': ' + getComputedStyle(root).backgroundColor);
+      }
+      await U.load(g.player.classId, g.player.darkPath());
+    });
+
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
     SaveKeys.restore();

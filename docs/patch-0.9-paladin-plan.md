@@ -235,6 +235,15 @@ MIMO-Farbe (Türkis), damit die Seltenheit erkennbar bleibt; Kugel „im Schwung
 - Freigabe geprüft in einer Kopie mit Schalter an (Klassenwahl, Neues Spiel, Klassenwechsel, Prestige, Speichern/Laden, Turm, Titel – ohne Fehler). Fehlt bis zum Release:
   Abnahme durch den Nutzer, G.classRelease.paladin = true + classOrder, tests/items.test.html:640 und tests/vorschau.node.js an die Freigabe anpassen, Update-Test 0.8 → 0.9.
 
+### P4b (01.01.2027)
+- Porträts neu per Code (entwurf/0.9-p4b/portraet-paladin.js), Kopf wie die Titelfigur; hell/dunkel mit erhobenem Arm, Faust am Stiel, Schild mit Hand.
+  Sichtbarer Ausschnitt: rechter Streifen schneidet oben links (bis x ≈ 230), linker Streifen unten rechts (ab x ≈ 410–460). art-director Runde 2: „gleiche Figur“.
+- Zorn: Fähigkeiten kosten keinen Glauben – war seit P2 so (player.getManaCostMultiplier() = 0, einzige Stelle; abilities.js + hud.js nutzen sie).
+  Neu: Satz in der Klassenbeschreibung, Patchnotes, Test (letzte Zehntelsekunde, danach normaler Preis, Finsternis zahlt weiter Leben).
+- Letzte Zuflucht: Test mit echtem Todesangriff von Pyrkarun (Ebene 10): erster überlebt mit 60 %, zweiter auf derselben Ebene tötet, nächste Ebene bereit,
+  Glaube 40 und Zorn retten nicht. Verhalten wie beschrieben, nichts geändert.
+- Rahmenfarbe: classes.js portraitFrame {light, dark}, ultimatePortrait.load setzt sie (ohne Daten Gold aus dem CSS).
+
 ## 11. Entscheidungen des Nutzers (28.12.2026, P2-Auftrag)
 Alle sechs Fragen nach Empfehlung entschieden: 1. Zorn per Taste – Leertaste / Controller B / eigener Touch-Knopf, frei belegbar. 2. Format 24 mit Migration und Sicherung `pre09`.
 3. Waffen nur eigene Optik + Hauptwert. 4. „Sechs Wege hinauf“ bleibt bei 6 Klassen, „Sieben Wege“ später. 5. Umbenennungen Blinde Hast, Nachstoß, Panzerbruch, Schildhaltung, Letzte Zuflucht (Wirkung gleich).

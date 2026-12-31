@@ -1,4 +1,11 @@
-# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P4 Abschluss fertig – wartet auf Spieltest des Nutzers**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 01.01.2027 (**0.9 Paladin in Arbeit, P4b fertig, Nachtauftrag läuft (Ausgaben/nachtauftrag-2027-01-01.md, Bericht Ausgaben/nachtbericht-2027-01-01.md)**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P4b (01.01.2027, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
+- Porträts neu im Stil der Titelfigur (Entwurf entwurf/0.9-p4b/, Bögen Ausgaben/0.9-p4b/bogen-portraets.png + bogen-kampf.png, Urteil art-director.md: „gleiche Figur“).
+  Achtung Ausschnitt: rechter Streifen schneidet OBEN LINKS, linker Streifen UNTEN RECHTS.
+- Zorn: kostenlos war schon seit P2 (getManaCostMultiplier); neu nur Beschreibung, Patchnotes, Test. Letzte Zuflucht: Test mit echtem Pyrkarun-Todesangriff, Verhalten unverändert.
+- Rahmenfarbe: classes.js portraitFrame (Paladin #8fc8ff / Finsternis #e3e8f0), ultimatePortrait.load. Freigabe-Kopie scratchpad/frei auf P4b-Stand gebracht.
+- Nächste Schritte: Nachtauftrag N2 (Release-Vorbereitung ohne Release) … laut Nachtbericht.
 
 ## 0.9 Etappe P4 Abschluss (31.12.2026, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
 - Testfehler Zufall 1307049277 (tower, Skorvash): Testfehler, kein Spielfehler – mehrere Flächentreffer auf den betäubten Boss in einem Bild unter die 5-%-Grenze des Tests,

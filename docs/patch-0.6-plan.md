@@ -3078,3 +3078,10 @@ Wunsch des Nutzers: nach +10 wird die Waffe zu einer neuen, größeren, wilderen
 - Sehr starker Waldläufer auf rund ein Sechstel des Ausrüstungsfaktors, trotzdem weiter alles schaffbar. Neue und mittlere Spieler kaum betroffen.
 - Im Auge behalten: MIMO Welle 45 beim Krieger-Spielstand nur noch 15 % Leben (vorher 64 %), ein Lauf. Turm III Ebene 100 beim Krieger jetzt Niederlage statt Zeitablauf (vorher auch nicht geschafft).
 - P4 darf parallel zum Spieltest laufen, Balance-Werte bleiben dabei unverändert.
+
+## Prüfung 0.9 P4 Paladin-Abschluss (31.12.2026, Berater, Commit 06a6be5): gut, Porträts nacharbeiten (P4b)
+- `main` 1a6318f und neuestes Release v0.8 unverändert, kein neuer Tag, nichts aus `Ausgaben/` hochgeladen, Paladin gesperrt.
+- Selbst wiederholt: abilities 52, classes 24, i18n 8, music 14, patchnotes 12, save 29, talents 26 und tower 88 mit Zufall 1307049277 – 253 von 253 bestanden. Die übrigen Seiten nicht wiederholt.
+- Titelfigur trifft Vorlage 02 sehr gut. **Porträts nicht:** Gesicht realistisch und starr statt rund und frech, Hammerkopf schwebt hinter dem Helm, Schild schwebt ohne Arm vor der Brust, wenig Wucht. Vorlagen 03, 04, 18 neu umsetzen, Kopf wie bei der Titelfigur.
+- Empfehlungen (gelten, sobald der Nutzer den P4b-Prompt abschickt): Im Heiligen Zorn kosten Fähigkeiten offiziell keinen Glauben und werden nie wegen Glauben gesperrt. Letzte Zuflucht rettet weiter auch vor Todesangriffen der Turm-Bosse (Phönixfeder kann das auch). Rahmen der Einblendung beim Paladin hellblau, dunkel silberweiß; andere Klassen unverändert.
+- Ewiger Glaube (35) und Sterblichkeit in Finsternis (3 von 6 Bot-Läufen) erst nach dem Spieltest entscheiden.

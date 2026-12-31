@@ -320,6 +320,9 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   MIMO je Welle +10,5 % Leben / +4,5 % Schaden; Turm II/III leichter. Ohne Formatänderung. Die Spielstände in `Ausgaben/spielstaende-0.8/` bleiben lokal und werden nie hochgeladen.
 - **P4 Abschluss** gebaut 31.12.2026 (wartet auf den Spieltest, Paladin weiter gesperrt): Titelfigur, Porträt + Ultimativ-Porträt hell/dunkel, eigene Klänge,
   Feinschliff, Messung (kein Wert geändert), Patchnotes „Neu“. Danach: Abnahme → Freigabe-Schalter → Update-Test 0.8 → 0.9 → Release.
+- **P4b** gebaut 01.01.2027 (Paladin weiter gesperrt): Porträts neu im Stil der Titelfigur (art-director: „gleiche Figur“), Fähigkeiten im Heiligen Zorn
+  ohne Glaubenskosten (Beschreibung + Test), Test Letzte Zuflucht gegen echten Turm-Todesangriff, Rahmenfarbe der Einblendung aus den Klassendaten
+  (Paladin hellblau, Finsternis silberweiß, sonst Gold). Danach: Spieltest-Auswertung → Freischaltung → Update-Test 0.8 → 0.9 → Release 0.9.
 
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen (Einzelheiten folgen vom Berater; 10 Räume, großer Boss in Raum 10) – Beschluss:

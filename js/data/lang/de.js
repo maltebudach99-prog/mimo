@@ -1428,7 +1428,7 @@
     'ability.foxAwaken.rank5': 'Hält 2 s länger',
     // ----- Paladin (0.9) -----
     'class.paladin.name': 'Paladin',
-    'class.paladin.text': 'Ein Sonnenwächter mit Turmschild und heiligem Licht. Er sammelt Glauben im Nahkampf, schützt und heilt sich selbst und entfesselt bei vollem Glauben den Heiligen Zorn.',
+    'class.paladin.text': 'Ein Sonnenwächter mit Turmschild und heiligem Licht. Er sammelt Glauben im Nahkampf, schützt und heilt sich selbst und entfesselt bei vollem Glauben den Heiligen Zorn. Solange er wirkt, kosten Fähigkeiten keinen Glauben.',
     'class.paladin.trait1': 'Glaube aus Treffern, Heiliger Zorn per Taste',
     'class.paladin.trait2': 'Nahkampf mit Lichtwelle, Schild und Heilung',
     'class.paladin.trait3': 'Viel Leben und Rüstung, eher langsam',

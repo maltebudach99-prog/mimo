@@ -202,6 +202,7 @@
       portrait: 'assets/portraets/paladin.jpg', // Grundbild (Ersatz, falls die Bilder der Ultimativen fehlen)
       // Ultimative (0.9 P4): hell, in der Stufe Finsternis des dunklen Wegs (darkPath 'eclipse') dunkel
       portraitUltimate: Object.freeze({ light: 'assets/portraets/paladin-ultimativ.jpg', dark: 'assets/portraets/paladin-ultimativ-dunkel.jpg' }),
+      portraitFrame: Object.freeze({ light: '#8fc8ff', dark: '#e3e8f0' }), // Rahmen der Einblendung (0.9 P4b): Klassenfarbe hellblau, in der Stufe Finsternis silberweiß
       get name() { return G.t('class.paladin.name'); },
       get description() { return G.t('class.paladin.text'); },
       get traits() { return [G.t('class.paladin.trait1'), G.t('class.paladin.trait2'), G.t('class.paladin.trait3')]; },
@@ -249,7 +250,8 @@
     }),
   });
 
-  // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional); portraitUltimate { light, dark } geht vor
+  // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional); portraitUltimate { light, dark } geht vor;
+  // portraitFrame { light, dark } (optional): Rahmenfarbe der Einblendung, sonst Gold aus css/style.css
   // (dark in der Stufe Finsternis des dunklen Wegs) · Reihenfolge in der Klassenauswahl
   G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster', 'foxspirit']);
 

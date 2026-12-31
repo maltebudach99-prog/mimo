@@ -2,6 +2,7 @@
 // Schräger Streifen am linken oder rechten Rand. Er verdeckt nie Bildmitte, HUD oder Vorwarnungen: Liegt am linken Rand eine
 // Vorwarnung, kommt er rechts, sonst gar nicht; taucht währenddessen eine auf, verschwindet er sofort.
 // Bild: classes.js portraitUltimate (hell/dunkel nach dem dunklen Weg) bzw. portrait, nur das der gespielten Klasse, vorher dekodiert.
+// Rahmen: classes.js portraitFrame (hell/dunkel), sonst Gold aus css/style.css.
 // Fehlt es, passiert nichts.
 (function () {
   'use strict';
@@ -31,6 +32,8 @@
       const def = classId && G.classes[classId];
       const ult = def && def.portraitUltimate;
       const src = (ult && (path === 'eclipse' ? ult.dark : ult.light)) || (def && def.portrait) || '';
+      const fr = def && def.portraitFrame;
+      if (this.root) this.root.style.backgroundColor = (fr && (path === 'eclipse' ? fr.dark : fr.light)) || ''; // leer = Gold aus dem CSS
       if (src === this.src || !this.img) return this.pending || Promise.resolve(this.ready); // gleiches Bild: laufendes Dekodieren abwarten
       this.src = src;
       this.ready = false;

@@ -981,6 +981,89 @@
       return '1 Leben → ' + 0.955.toFixed(3);
     });
 
+    test('Letzte Zuflucht (0.9 P4b) gegen den echten Todesangriff eines Turm-Bosses: erster überlebt, zweiter auf derselben Ebene tötet, nächste Ebene wieder bereit', () => {
+      const K = G.bossKit, TH = G.bossData.towerHits;
+      const env = makePal(AEG());
+      const p = env.player, sys = env.sys;
+      p.setPosition(W / 2, H / 2);
+      K.setTower(10, 1);
+      const e = sys.spawnEnemy('pyrkarun', p.x + 320, p.y, S1);
+      try {
+        assert(e && e.bk && e.bk.kill && e.bk.kill.move === TH.kills.pyrkarun.move, 'Pyrkarun ohne Todesangriff im Turm');
+        env.fx.onWaveStart(); // Ebene beginnt (main.js onFloorStart)
+        const attack = (label) => { // echter Todesangriff: Manöver starten und laufen lassen, bis er trifft
+          for (let i = 0; i < 60 * 8 && (e.bk.mode === 'man' || K.nWarn > 0 || (sys.hazards && sys.hazards.patternBusy())); i++) { const hp = p.hp; sys.update(1 / 60); p.hp = hp; } // voriges Manöver auslaufen lassen
+          K.clock = Math.max(K.clock, K.lethalAt + TH.kill.gap + 0.1);
+          p.setPosition(e.x - 320, e.y); p.vx = p.vy = 0;
+          const hits0 = K.lethalStats.hits;
+          K._start(e, e.bk.kill.move, sys, p, true);
+          assert(K.curLethal, label + ': Todesangriff nicht freigegeben (Modus ' + e.bk.mode + ', Warnungen ' + K.nWarn + ', Wurzel ' + p.rootTime + ')');
+          for (let i = 0; i < 60 * 8 && K.lethalStats.hits === hits0 && !p.dead; i++) { p.vx = p.vy = 0; sys.update(1 / 60); }
+          assert(K.lethalStats.hits === hits0 + 1, label + ': Todesangriff trifft nicht (Modus ' + e.bk.mode + ', t ' + (e.bk.t||0).toFixed(2) + ', Abstand ' + Math.hypot(e.x - p.x, e.y - p.y).toFixed(0) + ', Leben ' + p.hp.toFixed(0) + '/' + p.maxHp + ', Boss ' + e.x.toFixed(0) + ',' + e.y.toFixed(0) + ' Spieler ' + p.x.toFixed(0) + ',' + p.y.toFixed(0) + ', inv ' + p.invuln + ', alive ' + e.alive + ', bossCount ' + sys.enemies.length + ')');
+        };
+        p.hp = p.maxHp; p.mana = 80; p.passiveInvuln = 0;
+        attack('erster');
+        assert(!p.dead && p.hp > 0, 'erster Todesangriff tötet trotz Letzter Zuflucht');
+        assert(Math.abs(p.hp - p.maxHp * 0.6) < p.maxHp * 0.02 && p.mana === 0, 'Zuflucht: Leben ' + (p.hp / p.maxHp).toFixed(2) + ', Glaube ' + p.mana);
+        const hp1 = p.hp / p.maxHp;
+        p.hp = p.maxHp; p.mana = 80; p.passiveInvuln = 0; p.invuln = 0;
+        attack('zweiter');
+        assert(p.dead, 'zweiter Todesangriff auf derselben Ebene tötet nicht');
+        // nächste Ebene: wieder bereit (Todestreffer direkt über hitPlayer, gleicher Weg wie im Angriff)
+        p.dead = false; p.hp = p.maxHp; p.mana = 80; p.passiveInvuln = 0; p.invuln = 0;
+        env.fx.onWaveStart(); // main.js onFloorStart
+        K.lethalUsed = false;
+        K.hitPlayer(p, 1, e.bk.kill.move, true);
+        assert(!p.dead, 'nächste Ebene: Zuflucht nicht wieder bereit');
+        // unter 50 Glaube und im Zorn: kein Schutz
+        env.fx.onWaveStart();
+        p.dead = false; p.hp = p.maxHp; p.mana = 40; p.passiveInvuln = 0; p.invuln = 0; K.lethalUsed = false;
+        K.hitPlayer(p, 1, e.bk.kill.move, true);
+        assert(p.dead, 'Glaube 40 rettet');
+        env.fx.onWaveStart();
+        p.dead = false; p.hp = p.maxHp; p.mana = p.maxMana; p.passiveInvuln = 0; p.invuln = 0; K.lethalUsed = false;
+        assert(env.faith.activate() === 'ok' && env.faith.wrath > 0, 'Zorn');
+        K.hitPlayer(p, 1, e.bk.kill.move, true);
+        assert(p.dead, 'Zuflucht rettet im Zorn');
+        return 'erster: ' + Math.round(hp1 * 100) + ' % Leben · zweiter tötet · nächste Ebene bereit · Glaube 40 und Zorn töten';
+      } finally { K.detach(e); e.alive = false; K.setTower(0, 1); }
+    });
+
+    test('Heiliger Zorn (0.9 P4b): Fähigkeiten kosten keinen Glauben bis zur letzten Zehntelsekunde, danach normaler Preis; dunkler Weg zahlt weiter Leben', () => {
+      const env = makePal(['pm_blessed']);
+      const p = env.player, f = env.faith, aim = { x: p.x + 100, y: p.y };
+      const slot = palSlot(env, 'vow');
+      const cost = env.skillTree.getAbilityStats('vow').manaCost;
+      assert(cost > 0, 'Gelöbnis kostet Glauben');
+      p.mana = p.maxMana; assert(f.activate() === 'ok', 'Zorn');
+      f.wrath = 0.1; f.update(0); // letzte Zehntelsekunde: Anzeige fast leer
+      assert(f.wrath > 0 && p.mana < cost, 'Glaube ' + p.mana);
+      assert(p.getManaCostMultiplier() === 0, 'Faktor im Zorn');
+      const before = p.mana;
+      assert(env.abilities.tryCast(slot, aim) === 'ok', 'im Zorn gesperrt');
+      assert(p.mana === before, 'Glaube abgezogen: ' + before + ' → ' + p.mana);
+      assert(env.abilities.cooldownFor('vow') > 0, 'Abklingzeit gilt weiter');
+      assert(env.abilities.tryCast(slot, aim) === 'cooldown', 'Abklingzeit');
+      f.update(0.2); // Zorn vorbei
+      assert(f.wrath <= 0 && p.getManaCostMultiplier() === 1, 'nach dem Zorn normaler Faktor');
+      env.abilities.cooldowns.vow = 0;
+      p.mana = cost - 1;
+      assert(env.abilities.tryCast(slot, aim) === 'mana', 'direkt danach normaler Preis');
+      p.mana = cost;
+      assert(env.abilities.tryCast(slot, aim) === 'ok' && p.mana === 0, 'Preis ' + p.mana);
+      // dunkler Weg: Lebenspreis gilt auch im Zorn
+      const d = makePal(ECL());
+      const q = d.player, ds = palSlot(d, 'sunCircle');
+      enemy(d, 60, 0);
+      q.mana = q.maxMana; assert(d.faith.activate() === 'ok');
+      q.hp = 1000; q.maxHp = Math.max(q.maxHp, 1000);
+      const hpCost = d.skillTree.getAbilityStats('sunCircle').hpCost;
+      assert(hpCost > 0, 'Finsternis ohne Lebenspreis');
+      assert(d.abilities.tryCast(ds, { x: q.x + 100, y: q.y }) === 'ok');
+      near(q.hp, 1000 * (1 - hpCost), 1e-6, 'Lebenspreis im Zorn');
+      return 'Zorn 0,1 s: frei · danach ' + cost + ' Glaube · Finsternis ' + (hpCost * 100).toFixed(1) + ' % Leben';
+    });
+
     test('Verschlungenes Licht: Erstattung höchstens einmal je Wirken, genau der gezahlte Betrag, nicht über heal()', () => {
       const env = makePal(ECL('pe_devouredLight'));
       const p = env.player;
