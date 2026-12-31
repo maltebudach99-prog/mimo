@@ -565,7 +565,12 @@
   }
 
   const DRAWERS = { mage: drawMage, warrior: drawWarrior, ranger: drawRanger, necromancer: drawNecromancer, beastmaster: drawBeastmaster, foxspirit: drawFoxSpirit, paladin: drawPaladin };
-  const GROUND_DRAWERS = { foxspirit: drawFoxGround };
+  // Paladin: Heiliger Zorn unter der Figur (look = HolyFaith)
+  function drawPaladinGround(ctx, x, y, r, faith) {
+    if (!faith || !(faith.wrath > 0) || !G.paladinLook) return;
+    G.paladinLook.drawWrathAura(ctx, x, y, r, faith.wrath, faith.wrathTotal, performance.now() / 1000);
+  }
+  const GROUND_DRAWERS = { foxspirit: drawFoxGround, paladin: drawPaladinGround };
   const MARKER_DRAWERS = { foxspirit: drawFoxMarker, paladin: drawPaladinMarker };
 
   // Fundmarke einer Klasse (falls vorhanden) über den Gegnern, vor der Figur, in Weltkoordinaten

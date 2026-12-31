@@ -163,20 +163,20 @@ Patchnote: „Ein Spielstand aus 0.9 lässt sich in 0.8 nicht mehr öffnen.“
 
 ## 8. Unerwünschte Kombinationen (balance-analyst)
 
-Nur **ein** Schlüsselstein je Build (E6 verlangt 17 Punkte im Baum, höchstens 31 Punkte): Letztes Gelöbnis, Ewiger Glaube, Doppeltes Urteil, Verschlungenes Licht schließen sich gegenseitig aus.
+Nur **ein** Schlüsselstein je Build (E6 verlangt 17 Punkte im Baum, höchstens 31 Punkte): Letzte Zuflucht, Ewiger Glaube, Doppeltes Urteil, Verschlungenes Licht schließen sich gegenseitig aus.
 
 | Kombination | Gefahr | Gegenmaßnahme |
 |---|---|---|
 | Vollstrecker + Verschlungenes Licht (höchstes Risiko) | Richtspruch alle 3 s, Kill erstattet den Preis | Erstattung 1× je Wirken, genau der gezahlte Betrag, nicht über `heal()`; sonst Vollstrecker 4 s oder 50 % |
 | Lebensraub (Blutdurst 7,5 % + Waffenbonus 5 %) + Lebenspreis | Preis wird bedeutungslos | bezahlte Fähigkeiten geben keinen Lebensraub |
 | Ewiger Glaube + Märtyrer + Eifer | Zorn bis 40–55 % Laufzeit | behalten 50 → 35 |
-| Letztes Gelöbnis + „Letzter Widerstand“ (`player.js:358`) | zwei Rettungen | Leben direkt setzen, danach 1 s Schutz; 1× je Welle gilt im ganzen Turm-Bosskampf |
+| Letzte Zuflucht + „Letzter Widerstand“ (`player.js:358`) | zwei Rettungen | Leben direkt setzen, danach 1 s Schutz; 1× je Welle gilt im ganzen Turm-Bosskampf |
 | Doppeltes Urteil | ×1,6 auf eine Fähigkeit | zweiter Einschlag ohne Preis, Glaube, Auslöser |
 | Sonnenfinsternis (−30 % Heilung) + 13 Gnade (Zwielicht) | Gesegnet hebt den Nachteil auf | Heilungsmalus als eigener Faktor; Heilendes Urteil nur mit Zwielicht möglich – `noProc` Pflicht |
 | Barmherzigkeit + Lebenspreis | Preis hält unter 35 %, Heilung ×2 | messen, sonst ×1,5 |
 | Überfluss + Innere Ruhe/Lebensraub | Dauerschild | nur Fähigkeits-/Kugelheilung zählt |
 | Abklingzeit-Stapel (Fokus, Prestige, Sternenfokus, Gebet ≈ ×0,40) | Gelöbnis 6,4 s bei 5 s Dauer | Glaubekosten bremsen; messen. Die 0.8-Waffenboni haben keinen Abklingzeit- oder Heilbonus |
-| Schutz-Stapel (Lebende Festung, Heiliger Boden, Gehärtet, Rüstung, Schildwacht, Zorn) | ≈ −70 % Schaden | messen, ggf. Obergrenze |
+| Schutz-Stapel (Lebende Festung, Heiliger Boden, Gehärtet, Rüstung, Schildhaltung, Zorn) | ≈ −70 % Schaden | messen, ggf. Obergrenze |
 | Opferbereit | fast dauerhaft +12 % | nur auffrischen, nie stapeln |
 
 ### 8.1 Tests je Kombination (P3)
@@ -185,7 +185,7 @@ Je Zeile oben ein Fall in `talentblocks`/`talents` (z. B. „Erstattung höchste
 ### 8.2 Messpunkte P4
 Glaube/s nach Quelle und Zeit bis 100 (Welle 3, 13, Welt-Boss, Turm-Boss) · Zorn-Abstand/Laufzeit (Grund, Ewiger Glaube + Märtyrer, dunkel) · DPS und erlittener Schaden gegen Krieger und Bestienzähmer ·
 Lebenspreis gezahlt/erstattet/geheilt je Sekunde · Richtspruch je Minute mit Vollstrecker ± Verschlungenes Licht · Schildlaufzeit bei maximaler Abklingzeitverkürzung ·
-Letztes Gelöbnis: Auslösungen und Überleben, auch gegen Todesangriffe · Heilendes Urteil: Schadensanteil, Selbstauslösungen = 0.
+Letzte Zuflucht: Auslösungen und Überleben, auch gegen Todesangriffe · Heilendes Urteil: Schadensanteil, Selbstauslösungen = 0.
 
 ## 9. Texte (redakteur, Vorschlag)
 - Klasse: „Ein standhafter Sonnenwächter mit Schild und heiligem Licht. Er hält viel aus, heilt sich selbst und bestraft seine Gegner.“ · Eigenschaften: „Treffer laden Glauben auf (bis 100)“ · „Nahkampf mit Lichtschaden, Heilung und Schutzschild“ · „Viel Leben und Rüstung, nutzt Glauben“.

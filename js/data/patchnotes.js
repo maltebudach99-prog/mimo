@@ -11,7 +11,11 @@
       version: '0.9',
       date: null,
       title: 'Paladin',
-      sections: {},
+      sections: {
+        Verbesserungen: [
+          'Vor dem ersten Start von 0.9 wird jeder Spielstand einmalig gesichert („Sicherung von vor 0.9“ in der Platzverwaltung). Ein Spielstand aus 0.9 lässt sich in 0.8 nicht öffnen.',
+        ],
+      },
     },
     {
       version: '0.8',

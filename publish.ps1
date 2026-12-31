@@ -590,9 +590,12 @@ if ($DesktopRelease) {
   } elseif ($Source) { throw "Abgebrochen: -Source gilt bei -DesktopRelease nur für Desktop-Hotfix-Branches patch/X.Y.Z (nicht '$relBranch')." }
   # Gesperrte Klassen (seit 0.9, js/data/classes.js G.classRelease): solange dort ein false steht, kein Desktop-Release (auch kein Probebau)
   $classesFile = Join-Path $buildRoot 'js\data\classes.js'
-  if (Test-Path $classesFile) {
-    $relLine = [IO.File]::ReadAllLines($classesFile) | Where-Object { $_ -match 'G\.classRelease\s*=' } | Select-Object -First 1
-    if ($relLine -and $relLine -match ':\s*false') { throw "Abgebrochen: In js/data/classes.js ist eine Klasse noch nicht freigegeben ($($relLine.Trim())). Erst nach der Abnahme (0.9: P4) true setzen und die Klasse in G.classOrder aufnehmen." }
+  if (-not (Test-Path $classesFile)) { throw "Abgebrochen: js/data/classes.js fehlt in '$buildRoot' – Freigabe der Klassen nicht prüfbar." }
+  $classesText = [IO.File]::ReadAllText($classesFile)
+  if ($classesText -match 'classRelease') { # ältere Stände (0.8.Z) kennen G.classRelease nicht – dann nichts gesperrt
+    $relLine = [IO.File]::ReadAllLines($classesFile) | Where-Object { $_ -match 'G\.classRelease\s*=\s*Object\.freeze\(\{[^{}]*\}\);' } | Select-Object -First 1
+    if (-not $relLine) { throw 'Abgebrochen: G.classRelease in js/data/classes.js nicht einzeilig lesbar (erwartet: G.classRelease = Object.freeze({ ... });) – Freigabe der Klassen nicht prüfbar.' }
+    if ($relLine -match ':\s*false') { throw "Abgebrochen: In js/data/classes.js ist eine Klasse noch nicht freigegeben ($($relLine.Trim())). Erst nach der Abnahme (0.9: P4) true setzen und die Klasse in G.classOrder aufnehmen." }
   }
   # Nie ein Release unter ein schon freigegebenes höheres stellen (/releases/latest = Updater und Download-Seite)
   $higher = Get-HigherPublished $tagVersion

@@ -517,7 +517,7 @@ const tree = (u) => (fs.existsSync(u.spiel) ? fs.readdirSync(u.spiel).sort().joi
     check('Prüfer lehnt bekannten Test-Schlüssel ab (auch ohne Marker)', () => throws(() => U.publicKeysInMain(`const PUBLIC_KEYS = Object.freeze([\n  '${U.TEST_PUBLIC_KEYS[0]}',\n]);`), /Test-Schlüssel/));
     check('Prüfer: auskommentierter Schlüssel zählt nicht, „//“ im Base64 bleibt gültig', () => throws(() => U.publicKeysInMain(`const PUBLIC_KEYS = Object.freeze([\n  // '${pubB64(keyA)}',\n]);`), /ungültig/)
       && U.publicKeysInMain(`const PUBLIC_KEYS = Object.freeze([\n  'ab//${pubB64(keyA).slice(4)}', // Kommentar\n]);`).length === 1);
-    check('main.js: Testbau nur gepackt, legt nie Verknüpfungen an, nie %APPDATA%\\MIMO', () => /if \(!app\.isPackaged\) return null;/.test(realMain) && /!app\.isPackaged \|\| TESTBAU \|\|/.test(realMain) && /app\.isPackaged && !TESTBAU &&/.test(realMain) && /real\.includes\(path\.resolve\(opts\.profile\)/.test(realMain));
+    check('main.js: Testbau nur gepackt, legt nie Verknüpfungen an, nie %APPDATA%\\MIMO', () => /if \(!app\.isPackaged\) return null;/.test(realMain) && /!app\.isPackaged \|\| TESTBAU \|\|/.test(realMain) && /app\.isPackaged && !TESTBAU &&/.test(realMain) && /(real|REAL_DIRS)\.includes\(path\.resolve\(opts\.profile\)/.test(realMain));
     check('Prüfer lehnt main.js mit Test-Marker ab', () => throws(() => U.publicKeysInMain(realMain + `// ${marker}`), /Test-Marker/));
     for (const f of ['main.js', 'updater.js', 'preload.js', 'vertrieb.json', 'package.json']) {
       check(`Ausgelieferte Datei desktop/${f} enthält den Test-Marker nicht wörtlich`, () => !fs.readFileSync(path.join(__dirname, '..', 'desktop', f), 'utf8').includes(marker));

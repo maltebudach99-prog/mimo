@@ -1,4 +1,19 @@
-# Übergabe – Stand 28.12.2026 (**0.9 Paladin in Arbeit, Etappe P1**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P2 fertig – wartet auf Spieltest**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P2 Paladin spielbar (28.–31.12.2026, patch/0.9)
+- Figur in `js/entities/paladinLook.js` (drawTop/drawFront/drawFaithRing/drawWrathAura/drawConsecration). Sonnenhammer 31.12. nach art-director: große Scheibe (disc 0,4), 8 breite Strahlen (0,7, hw π/8·0,86), ein Strahl in Stielrichtung. Bögen `Ausgaben/0.9-p2/figur-sonnenhammer/` (alt: `figur/`).
+- Klasse `paladin` (`js/data/classes.js`), Glaube = mana mit eigenen Regeln (`js/systems/faith.js`), Heiliger Zorn per Aktion `classPower` (Leertaste / B / Touch-Knopf, frei belegbar, `added: '0.9'`), Lichtwelle jeder 3. Hieb (Zorn: 2.). 6 Fähigkeiten + Himmelsurteil (Ultimative, `talentOnly`, Bäume erst P3). Waffen Sonnenhammer/Lichtflegel/Flügellanze, MIMO Morgenwacht, 10 Turmwaffen, Meistertitel.
+- Glaube-Werte nach Bot-Messung angehoben (Zorn kam kaum vor): carry 50→80, Hieb 3→5, Fähigkeit 2→3, Obergrenze 8→12/s.
+- Effekte: holyLight/holySpark, Lichtsäule `holyPillar` (oben ausgeblendet), Schildstoß ohne Violett, Zorn-Schein unter der Figur (`classVisuals` GROUND_DRAWERS paladin), Touch-Knopf mit Glaube-Symbol.
+- Format 24 (Migration 23→24 leer), Sicherung `pre09` je Platz, Fixture `tests/fixtures/save-v0.8.js`. Gegenprobe: echte 0.8 sperrt einen Format-24-Stand und lässt ihn byte-gleich (`Ausgaben/0.9-p2/sperre08.shot.js`).
+- Vorschau-Schalter: `G.classRelease = { paladin: false }`; nur ungepackt mit eigenem `--profil=…` (nicht der echte Ordner, `OWN_PROFILE` in desktop/main.js) sichtbar. `publish.ps1 -DesktopRelease` bricht ab, solange ein `false` drin steht (auch bei unlesbarer Zeile). Test `tests/vorschau.node.js` 20/20.
+- Messung: Leistung 95 % 1,2 ms Paladin / 1,6 ms Magier (0.8: 1,6 ms), Grenze 12 ms. Bot `Ausgaben/0.9-p2/bot/` (Welle 3/13, Stufe 30): Schaden −6…+5 % zum Krieger, kein Ausreißer; Zorn war der Ausreißer (siehe oben).
+- Teststand `Ausgaben/teststand-0.9-p2-paladin.mbsave` (Stufe 30, alle normalen Fähigkeiten, 3 Waffen, Format 24). Bilder `Ausgaben/0.9-p2/*.png`.
+- Patchnotes: nur Eintrag „Sicherung von vor 0.9“ (Verbesserungen); der Paladin selbst erst in P4.
+- Tests: 1147/1147 (alle Seiten inkl. musik, vorschau, updater).
+- Offen für den Spieltest / P3–P4: Gelöbnis-Ring und Sonnenkreis eigene Optik (art-director: „leicht nachbessern“), Lichtwelle im Spiel prüfen, Fähigkeiten im Zorn kostenlos (so gewollt?), Zorn endet beim Wellenwechsel, Epic/Legendär-Schimmer (`drawShimmer`) auch am Paladin, Ranglisten-Läufe des Paladins gehen bei Rückkehr zu 0.8 verloren, Bannerfarbe, Taste „Heiliger Zorn (Paladin)“ steht schon in der Belegung.
+- **Nächster Schritt: Spieltest des Nutzers im Testprofil; P3 (Talentbäume, dunkler Weg) erst nach seiner Freigabe.**
+
 
 ## 0.9 Etappe P1 Bauplan + Figur-Entwurf (28.12.2026, patch/0.9)
 - Vorbereitung: `## 0.9 (in Arbeit) – Paladin` in CHANGELOG/patchnotes, `$devBranch` patch/0.9 (Basis patch/0.8), CLAUDE.md, roadmap (0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“ mit Runensteinen + Hinweis zweistellige Nebennummer, 0.11 Klingentänzerin + Demo), beschluss-turm-dungeons. G.VERSION bleibt 0.8.

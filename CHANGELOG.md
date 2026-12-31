@@ -6,6 +6,9 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 
 ## 0.9 (in Arbeit) – Paladin
 
+### Verbesserungen
+- Vor dem ersten Start von 0.9 wird jeder Spielstand einmalig gesichert („Sicherung von vor 0.9“ in der Platzverwaltung). Ein Spielstand aus 0.9 lässt sich in 0.8 nicht öffnen.
+
 ## 0.8 (28.12.2026) – Waffen-Update
 
 ### Neu

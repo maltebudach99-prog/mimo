@@ -15,7 +15,6 @@
   class HolyFaith {
     constructor({ player }) {
       this.player = player;
-      this.combat = null;
       this.wrath = 0;          // verbleibende Zornzeit (s), 0 = aus
       this.wrathTotal = 0;
       this.swings = 0;         // treffende Hiebe seit der letzten Lichtwelle
@@ -26,7 +25,6 @@
       this._window = 0;        // Zufluss in der laufenden Sekunde
       this._windowTime = 0;
       this.onWrath = null;     // (an: bool) => void – Klang, Partikel, Hinweis (main.js)
-      this.onWave = null;      // (x, y, angle) => void – nur Anzeige
       this.onReady = null;     // () => void – Glaube eben voll geworden (Hinweis mit der echten Taste)
       this.stats = { gained: 0, waves: 0, wraths: 0 }; // Messung (Bot), nie gespeichert
     }
@@ -165,7 +163,6 @@
       o.repeat = false;
       combat.fireProjectiles(w.spec, player, player.aimAngle, 1, 0, damage * w.damage, 'magic', o);
       this.stats.waves++;
-      if (this.onWave) this.onWave(player.x, player.y, player.aimAngle);
     }
 
     // Eigener Treffer (combat.dealDamage, nur ohne noProc)

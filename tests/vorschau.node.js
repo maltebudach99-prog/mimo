@@ -18,10 +18,20 @@ function check(name, fn) {
 const mainJs = read('desktop/main.js');
 const handler = /ipcMain\.on\('mimo:preview-classes',\s*\(event\)\s*=>\s*\{\s*event\.returnValue\s*=\s*([^;]+);\s*\}\);/.exec(mainJs);
 check('desktop/main.js beantwortet mimo:preview-classes mit einem einzigen Ausdruck', () => !!handler);
-function answer(isPackaged, fromGame, testbau, profile = 'C:/Test/MIMO-0.6-Test') {
-  const fn = new Function('app', 'fromGame', 'event', 'TESTBAU', 'opts', `return (${handler[1]});`);
-  return fn({ isPackaged }, () => fromGame, {}, testbau, { profile });
+// Eigenes Testprofil: Definition von OWN_PROFILE aus main.js mit nachgebautem app/path auswerten
+const ownDef = /const OWN_PROFILE = ([^;]+);/.exec(mainJs);
+const nodePath = require('path');
+const REAL = ['C:/Users/x/AppData/Roaming/MIMO'];
+const REAL_DIRS = REAL.map((d) => nodePath.resolve(d).toLowerCase());
+function ownProfile(profile) {
+  return new Function('opts', 'REAL_DIRS', 'path', `return (${ownDef[1]});`)({ profile }, REAL_DIRS, nodePath);
 }
+function answer(isPackaged, fromGame, testbau, profile = 'C:/Test/MIMO-0.6-Test') {
+  const fn = new Function('app', 'fromGame', 'event', 'TESTBAU', 'opts', 'OWN_PROFILE', `return (${handler[1]});`);
+  return fn({ isPackaged }, () => fromGame, {}, testbau, { profile }, ownProfile(profile));
+}
+check('main.js: OWN_PROFILE vergleicht mit dem echten Ordner (REAL_DIRS)', () => !!ownDef && /REAL_DIRS\.includes/.test(ownDef[1]));
+check('ungepackt mit --profil auf den echten %APPDATA%\\MIMO: aus', () => answer(false, true, null, REAL[0]) === false && answer(false, true, null, REAL[0].toUpperCase()) === false);
 check('gepackte Version (Spieler): immer aus', () => answer(true, true, null) === false);
 check('gepackter Testbau: aus', () => answer(true, true, { profile: 'x' }) === false);
 check('ungepackt (Testverknüpfung „MIMO 0.6 Test“): an', () => answer(false, true, null) === true);

@@ -473,7 +473,6 @@
   const faith = new G.HolyFaith({ player });
   player.faith = faith;
   combat.faith = faith;
-  faith.combat = combat;
   faith.onWrath = (on) => {
     if (!on) return;
     particles.burst('holyLight', player.x, player.y, 26);
@@ -2037,7 +2036,7 @@
     abilityData: G.abilityData,
     abilities,
     onCast: (slot) => abilities.queueCast(slot),
-    classPower: { available: () => !!faith.data(), ready: () => faith.full() && faith.wrath <= 0, activate: () => useClassPower() },
+    classPower: { get color() { const d = faith.data(); return d ? d.color : null; }, available: () => !!faith.data(), ready: () => faith.full() && faith.wrath <= 0, activate: () => useClassPower() },
   });
 
   // Menü-Klänge und Klick-Feedback für alle Buttons (nur bei Ereignissen, nicht im Game Loop)

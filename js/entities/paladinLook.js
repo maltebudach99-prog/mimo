@@ -1,6 +1,6 @@
 // Paladin „Sonnenwächter“ (0.9): Draufsicht und Titelfigur von vorn. Vorlage (nur lokal): Ausgaben/0.9-paladin/bilder/01-hauptvorlage-final.webp.
 // Flügel-Schultern mit einzelnen Federn nach hinten, gewölbter Turmschild vor der linken Seite (linke Hand am Griff), Waffe in der rechten Hand:
-// Sonnenhammer (Sonnenscheibe, breite Strahlen direkt am Rand), Lichtflegel (Kette, Kugel mit stumpfen Zacken), Flügellanze (lang, schlank).
+// Sonnenhammer (Sonnenstern: Scheibe mit 8 langen, schmalen Strahlen), Lichtflegel (Kette, Kugel mit stumpfen Zacken), Flügellanze (lang, schlank).
 // Umhang fällt von beiden Schultern, wird nach hinten breiter, Falten und geschwungener Saum. Ausrüstung ändert nur Kanten und Material:
 // Episch Violett, Legendär Gold, MIMO Türkis-Weiß. Dunkler Weg (opts.path 'twilight'|'eclipse', ab P3 aus den Talenten): Schwarzstahl mit
 // silberweißem Außenrand. Lokale Koordinaten: +x = Blickrichtung, +y = rechte Hand. Trefferfläche = Radius; Waffe in Ruhe ≤ reach × Radius.
@@ -178,7 +178,7 @@
     ctx.save(); ctx.clip();
     line(ctx, r * 0.26, tr || C.steel);                       // Metallrand
     ctx.beginPath(); ctx.moveTo(r * 0.95, -r * 1.5); ctx.quadraticCurveTo(r * 1.32, -r * 1.1, r * 1.3, -r * 0.4); line(ctx, 1.4, C.blueHi); // Glanz der Wölbung
-    if (rank === 3) { ctx.globalAlpha = 0.3 + 0.25 * Math.sin(t * TAU * 0.8); ctx.globalAlpha = 0.15 + 0.15 * (1 + Math.sin(t * TAU * 0.8)) / 2; shieldPath(ctx, r); line(ctx, r * 0.2, C.mimoHi); ctx.globalAlpha = 1; }
+    if (rank === 3) { ctx.globalAlpha = 0.15 + 0.15 * (1 + Math.sin(t * TAU * 0.8)) / 2; shieldPath(ctx, r); line(ctx, r * 0.2, C.mimoHi); ctx.globalAlpha = 1; }
     ctx.restore();
     shieldPath(ctx, r); outer(ctx, 1.5, C);
     sun(ctx, r * 1.14, -r * 0.65, r * 0.3, C, rank);
@@ -217,19 +217,19 @@
     ctx.beginPath(); ctx.moveTo(from + 1.5, 0); ctx.lineTo(Math.min(to, from + 0.55 * (to - from)), 0); line(ctx, w, C.grip); // blaue Wicklung am Griff
   }
   function sunhammer(ctx, r, rank, C, L) {
-    const c = wcol(rank, C), disc = r * 0.38, ray = r * HAMMER_RAY;
+    const c = wcol(rank, C), disc = r * 0.4, ray = r * HAMMER_RAY;
     stick(ctx, -r * 0.3, L - disc + 1, C, 2.6);
     ctx.save(); ctx.translate(L, 0);
-    ctx.beginPath(); // Sonne als eine Form: breite Strahlen, Grundlinie direkt am Scheibenrand, Scheibe ohne eigene Kontur
+    ctx.beginPath(); // Sonnenstern als eine Form (Vorlage): 8 Strahlen, einer in Stielrichtung (also vorn/oben/unten/hinten wie im Bild), große Scheibe
     for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU + Math.PI / 8, hw = Math.PI / 8 * 0.96;
+      const a = (i / 8) * TAU, hw = Math.PI / 8 * 0.86;
       ctx.moveTo(Math.cos(a - hw) * disc, Math.sin(a - hw) * disc);
       ctx.lineTo(Math.cos(a) * ray, Math.sin(a) * ray);
       ctx.lineTo(Math.cos(a + hw) * disc, Math.sin(a + hw) * disc);
       ctx.closePath();
     }
     ctx.moveTo(disc, 0); ctx.arc(0, 0, disc, 0, TAU);
-    ctx.fillStyle = c.head; ctx.fill(); outer(ctx, 1.3, C);
+    ctx.fillStyle = c.head; ctx.fill(); outer(ctx, 1.0, C);
     ctx.beginPath(); ctx.arc(0, 0, disc - 0.6, 0, TAU); ctx.fillStyle = C.metal; ctx.fill();
     if (c.tr) { ctx.beginPath(); ctx.arc(0, 0, disc - 1.2, 0, TAU); line(ctx, 1, c.tr); }
     const sc = C.eclipse ? C.rim : rank === 3 ? C.mimo : rank === 2 ? C.gold : C.vein; // kleines Sonnenzeichen in der Mitte
@@ -240,7 +240,7 @@
     ctx.fillStyle = C.eclipse ? '#0b0c10' : rank === 3 ? C.mimoHi : rank === 2 ? C.goldHi : C.light; ctx.fill(); line(ctx, 0.9, sc);
     ctx.restore();
   }
-  const HAMMER_RAY = 0.62, FLAIL_BALL = 0.28, FLAIL_NUB = 0.44;
+  const HAMMER_RAY = 0.7, FLAIL_BALL = 0.28, FLAIL_NUB = 0.44;
   function lightflail(ctx, r, rank, C, D, swing) {
     const c = wcol(rank, C), H = r * 0.45, ball = r * FLAIL_BALL, nub = r * FLAIL_NUB;
     stick(ctx, -r * 0.25, H, C, 2.6);
@@ -419,6 +419,29 @@
     ctx.restore();
   }
 
+  // Heiliger Zorn: unter der Figur (Bodenschicht). Start: Bodenring 0,5 s; danach warmweißer Schein (18 %) mit 8 langsam
+  // drehenden kurzen Strahlen in Himmelblau (kein Puls), letzte Sekunde ausgeblendet. left/total = Zornzeit (s), t = Zeit (s)
+  function drawWrathAura(ctx, x, y, r, left, total, t) {
+    if (!(left > 0)) return;
+    const fade = Math.min(1, left), e = total - left;
+    ctx.save();
+    ctx.globalAlpha = 0.18 * fade;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, TAU); ctx.fillStyle = '#fff1c9'; ctx.fill();
+    ctx.globalAlpha = 0.75 * fade;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + t * 0.6;
+      ctx.moveTo(x + Math.cos(a) * r * 1.55, y + Math.sin(a) * r * 1.55); ctx.lineTo(x + Math.cos(a) * r * 2.1, y + Math.sin(a) * r * 2.1);
+    }
+    ctx.lineCap = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#8fc8ff'; ctx.stroke();
+    if (e < 0.5) {
+      const k = e / 0.5;
+      ctx.globalAlpha = 0.85 * (1 - k);
+      ctx.beginPath(); ctx.arc(x, y, 120 * (0.3 + 0.7 * k), 0, TAU); ctx.lineWidth = 2 + 4 * (1 - k); ctx.strokeStyle = '#fff1c9'; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // ---------- Titelfigur von vorn (Inventar, Titel; ausgearbeitete Fassung in P4) ----------
   function drawFront(ctx, look, def, x, y, r, time) {
     const C = pal(null);
@@ -490,5 +513,5 @@
     ctx.globalAlpha = 1; ctx.restore();
   }
 
-  G.paladinLook = Object.freeze({ drawTop, drawFront, drawFaithRing, drawConsecration, pose, palette: pal });
+  G.paladinLook = Object.freeze({ drawTop, drawFront, drawFaithRing, drawWrathAura, drawConsecration, pose, palette: pal });
 })();

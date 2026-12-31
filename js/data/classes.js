@@ -226,7 +226,7 @@
       // Jede Welle beginnt mit start, höchstens carry wird mitgenommen. Heiliger Zorn (Aktion classPower, ab max) für wrath.duration s.
       // Lichtwelle: jeder wave.every-te treffende Hieb (im Zorn jeder wrath.waveEvery-te) schickt eine Welle (wave.damage × Hiebschaden).
       faith: Object.freeze({
-        start: 20, carry: 50, gainSwing: 3, gainAbility: 2, abilityGap: 1, gainHurt: 4, hurtGap: 0.5, capPerSec: 8,
+        start: 20, carry: 80, gainSwing: 5, gainAbility: 3, abilityGap: 1, gainHurt: 4, hurtGap: 0.5, capPerSec: 12, // P2-Messung: vorher carry 50, Hieb 3, Fähigkeit 2, Obergrenze 8/s (Zorn kam kaum vor)
         color: '#8fc8ff', icon: '☀️',
         wrath: Object.freeze({ duration: 8, damageMult: 1.3, attackSpeedMult: 1.2, damageTakenMult: 0.85, waveEvery: 2 }),
         wave: Object.freeze({ every: 3, damage: 0.5, spec: Object.freeze({ kind: 'lightWave', speed: 620, radius: 30, range: 220, pierce: -1, splashRadius: 0 }) }),

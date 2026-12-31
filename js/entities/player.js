@@ -689,7 +689,7 @@
       const a0 = ctx.globalAlpha;
       if (this.dead) ctx.globalAlpha = 0.4;
       else if (this.invisibleTime > 0) ctx.globalAlpha = 0.3;
-      G.classVisuals.drawGround(ctx, this.classDef, x, y, this.radius * (this.buffs.transformScale || 1), this.foxLook);
+      G.classVisuals.drawGround(ctx, this.classDef, x, y, this.radius * (this.buffs.transformScale || 1), this.foxLook || this.faith);
       ctx.globalAlpha = a0;
     }
 

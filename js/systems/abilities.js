@@ -490,7 +490,7 @@
           // Ausweich-/Teleport-Effekt: Rauch am Start, Staub entlang des Weges
           if (this.particles) {
             this.particles.burst(stats.element === 'shadow' ? 'shadowSmoke' : 'dust', p.x, p.y, 10);
-            this.particles.burst('spawn', p.x, p.y, 6);
+            this.particles.burst(stats.element === 'holy' ? 'holySpark' : 'spawn', p.x, p.y, 6); // Paladin: kein Violett (gehört Nekromant/Episch)
           }
           this._sound('dash');
           if (stats.nextAttackCrit) p.nextAttackCrit = true;
@@ -989,7 +989,7 @@
         if (z.tickTimer > 0) continue;
         this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), s.ticks > 1 ? this._repeatOpts(s) : this._fillOpts(s));
         if (s.healPct && !p.dead && (p.x - z.x) * (p.x - z.x) + (p.y - z.y) * (p.y - z.y) <= s.radius * s.radius) p.heal(p.maxHp * s.healPct); // Weihe: heilt darin
-        if (s.visual === 'judgment') this._spawnFx('pillar', z.x, z.y, s.radius * 0.6, 0.6, z.color); // Richtspruch: Lichtsäule
+        if (s.visual === 'judgment') this._spawnFx('holyPillar', z.x, z.y, s.radius * 0.6, 0.6, z.color); // Richtspruch: Lichtsäule (oben ausgeblendet)
         if (!QUIET_ZONES[s.visual]) {
           // Magier-Feuerflächen (0.7): Flammen-Einschlag statt gefülltem Ring (weniger und dünnere Ringe)
           const flame = s.element === 'fire' && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire';
@@ -1064,7 +1064,7 @@
         const e = list[i];
         if (!e.alive) continue;
         if (cam && cam.viewWidth > 0 && (e.x < cam.x - e.radius || e.x > cam.x + cam.viewWidth + e.radius || e.y < cam.y - e.radius || e.y > cam.y + cam.viewHeight + e.radius)) continue;
-        this._spawnFx('pillar', e.x, e.y, v.stats.radius, 0.6, v.color);
+        this._spawnFx('holyPillar', e.x, e.y, v.stats.radius, 0.6, v.color);
         this.combat.dealDamage(e, dmg, o);
       }
       this._sound('explosion', 0.5);
@@ -1664,6 +1664,18 @@
           ctx.lineWidth = 2 + 6 * (1 - k);
           ctx.strokeStyle = ha(f.color, 0.8 * (1 - k));
           ctx.stroke();
+        } else if (f.kind === 'holyPillar') { // Paladin: Lichtsäule, nach oben in 3 Stufen ausgeblendet (100/60/25 %) statt hartem Rechteck
+          const w = f.radius * (1 - 0.5 * k), a = 1 - k;
+          for (let s = 0; s < 3; s++) {
+            const m = s === 0 ? 1 : s === 1 ? 0.6 : 0.25, y0 = f.y - 90 * (s + 1);
+            ctx.fillStyle = ha(f.color, 0.28 * a * m); ctx.fillRect(f.x - w, y0, w * 2, 90);
+            ctx.fillStyle = ha('#ffffff', 0.5 * a * m); ctx.fillRect(f.x - w * 0.25, y0, w * 0.5, 90);
+          }
+          ctx.beginPath();
+          ctx.ellipse(f.x, f.y, w * 1.4, w * 0.6, 0, 0, TAU);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = ha(f.color, 0.9 * a);
+          ctx.stroke();
         } else if (f.kind === 'pillar') {
           const w = f.radius * (1 - 0.5 * k);
           ctx.fillStyle = ha(f.color, 0.28 * (1 - k));
@@ -1900,7 +1912,7 @@
       const fx = this.fx.active;
       for (let i = 0; i < fx.length; i++) {
         const f = fx[i];
-        if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'brush' || f.kind === 'brushRoar' || f.kind === 'brushRing') continue; // schon in renderGround
+        if (f.kind === 'groundRing' || f.kind === 'pillar' || f.kind === 'holyPillar' || f.kind === 'brush' || f.kind === 'brushRoar' || f.kind === 'brushRing') continue; // schon in renderGround
         const k = f.time / f.duration;
         ctx.globalAlpha = 1 - k;
         if (f.kind === 'flameRing') {

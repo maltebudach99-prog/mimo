@@ -93,11 +93,14 @@ const opts = {
   readyMs: DEV ? Number(arg('bereit-ms')) || null : null, // Frist für „bereit“ verkürzen
   crashAt: DEV ? arg('strom-weg') : null,       // „Strom weg“: vor-umbenennen | vor-zustand (nur mit --update-test)
 };
-// Testbau: nie der echte Spielstand (%APPDATA%\MIMO bzw. der Standard-Benutzerordner) – dann gilt der Testbau-Ordner
+// Echter Spielstand (%APPDATA%\MIMO bzw. der Standard-Benutzerordner) – vor setPath bestimmt
+const REAL_DIRS = [app.getPath('userData'), path.join(app.getPath('appData'), 'MIMO')].map((d) => path.resolve(d).toLowerCase());
+// Testbau: nie der echte Spielstand – dann gilt der Testbau-Ordner
 if (TESTBAU) {
-  const real = [app.getPath('userData'), path.join(app.getPath('appData'), 'MIMO')].map((d) => path.resolve(d).toLowerCase());
-  if (real.includes(path.resolve(opts.profile).toLowerCase())) opts.profile = TESTBAU.fallback;
+  if (REAL_DIRS.includes(path.resolve(opts.profile).toLowerCase())) opts.profile = TESTBAU.fallback;
 }
+// Eigenes Testprofil (--profil=…), das NICHT der echte Spielstand ist – Bedingung für die Klassen-Vorschau
+const OWN_PROFILE = !!opts.profile && !REAL_DIRS.includes(path.resolve(opts.profile).toLowerCase());
 if (opts.profile) app.setPath('userData', path.resolve(opts.profile));
 
 // Nur eine Instanz: zwei Fenster würden sich denselben localStorage teilen und gegenseitig überschreiben
@@ -366,10 +369,11 @@ ipcMain.on('mimo:fullscreen', (event) => {
 });
 // Verknüpfungen: fragen nur, wenn entpackt und noch nie beantwortet
 // Vorschau noch nicht freigegebener Klassen (0.9: Paladin bis P4): NUR die ungepackte Fassung (Testverknüpfung „MIMO 0.6 Test“).
-// Gepackte Spieler-Versionen und der Testbau sagen immer nein, ebenso ungepackt ohne eigenes Testprofil (--profil): sonst würde
-// %APPDATA%\MIMO auf Format 24 gehoben (tests/vorschau.node.js prüft das).
+// Gepackte Spieler-Versionen und der Testbau sagen immer nein, ebenso ungepackt ohne eigenes Testprofil (--profil) oder mit --profil
+// auf den echten Ordner: sonst könnte ein Paladin im echten Spielstand landen (tests/vorschau.node.js prüft das). Hinweis: Jeder
+// ungepackte Start ohne Testprofil hebt %APPDATA%\MIMO trotzdem auf das aktuelle Format – ungepackt nur mit Testprofil starten.
 ipcMain.on('mimo:preview-classes', (event) => {
-  event.returnValue = fromGame(event) && !app.isPackaged && !!opts.profile;
+  event.returnValue = fromGame(event) && !app.isPackaged && OWN_PROFILE;
 });
 ipcMain.on('mimo:shortcuts-ask', (event) => {
   event.returnValue = fromGame(event) && app.isPackaged && !TESTBAU && process.platform === 'win32' && !readSetup().shortcutsAsked;
