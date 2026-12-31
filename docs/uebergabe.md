@@ -11,6 +11,8 @@
 - Neuer Test (items): Fläche je Waffe aus den Daten, gezeichnete Reichweite/Bogen/Richtung = echte (auch mit Talentzuwachs), Lanzenspitze erreicht die Reichweite, Treffer genau bis zum Rand, keine stehende Spur, Klang je Waffe, Krieger unverändert.
 - Patchnotes bewusst noch ohne Paladin (P4: dort auch „Flügellanze trifft schmaler, aber weiter“ erwähnen).
 - Offen: Schaden kommt beim Auslösen, der Schwung ist nach ≈ 106 ms fertig (gefühlt gleichzeitig? Spieltest). Transmog: Bewegung folgt dem Aussehen, Fläche der echten Waffe. abilities.js `_basicFor` (inherit) kennt keine Waffenform (für P3 merken). Gelöbnis/Sonnenkreis/Himmelsurteil-Optik in P3.
+- Tests: 1147/1148 (alle Seiten). Einzige Abweichung worlds „Leistung: Spielgefühl auf Hoch – Aeryx“ 12,6–12,8 ms > Grenze; der Stand vor P2b (5ce1b47) misst auf diesem Rechner gerade genauso (12,63 ms) → Rechner, nicht P2b. Upload Commit 7ecfa8f.
+- Violette Funken bei Sonnenkreis/Himmelsurteil (Berater-Vermerk in docs/patch-0.6-plan.md): Erscheinen-Partikel der im Bildskript direkt davor gesetzten Gegner, keine Paladin-Funken.
 - **Nächster Schritt: Spieltest des Nutzers (Testprofil, Teststand `Ausgaben/teststand-0.9-p2-paladin.mbsave` hat alle 3 Waffen); P3 erst nach Freigabe.**
 
 ## 0.9 Etappe P2 Paladin spielbar (28.–31.12.2026, patch/0.9)
