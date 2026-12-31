@@ -18,6 +18,7 @@
     ultimate: () => G.t('talents.kindUltimate'),
     towerPotion: () => G.t('action.towerPotion'),
     towerBuff: () => G.t('action.towerBuff'),
+    classPower: () => G.t('action.classPower'),
     pause: () => G.t('pause.title'),
     menuOverview: () => G.t('overview.title'),
     menuSkills: () => G.t('hudButton.skills'),

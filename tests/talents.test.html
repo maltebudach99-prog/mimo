@@ -44,6 +44,7 @@
   <script src="../js/entities/beastmasterLook.js"></script>
   <script src="../js/entities/companionLook.js"></script>
   <script src="../js/entities/foxLook.js"></script>
+  <script src="../js/entities/paladinLook.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
@@ -277,7 +278,7 @@
     const TREE_CLASSES = G.classOrder.filter((c) => TD.byClass[c]);
     test('Talentbäume: alle 6 Klassen haben je 3 vollständige Bäume (270 Talente + 3 Ultimative/Varianten je Klasse)', () => {
       // Grund-Ultimative (innate, Geistfüchsin-Erwachen): keine „<baum>_ultimate“-Talente, dafür 3 eigene Varianten
-      const viaTalent = Object.keys(AD.ultimates).filter((c) => !AD.ultimates[c].innate).length;
+      const viaTalent = Object.keys(AD.ultimates).filter((c) => TD.byClass[c] && !AD.ultimates[c].innate).length; // nur Klassen mit Bäumen (Paladin-Bäume erst 0.9 P3)
       const variants = Object.keys(TD.byId).filter((id) => TD.byId[id].talent.variantOf).length;
       assert(variants === 3, 'Varianten: ' + variants);
       assert(Object.keys(TD.byId).length === 270 + 3 * viaTalent + variants, 'Anzahl Talente: ' + Object.keys(TD.byId).length);

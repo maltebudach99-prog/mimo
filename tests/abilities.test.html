@@ -37,6 +37,7 @@
   <script src="../js/entities/beastmasterLook.js"></script>
   <script src="../js/entities/companionLook.js"></script>
   <script src="../js/entities/foxLook.js"></script>
+  <script src="../js/entities/paladinLook.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
@@ -78,6 +79,7 @@
   <script src="../js/systems/skillTree.js"></script>
   <script src="../js/systems/abilities.js"></script>
   <script src="../js/systems/spiritTails.js"></script>
+  <script src="../js/systems/faith.js"></script>
   <script src="../js/ui/skillTreeMenu.js"></script>
   <script>
     'use strict';
@@ -200,17 +202,17 @@
         assert(JSON.stringify(names) === JSON.stringify(expected[c]), `${c}: ${names.join(', ')}`);
       }
       const ult = Object.keys(AD.ultimates).map((c) => `${c}:${AD.ultimates[c].id}`).join();
-      assert(ult === 'warrior:warBanner,ranger:huntMoon,mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond,foxspirit:foxAwaken', ult);
+      assert(ult === 'warrior:warBanner,ranger:huntMoon,mage:blackHole,necromancer:shadowMonarch,beastmaster:wildBond,foxspirit:foxAwaken,paladin:skyVerdict', ult);
       // Krieger und Waldläufer: 8 normale Fähigkeiten + neue Ultimative (Hinrichtung/Frostpfeil bleiben normal);
       // Geistfüchsin: 6 + Erwachen (8 mit dem Grundangriff, Klassenentwurf)
-      const normal = { warrior: 8, ranger: 8, foxspirit: 6 };
+      const normal = { warrior: 8, ranger: 8, foxspirit: 6, paladin: 6 };
       for (const c of Object.keys(AD.ultimates)) assert(AD.byId[AD.ultimates[c].id].ultimate && AD.byClass[c].length === (normal[c] || 7), c);
       // Nur das Erwachen ist eine Grund-Ultimative ohne Talent (innate); alle anderen kommen über Ebene 6
       for (const c of Object.keys(AD.ultimates)) assert(AD.ultimates[c].talentOnly === (c !== 'foxspirit'), `${c}: talentOnly`);
     });
 
     test('Fähigkeitsdaten vollständig, schrittweise freigeschaltet', () => {
-      const types = ['projectile', 'chain', 'nova', 'zone', 'beam', 'melee', 'leap', 'dash', 'buff', 'summon', 'command', 'field'];
+      const types = ['projectile', 'chain', 'nova', 'zone', 'beam', 'melee', 'leap', 'dash', 'buff', 'summon', 'command', 'field', 'verdict'];
       for (const c of Object.keys(AD.byClass)) {
         let prev = 0;
         for (const a of AD.byClass[c].concat(AD.ultimates[c] || [])) {
@@ -383,11 +385,11 @@
             env2.abilities.tryCast(learnMax(env2, def.id), aim);
             const b = env2.player.buffs;
             // Tempo (Fuchsfährte) und Auren (Geistglut) zählen auch als Stärkung
-            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0 || b.moveSpeedMult !== 1 || !!b.aura, `${def.id}: keine Stärkung`);
+            assert(b.damageMult !== 1 || b.damageTakenMult !== 1 || b.critChance > 0 || b.moveSpeedMult !== 1 || !!b.aura || env2.player.shield > 0, `${def.id}: keine Stärkung`); // Gelöbnis: Schild
             // Puls-Aura (Geistglut): trifft Ziele in der Nähe
             if (def.params.pulseInterval) assert(targets.some((t) => t.hp < t.maxHp), `${def.id}: Puls trifft nicht`);
           } else if (def.type === 'dash') {
-            assert(Math.hypot(env.player.x - px, env.player.y - py) > 200, `${def.id}: keine Bewegung`);
+            assert(Math.hypot(env.player.x - px, env.player.y - py) > Math.min(200, def.params.distance * 0.8), `${def.id}: keine Bewegung`); // Schildstoß: kurzer Vorstoß (160)
           } else {
             const damaged = targets.filter((t) => t.hp < t.maxHp).length;
             assert(damaged >= 1, `${def.id}: kein Ziel getroffen`);
@@ -397,6 +399,220 @@
         return done.length + ' Fähigkeiten geprüft' + (skipped ? `, ${skipped} Beschwörungen in classes.test` : '');
       });
     }
+
+    // =================== Paladin (0.9 P2): Glaube, Heiliger Zorn, Lichtwelle, Mana-Fallen ===================
+
+    // Glaube anschließen wie main.js
+    function withFaith(env) {
+      const f = new G.HolyFaith({ player: env.player });
+      env.player.faith = env.combat.faith = f;
+      f.combat = env.combat;
+      f.reset();
+      return f;
+    }
+    const noInput = { readMoveAxis: () => ({ x: 0, y: 0 }), attackHeld: () => false, mouse: { leftDown: false } };
+    const PF = () => G.classes.paladin.faith;
+
+    test('Paladin: Glaube startet mit 20, Wellenbeginn nimmt höchstens 50 mit, mindestens 20', () => {
+      const env = makeEnv('paladin', 30);
+      const f = withFaith(env);
+      const p = env.player;
+      assert(p.maxMana === 100 && p.mana === PF().start, `Start ${p.mana}/${p.maxMana}`);
+      p.mana = 90; f.waveStart();
+      assert(p.mana === PF().carry, `mitgenommen ${p.mana}`);
+      p.mana = 5; f.waveStart();
+      assert(p.mana === PF().start, `Mindestwert ${p.mana}`);
+      p.mana = 100; f.activate(); f.waveStart();
+      assert(f.wrath === 0, 'Zorn endet mit der Welle');
+      p.setClass('paladin');
+      assert(p.mana === PF().start, 'Klassenwahl: Startwert statt voll');
+    });
+
+    test('Mana-Falle Regeneration: Glaube regeneriert nie (andere Klassen schon)', () => {
+      const env = makeEnv('paladin', 30);
+      withFaith(env);
+      const p = env.player;
+      p.mana = 30;
+      for (let i = 0; i < 120; i++) p.update(1 / 20, noInput, { x: p.x + 100, y: p.y }, env.combat);
+      assert(p.mana === 30, `Glaube ${p.mana}`);
+      const mage = makeEnv('mage', 30).player;
+      mage.mana = 10;
+      for (let i = 0; i < 40; i++) mage.update(1 / 20, noInput, { x: mage.x + 100, y: mage.y }, env.combat);
+      assert(mage.mana > 10, 'Magier regeneriert nicht mehr');
+    });
+
+    test('Mana-Falle Mana-Kugeln und Mana-Talente: restoreMana füllt keinen Glauben', () => {
+      const env = makeEnv('paladin', 30);
+      withFaith(env);
+      env.player.mana = 30;
+      env.player.restoreMana(50);
+      assert(env.player.mana === 30, `Glaube ${env.player.mana}`);
+      assert(!env.player.usesMana() && makeEnv('mage', 1).player.usesMana(), 'usesMana');
+    });
+
+    test('Mana-Falle Mana aus Ausrüstung/Trophäen/Talenten: Glaube bleibt bei 100', () => {
+      const env = makeEnv('paladin', 30);
+      const p = env.player;
+      p.equipment = { totals: () => ({ mana: 80, hp: 0, passives: new Set() }) };
+      p.bonusSource = { manaBonus: () => 40, hpMultiplier: () => 1 };
+      assert(p._computeMaxMana() === 100, `max ${p._computeMaxMana()}`);
+    });
+
+    test('Mana-Falle Rabatte: Manakosten-Talente und Unendlichkeit senken keine Glaubenskosten', () => {
+      const env = makeEnv('paladin', 30);
+      const f = withFaith(env);
+      const p = env.player;
+      p.equipment = { totals: () => ({ mana: 0, hp: 0, passives: new Set(['infinity']) }) };
+      p.talents = { stat: (n) => (n === 'manaCost' ? 0.5 : 0) };
+      assert(p.getManaCostMultiplier() === 1, `Faktor ${p.getManaCostMultiplier()}`);
+      p.mana = 100; f.activate();
+      assert(p.getManaCostMultiplier() === 0, 'im Zorn kosten Fähigkeiten nichts');
+    });
+
+    test('Mana-Falle Verbesserung „Arkaner Fluss“: dem Paladin nie angeboten', () => {
+      const env = makeEnv('paladin', 30);
+      assert(!env.upgrades.eligible(env.player).some((u) => u.requires === 'mana'), 'Mana-Verbesserung im Angebot');
+      const mage = makeEnv('mage', 30);
+      assert(mage.upgrades.eligible(mage.player).some((u) => u.requires === 'mana'), 'Magier bekommt sie nicht mehr');
+    });
+
+    test('Mana-Falle Auffüllen: Stufenaufstieg, Wiederbeleben und Laden füllen keinen Glauben', () => {
+      const env = makeEnv('paladin', 30);
+      const f = withFaith(env);
+      const p = env.player;
+      p.mana = 35;
+      p.refreshBonuses(true);
+      assert(p.mana === 35, `Stufenaufstieg ${p.mana}`);
+      p.revive();
+      assert(p.mana === PF().start, `Wiederbeleben ${p.mana}`);
+      p.mana = 80;
+      const data = p.serialize ? p.serialize() : null;
+      if (data) { data.mana = 100; p.deserialize(data); assert(p.mana !== 100, `Laden ${p.mana}`); }
+      assert(f.wrath === 0, 'Zorn aus');
+    });
+
+    test('Mana-Falle Mana-Schild: Glaube fängt keinen Schaden ab', () => {
+      const env = makeEnv('paladin', 30);
+      withFaith(env);
+      const p = env.player;
+      p.talents = { stat: (n) => (n === 'manaShield' ? 0.5 : 0) };
+      p.mana = 60;
+      const hp = p.hp;
+      p.takeDamage(20);
+      assert(p.hp < hp, 'kein Schaden');
+      assert(p.mana >= 60, `Glaube verbraucht ${p.mana}`);
+    });
+
+    test('Glaube: treffender Hieb +3 (einmal je Hieb), Fehlschlag 0, Lichtwelle jeder 3. treffende Hieb', () => {
+      const env = makeEnv('paladin', 30);
+      const f = withFaith(env);
+      const p = env.player;
+      p.aimAngle = 0; p.attackAngle = 0;
+      p.mana = 0;
+      env.combat.performAttack(p); // nichts in Reichweite
+      assert(p.mana === 0, 'Fehlschlag gibt Glauben');
+      toughEnemy(env, p.x + 60, p.y); toughEnemy(env, p.x + 60, p.y + 20); toughEnemy(env, p.x + 70, p.y - 20);
+      env.combat.performAttack(p);
+      assert(p.mana === PF().gainSwing, `drei Ziele, ein Hieb: ${p.mana}`);
+      const before = env.combat.projectiles.active.length;
+      tick(env, 1.1, { x: p.x + 100, y: p.y });
+      env.combat.performAttack(p); tick(env, 1.1, { x: p.x + 100, y: p.y });
+      assert(f.stats.waves === 0, 'Welle zu früh');
+      env.combat.performAttack(p);
+      assert(f.stats.waves === 1, `Lichtwelle ${f.stats.waves}`);
+      assert(env.combat.projectiles.active.some((q) => q.kind === 'lightWave') || env.combat.projectiles.active.length > before, 'kein Wellengeschoss');
+    });
+
+    test('Glaube: höchstens 8 je Sekunde, Treffer einstecken +4 (nicht vom Schild geschluckt), Fähigkeit +2 mit Abstand', () => {
+      const env = makeEnv('paladin', 30);
+      const f = withFaith(env);
+      const p = env.player;
+      p.mana = 0;
+      for (let i = 0; i < 10; i++) f.gain(3);
+      assert(p.mana === PF().capPerSec, `Obergrenze ${p.mana}`);
+      f.update(1.01);
+      const m = p.mana;
+      p.addShield(1000, 5);
+      p.takeDamage(30);
+      assert(p.mana === m, 'Schild-Treffer gibt Glauben');
+      p.shield = 0; p.shieldTime = 0;
+      p.takeDamage(30);
+      assert(p.mana === m + PF().gainHurt, `Treffer ${p.mana - m}`);
+      f.update(1.01);
+      const e = toughEnemy(env, p.x + 300, p.y);
+      const m2 = p.mana;
+      env.combat.dealDamage(e, 5, { source: 'ability', critChance: 0, critMultiplier: 1 });
+      env.combat.dealDamage(e, 5, { source: 'ability', critChance: 0, critMultiplier: 1 });
+      assert(p.mana === m2 + PF().gainAbility, `Fähigkeit ${p.mana - m2}`);
+      env.combat.dealDamage(e, 5, { source: 'ability', noProc: true, critChance: 0, critMultiplier: 1 });
+      assert(p.mana === m2 + PF().gainAbility, 'Folgeschaden zählt');
+    });
+
+    test('Heiliger Zorn: erst bei 100, 8 s stärker, Leiste läuft auf 0, währenddessen kein Zufluss', () => {
+      const env = makeEnv('paladin', 30);
+      const f = withFaith(env);
+      const p = env.player;
+      p.mana = 99;
+      assert(f.activate() === 'notReady', 'unter 100');
+      const dmg0 = p.getDamageMultiplier(), as0 = p.getAttackSpeedMultiplier();
+      p.mana = 100;
+      assert(f.activate() === 'ok' && f.activate() === 'active', 'Zorn startet nicht');
+      near(p.getDamageMultiplier() / dmg0, PF().wrath.damageMult, 1e-9, 'Schaden');
+      near(p.getAttackSpeedMultiplier() / as0, PF().wrath.attackSpeedMult, 1e-9, 'Tempo');
+      f.update(4);
+      near(p.mana, 50, 0.5, 'Leiste nach 4 s');
+      f.gain(8);
+      near(p.mana, 50, 0.5, 'Zufluss im Zorn');
+      f.update(4.1);
+      assert(f.wrath === 0 && p.mana === 0 && p.getDamageMultiplier() === dmg0, 'Zorn endet nicht sauber');
+      assert(makeEnv('warrior', 30).player.faith === null, 'andere Klassen ohne Glauben');
+    });
+
+    test('Paladin-Fähigkeiten: Weihe heilt darin, Gelöbnis gibt Schild, Strahl heilt je Treffer, Schildstoß trifft und stößt', () => {
+      const env = makeEnv('paladin', 60);
+      withFaith(env);
+      const p = env.player;
+      p.mana = 100;
+      const aim = { x: p.x + 200, y: p.y };
+      toughEnemy(env, p.x + 60, p.y);
+      p.hp = p.maxHp * 0.5;
+      env.abilities.tryCast(learnMax(env, 'consecration'), aim);
+      tick(env, 2, aim);
+      assert(p.hp > p.maxHp * 0.5, 'Weihe heilt nicht');
+      env.abilities.clear();
+      p.mana = 100;
+      env.abilities.tryCast(learnMax(env, 'vow'), aim);
+      near(p.shield, p.maxHp * (0.2 + 0.08), 1e-6, 'Gelöbnis-Schild');
+      env.abilities.clear();
+      p.mana = 100; p.hp = p.maxHp * 0.5;
+      env.abilities.tryCast(learnMax(env, 'graceBeam'), aim);
+      tick(env, 2, aim);
+      assert(p.hp > p.maxHp * 0.5 && p.hp <= p.maxHp * (0.5 + 0.008 * 8) + 1e-6, `Strahl heilt ${p.hp / p.maxHp}`);
+      const env2 = makeEnv('paladin', 60);
+      withFaith(env2);
+      const q = env2.player;
+      q.aimAngle = 0;
+      const e = toughEnemy(env2, q.x + 80, q.y);
+      const hp = e.hp;
+      env2.abilities.tryCast(learnMax(env2, 'shieldBash'), { x: q.x + 200, y: q.y });
+      tick(env2, 0.5, { x: q.x + 200, y: q.y });
+      assert(e.hp < hp, 'Schildstoß trifft nicht');
+    });
+
+    test('Himmelsurteil (nur über Test/Talent, 4. Wahl E6): sechs Säulenwellen auf jeden Gegner, keine Grund-Ultimative', () => {
+      assert(AD.ultimates.paladin.talentOnly && !AD.ultimates.paladin.innate, 'Grund-Ultimative');
+      const env = makeEnv('paladin', 60);
+      withFaith(env);
+      const p = env.player;
+      assert(!env.skillTree.ultimate(), 'ohne Talent schon da');
+      const a = toughEnemy(env, p.x + 150, p.y), b = toughEnemy(env, p.x - 200, p.y + 100);
+      const hpA = a.hp, hpB = b.hp;
+      env.abilities.tryCast(learnMax(env, 'skyVerdict'), { x: p.x, y: p.y });
+      tick(env, 11, { x: p.x, y: p.y });
+      const per = AD.ultimates.paladin.params.damage;
+      assert(hpA - a.hp >= per * 6 * 0.9 && hpB - b.hp >= per * 6 * 0.9, `Schaden ${hpA - a.hp} / ${hpB - b.hp}`);
+      assert(env.abilities.verdict === null, 'endet nicht');
+    });
 
     // =================== Geistfüchsin Teil 2: Verwirrung, Aufladen, Verwandlung ===================
 

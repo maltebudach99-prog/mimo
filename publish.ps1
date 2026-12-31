@@ -588,6 +588,12 @@ if ($DesktopRelease) {
     if (-not $Source) { throw "Abgebrochen: $relBranch ist ein Desktop-Hotfix. Bauen und prüfen nur aus dem Hotfix-Ordner: -Source <Ordner> (holen mit publish.ps1 -FetchMain <Ordner> -Branch $relBranch). Dieser Projektordner ist $devBranch." }
     $buildRoot = Resolve-OutsideFolder $Source $true
   } elseif ($Source) { throw "Abgebrochen: -Source gilt bei -DesktopRelease nur für Desktop-Hotfix-Branches patch/X.Y.Z (nicht '$relBranch')." }
+  # Gesperrte Klassen (seit 0.9, js/data/classes.js G.classRelease): solange dort ein false steht, kein Desktop-Release (auch kein Probebau)
+  $classesFile = Join-Path $buildRoot 'js\data\classes.js'
+  if (Test-Path $classesFile) {
+    $relLine = [IO.File]::ReadAllLines($classesFile) | Where-Object { $_ -match 'G\.classRelease\s*=' } | Select-Object -First 1
+    if ($relLine -and $relLine -match ':\s*false') { throw "Abgebrochen: In js/data/classes.js ist eine Klasse noch nicht freigegeben ($($relLine.Trim())). Erst nach der Abnahme (0.9: P4) true setzen und die Klasse in G.classOrder aufnehmen." }
+  }
   # Nie ein Release unter ein schon freigegebenes höheres stellen (/releases/latest = Updater und Download-Seite)
   $higher = Get-HigherPublished $tagVersion
 

@@ -123,7 +123,7 @@
 
     await test('Eigene Belegung wirkt; Unbekanntes, Festes und Widersprüche werden verworfen', () => {
       C.setBindings({ keys: { menuSkills: ['KeyZ'], attack: ['Space'], quatsch: ['KeyX'], back: ['KeyV'], ability1: 'KeyU', ability2: [5] }, pad: { ultimate: ['RS'], ability1: ['Z'] } });
-      assert(JSON.stringify(C.bindings) === '{"keys":{"attack":["Space"],"menuSkills":["KeyZ"]},"pad":{"ultimate":["RS"]}}', JSON.stringify(C.bindings));
+      assert(JSON.stringify(C.bindings) === '{"keys":{"attack":["Space"],"menuSkills":["KeyZ"],"classPower":[]},"pad":{"ultimate":["RS"]}}', JSON.stringify(C.bindings));
       key('KeyK');
       assert(!g.skillMenu.isOpen, 'alte Taste wirkt noch');
       key('KeyZ');
@@ -137,6 +137,52 @@
       C.setBindings({ keys: { ability1: ['KeyK'] }, pad: { ultimate: ['RS'] } });
       assert(C.keys('ability1').join() === 'Digit1,KeyQ' && C.pad('ultimate').join() === 'RS', 'Widerspruch');
       for (const bad of [null, 7, 'x', [], { keys: null, pad: [] }, { keys: { toString: ['KeyX'] } }]) { C.setBindings(bad); assert(JSON.stringify(C.bindings) === '{}', JSON.stringify(bad)); }
+    });
+
+    await test('Klassenkraft (0.9): Leertaste / B, alte Belegungen bekommen sie ohne Widerspruch, Hinweis zeigt die echte Taste', () => {
+      C.setBindings({});
+      assert(C.keys('classPower').join() === 'Space' && C.pad('classPower').join() === 'B', 'Standard');
+      assert(C.contextOf('keys', 'classPower') === 'game' && C.contextOf('pad', 'back') === 'menu', 'Bereiche');
+      // Belegung aus 0.8: Leertaste auf Fähigkeit 1, B auf der Ultimativen → bleibt erhalten, Klassenkraft dort unbelegt
+      C.setBindings({ keys: { ability1: ['Space', 'KeyQ'] }, pad: { ultimate: ['B'] } });
+      assert(C.keys('ability1').join() === 'Space,KeyQ' && C.pad('ultimate').join() === 'B', 'alte Belegung verworfen: ' + JSON.stringify(C.bindings));
+      assert(!C.keys('classPower').length && !C.pad('classPower').length, 'Klassenkraft doppelt belegt');
+      assert(!C.conflicts('keys').length && !C.conflicts('pad').length, 'Widerspruch');
+      // Belegung aus 0.8 ohne Leertaste: Klassenkraft auf Leertaste
+      C.setBindings({ keys: { menuSkills: ['KeyZ'] } });
+      assert(C.keys('classPower').join() === 'Space' && C.keys('menuSkills').join() === 'KeyZ', 'ohne Leertaste');
+      C.setBindings({});
+      assert(G.controlText.classPowerHow().includes(G.controlText.keyName('Space')), G.controlText.classPowerHow());
+      assert(G.t('action.classPower') !== 'action.classPower', 'Name in der Belegungsansicht');
+    });
+
+    await test('Leertaste im Kampf löst den Heiligen Zorn aus; schließt sie ein Menü, löst sie nichts aus', async () => {
+      const faith = g.player.faith;
+      assert(faith, 'Glaube nicht angeschlossen');
+      let calls = 0;
+      faith.activate = () => { calls++; return 'none'; };
+      const ownDef = g.player.classDef;
+      try {
+        if (g.loop.paused) g.saveMenu.close();
+        if (!(ownDef && ownDef.faith)) { // andere Klassen: Taste tut nichts
+          key('Space'); key('Space', 'keyup');
+          assert(calls === 0, 'ohne Glauben ausgelöst: ' + calls);
+        }
+        g.player.classDef = G.classes.paladin; // nur die Klassendaten tauschen (Glaube an)
+        key('Space'); key('Space', 'keyup');
+        assert(calls === 1, 'im Kampf: ' + calls);
+        key('Space', 'keydown', { repeat: true });
+        assert(calls === 1, 'gehalten löst erneut aus');
+        g.saveMenu.open();
+        assert(g.loop.paused, 'Menü pausiert nicht');
+        const closer = () => g.saveMenu.close(); // Menü schließt sich mit diesem Tastendruck
+        doc.addEventListener('keydown', closer, { once: true });
+        key('Space'); key('Space', 'keyup');
+        assert(!g.loop.paused, 'Menü nicht geschlossen');
+        assert(calls === 1, 'Leertaste nach dem Menü löst Zorn aus');
+        key('Space'); key('Space', 'keyup');
+        assert(calls === 2, 'danach wieder bereit: ' + calls);
+      } finally { delete faith.activate; g.player.classDef = ownDef; }
     });
 
     await test('Speicherformat 16: Belegung, Zielhilfe, Totzone, Vibration mit Standardwerten; Ungültiges wird ersetzt', () => {
@@ -954,7 +1000,10 @@
       await press('keys', 'menuShop', 0, 'Space');
       assert(C.keys('menuShop').join() === 'KeyB', 'Leertaste bestätigt in Menüs');
       await press('keys', 'attack', 0, 'Space');
-      assert(C.keys('attack').join() === 'Space', 'Angriff auf Leertaste');
+      assert(G.confirmDialog.isOpen(), 'Leertaste gehört im Kampf der Klassenkraft: Tausch-Frage'); // seit 0.9
+      doc.getElementById('confirm-ok').click();
+      await tick();
+      assert(C.keys('attack').join() === 'Space' && !C.keys('classPower').length, 'Angriff auf Leertaste');
       await press('keys', 'attack', 0, 'Escape');
       assert(S.currentView === 'bindings' && C.keys('attack').join() === 'Space', 'Esc bricht ab');
       await press('keys', 'attack', 0, 'Delete');

@@ -85,7 +85,8 @@ check('Kurze Klänge: eine Datei, jede Aufnahme aus musicData.samples enthalten'
   const file = `js/music/${MD.sfxFile}.js`;
   vm.runInContext(files.get(file).toString('utf8'), sandbox);
   const items = sandbox.window.G.musicPacks[MD.sfxFile].items;
-  const miss = Object.keys(MD.samples).filter((id) => !items[id] || Buffer.from(items[id].data.slice(0, 8), 'base64').toString('latin1', 0, 4) !== 'OggS');
+  // Verweise (like: vorläufige Klänge, die eine andere Aufnahme nutzen) brauchen nur ein vorhandenes Ziel
+  const miss = Object.keys(MD.samples).filter((id) => MD.samples[id].like ? !items[MD.samples[id].like] : !items[id] || Buffer.from(items[id].data.slice(0, 8), 'base64').toString('latin1', 0, 4) !== 'OggS');
   if (miss.length) throw new Error('fehlt: ' + miss.join(', '));
   const attacks = Object.keys(items).filter((id) => /^attack_/.test(id));
   if (attacks.length !== 6 || attacks.some((id) => items[id].dur > 0.35)) throw new Error('Angriffe');

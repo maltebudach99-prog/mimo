@@ -1805,7 +1805,7 @@
     horn: (r) => [r * 0.5 + 4, -r * 0.85 - 2, r * HAND_X, -r * HAND_Y, Math.PI + 1, 1.15],
   };
   // Geistfüchsin fehlt hier bewusst: sie zeichnet ihre Waffen selbst (drawFox/drawFoxWeapon), ohne Körper-Cache und POSES
-  const CLASS_WEAPON = { warrior: 'sword', ranger: 'bow', necromancer: 'shadowBlade', beastmaster: 'whip' };
+  const CLASS_WEAPON = { warrior: 'sword', ranger: 'bow', necromancer: 'shadowBlade', beastmaster: 'whip', paladin: 'mace' };
 
   function pose(ctx, def, base, r) {
     const [fx, fy, tx, ty, angle, size] = (POSES[base] || POSES[CLASS_WEAPON[def.id]])(r);
@@ -1928,6 +1928,7 @@
     if (def.id === 'ranger') return G.rangerLook || null;
     if (def.id === 'necromancer') return G.necromancerLook || null;
     if (def.id === 'beastmaster') return G.beastmasterLook || null;
+    if (def.id === 'paladin') return G.paladinLook || null; // 0.9 P2
     return null;
   }
   function hasOwnLook(classId) {
@@ -1972,7 +1973,7 @@
       detail = true;
       try {
         drawAuras(ctx, look, x, y, r, opts.time);
-        if (look.pieces.armor && look.pieces.armor.rank === 3) {
+        if (look.pieces.armor && look.pieces.armor.rank === 3 && def.id !== 'paladin') {
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(aimAngle);
@@ -1999,7 +2000,7 @@
     ctx.rotate(aimAngle);
     const swing = G.classVisuals.normalizeAngle(attackAngle - aimAngle);
     const P = look.pieces;
-    if (P.armor && P.armor.rank === 3) drawWings(ctx, look, r, time);
+    if (P.armor && P.armor.rank === 3 && def.id !== 'paladin') drawWings(ctx, look, r, time); // Paladin: eigene Flügel zeigen die Seltenheit
     drawFeet(ctx, look, def, r, walk);
     const own = classLook(def);
     if (own) { // Ausrüstung = Kantenfarbe und Material, die Klassenform bleibt

@@ -392,7 +392,13 @@
     const bh = L.left.bh;
     bar(ctx, bx, y + 18, bw, bh, player.hp / player.maxHp, low ? '#ff2e2e' : '#e0443e');
     y += bh + 24;
-    if (player.maxMana > 0) {
+    if (player.maxMana > 0 && def.faith) { // Paladin: Glaube (eigener Name, Farbe, Symbol); im Zorn läuft die Leiste als Zorn-Zeit
+      const wrath = player.faith && player.faith.wrath > 0;
+      icon(ctx, 'bd-faith', bx + 8, y + 8, 18, def.faith.color);
+      txt(ctx, wrath ? G.t('paladin.wrath') : G.t('paladin.faith'), bx + 22, y + 8, F.b13, wrath ? '#fff6dc' : '#f3efff');
+      txt(ctx, memo(T.mana, Math.floor(player.mana), player.maxMana, mkValue), bx + bw, y + 8, F.b13, '#f3efff', 'right');
+      bar(ctx, bx, y + 18, bw, bh, player.mana / player.maxMana, wrath ? '#fff6dc' : player.mana >= player.maxMana ? '#cfe6ff' : def.faith.color);
+    } else if (player.maxMana > 0) {
       icon(ctx, 'bd-mana', bx + 8, y + 8, 18, '#3f8cff');
       txt(ctx, G.t('hud.manaName'), bx + 22, y + 8, F.b13, '#f3efff');
       txt(ctx, memo(T.mana, Math.floor(player.mana), player.maxMana, mkValue), bx + bw, y + 8, F.b13, '#f3efff', 'right');
@@ -584,7 +590,8 @@
         const c = memo(T.cost[i], Math.round(cost), 0, mkCost);
         const cw = textW(ctx, F.b13, c);
         const cx = x + s / 2 + 7;
-        icon(ctx, 'bd-mana', cx - cw / 2 - 9, y + s + 11, 14, '#3f8cff');
+        if (player.classDef && player.classDef.faith) icon(ctx, 'bd-faith', cx - cw / 2 - 9, y + s + 11, 14, player.classDef.faith.color);
+        else icon(ctx, 'bd-mana', cx - cw / 2 - 9, y + s + 11, 14, '#3f8cff');
         txt(ctx, c, cx, y + s + 11, F.b13, noMana ? '#ff6b6b' : '#8fc8ff', 'center');
       }
       // Schweife (Geistfüchsin): „−n“ bzw. fehlende „n/9“ links oben

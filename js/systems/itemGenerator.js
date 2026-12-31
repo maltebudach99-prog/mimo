@@ -36,6 +36,11 @@
   }
 
   // Grundgegenstand der Bereichs-Ausrüstung (kind 'weapon' | 'armor') oder null (unbekannter Bereich, Waffe ohne Klasse)
+  // Waffen gesperrter Klassen (G.classRelease false, 0.9: Paladin bis P4) fallen nur für die Klasse selbst (Vorschau), nie zufällig
+  function lockedFor(base, classId) {
+    return base.type === 'weapon' && !!base.classId && base.classId !== classId && !!G.classRelease && G.classRelease[base.classId] === false;
+  }
+
   function towerBase(zoneId, kind, classId) {
     const T = G.towerData && G.towerData.gear;
     const z = T && T.zones[zoneId];
@@ -87,7 +92,7 @@
 
     _pickBase(classId, type) {
       const list = Object.values(this.data.bases).filter(
-        (b) => b.droppable !== false && (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId)
+        (b) => b.droppable !== false && !lockedFor(b, classId) && (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId)
       );
       return list[Math.floor(Math.random() * list.length)];
     }
@@ -161,7 +166,7 @@
       if (!u) { // Zufall: nur MIMO-Unikate, die nicht exklusiv sind (Turm-Unikate gibt es nur als Erstsieg-Teil)
         const list = Object.values(d.uniques).filter((x) => {
           const b = d.bases[x.base];
-          return !x.exclusive && (x.rarity || 'mimo') === 'mimo' && (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId);
+          return !x.exclusive && !lockedFor(b, classId) && (x.rarity || 'mimo') === 'mimo' && (!type || b.type === type) && (b.type !== 'weapon' || !classId || b.classId === classId);
         });
         u = list[Math.floor(Math.random() * list.length)];
       }

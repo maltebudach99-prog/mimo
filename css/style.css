@@ -821,9 +821,19 @@ button:active:not(:disabled), .button:active, .chip:active { transform: translat
 .touch-ability .hud-key { right: 50%; transform: translateX(50%); bottom: 3px; }
 /* Ultimative: eigener Knopf über den vier anderen, auf flachen Bildschirmen (Handy quer) links daneben */
 .touch-ability.ultimate { grid-column: 1 / -1; grid-row: 1; justify-self: center; border: 3px solid #ffd23f; }
+/* Klassenkraft (0.9 Paladin: Heiliger Zorn): runder Knopf über allen anderen, blass bis der Glaube voll ist, dann ruhiges Leuchten (< 1 Hz) */
+.touch-ability.touch-power { grid-column: 1 / -1; grid-row: 1; justify-self: center; border: 3px solid #cfd9e6; opacity: 0.4; filter: grayscale(0.7); }
+.touch-ability.touch-power.ready { opacity: 1; filter: none; border-color: #fff6dc; animation: touch-power-glow 1.6s ease-in-out infinite; }
+.touch-abilities.with-power .touch-ability.ultimate { grid-row: 2; }
+@keyframes touch-power-glow { 0%, 100% { box-shadow: 0 0 6px 1px rgba(143, 200, 255, 0.55); } 50% { box-shadow: 0 0 16px 4px rgba(255, 246, 220, 0.85); } }
+@media (prefers-reduced-motion: reduce) { .touch-ability.touch-power.ready { animation: none; box-shadow: 0 0 12px 3px rgba(255, 246, 220, 0.8); } }
 @media (max-height: 480px) {
   .touch-ability.ultimate { grid-column: 1; grid-row: 1 / 3; align-self: center; }
   .touch-abilities.with-ultimate { grid-template-columns: repeat(3, 58px); }
+  .touch-abilities.with-power { grid-template-columns: repeat(3, 58px); }
+  .touch-ability.touch-power { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+  .touch-abilities.with-power.with-ultimate .touch-ability.touch-power { grid-row: 1; }
+  .touch-abilities.with-power.with-ultimate .touch-ability.ultimate { grid-row: 2; }
 }
 
 /* An Touch angepasste Menüs: größere Ziele, scrollbare Fenster */

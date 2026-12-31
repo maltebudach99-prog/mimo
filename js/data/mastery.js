@@ -67,6 +67,7 @@
       necromancer: Object.freeze({ m: () => G.t('mastery.titleNecroM'), f: () => G.t('mastery.titleNecroF') }),
       beastmaster: Object.freeze({ m: () => G.t('mastery.titleBeastM'), f: () => G.t('mastery.titleBeastF') }),
       foxspirit: Object.freeze({ m: () => G.t('mastery.titleFoxM'), f: () => G.t('mastery.titleFoxF') }), // 0.5 (Titel vom Nutzer gewählt 08.12.2026); Noten, Marken, Laden und Abzeichen sind für alle Klassen gleich
+      paladin: Object.freeze({ m: () => G.t('mastery.titlePaladinM'), f: () => G.t('mastery.titlePaladinF') }), // 0.9
     }),
     titlePrefix: 'mastery_', // Titel-ID im Titelsystem: mastery_<klasse>
   });

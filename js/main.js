@@ -13,6 +13,10 @@
   G.controlText.refresh();
   G.controlText.watchLayout();
   let title = null;
+  // War das Spiel beim Drücken pausiert (Menü, Rückfrage)? Vor allen anderen Tasten-Empfängern angemeldet (Fenster,
+  // Erfassungsphase): Schließt die Leertaste ein Menü, löst derselbe Tastendruck danach keinen Heiligen Zorn aus (0.9 P2)
+  let pausedAtKey = true;
+  window.addEventListener('keydown', () => { pausedAtKey = !G.game || G.game.loop.paused || G.confirmDialog.isOpen(); }, true);
   const focusNav = new G.FocusNav({
     isActive: () => !!title && title.isOpen,
     root: () => (G.padKeyboard.isOpen() ? G.padKeyboard.root : title.isOpen ? title.focusRoot() : topMenu()),
@@ -465,6 +469,31 @@
     talentFx.event('tailGained', null); // Talent-Auslöser (z. B. „Sturmschweife“)
   };
 
+  // Paladin: Glaube und Heiliger Zorn (js/systems/faith.js) – nicht gespeichert, nach Laden/Welle/Rast Startwert
+  const faith = new G.HolyFaith({ player });
+  player.faith = faith;
+  combat.faith = faith;
+  faith.combat = combat;
+  faith.onWrath = (on) => {
+    if (!on) return;
+    particles.burst('holyLight', player.x, player.y, 26);
+    particles.burst('holySpark', player.x, player.y, 12);
+    audio.play('wrath', 0.7);
+    combat.showText(player.x, player.textY(24), G.t('paladin.wrath'), 'crit');
+    camera.shake(0.2);
+  };
+  faith.onReady = () => {
+    combat.showText(player.x, player.textY(24), G.t('paladin.wrathReady', { how: G.controlText.classPowerHow() }), 'info');
+    audio.play('faithReady', 0.5);
+  };
+  faith.reset();
+  // Klassenkraft (Aktion classPower): Paladin = Heiliger Zorn; andere Klassen: nichts
+  function useClassPower() {
+    const r = faith.activate();
+    if (r === 'notReady') combat.showText(player.x, player.textY(14), G.t('paladin.noWrath'), 'info');
+    return r;
+  }
+
   const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   // Einstellungen anwenden (beim Start, nach dem Laden und bei jeder Änderung)
   function applySettings() {
@@ -512,6 +541,13 @@
     if (!e.repeat && !loop.paused && towerPlace === 'floor' && !(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) {
       if (G.controls.matches(e, 'towerPotion')) return towerItems.request('potion'); // Turm-Vorräte (T6 Teil 2)
       if (G.controls.matches(e, 'towerBuff')) return towerItems.request('buff');
+    }
+    if (faith.data() && G.controls.matches(e, 'classPower') && !(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) {
+      if (e.repeat || loop.paused || pausedAtKey) return;
+      e.preventDefault(); // Leertaste: kein Klick auf einen fokussierten Knopf
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+      useClassPower();
+      return;
     }
     const slot = G.controls.indexOf(e, G.controlData.abilityActions);
     if (slot < 0 || e.repeat || loop.paused) return;
@@ -768,6 +804,7 @@
     pause: () => togglePause(),
     towerPotion: () => { if (!loop.paused && towerPlace === 'floor') towerItems.request('potion'); },
     towerBuff: () => { if (!loop.paused && towerPlace === 'floor') towerItems.request('buff'); },
+    classPower: () => { if (!loop.paused) useClassPower(); },
     menuOverview: () => { if (!title.isOpen) menuOverview.toggle(); },
     menuSkills: () => openIfPlaying(skillMenu),
     menuInventory: () => openIfPlaying(inventoryMenu),
@@ -867,6 +904,7 @@
         hazards.begin(worlds.current().hazards, { level: wave, damageMult: waves.scaling.damageMult, boss: !!(info.boss || info.miniboss) });
         talentFx.onWaveStart(); // „1× pro Welle“-Talente wieder bereit
         tails.reset(); // Geistfüchsin: jede Welle beginnt mit 1 Schweif
+        faith.waveStart(); // Paladin: höchstens carry Glaube mitnehmen, Zorn endet
         updateRun();
       },
       onEncircleWarning() {
@@ -899,6 +937,7 @@
         abilities.clear();
         talentFx.clear();
         tails.reset();
+        faith.reset();
         summons.clear();
         levelUpFx.clear();
         waveHud.clearBanners();
@@ -924,6 +963,7 @@
       else waveHud.showBanner(title, zoneName, '#b48cff');
       talentFx.onWaveStart(); // „1× pro Welle“-Talente gelten je Ebene
       tails.reset();
+      faith.waveStart();
       G.bossKit.setTower(floor, tower.run ? tower.run.tier : 1); // Mindestanteil und Todesangriff der Turm-Bosse (0.6.1)
       if (plan.crumble) G.bossKit.crumbleStart(enemySystem, plan.crumble, plan.crumbleApart); // bröckelnde Kanten (T4 A4, Ebenen 91–99)
       else G.bossKit.crumbleReset(); // alte Raum-Szene nicht festhalten
@@ -1273,6 +1313,7 @@
     abilities.clear();
     talentFx.clear();
     tails.reset();
+    faith.reset();
     summons.clear();
     levelUpFx.clear();
     waveHud.clearBanners();
@@ -1889,9 +1930,11 @@
     const pre06 = slots.ensurePre06Backup(slot); // Schutz zwei Linien: Stand von 0.5.1 (Format ≤ 19) vor dem ersten Schreiben sichern
     // 0.8 (Format 23, Waffenboni): Stand von 0.6 bis 0.7.1 (Format 20 … 22) vor der ersten Migration unverändert sichern
     const pre08 = pre06 === 'failed' ? 'none' : slots.ensurePre08Backup(slot);
+    // 0.9 (Format 24, Paladin): Stand von 0.8 (Format 23) vor dem ersten Schreiben unverändert sichern
+    const pre09 = pre06 === 'failed' || pre08 === 'failed' ? 'none' : slots.ensurePre09Backup(slot);
     // Speicher voll: nichts schreiben, bis der Spieler geantwortet hat. Angeboten wird der Rohtext des betroffenen Platzes
     // (Platz 1 mit beiden Sicherungen: derselbe Text, eine Rückfrage)
-    const slotFailed = pre06 === 'failed' || pre08 === 'failed';
+    const slotFailed = pre06 === 'failed' || pre08 === 'failed' || pre09 === 'failed';
     const pre = pre04 === 'failed' || slotFailed ? 'failed' : 'ok';
     if (pre === 'failed') saveManager.hold = true;
     else {
@@ -1994,6 +2037,7 @@
     abilityData: G.abilityData,
     abilities,
     onCast: (slot) => abilities.queueCast(slot),
+    classPower: { available: () => !!faith.data(), ready: () => faith.full() && faith.wrath <= 0, activate: () => useClassPower() },
   });
 
   // Menü-Klänge und Klick-Feedback für alle Buttons (nur bei Ereignissen, nicht im Game Loop)

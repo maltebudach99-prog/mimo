@@ -32,7 +32,7 @@
 
     eligible(player) {
       return this.data.list.filter(
-        (u) => this.stackCount(u.id) < u.maxStacks && (u.requires !== 'mana' || player.maxMana > 0)
+        (u) => this.stackCount(u.id) < u.maxStacks && (u.requires !== 'mana' || player.usesMana())
       );
     }
 

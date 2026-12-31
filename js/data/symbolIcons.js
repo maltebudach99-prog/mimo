@@ -216,6 +216,15 @@
     'ab-willoRing': ring(4, 19, (x, y) => M.wisp(T(x, y, 0.5))), // vier getrennte Irrlichter
     'ab-foxMirage': cat(M.fox(T(42, 30, 0.75), 'moon!'), M.fox(T(24, 36, 0.85))),
     'ab-foxAwaken': cat(...[-60, -45, -30, -15, 0, 15, 30, 45, 60].map((d) => M.tail(T(C + Math.sin((d * 1.4 * Math.PI) / 180) * 15, 50 - Math.cos((d * 1.4 * Math.PI) / 180) * 15, 0.5, d * 1.4))), M.fox(T(C, 48, 0.5))),
+    // Paladin (0.9 P2, vorläufig bis P4): Sonnenhammer, Schild im Stoß, Weihe-Kreis, Hammer vom Himmel, Schild mit Licht, Sonnenring, Strahl, Lichtsäulen
+    'basic-paladin': cat(M.speed(T(20, 44, 0.6, -45), 'accent'), M.hammer(T(36, 30, 1.1))),
+    'ab-shieldBash': cat(M.speed(T(16, C, 0.7), 'accent'), M.shield(T(38, C, 1.15))),
+    'ab-consecration': cat([[disc(C, C, 22), 'accent', 3]], M.burst(T(C, C, 0.75), 'pearl', 8)),
+    'ab-judgment': cat(M.hammer(T(C, 28, 1.05)), [[P('M16 56L48 56'), 'accent', 3.2]]),
+    'ab-vow': cat(M.shield(T(C, C, 1.3)), M.burst(T(C, 30, 0.45), 'pearl', 8)),
+    'ab-sunCircle': cat([[disc(C, C, 25), 'accent', 2.4]], M.burst(T(C, C, 1.05), 'accent', 12)),
+    'ab-graceBeam': cat([[P('M6 32L58 32'), 'accent', 7]], [[P('M6 32L58 32'), 'pearl', 2.4]], M.burst(T(10, C, 0.5), 'pearl', 8)),
+    'ab-skyVerdict': cat([[P('M16 8L16 54M32 4L32 58M48 8L48 54'), 'accent', 5]], [[P('M16 8L16 54M32 4L32 58M48 8L48 54'), 'pearl', 1.8]]),
 
     // ---------- Talentbäume (js/data/talents.js; 'accent' = Baumfarbe) ----------
     'tree-fire': M.flame(T(C, 34, 1.3), 'accent'),
@@ -375,6 +384,7 @@
     minionSkull: [M.skull(T(C, C, 1.5)), '#8f6bff'],
     minionPaw: [M.paw(T(C, 36, 1.3)), '#b8946a'],
     minionFox: [M.fox(T(C, 34, 1.3), 'accent'), '#5fe3f0'],
+    faith: [M.burst(T(C, C, 1.5), 'accent', 12), '#8fc8ff'], // Glaube (Paladin, 0.9)
   };
   const badgeColors = {};
   for (const [id, [layers, color]] of Object.entries(badges)) { icons['bd-' + id] = layers; badgeColors[id] = color; }

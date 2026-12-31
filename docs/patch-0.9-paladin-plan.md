@@ -57,7 +57,9 @@ Einheiten wie `abilities.js`: Schaden = Wert auf Rang 1, Größe in Spielpixeln,
 | Gelöbnis (`vow`) | 7 | 16 | – | 25 | selbst | Schild 20 % max. Leben, 5 s |
 | Sonnenkreis (`sunCircle`) | 10 | 12 | 45 | 10 | Radius 170 | Verlangsamung ×0,6 für 2 s, Blenden 1,5 s |
 | Strahl der Gnade (`graceBeam`) | 13 | 12 | 8 × 15 | 15 | Länge 450, Breite 24 | ≈ 1 s, heilt 0,8 % je treffendem Tick (≤ 6,4 %) |
-| Himmelsurteil (`skyVerdict`, Ultimative) | 18 | 70 | 6 × 40 je Gegner | 0 | alle Gegner im Bild, Säule Radius 45 | 8 s, Lichtflügel, Porträt-Einblendung |
+| Himmelsurteil (`skyVerdict`, Ultimative) | E6 | 70 | 6 × 40 je Gegner | 0 | alle Gegner im Bild, Säule Radius 45 | 8 s, Lichtflügel, Porträt-Einblendung |
+
+**Himmelsurteil** ist – wie die Ultimativen der anderen Klassen (außer der Füchsin) – die **4. Wahl auf E6 in jedem Baum**, keine Grund-Ultimative ab Stufe 18. Die Bäume kommen erst in P3; in P2 wird Himmelsurteil nur über Tests und den Test-Spielstand geprüft (Beschluss 28.12.2026).
 
 Ränge 3/5 (Vorschlag daten-designer): Schildstoß +20 Breite / Betäubung 1 s · Weihe +25 Radius / +4 Ticks · Richtspruch +25 Radius / Betäubung 0,8 s ·
 Gelöbnis +8 % Schild / heilt 10 % beim Wirken · Sonnenkreis Verlangsamung ×0,45 / +40 Radius · Strahl +12 Breite / +4 Ticks · Himmelsurteil +2 Säulenwellen / heilt 20 %.
@@ -137,10 +139,10 @@ Text in Belegungsansicht und Hinweis „Heiliger Zorn bereit – Leertaste“ ü
 - **Nekromant:** kein Lebensraub im dunklen Baum; Lebenspreis ist Kosten, kein Entzug.
 - **Gegner Todesritter:** dunkelgrau mit eisblauen Augen/Aura, deutlich größer (Bogen e) – dunkler Paladin ohne Eisblau, mit silberweißem Rand und hellen Flügeln.
 
-### 6.2 Talente (bestätigt; Namen mit Vorschlag des Redakteurs, offene Frage 5)
-- **Schutz** – E1 Geweihter Stahl / Standhaft · E2 Schildwacht · Märtyrer · Blendender Schwur · E3 Starkes Gelöbnis / Weites Feld · E4 Doppelstoß · Heiliger Boden · Rüstungsbrecher · E5 Gehärtet / Geübter Stoß · E6 Schildwurf · Lebende Festung · Letztes Gelöbnis
+### 6.2 Talente (bestätigt; Namen seit 28.12.2026 mit den fünf Umbenennungen, Wirkung unverändert)
+- **Schutz** – E1 Geweihter Stahl / Standhaft · E2 Schildhaltung · Märtyrer · Blendender Schwur · E3 Starkes Gelöbnis / Weites Feld · E4 Nachstoß · Heiliger Boden · Panzerbruch · E5 Gehärtet / Geübter Stoß · E6 Schildwurf · Lebende Festung · Letzte Zuflucht
 - **Gnade** – E1 Gesegnet / Eifer · E2 Gabe des Lichts · Überfluss · Lichtquelle · E3 Heilsame Weihe / Heller Strahl · E4 Gebrochenes Licht · Reinigung · Barmherzigkeit · E5 Innere Ruhe / Gebet · E6 Wandelnde Weihe · Heilendes Urteil · Ewiger Glaube
-- **Sonnenfinsternis** – E1 Schwarzes Licht / Kalter Blick · E2 Dunkles Zeichen · Opferbereit · Lange Schatten · E3 Finstere Macht / Scharfe Kante · E4 Schwarze Sonne · Verlorene Weihe · Vollstrecker · E5 Leichtes Opfer / Rastlos · E6 Doppeltes Urteil · Verschlungenes Licht · Schwarzer Zorn
+- **Sonnenfinsternis** – E1 Schwarzes Licht / Kalter Blick · E2 Dunkles Zeichen · Opferbereit · Lange Schatten · E3 Finstere Macht / Scharfe Kante · E4 Schwarze Sonne · Verlorene Weihe · Vollstrecker · E5 Leichtes Opfer / Blinde Hast · E6 Doppeltes Urteil · Verschlungenes Licht · Schwarzer Zorn
 - Himmelsurteil als 4. Wahl auf E6 in jedem Baum. Wirkungen und Zahlen wie in der bestätigten Liste (lokal `Ausgaben/0.9-paladin/talente-vorschlag.md`).
 
 ## 7. Speichern (speicher-waechter)
@@ -203,7 +205,12 @@ Noch offen für den Einbau in P2: Federkerben ≥ 3 px und Flügelspitzen bis (�
 MIMO-Figurenrand in Klassenfarbe `#7dbcff` (≤ 1 Hz); Flegelkette als 3 Ringe, Zacken als stumpfe Trapeze, Kugel im Schwung über dem Schild;
 linker Arm zum Schild; Sonnenfinsternis mit äußerer silberweißer Kontur 1,2 px; blasse Schlagspuren auf Eis kräftiger (blaue Kante ≥ 0,5 Deckkraft).
 
-## 11. Offene Fragen (Entscheidung Nutzer)
+## 11. Entscheidungen des Nutzers (28.12.2026, P2-Auftrag)
+Alle sechs Fragen nach Empfehlung entschieden: 1. Zorn per Taste – Leertaste / Controller B / eigener Touch-Knopf, frei belegbar. 2. Format 24 mit Migration und Sicherung `pre09`.
+3. Waffen nur eigene Optik + Hauptwert. 4. „Sechs Wege hinauf“ bleibt bei 6 Klassen, „Sieben Wege“ später. 5. Umbenennungen Blinde Hast, Nachstoß, Panzerbruch, Schildhaltung, Letzte Zuflucht (Wirkung gleich).
+6. Gegenmaßnahmen aus Abschnitt 8 als Startwerte. Vorschau-Schalter: Paladin bis zur Abnahme von P4 für Spieler gesperrt, nur ungepackt (Test-Verknüpfung) wählbar.
+
+### 11.1 Ursprüngliche Fragen (P1)
 1. Zorn per Taste (Leertaste / B / Touch-Knopf) – Empfehlung: ja, per Taste (Kernentscheidung „sparen oder ausgeben“ bleibt beim Spieler).
 2. Speicherformat 24 mit `pre09` – Empfehlung: ja.
 3. Waffen nur Optik oder eigene Reichweite/Tempo? – Empfehlung: nur Optik + Hauptwert wie bei allen Klassen (kein neues System).

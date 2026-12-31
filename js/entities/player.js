@@ -96,6 +96,7 @@
       this.particles = null;     // optional: G.ParticleSystem
       this.foxLook = null;       // lebende Figur (Schweife, Nachschwingen, Atmen) – nur Klassen mit tails (Geistfüchsin)
       this.tails = null;         // optional: G.SpiritTails (Schaden je Schweif)
+      this.faith = null;         // optional: G.HolyFaith (Paladin: Glaube = Mana ohne Mana-Regeln, Heiliger Zorn)
 
       this.reset();
     }
@@ -145,6 +146,7 @@
       if (this.talents) m *= 1 + this.talents.stat('damage');
       if (G.balance) m *= G.balance.playerDamage; // globaler Balance-Faktor (js/data/balance.js)
       if (this.tails) m *= this.tails.damageMult(); // Geistfüchsin: +2 % je Schweif (1 ohne Schweife)
+      if (this.faith) m *= this.faith.damageMult(); // Paladin: Heiliger Zorn (1 ohne Zorn)
       return m * this.buffs.damageMult;
     }
 
@@ -155,7 +157,7 @@
 
     getAttackSpeedMultiplier() {
       const g = this._gear();
-      return (this.upgrades ? this.upgrades.attackSpeedMult() : 1) * (g ? 1 + g.attackSpeed / 100 : 1) * (1 + this._talent('attackSpeed')) * this.buffs.attackSpeedMult;
+      return (this.upgrades ? this.upgrades.attackSpeedMult() : 1) * (g ? 1 + g.attackSpeed / 100 : 1) * (1 + this._talent('attackSpeed')) * this.buffs.attackSpeedMult * (this.faith ? this.faith.attackSpeedMult() : 1);
     }
 
     getCritChance() {
@@ -194,7 +196,14 @@
       return this.hasPassive('cooldownSurge') ? m * this.passiveDef('cooldownSurge').cooldownMult : m;
     }
 
+    // Echtes Mana? Der Glaube des Paladins (classDef.faith) nutzt den Mana-Wert, aber keine Mana-Regeln (js/systems/faith.js)
+    usesMana() {
+      return this.maxMana > 0 && !(this.classDef && this.classDef.faith);
+    }
+
     getManaCostMultiplier() {
+      // Glaube: keine Mana-Rabatte (Talente, Unendlichkeit); im Heiligen Zorn kosten Fähigkeiten nichts (die Leiste ist die Zorn-Zeit)
+      if (this.classDef && this.classDef.faith) return this.faith && this.faith.wrath > 0 ? 0 : 1;
       const m = Math.max(0.2, 1 - this._talent('manaCost'));
       return this.hasPassive('infinity') ? m * this.passiveDef('infinity').manaCostMult : m;
     }
@@ -290,6 +299,7 @@
     _computeMaxMana() {
       const base = this.classDef.stats.maxMana;
       if (base <= 0) return 0;
+      if (this.classDef.faith) return base; // Glaube: fest, nicht aus Ausrüstung, Trophäen oder Talenten
       const g = this._gear();
       const own = (base + (this.bonusSource && this.bonusSource.manaBonus ? this.bonusSource.manaBonus() : 0)) * (1 + this._talent('mana'));
       return Math.round(own) + (g ? Math.round(g.mana) : 0);
@@ -302,7 +312,8 @@
       this.maxHp = this._computeMaxHp();
       this.hp = healFull ? this.maxHp : Math.max(1, Math.round(this.maxHp * ratio * 10) / 10);
       this.maxMana = this._computeMaxMana();
-      if (healFull) this.mana = this.maxMana;
+      if (healFull && this.classDef.faith) this.mana = Math.min(this.mana, this.maxMana); // Glaube füllt sich nie von selbst
+      else if (healFull) this.mana = this.maxMana;
       else this.mana = Math.min(this.mana, this.maxMana);
     }
 
@@ -326,11 +337,11 @@
       }
       if (this.talentFx && this.talentFx.beforeDamaged(amount)) return 0; // z. B. Talent „Parade“
       const armor = this.getArmor();
-      let dealt = amount * (1 - armor / (armor + this.cfg.armorConstant)) * this.buffs.damageTakenMult * Math.max(0.1, 1 + this._talent('damageTaken')) * this.mercy;
+      let dealt = amount * (1 - armor / (armor + this.cfg.armorConstant)) * this.buffs.damageTakenMult * Math.max(0.1, 1 + this._talent('damageTaken')) * this.mercy * (this.faith ? this.faith.damageTakenMult() : 1);
       if (floor > 0) { const f = floor >= 1 ? floor : floor * this.mercy; if (dealt < f * this.maxHp) dealt = f * this.maxHp; } // Gnadenkegel halbiert den Mindestanteil, nie den Todesangriff
       // Talente: Teil des Schadens vom Mana abziehen, dann Schild
       const ms = this._talent('manaShield');
-      if (ms > 0 && this.mana > 0) {
+      if (ms > 0 && this.mana > 0 && this.usesMana()) {
         const fromMana = Math.min(this.mana, dealt * ms);
         this.mana -= fromMana;
         dealt -= fromMana;
@@ -349,6 +360,7 @@
       if (effect) this.applyEffect(effect);
       if (this.onDamaged) this.onDamaged(dealt);
       if (this.talentFx) this.talentFx.onHurt(dealt, attacker || null);
+      if (this.faith && dealt > 0) this.faith.onHurt(dealt); // Glaube nur, wenn Schaden ankam (nicht vom Schild geschluckt)
       if (this.hp <= 0) this._lethal();
       return dealt;
     }
@@ -453,7 +465,7 @@
     }
 
     restoreMana(amount) {
-      if (this.maxMana > 0) this.mana = Math.min(this.maxMana, this.mana + amount);
+      if (this.usesMana()) this.mana = Math.min(this.maxMana, this.mana + amount);
     }
 
     _die() {
@@ -472,6 +484,7 @@
       this.dead = false;
       this.hp = this.maxHp;
       this.mana = this.maxMana;
+      if (this.faith) this.faith.reset(); // Glaube: Startwert statt voll
       this.poisonTime = 0;
       this.slowTime = 0;
       this.rootTime = this.rootGuard = 0;
@@ -514,6 +527,7 @@
       this.renderLift = 0;
       this.foxLook = null;
       if (this.tails) this.tails.reset();
+      if (this.faith) this.faith.reset(); // Zorn endet
     }
 
     setClass(classId) {
@@ -528,6 +542,7 @@
       this.dead = false;
       this.foxLook = def.tails && G.classVisuals ? G.classVisuals.createLook() : null;
       if (this.tails) this.tails.reset();
+      if (this.faith) this.faith.reset(); // Glaube: Startwert
     }
 
     // Spielfeldgrenze (Weltgröße; im Turm-Raum kleiner, main.js applyBounds)
@@ -630,7 +645,8 @@
       const dy = aim.y - this.y;
       if (dx !== 0 || dy !== 0) this.aimAngle = Math.atan2(dy, dx);
 
-      if (this.maxMana > 0) this.mana = Math.min(this.maxMana, this.mana + this.getManaRegen() * dt);
+      if (this.usesMana()) this.mana = Math.min(this.maxMana, this.mana + this.getManaRegen() * dt);
+      else if (this.faith) this.faith.update(dt); // Glaube: Zeitfenster, Zorn-Zeit (keine Regeneration)
       if (this.attackAnim > 0) this.attackAnim -= dt;
       if (this.noManaTimer > 0) this.noManaTimer -= dt;
 
@@ -777,7 +793,7 @@
       }
       // Ausrüstung auch bei pausiertem Spiel sofort zeigen (nur Versionsvergleich, baut nur bei Änderung neu)
       this.refreshLook();
-      G.classVisuals.drawMarker(ctx, this.classDef, x, y, this.radius, this.foxLook); // Verwandlung skaliert über ctx mit; Fundring Geistfüchsin (A2), unter der Figur
+      G.classVisuals.drawMarker(ctx, this.classDef, x, y, this.radius, this.foxLook || this.faith); // Verwandlung skaliert über ctx mit; Fundring Geistfüchsin (A2), unter der Figur
       if (this.look && G.equipmentLook) {
         // Ebenen: Auren → Füße → Waffe → Körper (Cache) → Schild/Bogen → Schimmer
         const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0, form: null }); // wiederverwendet, keine Allokation je Bild
@@ -821,7 +837,7 @@
       } else if (Object.prototype.hasOwnProperty.call(G.classes, data.classId)) {
         this.setClass(data.classId);
         if (Number.isFinite(data.hp)) this.hp = clamp(data.hp, 1, this.maxHp);
-        if (Number.isFinite(data.mana)) this.mana = clamp(data.mana, 0, this.maxMana);
+        if (Number.isFinite(data.mana) && !this.classDef.faith) this.mana = clamp(data.mana, 0, this.maxMana); // Glaube: nach dem Laden Startwert
       } else {
         throw new Error(`Unbekannte Klasse: ${data.classId}`);
       }

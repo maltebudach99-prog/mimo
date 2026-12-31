@@ -33,7 +33,7 @@
 
     _buildCards() {
       const container = document.getElementById('class-cards');
-      const defs = G.classOrder.map((id) => G.classes[id]);
+      const defs = G.classSelectOrder().map((id) => G.classes[id]); // 0.9: dazu Vorschau-Klassen (nur ungepackte Desktop-Version)
       // 0.7 M3: Liste links (je Klasse eine Zeile mit Figur und Merkmal), gewählte Klasse groß rechts; nur echte Klassen, keine Platzhalter
       const layout = document.createElement('div');
       layout.className = 'cls-layout';

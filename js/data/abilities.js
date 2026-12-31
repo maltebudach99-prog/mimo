@@ -576,6 +576,85 @@
     },
   ];
 
+  // Paladin (0.9 P2): Glaube = Mana ohne Mana-Regeln (js/systems/faith.js), manaCost = Glaube. Farben nur Weiß, Himmelblau,
+  // Warmweiß (element 'holy'). Neue Werte: dash damage/width (Treffer entlang des Vorstoßes), zone healPct (heilt den Spieler
+  // je Tick, solange er im Kreis steht), buff shieldPct (Schild aus max. Leben), beam healPct/healTicks (je treffendem Tick).
+  // Blenden = Markierung 'blind' mit dealt 0,5 (Getroffene verursachen halben Schaden).
+  const paladin = [
+    {
+      id: 'shieldBash', icon: '🛡️', color: '#cfd9e6', unlockLevel: 2,
+      get name() { return G.t('ability.shieldBash.name'); },
+      get description() { return G.t('ability.shieldBash.text'); },
+      type: 'dash', cooldown: 7,
+      params: { distance: 160, duration: 0.18, damage: 55, width: 60, knockback: 400, element: 'holy', effects: { stun: { duration: 0.6 } } },
+      perRank: { damage: 0.15, cooldown: -0.04 },
+      milestones: {
+        3: { get text() { return G.t('ability.shieldBash.rank3'); }, changes: { width: 20 } },
+        5: { get text() { return G.t('ability.shieldBash.rank5'); }, changes: { effects: { stun: { duration: 1 } } } },
+      },
+    },
+    {
+      id: 'consecration', icon: '✴️', color: '#fff6dc', unlockLevel: 3,
+      get name() { return G.t('ability.consecration.name'); },
+      get description() { return G.t('ability.consecration.text'); },
+      type: 'zone', cooldown: 14,
+      params: { target: 'self', delay: 0, ticks: 12, interval: 0.5, damage: 10, radius: 120, healPct: 0.01, visual: 'consecration', element: 'holy' },
+      perRank: { damage: 0.12, radius: 4 },
+      milestones: {
+        3: { get text() { return G.t('ability.consecration.rank3'); }, changes: { radius: 25 } },
+        5: { get text() { return G.t('ability.consecration.rank5'); }, changes: { ticks: 4 } },
+      },
+    },
+    {
+      id: 'judgment', icon: '🔨', color: '#f2f7ff', unlockLevel: 5,
+      get name() { return G.t('ability.judgment.name'); },
+      get description() { return G.t('ability.judgment.text'); },
+      type: 'zone', cooldown: 8, manaCost: 10,
+      params: { target: 'mouse', range: 500, delay: 0.6, ticks: 1, interval: 0.1, damage: 110, radius: 80, visual: 'judgment', element: 'holy' },
+      perRank: { damage: 0.15 },
+      milestones: {
+        3: { get text() { return G.t('ability.judgment.rank3'); }, changes: { radius: 25 } },
+        5: { get text() { return G.t('ability.judgment.rank5'); }, changes: { effects: { stun: { duration: 0.8 } } } },
+      },
+    },
+    {
+      id: 'vow', icon: '🙏', color: '#8fc8ff', unlockLevel: 7,
+      get name() { return G.t('ability.vow.name'); },
+      get description() { return G.t('ability.vow.text'); },
+      type: 'buff', cooldown: 16, manaCost: 25,
+      params: { duration: 5, shieldPct: 0.2, ring: 'shield', castSound: 'wrath' },
+      perRank: { duration: 0.25, cooldown: -0.03 },
+      milestones: {
+        3: { get text() { return G.t('ability.vow.rank3'); }, changes: { shieldPct: 0.08 } },
+        5: { get text() { return G.t('ability.vow.rank5'); }, changes: { healOnCast: 0.1 } },
+      },
+    },
+    {
+      id: 'sunCircle', icon: '☀️', color: '#fff6dc', unlockLevel: 10,
+      get name() { return G.t('ability.sunCircle.name'); },
+      get description() { return G.t('ability.sunCircle.text'); },
+      type: 'nova', cooldown: 12, manaCost: 10,
+      params: { radius: 170, damage: 45, element: 'holy', effects: { slow: { factor: 0.6, duration: 2 }, mark: { id: 'blind', duration: 1.5, dealt: 0.5, color: '#bfe4ff' } } },
+      perRank: { damage: 0.15, radius: 5 },
+      milestones: {
+        3: { get text() { return G.t('ability.sunCircle.rank3'); }, changes: { effects: { slow: { factor: 0.45, duration: 2 }, mark: { id: 'blind', duration: 1.5, dealt: 0.5, color: '#bfe4ff' } } } },
+        5: { get text() { return G.t('ability.sunCircle.rank5'); }, changes: { radius: 40 } },
+      },
+    },
+    {
+      id: 'graceBeam', icon: '🌟', color: '#bfe4ff', unlockLevel: 13,
+      get name() { return G.t('ability.graceBeam.name'); },
+      get description() { return G.t('ability.graceBeam.text'); },
+      type: 'beam', cooldown: 12, manaCost: 15,
+      params: { length: 450, width: 24, ticks: 15, interval: 0.07, damage: 8, healPct: 0.008, healTicks: 8, element: 'holy' },
+      perRank: { damage: 0.15 },
+      milestones: {
+        3: { get text() { return G.t('ability.graceBeam.rank3'); }, changes: { width: 12 } },
+        5: { get text() { return G.t('ability.graceBeam.rank5'); }, changes: { ticks: 4 } },
+      },
+    },
+  ];
+
   // Normalangriff: verändert die Werte aus js/data/classes.js (attack)
   const basicUpgrades = {
     mage: {
@@ -622,6 +701,16 @@
         2: { text: 'Mehr Reichweite (+20)', changes: { range: 20 } },
         3: { text: 'Breiterer Hieb (+25°)', changes: { arcDegrees: 25 } },
         5: { text: 'Blutung (8/s)', changes: { effects: { bleed: { dps: 8, duration: 3 } } } },
+      },
+    },
+    paladin: {
+      icon: '🔸', color: '#fff6dc',
+      get name() { return G.t('ability.lightStrike.name'); },
+      perRank: { damage: 0.07, cooldown: -0.02 },
+      milestones: {
+        2: { get text() { return G.t('ability.lightStrike.rank2'); }, changes: { range: 15 } },
+        3: { get text() { return G.t('ability.lightStrike.rank3'); }, changes: { arcDegrees: 25 } },
+        5: { get text() { return G.t('ability.lightStrike.rank5'); }, changes: { effects: { slow: { factor: 0.7, duration: 1 } } } },
       },
     },
     foxspirit: {
@@ -833,7 +922,22 @@
     },
   };
 
-  const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit };
+  // Paladin: Himmelsurteil – 4. Wahl auf Ebene 6 jedes Talentbaums (talentOnly; die Bäume kommen in 0.9 P3).
+  // Typ 'verdict': waves Säulenwellen im Abstand interval auf jeden Gegner im Bild (damage je Säule, Säule radius nur Optik).
+  ultimates.paladin = {
+    id: 'skyVerdict', icon: '🪽', color: '#f2f7ff', unlockLevel: 18,
+    get name() { return G.t('ability.skyVerdict.name'); },
+      get description() { return G.t('ability.skyVerdict.text'); },
+    type: 'verdict', cooldown: 70,
+    params: { waves: 6, interval: 8 / 6, damage: 40, radius: 45, element: 'holy', castSound: 'wrath' },
+    perRank: { damage: 0.12 },
+    milestones: {
+        3: { get text() { return G.t('ability.skyVerdict.rank3'); }, changes: { waves: 2 } },
+        5: { get text() { return G.t('ability.skyVerdict.rank5'); }, changes: { healOnCast: 0.2 } },
+      },
+  };
+
+  const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit, paladin };
   const byId = {};
   for (const classId of Object.keys(byClass)) {
     for (const a of byClass[classId]) {

@@ -194,8 +194,59 @@
         cosmic: Object.freeze({ light: '#3fb8c8', dark: '#0d2a3a', cloth: '#123848', cape: '#0d2a3a', plate: '#1d5466' }),
       }),
     }),
+
+    // Klasse 7 (0.9): Paladin „Sonnenwächter“. Entwurf docs/klassen/paladin.md, Bauplan docs/patch-0.9-paladin-plan.md, Figur js/entities/paladinLook.js.
+    // Ressource Glaube = umbenanntes Mana (maxMana 100, keine Regeneration). Sperre bis zur Abnahme: G.classRelease (unten).
+    paladin: Object.freeze({
+      id: 'paladin',
+      portrait: 'assets/portraets/paladin.jpg', // Porträt kommt in P4 (bis dahin nur in der Vorschau wählbar)
+      get name() { return G.t('class.paladin.name'); },
+      get description() { return G.t('class.paladin.text'); },
+      get traits() { return [G.t('class.paladin.trait1'), G.t('class.paladin.trait2'), G.t('class.paladin.trait3')]; },
+      stats: Object.freeze({
+        maxHp: 180,
+        armor: 11,
+        speed: 200,
+        maxMana: 100,   // = Glaube (fest; Ausrüstung, Trophäen und Talente ändern ihn nicht – js/systems/faith.js)
+        manaRegen: 0,
+        critChance: 0.08,
+        critMultiplier: 1.5,
+      }),
+      attack: Object.freeze({
+        type: 'melee',
+        damageType: 'physical',
+        damage: 30,
+        cooldown: 0.7,
+        manaCost: 0,
+        animTime: 0.24,
+        range: 95,
+        arcDegrees: 120,
+      }),
+      // Glaube (js/systems/faith.js): eigene treffende Hiebe/Fähigkeiten und eingesteckte Treffer laden auf, höchstens capPerSec je Sekunde.
+      // Jede Welle beginnt mit start, höchstens carry wird mitgenommen. Heiliger Zorn (Aktion classPower, ab max) für wrath.duration s.
+      // Lichtwelle: jeder wave.every-te treffende Hieb (im Zorn jeder wrath.waveEvery-te) schickt eine Welle (wave.damage × Hiebschaden).
+      faith: Object.freeze({
+        start: 20, carry: 50, gainSwing: 3, gainAbility: 2, abilityGap: 1, gainHurt: 4, hurtGap: 0.5, capPerSec: 8,
+        color: '#8fc8ff', icon: '☀️',
+        wrath: Object.freeze({ duration: 8, damageMult: 1.3, attackSpeedMult: 1.2, damageTakenMult: 0.85, waveEvery: 2 }),
+        wave: Object.freeze({ every: 3, damage: 0.5, spec: Object.freeze({ kind: 'lightWave', speed: 620, radius: 30, range: 220, pierce: -1, splashRadius: 0 }) }),
+      }),
+      colors: Object.freeze({ body: '#e8ecf3', trim: '#2f80d8', accent: '#fff1c9', outline: '#141822', glow: '#7dbcff' }),
+    }),
   });
 
   // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional) · Reihenfolge in der Klassenauswahl
   G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster', 'foxspirit']);
+
+  // Neue Klassen, die noch nicht freigegeben sind (0.9: Paladin bis zur Abnahme von P4). false = für Spieler gesperrt:
+  // nicht in G.classOrder, nicht in der Klassenwahl. Nur die Vorschau (G.preview.classes, gesetzt von der ungepackten
+  // Desktop-Version über mimoDesktop.previewClasses → G.preview.all, nie in einer Spieler-Version) zeigt sie an. publish.ps1 -DesktopRelease
+  // bricht ab, solange hier ein false steht. Freigabe: true setzen und die Klasse in G.classOrder aufnehmen.
+  G.classRelease = Object.freeze({ paladin: false });
+  G.preview = G.preview || { classes: [], all: false }; // all: alle gesperrten (js/core/platform.js), classes: einzelne (Tests)
+  // Reihenfolge der Klassenwahl: freigegebene Klassen, dazu Vorschau-Klassen
+  G.classSelectOrder = function () {
+    const extra = Object.keys(G.classRelease).filter((id) => !G.classRelease[id] && G.classes[id] && (G.preview.all === true || G.preview.classes.indexOf(id) >= 0));
+    return extra.length ? G.classOrder.concat(extra) : G.classOrder;
+  };
 })();

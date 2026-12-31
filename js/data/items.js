@@ -70,6 +70,10 @@
     spiritFan: { type: 'weapon', get name() { return G.t('item.base.spiritFan'); }, gender: 'm', main: 'damage', classId: 'foxspirit' },
     bellStaff: { type: 'weapon', get name() { return G.t('item.base.bellStaff'); }, gender: 'm', main: 'magicDamage', classId: 'foxspirit' },
     foxMask: { type: 'weapon', get name() { return G.t('item.base.foxMask'); }, gender: 'f', main: 'mana', classId: 'foxspirit' },
+    // Paladin (0.9; Zeichnung: paladinLook.js)
+    sunhammer: { type: 'weapon', get name() { return G.t('item.base.sunhammer'); }, gender: 'm', main: 'damage', classId: 'paladin' },
+    lightflail: { type: 'weapon', get name() { return G.t('item.base.lightflail'); }, gender: 'm', main: 'attackSpeed', classId: 'paladin' },
+    winglance: { type: 'weapon', get name() { return G.t('item.base.winglance'); }, gender: 'f', main: 'critChance', classId: 'paladin' },
     // Helme
     helm: { type: 'helmet', name: 'Helm', gender: 'm', main: 'hp' },
     hood: { type: 'helmet', name: 'Kapuze', gender: 'f', main: 'critChance' },
@@ -142,6 +146,8 @@
     primalHorn: { base: 'horn', name: 'Horn der Urwildnis', stats: { damage: 1.3, attackSpeed: 1, critChance: 1, hp: 1 }, passive: 'bigBang', flavor: 'Wer es hört, vergisst, dass er je gezähmt war.' },
     // Geistfüchsin (0.5): nötig, sonst hätte der MIMO-Waffenwurf (Boss-Zusatzwurf, Crafting) für sie keine Waffe
     moonBell: { base: 'bellStaff', name: 'Glöckchen des Mondschweifs', stats: { magicDamage: 1.4, mana: 1, critChance: 1, attackSpeed: 1 }, passive: 'prism', flavor: 'Sein Klang ruft Fuchsfeuer aus dem Mondlicht.' },
+    // Paladin (0.9)
+    dawnWatch: { base: 'sunhammer', get name() { return G.t('item.unique.dawnWatch.name'); }, stats: { damage: 1.3, hp: 1, armor: 1, critDamage: 1 }, passive: 'cosmicShield', get flavor() { return G.t('item.unique.dawnWatch.flavor'); } },
     infinityRing: { base: 'signet', name: 'Ring der Unendlichkeit', stats: { attackSpeed: 1.2, critDamage: 1, damage: 1, hp: 1 }, passive: 'infinity', flavor: 'Er hat weder Anfang noch Ende.' },
     // Turm-Unikate (T5 Teil 2): rarity (fehlt = 'mimo'), tower = Bereich; exclusive = nur als Erstsieg-Teil des Bereichs (nie Zufallswurf,
     // nie Crafting). Legendäre Unikate skalieren mit dem Legendär-Faktor. IDs nie umbenennen (gespeichert als uniqueId).

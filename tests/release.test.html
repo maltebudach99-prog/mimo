@@ -649,7 +649,7 @@
 
     await test('Alle Fixtures 0.0–0.5.1 → Format 23 (0.8): jede Waffe sechs gültige Boni, Legendär WK ≥ 15, MIMO feste Startboni, alles andere unverändert, zweimal gleich', () => {
       const M = G.saveMigrations, WB = G.weaponBonusData, WBX = G.weaponBonus;
-      assert(M.CURRENT_VERSION === 23, 'Format ' + M.CURRENT_VERSION);
+      assert(M.CURRENT_VERSION === 24, 'Format ' + M.CURRENT_VERSION); // 24 = 0.9 Paladin (Schritt 23 → 24 ändert nichts)
       const keys = ['SAVE_V0_0', 'SAVE_V0_1', 'SAVE_V0_2', 'SAVE_V0_3_EMPTY', 'SAVE_V0_3', 'SAVE_V0_3_FULL', 'SAVE_V0_4', 'SAVE_V0_5_1'];
       let weapons = 0, legendary = 0, mimo = 0;
       for (const key of keys) {

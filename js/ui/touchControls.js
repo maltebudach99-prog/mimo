@@ -7,7 +7,8 @@
   const STICK_RADIUS = 56;
 
   class TouchControls {
-    constructor({ canvas, input, loop, skillTree, abilityData, abilities, onCast }) {
+    // classPower (optional): { available(), ready(), activate() } – Knopf für die Klassenkraft (Paladin: Heiliger Zorn)
+    constructor({ canvas, input, loop, skillTree, abilityData, abilities, onCast, classPower }) {
       this.canvas = canvas;
       this.input = input;
       this.loop = loop;
@@ -15,6 +16,9 @@
       this.abilityData = abilityData;
       this.abilities = abilities;
       this.onCast = onCast;
+      this.classPower = classPower || null;
+      this._power = false; // Knopf für die Klassenkraft sichtbar
+      this._powerReady = null;
       this.enabled = false;
       this.stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
       this.aimId = null;
@@ -30,6 +34,13 @@
       window.addEventListener('blur', () => this.release());
       if (this.buttonsRoot) {
         this.buttonsRoot.addEventListener('touchstart', (e) => {
+          const w = e.target.closest('[data-power]');
+          if (w) {
+            e.preventDefault();
+            w.classList.add('pressed');
+            if (!this.loop.paused && this.classPower) this.classPower.activate();
+            return;
+          }
           const b = e.target.closest('[data-slot]');
           if (!b) return;
           e.preventDefault();
@@ -37,11 +48,16 @@
           if (!this.loop.paused) this.onCast(Number(b.dataset.slot));
         }, opts);
         this.buttonsRoot.addEventListener('touchend', (e) => {
-          const b = e.target.closest('[data-slot]');
+          const b = e.target.closest('[data-slot], [data-power]');
           if (b) b.classList.remove('pressed');
         });
         // Auch per Maus bedienbar (z. B. Tablet mit Maus)
         this.buttonsRoot.addEventListener('click', (e) => {
+          const w = e.target.closest('[data-power]');
+          if (w) {
+            if (!this.loop.paused && this.classPower) this.classPower.activate();
+            return;
+          }
           const b = e.target.closest('[data-slot]');
           if (b && !this.loop.paused) this.onCast(Number(b.dataset.slot));
         });
@@ -147,6 +163,12 @@
     }
 
     // Gezeichnetes Symbol der Fähigkeit (Emoji nur, falls keins da ist); nur beim Neuaufbau der Knöpfe
+    // Zorn-Knopf: Glaube-Symbol in Himmelblau (kein Emoji – Orange gehört der Gefahr)
+    _powerArt() {
+      const p = this.classPower;
+      return (G.icons && G.icons.html('bd-faith', 36, (p && p.color) || '#8fc8ff', null, 'touch-art')) || '✦';
+    }
+
     _art(id, def) {
       const art = G.icons && G.icons.ability(id);
       return (art && G.icons.html(art, 36, def.color, null, 'touch-art')) || def.icon;
@@ -156,24 +178,36 @@
       if (!this.buttonsRoot || !this.enabled) return;
       const ultimate = this.skillTree.ultimate(); // eigener Knopf, nur wenn gewählt
       const slots = ultimate ? this.skillTree.slots.concat(ultimate) : this.skillTree.slots;
-      const key = slots.join(',');
+      const power = !!this.classPower && this.classPower.available();
+      const key = slots.join(',') + (power ? '|power' : '');
       if (key !== this._slotKey) {
         this._slotKey = key;
-        let html = '';
+        this._power = power;
+        this._powerReady = null;
+        let html = power ? `<button type="button" class="touch-ability touch-power" data-power="1" aria-label="${G.t('paladin.wrath')}">${this._powerArt()}</button>` : '';
         for (let i = 0; i < slots.length; i++) {
           const def = slots[i] ? this.abilityData.byId[slots[i]] : null;
           html += `<button type="button" class="touch-ability${def ? '' : ' empty'}${def && def.ultimate ? ' ultimate' : ''}" data-slot="${i}" aria-label="${def ? def.name : G.t('touch.emptySlot')}">${def ? this._art(slots[i], def) : ''}<span class="hud-key">${i + 1}</span></button>`;
         }
         this.buttonsRoot.innerHTML = html;
         this.buttonsRoot.classList.toggle('with-ultimate', !!ultimate);
+        this.buttonsRoot.classList.toggle('with-power', power);
         this._cooling = [];
       }
       const buttons = this.buttonsRoot.children;
-      for (let i = 0; i < slots.length && i < buttons.length; i++) {
+      const off = this._power ? 1 : 0; // Klassenkraft-Knopf steht vorn
+      if (off) {
+        const ready = this.classPower.ready();
+        if (this._powerReady !== ready) {
+          this._powerReady = ready;
+          buttons[0].classList.toggle('ready', ready);
+        }
+      }
+      for (let i = 0; i < slots.length && i + off < buttons.length; i++) {
         const cooling = !!slots[i] && this.abilities.cooldownFor(slots[i]) > 0;
         if (this._cooling[i] !== cooling) {
           this._cooling[i] = cooling;
-          buttons[i].classList.toggle('cooling', cooling);
+          buttons[i + off].classList.toggle('cooling', cooling);
         }
       }
     }

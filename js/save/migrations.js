@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 23,
+    CURRENT_VERSION: 24,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -298,6 +298,12 @@
           if (!base || base.type !== 'weapon' || G.weaponBonus.sanitize(it.bonuses)) continue;
           it.bonuses = G.weaponBonus.deterministic({ id: it.id, baseId: base.id, type: 'weapon', rarity: it.rarity, uniqueId: it.uniqueId });
         }
+        return save;
+      },
+      // 23 → 24 (Spielversion 0.9 „Paladin“): neue Klasse paladin samt Waffen-Grundtypen. Inhalt bleibt unverändert – die höhere Nummer
+      // sorgt dafür, dass 0.8 einen 0.9-Stand sperrt statt ihn auszudünnen (unbekannte Klasse/Waffen würden sonst verworfen und überschrieben).
+      // Vorher legt slots.ensurePre09Backup() den unveränderten Stand je Platz unter pre09Key ab (main.js playSlot).
+      23: function (save) {
         return save;
       },
     }),

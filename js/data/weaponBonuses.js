@@ -53,6 +53,7 @@
     silentLegion: [['weaponPower', 45], ['vsUndead', 20], ['vsShadow', 18], ['bossDamage', 10], ['critChance', 5], ['lifesteal', 3]],
     primalHorn: [['weaponPower', 45], ['vsBeast', 20], ['attackSpeed', 7], ['critChance', 6], ['critDamage', 15], ['bossDamage', 10]],
     moonBell: [['weaponPower', 45], ['vsShadow', 18], ['attackSpeed', 7], ['critChance', 6], ['bossDamage', 10], ['lifesteal', 3]],
+    dawnWatch: [['weaponPower', 45], ['vsUndead', 20], ['bossDamage', 10], ['critChance', 6], ['attackSpeed', 6], ['critDamage', 15]],
   };
 
   function deepFreeze(obj) {

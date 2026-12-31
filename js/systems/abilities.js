@@ -24,7 +24,7 @@
   const BRUSH_RING_LIFE = 0.55; // Pinselstrich-Ring (Irrlichterkreis, Sturmschweife, Irrlichtsturm): Dauer in s
   const INT_FIELDS = { hits: true, count: true, ticks: true, jumps: true }; // perTail.add rundet diese ab
   // Zonen ohne Ring/Partikel/Klang je Treffer (Dauerflächen)
-  const QUIET_ZONES = { whirl: true, void: true, arrows: true, foxTrail: true, moon: true };
+  const QUIET_ZONES = { whirl: true, void: true, arrows: true, foxTrail: true, moon: true, consecration: true };
 
   // Blatt eines Werts für Schlüssel wie 'damage' oder 'projectile.splashRadius' (wie Talent-Mods in skillTree.js).
   // Verschachtelte Objekte werden kopiert – nur beim Wirken auf einer Kopie benutzt, nie je Bild.
@@ -63,6 +63,7 @@
       this._crossSide = 1;   // Doppelschlag: Bögen wechseln die Seite (0.7 F3, nur Zeichnung)
       this._brushSide = 1;   // Richtung des nächsten Pinselstrichs (Geistfüchsin, wechselt je Schlag)
       this.motion = null;    // { type, t, duration, fromX, fromY, toX, toY, stats }
+      this.verdict = null;   // Himmelsurteil: { stats, wavesLeft, timer, color }
 
       this.zones = new G.Pool(
         () => ({ id: '', stats: null, x: 0, y: 0, delay: 0, totalDelay: 0, ticksLeft: 0, tickTimer: 0, age: 0, color: '' }),
@@ -296,7 +297,7 @@
       const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
       const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
       if (manaCost > p.mana) {
-        this.combat.showText(p.x, p.textY(14), G.t('msg.noMana'), 'info');
+        this.combat.showText(p.x, p.textY(14), (p.classDef && p.classDef.faith ? G.t('msg.noFaith') : G.t('msg.noMana')), 'info');
         return 'mana';
       }
       if (stats.chargeTime > 0) {
@@ -401,7 +402,7 @@
       const emp = this.empower && !REPEAT_EXCLUDED[def.type] ? this.empower : null;
       const manaCost = emp && emp.free ? 0 : stats.manaCost * p.getManaCostMultiplier();
       if (manaCost > p.mana) {
-        this.combat.showText(p.x, p.textY(14), G.t('msg.noMana'), 'info');
+        this.combat.showText(p.x, p.textY(14), (p.classDef && p.classDef.faith ? G.t('msg.noFaith') : G.t('msg.noMana')), 'info');
         return;
       }
       this._commit(def, id, stats, aim, emp, manaCost);
@@ -448,7 +449,7 @@
           }
           break;
         case 'beam':
-          this.beam = { stats, ticksLeft: stats.ticks, tickTimer: 0, color };
+          this.beam = { stats, ticksLeft: stats.ticks, tickTimer: 0, color, healed: 0 };
           break;
         case 'melee': {
           this._strike(def.id, stats, color);
@@ -484,6 +485,8 @@
           const tx = Math.max(p.radius, Math.min(this.world.width - p.radius, p.x + (dx / len) * distance));
           const ty = Math.max(p.radius, Math.min(this.world.height - p.radius, p.y + (dy / len) * distance));
           this._startMotion('dash', tx, ty, stats);
+          // Schildstoß (Paladin): Schaden entlang des Vorstoßes (Ziel nach Hindernis-Kürzung aus motion)
+          if (stats.damage && this.motion) this.combat.hitLine(p.x, p.y, this.motion.toX, this.motion.toY, stats.width || 60, this._damage(stats), this._fillOpts(stats));
           // Ausweich-/Teleport-Effekt: Rauch am Start, Staub entlang des Weges
           if (this.particles) {
             this.particles.burst(stats.element === 'shadow' ? 'shadowSmoke' : 'dust', p.x, p.y, 10);
@@ -537,11 +540,19 @@
             this.buffs.push({ id: def.id, stats, remaining: stats.duration, color, trailTimer: 0, pulseTimer: 0, trail: this._trailZone(stats), basic: this._basicFor(stats) });
           }
           if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
+          if (stats.shieldPct) p.addShield(p.maxHp * stats.shieldPct, stats.duration); // Gelöbnis (Paladin)
           this._recomputeBuffs();
           this._spawnFx('ring', p.x, p.y, 60, 0.4, color);
           if (stats.castSound) this._sound(stats.castSound);
           break;
         }
+        case 'verdict':
+          // Himmelsurteil (Paladin): Säulenwellen auf jeden Gegner im Bild, erste sofort (_updateVerdict)
+          this.verdict = { stats, wavesLeft: stats.waves, timer: 0, color };
+          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
+          if (stats.castSound) this._sound(stats.castSound);
+          if (this.camera) this.camera.shake(0.25);
+          break;
         case 'field': {
           // Ein Feld je Fähigkeit: Neu aufstellen ersetzt das alte (dessen Schlag am Ende entfällt)
           const old = this.fields.findIndex((f) => f.id === def.id);
@@ -817,6 +828,7 @@
 
       this._updateZones(dt);
       this._updateBeam(dt);
+      this._updateVerdict(dt);
       this._updateFields(dt);
 
       let strike = null;
@@ -976,6 +988,8 @@
         z.tickTimer -= dt;
         if (z.tickTimer > 0) continue;
         this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), s.ticks > 1 ? this._repeatOpts(s) : this._fillOpts(s));
+        if (s.healPct && !p.dead && (p.x - z.x) * (p.x - z.x) + (p.y - z.y) * (p.y - z.y) <= s.radius * s.radius) p.heal(p.maxHp * s.healPct); // Weihe: heilt darin
+        if (s.visual === 'judgment') this._spawnFx('pillar', z.x, z.y, s.radius * 0.6, 0.6, z.color); // Richtspruch: Lichtsäule
         if (!QUIET_ZONES[s.visual]) {
           // Magier-Feuerflächen (0.7): Flammen-Einschlag statt gefülltem Ring (weniger und dünnere Ringe)
           const flame = s.element === 'fire' && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire';
@@ -1026,9 +1040,35 @@
       const x2 = p.x + Math.cos(p.aimAngle) * s.length;
       const y2 = p.y + Math.sin(p.aimAngle) * s.length;
       this.combat.hitLine(p.x, p.y, x2, y2, s.width, this._damage(s), this._repeatOpts(s));
+      if (s.healPct && this.combat.lastHits > 0 && b.healed < (s.healTicks || Infinity)) { // Strahl der Gnade: heilt je treffendem Tick
+        b.healed++;
+        p.heal(p.maxHp * s.healPct);
+      }
       b.ticksLeft--;
       b.tickTimer += s.interval;
       if (b.ticksLeft <= 0) this.beam = null;
+    }
+
+    // Himmelsurteil: alle interval s eine Welle Lichtsäulen auf jeden lebenden Gegner im Bild (damage je Säule)
+    _updateVerdict(dt) {
+      const v = this.verdict;
+      if (!v) return;
+      v.timer -= dt;
+      if (v.timer > 0) return;
+      v.timer += v.stats.interval;
+      const cam = this.camera;
+      const list = this.enemySystem.enemies;
+      const dmg = this._damage(v.stats);
+      const o = this._fillOpts(v.stats);
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!e.alive) continue;
+        if (cam && cam.viewWidth > 0 && (e.x < cam.x - e.radius || e.x > cam.x + cam.viewWidth + e.radius || e.y < cam.y - e.radius || e.y > cam.y + cam.viewHeight + e.radius)) continue;
+        this._spawnFx('pillar', e.x, e.y, v.stats.radius, 0.6, v.color);
+        this.combat.dealDamage(e, dmg, o);
+      }
+      this._sound('explosion', 0.5);
+      if (--v.wavesLeft <= 0) this.verdict = null;
     }
 
     _recomputeBuffs() {
@@ -1120,6 +1160,7 @@
       this.fx.releaseAll();
       this.buffs.length = 0;
       this.beam = null;
+      this.verdict = null;
       this.fields.length = 0;
       this.motion = null;
       this.charging = null;
@@ -1248,6 +1289,9 @@
           continue;
         }
         switch (s.visual) {
+          case 'consecration': // Weihe (Paladin), Zeichnung in paladinLook.js
+            if (G.paladinLook) G.paladinLook.drawConsecration(ctx, z.x, z.y, r, t, false);
+            break;
           case 'whirl':
             for (let k = 0; k < 3; k++) {
               ctx.beginPath();

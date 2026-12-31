@@ -29,6 +29,8 @@
     soul: { shape: 'circle', life: [0.5, 1.0], speed: [10, 40], size: [1.5, 3], gravity: -50, drag: 1.5, colors: ['#8f6bff', '#6fd3ff', '#5b2a9e'], glow: true },
     // Geistfüchsin (0.5): türkis-weißes Fuchsfeuer, nie rot/orange (Stilblatt 11.3)
     foxfire: { shape: 'circle', life: [0.4, 0.8], speed: [8, 26], size: [1.2, 2.4], gravity: -45, drag: 1.4, colors: ['#5fe3f0', '#dffbff', '#9fe9f5'], glow: true },
+    holyLight: { shape: 'circle', life: [0.5, 0.9], speed: [10, 40], size: [1.5, 3], gravity: -40, drag: 1.2, colors: ['#ffffff', '#bfe4ff', '#fff6dc'], glow: true }, // Paladin (0.9): nur Weiß, Himmelblau, Warmweiß
+    holySpark: { shape: 'line', life: [0.18, 0.38], speed: [110, 240], size: [4, 7], gravity: 0, drag: 4, colors: ['#ffffff', '#8fc8ff', '#fff6dc'], glow: true },
     spiritSpark: { shape: 'line', life: [0.18, 0.38], speed: [110, 240], size: [4, 7], gravity: 0, drag: 4, colors: ['#dffbff', '#5fe3f0', '#ffffff'], glow: true },
     dissolve: { shape: 'line', life: [0.25, 0.55], speed: [60, 170], size: [3, 7], gravity: -40, drag: 3.5, colors: null, glow: true }, // Gegner-Tod: Funken in Körper-/Akzentfarbe (artStyle.feel.deathSparks)
     // Magier-Feuer (0.7 F2, art-direction.md 18): gold-weiße Glut mit Türkis-Funken, nie Orange
@@ -53,6 +55,7 @@
     arcane: { color: '#2fd6c4', glow: '#ffd27a', trail: null, impact: 'arcaneSpark' }, // Magier: Türkis und Gold
     void: { color: '#127477', glow: '#e0b04a', trail: 'voidSmoke', impact: 'voidSmoke' }, // Magier: Schattenkugel, Schwarzes Loch
     force: { color: '#7fe3ff', glow: '#c58bff', trail: null, impact: 'spark' }, // magische Kraft der anderen Klassen
+    holy: { color: '#bfe4ff', glow: '#fff6dc', trail: 'holyLight', impact: 'holySpark' }, // Paladin (0.9): heiliges Licht
     spirit: { color: '#5fe3f0', glow: '#dffbff', trail: 'foxfire', impact: 'spiritSpark', mark: 'spirit' }, // Geistfüchsin: Fuchsfeuer, Geistbrand (türkis)
     poison: { color: '#7ddc3a', glow: '#b6ff3a', trail: null, impact: 'leaf' },
     rainbow: { color: 'rainbow', glow: '#ff7ad9', trail: 'rainbow', impact: 'rainbow' },
@@ -108,6 +111,7 @@
     packCall: 'nature', warHorn: 'physical', snareNet: 'nature', wildBond: 'nature',
     warBanner: 'physical', huntMoon: 'force',
     foxTrail: 'spirit', tailWhip: 'spirit', foxRoar: 'spirit', spiritEmber: 'spirit', moonBan: 'spirit', spiritOrb: 'spirit', foxAwaken: 'spirit', willoRing: 'spirit', foxMirage: 'spirit', // Geistfüchsin (0.5)
+    shieldBash: 'holy', consecration: 'holy', judgment: 'holy', vow: 'holy', sunCircle: 'holy', graceBeam: 'holy', skyVerdict: 'holy', // Paladin (0.9)
     phaseJump: 'arcane', winterStorm: 'ice', sacrifice: 'shadow', beastForm: 'nature', // durch Talente freigeschaltet
   };
 
@@ -141,6 +145,9 @@
     attack_foxspirit: { group: 'sfx', type: 'sine', f: [1180, 760], d: 0.12, v: 0.18, noise: 0.08, minGap: 0.05 }, // Geistfunke: helles Glöckchen
     attack_necromancer: { group: 'sfx', type: 'none', v: 0, minGap: 0.05 },  // nur Aufnahme (0.7 U1)
     attack_beastmaster: { group: 'sfx', type: 'none', v: 0, minGap: 0.05 },  // nur Aufnahme (0.7 U1)
+    attack_paladin: { group: 'sfx', type: 'noise', f: [1500, 350], d: 0.15, v: 0.28, minGap: 0.05 }, // vorläufig (0.9 P2), Aufnahme wie Krieger
+    wrath: { group: 'sfx', type: 'triangle', f: [520, 1040], d: 0.4, v: 0.22, minGap: 0.5 },            // Heiliger Zorn (vorläufig, Aufnahme wie Stufenaufstieg)
+    faithReady: { group: 'sfx', notes: [988, 1319], d: 0.08, type: 'sine', v: 0.14, minGap: 1 },          // Glaube voll
     tailGrow: { group: 'sfx', type: 'triangle', f: [700, 1400], d: 0.22, v: 0.2, minGap: 0.1 },                    // neuer Schweif
     hit: { group: 'sfx', type: 'noise', f: [2500, 900], d: 0.05, v: 0.18, minGap: 0.035 },
     crit: { group: 'sfx', type: 'square', f: [660, 220], d: 0.09, v: 0.18, noise: 0.3, minGap: 0.05 },

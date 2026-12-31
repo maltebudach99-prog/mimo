@@ -550,9 +550,23 @@
     K.ring(ctx, x, y, r * fr.r, f.colors.fire, fr.alpha * fa, fr.width);
   }
 
-  const DRAWERS = { mage: drawMage, warrior: drawWarrior, ranger: drawRanger, necromancer: drawNecromancer, beastmaster: drawBeastmaster, foxspirit: drawFoxSpirit };
+  // ---------- Paladin (0.9 P2): Figur in js/entities/paladinLook.js; Glaube-Ring unter der Figur als Fundmarke ----------
+  const palOpts = { time: 0, walk: 0, swingOffset: 0 };
+  function drawPaladin(ctx, def, r, progress, swingOffset) {
+    palOpts.swingOffset = swingOffset || 0;
+    palOpts.time = performance.now() / 1000;
+    G.paladinLook.drawTop(ctx, null, def, r, progress, palOpts);
+  }
+  // look = G.HolyFaith des Spielers (player.js übergibt foxLook || faith); ohne: kein Ring
+  function drawPaladinMarker(ctx, x, y, r, faith) {
+    if (!faith || !faith.player || !G.paladinLook) return;
+    const p = faith.player;
+    G.paladinLook.drawFaithRing(ctx, x, y, r, p.mana, p.maxMana, performance.now() / 1000, null);
+  }
+
+  const DRAWERS = { mage: drawMage, warrior: drawWarrior, ranger: drawRanger, necromancer: drawNecromancer, beastmaster: drawBeastmaster, foxspirit: drawFoxSpirit, paladin: drawPaladin };
   const GROUND_DRAWERS = { foxspirit: drawFoxGround };
-  const MARKER_DRAWERS = { foxspirit: drawFoxMarker };
+  const MARKER_DRAWERS = { foxspirit: drawFoxMarker, paladin: drawPaladinMarker };
 
   // Fundmarke einer Klasse (falls vorhanden) über den Gegnern, vor der Figur, in Weltkoordinaten
   function drawMarker(ctx, def, x, y, r, look) {

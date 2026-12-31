@@ -365,6 +365,12 @@ ipcMain.on('mimo:fullscreen', (event) => {
   if (win) win.setFullScreen(!win.isFullScreen());
 });
 // Verknüpfungen: fragen nur, wenn entpackt und noch nie beantwortet
+// Vorschau noch nicht freigegebener Klassen (0.9: Paladin bis P4): NUR die ungepackte Fassung (Testverknüpfung „MIMO 0.6 Test“).
+// Gepackte Spieler-Versionen und der Testbau sagen immer nein, ebenso ungepackt ohne eigenes Testprofil (--profil): sonst würde
+// %APPDATA%\MIMO auf Format 24 gehoben (tests/vorschau.node.js prüft das).
+ipcMain.on('mimo:preview-classes', (event) => {
+  event.returnValue = fromGame(event) && !app.isPackaged && !!opts.profile;
+});
 ipcMain.on('mimo:shortcuts-ask', (event) => {
   event.returnValue = fromGame(event) && app.isPackaged && !TESTBAU && process.platform === 'win32' && !readSetup().shortcutsAsked;
 });

@@ -337,7 +337,7 @@
 
       // Alle Klassen
       const grid = el('div', 'mastery-grid');
-      for (const id of Object.keys(G.classes)) {
+      for (const id of G.classSelectOrder()) { // 0.9: gesperrte Klassen nur in der Vorschau
         const cs = M.classes[id] || null;
         const level = cs ? cs.level : 0;
         const card = el('div', `mastery-card${id === this.tree.classId ? ' current' : ''}${cs ? '' : ' unplayed'}`);

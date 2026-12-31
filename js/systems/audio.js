@@ -346,6 +346,12 @@
         });
         return Promise.all(jobs);
       }).then(() => {
+        // Vorläufige Klänge (0.9 Paladin): like = Aufnahme eines anderen Klangs mitbenutzen, eigene Lautstärke
+        for (const id of Object.keys(M.samples)) {
+          const like = M.samples[id].like;
+          const src = like && !this.samples[id] ? this.samples[like] : null;
+          if (src) this.samples[id] = Object.assign({}, src, { def: M.samples[id], gain: src.gain * Math.pow(10, ((M.samples[id].db || 0) - (src.def.db || 0)) / 20) });
+        }
         this.samplesState = 'ready';
         this._unpack(M.sfxFile);
       }).catch(() => { this.samplesState = Object.keys(this.samples).length ? 'ready' : 'failed'; });

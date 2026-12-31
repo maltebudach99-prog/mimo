@@ -74,6 +74,8 @@
 
     // Gespeicherte Belegung prüfen: Unbekanntes, fest belegte Aktionen und Standardwerte fallen weg. Widerspricht sich danach
     // etwas im selben Bereich, gilt für dieses Gerät der Standard.
+    // Neue Aktionen (added, 0.9: classPower) fehlen in alten Belegungen: Ihre Standard-Eingaben, die eine gespeicherte Aktion im
+    // selben Bereich schon nutzt, fallen weg (die Aktion bleibt dann dort unbelegt), statt die ganze Belegung zu verwerfen.
     normalize(raw) {
       const out = {};
       for (const device of DEVICES) {
@@ -85,6 +87,16 @@
           const list = [...new Set(src[id])];
           if (list.length > MAX_INPUTS || !list.every((x) => this._valid(device, x))) continue;
           if (list.join() !== def[device].join()) clean[id] = list;
+        }
+        for (const id of Object.keys(this.data.actions)) {
+          const def = this.data.actions[id];
+          if (!def.added || def.fixed || Object.prototype.hasOwnProperty.call(src, id) || !Object.keys(clean).length) continue;
+          const ctx = this.contextOf(device, id);
+          const taken = (input) => Object.keys(clean).some((other) => {
+            const c = this.contextOf(device, other);
+            return (c === ctx || c === 'global' || ctx === 'global') && clean[other].includes(input);
+          });
+          if (def[device].some(taken)) clean[id] = def[device].filter((x) => !taken(x));
         }
         if (Object.keys(clean).length && !this.conflicts(device, clean).length) out[device] = clean;
       }

@@ -96,6 +96,7 @@
     render(ctx, alpha) {
       const x = this.prevX + (this.x - this.prevX) * alpha;
       const y = this.prevY + (this.y - this.prevY) * alpha;
+      if (this.kind === 'lightWave') return renderLightWave(ctx, this, x, y);
       let orb = ORB_KINDS[this.kind];
       // Magier (0.7 F2): Feuerball gold-weiß mit dunklem Rand und Türkis-Funken
       const mageLook = !this.allyKind && G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire';
@@ -111,6 +112,25 @@
       else if (orb) renderOrb(ctx, this, x, y, orb);
       else renderArrow(ctx, this, x, y, ARROW_KINDS[this.kind] || ARROW_KINDS.arrow);
     }
+  }
+
+  // Lichtwelle des Paladins (0.9): Sichel quer zur Flugrichtung, himmelblaue Kante und warmweißer Kern, verblasst zum Ende hin.
+  // Farben G.artStyle.paladin.colors (blue/light), kein Rot/Orange/Violett.
+  function renderLightWave(ctx, p, x, y) {
+    const C = G.artStyle.paladin.colors;
+    const q = p.range > 0 ? Math.min(1, p.travelled / p.range) : 0;
+    const R = p.radius * 1.5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(p.dirY, p.dirX));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-R * 0.55, 0, R, -0.95, 0.95);
+    ctx.globalAlpha = 0.75 * (1 - q * 0.6);
+    ctx.lineWidth = 7; ctx.strokeStyle = C.blue; ctx.stroke();
+    ctx.globalAlpha = 1 - q * 0.5;
+    ctx.lineWidth = 3.2; ctx.strokeStyle = C.light; ctx.stroke();
+    ctx.restore();
   }
 
   // Farben je Element (zwischengespeichert; Regenbogen wechselt die Farbe über die Zeit)

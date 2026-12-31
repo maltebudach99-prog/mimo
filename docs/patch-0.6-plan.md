@@ -3011,3 +3011,11 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Offen: kurzer Spieltest des Nutzers mit dem ZIP, danach sein OK zur Freigabe.
 - **0.8 freigegeben (28.12.2026, OK des Nutzers):** `releases/latest` = v0.8, Direkt-Download liefert das 0.8-ZIP, `main` 1a6318f unverändert, Doku-Commit 477a6ac. Nächster Schritt: Dungeon-Plan für 0.9 mit dem Nutzer.
 - **Aufteilung entschieden (Nutzer 28.12.2026: „Ja, so aufteilen“):** 0.9 = Paladin, 0.10 = Dungeon „Versunkene Sonnenzitadelle“ mit Runensteinen, 0.11 = Klingentänzerin + Demo. Dungeon-Ideen in `Ausgaben/0.9-dungeon/notizen.md`, Einzelheiten noch offen. Paladin in vier Etappen: P1 Plan + Figur-Entwurf, P2 spielbar, P3 Talente + dunkler Weg, P4 Titel, Porträt, Balance, Abschluss.
+
+### 0.9 P1 Bauplan und Figur-Entwurf, 28.12.2026 (afb5202) – Befund Berater
+- `patch/0.9` = afb5202, `main` 1a6318f, neuestes Release v0.8. Unter `js/` nur `patchnotes.js` geändert, kein Paladin-Code im Spiel. Alle sieben Bilder selbst angesehen. Keine Tests wiederholt (nur Doku und Überschrift).
+- **Plan gut:** vollständige Stellenliste, Glaube als umbenanntes Mana statt zweitem System, Format 24 mit Sicherung schlüssig, gefährliche Kombinationen mit Gegenmaßnahme. Leertaste und Controller B sind laut `controls.js` nur in Menüs belegt.
+- **Figur noch nicht auf dem Stand der Vorlage** (`01-hauptvorlage-final.webp`): Kontur zu dick, Hammer wirkt wie ein Morgenstern mit losen Zacken, Flügel wie Flossen statt Federn, Schild als offener Bogen statt breiter Turmschild, linker Arm fehlt, Umhang ein Kasten. Neben den anderen Klassen (Bogen e) einfacher gezeichnet. Bogen g: Weihe auf Eis blass. Bogen c: Flegelkugel verschwindet im Schwung hinter dem Schild.
+- Gut: dunkler Weg in drei Stufen klar, Seltenheiten klar, Umriss eindeutig, kein Verwechseln mit dem Todesritter, Glaube-Ring gut lesbar.
+- Klären: Himmelsurteil ist laut bestätigter Liste die 4. Wahl auf E6 (wie bei Magier, Krieger usw.), keine Grund-Ultimative ab Stufe 18. Vorschau-Schalter muss im Teststand des Nutzers an und im Release sicher aus sein.
+- Empfehlung: alle sechs offenen Fragen wie vorgeschlagen. Figur überarbeiten und P2 in einem Auftrag; die Zeichnung liegt in einer eigenen Datei und bleibt änderbar.

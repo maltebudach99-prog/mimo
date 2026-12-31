@@ -22,6 +22,7 @@
   <script src="fixtures/save-v0.2.js"></script>
   <script src="fixtures/save-v0.3-kuenstlich.js"></script>
   <script src="fixtures/save-v0.5.1.js"></script>
+  <script src="fixtures/save-v0.8.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -513,7 +514,7 @@
       assert(rm.getItem(K(2).pre08Key) === null && rm.getItem(K(2).storageKey) === null, 'mit Häkchen');
     });
 
-    await test('Spielstart mit Format-22-Platz (0.7.1): erst Sicherung von vor 0.8, dann Format 23 mit Waffenboni; zweiter Start ändert sie nicht', async () => {
+    await test('Spielstart mit Format-22-Platz (0.7.1): erst Sicherung von vor 0.8, dann Format 24 mit Waffenboni (keine Sicherung von vor 0.9); zweiter Start ändert sie nicht', async () => {
       SaveKeys.clear();
       localStorage.setItem(K(2).storageKey, RAW22);
       const b = await boot(2);
@@ -522,7 +523,8 @@
         assert(b.started && localStorage.getItem(K(2).pre08Key) === RAW22, 'nicht gesichert');
         assert(localStorage.getItem(K(2).pre06Key) === null, 'Format 22 als vor 0.6 gesichert');
         const now = JSON.parse(localStorage.getItem(K(2).storageKey));
-        assert(now.version === 23, 'Format ' + now.version);
+        assert(now.version === 24, 'Format ' + now.version);
+        assert(localStorage.getItem(K(2).pre09Key) === null, 'Format 22 als vor 0.9 gesichert');
         const weapons = now.data.inventory.items.filter((i) => b.G.itemData.bases[i.baseId].type === 'weapon');
         assert(weapons.length > 0 && weapons.every((i) => b.G.weaponBonus.sanitize(i.bonuses)), 'Waffen ohne gültige Boni');
         note = weapons.length + ' Waffen mit Boni';
@@ -531,6 +533,67 @@
       try {
         assert(localStorage.getItem(K(2).pre08Key) === RAW22, 'zweiter Start hat sie verändert');
         assert(c.g.slots.pre08Preview(2).summary.level === 28, 'Vorschau im Spiel');
+      } finally { c.quit(); }
+      return note;
+    });
+
+    // Echter Stand im Format 23 (Desktop 0.8): Prüfdatei aus dem Teststand „Magier, Turm, Waffen“ (nie ändern)
+    const RAW23 = JSON.stringify(parse(window.SAVE_V0_8));
+
+    await test('Vor 0.9: je Platz einmalig gesichert (nur Format 23), nie überschrieben; älter, neuer, unlesbar und leer nicht', () => {
+      assert(JSON.parse(RAW23).version === 23, 'Prüfstand');
+      assert(K(1).pre09Key === 'magierballerung.save.pre09' && K(2).pre09Key === 'magierballerung.save.2.pre09' && K(3).pre09Key === 'magierballerung.save.3.pre09', 'Schlüssel');
+      const st = memory({ [K(1).storageKey]: RAW23, [K(2).storageKey]: RAW22, [K(3).storageKey]: RAW['0.5.1'] });
+      const s = slotsOn(st);
+      assert(s.ensurePre09Backup(1) === 'done' && s.ensurePre09Backup(2) === 'none' && s.ensurePre09Backup(3) === 'none', 'Status');
+      assert(st.getItem(K(1).pre09Key) === RAW23 && st.getItem(K(2).pre09Key) === null && st.getItem(K(3).pre09Key) === null, 'Inhalt');
+      assert(st.getItem(K(1).pre08Key) === null && st.getItem(K(1).pre06Key) === null && st.getItem(K(1).backupKey) === null, 'andere Schlüssel angefasst');
+      const other = JSON.stringify(Object.assign(JSON.parse(RAW23), { savedAt: 1 }));
+      st.setItem(K(1).storageKey, other);
+      assert(s.ensurePre09Backup(1) === 'none' && st.getItem(K(1).pre09Key) === RAW23, 'überschrieben');
+      const cur = JSON.stringify({ game: G.config.gameId, version: 24, savedAt: null, data: {} });
+      for (const raw of [cur, '{Murks']) {
+        const m = memory({ [K(1).storageKey]: raw });
+        assert(slotsOn(m).ensurePre09Backup(1) === 'none' && m.getItem(K(1).pre09Key) === null, 'gesichert: ' + raw.slice(0, 12));
+      }
+      assert(slotsOn(memory()).ensurePre09Backup(2) === 'none', 'leerer Platz');
+      const back = parse(s.pre09Export(1));
+      assert(back.version === 23 && JSON.stringify(back) === RAW23, 'Export verändert (muss in 0.8 importierbar bleiben)');
+      assert(s.pre09Preview(1).summary.level === 100 && s.pre09Preview(3) === null, 'Vorschau');
+      const full = memory({ [K(2).storageKey]: RAW23 });
+      full.full.add(K(2).pre09Key);
+      assert(slotsOn(full).ensurePre09Backup(2) === 'failed' && full.getItem(K(2).pre09Key) === null, 'voll');
+      assert(slotsOn(memory({ [K(3).pre09Key]: RAW23 })).maxFormats().save === 23, 'maxFormats');
+      const rm = memory({ [K(2).storageKey]: RAW23 });
+      slotsOn(rm).ensurePre09Backup(2);
+      slotsOn(rm).remove(2);
+      assert(rm.getItem(K(2).pre09Key) === RAW23, 'ohne Häkchen gelöscht');
+      slotsOn(rm).remove(2, { withBackup: true });
+      assert(rm.getItem(K(2).pre09Key) === null, 'mit Häkchen');
+    });
+
+    await test('Spielstart mit Format-23-Platz (0.8): erst Sicherung von vor 0.9, dann Format 24 ohne Verlust; zweiter Start ändert sie nicht', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(2).storageKey, RAW23);
+      const before = JSON.parse(RAW23).data;
+      const b = await boot(2);
+      let note = '';
+      try {
+        assert(b.started && localStorage.getItem(K(2).pre09Key) === RAW23, 'nicht gesichert');
+        assert(localStorage.getItem(K(2).pre08Key) === null && localStorage.getItem(K(2).pre06Key) === null, 'Format 23 als vor 0.8/0.6 gesichert');
+        const now = JSON.parse(localStorage.getItem(K(2).storageKey));
+        assert(now.version === 24, 'Format ' + now.version);
+        assert(now.data.inventory.items.length >= before.inventory.items.length, 'Gegenstände verloren');
+        const ids = new Set(now.data.inventory.items.map((i) => i.id));
+        assert(before.inventory.items.every((i) => ids.has(i.id)), 'Gegenstand fehlt');
+        assert(now.data.progression.level >= before.progression.level && now.data.player.classId === before.player.classId, 'Stufe/Klasse');
+        assert(JSON.stringify(now.data.tower.best) === JSON.stringify(before.tower.best), 'Turm-Bestwerte');
+        note = now.data.inventory.items.length + ' Gegenstände, Stufe ' + now.data.progression.level;
+      } finally { b.quit(true); }
+      const c = await boot(2);
+      try {
+        assert(localStorage.getItem(K(2).pre09Key) === RAW23, 'zweiter Start hat sie verändert');
+        assert(c.g.slots.pre09Preview(2).summary.level === 100, 'Vorschau im Spiel');
       } finally { c.quit(); }
       return note;
     });
@@ -577,8 +640,8 @@
       // 0.8 W2: jede Waffe trägt sechs Boni – schlimmster Fall: jedes Item eine Waffe
       const perBonus = JSON.stringify(',"bonuses":' + JSON.stringify(G.weaponBonus.roll(Math.random, 0))).length;
       const big = one + perItem * (G.itemData.capacity - 117) + perBonus * G.itemData.capacity;
-      // Kopien: je Platz Stand, Sicherung, vor 0.6, vor 0.8 + Sicherung von vor 0.4
-      const copies = C.slotKeys.length * 4 + 1;
+      // Kopien: je Platz Stand, Sicherung, vor 0.6, vor 0.8, vor 0.9 + Sicherung von vor 0.4
+      const copies = C.slotKeys.length * 5 + 1;
       assert(big * copies + 50000 < 5000000 * 0.5, 'zu groß: ' + Math.round(big) + ' × ' + copies);
       return `117 Items: ${Math.round(one / 1000)} Tsd. Zeichen, volles Inventar mit Waffenboni (${G.itemData.capacity}): ca. ${Math.round(big / 1000)} Tsd., ${copies} Kopien: ca. ${Math.round(big * copies / 1000)} Tsd.`;
     });

@@ -67,7 +67,7 @@
 
   // ---------- Menü-Hauptfarbe je Klasse (Klassenwahl, Meisterschaft): passend zur Figur, keine zwei gleich (art-direction 11.3) ----------
   // Nur Menüs – Zauber- und Figurenfarben bleiben in js/data/classes.js.
-  const classColors = { mage: '#22a7a3', warrior: '#8d9bab', ranger: '#5faa5a', necromancer: '#8f6bff', beastmaster: '#b8946a', foxspirit: '#f1eee8' }; // Werte art-director 25.12.2026
+  const classColors = { mage: '#22a7a3', warrior: '#8d9bab', ranger: '#5faa5a', necromancer: '#8f6bff', beastmaster: '#b8946a', foxspirit: '#f1eee8', paladin: '#8fc8ff' }; // Werte art-director 25.12.2026
 
   G.menuArt = Object.freeze({ isle, journalTabs, badges, mark, prestigeCrystal, brokenCrystal, upgradeColors, classColors });
 })();

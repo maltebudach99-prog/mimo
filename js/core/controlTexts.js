@@ -87,6 +87,13 @@
     return list.length ? G.t('control.key', { key: list.join(G.t('control.or')) }) : G.t('control.unbound');
   }
 
+  // „Leertaste“, „Taste B“, „Zorn-Knopf“ – wie ultimateHow, für die Klassenkraft (Heiliger Zorn)
+  function classPowerHow() {
+    if (device() === 'touch') return G.t('control.wrathButton');
+    const list = names(device(), 'classPower');
+    return list.length ? G.t('control.key', { key: list.join(G.t('control.or')) }) : G.t('control.unbound');
+  }
+
   function byDevice(texts) {
     return texts[device()]();
   }
@@ -205,5 +212,5 @@
   }
 
   C.onChange(refresh);
-  G.controlText = { label, hint, tag, slotLabel, ultimateHow, html, element, refresh, watchLayout, keyName, padName };
+  G.controlText = { label, hint, tag, slotLabel, ultimateHow, classPowerHow, html, element, refresh, watchLayout, keyName, padName };
 })();

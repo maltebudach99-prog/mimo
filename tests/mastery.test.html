@@ -296,7 +296,7 @@
       const content = doc.getElementById('skill-content');
       const tabs = content.querySelectorAll('.skill-tab');
       assert(tabs.length === 3 && tabs[2].textContent.includes('Meisterschaft'), 'Reiter fehlt');
-      assert(content.querySelectorAll('.mastery-card').length === Object.keys(W.G.classes).length, 'Klassenkarten');
+      assert(content.querySelectorAll('.mastery-card').length === W.G.classSelectOrder().length, 'Klassenkarten'); // gesperrte Klassen (0.9 Paladin) nur in der Vorschau
       assert(content.querySelectorAll('.mastery-shop button').length === W.G.masteryData.shop.length, 'Laden');
       assert(!content.textContent.includes('⟦'), 'fehlender Text');
       g.skillMenu.setTab('talents');

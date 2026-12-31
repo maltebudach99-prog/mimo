@@ -938,7 +938,7 @@
         }
       }
       if (Math.random() < r.healChance) this.pickups.spawn('heal', e.x, e.y, 0, 20);
-      if (this.player.maxMana > 0 && Math.random() < r.manaChance) this.pickups.spawn('mana', e.x, e.y, 0, 20);
+      if (this.player.usesMana() && Math.random() < r.manaChance) this.pickups.spawn('mana', e.x, e.y, 0, 20);
 
       if (this.itemDropper) {
         // Boni: Welt (bessere Seltenheit) + Begleiter (mehr/bessere Items)

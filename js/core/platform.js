@@ -9,6 +9,11 @@
 
   G.platform = bridge ? 'desktop' : 'web';
 
+  // Vorschau noch nicht freigegebener Klassen (0.9): nur, wenn die ungepackte Desktop-Version es erlaubt (G.classSelectOrder)
+  let previewAll = false;
+  try { previewAll = !!bridge && typeof bridge.previewClasses === 'function' && bridge.previewClasses() === true; } catch (err) { previewAll = false; }
+  G.preview = { classes: [], all: previewAll };
+
   // Sicherungsdatei: höchstens alle 60 s bei Autosaves; bewusstes Speichern, Schließen, Ausblenden, Klassenwahl sofort
   const BACKUP_GAP_MS = 60000;
   const IMMEDIATE = { manual: true, close: true, hidden: true, class: true, import: true };

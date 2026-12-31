@@ -61,6 +61,8 @@
       this._basicOpts = { critChance: 0, critMultiplier: 1, guaranteedCrit: false, effects: null, extraCritMult: 0, executeThreshold: 0, executeMultiplier: 1, source: 'basic' };
       this.talentFx = null; // optional: G.TalentEffectSystem (Talent-Schaden und -Auslöser)
       this.tails = null;    // optional: G.SpiritTails (Geistfüchsin: Geistenergie, zusätzliches Fuchsfeuer)
+      this.faith = null;    // optional: G.HolyFaith (Paladin: Glaube aus treffenden Hieben/Fähigkeiten, Lichtwelle)
+      this.lastHits = 0;    // Treffer des letzten hitLine (Strahl der Gnade)
       this.onTrail = null;  // (trailSpec, x, y) – Bodenspur von Geschossen (Talente)
       this.onImpact = null; // ({ spec, x, y, damage, dirX, dirY, target }) – Wirkung beim Aufprall (Talente)
       // Schaden aus passiven Item-Effekten löst selbst keine weiteren Effekte aus (noProc)
@@ -131,7 +133,10 @@
       if (attack.type === 'projectile') {
         this.fireProjectiles(attack.projectile, player, player.aimAngle, attack.count || 1, attack.spread || 0, damage, attack.damageType, opts);
       } else if (attack.type === 'melee') {
+        const faith = this.faith && player === this.player ? this.faith : null;
+        if (faith) faith.beginSwing();
         this.hitArc(player.x, player.y, player.aimAngle, attack.range, (attack.arcDegrees * DEG) / 2, damage, opts);
+        if (faith) faith.endSwing(this, player, damage, opts); // einmal Glaube je treffendem Hieb, jeder 3. treffende Hieb: Lichtwelle
         // Schwungspur in Waffenfarbe
         if (this.particles && opts.element && opts.element !== 'physical') {
           const el = G.drawKit ? G.drawKit.elementLook(opts.element) : G.effectData.elements[opts.element];
@@ -228,6 +233,7 @@
         if (ls > 0 && !target.fodder) pl.heal(amount * ls); // Fußvolk (0.6.1): kein Lebensraub, mehr Gegner heilen nicht mehr
         if (pl.equipment) this._itemProcs(target, chain, crit, killed);
         if (this.tails) this.tails.onHit(target, killed, opts.source); // Geistfüchsin: Geistenergie aus eigenen Treffern/Kills
+        if (this.faith) this.faith.onHit(target, opts); // Paladin: Glaube aus eigenen Treffern
       }
       if (talentHit) this.talentFx.onHit(target, chain, crit, killed, opts);
       else if (this.talentFx && opts.source === 'ally') this.talentFx.onAllyHit(target, chain, crit, killed, opts);
@@ -396,8 +402,10 @@
     }
 
     // Alle Ziele entlang einer Linie mit Breite width. Gibt die Anzahl getöteter Ziele zurück.
+    // lastHits = getroffene Ziele (Strahl der Gnade heilt nur bei Treffern)
     hitLine(x1, y1, x2, y2, width, damage, opts) {
       let kills = 0;
+      let hits = 0;
       const sx = x2 - x1;
       const sy = y2 - y1;
       const len2 = sx * sx + sy * sy;
@@ -413,10 +421,12 @@
           const cy = y1 + sy * u - t.y;
           const r = width / 2 + t.radius;
           if (cx * cx + cy * cy > r * r) continue;
+          if (!t.fodder && !(t.def && t.def.prop)) hits++; // Fußvolk/Objekte heilen nicht (wie seit 0.6.1)
           this.dealDamage(t, damage, opts);
           if (!t.isAlive()) kills++;
         }
       }
+      this.lastHits = hits;
       return kills;
     }
 

@@ -8,6 +8,7 @@
 //   padOnly  nur am Controller belegbar; keyFixed: am Controller fest der linke Stick, nur Tastatur belegbar
 //   required darf nicht leer werden (sonst käme man am Controller nicht mehr in die Pause)
 //   fixed    nicht umbelegbar (Zurück, Debug, Menü-Navigation)
+//   added    später hinzugekommen (Version): fehlt sie in einer alten Belegung, verliert sie nur ihre schon vergebenen Eingaben
 // Die Maus bleibt fest: linke Maustaste = Angriff, Mauszeiger = Zielen.
 (function () {
   'use strict';
@@ -32,6 +33,7 @@
     ultimate: { context: 'game', keys: ['Digit5', 'KeyG'], pad: ['Y'] },
     towerPotion: { context: 'game', keys: ['KeyX'], pad: ['X'] }, // Turm: Heiltrank (Quillons Kammer, nur in einer Turm-Ebene)
     towerBuff: { context: 'game', keys: ['KeyV'], pad: ['LS'] },  // Turm: alle vorrätigen Kampf-Buffs
+    classPower: { context: 'game', keys: ['Space'], pad: ['B'], added: '0.9' }, // Klassenkraft (0.9: Heiliger Zorn des Paladins), B im Menü bleibt Zurück
     // Pause: am Controller die Menü-Taste; auf der Tastatur übernimmt das die Zurück-Taste (Esc)
     pause: { context: 'global', keys: [], pad: ['Menu'], padOnly: true, required: true },
     menuOverview: { context: 'global', keys: [], pad: ['View'], padOnly: true }, // alle Menüs auf einen Blick

@@ -65,6 +65,7 @@
   <script src="../js/entities/beastmasterLook.js"></script>
   <script src="../js/entities/companionLook.js"></script>
   <script src="../js/entities/foxLook.js"></script>
+  <script src="../js/entities/paladinLook.js"></script>
   <script src="../js/entities/player.js"></script>
   <script src="../js/entities/projectile.js"></script>
   <script src="../js/entities/enemy.js"></script>
@@ -635,10 +636,29 @@
       return `Öffnen mit 300 Items: ${ms.toFixed(1)} ms`;
     });
 
+    test('Gesperrte Klasse (0.9 Paladin bis P4): ihre Waffen und Morgenwacht fallen nie zufällig, nur für die Klasse selbst', () => {
+      assert(G.classRelease.paladin === false, 'Paladin schon freigegeben – Test anpassen');
+      const PAL = ['sunhammer', 'lightflail', 'winglance'];
+      assert(PAL.every((b) => D.bases[b] && D.bases[b].classId === 'paladin') && D.uniques.dawnWatch, 'Paladin-Daten fehlen');
+      for (let i = 0; i < 600; i++) {
+        const it = gen.generate({ rarity: ['normal', 'epic', 'legendary', 'mimo'][i % 4], ilvl: 20 + (i % 60) });
+        assert(!it || !PAL.includes(it.baseId), 'fällt ohne Klasse: ' + (it && it.baseId));
+      }
+      for (const c of ['warrior', 'mage', 'foxspirit']) for (let i = 0; i < 100; i++) {
+        const it = gen.generate({ rarity: i % 2 ? 'mimo' : 'epic', ilvl: 40, classId: c, type: 'weapon' });
+        assert(!it || !PAL.includes(it.baseId), c + ': ' + (it && it.baseId));
+      }
+      let own = 0;
+      for (let i = 0; i < 60; i++) { const it = gen.generate({ rarity: 'epic', ilvl: 40, classId: 'paladin', type: 'weapon' }); if (it && PAL.includes(it.baseId)) own++; }
+      assert(own === 60, 'Paladin bekommt seine Waffen nicht: ' + own);
+      const u = gen.generate({ rarity: 'mimo', ilvl: 40, classId: 'paladin', type: 'weapon' });
+      assert(u && u.baseId === 'sunhammer', 'Morgenwacht fällt nicht für den Paladin');
+    });
+
     // =================== Turm: Bereichs-Ausrüstung und Unikate (0.6 T5 Teil 2) ===================
 
     const TG = G.towerData.gear, TZ = G.towerData.zones;
-    const CLASSES = ['warrior', 'ranger', 'mage', 'necromancer', 'beastmaster', 'foxspirit'];
+    const CLASSES = ['warrior', 'ranger', 'mage', 'necromancer', 'beastmaster', 'foxspirit', 'paladin'];
 
     test('Turm-Daten: jeder Bereich hat Waffe je Klasse, ein Rüstungsteil, ein Unikat – Texte vorhanden', () => {
       assert(TZ.length === 10 && TZ.every((z) => TG.zones[z.id]), 'Bereiche ohne Ausrüstung');
@@ -656,7 +676,7 @@
       assert(!D.passives.chaosRift.effect, 'Chaoskrone: neuer Effekt');
       const allNames = new Set();
       for (const z of TZ) for (const c of [...CLASSES, 'armor']) allNames.add(G.t('item.tower.' + z.id + '.' + c));
-      assert(allNames.size === 70, 'Namen doppelt: ' + allNames.size);
+      assert(allNames.size === TZ.length * (CLASSES.length + 1), 'Namen doppelt: ' + allNames.size);
       return '10 Bereiche × 6 Waffen + Rüstungsteil, ' + eff.size + ' vorhandene Effekte + Chaosriss';
     });
 

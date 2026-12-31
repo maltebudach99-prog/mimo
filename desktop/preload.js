@@ -25,6 +25,8 @@ function cleanInfo(i) {
 contextBridge.exposeInMainWorld('mimoDesktop', Object.freeze({
   platform: 'desktop',
   quit: () => ipcRenderer.send('mimo:quit'),
+  // Vorschau neuer Klassen (seit 0.9): true nur in der ungepackten Fassung (Hauptprozess entscheidet)
+  previewClasses: () => ipcRenderer.sendSync('mimo:preview-classes') === true,
   toggleFullscreen: () => ipcRenderer.send('mimo:fullscreen'),
   // .mbsave-Text (saveManager.exportString) als Sicherungsdatei; synchron, damit es auch beim Schließen ankommt
   writeBackup: (slot, text) => ipcRenderer.sendSync('mimo:backup', slot, String(text)) === true,

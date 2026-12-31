@@ -144,11 +144,11 @@
 
   // Runenfarbe des Podests, wo die Akzentfarbe der Klasse auf dem Stein zu dunkel wäre
   // freier Platz: violetter Runenschein. Krieger: Stahl (Klassenfarbe), Rot nur im Banner als kleiner Akzent
-  const runeColors = { ranger: '#a7d98c', beastmaster: '#ffb36b', warrior: '#d2dce8', free: '#5fe3d6' };
+  const runeColors = { ranger: '#a7d98c', beastmaster: '#ffb36b', warrior: '#d2dce8', paladin: '#8fc8ff', free: '#5fe3d6' };
 
   // Banner [Tuch, Besatz und Buchstabe, kleiner Akzent (optional)], sonst body/trim der Klasse
   // Krieger: Stahlblau mit rotem Akzent; Geistfüchsin: Türkis wie ihr Leuchten, Buchstabe eisweiß, karmesin nur als Akzent (Kragen)
-  const bannerColors = { warrior: ['#4b5a6c', '#e6ebf0', '#c0392b'], necromancer: ['#4d2790', '#d3c0ff'], ranger: ['#2f7540', '#dff2c8'], foxspirit: ['#1f7c8a', '#e8fbff', '#b0183a'] };
+  const bannerColors = { warrior: ['#4b5a6c', '#e6ebf0', '#c0392b'], necromancer: ['#4d2790', '#d3c0ff'], ranger: ['#2f7540', '#dff2c8'], foxspirit: ['#1f7c8a', '#e8fbff', '#b0183a'], paladin: ['#4a7fb8', '#f2f7ff', '#fff6dc'] };
 
   // Keine echten Namen. Lizenzen mitgelieferter Software: Datei mit dem vollständigen Text.
   // platform: nur dort anzeigen (Electron/Chromium stecken nur in der Desktop-Version; ihre Lizenzdateien LICENSE.electron.txt und

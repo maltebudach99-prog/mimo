@@ -200,6 +200,28 @@
       arrowTip: 2.2,                                      // Pfeilspitze (× Radius, Grenze 2,3)
       nockFrom: 0.5,                                      // ab diesem Anteil der Schussbewegung liegt der nächste Pfeil auf
     },
+    // Paladin „Sonnenwächter“ (0.9): Flügel-Schultern, Turmschild links, Waffe rechts (Sonnenhammer, Lichtflegel, Flügellanze).
+    // Zeichnung js/entities/paladinLook.js. Gold nur Legendär, MIMO türkis-weiß; dunkler Weg (paths) = Schwarzstahl mit silberweißem Rand.
+    paladin: {
+      colors: {
+        outline: '#141822', armor: '#e8ecf3', armorHi: '#ffffff', armorLo: '#aeb8c8', steel: '#d3dae5', blue: '#2f80d8', blueHi: '#7dbcff', blueLo: '#1d5aa3',
+        cape: '#d3dbea', capeLo: '#b0bcd4', fold: '#b3bdcd', feather: '#f4f6fa', featherLo: '#cdd5e1', vein: '#9aa7ba',
+        light: '#fff6dc', sun: '#fff1c9', metal: '#eef1f5', metalLo: '#a9b3c2', grip: '#2f80d8', rim: null,
+        epic: '#b072ff', epicHi: '#d9c8ff', gold: '#e7b43a', goldHi: '#ffe9a0', mimo: '#5ff2e0', mimoHi: '#e8fffb',
+      },
+      paths: { // Stufen des dunklen Wegs (Punkte im Baum Sonnenfinsternis, ab P3): überschreiben nur die genannten Farben
+        twilight: { armor: '#b9c0cc', armorHi: '#e1e6ee', armorLo: '#7d8797', steel: '#c3cad5', blue: '#40618f', blueHi: '#7d97bd', blueLo: '#2a4266',
+          cape: '#8e96a6', capeLo: '#6b7383', fold: '#5f6777', feather: '#d8dde5', featherLo: '#a4adbb', grip: '#40618f', half: true, torn: 1 },
+        eclipse: { armor: '#2c3039', armorHi: '#4c5361', armorLo: '#1e2128', steel: '#8b93a1', blue: '#2b3445', blueHi: '#4b5770', blueLo: '#1a2030',
+          cape: '#1f2229', capeLo: '#2c3039', fold: '#3a3f4a', feather: '#c4cad4', featherLo: '#8a93a2', vein: '#5c6576', metal: '#3a3f4a', metalLo: '#7f8898',
+          sun: '#0b0c10', light: '#f2f5fa', grip: '#2b3445', rim: '#e3e8f0', eclipse: true, torn: 2 },
+      },
+      glow: '#7dbcff',              // MIMO-Leuchten der Figur in Klassenfarbe
+      hand: [0.2, 1.25],            // Waffenhand (× Radius, seitlich rechts)
+      shieldHand: [0.8, -1.1],      // Schildhand (× Radius, hinter dem Schild)
+      reach: 2.3,                   // Waffe höchstens 2,3 × Radius (in Ruhe)
+      faithRing: { r: 2.0, width: 2.6, under: 4.6, track: 2, trackAlpha: 0.25, pulse: 0.8 }, // Glaube: schmaler Ring unter der Figur
+    },
     // Nekromant (0.7 F5): Knochenkrone, spitzer Kragen, Rauchmantel, Sichel rechts, Seelenflamme links. Zeichnung
     // js/entities/necromancerLook.js. rim = violetter Außenrand um die ganze Figur (sonst dunkel auf dunklem Boden).
     necromancer: {
