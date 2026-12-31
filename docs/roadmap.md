@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 28.12.2026 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (Etappe P3 gebaut, danach P3b Balance, P4, Release; Arbeitsbranch `patch/0.9`)
+Stand: 28.12.2026 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (Etappen P3 und P3b gebaut, danach P4, Release; Arbeitsbranch `patch/0.9`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -316,7 +316,8 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **P3b Balance** (neu 31.12.2026): Grund – ein echter 0.8-Spielstand macht über seine sieben Items etwa 468-mal so viel Schaden wie ohne (Zahlen lokal in
   `Ausgaben/spielstaende-0.8/notizen.md`), das Spiel ist damit zu leicht. Inhalt: sehr hohe Item-Werte wirken über einer Grenze abgeschwächt (abnehmender Ertrag);
   +10 ist keine Verdoppelung mehr; Gegner der normalen Welten werden zäher; MIMO-Dimension und Turm werden so angepasst, dass niemand festhängt.
-  Genaue Werte erst nach Messung und Freigabe durch den Nutzer. Die Spielstände in `Ausgaben/spielstaende-0.8/` bleiben lokal und werden nie hochgeladen.
+  Gebaut 31.12.2026 (gemessen, wartet auf den Spieltest): Schwellen Schaden 120 %, Tempo 60 %, Krit-Schaden 150 %; +10 = +60 %; spätes Wachstum ab dem Eisreich;
+  MIMO je Welle +10,5 % Leben / +4,5 % Schaden; Turm II/III leichter. Ohne Formatänderung. Die Spielstände in `Ausgaben/spielstaende-0.8/` bleiben lokal und werden nie hochgeladen.
 
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen (Einzelheiten folgen vom Berater; 10 Räume, großer Boss in Raum 10) – Beschluss:
@@ -329,7 +330,18 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - Demo-Version für das **Steam Next Fest**
 - **Zweiter Dungeon**: hier oder im Feinschliff vor 1.0 (dann entscheiden, `docs/beschluss-turm-dungeons.md`)
 
-### Feinschliff & Beta (nach 0.11, Versionsnummer offen)
+### 0.12 – Waffen-Erwachen (Beschluss Nutzer 31.12.2026: „Ja, so einplanen“; nach der Klingentänzerin)
+- **Waffen weiterentwickeln:** Ist eine Waffe auf +10, kann sie „erwachen“ und wird eine neue, größere und wildere Form – zweimal:
+  Grundform → Erwacht → Vollendet, jede Form wieder +0 bis +10. +0 der neuen Form ist mindestens so stark wie +10 der alten.
+- Erwachen gelingt immer, kostet seltenes Material (z. B. von Dungeon-Bossen). Seltenheit, Waffenboni, Name und Verkaufsschutz bleiben.
+- Wenig zusätzliche reine Stärke, dafür je Form ein sichtbarer neuer Effekt am Grundangriff (Items machten das Spiel zu leicht, P3b).
+  Platz dafür: P3b rechnet +10 = +60 % (statt Verdopplung) mit Obergrenze max × 2 je Wert und abflachenden Summen – zwei weitere
+  Formen passen ohne Umbau hinein.
+- Optik: größer und wilder; Trefferfläche nur ändern, wenn man es sieht; Seltenheitsfarben bleiben. Umfang 8 Klassen × 3 Waffen × 2 Formen
+  = 48 neue Formen; Turmwaffen und MIMO-Unikate zuerst mit gemeinsamen Zusatzteilen. Braucht eine Formatänderung mit Migration.
+- Notizen: `Ausgaben/waffen-erwachen/notizen.md` (lokal). Nur geplant, noch nichts gebaut.
+
+### Feinschliff & Beta (nach 0.12, Versionsnummer offen)
 - Englisch vollständig
 - Großer Balance-Durchgang über alle 8 Klassen, inkl. Turm und Dungeons
 - Beta-Test mit echten Spielern, Fehlerbehebung, Leistung auf schwächeren Geräten / Steam Deck

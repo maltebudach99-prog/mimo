@@ -55,15 +55,24 @@
 
   // Werte eines verbesserten Items (+1 … +10): jede Stufe +X % (siehe js/data/crafting.js)
   function upgradedStats(baseStats, level, data) {
-    const per = G.craftingData ? G.craftingData.upgrade.statBonusPerLevel : 0.1;
+    const per = G.craftingData ? G.craftingData.upgrade.statBonusPerLevel : 0.06; // Ersatz nur ohne crafting.js (Testseiten), gleich wie dort
     const out = {};
     for (const key of Object.keys(baseStats)) {
       const def = data.stats[key];
-      const v = Math.round(baseStats[key] * (1 + per * level) * 10) / 10;
+      // Jede Stufe mindestens +0,1 (0.9 P3b: bei kleinen Werten sonst gleiche Zahl nach dem Runden)
+      const v = Math.max(Math.round(baseStats[key] * (1 + per * level) * 10) / 10, Math.round((baseStats[key] + 0.1 * level) * 10) / 10);
       // Verbesserung darf die normale Obergrenze überschreiten (bis zum Doppelten)
       out[key] = def ? Math.min(def.max * 2, v) : v;
     }
     return out;
+  }
+
+  // Abflachung einer Ausrüstungssumme (0.9 P3b, Daten: G.balance.itemCurve): bis soft unverändert, darüber
+  // soft + 2·scale·(√(1 + (x − soft)/scale) − 1) – stetig, ohne Knick, steigt immer weiter. Werte ohne Kurve bleiben gleich.
+  function diminish(key, x) {
+    const c = G.balance && G.balance.itemCurve ? G.balance.itemCurve[key] : null;
+    if (!c || !(x > c.soft)) return x;
+    return c.soft + 2 * c.scale * (Math.sqrt(1 + (x - c.soft) / c.scale) - 1);
   }
 
   class ItemGenerator {
@@ -245,5 +254,5 @@
   }
 
   G.ItemGenerator = ItemGenerator;
-  G.itemMath = Object.freeze({ computeScore, sellValue, upgradedStats, towerName });
+  G.itemMath = Object.freeze({ computeScore, sellValue, upgradedStats, towerName, diminish });
 })();

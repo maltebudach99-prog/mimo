@@ -227,7 +227,8 @@
 
     // =================== Verbessern ===================
 
-    await test('Verbessern +1 … +10: steigende Kosten, +10 % Werte pro Stufe', () => {
+    // 0.9 P3b: +6 % je Stufe statt +10 % (+10 = +60 % statt Verdopplung), jede Stufe mindestens +0,1 – bewusste Änderung
+    await test('Verbessern +1 … +10: steigende Kosten, +6 % Werte pro Stufe', () => {
       const env = makeEnv();
       const item = env.gen.generate({ rarity: 'epic', ilvl: 10, classId: 'warrior', type: 'helmet' });
       env.inventory.add(item);
@@ -241,7 +242,7 @@
         assert(env.crafting.upgrade(item), `Stufe ${lvl} fehlgeschlagen`);
       }
       assert(item.upgrade === 10 && env.crafting.upgradeCost(item) === null && !env.crafting.upgrade(item));
-      for (const k of Object.keys(base)) near(item.stats[k], Math.min(G.itemData.stats[k].max * 2, Math.round(base[k] * 2 * 10) / 10), 0.11, k);
+      for (const k of Object.keys(base)) near(item.stats[k], Math.min(G.itemData.stats[k].max * 2, Math.max(Math.round(base[k] * 1.6 * 10) / 10, Math.round((base[k] + 1) * 10) / 10)), 0.11, k);
       assert(env.inventory.displayName(item).endsWith('+10'));
       return `Glüglü-Kosten Episch: ${[1, 5, 10].map((l) => Math.round(CD.upgrade.glueglueBase.epic * Math.pow(CD.upgrade.glueglueGrowth, l - 1))).join(' → ')}`;
     });
@@ -300,14 +301,14 @@
       env.inventory.add(ring); env.inventory.equip(ring.id);
       const d0 = env.player.getDamageMultiplier();
       env.inventory.setUpgrade(ring, 5);
-      near(env.player.getDamageMultiplier(), d0 / 1.1 * 1.15, 1e-9, 'Schaden nach +5');
+      near(env.player.getDamageMultiplier(), d0 / 1.1 * 1.13, 1e-9, 'Schaden nach +5');
       const sell0 = G.itemMath.sellValue(Object.assign({}, ring, { upgrade: 0 }), G.itemData);
       assert(env.inventory.sellValue(ring) > sell0, 'Verkaufswert steigt nicht');
       const data = JSON.parse(JSON.stringify(env.inventory.serialize()));
       assert(data.items[0].stats.damage === 10 && data.items[0].upgrade === 5, 'Grundwerte/Stufe nicht gespeichert');
       const inv2 = new G.Inventory({ data: G.itemData });
       inv2.deserialize(data);
-      assert(inv2.items[0].upgrade === 5 && inv2.items[0].stats.damage === 15 && inv2.items[0].baseStats.damage === 10);
+      assert(inv2.items[0].upgrade === 5 && inv2.items[0].stats.damage === 13 && inv2.items[0].baseStats.damage === 10);
     });
 
     // =================== Rezepte ===================

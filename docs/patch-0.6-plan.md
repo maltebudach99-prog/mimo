@@ -3057,3 +3057,17 @@ Idee des Nutzers für die Zeit nach MIMO: Website mit Forum, Wiki, Patchnotes un
 
 ## Idee Waffen weiterentwickeln (31.12.2026)
 Wunsch des Nutzers: nach +10 wird die Waffe zu einer neuen, größeren, wilderen Form, zweimal. Notizen und Vorschlag (eigenes Update nach 0.11): `Ausgaben/waffen-erwachen/notizen.md`. **Beschluss Nutzer („Ja, so einplanen“): Update 0.12 „Waffen-Erwachen“ nach 0.11.** Beim nächsten Prompt (P3b) von VS Code in docs/roadmap.md eintragen lassen. Für P3b beachten: Werte müssen Platz für zwei weitere Formen lassen.
+
+## Prüfung 0.9 P3 (31.12.2026, Berater, Commit 687e8ba): in Ordnung, wartet auf Spieltest
+- `main` 1a6318f und v0.8 unverändert, Paladin gesperrt. 309 Tests auf acht Seiten selbst wiederholt, alle bestanden (VS Code: 1167/1168, Ausnahme Aeryx-Leistungstest).
+- Selbst nachgeholt (bei VS Code nur gelesen): Klassenwechsel Paladin → Krieger → Paladin, Seite zurücksetzen und Prestige mit voller Sonnenfinsternis. Stufe, Punkte und Aussehen stimmen, keine Fehler. Weiter offen: Talentmenü mit echtem Controller und Touch.
+- Drei Stufen, Gelöbnis, Zorn und Sonnenkreis klar unterscheidbar.
+- Messung nur zwei Läufe je Bau; Paladin dunkel ≈ 25–30 % über dem Krieger in Welle 13. In P3b mitmessen.
+- Aeryx-Leistung: 12,3–13,2 ms über der Grenze von 12, auch vor P2b → „Rechner“ ist nicht bewiesen, vor dem Release einmal gegen v0.8 messen.
+- Klein für P4: Symbol Verschlungenes Licht ohne Violett; durchgestrichener Tropfen bei zu wenig Glaube sollte das Glaube-Zeichen sein; Zorn kommt in kurzen Wellen erst am Ende (nach P3b neu messen, weil Wellen dann länger dauern).
+- Vorschlag: Verschlungenes Licht darf auch im Schwarzen Zorn erstatten (Rückgabe des Preises, keine Heilung; E6 schließt beide Schlüsselsteine zusammen aus: „Nur ein Schlüsselstein je Build“).
+- Testprofil: `teststand-0.9-p3-sonnenfinsternis` in Platz 1, Platz 2 und 3 unverändert, Sicherung `Ausgaben/0.9-p3/sicherung-testprofil-vor-p3/`.
+- **Spieltest P3 bestanden (Nutzer 31.12.2026: „find ich sehr gut so“).** Talente und dunkler Weg abgenommen. P3b-Prompt übergeben: messen, Werte auf patch/0.9 einbauen, dann Spieltest des Nutzers vor P4.
+
+## Klingentänzerin 0.11: Bildvorlagen vollständig (31.12.2026)
+14 Bilder und Bewertung in `Ausgaben/0.11-klingentaenzerin/notizen.md`. Drei Waffen (Wellenklinge, Zwillingsklingen, Flutgleve), Mantel indigoblau mit weißen Wellen. Talentbäume noch offen.

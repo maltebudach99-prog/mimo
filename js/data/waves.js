@@ -29,6 +29,12 @@
       speedCapFactor: 0.9,
       rewardPerWave: 0.04,   // +4 % XP/Glüglü pro Welle
       bossHpPerWave: 0.08,   // Bosse/Mini-Bosse steigen langsamer (sonst werden Kämpfe zu lang)
+      // Spätes Wachstum (0.9 P3b): ab effektiver Welle late.from (Welle + waveOffset) zusätzlich × (1 + k·(e − from)²) auf Leben,
+      // Schaden und Belohnung (Ausgleich für längere Wellen) – Wald, Vulkan und Eisreich (fast) unverändert, Kristallhöhlen
+      // Welle 10 Leben ×1,33, Sturmgipfel Welle 10 ×1,61, Welle 30 ×2,27. Nur die
+      // Hauptwelten ohne eigenes growth (MIMO hat eine eigene Kurve, js/data/worlds.js), nicht die Turm-Kurve.
+      // Messung: Ausgaben/0.9-p3b/messung.md
+      late: Object.freeze({ from: 24, hp: 0.0003, damage: 0.00012, reward: 0.0001 }),
     }),
 
     spawn: Object.freeze({

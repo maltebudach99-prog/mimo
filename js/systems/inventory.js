@@ -295,8 +295,50 @@
       }
       for (const eff of Object.keys(t.passiveDefs)) t.passiveDefs[eff] = t.passiveDefs[eff].def;
       if (t.passives.size === 0) t.passives = EMPTY_PASSIVES;
+      // Abflachung (0.9 P3b): t[k] = wirksamer Wert (davon lesen alle), t.raw[k] = reine Summe der Teile (nur Anzeige/Vergleich)
+      t.raw = {};
+      for (const k of this.data.statOrder) t.raw[k] = t[k];
+      this._effective(t.raw, t);
       this._totals = t;
       return t;
+    }
+
+    // Einzige Rechenstelle der Abflachung (0.9 P3b): Rohsummen raw → wirksame Werte in out (G.itemMath.diminish, Daten
+    // G.balance.itemCurve). Klassen mit magischem Angriff: Schaden + Magieschaden zählen zusammen als EIN Topf (Kurve „damage“),
+    // anteilig zurückverteilt – sonst hätten sie zwei voll zählende Töpfe. Andere Werte je für sich.
+    _effective(raw, out) {
+      const f = G.itemMath && G.itemMath.diminish;
+      for (const k of this.data.statOrder) out[k] = f ? f(k, raw[k]) : raw[k];
+      const cls = G.classes ? G.classes[this.classIdProvider()] : null;
+      if (f && cls && cls.attack && cls.attack.damageType === 'magic') {
+        const sum = raw.damage + raw.magicDamage;
+        const k = sum > 0 ? f('damage', sum) / sum : 1;
+        out.damage = raw.damage * k;
+        out.magicDamage = raw.magicDamage * k;
+      }
+      return out;
+    }
+
+    // Beitrag eines Teils zum Wert key in totals(): Werte + Waffenboni desselben Werts; klassenfremde Teile zählen nicht
+    _contribution(item, key) {
+      if (!item || (item.classId && item.classId !== this.classIdProvider())) return 0;
+      let v = item.stats[key] || 0;
+      if (item.bonuses) for (const b of item.bonuses) if (b.type === key) v += b.value;
+      return v;
+    }
+
+    // Unterschied je Wert, wenn item statt target getragen würde (0.9 P3b, Vergleich im Tooltip): { raw, eff } = Änderung der
+    // Rohsumme bzw. des wirksamen Werts (mit Abflachung, Boni und Klassenregel wie totals()); damped = die Abflachung greift.
+    // Ohne target: item käme in einen leeren Platz. Nur bei Ereignissen (Tooltip), nicht im Spielablauf.
+    effectiveDelta(item, target, key) {
+      const t = this.totals();
+      const swapOut = target && this.slotOf(target.id) ? target : null;
+      const next = Object.assign({}, t.raw);
+      for (const k of this.data.statOrder) next[k] += this._contribution(item, k) - this._contribution(swapOut, k);
+      const eff = this._effective(next, {});
+      const raw = next[key] - t.raw[key];
+      const d = eff[key] - t[key];
+      return { raw, eff: d, damped: Math.abs(d - raw) >= 0.05 };
     }
 
     // ---------- Doppelte & Aufräumen ----------
@@ -345,6 +387,7 @@
       const out = [];
       for (const item of this.items) {
         if (this.isProtected(item) || item.locked || this.isEquipped(item.id)) continue;
+        if (item.upgrade > 0) continue; // 0.9 P3b: verbesserte Teile nie vormerken (+10 zählt jetzt +60 %, der Vergleich kann kippen)
         if (G.weaponBonus && G.weaponBonus.weaponPower(item) >= keepWp) continue;
         const d = dups.get(item.id);
         const duplicateNotBest = d && d.count > 1 && !d.best;

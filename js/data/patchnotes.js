@@ -12,6 +12,14 @@
       date: null,
       title: 'Paladin',
       sections: {
+        Balance: [
+          'Ausrüstung: Schaden, Magieschaden, Krit-Schaden und Angriffstempo aller getragenen Teile zählen nur bis zu einer Schwelle voll: Schaden 120 %, Angriffstempo 60 %, Krit-Schaden 150 %. Darüber zählt jeder weitere Punkt weniger, hilft aber immer noch, eine harte Grenze gibt es nicht. Bei Klassen mit Magieschaden zählen Schaden und Magieschaden zusammen. Leben, Rüstung und Krit-Chance haben keine Schwelle. Es gehen keine Gegenstände verloren, Seltenheit und Stufen bleiben.',
+          'Das Inventar zeigt bei hohen Werten den wirksamen Wert und die Summe der Teile. Der Vergleich von Gegenständen zeigt den wirksamen Unterschied.',
+          'Verbessern: Jede Stufe bringt jetzt +6 % statt +10 % (+10 ergibt +60 % statt der doppelten Werte), und jede Stufe bringt immer etwas. Bereits verbesserte Gegenstände behalten ihre Stufe, ihre Werte werden neu berechnet und sind dadurch etwas niedriger. „Aufräumen“ markiert verbesserte Gegenstände nicht mehr.',
+          'Gegner: Verzauberter Wald, Vulkan und Eisreich bleiben wie bisher. Danach wachsen Leben und Schaden der Gegner mit jeder Welle stärker: In den Kristallhöhlen haben sie auf Welle 10 etwa 33 % mehr Leben, im Sturmgipfel auf Welle 30 etwa das 2,3-Fache an Leben und 50 % mehr Schaden. Dafür gibt es mehr XP und Glüglü (Sturmgipfel Welle 30 etwa +40 %).',
+          'MIMO-Dimension: Späte Wellen sind weniger zäh, dafür gefährlicher. Das Leben der Gegner steigt je Welle um 10,5 % statt 12 %, ihr Schaden um 4,5 % statt 4 %.',
+          'Turm: Passend zur neuen Ausrüstung sind Stufe II und III leichter. Stufe II: Leben ×9,5 statt ×13. Stufe III: Leben ×130 statt ×169, Schaden ×9,8 statt ×10,9. Die Todesangriffe der Turm-Bosse bleiben unverändert.',
+        ],
         Verbesserungen: [
           'Vor dem ersten Start von 0.9 wird jeder Spielstand einmalig gesichert („Sicherung von vor 0.9“ in der Platzverwaltung). Ein Spielstand aus 0.9 lässt sich in 0.8 nicht öffnen.',
         ],

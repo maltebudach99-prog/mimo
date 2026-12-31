@@ -94,10 +94,13 @@
     },
   };
 
-  // Verbessern: Stufe +1 … +10, jede Stufe +10 % auf alle Werte des Items
+  // Verbessern: Stufe +1 … +10, jede Stufe +6 % auf alle Werte des Items (0.9 P3b: vorher +10 %, +10 war eine Verdopplung;
+  // jetzt +60 %). Jede Stufe hebt jeden Wert um mindestens 0,1 (G.itemMath.upgradedStats). Gespeichert sind nur die Grundwerte,
+  // die verbesserten Werte entstehen beim Laden neu – darum ohne Formatänderung. Obergrenze je Wert bleibt max × 2 (Platz für
+  // spätere Formen, 0.12 „Waffen-Erwachen“).
   const upgrade = {
     maxLevel: 10,
-    statBonusPerLevel: 0.1,
+    statBonusPerLevel: 0.06,
     glueglueBase: { normal: 20, epic: 60, legendary: 150, mimo: 400 },
     glueglueGrowth: 1.7, // Kosten × 1,7 pro Stufe (Patch 0.1: vorher 1,55)
     // Materialkosten je Zielstufe (Formeln: n = Zielstufe)

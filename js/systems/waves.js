@@ -105,6 +105,17 @@
           scaling.damageMult *= gd;
           scaling.bossDamageMult *= gd;
         }
+        // Spätes Wachstum (0.9 P3b, Daten: scaling.late) – Hauptwelten ohne eigenes growth, nur echte Wellen (ohne worldDef: die
+        // Turm-Kurve hat eigene Werte)
+        const late = s.late;
+        if (late && !worldDef && !diff.growth && e > late.from) {
+          const q = (e - late.from) * (e - late.from);
+          scaling.hpMult *= 1 + late.hp * q;
+          scaling.bossHpMult *= 1 + late.hp * q;
+          scaling.damageMult *= 1 + late.damage * q;
+          scaling.bossDamageMult *= 1 + late.damage * q;
+          scaling.rewardMult *= 1 + late.reward * q;
+        }
         scaling.rewardMult *= rew.multiplier;
         // 0.6 Etappe S (M1): optional Gegenstandsstufe je Welle (MIMO: 18 + 4·Welle), sonst Welle + Bonus wie bisher
         scaling.itemLevel = wave * (rew.itemLevelPerWave || 1) + rew.itemLevelBonus;

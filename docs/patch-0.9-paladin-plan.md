@@ -189,6 +189,13 @@ Nur **ein** Schlüsselstein je Build (E6 verlangt 17 Punkte im Baum, höchstens 
 ### 8.1 Tests je Kombination (P3)
 Je Zeile oben ein Fall in `talentblocks`/`talents` (z. B. „Erstattung höchstens einmal je Wirken“, „Lebenspreis tötet nie, auch bei 1 Leben“, „Schild-Treffer gibt keinen Glauben“, „Heilendes Urteil löst sich nicht selbst aus“).
 
+### 8.1b Notizen für P4 (aus P3b, 31.12.2026)
+- Symbol „Verschlungenes Licht“ ohne Violett (Violett gehört Nekromant/Episch).
+- Zu wenig Glaube: das Glaubenszeichen durchstreichen statt des Mana-Tropfens.
+- Talentmenü wirklich mit Controller und Touch ausprobieren.
+- Erledigt: „Verschlungenes Licht im Schwarzen Zorn“ – beide sind nicht zusammen wählbar.
+- Balance-Grundlage seit P3b: abflachende Ausrüstungssummen, +10 = +60 %, spätes Gegnerwachstum (Messung `Ausgaben/0.9-p3b/messung.md`, lokal).
+
 ### 8.2 Messpunkte P4
 Glaube/s nach Quelle und Zeit bis 100 (Welle 3, 13, Welt-Boss, Turm-Boss) · Zorn-Abstand/Laufzeit (Grund, Ewiger Glaube + Märtyrer, dunkel) · DPS und erlittener Schaden gegen Krieger und Bestienzähmer ·
 Lebenspreis gezahlt/erstattet/geheilt je Sekunde · Richtspruch je Minute mit Vollstrecker ± Verschlungenes Licht · Schildlaufzeit bei maximaler Abklingzeitverkürzung ·

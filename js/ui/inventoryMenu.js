@@ -65,19 +65,23 @@
     const shape = d.bases[item.baseId] && d.bases[item.baseId].attackShape; // eigene Trefferfläche (Flügellanze, 0.9 P2b)
     if (shape) html += `<div class="tt-sub">${esc(shape.note)}</div>`;
     html += '<ul class="tt-stats">';
+    let damped = false; // 0.9 P3b: Vergleich zeigt den wirksamen Unterschied (Abflachung hoher Summen)
     for (const k of d.statOrder) {
       if (!keys.has(k)) continue;
       const v = item.stats[k] || 0;
       const def = d.stats[k];
       let diff = '';
       if (cmp) {
-        const delta = v - (cmp.stats[k] || 0);
+        const ed = inv.effectiveDelta ? inv.effectiveDelta(item, cmp, k) : null;
+        const delta = ed ? ed.eff : v - (cmp.stats[k] || 0);
+        if (ed && ed.damped) damped = true;
         if (Math.abs(delta) >= 0.05) diff = ` <span class="${delta > 0 ? 'up' : 'down'}">(${fmtStat(k, delta)})</span>`;
       }
       const inactive = def.classes && !def.classes.includes(playerClassId) ? ` class="inactive" title="${G.t('inv.ttInactive')}"` : '';
       html += v > 0 ? `<li${inactive}>${fmtStat(k, v)} ${def.name}${diff}</li>` : `<li class="missing">${def.name}${diff}</li>`;
     }
     html += '</ul>';
+    if (damped) html += `<div class="tt-cmp">${G.t('inv.ttDamped')}</div>`;
     if (item.bonuses && G.weaponBonus) html += bonusHtml(item, cmp);
     if (item.passive) {
       const p = d.passives[item.passive];
@@ -376,9 +380,16 @@
       const d = G.itemData;
       const t = this.inv.totals();
       let html = '';
+      let damped = false;
       for (const k of d.statOrder) {
-        if (t[k] > 0) html += `<div class="tot-row"><span>${d.stats[k].name}</span><span>${fmtStat(k, t[k])}</span></div>`;
+        if (!(t[k] > 0)) continue;
+        // 0.9 P3b: wirksamer Wert; ist er abgeflacht, steht die reine Summe der Teile klein daneben
+        const raw = t.raw ? t.raw[k] : t[k];
+        const cut = raw - t[k] >= 0.05;
+        if (cut) damped = true;
+        html += `<div class="tot-row"><span>${d.stats[k].name}</span><span>${fmtStat(k, t[k])}${cut ? ` <span class="muted small" title="${esc(G.t('inv.totDampedTip'))}">${esc(G.t('inv.totRaw', { value: fmtStat(k, raw) }))}</span>` : ''}</span></div>`;
       }
+      if (damped) html += `<div class="muted small">${G.t('inv.totDamped')}</div>`;
       if (!html) html = `<div class="muted">${G.t('inv.noEquipment')}</div>`;
       for (const p of t.passives) { // Name des getragenen Teils (Turm-Unikat: eigener Effektname statt Grundeffekt, 0.6.1), Kasten in dessen Seltenheit
         const def = (t.passiveDefs && t.passiveDefs[p]) || d.passives[p];

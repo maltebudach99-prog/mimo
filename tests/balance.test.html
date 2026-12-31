@@ -103,26 +103,29 @@
       return `Leben × Schaden: Kristallwächter ${k(c)}, Aeryx ${k(s)} (×${(s / c).toFixed(2)}), MIMO-Wächter ${k(m)} (×${(m / s).toFixed(2)} darüber)`;
     });
 
-    await test('MIMO-Dimension als Endgame: Leben ×2,2 / Schaden ×1,3, je Welle +12 % Leben und +4 % Schaden; andere Welten ohne Wachstum', () => {
+    // 0.9 P3b: MIMO-Wachstum 12 %/4 % → 10,5 %/4,5 % (Ausgleich für die abflachende Ausrüstung) – bewusste Änderung
+    await test('MIMO-Dimension als Endgame: Leben ×2,2 / Schaden ×1,3, je Welle +10,5 % Leben und +4,5 % Schaden; andere Welten ohne eigenes Wachstum', () => {
       const W = G.worldData.byId;
       const at = (id, wave) => { g.worlds.currentId = id; return g.waves.scalingFor(wave); };
       const d = W.mimo.difficulty;
-      assert(d.hp === 2.2 && d.damage === 1.3 && d.growth && d.growth.hp === 0.12 && d.growth.damage === 0.04, 'MIMO-Werte');
+      assert(d.hp === 2.2 && d.damage === 1.3 && d.growth && d.growth.hp === 0.105 && d.growth.damage === 0.045, 'MIMO-Werte');
       assert(G.enemies.mimoGuardian.hp === 4800 && G.enemies.mimoGuardian.damage === 30, 'MIMO-Wächter');
       for (const w of Object.values(W)) if (w.id !== 'mimo') assert(!(w.difficulty && w.difficulty.growth), w.id + ' hat Wachstum');
-      // Wachstum: Verhältnis Welle 10 / Welle 1 = lineare Skalierung × 1,12^9 (Leben) bzw. × 1,04^9 (Schaden)
+      // Wachstum: Verhältnis Welle 10 / Welle 1 = lineare Skalierung × 1,105^9 (Leben) bzw. × 1,045^9 (Schaden); spätes Wachstum nur Hauptwelten
       const m1 = at('mimo', 1), m10 = at('mimo', 10);
       const sc = g.waves.cfg.scaling;
       const lin = (per, off, wave) => 1 + per * (wave - 1 + off);
-      const hpRatio = m10.hpMult / m1.hpMult, expectHp = (lin(sc.hpPerWave, 72, 10) / lin(sc.hpPerWave, 72, 1)) * Math.pow(1.12, 9);
+      const late = (k, off, wave) => { const e = wave - 1 + off; return e > sc.late.from ? 1 + k * (e - sc.late.from) * (e - sc.late.from) : 1; };
+      const lq = (off, a, b) => late(sc.late.hp, off, a) / late(sc.late.hp, off, b);
+      const hpRatio = m10.hpMult / m1.hpMult, expectHp = (lin(sc.hpPerWave, 72, 10) / lin(sc.hpPerWave, 72, 1)) * Math.pow(1.105, 9);
       assert(W.mimo.waveOffset === 72, 'MIMO-Versatz');
       assert(near(hpRatio, expectHp, 1e-3), `Leben-Verhältnis ${hpRatio.toFixed(3)} statt ${expectHp.toFixed(3)}`);
-      const expectBoss = (lin(sc.bossHpPerWave, 72, 10) / lin(sc.bossHpPerWave, 72, 1)) * Math.pow(1.12, 9);
+      const expectBoss = (lin(sc.bossHpPerWave, 72, 10) / lin(sc.bossHpPerWave, 72, 1)) * Math.pow(1.105, 9);
       assert(near(m10.bossHpMult / m1.bossHpMult, expectBoss, 1e-3), 'Boss-Leben wächst nicht mit');
-      assert(m10.damageMult / m1.damageMult >= Math.pow(1.04, 9) - 1e-6, 'Schaden wächst nicht');
+      assert(m10.damageMult / m1.damageMult >= Math.pow(1.045, 9) - 1e-6, 'Schaden wächst nicht');
       const s10 = at('storm', 10), s1 = at('storm', 1);
       const sLin = (wave) => lin(sc.hpPerWave, W.storm.waveOffset, wave);
-      assert(near(s10.hpMult / s1.hpMult, sLin(10) / sLin(1), 1e-3), 'Sturmgipfel wächst über die lineare Skalierung hinaus');
+      assert(near(s10.hpMult / s1.hpMult, (sLin(10) / sLin(1)) * lq(W.storm.waveOffset, 10, 1), 1e-3), 'Sturmgipfel wächst anders als linear × spätes Wachstum');
       g.worlds.currentId = 'forest';
       return `MIMO Leben Welle 1 ×${m1.hpMult.toFixed(1)}, Welle 10 ×${m10.hpMult.toFixed(1)}; Schaden ×${m1.damageMult.toFixed(2)} → ×${m10.damageMult.toFixed(2)}`;
     });
@@ -185,9 +188,12 @@
       const w1 = g.waves.scalingFor(1);
       assert(near(w1.hpMult, bh) && near(w1.damageMult, nf * bd) && near(w1.bossDamageMult, bd), 'Welle 1');
       assert(nf >= 1, 'Standardgegner schwächer als Bosse');
+      // 0.9 P3b: dazu spätes Wachstum × (1 + k·(e − from)²) – bewusste Änderung, Wald bleibt linear
       const w50 = g.waves.scalingFor(50);
-      assert(near(w50.hpMult, (1 + c.hpPerWave * 49) * bh) && near(w50.damageMult, nf * (1 + c.damagePerWave * 49) * bd), 'Formel folgt nicht den Daten');
-      assert(near(w50.bossDamageMult, (1 + c.damagePerWave * 49) * bd), 'Bosse');
+      const q = (49 - c.late.from) * (49 - c.late.from);
+      assert(near(w50.hpMult, (1 + c.hpPerWave * 49) * (1 + c.late.hp * q) * bh) && near(w50.damageMult, nf * (1 + c.damagePerWave * 49) * (1 + c.late.damage * q) * bd), 'Formel folgt nicht den Daten');
+      assert(near(w50.bossDamageMult, (1 + c.damagePerWave * 49) * (1 + c.late.damage * q) * bd), 'Bosse');
+      for (let w = 1; w <= 10; w++) { const s = g.waves.scalingFor(w); assert(near(s.hpMult, (1 + c.hpPerWave * (w - 1)) * bh) && near(s.damageMult, nf * (1 + c.damagePerWave * (w - 1)) * bd), 'Wald Welle ' + w + ' verändert'); }
       assert(c.hpPerWave >= 0.1 && c.damagePerWave >= 0.045 && c.bossHpPerWave >= 0.06, 'schwächer als 0.0 (10 % / 4,5 % / 6 %)');
       const p = G.progressionData;
       assert(p.xpGrowth >= 1.35 && p.perLevel.damageBonus <= 0.04 && p.perLevel.hpBonus <= 0.06, 'Stufen stärker als 0.0');
@@ -206,6 +212,103 @@
         for (const k of Object.keys(it.stats)) assert(now.baseStats[k] === it.stats[k], `${it.name}: ${k} ${now.baseStats[k]} ≠ ${it.stats[k]}`);
       }
       return `${raw.data.inventory.items.length} Items geprüft`;
+    });
+
+    // =================== 0.9 P3b: Abflachung, Verbessern, Anzeige ===================
+    await test('Abflachung: steigt immer, kein Sprung und kein Knick an der Schwelle, keine harte Grenze, darunter unverändert', () => {
+      const C = original.itemCurve, f = G.itemMath.diminish;
+      assert(C && Object.keys(C).length >= 4, 'itemCurve fehlt');
+      for (const k of Object.keys(C)) {
+        const { soft, scale } = C[k];
+        assert(soft > 0 && scale > 0, k + ': Daten');
+        for (let x = 0; x <= soft; x += soft / 20) assert(f(k, x) === x, k + ': unter der Schwelle verändert bei ' + x);
+        let prev = f(k, 0), prevSlope = 1;
+        for (let x = 1; x <= soft * 40; x += 1) {
+          const v = f(k, x);
+          assert(v > prev, k + ': steigt nicht bei ' + x);
+          const slope = v - prev;
+          assert(slope <= prevSlope + 1e-9 && slope > 0, k + ': Steigung wächst/bricht ein bei ' + x);
+          prev = v; prevSlope = slope;
+        }
+        const e = 1e-4;
+        assert(Math.abs((f(k, soft + e) - f(k, soft)) / e - 1) < 1e-3, k + ': Knick an der Schwelle');
+        assert(f(k, 1e6) > f(k, 1e5) + 100, k + ': harte Grenze');
+      }
+      assert(f('hp', 5000) === 5000 && f('armor', 900) === 900 && f('critChance', 300) === 300, 'Werte ohne Kurve verändert');
+      const r = (k, x) => (f(k, x) / x * 100).toFixed(0) + ' %';
+      return `Schaden 300 → ${f('damage', 300).toFixed(0)} (${r('damage', 300)}), 800 → ${f('damage', 800).toFixed(0)} (${r('damage', 800)}); Krit-Schaden 1357 → ${f('critDamage', 1357).toFixed(0)}`;
+    });
+
+    await test('Verbessern +1 … +10: jede Stufe besser als die vorige (auch kleine Werte), +10 ≈ +60 %, Obergrenze max × 2', () => {
+      const D = G.itemData, per = G.craftingData.upgrade.statBonusPerLevel;
+      assert(per === 0.06, 'je Stufe ' + per);
+      for (const k of D.statOrder) {
+        const def = D.stats[k];
+        for (const base of [0.1, 1, 2, def.base, def.max / 2, def.max]) {
+          let prev = base;
+          for (let lvl = 1; lvl <= 10; lvl++) {
+            const v = G.itemMath.upgradedStats({ [k]: base }, lvl, D)[k];
+            assert(v > prev, `${k} ${base}: +${lvl} nicht besser (${v} ≤ ${prev})`);
+            prev = v;
+          }
+          assert(prev <= def.max * 2 && prev >= base * 1.6 - 0.051, `${k} ${base}: +10 = ${prev}`);
+        }
+      }
+      return 'Schaden 60 → +10: ' + G.itemMath.upgradedStats({ damage: 60 }, 10, D).damage;
+    });
+
+    await test('Ausrüstung: Getter lesen den abgeflachten Wert, Inventar zeigt ihn mit Summe, Vergleich zeigt den wirksamen Unterschied', () => {
+      g.saveManager.resetAll();
+      g.skillTree.setClass('warrior'); g.player.setClass('warrior'); g.player.refreshBonuses(true);
+      const inv = g.inventory;
+      const d0 = g.player.getDamageMultiplier();
+      const mk = (type, dmg) => { const it = g.itemGen.generate({ rarity: 'legendary', ilvl: 99, classId: 'warrior', type }); it.baseStats = { damage: dmg, attackSpeed: 30 }; it.stats = Object.assign({}, it.baseStats); it.bonuses = null; it.passive = null; it.uniqueId = null; inv.add(it); return it; };
+      const parts = ['weapon', 'helmet', 'armor', 'boots', 'amulet'].map((t) => mk(t, 60));
+      for (const it of parts) inv.equip(it.id);
+      const t = inv.totals();
+      assert(t.raw.damage === 300 && near(t.damage, G.itemMath.diminish('damage', 300)) && t.damage < 300, 'Summe/Abflachung ' + t.raw.damage + ' / ' + t.damage);
+      assert(t.raw.attackSpeed >= 150 && t.attackSpeed < t.raw.attackSpeed && near(t.attackSpeed, G.itemMath.diminish('attackSpeed', t.raw.attackSpeed)), 'Tempo ' + t.raw.attackSpeed + ' / ' + t.attackSpeed);
+      const expect = (1 + t.damage / 100) * (1 + (t.weaponPower || 0) / 100); // Waffenkraft: eigener Faktor (Waffenboni werden beim Hinzufügen gewürfelt)
+      assert(near(g.player.getDamageMultiplier() / d0, expect), 'Getter nutzt den Rohwert: ' + (g.player.getDamageMultiplier() / d0) + ' statt ' + expect);
+      g.inventoryMenu._renderTotals();
+      const el = g.inventoryMenu.totalsEl.innerHTML;
+      const shown = String(Math.round(t.damage * 10) / 10).replace('.', ',');
+      assert(el.includes('+' + shown + ' %') && el.includes('300 %'), 'Anzeige: ' + el.slice(0, 200));
+      // Vergleich: ein schwächeres Teil gegen die getragene Waffe – Unterschied = wirksame Differenz, nicht die Rohdifferenz
+      const weak = mk('weapon', 20);
+      const ed = inv.effectiveDelta(weak, parts[0], 'damage'), eff = ed.eff;
+      assert(near(eff, G.itemMath.diminish('damage', 260) - G.itemMath.diminish('damage', 300)) && eff > -40 && ed.raw === -40 && ed.damped, 'Vergleich ' + JSON.stringify(ed));
+      const small = inv.effectiveDelta(weak, parts[0], 'moveSpeed');
+      assert(!small.damped, 'Hinweis ohne Abflachung');
+      const tip = G.itemInfoHtml(weak, inv, 'warrior');
+      assert(tip.includes('(' + '−' + String(Math.round(-eff * 10) / 10).replace('.', ',') + ' %)'), 'Tooltip zeigt nicht den wirksamen Unterschied');
+      assert(tip.includes(G.t('inv.ttDamped')), 'Hinweis fehlt');
+      // Items selbst unverändert, auch nach Speichern/Laden (Stufe, Grundwerte, Seltenheit)
+      inv.setUpgrade(parts[1], 7);
+      const data = W.JSON.parse(JSON.stringify(inv.serialize())); // Objekte aus dem Spiel-Fenster (iframe)
+      const inv2 = new G.Inventory({ data: G.itemData }); inv2.deserialize(data);
+      const a = inv2.items.find((i) => i.upgrade === 7);
+      assert(a && a.upgrade === 7 && a.rarity === 'legendary' && a.baseStats.damage === 60 && a.stats.damage === G.itemMath.upgradedStats({ damage: 60 }, 7, G.itemData).damage, 'Laden: ' + JSON.stringify(a && a.stats) + ' gespeichert ' + data.items.length + ' geladen ' + inv2.items.length + ' Stufen ' + data.items.map((i) => i.upgrade).join(','));
+      assert(inv2.items.length === inv.items.length, 'Items verloren');
+      assert(inv.cleanupCandidates().indexOf(parts[1].id) < 0 || inv.isEquipped(parts[1].id), 'verbessertes Teil vorgemerkt');
+      // Magische Klassen: Schaden + Magieschaden ein gemeinsamer Topf
+      g.saveManager.resetAll();
+      g.skillTree.setClass('mage'); g.player.setClass('mage'); g.player.refreshBonuses(true);
+      const mi = (type) => { const it = g.itemGen.generate({ rarity: 'legendary', ilvl: 99, classId: 'mage', type }); it.baseStats = { damage: 40, magicDamage: 40 }; it.stats = Object.assign({}, it.baseStats); it.bonuses = null; it.passive = null; it.uniqueId = null; g.inventory.add(it); g.inventory.equip(it.id); return it; };
+      ['weapon', 'helmet', 'armor', 'boots', 'amulet'].forEach(mi);
+      const tm = g.inventory.totals();
+      assert(near(tm.damage + tm.magicDamage, G.itemMath.diminish('damage', 400)) && near(tm.damage, tm.magicDamage), 'Magier-Topf ' + tm.damage + ' + ' + tm.magicDamage);
+      g.saveManager.resetAll();
+      return `5 × 60 % Schaden: wirksam ${t.damage.toFixed(1)} %; Vergleich −40 roh → ${eff.toFixed(1)} wirksam`;
+    });
+
+    await test('Spätes Wachstum nur in echten Wellen: Turm-Kurve unverändert (Leben/Schaden aus der Ebenen-Kurve)', () => {
+      const tw = g.tower;
+      const plan = tw.planFloor(100, g.waves);
+      assert(plan && plan.scaling ? near(plan.scaling.hpMult, tw.hpAt(100) * tw.difficulty(1).hp) : true, 'Turm-Leben verändert');
+      const s = g.waves.scalingFor(112, G.worldData.byId.storm);
+      const s2 = g.waves.scalingFor(13, G.worldData.byId.storm);
+      assert(near(s.rewardMult / s2.rewardMult, (1 + 0.04 * 111) / (1 + 0.04 * 12)), 'Turm-Belohnung wächst mit dem späten Wachstum');
     });
 
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }

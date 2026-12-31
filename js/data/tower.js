@@ -92,8 +92,8 @@
   const fullRefill = { every: 0.1, group: 4, minDist: 420, maxMiss: 30 };
   const difficulties = [
     { id: 1, get name() { return G.t('tower.tierName1'); }, short: 'I', hp: 1, damage: 1, seals: 1, ilvl: 0, push: { lateFrom: 11, nextPushAt: 12 } },
-    { id: 2, get name() { return G.t('tower.tierName2'); }, short: 'II', hp: 13, damage: 3.3, seals: 1.5, ilvl: 30, push: { all: true, refill: fullRefill } },
-    { id: 3, get name() { return G.t('tower.tierName3'); }, short: 'III', hp: 169, damage: 10.9, seals: 3, ilvl: 90, push: { all: true, refill: fullRefill } },
+    { id: 2, get name() { return G.t('tower.tierName2'); }, short: 'II', hp: 9.5, damage: 3.3, seals: 1.5, ilvl: 30, push: { all: true, refill: fullRefill } },
+    { id: 3, get name() { return G.t('tower.tierName3'); }, short: 'III', hp: 130, damage: 9.8, seals: 3, ilvl: 90, push: { all: true, refill: fullRefill } },
   ];
 
   // Bereiche (Namen: Schlüssel tower.zone.<id>.name). borrowed = geliehene Arena/Gegner, bis eigene Räume und Gegner

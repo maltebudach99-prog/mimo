@@ -1,4 +1,23 @@
-# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P3 Talente + dunkler Weg fertig – wartet auf Spieltest**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P3b Balance fertig – wartet auf Spieltest, P4 noch nicht begonnen**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P3b Balance (31.12.2026, patch/0.9) – ohne Formatänderung (Format 24)
+- Abflachung: `G.balance.itemCurve` (js/data/balance.js, soft/scale: Schaden 120/60, Tempo 60/40, Krit-Schaden 150/75), Formel nur in
+  `G.itemMath.diminish`, angewandt nur in `inventory._effective` (von totals() und effectiveDelta genutzt). Magische Klassen: Schaden + Magieschaden
+  ein gemeinsamer Topf. t.raw = Rohsumme (Anzeige „(Summe X)“ im Inventar, Hinweis `inv.totDamped`), Tooltip-Vergleich = wirksamer Unterschied
+  inkl. Waffenboni/Klassenregel (`inv.ttDamped` nur wenn die Kurve greift). Leben/Rüstung/Krit-Chance unverändert (Rüstung flacht schon ab, Krit-Chance max 95 %).
+- Verbessern: statBonusPerLevel 0.06 (+10 = +60 %), jede Stufe ≥ +0,1, Deckel max × 2 bleibt (Platz für 0.12 Erwachen). Nur baseStats gespeichert → keine Migration.
+  cleanupCandidates merkt verbesserte Teile nie vor (speicher-waechter: Vergleich kann kippen).
+- Gegner: waves.js `scaling.late` {from 24, hp 0.0003, damage 0.00012, reward 0.0001} × (e−24)², nur Hauptwelten ohne growth und nicht in der
+  Turm-Kurve (scalingFor ohne worldDef). MIMO growth 0.105/0.045 (statt 0.12/0.04). Turm Stufe II hp 9,5 (statt 13), III hp 130 / damage 9,8 (statt 169 / 10,9).
+- Messung `Ausgaben/0.9-p3b/messung.md` (Bot `bot/`, Klassen `klassen/`; `bot/runs/` enthält die privaten Stände eingebettet – lokal, wurden nicht gelöscht,
+  weil Löschen mit Platzhalter abgelehnt wurde; ebenso alter Ordner `bot/out/vorher`). Alte Werte als Spielkopie im Scratchpad (vorher-code), v0.8 in scratchpad/v08.
+- Tests: balance (+4 neue: Kurve, +1…+10, Anzeige = Rechnung + Laden + Magier-Topf, Turm ohne spätes Wachstum), crafting/tower angepasst. Alle Seiten 1171/1172,
+  nur worlds Aeryx (Rechner; v0.8 auf diesem Rechner ebenso 2 von 3 Läufen über 12 ms).
+- Teststände `Ausgaben/teststand-0.9-p3b-{mittel,stark}.mbsave` (Krieger St. 40 episch / St. 120 MIMO-Seltenheit-Würfe +10, alle Welten; aus Testdaten).
+- Patchnotes Balance (redakteur) in CHANGELOG.md/patchnotes.js; Fahrplan 0.12 Waffen-Erwachen eingetragen; P4-Notizen im Paladin-Plan 8.1b.
+- Offen/Vorschläge: Magier/Nekromant im Bot −31 % (Bot verbraucht Mana sofort – Bot verbessern, dann neu messen); längere Wellen für Überausgerüstete
+  nur über mehr Gegner je Welle; Welt-Boss-Dauer phasengebunden (~20–25 s).
+- Nächster Schritt: Spieltest des Nutzers, danach P4 (nicht vorher beginnen).
 
 ## 0.9 Etappe P3 Talente und dunkler Weg (31.12.2026, patch/0.9)
 - Drei Bäume Schutz/Gnade/Sonnenfinsternis (`aegis`/`mercy`/`eclipse`, IDs pa_/pm_/pe_, js/data/talents.js), Himmelsurteil als 4. Wahl auf E6 (automatisch `<baum>_ultimate`). Paladin bleibt gesperrt (`G.classRelease.paladin = false`).

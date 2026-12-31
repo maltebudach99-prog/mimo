@@ -2899,7 +2899,7 @@
         g.tower.unlockedTiers = 2;
         g.towerMenu.open();
         tabs = doc.querySelectorAll('#tower [data-tower="tier"]');
-        assert(!tabs[1].disabled && tabs[2].disabled && tabs[1].title.includes('×13'), 'Stufe II frei: ' + tabs[1].title);
+        assert(!tabs[1].disabled && tabs[2].disabled && tabs[1].title.includes('×9,5'), 'Stufe II frei: ' + tabs[1].title);
         g.focusNav.tab(1); await wait(30);
         assert(g.towerMenu.tierSel === 2 && doc.querySelector('#tower [data-tier="2"]').classList.contains('active'), 'RB wählt Stufe II');
         const rows = doc.querySelectorAll('#tower .tm-row');
@@ -2913,7 +2913,7 @@
         for (let i = 0; i < 30 && g.towerState().place !== 'floor'; i++) await wait(30);
         assert(g.tower.run && g.tower.run.tier === 2 && g.tower.tier === 2, 'Lauf nicht in Stufe II');
         const s1 = g.tower.planFloor(3, g.waves).scaling.hpMult;
-        assert(Math.abs(s1 / g.tower.hpAt(3) - 13) < 1e-6, 'Aufschlag Leben: ' + s1 / g.tower.hpAt(3));
+        assert(Math.abs(s1 / g.tower.hpAt(3) - 9.5) < 1e-6, 'Aufschlag Leben: ' + s1 / g.tower.hpAt(3));
         g.tower.clearFloor(1); g.tower.clearFloor(2);
         g.towerEnd('death'); await wait(30);
         const res = doc.querySelector('#tower .tower-result').textContent;
