@@ -1,4 +1,17 @@
-# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P2 fertig – wartet auf Spieltest**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P2b Grundangriff fertig – wartet auf Spieltest**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P2b Grundangriff (31.12.2026, patch/0.9)
+- Auslöser Spieltest: Reichweite nicht einschätzbar, Hieb sah aus wie Armzucken (Treffer bis 95 px/120°, Waffe nur bis ≈ 37 px, Lanze stieß 0,2 × Radius).
+- `js/entities/paladinLook.js`: neuer Grundangriff (swingState/hitTrail/impactFx/swingArm/thrustArm). Hammer und Flegel schwingen über den ganzen Bogen, die Seite wechselt je Hieb (`player.swingSide`), der Oberkörper dreht mit, Umhang/Schild/Flügel folgen. Die Flegelkugel fliegt bis an den Rand. Die Lanze zieht zurück und stößt bis ans Ende der Reichweite (Schaft im Stoß dicker). Die Lichtspur zeigt genau die echte Trefferfläche (`opts.attack` = `player.getBasicAttack()`, wächst mit Talenten) und klingt nach dem Hieb aus (bei hohem Tempo früher). Zeiten: `artStyle.paladin.swing` (Ausholen 0,14, fertig 0,44 von 0,24 s). Bewegung aus den Daten (`items.js` bases.*.swing).
+- Lanze: eigene Trefferfläche `bases.winglance.attackShape` 125 px / 50° (`player._weaponShaped`, Reichweite in %, Bogen in °), Item-Text „Trifft schmaler, aber weiter.“ (`item.shape.winglance`). Gilt für alle Lanzen inkl. Turm.
+- Klang je Waffe (`bases.*.sound`, music.js like + `rate`; audio.js `rate` neu, nur Paladin). Treffer-Funken des Paladins alle Elemente → holySpark (`classElementLooks.paladin`). Lichtwelle neu (dicke Sichel, Nachbilder, Strahlen). Zorn zusätzlich als Strahlenkranz über den Gegnern (`drawWrathMarker`). Sonnenhammer: Strahlen auf der Scheibe, eine Außenkontur.
+- Messung (Bot `Ausgaben/0.9-p2b/bot/`): Schaden/s Welle 13 + Boss Hammer 206 / Flegel 202 / Lanze 210, Bosszeit 18,6 / 17,0 / 18,5 s → kein Ausreißer, keine Werteänderung. Lanze erleidet ≈ 20 % weniger (Abstand, gewollt; Hebel 125 → 115).
+- Leistung 95 %: Stand ohne Angriff Paladin 1,3 ms / Magier 2,3 ms; Dauerangriff + Zorn + 80 Gegner Hammer 1,6 / Flegel 1,5 / Lanze 1,4 ms (`Ausgaben/0.9-p2b/leistung-angriff.shot.js`).
+- Bilder `Ausgaben/0.9-p2b/` (bogen-*, vergleich-krieger, spiel-*), Bogen-Seite `entwurf/0.9-p2b/`. art-director: nach Lanzen-Pflichtpunkt abnahmefähig; Tempo nur aus Standbildern beurteilt → im Spieltest ansehen.
+- Neuer Test (items): Fläche je Waffe aus den Daten, gezeichnete Reichweite/Bogen/Richtung = echte (auch mit Talentzuwachs), Lanzenspitze erreicht die Reichweite, Treffer genau bis zum Rand, keine stehende Spur, Klang je Waffe, Krieger unverändert.
+- Patchnotes bewusst noch ohne Paladin (P4: dort auch „Flügellanze trifft schmaler, aber weiter“ erwähnen).
+- Offen: Schaden kommt beim Auslösen, der Schwung ist nach ≈ 106 ms fertig (gefühlt gleichzeitig? Spieltest). Transmog: Bewegung folgt dem Aussehen, Fläche der echten Waffe. abilities.js `_basicFor` (inherit) kennt keine Waffenform (für P3 merken). Gelöbnis/Sonnenkreis/Himmelsurteil-Optik in P3.
+- **Nächster Schritt: Spieltest des Nutzers (Testprofil, Teststand `Ausgaben/teststand-0.9-p2-paladin.mbsave` hat alle 3 Waffen); P3 erst nach Freigabe.**
 
 ## 0.9 Etappe P2 Paladin spielbar (28.–31.12.2026, patch/0.9)
 - Figur in `js/entities/paladinLook.js` (drawTop/drawFront/drawFaithRing/drawWrathAura/drawConsecration). Sonnenhammer 31.12. nach art-director: große Scheibe (disc 0,4), 8 breite Strahlen (0,7, hw π/8·0,86), ein Strahl in Stielrichtung. Bögen `Ausgaben/0.9-p2/figur-sonnenhammer/` (alt: `figur/`).
@@ -12,7 +25,7 @@
 - Patchnotes: nur Eintrag „Sicherung von vor 0.9“ (Verbesserungen); der Paladin selbst erst in P4.
 - Tests: 1147/1147 (alle Seiten inkl. musik, vorschau, updater).
 - Offen für den Spieltest / P3–P4: Gelöbnis-Ring und Sonnenkreis eigene Optik (art-director: „leicht nachbessern“), Lichtwelle im Spiel prüfen, Fähigkeiten im Zorn kostenlos (so gewollt?), Zorn endet beim Wellenwechsel, Epic/Legendär-Schimmer (`drawShimmer`) auch am Paladin, Ranglisten-Läufe des Paladins gehen bei Rückkehr zu 0.8 verloren, Bannerfarbe, Taste „Heiliger Zorn (Paladin)“ steht schon in der Belegung.
-- **Nächster Schritt: Spieltest des Nutzers im Testprofil; P3 (Talentbäume, dunkler Weg) erst nach seiner Freigabe.**
+- Spieltest 31.12.: Fähigkeiten gefallen, Grundangriff nicht → P2b (oben).
 
 
 ## 0.9 Etappe P1 Bauplan + Figur-Entwurf (28.12.2026, patch/0.9)

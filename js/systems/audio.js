@@ -363,7 +363,7 @@
       const c = this.ctx;
       const src = c.createBufferSource();
       src.buffer = smp.buf;
-      const rate = 1 + (Math.random() * 2 - 1) * (S.pitch || 0);
+      const rate = (S.rate || 1) * (1 + (Math.random() * 2 - 1) * (S.pitch || 0)); // rate: feste Grundtonhöhe (0.9 P2b, nur Paladin-Klänge)
       src.playbackRate.value = rate;
       const R = S.rapid;
       const rapid = R && since < R[0];

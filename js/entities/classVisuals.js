@@ -562,6 +562,7 @@
     if (!faith || !faith.player || !G.paladinLook) return;
     const p = faith.player;
     G.paladinLook.drawFaithRing(ctx, x, y, r, p.mana, p.maxMana, performance.now() / 1000, null);
+    if (faith.wrath > 0) G.paladinLook.drawWrathMarker(ctx, x, y, r, faith.wrath, performance.now() / 1000); // Zorn über den Gegnern (P2b)
   }
 
   const DRAWERS = { mage: drawMage, warrior: drawWarrior, ranger: drawRanger, necromancer: drawNecromancer, beastmaster: drawBeastmaster, foxspirit: drawFoxSpirit, paladin: drawPaladin };

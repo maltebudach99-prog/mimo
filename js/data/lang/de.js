@@ -1432,6 +1432,7 @@
     'item.base.sunhammer': 'Sonnenhammer',
     'item.base.lightflail': 'Lichtflegel',
     'item.base.winglance': 'Flügellanze',
+    'item.shape.winglance': 'Trifft schmaler, aber weiter.',
     'item.tower.glut.paladin': 'Lavahammer', 'item.tower.flut.paladin': 'Gezeitenflegel', 'item.tower.wurzel.paladin': 'Dornenlanze', 'item.tower.donner.paladin': 'Gewitterhammer', 'item.tower.nacht.paladin': 'Sternenflegel',
     'item.tower.frost.paladin': 'Firnlanze', 'item.tower.sporen.paladin': 'Läuterungshammer', 'item.tower.sonne.paladin': 'Seraphenflegel', 'item.tower.zahnrad.paladin': 'Dampflanze', 'item.tower.risse.paladin': 'Risshammer',
     'item.unique.dawnWatch.name': 'Morgenwacht', 'item.unique.dawnWatch.flavor': 'Solange sie leuchtet, bleibt die Nacht vor der Tür.',

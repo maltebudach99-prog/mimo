@@ -10,6 +10,7 @@ Grundlage: Berichte von daten-designer, balance-analyst, speicher-waechter, code
 |---|---|---|
 | **P1** | Bauplan, Figur-Entwurf (`entwurf/0.9-paladin/`, nur lokal), Klassenbeschreibung | Nutzer nimmt Plan und Kontaktbögen ab |
 | **P2** spielbar | Klasse, Glaube + Heiliger Zorn, Grundangriff Lichthieb, 7 Fähigkeiten + Himmelsurteil, 3 Waffen, Turm-Waffen, MIMO-Unikat, Figur im Spiel, Steuerung (Tastatur/Controller/Touch), Speicherformat 24 | Tests grün (unten), Paladin von Stufe 1 bis Welle 15 spielbar, kein Fehler in der Konsole, Leistung ≤ 12 ms (95 %) |
+| **P2b** Grundangriff (31.12.2026) | Eigene Bewegung je Waffe (Hammer/Flegel schwingen über den ganzen Bogen mit Seitenwechsel, Lanze stößt bis ans Ende), Lichtspur = echte Trefferfläche, Lanze eigene Fläche 125 px / 50°, Klang je Waffe, Treffer-Funken nur Weiß/Himmelblau, Lichtwelle und Zorn im Gedränge deutlicher | Bilder `Ausgaben/0.9-p2b/` (lokal), Test „gezeichnete = echte Reichweite“ (items), Messung je Waffe ±10 % |
 | **P3** Talente | drei Bäume, 6 neue Bausteine, dunkler Weg (Aussehen + Lebenspreis), Talent-Symbole | talentblocks/talents grün, jede gefährliche Kombination (Abschnitt 8) hat einen Test |
 | **P4** Abschluss | Titelfigur, Porträt + Ultimativ-Porträt (hell/dunkel), Klänge, Balance-Messung, Patchnotes, Feinschliff | Messpunkte (Abschnitt 8.2) im Zielbereich, alle 29+ Testseiten grün |
 
@@ -92,12 +93,17 @@ Der Krieger hat **keine** Ressource (`maxMana: 0`); Glaube ist neu – technisch
 | **Paladin** | **180** | **11** | **200** | **30 / 0,7 s** | 270 + Schild/Heilung |
 Krit 8 % / ×1,5, `maxMana` 100 als Glaube, `manaRegen` 0.
 
-Waffen-Grundtypen (wie bei allen Klassen nur Hauptwert; Angriffsform je Waffe nur Optik):
-| ID | Name | Hauptwert | Angriffsbild |
-|---|---|---|---|
-| `sunhammer` | Sonnenhammer | Schaden | Lichtring am Aufschlag |
-| `lightflail` | Lichtflegel | Angriffstempo | weiter Bogen |
-| `winglance` | Flügellanze | Krit-Chance | gerader Stoß |
+Waffen-Grundtypen: Hauptwert und Bewegung (`items.js` bases.*.swing, sound). Bewusste Ausnahme seit P2b (Nutzer 31.12.2026): die Flügellanze hat eine eigene
+Trefferfläche (`attackShape`, Startwert 125 px / 50° statt 95 px / 120°; Schaden und Tempo gleich; gilt auch für die Turmlanzen). Talente rechnen darauf weiter
+(Reichweite in %, Bogen in °, `player._weaponShaped`). Zeiten der Bewegung: `artStyle.paladin.swing` (Ausholen 0,14, Schwung fertig 0,44 der 0,24 s).
+| ID | Name | Hauptwert | Trefferfläche | Angriffsbild (P2b) |
+|---|---|---|---|---|
+| `sunhammer` | Sonnenhammer | Schaden | 95 px / 120° | Oberkörper dreht mit, Schwung über den ganzen Bogen, vorn Einschlag mit Lichtsplittern |
+| `lightflail` | Lichtflegel | Angriffstempo | 95 px / 120° | Kette gestreckt, Kugel bis an den Rand, schwingt nach |
+| `winglance` | Flügellanze | Krit-Chance | 125 px / 50° | Rückzug, langer Stoß bis ans Ende der Reichweite |
+
+Messung P2b (Bot, Stufe 30, je 3 Seeds, nur Waffe / episch): Schaden/s über Welle 13 und Boss Hammer 206, Flegel 202, Lanze 210 (Spanne 4 %);
+Bosszeit 18,6 / 17,0 / 18,5 s; erlitten/s 8,2 / 7,9 / 6,5 (Lanze weniger durch Abstand – gewollt, Hebel falls nötig: Reichweite 125 → 115). Krieger 211/199, Bestienzähmer 177/256.
 
 Turm-Waffen (Grundtyp wechselt der Reihe nach): Glut **Lavahammer** · Flut **Gezeitenflegel** · Wurzel **Dornenlanze** · Donner **Gewitterhammer** ·
 Nacht **Sternenflegel** · Frost **Firnlanze** · Sporen **Läuterungshammer** · Sonne **Seraphenflegel** · Zahnrad **Dampflanze** · Risse **Risshammer**.

@@ -62,6 +62,8 @@
       const ok = item.classId === playerClassId;
       html += `<div class="${ok ? 'tt-class' : 'tt-bad'}">${G.t('inv.ttClassOnly', { name: esc(G.classes[item.classId].name) })}</div>`;
     }
+    const shape = d.bases[item.baseId] && d.bases[item.baseId].attackShape; // eigene Trefferfläche (Flügellanze, 0.9 P2b)
+    if (shape) html += `<div class="tt-sub">${esc(shape.note)}</div>`;
     html += '<ul class="tt-stats">';
     for (const k of d.statOrder) {
       if (!keys.has(k)) continue;

@@ -220,6 +220,10 @@
       hand: [0.2, 1.25],            // Waffenhand (× Radius, seitlich rechts)
       shieldHand: [0.8, -1.1],      // Schildhand (× Radius, hinter dem Schild)
       reach: 2.3,                   // Waffe höchstens 2,3 × Radius (in Ruhe)
+      // Grundangriff (0.9 P2b), Anteile der Animationszeit: wind = Ausholen, strike = Schwung/Stoß fertig, hold = Lanze bleibt vorn,
+      // fade = Lichtspur aus. torso = Oberkörper dreht mit (Anteil des Schwungwinkels), arm/handle = Armlänge und Stiel (× Radius) im Schwung.
+      // over = Ausholen/Nachschwingen über den Trefferbogen hinaus (rad). Schaden kommt beim Auslösen; der Schwung ist nach strike × 0,24 s fertig.
+      swing: { wind: 0.14, strike: 0.44, hold: 0.52, fade: 0.8, torso: 0.4, arm: 1.55, handle: 1.6, over: 0.35, lunge: 0.55, trailIn: 1.0 },
       faithRing: { r: 2.0, width: 2.6, under: 4.6, track: 2, trackAlpha: 0.25, pulse: 0.8 }, // Glaube: schmaler Ring unter der Figur
     },
     // Nekromant (0.7 F5): Knochenkrone, spitzer Kragen, Rauchmantel, Sichel rechts, Seelenflamme links. Zeichnung

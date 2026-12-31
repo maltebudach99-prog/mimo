@@ -116,6 +116,8 @@
 
   // Lichtwelle des Paladins (0.9): Sichel quer zur Flugrichtung, himmelblaue Kante und warmweißer Kern, verblasst zum Ende hin.
   // Farben G.artStyle.paladin.colors (blue/light), kein Rot/Orange/Violett.
+  // 0.9 P2b: klar anders als die Lichtspur des Hiebs (die ist eine stehende, blasse Fläche): dicke fliegende Sichel aus warmweißem
+  // Licht mit zwei Nachbildern dahinter und fünf kurzen Sonnenstrahlen nach vorn.
   function renderLightWave(ctx, p, x, y) {
     const C = G.artStyle.paladin.colors;
     const q = p.range > 0 ? Math.min(1, p.travelled / p.range) : 0;
@@ -124,12 +126,20 @@
     ctx.translate(x, y);
     ctx.rotate(Math.atan2(p.dirY, p.dirX));
     ctx.lineCap = 'round';
+    for (let k = 2; k >= 1; k--) { // Nachbilder
+      ctx.beginPath(); ctx.arc(-R * 0.55 - k * 9, 0, R * (1 - k * 0.08), -0.9, 0.9);
+      ctx.globalAlpha = (0.32 - k * 0.1) * (1 - q * 0.6); ctx.lineWidth = 5; ctx.strokeStyle = C.blueHi; ctx.stroke();
+    }
     ctx.beginPath();
     ctx.arc(-R * 0.55, 0, R, -0.95, 0.95);
-    ctx.globalAlpha = 0.75 * (1 - q * 0.6);
-    ctx.lineWidth = 7; ctx.strokeStyle = C.blue; ctx.stroke();
+    ctx.globalAlpha = 0.85 * (1 - q * 0.6);
+    ctx.lineWidth = 11; ctx.strokeStyle = C.blue; ctx.stroke();
     ctx.globalAlpha = 1 - q * 0.5;
-    ctx.lineWidth = 3.2; ctx.strokeStyle = C.light; ctx.stroke();
+    ctx.lineWidth = 5.5; ctx.strokeStyle = C.sun; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.beginPath(); // Sonnenstrahlen nach vorn
+    for (let i = -2; i <= 2; i++) { const a = i * 0.36; ctx.moveTo(-R * 0.55 + Math.cos(a) * (R + 5), Math.sin(a) * (R + 5)); ctx.lineTo(-R * 0.55 + Math.cos(a) * (R + 12), Math.sin(a) * (R + 12)); }
+    ctx.lineWidth = 2.4; ctx.strokeStyle = C.light; ctx.stroke();
     ctx.restore();
   }
 

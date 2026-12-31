@@ -1,6 +1,6 @@
 // Paladin „Sonnenwächter“ (0.9): Draufsicht und Titelfigur von vorn. Vorlage (nur lokal): Ausgaben/0.9-paladin/bilder/01-hauptvorlage-final.webp.
 // Flügel-Schultern mit einzelnen Federn nach hinten, gewölbter Turmschild vor der linken Seite (linke Hand am Griff), Waffe in der rechten Hand:
-// Sonnenhammer (Sonnenstern: Scheibe mit 8 langen, schmalen Strahlen), Lichtflegel (Kette, Kugel mit stumpfen Zacken), Flügellanze (lang, schlank).
+// Sonnenhammer (Sonnenstern: große Scheibe mit 8 breiten Strahlen, gemeinsame Kontur), Lichtflegel (Kette, Kugel mit stumpfen Zacken), Flügellanze (lang, schlank).
 // Umhang fällt von beiden Schultern, wird nach hinten breiter, Falten und geschwungener Saum. Ausrüstung ändert nur Kanten und Material:
 // Episch Violett, Legendär Gold, MIMO Türkis-Weiß. Dunkler Weg (opts.path 'twilight'|'eclipse', ab P3 aus den Talenten): Schwarzstahl mit
 // silberweißem Außenrand. Lokale Koordinaten: +x = Blickrichtung, +y = rechte Hand. Trefferfläche = Radius; Waffe in Ruhe ≤ reach × Radius.
@@ -27,6 +27,12 @@
     return p ? p.rank : -1;
   }
   function trimOf(rank, C) { return rank === 3 ? C.mimo : rank === 2 ? C.gold : rank === 1 ? C.epic : null; }
+
+  // Bewegung der Waffe aus den Daten (items.js bases.*.swing): 'flail' = Lichtflegel, 'thrust' = Flügellanze, sonst Sonnenhammer
+  function styleOf(wp) {
+    const b = wp && G.itemData ? G.itemData.bases[wp.baseId] : null, st = b ? b.swing : null;
+    return st === 'flail' ? 'lightflail' : st === 'thrust' ? 'winglance' : 'sunhammer';
+  }
 
   // Kontur: dünn (×0,7 der übergebenen Stärke). outer() nur für Außenteile (Umhang, Flügel, Schild, Waffenkopf): beim Schwarzstahl
   // davor ein silberweißer Außenrand 1 px, sonst verschwindet die Figur auf dunklen Böden. Innenteile bekommen keinen Rand.
@@ -55,7 +61,6 @@
     const mx = ax + dx * q, my = ay + dy * q;
     ctx.moveTo(mx + nx, my + ny); ctx.lineTo(mx - nx, my - ny);
   }
-  function ease(t) { return 1 - (1 - t) * (1 - t); }
 
   // ---------- Umhang ----------
   function capePath(ctx, r, L, sw, C) {
@@ -216,19 +221,23 @@
     out(ctx, (w + 1.2) / K, C); line(ctx, w, C.metalLo);
     ctx.beginPath(); ctx.moveTo(from + 1.5, 0); ctx.lineTo(Math.min(to, from + 0.55 * (to - from)), 0); line(ctx, w, C.grip); // blaue Wicklung am Griff
   }
-  function sunhammer(ctx, r, rank, C, L) {
-    const c = wcol(rank, C), disc = r * 0.4, ray = r * HAMMER_RAY;
+  function sunhammer(ctx, r, rank, C, L, big) { // big: Kopf vergrößert (nur im Schwung)
+    const c = wcol(rank, C), disc = r * 0.4 * (big || 1), ray = r * HAMMER_RAY * (big || 1);
     stick(ctx, -r * 0.3, L - disc + 1, C, 2.6);
     ctx.save(); ctx.translate(L, 0);
-    ctx.beginPath(); // Sonnenstern als eine Form (Vorlage): 8 Strahlen, einer in Stielrichtung (also vorn/oben/unten/hinten wie im Bild), große Scheibe
+    // Sonnenstern als eine Form mit gemeinsamer Außenkontur (Vorlage, P2b): 8 Strahlen sitzen direkt auf der Scheibe, einer in
+    // Stielrichtung; zwischen den Strahlen läuft der Scheibenrand als kurzer Bogen
+    const hw = Math.PI / 8 * 0.86;
+    ctx.beginPath();
     for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU, hw = Math.PI / 8 * 0.86;
-      ctx.moveTo(Math.cos(a - hw) * disc, Math.sin(a - hw) * disc);
+      const a = (i / 8) * TAU;
+      if (i === 0) ctx.moveTo(Math.cos(a - hw) * disc, Math.sin(a - hw) * disc);
+      else ctx.arc(0, 0, disc, ((i - 1) / 8) * TAU + hw, a - hw);
       ctx.lineTo(Math.cos(a) * ray, Math.sin(a) * ray);
       ctx.lineTo(Math.cos(a + hw) * disc, Math.sin(a + hw) * disc);
-      ctx.closePath();
     }
-    ctx.moveTo(disc, 0); ctx.arc(0, 0, disc, 0, TAU);
+    ctx.arc(0, 0, disc, (7 / 8) * TAU + hw, TAU - hw);
+    ctx.closePath();
     ctx.fillStyle = c.head; ctx.fill(); outer(ctx, 1.0, C);
     ctx.beginPath(); ctx.arc(0, 0, disc - 0.6, 0, TAU); ctx.fillStyle = C.metal; ctx.fill();
     if (c.tr) { ctx.beginPath(); ctx.arc(0, 0, disc - 1.2, 0, TAU); line(ctx, 1, c.tr); }
@@ -242,12 +251,17 @@
   }
   const HAMMER_RAY = 0.7, FLAIL_BALL = 0.28, FLAIL_NUB = 0.44;
   function lightflail(ctx, r, rank, C, D, swing) {
-    const c = wcol(rank, C), H = r * 0.45, ball = r * FLAIL_BALL, nub = r * FLAIL_NUB;
+    const H = r * 0.45;
     stick(ctx, -r * 0.25, H, C, 2.6);
-    const bx = H + Math.cos(swing) * (D - H), by = Math.sin(swing) * (D - H);
-    for (let i = 1; i <= 3; i++) { // drei erkennbare Kettenringe mit Lücke
-      const q = i / 4;
-      ctx.beginPath(); ctx.arc(H + (bx - H) * q, by * q, r * 0.075, 0, TAU);
+    flailChain(ctx, r, rank, C, H, 0, H + Math.cos(swing) * (D - H), Math.sin(swing) * (D - H));
+  }
+  // Kette von (x0, y0) bis zur Kugel (bx, by): erkennbare Ringe mit Lücke (gestreckt im Schwung: mehr Ringe, höchstens 12)
+  function flailChain(ctx, r, rank, C, x0, y0, bx, by, big) {
+    const c = wcol(rank, C), ball = r * FLAIL_BALL * (big || 1), nub = r * FLAIL_NUB * (big || 1);
+    const n = Math.max(3, Math.min(12, Math.round(Math.hypot(bx - x0, by - y0) / (r * 0.34)) - 1));
+    for (let i = 1; i <= n; i++) {
+      const q = i / (n + 1);
+      ctx.beginPath(); ctx.arc(x0 + (bx - x0) * q, y0 + (by - y0) * q, r * 0.075, 0, TAU);
       out(ctx, 1, C); line(ctx, 1.1, C.metalLo);
     }
     ctx.save(); ctx.translate(bx, by);
@@ -267,40 +281,33 @@
     ctx.fillStyle = C.eclipse ? '#0b0c10' : rank === 3 ? C.mimo : C.light; ctx.fill(); line(ctx, 0.7, C.eclipse ? C.rim : C.outline);
     ctx.restore();
   }
-  function winglance(ctx, r, rank, C, T) {
-    const c = wcol(rank, C), back = -r * 0.62, wx = T - r * 0.66;
+  function winglance(ctx, r, rank, C, T, big) { // big: Spitze vergrößert, Schaft doppelt so dick (nur im Stoß)
+    const b = big || 1, w = b > 1 ? 2 : 1, c = wcol(rank, C), back = -r * 0.62, wx = T - r * 0.66 * b;
     ctx.beginPath(); ctx.moveTo(back, 0); ctx.lineTo(wx + 2, 0); ctx.lineCap = 'round';
-    out(ctx, 3.6 / K * 0.8, C); line(ctx, 1.8, C.metalLo);
-    ctx.beginPath(); ctx.moveTo(-r * 0.12, 0); ctx.lineTo(r * 0.3, 0); line(ctx, 1.8, C.grip);
+    out(ctx, 3.6 * w / K * 0.8, C); line(ctx, 1.8 * w, C.metalLo);
+    ctx.beginPath(); ctx.moveTo(-r * 0.12, 0); ctx.lineTo(r * 0.3, 0); line(ctx, 1.8 * w, C.grip);
+    ctx.save(); if (b !== 1) { ctx.translate(T, 0); ctx.scale(b, b); ctx.translate(-T, 0); } // Spitze um die Lanzenspitze vergrößert
+    const wxs = T - r * 0.66; // Blattansatz in der vergrößerten Spitze
     for (let s = -1; s <= 1; s += 2) { // zwei kleine Flügel am Blattansatz
-      ctx.beginPath(); ctx.moveTo(wx + r * 0.06, 0);
-      ctx.quadraticCurveTo(wx - r * 0.06, s * r * 0.3, wx - r * 0.34, s * r * 0.26);
-      ctx.quadraticCurveTo(wx - r * 0.14, s * r * 0.08, wx - r * 0.12, 0); ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(wxs + r * 0.06, 0);
+      ctx.quadraticCurveTo(wxs - r * 0.06, s * r * 0.3, wxs - r * 0.34, s * r * 0.26);
+      ctx.quadraticCurveTo(wxs - r * 0.14, s * r * 0.08, wxs - r * 0.12, 0); ctx.closePath();
       ctx.fillStyle = rank >= 2 ? c.head : C.feather; ctx.fill(); outer(ctx, 1, C);
     }
-    ctx.beginPath(); ctx.moveTo(wx, -r * 0.1); ctx.quadraticCurveTo(wx + r * 0.4, -r * 0.1, T, 0); ctx.quadraticCurveTo(wx + r * 0.4, r * 0.1, wx, r * 0.1); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(wxs, -r * 0.1); ctx.quadraticCurveTo(wxs + r * 0.4, -r * 0.1, T, 0); ctx.quadraticCurveTo(wxs + r * 0.4, r * 0.1, wxs, r * 0.1); ctx.closePath();
     ctx.fillStyle = C.metal; ctx.fill(); outer(ctx, 1.2, C);
-    ctx.beginPath(); ctx.moveTo(wx + 1.5, 0); ctx.lineTo(T - 3, 0); line(ctx, 0.8, c.tr || C.metalLo);
+    ctx.beginPath(); ctx.moveTo(wxs + 1.5, 0); ctx.lineTo(T - 3, 0); line(ctx, 0.8, c.tr || C.metalLo);
+    ctx.restore();
     dot(ctx, back, 0, 1.8, c.accent, C, 1);
   }
 
-  // Haltung: Winkel ab der Hand und Vorstoß (× Radius) je Waffe und Angriffsfortschritt p (−1 = kein Angriff).
-  // Ruhewinkel −0,2: die Waffe zeigt aus der seitlichen Hand leicht nach innen vorn.
+  // ---------- Grundangriff (0.9 P2b) ----------
+  // In Ruhe zeigt die Waffe aus der seitlichen Hand leicht nach innen vorn (Winkel ab der Hand REST). Im Angriff:
+  // Sonnenhammer und Lichtflegel schwingen um die Figur über den ganzen Trefferbogen (Seite wechselt je Hieb, opts.side),
+  // der Oberkörper dreht mit; die Kugel des Flegels fliegt bis an den Rand der Trefferfläche. Die Flügellanze zieht kurz zurück
+  // und stößt bis an das Ende der Reichweite (Körper und Arm gehen nur in der Zeichnung mit). Eine Lichtspur zeigt genau die
+  // echte Trefferfläche (opts.attack: range, arcDegrees). Zeiten: G.artStyle.paladin.swing.
   const REST = -0.2;
-  const poseOut = { ang: 0, dx: 0 };
-  function pose(base, p) {
-    poseOut.dx = 0;
-    if (base === 'winglance') { // gerader Stoß
-      poseOut.ang = REST;
-      if (p >= 0) poseOut.dx = p < 0.35 ? -0.22 * (p / 0.35) : p < 0.6 ? -0.22 + 0.42 * ease((p - 0.35) / 0.25) : 0.2 * (1 - (p - 0.6) / 0.4);
-    } else if (base === 'lightflail') { // weiter Bogen von hinten rechts nach links vorn
-      poseOut.ang = p < 0 ? REST : 1.9 - 3.1 * ease(Math.min(1, p * 1.25)) + (p > 0.8 ? 1.0 * (p - 0.8) / 0.2 : 0);
-    } else { // Sonnenhammer: holt nach hinten aus und schlägt vorn auf
-      poseOut.ang = p < 0 ? REST : p < 0.4 ? REST + 1.5 * ease(p / 0.4) : p < 0.6 ? REST + 1.5 - 2.0 * ease((p - 0.4) / 0.2) : REST - 0.5 + 0.5 * (p - 0.6) / 0.4;
-      if (p >= 0 && p < 0.4) poseOut.dx = -0.1 * (p / 0.4);
-    }
-    return poseOut;
-  }
   // Länge ab Hand, damit die Spitze in Ruhe genau bis reach × Radius reicht
   function lenFor(r, ang, tipExtra) {
     const h = S().hand, R = S().reach * r - tipExtra;
@@ -308,43 +315,165 @@
     const b = hx * cx + hy * cy, c = hx * hx + hy * hy - R * R;
     return -b + Math.sqrt(b * b - c);
   }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function clampTo(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  // Schlagspur: Hammer = Lichtring am Aufschlag, Flegel = weiter Bogen, Lanze = gerader Stoß (blaue Kante, warmweißer Kern)
-  function attackFx(ctx, r, base, p, C) {
-    if (p < 0) return;
-    const core = C.eclipse ? C.rim : C.light, edge = C.eclipse ? '#0b0c10' : C.blue;
-    const h = S().hand, hx = h[0] * r, hy = h[1] * r;
-    ctx.save();
-    if (base === 'sunhammer' && p >= 0.55) {
-      const q = (p - 0.55) / 0.45, R = r * (0.4 + q * 1.3), a = REST - 0.5, L = lenFor(r, REST, r * HAMMER_RAY);
-      ctx.translate(hx + Math.cos(a) * L, hy + Math.sin(a) * L);
-      ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU);
-      ctx.globalAlpha = 0.7 * (1 - q); line(ctx, 5, edge); ctx.globalAlpha = 1 - q * 0.7; line(ctx, 2.4, core);
-    } else if (base === 'lightflail' && p > 0.05 && p < 0.95) {
-      const a1 = pose('lightflail', p).ang, fade = 1 - p * p;
-      ctx.translate(hx, hy);
-      ctx.beginPath(); ctx.arc(0, 0, r * 1.3, 1.9, a1, true);
-      ctx.globalAlpha = 0.6 * fade; line(ctx, 8, edge); ctx.globalAlpha = 0.9 * fade; line(ctx, 4, core);
-    } else if (base === 'winglance' && p > 0.4 && p < 0.9) {
-      const fade = 1 - (p - 0.4) / 0.5;
-      ctx.translate(hx, hy); ctx.rotate(REST);
-      ctx.beginPath(); ctx.moveTo(r * 0.7, 0); ctx.lineTo(r * 2.4, 0); ctx.lineCap = 'round';
-      ctx.globalAlpha = 0.6 * fade; line(ctx, 6, edge); ctx.globalAlpha = 0.95 * fade; line(ctx, 2.6, core);
+  // Zustand des laufenden Angriffs, je Bild neu berechnet (einmal angelegt, keine Allokation). th/d = Waffenkopf um die Mitte
+  // (Winkel, Abstand), from/to = überstrichener Winkel der Lichtspur, reach = Spitze der Lanze, impact = Einschlag 0 … 1 (−1 = keiner)
+  const sw = { on: false, base: '', th: 0, d: 0, torso: 0, lunge: 0, hx: 0, hy: 0, tx: 0, ty: 0, from: 0, to: 0, reach: 0, alpha: 0, impact: -1, ix: 0, iy: 0, lead: 0 };
+  // Gezeichnete Trefferfläche des letzten Bilds (Prüfung in den Tests: gleich der echten Reichweite)
+  const lastTrail = { range: 0, from: 0, to: 0, tip: 0, base: '' };
+
+  function swingState(base, p, r, R, H, off, side, interval, anim) {
+    const W = S().swing, h = S().hand, hx = h[0] * r, hy = h[1] * r;
+    sw.on = p >= 0; sw.base = base; sw.torso = 0; sw.lunge = 0; sw.impact = -1; sw.lead = 0;
+    if (!sw.on) { sw.alpha = 0; return sw; } // kein Angriff: keine stehende Spur (Tod, Reset, Vorschau)
+    // hohes Angriffstempo: Spur endet vor dem nächsten Hieb
+    const fade = interval > 0 && anim > 0 ? clampTo(interval / anim * 0.9, W.strike + 0.12, W.fade) : W.fade;
+    sw.alpha = p < W.wind ? 0 : p < W.strike ? 1 : clampTo(1 - (p - W.strike) / (fade - W.strike), 0, 1);
+    if (base === 'winglance') {
+      const L0 = lenFor(r, REST, 0), rx = hx + Math.cos(REST) * L0, ry = hy + Math.sin(REST) * L0;
+      const ex = Math.cos(off) * R, ey = Math.sin(off) * R; // Ende der Reichweite in Stoßrichtung
+      let e, pull;
+      if (p < W.wind) { e = 0; pull = smooth(p / W.wind); }
+      else if (p < W.strike) { const u = (p - W.wind) / (W.strike - W.wind); e = 1 - (1 - u) * (1 - u) * (1 - u); pull = 1 - e; }
+      else if (p < W.hold) { e = 1; pull = 0; }
+      else { e = 1 - smooth((p - W.hold) / (1 - W.hold)); pull = 0; }
+      sw.tx = rx + (ex - rx) * e - pull * r * 0.7;
+      sw.ty = ry + (ey - ry) * e;
+      sw.lunge = W.lunge * r * e - pull * r * 0.1;
+      sw.hx = hx + r * 1.1 * e - pull * r * 0.7; sw.hy = hy - r * 0.9 * e; // Hand kommt auf die Stoßlinie
+      sw.reach = p >= W.strike ? R : Math.hypot(sw.tx, sw.ty); // nach dem Stoß bleibt die ganze Fläche sichtbar
+      sw.from = off - H; sw.to = off + H;
+      if (p >= W.strike && p < W.strike + 0.3) { sw.impact = (p - W.strike) / 0.3; sw.ix = ex; sw.iy = ey; }
+      return sw;
     }
-    ctx.globalAlpha = 1;
+    const flail = base === 'lightflail';
+    const L0 = flail ? lenFor(r, REST, r * FLAIL_NUB) : lenFor(r, REST, r * HAMMER_RAY);
+    const rx = hx + Math.cos(REST) * L0, ry = hy + Math.sin(REST) * L0;
+    const thR = Math.atan2(ry, rx), dR = Math.hypot(rx, ry);
+    const thA = off + side * (H + W.over), thB = off - side * (H + W.over * 0.6);
+    const dMax = flail ? R - r * FLAIL_NUB * 1.25 : Math.min(R * 0.55, r * 3.1);
+    let th, d;
+    if (p < W.wind) { const u = smooth(p / W.wind); th = thR + (thA - thR) * u; d = dR + (dMax * 0.8 - dR) * u; sw.from = sw.to = thA; }
+    else if (p < W.strike) {
+      const u = (p - W.wind) / (W.strike - W.wind), e = smooth(u);
+      th = thA + (thB - thA) * e; d = dMax * (0.8 + 0.2 * Math.min(1, u * 4));
+      sw.from = thA; sw.to = th;
+      sw.lead = flail ? side * 0.5 * Math.sin(u * Math.PI) : 0; // Griff eilt der Kugel voraus
+      const iu = (u - 0.5) / 0.5; // Einschlag, wenn der Kopf die Mitte des Bogens überquert
+      if (iu >= 0) { sw.impact = iu * 0.45; sw.ix = Math.cos(off) * dMax; sw.iy = Math.sin(off) * dMax; }
+    } else {
+      const v = (p - W.strike) / (1 - W.strike), e = smooth(v);
+      th = thB + (thR - thB) * e; d = dMax + (dR - dMax) * (flail ? 1 - (1 - v) * (1 - v) * (1 - v) : e); // Flegel: Kugel schnell eingezogen
+      if (flail) th -= side * 0.45 * Math.sin(Math.min(1, v * 1.6) * Math.PI) * (1 - v); // Kugel schwingt nach
+      sw.from = thA; sw.to = thB;
+      const q = 0.45 + v * 1.6; // Einschlag klingt aus
+      if (q < 1) { sw.impact = q; sw.ix = Math.cos(off) * dMax; sw.iy = Math.sin(off) * dMax; }
+    }
+    sw.th = th; sw.d = d;
+    sw.torso = W.torso * (th - thR) * (flail ? 0.7 : 1);
+    // Lichtspur nur innerhalb der echten Trefferfläche
+    sw.from = clampTo(sw.from, off - H, off + H); sw.to = clampTo(sw.to, off - H, off + H);
+    return sw;
+  }
+
+  // Lichtspur = echte Trefferfläche (Ring von trailIn × Radius bis R, Winkel from … to), halb durchsichtig mit heller Außenkante
+  function hitTrail(ctx, r, R, C, wrath) {
+    lastTrail.base = sw.base; lastTrail.range = 0;
+    if (!(sw.alpha > 0)) return;
+    const a0 = Math.min(sw.from, sw.to), a1 = Math.max(sw.from, sw.to);
+    if (a1 - a0 < 0.02) return;
+    const inner = r * S().swing.trailIn, rOut = sw.base === 'winglance' ? clampTo(sw.reach, inner, R) : R;
+    const k = sw.alpha, core = C.eclipse ? C.rim : wrath ? '#fff1c9' : '#ffffff', under = C.eclipse ? '#0b0c10' : '#8fc8ff';
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, rOut, a0, a1); ctx.arc(0, 0, inner, a1, a0, true); ctx.closePath();
+    ctx.globalAlpha = (sw.base === 'winglance' ? 0.1 : wrath ? 0.24 : 0.17) * k; ctx.fillStyle = C.eclipse ? '#e6ebf2' : '#cfe6ff'; ctx.fill();
+    ctx.globalAlpha = 0.3 * k; ctx.lineWidth = 1; ctx.strokeStyle = core; ctx.stroke(); // feine Seitenkanten
+    ctx.beginPath(); ctx.arc(0, 0, rOut, a0, a1); ctx.lineCap = 'butt';
+    ctx.globalAlpha = 0.5 * k; line(ctx, wrath ? 6 : 4.5, under);
+    ctx.globalAlpha = 0.95 * k; line(ctx, wrath ? 2.6 : 2, core);
+    if (sw.base === 'winglance') { // Lichtstreif entlang des Stoßes bis zur Spitze
+      const m = (a0 + a1) / 2, tip = Math.min(rOut, Math.hypot(sw.tx, sw.ty));
+      ctx.beginPath(); ctx.moveTo(Math.cos(m) * inner, Math.sin(m) * inner); ctx.lineTo(Math.cos(m) * tip, Math.sin(m) * tip); ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.5 * k; line(ctx, r * 0.8, under); ctx.globalAlpha = 0.85 * k; line(ctx, r * 0.34, core);
+    } else if (sw.d > 0) { // Bahn des Waffenkopfs: heller, breiter Wischer (Wucht)
+      const to = clampTo(sw.th, a0, a1), fr = sw.from;
+      const b0 = Math.min(fr, to), b1 = Math.max(fr, to);
+      if (b1 - b0 > 0.02) {
+        const rad = sw.d;
+        ctx.beginPath(); ctx.arc(0, 0, rad, b0, b1); ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.3 * k; line(ctx, sw.base === 'lightflail' ? r * 0.7 : r * 1.1, under);
+        ctx.globalAlpha = 0.55 * k; line(ctx, sw.base === 'lightflail' ? r * 0.28 : r * 0.45, core);
+      }
+    }
+    ctx.restore();
+    lastTrail.range = rOut; lastTrail.from = a0; lastTrail.to = a1;
+  }
+
+  // Einschlag: Hammer = Ring mit Lichtsplittern bis an den Rand, Flegel = Ring an der Kugel, Lanze = Stern an der Spitze
+  function impactFx(ctx, r, R, C, off) {
+    const q = sw.impact;
+    if (q < 0 || q >= 1) return;
+    const core = C.eclipse ? C.rim : C.light, under = C.eclipse ? '#0b0c10' : C.blue, k = 1 - q;
+    ctx.save(); ctx.lineCap = 'round';
+    const big = sw.base === 'sunhammer';
+    const qr = Math.min(1, q * 2), kr = 1 - qr; // Ring und Blitz klingen doppelt so schnell aus (bleiben beim Kopf), Splitter fliegen weiter
+    if (qr < 0.5) { ctx.beginPath(); ctx.arc(sw.ix, sw.iy, r * (big ? 0.75 : 0.45) * (1 - qr * 2), 0, TAU); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffffff'; ctx.fill(); } // weißer Blitz
+    if (kr > 0) {
+      ctx.beginPath(); ctx.arc(sw.ix, sw.iy, r * (big ? 0.6 + 1.3 * qr : 0.4 + 0.8 * qr), 0, TAU);
+      ctx.globalAlpha = 0.7 * kr; line(ctx, big ? 5 : 4, under); ctx.globalAlpha = 0.95 * kr; line(ctx, big ? 2.4 : 1.8, '#ffffff');
+    }
+    if (big) { // sieben Lichtsplitter fliegen bis an den Rand der Trefferfläche
+      const d0 = Math.hypot(sw.ix, sw.iy), span = Math.max(0, R - d0);
+      ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const a = off + (i - 3) * 0.2, a1 = d0 + span * Math.min(1, q * 1.1) , a0d = d0 + span * q * 0.55 + r * 0.3;
+        ctx.moveTo(Math.cos(a) * a0d, Math.sin(a) * a0d); ctx.lineTo(Math.cos(a) * a1, Math.sin(a) * a1);
+      }
+      ctx.globalAlpha = 0.7 * k; line(ctx, 5, under); ctx.globalAlpha = k; line(ctx, 2.6, core);
+    } else if (sw.base === 'winglance') {
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = off + (i / 4) * TAU + Math.PI / 4; ctx.moveTo(sw.ix + Math.cos(a) * r * 0.25, sw.iy + Math.sin(a) * r * 0.25); ctx.lineTo(sw.ix + Math.cos(a) * r * (0.6 + 0.4 * q), sw.iy + Math.sin(a) * r * (0.6 + 0.4 * q)); }
+      ctx.globalAlpha = k; line(ctx, 2, core);
+    }
     ctx.restore();
   }
 
-  function weaponArm(ctx, r, base, rank, p, walk, offset, C) {
-    const ps = pose(base, p);
-    const ang = ps.ang + (p >= 0 ? offset : 0);
-    const h = S().hand, hx = (h[0] + ps.dx) * r, hy = h[1] * r;
+  // Waffe im Schwung (Hammer, Flegel): Kopf an (th − torso, d) im gedrehten Oberkörper; Arm streckt sich zur Waffe hin
+  function swingArm(ctx, r, base, rank, C) {
+    const W = S().swing, phi = sw.th - sw.torso;
+    const tx = Math.cos(phi) * sw.d, ty = Math.sin(phi) * sw.d, sx = -r * 0.1, sy = r * 0.8;
+    let dx = tx - sx, dy = ty - sy;
+    const dist = Math.hypot(dx, dy) || 1; dx /= dist; dy /= dist;
+    const arm = Math.min(W.arm * r, dist * 0.45), hx = sx + dx * arm, hy = sy + dy * arm;
+    armorArm(ctx, sx, sy, sx + dx * arm * 0.5 - dy * r * 0.25, sy + dy * arm * 0.5 + dx * r * 0.25, hx - dx, hy - dy, r, C);
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.atan2(dy, dx));
+    if (base === 'lightflail') { // Griff eilt voraus, Kette gestreckt bis zur Kugel
+      ctx.save(); ctx.rotate(sw.lead); stick(ctx, -r * 0.25, r * 0.45, C, 2.6); ctx.restore();
+      flailChain(ctx, r, rank, C, Math.cos(sw.lead) * r * 0.45, Math.sin(sw.lead) * r * 0.45, dist - arm, 0, 1.25);
+    } else sunhammer(ctx, r, rank, C, dist - arm, 1.2); // Kopf im Schwung etwas größer (Wucht)
+    dot(ctx, 0, 0, r * 0.17, C.armorLo, C, 1);
+    ctx.restore();
+  }
+
+  // Lanzenstoß: Hand vorn, Spitze genau an (tx, ty) (Rahmen ohne Ausfallschritt)
+  function thrustArm(ctx, r, rank, C) {
+    const hx = sw.hx, hy = sw.hy, tx = sw.tx - sw.lunge, ty = sw.ty;
+    armorArm(ctx, -r * 0.1, r * 0.8, (hx - r * 0.1) * 0.5, (hy + r * 0.8) * 0.5 + r * 0.3, hx - 1, hy, r, C);
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.atan2(ty - hy, tx - hx));
+    winglance(ctx, r, rank, C, Math.hypot(tx - hx, ty - hy), 1.4); // im Stoß: Schaft doppelt so dick, Spitze 1,4-fach
+    dot(ctx, 0, 0, r * 0.17, C.armorLo, C, 1);
+    ctx.restore();
+    lastTrail.tip = Math.hypot(sw.tx, sw.ty);
+  }
+
+  function weaponArm(ctx, r, base, rank, walk, C) { // Ruhehaltung (unverändert seit P2)
+    const h = S().hand, hx = h[0] * r, hy = h[1] * r;
     armorArm(ctx, -r * 0.1, r * 0.8, -r * 0.45, r * 1.55, hx - 1, hy, r, C); // rechter Arm unter Waffe und Hand
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang);
-    if (base === 'lightflail') {
-      const sw = p < 0 ? Math.sin(walk) * 0.14 : -0.45 * Math.sin(Math.max(0, p) * Math.PI);
-      lightflail(ctx, r, rank, C, lenFor(r, REST, r * FLAIL_NUB), sw);
-    } else if (base === 'winglance') winglance(ctx, r, rank, C, lenFor(r, REST, 0));
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(REST);
+    if (base === 'lightflail') lightflail(ctx, r, rank, C, lenFor(r, REST, r * FLAIL_NUB), Math.sin(walk) * 0.14);
+    else if (base === 'winglance') winglance(ctx, r, rank, C, lenFor(r, REST, 0));
     else sunhammer(ctx, r, rank, C, lenFor(r, REST, r * HAMMER_RAY));
     dot(ctx, 0, 0, r * 0.17, C.armorLo, C, 1); // Hand umfasst den Griff
     ctx.beginPath(); ctx.moveTo(-r * 0.05, -r * 0.13); ctx.lineTo(-r * 0.05, r * 0.13); line(ctx, 0.6, C.outline);
@@ -352,26 +481,38 @@
   }
 
   // look: aus equipmentLook.build (oder null = ohne Ausrüstung)
-  // opts: { time, walk (Laufphase), swingOffset, path ('light'|'twilight'|'eclipse'), hurt (0..1), down (bool) }
+  // opts: { time, walk (Laufphase), swingOffset, side (±1, Seite des Hiebs), attack (echter Grundangriff: range, arcDegrees, animTime),
+  //         interval (s zwischen Angriffen), wrath (Heiliger Zorn), path ('light'|'twilight'|'eclipse'), hurt (0..1), down (bool) }
   function drawTop(ctx, look, def, r, progress, opts) {
     const time = opts ? opts.time || 0 : 0, walk = opts ? opts.walk || 0 : 0;
     const offset = opts ? opts.swingOffset || 0 : 0, hurt = opts ? opts.hurt || 0 : 0;
     const C = pal(opts ? opts.path : null);
     const wp = look && look.pieces ? look.pieces.weapon : null;
-    const base = wp && (wp.baseId === 'lightflail' || wp.baseId === 'winglance') ? wp.baseId : 'sunhammer';
+    const base = styleOf(wp);
     const rArm = rankOf(look, 'armor'), rHelm = rankOf(look, 'helmet'), rWp = rankOf(look, 'weapon');
     ctx.lineJoin = 'round';
     if (opts && opts.down) { drawDown(ctx, r, base, rArm, rHelm, rWp, C, time); return; }
+    const att = (opts && opts.attack) || (def && def.attack) || null;
+    const R = att && att.range > 0 ? att.range : r * 6, H = att && att.arcDegrees > 0 ? (att.arcDegrees * Math.PI) / 360 : 1;
+    swingState(base, progress, r, R, H, offset, opts && opts.side < 0 ? -1 : 1, opts ? opts.interval || 0 : 0, att ? att.animTime || 0 : 0);
+    const wrath = !!(opts && opts.wrath);
     ctx.save();
     if (hurt > 0) { ctx.translate(-r * 0.35 * hurt, 0); ctx.rotate(0.3 * hurt); }
-    cape(ctx, r, walk, rArm, C);
+    hitTrail(ctx, r, R, C, wrath); // unter der Figur
+    ctx.save(); if (sw.on) { ctx.translate(sw.lunge * 0.6, 0); ctx.rotate(sw.torso * 0.45); } // Umhang folgt dem Oberkörper verzögert
+    cape(ctx, r, walk + (sw.on ? sw.torso * 1.5 : 0), rArm, C);
+    ctx.restore();
+    ctx.save(); if (sw.on) { ctx.translate(sw.lunge, 0); ctx.rotate(sw.torso); }
     wing(ctx, r, -1, rArm, C, time);
     wing(ctx, r, 1, rArm, C, time);
     ctx.beginPath(); ctx.ellipse(0, 0, r * 0.55, r * 0.7, 0, 0, TAU); ctx.fillStyle = C.armorLo; ctx.fill();
-    attackFx(ctx, r, base, progress, C);
-    shield(ctx, r, rArm, C, time, hurt * 0.55);
+    shield(ctx, r, rArm, C, time, hurt * 0.55 + (sw.on ? -sw.torso * 0.25 : 0));
     helmet(ctx, r, rHelm, C, time);
-    weaponArm(ctx, r, base, rWp, progress, walk, offset, C);
+    if (!sw.on) weaponArm(ctx, r, base, rWp, walk, C);
+    else if (base === 'winglance') thrustArm(ctx, r, rWp, C);
+    else swingArm(ctx, r, base, rWp, C);
+    ctx.restore();
+    impactFx(ctx, r, R, C, offset);
     if (hurt > 0) { // Aufprall vorn: Stern mit blauem Rand
       ctx.save(); ctx.translate(r * 1.4, -r * 0.25); ctx.globalAlpha = Math.min(1, hurt * 1.5);
       ctx.beginPath();
@@ -442,6 +583,26 @@
     ctx.restore();
   }
 
+  // Heiliger Zorn über den Gegnern (Fundmarke, 0.9 P2b): im Gedränge deutlich sichtbar. Kranz aus 8 langsam drehenden Strahlen
+  // (dunkelblau unterlegt, warmweißer Kern) und ein heller Ring; kein Puls. Letzte Sekunde ausgeblendet.
+  function drawWrathMarker(ctx, x, y, r, left, t) {
+    if (!(left > 0)) return;
+    const fade = Math.min(1, left);
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU - t * 0.6;
+      ctx.moveTo(x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 1.9); ctx.lineTo(x + Math.cos(a) * r * 2.6, y + Math.sin(a) * r * 2.6);
+    }
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.85 * fade; ctx.lineWidth = 5; ctx.strokeStyle = '#1d5aa3'; ctx.stroke();
+    ctx.globalAlpha = fade; ctx.lineWidth = 2.4; ctx.strokeStyle = '#fff1c9'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * 2.85, 0, TAU);
+    ctx.globalAlpha = 0.6 * fade; ctx.lineWidth = 4; ctx.strokeStyle = '#8fc8ff'; ctx.stroke();
+    ctx.globalAlpha = 0.9 * fade; ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.restore();
+  }
+
   // ---------- Titelfigur von vorn (Inventar, Titel; ausgearbeitete Fassung in P4) ----------
   function drawFront(ctx, look, def, x, y, r, time) {
     const C = pal(null);
@@ -449,7 +610,7 @@
     const rArm = rankOf(look, 'armor'), rHelm = rankOf(look, 'helmet'), rWp = rankOf(look, 'weapon');
     const tArm = trimOf(rArm, C), tHelm = trimOf(rHelm, C);
     const wp = look && look.pieces ? look.pieces.weapon : null;
-    const base = wp && (wp.baseId === 'lightflail' || wp.baseId === 'winglance') ? wp.baseId : 'sunhammer';
+    const base = styleOf(wp);
     ctx.save();
     ctx.translate(x, y + 1.4 * r);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -513,5 +674,5 @@
     ctx.globalAlpha = 1; ctx.restore();
   }
 
-  G.paladinLook = Object.freeze({ drawTop, drawFront, drawFaithRing, drawWrathAura, drawConsecration, pose, palette: pal });
+  G.paladinLook = Object.freeze({ drawTop, drawFront, drawFaithRing, drawWrathAura, drawWrathMarker, drawConsecration, palette: pal, lastTrail });
 })();

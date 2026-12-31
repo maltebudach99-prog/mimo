@@ -71,9 +71,12 @@
     bellStaff: { type: 'weapon', get name() { return G.t('item.base.bellStaff'); }, gender: 'm', main: 'magicDamage', classId: 'foxspirit' },
     foxMask: { type: 'weapon', get name() { return G.t('item.base.foxMask'); }, gender: 'f', main: 'mana', classId: 'foxspirit' },
     // Paladin (0.9; Zeichnung: paladinLook.js)
-    sunhammer: { type: 'weapon', get name() { return G.t('item.base.sunhammer'); }, gender: 'm', main: 'damage', classId: 'paladin' },
-    lightflail: { type: 'weapon', get name() { return G.t('item.base.lightflail'); }, gender: 'm', main: 'attackSpeed', classId: 'paladin' },
-    winglance: { type: 'weapon', get name() { return G.t('item.base.winglance'); }, gender: 'f', main: 'critChance', classId: 'paladin' },
+    // swing: Angriffsbewegung (paladinLook.js), sound: Klang des Grundangriffs (effects.js/music.js). attackShape (0.9 P2b): eigene Trefferfläche
+    // statt der Klassenwerte (range px, arcDegrees °); Talente und Boni rechnen darauf weiter (player.getBasicAttack). Gilt auch für Turmwaffen dieser Grundart.
+    sunhammer: { type: 'weapon', get name() { return G.t('item.base.sunhammer'); }, gender: 'm', main: 'damage', classId: 'paladin', swing: 'hammer', sound: 'attack_paladin' },
+    lightflail: { type: 'weapon', get name() { return G.t('item.base.lightflail'); }, gender: 'm', main: 'attackSpeed', classId: 'paladin', swing: 'flail', sound: 'attack_paladin_flail' },
+    winglance: { type: 'weapon', get name() { return G.t('item.base.winglance'); }, gender: 'f', main: 'critChance', classId: 'paladin', swing: 'thrust', sound: 'attack_paladin_lance',
+      attackShape: { range: 125, arcDegrees: 50, get note() { return G.t('item.shape.winglance'); } } },
     // Helme
     helm: { type: 'helmet', name: 'Helm', gender: 'm', main: 'hp' },
     hood: { type: 'helmet', name: 'Kapuze', gender: 'f', main: 'critChance' },

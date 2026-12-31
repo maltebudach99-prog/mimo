@@ -76,7 +76,10 @@
     attack_foxspirit: { db: -5, pitch: 0.05, vary: 0.05, rapid: [0.2, 0.7, 0] },
     attack_necromancer: { db: -6, pitch: 0.05, vary: 0.05, rapid: [0.25, 0.65, 5500] },
     attack_beastmaster: { db: -6, pitch: 0.05, vary: 0.05, rapid: [0.25, 0.65, 5500] },
-    attack_paladin: { db: -6, pitch: 0.08, vary: 0.05, rapid: [0.2, 0.7, 0], like: 'attack_warrior' }, // vorläufig (0.9 P2): Krieger-Hieb, etwas leiser
+    // Paladin (0.9 P2b): vorhandene Aufnahmen je Waffe (like), rate = Grundtonhöhe (1 = unverändert)
+    attack_paladin: { db: -5, pitch: 0.05, vary: 0.05, rapid: [0.2, 0.7, 0], like: 'attack_warrior', rate: 0.8 }, // Sonnenhammer: tiefer, wuchtig
+    attack_paladin_flail: { db: -6, pitch: 0.06, vary: 0.05, rapid: [0.25, 0.65, 5500], like: 'attack_beastmaster', rate: 0.9 }, // Lichtflegel: Zischen wie die Peitsche
+    attack_paladin_lance: { db: -6, pitch: 0.05, vary: 0.05, rapid: [0.2, 0.7, 0], like: 'attack_warrior', rate: 1.25 }, // Flügellanze: hell, kurz
     wrath: { db: 0, pitch: 0, vary: 0, like: 'levelUp' },        // vorläufig: Heiliger Zorn beginnt
     drop_normal: { db: -9, pitch: 0.06, vary: 0.05 },
     drop_legendary: { db: 3, pitch: 0, vary: 0 },

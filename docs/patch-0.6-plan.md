@@ -3019,3 +3019,26 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 - Gut: dunkler Weg in drei Stufen klar, Seltenheiten klar, Umriss eindeutig, kein Verwechseln mit dem Todesritter, Glaube-Ring gut lesbar.
 - Klären: Himmelsurteil ist laut bestätigter Liste die 4. Wahl auf E6 (wie bei Magier, Krieger usw.), keine Grund-Ultimative ab Stufe 18. Vorschau-Schalter muss im Teststand des Nutzers an und im Release sicher aus sein.
 - Empfehlung: alle sechs offenen Fragen wie vorgeschlagen. Figur überarbeiten und P2 in einem Auftrag; die Zeichnung liegt in einer eigenen Datei und bleibt änderbar.
+
+## Prüfung 0.9 P2 (31.12.2026, Berater, Commit 5ce1b47): bereit für den Spieltest
+- `main` 1a6318f und neuestes Release v0.8 unverändert. 1005 Tests auf 22 Seiten selbst wiederholt, alle bestanden (VS Code: 1147/1147).
+- Vorschau-Schalter im Code geprüft: nur ungepackt mit eigenem Testprofil. Release gesperrt, solange `G.classRelease.paladin` false ist.
+- Figur deutlich näher an der Vorlage und gut erkennbar.
+- Für P3 (Optik):
+  1. Lichtsäulen beim Himmelsurteil zeigen sichtbare Kästchen-Stufen → weicher Verlauf.
+  2. Sonnenhammer: Strahlen sitzen durch die Kontur lose an der Scheibe → direkt an die Scheibe ansetzen, eine gemeinsame Außenkontur.
+  3. Bei Sonnenkreis und Himmelsurteil fliegen noch violette Funken → Weiß/Himmelblau.
+  4. Heiliger Zorn ist im Gedränge kaum zu sehen → deutlich stärker.
+  5. Sonnenkreis und Gelöbnis brauchen eine eigene Optik.
+- Offene Fragen aus dem Bericht: erst nach dem Spieltest entscheiden.
+
+## Spieltest 0.9 P2 (31.12.2026, Nutzer)
+- Paladin und Fähigkeiten gefallen soweit. Grundangriff nicht: Reichweite nicht einschätzbar, zu unspektakulär („als würde er nur zucken mit dem Arm“). Er soll richtig schwingen und mit der Lanze richtig pieksen.
+- Ursache im Code: Treffer reichen bis 95 Pixel (120°), die Waffe endet aber schon bei etwa 37 (Radius 16 × 2,3). Lanze stößt nur 0,2 × Radius = rund 3 Pixel vor (`paladinLook.pose`). Krieger und Bestienzähmer zeichnen ihre Schlagfläche bis `def.attack.range`, `paladinLook.attackFx` nicht.
+- Auftrag P2b (vor P3): Schwung, Stoß und sichtbare Reichweite; Vorschlag Lanze schmaler und weiter (dem Nutzer mit dem Prompt vorgelegt, gilt erst, wenn er ihn abschickt).
+
+## 0.10 Dungeon: Bilder komplett, Bauplan liegt bereit (31.12.2026)
+Alle 19 Vorlagen in `Ausgaben/0.9-dungeon/bilder/`, Bauplan `Ausgaben/0.9-dungeon/bauplan-0.10.md` (Etappen D1–D8, durchgehendes Labyrinth). Start erst nach dem Release von 0.9.
+
+## Balance: Items zu stark (31.12.2026)
+Mit echtem 0.8-Spielstand nachgerechnet, Einzelheiten und Vorschlag: `Ausgaben/spielstaende-0.8/notizen.md`. Entscheidung des Nutzers offen.

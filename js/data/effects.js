@@ -71,6 +71,8 @@
     ranger: { fire: 'goldFire' }, // 0.7 F4: Explosionspfeil und Feuerbögen
     necromancer: { fire: 'goldFire' }, // 0.7 F5
     beastmaster: { fire: 'goldFire' }, // 0.7 F6
+    // Paladin (0.9 P2b): Treffer- und Schwungfunken aller Waffen-Elemente nur Weiß, Himmelblau, Warmweiß (kein Violett, kein Orange)
+    paladin: { physical: 'holy', fire: 'holy', ice: 'holy', lightning: 'holy', storm: 'holy', shadow: 'holy', crystal: 'holy', arcane: 'holy', void: 'holy', force: 'holy', nature: 'holy', poison: 'holy', spirit: 'holy', rainbow: 'holy' },
   };
   // Farben der Magier-Zauber, die nicht über ein Element laufen (Geschosse, Explosionen, Vorschau)
   const mageFx = {
@@ -145,7 +147,9 @@
     attack_foxspirit: { group: 'sfx', type: 'sine', f: [1180, 760], d: 0.12, v: 0.18, noise: 0.08, minGap: 0.05 }, // Geistfunke: helles Glöckchen
     attack_necromancer: { group: 'sfx', type: 'none', v: 0, minGap: 0.05 },  // nur Aufnahme (0.7 U1)
     attack_beastmaster: { group: 'sfx', type: 'none', v: 0, minGap: 0.05 },  // nur Aufnahme (0.7 U1)
-    attack_paladin: { group: 'sfx', type: 'noise', f: [1500, 350], d: 0.15, v: 0.28, minGap: 0.05 }, // vorläufig (0.9 P2), Aufnahme wie Krieger
+    attack_paladin: { group: 'sfx', type: 'noise', f: [1500, 350], d: 0.15, v: 0.28, minGap: 0.05 }, // Sonnenhammer (0.9 P2b: Aufnahme wie Krieger, tiefer)
+    attack_paladin_flail: { group: 'sfx', type: 'noise', f: [1700, 500], d: 0.16, v: 0.26, minGap: 0.05 }, // Lichtflegel (Aufnahme wie Peitsche)
+    attack_paladin_lance: { group: 'sfx', type: 'noise', f: [2200, 700], d: 0.1, v: 0.24, minGap: 0.05 }, // Flügellanze (Aufnahme wie Krieger, heller, kurz)
     wrath: { group: 'sfx', type: 'triangle', f: [520, 1040], d: 0.4, v: 0.22, minGap: 0.5 },            // Heiliger Zorn (vorläufig, Aufnahme wie Stufenaufstieg)
     faithReady: { group: 'sfx', notes: [988, 1319], d: 0.08, type: 'sine', v: 0.14, minGap: 1 },          // Glaube voll
     tailGrow: { group: 'sfx', type: 'triangle', f: [700, 1400], d: 0.22, v: 0.2, minGap: 0.1 },                    // neuer Schweif

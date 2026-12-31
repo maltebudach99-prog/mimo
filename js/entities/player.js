@@ -29,6 +29,8 @@
       this.attackCooldown = 0;  // Sekunden bis zum nächsten möglichen Angriff
       this.attackAnim = 0;      // verbleibende Animationszeit des letzten Angriffs
       this.attackInterval = 0;  // Abstand der letzten Angriffe in Sekunden (nur Optik)
+      this.swingSide = 1;       // Seite des letzten Hiebs (±1, wechselt je Angriff; nur Optik, Paladin 0.9 P2b)
+      this._shapeCache = null;  // Grundangriff mit Trefferfläche der Waffe (attackShape), siehe getBasicAttack
       this.noManaTimer = 0;
 
       // Kampfzustand
@@ -221,8 +223,37 @@
     // Normalangriff inkl. Verbesserungen aus dem Fähigkeitenbaum (Verwandlung ersetzt ihn für die Dauer)
     getBasicAttack() {
       if (this.buffs.basicOverride) return this.buffs.basicOverride;
-      if (this.skillTree && this.skillTree.classId === this.classId) return this.skillTree.getBasicAttack();
-      return this.classDef.attack;
+      const a = this.skillTree && this.skillTree.classId === this.classId ? this.skillTree.getBasicAttack() : this.classDef.attack;
+      return this._weaponShaped(a);
+    }
+
+    // Grundart der angelegten Waffe (items.js bases) oder null
+    weaponBase() {
+      const inv = this.equipment;
+      const it = inv && inv.equippedItem ? inv.equippedItem('weapon') : null;
+      return it && G.itemData ? G.itemData.bases[it.baseId] || null : null;
+    }
+
+    // Waffen mit eigener Trefferfläche (0.9 P2b, bases.*.attackShape, z. B. Flügellanze): Reichweite im Verhältnis zur Klasse
+    // (Talente in % wachsen mit), Bogen um den Unterschied verschoben (Talente in ° wachsen mit). Einmal je Änderung berechnet.
+    _weaponShaped(a) {
+      const base = a && a.type === 'melee' ? this.weaponBase() : null;
+      const sh = base ? base.attackShape : null;
+      if (!sh) return a;
+      const c = this._shapeCache;
+      if (c && c.src === a && c.shape === sh) return c.out;
+      const k = this.classDef.attack;
+      const out = Object.assign({}, a);
+      out.range = sh.range * (a.range / k.range);
+      out.arcDegrees = Math.max(10, a.arcDegrees + sh.arcDegrees - k.arcDegrees);
+      this._shapeCache = { src: a, shape: sh, out };
+      return out;
+    }
+
+    // Klang des Grundangriffs: eigener Klang der Waffe (bases.*.sound) oder der Klasse
+    attackSound() {
+      const base = this.weaponBase();
+      return (base && base.sound) || 'attack_' + this.classId;
     }
 
     // Element der angelegten Waffe (färbt Normalangriffe), null = Standardfarben
@@ -662,6 +693,7 @@
           this.attackCooldown += this.attackInterval;
           this.attackAngle = this.aimAngle;
           this.attackAnim = attack.animTime;
+          this.swingSide = -this.swingSide;
           combat.performAttack(this);
         } else {
           this.attackCooldown = 0;
@@ -796,13 +828,16 @@
       G.classVisuals.drawMarker(ctx, this.classDef, x, y, this.radius, this.foxLook || this.faith); // Verwandlung skaliert über ctx mit; Fundring Geistfüchsin (A2), unter der Figur
       if (this.look && G.equipmentLook) {
         // Ebenen: Auren → Füße → Waffe → Körper (Cache) → Schild/Bogen → Schimmer
-        const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0, form: null }); // wiederverwendet, keine Allokation je Bild
+        const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0, form: null, attack: null, side: 1, wrath: false }); // wiederverwendet, keine Allokation je Bild
         o.time = this.lookTime;
         o.walk = this.walkPhase;
         o.res = this.renderScale;
         o.figure = this.foxLook; // lebende Figur (Geistfüchsin)
         o.form = this.buffs.transformForm;
         o.interval = this.attackInterval || 0; // Sekunden zwischen Angriffen (0.7 F2: Aufleuchten bei hohem Tempo schwächer)
+        o.attack = this.getBasicAttack(); // echte Trefferfläche (Paladin zeichnet sie, 0.9 P2b)
+        o.side = this.swingSide;
+        o.wrath = !!(this.faith && this.faith.wrath > 0);
         G.equipmentLook.draw(ctx, this.look, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress(), o);
       } else {
         if (G.equipmentLook) G.equipmentLook.drawPlainFeet(ctx, this.classDef, x, y, this.radius, this.aimAngle, this.walkPhase);

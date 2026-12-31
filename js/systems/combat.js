@@ -128,7 +128,7 @@
       opts.effects = attack.effects || null;
       // Element der angelegten Waffe färbt den Normalangriff (z. B. Vulkan-Stab → Feuer)
       opts.element = player.getWeaponElement ? player.getWeaponElement() : null;
-      if (this.audio) this.audio.play('attack_' + player.classId);
+      if (this.audio) this.audio.play(player.attackSound ? player.attackSound() : 'attack_' + player.classId); // Paladin: Klang je Waffe (0.9 P2b)
 
       if (attack.type === 'projectile') {
         this.fireProjectiles(attack.projectile, player, player.aimAngle, attack.count || 1, attack.spread || 0, damage, attack.damageType, opts);
@@ -211,7 +211,7 @@
       if (this.particles) {
         const dir = pl ? Math.atan2(target.y - pl.y, target.x - pl.x) : undefined;
         // Optik je Klasse (0.7 F2): Magier-Feuer gold-weiß; Verbündete behalten ihre Farben
-        this._impact(opts.allyKind || !G.drawKit ? opts.element : G.drawKit.elementLookId(opts.element), target.x, target.y, crit ? 6 : 3, dir);
+        this._impact(opts.allyKind || !G.drawKit ? opts.element : G.drawKit.elementLookId(opts.element || 'physical'), target.x, target.y, crit ? 6 : 3, dir); // 'physical' nur für die Klassen-Optik (Paladin: Licht)
       }
       if (this.audio && this._hitSoundsThisTick < 2) {
         this._hitSoundsThisTick++;
