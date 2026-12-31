@@ -33,6 +33,9 @@ Am 04.12.2026 vom Nutzer von 0.5 nach 0.6 verschoben.
 - Speichern: höchste Ebene, Versuche + Aufladezeit, laufender Turm-Lauf (für die Tod-bei-Neuladen-Regel) – mit Migration.
 
 ## Dungeons (System ab Patch 0.10, neu geordnet 10.12.2026, zuletzt 28.12.2026)
+- **Hinweis 01.01.2027:** Für den ersten Dungeon „Versunkene Sonnenzitadelle“ (0.10) gilt der Bauplan mit den Beschlüssen des Nutzers vom 28. und 31.12.2026
+  (eine durchgehende Labyrinth-Karte, 21–25 Räume je Lauf, vier Wächter + Aurelith, drei Wiederbelebungen, Runensteine). Er **ersetzt** die „10 Räume
+  hintereinander“ unten. Plan: `docs/patch-0.10-dungeon-plan.md`, Bosse: `docs/patch-0.10-bosse.md`. Die übrigen Punkte unten gelten als Ideenstand für spätere Dungeons.
 - Zu den bestehenden Welten je ein Dungeon.
 - **10 Räume** hintereinander, man läuft durch und muss jeden Raum besiegen; **Raum 10: großer, aufwendiger Boss**.
 - **Voll mit neuen Gegnern** und sehr umfangreichen Bossen.

@@ -1,0 +1,189 @@
+# Patch 0.10 – Dungeon „Versunkene Sonnenzitadelle“ und Runensteine: Plan (D1)
+
+Stand 01.01.2027 (Nachtschicht, Etappe D1). **Noch nicht vom Nutzer abgenommen.** Start erst nach der Veröffentlichung von 0.9.
+Grundlage ist der Bauplan des Beraters (`Ausgaben/0.9-dungeon/bauplan-0.10.md`, Stand 31.12.2026, mit den Beschlüssen „B“ des Nutzers) und `Ausgaben/0.9-dungeon/notizen.md`.
+Die Bilder b01–b19 sind nur Vorlagen und kommen nie ins Spiel oder ins Repository.
+Dazu gehören:
+- `docs/patch-0.10-bosse.md`: Steckbriefe der fünf Bosse (boss-designer)
+- `Ausgaben/0.10-dungeon/wandcheck.md`: Codestellen, die Wände nicht beachten
+- `Ausgaben/0.10-dungeon/nummer-0.10.md`: Prüfung der Nummer 0.10
+- `entwurf/0.10-dungeon/versuch/`: Versuch mit Karte, Wegen und Leistung
+
+**Vorgabe:** Der Bauplan ersetzt „10 Räume hintereinander“ aus `docs/beschluss-turm-dungeons.md`. Dort steht der Hinweis darauf.
+**Nur Vorschläge:** Alles, was hier nicht als **B** markiert ist, schlägt die Nachtschicht vor. Die offenen Fragen stehen in Abschnitt 9.
+
+## 1. Ablauf eines Laufs (B, kurz)
+- **Zugang:** offen, sobald Aeryx einmal besiegt ist, auch nach Prestige.
+- **Größe:** 21–25 Räume, etwa 20–30 Minuten. Es gibt kein Zeitlimit und keine begrenzten Versuche.
+- **Wächter:** vier Wächter in beliebiger Reihenfolge, jeder mit Siegel und Speicherpunkt. Die vier Siegel öffnen das Siegeltor zu Aurelith.
+- **Tod:** Es gibt drei Wiederbelebungen, man macht beim letzten besiegten Boss weiter. Der vierte Tod beendet den Lauf.
+- **Karte:** eine durchgehende Labyrinth-Karte ohne Blende. Die Karte deckt sich beim Laufen auf.
+
+## 2. Kartenaufbau (Versuch D1, Vorschlag)
+`entwurf/0.10-dungeon/versuch/gen.js`, ein Startwert ergibt immer dieselbe Karte.
+- **Raster:** Makroraster 9 × 9 Zellen à 26 Kacheln, Kachel 64 px. Die Karte ist 234 × 234 Kacheln groß (14 976 px).
+- **Mitte:** Eingang in (4,4). Nördlich davon liegt das Siegeltor zu Aurelith (4,3), südlich der Vorhof (4,5).
+  So liegt der Eingang nah am Tor, und man kommt nach jedem Wächter wieder daran vorbei (Bauplan V).
+- **Flügel:** vier Flügel in den Vierteln, jeweils als Baum mit höchstens einer Schleife:
+  - Tor (Nordwesten) und Glocke (Nordosten) gehen vom Eingang ab.
+  - Kristall (Südwesten) und Spiegel (Südosten) gehen vom Vorhof ab.
+  - Die Wächter-Arena ist das tiefste Ende des Flügels und hat nur eine Tür.
+- **Räume je Lauf:** Kampf 10–12 (der Vorhof zählt mit), 5 Boss, 2 Heiligtümer, 2–3 Geheimkammern, 2–3 besondere Räume.
+  Der Händler ist immer dabei, dazu Falle und/oder Schatz. Den Eingang mitgezählt sind es 22–25 Räume.
+- **Gänge:** 4 Kacheln = 256 px breit (Vorgabe ≥ 220 px), mit Knick an der Zellgrenze.
+  Ränder von 4 Kacheln in jeder Zelle verhindern, dass ein Gang einen fremden Raum streift.
+- **Sperren:** eine Kachel dick, direkt vor dem Zielraum.
+  - Arenatür: offen, schließt beim Betreten (D4).
+  - Siegeltor: fest, bis vier Siegel leuchten.
+  - Rissige Wand: fest, bis man sie zerschlägt (D3).
+- **Abkürzung nach jedem Wächter:** Weil die Arena das tiefste Ende ist, gibt es keinen kurzen Gang zur Mitte.
+  Vorschlag: ein „Sonnenstein“ in der besiegten Arena, der zum Eingang zurückbringt (Frage 3).
+
+### Ergebnis der Prüfung mit vielen Startwerten
+1000 Startwerte (`entwurf/0.10-dungeon/versuch/pruefung.node.js`), **0 Fehler** (jeder Raum erreichbar, Siegeltor nur von der Mitte,
+jede Arena das tiefste Ende ihres Flügels, Geheimräume nur über die rissige Wand, keine Überlappung):
+
+| Messgröße | Verteilung |
+|---|---|
+| Räume gesamt | 22 (91×), 23 (280×), 24 (374×), 25 (255×) |
+| Kampfräume | 10 (357×), 11 (366×), 12 (277×) |
+| Geheimräume | 2 (557×), 3 (443×) |
+| Besondere Räume | 2 (570×), 3 (430×) |
+| Erzeugen | Median 0,13 ms, 95 % 0,25 ms, höchstens 1,97 ms |
+
+Das Erzeugen kostet also nichts, was man beim Betreten spürt.
+
+## 3. Technischer Kern (Vorschlag, aus Versuch und Wand-Check)
+1. **Eigenes Begehbarkeitsraster** `G.dungeonGrid` (Uint8Array, 64-px-Kacheln) neben `G.obstacles`, nicht `G.obstacles` vergrößern.
+   Heute gibt es dort höchstens 96 Hindernisse, und jede Änderung baut alles neu.
+   Kollision Kreis gegen Kacheln achsenweise (wie im Versuch). Säulen und Glocken in Räumen bleiben `G.obstacles`, je Raum gesetzt.
+2. **Gemeinsames Wegeraster:** Breitensuche vom Spielerfeld, nur bei einem Feldwechsel, Reichweite 70 Kacheln.
+   Gegner nehmen das Nachbarfeld mit dem kleinsten Abstand.
+   Der Durchlass durch Wände (`obsGhost`) ist im Dungeon aus (Wand-Check Punkt 1).
+3. **Schlafende Räume:** Ein Gegner wacht auf, wenn sein Raum betreten wird oder sein Weg zum Spieler höchstens 40 Kacheln lang ist.
+   Gegner außerhalb des Wegerasters schlafen wieder ein. Sie gehen zurück an ihren Platz, sobald sie nicht im Bild sind.
+4. **Sicht in den zentralen Helfern** statt an 45 Aufrufern:
+   - `combat.hitArea/hitArc/hitLine/nearestTarget`
+   - `enemySystem.hitArea`
+   - `groundZones._strike` (Linien kürzen)
+   - `bossKit.inWarn` (im Dungeon immer mit `w.sight`)
+5. **Teleporte und Sprünge** landen über `reachNearest` mit Sichtprüfung statt über `freeSpot`.
+6. **Beute:** Sie entsteht auf einem erreichbaren Feld. Der Magnet zieht nur bei freier Sicht.
+7. **Boden in Bild-Kacheln:** 512 px, nur sichtbare zeichnen, höchstens 48 im Speicher, die zuletzt benutzten bleiben.
+   Nicht betretene Räume werden schwarz übermalt.
+8. **Kleine Karte:** ein Bild mit 1 Pixel je Kachel. Es ändert sich nur beim Feldwechsel des Spielers (ein `drawImage` je Bild).
+9. **Dateien** (wie im Bauplan):
+   - `js/systems/dungeon.js`: Lauf
+   - `js/systems/dungeonMap.js`: Karte, Raster, Wege
+   - `js/data/dungeon.js`: Werte
+   - `js/data/dungeonRooms.js`: Räume
+   - `js/ui/dungeonMap.js`: Karte und kleine Karte
+   `main.js` wird nur verdrahtet. Der Turm bleibt unverändert.
+10. **Arena-Ursprung** statt `world.width/2` in bossKit und den Boss-Skripten (Steckbriefe 0.6). Das kommt vor D4.
+
+## 4. Speichern (Format 25, Vorschlag – speicher-waechter prüft vor D2 und D7)
+- **Format:** `CURRENT_VERSION` 24 → 25, neuer Schritt `24: function (save) {…}`. Alte Schritte bleiben unverändert.
+- **Sicherung:** `pre010Key` je Platz, so wie `ensurePre09Backup`. Angelegt wird sie vor dem ersten Schreiben in 0.10, danach nie überschrieben.
+- **Neuer Slice** `dungeon`:
+  ```
+  { stufe: 1, hoechste: 0, bestwerte: {}, lauf: null }
+  lauf = { seed, stufe, besucht: [Raum-IDs], geraeumt: [...], siegel: [...], wiederbelebungen: 3, verbraucht: {...}, letzterBoss: id|null }
+  ```
+- **Neuer Slice** `runen`: `{ vorrat: [{ id, art, seltenheit, stufe, xp }] }`.
+- **Am Item:** optional `rune: { id, art, seltenheit, stufe, xp } | null`. Fehlt das Feld, ist kein Stein eingesetzt.
+  Die Migration muss deshalb keine Items anfassen. Sie legt nur die zwei Slices mit Standardwerten an.
+- **Schutz:** Ein Item mit Stein wird nie ohne Rückfrage verkauft oder zerlegt. Die Rückfrage nennt Stein und Stufe.
+  Geprüft wird das an allen Stellen: Verkaufen, Zerlegen, „Aufräumen“, Ablegen, Kopieren, Import und Transmog.
+  Die Regel „Legendär und MIMO nie automatisch“ gilt auch für die Steine selbst.
+- **Spiel schließen (V):** Der Lauf geht beim letzten geräumten Raum weiter. Mitten im Kampf geschlossen kostet das eine Wiederbelebung.
+- **Tests:**
+  - Migration 24 → 25 mit echtem 0.9-Stand
+  - 0.0, 0.1 und 0.2 laden weiter (release.test)
+  - Stein überlebt Ablegen, Export und Import, Wechsel des Platzes und Prestige
+  - offener Lauf übersteht Neustart
+
+## 5. Runensteine – Rechnung (B: Arten, Höchstwerte, Sockel; V: Verbessern)
+- **Wert:** Er steigt gleichmäßig je Stufe und ist für alle Seltenheiten gleich groß.
+  - Kraft und Vitalität: +0,4 % je Stufe, also Episch 10 = 4 %, Legendär 15 = 6 %, MIMO 20 = 8 %.
+  - Schutz und Fokus: 0,2 % je Stufe, also 2 / 3 / 4 %.
+  - Höher als ihre Höchststufe kann eine Seltenheit nicht steigen.
+- **Grenzen:** 7 Sockel (ein Sockel je MIMO-Teil), höchstens zwei gleiche Steine.
+  - Bestmögliche Belegung: 2 × Kraft (+16 % Schaden), 2 × Vitalität (+16 % Leben), 2 × Schutz (8 % weniger erlittener Schaden), 1 × Fokus (4 % kürzere Abklingzeit).
+  - Oder 2 × Fokus (8 %) und nur 1 × Schutz.
+- **Eigener Faktor:** Die Steine wirken als eigener Faktor auf das Endergebnis, nach dem Abflachen aus 0.9 P3b. Zu den Prozenten addiert, wären sie bei starker Ausrüstung kaum zu spüren (Bauplan 12).
+  Beispiel Kraft: Schaden × (1 + Summe Kraft). Mit zwei MIMO-Steinen auf Stufe 20 ist das × 1,16.
+  Beispiel Fokus: Abklingzeit × (1 − Summe Fokus) als eigener Faktor in `player.getCooldownMultiplier()` (player.js:207). Heute begrenzt nur der Talentanteil auf 0,3, eine Gesamt-Untergrenze gibt es nicht. Vorschlag: Gesamt-Untergrenze 0,3 mit Fokus prüfen (balance-analyst).
+- **Verbessern (V):** Einen Stein opfern gibt Erfahrung, das klappt immer, auch im eingesetzten Zustand.
+  - Bedarf von Stufe n auf n + 1: 10 · n Erfahrung. Bis Stufe 10 sind das 450, bis 15 sind es 1 050, bis 20 sind es 1 900.
+  - Geopferter Stein: Episch 10, Legendär 25, MIMO 60, dazu 50 % der Erfahrung, die schon in ihm steckt.
+  - Beispiel: Ein MIMO-Stein auf Stufe 20 braucht etwa 1 900 / 15 ≈ 125 geopferte, meist epische Steine.
+    Bei etwa 6 Steinen je Lauf sind das rund 20 Läufe für einen vollen Stein (Endspiel, gewollt).
+    Der balance-analyst prüft das in D7 mit echten Dropraten.
+- **Drops (B):** nur von Dungeon-Bossen, jeder gibt mindestens einen. Aurelith hat die beste Chance.
+  Seltenheit nach Stufe wie im Bauplan, Abschnitt 8. Ab Stufe 15 steigen die Chancen nicht mehr.
+- **Herausnehmen oder Ersetzen** zerstört den Stein, mit Rückfrage. Steine bleiben beim Ablegen des Teils darin.
+
+## 6. Normale Gegner (B) und Look
+- **Neue Namen, gleiches Verhalten:**
+  - Steinwache (Skelettkrieger)
+  - Sonnenschütze (Skelettschütze)
+  - Finsterwolf (Schattenwolf, mit hellem Rand)
+  - Splitterfalter (Blutfledermaus)
+  - Torwache (Lichtschildner, Kupfer matt und nicht orange)
+  - Finsternispriester (Dunkler Magier)
+  - Strahlstatue (Bolzenturm)
+  Gemeinsames Zeichen sind die warmweißen Augen.
+- **Umsetzung:** als Aussehens-Varianten derselben Gegner-IDs (`enemyVisuals`, eigener Schlüssel je Dungeon). Im Turm und in den Welten sehen sie unverändert aus.
+- **Farbwelten der Flügel (b19):**
+  - Tor: Sandstein
+  - Glocke: Grünspan und Moos
+  - Kristall: Eisblau, heller und kälter
+  - Spiegel: Silber und Nachtblau, dunkler mit glatten Platten
+  - Mitte: Graublau mit warmweißem Licht
+- **Farbregeln:** Gold nur für Legendär, Violett nur für Episch, Rot und Orange nur für Gefahr.
+- Die Entwürfe liegen in `entwurf/0.10-dungeon/look/` (N5).
+
+## 7. Etappen D2–D8 (Vorschlag, Reihenfolge wie Bauplan)
+| Etappe | Inhalt | Prüfung / Test | danach |
+|---|---|---|---|
+| D2 | Gerüst: Karte aus gen.js ins Spiel (`dungeonMap.js`), Kachel-Kollision, Wegeraster, Schlafen/Aufwachen, Durchlass aus, Sicht in den 7 Helfern, Karte + kleine Karte, Lauf/Tod/3 Wiederbelebungen, Format 25 + Migration, einfacher Look, vorhandene Gegner | Test: 1000 Startwerte (wie pruefung.node.js), Gegner erreicht den Spieler aus jedem Raum, nichts landet hinter einer Wand (Sprünge, Beute, Diener), Migration; Leistung ≤ 12 ms mit 80 Gegnern; speicher-waechter | **Spieltest: Macht das Erkunden Spaß?** |
+| D3 | vier Flügel im Look, Mitte, 7 Gegner neu, Fallen (mit sicherem Weg), Heiligtum, Geheimkammer (Riss), Händler | art-director, Silhouettentest, Leistung | kurzer Spieltest |
+| D4 | Arena-Ursprung + Dungeon-Zweig in bossKit, Arenatür, Varkalon, Mortheos, Siegel, Speicherpunkt | boss-designer, Kampfdauer mit Krieger 85 und Waldläufer 136 | **Spieltest Bosse** |
+| D5 | Thalvyr (Teilziele mit Richtung), Spiegelzwillinge (zweiter Körper) | wie D4 | **Spieltest Bosse** |
+| D6 | Aurelith: Auftritt, vier Phasen, Siegelplätze, Ende | wie D4, Leistung (größtes Risiko) | **Spieltest Finale** |
+| D7 | Runensteine, Sockelmenü, Dungeon-Menü, Rückfragen | speicher-waechter (Stein am Item), Tests Verkaufen/Zerlegen/Import | Spieltest Steine |
+| D8 | Stufen, Sonderregeln ab 15, Rangliste, Titel, Musik, Balance aller 7 Klassen, Patchnotes; Update 0.9 → 0.10 wirklich ausprobieren (erste zweistellige Nummer) | alle Tests, Vorabtest | **ganzer Lauf, dann Release** |
+
+## 8. Versuch D1 – Messung
+Messseite `entwurf/0.10-dungeon/versuch/` (`messung.shot.js`, Edge ohne Fenster, 1280×720, fester Zeitschritt 1/60 s).
+Rohwerte: `Ausgaben/0.10-dungeon/versuch/messung.txt` (lokal).
+
+**Erreichbarkeit (Gegner läuft über das Wegeraster zum Spieler am Eingang):** Startwerte 1–5, je 14–17 Kampf-/besondere Räume:
+**alle erreicht**, längster Weg 38–51 s, festgehangen höchstens 0,1 s.
+
+**Last (3 Startwerte 1/7/42, 80 Gegner alle wach, Spieler läuft mit 380 px/s alle Ziele ab, je ~6800 Bilder):**
+
+| | Median | 95 % | 99 % | höchstens | Bilder > 12 ms |
+|---|---|---|---|---|---|
+| Logik (update) | 0 ms | 0 ms | 0,1 ms | 7–15 ms | 0–2 |
+| Zeichnen (render) | 0 ms | 0,2 ms | 0,3 ms | ~54 ms | 47–50 |
+
+- Wegeraster (Breitensuche, Radius 70 Kacheln im Spiel): 0,015–0,017 ms je Neubau, ~700 Neubauten je Lauf – vernachlässigbar.
+- Bildkacheln 256 px: ~1270 gebaut, ~1080 wieder freigegeben, höchstens 192 gleichzeitig; Speicher 10 MB, wach höchstens 50–59 Gegner.
+- **Die 12-ms-Grenze (95 %) hält deutlich.** Die ~50 Ausreißer (≈ 0,7 % der Bilder) entstehen, wenn eine frisch gebaute Bildkachel
+  zum ersten Mal gezeichnet wird (der Browser rastert sie erst dann). Mit kleineren Kacheln, Vorbauen einer Kachel je Bild und
+  sofortigem Rastern beim Bau sank der Höchstwert von 120–148 ms auf ~54 ms. Die Messung ohne Fenster hat keine Grafikkarte;
+  in D2 im echten Electron-Fenster nachmessen, dort ist das Rastern meist viel billiger.
+- Vorschlag für D2: Kacheln eines Raums beim Betreten im Voraus bauen (wie der Turm den Boden backt) und den Bau über mehrere
+  Bilder verteilen; Ziel höchstens 25 ms im echten Fenster.
+- Bilder zum Ansehen: `Ausgaben/0.10-dungeon/versuch/versuch-spiel.png` und `versuch-karte.png` (graue Kästen = Versuch, kein Look).
+
+## 9. Offene Fragen an den Nutzer (Empfehlung zuerst)
+1. **Kartenaufbau:** Eingang mit Siegeltor in der Mitte, vier Flügel in den Vierteln, Arena immer am tiefsten Ende des Flügels. *Empfehlung: ja (Versuch passt, alle Prüfungen grün).*
+2. **Raumzahl:** Zählt der Eingang zu den 21–25 Räumen? *Empfehlung: ja. Der Vorhof zählt als Kampfraum, so ergeben sich 22–25.*
+3. **Rückweg nach einem Wächter:** ein Sonnenstein in der besiegten Arena bringt zurück zum Eingang, statt eines echten Abkürzungsgangs. *Empfehlung: Sonnenstein, weil ein Gang aus dem tiefsten Raum zur Mitte die Flügel zerschneiden würde.*
+4. **Gegner verfolgen** höchstens 40 Kacheln (2 560 px) Weg weit und schlafen außerhalb von 70 Kacheln wieder ein (zurück an den Platz). *Empfehlung: ja.*
+5. **Runenstein-Verbessern:** Bedarf 10 · n, Opfer Episch 10 / Legendär 25 / MIMO 60 + 50 % der Erfahrung darin. *Empfehlung: so starten, in D7 mit echten Drops nachmessen.*
+6. **Fokus und Untergrenze:** Fokus wirkt als eigener Faktor, dazu eine Gesamt-Untergrenze der Abklingzeit von 0,3 (heute gibt es nur die Talent-Grenze). *Empfehlung: ja, Wert nach Messung in D7.*
+7. **Boss-Fragen** aus `docs/patch-0.10-bosse.md` Abschnitt 8: Todesangriff nur bei Aurelith P4, Mindestdauer 12 s je Phase, zwei Lebensbalken bei den Zwillingen, Namensnähe Mortheos/Morvath. *Empfehlung: alle vier wie dort vorgeschlagen.*
+8. **Aussehen der normalen Gegner** als Varianten derselben IDs (Verhalten und Werte bleiben, Speicher und Rangliste unberührt). *Empfehlung: ja.*
