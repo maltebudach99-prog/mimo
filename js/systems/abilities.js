@@ -93,7 +93,11 @@
       this.tails = null;     // optional: G.SpiritTails (Geistfüchsin: Werte je Schweif, def.perTail)
       this.charging = null;  // Aufladen läuft: zeigt auf _charge (id, def, t, time, moveMult, spend), sonst null
       this._charge = { id: '', def: null, t: 0, time: 0, moveMult: 1, spend: 0 };
-      this._castCtx = { def: null, stats: null, fromX: 0, fromY: 0, toX: 0, toY: 0, aimX: 0, aimY: 0 };
+      this._castCtx = { def: null, stats: null, fromX: 0, fromY: 0, toX: 0, toY: 0, aimX: 0, aimY: 0, paid: 0 };
+      // Lebenspreis (Paladin, dunkler Weg): letzte Zahlung je Fähigkeit { amount, time, used } für „Verschlungenes Licht“ (1× je Wirken)
+      this._paid = {};
+      this._clock = 0;
+      this._jumpHits = []; // Strahl mit Sprüngen (jumps): schon getroffene Ziele dieses Ticks (wiederverwendet)
     }
 
     // ---------- Wirken ----------
@@ -169,9 +173,40 @@
     }
 
     // Talent „Arkanes Echo“: Fähigkeit kostenlos mit Schadensfaktor wiederholen (nur Schadensfähigkeiten)
-    recast(def, stats, aim, mult) {
+    // extra (optional, 0.9 P3 „Doppeltes Urteil“): { delay } s später, free = ohne Preis, Glaube und Auslöser (noProc)
+    recast(def, stats, aim, mult, extra) {
       if (!def || REPEAT_EXCLUDED[def.type] || this.player.dead) return false;
-      return this._execute(def, this._scaled(stats, mult), aim) === true;
+      const s = this._scaled(stats, mult);
+      if (extra) {
+        if (extra.delay) s.delay = (s.delay || 0) + extra.delay;
+        if (extra.free) { s.noProc = true; s.hpCost = 0; s.manaCost = 0; }
+      }
+      return this._execute(def, s, aim) === true;
+    }
+
+    // Lebenspreis zurück (Talent „Verschlungenes Licht“): genau der zuletzt für id gezahlte Betrag, höchstens einmal je Wirken und nur
+    // innerhalb window s nach dem Wirken. Direkt aufs Leben, nicht über heal() (keine Heilfaktoren, kein Überfluss). → erstatteter Betrag
+    refundLife(id, window) {
+      const r = id ? this._paid[id] : null;
+      if (!r || r.used || this._clock - r.time > window) return 0;
+      r.used = true;
+      const p = this.player;
+      if (p.dead) return 0;
+      const before = p.hp;
+      p.hp = Math.min(p.maxHp, p.hp + r.amount);
+      return p.hp - before;
+    }
+
+    // Steht (x, y) in einem laufenden Bodenfeld der Fähigkeit id (z. B. Weihe für „Heiliger Boden“)?
+    inZone(id, x, y) {
+      const list = this.zones.active;
+      for (let i = 0; i < list.length; i++) {
+        const z = list[i];
+        if (z.id !== id || z.delay > 0) continue;
+        const r = z.stats.radius;
+        if ((x - z.x) * (x - z.x) + (y - z.y) * (y - z.y) <= r * r) return true;
+      }
+      return false;
     }
 
     // Volle Abklingzeit (für die Anzeige)
@@ -199,6 +234,7 @@
       o.shieldBreak = stats.shieldBreak || 0; // > 1: Schilde der Entfesselten brechen schneller (Fuchsgebrüll)
       o.allyKind = '';
       o.splash = false;
+      o.noLeech = !!stats.noLeech; // dunkler Weg: mit Leben bezahlte Fähigkeiten geben keinen Lebensraub
       o.repeat = false; // true = Dauerschaden (Puls, Flächen-Ticks, Strahl): nie Treffer-Stopp
       return o;
     }
@@ -326,8 +362,22 @@
       const ctx = this._castCtx;
       ctx.fromX = p.x;
       ctx.fromY = p.y;
+      // Lebenspreis (Paladin, dunkler Weg: stats.hpCost × aktuelles Leben): kein Treffer – kein Glaube, kein hurt, kein Aufblitzen; tötet nie.
+      // Vor dem Wirken bezahlt, damit Kills des Wirkens selbst („Verschlungenes Licht“) die Erstattung finden; ohne Ziel zurück.
+      const paid = stats.hpCost > 0 && !p.dead ? p.hp * Math.min(0.9, stats.hpCost) : 0;
+      let rec = null;
+      if (paid > 0) {
+        p.hp -= paid;
+        rec = this._paid[id];
+        if (!rec) rec = this._paid[id] = { amount: 0, time: 0, used: true };
+        rec.amount = paid;
+        rec.time = this._clock;
+        rec.used = false;
+      }
+      ctx.paid = paid;
       const result = this._execute(def, emp && emp.damageMult !== 1 ? this._scaled(stats, emp.damageMult) : stats, aim);
       if (result !== true) {
+        if (rec) { if (!rec.used) p.hp += paid; rec.used = true; ctx.paid = 0; }
         // false = kein Ziel; Text = eigener Hinweis (z. B. "Keine Seelen in der Nähe")
         if (this.onMessage) this.onMessage(typeof result === 'string' ? result : G.t('msg.noTarget'));
         return 'notarget';
@@ -419,7 +469,7 @@
           return this._castChain(stats, aim, color);
         case 'nova':
           this.combat.hitArea(p.x, p.y, stats.radius, this._damage(stats), this._fillOpts(stats));
-          if (stats.fx) this.spawnFx(stats.fx, p.x, p.y, stats.radius, color); // z. B. Irrlichterkreis: Pinselstrich-Ring
+          if (stats.fx) this.spawnFx(stats.fx === 'sunCircle' && stats.pullIn ? 'sunCircleIn' : stats.fx, p.x, p.y, stats.radius, color); // z. B. Irrlichterkreis: Pinselstrich-Ring; Sonnenkreis (Paladin, „Schwarze Sonne“: Strahlen nach innen)
           else if (stats.element === 'ice' && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire') this._spawnFx('shardRing', p.x, p.y, stats.radius, 0.45, color); // Eisnova (0.7 F2): runder Splitterkranz
           else this._spawnFx('ring', p.x, p.y, stats.radius, 0.4, color);
           this._elementBurst(stats.element, p.x, p.y, stats.radius, 18);
@@ -508,7 +558,7 @@
           for (let k = 0; k < pos.length; k += 2) {
             this.combat.hitArea(pos[k], pos[k + 1], stats.radius, dmg, o);
             this.combat.spawnEffect('explosion', pos[k], pos[k + 1], stats.radius, 0.35, color);
-            p.heal(p.maxHp * (stats.healPerMinion || 0));
+            p.heal(p.maxHp * (stats.healPerMinion || 0), 'ability');
           }
           this._sound('explosion', 0.8);
           break;
@@ -539,7 +589,7 @@
           } else {
             this.buffs.push({ id: def.id, stats, remaining: stats.duration, color, trailTimer: 0, pulseTimer: 0, trail: this._trailZone(stats), basic: this._basicFor(stats) });
           }
-          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
+          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast, 'ability');
           if (stats.shieldPct) p.addShield(p.maxHp * stats.shieldPct, stats.duration); // Gelöbnis (Paladin)
           this._recomputeBuffs();
           this._spawnFx('ring', p.x, p.y, 60, 0.4, color);
@@ -549,7 +599,7 @@
         case 'verdict':
           // Himmelsurteil (Paladin): Säulenwellen auf jeden Gegner im Bild, erste sofort (_updateVerdict)
           this.verdict = { stats, wavesLeft: stats.waves, timer: 0, color };
-          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
+          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast, 'ability');
           if (stats.castSound) this._sound(stats.castSound);
           if (this.camera) this.camera.shake(0.25);
           break;
@@ -562,7 +612,7 @@
             slow: stats.fieldSlow ? { slow: { factor: stats.fieldSlow, duration: FIELD_TICK * 2 } } : null,
           });
           if (stats.damage) this.combat.hitArea(p.x, p.y, stats.radius, this._damage(stats), this._fillOpts(stats));
-          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast);
+          if (stats.healOnCast) p.heal(p.maxHp * stats.healOnCast, 'ability');
           this._spawnFx('groundRing', p.x, p.y, stats.radius, 0.6, color);
           if (this.particles) this.particles.burst('dust', p.x, p.y, 14);
           if (this.camera) this.camera.shake(0.3);
@@ -580,7 +630,8 @@
       const o = stats.basicOverride;
       if (!o || !o.inherit) return o || null;
       const p = this.player;
-      const base = p.skillTree && p.skillTree.classId === p.classId ? p.skillTree.getBasicAttack() : p.classDef.attack;
+      const raw = p.skillTree && p.skillTree.classId === p.classId ? p.skillTree.getBasicAttack() : p.classDef.attack;
+      const base = p._weaponShaped ? p._weaponShaped(raw) : raw; // eigene Trefferfläche der Waffe (Flügellanze, 0.9 P2b) gilt mit
       const out = Object.assign({}, base, o);
       out.projectile = Object.assign({}, base.projectile, o.projectile);
       out.damage = base.damage * (o.damageMult || 1);
@@ -792,6 +843,7 @@
 
     update(dt, aim) {
       const p = this.player;
+      this._clock += dt;
       // Talente können Abklingzeiten schneller laufen lassen (z. B. „Zeitkrümmung“)
       // Verwandlungen ebenso (cooldownRate der Stärkung, z. B. Erwachen: 1 = doppelt so schnell)
       const cdDt = dt * (1 + (p._talent ? p._talent('cooldownRate') : 0) + (p.buffs.cooldownRate || 0));
@@ -988,12 +1040,16 @@
         z.tickTimer -= dt;
         if (z.tickTimer > 0) continue;
         this.combat.hitArea(z.x, z.y, s.radius, this._damage(s), s.ticks > 1 ? this._repeatOpts(s) : this._fillOpts(s));
-        if (s.healPct && !p.dead && (p.x - z.x) * (p.x - z.x) + (p.y - z.y) * (p.y - z.y) <= s.radius * s.radius) p.heal(p.maxHp * s.healPct); // Weihe: heilt darin
+        if ((s.healPct || s.cleanse) && !p.dead && (p.x - z.x) * (p.x - z.x) + (p.y - z.y) * (p.y - z.y) <= s.radius * s.radius) {
+          if (s.healPct) p.heal(p.maxHp * s.healPct, 'ability'); // Weihe: heilt darin
+          if (s.cleanse) { p.poisonTime = 0; p.slowTime = 0; p.slowFactor = 1; p.coldStacks = 0; } // Talent „Reinigung“: Gift und Verlangsamung weg
+        }
         if (s.visual === 'judgment') this._spawnFx('holyPillar', z.x, z.y, s.radius * 0.6, 0.6, z.color); // Richtspruch: Lichtsäule (oben ausgeblendet)
         if (!QUIET_ZONES[s.visual]) {
           // Magier-Feuerflächen (0.7): Flammen-Einschlag statt gefülltem Ring (weniger und dünnere Ringe)
           const flame = s.element === 'fire' && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire';
-          this._spawnFx(flame ? 'flameRing' : 'ring', z.x, z.y, s.radius, 0.35, z.color);
+          const rc = s.visual === 'judgment' && G.paladinLook ? G.paladinLook.fx().edge : z.color; // Richtspruch: Farbe je Weg (dunkler Weg silberweiß)
+          this._spawnFx(flame ? 'flameRing' : 'ring', z.x, z.y, s.radius, 0.35, rc);
           this._elementBurst(s.element, z.x, z.y, s.radius, 8);
           if (s.ticks <= 1 || z.ticksLeft === s.ticks) this._sound('explosion', 0.5);
         } else if (s.visual === 'whirl' && this.particles) {
@@ -1039,14 +1095,34 @@
       const s = b.stats;
       const x2 = p.x + Math.cos(p.aimAngle) * s.length;
       const y2 = p.y + Math.sin(p.aimAngle) * s.length;
-      this.combat.hitLine(p.x, p.y, x2, y2, s.width, this._damage(s), this._repeatOpts(s));
+      const jumps = s.jumps > 0 ? Math.floor(s.jumps) : 0;
+      const hits = jumps ? this._jumpHits : null;
+      this.combat.hitLine(p.x, p.y, x2, y2, s.width, this._damage(s), this._repeatOpts(s), hits);
+      // Talent „Gebrochenes Licht“: vom ersten Getroffenen springt der Strahl auf jumps weitere Gegner (nicht auf dem Strahl)
+      if (jumps && hits.length) this._beamJumps(hits, jumps, s, b.color);
       if (s.healPct && this.combat.lastHits > 0 && b.healed < (s.healTicks || Infinity)) { // Strahl der Gnade: heilt je treffendem Tick
         b.healed++;
-        p.heal(p.maxHp * s.healPct);
+        p.heal(p.maxHp * s.healPct, 'ability');
       }
       b.ticksLeft--;
       b.tickTimer += s.interval;
       if (b.ticksLeft <= 0) this.beam = null;
+    }
+
+    // Sprünge des Strahls: je Sprung das nächste noch nicht getroffene Ziel in jumpRange vom letzten, gleicher Tick-Schaden
+    _beamJumps(hits, jumps, s, color) {
+      let from = hits[0];
+      const dmg = this._damage(s);
+      const o = this._repeatOpts(s);
+      for (let k = 0; k < jumps; k++) {
+        const t = this.combat.nearestTarget(from.x, from.y, s.jumpRange || 200, hits, true);
+        if (!t) break;
+        this.combat.dealDamage(t, dmg, o);
+        const f = this._spawnFx('beamJump', from.x, from.y, 0, 0.14, color);
+        if (f) { f.points[0] = from.x; f.points[1] = from.y; f.points[2] = t.x; f.points[3] = t.y; f.pointCount = 2; }
+        hits.push(t);
+        from = t;
+      }
     }
 
     // Himmelsurteil: alle interval s eine Welle Lichtsäulen auf jeden lebenden Gegner im Bild (damage je Säule)
@@ -1151,6 +1227,7 @@
     // Nach Tod, Laden, Neustart
     clear() {
       for (const id in this.cooldowns) delete this.cooldowns[id];
+      for (const id in this._paid) this._paid[id].used = true; // Lebenspreis-Erstattung verfällt
       for (const id in this.charges) delete this.charges[id];
       for (const id in this.toggles) delete this.toggles[id];
       this.empower = null;
@@ -1290,7 +1367,7 @@
         }
         switch (s.visual) {
           case 'consecration': // Weihe (Paladin), Zeichnung in paladinLook.js
-            if (G.paladinLook) G.paladinLook.drawConsecration(ctx, z.x, z.y, r, t, false);
+            if (G.paladinLook) G.paladinLook.drawConsecration(ctx, z.x, z.y, r, t, G.paladinLook.path() !== 'light'); // dunkler Weg: Farben der Stufe
             break;
           case 'whirl':
             for (let k = 0; k < 3; k++) {
@@ -1664,7 +1741,9 @@
           ctx.lineWidth = 2 + 6 * (1 - k);
           ctx.strokeStyle = ha(f.color, 0.8 * (1 - k));
           ctx.stroke();
-        } else if (f.kind === 'holyPillar') { // Paladin: Lichtsäule, nach oben in 3 Stufen ausgeblendet (100/60/25 %) statt hartem Rechteck
+        } else if (f.kind === 'holyPillar' && G.paladinLook) { // Paladin (0.9 P3): weiche Lichtsäule ohne Stufen, Farbe je Weg (paladinLook.drawPillar)
+          G.paladinLook.drawPillar(ctx, f.x, f.y, f.radius, k);
+        } else if (f.kind === 'holyPillar') { // ohne paladinLook (Testseiten): Lichtsäule in 3 Stufen
           const w = f.radius * (1 - 0.5 * k), a = 1 - k;
           for (let s = 0; s < 3; s++) {
             const m = s === 0 ? 1 : s === 1 ? 0.6 : 0.25, y0 = f.y - 90 * (s + 1);
@@ -1855,6 +1934,12 @@
       for (let i = 0; i < this.buffs.length; i++) {
         const b = this.buffs[i];
         if (b.stats.ring === 'shield') { this._renderShieldRing(ctx, p.x, p.y - p.renderLift, p.radius, t, b); continue; }
+        if (b.stats.ring === 'vow' && G.paladinLook) { // Gelöbnis (Paladin, 0.9 P3): eigene Schutzkuppel, Rand = verbleibender Schild
+          const k = Math.min(1, (b.stats.duration - b.remaining) / 0.25, b.remaining / 0.4);
+          const full = p.maxHp * (b.stats.shieldPct || 0.2);
+          G.paladinLook.drawVow(ctx, p.x, p.y - p.renderLift, p.radius, t, k, full > 0 ? p.shield / full : 0);
+          continue;
+        }
         if (b.stats.ring === 'thin') { // Berserkerwut (0.7 F3): dünn und weiß statt Rot (Rot gehört den Gegnern)
           const W = G.artStyle.warrior.fx;
           ctx.beginPath();
@@ -1874,8 +1959,14 @@
         ctx.stroke();
       }
 
-      // Strahl
-      if (this.beam) {
+      // Himmelsurteil (Paladin): Sonne über der Figur, solange es läuft (Sonnenfinsternis: schwarze Sonne)
+      if (this.verdict && G.paladinLook && p.classDef && p.classDef.faith) G.paladinLook.drawVerdictSun(ctx, p.x, p.y - 150, t, this.verdict.wavesLeft / Math.max(1, this.verdict.stats.waves));
+      // Strahl der Gnade (Paladin, 0.9 P3): aus der Waffe, Farben je Weg
+      if (this.beam && G.paladinLook && p.classDef && p.classDef.faith) {
+        const s = this.beam.stats;
+        const st = G.paladinLook.beamStart(p.x, p.y, p.radius, p.aimAngle, this._point);
+        G.paladinLook.drawBeam(ctx, st.x, st.y, p.x + Math.cos(p.aimAngle) * s.length, p.y + Math.sin(p.aimAngle) * s.length, s.width, t);
+      } else if (this.beam) {
         const s = this.beam.stats;
         const x2 = p.x + Math.cos(p.aimAngle) * s.length;
         const y2 = p.y + Math.sin(p.aimAngle) * s.length;
@@ -2027,6 +2118,22 @@
             ctx.strokeStyle = j === 0 ? '#dffbff' : f.color;
             ctx.stroke();
           }
+        } else if ((f.kind === 'sunCircle' || f.kind === 'sunCircleIn') && G.paladinLook) {
+          G.paladinLook.drawSunCircle(ctx, f.x, f.y, f.radius, k, f.kind === 'sunCircleIn');
+        } else if (f.kind === 'darkBurst' && G.paladinLook) {
+          G.paladinLook.drawDarkBurst(ctx, f.x, f.y, f.radius, k);
+        } else if (f.kind === 'beamJump' && f.pointCount > 1) { // Strahl der Gnade springt („Gebrochenes Licht“): gerader Lichtstrich
+          ctx.beginPath();
+          ctx.moveTo(f.points[0], f.points[1]);
+          ctx.lineTo(f.points[2], f.points[3]);
+          ctx.lineCap = 'round';
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = ha(G.paladinLook ? G.paladinLook.fx().under : '#1d5aa3', 0.55);
+          ctx.stroke();
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = f.color;
+          ctx.stroke();
+          ctx.lineCap = 'butt';
         } else if (f.kind === 'chain' && f.pointCount > 1) {
           ctx.lineWidth = 3;
           ctx.strokeStyle = f.color;

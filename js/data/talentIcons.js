@@ -1,4 +1,4 @@
-// Talent-Symbole (reine Daten, 0.7 Weg A): ordnet jedem der 288 Talente ein Grundbild und ein Eckabzeichen zu.
+// Talent-Symbole (reine Daten, 0.7 Weg A): ordnet jedem der 336 Talente ein Grundbild und ein Eckabzeichen zu.
 //   G.talentIcons[talentId] = [grundbild, abzeichen oder null]
 // Grundbild (Ids aus js/data/symbolIcons.js):
 //   'ab-<fähigkeitId>'  das Talent verändert genau eine Fähigkeit oder gewährt sie (grants, dann ohne Abzeichen)
@@ -318,5 +318,56 @@
     'aw_boundMoon': ['ab-spiritOrb', 'damage'],
     'aw_earlyMoonrise': ['ab-foxAwaken', 'cooldown'],
     'aw_moonEclipse': ['kap-awakening', null],
+    // ---------- Paladin: Schutz ----------
+    'pa_sanctSteel': ['tree-aegis', 'armor'],
+    'pa_steadfast': ['tree-aegis', 'hp'],
+    'pa_shieldStance': ['tree-aegis', 'shield'],
+    'pa_martyr': ['tree-aegis', 'faith'],
+    'pa_blindingVow': ['ab-vow', 'stun'],
+    'pa_strongVow': ['ab-vow', 'shield'],
+    'pa_wideField': ['ab-consecration', 'area'],
+    'pa_followUp': ['ab-shieldBash', 'stacks'],
+    'pa_holyGround': ['ab-consecration', 'armor'],
+    'pa_armorBreak': ['ab-shieldBash', 'damage'],
+    'pa_hardened': ['tree-aegis', 'armor'],
+    'pa_practiced': ['ab-shieldBash', 'cooldown'],
+    'pa_shieldThrow': ['basic-paladin', 'pierce'],
+    'pa_livingFortress': ['tree-aegis', 'armor'],
+    'pa_lastRefuge': ['tree-aegis', 'lowHp'],
+    'aegis_ultimate': ['kap-aegis', null],
+    // ---------- Paladin: Gnade ----------
+    'pm_blessed': ['tree-mercy', 'hp'],
+    'pm_zeal': ['tree-mercy', 'faith'],
+    'pm_giftOfLight': ['tree-mercy', 'faith'],
+    'pm_abundance': ['tree-mercy', 'shield'],
+    'pm_lightSpring': ['ab-graceBeam', 'faith'],
+    'pm_healingConsecration': ['ab-consecration', 'hp'],
+    'pm_brightBeam': ['ab-graceBeam', 'damage'],
+    'pm_brokenLight': ['ab-graceBeam', 'pierce'],
+    'pm_purification': ['ab-consecration', 'shield'],
+    'pm_mercy': ['tree-mercy', 'lowHp'],
+    'pm_innerPeace': ['tree-mercy', 'hp'],
+    'pm_prayer': ['tree-mercy', 'cooldown'],
+    'pm_wanderingConsecration': ['ab-consecration', 'move'],
+    'pm_healingVerdict': ['tree-mercy', 'damage'],
+    'pm_eternalFaith': ['tree-mercy', 'faith'],
+    'mercy_ultimate': ['kap-mercy', null],
+    // ---------- Paladin: Sonnenfinsternis ----------
+    'pe_blackLight': ['tree-eclipse', 'damage'],
+    'pe_coldGaze': ['tree-eclipse', 'crit'],
+    'pe_darkMark': ['basic-paladin', 'damage'],
+    'pe_willingSacrifice': ['tree-eclipse', 'damage'],
+    'pe_longShadows': ['basic-paladin', 'pierce'],
+    'pe_darkPower': ['tree-eclipse', 'damage'],
+    'pe_sharpEdge': ['tree-eclipse', 'critDamage'],
+    'pe_blackSun': ['ab-sunCircle', 'knockback'],
+    'pe_lostConsecration': ['ab-consecration', 'damage'],
+    'pe_executioner': ['ab-judgment', 'cooldown'],
+    'pe_lightSacrifice': ['tree-eclipse', 'hp'],
+    'pe_blindHaste': ['tree-eclipse', 'speed'],
+    'pe_doubleVerdict': ['ab-judgment', 'damage'],
+    'pe_devouredLight': ['tree-eclipse', 'lifesteal'],
+    'pe_blackWrath': ['tree-eclipse', 'explosion'],
+    'eclipse_ultimate': ['kap-eclipse', null],
   });
 })();

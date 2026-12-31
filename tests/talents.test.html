@@ -112,7 +112,8 @@
       'soulDuration', 'soulHeal', 'noServants', 'markDuration', 'extraBeast', 'beastAttackSpeed', 'beastCritDamage', 'beastScale', 'bleedLeech',
       'pickupHeal', 'pickupRadius', 'minionDamage', 'minionSpeed', 'minionDuration', 'beastDamage', 'beastSpeed', 'companionDamage',
       'minionHp', 'beastHp', 'beastArmor', 'beastRespawn', 'beastShare', 'beastThorns', 'beastSoulBond',
-      'confuseDuration', 'tailEnergy', 'tailStart'] // Geistfüchsin (0.5 C Teil 4b)
+      'confuseDuration', 'tailEnergy', 'tailStart', // Geistfüchsin (0.5 C Teil 4b)
+      'frontGuard', 'overhealShield', 'abilityHealing', 'healDamage', 'blackWrath', 'wrathKeep', 'faithGain', 'faithHurt', 'faithOrb', 'waveEvery'] // Paladin (0.9 P3)
       .concat(['burn', 'poison', 'bleed'].flatMap((k) => [k + 'Damage', k + 'Duration', k + 'Stacks']))
       .concat(ELEMENTS.map((e) => e + 'Damage'));
     const TRIGGERS = G.talentTriggers;
@@ -276,12 +277,12 @@
 
     // Geistfüchsin (foxspirit): Talentbäume seit 0.5 Etappe C Teil 4b – alle Klassen haben Bäume
     const TREE_CLASSES = G.classOrder.filter((c) => TD.byClass[c]);
-    test('Talentbäume: alle 6 Klassen haben je 3 vollständige Bäume (270 Talente + 3 Ultimative/Varianten je Klasse)', () => {
+    test('Talentbäume: alle 7 Klassen haben je 3 vollständige Bäume (315 Talente + 3 Ultimative/Varianten je Klasse)', () => {
       // Grund-Ultimative (innate, Geistfüchsin-Erwachen): keine „<baum>_ultimate“-Talente, dafür 3 eigene Varianten
-      const viaTalent = Object.keys(AD.ultimates).filter((c) => TD.byClass[c] && !AD.ultimates[c].innate).length; // nur Klassen mit Bäumen (Paladin-Bäume erst 0.9 P3)
+      const viaTalent = Object.keys(AD.ultimates).filter((c) => TD.byClass[c] && !AD.ultimates[c].innate).length; // nur Klassen mit Bäumen (Paladin seit 0.9 P3)
       const variants = Object.keys(TD.byId).filter((id) => TD.byId[id].talent.variantOf).length;
       assert(variants === 3, 'Varianten: ' + variants);
-      assert(Object.keys(TD.byId).length === 270 + 3 * viaTalent + variants, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
+      assert(Object.keys(TD.byId).length === 45 * Object.keys(TD.byClass).length + 3 * viaTalent + variants, 'Anzahl Talente: ' + Object.keys(TD.byId).length);
       assert(G.classOrder.every((c) => TD.byClass[c]), 'ohne Bäume: ' + G.classOrder.filter((c) => !TD.byClass[c]).join());
       // Geistkugel verbraucht nie mehr als 4 Schweife – auch kein Talent erhöht tailMax (Beschluss 08.12.2026)
       for (const id of Object.keys(TD.byId)) {
@@ -438,8 +439,8 @@
       return out.join(', ');
     });
 
-    test('Jede Klasse hat genau eine Ultimative (288 Talente mit den 3 Varianten der Geistfüchsin); Klassen ohne Eintrag hätten keine 4. Wahl', () => {
-      assert(TREE_CLASSES.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 288, 'Talente: ' + Object.keys(TD.byId).length);
+    test('Jede Klasse hat genau eine Ultimative (336 Talente mit den 3 Varianten der Geistfüchsin, Paladin seit 0.9 P3); Klassen ohne Eintrag hätten keine 4. Wahl', () => {
+      assert(TREE_CLASSES.every((id) => AD.ultimates[id]) && Object.keys(TD.byId).length === 336, 'Talente: ' + Object.keys(TD.byId).length);
       for (const c of TREE_CLASSES.filter((id) => !AD.ultimates[id])) {
         const env = makeEnv(c, 90, true);
         assert(env.skillTree.ultimateDef() === null && env.skillTree.ultimate() === null && env.skillTree.idAt(AD.ULTIMATE_SLOT) === null, c + ': Platz');

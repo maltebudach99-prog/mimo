@@ -1934,7 +1934,7 @@
   function hasOwnLook(classId) {
     return !!G.classes[classId] && !!classLook(G.classes[classId]);
   }
-  const topOpts = { time: 0, walk: 0, swingOffset: 0, interval: 0, elCol: null, form: null, attack: null, side: 1, wrath: false }; // einmal angelegt, keine Allokation je Bild
+  const topOpts = { time: 0, walk: 0, swingOffset: 0, interval: 0, elCol: null, form: null, attack: null, side: 1, wrath: false, path: 'light' }; // einmal angelegt, keine Allokation je Bild
   // opts: { walk (Laufphase), time, res (Auflösung für den Cache), detail (große Ansicht), preview (Inventarvorschau) }
   function draw(ctx, look, def, x, y, r, aimAngle, attackAngle, progress, opts) {
     if (def.id === 'mage') return drawMage(ctx, look, def, x, y, r, aimAngle, progress, opts);
@@ -2011,6 +2011,7 @@
       topOpts.attack = opts.attack || null; // echte Trefferfläche (Paladin, 0.9 P2b); ohne: Klassenwerte
       topOpts.side = opts.side || 1;
       topOpts.wrath = !!opts.wrath;
+      topOpts.path = opts.path || 'light'; // dunkler Weg (Paladin, 0.9 P3)
       topOpts.form = opts.form || null; // Verwandlung mit eigener Zeichnung (Bestienform)
       const looks = G.effectData.classElementLooks[def.id]; // Optik der Klasse (z. B. Waldläufer-Feuer gold-weiß), auch in Vorschauen richtig
       topOpts.elCol = look.element && look.element !== 'physical' ? elementColor((looks && looks[look.element]) || look.element, time) : null;

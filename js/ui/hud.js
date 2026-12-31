@@ -132,6 +132,7 @@
   const T = {
     level: cache(), prestige: cache(), xp: cache(), gold: cache(), hp: cache(), mana: cache(), inv: cache(), poison: cache(), slow: cache(),
     talent: cache(), cd: [cache(), cache(), cache(), cache(), cache(), cache()], cost: [cache(), cache(), cache(), cache(), cache(), cache()],
+    life: [cache(), cache(), cache(), cache(), cache(), cache()], // Lebenspreis (Paladin, dunkler Weg)
     quest: [cache(), cache(), cache(), cache()], questSmall: cache(),
   };
   const mkQuestSmall = (count) => G.t('hud.questsSmall', { count });
@@ -150,6 +151,7 @@
   const mkTalent = (count) => G.t('hud.talentPoints', { count, key: G.controlText.hint('menuSkills') });
   const mkSeconds = (tenths) => G.t('hud.seconds', { seconds: tenths >= 100 ? String(Math.ceil(tenths / 10)) : (tenths / 10).toFixed(1).replace('.', ',') });
   const mkCost = (n) => String(n);
+  const mkLife = (pct) => G.t('hud.lifeCost', { value: pct });
   const mkQuest = (p, t) => (t < 0 ? G.t('hud.questMinutes', { progress: p, target: -t }) : `${de(p)} / ${de(t)}`);
 
   // ---------- Lage aller Felder ----------
@@ -593,6 +595,12 @@
         if (player.classDef && player.classDef.faith) icon(ctx, 'bd-faith', cx - cw / 2 - 9, y + s + 11, 14, player.classDef.faith.color);
         else icon(ctx, 'bd-mana', cx - cw / 2 - 9, y + s + 11, 14, '#3f8cff');
         txt(ctx, c, cx, y + s + 11, F.b13, noMana ? '#ff6b6b' : '#8fc8ff', 'center');
+      } else if (st.hpCost > 0) { // Lebenspreis (dunkler Weg): Herz + Anteil des aktuellen Lebens
+        const c = memo(T.life[i], Math.round(Math.min(0.9, st.hpCost) * 100), 0, mkLife);
+        const cw = textW(ctx, F.b13, c);
+        const cx = x + s / 2 + 7;
+        icon(ctx, 'bd-hp', cx - cw / 2 - 9, y + s + 11, 14, '#ff5a5a');
+        txt(ctx, c, cx, y + s + 11, F.b13, '#ffb8ae', 'center');
       }
       // Schweife (Geistfüchsin): „−n“ bzw. fehlende „n/9“ links oben
       if (st.tailMax > 0 && abilities.tails && abilities.tails.data()) {

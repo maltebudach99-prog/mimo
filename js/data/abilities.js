@@ -622,7 +622,7 @@
       get name() { return G.t('ability.vow.name'); },
       get description() { return G.t('ability.vow.text'); },
       type: 'buff', cooldown: 16, manaCost: 25,
-      params: { duration: 5, shieldPct: 0.2, ring: 'shield', castSound: 'wrath' },
+      params: { duration: 5, shieldPct: 0.2, ring: 'vow', castSound: 'wrath' }, // ring 'vow': eigene Schutzkuppel (paladinLook.drawVow, 0.9 P3)
       perRank: { duration: 0.25, cooldown: -0.03 },
       milestones: {
         3: { get text() { return G.t('ability.vow.rank3'); }, changes: { shieldPct: 0.08 } },
@@ -634,7 +634,7 @@
       get name() { return G.t('ability.sunCircle.name'); },
       get description() { return G.t('ability.sunCircle.text'); },
       type: 'nova', cooldown: 12, manaCost: 10,
-      params: { radius: 170, damage: 45, element: 'holy', effects: { slow: { factor: 0.6, duration: 2 }, mark: { id: 'blind', duration: 1.5, dealt: 0.5, color: '#bfe4ff' } } },
+      params: { radius: 170, damage: 45, element: 'holy', fx: 'sunCircle', effects: { slow: { factor: 0.6, duration: 2 }, mark: { id: 'blind', duration: 1.5, dealt: 0.5, color: '#bfe4ff' } } },
       perRank: { damage: 0.15, radius: 5 },
       milestones: {
         3: { get text() { return G.t('ability.sunCircle.rank3'); }, changes: { effects: { slow: { factor: 0.45, duration: 2 }, mark: { id: 'blind', duration: 1.5, dealt: 0.5, color: '#bfe4ff' } } } },

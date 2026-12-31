@@ -1094,6 +1094,117 @@
     },
   ];
 
+  // ---------- Paladin (0.9 P3, Bauplan docs/patch-0.9-paladin-plan.md Abschnitt 6.2) ----------
+  // Texte über G.t wie bei der Füchsin: talent.<id ohne Unterstrich>.name / .text, talentTree.<baum>.name / .text.
+  // Farben: nur Weiß, Silber und Himmelblau (kein Violett, Rot oder Gold), Element 'holy'.
+  const paladin = [
+    {
+      id: 'aegis', icon: '🛡️', color: '#cfd9e6',
+      get name() { return G.t('talentTree.aegis.name'); },
+      get description() { return G.t('talentTree.aegis.text'); },
+      tiers: [
+        [
+          FP('pa_sanctSteel', () => G.t('talent.paSanctSteel.name'), () => G.t('talent.paSanctSteel.text'), '🪨', 1.5, stat('armor', 1.5)),
+          FP('pa_steadfast', () => G.t('talent.paSteadfast.name'), () => G.t('talent.paSteadfast.text'), '❤️', 3, stat('hp', 0.03)),
+        ],
+        [
+          FT('pa_shieldStance', () => G.t('talent.paShieldStance.name'), () => G.t('talent.paShieldStance.text'), '🛡️', { stats: { frontGuard: 0.12 } }),
+          FT('pa_martyr', () => G.t('talent.paMartyr.name'), () => G.t('talent.paMartyr.text'), '✝️', { stats: { faithHurt: 1 } }),
+          FT('pa_blindingVow', () => G.t('talent.paBlindingVow.name'), () => G.t('talent.paBlindingVow.text'), '😵', { effects: [{ on: 'hurt', if: { buff: 'vow' }, do: { type: 'mark', id: 'blind', duration: 2, dealt: 0.5, color: '#bfe4ff' } }] }),
+        ],
+        [
+          FP('pa_strongVow', () => G.t('talent.paStrongVow.name'), () => G.t('talent.paStrongVow.text'), '🙏', 4, { abilityMods: [{ target: 'vow', mult: { shieldPct: 0.04 } }] }),
+          FP('pa_wideField', () => G.t('talent.paWideField.name'), () => G.t('talent.paWideField.text'), '⭕', 4, { abilityMods: [{ target: 'consecration', mult: { radius: 0.04 } }] }),
+        ],
+        [
+          FT('pa_followUp', () => G.t('talent.paFollowUp.name'), () => G.t('talent.paFollowUp.text'), '⏭️', { abilityMods: [{ target: 'shieldBash', add: { charges: 2 } }] }),
+          FT('pa_holyGround', () => G.t('talent.paHolyGround.name'), () => G.t('talent.paHolyGround.text'), '✴️', { conditional: [{ if: { inZone: 'consecration' }, stats: { damageTaken: -0.15 } }] }),
+          FT('pa_armorBreak', () => G.t('talent.paArmorBreak.name'), () => G.t('talent.paArmorBreak.text'), '🔨', { abilityMods: [{ target: 'shieldBash', add: { effects: { mark: { id: 'pl_break', duration: 4, taken: 1.15, color: '#cfd9e6' } } } }] }),
+        ],
+        [
+          FP('pa_hardened', () => G.t('talent.paHardened.name'), () => G.t('talent.paHardened.text'), '🪖', 1, stat('damageTaken', -0.01)),
+          FP('pa_practiced', () => G.t('talent.paPracticed.name'), () => G.t('talent.paPracticed.text'), '⏱️', 3, { abilityMods: [{ target: 'shieldBash', mult: { cooldown: -0.03 } }] }),
+        ],
+        [
+          FT('pa_shieldThrow', () => G.t('talent.paShieldThrow.name'), () => G.t('talent.paShieldThrow.text'), '🥏', { effects: [{ on: 'basicAttack', every: 5, do: { type: 'projectile', ofBasic: 0.8, spec: { kind: 'holyShield', speed: 640, radius: 13, range: 420, pierce: 0, jumps: 2, jumpRange: 240, element: 'holy' } } }] }),
+          FT('pa_livingFortress', () => G.t('talent.paLivingFortress.name'), () => G.t('talent.paLivingFortress.text'), '🏰', { conditional: [{ scale: { by: 'enemiesNear', radius: 200, per: 1, max: 10 }, stats: { damageTaken: -0.02 } }] }),
+          FT('pa_lastRefuge', () => G.t('talent.paLastRefuge.name'), () => G.t('talent.paLastRefuge.text'), '🕯️', { effects: [{ on: 'lethal', oncePerWave: true, if: { manaAbove: 0.5, wrath: false }, do: { type: 'faithSave', max: 0.6, invuln: 1, get text() { return G.t('talent.paLastRefuge.saved'); } } }] }),
+        ],
+      ],
+    },
+    {
+      id: 'mercy', icon: '🕊️', color: '#fff6dc',
+      get name() { return G.t('talentTree.mercy.name'); },
+      get description() { return G.t('talentTree.mercy.text'); },
+      tiers: [
+        [
+          FP('pm_blessed', () => G.t('talent.pmBlessed.name'), () => G.t('talent.pmBlessed.text'), '✨', 4, stat('healingReceived', 0.04)),
+          FP('pm_zeal', () => G.t('talent.pmZeal.name'), () => G.t('talent.pmZeal.text'), '☀️', 3, stat('faithGain', 0.03)),
+        ],
+        [
+          FT('pm_giftOfLight', () => G.t('talent.pmGiftOfLight.name'), () => G.t('talent.pmGiftOfLight.text'), '💗', { stats: { faithOrb: 10 } }),
+          FT('pm_abundance', () => G.t('talent.pmAbundance.name'), () => G.t('talent.pmAbundance.text'), '🫧', { stats: { overhealShield: 0.15 } }),
+          FT('pm_lightSpring', () => G.t('talent.pmLightSpring.name'), () => G.t('talent.pmLightSpring.text'), '🌟', { effects: [{ on: 'hit', if: { ability: 'graceBeam' }, do: { type: 'faith', amount: 2 } }] }),
+        ],
+        [
+          FP('pm_healingConsecration', () => G.t('talent.pmHealingConsecration.name'), () => G.t('talent.pmHealingConsecration.text'), '💞', 4, { abilityMods: [{ target: 'consecration', mult: { healPct: 0.04 } }] }),
+          FP('pm_brightBeam', () => G.t('talent.pmBrightBeam.name'), () => G.t('talent.pmBrightBeam.text'), '🔆', 4, { abilityMods: [{ target: 'graceBeam', mult: { damage: 0.04 } }] }),
+        ],
+        [
+          FT('pm_brokenLight', () => G.t('talent.pmBrokenLight.name'), () => G.t('talent.pmBrokenLight.text'), '💎', { abilityMods: [{ target: 'graceBeam', add: { jumps: 2, jumpRange: 200 } }] }),
+          FT('pm_purification', () => G.t('talent.pmPurification.name'), () => G.t('talent.pmPurification.text'), '💧', { abilityMods: [{ target: 'consecration', set: { cleanse: true } }] }),
+          FT('pm_mercy', () => G.t('talent.pmMercy.name'), () => G.t('talent.pmMercy.text'), '🤲', { conditional: [{ if: { hpBelow: 0.35 }, stats: { abilityHealing: 1 } }] }),
+        ],
+        [
+          FP('pm_innerPeace', () => G.t('talent.pmInnerPeace.name'), () => G.t('talent.pmInnerPeace.text'), '🧘', 0.2, stat('hpRegen', 0.002)),
+          FP('pm_prayer', () => G.t('talent.pmPrayer.name'), () => G.t('talent.pmPrayer.text'), '⌛', 2, stat('cooldown', 0.02)),
+        ],
+        [
+          FT('pm_wanderingConsecration', () => G.t('talent.pmWanderingConsecration.name'), () => G.t('talent.pmWanderingConsecration.text'), '🚶', { abilityMods: [{ target: 'consecration', set: { follow: true }, mult: { healPct: -0.3 } }] }),
+          FT('pm_healingVerdict', () => G.t('talent.pmHealingVerdict.name'), () => G.t('talent.pmHealingVerdict.text'), '⚖️', { stats: { healDamage: 0.5 } }),
+          FT('pm_eternalFaith', () => G.t('talent.pmEternalFaith.name'), () => G.t('talent.pmEternalFaith.text'), '♾️', { stats: { wrathKeep: 35 } }),
+        ],
+      ],
+    },
+    {
+      id: 'eclipse', icon: '🌑', color: '#9aa7ba',
+      get name() { return G.t('talentTree.eclipse.name'); },
+      get description() { return G.t('talentTree.eclipse.text'); },
+      tiers: [
+        [
+          FP('pe_blackLight', () => G.t('talent.peBlackLight.name'), () => G.t('talent.peBlackLight.text'), '🌘', 2, stat('damage', 0.02)),
+          FP('pe_coldGaze', () => G.t('talent.peColdGaze.name'), () => G.t('talent.peColdGaze.text'), '👁️', 2, stat('critChance', 0.02)),
+        ],
+        [
+          FT('pe_darkMark', () => G.t('talent.peDarkMark.name'), () => G.t('talent.peDarkMark.text'), '🌒', { abilityMods: [{ target: '@basic', add: { effects: { mark: { id: 'pl_dark', duration: 5, taken: 1.1, color: '#cfd9e6' } } } }] }),
+          FT('pe_willingSacrifice', () => G.t('talent.peWillingSacrifice.name'), () => G.t('talent.peWillingSacrifice.text'), '🩸', { effects: [{ on: 'cast', if: { paidLife: true }, do: { type: 'buff', id: 'pl_sacrifice', duration: 3, stats: { damage: 0.12 } } }] }),
+          FT('pe_longShadows', () => G.t('talent.peLongShadows.name'), () => G.t('talent.peLongShadows.text'), '🌊', { stats: { waveEvery: -1 } }),
+        ],
+        [
+          FP('pe_darkPower', () => G.t('talent.peDarkPower.name'), () => G.t('talent.peDarkPower.text'), '💥', 3, stat('abilityDamage', 0.03)),
+          FP('pe_sharpEdge', () => G.t('talent.peSharpEdge.name'), () => G.t('talent.peSharpEdge.text'), '🗡️', 4, stat('critDamage', 0.04)),
+        ],
+        [
+          FT('pe_blackSun', () => G.t('talent.peBlackSun.name'), () => G.t('talent.peBlackSun.text'), '🌑', { abilityMods: [{ target: 'sunCircle', set: { pullIn: true, knockback: 260 } }] }),
+          FT('pe_lostConsecration', () => G.t('talent.peLostConsecration.name'), () => G.t('talent.peLostConsecration.text'), '⚫', { abilityMods: [{ target: 'consecration', mult: { damage: 1, healPct: -1 } }] }),
+          FT('pe_executioner', () => G.t('talent.peExecutioner.name'), () => G.t('talent.peExecutioner.text'), '⚔️', { effects: [{ on: 'kill', if: { ability: 'judgment' }, cooldown: 3, do: { type: 'reduceCooldowns', ability: 'judgment', seconds: 99 } }] }),
+        ],
+        [
+          FP('pe_lightSacrifice', () => G.t('talent.peLightSacrifice.name'), () => G.t('talent.peLightSacrifice.text'), '🪶', 5, { abilityMods: [{ target: 'judgment', mult: { hpCost: -0.05 } }, { target: 'sunCircle', mult: { hpCost: -0.05 } }, { target: 'graceBeam', mult: { hpCost: -0.05 } }] }),
+          FP('pe_blindHaste', () => G.t('talent.peBlindHaste.name'), () => G.t('talent.peBlindHaste.text'), '⏩', 2, stat('attackSpeed', 0.02)),
+        ],
+        [
+          FT('pe_doubleVerdict', () => G.t('talent.peDoubleVerdict.name'), () => G.t('talent.peDoubleVerdict.text'), '🔨', { effects: [{ on: 'cast', if: { ability: 'judgment' }, do: { type: 'recast', damageMult: 0.6, delay: 0.5, free: true } }] }),
+          FT('pe_devouredLight', () => G.t('talent.peDevouredLight.name'), () => G.t('talent.peDevouredLight.text'), '🌀', { effects: [{ on: 'kill', if: { ability: ['judgment', 'sunCircle', 'graceBeam'] }, do: { type: 'refundLife', window: 2 } }] }),
+          FT('pe_blackWrath', () => G.t('talent.peBlackWrath.name'), () => G.t('talent.peBlackWrath.text'), '🖤', {
+            stats: { blackWrath: 1 },
+            effects: [{ on: 'hit', if: { wrath: true, source: ['basic', 'ability'] }, capPerSecond: 6, do: { type: 'explode', at: 'target', radius: 70, ofHit: 0.3, element: 'holy', fx: 'darkBurst', color: '#e3e8f0' } }],
+          }),
+        ],
+      ],
+    },
+  ];
+
   function deepFreeze(obj) {
     Object.freeze(obj);
     for (const key of Object.keys(obj)) {
@@ -1103,7 +1214,7 @@
     return obj;
   }
 
-  const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit };
+  const byClass = { mage, warrior, ranger, necromancer, beastmaster, foxspirit, paladin };
 
   // Ultimative als weitere Wahl auf der Schlüsselstein-Ebene jedes Baums (id „<baum>_ultimate“, steht in Spielständen).
   // Nur für Klassen mit Eintrag in abilityData.ultimates – neue Klassen bekommen sie damit automatisch.
@@ -1132,6 +1243,9 @@
   }
 
   G.talentData = deepFreeze({
+    frontArc: 120,    // Talentwert frontGuard („Schildhaltung“): Bogen vor der Figur in Grad, aus dem Treffer schwächer ankommen
+    overhealTime: 5,  // Talentwert overhealShield („Überfluss“): so lange hält der Schild aus Überheilung (s)
+    healDamageEvery: 1, healDamageRadius: 160, // Talentwert healDamage („Heilendes Urteil“): gesammelt, höchstens 1× je Sekunde im Umkreis
     points: { perLevels: 3, maxFromLevel: 24, max: 31, bossIds: ['forestSpirit', 'demonDragon', 'frostGiant', 'boneKing', 'crystalWarden', 'mimoGuardian', 'aeryx'] }, // 0.4: Aeryx = 7. Boss → 31
     tiers,
     pages: 3, // Talentseiten pro Klasse; die 3. Seite gibt es im Marken-Laden der Klassen-Meisterschaft (talents.pageLock)

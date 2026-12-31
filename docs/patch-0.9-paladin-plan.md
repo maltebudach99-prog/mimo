@@ -1,6 +1,6 @@
 # Patch 0.9 „Paladin“ – Bauplan
 
-Stand: 28.12.2026, Etappe **P1** (Bauplan und Figur-Entwurf). Arbeitsbranch `patch/0.9`, `G.VERSION` bleibt 0.8 bis zum Release.
+Stand: 31.12.2026, Etappe **P3** (Talente und dunkler Weg) gebaut; Reihenfolge P3 → P3b Balance → P4 → Release. Bis 28.12.2026 Etappe P1 (Bauplan und Figur-Entwurf). Arbeitsbranch `patch/0.9`, `G.VERSION` bleibt 0.8 bis zum Release.
 Klasse: `docs/klassen/paladin.md`. Talente: bestätigt (28.12.2026), Liste in Abschnitt 6. Alle Zahlen sind **Startwerte** und werden in P4 gemessen.
 Grundlage: Berichte von daten-designer, balance-analyst, speicher-waechter, code-pruefer, redakteur und art-director (P1).
 
@@ -12,6 +12,7 @@ Grundlage: Berichte von daten-designer, balance-analyst, speicher-waechter, code
 | **P2** spielbar | Klasse, Glaube + Heiliger Zorn, Grundangriff Lichthieb, 7 Fähigkeiten + Himmelsurteil, 3 Waffen, Turm-Waffen, MIMO-Unikat, Figur im Spiel, Steuerung (Tastatur/Controller/Touch), Speicherformat 24 | Tests grün (unten), Paladin von Stufe 1 bis Welle 15 spielbar, kein Fehler in der Konsole, Leistung ≤ 12 ms (95 %) |
 | **P2b** Grundangriff (31.12.2026) | Eigene Bewegung je Waffe (Hammer/Flegel schwingen über den ganzen Bogen mit Seitenwechsel, Lanze stößt bis ans Ende), Lichtspur = echte Trefferfläche, Lanze eigene Fläche 125 px / 50°, Klang je Waffe, Treffer-Funken nur Weiß/Himmelblau, Lichtwelle und Zorn im Gedränge deutlicher | Bilder `Ausgaben/0.9-p2b/` (lokal), Test „gezeichnete = echte Reichweite“ (items), Messung je Waffe ±10 % |
 | **P3** Talente | drei Bäume, 6 neue Bausteine, dunkler Weg (Aussehen + Lebenspreis), Talent-Symbole | talentblocks/talents grün, jede gefährliche Kombination (Abschnitt 8) hat einen Test |
+| **P3b** Balance (neu 31.12.2026) | Grund: ein echter 0.8-Spielstand macht über seine sieben Items ≈ 468× so viel Schaden (Zahlen lokal in `Ausgaben/spielstaende-0.8/notizen.md`), das Spiel ist zu leicht. Inhalt: sehr hohe Item-Werte über einer Grenze mit abnehmendem Ertrag; +10 keine Verdoppelung mehr; Gegner der normalen Welten zäher; MIMO-Dimension und Turm so angepasst, dass niemand festhängt. Genaue Werte erst nach Messung und Freigabe durch den Nutzer; die Spielstände bleiben lokal, nie hochladen | Messung vorher/nachher, Freigabe der Werte durch den Nutzer |
 | **P4** Abschluss | Titelfigur, Porträt + Ultimativ-Porträt (hell/dunkel), Klänge, Balance-Messung, Patchnotes, Feinschliff | Messpunkte (Abschnitt 8.2) im Zielbereich, alle 29+ Testseiten grün |
 
 **Sichtbarkeit:** Bis P4 abgenommen ist, bleibt der Paladin in der Klassenwahl gesperrt (`classOrder` bekommt ihn erst in P2 mit Schalter

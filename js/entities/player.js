@@ -6,6 +6,15 @@
   const PUSH_DECAY = 9;    // Abklingen eines Stoßes je Sekunde
   const PUSH_GUARD = 0.9;  // Sekunden Schutz vor dem nächsten Stoß
 
+  // Liegt (sx, sy) im Bogen arcDeg (Grad, ganzer Bogen) vor einer Figur bei (cx, cy) mit Blickrichtung facing? Gemeinsamer Helfer
+  // für den Frontschild der Gegner (enemy.guardFactor) und „Treffer von vorn“ des Spielers (Talentwert frontGuard, 0.9 P3).
+  G.inFront = function (cx, cy, facing, sx, sy, arcDeg) {
+    let d = Math.atan2(sy - cy, sx - cx) - facing;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return Math.abs(d) * 360 <= arcDeg * Math.PI;
+  };
+
   class Player {
     constructor(cfg, worldWidth, worldHeight) {
       this.cfg = cfg;
@@ -46,7 +55,8 @@
       this.mercy = 1; // Schadensfaktor im Gnadenkegel (Solvarael, T4 C2; setzt bossSolvarael je Takt, sonst 1)
       // Todesursache (0.6.1, nur Laufzeit): nextHit setzt der Aufrufer direkt vor takeDamage (Manöver-Id, Art), lastHit = letzter Treffer,
       // der Schaden machte (Ergebnisfenster im Turm). kind: 0 Gegner/sonst, 1 Bodenfläche, 2 Geschoss, 3 Gift. Feste Objekte, keine Allokation.
-      this.nextHit = { move: null, kind: 0, kill: false };
+      // from/fx/fy (0.9 P3): Herkunft eines Geschosses oder einer Fläche für „Treffer von vorn“ (Nahkampf: Position des Angreifers)
+      this.nextHit = { move: null, kind: 0, kill: false, from: false, fx: 0, fy: 0 };
       this.lastHit = { att: null, move: null, kind: 0, kill: false };
       this.rootTime = 0;  // Fessel N2 (0.6 T3): kann nicht laufen (Fähigkeiten/Sprung/Rolle gehen), höchstens groundZoneData.root.maxDuration
       this.rootMax = 0;   // Dauer der laufenden Fessel (Anzeige)
@@ -250,6 +260,14 @@
       return out;
     }
 
+    // Dunkler Weg (Paladin, 0.9 P3): Aussehen 'light' | 'twilight' | 'eclipse' aus den Talentpunkten (classes.js darkPath, nie gespeichert)
+    darkPath() {
+      const dp = this.classDef && this.classDef.darkPath;
+      if (!dp || !this.talents || !this.talents.darkStage) return 'light';
+      const st = dp.stages[this.talents.darkStage()];
+      return st && st.id !== 'guardian' ? st.id : 'light';
+    }
+
     // Klang des Grundangriffs: eigener Klang der Waffe (bases.*.sound) oder der Klasse
     attackSound() {
       const base = this.weaponBase();
@@ -353,8 +371,8 @@
     // floor (0.6.1, Turm-Bosse): Mindestanteil des Höchstlebens an Rüstung und Schadensfaktoren vorbei (größerer Wert gilt); ≥ 1 = Todesangriff.
     // Ausweichen, Block (Parade, Kosmischer Schild), Unverwundbarkeit, Mana-/Schildpunkte und „Letzter Widerstand“ wirken weiter.
     takeDamage(amount, effect, attacker, floor) {
-      const nh = this.nextHit, move = nh.move, kind = nh.kind, kill = nh.kill;
-      nh.move = null; nh.kind = 0; nh.kill = false;
+      const nh = this.nextHit, move = nh.move, kind = nh.kind, kill = nh.kill, from = nh.from, fromX = nh.fx, fromY = nh.fy;
+      nh.move = null; nh.kind = 0; nh.kill = false; nh.from = false;
       if (this.dead || !this.classDef || this.buffs.invulnerable || this.passiveInvuln > 0) return 0;
       // Passive Effekte der Ausrüstung (MIMO, Turm-Unikate)
       if (this.hasPassive('phase') && Math.random() < this.passiveDef('phase').dodge) {
@@ -369,6 +387,15 @@
       if (this.talentFx && this.talentFx.beforeDamaged(amount)) return 0; // z. B. Talent „Parade“
       const armor = this.getArmor();
       let dealt = amount * (1 - armor / (armor + this.cfg.armorConstant)) * this.buffs.damageTakenMult * Math.max(0.1, 1 + this._talent('damageTaken')) * this.mercy * (this.faith ? this.faith.damageTakenMult() : 1);
+      // Talent „Schildhaltung“ (Paladin, frontGuard): Treffer aus dem Bogen vor der Figur (Blickrichtung = Zielrichtung) schwächer.
+      // Herkunft: Geschoss/Fläche (nextHit.from) oder Nahkampf-Angreifer; Flächen genau unter der Figur haben keine Richtung.
+      const fg = this._talent('frontGuard');
+      if (fg > 0) {
+        const sx = from ? fromX : attacker && attacker.x !== undefined ? attacker.x : NaN;
+        const sy = from ? fromY : attacker && attacker.y !== undefined ? attacker.y : NaN;
+        const far = (sx - this.x) * (sx - this.x) + (sy - this.y) * (sy - this.y) > 64;
+        if (far && G.inFront(this.x, this.y, this.aimAngle, sx, sy, G.talentData ? G.talentData.frontArc : 120)) dealt *= Math.max(0, 1 - fg);
+      }
       if (floor > 0) { const f = floor >= 1 ? floor : floor * this.mercy; if (dealt < f * this.maxHp) dealt = f * this.maxHp; } // Gnadenkegel halbiert den Mindestanteil, nie den Todesangriff
       // Talente: Teil des Schadens vom Mana abziehen, dann Schild
       const ms = this._talent('manaShield');
@@ -486,12 +513,31 @@
       return amount;
     }
 
-    heal(amount) {
+    // kind (0.9 P3): 'ability' = Heilung aus Fähigkeiten, 'orb' = Heilkugel, sonst leer (Regeneration, Lebensraub, Talente).
+    // Faktoren: erhaltene Heilung × dunkler Weg (eigener Faktor, darkHealing) × Fähigkeitsheilung (abilityHealing, nur 'ability').
+    // Schwarzer Zorn (blackWrath): im Heiligen Zorn keine Heilung. Überfluss (overheal): Überschuss aus 'ability'/'orb' wird Schild.
+    // Heilendes Urteil (healDamage): echte Heilung sammelt sich für den Lichtschaden (talentEffects.onHealed).
+    heal(amount, kind) {
       if (this.dead || !this.classDef) return 0;
+      if (this.faith && this.faith.wrath > 0 && this._talent('blackWrath') > 0) return 0;
+      let mult = (1 + this._talent('healingReceived')) * Math.max(0, 1 + this._talent('darkHealing'));
+      if (kind === 'ability') mult *= 1 + this._talent('abilityHealing');
+      const want = amount * mult;
       const before = this.hp;
-      this.hp = Math.min(this.maxHp, this.hp + amount * (1 + this._talent('healingReceived')));
+      this.hp = Math.min(this.maxHp, this.hp + want);
       const healed = this.hp - before;
+      if ((kind === 'ability' || kind === 'orb') && want > healed) {
+        const cap = this._talent('overhealShield');
+        if (cap > 0) {
+          const next = Math.min(this.maxHp * cap, this.shield + (want - healed));
+          if (next > this.shield) { // nur wenn der Schild wirklich wächst (verlängert sonst z. B. das Gelöbnis)
+            this.shield = next;
+            this.shieldTime = Math.max(this.shieldTime, G.talentData ? G.talentData.overhealTime : 5);
+          }
+        }
+      }
       if (this.allies && healed > 0) this.allies.onPlayerHealed(healed); // „Seelenbund“: Bestie heilt mit
+      if (healed > 0 && this.talentFx && this._talent('healDamage') > 0) this.talentFx.onHealed(healed);
       return healed;
     }
 
@@ -721,6 +767,7 @@
       const a0 = ctx.globalAlpha;
       if (this.dead) ctx.globalAlpha = 0.4;
       else if (this.invisibleTime > 0) ctx.globalAlpha = 0.3;
+      if (this.faith && G.paladinLook && this.classDef.darkPath) G.paladinLook.setPath(this.darkPath()); // Stufe für Fähigkeiten-Optik (nur Zeichnen)
       G.classVisuals.drawGround(ctx, this.classDef, x, y, this.radius * (this.buffs.transformScale || 1), this.foxLook || this.faith);
       ctx.globalAlpha = a0;
     }
@@ -828,7 +875,7 @@
       G.classVisuals.drawMarker(ctx, this.classDef, x, y, this.radius, this.foxLook || this.faith); // Verwandlung skaliert über ctx mit; Fundring Geistfüchsin (A2), unter der Figur
       if (this.look && G.equipmentLook) {
         // Ebenen: Auren → Füße → Waffe → Körper (Cache) → Schild/Bogen → Schimmer
-        const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0, form: null, attack: null, side: 1, wrath: false }); // wiederverwendet, keine Allokation je Bild
+        const o = this._lookOpts || (this._lookOpts = { time: 0, walk: 0, res: 1, figure: null, interval: 0, form: null, attack: null, side: 1, wrath: false, path: 'light' }); // wiederverwendet, keine Allokation je Bild
         o.time = this.lookTime;
         o.walk = this.walkPhase;
         o.res = this.renderScale;
@@ -838,6 +885,7 @@
         o.attack = this.getBasicAttack(); // echte Trefferfläche (Paladin zeichnet sie, 0.9 P2b)
         o.side = this.swingSide;
         o.wrath = !!(this.faith && this.faith.wrath > 0);
+        o.path = this.darkPath(); // dunkler Weg (Paladin); nach dem Zurücksetzen der Talente sofort wieder hell
         G.equipmentLook.draw(ctx, this.look, this.classDef, x, y - bob, this.radius, this.aimAngle, this.attackAngle, this.attackProgress(), o);
       } else {
         if (G.equipmentLook) G.equipmentLook.drawPlainFeet(ctx, this.classDef, x, y, this.radius, this.aimAngle, this.walkPhase);

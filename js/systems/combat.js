@@ -229,7 +229,7 @@
       if (pl && !opts.noProc) {
         if (pl.buffs && pl.buffs.markOnHit && target.applyMark && target.isAlive()) target.applyMark(pl.buffs.markOnHit); // z. B. Mondmal
         // Lebensraub nur aus eigenen Treffern (Patch 0.2: nicht mehr aus Schaden von Verbündeten/Folgeeffekten)
-        const ls = pl.getLifesteal();
+        const ls = opts.noLeech ? 0 : pl.getLifesteal(); // dunkler Weg (0.9 P3): mit Leben bezahlte Fähigkeiten ohne Lebensraub
         if (ls > 0 && !target.fodder) pl.heal(amount * ls); // Fußvolk (0.6.1): kein Lebensraub, mehr Gegner heilen nicht mehr
         if (pl.equipment) this._itemProcs(target, chain, crit, killed);
         if (this.tails) this.tails.onHit(target, killed, opts.source); // Geistfüchsin: Geistenergie aus eigenen Treffern/Kills
@@ -403,8 +403,11 @@
 
     // Alle Ziele entlang einer Linie mit Breite width. Gibt die Anzahl getöteter Ziele zurück.
     // lastHits = getroffene Ziele (Strahl der Gnade heilt nur bei Treffern)
-    hitLine(x1, y1, x2, y2, width, damage, opts) {
+    // collect (optional): Liste, in die die getroffenen Ziele kommen (vorher geleert, nächstes zum Start zuerst) – Strahl mit Sprüngen
+    hitLine(x1, y1, x2, y2, width, damage, opts, collect) {
       let kills = 0;
+      if (collect) collect.length = 0;
+      let bestU = 2;
       let hits = 0;
       const sx = x2 - x1;
       const sy = y2 - y1;
@@ -422,6 +425,9 @@
           const r = width / 2 + t.radius;
           if (cx * cx + cy * cy > r * r) continue;
           if (!t.fodder && !(t.def && t.def.prop)) hits++; // Fußvolk/Objekte heilen nicht (wie seit 0.6.1)
+          if (collect) {
+            if (u < bestU) { bestU = u; collect.unshift(t); } else collect.push(t);
+          }
           this.dealDamage(t, damage, opts);
           if (!t.isAlive()) kills++;
         }
@@ -585,6 +591,21 @@
             this.spawnEffect('spark', p.x, p.y, 10, 0.15, sparkEl ? sparkEl.color : undefined);
           }
           p.hitList.push(target);
+          // Springendes Geschoss (Schildwurf, 0.9 P3): zum nächsten noch nicht getroffenen Ziel in jumpRange, sonst verschwindet es
+          if (p.jumps > 0) {
+            const next = this.nearestTarget(p.x, p.y, p.jumpRange, p.hitList);
+            if (next) {
+              const dx = next.x - p.x, dy = next.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+              p.dirX = dx / d;
+              p.dirY = dy / d;
+              p.jumps--;
+              p.travelled = 0;
+              p.range = Math.max(p.range, p.jumpRange * 1.4);
+              continue;
+            }
+            this.projectiles.releaseAt(i);
+            continue;
+          }
           // Talente: Wirkung beim ersten Aufprall (Splitter, Giftwolke …) – nach der Schleife ausführen
           if (p.onImpact && this.onImpact) {
             impacts.push({ spec: p.onImpact, x: p.x, y: p.y, damage: p.damage, dirX: p.dirX, dirY: p.dirY, target });

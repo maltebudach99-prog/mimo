@@ -267,8 +267,37 @@
         if (t.perPoint) this._collect(out, t.perPoint, n, t);
         this._collect(out, t, 1, t);
       }
+      // Dunkler Weg (Paladin, classes.js darkPath): Stufe aus den Punkten im Baum; ab Stufe 1 Lebenspreis statt Glauben, mehr Schaden,
+      // kein Lebensraub und weniger erhaltene Heilung. Vorn eingereiht, damit Talente (z. B. „Leichtes Opfer“: hpCost −5 %) darauf rechnen.
+      out.darkStage = this._darkStageOf(page, cls);
+      if (out.darkStage > 0) {
+        const dp = G.classes[cls].darkPath;
+        const st = dp.stages[out.darkStage];
+        if (st.healing) out.stats.darkHealing = (out.stats.darkHealing || 0) + st.healing;
+        const pre = [];
+        for (const id of dp.abilities) pre.push({ target: id, add: {}, mult: { damage: st.damage || 0 }, set: { manaCost: 0, hpCost: st.lifeCost || 0, noLeech: true } });
+        out.abilityMods.unshift(...pre);
+      }
       this._agg = out;
       return out;
+    }
+
+    // Stufe des dunklen Wegs (0 = hell) für eine Seite: höchste Stufe, deren min die Punkte im Baum darkPath.tree erreichen
+    _darkStageOf(page, classId) {
+      const cd = classId && G.classes ? G.classes[classId] : null;
+      const dp = cd && cd.darkPath;
+      if (!dp || !page) return 0;
+      const tree = this.trees(classId).find((t) => t.id === dp.tree);
+      if (!tree) return 0;
+      const pts = this.treePoints(tree, 99, page);
+      let s = 0;
+      for (let i = 0; i < dp.stages.length; i++) if (pts >= dp.stages[i].min) s = i;
+      return s;
+    }
+
+    // Aktuelle Stufe des dunklen Wegs der aktiven Seite (0 ohne dunklen Weg) – aus dem Zwischenspeicher, auch je Bild billig
+    darkStage() {
+      return this.aggregate().darkStage || 0;
     }
 
     _collect(out, src, n, talent) {

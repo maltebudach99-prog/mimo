@@ -231,6 +231,18 @@
         wrath: Object.freeze({ duration: 8, damageMult: 1.3, attackSpeedMult: 1.2, damageTakenMult: 0.85, waveEvery: 2 }),
         wave: Object.freeze({ every: 3, damage: 0.5, spec: Object.freeze({ kind: 'lightWave', speed: 620, radius: 30, range: 220, pierce: -1, splashRadius: 0 }) }),
       }),
+      // Dunkler Weg (0.9 P3): Stufe nur aus den Punkten im Talentbaum tree (js/systems/talents.js darkStage, nie gespeichert).
+      // Ab Stufe 1 kosten abilities statt Glauben lifeCost × aktuelles Leben (tötet nie, js/systems/abilities.js _commit), machen
+      // damage mehr Schaden und geben keinen Lebensraub; erhaltene Heilung × (1 + healing) als eigener Faktor (player.heal).
+      darkPath: Object.freeze({
+        tree: 'eclipse',
+        abilities: Object.freeze(['judgment', 'sunCircle', 'graceBeam']),
+        stages: Object.freeze([
+          Object.freeze({ id: 'guardian', min: 0 }),
+          Object.freeze({ id: 'twilight', min: 6, damage: 0.15, lifeCost: 0.03, healing: -0.15 }),
+          Object.freeze({ id: 'eclipse', min: 18, damage: 0.3, lifeCost: 0.06, healing: -0.3 }),
+        ]),
+      }),
       colors: Object.freeze({ body: '#e8ecf3', trim: '#2f80d8', accent: '#fff1c9', outline: '#141822', glow: '#7dbcff' }),
     }),
   });

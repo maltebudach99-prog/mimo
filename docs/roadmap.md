@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 28.12.2026 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (Etappe P1, Arbeitsbranch `patch/0.9`)
+Stand: 28.12.2026 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (Etappe P3 gebaut, danach P3b Balance, P4, Release; Arbeitsbranch `patch/0.9`)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -312,7 +312,11 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 
 ### 0.9 – Paladin (Beschluss Nutzer 28.12.2026: nur der Paladin, der Dungeon wandert nach 0.10) – in Arbeit seit 28.12.2026 (Arbeitsbranch `patch/0.9`)
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`, Bauplan `docs/patch-0.9-paladin-plan.md`): Glaube, Heiliger Zorn, drei Waffen, Talentbäume Schutz, Gnade, Sonnenfinsternis (dunkler Weg)
-- Etappen: P1 Bauplan + Figur-Entwurf · P2 spielbar (Glaube, Fähigkeiten, Waffen) · P3 Talente + dunkler Weg · P4 Titelfigur, Porträts, Balance, Abschluss
+- Etappen: P1 Bauplan + Figur-Entwurf · P2 spielbar (Glaube, Fähigkeiten, Waffen) · P2b Grundangriff · P3 Talente + dunkler Weg · **P3b Balance** · P4 Titelfigur, Porträts, Abschluss · Release (Reihenfolge P3 → P3b → P4 → Release, Beschluss 31.12.2026)
+- **P3b Balance** (neu 31.12.2026): Grund – ein echter 0.8-Spielstand macht über seine sieben Items etwa 468-mal so viel Schaden wie ohne (Zahlen lokal in
+  `Ausgaben/spielstaende-0.8/notizen.md`), das Spiel ist damit zu leicht. Inhalt: sehr hohe Item-Werte wirken über einer Grenze abgeschwächt (abnehmender Ertrag);
+  +10 ist keine Verdoppelung mehr; Gegner der normalen Welten werden zäher; MIMO-Dimension und Turm werden so angepasst, dass niemand festhängt.
+  Genaue Werte erst nach Messung und Freigabe durch den Nutzer. Die Spielstände in `Ausgaben/spielstaende-0.8/` bleiben lokal und werden nie hochgeladen.
 
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen (Einzelheiten folgen vom Berater; 10 Räume, großer Boss in Raum 10) – Beschluss:

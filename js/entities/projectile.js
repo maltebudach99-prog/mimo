@@ -38,6 +38,8 @@
       this.extraCritMult = 0;
       this.executeThreshold = 0;
       this.executeMultiplier = 1;
+      this.jumps = 0;           // springt nach einem Treffer so oft zum nächsten Ziel (0.9 P3, Schildwurf des Paladins)
+      this.jumpRange = 0;
     }
 
     // Setzt alle Felder neu (Wiederverwendung aus dem Pool). dirX/dirY müssen normiert sein.
@@ -58,6 +60,8 @@
       this.element = stats.element || spec.element || null;
       this.trailTimer = 0;
       this.pierce = spec.pierce || 0;
+      this.jumps = spec.jumps || 0;
+      this.jumpRange = spec.jumpRange || 0;
       this.hitList.length = 0;
       this.effects = spec.effects || stats.effects || null;
       this.guaranteedCrit = !!(spec.guaranteedCrit || stats.guaranteedCrit);
@@ -97,6 +101,7 @@
       const x = this.prevX + (this.x - this.prevX) * alpha;
       const y = this.prevY + (this.y - this.prevY) * alpha;
       if (this.kind === 'lightWave') return renderLightWave(ctx, this, x, y);
+      if (this.kind === 'holyShield') return renderHolyShield(ctx, this, x, y);
       let orb = ORB_KINDS[this.kind];
       // Magier (0.7 F2): Feuerball gold-weiß mit dunklem Rand und Türkis-Funken
       const mageLook = !this.allyKind && G.drawKit && G.drawKit.elementLookId('fire') === 'mageFire';
@@ -118,8 +123,41 @@
   // Farben G.artStyle.paladin.colors (blue/light), kein Rot/Orange/Violett.
   // 0.9 P2b: klar anders als die Lichtspur des Hiebs (die ist eine stehende, blasse Fläche): dicke fliegende Sichel aus warmweißem
   // Licht mit zwei Nachbildern dahinter und fünf kurzen Sonnenstrahlen nach vorn.
+  // Schildwurf des Paladins (0.9 P3): kreisender Turmschild, silberweiß mit himmelblauem Rand und Lichtschweif; dunkler Weg = Schwarzstahl
+  // mit silberweißem Rand. Kein Gold/Violett. Farben aus G.paladinLook.palette (Stufe über G.paladinLook.stage()).
+  function renderHolyShield(ctx, p, x, y) {
+    const C = G.paladinLook ? G.paladinLook.palette(G.paladinLook.path()) : null;
+    const r = p.radius;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = 0.35; // Schweif
+    ctx.beginPath();
+    ctx.arc(-p.dirX * r * 1.2, -p.dirY * r * 1.2, r * 0.9, 0, TAU);
+    ctx.fillStyle = C ? C.blueHi : '#7dbcff';
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.rotate(p.travelled * 0.06); // Drehung aus der Flugstrecke (nichts im Zeichnen fortschreiben)
+    ctx.beginPath();
+    ctx.moveTo(0, -r); ctx.quadraticCurveTo(r * 1.05, -r * 0.7, r * 0.85, 0); ctx.quadraticCurveTo(r * 0.7, r * 0.8, 0, r * 1.1);
+    ctx.quadraticCurveTo(-r * 0.7, r * 0.8, -r * 0.85, 0); ctx.quadraticCurveTo(-r * 1.05, -r * 0.7, 0, -r); ctx.closePath();
+    if (C && C.rim) { ctx.lineWidth = 4.4; ctx.strokeStyle = C.rim; ctx.stroke(); }
+    ctx.fillStyle = C ? C.armor : '#e8ecf3';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = C ? C.outline : '#141822';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.42, 0, TAU);
+    ctx.fillStyle = C ? C.blue : '#2f80d8';
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function renderLightWave(ctx, p, x, y) {
     const C = G.artStyle.paladin.colors;
+    const D = G.paladinLook ? G.paladinLook.fx() : null, dark = !!(D && D.dark), tw = !!(D && !dark && G.paladinLook.path() === 'twilight'); // dunkler Weg (0.9 P3)
     const q = p.range > 0 ? Math.min(1, p.travelled / p.range) : 0;
     const R = p.radius * 1.5;
     ctx.save();
@@ -128,18 +166,18 @@
     ctx.lineCap = 'round';
     for (let k = 2; k >= 1; k--) { // Nachbilder
       ctx.beginPath(); ctx.arc(-R * 0.55 - k * 9, 0, R * (1 - k * 0.08), -0.9, 0.9);
-      ctx.globalAlpha = (0.32 - k * 0.1) * (1 - q * 0.6); ctx.lineWidth = 5; ctx.strokeStyle = C.blueHi; ctx.stroke();
+      ctx.globalAlpha = (0.32 - k * 0.1) * (1 - q * 0.6); ctx.lineWidth = 5; ctx.strokeStyle = dark ? D.edge : tw ? D.edge : C.blueHi; ctx.stroke();
     }
     ctx.beginPath();
     ctx.arc(-R * 0.55, 0, R, -0.95, 0.95);
     ctx.globalAlpha = 0.85 * (1 - q * 0.6);
-    ctx.lineWidth = 11; ctx.strokeStyle = C.blue; ctx.stroke();
+    ctx.lineWidth = 11; ctx.strokeStyle = dark ? D.edge : tw ? D.under : C.blue; ctx.stroke();
     ctx.globalAlpha = 1 - q * 0.5;
-    ctx.lineWidth = 5.5; ctx.strokeStyle = C.sun; ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.lineWidth = dark ? 7 : 5.5; ctx.strokeStyle = dark ? '#0b0c10' : tw ? D.fill : C.sun; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = dark ? D.edge : '#ffffff'; ctx.stroke();
     ctx.beginPath(); // Sonnenstrahlen nach vorn
     for (let i = -2; i <= 2; i++) { const a = i * 0.36; ctx.moveTo(-R * 0.55 + Math.cos(a) * (R + 5), Math.sin(a) * (R + 5)); ctx.lineTo(-R * 0.55 + Math.cos(a) * (R + 12), Math.sin(a) * (R + 12)); }
-    ctx.lineWidth = 2.4; ctx.strokeStyle = C.light; ctx.stroke();
+    ctx.lineWidth = 2.4; ctx.strokeStyle = dark ? D.edge : C.light; ctx.stroke();
     ctx.restore();
   }
 

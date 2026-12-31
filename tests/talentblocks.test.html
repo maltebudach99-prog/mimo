@@ -858,6 +858,353 @@
       return `${(performance.now() - t0).toFixed(0)} ms`;
     });
 
+    // =================== Paladin (0.9 P3): echte Bäume, dunkler Weg, Gegenmaßnahmen aus Plan Abschnitt 8 / 8.1 ===================
+    // Umgebung mit den echten Talentdaten; seq = Talent-ids in Reihenfolge, „id*n“ = n Punkte
+    function makePal(seq, level = 99) {
+      const world = { width: W, height: H };
+      const progression = new G.Progression(G.progressionData);
+      progression.level = level;
+      for (const id of TD.points.bossIds) progression.bossKills[id] = 1;
+      const player = new G.Player(cfg.player, W, H);
+      const talents = new G.TalentSystem({ data: TD, progression, classProvider: () => player.classId });
+      const skillTree = new G.SkillTree({ data: AD, progression });
+      skillTree.mods = talents;
+      player.bonusSource = progression;
+      player.skillTree = skillTree;
+      player.talents = talents;
+      skillTree.setClass('paladin');
+      player.setClass('paladin');
+      player.setPosition(W / 2, H / 2);
+      const combat = new G.CombatSystem(cfg.combat, world);
+      combat.setPlayer(player);
+      const pickups = new G.PickupSystem({ data: G.pickupData, player, progression, showText() {} });
+      let fx = null;
+      const sys = new G.EnemySystem({ world, player, progression, pickups, showText() {}, callbacks: { onKilled: (e) => { fx && fx.onEnemyDeath(e); abilities.onEnemyKilled && abilities.onEnemyKilled(e); } } });
+      sys.maxAlive = 100;
+      combat.addTargetGroup(sys.enemies);
+      const summons = new G.SummonSystem({ data: G.summonData, player, combat, enemySystem: sys });
+      const abilities = new G.AbilitySystem({ player, combat, enemySystem: sys, world, skillTree, data: AD });
+      abilities.summons = summons;
+      fx = new G.TalentEffectSystem({ talents, player, combat, abilities, enemySystem: sys, summons });
+      combat.talentFx = fx;
+      combat.onTrail = (trail, x, y) => fx.spawnZone(trail.zone, x, y);
+      combat.onImpact = (imp) => fx.onImpact(imp);
+      player.talentFx = fx;
+      abilities.talentFx = fx;
+      summons.talentFx = fx;
+      const faith = new G.HolyFaith({ player });
+      player.faith = combat.faith = faith;
+      faith.combat = combat;
+      faith.reset();
+      for (const s of seq || []) {
+        const [id, n] = s.split('*');
+        for (let k = 0; k < (+n || 1); k++) assert(talents.add(id), 'nicht wählbar: ' + id);
+      }
+      skillTree.sync();
+      player.refreshBonuses(true);
+      fx.update(0);
+      return { world, progression, skillTree, talents, player, combat, sys, abilities, summons, fx, faith };
+    }
+    const ECL = (key) => ['pe_blackLight*5', 'pe_willingSacrifice', 'pe_darkPower*5', 'pe_executioner', 'pe_lightSacrifice*5', key || 'pe_devouredLight'];
+    const TWI6 = ['pe_blackLight*5', 'pe_willingSacrifice'];
+    const MER = (key) => ['pm_blessed*5', 'pm_giftOfLight', 'pm_healingConsecration*5', 'pm_mercy', 'pm_innerPeace*5', key || 'pm_healingVerdict'];
+    const AEG = (key) => ['pa_sanctSteel*5', 'pa_shieldStance', 'pa_strongVow*5', 'pa_holyGround', 'pa_hardened*5', key || 'pa_lastRefuge'];
+    function palSlot(env, id) { env.skillTree.slots.fill(null); assert(env.skillTree.equip(id, 0), id + ' nicht belegbar'); return 0; }
+    function quiet(env) { // Zähler für „kein Treffer“: hurt, Glaube aus Treffern, Aufblitzen
+      const c = { hurt: 0, faithHurt: 0 };
+      const h = env.fx.onHurt.bind(env.fx); env.fx.onHurt = (...a) => { c.hurt++; return h(...a); };
+      const fh = env.faith.onHurt.bind(env.faith); env.faith.onHurt = (...a) => { c.faithHurt++; return fh(...a); };
+      return c;
+    }
+
+    test('Paladin: alle drei Bäume vollständig (je 15 Talente + Himmelsurteil als 4. Wahl auf E6), Texte über G.t()', () => {
+      const trees = TD.byClass.paladin;
+      assert(trees.map((t) => t.id).join() === 'aegis,mercy,eclipse', 'Bäume ' + trees.map((t) => t.id).join());
+      for (const tr of trees) {
+        const ids = tr.tiers.flat().map((t) => t.id);
+        assert(ids.length === 16, tr.id + ': ' + ids.length);
+        assert(tr.tiers[5].length === 4 && tr.tiers[5][3].id === tr.id + '_ultimate' && tr.tiers[5][3].grants === 'skyVerdict', tr.id + ': Himmelsurteil fehlt auf E6');
+        for (const t of tr.tiers.flat()) assert(t.name && !/^talent\./.test(t.name) && t.text && !/^talent\./.test(t.text), t.id + ': Text fehlt');
+      }
+      return '48 Talente';
+    });
+
+    test('Dunkler Weg: Stufe nur aus Punkten in Sonnenfinsternis (0–5 hell, 6–17 Zwielicht, 18 Finsternis), Zurücksetzen sofort hell, nie gespeichert', () => {
+      const env = makePal(['pe_blackLight*5']);
+      assert(env.talents.darkStage() === 0 && env.player.darkPath() === 'light', '5 Punkte: hell');
+      assert(env.skillTree.getAbilityStats('judgment').manaCost > 0 && !(env.skillTree.getAbilityStats('judgment').hpCost > 0), 'hell: Glaube statt Leben');
+      assert(env.talents.add('pe_willingSacrifice'));
+      assert(env.talents.darkStage() === 1 && env.player.darkPath() === 'twilight', '6 Punkte: Zwielicht');
+      const tw = env.skillTree.getAbilityStats('judgment');
+      near(tw.hpCost, 0.03, 1e-9, 'Zwielicht-Preis');
+      assert(tw.manaCost === 0 && tw.noLeech === true, 'Zwielicht: kein Glaube, kein Lebensraub');
+      near(env.player._talent('darkHealing'), -0.15, 1e-9, 'Zwielicht −15 % Heilung');
+      const full = makePal(ECL());
+      assert(full.talents.darkStage() === 2 && full.player.darkPath() === 'eclipse', '18 Punkte: Finsternis');
+      near(full.skillTree.getAbilityStats('sunCircle').hpCost, 0.06 * 0.75, 1e-9, 'Finsternis 6 % × Leichtes Opfer −25 %');
+      assert(full.skillTree.getAbilityStats('vow').manaCost > 0 && !(full.skillTree.getAbilityStats('vow').hpCost > 0), 'Gelöbnis bleibt Glaube');
+      assert(!/darkStage|darkPath|twilight|"stage"/.test(JSON.stringify(full.talents.serialize())), 'Stufe darf nicht im Spielstand stehen');
+      full.talents.canRespec = () => true;
+      assert(full.talents.resetPage());
+      assert(full.talents.darkStage() === 0 && full.player.darkPath() === 'light' && !(full.skillTree.getAbilityStats('judgment').hpCost > 0), 'nach Zurücksetzen sofort hell');
+      near(full.player._talent('darkHealing'), 0, 1e-9, 'Heilung wieder normal');
+      // Mischbau 13 Gnade + 18 Finsternis (31 Punkte) bleibt Finsternis; 17 Gnade + 14 Finsternis = Zwielicht
+      const mix = makePal(['pm_blessed*5', 'pm_giftOfLight', 'pm_healingConsecration*5', 'pm_mercy', 'pm_innerPeace'].concat(ECL()));
+      assert(mix.talents.darkStage() === 2, 'Mischbau');
+      return 'hell → Zwielicht → Finsternis → hell';
+    });
+
+    test('Lebenspreis: aus dem aktuellen Leben, tötet nie (auch bei 1 Leben), kein Treffer (kein hurt, kein Glaube), kein Lebensraub', () => {
+      const env = makePal(ECL('pe_doubleVerdict'));
+      const p = env.player;
+      const slot = palSlot(env, 'sunCircle');
+      enemy(env, 60, 0);
+      const c = quiet(env);
+      p.hp = 1000; p.maxHp = Math.max(p.maxHp, 1000);
+      const faith0 = p.mana;
+      assert(env.abilities.tryCast(slot, { x: p.x + 100, y: p.y }) === 'ok', 'Sonnenkreis');
+      near(p.hp, 1000 * (1 - 0.045), 1e-6, 'Preis 4,5 % des aktuellen Lebens');
+      assert(c.hurt === 0 && c.faithHurt === 0 && p.hurtFlash === 0, 'Preis darf kein Treffer sein');
+      assert(p.mana >= faith0, 'Preis kostet keinen Glauben');
+      // 1 Leben: nie tödlich
+      env.abilities.cooldowns.sunCircle = 0;
+      p.hp = 1;
+      assert(env.abilities.tryCast(slot, { x: p.x + 100, y: p.y }) === 'ok');
+      assert(!p.dead && p.hp > 0, 'Lebenspreis hat getötet');
+      // Lebensraub: bezahlte Fähigkeit heilt nicht über Lebensraub
+      p.getLifesteal = () => 0.5;
+      p.hp = 100;
+      const o = env.abilities._fillOpts(env.skillTree.getAbilityStats('sunCircle'));
+      const e = enemy(env, 300, 0);
+      env.combat.dealDamage(e, 200, o);
+      assert(p.hp === 100, 'Lebensraub trotz Lebenspreis: ' + p.hp);
+      return '1 Leben → ' + 0.955.toFixed(3);
+    });
+
+    test('Verschlungenes Licht: Erstattung höchstens einmal je Wirken, genau der gezahlte Betrag, nicht über heal()', () => {
+      const env = makePal(ECL('pe_devouredLight'));
+      const p = env.player;
+      const slot = palSlot(env, 'sunCircle');
+      for (let k = 0; k < 5; k++) enemy(env, 40 + k * 10, 0, 'zombie', 1);
+      let heals = 0;
+      const h = p.heal.bind(p); p.heal = (...a) => { heals++; return h(...a); };
+      p.maxHp = 1000; p.hp = 800;
+      assert(env.abilities.tryCast(slot, { x: p.x + 100, y: p.y }) === 'ok');
+      tick(env, 0.1);
+      near(p.hp, 800, 1e-6, 'nach 5 Kills genau zurück');
+      assert(heals === 0, 'Erstattung lief über heal()');
+      assert(env.abilities.refundLife('sunCircle', 2) === 0, 'zweite Erstattung');
+      return '5 Kills, 1 Erstattung';
+    });
+
+    test('Vollstrecker + Verschlungenes Licht schließen sich aus (je Build ein Schlüsselstein); Vollstrecker setzt Richtspruch höchstens alle 3 s zurück', () => {
+      const env = makePal(ECL('pe_devouredLight'));
+      assert(!env.talents.canAdd('pe_doubleVerdict') && !env.talents.canAdd('pe_blackWrath'), 'zweiter Schlüsselstein');
+      const ex = TD.byId.pe_executioner.talent.effects[0];
+      assert(ex.cooldown >= 3 && ex.do.ability === 'judgment', 'Vollstrecker-Abklingzeit');
+      return 'ok';
+    });
+
+    test('Doppeltes Urteil: zweiter Einschlag ohne Preis, ohne Glaube, ohne Auslöser (noProc)', () => {
+      const env = makePal(ECL('pe_doubleVerdict'));
+      const p = env.player;
+      const slot = palSlot(env, 'judgment');
+      const e = enemy(env, 200, 0);
+      p.maxHp = 1000; p.hp = 1000;
+      let casts = 0;
+      const oc = env.fx.onCast.bind(env.fx); env.fx.onCast = (...a) => { casts++; return oc(...a); };
+      assert(env.abilities.tryCast(slot, { x: e.x, y: e.y }) === 'ok');
+      const afterPay = p.hp;
+      const zones = env.abilities.zones.active.filter((z) => z.id === 'judgment');
+      assert(zones.length === 2, 'Einschläge: ' + zones.length);
+      const second = zones.find((z) => z.stats.noProc);
+      assert(second && !(second.stats.hpCost > 0) && !second.stats.manaCost, 'zweiter Einschlag nicht frei');
+      tick(env, 1.5, { x: e.x, y: e.y });
+      assert(p.hp >= afterPay - 1e-9, 'zweiter Einschlag kostete Leben');
+      assert(casts === 1, 'Auslöser beim Wirken: ' + casts);
+      return 'frei';
+    });
+
+    test('Letzte Zuflucht: ab 50 Glauben, Leben direkt gesetzt, 1 s Schutz, 1× je Welle; danach greift erst „Letzter Widerstand“', () => {
+      const env = makePal(AEG('pa_lastRefuge'));
+      const p = env.player;
+      env.fx.onWaveStart();
+      p.mana = 80;
+      let heals = 0;
+      const h = p.heal.bind(p); p.heal = (...a) => { heals++; return h(...a); };
+      p.passives = p.passives || [];
+      const had = p.hasPassive; let lsUsed = 0;
+      p.hasPassive = (id) => id === 'lastStand' ? true : had.call(p, id);
+      p.passiveDef = () => ({ cooldown: 90, invuln: 2 });
+      p.onPassive = () => { lsUsed++; };
+      p.hp = 5; p.takeDamage(1e6);
+      assert(!p.dead && p.mana === 0, 'Zuflucht hat nicht gerettet');
+      near(p.hp, p.maxHp * 0.6, 1e-6, 'Leben = Glaubeanteil, höchstens 60 %');
+      assert(heals === 0 && lsUsed === 0 && p.passiveInvuln >= 1, 'direkt gesetzt, Widerstand unberührt, Schutz');
+      p.passiveInvuln = 0; p.mana = 100; p.hp = 5; p.takeDamage(1e6);
+      assert(!p.dead && lsUsed === 1 && p.hp === 1, 'zweiter Tod derselben Welle: nur Letzter Widerstand');
+      const env2 = makePal(AEG('pa_lastRefuge'));
+      env2.fx.onWaveStart();
+      env2.player.mana = 40; env2.player.hp = 5; env2.player.takeDamage(1e6);
+      assert(env2.player.dead, 'unter 50 Glauben keine Rettung');
+      const env3 = makePal(AEG('pa_lastRefuge'));
+      env3.fx.onWaveStart();
+      env3.player.mana = 100; env3.faith.activate(); env3.player.hp = 5; env3.player.passiveInvuln = 0; env3.player.takeDamage(1e6);
+      assert(env3.player.dead, 'während des Zorns keine Rettung');
+      return 'ok';
+    });
+
+    test('Ewiger Glaube behält 35 (nicht 50) nach dem Zorn; Zorn pausiert zwischen den Wellen und wächst nicht', () => {
+      assert(TD.byId.pm_eternalFaith.talent.stats.wrathKeep === 35, 'Ewiger Glaube ' + TD.byId.pm_eternalFaith.talent.stats.wrathKeep);
+      const env = makePal(MER('pm_eternalFaith'));
+      const f = env.faith; const p = env.player;
+      p.mana = 100; assert(f.activate() !== 'notReady', 'Zorn');
+      let paused = false;
+      f.paused = () => paused;
+      const dur = f.wrath;
+      f.update(1);
+      near(f.wrath, dur - 1, 1e-6, 'läuft in der Welle');
+      paused = true;
+      const left = f.wrath;
+      for (let k = 0; k < 600; k++) f.update(DT);
+      near(f.wrath, left, 1e-9, 'Zwischen den Wellen pausiert');
+      f.waveStart();
+      assert(f.wrath === left, 'Wellenbeginn verändert den Zorn');
+      f.onHurt(500); f.gain && f.gain(50);
+      assert(f.wrath <= left + 1e-9, 'Zorn ist gewachsen');
+      paused = false;
+      for (let k = 0; k < Math.ceil(left / DT) + 5; k++) f.update(DT);
+      assert(f.wrath === 0 && p.mana === 35, 'nach dem Zorn: ' + p.mana);
+      return '35 Glaube';
+    });
+
+    test('Sonnenfinsternis −30 % Heilung ist ein eigener Faktor (Gesegnet hebt ihn nicht auf); Heilendes Urteil löst sich nicht selbst aus', () => {
+      const env = makePal(['pm_blessed*5', 'pm_giftOfLight', 'pm_healingConsecration*5', 'pm_mercy', 'pm_innerPeace'].concat(ECL()));
+      const p = env.player;
+      p.maxHp = 1000; p.hp = 100;
+      const got = p.heal(100);
+      near(got, 100 * 1.2 * 0.7, 1e-6, 'Heilung ×1,2 × 0,7');
+      assert(!env.talents.canAdd('pm_healingVerdict'), 'Heilendes Urteil braucht 17 Gnade');
+      // Zwielicht + Heilendes Urteil (17 Gnade + 14 Finsternis): Schaden nur noProc, keine Selbstauslösung
+      const v = makePal(MER('pm_healingVerdict').concat(['pe_blackLight*5', 'pe_willingSacrifice', 'pe_darkPower*5', 'pe_executioner', 'pe_lightSacrifice']));
+      assert(v.talents.darkStage() === 1, 'Zwielicht');
+      const e = enemy(v, 50, 0);
+      let procs = 0; const oh = v.fx.onHit ? v.fx.onHit.bind(v.fx) : null;
+      if (oh) v.fx.onHit = (...a) => { procs++; return oh(...a); };
+      const vp = v.player; vp.maxHp = 1000; vp.hp = 100;
+      const ha = v.combat.hitArea.bind(v.combat); let noProcAll = true, calls = 0;
+      v.combat.hitArea = (x, y, r, d, o) => { calls++; if (!o || !o.noProc) noProcAll = false; return ha(x, y, r, d, o); };
+      vp.heal(200, 'ability');
+      const hp0 = e.hp;
+      v.fx.update(0.02); v.fx.update(1.1);
+      assert(calls >= 1 && noProcAll, 'Heilendes Urteil ohne noProc');
+      assert(e.hp < hp0, 'kein Schaden aus Heilung');
+      for (let k = 0; k < 5; k++) v.fx.update(1.1);
+      assert(calls === 1, 'hat sich selbst ausgelöst: ' + calls);
+      return 'ok';
+    });
+
+    test('Barmherzigkeit (×2 Fähigkeitsheilung unter 35 %) gilt nur für Fähigkeitsheilung', () => {
+      const env = makePal(MER('pm_eternalFaith'));
+      const p = env.player;
+      p.maxHp = 1000; p.hp = 300;
+      env.fx.update(0.3);
+      const a = p.heal(10, 'ability'); p.hp = 300; const b = p.heal(10);
+      near(a / b, 2, 1e-6, 'Barmherzigkeit');
+      return 'ok';
+    });
+
+    test('Überfluss: nur Fähigkeits- und Kugelheilung wird zum Schild (nicht Regeneration/Lebensraub), höchstens 15 %', () => {
+      const env = makePal(['pm_blessed*5', 'pm_abundance']);
+      const p = env.player;
+      p.hp = p.maxHp; p.shield = 0;
+      p.heal(50);
+      assert(p.shield === 0, 'normale Heilung gab Schild');
+      p.heal(50, 'ability');
+      assert(p.shield > 0, 'Fähigkeitsheilung gab keinen Schild');
+      p.heal(1e6, 'orb');
+      near(p.shield, p.maxHp * 0.15, 1e-6, 'Deckel 15 %');
+      return 'ok';
+    });
+
+    test('Opferbereit: frischt nur auf, stapelt nie', () => {
+      const env = makePal(ECL());
+      const p = env.player;
+      const slot = palSlot(env, 'sunCircle');
+      enemy(env, 60, 0);
+      p.maxHp = 1e6; p.hp = 1e6;
+      for (let k = 0; k < 4; k++) { env.abilities.cooldowns.sunCircle = 0; assert(env.abilities.tryCast(slot, { x: p.x + 50, y: p.y }) === 'ok'); }
+      const list = env.fx.buffs.filter((b) => b.id === 'pl_sacrifice');
+      assert(list.length === 1 && list[0].stacks === 1, 'gestapelt: ' + list.length + '/' + (list[0] && list[0].stacks));
+      const d = TD.byId.pe_willingSacrifice.talent.effects[0].do;
+      assert(!d.stack && !d.maxStacks, 'Daten stapeln');
+      return 'ok';
+    });
+
+    test('Schildhaltung: Treffer von vorn (120°) −12 %, von hinten und direkt darunter voll', () => {
+      const env = makePal(AEG());
+      const p = env.player;
+      p.aimAngle = 0;
+      const e = enemy(env, 100, 0);
+      const b = enemy(env, -100, 0);
+      p.passiveInvuln = 0; p.hp = p.maxHp = 1e6; const front = p.takeDamage(100, null, e);
+      p.hp = 1e6; const back = p.takeDamage(100, null, b);
+      near(front / back, 0.88, 1e-6, 'vorn/hinten');
+      // Geschoss von vorn (Herkunft nextHit.from), Fläche genau unter der Figur: keine Richtung → voll
+      p.hp = 1e6; Object.assign(p.nextHit, { from: true, fx: p.x + 300, fy: p.y + 40 }); const shot = p.takeDamage(100);
+      near(shot / back, 0.88, 1e-6, 'Geschoss von vorn');
+      p.hp = 1e6; Object.assign(p.nextHit, { from: true, fx: p.x + 2, fy: p.y }); const under = p.takeDamage(100);
+      near(under / back, 1, 1e-6, 'Fläche darunter');
+      return 'ok';
+    });
+
+    test('Springender Schild (Gebrochenes Licht): Strahl springt höchstens 2× weiter', () => {
+      const env = makePal(['pm_blessed*5', 'pm_giftOfLight', 'pm_healingConsecration*5', 'pm_brokenLight']);
+      const s = env.skillTree.getAbilityStats('graceBeam');
+      assert(s.jumps === 2 && s.jumpRange === 200, 'Sprünge ' + s.jumps);
+      return 'ok';
+    });
+
+    test('Wandernde Weihe: folgt der Figur, Heilung −30 %', () => {
+      const env = makePal(MER('pm_wanderingConsecration'));
+      const s = env.skillTree.getAbilityStats('consecration');
+      assert(s.follow === true, 'folgt nicht');
+      const base = makePal([]).skillTree.getAbilityStats('consecration');
+      near(s.healPct, base.healPct * 1.2 * 0.7, 1e-9, 'Heilung');
+      return 'ok';
+    });
+
+    test('Schwarzer Zorn: im Zorn keine Heilung, Explosionen lösen sich nicht selbst aus', () => {
+      const env = makePal(ECL('pe_blackWrath'));
+      const p = env.player;
+      p.mana = 100; env.faith.activate();
+      p.maxHp = 1000; p.hp = 100;
+      assert(p.heal(100, 'ability') === 0, 'Heilung im Schwarzen Zorn');
+      const e = enemy(env, 300, 0);
+      for (let k = 0; k < 3; k++) enemy(env, 300 + k * 20, 20);
+      let n = 0; const ha = env.combat.hitArea.bind(env.combat);
+      env.combat.hitArea = (x, y, r, d, o) => { n++; assert(o && o.noProc, 'Explosion ohne noProc'); return ha(x, y, r, d, o); };
+      env.combat.dealDamage(e, 10, O({ source: 'basic' }));
+      env.fx.update(DT);
+      assert(n >= 1 && n <= 6, 'Explosionen: ' + n);
+      return n + ' Explosion';
+    });
+
+    test('Grundangriff durch Fähigkeiten (_basicFor) nutzt die echte Trefferfläche der Waffe (Lanze 125 px / 50°)', () => {
+      const env = makePal([]);
+      const p = env.player;
+      p.weaponBase = () => ({ attackShape: { range: 125, arcDegrees: 50 } }); // wie items.js bases.winglance (Seite lädt items.js nicht)
+      const b = env.abilities._basicFor({ basicOverride: { inherit: true, damageMult: 1 } });
+      const raw = env.skillTree.getBasicAttack(), k = p.classDef.attack; // Ränge/Talente wachsen mit (wie der echte Grundangriff)
+      near(b.range, 125 * raw.range / k.range, 1e-9, 'Reichweite');
+      near(b.arcDegrees, Math.max(10, raw.arcDegrees + 50 - k.arcDegrees), 1e-9, 'Bogen');
+      near(b.range, p._weaponShaped(raw).range, 1e-9, 'gleich wie Grundangriff');
+      p.weaponBase = () => null;
+      const n = env.abilities._basicFor({ basicOverride: { inherit: true, damageMult: 1 } });
+      near(n.range, raw.range, 1e-9, 'ohne Lanze Klassenwert');
+      return '125 px / 50°';
+    });
+
     const passed = results.filter((r) => r.ok).length;
     document.getElementById('summary').innerHTML =
       `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;

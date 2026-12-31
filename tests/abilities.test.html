@@ -422,8 +422,8 @@
       assert(p.mana === PF().carry, `mitgenommen ${p.mana}`);
       p.mana = 5; f.waveStart();
       assert(p.mana === PF().start, `Mindestwert ${p.mana}`);
-      p.mana = 100; f.activate(); f.waveStart();
-      assert(f.wrath === 0, 'Zorn endet mit der Welle');
+      p.mana = 100; f.activate(); const left = f.wrath; f.waveStart();
+      assert(f.wrath === left, 'Zorn läuft über den Wellenbeginn weiter (0.9 P3)');
       p.setClass('paladin');
       assert(p.mana === PF().start, 'Klassenwahl: Startwert statt voll');
     });

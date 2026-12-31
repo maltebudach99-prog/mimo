@@ -278,7 +278,9 @@
         this.showText(pl.x, pl.textY(10), G.t('pickup.glueglue', { amount: value }), 'gold');
         if (this.audio) this.audio.play('coin');
       } else if (p.type === 'heal') {
-        const healed = pl.heal(pl.maxHp * this.data.healFraction * (1 + (pl._talent ? pl._talent('pickupHeal') : 0))); // Talent: Heilkugeln stärker
+        const healed = pl.heal(pl.maxHp * this.data.healFraction * (1 + (pl._talent ? pl._talent('pickupHeal') : 0)), 'orb'); // Talent: Heilkugeln stärker
+        const fo = pl.faith && pl._talent ? pl._talent('faithOrb') : 0; // Paladin „Gabe des Lichts“: Glaube aus Heilkugeln (Obergrenze des Glaubens gilt)
+        if (fo > 0) pl.faith.gain(fo);
         if (healed > 0) this.showText(pl.x, pl.textY(10), `+${Math.round(healed)}`, 'heal');
         if (this.audio) this.audio.play('pickup');
         if (this.particles) this.particles.burst('aura', pl.x, pl.y + pl.radius * 0.5, 8, '#5ee08a');

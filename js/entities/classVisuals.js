@@ -561,15 +561,15 @@
   function drawPaladinMarker(ctx, x, y, r, faith) {
     if (!faith || !faith.player || !G.paladinLook) return;
     const p = faith.player;
-    G.paladinLook.drawFaithRing(ctx, x, y, r, p.mana, p.maxMana, performance.now() / 1000, null);
-    if (faith.wrath > 0) G.paladinLook.drawWrathMarker(ctx, x, y, r, faith.wrath, performance.now() / 1000); // Zorn über den Gegnern (P2b)
+    G.paladinLook.drawFaithRing(ctx, x, y, r, p.mana, p.maxMana, performance.now() / 1000, G.paladinLook.path()); // dunkler Weg (P3)
+    if (faith.wrath > 0) G.paladinLook.drawWrathMarker(ctx, x, y, r, faith.wrath, performance.now() / 1000, p._talent && p._talent('blackWrath') > 0); // Zorn über den Gegnern (P2b); Schwarzer Zorn dunkel
   }
 
   const DRAWERS = { mage: drawMage, warrior: drawWarrior, ranger: drawRanger, necromancer: drawNecromancer, beastmaster: drawBeastmaster, foxspirit: drawFoxSpirit, paladin: drawPaladin };
   // Paladin: Heiliger Zorn unter der Figur (look = HolyFaith)
   function drawPaladinGround(ctx, x, y, r, faith) {
     if (!faith || !(faith.wrath > 0) || !G.paladinLook) return;
-    G.paladinLook.drawWrathAura(ctx, x, y, r, faith.wrath, faith.wrathTotal, performance.now() / 1000);
+    G.paladinLook.drawWrathAura(ctx, x, y, r, faith.wrath, faith.wrathTotal, performance.now() / 1000, faith.player._talent && faith.player._talent('blackWrath') > 0);
   }
   const GROUND_DRAWERS = { foxspirit: drawFoxGround, paladin: drawPaladinGround };
   const MARKER_DRAWERS = { foxspirit: drawFoxMarker, paladin: drawPaladinMarker };

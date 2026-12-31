@@ -764,6 +764,8 @@
       let dealt = 0;
       const pr = p.radius * (playerRadiusFactor === undefined ? 1 : playerRadiusFactor);
       if (!p.dead && (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) <= (radius + pr) * (radius + pr)) {
+        const nh = p.nextHit;
+        if (nh) { nh.from = true; nh.fx = x; nh.fy = y; } // Herkunft für „Treffer von vorn“ (Talent Schildhaltung)
         const d = move && attacker && attacker.bk ? G.bossKit.classicHit(attacker, p, amount, effect, move) : null;
         dealt += d !== null ? d : p.takeDamage(amount, effect, move ? null : attacker);
       }
@@ -1197,7 +1199,7 @@
           }
         }
         if (!p.dead && segmentHitsCircle(h.prevX, h.prevY, h.x, h.y, p.x, p.y, h.radius + p.radius)) {
-          if (p.nextHit) p.nextHit.kind = 2; // Todesursache: Geschoss (0.6.1)
+          if (p.nextHit) { p.nextHit.kind = 2; p.nextHit.from = true; p.nextHit.fx = h.prevX; p.nextHit.fy = h.prevY; } // Todesursache: Geschoss (0.6.1); Herkunft (0.9 P3)
           p.takeDamage(h.damage, h.effect);
           this.spawnEffect('hit', h.x, h.y, 10, 0.15, h.color);
           this.hostile.releaseAt(i);

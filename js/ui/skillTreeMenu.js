@@ -69,7 +69,9 @@
     if (e.slow) lines.push(G.t('skills.statSlow', { value: pct(1 - e.slow.factor), duration: fmt(e.slow.duration) }));
     if (e.stun) lines.push(G.t('skills.statStun', { duration: fmt(e.stun.duration) }));
     lines.push(G.t('skills.statCooldown', { value: fmt(s.cooldown) }));
-    if (s.manaCost) lines.push(G.t('skills.statMana', { value: s.manaCost }));
+    const cd = def && G.classes ? G.classes[def.classId] : null;
+    if (s.manaCost) lines.push(cd && cd.faith ? G.t('skills.statFaith', { value: s.manaCost }) : G.t('skills.statMana', { value: s.manaCost }));
+    if (s.hpCost > 0) lines.push(G.t('skills.statLife', { value: fmt(s.hpCost * 100) })); // dunkler Weg (Paladin)
     return lines.join(' · ');
   }
 

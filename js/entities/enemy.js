@@ -217,10 +217,7 @@
     guardFactor(sx, sy) {
       const f = this.def.frontShield;
       if (!f || this.state === 'recover') return 1; // nach einer Aktion kurz offen
-      let d = Math.atan2(sy - this.y, sx - this.x) - this.facing;
-      while (d > Math.PI) d -= Math.PI * 2;
-      while (d < -Math.PI) d += Math.PI * 2;
-      return Math.abs(d) * 360 <= f.arc * Math.PI ? f.factor : 1;
+      return G.inFront(this.x, this.y, this.facing, sx, sy, f.arc) ? f.factor : 1; // gemeinsamer Helfer (player.js)
     }
 
     // Schild (Entfesselt) fängt Schaden zuerst ab; gibt den Rest zurück, der aufs Leben geht

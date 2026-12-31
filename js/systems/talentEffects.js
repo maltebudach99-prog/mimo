@@ -11,11 +11,18 @@
 //   categories, notCategories, targetStatus, targetStacks { status, min }, targetHpBelow, targetHpAbove,
 //   nearPlayer (Abstand Ziel–Spieler), beastFocus, hpBelow, hpAbove, manaAbove, manaBelow, standing, moving,
 //   buff (Fähigkeits-/Stärkungs-id aktiv), toggle, enemiesNear { radius, min, status }, stackMin { id, min }
+//   0.9 P3 (Paladin): inZone (Spieler steht im Bodenfeld dieser Fähigkeits-id), paidLife (Wirken hat Leben gekostet), wrath (true/false:
+//   Heiliger Zorn läuft bzw. läuft nicht)
 // do: status | nova (fx: 'brushRing' = Pinselstrich-Ring statt Explosion) | explode | projectile | zone | trail | trap | statusAll | spreadStatus | clearStatus | mark
 //     | heal | mana | shield (stack: aufladend) | buff | removeBuff | extendBuff | reduceCooldowns | empower
 //     | recast | conjure | meter | damage (ein Ziel) | block | revive | undying | invisible | invulnerable | text
 //     | allyBuff (einzelner Verbündeter: power, lifeMult, hpMult, scale, tag) | raiseFrom (look: 'shadow' | 'wild')
 //     | souls | beastCommand | beastRecall
+//     | 0.9 P3: faith (Glaube, über die Obergrenze des Glaubens) | refundLife (Lebenspreis der Fähigkeit zurück, 1× je Wirken, window s)
+//     | faithSave (tödlicher Treffer: aller Glaube weg, Leben = Glaubeanteil, höchstens max; nur ab manaAbove im if)
+//     recast: delay (s später), free (ohne Preis, Glaube und Auslöser) · nova/explode: fx = eigene Optik (z. B. 'darkBurst')
+// Talentwert healDamage („Heilendes Urteil“): echte Heilung sammelt sich (onHealed), höchstens 1× je talentData.healDamageEvery s als
+//   Lichtschaden (noProc) im Umkreis talentData.healDamageRadius – nie aus dem eigenen Schaden zurück (kein Lebensraub aus noProc).
 // allyDamageMods [{ if, mult }]: Schaden von Verbündeten (if.allyKind, Zielbedingungen)
 // every + offset: „jeder N-te“ mit Versatz (mehrere Effekte wechseln sich ab); if zusätzlich: hurtWithin, killWithin
 // Dazu: stacks (Stapel am Spieler), meters (Ladeanzeigen), auras (Dauer-Flächen), conditional (laufende Werte),
@@ -71,6 +78,8 @@
       this._inStatus = false;
       this._ctxs = [this._newCtx(), this._newCtx(), this._newCtx(), this._newCtx()];
       this._ctxDepth = 0;
+      this._healBank = 0;   // gesammelte Heilung für „Heilendes Urteil“
+      this._healTimer = 0;
       this._point = { x: 0, y: 0, radius: 0 };
       this._aim = { x: 0, y: 0 };
       this._zoneCache = new WeakMap(); // Zonen-Vorlage → fertige Werte für das AbilitySystem
@@ -113,7 +122,7 @@
           talentId, def, actions, counter: def.offset || 0, cooldownLeft: 0, capUsed: 0, capTimer: 0,
           intervalTimer: def.on === 'interval' ? def.every || 1 : 0, usedWave: false, armed: true,
           blocks: actions.some((a) => a.type === 'block'),
-          saves: actions.some((a) => a.type === 'revive' || a.type === 'undying'),
+          saves: actions.some((a) => a.type === 'revive' || a.type === 'undying' || a.type === 'faithSave'),
         });
       }
       this.stacks = agg.stacks.map(({ talentId, def }) => ({ talentId, id: def.id || talentId, def, count: 0, timer: 0 }));
@@ -227,6 +236,7 @@
       }
       this._updateAuras(dt);
       this._updateTraps(dt);
+      this._updateHealDamage(dt);
       this._scanTimer -= dt;
       if (this._scanTimer <= 0 || this._dirty) {
         this._scanTimer = SCAN_EVERY;
@@ -241,6 +251,7 @@
       for (const m of this.meters) { m.value = 0; m.idle = 0; }
       this.buffs.length = 0;
       this.traps.releaseAll();
+      this._healBank = this._healTimer = 0;
       this.standTime = this.moveTime = 0;
       this._dirty = true;
       this._recomputeDynamic();
@@ -364,8 +375,35 @@
         const st = this.stacks.find((x) => x.id === c.stackMin.id);
         if (!st || st.count < c.stackMin.min) return false;
       }
+      if (c.inZone && !(this.abilities && this.abilities.inZone(c.inZone, p.x, p.y))) return false;
+      if (c.paidLife && !(ctx.cast && ctx.cast.paid > 0)) return false;
+      if (c.wrath !== undefined && !!(p.faith && p.faith.wrath > 0) !== c.wrath) return false;
       if (c.chance !== undefined && Math.random() >= c.chance) return false;
       return true;
+    }
+
+    // Heilung des Spielers (player.heal, nur echte Heilung): für „Heilendes Urteil“ sammeln
+    onHealed(healed) {
+      const f = this.talents.stat('healDamage');
+      if (f > 0 && healed > 0) this._healBank += healed * f;
+    }
+
+    // Gesammelte Heilung als Lichtschaden im Umkreis, höchstens 1× je healDamageEvery s (noProc: kein Lebensraub, keine Auslöser)
+    _updateHealDamage(dt) {
+      if (this._healTimer > 0) this._healTimer -= dt;
+      if (!(this._healBank > 0) || this._healTimer > 0) return;
+      const p = this.player;
+      const D = G.talentData;
+      const dmg = this._healBank;
+      this._healBank = 0;
+      this._healTimer = D.healDamageEvery;
+      if (p.dead) return;
+      const src = this._statusSrc;
+      src.effects = null;
+      src.element = 'holy';
+      src.knockback = 0;
+      this.combat.hitArea(p.x, p.y, D.healDamageRadius, dmg, this._opts(src, false));
+      if (this.abilities) this.abilities.spawnFx('ring', p.x, p.y, D.healDamageRadius, '#fff6dc');
     }
 
     // Ist def eine der Gestalten (id oder Liste von ids aus summonData.defs)?
@@ -891,6 +929,7 @@
           const dmg = this._amount(a, c);
           if (dmg > 0) cb.hitArea(x, y, a.radius, dmg, this._opts(a, true));
           else if (a.effects) this._statusArea(x, y, a.radius, a.effects, a.element);
+          if (a.fx && this.abilities) { this.abilities.spawnFx(a.fx, x, y, a.radius, a.color || '#ffffff'); break; } // eigene Optik (z. B. Schwarzer Zorn)
           // Magier-Feuer-Talente (0.7): Flammen-Einschlag statt Doppelring (nur Optik)
           const flame = a.element === 'fire' && G.drawKit && G.effectData && G.effectData.mageFx && G.drawKit.elementLookId('fire') === 'mageFire';
           cb.spawnEffect('explosion', x, y, a.radius, 0.35, a.color || '#ff9a3a', flame, flame ? 'flame' : '');
@@ -974,6 +1013,21 @@
         case 'mana':
           p.restoreMana(a.amount || 0);
           break;
+        case 'faith':
+          if (p.faith) p.faith.gain(a.amount || 0);
+          break;
+        case 'refundLife':
+          if (this.abilities && c.opts && c.opts.abilityId) this.abilities.refundLife(c.opts.abilityId, a.window || 2);
+          break;
+        case 'faithSave': {
+          // „Letzte Zuflucht“: aller Glaube weg, Leben = Glaubeanteil (höchstens max), kurz unverwundbar. Leben direkt gesetzt (kein heal)
+          const share = p.maxMana > 0 ? Math.max(0, Math.min(1, p.mana / p.maxMana)) : 0;
+          p.hp = Math.max(1, p.maxHp * Math.min(a.max || 0.6, share));
+          p.mana = 0;
+          p.passiveInvuln = Math.max(p.passiveInvuln, a.invuln || 1);
+          if (this.onText && a.text) this.onText(typeof a.text === 'function' ? a.text() : a.text);
+          break;
+        }
         case 'shield': {
           const amt = a.fromValue ? c.value * a.fromValue : a.ofHit ? c.amount * a.ofHit : p.maxHp * (a.fraction || 0);
           if (a.stack) {
@@ -1073,7 +1127,7 @@
             const aim = this._aim;
             aim.x = c.cast.aimX;
             aim.y = c.cast.aimY;
-            this.abilities.recast(c.cast.def, c.cast.stats, aim, a.damageMult || 0.5);
+            this.abilities.recast(c.cast.def, c.cast.stats, aim, a.damageMult || 0.5, a.delay || a.free ? a : null);
           }
           break;
         case 'conjure':
@@ -1253,5 +1307,6 @@
   G.talentTriggers = Object.freeze(TRIGGERS.slice());
   G.talentActions = Object.freeze(['status', 'nova', 'explode', 'projectile', 'zone', 'trail', 'trap', 'statusAll', 'spreadStatus', 'clearStatus', 'mark',
     'heal', 'mana', 'shield', 'buff', 'extendBuff', 'reduceCooldowns', 'empower', 'recast', 'conjure', 'meter', 'block', 'revive', 'undying', 'invisible', 'invulnerable', 'text',
-    'damage', 'removeBuff', 'allyBuff', 'raiseFrom', 'souls', 'beastCommand', 'beastRecall']);
+    'damage', 'removeBuff', 'allyBuff', 'raiseFrom', 'souls', 'beastCommand', 'beastRecall',
+    'faith', 'refundLife', 'faithSave']); // Paladin (0.9 P3)
 })();

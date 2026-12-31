@@ -562,30 +562,31 @@
 
   // Heiliger Zorn: unter der Figur (Bodenschicht). Start: Bodenring 0,5 s; danach warmweißer Schein (18 %) mit 8 langsam
   // drehenden kurzen Strahlen in Himmelblau (kein Puls), letzte Sekunde ausgeblendet. left/total = Zornzeit (s), t = Zeit (s)
-  function drawWrathAura(ctx, x, y, r, left, total, t) {
+  // dark = Talent „Schwarzer Zorn“: schwarzer Schein, silberweiße Strahlen
+  function drawWrathAura(ctx, x, y, r, left, total, t, dark) {
     if (!(left > 0)) return;
     const fade = Math.min(1, left), e = total - left;
     ctx.save();
-    ctx.globalAlpha = 0.18 * fade;
-    ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, TAU); ctx.fillStyle = '#fff1c9'; ctx.fill();
+    ctx.globalAlpha = (dark ? 0.32 : 0.18) * fade;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, TAU); ctx.fillStyle = dark ? '#0b0c10' : '#fff1c9'; ctx.fill();
     ctx.globalAlpha = 0.75 * fade;
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU + t * 0.6;
       ctx.moveTo(x + Math.cos(a) * r * 1.55, y + Math.sin(a) * r * 1.55); ctx.lineTo(x + Math.cos(a) * r * 2.1, y + Math.sin(a) * r * 2.1);
     }
-    ctx.lineCap = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#8fc8ff'; ctx.stroke();
+    ctx.lineCap = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = dark ? '#e3e8f0' : '#8fc8ff'; ctx.stroke();
     if (e < 0.5) {
       const k = e / 0.5;
       ctx.globalAlpha = 0.85 * (1 - k);
-      ctx.beginPath(); ctx.arc(x, y, 120 * (0.3 + 0.7 * k), 0, TAU); ctx.lineWidth = 2 + 4 * (1 - k); ctx.strokeStyle = '#fff1c9'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 120 * (0.3 + 0.7 * k), 0, TAU); ctx.lineWidth = 2 + 4 * (1 - k); ctx.strokeStyle = dark ? '#e3e8f0' : '#fff1c9'; ctx.stroke();
     }
     ctx.restore();
   }
 
   // Heiliger Zorn über den Gegnern (Fundmarke, 0.9 P2b): im Gedränge deutlich sichtbar. Kranz aus 8 langsam drehenden Strahlen
   // (dunkelblau unterlegt, warmweißer Kern) und ein heller Ring; kein Puls. Letzte Sekunde ausgeblendet.
-  function drawWrathMarker(ctx, x, y, r, left, t) {
+  function drawWrathMarker(ctx, x, y, r, left, t, dark) {
     if (!(left > 0)) return;
     const fade = Math.min(1, left);
     ctx.save();
@@ -595,10 +596,10 @@
       ctx.moveTo(x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 1.9); ctx.lineTo(x + Math.cos(a) * r * 2.6, y + Math.sin(a) * r * 2.6);
     }
     ctx.lineCap = 'round';
-    ctx.globalAlpha = 0.85 * fade; ctx.lineWidth = 5; ctx.strokeStyle = '#1d5aa3'; ctx.stroke();
-    ctx.globalAlpha = fade; ctx.lineWidth = 2.4; ctx.strokeStyle = '#fff1c9'; ctx.stroke();
+    ctx.globalAlpha = 0.85 * fade; ctx.lineWidth = 5; ctx.strokeStyle = dark ? '#0b0c10' : '#1d5aa3'; ctx.stroke();
+    ctx.globalAlpha = fade; ctx.lineWidth = 2.4; ctx.strokeStyle = dark ? '#e3e8f0' : '#fff1c9'; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, r * 2.85, 0, TAU);
-    ctx.globalAlpha = 0.6 * fade; ctx.lineWidth = 4; ctx.strokeStyle = '#8fc8ff'; ctx.stroke();
+    ctx.globalAlpha = 0.6 * fade; ctx.lineWidth = 4; ctx.strokeStyle = dark ? '#0b0c10' : '#8fc8ff'; ctx.stroke();
     ctx.globalAlpha = 0.9 * fade; ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
     ctx.restore();
   }
@@ -660,12 +661,14 @@
   // Weihe (Fähigkeit consecration): wie der abgenommene Entwurf (entwurf/0.9-paladin/paladin.js) – warmweiße Fläche mit blauer
   // Tönung (hebt sich auch auf Eis ab), Rand dunkelblau unterlegt mit hellem Kern, 8 kreisende Strahlen und Mittelring.
   // dark = dunkler Weg (P3): schwarze Fläche, silberner Kern
+  // dark (0.9 P3): true = Weg der Stufe (Zwielicht stahlgrau, Sonnenfinsternis schwarz mit silberweißem Rand)
   function drawConsecration(ctx, x, y, R, t, dark) {
-    const lo = dark ? '#0b0c10' : '#1d5aa3', hi = dark ? '#e6ebf2' : '#fff1c9';
+    const F2 = dark ? fx() : FX.light, dk = F2.dark, tw = dark && !dk && curPath === 'twilight';
+    const lo = F2.under, hi = dk ? '#e6ebf2' : tw ? F2.core : '#fff1c9';
     ctx.save(); ctx.translate(x, y);
     ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU);
-    ctx.globalAlpha = dark ? 0.35 : 0.22; ctx.fillStyle = dark ? '#0b0c10' : '#fff6dc'; ctx.fill();
-    if (!dark) { ctx.globalAlpha = 0.16; ctx.fillStyle = '#2f80d8'; ctx.fill(); }
+    ctx.globalAlpha = dk ? 0.35 : 0.22; ctx.fillStyle = dk ? '#0b0c10' : tw ? F2.fill : '#fff6dc'; ctx.fill();
+    if (!dk) { ctx.globalAlpha = 0.16; ctx.fillStyle = tw ? '#40618f' : '#2f80d8'; ctx.fill(); }
     ctx.globalAlpha = 1; line(ctx, 5, lo); line(ctx, 2.2, hi);
     ctx.beginPath();
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + t * 0.3; ctx.moveTo(Math.cos(a) * R * 0.35, Math.sin(a) * R * 0.35); ctx.lineTo(Math.cos(a) * R * 0.75, Math.sin(a) * R * 0.75); }
@@ -674,5 +677,155 @@
     ctx.globalAlpha = 1; ctx.restore();
   }
 
-  G.paladinLook = Object.freeze({ drawTop, drawFront, drawFaithRing, drawWrathAura, drawWrathMarker, drawConsecration, palette: pal, lastTrail });
+  // ---------- Fähigkeiten-Optik je Weg (0.9 P3) ----------
+  // Stufe des dunklen Wegs für die Fähigkeiten setzt player.renderGround je Bild (nur Zeichnen, aus den Talentpunkten).
+  // Farben je Weg: hell = Warmweiß mit himmelblauer Unterlage; Zwielicht = Silber mit stahlgrauer Unterlage; Sonnenfinsternis = schwarzer
+  // Kern mit silberweißem Rand (der helle Rand trägt die Wirkung, schwarz allein verschwindet auf dunklem Boden). Kein Violett, Rot, Eisblau.
+  let curPath = 'light';
+  function setPath(p) { curPath = p === 'twilight' || p === 'eclipse' ? p : 'light'; }
+  function path() { return curPath; }
+  const FX = {
+    light: { core: '#ffffff', glow: '#fff6dc', fill: '#fff1c9', edge: '#8fc8ff', under: '#1d5aa3', dark: false },
+    twilight: { core: '#f2f5fa', glow: '#dfe4ec', fill: '#c3cad5', edge: '#aab4c4', under: '#2a3140', dark: false },
+    eclipse: { core: '#e3e8f0', glow: '#e3e8f0', fill: '#0b0c10', edge: '#e3e8f0', under: '#0b0c10', dark: true },
+  };
+  function fx(p) { return FX[p || curPath] || FX.light; }
+
+  // Lichtsäule (Richtspruch, Himmelsurteil): weiche Säule ohne Kästchen und Stufen – ein Verlauf von unten nach oben (je Weg einmal
+  // angelegt und wiederverwendet), schmaler werdend, mit hellem Kern; unten ein flacher Lichtring. k = 0..1 (Ablauf), w = halbe Breite.
+  const PILLAR_H = 230;
+  const grads = { ctx: null, o: {}, e: {}, c: {} }; // je Leinwand: Art → Farbe → Verlauf (ohne Zeichenketten je Bild)
+  function pillarGrad(ctx, key, col, a0) {
+    if (grads.ctx !== ctx) { grads.o = {}; grads.e = {}; grads.c = {}; grads.ctx = ctx; }
+    const tab = grads[key];
+    let g = tab[col];
+    if (!g) {
+      g = ctx.createLinearGradient(0, 0, 0, -PILLAR_H);
+      g.addColorStop(0, G.drawKit.rgba(col, a0));
+      g.addColorStop(0.55, G.drawKit.rgba(col, a0 * (key === 'e' ? 0.75 : 0.45))); // Kanten der dunklen Säule laufen später aus
+      g.addColorStop(1, G.drawKit.rgba(col, 0));
+      tab[col] = g;
+    }
+    return g;
+  }
+  function taper(ctx, w0, w1) {
+    ctx.beginPath(); ctx.moveTo(-w0, 0); ctx.lineTo(-w1, -PILLAR_H); ctx.lineTo(w1, -PILLAR_H); ctx.lineTo(w0, 0);
+    ctx.quadraticCurveTo(0, w0 * 0.35, -w0, 0); ctx.closePath();
+  }
+  function drawPillar(ctx, x, y, w0, k, p) {
+    const F2 = fx(p), a = 1 - k, w = w0 * (1 - 0.45 * k);
+    ctx.save(); ctx.translate(x, y);
+    ctx.globalAlpha = a;
+    taper(ctx, w, w * 0.55); ctx.fillStyle = pillarGrad(ctx, 'o', F2.dark ? F2.fill : F2.glow, F2.dark ? 0.8 : 0.5); ctx.fill();
+    if (F2.dark) { // dunkle Säule: silberweiße Kanten
+      ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(-w * 0.55, -PILLAR_H); ctx.moveTo(w, 0); ctx.lineTo(w * 0.55, -PILLAR_H);
+      ctx.lineWidth = 3; ctx.strokeStyle = pillarGrad(ctx, 'e', F2.edge, 0.95); ctx.stroke();
+    }
+    taper(ctx, w * (F2.dark ? 0.34 : 0.28), w * 0.12); ctx.fillStyle = pillarGrad(ctx, 'c', F2.core, 0.9); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, w * 1.45, w * 0.55, 0, 0, TAU);
+    ctx.lineWidth = 4; ctx.strokeStyle = F2.under; ctx.stroke();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = F2.core; ctx.stroke();
+    ctx.restore();
+  }
+
+  // Sonnenkreis: Lichtwelle läuft vom Paladin bis an den Rand (echter Radius), außen ein Kranz aus 16 spitzen Sonnenstrahlen.
+  // Klar anders als der Zorn (kleiner Strahlenkranz an der Figur) und das Gelöbnis (stehende Kuppel). pull = Talent „Schwarze Sonne“:
+  // Strahlen zeigen nach innen. k = 0..1, R = Radius.
+  function drawSunCircle(ctx, x, y, R, k, pull, p) {
+    const F2 = fx(p), e = 1 - (1 - k) * (1 - k), rr = R * (0.25 + 0.75 * e), a = 1 - k;
+    ctx.save(); ctx.translate(x, y);
+    ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.arc(0, 0, rr * 0.72, 0, TAU, true);
+    ctx.globalAlpha = (F2.dark ? 0.5 : 0.4) * a; ctx.fillStyle = F2.fill; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU);
+    ctx.globalAlpha = 0.85 * a; ctx.lineWidth = 6; ctx.strokeStyle = F2.under; ctx.stroke();
+    ctx.globalAlpha = a; ctx.lineWidth = F2.dark ? 3.2 : 2.4; ctx.strokeStyle = F2.core; ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * TAU, ca = Math.cos(ang), sa = Math.sin(ang), hw = 0.07;
+      const tipR = pull ? rr - 16 : rr + 15, baseR = pull ? rr - 2 : rr + 2;
+      ctx.moveTo(Math.cos(ang - hw) * baseR, Math.sin(ang - hw) * baseR); ctx.lineTo(ca * tipR, sa * tipR); ctx.lineTo(Math.cos(ang + hw) * baseR, Math.sin(ang + hw) * baseR);
+    }
+    ctx.globalAlpha = a; ctx.fillStyle = F2.dark ? F2.edge : F2.glow; ctx.fill(); // dunkel: weiße Zacken mit schwarzer Kontur (Vorlage 17)
+    ctx.lineWidth = F2.dark ? 1.6 : 1.4; ctx.strokeStyle = F2.dark ? F2.fill : F2.under; ctx.stroke();
+    ctx.restore();
+  }
+
+  // Gelöbnis: stehende achteckige Schutzkuppel (blasse Fläche, doppelter Rand) mit vier Schwurzeichen (kleine Kreuze), die langsam kreisen.
+  // Randstärke = verbleibender Schild. Klar anders als Zorn (Strahlen) und Sonnenkreis (laufende Welle). k = Ein-/Ausblenden.
+  function octagon(ctx, R) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + Math.PI / 8; if (i) ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); else ctx.moveTo(Math.cos(a) * R, Math.sin(a) * R); }
+    ctx.closePath();
+  }
+  function drawVow(ctx, x, y, r, t, k, left) {
+    const F2 = fx(), R = r * 3.5, q = Math.max(0.25, Math.min(1, left)); // größer und eckig: hebt sich von der runden Zorn-Marke (r × 2,85) ab
+    ctx.save(); ctx.translate(x, y);
+    octagon(ctx, R);
+    ctx.globalAlpha = (F2.dark ? 0.4 : 0.22) * k; ctx.fillStyle = F2.dark ? F2.fill : F2.edge; ctx.fill();
+    ctx.globalAlpha = 0.8 * k; ctx.lineWidth = 3 + 3 * q; ctx.strokeStyle = F2.under; ctx.stroke();
+    ctx.globalAlpha = k; ctx.lineWidth = 1.2 + 1.4 * q; ctx.strokeStyle = F2.core; ctx.stroke();
+    octagon(ctx, R - 6); ctx.globalAlpha = 0.5 * k; ctx.lineWidth = 1; ctx.strokeStyle = F2.core; ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const ang = t * 0.5 + (i / 4) * TAU, cx = Math.cos(ang) * R, cy = Math.sin(ang) * R;
+      ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy); ctx.moveTo(cx, cy - 9); ctx.lineTo(cx, cy + 7);
+    }
+    ctx.lineCap = 'round'; ctx.globalAlpha = k; ctx.lineWidth = 5; ctx.strokeStyle = F2.under; ctx.stroke();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = F2.core; ctx.stroke();
+    ctx.restore();
+  }
+
+  // Strahl der Gnade aus der Waffe (nicht aus dem Schild): Startpunkt an der Waffenhand vor der Figur. Gerader Lichtstrahl mit
+  // Unterlage, Glanzpunkte wandern nach vorn. Dunkel: schwarzer Kern mit silberweißen Kanten.
+  function beamStart(px, py, r, ang, out) {
+    const h = S().hand, fw = r * 1.5, sd = r * h[1] * 0.85;
+    out.x = px + Math.cos(ang) * fw - Math.sin(ang) * sd;
+    out.y = py + Math.sin(ang) * fw + Math.cos(ang) * sd;
+    return out;
+  }
+  function drawBeam(ctx, x1, y1, x2, y2, width, t) {
+    const F2 = fx();
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.lineWidth = width + 6; ctx.strokeStyle = F2.dark ? F2.edge : F2.under; ctx.globalAlpha = F2.dark ? 0.9 : 0.6; ctx.stroke();
+    ctx.globalAlpha = F2.dark ? 1 : 0.55; ctx.lineWidth = width; ctx.strokeStyle = F2.dark ? F2.fill : F2.edge; ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = width * 0.32; ctx.strokeStyle = F2.dark ? F2.edge : F2.core; ctx.stroke();
+    const n = 3, gw = Math.max(3, width * 0.35);
+    ctx.fillStyle = F2.glow;
+    for (let j = 0; j < n; j++) { const u = (t * 1.6 + j / n) % 1; ctx.beginPath(); ctx.arc(x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, gw, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // Schwarze Explosion (Talent „Schwarzer Zorn“): schwarzer Kern, silberweißer Ring läuft nach außen. k = 0..1
+  function drawDarkBurst(ctx, x, y, R, k) {
+    const e = 1 - (1 - k) * (1 - k), a = 1 - k;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, R * (0.3 + 0.7 * e), 0, TAU);
+    ctx.globalAlpha = 0.6 * a; ctx.fillStyle = '#0b0c10'; ctx.fill();
+    ctx.globalAlpha = a; ctx.lineWidth = 2.6; ctx.strokeStyle = '#e3e8f0'; ctx.stroke();
+    ctx.restore();
+  }
+
+  // Himmelsurteil: Sonne über dem Paladin, solange das Urteil läuft (hell = weiße Sonne mit Strahlen, Sonnenfinsternis = schwarze
+  // Sonne mit silberweißer Korona, Bild 18). left = verbleibender Anteil (0..1) zum Ausblenden, t = Zeit (s)
+  function drawVerdictSun(ctx, x, y, t, left) {
+    const F2 = fx(), R = 26, a = Math.min(1, left * 4, (1 - left) * 8 + 0.2);
+    ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * TAU + t * 0.4, L = i % 2 ? R + 12 : R + 22;
+      ctx.moveTo(Math.cos(ang - 0.12) * (R + 2), Math.sin(ang - 0.12) * (R + 2)); ctx.lineTo(Math.cos(ang) * L, Math.sin(ang) * L); ctx.lineTo(Math.cos(ang + 0.12) * (R + 2), Math.sin(ang + 0.12) * (R + 2));
+    }
+    ctx.fillStyle = F2.glow; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = F2.under; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU);
+    ctx.fillStyle = F2.dark ? '#0b0c10' : F2.fill; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = F2.dark ? F2.edge : F2.under; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = F2.core; ctx.stroke();
+    ctx.restore();
+  }
+
+  G.paladinLook = Object.freeze({
+    drawTop, drawFront, drawFaithRing, drawWrathAura, drawWrathMarker, drawConsecration, palette: pal, lastTrail,
+    setPath, path, fx, drawPillar, drawSunCircle, drawVow, beamStart, drawBeam, drawDarkBurst, drawVerdictSun,
+  });
 })();

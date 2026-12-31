@@ -486,6 +486,7 @@
     audio.play('faithReady', 0.5);
   };
   faith.reset();
+  faith.paused = () => waves.state !== 'active'; // Zorn-Zeit steht zwischen den Wellen (0.9 P3), läuft mit der nächsten weiter
   // Klassenkraft (Aktion classPower): Paladin = Heiliger Zorn; andere Klassen: nichts
   function useClassPower() {
     const r = faith.activate();
@@ -903,7 +904,7 @@
         hazards.begin(worlds.current().hazards, { level: wave, damageMult: waves.scaling.damageMult, boss: !!(info.boss || info.miniboss) });
         talentFx.onWaveStart(); // „1× pro Welle“-Talente wieder bereit
         tails.reset(); // Geistfüchsin: jede Welle beginnt mit 1 Schweif
-        faith.waveStart(); // Paladin: höchstens carry Glaube mitnehmen, Zorn endet
+        faith.waveStart(); // Paladin: höchstens carry Glaube mitnehmen, ein laufender Zorn läuft weiter
         updateRun();
       },
       onEncircleWarning() {
@@ -1080,9 +1081,25 @@
 
   // Talente umverteilen (Punkte entfernen, Seite wechseln, zurücksetzen) nur zwischen den Wellen
   talents.canRespec = () => waves.state !== 'active' && towerPlace !== 'floor'; // im Turm nur in der Rast
+  // Dunkler Weg (Paladin, 0.9 P3): kurzer Hinweis, wenn sich die Stufe durch Talente ändert (nicht nach Laden/Klassenwechsel)
+  const darkSeen = { state: null, stage: 0 };
+  const primeDark = () => { // nach Laden/Klassenwahl: aktuelle Stufe merken, ohne Hinweis
+    darkSeen.state = player.classDef && player.classDef.darkPath ? talents._state(player.classId, false) : null;
+    darkSeen.stage = darkSeen.state ? talents.darkStage() : 0;
+  };
   talents.onChanged = () => {
     player.refreshBonuses(false); // Leben/Mana aus Talenten
     skillTree.sync();             // durch Talente freigeschaltete Fähigkeiten auf Plätze / wieder entfernen
+    const dp = player.classDef && player.classDef.darkPath;
+    const state = dp ? talents._state(player.classId, false) : null;
+    const stage = dp ? talents.darkStage() : 0;
+    if (dp && state && state === darkSeen.state && stage !== darkSeen.stage) {
+      const id = dp.stages[stage].id;
+      G.toast(id === 'eclipse' ? G.t('paladin.stage.eclipse') : id === 'twilight' ? G.t('paladin.stage.twilight') : G.t('paladin.stage.guardian'), 'info', 4000);
+      audio.play(stage > darkSeen.stage ? 'wrath' : 'faithReady', 0.45);
+    }
+    darkSeen.state = state;
+    darkSeen.stage = stage;
     saveManager.save('talents'); // speichert den ganzen Stand (inkl. Plätze)
   };
 
@@ -1820,6 +1837,7 @@
       loop.setPaused(false, 'classSelect');
       saveManager.save('class');
       G.toast(G.t('toast.classChosen', { name: player.classDef.name }), 'success');
+      primeDark();
     },
   });
 
@@ -1941,6 +1959,7 @@
       slots.ensureGlobal();
     }
     const result = saveManager.load();
+    primeDark(); // dunkler Weg: Stufen-Hinweis erst bei der nächsten Talentänderung
     if (result.status === 'loaded') G.toast(G.t('toast.loaded'), 'success');
     else if (result.status === 'migrated' && !skillTree.notice) G.toast(G.t('toast.migrated'), 'success'); // sonst steht es im Hinweis
     else if (result.status === 'new') {

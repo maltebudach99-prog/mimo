@@ -211,7 +211,7 @@
       },
       paths: { // Stufen des dunklen Wegs (Punkte im Baum Sonnenfinsternis, ab P3): überschreiben nur die genannten Farben
         twilight: { armor: '#b9c0cc', armorHi: '#e1e6ee', armorLo: '#7d8797', steel: '#c3cad5', blue: '#40618f', blueHi: '#7d97bd', blueLo: '#2a4266',
-          cape: '#8e96a6', capeLo: '#6b7383', fold: '#5f6777', feather: '#d8dde5', featherLo: '#a4adbb', grip: '#40618f', half: true, torn: 1 },
+          cape: '#8e96a6', capeLo: '#6b7383', fold: '#5f6777', feather: '#d8dde5', featherLo: '#a4adbb', grip: '#40618f', rim: '#dfe5ee', half: true, torn: 1 },
         eclipse: { armor: '#2c3039', armorHi: '#4c5361', armorLo: '#1e2128', steel: '#8b93a1', blue: '#2b3445', blueHi: '#4b5770', blueLo: '#1a2030',
           cape: '#1f2229', capeLo: '#2c3039', fold: '#3a3f4a', feather: '#c4cad4', featherLo: '#8a93a2', vein: '#5c6576', metal: '#3a3f4a', metalLo: '#7f8898',
           sun: '#0b0c10', light: '#f2f5fa', grip: '#2b3445', rim: '#e3e8f0', eclipse: true, torn: 2 },

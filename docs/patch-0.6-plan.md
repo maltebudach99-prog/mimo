@@ -3041,4 +3041,19 @@ mit 100 % Leben (bekannter Zählfehler des Bots nach dem Sieg). Tests (303) nur 
 Alle 19 Vorlagen in `Ausgaben/0.9-dungeon/bilder/`, Bauplan `Ausgaben/0.9-dungeon/bauplan-0.10.md` (Etappen D1–D8, durchgehendes Labyrinth). Start erst nach dem Release von 0.9.
 
 ## Balance: Items zu stark (31.12.2026)
-Mit echtem 0.8-Spielstand nachgerechnet, Einzelheiten und Vorschlag: `Ausgaben/spielstaende-0.8/notizen.md`. Entscheidung des Nutzers offen.
+Mit echtem 0.8-Spielstand nachgerechnet, Einzelheiten: `Ausgaben/spielstaende-0.8/notizen.md`.
+**Beschluss Nutzer („Ja, so einplanen“):** eigene Balance-Etappe **P3b** in 0.9, nach P3 (Talente) und vor P4 (Abschluss). Reihenfolge 0.9: P2b → P3 → P3b Balance → P4 → Release. In den P3-Prompt aufnehmen, damit VS Code Roadmap und Paladin-Plan anpasst.
+
+## Prüfung 0.9 P2b (31.12.2026, Berater, Commits 7ecfa8f und f075a60): in Ordnung, P3 freigegeben
+- `main` 1a6318f, neuestes Release v0.8 unverändert. 409 Tests auf 10 Seiten selbst wiederholt, alle bestanden. Laut VS Code 1147/1148, Ausnahme Leistungstest worlds „Aeryx“ (12,6 ms), auch ohne P2b so → in P3 bei ruhigem Rechner wiederholen.
+- Hammer schwingt über den ganzen Bogen, Lanze stößt bis zum Ende, Lichtspur deckt sich mit der echten Trefferfläche. Waffen 206/202/210 Schaden je Sekunde.
+- Nutzer 31.12.2026: „vs soll anfangen“ → P3 startet. Rückmeldung zum Gefühl von P2b folgt.
+- Entscheidungen für P3 (Berater, dem Nutzer mit dem Prompt genannt): Fähigkeiten im Zorn bleiben kostenlos, Restzeit des Zorns hält zwischen den Wellen an und läuft danach weiter.
+- Reihenfolge: P3 Talente → P3b Balance → P4 Abschluss.
+- **Spieltest P2b bestanden (Nutzer 31.12.2026: „ja waffen sind soweit gut“).** Grundangriff abgenommen, keine Nacharbeit.
+
+## Vision Spielefamilie (31.12.2026)
+Idee des Nutzers für die Zeit nach MIMO: Website mit Forum, Wiki, Patchnotes und Downloads, später mehrere Spiele und MIMO-Launcher auf Steam. Notiert in `Ausgaben/vision-mimo-spielefamilie.md`. Ändert nichts an 0.9 bis 0.11.
+
+## Idee Waffen weiterentwickeln (31.12.2026)
+Wunsch des Nutzers: nach +10 wird die Waffe zu einer neuen, größeren, wilderen Form, zweimal. Notizen und Vorschlag (eigenes Update nach 0.11): `Ausgaben/waffen-erwachen/notizen.md`. **Beschluss Nutzer („Ja, so einplanen“): Update 0.12 „Waffen-Erwachen“ nach 0.11.** Beim nächsten Prompt (P3b) von VS Code in docs/roadmap.md eintragen lassen. Für P3b beachten: Werte müssen Platz für zwei weitere Formen lassen.

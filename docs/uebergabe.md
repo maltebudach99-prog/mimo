@@ -1,4 +1,18 @@
-# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P2b Grundangriff fertig – wartet auf Spieltest**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 31.12.2026 (**0.9 Paladin in Arbeit, Etappe P3 Talente + dunkler Weg fertig – wartet auf Spieltest**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P3 Talente und dunkler Weg (31.12.2026, patch/0.9)
+- Drei Bäume Schutz/Gnade/Sonnenfinsternis (`aegis`/`mercy`/`eclipse`, IDs pa_/pm_/pe_, js/data/talents.js), Himmelsurteil als 4. Wahl auf E6 (automatisch `<baum>_ultimate`). Paladin bleibt gesperrt (`G.classRelease.paladin = false`).
+- Dunkler Weg aus den Punkten in Sonnenfinsternis (`classes.js paladin.darkPath`, `talents._darkStageOf` im Aggregat, nie gespeichert): 0–5 hell, 6–17 Zwielicht (+15 % Schaden, 3 % Lebenspreis, −15 % Heilung), 18 Finsternis (+30 %, 6 %, −30 %) für Richtspruch/Sonnenkreis/Strahl der Gnade. Hinweis bei Stufenwechsel (main.js darkSeen, vorbelegt nach Laden/Klassenwahl). Zurücksetzen → sofort hell.
+- Lebenspreis (abilities._commit): vor dem Wirken vom aktuellen Leben (höchstens 90 %, tötet nie), kein Treffer (kein hurt/Glaube/Aufblitzen), ohne Ziel zurück, kein Lebensraub (`noLeech`), gilt auch im Zorn. HUD: Herz + Prozent unter dem Feld (`hud.lifeCost`), Fähigkeitsmenü `skills.statLife`.
+- Neue Bausteine: Treffer von vorn (`frontGuard`, `G.inFront` gemeinsam mit enemy.guardFactor, Herkunft über nextHit.from), Überheilung als Schild (`overhealShield`, nur Fähigkeit/Kugel), Schaden aus Heilung (`healDamage`, noProc, 1×/s), springender Schild/Strahl (`jumps`/`jumpRange`, combat + _beamJumps), wandernde Weihe (`follow`), Erstattung (`refundLife` 1× je Wirken), `faithSave` (Letzte Zuflucht), Bedingungen inZone/paidLife/wrath, `heal(amount, kind)` mit darkHealing als eigenem Faktor.
+- Zorn: läuft über den Wellenbeginn weiter, pausiert zwischen den Wellen (`faith.paused`), wächst nicht, wird nicht gespeichert. Ewiger Glaube 35.
+- _basicFor nutzt `_weaponShaped` (Lanze 125/50).
+- Look (paladinLook FX-Tabelle): dunkle Säule ohne Kästchen, Sonnenkreis (Strahlenkranz, Schwarze Sonne nach innen), Gelöbnis achteckige Kuppel r×3,5 mit 4 Kreuzen, Strahl aus der Waffe, Himmelsurteil-Sonne (schwarz in Finsternis), Schwarzer Zorn, Lichtwelle/Schildwurf je Stufe. art-director: im Kern bestanden, 3 Nachbesserungen umgesetzt. Bilder `Ausgaben/0.9-p3/` (blatt-*, spiel-*, menue-schmal-*), Bogen-Seite `entwurf/0.9-p3/`.
+- Tests: neue Paladin-Fälle in talentblocks (17, je Zeile Plan 8.1). Alle Seiten 1167/1168, einzige Abweichung worlds Aeryx 12,3–13,2 ms (Rechner, wie vor P2b).
+- Messung `Ausgaben/0.9-p3/messung.md`: kein Ausreißer, keine Werteänderung. Teststände `Ausgaben/teststand-0.9-p3-{schutz,gnade,zwielicht,sonnenfinsternis}.mbsave` (Stufe 72, 31 Punkte, 3 epische Waffen, Format 24; nicht ins Testprofil geladen).
+- Offen: Verschlungenes Licht erstattet auch im Schwarzen Zorn (direkt aufs Leben, gewollt?); Ketten-Schleifen _castChain/_beamJumps könnten zusammen; Symbol Verschlungenes Licht mit violettem Herz; Zorn kommt in 12-s-Wellen spät (P4 messen); Gedränge-Bild vom Welt-Banner verdeckt.
+- **Nächster Schritt: Spieltest des Nutzers; P3b Balance erst nach Freigabe** (Reihenfolge P3 → P3b → P4 → Release, roadmap + Plan).
+
 
 ## 0.9 Etappe P2b Grundangriff (31.12.2026, patch/0.9)
 - Auslöser Spieltest: Reichweite nicht einschätzbar, Hieb sah aus wie Armzucken (Treffer bis 95 px/120°, Waffe nur bis ≈ 37 px, Lanze stieß 0,2 × Radius).

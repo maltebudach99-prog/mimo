@@ -245,6 +245,10 @@
     'tree-foxfire': M.foxFlame(T(C, 34, 1.3)),
     'tree-trickery': cat(M.fox(T(42, 32, 0.75), 'moon!'), M.fox(T(26, 34, 0.8), 'accent')),
     'tree-awakening': M.eye(T(C, C, 1.05)),
+    // Paladin (0.9 P3): Schutz = Turmschild mit Lichtpunkt, Gnade = Herz unter einer kleinen Sonne, Sonnenfinsternis = schwarze Sonne mit hellem Kranz
+    'tree-aegis': cat(M.shield(T(C, C, 1.3)), M.burst(T(C, 30, 0.42), 'pearl', 8)),
+    'tree-mercy': cat(M.heart(T(C, 38, 1.05)), M.burst(T(C, 16, 0.5), 'accent', 8)),
+    'tree-eclipse': cat(M.burst(T(C, C, 1.45), 'accent', 12), [[disc(C, C, 15), 'darkSun'], [disc(C, C, 15), 'pearl', 2]]),
 
     // ---------- Verbesserungen (js/data/upgrades.js; Farbe js/data/menuArt.js upgradeColors) ----------
     'up-damage': M.sword(T(C, C, 1.3)),
@@ -347,6 +351,9 @@
     primal: cat([[disc(C, 36, 22), 'accent', 2.6]], M.paw(T(C, 38, 0.75), 'fur'), M.claw(T(50, 16, 0.32))),
     foxfire: cat(...[-50, -25, 0, 25, 50].map((d) => M.tail(T(C + Math.sin((d * Math.PI) / 180) * 14, 46 - Math.cos((d * Math.PI) / 180) * 14, 0.45, d))), ring(3, 22, (x, y) => M.wisp(T(x, y - 4, 0.25)))),
     trickery: cat(...[-50, -25, 0, 25, 50].map((d) => M.tail(T(C + Math.sin((d * Math.PI) / 180) * 14, 46 - Math.cos((d * Math.PI) / 180) * 14, 0.45, d))), M.fox(T(18, 18, 0.35), 'moon!'), M.fox(T(46, 18, 0.35), 'moon!')),
+    aegis: cat([[disc(C, 36, 22), 'accent', 2.6]], M.shield(T(C, 38, 0.72)), M.burst(T(C, 12, 0.36), 'pearl', 8)),
+    mercy: cat([[disc(C, 36, 22), 'accent', 2.6]], M.heart(T(C, 40, 0.7)), M.burst(T(C, 12, 0.36), 'accent', 8)),
+    eclipse: cat(M.burst(T(C, C, 1.5), 'accent', 12), [[disc(C, C, 17), 'darkSun'], [disc(C, C, 17), 'pearl', 2.2]], [[P('M16 6L16 20M32 2L32 16M48 6L48 20'), 'pearl', 3]]), // schwarze Sonne + Lichtsäulen (Himmelsurteil)
     awakening: cat(...[-50, -25, 0, 25, 50].map((d) => M.tail(T(C + Math.sin((d * Math.PI) / 180) * 14, 48 - Math.cos((d * Math.PI) / 180) * 14, 0.45, d))), [[disc(C, 16, 10), 'pearl'], [disc(36, 14, 9), 'void']]), // Mondfinsternis
   };
   for (const [id, layers] of Object.entries(kap)) icons['kap-' + id] = layers;
@@ -399,7 +406,7 @@
   ];
   icons['sup-buff'] = [[star(C, C, 26, 0.3, 4), 'accent'], [star(48, 14, 8, 0.35, 4), 'accent'], [star(15, 50, 6, 0.35, 4), 'accent'], [disc(C, C, 5), 'pearl!']];
 
-  const palette = { glass: 'rgba(214, 232, 255, 0.42)', flame: '#f2b33b', void: '#241a46', wolf: '#9aa3ad', fur: '#b8946a', thorn: '#4f8a3c', net: '#b8a070', horn: '#d9b38c', moon: 'rgba(201, 212, 255, 0.45)', ok: '#4fd18a' };
+  const palette = { glass: 'rgba(214, 232, 255, 0.42)', flame: '#f2b33b', void: '#241a46', wolf: '#9aa3ad', fur: '#b8946a', thorn: '#4f8a3c', net: '#b8a070', horn: '#d9b38c', moon: 'rgba(201, 212, 255, 0.45)', ok: '#4fd18a', darkSun: '#0b0c10' }; // darkSun: schwarze Sonne (Paladin, kein Violett)
 
   // Rahmen: je Klasse (Menüfarbe), Ultimative mit Doppellinie und Eckrauten; je Baum (Baumfarbe), Kapstein wie Ultimative
   const tile = 'rgba(13, 11, 30, 0.9)';

@@ -8,6 +8,9 @@
 // Heiliger Zorn (Aktion classPower, ab vollem Glauben): wrath.duration s mehr Schaden/Tempo, weniger erlittener Schaden, Lichtwelle
 // öfter; währenddessen kein Zufluss, die Anzeige läuft auf 0. Lichtwelle: jeder wave.every-te treffende Hieb.
 // Nicht gespeichert (nach Laden und Turm-Rast Startwert).
+// 0.9 P3: Talentwerte (player._talent) faithGain (mehr aus eigenen Treffern), faithHurt (mehr aus eingesteckten Treffern), waveEvery
+// (Lichtwelle öfter, mindestens jeder Hieb), wrathKeep (Glaube nach dem Zorn). Ein laufender Zorn hält zwischen den Wellen an
+// (paused, gesetzt von main.js) und läuft mit der nächsten Welle weiter – er wächst dabei nicht.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -26,6 +29,7 @@
       this._windowTime = 0;
       this.onWrath = null;     // (an: bool) => void – Klang, Partikel, Hinweis (main.js)
       this.onReady = null;     // () => void – Glaube eben voll geworden (Hinweis mit der echten Taste)
+      this.paused = null;      // () => bool – zwischen den Wellen (main.js): Zorn-Zeit steht
       this.stats = { gained: 0, waves: 0, wraths: 0 }; // Messung (Bot), nie gespeichert
     }
 
@@ -49,14 +53,17 @@
       if (d) this.player.mana = Math.min(this.player.maxMana, d.start);
     }
 
-    // Neue Welle: höchstens carry mitnehmen, mindestens start; ein laufender Zorn endet
+    // Neue Welle: höchstens carry mitnehmen, mindestens start; ein laufender Zorn läuft mit seiner Restzeit weiter (die Leiste ist dann die Zorn-Zeit)
     waveStart() {
       const d = this.data();
       if (!d) return;
       const p = this.player;
-      p.mana = Math.min(p.maxMana, Math.max(d.start, Math.min(d.carry, p.mana)));
-      this._endWrath();
+      if (this.wrath <= 0) p.mana = Math.min(p.maxMana, Math.max(d.start, Math.min(d.carry, p.mana)));
       this.swings = 0;
+    }
+
+    _talent(name) {
+      return this.player._talent ? this.player._talent(name) : 0;
     }
 
     fraction() {
@@ -93,7 +100,7 @@
       }
       if (this._abilityGap > 0) this._abilityGap -= dt;
       if (this._hurtGap > 0) this._hurtGap -= dt;
-      if (this.wrath > 0) {
+      if (this.wrath > 0 && !(this.paused && this.paused())) {
         this.wrath -= dt;
         const p = this.player;
         p.mana = this.wrathTotal > 0 ? Math.max(0, p.maxMana * (this.wrath / this.wrathTotal)) : 0; // Anzeige läuft auf 0
@@ -120,7 +127,8 @@
       if (this.wrath <= 0 && this.wrathTotal === 0) return;
       const was = this.wrathTotal > 0;
       this.wrath = this.wrathTotal = 0;
-      this.player.mana = Math.min(this.player.mana, this.player.maxMana);
+      const keep = was ? this._talent('wrathKeep') : 0; // „Ewiger Glaube“
+      this.player.mana = Math.min(Math.max(this.player.mana, keep), this.player.maxMana);
       if (was && this.onWrath) this.onWrath(false);
     }
 
@@ -142,9 +150,9 @@
       this._swing = false;
       if (!this._swingHit) return;
       const d = this.data();
-      this.gain(d.gainSwing);
+      this.gain(d.gainSwing * (1 + this._talent('faithGain')));
       this.swings++;
-      const every = this.wrath > 0 ? d.wrath.waveEvery : d.wave.every;
+      const every = Math.max(1, (this.wrath > 0 ? d.wrath.waveEvery : d.wave.every) + Math.round(this._talent('waveEvery'))); // „Lange Schatten“: −1
       if (this.swings >= every) {
         this.swings = 0;
         this._wave(combat, player, damage, opts);
@@ -170,7 +178,7 @@
       if (!this.data() || !target || target.fodder || (target.def && target.def.prop)) return;
       if (opts.source === 'basic' && this._swing) { this._swingHit = true; return; }
       if (opts.source === 'ability' && this._abilityGap <= 0) {
-        if (this.gain(this.data().gainAbility) > 0) this._abilityGap = this.data().abilityGap;
+        if (this.gain(this.data().gainAbility * (1 + this._talent('faithGain'))) > 0) this._abilityGap = this.data().abilityGap;
       }
     }
 
@@ -178,7 +186,7 @@
     onHurt(dealt) {
       const d = this.data();
       if (!d || !(dealt > 0) || this._hurtGap > 0) return;
-      if (this.gain(d.gainHurt) > 0) this._hurtGap = d.hurtGap;
+      if (this.gain(d.gainHurt * (1 + this._talent('faithHurt'))) > 0) this._hurtGap = d.hurtGap; // „Märtyrer“: doppelt
     }
   }
 
