@@ -190,8 +190,10 @@
       if (this.banner.time >= BANNER_DURATION) this.banner = this.queue.shift() || null;
     }
 
-    render(ctx, viewW, viewH, waves, enemySystem, camera, worldName, scale) {
+    // head: eigener Text für das Schild unter dem Namen statt der Welle (Dungeon 0.10 D2g: Siegel und Wiederbelebungen), sonst null
+    render(ctx, viewW, viewH, waves, enemySystem, camera, worldName, scale, head) {
       this._scale = scale || 1;
+      this._head = head || null;
       const floor = waves.mode === 'floor';
       const f = enemySystem.featured;
       if (f && f.alive) this._renderBoss(ctx, viewW, waves, f, floor);
@@ -323,12 +325,13 @@
         K.txt(ctx, worldName, cx, y + 14, F.world, '#f3efff', 'center', 'middle', 4);
         ornament(ctx, cx, y + 14, narrow ? 24 : 60, ww / 2 + 12);
       }
-      const head = heading(waves, floor);
+      const head = this._head || heading(waves, floor);
       const hw = widthOf(wHead, ctx, head, F.head) + 44;
       K.panel(ctx, cx - hw / 2, y + 32, hw, 32, 10, waves.isBossNow() ? 'rgba(255, 122, 90, 0.85)' : 'rgba(168, 116, 255, 0.75)');
       K.txt(ctx, head, cx, y + 49, F.head, waves.isBossNow() ? '#ffb09a' : floor ? '#d8c8ff' : '#ffffff', 'center', 'middle', 4);
       let info = '';
-      if (waves.state === 'countdown') info = infoText('countdown', Math.ceil(waves.countdown));
+      if (this._head) info = '';
+      else if (waves.state === 'countdown') info = infoText('countdown', Math.ceil(waves.countdown));
       else if (waves.state === 'active') info = infoText('active', waves.remainingEnemies());
       else if (floor && waves.state === 'idle' && !waves.idleLost) info = infoText('idle', 0);
       if (info) {

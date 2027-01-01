@@ -43,6 +43,8 @@
     <button id="crafting-button" class="hud-button overview-only" type="button" data-menu-action="menuCrafting" aria-label="Crafting" data-i18n-aria="hudButton.crafting">⚒️<span class="hud-key" translate="no">H</span></button>
     <!-- Turm (0.6): nur in der Menü-Übersicht und über die Weltkarte, kein eigener Knopf im HUD -->
     <button id="tower-button" class="hud-button overview-only" type="button" aria-label="Turm der 100 Prüfungen" data-i18n-aria="hudButton.tower">🗼</button>
+    <!-- Dungeon (0.10): nur in der Menü-Übersicht, entfernt solange gesperrt (G.dungeonVisible) -->
+    <button id="dungeon-button" class="hud-button overview-only" type="button" aria-label="Dungeon" data-i18n-aria="hudButton.dungeon">🏛️</button>
     <button id="worlds-button" class="hud-button overview-only" type="button" data-menu-action="menuWorlds" aria-label="Weltkarte" data-i18n-aria="hudButton.worlds">🗺️<span class="hud-key" translate="no">M</span></button>
     <button id="companions-button" class="hud-button overview-only" type="button" data-menu-action="menuCompanions" aria-label="Begleiter" data-i18n-aria="hudButton.companions">🐾<span class="hud-key" translate="no">C</span></button>
     <button id="journal-button" class="hud-button overview-only" type="button" data-menu-action="menuJournal" aria-label="Quests &amp; Erfolge" data-i18n-aria="hudButton.journal">📜<span class="hud-key" translate="no">J</span></button>
@@ -665,6 +667,7 @@
   <script src="js/ui/quillonPortrait.js"></script>
   <script src="js/ui/towerMenu.js"></script>
   <script src="js/ui/dungeonMap.js"></script>
+  <script src="js/ui/dungeonMenu.js"></script>
   <script src="js/ui/companionMenu.js"></script>
   <script src="js/ui/craftingMenu.js"></script>
   <script src="js/ui/prestigeMenu.js"></script>

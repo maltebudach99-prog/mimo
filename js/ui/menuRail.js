@@ -10,7 +10,7 @@
   const LABEL = {
     pause: () => G.t('pause.title'), inventory: () => G.t('rail.inventory'), abilities: () => G.t('rail.abilities'),
     talents: () => G.t('rail.talents'), mastery: () => G.t('rail.mastery'), companions: () => G.t('rail.companions'),
-    crafting: () => G.t('rail.crafting'), shop: () => G.t('rail.shop'), worlds: () => G.t('rail.worlds'), tower: () => G.t('rail.tower'),
+    crafting: () => G.t('rail.crafting'), shop: () => G.t('rail.shop'), worlds: () => G.t('rail.worlds'), tower: () => G.t('rail.tower'), dungeon: () => G.t('rail.dungeon'),
     journal: () => G.t('rail.journal'), prestige: () => G.t('rail.prestige'), patchnotes: () => G.t('rail.patchnotes'),
   };
 

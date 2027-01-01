@@ -597,6 +597,16 @@ if ($DesktopRelease) {
     if (-not $relLine) { throw 'Abgebrochen: G.classRelease in js/data/classes.js nicht einzeilig lesbar (erwartet: G.classRelease = Object.freeze({ ... });) – Freigabe der Klassen nicht prüfbar.' }
     if ($relLine -match ':\s*false') { throw "Abgebrochen: In js/data/classes.js ist eine Klasse noch nicht freigegeben ($($relLine.Trim())). Erst nach der Abnahme (0.9: P4) true setzen und die Klasse in G.classOrder aufnehmen." }
   }
+  # Gesperrter Dungeon (seit 0.10, js/data/dungeon.js G.dungeonRelease): genauso wie bei den Klassen – kein Release, auch kein Probebau
+  $dungeonFile = Join-Path $buildRoot 'js\data\dungeon.js'
+  if (Test-Path $dungeonFile) { # ältere Stände (0.9.Z) haben keinen Dungeon – dann nichts gesperrt
+    $dungeonText = [IO.File]::ReadAllText($dungeonFile)
+    if ($dungeonText -match 'dungeonRelease') {
+      $dgLine = [IO.File]::ReadAllLines($dungeonFile) | Where-Object { $_ -match 'G\.dungeonRelease\s*=\s*Object\.freeze\(\{[^{}]*\}\);' } | Select-Object -First 1
+      if (-not $dgLine) { throw 'Abgebrochen: G.dungeonRelease in js/data/dungeon.js nicht einzeilig lesbar (erwartet: G.dungeonRelease = Object.freeze({ ... });) – Freigabe des Dungeons nicht prüfbar.' }
+      if ($dgLine -match ':\s*false') { throw "Abgebrochen: In js/data/dungeon.js ist der Dungeon noch nicht freigegeben ($($dgLine.Trim())). Erst nach der Abnahme true setzen." }
+    } elseif ($dungeonText -match 'dungeonData') { throw 'Abgebrochen: js/data/dungeon.js ohne G.dungeonRelease – Freigabe des Dungeons nicht prüfbar.' }
+  }
   # Nie ein Release unter ein schon freigegebenes höheres stellen (/releases/latest = Updater und Download-Seite)
   $higher = Get-HigherPublished $tagVersion
 

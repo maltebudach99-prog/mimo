@@ -86,13 +86,15 @@
   let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
   let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
+  const dungeonRun = new G.DungeonRun();        // Lauf: Siegel, Wiederbelebungen, Ende (0.10 D2g; gespeichert ab D2h)
+  let dungeonHead = '';                         // Schild unter dem Namen (nur bei Ereignissen neu gebaut)
   const dungeonRoster = new G.DungeonRoster(); // Gegner der Dungeon-Räume: Schlafen/Aufwachen (0.10 D2e)
   const dungeonFog = new G.DungeonFog();       // Aufdecken beim Laufen (0.10 D2f)
   const dungeonImage = new G.DungeonMapImage(); // Bild der Karte, 1 Pixel je Kachel (kleine und große Karte)
   const dungeonMini = new G.DungeonMiniMap(dungeonImage);
   let hudScaleNow = 1; // letzte Größe der Kampfanzeige (Tippen auf die kleine Karte)
   let dungeonIntro = 0; // Einblendung beim Betreten (Kartenaufbau dahinter), s
-  let dungeonScene = null; // Dungeon (G.DungeonScene, 0.10 D2) oder null – für Spieler noch ohne Zugang (Menüeintrag erst D2g)
+  let dungeonScene = null; // Dungeon (G.DungeonScene, 0.10 D2) oder null – Zugang über das Fenster „Dungeon“ (D2g, js/ui/dungeonMenu.js)
   const tower = new G.TowerSystem({ rules: G.towerData.rules, data: G.towerData, classes: G.classes, save: (reason) => saveManager.saveBoth(reason).ok });
   // Turm-Herausforderungen (T7): Werte direkt aus dem Turm-Stand (Bestwerte im Gerätestand, Boss-Zähler im Platz)
   const towerBestFloor = (min) => { let top = 0, n = 0; for (const c of Object.keys(tower.best)) { let m = 0; for (const t of Object.keys(tower.best[c])) m = Math.max(m, tower.best[c][t].floor); top = Math.max(top, m); if (m >= min) n++; } return min ? n : top; };
@@ -335,6 +337,7 @@
         companions.checkUnlocks(companionUnlockContext());
         crafting.checkDiscoveries({ bossKills: progression.bossKills, worldId: worlds.currentId });
         if (tower.checkUnlock(progression.bossKills)) towerUnlocked(); // einmalige Meldung: der Turm öffnet sich
+        dungeonAeryxCheck(); // Dungeon-Zugang sofort merken (übersteht Prestige)
       },
     },
   });
@@ -676,6 +679,7 @@
     if (dungeonScene) {
       dungeonRoster.update(dt, enemySystem, G.obstacles.walls, dungeonScene.map, player); // nach dem Wegeraster (D2e)
       dungeonFog.update(player.x, player.y); // nur beim Feldwechsel (D2f)
+      if (player.dead) dungeonDeath(); // die Welle ruht im Dungeon: Tod hier (D2g)
       if (dungeonIntro > 0) dungeonIntro -= dt;
     }
     hazards.update(dt); // schiebt nach der eigenen Bewegung von Spieler, Verbündeten und Gegnern
@@ -776,7 +780,7 @@
     G.renderTalentHud(ctx, hudW, hudH, player);
     G.renderEquipmentBar(ctx, hudW, hudH, player, inventory, playStats.playTime);
     if (hudOpts.quests) G.renderQuestTracker(ctx, hudW, quests);
-    waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, waves.mode === 'floor' ? towerZoneName(waves.floor) : worlds.current().name, hudScale);
+    waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, dungeonScene ? G.t('dungeon.name') : waves.mode === 'floor' ? towerZoneName(waves.floor) : worlds.current().name, hudScale, dungeonScene ? dungeonHead : null);
     if (dungeonScene) dungeonMini.render(ctx, hudW, player); // kleine Karte oben rechts statt der Quests (0.10 D2f)
     if (hudScale !== 1) ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (dungeonIntro > 0) renderDungeonIntro();
@@ -1086,7 +1090,10 @@
   // Turm (0.6): in einer Ebene ist (fast) alles gesperrt, in der Rast nur Ausrüstung, Talente, Begleiter, Crafting und Shop erlaubt;
   // Prestige zusätzlich, solange ein Lauf (auch in der Rast) besteht. Text oder null.
   const TOWER_REST_OK = { inventory: true, skills: true, companions: true, crafting: true, shop: true };
+  // Dungeon (0.10 D2g): Weltwechsel, Turm und Prestige sind im Dungeon gesperrt
+  const DUNGEON_LOCK = { world: true, tower: true, prestige: true };
   function towerLock(kind) {
+    if (dungeonScene && DUNGEON_LOCK[kind]) return G.t('dungeon.locked');
     if (towerPlace === 'floor') return G.t('tower.lockedFloor');
     if ((towerPlace === 'rest' || towerPlace === 'done' || towerPlace === 'result') && !TOWER_REST_OK[kind]) return G.t('tower.lockedRest');
     if (kind === 'prestige' && tower.run) return G.t('tower.lockedPrestige');
@@ -1479,7 +1486,7 @@
   }
 
   async function startTowerRun(start = 1, tier) {
-    if (!player.classId || towerPlace !== 'main') return false;
+    if (!player.classId || towerPlace !== 'main' || dungeonScene) return false; // im Dungeon kein Turm (0.10 D2g)
     const stored = saveManager.readGlobal();
     tower.mergeGlobal(stored && stored.data ? stored.data.tower : null); // zweiter Tab: Versuche und offene Lauf-ID aus dem Speicher
     const other = foreignRestRun();
@@ -1593,9 +1600,10 @@
   // Schließen oder Titel während 'done': Beute vorher einsammeln, damit auch Episches nicht verloren geht
   function secureTowerDone() { if (towerPlace === 'done') pickups.clear(true, true); }
 
-  // ----- Dungeon (0.10 D2): Karte betreten und verlassen. Noch ohne Menüeintrag (D2g: Lauf, Tod, Wiederbelebungen, Zugang nach Aeryx).
+  // ----- Dungeon (0.10 D2): Karte betreten und verlassen (Lauf, Tod, Wiederbelebungen, Zugang: unten, D2g).
   // Nur aus dem Hauptspiel; die Welle des Hauptspiels ruht (waves.idle) und startet beim Verlassen mit Countdown neu.
-  function dungeonEnter(seed) {
+  // resume: Lauf-Zustand (besucht, geraeumt, Platz) eines fortgesetzten Laufs, sonst null
+  function dungeonEnter(seed, resume) {
     if (towerPlace !== 'main' || dungeonScene) return false;
     for (const m of menus) if (m.isOpen) m.close();
     clearTowerArena(); // Arena aufräumen wie beim Weltwechsel (Beute Legendär/MIMO kommt ins Inventar)
@@ -1603,13 +1611,22 @@
     dungeonScene = new G.DungeonScene(G.dungeonMap.generate((seed >>> 0) || 1));
     applyWorldTheme();
     centerPlayer();
-    dungeonPrepare(null);
-    dungeonPopulate(null);
+    dungeonPrepare(resume ? resume.besucht : null);
+    dungeonPopulate(resume ? resume.geraeumt : null);
+    if (resume) {
+      const P = dungeonRespawnSpot(resume, false);
+      player.setPosition(P.x, P.y);
+      camera.snapToTarget();
+      companions.snapToPlayer();
+      dungeonFog.update(player.x, player.y);
+    }
     input.clear();
     return true;
   }
   // Karte, Aufdecken und Bildkacheln vorbereiten (D2f): hinter der Einblendung; visited = besuchte Räume (fortgesetzter Lauf)
   function dungeonPrepare(visited) {
+    dungeonFog.onVisit = dungeonRoomVisited;
+    dungeonRoster.onCleared = dungeonRoomCleared;
     dungeonFog.load(dungeonScene.map, dungeonScene.walls, visited);
     dungeonScene.fog = dungeonFog;
     dungeonFog.update(player.x, player.y);
@@ -1625,9 +1642,145 @@
     dungeonRoster.populate(dungeonScene.map, sc, cleared);
     enemySystem.roster = dungeonRoster;
   }
-  // Zeile unter der großen Karte (D2g ergänzt Siegel und Wiederbelebungen)
+  // ----- Dungeon-Lauf (0.10 D2g, Plan Abschnitt 1) -----
+  // Zugang: freigegeben (G.dungeonRelease, sonst nur Vorschau) und Aeryx einmal besiegt (dungeonRun.offen, bleibt nach Prestige).
+  // VORLÄUFIG bis D4/D6: Die Wächter-Arenen und die Aurelith-Arena sind leer. Wer eine Arena betritt, bekommt ihr Siegel sofort;
+  // wer nach vier Siegeln Aurelith betritt, hat den Lauf geschafft.
+  function dungeonAeryxCheck() { // Aeryx besiegt → Zugang bleibt, auch nach Prestige (Boss-Zähler wie beim Turm; Erstsieg der Sturmwelt für Altstände)
+    if (!dungeonRun.offen && (progression.bossKills.aeryx > 0 || (worlds.firstBossKills && worlds.firstBossKills.storm))) dungeonRun.offen = true;
+    return dungeonRun.offen;
+  }
+  function dungeonStatus(L) {
+    return G.t('dungeon.status', { seals: L.siegel.length, max: G.dungeonData.run.seals, lives: L.wiederbelebungen });
+  }
+  function dungeonHeadSync() {
+    const L = dungeonRun.lauf;
+    dungeonHead = L ? dungeonStatus(L) : '';
+  }
+  // Warum gerade kein Lauf? → Text oder null
+  function dungeonBlocked() {
+    if (!G.dungeonVisible()) return G.t('dungeon.notReleased');
+    if (!dungeonAeryxCheck()) return G.t('dungeon.lockedAeryx');
+    if (!player.classId) return G.t('dungeon.noClass');
+    if (towerPlace !== 'main') return G.t('dungeon.lockedTower');
+    return null;
+  }
+  function dungeonStart() {
+    if (dungeonScene || dungeonBlocked() || dungeonRun.lauf) return false;
+    const seed = (Math.floor(Math.random() * 0x7fffffff) >>> 0) || 1; // Startwert des Laufs (die Karte selbst nutzt nie Math.random)
+    dungeonRun.start(seed);
+    if (!dungeonOpenRun(false)) { dungeonRun.end(false); return false; }
+    waveHud.showBanner(G.t('dungeon.name'), G.t('dungeon.startSub', { lives: dungeonRun.lauf.wiederbelebungen }), '#f4ead2');
+    return true;
+  }
+  // Offenen Lauf betreten (neu oder fortgesetzt): geräumte Räume bleiben leer, besuchte aufgedeckt, Siegeltor offen bei vier Siegeln
+  function dungeonOpenRun(resume) {
+    const L = dungeonRun.lauf;
+    if (!L || !dungeonEnter(L.seed, resume ? L : null)) return false;
+    if (dungeonRun.gateOpen()) dungeonOpenGate(true);
+    dungeonHeadSync();
+    return true;
+  }
+  function dungeonContinue() {
+    if (dungeonScene || !dungeonRun.lauf || dungeonBlocked()) return false;
+    if (!dungeonOpenRun(true)) return false;
+    waveHud.showBanner(G.t('dungeon.name'), dungeonStatus(dungeonRun.lauf), '#f4ead2');
+    return true;
+  }
+  // Platz zum Weitermachen: letzte Siegel-Arena (Tod), sonst letzter geräumter Raum (Fortsetzen), sonst Start
+  function dungeonRespawnSpot(L, afterDeath) {
+    const m = dungeonScene.map, T = m.tile;
+    const id = afterDeath ? L.letzterBoss : (L.letzterRaum || L.letzterBoss);
+    if (id === null || id === undefined || !m.rooms[id] || id === 0) return { x: m.start.x, y: m.start.y };
+    const R = m.rooms[id];
+    return { x: (R.x + R.w / 2) * T, y: (R.y + R.h / 2) * T };
+  }
+  function dungeonRoomVisited(id) { // Aufdecken meldet jeden neu betretenen Raum
+    const L = dungeonRun.lauf;
+    if (!dungeonScene || !L) return;
+    dungeonRun.visit(id);
+    const R = dungeonScene.map.rooms[id];
+    if (R.type === 'boss') { // VORLÄUFIG (D2): Siegel beim Betreten, ohne Wächterkampf
+      const n = dungeonRun.seal(R.boss, id);
+      if (n > 0) {
+        audio.play('levelUp', 0.5);
+        waveHud.showBanner(G.t('dungeon.seal', { n, max: G.dungeonData.run.seals }), G.t('dungeon.sealSub'), '#8fc8f0');
+        if (dungeonRun.gateOpen()) dungeonOpenGate(false);
+      }
+    } else if (R.type === 'aurelith' && dungeonRun.gateOpen()) {
+      dungeonFinish(true);
+      return;
+    }
+    dungeonHeadSync();
+    saveManager.save('dungeon');
+  }
+  function dungeonRoomCleared(id) {
+    if (!dungeonRun.clearRoom(id)) return;
+    saveManager.save('dungeon');
+  }
+  // Siegeltor öffnen: Kacheln werden Boden (Wände, Wegeraster, Bildkacheln, Karte)
+  function dungeonOpenGate(silent) {
+    const m = dungeonScene.map, tk = G.dungeonData.tiles, W = dungeonScene.walls;
+    for (const E of m.edges) {
+      if (E.kind !== 'siegel' || !E.gate) continue;
+      for (const i of E.gate) {
+        if (m.grid[i] !== tk.sealGate) continue;
+        m.grid[i] = tk.floor;
+        W.setSolid(i, false);
+        dungeonScene.invalidateTile(i);
+        dungeonImage.refresh(i);
+      }
+    }
+    if (!silent) waveHud.showBanner(G.t('dungeon.gateOpen'), G.t('dungeon.gateOpenSub'), '#f4ead2');
+  }
+  // Tod im Dungeon: Wiederbelebung an der letzten Siegel-Arena (sonst Start); der vierte Tod beendet den Lauf
+  function dungeonDeath() {
+    const left = dungeonRun.die();
+    audio.play('defeat');
+    combat.clearTransient();
+    abilities.clear();
+    talentFx.clear();
+    summons.clear();
+    hazards.stop();
+    enemySystem.clear(); // wache Gegner schlafen wieder an ihrem Platz (Leben bleibt, G.DungeonRoster)
+    if (left < 0) { dungeonFinish(false); return; }
+    player.revive();
+    const P = dungeonRespawnSpot(dungeonRun.lauf, true);
+    player.setPosition(P.x, P.y);
+    camera.snapToTarget();
+    companions.snapToPlayer();
+    input.clear();
+    dungeonHeadSync();
+    waveHud.showBanner(G.t('dungeon.revived'), G.t('dungeon.revivedSub', { lives: left }), '#f4ead2');
+    saveManager.save('dungeon');
+  }
+  // Ende des Laufs (Sieg, vierter Tod, Aufgeben): zurück ins Hauptspiel
+  function dungeonFinish(win) {
+    const L = dungeonRun.end(win);
+    if (player.dead) player.revive();
+    dungeonLeave();
+    if (L) waveHud.showBanner(win ? G.t('dungeon.win') : G.t('dungeon.over'), win ? G.t('dungeon.winSub') : G.t('dungeon.overSub', { seals: L.siegel.length }), win ? '#f4ead2' : '#c9c2b0');
+    dungeonHeadSync();
+    saveManager.save('dungeon');
+  }
+  function dungeonGiveUp() {
+    if (!dungeonRun.lauf) return false;
+    dungeonFinish(false);
+    return true;
+  }
+  let dungeonToastAt = 0;
+  function dungeonLockToast(kind) { // Turm-Fenster im Dungeon: kurzer Hinweis statt Öffnen → true = gesperrt
+    if (!dungeonScene || !DUNGEON_LOCK[kind]) return false;
+    const now = performance.now();
+    if (now - dungeonToastAt > 1200) { dungeonToastAt = now; G.toast(G.t('dungeon.locked'), 'info', 3000); }
+    return true;
+  }
+  // Zeile unter der großen Karte
   function dungeonInfo() {
-    return dungeonScene ? G.t('dungeon.map.share', { n: Math.round(dungeonFog.share() * 100) }) : '';
+    if (!dungeonScene) return '';
+    const L = dungeonRun.lauf;
+    const share = G.t('dungeon.map.share', { n: Math.round(dungeonFog.share() * 100) });
+    return L ? share + ' · ' + dungeonStatus(L) : share;
   }
   function dungeonLeave() {
     if (!dungeonScene) return false;
@@ -1682,7 +1835,7 @@
     player,
     loop,
     input,
-    canOpen: () => !isBlocked() && !upgradeChoice.isOpen && !menus.some((m) => m.isOpen && m !== towerMenu),
+    canOpen: () => !isBlocked() && !upgradeChoice.isOpen && !menus.some((m) => m.isOpen && m !== towerMenu) && !dungeonLockToast('tower'),
     actions: {
       start: startTowerRun,
       resume: resumeTowerRun,
@@ -1857,7 +2010,15 @@
   });
   const menuOverview = new G.MenuOverview({ loop, input, canOpen: () => !loop.paused && canOpenMenu() });
   const dungeonMapMenu = new G.DungeonMapMenu({ image: dungeonImage, loop, input, gamepad, canOpen: canOpenMenu, player, info: () => dungeonInfo() });
-  menus.push(dungeonMapMenu, skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview, towerMenu);
+  // Dungeon-Fenster (D2g): Lauf beginnen, fortsetzen, aufgeben. Öffnet auch im Dungeon (dort nur „Aufgeben“).
+  const dungeonMenu = new G.DungeonMenu({
+    loop, input, canOpen: canOpenMenu,
+    actions: { blocked: dungeonBlocked, run: () => dungeonRun.lauf, inside: () => !!dungeonScene, start: dungeonStart, resume: dungeonContinue, giveUp: dungeonGiveUp },
+  });
+  const dungeonButton = document.getElementById('dungeon-button');
+  if (!G.dungeonVisible()) dungeonButton.remove(); // gesperrt: weder Knopf noch Eintrag in der Menü-Übersicht
+  else dungeonButton.addEventListener('click', () => dungeonMenu.open());
+  menus.push(dungeonMapMenu, dungeonMenu, skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview, towerMenu);
   overlays = [...document.querySelectorAll('.overlay')]; // alle Fenster sind jetzt angelegt
   focusNav.watch(overlays, (el) => {
     // Fenster, die mitten im Kampf aufgehen: A kurz sperren, sonst wählt ein laufender Tastendruck blind etwas aus
@@ -2217,7 +2378,7 @@
   // Menüleiste links: zeigt das offene Menü (Pause breit, sonst schmal) und wechselt direkt in ein anderes. Gleiche Regeln wie Knöpfe und
   // Tasten: Turm-Sperren über towerLock (Weltkarte öffnet in der Rast das Rast-Fenster), sonst die canOpen-Prüfung des Menüs.
   const railMenus = { inventory: inventoryMenu, skills: skillMenu, companions: companionMenu, crafting: craftingMenu, shop: shopMenu,
-    worlds: worldMenu, tower: towerMenu, journal: journalMenu, prestige: prestigeMenu, patchnotes: patchNotesMenu };
+    worlds: worldMenu, tower: towerMenu, dungeon: dungeonMenu, journal: journalMenu, prestige: prestigeMenu, patchnotes: patchNotesMenu };
   function railState() {
     if ((title && title.isOpen) || saveMenu.settingsOnly || isBlocked()) return null;
     if (towerMenu.isOpen || menuOverview.isOpen || upgradeChoice.isOpen || (shopMenu.isOpen && shopMenu.stageOpen())) return null;
@@ -2226,11 +2387,13 @@
     for (const id in railMenus) if (railMenus[id].isOpen) return { id, wide: false };
     return null;
   }
-  const railLocked = (e) => !!e.lock && !(e.lock === 'world' && towerPlace === 'rest' && tower.run && tower.run.resting) && !!towerLock(e.lock);
+  // Turm-Eintrag im Dungeon gesperrt (D2g, DUNGEON_LOCK); sonst die Turm-Sperren je Eintrag
+  const railLockText = (e) => (e.id === 'tower' && dungeonScene ? G.t('dungeon.locked') : e.lock && !(e.lock === 'world' && towerPlace === 'rest' && tower.run && tower.run.resting) ? towerLock(e.lock) : null);
+  const railLocked = (e) => !!railLockText(e);
   function railOpen(e) {
     const st = railState();
     if (!st || st.id === e.id) return;
-    if (railLocked(e)) return G.toast(towerLock(e.lock), 'info', 3000);
+    if (railLocked(e)) return G.toast(railLockText(e), 'info', 3000);
     if (e.menu === 'skills' && skillMenu.isOpen) return skillMenu.setTab(e.tab);
     const open = menus.find((m) => m.isOpen);
     if (open) open.close();
@@ -2243,7 +2406,7 @@
     if (!menus.some((m) => m.isOpen)) saveMenu.open();
   }
   const menuRail = new G.MenuRail({
-    entries: G.menuIconData.rail,
+    entries: G.menuIconData.rail.filter((e) => e.id !== 'dungeon' || G.dungeonVisible()), // Dungeon nur, wenn freigegeben (D2g)
     state: railState,
     open: railOpen,
     locked: railLocked,
@@ -2317,5 +2480,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonFog, dungeonImage, dungeonMapMenu, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonFog, dungeonImage, dungeonMapMenu, dungeonMenu, dungeonRun, dungeonStart, dungeonContinue, dungeonGiveUp, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

@@ -68,7 +68,7 @@
   // Desktop-Version mit eigenem Testprofil → G.preview.all, Tests → G.preview.dungeon) öffnet ihn. publish.ps1 -DesktopRelease bricht
   // ab, solange hier ein false steht. Freigabe erst mit D8 (Bosse, Stufen, Patchnotes).
   G.dungeonRelease = Object.freeze({ zitadelle: false });
-  // Für diesen Spielstand zugänglich? Freigegeben (oder Vorschau) UND Aeryx einmal besiegt (aeryxBeaten, aus dem Spielstand)
+  // Sichtbar (Menüeintrag, Knopf)? Freigegeben oder Vorschau. Die Aeryx-Bedingung prüft js/main.js (dungeonBlocked) je Spielstand.
   G.dungeonVisible = function () {
     const P = G.preview || {};
     return G.dungeonRelease.zitadelle === true || P.all === true || P.dungeon === true;

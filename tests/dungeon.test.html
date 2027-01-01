@@ -10,7 +10,7 @@
   </style>
 </head>
 <body>
-  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision · D2c Wegeraster · D2d nichts hinter der Wand · D2e schlafende Räume)</h1>
+  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision · D2c Wegeraster · D2d nichts hinter der Wand · D2e schlafende Räume · D2f Karte · D2g Lauf)</h1>
   <p class="note">1000 Startwerte mit den Prüfungen des Versuchs D1 (Raumzahlen, Erreichbarkeit, Sperren, Überlappung, Gangbreite),
     gleicher Startwert = gleiche Karte, kein Math.random. Wände: 10 000 Zufallsschritte je Radius, Strahl und Kreis-Strecke gegen
     Abtastung; im echten Spiel Spieler, Gegner, Geschosse beider Seiten und Begleiter an der Wand; außerhalb des Dungeons keine Abfrage.
@@ -1061,6 +1061,139 @@
       assert(calls.n === before, (calls.n - before) + ' Aufrufe nach dem Verlassen');
       assert(!g.dungeonLeave(), 'zweites Verlassen');
     });
+
+    // ---------- D2g: Lauf mit Start, Tod, Wiederbelebungen und Ende ----------
+    g.dungeonRoster.update = rosterUpdate; // ab hier echte Räume mit schlafenden Gegnern
+    const AP = a.G.preview;
+    await test('Für Spieler gesperrt: kein Menüeintrag, kein Knopf, kein Lauf (G.dungeonRelease, publish.ps1 prüft denselben Schalter)', () => {
+      assert(a.G.dungeonRelease && a.G.dungeonRelease.zitadelle === false, 'Schalter fehlt oder ist schon offen');
+      assert(!AP.all && !AP.dungeon && !a.G.dungeonVisible(), 'Dungeon ohne Vorschau sichtbar');
+      assert(!g.menuRail.items.has('dungeon') && !a.W.document.getElementById('dungeon-button'), 'Eintrag oder Knopf sichtbar');
+      assert(!g.dungeonMenu.open() && !g.dungeonStart() && !g.dungeonScene(), 'Lauf trotz Sperre');
+      assert(g.menuRail.items.has('tower'), 'Leiste kaputt');
+    });
+    await test('Vorschau: Zugang erst, wenn Aeryx einmal besiegt ist (bleibt danach, auch ohne Erstsieg nach Prestige)', () => {
+      AP.dungeon = true;
+      const kills = g.worlds.firstBossKills, had = kills.storm, bk = g.progression.bossKills, hadK = bk.aeryx;
+      delete kills.storm; delete bk.aeryx;
+      g.dungeonRun.offen = false;
+      assert(!g.dungeonStart() && !g.dungeonScene(), 'Lauf ohne Aeryx');
+      assert(g.dungeonMenu.open() && a.W.document.querySelector('#dungeon .dg-locked'), 'Fenster zeigt die Sperre nicht');
+      assert(a.W.document.querySelector('#dungeon [data-dungeon="start"]').disabled, 'Knopf nicht gesperrt');
+      g.dungeonMenu.close();
+      bk.aeryx = 1; // Boss-Zähler (übersteht Prestige, wie beim Turm)
+      g.dungeonMenu.open();
+      assert(!a.W.document.querySelector('#dungeon .dg-locked') && !a.W.document.querySelector('#dungeon [data-dungeon="start"]').disabled, 'nach Aeryx noch gesperrt');
+      g.dungeonMenu.close();
+      delete bk.aeryx; // wie nach Prestige: Erstsieg geleert
+      assert(g.dungeonRun.offen === true && g.dungeonMenu.open() && !a.W.document.querySelector('#dungeon .dg-locked'), 'Zugang bleibt nicht');
+      g.dungeonMenu.close();
+      if (had) kills.storm = had;
+      if (hadK) bk.aeryx = hadK;
+    });
+
+    // Lauf mit festem Startwert beginnen (dungeonStart zieht den Startwert aus Math.random)
+    function startSeed(seed) {
+      const WM = a.W.Math, orig = WM.random;
+      WM.random = () => (seed + 0.5) / 0x7fffffff;
+      try { return g.dungeonStart(); } finally { WM.random = orig; }
+    }
+    const step = (n) => { for (let i = 0; i < n; i++) { g.loop.update(1 / 60); if (!g.player.dead) g.player.hp = g.player.maxHp; } };
+    function reachable(m, W, cracks) { // Breitensuche über freie Kacheln ab dem Start; cracks: Risse gelten als offen (Geheimräume)
+      const S = m.size, T0 = m.tile, seen = new Uint8Array(S * S), q = new Int32Array(S * S);
+      let h = 0, t = 0;
+      const s0 = Math.floor(m.start.y / T0) * S + Math.floor(m.start.x / T0);
+      seen[s0] = 1; q[t++] = s0;
+      while (h < t) {
+        const i = q[h++], x = i % S, y = (i / S) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, j = ny * S + nx;
+          if (nx < 0 || ny < 0 || nx >= S || ny >= S || seen[j] || (W.solid[j] && !(cracks && m.grid[j] === CRACK))) continue;
+          seen[j] = 1; q[t++] = j;
+        }
+      }
+      const hit = new Uint8Array(m.rooms.length);
+      for (let i = 0; i < S * S; i++) if (seen[i] && m.roomOf[i] >= 0) hit[m.roomOf[i]] = 1;
+      return (R) => hit[R.id] === 1;
+    }
+    const runNotes = [], CRACK = a.G.dungeonData.tiles.crack;
+    await test('Ganze Läufe, 5 Startwerte: alle Räume erreichbar, vier Siegel, Tor offen, drei Wiederbelebungen, vierter Tod beendet', () => {
+      for (const seed of [3, 11, 77, 1234, 98765]) {
+        assert(startSeed(seed) && g.dungeonScene() && g.dungeonRun.lauf.seed === seed, 'Start ' + seed);
+        const m = g.dungeonScene().map, W = a.G.obstacles.walls, L = g.dungeonRun.lauf;
+        assert(L.wiederbelebungen === 3 && L.siegel.length === 0, 'Startwerte des Laufs');
+        step(2);
+        const before = reachable(m, W, true), closed = reachable(m, W, false);
+        for (const R of m.rooms) if (R.type === 'geheim') assert(!closed(R), 'Geheimraum ' + R.id + ' ohne Riss erreichbar (' + seed + ')');
+        const aur = m.rooms.find((R) => R.type === 'aurelith');
+        assert(aur && !before(aur), 'Aurelith vor dem Tor erreichbar (' + seed + ')');
+        for (const R of m.rooms) if (R.type !== 'aurelith') assert(before(R), 'Raum ' + R.id + ' nicht erreichbar (' + seed + ')');
+        // jeden Raum außer Aurelith betreten (Arena = Siegel, vorläufig)
+        for (const R of m.rooms) {
+          if (R.type === 'aurelith') continue;
+          g.player.setPosition((R.x + R.w / 2) * m.tile, (R.y + R.h / 2) * m.tile);
+          step(2);
+        }
+        assert(L.siegel.length === 4 && g.dungeonRun.gateOpen(), seed + ': ' + L.siegel.length + ' Siegel');
+        assert(!m.grid.some((k) => k === a.G.dungeonData.tiles.sealGate), 'Siegeltor-Kacheln übrig');
+        const after = reachable(m, W, true);
+        for (const R of m.rooms) assert(after(R), 'nach dem Tor Raum ' + R.id + ' nicht erreichbar (' + seed + ')');
+        assert(L.besucht.length === m.rooms.length - 1, 'besucht ' + L.besucht.length);
+        // drei Tode: Wiederbelebung an der letzten Siegel-Arena, kein Niederlage-Fenster
+        const arena = m.rooms[L.letzterBoss];
+        for (let d = 1; d <= 3; d++) {
+          g.player._die();
+          step(1);
+          assert(!g.player.dead && g.dungeonScene() && L.wiederbelebungen === 3 - d, seed + ': Tod ' + d);
+          assert(!g.loop.pauseReasons.has('defeat'), 'Niederlage-Fenster im Dungeon');
+          const cx = (arena.x + arena.w / 2) * m.tile, cy = (arena.y + arena.h / 2) * m.tile;
+          assert(Math.hypot(g.player.x - cx, g.player.y - cy) < m.tile * 2, 'nicht in der letzten Arena wiederbelebt');
+          step(5);
+        }
+        g.player._die();
+        step(1);
+        assert(!g.dungeonScene() && g.dungeonRun.lauf === null && !g.player.dead && !a.G.obstacles.walls, seed + ': vierter Tod beendet den Lauf nicht');
+        assert(!g.loop.pauseReasons.has('defeat') && g.world.width === 4096, 'nicht sauber im Hauptspiel');
+        runNotes.push(m.rooms.length + ' Räume (' + m.rooms.filter((R) => R.type === 'geheim').length + ' hinter Rissen)');
+      }
+      return runNotes.join(', ');
+    });
+    const tidy = () => { if (g.dungeonRun.lauf) g.dungeonGiveUp(); }; // nach einem Fehlschlag aufräumen
+    tidy();
+    await test('Sieg: nach vier Siegeln Aurelith betreten beendet den Lauf (vorläufig ohne Boss)', () => {
+      assert(startSeed(5), 'Start');
+      const m = g.dungeonScene().map;
+      for (const R of m.rooms) if (R.type === 'boss') { g.player.setPosition((R.x + R.w / 2) * m.tile, (R.y + R.h / 2) * m.tile); step(2); }
+      assert(g.dungeonRun.gateOpen(), 'Tor zu');
+      const A = m.rooms.find((R) => R.type === 'aurelith');
+      g.player.setPosition((A.x + A.w / 2) * m.tile, (A.y + A.h / 2) * m.tile);
+      step(2);
+      assert(!g.dungeonScene() && g.dungeonRun.lauf === null, 'Lauf nicht beendet');
+    });
+    tidy();
+    await test('Im Dungeon gesperrt: Turm, Weltwechsel, Prestige; Fenster zeigt nur „Aufgeben“; Aufgeben beendet', async () => {
+      assert(startSeed(9), 'Start');
+      assert((await g.startTowerRun()) === false && g.towerState().place === 'main', 'Turmlauf im Dungeon');
+      g.towerMenu.open();
+      assert(!g.towerMenu.isOpen, 'Turm-Fenster im Dungeon');
+      const before = g.worlds.currentId;
+      for (const w of a.G.worldData.worlds.map((x) => x.id)) if (w !== before) assert(!g.switchWorld(w), 'Weltwechsel nach ' + w);
+      assert(g.worlds.currentId === before, 'Welt gewechselt');
+      assert(!g.performPrestige || g.performPrestige() === false, 'Prestige im Dungeon');
+      assert(g.dungeonMenu.open(), 'Fenster öffnet im Dungeon nicht');
+      const D = a.W.document.getElementById('dungeon');
+      assert(D.querySelector('[data-dungeon="giveUp"]') && !D.querySelector('[data-dungeon="start"]') && !D.querySelector('[data-dungeon="resume"]'), 'falsche Knöpfe');
+      D.querySelector('[data-dungeon="giveUp"]').click();
+      await wait(50);
+      assert(a.G.confirmDialog.isOpen(), 'keine Rückfrage');
+      a.G.confirmDialog.cancel();
+      await wait(50);
+      assert(g.dungeonScene(), 'Abbrechen beendet trotzdem');
+      assert(g.dungeonGiveUp() && !g.dungeonScene() && g.dungeonRun.lauf === null, 'Aufgeben beendet nicht');
+      AP.dungeon = false;
+    });
+    tidy();
+    AP.dungeon = false;
 
     a.quit(false);
     base.quit(false);

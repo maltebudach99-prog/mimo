@@ -22,6 +22,7 @@
     coins: '<ellipse cx="9" cy="7" rx="6" ry="2.6"/><path d="M3 7v5c0 1.5 2.7 2.6 6 2.6M15 7v3"/><ellipse cx="15" cy="13" rx="6" ry="2.6"/><path d="M9 13v5c0 1.5 2.7 2.6 6 2.6s6-1.1 6-2.6v-5"/>',
     map: '<path d="M12 21s7-6.6 7-12a7 7 0 10-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9" r="2.6"/>',
     tower: '<path d="M6 21V9H4V3h3v2h3V3h4v2h3V3h3v6h-2v12zM10 21v-5h4v5"/>',
+    dungeon: '<path d="M3 21V11a9 9 0 0118 0v10zM7 21v-9a5 5 0 0110 0v9M12 7v3M8.5 9l1.5 2M15.5 9L14 11"/>', // Torbogen mit Fallgitter (0.10)
     cup: '<path d="M7 3h10v6a5 5 0 01-10 0zM7 5H3c0 4 2 6 4.5 6M17 5h4c0 4-2 6-4.5 6M12 14v4M8 21h8M9.5 18h5"/>',
     crystal: '<path d="M12 2l5 6-5 14L7 8zM7 8h10M4 12l3 8M20 12l-3 8"/>',
     news: '<path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/>',
@@ -57,6 +58,7 @@
     { id: 'shop', icon: 'coins', key: 'menuShop', menu: 'shop', lock: 'shop' },
     { id: 'worlds', icon: 'map', key: 'menuWorlds', menu: 'worlds', lock: 'world' },
     { id: 'tower', icon: 'tower', key: null, menu: 'tower', lock: null },
+    { id: 'dungeon', icon: 'dungeon', key: null, menu: 'dungeon', lock: null }, // 0.10: nur wenn G.dungeonVisible() (js/main.js)
     { id: 'journal', icon: 'cup', key: 'menuJournal', menu: 'journal', lock: null },
     { id: 'prestige', icon: 'crystal', key: 'menuPrestige', menu: 'prestige', lock: 'prestige' },
     { id: 'patchnotes', icon: 'news', key: 'menuPatchnotes', menu: 'patchnotes', lock: null, isNew: 'patchnotes' },
@@ -64,7 +66,7 @@
 
   // Symbol je Knopf oben rechts bzw. in der Menü-Übersicht (Knopf-ID → Symbol)
   const buttons = {
-    'patchnotes-button': 'news', 'prestige-button': 'crystal', 'crafting-button': 'anvil', 'tower-button': 'tower', 'worlds-button': 'map',
+    'patchnotes-button': 'news', 'prestige-button': 'crystal', 'crafting-button': 'anvil', 'tower-button': 'tower', 'dungeon-button': 'dungeon', 'worlds-button': 'map',
     'companions-button': 'paw', 'journal-button': 'cup', 'shop-button': 'coins', 'inventory-button': 'bag', 'skills-button': 'star',
     'talents-button': 'tree', 'menu-button': 'pause',
   };
