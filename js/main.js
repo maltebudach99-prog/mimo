@@ -1614,6 +1614,7 @@
     centerPlayer();
     dungeonPrepare(resume ? resume.besucht : null);
     dungeonPopulate(resume ? resume.geraeumt : null);
+    dungeonLockSync(false, true);
     if (resume) {
       const P = dungeonRespawnSpot(resume, false);
       player.setPosition(P.x, P.y);
@@ -1635,10 +1636,17 @@
     dungeonScene.prepare(viewWidth, viewHeight);
     dungeonIntro = G.dungeonData.render.intro;
   }
-  // Räume belegen (D2e): Stärke wie Welle scalingWave der aktuellen Welt, ohne Entfesselte (vorläufig bis D8); cleared = geräumte Räume
-  function dungeonPopulate(cleared) {
-    const sc = Object.assign({}, waves.scalingFor(G.dungeonData.scalingWave));
+  // Räume belegen (D2e): feste Stärke (D3a, js/data/dungeon.js strength) – in jeder Welt gleich, ohne Entfesselte; cleared = geräumte Räume
+  function dungeonScaling(stufe) {
+    const S = G.dungeonData.strength, L = S.levels[Math.max(0, Math.min(S.levels.length - 1, (stufe || 1) - 1))];
+    const sc = Object.assign({}, waves.scalingFor(S.wave, G.worldData.byId[S.world]));
+    sc.hpMult = L.hp * (G.balance ? G.balance.enemyHp : 1);
+    sc.damageMult = L.damage * (G.balance ? G.balance.enemyDamage : 1);
     sc.affixWave = 0;
+    return sc;
+  }
+  function dungeonPopulate(cleared) {
+    const sc = dungeonScaling(dungeonRun.lauf ? dungeonRun.lauf.stufe : dungeonRun.stufe);
     enemySystem.clear(); // keine wachen Gegner der vorigen Belegung doppelt
     dungeonRoster.populate(dungeonScene.map, sc, cleared);
     enemySystem.roster = dungeonRoster;
@@ -1716,8 +1724,49 @@
     saveManager.save('dungeon');
   }
   function dungeonRoomCleared(id) {
+    if (dungeonScene) { dungeonImage.refreshRoom(id); dungeonLockSync(true, false); }
     if (!dungeonRun.clearRoom(id)) return;
     saveManager.save('dungeon');
+  }
+  // ----- Wächtertür (0.10 D3a): Die Arenatür eines Flügels bleibt zu, bis seine Kampfräume geräumt sind (G.dungeonData.arenaLock).
+  // Gezählt werden Räume mit lebenden Gegnern (auch leer erzeugte Räume zählen als geräumt – die Tür hängt nie fest).
+  // Vorhof, Geheim- und besondere Räume zählen nicht. Kacheln: arenaLocked (fest) ↔ arenaDoor (offen); nichts davon wird gespeichert.
+  const dungeonLocks = []; // Schilder über verschlossenen Türen (dungeonScene.locks)
+  function dungeonRoomOpen(id) {
+    const R = dungeonScene && dungeonScene.map.rooms[id];
+    return !!R && G.dungeonData.arenaLock.rooms.indexOf(R.type) >= 0 && dungeonRoster.roomLeft(id) > 0;
+  }
+  dungeonImage.roomOpen = dungeonRoomOpen;
+  function dungeonLockLeft(wing) {
+    const rooms = dungeonScene.map.rooms;
+    let n = 0;
+    for (let k = 0; k < rooms.length; k++) if (rooms[k].wing === wing && dungeonRoomOpen(k)) n++;
+    return n;
+  }
+  // announce: geöffnete Tür melden; paint: Kampfräume auf der Karte neu färben (nach dem Belegen)
+  function dungeonLockSync(announce, paint) {
+    const m = dungeonScene.map, tk = G.dungeonData.tiles, W = dungeonScene.walls, A = G.dungeonData.arenaLock, T = m.tile, S = m.size;
+    if (paint) for (let k = 0; k < m.rooms.length; k++) if (A.rooms.indexOf(m.rooms[k].type) >= 0) dungeonImage.refreshRoom(k);
+    dungeonLocks.length = 0;
+    for (const E of m.edges) {
+      if (E.kind !== 'arena' || !E.gate || !E.gate.length) continue;
+      const left = A.on ? dungeonLockLeft(m.rooms[E.target].wing) : 0;
+      const want = left > 0 ? tk.arenaLocked : tk.arenaDoor;
+      let opened = false, x = 0, y = 0;
+      for (const i of E.gate) {
+        x += (i % S + 0.5) * T;
+        y += (Math.floor(i / S) + 0.5) * T;
+        if (m.grid[i] === want) continue;
+        if (m.grid[i] === tk.arenaLocked) opened = true;
+        m.grid[i] = want;
+        W.setSolid(i, left > 0);
+        dungeonScene.invalidateTile(i);
+        dungeonImage.refresh(i);
+      }
+      if (left > 0) dungeonLocks.push({ x: x / E.gate.length, y: y / E.gate.length, text: G.t(left === 1 ? 'dungeon.lock.one' : 'dungeon.lock.many', { n: left }), w: 0 });
+      else if (opened && announce) waveHud.showBanner(G.t('dungeon.lock.open'), G.t('dungeon.lock.openSub'), '#8fc8f0');
+    }
+    dungeonScene.locks = dungeonLocks;
   }
   // Siegeltor öffnen: Kacheln werden Boden (Wände, Wegeraster, Bildkacheln, Karte)
   function dungeonOpenGate(silent) {
@@ -2502,5 +2551,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonFog, dungeonImage, dungeonMapMenu, dungeonMenu, dungeonRun, runes, dungeonStart, dungeonContinue, dungeonGiveUp, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonFog, dungeonImage, dungeonMapMenu, dungeonMenu, dungeonRun, runes, dungeonStart, dungeonContinue, dungeonGiveUp, dungeonEnter, dungeonLeave, dungeonScaling, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

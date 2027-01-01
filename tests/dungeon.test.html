@@ -319,6 +319,13 @@
     const a = await boot(1);
     const g = a.g, GO = a.G.obstacles;
     const scaling = () => g.waves.floorPlan ? g.waves.floorPlan.scaling : g.waves.scaling;
+    // D3a: feste Dungeon-Stärke (js/data/dungeon.js strength) – eigener Test unten mit den echten Werten; Bewegung, Aufwachen und Läufe
+    // prüfen mit schwacher Stärke (etwa wie D2), sonst fällt der Testspieler zwischen wachen Gegnern und der Lauf endet
+    const STRENGTH = a.G.dungeonData.strength.levels.map((L) => Object.assign({}, L));
+    { // wie bis D2: Welle 20 der aktuellen Welt
+      const o = g.waves.scalingFor(20, a.G.worldData.byId[g.worlds.currentId]), B = a.G.balance || { enemyHp: 1, enemyDamage: 1 };
+      a.G.dungeonData.strength.levels[0] = { hp: o.hpMult / B.enemyHp, damage: o.damageMult / B.enemyDamage };
+    }
     // D2e: Raum-Gegner schlafen/wachen nur in den Tests dafür (unten); davor ruht die Belegung, damit die Wand-Tests ihre eigenen Gegner prüfen
     const rosterUpdate = g.dungeonRoster.update;
     g.dungeonRoster.update = function () {};
@@ -483,8 +490,9 @@
     await test('Gegner: je Startwert 1–20 aus jedem Raum zum Spieler am Eingang – kommt an, hängt höchstens 0,5 s, nie in der Wand, kein Durchlass', () => {
       g.dungeonLeave();
       const GF = a.G.dungeonData.flow; // Werte des eingebetteten Spiels (nicht der Testseite)
-      const keep = GF.radius;
+      const keep = GF.radius, AL = a.G.dungeonData.arenaLock, keepLock = AL.on;
       GF.radius = 1000; // ganze Karte (im Spiel 70 Kacheln)
+      AL.on = false; // auch aus den Arenen (Wächtertür D3a: eigener Test)
       let runs = 0, worstHang = 0, longest = 0, worstWhere = '';
       try {
         for (let seed = 1; seed <= 20; seed++) {
@@ -522,7 +530,7 @@
           g.enemySystem.clear();
           g.dungeonLeave();
         }
-      } finally { GF.radius = keep; }
+      } finally { GF.radius = keep; AL.on = keepLock; }
       assert(worstHang <= 0.5, 'hängt ' + worstHang.toFixed(2) + ' s: ' + worstWhere);
       return runs + ' Läufe, längster ' + longest.toFixed(1) + ' s, längstes Hängen ' + worstHang.toFixed(2) + ' s';
     });
@@ -568,6 +576,8 @@
       if (g.patchNotesMenu.isOpen) g.patchNotesMenu.close();
       g.enemySystem.clear();
     }
+    // Stufenaufstieg wie ein Spieler wählen (seit D3a holen Gegner auf, die Tests davor töten mehr und steigen auf)
+    function settle() { for (let i = 0; i < 10 && g.upgradeChoice.isOpen; i++) a.W.dispatchEvent(new a.W.KeyboardEvent('keydown', { code: 'Digit1' })); }
     function enterAt(seed) {
       if (g.dungeonScene()) g.dungeonLeave();
       assert(g.dungeonEnter(seed), 'Betreten ' + seed);
@@ -822,6 +832,8 @@
       const GF = AG.dungeonData.flow, keepR = GF.radius, keepW = SL.wakeSteps;
       const total = R.recs.length;
       let peak = 0;
+      const pl = g.player, tkd = pl.takeDamage;
+      pl.takeDamage = () => 0; // 80 wache Gegner bei fester Dungeon-Stärke (D3a): der Spieler überlebt, der Lauf bleibt offen
       try {
         GF.radius = 1000; SL.wakeSteps = 1000; W.flowTile = -1; // alle dürfen aufwachen
         for (let i = 0; i < 90; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; peak = Math.max(peak, R.awake); assert(R.awake <= SL.maxAwake, 'wach ' + R.awake); }
@@ -855,6 +867,7 @@
       const alive = R.recs.filter((r) => !r.dead).length;
       assert(alive === total - 5 && R.left === alive, 'verloren: ' + (total - 5 - alive));
       assert(g.enemySystem.pool.active.filter((e) => e.alive).every((e) => W.flowSteps(e.x, e.y) >= 0), 'wacher Gegner außerhalb des Wegerasters');
+      pl.takeDamage = tkd;
       return total + ' Gegner, höchstens ' + peak + ' wach, ' + R.sleeps + '× eingeschlafen, ' + R.wakes + '× aufgewacht';
     });
 
@@ -1011,6 +1024,7 @@
       const mini = new AG.DungeonMiniMap(im);
       mini.render(c, 1280, g.player); // Reste des vorigen Tests übernehmen
       puts = 0; draws = 0;
+      g.player.takeDamage = () => 0; // nur das Kartenbild zählt (aufholende Gegner, D3a)
       try {
         for (let k = 0; k < 60; k++) { g.loop.update(1 / 60); mini.render(c, 1280, g.player); }
         assert(puts === 0 && draws === 60, 'Stillstand: ' + puts + ' Neuzeichnungen, ' + draws + ' drawImage');
@@ -1018,10 +1032,11 @@
         g.player.setPosition(g.player.x + 3 * m.tile, g.player.y); // drei Felder weiter (deckt am Rand auf)
         g.loop.update(1 / 60); mini.render(c, 1280, g.player);
         return 'Stillstand 0, nach Feldwechsel ' + puts + ' Neuzeichnung(en)';
-      } finally { delete im.ctx.putImageData; }
+      } finally { delete im.ctx.putImageData; delete g.player.takeDamage; }
     });
 
     await test('Große Karte: M öffnet sie statt der Weltkarte; Maus ziehen, Mausrad, zwei Finger, Controller-Sticks; Esc schließt', () => {
+      settle();
       const MM = g.dungeonMapMenu, W = a.W;
       W.dispatchEvent(new W.KeyboardEvent('keydown', { code: 'KeyM' }));
       assert(MM.isOpen && !g.worldMenu.isOpen && g.loop.paused, 'M öffnet die große Karte nicht');
@@ -1063,6 +1078,7 @@
     });
 
     // ---------- D2g: Lauf mit Start, Tod, Wiederbelebungen und Ende ----------
+    settle();
     g.dungeonRoster.update = rosterUpdate; // ab hier echte Räume mit schlafenden Gegnern
     const AP = a.G.preview;
     await test('Für Spieler gesperrt: kein Menüeintrag, kein Knopf, kein Lauf (G.dungeonRelease, publish.ps1 prüft denselben Schalter)', () => {
@@ -1118,6 +1134,9 @@
     }
     const runNotes = [], CRACK = a.G.dungeonData.tiles.crack;
     await test('Ganze Läufe, 5 Startwerte: alle Räume erreichbar, vier Siegel, Tor offen, drei Wiederbelebungen, vierter Tod beendet', () => {
+      const AL = a.G.dungeonData.arenaLock, keepLock = AL.on;
+      AL.on = false; // Wächtertür (D3a): eigener Test unten
+      try {
       for (const seed of [3, 11, 77, 1234, 98765]) {
         assert(startSeed(seed) && g.dungeonScene() && g.dungeonRun.lauf.seed === seed, 'Start ' + seed);
         const m = g.dungeonScene().map, W = a.G.obstacles.walls, L = g.dungeonRun.lauf;
@@ -1156,6 +1175,7 @@
         assert(!g.loop.pauseReasons.has('defeat') && g.world.width === 4096, 'nicht sauber im Hauptspiel');
         runNotes.push(m.rooms.length + ' Räume (' + m.rooms.filter((R) => R.type === 'geheim').length + ' hinter Rissen)');
       }
+      } finally { AL.on = keepLock; }
       return runNotes.join(', ');
     });
     const tidy = () => { if (g.dungeonRun.lauf) g.dungeonGiveUp(); }; // nach einem Fehlschlag aufräumen

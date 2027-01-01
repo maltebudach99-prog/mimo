@@ -1,4 +1,29 @@
-# Ãœbergabe â€“ Stand 01.01.2027 (**0.10 Dungeon in Arbeit** auf `patch/0.10` (von `patch/0.9`), D2 fertig (D2aâ€“D2h), Spieltest vorbereitet; G.VERSION 0.9, **Format 25**; 0.9 verÃ¶ffentlicht `v0.9`; Browser unverÃ¤ndert 0.5.1)
+# Übergabe – Stand 01.01.2027 (**0.10 Dungeon in Arbeit** auf `patch/0.10`, D2 fertig (hochgeladen bis 387ac2e), **D3 Teil 1 angefangen – NICHT hochgeladen**; G.VERSION 0.9, **Format 25**; 0.9 veröffentlicht `v0.9`; Browser unverändert 0.5.1)
+
+## 0.10 Etappe D3 Teil 1 – PAUSE (Zwischenstand nur lokal, Tests dungeon 37/44 → nicht hochgeladen)
+Auftrag: „D3 Teil 1 (Gegnerstärke, Wächtertür, Umgebung)“ (D3a Spielgefühl, D3b Umgebung). Das Spiel läuft (Dungeon betreten geprüft), obstacles 52/52.
+**D3a fertig (lokal, ungetestet im Ganzen):**
+- Feste Stärke: `js/data/dungeon.js` `strength: { world: 'storm', wave: 20, levels: [{ hp: 2000, damage: 40 }], enemyHp: { lightWarden: 0.25 } }` (ersetzt `scalingWave`);
+  `js/main.js` `dungeonScaling(stufe)` (Tempo/Belohnung wie Sturm Welle 20, Leben/Schaden fest × G.balance, affixWave 0; in G.game exportiert), `dungeonPopulate` nutzt es.
+  `js/systems/dungeon.js` `_wake`: Lebensfaktor je Art über vorhandenes `options.hpFactor` (wiederverwendetes `WAKE_OPTS`). Lichtschildner (330 Leben + Frontschild) bestimmte sonst allein die Raumdauer.
+- Aufholen: `js/data/dungeon.js` `catchUp { near: 480, far: 1100, max: 1.7, cap: 1.15 }`; `js/systems/enemyAI.js` `catchUpStep` (nur mit O.walls, Ziel Spieler, Bewegung zum Spieler; gedeckelt auf 1,15 × schnellste Klasse; schnellere Arten bleiben wie sie sind).
+- Messung (Bot `Ausgaben/0.10-dungeon/d3/raumbot.gen.js` → shot.ps1, je Kampf-/Vorhofraum, Startwerte 21,42,99; vorher = alte Skalierung Sturm W20, Startwerte 11,3,77):
+  Krieger 85 vorher 3,4 s je Raum / nachher Mittel 21 s (Median 17,5), keine Tode, tiefstes Leben min 59 %. Krieger 100: 15 s, keine Tode. Paladin 85: 27 s, 3 Tode von 31.
+  Magier 85: 25 s, **14 Tode von 31** – fast unabhängig vom Schaden (auch bei 20: 11 Tode). Ursache: Bot weicht Geschossen nie aus, trinkt nicht (Schaden v. a. Pfeile/Kugeln). Offen: echter Spieltest Magier.
+  Kampfzeit je Lauf: vorher ≈ 0,5 min, nachher Krieger ≈ 2,6 min → Lauf ohne Bosse ≈ 6 min vorher, ≈ 8 min nachher (Laufweg 5,3 min aus D2).
+**D3a halb fertig – Wächtertür:**
+- Eingebaut: Kachelart `arenaLocked: 5` (nur zur Laufzeit), `arenaLock { on, rooms: ['kampf'], font, lift }`, Farben `mapColors[5]`, `mapColors.open`, `look.gates[5]`, `look.gateGlow[5]`, `look.lock` (`js/data/dungeon.js`).
+  `js/main.js`: `dungeonRoomOpen`, `dungeonLockLeft`, `dungeonLockSync(announce, paint)` (nach `dungeonPopulate` in `dungeonEnter`; in `dungeonRoomCleared`), Banner beim Öffnen.
+  `js/world/dungeonScene.js`: Gitterstäbe, Schild „Noch N Räume“ (`this.locks`). `js/ui/dungeonMap.js`: `roomOpen`, `refreshRoom`, Farbe „Raum mit Gegnern“, Legende.
+  Texte `js/data/lang/de.js`: dungeon.lock.one/many/open/openSub, dungeon.map.arenaLocked/open (redakteur noch nicht gefragt).
+- `tests/dungeon.test.html` angepasst: Teststärke = alte Werte (Welle 20 der aktuellen Welt, `STRENGTH` hält die echten), Sperre in „Gegner aus jedem Raum“ und „Ganze Läufe“ aus, Spieler unverwundbar in „Höchstens 80 wach“ und „Kleine Karte“.
+- **Kaputt (dungeon 37/44):** ab „Große Karte: M öffnet …“ scheitern 7 Tests (Große Karte, Vorschau/Aeryx, Ganze Läufe „Start 3“, Sieg, Im Dungeon gesperrt, Neustart ×2).
+  Vermutung: Folgefehler – in einem Test davor stirbt der Testspieler (aufholende Gegner) und der Dungeon endet, oder ein Lauf bleibt offen (startSeed scheitert, weil `dungeonRun.lauf` noch besteht / Szene fehlt).
+  Prüfweg: wie in dieser Sitzung eine Arbeitskopie `tests/dungeontmp.test.html` mit DEBUG-Test (Stapel von `g.player._die` sammeln), danach löschen.
+- Noch offen in D3a: eigene Tests (feste Stärke gleich in jeder Welt, Lichtschildner-Faktor, Aufholen ohne Sprung/Deckel, Tür zu/auf + Text + Karte, 1000 Startwerte: jeder Kampfraum ohne Arena erreichbar, Lauf nie festhängend, `arenaLock.on=false` öffnet), Seiten enemies/allies/tower/worlds, code-pruefer, redakteur (Türtext), CHANGELOG/patchnotes (Neu/Balance), Commit.
+**D3b (Umgebung): noch nicht begonnen.** Vorlagen b18/b19/b10/b11 (Ausgaben/0.9-dungeon/bilder), entwurf/0.10-dungeon/look/look.js, Ausgaben/0.10-dungeon/look/art-director.md. Plan: ganze Karte als ein G.obstacles-Satz (Kapazität nur im Dungeon anheben, Turm bleibt 96 je Raum), Steine auch im Wegeraster.
+**Genauer nächster Schritt:** die 7 Folgefehler in tests/dungeon.test.html finden und beheben (erst Debug-Kopie), dann dungeon + obstacles grün → Upload „Zwischenstand D3 Teil 1“; danach die offenen D3a-Punkte oben, dann D3b.
+Testordner `Desktop\MIMO-Dungeon-Test` unverändert (Platz 1 noch Krieger St. 100 – für D3 auf Krieger 85 umstellen). Kein Electron/Test von mir läuft mehr.
 
 ## 0.10 Etappe D2 Teil 2 (D2eâ€“D2h) (01.01.2027, patch/0.10) â€“ Format 25, Dungeon fÃ¼r Spieler gesperrt (G.dungeonRelease)
 - Commits: D2e 1a9a2fc, D2f b564770, D2g 1c79a83, D2h 774396e. Nach D2h-Commit lokal noch: kleine Karte 4 px je Kachel (`js/data/dungeon.js` mini.tilePx), Fenster â€žDungeonâ€œ 680 px breit (`css/style.css`) â€“ beim nÃ¤chsten Upload mitnehmen.

@@ -45,7 +45,8 @@
       // Farbstufen je Bodenplatte (8 Stufen, einmal) statt Farbtexte je Kachel
       this._floor = [];
       for (let k = 0; k < 8; k++) this._floor.push(shadeHex(L.floor, (k / 7 - 0.5) * 2 * L.shade));
-      this._gates = [G.dungeonData.tiles.arenaDoor, G.dungeonData.tiles.sealGate, G.dungeonData.tiles.crack];
+      this._gates = [G.dungeonData.tiles.arenaDoor, G.dungeonData.tiles.sealGate, G.dungeonData.tiles.crack, G.dungeonData.tiles.arenaLocked];
+      this.locks = null; // verschlossene Arenatüren (D3a, main.js dungeonLockSync): { x, y, text, w } – Schild über der Tür
       this.theme = {
         background: L.background,
         ground: { base: L.floor, variant: L.floorAlt, border: L.wallEdge },
@@ -133,6 +134,10 @@
           if (L.gateGlow[kind]) { ctx.fillStyle = L.gateGlow[kind]; ctx.fillRect(c * T, r * T, T, T); }
           ctx.fillStyle = L.gates[kind];
           ctx.fillRect(c * T + 10, r * T + 10, T - 20, T - 20);
+          if (kind === tk.arenaLocked) { // Gitterstäbe (D3a)
+            ctx.fillStyle = L.lock.bars;
+            for (let b = 0; b < 3; b++) { ctx.fillRect(c * T + 16 + b * 14, r * T + 8, 4, T - 16); ctx.fillRect(c * T + 8, r * T + 16 + b * 14, T - 16, 4); }
+          }
         }
       }
       ctx.fillStyle = L.wallEdge; // Wandkante: Seiten einer Wandkachel zum Boden
@@ -174,6 +179,29 @@
           if (x > camX + viewW || y > camY + viewH || x + w < camX || y + h < camY) continue;
           ctx.fillRect(x, y, w, h);
         }
+      }
+      // Schild an verschlossenen Arenatüren: wie viele Kampfräume des Flügels noch offen sind (Text nur bei Änderung neu, main.js)
+      const locks = this.locks;
+      if (locks && locks.length) {
+        const A = G.dungeonData.arenaLock, K = L.lock;
+        ctx.font = 'bold ' + A.font + 'px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let k = 0; k < locks.length; k++) {
+          const q = locks[k];
+          if (q.x < camX - 200 || q.x > camX + viewW + 200 || q.y < camY - 100 || q.y > camY + viewH + 100) continue;
+          if (!q.w) q.w = ctx.measureText(q.text).width + A.font * 1.2;
+          const y = q.y - A.lift, h = A.font * 1.8;
+          ctx.fillStyle = K.plate;
+          ctx.fillRect(q.x - q.w / 2, y - h / 2, q.w, h);
+          ctx.strokeStyle = K.border;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(q.x - q.w / 2, y - h / 2, q.w, h);
+          ctx.fillStyle = K.text;
+          ctx.fillText(q.text, q.x, y + 1);
+        }
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
       }
     }
   }

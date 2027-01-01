@@ -16,6 +16,7 @@
   // Bild der Karte (gemeinsam für kleine und große Karte)
   class DungeonMapImage {
     constructor() {
+      this.roomOpen = null; // (Raum-Index) → true = Kampfraum mit Gegnern (D3a, main.js)
       this.canvas = null;
       this.ctx = null;
       this.data = null;
@@ -34,7 +35,7 @@
       this.ctx = this.canvas.getContext('2d');
       this.data = this.ctx.createImageData(S, S);
       const C = G.dungeonData.mapColors;
-      this.colors = { floor: rgba(C.floor), corridor: rgba(C.corridor), wall: rgba(C.wall), 2: rgba(C[2]), 3: rgba(C[3]), 4: rgba(C[4]) };
+      this.colors = { floor: rgba(C.floor), corridor: rgba(C.corridor), wall: rgba(C.wall), open: rgba(C.open), 2: rgba(C[2]), 3: rgba(C[3]), 4: rgba(C[4]), 5: rgba(C[5]) };
       for (let i = 0; i < fog.seen.length; i++) if (fog.seen[i]) this._px(i);
       fog.dirty.length = 0;
       this.ctx.putImageData(this.data, 0, 0);
@@ -42,7 +43,8 @@
 
     _px(i) {
       const m = this.map, k = m.grid[i], T = G.dungeonData.tiles;
-      const c = k === T.wall ? this.colors.wall : k === T.floor ? (m.roomOf[i] >= 0 ? this.colors.floor : this.colors.corridor) : this.colors[k];
+      const ro = m.roomOf[i];
+      const c = k === T.wall ? this.colors.wall : k === T.floor ? (ro < 0 ? this.colors.corridor : this.roomOpen && this.roomOpen(ro) ? this.colors.open : this.colors.floor) : this.colors[k];
       const d = this.data.data, o = i * 4;
       d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
     }
@@ -55,6 +57,15 @@
       dirty.length = 0;
       this.ctx.putImageData(this.data, 0, 0);
       return true;
+    }
+
+    // Raum neu (D3a: geräumt → Bodenfarbe statt „noch Gegner“); roomOpen(id) liefert main.js
+    refreshRoom(id) {
+      const R = this.map && this.map.rooms[id];
+      if (!R) return;
+      const S = this.map.size;
+      for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) { const i = y * S + x; if (this.fog.seen[i] && this.map.roomOf[i] === id) this._px(i); }
+      this.ctx.putImageData(this.data, 0, 0);
     }
 
     // Kachel i neu (Tor geöffnet)
@@ -178,7 +189,7 @@
       const C = G.dungeonData.mapColors;
       this.root.querySelector('#dungeon-map-legend').innerHTML =
         `<span><i class="dmap-dot" style="background:${C.player}"></i>${G.t('dungeon.map.you')}</span><span><i class="dmap-ring" style="border-color:${C.start}"></i>${G.t('dungeon.map.entrance')}</span><span><i style="background:${C[3]}"></i>${G.t('dungeon.map.sealGate')}</span>` +
-        `<span><i style="background:${C[2]}"></i>${G.t('dungeon.map.arena')}</span><span><i style="background:${C.floor}"></i>${G.t('dungeon.map.room')}</span>`;
+        `<span><i style="background:${C[2]}"></i>${G.t('dungeon.map.arena')}</span><span><i style="background:${C[5]}"></i>${G.t('dungeon.map.arenaLocked')}</span><span><i style="background:${C.open}"></i>${G.t('dungeon.map.open')}</span><span><i style="background:${C.floor}"></i>${G.t('dungeon.map.room')}</span>`;
       this.root.classList.remove('hidden');
       this.input.clear();
       this.loop.setPaused(true, 'dungeonMap');

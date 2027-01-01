@@ -11,6 +11,7 @@
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
+  const WAKE_OPTS = { hpFactor: 1 }; // D3a: wiederverwendet (keine Allokation beim Aufwachen)
 
   class DungeonRoster {
     constructor() {
@@ -169,7 +170,9 @@
     }
 
     _wake(rec, sys) {
-      const e = sys.spawnEnemy(rec.id, rec.x, rec.y, this.scaling);
+      const hf = G.dungeonData.strength.enemyHp[rec.id]; // D3a: Lebensfaktor der Art im Dungeon (wie Fußvolk im Turm)
+      WAKE_OPTS.hpFactor = hf || 1;
+      const e = sys.spawnEnemy(rec.id, rec.x, rec.y, this.scaling, WAKE_OPTS);
       if (!e) return false;
       if (rec.hp > 0) e.hp = Math.min(e.maxHp, rec.hp);
       e.dungeonRec = rec;

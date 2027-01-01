@@ -3126,3 +3126,23 @@ Damit sind die offenen Fragen aus `docs/patch-0.10-dungeon-plan.md` Abschnitt 9 
 - Dem Nutzer einzeln gezeigt und bestätigt: Eingang in der Mitte mit vier Flügeln und Wächter am Ende, Sonnenstein als Rückweg, schlafende Gegner, Todesangriff nur bei Aurelith Phase 4, mindestens 12 s je Bossphase, Zwillinge mit zwei Lebensbalken (Überlebender wird stärker), Mortheos behält Name und Bilder (nur Angriffsnamen klar verschieden), Varkalon schiefergrau.
 - Als Technik und Zahlen nach Empfehlung, dem Nutzer nur zusammengefasst genannt: Eingang zählt zu den Räumen, Aufwachen bei 40 und Einschlafen ab 70 Kacheln, Kosten der Runensteine, Fokus mit Untergrenze 0,3, Gegner als Aussehens-Varianten. Zahlen in D7 nachmessen.
 - Ablauf: D2 in zwei Aufträgen, Teil 1 = Start von 0.10 und D2a bis D2d, Teil 2 = D2e bis D2h mit Spieltest.
+
+## Prüfung 0.10 D2 Teil 1 (D2a bis D2d, 01.01.2027, Berater, Commits 40701ff bis 39d411d): in Ordnung
+- `main` 1a6318f und neuestes Release v0.9 unverändert, kein Zugang für Spieler. Code der Einstiege, Karte und Bilder angesehen. Selbst wiederholt: 509/509 auf 12 Seiten (dungeon, obstacles, abilities, allies, classes, tower, enemies, worlds, save, release, patchnotes, game), kein Wackler.
+- GitHub zeigt in `publish.ps1` 954 geänderte Zeilen. Geprüft: inhaltlich nur `$devBranch` und `$devBase`, keine Syntaxfehler.
+- Empfehlungen für Teil 2: Gegner im Gang leicht auffächern statt Gänsemarsch. Siegeltor und Arenatür sind im einfachen Look noch goldfarben (`js/data/dungeon.js`, gates), Gold ist aber Legendär vorbehalten, also warmweiß bzw. hellblau.
+- Im Spieltest beobachten: Die Karte verzweigt sich wenig (Baum mit höchstens einer Schleife je Flügel). Ob es sich wie ein Labyrinth anfühlt, entscheidet der Nutzer nach Teil 2.
+
+## Prüfung 0.10 D2 Teil 2 (D2e bis D2h, 01.01.2027, Berater, Stand 387ac2e): in Ordnung, Spieltest frei
+- `main` 1a6318f und neuestes Release v0.9 unverändert, Dungeon gesperrt (`G.dungeonRelease.zitadelle = false`), Migration 24 → 25 legt nur zwei Bereiche an. Selbst wiederholt: 491/491 auf 12 Seiten (dungeon, save, slots, release, vorschau, patchnotes, i18n, obstacles, allies, tower, enemies, worlds). VS Code: 1234/1234.
+- Testordner `Desktop\MIMO-Dungeon-Test` nutzt ein eigenes Profil, spielt aber den Arbeitsstand aus dem Projektordner: nicht testen, während VS Code baut.
+- Nach dem Spieltest entscheiden: Labyrinth-Gefühl (Median 5 Abzweigungen, nur 2 Sackgassen ohne Ziel), Lauflänge (6 bis 7 min ohne Bosse, Ziel gesamt 20 bis 30), Gegnerdichte, Tod in der Statistik, Meisterschafts-Lauf im Dungeon.
+- Für D3: Held im Gedränge schlecht zu sehen (heller Schein), Wandkante kräftiger, Höchstwert beim Bildaufbau (35,6 ms unter Last, Ziel 25), übrig gebliebene Gegner bei Startwert 11 klären.
+
+## Erster Spieltest Dungeon 0.10 (01.01.2027, Nutzer, ohne Bosse)
+- Wörtlich: „ohne bosse ging schnell, monster haben sich zu leicht angefühlt, da man auch sehr schnell ist und denen einfach weglaufen kann, erkunden ist gut, der Aufbau ist gut so, Karte ist auch top“.
+- **Abgenommen:** Labyrinth-Aufbau, Erkunden, Karte. Nicht mehr umbauen.
+- **Ursache für „zu leicht“ im Code:** Die Gegner haben die Stärke von Welle 20 der Welt, in der man zuletzt war (`js/main.js` dungeonPopulate, `scalingWave: 20`). Im Wald gestartet ist der Dungeon also viel leichter als vom Sturmgipfel aus. Er braucht eine eigene, feste Stärke, unabhängig von der Welt (Einsteiger = Krieger Stufe 85, erst ab Aeryx offen).
+- **Weglaufen:** Normale Räume sind offen, Gegner 95 bis 235 schnell. Empfehlung: Die Arenatür eines Wächters öffnet erst, wenn die Kampfräume seines Flügels geräumt sind, dazu holen verfolgende Gegner auf. Den Spieler nicht verlangsamen. Wartet auf den Nutzer.
+- **Look, Nutzer wörtlich:** „optisch muss auch auf jeden Fall noch mehr gehen, mehr Texturen, Steine im Weg, sowas“. In D3: deutlich mehr Textur, Geröll, Trümmer und Säulen, davon ein Teil mit Kollision. Maßstab sind b18, b11 und b19.
+- Türregel und Aufholen: vom Nutzer nicht ausdrücklich bestätigt, als Empfehlung in D3 Teil 1 aufgenommen und im Spieltest zu prüfen (abschaltbar per Datenwert).

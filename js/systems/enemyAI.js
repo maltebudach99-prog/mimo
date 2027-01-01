@@ -156,8 +156,10 @@
         }
     }
 
-    const step = e.speed * speedFactor * e.slowFactor * e.auraSpeed * dt; // auraSpeed: Tempo-Aura (Wolkenreiter, 0.6 T3)
     const O = G.obstacles;
+    let step = e.speed * speedFactor * e.slowFactor * e.auraSpeed * dt; // auraSpeed: Tempo-Aura (Wolkenreiter, 0.6 T3)
+    // Dungeon (0.10 D3a): Verfolger holen weit weg auf (catchUp, js/data/dungeon.js) – in Kampfnähe normales Tempo
+    if (O.walls && toPlayer && dist > CATCH.near && CATCH.max > 1 && mx * nx + my * ny > 0) step = catchUpStep(step, dist, dt);
     // Dungeon (0.10 D2c): Wand zwischen Gegner und Ziel → dem gemeinsamen Wegeraster folgen (Weg um Ecken und durch Gänge);
     // mit freier Sicht oder beim Rückzug wie bisher. Ohne Dungeon ist O.walls null (keine Abfrage).
     // Das Raster führt zum Spieler; ein Verbündeter als Ziel steht nie hinter einer Wand (enemySystem.targetFor).
@@ -190,6 +192,17 @@
   }
 
   const FLOW_SMOOTH = 10; // 1/s: Glättung der Richtung im Wegeraster (D2e)
+  // Aufholen (0.10 D3a): Faktor steigt von near bis far linear auf max; gedeckelt auf cap × Tempo der schnellsten Klasse
+  // (schnellere Arten behalten ihr Tempo, werden aber nie zusätzlich schneller). Nur Tempo, kein Sprung, kein Treffer.
+  const CATCH = (G.dungeonData && G.dungeonData.catchUp) || { near: 0, far: 1, max: 1, cap: 1 };
+  let catchCap = 0;
+  function catchUpStep(step, dist, dt) {
+    if (dt <= 0) return step;
+    if (!catchCap) for (const id in G.classes) catchCap = Math.max(catchCap, G.classes[id].stats.speed * CATCH.cap);
+    const k = Math.min(1, (dist - CATCH.near) / (CATCH.far - CATCH.near));
+    const v = step / dt, boosted = v * (1 + (CATCH.max - 1) * k);
+    return Math.min(boosted, Math.max(v, catchCap)) * dt;
+  }
   // Dungeon (0.10 D2e): fester Seitenversatz −1…1 je Gegner aus der Seriennummer (goldener Schnitt, gleichmäßig verteilt)
   function laneOf(e) {
     const f = (e.serial * 0.6180339887) % 1;
