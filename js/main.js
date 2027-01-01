@@ -1750,7 +1750,8 @@
     dungeonLocks.length = 0;
     for (const E of m.edges) {
       if (E.kind !== 'arena' || !E.gate || !E.gate.length) continue;
-      const left = A.on ? dungeonLockLeft(m.rooms[E.target].wing) : 0;
+      const T0 = m.rooms[E.target], L = dungeonRun.lauf; // Siegel schon geholt (z. B. Lauf von vor D3a): Tür bleibt offen, nie eingesperrt
+      const left = A.on && !(L && T0.boss && L.siegel.indexOf(T0.boss) >= 0) ? dungeonLockLeft(T0.wing) : 0;
       const want = left > 0 ? tk.arenaLocked : tk.arenaDoor;
       let opened = false, x = 0, y = 0;
       for (const i of E.gate) {

@@ -1180,6 +1180,97 @@
     });
     const tidy = () => { if (g.dungeonRun.lauf) g.dungeonGiveUp(); }; // nach einem Fehlschlag aufräumen
     tidy();
+    await test('Feste Stärke (D3a): in jeder Welt gleich, aus strength.levels × G.balance, ohne Entfesselte; Lichtschildner-Faktor wirkt', () => {
+      const lv = a.G.dungeonData.strength.levels, keep = lv[0], B = a.G.balance || { enemyHp: 1, enemyDamage: 1 };
+      lv[0] = STRENGTH[0];
+      try {
+        const sc = g.dungeonScaling(1), sc2 = g.dungeonScaling(99);
+        assert(Math.abs(sc.hpMult - STRENGTH[0].hp * B.enemyHp) < 1e-6 && Math.abs(sc.damageMult - STRENGTH[0].damage * B.enemyDamage) < 1e-6, 'Leben/Schaden nicht aus den Daten');
+        assert(sc.affixWave === 0 && sc2.hpMult === sc.hpMult, 'Entfesselte oder Stufe außerhalb der Liste');
+        const w0 = g.worlds.currentId, other = a.G.worldData.worlds.find((w) => w.id !== w0);
+        g.worlds.currentId = other.id;
+        const sc3 = g.dungeonScaling(1);
+        g.worlds.currentId = w0;
+        assert(sc3.hpMult === sc.hpMult && sc3.damageMult === sc.damageMult && sc3.speedMult === sc.speedMult, 'hängt von der Welt ab');
+        const f = a.G.dungeonData.strength.enemyHp.lightWarden;
+        assert(f > 0 && f < 1, 'Lichtschildner-Faktor fehlt');
+        const e1 = g.enemySystem.spawnEnemy('lightWarden', 100, 100, sc), e2 = g.enemySystem.spawnEnemy('lightWarden', 200, 100, sc, { hpFactor: f });
+        assert(e1 && e2 && Math.abs(e2.maxHp / e1.maxHp - f) < 0.01, 'Faktor wirkt nicht: ' + (e2 && e1 ? (e2.maxHp / e1.maxHp).toFixed(2) : '?'));
+        g.enemySystem.clear();
+        return 'Leben ×' + sc.hpMult.toFixed(0) + ', Schaden ×' + sc.damageMult.toFixed(0);
+      } finally { lv[0] = keep; }
+    });
+    await test('Aufholen (D3a): weit weg schneller, in Kampfnähe normal, nie über dem Deckel, kein Sprung', () => {
+      assert(startSeed(4), 'Start');
+      const m = g.dungeonScene().map, T = m.tile, C = a.G.dungeonData.catchUp, ru = g.dungeonRoster.update;
+      let cap = 0; for (const id in a.G.classes) cap = Math.max(cap, a.G.classes[id].stats.speed * C.cap);
+      g.dungeonRoster.update = function () {};
+      g.player.takeDamage = () => 0;
+      try {
+        const sc = g.dungeonScaling(1);
+        const measure = (x, y) => {
+          g.enemySystem.clear();
+          const e = g.enemySystem.spawnEnemy('goblin', x, y, sc);
+          assert(e, 'kein Gegner');
+          let sum = 0, top = 0, px = e.x, py = e.y, n = 0;
+          for (let k = 0; k < 40; k++) {
+            g.loop.update(1 / 60);
+            if (!e.alive) break;
+            const d = Math.hypot(e.x - px, e.y - py); px = e.x; py = e.y;
+            if (k >= 5) { sum += d; n++; top = Math.max(top, d); }
+          }
+          g.enemySystem.clear();
+          return { v: sum / Math.max(1, n) * 60, top: top * 60 };
+        };
+        const sx = g.player.x, sy = g.player.y;
+        const far = m.rooms.map((R) => ({ R, d: Math.hypot((R.x + R.w / 2) * T - sx, (R.y + R.h / 2) * T - sy) })).filter((o) => o.d > C.far + 200).sort((p, q) => p.d - q.d)[0];
+        assert(far, 'kein ferner Raum');
+        const fx = (far.R.x + far.R.w / 2) * T, fy = (far.R.y + far.R.h / 2) * T;
+        const nearRes = measure(sx + 0.8 * C.near, sy), farRes = measure(fx, fy);
+        assert(farRes.v > nearRes.v * 1.25, 'weit weg nicht schneller: ' + farRes.v.toFixed(0) + ' gegen ' + nearRes.v.toFixed(0));
+        assert(farRes.top <= Math.max(cap, nearRes.top) * 1.02 + 1, 'über dem Deckel/Sprung: ' + farRes.top.toFixed(0) + ' > ' + cap.toFixed(0));
+        return 'nah ' + nearRes.v.toFixed(0) + ' px/s, weit ' + farRes.v.toFixed(0) + ' px/s (Deckel ' + cap.toFixed(0) + ')';
+      } finally { g.dungeonRoster.update = ru; delete g.player.takeDamage; tidy(); }
+    });
+    await test('Wächtertür (D3a): Arenatür zu, bis alle Kampfräume des Flügels geräumt sind; Schild, Karte, Kampfräume erreichbar; abschaltbar (3 Startwerte)', () => {
+      const AL = a.G.dungeonData.arenaLock, tk = a.G.dungeonData.tiles, R0 = g.dungeonRoster, keepLock = AL.on, notes = [];
+      try {
+        for (const seed of [3, 77, 98765]) {
+          assert(startSeed(seed) && g.dungeonScene(), 'Start ' + seed);
+          const sc = g.dungeonScene(), m = sc.map, W = a.G.obstacles.walls;
+          const kampf = (wing) => m.rooms.filter((R) => R.wing === wing && AL.rooms.indexOf(R.type) >= 0 && R0.roomLeft(R.id) > 0);
+          const arenas = m.edges.filter((E) => E.kind === 'arena' && E.gate && E.gate.length);
+          assert(arenas.length >= 4, seed + ': nur ' + arenas.length + ' Arenatüren');
+          let closedN = 0;
+          for (const E of arenas) {
+            const left = kampf(m.rooms[E.target].wing).length;
+            if (!left) { assert(E.gate.every((i) => m.grid[i] === tk.arenaDoor && !W.solid[i]), seed + ': Tür ohne Kampfraum zu'); continue; }
+            closedN++;
+            assert(E.gate.every((i) => m.grid[i] === tk.arenaLocked && W.solid[i]), seed + ': Tür nicht verschlossen');
+          }
+          assert(sc.locks.length === closedN && sc.locks.every((s) => /^Noch \d+ R(aum|äume)$/.test(s.text)), seed + ': Schilder ' + sc.locks.map((s) => s.text).join('/'));
+          const reach = reachable(m, W, false);
+          for (const R of m.rooms) if (AL.rooms.indexOf(R.type) >= 0) assert(reach(R), seed + ': Kampfraum ' + R.id + ' hinter verschlossener Tür');
+          for (const R of m.rooms) assert(g.dungeonImage.roomOpen(R.id) === (AL.rooms.indexOf(R.type) >= 0 && R0.roomLeft(R.id) > 0), seed + ': Karte Raum ' + R.id);
+          // einen Flügel räumen (wie der letzte Treffer: alle tot, dann onCleared)
+          const E = arenas.find((x) => kampf(m.rooms[x.target].wing).length > 0), rooms = kampf(m.rooms[E.target].wing);
+          g.enemySystem.clear();
+          for (const R of rooms) { for (const rec of R0.byRoom[R.id]) if (!rec.dead) { rec.dead = true; R0.left--; } R0.onCleared(R.id); }
+          assert(E.gate.every((i) => m.grid[i] === tk.arenaDoor && !W.solid[i]), seed + ': Tür nach dem Räumen zu');
+          assert(sc.locks.length === closedN - 1, seed + ': Schild bleibt');
+          assert(reachable(m, W, false)(m.rooms[E.target]), seed + ': Arena nach dem Öffnen nicht erreichbar');
+          assert(rooms.every((R) => !g.dungeonImage.roomOpen(R.id)), seed + ': Karte zeigt geräumte Räume noch');
+          notes.push(closedN + ' zu');
+          g.dungeonGiveUp();
+        }
+        AL.on = false;
+        assert(startSeed(5), 'Start ohne Sperre');
+        const m = g.dungeonScene().map;
+        assert(!m.grid.some((k) => k === tk.arenaLocked) && g.dungeonScene().locks.length === 0, 'arenaLock.on = false schließt trotzdem');
+        g.dungeonGiveUp();
+      } finally { AL.on = keepLock; tidy(); }
+      return notes.join(', ');
+    });
     await test('Sieg: nach vier Siegeln Aurelith betreten beendet den Lauf (vorläufig ohne Boss)', () => {
       assert(startSeed(5), 'Start');
       const m = g.dungeonScene().map;

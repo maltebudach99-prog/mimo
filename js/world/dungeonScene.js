@@ -184,7 +184,8 @@
       const locks = this.locks;
       if (locks && locks.length) {
         const A = G.dungeonData.arenaLock, K = L.lock;
-        ctx.font = 'bold ' + A.font + 'px system-ui, sans-serif';
+        if (this._lockFontSize !== A.font) { this._lockFontSize = A.font; this._lockFont = 'bold ' + A.font + 'px system-ui, sans-serif'; } // einmal bauen, nicht je Bild
+        ctx.font = this._lockFont;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (let k = 0; k < locks.length; k++) {
