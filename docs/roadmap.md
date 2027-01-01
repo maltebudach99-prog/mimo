@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 01.01.2027 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (alle Etappen bis P5b gebaut (P5/P5b Mana-Kosten Grundangriff, Bestienform-Fix 01.01.2027), Release-Vorbereitung und lange Testläufe 01.01.2027 erledigt, wartet auf Abnahme und Release; Arbeitsbranch `patch/0.9`; Pläne 0.10–0.12 als Vorschlag)
+Stand: 01.01.2027 (0.7, 0.7.1, 0.8 und 0.9 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.9 „Paladin“ (GitHub Release `v0.9`, 01.01.2027, Commit ff18efc, Speicherformat 24, Repository `mimo`; davor `v0.8`, 28.12.2026, Commit 5497504) · Hotfixes für 0.9 über `patch/0.9.Z` (0.8.Z gibt es nicht mehr) · als Nächstes: 0.10 Dungeon „Versunkene Sonnenzitadelle“ (noch nicht begonnen; Pläne 0.10–0.12 als Vorschlag)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -33,7 +33,7 @@ Stand: 01.01.2027 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 
 | 4 | Nekromant | Zauber/Beschwörer | 0.1 | fertig |
 | 5 | Bestienzähmer | Nahkampf + Bestie | 0.1 | fertig |
 | 6 | **Geistfüchsin „Mondschweif“** (Arbeitstitel Neunschweif) | Zauber/Täuscherin | 0.5 | **fertig, wartet auf Release** (Etappe C vom Nutzer abgenommen 08.12.2026: Fähigkeiten, 3 Talentbäume, Meisterschaft) · freigegeben 04.12.2026, Plan `docs/patch-0.5-plan.md`, Entwurf `docs/klassen/neunschweif.md`, Stilprobe der Art-Direction |
-| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“, dunkler Weg „Sonnenfinsternis“ | 0.9 | in Arbeit seit 28.12.2026 (Etappe P1 Bauplan + Figur, `docs/klassen/paladin.md`, `docs/patch-0.9-paladin-plan.md`) |
+| 7 | **Paladin „Sonnenwächter“** | heiliger Nahkampf/Beschützer, Ressource „Glaube“, dunkler Weg „Sonnenfinsternis“ | 0.9 | **✔ veröffentlicht 01.01.2027** (Desktop `v0.9`; `docs/klassen/paladin.md`, `docs/patch-0.9-paladin-plan.md`) |
 | 8 | **Klingentänzerin „Wellenklinge“** | schneller Nahkampf, Kombopunkte + Finisher, Holzschnitt-Wasserwellen | 0.11 | Entwurf (`docs/klassen/klingentaenzerin.md`) |
 
 Verteilung: 4 Fernkampf/Zauber, 4 Nahkampf. Gestrichen: Blutmagier, Alchemist, Chronomant (zu viele Zauberer). Alle 3 neuen Klassen entstehen **nach bzw. mit der Art-Direction** – direkt im neuen Stil, nie doppelt zeichnen.
@@ -310,7 +310,7 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **Rückfragen-Farben (Beschluss Nutzer 26.12.2026, nicht in 0.7.1):** In normalen Rückfragen (z. B. „Verknüpfungen anlegen?“) den goldgelben Knopf grün machen, damit Gold nur für Unwiderrufliches steht.
 - **Turm-Tests stabil machen (Auftrag Nutzer 26.12.2026):** „Ferrumgor“ (Ebene 90) und „Zerfall“ (Ebene 99) schlagen ab und zu zufällig fehl – beim Start von 0.8 Ursache suchen und stabil machen, ohne die Tests abzuschwächen.
 
-### 0.9 – Paladin (Beschluss Nutzer 28.12.2026: nur der Paladin, der Dungeon wandert nach 0.10) – in Arbeit seit 28.12.2026 (Arbeitsbranch `patch/0.9`)
+### 0.9 – Paladin (Beschluss Nutzer 28.12.2026: nur der Paladin, der Dungeon wandert nach 0.10) – ✔ veröffentlicht 01.01.2027 (Desktop: GitHub Release `v0.9`, Commit ff18efc, Speicherformat 24, Migration 23 → 24 ohne Inhaltsänderung; Browser unverändert 0.5.1)
 - **Paladin „Sonnenwächter“** (Klasse 7, neuer Stil, `docs/klassen/paladin.md`, Bauplan `docs/patch-0.9-paladin-plan.md`): Glaube, Heiliger Zorn, drei Waffen, Talentbäume Schutz, Gnade, Sonnenfinsternis (dunkler Weg)
 - Etappen: P1 Bauplan + Figur-Entwurf · P2 spielbar (Glaube, Fähigkeiten, Waffen) · P2b Grundangriff · P3 Talente + dunkler Weg · **P3b Balance** · P4 Titelfigur, Porträts, Abschluss · Release (Reihenfolge P3 → P3b → P4 → Release, Beschluss 31.12.2026)
 - **P3b Balance** (neu 31.12.2026): Grund – ein echter 0.8-Spielstand macht über seine sieben Items etwa 468-mal so viel Schaden wie ohne (Zahlen lokal in
@@ -325,14 +325,15 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   (Paladin hellblau, Finsternis silberweiß, sonst Gold). Danach: Spieltest-Auswertung → Freischaltung → Update-Test 0.8 → 0.9 → Release 0.9.
 - **Release-Vorbereitung** 01.01.2027 (ohne Release): Plan ↔ gebaut, Freischaltung in einer Kopie geprüft (Tests gelten jetzt in beiden Zuständen),
   Umstieg 0.8 → 0.9 im Browser-Test ok, Spieldaten-Paket ok gegen den 0.8-Updater, Leistung gleich v0.8, Patchnotes aufgeräumt.
-  Offen: Abnahme/Spieltest des Nutzers, Schalter umlegen, echter Vorabtest des Updates (Electron), „Patch hochladen“.
+  Damals offen (am 01.01.2027 erledigt): Abnahme/Spieltest des Nutzers, Schalter umlegen, echter Vorabtest des Updates (Electron), „Patch hochladen“.
 - **Lange Testläufe** 01.01.2027 (Bot, alle 7 Klassen, alle Welten, Turm I–III, Neulinge; Dauerlauf 60 min Spielzeit mit Musik und Paladin):
   keine Abstürze, keine Konsolenfehler, keine Gegner außerhalb, kein Boss unverwundbar, Speicher gleichbleibend. Kein Spielfehler gefunden.
   Vorschläge (nicht umgesetzt): Riesentroll im Wald W5 für Nahkampf-Neulinge (gleich wie 0.8), Ruckler beim Turm-Eintritt kommt vom ersten
   Zeichnen des gebackenen Bodens, nicht vom Speichern (`Ausgaben/0.9-n3/`).
 
 - **Etappe P5 (01.01.2027, erledigt):** Mana-Kosten des Grundangriffs bei Magier und Nekromant sinken mit dem Angriffstempo (÷ √Tempo, Beschluss des Nutzers für 0.9). Messung `Ausgaben/0.9-p5/messung.md`: mit „Arkaner Fluss“ im Bereich der anderen Klassen.
-- **Etappe P5b (01.01.2027, erledigt):** Geistfüchsin bekommt dieselbe Mana-Regel; Fehler behoben: Bestienform griff nie mit Klauenhieben an (auch in 0.8). Messung `Ausgaben/0.9-p5b/messung.md`. Offen: Leistungsmessung enemies/worlds gegen v0.8 bei ruhigem Rechner.
+- **Etappe P5b (01.01.2027, erledigt):** Geistfüchsin bekommt dieselbe Mana-Regel; Fehler behoben: Bestienform griff nie mit Klauenhieben an (auch in 0.8). Messung `Ausgaben/0.9-p5b/messung.md`. Leistungsmessung enemies/worlds gegen v0.8 am 01.01.2027 nachgeholt: gleich schnell.
+- **Release (01.01.2027):** Paladin freigeschaltet, `G.VERSION` 0.9, alle Tests 1186/1186, Umstieg 0.8 → 0.9 und Update-Test durch den Nutzer ok (`Ausgaben/0.9-release/`). Hotfixes ab jetzt über `patch/0.9.Z`.
 
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen – Beschluss: `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`

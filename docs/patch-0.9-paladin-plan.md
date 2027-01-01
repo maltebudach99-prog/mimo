@@ -1,6 +1,8 @@
 # Patch 0.9 „Paladin“ – Bauplan
 
-Stand: 31.12.2026, Etappe **P3** (Talente und dunkler Weg) gebaut; Reihenfolge P3 → P3b Balance → P4 → Release. Bis 28.12.2026 Etappe P1 (Bauplan und Figur-Entwurf). Arbeitsbranch `patch/0.9`, `G.VERSION` bleibt 0.8 bis zum Release.
+**✔ Veröffentlicht am 01.01.2027** als Desktop-Release `v0.9` (Commit ff18efc auf `patch/0.9`, Speicherformat 24, `G.MIN_DESKTOP` 0.6.1). Vorher: Leistung gleich v0.8, alle Tests 1186/1186, Umstieg 0.8 → 0.9 ok, Vorabtest (ZIP und Update 0.8 → 0.9) durch den Nutzer ok. Hotfixes über `patch/0.9.Z`.
+
+Verlauf bis zum Release – Stand 31.12.2026, Etappe **P3** (Talente und dunkler Weg) gebaut; Reihenfolge P3 → P3b Balance → P4 → Release. Bis 28.12.2026 Etappe P1 (Bauplan und Figur-Entwurf). Arbeitsbranch `patch/0.9`.
 Klasse: `docs/klassen/paladin.md`. Talente: bestätigt (28.12.2026), Liste in Abschnitt 6. Alle Zahlen sind **Startwerte** und werden in P4 gemessen.
 Grundlage: Berichte von daten-designer, balance-analyst, speicher-waechter, code-pruefer, redakteur und art-director (P1).
 

@@ -1,10 +1,17 @@
-# Übergabe – Stand 01.01.2027 (**0.9 Paladin in Arbeit, P5b fertig**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 01.01.2027 (**0.9 Paladin veröffentlicht** (`v0.9`, Commit ff18efc, Format 24), Arbeitsbranch bleibt `patch/0.9` bis 0.10 beginnt; Browser unverändert 0.5.1)
 
-## Release 0.9 vorbereitet (01.01.2027, patch/0.9) – Paladin freigeschaltet, Version 0.9, Format 24, wartet auf „Ja“
+## Release 0.9 veröffentlicht (01.01.2027, patch/0.9) – Paladin freigeschaltet, Version 0.9, Format 24
 - Schritt 1: Leistung enemies/worlds 3× abwechselnd gegen v0.8 gleich (ein Wackler in enemies, 8 Wiederholungen grün). Füchsin E20 ohne Fluss 15 Startwerte: vor P5b 12/15, jetzt 14/15 → Streuung.
 - Schritt 2: classes.js (2 Zeilen), G.VERSION 0.9, package.json 0.9.0, Datum 01.01.2027 + drei short-Zeilen (Titelkarte). Spielprüfung, Controller, Umstieg 0.8 → 0.9, Bilder: `Ausgaben/0.9-release/pruefung-schritt1.md`.
 - Alle Tests: GESAMT: 1186/1186 bestanden. Offen zur Entscheidung: quests.js:63 „allen 6 Klassen“, „Ultimative Himmelsurteil“, Sicherungssatz für 0.7-Springer.
-- Nächster Schritt: nach „Ja“ publish.ps1 -Message, -DesktopRelease -Tag v0.9 -DryRun, -DryRun -LocalBuild, dann Vorabversion; Testordner für den Nutzer vorbereiten.
+- Nach „Ja“ (01.01.2027): quests.js:63 „Mit 6 Klassen …“, „Ultimative Fähigkeit Himmelsurteil“ (Fund 3 bleibt), Tests quests/patchnotes/i18n/release 77/77.
+  Upload patch/0.9 Commit ff18efc; DryRun + LocalBuild ok; **Vorabversion v0.9 angelegt** (vier Anhänge, latest weiter v0.8, main 1a6318f).
+- Testordner `%USERPROFILE%\Desktop\MIMO-Vorabtest-0.9` (zwei .cmd, profil-a-zip, profil-b-update mit vorabtest.json; 0.8 = Downloads\MIMO-windows (4)).
+- Nutzer-Test ok: (a) neues ZIP startet, (b) Update 0.8 → 0.9, Krieger bleibt. Auf „OK, freigeben“: `-Promote` → v0.9 ist das neueste Release (4 Anhänge, MIMO-windows.zip),
+  Download-Seite leitet auf v0.9/MIMO-windows.zip, main unverändert 1a6318f. Bauordner `%TEMP%\mimo-publish\upload-v0.9` gelöscht; Desktop\MIMO-Vorabtest-0.9 bleibt.
+- Roadmap, Bauplan 0.9 und CLAUDE.md auf „veröffentlicht“ gesetzt. Hotfixes für 0.9 über `patch/0.9.Z` (Ablauf CLAUDE.md „Desktop-Hotfix“, `-FetchMain … -Tag v0.9`), 0.8.Z gibt es nicht mehr.
+- Nächste Schritte: 0.10 Dungeon erst auf Anweisung (zuerst `## 0.10 (in Arbeit)` in CHANGELOG/patchnotes, dann `$devBranch = 'patch/0.10'`, `$devBase = 'patch/0.9'`;
+  erste zweistellige Nebennummer: publish.ps1, Versionsanzeige und Update-Vergleich prüfen). Politur-Ideen art-director (Pause-Knopf in der Klassenwahl, Untertitel, Listenfiguren) für später.
 
 ## 0.9 Etappe P5b Bestienform + Füchsin (01.01.2027, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
 - Fehler behoben: Bestienform-basicOverride bekam `manaCost: 0`, `animTime: 0.24` (vorher NaN → nie ein Klauenhieb, auch 0.8). player.attackAnimTime für attackProgress.
