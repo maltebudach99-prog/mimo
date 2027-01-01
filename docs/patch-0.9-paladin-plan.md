@@ -269,8 +269,8 @@ G.config.paladinPreview), Lichtwelle über faith.js statt classDef.effects.
 - Abschnitt 3.1 nennt noch die Startwerte (Mitnehmen 50, Hieb +3, Fähigkeit +2, 8/s); im Code seit der P2-Messung 80 / +5 / +3 / 12/s
   (classes.js). Die Testnamen in tests/abilities.test.html sagen noch „50“ und „8 je Sekunde“, prüfen aber gegen die Daten.
 - Abschnitt 8 „Abklingzeit-Stapel“ und „Schutz-Stapel (≈ −70 % Schaden)“: gemessen (Ausgaben/0.9-p4/messung.md), keine Obergrenze, kein eigener Test.
-- Abschnitt 7: kein eigener Test „Paladin-Stand (Format 24) bleibt in 0.8 gesperrt und byte-gleich“ – nur der allgemeine Test für neuere Formate.
-- Kein Turm-Test speziell für die Paladin-Turmwaffen (Daten vorhanden).
+- Abschnitt 7: „Paladin-Stand (Format 24) bleibt in 0.8 gesperrt und byte-gleich“ ist am 01.01.2027 mit echtem v0.8 von Hand geprüft und stimmt (kein Dauertest, v0.8 liegt nicht im Projekt).
+Nachtrag 01.01.2027: Die Paladin-Turmwaffen **sind** getestet (tests/items.test.html, alle zehn Bereiche × sieben Klassen), die frühere Angabe „kein Turm-Test“ war falsch.
 **Ohne Beleg:** 8.1b „Talentmenü mit Controller und Touch ausprobieren“; Leistung ≤ 12 ms für den Paladin (nur allgemeine Messungen).
 **Fehlt (vermutlich unnötig):** js/ui/padKeyboard.js ohne classPower (B schließt dort nur die Bildschirmtastatur).
 **Bewusst offen bis zum Release:** G.classRelease.paladin = true + classOrder, G.VERSION 0.9, desktop/package.json 0.9.0, Datum der Patchnotes,

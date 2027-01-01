@@ -66,7 +66,7 @@ Grundlagen: `Ausgaben/0.9-dungeon/bauplan-0.10.md`, `notizen.md`, Bilder b01–b
 ### Aussehen
 - **Umriss (b02):** breite Schultern mit zwei Steinblöcken, rechts der Rammbock nach vorn, links quer der Torflügel an einer sichtbaren Faust. Flügel dicker und breiter als im Bild.
 - **Größe:** Trefferradius 66, gezeichnete Breite etwa 170 px (Spieler r 16, Pyrkarun r 70, Ferrumgor r 80).
-- **Farben:** Stein `#a8906a`, Schatten `#6e5a42`, Kanten `#d2bd94`, Eisenbänder `#55504c`, Kontur `#1c1610`, Augen `#fff1dc`. Der Sandstein bleibt matt, damit er weder golden noch orange wirkt.
+- **Farben:** Stein `#a8906a`, Schatten `#6e5a42`, Kanten `#d2bd94`, Eisenbänder `#55504c`, Kontur `#1c1610`, Augen `#fff1dc`. Der Sandstein bleibt matt, damit er weder golden noch orange wirkt. **Vorschlag nach dem Look-Entwurf (01.01.2027):** Schiefergrau wie b02, Stein `#6f7690`, Blöcke `#8f96ae`, Kante `#c0c6d8`, weil Sandstein auf dem Torboden untergeht.
 - **Animation:** Ruhe: schweres Atmen der Schultern. Ausholen: Rammbock fährt 30 px zurück, Staub an den Füßen. Treffer: Stauchung, Steinsplitter.
 - **Phasen:** P2 Risse im Torflügel. P3 Flügel zerbrochen, Trümmer am Arm, er läuft vorgebeugt. Wechsel: Er rammt den Flügel in den Boden, alle vier Gitter rasseln, Ruf „Keiner geht durch!“.
 

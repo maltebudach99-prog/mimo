@@ -331,10 +331,12 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   Vorschläge (nicht umgesetzt): Riesentroll im Wald W5 für Nahkampf-Neulinge (gleich wie 0.8), Ruckler beim Turm-Eintritt kommt vom ersten
   Zeichnen des gebackenen Bodens, nicht vom Speichern (`Ausgaben/0.9-n3/`).
 
+- **Offener Balance-Vorschlag (01.01.2027):** Mana-Kosten des Grundangriffs bei Magier und Nekromant sollen mit dem Angriffstempo sinken, sonst bringt ihnen Tempo fast nichts. Der Nutzer entscheidet, ob noch in 0.9 oder später.
+
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen – Beschluss: `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`
 - **Plan (Vorschlag, 01.01.2027):** `docs/patch-0.10-dungeon-plan.md` (Kartenaufbau aus dem Versuch D1, Format 25, Runenstein-Rechnung,
-  Etappen D2–D8, 8 offene Fragen) und `docs/patch-0.10-bosse.md` (Steckbriefe). Versuch D1: 1000 Startwerte ohne Fehler, 12-ms-Grenze hält.
+  Etappen D2–D8, 8 offene Fragen) und `docs/patch-0.10-bosse.md` (Steckbriefe). D2 in Teilschritten, Gegner und zwei Bosse als Look-Entwurf. Versuch D1: 1000 Startwerte ohne Fehler, 12-ms-Grenze hält.
   Wartet auf die Antworten des Nutzers; die Zahl 0.10 ist überall zahlenweise geprüft.
 - **Zweistellige Nebennummer:** erste Version mit 0.10 – der Desktop-Updater vergleicht zahlenweise (0.10 > 0.9). Vor der Freigabe `publish.ps1`
   (Tags, Branch `patch/0.10`, CHANGELOG-Prüfung), die Versionsanzeige und den Update-Vergleich mit zweistelliger Nebennummer prüfen.
@@ -342,7 +344,7 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 ### 0.11 – Klingentänzerin & Demo (Beschluss Nutzer 28.12.2026; vorher 0.10)
 - **Klingentänzerin „Wellenklinge“** (Klasse 8, neuer Stil, `docs/klassen/klingentaenzerin.md`) – damit alle 8 Klassen spielbar
 - Demo-Version für das **Steam Next Fest**
-- **Plan (Vorschlag, 01.01.2027):** `docs/patch-0.11-klingentaenzerin-plan.md` mit 6 offenen Fragen.
+- **Plan (Vorschlag, 01.01.2027):** `docs/patch-0.11-klingentaenzerin-plan.md` mit 9 offenen Fragen (Fähigkeiten, Waffen, Talentbäume mit Startwerten; kein Mana).
 - **Zweiter Dungeon**: hier oder im Feinschliff vor 1.0 (dann entscheiden, `docs/beschluss-turm-dungeons.md`)
 
 ### 0.12 – Waffen-Erwachen (Beschluss Nutzer 31.12.2026: „Ja, so einplanen“; nach der Klingentänzerin)
@@ -353,8 +355,8 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   Platz dafür: P3b rechnet +10 = +60 % (statt Verdopplung) mit Obergrenze max × 2 je Wert und abflachenden Summen – zwei weitere
   Formen passen ohne Umbau hinein.
 - Optik: größer und wilder; Trefferfläche nur ändern, wenn man es sieht; Seltenheitsfarben bleiben. Umfang 8 Klassen × 3 Waffen × 2 Formen
-  = 48 neue Formen; Turmwaffen und MIMO-Unikate zuerst mit gemeinsamen Zusatzteilen. Braucht eine Formatänderung mit Migration.
-- Notizen: `Ausgaben/waffen-erwachen/notizen.md` (lokal). Plan (Vorschlag, 01.01.2027): `docs/patch-0.12-erwachen-plan.md` mit 3 offenen Fragen. Noch nichts gebaut.
+  = 48 neue Formen (nachgezählt 52, Krieger und Magier haben je vier Waffentypen); Turmwaffen und MIMO-Unikate zuerst mit gemeinsamen Zusatzteilen. Braucht eine Formatänderung mit Migration.
+- Notizen: `Ausgaben/waffen-erwachen/notizen.md` (lokal). Plan (Vorschlag, 01.01.2027): `docs/patch-0.12-erwachen-plan.md` mit 4 offenen Fragen. Noch nichts gebaut.
 
 ### Feinschliff & Beta (nach 0.12, Versionsnummer offen)
 - Englisch vollständig

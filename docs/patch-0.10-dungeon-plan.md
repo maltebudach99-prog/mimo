@@ -119,6 +119,22 @@ Das Erzeugen kostet also nichts, was man beim Betreten spürt.
   - Beispiel: Ein MIMO-Stein auf Stufe 20 braucht etwa 1 900 / 15 ≈ 125 geopferte, meist epische Steine.
     Bei etwa 6 Steinen je Lauf sind das rund 20 Läufe für einen vollen Stein (Endspiel, gewollt).
     Der balance-analyst prüft das in D7 mit echten Dropraten.
+- **Was das wirklich bringt** (gerechnet mit den Werten zweier Teststände, ausgelesen im Spiel; Stufe-1-Gegner, keine Messung):
+
+  | | Einsteiger (Krieger St. 40, alles Episch) | Sehr stark (Krieger St. 120, sieben MIMO-Teile +10) |
+  |---|---|---|
+  | Sockel | 0, erst das erste MIMO-Teil bringt einen | 7 |
+  | Beste Belegung | ein epischer Kraft-Stein Stufe 10 (nach dem ersten MIMO-Teil) | 2 Kraft, 2 Vitalität, 2 Schutz, 1 Fokus, alle MIMO Stufe 20 |
+  | Schaden | × 1,04 | × 1,16 |
+  | dieselben Prozente nur zur Ausrüstung **addiert** | × 1,025 (Summe 63 % → 67 %) | × 1,012 (352 % → 357 %, die Abflachung schluckt den Rest) |
+  | Leben | unverändert | 3.904 → 4.529 |
+  | Haltbarkeit (Leben ÷ erlittener Anteil) | × 1,00 | 1,16 ÷ 0,92 = × 1,26 |
+  | Abklingzeit | unverändert | 0,80 → 0,77 (mit 2 × Fokus 0,74) |
+  | Gesamtstärke (Schaden × Haltbarkeit) | × 1,04 | × 1,46 |
+
+  Daraus folgt: Als eigener Faktor lohnen sich die Steine auch spät (× 1,16 statt × 1,012), und für Einsteiger bleiben sie ein Ziel, kein Muss. Der Abstand zwischen beiden wächst
+  aber um weitere 40 %. Das Wachstum der Dungeon-Stufen (D8) muss diese × 1,46 zusätzlich zum heutigen Abstand auffangen.
+  Auch außerhalb des Dungeons wirken die Steine; die Turm-Stufe III wird für voll gesockelte Spieler also leichter. Das ist in D7 nachzumessen.
 - **Drops (B):** nur von Dungeon-Bossen, jeder gibt mindestens einen. Aurelith hat die beste Chance.
   Seltenheit nach Stufe wie im Bauplan, Abschnitt 8. Ab Stufe 15 steigen die Chancen nicht mehr.
 - **Herausnehmen oder Ersetzen** zerstört den Stein, mit Rückfrage. Steine bleiben beim Ablegen des Teils darin.
@@ -141,7 +157,8 @@ Das Erzeugen kostet also nichts, was man beim Betreten spürt.
   - Spiegel: Silber und Nachtblau, dunkler mit glatten Platten
   - Mitte: Graublau mit warmweißem Licht
 - **Farbregeln:** Gold nur für Legendär, Violett nur für Episch, Rot und Orange nur für Gefahr.
-- Die Entwürfe liegen in `entwurf/0.10-dungeon/look/` (N5).
+- Die Entwürfe liegen in `entwurf/0.10-dungeon/look/` (N5): Räume `look.js`, Gegner und Bosse mit Bewegung `figuren.js`, zum Ansehen `bewegung.html` (Doppelklick).
+- **Farbe Varkalon:** Der Entwurf ist schiefergrau wie Bild b02. Der Steckbrief nennt Sandstein; darauf wäre er auf dem Sandsteinboden schlecht zu sehen und der Steinwache zu ähnlich (Frage 7).
 
 ## 7. Etappen D2–D8 (Vorschlag, Reihenfolge wie Bauplan)
 | Etappe | Inhalt | Prüfung / Test | danach |
@@ -153,6 +170,21 @@ Das Erzeugen kostet also nichts, was man beim Betreten spürt.
 | D6 | Aurelith: Auftritt, vier Phasen, Siegelplätze, Ende | wie D4, Leistung (größtes Risiko) | **Spieltest Finale** |
 | D7 | Runensteine, Sockelmenü, Dungeon-Menü, Rückfragen | speicher-waechter (Stein am Item), Tests Verkaufen/Zerlegen/Import | Spieltest Steine |
 | D8 | Stufen, Sonderregeln ab 15, Rangliste, Titel, Musik, Balance aller 7 Klassen, Patchnotes; Update 0.9 → 0.10 wirklich ausprobieren (erste zweistellige Nummer) | alle Tests, Vorabtest | **ganzer Lauf, dann Release** |
+
+### 7.1 Auftrag D2 im Einzelnen (Teilschritte, je ein Commit mit Test)
+Reihenfolge so, dass das Spiel nach jedem Schritt läuft. Der Turm und die Welten dürfen sich dabei nicht ändern: Nach jedem Schritt tower, worlds und obstacles laufen lassen.
+| Schritt | Auftrag | Test |
+|---|---|---|
+| D2a | `js/data/dungeon.js` (Werte) und `js/systems/dungeonMap.js`: Erzeuger aus `versuch/gen.js` übernehmen, eigener Zufall aus dem Startwert, nie `Math.random` | neue Seite `dungeon.test.html`: 1.000 Startwerte mit denselben Prüfungen wie `pruefung.node.js`, gleicher Startwert = gleiche Karte |
+| D2b | Begehbarkeitsraster `G.dungeonGrid`, Kollision von Spieler, Gegnern, Geschossen und Begleitern. Abfragen nur, wenn ein Dungeon aktiv ist | 10.000 Zufallsschritte je Radius 10, 16, 40: nie in einer Wand; außerhalb des Dungeons kein einziger Aufruf |
+| D2c | Wegeraster und Laufregel, `obsGhost` im Dungeon aus | je Startwert 1–20 aus jedem Raum: Gegner kommt an, Hängen höchstens 0,5 s |
+| D2d | Sicht in den zentralen Helfern (Abschnitt 3 Punkt 4), Landung von Sprüngen und Teleports (Punkt 5), Beute und Magnet (Punkt 6) | je Angriffsart ein Gegner hinter der Wand bleibt unverletzt; alle sieben Klassen: jede Fähigkeit einmal an der Wand |
+| D2e | Schlafen und Aufwachen je Raum, höchstens 80 wach | schlafende Gegner kosten keine Rechenzeit in der KI; Aufwachen beim Betreten; kein Gegner geht verloren |
+| D2f | Boden in Bildkacheln (Punkt 7), große und kleine Karte, Aufdecken | Leistung ≤ 12 ms (95 %), höchster Wert ≤ 25 ms im echten Fenster, Speicher gleichbleibend über 20 Minuten |
+| D2g | Lauf: Start, Tod, drei Wiederbelebungen, Ende, Menüeintrag. Gesperrt hinter einem Schalter wie `G.classRelease` | Ablauf ganz durchspielen mit übersprungenen Kämpfen; ohne Aeryx kein Zugang |
+| D2h | Format 25 mit Migration und Sicherung (Abschnitt 4) | Migration mit echtem 0.9-Stand, Altstände 0.0 bis 0.8, 0.10-Stand bleibt in 0.9 gesperrt und byte-gleich (so am 01.01.2027 mit 0.8/0.9 geprüft) |
+
+D2a bis D2f ändern kein Speicherformat. So bleibt bis D2h jeder Zwischenstand gefahrlos.
 
 ## 8. Versuch D1 – Messung
 Messseite `entwurf/0.10-dungeon/versuch/` (`messung.shot.js`, Edge ohne Fenster, 1280×720, fester Zeitschritt 1/60 s).
@@ -176,14 +208,15 @@ Rohwerte: `Ausgaben/0.10-dungeon/versuch/messung.txt` (lokal).
   in D2 im echten Electron-Fenster nachmessen, dort ist das Rastern meist viel billiger.
 - Vorschlag für D2: Kacheln eines Raums beim Betreten im Voraus bauen (wie der Turm den Boden backt) und den Bau über mehrere
   Bilder verteilen; Ziel höchstens 25 ms im echten Fenster.
+- **Nachgemessen mit Grafikkarte** (1920×1080, 1.500 echte Bilder, 80 Gegner wach): Bildabstand 95 % 18,4 ms, 99 % 19,8 ms (Bildschirmtakt 17,6 ms), nur 2 Bilder über 25 ms, eines davon der Kartenaufbau am Anfang (461 ms, in D2 hinter eine Einblendung legen). Eigene Arbeit je Bild 95 % 1,0 ms.
 - Bilder zum Ansehen: `Ausgaben/0.10-dungeon/versuch/versuch-spiel.png` und `versuch-karte.png` (graue Kästen = Versuch, kein Look).
 
 ## 9. Offene Fragen an den Nutzer (Empfehlung zuerst)
 1. **Kartenaufbau:** Eingang mit Siegeltor in der Mitte, vier Flügel in den Vierteln, Arena immer am tiefsten Ende des Flügels. *Empfehlung: ja (Versuch passt, alle Prüfungen grün).*
 2. **Raumzahl:** Zählt der Eingang zu den 21–25 Räumen? *Empfehlung: ja. Der Vorhof zählt als Kampfraum, so ergeben sich 22–25.*
 3. **Rückweg nach einem Wächter:** ein Sonnenstein in der besiegten Arena bringt zurück zum Eingang, statt eines echten Abkürzungsgangs. *Empfehlung: Sonnenstein, weil ein Gang aus dem tiefsten Raum zur Mitte die Flügel zerschneiden würde.*
-4. **Gegner verfolgen** höchstens 40 Kacheln (2 560 px) Weg weit und schlafen außerhalb von 70 Kacheln wieder ein (zurück an den Platz). *Empfehlung: ja.*
+4. **Gegner wachen auf**, wenn ihr Weg zum Spieler höchstens 40 Kacheln (2 560 px) lang ist, und schlafen außerhalb von 70 Kacheln wieder ein (zurück an den Platz). *Empfehlung: ja.*
 5. **Runenstein-Verbessern:** Bedarf 10 · n, Opfer Episch 10 / Legendär 25 / MIMO 60 + 50 % der Erfahrung darin. *Empfehlung: so starten, in D7 mit echten Drops nachmessen.*
 6. **Fokus und Untergrenze:** Fokus wirkt als eigener Faktor, dazu eine Gesamt-Untergrenze der Abklingzeit von 0,3 (heute gibt es nur die Talent-Grenze). *Empfehlung: ja, Wert nach Messung in D7.*
-7. **Boss-Fragen** aus `docs/patch-0.10-bosse.md` Abschnitt 8: Todesangriff nur bei Aurelith P4, Mindestdauer 12 s je Phase, zwei Lebensbalken bei den Zwillingen, Namensnähe Mortheos/Morvath. *Empfehlung: alle vier wie dort vorgeschlagen.*
+7. **Boss-Fragen** aus `docs/patch-0.10-bosse.md` Abschnitt 8: Todesangriff nur bei Aurelith P4, Mindestdauer 12 s je Phase, zwei Lebensbalken bei den Zwillingen, Namensnähe Mortheos/Morvath. Dazu: Varkalon schiefergrau statt Sandstein. *Empfehlung: alle vier wie dort vorgeschlagen, Varkalon schiefergrau.*
 8. **Aussehen der normalen Gegner** als Varianten derselben IDs (Verhalten und Werte bleiben, Speicher und Rangliste unberührt). *Empfehlung: ja.*

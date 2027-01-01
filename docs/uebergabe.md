@@ -7,6 +7,16 @@
 - Rahmenfarbe: classes.js portraitFrame (Paladin #8fc8ff / Finsternis #e3e8f0), ultimatePortrait.load. Freigabe-Kopie scratchpad/frei auf P4b-Stand gebracht.
 - Nächste Schritte: Nachtauftrag N2 (Release-Vorbereitung ohne Release) … laut Nachtbericht.
 
+## Nachtauftrag Schicht 2 (01.01.2027 ab 03:00, patch/0.9) – nur Pläne, Entwürfe und Messungen, kein Spielcode geändert
+- **Balance-Befund (wartet auf den Nutzer):** Magier und Nekromant verhungern am Mana, weil der Grundangriff Mana kostet und die Regeneration nicht mit der Ausrüstung wächst (auch in v0.8).
+  Vorschlag: Kosten des Grundangriffs ÷ √Angriffstempo. Zahlen in Ausgaben/0.9-n3/auswertung-2.md, Bot 2 in Ausgaben/0.9-n3/bot2/ (kurze Parallelläufe, 300 Kämpfe in 90 s).
+- Umstieg: Prestige und Turm-Fortschritt 0.8 → 0.9 gleich; Paladin-Stand bleibt in 0.8 gesperrt und byte-gleich (Ausgaben/0.9-release/umstieg.md).
+- Turm-Ruckler mit Grafikkarte 134–192 ms, ein Bild beim Szenenwechsel; Vorschlag Blende in 0.10. Dungeon-Versuch mit Grafikkarte: 99 % der Bilder unter 20 ms.
+- N5: alle Gegner, Varkalon, Aurelith neu mit Bewegung (entwurf/0.10-dungeon/look/figuren.js, bewegung.html, Bögen Ausgaben/0.10-dungeon/look/r5-*.png).
+- N6: Klingentänzerin neu nach Vorlage 09 (tanz.js, Bögen r4-*.png); Plan 0.11 jetzt mit Fähigkeiten, Waffen, drei Talentbäumen, gefährlichen Kombinationen. Kein Mana.
+- Plan 0.10: Runenstein-Rechnung für zwei Stände, D2 in acht Teilschritten. Plan 0.12: Aussehen je Waffe, 52 statt 48 Formen.
+- Nächste Schritte: Fragen in den Plänen beantworten lassen; 0.9 Spieltest und Abnahme → Freischaltung → Vorabtest → Release.
+
 ## Nachtauftrag N3–N7 (01.01.2027, patch/0.9) – nur Tests und Pläne, kein Spielcode geändert
 - N3 Bot-Läufe (Ausgaben/0.9-n3/, Bot bot/bot.js, Läufe bot/runs/, Auswertung auswertung.md + out/summe-*.txt): 0 Fehler, 0 außerhalb, 0 Boss hängt.
   Dauerlauf 60 min Spielzeit mit Musik + Paladin: Heap gleich 73 MB, keine Fehler. Kein Spielfehler → keine Fix-Commits.
