@@ -818,7 +818,8 @@
         type: 'buff', cooldown: 25,
         params: {
           duration: 8, moveSpeedMult: 1.3, lifesteal: 0.08, damageMult: 1.1, transformScale: 1.3, aura: '#e6d3ab', transformForm: 'wildBeast',
-          basicOverride: { type: 'melee', damage: 34, cooldown: 0.45, range: 75, arcDegrees: 130, damageType: 'physical', effects: { bleed: { dps: 6, duration: 2 } } },
+          // manaCost/animTime fehlten bis 0.9 P5b (Kosten NaN → Klauenhieb löste nie aus)
+          basicOverride: { type: 'melee', damage: 34, cooldown: 0.45, manaCost: 0, animTime: 0.24, range: 75, arcDegrees: 130, damageType: 'physical', effects: { bleed: { dps: 6, duration: 2 } } },
         },
         perRank: { duration: 0.5 },
         milestones: {

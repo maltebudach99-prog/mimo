@@ -1,4 +1,12 @@
-# Übergabe – Stand 01.01.2027 (**0.9 Paladin in Arbeit, P5 fertig**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 01.01.2027 (**0.9 Paladin in Arbeit, P5b fertig**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P5b Bestienform + Füchsin (01.01.2027, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
+- Fehler behoben: Bestienform-basicOverride bekam `manaCost: 0`, `animTime: 0.24` (vorher NaN → nie ein Klauenhieb, auch 0.8). player.attackAnimTime für attackProgress.
+- Geistfüchsin `manaTempoExp: 0.5` (Erwachen erbt es). Tests abilities (alle Grund-/Ersatz-Angriffe gültig) + classes (Erwachen, Bestienform-Ablauf; Gegenprobe alter Stand scheitert).
+- Messung `Ausgaben/0.9-p5b/messung.md` (Bot `Ausgaben/0.9-p5b/bot/`, „form“ = Baum mit Bestienform, Platz 4): Füchsin im Feld, Bestienzähmer mit Form E10 38 → 30 s. Nichts nachgeregelt.
+  Bild `Ausgaben/0.9-p5b/bogen-bestienform.png` (art-director: in Ordnung; Politur-Ideen: spitze Krallenstriche, stärkere Prankenbewegung, Pranke wechseln).
+- Offen: Leistung enemies/worlds gegen v0.8 ruhig messen (MIMO + OBS liefen, MIMO nicht beendet; v0.8-Kopie scratchpad …\395981142016\scratchpad\v08).
+  Lebensraub der Form im Spiel prüfen (Reserve-Vorschlag 12 % → 8 % bei Rang 5). Nebenbefund hud.js:410 Abklinganzeige nutzt Klassen-Abklingzeit.
 
 ## 0.9 Etappe P5 Mana-Kosten des Grundangriffs (01.01.2027, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
 - Magier/Nekromant: Kosten des Grundangriffs ÷ √Angriffstempo (nur Tempo > 1). Daten `attack.manaTempoExp: 0.5` (classes.js), Rechnung nur player.js Grundangriff.

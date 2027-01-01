@@ -3095,3 +3095,9 @@ Wunsch des Nutzers: nach +10 wird die Waffe zu einer neuen, größeren, wilderen
 
 ## Beschluss Nutzer 01.01.2027: Mana-Änderung in 0.9 („Ja, in 0.9 einbauen“)
 Grundangriff von Magier und Nekromant kostet Mana ÷ √Angriffstempo. Übrige Klassen unverändert. Die Geistfüchsin zahlt ebenfalls Mana (6): nur messen und melden.
+
+## Prüfung 0.9 P5 (01.01.2027, Berater, Commit 7bf8cc0): in Ordnung
+- `main` 1a6318f, neuestes Release v0.8 unverändert. Code richtig, nur eine Rechenstelle. Selbst wiederholt: 228/228 auf 8 Seiten (abilities, balance, classes, patchnotes, i18n, save, talents, talenttrees). enemies und worlds (Leistung) nicht wiederholt, weil der Nutzer gerade spielte.
+- **Fehler bestätigt (auch in 0.8 live): Bestienform des Bestienzähmers greift nicht an.** `basicOverride` ohne `manaCost` (abilities.js, beastForm) → Kosten NaN → `mana >= NaN` immer falsch. Eigener Nachweis: 3 s Dauerangriff ohne Form 6 Angriffe, mit Form 0. Mit `manaCost: 0` greift sie an. `animTime` fehlt dort ebenfalls.
+- Geistfüchsin: am Boss scheitern 39–58 % der Grundangriffe am Mana. Empfehlung: dieselbe Regel, wartet auf den Nutzer.
+- Aeryx-Leistung: 12,87–12,92 ms bei Grenze 12, in der Nacht im Ruhezustand 7–11 ms. Vor dem Release bei geschlossenem Spiel wiederholen.

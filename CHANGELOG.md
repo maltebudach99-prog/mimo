@@ -20,12 +20,15 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Gegner: Im Verzauberten Wald, im Vulkan und auf den ersten Wellen des Eisreichs ändert sich kaum etwas. In höheren Wellen und späteren Welten wachsen Leben und Schaden der Gegner jetzt stärker: Im Eisreich haben sie auf Welle 30 etwa 27 % mehr Leben, in den Kristallhöhlen auf Welle 10 etwa 33 % mehr, im Sturmgipfel auf Welle 30 etwa das 2,3-Fache an Leben und 50 % mehr Schaden. Dafür gibt es dort auch mehr XP und Glüglü (Sturmgipfel Welle 30 etwa +40 %).
 - MIMO-Dimension: Späte Wellen sind weniger zäh, dafür gefährlicher. Das Leben der Gegner steigt je Welle um 10,5 % statt 12 %, ihr Schaden um 4,5 % statt 4 %.
 - Turm: Passend zur neuen Ausrüstung sind Stufe II und III leichter. Stufe II: Leben ×9,5 statt ×13. Stufe III: Leben ×130 statt ×169, Schaden ×9,8 statt ×10,9. Die Todesangriffe der Turm-Bosse bleiben unverändert.
-- Magier und Nekromant: Je höher dein Angriffstempo, desto weniger Mana kostet dein Grundangriff. Bei vierfachem Tempo ist es die Hälfte.
+- Magier, Nekromant und Geistfüchsin: Je höher dein Angriffstempo, desto weniger Mana kostet dein Grundangriff. Bei vierfachem Tempo ist es die Hälfte.
 
 ### Verbesserungen
 - Vor dem ersten Start von 0.9 wird jeder Spielstand einmalig gesichert („Sicherung von vor 0.9“ in der Platzverwaltung). Ein Spielstand aus 0.9 lässt sich in 0.8 nicht öffnen.
 - Das Inventar zeigt bei hohen Werten den wirksamen Wert und die Summe der Teile. Der Vergleich von Gegenständen zeigt den wirksamen Unterschied.
 - „Aufräumen“ markiert verbesserte Gegenstände nicht mehr.
+
+### Fehlerbehebungen
+- Bestienzähmer: In der Bestienform greifst du jetzt wirklich mit Klauenhieben an.
 
 ## 0.8 (28.12.2026) – Waffen-Update
 

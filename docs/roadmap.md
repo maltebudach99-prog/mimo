@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 01.01.2027 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (alle Etappen bis P5 gebaut (P5 Mana-Kosten Grundangriff 01.01.2027), Release-Vorbereitung und lange Testläufe 01.01.2027 erledigt, wartet auf Abnahme und Release; Arbeitsbranch `patch/0.9`; Pläne 0.10–0.12 als Vorschlag)
+Stand: 01.01.2027 (0.7, 0.7.1 und 0.8 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.8 „Waffen-Update“ (GitHub Release `v0.8`, 28.12.2026, Commit 5497504, Repository `mimo`; davor `v0.7.1`, Commit eb0f999) · in Arbeit: 0.9 Paladin (alle Etappen bis P5b gebaut (P5/P5b Mana-Kosten Grundangriff, Bestienform-Fix 01.01.2027), Release-Vorbereitung und lange Testläufe 01.01.2027 erledigt, wartet auf Abnahme und Release; Arbeitsbranch `patch/0.9`; Pläne 0.10–0.12 als Vorschlag)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -331,7 +331,8 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
   Vorschläge (nicht umgesetzt): Riesentroll im Wald W5 für Nahkampf-Neulinge (gleich wie 0.8), Ruckler beim Turm-Eintritt kommt vom ersten
   Zeichnen des gebackenen Bodens, nicht vom Speichern (`Ausgaben/0.9-n3/`).
 
-- **Etappe P5 (01.01.2027, erledigt):** Mana-Kosten des Grundangriffs bei Magier und Nekromant sinken mit dem Angriffstempo (÷ √Tempo, Beschluss des Nutzers für 0.9). Messung `Ausgaben/0.9-p5/messung.md`: mit „Arkaner Fluss“ im Bereich der anderen Klassen. Offen: Geistfüchsin mit gleichem Mana-Muster (nur gemessen).
+- **Etappe P5 (01.01.2027, erledigt):** Mana-Kosten des Grundangriffs bei Magier und Nekromant sinken mit dem Angriffstempo (÷ √Tempo, Beschluss des Nutzers für 0.9). Messung `Ausgaben/0.9-p5/messung.md`: mit „Arkaner Fluss“ im Bereich der anderen Klassen.
+- **Etappe P5b (01.01.2027, erledigt):** Geistfüchsin bekommt dieselbe Mana-Regel; Fehler behoben: Bestienform griff nie mit Klauenhieben an (auch in 0.8). Messung `Ausgaben/0.9-p5b/messung.md`. Offen: Leistungsmessung enemies/worlds gegen v0.8 bei ruhigem Rechner.
 
 ### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen – Beschluss: `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`

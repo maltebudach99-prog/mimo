@@ -174,6 +174,7 @@
         damage: 21,
         cooldown: 0.42,
         manaCost: 6,
+        manaTempoExp: 0.5,   // wie beim Magier (0.9 P5b); das Erwachen erbt es über basicOverride.inherit
         animTime: 0.22,
         projectile: Object.freeze({ kind: 'foxfire', speed: 640, radius: 7, range: 640, splashRadius: 0, element: 'spirit' }),
       }),

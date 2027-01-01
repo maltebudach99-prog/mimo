@@ -37,6 +37,7 @@
       this.attackAngle = 0;     // Richtung des letzten Angriffs (für die Animation)
       this.attackCooldown = 0;  // Sekunden bis zum nächsten möglichen Angriff
       this.attackAnim = 0;      // verbleibende Animationszeit des letzten Angriffs
+      this.attackAnimTime = 0;  // ganze Animationszeit des letzten Angriffs (attackProgress)
       this.attackInterval = 0;  // Abstand der letzten Angriffe in Sekunden (nur Optik)
       this.swingSide = 1;       // Seite des letzten Hiebs (±1, wechselt je Angriff; nur Optik, Paladin 0.9 P2b)
       this._shapeCache = null;  // Grundangriff mit Trefferfläche der Waffe (attackShape), siehe getBasicAttack
@@ -742,6 +743,7 @@
           this.attackCooldown += this.attackInterval;
           this.attackAngle = this.aimAngle;
           this.attackAnim = attack.animTime;
+          this.attackAnimTime = attack.animTime; // Ersatz-Angriffe (Verwandlung) dürfen eine eigene Dauer haben (0.9 P5b)
           this.swingSide = -this.swingSide;
           combat.performAttack(this);
         } else {
@@ -759,7 +761,7 @@
     // 0 = Angriff gerade ausgelöst … 1 = Animation fertig; -1 = keine Animation aktiv
     attackProgress() {
       if (!this.classDef || this.attackAnim <= 0) return -1;
-      return 1 - this.attackAnim / this.classDef.attack.animTime;
+      return 1 - this.attackAnim / (this.attackAnimTime || this.classDef.attack.animTime);
     }
 
     // Bodenebene der Klasse (unter Gegnern und Vorwarnungen): Lichtschein, Zeichenkreis, Schatten (Geistfüchsin)

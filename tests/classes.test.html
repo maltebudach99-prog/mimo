@@ -516,9 +516,9 @@
     }
     const near = (a, b) => Math.abs(a - b) < 1e-9;
 
-    await test('Grundangriff Magier/Nekromant: Kosten ÷ √Angriffstempo, nie teurer (Tempo 1, 4, 0,5, 9)', () => {
+    await test('Grundangriff Magier/Nekromant/Geistfüchsin: Kosten ÷ √Angriffstempo, nie teurer (Tempo 1, 4, 0,5, 9)', () => {
       const out = [];
-      for (const [c, base] of [['mage', 15], ['necromancer', 6]]) {
+      for (const [c, base] of [['mage', 15], ['necromancer', 6], ['foxspirit', 6]]) {
         choose(c);
         assert(G.classes[c].attack.manaCost === base && G.classes[c].attack.manaTempoExp === 0.5, c + ': Daten');
         assert(near(g.player.getBasicAttack().manaCost, base), c + ': Grundkosten ' + g.player.getBasicAttack().manaCost);
@@ -555,7 +555,7 @@
 
     await test('Grundangriff der anderen Klassen: Kosten unverändert, auch bei Tempo 4 und 9', () => {
       const out = [];
-      for (const c of ['warrior', 'ranger', 'beastmaster', 'foxspirit', 'paladin']) {
+      for (const c of ['warrior', 'ranger', 'beastmaster', 'paladin']) {
         if (c === 'paladin') { g.skillTree.setClass('paladin'); g.player.setClass('paladin'); g.player.setPosition(2048, 2048); } // gesperrt: keine Karte, wie im P4-Test
         else choose(c);
         assert(!G.classes[c].attack.manaTempoExp, c + ': manaTempoExp gesetzt');
@@ -567,6 +567,61 @@
         out.push(c + ' ' + base);
       }
       return out.join(', ');
+    });
+
+    await test('Neunschwanz-Erwachen: Fuchsfeuer-Salve erbt die Mana-Regel (Tempo 1 → 6, Tempo 4 → 3)', () => {
+      choose('foxspirit');
+      g.progression.level = 60; g.skillTree.sync();
+      const p = g.player;
+      p.tails.count = 9; p.mana = p.maxMana;
+      assert(g.abilities.tryCast(G.abilityData.ULTIMATE_SLOT, { x: p.x + 100, y: p.y }) === 'ok', 'Erwachen nicht gewirkt');
+      sim(1); // Einblendung/Treffer-Stopp beim Wirken abwarten
+      const salvo = p.getBasicAttack();
+      assert(p.buffs.transformForm === 'foxAwaken' && salvo.count >= 3 && salvo.manaTempoExp === 0.5, 'Salve ohne Regel');
+      const r1 = basicCost(1, 50), r4 = basicCost(4, 50);
+      assert(near(r1.cost, 6) && near(r4.cost, 3), `Salve: ${r1.cost} / ${r4.cost}, Hinweis ${r1.hint}, gesperrt ${p.movementLocked}, Abklingzeit ${p.attackCooldown}, Mana ${p.mana}`);
+      return `Salve ${salvo.count} Schüsse, ${r1.cost} → ${r4.cost} Mana`;
+    });
+
+    await test('Bestienform (0.9 P5b): Klauenhiebe treffen mehrmals, Schaden + Bluten + Lebensraub, danach wieder Peitsche', () => {
+      choose('beastmaster');
+      g.progression.level = 60;
+      g.talents.grants = () => ['beastForm'];
+      const p = g.player, C = g.combat, pa = C.performAttack;
+      let n = 0, kinds = [];
+      C.performAttack = function (pl) { if (pl === p) { n++; kinds.push(pl.getBasicAttack().type + ':' + pl.getBasicAttack().range); } return pa.apply(this, arguments); };
+      try {
+        g.skillTree.sync();
+        assert(cast('beastForm') === 'ok', 'Bestienform nicht gewirkt');
+        const claw = p.getBasicAttack();
+        assert(claw === p.buffs.basicOverride && claw.range === 75 && claw.manaCost === 0, 'kein Klauenhieb');
+        g.summons.clear();
+        const e = spawn('zombie', 55, 0);
+        g.input.mouse.hasPosition = true;
+        g.input.mouse.x = e.x - g.camera.renderX; g.input.mouse.y = e.y - g.camera.renderY;
+        p.hp = p.maxHp * 0.5;
+        const hp0 = e.hp, life0 = p.hp;
+        let bled = false, prog = [];
+        g.input.mouse.leftDown = true;
+        for (let i = 0; i < 120; i++) { sim(1 / 60); if (e.bleedTime > 0) bled = true; const q = p.attackProgress(); if (q >= 0) prog.push(q); }
+        g.input.mouse.leftDown = false;
+        const clawHits = n;
+        assert(clawHits >= 3, 'Klauenhiebe in 2 s: ' + clawHits);
+        assert(e.hp < hp0, 'kein Schaden');
+        assert(bled, 'kein Bluten');
+        assert(p.hp > life0, 'kein Lebensraub: ' + life0 + ' → ' + p.hp);
+        assert(prog.length > 0 && prog.every((q) => q >= 0 && q <= 1), 'Hiebbewegung außerhalb 0…1');
+        // Form endet → Peitsche (Reichweite 125) trifft wieder auf Abstand
+        sim(p.buffs.transformForm ? 14 : 0);
+        assert(!p.buffs.basicOverride, 'Form endet nicht');
+        g.enemySystem.clear();
+        const w = spawn('zombie', 110, 0);
+        g.input.mouse.x = w.x - g.camera.renderX; g.input.mouse.y = w.y - g.camera.renderY;
+        const w0 = w.hp; n = 0;
+        g.input.mouse.leftDown = true; sim(0.7); g.input.mouse.leftDown = false;
+        assert(n >= 1 && w.hp < w0 && p.getBasicAttack() === g.skillTree.getBasicAttack(), `Peitsche geht danach nicht: ${n} Angriffe, ${w0 - w.hp} Schaden`);
+        return `${clawHits} Klauenhiebe in 2 s, ${Math.round(hp0 - e.hp)} Schaden, Leben ${Math.round(life0)} → ${Math.round(p.hp)}`;
+      } finally { C.performAttack = pa; delete g.talents.grants; g.skillTree.sync(); }
     });
 
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern

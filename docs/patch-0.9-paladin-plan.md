@@ -251,6 +251,13 @@ MIMO-Farbe (Türkis), damit die Seltenheit erkennbar bleibt; Kugel „im Schwung
   Mit „Arkaner Fluss“ Magier E10 60 → 23 s, Nekromant 46 → 31 s (Krieger 24, Waldläufer 28); Wald frisch unverändert.
 - Offen (Nutzer): Geistfüchsin hat dasselbe Mana-Muster (58 % der Grundangriffe am Boss scheitern), nur gemessen. Nebenbefund Bestienform: basicOverride ohne manaCost → Klauenhieb wohl nie ausgelöst (schon in 0.8, ungeprüft im Spiel).
 
+### P5b Bestienform und Füchsin (01.01.2027) – ohne Formatänderung (Format 24)
+- Fehler Bestienform behoben: basicOverride mit `manaCost: 0`, `animTime: 0.24`; player.attackAnimTime (attackProgress nutzt die Dauer des ausgeführten Angriffs).
+  Nur beastForm und foxAwaken haben Ersatz-Angriffe, foxAwaken erbt alles vom Grundangriff (code-pruefer).
+- Geistfüchsin `manaTempoExp: 0.5` (auch im Erwachen). Tests: abilities (alle Grund-/Ersatz-Angriffe gültige Zahlen), classes (Füchsin in P5-Test, Erwachen, Bestienform-Ablauf).
+- Messung `Ausgaben/0.9-p5b/messung.md`: Füchsin im Feld (mit Fluss leicht vorn, Rauschen), Bestienzähmer mit Form E10 38 → 30 s, nicht zu stark. Bild `Ausgaben/0.9-p5b/bogen-bestienform.png`.
+- Offen: Leistungsmessung enemies/worlds gegen v0.8 bei ruhigem Rechner (MIMO lief). Nebenbefund hud.js:410 Abklinganzeige nutzt Klassen-Abklingzeit (kosmetisch).
+
 ## 11. Entscheidungen des Nutzers (28.12.2026, P2-Auftrag)
 Alle sechs Fragen nach Empfehlung entschieden: 1. Zorn per Taste – Leertaste / Controller B / eigener Touch-Knopf, frei belegbar. 2. Format 24 mit Migration und Sicherung `pre09`.
 3. Waffen nur eigene Optik + Hauptwert. 4. „Sechs Wege hinauf“ bleibt bei 6 Klassen, „Sieben Wege“ später. 5. Umbenennungen Blinde Hast, Nachstoß, Panzerbruch, Schildhaltung, Letzte Zuflucht (Wirkung gleich).
