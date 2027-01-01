@@ -41,14 +41,16 @@
     // je Bild prefetch fehlende Nachbarbilder im Voraus; intro s Einblendung beim Betreten (Kartenaufbau dahinter)
     render: { chunk: 256, cacheMax: 192, prefetch: 1, intro: 0.9 },
     // Kleine Karte (HUD oben rechts, px bei Größe 1) und große Karte (M); Farben je Kachelart, nur Aufgedecktes
-    mini: { size: 196, tilePx: 3, top: 60, right: 12, border: '#5e4d34', back: 'rgba(8,6,4,0.78)' },
+    mini: { size: 196, tilePx: 3, top: 60, right: 12, narrowW: 720, narrowRight: 64, border: '#5e4d34', back: 'rgba(8,6,4,0.78)' },
     bigMap: { minZoom: 1, maxZoom: 8, padSpeed: 900, wheel: 1.15 },
-    mapColors: { floor: '#8a7a5c', corridor: '#6b5d45', wall: '#2b241b', 2: '#8fc8f0', 3: '#f4ead2', 4: '#7a6850', player: '#ffffff', start: '#e8d8a8' },
+    mapColors: { floor: '#8a7a5c', corridor: '#6b5d45', wall: '#2b241b', 2: '#8fc8f0', 3: '#f4ead2', 4: '#7a6850', player: '#ffffff', outline: '#0b0907', start: '#e8d8a8' },
+    // Lauf (D2g, Plan Abschnitt 1): Wiederbelebungen (der nächste Tod danach beendet den Lauf), Siegel für das Siegeltor
+    run: { lives: 3, seals: 4 },
     // Einfacher Look für D2 (Sandstein, versunken); D2f ersetzt den Boden durch Bildkacheln, D3 bringt den Look je Flügel
     look: {
       background: '#0b0907', // außerhalb der Karte
-      wall: '#17130f',       // Wandkachel
-      wallEdge: '#5e4d34',   // Kante einer Wand zum Boden
+      wall: '#120f0c',       // Wandkachel
+      wallEdge: '#6e5b3d',   // Kante einer Wand zum Boden (art-director D2f: etwas klarer)
       floor: '#3a3124',      // Boden (Schachbrett mit floorAlt)
       floorAlt: '#3f3528',
       // Arenatür hellblau, Siegeltor warmweiß (Gold nur für Legendär, D2f), rissige Wand (Kachelart → Farbe)
@@ -60,5 +62,15 @@
       tint: null,
       vignette: 0.35,
     },
+  };
+
+  // Freigabe für Spieler (wie G.classRelease): false = gesperrt – kein Menüeintrag, kein Zugang. Nur die Vorschau (ungepackte
+  // Desktop-Version mit eigenem Testprofil → G.preview.all, Tests → G.preview.dungeon) öffnet ihn. publish.ps1 -DesktopRelease bricht
+  // ab, solange hier ein false steht. Freigabe erst mit D8 (Bosse, Stufen, Patchnotes).
+  G.dungeonRelease = Object.freeze({ zitadelle: false });
+  // Für diesen Spielstand zugänglich? Freigegeben (oder Vorschau) UND Aeryx einmal besiegt (aeryxBeaten, aus dem Spielstand)
+  G.dungeonVisible = function () {
+    const P = G.preview || {};
+    return G.dungeonRelease.zitadelle === true || P.all === true || P.dungeon === true;
   };
 })();

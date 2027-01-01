@@ -22,6 +22,7 @@
       this.scaling = null;
       this._cand = [];      // Kandidaten zum Aufwachen (wiederverwendet)
       this.wakes = 0;       // Zähler für Tests
+      this.onCleared = null; // (raumIndex) => void, wenn der letzte Gegner eines Raums stirbt (D2g)
       this.sleeps = 0;
     }
 
@@ -189,6 +190,7 @@
           rec.ent = null;
           this.awake--;
           this.left--;
+          if (this.onCleared && this.roomLeft(rec.room) === 0) this.onCleared(rec.room); // D2g: letzter Gegner des Raums
         } else if (e.serial !== rec.serial || e.dungeonRec !== rec) { // aus dem Spiel genommen (clear/stash) ohne Tod
           rec.ent = null;
           this.awake--;
@@ -231,7 +233,7 @@
       this.visited = new Uint8Array(0);
       this.dirty = [];
       this.lastTile = -1;
-      this.version = 0;   // zählt bei jeder Änderung (kleine Karte zeichnet nur dann neu)
+      this.version = 0;   // zählt bei jeder Änderung (Tests; die Karte liest dirty)
       this.onVisit = null; // (raumIndex) => void
     }
 
@@ -294,7 +296,7 @@
       for (let y = Math.max(0, ty - R); y <= Math.min(S - 1, ty + R); y++) for (let x = Math.max(0, tx - R); x <= Math.min(S - 1, tx + R); x++) {
         const i = y * S + x;
         if (this.seen[i] || (x - tx) * (x - tx) + (y - ty) * (y - ty) > R * R) continue;
-        if (W._ray(px, py, (x + 0.5) * T, (y + 0.5) * T) >= 1 || W.sees(px, py, (x + 0.5) * T, (y + 0.5) * T, T * 0.75)) this._mark(i);
+        if (W.sees((x + 0.5) * T, (y + 0.5) * T, px, py, T * 0.75)) this._mark(i); // Toleranz am Kachelende: Wandkanten der Gänge zählen mit
       }
       if (this.dirty.length !== before) this.version++;
       return true;
@@ -310,4 +312,77 @@
   }
 
   G.DungeonFog = DungeonFog;
+
+  // D2g Lauf (Plan Abschnitt 1): Start, Tod, drei Wiederbelebungen, Siegel, Ende. Der Zustand hat schon die Form des Speicher-Slices
+  // `dungeon` (Plan Abschnitt 4, gespeichert ab D2h): { stufe, hoechste, bestwerte, lauf, offen }.
+  //   lauf = { seed, stufe, besucht, geraeumt, siegel, wiederbelebungen, verbraucht, letzterBoss, letzterRaum } oder null
+  //   offen: Aeryx wurde einmal besiegt (bleibt auch nach Prestige)
+  // Nur Daten und Regeln – Betreten, Verlassen, Wiederbeleben und Anzeigen macht main.js.
+  class DungeonRun {
+    constructor() {
+      this.reset();
+    }
+
+    reset() {
+      this.stufe = 1;
+      this.hoechste = 0;
+      this.bestwerte = {};
+      this.lauf = null;
+      this.offen = false;
+    }
+
+    start(seed) {
+      this.lauf = { seed: seed >>> 0, stufe: this.stufe, besucht: [0], geraeumt: [], siegel: [], wiederbelebungen: G.dungeonData.run.lives,
+        verbraucht: {}, letzterBoss: null, letzterRaum: 0 };
+      return this.lauf;
+    }
+
+    visit(roomId) {
+      const L = this.lauf;
+      if (!L || L.besucht.indexOf(roomId) >= 0) return false;
+      L.besucht.push(roomId);
+      return true;
+    }
+
+    clearRoom(roomId) {
+      const L = this.lauf;
+      if (!L || L.geraeumt.indexOf(roomId) >= 0) return false;
+      L.geraeumt.push(roomId);
+      L.letzterRaum = roomId;
+      return true;
+    }
+
+    // Siegel eines Wächters (D2 vorläufig: beim Betreten der Arena). Speicherpunkt = diese Arena. → Zahl der Siegel oder −1
+    seal(bossId, roomId) {
+      const L = this.lauf;
+      if (!L || !bossId || L.siegel.indexOf(bossId) >= 0) return -1;
+      L.siegel.push(bossId);
+      L.letzterBoss = roomId;
+      return L.siegel.length;
+    }
+
+    gateOpen() {
+      return !!this.lauf && this.lauf.siegel.length >= G.dungeonData.run.seals;
+    }
+
+    // Tod: → übrige Wiederbelebungen (≥ 0) oder −1 = Lauf vorbei (der vierte Tod)
+    die() {
+      const L = this.lauf;
+      if (!L) return -1;
+      if (L.wiederbelebungen <= 0) return -1;
+      L.wiederbelebungen--;
+      return L.wiederbelebungen;
+    }
+
+    // Ende (Sieg oder Tod/Aufgeben): Lauf weg; Sieg hebt die höchste geschaffte Stufe
+    end(win) {
+      const L = this.lauf;
+      if (!L) return null;
+      if (win) this.hoechste = Math.max(this.hoechste, L.stufe);
+      this.lauf = null;
+      return L;
+    }
+  }
+
+  G.DungeonRun = DungeonRun;
 })();

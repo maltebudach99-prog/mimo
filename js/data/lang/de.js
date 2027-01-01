@@ -1970,5 +1970,16 @@
     'legal.imprint': 'Impressum',
     'legal.privacy': 'Datenschutz',
     'legal.contact': 'Kontakt',
+
+    // ----- Dungeon „Versunkene Sonnenzitadelle“ (0.10, noch gesperrt: G.dungeonRelease) -----
+    'dungeon.name': 'Versunkene Sonnenzitadelle',
+    'dungeon.map.title': 'Karte der Zitadelle',
+    'dungeon.map.hint': 'Verschieben: ziehen oder linker Stick · Zoomen: Mausrad, zwei Finger oder rechter Stick',
+    'dungeon.map.you': 'Du',
+    'dungeon.map.entrance': 'Eingang',
+    'dungeon.map.sealGate': 'Siegeltor',
+    'dungeon.map.arena': 'Arenatür',
+    'dungeon.map.room': 'Betretener Raum',
+    'dungeon.map.share': '{n} % aufgedeckt',
   };
 })();

@@ -36,6 +36,7 @@
   const input = new G.Input(canvas);
   // Klick/Tippen auf Pfeil bzw. Schild der Quests (Kampfanzeige): klappt um, löst keinen Angriff aus (Einstellung questHud)
   input.uiHit = (x, y) => {
+    if (!loop.paused && dungeonScene && dungeonMini.hit(x / hudScaleNow, y / hudScaleNow)) { dungeonMapMenu.open(); return true; } // kleine Karte → große Karte (Maus, Touch)
     if (loop.paused || !hudOpts.quests || !G.hudQuestToggleAt(x, y)) return false;
     settings.set('questHud', hudOpts.questSmall ? 'on' : 'small');
     saveManager.save('settings');
@@ -86,6 +87,11 @@
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
   let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
   const dungeonRoster = new G.DungeonRoster(); // Gegner der Dungeon-Räume: Schlafen/Aufwachen (0.10 D2e)
+  const dungeonFog = new G.DungeonFog();       // Aufdecken beim Laufen (0.10 D2f)
+  const dungeonImage = new G.DungeonMapImage(); // Bild der Karte, 1 Pixel je Kachel (kleine und große Karte)
+  const dungeonMini = new G.DungeonMiniMap(dungeonImage);
+  let hudScaleNow = 1; // letzte Größe der Kampfanzeige (Tippen auf die kleine Karte)
+  let dungeonIntro = 0; // Einblendung beim Betreten (Kartenaufbau dahinter), s
   let dungeonScene = null; // Dungeon (G.DungeonScene, 0.10 D2) oder null – für Spieler noch ohne Zugang (Menüeintrag erst D2g)
   const tower = new G.TowerSystem({ rules: G.towerData.rules, data: G.towerData, classes: G.classes, save: (reason) => saveManager.saveBoth(reason).ok });
   // Turm-Herausforderungen (T7): Werte direkt aus dem Turm-Stand (Bestwerte im Gerätestand, Boss-Zähler im Platz)
@@ -609,6 +615,20 @@
     ctx.fillText(`Partikel: ${particles.pool.active.length} / ${particles.limit}`, 16, y + 114);
   }
 
+  // Einblendung beim Betreten des Dungeons (0.10 D2f): schwarz mit Namen, blendet aus – der Kartenaufbau liegt dahinter
+  function renderDungeonIntro() {
+    const a = Math.min(1, dungeonIntro / (G.dungeonData.render.intro * 0.6));
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+    ctx.fillStyle = '#f4ead2';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 30px Georgia, serif';
+    ctx.fillText(G.t('dungeon.name'), viewWidth / 2, viewHeight / 2);
+    ctx.globalAlpha = 1;
+  }
+
   // ----- Game Loop -----
   function update(dt) {
     // „Auf Messers Schneide“ (T7): Stand VOR diesem Schritt (Lebensraub im selben Schritt hebt das Leben sonst schon über 5 %)
@@ -653,7 +673,11 @@
     if (towerPlace === 'main') mastery.update(dt); // Meisterschafts-Lauf ruht im Turm
     if (towerRestIn > 0 && (towerRestIn -= dt) <= 0) enterRest(); // Boss besiegt → nach dem Übergang in die Rast
     enemySystem.update(dt);
-    if (dungeonScene) dungeonRoster.update(dt, enemySystem, G.obstacles.walls, dungeonScene.map, player); // nach dem Wegeraster (D2e)
+    if (dungeonScene) {
+      dungeonRoster.update(dt, enemySystem, G.obstacles.walls, dungeonScene.map, player); // nach dem Wegeraster (D2e)
+      dungeonFog.update(player.x, player.y); // nur beim Feldwechsel (D2f)
+      if (dungeonIntro > 0) dungeonIntro -= dt;
+    }
     hazards.update(dt); // schiebt nach der eigenen Bewegung von Spieler, Verbündeten und Gegnern
     ultimatePortrait.update();
     combat.update(dt);
@@ -735,13 +759,14 @@
     hudOpts.slots = skillTree.slots.length;
     hudOpts.ult = !!skillTree.ultimate();
     hudOpts.tower = towerPlace === 'floor';
-    hudOpts.quests = hudOpts.questMode !== 'off' && player.classDef && viewWidth >= 700 && viewHeight >= 520 ? G.hudQuestCount(quests) : 0; // sonst über J / Knopf erreichbar
+    hudOpts.quests = hudOpts.questMode !== 'off' && player.classDef && !dungeonScene && viewWidth >= 700 && viewHeight >= 520 ? G.hudQuestCount(quests) : 0; // sonst über J / Knopf erreichbar
     hudOpts.boss = boss ? (boss.def.category === 'boss' ? 2 : 1) : 0;
     hudOpts.guard = !!(boss && boss.bk && boss.bk.guarded && boss.hpGuard > 0);
     hudOpts.btnLeft = waveHud.buttons.left;
     hudOpts.btnBottom = waveHud.buttons.bottom;
     hudOpts.chipW = G.hudChipWidth(inventory);
     const hudScale = G.hudFit(viewWidth, viewHeight, hudOpts);
+    hudScaleNow = hudScale;
     const hudW = viewWidth / hudScale;
     const hudH = viewHeight / hudScale;
     if (hudScale !== 1) ctx.setTransform(pixelRatio * hudScale, 0, 0, pixelRatio * hudScale, 0, 0);
@@ -752,7 +777,9 @@
     G.renderEquipmentBar(ctx, hudW, hudH, player, inventory, playStats.playTime);
     if (hudOpts.quests) G.renderQuestTracker(ctx, hudW, quests);
     waveHud.render(ctx, hudW, hudH, waves, enemySystem, camera, waves.mode === 'floor' ? towerZoneName(waves.floor) : worlds.current().name, hudScale);
+    if (dungeonScene) dungeonMini.render(ctx, hudW, player); // kleine Karte oben rechts statt der Quests (0.10 D2f)
     if (hudScale !== 1) ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    if (dungeonIntro > 0) renderDungeonIntro();
     if (touchControls) touchControls.render(ctx);
     if (showDebug) renderDebug();
   }
@@ -1076,6 +1103,7 @@
   };
   // Rast (0.6.1): Weltkarte (M, Knopf, Controller) öffnet dort das Rast-Fenster statt der Sperrmeldung – sonst Sackgasse nach „In der Rast bleiben“
   const canOpenWorld = () => {
+    if (dungeonScene) { if (canOpenMenu()) dungeonMapMenu.open(); return false; } // Dungeon (0.10 D2f/D2g): M = große Karte, kein Weltwechsel
     if (towerPlace === 'rest' && tower.run && tower.run.resting && canOpenMenu()) { towerMenu.open('rest'); return false; }
     if (towerPlace === 'done' && canOpenMenu()) { leaveTowerDone(); return false; } // Ebene 100 (0.7.1): M / Controller = „Turm verlassen“
     return canOpenAs('world')();
@@ -1575,9 +1603,19 @@
     dungeonScene = new G.DungeonScene(G.dungeonMap.generate((seed >>> 0) || 1));
     applyWorldTheme();
     centerPlayer();
+    dungeonPrepare(null);
     dungeonPopulate(null);
     input.clear();
     return true;
+  }
+  // Karte, Aufdecken und Bildkacheln vorbereiten (D2f): hinter der Einblendung; visited = besuchte Räume (fortgesetzter Lauf)
+  function dungeonPrepare(visited) {
+    dungeonFog.load(dungeonScene.map, dungeonScene.walls, visited);
+    dungeonScene.fog = dungeonFog;
+    dungeonFog.update(player.x, player.y);
+    dungeonImage.load(dungeonScene.map, dungeonFog);
+    dungeonScene.prepare(viewWidth, viewHeight);
+    dungeonIntro = G.dungeonData.render.intro;
   }
   // Räume belegen (D2e): Stärke wie Welle scalingWave der aktuellen Welt, ohne Entfesselte (vorläufig bis D8); cleared = geräumte Räume
   function dungeonPopulate(cleared) {
@@ -1587,8 +1625,14 @@
     dungeonRoster.populate(dungeonScene.map, sc, cleared);
     enemySystem.roster = dungeonRoster;
   }
+  // Zeile unter der großen Karte (D2g ergänzt Siegel und Wiederbelebungen)
+  function dungeonInfo() {
+    return dungeonScene ? G.t('dungeon.map.share', { n: Math.round(dungeonFog.share() * 100) }) : '';
+  }
   function dungeonLeave() {
     if (!dungeonScene) return false;
+    dungeonMapMenu.close();
+    dungeonIntro = 0;
     clearTowerArena();
     enemySystem.roster = null;
     dungeonRoster.clear();
@@ -1812,7 +1856,8 @@
     },
   });
   const menuOverview = new G.MenuOverview({ loop, input, canOpen: () => !loop.paused && canOpenMenu() });
-  menus.push(skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview, towerMenu);
+  const dungeonMapMenu = new G.DungeonMapMenu({ image: dungeonImage, loop, input, gamepad, canOpen: canOpenMenu, player, info: () => dungeonInfo() });
+  menus.push(dungeonMapMenu, skillMenu, inventoryMenu, shopMenu, journalMenu, worldMenu, companionMenu, craftingMenu, prestigeMenu, patchNotesMenu, menuOverview, towerMenu);
   overlays = [...document.querySelectorAll('.overlay')]; // alle Fenster sind jetzt angelegt
   focusNav.watch(overlays, (el) => {
     // Fenster, die mitten im Kampf aufgehen: A kurz sperren, sonst wählt ein laufender Tastendruck blind etwas aus
@@ -1935,6 +1980,8 @@
     if (dungeonScene) { // Dungeon (0.10 D2) gehört nicht zum Spielstand: nach Laden/Zurücksetzen im Hauptspiel
       enemySystem.roster = null;
       dungeonRoster.clear();
+      dungeonMapMenu.close();
+      dungeonIntro = 0;
       dungeonScene = null;
       waves.leaveFloors(G.waveConfig.firstCountdown);
     }
@@ -2270,5 +2317,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonFog, dungeonImage, dungeonMapMenu, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

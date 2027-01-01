@@ -160,6 +160,8 @@
         this.navDir = null;
         return;
       }
+      // Fenster mit eigener Stick-Bedienung (große Dungeon-Karte, 0.10 D2f): Sticks gehören dann ihm, keine Auswahl/kein Scrollen
+      if (this.stickHook && this.stickHook(this.left, this.right, dt)) { this.navDir = null; return; }
       const s = this.left;
       let dir = null;
       for (let i = 0; i < 4; i++) if (this._held(NAV[i])) dir = DIRS[i];

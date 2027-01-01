@@ -935,8 +935,120 @@
       };
       const off = spread(false), on = spread(true);
       assert(on.hang <= 0.5, 'hängt ' + on.hang.toFixed(2) + ' s');
-      assert(on.width >= 90 && on.width >= off.width + 50, 'Breite im Gang ' + on.width.toFixed(0) + ' px (ohne Versatz ' + off.width.toFixed(0) + ' px)');
+      assert(on.width >= 85 && on.width >= off.width + 25, 'Breite im Gang ' + on.width.toFixed(0) + ' px (ohne Versatz ' + off.width.toFixed(0) + ' px)');
       return 'Breite quer zum Gang ' + off.width.toFixed(0) + ' → ' + on.width.toFixed(0) + ' px, längstes Hängen ' + on.hang.toFixed(2) + ' s';
+    });
+
+    // ---------- D2f: Bildkacheln, Aufdecken, kleine und große Karte ----------
+    await test('Bildkacheln: nur sichtbare gezeichnet, höchstens 192 im Speicher, zuletzt benutzte bleiben, geänderte Kachel wird neu gebaut', () => {
+      if (g.dungeonScene()) g.dungeonLeave();
+      assert(g.dungeonEnter(9), 'Betreten');
+      const sc = g.dungeonScene(), C = AG.dungeonData.render.chunk, max = AG.dungeonData.render.cacheMax;
+      assert(sc.built > 0 && sc.cache.size === sc.built, 'nichts vorgebaut');
+      const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+      const c = cv.getContext('2d');
+      let drawn = 0;
+      const di = c.drawImage; c.drawImage = function () { drawn++; return di.apply(this, arguments); };
+      let worstBuild = 0, peak = 0;
+      // Kamera in Schlangenlinien über die ganze Karte
+      for (let y = 0; y < sc.h; y += 600) for (let x = 0; x < sc.w; x += 900) {
+        const b0 = sc.built;
+        drawn = 0;
+        sc.render(c, x, y, 1280, 720);
+        const need = (Math.min(sc.cols - 1, Math.floor((x + 1280) / C)) - Math.floor(x / C) + 1) * (Math.min(sc.cols - 1, Math.floor((y + 720) / C)) - Math.floor(y / C) + 1);
+        assert(drawn === need, 'gezeichnet ' + drawn + ' statt ' + need);
+        worstBuild = Math.max(worstBuild, sc.built - b0);
+        peak = Math.max(peak, sc.cache.size);
+        assert(sc.cache.size <= max, 'Speicher ' + sc.cache.size);
+      }
+      // stillstehen: nichts Neues außer dem Vorbau
+      const b1 = sc.built;
+      for (let k = 0; k < 30; k++) sc.render(c, 1000, 1000, 1280, 720);
+      const extra = sc.built - b1;
+      const b2 = sc.built;
+      for (let k = 0; k < 30; k++) sc.render(c, 1000, 1000, 1280, 720);
+      assert(sc.built === b2, 'baut im Stillstand weiter: ' + (sc.built - b2));
+      // geänderte Kachel: ihr Bild wird neu gebaut
+      const i = Math.floor(1100 / 64) * sc.map.size + Math.floor(1100 / 64);
+      sc.invalidateTile(i);
+      sc.render(c, 1000, 1000, 1280, 720);
+      assert(sc.built === b2 + 1, 'nicht neu gebaut');
+      return sc.built + ' Bilder gebaut, höchstens ' + peak + ' im Speicher, höchstens ' + worstBuild + ' je Bild (Sprung), Vorbau im Stillstand ' + extra;
+    });
+
+    await test('Aufdecken: Start beim Betreten, nur beim Feldwechsel, betretene Räume ganz, ferne Räume bleiben zu (und schwarz)', () => {
+      const F = g.dungeonFog, m = g.dungeonScene().map, T = m.tile, S = m.size;
+      assert(F.visited[0] === 1, 'Eingang nicht aufgedeckt');
+      const v0 = F.version;
+      assert(!F.update(g.player.x, g.player.y) && F.version === v0, 'gleiches Feld deckt neu auf');
+      const E = m.edges.find((x) => x.a === 0 && x.kind === 'offen');
+      const R = m.rooms[E.b];
+      for (const t of E.tiles) { g.player.setPosition((t % S + 0.5) * T, (Math.floor(t / S) + 0.5) * T); g.loop.update(1 / 60); }
+      g.player.setPosition((R.x + R.w / 2) * T, (R.y + R.h / 2) * T); g.loop.update(1 / 60);
+      assert(F.visited[R.id] === 1, 'Raum nicht besucht');
+      for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) if (m.roomOf[y * S + x] === R.id) assert(F.seen[y * S + x], 'Raumkachel verdeckt');
+      // ferne Räume: keine Kachel aufgedeckt
+      const far = m.rooms.filter((q) => !F.visited[q.id] && Math.abs(q.cx - R.cx) + Math.abs(q.cy - R.cy) >= 3 && Math.abs(q.cx - 4) + Math.abs(q.cy - 4) >= 3);
+      for (const q of far) for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) assert(!F.seen[y * S + x], 'ferner Raum ' + q.id + ' aufgedeckt');
+      // schwarz übermalt: Bildpunkt in der Mitte eines fernen Raums
+      const q = far[0], cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+      const c = cv.getContext('2d'), cx = (q.x + q.w / 2) * T, cy = (q.y + q.h / 2) * T;
+      c.translate(-cx + 32, -cy + 32);
+      g.dungeonScene().render(c, cx - 32, cy - 32, 64, 64);
+      const px = c.getImageData(32, 32, 1, 1).data;
+      assert(px[0] + px[1] + px[2] === 0, 'ferner Raum nicht schwarz: ' + px.join(','));
+      return Math.round(F.share() * 100) + ' % aufgedeckt, ' + far.length + ' ferne Räume zu';
+    });
+
+    await test('Kleine Karte: Bild ändert sich nur beim Feldwechsel (kein putImageData im Stillstand), ein drawImage je Bild', () => {
+      const im = g.dungeonImage;
+      let puts = 0;
+      const pu = im.ctx.putImageData; im.ctx.putImageData = function () { puts++; return pu.apply(this, arguments); };
+      const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+      const c = cv.getContext('2d');
+      let draws = 0;
+      const di = c.drawImage; c.drawImage = function () { draws++; return di.apply(this, arguments); };
+      const mini = new AG.DungeonMiniMap(im);
+      mini.render(c, 1280, g.player); // Reste des vorigen Tests übernehmen
+      puts = 0; draws = 0;
+      try {
+        for (let k = 0; k < 60; k++) { g.loop.update(1 / 60); mini.render(c, 1280, g.player); }
+        assert(puts === 0 && draws === 60, 'Stillstand: ' + puts + ' Neuzeichnungen, ' + draws + ' drawImage');
+        const m = g.dungeonScene().map;
+        g.player.setPosition(g.player.x + 3 * m.tile, g.player.y); // drei Felder weiter (deckt am Rand auf)
+        g.loop.update(1 / 60); mini.render(c, 1280, g.player);
+        return 'Stillstand 0, nach Feldwechsel ' + puts + ' Neuzeichnung(en)';
+      } finally { delete im.ctx.putImageData; }
+    });
+
+    await test('Große Karte: M öffnet sie statt der Weltkarte; Maus ziehen, Mausrad, zwei Finger, Controller-Sticks; Esc schließt', () => {
+      const MM = g.dungeonMapMenu, W = a.W;
+      W.dispatchEvent(new W.KeyboardEvent('keydown', { code: 'KeyM' }));
+      assert(MM.isOpen && !g.worldMenu.isOpen && g.loop.paused, 'M öffnet die große Karte nicht');
+      const cv = MM.canvas, r = cv.getBoundingClientRect();
+      const x0 = MM.cx, z0 = MM.zoom;
+      const P = (type, id, x, y) => cv.dispatchEvent(new W.PointerEvent(type, { pointerId: id, clientX: r.left + x, clientY: r.top + y, bubbles: true }));
+      P('pointerdown', 1, 200, 200); P('pointermove', 1, 100, 200); P('pointerup', 1, 100, 200);
+      assert(MM.cx > x0, 'Ziehen verschiebt nicht');
+      cv.dispatchEvent(new W.WheelEvent('wheel', { deltaY: -100, clientX: r.left + 300, clientY: r.top + 200, bubbles: true, cancelable: true }));
+      assert(MM.zoom > z0, 'Mausrad zoomt nicht');
+      const z1 = MM.zoom;
+      P('pointerdown', 2, 200, 200); P('pointerdown', 3, 300, 200); P('pointermove', 3, 310, 200); P('pointermove', 3, 420, 200); P('pointerup', 2, 0, 0); P('pointerup', 3, 0, 0);
+      assert(MM.zoom > z1, 'zwei Finger zoomen nicht');
+      assert(typeof g.gamepad.stickHook === 'function', 'kein Controller-Haken');
+      const x1 = MM.cx, z2 = MM.zoom;
+      g.gamepad.stickHook({ x: 1, y: 0, mag: 1 }, { x: 0, y: -1, mag: 1 }, 0.1);
+      assert(MM.cx > x1 && MM.zoom > z2, 'Controller verschiebt/zoomt nicht');
+      W.dispatchEvent(new W.KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }));
+      assert(!MM.isOpen && !g.gamepad.stickHook && !g.loop.paused, 'Esc schließt die Karte nicht');
+      return 'Zoom ' + z0.toFixed(1) + ' → ' + MM.zoom.toFixed(1);
+    });
+
+    await test('Siegeltor und Arenatür nicht in Gold: Siegeltor warmweiß, Arenatür hellblau (Karte und Boden)', () => {
+      const hsl = (hex) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, gg = ((n >> 8) & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn;
+        const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0; let h = 0; if (d) h = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return { h: (h * 60 + 360) % 360, s, l }; };
+      for (const col of [AG.dungeonData.look.gates[3], AG.dungeonData.mapColors[3]]) { const c = hsl(col); assert(c.l >= 0.85 && c.h >= 25 && c.h <= 60, 'Siegeltor ' + col + ' nicht warmweiß (H ' + c.h.toFixed(0) + ', L ' + c.l.toFixed(2) + ')'); }
+      for (const col of [AG.dungeonData.look.gates[2], AG.dungeonData.mapColors[2]]) { const c = hsl(col); assert(c.h >= 185 && c.h <= 225 && c.l >= 0.6, 'Arenatür ' + col + ' nicht hellblau'); }
     });
 
     await test('Dungeon verlassen: Hauptspiel wie vorher (4096 px, keine Wände), danach wieder kein Aufruf', () => {

@@ -2484,3 +2484,16 @@ body[data-device="pad"]:not(.title-open) .menu-rail { bottom: 48px; }
 .tm-narrow .tm-shopbtn { left: 780px !important; top: 96px !important; }
 .tm-narrow :is(.tm-zfloors, .tm-sub18) { font-size: 21px; }
 .tm-narrow .tm-loot { background: rgba(11, 10, 28, 0.82); }
+
+/* Dungeon (0.10 D2f): große Karte der Zitadelle */
+.dmap-panel { width: min(1100px, 96vw); height: min(760px, 94vh); display: flex; flex-direction: column; gap: 8px; }
+.dmap-head { display: flex; align-items: center; gap: 12px; }
+.dmap-head h1 { margin: 0; }
+.dmap-info { flex: 1; margin: 0; }
+.dmap-canvas { flex: 1; min-height: 0; width: 100%; border-radius: 8px; background: #060504; touch-action: none; cursor: grab; }
+.dmap-canvas:active { cursor: grabbing; }
+.dmap-hint { margin: 0; font-size: 13px; }
+.dmap-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #c9c2b0; }
+.dmap-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.dmap-legend i.dmap-dot { border-radius: 50%; box-shadow: 0 0 0 2px #0b0907; }
+.dmap-legend i.dmap-ring { border-radius: 50%; background: transparent; border: 2px solid; width: 9px; height: 9px; }
