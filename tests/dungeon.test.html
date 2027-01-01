@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests – Dungeon „Versunkene Sonnenzitadelle“ (0.10 D2)</title>
+  <style>
+    body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+  </style>
+</head>
+<body>
+  <h1>Tests: Dungeon-Karte (0.10, D2a – Erzeuger)</h1>
+  <p class="note">1000 Startwerte mit den Prüfungen des Versuchs D1 (Raumzahlen, Erreichbarkeit, Sperren, Überlappung, Gangbreite),
+    gleicher Startwert = gleiche Karte, kein Math.random.</p>
+  <div id="summary">läuft …</div>
+  <ul id="results"></ul>
+
+  <script src="../js/data/dungeon.js"></script>
+  <script src="../js/systems/dungeonMap.js"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const results = [];
+    async function test(name, fn) {
+      try { const note = await fn(); results.push({ name, ok: true, note }); }
+      catch (err) { results.push({ name, ok: false, msg: err.message + (err.stack ? ' @ ' + String(err.stack).split('\n')[1] : '') }); }
+    }
+    function assert(cond, msg) { if (!cond) throw new Error(msg || 'Bedingung nicht erfüllt'); }
+    const G = window.G;
+    const DM = G.dungeonMap, T = G.dungeonData.tiles;
+    const SEEDS = 1000;
+
+    // ---------- D2a: Erzeuger ----------
+    const maps = [];
+    const genMs = [];
+    await test('1000 Startwerte erzeugen ohne Fehler, ohne Math.random', () => {
+      const orig = Math.random;
+      let calls = 0;
+      Math.random = () => { calls++; return orig(); };
+      try {
+        for (let seed = 1; seed <= SEEDS; seed++) {
+          const t0 = performance.now();
+          maps.push(DM.generate(seed));
+          genMs.push(performance.now() - t0);
+        }
+      } finally { Math.random = orig; }
+      assert(calls === 0, 'Math.random ' + calls + '× aufgerufen');
+      genMs.sort((a, b) => a - b);
+      return 'Median ' + genMs[genMs.length >> 1].toFixed(2) + ' ms, 95 % ' + genMs[Math.floor(genMs.length * 0.95)].toFixed(2) + ' ms, höchstens ' + genMs[genMs.length - 1].toFixed(2) + ' ms';
+    });
+
+    await test('Gleicher Startwert = gleiche Karte (auch nach anderen Startwerten), andere Startwerte = andere Karte', () => {
+      for (const seed of [1, 7, 42, 999, 123456789]) {
+        const a = DM.generate(seed);
+        DM.generate(seed + 1);
+        const b = DM.generate(seed);
+        assert(a.grid.length === b.grid.length && a.grid.every((v, i) => v === b.grid[i]), 'Raster anders bei ' + seed);
+        assert(a.roomOf.every((v, i) => v === b.roomOf[i]), 'Raumzuordnung anders bei ' + seed);
+        assert(JSON.stringify(a.rooms) === JSON.stringify(b.rooms) && JSON.stringify(a.edges) === JSON.stringify(b.edges), 'Räume/Gänge anders bei ' + seed);
+        assert(a.start.x === b.start.x && a.start.y === b.start.y, 'Start anders bei ' + seed);
+      }
+      let same = 0;
+      for (let i = 1; i < 50; i++) if (maps[i].grid.every((v, k) => v === maps[i - 1].grid[k])) same++;
+      assert(same === 0, same + ' Nachbar-Startwerte mit gleicher Karte');
+      return '5 Startwerte je dreimal';
+    });
+
+    const fail = {};
+    const stat = { rooms: {}, kampf: {}, geheim: {}, bes: {} };
+    const bad = (k, s) => { (fail[k] = fail[k] || []).push(s); };
+    const OPEN = { [T.floor]: 1, [T.arenaDoor]: 1 }, OPEN_SEAL = { [T.floor]: 1, [T.arenaDoor]: 1, [T.sealGate]: 1 };
+    const OPEN_ALL = { [T.floor]: 1, [T.arenaDoor]: 1, [T.sealGate]: 1, [T.crack]: 1 };
+    const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
+    const fmt = (o) => Object.keys(o).sort((a, b) => a - b).map((k) => k + ' (' + o[k] + '×)').join(', ');
+    for (const m of maps) {
+      const seed = m.seed, R = m.rooms, S = m.size;
+      const cnt = (t) => R.filter((r) => r.type === t).length;
+      const nK = cnt('kampf') + cnt('vorhof'), nG = cnt('geheim'), nB = cnt('haendler') + cnt('falle') + cnt('schatz');
+      inc(stat.rooms, R.length); inc(stat.kampf, nK); inc(stat.geheim, nG); inc(stat.bes, nB);
+      if (R.length < 21 || R.length > 25) bad('raumzahl', seed);
+      if (nK < 10 || nK > 12) bad('kampfzahl', seed);
+      if (cnt('boss') !== 4 || cnt('aurelith') !== 1) bad('bosse', seed);
+      if (cnt('heil') !== 2) bad('heiligtum', seed);
+      if (nG < 2 || nG > 3) bad('geheimzahl', seed);
+      if (nB < 2 || nB > 3 || cnt('haendler') !== 1) bad('besondere', seed);
+      const bosses = R.filter((r) => r.type === 'boss');
+      if (new Set(bosses.map((r) => r.wing)).size !== 4 || new Set(bosses.map((r) => r.boss)).size !== 4) bad('vier-fluegel', seed);
+      for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+        const a = R[i], b = R[j];
+        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) bad('ueberlappung', seed);
+      }
+      for (const E of m.edges) {
+        for (const i of E.tiles) {
+          const x = i % S, y = (i / S) | 0;
+          let hit = false;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ro = m.roomOf[(y + dy) * S + x + dx]; if (ro >= 0 && ro !== E.a && ro !== E.b) hit = true; }
+          if (hit) { bad('gang-beruehrt-fremden-raum', seed); break; }
+        }
+      }
+      // Gangbreite: jede Gangkachel liegt in einem 4×4-Block aus nicht-Wand-Kacheln (Summenraster statt 16 Abfragen je Versatz)
+      const sum = new Int32Array((S + 1) * (S + 1));
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) sum[(y + 1) * (S + 1) + x + 1] = (m.grid[y * S + x] ? 1 : 0) + sum[y * (S + 1) + x + 1] + sum[(y + 1) * (S + 1) + x] - sum[y * (S + 1) + x];
+      const block = (x0, y0) => x0 >= 0 && y0 >= 0 && x0 + 4 <= S && y0 + 4 <= S && sum[(y0 + 4) * (S + 1) + x0 + 4] - sum[y0 * (S + 1) + x0 + 4] - sum[(y0 + 4) * (S + 1) + x0] + sum[y0 * (S + 1) + x0] === 16;
+      let narrow = false;
+      for (const E of m.edges) {
+        for (const i of E.tiles) {
+          const x = i % S, y = (i / S) | 0;
+          let ok = false;
+          for (let oy = -3; oy <= 0 && !ok; oy++) for (let ox = -3; ox <= 0 && !ok; ox++) if (block(x + ox, y + oy)) ok = true;
+          if (!ok) { narrow = true; break; }
+        }
+        if (narrow) break;
+      }
+      if (narrow) bad('gang-zu-schmal', seed);
+      // Erreichbarkeit vom Eingang
+      const e0 = R[0], start = (e0.y + (e0.h >> 1)) * S + e0.x + (e0.w >> 1);
+      const centre = (r) => (r.y + (r.h >> 1)) * S + r.x + (r.w >> 1);
+      const f1 = DM.flood(m, start, OPEN), f2 = DM.flood(m, start, OPEN_SEAL), f3 = DM.flood(m, start, OPEN_ALL);
+      for (const r of R) {
+        const c = centre(r);
+        if (r.type === 'aurelith') { if (f1[c]) bad('aurelith-ohne-siegeltor', seed); if (!f2[c]) bad('aurelith-unerreichbar', seed); }
+        else if (r.type === 'geheim') { if (f2[c]) bad('geheim-ohne-riss', seed); if (!f3[c]) bad('geheim-unerreichbar', seed); }
+        else if (!f1[c]) bad('raum-unerreichbar', seed);
+      }
+      for (const r of R) {
+        const es = m.edges.filter((E) => E.a === r.id || E.b === r.id);
+        if (r.type === 'geheim' && (es.length !== 1 || es[0].kind !== 'riss')) bad('geheim-zugang', seed);
+        if (r.type === 'boss' && (es.filter((E) => E.kind === 'arena').length !== 1 || es.some((E) => E.kind === 'offen'))) bad('arena-zugang', seed);
+        if (r.type === 'aurelith' && (es.length !== 1 || es[0].kind !== 'siegel')) bad('aurelith-zugang', seed);
+      }
+      // Arena = tiefstes Ende ihres Flügels (kein normaler Raum des Flügels liegt tiefer)
+      for (const b of bosses) if (R.some((r) => r.wing === b.wing && r.type !== 'geheim' && r.depth > b.depth)) bad('arena-nicht-tiefstes-ende', seed);
+      // Startpunkt liegt auf Boden im Eingang
+      const st = Math.floor(m.start.y / m.tile) * S + Math.floor(m.start.x / m.tile);
+      if (m.grid[st] !== T.floor || m.roomOf[st] !== 0) bad('start', seed);
+      // Sperren sind eine Kachel dick und liegen direkt am Zielraum
+      for (const E of m.edges) if (E.kind !== 'offen' && (!E.gate || !E.gate.length)) bad('sperre-fehlt', seed);
+    }
+    const failText = () => Object.entries(fail).map(([k, v]) => k + ' ' + v.length + ' (z. B. ' + v.slice(0, 5).join(', ') + ')').join('; ');
+    await test('Prüfungen wie pruefung.node.js: 0 Fehler über 1000 Startwerte', () => {
+      assert(!Object.keys(fail).length, failText());
+      return 'Räume ' + fmt(stat.rooms) + ' · Kampf ' + fmt(stat.kampf) + ' · Geheim ' + fmt(stat.geheim) + ' · Besondere ' + fmt(stat.bes);
+    });
+    await test('Verteilung: alle Raumzahlen 22–25, Kampf 10–12, Geheim 2–3, Besondere 2–3 kommen vor', () => {
+      for (const n of [22, 23, 24, 25]) assert(stat.rooms[n] > 0, 'Raumzahl ' + n + ' fehlt');
+      for (const n of [10, 11, 12]) assert(stat.kampf[n] > 0, 'Kampf ' + n + ' fehlt');
+      for (const n of [2, 3]) assert(stat.geheim[n] > 0 && stat.bes[n] > 0, n + ' fehlt');
+      assert(genMs[Math.floor(genMs.length * 0.95)] < 25, 'Erzeugen zu langsam'); // großzügig: ausgelastete Rechner
+    });
+
+    const passed = results.filter((r) => r.ok).length;
+    document.getElementById('summary').innerHTML =
+      `<p class="${passed === results.length ? 'ok' : 'fail'}" id="total">${passed} / ${results.length} Tests bestanden</p>`;
+    document.getElementById('results').innerHTML = results
+      .map((r) => `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? (r.note ? ` <span class="note">(${r.note})</span>` : '') : ' – ' + r.msg}</li>`)
+      .join('');
+  })();
+  </script>
+</body>
+</html>

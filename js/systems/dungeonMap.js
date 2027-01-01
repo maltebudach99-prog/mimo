@@ -1,0 +1,283 @@
+// Dungeon-Karte „Versunkene Sonnenzitadelle“ (0.10, Etappe D2a): Erzeuger aus dem Versuch D1 (entwurf/0.10-dungeon/versuch/gen.js).
+// Werte in js/data/dungeon.js (G.dungeonData), Plan docs/patch-0.10-dungeon-plan.md Abschnitt 2.
+// Ein Startwert ergibt immer dieselbe Karte: eigener Zufall aus dem Startwert, nie Math.random.
+//
+// Aufbau: Makroraster n × n Zellen à cell Kacheln. Mitte = Eingang mit Siegeltor nach Norden (Aurelith), Vorhof im Süden.
+// Vier Flügel wachsen als Baum (höchstens eine Schleife) in ihren Vierteln; die Wächter-Arena ist das tiefste Ende des Flügels
+// und hat nur eine Tür. Geheimkammern hängen über eine rissige Wand an einem Raum.
+//
+// G.dungeonMap.generate(seed) → Karte (reine Daten, nur beim Betreten, nie im Spieltakt):
+//   { seed, tile, cell, n, size, grid: Uint8Array (Kachelart je Kachel), roomOf: Int16Array (Raum-Index je Kachel, −1 = kein Raum),
+//     rooms: [{ id, type, cx, cy, wing, depth, x, y, w, h, round, boss? }], edges: [{ a, b, kind, tiles, door, gate?, target? }],
+//     start: { x, y } (px) }
+// G.dungeonMap.flood(map, fromTile, open) → Uint8Array (1 = erreichbar); open = { Kachelart: 1 } der begehbaren Arten.
+(function () {
+  'use strict';
+  const G = (window.G = window.G || {});
+
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  // Zufall aus dem Startwert (mulberry32): gleiche Folge auf jedem Rechner
+  function rng(seed) {
+    let s = (seed >>> 0) || 1;
+    return () => {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+  function shuffle(r, a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  const inWing = (W, x, y) => x >= W.x[0] && x <= W.x[1] && y >= W.y[0] && y <= W.y[1];
+
+  function generate(seed) {
+    const D = G.dungeonData;
+    for (let attempt = 0; attempt < D.map.attempts; attempt++) {
+      const m = tryGen(D, seed, attempt);
+      if (m) return m;
+    }
+    throw new Error('Kein gültiger Dungeon-Plan für Startwert ' + seed);
+  }
+
+  function tryGen(D, seed, attempt) {
+    const N = D.map.n;
+    const C = D.counts;
+    const r = rng(seed * 7919 + attempt * 104729 + 13);
+    const cellRoom = new Int16Array(N * N).fill(-1);
+    const rooms = [];
+    const edges = [];
+    const add = (type, cx, cy, wing, depth) => {
+      const id = rooms.length;
+      rooms.push({ id, type, cx, cy, wing: wing || null, depth: depth || 0 });
+      cellRoom[cy * N + cx] = id;
+      return id;
+    };
+    const link = (a, b, kind) => edges.push({ a, b, kind });
+    const free = (x, y) => x >= 0 && y >= 0 && x < N && y < N && cellRoom[y * N + x] < 0;
+    const nFight = ri(r, C.fight[0], C.fight[1]);
+    const nSecret = ri(r, C.secret[0], C.secret[1]);
+    const nSpecial = ri(r, C.special[0], C.special[1]);
+    if (1 + nFight + D.wings.length + 1 + C.shrine + nSecret + nSpecial > D.map.maxRooms) return null; // Eingang + Kampf + Wächter + Aurelith + …
+    const M = D.center;
+    const eing = add('eingang', M.entrance[0], M.entrance[1]);
+    const aur = add('aurelith', M.aurelith[0], M.aurelith[1]);
+    const vor = add('vorhof', M.forecourt[0], M.forecourt[1]);
+    link(eing, aur, 'siegel');
+    link(eing, vor, 'offen');
+    const fromRoom = { entrance: eing, forecourt: vor };
+    // Kampfräume je Flügel (der Vorhof zählt als einer), Heiligtümer und besondere Räume zufällig auf die Flügel
+    const nw = D.wings.length;
+    const wingFight = new Array(nw).fill(C.fightPerWing[0]);
+    let rest = nFight - 1 - nw * C.fightPerWing[0];
+    while (rest > 0) {
+      const i = ri(r, 0, nw - 1);
+      if (wingFight[i] < C.fightPerWing[1]) { wingFight[i]++; rest--; }
+    }
+    if (rest < 0) return null;
+    const extras = D.wings.map(() => []);
+    const specials = shuffle(r, D.specials.optional.slice()).slice(0, nSpecial - 1).concat([D.specials.always]);
+    const order = [];
+    for (let i = 0; i < nw; i++) order.push(i);
+    shuffle(r, order).slice(0, C.shrine).forEach((w) => extras[w].push('heil'));
+    for (const t of specials) extras[ri(r, 0, nw - 1)].push(t);
+    for (let wi = 0; wi < nw; wi++) {
+      const W = D.wings[wi];
+      const content = shuffle(r, new Array(wingFight[wi]).fill('kampf').concat(extras[wi]));
+      const k0 = content.indexOf('kampf'); // der erste Raum eines Flügels ist immer ein Kampfraum
+      content.splice(k0, 1);
+      content.unshift('kampf');
+      const tree = [add(content[0], W.start[0], W.start[1], W.id, 1)];
+      link(fromRoom[W.from], tree[0], 'offen');
+      for (let i = 1; i < content.length; i++) {
+        const cand = [];
+        for (const id of tree) {
+          const R = rooms[id];
+          for (const [dx, dy] of DIRS) {
+            const x = R.cx + dx, y = R.cy + dy;
+            if (free(x, y) && inWing(W, x, y)) cand.push([id, x, y]);
+          }
+        }
+        if (!cand.length) return null;
+        const [pid, x, y] = cand[Math.floor(r() * cand.length)];
+        const id = add(content[i], x, y, W.id, rooms[pid].depth + 1);
+        tree.push(id);
+        link(pid, id, 'offen');
+      }
+      // Wächter-Arena an das tiefste Ende (gleich tiefe Räume in zufälliger, aber fester Reihenfolge)
+      const keyed = tree.map((id) => ({ id, d: rooms[id].depth, k: r() }));
+      keyed.sort((a, b) => b.d - a.d || a.k - b.k);
+      let placed = false;
+      for (const e of keyed) {
+        const R = rooms[e.id];
+        const opts = [];
+        for (const [dx, dy] of DIRS) {
+          const x = R.cx + dx, y = R.cy + dy;
+          if (free(x, y) && inWing(W, x, y)) opts.push([x, y]);
+        }
+        if (!opts.length) continue;
+        const [x, y] = opts[Math.floor(r() * opts.length)];
+        const b = add('boss', x, y, W.id, R.depth + 1);
+        rooms[b].boss = W.boss;
+        link(e.id, b, 'arena');
+        placed = true;
+        break;
+      }
+      if (!placed) return null;
+      // eine Schleife je Flügel (Labyrinth statt reiner Baum), nie zur Arena
+      const loops = [];
+      for (const a of tree) for (const b of tree) {
+        if (a >= b) continue;
+        const A = rooms[a], B = rooms[b];
+        if (Math.abs(A.cx - B.cx) + Math.abs(A.cy - B.cy) !== 1) continue;
+        if (edges.some((E) => (E.a === a && E.b === b) || (E.a === b && E.b === a))) continue;
+        loops.push([a, b]);
+      }
+      if (loops.length && r() < C.loopChance) {
+        const [a, b] = loops[Math.floor(r() * loops.length)];
+        link(a, b, 'offen');
+      }
+    }
+    // Geheimkammern: freie Nachbarzelle eines normalen Raums (nicht Arena, nicht Aurelith), Zugang nur über die rissige Wand
+    const hosts = shuffle(r, rooms.filter((R) => R.type !== 'boss' && R.type !== 'aurelith' && R.type !== 'geheim').map((R) => R.id));
+    let made = 0;
+    for (const h of hosts) {
+      if (made >= nSecret) break;
+      const R = rooms[h];
+      const opts = [];
+      for (const [dx, dy] of DIRS) {
+        const x = R.cx + dx, y = R.cy + dy;
+        if (free(x, y) && !(x === M.noSecretX && y >= M.noSecretY[0] && y <= M.noSecretY[1])) opts.push([x, y]);
+      }
+      if (!opts.length) continue;
+      const [x, y] = opts[Math.floor(r() * opts.length)];
+      const s = add('geheim', x, y, R.wing, R.depth + 1);
+      link(h, s, 'riss');
+      made++;
+    }
+    if (made < nSecret) return null;
+    if (rooms.length < D.map.minRooms || rooms.length > D.map.maxRooms) return null;
+    return build(D, seed, r, rooms, edges);
+  }
+
+  function build(D, seed, r, rooms, edges) {
+    const P = D.map;
+    const T = D.tiles;
+    const CELL = P.cell, CORR = P.corridor, MARGIN = P.margin;
+    const SIZE = P.n * CELL;
+    const grid = new Uint8Array(SIZE * SIZE); // 0 = Wand
+    const roomOf = new Int16Array(SIZE * SIZE).fill(-1);
+    for (const R of rooms) {
+      const [lo, hi] = D.sizes[R.type];
+      const round = !!D.round[R.type];
+      let w = ri(r, lo, hi);
+      let h = ri(r, lo, hi);
+      if (round) h = w;
+      const maxOff = CELL - 2 * MARGIN;
+      w = Math.min(w, maxOff);
+      h = Math.min(h, maxOff);
+      const mid = round || !!D.centered[R.type];
+      const ox = mid ? Math.floor((CELL - w) / 2) : MARGIN + ri(r, 0, maxOff - w);
+      const oy = mid ? Math.floor((CELL - h) / 2) : MARGIN + ri(r, 0, maxOff - h);
+      R.x = R.cx * CELL + ox;
+      R.y = R.cy * CELL + oy;
+      R.w = w;
+      R.h = h;
+      R.round = round;
+      const ccx = R.x + w / 2, ccy = R.y + h / 2, rad = w / 2;
+      for (let y = R.y; y < R.y + h; y++) for (let x = R.x; x < R.x + w; x++) {
+        if (round) {
+          const dx = x + 0.5 - ccx, dy = y + 0.5 - ccy;
+          if (dx * dx + dy * dy > rad * rad) continue;
+        }
+        grid[y * SIZE + x] = T.floor;
+        roomOf[y * SIZE + x] = R.id;
+      }
+    }
+    const carve = (x0, y0, x1, y1, list) => {
+      for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
+        const i = y * SIZE + x;
+        if (roomOf[i] >= 0) continue;
+        if (grid[i] === T.wall) grid[i] = T.floor; // eine schon gesetzte Sperre eines anderen Gangs bleibt
+        list.push(i);
+      }
+    };
+    // Gangmitte entlang der Wand: runde/zentrierte Räume mittig, sonst zufällig
+    const lane = (R, alongY) => {
+      const lo = alongY ? R.y : R.x, len = alongY ? R.h : R.w;
+      if (R.round || D.centered[R.type]) return lo + Math.floor((len - CORR) / 2);
+      return lo + 2 + ri(r, 0, Math.max(0, len - CORR - 4));
+    };
+    for (const E of edges) {
+      let A = rooms[E.a], B = rooms[E.b];
+      const list = [];
+      const horiz = A.cy === B.cy;
+      if ((horiz && A.cx > B.cx) || (!horiz && A.cy > B.cy)) { const t = A; A = B; B = t; }
+      if (horiz) {
+        const ya = lane(A, true), yb = lane(B, true), bx = (A.cx + 1) * CELL;
+        const ax = A.round ? A.x + (A.w >> 1) : A.x + A.w - 1, bxx = B.round ? B.x + (B.w >> 1) : B.x;
+        carve(ax, ya, bx + 1, ya + CORR - 1, list);
+        carve(bx - 2, Math.min(ya, yb), bx + 1, Math.max(ya, yb) + CORR - 1, list);
+        carve(bx - 2, yb, bxx, yb + CORR - 1, list);
+        E.door = { x: bx - 2, y: yb, w: CORR, h: CORR, horiz };
+      } else {
+        const xa = lane(A, false), xb = lane(B, false), by = (A.cy + 1) * CELL;
+        const ay = A.round ? A.y + (A.h >> 1) : A.y + A.h - 1, byy = B.round ? B.y + (B.h >> 1) : B.y;
+        carve(xa, ay, xa + CORR - 1, by + 1, list);
+        carve(Math.min(xa, xb), by - 2, Math.max(xa, xb) + CORR - 1, by + 1, list);
+        carve(xb, by - 2, xb + CORR - 1, byy, list);
+        E.door = { x: xb, y: by - 2, w: CORR, h: CORR, horiz };
+      }
+      E.tiles = list;
+      // Siegeltor, rissige Wand, Arenatür: die Gangkacheln direkt vor dem Zielraum → eine Kachel dicke Sperre
+      if (E.kind !== 'offen') {
+        const target = rooms[E.kind === 'siegel' ? (rooms[E.a].type === 'aurelith' ? E.a : E.b) : E.b];
+        const mark = E.kind === 'siegel' ? T.sealGate : E.kind === 'riss' ? T.crack : T.arenaDoor;
+        const gate = [];
+        for (const i of list) {
+          const x = i % SIZE, y = (i / SIZE) | 0;
+          for (const [dx, dy] of DIRS) {
+            if (roomOf[(y + dy) * SIZE + x + dx] === target.id) { gate.push(i); break; }
+          }
+        }
+        for (const i of gate) grid[i] = mark;
+        E.gate = gate;
+        E.target = target.id;
+      }
+    }
+    const e0 = rooms[0];
+    return {
+      seed, tile: P.tile, cell: CELL, n: P.n, size: SIZE, grid, roomOf, rooms, edges,
+      start: { x: (e0.x + e0.w / 2) * P.tile, y: (e0.y + e0.h / 2 + P.startOffset) * P.tile },
+    };
+  }
+
+  // Erreichbarkeit auf Kachelebene (Prüfung, später Aufdecken): open = { Kachelart: 1 }
+  function flood(m, fromTile, open) {
+    const S = m.size;
+    const seen = new Uint8Array(S * S);
+    const q = new Int32Array(S * S);
+    let h = 0, t = 0;
+    seen[fromTile] = 1;
+    q[t++] = fromTile;
+    while (h < t) {
+      const i = q[h++], x = i % S, y = (i / S) | 0;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + DIRS[k][0], ny = y + DIRS[k][1];
+        if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
+        const j = ny * S + nx;
+        if (!seen[j] && open[m.grid[j]]) { seen[j] = 1; q[t++] = j; }
+      }
+    }
+    return seen;
+  }
+
+  G.dungeonMap = { generate, flood, rng };
+})();
