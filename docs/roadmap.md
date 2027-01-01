@@ -340,7 +340,7 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **Plan (Beschluss Nutzer 01.01.2027, „Passt alles so“):** `docs/patch-0.10-dungeon-plan.md` (Kartenaufbau aus dem Versuch D1, Format 25, Runenstein-Rechnung,
   Etappen D2–D8, 8 offene Fragen) und `docs/patch-0.10-bosse.md` (Steckbriefe). D2 in Teilschritten, Gegner und zwei Bosse als Look-Entwurf. Versuch D1: 1000 Startwerte ohne Fehler, 12-ms-Grenze hält.
   Alle Fragen nach Empfehlung entschieden; die Zahl 0.10 ist überall zahlenweise geprüft.
-- **Etappe D2 Teil 1 (D2a–D2d, ab 01.01.2027):** Karten-Erzeuger, Begehbarkeitsraster und Kollision, Wegeraster, Sicht/Landung/Beute an Wänden – nur bei aktivem Dungeon, noch kein Zugang für Spieler.
+- **Etappe D2 Teil 1 (D2a–D2d, ab 01.01.2027):** Karten-Erzeuger, Begehbarkeitsraster und Kollision, Wegeraster, Sicht/Landung/Beute an Wänden – nur bei aktivem Dungeon, noch kein Zugang für Spieler. **Erledigt 01.01.2027** (Commits 0e84dd6, 93c8658, 423f079, f2db915; Leistung gleich v0.9). Als Nächstes D2e–D2h.
 - **Zweistellige Nebennummer:** erste Version mit 0.10 – der Desktop-Updater vergleicht zahlenweise (0.10 > 0.9). Vor der Freigabe `publish.ps1`
   (Tags, Branch `patch/0.10`, CHANGELOG-Prüfung), die Versionsanzeige und den Update-Vergleich mit zweistelliger Nebennummer prüfen.
 

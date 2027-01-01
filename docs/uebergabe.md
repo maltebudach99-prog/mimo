@@ -1,4 +1,19 @@
-# Übergabe – Stand 01.01.2027 (**0.9 Paladin veröffentlicht** (`v0.9`, Commit ff18efc, Format 24), Arbeitsbranch bleibt `patch/0.9` bis 0.10 beginnt; Browser unverändert 0.5.1)
+# Übergabe – Stand 01.01.2027 (**0.10 Dungeon in Arbeit** auf `patch/0.10` (von `patch/0.9`), D2a–D2d fertig; G.VERSION 0.9, Format 24; 0.9 veröffentlicht `v0.9`; Browser unverändert 0.5.1)
+
+## 0.10 Start + Etappe D2 Teil 1 (D2a–D2d) (01.01.2027, patch/0.10) – ohne Formatänderung, kein Zugang für Spieler
+- Start: `## 0.10 (in Arbeit) – Versunkene Sonnenzitadelle` in CHANGELOG/patchnotes, `$devBranch = 'patch/0.10'`, `$devBase = 'patch/0.9'`, CLAUDE.md/Roadmap,
+  Beschlüsse in patch-0.10-dungeon-plan.md (Abschnitte 2/3/4/7/9) und patch-0.10-bosse.md Abschnitt 8. Commits: 40701ff Start, 0e84dd6 D2a, 93c8658 D2b, 423f079 D2c, f2db915 D2d.
+- D2a `js/data/dungeon.js` + `js/systems/dungeonMap.js` (Erzeuger aus entwurf/…/gen.js, mulberry32, nie Math.random). D2b `G.DungeonWalls` an `G.obstacles.setRoom(…, walls)`
+  (Kollision Spieler/Gegner/Geschosse/Begleiter; ohne Dungeon walls = null). `js/world/dungeonScene.js` Zeichnen. `G.game.dungeonEnter(seed)/dungeonLeave()` nur für Tests, kein Menü.
+  D2c Wegeraster (BFS ab Spielerfeld, Reichweite flow.radius 70). D2d Sicht/Landung: `sees`, `landSpot`, `placeFrom`; Treffer, Sprünge, Blink, Diener, Beschwörungen,
+  Partnerwahl, Felder, Sog, Statusverbreitung, Beute/Magnet – alles nur mit `G.obstacles.walls`.
+- Tests: Pflichtseiten dungeon/tower/worlds/obstacles/abilities/allies/classes/enemies zuletzt GESAMT: 416/417 (einmal Ymrak-Wackler, danach 2× enemies 109/109);
+  davor 416/417 nur Aeryx-Leistung 12,15 ms bei Last. dungeon 25/25 (alle 7 Klassen jede Fähigkeit an der Wand, 17 Angriffsarten).
+- Leistung enemies/worlds 3× abwechselnd gegen v0.9: gleich (`Ausgaben/0.10-dungeon/d2/messung.md`). MIMO + OBS liefen (nicht beendet).
+  Bilder `Ausgaben/0.10-dungeon/d2/karte-startwert-7.png`, `gegner-um-die-ecke.png` (Skript d2.shot.js für shot.ps1).
+- Offen/für später: D2e–D2h (eigener Auftrag; D2e Schlafen/Aufwachen, D2g Turm/Weltwechsel im Dungeon sperren). Gegner-Platztausch kartenweit erst mit D2e prüfen.
+  `setSolid` (Siegeltor öffnen) informiert obstacles.version/Karten-Raster noch nicht (D3/D4). Wackler: worlds Aeryx „Spielgefühl auf Hoch“ (Grenze 12 ms) unter Last,
+  enemies „Frostriese Ymrak … kein Fenster nach dem Prall am Eisblock“ einmal. Im Gang laufen Gegner hintereinander (Bild 2) – Gruppenverhalten ggf. D2e.
 
 ## Release 0.9 veröffentlicht (01.01.2027, patch/0.9) – Paladin freigeschaltet, Version 0.9, Format 24
 - Schritt 1: Leistung enemies/worlds 3× abwechselnd gegen v0.8 gleich (ein Wackler in enemies, 8 Wiederholungen grün). Füchsin E20 ohne Fluss 15 Startwerte: vor P5b 12/15, jetzt 14/15 → Streuung.
