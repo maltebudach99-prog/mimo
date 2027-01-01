@@ -370,7 +370,7 @@
       return this.flowMark[i] === this.flowGen ? this.flowDist[i] : -1;
     }
 
-    flowDir(x, y, out) {
+    flowDir(x, y, out, lane, r) {
       const S = this.size, T = this.tile;
       const tx = Math.floor(x / T), ty = Math.floor(y / T);
       if (tx < 0 || ty < 0 || tx >= S || ty >= S) return false;
@@ -404,10 +404,46 @@
           }
         }
       }
+      // D2e Auffächern: das Ziel liegt nicht auf der Wegmitte, sondern je Gegner (lane −1…1) quer zur Laufrichtung versetzt –
+      // innerhalb der freien Breite am Zielpunkt (Strahlen je Seite, höchstens 3 Kacheln). So nutzen Gegner die Gangbreite und
+      // laufen nicht im Gänsemarsch auf der kürzesten Linie. Laufweg in Körperbreite frei, sonst halber bzw. kein Versatz.
+      if (lane && r > 0) {
+        const bdx = gx - x, bdy = gy - y;
+        const bl = Math.sqrt(bdx * bdx + bdy * bdy);
+        if (bl > 1) {
+          const nx = -bdy / bl, ny = bdx / bl, reach = 3 * T;
+          const up = this._ray(gx, gy, gx + nx * reach, gy + ny * reach) * reach;
+          const dn = this._ray(gx, gy, gx - nx * reach, gy - ny * reach) * reach;
+          const half = (up + dn) / 2 - r - 4;
+          if (half > 0) {
+            let off = (up - dn) / 2 + lane * half * G.dungeonData.lane;
+            for (let k = 0; k < 2; k++) {
+              const qx = gx + nx * off, qy = gy + ny * off;
+              if (this._wide(x, y, qx, qy, r + 2)) { gx = qx; gy = qy; break; }
+              off /= 2;
+            }
+          }
+        }
+      }
       const dx = gx - x, dy = gy - y;
       const len = Math.sqrt(dx * dx + dy * dy);
       if (len < 1e-6) { out.x = bx; out.y = by; } else { out.x = dx / len; out.y = dy / len; }
       return true;
+    }
+
+    // Strecke in Breite 2·w frei: drei Strahlen (Mitte und beide Ränder), ohne Allokation. D2e: Auffächern und „direkt laufen“
+    // (enemyAI: Mittelstrahl frei, Körper streift aber eine Wandecke → dem Wegeraster folgen statt an der Ecke zu hängen)
+    wide(x0, y0, x1, y1, w) {
+      this.queries++;
+      return this._wide(x0, y0, x1, y1, w);
+    }
+
+    _wide(x0, y0, x1, y1, w) {
+      const dx = x1 - x0, dy = y1 - y0;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 1e-6) return true;
+      const ox = -dy / len * w, oy = dx / len * w;
+      return this._ray(x0, y0, x1, y1) >= 1 && this._ray(x0 + ox, y0 + oy, x1 + ox, y1 + oy) >= 1 && this._ray(x0 - ox, y0 - oy, x1 - ox, y1 - oy) >= 1;
     }
 
     setSolid(i, solid) {

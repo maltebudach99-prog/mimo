@@ -26,6 +26,9 @@
       this.affixSymbols = [null, null];
       this.affixCount = 0;
       this.group = null; // Monstergruppe (0.8 W1, setzt enemySystem.spawnEnemy; Beschworene erben sie)
+      this.dungeonRec = null; // Dungeon (0.10 D2e): Eintrag des Raums (G.DungeonRoster), sonst null
+      this.flowX = 0;
+      this.flowY = 0;
       // Hindernisse (0.6 T2, js/systems/obstacles.js): Umleitungsseite, Zeit ohne Fortschritt, Durchlass-Zeit nach dem Hängenbleiben
       this.obsSide = 0;
       this.obsLast = -1;  // Hindernis, zu dem obsSide gehört
@@ -46,6 +49,8 @@
     spawn(def, x, y, scaling, options) {
       this.def = def;
       this.serial = nextSerial++;
+      this.dungeonRec = null; // Dungeon (0.10 D2e): Eintrag des Raums (G.DungeonRoster), setzt der Dungeon nach dem Erzeugen
+      this.flowX = this.flowY = 0; // Dungeon (0.10 D2e): geglättete Richtung im Wegeraster (0/0 = keine)
       this.x = this.prevX = x;
       this.y = this.prevY = y;
       this.radius = def.radius;

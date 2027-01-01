@@ -32,6 +32,7 @@
       this.dropBonusProvider = null; // () => { chance, rarity } – z. B. vom Begleiter
       this.materialDropper = null;   // (gegnerDef) => [{ id, count }] – Crafting-Materialien
       this.maxAlive = 18;
+      this.roster = null; // Dungeon (0.10 D2e): G.DungeonRoster der Karte (Schlafen/Aufwachen), sonst null
       this.capFree = null; // Turm (0.7.1): Grenze maxAlive gilt auch für Teilungen/Beschwörungen; Liste der ausgenommenen Ids (null = Hauptwelt, ohne Grenze)
       this.featured = null; // Boss oder Mini-Boss mit großem Lebensbalken
       this.particles = null; // optional: G.ParticleSystem (nur Anzeige)
@@ -337,6 +338,7 @@
         y = Math.max(edge, Math.min(W.height - edge, y));
       }
       O.freeSpot(x, y, def.radius, out);
+      if (O.walls) return out; // Dungeon (0.10 D2e): kein Wege-Raster des Turms (ganze Karte) – Plätze liegen erreichbar im Raum, das Wegeraster führt
       if (def.category === 'boss' || def.category === 'miniboss' || !this._reachFresh() || O.reachHas(out.x, out.y)) return out;
       const p = this.player;
       const px = out.x;
@@ -816,6 +818,7 @@
     }
 
     clear() {
+      if (this.roster) this.roster.release(); // Dungeon (0.10 D2e): wache Raum-Gegner schlafen wieder, keiner geht verloren
       this.pool.releaseAll();
       this.hostile.releaseAll();
       this.groundAoes.releaseAll();
@@ -842,8 +845,25 @@
 
     // ---------- Tod & Belohnung ----------
 
+    // Dungeon (0.10 D2e): Gegner ohne Tod, Belohnung und Effekt aus dem Spiel nehmen (Einschlafen, G.DungeonRoster).
+    // Angekündigte Flächen enden wie beim Tod. Nie innerhalb der Schleife über pool.active aufrufen.
+    stash(e) {
+      const list = this.pool.active;
+      const i = list.indexOf(e);
+      if (i < 0) return false;
+      this.zones.endOwner(e.serial);
+      this.zones.cancelOwner(e.serial);
+      if (e === this.featured) this.featured = null;
+      if (e.def.prop) this.props--;
+      e.dungeonRec = null;
+      e.alive = false;
+      this.pool.releaseAt(i);
+      return true;
+    }
+
     _handleDeath(e) {
       const def = e.def;
+      if (e.dungeonRec) e.dungeonRec.dead = true; // Dungeon (0.10 D2e): Eintrag des Raums endet (G.DungeonRoster)
       this.zones.endOwner(e.serial); // Drehstrahl/Säge (ownerBound, T3 Teil 3) enden mit dem Gegner
       if (def.burst && e.hp <= 0) this.zones.cancelOwner(e.serial); // Kristall zerstört, bevor er platzt: Warnung weg
       if (def.onDeath && def.onDeath.zone) this.zones.add(def.onDeath.zone, e.x, e.y, e.x, e.y, e.damage * e.markDealt, 0); // Tod = Wolke

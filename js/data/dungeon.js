@@ -28,6 +28,22 @@
     centered: { eingang: true }, // Räume mittig in ihrer Zelle
     // Wegeraster (D2c): Reichweite der Breitensuche vom Feld des Spielers in Kacheln (70 Kacheln = 4480 px Weg)
     flow: { radius: 70 },
+    // Schlafende Räume (D2e): aufwachen bei Weg ≤ wakeSteps Kacheln oder im Raum des Spielers; einschlafen außerhalb des Wegerasters
+    // (flow.radius); höchstens maxAwake wach; Prüfung alle check s; Plätze mindestens edge Kacheln vom Raumrand
+    sleep: { wakeSteps: 40, maxAwake: 80, check: 0.2, edge: 2, wakeGap: 160 }, // wakeGap: nie näher am Spieler aufwachen (px)
+    // Stärke der Raum-Gegner (vorläufig bis D8 „Stufen“): Skalierung wie Welle scalingWave der aktuellen Welt, ohne Entfesselte
+    scalingWave: 20,
+    // Gegner im Gang (D2e): Seitenversatz je Gegner bis lane × halbe freie Gangbreite neben der Wegmitte (fächert auf statt Gänsemarsch)
+    lane: 1,
+    // Aufdecken (D2f): Umkreis in Kacheln um den Spieler (mit freier Sicht), betretene Räume ganz
+    reveal: { radius: 6 },
+    // Boden in Bildkacheln (D2f, Plan Abschnitt 3 Punkt 7): chunk px je Bild, höchstens cacheMax im Speicher (zuletzt benutzte bleiben),
+    // je Bild prefetch fehlende Nachbarbilder im Voraus; intro s Einblendung beim Betreten (Kartenaufbau dahinter)
+    render: { chunk: 256, cacheMax: 192, prefetch: 1, intro: 0.9 },
+    // Kleine Karte (HUD oben rechts, px bei Größe 1) und große Karte (M); Farben je Kachelart, nur Aufgedecktes
+    mini: { size: 196, tilePx: 3, top: 60, right: 12, border: '#5e4d34', back: 'rgba(8,6,4,0.78)' },
+    bigMap: { minZoom: 1, maxZoom: 8, padSpeed: 900, wheel: 1.15 },
+    mapColors: { floor: '#8a7a5c', corridor: '#6b5d45', wall: '#2b241b', 2: '#8fc8f0', 3: '#f4ead2', 4: '#7a6850', player: '#ffffff', start: '#e8d8a8' },
     // Einfacher Look für D2 (Sandstein, versunken); D2f ersetzt den Boden durch Bildkacheln, D3 bringt den Look je Flügel
     look: {
       background: '#0b0907', // außerhalb der Karte
@@ -35,7 +51,12 @@
       wallEdge: '#5e4d34',   // Kante einer Wand zum Boden
       floor: '#3a3124',      // Boden (Schachbrett mit floorAlt)
       floorAlt: '#3f3528',
-      gates: { 2: '#b8892f', 3: '#e3bb4c', 4: '#6b5943' }, // Arenatür, Siegeltor, rissige Wand (Kachelart → Farbe)
+      // Arenatür hellblau, Siegeltor warmweiß (Gold nur für Legendär, D2f), rissige Wand (Kachelart → Farbe)
+      gates: { 2: '#8fc8f0', 3: '#f4ead2', 4: '#6b5943' },
+      gateGlow: { 2: 'rgba(143,200,240,0.35)', 3: 'rgba(244,234,210,0.35)' },
+      grout: 'rgba(0,0,0,0.22)',   // Fugen im Boden
+      shade: 0.07,                 // Helligkeitsschwankung je Bodenplatte (0…1)
+      fog: '#000000',              // nicht betretene Räume
       tint: null,
       vignette: 0.35,
     },

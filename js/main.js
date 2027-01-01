@@ -85,6 +85,7 @@
   let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
   let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
+  const dungeonRoster = new G.DungeonRoster(); // Gegner der Dungeon-Räume: Schlafen/Aufwachen (0.10 D2e)
   let dungeonScene = null; // Dungeon (G.DungeonScene, 0.10 D2) oder null – für Spieler noch ohne Zugang (Menüeintrag erst D2g)
   const tower = new G.TowerSystem({ rules: G.towerData.rules, data: G.towerData, classes: G.classes, save: (reason) => saveManager.saveBoth(reason).ok });
   // Turm-Herausforderungen (T7): Werte direkt aus dem Turm-Stand (Bestwerte im Gerätestand, Boss-Zähler im Platz)
@@ -652,6 +653,7 @@
     if (towerPlace === 'main') mastery.update(dt); // Meisterschafts-Lauf ruht im Turm
     if (towerRestIn > 0 && (towerRestIn -= dt) <= 0) enterRest(); // Boss besiegt → nach dem Übergang in die Rast
     enemySystem.update(dt);
+    if (dungeonScene) dungeonRoster.update(dt, enemySystem, G.obstacles.walls, dungeonScene.map, player); // nach dem Wegeraster (D2e)
     hazards.update(dt); // schiebt nach der eigenen Bewegung von Spieler, Verbündeten und Gegnern
     ultimatePortrait.update();
     combat.update(dt);
@@ -1573,12 +1575,23 @@
     dungeonScene = new G.DungeonScene(G.dungeonMap.generate((seed >>> 0) || 1));
     applyWorldTheme();
     centerPlayer();
+    dungeonPopulate(null);
     input.clear();
     return true;
+  }
+  // Räume belegen (D2e): Stärke wie Welle scalingWave der aktuellen Welt, ohne Entfesselte (vorläufig bis D8); cleared = geräumte Räume
+  function dungeonPopulate(cleared) {
+    const sc = Object.assign({}, waves.scalingFor(G.dungeonData.scalingWave));
+    sc.affixWave = 0;
+    enemySystem.clear(); // keine wachen Gegner der vorigen Belegung doppelt
+    dungeonRoster.populate(dungeonScene.map, sc, cleared);
+    enemySystem.roster = dungeonRoster;
   }
   function dungeonLeave() {
     if (!dungeonScene) return false;
     clearTowerArena();
+    enemySystem.roster = null;
+    dungeonRoster.clear();
     dungeonScene = null;
     applyWorldTheme();
     centerPlayer();
@@ -1920,6 +1933,8 @@
       waves.leaveFloors(G.waveConfig.firstCountdown);
     }
     if (dungeonScene) { // Dungeon (0.10 D2) gehört nicht zum Spielstand: nach Laden/Zurücksetzen im Hauptspiel
+      enemySystem.roster = null;
+      dungeonRoster.clear();
       dungeonScene = null;
       waves.leaveFloors(G.waveConfig.firstCountdown);
     }
@@ -2255,5 +2270,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

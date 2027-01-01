@@ -97,7 +97,7 @@
     return e.radius + p.radius;
   }
 
-  function moveBehavior(e, dt, p, dx, dy, dist) {
+  function moveBehavior(e, dt, p, dx, dy, dist, toPlayer) {
     const def = e.def;
     if (def.fixed) { // fest verwurzelt (Kristallmutter, Sporenpilz – 0.6 T3 Teil 2): steht, greift nur an
       e.moveWant = 0;
@@ -161,10 +161,22 @@
     // Dungeon (0.10 D2c): Wand zwischen Gegner und Ziel → dem gemeinsamen Wegeraster folgen (Weg um Ecken und durch Gänge);
     // mit freier Sicht oder beim Rückzug wie bisher. Ohne Dungeon ist O.walls null (keine Abfrage).
     // Das Raster führt zum Spieler; ein Verbündeter als Ziel steht nie hinter einer Wand (enemySystem.targetFor).
-    if (O.walls && (mx !== 0 || my !== 0) && mx * nx + my * ny > 0 && O.walls.segment(e.x, e.y, p.x, p.y, 0) < 1 && O.walls.flowDir(e.x, e.y, flowOut)) {
+    if (O.walls && toPlayer && (mx !== 0 || my !== 0) && mx * nx + my * ny > 0 && !O.walls.wide(e.x, e.y, p.x, p.y, e.radius) && O.walls.flowDir(e.x, e.y, flowOut, laneOf(e), e.radius)) { // D2e: Körperbreite, Seitenversatz je Gegner
       const len = Math.sqrt(mx * mx + my * my);
-      mx = flowOut.x * len;
-      my = flowOut.y * len;
+      let fx = flowOut.x, fy = flowOut.y;
+      if (e.flowX !== 0 || e.flowY !== 0) { // D2e: Richtung glätten (kein Zickzack beim Wechsel zwischen Gang, Knick und Raum)
+        const k = Math.min(1, dt * FLOW_SMOOTH);
+        fx = e.flowX + (fx - e.flowX) * k;
+        fy = e.flowY + (fy - e.flowY) * k;
+        const fl = Math.sqrt(fx * fx + fy * fy);
+        if (fl > 1e-6) { fx /= fl; fy /= fl; } else { fx = flowOut.x; fy = flowOut.y; }
+      }
+      e.flowX = fx;
+      e.flowY = fy;
+      mx = fx * len;
+      my = fy * len;
+    } else if (e.flowX !== 0 || e.flowY !== 0) {
+      e.flowX = e.flowY = 0;
     }
     if (O.active && e.obsGhost <= 0 && (mx !== 0 || my !== 0)) { // Umleitung um Hindernisse (auch beim Rückzug)
       const len = Math.sqrt(mx * mx + my * my);
@@ -175,6 +187,13 @@
     e.moveWant = step * Math.sqrt(mx * mx + my * my); // Wunschschritt dieses Ticks (Hängenbleiben, enemySystem.update)
     e.x += mx * step;
     e.y += my * step;
+  }
+
+  const FLOW_SMOOTH = 10; // 1/s: Glättung der Richtung im Wegeraster (D2e)
+  // Dungeon (0.10 D2e): fester Seitenversatz −1…1 je Gegner aus der Seriennummer (goldener Schnitt, gleichmäßig verteilt)
+  function laneOf(e) {
+    const f = (e.serial * 0.6180339887) % 1;
+    return f * 2 - 1;
   }
 
   // ---------- Aktionen ----------
@@ -511,6 +530,8 @@
     const p = sys.player;
     const gap = G.groundZoneData.portal.playerGap;
     if ((p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) < gap * gap) return false;
+    const Wl = G.obstacles.walls; // Dungeon (0.10 D2e): Partner kann in der Ankündigung um die Ecke gelaufen sein – dann kein Tausch
+    if (Wl && !Wl.sees(e.x, e.y, o.x, o.y, 0)) return false;
     const ex = e.x;
     const ey = e.y;
     const col = e.def.visual.accent || e.def.visual.eyes;
@@ -1272,7 +1293,7 @@
 
     switch (e.state) {
       case 'move':
-        moveBehavior(e, dt, p, dx, dy, dist);
+        moveBehavior(e, dt, p, dx, dy, dist, p === sys.player);
         if (def.behavior === 'boss') {
           updateBossPatterns(e, dt, sys, dist);
         } else {

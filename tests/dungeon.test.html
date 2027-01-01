@@ -10,7 +10,7 @@
   </style>
 </head>
 <body>
-  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision · D2c Wegeraster · D2d nichts hinter der Wand)</h1>
+  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision · D2c Wegeraster · D2d nichts hinter der Wand · D2e schlafende Räume)</h1>
   <p class="note">1000 Startwerte mit den Prüfungen des Versuchs D1 (Raumzahlen, Erreichbarkeit, Sperren, Überlappung, Gangbreite),
     gleicher Startwert = gleiche Karte, kein Math.random. Wände: 10 000 Zufallsschritte je Radius, Strahl und Kreis-Strecke gegen
     Abtastung; im echten Spiel Spieler, Gegner, Geschosse beider Seiten und Begleiter an der Wand; außerhalb des Dungeons keine Abfrage.
@@ -319,11 +319,14 @@
     const a = await boot(1);
     const g = a.g, GO = a.G.obstacles;
     const scaling = () => g.waves.floorPlan ? g.waves.floorPlan.scaling : g.waves.scaling;
+    // D2e: Raum-Gegner schlafen/wachen nur in den Tests dafür (unten); davor ruht die Belegung, damit die Wand-Tests ihre eigenen Gegner prüfen
+    const rosterUpdate = g.dungeonRoster.update;
+    g.dungeonRoster.update = function () {};
     const life = (e) => e.hp + (e.shield || 0);
     // Zähler an allen Abfragen des Wandrasters (Prototyp: gilt für jede Instanz)
     const calls = { n: 0 };
     const WP = a.G.DungeonWalls.prototype;
-    for (const k of ['overlaps', 'push', 'segment', 'blocked', 'blockedAt', 'flowFrom', 'flowDir', 'flowSteps']) { const f = WP[k]; WP[k] = function () { calls.n++; return f.apply(this, arguments); }; }
+    for (const k of ['overlaps', 'push', 'segment', 'blocked', 'blockedAt', 'flowFrom', 'flowDir', 'flowSteps', 'wide', 'sees']) { const f = WP[k]; WP[k] = function () { calls.n++; return f.apply(this, arguments); }; }
     const run = (sec) => { for (let i = 0; i < sec * 60; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; } };
 
     await test('Hauptspiel: keine Wände, kein einziger Aufruf des Wandrasters (3 s mit Gegnern)', () => {
@@ -749,6 +752,191 @@
           (hidden ? 'aktiv ' + g.pickups.pool.active.includes(hidden) + ', bei ' + hidden.x.toFixed(0) + ',' + hidden.y.toFixed(0) + ' (Q ' + S.Q.x.toFixed(0) + ',' + S.Q.y.toFixed(0) + ', P ' + S.P.x.toFixed(0) + ',' + S.P.y.toFixed(0) + '), Sicht ' + sees(S.P.x, S.P.y, S.Q.x, S.Q.y) + ', Sammler ' + g.pickups.collectors.length : 'nicht gefunden'));
         assert(g.progression.glueglue > g0, 'sichtbare Münze nicht eingesammelt');
       } finally { g.pickups.data = md; g.pickups.clear(false); }
+    });
+
+    // ---------- D2e: schlafende Räume, höchstens 80 wach, Auffächern im Gang ----------
+    g.dungeonRoster.update = rosterUpdate;
+    const AG = a.G, SL = AG.dungeonData.sleep;
+    const recsAwake = (R) => R.recs.filter((r) => r.ent).length;
+    await test('Belegung: 1000 Startwerte – jeder Kampfraum und Vorhof belegt, leere Räume leer, Plätze frei, gleicher Startwert = gleiche Plätze', () => {
+      const R = new AG.DungeonRoster(), sc = { hpMult: 1, damageMult: 1, rewardMult: 1 };
+      let min = Infinity, max = 0, sum = 0, bad = '';
+      for (let seed = 1; seed <= 1000 && !bad; seed++) {
+        const m = AG.dungeonMap.generate(seed), W = new AG.DungeonWalls().load(m);
+        const n = R.populate(m, sc, null);
+        min = Math.min(min, n); max = Math.max(max, n); sum += n;
+        for (const Rm of m.rooms) {
+          const k = R.byRoom[Rm.id].length;
+          const full = !!AG.dungeonRooms.groups[Rm.type];
+          if (full ? k < 7 : k !== 0) { bad = 'Startwert ' + seed + ' Raum ' + Rm.id + ' (' + Rm.type + '): ' + k; break; }
+        }
+        for (const r of R.recs) if (W.overlaps(r.hx, r.hy, AG.enemies[r.id].radius) || m.roomOf[Math.floor(r.hy / m.tile) * m.size + Math.floor(r.hx / m.tile)] !== r.room) { bad = 'Platz in der Wand/außerhalb: Startwert ' + seed; break; }
+        if (seed <= 20) {
+          const a1 = R.recs.map((r) => r.id + r.hx.toFixed(2) + r.hy.toFixed(2)).join();
+          R.populate(AG.dungeonMap.generate(seed), sc, null);
+          if (a1 !== R.recs.map((r) => r.id + r.hx.toFixed(2) + r.hy.toFixed(2)).join()) bad = 'Startwert ' + seed + ' nicht gleich belegt';
+        }
+      }
+      assert(!bad, bad);
+      return 'Gegner je Karte ' + min + '–' + max + ' (Mittel ' + (sum / 1000).toFixed(0) + ')';
+    });
+
+    await test('Schlafende kosten keine KI: am Eingang wachen nur Gegner mit Weg ≤ 40 Kacheln, KI-Aufrufe = wache Gegner', () => {
+      if (g.dungeonScene()) g.dungeonLeave();
+      assert(g.dungeonEnter(5), 'Betreten');
+      const R = g.dungeonRoster, m = g.dungeonScene().map, W = GO.walls;
+      assert(R.recs.length >= 60 && recsAwake(R) === 0, 'Belegung ' + R.recs.length + ', wach ' + recsAwake(R));
+      let ai = 0;
+      const ES = g.enemySystem, upd = ES._obstacleBefore; // läuft je wachem Gegner direkt vor enemyAI.update (G.enemyAI ist eingefroren)
+      ES._obstacleBefore = function () { ai++; return upd.apply(this, arguments); };
+      let ticks = 0, maxAwake = 0;
+      try {
+        for (let i = 0; i < 60; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; g.player.setPosition(m.start.x, m.start.y); ticks++; maxAwake = Math.max(maxAwake, g.enemySystem.pool.active.length); }
+      } finally { delete ES._obstacleBefore; }
+      const awake = R.recs.filter((r) => r.ent);
+      for (const r of awake) assert(W.flowSteps(r.hx, r.hy) >= 0 && W.flowSteps(r.hx, r.hy) <= SL.wakeSteps + 2, 'wach ohne Grund: Weg ' + W.flowSteps(r.hx, r.hy));
+      for (const r of R.recs) if (!r.ent && !r.dead) { const st = W.flowSteps(r.hx, r.hy); assert(st < 0 || st > SL.wakeSteps, 'schläft trotz Weg ' + st); }
+      assert(ai <= ticks * maxAwake, 'KI-Aufrufe ' + ai + ' > ' + ticks + '×' + maxAwake);
+      assert(R.awake === awake.length, 'Zähler ' + R.awake + ' ≠ ' + awake.length);
+      return awake.length + ' von ' + R.recs.length + ' wach, ' + (ai / ticks).toFixed(1) + ' KI-Aufrufe je Takt';
+    });
+
+    await test('Aufwachen beim Betreten: ferner Kampfraum – alle Gegner darin wachen sofort (auch mit Weg > 40 Kacheln)', () => {
+      const R = g.dungeonRoster, m = g.dungeonScene().map, Tl = m.tile;
+      g.enemySystem.clear();
+      // Kampfraum mit den meisten Gegnern, Spieler am Rand des Raums
+      const Rm = m.rooms.filter((x) => x.type === 'kampf').sort((x, y) => R.byRoom[y.id].length - R.byRoom[x.id].length)[0];
+      g.player.setPosition((Rm.x + 1.5) * Tl, (Rm.y + 1.5) * Tl);
+      for (let i = 0; i < 20; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; }
+      const gap = SL.wakeGap, far = R.byRoom[Rm.id].filter((r) => Math.hypot(r.hx - g.player.x, r.hy - g.player.y) >= gap + 40);
+      const near = R.byRoom[Rm.id].filter((r) => Math.hypot(r.hx - g.player.x, r.hy - g.player.y) < gap);
+      const up = far.filter((r) => r.ent || r.dead).length;
+      assert(up === far.length, up + ' von ' + far.length + ' im Raum wach');
+      assert(near.every((r) => !r.ent), 'Gegner direkt neben dem Spieler aufgewacht');
+      // Grenze voll (80 wach in anderen Räumen): der Raum des Spielers wacht trotzdem auf
+      return far.length + ' im Raum wach, ' + near.length + ' warten (näher als ' + gap + ' px), gesamt ' + R.awake;
+    });
+
+    await test('Höchstens 80 wach (auch wenn alle dürften), kein Gegner geht verloren: Tod, Einschlafen, clear, Leben bleibt', () => {
+      const R = g.dungeonRoster, m = g.dungeonScene().map, W = GO.walls;
+      const GF = AG.dungeonData.flow, keepR = GF.radius, keepW = SL.wakeSteps;
+      const total = R.recs.length;
+      let peak = 0;
+      try {
+        GF.radius = 1000; SL.wakeSteps = 1000; W.flowTile = -1; // alle dürfen aufwachen
+        for (let i = 0; i < 90; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; peak = Math.max(peak, R.awake); assert(R.awake <= SL.maxAwake, 'wach ' + R.awake); }
+        assert(peak === Math.min(SL.maxAwake, R.left), 'höchstens ' + peak + ' wach (erwartet ' + Math.min(SL.maxAwake, R.left) + ')');
+        // Grenze voll: Spieler betritt einen Raum mit schlafenden Gegnern → die wachen trotzdem auf (Ferne schlafen dafür)
+        const sleepRoom = m.rooms.find((x) => R.byRoom[x.id].length && R.byRoom[x.id].every((r) => !r.ent));
+        if (sleepRoom) {
+          g.player.setPosition((sleepRoom.x + sleepRoom.w / 2) * m.tile, (sleepRoom.y + sleepRoom.h / 2) * m.tile);
+          for (let i = 0; i < 30; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; assert(R.awake <= SL.maxAwake, 'wach ' + R.awake); }
+          const far = R.byRoom[sleepRoom.id].filter((r) => Math.hypot(r.hx - g.player.x, r.hy - g.player.y) >= SL.wakeGap + 40);
+          assert(far.every((r) => r.ent), 'Raum des Spielers bei voller Grenze leer: ' + far.filter((r) => r.ent).length + '/' + far.length);
+        }
+        // fünf Gegner töten, einen verletzen
+        const live = R.recs.filter((r) => r.ent && r.ent.alive);
+        for (let k = 0; k < 5; k++) live[k].ent.takeDamage(1e9);
+        const hurt = live[6], hp = Math.round(hurt.ent.maxHp * 0.4); hurt.ent.hp = hp;
+        g.loop.update(1 / 60);
+        assert(R.recs.filter((r) => r.dead).length === 5 && R.left === total - 5, 'Tote ' + R.recs.filter((r) => r.dead).length + ', übrig ' + R.left);
+        // clear(): alle schlafen wieder, niemand verloren, Leben bleibt
+        g.enemySystem.clear();
+        g.loop.update(1 / 60);
+        assert(R.left === total - 5, 'nach clear ' + R.left);
+        assert(Math.abs(hurt.hp - hp) <= 1, 'Leben ' + hurt.hp + ' statt ' + hp);
+      } finally { GF.radius = keepR; SL.wakeSteps = keepW; W.flowTile = -1; }
+      // Einschlafen: Spieler weit weg (Aurelith-Vorraum = Eingang), Gegner außerhalb 70 Kacheln schlafen und stehen wieder am Platz
+      const far = m.rooms.filter((x) => x.type === 'kampf').map((x) => ({ x, d: Math.abs(x.cx - 4) + Math.abs(x.cy - 4) })).sort((p, q) => q.d - p.d)[0].x;
+      g.player.setPosition((far.x + far.w / 2) * m.tile, (far.y + far.h / 2) * m.tile);
+      for (let i = 0; i < 60; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; }
+      const sleepers = R.recs.filter((r) => !r.ent && !r.dead);
+      for (const r of sleepers) if (W.flowSteps(r.hx, r.hy) < 0) assert(r.x === r.hx && r.y === r.hy, 'nicht am Platz');
+      const alive = R.recs.filter((r) => !r.dead).length;
+      assert(alive === total - 5 && R.left === alive, 'verloren: ' + (total - 5 - alive));
+      assert(g.enemySystem.pool.active.filter((e) => e.alive).every((e) => W.flowSteps(e.x, e.y) >= 0), 'wacher Gegner außerhalb des Wegerasters');
+      return total + ' Gegner, höchstens ' + peak + ' wach, ' + R.sleeps + '× eingeschlafen, ' + R.wakes + '× aufgewacht';
+    });
+
+    await test('Platztausch (Risswandler) über die ganze Karte: nie durch eine Wand, nie mit Schlafenden, Ankunft im Wegeraster (20 s, 5 Startwerte)', () => {
+      let jumps = 0;
+      for (let seed = 11; seed <= 15; seed++) {
+        g.dungeonLeave();
+        assert(g.dungeonEnter(seed), 'Betreten ' + seed);
+        const m = g.dungeonScene().map, Tl = m.tile, W = GO.walls, R = g.dungeonRoster;
+        const Rm = m.rooms.find((x) => x.type === 'kampf' && x.w >= 14 && x.h >= 14) || m.rooms.find((x) => x.type === 'kampf');
+        const P = { x: (Rm.x + 2) * Tl, y: (Rm.y + 2) * Tl };
+        g.player.setPosition(P.x, P.y);
+        g.loop.update(1 / 60);
+        const sc = { hpMult: 1e6, damageMult: 0, rewardMult: 0 };
+        const rw = [g.enemySystem.spawnEnemy('riftWalker', (Rm.x + Rm.w - 2) * Tl, (Rm.y + Rm.h - 2) * Tl, sc), g.enemySystem.spawnEnemy('riftWalker', (Rm.x + Rm.w - 2) * Tl, (Rm.y + 2) * Tl, sc)];
+        const last = new Map();
+        for (let i = 0; i < 60 * 20; i++) {
+          g.loop.update(1 / 60);
+          g.player.hp = g.player.maxHp;
+          g.player.setPosition(P.x, P.y);
+          for (const e of g.enemySystem.pool.active) {
+            if (!e.alive) continue;
+            const o = last.get(e.serial);
+            if (o && Math.hypot(e.x - o.x, e.y - o.y) > 150) {
+              jumps++;
+              assert(W.sees(o.x, o.y, e.x, e.y, 0), 'Sprung durch die Wand: ' + e.def.id + ' Startwert ' + seed);
+              assert(W.flowSteps(e.x, e.y) >= 0, 'Ankunft außerhalb des Wegerasters');
+            }
+            last.set(e.serial, { x: e.x, y: e.y });
+          }
+          for (const r of R.recs) if (!r.ent && !r.dead) assert(r.x === r.hx && r.y === r.hy || W.flowSteps(r.x, r.y) >= 0, 'Schlafender bewegt');
+        }
+        g.enemySystem.clear();
+      }
+      return jumps + ' Sprünge > 150 px, alle mit freier Sicht';
+    });
+
+    await test('Gang: Gegner fächern sich auf (kein Gänsemarsch), hängen höchstens 0,5 s – mit und ohne Versatz verglichen', () => {
+      const spread = (laneOn) => {
+        const keep = AG.dungeonData.lane;
+        AG.dungeonData.lane = laneOn ? keep : 0;
+        g.dungeonRoster.update = function () {}; // nur die eigenen Gegner
+        try {
+          g.dungeonLeave();
+          assert(g.dungeonEnter(7), 'Betreten');
+          const m = g.dungeonScene().map, Tl = m.tile;
+          const vi = m.rooms.findIndex((r) => r.type === 'vorhof');
+          const E = m.edges.find((x) => (x.a === vi || x.b === vi) && x.kind === 'offen' && m.rooms[x.a === vi ? x.b : x.a].type === 'kampf');
+          const Rm = m.rooms[E.a === vi ? E.b : E.a];
+          const P = { x: (Rm.x + Rm.w / 2) * Tl, y: (Rm.y + Rm.h / 2) * Tl };
+          g.enemySystem.clear();
+          g.player.setPosition(P.x, P.y);
+          const sc = { hpMult: 1e6, damageMult: 0, rewardMult: 0 };
+          const foes = [];
+          for (let i = 0; i < 9; i++) foes.push(g.enemySystem.spawnEnemy(i % 3 ? 'goblin' : 'orcBrute', m.start.x + (i % 3) * 40 - 40, m.start.y - 60 + Math.floor(i / 3) * 40, sc));
+          const st = foes.map((e) => ({ x: e.x, y: e.y, t: 0, hang: 0 }));
+          let widthSum = 0, samples = 0, worst = 0;
+          for (let k = 0; k < 60 * 40; k++) {
+            g.loop.update(1 / 60);
+            g.player.hp = g.player.maxHp;
+            g.player.setPosition(P.x, P.y);
+            // quer zur Laufrichtung im Gang: Gegner außerhalb der Räume, getrennt nach waagerecht/senkrecht laufend
+            const hx = [], vy = [];
+            foes.forEach((e, i) => {
+              const s = st[i];
+              const vx = e.x - e.prevX, vyy = e.y - e.prevY;
+              const inCorr = m.roomOf[Math.floor(e.y / Tl) * m.size + Math.floor(e.x / Tl)] < 0;
+              if (inCorr && Math.abs(vx) + Math.abs(vyy) > 0.5 && GO.walls.segment(e.x, e.y, P.x, P.y, 0) < 1) (Math.abs(vx) > Math.abs(vyy) ? hx : vy).push(Math.abs(vx) > Math.abs(vyy) ? e.y : e.x);
+              if (Math.hypot(e.x - P.x, e.y - P.y) < 200) return;
+              if (Math.hypot(e.x - s.x, e.y - s.y) > 12) { s.x = e.x; s.y = e.y; s.t = k; } else worst = Math.max(worst, (k - s.t) / 60);
+            });
+            for (const L of [hx, vy]) if (L.length >= 3) { widthSum += Math.max(...L) - Math.min(...L); samples++; }
+            if (foes.every((e) => Math.hypot(e.x - P.x, e.y - P.y) < 260)) break;
+          }
+          g.enemySystem.clear();
+          return { width: samples ? widthSum / samples : 0, hang: worst };
+        } finally { AG.dungeonData.lane = keep; g.dungeonRoster.update = rosterUpdate; }
+      };
+      const off = spread(false), on = spread(true);
+      assert(on.hang <= 0.5, 'hängt ' + on.hang.toFixed(2) + ' s');
+      assert(on.width >= 90 && on.width >= off.width + 50, 'Breite im Gang ' + on.width.toFixed(0) + ' px (ohne Versatz ' + off.width.toFixed(0) + ' px)');
+      return 'Breite quer zum Gang ' + off.width.toFixed(0) + ' → ' + on.width.toFixed(0) + ' px, längstes Hängen ' + on.hang.toFixed(2) + ' s';
     });
 
     await test('Dungeon verlassen: Hauptspiel wie vorher (4096 px, keine Wände), danach wieder kein Aufruf', () => {
