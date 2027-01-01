@@ -1,7 +1,7 @@
 // Spielstand-Plätze (ab 0.4): Schlüssel je Platz, einmalige Sicherung, schreibgeschützte Vorschau, Verwaltung.
 // Reine Speicher-Logik ohne DOM – der Titelbildschirm (Etappe 0b) nutzt genau diese Funktionen.
 //
-// Geschrieben wird nur in: select(), ensurePreBackup(), ensurePre06Backup(), ensurePre08Backup(), ensurePre09Backup(), ensureGlobal(), copy(), remove(), restoreBackup(),
+// Geschrieben wird nur in: select(), ensurePreBackup(), ensurePre06Backup(), ensurePre08Backup(), ensurePre09Backup(), ensurePre010Backup(), ensureGlobal(), copy(), remove(), restoreBackup(),
 // importTo(), rename(), restorePreBackup(), updateGlobal(). Alles andere (preview, list, rawText, globalData …) liest nur.
 // Schutz zwei Linien (ab 0.6): Vor jedem Schreiben eines Platzes sichert ensurePre06Backup() einen Stand im Format 19 oder älter (0.5.1)
 // dauerhaft weg; eine lesbare Sicherung mit höherem Format wird nie durch eine mit niedrigerem ersetzt (_backup).
@@ -181,6 +181,29 @@
       return this._exportRaw(this.pre09Text(slot));
     }
 
+    // Einmalig je Platz, bevor 0.10 ihn zum ersten Mal schreibt (Dungeon, Format 25): lesbaren Stand im Format 24 (0.9) unverändert unter
+    // pre010Key ablegen, danach nie überschreiben (gleiche Regeln wie ensurePre09Backup). Rückgabe 'done' | 'none' | 'failed'.
+    ensurePre010Backup(slot) {
+      const k = this.keys(slot);
+      if (!this.storage || !k.pre010Key) return 'none';
+      return this._lineBackup(slot, k.pre010Key, (raw) => this._versionOf(raw) === 24, () => 'failed');
+    }
+
+    pre010Text(slot) {
+      const k = this.keys(slot);
+      return k.pre010Key ? this._get(k.pre010Key) : null;
+    }
+
+    pre010Preview(slot) {
+      const raw = this.pre010Text(slot);
+      return raw === null ? null : this._previewText(raw);
+    }
+
+    // Unveränderter Stand von vor 0.10 als .mbsave – 0.9 kann ihn importieren. null = keine oder unlesbare Sicherung
+    pre010Export(slot) {
+      return this._exportRaw(this.pre010Text(slot));
+    }
+
     // Gemeinsamer Ablauf der Linien-Sicherungen: Schlüssel frei und Stand passt (test) → Rohtext ablegen. onFull(raw) entscheidet bei
     // vollem Speicher ('failed' | 'file'). Sonst 'done' (angelegt) oder 'none' (nicht nötig, schon vorhanden).
     _lineBackup(slot, key, test, onFull) {
@@ -227,13 +250,13 @@
       return F.versionOf(raw, this.gameId);
     }
 
-    // Höchstes vorhandenes Format (Desktop, Update der Spieldateien seit 0.6): alle Schlüssel aller Plätze (Stand, .backup, vor 0.6, vor 0.8, vor 0.9),
+    // Höchstes vorhandenes Format (Desktop, Update der Spieldateien seit 0.6): alle Schlüssel aller Plätze (Stand, .backup, vor 0.6, vor 0.8, vor 0.9, vor 0.10),
     // die Sicherung von vor 0.4 und der Gerätestand. Nur lesen, nichts schreiben; unlesbar zählt nicht (-1 bzw. 0).
     maxFormats() {
       let save = -1;
       if (this.storage) {
         for (const k of this.config.slotKeys) {
-          for (const key of [k.storageKey, k.backupKey, k.pre06Key, k.pre08Key, k.pre09Key]) if (key) save = Math.max(save, this._versionOf(this._get(key)));
+          for (const key of [k.storageKey, k.backupKey, k.pre06Key, k.pre08Key, k.pre09Key, k.pre010Key]) if (key) save = Math.max(save, this._versionOf(this._get(key)));
         }
         if (this.config.preBackupKey) save = Math.max(save, this._versionOf(this._get(this.config.preBackupKey)));
       }
@@ -445,7 +468,7 @@
     // Jeder Schreibweg der Verwaltung auf einen Platz läuft hier durch: unmittelbar vorher die Sicherung von vor 0.6 anlegen
     // (Speicher voll → SaveError, nichts verändert). Scheitert das Schreiben danach, wird eine gerade angelegte Sicherung wieder
     // entfernt – so bleibt bei jedem Fehler alles, wie es war.
-    // Seit 0.8 genauso die Sicherung von vor 0.8 (Format 20 … 22), seit 0.9 die von vor 0.9 (Format 23).
+    // Seit 0.8 genauso die Sicherung von vor 0.8 (Format 20 … 22), seit 0.9 die von vor 0.9 (Format 23), seit 0.10 die von vor 0.10 (Format 24).
     _withPre06(slot, write) {
       const status = this.ensurePre06Backup(slot);
       if (status === 'failed') throw new G.SaveError(G.t('slots.pre06Failed'));
@@ -460,12 +483,20 @@
         if (status08 === 'done') this.storage.removeItem(this.keys(slot).pre08Key);
         throw new G.SaveError(G.t('slots.pre09Failed'));
       }
+      const status010 = this.ensurePre010Backup(slot);
+      if (status010 === 'failed') {
+        if (status === 'done') this.storage.removeItem(this.keys(slot).pre06Key);
+        if (status08 === 'done') this.storage.removeItem(this.keys(slot).pre08Key);
+        if (status09 === 'done') this.storage.removeItem(this.keys(slot).pre09Key);
+        throw new G.SaveError(G.t('slots.pre010Failed'));
+      }
       try {
         write();
       } catch (err) {
         if (status === 'done') this.storage.removeItem(this.keys(slot).pre06Key);
         if (status08 === 'done') this.storage.removeItem(this.keys(slot).pre08Key);
         if (status09 === 'done') this.storage.removeItem(this.keys(slot).pre09Key);
+        if (status010 === 'done') this.storage.removeItem(this.keys(slot).pre010Key);
         throw err;
       }
     }
@@ -553,6 +584,7 @@
         if (k.pre06Key) this.storage.removeItem(k.pre06Key);
         if (k.pre08Key) this.storage.removeItem(k.pre08Key);
         if (k.pre09Key) this.storage.removeItem(k.pre09Key);
+        if (k.pre010Key) this.storage.removeItem(k.pre010Key);
         if (slot === 1) {
           this.storage.removeItem(this.config.preBackupKey);
           this._setMeta({ preBackup: true });

@@ -76,17 +76,18 @@
         const pre06 = this.slots.pre06Preview(n); // Sicherung von vor 0.6 (Rückweg zu 0.5.1)
         const pre08 = this.slots.pre08Preview(n); // Sicherung von vor 0.8 (Rückweg zu 0.7.1)
         const pre09 = this.slots.pre09Preview(n); // Sicherung von vor 0.9 (Rückweg zu 0.8)
+        const pre010 = this.slots.pre010Preview(n); // Sicherung von vor 0.10 (Rückweg zu 0.9)
         const date = p.savedAt && !p.vacant ? new Date(p.savedAt) : null;
         let b = '';
         if (ok) b += button('rename', n, G.t('slots.rename')) + button('copy', n, G.t('slots.copy'));
         if (raw && !p.vacant) b += button('export', n, G.t('slots.export'));
         b += button('import', n, G.t('slots.import'));
         if (p.hasBackup) b += button('restore', n, G.t('pause.restore'));
-        if ((raw && !p.vacant) || p.hasBackup || pre || pre06 || pre08 || pre09) b += button('remove', n, G.t('slots.remove'), 'danger');
+        if ((raw && !p.vacant) || p.hasBackup || pre || pre06 || pre08 || pre09 || pre010) b += button('remove', n, G.t('slots.remove'), 'danger');
         return `<section class="slot-row"><header><span class="title-slot-no">${n}</span><div><strong>${esc(label.name)}</strong><small>${esc(label.sub)}` +
           `${date && !isNaN(date.getTime()) ? ' · ' + esc(G.t('save.previewDate', { date: this._date(date) })) : ''}` +
           `${p.protectedItems ? ' · ' + G.t('slots.protected', { count: p.protectedItems }) : ''}</small></div></header>` +
-          `<div class="slot-actions">${b}</div>${pre09 ? this._pre06Row(pre09, n, '09') : ''}${pre08 ? this._pre06Row(pre08, n, '08') : ''}${pre06 ? this._pre06Row(pre06, n) : ''}${pre ? this._preRow(pre) : ''}</section>`;
+          `<div class="slot-actions">${b}</div>${pre010 ? this._pre06Row(pre010, n, '010') : ''}${pre09 ? this._pre06Row(pre09, n, '09') : ''}${pre08 ? this._pre06Row(pre08, n, '08') : ''}${pre06 ? this._pre06Row(pre06, n) : ''}${pre ? this._preRow(pre) : ''}</section>`;
       });
       this._show('list', `<h2>${G.t('title.manage')}</h2>${rows.join('')}<div class="row"><button type="button" data-act="close">${G.t('common.back')}</button></div>`, focus);
     }
@@ -97,12 +98,12 @@
     }
 
     // Nur Exportieren: Die Datei lässt sich in 0.5.1 importieren (unverändert, nicht migriert)
-    // Linien-Sicherung (line '06' = vor 0.6, '08' = vor 0.8, '09' = vor 0.9): Vorschau und Export
+    // Linien-Sicherung (line '06' = vor 0.6, '08' = vor 0.8, '09' = vor 0.9, '010' = vor 0.10): Vorschau und Export
     _pre06Row(pre, n, line) {
       const l = line || '06';
       // feste Schlüssel (i18n-Prüfung)
-      const title = l === '09' ? G.t('slots.pre09Title') : l === '08' ? G.t('slots.pre08Title') : G.t('slots.pre06Title');
-      const hint = l === '09' ? G.t('slots.pre09Hint') : l === '08' ? G.t('slots.pre08Hint') : G.t('slots.pre06Hint');
+      const title = l === '010' ? G.t('slots.pre010Title') : l === '09' ? G.t('slots.pre09Title') : l === '08' ? G.t('slots.pre08Title') : G.t('slots.pre06Title');
+      const hint = l === '010' ? G.t('slots.pre010Hint') : l === '09' ? G.t('slots.pre09Hint') : l === '08' ? G.t('slots.pre08Hint') : G.t('slots.pre06Hint');
       return `<div class="slot-pre"><div><strong>${title}</strong><small>${esc(pre.save ? this._text(pre) : G.t('title.slotUnreadable'))}` +
         ` · ${hint}</small></div><div class="slot-actions">${button('pre' + l + '-export', n, G.t('slots.export'))}</div></div>`;
     }
@@ -185,6 +186,10 @@
           case 'pre-restore': await this._restorePre(); break;
           case 'pre06-export':
             this.saveManager.downloadText(this.slots.pre06Export(slot) || this.slots.pre06Text(slot));
+            G.toast(G.t('save.downloading'), 'success');
+            break;
+          case 'pre010-export':
+            this.saveManager.downloadText(this.slots.pre010Export(slot) || this.slots.pre010Text(slot));
             G.toast(G.t('save.downloading'), 'success');
             break;
           case 'pre09-export':
@@ -329,7 +334,8 @@
         text: onlyBackup ? (slot === 1 ? G.t('slots.removeBackupText1') : G.t('slots.removeBackupText')) : this._text(p) + '.' + this._protectedText(p) +
           (this.slots.pre06Text(slot) !== null ? ' ' + G.t('slots.removePre06') : '') +
           (this.slots.pre08Text(slot) !== null ? ' ' + G.t('slots.removePre08') : '') +
-          (this.slots.pre09Text(slot) !== null ? ' ' + G.t('slots.removePre09') : ''),
+          (this.slots.pre09Text(slot) !== null ? ' ' + G.t('slots.removePre09') : '') +
+          (this.slots.pre010Text(slot) !== null ? ' ' + G.t('slots.removePre010') : ''),
         confirmLabel: G.t('slots.remove'),
         checkbox: onlyBackup ? null : G.t('slots.withBackup'),
       });

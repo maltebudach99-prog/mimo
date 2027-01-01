@@ -18,7 +18,7 @@
   const G = (window.G = window.G || {});
 
   G.saveMigrations = Object.freeze({
-    CURRENT_VERSION: 24,
+    CURRENT_VERSION: 25,
     steps: Object.freeze({
       // 1 → 2: Klassenauswahl eingeführt. Alte Spielstände haben noch keine Klasse;
       // null bedeutet "Klasse muss gewählt werden" (Position und Spielzeit bleiben erhalten).
@@ -304,6 +304,20 @@
       // sorgt dafür, dass 0.8 einen 0.9-Stand sperrt statt ihn auszudünnen (unbekannte Klasse/Waffen würden sonst verworfen und überschrieben).
       // Vorher legt slots.ensurePre09Backup() den unveränderten Stand je Platz unter pre09Key ab (main.js playSlot).
       23: function (save) {
+        return save;
+      },
+      // 24 → 25 (Spielversion 0.10 Dungeon „Versunkene Sonnenzitadelle“): zwei neue Slices mit Standardwerten. dungeon = Stufe, Bestwerte,
+      // offener Lauf (keiner) und Zugang (offen, wenn Aeryx schon einmal besiegt ist: Boss-Zähler oder Erstsieg der Sturmwelt);
+      // runen = Vorrat der Runensteine (leer). Items bleiben unverändert (ein rune-Feld am Item ist optional, fehlt = kein Stein).
+      // Vorher legt slots.ensurePre010Backup() den unveränderten Stand je Platz unter pre010Key ab (main.js playSlot).
+      24: function (save) {
+        const d = save.data;
+        const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+        const kills = obj(d.progression) && obj(d.progression.bossKills) ? d.progression.bossKills : {};
+        const first = obj(d.worlds) && obj(d.worlds.firstBossKills) ? d.worlds.firstBossKills : {};
+        const offen = (Number.isFinite(kills.aeryx) && kills.aeryx >= 1) || first.storm === true;
+        if (!obj(d.dungeon)) d.dungeon = { stufe: 1, hoechste: 0, bestwerte: {}, lauf: null, offen };
+        if (!obj(d.runen)) d.runen = { vorrat: [] };
         return save;
       },
     }),

@@ -318,9 +318,59 @@
   //   lauf = { seed, stufe, besucht, geraeumt, siegel, wiederbelebungen, verbraucht, letzterBoss, letzterRaum } oder null
   //   offen: Aeryx wurde einmal besiegt (bleibt auch nach Prestige)
   // Nur Daten und Regeln – Betreten, Verlassen, Wiederbeleben und Anzeigen macht main.js.
+  // Speicher-Slice 'dungeon' (Format 25, Plan Abschnitt 4): { stufe, hoechste, bestwerte, lauf, offen }.
+  // lauf.kampf: beim letzten Speichern mitten im Kampf (wache Gegner) → beim Laden kostet das eine Wiederbelebung (js/main.js).
+  // fight() kommt aus js/main.js: null = nicht im Dungeon (gespeicherten Wert behalten), sonst true/false.
+  const int = (v, min, max, def) => (Number.isInteger(v) && v >= min && v <= max ? v : def);
+  function roomIds(a) { // ganze Zahlen ≥ 0, ohne Doppelte
+    const out = [];
+    if (Array.isArray(a)) for (const v of a) if (Number.isInteger(v) && v >= 0 && v < 10000 && out.indexOf(v) < 0) out.push(v);
+    return out;
+  }
+  function readRun(L) { // kaputter Lauf → null (nie werfen)
+    if (!L || typeof L !== 'object' || Array.isArray(L)) return null;
+    const seed = Number.isFinite(L.seed) ? L.seed >>> 0 : 0;
+    if (!seed) return null;
+    const siegel = [];
+    if (Array.isArray(L.siegel)) for (const s of L.siegel) if (typeof s === 'string' && s && siegel.indexOf(s) < 0) siegel.push(s);
+    const verbraucht = {};
+    if (L.verbraucht && typeof L.verbraucht === 'object' && !Array.isArray(L.verbraucht)) {
+      for (const k in L.verbraucht) if (Number.isFinite(L.verbraucht[k]) && L.verbraucht[k] >= 0) verbraucht[k] = L.verbraucht[k];
+    }
+    const besucht = roomIds(L.besucht);
+    if (besucht.indexOf(0) < 0) besucht.unshift(0);
+    return {
+      seed, stufe: int(L.stufe, 1, 999, 1), besucht, geraeumt: roomIds(L.geraeumt), siegel,
+      wiederbelebungen: int(L.wiederbelebungen, 0, G.dungeonData.run.lives, G.dungeonData.run.lives), verbraucht,
+      letzterBoss: int(L.letzterBoss, 0, 9999, null), letzterRaum: int(L.letzterRaum, 0, 9999, 0), kampf: L.kampf === true,
+    };
+  }
+
   class DungeonRun {
     constructor() {
+      this.fight = null;
       this.reset();
+    }
+
+    serialize() {
+      const L = this.lauf;
+      if (L && this.fight) { const f = this.fight(); if (f !== null) L.kampf = f; }
+      const bestwerte = {};
+      for (const k in this.bestwerte) bestwerte[k] = this.bestwerte[k];
+      return { stufe: this.stufe, hoechste: this.hoechste, bestwerte, offen: this.offen,
+        lauf: L ? Object.assign({}, L, { besucht: L.besucht.slice(), geraeumt: L.geraeumt.slice(), siegel: L.siegel.slice(), verbraucht: Object.assign({}, L.verbraucht) }) : null };
+    }
+
+    deserialize(d) {
+      this.reset();
+      if (!d || typeof d !== 'object') return;
+      this.stufe = int(d.stufe, 1, 999, 1);
+      this.hoechste = int(d.hoechste, 0, 999, 0);
+      if (d.bestwerte && typeof d.bestwerte === 'object' && !Array.isArray(d.bestwerte)) {
+        for (const k in d.bestwerte) if (Number.isFinite(d.bestwerte[k])) this.bestwerte[k] = d.bestwerte[k];
+      }
+      this.offen = d.offen === true;
+      this.lauf = readRun(d.lauf);
     }
 
     reset() {
@@ -333,7 +383,7 @@
 
     start(seed) {
       this.lauf = { seed: seed >>> 0, stufe: this.stufe, besucht: [0], geraeumt: [], siegel: [], wiederbelebungen: G.dungeonData.run.lives,
-        verbraucht: {}, letzterBoss: null, letzterRaum: 0 };
+        verbraucht: {}, letzterBoss: null, letzterRaum: 0, kampf: false };
       return this.lauf;
     }
 

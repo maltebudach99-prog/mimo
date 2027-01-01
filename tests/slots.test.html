@@ -23,6 +23,7 @@
   <script src="fixtures/save-v0.3-kuenstlich.js"></script>
   <script src="fixtures/save-v0.5.1.js"></script>
   <script src="fixtures/save-v0.8.js"></script>
+  <script src="fixtures/save-v0.9.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -523,7 +524,7 @@
         assert(b.started && localStorage.getItem(K(2).pre08Key) === RAW22, 'nicht gesichert');
         assert(localStorage.getItem(K(2).pre06Key) === null, 'Format 22 als vor 0.6 gesichert');
         const now = JSON.parse(localStorage.getItem(K(2).storageKey));
-        assert(now.version === 24, 'Format ' + now.version);
+        assert(now.version === G.saveMigrations.CURRENT_VERSION, 'Format ' + now.version);
         assert(localStorage.getItem(K(2).pre09Key) === null, 'Format 22 als vor 0.9 gesichert');
         const weapons = now.data.inventory.items.filter((i) => b.G.itemData.bases[i.baseId].type === 'weapon');
         assert(weapons.length > 0 && weapons.every((i) => b.G.weaponBonus.sanitize(i.bonuses)), 'Waffen ohne gültige Boni');
@@ -582,7 +583,7 @@
         assert(b.started && localStorage.getItem(K(2).pre09Key) === RAW23, 'nicht gesichert');
         assert(localStorage.getItem(K(2).pre08Key) === null && localStorage.getItem(K(2).pre06Key) === null, 'Format 23 als vor 0.8/0.6 gesichert');
         const now = JSON.parse(localStorage.getItem(K(2).storageKey));
-        assert(now.version === 24, 'Format ' + now.version);
+        assert(now.version === G.saveMigrations.CURRENT_VERSION, 'Format ' + now.version);
         assert(now.data.inventory.items.length >= before.inventory.items.length, 'Gegenstände verloren');
         const ids = new Set(now.data.inventory.items.map((i) => i.id));
         assert(before.inventory.items.every((i) => ids.has(i.id)), 'Gegenstand fehlt');
@@ -594,6 +595,76 @@
       try {
         assert(localStorage.getItem(K(2).pre09Key) === RAW23, 'zweiter Start hat sie verändert');
         assert(c.g.slots.pre09Preview(2).summary.level === 100, 'Vorschau im Spiel');
+      } finally { c.quit(); }
+      return note;
+    });
+
+    // Echter Stand im Format 24 (Desktop 0.9): vom unveränderten 0.9-Code aus save-v0.8.js gespeichert (nie ändern)
+    const RAW24 = JSON.stringify(parse(window.SAVE_V0_9));
+
+    await test('Vor 0.10: je Platz einmalig gesichert (nur Format 24), nie überschrieben; älter, neuer, unlesbar und leer nicht', () => {
+      assert(JSON.parse(RAW24).version === 24, 'Prüfstand');
+      assert(K(1).pre010Key === 'magierballerung.save.pre010' && K(2).pre010Key === 'magierballerung.save.2.pre010' && K(3).pre010Key === 'magierballerung.save.3.pre010', 'Schlüssel');
+      const st = memory({ [K(1).storageKey]: RAW24, [K(2).storageKey]: RAW23, [K(3).storageKey]: RAW['0.5.1'] });
+      const s = slotsOn(st);
+      assert(s.ensurePre010Backup(1) === 'done' && s.ensurePre010Backup(2) === 'none' && s.ensurePre010Backup(3) === 'none', 'Status');
+      assert(st.getItem(K(1).pre010Key) === RAW24 && st.getItem(K(2).pre010Key) === null && st.getItem(K(3).pre010Key) === null, 'Inhalt');
+      assert(st.getItem(K(1).pre09Key) === null && st.getItem(K(1).pre08Key) === null && st.getItem(K(1).backupKey) === null, 'andere Schlüssel angefasst');
+      st.setItem(K(1).storageKey, JSON.stringify(Object.assign(JSON.parse(RAW24), { savedAt: 1 })));
+      assert(s.ensurePre010Backup(1) === 'none' && st.getItem(K(1).pre010Key) === RAW24, 'überschrieben');
+      const cur = JSON.stringify({ game: G.config.gameId, version: 25, savedAt: null, data: {} });
+      for (const raw of [cur, '{Murks']) {
+        const m = memory({ [K(1).storageKey]: raw });
+        assert(slotsOn(m).ensurePre010Backup(1) === 'none' && m.getItem(K(1).pre010Key) === null, 'gesichert: ' + raw.slice(0, 12));
+      }
+      assert(slotsOn(memory()).ensurePre010Backup(2) === 'none', 'leerer Platz');
+      const back = parse(s.pre010Export(1));
+      assert(back.version === 24 && JSON.stringify(back) === RAW24, 'Export verändert (muss in 0.9 importierbar bleiben)');
+      assert(s.pre010Preview(1).summary.level === 100 && s.pre010Preview(3) === null, 'Vorschau');
+      const full = memory({ [K(2).storageKey]: RAW24 });
+      full.full.add(K(2).pre010Key);
+      assert(slotsOn(full).ensurePre010Backup(2) === 'failed' && full.getItem(K(2).pre010Key) === null, 'voll');
+      assert(slotsOn(memory({ [K(3).pre010Key]: RAW24 })).maxFormats().save === 24, 'maxFormats');
+      const rm = memory({ [K(2).storageKey]: RAW24 });
+      slotsOn(rm).ensurePre010Backup(2);
+      slotsOn(rm).remove(2);
+      assert(rm.getItem(K(2).pre010Key) === RAW24, 'ohne Häkchen gelöscht');
+      slotsOn(rm).remove(2, { withBackup: true });
+      assert(rm.getItem(K(2).pre010Key) === null, 'mit Häkchen');
+    });
+
+    await test('Vor 0.10 bei vollem Speicher: Umbenennen bricht ab, nichts verändert', () => {
+      const st2 = memory({ [K(2).storageKey]: RAW24 });
+      st2.full.add(K(2).pre010Key);
+      let threw = false;
+      try { slotsOn(st2).rename(2, 'Test'); } catch (e) { threw = e instanceof G.SaveError; }
+      assert(threw && st2.getItem(K(2).pre010Key) === null && st2.getItem(K(2).storageKey) === RAW24, 'trotz vollem Speicher geschrieben');
+    });
+
+    await test('Spielstart mit Format-24-Platz (0.9): erst Sicherung von vor 0.10, dann Format 25 mit Dungeon und Runen; zweiter Start ändert sie nicht', async () => {
+      SaveKeys.clear();
+      localStorage.setItem(K(2).storageKey, RAW24);
+      const before = JSON.parse(RAW24).data;
+      const b = await boot(2);
+      let note = '';
+      try {
+        assert(b.started && localStorage.getItem(K(2).pre010Key) === RAW24, 'nicht gesichert');
+        assert(localStorage.getItem(K(2).pre09Key) === null && localStorage.getItem(K(2).pre08Key) === null, 'Format 24 als vor 0.9/0.8 gesichert');
+        const now = JSON.parse(localStorage.getItem(K(2).storageKey));
+        assert(now.version === 25, 'Format ' + now.version);
+        const ids = new Set(now.data.inventory.items.map((i) => i.id));
+        assert(before.inventory.items.every((i) => ids.has(i.id)), 'Gegenstand fehlt');
+        assert(now.data.progression.level >= before.progression.level && now.data.player.classId === before.player.classId, 'Stufe/Klasse');
+        assert(JSON.stringify(now.data.tower.best) === JSON.stringify(before.tower.best), 'Turm-Bestwerte');
+        const dg = now.data.dungeon;
+        assert(dg && dg.stufe === 1 && dg.hoechste === 0 && dg.lauf === null && dg.offen === true, 'Slice dungeon ' + JSON.stringify(dg));
+        assert(now.data.runen && Array.isArray(now.data.runen.vorrat) && now.data.runen.vorrat.length === 0, 'Slice runen');
+        note = now.data.inventory.items.length + ' Gegenstände, Aeryx besiegt → Dungeon offen';
+      } finally { b.quit(true); }
+      const c = await boot(2);
+      try {
+        assert(localStorage.getItem(K(2).pre010Key) === RAW24, 'zweiter Start hat sie verändert');
+        assert(c.g.slots.pre010Preview(2).summary.level === 100, 'Vorschau im Spiel');
       } finally { c.quit(); }
       return note;
     });

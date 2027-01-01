@@ -2807,7 +2807,7 @@
         g.saveManager.save('test');
         const raw = Object.keys(a2keys(g)).map((k) => g.saveManager.storage.getItem(k) || '').join('');
         assert(raw.length > 100 && !/kante-|crumble/.test(raw), 'Zerfall im Spielstand');
-        assert(GG.saveMigrations.CURRENT_VERSION === 24, 'Format ' + GG.saveMigrations.CURRENT_VERSION); // 24 = 0.9 Paladin, der Zerfall ändert nichts
+        assert(GG.saveMigrations.CURRENT_VERSION === 25, 'Format ' + GG.saveMigrations.CURRENT_VERSION); // 25 = 0.10 Dungeon, der Zerfall ändert nichts
         notes.push('Stats ' + JSON.stringify(K.crStats));
         g.towerEnd('giveUp'); g.leaveTower();
         return notes.join(' · ');

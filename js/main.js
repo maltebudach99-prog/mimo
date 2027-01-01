@@ -86,7 +86,8 @@
   let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
   let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
-  const dungeonRun = new G.DungeonRun();        // Lauf: Siegel, Wiederbelebungen, Ende (0.10 D2g; gespeichert ab D2h)
+  const dungeonRun = new G.DungeonRun();        // Lauf: Siegel, Wiederbelebungen, Ende (0.10 D2g; Slice 'dungeon' ab D2h)
+  const runes = new G.RuneStore();              // Runensteine: nur der Vorrat (Slice 'runen', 0.10 D2h; Oberfläche erst D7)
   let dungeonHead = '';                         // Schild unter dem Namen (nur bei Ereignissen neu gebaut)
   const dungeonRoster = new G.DungeonRoster(); // Gegner der Dungeon-Räume: Schlafen/Aufwachen (0.10 D2e)
   const dungeonFog = new G.DungeonFog();       // Aufdecken beim Laufen (0.10 D2f)
@@ -1768,6 +1769,25 @@
     dungeonFinish(false);
     return true;
   }
+  // Beim Speichern: im Dungeon mitten im Kampf (wache Gegner, nicht tot – der Tod hat schon eine Wiederbelebung gekostet)? null = draußen
+  dungeonRun.fight = () => (dungeonScene ? !player.dead && dungeonRoster.awake > 0 : null);
+  // Nach jedem Laden (Start, Import, Wiederherstellen): Zugang nachtragen; Lauf mitten im Kampf geschlossen → eine Wiederbelebung weniger,
+  // keine übrig → Lauf vorbei. Fortgesetzt wird im Fenster „Dungeon“ am letzten geräumten Raum.
+  function dungeonAfterLoad() {
+    dungeonAeryxCheck();
+    const L = dungeonRun.lauf;
+    if (!L) { dungeonHeadSync(); return; }
+    if (L.kampf) {
+      L.kampf = false;
+      const left = dungeonRun.die();
+      if (left < 0) {
+        const old = dungeonRun.end(false);
+        G.toast(G.t('dungeon.closedOver', { seals: old ? old.siegel.length : 0 }), 'info', 8000);
+      } else G.toast(G.t('dungeon.closedFight', { lives: left }), 'info', 8000);
+      saveManager.save('dungeon');
+    } else if (G.dungeonVisible()) G.toast(G.t('dungeon.runWaiting'), 'info', 6000);
+    dungeonHeadSync();
+  }
   let dungeonToastAt = 0;
   function dungeonLockToast(kind) { // Turm-Fenster im Dungeon: kurzer Hinweis statt Öffnen → true = gesperrt
     if (!dungeonScene || !DUNGEON_LOCK[kind]) return false;
@@ -1784,6 +1804,7 @@
   }
   function dungeonLeave() {
     if (!dungeonScene) return false;
+    if (dungeonRun.lauf) dungeonRun.lauf.kampf = false;
     dungeonMapMenu.close();
     dungeonIntro = 0;
     clearTowerArena();
@@ -2065,6 +2086,8 @@
   saveManager.register('prestige', prestige); // vor dem Spieler: Prestige-Boni beeinflussen max. Leben
   saveManager.register('mastery', mastery);   // vor dem Spieler (Boni); übersteht Prestige und „Zurücksetzen“
   saveManager.register('tower', tower);       // übersteht Prestige; „Zurücksetzen“ löscht nur den Platzteil (Gerätestand bleibt)
+  saveManager.register('dungeon', dungeonRun); // 0.10: Zugang, Stufe, offener Lauf; übersteht Prestige
+  saveManager.register('runen', runes);        // 0.10: Vorrat der Runensteine (noch ohne Oberfläche)
   saveManager.register('upgrades', upgrades);
   saveManager.register('skills', skillTree);
   saveManager.register('talents', talents); // vor dem Spieler: Talente beeinflussen max. Leben/Mana
@@ -2103,7 +2126,11 @@
   // Nach jedem Laden/Import/Zurücksetzen: Welt aufräumen, Welle neu starten, Kamera springen
   // Zurücksetzen/Import/Wiederherstellen (0.8 W4, speicher-waechter): Bodenbeute vor dem Speichern des neuen Stands verwerfen,
   // sonst stünde sie dort ein zweites Mal (die Sicherung davor enthält sie weiterhin)
-  saveManager.on('replacing', () => { crafting.clearPending(); pickups.clear(false); });
+  saveManager.on('replacing', () => {
+    crafting.clearPending();
+    pickups.clear(false);
+    if (dungeonScene) dungeonLeave(); // Import/Zurücksetzen im Dungeon: alte Szene nicht in den neuen Stand mischen (0.10 D2h)
+  });
   saveManager.on('loaded', () => {
     crafting.clearPending();
     hazards.stop();
@@ -2136,14 +2163,6 @@
       towerRestIn = 0;
       towerArena = null;
       towerRoom = null; // applyWorldTheme unten setzt Grenze und Hindernisse zurück
-      waves.leaveFloors(G.waveConfig.firstCountdown);
-    }
-    if (dungeonScene) { // Dungeon (0.10 D2) gehört nicht zum Spielstand: nach Laden/Zurücksetzen im Hauptspiel
-      enemySystem.roster = null;
-      dungeonRoster.clear();
-      dungeonMapMenu.close();
-      dungeonIntro = 0;
-      dungeonScene = null;
       waves.leaveFloors(G.waveConfig.firstCountdown);
     }
     patchNotesMenu.close(true); // ohne als gesehen zu markieren
@@ -2194,6 +2213,7 @@
     const towerNew = tower.checkUnlock(progression.bossKills);
     if (tower.afterLoad() || towerNew) saveManager.save('tower');
     if (towerNew) G.toast(G.t('tower.unlockedToast'), 'success', 8000);
+    dungeonAfterLoad(); // offener Lauf: mitten im Kampf geschlossen kostet eine Wiederbelebung (0.10 D2h; Szene verlässt schon 'replacing')
   });
   saveManager.on('saved', ({ reason }) => {
     if (reason === 'autosave') G.toast(G.t('toast.autosaved'), 'info', 1500);
@@ -2216,9 +2236,11 @@
     const pre08 = pre06 === 'failed' ? 'none' : slots.ensurePre08Backup(slot);
     // 0.9 (Format 24, Paladin): Stand von 0.8 (Format 23) vor dem ersten Schreiben unverändert sichern
     const pre09 = pre06 === 'failed' || pre08 === 'failed' ? 'none' : slots.ensurePre09Backup(slot);
+    // 0.10 (Format 25, Dungeon): Stand von 0.9 (Format 24) vor dem ersten Schreiben unverändert sichern
+    const pre010 = pre06 === 'failed' || pre08 === 'failed' || pre09 === 'failed' ? 'none' : slots.ensurePre010Backup(slot);
     // Speicher voll: nichts schreiben, bis der Spieler geantwortet hat. Angeboten wird der Rohtext des betroffenen Platzes
     // (Platz 1 mit beiden Sicherungen: derselbe Text, eine Rückfrage)
-    const slotFailed = pre06 === 'failed' || pre08 === 'failed' || pre09 === 'failed';
+    const slotFailed = pre06 === 'failed' || pre08 === 'failed' || pre09 === 'failed' || pre010 === 'failed';
     const pre = pre04 === 'failed' || slotFailed ? 'failed' : 'ok';
     if (pre === 'failed') saveManager.hold = true;
     else {
@@ -2480,5 +2502,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonFog, dungeonImage, dungeonMapMenu, dungeonMenu, dungeonRun, dungeonStart, dungeonContinue, dungeonGiveUp, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonRoster, dungeonFog, dungeonImage, dungeonMapMenu, dungeonMenu, dungeonRun, runes, dungeonStart, dungeonContinue, dungeonGiveUp, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

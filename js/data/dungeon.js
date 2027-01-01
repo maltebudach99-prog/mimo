@@ -41,7 +41,7 @@
     // je Bild prefetch fehlende Nachbarbilder im Voraus; intro s Einblendung beim Betreten (Kartenaufbau dahinter)
     render: { chunk: 256, cacheMax: 192, prefetch: 1, intro: 0.9 },
     // Kleine Karte (HUD oben rechts, px bei Größe 1) und große Karte (M); Farben je Kachelart, nur Aufgedecktes
-    mini: { size: 196, tilePx: 3, top: 60, right: 12, narrowW: 720, narrowRight: 64, border: '#5e4d34', back: 'rgba(8,6,4,0.78)' },
+    mini: { size: 196, tilePx: 4, top: 60, right: 12, narrowW: 720, narrowRight: 64, border: '#5e4d34', back: 'rgba(8,6,4,0.78)' },
     bigMap: { minZoom: 1, maxZoom: 8, padSpeed: 900, wheel: 1.15 },
     mapColors: { floor: '#8a7a5c', corridor: '#6b5d45', wall: '#2b241b', 2: '#8fc8f0', 3: '#f4ead2', 4: '#7a6850', player: '#ffffff', outline: '#0b0907', start: '#e8d8a8' },
     // Lauf (D2g, Plan Abschnitt 1): Wiederbelebungen (der nächste Tod danach beendet den Lauf), Siegel für das Siegeltor

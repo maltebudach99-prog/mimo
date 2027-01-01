@@ -1195,7 +1195,109 @@
     tidy();
     AP.dungeon = false;
 
-    a.quit(false);
+    // ---------- D2h: Speichern (Format 25), Neustart mitten im Lauf ----------
+    await test('Slices dungeon und runen: kaputte Daten werfen nie; kaputter Lauf → kein Lauf; Runenstein wird repariert statt verworfen', () => {
+      const R = new a.G.DungeonRun();
+      for (const bad of [null, 7, 'x', [], { lauf: 5 }, { lauf: { seed: 0 } }, { stufe: -3, hoechste: 'a', bestwerte: [1], offen: 'ja' }]) {
+        R.deserialize(bad);
+        assert(R.lauf === null && R.stufe === 1 && R.hoechste === 0 && R.offen === false, 'kaputt: ' + JSON.stringify(bad));
+      }
+      R.deserialize({ offen: true, lauf: { seed: 42, besucht: [3, 3, -1, 'x'], geraeumt: [5, 5], siegel: ['a', 'a', 3], wiederbelebungen: 9, letzterBoss: 'x', kampf: 1 } });
+      const L = R.lauf;
+      assert(R.offen && L && L.seed === 42 && L.besucht.join() === '0,3' && L.geraeumt.join() === '5' && L.siegel.join() === 'a', 'Lauf nicht bereinigt: ' + JSON.stringify(L));
+      assert(L.wiederbelebungen === 3 && L.letzterBoss === null && L.kampf === false, 'Felder');
+      const back = JSON.parse(JSON.stringify(R.serialize()));
+      const R2 = new a.G.DungeonRun(); R2.deserialize(back);
+      assert(JSON.stringify(R2.serialize()) === JSON.stringify(back), 'Hin und zurück verändert');
+      const S = new a.G.RuneStore();
+      S.deserialize({ vorrat: [{ id: 'm1', art: 'kraft', seltenheit: 'mimo', stufe: 20, xp: null }, 5, null, { art: 'neu', seltenheit: 'unbekannt', stufe: 'x' }, { id: 'm1', art: 'kraft', seltenheit: 'legendary', stufe: 3, xp: 7 }] });
+      assert(S.vorrat.length === 3, S.vorrat.length + ' Steine (erwartet 3)');
+      assert(S.vorrat[0].id === 'm1' && S.vorrat[0].seltenheit === 'mimo' && S.vorrat[0].stufe === 20 && S.vorrat[0].xp === 0, 'MIMO-Stein nicht repariert');
+      assert(typeof S.vorrat[1].id === 'string' && S.vorrat[1].seltenheit === 'unbekannt' && S.vorrat[1].stufe === 1, 'unbekannter Stein');
+      assert(S.vorrat[2].id === 'm1', 'doppelte ID verworfen');
+      for (const bad of [null, 3, { vorrat: 'x' }]) { S.deserialize(bad); assert(S.vorrat.length === 0, 'kaputt'); }
+    });
+
+    let restartNote = '', aQuit = false;
+    await test('Lauf übersteht Neustart: weiter am letzten geräumten Raum, geräumte Räume leer, besuchte aufgedeckt, Siegel bleiben', async () => {
+      AP.dungeon = true;
+      assert(startSeed(21), 'Start');
+      const m = g.dungeonScene().map;
+      const arena = m.rooms.find((R) => R.type === 'boss'), fight = m.rooms.filter((R) => R.type === 'kampf');
+      g.player.setPosition((arena.x + arena.w / 2) * m.tile, (arena.y + arena.h / 2) * m.tile); step(2);
+      const target = fight[fight.length - 1];
+      g.dungeonRun.clearRoom(fight[0].id); g.dungeonRun.clearRoom(target.id);
+      g.enemySystem.clear(); // keine wachen Gegner: normal geschlossen
+      const L0 = JSON.parse(JSON.stringify(g.dungeonRun.lauf));
+      a.quit(true);
+      aQuit = true;
+      const b = await boot(1);
+      try {
+        const L = b.g.dungeonRun.lauf;
+        assert(L && L.seed === 21 && L.siegel.length === 1 && L.wiederbelebungen === 3 && !L.kampf, 'Lauf nach Neustart: ' + JSON.stringify(L));
+        assert(L.geraeumt.join() === L0.geraeumt.join() && L.besucht.join() === L0.besucht.join() && L.letzterRaum === target.id, 'Räume');
+        assert(!b.g.dungeonScene(), 'Neustart direkt im Dungeon');
+        b.G.preview.dungeon = true;
+        assert(b.g.dungeonContinue() && b.g.dungeonScene(), 'Fortsetzen');
+        const bm = b.g.dungeonScene().map, T0 = bm.tile;
+        const inRoom = bm.roomOf[Math.floor(b.g.player.y / T0) * bm.size + Math.floor(b.g.player.x / T0)];
+        assert(inRoom === target.id, 'nicht im letzten geräumten Raum (Raum ' + inRoom + ')');
+        for (const id of L.geraeumt) assert(b.g.dungeonRoster.byRoom[id].every((r) => r.dead), 'geräumter Raum ' + id + ' wieder voll');
+        assert(b.g.dungeonFog.visited[arena.id] === 1, 'besuchte Arena nicht aufgedeckt');
+        restartNote = 'Raum ' + target.id + ', ' + L.geraeumt.length + ' geräumt';
+      } finally { b.quit(true); }
+      return restartNote;
+    });
+
+    await test('Neustart mitten im Kampf kostet eine Wiederbelebung; Tod und sofort schließen kostet keine zweite', async () => {
+      const c = await boot(1);
+      let note = '';
+      try {
+        c.G.preview.dungeon = true;
+        assert(c.g.dungeonRun.lauf && c.g.dungeonContinue(), 'Fortsetzen');
+        const m = c.g.dungeonScene().map, L = c.g.dungeonRun.lauf;
+        const R = m.rooms.find((x) => x.type === 'kampf' && L.geraeumt.indexOf(x.id) < 0);
+        c.g.player.setPosition((R.x + R.w / 2) * m.tile, (R.y + R.h / 2) * m.tile);
+        for (let i = 0; i < 30; i++) c.g.loop.update(1 / 60);
+        assert(c.g.dungeonRoster.awake > 0, 'niemand wach');
+        c.g.player.hp = c.g.player.maxHp;
+      } finally { c.quit(true); }
+      const d = await boot(1);
+      try {
+        const L = d.g.dungeonRun.lauf;
+        assert(L && L.wiederbelebungen === 2 && L.kampf === false, 'Strafe: ' + JSON.stringify(L && { w: L.wiederbelebungen, k: L.kampf }));
+        d.G.preview.dungeon = true;
+        assert(d.g.dungeonContinue(), 'Fortsetzen');
+        const m = d.g.dungeonScene().map;
+        const R = m.rooms.find((x) => x.type === 'kampf' && L.geraeumt.indexOf(x.id) < 0);
+        d.g.player.setPosition((R.x + R.w / 2) * m.tile, (R.y + R.h / 2) * m.tile);
+        for (let i = 0; i < 30; i++) { d.g.loop.update(1 / 60); d.g.player.hp = d.g.player.maxHp; }
+        d.g.player._die();
+        d.g.loop.update(1 / 60); // Tod: Wiederbelebung, Gegner schlafen wieder
+        assert(L.wiederbelebungen === 1, 'Tod zählt nicht');
+      } finally { d.quit(true); }
+      const e = await boot(1);
+      try {
+        const L = e.g.dungeonRun.lauf;
+        assert(L && L.wiederbelebungen === 1, 'nach Tod und Schließen doppelt abgezogen: ' + (L && L.wiederbelebungen));
+        // letzte Stufe: mitten im Kampf schließen ohne Wiederbelebung → Lauf vorbei
+        L.wiederbelebungen = 0;
+        e.G.preview.dungeon = true;
+        assert(e.g.dungeonContinue(), 'Fortsetzen');
+        const m = e.g.dungeonScene().map;
+        const R = m.rooms.find((x) => x.type === 'kampf' && L.geraeumt.indexOf(x.id) < 0);
+        e.g.player.setPosition((R.x + R.w / 2) * m.tile, (R.y + R.h / 2) * m.tile);
+        for (let i = 0; i < 30; i++) { e.g.loop.update(1 / 60); e.g.player.hp = e.g.player.maxHp; }
+      } finally { e.quit(true); }
+      const f = await boot(1);
+      try {
+        assert(f.g.dungeonRun.lauf === null && f.g.dungeonRun.offen, 'Lauf ohne Wiederbelebung nicht beendet');
+        note = '3 → 2 (Kampf), → 1 (Tod), Kampf ohne Rest → Ende';
+      } finally { f.quit(false); }
+      return note;
+    });
+
+    if (!aQuit) a.quit(false);
     base.quit(false);
     SaveKeys.restore();
     await test('Eigene Spielstände wiederhergestellt', () => {

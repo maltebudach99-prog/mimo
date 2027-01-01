@@ -24,6 +24,7 @@
   <script src="fixtures/save-v0.3.js"></script>
   <script src="fixtures/save-v0.4.js"></script>
   <script src="fixtures/save-v0.5.1.js"></script>
+  <script src="fixtures/save-v0.9.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -649,7 +650,7 @@
 
     await test('Alle Fixtures 0.0–0.5.1 → Format 23 (0.8): jede Waffe sechs gültige Boni, Legendär WK ≥ 15, MIMO feste Startboni, alles andere unverändert, zweimal gleich', () => {
       const M = G.saveMigrations, WB = G.weaponBonusData, WBX = G.weaponBonus;
-      assert(M.CURRENT_VERSION === 24, 'Format ' + M.CURRENT_VERSION); // 24 = 0.9 Paladin (Schritt 23 → 24 ändert nichts)
+      assert(M.CURRENT_VERSION === 25, 'Format ' + M.CURRENT_VERSION); // 25 = 0.10 Dungeon (Schritt 24 → 25 legt nur die Slices dungeon/runen an, Waffen unverändert)
       const keys = ['SAVE_V0_0', 'SAVE_V0_1', 'SAVE_V0_2', 'SAVE_V0_3_EMPTY', 'SAVE_V0_3', 'SAVE_V0_3_FULL', 'SAVE_V0_4', 'SAVE_V0_5_1'];
       let weapons = 0, legendary = 0, mimo = 0;
       for (const key of keys) {
@@ -691,6 +692,20 @@
       assert(JSON.stringify(g.inventory.items.map((i) => [i.id, i.bonuses || null])) === before, 'Export/Import ändert Boni');
       assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
       return `${weapons} Waffen migriert (${legendary} Legendär, ${mimo} MIMO), ${checked} im Spiel geprüft`;
+    });
+
+    // Zuletzt (übernimmt Gerätedaten des 0.9-Stands, die sonst späteren Prüfungen gutgeschrieben würden)
+    await test('Echter Format-24-Stand (0.9): lädt fehlerfrei nach Format 25, Dungeon offen (Aeryx besiegt), Runen leer, Gegenstände bleiben (Mindestwerte)', () => {
+      if (G.confirmDialog.isOpen()) G.confirmDialog.cancel();
+      const src = G.SaveFormat.parseSaveText(window.SAVE_V0_9);
+      assert(src.version === 24, 'Fixture hat Format ' + src.version);
+      const r = g.saveManager.importInspected(g.saveManager.inspectImport(window.SAVE_V0_9));
+      assert(r.fromVersion === 24 && g.player.classId === src.data.player.classId && g.progression.level >= src.data.progression.level, 'Figur');
+      const ids = new Set((g.inventory.items || []).map((i) => i && i.id));
+      assert(src.data.inventory.items.every((i) => !i || ids.has(i.id)), 'Gegenstand fehlt');
+      assert(g.dungeonRun.offen === true && g.dungeonRun.lauf === null && g.dungeonRun.stufe === 1 && g.runes.vorrat.length === 0, 'Dungeon/Runen');
+      assert(errors.length === 0, 'Fehler: ' + errors.join(' | '));
+      return 'Stufe ' + g.progression.level + ', ' + ids.size + ' Gegenstände';
     });
 
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern
