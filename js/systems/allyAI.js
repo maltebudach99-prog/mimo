@@ -28,6 +28,7 @@
   }
 
   const steerOut = { x: 0, y: 0 };
+  const flowOut = { x: 0, y: 0 }; // Dungeon-Wegeraster (0.10 D2c)
   const dangerOut = { x: 0, y: 0 }; // Fluchtrichtung aus Boss-Warnflächen (env.danger, 0.6 T4)
 
   function update(e, def, dt, env) {
@@ -40,7 +41,8 @@
 
     // Nahkämpfer jagen Gegner in der Nähe des Spielers (oder ihr Befehlsziel), sonst folgen alle
     const focus = env.focus && env.focus.alive ? env.focus : null;
-    const prey = focus || (a.kind === 'melee' ? nearestEnemy(env.enemies, p.x, p.y, a.aggro || 280) : null);
+    let prey = focus || (a.kind === 'melee' ? nearestEnemy(env.enemies, p.x, p.y, a.aggro || 280) : null);
+    if (prey && !focus && G.obstacles.walls && G.obstacles.walls.segment(e.x, e.y, prey.x, prey.y, 0) < 1) prey = null; // Dungeon: Beute hinter der Wand nicht jagen
     let tx;
     let ty;
     if (prey) {
@@ -73,6 +75,11 @@
       let ux = dx / dist;
       let uy = dy / dist;
       const O = G.obstacles;
+      // Dungeon (0.10 D2c): beim Folgen mit einer Wand dazwischen dem Wegeraster zum Spieler nach (um Ecken, durch Gänge)
+      if (O.walls && !prey && O.walls.segment(e.x, e.y, tx, ty, 0) < 1 && O.walls.flowDir(e.x, e.y, flowOut)) {
+        ux = flowOut.x;
+        uy = flowOut.y;
+      }
       if (O.active) { // Turm-Raum: um Säulen herum, an Kanten entlang
         O.steer(e, ux, uy, Math.min(dist, e.radius + 60), steerOut, tx, ty);
         ux = steerOut.x;

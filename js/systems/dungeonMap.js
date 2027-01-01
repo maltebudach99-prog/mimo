@@ -290,6 +290,12 @@
   //                             r > 0: Kreis in Schritten ≤ 8 px, danach fein eingegrenzt – nur bei Ereignissen: Sprünge, Dash;
   //                             die Umleitung obstacles.steer fragt die Wände nicht, im Dungeon führt das Wegeraster)
   //   setSolid(i, solid)        Kachel i fest/frei (Tür, Tor, Riss; D3/D4) → version zählt hoch
+  //
+  // D2c Wegeraster (ein gemeinsames für alle Gegner und Begleiter): Breitensuche über die freien Kacheln vom Feld des Spielers,
+  // höchstens G.dungeonData.flow.radius Schritte. Neu nur, wenn der Spieler das Feld wechselt oder sich die Wände ändern
+  // (flowFrom je Takt ist sonst ein Vergleich). flowDir(x, y, out): Richtung zum Nachbarfeld mit dem kleinsten Abstand
+  // (8 Nachbarn, schräg nur, wenn beide geraden Nachbarn frei sind – keine Ecke schneiden) → false außerhalb der Reichweite
+  // oder im Feld des Spielers. flowSteps(x, y): Wegelänge in Kacheln (−1 = außerhalb; für D2e Aufwachen).
   const SKIN = 0.01;
   class DungeonWalls {
     constructor() {
@@ -312,12 +318,99 @@
         this.solid[i] = k === T.floor || k === T.arenaDoor ? 0 : 1;
       }
       this.version++;
+      const n = map.size * map.size;
+      this.flowDist = new Uint16Array(n);
+      this.flowMark = new Int32Array(n);
+      this.flowQueue = new Int32Array(n);
+      this.flowGen = 0;
+      this.flowTile = -1;
+      this.flowVersion = -1;
+      this.flowBuilds = 0;
+      this.flowCount = 0;
       return this;
+    }
+
+    flowFrom(x, y) {
+      const S = this.size, T = this.tile;
+      const tx = Math.floor(x / T), ty = Math.floor(y / T);
+      if (tx < 0 || ty < 0 || tx >= S || ty >= S) return false;
+      const start = ty * S + tx;
+      if (start === this.flowTile && this.flowVersion === this.version) return false;
+      this.flowTile = start;
+      this.flowVersion = this.version;
+      this.flowBuilds++;
+      const gen = ++this.flowGen;
+      const mark = this.flowMark, dist = this.flowDist, q = this.flowQueue, solid = this.solid;
+      const max = G.dungeonData.flow.radius;
+      let h = 0, t = 0;
+      mark[start] = gen;
+      dist[start] = 0;
+      q[t++] = start;
+      while (h < t) {
+        const i = q[h++];
+        const d = dist[i];
+        if (d >= max) continue;
+        const cx = i % S;
+        if (cx + 1 < S && !solid[i + 1] && mark[i + 1] !== gen) { mark[i + 1] = gen; dist[i + 1] = d + 1; q[t++] = i + 1; }
+        if (cx > 0 && !solid[i - 1] && mark[i - 1] !== gen) { mark[i - 1] = gen; dist[i - 1] = d + 1; q[t++] = i - 1; }
+        if (i + S < solid.length && !solid[i + S] && mark[i + S] !== gen) { mark[i + S] = gen; dist[i + S] = d + 1; q[t++] = i + S; }
+        if (i >= S && !solid[i - S] && mark[i - S] !== gen) { mark[i - S] = gen; dist[i - S] = d + 1; q[t++] = i - S; }
+      }
+      this.flowCount = t;
+      return true;
+    }
+
+    flowSteps(x, y) {
+      const S = this.size, T = this.tile;
+      const tx = Math.floor(x / T), ty = Math.floor(y / T);
+      if (tx < 0 || ty < 0 || tx >= S || ty >= S) return -1;
+      const i = ty * S + tx;
+      return this.flowMark[i] === this.flowGen ? this.flowDist[i] : -1;
+    }
+
+    flowDir(x, y, out) {
+      const S = this.size, T = this.tile;
+      const tx = Math.floor(x / T), ty = Math.floor(y / T);
+      if (tx < 0 || ty < 0 || tx >= S || ty >= S) return false;
+      const i = ty * S + tx;
+      const gen = this.flowGen, mark = this.flowMark, dist = this.flowDist;
+      if (mark[i] !== gen || dist[i] === 0) return false;
+      let best = dist[i] * 2, bx = 0, by = 0; // Abstand ×2: schräger Schritt zählt wie zwei gerade (kürzere Wege bevorzugt gerade)
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          if (!ox && !oy) continue;
+          const nx = tx + ox, ny = ty + oy;
+          if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
+          const j = ny * S + nx;
+          if (mark[j] !== gen) continue;
+          if (ox && oy && (this.solid[ty * S + nx] || this.solid[ny * S + tx])) continue;
+          const c = dist[j] * 2 + (ox && oy ? 1 : 0);
+          if (c < best) { best = c; bx = ox; by = oy; }
+        }
+      }
+      if (!bx && !by) return false;
+      // Ziel: Mitte des Nachbarfelds; liegt auch das übernächste Feld in gerader Linie frei, gleich dorthin (ruhigerer Lauf)
+      let gx = (tx + bx + 0.5) * T, gy = (ty + by + 0.5) * T;
+      const j = (ty + by) * S + tx + bx;
+      if (dist[j] > 0) {
+        const j2x = tx + bx * 2, j2y = ty + by * 2;
+        if (j2x >= 0 && j2y >= 0 && j2x < S && j2y < S) {
+          const j2 = j2y * S + j2x;
+          if (mark[j2] === gen && dist[j2] < dist[j] && !this.solid[j2] && (!bx || !by || (!this.solid[(ty + by) * S + j2x] && !this.solid[j2y * S + tx + bx]))) {
+            gx = (j2x + 0.5) * T;
+            gy = (j2y + 0.5) * T;
+          }
+        }
+      }
+      const dx = gx - x, dy = gy - y;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 1e-6) { out.x = bx; out.y = by; } else { out.x = dx / len; out.y = dy / len; }
+      return true;
     }
 
     setSolid(i, solid) {
       this.solid[i] = solid ? 1 : 0;
-      this.version++;
+      this.version++; // Wegeraster baut beim nächsten flowFrom neu
     }
 
     get width() { return this.size * this.tile; }

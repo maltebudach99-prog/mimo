@@ -26,6 +26,8 @@
     sizes: { eingang: [18, 18], vorhof: [14, 18], kampf: [12, 18], boss: [20, 20], aurelith: [22, 22], heil: [10, 11], geheim: [8, 10], haendler: [10, 12], falle: [14, 16], schatz: [9, 10] },
     round: { boss: true, aurelith: true }, // runde Räume
     centered: { eingang: true }, // Räume mittig in ihrer Zelle
+    // Wegeraster (D2c): Reichweite der Breitensuche vom Feld des Spielers in Kacheln (70 Kacheln = 4480 px Weg)
+    flow: { radius: 70 },
     // Einfacher Look für D2 (Sandstein, versunken); D2f ersetzt den Boden durch Bildkacheln, D3 bringt den Look je Flügel
     look: {
       background: '#0b0907', // außerhalb der Karte

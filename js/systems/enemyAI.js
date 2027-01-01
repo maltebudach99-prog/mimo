@@ -84,6 +84,7 @@
     return !O.active || O.sight(e.x, e.y, t.x, t.y);
   }
   const steerOut = { x: 0, y: 0 };
+  const flowOut = { x: 0, y: 0 }; // Dungeon-Wegeraster (0.10 D2c)
   const blinkOut = { x: 0, y: 0 };
   const STEER_LOOK = 70; // Vorausschau der Umleitung in px (zusätzlich zum Radius)
 
@@ -157,6 +158,14 @@
 
     const step = e.speed * speedFactor * e.slowFactor * e.auraSpeed * dt; // auraSpeed: Tempo-Aura (Wolkenreiter, 0.6 T3)
     const O = G.obstacles;
+    // Dungeon (0.10 D2c): Wand zwischen Gegner und Ziel → dem gemeinsamen Wegeraster folgen (Weg um Ecken und durch Gänge);
+    // mit freier Sicht oder beim Rückzug wie bisher. Ohne Dungeon ist O.walls null (keine Abfrage).
+    // Das Raster führt zum Spieler; ein Verbündeter als Ziel steht nie hinter einer Wand (enemySystem.targetFor).
+    if (O.walls && (mx !== 0 || my !== 0) && mx * nx + my * ny > 0 && O.walls.segment(e.x, e.y, p.x, p.y, 0) < 1 && O.walls.flowDir(e.x, e.y, flowOut)) {
+      const len = Math.sqrt(mx * mx + my * my);
+      mx = flowOut.x * len;
+      my = flowOut.y * len;
+    }
     if (O.active && e.obsGhost <= 0 && (mx !== 0 || my !== 0)) { // Umleitung um Hindernisse (auch beim Rückzug)
       const len = Math.sqrt(mx * mx + my * my);
       O.steer(e, mx / len, my / len, e.radius + STEER_LOOK, steerOut, p.x, p.y);

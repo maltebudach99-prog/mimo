@@ -730,6 +730,7 @@
       }
       const list = allies.active;
       const r2 = A.aggroRange * A.aggroRange;
+      const W = G.obstacles.walls; // Dungeon (0.10 D2c): Verbündete hinter einer Wand sind kein Ziel (Wegeraster führt zum Spieler)
       for (let i = 0; i < list.length; i++) {
         const s = list[i];
         if (s.hpFrac <= 0) continue;
@@ -737,6 +738,7 @@
         const dy = s.y - e.y;
         const d2 = dx * dx + dy * dy;
         if (d2 > r2) continue;
+        if (W && W.segment(e.x, e.y, s.x, s.y, 0) < 1) continue;
         const score = (s.lastTarget === e ? A.attackerWeight : 1) * (s.def.threat || 1) / Math.max(40, Math.sqrt(d2));
         if (score > bestScore) {
           bestScore = score;
@@ -977,6 +979,7 @@
       }
       this.auraCount = 0;
       let sightWant = 1;
+      if (O.walls) O.walls.flowFrom(this.player.x, this.player.y); // Dungeon-Wegeraster (0.10 D2c): neu nur beim Feldwechsel
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (e.alive) {
@@ -1031,8 +1034,8 @@
       if (O.active) {
         this._keepOffTrench();
         if (G.bossKit) G.bossKit.crumbleTick(dt, this); // bröckelnde Kanten (T4 A4): Zeitplan, Brüche, Ausweichen
-        this._guardTime += dt;
-        if (this._guardTime >= G.groundZoneData.reach.every) { // Wege-Sicherung (T3 Teil 3): höchstens alle every s
+        if (!O.walls) this._guardTime += dt; // im Dungeon ruht die Uhr (sonst riesiger Schritt beim ersten Takt im Turm)
+        if (!O.walls && this._guardTime >= G.groundZoneData.reach.every) { // Wege-Sicherung (T3 Teil 3): höchstens alle every s; im Dungeon führt das Wegeraster
           this._guard(this._guardTime);
           this._guardTime = 0;
         }
@@ -1078,6 +1081,12 @@
     // STUCK_TIME s lang nicht näher (auch wenn er an Wänden hin- und herrutscht) → Durchlass. Frei laufende oder
     // kreisende Gegner (Fernkämpfer im Wunschabstand) zählen nie.
     _obstacleAfter(e, dt) {
+      if (G.obstacles.walls) { // Dungeon (0.10 D2c): kein Durchlass – das Wegeraster führt um die Wände
+        e.obsStuck = 0;
+        e.obsBest = Infinity;
+        e.obsGhost = 0;
+        return;
+      }
       const mx = e.x - e._obsX;
       const my = e.y - e._obsY;
       // kaum bewegt UND ein Hindernis berührt (im Pulk eingeklemmt ohne Säule zählt nicht)

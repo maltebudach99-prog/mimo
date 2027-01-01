@@ -10,7 +10,7 @@
   </style>
 </head>
 <body>
-  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision)</h1>
+  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision · D2c Wegeraster)</h1>
   <p class="note">1000 Startwerte mit den Prüfungen des Versuchs D1 (Raumzahlen, Erreichbarkeit, Sperren, Überlappung, Gangbreite),
     gleicher Startwert = gleiche Karte, kein Math.random. Wände: 10 000 Zufallsschritte je Radius, Strahl und Kreis-Strecke gegen
     Abtastung; im echten Spiel Spieler, Gegner, Geschosse beider Seiten und Begleiter an der Wand; außerhalb des Dungeons keine Abfrage.
@@ -245,6 +245,54 @@
       return checks + ' Stellen';
     });
 
+    // ---------- D2c: Wegeraster (reine Geometrie) ----------
+    const FLOW = G.dungeonData.flow;
+    await test('Wegeraster: von jedem Raum führt es zum Spieler am Eingang (Startwerte 1–20, Körper r 16/40 gleitet, nie in der Wand)', () => {
+      const keep = FLOW.radius;
+      FLOW.radius = 1000; // ganze Karte (im Spiel 70 Kacheln; Gegner weiter weg schlafen ab D2e)
+      let rooms = 0, longest = 0;
+      try {
+        for (let n = 0; n < 20; n++) {
+          const m = maps[n], walls = new G.DungeonWalls().load(m), Tl = m.tile, out = { x: 0, y: 0 };
+          walls.flowFrom(m.start.x, m.start.y);
+          for (const Rm of m.rooms) {
+            if (Rm.type === 'geheim' || Rm.type === 'aurelith' || Rm.type === 'eingang') continue;
+            const rad = n % 2 ? 40 : 16;
+            const e = { x: (Rm.x + Rm.w / 2) * Tl, y: (Rm.y + Rm.h / 2) * Tl, radius: rad };
+            walls.push(e);
+            assert(walls.flowSteps(e.x, e.y) > 0, 'Raum ' + Rm.id + ' (' + Rm.type + ') ohne Weg, Startwert ' + m.seed);
+            let k = 0;
+            for (; k < 20000; k++) {
+              if (Math.hypot(e.x - m.start.x, e.y - m.start.y) < 96) break;
+              if (!walls.flowDir(e.x, e.y, out)) { out.x = m.start.x - e.x; out.y = m.start.y - e.y; const l = Math.hypot(out.x, out.y); out.x /= l; out.y /= l; }
+              e.x += out.x * 6; e.y += out.y * 6;
+              walls.push(e);
+              assert(!walls.overlaps(e.x, e.y, rad - 0.5), 'in der Wand, Raum ' + Rm.id + ', Startwert ' + m.seed);
+            }
+            assert(k < 20000, 'Raum ' + Rm.id + ' kommt nicht an, Startwert ' + m.seed + ' (bei ' + e.x.toFixed(0) + ',' + e.y.toFixed(0) + ')');
+            longest = Math.max(longest, k * 6);
+            rooms++;
+          }
+        }
+      } finally { FLOW.radius = keep; }
+      return rooms + ' Räume, längster Weg ' + Math.round(longest) + ' px';
+    });
+
+    await test('Wegeraster: neu nur beim Feldwechsel oder nach Wandänderung, Reichweite 70 Kacheln, schnell', () => {
+      const m = maps[0], walls = new G.DungeonWalls().load(m);
+      assert(walls.flowFrom(m.start.x, m.start.y) && !walls.flowFrom(m.start.x + 3, m.start.y + 3) && walls.flowBuilds === 1, 'Neubau im selben Feld');
+      walls.setSolid(0, 1);
+      assert(walls.flowFrom(m.start.x, m.start.y) && walls.flowBuilds === 2, 'kein Neubau nach Wandänderung');
+      let far = 0;
+      for (let i = 0; i < walls.flowCount; i++) if (walls.flowDist[walls.flowQueue[i]] > FLOW.radius) far++;
+      assert(far === 0 && walls.flowSteps(m.start.x, m.start.y) === 0, 'Reichweite überschritten');
+      const t0 = performance.now();
+      for (let i = 0; i < 200; i++) { const q = floorPoint(m); walls.flowFrom(q.x, q.y); }
+      const ms = (performance.now() - t0) / 200;
+      assert(ms < 2, 'Neubau ' + ms.toFixed(3) + ' ms');
+      return 'Neubau ' + ms.toFixed(3) + ' ms, ' + walls.flowCount + ' Felder';
+    });
+
     // ---------- D2b: im echten Spiel ----------
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     SaveKeys.isolate();
@@ -275,7 +323,7 @@
     // Zähler an allen Abfragen des Wandrasters (Prototyp: gilt für jede Instanz)
     const calls = { n: 0 };
     const WP = a.G.DungeonWalls.prototype;
-    for (const k of ['overlaps', 'push', 'segment', 'blocked', 'blockedAt']) { const f = WP[k]; WP[k] = function () { calls.n++; return f.apply(this, arguments); }; }
+    for (const k of ['overlaps', 'push', 'segment', 'blocked', 'blockedAt', 'flowFrom', 'flowDir', 'flowSteps']) { const f = WP[k]; WP[k] = function () { calls.n++; return f.apply(this, arguments); }; }
     const run = (sec) => { for (let i = 0; i < sec * 60; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; } };
 
     await test('Hauptspiel: keine Wände, kein einziger Aufruf des Wandrasters (3 s mit Gegnern)', () => {
@@ -429,7 +477,84 @@
       return Math.min(path.length, 1200) + ' Schritte';
     });
 
+    await test('Gegner: je Startwert 1–20 aus jedem Raum zum Spieler am Eingang – kommt an, hängt höchstens 0,5 s, nie in der Wand, kein Durchlass', () => {
+      g.dungeonLeave();
+      const GF = a.G.dungeonData.flow; // Werte des eingebetteten Spiels (nicht der Testseite)
+      const keep = GF.radius;
+      GF.radius = 1000; // ganze Karte (im Spiel 70 Kacheln)
+      let runs = 0, worstHang = 0, longest = 0, worstWhere = '';
+      try {
+        for (let seed = 1; seed <= 20; seed++) {
+          assert(g.dungeonEnter(seed), 'Betreten ' + seed);
+          const m = g.dungeonScene().map, Tl = m.tile, walls = GO.walls;
+          const reach = DM.flood(m, Math.floor(m.start.y / Tl) * m.size + Math.floor(m.start.x / Tl), OPEN_WALK);
+          for (const Rm of m.rooms) {
+            if (Rm.type === 'geheim' || Rm.type === 'aurelith' || Rm.type === 'eingang') continue;
+            g.enemySystem.clear();
+            g.player.setPosition(m.start.x, m.start.y);
+            const e = g.enemySystem.spawnEnemy(seed <= 5 && Rm.id % 2 ? 'orcBrute' : 'goblin', (Rm.x + Rm.w / 2) * Tl, (Rm.y + Rm.h / 2) * Tl, scaling());
+            assert(e, 'kein Gegner');
+            let ax = e.x, ay = e.y, at = 0, hang = 0, arrived = false, tick = 0;
+            for (; tick < 60 * 120 && !arrived; tick++) {
+              g.enemySystem.update(1 / 60);
+              g.player.hp = g.player.maxHp;
+              if (!e.alive) break;
+              assert(e.obsGhost <= 0, 'Durchlass im Dungeon');
+              assert(!walls.overlaps(e.x, e.y, e.radius - 0.5) && reach[Math.floor(e.y / Tl) * m.size + Math.floor(e.x / Tl)], 'in/durch die Wand: Raum ' + Rm.id + ', Startwert ' + seed);
+              if (Math.hypot(e.x - g.player.x, e.y - g.player.y) < e.radius + g.player.radius + 90) { arrived = true; break; }
+              if (Math.hypot(e.x - ax, e.y - ay) > 12) { ax = e.x; ay = e.y; at = tick; }
+              else if ((tick - at) / 60 > hang) hang = (tick - at) / 60;
+            }
+            if (hang > worstHang) { worstHang = hang; worstWhere = 'Startwert ' + seed + ' Raum ' + Rm.id + ' (' + Rm.type + ')'; }
+            if (!arrived) {
+              const o = { x: 0, y: 0 }, ok = walls.flowDir(e.x, e.y, o);
+              assert(false, 'nicht angekommen: Startwert ' + seed + ', Raum ' + Rm.id + ' (' + Rm.type + '), bei ' + e.x.toFixed(0) + ',' + e.y.toFixed(0) +
+                ' · Zustand ' + e.state + ', Verhalten ' + e.def.behavior + ', Ziel ' + (e.target ? (e.target === g.player ? 'Spieler' : 'anderes') : 'keins') +
+                ', Weg ' + walls.flowSteps(e.x, e.y) + ' Kacheln, Richtung ' + (ok ? o.x.toFixed(2) + '/' + o.y.toFixed(2) : 'keine') + ', Sicht ' + walls.segment(e.x, e.y, g.player.x, g.player.y, 0).toFixed(2) +
+                ', Tempo ' + e.speed.toFixed(0) + ', Spieler ' + g.player.x.toFixed(0) + ',' + g.player.y.toFixed(0) + ', hängt ' + hang.toFixed(1) + ' s');
+            }
+            longest = Math.max(longest, tick / 60);
+            runs++;
+          }
+          g.enemySystem.clear();
+          g.dungeonLeave();
+        }
+      } finally { GF.radius = keep; }
+      assert(worstHang <= 0.5, 'hängt ' + worstHang.toFixed(2) + ' s: ' + worstWhere);
+      return runs + ' Läufe, längster ' + longest.toFixed(1) + ' s, längstes Hängen ' + worstHang.toFixed(2) + ' s';
+    });
+
+    await test('Begleiter im Dungeon: folgt über das Wegeraster um die Ecke (ohne Sprung zum Spieler)', () => {
+      g.dungeonLeave();
+      assert(g.dungeonEnter(3), 'Betreten');
+      const m = g.dungeonScene().map, Tl = m.tile;
+      // erster Raum eines Flügels, Spieler dort; Begleiter im Eingang (Wand dazwischen)
+      const E = m.edges.find((x) => x.a === 0 && x.kind === 'offen' && m.rooms[x.b].type === 'kampf');
+      const Rm = m.rooms[E.b];
+      const tgt = { x: (Rm.x + Rm.w / 2) * Tl, y: (Rm.y + Rm.h / 2) * Tl };
+      g.player.setPosition(tgt.x, tgt.y);
+      const c = g.companions.entity;
+      c.x = c.prevX = m.start.x; c.y = c.prevY = m.start.y;
+      let bad = 0, near = false, snaps = 0, lastX = c.x, lastY = c.y;
+      for (let i = 0; i < 60 * 30 && !near; i++) {
+        g.loop.update(1 / 60);
+        g.player.hp = g.player.maxHp;
+        g.player.setPosition(tgt.x, tgt.y);
+        if (GO.walls.overlaps(c.x, c.y, c.radius - 0.5)) bad++;
+        if (Math.hypot(c.x - lastX, c.y - lastY) > 120) snaps++;
+        lastX = c.x; lastY = c.y;
+        if (Math.hypot(c.x - tgt.x, c.y - tgt.y) < 160) near = true;
+      }
+      const d0 = Math.hypot(m.start.x - tgt.x, m.start.y - tgt.y);
+      assert(bad === 0, 'in der Wand: ' + bad);
+      assert(near, 'nicht angekommen: ' + c.x.toFixed(0) + ',' + c.y.toFixed(0));
+      assert(d0 > 700 || snaps === 0, 'gesprungen statt gelaufen');
+      g.dungeonLeave();
+      return 'Abstand am Anfang ' + Math.round(d0) + ' px' + (snaps ? ', ' + snaps + '× herangeholt (> 700 px)' : '');
+    });
+
     await test('Dungeon verlassen: Hauptspiel wie vorher (4096 px, keine Wände), danach wieder kein Aufruf', () => {
+      if (!g.dungeonScene()) assert(g.dungeonEnter(7), 'Betreten');
       assert(g.dungeonLeave(), 'Verlassen abgelehnt');
       assert(!g.dungeonScene() && !GO.walls && !GO.active && g.world.width === 4096, 'Hauptspiel nicht wiederhergestellt');
       const before = calls.n;
