@@ -1,4 +1,4 @@
-﻿# Ãœbergabe â€“ Stand 01.01.2027 (**0.10 Dungeon in Arbeit** auf `patch/0.10` (von `patch/0.9`), D2 fertig (D2aâ€“D2h), Spieltest vorbereitet; G.VERSION 0.9, **Format 25**; 0.9 verÃ¶ffentlicht `v0.9`; Browser unverÃ¤ndert 0.5.1)
+# Ãœbergabe â€“ Stand 01.01.2027 (**0.10 Dungeon in Arbeit** auf `patch/0.10` (von `patch/0.9`), D2 fertig (D2aâ€“D2h), Spieltest vorbereitet; G.VERSION 0.9, **Format 25**; 0.9 verÃ¶ffentlicht `v0.9`; Browser unverÃ¤ndert 0.5.1)
 
 ## 0.10 Etappe D2 Teil 2 (D2eâ€“D2h) (01.01.2027, patch/0.10) â€“ Format 25, Dungeon fÃ¼r Spieler gesperrt (G.dungeonRelease)
 - Commits: D2e 1a9a2fc, D2f b564770, D2g 1c79a83, D2h 774396e. Nach D2h-Commit lokal noch: kleine Karte 4 px je Kachel (`js/data/dungeon.js` mini.tilePx), Fenster â€žDungeonâ€œ 680 px breit (`css/style.css`) â€“ beim nÃ¤chsten Upload mitnehmen.
