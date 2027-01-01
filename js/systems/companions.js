@@ -102,7 +102,7 @@
       const e = this.entity;
       e.x = e.prevX = this.player.x - 40;
       e.y = e.prevY = this.player.y + 20;
-      G.obstacles.place(e);
+      G.obstacles.placeFrom(e, this.player.x, this.player.y); // im Dungeon nie hinter einer Wand
       e.cooldown = 0.5;
     }
 

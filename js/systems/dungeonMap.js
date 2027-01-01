@@ -297,6 +297,8 @@
   // (8 Nachbarn, schräg nur, wenn beide geraden Nachbarn frei sind – keine Ecke schneiden) → false außerhalb der Reichweite
   // oder im Feld des Spielers. flowSteps(x, y): Wegelänge in Kacheln (−1 = außerhalb; für D2e Aufwachen).
   const SKIN = 0.01;
+  // Toleranz der Sicht für Wirkungen, deren Ursprung knapp in der Wand liegen kann (Einschlag an der Wandkante)
+  const SIGHT_TOL = 24;
   class DungeonWalls {
     constructor() {
       this.size = 0;
@@ -494,6 +496,17 @@
       return moved;
     }
 
+    // D2d Sichtbaustein: erreicht eine Wirkung von (ox, oy) das Ziel (tx, ty)? Strahl vom Ziel zum Ursprung; der Ursprung darf bis
+    // tol px in der Wand liegen (Einschlag eines Geschosses an der Wand). Für Flächen, Bögen, Linien, Zielwahl, Landung, Beute.
+    sees(ox, oy, tx, ty, tol) {
+      this.queries++;
+      const t = this._ray(tx, ty, ox, oy);
+      if (t >= 1) return true;
+      if (!tol) return false;
+      const dx = ox - tx, dy = oy - ty;
+      return (1 - t) * Math.sqrt(dx * dx + dy * dy) <= tol;
+    }
+
     segment(x0, y0, x1, y1, r) {
       this.queries++;
       if (r > 0) return this._sweep(x0, y0, x1, y1, r);
@@ -549,6 +562,7 @@
     }
   }
 
+  DungeonWalls.SIGHT_TOL = SIGHT_TOL;
   G.DungeonWalls = DungeonWalls;
   G.dungeonMap = { generate, flood, rng };
 })();

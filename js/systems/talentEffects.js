@@ -863,9 +863,11 @@
       src.effects = effects;
       src.element = element || null;
       const o = this._opts(src, false);
+      const W = G.obstacles.walls; // Dungeon (0.10 D2d): nicht hinter eine Wand
       for (let i = 0; i < es.length; i++) {
         const e = es[i];
         if (!e.alive) continue;
+        if (W && !W.sees(x, y, e.x, e.y, G.DungeonWalls.SIGHT_TOL)) continue;
         const r = radius + e.radius;
         if ((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) <= r * r) this.combat.applyStatusFromPlayer(e, effects, o);
       }
@@ -1001,6 +1003,7 @@
             const e = es[i];
             if (!e.alive || e === src) continue;
             if (Math.hypot(e.x - src.x, e.y - src.y) > (a.radius || 200)) continue;
+            if (G.obstacles.walls && !G.obstacles.walls.sees(src.x, src.y, e.x, e.y, G.DungeonWalls.SIGHT_TOL)) continue; // Dungeon (0.10 D2d)
             effects[st].dps = raw * tb(e);
             e.applyStatus(effects);
             left--;

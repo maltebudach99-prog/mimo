@@ -181,6 +181,8 @@
 
   function canUse(e, a, dist, sys) {
     const p = target(e, sys);
+    const Wl = G.obstacles.walls; // Dungeon (0.10 D2d): kein Angriff und keine Fähigkeit ohne Sicht durch die Wand
+    if (Wl && !Wl.sees(e.x, e.y, p.x, p.y, 0)) return false;
     switch (a.type) {
       case 'melee': return dist <= a.range + e.radius + p.radius;
       case 'shoot': return dist <= a.range && canSee(e, p); // Geschosse prallen an Hindernissen ab: nur mit Sichtlinie
@@ -247,8 +249,8 @@
       const t = target(e, sys);
       let tx = t.x;
       let ty = t.y;
-      if (G.obstacles.active) {
-        G.obstacles.freeSpot(tx, ty, e.radius, blinkOut);
+      if (G.obstacles.active) { // Dungeon: nie über eine Wand (landSpot endet davor); sonst wie freeSpot
+        G.obstacles.landSpot(e.x, e.y, tx, ty, e.radius, blinkOut);
         tx = blinkOut.x;
         ty = blinkOut.y;
       }
@@ -410,9 +412,12 @@
     }
   }
 
+  const summonOut = { x: 0, y: 0 };
+
   // Blasenschild (Quallenschirm): Verbündete im Umkreis ohne Schild; apply = false zählt nur. Nie Hindernisse/Bosse/sich selbst.
   function bubbleTargets(e, a, sys, apply) {
     const list = sys.enemies;
+    const Wl = G.obstacles.walls;
     const r2 = a.range * a.range;
     let n = 0;
     for (let i = 0; i < list.length && n < a.count; i++) {
@@ -421,6 +426,7 @@
       const dx = o.x - e.x;
       const dy = o.y - e.y;
       if (dx * dx + dy * dy > r2) continue;
+      if (Wl && !Wl.sees(e.x, e.y, o.x, o.y, 0)) continue; // Dungeon (0.10 D2d): nie durch die Wand
       n++;
       if (!apply) continue;
       o.shield = o.shieldMax = o.maxHp * a.share;
@@ -437,6 +443,7 @@
     const list = sys.enemies;
     if (!sys.hazards) return null;
     const walls = sys.hazards.walls.active;
+    const Wl = G.obstacles.walls;
     const r2 = a.range * a.range;
     const any = a.partner === 'any';
     let best = null;
@@ -449,6 +456,7 @@
       const dy = o.y - e.y;
       const d2 = dx * dx + dy * dy;
       if (d2 >= bestD || d2 < 40 * 40) continue;
+      if (Wl && !Wl.sees(e.x, e.y, o.x, o.y, 0)) continue; // Dungeon (0.10 D2d): keine Stromlinie durch die Wand
       let used = false;
       for (let j = 0; j < walls.length && !used; j++) if (walls[j].a === o || walls[j].b === o || walls[j].a === e || walls[j].b === e) used = true;
       if (used) continue;
@@ -465,6 +473,7 @@
     const gap = G.groundZoneData.portal.playerGap;
     if ((p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) < gap * gap) return null;
     const list = sys.enemies;
+    const Wl = G.obstacles.walls;
     let best = null;
     let bestD = a.minDist * a.minDist;
     for (let i = 0; i < list.length; i++) {
@@ -473,6 +482,7 @@
       if (o === e || !o.alive || d.prop || d.fixed || d.turret || d.category === 'boss' || d.category === 'miniboss' || o.state === 'leap' || o.state === 'charge') continue;
       const d2 = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
       if (d2 <= bestD) continue;
+      if (Wl && !Wl.sees(e.x, e.y, o.x, o.y, 0)) continue; // Dungeon (0.10 D2d): kein Tausch durch die Wand
       best = o;
       bestD = d2;
     }
@@ -520,7 +530,7 @@
     let tx = e.aimX;
     let ty = e.aimY;
     if (G.obstacles.active) {
-      G.obstacles.freeSpot(tx, ty, e.radius, blinkOut);
+      G.obstacles.landSpot(e.x, e.y, tx, ty, e.radius, blinkOut);
       tx = blinkOut.x;
       ty = blinkOut.y;
     }
@@ -739,8 +749,8 @@
           ty = p.y - ny * (a.distance + e.radius);
         }
         sys.spawnEffect('blink', e.x, e.y, e.radius + 10, 0.3, e.def.visual.accent || e.def.visual.eyes);
-        if (G.obstacles.active) { // Blink geht durch Hindernisse, landet aber immer frei
-          G.obstacles.freeSpot(tx, ty, e.radius, blinkOut);
+        if (G.obstacles.active) { // Blink geht durch Hindernisse, landet aber immer frei (Dungeon: vom Ziel aus sichtbar)
+          G.obstacles.landSpot(p.x, p.y, tx, ty, e.radius, blinkOut);
           tx = blinkOut.x;
           ty = blinkOut.y;
         }
@@ -763,7 +773,14 @@
         for (let k = 0; k < free; k++) {
           const ang = (a.at === 'target' ? rot : 0) + (TAU * k) / Math.max(1, free) + Math.random() * 0.5;
           const d = a.at === 'target' ? a.ring : e.radius + minionDef.radius + 16;
-          sys.spawnEnemy(a.minion, cx + Math.cos(ang) * d, cy + Math.sin(ang) * d, e.scaling, { summoned: true, ownerSerial: e.serial });
+          let sx = cx + Math.cos(ang) * d;
+          let sy = cy + Math.sin(ang) * d;
+          if (G.obstacles.walls) { // Dungeon (0.10 D2d): Diener landen vom Beschwörer (bzw. Ziel) aus, nie hinter der Wand
+            G.obstacles.landSpot(cx, cy, sx, sy, minionDef.radius, summonOut);
+            sx = summonOut.x;
+            sy = summonOut.y;
+          }
+          sys.spawnEnemy(a.minion, sx, sy, e.scaling, { summoned: true, ownerSerial: e.serial });
         }
         sys.spawnEffect('summon', e.x, e.y, e.radius + 30, 0.5, e.def.visual.accent || '#9b59ff');
         break;

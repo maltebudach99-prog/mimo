@@ -371,6 +371,8 @@
       const dy = y - p.y;
       const d2 = dx * dx + dy * dy;
       if (d2 > radius * radius || d2 < 1) return;
+      const W = G.obstacles.walls; // Dungeon (0.10 D2d): kein Sog durch die Wand
+      if (W && !W.sees(x, y, p.x, p.y, 0)) return;
       const d = Math.sqrt(d2);
       const k = share * (0.6 + 0.4 * (1 - d / radius)); // innen etwas stärker
       this.pullX += (dx / d) * k;

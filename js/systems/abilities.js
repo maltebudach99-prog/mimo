@@ -809,7 +809,8 @@
             ty = p.y + (ty - p.y) * k;
           }
         }
-        const free = O.freeSpot(tx, ty, p.radius, this._motionFree || (this._motionFree = { x: 0, y: 0 }));
+        // Dungeon (0.10 D2d): Sprung und Teleport enden vor der Wand (landSpot), sonst wie freeSpot
+        const free = O.landSpot(p.x, p.y, tx, ty, p.radius, this._motionFree || (this._motionFree = { x: 0, y: 0 }));
         tx = free.x;
         ty = free.y;
       }
@@ -907,7 +908,9 @@
       const dx = x - f.x;
       const dy = y - f.y;
       const reach = f.stats.radius + (r || 0);
-      return dx * dx + dy * dy <= reach * reach;
+      if (dx * dx + dy * dy > reach * reach) return false;
+      const W = G.obstacles.walls; // Dungeon (0.10 D2d): nie durch die Wand
+      return !W || W.sees(f.x, f.y, x, y, G.DungeonWalls.SIGHT_TOL);
     }
 
     _updateFields(dt) {
@@ -958,9 +961,12 @@
       const list = this.enemySystem.enemies;
       const base = stats.strikeDamage * this.player.getDamageMultiplier();
       let n = 0;
+      const W = G.obstacles.walls; // Dungeon (0.10 D2d): hinter einer Wand bleibt die Markierung liegen
+      const pl = this.player;
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
         if (!e.alive || !e.hasMark(id)) continue;
+        if (W && !W.sees(pl.x, pl.y, e.x, e.y, 0)) continue;
         const stacks = e.consumeMark(id);
         this._spawnFx('pillar', e.x, e.y, e.radius + 10, 0.6, color);
         this.combat.dealDamage(e, base * stacks, this._fillOpts(stats));
@@ -1079,6 +1085,7 @@
         const dy = z.y - e.y;
         const d = Math.sqrt(dx * dx + dy * dy);
         if (d > reach || d < 4) continue;
+        if (G.obstacles.walls && !G.obstacles.walls.sees(z.x, z.y, e.x, e.y, G.DungeonWalls.SIGHT_TOL)) continue; // Dungeon (0.10 D2d)
         const resist = e.def.category === 'boss' || e.def.category === 'miniboss' ? 0.3 : 1;
         const step = Math.min(d - 2, z.stats.pull * resist * dt);
         e.x += (dx / d) * step;
@@ -1137,9 +1144,12 @@
       const list = this.enemySystem.enemies;
       const dmg = this._damage(v.stats);
       const o = this._fillOpts(v.stats);
+      const W = G.obstacles.walls; // Dungeon (0.10 D2d): nur Gegner, die der Spieler sieht
+      const pl = this.player;
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
         if (!e.alive) continue;
+        if (W && !W.sees(pl.x, pl.y, e.x, e.y, 0)) continue;
         if (cam && cam.viewWidth > 0 && (e.x < cam.x - e.radius || e.x > cam.x + cam.viewWidth + e.radius || e.y < cam.y - e.radius || e.y > cam.y + cam.viewHeight + e.radius)) continue;
         this._spawnFx('holyPillar', e.x, e.y, v.stats.radius, 0.6, v.color);
         this.combat.dealDamage(e, dmg, o);

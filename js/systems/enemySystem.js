@@ -765,7 +765,9 @@
       const p = this.player;
       let dealt = 0;
       const pr = p.radius * (playerRadiusFactor === undefined ? 1 : playerRadiusFactor);
-      if (!p.dead && (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) <= (radius + pr) * (radius + pr)) {
+      const W = G.obstacles.walls; // Dungeon (0.10 D2d): hinter einer Wand kein Treffer
+      const tol = G.DungeonWalls ? G.DungeonWalls.SIGHT_TOL : 0;
+      if (!p.dead && (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) <= (radius + pr) * (radius + pr) && (!W || W.sees(x, y, p.x, p.y, tol))) {
         const nh = p.nextHit;
         if (nh) { nh.from = true; nh.fx = x; nh.fy = y; } // Herkunft für „Treffer von vorn“ (Talent Schildhaltung)
         const d = move && attacker && attacker.bk ? G.bossKit.classicHit(attacker, p, amount, effect, move) : null;
@@ -777,7 +779,7 @@
         for (let i = list.length - 1; i >= 0; i--) {
           const s = list[i];
           const r = radius + s.radius * (playerRadiusFactor === undefined ? 1 : playerRadiusFactor);
-          if ((s.x - x) * (s.x - x) + (s.y - y) * (s.y - y) <= r * r) dealt += this.allies.damageAlly(s, amount, attacker || null);
+          if ((s.x - x) * (s.x - x) + (s.y - y) * (s.y - y) <= r * r && (!W || W.sees(x, y, s.x, s.y, tol))) dealt += this.allies.damageAlly(s, amount, attacker || null);
         }
       }
       return dealt;

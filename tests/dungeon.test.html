@@ -10,7 +10,7 @@
   </style>
 </head>
 <body>
-  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision · D2c Wegeraster)</h1>
+  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision · D2c Wegeraster · D2d nichts hinter der Wand)</h1>
   <p class="note">1000 Startwerte mit den Prüfungen des Versuchs D1 (Raumzahlen, Erreichbarkeit, Sperren, Überlappung, Gangbreite),
     gleicher Startwert = gleiche Karte, kein Math.random. Wände: 10 000 Zufallsschritte je Radius, Strahl und Kreis-Strecke gegen
     Abtastung; im echten Spiel Spieler, Gegner, Geschosse beider Seiten und Begleiter an der Wand; außerhalb des Dungeons keine Abfrage.
@@ -551,6 +551,204 @@
       assert(d0 > 700 || snaps === 0, 'gesprungen statt gelaufen');
       g.dungeonLeave();
       return 'Abstand am Anfang ' + Math.round(d0) + ' px' + (snaps ? ', ' + snaps + '× herangeholt (> 700 px)' : '');
+    });
+
+    // ---------- D2d: nichts trifft oder landet hinter einer Wand ----------
+    const tough = { hpMult: 1e6, damageMult: 1, rewardMult: 0 };
+    const doc = a.W.document;
+    function choose(classId) {
+      g.saveManager.resetAll();
+      const btn = [...doc.querySelectorAll('#class-cards button')].find((b) => b.textContent === a.G.classes[classId].name + ' wählen');
+      assert(btn, 'Klassenkarte fehlt: ' + classId);
+      btn.click();
+      for (let i = 0; i < 10 && g.upgradeChoice.isOpen; i++) a.W.dispatchEvent(new a.W.KeyboardEvent('keydown', { code: 'Digit1' }));
+      if (g.patchNotesMenu.isOpen) g.patchNotesMenu.close();
+      g.enemySystem.clear();
+    }
+    function enterAt(seed) {
+      if (g.dungeonScene()) g.dungeonLeave();
+      assert(g.dungeonEnter(seed), 'Betreten ' + seed);
+      dm = g.dungeonScene().map; dT = dm.tile;
+      const S = wallSpot();
+      assert(S, 'keine Wandstelle');
+      return S;
+    }
+    const sees = (x0, y0, x1, y1) => GO.walls.sees(x0, y0, x1, y1, 0);
+    function still(e) { e.speed = 0; e.knockX = e.knockY = 0; }
+
+    await test('Treffer-Helfer: Fläche, Bogen, Linie, Zielwahl, Gegner-Fläche, Bodenfläche, Boss-Warnung – hinter der Wand kein Treffer', () => {
+      const S = enterAt(5);
+      g.enemySystem.clear();
+      g.player.setPosition(S.P.x, S.P.y);
+      const hid = g.enemySystem.spawnEnemy('zombie', S.Q.x, S.Q.y, tough);
+      const vis = g.enemySystem.spawnEnemy('zombie', S.P.x + 160, S.P.y, tough);
+      for (const e of [hid, vis]) for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] = 1e9;
+      const d = Math.hypot(S.Q.x - S.P.x, S.Q.y - S.P.y) + 200;
+      const opts = { critChance: 0, critMultiplier: 1 };
+      const h0 = life(hid), v0 = life(vis);
+      const C = g.combat;
+      C.hitArea(S.P.x, S.P.y, d, 100, opts);
+      C.hitArc(S.P.x, S.P.y, Math.PI, d, Math.PI, 100, opts);
+      C.hitArc(S.P.x, S.P.y, 0, d, Math.PI, 100, opts);
+      C.hitLine(S.P.x, S.P.y, S.Q.x, S.Q.y, 120, 100, opts);
+      C.hitLine(S.P.x, S.P.y, S.P.x + 400, S.P.y, 120, 100, opts);
+      assert(life(hid) === h0, 'hinter der Wand getroffen');
+      assert(life(vis) < v0, 'sichtbares Ziel nicht getroffen');
+      assert(C.nearestTarget(S.P.x, S.P.y, 5000, [vis]) === null && C.nearestTarget(S.P.x, S.P.y, 5000, [vis], true) === null, 'verdecktes Ziel gewählt');
+      // Gegner-Fläche und Bodenfläche vom Gegner aus: Spieler hinter der Wand
+      const p = g.player; p.invulnTime = 0;
+      let hits = 0; const tk = p.takeDamage; p.takeDamage = function () { hits++; return tk.apply(this, arguments); };
+      try {
+        g.enemySystem.hitArea(S.Q.x, S.Q.y, d, 10, null, hid);
+        // Bodenfläche (Vorlage eines echten Gegners, Kreis) am Gegner, groß genug für den Spieler
+        const zt = (a.G.enemies.rootGrabber.abilities || []).map((x) => x.zone).find((zz) => zz && zz.shape !== 'line');
+        assert(zt, 'keine Flächen-Vorlage');
+        const z = g.enemySystem.zones.add(zt, S.Q.x, S.Q.y, S.Q.x, S.Q.y, 10, hid.serial);
+        assert(z, 'Fläche nicht gesetzt');
+        z.r = z.r0 = z.growTo = d;
+        for (let i = 0; i < 240; i++) { g.enemySystem.zones.update(1 / 60); p.invulnTime = 0; }
+        // Linie durch die Wand endet an der Wand
+        const zl = (a.G.enemies.thunderCloud.abilities || []).concat([a.G.enemies.thunderCloud.attack]).map((x) => x.zone).find((zz) => zz && zz.shape === 'line');
+        if (zl) {
+          const L = g.enemySystem.zones.add(zl, S.Q.x, S.Q.y, S.P.x + 300, S.P.y, 10, hid.serial);
+          if (L) assert(GO.walls.sees(L.x, L.y, L.x2, L.y2, 24) || Math.hypot(L.x2 - L.x, L.y2 - L.y) < 2, 'Linie geht durch die Wand');
+        }
+      } finally { p.takeDamage = tk; }
+      assert(hits === 0, 'Spieler hinter der Wand getroffen: ' + hits);
+      // Boss-Warnung (Kreis) vom Gegner aus
+      const BK = a.G.BossKit;
+      if (BK && BK.inWarn) {
+        const w = { x: S.Q.x, y: S.Q.y, shape: BK.W_CIRCLE !== undefined ? BK.W_CIRCLE : 0, r: d, sight: false };
+        assert(!BK.inWarn(w, p.x, p.y, p.radius), 'Boss-Warnung trifft hinter der Wand');
+      }
+      g.enemySystem.clear();
+    });
+
+    await test('Gegner je Angriffsart hinter der Wand: kein Treffer, kein Sprung/Teleport auf die andere Seite (4 s je Art)', () => {
+      const S = enterAt(5);
+      const kinds = { melee: 'goblin', charge: 'shadowWolf', explode: 'fireImp', shoot: 'goblinArcher', nova: 'fireDemon', blink: 'darkMage', summon: 'necromancer',
+        groundStrike: 'thunderShaman', strikeLine: 'thunderCloud', leap: 'fireSpider', zone: 'rootGrabber', vortex: 'siren', barrage: 'battleBot', swap: 'riftWalker',
+        portal: 'portalMage', wall: 'frostGolem', link: 'sparkChain' };
+      const p = g.player;
+      let hits = 0; const tk = p.takeDamage; p.takeDamage = function () { hits++; return tk.apply(this, arguments); };
+      const out = [];
+      try {
+        for (const [kind, id] of Object.entries(kinds)) {
+          if (!a.G.enemies[id]) { out.push(kind + ' fehlt'); continue; }
+          g.enemySystem.clear();
+          p.setPosition(S.P.x, S.P.y);
+          p.hp = p.maxHp;
+          const e = g.enemySystem.spawnEnemy(id, S.Q.x, S.Q.y, scaling());
+          assert(e, id);
+          for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] = 0;
+          hits = 0;
+          for (let i = 0; i < 240; i++) {
+            for (const f of g.enemySystem.enemies) if (f.alive) still(f); // nicht um die Wand herumlaufen (auch Beschworene)
+            g.loop.update(1 / 60);
+            p.setPosition(S.P.x, S.P.y);
+            p.hp = p.maxHp; p.invulnTime = 0;
+          }
+          const on = g.enemySystem.enemies.filter((f) => f.alive && sees(S.P.x, S.P.y, f.x, f.y)).length;
+          assert(hits === 0, kind + ' (' + id + '): ' + hits + ' Treffer durch die Wand');
+          assert(on === 0, kind + ' (' + id + '): ' + on + ' Gegner auf der Seite des Spielers');
+          out.push(kind);
+        }
+        // Gegenprobe: mit Sicht treffen sie
+        for (const id of ['goblinArcher', 'fireDemon', 'thunderShaman']) {
+          g.enemySystem.clear();
+          p.setPosition(S.P.x, S.P.y);
+          const e = g.enemySystem.spawnEnemy(id, S.P.x + 220, S.P.y, scaling());
+          for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] = 0;
+          hits = 0;
+          for (let i = 0; i < 300 && !hits; i++) { still(e); g.loop.update(1 / 60); p.setPosition(S.P.x, S.P.y); p.hp = p.maxHp; p.invulnTime = 0; }
+          assert(hits > 0, 'Gegenprobe ' + id + ' trifft mit Sicht nicht');
+        }
+      } finally { p.takeDamage = tk; g.enemySystem.clear(); }
+      return out.length + ' Arten: ' + out.join(', ');
+    });
+
+    await test('Alle sieben Klassen: jede Fähigkeit (auch Ultimative) an der Wand – Ziel dahinter heil, Spieler und Diener bleiben auf ihrer Seite', () => {
+      const AD = a.G.abilityData;
+      const notes = [];
+      for (const classId of Object.keys(AD.byClass)) {
+        choose(classId);
+        g.progression.level = 60;
+        g.skillTree.sync();
+        const S = enterAt(11);
+        const p = g.player;
+        const hid = g.enemySystem.spawnEnemy('zombie', S.Q.x, S.Q.y, tough);
+        const vis = g.enemySystem.spawnEnemy('zombie', S.P.x + 150, S.P.y + 40, tough);
+        const h0 = life(hid);
+        let n = 0;
+        for (const def of AD.byClass[classId].concat(AD.ultimates[classId] || [])) {
+          p.setPosition(S.P.x, S.P.y);
+          g.camera.snapToTarget();
+          for (const e of [hid, vis]) { e.x = e.prevX = e === hid ? S.Q.x : S.P.x + 150; e.y = e.prevY = e === hid ? S.Q.y : S.P.y + 40; for (let i = 0; i < e.cooldowns.length; i++) e.cooldowns[i] = 1e9; still(e); }
+          if (p.tails) p.tails.count = 9; // Geistfüchsin: Erwachen braucht 9 Schweife
+          if (p.faith) p.faith.gain(200);
+          p.mana = p.maxMana = 9999;
+          g.skillTree.slots.fill(null);
+          const ult = def.ultimate;
+          if (!ult) g.skillTree.equip(def.id, 0);
+          else g.talents.grants = () => [def.id];
+          g.abilities.cooldowns[def.id] = 0;
+          // Zielen wie im Spiel: Maus auf das Ziel hinter der Wand, der Zielpunkt endet an der Wand (main.js)
+          g.input.mouse.hasPosition = true;
+          g.input.mouse.x = S.Q.x - g.camera.renderX;
+          g.input.mouse.y = S.Q.y - g.camera.renderY;
+          g.loop.update(1 / 60);
+          assert(sees(p.x, p.y, g.aim.x, g.aim.y), def.id + ': Zielpunkt hinter der Wand');
+          const res = g.abilities.tryCast(ult ? AD.ULTIMATE_SLOT : 0, g.aim);
+          if (ult) delete g.talents.grants;
+          for (let i = 0; i < 150; i++) {
+            for (const e of [hid, vis]) still(e);
+            g.loop.update(1 / 60);
+            p.hp = p.maxHp;
+            assert(!inWall(p), def.id + ': Spieler in der Wand');
+          }
+          assert(life(hid) === h0, def.id + ' (' + res + '): Ziel hinter der Wand getroffen');
+          assert(sees(S.P.x, S.P.y, p.x, p.y), def.id + ': Spieler hinter der Wand gelandet (' + p.x.toFixed(0) + ',' + p.y.toFixed(0) + ')');
+          for (const sm of g.summons.active) {
+            assert(!GO.walls.overlaps(sm.x, sm.y, sm.radius - 0.5) && sees(p.x, p.y, sm.x, sm.y), def.id + ': Diener/Bestie hinter der Wand');
+          }
+          const c = g.companions.entity;
+          if (g.companions.active()) assert(!GO.walls.overlaps(c.x, c.y, c.radius - 0.5), def.id + ': Begleiter in der Wand');
+          g.abilities.clear && g.abilities.clear();
+          n++;
+        }
+        g.summons.clear();
+        notes.push(classId + ' ' + n);
+        g.dungeonLeave();
+      }
+      return notes.join(', ');
+    });
+
+    await test('Beute und Magnet: Münzen am Wandrand fliegen nie hinter die Wand; der Magnet zieht nicht durch die Wand', () => {
+      choose('warrior');
+      const S = enterAt(5);
+      const p = g.player;
+      g.pickups.clear(false);
+      // Streuflug direkt an der Wand
+      const from = { x: S.R.x * dT + 14, y: S.P.y };
+      for (let i = 0; i < 30; i++) g.pickups.spawn('coin', from.x, from.y, 1, true);
+      p.setPosition(S.P.x + 900, S.P.y); // weit weg (kein Einsammeln)
+      for (let i = 0; i < 90; i++) g.pickups.update(1 / 60);
+      for (const c of g.pickups.pool.active) assert(!GO.walls.overlaps(c.x, c.y, 11) && sees(from.x, from.y, c.x, c.y), 'Münze hinter der Wand: ' + c.x.toFixed(0) + ',' + c.y.toFixed(0));
+      g.pickups.clear(false);
+      // Magnet: großer Sammelradius, Münze hinter der Wand bleibt liegen, sichtbare fliegt heran
+      const md = g.pickups.data; // eingefrorene Spieldaten: für den Test ein Abbild mit großem Sammelradius
+      g.pickups.data = Object.assign({}, md, { magnetRadius: Math.hypot(S.Q.x - S.P.x, S.Q.y - S.P.y) + 100 });
+      try {
+        p.setPosition(S.P.x, S.P.y);
+        g.pickups.spawn('coin', S.Q.x, S.Q.y, 1, false);
+        g.pickups.spawn('coin', S.P.x + 300, S.P.y, 1, false);
+        const hidden = g.pickups.pool.active.find((c) => Math.abs(c.x - S.Q.x) < 1);
+        const g0 = g.progression.glueglue;
+        for (let i = 0; i < 180; i++) { g.pickups.update(1 / 60); p.setPosition(S.P.x, S.P.y); }
+        assert(hidden && g.pickups.pool.active.includes(hidden) && Math.hypot(hidden.x - S.Q.x, hidden.y - S.Q.y) < 20, 'Münze durch die Wand gezogen: ' + // nur der kleine Auftauch-Versatz
+          (hidden ? 'aktiv ' + g.pickups.pool.active.includes(hidden) + ', bei ' + hidden.x.toFixed(0) + ',' + hidden.y.toFixed(0) + ' (Q ' + S.Q.x.toFixed(0) + ',' + S.Q.y.toFixed(0) + ', P ' + S.P.x.toFixed(0) + ',' + S.P.y.toFixed(0) + '), Sicht ' + sees(S.P.x, S.P.y, S.Q.x, S.Q.y) + ', Sammler ' + g.pickups.collectors.length : 'nicht gefunden'));
+        assert(g.progression.glueglue > g0, 'sichtbare Münze nicht eingesammelt');
+      } finally { g.pickups.data = md; g.pickups.clear(false); }
     });
 
     await test('Dungeon verlassen: Hauptspiel wie vorher (4096 px, keine Wände), danach wieder kein Aufruf', () => {

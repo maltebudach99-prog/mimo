@@ -94,6 +94,11 @@
       z.y = Math.max(0, Math.min(W.height, y));
       z.x2 = Math.max(0, Math.min(W.width, x2));
       z.y2 = Math.max(0, Math.min(W.height, y2));
+      const Wl = G.obstacles.walls;
+      if (Wl && z.shape === LINE) { // Dungeon (0.10 D2d): Linie endet an der ersten Wand
+        const t = Wl.segment(z.x, z.y, z.x2, z.y2, 0);
+        if (t < 1) { z.x2 = z.x + (z.x2 - z.x) * t; z.y2 = z.y + (z.y2 - z.y) * t; }
+      }
       z.r = tpl.radius;
       const isRoot = !!(tpl.effect && tpl.effect.root);
       const slows = !!(tpl.effect && (tpl.effect.slow || tpl.effect.cold));
@@ -202,7 +207,9 @@
       }
       const pt = this._nearest(z, px, py);
       const reach = z.r + pr;
-      return (px - pt.x) * (px - pt.x) + (py - pt.y) * (py - pt.y) <= reach * reach;
+      if ((px - pt.x) * (px - pt.x) + (py - pt.y) * (py - pt.y) > reach * reach) return false;
+      const W = G.obstacles.walls; // Dungeon (0.10 D2d): Fläche wirkt nicht hinter einer Wand
+      return !W || W.sees(pt.x, pt.y, px, py, G.DungeonWalls.SIGHT_TOL);
     }
 
     update(dt) {

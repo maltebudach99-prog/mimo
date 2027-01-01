@@ -282,7 +282,7 @@
       s.x = s.prevX = x;
       s.y = s.prevY = y;
       s.radius = def.radius || 10;
-      G.obstacles.place(s); // Turm-Raum: nie in einem Hindernis erscheinen (Diener, Trugbilder, Bestie)
+      G.obstacles.placeFrom(s, this.player.x, this.player.y); // nie in einem Hindernis, im Dungeon nie hinter einer Wand (vom Spieler aus)
       s.facing = Math.random() * TAU;
       s.anim = Math.random() * 5;
       s.cooldown = 0.4 + Math.random() * 0.3;
@@ -373,7 +373,7 @@
       const ang = Math.atan2(b.y - target.y, b.x - target.x);
       b.x = b.prevX = target.x + Math.cos(ang) * (target.radius + b.radius);
       b.y = b.prevY = target.y + Math.sin(ang) * (target.radius + b.radius);
-      G.obstacles.place(b);
+      G.obstacles.placeFrom(b, this.player.x, this.player.y);
       b.facing = ang + Math.PI;
       b.lunge = 0.35;
       b.focus = target;
@@ -426,7 +426,7 @@
     _snap(e) {
       e.x = e.prevX = this.player.x - 36 + (Math.random() - 0.5) * 30;
       e.y = e.prevY = this.player.y + 18 + (Math.random() - 0.5) * 30;
-      G.obstacles.place(e);
+      G.obstacles.placeFrom(e, this.player.x, this.player.y);
     }
 
     // Nach Laden, Tod, Weltwechsel: alles Beschworene weg (Bestie kommt von selbst zurück)
@@ -518,7 +518,7 @@
           const leash = this.data.allies.beastLeash;
           if (leash && lx * lx + ly * ly > leash * leash) {
             if (this.particles) this.particles.burst(this._smoke(s.def), s.x, s.y, 8);
-            const spot = G.obstacles.freeSpot(env.homeX, env.homeY, s.radius, this._leashOut || (this._leashOut = { x: 0, y: 0 }));
+            const spot = G.obstacles.landSpot(p.x, p.y, env.homeX, env.homeY, s.radius, this._leashOut || (this._leashOut = { x: 0, y: 0 }));
             s.x = s.prevX = spot.x;
             s.y = s.prevY = spot.y;
             s.focus = null;

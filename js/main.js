@@ -622,6 +622,19 @@
       aim.x = player.x + Math.cos(player.aimAngle) * 100;
       aim.y = player.y + Math.sin(player.aimAngle) * 100;
     }
+    // Dungeon (0.10 D2d): Zielpunkt endet an der ersten Wand (Richtung bleibt) – Flächen, Sprünge, Teleports und Beschwörungen
+    // am Zielpunkt landen so nie hinter einer Wand
+    const dw = G.obstacles.walls;
+    if (dw) {
+      const t = dw.segment(player.x, player.y, aim.x, aim.y, 0);
+      if (t < 1) {
+        const ax = aim.x - player.x, ay = aim.y - player.y;
+        const len = Math.sqrt(ax * ax + ay * ay) || 1;
+        const k = Math.max(1 / len, t - 4 / len); // mindestens 1 px: Blickrichtung bleibt erhalten
+        aim.x = player.x + ax * k;
+        aim.y = player.y + ay * k;
+      }
+    }
     // Treffer-Stopp: Spielwelt hält kurz an; Kamera (Wackeln) und HUD-Einblendungen laufen weiter, Eingaben bleiben gepuffert
     if (hitStop.tick(dt)) {
       camera.update(dt);

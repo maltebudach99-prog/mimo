@@ -555,7 +555,7 @@
           t.x = x + Math.cos(ang) * dist;
           t.y = y + Math.sin(ang) * dist;
           this._clampRoom(t);
-          if (!this.overlaps(t.x, t.y, r)) {
+          if (!this.overlaps(t.x, t.y, r) && (!this.walls || this.walls.sees(x, y, t.x, t.y, r + 64))) { // Dungeon: nie im Nachbargang
             out.x = t.x;
             out.y = t.y;
             return out;
@@ -565,6 +565,34 @@
       out.x = this.safeX; // Notfall: Startpunkt (wird nach add/move frei gehalten)
       out.y = this.safeY;
       return out;
+    }
+
+    // Landepunkt eines Sprungs, Teleports oder einer Beschwörung von (fx, fy) nach (tx, ty) → out. Im Dungeon (0.10 D2d) endet die
+    // Strecke vor der ersten Wand (Körper r): nie hinter einer Wand, nie im Nachbargang. Ohne Dungeon genau wie freeSpot(tx, ty).
+    landSpot(fx, fy, tx, ty, r, out) {
+      if (!this.walls) return this.freeSpot(tx, ty, r, out);
+      const dx = tx - fx, dy = ty - fy;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      let k = 1;
+      if (len > 1e-6) {
+        // Steht der Start schon an der Wand (Körper berührt sie), prüft die Strecke nur die Mittellinie – sonst bliebe alles am Start
+        const t = this.walls.segment(fx, fy, tx, ty, this.walls.overlaps(fx, fy, r) ? 0 : r);
+        if (t < 1) k = Math.max(0, t - 2 / len);
+      }
+      this.freeSpot(fx + dx * k, fy + dy * k, r, out);
+      if (!this.walls.sees(fx, fy, out.x, out.y, 0)) { out.x = fx; out.y = fy; } // Säule am Ende schob hinter die Wand → am Start
+      return out;
+    }
+
+    // Teilnehmer neu setzen wie place, im Dungeon aber von (fx, fy) aus gesehen (Diener, Bestie, Begleiter am Spieler): nie hinter
+    // einer Wand. Ohne Dungeon genau wie place(ent).
+    placeFrom(ent, fx, fy) {
+      if (!this.walls) return this.place(ent);
+      const o = this._landOut || (this._landOut = { x: 0, y: 0 });
+      this.landSpot(fx, fy, ent.x, ent.y, ent.radius, o);
+      ent.x = ent.prevX = o.x;
+      ent.y = ent.prevY = o.y;
+      return true;
     }
 
     // Erster Treffer der Strecke (Kreis mit Radius r) mit einem Hindernis: Anteil 0…1, 1 = frei. need = Maske (Standard Laufen).

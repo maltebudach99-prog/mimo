@@ -358,8 +358,11 @@
     }
 
     // Alle Ziele im Kreis. Gibt die Anzahl getöteter Ziele zurück.
+    // Dungeon (0.10 D2d): Ziele hinter einer Wand bleiben verschont (Sicht vom Ursprung, G.DungeonWalls.sees) – gilt für hitArea,
+    // hitArc, hitLine und nearestTarget; ohne Dungeon ist W null (keine Abfrage).
     hitArea(x, y, radius, damage, opts) {
       let kills = 0;
+      const W = G.obstacles.walls;
       for (let g = 0; g < this.targetGroups.length; g++) {
         const group = this.targetGroups[g];
         for (let i = 0; i < group.length; i++) {
@@ -369,6 +372,7 @@
           const dy = t.y - y;
           const r = radius + t.radius;
           if (dx * dx + dy * dy > r * r) continue;
+          if (W && !W.sees(x, y, t.x, t.y, G.DungeonWalls.SIGHT_TOL)) continue;
           this.dealDamage(t, damage, opts);
           if (!t.isAlive()) kills++;
         }
@@ -379,6 +383,7 @@
     // Alle Ziele im Kreisbogen (halfArc in Bogenmaß). Gibt die Anzahl getöteter Ziele zurück.
     hitArc(x, y, angle, range, halfArc, damage, opts) {
       let kills = 0;
+      const W = G.obstacles.walls;
       for (let g = 0; g < this.targetGroups.length; g++) {
         const group = this.targetGroups[g];
         for (let i = 0; i < group.length; i++) {
@@ -394,6 +399,7 @@
             const diff = Math.abs(G.classVisuals.normalizeAngle(Math.atan2(dy, dx) - angle));
             if (diff > halfArc + Math.asin(t.radius / dist)) continue;
           }
+          if (W && !W.sees(x, y, t.x, t.y, G.DungeonWalls.SIGHT_TOL)) continue;
           this.dealDamage(t, damage, opts);
           if (!t.isAlive()) kills++;
         }
@@ -412,6 +418,7 @@
       const sx = x2 - x1;
       const sy = y2 - y1;
       const len2 = sx * sx + sy * sy;
+      const W = G.obstacles.walls;
       for (let g = 0; g < this.targetGroups.length; g++) {
         const group = this.targetGroups[g];
         for (let i = 0; i < group.length; i++) {
@@ -424,6 +431,7 @@
           const cy = y1 + sy * u - t.y;
           const r = width / 2 + t.radius;
           if (cx * cx + cy * cy > r * r) continue;
+          if (W && !W.sees(x1, y1, t.x, t.y, G.DungeonWalls.SIGHT_TOL)) continue;
           if (!t.fodder && !(t.def && t.def.prop)) hits++; // Fußvolk/Objekte heilen nicht (wie seit 0.6.1)
           if (collect) {
             if (u < bestU) { bestU = u; collect.unshift(t); } else collect.push(t);
@@ -442,6 +450,7 @@
     nearestTarget(x, y, maxDist, exclude, noSight) {
       const O = G.obstacles;
       const sight = O.active && !noSight;
+      const W = O.walls; // Dungeon: Ziele hinter einer Wand nie (auch nicht als Rückfall, auch nicht mit noSight)
       let best = null;
       let bestD = maxDist * maxDist;
       let hidden = null;
@@ -455,6 +464,7 @@
           const dy = t.y - y;
           const d = dx * dx + dy * dy;
           if (d > bestD) continue;
+          if (W && !W.sees(x, y, t.x, t.y, G.DungeonWalls.SIGHT_TOL)) continue;
           if (sight && !O.sight(x, y, t.x, t.y)) {
             if (d < hiddenD) {
               hiddenD = d;

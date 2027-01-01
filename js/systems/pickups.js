@@ -186,6 +186,7 @@
       const d = this.data;
       const friction = Math.exp(-5 * dt);
       const O = G.obstacles;
+      const Wl = O.walls; // Dungeon (0.10 D2d): Magnet nur bei freier Sicht
       this.time += dt;
       const bursts = this.bursts.active;
       for (let i = bursts.length - 1; i >= 0; i--) {
@@ -237,7 +238,7 @@
               p.item = null;
               this.pool.releaseAt(i);
               taken = true;
-            } else if (cd < col.magnet) {
+            } else if (cd < col.magnet && (!Wl || Wl.sees(col.x, col.y, p.x, p.y, 0))) { // Dungeon: nie durch die Wand
               const step = Math.min(cd, d.magnetSpeed * dt);
               p.x += (cx / cd) * step;
               p.y += (cy / cd) * step;
@@ -261,7 +262,7 @@
           if (!this._collect(p)) continue; // Inventar nimmt es nicht an → bleibt liegen
           p.item = null;
           this.pool.releaseAt(i);
-        } else if (dist < d.magnetRadius * (1 + (pl._talent ? pl._talent('pickupRadius') : 0))) { // Talent: größerer Sammelradius
+        } else if (dist < d.magnetRadius * (1 + (pl._talent ? pl._talent('pickupRadius') : 0)) && (!Wl || Wl.sees(pl.x, pl.y, p.x, p.y, 0))) { // Talent: größerer Sammelradius; Dungeon: Magnet nie durch die Wand
           const step = Math.min(dist, d.magnetSpeed * dt);
           p.x += (dx / dist) * step;
           p.y += (dy / dist) * step;

@@ -898,6 +898,8 @@
     static inWarn(w, x, y, r) {
       const dx = x - w.x, dy = y - w.y;
       if (w.sight && BossKit.shaded(w, x, y)) return false; // N8: im Sicht-/Windschatten eines festen Hindernisses
+      const Wl = G.obstacles.walls; // Dungeon (0.10 D2d): hinter einer Wand wirkt keine Warnfläche
+      if (Wl && !Wl.sees(w.x, w.y, x, y, G.DungeonWalls.SIGHT_TOL)) return false;
       switch (w.shape) {
         case W_BAND: { // Welle: Band |u − len| ≤ hw quer über die Breite lw
           const c = Math.cos(w.ang), s = Math.sin(w.ang);
