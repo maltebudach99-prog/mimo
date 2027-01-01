@@ -10,6 +10,7 @@
 ## Nachtauftrag Schicht 2 (01.01.2027 ab 03:00, patch/0.9) – nur Pläne, Entwürfe und Messungen, kein Spielcode geändert
 - **Balance-Befund (wartet auf den Nutzer):** Magier und Nekromant verhungern am Mana, weil der Grundangriff Mana kostet und die Regeneration nicht mit der Ausrüstung wächst (auch in v0.8).
   Vorschlag: Kosten des Grundangriffs ÷ √Angriffstempo. Zahlen in Ausgaben/0.9-n3/auswertung-2.md, Bot 2 in Ausgaben/0.9-n3/bot2/ (kurze Parallelläufe, 300 Kämpfe in 90 s).
+- Alle Testseiten (fünf Gruppen): 1179/1180, der eine Fehler war ein Wackler in obstacles (Aeryx, Wolkensturz): Ein Gegner der laufenden Welle tötete die Testfigur mitten im Sprung. Test behoben, 14/14 Wiederholungen grün. Kein Spielfehler.
 - Umstieg: Prestige und Turm-Fortschritt 0.8 → 0.9 gleich; Paladin-Stand bleibt in 0.8 gesperrt und byte-gleich (Ausgaben/0.9-release/umstieg.md).
 - Turm-Ruckler mit Grafikkarte 134–192 ms, ein Bild beim Szenenwechsel; Vorschlag Blende in 0.10. Dungeon-Versuch mit Grafikkarte: 99 % der Bilder unter 20 ms.
 - N5: alle Gegner, Varkalon, Aurelith neu mit Bewegung (entwurf/0.10-dungeon/look/figuren.js, bewegung.html, Bögen Ausgaben/0.10-dungeon/look/r5-*.png).

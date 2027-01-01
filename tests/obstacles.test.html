@@ -1428,11 +1428,13 @@
       // Wolkensturz: in der Luft nur halber Schaden (airTaken 0,5), Landung frei
       p.setPosition(A.cx, A.cy);
       bk.mode = 'walk'; bk.pause = 99;
+      p.hp = 1e9; // Gegner der laufenden Welle dürfen die Figur nicht mitten im Sprung töten (Niederlage hält das Spiel an, der Boss bliebe in der Luft)
       K._go(e, 'aer.wolkensturz', es, p);
       tick(20);
       assert(bk.air && e.takenMult === 0.5, 'Wolkensturz: Luft-Faktor ' + e.takenMult);
       tick(90);
       assert(!bk.air && !GO.overlaps(e.x, e.y, e.radius), 'Wolkensturz: Landung');
+      p.hp = p.maxHp;
       // 2. Begegnung (Welle 20): Phase 1 bekommt den Säulenbruch, Phase 2 das Gewitterherz
       const P2 = a.G.BossKit.phasesFor(D.defs.aeryx, 2), has = (ph, id) => ph.moves.some((m) => m[0] === id);
       assert(has(P2[0], 'aer.saeulenbruch') && has(P2[1], 'aer.gewitterherz') && P2[2] === D.defs.aeryx.phases[2] && P2[3] === D.defs.aeryx.phases[3], '2. Begegnung');
