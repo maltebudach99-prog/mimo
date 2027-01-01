@@ -3115,3 +3115,14 @@ Keine Änderungswünsche, damit inhaltlich abgenommen. Nach P5b: Freischaltung (
 - Alle 30 Testseiten selbst wiederholt: 1186/1186. Ein Test weniger als bei P5b, weil in vorschau.node.js 7 Freigabe-Prüfungen statt der Sperr-Prüfungen laufen (20 → 19).
 - Empfehlung: Textfunde 1 (Quest „Mit 6 Klassen …“) und 2 („Ultimative Fähigkeit Himmelsurteil“) einbauen, Fund 3 (Sprung 0.7.x → 0.9) so lassen.
 - Für später: Pause-Knopf überlappt die Ecke der Klassenwahl bei 1280 × 720, Untertitel von Füchsin und Paladin kürzen, Wackler in enemies (1 von 9 Läufen, Test unbekannt) beobachten.
+
+## Release 0.9 „Paladin“ (01.01.2027, Berater): richtig online
+- v0.9 ist neuestes Release (16:49 UTC, Tag ff18efc), vier Anhänge mit denselben Prüfsummen wie die getestete Vorabversion. Der feste Download-Link führt zu v0.9, `main` 1a6318f unverändert, nach ff18efc nur vier Dokumente geändert (fc9c8d0).
+- Der Nutzer hat neues ZIP und Update 0.8 → 0.9 getestet, beides hat geklappt (Krieger noch da).
+- Nächstes: offene Dungeon-Fragen (`docs/patch-0.10-dungeon-plan.md` Abschnitt 9, `docs/patch-0.10-bosse.md` Abschnitt 8) mit dem Nutzer klären, dann 0.10 beginnen.
+
+## Beschluss Nutzer 01.01.2027: Dungeon 0.10 („Passt alles so“)
+Damit sind die offenen Fragen aus `docs/patch-0.10-dungeon-plan.md` Abschnitt 9 und `docs/patch-0.10-bosse.md` Abschnitt 8 nach Empfehlung entschieden.
+- Dem Nutzer einzeln gezeigt und bestätigt: Eingang in der Mitte mit vier Flügeln und Wächter am Ende, Sonnenstein als Rückweg, schlafende Gegner, Todesangriff nur bei Aurelith Phase 4, mindestens 12 s je Bossphase, Zwillinge mit zwei Lebensbalken (Überlebender wird stärker), Mortheos behält Name und Bilder (nur Angriffsnamen klar verschieden), Varkalon schiefergrau.
+- Als Technik und Zahlen nach Empfehlung, dem Nutzer nur zusammengefasst genannt: Eingang zählt zu den Räumen, Aufwachen bei 40 und Einschlafen ab 70 Kacheln, Kosten der Runensteine, Fokus mit Untergrenze 0,3, Gegner als Aussehens-Varianten. Zahlen in D7 nachmessen.
+- Ablauf: D2 in zwei Aufträgen, Teil 1 = Start von 0.10 und D2a bis D2d, Teil 2 = D2e bis D2h mit Spieltest.

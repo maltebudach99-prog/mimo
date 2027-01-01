@@ -1,6 +1,6 @@
 # Patch 0.10 – Dungeon „Versunkene Sonnenzitadelle“ und Runensteine: Plan (D1)
 
-Stand 01.01.2027 (Nachtschicht, Etappe D1). **Noch nicht vom Nutzer abgenommen.** Start erst nach der Veröffentlichung von 0.9.
+Stand 01.01.2027 (Nachtschicht, Etappe D1). **Vom Nutzer abgenommen am 01.01.2027** („Passt alles so“, alle Fragen aus Abschnitt 9 nach Empfehlung entschieden, Einzelheiten am Ende von `docs/patch-0.6-plan.md`). 0.10 begonnen am 01.01.2027 (`patch/0.10`).
 Grundlage ist der Bauplan des Beraters (`Ausgaben/0.9-dungeon/bauplan-0.10.md`, Stand 31.12.2026, mit den Beschlüssen „B“ des Nutzers) und `Ausgaben/0.9-dungeon/notizen.md`.
 Die Bilder b01–b19 sind nur Vorlagen und kommen nie ins Spiel oder ins Repository.
 Dazu gehören:
@@ -10,7 +10,7 @@ Dazu gehören:
 - `entwurf/0.10-dungeon/versuch/`: Versuch mit Karte, Wegen und Leistung
 
 **Vorgabe:** Der Bauplan ersetzt „10 Räume hintereinander“ aus `docs/beschluss-turm-dungeons.md`. Dort steht der Hinweis darauf.
-**Nur Vorschläge:** Alles, was hier nicht als **B** markiert ist, schlägt die Nachtschicht vor. Die offenen Fragen stehen in Abschnitt 9.
+**Beschluss 01.01.2027:** Die Vorschläge der Nachtschicht gelten jetzt als Beschluss; die Antworten stehen in Abschnitt 9.
 
 ## 1. Ablauf eines Laufs (B, kurz)
 - **Zugang:** offen, sobald Aeryx einmal besiegt ist, auch nach Prestige.
@@ -19,7 +19,7 @@ Dazu gehören:
 - **Tod:** Es gibt drei Wiederbelebungen, man macht beim letzten besiegten Boss weiter. Der vierte Tod beendet den Lauf.
 - **Karte:** eine durchgehende Labyrinth-Karte ohne Blende. Die Karte deckt sich beim Laufen auf.
 
-## 2. Kartenaufbau (Versuch D1, Vorschlag)
+## 2. Kartenaufbau (Versuch D1, Beschluss 01.01.2027)
 `entwurf/0.10-dungeon/versuch/gen.js`, ein Startwert ergibt immer dieselbe Karte.
 - **Raster:** Makroraster 9 × 9 Zellen à 26 Kacheln, Kachel 64 px. Die Karte ist 234 × 234 Kacheln groß (14 976 px).
 - **Mitte:** Eingang in (4,4). Nördlich davon liegt das Siegeltor zu Aurelith (4,3), südlich der Vorhof (4,5).
@@ -37,7 +37,7 @@ Dazu gehören:
   - Siegeltor: fest, bis vier Siegel leuchten.
   - Rissige Wand: fest, bis man sie zerschlägt (D3).
 - **Abkürzung nach jedem Wächter:** Weil die Arena das tiefste Ende ist, gibt es keinen kurzen Gang zur Mitte.
-  Vorschlag: ein „Sonnenstein“ in der besiegten Arena, der zum Eingang zurückbringt (Frage 3).
+  Beschluss: ein „Sonnenstein“ in der besiegten Arena, der zum Eingang zurückbringt (Frage 3).
 
 ### Ergebnis der Prüfung mit vielen Startwerten
 1000 Startwerte (`entwurf/0.10-dungeon/versuch/pruefung.node.js`), **0 Fehler** (jeder Raum erreichbar, Siegeltor nur von der Mitte,
@@ -53,7 +53,7 @@ jede Arena das tiefste Ende ihres Flügels, Geheimräume nur über die rissige W
 
 Das Erzeugen kostet also nichts, was man beim Betreten spürt.
 
-## 3. Technischer Kern (Vorschlag, aus Versuch und Wand-Check)
+## 3. Technischer Kern (Beschluss 01.01.2027, aus Versuch und Wand-Check)
 1. **Eigenes Begehbarkeitsraster** `G.dungeonGrid` (Uint8Array, 64-px-Kacheln) neben `G.obstacles`, nicht `G.obstacles` vergrößern.
    Heute gibt es dort höchstens 96 Hindernisse, und jede Änderung baut alles neu.
    Kollision Kreis gegen Kacheln achsenweise (wie im Versuch). Säulen und Glocken in Räumen bleiben `G.obstacles`, je Raum gesetzt.
@@ -81,7 +81,7 @@ Das Erzeugen kostet also nichts, was man beim Betreten spürt.
    `main.js` wird nur verdrahtet. Der Turm bleibt unverändert.
 10. **Arena-Ursprung** statt `world.width/2` in bossKit und den Boss-Skripten (Steckbriefe 0.6). Das kommt vor D4.
 
-## 4. Speichern (Format 25, Vorschlag – speicher-waechter prüft vor D2 und D7)
+## 4. Speichern (Format 25, Beschluss 01.01.2027 – speicher-waechter prüft vor D2 und D7)
 - **Format:** `CURRENT_VERSION` 24 → 25, neuer Schritt `24: function (save) {…}`. Alte Schritte bleiben unverändert.
 - **Sicherung:** `pre010Key` je Platz, so wie `ensurePre09Backup`. Angelegt wird sie vor dem ersten Schreiben in 0.10, danach nie überschrieben.
 - **Neuer Slice** `dungeon`:
@@ -160,7 +160,7 @@ Das Erzeugen kostet also nichts, was man beim Betreten spürt.
 - Die Entwürfe liegen in `entwurf/0.10-dungeon/look/` (N5): Räume `look.js`, Gegner und Bosse mit Bewegung `figuren.js`, zum Ansehen `bewegung.html` (Doppelklick).
 - **Farbe Varkalon:** Der Entwurf ist schiefergrau wie Bild b02. Der Steckbrief nennt Sandstein; darauf wäre er auf dem Sandsteinboden schlecht zu sehen und der Steinwache zu ähnlich (Frage 7).
 
-## 7. Etappen D2–D8 (Vorschlag, Reihenfolge wie Bauplan)
+## 7. Etappen D2–D8 (Beschluss 01.01.2027, Reihenfolge wie Bauplan; D2 in zwei Aufträgen: D2a–D2d, dann D2e–D2h)
 | Etappe | Inhalt | Prüfung / Test | danach |
 |---|---|---|---|
 | D2 | Gerüst: Karte aus gen.js ins Spiel (`dungeonMap.js`), Kachel-Kollision, Wegeraster, Schlafen/Aufwachen, Durchlass aus, Sicht in den 7 Helfern, Karte + kleine Karte, Lauf/Tod/3 Wiederbelebungen, Format 25 + Migration, einfacher Look, vorhandene Gegner | Test: 1000 Startwerte (wie pruefung.node.js), Gegner erreicht den Spieler aus jedem Raum, nichts landet hinter einer Wand (Sprünge, Beute, Diener), Migration; Leistung ≤ 12 ms mit 80 Gegnern; speicher-waechter | **Spieltest: Macht das Erkunden Spaß?** |
@@ -211,12 +211,12 @@ Rohwerte: `Ausgaben/0.10-dungeon/versuch/messung.txt` (lokal).
 - **Nachgemessen mit Grafikkarte** (1920×1080, 1.500 echte Bilder, 80 Gegner wach): Bildabstand 95 % 18,4 ms, 99 % 19,8 ms (Bildschirmtakt 17,6 ms), nur 2 Bilder über 25 ms, eines davon der Kartenaufbau am Anfang (461 ms, in D2 hinter eine Einblendung legen). Eigene Arbeit je Bild 95 % 1,0 ms.
 - Bilder zum Ansehen: `Ausgaben/0.10-dungeon/versuch/versuch-spiel.png` und `versuch-karte.png` (graue Kästen = Versuch, kein Look).
 
-## 9. Offene Fragen an den Nutzer (Empfehlung zuerst)
-1. **Kartenaufbau:** Eingang mit Siegeltor in der Mitte, vier Flügel in den Vierteln, Arena immer am tiefsten Ende des Flügels. *Empfehlung: ja (Versuch passt, alle Prüfungen grün).*
-2. **Raumzahl:** Zählt der Eingang zu den 21–25 Räumen? *Empfehlung: ja. Der Vorhof zählt als Kampfraum, so ergeben sich 22–25.*
-3. **Rückweg nach einem Wächter:** ein Sonnenstein in der besiegten Arena bringt zurück zum Eingang, statt eines echten Abkürzungsgangs. *Empfehlung: Sonnenstein, weil ein Gang aus dem tiefsten Raum zur Mitte die Flügel zerschneiden würde.*
-4. **Gegner wachen auf**, wenn ihr Weg zum Spieler höchstens 40 Kacheln (2 560 px) lang ist, und schlafen außerhalb von 70 Kacheln wieder ein (zurück an den Platz). *Empfehlung: ja.*
-5. **Runenstein-Verbessern:** Bedarf 10 · n, Opfer Episch 10 / Legendär 25 / MIMO 60 + 50 % der Erfahrung darin. *Empfehlung: so starten, in D7 mit echten Drops nachmessen.*
-6. **Fokus und Untergrenze:** Fokus wirkt als eigener Faktor, dazu eine Gesamt-Untergrenze der Abklingzeit von 0,3 (heute gibt es nur die Talent-Grenze). *Empfehlung: ja, Wert nach Messung in D7.*
-7. **Boss-Fragen** aus `docs/patch-0.10-bosse.md` Abschnitt 8: Todesangriff nur bei Aurelith P4, Mindestdauer 12 s je Phase, zwei Lebensbalken bei den Zwillingen, Namensnähe Mortheos/Morvath. Dazu: Varkalon schiefergrau statt Sandstein. *Empfehlung: alle vier wie dort vorgeschlagen, Varkalon schiefergrau.*
-8. **Aussehen der normalen Gegner** als Varianten derselben IDs (Verhalten und Werte bleiben, Speicher und Rangliste unberührt). *Empfehlung: ja.*
+## 9. Fragen an den Nutzer – entschieden (Beschluss 01.01.2027: alle nach Empfehlung)
+1. **Kartenaufbau:** Eingang mit Siegeltor in der Mitte, vier Flügel in den Vierteln, Arena immer am tiefsten Ende des Flügels. *Beschluss (nach Empfehlung): ja (Versuch passt, alle Prüfungen grün).*
+2. **Raumzahl:** Zählt der Eingang zu den 21–25 Räumen? *Beschluss (nach Empfehlung): ja. Der Vorhof zählt als Kampfraum, so ergeben sich 22–25.*
+3. **Rückweg nach einem Wächter:** ein Sonnenstein in der besiegten Arena bringt zurück zum Eingang, statt eines echten Abkürzungsgangs. *Beschluss (nach Empfehlung): Sonnenstein, weil ein Gang aus dem tiefsten Raum zur Mitte die Flügel zerschneiden würde.*
+4. **Gegner wachen auf**, wenn ihr Weg zum Spieler höchstens 40 Kacheln (2 560 px) lang ist, und schlafen außerhalb von 70 Kacheln wieder ein (zurück an den Platz). *Beschluss (nach Empfehlung): ja.*
+5. **Runenstein-Verbessern:** Bedarf 10 · n, Opfer Episch 10 / Legendär 25 / MIMO 60 + 50 % der Erfahrung darin. *Beschluss (nach Empfehlung): so starten, in D7 mit echten Drops nachmessen.*
+6. **Fokus und Untergrenze:** Fokus wirkt als eigener Faktor, dazu eine Gesamt-Untergrenze der Abklingzeit von 0,3 (heute gibt es nur die Talent-Grenze). *Beschluss (nach Empfehlung): ja, Wert nach Messung in D7.*
+7. **Boss-Fragen** aus `docs/patch-0.10-bosse.md` Abschnitt 8: Todesangriff nur bei Aurelith P4, Mindestdauer 12 s je Phase, zwei Lebensbalken bei den Zwillingen, Namensnähe Mortheos/Morvath. Dazu: Varkalon schiefergrau statt Sandstein. *Beschluss (nach Empfehlung): alle vier wie dort vorgeschlagen, Varkalon schiefergrau.*
+8. **Aussehen der normalen Gegner** als Varianten derselben IDs (Verhalten und Werte bleiben, Speicher und Rangliste unberührt). *Beschluss (nach Empfehlung): ja.*

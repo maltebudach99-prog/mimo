@@ -8,6 +8,12 @@
 
   const versions = [
     {
+      version: '0.10',
+      date: null,
+      title: 'Versunkene Sonnenzitadelle',
+      sections: {},
+    },
+    {
       version: '0.9',
       date: '01.01.2027',
       title: 'Paladin',

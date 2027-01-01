@@ -398,9 +398,9 @@ Grundlagen: `Ausgaben/0.9-dungeon/bauplan-0.10.md`, `notizen.md`, Bilder b01–b
 
 ---
 
-## 8. Offene Fragen an den Nutzer
+## 8. Fragen an den Nutzer – entschieden (Beschluss 01.01.2027: alle nach Empfehlung, Varkalon schiefergrau)
 
-1. **Mortheos klingt wie Morvath, und beide haben Glocken.** Empfehlung: Name und Bilder behalten, die Mechanik ist klar getrennt. Morvaths Muster intern und im Ruftext (falls sichtbar) nicht mehr „Totenglocke“ nennen.
-2. **Sollen Dungeon-Bosse Todesangriffe haben?** Empfehlung: nur Aurelith in Phase 4. So bleibt das Finale besonders, und bei drei Wiederbelebungen kostet nicht jeder Wächter schnell ein Leben.
-3. **Darf jede Bossphase mindestens 12 s dauern, auch bei sehr starker Ausrüstung?** Empfehlung: ja. Sonst sieht ein starker Spieler die neuen Angriffe nie.
-4. **Spiegelzwillinge: zwei Lebensbalken, und der Überlebende wird stärker (ohne Wiederbelebung)?** Empfehlung: ja, wie in Bild b05. Eine Pflicht, beide fast gleichzeitig zu besiegen, wäre für Klassen mit wenig Flächenschaden mühsam.
+1. **Mortheos klingt wie Morvath, und beide haben Glocken.** Beschluss (nach Empfehlung): Name und Bilder behalten, die Mechanik ist klar getrennt. Morvaths Muster intern und im Ruftext (falls sichtbar) nicht mehr „Totenglocke“ nennen.
+2. **Sollen Dungeon-Bosse Todesangriffe haben?** Beschluss (nach Empfehlung): nur Aurelith in Phase 4. So bleibt das Finale besonders, und bei drei Wiederbelebungen kostet nicht jeder Wächter schnell ein Leben.
+3. **Darf jede Bossphase mindestens 12 s dauern, auch bei sehr starker Ausrüstung?** Beschluss (nach Empfehlung): ja. Sonst sieht ein starker Spieler die neuen Angriffe nie.
+4. **Spiegelzwillinge: zwei Lebensbalken, und der Überlebende wird stärker (ohne Wiederbelebung)?** Beschluss (nach Empfehlung): ja, wie in Bild b05. Eine Pflicht, beide fast gleichzeitig zu besiegen, wäre für Klassen mit wenig Flächenschaden mühsam.

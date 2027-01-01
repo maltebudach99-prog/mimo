@@ -2,7 +2,7 @@
 
 Ziel: Bis **Version 1.0** ein fertiges, kleines, hochwertiges Spiel auf **Steam** veröffentlichen, danach ggf. als **App** (Android/iOS).
 
-Stand: 01.01.2027 (0.7, 0.7.1, 0.8 und 0.9 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.9 „Paladin“ (GitHub Release `v0.9`, 01.01.2027, Commit ff18efc, Speicherformat 24, Repository `mimo`; davor `v0.8`, 28.12.2026, Commit 5497504) · Hotfixes für 0.9 über `patch/0.9.Z` (0.8.Z gibt es nicht mehr) · als Nächstes: 0.10 Dungeon „Versunkene Sonnenzitadelle“ (noch nicht begonnen; Pläne 0.10–0.12 als Vorschlag)
+Stand: 01.01.2027 (0.7, 0.7.1, 0.8 und 0.9 veröffentlicht; Fahrplan vom 10.12.2026: 0.6 Turm + Balance, 0.7 Visual-Overhaul, 0.8 Paladin + Dungeon, 0.9 Klingentänzerin + Demo; am 23.12.2026 geändert: 0.8 Waffen-Update, Paladin + Dungeon → 0.9, Klingentänzerin + Demo → 0.10 (Vorschlag); am 28.12.2026: 0.9 Paladin, 0.10 Dungeon „Versunkene Sonnenzitadelle“, 0.11 Klingentänzerin + Demo; Steam am 23.12.2026 aus 0.7 genommen, frühestens 2027) · Live: Browser 0.5.1 (Tag `web-v0.5.1`) unter https://mimofantasy.de/, Desktop 0.9 „Paladin“ (GitHub Release `v0.9`, 01.01.2027, Commit ff18efc, Speicherformat 24, Repository `mimo`; davor `v0.8`, 28.12.2026, Commit 5497504) · Hotfixes für 0.9 über `patch/0.9.Z` (0.8.Z gibt es nicht mehr) · **in Arbeit: 0.10 Dungeon „Versunkene Sonnenzitadelle“** (seit 01.01.2027, Arbeitsbranch `patch/0.10` von `patch/0.9`; Pläne 0.11–0.12 als Vorschlag)
 
 > Dieser Fahrplan ist eine Richtschnur, kein Vertrag. Inhalte dürfen zwischen Patches verschoben werden. Qualität geht vor Menge: lieber eine Klasse später als eine halbe.
 
@@ -335,18 +335,19 @@ Hammer-Namen –, Abgleich `befund-berater.md`, Skizze nur als Vorlage). Bestehe
 - **Etappe P5b (01.01.2027, erledigt):** Geistfüchsin bekommt dieselbe Mana-Regel; Fehler behoben: Bestienform griff nie mit Klauenhieben an (auch in 0.8). Messung `Ausgaben/0.9-p5b/messung.md`. Leistungsmessung enemies/worlds gegen v0.8 am 01.01.2027 nachgeholt: gleich schnell.
 - **Release (01.01.2027):** Paladin freigeschaltet, `G.VERSION` 0.9, alle Tests 1186/1186, Umstieg 0.8 → 0.9 und Update-Test durch den Nutzer ok (`Ausgaben/0.9-release/`). Hotfixes ab jetzt über `patch/0.9.Z`.
 
-### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9)
+### 0.10 – Dungeon „Versunkene Sonnenzitadelle“ (Beschluss Nutzer 28.12.2026; vorher Teil von 0.9) – **in Arbeit seit 01.01.2027** (`patch/0.10`)
 - **Dungeon-System + erster Dungeon „Versunkene Sonnenzitadelle“** mit Runensteinen – Beschluss: `docs/beschluss-turm-dungeons.md`, Boss-Designs: `docs/dungeons/`
-- **Plan (Vorschlag, 01.01.2027):** `docs/patch-0.10-dungeon-plan.md` (Kartenaufbau aus dem Versuch D1, Format 25, Runenstein-Rechnung,
+- **Plan (Beschluss Nutzer 01.01.2027, „Passt alles so“):** `docs/patch-0.10-dungeon-plan.md` (Kartenaufbau aus dem Versuch D1, Format 25, Runenstein-Rechnung,
   Etappen D2–D8, 8 offene Fragen) und `docs/patch-0.10-bosse.md` (Steckbriefe). D2 in Teilschritten, Gegner und zwei Bosse als Look-Entwurf. Versuch D1: 1000 Startwerte ohne Fehler, 12-ms-Grenze hält.
-  Wartet auf die Antworten des Nutzers; die Zahl 0.10 ist überall zahlenweise geprüft.
+  Alle Fragen nach Empfehlung entschieden; die Zahl 0.10 ist überall zahlenweise geprüft.
+- **Etappe D2 Teil 1 (D2a–D2d, ab 01.01.2027):** Karten-Erzeuger, Begehbarkeitsraster und Kollision, Wegeraster, Sicht/Landung/Beute an Wänden – nur bei aktivem Dungeon, noch kein Zugang für Spieler.
 - **Zweistellige Nebennummer:** erste Version mit 0.10 – der Desktop-Updater vergleicht zahlenweise (0.10 > 0.9). Vor der Freigabe `publish.ps1`
   (Tags, Branch `patch/0.10`, CHANGELOG-Prüfung), die Versionsanzeige und den Update-Vergleich mit zweistelliger Nebennummer prüfen.
 
 ### 0.11 – Klingentänzerin & Demo (Beschluss Nutzer 28.12.2026; vorher 0.10)
 - **Klingentänzerin „Wellenklinge“** (Klasse 8, neuer Stil, `docs/klassen/klingentaenzerin.md`) – damit alle 8 Klassen spielbar
 - Demo-Version für das **Steam Next Fest**
-- **Plan (Vorschlag, 01.01.2027):** `docs/patch-0.11-klingentaenzerin-plan.md` mit 9 offenen Fragen (Fähigkeiten, Waffen, Talentbäume mit Startwerten; kein Mana).
+- **Plan (Beschluss Nutzer 01.01.2027, „Passt alles so“):** `docs/patch-0.11-klingentaenzerin-plan.md` mit 9 offenen Fragen (Fähigkeiten, Waffen, Talentbäume mit Startwerten; kein Mana).
 - **Zweiter Dungeon**: hier oder im Feinschliff vor 1.0 (dann entscheiden, `docs/beschluss-turm-dungeons.md`)
 
 ### 0.12 – Waffen-Erwachen (Beschluss Nutzer 31.12.2026: „Ja, so einplanen“; nach der Klingentänzerin)
