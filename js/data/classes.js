@@ -256,13 +256,13 @@
   // portrait: Bild für die Einblendung der Ultimativen (640×800, relativ; optional); portraitUltimate { light, dark } geht vor;
   // portraitFrame { light, dark } (optional): Rahmenfarbe der Einblendung, sonst Gold aus css/style.css
   // (dark in der Stufe Finsternis des dunklen Wegs) · Reihenfolge in der Klassenauswahl
-  G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster', 'foxspirit']);
+  G.classOrder = Object.freeze(['mage', 'warrior', 'ranger', 'necromancer', 'beastmaster', 'foxspirit', 'paladin']);
 
   // Neue Klassen, die noch nicht freigegeben sind (0.9: Paladin bis zur Abnahme von P4). false = für Spieler gesperrt:
   // nicht in G.classOrder, nicht in der Klassenwahl. Nur die Vorschau (G.preview.classes, gesetzt von der ungepackten
   // Desktop-Version über mimoDesktop.previewClasses → G.preview.all, nie in einer Spieler-Version) zeigt sie an. publish.ps1 -DesktopRelease
   // bricht ab, solange hier ein false steht. Freigabe: true setzen und die Klasse in G.classOrder aufnehmen.
-  G.classRelease = Object.freeze({ paladin: false });
+  G.classRelease = Object.freeze({ paladin: true });
   G.preview = G.preview || { classes: [], all: false }; // all: alle gesperrten (js/core/platform.js), classes: einzelne (Tests)
   // Reihenfolge der Klassenwahl: freigegebene Klassen, dazu Vorschau-Klassen
   G.classSelectOrder = function () {

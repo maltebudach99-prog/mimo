@@ -1,5 +1,11 @@
 # Übergabe – Stand 01.01.2027 (**0.9 Paladin in Arbeit, P5b fertig**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
 
+## Release 0.9 vorbereitet (01.01.2027, patch/0.9) – Paladin freigeschaltet, Version 0.9, Format 24, wartet auf „Ja“
+- Schritt 1: Leistung enemies/worlds 3× abwechselnd gegen v0.8 gleich (ein Wackler in enemies, 8 Wiederholungen grün). Füchsin E20 ohne Fluss 15 Startwerte: vor P5b 12/15, jetzt 14/15 → Streuung.
+- Schritt 2: classes.js (2 Zeilen), G.VERSION 0.9, package.json 0.9.0, Datum 01.01.2027 + drei short-Zeilen (Titelkarte). Spielprüfung, Controller, Umstieg 0.8 → 0.9, Bilder: `Ausgaben/0.9-release/pruefung-schritt1.md`.
+- Alle Tests: GESAMT: 1186/1186 bestanden. Offen zur Entscheidung: quests.js:63 „allen 6 Klassen“, „Ultimative Himmelsurteil“, Sicherungssatz für 0.7-Springer.
+- Nächster Schritt: nach „Ja“ publish.ps1 -Message, -DesktopRelease -Tag v0.9 -DryRun, -DryRun -LocalBuild, dann Vorabversion; Testordner für den Nutzer vorbereiten.
+
 ## 0.9 Etappe P5b Bestienform + Füchsin (01.01.2027, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
 - Fehler behoben: Bestienform-basicOverride bekam `manaCost: 0`, `animTime: 0.24` (vorher NaN → nie ein Klauenhieb, auch 0.8). player.attackAnimTime für attackProgress.
 - Geistfüchsin `manaTempoExp: 0.5` (Erwachen erbt es). Tests abilities (alle Grund-/Ersatz-Angriffe gültig) + classes (Erwachen, Bestienform-Ablauf; Gegenprobe alter Stand scheitert).

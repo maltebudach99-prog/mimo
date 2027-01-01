@@ -4,7 +4,7 @@ Alle Versionen mit Datum und Änderungen, neueste oben. Inhalt identisch mit `js
 (dort für die Anzeige im Spiel). Kategorien: Neu, Balance, Verbesserungen, Fehlerbehebungen.
 Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 · große Updates → 1.0
 
-## 0.9 (in Arbeit) – Paladin
+## 0.9 (01.01.2027) – Paladin
 
 ### Neu
 - Neue Klasse Paladin, die siebte Klasse: Der Sonnenwächter kämpft im Nahkampf mit Turmschild und heiligem Licht, schützt und heilt sich selbst. Er hat viel Leben und Rüstung, ist aber eher langsam.
@@ -12,7 +12,7 @@ Versionsschema: kleine Fehlerbehebungen 0.0 → 0.0.1 · neue Inhalte → 0.1 ·
 - Heiliger Zorn: Bei vollem Glauben (100) löst du ihn mit der Leertaste, Controller B oder dem Zorn-Knopf aus. 8 s lang machst du mehr Schaden, schlägst schneller und steckst weniger ein. Währenddessen kosten Fähigkeiten keinen Glauben, die Abklingzeiten gelten aber weiter.
 - Drei Waffen: Sonnenhammer, Lichtflegel und Flügellanze. Die Flügellanze trifft schmaler, aber weiter.
 - Drei Talentbäume: Schutz, Gnade und Sonnenfinsternis. Sonnenfinsternis ist der dunkle Weg: Ab 6 Punkten (Zwielicht) und stärker ab 18 Punkten (Sonnenfinsternis) machen Richtspruch, Sonnenkreis und Strahl der Gnade mehr Schaden, kosten aber Leben statt Glauben (tötet nie). Du erhältst dann weniger Heilung.
-- Ultimative Himmelsurteil: Lichtsäulen schlagen auf jeden Gegner im Bild ein, mit eigenem Porträt – hell mit hellblauem Rahmen, in der Stufe Sonnenfinsternis dunkel mit silberweißem Rahmen. Dazu hat der Paladin eigene Klänge und eine eigene Figur auf dem Titelbild.
+- Ultimative Fähigkeit Himmelsurteil: Lichtsäulen schlagen auf jeden Gegner im Bild ein, mit eigenem Porträt – hell mit hellblauem Rahmen, in der Stufe Sonnenfinsternis dunkel mit silberweißem Rahmen. Dazu hat der Paladin eigene Klänge und eine eigene Figur auf dem Titelbild.
 
 ### Balance
 - Ausrüstung: Schaden, Magieschaden, Krit-Schaden und Angriffstempo aller getragenen Teile zählen nur bis zu einer Schwelle voll: Schaden und Magieschaden 120 %, Angriffstempo 60 %, Krit-Schaden 150 %. Darüber zählt jeder weitere Punkt weniger, hilft aber immer noch, eine harte Grenze gibt es nicht. Bei Klassen mit Magieschaden zählen Schaden und Magieschaden zusammen. Leben, Rüstung und Krit-Chance haben keine Schwelle. Es gehen keine Gegenstände verloren, Seltenheit und Stufen bleiben.

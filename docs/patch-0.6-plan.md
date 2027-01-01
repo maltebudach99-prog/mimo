@@ -3101,3 +3101,17 @@ Grundangriff von Magier und Nekromant kostet Mana ÷ √Angriffstempo. Übrige K
 - **Fehler bestätigt (auch in 0.8 live): Bestienform des Bestienzähmers greift nicht an.** `basicOverride` ohne `manaCost` (abilities.js, beastForm) → Kosten NaN → `mana >= NaN` immer falsch. Eigener Nachweis: 3 s Dauerangriff ohne Form 6 Angriffe, mit Form 0. Mit `manaCost: 0` greift sie an. `animTime` fehlt dort ebenfalls.
 - Geistfüchsin: am Boss scheitern 39–58 % der Grundangriffe am Mana. Empfehlung: dieselbe Regel, wartet auf den Nutzer.
 - Aeryx-Leistung: 12,87–12,92 ms bei Grenze 12, in der Nacht im Ruhezustand 7–11 ms. Vor dem Release bei geschlossenem Spiel wiederholen.
+
+## Spieltest Paladin (01.01.2027, Nutzer): „paladin erstmal gut so“
+Keine Änderungswünsche, damit inhaltlich abgenommen. Nach P5b: Freischaltung (`Ausgaben/0.9-release/freischaltung.md`), alle Tests, dann Release-Ablauf laut CLAUDE.md auf „Patch hochladen“.
+
+## Prüfung 0.9 P5b (01.01.2027, Berater, Commit 898a762): in Ordnung, 0.9 inhaltlich fertig
+- `main` 1a6318f, Release v0.8 unverändert. Code und Bild angesehen, 273/273 auf 8 Seiten selbst wiederholt (VS Code: 1187/1187). Leistung enemies/worlds offen, MIMO lief.
+- Vor der Freigabe: Leistung bei geschlossenem MIMO. Danach Freischaltung und Release-Ablauf, sobald der Nutzer „Patch hochladen“ sagt.
+- Für später (nach 0.9): Angriffsbereitschaft im HUD rechnet in der Bestienform mit der Klassen-Abklingzeit (hud.js, nur optisch), Krallenstriche spitzer. Lebensraub der Bestienform im Spiel beobachten.
+
+## Prüfung Release 0.9, Schritte 1 bis 3 (01.01.2027, Berater): bereit für die Vorabversion
+- Freischaltung, `G.VERSION` 0.9, `desktop/package.json` 0.9.0, Format 24 und `G.MIN_DESKTOP` 0.6.1 richtig. `main` 1a6318f, `patch/0.9` 898a762 und Release v0.8 unverändert, kein v0.9 angelegt.
+- Alle 30 Testseiten selbst wiederholt: 1186/1186. Ein Test weniger als bei P5b, weil in vorschau.node.js 7 Freigabe-Prüfungen statt der Sperr-Prüfungen laufen (20 → 19).
+- Empfehlung: Textfunde 1 (Quest „Mit 6 Klassen …“) und 2 („Ultimative Fähigkeit Himmelsurteil“) einbauen, Fund 3 (Sprung 0.7.x → 0.9) so lassen.
+- Für später: Pause-Knopf überlappt die Ecke der Klassenwahl bei 1280 × 720, Untertitel von Füchsin und Paladin kürzen, Wackler in enemies (1 von 9 Läufen, Test unbekannt) beobachten.

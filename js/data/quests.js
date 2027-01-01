@@ -60,7 +60,7 @@
     { id: 'c_tower50', name: 'Halber Weg nach oben', text: 'Im Turm Ebene 50 schaffen.', metric: 'towerFloor', target: 50, reward: { glueglue: 10000, item: { rarity: 'legendary' } } },
     { id: 'c_tower100', name: 'Turmspitze', text: 'Im Turm Ebene 100 schaffen.', metric: 'towerFloor', target: 100, reward: { glueglue: 25000, item: { rarity: 'mimo' } } },
     { id: 'c_towerBoss25', name: 'Turmbosshatz', text: '25 Turm-Bosse besiegen.', metric: 'towerBosses', target: 25, reward: { glueglue: 10000, title: 'towerHunter' } },
-    { id: 'c_towerClasses', name: 'Sechs Wege hinauf', text: 'Mit allen 6 Klassen im Turm Ebene 10 schaffen.', metric: 'towerClasses', target: 6, reward: { glueglue: 15000, title: 'towerAllround' } },
+    { id: 'c_towerClasses', name: 'Sechs Wege hinauf', text: 'Mit 6 Klassen im Turm Ebene 10 schaffen.', metric: 'towerClasses', target: 6, reward: { glueglue: 15000, title: 'towerAllround' } },
     // Prestige (requiresPrestige: erst ab dieser Prestige-Stufe verfügbar)
     { id: 'c_prestige1', name: 'Wiedergeburt', text: 'Das erste Prestige durchführen.', metric: 'prestige', target: 1, reward: { glueglue: 5000 } },
     { id: 'c_prestigeWave30', name: 'Neuer Anlauf', text: 'Nach einem Prestige wieder Welle 30 erreichen.', metric: 'prestigeWave', target: 30, requiresPrestige: 1, reward: { glueglue: 10000, item: { rarity: 'legendary' } } },
