@@ -1,4 +1,13 @@
-# Übergabe – Stand 01.01.2027 (**0.9 Paladin in Arbeit, P4b fertig, Nachtauftrag läuft (Ausgaben/nachtauftrag-2027-01-01.md, Bericht Ausgaben/nachtbericht-2027-01-01.md)**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+# Übergabe – Stand 01.01.2027 (**0.9 Paladin in Arbeit, P5 fertig**, Arbeitsbranch `patch/0.9`; Desktop live 0.8 (`v0.8`), Browser unverändert 0.5.1)
+
+## 0.9 Etappe P5 Mana-Kosten des Grundangriffs (01.01.2027, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
+- Magier/Nekromant: Kosten des Grundangriffs ÷ √Angriffstempo (nur Tempo > 1). Daten `attack.manaTempoExp: 0.5` (classes.js), Rechnung nur player.js Grundangriff.
+  Keine Anzeige der Grundangriff-Kosten im Spiel (geprüft). Patchnotes Balance (redakteur, keine Widersprüche). 4 neue Tests in classes.
+- Messung `Ausgaben/0.9-p5/messung.md` (Bot `Ausgaben/0.9-p5/bot/`, Vorher-Kopie im Scratchpad vorher-p5): mit Fluss Magier E10 60 → 23 s, Nekromant 46 → 31 s
+  (Krieger 24, Waldläufer 28) – im Bereich, kein Nachregeln. Wald frisch: Rauschen. Kein unendliches Mana (Grenztempo steigt, Nekromant mit Fluss + Unendlichkeit 6,6).
+- Offen für den Nutzer: Geistfüchsin gleiches Mana-Muster (am Boss scheitern 39–58 % der Grundangriffe, Mana 11–23 %) – nur gemessen.
+  Nebenbefund code-pruefer: Bestienform-basicOverride (abilities.js:821) ohne manaCost → `mana >= NaN` → Klauenhieb vermutlich nie (schon 0.8), im Spiel ungeprüft.
+- Nächste Schritte: wie bisher Spieltest/Abnahme → Freischaltung → Vorabtest → Release (nur auf „Patch hochladen“ + „Ja“).
 
 ## 0.9 Etappe P4b (01.01.2027, patch/0.9) – ohne Formatänderung (Format 24), Paladin weiter gesperrt
 - Porträts neu im Stil der Titelfigur (Entwurf entwurf/0.9-p4b/, Bögen Ausgaben/0.9-p4b/bogen-portraets.png + bogen-kampf.png, Urteil art-director.md: „gleiche Figur“).

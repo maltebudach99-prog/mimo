@@ -244,6 +244,13 @@ MIMO-Farbe (Türkis), damit die Seltenheit erkennbar bleibt; Kugel „im Schwung
   Glaube 40 und Zorn retten nicht. Verhalten wie beschrieben, nichts geändert.
 - Rahmenfarbe: classes.js portraitFrame {light, dark}, ultimatePortrait.load setzt sie (ohne Daten Gold aus dem CSS).
 
+### P5 Mana-Kosten des Grundangriffs (01.01.2027, Beschluss Nutzer) – ohne Formatänderung (Format 24)
+- Magier und Nekromant: Kosten des Grundangriffs ÷ √Angriffstempo (nur Tempo über 1). Daten `attack.manaTempoExp: 0.5` (classes.js),
+  Rechnung nur in player.js beim Grundangriff; Talente/Unendlichkeit wirken danach wie bisher. Paladin, andere Klassen, Fähigkeiten, Regeneration unverändert.
+- Tests classes (4 neue: Tempo 1/4/0,5/9, Talente + Unendlichkeit, zu wenig Mana + Hinweis, andere Klassen). Messung `Ausgaben/0.9-p5/messung.md`:
+  Mit „Arkaner Fluss“ Magier E10 60 → 23 s, Nekromant 46 → 31 s (Krieger 24, Waldläufer 28); Wald frisch unverändert.
+- Offen (Nutzer): Geistfüchsin hat dasselbe Mana-Muster (58 % der Grundangriffe am Boss scheitern), nur gemessen. Nebenbefund Bestienform: basicOverride ohne manaCost → Klauenhieb wohl nie ausgelöst (schon in 0.8, ungeprüft im Spiel).
+
 ## 11. Entscheidungen des Nutzers (28.12.2026, P2-Auftrag)
 Alle sechs Fragen nach Empfehlung entschieden: 1. Zorn per Taste – Leertaste / Controller B / eigener Touch-Knopf, frei belegbar. 2. Format 24 mit Migration und Sicherung `pre09`.
 3. Waffen nur eigene Optik + Hauptwert. 4. „Sechs Wege hinauf“ bleibt bei 6 Klassen, „Sieben Wege“ später. 5. Umbenennungen Blinde Hast, Nachstoß, Panzerbruch, Schildhaltung, Letzte Zuflucht (Wirkung gleich).

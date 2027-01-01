@@ -732,10 +732,13 @@
       this.attackCooldown -= dt;
       const attack = this.getBasicAttack();
       if ((input.attackHeld ? input.attackHeld() : input.mouse.leftDown) && this.attackCooldown <= 0 && !this.movementLocked) {
-        const manaCost = attack.manaCost * this.getManaCostMultiplier();
+        // attack.manaTempoExp (Magier, Nekromant; 0.9 P5): Kosten ÷ Angriffstempo^Exp, nie teurer als ohne Tempo
+        const speed = this.getAttackSpeedMultiplier();
+        const tempo = attack.manaTempoExp && speed > 1 ? Math.pow(speed, attack.manaTempoExp) : 1;
+        const manaCost = (attack.manaCost / tempo) * this.getManaCostMultiplier();
         if (this.mana >= manaCost) {
           this.mana -= manaCost;
-          this.attackInterval = attack.cooldown / this.getAttackSpeedMultiplier();
+          this.attackInterval = attack.cooldown / speed;
           this.attackCooldown += this.attackInterval;
           this.attackAngle = this.aimAngle;
           this.attackAnim = attack.animTime;

@@ -492,6 +492,83 @@
       await U.load(g.player.classId, g.player.darkPath());
     });
 
+    // ================= Mana-Kosten des Grundangriffs (0.9 P5) =================
+    // Ein echter Angriff im Spiel-Loop; Tempo, Regeneration und Mana-Rabatte am Spieler nachgestellt
+    function basicCost(speed, mana, opts) {
+      const p = g.player, o = opts || {};
+      g.enemySystem.clear();
+      p.getAttackSpeedMultiplier = () => speed;
+      p.getManaRegen = () => 0;
+      if (o.talent) p._talent = (n) => (n === 'manaCost' ? o.talent : 0);
+      if (o.infinity) { p.hasPassive = (id) => id === 'infinity'; p.passiveDef = () => G.itemData.passives.infinity; }
+      if (p.faith) p.faith.update = () => {};
+      g.input.mouse.hasPosition = true;
+      g.input.mouse.x = p.x + 200 - g.camera.renderX;
+      g.input.mouse.y = p.y - g.camera.renderY;
+      p.attackCooldown = 0; p.noManaTimer = 0; p.mana = mana;
+      g.input.mouse.leftDown = true;
+      try { sim(2 / 60); } finally {
+        g.input.mouse.leftDown = false;
+        for (const k of ['getAttackSpeedMultiplier', 'getManaRegen', '_talent', 'hasPassive', 'passiveDef']) delete p[k];
+        if (p.faith) delete p.faith.update;
+      }
+      return { cost: mana - p.mana, hint: p.noManaTimer > 0 };
+    }
+    const near = (a, b) => Math.abs(a - b) < 1e-9;
+
+    await test('Grundangriff Magier/Nekromant: Kosten ÷ √Angriffstempo, nie teurer (Tempo 1, 4, 0,5, 9)', () => {
+      const out = [];
+      for (const [c, base] of [['mage', 15], ['necromancer', 6]]) {
+        choose(c);
+        assert(G.classes[c].attack.manaCost === base && G.classes[c].attack.manaTempoExp === 0.5, c + ': Daten');
+        assert(near(g.player.getBasicAttack().manaCost, base), c + ': Grundkosten ' + g.player.getBasicAttack().manaCost);
+        for (const [s, want] of [[1, base], [4, base / 2], [0.5, base], [9, base / 3]]) {
+          const r = basicCost(s, 50);
+          assert(near(r.cost, want), `${c} Tempo ${s}: ${r.cost} statt ${want}`);
+        }
+        out.push(`${c} ${base} → ${base / 2} bei ×4`);
+      }
+      return out.join(', ');
+    });
+
+    await test('Grundangriff: Manakosten-Talente und Unendlichkeit wirken zusätzlich', () => {
+      choose('mage');
+      const inf = G.itemData.passives.infinity.manaCostMult;
+      const r1 = basicCost(4, 50, { talent: 0.2 });
+      assert(near(r1.cost, 7.5 * 0.8), 'Talent: ' + r1.cost);
+      const r2 = basicCost(4, 50, { talent: 0.2, infinity: true });
+      assert(near(r2.cost, 7.5 * 0.8 * inf), 'Talent + Unendlichkeit: ' + r2.cost);
+      const r3 = basicCost(1, 50, { infinity: true });
+      assert(near(r3.cost, 15 * inf), 'Unendlichkeit bei Tempo 1: ' + r3.cost);
+      return `${r1.cost.toFixed(2)} / ${r2.cost.toFixed(2)} / ${r3.cost.toFixed(2)}`;
+    });
+
+    await test('Grundangriff: zu wenig Mana → kein Angriff, Hinweis erscheint; mit Tempo reicht weniger', () => {
+      choose('mage');
+      const r1 = basicCost(4, 7, {});
+      assert(r1.cost === 0 && r1.hint, `7 Mana bei ×4: ${r1.cost} verbraucht, Hinweis ${r1.hint}`);
+      const r2 = basicCost(1, 14, {});
+      assert(r2.cost === 0 && r2.hint, `14 Mana bei ×1: ${r2.cost} verbraucht, Hinweis ${r2.hint}`);
+      const r3 = basicCost(4, 8, {});
+      assert(near(r3.cost, 7.5) && !r3.hint, `8 Mana bei ×4: ${r3.cost}`);
+    });
+
+    await test('Grundangriff der anderen Klassen: Kosten unverändert, auch bei Tempo 4 und 9', () => {
+      const out = [];
+      for (const c of ['warrior', 'ranger', 'beastmaster', 'foxspirit', 'paladin']) {
+        if (c === 'paladin') { g.skillTree.setClass('paladin'); g.player.setClass('paladin'); g.player.setPosition(2048, 2048); } // gesperrt: keine Karte, wie im P4-Test
+        else choose(c);
+        assert(!G.classes[c].attack.manaTempoExp, c + ': manaTempoExp gesetzt');
+        const base = g.player.getBasicAttack().manaCost;
+        for (const s of [1, 4, 9]) {
+          const r = basicCost(s, c === 'paladin' ? 50 : 60);
+          assert(near(r.cost, base), `${c} Tempo ${s}: ${r.cost} statt ${base}`);
+        }
+        out.push(c + ' ' + base);
+      }
+      return out.join(', ');
+    });
+
     // Eigenen Spielstand wiederherstellen; das Test-Spiel darf danach nicht mehr speichern
     if (g) { g.saveManager.stopAutosave(); g.saveManager.save = () => true; }
     SaveKeys.restore();

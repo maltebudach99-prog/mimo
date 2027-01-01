@@ -28,6 +28,7 @@
         damage: 30,
         cooldown: 0.5,       // Sekunden zwischen Angriffen
         manaCost: 15,
+        manaTempoExp: 0.5,   // Kosten ÷ Angriffstempo^0,5, nur bei Tempo über 1 (0.9 P5, Rechnung in player.js beim Grundangriff)
         animTime: 0.25,
         projectile: Object.freeze({ kind: 'magicBolt', speed: 560, radius: 9, range: 700, splashRadius: 55 }),
       }),
@@ -110,6 +111,7 @@
         damage: 18,
         cooldown: 0.4,
         manaCost: 6,
+        manaTempoExp: 0.5,   // wie beim Magier (0.9 P5)
         animTime: 0.2,
         projectile: Object.freeze({ kind: 'shadowBlade', speed: 700, radius: 6, range: 450, splashRadius: 0 }),
       }),

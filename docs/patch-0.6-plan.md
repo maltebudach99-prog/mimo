@@ -3085,3 +3085,13 @@ Wunsch des Nutzers: nach +10 wird die Waffe zu einer neuen, größeren, wilderen
 - Titelfigur trifft Vorlage 02 sehr gut. **Porträts nicht:** Gesicht realistisch und starr statt rund und frech, Hammerkopf schwebt hinter dem Helm, Schild schwebt ohne Arm vor der Brust, wenig Wucht. Vorlagen 03, 04, 18 neu umsetzen, Kopf wie bei der Titelfigur.
 - Empfehlungen (gelten, sobald der Nutzer den P4b-Prompt abschickt): Im Heiligen Zorn kosten Fähigkeiten offiziell keinen Glauben und werden nie wegen Glauben gesperrt. Letzte Zuflucht rettet weiter auch vor Todesangriffen der Turm-Bosse (Phönixfeder kann das auch). Rahmen der Einblendung beim Paladin hellblau, dunkel silberweiß; andere Klassen unverändert.
 - Ewiger Glaube (35) und Sterblichkeit in Finsternis (3 von 6 Bot-Läufen) erst nach dem Spieltest entscheiden.
+
+## Prüfung Nachtschicht 01.01.2027 (Berater, Commits 5564902 bis 113af56): in Ordnung
+- `main` 1a6318f und neuestes Release v0.8 unverändert, nichts Privates hochgeladen, Paladin gesperrt, `G.VERSION` 0.8. Selbst wiederholt: 273/273 auf 8 Seiten (abilities, balance, classes, items, obstacles, patchnotes, release, save). Vor dem Release alle Seiten noch einmal in einem Stand laufen lassen (letzter Gesamtlauf 1179/1180, der Fehler danach behoben).
+- Porträts P4b gut: gleicher Kopf wie die Titelfigur. Aurelith und Klingentänzerin nah an den Vorlagen.
+- Nacharbeiten beim Einbau: **Finsterwolf** wirkt trotz Freigabe des art-directors eher wie ein Käfer als wie ein Wolf (Schnauze, Ohren, Beine, Schweif deutlicher). **Flutgleve** zu kurz.
+- Empfehlung für 0.9, wartet auf den Nutzer: Mana-Kosten des Grundangriffs ÷ √Angriffstempo, nur Magier und Nekromant (`Ausgaben/0.9-n3/auswertung-2.md`). Grund: P3b verlängert ihre Boss-Kämpfe weiter (Magier Ebene 10: 91 → 137 s).
+- Schicht 2 lief nur von 3:00 bis 3:34 Uhr, das Limit wurde nicht ausgeschöpft.
+
+## Beschluss Nutzer 01.01.2027: Mana-Änderung in 0.9 („Ja, in 0.9 einbauen“)
+Grundangriff von Magier und Nekromant kostet Mana ÷ √Angriffstempo. Übrige Klassen unverändert. Die Geistfüchsin zahlt ebenfalls Mana (6): nur messen und melden.
