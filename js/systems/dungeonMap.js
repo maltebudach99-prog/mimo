@@ -279,5 +279,183 @@
     return seen;
   }
 
+  // ---------- D2b: Begehbarkeitsraster (Wände) ----------
+  // Eigenes Raster neben den Hindernissen eines Raums (G.obstacles bleibt klein): 1 Byte je Kachel, 1 = fest.
+  // Wand, Siegeltor und rissige Wand sind fest, Boden und (offene) Arenatür nicht. Außerhalb der Karte ist alles fest.
+  // G.obstacles fragt es nur, solange ein Dungeon gesetzt ist (setRoom(…, walls)); im Hauptspiel und im Turm gibt es keinen Aufruf
+  // (Zähler queries, Test). Keine Allokation in den Abfragen.
+  //   push(ent)                 Kreis (ent.x, ent.y, ent.radius) aus den festen Kacheln schieben → true, wenn verschoben
+  //   overlaps(x, y, r)         berührt der Kreis eine feste Kachel?
+  //   segment(x0, y0, x1, y1, r)  Anteil 0…1 der Strecke bis zur ersten festen Kachel (r = 0: Kachel-Schritte, exakt;
+  //                             r > 0: Kreis in Schritten ≤ 8 px, danach fein eingegrenzt – nur bei Ereignissen: Sprünge, Dash;
+  //                             die Umleitung obstacles.steer fragt die Wände nicht, im Dungeon führt das Wegeraster)
+  //   setSolid(i, solid)        Kachel i fest/frei (Tür, Tor, Riss; D3/D4) → version zählt hoch
+  const SKIN = 0.01;
+  class DungeonWalls {
+    constructor() {
+      this.size = 0;
+      this.tile = 64;
+      this.solid = new Uint8Array(0);
+      this.queries = 0;
+      this.version = 0;
+      this.map = null;
+    }
+
+    load(map) {
+      const T = G.dungeonData.tiles;
+      this.map = map;
+      this.size = map.size;
+      this.tile = map.tile;
+      this.solid = new Uint8Array(map.size * map.size);
+      for (let i = 0; i < this.solid.length; i++) {
+        const k = map.grid[i];
+        this.solid[i] = k === T.floor || k === T.arenaDoor ? 0 : 1;
+      }
+      this.version++;
+      return this;
+    }
+
+    setSolid(i, solid) {
+      this.solid[i] = solid ? 1 : 0;
+      this.version++;
+    }
+
+    get width() { return this.size * this.tile; }
+    get height() { return this.size * this.tile; }
+
+    blocked(tx, ty) {
+      if (tx < 0 || ty < 0 || tx >= this.size || ty >= this.size) return true;
+      return this.solid[ty * this.size + tx] === 1;
+    }
+
+    blockedAt(x, y) {
+      return this.blocked(Math.floor(x / this.tile), Math.floor(y / this.tile));
+    }
+
+    overlaps(x, y, r) {
+      this.queries++;
+      const T = this.tile;
+      const tx0 = Math.floor((x - r) / T), tx1 = Math.floor((x + r) / T);
+      const ty0 = Math.floor((y - r) / T), ty1 = Math.floor((y + r) / T);
+      const r2 = r * r;
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          if (!this.blocked(tx, ty)) continue;
+          const qx = x < tx * T ? tx * T : x > tx * T + T ? tx * T + T : x;
+          const qy = y < ty * T ? ty * T : y > ty * T + T ? ty * T + T : y;
+          const dx = x - qx, dy = y - qy;
+          if (dx * dx + dy * dy < r2 || (dx === 0 && dy === 0)) return true;
+        }
+      }
+      return false;
+    }
+
+    // Aus allen berührten festen Kacheln schieben (Gleiten an der Kante). Mitte in einer festen Kachel: zur nächsten
+    // Seite mit freier Nachbarkachel (sonst zur nächsten Seite; die Schleife von obstacles.resolve wiederholt).
+    push(ent) {
+      this.queries++;
+      const T = this.tile;
+      const r = ent.radius;
+      let moved = false;
+      const tx0 = Math.floor((ent.x - r) / T), tx1 = Math.floor((ent.x + r) / T);
+      const ty0 = Math.floor((ent.y - r) / T), ty1 = Math.floor((ent.y + r) / T);
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          if (!this.blocked(tx, ty)) continue;
+          const x = ent.x, y = ent.y;
+          const L = tx * T, R = L + T, U = ty * T, D = U + T;
+          if (x > L && x < R && y > U && y < D) {
+            // Mitte in der Kachel: kürzester Weg zu einer Seite mit freier Nachbarkachel
+            const dl = x - L + (this.blocked(tx - 1, ty) ? T * 4 : 0); // belegte Nachbarkachel = Umweg
+            const dr = R - x + (this.blocked(tx + 1, ty) ? T * 4 : 0);
+            const du = y - U + (this.blocked(tx, ty - 1) ? T * 4 : 0);
+            const dd = D - y + (this.blocked(tx, ty + 1) ? T * 4 : 0);
+            const m = Math.min(dl, dr, du, dd);
+            if (m === dl) ent.x = L - r - SKIN;
+            else if (m === dr) ent.x = R + r + SKIN;
+            else if (m === du) ent.y = U - r - SKIN;
+            else ent.y = D + r + SKIN;
+            moved = true;
+            continue;
+          }
+          const qx = x < L ? L : x > R ? R : x;
+          const qy = y < U ? U : y > D ? D : y;
+          // Ecke nur, wenn sie wirklich vorsteht: setzt sich die Wand zur Körpermitte hin fort, löst die Nachbarkachel den
+          // Flächenkontakt (sonst ruckelt das Gleiten an glatten Wänden über jede Kachelnaht)
+          if (qx !== x && qy !== y && (this.blocked(x < L ? tx - 1 : tx + 1, ty) || this.blocked(tx, y < U ? ty - 1 : ty + 1))) continue;
+          const dx = x - qx, dy = y - qy;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= r * r) continue;
+          const d = Math.sqrt(d2);
+          if (d > 1e-9) {
+            const f = (r - d + SKIN) / d;
+            ent.x += dx * f;
+            ent.y += dy * f;
+          } else if (x <= L) ent.x = L - r - SKIN;
+          else if (x >= R) ent.x = R + r + SKIN;
+          else if (y <= U) ent.y = U - r - SKIN;
+          else ent.y = D + r + SKIN;
+          moved = true;
+        }
+      }
+      return moved;
+    }
+
+    segment(x0, y0, x1, y1, r) {
+      this.queries++;
+      if (r > 0) return this._sweep(x0, y0, x1, y1, r);
+      return this._ray(x0, y0, x1, y1);
+    }
+
+    // Strahl durch das Kachelraster (Amanatides & Woo): Anteil bis zum Eintritt in die erste feste Kachel
+    _ray(x0, y0, x1, y1) {
+      const T = this.tile;
+      let tx = Math.floor(x0 / T), ty = Math.floor(y0 / T);
+      if (this.blocked(tx, ty)) return 0;
+      const dx = x1 - x0, dy = y1 - y0;
+      const ex = Math.floor(x1 / T), ey = Math.floor(y1 / T);
+      const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+      const ddx = dx !== 0 ? Math.abs(T / dx) : Infinity;
+      const ddy = dy !== 0 ? Math.abs(T / dy) : Infinity;
+      let mx = dx !== 0 ? ((dx > 0 ? (tx + 1) * T - x0 : x0 - tx * T) / Math.abs(dx)) : Infinity;
+      let my = dy !== 0 ? ((dy > 0 ? (ty + 1) * T - y0 : y0 - ty * T) / Math.abs(dy)) : Infinity;
+      for (let n = 0; n < 4 * this.size + 4; n++) {
+        if (tx === ex && ty === ey) return 1;
+        let t;
+        if (Math.abs(mx - my) < 1e-9) { // genau durch eine Kachelecke: blockiert, wenn eine der beiden Seiten fest ist (keine Eckritzen)
+          t = mx;
+          if (t >= 1) return 1;
+          if (this.blocked(tx + sx, ty) || this.blocked(tx, ty + sy)) return t;
+          mx += ddx; my += ddy; tx += sx; ty += sy;
+        } else if (mx < my) { t = mx; mx += ddx; tx += sx; } else { t = my; my += ddy; ty += sy; }
+        if (t >= 1) return 1;
+        if (this.blocked(tx, ty)) return t;
+      }
+      return 1;
+    }
+
+    // Kreis entlang der Strecke: erster Schritt mit Berührung, dann halbieren (Laufwege, Sprünge – nur bei Ereignissen)
+    _sweep(x0, y0, x1, y1, r) {
+      if (this.overlaps(x0, y0, r)) return 0;
+      const dx = x1 - x0, dy = y1 - y0;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 1e-9) return 1;
+      const step = Math.max(2, Math.min(r * 0.25, this.tile * 0.125)) / len; // ≤ 8 px: Streifen an Ecken bleibt unter 1 px
+      let lo = 0, hi = -1;
+      for (let t = step; ; t += step) {
+        const u = t > 1 ? 1 : t;
+        if (this.overlaps(x0 + dx * u, y0 + dy * u, r)) { hi = u; break; }
+        lo = u;
+        if (u >= 1) return 1;
+      }
+      for (let k = 0; k < 8; k++) {
+        const mid = (lo + hi) / 2;
+        if (this.overlaps(x0 + dx * mid, y0 + dy * mid, r)) hi = mid; else lo = mid;
+      }
+      return lo;
+    }
+  }
+
+  G.DungeonWalls = DungeonWalls;
   G.dungeonMap = { generate, flood, rng };
 })();

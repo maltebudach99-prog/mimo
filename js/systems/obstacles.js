@@ -30,6 +30,10 @@
 //   dann Spieler, Gegner, Verbündete und Beute heraus und vergisst gemerkte Seiten. Plätze werden wiederverwendet.
 //   Der Raumzustand wird nicht gespeichert: Beim Betreten baut setRoom ihn immer aus den Daten neu (verändert = wieder heil).
 // Keine Allokation in Abfragen: Ausgaben gehen in mitgegebene Objekte, Doppelte über Stempel (Int32Array).
+//
+// Dungeon (0.10 D2b): setRoom(list, w, h, sx, sy, walls) mit walls = G.DungeonWalls (Kachelraster der Karte). Dann ist der Raum
+// immer aktiv, und resolve/overlaps/segment/shot/sight/freeSpot beachten zusätzlich die Wände (fest: blockieren Laufen, Geschosse
+// und Sicht, auch für Gegner im Durchlass). Ohne Dungeon ist walls null – keine einzige Abfrage des Rasters.
 (function () {
   'use strict';
   const G = (window.G = window.G || {});
@@ -87,6 +91,7 @@
       this.version = 0;
       this.onChange = null; // (type 'add' | 'remove' | 'move', k) → main.js
       this.queries = 0;   // Anzahl Abfragen (Test: Hauptspiel bleibt bei 0)
+      this.walls = null;  // Dungeon-Wände (G.DungeonWalls, 0.10 D2b) oder null
       this.hitIndex = -1; // letztes Hindernis aus segment()/shot()
       this._tmp = { x: 0, y: 0, radius: 0 };
       this._qx = 0;       // _polyNear: nächster Randpunkt
@@ -94,7 +99,7 @@
       this._inside = false;
     }
 
-    setRoom(list, w, h, sx, sy) {
+    setRoom(list, w, h, sx, sy, walls) {
       this.roomId = (this.roomId || 0) + 1; // jeder setRoom-Aufruf = neuer Raum (G.bossArena räumt nur den eigenen ab, 0.7 WB0)
       this.count = 0;
       this.pTop = 0;
@@ -106,6 +111,7 @@
       this.width = w || 0;
       this.height = h || 0;
       this.room = !!(list && w && h);
+      this.walls = (this.room && walls) || null; // Dungeon-Wände (0.10 D2b), sonst null
       if (!this.room) {
         this.cols = this.rows = 0;
         this.cellStart = NO_CELLS;
@@ -221,7 +227,7 @@
         const r0 = this._row(this.cy[k] - this.b[k]), r1 = this._row(this.cy[k] + this.b[k]);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) items[fill[r * this.cols + c]++] = k;
       }
-      this.active = alive > 0;
+      this.active = alive > 0 || !!this.walls;
       this.version++;
     }
 
@@ -463,6 +469,7 @@
             }
           }
         }
+        if (this.walls && this.walls.push(ent)) hit = true;
         if (!hit) break;
         moved = true;
         this._clampRoom(ent);
@@ -485,6 +492,7 @@
     overlaps(x, y, r, solidOnly) {
       if (!this.active) return false;
       this.queries++;
+      if (this.walls && solidOnly !== 'trench' && this.walls.overlaps(x, y, r)) return true;
       const s = this._nextStamp();
       const c0 = this._col(x - r), c1 = this._col(x + r);
       const r0 = this._row(y - r), r1 = this._row(y + r);
@@ -566,7 +574,7 @@
       return this.segment(x0, y0, x1, y1, 0, WALK, true) < 1;
     }
 
-    segment(x0, y0, x1, y1, r, need, trenchOnly) {
+    segment(x0, y0, x1, y1, r, need, trenchOnly, noWalls) { // noWalls: nur Hindernisse (Umleitung steer)
       this.hitIndex = -1;
       if (!this.active) return 1;
       this.queries++;
@@ -596,6 +604,13 @@
               this.hitIndex = k;
             }
           }
+        }
+      }
+      if (this.walls && !trenchOnly && !noWalls && best > 0) { // Wände blockieren Laufen, Geschosse und Sicht (hitIndex −1 = Wand)
+        const t = this.walls.segment(x0, y0, x1, y1, r);
+        if (t < best) {
+          best = t;
+          this.hitIndex = -1;
         }
       }
       return best;
@@ -789,7 +804,7 @@
       out.y = dy;
       ent.obsHit = false;
       if (!this.active || (dx === 0 && dy === 0)) return out;
-      const t = this.segment(ent.x, ent.y, ent.x + dx * look, ent.y + dy * look, ent.radius);
+      const t = this.segment(ent.x, ent.y, ent.x + dx * look, ent.y + dy * look, ent.radius, 0, false, true); // Wände: Wegeraster
       const k = this.hitIndex;
       if (t >= 1 || k < 0) return out;
       ent.obsHit = true;

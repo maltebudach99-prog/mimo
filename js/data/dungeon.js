@@ -26,5 +26,16 @@
     sizes: { eingang: [18, 18], vorhof: [14, 18], kampf: [12, 18], boss: [20, 20], aurelith: [22, 22], heil: [10, 11], geheim: [8, 10], haendler: [10, 12], falle: [14, 16], schatz: [9, 10] },
     round: { boss: true, aurelith: true }, // runde Räume
     centered: { eingang: true }, // Räume mittig in ihrer Zelle
+    // Einfacher Look für D2 (Sandstein, versunken); D2f ersetzt den Boden durch Bildkacheln, D3 bringt den Look je Flügel
+    look: {
+      background: '#0b0907', // außerhalb der Karte
+      wall: '#17130f',       // Wandkachel
+      wallEdge: '#5e4d34',   // Kante einer Wand zum Boden
+      floor: '#3a3124',      // Boden (Schachbrett mit floorAlt)
+      floorAlt: '#3f3528',
+      gates: { 2: '#b8892f', 3: '#e3bb4c', 4: '#6b5943' }, // Arenatür, Siegeltor, rissige Wand (Kachelart → Farbe)
+      tint: null,
+      vignette: 0.35,
+    },
   };
 })();

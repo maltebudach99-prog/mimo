@@ -85,6 +85,7 @@
   let towerRestIn = 0;     // > 0: Sekunden bis zur Rast (Übergang nach dem Boss, Beute aufsammeln)
   let towerArena = null;   // Welt, deren Aussehen gerade die Turm-Arena stellt (geliehen, solange der Bereich keine Räume hat)
   let towerRoom = null;    // Turm-Raum der Ebene (G.RoomScene, 0.6 T2) oder null
+  let dungeonScene = null; // Dungeon (G.DungeonScene, 0.10 D2) oder null – für Spieler noch ohne Zugang (Menüeintrag erst D2g)
   const tower = new G.TowerSystem({ rules: G.towerData.rules, data: G.towerData, classes: G.classes, save: (reason) => saveManager.saveBoth(reason).ok });
   // Turm-Herausforderungen (T7): Werte direkt aus dem Turm-Stand (Bestwerte im Gerätestand, Boss-Zähler im Platz)
   const towerBestFloor = (min) => { let top = 0, n = 0; for (const c of Object.keys(tower.best)) { let m = 0; for (const t of Object.keys(tower.best[c])) m = Math.max(m, tower.best[c][t].floor); top = Math.max(top, m); if (m >= min) n++; } return min ? n : top; };
@@ -99,7 +100,7 @@
   const worlds = new G.WorldSystem({ data: G.worldData });
   const weather = new G.WeatherSystem();
   function applyWorldTheme() {
-    const scene = towerRoom; // Turm-Raum (T2) hat Vorrang, sonst geliehene Arena des Bereichs, sonst Welt des Hauptspiels
+    const scene = dungeonScene || towerRoom; // Dungeon bzw. Turm-Raum (T2) hat Vorrang, sonst geliehene Arena des Bereichs, sonst Welt des Hauptspiels
     const theme = scene ? scene.theme : (towerArena || worlds.current()).theme;
     applyBounds(scene, theme);
     world.setTheme(theme);
@@ -116,7 +117,7 @@
     const h = scene ? scene.h : cfg.world.height;
     world.setSize(w, h);
     world.setRoom(scene);
-    G.obstacles.setRoom(scene ? scene.obstacles : null, w, h, scene ? scene.startX : undefined, scene ? scene.startY : undefined);
+    G.obstacles.setRoom(scene ? scene.obstacles : null, w, h, scene ? scene.startX : undefined, scene ? scene.startY : undefined, scene ? scene.walls : null); // walls: nur Dungeon
     player.setBounds(w, h);
     camera.setBounds(w, h, scene ? scene.margin : theme && theme.rim ? theme.rim.margin : 0);
   }
@@ -1404,8 +1405,9 @@
   }
 
   function centerPlayer() {
-    // Turm-Raum: Startpunkt aus den Raumdaten (start, Standard Mitte), sonst Mitte der Welt
-    player.setPosition(towerRoom ? towerRoom.startX : world.width / 2, towerRoom ? towerRoom.startY : world.height / 2);
+    // Dungeon/Turm-Raum: Startpunkt aus den Raumdaten (start, Standard Mitte), sonst Mitte der Welt
+    const sc = dungeonScene || towerRoom;
+    player.setPosition(sc ? sc.startX : world.width / 2, sc ? sc.startY : world.height / 2);
     player.revive();
     camera.snapToTarget();
     companions.snapToPlayer();
@@ -1547,6 +1549,30 @@
   }
   // Schließen oder Titel während 'done': Beute vorher einsammeln, damit auch Episches nicht verloren geht
   function secureTowerDone() { if (towerPlace === 'done') pickups.clear(true, true); }
+
+  // ----- Dungeon (0.10 D2): Karte betreten und verlassen. Noch ohne Menüeintrag (D2g: Lauf, Tod, Wiederbelebungen, Zugang nach Aeryx).
+  // Nur aus dem Hauptspiel; die Welle des Hauptspiels ruht (waves.idle) und startet beim Verlassen mit Countdown neu.
+  function dungeonEnter(seed) {
+    if (towerPlace !== 'main' || dungeonScene) return false;
+    for (const m of menus) if (m.isOpen) m.close();
+    clearTowerArena(); // Arena aufräumen wie beim Weltwechsel (Beute Legendär/MIMO kommt ins Inventar)
+    waves.idle();
+    dungeonScene = new G.DungeonScene(G.dungeonMap.generate((seed >>> 0) || 1));
+    applyWorldTheme();
+    centerPlayer();
+    input.clear();
+    return true;
+  }
+  function dungeonLeave() {
+    if (!dungeonScene) return false;
+    clearTowerArena();
+    dungeonScene = null;
+    applyWorldTheme();
+    centerPlayer();
+    waves.leaveFloors();
+    input.clear();
+    return true;
+  }
 
   // Zurück ins Hauptspiel (aus Rast oder Ergebnis): Welle des Hauptspiels startet mit Countdown neu
   function leaveTower() {
@@ -1878,6 +1904,10 @@
       towerRestIn = 0;
       towerArena = null;
       towerRoom = null; // applyWorldTheme unten setzt Grenze und Hindernisse zurück
+      waves.leaveFloors(G.waveConfig.firstCountdown);
+    }
+    if (dungeonScene) { // Dungeon (0.10 D2) gehört nicht zum Spielstand: nach Laden/Zurücksetzen im Hauptspiel
+      dungeonScene = null;
       waves.leaveFloors(G.waveConfig.firstCountdown);
     }
     patchNotesMenu.close(true); // ohne als gesehen zu markieren
@@ -2212,5 +2242,5 @@
   if (!transferPayload) desktopHint.autoOffer();
 
   // Für Tests in der Browser-Konsole
-  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
+  G.game = { towerMenu, towerItems, towerState: () => ({ place: towerPlace, restIn: towerRestIn }), towerRoom: () => towerRoom, dungeonScene: () => dungeonScene, dungeonEnter, dungeonLeave, startTowerRun, resumeTowerRun, leaveTower, leaveTowerDone, towerEnd, enterRest, title, focusNav, loop, saveManager, slots, player, camera, world, playStats, combat, input, enemySystem, waves, progression, pickups, abilities, skillTree, upgrades, upgradeChoice, skillMenu, levelUpFx, inventory, itemGen, inventoryMenu, hazards, shop, shopMenu, events, stats, quests, leaderboard, journalMenu, worlds, weather, companions, worldMenu, companionMenu, switchWorld, crafting, prestige, craftingMenu, prestigeMenu, performPrestige, settings, audio, particles, saveMenu, touchControls, waveHud, patchNotes, patchNotesMenu, summons, talents, talentFx, mastery, tower, ultimatePortrait, gamepad, menuOverview, menuRail, aim, hitStop, groundMarks, groundLight, updateNotice, desktopHint };
 })();

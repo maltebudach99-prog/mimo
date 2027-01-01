@@ -6,16 +6,22 @@
   <style>
     body { font: 14px monospace; background: #0d1117; color: #e6edf3; padding: 16px; }
     .ok { color: #3fb950; } .fail { color: #f85149; } .note { color: #8b949e; }
+    iframe { position: absolute; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; }
   </style>
 </head>
 <body>
-  <h1>Tests: Dungeon-Karte (0.10, D2a – Erzeuger)</h1>
+  <h1>Tests: Dungeon (0.10, D2a Erzeuger · D2b Wände und Kollision)</h1>
   <p class="note">1000 Startwerte mit den Prüfungen des Versuchs D1 (Raumzahlen, Erreichbarkeit, Sperren, Überlappung, Gangbreite),
-    gleicher Startwert = gleiche Karte, kein Math.random.</p>
+    gleicher Startwert = gleiche Karte, kein Math.random. Wände: 10 000 Zufallsschritte je Radius, Strahl und Kreis-Strecke gegen
+    Abtastung; im echten Spiel Spieler, Gegner, Geschosse beider Seiten und Begleiter an der Wand; außerhalb des Dungeons keine Abfrage.
+    Deine eigenen Spielstände werden vorher gesichert und danach wiederhergestellt.</p>
   <div id="summary">läuft …</div>
   <ul id="results"></ul>
 
+  <script src="save-keys.js"></script>
+  <script src="fixtures/save-v0.5.1.js"></script>
   <script src="../js/data/dungeon.js"></script>
+  <script src="../js/systems/obstacles.js"></script>
   <script src="../js/systems/dungeonMap.js"></script>
   <script>
   (async () => {
@@ -146,6 +152,298 @@
       for (const n of [10, 11, 12]) assert(stat.kampf[n] > 0, 'Kampf ' + n + ' fehlt');
       for (const n of [2, 3]) assert(stat.geheim[n] > 0 && stat.bes[n] > 0, n + ' fehlt');
       assert(genMs[Math.floor(genMs.length * 0.95)] < 25, 'Erzeugen zu langsam'); // großzügig: ausgelastete Rechner
+    });
+
+    // ---------- D2b: Wände (reine Geometrie) ----------
+    const OPEN_WALK = { [T.floor]: 1, [T.arenaDoor]: 1 };
+    const rand = DM.rng(20270101); // fester Zufall: jeder Lauf prüft dieselben Schritte
+    const floorPoint = (m, room) => {
+      const R = room || m.rooms[Math.floor(rand() * m.rooms.length)];
+      for (let k = 0; k < 200; k++) {
+        const tx = R.x + Math.floor(rand() * R.w), ty = R.y + Math.floor(rand() * R.h);
+        if (m.grid[ty * m.size + tx] === T.floor) return { x: (tx + 0.5) * m.tile, y: (ty + 0.5) * m.tile, tile: ty * m.size + tx };
+      }
+      return null;
+    };
+    await test('Zufallsschritte: 10 000 je Radius 10, 16 und 40 – nie in einer Wand, nie durch eine Wand oder Sperre', () => {
+      const notes = [];
+      for (const rad of [10, 16, 40]) {
+        const m = maps[rad]; // Startwerte 11, 17, 41
+        const walls = new G.DungeonWalls().load(m);
+        const O = new G.Obstacles();
+        O.setRoom([], m.size * m.tile, m.size * m.tile, m.start.x, m.start.y, walls);
+        assert(O.active && O.walls === walls, 'Raum mit Wänden nicht aktiv');
+        const start = floorPoint(m, m.rooms.find((r) => r.type === 'kampf'));
+        const reach = DM.flood(m, start.tile, OPEN_WALK);
+        const e = { x: start.x, y: start.y, radius: rad };
+        let ang = 0, inWall = 0, escaped = 0, pushes = 0;
+        for (let i = 0; i < 10000; i++) {
+          if (rand() < 0.15) ang = rand() * Math.PI * 2;
+          const step = rand() * 30; // schnellster Gegner ~10 px je Takt, Rückstoß bis ~30 px
+          e.x += Math.cos(ang) * step;
+          e.y += Math.sin(ang) * step;
+          if (O.resolve(e)) { pushes++; if (rand() < 0.5) ang += Math.PI * (0.5 + rand()); }
+          if (walls.overlaps(e.x, e.y, rad - 0.5)) inWall++;
+          if (!reach[Math.floor(e.y / m.tile) * m.size + Math.floor(e.x / m.tile)]) escaped++;
+        }
+        assert(inWall === 0 && escaped === 0, 'Radius ' + rad + ': ' + inWall + '× in der Wand, ' + escaped + '× außerhalb der erreichbaren Fläche');
+        assert(pushes > 200, 'Radius ' + rad + ': kaum Wandkontakt (' + pushes + ')');
+        notes.push('r ' + rad + ': ' + pushes + ' Wandkontakte');
+      }
+      return notes.join(', ');
+    });
+
+    await test('Strahl (Geschosse, Sicht) und Kreis-Strecke (Laufwege) stimmen mit feiner Abtastung überein', () => {
+      let rays = 0, blocked = 0, sweeps = 0;
+      for (let n = 0; n < 2000; n++) {
+        const m = maps[n % 20];
+        const walls = new G.DungeonWalls().load(m);
+        const a = floorPoint(m), b = floorPoint(m);
+        if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) > 2500) continue;
+        const t = walls.segment(a.x, a.y, b.x, b.y, 0);
+        const L = Math.hypot(b.x - a.x, b.y - a.y);
+        let first = 1;
+        for (let d = 0; d <= L; d += 1) { const u = d / L; if (walls.blockedAt(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u)) { first = u; break; } }
+        // früher als die Abtastung nur an einer Kachelecke (Strahl genau durch die Ecke zweier fester Kacheln: keine Eckritze)
+        const hx = a.x + (b.x - a.x) * t, hy = a.y + (b.y - a.y) * t;
+        const atCorner = t < first && [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([ox, oy]) => walls.blockedAt(hx + ox, hy + oy));
+        assert(Math.abs(t - first) * L < 2.5 || atCorner, 'Strahl ' + t.toFixed(4) + ' ≠ Abtastung ' + first.toFixed(4) + ' (Startwert ' + m.seed + ')');
+        rays++;
+        if (t < 1) blocked++;
+        const r = 12 + (n % 3) * 14;
+        if (walls.overlaps(a.x, a.y, r)) continue;
+        const ts = walls.segment(a.x, a.y, b.x, b.y, r);
+        // Abtastung: ab 1 px Eindringen muss die Strecke enden, bloßes Streifen darf sie enden lassen
+        const firstAt = (rr) => { for (let d = 0; d <= L; d += 1) { const u = d / L; if (walls.overlaps(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, rr)) return u; } return 1; };
+        const must = firstAt(r - 1), may = firstAt(r);
+        assert(ts * L <= must * L + 3 && ts * L >= may * L - 3, 'Kreis ' + ts.toFixed(4) + ' außerhalb ' + may.toFixed(4) + '…' + must.toFixed(4) + ' (r ' + r + ', Startwert ' + m.seed + ')');
+        sweeps++;
+      }
+      assert(blocked > 200 && blocked < rays, 'zu wenig gemischte Fälle: ' + blocked + '/' + rays);
+      return rays + ' Strahlen (' + blocked + ' an einer Wand), ' + sweeps + ' Kreis-Strecken';
+    });
+
+    await test('Gleiten an einer glatten Wand: kein seitlicher Stoß an Kachelnähten (alle Räume, r 10–40)', () => {
+      let checks = 0;
+      for (let n = 0; n < 10; n++) {
+        const m = maps[n], walls = new G.DungeonWalls().load(m), Tl = m.tile;
+        for (const R of m.rooms) {
+          if (R.round) continue;
+          for (const rad of [10, 18, 40]) {
+            for (let x = (R.x + 1) * Tl; x < (R.x + R.w - 1) * Tl; x += 7) {
+              const tx = Math.floor(x / Tl);
+              if (!walls.blocked(tx - 1, R.y - 1) || !walls.blocked(tx, R.y - 1) || !walls.blocked(tx + 1, R.y - 1)) continue; // nur durchgehende Wand (kein Gang)
+              const e = { x, y: R.y * Tl + rad - 3, radius: rad };
+              walls.push(e);
+              assert(Math.abs(e.x - x) < 1e-9 && Math.abs(e.y - (R.y * Tl + rad)) < 0.05, 'Stoß bei x ' + x + ' r ' + rad + ': ' + (e.x - x).toFixed(3) + ', ' + (e.y - R.y * Tl - rad).toFixed(3));
+              checks++;
+            }
+          }
+        }
+      }
+      assert(checks > 1000, 'zu wenige Stellen: ' + checks);
+      return checks + ' Stellen';
+    });
+
+    // ---------- D2b: im echten Spiel ----------
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    SaveKeys.isolate();
+    async function boot(slot = 1) {
+      const frame = document.createElement('iframe');
+      frame.src = '../index.html';
+      document.body.appendChild(frame);
+      let W = null;
+      for (let i = 0; i < 150 && !(W && W.G && W.G.game && W.document.readyState === 'complete'); i++) { await wait(100); W = frame.contentWindow; }
+      assert(W && W.G && W.G.game, 'Spiel nicht geladen');
+      if (slot) W.G.game.title.play(slot);
+      if (W.G.confirmDialog.isOpen()) W.G.confirmDialog.cancel();
+      return { W, G: W.G, g: W.G.game, quit(write) {
+        W.G.game.saveManager.stopAutosave();
+        if (write) W.G.game.saveManager.save('close');
+        W.G.game.saveManager.save = () => true;
+        frame.remove();
+      } };
+    }
+    SaveKeys.clear();
+    const base = await boot(0);
+    const K = (n) => base.G.config.save.slotKeys[n - 1];
+    localStorage.setItem(K(1).storageKey, JSON.stringify(base.G.SaveFormat.parseSaveText(window.SAVE_V0_5_1)));
+    const a = await boot(1);
+    const g = a.g, GO = a.G.obstacles;
+    const scaling = () => g.waves.floorPlan ? g.waves.floorPlan.scaling : g.waves.scaling;
+    const life = (e) => e.hp + (e.shield || 0);
+    // Zähler an allen Abfragen des Wandrasters (Prototyp: gilt für jede Instanz)
+    const calls = { n: 0 };
+    const WP = a.G.DungeonWalls.prototype;
+    for (const k of ['overlaps', 'push', 'segment', 'blocked', 'blockedAt']) { const f = WP[k]; WP[k] = function () { calls.n++; return f.apply(this, arguments); }; }
+    const run = (sec) => { for (let i = 0; i < sec * 60; i++) { g.loop.update(1 / 60); g.player.hp = g.player.maxHp; } };
+
+    await test('Hauptspiel: keine Wände, kein einziger Aufruf des Wandrasters (3 s mit Gegnern)', () => {
+      g.waves.countdown = 0;
+      run(3);
+      assert(!GO.walls && !GO.active && g.world.width === 4096 && !g.dungeonScene(), 'Wände im Hauptspiel');
+      assert(calls.n === 0, calls.n + ' Aufrufe im Hauptspiel');
+      return g.enemySystem.enemies.filter((e) => e.alive).length + ' Gegner';
+    });
+
+    await test('Turm-Raum: keine Wände, kein einziger Aufruf des Wandrasters (2 s)', async () => {
+      const dev = g.saveManager.readGlobal();
+      if (dev && dev.data && dev.data.tower) { dev.data.tower.attempts = { left: 3, nextAt: 0 }; g.saveManager.storage.setItem(g.saveManager.globalKey, JSON.stringify(dev)); }
+      g.tower.attempts = { left: 3, nextAt: 0 };
+      const started = await g.startTowerRun();
+      assert(started && g.towerRoom() && GO.active && !GO.walls, 'Turm-Raum');
+      run(2);
+      g.towerEnd('giveUp');
+      g.leaveTower();
+      assert(calls.n === 0, calls.n + ' Aufrufe im Turm');
+    });
+
+    let dm = null, dT = 64;
+    const tileAt = (x, y) => dm.grid[Math.floor(y / dT) * dm.size + Math.floor(x / dT)];
+    const inWall = (e) => GO.walls.overlaps(e.x, e.y, e.radius - 0.5);
+    // Punkt hinter einer Wand: von (x, y) in Richtung (dx, dy) erst über mindestens eine feste Kachel, dann wieder auf Boden
+    function behindWall(x, y, dx, dy, maxD) {
+      let wall = false;
+      for (let d = 8; d < maxD; d += 8) {
+        const k = tileAt(x + dx * d, y + dy * d);
+        if (k !== T.floor && k !== T.arenaDoor) wall = true;
+        else if (wall && d > 40) {
+          const q = { x: x + dx * (d + 40), y: y + dy * (d + 40) };
+          return tileAt(q.x, q.y) === T.floor ? q : null;
+        }
+      }
+      return null;
+    }
+    // Raum mit Wandstück links: Spieler nah an der linken Kante, dahinter Boden (Gang oder Nachbarraum)
+    function wallSpot() {
+      for (const R of dm.rooms) {
+        if (R.type !== 'kampf') continue;
+        for (let ty = R.y + 2; ty < R.y + R.h - 2; ty++) {
+          const P = { x: R.x * dT + 30, y: (ty + 0.5) * dT };
+          const Q = behindWall(P.x, P.y, -1, 0, 700);
+          if (Q) return { P, Q, R };
+        }
+      }
+      return null;
+    }
+
+    await test('Dungeon betreten (nur über den Einstieg, ohne Menüeintrag): Karte, Grenze, Wände, Spieler am Start', () => {
+      assert(!g.dungeonEnter || typeof g.dungeonEnter === 'function', 'kein Einstieg');
+      assert(g.dungeonEnter(7), 'Betreten abgelehnt');
+      dm = g.dungeonScene().map; dT = dm.tile;
+      assert(g.world.width === dm.size * dT && g.world.height === dm.size * dT, 'Grenze ' + g.world.width);
+      assert(GO.active && GO.walls && GO.walls.map === dm, 'Wände nicht gesetzt');
+      assert(Math.hypot(g.player.x - dm.start.x, g.player.y - dm.start.y) < 1 && !inWall(g.player), 'Spieler nicht am Start');
+      assert(g.waves.state === 'idle', 'Welle läuft im Dungeon');
+      assert(!g.dungeonEnter(8), 'zweites Betreten');
+      return dm.rooms.length + ' Räume, ' + g.world.width + ' px';
+    });
+
+    await test('Spieler: nie in der Wand (Setzen, Rückstoß gegen die Wand), bleibt auf seiner Seite', () => {
+      const S = wallSpot();
+      assert(S, 'keine Wandstelle');
+      g.player.setPosition(S.P.x - 50, S.P.y);
+      assert(!inWall(g.player), 'setPosition in der Wand');
+      g.player.setPosition(S.P.x, S.P.y);
+      g.player.pushX = -1400; g.player.pushY = 0;
+      for (let i = 0; i < 40; i++) { g.player._updatePush(1 / 60); assert(!inWall(g.player), 'Rückstoß in der Wand'); }
+      assert(g.player.x > S.R.x * dT, 'durch die Wand geschoben: ' + g.player.x.toFixed(0));
+      run(1);
+      assert(!inWall(g.player), 'nach 1 s in der Wand');
+    });
+
+    await test('Gegner: Erscheinen, Laufen zum Spieler hinter der Wand, Rückstoß – nie in der Wand (10 s)', () => {
+      const S = wallSpot();
+      g.enemySystem.clear();
+      g.player.setPosition(S.P.x, S.P.y);
+      const foes = [];
+      for (let i = 0; i < 6; i++) foes.push(g.enemySystem.spawnEnemy(i % 2 ? 'goblin' : 'orcBrute', S.Q.x - (i % 3) * 30, S.Q.y + (i - 3) * 30, scaling()));
+      foes.push(g.enemySystem.spawnEnemy('goblin', S.P.x - 60, S.P.y, scaling())); // in der Wand verlangt → freier Punkt
+      assert(foes.every((e) => e && !inWall(e)), 'Erscheinen in der Wand');
+      let bad = 0;
+      for (let i = 0; i < 600; i++) {
+        g.loop.update(1 / 60);
+        g.player.hp = g.player.maxHp;
+        g.player.setPosition(S.P.x, S.P.y);
+        if (i % 90 === 0) for (const e of foes) if (e.alive) { e.knockX = -900; e.knockY = 300; }
+        for (const e of foes) if (e.alive && inWall(e)) bad++;
+      }
+      assert(bad === 0, 'in der Wand: ' + bad + ' Gegner-Takte');
+      g.enemySystem.clear();
+    });
+
+    await test('Gegner-Geschosse: Wand zwischen Schütze und Spieler hält, ohne Wand trifft es', () => {
+      const S = wallSpot();
+      g.enemySystem.clear();
+      g.player.setPosition(S.P.x, S.P.y);
+      g.player.invulnTime = 0;
+      const hp0 = g.player.hp = g.player.maxHp;
+      const spec = { kind: 'arrow', color: '#ff3c28', speed: 600, radius: 5 };
+      const ang = Math.atan2(S.P.y - S.Q.y, S.P.x - S.Q.x);
+      g.enemySystem.spawnHostile(S.Q.x, S.Q.y, ang, spec, 10, null);
+      for (let i = 0; i < 90; i++) g.enemySystem.update(1 / 60);
+      assert(g.player.hp === hp0 && g.enemySystem.hostile.active.length === 0, 'durch die Wand getroffen');
+      g.enemySystem.spawnHostile(S.P.x + 200, S.P.y, Math.PI, spec, 10, null);
+      for (let i = 0; i < 60; i++) g.enemySystem.update(1 / 60);
+      assert(g.player.hp < hp0, 'freier Schuss trifft nicht');
+      g.player.hp = g.player.maxHp;
+    });
+
+    await test('Spieler-Geschosse: Wand fängt sie ab (Ziel dahinter bleibt heil), freies Ziel wird getroffen', () => {
+      const S = wallSpot();
+      g.enemySystem.clear();
+      g.player.setPosition(S.P.x, S.P.y);
+      const hidden = g.enemySystem.spawnEnemy('orcBrute', S.Q.x, S.Q.y, scaling());
+      const hp0 = life(hidden);
+      const atk = g.player.getBasicAttack();
+      const spec = atk.projectile || { kind: 'arrow', speed: 900, radius: 4, range: 700, pierce: 0 };
+      g.combat.fireProjectiles(spec, g.player, Math.atan2(hidden.y - g.player.y, hidden.x - g.player.x), 1, 0, 50, 'physical', { critChance: 0, critMultiplier: 1 });
+      for (let i = 0; i < 90; i++) g.combat.update(1 / 60);
+      assert(life(hidden) === hp0, 'durch die Wand getroffen');
+      const free = g.enemySystem.spawnEnemy('orcBrute', g.player.x + 220, g.player.y, scaling());
+      const f0 = life(free);
+      for (let s = 0; s < 3 && life(free) >= f0; s++) {
+        g.combat.fireProjectiles(spec, g.player, Math.atan2(free.y - g.player.y, free.x - g.player.x), 1, 0, 50, 'physical', { critChance: 0, critMultiplier: 1 });
+        for (let i = 0; i < 60; i++) g.combat.update(1 / 60);
+      }
+      assert(life(free) < f0, 'freies Ziel nicht getroffen');
+      g.enemySystem.clear();
+    });
+
+    await test('Begleiter: folgt dem Spieler durch Gänge und um Ecken, nie in der Wand (20 s)', () => {
+      g.companions.unlock('fox', 'test');
+      g.companions.setActive('fox');
+      const e = g.companions.entity;
+      // Spieler läuft den Weg Eingang → erster Raum jedes Flügels ab (Kachel für Kachel über die Wegekette der Gänge)
+      const path = [];
+      for (const E of dm.edges) if (E.kind === 'offen' && (E.a <= 2 || E.b <= 2)) for (const i of E.tiles) path.push(i);
+      let bad = 0;
+      for (let k = 0; k < path.length && k < 1200; k++) {
+        const i = path[k];
+        g.player.setPosition(((i % dm.size) + 0.5) * dT, (Math.floor(i / dm.size) + 0.5) * dT);
+        g.loop.update(1 / 60);
+        g.player.hp = g.player.maxHp;
+        if (inWall(e)) bad++;
+      }
+      assert(bad === 0, 'Begleiter in der Wand: ' + bad + ' Takte');
+      return Math.min(path.length, 1200) + ' Schritte';
+    });
+
+    await test('Dungeon verlassen: Hauptspiel wie vorher (4096 px, keine Wände), danach wieder kein Aufruf', () => {
+      assert(g.dungeonLeave(), 'Verlassen abgelehnt');
+      assert(!g.dungeonScene() && !GO.walls && !GO.active && g.world.width === 4096, 'Hauptspiel nicht wiederhergestellt');
+      const before = calls.n;
+      g.waves.countdown = 0;
+      run(2);
+      assert(calls.n === before, (calls.n - before) + ' Aufrufe nach dem Verlassen');
+      assert(!g.dungeonLeave(), 'zweites Verlassen');
+    });
+
+    a.quit(false);
+    base.quit(false);
+    SaveKeys.restore();
+    await test('Eigene Spielstände wiederhergestellt', () => {
+      assert(SaveKeys.difference() === null, SaveKeys.difference());
     });
 
     const passed = results.filter((r) => r.ok).length;
