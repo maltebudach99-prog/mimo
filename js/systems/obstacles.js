@@ -59,6 +59,7 @@
       this.active = false;
       this.room = false;  // true = ein Raum ist gesetzt (add/remove/move möglich)
       this.count = 0;     // Plätze 0 … count−1 (tote haben alive 0)
+      this.limit = MAX;   // wirksame Grenze des gesetzten Raums (setRoom)
       this.cap = MAX;     // Plätze insgesamt (Standard 96 je Raum; der Dungeon reserviert mehr, 0.10 D3b)
       this.alive = new Uint8Array(MAX);
       this.width = 0;
@@ -136,6 +137,7 @@
       this.height = h || 0;
       this.room = !!(list && w && h);
       this.walls = (this.room && walls) || null; // Dungeon-Wände (0.10 D2b), sonst null
+      this.limit = this.walls ? this.cap : MAX; // reserve() gilt nur im Dungeon; Turm und Welten bleiben bei 96
       if (!this.room) {
         this.cols = this.rows = 0;
         this.cellStart = NO_CELLS;
@@ -145,7 +147,7 @@
       }
       this.safeX = sx === undefined ? w / 2 : sx;
       this.safeY = sy === undefined ? h / 2 : sy;
-      for (let i = 0; i < list.length && this.count < this.cap; i++) this._store(this.count++, list[i]);
+      for (let i = 0; i < list.length && this.count < this.limit; i++) this._store(this.count++, list[i]);
       this.cols = Math.max(1, Math.ceil(w / CELL));
       this.rows = Math.max(1, Math.ceil(h / CELL));
       const cells = this.cols * this.rows;
@@ -262,7 +264,7 @@
       if (!this.room || !def) return -1;
       let k = 0;
       while (k < this.count && this.alive[k]) k++;
-      if (k >= this.cap) return -1;
+      if (k >= this.limit) return -1;
       if (!this._store(k, def)) return -1;
       if (k === this.count) this.count++;
       this.stamp[k] = 0;
