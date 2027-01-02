@@ -68,6 +68,25 @@
 
     renderLit() {}
 
+    // Heller Schein unter dem Helden (D3b Lesbarkeit, look.heroGlow): Verlauf einmal als Bild, danach ein drawImage je Bild
+    renderHero(ctx, x, y) {
+      const H = this.look.heroGlow;
+      if (!H || !(H.alpha > 0)) return;
+      if (!this._glow || this._glowR !== H.r) {
+        const cv = document.createElement('canvas'), d = H.r * 2;
+        cv.width = d; cv.height = d;
+        const c = cv.getContext('2d'), gr = c.createRadialGradient(H.r, H.r, 0, H.r, H.r, H.r);
+        gr.addColorStop(0, 'rgba(' + H.rgb + ',' + H.alpha + ')');
+        gr.addColorStop(0.55, 'rgba(' + H.rgb + ',' + (H.alpha * 0.45) + ')');
+        gr.addColorStop(1, 'rgba(' + H.rgb + ',0)');
+        c.fillStyle = gr;
+        c.fillRect(0, 0, d, d);
+        this._glow = cv;
+        this._glowR = H.r;
+      }
+      ctx.drawImage(this._glow, x - H.r, y - H.r);
+    }
+
     // Kachel i hat sich geändert (Tor öffnet, Riss zerschlagen): ihr Bild neu bauen, sobald es gebraucht wird
     invalidateTile(i) {
       const T = this.map.tile, S = this.map.size, C = this.chunk;

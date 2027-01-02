@@ -718,6 +718,7 @@
     weather.renderGroundTint(ctx, camera.renderX, camera.renderY); // Farbschleier nur über dem Boden (theme.tintGround, Schattenreich)
     groundLight.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, alpha); // Abdunklung + Licht, nur der Boden
     world.renderLit(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight, weather.time); // Turm-Raum: Licht/Konturen nach der Abdunklung
+    if (dungeonScene && !player.dead) dungeonScene.renderHero(ctx, player.prevX + (player.x - player.prevX) * alpha, player.prevY + (player.y - player.prevY) * alpha); // D3b: Schein unter dem Helden
     groundMarks.render(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight); // Spuren aus Fuchsfeuer leuchten: nach der Abdunklung
     pickups.render(ctx);
     abilities.renderGround(ctx, camera.renderX, camera.renderY, viewWidth, viewHeight);

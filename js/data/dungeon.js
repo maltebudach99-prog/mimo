@@ -69,6 +69,8 @@
       gateGlow: { 2: 'rgba(143,200,240,0.35)', 3: 'rgba(244,234,210,0.35)', 5: 'rgba(143,200,240,0.18)' },
       // verschlossene Arenatür (D3a): Gitterstäbe und Schild mit der Zahl der offenen Räume
       lock: { bars: '#a9d3f2', plate: 'rgba(8,10,14,0.82)', border: '#5f8fb5', text: '#e6f2fb' },
+      // heller Schein unter dem Helden (D3b Lesbarkeit): warmweißer Verlauf, r in px, alpha in der Mitte (0 = aus)
+      heroGlow: { r: 78, rgb: '255,244,222', alpha: 0.2 },
       grout: 'rgba(0,0,0,0.22)',   // Fugen im Boden
       shade: 0.07,                 // Helligkeitsschwankung je Bodenplatte (0…1)
       fog: '#000000',              // nicht betretene Räume
