@@ -63,6 +63,8 @@
     const props = [], flat = [];
     m.propBlock = block;
     const doorsOf = doorTiles(m);
+    const special = m.special = G.dungeonSpecial.plan(m, doorsOf); // Heiligtum, Händler, Truhen, Fallen (js/systems/dungeonSpecial.js)
+    for (const f of special.flat) flat.push(f);
     for (const R of m.rooms) {
       const r = G.dungeonMap.rng((m.seed * 131 + R.id * 7919 + 17) >>> 0);
       const wing = wingOf(R), doors = doorsOf[R.id], mine = [];
@@ -84,6 +86,7 @@
         props.push(p);
         return true;
       };
+      for (const p of special.solids) if (p.room === R.id) { mark(m, p, P.body, (i) => { block[i] = 1; }); mine.push(p); props.push(p); } // feste Stücke zuerst
       if (!R.round && !P.noCorner[R.type]) for (let k = 0; k < 4; k++) { // Geröll bündig in den Ecken
         const chance = r(), rad = between(r, P.corner.r), seed = Math.floor(r() * 1e9);
         if (chance > P.cornerChance) continue;

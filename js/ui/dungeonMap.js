@@ -44,7 +44,7 @@
     _px(i) {
       const m = this.map, k = m.grid[i], T = G.dungeonData.tiles;
       const ro = m.roomOf[i];
-      const c = k === T.wall ? this.colors.wall : k === T.floor ? (ro < 0 ? this.colors.corridor : this.roomOpen && this.roomOpen(ro) ? this.colors.open : this.colors.floor) : this.colors[k];
+      const c = k === T.wall || k === T.crack ? this.colors.wall : k === T.floor ? (ro < 0 ? this.colors.corridor : this.roomOpen && this.roomOpen(ro) ? this.colors.open : this.colors.floor) : this.colors[k];
       const d = this.data.data, o = i * 4;
       d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
     }

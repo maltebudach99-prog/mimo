@@ -363,6 +363,7 @@
     hitArea(x, y, radius, damage, opts) {
       let kills = 0;
       const W = G.obstacles.walls;
+      if (W) W.strike(x, y, radius); // rissige Wand (0.10 N4)
       for (let g = 0; g < this.targetGroups.length; g++) {
         const group = this.targetGroups[g];
         for (let i = 0; i < group.length; i++) {
@@ -384,6 +385,7 @@
     hitArc(x, y, angle, range, halfArc, damage, opts) {
       let kills = 0;
       const W = G.obstacles.walls;
+      if (W) W.strike(x, y, range, angle, halfArc); // rissige Wand (0.10 N4)
       for (let g = 0; g < this.targetGroups.length; g++) {
         const group = this.targetGroups[g];
         for (let i = 0; i < group.length; i++) {
@@ -419,6 +421,7 @@
       const sy = y2 - y1;
       const len2 = sx * sx + sy * sy;
       const W = G.obstacles.walls;
+      if (W && W.onStrike) { const t = W.segment(x1, y1, x2, y2, 0); W.strike(x1 + sx * t, y1 + sy * t, width / 2 + 4); } // rissige Wand (0.10 N4)
       for (let g = 0; g < this.targetGroups.length; g++) {
         const group = this.targetGroups[g];
         for (let i = 0; i < group.length; i++) {
@@ -628,6 +631,7 @@
           if (p.pierce > 0) p.pierce--;
         }
         if (wall) { // Aufprall an der Säule: Splash explodiert dort, alles andere verpufft (auch durchbohrende/zielsuchende)
+          if (O.walls && p.splashRadius <= 0) O.walls.strike(p.x, p.y, 8); // rissige Wand (0.10 N4)
           if (p.splashRadius > 0) {
             this.hitArea(p.x, p.y, p.splashRadius, p.damage, p);
             this.spawnEffect('explosion', p.x, p.y, p.splashRadius, 0.3, explosionColor(p), !p.allyKind, explosionStyle(p));

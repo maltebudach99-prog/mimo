@@ -37,6 +37,9 @@
         const f = this.fog, id = f ? map.roomOf[Math.floor(y / map.tile) * map.size + Math.floor(x / map.tile)] : -1;
         return id >= 0 && !f.visited[id];
       };
+      this.special = null; // G.DungeonSpecial (main.js dungeonEnter)
+      this._secret = {};   // Geheimkammer → ihr Gang-Ende (Seite der rissigen Wand)
+      for (const E of map.edges) if (E.kind === 'riss') { const A = map.rooms[E.a], B = map.rooms[E.target]; this._secret[E.target] = { x: Math.sign(A.cx - B.cx), y: Math.sign(A.cy - B.cy), gate: map.special.cracks.find((c) => c.room === E.target) }; }
       this.locks = null; // verschlossene Arenatüren (D3a, main.js dungeonLockSync): { x, y, text, w } – Schild über der Tür
       this.theme = {
         background: L.background,
@@ -58,6 +61,7 @@
     }
 
     renderLit(ctx, camX, camY, viewW, viewH, time) { // Lichtflimmern und Tropfen (D3b)
+      if (this.special) this.painter.renderSpecial(ctx, camX, camY, viewW, viewH, time || 0, this.special);
       this.painter.renderMotion(ctx, camX, camY, viewW, viewH, time || 0, this.density, this._fogged);
     }
 
@@ -96,6 +100,11 @@
     _drop(c, r) {
       const key = r * this.cols + c, e = this.cache.get(key);
       if (e) { this.cache.delete(key); this.spare.push(e); }
+    }
+    // Umkreis neu zeichnen (Truhe offen, Heiligtum benutzt)
+    invalidateArea(x, y, r) {
+      const C = this.chunk;
+      for (let b = Math.floor((y - r) / C); b <= Math.floor((y + r) / C); b++) for (let a = Math.floor((x - r) / C); a <= Math.floor((x + r) / C); a++) this._drop(a, b);
     }
     // Geholte Siegel leuchten im Siegeltor
     setSeals(list) {
@@ -183,6 +192,17 @@
           const R = rooms[k];
           const x = R.x * T, y = R.y * T, w = R.w * T, h = R.h * T;
           if (x > camX + viewW || y > camY + viewH || x + w < camX || y + h < camY) continue;
+          const sd = this._secret[k];
+          if (sd) { // Geheimkammer: samt Mauern unsichtbar, bis man sie gefunden hat
+            // (ringsum samt Mauerfugen; auf der Seite des Gangs bleibt nur die rissige Wand mit ihren Pfeilern sichtbar)
+            const b = L.secretEdge, g = sd.gate;
+            ctx.fillStyle = L.fogSecret;
+            ctx.fillRect(x - (sd.x < 0 ? 0 : b), y - (sd.y < 0 ? 0 : b), w + (sd.x ? b : 2 * b), h + (sd.y ? b : 2 * b));
+            if (sd.x) { const ex = sd.x < 0 ? x - b : x + w; ctx.fillRect(ex, y - b, b, g.y0 - 44 - (y - b)); ctx.fillRect(ex, g.y1 + 44, b, y + h + b - g.y1 - 44); }
+            else { const ey = sd.y < 0 ? y - b : y + h; ctx.fillRect(x - b, ey, g.x0 - 44 - (x - b), b); ctx.fillRect(g.x1 + 44, ey, x + w + b - g.x1 - 44, b); }
+            ctx.fillStyle = L.fog;
+            continue;
+          }
           this._dark(ctx, x, y, w, h);
         }
       }

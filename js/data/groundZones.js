@@ -68,6 +68,7 @@
       shardrift: { fill: '#4a2440', rim: '#ffe4f2', core: '#e88ab8', alpha: 0.5, dots: 6 }, // T4 D2 Schollen/Rissfunken (B10): Rose auf dem dunklen Glasboden
       riftline: { fill: '#0a0c14', rim: '#d63a8c', core: '#e6d8ff', alpha: 0.85 }, // T4 E1 Riss-Linie (Vorgrath): offener Spalt mit Rose-Rand
       lightbeam: { fill: '#2a0806', rim: '#ff823c', core: '#fff1e0', alpha: 0.8 }, // T4 C2 Solvaraels Lichtbalken: Boss-Gefahr in Warnfarben (spin der normalen Gegner bleibt)
+      spikes: { fill: '#ff3c28', rim: '#ff3c28', core: '#fff1e0', alpha: 0.35 }, // Stachelplatten im Dungeon (0.10 N4, art-director): aktiv klar als Gefahr
       saw:   { fill: '#3a4048', rim: '#b8c0c8', core: '#ff823c', shade: '#2a0806', alpha: 0.9 }, // oranger Kern + dunkler Schattenring ≠ Deko-Zahnräder (art-director)
       mine:  { fill: '#22262c', rim: '#f0e2b0', core: '#ff823c', size: 1.3, alpha: 0.9 }, // scharf: heller Ring, oranger Kern, 30 % größer gezeichnet (art-director)
       swap:  { fill: '#0a0c14', rim: '#e6d8ff', core: '#b02a9c', alpha: 0.7 },

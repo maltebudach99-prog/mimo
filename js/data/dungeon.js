@@ -74,6 +74,8 @@
       grout: 'rgba(0,0,0,0.22)',   // Fugen im Boden
       shade: 0.07,                 // Helligkeitsschwankung je Bodenplatte (0…1)
       fog: '#000000',              // nicht betretene Räume
+      fogSecret: '#0b0c13',        // Geheimkammer, noch nicht gefunden (wie das Mauerinnere)
+      secretEdge: 130,             // px um die Geheimkammer, die ebenfalls verborgen sind
       fogEdge: 56,                 // px, in denen ihr Rand weich ausläuft
       tint: null,
       vignette: 0.35,

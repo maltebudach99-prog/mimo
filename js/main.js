@@ -683,6 +683,7 @@
       dungeonScene.density = weather.density; // Effektqualität (vor dem Aufdecken: der Sieg verlässt den Dungeon)
       dungeonRoster.update(dt, enemySystem, G.obstacles.walls, dungeonScene.map, player); // nach dem Wegeraster (D2e)
       dungeonFog.update(player.x, player.y); // nur beim Feldwechsel (D2f)
+      if (dungeonScene) dungeonScene.special.update(dt, player, enemySystem, dungeonRoster.scaling ? dungeonRoster.scaling.damageMult : 1); // besondere Räume (N4)
       if (player.dead) dungeonDeath(); // die Welle ruht im Dungeon: Tod hier (D2g)
       if (dungeonIntro > 0) dungeonIntro -= dt;
     }
@@ -1618,6 +1619,7 @@
     if (dungeonRun.lauf) dungeonScene.setSeals(dungeonRun.lauf.siegel);
     applyWorldTheme();
     centerPlayer();
+    dungeonSpecialStart(); // vor Aufdecken und Belegen: zerschlagene Wände sind offen
     dungeonPrepare(resume ? resume.besucht : null);
     dungeonPopulate(resume ? resume.geraeumt : null);
     dungeonLockSync(false, true);
@@ -1637,10 +1639,76 @@
     dungeonRoster.onCleared = dungeonRoomCleared;
     dungeonFog.load(dungeonScene.map, dungeonScene.walls, visited);
     dungeonScene.fog = dungeonFog;
+    dungeonScene.special.fog = dungeonFog;
     dungeonFog.update(player.x, player.y);
     dungeonImage.load(dungeonScene.map, dungeonFog);
     dungeonScene.prepare(viewWidth, viewHeight);
     dungeonIntro = G.dungeonData.render.intro;
+  }
+  // Besondere Räume (0.10 N4, js/systems/dungeonSpecial.js): hier nur die Wirkungen. Verbrauchtes steht in lauf.verbraucht;
+  // Reihenfolge (speicher-waechter): erst markieren, dann gutschreiben, dann EINMAL speichern (save schreibt alle Bereiche zusammen).
+  function dungeonSpecialStart() {
+    const sp = new G.DungeonSpecial(dungeonScene.map, dungeonRun.lauf ? dungeonRun.lauf.verbraucht : null, {
+      needs: () => { const D = G.dungeonSpecialData.shrine; return player.hp < player.maxHp * D.below || (player.usesMana() && player.mana < player.maxMana * D.belowMana); },
+      cleared: () => (dungeonRun.lauf ? dungeonRun.lauf.geraeumt.length : 99),
+      locked: (left) => G.toast(left === 1 ? G.t('dungeon.chestLocked.one', { n: left }) : G.t('dungeon.chestLocked.many', { n: left }), 'info', 4000),
+      heal: (hp, mana, x, y) => {
+        player.heal(player.maxHp * hp, 'orb');
+        player.restoreMana(player.maxMana * mana);
+        audio.play('levelUp', 0.5);
+        particles.burst('spark', x, y, 26, '#fff0d8');
+        waveHud.showBanner(G.t('dungeon.shrine'), G.t('dungeon.shrineSub'), '#f4ead2');
+      },
+      gift: (part, x, y) => {
+        player.heal(player.maxHp * part, 'orb');
+        particles.burst('spark', x, y, 14, '#9fe8c8');
+        G.toast(G.t('dungeon.trader.gift'), 'success', 5000);
+      },
+      shop: () => { shopMenu.open(); return shopMenu.isOpen; },
+      loot: dungeonLoot,
+      hitCrack: (c, x, y) => {
+        audio.play('hit', 0.8);
+        particles.burst('dissolve', x, y, 10, '#8c8f9d');
+      },
+      cracked: dungeonCrackOpen,
+      changed: (x, y, r) => dungeonScene.invalidateArea(x, y, r),
+      save: () => saveManager.save('dungeon'),
+    });
+    dungeonScene.special = sp;
+    sp.restore();
+    dungeonCrackSync();
+  }
+  function dungeonCrackSync() { // Treffer nur melden, solange es eine heile rissige Wand gibt
+    const sp = dungeonScene.special;
+    dungeonScene.walls.onStrike = sp.S.cracks.some((c) => !c.broken) ? (x, y, r, a, h) => sp.strike(x, y, r, a, h) : null;
+  }
+  function dungeonCrackOpen(c, silent) { // rissige Wand → Boden (Wände, Wegeraster, Bildkacheln, Karte)
+    const m = dungeonScene.map, tk = G.dungeonData.tiles;
+    for (const i of c.edge.gate) {
+      if (m.grid[i] !== tk.crack) continue;
+      m.grid[i] = tk.floor;
+      dungeonScene.walls.setSolid(i, false);
+      if (!silent) dungeonImage.refresh(i);
+    }
+    dungeonScene.invalidateGate(c.edge.gate);
+    if (silent) return;
+    dungeonCrackSync();
+    const x = (c.x0 + c.x1) / 2, y = (c.y0 + c.y1) / 2;
+    audio.play('chestOpen');
+    particles.burst('dissolve', x, y, 40, '#a5a8b6');
+    camera.shake(6);
+    G.toast(G.t('dungeon.secret') + ' ' + G.t('dungeon.secretSub'), 'success', 6000); // kein großes Banner: es verdeckte die Truhe
+  }
+  // Truhe: Glüglü und ein Gegenstand direkt ins Inventar (geht nie verloren, auch bei vollem Inventar). Chancen wie die Kiste im Shop.
+  function dungeonLoot(kind, x, y) {
+    const D = G.dungeonSpecialData.loot[kind], rarity = itemGen.rollRarity(G.chestData.byId[D.chest].chances);
+    const item = itemGen.generate({ rarity, ilvl: Math.max(progression.level, G.dungeonData.strength.wave), classId: player.classId });
+    progression.addGlueglue(D.glueglue);
+    inventory.add(item, true);
+    audio.play('chestOpen');
+    audio.play('drop_' + rarity);
+    particles.burst('spark', x, y, 24, G.itemData.rarities[rarity].color);
+    G.toast(G.t('dungeon.chest', { item: item.name, rarity: G.itemData.rarities[rarity].name, amount: D.glueglue }), 'success', 7000);
   }
   // Räume belegen (D2e): feste Stärke (D3a, js/data/dungeon.js strength) – in jeder Welt gleich, ohne Entfesselte; cleared = geräumte Räume
   function dungeonScaling(stufe) {

@@ -80,6 +80,7 @@
   }
 
   // ---------- Bilder, einmal je Sitzung ----------
+  const SPIKES = [[-0.48, -0.48], [0.48, -0.48], [0, 0], [-0.48, 0.48], [0.48, 0.48]]; // Löcher einer Stachelplatte
   const GRAIN = 512;
   let grainImg = null, softImg = null;
   function grain() { // feine Körnung und Flecken (Schwarz/Weiß mit Deckkraft), nahtlos wiederholbar
@@ -274,6 +275,53 @@
     },
   };
 
+  // ---------- Besondere Räume (N4): Truhe, Händlerstand, Strahlsockel ----------
+  DRAW.chest = function (g, r, p, L, ink) { // Steintruhe mit Metallbändern (b11), offen mit hellem Inneren
+    const x = p.x, y = p.y, w = p.w / 2, h = p.h / 2, B = '#4d6288', BH = '#7f97bf', BD = '#2f3e5a', M = '#a7adbb', MH = '#dfe3ea';
+    DRAW.shadow(g, x, y + 2, w, h);
+    if (p.open) {
+      body(g, [x - w, y - h - 10, x + w, y - h - 10, x + w - 3, y - 4, x - w + 3, y - 4], BD, ink, 3.5); // Deckel nach hinten
+      line(g, [x - w + 7, y - h - 4, x + w - 7, y - h - 4], M, 4);
+      body(g, [x - w, y - 8, x + w, y - 8, x + w, y + h, x - w, y + h], B, ink, 3.5);
+      body(g, [x - w + 7, y - 6, x + w - 7, y - 6, x + w - 9, y + 8, x - w + 9, y + 8], '#141724', ink, 2.5);
+    } else {
+      body(g, [x - w, y - 4, x + w, y - 4, x + w, y + h, x - w, y + h], B, ink, 3.5);
+      body(g, [x - w, y - 6, x - w + 5, y - h - 2, x - w + 16, y - h - 8, x + w - 16, y - h - 8, x + w - 5, y - h - 2, x + w, y - 6, x + w, y + 2, x - w, y + 2], BH, ink, 3.5);
+      line(g, [x - w + 15, y - h - 4, x + w - 15, y - h - 4], '#b5c6e2', 3);
+      for (const u of [-0.42, 0.42]) line(g, [x + u * w, y - h - 6, x + u * w, y], BD, 2);
+    }
+    for (const u of [-1, 1]) { body(g, [x + u * w, y - (p.open ? 8 : h - 2), x + u * (w - 11), y - (p.open ? 8 : h + 6), x + u * (w - 11), y + h, x + u * w, y + h], M, ink, 2.5); line(g, [x + u * (w - 4), y, x + u * (w - 4), y + h - 4], MH, 2); }
+    body(g, [x - w, y + 2, x + w, y + 2, x + w, y + 9, x - w, y + 9], M, ink, 2.5);
+    body(g, [x - 10, y - 4, x + 10, y - 4, x + 10, y + 16, x - 10, y + 16], MH, ink, 2.5);
+    disc(g, x, y + 4, 3.4, ink); line(g, [x, y + 5, x, y + 11], ink, 3);
+  };
+  DRAW.emitter = function (g, r, p, L, ink) { // Sockel der Lichtstrahlfalle (b11)
+    const R = p.r;
+    DRAW.shadow(g, p.x, p.y, R, R);
+    body(g, [p.x - R, p.y - R * 0.6, p.x + R, p.y - R * 0.6, p.x + R, p.y + R * 1.1, p.x - R, p.y + R * 1.1], L.stone.dark, ink, 3);
+    disc(g, p.x, p.y - 2, R * 0.9, L.stone.base, ink, 3);
+    line(g, [p.x - 9, p.y - 11, p.x + 9, p.y + 7], L.stone.dark, 3); line(g, [p.x + 9, p.y - 11, p.x - 9, p.y + 7], L.stone.dark, 3);
+    disc(g, p.x, p.y - 2, 5.5, '#3a1512', ink, 2);
+  };
+  DRAW.stall = function (g, r, p, L, ink) { // Glimmhuts Stand (b10): Theke, blaues Tuch, Laterne; dahinter sein Pilzhut
+    const x = p.x, y = p.y, w = p.w / 2, h = p.h / 2;
+    DRAW.shadow(g, x, y + 6, w, h * 1.1);
+    for (const u of [-1, 1]) body(g, [x + u * w - 9, y - h - 34, x + u * w + 9, y - h - 34, x + u * w + 9, y + h, x + u * w - 9, y + h], L.stone.base, ink, 3);
+    disc(g, x - 6, y - 26, 21, '#8a4a6c', ink, 3.5); // Glimmhut von oben: Hut, Punkte, Augen
+    for (const [a, b, c] of [[-16, -32, 4.5], [-2, -38, 4], [6, -27, 4.5], [-9, -20, 3.5]]) disc(g, x + a, y + b, c, '#e8f6f2');
+    g.beginPath(); g.arc(x - 6, y - 26, 16, Math.PI * 1.05, Math.PI * 1.6); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2.5; g.stroke();
+    body(g, [x - 16, y - 13, x + 4, y - 13, x + 2, y - 3, x - 14, y - 3], '#f0e2cc', ink, 2.5); disc(g, x - 11, y - 8, 1.8, ink); disc(g, x - 1, y - 8, 1.8, ink);
+    body(g, [x - w + 12, y - 2, x + w - 12, y - 2, x + w - 12, y + h, x - w + 12, y + h], css(shade(rgb(L.stone.dark), -0.1)), ink, 3.5); // Theke
+    body(g, [x - w + 8, y - 6, x + w - 8, y - 6, x + w - 8, y + 13, x - w + 8, y + 13], L.stone.base, ink, 3);
+    line(g, [x - w + 14, y - 2, x + w - 14, y - 2], L.stone.hi, 2.5);
+    for (const [a, c, d] of [[-52, '#7fc0a8', 6], [-36, '#9cc8e6', 5], [30, '#dfe3ea', 6]]) { body(g, [x + a - d, y + 7, x + a - d, y - 3, x + a - 2, y - 7, x + a - 2, y - 12, x + a + 2, y - 12, x + a + 2, y - 7, x + a + d, y - 3, x + a + d, y + 7], c, ink, 2.2); line(g, [x + a - d + 3, y - 1, x + a - d + 3, y + 4], '#ffffff', 1.6); } // Fläschchen
+    const q = [x - w - 6, y - h - 40, x + w + 6, y - h - 40, x + w + 2, y - h - 14, x + w * 0.62, y - h - 2, x + w * 0.25, y - h - 9, x - w * 0.2, y - h + 1, x - w * 0.6, y - h - 8, x - w - 2, y - h - 4];
+    body(g, q, '#3d5c94', ink, 3.5); g.save(); poly(g, q); g.clip(); // Tuch
+    for (let k = -4; k < 5; k++) { line(g, [x + k * 24, y - h - 40, x + k * 26 + 5, y - h + 4], 'rgba(20,32,62,0.55)', 4); line(g, [x + k * 24 + 8, y - h - 40, x + k * 26 + 12, y - h + 4], 'rgba(150,180,230,0.4)', 3); }
+    line(g, [x - w, y - h - 37, x + w, y - h - 37], '#8fabdc', 3); g.restore();
+    disc(g, x + w - 24, y - 8, 9, '#fff0d0', ink, 3); line(g, [x + w - 24, y - 17, x + w - 24, y - 24], ink, 3); // Laterne
+  };
+
   // ---------- Flacher Schmuck (blass, ohne dunklen Fuß) ----------
   const FLAT = {
     pebbles(g, r, f, L) {
@@ -318,6 +366,38 @@
     moss(g, r, f, L) {
       for (let n = 0; n < 16; n++) { const a = r() * TAU, d = Math.sqrt(r()) * f.size; disc(g, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.6, 2 + r() * 5, css(mixc(rgb(L.floor.joint), rgb(L.floor.base), 0.3 + r() * 0.4), 0.5)); }
     },
+    shrine(g, r, f, L) { // Heiligtum: Steinring mit Sonne (b10); benutzt erloschen
+      const R = f.size, x = f.x, y = f.y, on = !f.used, ink = '#0a0b10', ring = on ? '#aab0c2' : '#656a7a', in1 = on ? '#4c5470' : '#2c303d', sun = on ? '#f4e6cb' : '#4c505e';
+      g.fillStyle = 'rgba(0,0,0,0.35)'; disc(g, x + 3, y + 5, R, 'rgba(0,0,0,0.35)');
+      disc(g, x, y, R, ring, ink, 3.5); disc(g, x, y, R * 0.8, in1, ink, 3);
+      for (let k = 0; k < 16; k++) { const a = (k + 0.5) / 16 * TAU; line(g, [x + Math.cos(a) * R * 0.82, y + Math.sin(a) * R * 0.82, x + Math.cos(a) * R * 0.98, y + Math.sin(a) * R * 0.98], 'rgba(10,11,16,0.6)', 2); }
+      g.beginPath(); g.arc(x, y, R * 0.95, Math.PI * 1.05, Math.PI * 1.7); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2.5; g.stroke();
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, l = k % 2 ? 0.56 : 0.7, w = 0.2; body(g, [x + Math.cos(a - w) * R * 0.34, y + Math.sin(a - w) * R * 0.34, x + Math.cos(a) * R * l, y + Math.sin(a) * R * l, x + Math.cos(a + w) * R * 0.34, y + Math.sin(a + w) * R * 0.34], sun, ink, 2); }
+      disc(g, x, y, R * 0.28, sun, ink, 3); disc(g, x, y, R * 0.18, in1, ink, 2);
+      for (let k = 0; k < 4; k++) { const a = k / 4 * TAU; g.save(); g.translate(x + Math.cos(a) * R * 0.92, y + Math.sin(a) * R * 0.92); g.rotate(a); body(g, [-10, -11, 10, -11, 10, 11, -10, 11], ring, ink, 3); line(g, [-5, -6, -5, 6], 'rgba(255,255,255,0.5)', 2); g.restore(); }
+    },
+    rug(g, r, f) { // Teppich vor dem Stand
+      const w = f.w / 2, h = f.h / 2, x = f.x, y = f.y, ink = 'rgba(10,11,16,0.9)';
+      for (let k = -4; k <= 4; k++) for (const u of [-1, 1]) line(g, [x + u * w, y + k * h / 4.6, x + u * (w + 7), y + k * h / 4.6], '#8fa0c0', 3);
+      body(g, [x - w, y - h, x + w, y - h, x + w, y + h, x - w, y + h], '#33497a', ink, 3);
+      g.strokeStyle = '#8fa6d2'; g.lineWidth = 3; g.strokeRect(x - w + 8, y - h + 8, f.w - 16, f.h - 16);
+      g.strokeStyle = 'rgba(143,166,210,0.45)'; g.lineWidth = 2; g.strokeRect(x - w + 15, y - h + 15, f.w - 30, f.h - 30);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; line(g, [x + Math.cos(a) * 9, y + Math.sin(a) * 9, x + Math.cos(a) * 19, y + Math.sin(a) * 15], '#c5d2ec', 2.5); }
+      disc(g, x, y, 7, '#c5d2ec');
+    },
+    plate(g, r, f, L) { // Stachelplatte, eingefahren (b11)
+      const h = f.size, x = f.x, y = f.y, ink = '#0a0b10';
+      body(g, [x - h, y - h, x + h, y - h, x + h, y + h, x - h, y + h], L.stone.dark, ink, 3);
+      body(g, [x - h + 7, y - h + 7, x + h - 7, y - h + 7, x + h - 7, y + h - 7, x - h + 7, y + h - 7], css(mixc(rgb(L.stone.dark), rgb(L.stone.base), 0.45)), ink, 2);
+      line(g, [x - h + 11, y + h - 11, x - h + 11, y - h + 11, x + h - 11, y - h + 11], css(rgb(L.stone.hi), 0.6), 2);
+      for (const [a, b] of SPIKES) disc(g, x + a * h, y + b * h, 7, '#08090d', css(rgb(L.stone.hi), 0.35), 2);
+    },
+    lane(g, r, f, L) { // Bahn der Lichtstrahlfalle: eingelassene Rinne
+      const h = f.h / 2;
+      g.fillStyle = 'rgba(8,9,13,0.5)'; g.fillRect(f.x - 20, f.y - h, 40, f.h);
+      for (const u of [-20, 20]) line(g, [f.x + u, f.y - h, f.x + u, f.y + h], css(rgb(L.stone.hi), 0.4), 2.5);
+      for (let v = -h + 30; v < h - 10; v += 34) line(g, [f.x - 11, f.y + v, f.x + 11, f.y + v], css(rgb(L.stone.base), 0.35), 2);
+    },
     shards(g, r, f, L) { // flache Splitter (Kristall, Spiegel)
       for (let n = 0; n < 4; n++) {
         const x = f.x + (r() - 0.5) * f.size * 2.6, y = f.y + (r() - 0.5) * f.size * 2, s = 4 + r() * 6, p = blob(r, x, y, s, s * 0.6, 4, 0.35);
@@ -345,12 +425,13 @@
       this.glows = [];         // bewegte Lichter: { x, y, r, hex, phase }
       this.drips = [];         // Tropfen in Pfützen: { x, y, r, phase, hex }
       this._collectWalls();
-      for (const p of map.props || []) this._put(this.solids, p, p.x - 110, p.y - 120, p.x + 110, p.y + 110);
+      for (const p of map.props || []) this._put(this.solids, p, p.x - 120, p.y - 130, p.x + 120, p.y + 120);
       for (const f of map.flat || []) {
         this._put(this.flats, f, f.x - f.size * 2.5 - 10, f.y - f.size * 2.5 - 10, f.x + f.size * 2.5 + 10, f.y + f.size * 2.5 + 10);
         if (f.kind === 'puddle') this.drips.push({ x: f.x, y: f.y, r: f.size * 0.5, phase: h2(f.seed, 1, 2) * 7, hex: D.wings[f.wing].floor.puddle });
       }
       for (const R of map.rooms) {
+        if (map.special && map.special.rooms[R.id]) continue; // dort stehen Heiligtum, Stand oder Truhe
         const T = map.tile, x = (R.x + R.w / 2) * T, y = (R.y + R.h / 2) * T, r = Math.min(R.w, R.h) * T * (R.round ? 0.34 : 0.27);
         this._put(this.marks, { x, y, r, wing: R.wing || 'mitte', seed: R.id * 97 + this.seed }, x - r, y - r, x + r, y + r);
       }
@@ -850,19 +931,51 @@
         const n = 4, w = len / n;
         for (let k = 0; k < n; k++) {
           const a = -h + k * w, b = a + w, mid = k === 1 || k === 2, i0 = k === 2 ? 7 : 0, i1 = k === 1 ? 7 : 0;
+          g.save();
+          if (mid) { const s = k === 1 ? -1 : 1; g.translate((a + b) / 2, s * 3); g.rotate(s * -0.11); g.translate(-(a + b) / 2, 0); } // die mittleren Blöcke sind verrutscht
           body(g, [a + i0, -v, b - i1, -v, b - i1 * 2.4, v, a + i0 * 2.4, v], fr, ink, 3.5);
           body(g, [a + i0, -v, b - i1, -v, b - i1 * 1.9, v - 14, a + i0 * 1.9, v - 14], css(shade(top, (r() - 0.5) * 0.12)), ink, 2.5);
           line(g, [a + i0 + 6, -v + 5, b - i1 - 6, -v + 5], hi, 2.6);
+          g.save(); poly(g, [a + i0, -v, b - i1, -v, b - i1 * 2.4, v, a + i0 * 2.4, v]); g.clip(); g.globalAlpha = 0.85; g.drawImage(grain(), Math.floor(r() * 300), Math.floor(r() * 300), 128, 128, a, -v, 128, 128); g.restore();
           if (mid) for (let c = 0; c < 2; c++) { const s = k === 1 ? -1 : 1, y0 = -v + 12 + c * 24; line(g, [0, y0, s * 16, y0 + 6 - r() * 12, s * 30, y0 + 9 - r() * 16, s * 46, y0 + 10 - r() * 20], css(rgb(ink), 0.9), 2.6); }
+          g.restore();
         }
         line(g, [-2, -v, 5, -v * 0.4, -5, v * 0.2, 3, v], '#050509', 6);
-        for (let k = 0; k < 4; k++) body(g, blob(r, (r() - 0.5) * 60, (k & 1 ? 1 : -1) * (v + 7 + r() * 8), 5 + r() * 4, 4 + r() * 3, 6, 0.3), css(shade(top, -0.2)), ink, 2);
+        for (let k = 0; k < 10; k++) body(g, blob(r, (r() - 0.5) * 90, (k & 1 ? 1 : -1) * (v + 8 + r() * 14), 6 + r() * 7, 5 + r() * 5, 6, 0.3), css(shade(top, -0.1 - r() * 0.2)), ink, 2.5);
       });
     }
 
     _crackOpen(g, B, wide, E) { // zerschlagene Wand: Stümpfe und Schutt am Rand
       const r = G.dungeonMap.rng((E.gate[0] * 61 + this.seed) >>> 0), cx = B.x + B.w / 2, cy = B.y + B.h / 2, L = this.L.wings[this.wingAt(cx, cy, 0.5)];
       this._local(g, B, wide, (len) => { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) DRAW.boulder(g, r, s * (len / 2 - 6 - r() * 20), -26 + k * 17, 8 + r() * 6, L.stone, this.L.ink); });
+    }
+
+    _spike(ctx, x, y, h) { // ein Stachel (ohne Allokation)
+      ctx.beginPath(); ctx.moveTo(x - 8, y + 3); ctx.lineTo(x, y + 3 - h); ctx.lineTo(x + 8, y + 3); ctx.lineTo(x, y + 8); ctx.closePath();
+      ctx.fillStyle = '#cfd6e4'; ctx.fill(); ctx.strokeStyle = this.L.ink; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y + 3 - h); ctx.lineTo(x + 8, y + 3); ctx.lineTo(x, y + 8); ctx.closePath(); ctx.fillStyle = '#8a93a8'; ctx.fill();
+    }
+
+    // Besondere Räume je Bild: Schein des Heiligtums, Laterne, ausgefahrene Stacheln, bebende rissige Wand
+    renderSpecial(ctx, camX, camY, viewW, viewH, time, S) {
+      const near = (x, y) => x > camX - 160 && x < camX + viewW + 160 && y > camY - 160 && y < camY + viewH + 160, fog = S.fog;
+      for (const id in S.S.rooms) {
+        const q = S.S.rooms[id];
+        if (fog && !fog.visited[id]) continue;
+        if (q.type !== 'falle' && !near(q.x, q.y)) continue;
+        if (q.type === 'heil' && !q.art.used) { ctx.globalAlpha = 0.72 + 0.14 * Math.sin(time * 2); ctx.drawImage(glow(this.L.sun), q.x - 230, q.y - 230, 460, 460); }
+        else if (q.type === 'haendler') { ctx.globalAlpha = 0.6 + 0.07 * Math.sin(time * 3.1); ctx.drawImage(glow('#ffe9c4'), q.x + 68 - 130, q.y - 126 - 130, 260, 260); }
+        else if (q.chest && !q.chest.open) { ctx.globalAlpha = 0.5 + 0.12 * Math.sin(time * 2.4); ctx.drawImage(glow(this.L.sun), q.x - 130, q.y - 130, 260, 260); }
+        if (q.plates) for (let k = 0; k < q.plates.length; k++) {
+          const p = q.plates[k], t = p.up === undefined ? 9 : q.t - p.up, K = G.dungeonSpecialData.trap.spike;
+          if (t < 0 || t > K.active + 0.25 || !near(p.x, p.y)) continue;
+          const u = t < 0.07 ? t / 0.07 : t > K.active ? 1 - (t - K.active) / 0.25 : 1, h = G.dungeonSpecialData.trap.plate / 2;
+          ctx.globalAlpha = 1;
+          for (const [a, b] of SPIKES) { const x = p.x + a * h, y = p.y + b * h; this._spike(ctx, x, y, 27 * u); }
+        }
+      }
+      ctx.globalAlpha = 1;
+      for (const c of S.S.cracks) if (c.shake > 0) { ctx.globalAlpha = c.shake / 0.15 * 0.5; ctx.fillStyle = '#ffffff'; ctx.fillRect(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0); ctx.globalAlpha = 1; }
     }
 
     // ---------- Kleine Bewegung (je Bild): Lichtflimmern an den Sonnen, Tropfen in Pfützen ----------

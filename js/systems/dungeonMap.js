@@ -449,6 +449,10 @@
       return this._ray(x0, y0, x1, y1) >= 1 && this._ray(x0 + ox, y0 + oy, x1 + ox, y1 + oy) >= 1 && this._ray(x0 - ox, y0 - oy, x1 - ox, y1 - oy) >= 1;
     }
 
+    // Treffer des Spielers auf rissige Wände (0.10 N4): Kreis um (x, y), wahlweise Bogen (angle, half). onStrike setzt main.js, solange es
+    // in der Karte noch eine unzerstörte gibt; sonst null (kein Aufwand)
+    strike(x, y, r, angle, half) { if (this.onStrike) this.onStrike(x, y, r, angle, half); }
+
     setSolid(i, solid) {
       this.solid[i] = solid ? 1 : 0;
       this.version++; // Wegeraster baut beim nächsten flowFrom neu

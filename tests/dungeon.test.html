@@ -24,7 +24,9 @@
   <script src="../js/systems/obstacles.js"></script>
   <script src="../js/systems/dungeonMap.js"></script>
   <script src="../js/data/dungeonLook.js"></script>
+  <script src="../js/data/dungeonSpecial.js"></script>
   <script src="../js/systems/dungeonProps.js"></script>
+  <script src="../js/systems/dungeonSpecial.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -301,7 +303,7 @@
             const l = m.props.filter((p) => p.room === R.id);
             if (R.type === 'kampf') assert(l.length > 0, seed + ': Kampfraum ' + R.id + ' ohne Stein');
             if (R.type === 'boss' || R.type === 'aurelith') assert(!l.length, seed + ': Stein in der Arena');
-            for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) assert(Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) >= size(l[i]) + size(l[j]) + P.minGap - 0.01, seed + ': Steine zu nah');
+            for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) assert((l[i].fixed && l[j].fixed) || Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) >= size(l[i]) + size(l[j]) + P.minGap - 0.01, seed + ': Steine zu nah');
           }
           if (seed <= 20) { const m2 = G.dungeonMap.generate(seed); G.placeDungeonProps(m2); assert(JSON.stringify(m2.props) === JSON.stringify(m.props) && JSON.stringify(m2.flat) === JSON.stringify(m.flat), seed + ': nicht gleich'); }
         }
@@ -1394,6 +1396,149 @@
       assert(!g.dungeonScene() && g.dungeonRun.lauf === null, 'Lauf nicht beendet');
     });
     tidy();
+    await test('Besondere Räume (N4): Heiligtum, Truhe, Händler und rissige Wand wirken genau einmal je Lauf; die Kammer ist vorher auf der Karte nicht zu sehen', () => {
+      const step = (n) => { for (let i = 0; i < n; i++) g.loop.update(1 / 60); }; // ohne Auffüllen des Lebens
+      const at = (x, y) => { g.player.setPosition(x, y); step(2); };
+      let notes = [];
+      for (const seed of [21, 4]) {
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        assert(startSeed(seed), 'Start');
+        a.G.dungeonData.sleep.maxAwake = 0; // ohne Kampf
+        g.enemySystem.clear();
+        const sc = g.dungeonScene(), m = sc.map, S = m.special, V = g.dungeonRun.lauf.verbraucht, T = m.tile, p = g.player;
+        { // Truhen sind versiegelt, bis genug Räume geräumt sind
+          const q = Object.values(S.rooms).find((x) => x.chest && x.type !== 'geheim'), n = g.inventory.items.length, need = a.G.dungeonSpecialData.chest.rooms, fights = m.rooms.filter((R) => R.type === 'kampf');
+          for (let k = 0; k < need; k++) { if (q) { at(q.x, q.y + q.chest.h / 2 + p.radius + 6); assert(!q.chest.open && g.inventory.items.length === n, 'Truhe nach ' + k + ' Räumen offen'); } p.hp = p.maxHp; g.dungeonRun.clearRoom(fights[k].id); }
+        }
+        for (const id in S.rooms) {
+          const q = S.rooms[id];
+          if (q.type === 'heil') {
+            p.hp = p.maxHp; if (p.usesMana()) p.mana = p.maxMana;
+            at(q.x, q.y); assert(!V['h' + id], 'bei vollem Leben verbraucht');
+            p.hp = p.maxHp * 0.3; step(2);
+            assert(p.hp >= p.maxHp - 1 && V['h' + id] === 1, 'heilt nicht: ' + p.hp + '/' + p.maxHp);
+            p.hp = p.maxHp * 0.3; step(10);
+            assert(p.hp < p.maxHp * 0.6, 'heilt zweimal');
+            p.hp = p.maxHp;
+          } else if (q.chest) {
+            if (q.type === 'geheim') continue;
+            const n = g.inventory.items.length, gold = g.progression.glueglue;
+            at(q.x, q.y + q.chest.h / 2 + p.radius + 6);
+            assert(g.inventory.items.length >= n + 1 && g.progression.glueglue >= gold + a.G.dungeonSpecialData.loot[q.type].glueglue && /* Quests können dabei zusätzlich belohnen */ q.chest.open, q.type + ': Beute ' + (g.inventory.items.length - n) + ', Glüglü ' + (g.progression.glueglue - gold));
+            const n1 = g.inventory.items.length; p.hp = p.maxHp; step(30); p.hp = p.maxHp;
+            assert(g.inventory.items.length === n1, 'Truhe doppelt');
+          } else if (q.type === 'haendler') {
+            p.hp = p.maxHp * 0.2;
+            at(q.x, q.y + 120); assert(!g.shopMenu.isOpen, 'Shop neben dem Teppich');
+            at(q.x, q.y); assert(g.shopMenu.isOpen && V.g === 1 && p.hp > p.maxHp * 0.6, 'Händler: offen ' + g.shopMenu.isOpen + ', Leben ' + (p.hp / p.maxHp).toFixed(2));
+            g.shopMenu.close(); step(20); assert(!g.shopMenu.isOpen, 'Shop öffnet sofort wieder');
+            p.hp = p.maxHp * 0.2; at(q.x, q.y + 120); at(q.x, q.y); assert(g.shopMenu.isOpen && p.hp < p.maxHp * 0.4, 'Geschenk doppelt'); g.shopMenu.close(); p.hp = p.maxHp;
+          }
+        }
+        for (const c of S.cracks) { // echte Angriffe aus dem Gang
+          const gate = c.edge.gate, cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2, A = m.rooms[c.edge.a], B = m.rooms[c.room], dx = Math.sign(A.cx - B.cx), dy = Math.sign(A.cy - B.cy);
+          at(cx + dx * 62, cy + dy * 62);
+          const im = g.dungeonImage || null, C = a.G.dungeonData.mapColors;
+          assert(GO.walls.blocked(gate[0] % m.size, Math.floor(gate[0] / m.size)), 'Wand nicht fest');
+          if (im) { const o = gate[0] * 4, d = im.data.data, w = im.colors.wall; assert(d[o + 3] === 0 || (d[o] === w[0] && d[o + 1] === w[1]), 'Riss auf der Karte sichtbar'); }
+          p.aimAngle = Math.atan2(-dy, -dx) + Math.PI; // vom Riss weg: nichts
+          for (let k = 0; k < 4; k++) { g.combat.performAttack(p); step(14); p.aimAngle = Math.atan2(-dy, -dx) + Math.PI; }
+          const away = c.hits;
+          let hits = 0;
+          for (; hits < 12 && !c.broken; hits++) { p.aimAngle = Math.atan2(-dy, -dx); g.combat.performAttack(p); step(14); }
+          assert(c.broken && hits >= 3 && V['r' + c.room] === 1, 'Wand bricht nicht: ' + hits + ' Angriffe, ' + c.hits + ' Treffer');
+          assert(away === 0, 'Treffer beim Schlag in die andere Richtung');
+          assert(!GO.walls.blocked(gate[0] % m.size, Math.floor(gate[0] / m.size)), 'Weg nicht frei');
+          const q = S.rooms[c.room], n = g.inventory.items.length;
+          at(q.x, q.y + q.chest.h / 2 + p.radius + 6);
+          assert(g.inventory.items.length >= n + 1 && q.chest.open, 'Geheimtruhe');
+        }
+        assert(GO.walls.onStrike === null, 'Treffer werden weiter gemeldet');
+        // Tod: Verbrauchtes bleibt verbraucht (gleicher Lauf, gleiche Szene)
+        const V0 = JSON.stringify(V); p.shield = 0; p.takeDamage(1e9); step(3);
+        assert(g.dungeonRun.lauf && g.dungeonRun.lauf.wiederbelebungen === 2 && JSON.stringify(g.dungeonRun.lauf.verbraucht) === V0 && sc.special.used === g.dungeonRun.lauf.verbraucht, 'nach dem Tod: ' + JSON.stringify(g.dungeonRun.lauf));
+        const nT = g.inventory.items.length; for (const id in S.rooms) if (S.rooms[id].chest) { const q = S.rooms[id]; at(q.x, q.y + q.chest.h / 2 + p.radius + 6); p.hp = p.maxHp; }
+        assert(g.inventory.items.length === nT, 'Truhen nach dem Tod noch einmal');
+        notes.push(S.cracks.length + ' Kammern');
+      }
+      a.G.dungeonData.sleep.maxAwake = 80;
+      g.dungeonGiveUp();
+      return notes.join(', ');
+    });
+
+    await test('Rissige Wand: jede Klasse bekommt sie mit dem Grundangriff auf; Gegner-Geschosse nicht', () => {
+      const p = g.player, keep = p.classId, out = [];
+      for (const id of Object.keys(a.G.classes)) {
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        p.setClass ? p.setClass(id) : 0;
+        if (p.classId !== id) { out.push(id + ' übersprungen'); continue; }
+        assert(startSeed(21), 'Start');
+        a.G.dungeonData.sleep.maxAwake = 0;
+        g.enemySystem.clear();
+        const m = g.dungeonScene().map, c = m.special.cracks[0], A = m.rooms[c.edge.a], B = m.rooms[c.room], dx = Math.sign(A.cx - B.cx), dy = Math.sign(A.cy - B.cy);
+        p.setPosition((c.x0 + c.x1) / 2 + dx * 62, (c.y0 + c.y1) / 2 + dy * 62); step(2);
+        let n = 0;
+        for (; n < 15 && !c.broken; n++) { p.aimAngle = Math.atan2(-dy, -dx); g.combat.performAttack(p); step(24); }
+        assert(c.broken, id + ' schafft die Wand nicht (' + c.hits + ' Treffer)');
+        out.push(id + ' ' + n);
+      }
+      a.G.dungeonData.sleep.maxAwake = 80;
+      if (g.dungeonRun.lauf) g.dungeonGiveUp();
+      if (p.setClass) p.setClass(keep);
+      return out.join(', ');
+    });
+
+    await test('Fallenraum (N4): Warnung mindestens 1 s vor jedem Treffer, der sichere Weg trifft nie, Gegner verlieren auch Leben, außerhalb ruht alles', () => {
+      let rooms = 0, hits = 0;
+      for (let seed = 1; seed < 40 && rooms < 3; seed++) {
+        const probe = a.G.dungeonMap.generate(seed);
+        if (!probe.rooms.some((R) => R.type === 'falle')) continue;
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        assert(startSeed(seed), 'Start');
+        a.G.dungeonData.sleep.maxAwake = 0;
+        g.enemySystem.clear();
+        const m = g.dungeonScene().map, p = g.player, id = m.rooms.find((R) => R.type === 'falle').id, q = m.special.rooms[id], K = a.G.dungeonSpecialData.trap, R = m.rooms[id], Z = g.enemySystem.zones;
+        step(30); assert(Z.active.length === 0, 'Fallen laufen ohne Spieler');
+        // auf jeder dritten Platte stehen: Treffer erst nach voller Warnung
+        const P0 = q.plates[0];
+        p.setPosition(P0.x, P0.y); p.passiveInvuln = 0; p.invulnTime = 0;
+        let first = -1, hurt = -1, took = 0;
+        const td = p.takeDamage;
+        p.takeDamage = function (n) { took += n; return 0; }; // zählen statt sterben (Testspieler Stufe 1)
+        const e = g.enemySystem.spawnEnemy('skeletonWarrior', P0.x + 20, P0.y, g.dungeonRoster.scaling); const ehp = e.hp;
+        const act = e.def.behavior; e.stunTime = 99;
+        for (let t = 0; t < 60 * 9 && hurt < 0; t++) {
+          p.hp = p.maxHp; took = 0; e.cooldown = 99; e.attackCooldown = 99; if (e.alive) { e.x = P0.x + 20; e.y = P0.y; e.state = 'move'; }
+          g.player.setPosition(P0.x, P0.y);
+          g.loop.update(1 / 60);
+          if (first < 0 && Z.active.some((z) => Math.hypot(z.x - P0.x, z.y - P0.y) < 2)) first = t;
+          if (took > 0 && Z.active.some((z) => Math.hypot(z.x - P0.x, z.y - P0.y) < 2 && z.fired)) hurt = t;
+        }
+        assert(first >= 0 && hurt > 0 && (hurt - first) / 60 >= 1, 'Warnung ' + ((hurt - first) / 60).toFixed(2) + ' s');
+        step(2);
+        assert(took > 0, 'kein Schaden');
+        assert(!e.alive || e.hp <= ehp - e.maxHp * K.enemy * 0.9, 'Gegner heil');
+        g.enemySystem.clear();
+        // sichere Punkte: 20 Stellen, je 11 s kein Treffer
+        const r = a.G.dungeonMap.rng(seed * 7 + 1);
+        for (let n = 0, k = 0; n < 8 && k < 400; k++) {
+          const x = (R.x + 0.6 + r() * (R.w - 1.2)) * m.tile, y = (R.y + 0.6 + r() * (R.h - 1.2)) * m.tile;
+          if (a.G.dungeonSpecial.danger(x, y, q.plates, q.beams) || GO.overlaps(x, y, p.radius)) continue;
+          n++; hits++;
+          for (let t = 0; t < 60 * 11; t++) { p.setPosition(x, y); p.hp = p.maxHp; took = 0; g.loop.update(1 / 60); assert(took === 0, 'Treffer am sicheren Platz: Startwert ' + seed); }
+        }
+        p.setPosition(m.start.x, m.start.y); step(240);
+        assert(Z.active.length === 0, 'Fallen laufen weiter');
+        assert(q.t === 0 && q.plates.every((x) => x.up === undefined && x.at === undefined) && q.beams.every((x) => x.at === undefined), 'Fallen nicht zurückgesetzt (sonst Riesenstacheln)');
+        delete p.takeDamage;
+        assert(p.takeDamage === td, 'takeDamage');
+        rooms++;
+      }
+      a.G.dungeonData.sleep.maxAwake = 80;
+      g.dungeonGiveUp();
+      return rooms + ' Räume, ' + hits + ' sichere Stellen je 11 s';
+    });
+
     await test('Im Dungeon gesperrt: Turm, Weltwechsel, Prestige; Fenster zeigt nur „Aufgeben“; Aufgeben beendet', async () => {
       assert(startSeed(9), 'Start');
       assert((await g.startTowerRun()) === false && g.towerState().place === 'main', 'Turmlauf im Dungeon');
@@ -1449,7 +1594,19 @@
       const arena = m.rooms.find((R) => R.type === 'boss'), fight = m.rooms.filter((R) => R.type === 'kampf');
       g.player.setPosition((arena.x + arena.w / 2) * m.tile, (arena.y + arena.h / 2) * m.tile); step(2);
       const target = fight[fight.length - 1];
-      g.dungeonRun.clearRoom(fight[0].id); g.dungeonRun.clearRoom(target.id);
+      g.dungeonRun.clearRoom(fight[0].id); g.dungeonRun.clearRoom(fight[1].id); g.dungeonRun.clearRoom(target.id);
+      // besondere Räume (N4): Truhe öffnen und Wand zerschlagen, Quest speichert mitten in der Beute
+      const sp = g.dungeonScene().special, tid = Object.keys(m.special.rooms).find((k) => m.special.rooms[k].chest && m.special.rooms[k].type !== 'geheim') || null, cr = m.special.cracks[0];
+      const items0 = g.inventory.items.length, add = g.inventory.add;
+      g.inventory.add = function () { const ok = add.apply(this, arguments); g.saveManager.save('quest'); return ok; };
+
+      if (tid) { const q = m.special.rooms[tid]; g.player.setPosition(q.x, q.y + q.chest.h / 2 + g.player.radius + 6); step(2); assert(q.chest.open, 'Truhe zu'); }
+      g.inventory.add = add;
+      sp.open(cr, false);
+      g.dungeonRun.lauf.verbraucht.h99 = 1; g.dungeonRun.lauf.verbraucht.g = 1; // Heiligtum und Geschenk ebenso
+      const items1 = g.inventory.items.length;
+      assert(items1 >= items0 + (tid ? 1 : 0), 'Beute ' + (items1 - items0));
+      g.player.hp = g.player.maxHp;
       g.enemySystem.clear(); // keine wachen Gegner: normal geschlossen
       const L0 = JSON.parse(JSON.stringify(g.dungeonRun.lauf));
       a.quit(true);
@@ -1467,6 +1624,12 @@
         assert(inRoom === target.id, 'nicht im letzten geräumten Raum (Raum ' + inRoom + ')');
         for (const id of L.geraeumt) assert(b.g.dungeonRoster.byRoom[id].every((r) => r.dead), 'geräumter Raum ' + id + ' wieder voll');
         assert(b.g.dungeonFog.visited[arena.id] === 1, 'besuchte Arena nicht aufgedeckt');
+        assert(L.verbraucht['r' + cr.room] === 1 && (!tid || L.verbraucht['s' + tid] === 1), 'Verbrauchtes fehlt: ' + JSON.stringify(L.verbraucht));
+        assert(L.verbraucht.h99 === 1 && L.verbraucht.g === 1 && b.g.dungeonScene().special.used === b.g.dungeonRun.lauf.verbraucht, 'Heiligtum/Geschenk nach Neustart');
+        assert(b.g.inventory.items.length === items1, 'Gegenstände nach Neustart ' + b.g.inventory.items.length + ' statt ' + items1);
+        for (const i of cr.edge.gate) assert(!b.G.obstacles.walls.blocked(i % bm.size, Math.floor(i / bm.size)), 'zerschlagene Wand wieder zu');
+        if (tid) { const q = bm.special.rooms[tid]; assert(q.chest.open, 'Truhe wieder zu'); b.g.player.setPosition(q.x, q.y + 50); for (let i = 0; i < 5; i++) { b.g.player.hp = b.g.player.maxHp; b.g.loop.update(1 / 60); } assert(b.g.inventory.items.length === items1, 'Truhe nach Neustart noch einmal'); }
+        b.g.enemySystem.clear();
         restartNote = 'Raum ' + target.id + ', ' + L.geraeumt.length + ' geräumt';
       } finally { b.quit(true); }
       return restartNote;
