@@ -18,9 +18,9 @@
 
   const script = {
     init(e, kit) {
-      const bk = e.bk, W = kit.sys.world;
+      const bk = e.bk;
       bk.scene = kit.sys.roomScene ? kit.sys.roomScene() : null;
-      bk.cx = W.width / 2; bk.cy = W.height / 2;
+      bk.cx = kit.area(kit.sys).x; bk.cy = kit.area(kit.sys).y;
       bk.side = COLD; bk.sideT = bk.def.side.every; bk.flick = 0;
       bk.swap = { t: 0, dur: 1, x: 0, y: 0 };              // Platztausch (Handler echoswap)
       bk.snap = { w: -1, t: 0, dmg: 0, o: null, serial: 0 }; // Klon-Echo

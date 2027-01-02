@@ -118,10 +118,10 @@
       // Sporenwelle: Warnkreise an den Rändern (windup s), dann je Bahn eine Wolke, die geradeaus über die Arena treibt
       sporewave: {
         start(e, st, m, kit, sys) {
-          const W = sys.world, r = m.zone.radius;
+          const A = kit.area(sys), r = m.zone.radius;
           st.n = 0;
           for (let k = 0; k < m.lanes.length && k < 8; k++) {
-            const L = m.lanes[k], x = W.width / 2 + L[0], y = L[1] > 0 ? r + 20 : W.height - r - 20;
+            const L = m.lanes[k], x = A.x + L[0], y = L[1] > 0 ? A.y - A.hh + r + 20 : A.y + A.hh - r - 20;
             const w = kit.warn(G.BossKit.W_CIRCLE, x, y, m.windup);
             if (!w) continue;
             w.r = r;
@@ -137,12 +137,12 @@
           st.t += dt;
           kit._walk(e, dt, p, sys);
           if (st.t < m.windup) return false;
-          const H = sys.world.height;
+          const mid = kit.area(sys).y;
           for (let i = 0; i < st.n; i++) {
             const w = kit.warns[st.w[i]];
             if (!w || !w.on) continue;
             const z = sys.zones ? sys.zones.add(m.zone, w.x, w.y, w.x, w.y, kit.damage(e, 1), e.serial) : null;
-            if (z) { z.dirX = 0; z.dirY = w.y < H / 2 ? 1 : -1; }
+            if (z) { z.dirX = 0; z.dirY = w.y < mid ? 1 : -1; }
             kit.drop(w);
           }
           st.n = 0;

@@ -133,6 +133,7 @@
       this.orig = new Map(); // Kennung → ursprüngliche Hindernis-Definition des Raums (zum Wiederherstellen, z. B. Amboss)
       this.safeList = new Float32Array(27);
       this._out = { x: 0, y: 0 };
+      this._area = { x: 0, y: 0, hw: 0, hh: 0 };
       this._flag = [];
       this._old = null; // Umwandeln: altes Hindernis für den Rückfall
       this.stats = { terrain: 0, ejects: 0, ejectMax: 0, refused: 0, pockets: 0, maxWarns: 0, maxZones: 0, intros: 0, windows: 0, forced: 0 }; // Zähler (Test/Bot), nie im Spiel gelesen
@@ -514,11 +515,19 @@
       this.stats.windows++;
     }
 
+    // Kampffläche (0.10 D4): Mitte und halbe Maße. Turm und Hauptwelt: die ganze Karte (genau die Weltmitte wie bisher); Dungeon: die runde
+    // Arena des Wächters (sys.bossArea = { x, y, r }, js/main.js). Ein wiederverwendetes Objekt – Werte sofort lesen, nicht behalten.
+    area(sys) {
+      const A = this._area, q = sys.bossArea;
+      if (q) { A.x = q.x; A.y = q.y; A.hw = A.hh = q.r; } else { const W = sys.world; A.x = A.hw = W.width / 2; A.y = A.hh = W.height / 2; }
+      return A;
+    }
+
     // Liegt (x, y) mit Rand r in einer Freihalte-Fläche des Bosses (def.keep, relativ zur Raummitte)?
     kept(e, x, y, r, sys) {
       const K = e.bk.def.keep;
       if (!K) return false;
-      const cx = sys.world.width / 2, cy = sys.world.height / 2;
+      const A = this.area(sys), cx = A.x, cy = A.y;
       for (let i = 0; i < K.length; i++) {
         const q = K[i];
         if (x + r >= cx + q[0] && x - r <= cx + q[0] + q[2] && y + r >= cy + q[1] && y - r <= cy + q[1] + q[3]) return true;
@@ -2042,10 +2051,9 @@
     overfly: {
       start(e, st, m, kit, sys, p) {
         if (!sys.zones) return false;
-        const W = sys.world;
-        const cx = W.width / 2, cy = W.height / 2;
+        const A = kit.area(sys), cx = A.x, cy = A.y;
         const sc = sys.roomScene ? sys.roomScene() : null;
-        const rim = (sc && sc.rim) || Math.min(W.width, W.height) / 2 - 60;
+        const rim = (sc && sc.rim) || Math.min(A.hw, A.hh) - 60;
         // Richtung: vom Boss über den Spieler hinweg
         let ang = Math.atan2(p.y - e.y, p.x - e.x);
         if (!isFinite(ang)) ang = 0;
@@ -2356,14 +2364,14 @@
         if (!H || H.patternBusy()) return false;
         const data = G.mapPatterns[m.pattern];
         const sc = sys.roomScene ? sys.roomScene() : null;
-        const W = sys.world;
+        const A = kit.area(sys), cx = A.x, cy = A.y;
         const L = kit.safeList;
         let n = 0;
         if (sc) for (const mk of sc.marks) if (n < 8 && mk.id.indexOf(m.safeMarks) === 0) { L[3 * n] = mk.x; L[3 * n + 1] = mk.y; L[3 * n + 2] = mk.r; n++; }
-        if (m.center) { L[3 * n] = W.width / 2; L[3 * n + 1] = W.height / 2; L[3 * n + 2] = m.center; n++; }
+        if (m.center) { L[3 * n] = cx; L[3 * n + 1] = cy; L[3 * n + 2] = m.center; n++; }
         const SP = G.bossScripts[e.bk.def.script];
         if (SP && SP.patternSafe) n = SP.patternSafe(e, kit, L, n); // Skript ergänzt Inseln (T4 C1: brennende Laternen)
-        const pt = H.mapPattern(data, W.width / 2, W.height / 2, e.damage * (e.markDealt || 1), e.serial, L.subarray(0, 3 * n));
+        const pt = H.mapPattern(data, cx, cy, e.damage * (e.markDealt || 1), e.serial, L.subarray(0, 3 * n));
         if (!pt) return false;
         st.len = H._patternEnd(data) + (m.calm || 0); // Flut-Ruhe: kein Angriff bis calm s nach der Flut (boss-designer T4 A1)
         const cb = sys.callbacks;
@@ -2480,18 +2488,18 @@
     // dick) mit speed px/s, trifft jeden einmal (Schaden, Stoß push in Laufrichtung), im Schatten nicht.
     wave: {
       _lay(e, st, m, kit, sys, ang, slot) {
-        const W = sys.world, c = Math.cos(ang), s = Math.sin(ang);
+        const A = kit.area(sys), c = Math.cos(ang), s = Math.sin(ang);
         let w;
         if (m.from === 'boss') {
           w = kit.warn(W_BAND, e.x, e.y, m.windup);
           if (!w) return null;
           w.run = m.length; w.lw = m.width / 2;
         } else {
-          const ext = (W.width / 2) * Math.abs(c) + (W.height / 2) * Math.abs(s);
-          w = kit.warn(W_BAND, W.width / 2 - c * ext, W.height / 2 - s * ext, m.windup);
+          const ext = A.hw * Math.abs(c) + A.hh * Math.abs(s);
+          w = kit.warn(W_BAND, A.x - c * ext, A.y - s * ext, m.windup);
           if (!w) return null;
           w.run = 2 * ext + m.band;
-          w.lw = (W.width / 2) * Math.abs(s) + (W.height / 2) * Math.abs(c) + 40;
+          w.lw = A.hw * Math.abs(s) + A.hh * Math.abs(c) + 40;
         }
         w.ang = ang; w.hw = m.band / 2; w.len = -w.hw; w.r = m.shadow; w.sight = true; w.tag = 15;
         if (slot) { st.w1 = kit.warns.indexOf(w); st.dmgDone = false; } else { st.w0 = kit.warns.indexOf(w); st.hit = false; }

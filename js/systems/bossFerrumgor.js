@@ -29,8 +29,8 @@
 
   const script = {
     init(e, kit) {
-      const bk = e.bk, W = kit.sys.world, sc = kit.sys.roomScene ? kit.sys.roomScene() : null;
-      bk.cx = W.width / 2; bk.cy = W.height / 2;
+      const bk = e.bk, sc = kit.sys.roomScene ? kit.sys.roomScene() : null;
+      bk.cx = kit.area(kit.sys).x; bk.cy = kit.area(kit.sys).y;
       bk.pistons = []; bk.belts = []; bk.guns = [];
       if (sc) for (const m of sc.marks) {
         if (m.kind === 'piston') { // Reihe steckt in der Kennung (kolben-a1 → a)

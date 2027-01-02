@@ -15,9 +15,9 @@
 
   const script = {
     init(e, kit) {
-      const bk = e.bk, W = kit.sys.world, sc = kit.sys.roomScene ? kit.sys.roomScene() : null;
+      const bk = e.bk, sc = kit.sys.roomScene ? kit.sys.roomScene() : null;
       bk.cone = { ang: Math.random() * TAU, x: 0, y: 0, r: bk.def.cone.r[0], hold: 0, on: true };
-      bk.cx = W.width / 2; bk.cy = W.height / 2;
+      bk.cx = kit.area(kit.sys).x; bk.cy = kit.area(kit.sys).y;
       bk.spots = [];
       if (sc) for (const mk of sc.marks) if (mk.id.indexOf('stele-platz-') === 0) bk.spots.push({ x: mk.x, y: mk.y, o: null, serial: 0, up: false, w: -1, fire: 0 });
       bk.cocoon = 0;      // 0 nie, 1 wartet auf das Ende des Auftritts, 2 im Kokon, 3 zerbrochen

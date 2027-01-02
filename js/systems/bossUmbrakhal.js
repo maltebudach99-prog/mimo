@@ -19,11 +19,11 @@
 
   const script = {
     init(e, kit) {
-      const bk = e.bk, L = bk.def.light, W = kit.sys.world;
+      const bk = e.bk, L = bk.def.light, A = kit.area(kit.sys);
       bk.scene = kit.sys.roomScene ? kit.sys.roomScene() : null;
       bk.lamps = [];
       for (const [id, d] of kit.orig) if (id.indexOf('laterne-') === 0) bk.lamps.push({ id, x: d.x, y: d.y, lit: true, touch: 0 });
-      bk.moons = L.moons.map((m) => ({ x: W.width / 2 + m[0], y: W.height / 2 + m[1], r: m[2] }));
+      bk.moons = L.moons.map((m) => ({ x: A.x + m[0], y: A.y + m[1], r: m[2] }));
       bk.cross = { t: 0, x: 0, y: 0, ang: 0, len: 0, hw: 0 }; // Lichtfeld des Mondkreuzes
       bk.snap = { w: -1, t: 0, dmg: 0, o: null, serial: 0 };                    // nachschnappendes Scheinbild
       bk.swap = { t: 0, dur: 1, x: 0, y: 0 };                 // Echotausch: Ziel (Anzeige an beiden Orten)
