@@ -43,6 +43,11 @@
     catchUp: { near: 480, far: 1100, max: 1.7, cap: 1.15 },
     // Wächtertür (D3a): Arenatür öffnet erst, wenn alle Kampfräume des Flügels geräumt sind (Vorhof, Geheim- und besondere Räume zählen nicht)
     // text: Schild über der Tür (px Schrift, Abstand über der Türmitte), Farben in look.lock
+    // Wächter (D4): welche Arena schon einen Kampf verlangt (false = vorläufig Siegel beim Betreten, bis der Boss fertig ist).
+    // inside px hinter der Tür beginnt der Kampf, close s Ankündigung, gap Abstand des Bosses zum Spieler beim Auftritt, margin = Kampffläche
+    // bis zur Mauer; hp/damage: Faktoren je Dungeon-Stufe auf die Grundwerte des Wächters; je schon geholtem Siegel + sealHp / sealDamage
+    arenaBoss: { on: { varkalon: true, mortheos: true, thalvyr: false, zwillinge: false }, inside: 130, close: 1.2, gap: 350, margin: 50,
+      levels: [{ hp: 800, damage: 40 }], sealHp: 0.12, sealDamage: 0.06 },
     arenaLock: { on: true, rooms: ['kampf'], font: 18, lift: 54 },
     // Gegner im Gang (D2e): Seitenversatz je Gegner bis lane × halbe freie Gangbreite neben der Wegmitte (fächert auf statt Gänsemarsch)
     lane: 1,

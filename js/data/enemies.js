@@ -1678,6 +1678,8 @@
   }
   for (const id of OWN_GROUP) if (enemies[id]) enemies[id].ownGroup = true;
 
+  if (G.dungeonBossData) Object.assign(enemies, G.dungeonBossData.enemies); // Wächter des Dungeons (0.10 D4)
+
   for (const id of Object.keys(enemies)) {
     const def = enemies[id];
     def.id = id;

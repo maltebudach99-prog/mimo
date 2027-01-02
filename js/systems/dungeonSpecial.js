@@ -27,6 +27,23 @@
         if (R.type === 'falle') traps(m, R, doorsOf[R.id], out, flat, solid);
       }
     }
+    for (const R of m.rooms) if (R.type === 'boss') { // Arena: Sonnenstein in der Mitte (Rückweg nach dem Siegel), Gitter in Varkalons Mauern
+      const cx = (R.x + R.w / 2) * T, cy = (R.y + R.h / 2) * T;
+      const art = { kind: 'stone', wing: R.wing || 'mitte', x: cx, y: cy, size: D.stone.radius, seed: m.seed * 17 + R.id * 311, room: R.id, on: false };
+      out.flat.push(art);
+      out.rooms[R.id] = { type: 'stein', x: cx, y: cy, art };
+      if (R.boss === 'mortheos') { // vier gestürzte Steine auf den Diagonalen: Schallschatten beim Großen Geläut
+        const d = D.bellStone.at * Math.SQRT1_2;
+        for (let k = 0; k < 4; k++) out.solids.push({ shape: 'circle', draw: 'rock', id: 'stein-' + R.id + '-' + k, x: cx + (k & 1 ? d : -d), y: cy + (k & 2 ? d : -d), r: D.bellStone.r, wing: R.wing, room: R.id, seed: m.seed * 7 + R.id * 41 + k, fixed: true });
+      }
+      if (R.boss !== 'varkalon') continue;
+      const E = m.edges.find((e) => e.kind === 'arena' && e.target === R.id), A = m.rooms[E.a], dx = Math.sign(A.cx - R.cx), dy = Math.sign(A.cy - R.cy), h = R.w * T / 2;
+      for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        if (a === dx && b === dy) continue; // Türseite
+        const w = a ? 34 : D.grate, hh = a ? D.grate : 34;
+        out.solids.push({ shape: 'rect', draw: 'grate', id: 'gitter-' + R.id + '-' + (a + 1) + (b + 1), x: cx + a * (h - 17), y: cy + b * (h - 17), w, h: hh, side: a ? 1 : 0, wing: R.wing, room: R.id, seed: R.id, fixed: true });
+      }
+    }
     for (const E of m.edges) if (E.kind === 'riss') {
       let a = S, b = 0, c = S, d = 0;
       for (const i of E.gate) { const x = i % S, y = Math.floor(i / S); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
@@ -109,6 +126,7 @@
       for (const id in this.S.rooms) {
         const q = this.S.rooms[id];
         if (q.chest) q.chest.open = !!this.used['s' + id];
+        if (q.type === 'stein') q.art.on = false; // main.js setzt es nach dem Siegel (stone)
         if (q.type === 'heil') q.art.used = !!this.used['h' + id];
         q.key = (q.type === 'heil' ? 'h' : 's') + id;
         if (q.plates) this._reset(q);
@@ -132,6 +150,12 @@
           this.on.changed(q.x, q.y, D.shrine.radius + 20);
           this.on.save();
         }
+        return;
+      }
+      if (q.type === 'stein') { // Sonnenstein: bringt zum Eingang zurück (erst nach dem Siegel, nie direkt nach dem Auftauchen)
+        const on = q.art.on && dx * dx + dy * dy < D.stone.use * D.stone.use;
+        if (!on) q.inside = false;
+        else if (!q.inside) { q.inside = true; this.on.travel(q.x, q.y); }
         return;
       }
       if (q.type === 'haendler') {
@@ -219,6 +243,15 @@
         this.on.hitCrack(c, qx, qy);
         if (c.hits >= G.dungeonSpecialData.crack.hits) this.open(c, false);
       }
+    }
+
+    // Siegel geholt: Sonnenstein der Arena leuchtet; standing = Spieler steht vielleicht darauf (erst weggehen)
+    stone(room) {
+      const q = this.S.rooms[room];
+      if (!q || q.type !== 'stein' || q.art.on) return;
+      q.art.on = true;
+      q.inside = true;
+      this.on.changed(q.x, q.y, 80);
     }
 
     open(c, silent) {

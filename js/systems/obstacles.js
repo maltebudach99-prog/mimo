@@ -91,6 +91,7 @@
       this.safeX = 0;
       this.safeY = 0;
       this.version = 0;
+      this.sliding = false; // commit() eines langsam gleitenden Hindernisses (main.js onChange schiebt nur sanft)
       this.onChange = null; // (type 'add' | 'remove' | 'move', k) → main.js
       this.queries = 0;   // Anzahl Abfragen (Test: Hauptspiel bleibt bei 0)
       this.walls = null;  // Dungeon-Wände (G.DungeonWalls, 0.10 D2b) oder null

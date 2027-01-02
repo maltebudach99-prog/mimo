@@ -1957,7 +1957,7 @@
   }
 
   // Form für enemyVisuals.SHAPES (Sterbe-Animation, Vorschau ohne Kampfzustand): Phase-1-Gestalt
-  const STILL = { bk: null, def: null, animTime: 0, facing: 0, flash: 0 };
+  const STILL = { bk: null, radius: 66, def: null, animTime: 0, facing: 0, flash: 0 };
   function shapeOf(draw, size) {
     return (ctx, r, t, v) => {
       STILL.def = STILL.def || { visual: v };
@@ -1974,7 +1974,7 @@
     kelvorn: drawKelvorn, kaldrum: drawKaldrum, gresmol: drawGresmol, morbarg: drawMorbarg, umbrakhal: drawUmbrakhal, solvarael: drawSolvarael, nyxara: drawNyxara, aurivar: drawAurivar, ferrumgor: drawFerrumgor, tickwerk: drawTickwerk, ysgrul: drawYsgrul, vorgrath: drawVorgrath };
   G.bossVisuals = Object.freeze({
     draw(ctx, e, x, y) {
-      const f = DRAW[e.def.visual.shape];
+      const f = DRAW[e.def.visual.shape] || (G.dungeonBossLook && G.dungeonBossLook[e.def.visual.shape]); // Wächter des Dungeons (0.10 D4)
       if (f) f(ctx, e, x, y);
     },
     shapes: { pyrkarun: shapeOf(drawPyrkarun, R), torgrund: shapeOf(drawTorgrund, TR), voltharr: shapeOf(drawVoltharr, VR),
@@ -1985,6 +1985,8 @@
       nyxara: shapeOf(drawNyxara, NYR), aurivar: shapeOf(drawAurivar, AUR),
       ferrumgor: shapeOf(drawFerrumgor, FER), ferrumArm: drawFerrumArm,
       tickwerk: shapeOf(drawTickwerk, TKR), ysgrul: shapeOf(drawYsgrul, YSR),
-      vorgrath: shapeOf(drawVorgrath, VOR), vorClone: drawVorClone },
+      vorgrath: shapeOf(drawVorgrath, VOR), vorClone: drawVorClone,
+      mortheos: shapeOf((ctx, e, x, y) => { if (G.dungeonBossLook) G.dungeonBossLook.mortheos(ctx, e, x, y); }, 66),
+      varkalon: shapeOf((ctx, e, x, y) => { if (G.dungeonBossLook) G.dungeonBossLook.varkalon(ctx, e, x, y); }, 66) },
   });
 })();

@@ -230,6 +230,7 @@
 
   G.dungeonEnemies = Object.freeze({
     INFO, DRAW,
+    kit: { K, TAU, P, C, E, LN, LIMB, at, slit }, // Zeichenhilfen für die Wächter (js/entities/dungeonBosses.js)
     has: (id) => !!DRAW[id],
     name: (id) => INFO[id].name(),
     colors: (id) => INFO[id].colors,

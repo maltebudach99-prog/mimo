@@ -176,6 +176,11 @@
     _floorFor(id, lethal) {
       const b = this.boss, H = G.bossData.towerHits;
       if (!b) return 0;
+      const D = b.bk && b.bk.dg;
+      if (D) { // Dungeon-Wächter (0.10 D4): Anteil je Angriff (dungeonHits), nie ein Todesangriff
+        if (!id || !D.share[id] || this.clock - this.flAt < D.gap || (id === this.flId && this.clock - this.flAt < D.repeat)) return 0;
+        return D.share[id];
+      }
       if (this.tFloor <= 0) { // 0.7 WB8: Welt-Bosse der Hauptwelt (towerHits.world) – nur ihre großen Angriffe, nie ein Todesangriff
         const w = b.bk && b.bk.wh;
         if (!w || lethal || !id || w.moves.indexOf(id) < 0) return 0;
@@ -224,7 +229,8 @@
     // 0.8 W5: derselbe Schutz für die zehn Turm-Bosse (towerHits.tower) – bk.gd = Schutzdaten (Welt: bk.wh, Turm: eigener Satz)
     _guardTick(e, bk, dt) {
       const w = bk.gd, g = w.main && w.main[bk.phase];
-      if (!g || bk.gShown || bk.gHold >= w.hold) { e.hpGuard = 0; bk.guarded = false; return; }
+      const early = w.min > 0 && this.clock - bk.phAt < w.min; // Dungeon (0.10 D4): jede Phase dauert mindestens min s
+      if (!early && (!g || bk.gShown || bk.gHold >= w.hold)) { e.hpGuard = 0; bk.guarded = false; return; }
       const next = bk.phases[bk.phase + 1];
       const lim = next ? e.maxHp * next.at + 1 : 1;
       e.hpGuard = lim;
@@ -301,6 +307,7 @@
       const tw = !wh && this.tFloor > 0 && TW && TW[e.def.boss] ? Object.assign({}, TW.base, TW[e.def.boss]) : null;
       const thp = tw && tw.hp ? tw.hp[this.tTier] || 1 : 1;
       if (thp !== 1) { e.maxHp = Math.round(e.maxHp * thp); e.hp = e.maxHp; }
+      const dg = (sys.bossArea && G.bossData.dungeonHits[e.def.boss]) || null; // Dungeon (0.10 D4)
       e.hpGuard = 0;
       e.bk = {
         def, phases, mans, kill: K, kmans, lethal: false, mode: 'rest', t: 0, dur: 1.2, phase: 0, ph: phases[0],
@@ -312,7 +319,7 @@
         cyc: 0, opened: false, t0: this.clock, cdAt: Object.create(null), breaks: 0, // feste Reihenfolge, Eröffnung, Abklingzeiten, Säulenbrüche (0.7 WB1)
         topCmd: { cmd: 'remove', target: null, warn: 0, x: 0, y: 0, r: 0, look: null, onApply: (b, c) => { if (G.bossArena) G.bossArena.rubble(c.x, c.y, c.r, c.look); } },
         beatT: 0, beatN: 0, tick: false,     // Takt (def.beat), T4 A2
-        wh, gd: wh || tw, manId: null, gShown: false, gHold: 0, guarded: false, // Phasenschutz (0.7 WB8): Werte, laufendes Manöver, Hauptangriff gezeigt, Haltezeit, hält gerade
+        wh, dg, phAt: this.clock, gd: wh || tw || dg, manId: null, gShown: false, gHold: 0, guarded: false, // Phasenschutz (0.7 WB8): Werte, laufendes Manöver, Hauptangriff gezeigt, Haltezeit, hält gerade
         // Manöver-Zustand (wiederverwendet, keine Allokation je Manöver)
         st: { t: 0, id: 0, stage: 0, ang: 0, len: 0, ax: 0, ay: 0, bx: 0, by: 0, cx: 0, cy: 0, tag: null, hit: false, n: 0, w0: -1, w1: -1, dmgDone: false, recover: 0, abort: false, kept: 0, far: 0, stall: 0 },
       };
@@ -567,6 +574,7 @@
       bk.man = null;
       bk.chain = null;
       bk.gShown = false; bk.gHold = 0; bk.guarded = false; // Phasenschutz beginnt je Phase neu (0.7 WB8)
+      bk.phAt = this.clock + I.still; // Mindestdauer der Phase (Dungeon) zählt ab dem Ende des Auftritts
       bk.cyc = 0; // feste Reihenfolge beginnt je Phase vorn (wie die klassischen Boss-Phasen)
       bk.opened = false;
       bk.mode = 'intro';
@@ -812,7 +820,10 @@
       let mx, my;
       const rg = bk.def.range;
       if (dist > rg[1]) { mx = nx; my = ny; } else if (dist < rg[0]) { mx = -nx; my = -ny; } else { mx = -ny * bk.strafe * 0.7; my = nx * bk.strafe * 0.7; }
-      e.facing = Math.atan2(dy, dx);
+      if (bk.def.turn && !e.guardOff) { // dreht nur langsam nach (Varkalon: umlaufen)
+        const a = Math.atan2(dy, dx) - e.facing, d = Math.atan2(Math.sin(a), Math.cos(a)), q = bk.def.turn * dt;
+        e.facing += clamp(d, -q, q);
+      } else e.facing = Math.atan2(dy, dx);
       const O = G.obstacles;
       const spd = e.speed * (e.slowFactor || 1) * bk.speedMul * (bk.ph.speed || 1); // speedMul: Skript (T4 B1: schwimmt bei Flut, gestrandet bei Ebbe); ph.speed: Phase (0.7 WB1)
       if (O.active) {
@@ -867,7 +878,9 @@
       const L = m.lanes;
       w.hw = m.band / 2; w.len = L ? L.count : 0; w.lw = L ? L.width / 2 : 0; w.half = L ? L.half * DEG : 0; w.ang = ang;
       w.r = e.radius + w.hw; w.tag = 7;
-      g.on = true; g.t = 0; g.delay = delay; g.r0 = w.r; g.speed = m.speed; g.reach = reach; g.dmg = this.damage(e, m.damage);
+      g.on = true; g.t = 0; g.delay = delay; g.r0 = w.r; g.speed = m.speed;
+      if (m.inward) { g.r0 = w.r = reach; g.speed = -m.speed; } // läuft von reach zur Mitte (Mortheos, Nachhall an der Mauer)
+      g.reach = reach; g.dmg = this.damage(e, m.damage);
       g.w = w; g.hitP = false; g.id = ++this.ringSerial; g.man = m.id;
       return g;
     }
@@ -886,7 +899,7 @@
         if (!w || !w.on) { g.on = false; continue; }
         if (g.t < g.delay) continue;
         w.r = g.r0 + g.speed * (g.t - g.delay);
-        if (w.r - w.hw > g.reach) { this.drop(w); g.on = false; g.w = null; continue; }
+        if (g.speed < 0 ? w.r < w.hw : w.r - w.hw > g.reach) { this.drop(w); g.on = false; g.w = null; continue; }
         const p = sys.player;
         if (!g.hitP && !p.dead && BossKit.inWarn(w, p.x, p.y, p.radius * edge)) {
           g.hitP = true;
@@ -1499,7 +1512,7 @@
       }
       case W_SECTOR: {
         const r = Math.max(1, w.r * scale + grow);
-        ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r, w.ang - w.half, w.ang + w.half); ctx.closePath(); return true;
+        if (w.half < Math.PI) ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r, w.ang - w.half, w.ang + w.half); ctx.closePath(); return true;
       }
       case W_RECT: case W_BAND: {
         const c = Math.cos(w.ang), sn = Math.sin(w.ang);
@@ -1696,7 +1709,7 @@
     if (!n) return;
     ctx.save();
     if (w.shape === W_SECTOR) { // nur im Kegel
-      ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, w.r, w.ang - w.half, w.ang + w.half); ctx.closePath(); ctx.clip();
+      ctx.beginPath(); if (w.half < Math.PI) ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, w.r, w.ang - w.half, w.ang + w.half); ctx.closePath(); ctx.clip();
     }
     ctx.beginPath();
     for (let i = 0; i < n; i++) { const o = 8 * i; ctx.moveTo(S[o], S[o + 1]); ctx.lineTo(S[o + 2], S[o + 3]); ctx.lineTo(S[o + 4], S[o + 5]); ctx.lineTo(S[o + 6], S[o + 7]); ctx.closePath(); }
@@ -1715,7 +1728,7 @@
   };
   // Blick (S_GAZE): kühles Steingrau, dunkle Kontur, gestrichelter heller Rand, feine Körnung – nie Orange (kein Schaden)
   BossKit.prototype._renderGaze = function (ctx, w, k, time) {
-    ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, w.r, w.ang - w.half, w.ang + w.half); ctx.closePath();
+    ctx.beginPath(); if (w.half < Math.PI) ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, w.r, w.ang - w.half, w.ang + w.half); ctx.closePath();
     ctx.globalAlpha = 0.12 + 0.18 * k;
     ctx.fillStyle = '#9aa8b8';
     ctx.fill();

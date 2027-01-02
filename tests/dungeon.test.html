@@ -302,7 +302,7 @@
           for (const R of m.rooms) {
             const l = m.props.filter((p) => p.room === R.id);
             if (R.type === 'kampf') assert(l.length > 0, seed + ': Kampfraum ' + R.id + ' ohne Stein');
-            if (R.type === 'boss' || R.type === 'aurelith') assert(!l.length, seed + ': Stein in der Arena');
+            if (R.type === 'boss' || R.type === 'aurelith') assert(l.every((p) => p.draw === 'grate' || (p.id || '').indexOf('stein-') === 0), seed + ': Stein in der Arena');
             for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) assert((l[i].fixed && l[j].fixed) || Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) >= size(l[i]) + size(l[j]) + P.minGap - 0.01, seed + ': Steine zu nah');
           }
           if (seed <= 20) { const m2 = G.dungeonMap.generate(seed); G.placeDungeonProps(m2); assert(JSON.stringify(m2.props) === JSON.stringify(m.props) && JSON.stringify(m2.flat) === JSON.stringify(m.flat), seed + ': nicht gleich'); }
@@ -1247,6 +1247,9 @@
       return (R) => hit[R.id] === 1;
     }
     const runNotes = [], CRACK = a.G.dungeonData.tiles.crack;
+    const BOSS_ON = a.G.dungeonData.arenaBoss.on, bossKeep = Object.assign({}, BOSS_ON);
+    const bossesOff = () => { for (const k in BOSS_ON) BOSS_ON[k] = false; }, bossesBack = () => Object.assign(BOSS_ON, bossKeep);
+    bossesOff(); // Ablauf des Laufs mit vorläufigem Siegel beim Betreten; die Wächter prüfen eigene Tests
     await test('Ganze Läufe, 5 Startwerte: alle Räume erreichbar, vier Siegel, Tor offen, drei Wiederbelebungen, vierter Tod beendet', () => {
       const AL = a.G.dungeonData.arenaLock, keepLock = AL.on;
       AL.on = false; // Wächtertür (D3a): eigener Test unten
@@ -1537,6 +1540,154 @@
       a.G.dungeonData.sleep.maxAwake = 80;
       g.dungeonGiveUp();
       return rooms + ' Räume, ' + hits + ' sichere Stellen je 11 s';
+    });
+
+    for (const BOSS of ['varkalon', 'mortheos']) await test('Wächterkampf ' + BOSS + ' (D4): Tür schließt nach dem Eintreten, Sieg gibt Siegel, Speicherpunkt und Sonnenstein; Tod setzt die Arena zurück', () => {
+      bossesBack();
+      const p = g.player, kit = a.G.bossKit, D = a.G.dungeonData.arenaBoss, step = (n, f) => { for (let i = 0; i < n; i++) { g.loop.update(1 / 60); if (!p.dead) p.hp = p.maxHp; if (f && f()) return i; } return -1; };
+      try {
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        a.G.dungeonData.arenaLock.on = false;
+        assert(startSeed(21), 'Start');
+        a.G.dungeonData.sleep.maxAwake = 0;
+        g.enemySystem.clear();
+        const m = g.dungeonScene().map, T = m.tile, R = m.rooms.find((x) => x.boss === BOSS), E = m.edges.find((x) => x.target === R.id), A = m.rooms[E.a], dx = Math.sign(A.cx - R.cx), dy = Math.sign(A.cy - R.cy);
+        const cx = (R.x + R.w / 2) * T, cy = (R.y + R.h / 2) * T, half = R.w * T / 2, L = g.dungeonRun.lauf, gate = E.gate[1], solid = () => GO.walls.solid[gate] === 1;
+        const enter = (d) => { p.setPosition(cx + dx * (half - d), cy + dy * (half - d)); };
+        enter(40); step(90);
+        assert(!kit.boss && !L.siegel.length, 'Kampf oder Siegel schon an der Tür');
+        enter(190); step(30);
+        assert(!kit.boss && !solid(), 'Boss ohne Ankündigung');
+        enter(-60); step(3); enter(40); step(100); assert(!kit.boss, 'Kampf trotz Hinauslaufen');
+        enter(190); const t = step(200, () => kit.boss);
+        assert(t >= 60 && kit.boss && solid(), 'Auftritt nach ' + t + ', Tür zu: ' + solid());
+        const e = kit.boss;
+        assert(Math.hypot(e.x - p.x, e.y - p.y) >= 340, 'Boss erscheint zu nah: ' + Math.hypot(e.x - p.x, e.y - p.y).toFixed(0));
+        assert(!GO.sight(p.x, p.y, cx + dx * (half + 200), cy + dy * (half + 200)), 'Tür lässt Geschosse durch');
+        // Frontschild: von vorn weniger, von hinten voll; in der Erholung unten
+        if (BOSS === 'varkalon') { e.guardOff = false; e.facing = 0;
+        assert(e.guardFactor(e.x + 200, e.y) < 0.5 && e.guardFactor(e.x - 200, e.y) === 1, 'Frontschild');
+        e.guardOff = true; assert(e.guardFactor(e.x + 200, e.y) === 1, 'Schild unten'); }
+        // Tod im Kampf: Wiederbelebung, Arena offen, nächster Versuch mit vollem Leben
+        e.takeDamage(e.maxHp * 0.1);
+        const lives = L.wiederbelebungen; p.shield = 0; p.takeDamage(1e9); step(3);
+        assert(L.wiederbelebungen === lives - 1 && !kit.boss && !solid() && !L.siegel.length && !GO.alive.some((v, k) => v && (GO.tag[k] === 'varkalon-wand' || GO.tag[k] === 'mortheos-glocke')), 'Arena nach dem Tod nicht zurückgesetzt');
+        enter(190); step(200, () => kit.boss);
+        const b = kit.boss; assert(b && b.hp === b.maxHp, 'zweiter Versuch ohne volles Leben');
+        // ganzer Kampf: viel Schaden je Takt – jede Phase dauert trotzdem mindestens min s, der Boss bleibt in der Arena
+        const H = a.G.bossData.dungeonHits[BOSS], at = []; let clock = 0, out = 0, last = -1, seen = {};
+        const Wl = GO.walls;
+        for (let i = 0; i < 60 * 150 && b.alive && !L.siegel.length; i++) {
+          p.passiveInvuln = 5; b.takeDamage(b.maxHp * 0.01);
+          g.loop.update(1 / 60); p.hp = p.maxHp; clock += 1 / 60;
+          if (b.bk && b.bk.phase !== last) { last = b.bk.phase; at.push(clock); }
+          if (b.bk && b.bk.man) seen[b.bk.man.id] = 1;
+          if (b.alive && Math.hypot(b.x - cx, b.y - cy) > half) out++;
+          assert(!b.alive || b.bk.air || !Wl.blockedAt(b.x, b.y), BOSS + ' in der Mauer');
+        }
+        assert(L.siegel.join() === BOSS && L.letzterBoss === R.id, 'kein Siegel: ' + JSON.stringify(L.siegel));
+        at.push(clock);
+        for (let k = 1; k < at.length; k++) assert(at[k] - at[k - 1] >= H.min - 0.5, 'Phase ' + k + ' nur ' + (at[k] - at[k - 1]).toFixed(1) + ' s');
+        assert(at.length === 4 && out === 0, 'Phasen ' + at.length + ', außerhalb ' + out);
+        assert(GO.indexOf('mortheos-glocke') < 0 && GO.indexOf('varkalon-wand') < 0, 'Hindernis des Wächters bleibt liegen');
+        assert(!solid() && !g.enemySystem.bossArea && !kit.boss, 'Arena nach dem Sieg nicht offen');
+        for (const list of H.main.slice(0, 3)) assert(list.some((id) => seen[id] || (a.G.bossData.chains[id] && a.G.bossData.chains[id].steps.every((q) => seen[q.m]))), 'Hauptangriff nie gezeigt: ' + list);
+        // Sonnenstein: erst weggehen, dann drauftreten → Eingang
+        const q = m.special.rooms[R.id]; assert(q.art.on, 'Sonnenstein dunkel');
+        p.setPosition(q.x + 200, q.y); step(2); p.setPosition(q.x, q.y); step(2);
+        assert(Math.hypot(p.x - m.start.x, p.y - m.start.y) < 60, 'Sonnenstein bringt nicht zurück');
+        p.setPosition(cx + dx * (half - 190), cy + dy * (half - 190)); step(120); assert(!kit.boss, 'besiegter Wächter kommt wieder');
+        return 'Phasen ' + at.map((v) => v.toFixed(0)).join('/') + ' s, Angriffe ' + Object.keys(seen).length;
+      } finally {
+        a.G.dungeonData.sleep.maxAwake = 80; a.G.dungeonData.arenaLock.on = true; p.passiveInvuln = 0;
+        for (let k = 0; k < 20 && g.upgradeChoice.isOpen; k++) a.W.dispatchEvent(new a.W.KeyboardEvent('keydown', { code: 'Digit1' })); // Aufstieg durch den Sieg
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        bossesOff();
+      }
+    });
+
+    await test('Varkalon: Warnungen mindestens 1 s, Fluchtwege nach Regel 0.1, Gitter hält ihn fest, Schildwall sperrt nie ein und verschwindet', () => {
+      bossesBack();
+      const p = g.player, kit = a.G.bossKit, B = a.G.bossData, M = B.maneuvers, can = (w) => 190 * (w - 0.25);
+      try {
+        for (const id in B.dungeonHits.varkalon.share) { const m = M[id]; assert((m.windup || 9) >= 1 && B.moveNames[id], id + ': Warnung/Name'); }
+        assert(M['var.ramme'].width / 2 + 16 <= can(M['var.ramme'].windup) && M['var.ramme2'].width / 2 + 16 <= can(M['var.ramme2'].windup), 'Ramme');
+        assert(M['var.brocken'].r + 16 <= can(M['var.brocken'].windup) && M['var.torsturz'].r + 16 <= can(M['var.torsturz'].freeze) && M['var.fallgitter'].width / 2 + 16 <= can(M['var.fallgitter'].windup), 'Kreise/Gitter');
+        assert(M['var.schildwall'].len / 2 + 16 <= can(M['var.schildwall'].windup) + can(M['var.schildwall'].warn2), 'Schildwall');
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        assert(startSeed(21), 'Start');
+        a.G.dungeonData.sleep.maxAwake = 0; a.G.dungeonData.arenaLock.on = false; g.enemySystem.clear();
+        const m = g.dungeonScene().map, T = m.tile, R = m.rooms.find((x) => x.boss === 'varkalon'), E = m.edges.find((x) => x.target === R.id), A = m.rooms[E.a], dx = Math.sign(A.cx - R.cx), dy = Math.sign(A.cy - R.cy), cx = (R.x + R.w / 2) * T, cy = (R.y + R.h / 2) * T, half = R.w * T / 2;
+        const tick = (n, f) => { for (let i = 0; i < n; i++) { p.passiveInvuln = 5; g.loop.update(1 / 60); p.hp = p.maxHp; if (f && f()) return i; } return -1; };
+        p.setPosition(cx + dx * (half - 190), cy + dy * (half - 190)); tick(200, () => kit.boss); tick(100);
+        const e = kit.boss;
+        const go = (id, px, py) => { for (let k = 0; k < kit.warns.length; k++) kit.drop(kit.warns[k]); e.bk.chain = null; e.bk.mode = 'walk'; e.x = e.prevX = cx; e.y = e.prevY = cy; p.setPosition(px, py); kit._start(e, id, g.enemySystem, p, true); assert(e.bk.man && e.bk.man.id === id, id + ' startet nicht'); };
+        const grates = []; for (let k = 0; k < GO.count; k++) if (GO.tag[k] && GO.tag[k].indexOf('gitter-' + R.id) === 0) grates.push([GO.cx[k], GO.cy[k]]);
+        assert(grates.length === 3, grates.length + ' Gitter');
+        for (const [x, y] of grates) { const n = e.bk.count.stuck; go('var.ramme', cx + (x - cx) * 0.4, cy + (y - cy) * 0.4); tick(200, () => e.bk.mode !== 'man'); assert(e.bk.count.stuck === n + 1 && e.bk.mode === 'stun' && e.guardFactor(p.x, p.y) === 1, 'Gitter hält ihn nicht: ' + e.bk.mode); tick(190); }
+        let stuck = 0;
+        for (let n = 0; n < 12; n++) { // Schildwall in alle Richtungen: Spieler nie in der Wand, immer ein Weg zum Boss, Wand verschwindet
+          const ang = n / 12 * 6.283; go('var.schildwall', cx + Math.cos(ang) * 190, cy + Math.sin(ang) * 190);
+          tick(260, () => e.bk.mode !== 'man');
+          assert(e.bk.wall.on && !GO.overlaps(p.x, p.y, p.radius - 2), 'Spieler in der Wand');
+          const near = GO.reachFill(p.x, p.y, p.radius, 32, 0); if (near < 200) stuck++;
+          e.bk.wall.t = 0.01; e.bk.mode = 'rest'; e.bk.dur = 9; e.bk.t = 0; tick(3); assert(!e.bk.wall.on && GO.indexOf('varkalon-wand') < 0, 'Wand bleibt');
+        }
+        assert(stuck === 0, stuck + '× eingesperrt');
+        // Fallgitter: an jeder Stelle der Arena höchstens einer der beiden Schläge, nächste sichere Stelle höchstens 116 px
+        go('var.fallgitter', cx, cy);
+        const K = a.G.BossKit, bad = (x, y) => kit.warns.some((w) => w.on && K.inWarn(w, x, y, 8)); let far = 0, hit = 0, n = 0;
+        for (let k = 0; k < 400; k++) { const q = a.G.dungeonMap.rng(k + 1), an = q() * 6.283, d = Math.sqrt(q()) * (half - 90), x = cx + Math.cos(an) * d, y = cy + Math.sin(an) * d; n++; if (!bad(x, y)) continue; hit++; let ok = false; for (let j = 0; j < 16 && !ok; j++) for (const s of [60, 116]) if (!bad(x + Math.cos(j / 16 * 6.283) * s, y + Math.sin(j / 16 * 6.283) * s)) { ok = true; break; } if (!ok) far++; }
+        assert(hit > n * 0.3 && hit < n * 0.75 && far === 0, 'Fallgitter: ' + hit + '/' + n + ' getroffen, ' + far + ' ohne nahen Ausweg');
+        return '3 Gitter, 12 Wände, Fallgitter trifft ' + Math.round(hit / n * 100) + ' % der Fläche';
+      } finally {
+        a.G.dungeonData.sleep.maxAwake = 80; a.G.dungeonData.arenaLock.on = true; p.passiveInvuln = 0;
+        for (let k = 0; k < 20 && g.upgradeChoice.isOpen; k++) a.W.dispatchEvent(new a.W.KeyboardEvent('keydown', { code: 'Digit1' })); // Aufstieg durch den Sieg
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        bossesOff();
+      }
+    });
+
+    await test('Mortheos: Warnungen und Fluchtwege, Ringlücken mindestens 140 px, Schallschatten von überall erreichbar, Glocke liegt als Hindernis und kommt zurück', () => {
+      bossesBack();
+      const p = g.player, kit = a.G.bossKit, B = a.G.bossData, M = B.maneuvers, can = (w) => 190 * (w - 0.25);
+      try {
+        for (const id in B.dungeonHits.mortheos.share) assert((M[id].windup || 0) >= 1 && B.moveNames[id], id + ': Warnung/Name');
+        assert(M['mth.schlag'].lanes.width >= 140 && M['mth.nachhall'].lanes.width >= 140, 'Ringlücken');
+        assert(M['mth.wurf'].r + 16 <= can(M['mth.wurf'].windup) && M['mth.sprung'].r + 16 <= can(M['mth.sprung'].freeze) && M['mth.einholen'].width / 2 + 16 <= can(M['mth.einholen'].windup), 'Kreise/Streifen');
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        a.G.dungeonData.arenaLock.on = false;
+        assert(startSeed(21), 'Start');
+        a.G.dungeonData.sleep.maxAwake = 0; g.enemySystem.clear();
+        const m = g.dungeonScene().map, T = m.tile, R = m.rooms.find((x) => x.boss === 'mortheos'), E = m.edges.find((x) => x.target === R.id), A = m.rooms[E.a], dx = Math.sign(A.cx - R.cx), dy = Math.sign(A.cy - R.cy), cx = (R.x + R.w / 2) * T, cy = (R.y + R.h / 2) * T, half = R.w * T / 2;
+        const tick = (n, f) => { for (let i = 0; i < n; i++) { p.passiveInvuln = 5; g.loop.update(1 / 60); p.hp = p.maxHp; if (f && f()) return i; } return -1; };
+        p.setPosition(cx + dx * (half - 190), cy + dy * (half - 190)); tick(200, () => kit.boss); tick(100);
+        const e = kit.boss, bell = e.bk.bell;
+        const go = (id, px, py) => { for (let k = 0; k < kit.warns.length; k++) kit.drop(kit.warns[k]); for (const q of kit.rings) q.on = false; e.bk.chain = null; e.bk.mode = 'walk'; e.x = e.prevX = cx; e.y = e.prevY = cy; p.setPosition(px, py); kit._start(e, id, g.enemySystem, p, true); assert(e.bk.man && e.bk.man.id === id, id + ' startet nicht'); };
+        // Ring: geht von der Glocke aus, der Spieler steht zwischen zwei Lücken, eine Lücke ist erreichbar
+        go('mth.schlag', cx - 250, cy + 40); const ring = kit.rings.find((q) => q.on); assert(ring && Math.hypot(ring.w.x - bell.x, ring.w.y - bell.y) < 40, 'Ring nicht an der Glocke');
+        // Wurf: liegt als Hindernis, Hüter verwundbar, kommt von selbst zurück
+        go('mth.wurf', cx - 260, cy); tick(120, () => bell.mode === 'lying');
+        assert(bell.mode === 'lying' && GO.indexOf('mortheos-glocke') >= 0 && e.bk.winT > 4 && e.bk.winMult > 1, 'Glocke liegt nicht');
+        assert(!GO.overlaps(p.x, p.y, p.radius - 2), 'Spieler unter der Glocke');
+        const back = tick(60 * 16, () => bell.mode === 'held'); assert(back > 0 && GO.indexOf('mortheos-glocke') < 0, 'Glocke kommt nicht zurück');
+        // Geläut: Schatten hinter den Steinen ist sicher und von überall rechtzeitig erreichbar
+        go('mth.gelaeut', cx - 200, cy); const w = kit.warns.find((q) => q.on && q.sight), K = a.G.BossKit; assert(w, 'kein Geläut');
+        const safe = []; for (let x = cx - half; x < cx + half; x += 16) for (let y = cy - half; y < cy + half; y += 16) if (Math.hypot(x - cx, y - cy) < half - 60 && !GO.overlaps(x, y, 18) && !K.inWarn(w, x, y, 8)) safe.push([x, y]);
+        assert(safe.length > 20, 'nur ' + safe.length + ' sichere Stellen');
+        let far = 0; for (let k = 0; k < 300; k++) { const q = a.G.dungeonMap.rng(k + 3), an = q() * 6.283, d = Math.sqrt(q()) * (half - 90), x = cx + Math.cos(an) * d, y = cy + Math.sin(an) * d; far = Math.max(far, Math.min(...safe.map((v) => Math.hypot(v[0] - x, v[1] - y)))); }
+        assert(far <= can(M['mth.gelaeut'].windup), 'weitester Weg ' + far.toFixed(0) + ' px');
+        const s0 = safe[Math.floor(safe.length / 2)]; let hurt = 0; const td = p.takeDamage; p.takeDamage = (n) => { hurt += n; return 0; };
+        p.setPosition(s0[0], s0[1]); tick(60 * 3, () => { p.setPosition(s0[0], s0[1]); return e.bk.mode !== 'man' || e.bk.st.stage > 0; }); assert(hurt === 0, 'Treffer im Schallschatten');
+        go('mth.gelaeut', cx - 200, cy); p.setPosition(cx - 150, cy); tick(60 * 3, () => e.bk.mode !== 'man' || e.bk.st.stage > 0); delete p.takeDamage; assert(hurt > 0 && p.takeDamage === td, 'Geläut trifft nicht');
+        return 'weitester Weg in den Schatten ' + far.toFixed(0) + ' px, ' + safe.length + ' sichere Felder, Glocke nach ' + (back / 60).toFixed(1) + ' s zurück';
+      } finally {
+        a.G.dungeonData.sleep.maxAwake = 80; a.G.dungeonData.arenaLock.on = true; p.passiveInvuln = 0;
+        if (Object.prototype.hasOwnProperty.call(p, 'takeDamage')) delete p.takeDamage;
+        for (let k = 0; k < 20 && g.upgradeChoice.isOpen; k++) a.W.dispatchEvent(new a.W.KeyboardEvent('keydown', { code: 'Digit1' }));
+        if (g.dungeonRun.lauf) g.dungeonGiveUp();
+        bossesOff();
+      }
     });
 
     await test('Im Dungeon gesperrt: Turm, Weltwechsel, Prestige; Fenster zeigt nur „Aufgeben“; Aufgeben beendet', async () => {

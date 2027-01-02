@@ -116,7 +116,7 @@
         const list = sys.pool.active;
         for (let i = list.length - 1; i >= 0; i--) {
           const e = list[i];
-          if (e.alive && !e.dungeonRec && !e.def.prop && walls.flowSteps(e.x, e.y) < 0) sys.stash(e);
+          if (e.alive && !e.dungeonRec && !e.def.prop && e.def.category !== 'boss' && walls.flowSteps(e.x, e.y) < 0) sys.stash(e);
         }
       }
       // Aufwachen: Raum des Spielers zuerst (Schritte −1), dann nach Weglänge; höchstens maxAwake
@@ -148,6 +148,19 @@
         this._wake(rec, sys);
       }
       cand.length = 0;
+    }
+
+    // Arenatür schließt (D4): wache Raum-Gegner in diesem Raum kehren an ihren Platz zurück und schlafen
+    dismiss(room, map, sys) {
+      for (const rec of this.recs) {
+        const e = rec.ent;
+        if (!e || !e.alive || map.roomOf[Math.floor(e.y / map.tile) * map.size + Math.floor(e.x / map.tile)] !== room) continue;
+        rec.hp = e.hp; rec.x = rec.hx; rec.y = rec.hy; rec.ent = null;
+        e.dungeonRec = null;
+        sys.stash(e);
+        this.awake--;
+        this.sleeps++;
+      }
     }
 
     _sleepFarthest(sys, walls, here) {

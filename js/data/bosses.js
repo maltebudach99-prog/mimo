@@ -1301,6 +1301,15 @@
     get 'vor.stoss'() { return G.t('boss.move.vor.stoss'); }, get 'vor.rissregen'() { return G.t('boss.move.vor.rissregen'); },
   };
 
+  // Wächter des Dungeons (0.10 D4, js/data/dungeonBosses.js)
+  const DB = G.dungeonBossData;
+  if (DB) {
+    Object.assign(maneuvers, DB.maneuvers);
+    Object.assign(chains, DB.chains);
+    Object.assign(defs, DB.defs);
+    for (const id of Object.keys(DB.moveNames)) Object.defineProperty(moveNames, id, { get: DB.moveNames[id], enumerable: true });
+  }
+
   function deepFreeze(o) {
     Object.freeze(o);
     for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object' && !Object.isFrozen(o[k])) deepFreeze(o[k]);
@@ -1309,5 +1318,5 @@
   for (const id of Object.keys(maneuvers)) maneuvers[id].id = id;
   for (const id of Object.keys(chains)) chains[id].id = id;
   for (const id of Object.keys(defs)) defs[id].id = id;
-  G.bossData = deepFreeze({ rules, towerHits, moveNames, maneuvers, chains, defs });
+  G.bossData = deepFreeze({ rules, towerHits, moveNames, maneuvers, chains, defs, dungeonHits: DB ? DB.hits : {} });
 })();

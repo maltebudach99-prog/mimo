@@ -295,6 +295,15 @@
     body(g, [x - 10, y - 4, x + 10, y - 4, x + 10, y + 16, x - 10, y + 16], MH, ink, 2.5);
     disc(g, x, y + 4, 3.4, ink); line(g, [x, y + 5, x, y + 11], ink, 3);
   };
+  DRAW.grate = function (g, r, p, L, ink) { // Fallgitter in der Mauer (Varkalon rammt sich darin fest)
+    g.save(); g.translate(p.x, p.y); if (p.side) g.rotate(Math.PI / 2);
+    const w = (p.side ? p.h : p.w) / 2, h = 17;
+    g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(-w, -h - 4, w * 2, h * 2 + 12);
+    for (let u = -w + 16; u < w - 8; u += 22) { body(g, [u - 4.5, -h - 3, u + 4.5, -h - 3, u + 4.5, h + 3, u - 4.5, h + 3], '#4d5563', ink, 2.5); line(g, [u - 1.5, -h, u - 1.5, h], '#aeb9cb', 1.8); }
+    for (const v of [-8, 8]) { body(g, [-w + 4, v - 4, w - 4, v - 4, w - 4, v + 4, -w + 4, v + 4], '#5b6473', ink, 2.5); line(g, [-w + 10, v - 1.5, w - 10, v - 1.5], '#c3ccdb', 1.6); }
+    for (const u of [-w, w]) { body(g, [u - 13, -h - 8, u + 13, -h - 8, u + 13, h + 8, u - 13, h + 8], L.stone.base, ink, 3); line(g, [u - 8, -h - 4, u + 8, -h - 4], L.stone.hi, 2.4); }
+    g.restore();
+  };
   DRAW.emitter = function (g, r, p, L, ink) { // Sockel der Lichtstrahlfalle (b11)
     const R = p.r;
     DRAW.shadow(g, p.x, p.y, R, R);
@@ -375,6 +384,13 @@
       for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, l = k % 2 ? 0.56 : 0.7, w = 0.2; body(g, [x + Math.cos(a - w) * R * 0.34, y + Math.sin(a - w) * R * 0.34, x + Math.cos(a) * R * l, y + Math.sin(a) * R * l, x + Math.cos(a + w) * R * 0.34, y + Math.sin(a + w) * R * 0.34], sun, ink, 2); }
       disc(g, x, y, R * 0.28, sun, ink, 3); disc(g, x, y, R * 0.18, in1, ink, 2);
       for (let k = 0; k < 4; k++) { const a = k / 4 * TAU; g.save(); g.translate(x + Math.cos(a) * R * 0.92, y + Math.sin(a) * R * 0.92); g.rotate(a); body(g, [-10, -11, 10, -11, 10, 11, -10, 11], ring, ink, 3); line(g, [-5, -6, -5, 6], 'rgba(255,255,255,0.5)', 2); g.restore(); }
+    },
+    stone(g, r, f, L) { // Sonnenstein: Rückweg zum Eingang, vor dem Siegel nur ein blasser Ring
+      const R = f.size, x = f.x, y = f.y, ink = '#0a0b10';
+      if (!f.on) { g.globalAlpha = 0.5; disc(g, x, y, R, null, L.floor.seam, 5); disc(g, x, y, R * 0.7, null, L.floor.edge, 2.5); g.globalAlpha = 1; return; }
+      disc(g, x + 3, y + 5, R, 'rgba(0,0,0,0.4)'); disc(g, x, y, R, '#a7adbb', ink, 3.5); disc(g, x, y, R * 0.74, '#3f4760', ink, 3);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, w = 0.24; body(g, [x + Math.cos(a - w) * R * 0.3, y + Math.sin(a - w) * R * 0.3, x + Math.cos(a) * R * 0.68, y + Math.sin(a) * R * 0.68, x + Math.cos(a + w) * R * 0.3, y + Math.sin(a + w) * R * 0.3], '#f4e6cb', ink, 1.8); }
+      disc(g, x, y, R * 0.28, '#fff4dc', ink, 2.5);
     },
     rug(g, r, f) { // Teppich vor dem Stand
       const w = f.w / 2, h = f.h / 2, x = f.x, y = f.y, ink = 'rgba(10,11,16,0.9)';
@@ -963,7 +979,8 @@
         const q = S.S.rooms[id];
         if (fog && !fog.visited[id]) continue;
         if (q.type !== 'falle' && !near(q.x, q.y)) continue;
-        if (q.type === 'heil' && !q.art.used) { ctx.globalAlpha = 0.72 + 0.14 * Math.sin(time * 2); ctx.drawImage(glow(this.L.sun), q.x - 230, q.y - 230, 460, 460); }
+        if (q.type === 'stein') { if (q.art.on) { ctx.globalAlpha = 0.7 + 0.15 * Math.sin(time * 2.2); ctx.drawImage(glow(this.L.sun), q.x - 150, q.y - 150, 300, 300); } }
+        else if (q.type === 'heil' && !q.art.used) { ctx.globalAlpha = 0.72 + 0.14 * Math.sin(time * 2); ctx.drawImage(glow(this.L.sun), q.x - 230, q.y - 230, 460, 460); }
         else if (q.type === 'haendler') { ctx.globalAlpha = 0.6 + 0.07 * Math.sin(time * 3.1); ctx.drawImage(glow('#ffe9c4'), q.x + 68 - 130, q.y - 126 - 130, 260, 260); }
         else if (q.chest && !q.chest.open) { ctx.globalAlpha = 0.5 + 0.12 * Math.sin(time * 2.4); ctx.drawImage(glow(this.L.sun), q.x - 130, q.y - 130, 260, 260); }
         if (q.plates) for (let k = 0; k < q.plates.length; k++) {

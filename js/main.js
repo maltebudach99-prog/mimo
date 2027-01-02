@@ -290,10 +290,11 @@
         if (!on) camera.shake(G.bossData.rules.intro.shake);
       },
       onBossSpawn(e) {
-        const world = { world: towerPlace !== 'main' ? towerZoneName(waves.floor) : worlds.current().name }; // Turm: Bereichsname
+        const world = { world: dungeonScene ? G.t('dungeon.name') : towerPlace !== 'main' ? towerZoneName(waves.floor) : worlds.current().name }; // Turm: Bereichsname
         waveHud.showBossIntro(e.def.name, e.def.category === 'boss' ? G.t('banner.bossIntro', world) : G.t('banner.minibossIntro', world));
       },
       onBossDefeated(e) {
+        if (dungeonScene) { audio.play('victory'); dungeonBossDefeated(e); return; } // Wächter des Dungeons (0.10 D4): Siegel statt Trophäe und Erstsieg
         audio.play('victory'); // Boss besiegt (0.7 U1): Musik kurz abgesenkt, danach wieder das Stück der Welt/des Turms
         // Turm (0.6): geliehener Boss – keine Trophäe, kein Erstsieg, kein MIMO-Zusatzwurf, kein Talentpunkt, keine Freischaltungen
         if (e.borrowed) {
@@ -684,6 +685,7 @@
       dungeonRoster.update(dt, enemySystem, G.obstacles.walls, dungeonScene.map, player); // nach dem Wegeraster (D2e)
       dungeonFog.update(player.x, player.y); // nur beim Feldwechsel (D2f)
       if (dungeonScene) dungeonScene.special.update(dt, player, enemySystem, dungeonRoster.scaling ? dungeonRoster.scaling.damageMult : 1); // besondere Räume (N4)
+      if (dungeonScene) dungeonArenaTick(dt); // Wächterkampf (D4)
       if (player.dead) dungeonDeath(); // die Welle ruht im Dungeon: Tod hier (D2g)
       if (dungeonIntro > 0) dungeonIntro -= dt;
     }
@@ -1435,6 +1437,12 @@
       for (let i = 0; i < allies.length; i++) if (allies[i].obsLast === k) { allies[i].obsLast = -1; allies[i].obsSide = 0; }
       return;
     }
+    if (type === 'move' && G.obstacles.sliding) { // gleitendes Hindernis (Schildwall, 0.10 D4): je Takt nur sanft mitschieben, nichts versetzen
+      G.obstacles.resolve(player);
+      for (let i = 0; i < allies.length; i++) G.obstacles.resolve(allies[i]);
+      if (companions.active()) G.obstacles.resolve(companions.entity);
+      return;
+    }
     evictBody(player, false);
     player.pushX = player.pushY = 0;
     for (let i = 0; i < foes.length; i++) if (foes[i].alive) evictBody(foes[i], foes[i].obsGhost > 0);
@@ -1672,10 +1680,22 @@
       },
       cracked: dungeonCrackOpen,
       changed: (x, y, r) => dungeonScene.invalidateArea(x, y, r),
+      // Sonnenstein: zurück zum Eingang (nicht, solange ein Gegner nah ist)
+      travel: (x, y) => {
+        particles.burst('spark', x, y, 24, '#fff0d8');
+        player.setPosition(dungeonScene.startX, dungeonScene.startY);
+        camera.snapToTarget();
+        companions.snapToPlayer();
+        audio.play('levelUp', 0.4);
+        particles.burst('spark', player.x, player.y, 24, '#fff0d8');
+        dungeonFog.update(player.x, player.y);
+        G.toast(G.t('dungeon.stone'), 'info', 3500);
+      },
       save: () => saveManager.save('dungeon'),
     });
     dungeonScene.special = sp;
     sp.restore();
+    if (dungeonRun.lauf) for (const R of dungeonScene.map.rooms) if (R.type === 'boss' && dungeonRun.lauf.siegel.indexOf(R.boss) >= 0) sp.stone(R.id);
     dungeonCrackSync();
   }
   function dungeonCrackSync() { // Treffer nur melden, solange es eine heile rissige Wand gibt
@@ -1783,18 +1803,76 @@
     if (!dungeonScene || !L) return;
     dungeonRun.visit(id);
     const R = dungeonScene.map.rooms[id];
-    if (R.type === 'boss') { // VORLÄUFIG (D2): Siegel beim Betreten, ohne Wächterkampf
-      const n = dungeonRun.seal(R.boss, id);
-      if (n > 0) {
-        dungeonScene.setSeals(dungeonRun.lauf.siegel);
-        audio.play('levelUp', 0.5);
-        waveHud.showBanner(G.t('dungeon.seal', { n, max: G.dungeonData.run.seals }), G.t('dungeon.sealSub'), '#8fc8f0');
-        if (dungeonRun.gateOpen()) dungeonOpenGate(false);
-      }
+    if (R.type === 'boss') {
+      if (!G.dungeonData.arenaBoss.on[R.boss]) dungeonSealTaken(id, G.t('dungeon.sealSub')); // VORLÄUFIG: Wächter noch nicht fertig → Siegel beim Betreten
     } else if (R.type === 'aurelith' && dungeonRun.gateOpen()) {
       dungeonFinish(true);
       return;
     }
+    dungeonHeadSync();
+    saveManager.save('dungeon');
+  }
+  // Siegel eines Wächters: Banner, Siegeltor, Sonnenstein der Arena leuchtet
+  function dungeonSealTaken(id, sub) {
+    const n = dungeonRun.seal(dungeonScene.map.rooms[id].boss, id);
+    if (n <= 0) return;
+    dungeonScene.setSeals(dungeonRun.lauf.siegel);
+    dungeonScene.special.stone(id);
+    audio.play('levelUp', 0.5);
+    waveHud.showBanner(G.t('dungeon.seal', { n, max: G.dungeonData.run.seals }), sub, '#8fc8f0');
+    if (dungeonRun.gateOpen()) dungeonOpenGate(false);
+  }
+  // ----- Wächterkampf (0.10 D4): Arenatür schließt, sobald der Spieler inside px in der Arena steht; Sieg → Siegel, Speicherpunkt, Tür auf,
+  // Sonnenstein. Tod oder Verlassen: Arena im Ausgangszustand, der Wächter hat wieder volles Leben (nichts davon wird gespeichert).
+  const dungeonArena = { room: -1, t: 0, boss: null, gateRoom: -1, gate: null }; // room = Raum des laufenden Kampfs, boss erst nach der Ankündigung
+  const dungeonArea = { x: 0, y: 0, r: 0 };
+  function dungeonArenaTick(dt) {
+    const A = dungeonArena, D = G.dungeonData.arenaBoss, m = dungeonScene.map, T = m.tile;
+    if (player.dead) return;
+    if (A.boss) { // verschwunden ohne Sieg (z. B. aufgeräumt)? → Arena wieder offen
+      if (!A.boss.alive && enemySystem.pool.active.indexOf(A.boss) < 0) dungeonArenaEnd();
+      return;
+    }
+    const id = m.roomOf[Math.floor(player.y / T) * m.size + Math.floor(player.x / T)], R = id >= 0 ? m.rooms[id] : null;
+    if (A.room < 0) {
+      if (!R || R.type !== 'boss' || !D.on[R.boss] || !dungeonRun.lauf || dungeonRun.lauf.siegel.indexOf(R.boss) >= 0) return;
+      if (A.gateRoom !== id) { A.gateRoom = id; A.gate = m.edges.find((e) => e.kind === 'arena' && e.target === id).gate; }
+      for (let k = 0; k < A.gate.length; k++) { const i = A.gate[k]; if (Math.hypot((i % m.size + 0.5) * T - player.x, (Math.floor(i / m.size) + 0.5) * T - player.y) < D.inside) return; }
+      A.room = id;
+      A.t = D.close;
+      dungeonRoster.dismiss(id, m, enemySystem);
+      audio.play('bossAppear', 0.5);
+      waveHud.showBanner(G.t('dungeon.arenaClose'), G.t('dungeon.arenaCloseSub'), '#8fc8f0');
+      return;
+    }
+    if (id !== A.room) { A.room = -1; return; } // noch rechtzeitig hinausgelaufen
+    A.t -= dt;
+    if (A.t > 0) return;
+    const B = m.rooms[A.room];
+    dungeonArea.x = (B.x + B.w / 2) * T; dungeonArea.y = (B.y + B.h / 2) * T; dungeonArea.r = B.w * T / 2 - D.margin;
+    // Platz: Mitte, bei Nähe auf die andere Seite des Spielers
+    let x = dungeonArea.x, y = dungeonArea.y;
+    const d = Math.hypot(player.x - x, player.y - y);
+    if (d < D.gap) { const k = (D.gap - d) / (d || 1); x -= (d ? player.x - x : 1) * k; y -= (d ? player.y - y : 0) * k; }
+    const L = D.levels[Math.max(0, Math.min(D.levels.length - 1, dungeonRun.lauf.stufe - 1))], n = dungeonRun.lauf.siegel.length, b = G.balance;
+    const sc = Object.assign({}, dungeonRoster.scaling, { bossHpMult: L.hp * (1 + D.sealHp * n) * (b ? b.enemyHp : 1), bossDamageMult: L.damage * (1 + D.sealDamage * n) * (b ? b.enemyDamage : 1) });
+    enemySystem.bossArea = dungeonArea;
+    A.boss = enemySystem.spawnEnemy(B.boss, x, y, sc, { encounter: n >= 2 ? 2 : 1 });
+    if (!A.boss) { enemySystem.bossArea = null; A.room = -1; return; }
+    dungeonLockSync(false, false); // Tür zu
+  }
+  function dungeonArenaEnd() { // Kampf vorbei (Sieg, Tod, Aufräumen): Tür auf, Kampffläche weg
+    dungeonArena.room = -1;
+    dungeonArena.boss = null;
+    enemySystem.bossArea = null;
+    if (dungeonScene) dungeonLockSync(false, false);
+  }
+  function dungeonBossDefeated(e) {
+    const id = dungeonArena.room;
+    if (e !== dungeonArena.boss || id < 0) return;
+    player.heal(player.maxHp);
+    dungeonSealTaken(id, G.t('dungeon.sealWon', { name: e.def.name }));
+    dungeonArenaEnd();
     dungeonHeadSync();
     saveManager.save('dungeon');
   }
@@ -1827,7 +1905,8 @@
       if (E.kind !== 'arena' || !E.gate || !E.gate.length) continue;
       const T0 = m.rooms[E.target], L = dungeonRun.lauf; // Siegel schon geholt (z. B. Lauf von vor D3a): Tür bleibt offen, nie eingesperrt
       const left = A.on && !(L && T0.boss && L.siegel.indexOf(T0.boss) >= 0) ? dungeonLockLeft(T0.wing) : 0;
-      const want = left > 0 ? tk.arenaLocked : tk.arenaDoor;
+      const shut = left > 0 || (dungeonArena.boss !== null && dungeonArena.room === E.target); // zu: Räume offen oder Kampf läuft (D4)
+      const want = shut ? tk.arenaLocked : tk.arenaDoor;
       let opened = false, changed = false, x = 0, y = 0;
       for (const i of E.gate) {
         x += (i % S + 0.5) * T;
@@ -1835,13 +1914,13 @@
         if (m.grid[i] === want) continue;
         if (m.grid[i] === tk.arenaLocked) opened = true;
         m.grid[i] = want;
-        W.setSolid(i, left > 0);
+        W.setSolid(i, shut);
         changed = true;
         dungeonImage.refresh(i);
       }
       if (changed) dungeonScene.invalidateGate(E.gate);
       if (left > 0) dungeonLocks.push({ x: x / E.gate.length, y: y / E.gate.length, text: left === 1 ? G.t('dungeon.lock.one', { n: left }) : G.t('dungeon.lock.many', { n: left }), w: 0 });
-      else if (opened && announce) waveHud.showBanner(G.t('dungeon.lock.open'), G.t('dungeon.lock.openSub'), '#8fc8f0');
+      else if (opened && announce && !shut) waveHud.showBanner(G.t('dungeon.lock.open'), G.t('dungeon.lock.openSub'), '#8fc8f0');
     }
     dungeonScene.locks = dungeonLocks;
   }
@@ -1870,6 +1949,7 @@
     summons.clear();
     hazards.stop();
     enemySystem.clear(); // wache Gegner schlafen wieder an ihrem Platz (Leben bleibt, G.DungeonRoster)
+    dungeonArenaEnd(); // Wächter weg, Arena wieder offen (D4)
     if (left < 0) { dungeonFinish(false); return; }
     player.revive();
     const P = dungeonRespawnSpot(dungeonRun.lauf, true);
@@ -1896,7 +1976,7 @@
     return true;
   }
   // Beim Speichern: im Dungeon mitten im Kampf (wache Gegner, nicht tot – der Tod hat schon eine Wiederbelebung gekostet)? null = draußen
-  dungeonRun.fight = () => (dungeonScene ? !player.dead && dungeonRoster.awake > 0 : null);
+  dungeonRun.fight = () => (dungeonScene ? !player.dead && (dungeonRoster.awake > 0 || dungeonArena.boss !== null) : null);
   // Nach jedem Laden (Start, Import, Wiederherstellen): Zugang nachtragen; Lauf mitten im Kampf geschlossen → eine Wiederbelebung weniger,
   // keine übrig → Lauf vorbei. Fortgesetzt wird im Fenster „Dungeon“ am letzten geräumten Raum.
   function dungeonAfterLoad() {
@@ -1934,6 +2014,10 @@
     dungeonMapMenu.close();
     dungeonIntro = 0;
     clearTowerArena();
+    dungeonArena.room = -1;
+    dungeonArena.boss = null;
+    enemySystem.bossArea = null;
+    dungeonArena.gateRoom = -1;
     enemySystem.roster = null;
     dungeonRoster.clear();
     dungeonScene = null;

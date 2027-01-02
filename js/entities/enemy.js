@@ -170,6 +170,7 @@
       this.markTaken = 1;        // Faktor auf erlittenen Schaden (Markierungen)
       this.markDealt = 1;        // Faktor auf verursachten Schaden (Flüche)
       this.takenMult = 1;
+      this.guardOff = false; // Frontschild unten (Varkalon: Phase 3, festgefahren)
       this.hpGuard = 0; // Phasenschutz der Welt-Bosse (0.7 WB8, setzt bossKit): Leben fällt nie unter diesen Wert (0 = aus)
       this.bk = null;
       this.lastHitSplash = false; // letzter Treffer war eine Explosion (Talent „Kettenreaktion“)
@@ -221,7 +222,7 @@
     // Bogens vor dem Gegner → Schaden × factor (1 = ungeschützt). Der Gegner dreht nur langsam nach (enemyAI), man kann ihn umlaufen.
     guardFactor(sx, sy) {
       const f = this.def.frontShield;
-      if (!f || this.state === 'recover') return 1; // nach einer Aktion kurz offen
+      if (!f || this.state === 'recover' || this.guardOff) return 1; // nach einer Aktion kurz offen
       return G.inFront(this.x, this.y, this.facing, sx, sy, f.arc) ? f.factor : 1; // gemeinsamer Helfer (player.js)
     }
 

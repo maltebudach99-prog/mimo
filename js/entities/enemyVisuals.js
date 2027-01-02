@@ -2462,6 +2462,8 @@
     gateRing: drawGateRing,
     pyrkarun: (ctx, r, t, v) => G.bossVisuals.shapes.pyrkarun(ctx, r, t, v), // eigener Turm-Boss (bossVisuals.js) – Sterbebild, Vorschau
     torgrund: (ctx, r, t, v) => G.bossVisuals.shapes.torgrund(ctx, r, t, v),
+    mortheos: (ctx, r, t, v) => G.bossVisuals.shapes.mortheos(ctx, r, t, v),
+    varkalon: (ctx, r, t, v) => G.bossVisuals.shapes.varkalon(ctx, r, t, v), // Dungeon (0.10 D4)
     voltharr: (ctx, r, t, v) => G.bossVisuals.shapes.voltharr(ctx, r, t, v),
     blob: drawBlob,
     humanoid: drawHumanoid,

@@ -1138,6 +1138,7 @@
       // T4 A2: Takt – alle Warnzeiten eines Takt-Bosses sind Vielfache der Periode
       const onBeat = (id, v) => { const d = B.defs[owner[id]], P = d && d.beat && d.beat.period; if (!P || v === undefined) return; const q = v / P; assert(Math.abs(q - Math.round(q)) < 1e-6, id + ': ' + v + ' s ist kein Vielfaches des Takts ' + P + ' s'); };
       for (const id of Object.keys(B.maneuvers)) {
+        if (G.dungeonBossData && G.dungeonBossData.maneuvers[id]) continue; // Wächter des Dungeons: eigene Prüfung mit 190 px/s in dungeon.test.html (0.10 D4)
         for (let ph = 1; ph <= 3; ph++) {
           const m = Object.assign({}, B.maneuvers[id], (B.maneuvers[id].byPhase || {})[ph] || {});
           const bossR = owner[id] ? G.enemies[B.defs[owner[id]].enemy].radius : 70;

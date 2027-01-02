@@ -10,6 +10,9 @@
     // Händler Glimmhut: Auf dem Teppich öffnet sich der vorhandene Glüglü-Shop (kein Gegner näher als calm px). Beim ersten Besuch
     // je Lauf schenkt er einen Heiltrank (gift = Anteil des Lebens)
     trader: { stall: { w: 184, h: 58, dy: -70 }, rug: { w: 164, h: 84, dy: 48 }, calm: 420, gift: 0.5 },
+    // Sonnenstein in der Mitte jeder Wächter-Arena: nach dem Siegel Rückweg zum Eingang; grate = Länge der Wandgitter bei Varkalon
+    stone: { radius: 46, use: 34 }, grate: 210,
+    bellStone: { at: 380, r: 50 }, // Steine in Mortheos' Arena (Abstand zur Mitte)
     // Truhen: einmal je Lauf. chest = Kistenart für die Chancen (js/data/chests.js, ohne Preis und ohne Glücksbonus), glueglue dazu
     // rooms: erst nach so vielen geräumten Räumen offen (sonst lohnte sich Aufgeben und Neustarten mehr als ein ganzer Lauf)
     chest: { w: 78, h: 54, reach: 14, rooms: 3 },
