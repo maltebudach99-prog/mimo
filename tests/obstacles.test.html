@@ -110,6 +110,20 @@
       assert(!Q.active && Q.count === 0 && Q.segment(0, 0, 10, 10, 1) === 1 && !Q.overlaps(5, 5, 5), 'clear');
     });
 
+    await test('Kapazität (0.10 D3b): Standard 96 je Raum; reserve(300) fasst 300, behält Einträge, Abfragen stimmen, wird nie kleiner', () => {
+      const mk = (n) => { const l = []; for (let i = 0; i < n; i++) l.push({ shape: 'circle', x: 40 + (i % 20) * 90, y: 40 + Math.floor(i / 20) * 90, r: 20 }); return l; };
+      const Q = new G.Obstacles();
+      Q.setRoom(mk(150), 2000, 1500);
+      assert(Q.cap === 96 && Q.count === 96 && Q.add({ shape: 'circle', x: 10, y: 10, r: 5 }) === -1, 'Standard nicht 96: ' + Q.count);
+      Q.setRoom(mk(10), 2000, 1500);
+      Q.reserve(300);
+      assert(Q.count === 10 && Q.overlaps(40, 40, 1) && Q.overlaps(40 + 9 * 90, 40, 1), 'Einträge nach reserve verloren');
+      Q.setRoom(mk(300), 2000, 2800);
+      assert(Q.cap === 300 && Q.count === 300 && Q.overlaps(40 + 19 * 90, 40 + 14 * 90, 1) && !Q.overlaps(85, 85, 1), 'fasst keine 300: ' + Q.count);
+      assert(Q.reserve(50) === 300 && Q.add({ shape: 'circle', x: 10, y: 10, r: 5 }) === -1, 'wird kleiner oder läuft über');
+      Q.clear();
+    });
+
     await test('Umleitung: läuft um eine Säule herum statt stehen zu bleiben, merkt sich die Seite', () => {
       const e = { x: 300, y: 505, radius: 14, obsSide: 0 };
       const out = { x: 0, y: 0 };

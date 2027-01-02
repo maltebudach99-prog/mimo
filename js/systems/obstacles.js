@@ -59,6 +59,7 @@
       this.active = false;
       this.room = false;  // true = ein Raum ist gesetzt (add/remove/move möglich)
       this.count = 0;     // Plätze 0 … count−1 (tote haben alive 0)
+      this.cap = MAX;     // Plätze insgesamt (Standard 96 je Raum; der Dungeon reserviert mehr, 0.10 D3b)
       this.alive = new Uint8Array(MAX);
       this.width = 0;
       this.height = 0;
@@ -99,6 +100,29 @@
       this._inside = false;
     }
 
+    // Mehr Plätze bereitstellen (0.10 D3b: die ganze Dungeon-Karte ist ein Raum). Nur beim Betreten, nie im Loop;
+    // vorhandene Einträge bleiben erhalten. Kleiner wird es nie (Turm und Welten nutzen nur die ersten 96).
+    reserve(n) {
+      n = Math.floor(n);
+      if (!(n > this.cap)) return this.cap;
+      const grow = (Ctor, old) => { const a = new Ctor(n); a.set(old); return a; };
+      this.alive = grow(Uint8Array, this.alive);
+      this.kind = grow(Uint8Array, this.kind);
+      this.mask = grow(Uint8Array, this.mask);
+      this.cx = grow(Float32Array, this.cx);
+      this.cy = grow(Float32Array, this.cy);
+      this.a = grow(Float32Array, this.a);
+      this.b = grow(Float32Array, this.b);
+      this.pStart = grow(Int32Array, this.pStart);
+      this.pLen = grow(Int32Array, this.pLen);
+      this.orient = grow(Int8Array, this.orient);
+      this.ang = grow(Float32Array, this.ang);
+      this.stamp = grow(Int32Array, this.stamp);
+      for (let k = this.cap; k < n; k++) { this.tag.push(null); this.def.push(null); }
+      this.cap = n;
+      return n;
+    }
+
     setRoom(list, w, h, sx, sy, walls) {
       this.roomId = (this.roomId || 0) + 1; // jeder setRoom-Aufruf = neuer Raum (G.bossArena räumt nur den eigenen ab, 0.7 WB0)
       this.count = 0;
@@ -121,7 +145,7 @@
       }
       this.safeX = sx === undefined ? w / 2 : sx;
       this.safeY = sy === undefined ? h / 2 : sy;
-      for (let i = 0; i < list.length && this.count < MAX; i++) this._store(this.count++, list[i]);
+      for (let i = 0; i < list.length && this.count < this.cap; i++) this._store(this.count++, list[i]);
       this.cols = Math.max(1, Math.ceil(w / CELL));
       this.rows = Math.max(1, Math.ceil(h / CELL));
       const cells = this.cols * this.rows;
@@ -238,7 +262,7 @@
       if (!this.room || !def) return -1;
       let k = 0;
       while (k < this.count && this.alive[k]) k++;
-      if (k >= MAX) return -1;
+      if (k >= this.cap) return -1;
       if (!this._store(k, def)) return -1;
       if (k === this.count) this.count++;
       this.stamp[k] = 0;
