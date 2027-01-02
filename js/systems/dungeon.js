@@ -54,7 +54,7 @@
         const spots = [];
         for (let y = room.y + S.edge; y < room.y + room.h - S.edge; y++) for (let x = room.x + S.edge; x < room.x + room.w - S.edge; x++) {
           const i = y * size + x;
-          if (map.roomOf[i] === room.id && map.grid[i] === G.dungeonData.tiles.floor) spots.push(i);
+          if (map.roomOf[i] === room.id && map.grid[i] === G.dungeonData.tiles.floor && !(map.propBlock && map.propBlock[i])) spots.push(i); // nie in einem Stein (D3b)
         }
         for (let j = 0; j < ids.length && spots.length; j++) {
           const k = Math.floor(rnd() * spots.length);
@@ -62,7 +62,8 @@
           spots[k] = spots[spots.length - 1];
           spots.pop();
           if (skip) continue; // Zufallsfolge bleibt gleich, der Raum bleibt leer
-          const hx = (t % size + 0.2 + rnd() * 0.6) * T, hy = (Math.floor(t / size) + 0.2 + rnd() * 0.6) * T;
+          let hx = (t % size + 0.2 + rnd() * 0.6) * T, hy = (Math.floor(t / size) + 0.2 + rnd() * 0.6) * T;
+          if (map.props && G.dungeonPropHit(map, hx, hy, G.dungeonProps.body)) { hx = (t % size + 0.5) * T; hy = (Math.floor(t / size) + 0.5) * T; } // neben einem Stein: Kachelmitte (sicher frei)
           const rec = { i: this.recs.length, id: ids[j], room: room.id, hx, hy, x: hx, y: hy, hp: 0, dead: false, ent: null, serial: 0, steps: 0 };
           this.recs.push(rec);
           list.push(rec);

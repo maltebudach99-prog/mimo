@@ -23,6 +23,8 @@
   <script src="../js/data/dungeon.js"></script>
   <script src="../js/systems/obstacles.js"></script>
   <script src="../js/systems/dungeonMap.js"></script>
+  <script src="../js/data/dungeonLook.js"></script>
+  <script src="../js/systems/dungeonProps.js"></script>
   <script>
   (async () => {
     'use strict';
@@ -276,6 +278,35 @@
         }
       } finally { FLOW.radius = keep; }
       return rooms + ' Räume, längster Weg ' + Math.round(longest) + ' px';
+    });
+
+    await test('Steine (D3b): 1000 Startwerte – jeder Kampfraum hat welche, Türen, Gänge, Start und Arenen frei, Abstand, nichts abgeschnitten, gleicher Startwert = gleiche Steine', () => {
+      const P = G.dungeonProps, keep = Math.random, tk = G.dungeonData.tiles, open = { [tk.floor]: 1, [tk.arenaDoor]: 1, [tk.sealGate]: 1, [tk.crack]: 1 };
+      Math.random = () => { throw new Error('Math.random benutzt'); };
+      let sum = 0;
+      try {
+        for (let seed = 1; seed <= 1000; seed++) {
+          const m = G.dungeonMap.generate(seed), S = m.size, T = m.tile;
+          G.placeDungeonProps(m);
+          sum += m.props.length;
+          const start = Math.floor(m.start.y / T) * S + Math.floor(m.start.x / T);
+          assert(!m.propBlock[start], seed + ': Start belegt');
+          const all = G.dungeonMap.flood(m, start, open), grid = m.grid.slice();
+          for (let i = 0; i < grid.length; i++) if (m.propBlock[i]) grid[i] = tk.wall;
+          const some = G.dungeonMap.flood(Object.assign({}, m, { grid }), start, open);
+          for (let i = 0; i < all.length; i++) assert(!all[i] || m.propBlock[i] || some[i], seed + ': Kachel ' + i + ' abgeschnitten');
+          for (const E of m.edges) for (const i of E.tiles) assert(!m.propBlock[i], seed + ': Stein im Gang');
+          const size = (p) => (p.shape === 'circle' ? p.r : Math.hypot(p.w, p.h) / 2);
+          for (const R of m.rooms) {
+            const l = m.props.filter((p) => p.room === R.id);
+            if (R.type === 'kampf') assert(l.length > 0, seed + ': Kampfraum ' + R.id + ' ohne Stein');
+            if (R.type === 'boss' || R.type === 'aurelith') assert(!l.length, seed + ': Stein in der Arena');
+            for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) assert(Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) >= size(l[i]) + size(l[j]) + P.minGap - 0.01, seed + ': Steine zu nah');
+          }
+          if (seed <= 20) { const m2 = G.dungeonMap.generate(seed); G.placeDungeonProps(m2); assert(JSON.stringify(m2.props) === JSON.stringify(m.props) && JSON.stringify(m2.flat) === JSON.stringify(m.flat), seed + ': nicht gleich'); }
+        }
+      } finally { Math.random = keep; }
+      return 'Steine je Karte im Mittel ' + (sum / 1000).toFixed(0);
     });
 
     await test('Wegeraster: neu nur beim Feldwechsel oder nach Wandänderung, Reichweite 70 Kacheln, schnell', () => {
@@ -533,6 +564,45 @@
       } finally { GF.radius = keep; AL.on = keepLock; }
       assert(worstHang <= 0.5, 'hängt ' + worstHang.toFixed(2) + ' s: ' + worstWhere);
       return runs + ' Läufe, längster ' + longest.toFixed(1) + ' s, längstes Hängen ' + worstHang.toFixed(2) + ' s';
+    });
+
+    await test('Steine im Spiel (D3b): Gegner laufen herum (hängen höchstens 0,5 s), Geschosse und Sicht enden daran, Beute und Gegnerplätze nie in einem Stein, Turm-Grenze bleibt 96', () => {
+      let runs = 0, worst = 0, where = '';
+      for (const seed of [3, 11, 24]) {
+        if (g.dungeonScene()) g.dungeonLeave();
+        assert(g.dungeonEnter(seed), 'Betreten');
+        const m = g.dungeonScene().map, props = m.props;
+        assert(GO.count === props.length && props.length > 50, 'Steine nicht gesetzt: ' + GO.count + '/' + props.length);
+        for (const r of g.dungeonRoster.recs) assert(!GO.overlaps(r.hx, r.hy, a.G.enemies[r.id].radius), 'Gegnerplatz im Stein: Startwert ' + seed + ' ' + r.id);
+        const o = { x: 0, y: 0 };
+        for (const p of props) { GO.freeSpot(p.x, p.y, 12, o); assert(!GO.overlaps(o.x, o.y, 12), 'Beute im Stein'); }
+        for (const p of props) {
+          if (p.corner) continue;
+          const d = (p.shape === 'circle' ? p.r : p.w / 2) + 70;
+          if (GO.overlaps(p.x - d, p.y, 24) || GO.overlaps(p.x + d, p.y, 24)) continue;
+          assert(GO.shot(p.x - d, p.y, p.x + d, p.y) < 1 && !GO.sight(p.x - d, p.y, p.x + d, p.y), 'Geschoss fliegt durch ' + p.draw);
+          if (runs % 3) { runs++; continue; } // jeder dritte Stein mit Lauf
+          g.enemySystem.clear();
+          g.player.setPosition(p.x + d, p.y);
+          const e = g.enemySystem.spawnEnemy(runs % 2 ? 'lightWarden' : 'goblin', p.x - d, p.y, scaling());
+          let ax = e.x, ay = e.y, at = 0, near = false;
+          for (let t = 0; t < 60 * 12 && !near; t++) {
+            g.enemySystem.update(1 / 60);
+            g.player.hp = g.player.maxHp;
+            assert(!GO.overlaps(e.x, e.y, e.radius - 1), 'Gegner im Stein ' + p.draw);
+            near = Math.hypot(e.x - g.player.x, e.y - g.player.y) < e.radius + g.player.radius + 60;
+            if (Math.hypot(e.x - ax, e.y - ay) > 12) { ax = e.x; ay = e.y; at = t; } else if (!near && e.state === 'move' && (t - at) / 60 > worst) { worst = (t - at) / 60; where = seed + ' ' + p.draw + ' ' + e.def.id; }
+            if (e.state !== 'move') { ax = e.x; ay = e.y; at = t; }
+          }
+          assert(near, 'kommt nicht um den Stein: ' + seed + ' ' + p.draw + ' ' + e.def.id);
+          runs++;
+        }
+        g.enemySystem.clear();
+        g.dungeonLeave();
+      }
+      assert(GO.limit === 96 || !GO.room, 'Grenze nach dem Dungeon ' + GO.limit);
+      assert(worst <= 0.5, 'hängt ' + worst.toFixed(2) + ' s: ' + where);
+      return runs + ' Steine, längstes Hängen ' + worst.toFixed(2) + ' s';
     });
 
     await test('Begleiter im Dungeon: folgt über das Wegeraster um die Ecke (ohne Sprung zum Spieler)', () => {
@@ -961,7 +1031,7 @@
       const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
       const c = cv.getContext('2d');
       let drawn = 0;
-      const di = c.drawImage; c.drawImage = function () { drawn++; return di.apply(this, arguments); };
+      const di = c.drawImage; c.drawImage = function (im) { if (im.width === C) drawn++; /* nur Bildkacheln, nicht die weichen Ränder dunkler Räume (D3b) */ return di.apply(this, arguments); };
       let worstBuild = 0, peak = 0;
       // Kamera in Schlangenlinien über die ganze Karte
       for (let y = 0; y < sc.h; y += 600) for (let x = 0; x < sc.w; x += 900) {
@@ -987,6 +1057,24 @@
       sc.render(c, 1000, 1000, 1280, 720);
       assert(sc.built === b2 + 1, 'nicht neu gebaut');
       return sc.built + ' Bilder gebaut, höchstens ' + peak + ' im Speicher, höchstens ' + worstBuild + ' je Bild (Sprung), Vorbau im Stillstand ' + extra;
+    });
+
+    await test('Bildkacheln nahtlos (D3b): Boden an 60 Kachelkanten ohne sichtbaren Sprung, gleiche Kachel = gleiches Bild', () => {
+      const sc = g.dungeonScene(), C = AG.dungeonData.render.chunk, m = sc.map;
+      const draw = (c, r) => { const cv = document.createElement('canvas'); cv.width = cv.height = C; const x = cv.getContext('2d', { willReadFrequently: true }); x.setTransform(1, 0, 0, 1, -c * C, -r * C); sc.painter.paint(x, c * C, r * C, C, C); return x; };
+      let n = 0, worst = 0, where = '';
+      for (const R of m.rooms) {
+        if (n >= 60) break;
+        const c = Math.floor((R.x + R.w / 2) * m.tile / C), r = Math.floor((R.y + R.h / 2) * m.tile / C);
+        const A = draw(c, r), B = draw(c + 1, r), D = draw(c, r + 1);
+        const px = (q, x, y, w, h) => q.getImageData(x, y, w, h).data;
+        // mittlerer Sprung über die Kante, verglichen mit dem Sprung zweier Nachbarspalten in der Kachel (Schwelle aus Körnung und Fugen)
+        const jump = (p, q) => { let s = 0; for (let i = 0; i < p.length; i += 4) s += (p[i] + p[i + 1] + p[i + 2]) - (q[i] + q[i + 1] + q[i + 2]); return Math.abs(s / (p.length / 4) / 3); };
+        for (const [v, t] of [[jump(px(A, C - 1, 0, 1, C), px(B, 0, 0, 1, C)), 'rechts'], [jump(px(A, 0, C - 1, C, 1), px(D, 0, 0, C, 1)), 'unten']]) { n++; if (v > worst) { worst = v; where = 'Raum ' + R.id + ' ' + t; } }
+        if (R.id < 3) { const a1 = px(A, 0, 0, C, C), a2 = px(draw(c, r), 0, 0, C, C); for (let i = 0; i < a1.length; i += 97) assert(a1[i] === a2[i], 'nicht gleich'); }
+      }
+      assert(worst < 4, 'Sprung ' + worst.toFixed(1) + ' von 255: ' + where);
+      return n + ' Kanten, größter mittlerer Sprung ' + worst.toFixed(1) + ' von 255';
     });
 
     await test('Aufdecken: Start beim Betreten, nur beim Feldwechsel, betretene Räume ganz, ferne Räume bleiben zu (und schwarz)', () => {

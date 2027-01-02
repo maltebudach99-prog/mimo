@@ -9,30 +9,19 @@
   'use strict';
   const G = (window.G = window.G || {});
 
-  function hash(c, r) {
-    let h = (c * 73856093) ^ (r * 19349663) ^ 0x5bd1e995;
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  }
-  function shadeHex(hex, f) { // Farbe heller (f > 0) oder dunkler (f < 0)
-    const n = parseInt(hex.slice(1), 16);
-    const ch = (v) => Math.max(0, Math.min(255, Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))));
-    return 'rgb(' + ch(n >> 16) + ',' + ch((n >> 8) & 255) + ',' + ch(n & 255) + ')';
-  }
-
   class DungeonScene {
     constructor(map) {
       const L = G.dungeonData.look, Rd = G.dungeonData.render;
       this.map = map;
       this.seed = map.seed;
+      if (!map.props) G.placeDungeonProps(map); // Steine im Weg (D3b): vor dem Wegeraster, das um sie herumführt
       this.walls = new G.DungeonWalls().load(map);
       this.w = map.size * map.tile;
       this.h = map.size * map.tile;
       this.startX = map.start.x;
       this.startY = map.start.y;
       this.margin = 0;
-      this.obstacles = []; // Säulen/Glocken je Raum kommen mit D3 (G.obstacles)
+      this.obstacles = map.props; // für G.obstacles.setRoom (Kollision, Geschosse, Sicht)
       this.lightWorld = null;
       this.look = L;
       this.fog = null; // G.DungeonFog (main.js), null = alles sichtbar
@@ -41,17 +30,19 @@
       this.cache = new Map(); // Schlüssel → { cv, used } (used = Bildnummer der letzten Benutzung; ältestes wird wiederverwendet)
       this.frame = 0;
       this.built = 0;         // gebaute Bilder (Tests, Messung)
-      this.spare = null;
-      // Farbstufen je Bodenplatte (8 Stufen, einmal) statt Farbtexte je Kachel
-      this._floor = [];
-      for (let k = 0; k < 8; k++) this._floor.push(shadeHex(L.floor, (k / 7 - 0.5) * 2 * L.shade));
-      this._gates = [G.dungeonData.tiles.arenaDoor, G.dungeonData.tiles.sealGate, G.dungeonData.tiles.crack, G.dungeonData.tiles.arenaLocked];
+      this.spare = []; // frei gewordene Leinwände
+      this.painter = new G.DungeonPainter(map, Rd.chunk);
+      this.density = 1;       // Effektqualität (main.js): kleine Bewegung aus bei Niedrig
+      this._fogged = (x, y) => { // liegt die Stelle in einem noch nicht betretenen Raum?
+        const f = this.fog, id = f ? map.roomOf[Math.floor(y / map.tile) * map.size + Math.floor(x / map.tile)] : -1;
+        return id >= 0 && !f.visited[id];
+      };
       this.locks = null; // verschlossene Arenatüren (D3a, main.js dungeonLockSync): { x, y, text, w } – Schild über der Tür
       this.theme = {
         background: L.background,
         ground: { base: L.floor, variant: L.floorAlt, border: L.wallEdge },
         decorations: null,
-        weather: [],
+        weather: L.weather,
         tint: L.tint,
         vignette: L.vignette,
       };
@@ -66,7 +57,9 @@
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) this._get(c, r);
     }
 
-    renderLit() {}
+    renderLit(ctx, camX, camY, viewW, viewH, time) { // Lichtflimmern und Tropfen (D3b)
+      this.painter.renderMotion(ctx, camX, camY, viewW, viewH, time || 0, this.density, this._fogged);
+    }
 
     // Heller Schein unter dem Helden (D3b Lesbarkeit, look.heroGlow): Verlauf einmal als Bild, danach ein drawImage je Bild
     renderHero(ctx, x, y) {
@@ -87,12 +80,27 @@
       ctx.drawImage(this._glow, x - H.r, y - H.r);
     }
 
-    // Kachel i hat sich geändert (Tor öffnet, Riss zerschlagen): ihr Bild neu bauen, sobald es gebraucht wird
+    // Kachel i hat sich geändert (Tor öffnet, Riss zerschlagen): ihr Bild neu bauen, sobald es gebraucht wird. Sperren ragen etwas
+    // über ihre Kacheln hinaus (D3b): gate = alle Kacheln der Sperre → auch die Nachbarbilder im Umkreis von 64 px
     invalidateTile(i) {
-      const T = this.map.tile, S = this.map.size, C = this.chunk;
-      const key = Math.floor(Math.floor(i / S) * T / C) * this.cols + Math.floor((i % S) * T / C);
-      const e = this.cache.get(key);
-      if (e) { this.cache.delete(key); this.spare = e; }
+      const T = this.map.tile, S = this.map.size;
+      this._drop(Math.floor((i % S) * T / this.chunk), Math.floor(Math.floor(i / S) * T / this.chunk));
+    }
+    invalidateGate(gate) {
+      const T = this.map.tile, S = this.map.size, C = this.chunk, seen = new Set();
+      for (const i of gate) for (const dx of [-T, T * 2]) for (const dy of [-T, T * 2]) {
+        const c = Math.floor(((i % S) * T + dx) / C), r = Math.floor((Math.floor(i / S) * T + dy) / C);
+        if (!seen.has(r * this.cols + c)) { seen.add(r * this.cols + c); this._drop(c, r); }
+      }
+    }
+    _drop(c, r) {
+      const key = r * this.cols + c, e = this.cache.get(key);
+      if (e) { this.cache.delete(key); this.spare.push(e); }
+    }
+    // Geholte Siegel leuchten im Siegeltor
+    setSeals(list) {
+      this.painter.seals = list;
+      for (const E of this.map.edges) if (E.kind === 'siegel' && E.gate) this.invalidateGate(E.gate);
     }
 
     _get(c, r) {
@@ -104,8 +112,7 @@
 
     _build(c, r, key) {
       const C = this.chunk, max = G.dungeonData.render.cacheMax;
-      let e = this.spare;
-      this.spare = null;
+      let e = this.spare.pop();
       if (!e && this.cache.size >= max) { // am längsten unbenutztes Bild wiederverwenden (nur beim Bauen gesucht)
         let oldK = -1, oldU = Infinity;
         for (const [k, v] of this.cache) if (v.used < oldU) { oldU = v.used; oldK = k; }
@@ -124,50 +131,30 @@
       return cv;
     }
 
-    // Vorzeichnen eines Ausschnitts (Weltkoordinaten): Boden in Platten mit leichter Schwankung und Fugen, Sperren, Wandkanten
+    // Vorzeichnen eines Ausschnitts (Weltkoordinaten): Boden, Wände, Sperren, Steine und Schmuck (js/world/dungeonPainter.js)
     _paint(ctx, x0, y0, w, h) {
-      const m = this.map, T = m.tile, S = m.size, L = this.look, tk = G.dungeonData.tiles, grid = m.grid;
-      ctx.fillStyle = L.wall;
-      ctx.fillRect(x0, y0, w, h);
-      const c0 = Math.max(0, Math.floor(x0 / T)), c1 = Math.min(S - 1, Math.floor((x0 + w - 1) / T));
-      const r0 = Math.max(0, Math.floor(y0 / T)), r1 = Math.min(S - 1, Math.floor((y0 + h - 1) / T));
-      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-        const k = grid[r * S + c];
-        if (k === tk.wall) continue;
-        const x = c * T, y = r * T;
-        // zwei Platten je Kachel (längs oder quer, je Kachel fest), leicht unterschiedlich hell
-        const hv = hash(c, r);
-        ctx.fillStyle = this._floor[(hv * 8) | 0];
-        ctx.fillRect(x, y, T, T);
-        ctx.fillStyle = this._floor[((hash(r, c) * 8) | 0)];
-        if (hv < 0.5) ctx.fillRect(x, y + T / 2, T, T / 2); else ctx.fillRect(x + T / 2, y, T / 2, T);
-        ctx.fillStyle = L.grout;
-        ctx.fillRect(x, y, T, 2);
-        ctx.fillRect(x, y, 2, T);
-        if (hv < 0.5) ctx.fillRect(x, y + T / 2 - 1, T, 2); else ctx.fillRect(x + T / 2 - 1, y, 2, T);
-      }
-      for (let g = 0; g < this._gates.length; g++) { // Sperren: Arenatür hellblau, Siegeltor warmweiß, Riss
-        const kind = this._gates[g];
-        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-          if (grid[r * S + c] !== kind) continue;
-          if (L.gateGlow[kind]) { ctx.fillStyle = L.gateGlow[kind]; ctx.fillRect(c * T, r * T, T, T); }
-          ctx.fillStyle = L.gates[kind];
-          ctx.fillRect(c * T + 10, r * T + 10, T - 20, T - 20);
-          if (kind === tk.arenaLocked) { // Gitterstäbe (D3a)
-            ctx.fillStyle = L.lock.bars;
-            for (let b = 0; b < 3; b++) { ctx.fillRect(c * T + 16 + b * 14, r * T + 8, 4, T - 16); ctx.fillRect(c * T + 8, r * T + 16 + b * 14, T - 16, 4); }
-          }
+      this.painter.paint(ctx, x0, y0, w, h);
+    }
+
+    // Nicht betretener Raum: schwarz, am Rand weich auslaufend (D3b, ein Bild in neun Teilen gestreckt)
+    _dark(ctx, x, y, w, h) {
+      const E = this.look.fogEdge;
+      if (!this._fogImg) {
+        const cv = this._fogImg = document.createElement('canvas'), n = E * 2 + 2;
+        cv.width = cv.height = n;
+        const c = cv.getContext('2d'), im = c.createImageData(n, n);
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          const d = Math.min(1, Math.min(i, j, n - 1 - i, n - 1 - j) / E);
+          im.data[(j * n + i) * 4 + 3] = 255 * (0.35 + 0.65 * d * d * (3 - 2 * d));
         }
+        c.putImageData(im, 0, 0);
       }
-      ctx.fillStyle = L.wallEdge; // Wandkante: Seiten einer Wandkachel zum Boden
-      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-        if (grid[r * S + c] !== tk.wall) continue;
-        const x = c * T, y = r * T;
-        if (c + 1 < S && grid[r * S + c + 1] !== tk.wall) ctx.fillRect(x + T - 6, y, 6, T);
-        if (c > 0 && grid[r * S + c - 1] !== tk.wall) ctx.fillRect(x, y, 6, T);
-        if (r + 1 < S && grid[(r + 1) * S + c] !== tk.wall) ctx.fillRect(x, y + T - 10, T, 10);
-        if (r > 0 && grid[(r - 1) * S + c] !== tk.wall) ctx.fillRect(x, y, T, 6);
-      }
+      const q = this._fogImg, E2 = E + 2;
+      ctx.fillRect(x + E, y + E, w - 2 * E, h - 2 * E);
+      ctx.drawImage(q, 0, 0, E, E, x, y, E, E); ctx.drawImage(q, E2, 0, E, E, x + w - E, y, E, E);
+      ctx.drawImage(q, 0, E2, E, E, x, y + h - E, E, E); ctx.drawImage(q, E2, E2, E, E, x + w - E, y + h - E, E, E);
+      ctx.drawImage(q, E, 0, 2, E, x + E, y, w - 2 * E, E); ctx.drawImage(q, E, E2, 2, E, x + E, y + h - E, w - 2 * E, E);
+      ctx.drawImage(q, 0, E, E, 2, x, y + E, E, h - 2 * E); ctx.drawImage(q, E2, E, E, 2, x + w - E, y + E, E, h - 2 * E);
     }
 
     render(ctx, camX, camY, viewW, viewH) {
@@ -196,7 +183,7 @@
           const R = rooms[k];
           const x = R.x * T, y = R.y * T, w = R.w * T, h = R.h * T;
           if (x > camX + viewW || y > camY + viewH || x + w < camX || y + h < camY) continue;
-          ctx.fillRect(x, y, w, h);
+          this._dark(ctx, x, y, w, h);
         }
       }
       // Schild an verschlossenen Arenatüren: wie viele Kampfräume des Flügels noch offen sind (Text nur bei Änderung neu, main.js)

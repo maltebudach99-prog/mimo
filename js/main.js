@@ -678,6 +678,7 @@
     if (towerRestIn > 0 && (towerRestIn -= dt) <= 0) enterRest(); // Boss besiegt → nach dem Übergang in die Rast
     enemySystem.update(dt);
     if (dungeonScene) {
+      dungeonScene.density = weather.density; // Effektqualität (vor dem Aufdecken: der Sieg verlässt den Dungeon)
       dungeonRoster.update(dt, enemySystem, G.obstacles.walls, dungeonScene.map, player); // nach dem Wegeraster (D2e)
       dungeonFog.update(player.x, player.y); // nur beim Feldwechsel (D2f)
       if (player.dead) dungeonDeath(); // die Welle ruht im Dungeon: Tod hier (D2g)
@@ -1611,6 +1612,8 @@
     clearTowerArena(); // Arena aufräumen wie beim Weltwechsel (Beute Legendär/MIMO kommt ins Inventar)
     waves.idle();
     dungeonScene = new G.DungeonScene(G.dungeonMap.generate((seed >>> 0) || 1));
+    G.obstacles.reserve(dungeonScene.obstacles.length + 16); // die ganze Karte ist ein Raum (D3b)
+    if (dungeonRun.lauf) dungeonScene.setSeals(dungeonRun.lauf.siegel);
     applyWorldTheme();
     centerPlayer();
     dungeonPrepare(resume ? resume.besucht : null);
@@ -1713,6 +1716,7 @@
     if (R.type === 'boss') { // VORLÄUFIG (D2): Siegel beim Betreten, ohne Wächterkampf
       const n = dungeonRun.seal(R.boss, id);
       if (n > 0) {
+        dungeonScene.setSeals(dungeonRun.lauf.siegel);
         audio.play('levelUp', 0.5);
         waveHud.showBanner(G.t('dungeon.seal', { n, max: G.dungeonData.run.seals }), G.t('dungeon.sealSub'), '#8fc8f0');
         if (dungeonRun.gateOpen()) dungeonOpenGate(false);
@@ -1754,7 +1758,7 @@
       const T0 = m.rooms[E.target], L = dungeonRun.lauf; // Siegel schon geholt (z. B. Lauf von vor D3a): Tür bleibt offen, nie eingesperrt
       const left = A.on && !(L && T0.boss && L.siegel.indexOf(T0.boss) >= 0) ? dungeonLockLeft(T0.wing) : 0;
       const want = left > 0 ? tk.arenaLocked : tk.arenaDoor;
-      let opened = false, x = 0, y = 0;
+      let opened = false, changed = false, x = 0, y = 0;
       for (const i of E.gate) {
         x += (i % S + 0.5) * T;
         y += (Math.floor(i / S) + 0.5) * T;
@@ -1762,9 +1766,10 @@
         if (m.grid[i] === tk.arenaLocked) opened = true;
         m.grid[i] = want;
         W.setSolid(i, left > 0);
-        dungeonScene.invalidateTile(i);
+        changed = true;
         dungeonImage.refresh(i);
       }
+      if (changed) dungeonScene.invalidateGate(E.gate);
       if (left > 0) dungeonLocks.push({ x: x / E.gate.length, y: y / E.gate.length, text: G.t(left === 1 ? 'dungeon.lock.one' : 'dungeon.lock.many', { n: left }), w: 0 });
       else if (opened && announce) waveHud.showBanner(G.t('dungeon.lock.open'), G.t('dungeon.lock.openSub'), '#8fc8f0');
     }
@@ -1779,9 +1784,9 @@
         if (m.grid[i] !== tk.sealGate) continue;
         m.grid[i] = tk.floor;
         W.setSolid(i, false);
-        dungeonScene.invalidateTile(i);
         dungeonImage.refresh(i);
       }
+      dungeonScene.invalidateGate(E.gate);
     }
     if (!silent) waveHud.showBanner(G.t('dungeon.gateOpen'), G.t('dungeon.gateOpenSub'), '#f4ead2');
   }

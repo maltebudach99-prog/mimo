@@ -76,11 +76,10 @@
       let uy = dy / dist;
       const O = G.obstacles;
       // Dungeon (0.10 D2c): beim Folgen mit einer Wand dazwischen dem Wegeraster zum Spieler nach (um Ecken, durch Gänge)
-      if (O.walls && !prey && O.walls.segment(e.x, e.y, tx, ty, 0) < 1 && O.walls.flowDir(e.x, e.y, flowOut)) {
+      if (O.walls && !prey && O.segment(e.x, e.y, tx, ty, 0) < 1 && O.walls.flowDir(e.x, e.y, flowOut)) {
         ux = flowOut.x;
         uy = flowOut.y;
-      }
-      if (O.active) { // Turm-Raum: um Säulen herum, an Kanten entlang
+      } else if (O.active) { // Turm-Raum: um Säulen herum, an Kanten entlang
         O.steer(e, ux, uy, Math.min(dist, e.radius + 60), steerOut, tx, ty);
         ux = steerOut.x;
         uy = steerOut.y;

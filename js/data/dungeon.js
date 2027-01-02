@@ -74,8 +74,10 @@
       grout: 'rgba(0,0,0,0.22)',   // Fugen im Boden
       shade: 0.07,                 // Helligkeitsschwankung je Bodenplatte (0…1)
       fog: '#000000',              // nicht betretene Räume
+      fogEdge: 56,                 // px, in denen ihr Rand weich ausläuft
       tint: null,
       vignette: 0.35,
+      weather: [{ kind: 'cosmic', count: 26, colors: ['#b9b3a2', '#8f97a6'] }], // schwebender Staub (D3b), Menge nach Effektqualität
     },
   };
 

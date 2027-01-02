@@ -320,6 +320,7 @@
         this.solid[i] = k === T.floor || k === T.arenaDoor ? 0 : 1;
       }
       this.version++;
+      this.prop = map.propBlock || null; // D3b: Kachelmitten, die ein Stein belegt (G.placeDungeonProps) – Wege führen daran vorbei
       const n = map.size * map.size;
       this.flowDist = new Uint16Array(n);
       this.flowMark = new Int32Array(n);
@@ -343,7 +344,7 @@
       this.flowBuilds++;
       const gen = ++this.flowGen;
       const mark = this.flowMark, dist = this.flowDist, q = this.flowQueue, solid = this.solid;
-      const max = G.dungeonData.flow.radius;
+      const max = G.dungeonData.flow.radius, prop = this.prop;
       let h = 0, t = 0;
       mark[start] = gen;
       dist[start] = 0;
@@ -351,7 +352,7 @@
       while (h < t) {
         const i = q[h++];
         const d = dist[i];
-        if (d >= max) continue;
+        if (d >= max || (prop && prop[i] && i !== start)) continue; // Steinkachel: Abstand gilt (niemand fällt aus dem Raster), aber kein Durchgang
         const cx = i % S;
         if (cx + 1 < S && !solid[i + 1] && mark[i + 1] !== gen) { mark[i + 1] = gen; dist[i + 1] = d + 1; q[t++] = i + 1; }
         if (cx > 0 && !solid[i - 1] && mark[i - 1] !== gen) { mark[i - 1] = gen; dist[i - 1] = d + 1; q[t++] = i - 1; }
@@ -375,18 +376,20 @@
       const tx = Math.floor(x / T), ty = Math.floor(y / T);
       if (tx < 0 || ty < 0 || tx >= S || ty >= S) return false;
       const i = ty * S + tx;
-      const gen = this.flowGen, mark = this.flowMark, dist = this.flowDist;
+      const gen = this.flowGen, mark = this.flowMark, dist = this.flowDist, prop = this.prop;
       if (mark[i] !== gen || dist[i] === 0) return false;
-      let best = dist[i] * 2, bx = 0, by = 0; // Abstand ×2: schräger Schritt zählt wie zwei gerade (kürzere Wege bevorzugt gerade)
+      let best = prop && prop[i] ? Infinity : dist[i] * 2, bx = 0, by = 0; // Abstand ×2: schräger Schritt zählt wie zwei gerade (kürzere Wege bevorzugt gerade)
       for (let oy = -1; oy <= 1; oy++) {
         for (let ox = -1; ox <= 1; ox++) {
           if (!ox && !oy) continue;
           const nx = tx + ox, ny = ty + oy;
           if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
           const j = ny * S + nx;
-          if (mark[j] !== gen) continue;
-          if (ox && oy && (this.solid[ty * S + nx] || this.solid[ny * S + tx])) continue;
+          if (mark[j] !== gen || (prop && prop[j] && dist[j] !== 0)) continue;
+          if (ox && oy && (this.solid[ty * S + nx] || this.solid[ny * S + tx] || (prop && (prop[ty * S + nx] || prop[ny * S + tx])))) continue;
           const c = dist[j] * 2 + (ox && oy ? 1 : 0);
+          // am Stein (D3b): nur zu Feldern, die ohne Umweg um ihn erreichbar sind
+          if (prop && prop[i] && c < best && G.obstacles.segment(x, y, (nx + 0.5) * T, (ny + 0.5) * T, Math.max(0, (r || 16) - 6), 0, false, true) < 1) continue;
           if (c < best) { best = c; bx = ox; by = oy; }
         }
       }
@@ -398,7 +401,7 @@
         const j2x = tx + bx * 2, j2y = ty + by * 2;
         if (j2x >= 0 && j2y >= 0 && j2x < S && j2y < S) {
           const j2 = j2y * S + j2x;
-          if (mark[j2] === gen && dist[j2] < dist[j] && !this.solid[j2] && (!bx || !by || (!this.solid[(ty + by) * S + j2x] && !this.solid[j2y * S + tx + bx]))) {
+          if (mark[j2] === gen && dist[j2] < dist[j] && !this.solid[j2] && !(prop && (prop[j2] || prop[(ty + by) * S + j2x] || prop[j2y * S + tx + bx])) && (!bx || !by || (!this.solid[(ty + by) * S + j2x] && !this.solid[j2y * S + tx + bx]))) {
             gx = (j2x + 0.5) * T;
             gy = (j2y + 0.5) * T;
           }
@@ -419,7 +422,7 @@
             let off = (up - dn) / 2 + lane * half * G.dungeonData.lane;
             for (let k = 0; k < 2; k++) {
               const qx = gx + nx * off, qy = gy + ny * off;
-              if (this._wide(x, y, qx, qy, r + 2)) { gx = qx; gy = qy; break; }
+              if (this._wide(x, y, qx, qy, r + 2) && !(prop && G.obstacles.segment(x, y, qx, qy, r, 0, false, true) < 1)) { gx = qx; gy = qy; break; }
               off /= 2;
             }
           }

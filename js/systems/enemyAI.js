@@ -163,7 +163,7 @@
     // Dungeon (0.10 D2c): Wand zwischen Gegner und Ziel → dem gemeinsamen Wegeraster folgen (Weg um Ecken und durch Gänge);
     // mit freier Sicht oder beim Rückzug wie bisher. Ohne Dungeon ist O.walls null (keine Abfrage).
     // Das Raster führt zum Spieler; ein Verbündeter als Ziel steht nie hinter einer Wand (enemySystem.targetFor).
-    if (O.walls && toPlayer && (mx !== 0 || my !== 0) && mx * nx + my * ny > 0 && !O.walls.wide(e.x, e.y, p.x, p.y, e.radius) && O.walls.flowDir(e.x, e.y, flowOut, laneOf(e), e.radius)) { // D2e: Körperbreite, Seitenversatz je Gegner
+    if (O.walls && toPlayer && (mx !== 0 || my !== 0) && mx * nx + my * ny > 0 && (!O.walls.wide(e.x, e.y, p.x, p.y, e.radius) || O.segment(e.x, e.y, p.x, p.y, e.radius, 0, false, true) < 1) && O.walls.flowDir(e.x, e.y, flowOut, laneOf(e), e.radius)) { // D2e: Körperbreite, Seitenversatz je Gegner
       const len = Math.sqrt(mx * mx + my * my);
       let fx = flowOut.x, fy = flowOut.y;
       if (e.flowX !== 0 || e.flowY !== 0) { // D2e: Richtung glätten (kein Zickzack beim Wechsel zwischen Gang, Knick und Raum)
@@ -180,7 +180,8 @@
     } else if (e.flowX !== 0 || e.flowY !== 0) {
       e.flowX = e.flowY = 0;
     }
-    if (O.active && e.obsGhost <= 0 && (mx !== 0 || my !== 0)) { // Umleitung um Hindernisse (auch beim Rückzug)
+    // Wer dem Wegeraster folgt, wird nicht zusätzlich umgeleitet: es führt schon um die Steine (D3b; beides zusammen ließ Gegner zittern)
+    if (e.flowX === 0 && e.flowY === 0 && O.active && e.obsGhost <= 0 && (mx !== 0 || my !== 0)) { // Umleitung um Hindernisse (auch beim Rückzug)
       const len = Math.sqrt(mx * mx + my * my);
       O.steer(e, mx / len, my / len, e.radius + STEER_LOOK, steerOut, p.x, p.y);
       mx = steerOut.x * len;
