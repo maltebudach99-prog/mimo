@@ -1101,6 +1101,30 @@
       return Math.round(F.share() * 100) + ' % aufgedeckt, ' + far.length + ' ferne Räume zu';
     });
 
+    await test('Dungeon-Aussehen (D3): sieben Gegner mit eigenem Bild (Stand, Laufen, Ausholen), nichts abgeschnitten, Werte und Trefferflächen gleich; außerhalb wie immer', () => {
+      const DE = AG.dungeonEnemies, ids = Object.keys(DE.INFO), EV = AG.enemyVisuals;
+      assert(ids.length === 7, ids.join());
+      const used = new Set(); for (const k in AG.dungeonRooms.groups) for (const q of AG.dungeonRooms.groups[k]) for (const [id] of q.enemies) used.add(id);
+      for (const id of used) assert(DE.has(id), id + ' ohne Dungeon-Aussehen');
+      if (!g.dungeonScene()) g.dungeonEnter(9);
+      for (const id of ids) {
+        assert(DE.INFO[id].r === AG.enemies[id].radius, id + ': Maß ' + DE.INFO[id].r + ' statt ' + AG.enemies[id].radius);
+        assert(EV.skinOf(AG.enemies[id]) === DE, id + ': im Dungeon nicht aktiv');
+        assert(DE.name(id) && DE.name(id).indexOf('dungeon.') < 0, id + ': Name fehlt');
+        const shot = (time, move, wind) => { const cv = document.createElement('canvas'); cv.width = cv.height = 160; const c = cv.getContext('2d'); c.translate(80, 80); DE.draw(c, id, AG.enemies[id].radius, time, move, wind); return c.getImageData(0, 0, 160, 160).data; };
+        const diff = (p, q) => { let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) + Math.abs(p[i + 3] - q[i + 3]) > 60) n++; return n; };
+        const st = shot(0, false, 0);
+        let full = 0, edge = 0;
+        for (let i = 3; i < st.length; i += 4) if (st[i] > 40) { full++; const x = ((i >> 2) % 160) - 80, y = Math.floor((i >> 2) / 160) - 80; if (Math.max(Math.abs(x), Math.abs(y)) > 44) edge++; }
+        assert(full > 250 && edge === 0, id + ': Fläche ' + full + ', am Rand ' + edge);
+        assert(diff(st, shot(0, false, 1)) > 60, id + ': Ausholen nicht sichtbar');
+        if (id !== 'gunTurret') assert(diff(shot(0.25, true, 0), shot(0.7, true, 0)) > 40, id + ': Laufen nicht sichtbar');
+      }
+      g.dungeonLeave();
+      assert(EV.skinOf(AG.enemies.skeletonWarrior) === null, 'Aussehen bleibt nach dem Dungeon');
+      g.dungeonEnter(9);
+    });
+
     await test('Kleine Karte: Bild ändert sich nur beim Feldwechsel (kein putImageData im Stillstand), ein drawImage je Bild', () => {
       const im = g.dungeonImage;
       let puts = 0;

@@ -2883,6 +2883,11 @@
 
   // ---------- Öffentliche Zeichenfunktionen ----------
 
+  // Anderes Aussehen derselben Gegner an einem Ort (0.10 D3: Dungeon, js/entities/dungeonEnemies.js); null = wie immer
+  let skin = null;
+  function setSkin(s) { skin = s || null; }
+  function skinOf(def) { return skin && skin.has(def.id) ? skin : null; }
+
   function draw(ctx, e, x, y) {
     if (e.def.visual.boss && G.bossVisuals) { // eigene Turm-Bosse (0.6 T4): js/entities/bossVisuals.js (Zustand aus e.bk)
       G.bossVisuals.draw(ctx, e, x, y);
@@ -2949,11 +2954,17 @@
     ctx.rotate(e.facing);
     if (tired) ctx.scale(0.94, 0.94); // eingesunken
     SOUL = e.bk && e.bk.souls ? e.bk.souls : 0; // Seelenstand für drawBoneKing (0.7 WB5)
+    const sk = skinOf(def);
     const hidden = e.stealthK < 1; // Tarnung N3: Füllung fast weg, Kontur und Augen bleiben (nie unsichtbar)
     // Zusätze der Entfesselten (0.7 G2, drawKit.variantMarks…): je Eigenschaft einer, vorgebacken; „teilt sich“ = zwei versetzte Hälften
     const split = variant && kit.variantHas(e, 'split');
     const fast = variant && kit.variantHas(e, 'fast');
-    if (hidden) {
+    if (sk) { // Dungeon-Aussehen: Laufen, Ausholen aus vorgezeichneten Bildern; Treffer, Zustände und Ringe unten wie immer
+      if (fast) kit.variantMarksUnder(ctx, e, r, e.animTime, backOf(def, r, v));
+      sk.draw(ctx, def.id, r, e.animTime, e.x !== e.prevX || e.y !== e.prevY, e.state === 'windup' ? Math.max(0.01, 1 - e.stateTime / e.stateDuration) : 0);
+      if (variant) kit.variantMarksOver(ctx, e, r, e.animTime);
+      if (tired) circle(ctx, 0, 0, r * 0.95, hexAlpha('#7a7f8a', 0.4));
+    } else if (hidden) {
       const S = G.groundZoneData.stealth;
       ctx.globalAlpha = S.body + (1 - S.body) * e.stealthK;
       if (fast) kit.variantMarksUnder(ctx, e, r, e.animTime, backOf(def, r, v));
@@ -3073,7 +3084,9 @@
     ctx.scale(s, s);
     ctx.globalAlpha = a0 * (1 - k) * (1 - k);
     ctx.rotate(d.facing);
-    drawShape(ctx, d.def, d.r, d.t);
+    const sk = skinOf(d.def);
+    if (sk) sk.draw(ctx, d.def.id, d.r, d.t, false, 0);
+    else drawShape(ctx, d.def, d.r, d.t);
     ctx.restore();
     ctx.globalAlpha = a0;
     if (k < 0.5) kit.hitFlash(ctx, d.x, d.y, d.r * s, 1 - k * 2, flashRings-- <= 0);
@@ -3362,7 +3375,7 @@
       ctx.fillRect(bx, by, (w * e.shield) / e.shieldMax, 2);
     }
     if (showName) {
-      const name = e.def.name;
+      const sk = skinOf(e.def), name = sk ? sk.name(e.def.id) : e.def.name;
       ctx.font = 'bold 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
@@ -3449,7 +3462,7 @@
   }
 
   G.enemyVisuals = Object.freeze({
-    SHAPES, stats, drawDetail, drawShape, prewarm, clearSprites, draw, drawDying, beginFrame, setGroundLight, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
+    SHAPES, stats, drawDetail, drawShape, prewarm, clearSprites, draw, drawDying, beginFrame, setGroundLight, setSkin, skinOf, drawTelegraph, drawOverhead, drawProjectile, drawGroundAoe, drawEffect, hexAlpha,
     zap, strokeZap, // Blitzpfade (auch für Stromwände in worldHazards)
   });
 })();

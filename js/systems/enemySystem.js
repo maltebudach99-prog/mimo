@@ -937,8 +937,9 @@
       const P = this.particles;
       if (!P) return;
       const n = this.deathSparks;
-      const accent = v.accent || v.body;
-      for (let k = 0; k < n; k++) P.emit('dissolve', e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, k % 2 === 0 ? v.body : accent);
+      const sk = G.enemyVisuals.skinOf(e.def), sc = sk ? sk.colors(e.def.id) : null; // Dungeon-Aussehen (0.10 D3)
+      const body = sc ? sc[0] : v.body, accent = sc ? sc[1] : v.accent || v.body;
+      for (let k = 0; k < n; k++) P.emit('dissolve', e.x + (Math.random() - 0.5) * e.radius, e.y + (Math.random() - 0.5) * e.radius, k % 2 === 0 ? body : accent);
     }
 
     _grantRewards(e) {

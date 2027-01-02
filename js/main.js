@@ -117,6 +117,8 @@
     weather.setTheme(theme, viewWidth, viewHeight);
     G.drawKit.setWarnEdge(theme && theme.warnEdge); // kräftigere Kontur der Warnkreise auf hellem Eis (0.7 Abschluss A4)
     G.enemyVisuals.setGroundLight(theme && theme.enemyLight); // heller Schein unter Gegnern auf sehr dunklem Boden (Schattenreich, 0.7 Nachbesserung)
+    G.enemyVisuals.setSkin(dungeonScene ? G.dungeonEnemies : null); // Gegner im Dungeon-Aussehen (0.10 D3)
+    if (dungeonScene) G.dungeonEnemies.prewarm(pixelRatio);
     if (groundLight) groundLight.setWorld(scene ? scene.lightWorld : towerArena || worlds.current()); // Abdunklung/Zauberlichter je Welt (0.5 C Teil 3)
   }
 
@@ -1770,7 +1772,7 @@
         dungeonImage.refresh(i);
       }
       if (changed) dungeonScene.invalidateGate(E.gate);
-      if (left > 0) dungeonLocks.push({ x: x / E.gate.length, y: y / E.gate.length, text: G.t(left === 1 ? 'dungeon.lock.one' : 'dungeon.lock.many', { n: left }), w: 0 });
+      if (left > 0) dungeonLocks.push({ x: x / E.gate.length, y: y / E.gate.length, text: left === 1 ? G.t('dungeon.lock.one', { n: left }) : G.t('dungeon.lock.many', { n: left }), w: 0 });
       else if (opened && announce) waveHud.showBanner(G.t('dungeon.lock.open'), G.t('dungeon.lock.openSub'), '#8fc8f0');
     }
     dungeonScene.locks = dungeonLocks;

@@ -219,8 +219,8 @@
       for (let n = 0; n < 13; n++) { g.fillStyle = n % 3 ? 'rgba(86,160,136,0.75)' : 'rgba(132,196,170,0.7)'; smooth(g, blob(r, -34 + r() * 66, (r() - 0.5) * 60, 4 + r() * 8, 3 + r() * 6, 6, 0.4)); g.fill(); }
       line(g, [-18, -24, -16, 24], '#3e3a2a', 2.5); line(g, [14, -32, 18, 32], '#3e3a2a', 2.5); line(g, [18, -32, 22, 32], '#a49a72', 2);
       g.restore();
-      g.beginPath(); g.ellipse(36, 0, 8, 33, 0, 0, TAU); g.fillStyle = '#15140f'; g.fill(); g.strokeStyle = '#8fb39f'; g.lineWidth = 3; g.stroke();
-      disc(g, 38, 9, 6, '#54503f', ink, 2.5);
+      g.beginPath(); g.ellipse(36, 0, 14, 33, 0, 0, TAU); g.fillStyle = '#15140f'; g.fill(); g.strokeStyle = '#8fb39f'; g.lineWidth = 3; g.stroke();
+      disc(g, 37, 7, 6.5, '#8f8763', ink, 2.5);
       disc(g, -50, 0, 6, null, ink, 6); disc(g, -50, 0, 6, null, '#8f8763', 2.5);
       g.restore();
       for (let n = 0; n < 3; n++) DRAW.boulder(g, r, p.x + (r() - 0.5) * p.w, p.y + p.h * (0.44 + r() * 0.08), 5 + r() * 4, L.stone, ink);
