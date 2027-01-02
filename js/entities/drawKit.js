@@ -228,7 +228,7 @@
   function warnCone(ctx, x, y, angle, half, r, progress, t, dense) {
     const d = G.artStyle.danger, w = G.artStyle.warn;
     ctx.beginPath();
-    ctx.moveTo(x, y);
+    if (half < Math.PI) ctx.moveTo(x, y); // Vollkreis (Großes Geläut, 0.10 D4) ohne Naht zur Mitte
     ctx.arc(x, y, r, angle - half, angle + half);
     ctx.closePath();
     if (G.obstacles && G.obstacles.active && G.obstacles.overTrench(x + Math.cos(angle) * r * 0.5, y + Math.sin(angle) * r * 0.5, r * 0.55)) trenchUnder(ctx);
